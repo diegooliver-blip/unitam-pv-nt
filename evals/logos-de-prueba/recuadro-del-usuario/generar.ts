@@ -42,7 +42,11 @@ const elegir = (cat: string, cada: number, veces = 1) =>
 const padres = [...elegir("original", 1, 2), ...elegir("sintetico", 3), ...elegir("bordado-tela-oscura", 2), ...elegir("baja-resolucion", 5)];
 
 const rnd = azar(SEMILLA);
-const casos: (CasoDelBanco & { padre?: string; cortaLaTinta?: boolean })[] = [];
+type Rec = CasoDelBanco & { padre?: string; cortaLaTinta?: boolean; recuadro?: Caja4; deRecuadro?: string };
+const casos: Rec[] = [];
+/* I13 (C): el MISMO recuadro con 50 % de su lado por orilla, como entrada. */
+const ampliados: Rec[] = [];
+const AMPLIACION = 0.5;
 const usados = new Set<string>();
 let k = 0;
 for (const [p, v] of padres) {
@@ -84,11 +88,36 @@ for (const [p, v] of padres) {
     sha256: h.digest("hex"),
     padre: p.id,
     cortaLaTinta: corta >= 0,
+    recuadro: [x0, y0, x1, y1],
   });
+  {
+    const ax = Math.round(AMPLIACION * (x1 - x0)), ay = Math.round(AMPLIACION * (y1 - y0));
+    const X0 = Math.max(0, x0 - ax), Y0 = Math.max(0, y0 - ay), X1 = Math.min(W, x1 + ax), Y1 = Math.min(H, y1 + ay);
+    const idA = `r50-${id.slice(4)}`;
+    const reg = { left: X0, top: Y0, width: X1 - X0, height: Y1 - Y0 };
+    const pngA = await sharp(ruta).extract(reg).png().toBuffer();
+    writeFileSync(join(BANCO, `${idA}.png`), pngA);
+    let mascaraA: string | null = null;
+    if (p.mascara) {
+      writeFileSync(join(BANCO, `${idA}.mask.png`), await sharp(join(LAB, p.mascara)).extract(reg).png().toBuffer());
+      mascaraA = `banco/${idA}.mask.png`;
+    }
+    const cA: Caja4 = [Math.max(0, c4[0] - X0), Math.max(0, c4[1] - Y0), Math.min(X1 - X0, c4[2] - X0), Math.min(Y1 - Y0, c4[3] - Y0)];
+    ampliados.push({
+      id: idA, split: p.split === "validacion" ? "validacion" : "calibracion",
+      categoria: "recuadro-del-usuario" as CasoDelBanco["categoria"], tipo: p.tipo,
+      ...(p.verdad ? { verdad: { ...p.verdad, x: p.verdad.x - X0, y: p.verdad.y - Y0 } } : {}),
+      foto: `banco/${idA}.png`, mascara: mascaraA,
+      ref: { ...p.ref, caja: cA, cajaMin: cA, cajas: [cA] },
+      que: `I13 (C): el recuadro de ${id} con ${AMPLIACION * 100} % de su lado por orilla`,
+      sha256: createHash("sha256").update(pngA).digest("hex"),
+      deRecuadro: id,
+    });
+  }
   usados.add(p.id);
   k += 1;
 }
-const conPadres = [...casos, ...todos.filter((c) => usados.has(c.id))];
+const conPadres = [...casos, ...todos.filter((c) => usados.has(c.id)), ...ampliados];
 writeFileSync(
   join(AQUI, "banco-recuadro.json"),
   `${JSON.stringify({ _que_es: "I12: recortes «recuadro del usuario» (generar.ts, semilla fija) + sus casos padre del banco.", semilla: SEMILLA, recortes: casos.length, total: conPadres.length, casos: conPadres }, null, 1)}\n`,

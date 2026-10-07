@@ -412,7 +412,78 @@ function clasico(
  * confianza baja sin ningún problema alto de la foto), no se manda a «volver
  * a tomar»: toda la imagen es el logotipo. Borrosa, oscura, quemada, reflejo
  * y logo muy chico siguen mandando. Sin la bandera nada de esto corre. */
-export type OpcionesDeLocalizacion = OpcionesDePreAnalisis & { entradaRecortada?: boolean };
+export type OpcionesDeLocalizacion = OpcionesDePreAnalisis & {
+  entradaRecortada?: boolean;
+  /** I13: el recuadro de «Marca tu logotipo» en px de la FOTO COMPLETA. */
+  cajaDelUsuario?: Caja;
+};
+
+/* ── I13 · LA FOTO COMPLETA CON EL RECUADRO DE LA PERSONA COMO GUÍA ───────
+ * I12 midió que el recuadro como ENTRADA pierde el fondo (anillo, soporte) y
+ * el pre-análisis deja de separar la tinta. Aquí la foto entra completa y el
+ * recuadro sólo dice DÓNDE: el localizador no busca. (1) El pre-análisis de la
+ * foto entera con el recuadro (+ `MARGEN_DE_LA_CAJA_DEL_USUARIO`) como pista;
+ * (2) si no, su ventana con aire (`enLaVentana`); se toma lo primero que
+ * `coinciden` con el recuadro. Como la pista admite 10 % de holgura, la tinta
+ * que el recuadro corta se recupera, y se declara (`recuadro-ampliado`).
+ * (3) Si nada coincide, el recuadro (+ margen) se recorta y se trata como en
+ * I12 (`recortadaPorLaPersona`), devuelto a coordenadas de la foto. */
+export const MARGEN_DE_LA_CAJA_DEL_USUARIO = 0.05;
+/** Lo hallado vale si cae casi entero (`CONTENCION_EN_EL_RECUADRO`) dentro del
+ *  recuadro con `HOLGURA_DEL_RECUADRO` por orilla (lo que el recuadro cortó) y
+ *  no es un pedazo (IoU ≥ `IOU_DE_ACUERDO`). `coinciden` era demasiado laxo: en
+ *  val-01 tomó la tarjeta entera (el recuadro cabía en ella). */
+export const HOLGURA_DEL_RECUADRO = 0.15;
+export const CONTENCION_EN_EL_RECUADRO = 0.9;
+
+function conMargen(foto: ImagenRgba, c: Caja, f: number): Caja {
+  const mx = f * c.ancho, my = f * c.alto;
+  const x = Math.max(0, Math.floor(c.x - mx)), y = Math.max(0, Math.floor(c.y - my));
+  return {
+    x,
+    y,
+    ancho: Math.min(foto.width, Math.ceil(c.x + c.ancho + mx)) - x,
+    alto: Math.min(foto.height, Math.ceil(c.y + c.alto + my)) - y,
+  };
+}
+
+function guiadaPorLaPersona(foto: ImagenRgba, recuadro: Caja, motivo: MotivoSinRed, opciones: OpcionesDePreAnalisis): Localizacion {
+  const guia = conMargen(foto, recuadro, MARGEN_DE_LA_CAJA_DEL_USUARIO);
+  const holgado = conMargen(foto, recuadro, HOLGURA_DEL_RECUADRO);
+  const alRecuadro = (c: Caja) => contencion(c, holgado) >= CONTENCION_EN_EL_RECUADRO && iou(c, recuadro) >= IOU_DE_ACUERDO;
+  const vale = (r: PreAnalisis | null): r is PreAnalisis => {
+    const c = r?.diagnostico.logo.caja ?? null;
+    return r !== null && encontro(r) && c !== null && alRecuadro(c);
+  };
+  let p: PreAnalisis | null = preAnalizar(foto, { ...opciones, pista: guia });
+  if (!vale(p)) p = enLaVentana(foto, guia, opciones);
+  if (vale(p)) {
+    const refinado = refinarLaCajaGanadora(foto, p, [guia]);
+    const c = refinado.diagnostico.logo.caja;
+    const r = alMedioSalto(foto, guardaDeLoOscuroConGrano(c && alRecuadro(c) ? refinado : p));
+    const f = r.diagnostico.logo.caja;
+    const sale = f && (f.x < recuadro.x - 1 || f.y < recuadro.y - 1 || f.x + f.ancho > recuadro.x + recuadro.ancho + 1 || f.y + f.alto > recuadro.y + recuadro.alto + 1);
+    if (sale) r.hecho.push({ id: "recuadro-ampliado", que: "Tu recuadro corta el logotipo: se amplió hasta el fondo." });
+    return clasico(foto, motivo, [], opciones, r);
+  }
+  // (3) Nada coincide: el recuadro es el logotipo (I12), en px de la foto.
+  const ventana = recortar(foto, guia);
+  const q = recortadaPorLaPersona(ventana, motivo, opciones).preAnalisis;
+  const d = q.diagnostico;
+  const c = d.logo.caja;
+  const enFoto = c ? { ...c, x: c.x + guia.x, y: c.y + guia.y } : null;
+  const s: PreAnalisis = {
+    ...q,
+    diagnostico: {
+      ...d,
+      anchoPx: foto.width,
+      altoPx: foto.height,
+      logo: { ...d.logo, caja: enFoto, parteDeLaFoto: enFoto ? area(enFoto) / (foto.width * foto.height) : 0 },
+    },
+    ...(q.aplicado || !c ? {} : { aplicado: true, cajaEnSalida: c }),
+  };
+  return clasico(foto, motivo, [], opciones, s);
+}
 
 function recortadaPorLaPersona(foto: ImagenRgba, motivo: MotivoSinRed, opciones: OpcionesDePreAnalisis): Localizacion {
   const toda = { x: 0, y: 0, ancho: foto.width, alto: foto.height };
@@ -447,6 +518,10 @@ export function localizarYPreAnalizar(
   if (opciones.entradaRecortada) {
     const { entradaRecortada: _, ...resto } = opciones;
     return recortadaPorLaPersona(foto, motivo ?? "sin-red", resto);
+  }
+  if (opciones.cajaDelUsuario) {
+    const { cajaDelUsuario, ...resto } = opciones;
+    return guiadaPorLaPersona(foto, cajaDelUsuario, motivo ?? "sin-red", resto);
   }
   const loc = enLaTrama(foto, localizar(foto, detecciones, motivo, opciones), detecciones ?? []);
   /* El arte intacto no se refina (no es una foto: v7 ya no lo recortaba a la

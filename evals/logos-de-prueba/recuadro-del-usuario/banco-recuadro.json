@@ -2,7 +2,7 @@
  "_que_es": "I12: recortes «recuadro del usuario» (generar.ts, semilla fija) + sus casos padre del banco.",
  "semilla": 447754954,
  "recortes": 52,
- "total": 97,
+ "total": 149,
  "casos": [
   {
    "id": "rec-val-01",
@@ -40,7 +40,13 @@
    "que": "recuadro sobre val-01: margen 6%/11%/8%/17% (izq/arr/der/abj)",
    "sha256": "34c2b8760b74b427e53a96bc9293c5b1b0e7dc14a20e2661058d5176f1c9fca9",
    "padre": "val-01",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    543,
+    548,
+    1209,
+    704
+   ]
   },
   {
    "id": "rec-val-01-1",
@@ -78,7 +84,13 @@
    "que": "recuadro sobre val-01: margen 18%/28%/7%/10% (izq/arr/der/abj)",
    "sha256": "53430274e05341f3c37e6376b3e8d62fbe780d7b499be7857d400ede2274d240",
    "padre": "val-01",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    470,
+    528,
+    1201,
+    696
+   ]
   },
   {
    "id": "rec-val-02",
@@ -116,7 +128,13 @@
    "que": "recuadro sobre val-02: margen 12%/4%/17%/12% (izq/arr/der/abj)",
    "sha256": "4b90f7fee68145ed891e41c85a1cd93601f01cad7f203e7656a574d54bb4dab9",
    "padre": "val-02",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    154,
+    394,
+    985,
+    1340
+   ]
   },
   {
    "id": "rec-val-02-1",
@@ -154,7 +172,13 @@
    "que": "recuadro sobre val-02: margen 8%/20%/22%/22% (izq/arr/der/abj)",
    "sha256": "e832a61b4a9d52416d228b637f795c0fd2c3cd9d93581b78480e9ca78e6a6364",
    "padre": "val-02",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    184,
+    271,
+    1015,
+    1414
+   ]
   },
   {
    "id": "rec-val-03",
@@ -192,7 +216,13 @@
    "que": "recuadro sobre val-03: margen 22%/12%/13%/25% (izq/arr/der/abj)",
    "sha256": "0b43c9f2b34260af0df21dea623ad621b86e768920ce0e5fb126975bbc571b09",
    "padre": "val-03",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    450,
+    742,
+    806,
+    1304
+   ]
   },
   {
    "id": "rec-val-03-1",
@@ -230,7 +260,13 @@
    "que": "recuadro sobre val-03: margen 16%/20%/25%/-1% (izq/arr/der/abj) · CORTA LA TINTA por abj",
    "sha256": "c6eb8488473dd3642171cb2dfb03ea1195eeed0eb3644993d478a940cc93dd0f",
    "padre": "val-03",
-   "cortaLaTinta": true
+   "cortaLaTinta": true,
+   "recuadro": [
+    466,
+    711,
+    837,
+    1196
+   ]
   },
   {
    "id": "rec-val-04",
@@ -268,7 +304,13 @@
    "que": "recuadro sobre val-04: margen 16%/3%/18%/21% (izq/arr/der/abj)",
    "sha256": "bedd7eda7f1b6955f8d2a097911210a89284d29656d08a65d572fbc7cad63a44",
    "padre": "val-04",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    31,
+    47,
+    479,
+    500
+   ]
   },
   {
    "id": "rec-val-04-1",
@@ -306,7 +348,13 @@
    "que": "recuadro sobre val-04: margen 13%/9%/27%/16% (izq/arr/der/abj)",
    "sha256": "1eed8fa32c74324b07285a0cca479e2eff85dfee69b0b0f833255074c5e31e46",
    "padre": "val-04",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    43,
+    22,
+    500,
+    500
+   ]
   },
   {
    "id": "rec-val-05",
@@ -344,7 +392,13 @@
    "que": "recuadro sobre val-05: margen 12%/12%/17%/13% (izq/arr/der/abj)",
    "sha256": "3b5a491ef44a3256e042f0eb9fcfa9a9972905ce436f2b80c2a5090e7dc75d52",
    "padre": "val-05",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    91,
+    28,
+    733,
+    776
+   ]
   },
   {
    "id": "rec-val-05-1",
@@ -382,7 +436,13 @@
    "que": "recuadro sobre val-05: margen 17%/15%/15%/14% (izq/arr/der/abj)",
    "sha256": "d5f3eea1623b1ece7706ba2597657f494f0b0bb730861c5bab46846e2f5cd02e",
    "padre": "val-05",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    69,
+    12,
+    724,
+    786
+   ]
   },
   {
    "id": "rec-val-06",
@@ -420,7 +480,13 @@
    "que": "recuadro sobre val-06: margen 7%/23%/10%/4% (izq/arr/der/abj)",
    "sha256": "76934d82241f15fc7309e3501439c8806ab9a8a4627304f8c12f0ff1d55e6ae2",
    "padre": "val-06",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    186,
+    35,
+    492,
+    369
+   ]
   },
   {
    "id": "rec-val-06-1",
@@ -458,7 +524,13 @@
    "que": "recuadro sobre val-06: margen 10%/14%/-2%/6% (izq/arr/der/abj) · CORTA LA TINTA por der",
    "sha256": "d48586cb10f1210aad7788a1849f15e8855a323b9c1fca5db116f9a416ecf991",
    "padre": "val-06",
-   "cortaLaTinta": true
+   "cortaLaTinta": true,
+   "recuadro": [
+    179,
+    59,
+    459,
+    373
+   ]
   },
   {
    "id": "rec-val-07",
@@ -496,7 +568,13 @@
    "que": "recuadro sobre val-07: margen 12%/15%/13%/20% (izq/arr/der/abj)",
    "sha256": "a02d24aaa1cae546772bae0d11bbca84a38f3bab6f8a915cbbdf241af3403fd4",
    "padre": "val-07",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    0,
+    0,
+    1024,
+    791
+   ]
   },
   {
    "id": "rec-val-07-1",
@@ -534,7 +612,13 @@
    "que": "recuadro sobre val-07: margen 8%/26%/4%/4% (izq/arr/der/abj)",
    "sha256": "a02d24aaa1cae546772bae0d11bbca84a38f3bab6f8a915cbbdf241af3403fd4",
    "padre": "val-07",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    0,
+    0,
+    1024,
+    791
+   ]
   },
   {
    "id": "rec-sin-bordado-sans-pantalla",
@@ -572,7 +656,13 @@
    "que": "recuadro sobre sin-bordado-sans-pantalla: margen 8%/19%/14%/22% (izq/arr/der/abj)",
    "sha256": "b098041fc876d46dacf9a7249f2aff9fb6aa4759b7e45379115e257979f46513",
    "padre": "sin-bordado-sans-pantalla",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    300,
+    407,
+    800,
+    490
+   ]
   },
   {
    "id": "rec-sin-bordado-sans-prenda-estampada",
@@ -610,7 +700,13 @@
    "que": "recuadro sobre sin-bordado-sans-prenda-estampada: margen 13%/4%/19%/11% (izq/arr/der/abj)",
    "sha256": "093619b0d472e3c9f16d9cfeef0975ef9eb345a34edc95781bd90cfe8cdb56b5",
    "padre": "sin-bordado-sans-prenda-estampada",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    195,
+    271,
+    1055,
+    382
+   ]
   },
   {
    "id": "rec-sin-obra808-sans-prenda-bordada",
@@ -648,7 +744,13 @@
    "que": "recuadro sobre sin-obra808-sans-prenda-bordada: margen 12%/13%/6%/17% (izq/arr/der/abj)",
    "sha256": "f22eff47b7eeb230927a9ddfe5e2078ff306a9512e4ca6dd3ebd3e28d7722349",
    "padre": "sin-obra808-sans-prenda-bordada",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    323,
+    381,
+    723,
+    449
+   ]
   },
   {
    "id": "rec-sin-obra808-sans-papel",
@@ -686,7 +788,13 @@
    "que": "recuadro sobre sin-obra808-sans-papel: margen 15%/-1%/19%/14% (izq/arr/der/abj) · CORTA LA TINTA por arr",
    "sha256": "39eddf371dd54034f558a4b71c130e0fc349690ea2c9423d9303c357db672fdf",
    "padre": "sin-obra808-sans-papel",
-   "cortaLaTinta": true
+   "cortaLaTinta": true,
+   "recuadro": [
+    210,
+    226,
+    709,
+    291
+   ]
   },
   {
    "id": "rec-sin-texas-serif-letrero",
@@ -724,7 +832,13 @@
    "que": "recuadro sobre sin-texas-serif-letrero: margen 5%/1%/12%/3% (izq/arr/der/abj)",
    "sha256": "cbc8f64c0742c8d83ee6abaf374c1c2335778c6c8e9ebc58bd238dab832f5253",
    "padre": "sin-texas-serif-letrero",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    521,
+    322,
+    841,
+    388
+   ]
   },
   {
    "id": "rec-sin-apego-serif-prenda-estampada",
@@ -762,7 +876,13 @@
    "que": "recuadro sobre sin-apego-serif-prenda-estampada: margen 19%/11%/17%/23% (izq/arr/der/abj)",
    "sha256": "ba21262ba17af4fd48495ab400c9b2a11181d177ff343b26173217049907afcd",
    "padre": "sin-apego-serif-prenda-estampada",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    211,
+    419,
+    1014,
+    644
+   ]
   },
   {
    "id": "rec-sin-apego-serif-pantalla",
@@ -800,7 +920,13 @@
    "que": "recuadro sobre sin-apego-serif-pantalla: margen 10%/10%/16%/9% (izq/arr/der/abj)",
    "sha256": "baaf71f0730f55b9dd545aaa7b5d0b991b02b059212ca059a7ce460c2875d151",
    "padre": "sin-apego-serif-pantalla",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    242,
+    560,
+    750,
+    696
+   ]
   },
   {
    "id": "rec-sin-bordado-serif-papel",
@@ -838,7 +964,13 @@
    "que": "recuadro sobre sin-bordado-serif-papel: margen 7%/8%/9%/11% (izq/arr/der/abj)",
    "sha256": "d5b88bacd26bdd0788ddb57cbc90d6b000685339660a913d0eb33ee6981898d3",
    "padre": "sin-bordado-serif-papel",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    393,
+    395,
+    939,
+    478
+   ]
   },
   {
    "id": "rec-sin-bordado-serif-prenda-bordada",
@@ -876,7 +1008,13 @@
    "que": "recuadro sobre sin-bordado-serif-prenda-bordada: margen 16%/16%/4%/19% (izq/arr/der/abj)",
    "sha256": "855a736d4292d29ca3a21f858d6291c7453e3a90a2dc5d024524493207f91f25",
    "padre": "sin-bordado-serif-prenda-bordada",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    183,
+    620,
+    766,
+    717
+   ]
   },
   {
    "id": "rec-sin-escudo-tarjeta",
@@ -914,7 +1052,13 @@
    "que": "recuadro sobre sin-escudo-tarjeta: margen -1%/5%/7%/22% (izq/arr/der/abj) · CORTA LA TINTA por izq",
    "sha256": "d659f3914967811002d19550637789729bfa5d95cf1e7ef6d5f9e79d1c1b154a",
    "padre": "sin-escudo-tarjeta",
-   "cortaLaTinta": true
+   "cortaLaTinta": true,
+   "recuadro": [
+    329,
+    192,
+    850,
+    900
+   ]
   },
   {
    "id": "rec-sin-logo-prueba-pantalla",
@@ -952,7 +1096,13 @@
    "que": "recuadro sobre sin-logo-prueba-pantalla: margen 3%/13%/7%/4% (izq/arr/der/abj)",
    "sha256": "1b4c3b5e09dde14e82c8ddbb8adb489e117c433931fc045a50c1a46584ea59c9",
    "padre": "sin-logo-prueba-pantalla",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    296,
+    105,
+    975,
+    767
+   ]
   },
   {
    "id": "rec-sin-logo-prueba-prenda-estampada",
@@ -990,7 +1140,13 @@
    "que": "recuadro sobre sin-logo-prueba-prenda-estampada: margen 18%/4%/25%/20% (izq/arr/der/abj)",
    "sha256": "4c6816d2dd37cf0cbeadd02864de43f7aae6d45ebd2f2f1d8e5daca22f576843",
    "padre": "sin-logo-prueba-prenda-estampada",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    442,
+    173,
+    1003,
+    619
+   ]
   },
   {
    "id": "rec-sin-propio-0-prenda-bordada",
@@ -1028,7 +1184,13 @@
    "que": "recuadro sobre sin-propio-0-prenda-bordada: margen 22%/14%/8%/10% (izq/arr/der/abj)",
    "sha256": "c3d4ad0b81b6a57dff3341eecc6374dff031e54455e8f8974218f17fa45a26fa",
    "padre": "sin-propio-0-prenda-bordada",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    147,
+    414,
+    972,
+    632
+   ]
   },
   {
    "id": "rec-sin-propio-0-papel",
@@ -1066,7 +1228,13 @@
    "que": "recuadro sobre sin-propio-0-papel: margen 21%/5%/14%/16% (izq/arr/der/abj)",
    "sha256": "a65c32b557ead445be508ecc2a3745971b024062d8e8e622e2667d02b4ec1a03",
    "padre": "sin-propio-0-papel",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    151,
+    449,
+    1006,
+    663
+   ]
   },
   {
    "id": "rec-sin-propio-1-letrero",
@@ -1104,7 +1272,13 @@
    "que": "recuadro sobre sin-propio-1-letrero: margen 15%/17%/8%/15% (izq/arr/der/abj)",
    "sha256": "02cc82ee85d507436052cc5c5c102a3f53bd7436275bd8f16c5cbf11b6d6442b",
    "padre": "sin-propio-1-letrero",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    221,
+    190,
+    877,
+    425
+   ]
   },
   {
    "id": "rec-sin-propio-2-prenda-estampada",
@@ -1142,7 +1316,13 @@
    "que": "recuadro sobre sin-propio-2-prenda-estampada: margen 8%/8%/12%/-0% (izq/arr/der/abj) · CORTA LA TINTA por abj",
    "sha256": "94f910a6f1867d6e3c75de04e767accdd009a14ee36cc9f8d12bde307eb91aec",
    "padre": "sin-propio-2-prenda-estampada",
-   "cortaLaTinta": true
+   "cortaLaTinta": true,
+   "recuadro": [
+    293,
+    373,
+    798,
+    513
+   ]
   },
   {
    "id": "rec-sin-propio-2-pantalla",
@@ -1180,7 +1360,13 @@
    "que": "recuadro sobre sin-propio-2-pantalla: margen 15%/12%/17%/20% (izq/arr/der/abj)",
    "sha256": "0709d29c73bd7fd1b016d29e0919c65975cdb014c0fecd5f269d3266a4206869",
    "padre": "sin-propio-2-pantalla",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    365,
+    346,
+    768,
+    471
+   ]
   },
   {
    "id": "rec-sin-propio-3-papel",
@@ -1218,7 +1404,13 @@
    "que": "recuadro sobre sin-propio-3-papel: margen 7%/14%/14%/16% (izq/arr/der/abj)",
    "sha256": "3594b1eef7142a85cfaa7c097f54b70bb4c9dcc30d62df42ca2fff7fdaf6ef4d",
    "padre": "sin-propio-3-papel",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    286,
+    315,
+    680,
+    495
+   ]
   },
   {
    "id": "rec-sin-propio-3-prenda-bordada",
@@ -1256,7 +1448,13 @@
    "que": "recuadro sobre sin-propio-3-prenda-bordada: margen 8%/8%/10%/2% (izq/arr/der/abj)",
    "sha256": "0f73bde341228151b6e662930f989c4364dd0df7127b1b98e606dd9ee62363df",
    "padre": "sin-propio-3-prenda-bordada",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    389,
+    410,
+    770,
+    560
+   ]
   },
   {
    "id": "rec-sin-propio-4-tarjeta",
@@ -1294,7 +1492,13 @@
    "que": "recuadro sobre sin-propio-4-tarjeta: margen 23%/18%/4%/19% (izq/arr/der/abj)",
    "sha256": "0634d75389c2ff2e6d5e9c37bb159b3bcd6065d1f6a87748a98503d27b75e642",
    "padre": "sin-propio-4-tarjeta",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    296,
+    186,
+    731,
+    353
+   ]
   },
   {
    "id": "rec-sin-propio-5-pantalla",
@@ -1332,7 +1536,13 @@
    "que": "recuadro sobre sin-propio-5-pantalla: margen 18%/7%/15%/11% (izq/arr/der/abj)",
    "sha256": "9331564f6e04588a974960187b71f95dcd726d9b936bd3b632e0c7df7289e82e",
    "padre": "sin-propio-5-pantalla",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    480,
+    305,
+    751,
+    388
+   ]
   },
   {
    "id": "rec-sin-propio-5-prenda-estampada",
@@ -1370,7 +1580,13 @@
    "que": "recuadro sobre sin-propio-5-prenda-estampada: margen 3%/-2%/14%/19% (izq/arr/der/abj) · CORTA LA TINTA por arr",
    "sha256": "e8938e0640af3bdffae1780b4e60f6bfec5b89b213f4e1a21d11ba3e5920919b",
    "padre": "sin-propio-5-prenda-estampada",
-   "cortaLaTinta": true
+   "cortaLaTinta": true,
+   "recuadro": [
+    294,
+    230,
+    897,
+    439
+   ]
   },
   {
    "id": "rec-sin-propio-6-prenda-bordada",
@@ -1408,7 +1624,13 @@
    "que": "recuadro sobre sin-propio-6-prenda-bordada: margen 12%/2%/4%/12% (izq/arr/der/abj)",
    "sha256": "5e696d06de46986d9a6263fcf00cac10ceb52223787c53ef266839028d11d7d4",
    "padre": "sin-propio-6-prenda-bordada",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    247,
+    439,
+    801,
+    640
+   ]
   },
   {
    "id": "rec-sin-propio-6-papel",
@@ -1446,7 +1668,13 @@
    "que": "recuadro sobre sin-propio-6-papel: margen 14%/16%/13%/11% (izq/arr/der/abj)",
    "sha256": "b81b16bd3ee2158f0938cb128863a9b1187a0f9c50c63dfd952c0c22dae66b5d",
    "padre": "sin-propio-6-papel",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    262,
+    502,
+    512,
+    592
+   ]
   },
   {
    "id": "rec-sin-propio-7-letrero",
@@ -1484,7 +1712,13 @@
    "que": "recuadro sobre sin-propio-7-letrero: margen 6%/11%/13%/20% (izq/arr/der/abj)",
    "sha256": "d3b8ef19fe320cb8b491107ccae12503ba65562ef9ee413ac1d56b5aa7d51dc8",
    "padre": "sin-propio-7-letrero",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    356,
+    287,
+    771,
+    487
+   ]
   },
   {
    "id": "rec-tela-oscura-00",
@@ -1522,7 +1756,13 @@
    "que": "recuadro sobre tela-oscura-00: margen 15%/13%/18%/8% (izq/arr/der/abj)",
    "sha256": "8e68c176bd379b2e6682d33d7e6c6f9bf0d614c9c73fbe48dd0caab6520e015d",
    "padre": "tela-oscura-00",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    377,
+    387,
+    662,
+    618
+   ]
   },
   {
    "id": "rec-tela-oscura-02",
@@ -1560,7 +1800,13 @@
    "que": "recuadro sobre tela-oscura-02: margen 13%/12%/12%/8% (izq/arr/der/abj)",
    "sha256": "c2c6be3559484d94cd2e07f5c32971c228277b08a27203aaf58713fd0eb9e513",
    "padre": "tela-oscura-02",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    429,
+    271,
+    654,
+    559
+   ]
   },
   {
    "id": "rec-tela-oscura-04",
@@ -1598,7 +1844,13 @@
    "que": "recuadro sobre tela-oscura-04: margen 12%/20%/-0%/18% (izq/arr/der/abj) · CORTA LA TINTA por der",
    "sha256": "c8f0ac63ba6204861aeb55e81a9ee7e33ff54914b1de617030b49c2100ce0c94",
    "padre": "tela-oscura-04",
-   "cortaLaTinta": true
+   "cortaLaTinta": true,
+   "recuadro": [
+    528,
+    271,
+    646,
+    659
+   ]
   },
   {
    "id": "rec-tela-oscura-06",
@@ -1636,7 +1888,13 @@
    "que": "recuadro sobre tela-oscura-06: margen 19%/21%/13%/16% (izq/arr/der/abj)",
    "sha256": "7581709022746fece3cef611ebcaacea04d3fe73e17796c7046c04a798177408",
    "padre": "tela-oscura-06",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    486,
+    265,
+    626,
+    710
+   ]
   },
   {
    "id": "rec-tela-oscura-08",
@@ -1674,7 +1932,13 @@
    "que": "recuadro sobre tela-oscura-08: margen 14%/5%/27%/6% (izq/arr/der/abj)",
    "sha256": "17e893d21524d0b2e3e81c7f50115eb81ee54cdddd2783b6e6caff09368976e5",
    "padre": "tela-oscura-08",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    519,
+    279,
+    666,
+    618
+   ]
   },
   {
    "id": "rec-tela-oscura-10",
@@ -1712,7 +1976,13 @@
    "que": "recuadro sobre tela-oscura-10: margen 6%/16%/2%/10% (izq/arr/der/abj)",
    "sha256": "dfdbbc940dc571878cc3a27a143d3fb51228c0cda2bbaf5c34b86415391d43b6",
    "padre": "tela-oscura-10",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    448,
+    204,
+    707,
+    636
+   ]
   },
   {
    "id": "rec-tela-oscura-12",
@@ -1750,7 +2020,13 @@
    "que": "recuadro sobre tela-oscura-12: margen 15%/11%/20%/4% (izq/arr/der/abj)",
    "sha256": "4989821d6cc2bc8bbe5ce056112c9434501fed8be44b4240d52a5b4d367d6643",
    "padre": "tela-oscura-12",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    368,
+    379,
+    741,
+    613
+   ]
   },
   {
    "id": "rec-baja-48-pan-anillo",
@@ -1794,7 +2070,13 @@
    "que": "recuadro sobre baja-48-pan-anillo: margen 11%/25%/13%/15% (izq/arr/der/abj)",
    "sha256": "852bdf588668228097e268214a925d8a6cd7a848801afd7ac8f679d1db0c8721",
    "padre": "baja-48-pan-anillo",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    263,
+    224,
+    318,
+    289
+   ]
   },
   {
    "id": "rec-baja-48-arbo-franja",
@@ -1838,7 +2120,13 @@
    "que": "recuadro sobre baja-48-arbo-franja: margen -1%/24%/16%/18% (izq/arr/der/abj) · CORTA LA TINTA por izq",
    "sha256": "a753d3200379c43a9e4cc30fe486c17e98ec6f42dbb3bd0bdfcc55afe519d2cf",
    "padre": "baja-48-arbo-franja",
-   "cortaLaTinta": true
+   "cortaLaTinta": true,
+   "recuadro": [
+    376,
+    145,
+    430,
+    167
+   ]
   },
   {
    "id": "rec-baja-64-arbo-franja",
@@ -1882,7 +2170,13 @@
    "que": "recuadro sobre baja-64-arbo-franja: margen 12%/7%/14%/16% (izq/arr/der/abj)",
    "sha256": "3754a3009b2b6aa2708bebe8ab19035296cc4610ef5adb2cbddec1baeb1428a6",
    "padre": "baja-64-arbo-franja",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    201,
+    305,
+    284,
+    330
+   ]
   },
   {
    "id": "rec-baja-96-arbo-franja",
@@ -1926,7 +2220,13 @@
    "que": "recuadro sobre baja-96-arbo-franja: margen 11%/16%/8%/18% (izq/arr/der/abj)",
    "sha256": "df31c8d8802f27c8e5d93b9a9352705cffa196954f1b4f857a90c621fd5089be",
    "padre": "baja-96-arbo-franja",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    328,
+    161,
+    442,
+    201
+   ]
   },
   {
    "id": "rec-baja-128-arbo-franja",
@@ -1970,7 +2270,13 @@
    "que": "recuadro sobre baja-128-arbo-franja: margen 27%/5%/11%/7% (izq/arr/der/abj)",
    "sha256": "a72a604fefc000e2a309a9a4c583fd292370246fa8a3c33fb9ad0649d38e1d8a",
    "padre": "baja-128-arbo-franja",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    243,
+    283,
+    418,
+    330
+   ]
   },
   {
    "id": "rec-baja-160-arbo-franja",
@@ -2014,7 +2320,13 @@
    "que": "recuadro sobre baja-160-arbo-franja: margen 18%/25%/11%/6% (izq/arr/der/abj)",
    "sha256": "93b5866c995439a3b6668637ad84b72d46f6e233d16596992205cedabc6522cb",
    "padre": "baja-160-arbo-franja",
-   "cortaLaTinta": false
+   "cortaLaTinta": false,
+   "recuadro": [
+    224,
+    204,
+    431,
+    269
+   ]
   },
   {
    "id": "val-01",
@@ -3671,6 +3983,1966 @@
    "foto": "banco/tela-oscura-12.jpg",
    "mascara": "banco/tela-oscura-12.mask.png",
    "sha256": "1f74f746902ae3d1c7966443feb2fcd08d1aeaf9d632d07d352bb74b66f7a154"
+  },
+  {
+   "id": "r50-val-01",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "tarjeta",
+   "foto": "banco/r50-val-01.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     368,
+     92,
+     952,
+     214
+    ],
+    "cajaMin": [
+     368,
+     92,
+     952,
+     214
+    ],
+    "cajas": [
+     [
+      368,
+      92,
+      952,
+      214
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-val-01 con 50 % de su lado por orilla",
+   "sha256": "ee220e2b8a50f84a5c82ce1ad1e0408f85be7be9ee87786bf182d8266b178b51",
+   "deRecuadro": "rec-val-01"
+  },
+  {
+   "id": "r50-val-01-1",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "tarjeta",
+   "foto": "banco/r50-val-01-1.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     474,
+     118,
+     1058,
+     240
+    ],
+    "cajaMin": [
+     474,
+     118,
+     1058,
+     240
+    ],
+    "cajas": [
+     [
+      474,
+      118,
+      1058,
+      240
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-val-01-1 con 50 % de su lado por orilla",
+   "sha256": "ce50b48b14ba14eeff612f716f0b4b5e2781e0605d891080e44f08bc7192c397",
+   "deRecuadro": "rec-val-01-1"
+  },
+  {
+   "id": "r50-val-02",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "papel",
+   "foto": "banco/r50-val-02.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     232,
+     430,
+     875,
+     1240
+    ],
+    "cajaMin": [
+     232,
+     430,
+     875,
+     1240
+    ],
+    "cajas": [
+     [
+      232,
+      430,
+      875,
+      1240
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-val-02 con 50 % de su lado por orilla",
+   "sha256": "c954a7eed8dc75c85d208a87012d2193ef297068a83764f44d671c26ad9d73ed",
+   "deRecuadro": "rec-val-02"
+  },
+  {
+   "id": "r50-val-02-1",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "papel",
+   "foto": "banco/r50-val-02-1.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     232,
+     430,
+     875,
+     1240
+    ],
+    "cajaMin": [
+     232,
+     430,
+     875,
+     1240
+    ],
+    "cajas": [
+     [
+      232,
+      430,
+      875,
+      1240
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-val-02-1 con 50 % de su lado por orilla",
+   "sha256": "c954a7eed8dc75c85d208a87012d2193ef297068a83764f44d671c26ad9d73ed",
+   "deRecuadro": "rec-val-02-1"
+  },
+  {
+   "id": "r50-val-03",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/r50-val-03.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     236,
+     331,
+     500,
+     741
+    ],
+    "cajaMin": [
+     236,
+     331,
+     500,
+     741
+    ],
+    "cajas": [
+     [
+      236,
+      331,
+      500,
+      741
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-val-03 con 50 % de su lado por orilla",
+   "sha256": "5675d919bc90c6907b54f97d2e6133ea81d5f48a4db78648180df10aec80abfc",
+   "deRecuadro": "rec-val-03"
+  },
+  {
+   "id": "r50-val-03-1",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/r50-val-03-1.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     228,
+     324,
+     492,
+     734
+    ],
+    "cajaMin": [
+     228,
+     324,
+     492,
+     734
+    ],
+    "cajas": [
+     [
+      228,
+      324,
+      492,
+      734
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-val-03-1 con 50 % de su lado por orilla",
+   "sha256": "ac10e73ce3d19ea024c269476193db292a8fe5ff2e148777c0e784f41f1e50ad",
+   "deRecuadro": "rec-val-03-1"
+  },
+  {
+   "id": "r50-val-04",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "foto": "banco/r50-val-04.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     85,
+     58,
+     420,
+     440
+    ],
+    "cajaMin": [
+     85,
+     58,
+     420,
+     440
+    ],
+    "cajas": [
+     [
+      85,
+      58,
+      420,
+      440
+     ]
+    ],
+    "nColores": 6,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-val-04 con 50 % de su lado por orilla",
+   "sha256": "a5806df648d9d588cf1c02c618b789df9c88b01eeab317a81f7bc60a859afdbb",
+   "deRecuadro": "rec-val-04"
+  },
+  {
+   "id": "r50-val-04-1",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "foto": "banco/r50-val-04-1.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     85,
+     58,
+     420,
+     440
+    ],
+    "cajaMin": [
+     85,
+     58,
+     420,
+     440
+    ],
+    "cajas": [
+     [
+      85,
+      58,
+      420,
+      440
+     ]
+    ],
+    "nColores": 6,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-val-04-1 con 50 % de su lado por orilla",
+   "sha256": "a5806df648d9d588cf1c02c618b789df9c88b01eeab317a81f7bc60a859afdbb",
+   "deRecuadro": "rec-val-04-1"
+  },
+  {
+   "id": "r50-val-05",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "foto": "banco/r50-val-05.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     152,
+     100,
+     650,
+     700
+    ],
+    "cajaMin": [
+     152,
+     100,
+     650,
+     700
+    ],
+    "cajas": [
+     [
+      152,
+      100,
+      650,
+      700
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-val-05 con 50 % de su lado por orilla",
+   "sha256": "e2848fdca3b9b419108db3a921092ec9df0e49dabdfeba6d6e2da92c52c06bac",
+   "deRecuadro": "rec-val-05"
+  },
+  {
+   "id": "r50-val-05-1",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "foto": "banco/r50-val-05-1.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     152,
+     100,
+     650,
+     700
+    ],
+    "cajaMin": [
+     152,
+     100,
+     650,
+     700
+    ],
+    "cajas": [
+     [
+      152,
+      100,
+      650,
+      700
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-val-05-1 con 50 % de su lado por orilla",
+   "sha256": "e2848fdca3b9b419108db3a921092ec9df0e49dabdfeba6d6e2da92c52c06bac",
+   "deRecuadro": "rec-val-05-1"
+  },
+  {
+   "id": "r50-val-06",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "foto": "banco/r50-val-06.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     172,
+     95,
+     433,
+     358
+    ],
+    "cajaMin": [
+     172,
+     95,
+     433,
+     358
+    ],
+    "cajas": [
+     [
+      172,
+      95,
+      433,
+      358
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-val-06 con 50 % de su lado por orilla",
+   "sha256": "d63fca95e944d87b2b751391b87a71617cd0c1b07c7d7331822a95ae723450a1",
+   "deRecuadro": "rec-val-06"
+  },
+  {
+   "id": "r50-val-06-1",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "foto": "banco/r50-val-06-1.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     166,
+     95,
+     427,
+     358
+    ],
+    "cajaMin": [
+     166,
+     95,
+     427,
+     358
+    ],
+    "cajas": [
+     [
+      166,
+      95,
+      427,
+      358
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-val-06-1 con 50 % de su lado por orilla",
+   "sha256": "84cebc6cceddbcdbbd169e27ddf9696e2bd77fcce4e919da41735d6793d71f0c",
+   "deRecuadro": "rec-val-06-1"
+  },
+  {
+   "id": "r50-val-07",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "foto": "banco/r50-val-07.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     10,
+     16,
+     1016,
+     785
+    ],
+    "cajaMin": [
+     10,
+     16,
+     1016,
+     785
+    ],
+    "cajas": [
+     [
+      10,
+      16,
+      1016,
+      785
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-val-07 con 50 % de su lado por orilla",
+   "sha256": "a02d24aaa1cae546772bae0d11bbca84a38f3bab6f8a915cbbdf241af3403fd4",
+   "deRecuadro": "rec-val-07"
+  },
+  {
+   "id": "r50-val-07-1",
+   "split": "validacion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "foto": "banco/r50-val-07-1.png",
+   "mascara": null,
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     10,
+     16,
+     1016,
+     785
+    ],
+    "cajaMin": [
+     10,
+     16,
+     1016,
+     785
+    ],
+    "cajas": [
+     [
+      10,
+      16,
+      1016,
+      785
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-val-07-1 con 50 % de su lado por orilla",
+   "sha256": "a02d24aaa1cae546772bae0d11bbca84a38f3bab6f8a915cbbdf241af3403fd4",
+   "deRecuadro": "rec-val-07-1"
+  },
+  {
+   "id": "r50-sin-bordado-sans-pantalla",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "foto": "banco/r50-sin-bordado-sans-pantalla.png",
+   "mascara": "banco/r50-sin-bordado-sans-pantalla.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     281,
+     53,
+     691,
+     112
+    ],
+    "cajaMin": [
+     281,
+     53,
+     691,
+     112
+    ],
+    "cajas": [
+     [
+      281,
+      53,
+      691,
+      112
+     ]
+    ],
+    "nColores": 1,
+    "texto": "BORDADO"
+   },
+   "que": "I13 (C): el recuadro de rec-sin-bordado-sans-pantalla con 50 % de su lado por orilla",
+   "sha256": "a8b6309d15f8b23fcb67c5c1513e2f079f2e3869f97bbc6aeb9d2ec2020fb24d",
+   "deRecuadro": "rec-sin-bordado-sans-pantalla"
+  },
+  {
+   "id": "r50-sin-bordado-sans-prenda-estampada",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-estampada",
+   "foto": "banco/r50-sin-bordado-sans-prenda-estampada.png",
+   "mascara": "banco/r50-sin-bordado-sans-prenda-estampada.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     281,
+     60,
+     933,
+     156
+    ],
+    "cajaMin": [
+     281,
+     60,
+     933,
+     156
+    ],
+    "cajas": [
+     [
+      281,
+      60,
+      933,
+      156
+     ]
+    ],
+    "nColores": 1,
+    "texto": "BORDADO"
+   },
+   "que": "I13 (C): el recuadro de rec-sin-bordado-sans-prenda-estampada con 50 % de su lado por orilla",
+   "sha256": "3dc4ede56227cab07b0f70c7c6bd17f5a6706f94caf61d291531ae675968ae99",
+   "deRecuadro": "rec-sin-bordado-sans-prenda-estampada"
+  },
+  {
+   "id": "r50-sin-obra808-sans-prenda-bordada",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/r50-sin-obra808-sans-prenda-bordada.png",
+   "mascara": "banco/r50-sin-obra808-sans-prenda-bordada.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     240,
+     41,
+     581,
+     93
+    ],
+    "cajaMin": [
+     240,
+     41,
+     581,
+     93
+    ],
+    "cajas": [
+     [
+      240,
+      41,
+      581,
+      93
+     ]
+    ],
+    "nColores": 1,
+    "texto": "OBRA 808"
+   },
+   "que": "I13 (C): el recuadro de rec-sin-obra808-sans-prenda-bordada con 50 % de su lado por orilla",
+   "sha256": "b442fc8685427e61123be5774e577e5fdffec917739e2e3707790257dcd2ab23",
+   "deRecuadro": "rec-sin-obra808-sans-prenda-bordada"
+  },
+  {
+   "id": "r50-sin-obra808-sans-papel",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "papel",
+   "foto": "banco/r50-sin-obra808-sans-papel.png",
+   "mascara": "banco/r50-sin-obra808-sans-papel.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     267,
+     32,
+     638,
+     90
+    ],
+    "cajaMin": [
+     267,
+     32,
+     638,
+     90
+    ],
+    "cajas": [
+     [
+      267,
+      32,
+      638,
+      90
+     ]
+    ],
+    "nColores": 1,
+    "texto": "OBRA 808"
+   },
+   "que": "I13 (C): el recuadro de rec-sin-obra808-sans-papel con 50 % de su lado por orilla",
+   "sha256": "1a3a850ca581a5e23598d4a062536820185fcbb416dac58c69df34fa50011ef5",
+   "deRecuadro": "rec-sin-obra808-sans-papel"
+  },
+  {
+   "id": "r50-sin-texas-serif-letrero",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "letrero",
+   "foto": "banco/r50-sin-texas-serif-letrero.png",
+   "mascara": "banco/r50-sin-texas-serif-letrero.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     172,
+     34,
+     448,
+     97
+    ],
+    "cajaMin": [
+     172,
+     34,
+     448,
+     97
+    ],
+    "cajas": [
+     [
+      172,
+      34,
+      448,
+      97
+     ]
+    ],
+    "nColores": 1,
+    "texto": "TEXAS"
+   },
+   "que": "I13 (C): el recuadro de rec-sin-texas-serif-letrero con 50 % de su lado por orilla",
+   "sha256": "92ce6015f0b95c90832b227aa344fd5ba125ae9b9797492678a3a7cc38533530",
+   "deRecuadro": "rec-sin-texas-serif-letrero"
+  },
+  {
+   "id": "r50-sin-apego-serif-prenda-estampada",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-estampada",
+   "foto": "banco/r50-sin-apego-serif-prenda-estampada.png",
+   "mascara": "banco/r50-sin-apego-serif-prenda-estampada.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     322,
+     132,
+     916,
+     299
+    ],
+    "cajaMin": [
+     322,
+     132,
+     916,
+     299
+    ],
+    "cajas": [
+     [
+      322,
+      132,
+      916,
+      299
+     ]
+    ],
+    "nColores": 1,
+    "texto": "apego"
+   },
+   "que": "I13 (C): el recuadro de rec-sin-apego-serif-prenda-estampada con 50 % de su lado por orilla",
+   "sha256": "276c12d39aa4f9de2eeaa74554005aa40727736a8b7300b1178711e09432562d",
+   "deRecuadro": "rec-sin-apego-serif-prenda-estampada"
+  },
+  {
+   "id": "r50-sin-apego-serif-pantalla",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "foto": "banco/r50-sin-apego-serif-pantalla.png",
+   "mascara": "banco/r50-sin-apego-serif-pantalla.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     282,
+     79,
+     687,
+     193
+    ],
+    "cajaMin": [
+     282,
+     79,
+     687,
+     193
+    ],
+    "cajas": [
+     [
+      282,
+      79,
+      687,
+      193
+     ]
+    ],
+    "nColores": 1,
+    "texto": "apego"
+   },
+   "que": "I13 (C): el recuadro de rec-sin-apego-serif-pantalla con 50 % de su lado por orilla",
+   "sha256": "2794d9a0d12a97f390da783de1bce36a14c39c5a7b471c387f0ddd5490f6fa9f",
+   "deRecuadro": "rec-sin-apego-serif-pantalla"
+  },
+  {
+   "id": "r50-sin-bordado-serif-papel",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "papel",
+   "foto": "banco/r50-sin-bordado-serif-papel.png",
+   "mascara": "banco/r50-sin-bordado-serif-papel.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     307,
+     48,
+     777,
+     117
+    ],
+    "cajaMin": [
+     307,
+     48,
+     777,
+     117
+    ],
+    "cajas": [
+     [
+      307,
+      48,
+      777,
+      117
+     ]
+    ],
+    "nColores": 1,
+    "texto": "BORDADO"
+   },
+   "que": "I13 (C): el recuadro de rec-sin-bordado-serif-papel con 50 % de su lado por orilla",
+   "sha256": "e1bf3b441ba431c9a870147f84f4c2e7dee4cbe66e8146aeb143b310174367e8",
+   "deRecuadro": "rec-sin-bordado-serif-papel"
+  },
+  {
+   "id": "r50-sin-bordado-serif-prenda-bordada",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/r50-sin-bordado-serif-prenda-bordada.png",
+   "mascara": "banco/r50-sin-bordado-serif-prenda-bordada.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     260,
+     61,
+     749,
+     133
+    ],
+    "cajaMin": [
+     260,
+     61,
+     749,
+     133
+    ],
+    "cajas": [
+     [
+      260,
+      61,
+      749,
+      133
+     ]
+    ],
+    "nColores": 1,
+    "texto": "BORDADO"
+   },
+   "que": "I13 (C): el recuadro de rec-sin-bordado-serif-prenda-bordada con 50 % de su lado por orilla",
+   "sha256": "7ecb5c6b62174cb484a69cd3134c4c37e5eb47fb10f37bb0026bf99807c35c81",
+   "deRecuadro": "rec-sin-bordado-serif-prenda-bordada"
+  },
+  {
+   "id": "r50-sin-escudo-tarjeta",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "tarjeta",
+   "foto": "banco/r50-sin-escudo-tarjeta.png",
+   "mascara": "banco/r50-sin-escudo-tarjeta.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     254,
+     220,
+     748,
+     813
+    ],
+    "cajaMin": [
+     254,
+     220,
+     748,
+     813
+    ],
+    "cajas": [
+     [
+      254,
+      220,
+      748,
+      813
+     ]
+    ],
+    "nColores": 2,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-sin-escudo-tarjeta con 50 % de su lado por orilla",
+   "sha256": "b230be9c717f8e4a57a161e65c0624a601fa9a1e723597f66ad6d153a2c43fe4",
+   "deRecuadro": "rec-sin-escudo-tarjeta"
+  },
+  {
+   "id": "r50-sin-logo-prueba-pantalla",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "foto": "banco/r50-sin-logo-prueba-pantalla.png",
+   "mascara": "banco/r50-sin-logo-prueba-pantalla.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     314,
+     180,
+     934,
+     746
+    ],
+    "cajaMin": [
+     314,
+     180,
+     934,
+     746
+    ],
+    "cajas": [
+     [
+      314,
+      180,
+      934,
+      746
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-sin-logo-prueba-pantalla con 50 % de su lado por orilla",
+   "sha256": "06af7a9629d68c31953eb8aec9587d67e5a6e35ac5ba94f74cd559b6cdaed23c",
+   "deRecuadro": "rec-sin-logo-prueba-pantalla"
+  },
+  {
+   "id": "r50-sin-logo-prueba-prenda-estampada",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-estampada",
+   "foto": "banco/r50-sin-logo-prueba-prenda-estampada.png",
+   "mascara": "banco/r50-sin-logo-prueba-prenda-estampada.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     350,
+     188,
+     743,
+     547
+    ],
+    "cajaMin": [
+     350,
+     188,
+     743,
+     547
+    ],
+    "cajas": [
+     [
+      350,
+      188,
+      743,
+      547
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-sin-logo-prueba-prenda-estampada con 50 % de su lado por orilla",
+   "sha256": "8b58884abdf2b7d6164fc13aded7ec0fd1ef80c13e3053fc56569ed849b2cb2a",
+   "deRecuadro": "rec-sin-logo-prueba-prenda-estampada"
+  },
+  {
+   "id": "r50-sin-propio-0-prenda-bordada",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/r50-sin-propio-0-prenda-bordada.png",
+   "mascara": "banco/r50-sin-propio-0-prenda-bordada.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     287,
+     133,
+     919,
+     309
+    ],
+    "cajaMin": [
+     287,
+     133,
+     919,
+     309
+    ],
+    "cajas": [
+     [
+      287,
+      133,
+      919,
+      309
+     ]
+    ],
+    "nColores": 1,
+    "texto": "NOVARA"
+   },
+   "que": "I13 (C): el recuadro de rec-sin-propio-0-prenda-bordada con 50 % de su lado por orilla",
+   "sha256": "6fc052ac9e1f70ce9a9f76c99d0918097bab894b38eec968194b22cee05e423e",
+   "deRecuadro": "rec-sin-propio-0-prenda-bordada"
+  },
+  {
+   "id": "r50-sin-propio-0-papel",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "papel",
+   "foto": "banco/r50-sin-propio-0-papel.png",
+   "mascara": "banco/r50-sin-propio-0-papel.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     287,
+     116,
+     919,
+     292
+    ],
+    "cajaMin": [
+     287,
+     116,
+     919,
+     292
+    ],
+    "cajas": [
+     [
+      287,
+      116,
+      919,
+      292
+     ]
+    ],
+    "nColores": 1,
+    "texto": "NOVARA"
+   },
+   "que": "I13 (C): el recuadro de rec-sin-propio-0-papel con 50 % de su lado por orilla",
+   "sha256": "18cc780eda4a9913d94ea5e2dac58565df9dad103d6d2e895bbdec6919b418de",
+   "deRecuadro": "rec-sin-propio-0-papel"
+  },
+  {
+   "id": "r50-sin-propio-1-letrero",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "letrero",
+   "foto": "banco/r50-sin-propio-1-letrero.png",
+   "mascara": "banco/r50-sin-propio-1-letrero.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     303,
+     148,
+     835,
+     326
+    ],
+    "cajaMin": [
+     303,
+     148,
+     835,
+     326
+    ],
+    "cajas": [
+     [
+      303,
+      148,
+      835,
+      326
+     ]
+    ],
+    "nColores": 2,
+    "texto": "TALLER 9"
+   },
+   "que": "I13 (C): el recuadro de rec-sin-propio-1-letrero con 50 % de su lado por orilla",
+   "sha256": "e814bee8b64bbbf84765db0b8b8a5ddd82951d2338badd183da5c614115cb21a",
+   "deRecuadro": "rec-sin-propio-1-letrero"
+  },
+  {
+   "id": "r50-sin-propio-2-prenda-estampada",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-estampada",
+   "foto": "banco/r50-sin-propio-2-prenda-estampada.png",
+   "mascara": "banco/r50-sin-propio-2-prenda-estampada.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     288,
+     80,
+     708,
+     210
+    ],
+    "cajaMin": [
+     288,
+     80,
+     708,
+     210
+    ],
+    "cajas": [
+     [
+      288,
+      80,
+      708,
+      210
+     ]
+    ],
+    "nColores": 2,
+    "texto": "RIOSUR"
+   },
+   "que": "I13 (C): el recuadro de rec-sin-propio-2-prenda-estampada con 50 % de su lado por orilla",
+   "sha256": "68f34feb9ef0c02ccf595061e4df9eec4a61901221c82b9c0ae9b242c71b2296",
+   "deRecuadro": "rec-sin-propio-2-prenda-estampada"
+  },
+  {
+   "id": "r50-sin-propio-2-pantalla",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "foto": "banco/r50-sin-propio-2-pantalla.png",
+   "mascara": "banco/r50-sin-propio-2-pantalla.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     249,
+     74,
+     554,
+     169
+    ],
+    "cajaMin": [
+     249,
+     74,
+     554,
+     169
+    ],
+    "cajas": [
+     [
+      249,
+      74,
+      554,
+      169
+     ]
+    ],
+    "nColores": 2,
+    "texto": "RIOSUR"
+   },
+   "que": "I13 (C): el recuadro de rec-sin-propio-2-pantalla con 50 % de su lado por orilla",
+   "sha256": "c0e3d8e12a8275d1e1ef7c2539c798982a84e17354469c820cba42df40ed802c",
+   "deRecuadro": "rec-sin-propio-2-pantalla"
+  },
+  {
+   "id": "r50-sin-propio-3-papel",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "papel",
+   "foto": "banco/r50-sin-propio-3-papel.png",
+   "mascara": "banco/r50-sin-propio-3-papel.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     219,
+     109,
+     546,
+     248
+    ],
+    "cajaMin": [
+     219,
+     109,
+     546,
+     248
+    ],
+    "cajas": [
+     [
+      219,
+      109,
+      546,
+      248
+     ]
+    ],
+    "nColores": 3,
+    "texto": "KAPI"
+   },
+   "que": "I13 (C): el recuadro de rec-sin-propio-3-papel con 50 % de su lado por orilla",
+   "sha256": "ac2cdfafd0bd7256b28c73c058e498adec229796cf59d5ad66313148c7dd7554",
+   "deRecuadro": "rec-sin-propio-3-papel"
+  },
+  {
+   "id": "r50-sin-propio-3-prenda-bordada",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/r50-sin-propio-3-prenda-bordada.png",
+   "mascara": "banco/r50-sin-propio-3-prenda-bordada.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     216,
+     86,
+     538,
+     222
+    ],
+    "cajaMin": [
+     216,
+     86,
+     538,
+     222
+    ],
+    "cajas": [
+     [
+      216,
+      86,
+      538,
+      222
+     ]
+    ],
+    "nColores": 3,
+    "texto": "KAPI"
+   },
+   "que": "I13 (C): el recuadro de rec-sin-propio-3-prenda-bordada con 50 % de su lado por orilla",
+   "sha256": "b5a500a40f842921cffd1bb1fcd2c196a0da18757691efaf4b8203ec51330f10",
+   "deRecuadro": "rec-sin-propio-3-prenda-bordada"
+  },
+  {
+   "id": "r50-sin-propio-4-tarjeta",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "tarjeta",
+   "foto": "banco/r50-sin-propio-4-tarjeta.png",
+   "mascara": "banco/r50-sin-propio-4-tarjeta.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     296,
+     106,
+     638,
+     228
+    ],
+    "cajaMin": [
+     296,
+     106,
+     638,
+     228
+    ],
+    "cajas": [
+     [
+      296,
+      106,
+      638,
+      228
+     ]
+    ],
+    "nColores": 1,
+    "texto": "ORBE"
+   },
+   "que": "I13 (C): el recuadro de rec-sin-propio-4-tarjeta con 50 % de su lado por orilla",
+   "sha256": "02617caf3e4f3f0df6a8244f0ff3ea2b643ee1c35d0e651c316270fea6134f21",
+   "deRecuadro": "rec-sin-propio-4-tarjeta"
+  },
+  {
+   "id": "r50-sin-propio-5-pantalla",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "foto": "banco/r50-sin-propio-5-pantalla.png",
+   "mascara": "banco/r50-sin-propio-5-pantalla.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     173,
+     47,
+     376,
+     117
+    ],
+    "cajaMin": [
+     173,
+     47,
+     376,
+     117
+    ],
+    "cajas": [
+     [
+      173,
+      47,
+      376,
+      117
+     ]
+    ],
+    "nColores": 2,
+    "texto": "MALVA"
+   },
+   "que": "I13 (C): el recuadro de rec-sin-propio-5-pantalla con 50 % de su lado por orilla",
+   "sha256": "d48cdb896ea3f3b9648d18fa6656e3c6a97b84bbe9876198e691d42b2887e37b",
+   "deRecuadro": "rec-sin-propio-5-pantalla"
+  },
+  {
+   "id": "r50-sin-propio-5-prenda-estampada",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-estampada",
+   "foto": "banco/r50-sin-propio-5-prenda-estampada.png",
+   "mascara": "banco/r50-sin-propio-5-prenda-estampada.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     310,
+     102,
+     824,
+     280
+    ],
+    "cajaMin": [
+     310,
+     102,
+     824,
+     280
+    ],
+    "cajas": [
+     [
+      310,
+      102,
+      824,
+      280
+     ]
+    ],
+    "nColores": 2,
+    "texto": "MALVA"
+   },
+   "que": "I13 (C): el recuadro de rec-sin-propio-5-prenda-estampada con 50 % de su lado por orilla",
+   "sha256": "2bea9e14a72044ec01f820c5f0eb7491b2a78522772650cc1e32a31cf6d518a7",
+   "deRecuadro": "rec-sin-propio-5-prenda-estampada"
+  },
+  {
+   "id": "r50-sin-propio-6-prenda-bordada",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/r50-sin-propio-6-prenda-bordada.png",
+   "mascara": "banco/r50-sin-propio-6-prenda-bordada.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     302,
+     104,
+     780,
+     281
+    ],
+    "cajaMin": [
+     302,
+     104,
+     780,
+     281
+    ],
+    "cajas": [
+     [
+      302,
+      104,
+      780,
+      281
+     ]
+    ],
+    "nColores": 3,
+    "texto": "DUNA"
+   },
+   "que": "I13 (C): el recuadro de rec-sin-propio-6-prenda-bordada con 50 % de su lado por orilla",
+   "sha256": "e2fb524fa50489bb2cd534103ba484a2b990a5110b60e35143f1aaf16632240a",
+   "deRecuadro": "rec-sin-propio-6-prenda-bordada"
+  },
+  {
+   "id": "r50-sin-propio-6-papel",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "papel",
+   "foto": "banco/r50-sin-propio-6-papel.png",
+   "mascara": "banco/r50-sin-propio-6-papel.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     153,
+     56,
+     349,
+     127
+    ],
+    "cajaMin": [
+     153,
+     56,
+     349,
+     127
+    ],
+    "cajas": [
+     [
+      153,
+      56,
+      349,
+      127
+     ]
+    ],
+    "nColores": 3,
+    "texto": "DUNA"
+   },
+   "que": "I13 (C): el recuadro de rec-sin-propio-6-papel con 50 % de su lado por orilla",
+   "sha256": "00a4ee9fd1be921a28fecb870a232e8874d1fd43a010fb97a764e49af183b825",
+   "deRecuadro": "rec-sin-propio-6-papel"
+  },
+  {
+   "id": "r50-sin-propio-7-letrero",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "letrero",
+   "foto": "banco/r50-sin-propio-7-letrero.png",
+   "mascara": "banco/r50-sin-propio-7-letrero.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     230,
+     117,
+     579,
+     269
+    ],
+    "cajaMin": [
+     230,
+     117,
+     579,
+     269
+    ],
+    "cajas": [
+     [
+      230,
+      117,
+      579,
+      269
+     ]
+    ],
+    "nColores": 2,
+    "texto": "TIZA"
+   },
+   "que": "I13 (C): el recuadro de rec-sin-propio-7-letrero con 50 % de su lado por orilla",
+   "sha256": "d01eb8bf9a33db9450174df79748763f984c1053046c03de88b092c93c0b7203",
+   "deRecuadro": "rec-sin-propio-7-letrero"
+  },
+  {
+   "id": "r50-tela-oscura-00",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/r50-tela-oscura-00.png",
+   "mascara": "banco/r50-tela-oscura-00.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     175,
+     141,
+     389,
+     331
+    ],
+    "cajaMin": [
+     175,
+     141,
+     389,
+     331
+    ],
+    "cajas": [
+     [
+      175,
+      141,
+      389,
+      331
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-tela-oscura-00 con 50 % de su lado por orilla",
+   "sha256": "16dd0edcea96262b9efeccb715bd3deac53095f427aeaaf816dbe5e30dd39427",
+   "deRecuadro": "rec-tela-oscura-00"
+  },
+  {
+   "id": "r50-tela-oscura-02",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/r50-tela-oscura-02.png",
+   "mascara": "banco/r50-tela-oscura-02.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     137,
+     173,
+     316,
+     414
+    ],
+    "cajaMin": [
+     137,
+     173,
+     316,
+     414
+    ],
+    "cajas": [
+     [
+      137,
+      173,
+      316,
+      414
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-tela-oscura-02 con 50 % de su lado por orilla",
+   "sha256": "be4608c192aa65b226d5042d5d1641e43af99050c65504e0aefb688396d336c2",
+   "deRecuadro": "rec-tela-oscura-02"
+  },
+  {
+   "id": "r50-tela-oscura-04",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/r50-tela-oscura-04.png",
+   "mascara": "banco/r50-tela-oscura-04.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     72,
+     250,
+     177,
+     531
+    ],
+    "cajaMin": [
+     72,
+     250,
+     177,
+     531
+    ],
+    "cajas": [
+     [
+      72,
+      250,
+      177,
+      531
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-tela-oscura-04 con 50 % de su lado por orilla",
+   "sha256": "66675d04422f172d6d0e4f3a7c2ce59d9373599893a8b3f608ca33e87a74ef72",
+   "deRecuadro": "rec-tela-oscura-04"
+  },
+  {
+   "id": "r50-tela-oscura-06",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/r50-tela-oscura-06.png",
+   "mascara": "banco/r50-tela-oscura-06.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     90,
+     292,
+     196,
+     616
+    ],
+    "cajaMin": [
+     90,
+     292,
+     196,
+     616
+    ],
+    "cajas": [
+     [
+      90,
+      292,
+      196,
+      616
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-tela-oscura-06 con 50 % de su lado por orilla",
+   "sha256": "ae8b86909da3f395d332b077545d2a35f7ab5a98d7a9410ec26979b12fa3d6d6",
+   "deRecuadro": "rec-tela-oscura-06"
+  },
+  {
+   "id": "r50-tela-oscura-08",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/r50-tela-oscura-08.png",
+   "mascara": "banco/r50-tela-oscura-08.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     88,
+     184,
+     193,
+     491
+    ],
+    "cajaMin": [
+     88,
+     184,
+     193,
+     491
+    ],
+    "cajas": [
+     [
+      88,
+      184,
+      193,
+      491
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-tela-oscura-08 con 50 % de su lado por orilla",
+   "sha256": "bca50c7028fa93d92c88a64344118bb7718bd5e488c475ad38164eaba596b97a",
+   "deRecuadro": "rec-tela-oscura-08"
+  },
+  {
+   "id": "r50-tela-oscura-10",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/r50-tela-oscura-10.png",
+   "mascara": "banco/r50-tela-oscura-10.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     144,
+     259,
+     385,
+     603
+    ],
+    "cajaMin": [
+     144,
+     259,
+     385,
+     603
+    ],
+    "cajas": [
+     [
+      144,
+      259,
+      385,
+      603
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-tela-oscura-10 con 50 % de su lado por orilla",
+   "sha256": "b1a86c37085d50af6a1036b508f435882e95fc13118f79d23b41facfc812f82a",
+   "deRecuadro": "rec-tela-oscura-10"
+  },
+  {
+   "id": "r50-tela-oscura-12",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-bordada",
+   "foto": "banco/r50-tela-oscura-12.png",
+   "mascara": "banco/r50-tela-oscura-12.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     229,
+     140,
+     505,
+     342
+    ],
+    "cajaMin": [
+     229,
+     140,
+     505,
+     342
+    ],
+    "cajas": [
+     [
+      229,
+      140,
+      505,
+      342
+     ]
+    ],
+    "nColores": null,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-tela-oscura-12 con 50 % de su lado por orilla",
+   "sha256": "689264b2e4e2ffbd4352d7d682da5b6e6370c33e4ada72d1095a67d68bba53b2",
+   "deRecuadro": "rec-tela-oscura-12"
+  },
+  {
+   "id": "r50-baja-48-pan-anillo",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-estampada",
+   "verdad": {
+    "png": "banco/baja-48-pan-anillo.verdad.png",
+    "x": 32,
+    "y": 43,
+    "escala": 8
+   },
+   "foto": "banco/r50-baja-48-pan-anillo.png",
+   "mascara": "banco/r50-baja-48-pan-anillo.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     33,
+     45,
+     77,
+     91
+    ],
+    "cajaMin": [
+     33,
+     45,
+     77,
+     91
+    ],
+    "cajas": [
+     [
+      33,
+      45,
+      77,
+      91
+     ]
+    ],
+    "nColores": 4,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-baja-48-pan-anillo con 50 % de su lado por orilla",
+   "sha256": "6836757d2eac07e115dd26602258e786bdc2ddb00e17de5d61964814bd2f3aae",
+   "deRecuadro": "rec-baja-48-pan-anillo"
+  },
+  {
+   "id": "r50-baja-48-arbo-franja",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "papel",
+   "verdad": {
+    "png": "banco/baja-48-arbo-franja.verdad.png",
+    "x": 26,
+    "y": 12,
+    "escala": 8
+   },
+   "foto": "banco/r50-baja-48-arbo-franja.png",
+   "mascara": "banco/r50-baja-48-arbo-franja.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     26,
+     15,
+     74,
+     30
+    ],
+    "cajaMin": [
+     26,
+     15,
+     74,
+     30
+    ],
+    "cajas": [
+     [
+      26,
+      15,
+      74,
+      30
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-baja-48-arbo-franja con 50 % de su lado por orilla",
+   "sha256": "8a67df1e3cd612be99431280efc3d5d993b52e6d3300ca6f381e9af422837c5e",
+   "deRecuadro": "rec-baja-48-arbo-franja"
+  },
+  {
+   "id": "r50-baja-64-arbo-franja",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "verdad": {
+    "png": "banco/baja-64-arbo-franja.verdad.png",
+    "x": 49,
+    "y": 9,
+    "escala": 8
+   },
+   "foto": "banco/r50-baja-64-arbo-franja.png",
+   "mascara": "banco/r50-baja-64-arbo-franja.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     50,
+     14,
+     116,
+     35
+    ],
+    "cajaMin": [
+     50,
+     14,
+     116,
+     35
+    ],
+    "cajas": [
+     [
+      50,
+      14,
+      116,
+      35
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-baja-64-arbo-franja con 50 % de su lado por orilla",
+   "sha256": "69de9b4458dd68bd2f92ddf219ca40bb86f9737ea5c7955e4ef10c6682df8bcb",
+   "deRecuadro": "rec-baja-64-arbo-franja"
+  },
+  {
+   "id": "r50-baja-96-arbo-franja",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "papel",
+   "verdad": {
+    "png": "banco/baja-96-arbo-franja.verdad.png",
+    "x": 68,
+    "y": 19,
+    "escala": 8
+   },
+   "foto": "banco/r50-baja-96-arbo-franja.png",
+   "mascara": "banco/r50-baja-96-arbo-franja.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     68,
+     25,
+     164,
+     55
+    ],
+    "cajaMin": [
+     68,
+     25,
+     164,
+     55
+    ],
+    "cajas": [
+     [
+      68,
+      25,
+      164,
+      55
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-baja-96-arbo-franja con 50 % de su lado por orilla",
+   "sha256": "6cf79c0fa4b17052d6a43713ea199dc47882cc96d3fa79e340b433332f60d3f5",
+   "deRecuadro": "rec-baja-96-arbo-franja"
+  },
+  {
+   "id": "r50-baja-128-arbo-franja",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "prenda-estampada",
+   "verdad": {
+    "png": "banco/baja-128-arbo-franja.verdad.png",
+    "x": 118,
+    "y": 17,
+    "escala": 8
+   },
+   "foto": "banco/r50-baja-128-arbo-franja.png",
+   "mascara": "banco/r50-baja-128-arbo-franja.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     122,
+     26,
+     249,
+     68
+    ],
+    "cajaMin": [
+     122,
+     26,
+     249,
+     68
+    ],
+    "cajas": [
+     [
+      122,
+      26,
+      249,
+      68
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-baja-128-arbo-franja con 50 % de su lado por orilla",
+   "sha256": "297cc2c5bed7502cce9b33399d702cab1eb97a1ea12c3993fae8a1df16e8a859",
+   "deRecuadro": "rec-baja-128-arbo-franja"
+  },
+  {
+   "id": "r50-baja-160-arbo-franja",
+   "split": "calibracion",
+   "categoria": "recuadro-del-usuario",
+   "tipo": "pantalla",
+   "verdad": {
+    "png": "banco/baja-160-arbo-franja.verdad.png",
+    "x": 133,
+    "y": 35,
+    "escala": 8
+   },
+   "foto": "banco/r50-baja-160-arbo-franja.png",
+   "mascara": "banco/r50-baja-160-arbo-franja.mask.png",
+   "ref": {
+    "hayLogo": true,
+    "nLogos": 1,
+    "caja": [
+     133,
+     45,
+     293,
+     95
+    ],
+    "cajaMin": [
+     133,
+     45,
+     293,
+     95
+    ],
+    "cajas": [
+     [
+      133,
+      45,
+      293,
+      95
+     ]
+    ],
+    "nColores": 3,
+    "texto": null
+   },
+   "que": "I13 (C): el recuadro de rec-baja-160-arbo-franja con 50 % de su lado por orilla",
+   "sha256": "1dd9e42a919485e2e6adba49bed33f608f72e0fee7eda5a5c538edafc975125f",
+   "deRecuadro": "rec-baja-160-arbo-franja"
   }
  ]
 }
