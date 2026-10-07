@@ -1,0 +1,42 @@
+{
+  "_nota": "Fixtures SINTÉTICOS de la API v1 de clientes: claves, nombres y RFC inventados (sin datos personales). Formas de fila iguales a las de bridge/consultas-clientes.ts.",
+  "consultas": {
+    "clientes_buscar_prefijo": [
+      { "clave": "SIN0000001", "nombre": "CLIENTE SINTETICO UNO", "prioridad": 0, "listaPreferida": "MENUDEO", "propia": 1, "rango": 1 },
+      { "clave": "SIN0000002", "nombre": "CLIENTE SINTETICO DOS", "prioridad": 19, "listaPreferida": "MAYOREO", "propia": 0, "rango": 1 },
+      { "clave": "SIN0000003", "nombre": "CLIENTE SINTETICO TRES", "prioridad": 20, "listaPreferida": "DISTRIBUID", "propia": 0, "rango": 1 }
+    ],
+    "clientes_buscar_contiene": [
+      { "clave": "SIN0000004", "nombre": "OTRO CLIENTE SINTETICO", "prioridad": 0, "listaPreferida": null, "propia": 0 }
+    ],
+    "clientes_detalle": [
+      { "_param": { "clave": "SIN0000001" }, "CUSTNAME": "CLIENTE SINTETICO UNO", "CUSTNMBR": "SIN0000001", "TXRGNNUM": "SIN010101AAA", "SLPRSNID": "VEND01", "PYMTRMID": "CONTADO", "HOLD": 0, "CNTCPRSN": "", "C_USOCFDI": "G03", "regimen": 612, "CUSTPRIORITY": 0, "ListaPrecio": "MENUDEO", "SALSTERR": "TAMPICO" }
+    ],
+    "clientes_clasificacion": [
+      { "_param": { "clave": "SIN0000001" }, "prioridadGp": 0, "prioridadClasif": 0, "rfcAutorizados": 0, "listaPreferida": "MENUDEO", "sucursalPla": 0 },
+      { "_param": { "clave": "SIN0000002" }, "prioridadGp": 19, "prioridadClasif": 19, "rfcAutorizados": 0, "listaPreferida": "MAYOREO", "sucursalPla": 0 },
+      { "_param": { "clave": "SIN0000003" }, "prioridadGp": 20, "prioridadClasif": 20, "rfcAutorizados": 0, "listaPreferida": "DISTRIBUID", "sucursalPla": 0 }
+    ],
+    "listas_catalogo": [
+      { "clave": "MENUDEO", "descripcion": "MENUDEO", "orden": 1, "conPrecio": 1 },
+      { "clave": "MED MAYORE", "descripcion": "MEDIO MAYOREO", "orden": 2, "conPrecio": 1 },
+      { "clave": "MAYOREO", "descripcion": "MAYOREO", "orden": 3, "conPrecio": 1 },
+      { "clave": "DISTRIBUID", "descripcion": "DISTRIBUIDOR", "orden": 4, "conPrecio": 1 },
+      { "clave": "FLDISTRIBU", "descripcion": "DISTRIBUIDOR FORT LAUDER", "orden": 5, "conPrecio": 1 },
+      { "clave": "MENUD CALZ", "descripcion": "MENUDEO CALZADO", "orden": 6, "conPrecio": 1 },
+      { "clave": "MEDMA CALZ", "descripcion": "MEDIO MAYOREO CALZADO", "orden": 7, "conPrecio": 1 },
+      { "clave": "MAYOR CALZ", "descripcion": "MAYOREO CALZADO", "orden": 8, "conPrecio": 1 },
+      { "clave": "DISTR CALZ", "descripcion": "DISTRIBUIDOR CALZADO", "orden": 9, "conPrecio": 1 },
+      { "clave": "APROMOCION", "descripcion": "PROMOCIONES", "orden": 10, "conPrecio": 1 },
+      { "clave": "PLATINO", "descripcion": "PLATINO", "orden": 11, "conPrecio": 1 },
+      { "clave": "MAYOREO PL", "descripcion": "MAYOREO PLUS", "orden": null, "conPrecio": 0 },
+      { "clave": "MTO", "descripcion": "", "orden": null, "conPrecio": 0 }
+    ],
+    "precios_modelo": [
+      { "ITEMNMBR": "SINTSKU0001AACH", "UOMPRICE": 100.0, "ITEMTYPE": 1, "ITEMDESC": "PRENDA SINTETICA-AZUL-CH" },
+      { "ITEMNMBR": "SINTSKU0001AA0M", "UOMPRICE": 100.0, "ITEMTYPE": 1, "ITEMDESC": "PRENDA SINTETICA-AZUL-0M" },
+      { "ITEMNMBR": "SINTSKU0001AA3X", "UOMPRICE": 120.0, "ITEMTYPE": 1, "ITEMDESC": "PRENDA SINTETICA-AZUL-3X" },
+      { "ITEMNMBR": "SINTSKU0001BBCH", "UOMPRICE": 95.5, "ITEMTYPE": 2, "ITEMDESC": "PRENDA SINTETICA-ROJO-CH" }
+    ]
+  }
+}
