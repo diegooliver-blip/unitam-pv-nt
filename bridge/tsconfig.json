@@ -1,6 +1,10 @@
 {
   "extends": "../tsconfig.json",
-  "include": ["./**/*.ts", "../evals/datos/reglas-bridge-erp.ts"],
+  "include": [
+    "./**/*.ts",
+    "../evals/datos/reglas-bridge-erp.ts",
+    "../evals/datos/reglas-bridge-v1.ts"
+  ],
   "compilerOptions": {
     "types": ["node"],
     "lib": ["ES2022"]

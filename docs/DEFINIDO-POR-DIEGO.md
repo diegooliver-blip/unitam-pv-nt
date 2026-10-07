@@ -312,3 +312,26 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   tamaño en la prenda» y lleva directo al sub-paso Tamaño soltando el resultado (regla
   ffc6395). El «Siguiente: tamaño en la prenda» de la barra se esconde mientras el resultado
   o Hilos están abiertos; vuelve cuando el logo ya está listo. /logotipo no cambia.
+- 2026-10-07 · **Listas por cliente y precio vivo del SQL** (orden de Diego: «todas las listas
+  de precios realmente mostradas… extrae todo del SQL»). El paso 1 muestra como chips SÓLO las
+  listas que el SQL habilita a ese cliente (`GET /clientes/:clave/listas`: 2, 3, 4 o 5), con la
+  preferida marcada, y plegadas «Otras listas» con el motivo de cada una. El servidor cobra con
+  el precio VIVO de IV00108 (`/api/v1/precios`, caché 60 s, `src/server/pedidos/precio-vivo.ts`);
+  la copia del 2026-09-10 sólo entra si el ERP no contesta, marcada `origenDelPrecio: "copia
+  2026-09-10"` y con aviso en el cierre. «No se vende en esa lista» sólo si el ERP lo dice. En
+  el paso 2 (orden de Diego 2026-10-07, «no quiero que se muestre ahí el precio del ERP, sólo
+  como el precio unitario de ese modelo… sólo 1 vez para todas las tallas»): UNA línea «Precio
+  unitario $X» por modelo/lista encima de las tallas, sin la palabra ERP ni «hace N min», con
+  «Actualizar precios» discreto al lado. $X es el precio base (el menor de sus tallas); sólo la
+  caja de la talla que cuesta distinto lleva «+$N», y si todas cuestan igual ninguna lleva marca.
+  Sin ERP, «Precio de la lista del 10-sep» en ámbar. Sigue sin conteos ni tabla en las tallas.
+- 2026-10-07 · **Sin login por ahora: JBARRIOS / PRUEBAS, existencias de NORTE; posiciones,
+  logotipos del cliente e historial por el servidor; flete fuera** (orden de Diego: «No creo que
+  sea necesario integrar el inicio de sesión, quítalo…» y «Esas rutas SÍ pasen por el servidor…
+  Flete déjalo fuera por ahora»). Sin `/entrar`, sin botón «Salir», sin cookie de sesión; las
+  server fns usan `hardcodes.ts`: usuario `JBARRIOS`, listas y candados con `PRUEBAS`
+  (`SUCURSAL_DEL_ENVIO`), existencias, artículo y lo demás con `NORTE` (`SUCURSAL_DE_CONSULTA`),
+  en `src/lib/erp/sucursal-de-consulta.ts`. En modo servidor, vistas, tipos de prenda,
+  posiciones, posiciones agregadas, tamaño de logo, logotipos del cliente e historial van por
+  las server fns de `src/server/erp/alias.ts`. El flete sigue como en 92ec65d: directo a
+  `POST /erp/autorizar-flete`, sin server fn ni ruta en `/api/v1`. `AUTH_MODO` sin cambio.

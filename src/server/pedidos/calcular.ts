@@ -23,7 +23,13 @@ import {
   totalPagado,
   type Pago,
 } from "@/lib/pago";
-import { precioOficialDe } from "@/lib/precio-de-partida";
+import {
+  AVISO_PRECIO_DE_COPIA,
+  ORIGEN_COPIA,
+  precioDelRenglon,
+  type OrigenDelPrecio,
+  type TablaDePreciosVivos,
+} from "./precio-vivo";
 import { cuantosTextosDeClave, SKU_DE_TEXTOS } from "@/lib/texto-bordado";
 import { esMostrador, rfcValido } from "@/lib/sat";
 import type {
@@ -42,7 +48,9 @@ import type {
  * solicitud a las formas que ya usa la tablet (`Partida`, `Encabezado`,
  * `Opciones`) y correr sobre ellas las MISMAS funciones:
  *
- *   precio del renglón   `precio-de-partida.ts`  lista × SKU × talla
+ *   precio del renglón   `precio-vivo.ts`        lista × SKU × talla, VIVO del ERP
+ *                        (IV00108 por /api/v1/precios); sin ERP, la copia del
+ *                        2026-09-10 DECLARADA en el renglón y en los avisos
  *   importes y totales   `calculo.ts`            calcularTotales
  *   IVA por sucursal     `datos-reales.ts`       ivaDeSucursal (16 % fijo, Diego 2026-10-06)
  *   anticipo (R26)       `anticipo.ts`           anticipoDe
@@ -85,9 +93,13 @@ function mangaDeCatalogo(modelo: string): string {
   return PRENDAS.find((x) => x.sku === modelo)?.manga ?? "";
 }
 
-/** Las partidas como las entiende el motor, CON EL PRECIO DE LA LISTA OFICIAL.
+/** Las partidas como las entiende el motor, CON EL PRECIO VIVO DEL ERP
+ *  (o la copia declarada si el ERP no contestó: `precio-vivo.ts`).
  *  Ningún precio de aquí salió de la solicitud: no trae. */
-export function partidasDelServidor(partidas: readonly PartidaSolicitada[]): Partida[] {
+export function partidasDelServidor(
+  partidas: readonly PartidaSolicitada[],
+  precios?: TablaDePreciosVivos | null,
+): Partida[] {
   return partidas.map((p) => {
     const mangaBase = mangaDeCatalogo(p.modelo);
     return {
@@ -108,7 +120,7 @@ export function partidasDelServidor(partidas: readonly PartidaSolicitada[]): Par
         sku: r.sku,
         talla: r.talla,
         cantidad: r.cantidad,
-        precio: precioOficialDe(p.modelo, r.talla, p.lista),
+        precio: precioDelRenglon(precios, p.modelo, r.talla, p.lista).precio,
         manga: r.manga,
         /* EL RECORTE NO SE CREE: sale de la manga pedida y la de catálogo. */
         recorte: recorteDelServidor(p.modelo, r.manga),
@@ -165,11 +177,21 @@ export type PedidoCalculado = {
   /** Vacío = se puede levantar. Mismos textos que ve la tablet. */
   bloqueos: string[];
   avisos: string[];
+  /** De dónde salió el precio de cada renglón, [partida][renglón]. */
+  origenDePrecios: OrigenDelPrecio[][];
 };
 
-/** Recalcula TODO el pedido a partir de lo pedido. Puro. */
-export function calcularPedido(sol: SolicitudLevantarPedido): PedidoCalculado {
-  const partidas = partidasDelServidor(sol.partidas);
+/** Recalcula TODO el pedido a partir de lo pedido. Puro: los precios vivos
+ *  llegan YA LEÍDOS en `precios` (`cargarPreciosVivos`); sin tabla, copia
+ *  declarada. */
+export function calcularPedido(
+  sol: SolicitudLevantarPedido,
+  precios?: TablaDePreciosVivos | null,
+): PedidoCalculado {
+  const partidas = partidasDelServidor(sol.partidas, precios);
+  const origenDePrecios = sol.partidas.map((p) =>
+    p.renglones.map((r) => precioDelRenglon(precios, p.modelo, r.talla, p.lista).origenDelPrecio),
+  );
   const pagos = pagosDelServidor(sol);
   const encabezado = encabezadoDelServidor(sol, pagos);
   const opciones: Opciones = { ...sol.opciones };
@@ -204,6 +226,7 @@ export function calcularPedido(sol: SolicitudLevantarPedido): PedidoCalculado {
   if (sol.sucursal === "PRUEBAS")
     avisos.push("Levantado en la sucursal PRUEBAS: el folio sale con la serie de pruebas.");
   if (esCredito(pagos)) avisos.push(AVISO_CREDITO_SIN_VALIDAR);
+  if (origenDePrecios.some((ps) => ps.includes(ORIGEN_COPIA))) avisos.push(AVISO_PRECIO_DE_COPIA);
   if (opciones.incluirCinta)
     avisos.push(
       "Las cintas se pidieron cobradas, pero no tienen precio en la lista oficial: van en $0.00.",
@@ -229,7 +252,18 @@ export function calcularPedido(sol: SolicitudLevantarPedido): PedidoCalculado {
     origen: "servidor",
   };
 
-  return { encabezado, partidas, opciones, entrega, pagos, totales, montos, bloqueos, avisos };
+  return {
+    encabezado,
+    partidas,
+    opciones,
+    entrega,
+    pagos,
+    totales,
+    montos,
+    bloqueos,
+    avisos,
+    origenDePrecios,
+  };
 }
 
 /** EL PRECIO DE CADA BORDADO, renglón por renglón · lo que el NT pide por
@@ -278,6 +312,7 @@ export function calculadoDelRegistro(calc: PedidoCalculado) {
         talla: r.talla,
         cantidad: r.cantidad,
         precioUnitario: r.precio,
+        origenDelPrecio: calc.origenDePrecios[ip]?.[ir] ?? ORIGEN_COPIA,
         bordados: bordadosDelRenglon(r, p.listaBordado ?? p.lista),
       })),
     ),

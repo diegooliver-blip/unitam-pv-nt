@@ -7,6 +7,7 @@ import {
   type RespuestaLevantarPedido,
   type SolicitudLevantarPedido,
 } from "./contrato";
+import type { TablaDePreciosVivos } from "./precio-vivo";
 import type { EventoDeBitacora, RegistroDePedido, Repositorios } from "./repositorio";
 
 /* LEVANTAR UN PEDIDO · el caso de uso, sin transporte.
@@ -48,6 +49,9 @@ export type ContextoDeLlamada = {
   requestId: string | null;
   usuarioId: string | null;
   ahora: Date;
+  /** Precios vivos del ERP ya leídos (`cargarPreciosVivos`). Sin ellos, el
+   *  cálculo usa la copia del 2026-09-10 y lo declara. */
+  precios?: TablaDePreciosVivos | null;
 };
 
 const falla = (error: ErrorLevantar): RespuestaLevantarPedido => ({ ok: false, error });
@@ -106,7 +110,7 @@ export async function levantarCon(
   });
 
   /* 1 · Todo el dinero, de este lado. */
-  const calc = calcularPedido(sol);
+  const calc = calcularPedido(sol, ctx.precios);
   const huella = await huellaDeSolicitud(sol);
 
   /* 2 · Idempotencia. */
