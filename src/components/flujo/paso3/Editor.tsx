@@ -186,9 +186,19 @@ export function Editor({
    * elección que ya lleva logotipo, o la primera; su técnica, y si es un logo
    * del cliente en el ERP, su tipo, su «3D» y su giro. Sin elección, el
    * bordado plano sin girar de siempre. */
+  const [enfocada, setEnfocada] = useState<string>(
+    () =>
+      (renglon && posicionesMarcadas(renglon.elecciones, renglon.sku)[0]?.clave) ??
+      POSICION_DEFAULT.clave,
+  );
+  /* CON VARIOS LOGOTIPOS EN LA PRENDA (2026-10-07) manda el de la posición
+   * enfocada: antes era siempre el primero, y el tipo / 3D / giro de un logo
+   * decidía las posiciones del ERP del otro. */
   const eleccionGuia = renglon
-    ? (Object.values(renglon.elecciones).find((e) => e?.logo) ??
-      Object.values(renglon.elecciones)[0])
+    ? renglon.elecciones[enfocada]?.logo
+      ? renglon.elecciones[enfocada]
+      : (Object.values(renglon.elecciones).find((e) => e?.logo) ??
+        Object.values(renglon.elecciones)[0])
     : undefined;
   const logoDelPedido = useMemo(() => {
     const clave = eleccionGuia?.logo?.trim();
@@ -202,11 +212,6 @@ export function Editor({
    * «Espalda» (`src/lib/erp/posiciones-por-prenda.ts`). `null` mientras carga su chunk. */
   const espalda = useEspaldaDeLaPrenda(sku, renglon?.talla);
 
-  const [enfocada, setEnfocada] = useState<string>(
-    () =>
-      (renglon && posicionesMarcadas(renglon.elecciones, renglon.sku)[0]?.clave) ??
-      POSICION_DEFAULT.clave,
-  );
   const [zoom, setZoom] = useState(false);
   const [masAbierto, setMasAbierto] = useState(false);
   const posDeLaCopia: PosicionDelMapa =
@@ -360,6 +365,14 @@ export function Editor({
    * nueva se llena en vez de vaciar a las otras. La vista previa y la firma se
    * caen solas en `setEleccion` en cuanto cambia lo que el cliente vio. */
   const [mismoLogo, setMismoLogo] = useState(false);
+  /* OTRO LOGOTIPO (2026-10-07): el selector «¿En qué posición va?», la
+   * posición ocupada que espera el segundo toque para reemplazarse y el aviso
+   * de que «mismo logotipo en todas» se apagó. */
+  const [selector, setSelector] = useState<
+    null | { modo: "agregar" } | { modo: "mover"; desde: string }
+  >(null);
+  const [porReemplazar, setPorReemplazar] = useState<string | null>(null);
+  const [avisoMismoLogo, setAvisoMismoLogo] = useState(false);
   const conContenido = (e: Eleccion | undefined): e is Eleccion =>
     Boolean(e && (e.modo === "imagen" ? e.logo : e.texto.texto.trim()));
   const origenDelLogo = conContenido(el)
@@ -668,6 +681,90 @@ export function Editor({
   const enfocar = (clave: string) => {
     setEnfocada(clave);
     setAMano(null);
+  };
+
+  /* ── OTRO LOGOTIPO EN LA MISMA PRENDA (Diego, 2026-10-07) ────────────────
+   * Cada posición ya guarda su propio arte completo (`Eleccion`), y todo lo de
+   * abajo —digitalización, alta al NT, PDF— agrupa por huella del arte. Un
+   * logotipo nuevo es una posición más del catálogo con OTRO arte: no hay
+   * biblioteca aparte. Tope: 3 logotipos distintos por prenda. */
+  const logotipos = (() => {
+    const grupos = new Map<
+      string,
+      { huella: string; e: Eleccion; posiciones: { clave: string; nombre: string }[] }
+    >();
+    for (const p of marcadas) {
+      const e = renglon.elecciones[p.clave];
+      if (!e || e.modo !== "imagen" || !e.logo) continue;
+      /* El arte del cliente se distingue por el arte, no por su clave: todos
+       * llevan el centinela `ARTE-CLIENTE` (igual que `digitalizacion.ts`). */
+      const huella = e.arteDelCliente ? `arte:${e.logoNombre}` : e.logo;
+      const g = grupos.get(huella) ?? { huella, e, posiciones: [] };
+      g.posiciones.push({ clave: p.clave, nombre: p.nombre });
+      grupos.set(huella, g);
+    }
+    return [...grupos.values()];
+  })();
+  const yaGenerado = Object.values(renglon.elecciones).some((e) => e?.generado);
+  /** Las filas de «¿Dónde va?» para el selector: libres primero. */
+  const filasDelSelector = mapa
+    .map((p) => {
+      const k = claveEncendida(deLaFila(p), renglon.elecciones);
+      const e = k ? renglon.elecciones[k] : undefined;
+      return {
+        p,
+        k,
+        ocupada: Boolean(e && conContenido(e)),
+        logoNombre: e?.arteDelCliente ? "Arte del cliente" : (e?.logo ?? ""),
+        bloqueo: k ? null : bloqueoDeParte(p),
+      };
+    })
+    .sort((a, b) => Number(a.ocupada) - Number(b.ocupada));
+  /** Enfoca una posición y abre su `Logo` («Logotipo» del estudio). */
+  const abrirLogotipoEn = (clave: string) => {
+    setReteniendo(false);
+    setEnfocada(clave);
+    setSeccion("que");
+    setAMano(null);
+    setAlTamano((m) => ({ ...m, [clave]: false }));
+  };
+  const cerrarSelector = () => {
+    setSelector(null);
+    setPorReemplazar(null);
+  };
+  const elegirEnSelector = (fila: (typeof filasDelSelector)[number]) => {
+    if (!selector) return;
+    if (selector.modo === "agregar") {
+      /* Una celda = un logotipo: una posición ocupada se reemplaza, con un
+       * segundo toque que lo confirma. */
+      if (fila.ocupada && porReemplazar !== fila.p.clave) {
+        setPorReemplazar(fila.p.clave);
+        return;
+      }
+      /* Con «mismo logotipo en todas» encendido, el logo nuevo se
+       * sobrescribiría con el de las demás: se apaga y se avisa. */
+      if (mismoLogo) {
+        setMismoLogo(false);
+        setAvisoMismoLogo(true);
+      }
+      if (fila.k && fila.ocupada) quitarPosicion(partida.id, renglon.sku, fila.k);
+      const clave = fila.k ?? fila.p.clave;
+      if (!fila.k || fila.ocupada) activar(fila.p, clave);
+      abrirLogotipoEn(clave);
+    } else {
+      /* Mover: lo mismo que `onMoverLugar` del ajuste, sólo a una posición libre. */
+      const desde = selector.desde;
+      const e = renglon.elecciones[desde];
+      const hacia = fila.p.clave;
+      if (!e || fila.k || hacia === desde) return;
+      setEleccion(partida.id, renglon.sku, hacia, { ...e });
+      quitarPosicion(partida.id, renglon.sku, desde);
+      moverDecisiones(partida.id, desde, hacia);
+      setMapas((m) => ({ ...m, [hacia]: m[desde] ?? null }));
+      setFondos((f) => ({ ...f, [hacia]: f[desde] ?? null }));
+      setEnfocada(hacia);
+    }
+    cerrarSelector();
   };
 
   /* EL PANEL DE POSICIONES, Y POR QUÉ EN «¿DÓNDE VA?» VA ABAJO.
@@ -1384,13 +1481,18 @@ export function Editor({
                   <div className="mt-3">
                     {el.modo === "imagen" ? (
                       <Logo
+                        /* Un `Logo` por posición: con varios logotipos en la
+                         * prenda, su estado interno (camino automático, mapa
+                         * leído) no se cruza de uno a otro. */
+                        key={`${renglon.sku}:${enfocada}`}
                         el={el}
                         sku={renglon.sku}
                         talla={renglon.talla}
                         cliente={encabezado.cliente}
                         onRetener={setReteniendo}
                         saludados={saludados}
-                        mapaLeido={mapas[enfocada] ?? el.mapaHilos ?? null}
+                        /* La elección es la fuente; el registro de la pantalla, respaldo. */
+                        mapaLeido={el.mapaHilos ?? mapas[enfocada] ?? null}
                         /* Y SE ANOTA CONTRA EL ARTE, no sólo en esta pantalla: al
                          * pasar a cerrar, este componente se desmonta y con él se
                          * iban los hilos leídos y la decisión del fondo. Son de la
@@ -1403,7 +1505,7 @@ export function Editor({
                            * recarga y la leen la ficha y el PDF. */
                           setEleccion(partida.id, renglon.sku, enfocada, { mapaHilos: m });
                         }}
-                        fondoDelArte={fondos[enfocada] ?? el.fondo ?? null}
+                        fondoDelArte={el.fondo ?? fondos[enfocada] ?? null}
                         setFondoDelArte={(f) => {
                           setFondos((p) => ({ ...p, [enfocada]: f }));
                           recordarFondo(partida.id, enfocada, f);
@@ -1470,6 +1572,170 @@ export function Editor({
                     )}
                   </div>
                 </Bloque>
+              )}
+
+              {/* LOGOTIPOS DE ESTE PEDIDO + «Agregar otro logotipo» (2026-10-07).
+               * Navegar y elegir posición: no es uno de los 6 toques. */}
+              {paso === 3 && logotipos.length > 0 && (
+                <section
+                  className="mt-3 rounded-xl border border-border bg-card p-3"
+                  data-testid="logotipos-del-pedido"
+                >
+                  <h3 className="text-[13px] font-bold text-foreground">
+                    Logotipos de este pedido
+                  </h3>
+                  <ul className="mt-2 space-y-2">
+                    {logotipos.map((g, i) => {
+                      const src = g.e.arteDelCliente
+                        ? g.e.logoNombre.startsWith("data:")
+                          ? g.e.logoNombre
+                          : ""
+                        : urlArteLogo(g.e.logo);
+                      const enEste = g.posiciones.some((x) => x.clave === enfocada);
+                      return (
+                        <li
+                          key={g.posiciones[0]!.clave}
+                          data-testid="logotipo-del-pedido"
+                          data-enfocado={enEste ? "si" : "no"}
+                          className="flex flex-wrap items-center gap-2.5 rounded-xl border border-border px-2.5 py-2"
+                        >
+                          {src ? (
+                            <img
+                              src={src}
+                              alt=""
+                              className="size-10 shrink-0 rounded-lg border border-border bg-white object-contain p-0.5"
+                            />
+                          ) : (
+                            <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-white">
+                              <IconoImagen className="size-4 text-muted-foreground" />
+                            </span>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[12px] font-bold text-foreground">
+                              Logo {i + 1} · {g.e.arteDelCliente ? "Arte del cliente" : g.e.logo}
+                            </p>
+                            <p
+                              className="truncate text-[11px] text-muted-foreground"
+                              data-testid="posiciones-del-logotipo"
+                            >
+                              {g.posiciones.map((x) => x.nombre).join(" · ")}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            data-testid="editar-logotipo"
+                            disabled={enEste}
+                            onClick={() => abrirLogotipoEn(g.posiciones[0]!.clave)}
+                            className="touch press inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-[13px] font-bold text-foreground disabled:opacity-50"
+                          >
+                            <PenLine className="size-4" aria-hidden />
+                            {enEste ? "Editando" : "Editar"}
+                          </button>
+                          <button
+                            type="button"
+                            data-testid="cambiar-posicion-logotipo"
+                            onClick={() => {
+                              setPorReemplazar(null);
+                              setSelector({ modo: "mover", desde: g.posiciones[0]!.clave });
+                            }}
+                            className="touch press inline-flex min-h-11 items-center rounded-xl border border-border bg-card px-3 text-[13px] font-bold text-foreground"
+                          >
+                            Cambiar posición
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {avisoMismoLogo && (
+                    <p className="mt-2 text-[12px] text-warning-foreground" role="status">
+                      Se apagó «mismo logotipo en todas»: cada posición lleva ahora su propio
+                      logotipo.
+                    </p>
+                  )}
+                  {el?.logo &&
+                    (logotipos.length < 3 ? (
+                      <button
+                        type="button"
+                        data-testid="agregar-otro-logotipo"
+                        onClick={() => {
+                          setPorReemplazar(null);
+                          setSelector({ modo: "agregar" });
+                        }}
+                        data-variante="suave"
+                        className="tela-boton-hilo mt-2 w-full"
+                      >
+                        Agregar otro logotipo · Logo {logotipos.length + 1} de 3
+                      </button>
+                    ) : (
+                      <p
+                        className="mt-2 text-[12px] text-muted-foreground"
+                        data-testid="tope-de-logotipos"
+                      >
+                        Ya van 3 logotipos en esta prenda: es el máximo.
+                      </p>
+                    ))}
+                  {selector && (
+                    <div
+                      className="mt-3 rounded-xl border border-primary bg-background p-3"
+                      data-testid="selector-de-posicion"
+                      role="dialog"
+                      aria-label="¿En qué posición va?"
+                    >
+                      <p className="text-[14px] font-bold text-foreground">
+                        {selector.modo === "agregar"
+                          ? "¿En qué posición va el logotipo nuevo?"
+                          : "¿A qué posición se mueve?"}
+                      </p>
+                      {selector.modo === "agregar" && yaGenerado && (
+                        <p
+                          className="mt-1 text-[12px] text-warning-foreground"
+                          data-testid="aviso-regenerar"
+                        >
+                          Al agregar otro logotipo hay que generar y firmar otra vez.
+                        </p>
+                      )}
+                      <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+                        {filasDelSelector
+                          .filter((f) => selector.modo === "agregar" || !f.k)
+                          .map((f) => (
+                            <li key={f.p.nombre}>
+                              <button
+                                type="button"
+                                data-testid="posicion-para-logotipo"
+                                data-nombre={f.p.nombre}
+                                data-ocupada={f.ocupada ? "si" : "no"}
+                                disabled={Boolean(f.bloqueo)}
+                                title={f.bloqueo?.motivo}
+                                onClick={() => elegirEnSelector(f)}
+                                className="touch press flex min-h-11 w-full flex-col items-start rounded-xl border border-border bg-card px-3 py-2 text-left disabled:opacity-50"
+                              >
+                                <span className="text-[13px] font-bold text-foreground">
+                                  {f.p.nombre}
+                                </span>
+                                <span className="text-[11px] text-muted-foreground">
+                                  {f.bloqueo
+                                    ? f.bloqueo.chip
+                                    : f.ocupada
+                                      ? porReemplazar === f.p.clave
+                                        ? "Toca otra vez para reemplazar su logotipo"
+                                        : `Ya lleva: ${f.logoNombre}`
+                                      : "Libre"}
+                                </span>
+                              </button>
+                            </li>
+                          ))}
+                      </ul>
+                      <button
+                        type="button"
+                        onClick={cerrarSelector}
+                        data-variante="suave"
+                        className="tela-boton-hilo mt-2"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  )}
+                </section>
               )}
 
               {/* SIGUIENTE: del logotipo al tamaño sobre la prenda. Es navegar,
