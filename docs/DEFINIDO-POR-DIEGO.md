@@ -348,10 +348,17 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   eso»). En `/logotipo` y en el paso 3, cada imagen (archivo o QR; con varias, una por una)
   muestra un recuadro ajustable (tiradores de 44 px, mover, flechas; Shift+flechas cambia el
   tamaño) pre-sugerido con la caja del detector más 15 % de aire; si la persona ya lo tocó, la
-  sugerencia no lo mueve. «Procesar este logotipo» manda el RECORTE como imagen de entrada del
-  pipeline (sin tocar `prepararLogotipo`); «Usar toda la imagen» manda la imagen intacta. La
-  caja queda en `cajaDelUsuario` (px de la original) y «Volver a marcar» reabre la etapa con
-  ella. `src/lib/recorte-manual.ts`, `portal/recorte/MarcaTuLogotipo.tsx`.
+  sugerencia no lo mueve. **El recuadro se marca y se guarda; el proceso usa la foto
+  completa porque mide mejor**: «Procesar este logotipo» y «Usar toda la imagen» mandan los dos
+  la foto completa normalizada al pipeline (salida idéntica a la de antes de esta etapa). El
+  laboratorio midió que pasar el recorte como entrada EMPEORA el resultado —útil para bordar
+  26.9 % → 19.2 %— y que el recuadro como caja guía tampoco ayuda (bitácora I12 e I13). La caja
+  queda en `cajaDelUsuario` (px de la original; trabajo y `arte`) como evidencia y «Volver a
+  marcar» reabre la etapa con ella. Al terminar, si la caja que encontró el pipeline se sale
+  del recuadro > 3 % por algún lado, el resultado avisa sin bloquear «Tu recuadro corta el
+  logotipo; se usó el logotipo completo»; si está en otro lugar (IoU < 0.3), «El sistema
+  encontró el logotipo en otro lugar de la foto» con «Volver a marcar» (`avisoDelRecuadro`).
+  `src/lib/recorte-manual.ts`, `portal/recorte/MarcaTuLogotipo.tsx`.
 
 - **2026-10-07 · La vía HD del logotipo en la pantalla (`src/lib/logo-hd.ts`).** Diseño recibe
   SIEMPRE la mejor calidad. Tras «Marca tu logotipo» el pipeline corre igual y, en paralelo, la

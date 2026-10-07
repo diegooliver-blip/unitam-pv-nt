@@ -25,6 +25,7 @@ import {
   AVISO_DE_TOPE,
   MAX_IMAGENES,
   SIN_TRABAJOS,
+  avisoDelTrabajo,
   cuantasCaben,
   reducirTrabajos,
   siguienteEnFila,
@@ -580,8 +581,8 @@ function Logotipo() {
                   src={aMarcar.completa}
                   nombre={varias ? aMarcar.nombre : undefined}
                   cajaGuardada={aMarcar.cajaDelUsuario}
-                  onProcesar={(caja, entrada) =>
-                    despachar({ tipo: "marcar", id: aMarcar.id, caja, entrada })
+                  onProcesar={(caja, _completa, tam) =>
+                    despachar({ tipo: "marcar", id: aMarcar.id, caja, tam })
                   }
                 />
               </div>
@@ -614,6 +615,7 @@ function Logotipo() {
                   onOtraFoto={otraFoto}
                   onQuitar={quitarArte}
                   onVolverAMarcar={volverAMarcar}
+                  avisoDelRecuadro={t ? avisoDelTrabajo(t) : null}
                   onSeguir={() => seguirALosHilos(srcLimpio)}
                 />
                 {/* «Necesitamos otra foto» no trae «Corregir algo»: aquí, que

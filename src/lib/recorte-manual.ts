@@ -6,11 +6,14 @@
  * marca el logotipo con un recuadro; sólo entonces corre el pipeline, y sólo
  * sobre lo marcado.
  *
- * VÍA ELEGIDA: el recorte ENTRA COMO LA IMAGEN DE ENTRADA del pipeline (no como
- * caja forzada). Así `prepararLogotipo` no cambia ni una línea y, para la misma
- * entrada, da la misma salida. Si el recuadro abarca la imagen entera («Usar
- * toda la imagen») se pasa el dataURL original INTACTO, sin re-codificar: la
- * corrida es byte a byte la de antes de esta etapa.
+ * VÍA VIGENTE (bitácora del laboratorio I12/I13): el pipeline recibe SIEMPRE
+ * la foto completa normalizada, tanto con «Procesar este logotipo» como con
+ * «Usar toda la imagen»: la salida es idéntica a la de antes de esta etapa.
+ * Pasar el recorte como entrada EMPEORABA el resultado (útil para bordar
+ * 26.9 % → 19.2 % en el banco) porque le quita al pipeline el fondo con el que
+ * separa. El recuadro se guarda en `cajaDelUsuario` como evidencia y para
+ * «Volver a marcar», y al terminar se compara con la caja que encontró el
+ * pipeline (`avisoDelRecuadro`): si lo corta o está en otro lugar, se avisa.
  *
  * Las cajas van en píxeles de la imagen original (la que subió el cliente). */
 import type { Caja } from "@/lib/vector/pre-analisis";
@@ -79,28 +82,6 @@ export function arrastrar(
   return acotar({ x: x0, y: y0, ancho: x1 - x0, alto: y1 - y0 }, ancho, alto);
 }
 
-/** La imagen que entra al pipeline: el recorte, o la original intacta si la
- *  caja la abarca entera. */
-export async function recortarParaElPipeline(src: string, c: Caja): Promise<string> {
-  const img = await new Promise<HTMLImageElement>((ok, mal) => {
-    const i = new Image();
-    i.onload = () => ok(i);
-    i.onerror = () => mal(new Error("No se pudo abrir la imagen para recortarla."));
-    i.src = src;
-  });
-  const W = img.naturalWidth;
-  const H = img.naturalHeight;
-  const k = acotar(c, W, H);
-  if (esCompleta(k, W, H)) return src;
-  const lienzo = document.createElement("canvas");
-  lienzo.width = k.ancho;
-  lienzo.height = k.alto;
-  const ctx = lienzo.getContext("2d");
-  if (!ctx) throw new Error("El navegador no dio un lienzo 2D para recortar.");
-  ctx.drawImage(img, k.x, k.y, k.ancho, k.alto, 0, 0, k.ancho, k.alto);
-  return lienzo.toDataURL("image/png");
-}
-
 /** La sugerencia del detector, en px de la original (o `null`). Usa la misma
  *  `prepararFoto` del pipeline: su caché por huella deja el trabajo hecho para
  *  la corrida de «Usar toda la imagen». */
@@ -113,4 +94,77 @@ export async function sugerirCaja(src: string, ancho: number, alto: number): Pro
   const escala = Math.min(1, LADO_MAXIMO_DE_ENTRADA / Math.max(ancho, alto));
   const r = 1 / escala;
   return conAire({ x: c.x * r, y: c.y * r, ancho: c.ancho * r, alto: c.alto * r }, ancho, alto);
+}
+
+/* ── El aviso al terminar: el recuadro contra la caja del pipeline ── */
+
+/** Cuánto puede salirse la caja del pipeline del recuadro, por lado, como
+ *  fracción del lado de esa caja, antes de decir que el recuadro la corta. */
+export const HOLGURA_DEL_RECUADRO = 0.03;
+/** Por debajo de este IoU (y con la mayor parte de la caja fuera del recuadro)
+ *  el logotipo que encontró el pipeline está en otro lugar. */
+export const IOU_DE_OTRO_LUGAR = 0.3;
+
+export type AvisoDelRecuadro = "corta" | "otro-lugar";
+
+export const TEXTO_DEL_AVISO: Record<AvisoDelRecuadro, string> = {
+  corta: "Tu recuadro corta el logotipo; se usó el logotipo completo",
+  "otro-lugar": "El sistema encontró el logotipo en otro lugar de la foto",
+};
+
+/** Caja del pipeline, 0..1 sobre la foto (`AvisoDeEtapa.caja` de «identificar»). */
+export type CajaRelativa = { x: number; y: number; w: number; h: number };
+
+export function iou(a: Caja, b: Caja): number {
+  const ix = Math.max(0, Math.min(a.x + a.ancho, b.x + b.ancho) - Math.max(a.x, b.x));
+  const iy = Math.max(0, Math.min(a.y + a.alto, b.y + b.alto) - Math.max(a.y, b.y));
+  const inter = ix * iy;
+  const union = a.ancho * a.alto + b.ancho * b.alto - inter;
+  return union > 0 ? inter / union : 0;
+}
+
+/** ¿Qué decir del recuadro del usuario (px de la foto `ancho × alto`) frente a
+ *  la caja que encontró el pipeline? `null` = nada. Nunca bloquea: sólo avisa.
+ *  Un recuadro de toda la imagen («Usar toda la imagen») no avisa nunca. */
+export function avisoDelRecuadro(
+  usuario: Caja | null,
+  delPipeline: CajaRelativa | null | undefined,
+  ancho: number,
+  alto: number,
+): AvisoDelRecuadro | null {
+  if (!usuario || !delPipeline || !(ancho > 0) || !(alto > 0)) return null;
+  if (esCompleta(usuario, ancho, alto)) return null;
+  const p: Caja = {
+    x: delPipeline.x * ancho,
+    y: delPipeline.y * alto,
+    ancho: delPipeline.w * ancho,
+    alto: delPipeline.h * alto,
+  };
+  if (!(p.ancho > 0) || !(p.alto > 0)) return null;
+  const ix = Math.max(
+    0,
+    Math.min(usuario.x + usuario.ancho, p.x + p.ancho) - Math.max(usuario.x, p.x),
+  );
+  const iy = Math.max(
+    0,
+    Math.min(usuario.y + usuario.alto, p.y + p.alto) - Math.max(usuario.y, p.y),
+  );
+  const inter = ix * iy;
+  /* «Otro lugar» es que no se tocan: IoU bajo Y la mayor parte de cada caja
+   * fuera de la otra. Un recuadro enorme con el logotipo adentro, o uno chico
+   * dentro del logotipo, también tienen IoU bajo y no son otro lugar. */
+  if (
+    iou(usuario, p) < IOU_DE_OTRO_LUGAR &&
+    inter / (p.ancho * p.alto) < 0.5 &&
+    inter / (usuario.ancho * usuario.alto) < 0.5
+  )
+    return "otro-lugar";
+  const hx = p.ancho * HOLGURA_DEL_RECUADRO;
+  const hy = p.alto * HOLGURA_DEL_RECUADRO;
+  const sale =
+    usuario.x - p.x > hx ||
+    p.x + p.ancho - (usuario.x + usuario.ancho) > hx ||
+    usuario.y - p.y > hy ||
+    p.y + p.alto - (usuario.y + usuario.alto) > hy;
+  return sale ? "corta" : null;
 }

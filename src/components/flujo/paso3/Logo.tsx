@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MarcaTuLogotipo } from "@/components/erp/bordado/portal/recorte/MarcaTuLogotipo";
-import type { Caja } from "@/lib/recorte-manual";
+import { avisoDelRecuadro, type Caja } from "@/lib/recorte-manual";
 import { Image as IconoImagen, TriangleAlert, Wand2, X } from "lucide-react";
 import { motivoNoSePudoLeer } from "@/lib/formato-para-el-erp";
 import { genericoDeSku, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
@@ -264,8 +264,9 @@ export function Logo({
    * fondo, hilos, vector y medida, y «Corregir algo» los cambia. */
   const [recepcion, setRecepcion] = useState(false);
   /* «MARCA TU LOGOTIPO» (Diego, 2026-10-07): la foto que llega no arranca
-   * sola; primero se ve completa y se marca el logotipo. Sólo el recorte entra
-   * al camino automático (`src/lib/recorte-manual.ts`). `marcado` guarda la
+   * sola; primero se ve completa y se marca el logotipo. El camino automático
+   * recibe SIEMPRE la foto completa (mide mejor, bitácora I12/I13); el recuadro
+   * sólo avisa si corta el logotipo (`src/lib/recorte-manual.ts`). `marcado` guarda la
    * imagen completa (sólo en memoria); la caja viaja además en
    * `arte.cajaDelUsuario`, que sí sobrevive al borrador. */
   const [marcando, setMarcando] = useState<{
@@ -273,9 +274,12 @@ export function Logo({
     origen: "celular" | "archivo";
     caja: Caja | null;
   } | null>(null);
-  const marcado = useRef<{ completa: string; caja: Caja; origen: "celular" | "archivo" } | null>(
-    null,
-  );
+  const marcado = useRef<{
+    completa: string;
+    caja: Caja;
+    origen: "celular" | "archivo";
+    tam: { ancho: number; alto: number };
+  } | null>(null);
   const [auto, setAuto] = useState<VistaAutomatica | null>(null);
   /** La elección del arte que dejó el pipeline: la HD aceptada sólo le cambia el PNG. */
   const eleccionDelPipeline = useRef<EleccionDelArte | null>(null);
@@ -753,8 +757,8 @@ export function Logo({
         key={marcando.src}
         src={marcando.src}
         cajaGuardada={marcando.caja}
-        onProcesar={(caja, entrada) => {
-          marcado.current = { completa: marcando.src, caja, origen: marcando.origen };
+        onProcesar={(caja, entrada, tam) => {
+          marcado.current = { completa: marcando.src, caja, origen: marcando.origen, tam };
           setMarcando(null);
           trabajarLaFoto(entrada, marcando.origen);
         }}
@@ -785,6 +789,16 @@ export function Logo({
             : {})}
           onOtraFoto={otraFoto}
           onQuitar={quitarElArte}
+          avisoDelRecuadro={
+            marcado.current
+              ? avisoDelRecuadro(
+                  marcado.current.caja,
+                  auto.etapas.find((e) => e.caja)?.caja,
+                  marcado.current.tam.ancho,
+                  marcado.current.tam.alto,
+                )
+              : null
+          }
           {...(marcado.current
             ? {
                 onVolverAMarcar: () => {

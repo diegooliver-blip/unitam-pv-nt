@@ -18,7 +18,7 @@
 import type { AjusteDeLogotipo } from "@/lib/ajuste-logo";
 import type { EncuadreConfirmado } from "@/lib/corte-en-el-aro";
 import type { MapaDeHilos } from "@/lib/hilos-mapa";
-import type { Caja } from "@/lib/recorte-manual";
+import { avisoDelRecuadro, type AvisoDelRecuadro, type Caja } from "@/lib/recorte-manual";
 import type { Resultado } from "@/lib/logo-imagen";
 import type { VistaHD } from "@/lib/logo-hd";
 import type { LogotipoPreparado } from "@/lib/vector/preparar-logotipo";
@@ -46,9 +46,9 @@ export type TrabajoDeLogo = {
   lote: string | null;
   nombre: string;
   origen: "celular" | "archivo";
-  /** LA ENTRADA DEL PIPELINE: el recorte que marcó quien atiende en «Marca tu
-   *  logotipo», o la imagen completa intacta si se usó toda (ver
-   *  `recorte-manual.ts`). Antes de marcar es igual a `completa`. */
+  /** LA ENTRADA DEL PIPELINE: SIEMPRE la imagen completa, marque lo que marque
+   *  quien atiende (bitácora I12/I13: el recorte como entrada mide peor; ver
+   *  `recorte-manual.ts`). Sólo una «otra foto» la cambia. */
   original: string;
   /** La imagen tal como llegó (PNG de trabajo, ya normalizado). */
   completa: string;
@@ -56,6 +56,8 @@ export type TrabajoDeLogo = {
   marcado: boolean;
   /** La caja elegida, en px de `completa`: evidencia y «Volver a marcar». */
   cajaDelUsuario: Caja | null;
+  /** Ancho × alto de `completa`, para comparar la caja con la del pipeline. */
+  tamDeLaCompleta: { ancho: number; alto: number } | null;
   /** Avisos de la entrada (`normalizarImagen`). */
   avisos: string[];
   /** Sube cada vez que el mismo arte se vuelve a correr. */
@@ -103,7 +105,7 @@ export type AccionDeTrabajos =
       f: (t: TrabajoDeLogo) => Partial<TrabajoDeLogo>;
     }
   | { tipo: "reiniciar"; id: string; original?: string; etapas: () => EtapaAutomatica[] }
-  | { tipo: "marcar"; id: string; caja: Caja; entrada: string }
+  | { tipo: "marcar"; id: string; caja: Caja; tam: { ancho: number; alto: number } }
   | { tipo: "volver-a-marcar"; id: string; etapas: () => EtapaAutomatica[] }
   | { tipo: "quitar"; id: string }
   | { tipo: "activo"; id: string }
@@ -146,6 +148,7 @@ export function nuevoTrabajo(e: EntradaDeTrabajo, etapas: EtapaAutomatica[]): Tr
     completa: e.original,
     marcado: e.marcado ?? false,
     cajaDelUsuario: null,
+    tamDeLaCompleta: null,
     avisos: e.avisos ?? [],
     vuelta: 0,
     ...enBlanco(etapas),
@@ -207,7 +210,12 @@ export function reducirTrabajos(s: EstadoDeTrabajos, a: AccionDeTrabajos): Estad
                 ...t,
                 original: a.original ?? t.original,
                 ...(a.original
-                  ? { completa: a.original, marcado: false, cajaDelUsuario: null }
+                  ? {
+                      completa: a.original,
+                      marcado: false,
+                      cajaDelUsuario: null,
+                      tamDeLaCompleta: null,
+                    }
                   : {}),
                 vuelta: t.vuelta + 1,
                 ...enBlanco(a.etapas()),
@@ -219,7 +227,15 @@ export function reducirTrabajos(s: EstadoDeTrabajos, a: AccionDeTrabajos): Estad
       return {
         ...s,
         trabajos: s.trabajos.map((t) =>
-          t.id === a.id ? { ...t, original: a.entrada, cajaDelUsuario: a.caja, marcado: true } : t,
+          t.id === a.id
+            ? {
+                ...t,
+                original: t.completa,
+                cajaDelUsuario: a.caja,
+                tamDeLaCompleta: a.tam,
+                marcado: true,
+              }
+            : t,
         ),
       };
     case "volver-a-marcar":
@@ -284,4 +300,12 @@ export function siguienteHD(trabajos: readonly TrabajoDeLogo[]): string | null {
     trabajos.find((t) => t.marcado && t.terminado && !t.fallo && t.resultado?.lista?.png && !t.hd)
       ?.id ?? null
   );
+}
+
+/** El aviso del recuadro para un trabajo terminado: su caja contra la que
+ *  encontró el pipeline en «identificar». `null` mientras corre o si no hay. */
+export function avisoDelTrabajo(t: TrabajoDeLogo): AvisoDelRecuadro | null {
+  if (!t.terminado || t.fallo || !t.tamDeLaCompleta) return null;
+  const caja = t.etapas.find((e) => e.caja)?.caja ?? null;
+  return avisoDelRecuadro(t.cajaDelUsuario, caja, t.tamDeLaCompleta.ancho, t.tamDeLaCompleta.alto);
 }

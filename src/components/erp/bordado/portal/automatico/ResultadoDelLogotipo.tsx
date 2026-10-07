@@ -24,6 +24,7 @@ import { AsiLoHice } from "../AsiLoHice";
 import type { PasoDeLaCorrida } from "../asi-lo-hice";
 import { ProcesoDelLogotipo, type OrigenDeLaFoto } from "./ProcesoDelLogotipo";
 import type { HdEnPantalla } from "@/lib/logo-hd";
+import { TEXTO_DEL_AVISO, type AvisoDelRecuadro } from "@/lib/recorte-manual";
 import { ETIQUETA_REVISAR } from "@/server/logotipos/hd-contrato";
 
 /** Cuál de las dos imágenes viaja al NT: «Así lo dejamos» (el arte limpio)
@@ -71,6 +72,9 @@ export type PropsResultadoDelLogotipo = {
   onQuitar?: () => void;
   /** «Volver a marcar»: reabre «Marca tu logotipo» con la caja guardada. */
   onVolverAMarcar?: () => void;
+  /** El recuadro marcado contra la caja que encontró el pipeline
+   *  (`avisoDelRecuadro`): discreto, no bloquea. */
+  avisoDelRecuadro?: AvisoDelRecuadro | null;
   /** «Listo»: seguir con el pedido. Sin esta prop no hay botón; el resultado
    *  no pide confirmar nada, sólo deja seguir. */
   onSeguir?: () => void;
@@ -322,6 +326,28 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
           Diseño hace el trazo para la máquina.
         </p>
       </header>
+
+      {p.avisoDelRecuadro && (
+        <p
+          className="br-aviso"
+          role="status"
+          data-testid="aviso-del-recuadro"
+          data-aviso={p.avisoDelRecuadro}
+        >
+          <Info aria-hidden="true" size={20} />
+          <span>{TEXTO_DEL_AVISO[p.avisoDelRecuadro]}</span>
+          {p.avisoDelRecuadro === "otro-lugar" && p.onVolverAMarcar && (
+            <button
+              type="button"
+              className="br-corregir"
+              data-testid="aviso-del-recuadro-volver"
+              onClick={p.onVolverAMarcar}
+            >
+              Volver a marcar
+            </button>
+          )}
+        </p>
+      )}
 
       <div
         className={`br-tres${elegible ? " el-grupo" : ""}`}

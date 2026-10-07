@@ -3,17 +3,12 @@
  * La foto se ve completa con un recuadro ajustable. Arranca en toda la imagen
  * y, cuando llega la sugerencia del detector (`sugerirCaja`), se acomoda a
  * ella SALVO que la persona ya lo haya tocado. Nada corre hasta «Procesar este
- * logotipo» o «Usar toda la imagen». Ver `src/lib/recorte-manual.ts`. */
+ * logotipo» o «Usar toda la imagen». Las dos mandan al pipeline la FOTO
+ * COMPLETA (mide mejor, bitácora I12/I13); el recuadro viaja como evidencia.
+ * Ver `src/lib/recorte-manual.ts`. */
 import { useEffect, useRef, useState } from "react";
 import { Crop, Maximize } from "lucide-react";
-import {
-  arrastrar,
-  cajaCompleta,
-  recortarParaElPipeline,
-  sugerirCaja,
-  type Asa,
-  type Caja,
-} from "@/lib/recorte-manual";
+import { arrastrar, cajaCompleta, sugerirCaja, type Asa, type Caja } from "@/lib/recorte-manual";
 import "../automatico/automatico.css";
 import "./recorte.css";
 
@@ -22,8 +17,9 @@ export type Props = {
   nombre?: string | undefined;
   /** La caja guardada («Volver a marcar»): manda sobre la sugerencia. */
   cajaGuardada?: Caja | null;
-  /** «Procesar»: la caja (px de la original) y la imagen que entra al pipeline. */
-  onProcesar: (caja: Caja, entrada: string) => void;
+  /** «Procesar»: la caja (px de la original), la imagen que entra al pipeline
+   *  (siempre la completa, `src`) y el tamaño de esa imagen. */
+  onProcesar: (caja: Caja, entrada: string, tam: { ancho: number; alto: number }) => void;
 };
 
 const ASAS: Exclude<Asa, "mover">[] = ["no", "n", "ne", "e", "se", "s", "so", "o"];
@@ -101,10 +97,11 @@ export function MarcaTuLogotipo({ src, nombre, cajaGuardada, onProcesar }: Props
     setCaja(arrastrar(caja, e.shiftKey ? "se" : "mover", v[0], v[1], tam.w, tam.h));
   }
 
-  async function procesar(c: Caja) {
+  function procesar(c: Caja) {
+    if (!tam) return;
     setTrabajando(true);
     try {
-      onProcesar(c, await recortarParaElPipeline(src, c));
+      onProcesar(c, src, { ancho: tam.w, alto: tam.h });
     } finally {
       setTrabajando(false);
     }
@@ -122,8 +119,8 @@ export function MarcaTuLogotipo({ src, nombre, cajaGuardada, onProcesar }: Props
       <header className="rm-cabeza">
         <h2 className="rm-titulo">Marca tu logotipo</h2>
         <p className="rm-sub">
-          Ajusta el recuadro sobre el logotipo{nombre ? ` de «${nombre}»` : ""}. Sólo lo que quede
-          adentro se limpia y se prepara.
+          Ajusta el recuadro sobre el logotipo{nombre ? ` de «${nombre}»` : ""}. Se procesa la foto
+          completa y te avisamos si el recuadro corta el logotipo.
         </p>
       </header>
 
@@ -180,7 +177,7 @@ export function MarcaTuLogotipo({ src, nombre, cajaGuardada, onProcesar }: Props
           className="br-otra"
           data-testid="recorte-procesar"
           disabled={!caja || trabajando}
-          onClick={() => caja && void procesar(caja)}
+          onClick={() => caja && procesar(caja)}
         >
           <Crop aria-hidden="true" size={22} />
           Procesar este logotipo
@@ -190,7 +187,7 @@ export function MarcaTuLogotipo({ src, nombre, cajaGuardada, onProcesar }: Props
           className="br-corregir"
           data-testid="recorte-toda"
           disabled={!tam || trabajando}
-          onClick={() => tam && void procesar(cajaCompleta(tam.w, tam.h))}
+          onClick={() => tam && procesar(cajaCompleta(tam.w, tam.h))}
         >
           <Maximize aria-hidden="true" size={20} />
           Usar toda la imagen
