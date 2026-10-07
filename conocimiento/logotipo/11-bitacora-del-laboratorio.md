@@ -653,3 +653,24 @@ verdad (meta ≥ 90 %, tolerancia 0), «útil para bordar» por caso, colores ex
 por etapa y motivo de «volver a tomar» por caso. cand-v17 re-medido: precisión de listo **58.3 %**, útil para bordar
 20.7 %, colores 39.4 / 54.9 %; en `validacion-variantes` la precisión de listo es 48.6 %. `quitar-fondo` es la etapa más
 lenta (p95 22 s en las primeras 15). Base `base-i1` en curso. Plan completo: `docs/investigacion-logotipo/00-plan.md`.
+
+## 2026-10-06 · I3 · Chequeo de bordabilidad — ACEPTADO (no cambia el recorte)
+
+`src/lib/vector/bordabilidad.ts`, llamado desde `compilarVector`; viaja como `Compilado.bordabilidad` y
+`ProductosDelLogotipo.bordabilidad`. Semáforo por regla: trazo (rojo < 1 mm, ámbar < 1.5 mm, ancho local por
+transformada de distancia sobre el eje central), huecos y ojos que se cierran (rojo < 0.8 / 0.5 mm), altura de letra
+por renglones sin OCR (hilo 40: rojo < 4, ámbar < 7 mm; hilo 60: rojo < 3 mm), hilos (> 8 avisa, > 12 bloquea como
+`MAX_HILOS` del ERP), degradado/foto, px/mm y satín > 10 mm informativo. Calcula el tamaño mínimo sin rojo y todo verde
+contra el tope de la posición; sólo sugiere. Umbrales externos (informe 03) **por confirmar con Bordados** (grueso de
+hilo y agujas). ~150–200 ms por logo. Eval `evals/datos/reglas-vector-bordabilidad.ts` 33/33. Nota abierta:
+`DELTA_E_MISMO_HILO = 10` es CIE76 y `DELTA_E_OTRO_COLOR = 10` es ΔE00 (difieren en el 31 % de los pares); no se
+unifica sin re-correr el banco.
+
+## 2026-10-06 · I5 fase 0 · Segmentador por IA (EfficientSAM-Ti) — DESCARTADO
+
+Sólo medición, el pipeline no cambia (sha256 iguales). Modelo oficial Apache-2.0, fuera de git
+(`~/Documents/modelos-ia/efficientsam-ti/`). Muestra de 80 casos de calibración, IoU de máscara mediana contra la
+verdad con la caja del pipeline: total 0.90 pipeline vs **0.65 IA** (gana 9, pierde 34 de 54); tela oscura 0.82 vs 0.51;
+a sangre 1.00 vs 0.00; con la caja de la verdad la IA sube a 0.82, sigue abajo. ~1.9 s por foto en CPU. Se descarta como
+máscara y como guía. Queda `segmentador-ia.ts` (puro, sin cablear) y `evals/datos/reglas-vector-segmentador-ia.ts`
+para medir los siguientes candidatos (IS-Net int8, SAM-HQ).
