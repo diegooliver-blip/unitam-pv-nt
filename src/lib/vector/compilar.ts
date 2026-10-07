@@ -33,6 +33,11 @@ import {
   type OpcionesDePostProceso,
   type ResultadoDePostProceso,
 } from "@/lib/vector/post-proceso";
+import {
+  bordabilidadDelTrazo,
+  type PesoDeHilo,
+  type ResultadoDeBordabilidad,
+} from "@/lib/vector/bordabilidad";
 
 export type OpcionesDeCompilacion = OpcionesDePostProceso & {
   /** Clave de posición del catálogo, para saber en qué lienzo cabe. `null` usa
@@ -48,6 +53,10 @@ export type OpcionesDeCompilacion = OpcionesDePostProceso & {
   /** Ver `OpcionesDeTrazado`: sólo para medir motores y parámetros. */
   vtracer?: OpcionesDeTrazado["vtracer"];
   soloRespaldo?: boolean;
+  /** Peso de hilo para el chequeo de bordabilidad (40 por omisión). */
+  hilo?: PesoDeHilo;
+  /** `false` salta el chequeo de bordabilidad (sólo para medir tiempos). */
+  chequeoDeBordabilidad?: boolean;
 };
 
 export type Compilado = {
@@ -61,6 +70,12 @@ export type Compilado = {
   motor: MotorDelTrazo;
   /** Sólo cuando `motor` es el respaldo: por qué no trazó vtracer. */
   motivoDelRespaldo?: string;
+  /** Chequeo de bordabilidad del arte limpio A LA MEDIDA DEL ENCAJE
+   *  (`bordabilidad.ts`). Dato para ficha, PDF y paquete de arte: avisa y
+   *  sugiere, no aplica nada; sólo `bloquea` con más de 12 hilos (ERP).
+   *  Ausente cuando no hubo trazo; `motivoSinBordabilidad` si falló. */
+  bordabilidad?: ResultadoDeBordabilidad;
+  motivoSinBordabilidad?: string;
 };
 
 /** Hasta cuántos píxeles hacia adentro de la máscara se busca el halo. Un halo
@@ -209,12 +224,25 @@ export function compilarVector(
     curvas: opciones.curvas ?? true,
     retiradasPrevias: limpio.retiradas,
   });
+  let bordabilidad: ResultadoDeBordabilidad | undefined;
+  let motivoSinBordabilidad: string | undefined;
+  if (opciones.chequeoDeBordabilidad !== false)
+    try {
+      bordabilidad = bordabilidadDelTrazo(limpio.trazo, encaje, {
+        original: imagen,
+        ...(opciones.hilo ? { hilo: opciones.hilo } : {}),
+      });
+    } catch (e) {
+      motivoSinBordabilidad = `No se pudo medir la bordabilidad: ${e instanceof Error ? e.message : String(e)}.`;
+    }
   return {
     trazo: limpio.trazo,
     encaje,
     resultado,
     mascara,
     ...delMotor,
+    ...(bordabilidad ? { bordabilidad } : {}),
+    ...(motivoSinBordabilidad ? { motivoSinBordabilidad } : {}),
     motivo: `${resultado.capas.length} color(es), ${resultado.nodos} nodos, ${resultado.anchoMm.toFixed(1)} × ${resultado.altoMm.toFixed(1)} mm. ${encaje.motivo}`,
   };
 }
@@ -249,6 +277,8 @@ export type ProductosDelLogotipo = {
   motivoSinSvg?: string;
   motor: MotorDelTrazo;
   motivoDelRespaldo?: string;
+  /** Copia de `Compilado.bordabilidad`, para quien sólo recibe los productos. */
+  bordabilidad?: ResultadoDeBordabilidad;
 };
 
 export function productosDelLogotipo(
@@ -280,6 +310,7 @@ export function productosDelLogotipo(
     svg: r ? { svg: r.svg, anchoMm: r.anchoMm, altoMm: r.altoMm } : null,
     ...(r ? {} : { motivoSinSvg: compilado.motivo }),
     motor: compilado.motor,
+    ...(compilado.bordabilidad ? { bordabilidad: compilado.bordabilidad } : {}),
     ...(compilado.motivoDelRespaldo === undefined
       ? {}
       : { motivoDelRespaldo: compilado.motivoDelRespaldo }),
