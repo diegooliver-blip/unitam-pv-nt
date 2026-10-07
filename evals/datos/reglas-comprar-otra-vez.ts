@@ -289,5 +289,57 @@ comprobar(
     sinOficial.avisos.some((m) => m.includes("precio del ERP pendiente de confirmar")),
 );
 
+/* LG006A/LG007A son TEXTO bordado, no tamaño de logotipo (N-106904 real:
+ * logo LG006A en 08 07 4M «BORDAR TEXTO LADO IZQUIERDO ARRIBA DE LA ETIQUETA»). */
+console.log("\nTexto bordado (LG006A/LG007A)");
+const conTexto: PedidoDelErp = {
+  ...sintetico,
+  partidas: [
+    {
+      ...partidaDe(vigente, "36", 1),
+      logos: [
+        {
+          logo: "LG006A",
+          descripcion: "1 BORDADO TEXTO",
+          posicion: "4M",
+          linea: "08",
+          sublinea: "07",
+          descripcionPosicion: "BORDAR TEXTO LADO IZQUIERDO ARRIBA DE LA ETIQUETA",
+          claveTamano: "LG006A",
+          cantidad: 1,
+          conNombre: true,
+        },
+      ],
+      textos: [
+        {
+          renglones: [
+            { texto: "RENGLON UNO", letra: "14", color: "05" },
+            { texto: "RENGLON DOS", letra: "12", color: "07" },
+          ],
+        },
+      ],
+    },
+  ],
+};
+const copiaTexto = comprarOtraVez(conTexto, "MENUDEO", articulos);
+const eTexto = copiaTexto.partidas[0]?.renglones[0]?.elecciones["08074M"];
+comprobar(
+  "LG006A entra como elección modo texto, sin logotipo",
+  eTexto?.modo === "texto" && eTexto.logo === "",
+);
+comprobar(
+  "con sus renglones, letra y color por renglón",
+  eTexto?.texto.texto === "RENGLON UNO\nRENGLON DOS" &&
+    eTexto.texto.tipoLetra === "14" &&
+    eTexto.texto.hiloClave === "05" &&
+    eTexto.texto.porRenglon?.[1]?.tipoLetra === "12" &&
+    eTexto.texto.porRenglon?.[1]?.hiloClave === "07",
+);
+comprobar("el texto tampoco se marca generado", eTexto?.generado === false);
+comprobar(
+  "ya no avisa «el tamaño LG006A no está en el catálogo»",
+  !copiaTexto.avisos.some((a) => a.motivo.includes("LG006A")),
+);
+
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
 process.exit(fallas === 0 ? 0 : 1);

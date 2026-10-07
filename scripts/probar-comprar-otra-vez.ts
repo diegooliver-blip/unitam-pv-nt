@@ -27,8 +27,13 @@ for (const c of compras) {
   const { partidas, avisos } = comprarOtraVez(pedido, "MENUDEO", articulos);
   console.log(`\n${c.serie}${Number(c.folio)} · ${partidas.length} partida(s)`);
   for (const p of partidas)
-    for (const r of p.renglones)
+    for (const r of p.renglones) {
       console.log(`  + ${p.modelo} talla ${r.talla} × ${r.cantidad} a $${r.precio} (${p.lista})`);
+      for (const [pos, e] of Object.entries(r.elecciones))
+        console.log(
+          `      ${pos} ${e.modo} ${e.modo === "texto" ? `«${e.texto.texto}» letra ${e.texto.tipoLetra} color ${e.texto.hiloClave}` : `${e.logo} ${e.tipo} ${e.tamano}`} generado=${e.generado}`,
+        );
+    }
   for (const a of avisos)
     console.log(`  ${a.nivel === "info" ? "i" : "!"} ${a.renglon}: ${a.motivo}`);
 }

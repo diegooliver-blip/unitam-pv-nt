@@ -3,6 +3,7 @@ import { PRENDAS, precioPrenda, type Prenda } from "@/lib/catalogo-oficial";
 import { FILAS } from "@/lib/variantes-matriz";
 import { posicionDeClave } from "@/lib/mapa-de-posiciones";
 import { TEXTO_INICIAL, type TamanoBordado } from "@/lib/bordado";
+import { SKU_TEXTO_1, SKU_TEXTO_2 } from "@/lib/texto-bordado";
 import { formatoMXN, listaValida, type Lista } from "@/lib/precios";
 import { precioOficialDe } from "@/lib/precio-de-partida";
 import { mangaDeDescripcion } from "@/lib/erp/catalogo-vivo";
@@ -167,6 +168,27 @@ function agregar(porModelo: Map<string, PartidaNueva[]>, cabeza: Cabeza, renglon
   destino.renglones.push(renglon);
 }
 
+/** LG006A «1 BORDADO TEXTO» / LG007A «2 BORDADO TEXTO 1 Y TEXTO 2»: son los
+ *  artículos de TEXTO bordado (texto-bordado.ts, `precioDeUnBordado` los cobra
+ *  por la posición), no tamaños de logotipo. En pvPedKitLog llegan como
+ *  `logo` y `cve_logotipo` del renglón del nombre. */
+const SKUS_DE_TEXTO = new Set([SKU_TEXTO_1, SKU_TEXTO_2]);
+export const esTextoBordado = (l: { logo: string; claveTamano: string }) =>
+  SKUS_DE_TEXTO.has(l.claveTamano.trim().toUpperCase()) ||
+  SKUS_DE_TEXTO.has(l.logo.trim().toUpperCase());
+
+type TextoDelErp = PartidaDelPedidoErp["textos"][number];
+const textoDe = (t: TextoDelErp) => ({
+  ...TEXTO_INICIAL,
+  texto: t.renglones.map((r) => r.texto).join("\n"),
+  hiloClave: t.renglones[0]?.color || null,
+  tipoLetra: t.renglones[0]?.letra || null,
+  porRenglon: t.renglones.map((r) => ({
+    hiloClave: r.color || null,
+    tipoLetra: r.letra || null,
+  })),
+});
+
 function eleccionesDe(
   p: PartidaDelPedidoErp,
   modelo: string,
@@ -183,6 +205,34 @@ function eleccionesDe(
         renglon: etiqueta,
         motivo: `${l.logo} en ${donde}: esa posición ya no existe para esta prenda`,
       });
+      continue;
+    }
+    if (esTextoBordado(l)) {
+      /* Texto bordado (pvpednombre): modo texto con sus renglones, letra y
+       * color. Sin logotipo ni tamaño; NUNCA generado. */
+      const t = p.textos[0];
+      if (!t) {
+        avisos.push({
+          renglon: etiqueta,
+          motivo: `texto bordado en ${donde}: el pedido no trae el texto; captúralo`,
+        });
+        continue;
+      }
+      out[clave] = {
+        ...ELECCION_INICIAL,
+        modo: "texto",
+        logo: "",
+        logoNombre: "",
+        arteDelCliente: false,
+        texto: textoDe(t),
+        generado: false,
+      };
+      if (p.textos.length > 1)
+        avisos.push({
+          renglon: etiqueta,
+          motivo: `${p.textos.length} nombres distintos: sólo se copió el primero`,
+          nivel: "info",
+        });
       continue;
     }
     const tam = tamanoDeClave(l.claveTamano);
@@ -214,20 +264,7 @@ function eleccionesDe(
       arteDelCliente: false,
       tipo: tam.tipo,
       tamano: tam.tamano,
-      ...(texto
-        ? {
-            texto: {
-              ...TEXTO_INICIAL,
-              texto: texto.renglones.map((r) => r.texto).join("\n"),
-              hiloClave: texto.renglones[0]?.color || null,
-              tipoLetra: texto.renglones[0]?.letra || null,
-              porRenglon: texto.renglones.map((r) => ({
-                hiloClave: r.color || null,
-                tipoLetra: r.letra || null,
-              })),
-            },
-          }
-        : {}),
+      ...(texto ? { texto: textoDe(texto) } : {}),
       generado: false,
     };
     if (textos.length > 1)
@@ -237,7 +274,7 @@ function eleccionesDe(
         nivel: "info",
       });
   }
-  if (p.textos.length > 0 && !p.logos.some((l) => l.conNombre))
+  if (p.textos.length > 0 && !p.logos.some((l) => l.conNombre || esTextoBordado(l)))
     avisos.push({
       renglon: etiqueta,
       motivo: "trae textos sin logotipo de nombre: vuelve a capturarlos",
