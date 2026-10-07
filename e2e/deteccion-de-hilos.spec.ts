@@ -85,10 +85,12 @@ for (const caso of CASOS) {
   test(`${caso.nombre} → ${caso.hilos} hilo(s)`, async ({ page }) => {
     await hastaElPaso3(page);
     await subirArte(page, caso.dibujo);
-    /* Los hilos salen en el resultado del camino automático, uno por chip con
-     * su muestra: ya leídos y confirmados, sin que nadie toque nada. */
+    /* Desde 2026-10-07 los hilos salen en su sección, que abre «Continuar»
+     * tras el resultado: uno por chip, ya identificados sin que nadie toque. */
     const resultado = page.getByTestId("resultado-del-logotipo");
     await expect(resultado).toBeVisible({ timeout: 60_000 });
-    await expect(resultado.locator(".br-muestra")).toHaveCount(caso.hilos);
+    await page.getByTestId("resultado-seguir").click();
+    await expect(page.getByTestId("seccion-hilos")).toBeVisible();
+    await expect(page.locator(".hl-chip")).toHaveCount(caso.hilos, { timeout: 15_000 });
   });
 }

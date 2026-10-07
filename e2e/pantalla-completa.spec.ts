@@ -109,11 +109,13 @@ test("el ajuste del bordado pasa dentro del formulario, sin tapar el pedido", as
    * pedido dé 515. La columna del medio, «Las áreas», quedaba en 0 px y el
    * buscador se le montaba encima: no había forma de tocar un área. En línea
    * son dos columnas y el buscador debajo; el ancho se decide por el que hay. */
+  /* Desde 2026-10-07 el acto «hilos» monta la sección de hilos: la imagen
+   * (gotero) y el buscador tampoco se pueden encimar. */
   await page.getByTestId("pestana-hilos").click();
-  await expect(page.getByTestId("areas").locator("li").first()).toBeVisible();
-  await page.getByTestId("buscar-hilo").fill("rojo");
-  const areas = (await page.getByTestId("areas").boundingBox())!;
-  const res = (await page.getByTestId("resultados-hilo").boundingBox())!;
+  await expect(page.getByTestId("seccion-hilos")).toBeVisible();
+  await page.getByTestId("hilos-buscar").fill("rojo");
+  const areas = (await page.getByTestId("hilos-gotero").boundingBox())!;
+  const res = (await page.getByTestId("hilos-buscador").boundingBox())!;
   expect(areas.width).toBeGreaterThan(200);
   expect(res.width).toBeGreaterThan(200);
   const seEnciman =

@@ -279,33 +279,8 @@ test.describe("El portal del logotipo", () => {
     await expect(page.getByTestId("correccion-con-fondo")).toHaveCount(0);
   });
 
-  test("los hilos declaran su hueco y resaltan la capa que se toca", async ({ page }, info) => {
-    await abrirPortal(page);
-    await page.getByTestId("confirmar-recorte").click();
-    await page.getByTestId("elegir-fondo-quitado").click();
-    await expect(page.getByTestId("parada-hilos")).toBeVisible({ timeout: 30_000 });
-
-    const capas = page.getByTestId("mapa-de-capas").locator("li");
-    expect(await capas.count()).toBeGreaterThanOrEqual(2);
-
-    /* EL HUECO DECLARADO: los hilos del catálogo real no traen color medible,
-     * así que no hay sugerencia, y la pantalla lo dice con todas sus letras. */
-    await expect(page.getByTestId("aviso-catalogo-sin-color")).toBeVisible();
-    await expect(page.getByTestId("sin-hilo-color-1")).toBeVisible();
-
-    const vector = page.getByTestId("vector-en-el-lienzo");
-    const antes = await vector.getAttribute("src");
-    await page.getByTestId("capa-color-1").click();
-    await expect(page.getByTestId("capa-color-1")).toHaveAttribute("data-activa", "si");
-    const despues = await vector.getAttribute("src");
-    expect(despues).not.toBe(antes);
-    /* Resaltar es APAGAR LAS OTRAS sobre el mismo SVG que se entrega: si
-     * apareciera geometría nueva, la pantalla estaría dibujando algo que el
-     * archivo no tiene. */
-    expect(decodeURIComponent(despues!)).toContain('opacity="0.12"');
-
-    await capturar(page, info, "4-estos-son-los-hilos");
-  });
+  /* «Los hilos declaran su hueco» salió con la parada de hilos del portal
+   * (Diego, 2026-10-07); la sección nueva la cubre e2e/v36-portal-hilos.spec.ts. */
 
   test("las advertencias salen con su medida real", async ({ page }) => {
     await abrirPortal(page);
@@ -425,7 +400,8 @@ test.describe("El portal del logotipo", () => {
     expect(chicos(await medir())).toEqual([]);
 
     await page.getByTestId("elegir-fondo-quitado").click();
-    await expect(page.getByTestId("parada-hilos")).toBeVisible({ timeout: 30_000 });
+    /* La parada de hilos salió del portal (Diego, 2026-10-07): sigue el vector. */
+    await expect(page.getByTestId("parada-vector")).toBeVisible({ timeout: 30_000 });
     expect(chicos(await medir())).toEqual([]);
   });
 

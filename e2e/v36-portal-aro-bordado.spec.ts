@@ -43,6 +43,8 @@ test("el aro enseña el logotipo recortado, con puntada, a su medida final", asy
   /* La mesa de trabajo —tamaño y bastidor— es el sub-paso que sigue a
    * «¿Así está bien?»: un toque. */
   await page.getByRole("button", { name: /Listo, seguir/ }).click({ timeout: 45_000 });
+  // «Listo, seguir» abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
+  await page.getByTestId("hilos-continuar").click();
   const previa = page.locator('[data-testid="previa-del-aro"]:visible').first();
   await expect(previa).toBeVisible({ timeout: 20_000 });
   await expect(previa.getByTestId("logo-en-el-aro")).toHaveAttribute("data-bordado", "si", {

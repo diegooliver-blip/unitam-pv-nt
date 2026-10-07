@@ -147,7 +147,9 @@ test("al subir el arte, el sistema trabaja solo y deja el resultado a la vista",
    * los colores» ni «sí, son esos hilos». */
   const r = await esperarResultado(page);
   await expect(r.locator(".br-tres figure")).toHaveCount(3);
-  expect(await r.locator(".br-muestra").count()).toBeGreaterThanOrEqual(3);
+  /* Los hilos ya no salen en el resultado: tienen su sección, que abre
+   * «Continuar» (Diego, 2026-10-07; e2e/v36-portal-hilos.spec.ts). */
+  await expect(r.locator(".br-muestra")).toHaveCount(0);
   await expect(r.getByText("Qué hizo el sistema")).toBeVisible();
 
   /* ── Y NO TAPA EL PEDIDO ──────────────────────────────────────────────
@@ -187,7 +189,8 @@ test("corregir algo abre el estudio con el mapa ya puesto", async ({ page }) => 
   /* Y la pestaña de hilos NO arranca vacía: llega con lo que ya se leyó. Nadie
    * vuelve a tocar "leer los colores" para ver lo mismo. */
   await page.getByTestId("pestana-hilos").click();
-  await expect(page.getByTestId("areas").locator("li").first()).toBeVisible();
+  await expect(page.getByTestId("seccion-hilos")).toBeVisible();
+  await expect(page.locator(".hl-chip").first()).toBeVisible();
 });
 
 test("la técnica que viene puesta es bordado dry action", async ({ page }) => {
