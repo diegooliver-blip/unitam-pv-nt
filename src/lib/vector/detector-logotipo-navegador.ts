@@ -82,8 +82,14 @@ function arrancar(): Promise<Carga> {
  *  cuando el pre-análisis pida la red ya esté cargando o lista. También
  *  arranca vtracer. Idempotente,
  *  nunca lanza, no hace nada fuera del navegador. */
+/** Sin navegador = Node. Un Web Worker (el del pipeline) SÍ cuenta: no tiene
+ *  `window`, pero puede arrancar el worker del detector. */
+const sinNavegador = () =>
+  typeof window === "undefined" &&
+  typeof (globalThis as { WorkerGlobalScope?: unknown }).WorkerGlobalScope === "undefined";
+
 export function precargarDetector(): void {
-  if (typeof window === "undefined") return;
+  if (sinNavegador()) return;
   /* El trazador (vtracer, WASM) también se precarga: el trazo lo espera antes
    * de trazar (v2), y así la espera casi nunca se nota. Import diferido: no
    * entra a la carga inicial. */
@@ -163,7 +169,7 @@ export type RutaDelDetector = "red" | `clasico:${MotivoSinRed}`;
 /** ESPERA a que la carga del detector termine (lista o fallida) y dice la
  *  ruta. No corre la red; nunca lanza. Arranca la carga si no había empezado. */
 export async function esperarDetector(): Promise<RutaDelDetector> {
-  if (typeof window === "undefined" || typeof Worker === "undefined")
+  if (sinNavegador() || typeof Worker === "undefined")
     return "clasico:sin-navegador";
   const carga = await conEspera<Carga>(arrancar(), ESPERA_DE_CARGA_MS, {
     ok: false,
@@ -178,7 +184,7 @@ export async function detectarEnNavegador(
   esperaMs: number = ESPERA_DE_CARGA_MS,
 ): Promise<ResultadoDelDetector> {
   const t0 = performance.now();
-  if (typeof window === "undefined" || typeof Worker === "undefined") {
+  if (sinNavegador() || typeof Worker === "undefined") {
     return { ok: false, motivo: "sin-navegador", ms: 0 };
   }
   const carga = await conEspera<Carga>(arrancar(), esperaMs, {

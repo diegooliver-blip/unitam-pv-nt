@@ -20,6 +20,7 @@ import { contornoDe, confianzaDelTrazo, mascaraDe, type Mascara } from "@/lib/lo
 import { encajarEnElAro, type Encaje } from "@/lib/encajar";
 import { separarDelFondo } from "@/lib/mascara";
 import { texturaDePuntada } from "@/lib/bordado-render";
+import { contexto2D, crearLienzo, lienzoADataUrlPng } from "@/lib/vector/lienzo";
 import type { Maximo } from "@/lib/ajuste-logo";
 import type { Tope } from "@/lib/posicion-talla";
 import {
@@ -425,10 +426,9 @@ export async function conTexturaDeBordado(
       anchoOrigen = entrada.ancho;
       altoOrigen = entrada.alto;
     } else {
-      const origen = document.createElement("canvas");
-      origen.width = entrada.width;
-      origen.height = entrada.height;
-      const co = origen.getContext("2d");
+      /* `lienzo.ts`: también corre dentro del worker del pipeline. */
+      const origen = crearLienzo(entrada.width, entrada.height);
+      const co = contexto2D(origen);
       if (!co) return null;
       co.putImageData(
         new ImageData(new Uint8ClampedArray(entrada.data), entrada.width, entrada.height),
@@ -443,10 +443,8 @@ export async function conTexturaDeBordado(
     const ancho = Math.max(1, Math.round(anchoOrigen * factor));
     const alto = Math.max(1, Math.round(altoOrigen * factor));
 
-    const c = document.createElement("canvas");
-    c.width = ancho;
-    c.height = alto;
-    const ctx = c.getContext("2d", { willReadFrequently: true });
+    const c = crearLienzo(ancho, alto);
+    const ctx = contexto2D(c, { willReadFrequently: true });
     if (!ctx) return null;
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(img, 0, 0, ancho, alto);
@@ -459,7 +457,7 @@ export async function conTexturaDeBordado(
     datos.data.set(texturaDePuntada(datos));
     ctx.putImageData(datos, 0, 0);
 
-    return { png: c.toDataURL("image/png"), ancho, alto };
+    return { png: await lienzoADataUrlPng(c), ancho, alto };
   } catch {
     return null;
   }

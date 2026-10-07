@@ -20,7 +20,12 @@
  * verdad —sin modelo, sin wasm, sin red, colgada— se sigue con el localizador
  * clásico, y el resultado lo declara en `deteccion` y en `logica.ruta`. */
 
-import { cargarImagen } from "@/lib/estudio-logo";
+import {
+  contexto2D,
+  crearLienzo,
+  decodificarImagen,
+  rgbaADataUrlPng,
+} from "@/lib/vector/lienzo";
 import type { PreAnalisis } from "@/lib/vector/pre-analisis";
 import type { DeteccionDeclarada } from "@/lib/vector/detector-logotipo";
 import { localizarYPreAnalizar } from "@/lib/vector/localizar-logotipo";
@@ -135,20 +140,16 @@ export async function sembrarFoto(src: string, foto: FotoPreparada): Promise<voi
 async function correrPrepararFoto(src: string, logica: SelloDeLaLogica): Promise<FotoPreparada> {
   const t0 = performance.now();
 
-  const img = await cargarImagen(src);
-  const escala = Math.min(
-    1,
-    LADO_MAXIMO_DE_ENTRADA / Math.max(img.naturalWidth, img.naturalHeight),
-  );
-  const ancho = Math.max(1, Math.round(img.naturalWidth * escala));
-  const alto = Math.max(1, Math.round(img.naturalHeight * escala));
-  const lienzo = document.createElement("canvas");
-  lienzo.width = ancho;
-  lienzo.height = alto;
-  const ctx = lienzo.getContext("2d", { willReadFrequently: true });
+  /* `lienzo.ts`: `<canvas>` en el hilo principal, `OffscreenCanvas` en el worker. */
+  const img = await decodificarImagen(src);
+  const escala = Math.min(1, LADO_MAXIMO_DE_ENTRADA / Math.max(img.ancho, img.alto));
+  const ancho = Math.max(1, Math.round(img.ancho * escala));
+  const alto = Math.max(1, Math.round(img.alto * escala));
+  const lienzo = crearLienzo(ancho, alto);
+  const ctx = contexto2D(lienzo, { willReadFrequently: true });
   if (!ctx) throw new Error("El navegador no dio un lienzo 2D para leer la foto.");
   ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(img, 0, 0, ancho, alto);
+  ctx.drawImage(img.fuente, 0, 0, ancho, alto);
   const datos = ctx.getImageData(0, 0, ancho, alto);
 
   const foto = { data: datos.data, width: ancho, height: alto };
@@ -169,14 +170,7 @@ async function correrPrepararFoto(src: string, logica: SelloDeLaLogica): Promise
 
   let salida = src;
   if (preAnalisis.aplicado) {
-    const { width, height, data } = preAnalisis.imagen;
-    const c = document.createElement("canvas");
-    c.width = width;
-    c.height = height;
-    const cx = c.getContext("2d");
-    if (!cx) throw new Error("El navegador no dio un lienzo 2D para escribir el recorte.");
-    cx.putImageData(new ImageData(new Uint8ClampedArray(data), width, height), 0, 0);
-    salida = c.toDataURL("image/png");
+    salida = await rgbaADataUrlPng(preAnalisis.imagen);
   }
 
   return {
