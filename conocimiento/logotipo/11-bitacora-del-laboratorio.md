@@ -741,3 +741,14 @@ oscura igual que I10 (0.725 → 0.792), baja vuelve exacta a la base; var-03 (va
 sobreexpuesta-0 igual, perspectiva-0 sigue peor (caja 0.49 → 0.33). Eval `reglas-vector-tinta-clara-sobre-tela` 3/3.
 Falta banco completo `cand-i11a`, compuerta `regresion.ts` y e2e del logotipo. Rama
 `worktree-agent-a96dd935f7b4fdfe0` (fd32c61 cherry-pick de I10, 80ffd09 I11a). `10-logica…` no cambia.
+
+## 2026-10-07 · I12 · Recuadro del usuario — en espera (el recorte como entrada EMPEORA)
+
+Familia nueva de 52 recortes simulados (caja verdadera +5–25 % de margen, ±5 % de ruido, 8 cortando tinta; semilla
+fija) en `evals/logos-de-prueba/recuadro-del-usuario/`. Juez contra los 45 casos padre (listo / volver a tomar / útil /
+IoU máscara media-mediana): foto completa 80.8 / 19.2 / 26.9 % / 0.831-0.945; recuadro como entrada sin bandera 71.2 /
+28.8 / 19.2 % / 0.609-0.865 (7 de 15 «volver a tomar» por logo-no-encontrado); recuadro con `entradaRecortada` 94.2 /
+5.8 / 21.2 % / 0.754-0.940, pero la precisión de listo baja 27 → 22 %. Cortando tinta: útil 0/8 en todos. Sin bandera
+la salida es idéntica (sha256 12/12, una repetición). Conclusión: pasar el recorte como imagen de entrada pierde el
+contexto del fondo; la bandera queda apagada. Siguiente: I13, foto completa + recuadro como caja guía. Rama
+`worktree-agent-a3fdef138e85b3782` (49c7211).
