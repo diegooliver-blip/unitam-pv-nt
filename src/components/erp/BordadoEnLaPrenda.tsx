@@ -75,6 +75,9 @@ export type PropsBordadoEnLaPrenda = {
    *  `Paso3Bordado` para el botón "GENERAR MI BORDADO"). Mientras es `true`
    *  se ve el `skeleton` con el texto rotando, no el resultado. */
   generando: boolean;
+  /** `true` cuando `arte.png` ya es la imagen elegida con el circulito
+   *  (Diego, 2026-10-07): se enseña tal cual, sin pintarle puntada encima. */
+  sinTextura?: boolean;
 };
 
 export function BordadoEnLaPrenda({
@@ -89,6 +92,7 @@ export function BordadoEnLaPrenda({
   posicion,
   anchoPrendaCm,
   generando,
+  sinTextura = false,
 }: PropsBordadoEnLaPrenda) {
   /* ── 1. Aplicar la textura de puntada al recorte ya confirmado ──────────
    *
@@ -103,7 +107,7 @@ export function BordadoEnLaPrenda({
     let cancelado = false;
     setConTextura(null);
     setFallaTextura(false);
-    if (!arte) return;
+    if (!arte || sinTextura) return;
 
     const img = new Image();
     img.onload = () => {
@@ -137,7 +141,7 @@ export function BordadoEnLaPrenda({
     return () => {
       cancelado = true;
     };
-  }, [arte]);
+  }, [arte, sinTextura]);
 
   /* Sin textura calculada todavía, se cae al arte plano —mejor mostrar el
    * recorte tal cual, avisando, que no mostrar nada. */
@@ -196,6 +200,7 @@ export function BordadoEnLaPrenda({
               src={srcDelBordado}
               alt="El logotipo con textura de bordado"
               data-testid="bordado-sin-prenda"
+              data-textura={conTextura ? "si" : "no"}
               className="reveal-y max-h-48 w-auto object-contain"
             />
           ) : null}

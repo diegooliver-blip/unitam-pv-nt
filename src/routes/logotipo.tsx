@@ -721,8 +721,13 @@ function Logotipo() {
                 onAjuste={setAjuste}
                 /* EL ARTE, NO SOLO LA MEDIDA: el PNG recortado (`lista.png`) y
                  * el original tal como llegó. */
-                src={resultado?.lista?.png ?? null}
+                src={arteAlNt ?? resultado?.lista?.png ?? null}
                 srcOriginal={resultado?.original ?? null}
+                /* LA ELEGIDA, TAL CUAL (Diego, 2026-10-07): el aro enseña
+                 * `arteAlNt` sin pintarle puntada encima. Antes enseñaba
+                 * `lista.png` con la textura de bordado: con «Así lo dejamos»
+                 * elegida se veía la puntada. */
+                pintarPuntada={false}
                 /* EL PIPELINE YA ELIGIÓ EL ARO: se manda tal cual para que esta
                  * pantalla no lo recalcule por su cuenta. */
                 aroDecidido={resultado?.aro ?? null}
@@ -736,9 +741,9 @@ function Logotipo() {
             {resultado?.lista && resultado.anchoCm != null && resultado.altoCm != null && (
               <Seccion titulo="Acomódalo en el bastidor">
                 <CorteEnElAro
-                  key={resultado.lista.png}
+                  key={arteAlNt ?? resultado.lista.png}
                   arte={{
-                    src: resultado.lista.png,
+                    src: arteAlNt ?? resultado.lista.png,
                     anchoCm: resultado.anchoCm,
                     altoCm: resultado.altoCm,
                   }}
@@ -770,7 +775,10 @@ function Logotipo() {
               <Seccion titulo="Así se va a ver bordado">
                 <div className="cortina-sube max-w-sm">
                   <BordadoEnLaPrenda
-                    arte={resultado.lista}
+                    /* La elegida tal cual: «dejamos» sin textura encima,
+                     * «bordar» ya trae su puntada. */
+                    arte={{ ...resultado.lista, png: arteAlNt ?? resultado.lista.png }}
+                    sinTextura
                     anchoLogoCm={corte.anchoCm}
                     aro={resultado.aro}
                     confianza={resultado.confianza}

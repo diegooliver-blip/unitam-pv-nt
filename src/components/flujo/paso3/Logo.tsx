@@ -968,7 +968,8 @@ export function Logo({
         <div className="pop-in flex items-center gap-2.5 rounded-xl border border-success bg-success/10 px-3 py-2.5">
           {src ? (
             <img
-              src={src}
+              /* La miniatura es la imagen elegida, no siempre «dejamos». */
+              src={alNt.png ?? src}
               alt=""
               onError={(ev) => {
                 (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
@@ -1129,9 +1130,11 @@ export function Logo({
                 lugarElegido={lugarElegido}
                 src={src}
                 srcOriginal={arteComoLlego}
-                /* La vista con puntada la calculo el pipeline al ajustar, asi
-                 * que llega hecha y no hay que recalcularla por pantalla. */
-                srcBordado={preparado?.bordado ?? null}
+                /* LA ELEGIDA (Diego, 2026-10-07): la vista con puntada sólo
+                 * si se eligió «Así se va a bordar». Antes viajaba siempre la
+                 * del pipeline (`preparado.bordado`), y con «Así lo dejamos»
+                 * los hilos y el aro enseñaban la puntada. */
+                srcBordado={alNt.imagen === "bordar" ? alNt.png : null}
                 modelo={genericoDeSku(sku)}
                 tecnica={el.tipo}
                 lista={listaDelPedido}

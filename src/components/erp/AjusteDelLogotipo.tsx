@@ -63,6 +63,8 @@ type Props = {
   /** Cuánto tuvo que achicar el pipeline el arte para que cupiera
    *  (`Resultado.encaje`). `null` cuando no hizo falta tocarlo. */
   encaje?: Pick<Encaje, "factor" | "tope" | "agrandado" | "avisoDeResolucion"> | null;
+  /** Ver `BastidorClaro`: `false` cuando `src` ya es la imagen elegida. */
+  pintarPuntada?: boolean;
 };
 
 /* El modelo de ejemplo es un genérico REAL del catálogo. El catálogo de
@@ -83,6 +85,7 @@ export function AjusteDelLogotipo({
   srcOriginal = null,
   aroDecidido = null,
   encaje = null,
+  pintarPuntada = true,
 }: Props) {
   const posiciones = useMemo(() => posicionesDelModelo(MODELO_DEMO), []);
   const [clavePropia, setClavePropia] = useState<string>(() => {
@@ -315,6 +318,7 @@ export function AjusteDelLogotipo({
                 altoCm={ajuste.final.altoCm}
                 src={src}
                 srcOriginal={srcOriginal}
+                pintarPuntada={pintarPuntada}
                 aroDecidido={aroDecidido}
                 encaje={encaje}
                 maximo={ajuste.maximo}

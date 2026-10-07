@@ -141,6 +141,7 @@ export function MuestraEnTela({
   nombreLogo,
   colorPrenda,
   fotoPrenda,
+  pintarPuntada = true,
 }: {
   /** El mismo arte que el cierre ya enseña para ese uso. */
   arte: string;
@@ -149,6 +150,9 @@ export function MuestraEnTela({
   colorPrenda: string;
   /** La foto real del modelo en ese color (`fotoDe(p.modelo)?.mini`). */
   fotoPrenda: string | null;
+  /** `false` cuando `arte` ya es la imagen elegida (Diego, 2026-10-07):
+   *  «Así lo dejamos» se ve tal cual y «Así se va a bordar» ya trae puntada. */
+  pintarPuntada?: boolean;
 }) {
   const declarado = colorPrenda.trim() !== "";
   /* El tono sale de la FOTO real del modelo aunque el catálogo no traiga el
@@ -156,7 +160,8 @@ export function MuestraEnTela({
    * dicen «Color sin declarar». Sin foto, fondo neutro y se dice. */
   const fuenteTono = fotoPrenda;
   const tono = usePromesa(fuenteTono, tonoDeLaFoto);
-  const bordado = usePromesa(arte, arteBordado);
+  const conPuntada = usePromesa(pintarPuntada ? arte : null, arteBordado);
+  const bordado = pintarPuntada ? conPuntada : null;
 
   const leyendo = fuenteTono !== null && tono === undefined;
   const aviso = !leyendo && !tono ? (declarado ? "Tono sin foto" : "Color sin declarar") : null;
@@ -197,7 +202,7 @@ export function MuestraEnTela({
           /* Honesto: el tono es de la foto, el nombre del color no existe. */
           <span className="text-muted-foreground">Tono de la foto</span>
         )}
-        {bordado === null && <span className="block">sin vista de puntada</span>}
+        {bordado === null && pintarPuntada && <span className="block">sin vista de puntada</span>}
       </figcaption>
     </figure>
   );

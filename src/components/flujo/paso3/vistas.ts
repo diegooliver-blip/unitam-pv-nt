@@ -1,6 +1,7 @@
 import { anchoPreviaPct, cmDeTamano, encuadreEnVista } from "@/lib/bordado";
 import { type Eleccion } from "@/lib/pedido-erp";
 import { urlArteLogo, nombreDeLogo } from "@/lib/logos-norte-url";
+import { arteAlNtDe } from "@/lib/imagen-al-nt";
 import { arteConAjuste, medidaDelAjuste } from "@/components/flujo/ficha-del-pedido";
 import type { PosicionPrevia } from "@/lib/bordado";
 import { Texto } from "./TextoBordado";
@@ -17,6 +18,10 @@ export function vistaDePosicion(nombre: string): string {
  *  índice de UNITAM. `null` para un texto o una posición todavía vacía. */
 export function arteDeEleccion(e: Eleccion): string | null {
   if (e.modo !== "imagen" || !e.logo) return null;
+  /* LA ELEGIDA (Diego, 2026-10-07): con «Así se va a bordar» la prenda enseña
+   * la vista con puntada; con «Así lo dejamos», el arte tal cual. */
+  const alNt = arteAlNtDe(e);
+  if (alNt.imagen === "bordar" && alNt.png) return alNt.png;
   if (e.arteDelCliente) return e.logoNombre.startsWith("data:") ? e.logoNombre : null;
   return urlArteLogo(e.logo);
 }

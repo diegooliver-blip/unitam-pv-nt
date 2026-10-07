@@ -9,6 +9,7 @@ import { CARGO_RECORTE_MANGA, bordadosDeRenglon, type Partida } from "@/lib/calc
 import { bordaLaManga, seRecortaLaManga } from "@/lib/manga-del-renglon";
 import { fotoDe } from "@/lib/fotos";
 import { nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
+import { arteAlNtDe } from "@/lib/imagen-al-nt";
 import { formatoMXN } from "@/lib/datos-reales";
 import { usePedido } from "@/lib/pedido-erp";
 import { cargosDeDigitalizacion } from "@/lib/digitalizacion";
@@ -50,12 +51,15 @@ export function DesglosePartidas({
         for (const r of p.renglones)
           for (const bo of Object.values(r.elecciones)) {
             if (bo.modo !== "imagen" || !(bo.logo || bo.logoNombre)) continue;
+            /* LA ELEGIDA (Diego, 2026-10-07): la muestra enseña la imagen
+             * del circulito, tal cual (`arteAlNtDe`). */
             const src =
-              bo.arteDelCliente && bo.logoNombre.startsWith("data:")
+              arteAlNtDe(bo).png ??
+              (bo.arteDelCliente && bo.logoNombre.startsWith("data:")
                 ? bo.logoNombre
                 : bo.logo.trim()
                   ? urlArteLogo(bo.logo)
-                  : "";
+                  : "");
             if (src && !artes.has(src)) artes.set(src, nombreDeLogo(bo.logo, bo.logoNombre));
           }
         return (
@@ -136,6 +140,8 @@ export function DesglosePartidas({
                   <MuestraEnTela
                     key={src}
                     arte={src}
+                    /* La elegida ya es lo que se ve: sin puntada encima. */
+                    pintarPuntada={false}
                     nombreLogo={nombre}
                     colorPrenda={p.color}
                     fotoPrenda={foto?.mini ?? null}
