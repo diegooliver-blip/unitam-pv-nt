@@ -640,9 +640,10 @@ export function Editor({
    * llevaba logotipo o texto, se ofrece «Deshacer» unos segundos en lugar de
    * un diálogo. Cero toques extra y nada se va sin vuelta. */
   const [deshacer, setDeshacer] = useState<{
-    clave: string;
     nombre: string;
-    e: Eleccion;
+    /** Todas las posiciones que se quitaron juntas (la «Espalda» quita todas
+     *  las de atrás de un toque); la primera es la que vuelve al foco. */
+    quitadas: { clave: string; e: Eleccion }[];
   } | null>(null);
   useEffect(() => {
     if (!deshacer) return;
@@ -694,14 +695,19 @@ export function Editor({
   };
   /** Apagar una parte la quita del pedido, con la posición exacta que tuviera.
    *  Si era la enfocada, el foco pasa a la siguiente encendida. */
+  /* «ESPALDA» ES UNA SOLA FILA (Diego, 2026-10-07): apagarla quita TODAS sus
+   * posiciones de atrás (cuello, alta, baja, inferior…), no solo la primera. */
   const desactivar = (p: PosicionDelMapa) => {
-    const k = claveEncendida(p, renglon.elecciones);
-    const e = k ? renglon.elecciones[k] : undefined;
-    if (!k || !e) return;
-    quitarPosicion(partida.id, renglon.sku, k);
-    setDeshacer(conContenido(e) ? { clave: k, nombre: p.nombre, e } : null);
-    if (enfocada === k) {
-      const resto = marcadas.filter((x) => x.clave !== k);
+    const quitadas = [...new Set(p.claves)]
+      .filter((k) => renglon.elecciones[k])
+      .map((k) => ({ clave: k, e: renglon.elecciones[k]! }));
+    if (quitadas.length === 0) return;
+    for (const q of quitadas) quitarPosicion(partida.id, renglon.sku, q.clave);
+    const conArte = quitadas.filter((q) => conContenido(q.e));
+    setDeshacer(conArte.length ? { nombre: p.nombre, quitadas: conArte } : null);
+    if (quitadas.some((q) => q.clave === enfocada)) {
+      const fuera = new Set(quitadas.map((q) => q.clave));
+      const resto = marcadas.filter((x) => !fuera.has(x.clave));
       setEnfocada(resto[0]?.clave ?? POSICION_DEFAULT.clave);
     }
     setAMano(null);
@@ -1408,8 +1414,9 @@ export function Editor({
                 <button
                   type="button"
                   onClick={() => {
-                    setEleccion(partida.id, renglon.sku, deshacer.clave, deshacer.e);
-                    enfocar(deshacer.clave);
+                    for (const q of deshacer.quitadas)
+                      setEleccion(partida.id, renglon.sku, q.clave, q.e);
+                    enfocar(deshacer.quitadas[0]!.clave);
                     setDeshacer(null);
                   }}
                   className="estudio-deshacer__boton"

@@ -168,6 +168,11 @@ export function cuelloDeLaClase(
   return null;
 }
 
+/* «ESPALDA» ES UNA SOLA FILA (Diego, 2026-10-07): no hay fila «Cuello
+ * espalda» ni «Espalda baja». Toda región de atrás (cuello, alta, baja,
+ * inferior…) cae en «Espalda» y se elige desde su «+posiciones»
+ * (`erp/posiciones-por-prenda.ts`); su clave guardada se sigue resolviendo a
+ * la fila «Espalda» con la descripción exacta del ERP (`conLaEspecifica`). */
 const FILAS: Record<string, Fila> = {
   "Pecho izquierdo": { nombre: "Pecho izquierdo", vista: "Frente", x: 67, y: 31, ancho: 15 },
   "Pecho derecho": { nombre: "Pecho derecho", vista: "Frente", x: 33, y: 31, ancho: 15 },
@@ -211,15 +216,6 @@ const FILAS: Record<string, Fila> = {
     marcador: "pin",
     acercar: true,
   },
-  "Cuello espalda": {
-    nombre: "Cuello espalda",
-    vista: "Espalda",
-    x: 50,
-    y: 6,
-    ancho: 10,
-    marcador: "pin",
-    acercar: true,
-  },
   "Bolsa izquierda": { nombre: "Bolsa izquierda", vista: "Frente", x: 63, y: 38, ancho: 12 },
   "Bolsa derecha": { nombre: "Bolsa derecha", vista: "Frente", x: 37, y: 38, ancho: 12 },
   "Bajo la bolsa izquierda": {
@@ -229,7 +225,6 @@ const FILAS: Record<string, Fila> = {
     y: 48,
     ancho: 12,
   },
-  "Espalda baja": { nombre: "Espalda baja", vista: "Espalda", x: 50, y: 66, ancho: 26 },
   "Parte baja izquierda": {
     nombre: "Parte baja izquierda",
     vista: "Frente",
@@ -322,12 +317,12 @@ function filaDeRegion(nombre: string, atras: boolean): string | null {
   if (/MANGA/.test(t) && /PU.?O/.test(t)) return esIzq(t) ? "Puño izquierdo" : "Puño derecho";
   if (/MANGA/.test(t)) return esIzq(t) ? "Manga izquierda" : "Manga derecha";
   if (/CUELLO/.test(t)) {
-    if (atras || /ESPALDA|ATR/.test(t)) return "Cuello espalda";
-    return esIzq(t) ? "Cuello izquierdo" : esDer(t) ? "Cuello derecho" : "Cuello espalda";
+    if (atras || /ESPALDA|ATR/.test(t)) return "Espalda";
+    return esIzq(t) ? "Cuello izquierdo" : esDer(t) ? "Cuello derecho" : "Espalda";
   }
   /* «Bajo de la Bata» sin «espalda» y fuera de la vista de atrás es del
-   * frente: no se manda a la espalda (2026-10-07). */
-  if ((atras || /ESPALDA/.test(t)) && /BAJO/.test(t)) return "Espalda baja";
+   * frente: no se manda a la espalda (2026-10-07). Lo de atrás —alta, baja,
+   * inferior— es todo «Espalda» (una sola fila, 2026-10-07). */
   if (atras || /ESPALDA/.test(t) || t.trim() === "BATA") return "Espalda";
   if (/INFERIOR|BATA LADO/.test(t)) return esIzq(t) ? "Parte baja izquierda" : "Parte baja derecha";
   if (/BAJO (DE )?LA BOLSA/.test(t)) return esIzq(t) ? "Bajo la bolsa izquierda" : null;
@@ -354,7 +349,7 @@ function filaDelTexto(p: PosicionDelCatalogo): string | null {
     case "manga":
       return izq ? "Manga izquierda" : "Manga derecha";
     case "cuello":
-      return izq ? "Cuello izquierdo" : d >= 0 ? "Cuello derecho" : "Cuello espalda";
+      return izq ? "Cuello izquierdo" : d >= 0 ? "Cuello derecho" : "Espalda";
     case "bajo-frente":
       return izq ? "Parte baja izquierda" : "Parte baja derecha";
     case "costado":

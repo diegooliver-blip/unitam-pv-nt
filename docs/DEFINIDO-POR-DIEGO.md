@@ -335,3 +335,9 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   posiciones, posiciones agregadas, tamaño de logo, logotipos del cliente e historial van por
   las server fns de `src/server/erp/alias.ts`. El flete sigue como en 92ec65d: directo a
   `POST /erp/autorizar-flete`, sin server fn ni ruta en `/api/v1`. `AUTH_MODO` sin cambio.
+- 2026-10-07 · **Espalda es una sola fila (cuello, alta, baja, inferior viven en su
+  +posiciones); apagarla quita todas sus posiciones.** Sin filas «Cuello espalda» ni «Espalda
+  baja» en «¿Dónde va?»: toda región de atrás cae en «Espalda» (`filaDeRegion` en
+  `src/lib/mapa-de-posiciones.ts`, que también usa `filasDelErp`). Las claves ya guardadas
+  resuelven a «Espalda» con la descripción exacta del ERP. Apagar «Espalda» (`desactivar` en
+  `Editor.tsx`) quita todas sus claves de atrás, con «Deshacer» si alguna llevaba arte.

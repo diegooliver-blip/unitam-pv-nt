@@ -51,10 +51,22 @@ test("polo: «+posiciones» de la espalda enseña sus regiones del ERP y se elig
 
   /* Elegir la de «Espalda baja» la guarda con su clave del NT, y la fila
    * sigue encendida. */
-  const baja = panel.getByRole("group", { name: "Espalda baja" }).getByTestId("posicion-especifica");
+  const baja = panel
+    .getByRole("group", { name: "Espalda baja" })
+    .getByTestId("posicion-especifica");
   const clave = (await baja.first().getAttribute("data-clave"))!;
   await baja.first().click();
   await expect(baja.first()).toHaveAttribute("aria-checked", "true");
   await expect.poll(() => clavesEnElPedido(page)).toEqual([clave]);
   await expect(page.getByTestId("parte-Espalda")).toHaveAttribute("aria-checked", "true");
+
+  /* «Espalda» es UNA sola fila (Diego, 2026-10-07): ni «Cuello espalda» ni
+   * «Espalda baja» aparecen sueltas en «Más partes», y apagar «Espalda» baja
+   * del pedido la posición de atrás que se eligió. */
+  await page.getByTestId("mas-partes").click();
+  await expect(page.getByTestId("parte-Cuello-espalda")).toHaveCount(0);
+  await expect(page.getByTestId("parte-Espalda-baja")).toHaveCount(0);
+  await page.getByTestId("parte-Espalda").click();
+  await expect(page.getByTestId("parte-Espalda")).toHaveAttribute("aria-checked", "false");
+  await expect.poll(() => clavesEnElPedido(page)).toEqual([]);
 });

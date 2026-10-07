@@ -4,6 +4,15 @@ import {
   nombreDeMostrador,
   type PosicionesPorPrenda,
 } from "@/lib/erp/posiciones-por-prenda";
+import {
+  filaDeRegionDelErp,
+  nombreDePosicion,
+  posicionDeClave,
+  posicionesDelMapa,
+  vistaDeLaPosicion,
+} from "@/lib/mapa-de-posiciones";
+import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
+import { clavePosicion } from "@/lib/ajuste-logo";
 
 /* La espalda de cada prenda, por modelo y talla · `src/lib/erp/posiciones-por-prenda.ts`.
  * Casos reales de `datos-reales/derivados/erp-posiciones-por-prenda.json`
@@ -122,6 +131,54 @@ comprobar(
   "nombre sin tabla: se enseña el del ERP",
   nombreDeMostrador("Bolsa Derecha Espalda") === "Bolsa derecha espalda",
 );
+
+/* «ESPALDA» ES UNA SOLA FILA (Diego, 2026-10-07): cuello, alta, baja e
+ * inferior de atrás viven en su «+posiciones»; no hay filas sueltas. */
+const SIN_FILAS_DE_ATRAS = ["Cuello espalda", "Espalda baja", "Espalda alta", "Inferior espalda"];
+for (const sku of ["PLCSTPCJ6316C", "BAISTCBA6830U"]) {
+  const filas = posicionesDelMapa(sku).map((f) => f.nombre);
+  comprobar(
+    `${sku}: ninguna fila de atrás aparte de «Espalda»`,
+    filas.every((n) => !SIN_FILAS_DE_ATRAS.includes(n)),
+    filas.join("|"),
+  );
+}
+for (const [region, atras] of [
+  ["Cuello Espalda", false],
+  ["Cuello", true],
+  ["Bajo de la Bata Espalda", false],
+  ["Bajo de la Bata", true],
+  ["Inferior Espalda", false],
+  ["Espalda Arriba", false],
+] as const) {
+  comprobar(
+    `región «${region}»${atras ? " (vista de atrás)" : ""} → fila «Espalda»`,
+    filaDeRegionDelErp(region, atras) === "Espalda",
+    String(filaDeRegionDelErp(region, atras)),
+  );
+}
+/* Una clave ya guardada de cuello/espalda baja sigue resolviendo: fila
+ * «Espalda», vista de atrás y la descripción exacta del ERP. */
+const POLO_C = "PLCSTPCJ6316C";
+const espaldaPolo = posicionesDelMapa(POLO_C).find((f) => f.nombre === "Espalda")!;
+const deAtras = posicionesDeLaPrenda(POLO_C).posiciones.filter(
+  (x) =>
+    /ESPALDA EN LA PARTE DE ABAJO|DEL CUELLO/.test(x.descripcion) && !/PICO/.test(x.descripcion),
+);
+comprobar("el polo tiene posiciones de cuello y espalda baja", deAtras.length > 0);
+for (const p of deAtras) {
+  const k = clavePosicion(p);
+  const r = posicionDeClave(k, POLO_C);
+  comprobar(
+    `clave guardada ${k} → «Espalda» con su descripción exacta`,
+    r?.nombre === "Espalda" &&
+      r.descripcion === p.descripcion &&
+      nombreDePosicion(k, POLO_C) === "Espalda" &&
+      vistaDeLaPosicion(r) === "Espalda" &&
+      espaldaPolo.claves.includes(k),
+    `${r?.nombre} · ${r?.descripcion}`,
+  );
+}
 
 console.log(fallas ? `\n${fallas} fallas` : "\ntodo en verde");
 process.exit(fallas ? 1 : 0);
