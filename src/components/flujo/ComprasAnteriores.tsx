@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { bridge, usePedidosDelCliente } from "@/lib/erp/bridge-cliente";
-import { comprarOtraVez, type AvisoDeCopia } from "@/lib/comprar-otra-vez";
+import { comprarOtraVez, modelosFueraDelCatalogo, type AvisoDeCopia } from "@/lib/comprar-otra-vez";
+import type { ArticuloDelErp } from "@/lib/erp/contrato-bridge";
 import { usePedido } from "@/lib/pedido-erp";
 import { fotoDe } from "@/lib/fotos";
 import { formatoMXN } from "@/lib/precios";
@@ -59,7 +60,18 @@ export function ComprasAnteriores() {
         });
         return;
       }
-      const { partidas, avisos } = comprarOtraVez(d.datos, encabezado.lista);
+      /* Modelos fuera del catálogo de la plataforma: el ERP dice si siguen
+       * vigentes y cuánta existencia hay (fresco: el tope de un descontinuado
+       * no se toma de una copia vieja). */
+      const articulos = new Map<string, ArticuloDelErp | null>(
+        await Promise.all(
+          modelosFueraDelCatalogo(d.datos).map(
+            async (m) =>
+              [m, (await bridge.articulo(m, true).catch(() => null))?.datos ?? null] as const,
+          ),
+        ),
+      );
+      const { partidas, avisos } = comprarOtraVez(d.datos, encabezado.lista, articulos);
       agregarPartidas(partidas, `Comprar otra vez ${id}`);
       setResultado({ folio: id, agregadas: partidas.length, avisos });
     } finally {
@@ -151,17 +163,24 @@ export function ComprasAnteriores() {
               )}
             </p>
           )}
-          {resultado.avisos.length > 0 && (
-            <>
-              <p className="mt-2 font-semibold">No se pudo copiar:</p>
-              <ul className="list-disc pl-5">
-                {resultado.avisos.map((a, i) => (
-                  <li key={i}>
-                    {a.renglon}: {a.motivo}
-                  </li>
-                ))}
-              </ul>
-            </>
+          {(
+            [
+              ["Para revisar:", resultado.avisos.filter((a) => a.nivel === "info")],
+              ["No se pudo copiar:", resultado.avisos.filter((a) => a.nivel !== "info")],
+            ] as const
+          ).map(([titulo, lista]) =>
+            lista.length > 0 ? (
+              <div key={titulo}>
+                <p className="mt-2 font-semibold">{titulo}</p>
+                <ul className="list-disc pl-5">
+                  {lista.map((a, i) => (
+                    <li key={i}>
+                      {a.renglon}: {a.motivo}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null,
           )}
         </div>
       )}

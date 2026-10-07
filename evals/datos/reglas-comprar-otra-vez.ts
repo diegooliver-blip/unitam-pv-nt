@@ -1,7 +1,15 @@
 import { readFileSync } from "node:fs";
-import { comprarOtraVez, tamanoDeClave } from "@/lib/comprar-otra-vez";
+import {
+  comprarOtraVez,
+  modelosFueraDelCatalogo,
+  renglonDelErp,
+  tamanoDeClave,
+} from "@/lib/comprar-otra-vez";
 import { PRENDAS, precioPrenda } from "@/lib/catalogo-oficial";
-import { PedidoDelErp } from "@/lib/erp/contrato-bridge";
+import { PedidoDelErp, type ArticuloDelErp, type TallaDelErp } from "@/lib/erp/contrato-bridge";
+import { precioOficialDe } from "@/lib/precio-de-partida";
+import { partidasDelServidor } from "@/server/pedidos/calcular";
+import type { PartidaSolicitada } from "@/server/pedidos/contrato";
 import { adaptarPedido, resumirPedido } from "../../bridge/historial";
 import { validarValores } from "../../bridge/sql";
 import { revisarSoloLectura } from "../../bridge/guarda";
@@ -132,8 +140,13 @@ comprobar(
     copia.partidas[0]?.lista === "MENUDEO",
 );
 comprobar(
-  "modelo descontinuado → aviso",
-  copia.avisos.some((a) => a.motivo.includes("ZZDESCONTI01U")),
+  "fuera del catálogo y sin respuesta del ERP → no entra, y NO se dice «descontinuado»",
+  copia.avisos.some(
+    (a) =>
+      a.motivo.includes("ZZDESCONTI01U") &&
+      a.motivo.includes("ERP no respondió") &&
+      !a.motivo.includes("descontinuado"),
+  ),
 );
 comprobar(
   "posición que ya no existe → aviso, sin elección",
@@ -150,6 +163,131 @@ const nunca = copia.partidas.every((p) =>
   p.renglones.every((r) => Object.values(r.elecciones).every((e) => e.generado === false)),
 );
 comprobar("NUNCA marca generado (6 toques intocables)", nunca);
+
+/* ── Fuera del catálogo de la plataforma: el ERP decide (fix 2026-10-06) ──
+ * Bug de Diego: N-106904 (CACSPMLB5502C) se rechazaba como «descontinuado» y
+ * está VIGENTE en el ERP. Formas tomadas de /erp/articulo en vivo. */
+console.log("\nModelo fuera del catálogo: lo dice el ERP");
+const tallaErp = (talla: string, o: Partial<TallaDelErp>): TallaDelErp => ({
+  sku: `X${talla}`,
+  talla,
+  tienda: 0,
+  almacen: 0,
+  precios: { MENUDEO: 531.9, DISTRIBUIDOR: 437.93 },
+  descontinuada: false,
+  tipo: 1,
+  traspasos: 0,
+  validaExistencia: false,
+  ...o,
+});
+const articulo = (sku: string, tallas: TallaDelErp[]): ArticuloDelErp => ({
+  sku,
+  sucursal: "NORTE",
+  tallas,
+  consultado: "2026-10-06T00:00:00.000Z",
+});
+const partidaDe = (clave: string, talla: string, cantidad: number) => ({
+  numPart: "001",
+  clave,
+  descripcion: "CAMISA DEL PEDIDO VIEJO",
+  talla,
+  cantidad,
+  lista: "MENUDEO",
+  clase: "PT_CAMISA",
+  logos: [],
+  textos: [],
+});
+const vigente = "CACSPMLB5502C";
+const desc = "CACSML0A2273C";
+comprobar(
+  "precondición: ninguno de los dos está en las 512",
+  !PRENDAS.some((p) => p.sku === vigente || p.sku === desc),
+);
+const pedidoErp: PedidoDelErp = {
+  ...sintetico,
+  partidas: [partidaDe(vigente, "36", 2), partidaDe(desc, "32", 1), partidaDe(desc, "34", 5)],
+};
+comprobar(
+  "modelosFueraDelCatalogo pide los dos al ERP",
+  modelosFueraDelCatalogo(pedidoErp).sort().join() === [desc, vigente].sort().join(),
+);
+const articulos = new Map<string, ArticuloDelErp | null>([
+  [vigente, articulo(vigente, [tallaErp("36", { tienda: 4, almacen: 469 })])],
+  [
+    desc,
+    articulo(desc, [
+      tallaErp("32", { descontinuada: true, tipo: 2 }),
+      tallaErp("34", { descontinuada: true, tipo: 2, tienda: 1, almacen: 0, traspasos: 1 }),
+    ]),
+  ],
+]);
+const delErp = comprarOtraVez(pedidoErp, "MENUDEO", articulos);
+const pVig = delErp.partidas.find((p) => p.modelo === vigente);
+const rVig = pVig?.renglones[0];
+comprobar(
+  "vigente fuera de catálogo → entra (talla 36, 2 pzs, descripción del pedido viejo)",
+  rVig?.talla === "36" && rVig.cantidad === 2 && pVig?.descripcion === "CAMISA DEL PEDIDO VIEJO",
+);
+comprobar(
+  "…con aviso «no está en el catálogo de la plataforma; se tomó del ERP»",
+  delErp.avisos.some(
+    (a) => a.nivel === "info" && a.motivo.includes("se tomó del ERP") && a.motivo.includes(vigente),
+  ),
+);
+comprobar(
+  "…con el precio que cobra el SERVIDOR (Lista OFICIAL por prefijo de 10), no el del cliente",
+  rVig?.precio === precioOficialDe(vigente, "36", "MENUDEO") &&
+    rVig?.precio === 531.9 &&
+    partidasDelServidor([
+      {
+        id: "x",
+        modelo: vigente,
+        descripcion: "",
+        color: "",
+        lista: "MENUDEO",
+        mc: false,
+        express: false,
+        renglones: [
+          { sku: `${vigente}-36`, talla: "36", cantidad: 2, manga: "Original", bordados: [] },
+        ],
+      } as unknown as PartidaSolicitada,
+    ])[0]!.renglones[0]!.precio === rVig?.precio,
+);
+comprobar(
+  "descontinuado sin existencia → no entra: «el ERP no permite venderlo»",
+  !delErp.partidas.some((p) => p.renglones.some((r) => r.sku === `${desc}-32`)) &&
+    delErp.avisos.some(
+      (a) =>
+        a.nivel === "fuera" &&
+        a.motivo.includes("descontinuado en el ERP y sin existencia: el ERP no permite venderlo"),
+    ),
+);
+const r34 = delErp.partidas.flatMap((p) => p.renglones).find((r) => r.sku === `${desc}-34`);
+comprobar(
+  "descontinuado con existencia parcial → topado a tienda+almacén+traspasos (2 de 5)",
+  r34?.cantidad === 2 &&
+    delErp.avisos.some((a) =>
+      a.motivo.includes("descontinuado en el ERP: se agregaron 2 de 5 por existencia"),
+    ),
+);
+comprobar(
+  "talla que el ERP no tiene → no entra",
+  !renglonDelErp(vigente, "99", 1, "", articulos.get(vigente), "MENUDEO").ok,
+);
+const sinOficial = renglonDelErp(
+  "ZZSINPRECIO1U",
+  "36",
+  1,
+  "",
+  articulo("ZZSINPRECIO1U", [tallaErp("36", { tienda: 3 })]),
+  "MENUDEO",
+);
+comprobar(
+  "sin Lista OFICIAL → entra en $0 (el cierre lo frena) con «precio del ERP pendiente de confirmar»",
+  sinOficial.ok &&
+    sinOficial.precio === 0 &&
+    sinOficial.avisos.some((m) => m.includes("precio del ERP pendiente de confirmar")),
+);
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
 process.exit(fallas === 0 ? 0 : 1);
