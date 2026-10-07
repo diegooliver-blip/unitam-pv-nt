@@ -16,7 +16,9 @@
  *  - p95 no sube más de TOL_SUBIDA_P95;
  *  - determinismo no baja (TOL_CAIDA_DETERMINISMO_PP);
  *  - en validación, ningún chequeo que pasaba deja de pasar;
- *  - con --objetivo, esa métrica tiene que mejorar (MEJORA_MINIMA_OBJETIVO_PP). */
+ *  - con --objetivo, esa métrica tiene que mejorar (MEJORA_MINIMA_OBJETIVO_PP);
+ *  - (I1) la precisión de «listo» no baja nada (TOL_CAIDA_PRECISION_LISTO_PP);
+ *    validacion-variantes se reporta aparte por split y tampoco puede bajar. */
 
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -67,7 +69,7 @@ if (b.m.medidos < total) console.log(`AVISO  la base midió ${b.m.medidos} de ${
 const lineas: string[] = ["| métrica | base | candidato | Δ | tolerancia |", "|---|---|---|---|---|"];
 for (const [nombre, get] of Object.entries(METRICAS_GLOBALES)) {
   const vb = get(b.m), vc = get(c.m), delta = vc - vb;
-  const tol = nombre === "determinismo" ? M.TOL_CAIDA_DETERMINISMO_PP : M.TOL_CAIDA_GLOBAL_PP;
+  const tol = nombre === "determinismo" ? M.TOL_CAIDA_DETERMINISMO_PP : nombre === "precisionListo" ? M.TOL_CAIDA_PRECISION_LISTO_PP : M.TOL_CAIDA_GLOBAL_PP;
   const rompe = !Number.isNaN(vb) && (Number.isNaN(vc) || -delta * 100 > tol + 1e-9);
   lineas.push(`| ${nombre} | ${pp(vb)} | ${pp(vc)} | ${d(delta)} | −${tol} pp${rompe ? " **ROMPE**" : ""} |`);
   if (rompe) motivos.push(`${nombre} global bajó ${d(delta)} (${pp(vb)} → ${pp(vc)}; tolerancia ${tol} pp)`);
@@ -80,8 +82,17 @@ lineas.push(`| p95 | ${(p95b / 1000).toFixed(1)} s | ${(p95c / 1000).toFixed(1)}
 if (p95c > p95b * (1 + M.TOL_SUBIDA_P95)) motivos.push(`p95 subió ${(p95b / 1000).toFixed(1)} s → ${(p95c / 1000).toFixed(1)} s (tolerancia +${M.TOL_SUBIDA_P95 * 100} %)`);
 if (c.m.fallos > b.m.fallos) motivos.push(`fallos del pipeline subieron ${b.m.fallos} → ${c.m.fallos}`);
 
-/* 3. Por categoría y por tipo */
-for (const [eje, gb, gc] of [["categoría", b.m.porCategoria, c.m.porCategoria], ["tipo", b.m.porTipo, c.m.porTipo]] as const)
+/* 2b. Por split (I1): validacion-variantes (degradaciones de las 7 fotos del
+ * negocio) se reporta APARTE; no se calibra con ellas, pero no pueden bajar. */
+lineas.push("", "| split | métrica | base | candidato | Δ |", "|---|---|---|---|---|");
+for (const [g, vc] of Object.entries(c.m.porSplit ?? {}))
+  for (const k of ["caja", "nColores", "coloresAUnHilo", "precisionListo", "utilParaBordar"] as const) {
+    const vb = b.m.porSplit?.[g]?.[k];
+    lineas.push(`| ${g} (n=${vc.n}) | ${k} | ${vb ? pp(vb.tasa) : "—"} | ${pp(vc[k].tasa)} | ${vb ? d(vc[k].tasa - vb.tasa) : "—"} |`);
+  }
+
+/* 3. Por split, categoría y tipo */
+for (const [eje, gb, gc] of [["split", b.m.porSplit, c.m.porSplit], ["categoría", b.m.porCategoria, c.m.porCategoria], ["tipo", b.m.porTipo, c.m.porTipo]] as const)
   for (const [g, vb] of Object.entries(gb)) {
     const vc = gc[g];
     if (!vc) continue;
