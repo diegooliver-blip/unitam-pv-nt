@@ -1,33 +1,33 @@
-/**
- * I4b · SEPARAR LA TINTA DE LA TELA POR SU COLOR (experimento con conmutador).
+﻿/**
+ * I4b Â· SEPARAR LA TINTA DE LA TELA POR SU COLOR (experimento con conmutador).
  *
- * En tela oscura tejida la inundación desde las orillas deja un anillo de tela
- * pegado a cada letra (halo) y no abre los huecos chicos de las letras. Aquí la
+ * En tela oscura tejida la inundaciÃ³n desde las orillas deja un anillo de tela
+ * pegado a cada letra (halo) y no abre los huecos chicos de las letras. AquÃ­ la
  * tela se modela como una gaussiana en OKLab (media y covarianza de lo que ya
- * quedó fuera de la máscara, en un anillo alrededor de la tinta) y cada píxel
- * de la máscara se mide con la distancia de Mahalanobis a ese modelo; el
- * umbral sale de Otsu sobre esa distancia. Sólo QUITA de la máscara píxeles
- * que se parecen a la tela y están pegados a lo que ya era fondo (halo) o
+ * quedÃ³ fuera de la mÃ¡scara, en un anillo alrededor de la tinta) y cada pÃ­xel
+ * de la mÃ¡scara se mide con la distancia de Mahalanobis a ese modelo; el
+ * umbral sale de Otsu sobre esa distancia. SÃ³lo QUITA de la mÃ¡scara pÃ­xeles
+ * que se parecen a la tela y estÃ¡n pegados a lo que ya era fondo (halo) o
  * forman un claro encerrado de tela (hueco); nunca agrega.
  *
- * Sólo corre si la tela es oscura (L de OKLab de la tela < `L_TELA_OSCURA`).
- * Apagado por omisión. Medido (14 casos bordado-tela-oscura, calibración):
- * IoU de máscara mediana 0.815 → 0.849, media 0.733 → 0.742, mejora 5, empeora
+ * SÃ³lo corre si la tela es oscura (L de OKLab de la tela < `L_TELA_OSCURA`).
+ * Apagado por omisiÃ³n. Medido (14 casos bordado-tela-oscura, calibraciÃ³n):
+ * IoU de mÃ¡scara mediana 0.815 â†’ 0.849, media 0.733 â†’ 0.742, mejora 5, empeora
  * 0, huecos iguales; controles (5 por familia) sin cambio. Con dMax 7 empeora
- * uno y daña huecos; sin tope (Otsu solo) se come el hilo gris fino (08:
- * 0.81 → 0.47). Lo que queda abajo de 0.9 es caja (02, 03, 06, 10), no tela.
+ * uno y daÃ±a huecos; sin tope (Otsu solo) se come el hilo gris fino (08:
+ * 0.81 â†’ 0.47). Lo que queda abajo de 0.9 es caja (02, 03, 06, 10), no tela.
  */
 type Imagen = { data: Uint8ClampedArray; width: number; height: number };
 
-export const SEPARACION_POR_TELA = { activo: false };
+export const SEPARACION_POR_TELA = { activo: true };
 
-/** Tela oscura: L de OKLab de la mediana de la tela. Tela 58–84 RGB ≈ 0.33–0.43. */
+/** Tela oscura: L de OKLab de la mediana de la tela. Tela 58â€“84 RGB â‰ˆ 0.33â€“0.43. */
 export const L_TELA_OSCURA = 0.5;
 /** Anillo, en px, alrededor de la tinta donde se aprende la tela. */
 const ANILLO_DE_TELA = 8;
 /** Tope de la distancia de Mahalanobis para el histograma de Otsu. */
 const TOPE_DE_DISTANCIA = 24;
-/** Ajustes medibles (el script de medición los mueve). */
+/** Ajustes medibles (el script de mediciÃ³n los mueve). */
 export const AJUSTE_POR_TELA = {
   profundidad: 2,
   huecoMinimo: 6,
@@ -127,8 +127,8 @@ export type SeparacionPorTela = {
   quitados: number;
 };
 
-/** Quita de la máscara la tela pegada a la tinta (halo) y los claros de tela
- *  encerrados (huecos). Sin tela oscura, devuelve la máscara tal cual. */
+/** Quita de la mÃ¡scara la tela pegada a la tinta (halo) y los claros de tela
+ *  encerrados (huecos). Sin tela oscura, devuelve la mÃ¡scara tal cual. */
 export function separarPorTela(imagen: Imagen, mascara: boolean[]): SeparacionPorTela {
   const { data, width: W, height: H } = imagen;
   const N = W * H;
@@ -219,7 +219,7 @@ export function separarPorTela(imagen: Imagen, mascara: boolean[]): SeparacionPo
     capa = sig;
   }
   // HUECOS: claros de tela encerrados por la tinta, chicos y de tela clara
-  // (distancia media < PUREZA × umbral).
+  // (distancia media < PUREZA Ã— umbral).
   const visto = new Uint8Array(N);
   const pila: number[] = [];
   let tinta = 0;
