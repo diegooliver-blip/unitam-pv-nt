@@ -674,3 +674,11 @@ verdad con la caja del pipeline: total 0.90 pipeline vs **0.65 IA** (gana 9, pie
 a sangre 1.00 vs 0.00; con la caja de la verdad la IA sube a 0.82, sigue abajo. ~1.9 s por foto en CPU. Se descarta como
 máscara y como guía. Queda `segmentador-ia.ts` (puro, sin cablear) y `evals/datos/reglas-vector-segmentador-ia.ts`
 para medir los siguientes candidatos (IS-Net int8, SAM-HQ).
+
+## 2026-10-06 · I4 · Filtro guiado en la «copia de decisión» — DESCARTADO
+
+Sólo calibración, pipeline sin la red, misma foto con el filtro apagado/encendido. Con disparo por ruido (> 2) nunca se
+activa en `bordado-tela-oscura`: el pre-análisis ya deja el marco con ruido 0–1.7 (IoU 0.733 = 0.733). Siempre
+encendido: ε 400 IoU 0.733 → 0.688 (4 mejoran, 4 empeoran; huecos Σ|Δ| 31 → 42); ε 1600 → 0.624, huecos 61;
+digital-a-sangre 0.73 → 0.53. Lectura: la falla F en tela oscura no es ruido; el suavizado junta tinta oscura con tela
+oscura. No entra (rama `worktree-agent-a8626e62dc6bb7238`, 2c3a772). Siguiente: separar por croma/color contra la tela.
