@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { MAX_IMAGENES } from "@/lib/trabajos-de-logo";
 import { Camera, Check, ImageUp, RefreshCw, Smartphone, TriangleAlert, X } from "lucide-react";
 import QRCode from "qrcode";
 import {
@@ -119,6 +120,9 @@ export function LlegaDelCelular({
   const [estado, setEstado] = useState<Estado>("esperando");
   const [restan, setRestan] = useState(VIVE_SEGUNDOS);
   const [recibido, setRecibido] = useState<{ dataUrl: string; nombre: string } | null>(null);
+  /* Las imágenes ya entregadas (por `id`) y cuántas quedan en la cola. */
+  const vistos = useRef(new Set<string>());
+  const quedan = useRef(0);
 
   /* El relevo se guarda en una ref para que el efecto del sondeo no se
    * reinicie cada vez que quien nos monta vuelve a crear la función. Con
@@ -211,6 +215,11 @@ export function LlegaDelCelular({
           setSondeoRoto(null);
           setAlmacen(r.almacen);
           if (!r.listo) return;
+          /* VARIAS IMÁGENES: se deduplica por `id`, se toman hasta 3, y si
+           * quedan en la cola se vuelve a esperar tras el relevo de ésta. */
+          if (vistos.current.has(r.id) || vistos.current.size >= MAX_IMAGENES) return;
+          vistos.current.add(r.id);
+          quedan.current = r.pendientes;
           setRecibido({ dataUrl: r.dataUrl, nombre: r.nombre });
           setEstado("llegando");
         })
@@ -257,7 +266,13 @@ export function LlegaDelCelular({
       .catch(() => recibido.dataUrl);
     const id = window.setTimeout(() => {
       void normalizado.then((dataUrl) => {
-        if (vivo) relevo.current(dataUrl, recibido.nombre);
+        if (!vivo) return;
+        relevo.current(dataUrl, recibido.nombre);
+        /* Una llamada a `onRecibido` POR IMAGEN: si quedan, a esperar la otra. */
+        if (quedan.current > 0 && vistos.current.size < MAX_IMAGENES) {
+          setRecibido(null);
+          setEstado("esperando");
+        }
       });
     }, ACUSE_MS);
     return () => {

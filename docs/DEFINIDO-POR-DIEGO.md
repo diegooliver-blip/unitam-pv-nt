@@ -292,3 +292,11 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   que hay que generar y firmar otra vez. «Logotipos de este pedido» lista cada uno con sus
   posiciones, «Editar» y «Cambiar posición», en cualquier momento. Cada posición guarda su
   propio arte (`Eleccion`): no hay biblioteca aparte. Los 6 taps no cambian.
+- **2026-10-07 · Varias imágenes por logotipo (hasta 3).** Desde la selección de la foto se
+  suben hasta 3 imágenes (archivo con `multiple` o varias desde el celular); la 4.ª y
+  siguientes se avisan: «Sólo se toman 3 imágenes». Cada imagen pasa por EXACTAMENTE el
+  mismo proceso (escáner en vivo, recorte, fondo, resultado con «Así lo dejamos» / «Así se
+  va a bordar», Hilos, alta al NT) y cada una guarda SU elección, SUS hilos y SU alta
+  (`src/lib/trabajos-de-logo.ts`, `MAX_IMAGENES = 3`). El pipeline corre de una en una
+  (el detector es único) pero se ven todas: fila de estaciones (en vivo / en fila / listo)
+  y, al terminar, pestañas «Logo 1 · 2 · 3». Con una sola imagen todo se ve como antes.

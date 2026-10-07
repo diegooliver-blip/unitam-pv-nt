@@ -1,0 +1,175 @@
+/* VARIAS IMÁGENES · fila de estaciones y pestañas. Sólo tokens existentes. */
+.vr-fila {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.vr-estacion {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+  color: var(--card-foreground);
+  animation: vr-entra var(--duration-slow) var(--ease-out-expo) both;
+  animation-delay: calc(var(--i, 0) * 80ms);
+  transition:
+    border-color var(--duration-base) var(--ease-in-out-quart),
+    box-shadow var(--duration-base) var(--ease-in-out-quart);
+}
+.vr-estacion[data-a-la-vista="true"] {
+  border-color: var(--azure);
+  box-shadow: 0 0 0 3px var(--azure-soft);
+}
+.vr-estacion__marco {
+  position: relative;
+  flex: none;
+  width: 3.5rem;
+  height: 3.5rem;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+.vr-estacion__marco img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.vr-estacion[data-estado="en-fila"] .vr-estacion__marco img {
+  opacity: 0.55;
+  filter: grayscale(0.6);
+}
+/* El escaneo: una franja que barre. Tenue en la fila, viva en la que corre. */
+.vr-escaneo {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    var(--azure-soft) 45%,
+    var(--azure) 50%,
+    var(--azure-soft) 55%,
+    transparent 100%
+  );
+  background-size: 100% 220%;
+  animation: vr-barre 1.6s var(--ease-in-out-quart) infinite;
+  opacity: 0.85;
+}
+.vr-estacion[data-estado="en-fila"] .vr-escaneo {
+  opacity: 0.3;
+  animation-duration: 3.2s;
+}
+.vr-estacion__texto {
+  display: grid;
+  min-width: 0;
+  gap: 0.1rem;
+}
+.vr-estacion__n {
+  font-family: var(--font-family-display);
+  font-weight: 600;
+  font-size: var(--font-size-base);
+}
+.vr-estacion__nombre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-sm);
+  color: var(--muted-foreground);
+}
+.vr-estacion__estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.vr-estacion[data-estado="en-vivo"] .vr-estacion__estado {
+  color: var(--azure);
+  animation: vr-pulso 1.4s var(--ease-in-out-quart) infinite;
+}
+.vr-estacion[data-estado="listo"] .vr-estacion__estado {
+  color: var(--success);
+}
+.vr-estacion[data-estado="fallo"] .vr-estacion__estado {
+  color: var(--warning);
+}
+.vr-palomea {
+  animation: vr-palomea var(--duration-slow) var(--ease-spring) both;
+}
+
+.vr-pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+}
+.vr-pestana {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.35rem 0.9rem 0.35rem 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--card-foreground);
+  font-weight: 600;
+  transition:
+    background-color var(--duration-fast) var(--ease-in-out-quart),
+    border-color var(--duration-fast) var(--ease-in-out-quart);
+}
+.vr-pestana img {
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+  border-radius: 999px;
+  background: var(--card);
+}
+.vr-pestana[aria-selected="true"] {
+  border-color: var(--azure);
+  background: var(--azure-soft);
+}
+
+@keyframes vr-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes vr-barre {
+  from {
+    background-position: 0 120%;
+  }
+  to {
+    background-position: 0 -120%;
+  }
+}
+@keyframes vr-pulso {
+  50% {
+    opacity: 0.55;
+  }
+}
+@keyframes vr-palomea {
+  from {
+    transform: scale(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vr-estacion,
+  .vr-escaneo,
+  .vr-palomea,
+  .vr-estacion[data-estado="en-vivo"] .vr-estacion__estado {
+    animation: none;
+  }
+  .vr-escaneo {
+    opacity: 0.25;
+  }
+}
