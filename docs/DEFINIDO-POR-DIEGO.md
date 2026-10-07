@@ -352,3 +352,13 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   pipeline (sin tocar `prepararLogotipo`); «Usar toda la imagen» manda la imagen intacta. La
   caja queda en `cajaDelUsuario` (px de la original) y «Volver a marcar» reabre la etapa con
   ella. `src/lib/recorte-manual.ts`, `portal/recorte/MarcaTuLogotipo.tsx`.
+
+- **2026-10-07 · La vía HD del logotipo en la pantalla (`src/lib/logo-hd.ts`).** Diseño recibe
+  SIEMPRE la mejor calidad. Tras «Marca tu logotipo» el pipeline corre igual y, en paralelo, la
+  cascada HD: servidor `procesarLogotipoHD` → si delega y hay WebGPU real (`requestAdapter`), el
+  modelo local → si no, sharp («versión rápida»). Sin WebGPU nunca se corre el modelo local en CPU
+  ni se precarga. Avisos exactos: «Optimizando detalles con IA…» / «Usando la versión rápida».
+  Compuerta: blanco interno eliminado ≤ 2 % del logotipo e IoU de silueta ≥ 0.90; si pasa, la HD
+  ES «Así lo dejamos» (sello «HD ×4 · IA» / «Versión rápida») y viaja al NT, al PDF y al paquete
+  de Diseño; si no, se ofrece aparte como «Versión HD (revisar)». `arte.hd` guarda proveedor,
+  tipo, tamaño, pasos y compuerta, sin la imagen. Nunca bloquea el resultado.

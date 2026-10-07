@@ -34,6 +34,8 @@ import {
   type ImagenParaElNT,
 } from "@/components/erp/bordado/portal/automatico/ResultadoDelLogotipo";
 import { arteAlNtDe } from "@/lib/imagen-al-nt";
+import { hdEnPantalla, prepararCapacidadHD, useLogoHD } from "@/lib/logo-hd";
+import { esArteIncrustado } from "@/lib/logos-norte-url";
 import {
   type CajaNormalizada,
   type EtapaAutomatica,
@@ -53,6 +55,7 @@ import { buscarPosicion, clavePosicion } from "@/lib/ajuste-logo";
 import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 import type { ArteVectorial, DecisionDeFondo } from "@/lib/arte-vectorial";
 import type { ArteAjustado } from "@/lib/calculo";
+import type { ArteHD } from "@/lib/logo-hd";
 import { useNivelAtras } from "@/lib/atras";
 import { notaDeReconstruccion } from "@/lib/vector/reconstruir-logotipo";
 import {
@@ -274,6 +277,8 @@ export function Logo({
     null,
   );
   const [auto, setAuto] = useState<VistaAutomatica | null>(null);
+  /** La elección del arte que dejó el pipeline: la HD aceptada sólo le cambia el PNG. */
+  const eleccionDelPipeline = useRef<EleccionDelArte | null>(null);
   /* De dónde llegó la foto que se está trabajando: lo dice la tira del proceso. */
   const [origenDeLaFoto, setOrigenDeLaFoto] = useState<"celular" | "archivo">("archivo");
   /* Cada foto es una corrida; una más nueva (u «otra foto», o quitar el
@@ -510,7 +515,8 @@ export function Logo({
         setFondoDelArte(fondo);
         setMapaLeido(mapa);
         setArteVectorial(vector);
-        setEleccionDelArte(eleccionPorOmision(l, vector != null));
+        eleccionDelPipeline.current = eleccionPorOmision(l, vector != null);
+        setEleccionDelArte(eleccionDelPipeline.current);
         onElegir("ARTE-CLIENTE", png, true, {
           ...(listo ? arteAjustadoDe(listo) : ARTE_SIN_CONTORNO),
           ...(medida?.arte ?? {}),
@@ -698,6 +704,40 @@ export function Logo({
     }
   }
 
+  /* LA VÍA HD (Diego, 2026-10-07, `src/lib/logo-hd.ts`): corre en paralelo
+   * sobre la foto marcada; el resultado del pipeline se enseña sin esperarla.
+   * Si pasa la compuerta, su PNG pasa a ser «Así lo dejamos» (`logoNombre`),
+   * que es de donde lo toman el alta, el PDF y el paquete de Diseño
+   * (`arteAlNtDe`). Ya generado el bordado no se cambia: tiraría la firma. */
+  useEffect(() => prepararCapacidadHD(), []);
+  const vistaHD = useLogoHD(auto?.foto ?? null, {
+    conFondo: auto?.resultado?.recorte ?? null,
+    sinFondo: auto?.resultado?.recortada ?? null,
+  });
+  const hd = hdEnPantalla(vistaHD);
+  const hdAplicado = useRef<ArteHD | null>(null);
+  useEffect(() => {
+    const meta = vistaHD.arte;
+    if (!meta || hdAplicado.current === meta || el.generado) return;
+    if (!esArteIncrustado(el.logoNombre)) return;
+    hdAplicado.current = meta;
+    const arte: ArteAjustado = { ...(arteDelBordado ?? ARTE_SIN_CONTORNO), hd: meta };
+    if (vistaHD.aceptada && hd.png) {
+      onAjusteDelBordado({ logoNombre: hd.png, arte });
+      /* El paquete de Diseño sin vector toma el PNG de la elección del arte. */
+      const e = eleccionDelPipeline.current;
+      if (e?.png) setEleccionDelArte({ ...e, png: hd.png });
+    } else onAjusteDelBordado({ arte });
+  }, [
+    vistaHD.arte,
+    vistaHD.aceptada,
+    hd.png,
+    el.generado,
+    el.logoNombre,
+    arteDelBordado,
+    onAjusteDelBordado,
+    setEleccionDelArte,
+  ]);
   /** La vista del camino automático: la estación y, al terminar, el resultado. */
   const vistaAutomatica = marcando ? (
     <div className="mt-3">
@@ -731,6 +771,7 @@ export function Logo({
           origen={origenDeLaFoto}
           claveTamano={arteDelBordado?.claveTamano || null}
           alNt={alNt.png?.startsWith("data:image/png") ? alNt.png : null}
+          hd={hd}
           {...(el.logo && auto.resultado.estado !== "volver-a-tomar"
             ? { imagenElegida: alNt.elegida, onElegirImagen: elegirImagenAlNt }
             : {})}
@@ -774,6 +815,7 @@ export function Logo({
           etapas={auto.etapas}
           terminado={auto.terminado}
           reconstruyendo={auto.reconstruyendo ?? false}
+          avisoHD={hd.aviso}
           onSaltar={() => setAuto((v) => (v ? { ...v, alResultado: true } : v))}
           onListo={() => setAuto((v) => (v ? { ...v, alResultado: true } : v))}
         />

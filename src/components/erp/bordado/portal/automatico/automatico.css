@@ -1427,3 +1427,26 @@
 .br-abajo > .pl-que-hizo {
   grid-column: 1 / -1;
 }
+
+/* LA VÍA HD (src/lib/logo-hd.ts): aviso discreto, sello y la versión aparte. */
+.br-aviso-hd {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--muted-foreground);
+}
+.br-sello-hd {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  padding: 2px var(--space-2);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  border: 1px solid var(--border);
+}
+.br-hd-revisar {
+  max-width: 280px;
+  margin-top: var(--space-3);
+}

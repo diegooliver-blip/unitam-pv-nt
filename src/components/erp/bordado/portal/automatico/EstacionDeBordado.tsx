@@ -69,6 +69,8 @@ export type PropsEstacionDeBordado = {
    *  queda esperando (sin check final, sin «Saltar») y lo dice. Es una espera
    *  real —la del modelo de imagen—, no una animación de relleno. */
   reconstruyendo?: boolean;
+  /** La vía HD en paralelo (`src/lib/logo-hd.ts`): un aviso discreto, nunca bloquea. */
+  avisoHD?: string | null;
 };
 
 const ahora = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
@@ -209,6 +211,7 @@ export function EstacionDeBordado({
   onSaltar,
   onListo,
   reconstruyendo = false,
+  avisoHD = null,
 }: PropsEstacionDeBordado) {
   const porId = useMemo(() => new Map(etapas.map((e) => [e.id, e])), [etapas]);
   const secuencia = useMemo(() => ORDEN_DE_ETAPAS.filter((id) => porId.has(id)), [porId]);

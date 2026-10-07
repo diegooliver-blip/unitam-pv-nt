@@ -104,6 +104,11 @@ export type ArteAjustado = {
    *  la foto entró al pipeline y la caja de partida de «Volver a marcar».
    *  Ausente = arte de antes de esta etapa, o sin foto del cliente. */
   cajaDelUsuario?: import("@/lib/recorte-manual").Caja;
+  /** LA VÍA HD (Diego, 2026-10-07, `src/lib/logo-hd.ts`): quién la hizo, a qué
+   *  resolución, cuánto tardó cada paso y qué dijo la compuerta. Sólo números
+   *  y textos: SÍ sobrevive al borrador. La imagen no viaja aquí: si pasó la
+   *  compuerta, ya ES `logoNombre` («Así lo dejamos»). */
+  hd?: import("@/lib/logo-hd").ArteHD;
 };
 
 export type Eleccion = {

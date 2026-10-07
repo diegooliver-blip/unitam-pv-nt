@@ -23,6 +23,7 @@ import type { EtapaAutomatica, IdEtapaAutomatica } from "./tipos";
 import { AsiLoHice } from "../AsiLoHice";
 import type { PasoDeLaCorrida } from "../asi-lo-hice";
 import { ProcesoDelLogotipo, type OrigenDeLaFoto } from "./ProcesoDelLogotipo";
+import { ETIQUETA_REVISAR, type HdEnPantalla } from "@/lib/logo-hd";
 
 /** Cuál de las dos imágenes viaja al NT: «Así lo dejamos» (el arte limpio)
  *  o «Así se va a bordar» (la vista con puntada). Ninguna es vector. */
@@ -101,6 +102,9 @@ export type PropsResultadoDelLogotipo = {
    *  un selector que no manda nada mentiría. */
   imagenElegida?: ImagenParaElNT;
   onElegirImagen?: (e: ImagenParaElNT) => void;
+  /** LA VÍA HD (Diego, 2026-10-07, `src/lib/logo-hd.ts`): si pasó la
+   *  compuerta, su PNG ES «Así lo dejamos»; si no, se ofrece aparte. */
+  hd?: HdEnPantalla | null;
 };
 
 const QUE_HIZO: Record<IdEtapaAutomatica, string> = {
@@ -250,7 +254,8 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
    * automático de una foto sale con escalones y letras rotas (Burger King:
    * 1 069 nodos, fidelidad 0.867 «revisar») y Diseño lo traza mejor en Wilcom.
    * Sobre la tela va la puntada (que sale del recorte) o el recorte mismo. */
-  const arte = p.recorte ?? p.recortada;
+  const hdElegida = p.hd?.aceptada && p.hd.png ? p.hd.png : null;
+  const arte = hdElegida ?? p.recorte ?? p.recortada;
   const bordado = p.conPuntada ?? arte;
   const borrador = p.veredictoDelVector === "fiel" ? p.vectorUrl : null;
   const hechas = p.etapas.filter((e) => e.estado !== "pendiente");
@@ -342,6 +347,11 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
           {arte ? (
             <div className="br-marco br-damero">
               <img src={arte} alt="Tu logotipo recortado" />
+              {hdElegida && p.hd?.sello && (
+                <span className="br-sello-hd" data-testid="sello-hd">
+                  {p.hd.sello}
+                </span>
+              )}
             </div>
           ) : (
             <div className="br-marco br-vacio">No quedó un recorte que enseñar.</div>
@@ -388,6 +398,23 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
           </figcaption>
         </figure>
       </div>
+      {p.hd?.aviso && (
+        <p className="br-aviso-hd" aria-live="polite" data-testid="aviso-hd">
+          {p.hd.aviso}
+          {p.hd.paso && <span className="br-nota-panel"> {p.hd.paso}</span>}
+        </p>
+      )}
+      {p.hd?.png && !hdElegida && (
+        <figure className="br-panel br-hd-revisar" data-testid="version-hd-revisar">
+          <div className="br-marco br-damero">
+            <img src={p.hd.png} alt="Versión HD para revisar" />
+          </div>
+          <figcaption className="br-pie-panel">
+            {ETIQUETA_REVISAR}
+            {p.hd.motivo && <span className="br-nota-panel">{p.hd.motivo}</span>}
+          </figcaption>
+        </figure>
+      )}
       {elegible && (
         <p className="el-aviso" aria-live="polite" data-testid="imagen-que-se-envia">
           Se manda al sistema:{" "}

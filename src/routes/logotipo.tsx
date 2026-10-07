@@ -52,6 +52,7 @@ import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 import { POSICION_DEFAULT } from "@/lib/bordado";
 import { ACCEPT_DE_ARCHIVO, motivoNoSePudoLeer } from "@/lib/formato-para-el-erp";
 import { EstacionDeBordado } from "@/components/erp/bordado/portal/automatico/EstacionDeBordado";
+import { hdEnPantalla, prepararCapacidadHD, useLogoHD } from "@/lib/logo-hd";
 import {
   ResultadoDelLogotipo,
   type ImagenParaElNT,
@@ -188,6 +189,8 @@ function Logotipo() {
       POSICION_DEFAULT.clave,
     [],
   );
+  /* Capacidad de la vía HD: precarga el modelo local SÓLO con WebGPU. */
+  useEffect(() => prepararCapacidadHD(), []);
   const siguiente = siguienteEnFila(trabajos);
   useEffect(() => {
     if (!siguiente) return;
@@ -343,8 +346,16 @@ function Logotipo() {
   /* LA IMAGEN QUE VIAJA AL NT: UNA sola fuente, por logo. La miniatura «Así se
    * envía al NT» y el JPG del alta salen de `arteAlNt`, nunca por separado. */
   const conPuntada = preparado?.imagenes.conPuntada ?? null;
-  const arteAlNt =
-    imagenAlNt === "bordar" && conPuntada ? conPuntada : (resultado?.lista?.png ?? null);
+  /* LA VÍA HD (Diego, 2026-10-07, `src/lib/logo-hd.ts`): corre en paralelo
+   * sobre lo que se marcó en «Marca tu logotipo». Si pasa la compuerta, su PNG
+   * ES «Así lo dejamos» y es lo que viaja al NT y a Diseño. */
+  const vistaHD = useLogoHD(t?.marcado ? t.original : null, {
+    conFondo: resultadoBase?.recorte ?? null,
+    sinFondo: resultadoBase?.recortada ?? null,
+  });
+  const hd = hdEnPantalla(vistaHD);
+  const dejamos = (hd.aceptada ? hd.png : null) ?? resultado?.lista?.png ?? null;
+  const arteAlNt = imagenAlNt === "bordar" && conPuntada ? conPuntada : dejamos;
   const resultadoAuto =
     resultadoBase && src
       ? {
@@ -557,6 +568,7 @@ function Logotipo() {
                   etapas={estacion.etapas}
                   terminado={estacion.terminado}
                   reconstruyendo={estacion.reconstruyendo}
+                  avisoHD={estacion.id === t?.id ? hd.aviso : null}
                   /* Saltar sólo salta la animación: con el trabajo sin
                    * terminar no hay resultado que enseñar. */
                   {...(estacion.terminado ? { onSaltar: alTerminar } : {})}
@@ -570,6 +582,7 @@ function Logotipo() {
                   {...resultadoAuto}
                   origen={t?.origen ?? null}
                   alNt={arteAlNt}
+                  hd={hd}
                   imagenElegida={imagenAlNt}
                   onElegirImagen={setImagenAlNt}
                   onCorregir={() => setCorregir(true)}
