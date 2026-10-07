@@ -165,6 +165,10 @@ const CONFIG: ConfigHD = {
   token: TOKEN,
   modeloEscala: "xinntao/realesrgan",
   modeloFondo: "cjwbw/rembg",
+  /* Estos casos usan una entrada OPACA: recorren el camino viejo con fondo,
+   * que en v2 sólo existe con LOGO_HD_FONDO_IA=1 y la variante anime6B. */
+  varianteEscala: "anime6B",
+  fondoIA: true,
   timeoutMs: 60_000,
   hayBlob: false,
 };

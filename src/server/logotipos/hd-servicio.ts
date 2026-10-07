@@ -26,14 +26,26 @@ import {
   reservarCorrida,
   type ControlHD,
 } from "./hd-control";
+import { sangrarColor } from "@/lib/vector/hd-local/nucleo";
 
 /* EL LOGOTIPO EN HD · la parte de servidor (orden de Diego, 2026-10-07).
  *
  * Su base era Python (rembg + `replicate.run` de Real-ESRGAN); aquí es el SDK
  * oficial `replicate` de npm, en cascada (ver `hd-contrato.ts`):
  *
+ *  v2 (2026-10-07): la entrada es el ARTE LIMPIO del pipeline (PNG RGBA ya
+ *  enderezado y sin fondo), NUNCA el recorte crudo. Al modelo sólo va el
+ *  COLOR, aplanado con sangrado (`sangrarColor`: la tinta se extiende sobre lo
+ *  transparente para que no se mezcle con blanco en la orilla); el ALFA del
+ *  arte se escala ×4 aparte (lanczos3 + umbral suave) y se aplica al color HD.
+ *  Sin rembg / IS-Net por omisión: el paso de fondo de abajo sólo corre con
+ *  `LOGO_HD_FONDO_IA=1` (apagado; se conserva para comparar) y sobre una
+ *  entrada SIN alfa.
+ *
  *  NIVEL 1 · Replicate, tope GLOBAL de 60 s con reloj inyectable:
- *    1. ESCALA ×4 primero (bordes más limpios para el fondo). Modelo por
+ *    1. ESCALA ×4 del color. Variante por `REPLICATE_MODELO_ESCALA`:
+ *       `general` (por omisión: «General - v3» de xinntao/realesrgan, la
+ *       que mejor conservó curvas en el banco v2) o `anime6B`. Modelo por
  *       `REPLICATE_MODELO_ESCALA`, `xinntao/realesrgan` por omisión: su schema
  *       publica `version: "Anime - anime6B"` (RealESRGAN_x4plus_anime_6B, la
  *       variante para ilustración plana). La propiedad y el valor se leen del
@@ -58,6 +70,13 @@ import {
  * (`evals/datos/reglas-logo-hd.ts`) lo corre con un cliente simulado. */
 
 export const MODELO_ESCALA_POR_OMISION = "xinntao/realesrgan";
+/** Variante del schema de xinntao/realesrgan por alias (banco v2). */
+export const VARIANTES_ESCALA = {
+  general: /^general - v3$/i,
+  anime6B: /anime.*6b/i,
+} as const;
+export type VarianteEscala = keyof typeof VARIANTES_ESCALA;
+export const VARIANTE_ESCALA_POR_OMISION: VarianteEscala = "general";
 export const MODELO_FONDO_POR_OMISION = "cjwbw/rembg";
 /** La versión exacta que dio Diego (Real-ESRGAN fotográfico). Alternativa. */
 export const ESCALA_DE_DIEGO = {
@@ -74,9 +93,28 @@ export type ConfigHD = {
   token: string | null;
   modeloEscala: string;
   modeloFondo: string;
+  /** Variante de Real-ESRGAN dentro de `modeloEscala` (alias). */
+  varianteEscala: VarianteEscala;
+  /** `LOGO_HD_FONDO_IA=1`: vuelve a pasar rembg/IS-Net (apagado por omisión). */
+  fondoIA: boolean;
   timeoutMs: number;
   hayBlob: boolean;
 };
+
+/** `REPLICATE_MODELO_ESCALA`: `general` | `anime6B` (alias de variante de
+ *  xinntao/realesrgan), `diego`, u otro modelo `dueño/nombre` (con anime6B). */
+function escalaDelEntorno(v: string | undefined): {
+  modeloEscala: string;
+  varianteEscala: VarianteEscala;
+} {
+  const alias = Object.keys(VARIANTES_ESCALA).find((k) => k.toLowerCase() === v?.toLowerCase());
+  if (!v || alias)
+    return {
+      modeloEscala: MODELO_ESCALA_POR_OMISION,
+      varianteEscala: (alias as VarianteEscala | undefined) ?? VARIANTE_ESCALA_POR_OMISION,
+    };
+  return { modeloEscala: v, varianteEscala: "anime6B" };
+}
 
 export function configHDDelEntorno(
   env: Record<string, string | undefined> = process.env,
@@ -92,7 +130,8 @@ export function configHDDelEntorno(
   return {
     proveedor,
     token,
-    modeloEscala: env["REPLICATE_MODELO_ESCALA"]?.trim() || MODELO_ESCALA_POR_OMISION,
+    ...escalaDelEntorno(env["REPLICATE_MODELO_ESCALA"]?.trim()),
+    fondoIA: env["LOGO_HD_FONDO_IA"]?.trim() === "1",
     modeloFondo: env["REPLICATE_MODELO_FONDO"]?.trim() || MODELO_FONDO_POR_OMISION,
     timeoutMs: TIMEOUT_NIVEL_1_MS,
     hayBlob: Boolean(env["BLOB_READ_WRITE_TOKEN"]?.trim()),
@@ -436,8 +475,11 @@ async function nivel1(
   if (!sharp) throw new ErrorHD("SIN_SHARP", "escala", "sharp no está disponible en el servidor.");
   const c = deps.cliente!;
   const n1 = new Nivel1(c, deps, deps.ahora() + config.timeoutMs, config.token!, segundos);
+  /* v2: separar el arte limpio en COLOR aplanado con sangrado + ALFA. */
+  const arte = config.fondoIA ? null : await separarColorYAlfa(sharp, img);
+  if (arte) img = arte.color;
   try {
-    // 1 · ESCALA (anime6B)
+    // 1 · ESCALA ×4 del color
     let t = deps.ahora();
     let versionEscala: string;
     let modeloEscala: string;
@@ -449,12 +491,15 @@ async function nivel1(
       avisos.push("escala-fotografica-de-diego");
     } else {
       const v = await ultimaVersion(c, config.modeloEscala, t, "escala");
-      const s = leerSchema(v.schema, /anime.*6b/i);
+      const s = leerSchema(
+        v.schema,
+        VARIANTES_ESCALA[config.varianteEscala ?? VARIANTE_ESCALA_POR_OMISION],
+      );
       if (!s.eleccion || !s.imagen)
         throw new ErrorHD(
           "MODELO_SIN_VARIANTE",
           "escala",
-          `${config.modeloEscala} no expone la variante anime6B en su schema.`,
+          `${config.modeloEscala} no expone la variante ${config.varianteEscala} en su schema.`,
         );
       versionEscala = v.id;
       modeloEscala = config.modeloEscala.split(":")[0]!;
@@ -499,7 +544,31 @@ async function nivel1(
     const ancho: number = info.width;
     const alto: number = info.height;
 
-    // 2 · FONDO sobre la escalada reducida a ≤ 2048
+    // 2 · ALFA del arte ×4 aparte (v2, camino por omisión): sin IA de fondo.
+    if (arte) {
+      const t2 = deps.ahora();
+      const alfaHD = await alfaSuave(sharp, arte.alfa, arte.ancho, arte.alto, ancho, alto);
+      pasos.push({
+        paso: "alfa",
+        proveedor: "sharp",
+        modelo: "lanczos3+umbral-suave",
+        ms: deps.ahora() - t2,
+        estado: "ok",
+      });
+      const png: Buffer = await sharp(rgb, { raw: { width: ancho, height: alto, channels: 3 } })
+        .joinChannel(alfaHD, { raw: { width: ancho, height: alto, channels: 1 } })
+        .png()
+        .toBuffer();
+      return { png, ancho, alto, blancoInterno: null };
+    }
+    if (!config.fondoIA)
+      throw new ErrorHD(
+        "SIN_ALFA",
+        "fondo",
+        "La HD parte del arte limpio con alfa; llegó sin alfa y LOGO_HD_FONDO_IA está apagado.",
+      );
+
+    // 2' · FONDO (sólo LOGO_HD_FONDO_IA=1) sobre la escalada reducida a ≤ 2048
     t = deps.ahora();
     const vf = await ultimaVersion(c, config.modeloFondo, t, "fondo");
     const sf = leerSchema(vf.schema, /isnet-general-use/i);
@@ -552,6 +621,56 @@ async function nivel1(
     await n1.cancelar();
     throw e;
   }
+}
+
+/** v2: el arte limpio (RGBA) → color aplanado con sangrado (PNG RGB, lo que
+ *  ve el modelo) + su alfa crudo. `null` si la entrada no trae alfa real. */
+export async function separarColorYAlfa(sharp: SharpMinimo, img: Buffer) {
+  const { data, info } = await sharp(img).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const ancho: number = info.width;
+  const alto: number = info.height;
+  const d = new Uint8ClampedArray(data.buffer, data.byteOffset, data.length);
+  let conAlfa = false;
+  for (let i = 3; i < d.length; i += 4)
+    if (d[i]! < 250) {
+      conAlfa = true;
+      break;
+    }
+  if (!conAlfa) return null;
+  const alfa = Buffer.alloc(ancho * alto);
+  for (let i = 0; i < alfa.length; i++) alfa[i] = d[i * 4 + 3]!;
+  const plano = sangrarColor({ data: d, width: ancho, height: alto });
+  const color: Buffer = await sharp(Buffer.from(plano.data.buffer), {
+    raw: { width: ancho, height: alto, channels: 4 },
+  })
+    .removeAlpha()
+    .png()
+    .toBuffer();
+  return { color, alfa, ancho, alto };
+}
+
+/** Alfa ×N aparte: lanczos3 + umbral suave (smoothstep 0.25–0.75, el 0.5 se
+ *  conserva: ni engorda ni adelgaza el trazo). */
+export async function alfaSuave(
+  sharp: SharpMinimo,
+  alfa: Buffer,
+  w: number,
+  h: number,
+  W: number,
+  H: number,
+): Promise<Buffer> {
+  const g: Buffer = await sharp(alfa, { raw: { width: w, height: h, channels: 1 } })
+    .resize(W, H, { fit: "fill", kernel: "lanczos3" })
+    .extractChannel(0)
+    .toColourspace("b-w")
+    .raw()
+    .toBuffer();
+  const out = Buffer.alloc(W * H);
+  for (let i = 0; i < out.length; i++) {
+    const t = Math.min(1, Math.max(0, (g[i]! / 255 - 0.25) / 0.5));
+    out[i] = Math.round(t * t * (3 - 2 * t) * 255);
+  }
+  return out;
 }
 
 /* ═══ NIVEL 3 · SHARP ═════════════════════════════════════════════════════ */

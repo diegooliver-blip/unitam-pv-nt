@@ -93,7 +93,7 @@ function dobles(o: { primera: RespuestaDeLogotipoHD; webgpu: boolean; localOk: b
 /* (a) servidor listo con IA */
 {
   const d = dobles({ primera: listo("ia_premium"), webgpu: true, localOk: true });
-  const r = await correrCascadaHD(PNG, d.deps);
+  const r = await correrCascadaHD(PNG, d.deps, PNG);
   ok(
     r.ok && r.proveedor === "replicate" && r.tipoProcesamiento === "ia_premium",
     "(a) servidor listo → IA premium",
@@ -107,7 +107,7 @@ function dobles(o: { primera: RespuestaDeLogotipoHD; webgpu: boolean; localOk: b
 /* (b) delegar-local con WebGPU */
 {
   const d = dobles({ primera: delegar, webgpu: true, localOk: true });
-  const r = await correrCascadaHD(PNG, d.deps);
+  const r = await correrCascadaHD(PNG, d.deps, PNG);
   ok(r.ok && r.proveedor === "webgpu", "(b) delegar-local + WebGPU → modelo local");
   ok(d.locales === 1 && d.llamadas.length === 1, "(b) no se llama a sharp");
   ok(
@@ -138,13 +138,14 @@ function dobles(o: { primera: RespuestaDeLogotipoHD; webgpu: boolean; localOk: b
   ok(d.locales === 1 && r.ok && r.proveedor === "sharp", "(d) local falla → sharp");
   const sin = dobles({ primera: delegar, webgpu: false, localOk: false });
   const r2 = await correrCascadaHD(PNG, sin.deps, null);
-  ok(!r2.ok && sin.llamadas.length === 1, "(d) sin arte limpio NO se escala el recorte con fondo");
+  /* v2: la HD parte SIEMPRE del arte limpio; sin él no sale nada (ni del recorte crudo). */
+  ok(!r2.ok && sin.llamadas.length === 0, "(d) sin arte limpio NO se escala el recorte con fondo");
 }
 /* (e) recorte enorme se reduce antes de mandarse */
 {
   const d = dobles({ primera: listo("ia_premium"), webgpu: false, localOk: false });
   const grande = "data:image/png;base64," + "A".repeat(6 * 1024 * 1024);
-  await correrCascadaHD(grande, d.deps);
+  await correrCascadaHD(PNG, d.deps, grande);
   ok(d.llamadas[0]?.imagenBase64 === PNG, "(e) > 4 MB → reducido a ≤ 2048 px antes de mandar");
 }
 
@@ -218,9 +219,11 @@ function logo(lado: number, fondo: [number, number, number, number] | null): Rgb
           (y * 200 + x) * 4,
         );
     }
+  /* v2: la HD parte del arte y debe caer ENCIMA: un corrimiento es tinta nueva. */
+  const cm = compuertaHD({ ancho: 200, alto: 200, d: mov }, arte, null);
   ok(
-    compuertaHD({ ancho: 200, alto: 200, d: mov }, arte, null).pasa,
-    "compuerta alinea por caja de tinta (desplazado → pasa)",
+    !cm.pasa && /tinta nueva/.test(cm.motivo ?? "") && (cm.tintaNueva ?? 0) > 0.002,
+    `compuerta v2 RECHAZA la HD corrida de lugar (tinta nueva ${((cm.tintaNueva ?? 0) * 100).toFixed(1)} %)`,
   );
   const opaca = logo(200, [240, 240, 235, 255]);
   const o = compuertaHD(opaca, arte, null);
@@ -228,10 +231,11 @@ function logo(lado: number, fondo: [number, number, number, number] | null): Rgb
     !o.pasa && /sin fondo transparente/.test(o.motivo ?? ""),
     "compuerta RECHAZA la HD opaca con fondo («sin fondo transparente»)",
   );
+  /* v2: sin rembg, el criterio de blanco interno ya no decide (sólo se reporta). */
   const borro = compuertaHD(escalado, arte, 2000);
   ok(
-    !borro.pasa && /blanco interno/.test(borro.motivo ?? ""),
-    "compuerta RECHAZA si borró > 2 % de blanco interno",
+    borro.pasa && (borro.chamfer ?? 99) <= 1.5 && borro.tintaNueva === 0,
+    `compuerta v2: blanco interno ya no decide; guarda Chamfer ${borro.chamfer?.toFixed(2)} y tinta nueva`,
   );
   const azul = logo(200, null);
   for (let i = 0; i < azul.d.length; i += 4)
@@ -252,6 +256,7 @@ function logo(lado: number, fondo: [number, number, number, number] | null): Rgb
   const r = await correrCascadaHD(
     PNG,
     dobles({ primera: listo("version_rapida_sin_ia"), webgpu: false, localOk: false }).deps,
+    PNG,
   );
   if (r.ok) {
     const lista = { fase: "lista" as const, resultado: r, mensaje: MENSAJE_RAPIDA };

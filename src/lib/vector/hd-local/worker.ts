@@ -112,7 +112,10 @@ const ejecutor =
     return { data: (await t.getData()) as Float32Array, dims: [...t.dims] };
   };
 
-const modeloSr = () => (webgpu ? MODELO_SUPERRES_ILUSTRACION : MODELO_SUPERRES);
+/* v2 (banco 2026-10-07, 22 artes limpios): general-x4v3 preserva mejor curvas
+ * (Chamfer mediana 0.72 vs 0.83 px), color (ΔE 1.9 vs 2.3) y es ~3× más rápido
+ * que anime-6B; se usa en WebGPU y en wasm. */
+const modeloSr = () => MODELO_SUPERRES;
 
 async function precargar() {
   try {

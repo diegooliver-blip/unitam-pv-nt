@@ -119,10 +119,19 @@ export async function correrCascadaHD(
 ): Promise<ResultadoCascadaHD> {
   const rastro: string[] = [];
   const avisar = deps.onEstado ?? (() => {});
+  /* v2 (2026-10-07): la HD parte del ARTE LIMPIO (RGBA enderezado y sin
+   * fondo), NUNCA del recorte crudo: el recorte salía girado respecto al
+   * arte, cubría otra área y rembg metía halos. `recorte` queda en la firma
+   * sólo para la llamada; ya no viaja. */
+  void recorte;
+  if (!limpio) {
+    rastro.push("sin-arte-limpio");
+    return { ok: false, motivo: "Sin arte limpio del pipeline: la HD parte de él.", rastro };
+  }
   avisar({ fase: "corriendo", mensaje: MENSAJE_HD_IA });
-  let imagenBase64 = recorte;
+  let imagenBase64 = limpio;
   if (imagenBase64.length > MAX_LARGO_BASE64_DE_RECORTE) {
-    imagenBase64 = await deps.reducir(recorte, LADO_REDUCIDO);
+    imagenBase64 = await deps.reducir(limpio, LADO_REDUCIDO);
     rastro.push(`reducido:${LADO_REDUCIDO}`);
   }
   const rapida = async (): Promise<ResultadoCascadaHD> => {
@@ -189,10 +198,17 @@ export async function correrCascadaHD(
 
 /** (a) ≥ 5 % del borde de la HD debe ser transparente: sin eso trae fondo. */
 export const UMBRAL_BORDE_TRANSPARENTE = 0.05;
-/** (c) ΔE00 medio del color en la tinta. */
-export const UMBRAL_DELTA_E = 8;
-/** (c) Correlación de bordes (Sobel) entre la HD alineada y el arte. */
-export const UMBRAL_BORDES = 0.8;
+/** (v2) ΔE00 medio del color en la tinta, HD reducida vs arte. */
+export const UMBRAL_DELTA_E = 6;
+/** (v2) Correlación de bordes (Sobel) entre la HD alineada y el arte. */
+export const UMBRAL_BORDES = 0.85;
+/** (v2) TINTA NUEVA: fracción de la tinta HD (alfa > 0.1) fuera del alfa del
+ *  arte escalado y dilatado 2 px (a ×4). Por construcción debería ser ~0. */
+export const UMBRAL_TINTA_NUEVA = 0.002;
+/** (v2) CURVATURA: Chamfer medio simétrico (px a escala ×4) entre los
+ *  contornos del arte escalado (referencia suave) y los del color HD. Detecta
+ *  curvas aplanadas en tramos rectos. */
+export const UMBRAL_CHAMFER = 1.5;
 
 export type Compuerta = {
   pasa: boolean;
@@ -205,6 +221,10 @@ export type Compuerta = {
   deltaE: number | null;
   /** Correlación de bordes Sobel (−1…1). */
   bordes: number;
+  /** (v2) Fracción de tinta HD fuera del alfa del arte dilatado. */
+  tintaNueva?: number;
+  /** (v2) Chamfer medio de contornos, px a escala ×4. */
+  chamfer?: number;
   motivo: string | null;
 };
 
@@ -460,6 +480,177 @@ export function correlacion(a: ArrayLike<number>, b: ArrayLike<number>): number 
   return sab / Math.sqrt(saa * sbb);
 }
 
+/** Lleva un plano (ancho×alto) a W×H por bilineal. */
+function bilineal(p: Float32Array, w: number, h: number, W: number, H: number): Float32Array {
+  const out = new Float32Array(W * H);
+  const sx = w / W;
+  const sy = h / H;
+  for (let y = 0; y < H; y++) {
+    const fy = Math.min(h - 1, Math.max(0, (y + 0.5) * sy - 0.5));
+    const y0 = Math.floor(fy);
+    const y1 = Math.min(h - 1, y0 + 1);
+    const wy = fy - y0;
+    for (let x = 0; x < W; x++) {
+      const fx = Math.min(w - 1, Math.max(0, (x + 0.5) * sx - 0.5));
+      const x0 = Math.floor(fx);
+      const x1 = Math.min(w - 1, x0 + 1);
+      const wx = fx - x0;
+      out[y * W + x] =
+        (p[y0 * w + x0]! * (1 - wx) + p[y0 * w + x1]! * wx) * (1 - wy) +
+        (p[y1 * w + x0]! * (1 - wx) + p[y1 * w + x1]! * wx) * wy;
+    }
+  }
+  return out;
+}
+
+/** (v2-b) TINTA NUEVA: fracción de la tinta de la HD (alfa > 0.1) que cae
+ *  fuera del alfa del arte escalado a la HD (> 0.1) y dilatado 2 px a ×4. */
+export function tintaNueva(hd: Rgba, ref: Rgba): number {
+  const W = hd.ancho;
+  const H = hd.alto;
+  const a0 = new Float32Array(ref.ancho * ref.alto);
+  for (let i = 0; i < a0.length; i++) a0[i] = ref.d[i * 4 + 3]! / 255;
+  const a = bilineal(a0, ref.ancho, ref.alto, W, H);
+  const k = W / Math.max(1, ref.ancho);
+  const r = Math.max(1, Math.round((2 * k) / 4));
+  /* Dilatación separable (caja (2r+1)²) del alfa > 0.1. */
+  const h1 = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      let v = 0;
+      for (let d = -r; d <= r && !v; d++) {
+        const xx = x + d;
+        if (xx >= 0 && xx < W && a[y * W + xx]! > 0.1) v = 1;
+      }
+      h1[y * W + x] = v;
+    }
+  let tinta = 0;
+  let fuera = 0;
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      if (hd.d[(y * W + x) * 4 + 3]! <= 25) continue;
+      tinta++;
+      let v = 0;
+      for (let d = -r; d <= r && !v; d++) {
+        const yy = y + d;
+        if (yy >= 0 && yy < H && h1[yy * W + x]) v = 1;
+      }
+      if (!v) fuera++;
+    }
+  return tinta ? fuera / tinta : 0;
+}
+
+/** Transformada de distancia chamfer 3-4 (≈ euclidiana) a los píxeles `1`. */
+function distancia(bordes: Uint8Array, W: number, H: number): Float32Array {
+  const INF = 1e9;
+  const d = new Float32Array(W * H);
+  for (let i = 0; i < d.length; i++) d[i] = bordes[i] ? 0 : INF;
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      let v = d[i]!;
+      if (x > 0) v = Math.min(v, d[i - 1]! + 3);
+      if (y > 0) {
+        v = Math.min(v, d[i - W]! + 3);
+        if (x > 0) v = Math.min(v, d[i - W - 1]! + 4);
+        if (x < W - 1) v = Math.min(v, d[i - W + 1]! + 4);
+      }
+      d[i] = v;
+    }
+  for (let y = H - 1; y >= 0; y--)
+    for (let x = W - 1; x >= 0; x--) {
+      const i = y * W + x;
+      let v = d[i]!;
+      if (x < W - 1) v = Math.min(v, d[i + 1]! + 3);
+      if (y < H - 1) {
+        v = Math.min(v, d[i + W]! + 3);
+        if (x < W - 1) v = Math.min(v, d[i + W + 1]! + 4);
+        if (x > 0) v = Math.min(v, d[i + W - 1]! + 4);
+      }
+      d[i] = v;
+    }
+  for (let i = 0; i < d.length; i++) d[i] = d[i]! / 3;
+  return d;
+}
+
+/** Contorno de una imagen binaria (vecino derecho o inferior distinto). */
+function contorno(b: Uint8Array, W: number, H: number): Uint8Array {
+  const c = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if ((x + 1 < W && b[i + 1] !== b[i]) || (y + 1 < H && b[i + W] !== b[i])) c[i] = 1;
+    }
+  return c;
+}
+
+/** Umbral de Otsu sobre una señal 0–255. */
+function otsu(g: Float32Array): number {
+  const hist = new Float64Array(256);
+  for (let i = 0; i < g.length; i++) hist[Math.max(0, Math.min(255, g[i]! | 0))]!++;
+  const n = g.length;
+  let suma = 0;
+  for (let t = 0; t < 256; t++) suma += t * hist[t]!;
+  let sB = 0;
+  let wB = 0;
+  let mejor = 0;
+  let umbral = 128;
+  for (let t = 0; t < 256; t++) {
+    wB += hist[t]!;
+    if (!wB) continue;
+    const wF = n - wB;
+    if (!wF) break;
+    sB += t * hist[t]!;
+    const mB = sB / wB;
+    const mF = (suma - sB) / wF;
+    const v = wB * wF * (mB - mF) ** 2;
+    if (v > mejor) {
+      mejor = v;
+      umbral = t;
+    }
+  }
+  return umbral + 0.5;
+}
+
+/** (v2-c) CURVATURA: Chamfer medio SIMÉTRICO entre el contorno del arte
+ *  escalado (bilineal, gris sobre blanco, binarizado por Otsu: la curva
+ *  «verdadera» suave) y el contorno del color HD binarizado con el MISMO
+ *  umbral. En px de la HD, normalizado a escala ×4. Sin contornos: 0. */
+export function chamferDeContornos(hd: Rgba, ref: Rgba): number {
+  const W = hd.ancho;
+  const H = hd.alto;
+  const gr = bilineal(grisSobreBlanco(ref), ref.ancho, ref.alto, W, H);
+  const gh = grisSobreBlanco(hd);
+  const t = otsu(gr);
+  const br = new Uint8Array(W * H);
+  const bh = new Uint8Array(W * H);
+  for (let i = 0; i < br.length; i++) {
+    br[i] = gr[i]! < t ? 1 : 0;
+    bh[i] = gh[i]! < t ? 1 : 0;
+  }
+  const cr = contorno(br, W, H);
+  const ch = contorno(bh, W, H);
+  const dr = distancia(cr, W, H);
+  const dh = distancia(ch, W, H);
+  let s1 = 0;
+  let n1 = 0;
+  let s2 = 0;
+  let n2 = 0;
+  for (let i = 0; i < cr.length; i++) {
+    if (ch[i]) {
+      s1 += dr[i]!;
+      n1++;
+    }
+    if (cr[i]) {
+      s2 += dh[i]!;
+      n2++;
+    }
+  }
+  if (!n1 || !n2) return 0;
+  const k = W / Math.max(1, ref.ancho);
+  return ((s1 / n1 + s2 / n2) / 2) * (4 / Math.max(1e-6, k));
+}
+
 /**
  * LA COMPUERTA, pura. `ref` es el arte limpio del pipeline (RGBA con alfa,
  * «Así lo dejamos» original). Pasos:
@@ -520,20 +711,26 @@ export function compuertaHD(
   const deltaE = comun ? sumaDE / comun : null;
   const bordes = correlacion(sobel(grisSobreBlanco(A), w, h), sobel(grisSobreBlanco(B), w, h));
   /* `blancoEliminado` viene en px de la HD completa; se lleva a px del arte. */
+  /* v2: el criterio de «blanco interno» se eliminó (sin rembg ya no aplica);
+   * el dato se sigue reportando si la opción LOGO_HD_FONDO_IA lo produce. */
   const escala = (ref.ancho * ref.alto) / Math.max(1, pxHdCompleta);
   const blancoInterno =
     blancoEliminado == null ? 0 : (blancoEliminado * escala) / Math.max(1, logo);
+  const nueva = tintaNueva(hd, ref);
+  const chamfer = chamferDeContornos(hd, ref);
   const motivos: string[] = [];
-  if (blancoInterno > UMBRAL_BLANCO_INTERNO)
-    motivos.push(`borró ${(blancoInterno * 100).toFixed(1)} % de blanco interno (tope 2 %)`);
+  if (nueva > UMBRAL_TINTA_NUEVA)
+    motivos.push(`metió tinta nueva fuera del arte (${(nueva * 100).toFixed(2)} %; tope 0.2 %)`);
+  if (chamfer > UMBRAL_CHAMFER)
+    motivos.push(`deformó los contornos (Chamfer ${chamfer.toFixed(2)} px a ×4; tope 1.5)`);
   if (iou < UMBRAL_IOU)
     motivos.push(`la silueta se parece ${(iou * 100).toFixed(0)} % al arte (mínimo 90 %)`);
   if (deltaE == null || deltaE > UMBRAL_DELTA_E)
     motivos.push(
-      `cambió el color (ΔE00 ${deltaE == null ? "sin tinta común" : deltaE.toFixed(1)}; tope 8)`,
+      `cambió el color (ΔE00 ${deltaE == null ? "sin tinta común" : deltaE.toFixed(1)}; tope 6)`,
     );
   if (bordes < UMBRAL_BORDES)
-    motivos.push(`los bordes coinciden ${(bordes * 100).toFixed(0)} % (mínimo 80 %)`);
+    motivos.push(`los bordes coinciden ${(bordes * 100).toFixed(0)} % (mínimo 85 %)`);
   return {
     pasa: motivos.length === 0,
     blancoInterno,
@@ -541,6 +738,8 @@ export function compuertaHD(
     bordeTransparente,
     deltaE,
     bordes,
+    tintaNueva: nueva,
+    chamfer,
     motivo: motivos.length ? `La versión HD ${motivos.join(", ")}.` : null,
   };
 }
@@ -641,7 +840,9 @@ function depsDelNavegador(onEstado: (e: EstadoHD) => void): DepsCascadaHD {
     local: async (recorte, onProgreso) => {
       const { mejorarLogotipoLocal } = await import("@/lib/vector/hd-local");
       const blob = await (await fetch(recorte)).blob();
-      const r = await mejorarLogotipoLocal(blob, { quitarFondo: true, escala: 4, onProgreso });
+      /* v2: sin IS-Net; el alfa es el del arte limpio, escalado aparte. */
+      const quitarFondo = import.meta.env["VITE_LOGO_HD_FONDO_IA"] === "1";
+      const r = await mejorarLogotipoLocal(blob, { quitarFondo, escala: 4, onProgreso });
       if (!r.ok) return { ok: false, motivo: r.motivo };
       return {
         ok: true,
@@ -712,8 +913,9 @@ async function compuertaEnNavegador(
     };
   try {
     const ref = await rgbaDe(limpio);
-    /* La HD se lee a un lado algo mayor que el arte: la alineación la reduce. */
-    const hd = await rgbaDe(r.png, Math.max(512, Math.max(ref.ancho, ref.alto) * 2));
+    /* La HD se lee a ~×4 del arte (≤ 2048): la alineación la reduce para ΔE y
+     * bordes; tinta nueva y Chamfer se miden a esta escala y se normalizan a ×4. */
+    const hd = await rgbaDe(r.png, Math.min(2048, Math.max(ref.ancho, ref.alto) * 4));
     return compuertaHD(hd, ref, r.blancoEliminado, r.ancho * r.alto);
   } catch (e) {
     return {

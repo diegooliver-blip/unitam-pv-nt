@@ -287,6 +287,91 @@ export async function superResolver(
   return out;
 }
 
+/** SANGRADO DE COLOR (v2, 2026-10-07). El arte limpio trae RGB arbitrario
+ *  bajo el alfa 0 (negro o blanco). Si se le pasa así a Real-ESRGAN, el modelo
+ *  mezcla la tinta con ese fondo en la orilla (halos). Se aplana: cada píxel
+ *  transparente toma el color de la tinta opaca más cercana (dilatación por
+ *  anillos, `px` pasos, 8-vecinos); lo que quede lejos de toda tinta toma el
+ *  color medio de la tinta (fondo neutro). El alfa se ignora aquí. */
+export function sangrarColor(img: ImagenRgba, px = 8): ImagenRgba {
+  const { width: W, height: H, data } = img;
+  const n = W * H;
+  const out = new Uint8ClampedArray(data);
+  const lleno = new Uint8Array(n);
+  let sr = 0,
+    sg = 0,
+    sb = 0,
+    cuenta = 0;
+  for (let i = 0; i < n; i += 1)
+    if (data[i * 4 + 3]! >= 128) {
+      lleno[i] = 1;
+      sr += data[i * 4]!;
+      sg += data[i * 4 + 1]!;
+      sb += data[i * 4 + 2]!;
+      cuenta += 1;
+    }
+  let frontera: number[] = [];
+  for (let i = 0; i < n; i += 1) if (!lleno[i]) frontera.push(i);
+  for (let paso = 0; paso < px && frontera.length; paso += 1) {
+    const nuevos: [number, number, number, number][] = [];
+    const resto: number[] = [];
+    for (const i of frontera) {
+      const x = i % W,
+        y = (i / W) | 0;
+      let r = 0,
+        g = 0,
+        b = 0,
+        k = 0;
+      for (let dy = -1; dy <= 1; dy += 1)
+        for (let dx = -1; dx <= 1; dx += 1) {
+          const xx = x + dx,
+            yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+          const j = yy * W + xx;
+          if (lleno[j] !== 1) continue;
+          r += out[j * 4]!;
+          g += out[j * 4 + 1]!;
+          b += out[j * 4 + 2]!;
+          k += 1;
+        }
+      if (k) nuevos.push([i, r / k, g / k, b / k]);
+      else resto.push(i);
+    }
+    for (const [i, r, g, b] of nuevos) {
+      out[i * 4] = r;
+      out[i * 4 + 1] = g;
+      out[i * 4 + 2] = b;
+      lleno[i] = 1;
+    }
+    frontera = resto;
+  }
+  const mr = cuenta ? sr / cuenta : 128,
+    mg = cuenta ? sg / cuenta : 128,
+    mb = cuenta ? sb / cuenta : 128;
+  for (const i of frontera) {
+    out[i * 4] = mr;
+    out[i * 4 + 1] = mg;
+    out[i * 4 + 2] = mb;
+  }
+  for (let i = 0; i < n; i += 1) out[i * 4 + 3] = 255;
+  return { data: out, width: W, height: H };
+}
+
+/** Alfa ×escala por SEPARADO del color: interpolación suave del alfa del arte
+ *  y umbral suave (smoothstep 0.25–0.75) para que la orilla quede limpia y
+ *  antialiasada sin engordar ni adelgazar el trazo (el 0.5 se conserva). */
+export function escalarAlfa(img: ImagenRgba, OW: number, OH: number): Float32Array {
+  const { width: W, height: H } = img;
+  const a = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i += 1) a[i] = img.data[i * 4 + 3]! / 255;
+  const ag = escalarPlano(a, W, H, OW, OH);
+  for (let i = 0; i < ag.length; i += 1) {
+    const t = Math.min(1, Math.max(0, (ag[i]! - 0.25) / 0.5));
+    ag[i] = t * t * (3 - 2 * t);
+  }
+  return ag;
+}
+
 const tieneAlfaReal = (img: ImagenRgba) => {
   for (let i = 3; i < img.data.length; i += 4) if (img.data[i]! < 250) return true;
   return false;
@@ -340,9 +425,14 @@ export async function mejorarConEjecutores(
     OH = H * escala,
     on = OW * OH;
 
-  // 1. Super-resolución del color.
+  // 1. Super-resolución SÓLO del color, sobre el arte aplanado con sangrado
+  //    (sin alfa: el modelo nunca ve el fondo transparente).
+  const conAlfa = tieneAlfaReal(img);
+  const color = conAlfa ? sangrarColor(img) : img;
   let t = ahora();
-  const rgb = await enPaso("super-resolucion", () => superResolver(img, ejec.superres, escala, op));
+  const rgb = await enPaso("super-resolucion", () =>
+    superResolver(color, ejec.superres, escala, op),
+  );
   pasos.push({
     paso: "super-resolucion",
     modelo: ejec.modeloSuperres ?? "realesr",
@@ -356,14 +446,13 @@ export async function mejorarConEjecutores(
     hd.data[i * 4 + 3] = 255;
   }
 
-  // 2. Alfa: el que ya traía el arte, o la máscara de IS-Net sobre la HD.
+  // 2. Alfa: el del arte limpio escalado aparte (camino por omisión), o —sólo
+  //    con `quitarFondo` explícito (LOGO_HD_FONDO_IA=1)— la máscara de IS-Net.
   let diferencias: DiferenciasDeMascara | null = null;
-  if (tieneAlfaReal(img)) {
-    const a = new Float32Array(W * H);
-    for (let i = 0; i < W * H; i += 1) a[i] = img.data[i * 4 + 3]! / 255;
-    const ag = escalarPlano(a, W, H, OW, OH);
+  if (conAlfa) {
+    const ag = escalarAlfa(img, OW, OH);
     for (let i = 0; i < on; i += 1) hd.data[i * 4 + 3] = ag[i]! * 255;
-  } else if (op.quitarFondo !== false && ejec.fondo) {
+  } else if (op.quitarFondo === true && ejec.fondo) {
     revisar(op.señal);
     op.onProgreso?.({ paso: "quitar-fondo", avance: 0 });
     t = ahora();

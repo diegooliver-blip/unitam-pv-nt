@@ -69,7 +69,7 @@ async function aImageData(imagen: ImageData | Blob): Promise<ImageData> {
 export async function mejorarLogotipoLocal(
   imagen: ImageData | Blob,
   {
-    quitarFondo = true,
+    quitarFondo = false,
     escala = 4,
     onProgreso,
     signal,

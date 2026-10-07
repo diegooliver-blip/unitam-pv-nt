@@ -2,10 +2,11 @@ import { z } from "zod";
 
 /* EL CONTRATO DE `procesarLogotipoHD` · lo que entra y lo que sale.
  *
- * Orden de Diego (2026-10-07): el recorte que hizo el usuario sube a HD en
- * cascada —
- *   NIVEL 1  Replicate: escalado ×4 con la variante para ilustración plana
- *            (anime6B) y DESPUÉS quitar el fondo sin borrar blancos internos.
+ * Orden de Diego (2026-10-07), v2: sube a HD el ARTE LIMPIO del pipeline
+ * (PNG RGBA enderezado y sin fondo), nunca el recorte crudo, en cascada —
+ *   NIVEL 1  Replicate: ×4 SÓLO del color (aplanado con sangrado), variante
+ *            `REPLICATE_MODELO_ESCALA` (general v3 por omisión); el alfa del
+ *            arte se escala aparte. Sin rembg (sólo con LOGO_HD_FONDO_IA=1).
  *            Tope global de 60 s; si vence, se cancela la predicción.
  *   NIVEL 2  si el nivel 1 falla o vence: `estado: "delegar-local"` y la
  *            pantalla corre el modelo abierto en el navegador (hd-local).
@@ -56,7 +57,7 @@ export const EntradaDeLogotipoHD = z
 export type EntradaDeLogotipoHD = z.input<typeof EntradaDeLogotipoHD>;
 
 export type PasoHD = {
-  paso: "escala" | "fondo" | "sharp-lanczos3";
+  paso: "escala" | "alfa" | "fondo" | "sharp-lanczos3";
   proveedor: "replicate" | "sharp";
   /** `owner/name:version` o `sharp-lanczos3`. */
   modelo: string;
@@ -71,6 +72,7 @@ export type CodigoDeFalloHD =
   | "IMAGEN_DEMASIADO_GRANDE"
   | "BLOB_NO_PERMITIDO"
   | "MODELO_SIN_VARIANTE"
+  | "SIN_ALFA"
   | "PREDICCION_FALLIDA"
   | "TIEMPO_AGOTADO"
   | "DESCARGA_NO_PERMITIDA"
