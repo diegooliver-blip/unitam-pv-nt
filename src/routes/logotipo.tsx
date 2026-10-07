@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import {
   ArrowLeft,
   Camera,
@@ -19,12 +19,24 @@ import "@/components/erp/bordado/portal/logotipo-tela.css";
 import QRCode from "qrcode";
 import { AjustarLogotipo } from "@/components/erp/AjustarLogotipo";
 import { precargarDetector } from "@/lib/vector/detector-logotipo-navegador";
+import { destinoDeSubida, nuevaSesion } from "@/lib/relay-logo";
+import { useRelevo, type ImagenDelRelevo } from "@/lib/use-relevo";
 import {
-  consultarLogo,
-  destinoDeSubida,
-  nuevaSesion,
-  type EstadoDelAlmacen,
-} from "@/lib/relay-logo";
+  AVISO_DE_TOPE,
+  MAX_IMAGENES,
+  SIN_TRABAJOS,
+  cuantasCaben,
+  reducirTrabajos,
+  siguienteEnFila,
+  trabajoActivo,
+  type EntradaDeTrabajo,
+  type TrabajoDeLogo,
+} from "@/lib/trabajos-de-logo";
+import { ajustarYLeer, conElAjuste, correrTrabajo } from "@/lib/correr-trabajo";
+import {
+  FilaDeEstaciones,
+  PestanasDeLogos,
+} from "@/components/erp/bordado/portal/varias/FilaDeEstaciones";
 import { EstudioLogo } from "@/components/erp/EstudioLogo";
 import { EnvioAlSistema } from "@/components/erp/EnvioAlSistema";
 import { SeccionDeHilos } from "@/components/erp/bordado/portal/hilos/SeccionDeHilos";
@@ -35,27 +47,21 @@ import { FichaDelLogotipo } from "@/components/erp/FichaDelLogotipo";
 import { AjusteDelLogotipo } from "@/components/erp/AjusteDelLogotipo";
 import type { AjusteDeLogotipo } from "@/lib/ajuste-logo";
 import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
-import type { Resultado } from "@/lib/logo-imagen";
 import { POSICION_DEFAULT } from "@/lib/bordado";
 import { ACCEPT_DE_ARCHIVO, motivoNoSePudoLeer } from "@/lib/formato-para-el-erp";
-import type { LogotipoPreparado } from "@/lib/vector/preparar-logotipo";
 import { EstacionDeBordado } from "@/components/erp/bordado/portal/automatico/EstacionDeBordado";
 import {
   ResultadoDelLogotipo,
   type ImagenParaElNT,
 } from "@/components/erp/bordado/portal/automatico/ResultadoDelLogotipo";
-import type { EtapaAutomatica } from "@/components/erp/bordado/portal/automatico/tipos";
 import {
-  cerrarPendientes,
-  conAviso,
   etapasIniciales,
   resultadoDeUnFallo,
   resultadoDesdeElPipeline,
 } from "@/components/erp/bordado/portal/automatico/desde-el-pipeline";
-import {
-  notaDeReconstruccion,
-  type ProcedenciaReconstruida,
-} from "@/lib/vector/reconstruir-logotipo";
+import { notaDeReconstruccion } from "@/lib/vector/reconstruir-logotipo";
+
+const ETAPAS_VACIAS = etapasIniciales();
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * /logotipo · AJUSTE DEL BORDADO, de punta a punta
@@ -97,236 +103,215 @@ export const Route = createFileRoute("/logotipo")({
 });
 
 function Logotipo() {
-  const [src, setSrc] = useState<string | null>(null);
-  const [vuelta, setVuelta] = useState(0);
-  const [nombre, setNombre] = useState("");
-  const [listo, setListo] = useState(false);
-  /* El resultado se conserva para poder enseñar QUÉ se le mandaría al ERP.
-   * Mientras no haya conexión, esa pantalla es la prueba. */
-  const [resultado, setResultado] = useState<Resultado | null>(null);
+  /* HASTA 3 IMÁGENES, CADA UNA CON SU TRABAJO. Todo lo que era de UN logo
+   * (etapas, resultado, elección al NT, hilos, ajuste, corte) vive en su
+   * `TrabajoDeLogo`; aquí sólo queda qué se ve. Ver `trabajos-de-logo.ts`. */
+  const [estado, despachar] = useReducer(reducirTrabajos, SIN_TRABAJOS);
+  const trabajos = estado.trabajos;
+  const t = trabajoActivo(estado);
+  const trabajosRef = useRef(trabajos);
+  trabajosRef.current = trabajos;
+  const src = t?.original ?? null;
+  const nombre = t?.nombre ?? "";
+  const resultado = t?.resultado ?? null;
+  const listo = resultado != null;
+  const mapa = t?.mapa ?? null;
+  const ajuste = t?.ajuste ?? null;
+  const corte = t?.corte ?? null;
+  const etapas = t?.etapas ?? ETAPAS_VACIAS;
+  const terminado = t?.terminado ?? false;
+  const preparado = t?.preparado ?? null;
+  const fallo = t?.fallo ?? null;
+  const mapaAuto = t?.mapaAuto ?? null;
+  const imagenAlNt: ImagenParaElNT = t?.imagenAlNt ?? "dejamos";
+  const propuesta = t?.propuesta ?? null;
+  const procedencia = t?.procedencia ?? null;
+  const notaReconstruccion = t?.notaReconstruccion ?? null;
   /* El estudio manual es la EXCEPCION: solo cuando el ajuste automatico no
    * esta seguro de lo que hizo. */
   const [estudio, setEstudio] = useState(false);
   const archivo = useRef<HTMLInputElement>(null);
-  /* El mapa de hilos por area (v33 T4/T5). Vive aqui y no dentro del panel
-   * porque la Ficha lo necesita: es el mismo objeto, no una copia. */
-  const [mapa, setMapa] = useState<Mapa | null>(null);
-  /* El ajuste contra las reglas del ERP: posicion x modelo x talla. Vive aqui
-   * porque la Ficha lo imprime, y tiene que ser el MISMO objeto, no una copia
-   * recalculada. */
-  const [ajuste, setAjuste] = useState<AjusteDeLogotipo | null>(null);
-  /* EL CORTE CONFIRMADO ES EL ESLABON, no un adorno.
-   *
-   * Hasta aqui el sistema decidio solo: quito el fondo, marco los puntos,
-   * recorto y encajo. Este es el punto donde una persona mira el resultado
-   * dentro del bastidor, lo acomoda si hace falta y DICE QUE SI. De ahi en
-   * adelante, esa medida confirmada es la que manda sobre los hilos, sobre el
-   * estilo de bordado y sobre lo que el cliente firma. */
-  const [corte, setCorte] = useState<EncuadreConfirmado | null>(null);
-
-  /* ── EL CAMINO AUTOMÁTICO, que es el de siempre ─────────────────────────
-   *
-   * El cliente sólo sube su logo —aquí mismo o por QR— y el sistema hace todo:
-   * `prepararLogotipo` avisa cada etapa en vivo (la estación la anima), luego
-   * corre el ajuste del ERP sobre el logotipo YA recortado
-   * (`ajustarParaElErpDesde`) y lee los hilos del final. Al terminar, el
-   * resultado queda a la vista por default. El compilador manual de antes
-   * («Prepáralo para bordar») sólo se abre con «Corregir algo». */
-  const [etapas, setEtapas] = useState<EtapaAutomatica[]>(etapasIniciales);
-  const [terminado, setTerminado] = useState(false);
-  const [preparado, setPreparado] = useState<LogotipoPreparado | null>(null);
-  const [fallo, setFallo] = useState<string | null>(null);
-  const [mapaAuto, setMapaAuto] = useState<Mapa | null>(null);
-  const [verResultado, setVerResultado] = useState(false);
+  /* «Cambiar el archivo» reemplaza la imagen del logo a la vista; «subir» en
+   * la entrada agrega (hasta 3). */
+  const reemplazar = useRef<string | null>(null);
   const [corregir, setCorregir] = useState(false);
-  /* La mesa de trabajo (tamaño, bastidor, color, registro) es el sub-paso
-   * que sigue a «¿Así está bien?». Sólo decide qué se ve. */
   const [enMesa, setEnMesa] = useState(false);
-  /* LA SECCIÓN DE HILOS (pedido de Diego): entre el resultado y la mesa. Es
-   * el ÚNICO lugar donde se leen y se eligen los hilos; la mesa ya no los trae. */
   const [enHilos, setEnHilos] = useState(false);
-  /** Con cuál de las dos imágenes del resultado se sigue: la que viaja al NT. */
-  const [imagenAlNt, setImagenAlNt] = useState<ImagenParaElNT>("dejamos");
-  /* LA RECONSTRUCCIÓN POR IA, sólo tras «volver a tomar». `reconstruyendo`:
-   * se le está pidiendo al modelo. `propuesta`: regresó, pasó la compuerta y
-   * el pipeline, y espera el «Usar este» del cliente. `procedencia`: ya la
-   * aceptó; viaja a la ficha y al alta. `notaReconstruccion`: se intentó y no
-   * salió igual. */
-  const [reconstruyendo, setReconstruyendo] = useState(false);
-  const [propuesta, setPropuesta] = useState<{
-    reconstruida: string;
-    preparado: LogotipoPreparado;
-    etapas: EtapaAutomatica[];
-    procedencia: ProcedenciaReconstruida;
-  } | null>(null);
-  const [procedencia, setProcedencia] = useState<ProcedenciaReconstruida | null>(null);
-  const [notaReconstruccion, setNotaReconstruccion] = useState<string | null>(null);
-  const alTerminar = useCallback(() => setVerResultado(true), []);
-  /* Si alguien ya usó el resultado del compilador manual, el ajuste
-   * automático que llegue tarde no lo pisa. */
-  const usadoAMano = useRef(false);
-  /* La posición con la que se ajusta sale de «De qué tamaño queda, y dónde»;
-   * se lee de una ref para que moverla no vuelva a correr el pipeline. */
-  const posicionActual = useRef<string>(POSICION_DEFAULT.clave);
-  posicionActual.current = ajuste?.posicion.clave ?? POSICION_DEFAULT.clave;
+  const [avisoDeTope, setAvisoDeTope] = useState<string | null>(null);
 
+  const actualizar = useCallback(
+    (tid: string, cambios: Partial<TrabajoDeLogo>) =>
+      despachar({ tipo: "actualizar", id: tid, cambios }),
+    [],
+  );
+  const id = t?.id ?? null;
+  const setAjuste = useCallback(
+    (a: AjusteDeLogotipo | null) => {
+      if (id) actualizar(id, { ajuste: a });
+    },
+    [id, actualizar],
+  );
+  const setMapa = useCallback(
+    (m: Mapa | null) => {
+      if (id) actualizar(id, { mapa: m });
+    },
+    [id, actualizar],
+  );
+  const setCorte = useCallback(
+    (c: EncuadreConfirmado | null) => {
+      if (id) actualizar(id, { corte: c });
+    },
+    [id, actualizar],
+  );
+  const setImagenAlNt = useCallback(
+    (i: ImagenParaElNT) => {
+      if (id) actualizar(id, { imagenAlNt: i });
+    },
+    [id, actualizar],
+  );
+
+  /* ── LA COLA, DE UNO EN UNO ─────────────────────────────────────────────
+   * El detector y el trazador son únicos: el pipeline corre una imagen a la
+   * vez (`siguienteEnFila`) y la pantalla enseña las tres. Cada corrida tiene
+   * su `AbortController`: quitar o reemplazar una imagen corta lo que llegue
+   * tarde de ella, sin tocar a las otras. */
+  const controles = useRef(new Map<string, AbortController>());
+  const cortar = useCallback((tid: string) => {
+    controles.current.get(tid)?.abort();
+    controles.current.delete(tid);
+  }, []);
+  const posicionDe = useCallback(
+    (tid: string) =>
+      trabajosRef.current.find((x) => x.id === tid)?.ajuste?.posicion.clave ??
+      POSICION_DEFAULT.clave,
+    [],
+  );
+  const siguiente = siguienteEnFila(trabajos);
   useEffect(() => {
-    setEtapas(etapasIniciales());
-    setTerminado(false);
-    setPreparado(null);
-    setFallo(null);
-    setMapaAuto(null);
-    setVerResultado(false);
-    setCorregir(false);
-    setReconstruyendo(false);
-    setPropuesta(null);
-    setProcedencia(null);
-    setNotaReconstruccion(null);
-    usadoAMano.current = false;
-    if (!src) return;
-    let vivo = true;
-    void (async () => {
-      const { prepararLogotipo } = await import("@/lib/vector/preparar-logotipo");
-      let logotipo: LogotipoPreparado;
-      try {
-        logotipo = await prepararLogotipo(src, {
-          posicion: posicionActual.current,
-          onEtapa: (a) => {
-            if (vivo) setEtapas((e) => conAviso(e, a));
-          },
-        });
-      } catch (e) {
-        if (!vivo) return;
-        setEtapas((x) => cerrarPendientes(x));
-        setFallo(e instanceof Error && e.message ? e.message : motivoNoSePudoLeer());
-        setTerminado(true);
-        return;
-      }
-      if (!vivo) return;
-      setEtapas((x) => cerrarPendientes(x));
-      setPreparado(logotipo);
-      if (logotipo.estado === "volver-a-tomar") {
-        /* LA FOTO NO ALCANZÓ: se intenta reconstruir (nunca antes). La estación
-         * se queda esperando con «Reconstruyendo tu logotipo…». Apagado, falla
-         * o rechazo: «Necesitamos otra foto», como siempre. */
-        setReconstruyendo(true);
-        setTerminado(true);
-        const { reconstruirEnElNavegador } =
-          await import("@/lib/vector/reconstruir-en-el-navegador");
-        let etapasDeLaReconstruccion = etapasIniciales();
-        const d = await reconstruirEnElNavegador(logotipo, src, async (s) => {
-          const l = await prepararLogotipo(s, {
-            posicion: posicionActual.current,
-            onEtapa: (a) => {
-              etapasDeLaReconstruccion = conAviso(etapasDeLaReconstruccion, a);
-            },
-          });
-          return { aceptado: l.estado !== "volver-a-tomar", valor: l };
-        }).catch((e: unknown) => {
-          console.error("[reconstruccion-ia]", e);
-          return { tipo: "fallo" as const, motivo: "" };
-        });
-        if (!vivo) return;
-        if (d.tipo === "aceptada")
-          setPropuesta({
-            reconstruida: d.reconstruida,
-            preparado: d.preparado,
-            etapas: cerrarPendientes(etapasDeLaReconstruccion),
-            procedencia: d.procedencia,
-          });
-        else if (d.tipo === "rechazada") setNotaReconstruccion(d.nota);
-        setReconstruyendo(false);
-        return;
-      }
-      setTerminado(true);
-      await ajustarYLeer(logotipo, () => vivo);
-    })();
+    if (!siguiente) return;
+    const tr = trabajosRef.current.find((x) => x.id === siguiente);
+    if (!tr) return;
+    cortar(tr.id);
+    const c = new AbortController();
+    controles.current.set(tr.id, c);
+    void correrTrabajo(
+      tr.original,
+      { posicion: () => posicionDe(tr.id) },
+      (f) => {
+        if (!c.signal.aborted) despachar({ tipo: "actualizar-con", id: tr.id, f });
+      },
+      c.signal,
+    );
+  }, [siguiente, cortar, posicionDe]);
+  useEffect(() => {
+    const vivos = controles.current;
     return () => {
-      vivo = false;
+      for (const c of vivos.values()) c.abort();
     };
-  }, [src, vuelta]);
-
-  /** El ajuste del ERP y los hilos, sobre el logotipo final. Lo que salga
-   *  alimenta los apartados de abajo como si se hubiera tocado «Usar». */
-  async function ajustarYLeer(logotipo: LogotipoPreparado, vigente: () => boolean) {
-    const { ajustarParaElErpDesde, leerHilosDelLogotipo } =
-      await import("@/lib/vector/preparar-logotipo");
-    const [r, m] = await Promise.all([
-      ajustarParaElErpDesde(logotipo, posicionActual.current).catch(() => null),
-      leerHilosDelLogotipo(logotipo).catch(() => null),
-    ]);
-    if (!vigente()) return;
-    if (r && !usadoAMano.current) {
-      setResultado(r);
-      setListo(true);
-    }
-    setMapaAuto(m);
-  }
-
-  /** «Usar este»: el cliente dijo que la reconstrucción ES su logotipo. Recién
-   *  aquí se vuelve el arte; la procedencia queda anotada para Diseño y el NT.
-   *  Es ANTES de «generar» y «firmar», y no sustituye a ninguno. */
-  const srcActual = useRef<string | null>(null);
-  srcActual.current = src;
-  function usarLaReconstruccion() {
-    if (!propuesta) return;
-    const p = propuesta;
-    const arteDe = src;
-    setPropuesta(null);
-    setProcedencia(p.procedencia);
-    setPreparado(p.preparado);
-    setEtapas(p.etapas);
-    void ajustarYLeer(p.preparado, () => arteDe === srcActual.current);
-  }
-
-  /* ARTE NUEVO, TODO NUEVO. Aquí se limpiaban el resultado y la palomita,
-   * pero no el corte, el ajuste ni los hilos: con el archivo B en pantalla
-   * seguía el «Corte confirmado» de A, y la ficha imprimía la medida y los
-   * hilos del logotipo anterior. Todo lo que se decidió sobre un arte se va
-   * con él. (Los paneles además se montan con `key` del arte: su estado
-   * interno tampoco sobrevive al cambio.) */
-  const nuevoArte = useCallback((dataUrl: string | null, n: string) => {
-    /* El MISMO archivo otra vez también vuelve a correr el pipeline: sin esta
-     * vuelta, `src` no cambiaba y el efecto no corría con lo de arriba ya
-     * limpio (sin medida ni hilos). */
-    setVuelta((v) => v + 1);
-    setEnMesa(false);
-    setEnHilos(false);
-    setImagenAlNt("dejamos");
-    setSrc(dataUrl);
-    setNombre(n);
-    setListo(false);
-    setResultado(null);
-    setCorte(null);
-    setAjuste(null);
-    setMapa(null);
   }, []);
 
-  /* LA MISMA PUERTA PARA TODO. Era un `FileReader` sin `onerror`: un HEIC, un
-   * PDF o un JPG en CMYK se leían como data URL, y la falla aparecía después,
-   * muda, en el pipeline. Ahora el archivo pasa por `normalizarImagen` —la
+  /** «Usar este»: el cliente dijo que la reconstrucción ES su logotipo. Recién
+   *  aquí se vuelve el arte; la procedencia queda anotada para Diseño y el NT. */
+  function usarLaReconstruccion() {
+    if (!t?.propuesta) return;
+    const p = t.propuesta;
+    const tid = t.id;
+    const arteDe = t.original;
+    actualizar(tid, {
+      propuesta: null,
+      procedencia: p.procedencia,
+      preparado: p.preparado,
+      etapas: p.etapas,
+    });
+    void ajustarYLeer(p.preparado, posicionDe(tid)).then(({ resultado: r, mapa: m }) => {
+      const f = conElAjuste(r, m);
+      despachar({
+        tipo: "actualizar-con",
+        id: tid,
+        f: (x) => (x.original === arteDe ? f(x) : {}),
+      });
+    });
+  }
+
+  /* ARTE NUEVO, TODO NUEVO: lo que se decidió sobre un arte se va con él
+   * (`reiniciar` deja el trabajo en blanco y lo vuelve a formar). */
+  const verLoNuevo = useCallback(() => {
+    setEnMesa(false);
+    setEnHilos(false);
+    setCorregir(false);
+  }, []);
+  const reemplazarArte = useCallback(
+    (tid: string, dataUrl: string, cambios: Partial<TrabajoDeLogo> = {}) => {
+      cortar(tid);
+      verLoNuevo();
+      despachar({ tipo: "reiniciar", id: tid, original: dataUrl, etapas: etapasIniciales });
+      if (Object.keys(cambios).length) actualizar(tid, cambios);
+      despachar({ tipo: "activo", id: tid });
+    },
+    [cortar, verLoNuevo, actualizar],
+  );
+  const agregar = useCallback(
+    (entradas: EntradaDeTrabajo[]) => {
+      const { sobran } = cuantasCaben(trabajosRef.current, entradas);
+      setAvisoDeTope(sobran > 0 ? AVISO_DE_TOPE : null);
+      if (!trabajosRef.current.length) verLoNuevo();
+      despachar({ tipo: "agregar", entradas, etapas: etapasIniciales });
+    },
+    [verLoNuevo],
+  );
+
+  /* LA MISMA PUERTA PARA TODO: cada archivo pasa por `normalizarImagen` —la
    * misma que usan el pedido y el celular— y lo que no se pueda abrir se dice
    * aquí, con el motivo, antes de tocar el arte que ya había. */
   const [noSeLeyo, setNoSeLeyo] = useState<string | null>(null);
-  const [avisosDeEntrada, setAvisosDeEntrada] = useState<string[]>([]);
-  /* De dónde llegó la foto: lo dice la tira del proceso del resultado. */
-  const [origenDeLaFoto, setOrigenDeLaFoto] = useState<"celular" | "archivo" | null>(null);
-  async function recibir(f: File | undefined) {
-    if (!f) return;
+  async function recibir(lista: File[]) {
+    if (!lista.length) return;
     setNoSeLeyo(null);
-    try {
-      const { normalizarImagen } = await import("@/lib/entrada-de-imagen");
-      const n = await normalizarImagen(f);
-      setAvisosDeEntrada(n.avisos);
-      setOrigenDeLaFoto("archivo");
-      nuevoArte(n.dataUrl, f.name);
-    } catch (e) {
-      setNoSeLeyo(
-        e instanceof Error && e.name === "ImagenQueNoEntra"
-          ? e.message
-          : motivoNoSePudoLeer(f.name, f.type),
-      );
+    const { normalizarImagen } = await import("@/lib/entrada-de-imagen");
+    const aReemplazar = reemplazar.current;
+    reemplazar.current = null;
+    const usar = aReemplazar ? lista.slice(0, 1) : lista;
+    const entradas: EntradaDeTrabajo[] = [];
+    for (const [i, f] of usar.entries()) {
+      try {
+        const n = await normalizarImagen(f);
+        entradas.push({
+          id: `archivo-${Date.now().toString(36)}-${i}-${Math.random().toString(36).slice(2, 7)}`,
+          nombre: f.name,
+          origen: "archivo",
+          original: n.dataUrl,
+          avisos: n.avisos,
+        });
+      } catch (e) {
+        setNoSeLeyo(
+          e instanceof Error && e.name === "ImagenQueNoEntra"
+            ? e.message
+            : motivoNoSePudoLeer(f.name, f.type),
+        );
+      }
     }
+    if (!entradas.length) return;
+    if (aReemplazar && trabajosRef.current.some((x) => x.id === aReemplazar)) {
+      const e = entradas[0]!;
+      reemplazarArte(aReemplazar, e.original, {
+        nombre: e.nombre,
+        origen: "archivo",
+        avisos: e.avisos ?? [],
+      });
+      return;
+    }
+    agregar(entradas);
+  }
+
+  /** Otra foto PARA ESTE logo (lo reemplaza). */
+  function otraFoto() {
+    reemplazar.current = t?.id ?? null;
+    archivo.current?.click();
+  }
+  /** Subir desde la entrada: agrega, hasta 3. */
+  function subirNuevas() {
+    reemplazar.current = null;
+    archivo.current?.click();
   }
 
   const resultadoBase =
@@ -343,9 +328,8 @@ function Logotipo() {
         : fallo
           ? resultadoDeUnFallo(src, etapas, fallo)
           : null;
-  /* LA IMAGEN QUE VIAJA AL NT: UNA sola fuente. La miniatura «Así se envía al
-   * NT» y el JPG del alta salen de `arteAlNt`, nunca por separado. Por omisión
-   * «Así lo dejamos» = el arte trabajado (`lista.png`), lo de siempre. */
+  /* LA IMAGEN QUE VIAJA AL NT: UNA sola fuente, por logo. La miniatura «Así se
+   * envía al NT» y el JPG del alta salen de `arteAlNt`, nunca por separado. */
   const conPuntada = preparado?.imagenes.conPuntada ?? null;
   const arteAlNt =
     imagenAlNt === "bordar" && conPuntada ? conPuntada : (resultado?.lista?.png ?? null);
@@ -363,57 +347,78 @@ function Logotipo() {
                   original: src,
                   reconstruida: propuesta.preparado.imagenes.final ?? propuesta.reconstruida,
                   onUsar: usarLaReconstruccion,
-                  onOtraFoto: () => archivo.current?.click(),
+                  onOtraFoto: otraFoto,
                 },
               }
             : {}),
         }
       : null;
 
-  /** Quitar este arte: todo lo que era de él se va, y vuelve la entrada
-   *  (el QR se monta de nuevo con una sesión nueva). */
+  /** Quitar este arte: se va su trabajo; sin ninguno, vuelve la entrada (el QR
+   *  se monta de nuevo con una sesión nueva). */
   function quitarArte() {
     setNoSeLeyo(null);
-    setAvisosDeEntrada([]);
+    setAvisoDeTope(null);
     if (archivo.current) archivo.current.value = "";
-    nuevoArte(null, "");
+    if (t) {
+      cortar(t.id);
+      despachar({ tipo: "quitar", id: t.id });
+    }
+    verLoNuevo();
   }
 
   const desdeElCelular = useCallback(
-    (dataUrl: string, n: string) => {
+    (img: ImagenDelRelevo) => {
       setNoSeLeyo(null);
-      setAvisosDeEntrada([]);
-      setOrigenDeLaFoto("celular");
-      nuevoArte(dataUrl, n);
+      agregar([
+        {
+          id: img.id,
+          lote: img.lote,
+          nombre: img.nombre,
+          origen: "celular",
+          original: img.dataUrl,
+        },
+      ]);
     },
-    [nuevoArte],
+    [agregar],
   );
+  const sobranDelCelular = useCallback(() => setAvisoDeTope(AVISO_DE_TOPE), []);
 
-  /* LOS SUB-PASOS DE LA PANTALLA («El pedido se cose»). Antes todo iba en
-   * una sola columna larga —hasta 6.8 pantallas de alto— con el botón de
-   * subir bajo el pliegue. Ahora cada estado es UNA pregunta del alto de la
-   * ventana y el scroll, si hace falta, vive sólo en `armazon__momento`.
-   * La secuencia no toca el pipeline: sale del mismo estado de siempre. */
   /** «Continuar» desde el resultado o la corrección: abre los hilos si hay un
-   *  arte limpio de dónde leerlos; si no lo hay (no se pudo recortar), no hay
-   *  hilos que elegir y se sigue a la mesa como antes. */
+   *  arte limpio de dónde leerlos; si no, se sigue a la mesa como antes. */
   function seguirALosHilos(limpio: string | null) {
     if (limpio) setEnHilos(true);
     else setEnMesa(true);
   }
+  /* LA ESTACIÓN EN VIVO: la primera imagen que todavía no se enseñó. Con una
+   * sola imagen es la de siempre; con varias, pasan de una en una mientras la
+   * fila de arriba enseña las tres. */
+  const enVivo = trabajos.find((x) => !x.verResultado) ?? null;
+  const enVivoId = enVivo?.id ?? null;
+  const alTerminar = useCallback(() => {
+    if (enVivoId) actualizar(enVivoId, { verResultado: true });
+  }, [enVivoId, actualizar]);
+  const varias = trabajos.length > 1;
   const srcLimpio = resultado?.lista?.png ?? null;
   const etapa: EtapaDeLaPantalla = !src
     ? "entrada"
-    : enMesa
-      ? "mesa"
-      : enHilos && srcLimpio
-        ? "hilos"
-        : corregir
-          ? "corregir"
-          : verResultado && resultadoAuto
-            ? "resultado"
-            : "estacion";
+    : enVivo
+      ? "estacion"
+      : enMesa
+        ? "mesa"
+        : enHilos && srcLimpio
+          ? "hilos"
+          : corregir
+            ? "corregir"
+            : resultadoAuto
+              ? "resultado"
+              : "estacion";
   const direccion = useDireccion(ORDEN_DE_ETAPAS[etapa]);
+  const estacion = enVivo ?? t;
+  function verLogo(tid: string) {
+    verLoNuevo();
+    despachar({ tipo: "activo", id: tid });
+  }
 
   return (
     <div className="tela-mundo armazon lt-mundo">
@@ -438,12 +443,7 @@ function Logotipo() {
         </div>
         <div className="armazon-cabeza__carrete">
           {src && (
-            <ElArteQueLlego
-              src={src}
-              nombre={nombre}
-              onOtro={() => archivo.current?.click()}
-              onQuitar={quitarArte}
-            />
+            <ElArteQueLlego src={src} nombre={nombre} onOtro={otraFoto} onQuitar={quitarArte} />
           )}
         </div>
       </header>
@@ -463,8 +463,12 @@ function Logotipo() {
           type="file"
           accept={ACCEPT_DE_ARCHIVO}
           aria-label="Subir el logotipo"
+          /* HASTA 3 a la vez (pedido de Diego, 2026-10-07): las de más se
+           * avisan con «Sólo se toman 3 imágenes». */
+          multiple
+          data-max={MAX_IMAGENES}
           onChange={(e) => {
-            void recibir(e.target.files?.[0]);
+            void recibir(Array.from(e.target.files ?? []));
             /* Para que «Subir otra foto» acepte también el mismo archivo. */
             e.target.value = "";
           }}
@@ -476,12 +480,28 @@ function Logotipo() {
             <span>{noSeLeyo}</span>
           </p>
         )}
-        {src && avisosDeEntrada.length > 0 && (
+        {avisoDeTope && (
+          <p role="status" data-testid="aviso-tope" className="lt-alerta lt-alerta--aviso">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+            <span>{avisoDeTope}</span>
+          </p>
+        )}
+        {src && t && t.avisos.length > 0 && (
           <ul data-testid="avisos-de-entrada" className="lt-avisos-entrada">
-            {avisosDeEntrada.map((a) => (
+            {t.avisos.map((a) => (
               <li key={a}>{a}</li>
             ))}
           </ul>
+        )}
+
+        {/* VARIAS IMÁGENES: mientras se trabajan, la fila de estaciones (una
+         * por imagen, todas a la vista); al terminar, las pestañas «Logo 1 · 2
+         * · 3». Con una sola imagen no aparece nada de esto. */}
+        {varias && etapa === "estacion" && (
+          <FilaDeEstaciones trabajos={trabajos} enVivo={enVivoId} />
+        )}
+        {varias && etapa !== "estacion" && etapa !== "entrada" && (
+          <PestanasDeLogos trabajos={trabajos} activo={t?.id ?? null} onElegir={verLogo} />
         )}
 
         {etapa !== "mesa" && (
@@ -495,33 +515,35 @@ function Logotipo() {
                 />
                 <TraeElLogotipo
                   onRecibido={desdeElCelular}
-                  onSubir={() => archivo.current?.click()}
+                  onSobran={sobranDelCelular}
+                  onSubir={subirNuevas}
                 />
               </div>
-            ) : etapa === "estacion" && src ? (
+            ) : etapa === "estacion" && estacion ? (
               <div className="lt-paso">
                 <EstacionDeBordado
-                  key={src}
-                  foto={src}
-                  etapas={etapas}
-                  terminado={terminado}
-                  reconstruyendo={reconstruyendo}
+                  key={`${estacion.id}:${estacion.vuelta}`}
+                  foto={estacion.original}
+                  etapas={estacion.etapas}
+                  terminado={estacion.terminado}
+                  reconstruyendo={estacion.reconstruyendo}
                   /* Saltar sólo salta la animación: con el trabajo sin
                    * terminar no hay resultado que enseñar. */
-                  {...(terminado ? { onSaltar: alTerminar } : {})}
+                  {...(estacion.terminado ? { onSaltar: alTerminar } : {})}
                   onListo={alTerminar}
                 />
               </div>
             ) : etapa === "resultado" && resultadoAuto ? (
               <div className="lt-paso lt-paso--ancho">
                 <ResultadoDelLogotipo
+                  key={t?.id}
                   {...resultadoAuto}
-                  origen={origenDeLaFoto}
+                  origen={t?.origen ?? null}
                   alNt={arteAlNt}
                   imagenElegida={imagenAlNt}
                   onElegirImagen={setImagenAlNt}
                   onCorregir={() => setCorregir(true)}
-                  onOtraFoto={() => archivo.current?.click()}
+                  onOtraFoto={otraFoto}
                   onQuitar={quitarArte}
                   onSeguir={() => seguirALosHilos(srcLimpio)}
                 />
@@ -546,13 +568,15 @@ function Logotipo() {
                     key={src}
                     src={src}
                     onUsar={(r) => {
-                      usadoAMano.current = true;
-                      /* Corregido a mano: viaja ESE arte, no la puntada del pipeline. */
-                      setImagenAlNt("dejamos");
-                      setResultado(r);
-                      setListo(true);
-                      /* Otro resultado, otro corte por confirmar. */
-                      setCorte(null);
+                      /* Corregido a mano: viaja ESE arte, no la puntada del
+                       * pipeline, y es otro corte por confirmar. */
+                      if (t)
+                        actualizar(t.id, {
+                          usadoAMano: true,
+                          imagenAlNt: "dejamos",
+                          resultado: r,
+                          corte: null,
+                        });
                       seguirALosHilos(r.lista?.png ?? null);
                     }}
                     onAjustarAMano={() => setEstudio(true)}
@@ -602,7 +626,7 @@ function Logotipo() {
         {/* LA MESA DE TRABAJO: tamaño, bastidor, color y registro. Se monta
          * SIEMPRE (como antes) y sólo se esconde: lo que se eligió aquí —el
          * lugar, el corte, los hilos— no se pierde al ir y venir. */}
-        <div hidden={etapa !== "mesa"} className="lt-mesa">
+        <div key={t?.id ?? "sin-logo"} hidden={etapa !== "mesa"} className="lt-mesa">
           <Pregunta
             como="h2"
             texto="¿Cómo queda bordado?"
@@ -744,7 +768,7 @@ function Logotipo() {
           onAplicar={(dataUrl) => {
             /* Lo que sale del estudio vuelve a entrar al compilador: el arte
              * cambio, asi que la medida y el tamano tienen que recalcularse. */
-            nuevoArte(dataUrl, nombre);
+            if (t) reemplazarArte(t.id, dataUrl);
             setEstudio(false);
           }}
         />
@@ -777,14 +801,17 @@ function Seccion({ titulo, children }: { titulo: string; children: React.ReactNo
 
 function TraeElLogotipo({
   onRecibido,
+  onSobran,
   onSubir,
 }: {
-  onRecibido: (dataUrl: string, nombre: string) => void;
+  onRecibido: (img: ImagenDelRelevo) => void;
+  onSobran: (n: number) => void;
   onSubir: () => void;
 }) {
   return (
     <DesdeElCelular
       onRecibido={onRecibido}
+      onSobran={onSobran}
       lado={
         <>
           {/* Y la otra manera, que existe y no se esconde. */}
@@ -800,7 +827,8 @@ function TraeElLogotipo({
             <span className="min-w-0 flex-1">
               <span className="lt-subir__titulo">O súbelo tú</span>
               <span className="lt-subir__sub">
-                Si el archivo ya está en esta tablet o llegó por correo. PNG, JPG o WEBP.
+                Si el archivo ya está en esta tablet o llegó por correo. PNG, JPG o WEBP. Hasta 3 a
+                la vez.
               </span>
             </span>
           </button>
@@ -894,9 +922,11 @@ const FALLOS_PARA_DECIRLO = 3;
 
 function DesdeElCelular({
   onRecibido,
+  onSobran,
   lado,
 }: {
-  onRecibido: (dataUrl: string, nombre: string) => void;
+  onRecibido: (img: ImagenDelRelevo) => void;
+  onSobran?: (n: number) => void;
   /** La columna de al lado: «O súbelo tú» y los pasos. Los avisos del código
    *  se cuelgan debajo, a la vista, sin empujar el QR fuera de la pantalla. */
   lado?: React.ReactNode;
@@ -913,20 +943,23 @@ function DesdeElCelular({
   /** El mismo aviso pero SOLO de la dirección: la mitad que habla del almacén
    *  la contesta el servidor en cada sondeo. */
   const [avisoDireccion, setAvisoDireccion] = useState<string | null>(null);
-  /** Lo que el servidor dice de su propio almacén. Respuesta autoritativa: el
-   *  navegador solo ve las `VITE_*` y avisa de más. */
-  const [almacen, setAlmacen] = useState<EstadoDelAlmacen | null>(null);
-  /** Por qué el sondeo dejó de contestar. `null` es lo normal. */
-  const [sondeoRoto, setSondeoRoto] = useState<string | null>(null);
-  const fallosSeguidos = useRef(0);
   const [restan, setRestan] = useState(VIVE_SEGUNDOS);
   const vencido = restan <= 0;
 
-  /* El relevo por ref: con `onRecibido` en las dependencias, un padre que
-   * recrea la función reinicia el intervalo en cada render y el sondeo nunca
-   * llega a completar un ciclo. */
-  const relevo = useRef(onRecibido);
-  relevo.current = onRecibido;
+  /* EL SONDEO VIVE EN `useRelevo`: entrega CADA imagen (hasta 3), sigue
+   * preguntando mientras queden en la cola, y lo que el servidor dice de su
+   * almacén y del sondeo roto sale de ahí. Al vencer el código, se para. */
+  const { almacen, sondeoRoto } = useRelevo(sesion, {
+    activo: !vencido,
+    onImagen: onRecibido,
+    ...(onSobran ? { onSobran } : {}),
+    fallosParaDecirlo: FALLOS_PARA_DECIRLO,
+    mensajeDeFallo: (n, err) =>
+      `La tablet lleva ${n} intentos sin poder preguntarle al sistema si ` +
+      `el logotipo ya llegó, así que aunque el cliente lo haya subido, aquí no va a ` +
+      `aparecer. No es culpa suya. ` +
+      (err instanceof Error ? err.message : "El servidor no contestó."),
+  });
 
   /* Al abrir el relevo por QR se precarga el detector (ver LlegaDelCelular). */
   useEffect(() => {
@@ -975,53 +1008,6 @@ function DesdeElCelular({
     const id = window.setInterval(() => setRestan((s) => Math.max(0, s - 1)), 1000);
     return () => window.clearInterval(id);
   }, [vencido, sesion]);
-
-  useEffect(() => {
-    /* Al vencer se PARA el sondeo: seguir preguntando por una sesión que el
-     * servidor ya barrió es gastar una petición cada segundo y medio para
-     * siempre. */
-    if (vencido) return;
-    /* SECUENCIAL: la siguiente pregunta sale cuando contestó la anterior. Con un
-     * intervalo fijo, dos preguntas a la vez podían recoger la misma imagen dos
-     * veces (recoger = leer y borrar) y procesarla dos veces. */
-    let vivo = true;
-    let t: number | undefined;
-    const preguntar = () => {
-      consultarLogo({ data: { sesion } })
-        .then((r) => {
-          if (!vivo) return;
-          /* CONTESTÓ: se limpia la cuenta y se cree lo que dice del almacén. */
-          fallosSeguidos.current = 0;
-          setSondeoRoto(null);
-          setAlmacen(r.almacen);
-          if (!r.listo) {
-            t = window.setTimeout(preguntar, 1500);
-            return;
-          }
-          relevo.current(r.dataUrl, r.nombre);
-        })
-        .catch((err: unknown) => {
-          /* NO SE TIRA EL ERROR. Uno suelto es red intermitente y se vuelve a
-           * preguntar; varios seguidos son un relevo que no funciona, y
-           * callarlo deja la tablet esperando para siempre. */
-          if (!vivo) return;
-          fallosSeguidos.current += 1;
-          t = window.setTimeout(preguntar, 1500);
-          if (fallosSeguidos.current < FALLOS_PARA_DECIRLO) return;
-          setSondeoRoto(
-            `La tablet lleva ${fallosSeguidos.current} intentos sin poder preguntarle al sistema si ` +
-              `el logotipo ya llegó, así que aunque el cliente lo haya subido, aquí no va a ` +
-              `aparecer. No es culpa suya. ` +
-              (err instanceof Error ? err.message : "El servidor no contestó."),
-          );
-        });
-    };
-    t = window.setTimeout(preguntar, 1500);
-    return () => {
-      vivo = false;
-      if (t !== undefined) window.clearTimeout(t);
-    };
-  }, [sesion, vencido]);
 
   const vuelta = useMemo(
     () => `${Math.max(0, Math.min(100, (restan / VIVE_SEGUNDOS) * 100)).toFixed(2)}%`,

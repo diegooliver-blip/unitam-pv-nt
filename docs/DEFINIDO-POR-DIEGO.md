@@ -281,3 +281,12 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   (`src/lib/erp/reglas-hilos.ts`: tope 12, sin repetir, mínimo 1 salvo tipos 8 y 3, NON
   WOVEN, DRY). Los hilos ya no se extraen ni se editan en ninguna otra pantalla; la ficha y
   el resumen sólo muestran la paleta final. El alta al NT sale del mismo mapa de hilos.
+
+- **2026-10-07 · Varias imágenes por logotipo (hasta 3).** Desde la selección de la foto se
+  suben hasta 3 imágenes (archivo con `multiple` o varias desde el celular); la 4.ª y
+  siguientes se avisan: «Sólo se toman 3 imágenes». Cada imagen pasa por EXACTAMENTE el
+  mismo proceso (escáner en vivo, recorte, fondo, resultado con «Así lo dejamos» / «Así se
+  va a bordar», Hilos, alta al NT) y cada una guarda SU elección, SUS hilos y SU alta
+  (`src/lib/trabajos-de-logo.ts`, `MAX_IMAGENES = 3`). El pipeline corre de una en una
+  (el detector es único) pero se ven todas: fila de estaciones (en vivo / en fila / listo)
+  y, al terminar, pestañas «Logo 1 · 2 · 3». Con una sola imagen todo se ve como antes.
