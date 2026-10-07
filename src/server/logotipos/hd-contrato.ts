@@ -76,7 +76,11 @@ export type CodigoDeFalloHD =
   | "DESCARGA_NO_PERMITIDA"
   | "SALIDA_INVALIDA"
   | "PROVEEDOR_CAIDO"
-  | "SIN_SHARP";
+  | "SIN_SHARP"
+  /** Se llenó REPLICATE_MAX_DIARIO o REPLICATE_MAX_MENSUAL (`hd-control.ts`). */
+  | "TOPE_DE_USO"
+  /** Ya hay 2 corridas de Replicate en la instancia y la espera pasó de 10 s. */
+  | "OCUPADO";
 
 /** Cuánto blanco interno (no conectado al borde) quitó el modelo de fondo.
  *  La compuerta de la pantalla decide si lo acepta. */
@@ -104,7 +108,8 @@ export type RespuestaDeLogotipoHD =
   | {
       estado: "delegar-local";
       motivo: CodigoDeFalloHD;
-      mensaje: typeof MENSAJE_DELEGAR;
+      /** MENSAJE_DELEGAR, o el del tope (`hd-control.ts`) si motivo es TOPE_DE_USO. */
+      mensaje: string;
       detalle: string;
       pasos: PasoHD[];
     }

@@ -38,6 +38,18 @@ export const procesarLogotipoHD = createServerFn({ method: "POST" })
         sharp: await s.cargarSharp(),
         leerBlob: config.hayBlob ? s.leerDeBlobPrivado : undefined,
         guardarBlob: config.hayBlob ? s.guardarEnBlobPrivado : undefined,
+        control: (await import("./hd-control")).controlDelEntorno(),
       },
     });
+  });
+
+/* usoDeLaIaHD · cuánto se ha gastado de Replicate hoy y en el mes (zona
+ * America/Mexico_City): corridas, reutilizadas por caché, segundos de
+ * predicción, costo estimado y los topes. Sin imágenes ni PII. */
+export const usoDeLaIaHD = createServerFn({ method: "GET" })
+  .middleware([contextoDePlataforma])
+  .handler(async () => {
+    const c = await import("./hd-control");
+    const control = c.controlDelEntorno();
+    return c.resumenDeUso(control.almacen, Date.now(), control.topes);
   });

@@ -14,6 +14,18 @@ import {
   type PasoHD,
   type RespuestaDeLogotipoHD,
 } from "./hd-contrato";
+import {
+  AVISO_REUTILIZADO,
+  MENSAJE_TOPE_DIARIO,
+  MENSAJE_TOPE_MENSUAL,
+  anotarCorrida,
+  costoDePaso,
+  guardarEnCache,
+  huellaHD,
+  leerDeCache,
+  reservarCorrida,
+  type ControlHD,
+} from "./hd-control";
 
 /* EL LOGOTIPO EN HD · la parte de servidor (orden de Diego, 2026-10-07).
  *
@@ -89,7 +101,14 @@ export function configHDDelEntorno(
 
 /* ═══ PUERTOS (inyectables) ═══════════════════════════════════════════════ */
 
-export type Prediccion = { id: string; status: string; output?: unknown; error?: unknown };
+export type Prediccion = {
+  id: string;
+  status: string;
+  output?: unknown;
+  error?: unknown;
+  /** Segundos de hardware que Replicate cobra (`metrics.predict_time`). */
+  metrics?: { predict_time?: number };
+};
 
 /** Lo que se usa del SDK `replicate` (la clase `Replicate` lo cumple). */
 export type ClienteReplicate = {
@@ -113,9 +132,11 @@ export type DepsHD = {
   ahora: () => number;
   dormir: (ms: number) => Promise<void>;
   sharp: SharpMinimo | null;
-  leerBlob?: (url: string) => Promise<Buffer>;
-  guardarBlob?: (png: Buffer) => Promise<string>;
+  leerBlob?: ((url: string) => Promise<Buffer>) | undefined;
+  guardarBlob?: ((png: Buffer) => Promise<string>) | undefined;
   log?: (linea: string) => void;
+  /** Caché, topes, semáforo y bitácora (`hd-control.ts`). Sin él no hay control. */
+  control?: ControlHD;
 };
 
 /** La parte de sharp que se usa (para inyectarlo en el eval). */
@@ -261,6 +282,8 @@ class Nivel1 {
     private readonly deps: DepsHD,
     private readonly limite: number,
     private readonly token: string,
+    /** predict_time por paso (control de uso); null si Replicate no lo dio. */
+    readonly segundos: Record<string, number | null> = {},
   ) {}
 
   private restante(paso: string): number {
@@ -277,6 +300,7 @@ class Nivel1 {
     try {
       while (p.status !== "succeeded") {
         if (p.status === "failed" || p.status === "canceled" || p.status === "aborted") {
+          this.segundos[paso] = p.metrics?.predict_time ?? null;
           const e = typeof p.error === "string" ? p.error : "sin detalle";
           throw new ErrorHD("PREDICCION_FALLIDA", paso, limpio(`${p.status}: ${e}`, this.token));
         }
@@ -286,6 +310,7 @@ class Nivel1 {
         p = await this.envolver(() => this.c.predictions.get(id), paso);
       }
       this.vivas.delete(p.id);
+      this.segundos[paso] = p.metrics?.predict_time ?? null;
       return await this.leerSalida(p.output, paso);
     } finally {
       if (this.vivas.has(p.id)) await this.cancelar();
@@ -405,11 +430,12 @@ async function nivel1(
   deps: DepsHD,
   pasos: PasoHD[],
   avisos: string[],
+  segundos: Record<string, number | null> = {},
 ) {
   const sharp = deps.sharp;
   if (!sharp) throw new ErrorHD("SIN_SHARP", "escala", "sharp no está disponible en el servidor.");
   const c = deps.cliente!;
-  const n1 = new Nivel1(c, deps, deps.ahora() + config.timeoutMs, config.token!);
+  const n1 = new Nivel1(c, deps, deps.ahora() + config.timeoutMs, config.token!, segundos);
   try {
     // 1 · ESCALA (anime6B)
     let t = deps.ahora();
@@ -549,7 +575,7 @@ export async function escalarConSharp(sharp: SharpMinimo, img: Buffer, escala = 
 const aDataUrl = (b: Buffer, mime = formatoDe(b) === "jpeg" ? "image/jpeg" : "image/png") =>
   `data:${mime};base64,${b.toString("base64")}`;
 
-async function entregar(
+export async function entregar(
   png: Buffer,
   ancho: number,
   alto: number,
@@ -623,7 +649,32 @@ export async function atenderLogotipoHD(
     };
   }
 
-  // NIVEL 2 directo si no hay nube.
+  // CONTROL 1 · caché por huella: lo ya procesado no se vuelve a pagar.
+  const control = deps.control;
+  const sha = huellaHD(img, {
+    escala: config.modeloEscala,
+    fondo: config.modeloFondo,
+    factor: 4,
+  });
+  if (control) {
+    const hit = await leerDeCache(control.almacen, sha).catch(() => null);
+    if (hit) {
+      await anotarCorrida(control.almacen, deps.ahora(), { reutilizada: true }).catch(() => {});
+      const imagen = await entregar(hit.png, hit.meta.ancho, hit.meta.alto, deps, avisos);
+      registrar("reutilizado", { sha8: sha.slice(0, 8), almacen: control.almacen.tipo });
+      return {
+        estado: "listo",
+        tipoProcesamiento: "ia_premium",
+        mensaje: MENSAJE_IA,
+        imagen,
+        pasos,
+        blancoInterno: hit.meta.blancoInterno,
+        avisos: [AVISO_REUTILIZADO, ...avisos],
+      };
+    }
+  }
+
+  // NIVEL 2 directo si no hay nube (CONTROL 2 · interruptor `apagado`).
   if (config.proveedor !== "replicate" || !config.token || !deps.cliente) {
     registrar("delegar-local", { codigo: "SIN_PROVEEDOR" });
     return {
@@ -636,9 +687,89 @@ export async function atenderLogotipoHD(
     };
   }
 
+  // CONTROL 3 · tope diario y mensual (la corrida se reserva antes de llamar).
+  // CONTROL 4 · semáforo de 2 corridas por instancia.
+  let soltar: (() => void) | null = null;
+  if (control) {
+    let lleno: "diario" | "mensual" | null;
+    try {
+      lleno = await reservarCorrida(control.almacen, deps.ahora(), control.topes);
+    } catch {
+      lleno = "diario"; // Si no se puede contar, no se gasta.
+    }
+    if (lleno) {
+      registrar("delegar-local", { codigo: "TOPE_DE_USO", tope: lleno });
+      const n = lleno === "diario" ? control.topes.diario : control.topes.mensual;
+      return {
+        estado: "delegar-local",
+        motivo: "TOPE_DE_USO",
+        mensaje: lleno === "diario" ? MENSAJE_TOPE_DIARIO : MENSAJE_TOPE_MENSUAL,
+        detalle: `Tope ${lleno}: ${n} corridas.`,
+        pasos,
+      };
+    }
+    soltar = await control.semaforo.adquirir(control.esperaSemaforoMs);
+    if (!soltar) {
+      // La reserva no llegó a Replicate: se anota con 0 s y $0.
+      await anotarCorrida(control.almacen, deps.ahora(), {
+        al: new Date(deps.ahora()).toISOString(),
+        sha8: sha.slice(0, 8),
+        tamañoEntrada: bytesEntrada,
+        pasos: [],
+        segundosDePrediccion: 0,
+        costoEstimadoUsd: 0,
+        resultado: "OCUPADO",
+      }).catch(() => {});
+      registrar("delegar-local", { codigo: "OCUPADO" });
+      return {
+        estado: "delegar-local",
+        motivo: "OCUPADO",
+        mensaje: MENSAJE_DELEGAR,
+        detalle: "Hay 2 procesos de IA en curso; se usa la versión local.",
+        pasos,
+      };
+    }
+  }
+  const segundos: Record<string, number | null> = {};
+  // CONTROL 5 · bitácora de la corrida, sin imagen ni PII.
+  const anotar = async (resultado: string) => {
+    if (!control) return;
+    let costo: number | null = 0;
+    let total = 0;
+    const pasosDeUso = pasos.map((p) => {
+      const s = segundos[p.paso] ?? null;
+      total += s ?? 0;
+      // Un fallo sin predict_time no llegó a correr (p. ej. 402): $0.
+      const c = s == null && p.estado === "fallo" ? 0 : costoDePaso(p.modelo, s);
+      costo = c == null || costo == null ? null : costo + c;
+      return { modelo: p.modelo, ms: p.ms, estado: p.estado, segundosDePrediccion: s };
+    });
+    const costoFinal: number | null = costo;
+    await anotarCorrida(control.almacen, deps.ahora(), {
+      al: new Date(deps.ahora()).toISOString(),
+      sha8: sha.slice(0, 8),
+      tamañoEntrada: bytesEntrada,
+      pasos: pasosDeUso,
+      segundosDePrediccion: +total.toFixed(3),
+      costoEstimadoUsd: costoFinal == null ? null : +costoFinal.toFixed(6),
+      resultado,
+    }).catch((e) =>
+      registrar("bitacora-fallo", { error: String((e as Error)?.message).slice(0, 120) }),
+    );
+  };
+
   // NIVEL 1 · si falla, NIVEL 2.
   try {
-    const r = await nivel1(img, config, deps, pasos, avisos);
+    const r = await nivel1(img, config, deps, pasos, avisos, segundos).finally(() => soltar?.());
+    await anotar("ia_premium");
+    if (control)
+      await guardarEnCache(control.almacen, sha, r.png, {
+        ancho: r.ancho,
+        alto: r.alto,
+        blancoInterno: r.blancoInterno,
+        avisos: [...avisos],
+        al: new Date(deps.ahora()).toISOString(),
+      }).catch(() => avisos.push("cache-no-guardada"));
     const imagen = await entregar(r.png, r.ancho, r.alto, deps, avisos);
     registrar("listo", {
       tipo: "ia_premium",
@@ -665,6 +796,7 @@ export async function atenderLogotipoHD(
             "nivel-1",
             limpio(String((e as Error)?.message ?? e), config.token),
           );
+    await anotar(err.codigo);
     registrar("delegar-local", { codigo: err.codigo, paso: err.paso });
     return {
       estado: "delegar-local",

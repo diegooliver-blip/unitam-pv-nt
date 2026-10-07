@@ -23,6 +23,17 @@ import {
   type Prediccion,
   type SharpMinimo,
 } from "@/server/logotipos/hd-servicio";
+import {
+  AVISO_REUTILIZADO,
+  MENSAJE_TOPE_DIARIO,
+  MENSAJE_TOPE_MENSUAL,
+  Semaforo,
+  almacenEnMemoria,
+  diaMx,
+  resumenDeUso,
+  type ControlHD,
+  type UsoDelDia,
+} from "@/server/logotipos/hd-control";
 
 /* EL LOGOTIPO EN HD · `hd-servicio.ts` con el cliente de Replicate simulado
  * y sharp real. Cubre los 3 niveles: IA (escala anime6B → fondo), delegar a
@@ -397,6 +408,170 @@ console.log("\nBlanco interno y schema");
   );
 }
 
+/* ═══ CONTROL DE USO (hd-control.ts) ═══════════════════════════════════════ */
+
+/** Cliente simulado que además reporta `metrics.predict_time` = 2.5 s. */
+function conMetricas(c: ClienteReplicate): ClienteReplicate {
+  const m = (p: Prediccion): Prediccion =>
+    p.status === "succeeded" ? { ...p, metrics: { predict_time: 2.5 } } : p;
+  return {
+    models: c.models,
+    predictions: {
+      create: async (o) => m(await c.predictions.create(o)),
+      get: async (id) => m(await c.predictions.get(id)),
+      cancel: (id) => c.predictions.cancel(id),
+    },
+  };
+}
+const nuevoControl = (o: Partial<ControlHD> = {}): ControlHD => ({
+  almacen: almacenEnMemoria(),
+  topes: { diario: 40, mensual: 600 },
+  semaforo: new Semaforo(2),
+  esperaSemaforoMs: 20,
+  ...o,
+});
+async function correrConControl(
+  control: ControlHD,
+  entrada: EntradaDeLogotipoHD = { imagenBase64: b64(LOGO) },
+  config = CONFIG,
+) {
+  vaciarCacheDeModelos();
+  const reloj = { t: 0 };
+  const s = simulado({}, reloj);
+  const r = await atenderLogotipoHD(entrada, {
+    config,
+    requestId: "req-c",
+    deps: {
+      cliente: config.token ? conMetricas(s.cliente) : null,
+      fetch: s.f,
+      ahora: () => reloj.t,
+      dormir: async (ms) => {
+        reloj.t += ms;
+      },
+      sharp,
+      log: (l) => logs.push(l),
+      control,
+    },
+  });
+  return { r, creadas: s.creadas };
+}
+const OTRO_LOGO = await sharpReal(LOGO).png({ compressionLevel: 1 }).toBuffer();
+
+console.log("\nCONTROL 1 · caché por huella");
+{
+  const control = nuevoControl();
+  const a = await correrConControl(control);
+  const b = await correrConControl(control);
+  comprobar("1ª corrida llama a Replicate (2 predicciones)", a.creadas.length === 2);
+  comprobar(
+    "2ª corrida: CERO llamadas al cliente",
+    b.creadas.length === 0,
+    `${b.creadas.length} creadas`,
+  );
+  comprobar(
+    `2ª corrida: listo con aviso «${AVISO_REUTILIZADO}»`,
+    b.r.estado === "listo" && b.r.avisos[0] === AVISO_REUTILIZADO,
+  );
+  comprobar(
+    "la reutilizada trae la misma imagen",
+    a.r.estado === "listo" && b.r.estado === "listo" && a.r.imagen.png === b.r.imagen.png,
+  );
+  const u = await resumenDeUso(control.almacen, 0, control.topes);
+  comprobar(
+    "uso: 1 corrida, 1 reutilizada, 5 s, $0.003 (T4 2.5 s + L40S 2.5 s)",
+    u.hoy.corridas === 1 &&
+      u.hoy.reutilizadas === 1 &&
+      u.hoy.segundos === 5 &&
+      u.hoy.costoEstimadoUsd === 0.003 &&
+      u.mes.corridas === 1,
+    JSON.stringify(u.hoy),
+  );
+}
+
+console.log("\nCONTROL 3 · tope diario y mensual");
+{
+  const control = nuevoControl({ topes: { diario: 1, mensual: 600 } });
+  await correrConControl(control);
+  const b = await correrConControl(control, { imagenBase64: b64(OTRO_LOGO) });
+  comprobar(
+    "tope diario → delegar-local TOPE_DE_USO sin llamar",
+    b.r.estado === "delegar-local" && b.r.motivo === "TOPE_DE_USO" && b.creadas.length === 0,
+    JSON.stringify(b.r).slice(0, 160),
+  );
+  comprobar(
+    `mensaje exacto «${MENSAJE_TOPE_DIARIO}»`,
+    b.r.estado === "delegar-local" && b.r.mensaje === MENSAJE_TOPE_DIARIO,
+  );
+  const c = await correrConControl(control);
+  comprobar("con el tope lleno, lo ya procesado sigue saliendo de caché", c.r.estado === "listo");
+  const m = nuevoControl({ topes: { diario: 40, mensual: 0 } });
+  const d = await correrConControl(m);
+  comprobar(
+    "tope mensual → delegar-local sin llamar",
+    d.r.estado === "delegar-local" &&
+      d.r.mensaje === MENSAJE_TOPE_MENSUAL &&
+      d.creadas.length === 0,
+  );
+  comprobar(
+    "el día se cuenta en America/Mexico_City",
+    diaMx(Date.UTC(2026, 9, 8, 3)) === "2026-10-07",
+  );
+}
+
+console.log("\nCONTROL 4 · semáforo de 2");
+{
+  const sem = new Semaforo(2);
+  const s1 = await sem.adquirir(10);
+  const s2 = await sem.adquirir(10);
+  const s3 = await sem.adquirir(15);
+  comprobar("dos entran, la tercera vence su espera", !!s1 && !!s2 && s3 === null);
+  const espera = sem.adquirir(1_000);
+  s1!();
+  comprobar("al soltar uno, el que espera entra", !!(await espera));
+  const control = nuevoControl({ semaforo: sem, esperaSemaforoMs: 15 });
+  const r = await correrConControl(control);
+  comprobar(
+    "servicio con 2 ocupados → delegar-local OCUPADO sin llamar",
+    r.r.estado === "delegar-local" && r.r.motivo === "OCUPADO" && r.creadas.length === 0,
+  );
+}
+
+console.log("\nCONTROL 2 · interruptor apagado");
+{
+  const control = nuevoControl();
+  const r = await correrConControl(control, undefined, { ...CONFIG, proveedor: "apagado" });
+  const u = await resumenDeUso(control.almacen, 0, control.topes);
+  comprobar(
+    "apagado → delegar-local, cero llamadas, cero corridas contadas",
+    r.r.estado === "delegar-local" && r.creadas.length === 0 && u.hoy.corridas === 0,
+  );
+}
+
+console.log("\nCONTROL 5 · bitácora sin token ni imagen");
+{
+  const control = nuevoControl();
+  await correrConControl(control);
+  const d = await control.almacen.leerJson<UsoDelDia>(`logo-hd/uso/${diaMx(0)}.json`);
+  const texto = JSON.stringify(d?.datos ?? {});
+  const c = d?.datos.bitacora[0];
+  comprobar(
+    "una entrada con sha8, tamaño, pasos y predict_time",
+    !!c &&
+      c.sha8.length === 8 &&
+      c.tamañoEntrada === LOGO.length &&
+      c.pasos.length === 2 &&
+      c.pasos.every((p) => p.segundosDePrediccion === 2.5),
+    JSON.stringify(c),
+  );
+  comprobar(
+    "sin token, sin base64, sin URL de imagen",
+    !texto.includes(TOKEN) &&
+      !texto.includes("base64") &&
+      !texto.includes("data:image") &&
+      !texto.includes("replicate.delivery"),
+  );
+}
+
 console.log("\nEl token nunca sale");
 comprobar(
   "ningún log trae el token",
@@ -412,21 +587,49 @@ if (process.argv.includes("--vivo")) {
   const config = configHDDelEntorno();
   if (!config.token) console.log("\n(vivo) sin REPLICATE_API_TOKEN: no se corre");
   else {
-    const r = await atenderLogotipoHD(
-      { imagenBase64: b64(LOGO) },
-      {
-        config,
-        requestId: "vivo",
-        deps: {
-          cliente: await clienteReplicate(config.token),
-          fetch,
-          ahora: Date.now,
-          dormir: (ms) => new Promise((ok) => setTimeout(ok, ms)),
-          sharp,
-          log: console.log,
+    // Dos corridas con el MISMO recorte y control en memoria: la 2ª debe salir
+    // de la caché (una sola llamada real a Replicate). Salida opcional:
+    // `--vivo --salida=<carpeta>` (nunca dentro del repo).
+    const control = nuevoControl({ esperaSemaforoMs: 10_000 });
+    const cliente = await clienteReplicate(config.token);
+    let r!: Awaited<ReturnType<typeof atenderLogotipoHD>>;
+    for (const vuelta of [1, 2]) {
+      const t0 = Date.now();
+      r = await atenderLogotipoHD(
+        { imagenBase64: b64(LOGO) },
+        {
+          config,
+          requestId: `vivo-${vuelta}`,
+          deps: {
+            cliente,
+            fetch,
+            ahora: Date.now,
+            dormir: (ms) => new Promise((ok) => setTimeout(ok, ms)),
+            sharp,
+            log: console.log,
+            control,
+          },
         },
-      },
+      );
+      console.log(
+        `\n(vivo ${vuelta}) ${Date.now() - t0} ms`,
+        r.estado === "listo" ? { avisos: r.avisos, pasos: r.pasos } : r,
+      );
+    }
+    const d = await control.almacen.leerJson<UsoDelDia>(`logo-hd/uso/${diaMx(Date.now())}.json`);
+    console.log("\n(vivo) bitácora", JSON.stringify(d?.datos.bitacora, null, 1));
+    console.log(
+      "(vivo) uso",
+      JSON.stringify((await resumenDeUso(control.almacen, Date.now(), control.topes)).hoy),
     );
+    const salida = process.argv.find((a) => a.startsWith("--salida="))?.slice(9);
+    if (salida && r.estado === "listo" && r.imagen.entrega === "data-url") {
+      const { mkdirSync, writeFileSync } = await import("node:fs");
+      mkdirSync(salida, { recursive: true });
+      const png = Buffer.from(r.imagen.png.split(",")[1]!, "base64");
+      writeFileSync(`${salida}/logo-hd.png`, png);
+      console.log(`(vivo) guardada ${salida}/logo-hd.png · ${png.length} bytes`);
+    }
     console.log(
       "\n(vivo)",
       r.estado === "listo"
