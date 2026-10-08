@@ -34,8 +34,8 @@ import {
 import { AVISO_CORTE_EN_POSICION, posicionEnZonaDeCorte } from "@/lib/manga-del-renglon";
 import { formatoMXN, listaValida } from "@/lib/precios";
 import { fotoDe } from "@/lib/fotos";
+import { SIN_COSTO_POR_AHORA } from "@/lib/calculo";
 import {
-  CARGO_EXPRESS,
   cmDeTamano,
   encuadreEnVista,
   POSICION_DEFAULT,
@@ -2049,7 +2049,7 @@ export function Editor({
                           <span>
                             <span className="flex items-center gap-1.5 text-xs font-bold text-foreground">
                               <Zap className="size-3.5 text-warning" />
-                              Producción prioritaria · {formatoMXN(CARGO_EXPRESS)}
+                              Producción prioritaria · {SIN_COSTO_POR_AHORA}
                             </span>
                             <span className="block text-[11px] leading-snug text-muted-foreground">
                               Una vez por partida. Da prioridad en el taller; no promete un plazo.

@@ -56,7 +56,9 @@ export function ResumenCostos({ cargosDigi }: { cargosDigi: readonly Digitalizac
     { k: "Prendas", v: t.subtotalPrendas, testid: "resumen-prendas" },
     { k: "Bordados", v: t.subtotalBordados, testid: "resumen-bordado" },
     { k: "Digitalización (cargo único)", v: digi, testid: "resumen-digitalizaciones" },
-    { k: "Cortes de manga", v: cortes, testid: "resumen-cortes", demo: cortes > 0 },
+    ...(cortes > 0.004
+      ? [{ k: "Cortes de manga", v: cortes, testid: "resumen-cortes", demo: true }]
+      : []),
     ...(otros > 0.004 ? [{ k: "Otros cargos", v: otros, testid: "resumen-otros" }] : []),
     { k: "Subtotal", v: t.subtotal, testid: "resumen-subtotal" },
     { k: `IVA ${(t.tasaIva * 100).toFixed(0)} %`, v: t.iva, testid: "resumen-iva" },

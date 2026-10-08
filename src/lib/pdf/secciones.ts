@@ -985,7 +985,11 @@ function cargos(e: EntradaDelPdf): Seccion {
   const marcados: string[] = [];
   e.cotizacion.partidas.forEach((p, i) => {
     for (const c of p.cargos) {
-      filas.push([`Partida ${i + 1} · ${p.modelo}`, c.concepto, pesos(c.monto)]);
+      filas.push([
+        `Partida ${i + 1} · ${p.modelo}`,
+        c.concepto,
+        c.monto > 0 ? pesos(c.monto) : "$0.00 · sin costo",
+      ]);
       if (demos.has(c.concepto)) marcados.push(c.concepto);
     }
   });
@@ -1037,7 +1041,11 @@ function cargos(e: EntradaDelPdf): Seccion {
     filas: nota.prendas.flatMap((p) => [
       [p.titulo, detalleDePrenda(p, pesos), pesos(p.subtotal)],
       ...p.bordados.map((b) => [`   · ${b.texto}`, detalleDeBordado(b, pesos), pesos(b.importe)]),
-      ...p.cargos.map((c) => [`   · ${c.texto}`, "", pesos(c.importe)]),
+      ...p.cargos.map((c) => [
+        `   · ${c.texto}`,
+        "",
+        c.importe > 0 ? pesos(c.importe) : "$0.00 · sin costo",
+      ]),
     ]),
   });
   for (const o of nota.otros)

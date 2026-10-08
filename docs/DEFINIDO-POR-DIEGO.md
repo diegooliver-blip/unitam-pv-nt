@@ -383,3 +383,10 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
 - **IVA a 4 decimales** en `pvpedidos.iva`; subtotal, total y monto apartado a 2.
 
 - **2026-10-08 · Descripción y tela de muestra del logotipo nuevo en el paso 3.** En «Logotipos de este pedido», cada arte del cliente lleva «Descripción del logotipo» (prellenada con el nombre del cliente en mayúsculas, ≤ 60, editable; `Eleccion.descripcion`) y «Tela de muestra» con buscador sobre `Spu_SolLogObtineTelaMuestra` del tipo de logotipo. Se sugiere la tela que comparte clave con la de la prenda (viTelasArticulo), luego el artículo de la prenda, luego el mismo tejido; marcada «sugerida — confirma» y sólo viaja confirmada (`arte.telaMuestra` → `EntradaDelAlta.tela`). Sin coincidencia queda vacía. No agrega toques a los 6 intocables. `src/lib/erp/sugerir-tela-de-muestra.ts`, `paso3/DatosDelAltaNt.tsx`.
+
+- **2026-10-08 · Express y recorte de manga sin cobro hasta que exista artículo en el ERP.** No
+  existen como artículo en el ERP y su precio era demo: `cargosDe` (`src/lib/calculo.ts`) los
+  sigue anotando como DATO del pedido para producción, con monto $0 y la leyenda «sin costo por
+  ahora» (`SIN_COSTO_POR_AHORA`, `CARGOS_SIN_COBRO`); no entran a subtotal ni total en la tablet,
+  el servidor, el cierre, el PDF ni Reno, y el armado al NT ya no genera su pendiente
+  `pvpedmod.cargo`. La digitalización SÍ se sigue cobrando.

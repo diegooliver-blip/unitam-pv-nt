@@ -13,6 +13,8 @@ import { TECNICAS } from "@/components/erp/AjustarLogotipo";
 import { ListoParaElNT } from "@/components/erp/ListoParaElNT";
 import type { Resultado } from "@/lib/logo-imagen";
 import type { MapaDeHilos } from "@/lib/hilos-mapa";
+import { ELECCION_INICIAL, type Eleccion } from "@/lib/calculo";
+import { DatosDelAltaNt } from "@/components/flujo/paso3/DatosDelAltaNt";
 
 /* Lo que se le mandaría al sistema · la prueba antes de la conexión.
  *
@@ -93,32 +95,65 @@ export function EnvioAlSistema({
   }, [png, svg, fidelidad, de]);
   const suImagen = imagen?.de === de ? imagen : undefined;
 
+  /* LOS MISMOS DATOS DEL ALTA QUE EL PASO 3 (Diego, 2026-10-08): descripción
+   * prellenada y editable, y tela de muestra con buscador y sugerencia
+   * «sugerida — confirma». Se reusa `DatosDelAltaNt` sobre una elección local:
+   * aquí no hay pedido, así que lo elegido vive sólo en esta pantalla y viaja
+   * al alta (`descripcion`, `tela`). Sin prenda, la tela no se sugiere: se elige. */
+  const [datosAlta, setDatosAlta] = useState<{
+    descripcion?: string;
+    telaMuestra?: { cve_tipotela: string; art: string };
+  }>({});
+  const eleccionLocal = useMemo(
+    (): Eleccion => ({
+      ...ELECCION_INICIAL,
+      ...(datosAlta.descripcion !== undefined ? { descripcion: datosAlta.descripcion } : {}),
+      arte: (datosAlta.telaMuestra
+        ? { telaMuestra: datosAlta.telaMuestra }
+        : {}) as unknown as NonNullable<Eleccion["arte"]>,
+    }),
+    [datosAlta],
+  );
+
   /* EL MISMO ARMADOR QUE EL PEDIDO. Sin catálogo de posiciones no hay
    * posición que mandar: va pendiente, no inventada. */
   const { alta, solicitud, corrida, v } = useMemo(() => {
     const tecnica = TECNICAS.find((t) => t.valor === r.tipo)?.nombre ?? "";
+    const entrada = entradaDesdeResultado(
+      r,
+      {
+        cliente: { clave: cliente, esMostrador: clienteEsMostrador },
+        sucursal,
+        usuario: agente,
+        tecnica,
+        imagen: suImagen?.img ?? null,
+        ...(observacion ? { observacion } : {}),
+        ...(datosAlta.descripcion?.trim() ? { descripcion: datosAlta.descripcion.trim() } : {}),
+        ...(suImagen?.fallo
+          ? { motivoSinImagen: suImagen.fallo }
+          : !png
+            ? { motivoSinImagen: "El compilador no dejó arte recortado del que sacar el JPG." }
+            : {}),
+      },
+      mapaHilos,
+    );
     const alta = armarAltaDelLogotipo(
-      entradaDesdeResultado(
-        r,
-        {
-          cliente: { clave: cliente, esMostrador: clienteEsMostrador },
-          sucursal,
-          usuario: agente,
-          tecnica,
-          imagen: suImagen?.img ?? null,
-          ...(observacion ? { observacion } : {}),
-          ...(suImagen?.fallo
-            ? { motivoSinImagen: suImagen.fallo }
-            : !png
-              ? { motivoSinImagen: "El compilador no dejó arte recortado del que sacar el JPG." }
-              : {}),
-        },
-        mapaHilos,
-      ),
+      datosAlta.telaMuestra ? { ...entrada, tela: datosAlta.telaMuestra } : entrada,
     );
     const corrida = simularAlta(alta, BASE_DE_PRUEBA);
     return { alta, solicitud: aSolicitudLogotipo(alta), corrida, v: veredicto(corrida) };
-  }, [r, sucursal, agente, cliente, clienteEsMostrador, suImagen, png, observacion, mapaHilos]);
+  }, [
+    r,
+    sucursal,
+    agente,
+    cliente,
+    clienteEsMostrador,
+    suImagen,
+    png,
+    observacion,
+    mapaHilos,
+    datosAlta,
+  ]);
   const preparandoImagen = png != null && !suImagen;
 
   const rechazado = fueRechazado(corrida);
@@ -154,6 +189,20 @@ export function EnvioAlSistema({
         )}
         <span>{v.resumen}</span>
       </p>
+
+      <DatosDelAltaNt
+        eleccion={eleccionLocal}
+        tipoLogo={r.tipo}
+        prenda={{ sku: "" }}
+        nombreSugerido={cliente || r.descripcion || ""}
+        onCambio={(parche) =>
+          setDatosAlta((d) => ({
+            ...d,
+            ...(parche.descripcion !== undefined ? { descripcion: parche.descripcion } : {}),
+            ...(parche.arte?.telaMuestra ? { telaMuestra: parche.arte.telaMuestra } : {}),
+          }))
+        }
+      />
 
       {/* Lo que quedaría escrito del otro lado. */}
       {!rechazado && (

@@ -3,7 +3,8 @@ import { anticipoDe } from "@/lib/anticipo";
 import { TEXTO_INICIAL } from "@/lib/bordado";
 import { guardarBorrador, leerBorrador, VERSION_BORRADOR } from "@/lib/borrador";
 import {
-  CARGO_RECORTE_MANGA,
+  cargosDe,
+  SIN_COSTO_POR_AHORA,
   calcularTotales,
   costoRecorteDe,
   ELECCION_INICIAL,
@@ -681,15 +682,20 @@ console.log("\n— «Cortar manga» en el resumen: mismo camino que el paso 2 �
 
   const todas = conCorteDeManga(larga, null, true);
   comprobar(
-    "cortar todas: el cargo es CARGO_RECORTE_MANGA × cada pieza (5 pzas)",
-    costoRecorteDe(todas) === CARGO_RECORTE_MANGA * 5 &&
+    /* Diego 2026-10-08: el recorte se anota pero no se cobra (sin artículo en el ERP). */
+    "cortar todas: las 5 pzas quedan cortas y el recorte va sin costo por ahora",
+    costoRecorteDe(todas) === 0 &&
+      cargosDe(todas).some((c) => c.monto === 0 && c.concepto.includes(SIN_COSTO_POR_AHORA)) &&
       todas.renglones.every((r) => r.manga === "Corta" && r.recorte),
     String(costoRecorteDe(todas)),
   );
   const una = conCorteDeManga(larga, [`${LARGA}-48`], true);
   comprobar(
-    "cortar una talla: solo esas piezas pagan (3 pzas)",
-    costoRecorteDe(una) === CARGO_RECORTE_MANGA * 3 && !una.renglones[0]!.recorte,
+    "cortar una talla: solo esas piezas se anotan (3 pzas), sin costo",
+    costoRecorteDe(una) === 0 &&
+      una.renglones[1]!.recorte === true &&
+      !una.renglones[0]!.recorte &&
+      cargosDe(una).some((c) => c.concepto.startsWith("Recorte de manga (3 pzas)")),
   );
   const deVuelta = conCorteDeManga(todas, null, false);
   comprobar(
@@ -697,8 +703,8 @@ console.log("\n— «Cortar manga» en el resumen: mismo camino que el paso 2 �
     costoRecorteDe(deVuelta) === 0 && deVuelta.renglones.every((r) => r.manga === "Original"),
   );
   comprobar(
-    "el total sube exactamente el cargo (+ su IVA)",
-    Math.abs(t([todas]).subtotal - t([larga]).subtotal - CARGO_RECORTE_MANGA * 5) < 0.005,
+    "el recorte no mueve el subtotal (sin cobro hasta que exista artículo en el ERP)",
+    Math.abs(t([todas]).subtotal - t([larga]).subtotal) < 0.005,
   );
 
   const corta: Partida = {
@@ -723,10 +729,10 @@ console.log("\n— «Cortar manga» en el resumen: mismo camino que el paso 2 �
   const { sol, tablet } = await solicitud({ partidas: [una] });
   const calc = calcularPedido(sol);
   comprobar(
-    "el servidor cobra el mismo recorte que la tablet",
+    "el servidor tampoco cobra el recorte, igual que la tablet",
     Math.abs(calc.totales.total - tablet.total) < 0.005 &&
       calc.totales.cargos === tablet.cargos &&
-      tablet.cargos >= CARGO_RECORTE_MANGA * 3,
+      tablet.cargos === 0,
     `${calc.totales.cargos} vs ${tablet.cargos}`,
   );
   const r = await levantarCon(sol, repos, ctx());

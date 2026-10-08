@@ -10,7 +10,8 @@ import {
 } from "@/lib/calculo";
 import { llaveDeLogo } from "@/lib/erp/pedido-nt/armar";
 import type { EntradaDelAlta } from "@/lib/alta-nt/armar";
-import { armarPedidoPv, MOTIVO_CARGO_SIN_SKU } from "@/lib/erp/pedido-pv/armar";
+import { armarPedidoPv } from "@/lib/erp/pedido-pv/armar";
+import { cargosDe, SIN_COSTO_POR_AHORA } from "@/lib/calculo";
 import { MOTIVO_SP_SIN_PARTIDAS } from "@/lib/erp/pedido-pv/partidas";
 import { bloqueaElEnvio, JsonPedidoPvZ } from "@/lib/erp/pedido-pv/tipos";
 import { armarSolicitud } from "@/lib/pedido-solicitud";
@@ -310,14 +311,14 @@ console.log("\n— 4. Express: sin SKU real en el ERP, pendiente; la suma cuadra
   const reg = await registroDe(false, true);
   const r = armarPedidoPv({ registro: reg }, { existenciasAlmPt: existencias });
   const cargo = r.pendientes.find((p) => p.campo === "pvpedmod.cargo");
+  /* Diego 2026-10-08: express y recorte sin cobro hasta que exista artículo en el ERP. */
+  comprobar("el express sin costo no genera pendiente de cargo", !cargo, cargo?.motivo);
   comprobar(
-    "el express es pendiente con su motivo",
-    !!cargo && /express/i.test(cargo.motivo),
-    cargo?.motivo,
-  );
-  comprobar(
-    "el motivo es el declarado",
-    cargo?.motivo.startsWith(MOTIVO_CARGO_SIN_SKU("X", 0).split("«")[0]!) === true,
+    "el express sigue siendo dato de la partida, con monto $0 y su leyenda",
+    cargosDe(partida(false, true)).some(
+      (c) =>
+        /express/i.test(c.concepto) && c.monto === 0 && c.concepto.includes(SIN_COSTO_POR_AHORA),
+    ),
   );
   comprobar(
     "ningún renglón de pvpedmod inventa un SKU de express",

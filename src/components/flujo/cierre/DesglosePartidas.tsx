@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { MuestraEnTela } from "@/components/erp/bordado/portal/MuestraEnTela";
-import { MarcaDemo } from "@/components/MarcaDemo";
 import { EditorDePartida } from "@/components/EditorDePartida";
 import { InterruptorBordado } from "@/components/SeleccionBordado";
 import { llevaBordado, tieneBordadoDefinido } from "@/lib/bordado-para-todas";
 import { ImageOff, Scissors, Trash2, TriangleAlert } from "lucide-react";
-import { CARGO_RECORTE_MANGA, bordadosDeRenglon, type Partida } from "@/lib/calculo";
+import { SIN_COSTO_POR_AHORA, bordadosDeRenglon, type Partida } from "@/lib/calculo";
 import { bordaLaManga, seRecortaLaManga } from "@/lib/manga-del-renglon";
 import { fotoDe } from "@/lib/fotos";
 import { nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
@@ -276,9 +275,8 @@ function CortarManga({ partida: p }: { partida: Partida }) {
               {r.talla}
             </button>
           ))}
-        <span className="text-[11px] font-semibold text-warning-foreground">
-          +{formatoMXN(CARGO_RECORTE_MANGA)} × pza
-          <MarcaDemo que="Recorte de manga" />
+        <span className="text-[11px] font-semibold text-muted-foreground">
+          {SIN_COSTO_POR_AHORA}
         </span>
       </div>
       {bordaLaManga(p) && (tocada || alguna) && (

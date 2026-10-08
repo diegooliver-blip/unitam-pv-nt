@@ -33,8 +33,15 @@ import {
   type TextoBordado,
 } from "@/lib/bordado";
 
-/** Recorte de manga larga a corta: mano de obra por pieza. */
+/** Recorte de manga larga a corta: mano de obra por pieza. Monto DEMO que
+ *  YA NO SE COBRA (Diego 2026-10-08): queda sólo como referencia. */
 export const CARGO_RECORTE_MANGA = 120;
+
+/** Diego 2026-10-08: el express y el recorte de manga salen del cobro hasta que
+ *  exista su artículo en el ERP. Siguen siendo DATO del pedido (producción los
+ *  lee), pero su monto es $0 y no entra a subtotal ni total. */
+export const CARGOS_SIN_COBRO = true;
+export const SIN_COSTO_POR_AHORA = "sin costo por ahora";
 
 export type Manga = "Original" | "Larga" | "Corta";
 
@@ -367,6 +374,7 @@ export function costoBordadoDe(p: Partida): number {
 }
 
 export function costoRecorteDe(p: Partida): number {
+  if (CARGOS_SIN_COBRO) return 0;
   return p.renglones.reduce((a, r) => a + (r.recorte ? CARGO_RECORTE_MANGA * r.cantidad : 0), 0);
 }
 
@@ -378,14 +386,25 @@ export function costoRecorteDe(p: Partida): number {
  * logo en cinco prendas. Vive en serviciosDe(), al nivel del pedido. */
 export function cargosDe(p: Partida): { concepto: string; monto: number; demo: boolean }[] {
   const out: { concepto: string; monto: number; demo: boolean }[] = [];
-  const recorte = costoRecorteDe(p);
-  if (recorte > 0) {
-    const piezas = p.renglones.reduce((a, r) => a + (r.recorte ? r.cantidad : 0), 0);
-    // DEMO: los $120 por pieza no salen de ninguna fuente de UNITAM.
-    out.push({ concepto: `Recorte de manga (${piezas} pzas)`, monto: recorte, demo: true });
-  }
-  // DEMO: los $140 de express tampoco tienen fuente documentada.
-  if (p.express) out.push({ concepto: "Bordado express", monto: CARGO_EXPRESS, demo: true });
+  const piezas = p.renglones.reduce((a, r) => a + (r.recorte ? r.cantidad : 0), 0);
+  /* Diego 2026-10-08: express y recorte se anotan para producción con monto $0
+   * y la leyenda «sin costo por ahora»; no hay artículo en el ERP que cobrarles. */
+  if (piezas > 0)
+    out.push(
+      CARGOS_SIN_COBRO
+        ? {
+            concepto: `Recorte de manga (${piezas} pzas) · ${SIN_COSTO_POR_AHORA}`,
+            monto: 0,
+            demo: false,
+          }
+        : { concepto: `Recorte de manga (${piezas} pzas)`, monto: costoRecorteDe(p), demo: true },
+    );
+  if (p.express)
+    out.push(
+      CARGOS_SIN_COBRO
+        ? { concepto: `Bordado express · ${SIN_COSTO_POR_AHORA}`, monto: 0, demo: false }
+        : { concepto: "Bordado express", monto: CARGO_EXPRESS, demo: true },
+    );
   return out;
 }
 
