@@ -13,6 +13,8 @@ import { partidasDelServidor } from "@/server/pedidos/calcular";
 import { PRENDAS } from "@/lib/catalogo-oficial";
 import { clavePosicion, POSICIONES, type PosicionDelCatalogo } from "@/lib/ajuste-logo";
 import { genericoDeSku } from "@/lib/posiciones-de-la-prenda";
+import { encuadreDe, enMostrador, POSICIONES_PREVIA } from "@/lib/bordado";
+import { usosDeClave } from "@/lib/mapa-de-posiciones";
 import { refLogoDe } from "./logotipos";
 import type { EntradaPedidoPv, Pendiente, Seccion, TipoDePendiente } from "./tipos";
 
@@ -100,7 +102,7 @@ export function posicionCompletaDe(
   posicion: string,
   modelo: string,
   tecnica: string,
-): { linea: string; sublinea: string; clave: string } | { motivo: string } {
+): { linea: string; sublinea: string; clave: string } | { motivo: string; tipo?: TipoDePendiente } {
   const p = posicion.trim().toUpperCase();
   const larga = POSICION.exec(p);
   if (larga) return { linea: larga[1]!, sublinea: larga[2]!, clave: larga[3]! };
@@ -113,24 +115,48 @@ export function posicionCompletaDe(
   const distintas = (xs: readonly PosicionDelCatalogo[]) => [
     ...new Map(xs.map((x) => [clavePosicion(x), x])).values(),
   ];
-  let cands = distintas(delaPrenda);
-  if (cands.length === 0)
+  const t = tecnica.toLowerCase();
+  const subDeTecnica = /impres|dtf/.test(t) ? ["05"] : /vinil/.test(t) ? ["09"] : null;
+  const deLaTecnica = (x: PosicionDelCatalogo) =>
+    subDeTecnica ? subDeTecnica.includes(x.sublinea) : !["05", "09"].includes(x.sublinea);
+  const cands = distintas(delaPrenda).filter(deLaTecnica);
+  if (cands.length === 0) {
+    /* LAS CLÁSICAS («98», «NX», «EX», «U4»…) son la clave representativa de un
+     * ENCUADRE (Espalda, Pecho derecho, Manga…) tomada del catálogo plano
+     * (POSICIONES_PREVIA, bordado.ts), no una posición de ESTA prenda: «98»
+     * sólo existe en 0801/0805, «NX» en 0809/0801/0210 y «EX» en 0801/0805
+     * (pvuPosicionPrenda, SELECT del 2026-10-08). Se traduce al encuadre que la
+     * vendedora eligió, en el catálogo real de la prenda y de la técnica: la
+     * más usada (num_usos), y en empate la de clave menor. */
+    const previa = POSICIONES_PREVIA.find((x) => x.clave === p);
+    if (previa) {
+      const sub = subDeTecnica ?? ["01", "03"];
+      const equivalentes = distintas(
+        POSICIONES.filter(
+          (x) =>
+            x.genericos.includes(gen) &&
+            x.estatus !== 2 &&
+            sub.includes(x.sublinea) &&
+            !/NO USAR|TEXTO|NOMBRE/i.test(x.descripcion) &&
+            encuadreDe(x.descripcion).nombre === previa.nombre,
+        ),
+      ).sort(
+        (x, y) =>
+          (usosDeClave(y.sublinea + y.clave) ?? 0) - (usosDeClave(x.sublinea + x.clave) ?? 0) ||
+          clavePosicion(x).localeCompare(clavePosicion(y)),
+      );
+      const c = equivalentes[0];
+      if (c) return { linea: c.linea, sublinea: c.sublinea, clave: c.clave };
+    }
+    const nombre = previa ? `${enMostrador(previa.nombre)} (${p})` : p;
     return {
-      motivo: `la posición ${p} no existe en el catálogo del ERP para esta prenda (${modelo})`,
+      motivo: `La posición ${nombre} no está dada de alta en el ERP para esta prenda (${modelo}) con la técnica «${tecnica}»: elige otra`,
+      tipo: "captura",
     };
-  if (cands.length > 1) {
-    const t = tecnica.toLowerCase();
-    const sub = /impres|dtf/.test(t) ? ["05"] : /vinil/.test(t) ? ["09"] : null;
-    cands = cands.filter((x) =>
-      sub ? sub.includes(x.sublinea) : !["05", "09"].includes(x.sublinea),
-    );
   }
   if (cands.length !== 1)
     return {
-      motivo:
-        cands.length === 0
-          ? `la posición ${p} de ${modelo} no existe en el catálogo del ERP para la técnica «${tecnica}»`
-          : `la posición ${p} de ${modelo} es ambigua en el catálogo del ERP (${cands.map(clavePosicion).join(", ")})`,
+      motivo: `la posición ${p} de ${modelo} es ambigua en el catálogo del ERP (${cands.map(clavePosicion).join(", ")})`,
     };
   const c = cands[0]!;
   return { linea: c.linea, sublinea: c.sublinea, clave: c.clave };
@@ -220,7 +246,7 @@ export function seccionPartidas(
         falta("pvPedKitLog.cve_logotipo", `sin clave LG00xx única para ${b.tipo} ${b.tamano}`);
       const pos = posicionCompletaDe(b.posicion, rc.modelo, b.tipo);
       const partes = "motivo" in pos ? null : pos;
-      if ("motivo" in pos) falta("pvPedKitLog.cve_posic", pos.motivo);
+      if ("motivo" in pos) falta("pvPedKitLog.cve_posic", pos.motivo, pos.tipo);
       const listaKit = listaDelErp(par?.listaBordado ?? rc.lista);
       const precio = delServidor ? r2(delServidor.precioUnitario) : null;
       if (precio == null)

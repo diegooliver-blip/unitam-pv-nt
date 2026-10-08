@@ -164,7 +164,24 @@ comprobar(
 
 /* 4b. «Sin correo» del mostrador (S/C, SC, SIN CORREO, N/A, -) → "" sin pendiente;
  *     sólo un texto que no es correo es pendiente, y de captura. */
-for (const sc of ["S/C", "SC", "SIN CORREO", "N/A", "-", " s/c "]) {
+for (const sc of [
+  "S/C",
+  "SC",
+  "SIN CORREO",
+  "N/A",
+  "-",
+  " s/c ",
+  "NO TIENE",
+  "no tiene correo",
+  "Ningúno",
+  "NO",
+  "NA",
+  "Sin",
+  "x",
+  ".",
+  "0",
+  "No  Tiene.",
+]) {
   const r = seccionLogotipos(entrada([{ ...oro, correo: sc }]));
   comprobar(
     `correo «${sc}» → "" sin pendiente`,

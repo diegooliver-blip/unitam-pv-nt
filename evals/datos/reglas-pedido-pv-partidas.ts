@@ -308,5 +308,33 @@ comprobar(
   JSON.stringify(s2.pendientes),
 );
 
+/* Simulación de Diego 2026-10-08: las clásicas «98», «NX», «EX» son la clave
+ * representativa de un encuadre (POSICIONES_PREVIA), no de la prenda; se
+ * traducen al encuadre en el catálogo real de la prenda y la técnica. */
+for (const corta of ["98", "NX", "EX", "U4"]) {
+  const r = posicionCompletaDe(corta, "BLCG00DA27", "Bordado");
+  comprobar(
+    `«${corta}» bordado en BLCG00DA27 → posición 0801/0803 de la prenda`,
+    !("motivo" in r) && r.linea === "08" && ["01", "03"].includes(r.sublinea),
+    JSON.stringify(r),
+  );
+}
+{
+  const r = posicionCompletaDe("NX", "BLCG00DA27", "Impreso");
+  comprobar(
+    "«NX» impreso → sublínea 05",
+    !("motivo" in r) && r.sublinea === "05",
+    JSON.stringify(r),
+  );
+  const sin = posicionCompletaDe("NX", "BLCG00DA27", "Vinil");
+  comprobar(
+    "posición sin alta para prenda+técnica → captura, en palabras de mostrador",
+    "motivo" in sin &&
+      sin.tipo === "captura" &&
+      /no está dada de alta en el ERP.*elige otra/.test(sin.motivo),
+    JSON.stringify(sin),
+  );
+}
+
 console.log(fallas === 0 ? "\nTodo en orden." : `\n${fallas} falla(s).`);
 process.exit(fallas === 0 ? 0 : 1);

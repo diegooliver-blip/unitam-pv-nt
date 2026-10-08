@@ -93,12 +93,38 @@ const CM = /^\d{1,3}\.\d$/;
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** «Sin correo» como lo escribe el mostrador: «S/C», «SC», «SIN CORREO»,
- *  «N/A», «NA», «-»… El ERP acepta Correo vacío; esto no es un correo malo. */
-const SIN_CORREO = /^(s\/?c|sin\s*correo|n\/?a|no\s*tiene|ninguno|-+|\.+)$/i;
+ *  «N/A», «NO TIENE», «NINGUNO», «X», «-», «.», «0»… El ERP acepta Correo
+ *  vacío; esto no es un correo malo. Se compara sin acentos, sin mayúsculas y
+ *  sin espacios ni signos (simulación de Diego 2026-10-08: «NO TIENE» viajaba
+ *  como correo). Sólo un texto con forma de correo (algo@algo.algo) viaja. */
+const SIN_CORREO = new Set([
+  "",
+  "SC",
+  "SINCORREO",
+  "SINCORREOELECTRONICO",
+  "NA",
+  "NOAPLICA",
+  "NOTIENE",
+  "NOTIENECORREO",
+  "NOTIENECORREOELECTRONICO",
+  "NINGUNO",
+  "NO",
+  "SIN",
+]);
+const llaveSinCorreo = (t: string): string =>
+  t
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "");
+export const esSinCorreo = (crudo: string | null | undefined): boolean => {
+  const k = llaveSinCorreo(crudo ?? "");
+  return SIN_CORREO.has(k) || /^X+$/.test(k) || /^0+$/.test(k);
+};
 export const correoDelErp = (crudo: string | null | undefined): string | null => {
   const t = (crudo ?? "").trim();
-  if (!t || SIN_CORREO.test(t)) return "";
-  return CORREO.test(t) ? t : null;
+  if (CORREO.test(t)) return t;
+  return esSinCorreo(t) ? "" : null;
 };
 
 /** La referencia que liga el alta con su renglón de pvPedKitLog: «N» + 9 hex
