@@ -107,11 +107,11 @@ const SIN_DATO = "PENDIENTE";
 /* La clave de posición del PV-NT es `linea+sublinea+clave`
  * (server/pedidos/contrato.ts, EsquemaBordado.posicion); el NT la pide en
  * tres campos de 2 (spu_Pedidos_Ins_Upd.sql:624-626). */
-const POSICION = /^(\d{2})(\d{2})([A-Z0-9]{2})$/;
+export const POSICION = /^(\d{2})(\d{2})([A-Z0-9Ñ]{2})$/u;
 
 /** SKU del NT: clave de 13 + talla de 2 (spu_Pedidos_Ins_Upd.sql:244-245,
  *  `Clave = substring(SKU, 1, 13)`, `Talla = substring(SKU, 14, 2)`). */
-function skuDelNt(modelo: string, sku: string, talla: string): string | null {
+export function skuDelNt(modelo: string, sku: string, talla: string): string | null {
   const junto = sku.replace(/[-\s]/g, "");
   if (
     modelo.length === 13 &&
