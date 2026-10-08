@@ -1,0 +1,623 @@
+{
+  "generado": "scripts/matriz-pedido-pv.ts (no editar a mano)",
+  "fuente": "Mapeo columnas1.xlsx (verdes de Diego) + armarPedidoPv sobre el pedido sintético + Usp_InsPedidoPv.vivo.sql",
+  "total": 68,
+  "viaja": 65,
+  "pendiente": 2,
+  "faltaEnSp": 1,
+  "bloquesComentados": 53,
+  "filas": [
+    {
+      "tabla": "pvcatlogotipos",
+      "columna": "cve_cte",
+      "enLaPlataforma": "general.cve_cte",
+      "estado": "viaja",
+      "bloqueSp": "activo",
+      "lineaSp": 18,
+      "motivo": null
+    },
+    {
+      "tabla": "pvcatlogotipos",
+      "columna": "agente",
+      "enLaPlataforma": "general.agente",
+      "estado": "viaja",
+      "bloqueSp": "activo",
+      "lineaSp": 19,
+      "motivo": null
+    },
+    {
+      "tabla": "pvcatlogotipos",
+      "columna": "ancho",
+      "enLaPlataforma": "pvcatlogotipos[].ancho",
+      "estado": "viaja",
+      "bloqueSp": "activo",
+      "lineaSp": 65,
+      "motivo": null
+    },
+    {
+      "tabla": "pvcatlogotipos",
+      "columna": "alto",
+      "enLaPlataforma": "pvcatlogotipos[].alto",
+      "estado": "viaja",
+      "bloqueSp": "activo",
+      "lineaSp": 66,
+      "motivo": null
+    },
+    {
+      "tabla": "pvcatlogotipos",
+      "columna": "qgenera",
+      "enLaPlataforma": "general.qgenera",
+      "estado": "viaja",
+      "bloqueSp": "activo",
+      "lineaSp": 20,
+      "motivo": null
+    },
+    {
+      "tabla": "pvcatlogotipos",
+      "columna": "cve_sucursal",
+      "enLaPlataforma": "general.cve_sucursal",
+      "estado": "viaja",
+      "bloqueSp": "activo",
+      "lineaSp": 17,
+      "motivo": null
+    },
+    {
+      "tabla": "pvcatlogotipos",
+      "columna": "tamano",
+      "enLaPlataforma": "pvcatlogotipos[].tamano",
+      "estado": "viaja",
+      "bloqueSp": "activo",
+      "lineaSp": 67,
+      "motivo": null
+    },
+    {
+      "tabla": "pvcatlogotipos",
+      "columna": "cve_tamano",
+      "enLaPlataforma": "pvcatlogotipos[].cve_tamano",
+      "estado": "viaja",
+      "bloqueSp": "activo",
+      "lineaSp": 68,
+      "motivo": null
+    },
+    {
+      "tabla": "pvcatlogotipos",
+      "columna": "codigo_digit",
+      "enLaPlataforma": "pvcatlogotipos[].codigo_digit",
+      "estado": "viaja",
+      "bloqueSp": "activo",
+      "lineaSp": 69,
+      "motivo": null
+    },
+    {
+      "tabla": "pvcatlogstatus",
+      "columna": "Sucursal",
+      "enLaPlataforma": "general.cve_sucursal",
+      "estado": "viaja",
+      "bloqueSp": "activo",
+      "lineaSp": 17,
+      "motivo": null
+    },
+    {
+      "tabla": "pvlogoautorizacion",
+      "columna": "Sucursal",
+      "enLaPlataforma": "general.cve_sucursal",
+      "estado": "viaja",
+      "bloqueSp": "activo",
+      "lineaSp": 17,
+      "motivo": null
+    },
+    {
+      "tabla": "pvlogoautorizacion",
+      "columna": "Celular",
+      "enLaPlataforma": "pvcatlogotipos[].pvlogoautorizacion[].Celular",
+      "estado": "viaja",
+      "bloqueSp": "activo",
+      "lineaSp": 93,
+      "motivo": null
+    },
+    {
+      "tabla": "pvlogoautorizacion",
+      "columna": "Correo",
+      "enLaPlataforma": "pvcatlogotipos[].pvlogoautorizacion[].Correo",
+      "estado": "viaja",
+      "bloqueSp": "activo",
+      "lineaSp": 94,
+      "motivo": null
+    },
+    {
+      "tabla": "pvlogoobserv",
+      "columna": "cve_sucursal",
+      "enLaPlataforma": "general.cve_sucursal",
+      "estado": "viaja",
+      "bloqueSp": "activo",
+      "lineaSp": 17,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedidos",
+      "columna": "cve_sucursal",
+      "enLaPlataforma": "pvpedidos.cve_sucursal",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 139,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedidos",
+      "columna": "cve_cte",
+      "enLaPlataforma": "pvpedidos.cve_cte",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 140,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedidos",
+      "columna": "agente",
+      "enLaPlataforma": "pvpedidos.agente",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 141,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedidos",
+      "columna": "mc",
+      "enLaPlataforma": "pvpedidos.mc",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 143,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedidos",
+      "columna": "qgenera",
+      "enLaPlataforma": "pvpedidos.qgenera",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 142,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedidos",
+      "columna": "plazo",
+      "enLaPlataforma": "pvpedidos.plazo",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 144,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedidos",
+      "columna": "subtotal",
+      "enLaPlataforma": "pvpedidos.subtotal",
+      "estado": "pendiente",
+      "bloqueSp": "comentado",
+      "lineaSp": 145,
+      "motivo": "El subtotal incluye $137.93 de cargos (express, recorte, digitalización) que no viajan como renglón de pvpedmod ni pvPedKitLog: el ERP no los podría cuadrar."
+    },
+    {
+      "tabla": "pvpedidos",
+      "columna": "iva",
+      "enLaPlataforma": "pvpedidos.iva",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 146,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedidos",
+      "columna": "total",
+      "enLaPlataforma": "pvpedidos.total",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 147,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedidos",
+      "columna": "cve_lp",
+      "enLaPlataforma": "pvpedidos.cve_lp",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 148,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedidos",
+      "columna": "facturado",
+      "enLaPlataforma": "pvpedidos.facturado",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 149,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedidos",
+      "columna": "monto_apartado",
+      "enLaPlataforma": "pvpedidos.monto_apartado",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 150,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedmod",
+      "columna": "cve_sucursal",
+      "enLaPlataforma": "pvpedmod[].cve_sucursal",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 181,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedmod",
+      "columna": "clave",
+      "enLaPlataforma": "pvpedmod[].clave",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 182,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedmod",
+      "columna": "talla",
+      "enLaPlataforma": "pvpedmod[].talla",
+      "estado": "pendiente",
+      "bloqueSp": "comentado",
+      "lineaSp": 183,
+      "motivo": "talla de la partida DIGITALIZACION: el NT parte el SKU en clave(13)+talla(2) (spu_Pedidos_Ins_Upd.sql:244-245); falta confirmar con Sistemas qué espera Usp_InsPedidoPv"
+    },
+    {
+      "tabla": "pvpedmod",
+      "columna": "cantidad",
+      "enLaPlataforma": "pvpedmod[].cantidad",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 184,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedmod",
+      "columna": "preciou",
+      "enLaPlataforma": "pvpedmod[].preciou",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 185,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedmod",
+      "columna": "cve_lp",
+      "enLaPlataforma": "pvpedmod[].cve_lp",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 186,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedmod",
+      "columna": "xsurtir",
+      "enLaPlataforma": "pvpedmod[].xsurtir",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 187,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedmod",
+      "columna": "cant_almpt",
+      "enLaPlataforma": "pvpedmod[].cant_almpt",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 188,
+      "motivo": null
+    },
+    {
+      "tabla": "pvPedKitLog",
+      "columna": "cve_sucursal",
+      "enLaPlataforma": "pvPedKitLog[].cve_sucursal",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 200,
+      "motivo": null
+    },
+    {
+      "tabla": "pvPedKitLog",
+      "columna": "clave",
+      "enLaPlataforma": "pvPedKitLog[].clave",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 201,
+      "motivo": null
+    },
+    {
+      "tabla": "pvPedKitLog",
+      "columna": "cantidad",
+      "enLaPlataforma": "pvPedKitLog[].cantidad",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 202,
+      "motivo": null
+    },
+    {
+      "tabla": "pvPedKitLog",
+      "columna": "cve_lp",
+      "enLaPlataforma": "pvPedKitLog[].cve_lp",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 203,
+      "motivo": null
+    },
+    {
+      "tabla": "pvPedKitLog",
+      "columna": "preciou",
+      "enLaPlataforma": "pvPedKitLog[].preciou",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 204,
+      "motivo": null
+    },
+    {
+      "tabla": "pvPedKitLog",
+      "columna": "total",
+      "enLaPlataforma": "pvPedKitLog[].total",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 205,
+      "motivo": null
+    },
+    {
+      "tabla": "pvPedKitLog",
+      "columna": "cve_logotipo",
+      "enLaPlataforma": "pvPedKitLog[].cve_logotipo",
+      "estado": "falta-en-sp",
+      "bloqueSp": null,
+      "lineaSp": null,
+      "motivo": "Usp_InsPedidoPv no lee esa llave del JSON"
+    },
+    {
+      "tabla": "pvPedKitLog",
+      "columna": "cve_posic",
+      "enLaPlataforma": "pvPedKitLog[].cve_posic",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 207,
+      "motivo": null
+    },
+    {
+      "tabla": "pvPedKitLog",
+      "columna": "cve_linea",
+      "enLaPlataforma": "pvPedKitLog[].cve_linea",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 208,
+      "motivo": null
+    },
+    {
+      "tabla": "pvPedKitLog",
+      "columna": "cve_sublinea",
+      "enLaPlataforma": "pvPedKitLog[].cve_sublinea",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 209,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpednombre",
+      "columna": "cve_sucursal",
+      "enLaPlataforma": "pvpednombre[].cve_sucursal",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 222,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpednombre",
+      "columna": "nombre",
+      "enLaPlataforma": "pvpednombre[].nombre",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 223,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpednombre",
+      "columna": "depto",
+      "enLaPlataforma": "pvpednombre[].depto",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 224,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpednombre",
+      "columna": "cve_colorn",
+      "enLaPlataforma": "pvpednombre[].cve_colorn",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 225,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpednombre",
+      "columna": "cve_letran",
+      "enLaPlataforma": "pvpednombre[].cve_letran",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 226,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpednombre",
+      "columna": "cve_colord",
+      "enLaPlataforma": "pvpednombre[].cve_colord",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 227,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpednombre",
+      "columna": "cve_letrad",
+      "enLaPlataforma": "pvpednombre[].cve_letrad",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 228,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpednombre",
+      "columna": "texto3",
+      "enLaPlataforma": "pvpednombre[].texto3",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 229,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpednombre",
+      "columna": "cve_colort3",
+      "enLaPlataforma": "pvpednombre[].cve_colort3",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 230,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpednombre",
+      "columna": "cve_letrat3",
+      "enLaPlataforma": "pvpednombre[].cve_letrat3",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 231,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedobserv",
+      "columna": "cve_sucursal",
+      "enLaPlataforma": "pvpedobserv.cve_sucursal",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 160,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedobserv",
+      "columna": "codigo_postal",
+      "enLaPlataforma": "pvpedobserv.codigo_postal",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 162,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedobserv",
+      "columna": "DDireccion1",
+      "enLaPlataforma": "pvpedobserv.DDireccion1",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 163,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedobserv",
+      "columna": "DDireccion2",
+      "enLaPlataforma": "pvpedobserv.DDireccion2",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 164,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedobserv",
+      "columna": "DNumExterior",
+      "enLaPlataforma": "pvpedobserv.DNumExterior",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 165,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedobserv",
+      "columna": "DNumInterior",
+      "enLaPlataforma": "pvpedobserv.DNumInterior",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 166,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedobserv",
+      "columna": "DCiudad",
+      "enLaPlataforma": "pvpedobserv.DCiudad",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 167,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedobserv",
+      "columna": "DColonia",
+      "enLaPlataforma": "pvpedobserv.DColonia",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 168,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedobserv",
+      "columna": "DEstado",
+      "enLaPlataforma": "pvpedobserv.DEstado",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 169,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedobserv",
+      "columna": "Telefono",
+      "enLaPlataforma": "pvpedobserv.Telefono",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 170,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedobserv",
+      "columna": "Celular",
+      "enLaPlataforma": "pvpedobserv.Celular",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 171,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedobserv",
+      "columna": "AtencionA",
+      "enLaPlataforma": "pvpedobserv.AtencionA",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 172,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpedobserv",
+      "columna": "Sucursal",
+      "enLaPlataforma": "pvpedobserv.Sucursal",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 161,
+      "motivo": null
+    },
+    {
+      "tabla": "pvpeddigit",
+      "columna": "cve_sucursal",
+      "enLaPlataforma": "pvpeddigit[].cve_sucursal",
+      "estado": "viaja",
+      "bloqueSp": "comentado",
+      "lineaSp": 239,
+      "motivo": null
+    }
+  ]
+}

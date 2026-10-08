@@ -1,0 +1,325 @@
+import { anticipoDe } from "@/lib/anticipo";
+import { TEXTO_INICIAL } from "@/lib/bordado";
+import {
+  calcularTotales,
+  ELECCION_INICIAL,
+  type Entrega,
+  type Opciones,
+  type Partida,
+  type RenglonTalla,
+} from "@/lib/calculo";
+import { llaveDeLogo } from "@/lib/erp/pedido-nt/armar";
+import type { EntradaDelAlta } from "@/lib/alta-nt/armar";
+import { armarPedidoPv, MOTIVO_CARGO_SIN_SKU } from "@/lib/erp/pedido-pv/armar";
+import { MOTIVO_SP_SIN_PARTIDAS } from "@/lib/erp/pedido-pv/partidas";
+import { JsonPedidoPvZ } from "@/lib/erp/pedido-pv/tipos";
+import { armarSolicitud } from "@/lib/pedido-solicitud";
+import { precioOficialDe } from "@/lib/precio-de-partida";
+import { SolicitudLevantarPedido } from "@/server/pedidos/contrato";
+import { repositoriosEnMemoria } from "@/server/pedidos/repositorio";
+import { levantarCon } from "@/server/pedidos/servicio";
+
+/* INTEGRACIÓN · EL JSON COMPLETO DE `Usp_InsPedidoPv` (armar.ts): pedido
+ * sintético levantado por el servidor → JSON válido contra el Zod, pendientes
+ * esperados y sumas. Fixture de reglas-pedido-pv-partidas:
+ * PARTIDAS DE `Usp_InsPedidoPv` (pvpedmod + pvPedKitLog + pvpeddigit), armadas
+ * desde lo que guardó el servidor por el mismo camino que reglas-erp-pedido-nt:
+ * BAISTCBA6830U en tallas 40 (16), 44 (3) y 46 (10), un logo en 0803ÑB. */
+
+let fallas = 0;
+function comprobar(que: string, ok: boolean, detalle = "") {
+  console.log(`${ok ? "  ok  " : " FALLA"}  ${que}${detalle ? ` — ${detalle}` : ""}`);
+  if (!ok) fallas += 1;
+}
+
+const MODELO = "BAISTCBA6830U";
+const POS = "0803ÑB";
+const OPCIONES: Opciones = {
+  surtirParcial: true,
+  prendasDanadas: false,
+  todoMC: false,
+  ivaDesglosado: true,
+  incluirLogo: true,
+  incluirCinta: false,
+};
+const ENTREGA: Entrega = {
+  tipo: "TIENDA",
+  calle: "",
+  numExt: "",
+  numInt: "",
+  colonia: "",
+  codigoPostal: "",
+  municipio: "",
+  estado: "",
+  atencionA: "",
+  telefono: "",
+  paqueteria: "TIENDA",
+  fechaEntrega: "2026-12-24",
+  fechaAceptada: true,
+};
+
+function renglon(talla: string, cantidad: number, arteNuevo: boolean): RenglonTalla {
+  return {
+    sku: `${MODELO}-${talla}`,
+    talla,
+    cantidad,
+    precio: precioOficialDe(MODELO, talla, "MENUDEO"),
+    manga: "Original",
+    recorte: false,
+    elecciones: {
+      [POS]: {
+        ...ELECCION_INICIAL,
+        logo: arteNuevo ? "ARTE-CLIENTE" : "LG-PRUEBA",
+        logoNombre: arteNuevo ? "data:image/png;base64,iVBORw0KGgo=" : "LOGO DE PRUEBA",
+        arteDelCliente: arteNuevo,
+        tamano: "chico",
+        tipo: "Bordado dry action",
+        texto: { ...TEXTO_INICIAL },
+        generado: true,
+      },
+    },
+  };
+}
+
+function partida(arteNuevo: boolean, express = false): Partida {
+  return {
+    id: "par1",
+    grupo: "par1",
+    modelo: MODELO,
+    descripcion: "PRENDA REAL",
+    color: "",
+    genero: "",
+    material: "",
+    mangaBase: "",
+    lista: "MENUDEO",
+    mc: false,
+    express,
+    costoCintas: 0,
+    renglones: [
+      renglon("40", 16, arteNuevo),
+      renglon("44", 3, arteNuevo),
+      renglon("46", 10, arteNuevo),
+    ],
+  };
+}
+
+async function registroDe(arteNuevo: boolean, express = false) {
+  const enc = {
+    cliente: "CLIENTE DE PRUEBA",
+    clienteClave: "C000123",
+    rfc: "",
+    correo: "",
+    telefono: "8331234567",
+    ordenCompra: "OC-77",
+    agente: "AGENTE PRUEBA",
+    sucursal: "EJERCITO",
+    lista: "MENUDEO" as const,
+    condicionPago: "CONTADO",
+    tipoDocumento: "BO",
+    montoApartado: 0,
+    registrado: true,
+    regimenFiscal: "",
+    usoCfdi: "",
+    tipoPersona: "",
+  };
+  const partidas = [partida(arteNuevo, express)];
+  const tablet = calcularTotales(partidas, OPCIONES, enc.sucursal);
+  const HEX = (c: string) => c.repeat(64);
+  const sol = SolicitudLevantarPedido.parse(
+    await armarSolicitud(
+      {
+        encabezado: enc,
+        opciones: OPCIONES,
+        partidas,
+        entrega: ENTREGA,
+        observaciones: "",
+        pagos: [
+          {
+            id: "p0",
+            clave: "EF",
+            importe: anticipoDe(tablet.total).montoMinimo,
+            referencia: "",
+            autorizacion: "",
+          },
+        ],
+        firma: "data:image/png;base64,iVBORw0KGgo=",
+        evidencia: {
+          folioProvisional: "EV000000000000001",
+          sha256Preview: "SIN_SIMULADOR",
+          sha256Posicion: HEX("a"),
+          sha256Params: HEX("b"),
+          params: "{}",
+          payload: "{}",
+          timestampCliente: "2026-09-27T12:00:00.000Z",
+          hashCortoPosicion: "aaaaaaaa",
+          hashCortoParams: "bbbbbbbb",
+          avisos: [],
+        },
+        consentimiento: {
+          texto: "Acepto el diseño.",
+          version: "v1",
+          aceptadoEn: "2026-09-27T11:59:00.000Z",
+        },
+        totalMostrado: tablet.total,
+      },
+      crypto.randomUUID(),
+    ),
+  );
+  const repos = repositoriosEnMemoria();
+  const res = await levantarCon(sol, repos, {
+    requestId: "req",
+    usuarioId: null,
+    ahora: new Date("2026-09-27T12:00:00Z"),
+  });
+  comprobar(
+    "el servidor levantó el pedido",
+    res.ok === true,
+    res.ok ? "" : JSON.stringify(res).slice(0, 400),
+  );
+  return (await repos.pedidos.porLlave(sol.llaveIdempotencia))!;
+}
+
+const existencias = { [`${MODELO}40`]: 5, [`${MODELO}44`]: 100, [`${MODELO}46`]: 100 };
+const sumaDe = (j: ReturnType<typeof armarPedidoPv>["json"]) =>
+  Math.round(
+    (j.pvpedmod.reduce((a, x) => a + x.cantidad * (x.preciou ?? 0), 0) +
+      j.pvPedKitLog.reduce((a, k) => a + (k.total ?? 0), 0)) *
+      100,
+  ) / 100;
+
+console.log("\n— 1. Logo existente, con existencias de ALM PT —");
+{
+  const reg = await registroDe(false);
+  const llave = llaveDeLogo(reg.solicitud.partidas[0]!.renglones[0]!.bordados[0]!);
+  const r = armarPedidoPv(
+    { registro: reg, claves: { [llave]: "LN0042" } },
+    { existenciasAlmPt: existencias },
+  );
+  comprobar("el JSON cumple el Zod del SP", JsonPedidoPvZ.safeParse(r.json).success);
+  comprobar(
+    "las 8 llaves del SP",
+    Object.keys(r.json).sort().join(",") ===
+      "general,pvPedKitLog,pvcatlogotipos,pvpeddigit,pvpedidos,pvpedmod,pvpednombre,pvpedobserv",
+  );
+  comprobar(
+    "PRUEBAS en general, pvpedidos y renglones",
+    r.json.general.cve_sucursal === "PRUEBAS" &&
+      r.json.pvpedidos.cve_sucursal === "PRUEBAS" &&
+      r.json.pvpedmod.every((x) => x.cve_sucursal === "PRUEBAS"),
+  );
+  comprobar("facturado null", r.json.pvpedidos.facturado === null);
+  comprobar(
+    "Σ pvpedmod + Σ kit = subtotal",
+    Math.abs(sumaDe(r.json) - r.json.pvpedidos.subtotal) < 0.011,
+    `${sumaDe(r.json)} vs ${r.json.pvpedidos.subtotal}`,
+  );
+  comprobar(
+    "sin pendiente de subtotal",
+    !r.pendientes.some((p) => p.campo === "pvpedidos.subtotal"),
+  );
+  comprobar(
+    "cant_almpt de la existencia, topada a la cantidad (40 → 5)",
+    r.json.pvpedmod.find((x) => x.talla === "40")?.cant_almpt === 5 &&
+      !r.pendientes.some((p) => p.campo === "pvpedmod.cant_almpt"),
+  );
+  comprobar(
+    "pendiente esperado: el SP tiene comentadas las partidas",
+    r.pendientes.some((p) => p.motivo === MOTIVO_SP_SIN_PARTIDAS),
+  );
+  comprobar(
+    "logo existente: pendiente de pvPedKitLog.logo",
+    r.pendientes.some((p) => p.campo === "pvPedKitLog.logo"),
+  );
+  comprobar("con pendientes no está listo para enviar", r.listoParaEnviar === false);
+}
+
+console.log("\n— 2. El ERP no respondió la existencia —");
+{
+  const reg = await registroDe(false);
+  const r = armarPedidoPv(
+    { registro: reg },
+    { existenciasAlmPt: null, motivoSinExistencias: "el ERP no respondió (prueba)" },
+  );
+  comprobar(
+    "cant_almpt null y pendiente con el motivo",
+    r.json.pvpedmod.every((x) => x.cant_almpt === null) &&
+      r.pendientes.some((p) => p.motivo === "el ERP no respondió (prueba)"),
+  );
+}
+
+console.log("\n— 3. Arte nuevo: ref_logo del kit ligado a pvcatlogotipos —");
+{
+  const reg = await registroDe(true);
+  const b = reg.solicitud.partidas[0]!.renglones[0]!.bordados[0]!;
+  const alta: EntradaDelAlta = {
+    descripcion: "Logo de prueba",
+    cliente: { clave: "C000123", esMostrador: false },
+    sucursal: "PRUEBAS",
+    usuario: "JBARRIOS",
+    tecnica: "Bordado",
+    tipo: 1,
+    anchoCm: 5.75,
+    altoCm: 5.6,
+    aro: 1,
+    vertices: [],
+    segmentos: [],
+    hilos: [{ clave: "1160", nombre: "", rgb: [0, 0, 0] }] as EntradaDelAlta["hilos"],
+    hilosDeCatalogoDemo: false,
+    claveTamano: "LG001A",
+    celular: "833 123 4567",
+    correo: "compras@empresa-ejemplo.com",
+    imagen: null,
+    tela: { cve_tipotela: "TEALG100BORUARE", art: "BLCSML0A2238D" },
+    llaveDeLogo: llaveDeLogo(b),
+  };
+  const con = armarPedidoPv({ registro: reg, altas: [alta] }, { existenciasAlmPt: existencias });
+  const refs = new Set(con.json.pvcatlogotipos.map((l) => l.ref_logo));
+  comprobar(
+    "cada ref_logo del kit está en pvcatlogotipos",
+    con.json.pvPedKitLog.length > 0 &&
+      con.json.pvPedKitLog.every((k) => k.ref_logo != null && refs.has(k.ref_logo)),
+  );
+  comprobar(
+    "sin pendiente de ref_logo huérfano",
+    !con.pendientes.some((p) => /no está en pvcatlogotipos/.test(p.motivo)),
+  );
+  comprobar("el JSON con alta cumple el Zod", JsonPedidoPvZ.safeParse(con.json).success);
+  const sin = armarPedidoPv({ registro: reg }, { existenciasAlmPt: existencias });
+  comprobar(
+    "sin el alta, el ref_logo huérfano es pendiente",
+    sin.pendientes.some(
+      (p) => p.campo === "pvPedKitLog.ref_logo" && /no está en pvcatlogotipos/.test(p.motivo),
+    ),
+  );
+}
+
+console.log("\n— 4. Express: sin SKU real en el ERP, pendiente; la suma cuadra —");
+{
+  const reg = await registroDe(false, true);
+  const r = armarPedidoPv({ registro: reg }, { existenciasAlmPt: existencias });
+  const cargo = r.pendientes.find((p) => p.campo === "pvpedmod.cargo");
+  comprobar(
+    "el express es pendiente con su motivo",
+    !!cargo && /express/i.test(cargo.motivo),
+    cargo?.motivo,
+  );
+  comprobar(
+    "el motivo es el declarado",
+    cargo?.motivo.startsWith(MOTIVO_CARGO_SIN_SKU("X", 0).split("«")[0]!) === true,
+  );
+  comprobar(
+    "ningún renglón de pvpedmod inventa un SKU de express",
+    r.json.pvpedmod.every((x) => !/EXPRES/i.test(x.clave)),
+  );
+  comprobar(
+    "subtotal = Σ renglones + cargo sin SKU (la suma de armar.ts cuadra)",
+    !r.pendientes.some((p) => p.campo === "pvpedidos.subtotal" && p.motivo.startsWith("Σ")),
+  );
+  comprobar(
+    "encabezado.ts también avisa que el subtotal lleva un cargo sin renglón",
+    r.pendientes.some((p) => p.campo === "pvpedidos.subtotal" && /cargos/.test(p.motivo)),
+  );
+}
+
+console.log(fallas === 0 ? "\nTODO OK" : `\n${fallas} FALLA(S)`);
+process.exit(fallas === 0 ? 0 : 1);

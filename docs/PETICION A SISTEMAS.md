@@ -294,3 +294,27 @@ marcarlo «estimado» para siempre. Con esto, sale de la propia producción de U
 | 6         | Los 25 catálogos de la sección 3, por orden                 | Sistemas                           |
 | 7         | Telas × técnica de puntada                                  | Bordado                            |
 | 8         | La carta de hilos Iris (`.TCH`) de su Wilcom                | Diseño                             |
+
+---
+
+## 2026-10-08 · Cambios exactos a `Usp_InsPedidoPv`
+
+La plataforma ya arma el JSON completo para `Usp_InsPedidoPv` (`src/lib/erp/pedido-pv/armar.ts`) y lo muestra en
+«Simular envío al punto de venta»; **no envía nada**. Líneas según la definición viva leída el 2026-10-08
+(`OBJECT_DEFINITION`, copia en `docs/erp/Usp_InsPedidoPv.vivo.sql`). La matriz de las 68 columnas de Diego y el
+estado vivo de cada bloque están en el panel local (`npm run panel`, sección «Pedido al NT»).
+
+| # | Línea(s) | Hoy | Cambio pedido | Por qué |
+|---|----------|-----|---------------|---------|
+| 1 | 130–242 (bloques 2.1 a 2.6) | Comentados: el SP sólo da de alta logotipos | Descomentar 2.1 `pvpedidos`, 2.2 `pvpedobserv`, 2.3 `pvpedmod`, 2.4 `pvPedKitLog`, 2.5 `pvpednombre`, 2.6 `pvpeddigit`, y declarar `@id_pedido` (hoy se usa en `SET @id_pedido = SCOPE_IDENTITY()` sin `DECLARE`) | Sin eso, el pedido no se inserta |
+| 2 | 181, 200, 222, 239 | `cve_sucursal VARCHAR(5)` | `VARCHAR(15)` (como `@CveSucursal`, que es 30) | «PRUEBAS» se trunca a «PRUEB» y el renglón queda en otra sucursal |
+| 3 | 65–66 | `ancho`/`alto DECIMAL(10,2)` | `VARCHAR(15)` (la columna real de `pvcatlogotipos` es texto) | La plataforma manda la medida como la escribe el NT; el DECIMAL la reformatea |
+| 4 | 102 | `'--#-- ' + ' CAPTURADO: PVIA '` | `'--#-- ' + <obs del JSON> + ' CAPTURADO: PVIA ' + CONVERT(VARCHAR, GETDATE(), 103)` (o la fecha que use `Spu_SolLogInsertaNvoLog`) | La observación del logotipo se pierde y no queda fecha de captura |
+| 5 | 193–211 (2.4) | `cve_logotipo = m.cve_logotipo` (clave del logo NUEVO) y `JOIN @mapLogos` | Separar: columna `logo` = clave del logotipo (de `@mapLogos` si viene `ref_logo`, o la llave `logo` del JSON si es EXISTENTE) y `cve_logotipo` = la clave de tamaño `LG00xx` que manda el JSON. Cambiar el `JOIN` por `LEFT JOIN @mapLogos` con `COALESCE(m.cve_logotipo, k.logo)` | En el NT `pvPedKitLog.logo` es el logotipo y `cve_logotipo` el tamaño; hoy un logotipo existente se descarta en silencio |
+| 6 | 2.3, 2.4, 2.5 | Sin `num_part` | Agregar `num_part INT '$.num_part'` a `pvpedmod`, `pvPedKitLog` y `pvpednombre` (o numerarlo en el SP por partida) | Sin `num_part` no se ligan la prenda, su bordado y su texto |
+| 7 | 2.3 | `talla VARCHAR(10)` sin regla para servicios | Confirmar qué talla espera la partida `DIGITALIZACION` (el NT parte el SKU en clave 13 + talla 2, `spu_Pedidos_Ins_Upd.sql:244-245`) | Hoy la plataforma la manda vacía y queda pendiente |
+| 8 | 53–60 | `fechagen = GETDATE()`, sin `FechaIniVig` ni `OpcionTamano` | Llenar `FechaIniVig` y `OpcionTamano` como lo hace `Spu_SolLogInsertaNvoLog` | El logotipo dado de alta por el SP debe quedar igual que uno del NT |
+
+Cargos express y recorte de manga: en `IV00101` no hay artículo de servicio que los nombre (consultado 2026-10-08);
+los `ARR*` (`PT_CONCEPT`) son otros arreglos. Si Sistemas quiere que viajen, necesita darlos de alta con su precio en
+`IV00108`; mientras tanto la plataforma los deja como pendiente y no inventa SKU.

@@ -343,6 +343,13 @@
         </section>
       </div>
 
+      <section aria-label="Pedido al NT">
+        <h2>Pedido al NT (Usp_InsPedidoPv)</h2>
+        <p class="vacio" id="pv-resumen">Cargando…</p>
+        <div class="tabla" id="pv-bloques"></div>
+        <div class="tabla" id="pv-matriz"></div>
+      </section>
+
       <section aria-label="Roadmap">
         <h2>Roadmap de la plataforma</h2>
         <div class="resumen-rm" id="rm-resumen"></div>
@@ -548,6 +555,56 @@
           s.appendChild(document.createTextNode("de avance"));
           rs.appendChild(s);
         }
+        function tablaDe(cab, filas) {
+          var t = el("table");
+          var tr = el("tr");
+          cab.forEach(function (c) {
+            tr.appendChild(el("th", null, c));
+          });
+          t.appendChild(tr);
+          filas.forEach(function (f) {
+            var r = el("tr");
+            f.forEach(function (c) {
+              r.appendChild(el("td", null, c == null ? "—" : String(c)));
+            });
+            t.appendChild(r);
+          });
+          return t;
+        }
+        function pintarPedidoPv(d) {
+          var m = d.matriz || {};
+          document.getElementById("pv-resumen").textContent =
+            (m.total || 0) +
+            " columnas de Diego · viajan " +
+            m.viaja +
+            " · pendientes " +
+            m.pendiente +
+            " · faltan en el SP " +
+            m.faltaEnSp +
+            " · en bloque comentado " +
+            m.bloquesComentados +
+            (d.aviso ? " · SP no leído en vivo: " + d.aviso : "");
+          var b = document.getElementById("pv-bloques");
+          b.textContent = "";
+          b.appendChild(
+            tablaDe(
+              ["Bloque", "Qué inserta", "Estado (vivo)", "Línea"],
+              (d.bloques || []).map(function (x) {
+                return [x.bloque, x.que, x.estado, x.linea];
+              }),
+            ),
+          );
+          var t = document.getElementById("pv-matriz");
+          t.textContent = "";
+          t.appendChild(
+            tablaDe(
+              ["Tabla", "Columna", "De dónde sale en la plataforma", "Estado", "Bloque del SP", "Motivo"],
+              (m.filas || []).map(function (f) {
+                return [f.tabla, f.columna, f.enLaPlataforma, f.estado, f.bloqueSp, f.motivo];
+              }),
+            ),
+          );
+        }
         var ocupado = false;
         function revisar() {
           if (ocupado) return;
@@ -559,6 +616,11 @@
                 return r.json();
               })
               .then(pintarEstado),
+            fetch("/api/pedido-pv")
+              .then(function (r) {
+                return r.json();
+              })
+              .then(pintarPedidoPv),
             fetch("/api/roadmap")
               .then(function (r) {
                 return r.json();
