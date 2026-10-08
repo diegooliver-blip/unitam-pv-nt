@@ -7,12 +7,8 @@ import { genericoDeSku, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-pren
 import { PRENDAS } from "@/lib/catalogo-oficial";
 import { SeccionDeHilos } from "@/components/erp/bordado/portal/hilos/SeccionDeHilos";
 import { formatoMXN, listaValida } from "@/lib/precios";
-import {
-  cargoDigitalizacionConIva,
-  POSICION_DEFAULT,
-  encuadreDe,
-  POSICIONES_PREVIA,
-} from "@/lib/bordado";
+import { cargoDigitalizacionConIva, POSICION_DEFAULT, encuadreDe } from "@/lib/bordado";
+import { posicionesDelMapa } from "@/lib/mapa-de-posiciones";
 import { usePedido, type Eleccion } from "@/lib/pedido-erp";
 import { urlArteLogo, nombreDeLogo } from "@/lib/logos-norte-url";
 import { EstudioLogo } from "@/components/erp/EstudioLogo";
@@ -51,7 +47,7 @@ import {
   fondoPorOmision,
 } from "@/lib/vector/vector-por-omision";
 import { confirmarMapa } from "@/lib/hilos-mapa";
-import { buscarPosicion, clavePosicion } from "@/lib/ajuste-logo";
+import { clavePosicion } from "@/lib/ajuste-logo";
 import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 import type { ArteVectorial, DecisionDeFondo } from "@/lib/arte-vectorial";
 import type { ArteAjustado } from "@/lib/calculo";
@@ -379,9 +375,12 @@ export function Logo({
   }, [posicionGuardada, sku, posicionPropuesta]);
   const setPosEstudio = (clave: string) => {
     const arte: ArteAjustado = { ...(arteDelBordado ?? ARTE_SIN_CONTORNO), posicionAjuste: clave };
-    const p = buscarPosicion(clave);
-    const lugar = p ? encuadreDe(p.descripcion).nombre : null;
-    const destino = POSICIONES_PREVIA.find((x) => x.nombre === lugar)?.clave;
+    /* La elección se mueve a la posición EXACTA del ERP que se eligió en el
+     * estudio, no a la clave corta de su encuadre (`POSICIONES_PREVIA`): lo
+     * que la colaboradora ve es lo que viaja al NT (Diego, 2026-10-08). */
+    const destino = posicionesDelMapa(sku).some((f) => f.claves.includes(clave))
+      ? clave
+      : undefined;
     if (destino && onMoverLugar(destino, { arte })) return;
     onAjusteDelBordado({ arte });
   };

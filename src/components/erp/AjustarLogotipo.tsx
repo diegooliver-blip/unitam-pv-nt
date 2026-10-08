@@ -13,6 +13,8 @@ import { ajustarLogotipo, LADO_DEL_ERP, type Resultado } from "@/lib/logo-imagen
 import { CONFIANZA_MINIMA, NOMBRE_ID_TAMANO, type TipoLogotipo } from "@/lib/logo-compilador";
 import { AROS_CONOCIDOS } from "@/lib/medidas-aro";
 import { POSICIONES_PREVIA, POSICION_DEFAULT, encuadreDe, enMostrador } from "@/lib/bordado";
+import { posicionesDelMapa } from "@/lib/mapa-de-posiciones";
+import { AVISO_SIN_POSICIONES } from "@/lib/posiciones-de-la-prenda";
 import { buscarPosicion } from "@/lib/ajuste-logo";
 import { describirTope, topeDeLaPosicionElegida } from "@/lib/aro-posicion";
 import { formatoMXN } from "@/lib/datos-reales";
@@ -156,7 +158,23 @@ export function AjustarLogotipo({
    * de 28 cm. Arranca en pecho izquierdo, que es el default del pedido y el
    * más restrictivo de los comunes — equivocarse hacia lo chico se corrige;
    * hacia lo grande se descubre en el área de bordado. */
-  const [posicionPropia, setPosicionPropia] = useState<string>(POSICION_DEFAULT.clave);
+  const tipoParaLista = tecnicaFijada ?? tipoPropio;
+  /* SÓLO POSICIONES DEL ERP para esta prenda y esta técnica (Diego,
+   * 2026-10-08). Antes este selector ofrecía las cinco claves cortas de
+   * `POSICIONES_PREVIA` («98», «NX»…), que no siempre existen en el ERP. */
+  const posicionesDelErp = useMemo(
+    () =>
+      modelo
+        ? posicionesDelMapa(modelo, TECNICAS.find((t) => t.valor === tipoParaLista)?.nombre)
+        : [],
+    [modelo, tipoParaLista],
+  );
+  const [posicionElegida, setPosicionPropia] = useState<string | null>(null);
+  const posicionPropia =
+    posicionElegida && posicionesDelErp.some((p) => p.clave === posicionElegida)
+      ? posicionElegida
+      : ((posicionesDelErp.find((p) => p.nombre === POSICION_DEFAULT.nombre) ?? posicionesDelErp[0])
+          ?.clave ?? "");
 
   /** Lo que de verdad se usa para ajustar. Lo fijado por quien nos monta gana
    *  siempre: es el único que puede saber si hay otra pantalla decidiendo. */
@@ -388,19 +406,29 @@ export function AjustarLogotipo({
         {!decideElEstudio && !lugarAbajo && (
           <label className="block">
             <span className="mb-1.5 block text-[11px] font-bold text-foreground">¿Dónde va?</span>
-            <select
-              value={posicion}
-              onChange={(e) => setPosicionPropia(e.target.value)}
-              aria-label="Dónde va el bordado"
-              className="min-h-11 rounded-xl border border-input bg-card px-3 text-sm"
-            >
-              {POSICIONES_PREVIA.map((p) => (
-                <option key={p.clave} value={p.clave}>
-                  {p.nombre}
-                  {p.maxCm != null ? ` · hasta ${p.maxCm} cm` : ""}
-                </option>
-              ))}
-            </select>
+            {posicionesDelErp.length === 0 ? (
+              <p
+                role="alert"
+                data-testid="prenda-sin-posiciones"
+                className="max-w-[34ch] text-[12px] leading-snug font-medium text-warning-foreground"
+              >
+                {AVISO_SIN_POSICIONES}
+              </p>
+            ) : (
+              <select
+                value={posicion}
+                onChange={(e) => setPosicionPropia(e.target.value)}
+                aria-label="Dónde va el bordado"
+                className="min-h-11 rounded-xl border border-input bg-card px-3 text-sm"
+              >
+                {posicionesDelErp.map((p) => (
+                  <option key={p.clave} value={p.clave}>
+                    {enMostrador(p.nombre)}
+                    {p.maxCm != null ? ` · hasta ${p.maxCm} cm` : ""}
+                  </option>
+                ))}
+              </select>
+            )}
           </label>
         )}
         {!decideElEstudio && (

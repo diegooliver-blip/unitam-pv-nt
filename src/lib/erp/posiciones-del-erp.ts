@@ -6,7 +6,6 @@ import type {
 } from "./contrato-bridge";
 import {
   armarFilaConEspecificas,
-  esFilaClasica,
   filaDeRegionDelErp,
   ORDEN_DE_FILAS,
   usosDeClave,
@@ -26,8 +25,8 @@ import { SUBLINEAS_QUE_NO_SE_BORDAN } from "@/lib/posiciones-de-la-prenda";
  * QUÉ SE TOMA DEL ERP:
  *  - Qué filas hay: cada región del ERP se traduce a su fila por el NOMBRE
  *    («Manga Izquierda» → «Manga izquierda»), con la misma lectura que la
- *    copia (`filaDeRegionDelErp`). Las cinco de siempre van aunque el ERP no
- *    las traiga, igual que hoy; las demás, solo si el ERP las trae.
+ *    copia (`filaDeRegionDelErp`). Sólo las que el ERP trae con posiciones,
+ *    también las cinco de siempre (Diego, 2026-10-08).
  *  - Las posiciones exactas («+posiciones») de cada fila: las de su región
  *    (`idRegion`), ordenadas con un criterio inyectable (por omisión
  *    `EnListado` primero, luego `num_usos`, luego el orden del ERP); la
@@ -176,9 +175,8 @@ export type FilasDelErp = {
 };
 
 /** Del payload del ERP (todas las vistas de la prenda) a las filas del mapa.
- *  `copia` son las filas de `posicionesDelMapa(sku)`: se usan solo para las
- *  cinco de siempre cuando el ERP no trae su región. Si el ERP no trae ni una
- *  región, se devuelve la copia tal cual. */
+ *  `copia` son las filas de `posicionesDelMapa(sku)`: sólo se devuelven tal
+ *  cual si el ERP no trae ni una región. */
 export function filasDelErp(
   copia: readonly PosicionDelMapa[],
   vistas: readonly VistaConPosiciones[],
@@ -208,10 +206,9 @@ export function filasDelErp(
   for (const nombre of ORDEN_DE_FILAS) {
     const lista = porFila.get(nombre);
     if (!lista || lista.length === 0) {
-      /* El ERP no trae la región: solo las cinco de siempre siguen. La trae
-       * SIN posiciones (no hay con qué encenderla): la de la copia, si hay. */
-      const base = copia.find((f) => f.nombre === nombre);
-      if (base && (esFilaClasica(nombre) || lista)) filas.push(base);
+      /* El ERP no trae la región, o la trae SIN posiciones: no hay posición
+       * del ERP que ofrecer y la fila no va, tampoco las cinco de siempre
+       * (Diego, 2026-10-08: sólo posiciones del ERP). */
       continue;
     }
     const bordables = lista.filter(seBorda);
@@ -226,7 +223,7 @@ export function filasDelErp(
     }));
     const logo = ordenadas.filter((p) => DE_LOGOTIPO.includes(p.subLin.trim()));
     const rep = logo[0] ?? ordenadas[0] ?? lista[0];
-    if (!rep && !esFilaClasica(nombre)) continue;
+    if (!rep) continue;
     const claveRep = rep ? claveCompletaDelErp(rep) : "";
     const fila = armarFilaConEspecificas(
       nombre,

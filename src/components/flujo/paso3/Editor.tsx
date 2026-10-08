@@ -11,7 +11,7 @@ import {
   Type,
   Zap,
 } from "lucide-react";
-import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
+import { AVISO_SIN_POSICIONES, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import { useMapaDelErp } from "@/lib/erp/use-mapa-del-erp";
 import { useEspaldaDeLaPrenda } from "@/lib/erp/posiciones-por-prenda";
 import { useLogotiposDelCliente } from "@/lib/erp/bridge-cliente";
@@ -174,7 +174,6 @@ export function Editor({
    * catálogo del ERP (cuello izquierdo y derecho, parte baja, costado, puño).
    * Antes eran dos listas y solo una se sabía dibujar: ver
    * `mapa-de-posiciones.ts`. */
-  const copiaDelMapa = useMemo(() => posicionesDelMapa(sku), [sku]);
   /* CON EL BRIDGE DEL ERP (v42), las partes y sus posiciones exactas salen
    * del ERP en vivo (`use-mapa-del-erp.ts`); sin bridge, la copia de siempre.
    * El encuadre en la foto es SIEMPRE el calibrado de `mapa-de-posiciones.ts`. */
@@ -192,6 +191,12 @@ export function Editor({
   const [enfocada, setEnfocada] = useState<string>(
     () =>
       (renglon && posicionesMarcadas(renglon.elecciones, renglon.sku)[0]?.clave) ??
+      /* La primera posición REAL del ERP (lado izquierdo si la prenda lo
+       * tiene); la clave corta de siempre sólo si la prenda no tiene ninguna. */
+      (
+        posicionesDelMapa(sku).find((f) => f.nombre === POSICION_DEFAULT.nombre) ??
+        posicionesDelMapa(sku)[0]
+      )?.clave ??
       POSICION_DEFAULT.clave,
   );
   /* CON VARIOS LOGOTIPOS EN LA PRENDA (2026-10-07) manda el de la posición
@@ -203,6 +208,11 @@ export function Editor({
       : (Object.values(renglon.elecciones).find((e) => e?.logo) ??
         Object.values(renglon.elecciones)[0])
     : undefined;
+  /* SÓLO POSICIONES DEL ERP para esta prenda y esta técnica (Diego,
+   * 2026-10-08; `posicionesDelMapa`). Sin catálogo, la lista va vacía y el
+   * aviso «Esta prenda no tiene posiciones dadas de alta en el ERP» lo dice. */
+  const tecnicaGuia = eleccionGuia?.tipo ?? null;
+  const copiaDelMapa = useMemo(() => posicionesDelMapa(sku, tecnicaGuia), [sku, tecnicaGuia]);
   const logoDelPedido = useMemo(() => {
     const clave = eleccionGuia?.logo?.trim();
     const delErp = clave ? logosDelCliente?.find((l) => l.clave.trim() === clave) : null;
@@ -1062,6 +1072,19 @@ export function Editor({
                 >
                   <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
                   <span>{cobertura.aviso}</span>
+                </p>
+              )}
+              {!cobertura.medidaSinVerificar && mapa.length === 0 && (
+                <p
+                  role="alert"
+                  data-testid="prenda-sin-posiciones"
+                  className="mt-2.5 flex items-start gap-2 rounded-xl border border-dashed border-[var(--tela-aviso)] bg-warning/10 px-3 py-2.5 text-[12px] leading-relaxed font-medium text-warning-foreground"
+                >
+                  <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  <span>
+                    {AVISO_SIN_POSICIONES}
+                    {tecnicaGuia ? ` No hay ninguna para ${tecnicaGuia.toLowerCase()}.` : ""}
+                  </span>
                 </p>
               )}
               <ul className="estudio-interruptores">

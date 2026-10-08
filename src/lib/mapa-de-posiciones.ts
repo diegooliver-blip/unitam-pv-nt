@@ -485,8 +485,12 @@ export function armarFilaConEspecificas(
   sku?: string,
 ): PosicionDelMapa | null {
   if (!FILAS[nombre]) return null;
+  /* Sólo posiciones del ERP (Diego, 2026-10-08): la clave de la fila es la
+   * posición real que trajo el ERP (`base`); de la clásica sólo se toma el
+   * encuadre sobre la foto. Sin posición real no hay fila. */
+  if (!base.clave) return null;
   const clasica = POSICIONES_PREVIA.find((c) => FILA_CLASICA[c.nombre] === nombre);
-  const f = armar(nombre, clasica ?? base, [], clasica, sku);
+  const f = armar(nombre, base, [], clasica, sku);
   return {
     ...f,
     especificas,
@@ -497,14 +501,39 @@ export function armarFilaConEspecificas(
 
 const cache = new Map<string, PosicionDelMapa[]>();
 
-/** Las filas que se ofrecen para ESTA prenda, en el orden de la lista. Las
- *  cinco de siempre van aunque la prenda no tenga catálogo; las demás, solo si
- *  el ERP tiene posiciones suyas para esta prenda. */
-export function posicionesDelMapa(sku: string): PosicionDelMapa[] {
-  const ya = cache.get(sku);
+/** Las sublíneas de la técnica: Impreso DTF = 05, Vinil = 09, bordado =
+ *  todas las demás (`UscPosicionesEdit.cs:583-591`). `null` = sin filtro. */
+export function sublineasDeLaTecnica(
+  tecnica: string | null | undefined,
+): ((sublinea: string) => boolean) | null {
+  if (!tecnica) return null;
+  const t = tecnica.toLowerCase();
+  if (/impres|dtf/.test(t)) return (s) => s === "05";
+  if (/vinil/.test(t)) return (s) => s === "09";
+  return (s) => !(SUBLINEAS_QUE_NO_SE_BORDAN as readonly string[]).includes(s);
+}
+
+/** Las filas que se ofrecen para ESTA prenda (y, si se da, ESTA técnica), en
+ *  el orden de la lista.
+ *
+ *  SÓLO POSICIONES DEL ERP (Diego, 2026-10-08: «que el estudio sólo ofrezca
+ *  las posiciones del ERP»). Hasta hoy las cinco de siempre iban aunque la
+ *  prenda no las tuviera, con la clave corta de `POSICIONES_PREVIA` («98»,
+ *  «NX», «EX», «U4»…), que no siempre existe en el ERP para esa prenda y
+ *  técnica, y el armado al NT la sustituía por otra. Ahora cada fila —también
+ *  las cinco de siempre— sale sólo si la prenda tiene posiciones reales en esa
+ *  región, y se enciende con la posición REAL más usada: lo que se ve es lo
+ *  que viaja al NT. De la clásica sólo queda el encuadre sobre la foto. Sin
+ *  catálogo, la lista viene vacía y la pantalla lo dice
+ *  (`posicionesDeLaPrenda(...).aviso`). */
+export function posicionesDelMapa(sku: string, tecnica?: string | null): PosicionDelMapa[] {
+  const llave = `${sku}|${tecnica ?? ""}`;
+  const ya = cache.get(llave);
   if (ya) return ya;
+  const deLaTecnica = sublineasDeLaTecnica(tecnica);
   const porFila = new Map<string, PosicionDelCatalogo[]>();
   for (const p of posicionesDeLaPrenda(sku).posiciones) {
+    if (deLaTecnica && !deLaTecnica(p.sublinea)) continue;
     const f = filaDe(p);
     if (!f) continue;
     porFila.set(f, [...(porFila.get(f) ?? []), p]);
@@ -512,28 +541,28 @@ export function posicionesDelMapa(sku: string): PosicionDelMapa[] {
   const filas: PosicionDelMapa[] = [];
   for (const nombre of ORDEN) {
     const lista = porFila.get(nombre) ?? [];
-    const clasica = POSICIONES_PREVIA.find((c) => FILA_CLASICA[c.nombre] === nombre);
-    if (clasica) {
-      filas.push(armar(nombre, clasica, lista, clasica, sku));
-      continue;
-    }
     if (lista.length === 0) continue;
-    /* Sin clave de siempre, la fila se enciende con la más usada (de las que
-     * se bordan, si hay). */
+    const clasica = POSICIONES_PREVIA.find((c) => FILA_CLASICA[c.nombre] === nombre);
+    /* La fila se enciende con la más usada (de logotipo bordado, si hay). */
     const rep = [...preferidas(lista)].sort(masUsadaPrimero)[0]!;
     filas.push(
       armar(
         nombre,
         { clave: clavePosicion(rep), descripcion: rep.descripcion, maxCm: medidaMaxima(rep) },
         lista,
-        undefined,
+        clasica,
         sku,
       ),
     );
   }
-  cache.set(sku, filas);
+  cache.set(llave, filas);
   return filas;
 }
+
+/** ¿La clave es una de las cortas de `POSICIONES_PREVIA` («98», «NX»…)? Sólo
+ *  la traen pedidos guardados antes del 2026-10-08: hay que confirmarla. */
+export const esClaveCortaDeAntes = (clave: string): boolean =>
+  POSICIONES_PREVIA.some((p) => p.clave === clave.trim().toUpperCase());
 
 let porClaveCompleta: Map<string, PosicionDelCatalogo> | null = null;
 function delCatalogo(clave: string): PosicionDelCatalogo | undefined {

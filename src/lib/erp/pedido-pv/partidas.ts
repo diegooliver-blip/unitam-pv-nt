@@ -102,7 +102,9 @@ export function posicionCompletaDe(
   posicion: string,
   modelo: string,
   tecnica: string,
-): { linea: string; sublinea: string; clave: string } | { motivo: string; tipo?: TipoDePendiente } {
+):
+  | { linea: string; sublinea: string; clave: string; confirmar?: string }
+  | { motivo: string; tipo?: TipoDePendiente } {
   const p = posicion.trim().toUpperCase();
   const larga = POSICION.exec(p);
   if (larga) return { linea: larga[1]!, sublinea: larga[2]!, clave: larga[3]! };
@@ -127,7 +129,13 @@ export function posicionCompletaDe(
      * sólo existe en 0801/0805, «NX» en 0809/0801/0210 y «EX» en 0801/0805
      * (pvuPosicionPrenda, SELECT del 2026-10-08). Se traduce al encuadre que la
      * vendedora eligió, en el catálogo real de la prenda y de la técnica: la
-     * más usada (num_usos), y en empate la de clave menor. */
+     * más usada (num_usos), y en empate la de clave menor.
+     *
+     * SÓLO RESPALDO DE DATOS VIEJOS (Diego, 2026-10-08): desde ese día el
+     * estudio ofrece sólo posiciones del ERP y guarda la clave completa; una
+     * clave corta sólo llega en un pedido guardado antes. La traducción ya no
+     * se aplica en silencio: viaja como sugerencia y el cierre la marca como
+     * pendiente de captura («Confirma la posición: …»). */
     const previa = POSICIONES_PREVIA.find((x) => x.clave === p);
     if (previa) {
       const sub = subDeTecnica ?? ["01", "03"];
@@ -146,7 +154,16 @@ export function posicionCompletaDe(
           clavePosicion(x).localeCompare(clavePosicion(y)),
       );
       const c = equivalentes[0];
-      if (c) return { linea: c.linea, sublinea: c.sublinea, clave: c.clave };
+      if (c)
+        return {
+          linea: c.linea,
+          sublinea: c.sublinea,
+          clave: c.clave,
+          confirmar:
+            `Confirma la posición: ${enMostrador(previa.nombre)} se guardó con la clave de antes «${p}»; ` +
+            `en esta prenda (${modelo}) con «${tecnica}» la del ERP es ${clavePosicion(c)} ` +
+            `(${c.descripcion.replace(/\s+/g, " ").trim().toLowerCase()}). Vuelve a elegirla en el paso 3`,
+        };
     }
     const nombre = previa ? `${enMostrador(previa.nombre)} (${p})` : p;
     return {
@@ -247,6 +264,7 @@ export function seccionPartidas(
       const pos = posicionCompletaDe(b.posicion, rc.modelo, b.tipo);
       const partes = "motivo" in pos ? null : pos;
       if ("motivo" in pos) falta("pvPedKitLog.cve_posic", pos.motivo, pos.tipo);
+      else if (pos.confirmar) falta("pvPedKitLog.cve_posic", pos.confirmar, "captura");
       const listaKit = listaDelErp(par?.listaBordado ?? rc.lista);
       const precio = delServidor ? r2(delServidor.precioUnitario) : null;
       if (precio == null)

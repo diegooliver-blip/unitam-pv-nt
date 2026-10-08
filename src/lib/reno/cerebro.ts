@@ -7,7 +7,15 @@ import { contextoDePlataforma } from "@/server/plataforma/contexto";
 import { validarCon } from "@/server/plataforma/errores";
 import { PRENDAS, precioPrenda, rangoPrenda, type Lista } from "@/lib/catalogo-oficial";
 import { buscarPrendas, extraer } from "@/lib/reno";
-import { POSICIONES_PREVIA, cmDeTamano, precioBordado } from "@/lib/bordado";
+import { cmDeTamano, enMostrador, precioBordado } from "@/lib/bordado";
+import { nombreDePosicion, posicionDeClave, posicionesDelMapa } from "@/lib/mapa-de-posiciones";
+import { AVISO_SIN_POSICIONES } from "@/lib/posiciones-de-la-prenda";
+
+/* SÓLO POSICIONES DEL ERP (Diego, 2026-10-08): RENO propone y entiende las
+ * posiciones reales de la prenda de la partida, no las cinco claves cortas de
+ * `POSICIONES_PREVIA`. Sin catálogo de la prenda, no hay posición que ofrecer. */
+const posicionesDeLaPartida = (modelo: string | undefined) =>
+  modelo ? posicionesDelMapa(modelo) : [];
 import { formatoMXN, listaValida } from "@/lib/precios";
 import { calcularTotales, piezasDe, type Opciones, type Partida } from "@/lib/calculo";
 import { conPreciosOficiales, validarPedido } from "@/lib/reno/validacion";
@@ -205,16 +213,15 @@ function resumenPedido(ctx: Contexto) {
           bordados: Object.entries(r.elecciones)
             .filter(([, e]) => e.logo || e.texto.texto.trim())
             .map(([clave, e]) => {
-              const pos = POSICIONES_PREVIA.find((x) => x.clave === clave);
               return {
                 posicionClave: clave,
-                posicion: pos?.nombre ?? clave,
+                posicion: enMostrador(nombreDePosicion(clave, p.modelo)),
+                cm: cmDeTamano(posicionDeClave(clave, p.modelo), e.tamano),
                 logo: e.logo,
                 logoNombre: e.logoNombre,
                 texto: e.texto.texto,
                 tipo: e.tipo,
                 tamano: e.tamano,
-                cm: pos ? cmDeTamano(pos, e.tamano) : null,
                 precioUnitario: precioBordado(e.tipo, e.tamano, lista),
               };
             }),
@@ -240,11 +247,18 @@ function resumenPedido(ctx: Contexto) {
         })),
       };
     })(),
-    posicionesDisponibles: POSICIONES_PREVIA.map((p) => ({
-      clave: p.clave,
-      nombre: p.nombre,
-      maxCm: p.maxCm,
-    })),
+    posicionesDisponibles: ctx.partidas.map((p) => {
+      const filas = posicionesDeLaPartida(p.modelo);
+      return {
+        partidaId: p.id,
+        posiciones: filas.map((f) => ({
+          clave: f.clave,
+          nombre: enMostrador(f.nombre),
+          maxCm: f.maxCm,
+        })),
+        ...(filas.length === 0 ? { aviso: AVISO_SIN_POSICIONES } : {}),
+      };
+    }),
   };
 }
 
@@ -273,22 +287,30 @@ function cotizarEscenarios(a: Json, ctx: Contexto) {
 
 /* ── Traducción de tool_calls de escritura a acciones del chatbox ─────────── */
 
-const clavePos = (nombreOClave: string): string => {
+/** Nombre o clave → la clave REAL del ERP en las filas de esa prenda;
+ *  `null` si la prenda no la tiene. */
+const clavePos = (
+  nombreOClave: string,
+  filas: ReturnType<typeof posicionesDeLaPartida>,
+): string | null => {
   const t = nombreOClave.toLowerCase();
+  const nombresDe = (f: (typeof filas)[number]) => [f.nombre, enMostrador(f.nombre)];
   return (
-    POSICIONES_PREVIA.find((p) => p.clave === nombreOClave)?.clave ??
-    POSICIONES_PREVIA.find((p) => p.nombre.toLowerCase() === t)?.clave ??
-    POSICIONES_PREVIA.find((p) => t.includes(p.nombre.toLowerCase().split(" ")[0] ?? ""))?.clave ??
-    nombreOClave
+    filas.find((f) => f.claves.includes(nombreOClave))?.clave ??
+    filas.find((f) => nombresDe(f).some((n) => n.toLowerCase() === t))?.clave ??
+    filas.find((f) => nombresDe(f).some((n) => t.includes(n.toLowerCase().split(" ")[0] ?? "")))
+      ?.clave ??
+    null
   );
 };
 
 function aAccion(nombre: string, a: Json, ctx: Contexto): AccionPropuesta | null {
-  const posiciones = (Array.isArray(a["posiciones"]) ? (a["posiciones"] as unknown[]) : [])
-    .map((x) => clavePos(String(x)))
-    .filter((c) => POSICIONES_PREVIA.some((p) => p.clave === c));
   const partidaId = String(a["partidaId"] ?? ctx.partidas[ctx.partidas.length - 1]?.id ?? "");
   const partida = ctx.partidas.find((p) => p.id === partidaId);
+  const filas = posicionesDeLaPartida(partida?.modelo);
+  const posiciones = (Array.isArray(a["posiciones"]) ? (a["posiciones"] as unknown[]) : [])
+    .map((x) => clavePos(String(x), filas))
+    .filter((c): c is string => c != null);
 
   switch (nombre) {
     case "editar_bordado": {
@@ -306,7 +328,8 @@ function aAccion(nombre: string, a: Json, ctx: Contexto): AccionPropuesta | null
       return {
         tipo: "aplicar",
         logo: { clave, nombre: nombreDeLogo(clave, String(a["logoNombre"] ?? "")), arte: 1 },
-        posiciones: posiciones.length > 0 ? posiciones : [POSICIONES_PREVIA[0]!.clave],
+        /* Sin posición dicha: la primera real de la prenda; sin catálogo, ninguna. */
+        posiciones: posiciones.length > 0 ? posiciones : filas.slice(0, 1).map((f) => f.clave),
         tamano: tam === "grande" ? "grande" : tam === "mediano" ? "mediano" : "chico",
         tipoLogo: String(a["tipo"] ?? "Bordado") || "Bordado",
       };
@@ -314,7 +337,7 @@ function aAccion(nombre: string, a: Json, ctx: Contexto): AccionPropuesta | null
     case "quitar_logo": {
       if (!partida || posiciones.length === 0) return null;
       const nombres = posiciones
-        .map((c) => POSICIONES_PREVIA.find((p) => p.clave === c)?.nombre.toLowerCase() ?? c)
+        .map((c) => enMostrador(nombreDePosicion(c, partida.modelo)).toLowerCase())
         .join(", ");
       return {
         tipo: "aprobar",
@@ -463,8 +486,7 @@ export async function turno(
             const bordados = Object.entries(r.elecciones)
               .filter(([, e]) => e.logo || e.texto.texto.trim())
               .map(([c, e]) => {
-                const pos = POSICIONES_PREVIA.find((x) => x.clave === c);
-                return `${e.texto.texto || nombreDeLogo(e.logo, e.logoNombre)} en ${pos?.nombre ?? c} (clave ${c}, ${e.tipo} ${e.tamano})`;
+                return `${e.texto.texto || nombreDeLogo(e.logo, e.logoNombre)} en ${enMostrador(nombreDePosicion(c, p.modelo))} (clave ${c}, ${e.tipo} ${e.tamano})`;
               });
             return `    ${r.cantidad} talla ${r.talla} a ${formatoMXN(r.precio)}${r.recorte ? " (manga recortada)" : ""}${bordados.length > 0 ? `; bordados: ${bordados.join(" + ")}` : "; sin bordado"}`;
           })
@@ -473,10 +495,18 @@ export async function turno(
       })
       .join("\n");
 
-    const posiciones = POSICIONES_PREVIA.map(
-      (x) =>
-        `  ${x.clave} · ${x.nombre}${x.maxCm != null ? ` · hasta ${x.maxCm} cm` : " · medida pendiente"}`,
-    ).join("\n");
+    const posiciones = ctx.partidas
+      .map((p) => {
+        const filas = posicionesDeLaPartida(p.modelo);
+        if (filas.length === 0) return `  partidaId ${p.id} · ${AVISO_SIN_POSICIONES}`;
+        return filas
+          .map(
+            (x) =>
+              `  partidaId ${p.id} · ${x.clave} · ${enMostrador(x.nombre)}${x.maxCm != null ? ` · hasta ${x.maxCm} cm` : " · medida pendiente"}`,
+          )
+          .join("\n");
+      })
+      .join("\n");
 
     const situacion = [
       /* Se le dice a RENO si el cliente viene de la base porque de eso depende

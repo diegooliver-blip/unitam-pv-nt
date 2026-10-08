@@ -6,7 +6,7 @@ import {
   rangoPrenda,
   TIPOS_LOGO,
 } from "@/lib/catalogo-oficial";
-import { CARGO_DIGITALIZACION, POSICIONES_PREVIA, precioBordado } from "@/lib/bordado";
+import { CARGO_DIGITALIZACION, precioBordado } from "@/lib/bordado";
 import { SIN_COSTO_POR_AHORA } from "@/lib/calculo";
 import { logoDelCargo, type Digitalizacion } from "@/lib/digitalizacion";
 
@@ -304,9 +304,11 @@ export const SITUACIONES: Situacion[] = [
     prueba: /(cuantos logos|varios logos|mas de un logo|en cuantas partes|cuantas posiciones)/,
     responder: () => ({
       texto:
-        `En el flujo rápido hay ${POSICIONES_PREVIA.length} posiciones —${POSICIONES_PREVIA.map((p) => p.nombre.toLowerCase()).join(", ")}— ` +
-        `y se pueden usar varias en la misma prenda. Cada posición se cobra aparte, por prenda. El catálogo real ` +
-        `tiene 131 posiciones; las demás se capturan en el detalle del paso 3.`,
+        /* Sólo posiciones del ERP (Diego, 2026-10-08): cuáles hay depende de
+         * la prenda y la técnica; no se recitan las cinco genéricas. */
+        `Las posiciones son las que la prenda tiene dadas de alta en el ERP para esa técnica; ` +
+        `en el paso 3 se ven todas las de la prenda elegida. Se pueden usar varias en la misma ` +
+        `prenda y cada posición se cobra aparte, por prenda.`,
       chips: ["Ver sus logotipos", "¿Cuánto cuesta cada bordado?"],
     }),
   },

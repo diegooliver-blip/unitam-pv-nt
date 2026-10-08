@@ -318,6 +318,21 @@ for (const corta of ["98", "NX", "EX", "U4"]) {
     !("motivo" in r) && r.linea === "08" && ["01", "03"].includes(r.sublinea),
     JSON.stringify(r),
   );
+  /* Diego, 2026-10-08: la traducción es respaldo de datos viejos, no se
+   * aplica en silencio: pide confirmar la posición. */
+  comprobar(
+    `«${corta}» traducida pide «Confirma la posición: …»`,
+    !("motivo" in r) && /^Confirma la posición: /.test(r.confirmar ?? ""),
+    JSON.stringify(r),
+  );
+}
+{
+  const r = posicionCompletaDe("0803P5", "BLCG00DA27", "Bordado");
+  comprobar(
+    "una clave completa del ERP viaja tal cual, sin pedir confirmación",
+    !("motivo" in r) && r.confirmar === undefined && r.clave === "P5",
+    JSON.stringify(r),
+  );
 }
 {
   const r = posicionCompletaDe("NX", "BLCG00DA27", "Impreso");

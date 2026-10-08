@@ -77,6 +77,9 @@ export const SUBLINEAS_QUE_NO_SE_BORDAN = ["05", "09"] as const;
  *  logotipo de esta técnica lleve al menos una posición de clase PT_GORRA. */
 export const TECNICA_GORRA = 5;
 
+/** Lo que ve la colaboradora cuando la prenda no tiene catálogo de posiciones. */
+export const AVISO_SIN_POSICIONES = "Esta prenda no tiene posiciones dadas de alta en el ERP.";
+
 /** Qué posiciones admite esta prenda, dicho con todas sus letras.
  *
  *  `sku` es el SKU real de la partida, no un genérico ni un modelo de
@@ -105,7 +108,10 @@ export function posicionesDeLaPrenda(
       generico,
       clase,
       descripcion,
+      /* «Esta prenda no tiene posiciones dadas de alta en el ERP» (Diego,
+       * 2026-10-08): el estudio ya no ofrece genéricas en su lugar. */
       aviso:
+        `${AVISO_SIN_POSICIONES} ` +
         `El catálogo de posiciones del ERP no tiene posiciones para ${descripcion ?? `el modelo ${generico || "(sin SKU)"}`}` +
         ` (volcado de pvuPosicionPrenda, 2026-10-02: ${coberturaDePosiciones().prendasConPosiciones} de ` +
         `${coberturaDePosiciones().prendasTotales} prendas cubiertas). ` +

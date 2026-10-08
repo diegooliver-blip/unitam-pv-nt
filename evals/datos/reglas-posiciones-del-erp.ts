@@ -15,6 +15,9 @@ import {
 } from "@/lib/erp/posiciones-del-erp";
 import { posicionesDelMapa } from "@/lib/mapa-de-posiciones";
 import { PRENDAS } from "@/lib/catalogo-oficial";
+import { POSICIONES_PREVIA } from "@/lib/bordado";
+import { clavePosicion } from "@/lib/ajuste-logo";
+import { AVISO_SIN_POSICIONES, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 
 /* Las filas de «¿Dónde va?» desde el ERP (v42), contra el RECORTE REAL de
  * Spu_RegionesPrendaPosic_Sel de la camisa tipo 13 (PT_CAMISA): regiones 61
@@ -79,16 +82,19 @@ const copia = posicionesDelMapa(camisa.sku);
 const { filas, regionesSinFila } = filasDelErp(copia, [{ vista: frente, datos }], "30");
 const nombres = filas.map((f) => f.nombre);
 comprobar(
-  "las regiones del ERP se traducen a filas por nombre",
-  nombres.includes("Manga derecha") && nombres.includes("Manga izquierda"),
+  "las regiones del ERP con posiciones se traducen a filas por nombre",
+  nombres.includes("Manga derecha"),
   nombres.join(", "),
 );
 comprobar("ninguna región quedó sin fila", regionesSinFila.length === 0, regionesSinFila.join(","));
 comprobar(
-  "las cinco de siempre siguen aunque el ERP no las traiga",
-  ["Pecho izquierdo", "Pecho derecho", "Frente centrado", "Espalda"].every((n) =>
-    nombres.includes(n),
+  /* Diego, 2026-10-08: sólo posiciones del ERP; las cinco de siempre ya no
+   * van si el ERP no las trae para esta prenda y técnica. */
+  "las cinco de siempre NO van si el ERP no las trae",
+  ["Pecho izquierdo", "Pecho derecho", "Frente centrado", "Espalda"].every(
+    (n) => !nombres.includes(n),
   ),
+  nombres.join(", "),
 );
 const sinErp = copia
   .filter(
@@ -116,9 +122,9 @@ comprobar(
   manga.especificas.map((e) => e.clave).join(","),
 );
 comprobar(
-  "la manga derecha conserva su clave de siempre y su encuadre",
-  manga.clave === copia.find((f) => f.nombre === "Manga derecha")!.clave &&
-    manga.xPct === copia.find((f) => f.nombre === "Manga derecha")!.xPct,
+  "la manga derecha se enciende con la posición REAL del ERP y conserva su encuadre",
+  manga.clave === "0803P5" && manga.xPct === 10,
+  `${manga.clave} x=${manga.xPct}`,
 );
 comprobar(
   "las claves del ERP encienden la fila",
@@ -126,13 +132,52 @@ comprobar(
 );
 const mangaIzq = filas.find((f) => f.nombre === "Manga izquierda")!;
 comprobar(
-  "una región del ERP sin posiciones en el recorte se queda con la fila de la copia",
-  mangaIzq != null && mangaIzq === copia.find((f) => f.nombre === "Manga izquierda"),
+  "una región del ERP sin posiciones no se ofrece (no hay posición que viaje al NT)",
+  mangaIzq == null,
 );
 comprobar(
   "las coordenadas no vienen del ERP (left 405 / top 90 no aparecen)",
   filas.every((f) => f.xPct <= 100 && f.yPct <= 100),
 );
+
+/* SÓLO POSICIONES DEL ERP EN LA COPIA (Diego, 2026-10-08): ninguna fila del
+ * mapa lleva una clave corta de POSICIONES_PREVIA; cada clave es una posición
+ * real de ESA prenda; la prenda sin catálogo no ofrece ninguna. */
+{
+  const conCatalogo = PRENDAS.filter((p) => posicionesDeLaPrenda(p.sku).posiciones.length > 0);
+  const cortas = new Set(POSICIONES_PREVIA.map((p) => p.clave));
+  const malas: string[] = [];
+  for (const p of conCatalogo.slice(0, 120)) {
+    const propias = new Set(posicionesDeLaPrenda(p.sku).posiciones.map(clavePosicion));
+    for (const f of posicionesDelMapa(p.sku))
+      if (cortas.has(f.clave) || !propias.has(f.clave))
+        malas.push(`${p.sku}:${f.nombre}=${f.clave}`);
+  }
+  comprobar(
+    "toda fila de la copia se enciende con una posición real de la prenda",
+    malas.length === 0,
+    malas.slice(0, 5).join(", "),
+  );
+  const sinCatalogo = PRENDAS.find((p) => posicionesDeLaPrenda(p.sku).posiciones.length === 0);
+  comprobar(
+    "prenda sin catálogo: lista vacía y aviso «Esta prenda no tiene posiciones dadas de alta en el ERP»",
+    sinCatalogo != null &&
+      posicionesDelMapa(sinCatalogo.sku).length === 0 &&
+      (posicionesDeLaPrenda(sinCatalogo.sku).aviso ?? "").startsWith(AVISO_SIN_POSICIONES),
+    sinCatalogo?.sku ?? "(todas tienen)",
+  );
+  const conImpreso = conCatalogo.find((p) =>
+    posicionesDeLaPrenda(p.sku).posiciones.some((x) => x.sublinea === "05"),
+  );
+  if (conImpreso) {
+    const imp = posicionesDelMapa(conImpreso.sku, "Impreso");
+    comprobar(
+      "con técnica Impreso sólo se ofrecen posiciones de la sublínea 05",
+      imp.length > 0 && imp.every((f) => f.clave.slice(2, 4) === "05"),
+      imp.map((f) => f.clave).join(","),
+    );
+  }
+}
 
 /* Sin regiones del ERP: la copia intacta. */
 const vacio = filasDelErp(copia, [

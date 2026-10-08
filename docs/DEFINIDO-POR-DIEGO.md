@@ -401,3 +401,17 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   los MISMOS campos (`DatosDelAltaNt`) para capturarlo ahí; guarda con `setEleccion` en todas las
   tallas y prendas con ese logo y el plan se recalcula. El texto técnico va plegado en «Detalle
   para Sistemas». `cierre/DatosDelAltaEnElCierre.tsx`, `PlanAlPuntoDeVenta.tsx`.
+
+- **2026-10-08 · El estudio sólo ofrece las posiciones del ERP.** Toda lista de «¿Dónde va?»
+  (paso 3 `Editor.tsx`/`Logo.tsx`, el selector de `AjustarLogotipo.tsx` y las posiciones que
+  RENO ofrece y entiende) sale de las posiciones dadas de alta en el ERP para ESA prenda y ESA
+  técnica (`posicionesDelMapa(sku, tecnica)` en `src/lib/mapa-de-posiciones.ts`; en vivo,
+  `filasDelErp`). Cada fila —también pecho, espalda y manga— se enciende con la posición REAL
+  más usada; la clave corta de `POSICIONES_PREVIA` («98», «NX», «EX», «U4»…) ya no se ofrece
+  ni se guarda: lo que ve la colaboradora es lo que viaja al NT. Sin catálogo para la prenda (o
+  la técnica): lista vacía y el aviso «Esta prenda no tiene posiciones dadas de alta en el
+  ERP». Pedidos guardados antes con clave corta: la traducción por encuadre (600a6e8) queda
+  sólo como respaldo y el cierre la marca pendiente de captura «Confirma la posición: …»
+  (`posicionCompletaDe`, `pedido-pv/partidas.ts`). Siguen vigentes «Espalda» en una sola fila y
+  las posiciones sin medida seleccionables. Evals `reglas-posiciones-del-erp.ts` y
+  `reglas-pedido-pv-partidas.ts`.
