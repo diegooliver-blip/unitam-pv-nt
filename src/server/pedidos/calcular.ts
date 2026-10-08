@@ -233,7 +233,7 @@ export function calcularPedido(
     );
   if (partidas.some((p) => p.express || p.renglones.some((r) => r.recorte)))
     avisos.push(
-      "El cargo express y el recorte de manga son montos de demostración, sin fuente de UNITAM.",
+      "El express y el recorte de manga se anotan para producción, sin costo por ahora (no hay artículo en el ERP).",
     );
 
   const montos: MontosCalculados = {

@@ -162,7 +162,8 @@ export function DocumentoPedido({
                   )}
                   {cargosDe(p).map((c) => (
                     <span key={c.concepto} className="hoja-chico hoja-bloque">
-                      {c.concepto} {formatoMXN(c.monto)}
+                      {c.concepto}
+                      {c.monto > 0 ? ` ${formatoMXN(c.monto)}` : ""}
                       {c.demo && <MarcaDemo que={c.concepto} />}
                     </span>
                   ))}

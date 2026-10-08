@@ -276,7 +276,10 @@ export function armarAltaDelLogotipo(e: EntradaDelAlta): AltaDeLogotipoNT {
     agente: conValor(AGENTE_FIJO),
     ancho: conValor(medida ? cmDelErp(e.anchoCm!) : ""),
     alto: conValor(medida ? cmDelErp(e.altoCm!) : ""),
-    ...telaDelAlta(e.tipo, e.modeloDeLaPrenda ?? ""),
+    /* La tela que la cajera CONFIRMÓ (paso 3 o /logotipo) ya no es pendiente. */
+    ...(e.tela
+      ? { cve_tipotela: conValor(e.tela.cve_tipotela), art: conValor(e.tela.art) }
+      : telaDelAlta(e.tipo, e.modeloDeLaPrenda ?? "")),
     num_hilos: conValor(String(e.hilos.length)),
     qgenera: qgeneraDe(),
     observacion: conValor((e.observacion ?? "").trim()),

@@ -6,13 +6,8 @@ import {
   rangoPrenda,
   TIPOS_LOGO,
 } from "@/lib/catalogo-oficial";
-import {
-  CARGO_DIGITALIZACION,
-  CARGO_EXPRESS,
-  POSICIONES_PREVIA,
-  precioBordado,
-} from "@/lib/bordado";
-import { CARGO_RECORTE_MANGA } from "@/lib/calculo";
+import { CARGO_DIGITALIZACION, POSICIONES_PREVIA, precioBordado } from "@/lib/bordado";
+import { SIN_COSTO_POR_AHORA } from "@/lib/calculo";
 import { logoDelCargo, type Digitalizacion } from "@/lib/digitalizacion";
 
 /* Las situaciones del mostrador.
@@ -219,9 +214,8 @@ export const SITUACIONES: Situacion[] = [
         `${formatoMXN(CARGO_DIGITALIZACION)} + IVA una sola vez por logotipo, técnica y tamaño en todo el ` +
         `pedido, no por prenda —un logotipo del catálogo en su misma técnica y tamaño no la paga; un arte ` +
         `nuevo o un cambio de técnica (también de bordado a estampado) sí, y un cambio de tamaño lo confirma ` +
-        `Diseño—, recorte de manga ${formatoMXN(CARGO_RECORTE_MANGA)} por pieza, y bordado ` +
-        `express ${formatoMXN(CARGO_EXPRESS)} por partida. El express está acordado con el negocio pero no ` +
-        `aparece en la lista oficial, así que va declarado como pendiente de confirmar.` +
+        `Diseño—. El recorte de manga y el bordado express se anotan para producción, pero por ahora ` +
+        `van ${SIN_COSTO_POR_AHORA}: todavía no existe su artículo en el ERP.` +
         (c.conPartidas && !c.cargos ? " Puedo decirte cuáles trae este pedido." : ""),
       chips: ["¿Cuánto es el total?", "Ver el desglose"],
     }),
@@ -347,7 +341,7 @@ export const SITUACIONES: Situacion[] = [
     responder: (c) => ({
       texto:
         `Los tiempos de producción no los tengo confirmados por UNITAM, así que no te voy a dar una fecha. ` +
-        `Lo que sí existe es el bordado express, ${formatoMXN(CARGO_EXPRESS)} por partida` +
+        `Lo que sí existe es el bordado express, ${SIN_COSTO_POR_AHORA}` +
         (c.partidaId ? ", y te lo puedo activar en este pedido" : "") +
         `. La fecha te la confirma tu asesor.`,
       chips: c.partidaId ? ["Actívalo express", "Llamar a un asesor"] : ["Llamar a un asesor"],
@@ -359,8 +353,8 @@ export const SITUACIONES: Situacion[] = [
     cuando: (c) => c.partidaId != null,
     responder: (c) => ({
       texto:
-        `Va, marco la partida como express: ${formatoMXN(CARGO_EXPRESS)} más. Ese monto está acordado con el ` +
-        `negocio pero no viene en la lista oficial, así que queda declarado como pendiente de confirmar. ` +
+        `Va, marco la partida como express, ${SIN_COSTO_POR_AHORA}: se anota para producción y no suma ` +
+        `al total mientras no exista su artículo en el ERP. ` +
         `El plazo lo confirma tu asesor.`,
       accion: { tipo: "express", partidaId: c.partidaId!, activo: true },
       chips: ["¿Cuánto es el total?"],
@@ -438,8 +432,8 @@ export const SITUACIONES: Situacion[] = [
     responder: (c, t) => {
       const corta = /corta|recort/.test(t);
       const texto = corta
-        ? `Va: manga corta. Si la prenda es de manga larga, recortarla lleva mano de obra, ` +
-          `${formatoMXN(CARGO_RECORTE_MANGA)} por pieza, y así queda declarado en el desglose.`
+        ? `Va: manga corta. Si la prenda es de manga larga, el recorte se anota ` +
+          `para producción, ${SIN_COSTO_POR_AHORA}, y así queda declarado en el desglose.`
         : "Va: manga larga, tal como viene de fábrica.";
       const chips = ["¿Cuánto es el total?"];
       if (!c.partidaId) return { texto, chips };

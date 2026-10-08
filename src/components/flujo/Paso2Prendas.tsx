@@ -46,13 +46,8 @@ import {
 } from "@/lib/erp/restricciones-catalogo";
 import { descripcionBreve, nombreDeFamilia } from "@/lib/descripcion-breve";
 import { useCarretes } from "./useCarretes";
-import {
-  CARGO_RECORTE_MANGA,
-  piezasDe,
-  usePedido,
-  type Manga,
-  type RenglonTalla,
-} from "@/lib/pedido-erp";
+import { SIN_COSTO_POR_AHORA } from "@/lib/calculo";
+import { piezasDe, usePedido, type Manga, type RenglonTalla } from "@/lib/pedido-erp";
 
 const ORDEN = new Map<string, number>(TALLAS.map((t) => [t.codigo as string, t.orden]));
 const ETIQUETA = new Map<string, string>(
@@ -651,7 +646,7 @@ function FichaPrenda({
   const piezasRecorte = marcadas
     .filter((s) => esLarga && (manga[s.sku] ?? "Original") === "Corta")
     .reduce((a, s) => a + (cant[s.sku] ?? 0), 0);
-  const costoRecorte = piezasRecorte * CARGO_RECORTE_MANGA;
+  const costoRecorte = 0; // Diego 2026-10-08: el recorte de manga no se cobra por ahora
   const piezasContadas = useContador(piezas);
 
   const renglones = (): RenglonTalla[] =>
@@ -1018,8 +1013,8 @@ function FichaPrenda({
                             )}
                             {m === "Corta" && (
                               <span className="inline-flex items-center gap-1 text-[10px] font-bold text-warning-foreground">
-                                <Scissors className="size-3" />+{formatoMXN(CARGO_RECORTE_MANGA)} ×
-                                pza
+                                <Scissors className="size-3" />
+                                {SIN_COSTO_POR_AHORA}
                               </span>
                             )}
                           </div>
