@@ -15,6 +15,7 @@ import { cargosDeDigitalizacion } from "@/lib/digitalizacion";
 import { presentacionDeCobro } from "@/lib/presentacion-de-cobro";
 import { RenglonesDePrenda } from "./NotaDeCobro";
 import { LogotiposPorPrenda } from "./LogotiposPorPrenda";
+import { DatosDelAltaDeLaPartida } from "./DatosDelAltaEnElCierre";
 
 /* EL PEDIDO DEL CIERRE, EDITABLE EN SU LUGAR (Diego, 2026-10-06 — bloqueado en
  * docs/DEFINIDO-POR-DIEGO.md). Cada prenda trae desplegadas sus opciones como
@@ -130,6 +131,7 @@ export function DesglosePartidas({
                   onPersonalizar={onIrBordado ? (id: string) => onIrBordado(id) : undefined}
                 />
                 <LogotiposPorPrenda partida={p} />
+                <DatosDelAltaDeLaPartida partida={p} />
               </div>
             )}
 

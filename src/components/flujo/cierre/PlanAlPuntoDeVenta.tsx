@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { usePedido } from "@/lib/pedido-erp";
-import { altasDeLasPartidas, planDelEnvio, textoJsonDelPlan } from "@/lib/erp/plan-json";
+import {
+  altasDeLasPartidas,
+  logosNuevosDelPedido,
+  planDelEnvio,
+  textoJsonDelPlan,
+} from "@/lib/erp/plan-json";
+import { DatosDelAltaEnElCierre, faltasDelAlta } from "./DatosDelAltaEnElCierre";
 import { tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
 import type { ExtrasPedidoPv } from "@/lib/erp/pedido-pv/armar";
 import type { TipoDePendiente } from "@/lib/erp/pedido-pv/tipos";
@@ -186,11 +192,15 @@ export function PlanDelPedido() {
               >
                 <p className="font-bold text-foreground">{titulo}</p>
                 <p className="text-muted-foreground">{nota}</p>
-                <ul className="mt-1 list-disc space-y-1 pl-4 text-foreground">
-                  {plan.envio.porTipo[tipo].map((p) => (
-                    <li key={p}>{p}</li>
-                  ))}
-                </ul>
+                {tipo === "captura" ? (
+                  <FaltaCapturar captura={plan.envio.porTipo.captura} />
+                ) : (
+                  <ul className="mt-1 list-disc space-y-1 pl-4 text-foreground">
+                    {plan.envio.porTipo[tipo].map((p) => (
+                      <li key={p}>{p}</li>
+                    ))}
+                  </ul>
+                )}
               </div>
             ) : null,
           )}
@@ -203,5 +213,48 @@ export function PlanDelPedido() {
         {json}
       </pre>
     </div>
+  );
+}
+
+/** «FALTA CAPTURAR» EN PALABRAS DE MOSTRADOR (Diego, 2026-10-08): por cada
+ *  logo nuevo, lo que le falta y sus campos para capturarlo AQUÍ; el plan se
+ *  recalcula al guardar y el pendiente se va. El texto técnico
+ *  (`pvcatlogotipos[i].campo — motivo`) queda plegado para Sistemas. */
+function FaltaCapturar({ captura }: { captura: readonly string[] }) {
+  const { partidas } = usePedido();
+  const logos = useMemo(() => logosNuevosDelPedido(partidas), [partidas]);
+  const { porLogo, resto } = faltasDelAlta(captura);
+  return (
+    <>
+      {porLogo.size > 0 && (
+        <ul className="mt-2 space-y-2" data-testid="altas-por-capturar">
+          {[...porLogo].map(([i, faltas]) =>
+            logos[i] ? (
+              <DatosDelAltaEnElCierre
+                key={logos[i].llave}
+                numero={i + 1}
+                logo={logos[i]}
+                faltas={faltas}
+              />
+            ) : null,
+          )}
+        </ul>
+      )}
+      {resto.length > 0 && (
+        <ul className="mt-1 list-disc space-y-1 pl-4 text-foreground">
+          {resto.map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ul>
+      )}
+      <details className="mt-2" data-testid="detalle-para-sistemas">
+        <summary className="cursor-pointer text-muted-foreground">Detalle para Sistemas</summary>
+        <ul className="mt-1 list-disc space-y-1 pl-4 text-foreground">
+          {captura.map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ul>
+      </details>
+    </>
   );
 }

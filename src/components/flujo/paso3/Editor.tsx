@@ -94,6 +94,7 @@ import { useDigitalizaciones } from "./digitalizaciones-del-pedido";
 import { ClaveDeLogo } from "./ClaveDeLogo";
 import { GuiasDeLaPrenda } from "./GuiasDeLaPrenda";
 import { DatosDelAltaNt } from "./DatosDelAltaNt";
+import { descripcionSugerida } from "@/lib/erp/sugerir-tela-de-muestra";
 import { tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
 import { cargoEnLaPosicion } from "@/lib/digitalizacion";
 
@@ -359,6 +360,28 @@ export function Editor({
     const u = arteDeEleccion(e);
     return u ? (proporciones[u] ?? null) : null;
   };
+
+  /* LA DESCRIPCIÓN SUGERIDA SE GUARDA (Diego, 2026-10-08): en cuanto hay un
+   * arte del cliente sin descripción (`undefined`: nadie la ha tocado), se
+   * escribe el nombre del cliente en mayúsculas en TODAS sus tallas, aunque no
+   * se abra el sub-paso «Logotipo». Borrarla a mano (`""`) no la vuelve a
+   * llenar. La tela NO: sigue esperando «Confirmar». */
+  const sinDescripcion = partida.renglones
+    .flatMap((r) =>
+      Object.entries(r.elecciones)
+        .filter(([, e]) => e.arteDelCliente && e.modo === "imagen" && e.descripcion === undefined)
+        .map(([clave]) => `${r.sku} ${clave}`),
+    )
+    .join("|");
+  useEffect(() => {
+    const d = descripcionSugerida(encabezado.cliente);
+    if (!d || !sinDescripcion) return;
+    for (const k of sinDescripcion.split("|")) {
+      const [sku, clave] = k.split(" ");
+      if (sku && clave) setEleccion(partida.id, sku, clave, { descripcion: d }, true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sinDescripcion, encabezado.cliente]);
 
   /* «MISMO LOGOTIPO EN TODAS LAS POSICIONES». Encendido, lo que lleva la
    * posición enfocada se copia a las demás marcadas —cada una con su tamaño y

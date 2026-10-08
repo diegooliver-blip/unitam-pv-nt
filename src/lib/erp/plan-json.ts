@@ -6,7 +6,7 @@ import {
 } from "@/lib/alta-nt/armar";
 import { armarPedidoPv, pendienteEnClaro, type ExtrasPedidoPv } from "@/lib/erp/pedido-pv/armar";
 import type { JsonPedidoPv, TipoDePendiente } from "@/lib/erp/pedido-pv/tipos";
-import { bordadosDeRenglon, type Encabezado, type Partida } from "@/lib/calculo";
+import { bordadosDeRenglon, type Eleccion, type Encabezado, type Partida } from "@/lib/calculo";
 import type { TipoLogotipo } from "@/lib/logo-compilador";
 import { arteAlNtDe } from "@/lib/imagen-al-nt";
 import { esMostrador } from "@/lib/sat";
@@ -105,52 +105,70 @@ export type EntradaDelPlan = {
  *  cierre (`armarAltaDelLogotipo(entradaDesdeEleccion(…))`): un alta por arte.
  *  El JPG de 350 px se arma con canvas al mandar; aquí va pendiente con motivo.
  *  `tecnica` es `tecnicaDelCompilador` (vive en un componente). */
+/** La llave con la que el plan junta un logotipo nuevo: el MISMO arte, tamaño
+ *  y técnica en varias tallas o prendas es UNA sola alta. */
+export const llaveDelLogoNuevo = (e: Eleccion) => `${e.logoNombre}::${e.tamano}::${e.tipo}`;
+
+export const esLogoNuevo = (e: Eleccion) => Boolean(e.arteDelCliente) && e.modo === "imagen";
+
+export type LogoNuevoDelPedido = { llave: string; partida: Partida; eleccion: Eleccion };
+
+/** Los logotipos nuevos del pedido, en el ORDEN de las altas: el índice de
+ *  esta lista es el `i` de `pvcatlogotipos[i]`. */
+export function logosNuevosDelPedido(partidas: readonly Partida[]): LogoNuevoDelPedido[] {
+  const out: LogoNuevoDelPedido[] = [];
+  const vistos = new Set<string>();
+  for (const partida of partidas)
+    for (const r of partida.renglones)
+      for (const eleccion of bordadosDeRenglon(r)) {
+        if (!esLogoNuevo(eleccion)) continue;
+        const llave = llaveDelLogoNuevo(eleccion);
+        if (vistos.has(llave)) continue;
+        vistos.add(llave);
+        out.push({ llave, partida, eleccion });
+      }
+  return out;
+}
+
 export function altasDeLasPartidas(
   enc: Encabezado,
   partidas: readonly Partida[],
   tecnica: (nombre: string) => TipoLogotipo,
 ): AltaDelPlan[] {
   const out: AltaDelPlan[] = [];
-  const vistos = new Set<string>();
-  for (const p of partidas)
-    for (const r of p.renglones)
-      for (const e of bordadosDeRenglon(r)) {
-        if (!e.arteDelCliente || e.modo !== "imagen") continue;
-        const llave = `${e.logoNombre}::${e.tamano}::${e.tipo}`;
-        if (vistos.has(llave)) continue;
-        vistos.add(llave);
-        const alNt = arteAlNtDe(e);
-        const base = entradaDesdeEleccion(e, {
-          cliente: {
-            clave: enc.clienteClave,
-            esMostrador: esMostrador(enc.rfc) || enc.tipoPersona === "mostrador",
-          },
-          sucursal: enc.sucursal,
-          usuario: enc.agente,
-          tipo: tecnica(e.tipo),
-          imagen: null,
-          motivoSinImagen: `El JPG de 350 px se arma en el cierre al mandar (canvas), desde «${
-            alNt.imagen === "bordar" ? "Así se va a bordar" : "Así lo dejamos"
-          }».${alNt.motivo ? ` ${alNt.motivo}` : ""}`,
-          descripcion: (e.descripcion ?? "").trim(),
-          celular: enc.telefono,
-          correo: enc.correo,
-          modeloDeLaPrenda: p.modelo,
-        });
-        /* La MISMA llave que calcula `partidas.ts` sobre el pedido guardado
-         * (el arte como viaja en la solicitud, `nombreParaElServidor`): así el
-         * alta y sus renglones de pvPedKitLog/pvpeddigit comparten `ref_logo`. */
-        const entrada: EntradaDelAlta = {
-          ...base,
-          llaveDeLogo: llaveDeLogo({ ...e, logoNombre: nombreParaElServidor(e.logoNombre) }),
-        };
-        out.push({
-          logotipo: (e.descripcion ?? "").trim() || `logotipo nuevo ${out.length + 1}`,
-          imagenAlNt: alNt.imagen === "bordar" ? "Así se va a bordar" : "Así lo dejamos",
-          entrada,
-          alta: armarAltaDelLogotipo(entrada),
-        });
-      }
+  for (const { partida: p, eleccion: e } of logosNuevosDelPedido(partidas)) {
+    const alNt = arteAlNtDe(e);
+    const base = entradaDesdeEleccion(e, {
+      cliente: {
+        clave: enc.clienteClave,
+        esMostrador: esMostrador(enc.rfc) || enc.tipoPersona === "mostrador",
+      },
+      sucursal: enc.sucursal,
+      usuario: enc.agente,
+      tipo: tecnica(e.tipo),
+      imagen: null,
+      motivoSinImagen: `El JPG de 350 px se arma en el cierre al mandar (canvas), desde «${
+        alNt.imagen === "bordar" ? "Así se va a bordar" : "Así lo dejamos"
+      }».${alNt.motivo ? ` ${alNt.motivo}` : ""}`,
+      descripcion: (e.descripcion ?? "").trim(),
+      celular: enc.telefono,
+      correo: enc.correo,
+      modeloDeLaPrenda: p.modelo,
+    });
+    /* La MISMA llave que calcula `partidas.ts` sobre el pedido guardado
+     * (el arte como viaja en la solicitud, `nombreParaElServidor`): así el
+     * alta y sus renglones de pvPedKitLog/pvpeddigit comparten `ref_logo`. */
+    const entrada: EntradaDelAlta = {
+      ...base,
+      llaveDeLogo: llaveDeLogo({ ...e, logoNombre: nombreParaElServidor(e.logoNombre) }),
+    };
+    out.push({
+      logotipo: (e.descripcion ?? "").trim() || `logotipo nuevo ${out.length + 1}`,
+      imagenAlNt: alNt.imagen === "bordar" ? "Así se va a bordar" : "Así lo dejamos",
+      entrada,
+      alta: armarAltaDelLogotipo(entrada),
+    });
+  }
   return out;
 }
 

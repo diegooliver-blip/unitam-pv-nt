@@ -390,3 +390,14 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   ahora» (`SIN_COSTO_POR_AHORA`, `CARGOS_SIN_COBRO`); no entran a subtotal ni total en la tablet,
   el servidor, el cierre, el PDF ni Reno, y el armado al NT ya no genera su pendiente
   `pvpedmod.cargo`. La digitalización SÍ se sigue cobrando.
+
+- **2026-10-08 · Los datos del alta del logotipo nuevo se capturan también en el cierre.** La
+  descripción sugerida (nombre del cliente en mayúsculas) se GUARDA en `Eleccion.descripcion` de
+  todas las tallas en cuanto hay arte del cliente, aunque no se abra el sub-paso «Logotipo»
+  (`Editor.tsx`); se puede cambiar y borrarla no la vuelve a llenar. La tela sugerida sigue
+  esperando «Confirmar». En el cierre, cada prenda con un logo nuevo pendiente muestra «Datos del
+  logotipo nuevo» antes de simular, y en «Simular envío al punto de venta» el bloque «Falta
+  capturar» dice «Logo 1: falta la descripción» / «Logo 1: falta elegir la tela de muestra» con
+  los MISMOS campos (`DatosDelAltaNt`) para capturarlo ahí; guarda con `setEleccion` en todas las
+  tallas y prendas con ese logo y el plan se recalcula. El texto técnico va plegado en «Detalle
+  para Sistemas». `cierre/DatosDelAltaEnElCierre.tsx`, `PlanAlPuntoDeVenta.tsx`.
