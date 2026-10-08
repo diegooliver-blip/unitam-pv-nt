@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { usePedido } from "@/lib/pedido-erp";
 import { altasDeLasPartidas, planDelEnvio, textoJsonDelPlan } from "@/lib/erp/plan-json";
 import { tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
+import type { ExtrasPedidoPv } from "@/lib/erp/pedido-pv/armar";
+import { existenciasAlmPt } from "@/server/pedidos/existencia-almpt";
 
 /* LO QUE SE ENVIARÍA AL PUNTO DE VENTA · SIMULACIÓN, NO ENVÍA NADA.
  *
@@ -70,13 +72,46 @@ export function PlanAlPuntoDeVenta() {
  *  variables de cada SP, con sus valores; los PENDIENTE van como texto. */
 export function PlanDelPedido() {
   const { encabezado, partidas, opciones, entrega, observaciones, pagos } = usePedido();
+  /* cant_almpt: la existencia de ALM PT la lee el SERVIDOR del ERP; mientras
+   * no llega (o si el ERP no responde) queda pendiente, nunca un 0 supuesto. */
+  const modelos = useMemo(
+    () => [...new Set(partidas.map((p) => p.modelo).filter((m) => m.length === 13))].sort(),
+    [partidas],
+  );
+  const llaveModelos = modelos.join(",");
+  const [existencias, setExistencias] = useState<ExtrasPedidoPv>({
+    motivoSinExistencias: "consultando la existencia de ALM PT en el ERP…",
+  });
+  useEffect(() => {
+    if (modelos.length === 0) return;
+    let vivo = true;
+    existenciasAlmPt({ data: { modelos } })
+      .then((r) => {
+        if (!vivo) return;
+        setExistencias(
+          r.porSku ? { existenciasAlmPt: r.porSku } : { motivoSinExistencias: r.motivo },
+        );
+      })
+      .catch(() => {
+        if (vivo)
+          setExistencias({
+            motivoSinExistencias:
+              "el ERP no respondió la existencia de ALM PT: cant_almpt queda sin dato",
+          });
+      });
+    return () => {
+      vivo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [llaveModelos]);
   const plan = useMemo(
     () =>
       planDelEnvio({
         estado: { encabezado, partidas, opciones, entrega, observaciones, pagos, totalMostrado: 0 },
         altas: altasDeLasPartidas(encabezado, partidas, tecnicaDelCompilador),
+        existencias,
       }),
-    [encabezado, partidas, opciones, entrega, observaciones, pagos],
+    [encabezado, partidas, opciones, entrega, observaciones, pagos, existencias],
   );
   const json = useMemo(() => textoJsonDelPlan(plan), [plan]);
   const [copiado, setCopiado] = useState<"si" | "no" | null>(null);
@@ -94,7 +129,10 @@ export function PlanDelPedido() {
     <div className="text-xs" data-testid="plan-punto-de-venta">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-muted-foreground">
-          Simulación: no se envía nada al NT. {plan.pendientes.length} dato(s) pendientes.
+          Simulación: no se envía nada al NT. Envío oficial: <b>Usp_InsPedidoPv</b>
+          {plan.envio.listoParaEnviar
+            ? " · listo para enviar."
+            : ` · ${plan.envio.pendientes.length} pendiente(s) antes de poder enviarlo.`}
         </p>
         <button
           type="button"
@@ -109,6 +147,19 @@ export function PlanDelPedido() {
         <p role="status" className="mt-1 text-warning-foreground">
           Este navegador no dejó copiar: selecciona el texto y cópialo a mano.
         </p>
+      )}
+      {plan.envio.pendientes.length > 0 && (
+        <div
+          data-testid="pendientes-pedido-pv"
+          className="mt-2 rounded-lg border border-border bg-secondary p-3"
+        >
+          <p className="font-bold text-foreground">Falta para poder enviarlo:</p>
+          <ul className="mt-1 list-disc space-y-1 pl-4 text-foreground">
+            {plan.envio.pendientes.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+        </div>
       )}
       <pre
         data-testid="plan-json"

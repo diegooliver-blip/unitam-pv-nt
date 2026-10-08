@@ -18,7 +18,7 @@ import { nombreDeLogo } from "@/lib/logos-norte-url";
  * duplicar la prenda. Los cargos (digitalización, express) siguen siendo UNA
  * VEZ POR PARTIDA.
  */
-import { redondear, sumar } from "@/lib/centavos";
+import { redondear, redondear4, sumar } from "@/lib/centavos";
 import { tasaIvaDeSucursal } from "@/lib/erp/sucursales-del-erp";
 import { digitalizacionesDe, type Digitalizacion } from "@/lib/digitalizacion";
 import { listaValida, type Lista } from "@/lib/precios";
@@ -420,6 +420,10 @@ export type Totales = {
   subtotal: number;
   tasaIva: number;
   iva: number;
+  /** El IVA que viaja al NT (`pvpedidos.iva` de `Usp_InsPedidoPv`): el mismo
+   *  subtotal × tasa, a CUATRO decimales (`redondear4`, Diego 2026-10-08). No
+   *  sustituye a `iva`: pantalla, PDF y cobro siguen a centavos. */
+  ivaNt: number;
   total: number;
   totalLogotipos: number;
   totalMC: number;
@@ -477,6 +481,7 @@ export function calcularTotales(
     subtotal,
     tasaIva,
     iva,
+    ivaNt: redondear4(subtotal * tasaIva),
     total: sumar(subtotal, iva),
     totalLogotipos,
     totalMC,

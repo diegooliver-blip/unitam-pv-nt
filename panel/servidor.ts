@@ -303,6 +303,53 @@ function enviar(res: ServerResponse, codigo: number, tipo: string, cuerpo: strin
   res.end(cuerpo);
 }
 
+/* PEDIDO AL NT (Usp_InsPedidoPv) · la matriz de las 68 columnas de Diego
+ * (docs/erp/matriz-columnas-pedido-pv.json, la genera scripts/matriz-pedido-pv.ts)
+ * y el estado VIVO de los bloques del SP, leído con OBJECT_DEFINITION (SELECT). */
+const BLOQUES_SP = [
+  [
+    "1",
+    "Alta de logotipos (pvcatlogotipos + status + autorización + observ + hilos)",
+    "INSERT INTO dbo.pvcatlogotipos",
+  ],
+  ["2.1", "Cabecera pvpedidos", "INSERT INTO dbo.pvpedidos"],
+  ["2.2", "Observaciones pvpedobserv", "INSERT INTO dbo.pvpedobserv"],
+  ["2.3", "Prendas pvpedmod", "INSERT INTO dbo.pvpedmod"],
+  ["2.4", "Kit de logos pvPedKitLog", "INSERT INTO dbo.pvPedKitLog"],
+  ["2.5", "Nombres pvpednombre", "INSERT INTO dbo.pvpednombre"],
+  ["2.6", "Digitalización pvpeddigit", "INSERT INTO dbo.pvpeddigit"],
+] as const;
+
+async function pedidoPv(): Promise<Record<string, unknown>> {
+  const matriz = JSON.parse(
+    readFileSync(new URL("../docs/erp/matriz-columnas-pedido-pv.json", import.meta.url), "utf8"),
+  ) as unknown;
+  let bloques: { bloque: string; que: string; estado: string; linea: number | null }[] = [];
+  let aviso: string | null = null;
+  try {
+    if (!cfg.sql) throw new Error(`Faltan variables: ${cfg.faltan.join(", ")}`);
+    const p = await conectar(cfg.sql);
+    const r = await p
+      .request()
+      .query("SELECT OBJECT_DEFINITION(OBJECT_ID('dbo.Usp_InsPedidoPv')) AS def");
+    const def = String((r.recordset[0] as { def?: string } | undefined)?.def ?? "");
+    if (!def) throw new Error("Usp_InsPedidoPv no existe o no hay permiso para leer su definición");
+    const lineas = def.split(String.fromCharCode(10));
+    bloques = BLOQUES_SP.map(([bloque, que, marca]) => {
+      const i = lineas.findIndex((l) => l.includes(marca));
+      return {
+        bloque,
+        que,
+        estado: i < 0 ? "no está" : lineas[i]!.trim().startsWith("--") ? "comentado" : "activo",
+        linea: i < 0 ? null : i + 1,
+      };
+    });
+  } catch (e) {
+    aviso = sanearMensaje(e instanceof Error ? e.message : String(e), cfg.sql);
+  }
+  return { matriz, bloques, aviso };
+}
+
 createServer(async (req, res) => {
   try {
     const url = new URL(req.url ?? "/", "http://127.0.0.1");
@@ -316,6 +363,8 @@ createServer(async (req, res) => {
       );
     if (url.pathname === "/api/estado")
       return enviar(res, 200, "application/json; charset=utf-8", JSON.stringify(await estado()));
+    if (url.pathname === "/api/pedido-pv")
+      return enviar(res, 200, "application/json; charset=utf-8", JSON.stringify(await pedidoPv()));
     if (url.pathname === "/api/roadmap")
       return enviar(
         res,

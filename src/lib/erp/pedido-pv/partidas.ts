@@ -1,0 +1,295 @@
+import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
+import {
+  claveLgDelBordado,
+  listaDelErp,
+  llaveDeLogo,
+  POSICION,
+  skuDelNt,
+} from "@/lib/erp/pedido-nt/armar";
+import { precioDeLogotipoEnErp } from "@/lib/erp/precios-de-logotipo";
+import { SKUS_DIGIT } from "@/lib/erp/digitalizacion-xml";
+import { digitalizacionesDe } from "@/lib/digitalizacion";
+import { partidasDelServidor } from "@/server/pedidos/calcular";
+import { PRENDAS } from "@/lib/catalogo-oficial";
+import { refLogoDe } from "./logotipos";
+import type { EntradaPedidoPv, Pendiente, Seccion } from "./tipos";
+
+/* PARTIDAS DEL PEDIDO PARA `Usp_InsPedidoPv` · pvpedmod[] + pvPedKitLog[] + pvpeddigit[].
+ *
+ * Llaves y tipos: la definición viva del SP (secciones 2.3, 2.4 y 2.6, `WITH (...)`).
+ * HUECO DEL SP, DECLARADO: en la definición del 2026-10-08 esas tres secciones
+ * están COMENTADAS (sólo corre el alta de logotipos), y la 2.4 inserta
+ * `cve_logotipo = @mapLogos.cve_logotipo` (la clave del logo NUEVO) con un JOIN
+ * interno por `ref_logo`. En el NT `pvPedKitLog.logo` es la clave del logotipo y
+ * `cve_logotipo` es la LG00xx del tamaño (conocimiento/negocio/
+ * transacciones-del-pedido.md T17/W7): aquí `cve_logotipo` = LG00xx y la liga
+ * del logo viaja en `ref_logo` (nuevo, del mismo JSON) o en `logo` (existente,
+ * LN…/AC…). Con el SP como está, un renglón con logo existente se perdería en
+ * el JOIN: va como pendiente.
+ *
+ * LOS MONTOS SALEN DEL SERVIDOR (`registro.calculado`), sin IVA, a 2 decimales. */
+
+export type RenglonPvpedmod = {
+  cve_sucursal: string;
+  /** Modelo de 13 (SKU del NT = clave 13 + talla 2) o el SKU DIGIT% del servicio. */
+  clave: string;
+  talla: string;
+  cantidad: number;
+  /** Sin IVA, 2 decimales: el precio vivo IV00108 que cobró el servidor. */
+  preciou: number | null;
+  /** ID de la lista en el ERP (IV00108.PRCLEVEL). */
+  cve_lp: string;
+  /** Al levantar, todo está por surtir. */
+  xsurtir: number;
+  /** Disponible en ALM PT, limitado a la cantidad; null = no se conoce. */
+  cant_almpt: number | null;
+};
+
+export type RenglonKitLog = {
+  cve_sucursal: string;
+  /** Modelo de 13 de la prenda que lleva el bordado. */
+  clave: string;
+  cantidad: number;
+  cve_lp: string;
+  preciou: number | null;
+  total: number | null;
+  /** Logo NUEVO de este mismo JSON (`pvcatlogotipos[].ref_logo`). */
+  ref_logo: string | null;
+  /** Logo EXISTENTE: su clave del NT (LN…/AC…), `pvPedKitLog.logo`. */
+  logo: string | null;
+  /** La LG00xx del tamaño (`pvPedKitLog.cve_logotipo`). */
+  cve_logotipo: string | null;
+  cve_posic: string | null;
+  cve_linea: string | null;
+  cve_sublinea: string | null;
+};
+
+export type RenglonDigit = { cve_sucursal: string; ref_logo: string | null; logo: string | null };
+
+export type DatosPartidas = {
+  pvpedmod: RenglonPvpedmod[];
+  pvPedKitLog: RenglonKitLog[];
+  pvpeddigit?: RenglonDigit[];
+};
+
+/** Existencia disponible en ALM PT (QTYONHND − ATYALLOC, `spu_ConsultaArticulo`)
+ *  por SKU del NT de 15; null o ausente = no se conoce. */
+export type ExistenciaAlmPt = (sku15: string) => number | null | undefined;
+
+const r2 = (n: number): number => Math.round(n * 100) / 100;
+const SUC = SUCURSAL_DEL_ENVIO;
+
+export const MOTIVO_SP_SIN_PARTIDAS =
+  "Usp_InsPedidoPv (definición del 2026-10-08) tiene comentadas las secciones 2.3 pvpedmod, 2.4 pvPedKitLog y 2.6 pvpeddigit: hoy no insertaría las partidas";
+
+export function seccionPartidas(
+  entrada: EntradaPedidoPv,
+  existencia?: ExistenciaAlmPt,
+): Seccion<DatosPartidas> {
+  const { registro } = entrada;
+  const claves = entrada.claves ?? {};
+  const sol = registro.solicitud;
+  const m = registro.calculado.montos;
+  const pendientes: Pendiente[] = [{ campo: "Usp_InsPedidoPv", motivo: MOTIVO_SP_SIN_PARTIDAS }];
+  const falta = (campo: string, motivo: string) => {
+    if (!pendientes.some((x) => x.campo === campo && x.motivo === motivo))
+      pendientes.push({ campo, motivo });
+  };
+  /* Logo NUEVO de este JSON → `ref_logo` (la misma que pone `logotipos.ts` en
+   * `pvcatlogotipos[].ref_logo`); existente → su clave del NT en `logo`. */
+  const ligaDe = (b: Parameters<typeof llaveDeLogo>[0]) => {
+    const llave = llaveDeLogo(b);
+    const clave = claves[llave] ?? (b.arteDelCliente ? null : b.logo || null);
+    const ref = !clave && b.arteDelCliente ? refLogoDe(llave) : null;
+    return { llave, logo: clave, ref_logo: ref };
+  };
+
+  /* ── pvpedmod: un renglón por talla ─────────────────────────────────── */
+  const pvpedmod: RenglonPvpedmod[] = [];
+  let sinExistencia = 0;
+  for (const rc of registro.calculado.renglones) {
+    if (!skuDelNt(rc.modelo, rc.sku, rc.talla))
+      falta("pvpedmod.clave", `«${rc.sku}» no tiene la forma clave(13)+talla(2) del NT`);
+    if (!PRENDAS.some((x) => x.sku === rc.modelo))
+      falta("pvpedmod.clave", `el modelo ${rc.modelo} no está en el catálogo oficial`);
+    if (!Number.isInteger(rc.cantidad) || rc.cantidad <= 0)
+      falta("pvpedmod.cantidad", `cantidad no entera en ${rc.sku}: ${rc.cantidad}`);
+    const sku15 = `${rc.modelo}${rc.talla}`;
+    const disp = existencia?.(sku15);
+    const cantAlmpt = disp == null ? null : Math.max(0, Math.min(Math.floor(disp), rc.cantidad));
+    if (cantAlmpt == null) sinExistencia += 1;
+    pvpedmod.push({
+      cve_sucursal: SUC,
+      clave: rc.modelo,
+      talla: rc.talla,
+      cantidad: rc.cantidad,
+      preciou: r2(rc.precioUnitario),
+      cve_lp: listaDelErp(rc.lista),
+      xsurtir: rc.cantidad,
+      cant_almpt: cantAlmpt,
+    });
+  }
+  if (sinExistencia > 0)
+    falta(
+      "pvpedmod.cant_almpt",
+      `el SP toma cant_almpt del JSON y no se conoce la existencia en ALM PT de ${sinExistencia} renglón(es) (spu_ConsultaArticulo)`,
+    );
+  const sumaPrendas = r2(pvpedmod.reduce((a, x) => a + x.cantidad * (x.preciou ?? 0), 0));
+  if (Math.abs(sumaPrendas - m.subtotalPrendas) > 0.01)
+    falta(
+      "pvpedmod.preciou",
+      `Σ cantidad × preciou (${sumaPrendas}) no es el subtotal de prendas del servidor (${m.subtotalPrendas})`,
+    );
+
+  /* ── pvPedKitLog: un renglón por partida y bordado ───────────────────── */
+  type Grupo = RenglonKitLog & { precios: Set<number> };
+  const grupos = new Map<string, Grupo>();
+  let sumaTextos = 0;
+  for (const rc of registro.calculado.renglones) {
+    const par = sol.partidas[rc.partidaOrdinal - 1];
+    const ren = par?.renglones[rc.renglonOrdinal - 1];
+    for (const b of ren?.bordados ?? []) {
+      const delServidor = rc.bordados?.find((x) => x.posicion === b.posicion);
+      if (b.modo !== "imagen") {
+        /* El texto viaja en pvpednombre (textos-entrega.ts). */
+        if (delServidor) sumaTextos += delServidor.precioUnitario * rc.cantidad;
+        continue;
+      }
+      const tamanio = claveLgDelBordado(b.tipo, b.tamano);
+      if (!tamanio)
+        falta("pvPedKitLog.cve_logotipo", `sin clave LG00xx única para ${b.tipo} ${b.tamano}`);
+      const partes = POSICION.exec(b.posicion);
+      if (!partes)
+        falta(
+          "pvPedKitLog.cve_posic",
+          `la posición «${b.posicion}» no se parte en linea+sublinea+clave`,
+        );
+      const listaKit = listaDelErp(par?.listaBordado ?? rc.lista);
+      const precio = delServidor ? r2(delServidor.precioUnitario) : null;
+      if (precio == null)
+        falta(
+          "pvPedKitLog.preciou",
+          `el servidor no guardó precio para el bordado en ${b.posicion} (partida ${rc.partidaOrdinal})`,
+        );
+      if (precio != null && tamanio) {
+        const iv = precioDeLogotipoEnErp(tamanio, listaKit);
+        if (iv == null)
+          falta(
+            "pvPedKitLog.preciou",
+            `${tamanio} no tiene precio en IV00108 para la lista ${listaKit}`,
+          );
+        else if (Math.abs(iv - precio) > 0.005)
+          falta(
+            "pvPedKitLog.preciou",
+            `el precio del servidor (${precio}) no es el de IV00108 para ${tamanio} en ${listaKit} (${iv})`,
+          );
+      }
+      const liga = ligaDe(b);
+      if (!liga.logo && !liga.ref_logo)
+        falta(
+          "pvPedKitLog.ref_logo",
+          `el logotipo «${b.logoNombre || liga.llave}» no tiene clave ni ref de alta`,
+        );
+      if (liga.logo)
+        falta(
+          "pvPedKitLog.logo",
+          "la sección 2.4 del SP liga el logo sólo por ref_logo (JOIN interno con @mapLogos): un logotipo existente se perdería",
+        );
+      const id = [rc.partidaOrdinal, rc.modelo, b.posicion, tamanio, listaKit, liga.llave].join(
+        "|",
+      );
+      const g = grupos.get(id);
+      if (g) {
+        g.cantidad += rc.cantidad;
+        if (precio != null) g.precios.add(precio);
+        continue;
+      }
+      grupos.set(id, {
+        cve_sucursal: SUC,
+        clave: rc.modelo,
+        cantidad: rc.cantidad,
+        cve_lp: listaKit,
+        preciou: precio,
+        total: null,
+        ref_logo: liga.ref_logo,
+        logo: liga.logo,
+        cve_logotipo: tamanio,
+        cve_posic: partes ? partes[3]! : null,
+        cve_linea: partes ? partes[1]! : null,
+        cve_sublinea: partes ? partes[2]! : null,
+        precios: new Set(precio == null ? [] : [precio]),
+      });
+    }
+  }
+  const pvPedKitLog: RenglonKitLog[] = [...grupos.values()].map(({ precios, ...k }) => {
+    if (precios.size > 1) {
+      falta(
+        "pvPedKitLog.preciou",
+        `el bordado en ${k.cve_linea}${k.cve_sublinea}${k.cve_posic} de ${k.clave} tiene precios distintos entre tallas (${[...precios].join(", ")})`,
+      );
+      return { ...k, preciou: null, total: null };
+    }
+    return { ...k, total: k.preciou == null ? null : r2(k.cantidad * k.preciou) };
+  });
+  if (sol.opciones.incluirLogo) {
+    const sumaKit = r2(pvPedKitLog.reduce((a, k) => a + (k.total ?? 0), 0));
+    const esperado = r2(m.subtotalBordados - sumaTextos);
+    if (Math.abs(sumaKit - esperado) > 0.01)
+      falta(
+        "pvPedKitLog.total",
+        `Σ totales del kit (${sumaKit}) no es el subtotal de bordados sin textos del servidor (${esperado})`,
+      );
+  }
+
+  /* ── Digitalización: servicio en pvpedmod (cant_almpt 0) + pvpeddigit ── */
+  const pvpeddigit: RenglonDigit[] = [];
+  const digitales = digitalizacionesDe(partidasDelServidor(sol.partidas));
+  const precioDigit = (lista: string) =>
+    SKUS_DIGIT.find((s) => s.sku === "DIGITALIZACION")?.precios.find((p) => p.lista === lista)
+      ?.precio ?? null;
+  for (const d of digitales) {
+    const donde = d.donde[0];
+    const par = sol.partidas.find((p) => p.id === donde?.partida);
+    const b = par?.renglones.flatMap((r) => r.bordados).find((x) => x.posicion === donde?.posicion);
+    const lista = listaDelErp(par?.listaBordado ?? par?.lista ?? "MENUDEO");
+    if (/3D|FOTO/i.test(d.tecnica))
+      falta(
+        "pvpedmod.clave",
+        `la digitalización de ${d.tecnica} va con otro SKU DIGIT% (DIGITALIZAC3DST/DIGITALIZAFOTST)`,
+      );
+    const iv = precioDigit(lista);
+    if (iv == null || iv === 0)
+      falta("pvpedmod.preciou", `DIGITALIZACION no tiene precio en IV00108 para la lista ${lista}`);
+    else if (d.monto != null && Math.abs(iv - d.monto) > 0.005)
+      falta(
+        "pvpedmod.preciou",
+        `la digitalización cobrada (${d.monto}) no es DIGITALIZACION en ${lista} (${iv})`,
+      );
+    falta(
+      "pvpedmod.talla",
+      "talla de la partida DIGITALIZACION: el NT parte el SKU en clave(13)+talla(2) (spu_Pedidos_Ins_Upd.sql:244-245); falta confirmar con Sistemas qué espera Usp_InsPedidoPv",
+    );
+    pvpedmod.push({
+      cve_sucursal: SUC,
+      clave: "DIGITALIZACION",
+      talla: "",
+      cantidad: 1,
+      preciou: iv ?? null,
+      cve_lp: lista,
+      xsurtir: 1,
+      cant_almpt: 0,
+    });
+    const liga = b ? ligaDe(b) : { logo: d.logo || null, ref_logo: null };
+    if (!liga.logo && !liga.ref_logo)
+      falta(
+        "pvpeddigit.ref_logo",
+        `la digitalización de «${d.logoNombre}» no se liga a un logotipo`,
+      );
+    pvpeddigit.push({ cve_sucursal: SUC, ref_logo: liga.ref_logo, logo: liga.logo });
+  }
+
+  return {
+    datos: { pvpedmod, pvPedKitLog, ...(pvpeddigit.length > 0 ? { pvpeddigit } : {}) },
+    pendientes,
+  };
+}

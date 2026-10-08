@@ -32,9 +32,26 @@ export function filaDeBorimp(tipologo: string, tamano: string): FilaBorimp | nul
   );
 }
 
-/** Motivo de PENDIENTE si el par no existe; null si existe. */
+/** Técnicas que el ERP da de alta SIN digitalización: no tienen fila en
+ *  pvcatborimp_codigo y el SP las guarda con codigo_digit NULL. «Bordado dry
+ *  action»: 49 047 de 49 059 logotipos desde 2025 con codigo_digit NULL
+ *  (SELECT de solo lectura a pvcatlogotipos, 2026-10-08). Orden de Diego
+ *  (2026-10-08): se manda con null, sin bloqueo. Tamaños: los del bordado. */
+export const TECNICAS_SIN_DIGITALIZACION: readonly string[] = ["Bordado dry action"];
+const TAMANOS_SIN_DIGITALIZACION: readonly string[] = ["Chico", "Mediano", "Grande"];
+
+export const esTecnicaSinDigitalizacion = (tipologo: string): boolean =>
+  TECNICAS_SIN_DIGITALIZACION.some((t) => t.toLowerCase() === sinFinales(tipologo).toLowerCase());
+
+/** Motivo de PENDIENTE si el par no existe; null si existe (o si la técnica
+ *  va sin digitalización con un tamaño del bordado). */
 export function faltaDeCodigoDigit(tipologo: string, tamano: string): string | null {
   if (filaDeBorimp(tipologo, tamano)) return null;
+  if (
+    esTecnicaSinDigitalizacion(tipologo) &&
+    TAMANOS_SIN_DIGITALIZACION.includes(sinFinales(tamano))
+  )
+    return null;
   return (
     `El par técnica «${tipologo}» × tamaño «${tamano}» no está en pvcatborimp_codigo: ` +
     "el SP no podría sacar codigo_digit. No se manda."

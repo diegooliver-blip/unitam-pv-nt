@@ -80,6 +80,17 @@ export type EntradaDelAlta = {
   /** El modelo de la prenda del pedido donde va el logotipo: sólo sirve para
    *  proponer la tela de muestra, nunca la elige. */
   modeloDeLaPrenda?: string;
+  /** La tela de muestra que ELIGIÓ la cajera (par pvuTipoTela.Cve_tela + art).
+   *  Sin ella, `telaDelAlta` la deja pendiente con candidatos. La usa
+   *  `pedido-pv/logotipos.ts` (Usp_InsPedidoPv: cve_tipotela + ITEMNMBR). */
+  tela?: { cve_tipotela: string; art: string };
+  /** Gorra (técnica 5): la posición de la gorra decide el TAMAÑO del ERP
+   *  («Frente», «Costado sin Ojillo», «Costado con Ojillo», pvcatborimp_codigo).
+   *  Sin ella el tamaño de gorra queda pendiente: nunca «Chico». */
+  posicionGorra?: string | null;
+  /** `llaveDeLogo(bordado)` del pedido (pedido-nt/armar.ts): liga esta alta con
+   *  su renglón de pvPedKitLog por `refLogoDe` (pedido-pv/logotipos.ts). */
+  llaveDeLogo?: string;
 };
 
 /** cve_tipotela y art (telas-de-muestra.ts). La lista del tipo de logotipo
@@ -134,7 +145,7 @@ const escapar = (v: string): string =>
 
 /** FNV-1a de 64 bits, en hexadecimal. No es criptografía: es una llave estable
  *  para que la fachada reconozca un reintento de la misma alta. */
-function huella(texto: string): string {
+export function huella(texto: string): string {
   let h = 0xcbf29ce484222325n;
   const primo = 0x100000001b3n;
   const mascara = 0xffffffffffffffffn;

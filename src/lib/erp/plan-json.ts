@@ -1,5 +1,11 @@
 import type { AltaDeLogotipoNT, Campo } from "@/lib/alta-nt/contrato";
-import { armarAltaDelLogotipo, entradaDesdeEleccion } from "@/lib/alta-nt/armar";
+import {
+  armarAltaDelLogotipo,
+  entradaDesdeEleccion,
+  type EntradaDelAlta,
+} from "@/lib/alta-nt/armar";
+import { armarPedidoPv, pendienteEnClaro, type ExtrasPedidoPv } from "@/lib/erp/pedido-pv/armar";
+import type { JsonPedidoPv } from "@/lib/erp/pedido-pv/tipos";
 import { bordadosDeRenglon, type Encabezado, type Partida } from "@/lib/calculo";
 import type { TipoLogotipo } from "@/lib/logo-compilador";
 import { arteAlNtDe } from "@/lib/imagen-al-nt";
@@ -45,9 +51,26 @@ export type TransaccionJson = {
   parametros: Record<string, ValorJson>;
 };
 
+/** EL ENVÍO OFICIAL (Diego, 2026-10-08): todo el pedido en UN JSON a
+ *  `Usp_InsPedidoPv` (`pedido-pv/armar.ts`). Con un pendiente no se envía. */
+export type EnvioPedidoPv = {
+  sp: "Usp_InsPedidoPv";
+  listoParaEnviar: boolean;
+  /** «campo — motivo», en el orden en que se detectaron. */
+  pendientes: string[];
+  json: JsonPedidoPv;
+};
+
+export const NOTA_ANTERIOR =
+  "ANTERIOR · sólo referencia: el armado de mostrador (Spu_SolLogInsertaNvoLog + spu_Pedidos_Ins_Upd). El envío oficial es Usp_InsPedidoPv (Diego, 2026-10-08).";
+
 export type PlanJson = {
   simulacion: true;
   sucursal: string;
+  /** El envío oficial. */
+  envio: EnvioPedidoPv;
+  /** Lo de abajo es el armado ANTERIOR, que queda como referencia. */
+  anterior: typeof NOTA_ANTERIOR;
   transacciones: TransaccionJson[];
   pendientes: string[];
 };
@@ -55,6 +78,8 @@ export type PlanJson = {
 export type AltaDelPlan = {
   logotipo: string;
   alta: AltaDeLogotipoNT;
+  /** La entrada del alta (la que lee `pedido-pv/logotipos.ts`). */
+  entrada?: EntradaDelAlta;
   /** CUÁL IMAGEN VIAJA AL NT (Diego, 2026-10-07), la del circulito: el JPG
    *  del cierre sale de ella (`arteAlNtDe`). En palabras de la pantalla. */
   imagenAlNt?: "Así lo dejamos" | "Así se va a bordar";
@@ -66,6 +91,8 @@ export type EntradaDelPlan = {
   altas: readonly AltaDelPlan[];
   /** Claves del NT que ya dieron las altas (en simulación, ninguna). */
   claves?: ClavesDeLogo;
+  /** Existencia de ALM PT (servidor, `existencia-almpt.ts`) para cant_almpt. */
+  existencias?: ExtrasPedidoPv;
 };
 
 /** Las altas de los logotipos nuevos del pedido, con el MISMO armador del
@@ -87,28 +114,28 @@ export function altasDeLasPartidas(
         if (vistos.has(llave)) continue;
         vistos.add(llave);
         const alNt = arteAlNtDe(e);
+        const entrada = entradaDesdeEleccion(e, {
+          cliente: {
+            clave: enc.clienteClave,
+            esMostrador: esMostrador(enc.rfc) || enc.tipoPersona === "mostrador",
+          },
+          sucursal: enc.sucursal,
+          usuario: enc.agente,
+          tipo: tecnica(e.tipo),
+          imagen: null,
+          motivoSinImagen: `El JPG de 350 px se arma en el cierre al mandar (canvas), desde «${
+            alNt.imagen === "bordar" ? "Así se va a bordar" : "Así lo dejamos"
+          }».${alNt.motivo ? ` ${alNt.motivo}` : ""}`,
+          descripcion: (e.descripcion ?? "").trim(),
+          celular: enc.telefono,
+          correo: enc.correo,
+          modeloDeLaPrenda: p.modelo,
+        });
         out.push({
           logotipo: (e.descripcion ?? "").trim() || `logotipo nuevo ${out.length + 1}`,
           imagenAlNt: alNt.imagen === "bordar" ? "Así se va a bordar" : "Así lo dejamos",
-          alta: armarAltaDelLogotipo(
-            entradaDesdeEleccion(e, {
-              cliente: {
-                clave: enc.clienteClave,
-                esMostrador: esMostrador(enc.rfc) || enc.tipoPersona === "mostrador",
-              },
-              sucursal: enc.sucursal,
-              usuario: enc.agente,
-              tipo: tecnica(e.tipo),
-              imagen: null,
-              motivoSinImagen: `El JPG de 350 px se arma en el cierre al mandar (canvas), desde «${
-                alNt.imagen === "bordar" ? "Así se va a bordar" : "Así lo dejamos"
-              }».${alNt.motivo ? ` ${alNt.motivo}` : ""}`,
-              descripcion: (e.descripcion ?? "").trim(),
-              celular: enc.telefono,
-              correo: enc.correo,
-              modeloDeLaPrenda: p.modelo,
-            }),
-          ),
+          entrada,
+          alta: armarAltaDelLogotipo(entrada),
         });
       }
   return out;
@@ -125,8 +152,8 @@ function valorJson(c: Campo<unknown>): ValorJson {
   return typeof v === "string" || typeof v === "number" || v === null ? v : String(v);
 }
 
-/** El pedido como lo arma el envío real, desde el estado de la tablet. */
-export function pedidoDelPlan(e: EntradaDelPlan): PedidoNT {
+/** El registro como lo guardaría el servidor, desde el estado de la tablet. */
+function registroDelPlan(e: EntradaDelPlan): RegistroDePedido {
   const sol = solicitudSinFirma(e.estado, LLAVE_SIMULADA);
   const calc = calcularPedido(sol);
   const registro: RegistroDePedido = {
@@ -141,7 +168,33 @@ export function pedidoDelPlan(e: EntradaDelPlan): PedidoNT {
     calculado: calculadoDelRegistro(calc),
     avisos: calc.avisos,
   };
-  return armarPedidoNT(registro, e.claves ?? {});
+  return registro;
+}
+
+/** El pedido como lo arma el envío ANTERIOR (mostrador), desde la tablet. */
+export function pedidoDelPlan(e: EntradaDelPlan): PedidoNT {
+  return armarPedidoNT(registroDelPlan(e), e.claves ?? {});
+}
+
+/** El envío oficial: el JSON de `Usp_InsPedidoPv` y sus pendientes. */
+export function envioPedidoPvDelPlan(e: EntradaDelPlan): EnvioPedidoPv {
+  const r = armarPedidoPv(
+    {
+      registro: registroDelPlan(e),
+      claves: e.claves ?? {},
+      altas: e.altas.flatMap((a) => (a.entrada ? [a.entrada] : [])),
+    },
+    e.existencias ?? {
+      motivoSinExistencias:
+        "simulación sin consulta al ERP: no se conoce la existencia de ALM PT (cant_almpt)",
+    },
+  );
+  return {
+    sp: "Usp_InsPedidoPv",
+    listoParaEnviar: r.listoParaEnviar,
+    pendientes: r.pendientes.map(pendienteEnClaro),
+    json: r.json,
+  };
 }
 
 export function planDelEnvio(e: EntradaDelPlan): PlanJson {
@@ -198,7 +251,14 @@ export function planDelEnvio(e: EntradaDelPlan): PlanJson {
     pedido.parametros as Record<string, Campo<unknown>>,
   );
 
-  return { simulacion: true, sucursal: SUCURSAL_DEL_ENVIO, transacciones, pendientes };
+  return {
+    simulacion: true,
+    sucursal: SUCURSAL_DEL_ENVIO,
+    envio: envioPedidoPvDelPlan(e),
+    anterior: NOTA_ANTERIOR,
+    transacciones,
+    pendientes,
+  };
 }
 
 /** El texto exacto que se muestra y se copia: JSON válido, sangría de 2. */

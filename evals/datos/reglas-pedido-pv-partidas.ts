@@ -1,0 +1,299 @@
+import { anticipoDe } from "@/lib/anticipo";
+import { TEXTO_INICIAL } from "@/lib/bordado";
+import {
+  calcularTotales,
+  ELECCION_INICIAL,
+  type Entrega,
+  type Opciones,
+  type Partida,
+  type RenglonTalla,
+} from "@/lib/calculo";
+import { llaveDeLogo, POSICION } from "@/lib/erp/pedido-nt/armar";
+import { MOTIVO_SP_SIN_PARTIDAS, seccionPartidas } from "@/lib/erp/pedido-pv/partidas";
+import { armarSolicitud } from "@/lib/pedido-solicitud";
+import { precioOficialDe } from "@/lib/precio-de-partida";
+import { SolicitudLevantarPedido } from "@/server/pedidos/contrato";
+import { repositoriosEnMemoria } from "@/server/pedidos/repositorio";
+import { levantarCon } from "@/server/pedidos/servicio";
+
+/* PARTIDAS DE `Usp_InsPedidoPv` (pvpedmod + pvPedKitLog + pvpeddigit), armadas
+ * desde lo que guardó el servidor por el mismo camino que reglas-erp-pedido-nt:
+ * BAISTCBA6830U en tallas 40 (16), 44 (3) y 46 (10), un logo en 0803ÑB. */
+
+let fallas = 0;
+function comprobar(que: string, ok: boolean, detalle = "") {
+  console.log(`${ok ? "  ok  " : " FALLA"}  ${que}${detalle ? ` — ${detalle}` : ""}`);
+  if (!ok) fallas += 1;
+}
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+const MODELO = "BAISTCBA6830U";
+const POS = "0803ÑB";
+const OPCIONES: Opciones = {
+  surtirParcial: true,
+  prendasDanadas: false,
+  todoMC: false,
+  ivaDesglosado: true,
+  incluirLogo: true,
+  incluirCinta: false,
+};
+const ENTREGA: Entrega = {
+  tipo: "TIENDA",
+  calle: "",
+  numExt: "",
+  numInt: "",
+  colonia: "",
+  codigoPostal: "",
+  municipio: "",
+  estado: "",
+  atencionA: "",
+  telefono: "",
+  paqueteria: "TIENDA",
+  fechaEntrega: "2026-12-24",
+  fechaAceptada: true,
+};
+
+function renglon(talla: string, cantidad: number, arteNuevo: boolean): RenglonTalla {
+  return {
+    sku: `${MODELO}-${talla}`,
+    talla,
+    cantidad,
+    precio: precioOficialDe(MODELO, talla, "MENUDEO"),
+    manga: "Original",
+    recorte: false,
+    elecciones: {
+      [POS]: {
+        ...ELECCION_INICIAL,
+        logo: arteNuevo ? "ARTE-CLIENTE" : "LG-PRUEBA",
+        logoNombre: arteNuevo ? "data:image/png;base64,iVBORw0KGgo=" : "LOGO DE PRUEBA",
+        arteDelCliente: arteNuevo,
+        tamano: "chico",
+        tipo: "Bordado dry action",
+        texto: { ...TEXTO_INICIAL },
+        generado: true,
+      },
+    },
+  };
+}
+
+function partida(arteNuevo: boolean): Partida {
+  return {
+    id: "par1",
+    grupo: "par1",
+    modelo: MODELO,
+    descripcion: "PRENDA REAL",
+    color: "",
+    genero: "",
+    material: "",
+    mangaBase: "",
+    lista: "MENUDEO",
+    mc: false,
+    express: false,
+    costoCintas: 0,
+    renglones: [
+      renglon("40", 16, arteNuevo),
+      renglon("44", 3, arteNuevo),
+      renglon("46", 10, arteNuevo),
+    ],
+  };
+}
+
+async function registroDe(arteNuevo: boolean) {
+  const enc = {
+    cliente: "CLIENTE DE PRUEBA",
+    clienteClave: "C000123",
+    rfc: "",
+    correo: "",
+    telefono: "8331234567",
+    ordenCompra: "OC-77",
+    agente: "AGENTE PRUEBA",
+    sucursal: "EJERCITO",
+    lista: "MENUDEO" as const,
+    condicionPago: "CONTADO",
+    tipoDocumento: "BO",
+    montoApartado: 0,
+    registrado: true,
+    regimenFiscal: "",
+    usoCfdi: "",
+    tipoPersona: "",
+  };
+  const partidas = [partida(arteNuevo)];
+  const tablet = calcularTotales(partidas, OPCIONES, enc.sucursal);
+  const HEX = (c: string) => c.repeat(64);
+  const sol = SolicitudLevantarPedido.parse(
+    await armarSolicitud(
+      {
+        encabezado: enc,
+        opciones: OPCIONES,
+        partidas,
+        entrega: ENTREGA,
+        observaciones: "",
+        pagos: [
+          {
+            id: "p0",
+            clave: "EF",
+            importe: anticipoDe(tablet.total).montoMinimo,
+            referencia: "",
+            autorizacion: "",
+          },
+        ],
+        firma: "data:image/png;base64,iVBORw0KGgo=",
+        evidencia: {
+          folioProvisional: "EV000000000000001",
+          sha256Preview: "SIN_SIMULADOR",
+          sha256Posicion: HEX("a"),
+          sha256Params: HEX("b"),
+          params: "{}",
+          payload: "{}",
+          timestampCliente: "2026-09-27T12:00:00.000Z",
+          hashCortoPosicion: "aaaaaaaa",
+          hashCortoParams: "bbbbbbbb",
+          avisos: [],
+        },
+        consentimiento: {
+          texto: "Acepto el diseño.",
+          version: "v1",
+          aceptadoEn: "2026-09-27T11:59:00.000Z",
+        },
+        totalMostrado: tablet.total,
+      },
+      crypto.randomUUID(),
+    ),
+  );
+  const repos = repositoriosEnMemoria();
+  const res = await levantarCon(sol, repos, {
+    requestId: "req",
+    usuarioId: null,
+    ahora: new Date("2026-09-27T12:00:00Z"),
+  });
+  comprobar(
+    "el servidor levantó el pedido",
+    res.ok === true,
+    res.ok ? "" : JSON.stringify(res).slice(0, 400),
+  );
+  return (await repos.pedidos.porLlave(sol.llaveIdempotencia))!;
+}
+
+console.log("\n— Posición: el patrón acepta Ñ —");
+const partes = POSICION.exec(POS);
+comprobar(
+  "0803ÑB → linea 08, sublinea 03, posición ÑB",
+  !!partes && partes[1] === "08" && partes[2] === "03" && partes[3] === "ÑB",
+);
+comprobar("0803PI sigue partiendo", POSICION.exec("0803PI")?.[3] === "PI");
+
+console.log("\n— Logo existente: 3 tallas (16, 3, 10), un bordado —");
+const reg = await registroDe(false);
+const llave = llaveDeLogo(reg.solicitud.partidas[0]!.renglones[0]!.bordados[0]!);
+const existencia = (sku: string) => (sku.endsWith("40") ? 5 : 100);
+const s = seccionPartidas({ registro: reg, claves: { [llave]: "LN0042" } }, existencia);
+const { pvpedmod, pvPedKitLog } = s.datos;
+comprobar("3 renglones de pvpedmod", pvpedmod.length === 3, String(pvpedmod.length));
+comprobar(
+  "clave de 13, talla del ERP, cantidad entera, sucursal PRUEBAS",
+  pvpedmod.every(
+    (r) =>
+      r.clave === MODELO &&
+      r.talla.length === 2 &&
+      Number.isInteger(r.cantidad) &&
+      r.cve_sucursal === "PRUEBAS",
+  ),
+);
+comprobar(
+  "xsurtir = cantidad",
+  pvpedmod.every((r) => r.xsurtir === r.cantidad),
+);
+comprobar(
+  "preciou sin IVA = precio del servidor",
+  pvpedmod.every((r, i) => r.preciou === r2(reg.calculado.renglones[i]!.precioUnitario)),
+  pvpedmod.map((r) => r.preciou).join(", "),
+);
+comprobar(
+  "cve_lp = ID de lista del ERP",
+  pvpedmod.every((r) => r.cve_lp === "MENUDEO"),
+);
+comprobar(
+  "cant_almpt = existencia limitada a la cantidad",
+  pvpedmod[0]!.cant_almpt === 5 && pvpedmod[1]!.cant_almpt === 3,
+);
+const sumaPrendas = r2(pvpedmod.reduce((a, r) => a + r.cantidad * r.preciou!, 0));
+comprobar(
+  "Σ prendas = subtotal de prendas del servidor",
+  Math.abs(sumaPrendas - reg.calculado.montos.subtotalPrendas) <= 0.01,
+  `${sumaPrendas} vs ${reg.calculado.montos.subtotalPrendas}`,
+);
+comprobar(
+  "1 renglón de kitlog para las 3 tallas",
+  pvPedKitLog.length === 1,
+  String(pvPedKitLog.length),
+);
+const k = pvPedKitLog[0]!;
+comprobar("cantidad 29 = 16 + 3 + 10", k.cantidad === 29, String(k.cantidad));
+comprobar("ÑB / 08 / 03", k.cve_posic === "ÑB" && k.cve_linea === "08" && k.cve_sublinea === "03");
+comprobar(
+  "cve_logotipo = LG00xx del tamaño",
+  /^LG\d{3}[A-Z]$/.test(k.cve_logotipo ?? ""),
+  String(k.cve_logotipo),
+);
+comprobar("logo existente viaja en logo, sin ref_logo", k.logo === "LN0042" && k.ref_logo === null);
+const precioBordado = reg.calculado.renglones[0]!.bordados![0]!.precioUnitario;
+comprobar("preciou sin IVA del servidor", k.preciou === r2(precioBordado), `${k.preciou}`);
+comprobar("total = cantidad × preciou", k.total === r2(29 * k.preciou!), `${k.total}`);
+comprobar(
+  "Σ kitlog = subtotal de bordados",
+  Math.abs(k.total! - reg.calculado.montos.subtotalBordados) <= 0.01,
+  `${k.total} vs ${reg.calculado.montos.subtotalBordados}`,
+);
+const otros = s.pendientes.filter(
+  (p) => p.motivo !== MOTIVO_SP_SIN_PARTIDAS && p.campo !== "pvPedKitLog.logo",
+);
+comprobar("sólo los huecos del SP como pendientes", otros.length === 0, JSON.stringify(otros));
+comprobar(
+  "el SP comentado queda declarado",
+  s.pendientes.some((p) => p.motivo === MOTIVO_SP_SIN_PARTIDAS),
+);
+comprobar(
+  "logo existente: el JOIN del SP lo perdería → pendiente",
+  s.pendientes.some((p) => p.campo === "pvPedKitLog.logo"),
+);
+const sinEx = seccionPartidas({ registro: reg, claves: { [llave]: "LN0042" } });
+comprobar(
+  "sin existencia conocida: cant_almpt null + pendiente",
+  sinEx.datos.pvpedmod.every((r) => r.cant_almpt === null) &&
+    sinEx.pendientes.some((p) => p.campo === "pvpedmod.cant_almpt"),
+);
+
+console.log("\n— Arte nuevo: ref_logo y DIGITALIZACION como servicio —");
+const reg2 = await registroDe(true);
+const s2 = seccionPartidas({ registro: reg2 }, () => 100);
+const k2 = s2.datos.pvPedKitLog;
+comprobar(
+  "1 kitlog con ref_logo y sin logo",
+  k2.length === 1 && !!k2[0]!.ref_logo && k2[0]!.logo === null,
+  JSON.stringify(k2[0]),
+);
+const digit = s2.datos.pvpedmod.filter((r) => r.clave === "DIGITALIZACION");
+comprobar(
+  "una partida DIGITALIZACION, cant_almpt 0",
+  digit.length === 1 && digit[0]!.cant_almpt === 0 && digit[0]!.cantidad === 1,
+  JSON.stringify(digit),
+);
+comprobar(
+  "pvpeddigit liga el mismo ref_logo",
+  s2.datos.pvpeddigit?.length === 1 && s2.datos.pvpeddigit[0]!.ref_logo === k2[0]!.ref_logo,
+  JSON.stringify(s2.datos.pvpeddigit),
+);
+const prendas2 = s2.datos.pvpedmod.filter((r) => r.clave !== "DIGITALIZACION");
+const suma2 = r2(prendas2.reduce((a, r) => a + r.cantidad * r.preciou!, 0));
+comprobar(
+  "Σ prendas (sin el servicio) = subtotal de prendas",
+  Math.abs(suma2 - reg2.calculado.montos.subtotalPrendas) <= 0.01,
+);
+comprobar(
+  "ningún pendiente de montos",
+  !s2.pendientes.some((p) => /preciou|total/.test(p.campo)),
+  JSON.stringify(s2.pendientes),
+);
+
+console.log(fallas === 0 ? "\nTodo en orden." : `\n${fallas} falla(s).`);
+process.exit(fallas === 0 ? 0 : 1);

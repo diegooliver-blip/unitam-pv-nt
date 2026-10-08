@@ -48,7 +48,24 @@ comprobar(
   obligatorios.filter((k) => !alta || !(k in alta.parametros)).join(", "),
 );
 comprobar("sin nombre_cliente (no es parámetro)", !/"nombre_cliente"/.test(texto));
-comprobar("sin cve_logotipo «‹OUTPUT›» como entrada", !/cve_logotipo|‹OUTPUT›/.test(texto));
+/* En el armado ANTERIOR cve_logotipo es OUTPUT del alta; en Usp_InsPedidoPv
+ * `pvPedKitLog.cve_logotipo` es la LG00xx del tamaño (entrada legítima). */
+const textoAnterior = JSON.stringify(plan.transacciones);
+comprobar(
+  "sin cve_logotipo «‹OUTPUT›» como entrada (armado anterior)",
+  !/cve_logotipo|‹OUTPUT›/.test(textoAnterior),
+);
+comprobar(
+  "el envío oficial es Usp_InsPedidoPv, con su JSON y sus pendientes",
+  plan.envio.sp === "Usp_InsPedidoPv" &&
+    "pvpedidos" in plan.envio.json &&
+    Array.isArray(plan.envio.pendientes) &&
+    /ANTERIOR/.test(plan.anterior),
+);
+comprobar(
+  "con pendientes, el envío oficial no está listo",
+  plan.envio.pendientes.length === 0 || plan.envio.listoParaEnviar === false,
+);
 comprobar("lo interno (contexto, idempotencia) no viaja", !/"contexto"|"idempotencia"/.test(texto));
 comprobar(
   "los pendientes se declaran",

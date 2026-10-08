@@ -1,0 +1,143 @@
+import { z } from "zod";
+import type { RegistroDePedido } from "@/server/pedidos/repositorio";
+import type { ClavesDeLogo } from "@/lib/erp/pedido-nt/armar";
+import type { EntradaDelAlta } from "@/lib/alta-nt/armar";
+
+/* EL PEDIDO AL NT POR `Usp_InsPedidoPv` (Diego, 2026-10-08) · contrato común.
+ * Contrato completo y decisiones en `docs/erp/pedido-pv-contrato.md`. Cada
+ * sección (`logotipos.ts`, `encabezado.ts`, `partidas.ts`,
+ * `textos-entrega.ts`) devuelve su parte del JSON y sus pendientes; `armar.ts`
+ * las compone. Un dato que falta va `null` + un `Pendiente`: nunca se inventa. */
+
+/** Lo que falta o no cuadra; con uno solo, el JSON no se envía. */
+export type Pendiente = { campo: string; motivo: string };
+
+/** La misma entrada que hoy arma el pedido de mostrador, más las altas de
+ *  logotipo nuevas que viajan en el mismo JSON. */
+export type EntradaPedidoPv = {
+  registro: RegistroDePedido;
+  claves?: ClavesDeLogo;
+  altas?: readonly EntradaDelAlta[];
+};
+
+export type Seccion<T> = { datos: T; pendientes: Pendiente[] };
+
+/* ── EL JSON COMPLETO DE `Usp_InsPedidoPv`, en Zod ─────────────────────────
+ * Llaves EXACTAS de la definición viva del SP (JSON_VALUE / OPENJSON WITH).
+ * `null` = dato que falta y va con su Pendiente; el esquema lo acepta porque
+ * el JSON se muestra aunque no esté listo, pero `armarPedidoPv` no lo marca
+ * `listoParaEnviar` mientras quede un pendiente. */
+const texto = z.string();
+const textoONull = z.string().nullable();
+const numONull = z.number().nullable();
+
+export const GeneralPvZ = z.strictObject({
+  cve_sucursal: texto,
+  cve_cte: textoONull,
+  agente: texto,
+  qgenera: texto,
+});
+
+export const LogotipoPvZ = z.strictObject({
+  ref_logo: z.string().min(1).max(10),
+  descripcion: textoONull,
+  ancho: textoONull,
+  alto: textoONull,
+  tamano: textoONull,
+  cve_tamano: textoONull,
+  codigo_digit: textoONull,
+  cve_tipotela: textoONull,
+  num_hilos: numONull,
+  tipo_logo: textoONull,
+  ITEMNMBR: textoONull,
+  pvlogoautorizacion: z.tuple([z.strictObject({ Celular: z.number(), Correo: texto })]),
+  pvcatlogohil: z.array(z.strictObject({ cve_color: z.string().max(5), num: z.number().int() })),
+});
+
+export const PvPedidosZ = z.strictObject({
+  cve_sucursal: texto,
+  cve_cte: textoONull,
+  agente: texto,
+  qgenera: texto,
+  mc: z.enum(["S", "N"]),
+  plazo: textoONull,
+  subtotal: z.number(),
+  iva: z.number(),
+  total: z.number(),
+  cve_lp: textoONull,
+  facturado: z.null(),
+  monto_apartado: z.number(),
+});
+
+export const ObservPvZ = z.strictObject({
+  cve_sucursal: texto,
+  Sucursal: texto,
+  codigo_postal: textoONull,
+  DDireccion1: textoONull,
+  DDireccion2: textoONull,
+  DNumExterior: textoONull,
+  DNumInterior: textoONull,
+  DCiudad: textoONull,
+  DColonia: textoONull,
+  DEstado: textoONull,
+  Telefono: textoONull,
+  Celular: textoONull,
+  AtencionA: textoONull,
+});
+
+export const PvpedmodZ = z.strictObject({
+  cve_sucursal: texto,
+  clave: z.string().min(1).max(30),
+  talla: z.string().max(10),
+  cantidad: z.number().int().positive(),
+  preciou: numONull,
+  cve_lp: texto,
+  xsurtir: z.number().int().nonnegative(),
+  cant_almpt: z.number().int().nonnegative().nullable(),
+});
+
+export const KitLogZ = z.strictObject({
+  cve_sucursal: texto,
+  clave: texto,
+  cantidad: z.number().int().positive(),
+  cve_lp: texto,
+  preciou: numONull,
+  total: numONull,
+  ref_logo: textoONull,
+  logo: textoONull,
+  cve_logotipo: textoONull,
+  cve_posic: textoONull,
+  cve_linea: textoONull,
+  cve_sublinea: textoONull,
+});
+
+export const NombrePvZ = z.strictObject({
+  cve_sucursal: texto,
+  nombre: texto,
+  depto: texto,
+  cve_colorn: texto,
+  cve_letran: texto,
+  cve_colord: texto,
+  cve_letrad: texto,
+  texto3: texto,
+  cve_colort3: texto,
+  cve_letrat3: texto,
+});
+
+export const DigitPvZ = z.strictObject({
+  cve_sucursal: texto,
+  ref_logo: textoONull,
+  logo: textoONull,
+});
+
+export const JsonPedidoPvZ = z.strictObject({
+  general: GeneralPvZ,
+  pvcatlogotipos: z.array(LogotipoPvZ),
+  pvpedidos: PvPedidosZ,
+  pvpedobserv: ObservPvZ.nullable(),
+  pvpedmod: z.array(PvpedmodZ),
+  pvPedKitLog: z.array(KitLogZ),
+  pvpednombre: z.array(NombrePvZ),
+  pvpeddigit: z.array(DigitPvZ),
+});
+export type JsonPedidoPv = z.infer<typeof JsonPedidoPvZ>;

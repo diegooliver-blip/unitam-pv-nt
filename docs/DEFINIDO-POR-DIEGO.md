@@ -369,3 +369,15 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   ES «Así lo dejamos» (sello «HD ×4 · IA» / «Versión rápida») y viaja al NT, al PDF y al paquete
   de Diseño; si no, se ofrece aparte como «Versión HD (revisar)». `arte.hd` guarda proveedor,
   tipo, tamaño, pasos y compuerta, sin la imagen. Nunca bloquea el resultado.
+
+## 2026-10-08 · Pedido al NT por `Usp_InsPedidoPv`
+
+- **Único destino:** todo el pedido (logotipos nuevos, encabezado, partidas, bordados, textos y entrega) viaja en UN
+  JSON a `Usp_InsPedidoPv` (`src/lib/erp/pedido-pv/armar.ts`). El armado para `spu_Pedidos_Ins_Upd` queda como
+  referencia marcada «anterior» en el plan (`plan-json.ts`).
+- **PRUEBAS en todo:** `cve_sucursal` = PRUEBAS en `general`, `pvpedidos`, `pvpedmod`, `pvPedKitLog`, `pvpednombre`,
+  `pvpedobserv`, `pvpeddigit` y las tablas del logotipo.
+- **JBARRIOS:** `agente` = `qgenera` = JBARRIOS.
+- **`pvpedidos.facturado` = null** (lo llena el ERP al facturar).
+- **Sucursal de entrega:** `pvpedobserv.Sucursal` = PRUEBAS fijo.
+- **IVA a 4 decimales** en `pvpedidos.iva`; subtotal, total y monto apartado a 2.

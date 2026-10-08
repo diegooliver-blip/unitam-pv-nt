@@ -1,0 +1,277 @@
+import type { Entrega } from "@/lib/calculo";
+import { renglonEfectivo } from "@/lib/bordado";
+import { MAX_RENGLONES_TEXTO } from "@/lib/texto-bordado";
+import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
+import {
+  colorDelErp,
+  letraDelErp,
+  NOMBRE_MANGA_CORTA,
+  revisarRenglon,
+  type NumeroDeRenglon,
+} from "@/lib/erp/textos-bordados";
+import {
+  coloniaDelCp,
+  consultarCp,
+  estadoDelErp,
+  ESTADOS_DEL_ERP,
+  hayCatalogoCp,
+  type InfoCp,
+  LARGOS,
+  MAX_CALLE_Y_NUMERO,
+  SUCURSAL_DEL_ENVIO_LOCAL,
+  telefonoDelErp,
+} from "@/lib/erp/entrega-domicilio";
+import type { EntradaPedidoPv, Pendiente, Seccion } from "@/lib/erp/pedido-pv/tipos";
+
+/* TEXTOS BORDADOS Y ENTREGA · `pvpednombre[]` + `pvpedobserv` de
+ * `Usp_InsPedidoPv` (Diego, 2026-10-08; contrato en docs/erp/pedido-pv-contrato.md).
+ *
+ * Llaves y largos = el WITH del SP (bloque 2.5, hoy comentado en la definición
+ * viva): cve_sucursal VARCHAR(5), nombre/texto3 VARCHAR(100), depto VARCHAR(50),
+ * cve_color y cve_letra VARCHAR(5). El SP NO lee ninguna llave de partida para
+ * pvpednombre (sin num_part en su WITH), así que no se inventa una.
+ * `pvpedobserv` lo lee con JSON_VALUE (sin largos en el SP): mandan los largos
+ * de los parámetros del ERP (`LARGOS`, entrega-domicilio.ts). Nada se recorta:
+ * lo que no cabe o no cuadra va `null` + Pendiente. */
+
+export type NombrePv = {
+  cve_sucursal: string;
+  nombre: string;
+  depto: string;
+  cve_colorn: string;
+  cve_letran: string;
+  cve_colord: string;
+  cve_letrad: string;
+  texto3: string;
+  cve_colort3: string;
+  cve_letrat3: string;
+};
+
+export type ObservPv = {
+  cve_sucursal: string;
+  Sucursal: string;
+  codigo_postal: string | null;
+  DDireccion1: string | null;
+  DDireccion2: string | null;
+  DNumExterior: string | null;
+  DNumInterior: string | null;
+  DCiudad: string | null;
+  DColonia: string | null;
+  DEstado: string | null;
+  Telefono: string | null;
+  Celular: string | null;
+  AtencionA: string | null;
+};
+
+export type TextosEntrega = { pvpednombre: NombrePv[]; pvpedobserv: ObservPv | null };
+
+/** Los renglones CONSERVANDO SU POSICIÓN: si el 2 va vacío, el 3 sigue siendo
+ *  texto3 (no se recorre a depto). `renglonesDeTexto` (texto-bordado.ts) los
+ *  compacta para la pantalla; aquí no. `extra` = renglones con texto pasados
+ *  del 3, que no tienen columna en pvpednombre. */
+export function renglonesConPosicion(texto: string): {
+  renglones: [string, string, string];
+  extra: number;
+} {
+  const crudos = texto.split("\n").map((r) => r.trim());
+  /* Los renglones vacíos AL FINAL no cuentan (un Enter de más). */
+  while (crudos.length > 0 && crudos[crudos.length - 1] === "") crudos.pop();
+  return {
+    renglones: [crudos[0] ?? "", crudos[1] ?? "", crudos[2] ?? ""],
+    extra: crudos.slice(MAX_RENGLONES_TEXTO).filter((r) => r !== "").length,
+  };
+}
+
+const COLS: readonly { texto: keyof NombrePv; color: keyof NombrePv; letra: keyof NombrePv }[] = [
+  { texto: "nombre", color: "cve_colorn", letra: "cve_letran" },
+  { texto: "depto", color: "cve_colord", letra: "cve_letrad" },
+  { texto: "texto3", color: "cve_colort3", letra: "cve_letrat3" },
+];
+/** WITH de pvpednombre en el SP. */
+const LARGO_COL: Record<string, number> = { nombre: 100, depto: 50, texto3: 100 };
+const LARGO_CVE = 5;
+
+const nombreVacio = (): NombrePv => ({
+  cve_sucursal: SUCURSAL_DEL_ENVIO,
+  nombre: "",
+  depto: "",
+  cve_colorn: "",
+  cve_letran: "",
+  cve_colord: "",
+  cve_letrad: "",
+  texto3: "",
+  cve_colort3: "",
+  cve_letrat3: "",
+});
+
+function seccionNombres(entrada: EntradaPedidoPv): Seccion<NombrePv[]> {
+  const datos: NombrePv[] = [];
+  const pendientes: Pendiente[] = [];
+  let mangaCortaSinNombre = false;
+  for (const p of entrada.registro.solicitud.partidas)
+    for (const ren of p.renglones) {
+      const textos = ren.bordados.filter((b) => b.modo === "texto" && b.texto.texto.trim() !== "");
+      if ((ren.manga === "Corta" || ren.recorte) && textos.length === 0) mangaCortaSinNombre = true;
+      for (const b of textos) {
+        const n = datos.length + 1;
+        const fila = nombreVacio();
+        const { renglones, extra } = renglonesConPosicion(b.texto.texto);
+        if (extra > 0)
+          pendientes.push({
+            campo: `pvpednombre[${n}]`,
+            motivo: `El texto ${n} trae ${extra} renglón(es) después del 3; pvpednombre sólo tiene nombre, depto y texto3.`,
+          });
+        /* El hilo y la letra de la pantalla van por renglón CON TEXTO
+         * (porRenglon se indexa como renglonesDeTexto): k cuenta sólo esos. */
+        let k = 0;
+        renglones.forEach((t, i) => {
+          if (t === "") return; // renglón vacío → su color y letra vacíos
+          const ef = renglonEfectivo(b.texto, k++);
+          const col = COLS[i]!;
+          const campo = `pvpednombre[${n}].${col.texto}`;
+          const rev = revisarRenglon({
+            renglon: (i + 1) as NumeroDeRenglon,
+            texto: t,
+            cveLetra: ef.tipoLetra,
+            hiloIris: ef.hiloClave,
+          });
+          for (const motivo of rev.bloqueos) pendientes.push({ campo, motivo });
+          if (t.length > LARGO_COL[col.texto]!)
+            pendientes.push({ campo, motivo: `Pasa de ${LARGO_COL[col.texto]} caracteres.` });
+          /* Sin recorte y sin forzar mayúsculas (las cursivas van InitCap). */
+          fila[col.texto] = t;
+          const color = colorDelErp(ef.hiloClave);
+          const letra = letraDelErp(ef.tipoLetra)?.cve ?? null;
+          if (!color || color.length > LARGO_CVE)
+            pendientes.push({
+              campo: `pvpednombre[${n}].${col.color}`,
+              motivo: `El hilo ${ef.hiloClave ?? "(sin hilo)"} no tiene cve_color en pvcatcolor.`,
+            });
+          else fila[col.color] = color;
+          if (!letra || letra.length > LARGO_CVE)
+            pendientes.push({
+              campo: `pvpednombre[${n}].${col.letra}`,
+              motivo: `La letra ${ef.tipoLetra ?? "(sin letra)"} no está en pvcatletras.`,
+            });
+          else fila[col.letra] = letra;
+        });
+        datos.push(fila);
+      }
+    }
+  /* R11 (textos-bordados.ts, EditorPedido.cs:2150-2178): manga corta sin
+   * nombre → un renglón «MANGA CORTA» sin color ni letra. */
+  if (mangaCortaSinNombre) datos.push({ ...nombreVacio(), nombre: NOMBRE_MANGA_CORTA });
+  return { datos, pendientes };
+}
+
+const CAMPOS_OBSERV: readonly {
+  llave: keyof ObservPv;
+  de: keyof typeof LARGOS;
+  obligatorio: boolean;
+}[] = [
+  { llave: "DDireccion1", de: "calle", obligatorio: true },
+  { llave: "DDireccion2", de: "calle2", obligatorio: false },
+  { llave: "DNumExterior", de: "numExt", obligatorio: true },
+  { llave: "DNumInterior", de: "numInt", obligatorio: false },
+  { llave: "DCiudad", de: "municipio", obligatorio: true },
+  { llave: "DColonia", de: "colonia", obligatorio: true },
+  { llave: "AtencionA", de: "atencionA", obligatorio: true },
+];
+
+function seccionObserv(
+  e: Entrega,
+  consulta: ((cp: string) => InfoCp | null) | null,
+): Seccion<ObservPv | null> {
+  if (e.tipo !== "DOMICILIO") return { datos: null, pendientes: [] };
+  const pendientes: Pendiente[] = [];
+  const falta = (llave: keyof ObservPv, motivo: string) =>
+    pendientes.push({ campo: `pvpedobserv.${llave}`, motivo });
+  const crudo = (k: keyof typeof LARGOS) => String((e as Record<string, unknown>)[k] ?? "").trim();
+
+  const d: ObservPv = {
+    cve_sucursal: SUCURSAL_DEL_ENVIO,
+    Sucursal: SUCURSAL_DEL_ENVIO_LOCAL,
+    codigo_postal: null,
+    DDireccion1: null,
+    DDireccion2: null,
+    DNumExterior: null,
+    DNumInterior: null,
+    DCiudad: null,
+    DColonia: null,
+    DEstado: null,
+    Telefono: null,
+    Celular: null,
+    AtencionA: null,
+  };
+
+  for (const c of CAMPOS_OBSERV) {
+    const v = crudo(c.de);
+    if (v === "") {
+      if (c.obligatorio) falta(c.llave, "Falta capturarlo.");
+      else d[c.llave] = "";
+    } else if (v.length > LARGOS[c.de])
+      falta(
+        c.llave,
+        `${v.length} caracteres; el ERP guarda hasta ${LARGOS[c.de]} (no se recorta).`,
+      );
+    else d[c.llave] = v;
+  }
+  const calleYNumero = (crudo("calle") + crudo("calle2") + crudo("numExt")).length;
+  if (calleYNumero > MAX_CALLE_Y_NUMERO)
+    falta(
+      "DDireccion1",
+      `Calle, 2ª línea y número suman ${calleYNumero}; el ERP admite ${MAX_CALLE_Y_NUMERO}.`,
+    );
+
+  const estado = estadoDelErp(crudo("estado"));
+  if (!estado) falta("DEstado", "Falta capturarlo.");
+  else if (!ESTADOS_DEL_ERP.includes(estado))
+    falta("DEstado", `«${estado}» no está en la lista del ERP.`);
+  else d.DEstado = estado;
+
+  const cp = crudo("codigoPostal");
+  if (!/^\d{5}$/.test(cp)) falta("codigo_postal", "Debe ser de 5 dígitos.");
+  else if (!consulta)
+    falta("codigo_postal", "Sin catálogo de códigos postales cargado: no se pudo validar.");
+  else {
+    const info = consulta(cp);
+    if (!info) falta("codigo_postal", `El ${cp} no está en pvuCodigosPostales.`);
+    else {
+      d.codigo_postal = cp;
+      if (d.DEstado && info.estado && info.estado !== d.DEstado) {
+        falta("DEstado", `El CP ${cp} es de ${info.estado}.`);
+        d.DEstado = null;
+      }
+      if (d.DColonia && !coloniaDelCp(d.DColonia, info)) {
+        falta("DColonia", `«${d.DColonia}» no es colonia del CP ${cp}.`);
+        d.DColonia = null;
+      }
+    }
+  }
+
+  const tel = crudo("telefono");
+  if (!tel) falta("Telefono", "Falta capturarlo.");
+  else if (!(d.Telefono = telefonoDelErp(tel)))
+    falta("Telefono", "Debe tener exactamente 10 dígitos.");
+  const cel = crudo("celular");
+  if (!cel) d.Celular = "";
+  else if (!(d.Celular = telefonoDelErp(cel)))
+    falta("Celular", "Debe tener exactamente 10 dígitos.");
+
+  return { datos: d, pendientes };
+}
+
+/** `pvpednombre[]` + `pvpedobserv` del JSON de `Usp_InsPedidoPv`. El CP se
+ *  valida contra el catálogo registrado con `registrarCatalogoCp`
+ *  (entrega-domicilio.ts) o el que se pase; sin catálogo, Pendiente. */
+export function seccionTextosEntrega(
+  entrada: EntradaPedidoPv,
+  consultaCp: ((cp: string) => InfoCp | null) | null = hayCatalogoCp() ? consultarCp : null,
+): Seccion<TextosEntrega> {
+  const nombres = seccionNombres(entrada);
+  const observ = seccionObserv(entrada.registro.solicitud.entrega, consultaCp);
+  return {
+    datos: { pvpednombre: nombres.datos, pvpedobserv: observ.datos },
+    pendientes: [...nombres.pendientes, ...observ.pendientes],
+  };
+}
