@@ -454,6 +454,8 @@ export function entradaDesdeEleccion(
     hilosDeCatalogoDemo: e.mapaHilos?.catalogoDemo ?? !SE_PUEDE_EMPAREJAR,
     claveTamano: a.claveTamano || null,
     ...conImagen(c),
+    /* La tela de muestra que quien atiende eligió en el paso del logo. */
+    ...(a.telaMuestra ? { tela: { ...a.telaMuestra } } : {}),
   };
 }
 
