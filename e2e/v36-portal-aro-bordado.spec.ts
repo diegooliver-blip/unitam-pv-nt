@@ -7,14 +7,21 @@ test.beforeEach(({ page }) => cruzarElMarcado(page));
  *
  * Por el camino real de /logotipo: se sube un logotipo con fondo blanco, el
  * sistema lo prepara solo, y la previa del aro tiene que enseñar el recorte
- * SIN fondo con textura de puntada (`data-bordado="si"`), a su medida final,
+ * SIN fondo, a su medida final,
  * con el diámetro del aro, el renglón de agrandó/achicó y la etiqueta de que
- * es una VISTA, no el archivo que viaja al sistema.
+ * es la imagen elegida, tal cual viaja al sistema.
+ *
+ * Desde el 2026-10-07 (Diego) el aro enseña la IMAGEN ELEGIDA tal cual, sin
+ * pintarle puntada encima: con «Así lo dejamos» —la elegida por omisión— el
+ * logotipo va limpio (`data-bordado="no"`). La puntada sólo se ve si la elegida
+ * es «Así se va a bordar» (`v36-portal-eleccion-de-imagen.spec.ts`).
  */
 
 const CAPTURAS = process.env["ARO_CAPTURAS"] ?? null;
 
-test("el aro enseña el logotipo recortado, con puntada, a su medida final", async ({ page }) => {
+test("el aro enseña el logotipo recortado, la imagen elegida sin puntada encima, a su medida final", async ({
+  page,
+}) => {
   await page.goto("/logotipo");
   await expect(page.getByRole("img", { name: /código para subir el logotipo/i })).toBeVisible();
 
@@ -50,10 +57,12 @@ test("el aro enseña el logotipo recortado, con puntada, a su medida final", asy
   await page.getByTestId("hilos-continuar").click();
   const previa = page.locator('[data-testid="previa-del-aro"]:visible').first();
   await expect(previa).toBeVisible({ timeout: 20_000 });
-  await expect(previa.getByTestId("logo-en-el-aro")).toHaveAttribute("data-bordado", "si", {
+  await expect(previa.getByTestId("logo-en-el-aro")).toHaveAttribute("data-bordado", "no", {
     timeout: 20_000,
   });
-  await expect(previa.getByTestId("es-una-vista")).toContainText(/no es el archivo/i);
+  await expect(previa.getByTestId("es-una-vista")).toContainText(
+    /imagen que elegiste, tal cual se manda al sistema/i,
+  );
   await expect(previa.getByTestId("medida-final")).toHaveText(/^Queda de \d+\.\d × \d+\.\d cm$/);
   await expect(previa.getByTestId("aro-de-la-posicion")).toContainText(/cm de diámetro|no admite/);
 
