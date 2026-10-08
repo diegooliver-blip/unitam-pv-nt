@@ -1,0 +1,199 @@
+import type { EntradaDelAlta } from "@/lib/alta-nt/armar";
+import { refLogoDe, seccionLogotipos } from "@/lib/erp/pedido-pv/logotipos";
+import type { EntradaPedidoPv } from "@/lib/erp/pedido-pv/tipos";
+import { llaveDeLogo } from "@/lib/erp/pedido-nt/armar";
+
+/* USP_INSPEDIDOPV · sección de logotipos (general + pvcatlogotipos).
+ * Caso de oro: la forma de PB368 (PRUEBAS, 2026-10-08) CORREGIDA según la
+ * auditoría: codigo_digit LG012A (venía vacío), ancho «5.7» (1 decimal),
+ * num_hilos = hilos reales (3, venía 1), agente/qgenera JBARRIOS. */
+
+let fallas = 0;
+function comprobar(que: string, ok: boolean, detalle = "") {
+  console.log(`${ok ? "  ok  " : " FALLA"}  ${que}${detalle ? ` — ${detalle}` : ""}`);
+  if (!ok) fallas += 1;
+}
+
+const CLIENTE = "CLIENTEPRUEBA";
+const entrada = (altas: EntradaDelAlta[]): EntradaPedidoPv =>
+  ({
+    registro: { solicitud: { cliente: { registrado: true, clave: CLIENTE } } },
+    altas,
+  }) as unknown as EntradaPedidoPv;
+
+const BORDADO = {
+  arteDelCliente: true,
+  logo: "",
+  logoNombre: "arte:abc123",
+  tamano: "Chico",
+  tipo: "Bordado",
+};
+
+const oro: EntradaDelAlta = {
+  descripcion: "Pruebas de logotipo 1",
+  cliente: { clave: CLIENTE, esMostrador: false },
+  sucursal: "NORTE",
+  usuario: "JBARRIOS",
+  tecnica: "Bordado",
+  tipo: 1,
+  anchoCm: 5.75,
+  altoCm: 5.6,
+  aro: 1,
+  vertices: [],
+  segmentos: [],
+  /* IRIS → cve_color de pvcatcolor: 1036→31, 1288→30, 1160→01 (orden de PB368). */
+  hilos: [
+    { clave: "1036", nombre: "", rgb: [0, 0, 0] },
+    { clave: "1288", nombre: "", rgb: [0, 0, 0] },
+    { clave: "1160", nombre: "", rgb: [0, 0, 0] },
+  ] as EntradaDelAlta["hilos"],
+  hilosDeCatalogoDemo: false,
+  claveTamano: "LG001A",
+  celular: "833 123 4567",
+  correo: "compras@empresa-ejemplo.com",
+  imagen: null,
+  tela: { cve_tipotela: "TEALG100BORUARE", art: "BLCSML0A2238D" },
+  llaveDeLogo: llaveDeLogo(BORDADO),
+};
+
+/* 1. Caso de oro */
+const s = seccionLogotipos(entrada([oro]));
+const l = s.datos.pvcatlogotipos[0]!;
+comprobar("oro: sin pendientes", s.pendientes.length === 0, JSON.stringify(s.pendientes));
+comprobar(
+  "general: PRUEBAS, cliente, JBARRIOS/JBARRIOS",
+  JSON.stringify(s.datos.general) ===
+    JSON.stringify({
+      cve_sucursal: "PRUEBAS",
+      cve_cte: CLIENTE,
+      agente: "JBARRIOS",
+      qgenera: "JBARRIOS",
+    }),
+  JSON.stringify(s.datos.general),
+);
+comprobar(
+  "ancho «5.7» texto, alto «5.6»",
+  l.ancho === "5.7" && l.alto === "5.6",
+  `${l.ancho} ${l.alto}`,
+);
+comprobar("tamano Chico, cve_tamano LG001A", l.tamano === "Chico" && l.cve_tamano === "LG001A");
+comprobar("codigo_digit LG012A", l.codigo_digit === "LG012A", String(l.codigo_digit));
+comprobar("tipo_logo Bordado, num_hilos 3", l.tipo_logo === "Bordado" && l.num_hilos === 3);
+comprobar(
+  "tela y ITEMNMBR",
+  l.cve_tipotela === "TEALG100BORUARE" && l.ITEMNMBR === "BLCSML0A2238D",
+);
+comprobar(
+  "pvcatlogohil 31/1, 30/2, 01/3",
+  JSON.stringify(l.pvcatlogohil) ===
+    JSON.stringify([
+      { cve_color: "31", num: 1 },
+      { cve_color: "30", num: 2 },
+      { cve_color: "01", num: 3 },
+    ]),
+  JSON.stringify(l.pvcatlogohil),
+);
+comprobar(
+  "pvlogoautorizacion con 10 dígitos y correo",
+  JSON.stringify(l.pvlogoautorizacion) ===
+    JSON.stringify([{ Celular: 8331234567, Correo: "compras@empresa-ejemplo.com" }]),
+);
+comprobar(
+  "ref_logo ≤ 10 y = refLogoDe(bordado) (liga con pvPedKitLog)",
+  l.ref_logo.length <= 10 &&
+    l.ref_logo === refLogoDe(BORDADO) &&
+    l.ref_logo === refLogoDe(llaveDeLogo(BORDADO)),
+  l.ref_logo,
+);
+comprobar(
+  "forma exacta de llaves del SP",
+  Object.keys(l).join(",") ===
+    "ref_logo,descripcion,ancho,alto,tamano,cve_tamano,codigo_digit,cve_tipotela,num_hilos,tipo_logo,ITEMNMBR,pvlogoautorizacion,pvcatlogohil",
+);
+
+/* 2. Dry action → codigo_digit null, sin bloqueo */
+const dry = seccionLogotipos(
+  entrada([
+    {
+      ...oro,
+      tecnica: "Bordado dry action",
+      llaveDeLogo: llaveDeLogo({ ...BORDADO, tipo: "Bordado dry action" }),
+    },
+  ]),
+);
+const ld = dry.datos.pvcatlogotipos[0]!;
+comprobar(
+  "dry action: codigo_digit null, tamano Chico",
+  ld.codigo_digit === null && ld.tamano === "Chico" && ld.tipo_logo === "Bordado dry action",
+);
+comprobar(
+  "dry action: sin pendiente de tipo/tamaño/codigo",
+  !dry.pendientes.some((p) => /tipo_logo|tamano|codigo/.test(p.campo)),
+  JSON.stringify(dry.pendientes),
+);
+
+/* 3. Gorra sin posición → Pendiente, nunca «Chico» */
+const gorra = seccionLogotipos(
+  entrada([{ ...oro, tecnica: "Gorra", tipo: 5, claveTamano: null, tela: undefined }]),
+);
+const lg = gorra.datos.pvcatlogotipos[0]!;
+comprobar(
+  "gorra sin posición: tamano null + Pendiente",
+  lg.tamano === null &&
+    gorra.pendientes.some((p) => p.campo.endsWith(".tamano") && /posición/.test(p.motivo)),
+  JSON.stringify(gorra.pendientes.map((p) => p.campo)),
+);
+const gorraFrente = seccionLogotipos(
+  entrada([{ ...oro, tecnica: "Gorra", tipo: 5, posicionGorra: "Frente" }]),
+).datos.pvcatlogotipos[0]!;
+comprobar(
+  "gorra Frente: LG014A / LG006A",
+  gorraFrente.tamano === "Frente" &&
+    gorraFrente.cve_tamano === "LG014A" &&
+    gorraFrente.codigo_digit === "LG006A",
+  JSON.stringify(gorraFrente),
+);
+
+/* 4. Autorización vacía → un elemento [{0, ""}] sin pendiente */
+const sinContacto = seccionLogotipos(entrada([{ ...oro, celular: "", correo: "" }]));
+comprobar(
+  'autorización vacía → [{Celular:0, Correo:""}]',
+  JSON.stringify(sinContacto.datos.pvcatlogotipos[0]!.pvlogoautorizacion) ===
+    JSON.stringify([{ Celular: 0, Correo: "" }]) && sinContacto.pendientes.length === 0,
+);
+
+/* 5. Validaciones: pendientes con motivo, nunca relleno */
+const malos = seccionLogotipos(
+  entrada([
+    { ...oro, anchoCm: 0.2, celular: "12345", hilos: [], tela: undefined, llaveDeLogo: undefined },
+  ]),
+);
+const campos = malos.pendientes.map((p) => p.campo);
+comprobar(
+  "ancho 0.2 → pendiente",
+  campos.includes("pvcatlogotipos[0].ancho") && malos.datos.pvcatlogotipos[0]!.ancho === null,
+);
+comprobar(
+  "celular de 5 dígitos → pendiente",
+  campos.includes("pvcatlogotipos[0].pvlogoautorizacion.Celular"),
+);
+comprobar("0 hilos → num_hilos pendiente", campos.includes("pvcatlogotipos[0].num_hilos"));
+comprobar("sin tela elegida → pendiente", campos.includes("pvcatlogotipos[0].cve_tipotela"));
+comprobar("sin llaveDeLogo → ref_logo pendiente", campos.includes("pvcatlogotipos[0].ref_logo"));
+const dup = seccionLogotipos(entrada([oro, oro]));
+comprobar(
+  "ref_logo repetido → pendiente",
+  dup.pendientes.some((p) => /repetido/.test(p.motivo)),
+);
+const sinCte = seccionLogotipos({
+  registro: { solicitud: { cliente: { registrado: false, clave: "" } } },
+  altas: [oro],
+} as unknown as EntradaPedidoPv);
+comprobar(
+  "cliente sin clave → cve_cte null + pendiente",
+  sinCte.datos.general.cve_cte === null &&
+    sinCte.pendientes.some((p) => p.campo === "general.cve_cte"),
+);
+
+console.log(fallas ? `\n${fallas} FALLA(S)` : "\nTodo en orden.");
+process.exit(fallas ? 1 : 0);
