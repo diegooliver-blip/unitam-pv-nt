@@ -259,7 +259,7 @@ export async function marcarDesdeElCarrito(
 export async function abrirTalla(page: Page, indice: number | string = 0) {
   const campo = page.getByLabel(/Cantidad exacta talla/i).first();
   const chips = page.getByTestId("chip-talla");
-  await expect(chips.first().or(campo)).toBeVisible();
+  await expect(chips.first().or(campo).first()).toBeVisible();
   if ((await campo.count()) === 0 && (await chips.count()) > 0)
     await (
       typeof indice === "string"

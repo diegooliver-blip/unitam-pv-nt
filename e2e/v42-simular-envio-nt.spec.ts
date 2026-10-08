@@ -42,23 +42,24 @@ test("simular el envío al NT: JSON de Usp_InsPedidoPv y pendientes agrupados", 
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', FOTO);
   await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
 
+  /* Los datos del alta viven en «Logotipos de este pedido», que sólo se pinta
+   * en el paso del logotipo: se capturan ANTES de pasar a Hilos y al tamaño.
+   * Descripción prellenada y tela confirmada. */
+  const datos = page.getByTestId("datos-del-alta-nt").first();
+  await expect(datos).toBeVisible();
+  const desc = datos.getByTestId("descripcion-del-logotipo");
+  if (!(await desc.inputValue()).trim()) await desc.fill("CLIENTE DE PRUEBA");
+  const confirmar = datos.getByTestId("confirmar-tela");
+  if (await confirmar.isVisible()) await confirmar.click();
+  else {
+    const sel = datos.getByTestId("tela-de-muestra");
+    const opcion = await sel.locator("option:not([value=''])").first().getAttribute("value");
+    if (opcion) await sel.selectOption(opcion);
+  }
+  await expect(datos.getByTestId("tela-sugerida")).toHaveCount(0);
+
   /* Hilos → tamaño en la prenda. */
   await alTamanoEnLaPrenda(page);
-
-  /* Los datos del alta: descripción prellenada y tela confirmada. */
-  const datos = page.getByTestId("datos-del-alta-nt").first();
-  if (await datos.isVisible().catch(() => false)) {
-    const desc = datos.getByTestId("descripcion-del-logotipo");
-    if (!(await desc.inputValue()).trim()) await desc.fill("CLIENTE DE PRUEBA");
-    const confirmar = datos.getByTestId("confirmar-tela");
-    if (await confirmar.isVisible()) await confirmar.click();
-    else {
-      const sel = datos.getByTestId("tela-de-muestra");
-      const opcion = await sel.locator("option:not([value=''])").first().getAttribute("value");
-      if (opcion) await sel.selectOption(opcion);
-    }
-    await expect(datos.getByTestId("tela-sugerida")).toHaveCount(0);
-  }
 
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
   const seguir = page.getByRole("button", { name: /ver desglose y firmar/i });

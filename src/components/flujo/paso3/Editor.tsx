@@ -1705,8 +1705,13 @@ export function Editor({
                               prenda={{ sku: partida.modelo || renglon.sku, color: partida.color }}
                               nombreSugerido={encabezado.cliente}
                               onCambio={(parche) => {
-                                for (const x of g.posiciones)
-                                  setEleccion(partida.id, renglon.sku, x.clave, parche);
+                                /* En TODAS las tallas de la partida: el plan al NT
+                                 * arma el alta desde la primera talla que lleva
+                                 * el logo, no desde la que está abierta. */
+                                for (const r of partida.renglones)
+                                  for (const x of g.posiciones)
+                                    if (r.elecciones?.[x.clave])
+                                      setEleccion(partida.id, r.sku, x.clave, parche);
                               }}
                             />
                           )}
