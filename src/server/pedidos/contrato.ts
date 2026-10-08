@@ -224,6 +224,10 @@ export type MontosCalculados = {
   subtotal: number;
   tasaIva: number;
   iva: number;
+  /** IVA a 4 decimales para `pvpedidos.iva` (`Totales.ivaNt`). Opcional: los
+   *  registros guardados antes del 2026-10-08 no lo traen y `encabezado.ts`
+   *  lo recalcula del subtotal. */
+  ivaNt?: number;
   total: number;
   /** Lo mínimo que había que cobrar hoy (R26). */
   anticipoMinimo: number;

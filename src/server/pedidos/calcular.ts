@@ -244,6 +244,7 @@ export function calcularPedido(
     subtotal: totales.subtotal,
     tasaIva: totales.tasaIva,
     iva: totales.iva,
+    ivaNt: totales.ivaNt,
     total: totales.total,
     anticipoMinimo: anticipo.montoMinimo,
     apartado,

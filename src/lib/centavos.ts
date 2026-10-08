@@ -39,6 +39,20 @@ export const aPesos = (centavos: number): number => centavos / 100;
 /** Redondeo a centavos, al par en el punto medio (como `decimal.Round(x, 2)`). */
 export const redondear = (pesos: number): number => aPesos(aCentavos(pesos));
 
+/** Pesos a CUATRO decimales, al par en el punto medio: `decimal.Round(x, 4)`
+ *  de .NET, como el ERP redondea el IVA (`PedidoItem.cs:182`). Lo usa el IVA
+ *  que viaja al NT en `pvpedidos.iva` (Diego, 2026-10-08:
+ *  `redondear4(subtotal × IVA_FIJO)`); la pantalla y el PDF siguen a centavos. */
+export function redondear4(pesos: number): number {
+  if (!Number.isFinite(pesos)) return 0;
+  const escalado = Number((pesos * 10000).toFixed(6));
+  const piso = Math.floor(escalado);
+  const resto = escalado - piso;
+  const n =
+    Math.abs(resto - 0.5) < 1e-6 ? (piso % 2 === 0 ? piso : piso + 1) : Math.round(escalado);
+  return n / 10000;
+}
+
 /** Suma exacta a centavos: cada sumando se lleva a centavos antes de sumar. */
 export function sumar(...montos: readonly number[]): number {
   return aPesos(montos.reduce((a, m) => a + aCentavos(m), 0));
