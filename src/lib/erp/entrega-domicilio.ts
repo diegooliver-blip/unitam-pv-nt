@@ -164,6 +164,36 @@ export function estadoDelErp(nombre: string): string {
 const vacio = (s: string | undefined) => !String(s ?? "").trim();
 const TELEFONO = /^[0-9 +()-]*$/;
 
+/** Teléfono y celular de pvpedobserv: sólo dígitos y exactamente 10 (número
+ *  nacional; Diego, pedido por Usp_InsPedidoPv 2026-10-08). Se aceptan los
+ *  separadores de captura («833-123-4567», «(833) 123 4567») y se quitan; null
+ *  si no quedan 10 dígitos o trae letras. */
+export function telefonoDelErp(s: string | undefined): string | null {
+  const t = String(s ?? "").trim();
+  if (!TELEFONO.test(t)) return null;
+  const d = t.replace(/\D/g, "");
+  return d.length === 10 ? d : null;
+}
+
+/** Colonia normalizada para compararla con pvuCodigosPostales: sin acentos,
+ *  mayúsculas, sin el prefijo «COL.»/«COL » (PD:57-65) y espacios colapsados. */
+export function normalizarColonia(c: string): string {
+  return c
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toUpperCase()
+    .trim()
+    .replace(/^COL(ONIA)?\.?\s+/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** ¿La colonia pertenece al CP? (pvuCodigosPostales trae sus colonias). */
+export function coloniaDelCp(colonia: string, info: Pick<InfoCp, "colonias">): boolean {
+  const n = normalizarColonia(colonia);
+  return info.colonias.some((c) => normalizarColonia(c) === n);
+}
+
 /** UCE:375-383: CP de 5 caracteres; en CIUDAD DE MEXICO también de 4 (el
  *  cero a la izquierda perdido). La app además exige que sean dígitos. */
 export function cpConForma(cp: string, estado: string): boolean {
@@ -212,16 +242,29 @@ export function faltasDeEnvio(
         campo: "codigoPostal",
         que: `un código postal que exista (el ${cp} no está en el catálogo del ERP)`,
       });
-    else if (info.estado && estado && info.estado !== estado)
-      out.push({
-        campo: "estadoCp",
-        que: `que el estado coincida con el código postal (el ${cp} es de ${info.estado})`,
-      });
+    else {
+      if (info.estado && estado && info.estado !== estado)
+        out.push({
+          campo: "estadoCp",
+          que: `que el estado coincida con el código postal (el ${cp} es de ${info.estado})`,
+        });
+      const colonia = valor("colonia");
+      if (!vacio(colonia) && info.colonias.length > 0 && !coloniaDelCp(colonia, info))
+        out.push({
+          campo: "colonia",
+          que: `una colonia del código postal ${cp} (${info.colonias.slice(0, 5).join(", ")}${info.colonias.length > 5 ? "…" : ""})`,
+        });
+    }
   }
 
   for (const k of ["telefono", "celular"] as const)
-    if (!vacio(valor(k)) && !TELEFONO.test(valor(k)))
-      out.push({ campo: k, que: `${etiqueta(k)} sólo con números` });
+    if (!vacio(valor(k)) && !telefonoDelErp(valor(k)))
+      out.push({
+        campo: k,
+        que: TELEFONO.test(valor(k))
+          ? `${etiqueta(k)} de 10 dígitos`
+          : `${etiqueta(k)} sólo con números`,
+      });
 
   return out;
 }
