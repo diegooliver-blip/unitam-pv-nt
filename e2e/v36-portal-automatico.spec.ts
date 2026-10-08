@@ -92,17 +92,29 @@ async function medirAccesibilidad(page: Page, testId: string) {
 /** Cuadros de la animación, hasta que el check se ve. */
 async function grabar(page: Page, prefijo: string, max = 60) {
   const estacion = page.getByTestId("estacion-de-bordado");
-  const fases: string[] = [];
+  /* Las fases se registran en la página con un MutationObserver: cada cuadro
+   * tarda lo que tarda su captura (cientos de ms) y una etapa breve —«recortar»
+   * se ve ~400 ms— podía caer entre dos capturas sin haber faltado. El
+   * observador ve TODOS los cambios de `data-fase`; las capturas siguen siendo
+   * sólo la secuencia de cuadros. */
+  await estacion.evaluate((el) => {
+    const w = window as unknown as { __fases: string[] };
+    w.__fases = [el.getAttribute("data-fase") ?? ""];
+    new MutationObserver(() => w.__fases.push(el.getAttribute("data-fase") ?? "")).observe(el, {
+      attributes: true,
+      attributeFilter: ["data-fase"],
+    });
+  });
+  const vistas = () => page.evaluate(() => (window as unknown as { __fases: string[] }).__fases);
   for (let i = 0; i < max; i += 1) {
     const fase = (await estacion.getAttribute("data-fase")) ?? "";
-    fases.push(fase);
     await estacion.screenshot({
       path: path.join(CAPTURAS, `estacion-${prefijo}-cuadro-${String(i).padStart(2, "0")}.png`),
     });
     if (fase === "listo") break;
     await page.waitForTimeout(90);
   }
-  return fases;
+  return vistas();
 }
 
 test.describe("El camino automático", () => {
