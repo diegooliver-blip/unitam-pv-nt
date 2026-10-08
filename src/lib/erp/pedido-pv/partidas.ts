@@ -11,8 +11,10 @@ import { SKUS_DIGIT } from "@/lib/erp/digitalizacion-xml";
 import { digitalizacionesDe } from "@/lib/digitalizacion";
 import { partidasDelServidor } from "@/server/pedidos/calcular";
 import { PRENDAS } from "@/lib/catalogo-oficial";
+import { clavePosicion, POSICIONES, type PosicionDelCatalogo } from "@/lib/ajuste-logo";
+import { genericoDeSku } from "@/lib/posiciones-de-la-prenda";
 import { refLogoDe } from "./logotipos";
-import type { EntradaPedidoPv, Pendiente, Seccion } from "./tipos";
+import type { EntradaPedidoPv, Pendiente, Seccion, TipoDePendiente } from "./tipos";
 
 /* PARTIDAS DEL PEDIDO PARA `Usp_InsPedidoPv` · pvpedmod[] + pvPedKitLog[] + pvpeddigit[].
  *
@@ -79,6 +81,61 @@ export type ExistenciaAlmPt = (sku15: string) => number | null | undefined;
 const r2 = (n: number): number => Math.round(n * 100) / 100;
 const SUC = SUCURSAL_DEL_ENVIO;
 
+/** La partida de digitalización como la guarda el NT en pvpedmod: consultado
+ *  en el ERP el 2026-10-08 (sólo SELECT, `SELECT clave, talla, COUNT(*) FROM
+ *  pvpedmod WHERE clave LIKE 'DIGITALIZ%'`): «DIGITALIZACIO» + talla «N» en
+ *  176 045 renglones (SKU DIGITALIZACION = clave 13 + talla); 3D y foto van
+ *  «DIGITALIZAC3D»/«DIGITALIZAFOT» + «ST». Es la misma partición clave(13) +
+ *  talla del resto de SKUs (spu_Pedidos_Ins_Upd.sql:244-245). */
+export const PARTIDA_DIGIT = { clave: "DIGITALIZACIO", talla: "N", sku: "DIGITALIZACION" } as const;
+
+/** POSICIÓN COMPLETA DEL ERP (lin 2 + sublin 2 + posc 2) desde lo que guardó
+ *  la elección. Las posiciones clásicas de la plataforma (`POSICIONES_PREVIA`,
+ *  bordado.ts) guardan sólo la clave corta («U4», «NX»): la misma clave corta
+ *  existe en varias sublíneas (0803U4 bordado, 0801U4 texto, 0805U4 impreso),
+ *  así que se busca en el catálogo REAL de ESA prenda (matriz-posiciones.json,
+ *  por genérico) y, si queda más de una, la de la técnica (bordado = fuera de
+ *  05/09, impreso = 05, vinil = 09). Sin candidato o con empate: null + motivo. */
+export function posicionCompletaDe(
+  posicion: string,
+  modelo: string,
+  tecnica: string,
+): { linea: string; sublinea: string; clave: string } | { motivo: string } {
+  const p = posicion.trim().toUpperCase();
+  const larga = POSICION.exec(p);
+  if (larga) return { linea: larga[1]!, sublinea: larga[2]!, clave: larga[3]! };
+  if (!/^[A-Z0-9Ñ]{2}$/u.test(p))
+    return { motivo: `la posición «${posicion}» no es una clave del ERP (lin+sublin+posc)` };
+  const gen = genericoDeSku(modelo);
+  const delaPrenda = POSICIONES.filter(
+    (x) => x.clave === p && x.genericos.includes(gen) && x.estatus !== 2,
+  );
+  const distintas = (xs: readonly PosicionDelCatalogo[]) => [
+    ...new Map(xs.map((x) => [clavePosicion(x), x])).values(),
+  ];
+  let cands = distintas(delaPrenda);
+  if (cands.length === 0)
+    return {
+      motivo: `la posición ${p} no existe en el catálogo del ERP para esta prenda (${modelo})`,
+    };
+  if (cands.length > 1) {
+    const t = tecnica.toLowerCase();
+    const sub = /impres|dtf/.test(t) ? ["05"] : /vinil/.test(t) ? ["09"] : null;
+    cands = cands.filter((x) =>
+      sub ? sub.includes(x.sublinea) : !["05", "09"].includes(x.sublinea),
+    );
+  }
+  if (cands.length !== 1)
+    return {
+      motivo:
+        cands.length === 0
+          ? `la posición ${p} de ${modelo} no existe en el catálogo del ERP para la técnica «${tecnica}»`
+          : `la posición ${p} de ${modelo} es ambigua en el catálogo del ERP (${cands.map(clavePosicion).join(", ")})`,
+    };
+  const c = cands[0]!;
+  return { linea: c.linea, sublinea: c.sublinea, clave: c.clave };
+}
+
 export const MOTIVO_SP_SIN_PARTIDAS =
   "Usp_InsPedidoPv (definición del 2026-10-08) tiene comentadas las secciones 2.3 pvpedmod, 2.4 pvPedKitLog y 2.6 pvpeddigit: hoy no insertaría las partidas";
 
@@ -90,10 +147,12 @@ export function seccionPartidas(
   const claves = entrada.claves ?? {};
   const sol = registro.solicitud;
   const m = registro.calculado.montos;
-  const pendientes: Pendiente[] = [{ campo: "Usp_InsPedidoPv", motivo: MOTIVO_SP_SIN_PARTIDAS }];
-  const falta = (campo: string, motivo: string) => {
+  const pendientes: Pendiente[] = [
+    { campo: "Usp_InsPedidoPv", motivo: MOTIVO_SP_SIN_PARTIDAS, tipo: "sistemas" },
+  ];
+  const falta = (campo: string, motivo: string, tipo: TipoDePendiente = "plataforma") => {
     if (!pendientes.some((x) => x.campo === campo && x.motivo === motivo))
-      pendientes.push({ campo, motivo });
+      pendientes.push({ campo, motivo, tipo });
   };
   /* Logo NUEVO de este JSON → `ref_logo` (la misma que pone `logotipos.ts` en
    * `pvcatlogotipos[].ref_logo`); existente → su clave del NT en `logo`. */
@@ -133,6 +192,7 @@ export function seccionPartidas(
     falta(
       "pvpedmod.cant_almpt",
       `el SP toma cant_almpt del JSON y no se conoce la existencia en ALM PT de ${sinExistencia} renglón(es) (spu_ConsultaArticulo)`,
+      "erp",
     );
   const sumaPrendas = r2(pvpedmod.reduce((a, x) => a + x.cantidad * (x.preciou ?? 0), 0));
   if (Math.abs(sumaPrendas - m.subtotalPrendas) > 0.01)
@@ -158,12 +218,9 @@ export function seccionPartidas(
       const tamanio = claveLgDelBordado(b.tipo, b.tamano);
       if (!tamanio)
         falta("pvPedKitLog.cve_logotipo", `sin clave LG00xx única para ${b.tipo} ${b.tamano}`);
-      const partes = POSICION.exec(b.posicion);
-      if (!partes)
-        falta(
-          "pvPedKitLog.cve_posic",
-          `la posición «${b.posicion}» no se parte en linea+sublinea+clave`,
-        );
+      const pos = posicionCompletaDe(b.posicion, rc.modelo, b.tipo);
+      const partes = "motivo" in pos ? null : pos;
+      if ("motivo" in pos) falta("pvPedKitLog.cve_posic", pos.motivo);
       const listaKit = listaDelErp(par?.listaBordado ?? rc.lista);
       const precio = delServidor ? r2(delServidor.precioUnitario) : null;
       if (precio == null)
@@ -194,6 +251,7 @@ export function seccionPartidas(
         falta(
           "pvPedKitLog.logo",
           "la sección 2.4 del SP liga el logo sólo por ref_logo (JOIN interno con @mapLogos): un logotipo existente se perdería",
+          "sistemas",
         );
       const id = [rc.partidaOrdinal, rc.modelo, b.posicion, tamanio, listaKit, liga.llave].join(
         "|",
@@ -214,9 +272,9 @@ export function seccionPartidas(
         ref_logo: liga.ref_logo,
         logo: liga.logo,
         cve_logotipo: tamanio,
-        cve_posic: partes ? partes[3]! : null,
-        cve_linea: partes ? partes[1]! : null,
-        cve_sublinea: partes ? partes[2]! : null,
+        cve_posic: partes ? partes.clave : null,
+        cve_linea: partes ? partes.linea : null,
+        cve_sublinea: partes ? partes.sublinea : null,
         precios: new Set(precio == null ? [] : [precio]),
       });
     }
@@ -245,7 +303,7 @@ export function seccionPartidas(
   const pvpeddigit: RenglonDigit[] = [];
   const digitales = digitalizacionesDe(partidasDelServidor(sol.partidas));
   const precioDigit = (lista: string) =>
-    SKUS_DIGIT.find((s) => s.sku === "DIGITALIZACION")?.precios.find((p) => p.lista === lista)
+    SKUS_DIGIT.find((s) => s.sku === PARTIDA_DIGIT.sku)?.precios.find((p) => p.lista === lista)
       ?.precio ?? null;
   for (const d of digitales) {
     const donde = d.donde[0];
@@ -265,14 +323,10 @@ export function seccionPartidas(
         "pvpedmod.preciou",
         `la digitalización cobrada (${d.monto}) no es DIGITALIZACION en ${lista} (${iv})`,
       );
-    falta(
-      "pvpedmod.talla",
-      "talla de la partida DIGITALIZACION: el NT parte el SKU en clave(13)+talla(2) (spu_Pedidos_Ins_Upd.sql:244-245); falta confirmar con Sistemas qué espera Usp_InsPedidoPv",
-    );
     pvpedmod.push({
       cve_sucursal: SUC,
-      clave: "DIGITALIZACION",
-      talla: "",
+      clave: PARTIDA_DIGIT.clave,
+      talla: PARTIDA_DIGIT.talla,
       cantidad: 1,
       preciou: iv ?? null,
       cve_lp: lista,

@@ -156,8 +156,10 @@ comprobar(
   dosListas.datos.cve_lp === null && tiene(dosListas, "cve_lp"),
 );
 comprobar(
-  "cargos sin renglón → pendiente",
-  tiene(enc({ subtotal: 249.13, cargos: 120 }), "subtotal"),
+  "los cargos ya no se avisan en bloque en el encabezado (la digitalización viaja como partida; armar.ts concilia)",
+  !enc({ subtotal: 249.13, cargos: 120 }).pendientes.some((p) =>
+    /express, recorte, digitalización/.test(p.motivo),
+  ),
 );
 comprobar(
   "ivaNt del servidor distinto → pendiente",

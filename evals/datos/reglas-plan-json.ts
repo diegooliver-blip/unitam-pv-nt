@@ -72,5 +72,35 @@ comprobar(
   Array.isArray(plan.pendientes) && plan.pendientes.length > 0,
 );
 
+/* LLAVE COMPARTIDA (falta de la simulación de Diego, 2026-10-08): las altas
+ * que arma el cierre traen `llaveDeLogo`, así que el alta y sus renglones de
+ * pvPedKitLog / pvpeddigit comparten `ref_logo`. */
+{
+  const env = plan.envio;
+  const refs = new Set(env.json.pvcatlogotipos.map((l) => l.ref_logo));
+  comprobar(
+    "envío: ningún alta sin llaveDeLogo",
+    !env.pendientes.some((p) => /no trae `llaveDeLogo`/.test(p)),
+    env.pendientes.join(" | "),
+  );
+  comprobar(
+    "envío: ningún ref_logo huérfano en kit/digit",
+    !env.pendientes.some((p) => /no está en pvcatlogotipos/.test(p)),
+  );
+  const ligados = [...env.json.pvPedKitLog, ...env.json.pvpeddigit].filter((k) => k.ref_logo);
+  comprobar(
+    "kit y digit con ref_logo comparten el de su alta",
+    ligados.length > 0 && ligados.every((k) => refs.has(k.ref_logo!)),
+    JSON.stringify([...refs]),
+  );
+  const total = Object.values(env.porTipo).reduce((a, x) => a + x.length, 0);
+  comprobar("pendientes agrupados por tipo, sin perder ninguno", total === env.pendientes.length);
+  comprobar(
+    "listo para enviar sólo mira captura + plataforma",
+    env.listoParaEnviar === false ||
+      env.porTipo.captura.length + env.porTipo.plataforma.length === 0,
+  );
+}
+
 console.log(fallas ? `\n${fallas} FALLA(S)` : "\nTodo en orden.");
 process.exit(fallas ? 1 : 0);

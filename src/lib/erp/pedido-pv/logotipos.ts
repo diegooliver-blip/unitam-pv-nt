@@ -4,7 +4,12 @@ import { esPendiente, type Campo } from "@/lib/alta-nt/contrato";
 import { esTecnicaSinDigitalizacion, filaDeBorimp } from "@/lib/erp/codigo-digit";
 import { AGENTE_FIJO, SUCURSAL_DEL_ENVIO, USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
 import { llaveDeLogo } from "@/lib/erp/pedido-nt/armar";
-import type { EntradaPedidoPv, Pendiente, Seccion } from "@/lib/erp/pedido-pv/tipos";
+import type {
+  EntradaPedidoPv,
+  Pendiente,
+  Seccion,
+  TipoDePendiente,
+} from "@/lib/erp/pedido-pv/tipos";
 import { parValido } from "@/lib/erp/telas-de-muestra";
 import { NOMBRE_TAMANO_ERP } from "@/lib/logo-alta";
 import { derivarTamano } from "@/lib/logo-compilador";
@@ -87,6 +92,15 @@ export const TAMANOS_DE_GORRA = ["Frente", "Costado sin Ojillo", "Costado con Oj
 const CM = /^\d{1,3}\.\d$/;
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** «Sin correo» como lo escribe el mostrador: «S/C», «SC», «SIN CORREO»,
+ *  «N/A», «NA», «-»… El ERP acepta Correo vacío; esto no es un correo malo. */
+const SIN_CORREO = /^(s\/?c|sin\s*correo|n\/?a|no\s*tiene|ninguno|-+|\.+)$/i;
+export const correoDelErp = (crudo: string | null | undefined): string | null => {
+  const t = (crudo ?? "").trim();
+  if (!t || SIN_CORREO.test(t)) return "";
+  return CORREO.test(t) ? t : null;
+};
+
 /** La referencia que liga el alta con su renglón de pvPedKitLog: «N» + 9 hex
  *  del FNV-1a de `llaveDeLogo(bordado)` (arte + tamaño + técnica). Cabe en
  *  `ref_logo VARCHAR(10)`. Determinista: el agente de partidas la calcula del
@@ -101,7 +115,7 @@ const valor = <T>(c: Campo<T>): T | null => (esPendiente(c) ? null : c.valor);
 function logotipo(
   alta: EntradaDelAlta,
   i: number,
-  pend: (campo: string, motivo: string) => void,
+  pend: (campo: string, motivo: string, tipo?: TipoDePendiente) => void,
 ): LogotipoPv {
   const a = armarAltaDelLogotipo(alta);
   const p = a.parametros;
@@ -123,9 +137,10 @@ function logotipo(
 
   /* descripcion */
   const descripcion = alta.descripcion.trim();
-  if (!descripcion) pend("descripcion", "Sin descripción del logotipo: la escribe quien atiende.");
+  if (!descripcion)
+    pend("descripcion", "Sin descripción del logotipo: la escribe quien atiende.", "captura");
   else if (descripcion.length > LARGOS_PV.descripcion)
-    pend("descripcion", `Pasa de ${LARGOS_PV.descripcion} caracteres (varchar(60)).`);
+    pend("descripcion", `Pasa de ${LARGOS_PV.descripcion} caracteres (varchar(60)).`, "captura");
 
   /* ancho / alto: cm con 1 decimal, como texto */
   const medida = (cm: number | null, campo: "ancho" | "alto"): string | null => {
@@ -159,6 +174,7 @@ function logotipo(
         pos
           ? `«${pos}» no es un tamaño de gorra en pvcatborimp_codigo (${TAMANOS_DE_GORRA.join(", ")}).`
           : `Gorra sin posición: el tamaño de gorra ES la posición (${TAMANOS_DE_GORRA.join(", ")}); no se supone «Chico».`,
+        "captura",
       );
     else {
       tamano = fila;
@@ -201,6 +217,7 @@ function logotipo(
       pend(
         "cve_tipotela",
         `El par tela «${c}» + artículo «${art}» no está en las telas de muestra del tipo ${alta.tipo}.`,
+        "captura",
       );
     else if (c.length > LARGOS_PV.cve_tipotela || art.length > LARGOS_PV.ITEMNMBR)
       pend("cve_tipotela", "La tela o el artículo pasan del largo de su columna.");
@@ -209,9 +226,9 @@ function logotipo(
       ITEMNMBR = art;
     }
   } else {
-    if (esPendiente(p.cve_tipotela)) pend("cve_tipotela", p.cve_tipotela.motivo);
+    if (esPendiente(p.cve_tipotela)) pend("cve_tipotela", p.cve_tipotela.motivo, "captura");
     else cve_tipotela = p.cve_tipotela.valor;
-    if (esPendiente(p.art)) pend("ITEMNMBR", p.art.motivo);
+    if (esPendiente(p.art)) pend("ITEMNMBR", p.art.motivo, "captura");
     else ITEMNMBR = p.art.valor;
   }
 
@@ -236,16 +253,14 @@ function logotipo(
   let Celular = 0;
   if (cel) {
     if (cel.length === 10) Celular = Number(cel);
-    else pend("pvlogoautorizacion.Celular", `«${cel}» no tiene 10 dígitos.`);
+    else pend("pvlogoautorizacion.Celular", `«${cel}» no tiene 10 dígitos.`, "captura");
   }
   let Correo = "";
-  if (correo) {
-    if (correo.length > LARGOS_PV.correo)
-      pend("pvlogoautorizacion.Correo", "Pasa de 100 caracteres.");
-    else if (!CORREO.test(correo))
-      pend("pvlogoautorizacion.Correo", `«${correo}» no es un correo.`);
-    else Correo = correo;
-  }
+  const delErp = correoDelErp(correo);
+  if (delErp == null) pend("pvlogoautorizacion.Correo", `«${correo}» no es un correo.`, "captura");
+  else if (delErp.length > LARGOS_PV.correo)
+    pend("pvlogoautorizacion.Correo", "Pasa de 100 caracteres.", "captura");
+  else Correo = delErp;
 
   return {
     ref_logo,
@@ -273,15 +288,20 @@ export function seccionLogotipos(entrada: EntradaPedidoPv): Seccion<SeccionLogot
     pendientes.push({
       campo: "general.cve_cte",
       motivo: "El cliente no tiene clave en el NT: hay que darlo de alta primero.",
+      tipo: "captura",
     });
   else if (clave.length > LARGOS_PV.cve_cte)
-    pendientes.push({ campo: "general.cve_cte", motivo: `«${clave}» pasa de 15 caracteres.` });
+    pendientes.push({
+      campo: "general.cve_cte",
+      motivo: `«${clave}» pasa de 15 caracteres.`,
+      tipo: "plataforma",
+    });
   else cve_cte = clave;
 
   const altas = entrada.altas ?? [];
   const pvcatlogotipos = altas.map((alta, i) => {
-    const pend = (campo: string, motivo: string) =>
-      pendientes.push({ campo: `pvcatlogotipos[${i}].${campo}`, motivo });
+    const pend = (campo: string, motivo: string, tipo: TipoDePendiente = "plataforma") =>
+      pendientes.push({ campo: `pvcatlogotipos[${i}].${campo}`, motivo, tipo });
     const l = logotipo(alta, i, pend);
     const suCte = alta.cliente.clave.trim();
     if (cve_cte && suCte && suCte !== cve_cte)
@@ -298,6 +318,7 @@ export function seccionLogotipos(entrada: EntradaPedidoPv): Seccion<SeccionLogot
       pendientes.push({
         campo: `pvcatlogotipos[${i}].ref_logo`,
         motivo: `ref_logo «${l.ref_logo}» repetido: es la llave primaria de @mapLogos; el mismo logotipo va una sola vez.`,
+        tipo: "plataforma",
       });
     vistos.add(l.ref_logo);
   });

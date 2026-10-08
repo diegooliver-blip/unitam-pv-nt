@@ -21,7 +21,12 @@ import {
   SUCURSAL_DEL_ENVIO_LOCAL,
   telefonoDelErp,
 } from "@/lib/erp/entrega-domicilio";
-import type { EntradaPedidoPv, Pendiente, Seccion } from "@/lib/erp/pedido-pv/tipos";
+import type {
+  EntradaPedidoPv,
+  Pendiente,
+  Seccion,
+  TipoDePendiente,
+} from "@/lib/erp/pedido-pv/tipos";
 
 /* TEXTOS BORDADOS Y ENTREGA · `pvpednombre[]` + `pvpedobserv` de
  * `Usp_InsPedidoPv` (Diego, 2026-10-08; contrato en docs/erp/pedido-pv-contrato.md).
@@ -118,6 +123,7 @@ function seccionNombres(entrada: EntradaPedidoPv): Seccion<NombrePv[]> {
         const { renglones, extra } = renglonesConPosicion(b.texto.texto);
         if (extra > 0)
           pendientes.push({
+            tipo: "captura",
             campo: `pvpednombre[${n}]`,
             motivo: `El texto ${n} trae ${extra} renglón(es) después del 3; pvpednombre sólo tiene nombre, depto y texto3.`,
           });
@@ -135,21 +141,27 @@ function seccionNombres(entrada: EntradaPedidoPv): Seccion<NombrePv[]> {
             cveLetra: ef.tipoLetra,
             hiloIris: ef.hiloClave,
           });
-          for (const motivo of rev.bloqueos) pendientes.push({ campo, motivo });
+          for (const motivo of rev.bloqueos) pendientes.push({ campo, motivo, tipo: "captura" });
           if (t.length > LARGO_COL[col.texto]!)
-            pendientes.push({ campo, motivo: `Pasa de ${LARGO_COL[col.texto]} caracteres.` });
+            pendientes.push({
+              campo,
+              motivo: `Pasa de ${LARGO_COL[col.texto]} caracteres.`,
+              tipo: "captura",
+            });
           /* Sin recorte y sin forzar mayúsculas (las cursivas van InitCap). */
           fila[col.texto] = t;
           const color = colorDelErp(ef.hiloClave);
           const letra = letraDelErp(ef.tipoLetra)?.cve ?? null;
           if (!color || color.length > LARGO_CVE)
             pendientes.push({
+              tipo: "plataforma",
               campo: `pvpednombre[${n}].${col.color}`,
               motivo: `El hilo ${ef.hiloClave ?? "(sin hilo)"} no tiene cve_color en pvcatcolor.`,
             });
           else fila[col.color] = color;
           if (!letra || letra.length > LARGO_CVE)
             pendientes.push({
+              tipo: "plataforma",
               campo: `pvpednombre[${n}].${col.letra}`,
               motivo: `La letra ${ef.tipoLetra ?? "(sin letra)"} no está en pvcatletras.`,
             });
@@ -184,8 +196,10 @@ function seccionObserv(
 ): Seccion<ObservPv | null> {
   if (e.tipo !== "DOMICILIO") return { datos: null, pendientes: [] };
   const pendientes: Pendiente[] = [];
-  const falta = (llave: keyof ObservPv, motivo: string) =>
-    pendientes.push({ campo: `pvpedobserv.${llave}`, motivo });
+  /* La dirección de entrega la captura la colaboradora; sólo el catálogo de
+   * CP sin cargar es nuestro. */
+  const falta = (llave: keyof ObservPv, motivo: string, tipo: TipoDePendiente = "captura") =>
+    pendientes.push({ campo: `pvpedobserv.${llave}`, motivo, tipo });
   const crudo = (k: keyof typeof LARGOS) => String((e as Record<string, unknown>)[k] ?? "").trim();
 
   const d: ObservPv = {
@@ -232,7 +246,11 @@ function seccionObserv(
   const cp = crudo("codigoPostal");
   if (!/^\d{5}$/.test(cp)) falta("codigo_postal", "Debe ser de 5 dígitos.");
   else if (!consulta)
-    falta("codigo_postal", "Sin catálogo de códigos postales cargado: no se pudo validar.");
+    falta(
+      "codigo_postal",
+      "Sin catálogo de códigos postales cargado: no se pudo validar.",
+      "plataforma",
+    );
   else {
     const info = consulta(cp);
     if (!info) falta("codigo_postal", `El ${cp} no está en pvuCodigosPostales.`);

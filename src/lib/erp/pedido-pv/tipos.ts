@@ -9,8 +9,22 @@ import type { EntradaDelAlta } from "@/lib/alta-nt/armar";
  * `textos-entrega.ts`) devuelve su parte del JSON y sus pendientes; `armar.ts`
  * las compone. Un dato que falta va `null` + un `Pendiente`: nunca se inventa. */
 
-/** Lo que falta o no cuadra; con uno solo, el JSON no se envía. */
-export type Pendiente = { campo: string; motivo: string };
+/** De quién depende cerrar un pendiente (Diego, 2026-10-08):
+ *  · captura    lo llena la colaboradora (descripción, dirección, apartado…);
+ *  · plataforma un error o hueco NUESTRO (dato que no cuadra, regla sin dato);
+ *  · sistemas   depende de Sistemas (bloques comentados de Usp_InsPedidoPv,
+ *               tipos del SP, en qué renglón viaja un monto…);
+ *  · erp        el ERP no respondió (cant_almpt sin consulta a ALM PT).
+ *  «Listo para enviar» sólo cuenta captura + plataforma; sistemas y erp son
+ *  avisos que se muestran, no bloquean el armado. */
+export type TipoDePendiente = "captura" | "sistemas" | "erp" | "plataforma";
+
+/** Lo que falta o no cuadra. */
+export type Pendiente = { campo: string; motivo: string; tipo: TipoDePendiente };
+
+/** ¿Este pendiente impide marcar el JSON «listo para enviar»? */
+export const bloqueaElEnvio = (p: Pendiente): boolean =>
+  p.tipo === "captura" || p.tipo === "plataforma";
 
 /** La misma entrada que hoy arma el pedido de mostrador, más las altas de
  *  logotipo nuevas que viajan en el mismo JSON. */

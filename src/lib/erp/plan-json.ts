@@ -5,12 +5,12 @@ import {
   type EntradaDelAlta,
 } from "@/lib/alta-nt/armar";
 import { armarPedidoPv, pendienteEnClaro, type ExtrasPedidoPv } from "@/lib/erp/pedido-pv/armar";
-import type { JsonPedidoPv } from "@/lib/erp/pedido-pv/tipos";
+import type { JsonPedidoPv, TipoDePendiente } from "@/lib/erp/pedido-pv/tipos";
 import { bordadosDeRenglon, type Encabezado, type Partida } from "@/lib/calculo";
 import type { TipoLogotipo } from "@/lib/logo-compilador";
 import { arteAlNtDe } from "@/lib/imagen-al-nt";
 import { esMostrador } from "@/lib/sat";
-import { armarPedidoNT, type ClavesDeLogo } from "@/lib/erp/pedido-nt/armar";
+import { armarPedidoNT, llaveDeLogo, type ClavesDeLogo } from "@/lib/erp/pedido-nt/armar";
 import type { PedidoNT } from "@/lib/erp/pedido-nt/contrato";
 import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
 import {
@@ -18,7 +18,11 @@ import {
   solicitudDeRecodificacion,
   SP_RECODIFICACION,
 } from "@/lib/erp/recodificacion";
-import { solicitudSinFirma, type EstadoParaLevantar } from "@/lib/pedido-solicitud";
+import {
+  nombreParaElServidor,
+  solicitudSinFirma,
+  type EstadoParaLevantar,
+} from "@/lib/pedido-solicitud";
 import { calculadoDelRegistro, calcularPedido } from "@/server/pedidos/calcular";
 import type { RegistroDePedido } from "@/server/pedidos/repositorio";
 
@@ -58,6 +62,8 @@ export type EnvioPedidoPv = {
   listoParaEnviar: boolean;
   /** «campo — motivo», en el orden en que se detectaron. */
   pendientes: string[];
+  /** Los mismos, agrupados por de quién dependen (`TipoDePendiente`). */
+  porTipo: Record<TipoDePendiente, string[]>;
   json: JsonPedidoPv;
 };
 
@@ -114,7 +120,7 @@ export function altasDeLasPartidas(
         if (vistos.has(llave)) continue;
         vistos.add(llave);
         const alNt = arteAlNtDe(e);
-        const entrada = entradaDesdeEleccion(e, {
+        const base = entradaDesdeEleccion(e, {
           cliente: {
             clave: enc.clienteClave,
             esMostrador: esMostrador(enc.rfc) || enc.tipoPersona === "mostrador",
@@ -131,6 +137,13 @@ export function altasDeLasPartidas(
           correo: enc.correo,
           modeloDeLaPrenda: p.modelo,
         });
+        /* La MISMA llave que calcula `partidas.ts` sobre el pedido guardado
+         * (el arte como viaja en la solicitud, `nombreParaElServidor`): así el
+         * alta y sus renglones de pvPedKitLog/pvpeddigit comparten `ref_logo`. */
+        const entrada: EntradaDelAlta = {
+          ...base,
+          llaveDeLogo: llaveDeLogo({ ...e, logoNombre: nombreParaElServidor(e.logoNombre) }),
+        };
         out.push({
           logotipo: (e.descripcion ?? "").trim() || `logotipo nuevo ${out.length + 1}`,
           imagenAlNt: alNt.imagen === "bordar" ? "Así se va a bordar" : "Así lo dejamos",
@@ -193,6 +206,12 @@ export function envioPedidoPvDelPlan(e: EntradaDelPlan): EnvioPedidoPv {
     sp: "Usp_InsPedidoPv",
     listoParaEnviar: r.listoParaEnviar,
     pendientes: r.pendientes.map(pendienteEnClaro),
+    porTipo: {
+      captura: r.pendientes.filter((p) => p.tipo === "captura").map(pendienteEnClaro),
+      plataforma: r.pendientes.filter((p) => p.tipo === "plataforma").map(pendienteEnClaro),
+      sistemas: r.pendientes.filter((p) => p.tipo === "sistemas").map(pendienteEnClaro),
+      erp: r.pendientes.filter((p) => p.tipo === "erp").map(pendienteEnClaro),
+    },
     json: r.json,
   };
 }

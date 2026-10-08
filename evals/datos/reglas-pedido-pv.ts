@@ -12,7 +12,7 @@ import { llaveDeLogo } from "@/lib/erp/pedido-nt/armar";
 import type { EntradaDelAlta } from "@/lib/alta-nt/armar";
 import { armarPedidoPv, MOTIVO_CARGO_SIN_SKU } from "@/lib/erp/pedido-pv/armar";
 import { MOTIVO_SP_SIN_PARTIDAS } from "@/lib/erp/pedido-pv/partidas";
-import { JsonPedidoPvZ } from "@/lib/erp/pedido-pv/tipos";
+import { bloqueaElEnvio, JsonPedidoPvZ } from "@/lib/erp/pedido-pv/tipos";
 import { armarSolicitud } from "@/lib/pedido-solicitud";
 import { precioOficialDe } from "@/lib/precio-de-partida";
 import { SolicitudLevantarPedido } from "@/server/pedidos/contrato";
@@ -230,7 +230,19 @@ console.log("\n— 1. Logo existente, con existencias de ALM PT —");
     "logo existente: pendiente de pvPedKitLog.logo",
     r.pendientes.some((p) => p.campo === "pvPedKitLog.logo"),
   );
-  comprobar("con pendientes no está listo para enviar", r.listoParaEnviar === false);
+  comprobar(
+    "listo para enviar sólo depende de captura + plataforma (sistemas/erp son avisos)",
+    r.listoParaEnviar === !r.pendientes.some(bloqueaElEnvio),
+  );
+  comprobar(
+    "tipos: el SP comentado y el logo existente son de Sistemas",
+    r.pendientes.find((p) => p.motivo === MOTIVO_SP_SIN_PARTIDAS)?.tipo === "sistemas" &&
+      r.pendientes.find((p) => p.campo === "pvPedKitLog.logo")?.tipo === "sistemas",
+  );
+  comprobar(
+    "todo pendiente trae su tipo",
+    r.pendientes.every((p) => ["captura", "sistemas", "erp", "plataforma"].includes(p.tipo)),
+  );
 }
 
 console.log("\n— 2. El ERP no respondió la existencia —");
@@ -316,8 +328,10 @@ console.log("\n— 4. Express: sin SKU real en el ERP, pendiente; la suma cuadra
     !r.pendientes.some((p) => p.campo === "pvpedidos.subtotal" && p.motivo.startsWith("Σ")),
   );
   comprobar(
-    "encabezado.ts también avisa que el subtotal lleva un cargo sin renglón",
-    r.pendientes.some((p) => p.campo === "pvpedidos.subtotal" && /cargos/.test(p.motivo)),
+    "el subtotal ya no avisa de «cargos (express, recorte, digitalización)» en bloque",
+    !r.pendientes.some(
+      (p) => p.campo === "pvpedidos.subtotal" && /digitalización\)/.test(p.motivo),
+    ),
   );
 }
 
