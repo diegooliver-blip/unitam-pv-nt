@@ -40,12 +40,12 @@ const buscables = CATALOGO_PARA_BUSCAR as readonly {
   clave: string;
   rgb?: string | null;
   rgbSospechoso?: string | null;
+  colorEstimado?: boolean;
 }[];
-comprobar(
-  "113 traen RGB del ERP",
-  buscables.filter((h) => h.rgb).length === 113,
-  String(buscables.filter((h) => h.rgb).length),
-);
+/* Los 185 restantes llevan RGB estimado (orden de Diego 2026-10-07), marcado
+ * `colorEstimado`: no cuentan como RGB del ERP. */
+const delErp = buscables.filter((h) => h.rgb && !h.colorEstimado);
+comprobar("113 traen RGB del ERP", delErp.length === 113, String(delErp.length));
 comprobar("con eso la sugerencia ya corre sobre el catalogo real", SE_PUEDE_EMPAREJAR);
 comprobar(
   "y NO sobre el demo",
@@ -61,8 +61,7 @@ const sospechosos = buscables.filter((h) => h.rgbSospechoso).map((h) => h.clave)
 comprobar("los RGB sospechosos son 9", sospechosos.length === 9, sospechosos.join(","));
 comprobar(
   "y ninguno se sugiere (1254 NARANJA rgb(251,4,4), el de proceso-02, entre ellos)",
-  sospechosos.includes("1254") &&
-    !CATALOGO_SUGERENCIA.some((h) => sospechosos.includes(h.clave)),
+  sospechosos.includes("1254") && !CATALOGO_SUGERENCIA.some((h) => sospechosos.includes(h.clave)),
 );
 comprobar("el catalogo de prueba son 12", CATALOGO_DEMO.length === 12);
 
