@@ -113,6 +113,11 @@ export type PropsBastidorClaro = {
   encaje?: EncajeVisto | null;
   maximo?: Pick<Maximo, "modo" | "aroCm" | "anchoCm" | "altoCm"> | null;
   origen?: OrigenDeLaMedida | null;
+  /** LA IMAGEN ELEGIDA, TAL CUAL (Diego, 2026-10-07): `false` cuando `src` ya
+   *  es la imagen elegida con el circulito («Así lo dejamos» o «Así se va a
+   *  bordar»). Entonces no se le pinta puntada encima: «dejamos» se ve como
+   *  quedó y «bordar» ya trae su puntada. Ausente = como antes. */
+  pintarPuntada?: boolean;
 };
 
 type Area =
@@ -183,6 +188,7 @@ export function BastidorClaro({
   encaje = null,
   maximo = null,
   origen = null,
+  pintarPuntada = true,
 }: PropsBastidorClaro) {
   const tope = topeDeLaPosicionElegida(posicion);
   const diagonal = Math.hypot(anchoCm, altoCm);
@@ -194,7 +200,7 @@ export function BastidorClaro({
   const hayDosVersiones = Boolean(src && srcOriginal && srcOriginal !== src);
   const [verOriginal, setVerOriginal] = useState(false);
   const viendoAntes = hayDosVersiones && verOriginal;
-  const puntada = useConPuntada(src);
+  const puntada = useConPuntada(pintarPuntada ? src : null);
   const alAro = viendoAntes ? srcOriginal : (puntada.src ?? src);
   const bordadoVisible = !viendoAntes && puntada.src != null;
 
@@ -413,11 +419,13 @@ export function BastidorClaro({
             >
               {viendoAntes
                 ? "Así llegó el arte, antes de recortarlo."
-                : bordadoVisible
-                  ? "Vista de cómo quedará bordado. No es el archivo que se manda al sistema: ese va limpio, sin esta textura."
-                  : puntada.fallo
-                    ? "No se pudo pintar la puntada: se enseña el recorte plano. Al sistema se manda el recorte limpio."
-                    : "Preparando la vista bordada…"}
+                : !pintarPuntada
+                  ? "Es la imagen que elegiste, tal cual se manda al sistema."
+                  : bordadoVisible
+                    ? "Vista de cómo quedará bordado. No es el archivo que se manda al sistema: ese va limpio, sin esta textura."
+                    : puntada.fallo
+                      ? "No se pudo pintar la puntada: se enseña el recorte plano. Al sistema se manda el recorte limpio."
+                      : "Preparando la vista bordada…"}
             </p>
           )}
 

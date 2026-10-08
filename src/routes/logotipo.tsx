@@ -25,13 +25,17 @@ import {
   AVISO_DE_TOPE,
   MAX_IMAGENES,
   SIN_TRABAJOS,
+  avisoDelTrabajo,
   cuantasCaben,
   reducirTrabajos,
   siguienteEnFila,
+  siguienteHD,
+  porMarcar,
   trabajoActivo,
   type EntradaDeTrabajo,
   type TrabajoDeLogo,
 } from "@/lib/trabajos-de-logo";
+import { MarcaTuLogotipo } from "@/components/erp/bordado/portal/recorte/MarcaTuLogotipo";
 import { ajustarYLeer, conElAjuste, correrTrabajo } from "@/lib/correr-trabajo";
 import {
   FilaDeEstaciones,
@@ -50,6 +54,15 @@ import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 import { POSICION_DEFAULT } from "@/lib/bordado";
 import { ACCEPT_DE_ARCHIVO, motivoNoSePudoLeer } from "@/lib/formato-para-el-erp";
 import { EstacionDeBordado } from "@/components/erp/bordado/portal/automatico/EstacionDeBordado";
+import {
+  MENSAJE_HD_IA,
+  VISTA_HD_INACTIVA,
+  correrHDCompleta,
+  hdEnPantalla,
+  prepararCapacidadHD,
+  vistaHD as vistaHDDe,
+  type VistaHD,
+} from "@/lib/logo-hd";
 import {
   ResultadoDelLogotipo,
   type ImagenParaElNT,
@@ -186,6 +199,8 @@ function Logotipo() {
       POSICION_DEFAULT.clave,
     [],
   );
+  /* Capacidad de la vía HD: precarga el modelo local SÓLO con WebGPU. */
+  useEffect(() => prepararCapacidadHD(), []);
   const siguiente = siguienteEnFila(trabajos);
   useEffect(() => {
     if (!siguiente) return;
@@ -203,6 +218,25 @@ function Logotipo() {
       c.signal,
     );
   }, [siguiente, cortar, posicionDe]);
+  /* LA HD DE CADA IMAGEN (no sólo la activa): en cola de una a la vez, después
+   * de su pipeline. El resultado vive en el trabajo (`t.hd`); si el trabajo
+   * se vuelve a marcar (`vuelta` cambia) lo viejo se descarta. */
+  const siguienteHd = siguienteHD(trabajos);
+  const hdArrancadas = useRef(new Set<string>());
+  useEffect(() => {
+    if (!siguienteHd) return;
+    const tr = trabajosRef.current.find((x) => x.id === siguienteHd);
+    const limpio = tr?.resultado?.lista?.png;
+    if (!tr || !limpio) return;
+    const { id, vuelta } = tr;
+    const llave = `${id}:${vuelta}`;
+    if (hdArrancadas.current.has(llave)) return;
+    hdArrancadas.current.add(llave);
+    const poner = (hd: VistaHD) =>
+      despachar({ tipo: "actualizar-con", id, f: (x) => (x.vuelta === vuelta ? { hd } : {}) });
+    poner(vistaHDDe({ fase: "corriendo", mensaje: MENSAJE_HD_IA }, null));
+    void correrHDCompleta(tr.original, limpio, (e) => poner(vistaHDDe(e, null))).then(poner);
+  }, [siguienteHd]);
   useEffect(() => {
     const vivos = controles.current;
     return () => {
@@ -303,6 +337,16 @@ function Logotipo() {
     agregar(entradas);
   }
 
+  /** «Volver a marcar»: reabre la etapa con la caja guardada; el pipeline
+   *  vuelve a correr sólo cuando se procese otra vez. */
+  function volverAMarcar() {
+    if (!t) return;
+    cortar(t.id);
+    verLoNuevo();
+    despachar({ tipo: "volver-a-marcar", id: t.id, etapas: etapasIniciales });
+    despachar({ tipo: "activo", id: t.id });
+  }
+
   /** Otra foto PARA ESTE logo (lo reemplaza). */
   function otraFoto() {
     reemplazar.current = t?.id ?? null;
@@ -331,8 +375,13 @@ function Logotipo() {
   /* LA IMAGEN QUE VIAJA AL NT: UNA sola fuente, por logo. La miniatura «Así se
    * envía al NT» y el JPG del alta salen de `arteAlNt`, nunca por separado. */
   const conPuntada = preparado?.imagenes.conPuntada ?? null;
-  const arteAlNt =
-    imagenAlNt === "bordar" && conPuntada ? conPuntada : (resultado?.lista?.png ?? null);
+  /* LA VÍA HD (Diego, 2026-10-07, `src/lib/logo-hd.ts`): corre en paralelo
+   * sobre lo que se marcó en «Marca tu logotipo». Si pasa la compuerta, su PNG
+   * ES «Así lo dejamos» y es lo que viaja al NT y a Diseño. */
+  const vistaHD = t?.hd ?? VISTA_HD_INACTIVA;
+  const hd = hdEnPantalla(vistaHD);
+  const dejamos = (hd.aceptada ? hd.png : null) ?? resultado?.lista?.png ?? null;
+  const arteAlNt = imagenAlNt === "bordar" && conPuntada ? conPuntada : dejamos;
   const resultadoAuto =
     resultadoBase && src
       ? {
@@ -400,19 +449,25 @@ function Logotipo() {
   }, [enVivoId, actualizar]);
   const varias = trabajos.length > 1;
   const srcLimpio = resultado?.lista?.png ?? null;
+  /* «MARCA TU LOGOTIPO» (Diego, 2026-10-07): ninguna imagen entra a la cola
+   * sin que quien atiende marque el logotipo. Con varias, se marcan de una en
+   * una; la primera ya corre mientras se marca la siguiente. */
+  const aMarcar = trabajos.find((x) => x.id === porMarcar(trabajos)) ?? null;
   const etapa: EtapaDeLaPantalla = !src
     ? "entrada"
-    : enVivo
-      ? "estacion"
-      : enMesa
-        ? "mesa"
-        : enHilos && srcLimpio
-          ? "hilos"
-          : corregir
-            ? "corregir"
-            : resultadoAuto
-              ? "resultado"
-              : "estacion";
+    : aMarcar
+      ? "marcar"
+      : enVivo
+        ? "estacion"
+        : enMesa
+          ? "mesa"
+          : enHilos && srcLimpio
+            ? "hilos"
+            : corregir
+              ? "corregir"
+              : resultadoAuto
+                ? "resultado"
+                : "estacion";
   const direccion = useDireccion(ORDEN_DE_ETAPAS[etapa]);
   const estacion = enVivo ?? t;
   function verLogo(tid: string) {
@@ -497,10 +552,10 @@ function Logotipo() {
         {/* VARIAS IMÁGENES: mientras se trabajan, la fila de estaciones (una
          * por imagen, todas a la vista); al terminar, las pestañas «Logo 1 · 2
          * · 3». Con una sola imagen no aparece nada de esto. */}
-        {varias && etapa === "estacion" && (
+        {varias && (etapa === "estacion" || etapa === "marcar") && (
           <FilaDeEstaciones trabajos={trabajos} enVivo={enVivoId} />
         )}
-        {varias && etapa !== "estacion" && etapa !== "entrada" && (
+        {varias && etapa !== "estacion" && etapa !== "marcar" && etapa !== "entrada" && (
           <PestanasDeLogos trabajos={trabajos} activo={t?.id ?? null} onElegir={verLogo} />
         )}
 
@@ -519,6 +574,18 @@ function Logotipo() {
                   onSubir={subirNuevas}
                 />
               </div>
+            ) : etapa === "marcar" && aMarcar ? (
+              <div className="lt-paso lt-paso--ancho">
+                <MarcaTuLogotipo
+                  key={`${aMarcar.id}:${aMarcar.vuelta}`}
+                  src={aMarcar.completa}
+                  nombre={varias ? aMarcar.nombre : undefined}
+                  cajaGuardada={aMarcar.cajaDelUsuario}
+                  onProcesar={(caja, _completa, tam) =>
+                    despachar({ tipo: "marcar", id: aMarcar.id, caja, tam })
+                  }
+                />
+              </div>
             ) : etapa === "estacion" && estacion ? (
               <div className="lt-paso">
                 <EstacionDeBordado
@@ -527,6 +594,7 @@ function Logotipo() {
                   etapas={estacion.etapas}
                   terminado={estacion.terminado}
                   reconstruyendo={estacion.reconstruyendo}
+                  avisoHD={estacion.id === t?.id ? hd.aviso : null}
                   /* Saltar sólo salta la animación: con el trabajo sin
                    * terminar no hay resultado que enseñar. */
                   {...(estacion.terminado ? { onSaltar: alTerminar } : {})}
@@ -540,11 +608,14 @@ function Logotipo() {
                   {...resultadoAuto}
                   origen={t?.origen ?? null}
                   alNt={arteAlNt}
+                  hd={hd}
                   imagenElegida={imagenAlNt}
                   onElegirImagen={setImagenAlNt}
                   onCorregir={() => setCorregir(true)}
                   onOtraFoto={otraFoto}
                   onQuitar={quitarArte}
+                  onVolverAMarcar={volverAMarcar}
+                  avisoDelRecuadro={t ? avisoDelTrabajo(t) : null}
                   onSeguir={() => seguirALosHilos(srcLimpio)}
                 />
                 {/* «Necesitamos otra foto» no trae «Corregir algo»: aquí, que
@@ -650,8 +721,13 @@ function Logotipo() {
                 onAjuste={setAjuste}
                 /* EL ARTE, NO SOLO LA MEDIDA: el PNG recortado (`lista.png`) y
                  * el original tal como llegó. */
-                src={resultado?.lista?.png ?? null}
+                src={arteAlNt ?? resultado?.lista?.png ?? null}
                 srcOriginal={resultado?.original ?? null}
+                /* LA ELEGIDA, TAL CUAL (Diego, 2026-10-07): el aro enseña
+                 * `arteAlNt` sin pintarle puntada encima. Antes enseñaba
+                 * `lista.png` con la textura de bordado: con «Así lo dejamos»
+                 * elegida se veía la puntada. */
+                pintarPuntada={false}
                 /* EL PIPELINE YA ELIGIÓ EL ARO: se manda tal cual para que esta
                  * pantalla no lo recalcule por su cuenta. */
                 aroDecidido={resultado?.aro ?? null}
@@ -665,9 +741,9 @@ function Logotipo() {
             {resultado?.lista && resultado.anchoCm != null && resultado.altoCm != null && (
               <Seccion titulo="Acomódalo en el bastidor">
                 <CorteEnElAro
-                  key={resultado.lista.png}
+                  key={arteAlNt ?? resultado.lista.png}
                   arte={{
-                    src: resultado.lista.png,
+                    src: arteAlNt ?? resultado.lista.png,
                     anchoCm: resultado.anchoCm,
                     altoCm: resultado.altoCm,
                   }}
@@ -699,7 +775,10 @@ function Logotipo() {
               <Seccion titulo="Así se va a ver bordado">
                 <div className="cortina-sube max-w-sm">
                   <BordadoEnLaPrenda
-                    arte={resultado.lista}
+                    /* La elegida tal cual: «dejamos» sin textura encima,
+                     * «bordar» ya trae su puntada. */
+                    arte={{ ...resultado.lista, png: arteAlNt ?? resultado.lista.png }}
+                    sinTextura
                     anchoLogoCm={corte.anchoCm}
                     aro={resultado.aro}
                     confianza={resultado.confianza}
@@ -777,9 +856,11 @@ function Logotipo() {
   );
 }
 
-type EtapaDeLaPantalla = "entrada" | "estacion" | "resultado" | "corregir" | "hilos" | "mesa";
+type EtapaDeLaPantalla =
+  "entrada" | "marcar" | "estacion" | "resultado" | "corregir" | "hilos" | "mesa";
 const ORDEN_DE_ETAPAS: Record<EtapaDeLaPantalla, number> = {
   entrada: 0,
+  marcar: 0.5,
   estacion: 1,
   resultado: 2,
   corregir: 3,

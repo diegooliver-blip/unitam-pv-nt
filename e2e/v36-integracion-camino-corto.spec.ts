@@ -1,7 +1,9 @@
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { clienteNuevo, abrirTalla, alTamanoEnLaPrenda } from "./entrar";
+import { cruzarElMarcado, clienteNuevo, abrirTalla, alTamanoEnLaPrenda } from "./entrar";
+
+test.beforeEach(({ page }) => cruzarElMarcado(page));
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * EL CAMINO CORTO ES UN SOLO TOQUE: SUBIR EL LOGO

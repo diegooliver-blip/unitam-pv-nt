@@ -1,7 +1,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { cruzarElMarcado } from "./entrar";
 import sharp from "sharp";
+
+test.beforeEach(({ page }) => cruzarElMarcado(page));
 
 /* TODO FORMATO ENTRA POR LA MISMA PUERTA · `src/lib/entrada-de-imagen.ts`.
  *

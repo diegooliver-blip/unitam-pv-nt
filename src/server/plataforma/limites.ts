@@ -147,6 +147,10 @@ export const almacenDeLimites = (): AlmacenDeLimites => almacen;
  *                   pipeline dijo «volver a tomar», una vez por foto; 6/min
  *                   por sucursal cubre dos o tres tablets con fotos malas a
  *                   la vez y pone techo de ~$0.80/min por instancia a un bucle.
+ *  · procesarLogotipoHD  dos predicciones pagadas de Replicate (fondo + Real-
+ *                   ESRGAN) por recorte; mismo techo que reconstruirLogotipo.
+ *                   Además: caché, tope diario/mensual y semáforo en
+ *                   `logotipos/hd-control.ts`.
  */
 const MINUTO = 60_000;
 
@@ -166,6 +170,8 @@ export const LIMITES: Readonly<Record<string, ReglaDeLimite>> = {
   levantarPedido: { maximo: 30, ventanaMs: MINUTO },
   cotizar: { maximo: 60, ventanaMs: MINUTO },
   reconstruirLogotipo: { maximo: 6, ventanaMs: MINUTO },
+  procesarLogotipoHD: { maximo: 6, ventanaMs: MINUTO },
+  usoDeLaIaHD: { maximo: 30, ventanaMs: MINUTO },
 };
 
 export const reglaPara = (funcion: string): ReglaDeLimite => LIMITES[funcion] ?? POR_OMISION;

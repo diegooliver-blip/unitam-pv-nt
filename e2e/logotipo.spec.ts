@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { cruzarElMarcado } from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
 /* EL CAMINO AUTOMÁTICO VA PRIMERO. Al subir la foto el sistema la prepara
@@ -405,3 +406,6 @@ test("una PALABRA no se recorta a su primera letra", async ({ page }) => {
     .map((v) => Number(v.trim()));
   expect(ancho).toBeGreaterThan(alto! * 2.5);
 });
+
+/* «Marca tu logotipo» se cruza con «Usar toda la imagen» (imagen intacta). */
+test.beforeEach(({ page }) => cruzarElMarcado(page));

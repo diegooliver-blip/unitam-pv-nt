@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { cruzarElMarcado } from "./entrar";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -52,6 +53,7 @@ test("paso 3: el cliente elige la imagen que viaja al NT sin volver a correr la 
   await expect(bordar).toHaveAttribute("aria-checked", "true");
   await expect(dejamos).toHaveAttribute("aria-checked", "false");
   await expect(page.getByTestId("imagen-que-se-envia")).toContainText("Así se va a bordar");
+  const srcBordar = await bordar.locator("img").getAttribute("src");
   /* No se volvió a correr la foto. */
   await expect(page.getByTestId("estacion-de-bordado")).toHaveCount(0);
   await expect(resultado).toBeVisible();
@@ -60,4 +62,20 @@ test("paso 3: el cliente elige la imagen que viaja al NT sin volver a correr la 
   await dejamos.click();
   await expect(dejamos).toHaveAttribute("aria-checked", "true");
   await expect(page.getByTestId("imagen-que-se-envia")).toContainText("Así lo dejamos");
+
+  /* EL REPORTE DE DIEGO: con «Así lo dejamos» elegida, después de «Listo,
+   * seguir» los hilos y «Tamaño en la prenda» enseñan ESA, no la puntada. */
+  await page.getByTestId("resultado-seguir").click();
+  const hilos = page.getByTestId("seccion-de-hilos-paso3").locator(".hl-img");
+  await expect(hilos).toBeVisible({ timeout: 30_000 });
+  const srcHilos = await hilos.getAttribute("src");
+  expect(srcHilos).not.toBe(srcBordar);
+  await page.getByTestId("hilos-continuar").click();
+  const enPrenda = page.getByTestId("logo-sobre-la-prenda");
+  await expect(enPrenda).toBeVisible({ timeout: 30_000 });
+  expect(await enPrenda.getAttribute("src")).not.toBe(srcBordar);
+  expect(await enPrenda.getAttribute("src")).toBe(srcHilos);
 });
+
+/* «Marca tu logotipo» se cruza con «Usar toda la imagen» (imagen intacta). */
+test.beforeEach(({ page }) => cruzarElMarcado(page));

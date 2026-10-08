@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import { cruzarElMarcado } from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
+
+test.beforeEach(({ page }) => cruzarElMarcado(page));
 
 /* LA SECCIÓN DE HILOS, ENGANCHADA (pedido de Diego, 2026-10-07).
  *

@@ -1,5 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar, altaRapida, cobrarLoDeHoy, abrirTalla, cruzarUmbral, irAlCierre } from "./entrar";
+import {
+  cruzarElMarcado,
+  entrar,
+  altaRapida,
+  cobrarLoDeHoy,
+  abrirTalla,
+  cruzarUmbral,
+  irAlCierre,
+} from "./entrar";
+
+test.beforeEach(({ page }) => cruzarElMarcado(page));
 
 /* EL CONSENTIMIENTO ES DE UN CLIENTE, NO DE LA TABLET.
  *
@@ -61,7 +71,6 @@ async function hastaElCierreConBordado(page: Page, cliente: string) {
   // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
 
   if (await page.getByTestId("siguiente-al-tamano").isVisible())
-
     await page.getByTestId("siguiente-al-tamano").click();
 
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();

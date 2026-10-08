@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { cruzarElMarcado } from "./entrar";
+
+test.beforeEach(({ page }) => cruzarElMarcado(page));
 
 /* «ASÍ LO HICE» (v38 · T2). Por el camino real de /logotipo: se sube un
  * logotipo sintético, el sistema lo prepara, y en «¿Así está bien?» el

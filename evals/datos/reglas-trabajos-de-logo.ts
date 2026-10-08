@@ -25,6 +25,7 @@ const e = (id: string): EntradaDeTrabajo => ({
   nombre: `${id}.png`,
   origen: "archivo",
   original: `data:${id}`,
+  marcado: true,
 });
 const agregar = (s: EstadoDeTrabajos, ...ids: string[]) =>
   reducirTrabajos(s, { tipo: "agregar", entradas: ids.map(e), etapas });

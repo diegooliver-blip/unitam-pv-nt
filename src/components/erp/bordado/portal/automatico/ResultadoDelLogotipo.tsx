@@ -23,6 +23,9 @@ import type { EtapaAutomatica, IdEtapaAutomatica } from "./tipos";
 import { AsiLoHice } from "../AsiLoHice";
 import type { PasoDeLaCorrida } from "../asi-lo-hice";
 import { ProcesoDelLogotipo, type OrigenDeLaFoto } from "./ProcesoDelLogotipo";
+import type { HdEnPantalla } from "@/lib/logo-hd";
+import { TEXTO_DEL_AVISO, type AvisoDelRecuadro } from "@/lib/recorte-manual";
+import { ETIQUETA_REVISAR } from "@/server/logotipos/hd-contrato";
 
 /** Cuál de las dos imágenes viaja al NT: «Así lo dejamos» (el arte limpio)
  *  o «Así se va a bordar» (la vista con puntada). Ninguna es vector. */
@@ -67,6 +70,11 @@ export type PropsResultadoDelLogotipo = {
   onOtraFoto?: () => void;
   /** Quitar este arte para subir otro (también cuando salió bien). */
   onQuitar?: () => void;
+  /** «Volver a marcar»: reabre «Marca tu logotipo» con la caja guardada. */
+  onVolverAMarcar?: () => void;
+  /** El recuadro marcado contra la caja que encontró el pipeline
+   *  (`avisoDelRecuadro`): discreto, no bloquea. */
+  avisoDelRecuadro?: AvisoDelRecuadro | null;
   /** «Listo»: seguir con el pedido. Sin esta prop no hay botón; el resultado
    *  no pide confirmar nada, sólo deja seguir. */
   onSeguir?: () => void;
@@ -99,6 +107,9 @@ export type PropsResultadoDelLogotipo = {
    *  un selector que no manda nada mentiría. */
   imagenElegida?: ImagenParaElNT;
   onElegirImagen?: (e: ImagenParaElNT) => void;
+  /** LA VÍA HD (Diego, 2026-10-07, `src/lib/logo-hd.ts`): si pasó la
+   *  compuerta, su PNG ES «Así lo dejamos»; si no, se ofrece aparte. */
+  hd?: HdEnPantalla | null;
 };
 
 const QUE_HIZO: Record<IdEtapaAutomatica, string> = {
@@ -228,6 +239,16 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
               Subir otra foto
             </button>
           )}
+          {p.onVolverAMarcar && (
+            <button
+              type="button"
+              className="br-otra br-otra-secundaria"
+              data-testid="resultado-volver-a-marcar"
+              onClick={p.onVolverAMarcar}
+            >
+              Volver a marcar el logotipo
+            </button>
+          )}
         </div>
       </section>
     );
@@ -238,7 +259,8 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
    * automático de una foto sale con escalones y letras rotas (Burger King:
    * 1 069 nodos, fidelidad 0.867 «revisar») y Diseño lo traza mejor en Wilcom.
    * Sobre la tela va la puntada (que sale del recorte) o el recorte mismo. */
-  const arte = p.recorte ?? p.recortada;
+  const hdElegida = p.hd?.aceptada && p.hd.png ? p.hd.png : null;
+  const arte = hdElegida ?? p.recorte ?? p.recortada;
   const bordado = p.conPuntada ?? arte;
   const borrador = p.veredictoDelVector === "fiel" ? p.vectorUrl : null;
   const hechas = p.etapas.filter((e) => e.estado !== "pendiente");
@@ -305,6 +327,28 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
         </p>
       </header>
 
+      {p.avisoDelRecuadro && (
+        <p
+          className="br-aviso"
+          role="status"
+          data-testid="aviso-del-recuadro"
+          data-aviso={p.avisoDelRecuadro}
+        >
+          <Info aria-hidden="true" size={20} />
+          <span>{TEXTO_DEL_AVISO[p.avisoDelRecuadro]}</span>
+          {p.avisoDelRecuadro === "otro-lugar" && p.onVolverAMarcar && (
+            <button
+              type="button"
+              className="br-corregir"
+              data-testid="aviso-del-recuadro-volver"
+              onClick={p.onVolverAMarcar}
+            >
+              Volver a marcar
+            </button>
+          )}
+        </p>
+      )}
+
       <div
         className={`br-tres${elegible ? " el-grupo" : ""}`}
         {...(elegible
@@ -330,6 +374,11 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
           {arte ? (
             <div className="br-marco br-damero">
               <img src={arte} alt="Tu logotipo recortado" />
+              {hdElegida && p.hd?.sello && (
+                <span className="br-sello-hd" data-testid="sello-hd">
+                  {p.hd.sello}
+                </span>
+              )}
             </div>
           ) : (
             <div className="br-marco br-vacio">No quedó un recorte que enseñar.</div>
@@ -376,6 +425,23 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
           </figcaption>
         </figure>
       </div>
+      {p.hd?.aviso && (
+        <p className="br-aviso-hd" aria-live="polite" data-testid="aviso-hd">
+          {p.hd.aviso}
+          {p.hd.paso && <span className="br-nota-panel"> {p.hd.paso}</span>}
+        </p>
+      )}
+      {p.hd?.png && !hdElegida && (
+        <figure className="br-panel br-hd-revisar" data-testid="version-hd-revisar">
+          <div className="br-marco br-damero">
+            <img src={p.hd.png} alt="Versión HD para revisar" />
+          </div>
+          <figcaption className="br-pie-panel">
+            {ETIQUETA_REVISAR}
+            {p.hd.motivo && <span className="br-nota-panel">{p.hd.motivo}</span>}
+          </figcaption>
+        </figure>
+      )}
       {elegible && (
         <p className="el-aviso" aria-live="polite" data-testid="imagen-que-se-envia">
           Se manda al sistema:{" "}
@@ -540,6 +606,16 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
             onClick={p.onCorregir}
           >
             Corregir algo
+          </button>
+        )}
+        {p.onVolverAMarcar && (
+          <button
+            type="button"
+            className="br-corregir"
+            data-testid="resultado-volver-a-marcar"
+            onClick={p.onVolverAMarcar}
+          >
+            Volver a marcar
           </button>
         )}
         {/* Quitar este arte y subir otro, también cuando salió bien. */}

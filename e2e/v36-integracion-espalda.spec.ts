@@ -12,7 +12,8 @@ import { abrirTalla, clienteNuevo } from "./entrar";
  *
  * Contra dev: `E2E_BASE=http://localhost:8080 npx playwright test e2e/v36-integracion-espalda.spec.ts` */
 
-test.use({ baseURL: process.env["E2E_BASE"] ?? "http://localhost:4173" });
+/* Contra producción con E2E_BASE; si no, el baseURL de la configuración. */
+if (process.env["E2E_BASE"]) test.use({ baseURL: process.env["E2E_BASE"] });
 test.beforeEach(() => {
   test.slow();
 });

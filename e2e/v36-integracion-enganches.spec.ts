@@ -1,7 +1,9 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { clienteNuevo, cobrarLoDeHoy, abrirTalla, irAlCierre } from "./entrar";
+import { cruzarElMarcado, clienteNuevo, cobrarLoDeHoy, abrirTalla, irAlCierre } from "./entrar";
+
+test.beforeEach(({ page }) => cruzarElMarcado(page));
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * LOS CUATRO ENGANCHES, EN LA PANTALLA DE VERDAD

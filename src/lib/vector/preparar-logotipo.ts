@@ -54,6 +54,7 @@ import { conTexturaDeBordado } from "@/lib/logo-imagen";
 import type { MapaDeHilos } from "@/lib/hilos-mapa";
 import { LOGICA_DE_FOTOS_VERSION, type SelloDeLaLogica } from "@/lib/vector/logica-de-fotos";
 import { sha256Hex } from "@/lib/evidencia-preview";
+import { rgbaADataUrlPng } from "@/lib/vector/lienzo";
 
 export { precargarDetector, estadoDelDetector, MOTIVO_PDF };
 
@@ -78,6 +79,9 @@ export type AvisoDeEtapa = {
 
 export type OpcionesDePreparar = OpcionesDelPipeline & {
   onEtapa?: (e: AvisoDeEtapa) => void;
+  /** Cancela la corrida: en el worker lo termina; en el hilo principal se
+   *  revisa entre etapas. Rechaza con `AbortError`. */
+  signal?: AbortSignal;
 };
 
 export type LogotipoPreparado = LogotipoEnPixeles & {
@@ -120,7 +124,7 @@ export type LogotipoPreparado = LogotipoEnPixeles & {
 export type EntornoDePreparacion = {
   prepararFoto: (src: string) => Promise<FotoPreparada>;
   prepararTrazador: () => Promise<unknown>;
-  aPng: (img: ImagenRgba) => string;
+  aPng: (img: ImagenRgba) => string | Promise<string>;
   /** La vista con puntada de `img` como data URL, o `null` si no se pudo. */
   conPuntada: (img: ImagenRgba) => Promise<string | null>;
   rasterizar: (svg: string, ancho: number, alto: number) => Promise<ImagenRgba>;
@@ -129,15 +133,8 @@ export type EntornoDePreparacion = {
   ahora: () => number;
 };
 
-function aPng(img: ImagenRgba): string {
-  const c = document.createElement("canvas");
-  c.width = img.width;
-  c.height = img.height;
-  const cx = c.getContext("2d");
-  if (!cx) throw new Error("El navegador no dio un lienzo 2D para escribir el PNG.");
-  cx.putImageData(new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), 0, 0);
-  return c.toDataURL("image/png");
-}
+/** `lienzo.ts`: `<canvas>` en el hilo principal, `OffscreenCanvas` en el worker. */
+const aPng = (img: ImagenRgba): Promise<string> => rgbaADataUrlPng(img);
 
 /** La vista con puntada: `conTexturaDeBordado` de `logo-imagen.ts`, la misma
  *  que usa el ajuste del ERP, sobre los píxeles del logotipo final (sin volver
@@ -152,7 +149,8 @@ async function conPuntadaEnNavegador(img: ImagenRgba): Promise<string | null> {
  *  el tope de 50 ms evita que el pipeline se quede colgado esperándolo. */
 function cederUnCuadro(): Promise<void> {
   return new Promise((listo) => {
-    if (typeof requestAnimationFrame !== "function") return void setTimeout(listo, 0);
+    if (typeof requestAnimationFrame !== "function" || typeof document === "undefined")
+      return void setTimeout(listo, 0);
     const tope = setTimeout(listo, 50);
     requestAnimationFrame(() => {
       clearTimeout(tope);
@@ -161,7 +159,7 @@ function cederUnCuadro(): Promise<void> {
   });
 }
 
-const ENTORNO_DEL_NAVEGADOR: EntornoDePreparacion = {
+export const ENTORNO_DEL_NAVEGADOR: EntornoDePreparacion = {
   prepararFoto,
   prepararTrazador,
   aPng,
@@ -193,12 +191,43 @@ const svgADataUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeU
  *  su `que` dice que no corrió y por qué. */
 const estadoDelAviso = (e: Etapa["estado"]): EstadoDelAviso => (e === "no-corrio" ? "fallo" : e);
 
+/** LA PANTALLA ENTRA AQUÍ. Corre en el Web Worker del pipeline
+ *  (`pipeline-worker.ts`) para no congelar el hilo de la pantalla; si el
+ *  navegador no tiene `Worker` u `OffscreenCanvas`, corre aquí mismo cediendo
+ *  el hilo entre etapas. La salida es la misma byte a byte por las dos rutas
+ *  (`e2e/pipeline-en-worker.spec.ts`). */
 export async function prepararLogotipo(
+  src: string,
+  opciones: OpcionesDePreparar = {},
+): Promise<LogotipoPreparado> {
+  const { pipelineEnWorkerDisponible, prepararEnWorker, FallaDelWorker } =
+    await import("@/lib/vector/pipeline-en-worker");
+  if (pipelineEnWorkerDisponible()) {
+    try {
+      return await prepararEnWorker(src, opciones);
+    } catch (e) {
+      /* Sólo la falla del WORKER (no arrancó, se cayó, se quedó mudo) cae al
+       * hilo principal; un error del pipeline o una cancelación se propagan
+       * tal cual, igual que por la ruta de respaldo. */
+      if (!(e instanceof FallaDelWorker) || opciones.signal?.aborted) throw e;
+      console.warn(`[pipeline] ${e.message} — sigue en el hilo principal.`);
+    }
+  }
+  return prepararLogotipoEnHiloPrincipal(src, opciones);
+}
+
+/** La ruta de respaldo (y la de referencia para comparar contra el worker). */
+export async function prepararLogotipoEnHiloPrincipal(
   src: string,
   opciones: OpcionesDePreparar = {},
 ): Promise<LogotipoPreparado> {
   precargarDetector();
   return prepararLogotipoCon(src, opciones, ENTORNO_DEL_NAVEGADOR);
+}
+
+function abortado(signal: AbortSignal | undefined): void {
+  if (signal?.aborted)
+    throw new DOMException("Se canceló la preparación del logotipo.", "AbortError");
 }
 
 /** La orquestación, con el entorno inyectado. La pantalla usa
@@ -208,9 +237,10 @@ export async function prepararLogotipoCon(
   opciones: OpcionesDePreparar,
   entorno: EntornoDePreparacion,
 ): Promise<LogotipoPreparado> {
-  const { onEtapa, ...delPipeline } = opciones;
+  const { onEtapa, signal, ...delPipeline } = opciones;
   const t0 = entorno.ahora();
   const avisar = async (a: AvisoDeEtapa) => {
+    abortado(signal);
     if (onEtapa) {
       try {
         onEtapa(a);
@@ -219,6 +249,7 @@ export async function prepararLogotipoCon(
       }
     }
     await entorno.ceder();
+    abortado(signal);
   };
 
   await avisar({ id: "pre-analisis", estado: "empieza", que: "Revisando la foto…" });
@@ -265,8 +296,8 @@ export async function prepararLogotipoCon(
     }
     let imagen: string | undefined;
     if (etapa.id === "recortar" && a.imagen) imagen = foto.src;
-    else if (etapa.id === "quitar-fondo" && a.imagen) imagen = entorno.aPng(a.imagen);
-    else if (etapa.id === "centrar" && a.imagen) imagen = final = entorno.aPng(a.imagen);
+    else if (etapa.id === "quitar-fondo" && a.imagen) imagen = await entorno.aPng(a.imagen);
+    else if (etapa.id === "centrar" && a.imagen) imagen = final = await entorno.aPng(a.imagen);
     await avisar({
       id: etapa.id,
       estado: estadoDelAviso(etapa.estado),

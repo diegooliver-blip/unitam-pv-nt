@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { pngDeLogo } from "./logo-de-prueba";
-import { abrirTalla, clienteNuevo } from "./entrar";
+import { cruzarElMarcado, abrirTalla, clienteNuevo } from "./entrar";
+
+test.beforeEach(({ page }) => cruzarElMarcado(page));
 
 /* OTRO LOGOTIPO EN LA MISMA PRENDA (Diego, 2026-10-07).
  *

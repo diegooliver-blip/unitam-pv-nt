@@ -341,3 +341,31 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   `src/lib/mapa-de-posiciones.ts`, que también usa `filasDelErp`). Las claves ya guardadas
   resuelven a «Espalda» con la descripción exacta del ERP. Apagar «Espalda» (`desactivar` en
   `Editor.tsx`) quita todas sus claves de atrás, con «Deshacer» si alguna llevaba arte.
+- 2026-10-07 · **«Marca tu logotipo» antes del escáner: la imagen sube, se ve completa y
+  quien atiende marca el logotipo; sólo eso se procesa** (orden de Diego: «Cuando suba la
+  imagen, no quiero que arranque de manera inmediata… con la opción de yo recortar la imagen y
+  seleccionar el logotipo, y ya que el sistema sólo haga la edición de la imagen dentro de
+  eso»). En `/logotipo` y en el paso 3, cada imagen (archivo o QR; con varias, una por una)
+  muestra un recuadro ajustable (tiradores de 44 px, mover, flechas; Shift+flechas cambia el
+  tamaño) pre-sugerido con la caja del detector más 15 % de aire; si la persona ya lo tocó, la
+  sugerencia no lo mueve. **El recuadro se marca y se guarda; el proceso usa la foto
+  completa porque mide mejor**: «Procesar este logotipo» y «Usar toda la imagen» mandan los dos
+  la foto completa normalizada al pipeline (salida idéntica a la de antes de esta etapa). El
+  laboratorio midió que pasar el recorte como entrada EMPEORA el resultado —útil para bordar
+  26.9 % → 19.2 %— y que el recuadro como caja guía tampoco ayuda (bitácora I12 e I13). La caja
+  queda en `cajaDelUsuario` (px de la original; trabajo y `arte`) como evidencia y «Volver a
+  marcar» reabre la etapa con ella. Al terminar, si la caja que encontró el pipeline se sale
+  del recuadro > 3 % por algún lado, el resultado avisa sin bloquear «Tu recuadro corta el
+  logotipo; se usó el logotipo completo»; si está en otro lugar (IoU < 0.3), «El sistema
+  encontró el logotipo en otro lugar de la foto» con «Volver a marcar» (`avisoDelRecuadro`).
+  `src/lib/recorte-manual.ts`, `portal/recorte/MarcaTuLogotipo.tsx`.
+
+- **2026-10-07 · La vía HD del logotipo en la pantalla (`src/lib/logo-hd.ts`).** Diseño recibe
+  SIEMPRE la mejor calidad. Tras «Marca tu logotipo» el pipeline corre igual y, en paralelo, la
+  cascada HD: servidor `procesarLogotipoHD` → si delega y hay WebGPU real (`requestAdapter`), el
+  modelo local → si no, sharp («versión rápida»). Sin WebGPU nunca se corre el modelo local en CPU
+  ni se precarga. Avisos exactos: «Optimizando detalles con IA…» / «Usando la versión rápida».
+  Compuerta: blanco interno eliminado ≤ 2 % del logotipo e IoU de silueta ≥ 0.90; si pasa, la HD
+  ES «Así lo dejamos» (sello «HD ×4 · IA» / «Versión rápida») y viaja al NT, al PDF y al paquete
+  de Diseño; si no, se ofrece aparte como «Versión HD (revisar)». `arte.hd` guarda proveedor,
+  tipo, tamaño, pasos y compuerta, sin la imagen. Nunca bloquea el resultado.

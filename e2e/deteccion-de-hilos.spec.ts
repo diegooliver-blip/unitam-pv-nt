@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clienteNuevo, abrirTalla } from "./entrar";
+import { cruzarElMarcado, clienteNuevo, abrirTalla } from "./entrar";
+
+test.beforeEach(({ page }) => cruzarElMarcado(page));
 
 /* Cuántos hilos ve el sistema en un logotipo.
  *

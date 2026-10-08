@@ -1,4 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { cruzarElMarcado } from "./entrar";
+
+test.beforeEach(({ page }) => cruzarElMarcado(page));
 
 /* Las pruebas de aceptación de v33: el mapa de hilos por área, la herramienta
  * manual, la tela de muestra libre y la ficha con sus pendientes.

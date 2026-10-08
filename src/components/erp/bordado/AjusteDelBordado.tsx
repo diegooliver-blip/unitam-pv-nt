@@ -244,8 +244,10 @@ type Props = {
   /** El arte como llegó del cliente, cuando el de arriba ya es otro porque se
    *  preparó para bordar. Sirve para el antes y el después del bastidor. */
   srcOriginal?: string;
-  /** El mismo arte YA CON EFECTO DE BORDADO, para enseñarlo al elegir los
-   *  hilos. Nunca para medir: la puntada agrega luces y sombras por diseño. */
+  /** La vista con puntada SÓLO cuando es la imagen elegida («Así se va a
+   *  bordar», `arteAlNtDe`); con «Así lo dejamos» llega `null` y todo se ve
+   *  con el arte tal cual. Nunca para medir: la puntada agrega luces y
+   *  sombras por diseño. */
   srcBordado?: string | null;
   modelo: string;
   tecnica: string;
@@ -961,7 +963,9 @@ export function AjusteDelBordado({
             enLinea={enLinea}
             ajuste={ajusteEnElAro}
             motivoDelFallo={motivoDelFallo}
-            src={previa?.png ?? src}
+            /* LA ELEGIDA (Diego, 2026-10-07): con «Así se va a bordar» el aro
+             * enseña esa vista; con «Así lo dejamos», el arte tal cual. */
+            src={previa?.png ?? srcBordado ?? src}
             srcOriginal={previa ? src : (srcOriginal ?? null)}
             previa={previa}
             onEscalar={escalarEnElAro}
@@ -1570,6 +1574,8 @@ function Escenario({
               altoCm={ajuste.final.altoCm}
               src={src}
               srcOriginal={srcOriginal}
+              /* `src` ya es la imagen elegida: no se le pinta puntada encima. */
+              pintarPuntada={false}
               onEscalar={onEscalar}
               encaje={preparacion?.resultado.encaje ?? null}
               maximo={ajuste.maximo}

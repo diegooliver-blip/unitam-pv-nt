@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { cruzarElMarcado } from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
 /* LA IMAGEN ELEGIDA ES LA QUE VIAJA AL NT (Diego, 2026-10-07).
@@ -74,8 +75,13 @@ test("la imagen elegida es la que llega al envío del NT", async ({ page }) => {
 
   // Al envío llega ESA imagen.
   await page.getByTestId("resultado-seguir").click();
+  /* Defecto de Diego: después de «Listo, seguir» se ve LA ELEGIDA. */
+  await expect(page.locator(".hl-img")).toHaveAttribute("src", srcBordar!);
   // «Continuar» abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
   await page.getByTestId("hilos-continuar").click();
+  const aro = page.locator("[data-testid='lt-mesa'], .lt-mesa").getByTestId("logo-en-el-aro");
+  await expect(aro).toHaveAttribute("src", srcBordar!);
+  await expect(aro).toHaveAttribute("data-bordado", "no");
   const envio = page.getByTestId("envio-al-sistema");
   await expect(envio).toBeVisible({ timeout: 30_000 });
   await expect(envio).toHaveAttribute("data-huella-del-arte", huellaDe(srcBordar!));
@@ -87,8 +93,19 @@ test("la imagen elegida es la que llega al envío del NT", async ({ page }) => {
   await dejamos.click();
   await expect(dejamos).toHaveAttribute("aria-checked", "true");
   await page.getByTestId("resultado-seguir").click();
-  // «Continuar» abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
+  /* EL REPORTE DE DIEGO: «Así lo dejamos» elegida y «Listo, seguir» enseñaba
+   * la vista con puntada. Hilos y aro enseñan la elegida, sin puntada. */
+  const hilos = page.locator(".hl-img");
+  await expect(hilos).toBeVisible();
+  const srcHilos = await hilos.getAttribute("src");
+  expect(srcHilos).not.toBe(srcBordar);
   await page.getByTestId("hilos-continuar").click();
+  await expect(aro).toHaveAttribute("data-bordado", "no");
+  expect(await aro.getAttribute("src")).not.toBe(srcBordar);
+  expect(await aro.getAttribute("src")).toBe(srcHilos);
   await expect(envio).not.toHaveAttribute("data-huella-del-arte", huellaDe(srcBordar!));
   await expect(envio).not.toHaveAttribute("data-huella-del-arte", "");
 });
+
+/* «Marca tu logotipo» se cruza con «Usar toda la imagen» (imagen intacta). */
+test.beforeEach(({ page }) => cruzarElMarcado(page));
