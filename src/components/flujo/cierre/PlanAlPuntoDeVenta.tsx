@@ -3,6 +3,7 @@ import { usePedido } from "@/lib/pedido-erp";
 import { altasDeLasPartidas, planDelEnvio, textoJsonDelPlan } from "@/lib/erp/plan-json";
 import { tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
 import type { ExtrasPedidoPv } from "@/lib/erp/pedido-pv/armar";
+import type { TipoDePendiente } from "@/lib/erp/pedido-pv/tipos";
 import { existenciasAlmPt } from "@/server/pedidos/existencia-almpt";
 
 /* LO QUE SE ENVIARÍA AL PUNTO DE VENTA · SIMULACIÓN, NO ENVÍA NADA.
@@ -15,6 +16,32 @@ import { existenciasAlmPt } from "@/server/pedidos/existencia-almpt";
 /** BOTÓN «SIMULAR ENVÍO AL PUNTO DE VENTA» (Diego, 2026-10-05: «me ayuda mucho
  *  esa función»). Vive en el panel de costos del cierre —visible en Pedido y
  *  en Cobro y levantar— y abre el plan en una hoja con su propio scroll. */
+/** Los pendientes, agrupados por de quién dependen (Diego, 2026-10-08).
+ *  Sólo «Falta capturar» y «Por corregir en la plataforma» impiden enviarlo;
+ *  Sistemas y la conexión al ERP son avisos. */
+const BLOQUES_DE_PENDIENTES: readonly { tipo: TipoDePendiente; titulo: string; nota: string }[] = [
+  {
+    tipo: "captura",
+    titulo: "Falta capturar",
+    nota: "Lo llena quien atiende antes de enviarlo.",
+  },
+  {
+    tipo: "plataforma",
+    titulo: "Por corregir en la plataforma",
+    nota: "Un dato que no cuadra: no es de la colaboradora, lo corrige Sistemas de la plataforma.",
+  },
+  {
+    tipo: "sistemas",
+    titulo: "Depende de Sistemas",
+    nota: "Aviso: del procedimiento Usp_InsPedidoPv del ERP; no impide armar el pedido.",
+  },
+  {
+    tipo: "erp",
+    titulo: "Sin conexión al ERP",
+    nota: "Aviso: el ERP no respondió; se completa al enviarlo con conexión.",
+  },
+];
+
 export function PlanAlPuntoDeVenta() {
   const [abierto, setAbierto] = useState(false);
   useEffect(() => {
@@ -132,7 +159,7 @@ export function PlanDelPedido() {
           Simulación: no se envía nada al NT. Envío oficial: <b>Usp_InsPedidoPv</b>
           {plan.envio.listoParaEnviar
             ? " · listo para enviar."
-            : ` · ${plan.envio.pendientes.length} pendiente(s) antes de poder enviarlo.`}
+            : ` · ${plan.envio.porTipo.captura.length + plan.envio.porTipo.plataforma.length} pendiente(s) antes de poder enviarlo.`}
         </p>
         <button
           type="button"
@@ -149,16 +176,24 @@ export function PlanDelPedido() {
         </p>
       )}
       {plan.envio.pendientes.length > 0 && (
-        <div
-          data-testid="pendientes-pedido-pv"
-          className="mt-2 rounded-lg border border-border bg-secondary p-3"
-        >
-          <p className="font-bold text-foreground">Falta para poder enviarlo:</p>
-          <ul className="mt-1 list-disc space-y-1 pl-4 text-foreground">
-            {plan.envio.pendientes.map((p) => (
-              <li key={p}>{p}</li>
-            ))}
-          </ul>
+        <div data-testid="pendientes-pedido-pv" className="mt-2 space-y-2">
+          {BLOQUES_DE_PENDIENTES.map(({ tipo, titulo, nota }) =>
+            plan.envio.porTipo[tipo].length > 0 ? (
+              <div
+                key={tipo}
+                data-testid={`pendientes-${tipo}`}
+                className="rounded-lg border border-border bg-secondary p-3"
+              >
+                <p className="font-bold text-foreground">{titulo}</p>
+                <p className="text-muted-foreground">{nota}</p>
+                <ul className="mt-1 list-disc space-y-1 pl-4 text-foreground">
+                  {plan.envio.porTipo[tipo].map((p) => (
+                    <li key={p}>{p}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null,
+          )}
         </div>
       )}
       <pre

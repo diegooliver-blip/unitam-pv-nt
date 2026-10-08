@@ -1,7 +1,12 @@
 import { aCentavos, redondear, redondear4 } from "@/lib/centavos";
 import { AGENTE_FIJO, IVA_FIJO, SUCURSAL_DEL_ENVIO, USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
 import { listaDelErp } from "@/lib/erp/pedido-nt/armar";
-import type { EntradaPedidoPv, Pendiente, Seccion } from "@/lib/erp/pedido-pv/tipos";
+import type {
+  EntradaPedidoPv,
+  Pendiente,
+  Seccion,
+  TipoDePendiente,
+} from "@/lib/erp/pedido-pv/tipos";
 
 /* EL ENCABEZADO DEL PEDIDO · llave `pvpedidos` de `Usp_InsPedidoPv`.
  *
@@ -51,7 +56,8 @@ export function seccionEncabezado(entrada: EntradaPedidoPv): Seccion<PvPedidos> 
   const sol = registro.solicitud;
   const m = registro.calculado.montos;
   const pendientes: Pendiente[] = [];
-  const falta = (campo: string, motivo: string) => pendientes.push({ campo, motivo });
+  const falta = (campo: string, motivo: string, tipo: TipoDePendiente = "plataforma") =>
+    pendientes.push({ campo, motivo, tipo });
 
   /* ── Cliente ── */
   const clave = sol.cliente.clave.trim();
@@ -60,6 +66,7 @@ export function seccionEncabezado(entrada: EntradaPedidoPv): Seccion<PvPedidos> 
     falta(
       "pvpedidos.cve_cte",
       "El cliente no tiene clave en el NT: hay que darlo de alta primero.",
+      "captura",
     );
 
   /* ── Plazo: el SP no lo recalcula; viaja la condición de pago del cliente. */
@@ -68,6 +75,7 @@ export function seccionEncabezado(entrada: EntradaPedidoPv): Seccion<PvPedidos> 
     falta(
       "pvpedidos.plazo",
       "Sin condición de pago del cliente (RM00101.PYMTRMID): la ficha del ERP no la trajo.",
+      "erp",
     );
 
   /* ── Manga corta (pedido-nt/armar.ts:355,409) ── */
@@ -81,7 +89,7 @@ export function seccionEncabezado(entrada: EntradaPedidoPv): Seccion<PvPedidos> 
   let cve_lp: string | null = null;
   if (listas.length === 1) cve_lp = listas[0] ?? null;
   else if (listas.length === 0)
-    falta("pvpedidos.cve_lp", "El pedido no tiene renglones de prenda.");
+    falta("pvpedidos.cve_lp", "El pedido no tiene renglones de prenda.", "captura");
   else
     falta(
       "pvpedidos.cve_lp",
@@ -136,19 +144,24 @@ export function seccionEncabezado(entrada: EntradaPedidoPv): Seccion<PvPedidos> 
       "pvpedidos.subtotal",
       `El subtotal del servidor (${subtotal}) no es Σ prendas (${centavosPrendas / 100}) + Σ bordados (${centavosBordados / 100}) + cargos (${centavosCargos / 100}).`,
     );
-  if (centavosCargos !== 0)
-    falta(
-      "pvpedidos.subtotal",
-      `El subtotal incluye $${centavosCargos / 100} de cargos (express, recorte, digitalización) que no viajan como renglón de pvpedmod ni pvPedKitLog: el ERP no los podría cuadrar.`,
-    );
+  /* Los cargos (m.cargos) son digitalización + express + recorte. La
+   * digitalización SÍ viaja (partida DIGITALIZACION de pvpedmod); express y
+   * recorte no tienen artículo en el ERP y `armar.ts` los declara uno por uno
+   * con su monto (MOTIVO_CARGO_SIN_SKU). La conciliación Σ renglones = subtotal
+   * vive en `armar.ts`, que ve las cuatro secciones. */
 
   /* Apartado: reglas del ERP, > 0 y ≤ total. */
   if (!(monto_apartado > 0))
-    falta("pvpedidos.monto_apartado", "El apartado es $0: el ERP exige un anticipo mayor a cero.");
+    falta(
+      "pvpedidos.monto_apartado",
+      "El apartado es $0: el ERP exige un anticipo mayor a cero.",
+      "captura",
+    );
   else if (aCentavos(monto_apartado) > aCentavos(total))
     falta(
       "pvpedidos.monto_apartado",
       `El apartado (${monto_apartado}) es mayor que el total (${total}).`,
+      "captura",
     );
 
   for (const [campo, x, n] of [

@@ -4,7 +4,14 @@ import { seccionEncabezado } from "./encabezado";
 import { seccionLogotipos } from "./logotipos";
 import { seccionPartidas, type ExistenciaAlmPt } from "./partidas";
 import { seccionTextosEntrega } from "./textos-entrega";
-import { JsonPedidoPvZ, type EntradaPedidoPv, type JsonPedidoPv, type Pendiente } from "./tipos";
+import {
+  bloqueaElEnvio,
+  JsonPedidoPvZ,
+  type EntradaPedidoPv,
+  type JsonPedidoPv,
+  type Pendiente,
+  type TipoDePendiente,
+} from "./tipos";
 
 /* EL PEDIDO COMPLETO PARA `Usp_InsPedidoPv` · compone las cuatro secciones.
  *
@@ -39,6 +46,7 @@ export type ExtrasPedidoPv = {
 export type PedidoPvArmado = {
   json: JsonPedidoPv;
   pendientes: Pendiente[];
+  /** Sin pendientes de captura ni de plataforma (sistemas/erp son avisos). */
   listoParaEnviar: boolean;
 };
 
@@ -63,14 +71,14 @@ export function armarPedidoPv(
   const txt = seccionTextosEntrega(entrada);
 
   const pendientes: Pendiente[] = [];
-  const falta = (campo: string, motivo: string) => {
+  const falta = (campo: string, motivo: string, tipo: TipoDePendiente = "plataforma") => {
     if (!pendientes.some((x) => x.campo === campo && x.motivo === motivo))
-      pendientes.push({ campo, motivo });
+      pendientes.push({ campo, motivo, tipo });
   };
   for (const p of [...logos.pendientes, ...enc.pendientes, ...par.pendientes, ...txt.pendientes])
-    falta(p.campo, p.motivo);
+    falta(p.campo, p.motivo, p.tipo);
   if (ex == null && extras.motivoSinExistencias)
-    falta("pvpedmod.cant_almpt", extras.motivoSinExistencias);
+    falta("pvpedmod.cant_almpt", extras.motivoSinExistencias, "erp");
 
   const json: JsonPedidoPv = {
     general: logos.datos.general,
@@ -102,6 +110,7 @@ export function armarPedidoPv(
   const cargos = partidasDelServidor(registro.solicitud.partidas).flatMap(cargosDe);
   let sinSku = 0;
   for (const c of cargos) {
+    if (!(c.monto > 0)) continue;
     sinSku += c.monto;
     falta("pvpedmod.cargo", MOTIVO_CARGO_SIN_SKU(c.concepto, c.monto));
   }
@@ -124,6 +133,7 @@ export function armarPedidoPv(
     falta(
       "pvpednombre.precio",
       `el texto bordado se cobra ($${textos.toFixed(2)} en el subtotal) y pvpednombre no lleva precio: falta confirmar con Sistemas en qué renglón del NT viaja ese monto`,
+      "sistemas",
     );
   /* Las cintas no tienen campo propio en los montos del servidor: son lo que
    *  queda del subtotal fuera de prendas, bordados y cargos. */
@@ -132,16 +142,24 @@ export function armarPedidoPv(
     falta(
       "pvpedmod.cintas",
       `las cintas ($${cintas.toFixed(2)}) se cobran y no tienen renglón en el JSON de Usp_InsPedidoPv`,
+      "sistemas",
     );
 
-  /* ── Coherencia: Σ renglones = subtotal ─────────────────────────────── */
+  /* ── Coherencia: Σ renglones = subtotal ─────────────────────────────────
+   * Σ pvpedmod INCLUYE la partida DIGITALIZACION (la digitalización cobrada
+   * viaja como renglón: `PARTIDA_DIGIT`), así que de los cargos del servidor
+   * sólo quedan fuera los que no tienen artículo en el ERP. */
+  const esDigit = (x: { clave: string }) => x.clave.startsWith("DIGITALIZ");
+  const sumaDigit = r2(
+    json.pvpedmod.filter(esDigit).reduce((a, x) => a + x.cantidad * (x.preciou ?? 0), 0),
+  );
   const sumaMod = r2(json.pvpedmod.reduce((a, x) => a + x.cantidad * (x.preciou ?? 0), 0));
   const sumaKit = r2(json.pvPedKitLog.reduce((a, k) => a + (k.total ?? 0), 0));
   const suma = r2(sumaMod + sumaKit + textos + cintas + r2(sinSku));
   if (Math.abs(suma - json.pvpedidos.subtotal) > 0.01)
     falta(
       "pvpedidos.subtotal",
-      `Σ pvpedmod (${sumaMod}) + Σ pvPedKitLog (${sumaKit}) + textos (${textos}) + cintas (${cintas}) + cargos sin SKU (${r2(sinSku)}) = ${suma}, y pvpedidos.subtotal es ${json.pvpedidos.subtotal}`,
+      `Σ pvpedmod (${sumaMod}, de ellos ${sumaDigit} de digitalización) + Σ pvPedKitLog (${sumaKit}) + textos (${textos}) + cintas (${cintas}) + cargos sin SKU (${r2(sinSku)}) = ${suma}, y pvpedidos.subtotal es ${json.pvpedidos.subtotal}`,
     );
 
   const z = JsonPedidoPvZ.safeParse(json);
@@ -149,7 +167,11 @@ export function armarPedidoPv(
     for (const i of z.error.issues.slice(0, 10))
       falta(`json.${i.path.join(".")}`, `no cumple el contrato del SP: ${i.message}`);
 
-  return { json, pendientes, listoParaEnviar: z.success && pendientes.length === 0 };
+  return {
+    json,
+    pendientes,
+    listoParaEnviar: z.success && !pendientes.some(bloqueaElEnvio),
+  };
 }
 
 /** Un pendiente en palabras de mostrador: «Campo — motivo». */

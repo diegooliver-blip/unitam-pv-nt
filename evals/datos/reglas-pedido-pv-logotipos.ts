@@ -162,6 +162,26 @@ comprobar(
     JSON.stringify([{ Celular: 0, Correo: "" }]) && sinContacto.pendientes.length === 0,
 );
 
+/* 4b. «Sin correo» del mostrador (S/C, SC, SIN CORREO, N/A, -) → "" sin pendiente;
+ *     sólo un texto que no es correo es pendiente, y de captura. */
+for (const sc of ["S/C", "SC", "SIN CORREO", "N/A", "-", " s/c "]) {
+  const r = seccionLogotipos(entrada([{ ...oro, correo: sc }]));
+  comprobar(
+    `correo «${sc}» → "" sin pendiente`,
+    r.datos.pvcatlogotipos[0]!.pvlogoautorizacion[0].Correo === "" &&
+      !r.pendientes.some((p) => p.campo.endsWith("Correo")),
+  );
+}
+{
+  const r = seccionLogotipos(entrada([{ ...oro, correo: "compras arroba empresa" }]));
+  const p = r.pendientes.find((x) => x.campo.endsWith("Correo"));
+  comprobar(
+    "texto que no es correo → pendiente de captura",
+    p?.tipo === "captura",
+    JSON.stringify(p),
+  );
+}
+
 /* 5. Validaciones: pendientes con motivo, nunca relleno */
 const malos = seccionLogotipos(
   entrada([

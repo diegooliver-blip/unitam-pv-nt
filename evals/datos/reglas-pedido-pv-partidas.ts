@@ -9,7 +9,12 @@ import {
   type RenglonTalla,
 } from "@/lib/calculo";
 import { llaveDeLogo, POSICION } from "@/lib/erp/pedido-nt/armar";
-import { MOTIVO_SP_SIN_PARTIDAS, seccionPartidas } from "@/lib/erp/pedido-pv/partidas";
+import {
+  MOTIVO_SP_SIN_PARTIDAS,
+  PARTIDA_DIGIT,
+  posicionCompletaDe,
+  seccionPartidas,
+} from "@/lib/erp/pedido-pv/partidas";
 import { armarSolicitud } from "@/lib/pedido-solicitud";
 import { precioOficialDe } from "@/lib/precio-de-partida";
 import { SolicitudLevantarPedido } from "@/server/pedidos/contrato";
@@ -272,10 +277,18 @@ comprobar(
   k2.length === 1 && !!k2[0]!.ref_logo && k2[0]!.logo === null,
   JSON.stringify(k2[0]),
 );
-const digit = s2.datos.pvpedmod.filter((r) => r.clave === "DIGITALIZACION");
+const digit = s2.datos.pvpedmod.filter((r) => r.clave === PARTIDA_DIGIT.clave);
 comprobar(
   "una partida DIGITALIZACION, cant_almpt 0",
   digit.length === 1 && digit[0]!.cant_almpt === 0 && digit[0]!.cantidad === 1,
+  JSON.stringify(digit),
+);
+comprobar(
+  "DIGITALIZACION como en el ERP: clave «DIGITALIZACIO» + talla «N» (176 045 filas reales de pvpedmod)",
+  digit[0]?.clave === "DIGITALIZACIO" &&
+    digit[0]?.talla === "N" &&
+    `${digit[0]?.clave}${digit[0]?.talla}` === "DIGITALIZACION" &&
+    !s2.pendientes.some((p) => p.campo === "pvpedmod.talla"),
   JSON.stringify(digit),
 );
 comprobar(
@@ -283,7 +296,7 @@ comprobar(
   s2.datos.pvpeddigit?.length === 1 && s2.datos.pvpeddigit[0]!.ref_logo === k2[0]!.ref_logo,
   JSON.stringify(s2.datos.pvpeddigit),
 );
-const prendas2 = s2.datos.pvpedmod.filter((r) => r.clave !== "DIGITALIZACION");
+const prendas2 = s2.datos.pvpedmod.filter((r) => r.clave !== PARTIDA_DIGIT.clave);
 const suma2 = r2(prendas2.reduce((a, r) => a + r.cantidad * r.preciou!, 0));
 comprobar(
   "Σ prendas (sin el servicio) = subtotal de prendas",
