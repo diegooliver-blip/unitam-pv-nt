@@ -381,3 +381,5 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
 - **`pvpedidos.facturado` = null** (lo llena el ERP al facturar).
 - **Sucursal de entrega:** `pvpedobserv.Sucursal` = PRUEBAS fijo.
 - **IVA a 4 decimales** en `pvpedidos.iva`; subtotal, total y monto apartado a 2.
+
+- **2026-10-08 · Descripción y tela de muestra del logotipo nuevo en el paso 3.** En «Logotipos de este pedido», cada arte del cliente lleva «Descripción del logotipo» (prellenada con el nombre del cliente en mayúsculas, ≤ 60, editable; `Eleccion.descripcion`) y «Tela de muestra» con buscador sobre `Spu_SolLogObtineTelaMuestra` del tipo de logotipo. Se sugiere la tela que comparte clave con la de la prenda (viTelasArticulo), luego el artículo de la prenda, luego el mismo tejido; marcada «sugerida — confirma» y sólo viaja confirmada (`arte.telaMuestra` → `EntradaDelAlta.tela`). Sin coincidencia queda vacía. No agrega toques a los 6 intocables. `src/lib/erp/sugerir-tela-de-muestra.ts`, `paso3/DatosDelAltaNt.tsx`.

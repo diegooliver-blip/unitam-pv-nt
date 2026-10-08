@@ -93,6 +93,8 @@ import { AvisoDigitalizacion, PuntoDeCargo } from "./AvisoDigitalizacion";
 import { useDigitalizaciones } from "./digitalizaciones-del-pedido";
 import { ClaveDeLogo } from "./ClaveDeLogo";
 import { GuiasDeLaPrenda } from "./GuiasDeLaPrenda";
+import { DatosDelAltaNt } from "./DatosDelAltaNt";
+import { tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
 import { cargoEnLaPosicion } from "@/lib/digitalizacion";
 
 /* ── Editor ──────────────────────────────────────────────────────────────── */
@@ -1696,6 +1698,18 @@ export function Editor({
                           >
                             Cambiar posición
                           </button>
+                          {g.e.arteDelCliente && g.e.arte && (
+                            <DatosDelAltaNt
+                              eleccion={g.e}
+                              tipoLogo={tecnicaDelCompilador(g.e.tipo)}
+                              prenda={{ sku: partida.modelo || renglon.sku, color: partida.color }}
+                              nombreSugerido={encabezado.cliente}
+                              onCambio={(parche) => {
+                                for (const x of g.posiciones)
+                                  setEleccion(partida.id, renglon.sku, x.clave, parche);
+                              }}
+                            />
+                          )}
                         </li>
                       );
                     })}

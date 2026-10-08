@@ -92,6 +92,12 @@ export type ArteAjustado = {
    *  (`ficha-del-pedido.ts`). Entra a la huella del bordado
    *  (`evidencia-preview.ts`): cambiarlo después de generar tira la firma. */
   imagenAlNt?: "dejamos" | "bordar";
+  /** LA TELA DE MUESTRA DEL ALTA (Diego, 2026-10-08): el par exacto que el NT
+   *  valida, pvuTipoTela.Cve_tela + art (AccionesLogotipos.cs:1755-1775), que
+   *  ELIGIÓ o CONFIRMÓ quien atiende en el paso del logo. Ausente = pendiente.
+   *  Sólo textos: sobrevive al borrador. Va a `EntradaDelAlta.tela`
+   *  (`entradaDesdeEleccion`). Ver `erp/sugerir-tela-de-muestra.ts`. */
+  telaMuestra?: { cve_tipotela: string; art: string };
   /** EL ARTE LO RECONSTRUYÓ UN MODELO DE IMAGEN a partir de la foto del
    *  cliente, que no alcanzaba, y el cliente lo aceptó con «Usar este». Quién,
    *  con qué modelo, las huellas y cuánto se parece. Sólo textos y números: SÍ
