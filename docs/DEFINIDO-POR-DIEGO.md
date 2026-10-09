@@ -441,3 +441,22 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   descarta (`lin.sblin NOT IN ('05','09')`) y sólo salen con `@pIdTipoLogo` 3/8. El derivado es
   correcto y no se regeneró (cuadra región por región con la base en polo, blusa y camisa).
   Evals `reglas-posiciones-del-erp.ts` y `reglas-punto-de-la-posicion.ts`.
+- **2026-10-08 · «+posiciones» filtra por medida igual que el ERP.** Con el logotipo ya medido en
+  cm, no se ofrece la posición donde no cabe en alguna talla de la partida
+  (`UscImagenPrendaPosicion.cs:312-321` → `ValidaMedidaPosicionTalla`,
+  `ManualMedidasEditor.cs:2797-2869`; comparación de `ValidaMedida`, `:599-683`: aro solo →
+  lado mayor > Diámetro; aro en el ancho «W» → lado mayor > Ancho o alto > Alto; aro en el alto
+  «H» → lado mayor > Alto o ancho > Ancho; «N» → ancho > Ancho o alto > Alto; estricto, sin
+  tolerancia). **Una posición sin medida en la talla SÍ se sigue ofreciendo** (regla del
+  2026-10-07, `tallasNoEnc`). La región sin ninguna no se ofrece. La posición ya elegida no se
+  cambia sola: si con el tamaño nuevo ya no cabe, se avisa en la fila («Con este tamaño el
+  logotipo ya no cabe en … (talla …). Hazlo más chico o escoge otra posición.»). Vive en
+  `src/lib/erp/medida-de-la-posicion.ts`; paso 3 `Editor.tsx` (ERP vivo vía
+  `useMapaDelErp().medidaEnTalla`, catálogo local sin bridge, todas las tallas de la partida) y
+  `/logotipo` (`AjusteDelBordado.tsx`, lugar y variantes, con la talla elegida). **No
+  replicado**: la revisión punto por punto del contorno dentro del aro (`HolguraAro`), porque
+  aquí no viajan los puntos del ERP; sólo se compara la caja. Eval
+  `reglas-medida-de-la-posicion.ts` (polo PLCSTPCJ63 y blusa BLCG00DA27, verificados por SQL).
+- **2026-10-08 · Confirmado: «logotipo personalizado» del ERP = textos/nombres bordados.** El
+  `id_personalizado > 0` del ERP es nuestro modo «texto»; deja de ser supuesto en el filtro
+  «TEXTO» (`delTipoDeBordado`) y en la matriz de huecos.

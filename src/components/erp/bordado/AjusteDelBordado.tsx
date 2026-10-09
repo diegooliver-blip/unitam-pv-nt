@@ -27,6 +27,13 @@ import {
   type PosicionDelCatalogo,
 } from "@/lib/ajuste-logo";
 import { encuadreDe } from "@/lib/bordado";
+import {
+  avisoNoCabe,
+  cabeEnLaPosicion,
+  logoMedido,
+  medidaDelCatalogo,
+  queCaben,
+} from "@/lib/erp/medida-de-la-posicion";
 import { precargarDetector } from "@/lib/vector/detector-logotipo-navegador";
 import { fotoDe } from "@/lib/fotos";
 import { formatoMXN } from "@/lib/datos-reales";
@@ -1737,10 +1744,28 @@ function TamanoYLugar({
     onPrevia(null);
   };
 
+  /* POR MEDIDA (Diego, 2026-10-08; UscImagenPrendaPosicion.cs:312-321 →
+   * ManualMedidasEditor.cs:2797-2869): con el logo ya medido, ni el lugar ni la
+   * variante se ofrecen si el logo no cabe en esta talla; sin medida en la
+   * talla, sí. La posición actual se queda y se avisa (`posicion-no-cabe`). */
+  const logoDeAqui = logoMedido(anchoCm, altoCm);
   const todas = useMemo(
-    () => posicionesDelModelo(modelo).filter((p) => p.sublinea !== "05" && p.sublinea !== "09"),
-    [modelo],
+    () =>
+      posicionesDelModelo(modelo).filter(
+        (p) =>
+          p.sublinea !== "05" &&
+          p.sublinea !== "09" &&
+          (clavePosicion(p) === posicion ||
+            queCaben([{ clave: clavePosicion(p) }], logoDeAqui, [talla], (c, t) =>
+              medidaDelCatalogo(c, t, modelo),
+            ).length > 0),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [modelo, posicion, talla, logoDeAqui?.anchoCm, logoDeAqui?.altoCm],
   );
+  const noCabeAqui = logoDeAqui
+    ? cabeEnLaPosicion(logoDeAqui, [talla], (t) => medidaDelCatalogo(posicion, t, modelo))
+    : null;
   const porLugar = useMemo(() => {
     const m = new Map<string, PosicionDelCatalogo[]>();
     for (const p of todas) {
@@ -2028,6 +2053,15 @@ function TamanoYLugar({
                         <p className="mt-1.5 font-mono text-[11px] text-muted-foreground">
                           {posicion} · máximo {medidaDe(actual)}
                         </p>
+                        {noCabeAqui && !noCabeAqui.cabe && (
+                          <p
+                            role="status"
+                            data-testid="posicion-no-cabe"
+                            className="mt-1.5 text-[12px] font-semibold leading-snug text-warning-foreground"
+                          >
+                            {avisoNoCabe(lugarActual ?? "esta posición", noCabeAqui)}
+                          </p>
+                        )}
 
                         {hermanas.length > 1 && (
                           <ul className="mt-2 grid gap-1" data-testid="variantes">

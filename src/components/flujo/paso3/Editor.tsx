@@ -13,6 +13,12 @@ import {
 } from "lucide-react";
 import { AVISO_SIN_POSICIONES, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import { useMapaDelErp } from "@/lib/erp/use-mapa-del-erp";
+import {
+  avisoNoCabe,
+  cabeEnLaPosicion,
+  logoMedido,
+  queCaben,
+} from "@/lib/erp/medida-de-la-posicion";
 import { useEspaldaDeLaPrenda } from "@/lib/erp/posiciones-por-prenda";
 import { useLogotiposDelCliente } from "@/lib/erp/bridge-cliente";
 import { logoDelPedidoDe, yaOcupada } from "@/lib/erp/restricciones-posiciones";
@@ -1104,14 +1110,40 @@ export function Editor({
                      * sin ninguna no se ofrece (`:355`). Igual con el ERP vivo
                      * que con la copia: se filtra lo que la fila ya trae. */
                     const modoDeLaFila = k ? renglon.elecciones[k]?.modo : undefined;
-                    const especificas = delTipoDeBordado(p.especificas, modoDeLaFila);
+                    /* POR MEDIDA (Diego, 2026-10-08; UscImagenPrendaPosicion.cs:312-321 →
+                     * ManualMedidasEditor.cs:2797-2869): con el logo ya medido en cm,
+                     * no se ofrece la posición donde no cabe en alguna talla de la
+                     * partida; sin medida en la talla, sí (`medida-de-la-posicion.ts`).
+                     * La ya elegida se queda en la lista y se avisa abajo: no se cambia
+                     * en silencio. */
+                    const eDeLaFila = k ? renglon.elecciones[k] : undefined;
+                    const logoDeLaFila = logoMedido(
+                      eDeLaFila?.arte?.anchoCm,
+                      eDeLaFila?.arte?.altoCm,
+                    );
+                    const tallasDeLaPartida = renglones.map((r) => r.talla);
+                    const cabeAqui = (x: { clave: string }) =>
+                      x.clave === k ||
+                      queCaben([x], logoDeLaFila, tallasDeLaPartida, delErp.medidaEnTalla).length >
+                        0;
+                    const noCabe =
+                      k && logoDeLaFila
+                        ? cabeEnLaPosicion(logoDeLaFila, tallasDeLaPartida, (t) =>
+                            delErp.medidaEnTalla(k, t),
+                          )
+                        : null;
+                    const especificas = delTipoDeBordado(p.especificas, modoDeLaFila).filter(
+                      cabeAqui,
+                    );
                     /* «+posiciones» de la ESPALDA: todas sus regiones del ERP. */
                     const regionesDeEspalda =
                       p.nombre === "Espalda" && espalda
                         ? espalda.regiones
                             .map((r) => ({
                               ...r,
-                              posiciones: delTipoDeBordado(r.posiciones, modoDeLaFila),
+                              posiciones: delTipoDeBordado(r.posiciones, modoDeLaFila).filter(
+                                cabeAqui,
+                              ),
                             }))
                             .filter((r) => r.posiciones.length > 0)
                         : [];
@@ -1174,6 +1206,15 @@ export function Editor({
                                 >
                                   {" "}
                                   · sin medida
+                                </span>
+                              )}
+                              {noCabe && !noCabe.cabe && (
+                                <span
+                                  role="status"
+                                  data-testid="posicion-no-cabe"
+                                  className="block font-semibold text-warning-foreground"
+                                >
+                                  {avisoNoCabe(p.nombre, noCabe)}
                                 </span>
                               )}
                               {p.nombre === "Espalda" &&

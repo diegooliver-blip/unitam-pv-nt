@@ -399,11 +399,12 @@ const seBorda = (p: PosicionDelCatalogo) =>
  * Para un LOGOTIPO se quitan las posiciones cuya DESCRIPCIÓN (pvcatloxlin.descr,
  * no la especificación `obs`) dice «TEXTO»; para el bordado PERSONALIZADO
  * (nombres/textos) es al revés: sólo ésas. Y si a una región no le queda
- * ninguna, el punto no se dibuja (`:355`). Aquí el personalizado del ERP es el
- * modo «texto» de la elección. La sublínea no basta: 03-A5 «BORDAR TEXTO 1
- * LADO IZQUIERDO» es sublínea de logotipo y el ERP la quita igual.
- * NO replicado: el filtro de medida de `:312-321` (`ValidaMedidaPosicionTalla`),
- * que sólo corre con el logo ya medido por puntos.
+ * ninguna, el punto no se dibuja (`:355`). El «logotipo personalizado» del ERP
+ * (`id_personalizado > 0`) ES nuestro modo «texto» (textos/nombres bordados):
+ * CONFIRMADO por Diego el 2026-10-08. La sublínea no basta: 03-A5 «BORDAR
+ * TEXTO 1 LADO IZQUIERDO» es sublínea de logotipo y el ERP la quita igual.
+ * El filtro de medida de `:312-321` (`ValidaMedidaPosicionTalla`) vive en
+ * `src/lib/erp/medida-de-la-posicion.ts` (Diego, 2026-10-08).
  * DEPURAR: `evals/datos/reglas-posiciones-del-erp.ts` (casos «TEXTO»). */
 
 /** ¿La descripción del ERP es de una posición de TEXTO? (`:299`, `:305`) */

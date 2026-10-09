@@ -369,9 +369,9 @@ export const MATRIZ_REGLAS_LOGOTIPOS: readonly ReglaDeLaMatriz[] = [
   ),
   H(
     "existente",
-    "Significado de Girado, id_personalizado e IdTamano del renglón",
+    "Significado de Girado e IdTamano del renglón",
     "LogotiposRepository.cs:47-50",
-    "Ningún código leído los interpreta.",
+    "Ningún código leído los interpreta. (id_personalizado > 0 ya no es hueco: Diego confirmó el 2026-10-08 que es el texto/nombre bordado.)",
   ),
 
   /* ── 4. SUPERFAST (sólo marcarlo) ──────────────────────────────────────── */

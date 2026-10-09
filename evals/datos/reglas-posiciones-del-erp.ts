@@ -225,7 +225,9 @@ comprobar(
 }
 /* «TEXTO» (Diego, 2026-10-08): UscImagenPrendaPosicion.cs:297-310. A un
  * logotipo el ERP no le ofrece las posiciones cuya descripción dice TEXTO; al
- * bordado personalizado (texto), sólo ésas. Caso real: polo PLCSTPCJ6316C,
+ * bordado personalizado (texto), sólo ésas — personalizado del ERP
+ * (`id_personalizado > 0`) = nuestros textos/nombres, CONFIRMADO por Diego el
+ * 2026-10-08. Caso real: polo PLCSTPCJ6316C,
  * región 24 «Arriba de la Bolsa Izquierdo» (fila «Pecho izquierdo»). */
 {
   const pecho = posicionesDelMapa("PLCSTPCJ6316C").find((f) => f.nombre === "Pecho izquierdo")!;

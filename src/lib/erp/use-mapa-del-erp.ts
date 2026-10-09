@@ -10,6 +10,7 @@ import {
 import type { PosicionesDelErp, VistaDelErp } from "./contrato-bridge";
 import {
   agregadosPorClave,
+  claveCompletaDelErp,
   filasDelErp,
   porMasUsadas,
   medidaDelErp,
@@ -17,6 +18,8 @@ import {
   type VistaConPosiciones,
 } from "./posiciones-del-erp";
 import type { PosicionDelMapa } from "@/lib/mapa-de-posiciones";
+import { genericoDeSku } from "@/lib/posiciones-de-la-prenda";
+import { medidaDelCatalogo, type MedidaDeTalla } from "./medida-de-la-posicion";
 import {
   avisoDeRegionesSinVista,
   LOGO_POR_OMISION,
@@ -50,6 +53,11 @@ export function useMapaDelErp(
   filas: PosicionDelMapa[];
   origen: OrigenDelMapa;
   medidaDe: (clave: string) => MedidaMaximaDelErp | null;
+  /** La medida de una posición en CUALQUIER talla, con su modo de medir
+   *  (C_Diametro/V_Diametro), para el filtro por medida de «+posiciones»
+   *  (`medida-de-la-posicion.ts`). Del ERP vivo si contestó; si no, del
+   *  catálogo local. `null` = sin medida en esa talla (no filtra). */
+  medidaEnTalla: (clave: string, talla: string) => MedidaDeTalla | null;
   /** «Sin vista para: …» · regiones del ERP que la foto no sabe dibujar
    *  (`avisoDeRegionesSinVista`); `null` si no hay. */
   sinVista: string | null;
@@ -104,8 +112,25 @@ export function useMapaDelErp(
     );
     for (const v of conDatos) v.datos = { ...v.datos, medidas };
     const medidaDe = (clave: string) => medidaDelErp(medidas, clave, talla);
+    const modelo = genericoDeSku(sku);
+    const medidaEnTalla = (clave: string, t: string): MedidaDeTalla | null => {
+      if (medidas.length === 0) return medidaDelCatalogo(clave, t, modelo);
+      const T = t.trim().toUpperCase();
+      const m = medidas.find(
+        (x) => claveCompletaDelErp(x) === clave && x.talla.trim().toUpperCase() === T,
+      );
+      return m
+        ? {
+            cDiametro: m.cDiametro,
+            vDiametro: m.vDiametro,
+            ancho: m.ancho,
+            alto: m.alto,
+            diametro: m.diametro,
+          }
+        : null;
+    };
     if (!conDatos.some((v) => v.datos.regiones.length > 0))
-      return { filas: copia, origen: null, medidaDe, sinVista: null };
+      return { filas: copia, origen: null, medidaDe, medidaEnTalla, sinVista: null };
     const origen: OrigenDelMapa = procedencias.some((r) => r.copiaLocal || r.origen === "snapshot")
       ? "copia"
       : procedencias.some((r) => r.origen === "simulado")
@@ -113,7 +138,13 @@ export function useMapaDelErp(
         : "vivo";
     const criterio = agregadas ? porMasUsadas(agregadosPorClave(agregadas)) : undefined;
     const { filas, regionesSinFila } = filasDelErp(copia, conDatos, talla, criterio, sku);
-    return { filas, origen, medidaDe, sinVista: avisoDeRegionesSinVista(regionesSinFila) };
+    return {
+      filas,
+      origen,
+      medidaDe,
+      medidaEnTalla,
+      sinVista: avisoDeRegionesSinVista(regionesSinFila),
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     copia,
