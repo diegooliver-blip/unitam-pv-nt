@@ -10,7 +10,7 @@ import {
 } from "@/lib/calculo";
 import { llaveDeLogo, POSICION } from "@/lib/erp/pedido-nt/armar";
 import {
-  MOTIVO_SP_SIN_PARTIDAS,
+  repartoTiendaAlmPt,
   PARTIDA_DIGIT,
   posicionCompletaDe,
   seccionPartidas,
@@ -190,7 +190,7 @@ comprobar("0803PI sigue partiendo", POSICION.exec("0803PI")?.[3] === "PI");
 console.log("\n— Logo existente: 3 tallas (16, 3, 10), un bordado —");
 const reg = await registroDe(false);
 const llave = llaveDeLogo(reg.solicitud.partidas[0]!.renglones[0]!.bordados[0]!);
-const existencia = (sku: string) => (sku.endsWith("40") ? 5 : 100);
+const existencia = (sku: string) => ({ tienda: sku.endsWith("40") ? 5 : 100, almacen: 100 });
 const s = seccionPartidas({ registro: reg, claves: { [llave]: "LN0042" } }, existencia);
 const { pvpedmod, pvPedKitLog } = s.datos;
 comprobar("3 renglones de pvpedmod", pvpedmod.length === 3, String(pvpedmod.length));
@@ -218,8 +218,41 @@ comprobar(
   pvpedmod.every((r) => r.cve_lp === "MENUDEO"),
 );
 comprobar(
-  "cant_almpt = existencia limitada a la cantidad",
-  pvpedmod[0]!.cant_almpt === 5 && pvpedmod[1]!.cant_almpt === 3,
+  "con logotipo nada sale de tienda: todo a ALM PT (spu_Pedidos_Ins_Upd:1381-1405)",
+  pvpedmod.every((r) => r.cant_tienda === 0 && r.cant_almpt === r.cantidad),
+  JSON.stringify(pvpedmod.map((r) => [r.cant_tienda, r.cant_almpt])),
+);
+{
+  /* Sin logotipo: de tienda lo que alcance (40 → 5 de 16), el resto a ALM PT. */
+  const sinLogo = structuredClone(reg);
+  sinLogo.solicitud.opciones.incluirLogo = false;
+  const m = seccionPartidas({ registro: sinLogo }, existencia).datos.pvpedmod;
+  comprobar(
+    "sin logotipo: tienda lo que alcanza y el resto a ALM PT; tienda + almpt = cantidad",
+    m[0]!.cant_tienda === 5 &&
+      m[0]!.cant_almpt === m[0]!.cantidad - 5 &&
+      m.every((r) => r.cant_tienda! + r.cant_almpt! === r.cantidad),
+    JSON.stringify(m.map((r) => [r.talla, r.cantidad, r.cant_tienda, r.cant_almpt])),
+  );
+  const conCinta = structuredClone(sinLogo);
+  conCinta.solicitud.opciones.incluirCinta = true;
+  comprobar(
+    "con cinta nada sale de tienda",
+    seccionPartidas({ registro: conCinta }, existencia).datos.pvpedmod.every(
+      (r) => r.cant_tienda === 0,
+    ),
+  );
+  const poco = seccionPartidas({ registro: sinLogo }, () => ({ tienda: 0, almacen: 2 }));
+  comprobar(
+    "ALM PT sin piezas suficientes: aviso de Sistemas (el excedente iría a producción)",
+    poco.pendientes.some((p) => p.campo === "pvpedmod.cant_almpt" && p.tipo === "sistemas"),
+  );
+}
+comprobar(
+  "reparto: la tienda se topa a la cantidad y nunca es negativa",
+  JSON.stringify(repartoTiendaAlmPt(3, 10, false)) === '{"cant_tienda":3,"cant_almpt":0}' &&
+    JSON.stringify(repartoTiendaAlmPt(3, -4, false)) === '{"cant_tienda":0,"cant_almpt":3}' &&
+    JSON.stringify(repartoTiendaAlmPt(3, 10, true)) === '{"cant_tienda":0,"cant_almpt":3}',
 );
 const sumaPrendas = r2(pvpedmod.reduce((a, r) => a + r.cantidad * r.preciou!, 0));
 comprobar(
@@ -249,13 +282,11 @@ comprobar(
   Math.abs(k.total! - reg.calculado.montos.subtotalBordados) <= 0.01,
   `${k.total} vs ${reg.calculado.montos.subtotalBordados}`,
 );
-const otros = s.pendientes.filter(
-  (p) => p.motivo !== MOTIVO_SP_SIN_PARTIDAS && p.campo !== "pvPedKitLog.logo",
-);
+const otros = s.pendientes.filter((p) => p.campo !== "pvPedKitLog.logo");
 comprobar("sólo los huecos del SP como pendientes", otros.length === 0, JSON.stringify(otros));
 comprobar(
-  "el SP comentado queda declarado",
-  s.pendientes.some((p) => p.motivo === MOTIVO_SP_SIN_PARTIDAS),
+  "el SP ya inserta las partidas: sin aviso de secciones comentadas",
+  !s.pendientes.some((p) => p.campo === "Usp_InsPedidoPv"),
 );
 comprobar(
   "logo existente: el JOIN del SP lo perdería → pendiente",
@@ -263,14 +294,14 @@ comprobar(
 );
 const sinEx = seccionPartidas({ registro: reg, claves: { [llave]: "LN0042" } });
 comprobar(
-  "sin existencia conocida: cant_almpt null + pendiente",
-  sinEx.datos.pvpedmod.every((r) => r.cant_almpt === null) &&
-    sinEx.pendientes.some((p) => p.campo === "pvpedmod.cant_almpt"),
+  "sin existencia conocida: cant_tienda y cant_almpt null + pendiente",
+  sinEx.datos.pvpedmod.every((r) => r.cant_tienda === null && r.cant_almpt === null) &&
+    sinEx.pendientes.some((p) => p.campo === "pvpedmod.cant_tienda"),
 );
 
 console.log("\n— Arte nuevo: ref_logo y DIGITALIZACION como servicio —");
 const reg2 = await registroDe(true);
-const s2 = seccionPartidas({ registro: reg2 }, () => 100);
+const s2 = seccionPartidas({ registro: reg2 }, () => ({ tienda: 100, almacen: 100 }));
 const k2 = s2.datos.pvPedKitLog;
 comprobar(
   "1 kitlog con ref_logo y sin logo",
@@ -279,8 +310,11 @@ comprobar(
 );
 const digit = s2.datos.pvpedmod.filter((r) => r.clave === PARTIDA_DIGIT.clave);
 comprobar(
-  "una partida DIGITALIZACION, cant_almpt 0",
-  digit.length === 1 && digit[0]!.cant_almpt === 0 && digit[0]!.cantidad === 1,
+  "una partida DIGITALIZACION, cant_tienda y cant_almpt 0",
+  digit.length === 1 &&
+    digit[0]!.cant_tienda === 0 &&
+    digit[0]!.cant_almpt === 0 &&
+    digit[0]!.cantidad === 1,
   JSON.stringify(digit),
 );
 comprobar(

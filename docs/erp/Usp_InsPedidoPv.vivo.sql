@@ -13,20 +13,28 @@ BEGIN
         RETURN;
     END;
 
+	
+
+	--select top 100 * from UNITAM..pvcatlogotipos
+
     -- Campos comunes (una sola vez, desde el nodo 'general')
-    DECLARE @CveSucursal VARCHAR(30)  = JSON_VALUE(@json,'$.general.cve_sucursal');
-    DECLARE @CveCte       VARCHAR(50) = JSON_VALUE(@json,'$.general.cve_cte');
-    DECLARE @Agente       VARCHAR(50) = JSON_VALUE(@json,'$.general.agente');
-    DECLARE @Qgenera      VARCHAR(50) = JSON_VALUE(@json,'$.general.qgenera');
+    DECLARE @CveSucursal VARCHAR(15)  = JSON_VALUE(@json,'$.general.cve_sucursal');
+    DECLARE @CveCte       VARCHAR(15) = JSON_VALUE(@json,'$.general.cve_cte');
+    DECLARE @Agente       VARCHAR(45) = JSON_VALUE(@json,'$.general.agente');
+    DECLARE @Qgenera      VARCHAR(15) = JSON_VALUE(@json,'$.general.qgenera');
     
+	SET @CveSucursal='PRUEBAS'
+
     DECLARE @mapLogos TABLE (
         ref_logo     VARCHAR(10) PRIMARY KEY,
         consec       INT,
-        cve_logotipo VARCHAR(20)
+        cve_logotipo VARCHAR(15)
     );
     DECLARE @BaseLogo  INT;
-    DECLARE @SerieLogo VARCHAR(10);
+    DECLARE @SerieLogo VARCHAR(3);
     DECLARE @UltimoLogo INT;
+
+	DECLARE @BaseSerie VARCHAR(2),@BaseFolio INT, @FolioLargo VARCHAR(15)
 
     BEGIN TRY
         BEGIN TRAN;
@@ -43,7 +51,7 @@ BEGIN
             JSON_VALUE(lg.value,'$.ref_logo'),
             @BaseLogo + CAST(lg.[key] AS INT),
             CONCAT(@SerieLogo, @BaseLogo + CAST(lg.[key] AS INT))
-        FROM OPENJSON(@json, '$.pvcatlogotipos') lg;
+        FROM OPENJSON(@json, '$.logotipos') lg;
 
 		--SELECT TOP 100 * FROM pvcatlogotipos ORDER BY DEX_ROW_ID DESC
 		--select * from UNITAM..pvcatlogotipos where cve_logo='PB363'
@@ -58,19 +66,19 @@ BEGIN
              @Agente,@Qgenera, l.ancho, l.alto, l.tamano, l.cve_tamano, l.codigo_digit,
             l.cve_tipotela, l.num_hilos, l.tipo_logo,GETDATE(),'N','','',0,0.00,'','S','','','',
 			'','','',GETDATE(),L.ITEMNMBR,'','',0
-        FROM OPENJSON(@json, '$.pvcatlogotipos')
+        FROM OPENJSON(@json, '$.logotipos')
         WITH (
-			ref_logo	  VARCHAR(10) '$.ref_logo',
-            descripcion  VARCHAR(200)  '$.descripcion',
-            ancho        DECIMAL(10,2) '$.ancho',
-            alto         DECIMAL(10,2) '$.alto',
-            tamano       VARCHAR(50)   '$.tamano',
-            cve_tamano   VARCHAR(20)   '$.cve_tamano',
-            codigo_digit VARCHAR(20)   '$.codigo_digit',
-            cve_tipotela VARCHAR(30)   '$.cve_tipotela',
-            num_hilos    INT           '$.num_hilos',
-            tipo_logo    VARCHAR(30)   '$.tipo_logo',
-			ITEMNMBR    VARCHAR(30)   '$.ITEMNMBR'
+			ref_logo	 VARCHAR(10) '$.ref_logo',
+            descripcion  VARCHAR(60)  '$.descripcion',
+            ancho        VARCHAR(15) '$.ancho',
+            alto         VARCHAR(15) '$.alto',
+            tamano       VARCHAR(80)   '$.tamano',
+            cve_tamano   VARCHAR(15)   '$.cve_tamano',
+            codigo_digit CHAR(1)   '$.codigo_digit',
+            cve_tipotela VARCHAR(16)   '$.cve_tipotela',
+            num_hilos    VARCHAR(2)           '$.num_hilos',
+            tipo_logo    VARCHAR(50)   '$.tipo_logo',
+			ITEMNMBR    VARCHAR(17)   '$.ITEMNMBR'
         ) l
         JOIN @mapLogos m ON m.ref_logo = l.ref_logo;
 
@@ -85,10 +93,10 @@ BEGIN
 
         INSERT INTO dbo.pvlogoautorizacion (Sucursal, cve_logo, Celular, Correo,Dex_Status)
         SELECT @CveSucursal, m.cve_logotipo, h.Celular, h.Correo, ls.DEX_ROW_ID 
-        FROM OPENJSON(@json, '$.pvcatlogotipos') lg
+        FROM OPENJSON(@json, '$.logotipos') lg
         INNER JOIN @mapLogos m ON m.ref_logo = JSON_VALUE(lg.value,'$.ref_logo')
 		INNER JOIN	pvcatlogstatus ls ON m.cve_logotipo = ls.cve_logo AND ls.Sucursal=@CveSucursal
-        CROSS APPLY OPENJSON(lg.value, '$.pvlogoautorizacion')
+        CROSS APPLY OPENJSON(lg.value, '$.autorizacion')
         WITH (
             Celular NUMERIC '$.Celular',
             Correo  VARCHAR(100)'$.Correo'
@@ -109,12 +117,12 @@ BEGIN
         INSERT INTO dbo.pvcatlogohil (cve_sucursal, cve_logo, cve_color, num)
         SELECT
             @CveSucursal, m.cve_logotipo, h.cve_color, h.num
-        FROM OPENJSON(@json, '$.pvcatlogotipos') lg
+        FROM OPENJSON(@json, '$.logotipos') lg
         JOIN @mapLogos m ON m.ref_logo = JSON_VALUE(lg.value,'$.ref_logo')
-        CROSS APPLY OPENJSON(lg.value, '$.pvcatlogohil')
+        CROSS APPLY OPENJSON(lg.value, '$.hilos')
         WITH (
-            cve_color VARCHAR(5) '$.cve_color',
-            num       INT        '$.num'
+            cve_color VARCHAR(2) '$.cve_color',
+            num       varchar(2)        '$.num'
         ) h;
 
        
@@ -130,127 +138,150 @@ BEGIN
         --/* =============================================================
         --   2) PEDIDO y detalles
         --   ============================================================= */
+		--select top 100 * from dbo.pvcatsucfolio  where tipo_docto='P' and cve_sucursal='PRUEBAS'
 
-        ---- 2.1 Cabecera ------------------------------------------------
-        --INSERT INTO dbo.pvpedidos
-        --    (cve_sucursal, cve_cte, agente, qgenera, mc, plazo,
-        --     subtotal, iva, total, cve_lp, facturado, monto_apartado)
-        --SELECT
-        --    JSON_VALUE(@json,'$.pvpedidos.cve_sucursal'),
-        --    JSON_VALUE(@json,'$.pvpedidos.cve_cte'),
-        --    JSON_VALUE(@json,'$.pvpedidos.agente'),
-        --    JSON_VALUE(@json,'$.pvpedidos.qgenera'),
-        --    JSON_VALUE(@json,'$.pvpedidos.mc'),
-        --    JSON_VALUE(@json,'$.pvpedidos.plazo'),
-        --    JSON_VALUE(@json,'$.pvpedidos.subtotal'),
-        --    JSON_VALUE(@json,'$.pvpedidos.iva'),
-        --    JSON_VALUE(@json,'$.pvpedidos.total'),
-        --    JSON_VALUE(@json,'$.pvpedidos.cve_lp'),
-        --    JSON_VALUE(@json,'$.pvpedidos.facturado'),
-        --    JSON_VALUE(@json,'$.pvpedidos.monto_apartado');
+		 SELECT
+            @BaseSerie  = serie,
+            @BaseFolio = ISNULL(consecutivo + 1, 1)
+        FROM dbo.pvcatsucfolio WITH (UPDLOCK, HOLDLOCK)
+        WHERE cve_sucursal = @CveSucursal
+          AND tipo_docto   = 'P';
 
-        --SET @id_pedido = SCOPE_IDENTITY();
+		SELECT @FolioLargo= RIGHT(REPLICATE('0', 15) + CAST(@BaseFolio AS VARCHAR(15)), 15)
+		
+		--select top 100 * from dbo.pvpedidos where serie='PB' and numero='10555' order by folio desc
 
-        ---- 2.2 Observaciones -------------------------------------------
-        --INSERT INTO dbo.pvpedobserv
-        --    (id_pedido, cve_sucursal, Sucursal, codigo_postal, DDireccion1, DDireccion2,
-        --     DNumExterior, DNumInterior, DCiudad, DColonia, DEstado, Telefono, Celular, AtencionA)
-        --SELECT
-        --    @id_pedido,
-        --    JSON_VALUE(@json,'$.pvpedobserv.cve_sucursal'),
-        --    JSON_VALUE(@json,'$.pvpedobserv.Sucursal'),
-        --    JSON_VALUE(@json,'$.pvpedobserv.codigo_postal'),
-        --    JSON_VALUE(@json,'$.pvpedobserv.DDireccion1'),
-        --    JSON_VALUE(@json,'$.pvpedobserv.DDireccion2'),
-        --    JSON_VALUE(@json,'$.pvpedobserv.DNumExterior'),
-        --    JSON_VALUE(@json,'$.pvpedobserv.DNumInterior'),
-        --    JSON_VALUE(@json,'$.pvpedobserv.DCiudad'),
-        --    JSON_VALUE(@json,'$.pvpedobserv.DColonia'),
-        --    JSON_VALUE(@json,'$.pvpedobserv.DEstado'),
-        --    JSON_VALUE(@json,'$.pvpedobserv.Telefono'),
-        --    JSON_VALUE(@json,'$.pvpedobserv.Celular'),
-        --    JSON_VALUE(@json,'$.pvpedobserv.AtencionA');
+        
+        INSERT INTO dbo.pvpedidos
+            (cve_sucursal,serie,folio, cve_cte,tipo_cte,status, agente,tipo_mon,paquete,mc,
+			fechagen, qgenera, ord_compra ,contacto,plazo, subtotal,iva,total, descto,anio,numero,id_direccion,cve_lp,cve_iva,
+			dir_embarque,status_fact,dir_facturar,impreso,tipo_cambio,monto_apartado,
+			surtir_parcial,ivaincluido,origen,PrendasD,EnvioDirecto,Recuperar,ultstatus,ID,fechaent,cve_entrega,fechavigencia)
+        SELECT @CveSucursal,@BaseSerie,@FolioLargo,@CveCte,'N','A',@Agente,'MXP','N',JSON_VALUE(@json,'$.pedidoEnc.mc'),
+            GETDATE(),@Qgenera,'','',JSON_VALUE(@json,'$.pedidoEnc.plazo'),JSON_VALUE(@json,'$.pedidoEnc.subtotal'),JSON_VALUE(@json,'$.pedidoEnc.iva'),
+			JSON_VALUE(@json,'$.pedidoEnc.total'),0,YEAR(GETDATE()),@BaseFolio,JSON_VALUE(@json,'$.pedidoEnc.id_direccion'),
+			JSON_VALUE(@json,'$.pedidoEnc.cve_lp'),JSON_VALUE(@json,'$.pedidoEnc.cve_iva'),
+			'TIENDA','N','PRINCIPAL','N',1.0,JSON_VALUE(@json,'$.pedidoEnc.monto_apartado'),
+			'S','N','','N','N','N','B',SUBSTRING(CONVERT(varchar(36), NEWID()), 1, 8),
+			JSON_VALUE(@json,'$.pedidoEnc.fechaent'),JSON_VALUE(@json,'$.pedidoEnc.cve_entrega'),DATEADD(DAY,30,GETDATE())
+		
 
-        ---- 2.3 Prendas (pvpedmod) --------------------------------------
-        --INSERT INTO dbo.pvpedmod
-        --    (id_pedido, cve_sucursal, clave, talla, cantidad, preciou, cve_lp, xsurtir, cant_almpt)
-        --SELECT
-        --    @id_pedido, cve_sucursal, clave, talla, cantidad, preciou, cve_lp, xsurtir, cant_almpt
-        --FROM OPENJSON(@json, '$.pvpedmod')
-        --WITH (
-        --    cve_sucursal VARCHAR(5)    '$.cve_sucursal',
-        --    clave        VARCHAR(30)   '$.clave',
-        --    talla        VARCHAR(10)   '$.talla',
-        --    cantidad     INT           '$.cantidad',
-        --    preciou      DECIMAL(18,2) '$.preciou',
-        --    cve_lp       VARCHAR(10)   '$.cve_lp',
-        --    xsurtir      INT           '$.xsurtir',
-        --    cant_almpt   INT           '$.cant_almpt'
-        --);
+		Create Table #ReferBanco ( ReferBanco VarChar(20), ReferBanco2 VarChar(20))
+ 
+		Insert Into #ReferBanco
+		Exec spReferenciaBanco @CveSucursal, 'P', @FolioLargo
+ 
+		Declare @RefBanco VarChar(20), @RefBanco2 VarChar(20)
+ 
+		Select @RefBanco = MAX(ReferBanco), @RefBanco2 = MAX(ReferBanco2) From #ReferBanco
+ 
+		Update pvpedidos Set RefBanco = @RefBanco, RefBanco2 = @RefBanco2 Where cve_sucursal  = @CveSucursal and serie = @BaseSerie and folio = @FolioLargo
 
-        ---- 2.4 Kit de logos (pvPedKitLog) ------------------------------
-        --INSERT INTO dbo.pvPedKitLog
-        --    (id_pedido, cve_sucursal, clave, cantidad, cve_lp, preciou, total,
-        --     ref_logo, cve_logotipo, cve_posic, cve_linea, cve_sublinea)
-        --SELECT
-        --    @id_pedido, k.cve_sucursal, k.clave, k.cantidad, k.cve_lp, k.preciou, k.total,
-        --    k.ref_logo, m.cve_logotipo, k.cve_posic, k.cve_linea, k.cve_sublinea
-        --FROM OPENJSON(@json, '$.pvPedKitLog')
-        --WITH (
-        --    cve_sucursal VARCHAR(5)    '$.cve_sucursal',
-        --    clave        VARCHAR(30)   '$.clave',
-        --    cantidad     INT           '$.cantidad',
-        --    cve_lp       VARCHAR(10)   '$.cve_lp',
-        --    preciou      DECIMAL(18,2) '$.preciou',
-        --    total        DECIMAL(18,2) '$.total',
-        --    ref_logo     VARCHAR(10)   '$.ref_logo',
-        --    cve_posic    VARCHAR(10)   '$.cve_posic',
-        --    cve_linea    VARCHAR(10)   '$.cve_linea',
-        --    cve_sublinea VARCHAR(10)   '$.cve_sublinea'
-        --) k
-        --JOIN @mapLogos m ON m.ref_logo = k.ref_logo;
 
-        ---- 2.5 Nombres (pvpednombre) -----------------------------------
-        --INSERT INTO dbo.pvpednombre
-        --    (id_pedido, cve_sucursal, nombre, depto, cve_colorn, cve_letran,
-        --     cve_colord, cve_letrad, texto3, cve_colort3, cve_letrat3)
-        --SELECT
-        --    @id_pedido, cve_sucursal, nombre, depto, cve_colorn, cve_letran,
-        --    cve_colord, cve_letrad, texto3, cve_colort3, cve_letrat3
-        --FROM OPENJSON(@json, '$.pvpednombre')
-        --WITH (
-        --    cve_sucursal VARCHAR(5)   '$.cve_sucursal',
-        --    nombre       VARCHAR(100) '$.nombre',
-        --    depto        VARCHAR(50)  '$.depto',
-        --    cve_colorn   VARCHAR(5)   '$.cve_colorn',
-        --    cve_letran   VARCHAR(5)   '$.cve_letran',
-        --    cve_colord   VARCHAR(5)   '$.cve_colord',
-        --    cve_letrad   VARCHAR(5)   '$.cve_letrad',
-        --    texto3       VARCHAR(100) '$.texto3',
-        --    cve_colort3  VARCHAR(5)   '$.cve_colort3',
-        --    cve_letrat3  VARCHAR(5)   '$.cve_letrat3'
-        --);
+		--select * from UNITAM..pvpedmod where serie='AP' and folio like '%12575'
 
-        ---- 2.6 Digitalización (pvpeddigit) -----------------------------
-        --INSERT INTO dbo.pvpeddigit (id_pedido, cve_sucursal, ref_logo, cve_logotipo)
-        --SELECT @id_pedido, d.cve_sucursal, d.ref_logo, m.cve_logotipo
-        --FROM OPENJSON(@json, '$.pvpeddigit')
-        --WITH (
-        --    cve_sucursal VARCHAR(5)  '$.cve_sucursal',
-        --    ref_logo     VARCHAR(10) '$.ref_logo'
-        --) d
-        --JOIN @mapLogos m ON m.ref_logo = d.ref_logo;
+        INSERT INTO dbo.pvpedmod
+            (cve_sucursal,serie,folio,num_part,clave, talla, cantidad, preciou,iva,total,cve_lp,descto,
+			csurtida,costologo,concostologo,xsurtir,a_producccion,cant_tienda,cant_almpt,cant_plan,
+			cant_aprod,ivaincluido,preciociva,costocinta,concostocinta,SkuRelacionado)
+        SELECT
+             @CveSucursal,@BaseSerie,@FolioLargo,RIGHT(REPLICATE('0',3) + CAST(ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS VARCHAR(3)),3) AS partida
+			 ,clave, talla, cantidad, preciou,iva,total,cve_lp,0,
+			 0,0,'N',0,'NO',cant_tienda, cant_almpt,0,
+			 0,'N',0,0,'N',''
+        FROM OPENJSON(@json, '$.PedidoPartidas')
+        WITH (   
+            clave        VARCHAR(15)   '$.clave',
+            talla        VARCHAR(50)   '$.talla',
+            cantidad     numeric       '$.cantidad',
+            preciou      NUMERIC(10,2) '$.preciou',
+			iva			 NUMERIC(14,2) '$.iva',
+			total		 NUMERIC(18,2) '$.total',
+            cve_lp       VARCHAR(15)   '$.cve_lp',
+			cant_tienda  VARCHAR(15)   '$.cant_tienda',
+			cant_almpt   VARCHAR(15)   '$.cant_almpt'
+			
+			
+        );
+
+		
+		--select * from UNITAM..pvPedKitLog where serie='PB' and folio like '%10554'
+
+		 
+        INSERT INTO dbo.pvPedKitLog
+            ([cve_sucursal]
+		   ,[serie]
+           ,[folio]
+           ,[num_part]
+           ,[logo]
+           ,[cve_posic]
+           ,[cve_lp]
+           ,[cantidad]
+           ,[preciou]
+           ,[total]
+           ,[ruta]
+           ,[clave]
+           ,[cve_logotipo]
+           ,[cve_linea]
+           ,[cve_sublinea]
+           ,[iva]
+           ,[cve_gpo_gp]
+           ,[ivaincluido]
+           ,[preciociva])
+        SELECT
+            @CveSucursal, @BaseSerie,@FolioLargo,RIGHT(REPLICATE('0',3) + CAST(ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS VARCHAR(3)),3) AS partida,m.cve_logotipo,k.cve_posic,k.cve_lp,K.cantidad,k.preciou,k.total,'',
+			k.clave,k.cve_logotipo,k.cve_linea,k.cve_sublinea,k.iva,cve_gpo_gp,'N',0
+        FROM OPENJSON(@json, '$.Pedlogos')
+        WITH (
+            clave        VARCHAR(15)   '$.clave',
+            cantidad     numeric           '$.cantidad',
+            cve_lp       VARCHAR(15)   '$.cve_lp',
+            preciou      DECIMAL(10,2) '$.preciou',
+            total        DECIMAL(18,2) '$.total',
+            ref_logo     VARCHAR(10)   '$.ref_logo',
+            cve_posic    VARCHAR(2)   '$.cve_posic',
+            cve_linea    VARCHAR(2)   '$.cve_linea',
+            cve_sublinea VARCHAR(2)   '$.cve_sublinea',
+			cve_logotipo VARCHAR(15)   '$.cve_logotipo',
+			cve_gpo_gp   VARCHAR(15)   '$.cve_gpo_gp',
+			iva			 numeric(14,4)   '$.iva'
+        ) k
+        JOIN @mapLogos m ON m.ref_logo = k.ref_logo;
+			
+		
+	  --select * from UNITAM..pvpedobserv where serie='PB' and folio like '%10539'
+	  --select top 100 * from UNITAM..pvpedobserv where serie='WE' order by folio desc
+
+       INSERT INTO dbo.pvpedobserv
+            ([cve_sucursal]
+           ,[serie]
+           ,[folio]
+           ,[observaciones]
+           ,[Id_Paqueteria]
+           ,[RecogerEnSucursal]
+           ,[FletesCalculados]
+           ,[PesoCalculado])
+        SELECT
+            @CveSucursal,@BaseSerie,@FolioLargo,
+			'Una vez facturado el apartado no se aceptará ningún tipo de modificación, devolución o cancelación.  Es obligatorio presentar este comprobante para la entrega del pedido.  Favor de firmar de conformidad este apartado.',
+            3,'S',0,0
+
+
+			UPDATE dbo.pvcatsucfolio SET consecutivo = @BaseFolio WHERE cve_sucursal = @CveSucursal and tipo_docto = 'P';
 
         COMMIT TRAN;
 
-        ---- Resultset de confirmación
+		  -- Resultset de confirmación
         SELECT
-        --    @id_pedido                           AS id_pedido,
-        --    @SerieLogo                           AS serie,
-        --    (SELECT MIN(consec) FROM @mapLogos)  AS consec_ini,
-        --    (SELECT MAX(consec) FROM @mapLogos)  AS consec_fin,
+            @BaseSerie                           AS seriePedido,
+            @BaseFolio                           AS foliopedido,
             (SELECT MIN(cve_logotipo) FROM @mapLogos) AS cve_logotipo_ini,
             (SELECT MAX(cve_logotipo) FROM @mapLogos) AS cve_logotipo_fin;
+
+			select ref_logo,cve_logotipo from @mapLogos
+
+
+        
     END TRY
     BEGIN CATCH
         IF @@TRANCOUNT > 0 ROLLBACK TRAN;

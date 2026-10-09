@@ -105,7 +105,7 @@ export type EntradaDelPlan = {
   altas: readonly AltaDelPlan[];
   /** Claves del NT que ya dieron las altas (en simulación, ninguna). */
   claves?: ClavesDeLogo;
-  /** Existencia de ALM PT (servidor, `existencia-almpt.ts`) para cant_almpt. */
+  /** Existencia de tienda y ALM PT (servidor, `existencia-almpt.ts`) para cant_tienda / cant_almpt. */
   existencias?: ExtrasPedidoPv;
 };
 
@@ -225,7 +225,7 @@ export function envioPedidoPvDelPlan(e: EntradaDelPlan): EnvioPedidoPv {
     },
     e.existencias ?? {
       motivoSinExistencias:
-        "simulación sin consulta al ERP: no se conoce la existencia de ALM PT (cant_almpt)",
+        "simulación sin consulta al ERP: no se conoce la existencia de tienda y ALM PT (cant_tienda / cant_almpt)",
     },
   );
   /* Con 2+ logos nuevos, el SP aún no devuelve el mapa ref_logo→cve_logo:

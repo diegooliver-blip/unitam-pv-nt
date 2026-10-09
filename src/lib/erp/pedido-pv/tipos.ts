@@ -14,7 +14,7 @@ import type { EntradaDelAlta } from "@/lib/alta-nt/armar";
  *  · plataforma un error o hueco NUESTRO (dato que no cuadra, regla sin dato);
  *  · sistemas   depende de Sistemas (bloques comentados de Usp_InsPedidoPv,
  *               tipos del SP, en qué renglón viaja un monto…);
- *  · erp        el ERP no respondió (cant_almpt sin consulta a ALM PT).
+ *  · erp        el ERP no respondió (sin existencias para cant_tienda / cant_almpt).
  *  «Listo para enviar» sólo cuenta captura + plataforma; sistemas y erp son
  *  avisos que se muestran, no bloquean el armado. */
 export type TipoDePendiente = "captura" | "sistemas" | "erp" | "plataforma";
@@ -107,6 +107,7 @@ export const PvpedmodZ = z.strictObject({
   preciou: numONull,
   cve_lp: texto,
   xsurtir: z.number().int().nonnegative(),
+  cant_tienda: z.number().int().nonnegative().nullable(),
   cant_almpt: z.number().int().nonnegative().nullable(),
 });
 
@@ -212,6 +213,10 @@ export const PartidaSalidaZ = z.strictObject({
   /** cantidad × preciou, sin IVA. */
   total: numONull,
   cve_lp: texto,
+  /** Lo que se toma de tienda (Diego, 2026-10-09; `repartoTiendaAlmPt`). */
+  cant_tienda: z.number().int().nonnegative().nullable(),
+  /** Lo que se pide a ALM PT; cant_tienda + cant_almpt = cantidad. */
+  cant_almpt: z.number().int().nonnegative().nullable(),
 });
 
 export const PedlogoZ = z.strictObject({

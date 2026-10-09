@@ -7,7 +7,7 @@ import { motivoCveEntrega } from "@/lib/erp/plazos-de-entrega";
 import { partidasDelServidor } from "@/server/pedidos/calcular";
 import { seccionEncabezado } from "./encabezado";
 import { seccionLogotipos } from "./logotipos";
-import { seccionPartidas, type ExistenciaAlmPt } from "./partidas";
+import { seccionPartidas, type ExistenciaDelSku, type Existencias } from "./partidas";
 import { seccionTextosEntrega } from "./textos-entrega";
 import {
   bloqueaElEnvio,
@@ -42,9 +42,9 @@ import {
  * Nunca envía nada: devuelve el JSON, los pendientes y si está listo. */
 
 export type ExtrasPedidoPv = {
-  /** Existencia disponible en ALM PT (NORTE) por SKU de 15. Un `Record` o
-   *  una función; `null` = el ERP no respondió. */
-  existenciasAlmPt?: Readonly<Record<string, number>> | ExistenciaAlmPt | null;
+  /** Existencia disponible de tienda (NORTE) y ALM PT por SKU de 15. Un
+   *  `Record` o una función; `null` = el ERP no respondió. */
+  existencias?: Readonly<Record<string, ExistenciaDelSku>> | Existencias | null;
   /** Por qué no hay existencias (el ERP no respondió, sin bridge…). */
   motivoSinExistencias?: string;
 };
@@ -67,8 +67,8 @@ export function armarPedidoPv(
 ): PedidoPvArmado {
   const { registro } = entrada;
   const m = registro.calculado.montos;
-  const ex = extras.existenciasAlmPt;
-  const existencia: ExistenciaAlmPt | undefined =
+  const ex = extras.existencias;
+  const existencia: Existencias | undefined =
     typeof ex === "function" ? ex : ex ? (sku) => ex[sku] : undefined;
 
   const logos = seccionLogotipos(entrada);
@@ -84,7 +84,7 @@ export function armarPedidoPv(
   for (const p of [...logos.pendientes, ...enc.pendientes, ...par.pendientes, ...txt.pendientes])
     falta(p.campo, p.motivo, p.tipo);
   if (ex == null && extras.motivoSinExistencias)
-    falta("pvpedmod.cant_almpt", extras.motivoSinExistencias, "erp");
+    falta("pvpedmod.cant_tienda", extras.motivoSinExistencias, "erp");
 
   const json: JsonInternoPv = {
     general: logos.datos.general,
@@ -208,6 +208,8 @@ export function armarPedidoPv(
         iva: total == null ? null : redondear4(total * IVA_FIJO),
         total,
         cve_lp: x.cve_lp,
+        cant_tienda: x.cant_tienda,
+        cant_almpt: x.cant_almpt,
       };
     }),
     Pedlogos: json.pvPedKitLog.map((k) => ({
@@ -235,7 +237,7 @@ export function armarPedidoPv(
   /* Lo que la estructura nueva no lleva: sus pendientes ya no aplican y, si
    * el pedido trae ese dato, se avisa (no bloquea) para que no se pierda en
    * silencio. */
-  const FUERA = ["pvpedobserv", "pvpednombre", "pvpeddigit", "pvpedmod.cant_almpt"];
+  const FUERA = ["pvpedobserv", "pvpednombre", "pvpeddigit"];
   const finales = pendientes.filter((p) => !FUERA.some((s) => p.campo.startsWith(s)));
   const aviso = (campo: string, motivo: string) =>
     finales.push({ campo, motivo, tipo: "sistemas" });

@@ -503,3 +503,13 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   estructura (se avisa si el pedido los trae): domicilio, textos bordados y liga de la digitalización.
   Las reglas de cada dato no cambian; sólo la forma. `src/lib/erp/pedido-pv/{tipos,armar}.ts`;
   eval `reglas-pedido-pv.ts` (`MOSTRAR_JSON=1` imprime la salida).
+- **2026-10-09 · `cant_tienda` y `cant_almpt` en cada renglón de `PedidoPartidas`** (Diego los
+  agregó al `OPENJSON` de `Usp_InsPedidoPv`, definición viva del 2026-10-09, copia en
+  `docs/erp/Usp_InsPedidoPv.vivo.sql`): lo que se toma de tienda y lo que se pide a ALM PT;
+  `cant_tienda + cant_almpt = cantidad`. Regla del ERP (`spu_Pedidos_Ins_Upd:1381-1405`): un renglón
+  con logotipo (o pedido con cinta) no sale de tienda, todo va a ALM PT. Sin logotipo se toma de tienda
+  lo que alcance (existencia del almacén de la sucursal de consulta, NORTE) y el resto se pide a ALM PT;
+  si ALM PT no tiene suficiente, aviso de Sistemas (en mostrador el excedente iba a producción y el SP
+  nuevo deja `cant_aprod` en 0). Sin existencias del ERP: `null` + pendiente. DIGITALIZACIO: 0 y 0.
+  `src/lib/erp/pedido-pv/partidas.ts` (`repartoTiendaAlmPt`, `soloDeAlmPt`),
+  `src/server/pedidos/existencia-almpt.ts`.

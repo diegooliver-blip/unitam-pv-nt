@@ -105,15 +105,16 @@ export function PlanAlPuntoDeVenta() {
  *  variables de cada SP, con sus valores; los PENDIENTE van como texto. */
 export function PlanDelPedido() {
   const { encabezado, partidas, opciones, entrega, observaciones, pagos } = usePedido();
-  /* cant_almpt: la existencia de ALM PT la lee el SERVIDOR del ERP; mientras
-   * no llega (o si el ERP no responde) queda pendiente, nunca un 0 supuesto. */
+  /* cant_tienda / cant_almpt: la existencia de tienda y ALM PT la lee el SERVIDOR
+   * del ERP; mientras no llega (o si el ERP no responde) queda pendiente, nunca
+   * un 0 supuesto. */
   const modelos = useMemo(
     () => [...new Set(partidas.map((p) => p.modelo).filter((m) => m.length === 13))].sort(),
     [partidas],
   );
   const llaveModelos = modelos.join(",");
   const [existencias, setExistencias] = useState<ExtrasPedidoPv>({
-    motivoSinExistencias: "consultando la existencia de ALM PT en el ERP…",
+    motivoSinExistencias: "consultando la existencia de tienda y ALM PT en el ERP…",
   });
   useEffect(() => {
     if (modelos.length === 0) return;
@@ -121,15 +122,13 @@ export function PlanDelPedido() {
     existenciasAlmPt({ data: { modelos } })
       .then((r) => {
         if (!vivo) return;
-        setExistencias(
-          r.porSku ? { existenciasAlmPt: r.porSku } : { motivoSinExistencias: r.motivo },
-        );
+        setExistencias(r.porSku ? { existencias: r.porSku } : { motivoSinExistencias: r.motivo });
       })
       .catch(() => {
         if (vivo)
           setExistencias({
             motivoSinExistencias:
-              "el ERP no respondió la existencia de ALM PT: cant_almpt queda sin dato",
+              "el ERP no respondió la existencia de tienda y ALM PT: cant_tienda / cant_almpt quedan sin dato",
           });
       });
     return () => {

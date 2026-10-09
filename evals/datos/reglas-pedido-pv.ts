@@ -12,7 +12,6 @@ import { llaveDeLogo } from "@/lib/erp/pedido-nt/armar";
 import type { EntradaDelAlta } from "@/lib/alta-nt/armar";
 import { armarPedidoPv } from "@/lib/erp/pedido-pv/armar";
 import { cargosDe, SIN_COSTO_POR_AHORA } from "@/lib/calculo";
-import { MOTIVO_SP_SIN_PARTIDAS } from "@/lib/erp/pedido-pv/partidas";
 import { bloqueaElEnvio, JsonPedidoPvZ } from "@/lib/erp/pedido-pv/tipos";
 import { armarSolicitud } from "@/lib/pedido-solicitud";
 import { precioOficialDe } from "@/lib/precio-de-partida";
@@ -180,7 +179,8 @@ async function registroDe(arteNuevo: boolean, express = false) {
   return (await repos.pedidos.porLlave(sol.llaveIdempotencia))!;
 }
 
-const existencias = { [`${MODELO}40`]: 5, [`${MODELO}44`]: 100, [`${MODELO}46`]: 100 };
+const ex = (tienda: number) => ({ tienda, almacen: 100 });
+const existencias = { [`${MODELO}40`]: ex(5), [`${MODELO}44`]: ex(100), [`${MODELO}46`]: ex(100) };
 const sumaDe = (j: ReturnType<typeof armarPedidoPv>["json"]) =>
   Math.round(
     (j.PedidoPartidas.reduce((a, x) => a + (x.total ?? 0), 0) +
@@ -192,10 +192,7 @@ console.log("\n— 1. Logo existente, con existencias de ALM PT —");
 {
   const reg = await registroDe(false);
   const llave = llaveDeLogo(reg.solicitud.partidas[0]!.renglones[0]!.bordados[0]!);
-  const r = armarPedidoPv(
-    { registro: reg, claves: { [llave]: "LN0042" } },
-    { existenciasAlmPt: existencias },
-  );
+  const r = armarPedidoPv({ registro: reg, claves: { [llave]: "LN0042" } }, { existencias });
   comprobar("el JSON cumple la estructura de salida", JsonPedidoPvZ.safeParse(r.json).success);
   comprobar(
     "las 5 secciones del ejemplo de Diego, en su orden",
@@ -209,7 +206,7 @@ console.log("\n— 1. Logo existente, con existencias de ALM PT —");
   comprobar(
     "PedidoPartidas y Pedlogos con las llaves del ejemplo",
     Object.keys(r.json.PedidoPartidas[0]!).join(",") ===
-      "clave,talla,cantidad,preciou,iva,total,cve_lp" &&
+      "clave,talla,cantidad,preciou,iva,total,cve_lp,cant_tienda,cant_almpt" &&
       Object.keys(r.json.Pedlogos[0]!).join(",") ===
         "clave,cantidad,cve_lp,preciou,total,iva,ref_logo,cve_posic,cve_linea,cve_sublinea,cve_logotipo,cve_gpo_gp",
   );
@@ -254,8 +251,9 @@ console.log("\n— 1. Logo existente, con existencias de ALM PT —");
     !r.pendientes.some((p) => /^(pvcatlogotipos|pvpedidos|pvpedmod|pvPedKitLog)/.test(p.campo)),
   );
   comprobar(
-    "pendiente esperado: el SP tiene comentadas las partidas",
-    r.pendientes.some((p) => p.motivo === MOTIVO_SP_SIN_PARTIDAS),
+    "cant_tienda + cant_almpt = cantidad; con logotipo todo a ALM PT",
+    r.json.PedidoPartidas.every((x) => x.cant_tienda === 0 && x.cant_almpt === x.cantidad),
+    JSON.stringify(r.json.PedidoPartidas.map((x) => [x.cant_tienda, x.cant_almpt])),
   );
   comprobar(
     "logo existente: pendiente de Pedlogos.logo",
@@ -266,9 +264,8 @@ console.log("\n— 1. Logo existente, con existencias de ALM PT —");
     r.listoParaEnviar === !r.pendientes.some(bloqueaElEnvio),
   );
   comprobar(
-    "tipos: el SP comentado y el logo existente son de Sistemas",
-    r.pendientes.find((p) => p.motivo === MOTIVO_SP_SIN_PARTIDAS)?.tipo === "sistemas" &&
-      r.pendientes.find((p) => p.campo === "Pedlogos.logo")?.tipo === "sistemas",
+    "tipo: el logo existente es de Sistemas",
+    r.pendientes.find((p) => p.campo === "Pedlogos.logo")?.tipo === "sistemas",
   );
   comprobar(
     "todo pendiente trae su tipo",
@@ -281,11 +278,15 @@ console.log("\n— 2. El ERP no respondió la existencia —");
   const reg = await registroDe(false);
   const r = armarPedidoPv(
     { registro: reg },
-    { existenciasAlmPt: null, motivoSinExistencias: "el ERP no respondió (prueba)" },
+    { existencias: null, motivoSinExistencias: "el ERP no respondió (prueba)" },
   );
   comprobar(
-    "cant_almpt ya no viaja: sin pendiente de existencia",
-    !r.pendientes.some((p) => p.motivo === "el ERP no respondió (prueba)"),
+    "sin existencias: cant_tienda / cant_almpt null y pendiente del ERP",
+    r.json.PedidoPartidas.every((x) => x.cant_tienda === null && x.cant_almpt === null) &&
+      r.pendientes.some(
+        (p) =>
+          p.motivo === "el ERP no respondió (prueba)" && p.campo === "PedidoPartidas.cant_tienda",
+      ),
   );
 }
 
@@ -314,7 +315,7 @@ console.log("\n— 3. Arte nuevo: ref_logo del kit ligado a pvcatlogotipos —")
     tela: { cve_tipotela: "TEALG100BORUARE", art: "BLCSML0A2238D" },
     llaveDeLogo: llaveDeLogo(b),
   };
-  const con = armarPedidoPv({ registro: reg, altas: [alta] }, { existenciasAlmPt: existencias });
+  const con = armarPedidoPv({ registro: reg, altas: [alta] }, { existencias });
   /* Ver la salida completa: MOSTRAR_JSON=1 npx tsx evals/datos/reglas-pedido-pv.ts */
   if (process.env["MOSTRAR_JSON"]) console.log(JSON.stringify(con.json, null, 2));
   const refs = new Set(con.json.logotipos.map((l) => l.ref_logo));
@@ -338,7 +339,7 @@ console.log("\n— 3. Arte nuevo: ref_logo del kit ligado a pvcatlogotipos —")
     !con.pendientes.some((p) => /no está en pvcatlogotipos/.test(p.motivo)),
   );
   comprobar("el JSON con alta cumple el Zod", JsonPedidoPvZ.safeParse(con.json).success);
-  const sin = armarPedidoPv({ registro: reg }, { existenciasAlmPt: existencias });
+  const sin = armarPedidoPv({ registro: reg }, { existencias });
   comprobar(
     "sin el alta, el ref_logo huérfano es pendiente",
     sin.pendientes.some(
@@ -350,7 +351,7 @@ console.log("\n— 3. Arte nuevo: ref_logo del kit ligado a pvcatlogotipos —")
 console.log("\n— 4. Express: sin SKU real en el ERP, pendiente; la suma cuadra —");
 {
   const reg = await registroDe(false, true);
-  const r = armarPedidoPv({ registro: reg }, { existenciasAlmPt: existencias });
+  const r = armarPedidoPv({ registro: reg }, { existencias });
   const cargo = r.pendientes.find((p) => p.campo === "PedidoPartidas.cargo");
   /* Diego 2026-10-08: express y recorte sin cobro hasta que exista artículo en el ERP. */
   comprobar("el express sin costo no genera pendiente de cargo", !cargo, cargo?.motivo);

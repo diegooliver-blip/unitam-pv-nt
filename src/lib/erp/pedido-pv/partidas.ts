@@ -45,7 +45,9 @@ export type RenglonPvpedmod = {
   cve_lp: string;
   /** Al levantar, todo está por surtir. */
   xsurtir: number;
-  /** Disponible en ALM PT, limitado a la cantidad; null = no se conoce. */
+  /** Piezas que se toman de la tienda; null = no se conoce su existencia. */
+  cant_tienda: number | null;
+  /** Piezas que se piden a ALM PT (cantidad − cant_tienda); null = no se conoce. */
   cant_almpt: number | null;
 };
 
@@ -76,9 +78,33 @@ export type DatosPartidas = {
   pvpeddigit?: RenglonDigit[];
 };
 
-/** Existencia disponible en ALM PT (QTYONHND − ATYALLOC, `spu_ConsultaArticulo`)
- *  por SKU del NT de 15; null o ausente = no se conoce. */
-export type ExistenciaAlmPt = (sku15: string) => number | null | undefined;
+/** Existencia disponible por SKU del NT de 15 (`spu_ConsultaArticulo`,
+ *  QTYONHND − ATYALLOC): `tienda` = almacén de la sucursal de consulta,
+ *  `almacen` = ALM PT. null o ausente = no se conoce. */
+export type ExistenciaDelSku = { tienda: number; almacen: number };
+export type Existencias = (sku15: string) => ExistenciaDelSku | null | undefined;
+
+/** ¿El renglón se surte sólo de ALM PT? Regla del ERP (spu_Pedidos_Ins_Upd:1381-1405,
+ *  definición viva 2026-10-09): al final del guardado, toda partida con renglón
+ *  en pvpedkitlog (logotipo) o en pvpedcintas pasa su cant_tienda a cant_almpt.
+ *  Las cintas de la plataforma son del pedido completo (`opciones.incluirCinta`),
+ *  así que con cinta ningún renglón sale de tienda. */
+export function soloDeAlmPt(conLogo: boolean, conCinta: boolean): boolean {
+  return conLogo || conCinta;
+}
+
+/** Reparto tienda / ALM PT de un renglón (Diego, 2026-10-09: «lo que se toma de
+ *  tienda y lo que se va a pedir al almacén PT»). En mostrador la cajera lo
+ *  captura y el SP exige tienda ≤ existencia de la tienda (spu_Pedidos_Ins_Upd:585);
+ *  aquí se toma de tienda lo que alcance y el resto se pide a ALM PT. */
+export function repartoTiendaAlmPt(
+  cantidad: number,
+  tiendaDisponible: number,
+  soloAlmPt: boolean,
+): { cant_tienda: number; cant_almpt: number } {
+  const tienda = soloAlmPt ? 0 : Math.max(0, Math.min(Math.floor(tiendaDisponible), cantidad));
+  return { cant_tienda: tienda, cant_almpt: cantidad - tienda };
+}
 
 const r2 = (n: number): number => Math.round(n * 100) / 100;
 const SUC = SUCURSAL_DEL_ENVIO;
@@ -179,20 +205,17 @@ export function posicionCompletaDe(
   return { linea: c.linea, sublinea: c.sublinea, clave: c.clave };
 }
 
-export const MOTIVO_SP_SIN_PARTIDAS =
-  "Usp_InsPedidoPv (definición del 2026-10-08) tiene comentadas las secciones 2.3 pvpedmod, 2.4 pvPedKitLog y 2.6 pvpeddigit: hoy no insertaría las partidas";
-
 export function seccionPartidas(
   entrada: EntradaPedidoPv,
-  existencia?: ExistenciaAlmPt,
+  existencia?: Existencias,
 ): Seccion<DatosPartidas> {
   const { registro } = entrada;
   const claves = entrada.claves ?? {};
   const sol = registro.solicitud;
   const m = registro.calculado.montos;
-  const pendientes: Pendiente[] = [
-    { campo: "Usp_InsPedidoPv", motivo: MOTIVO_SP_SIN_PARTIDAS, tipo: "sistemas" },
-  ];
+  /* Desde el 2026-10-09 Usp_InsPedidoPv inserta pvpedmod y pvPedKitLog
+   * (definición viva; antes esas secciones estaban comentadas). */
+  const pendientes: Pendiente[] = [];
   const falta = (campo: string, motivo: string, tipo: TipoDePendiente = "plataforma") => {
     if (!pendientes.some((x) => x.campo === campo && x.motivo === motivo))
       pendientes.push({ campo, motivo, tipo });
@@ -209,6 +232,9 @@ export function seccionPartidas(
   /* ── pvpedmod: un renglón por talla ─────────────────────────────────── */
   const pvpedmod: RenglonPvpedmod[] = [];
   let sinExistencia = 0;
+  /* La existencia de tienda se consume entre renglones del mismo SKU. */
+  const tiendaUsada = new Map<string, number>();
+  const pideDeMas: string[] = [];
   for (const rc of registro.calculado.renglones) {
     if (!skuDelNt(rc.modelo, rc.sku, rc.talla))
       falta("pvpedmod.clave", `«${rc.sku}» no tiene la forma clave(13)+talla(2) del NT`);
@@ -217,9 +243,27 @@ export function seccionPartidas(
     if (!Number.isInteger(rc.cantidad) || rc.cantidad <= 0)
       falta("pvpedmod.cantidad", `cantidad no entera en ${rc.sku}: ${rc.cantidad}`);
     const sku15 = `${rc.modelo}${rc.talla}`;
-    const disp = existencia?.(sku15);
-    const cantAlmpt = disp == null ? null : Math.max(0, Math.min(Math.floor(disp), rc.cantidad));
-    if (cantAlmpt == null) sinExistencia += 1;
+    const ex = existencia?.(sku15);
+    const ren = sol.partidas[rc.partidaOrdinal - 1]?.renglones[rc.renglonOrdinal - 1];
+    const conLogo =
+      sol.opciones.incluirLogo && (ren?.bordados ?? []).some((b) => b.modo === "imagen");
+    let reparto: { cant_tienda: number | null; cant_almpt: number | null } = {
+      cant_tienda: null,
+      cant_almpt: null,
+    };
+    if (ex == null) sinExistencia += 1;
+    else {
+      const usada = tiendaUsada.get(sku15) ?? 0;
+      const r = repartoTiendaAlmPt(
+        rc.cantidad,
+        ex.tienda - usada,
+        soloDeAlmPt(conLogo, sol.opciones.incluirCinta),
+      );
+      tiendaUsada.set(sku15, usada + r.cant_tienda);
+      if (r.cant_almpt > Math.max(0, ex.almacen))
+        pideDeMas.push(`${sku15} (${r.cant_almpt} de ${Math.max(0, ex.almacen)})`);
+      reparto = r;
+    }
     pvpedmod.push({
       cve_sucursal: SUC,
       clave: rc.modelo,
@@ -228,14 +272,20 @@ export function seccionPartidas(
       preciou: r2(rc.precioUnitario),
       cve_lp: listaDelErp(rc.lista),
       xsurtir: rc.cantidad,
-      cant_almpt: cantAlmpt,
+      ...reparto,
     });
   }
   if (sinExistencia > 0)
     falta(
-      "pvpedmod.cant_almpt",
-      `el SP toma cant_almpt del JSON y no se conoce la existencia en ALM PT de ${sinExistencia} renglón(es) (spu_ConsultaArticulo)`,
+      "pvpedmod.cant_tienda",
+      `no se conoce la existencia de tienda y ALM PT de ${sinExistencia} renglón(es) (spu_ConsultaArticulo): sin ella no se puede repartir cant_tienda / cant_almpt`,
       "erp",
+    );
+  if (pideDeMas.length > 0)
+    falta(
+      "pvpedmod.cant_almpt",
+      `se piden a ALM PT más piezas de las que tiene: ${pideDeMas.join(", ")}. En mostrador el excedente va a producción (cant_aprod), que Usp_InsPedidoPv deja en 0`,
+      "sistemas",
     );
   const sumaPrendas = r2(pvpedmod.reduce((a, x) => a + x.cantidad * (x.preciou ?? 0), 0));
   if (Math.abs(sumaPrendas - m.subtotalPrendas) > 0.01)
@@ -375,6 +425,7 @@ export function seccionPartidas(
       preciou: iv ?? null,
       cve_lp: lista,
       xsurtir: 1,
+      cant_tienda: 0,
       cant_almpt: 0,
     });
     const liga = b ? ligaDe(b) : { logo: d.logo || null, ref_logo: null };
