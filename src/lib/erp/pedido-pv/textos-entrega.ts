@@ -4,7 +4,9 @@ import { MAX_RENGLONES_TEXTO } from "@/lib/texto-bordado";
 import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
 import {
   colorDelErp,
+  LARGO_MAX_TEXTO,
   letraDelErp,
+  mensajeTextoLargo,
   NOMBRE_MANGA_CORTA,
   revisarRenglon,
   type NumeroDeRenglon,
@@ -33,7 +35,11 @@ import type {
  *
  * Llaves y largos = el WITH del SP (bloque 2.5, hoy comentado en la definición
  * viva): cve_sucursal VARCHAR(5), nombre/texto3 VARCHAR(100), depto VARCHAR(50),
- * cve_color y cve_letra VARCHAR(5). El SP NO lee ninguna llave de partida para
+ * cve_color y cve_letra VARCHAR(5). PERO la tabla real tiene nombre, depto y
+ * texto3 en varchar(50) (INFORMATION_SCHEMA.COLUMNS, 2026-10-08): el WITH de
+ * 100 dejaría pasar un texto de 51+ que truena el INSERT. Manda la tabla: los
+ * tres se topan a `LARGO_MAX_TEXTO` (50) y lo que pase va Pendiente de captura
+ * con el texto completo, sin recortar. El SP NO lee ninguna llave de partida para
  * pvpednombre (sin num_part en su WITH), así que no se inventa una.
  * `pvpedobserv` lo lee con JSON_VALUE (sin largos en el SP): mandan los largos
  * de los parámetros del ERP (`LARGOS`, entrega-domicilio.ts). Nada se recorta:
@@ -92,8 +98,6 @@ const COLS: readonly { texto: keyof NombrePv; color: keyof NombrePv; letra: keyo
   { texto: "depto", color: "cve_colord", letra: "cve_letrad" },
   { texto: "texto3", color: "cve_colort3", letra: "cve_letrat3" },
 ];
-/** WITH de pvpednombre en el SP. */
-const LARGO_COL: Record<string, number> = { nombre: 100, depto: 50, texto3: 100 };
 const LARGO_CVE = 5;
 
 const nombreVacio = (): NombrePv => ({
@@ -141,13 +145,13 @@ function seccionNombres(entrada: EntradaPedidoPv): Seccion<NombrePv[]> {
             cveLetra: ef.tipoLetra,
             hiloIris: ef.hiloClave,
           });
-          for (const motivo of rev.bloqueos) pendientes.push({ campo, motivo, tipo: "captura" });
-          if (t.length > LARGO_COL[col.texto]!)
-            pendientes.push({
-              campo,
-              motivo: `Pasa de ${LARGO_COL[col.texto]} caracteres.`,
-              tipo: "captura",
-            });
+          /* El tope de 50 va explícito (pvpednombre varchar(50)); el mismo
+           * aviso que ya trae `rev.bloqueos` no se repite. */
+          const largo =
+            t.length > LARGO_MAX_TEXTO ? mensajeTextoLargo(rev.renglon, t.length) : null;
+          if (largo) pendientes.push({ campo, motivo: largo, tipo: "captura" });
+          for (const motivo of rev.bloqueos)
+            if (motivo !== largo) pendientes.push({ campo, motivo, tipo: "captura" });
           /* Sin recorte y sin forzar mayúsculas (las cursivas van InitCap). */
           fila[col.texto] = t;
           const color = colorDelErp(ef.hiloClave);

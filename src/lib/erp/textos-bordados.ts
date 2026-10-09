@@ -74,6 +74,11 @@ export type NumeroDeRenglon = 1 | 2 | 3;
  * tiene las tres columnas en varchar(50) (sys.columns, 2026-10-06). Aquí se
  * bloquea antes de que el SP corte el nombre del cliente. */
 export const LARGO_MAX_TEXTO = 50;
+/** El aviso del tope en palabras de mostrador (renglón 1 = nombre, 2 = puesto o
+ *  departamento, 3 = tercer renglón). Lo usan la pantalla (`revisarRenglon`) y
+ *  el JSON de Usp_InsPedidoPv (`textos-entrega.ts`), con el mismo texto. */
+export const mensajeTextoLargo = (renglon: NumeroDeRenglon, largo: number): string =>
+  `Renglón ${renglon}: lleva ${largo} letras y caben ${LARGO_MAX_TEXTO}. Quítale ${largo - LARGO_MAX_TEXTO} para que el sistema de la tienda lo guarde completo.`;
 /* Color y letra viajan como varchar(4) (spu_Pedidos_Ins_Upd.sql:862-868). */
 export const LARGO_MAX_CLAVE = 4;
 
@@ -234,10 +239,7 @@ export function revisarRenglon(r: {
     anchoCm: null,
   };
   if (t === "") return out;
-  if (t.length > LARGO_MAX_TEXTO)
-    out.bloqueos.push(
-      `Renglón ${r.renglon}: ${t.length} caracteres; el NT guarda hasta ${LARGO_MAX_TEXTO}.`,
-    );
+  if (t.length > LARGO_MAX_TEXTO) out.bloqueos.push(mensajeTextoLargo(r.renglon, t.length));
   const letra = letraDelErp(r.cveLetra);
   if (!letra || !r.hiloIris) out.bloqueos.push(MENSAJE_FALTA_LETRA_O_COLOR[r.renglon]);
   if (r.hiloIris && !colorDelErp(r.hiloIris))

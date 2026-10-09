@@ -106,6 +106,32 @@ comprobar(
   JSON.stringify(s51.pendientes),
 );
 
+/* pvpednombre.nombre/depto/texto3 son varchar(50) en la tabla real
+ * (INFORMATION_SCHEMA, 2026-10-08), aunque el WITH del SP diga 100. */
+const cincuenta = "B".repeat(50);
+const s50 = seccionTextosEntrega(entrada([`${cincuenta}\n${cincuenta}\n${cincuenta}`]), consulta);
+comprobar(
+  "50 en los tres renglones → sin pendientes, texto íntegro",
+  s50.pendientes.length === 0 &&
+    s50.datos.pvpednombre[0]!.nombre === cincuenta &&
+    s50.datos.pvpednombre[0]!.texto3 === cincuenta,
+  JSON.stringify(s50.pendientes),
+);
+for (const [i, col] of (["nombre", "depto", "texto3"] as const).entries()) {
+  const lineas = ["Ana", "Ventas", "Planta"];
+  lineas[i] = "C".repeat(51 + i * 30);
+  const s = seccionTextosEntrega(entrada([lineas.join("\n")]), consulta);
+  const delLargo = s.pendientes.filter((p) => p.campo === `pvpednombre[1].${col}`);
+  comprobar(
+    `${col} de ${lineas[i]!.length} (tope 50, no 100) → un solo Pendiente de captura, sin recorte`,
+    delLargo.length === 1 &&
+      delLargo[0]!.tipo === "captura" &&
+      delLargo[0]!.motivo.includes("caben 50") &&
+      s.datos.pvpednombre[0]![col] === lineas[i],
+    JSON.stringify(s.pendientes),
+  );
+}
+
 const sCar = seccionTextosEntrega(entrada(["Ana ☃"]), consulta);
 comprobar(
   "carácter fuera del catálogo de la letra → Pendiente",

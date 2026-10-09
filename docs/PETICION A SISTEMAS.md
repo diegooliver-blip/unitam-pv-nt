@@ -318,3 +318,22 @@ estado vivo de cada bloque están en el panel local (`npm run panel`, sección �
 Cargos express y recorte de manga: en `IV00101` no hay artículo de servicio que los nombre (consultado 2026-10-08);
 los `ARR*` (`PT_CONCEPT`) son otros arreglos. Si Sistemas quiere que viajen, necesita darlos de alta con su precio en
 `IV00108`; mientras tanto la plataforma los deja como pendiente y no inventa SKU.
+
+## 2026-10-08 (2) — hallazgos de la auditoría de conexión
+
+Detalle columna por columna en `docs/erp/REPORTE-CONEXION-ERP-2026-10-08.md` (§2 y §4). Lo que ya
+está pedido en la tabla de arriba se cita por su número y no se repite.
+
+| # | Qué | Cambio pedido | Por qué |
+|---|-----|---------------|---------|
+| 9 | Bloques 2.1–2.6 (amplía el #1) | **Reescribirlos, no sólo descomentarlos.** `id_pedido` no existe en ninguna tabla del pedido: el pedido se identifica con `serie` + `folio`, tomados del consecutivo tipo `P` de `pvcatsucfolio` (PRUEBAS va en PB-10547), como lo hace el NT. Quitar `@id_pedido` / `SCOPE_IDENTITY()` | Aunque se descomenten, los INSERT truenan por columna inexistente |
+| 10 | 2.6 `pvpeddigit` | Insertar la clave del logotipo en la columna **`logo`** (la real); `ref_logo` y `cve_logotipo` no existen en esa tabla | Hoy el bloque escribe en columnas que no existen |
+| 11 | `num_part` | Ya pedido en el **#6**; se confirma como bloqueo: sin él no se liga prenda ↔ bordado ↔ texto | — |
+| 12 | 2.4 `pvPedKitLog` | Ya pedido en el **#5** (`logo` = clave del logotipo, `cve_logotipo` = LG00xx, `LEFT JOIN`); verificado contra un registro real: `logo` = GL6829A, `cve_logotipo` = LG001A | — |
+| 13 | La imagen del logotipo | (a) URL y autenticación del servicio interno **«Logotipos»** (`SRest.ObtieneURl`, `AccionesLogotipos.cs:151-163`), alcanzable desde el túnel/bridge, o permiso de escritura en la carpeta `<sucursal>\<cve_logo>.jpg`; y (b) que el SP **devuelva el mapa completo `ref_logo → cve_logotipo`** (hoy sólo la primera y la última clave). Alternativa más segura: que el SP reciba el **JPG en base64** y Sistemas lo escriba dentro de la misma transacción, como mostrador | Hoy la imagen no llega por ningún camino: PB366/PB368 quedaron sin imagen. La plataforma ya produce el JPG (opaco sobre blanco, lado mayor 350 px) |
+| 14 | `cve_sucursal VARCHAR(5)` | Ya pedido en el **#2** | — |
+| 15 | 2.1 `pvpedidos` (encabezado) | Que el SP llene `fechaent`, `status`, `fechagen`, `tipo_cte`, `cve_iva`, `ivaincluido`, `comentario` (y decidir `contacto`, `ord_compra`, `origen`, `TipoPed`): ni viajan en el JSON ni los pone el SP. Sistemas/Diego deciden cuáles pone el SP y cuáles manda la plataforma | El pedido quedaría sin fecha de entrega ni estatus |
+| 16 | 2.2 `pvpedobserv` | Hacer el INSERT **sólo si viene domicilio** (con «recoger en sucursal» el JSON manda `null`) e incluir las observaciones del pedido | Como está, insertaría un renglón vacío |
+| 17 | 2.5 `pvpednombre` | Declarar `nombre`/`texto3` como `VARCHAR(50)` en el WITH (hoy 100). La tabla real es `varchar(50)` en las tres columnas (INFORMATION_SCHEMA, 2026-10-08); **la plataforma ya topa a 50** y lo que pase queda pendiente de captura, sin recortar | Un texto de 51+ truena la transacción |
+| 18 | Cobro del texto bordado y de las cintas | Indicar en qué renglón viaja su precio: `pvpednombre` no tiene columna de precio y hoy sólo se cobra dentro del subtotal | El cobro no queda ligado a ningún renglón del pedido |
+| 19 | Menores del logotipo | Ya pedidos en el **#3** (ancho/alto como texto), **#4** (observación con fecha) y **#8** (`FechaIniVig`/`OpcionTamano`) | — |

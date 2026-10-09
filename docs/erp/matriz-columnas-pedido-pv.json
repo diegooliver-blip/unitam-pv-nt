@@ -2,8 +2,8 @@
   "generado": "scripts/matriz-pedido-pv.ts (no editar a mano)",
   "fuente": "Mapeo columnas1.xlsx (verdes de Diego) + armarPedidoPv sobre el pedido sintético + Usp_InsPedidoPv.vivo.sql",
   "total": 68,
-  "viaja": 65,
-  "pendiente": 2,
+  "viaja": 67,
+  "pendiente": 0,
   "faltaEnSp": 1,
   "bloquesComentados": 53,
   "filas": [
@@ -191,10 +191,10 @@
       "tabla": "pvpedidos",
       "columna": "subtotal",
       "enLaPlataforma": "pvpedidos.subtotal",
-      "estado": "pendiente",
+      "estado": "viaja",
       "bloqueSp": "comentado",
       "lineaSp": 145,
-      "motivo": "El subtotal incluye $137.93 de cargos (express, recorte, digitalización) que no viajan como renglón de pvpedmod ni pvPedKitLog: el ERP no los podría cuadrar."
+      "motivo": null
     },
     {
       "tabla": "pvpedidos",
@@ -263,10 +263,10 @@
       "tabla": "pvpedmod",
       "columna": "talla",
       "enLaPlataforma": "pvpedmod[].talla",
-      "estado": "pendiente",
+      "estado": "viaja",
       "bloqueSp": "comentado",
       "lineaSp": 183,
-      "motivo": "talla de la partida DIGITALIZACION: el NT parte el SKU en clave(13)+talla(2) (spu_Pedidos_Ins_Upd.sql:244-245); falta confirmar con Sistemas qué espera Usp_InsPedidoPv"
+      "motivo": null
     },
     {
       "tabla": "pvpedmod",

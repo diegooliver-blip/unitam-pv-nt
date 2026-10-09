@@ -143,10 +143,22 @@ export function Texto({
         {/* Los 24 caracteres dejan de ser un candado y pasan a ser lo que
          * siempre fueron: el punto donde conviene avisar. El tope de verdad lo
          * decide la posición y la talla, y lo decide el ERP al guardar. */}
-        {largoDelMasLargo > AVISA_PASANDO_CARACTERES && (
-          <span className="font-semibold tabular-nums text-warning-foreground">
-            {largoDelMasLargo} caracteres en un renglón
+        {/* El tope duro SÍ existe: pvpednombre guarda cada renglón en
+         * varchar(50) (2026-10-08). Pasado de 50 no se recorta: se avisa y el
+         * pedido no sale hasta que se corrija (textos-entrega.ts). */}
+        {largoDelMasLargo > LARGO_MAX_TEXTO ? (
+          <span
+            className="font-semibold tabular-nums text-destructive"
+            data-testid="texto-pasa-de-50"
+          >
+            Un renglón lleva {largoDelMasLargo} letras; caben {LARGO_MAX_TEXTO}
           </span>
+        ) : (
+          largoDelMasLargo > AVISA_PASANDO_CARACTERES && (
+            <span className="font-semibold tabular-nums text-warning-foreground">
+              {largoDelMasLargo} caracteres en un renglón
+            </span>
+          )
         )}
       </p>
 
