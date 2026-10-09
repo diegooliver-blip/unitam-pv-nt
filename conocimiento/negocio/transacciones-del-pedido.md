@@ -72,6 +72,22 @@ Llamador (XML eConnect)  -> PedidosCRUDRepository.CrearPedidoWeb(xml, modoPrueba
    COMMIT (:712)   END TRY  BEGIN CATCH -> SELECT Error/Mensaje ; ROLLBACK (:714-722)
 ```
 
+> **Nota 2026-10-08 — uso vivo y servicio de imagen.**
+> - **En uso diario, no es código muerto.** Leído en vivo con `OBJECT_DEFINITION` (copia literal
+>   en `docs/erp/spu_Pedidos_PersonalizadoWeb_Crear.vivo.sql`; las líneas `:N` de esta sección
+>   coinciden con esa copia). Último pedido web WE-14554 el 2026-10-08; 15,435 pedidos desde 2019
+>   (consulta de solo lectura al ERP, dato del 2026-10-08). `spu_Pedidos_PersonalizadoWeb_Crear2`
+>   es una copia de depuración con los INSERT comentados y no es la ruta viva.
+> - **Es la plantilla propuesta para los bloques 2.1–2.6 de `Usp_InsPedidoPv`**, con ajustes
+>   (sucursal/agente y folio `'P'` del lado del SP, posición exacta sin
+>   `pvcatPosicionesWebVtaLinea`, claves del folio `'L'`, tamaño Chico/Mediano/Grande, IVA 16 %,
+>   mapa completo `ref_logo → cve_logo`): `docs/PETICION A SISTEMAS.md` §«2026-10-08 (3)».
+> - **Servicio de imagen** (dato de Diego, 2026-10-08, **no verificado contra código**): la imagen
+>   del logotipo se sube a `http://172.16.0.17/ServiciosPHP/SolicitudLogotipos.php`. Es el
+>   candidato al servicio «Logotipos» de `SRest.ObtieneURl` (`AccionesLogotipos.cs:151-163`) y al
+>   destino de `LOGOURL` que la aplicación web sube con la clave que regresa el SP (`:690-698`).
+>   Campos, autenticación y alcance desde el bridge: **por confirmar** con Sistemas.
+
 ---
 
 ## 2. Paso por paso — mostrador de escritorio

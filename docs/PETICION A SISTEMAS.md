@@ -337,3 +337,75 @@ está pedido en la tabla de arriba se cita por su número y no se repite.
 | 17 | 2.5 `pvpednombre` | Declarar `nombre`/`texto3` como `VARCHAR(50)` en el WITH (hoy 100). La tabla real es `varchar(50)` en las tres columnas (INFORMATION_SCHEMA, 2026-10-08); **la plataforma ya topa a 50** y lo que pase queda pendiente de captura, sin recortar | Un texto de 51+ truena la transacción |
 | 18 | Cobro del texto bordado y de las cintas | Indicar en qué renglón viaja su precio: `pvpednombre` no tiene columna de precio y hoy sólo se cobra dentro del subtotal | El cobro no queda ligado a ningún renglón del pedido |
 | 19 | Menores del logotipo | Ya pedidos en el **#3** (ancho/alto como texto), **#4** (observación con fecha) y **#8** (`FechaIniVig`/`OpcionTamano`) | — |
+
+## 2026-10-08 (3) — copiar los bloques del pedido web
+
+**Propuesta:** en vez de reescribir a mano los bloques 2.1–2.6 de `Usp_InsPedidoPv`, copiarlos de
+`spu_Pedidos_PersonalizadoWeb_Crear`, que **ya hace todo eso bien y está en uso diario** (último
+pedido WE-14554, el 2026-10-08; 15,435 pedidos desde 2019). Definición viva copiada tal cual en
+`docs/erp/spu_Pedidos_PersonalizadoWeb_Crear.vivo.sql`; las líneas de abajo son de esa copia
+(«web:N»). `spu_Pedidos_PersonalizadoWeb_Crear2` es una copia de depuración con los INSERT
+comentados: **no sirve** de plantilla. Análisis completo en
+`conocimiento/negocio/transacciones-del-pedido.md` §1b y §3 (W1–W9). Esto resuelve los #1, #5,
+#6, #9, #10, #12, #15 y #16 de arriba.
+
+### Qué resuelve cada bloque
+
+| Bloque de `Usp_InsPedidoPv` | Lo roto hoy | Cómo lo hace el SP web | Líneas web |
+|---|---|---|---|
+| Todo el pedido | `@id_pedido` inexistente (#9) | El pedido es `cve_sucursal` + `serie` + `folio`: serie de `pvcatsucfolio` tipo `'P'`, folio a 15 dígitos con ceros, y al final `UPDATE pvcatsucfolio` tipo `'P'`. **Idempotencia:** si `pvpedidos(sucursal, serie, folio)` ya existe, no inserta nada y regresa Error 200 | web:29-34, :42-44, :191, :653, :700-710 |
+| 2.1 `pvpedidos` | Sin `fechaent`, `status`, `fechagen`, `tipo_cte`, `cve_iva`, `ivaincluido` (#15) | `status = 'B'`, `tipo_cte = 'N'`, `fechagen = GETDATE()`, `fechaent = DOCDATE + 3 días`, `cve_iva`, `ivaincluido = 'N'`, `plazo = 'CONTADO'`, `cve_lp = 'MENUDEO'`, `cve_entrega = '01'`, `anio`, `numero` | web:293-337 (`status` :302, `fechaent` :335) |
+| 2.2 `pvpedobserv` | Renglón vacío con «recoger en sucursal» (#16) | Un INSERT cuyo contenido es condicional: con `ShipToName` (sucursal de recolección) escribe la dirección de la sucursal, `Id_Paqueteria = 3` y `Sucursal`; si no, arma la dirección de envío completa | web:537-584 (CASE :544-566, :578-579) |
+| 2.3 `pvpedmod` | Sin `num_part` (#6) | `num_part` = `DENSE_RANK` por artículo y renglón, con formato `000`; `clave` = SKU[1..13], `talla` = [14..15]; la `DIGITALIZACION` se agrupa en una sola partida | web:47-50, :96-107 (FORMAT :98), :347-377, :380-410 |
+| 2.4 `pvPedKitLog` | La clave del logo va en `cve_logotipo` y los logos existentes se pierden (#5, #12) | **`logo` = clave del logotipo** (`LOGO_ID`), **`cve_logotipo` = clave de tamaño `LG00xx`**, `num_part` = el de la prenda, `cve_gpo_gp` = clase de la prenda (`IV00101.ITMCLSCD`); entra **todo** elemento imagen, nuevo o existente | web:413-456 (`logo` :429, `cve_logotipo` :430) |
+| 2.5 `pvpednombre` / `pvpednommod` | Sin `num_part` ni liga con la prenda | `num_part` del texto con formato `0000`; `pvpednommod.kit` = partida de la prenda, con `clave`, `talla` y `cve_posic`; y un renglón en `pvPedKitLog` con **`logo = cve_logotipo = 'LG006A'`** y `ruta = '1'` para cobrar el texto | web:103, :129-181, :459-477, :479-493, :495-534 (LG006A :512-513) |
+| 2.6 `pvpeddigit` | Escribe en `ref_logo`/`cve_logotipo`, que no existen (#10) | Inserta en la columna real **`logo`**, un renglón por logotipo nuevo | web:587-598 |
+| Transacción | — | `SET XACT_ABORT ON`, `BEGIN TRAN`, `TRY/CATCH`; el CATCH regresa `Error`/`Mensaje` con la línea y hace `ROLLBACK` | web:185-189, :712-722 |
+
+### Qué cambiar al copiarlos (no copiar a ciegas)
+
+1. **Sucursal y agente del JSON**, no fijos. El web usa `WEBVTALINEA`/`WEBVTALINEA2` (web:7):
+   aquí `cve_sucursal`, `agente` y `qgenera` salen de `general` del JSON (hoy PRUEBAS / JBARRIOS).
+   Y `cve_sucursal` como `VARCHAR(15)` (#2).
+2. **Folio del pedido tomado por el SP, no del llamador.** El web toma el número de `SOPNUMBE`
+   (web:37-39) porque Magento ya lo trae; la plataforma no tiene folio. Tomarlo de
+   `pvcatsucfolio` tipo `'P'` con `consecutivo + 1` y `WITH (UPDLOCK, HOLDLOCK)`, igual que el
+   bloque `'L'` que ya está vivo en `Usp_InsPedidoPv` (líneas 34-39 de `Usp_InsPedidoPv.vivo.sql`),
+   y conservar la idempotencia (web:191) contra un reenvío.
+3. **Posición exacta del JSON, sin traducir.** El web traduce la posición del diseñador web con
+   `pvcatPosicionesWebVtaLinea` (web:120-126, :167-171, :239, :446-454, :529-533). **No copiar
+   esos JOIN:** la plataforma ya manda `cve_posic`, `cve_linea` y `cve_sublinea` exactos del
+   catálogo del ERP para la prenda y la técnica; van directo a `pvPedKitLog` y `pvpednommod`.
+4. **Claves de logotipo del folio `'L'` de la sucursal**, como ya hace hoy `Usp_InsPedidoPv`
+   (`@mapLogos`). No copiar el esquema del web en que la clave la trae el llamador («WL» + número,
+   web:111-112, :183, :193-197).
+5. **Tamaño Chico / Mediano / Grande del JSON.** El web sólo conoce `Chico` o `Grande` (web:224) y
+   saca `cve_tamano`/`codigo_digit` de `pvcatPosicionesWebVtaLinea` (web:227-228, :239). Aquí
+   `tamano`, `cve_tamano` (LG001A/C/B) y `codigo_digit` vienen en el JSON, ya derivados como en
+   mostrador.
+6. **IVA 16 %.** El web calcula `.8` (80 %) para la tasa de 8 % (web:340, :358). Para la
+   plataforma el IVA es 16 % fijo en todas las sucursales (orden de Diego, 2026-10-06) y los montos
+   ya vienen calculados por el servidor; no copiar ese `CASE`.
+7. **Devolver el mapa completo de logotipos nuevos.** Como el SELECT final del web
+   (web:690-698: `ClaveLogotipo, LOGOURL, LOGODESCRIPTION, LOGO_ID`, «la clave será utilizada por
+   la aplicación para la subida de los archivos»), que `Usp_InsPedidoPv` regrese **un renglón por
+   logotipo: `ref_logo → cve_logo`**, no sólo la primera y la última clave (#13b). Más un SELECT
+   con `serie`, `folio` y `Pedido`, como web:677-688.
+8. **Lo que el web no hace y aquí sí hace falta:** `pvcatlogohil` (hilos) y la observación del
+   logotipo con fecha (#4) siguen como están en el bloque vivo de `Usp_InsPedidoPv`; los datos
+   fiscales (`ADDV_DATOSFISCALESWEB`, web:601-624) y los pagos no aplican a este alcance.
+
+### Pregunta adicional: la imagen
+
+Dato de Diego (2026-10-08): la imagen del logotipo se sube al servicio PHP
+**`http://172.16.0.17/ServiciosPHP/SolicitudLogotipos.php`**. Para conectarlo necesitamos:
+
+1. **Campos** que recibe: ¿son los mismos del POST multipart de mostrador (`fileToUpload`,
+   `Sucursal`, `sucursalLogo`, `NombreLogo`, `logosOriginal`; `AccionesLogotipos.cs:151-163`)?
+   ¿Qué formato y tamaño de JPG espera, y qué responde en éxito y en error?
+2. **Autenticación:** ¿pide usuario, token o sólo que la llamada venga de la red interna?
+3. **Alcance:** ¿la plataforma puede llamarlo **desde el bridge** (que vive en la red interna,
+   detrás del túnel), o hay firewall entre ese equipo y 172.16.0.17?
+4. **¿Es el mismo servicio que usa la venta web para `LOGOURL`?** El SP web devuelve `LOGOURL` y
+   la clave de cada logo nuevo para que la aplicación suba el archivo (web:690-698); si es el
+   mismo, la plataforma replica ese paso tal cual con el mapa del punto 7.

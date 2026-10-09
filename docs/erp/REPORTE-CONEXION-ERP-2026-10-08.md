@@ -161,11 +161,17 @@ alta en mostrador. `FechaImagen` sólo es la fecha.
 | 7. Queda como `PRUEBAS\PB370.jpg` | servicio interno del ERP | ❌ |
 | 8. La pantalla del ERP la muestra | ERP | ❌ PB366/PB368 están sin imagen |
 
+**Ya sabemos a dónde va (dato de Diego, 2026-10-08):** el servicio «Logotipos» es
+**`http://172.16.0.17/ServiciosPHP/SolicitudLogotipos.php`**, en la red interna. Todavía no
+sabemos sus campos exactos, si pide autenticación, si el bridge lo alcanza ni si es el mismo que
+usa la venta web para `LOGOURL`: está preguntado a Sistemas en `docs/PETICION A SISTEMAS.md`,
+sección «2026-10-08 (3)». No se ha llamado; la plataforma no le envía nada todavía.
+
 **Qué falta:**
-1. **Sistemas:** URL y autenticación del servicio «Logotipos» (o permiso de escritura en la
-   carpeta), alcanzable desde el túnel/bridge.
+1. **Sistemas:** confirmar campos, autenticación y alcance desde el bridge del servicio PHP de
+   arriba (o permiso de escritura en la carpeta).
 2. **Sistemas:** que el SP devuelva el mapa `ref_logo → cve_logotipo` (hoy sólo la primera y la
-   última clave).
+   última clave), como ya lo hace el SP de la venta web (ver la actualización al final).
 3. **Plataforma:** al contestar el SP, subir cada JPG como `<sucursal>\<cve_logo>.jpg` por el
    bridge, con reintento y aviso. Alternativa más segura: que el SP reciba el JPG en base64 y
    Sistemas lo escriba dentro de la misma transacción, como mostrador.
@@ -189,3 +195,49 @@ alta en mostrador. `FechaImagen` sólo es la fecha.
 9. **Sistemas — menores del logotipo:** ancho/alto como texto, observación con fecha,
    `FechaIniVig`/`OpcionTamano`.
 10. **Sistemas — dónde viaja el cobro del texto bordado y de las cintas.**
+
+---
+
+## 5. Actualización: el pedido web como plantilla
+
+**Lo que cambia, en claro.** El pedido de la página web de UNITAM ya entra al ERP todos los días
+por su propio SP, `spu_Pedidos_PersonalizadoWeb_Crear` (último pedido WE-14554 hoy, 15,435 desde
+2019). Ese SP ya hace bien, y en una sola transacción, justo lo que en `Usp_InsPedidoPv` está
+comentado y roto. Entonces a Sistemas no hay que pedirle que *invente* los bloques 2.1–2.6: hay
+que pedirle que los **copie** del SP web, con ocho ajustes. Copia del SP en
+`docs/erp/spu_Pedidos_PersonalizadoWeb_Crear.vivo.sql`; la petición línea por línea, en
+`docs/PETICION A SISTEMAS.md` sección «2026-10-08 (3)».
+
+**Qué trae resuelto el SP web** (lo que hoy está ❌ en §2):
+
+- **Folio del pedido** con la serie `'P'` de `pvcatsucfolio`, y si el mismo pedido llega dos
+  veces no lo duplica (regresa «ya existe»). Adiós `@id_pedido`.
+- **Encabezado completo:** estatus `'B'`, fecha de entrega = hoy + 3 días, `fechagen`,
+  `tipo_cte`, `cve_iva`.
+- **Número de partida** (`num_part` 001, 002…) que liga la prenda con su bordado y su texto.
+- **Bordados bien puestos:** `logo` = la clave del logotipo, `cve_logotipo` = la clave de tamaño
+  LG00xx; entran logotipos nuevos y existentes.
+- **Textos** en `pvpednombre`/`pvpednommod`, ligados a su prenda, y cobrados con un renglón
+  `LG006A` en `pvPedKitLog` (esto contesta en buena parte el #18 de la petición).
+- **Dirección** de entrega o sucursal de recolección, según el caso.
+- **Digitalización** en la columna real `logo` de `pvpeddigit`.
+- **Todo o nada:** si algo falla, se deshace todo y regresa el error con su línea.
+- **Regresa la clave de cada logotipo nuevo** para que la aplicación suba su imagen.
+
+**Lo que NO hay que copiar** (porque el web es otro canal):
+
+1. Sucursal y agente fijos de la web → aquí van los del JSON (hoy PRUEBAS / JBARRIOS).
+2. El folio que trae Magento → aquí lo toma el SP del consecutivo, con candado.
+3. La traducción de posiciones del diseñador web → aquí la posición ya viaja exacta
+   (`cve_posic`/`cve_linea`/`cve_sublinea` del catálogo del ERP).
+4. Las claves «WL» que inventa el llamador → aquí, folio `'L'` de la sucursal, como ya hace.
+5. Sólo «Chico/Grande» → aquí Chico, Mediano y Grande, como mostrador.
+6. El IVA de 8 % mal calculado como 80 % → aquí 16 % fijo, montos del servidor.
+
+**La imagen:** ya tenemos el destino, `http://172.16.0.17/ServiciosPHP/SolicitudLogotipos.php`
+(ver §3). Falta que Sistemas confirme campos, autenticación y si el bridge lo alcanza.
+
+**Cómo verificarlo cuando Sistemas lo haga:** correr el pedido de prueba con «Simular envío» →
+enviar a PRUEBAS → en el ERP, `pvpedidos` con serie/folio y `status = 'B'`, `pvpedmod` con
+`num_part` 001…, `pvPedKitLog` con `logo` = PBnnn y `cve_logotipo` = LG001A, `pvpeddigit.logo`
+= PBnnn, y la respuesta del SP con un renglón por logotipo.
