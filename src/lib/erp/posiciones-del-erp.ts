@@ -63,9 +63,10 @@ const seBorda = (p: PosicionDelErp) =>
   !(SUBLINEAS_QUE_NO_SE_BORDAN as readonly string[]).includes(p.subLin.trim());
 const usosDe = (p: PosicionDelErp) => usosDeClave(`${p.subLin.trim()}${p.clave.trim()}`);
 
-/** Cuántas posiciones exactas enseña «+posiciones»: las 5 más usadas
- *  (Diego, 2026-10-05). */
-export const POSICIONES_A_LA_VISTA = 5;
+/* «+posiciones» enseñaba las 5 más usadas (Diego, 2026-10-05). Desde el
+ * 2026-10-08 enseña TODAS las de la región, como el menú del clic derecho del
+ * ERP sobre el punto (`UscImagenPrendaPosicion.cs:355-370`), la más usada
+ * primero. */
 
 /** Un criterio de orden entre dos posiciones del ERP (negativo = `a` antes).
  *  Inyectable: el orden exacto del NT («agregar posiciones», por clave de

@@ -415,3 +415,14 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   (`posicionCompletaDe`, `pedido-pv/partidas.ts`). Siguen vigentes «Espalda» en una sola fila y
   las posiciones sin medida seleccionables. Evals `reglas-posiciones-del-erp.ts` y
   `reglas-pedido-pv-partidas.ts`.
+- **2026-10-08 · «+posiciones» es el clic derecho del ERP, y el punto verde sigue a la posición
+  escogida.** El clic derecho sobre un punto del dibujo del ERP abre las posiciones de ESA región
+  (`UscImagenPrendaPosicion.cs:281-371`: un `TileMenuItem` por posición de su `Id_Region`;
+  `TileMenuItemClick` en `UscLogotipoEdit.cs:680-690`). «+posiciones» de cada fila enseña
+  **todas** esas posiciones (sin el tope de 5), la más usada primero. Al escoger una, el punto
+  verde se mueve a ESA posición (`conLaEspecifica` / `desplazamientoDeLaPosicion` en
+  `src/lib/mapa-de-posiciones.ts`): en «Espalda» por la región del ERP (cuello atrás < bata <
+  bajo de la bata, el orden de `pvuRegionPrenda.PoscTop`), y dentro de una región por el texto
+  de la descripción (arriba, bastilla, lado/costado izq/der), declarado en `origenDelPunto`: el
+  ERP no guarda coordenadas por posición. La clave escogida es la que viaja al NT. Eval
+  `reglas-punto-de-la-posicion.ts`.

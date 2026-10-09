@@ -11,7 +11,6 @@ import {
   ladoMayorCm,
   medidaDelErp,
   ordenarPosicionesDelErp,
-  POSICIONES_A_LA_VISTA,
 } from "@/lib/erp/posiciones-del-erp";
 import { posicionesDelMapa } from "@/lib/mapa-de-posiciones";
 import { PRENDAS } from "@/lib/catalogo-oficial";
@@ -55,7 +54,7 @@ comprobar(
   ordenarPosicionesDelErp(datos.posiciones, (a, b) => b.clave.localeCompare(a.clave))[0]!.clave ===
     "Q8",
 );
-comprobar("«+posiciones» enseña 5", POSICIONES_A_LA_VISTA === 5);
+/* «+posiciones» ya no tiene tope de 5 (Diego, 2026-10-08): enseña TODAS las de la región, como el clic derecho del ERP. Ver reglas-punto-de-la-posicion.ts. */
 
 /* Medidas por talla: nunca se estiman. */
 comprobar(

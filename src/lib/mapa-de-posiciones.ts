@@ -72,6 +72,9 @@ export type PosicionDelMapa = PosicionPrevia & {
   claves: readonly string[];
   /** Las posiciones exactas de la región, de la más usada a la menos. */
   especificas: readonly PosicionEspecifica[];
+  /** De dónde sale el punto cuando se eligió una posición exacta distinta de
+   *  la de la fila (`conLaEspecifica`). Sin él, el punto es el de la fila. */
+  origenDelPunto?: "fila" | "region-del-erp" | "texto-del-erp";
 };
 
 type Fila = {
@@ -576,13 +579,130 @@ function delCatalogo(clave: string): PosicionDelCatalogo | undefined {
   return porClaveCompleta.get(clave);
 }
 
-/** La fila con la posición exacta `clave` puesta: su descripción y su medida. */
+/* ── EL PUNTO VERDE SIGUE A LA POSICIÓN EXACTA (Diego, 2026-10-08) ─────────
+ *
+ * REPORTADO: «aunque escoja una posición en +posiciones, el punto verde sigue
+ * en el mismo lugar». `conLaEspecifica` cambiaba clave, descripción y medida,
+ * pero dejaba el encuadre de la FILA: «Logotipo parte atrás del cuello» y
+ * «Logotipo espalda a 3 cm de la bastilla» caían en el mismo punto.
+ *
+ * QUÉ DICE EL ERP. El clic derecho sobre un punto del dibujo abre un menú con
+ * las posiciones de ESA región (`UscImagenPrendaPosicion.cs:281-371`: un Tile
+ * por `RegionPrenda`, un `TileMenuItem` por cada `RegionPrendaItem` de su
+ * `Id_Region`); al escoger una, `TileMenuItemClick` pone la posición
+ * (`UscLogotipoEdit.cs:680-690`). El punto es de la REGIÓN
+ * (`pvuRegionPrenda.PoscTop/PoscLeft`): el ERP NO guarda coordenadas por
+ * posición. Por eso aquí el punto se mueve en dos niveles, y cada uno lo dice
+ * en `origenDelPunto`:
+ *   · «region-del-erp»: la fila «Espalda» junta varias regiones del ERP, cada
+ *     una con su punto propio. Su orden vertical es el del ERP (SQL vivo
+ *     2026-10-08, PoscTop: Cuello Espalda 0 < Bata Espalda 40 < Bajo de la
+ *     Bata Espalda 90 en la polo; Cuello Atrás 13 < Bata 40 < Debajo de la
+ *     Bata 100 en la blusa). La distancia sobre la foto es de ENCUADRE (el
+ *     PoscTop es de otra imagen, 568×388), no medida.
+ *   · «texto-del-erp»: dentro de una región, la ubicación se DEDUCE de la
+ *     descripción del ERP («ARRIBA», «BASTILLA», «LADO IZQUIERDO» en la
+ *     espalda…). Es lectura del texto, declarada, no un dato del ERP.
+ *   · «fila»: sin pista, el punto calibrado de la fila, como antes.
+ * DEPURAR: `evals/datos/reglas-punto-de-la-posicion.ts`. */
+
+/** De dónde sale el punto de una posición exacta (ver arriba). */
+export type OrigenDelPunto = "fila" | "region-del-erp" | "texto-del-erp";
+
+const redondo = (n: number) => Math.round(n * 10) / 10;
+const acotar = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+
+/** Cuánto se desplaza (en % de la foto) el punto de la posición `p` respecto
+ *  al de su fila. Puro; exportado para la eval. */
+export function desplazamientoDeLaPosicion(
+  fila: Pick<PosicionDelMapa, "nombre">,
+  p: Pick<PosicionDelCatalogo, "descripcion" | "idRegion">,
+): { dx: number; dy: number; origen: OrigenDelPunto } {
+  const t = normal(p.descripcion).replace(/\s+/g, " ");
+  const region = p.idRegion != null ? NOMBRE_DE_REGION.get(p.idRegion) : undefined;
+  const r = region ? normal(region.nombre) : "";
+  let dx = 0;
+  let dy = 0;
+  let origen: OrigenDelPunto = "fila";
+  if (fila.nombre === "Espalda") {
+    /* Región del ERP (o, sin ella, su nombre en el texto). La fila «Espalda»
+     * está calibrada sobre la espalda alta (la «Bata»). */
+    if (/CUELLO/.test(r) || /(ATRAS|ATRÁS) DEL CUELLO/.test(t)) {
+      dy = -12;
+      origen = region ? "region-del-erp" : "texto-del-erp";
+    } else if (/BAJO|DEBAJO|INFERIOR/.test(r)) {
+      dy = 14;
+      origen = "region-del-erp";
+    }
+    if (/BASTILLA|PARTE BAJA|ESPALDA BAJA/.test(t)) {
+      dy = 30;
+      origen = "texto-del-erp";
+    } else if (/MEDIA ESPALDA/.test(t)) {
+      dy = 12;
+      origen = "texto-del-erp";
+    }
+    /* Desde atrás, el lado izquierdo del cliente cae a la IZQUIERDA de la foto. */
+    if (/(LADO|COSTADO) IZQ/.test(t)) {
+      dx = -12;
+      origen = "texto-del-erp";
+    } else if (/(LADO|COSTADO) DER/.test(t)) {
+      dx = 12;
+      origen = "texto-del-erp";
+    }
+    return { dx, dy, origen };
+  }
+  /* Frente, manga, cuello: sólo la altura que dice el texto. */
+  if (/\bARRIBA\b/.test(t) && !/HACIA ARRIBA|P\/ARRIBA|PARA ARRIBA/.test(t)) {
+    dy = -4;
+    origen = "texto-del-erp";
+  } else if (/\bINFERIOR|PARTE BAJA|\bABAJO DEL (1ER |PRIMER )?LOGO/.test(t)) {
+    dy = 5;
+    origen = "texto-del-erp";
+  }
+  /* «… AL COSTADO IZQUIERDO / DERECHO» en el frente: de frente, el lado
+   * izquierdo del cliente cae a la DERECHA de la foto. La manga no: su vista
+   * es la lateral y el costado no se distingue ahí. */
+  if (!/^(Manga|Puño)/.test(fila.nombre)) {
+    if (/AL COSTADO IZQ/.test(t)) {
+      dx = 4;
+      origen = "texto-del-erp";
+    } else if (/AL COSTADO DER/.test(t)) {
+      dx = -4;
+      origen = "texto-del-erp";
+    }
+  }
+  return { dx, dy, origen };
+}
+
+/** La fila con la posición exacta `clave` puesta: su descripción, su medida y
+ *  SU PUNTO sobre la foto (`desplazamientoDeLaPosicion`). */
 function conLaEspecifica(fila: PosicionDelMapa, clave: string, sku?: string): PosicionDelMapa {
-  if (clave === fila.clave) return fila;
+  /* La de la fila conserva su punto calibrado, salvo en la «Espalda»: ahí la
+   * fila junta varias regiones del ERP y su posición de siempre también cae
+   * en la suya (la más usada de la polo es de «Bajo de la Bata Espalda»). */
+  if (clave === fila.clave && fila.nombre !== "Espalda") return fila;
   const p =
     (sku ? posicionesDeLaPrenda(sku).posiciones.find((x) => clavePosicion(x) === clave) : null) ??
     delCatalogo(clave);
-  return p ? { ...fila, clave, descripcion: p.descripcion, maxCm: medidaMaxima(p) } : fila;
+  if (!p) return fila;
+  const { dx, dy, origen } = desplazamientoDeLaPosicion(fila, p);
+  return {
+    ...fila,
+    clave,
+    descripcion: p.descripcion,
+    maxCm: medidaMaxima(p),
+    xPct: redondo(acotar(fila.xPct + dx, 3, 97)),
+    yPct: redondo(acotar(fila.yPct + dy, 3, 95)),
+    ...(fila.enLateral
+      ? {
+          enLateral: {
+            ...fila.enLateral,
+            yPct: redondo(acotar(fila.enLateral.yPct + dy, 3, 95)),
+          },
+        }
+      : {}),
+    origenDelPunto: origen,
+  };
 }
 
 /** Cualquier clave que pueda estar en `renglon.elecciones`, resuelta. Con el

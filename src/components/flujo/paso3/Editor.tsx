@@ -17,10 +17,7 @@ import { useEspaldaDeLaPrenda } from "@/lib/erp/posiciones-por-prenda";
 import { useLogotiposDelCliente } from "@/lib/erp/bridge-cliente";
 import { logoDelPedidoDe, yaOcupada } from "@/lib/erp/restricciones-posiciones";
 import { avisoDeLogoExistente, ordenarLogosDelCliente } from "@/lib/restricciones-logotipo";
-import {
-  ladoMayorCm as maxCmDeLaMedida,
-  POSICIONES_A_LA_VISTA,
-} from "@/lib/erp/posiciones-del-erp";
+import { ladoMayorCm as maxCmDeLaMedida } from "@/lib/erp/posiciones-del-erp";
 import { OrigenDelErp } from "@/components/AvisoDelErp";
 import {
   claveEncendida,
@@ -1201,7 +1198,7 @@ export function Editor({
                         </button>
                         {/* «+POSICIONES» · las posiciones exactas de esta parte
                          * según el ERP (`pvuPosicionPrenda` de su región), las
-                         * cinco más usadas (`POSICIONES_A_LA_VISTA`). El hueco existe siempre (sin salto). */}
+                         * todas, como el clic derecho del ERP. El hueco existe siempre (sin salto). */}
                         <span className="estudio-interruptor__accion">
                           {/* Solo en la parte encendida (auditoría UX #9). */}
                           {on && (p.especificas.length > 0 || grupos) && (
@@ -1287,7 +1284,11 @@ export function Editor({
                             aria-label={`Posición exacta de ${p.nombre}`}
                             className="estudio-especificas"
                           >
-                            {p.especificas.slice(0, POSICIONES_A_LA_VISTA).map((x, i) => {
+                            {/* TODAS, como el menú del clic derecho del ERP sobre
+                             * el punto de la región (Diego, 2026-10-08;
+                             * `UscImagenPrendaPosicion.cs:355-370`): sin el tope
+                             * de 5, la más usada primero. */}
+                            {p.especificas.map((x, i) => {
                               /* Una posición no se repite en la misma prenda
                                * (PedidoItem.cs:1019-1031): la que ya ocupa otra
                                * parte se ve, atenuada y con su motivo. */
