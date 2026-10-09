@@ -10,6 +10,7 @@ import {
   type RegistroDeLlave,
   type Scope,
 } from "./llaves";
+import { configImagen, rutaImagenDeLogotipo, TOPE_CUERPO_BYTES } from "./logotipos-imagen";
 import { LimiteDePeticiones } from "./resiliencia";
 import { emparejar, ErrorDeApi, registroDeRutas, SalidaDirecta, type Ruta } from "./rutas";
 import type { Salida, Servicio } from "./servicio";
@@ -47,7 +48,33 @@ export interface OpcionesApiV1 {
    *  `bitacora-api.jsonl` junto al almacén de llaves. */
   bitacora?: string | null | undefined;
   reloj?: (() => number) | undefined;
+  /** El fetch hacia el servicio PHP de imágenes (el eval pasa uno falso). */
+  fetchImagenes?: typeof fetch | undefined;
 }
+
+/** Lee el cuerpo JSON de un POST con tope; null si excede o no es JSON. */
+function leerCuerpo(req: IncomingMessage, tope: number): Promise<unknown> {
+  return new Promise((resolver) => {
+    const trozos: Buffer[] = [];
+    let n = 0;
+    let excedido = false;
+    req.on("data", (c: Buffer) => {
+      n += c.length;
+      if (n > tope) excedido = true;
+      else trozos.push(c);
+    });
+    req.on("end", () => {
+      if (excedido) return resolver(EXCEDIDO);
+      try {
+        resolver(JSON.parse(Buffer.concat(trozos).toString("utf8") || "null"));
+      } catch {
+        resolver(null);
+      }
+    });
+    req.on("error", () => resolver(null));
+  });
+}
+const EXCEDIDO = Symbol("excedido");
 
 export function rutaDeBitacora(): string {
   const propia = process.env["ERP_BRIDGE_BITACORA"]?.trim();
@@ -91,7 +118,7 @@ const CODIGO_POR_STATUS: Record<number, string> = {
 };
 
 /** Alias autenticados de lo que ya servía `/erp/*` (manejadores de servicio.ts). */
-function alias(servicio: Servicio): Ruta[] {
+function alias(servicio: Servicio, op: OpcionesApiV1): Ruta[] {
   const q = (ctx: { query: URLSearchParams }) => Object.fromEntries(ctx.query);
   const d = (p: Promise<Salida>) => p.then((s) => new SalidaDirecta(s));
   return [
@@ -164,6 +191,12 @@ function alias(servicio: Servicio): Ruta[] {
       ttlMs: 0,
       manejar: (c) => d(servicio.pedido(c.params["serie"] ?? "", c.params["folio"] ?? "")),
     },
+    /* La imagen del logotipo al servicio PHP del ERP (Diego 2026-10-08).
+     * Única ruta POST de la v1; simulada salvo ERP_LOGOTIPOS_SIMULAR=0. */
+    rutaImagenDeLogotipo(
+      () => configImagen(process.env, op.simulado),
+      () => op.fetchImagenes ?? globalThis.fetch,
+    ),
   ];
 }
 
@@ -176,8 +209,8 @@ export function crearApiV1(op: OpcionesApiV1) {
   const verificar = op.verificar ?? verificarLlave;
   const bitacora = op.bitacora === undefined ? rutaDeBitacora() : op.bitacora;
   const rutas = op.rutas
-    ? [...alias(op.servicio), ...op.rutas]
-    : registroDeRutas(alias(op.servicio));
+    ? [...alias(op.servicio, op), ...op.rutas]
+    : registroDeRutas(alias(op.servicio, op));
   const origenPorOmision: Origen = op.simulado ? "simulado" : "vivo";
   /** Un limitador por rpm (las llaves con el mismo rpm comparten instancia, no cuenta). */
   const limites = new Map<number, LimiteDePeticiones>();
@@ -233,9 +266,12 @@ export function crearApiV1(op: OpcionesApiV1) {
     if (!llave) return fallar(401, "no_autorizado", CUERPO_401);
     keyId = llave.id;
 
-    /* Sólo GET. El flete quedó FUERA de la API v1 (orden de Diego 2026-10-07,
-     * «Flete déjalo fuera por ahora»): sigue en `POST /erp/autorizar-flete`. */
-    if (req.method !== "GET") return fallar(405, "metodo", "La API v1 sólo acepta GET");
+    /* GET, salvo la imagen del logotipo (POST, Diego 2026-10-08). El flete
+     * quedó FUERA de la API v1 (orden de Diego 2026-10-07, «Flete déjalo fuera
+     * por ahora»): sigue en `POST /erp/autorizar-flete`. */
+    const metodo = req.method === "POST" ? "POST" : req.method === "GET" ? "GET" : null;
+    if (!metodo)
+      return fallar(405, "metodo", "La API v1 sólo acepta GET (y POST en la imagen del logotipo)");
     let ruta: Ruta | undefined;
     let params: Record<string, string> = {};
     for (const r of rutas) {
@@ -247,7 +283,11 @@ export function crearApiV1(op: OpcionesApiV1) {
         break;
       }
     }
+    /* Un POST fuera de la imagen del logotipo es 405 (el bridge no escribe). */
+    if (!ruta && metodo === "POST") return fallar(405, "metodo", "La API v1 sólo acepta GET");
     if (!ruta) return fallar(404, "no_encontrado", "Ruta desconocida");
+    if ((ruta.metodo ?? "GET") !== metodo)
+      return fallar(405, "metodo", `Esta ruta sólo acepta ${ruta.metodo ?? "GET"}`);
 
     const scope: Scope = ruta.scope;
     if (!llave.scopes.includes(scope))
@@ -271,7 +311,15 @@ export function crearApiV1(op: OpcionesApiV1) {
         return fallar(400, "validacion", "Parámetro de ruta inválido");
 
     const r = ruta;
-    if (esDeClientes(r)) encabezados["Cache-Control"] = "no-store";
+    let cuerpoPedido: unknown = undefined;
+    if (metodo === "POST") {
+      cuerpoPedido = await leerCuerpo(req, TOPE_CUERPO_BYTES);
+      if (cuerpoPedido === EXCEDIDO)
+        return fallar(413, "demasiado_grande", "El cuerpo de la petición pesa demasiado");
+      if (!cuerpoPedido || typeof cuerpoPedido !== "object")
+        return fallar(400, "validacion", "El cuerpo debe ser un objeto JSON");
+    }
+    if (esDeClientes(r) || metodo === "POST") encabezados["Cache-Control"] = "no-store";
     else encabezados["Cache-Control"] = `private, max-age=${Math.floor(r.ttlMs / 1000)}`;
 
     const consulta = [...url.searchParams].sort(([a], [b]) => a.localeCompare(b));
@@ -289,7 +337,7 @@ export function crearApiV1(op: OpcionesApiV1) {
       return cerrar(200, cuerpo);
     };
 
-    const enCache = r.ttlMs > 0 ? cache.get(claveCache) : undefined;
+    const enCache = r.ttlMs > 0 && metodo === "GET" ? cache.get(claveCache) : undefined;
     if (enCache && enCache.hasta > reloj()) {
       filas = enCache.filas;
       return responder(enCache.cuerpo, enCache.etag);
@@ -297,7 +345,13 @@ export function crearApiV1(op: OpcionesApiV1) {
 
     let resultado: unknown;
     try {
-      resultado = await r.manejar({ params, query: url.searchParams, llave, sucursal });
+      resultado = await r.manejar({
+        params,
+        query: url.searchParams,
+        llave,
+        sucursal,
+        ...(metodo === "POST" ? { cuerpo: cuerpoPedido } : {}),
+      });
     } catch (e) {
       if (e instanceof ErrorDeApi) return fallar(e.status, e.codigo, e.message);
       if (e instanceof ZodError)

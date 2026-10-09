@@ -72,6 +72,9 @@ test("simular el envío al NT: JSON de Usp_InsPedidoPv y pendientes agrupados", 
   await expect(plan).toBeVisible();
   await expect(plan.getByTestId("plan-json")).toContainText("Usp_InsPedidoPv");
   await expect(plan.getByTestId("pendientes-pedido-pv")).toBeVisible();
+  /* Después del SP, la imagen al servicio PHP del ERP (Diego 2026-10-08). */
+  await expect(plan.getByTestId("paso-imagen-logotipo")).toContainText("SolicitudLogotipos.php");
+  await expect(plan.getByTestId("paso-imagen-logotipo")).toContainText(".jpg");
   await expect(
     plan.getByTestId("pendientes-sistemas").or(plan.getByTestId("pendientes-erp")).first(),
   ).toBeVisible();

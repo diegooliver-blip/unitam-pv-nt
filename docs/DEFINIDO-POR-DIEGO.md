@@ -460,3 +460,14 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
 - **2026-10-08 · Confirmado: «logotipo personalizado» del ERP = textos/nombres bordados.** El
   `id_personalizado > 0` del ERP es nuestro modo «texto»; deja de ser supuesto en el filtro
   «TEXTO» (`delTipoDeBordado`) y en la matriz de huecos.
+- **2026-10-08 · La imagen del logotipo nuevo va al servicio PHP del ERP.** Destino:
+  `http://172.16.0.17/ServiciosPHP/SolicitudLogotipos.php` (red interna; sólo desde el bridge por
+  VPN/túnel, nunca desde Vercel directo). El bridge la reenvía (`POST /api/v1/logotipos/imagen`,
+  scope `logotipos:imagen`) con los campos exactos de `GuardaImagen` (`AccionesLogotipos.cs:132-163`:
+  `fileToUpload` = `<cve_logo>.jpg`, `Sucursal`, `sucursalLogo` = "", `NombreLogo` = `<cve_logo>`,
+  `logosOriginal` = ""), después de que `Usp_InsPedidoPv` dé la clave. **Simulado por omisión**
+  (`ERP_LOGOTIPOS_SIMULAR`): no se escribe en el PHP real sin otra orden de Diego. Con 2+ logos nuevos y
+  sin el mapa ref_logo→cve_logo del SP: Pendiente de Sistemas, no se adivina. Si la imagen no entra tras
+  el reintento: «El logotipo PB370 quedó dado de alta sin imagen; vuelve a mandarla». La fachada
+  `/logotipos/alta` de `PuertoHttp` no existe. `bridge/logotipos-imagen.ts`,
+  `src/lib/alta-nt/imagen-al-servicio.ts`, `src/server/erp/imagen-logotipo.server.ts`.

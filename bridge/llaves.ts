@@ -35,6 +35,7 @@ export type Scope =
   | "existencias:leer"
   | "posiciones:leer"
   | "logotipos:leer"
+  | "logotipos:imagen"
   | "sucursales:leer"
   | "hilos:leer"
   | "flete:autorizar";
@@ -50,6 +51,7 @@ export const SCOPES: readonly Scope[] = [
   "existencias:leer",
   "posiciones:leer",
   "logotipos:leer",
+  "logotipos:imagen",
   "sucursales:leer",
   "hilos:leer",
   "flete:autorizar",

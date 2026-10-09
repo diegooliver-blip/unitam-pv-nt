@@ -18,7 +18,13 @@ import {
  * `PuertoHttp` es el esqueleto de `POST /logotipos/alta` (§2): multipart, token
  * de servicio, llave de idempotencia, tiempo límite y errores con nombre. No
  * trae ninguna URL: la recibe de `NT_ALTA_URL` en el servidor (`enviar.ts`),
- * y el token nunca pasa por el navegador. */
+ * y el token nunca pasa por el navegador.
+ *
+ * OJO (Diego 2026-10-08): esa fachada `/logotipos/alta` NO existe. La imagen
+ * va al servicio PHP del ERP (`ServiciosPHP/SolicitudLogotipos.php`) por el
+ * bridge, después de `Usp_InsPedidoPv`: `alta-nt/imagen-al-servicio.ts` y
+ * `server/erp/imagen-logotipo.server.ts`. `PuertoHttp` queda sólo para el
+ * camino ANTERIOR (mostrador) y no se usa sin NT_ALTA_*. */
 
 export type ErrorDelPuerto =
   | { tipo: "sin-configuracion"; mensaje: string }

@@ -15,11 +15,15 @@ export type Peticion = {
   query: URLSearchParams;
   llave: RegistroDeLlave;
   sucursal: string;
+  /** Cuerpo JSON ya leído (sólo rutas `metodo: "POST"`). */
+  cuerpo?: unknown;
 };
 
 export type Ruta = {
   plantilla: string;
   scope: Scope;
+  /** GET por omisión. POST sólo para la imagen del logotipo (Diego 2026-10-08). */
+  metodo?: "GET" | "POST";
   ttlMs: number;
   manejar(ctx: Peticion): Promise<unknown>;
 };

@@ -206,6 +206,26 @@ export function PlanDelPedido() {
           )}
         </div>
       )}
+      {plan.envio.imagenes.length > 0 && (
+        <div
+          data-testid="paso-imagen-logotipo"
+          className="mt-2 rounded-lg border border-border bg-secondary p-3"
+        >
+          <p className="font-bold text-foreground">Después: la imagen de cada logotipo nuevo</p>
+          <p className="text-muted-foreground">
+            Cuando el punto de venta conteste con la clave del logotipo, la imagen se manda al
+            servicio de imágenes del ERP con ese nombre.
+          </p>
+          <ul className="mt-1 list-disc space-y-1 pl-4 text-foreground">
+            {plan.envio.imagenes.map((im) => (
+              <li key={im.ref_logo}>
+                <b>{im.logotipo}</b>: «{im.imagen}» → archivo <b>{im.archivo}</b>, a {im.servicio},
+                con NombreLogo = {im.campos.NombreLogo} y Sucursal = {im.campos.Sucursal}.
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <pre
         data-testid="plan-json"
         className="mt-2 overflow-x-auto rounded-lg border border-border bg-secondary p-3 font-mono text-[11px] leading-relaxed whitespace-pre text-foreground select-all"

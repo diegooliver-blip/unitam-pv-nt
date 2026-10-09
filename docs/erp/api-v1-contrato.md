@@ -21,7 +21,7 @@ navegador ──(sesión de colaboradora)──▶ src/server/erp/*.ts (createSe
 export type Scope =
   | "salud:leer" | "clientes:buscar" | "clientes:leer" | "clientes:historial" | "listas:leer"
   | "precios:leer" | "catalogo:leer" | "existencias:leer" | "posiciones:leer"
-  | "logotipos:leer" | "sucursales:leer" | "hilos:leer" | "flete:autorizar";
+  | "logotipos:leer" | "logotipos:imagen" | "sucursales:leer" | "hilos:leer" | "flete:autorizar";
 export type RegistroDeLlave = {
   id: string; nombre: string; scopes: Scope[]; sucursales: string[]; // [] = todas
   creada: string; expira: string; revocada: boolean; rpm: number;
@@ -55,3 +55,30 @@ export type Ruta = { plantilla: string; scope: Scope; ttlMs: number; manejar(ctx
 | `GET /sucursales` | sucursales:leer | `spu_pvCatSucursal_Lkp` sin `PassOrig` | idem |
 | `GET /hilos` | hilos:leer | `pvcatcolor` activos (clave, nombre, RGB) | idem |
 | posiciones, logotipos, historial, flete | (existentes) | SP actuales de la lista blanca | router (alias) |
+
+## 2026-10-08 · `POST /logotipos/imagen` — la imagen del logotipo al servicio PHP del ERP
+
+Única ruta que escribe (Diego 2026-10-08). Destino: `http://172.16.0.17/ServiciosPHP/SolicitudLogotipos.php`,
+red interna: **sólo el bridge lo alcanza** (VPN/túnel), nunca Vercel directo. Módulo `bridge/logotipos-imagen.ts`.
+
+| | |
+|---|---|
+| Scope | `logotipos:imagen` (llave aparte; la sucursal del cuerpo debe ser de la llave → si no, 403 `sucursal_ajena`) |
+| Cuerpo | `{ cve_sucursal, cve_logo, jpg }` — `jpg` en base64 (acepta `data:image/jpeg;base64,`); objeto estricto |
+| Validación | JPG real (SOI `FF D8 FF` + EOI `FF D9`), ≤ 2 MB (413 si excede), `cve_logo` = serie + número `^[A-Z]{1,6}[0-9]{1,9}$` (≤ 15, p. ej. `PB370`) |
+| Reenvío | `POST multipart/form-data`, campos EXACTOS del ERP de escritorio en el alta (`GuardaImagen`, NT-ventas `AccionesLogotipos.cs:132-163`, llamado en `:2081`): `fileToUpload` = bytes con nombre `<cve_logo>.jpg` (`:151`), `Sucursal` = sucursal que captura (`:155/:160`), `sucursalLogo` = `""` (`:156/:161`, sólo lleva valor en recodificación), `NombreLogo` = `<cve_logo>` (`:157/:162`), `logosOriginal` = `""` (`:158/:163`) |
+| Éxito | cualquier 2xx del PHP (`resp.IsSuccessStatusCode`, `:168`); el cuerpo no se interpreta. No 2xx → 502 `imagen_rechazada`; red/tiempo (20 s) → 503 `imagenes_no_disponible` |
+| Respuesta | `{ datos: { simulado, servicio, archivo, rutaEnElErp: "<suc>\<cve_logo>.jpg", campos, bytes, sha256, status }, origen: "simulado" \| "vivo", al }` |
+| Entorno | `ERP_LOGOTIPOS_URL` (por omisión la de arriba); `ERP_LOGOTIPOS_SIMULAR` — **simulado salvo que valga `0`**: valida y devuelve lo que habría mandado sin tocar el PHP. Con el bridge en modo simulado, siempre simulado. Apagarlo requiere orden de Diego. |
+
+Alcance verificado 2026-10-08 desde la PC del bridge (sólo `HEAD`/`GET`, ningún POST): `200 OK`, cuerpo
+vacío, `Server: Microsoft-IIS/10.0`, `X-Powered-By: PHP/8.2.8`. El `GET` no pide autenticación; si el POST
+la pide, no se sabe (Sistemas).
+
+**Quién la llama.** `src/server/erp/imagen-logotipo.server.ts` (`imagenesDespuesDelSp`), DESPUÉS de que
+`Usp_InsPedidoPv` conteste: `asignarClaves` (`src/lib/alta-nt/imagen-al-servicio.ts`) liga cada `ref_logo`
+con su `cve_logo` — con el mapa del SP, o con un solo logo nuevo y una sola clave; con 2+ logos sin mapa
+completo queda **Pendiente «sistemas»** y no se adivina —, y `subirImagenes` manda cada JPG elegido
+(`arteAlNtDe` → `imagenParaElNTDesde`) con dos intentos. Lo que no entra se avisa en pantalla: «El logotipo
+PB370 quedó dado de alta sin imagen; vuelve a mandarla». «Simular envío» enseña el paso (`envio.imagenes`).
+Evals: `reglas-bridge-imagen-logotipo.ts`, `reglas-imagen-despues-del-sp.ts`.

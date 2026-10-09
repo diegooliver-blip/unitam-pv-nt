@@ -9,6 +9,11 @@ import type { JsonPedidoPv, TipoDePendiente } from "@/lib/erp/pedido-pv/tipos";
 import { bordadosDeRenglon, type Eleccion, type Encabezado, type Partida } from "@/lib/calculo";
 import type { TipoLogotipo } from "@/lib/logo-compilador";
 import { arteAlNtDe } from "@/lib/imagen-al-nt";
+import {
+  pasoDeImagen,
+  pendienteSinMapa,
+  type PasoDeImagen,
+} from "@/lib/alta-nt/imagen-al-servicio";
 import { esMostrador } from "@/lib/sat";
 import { armarPedidoNT, llaveDeLogo, type ClavesDeLogo } from "@/lib/erp/pedido-nt/armar";
 import type { PedidoNT } from "@/lib/erp/pedido-nt/contrato";
@@ -65,6 +70,9 @@ export type EnvioPedidoPv = {
   /** Los mismos, agrupados por de quién dependen (`TipoDePendiente`). */
   porTipo: Record<TipoDePendiente, string[]>;
   json: JsonPedidoPv;
+  /** Después del SP: la imagen de cada logotipo nuevo al servicio PHP del ERP
+   *  (Diego 2026-10-08, `alta-nt/imagen-al-servicio.ts`). */
+  imagenes: PasoDeImagen[];
 };
 
 export const NOTA_ANTERIOR =
@@ -220,15 +228,32 @@ export function envioPedidoPvDelPlan(e: EntradaDelPlan): EnvioPedidoPv {
         "simulación sin consulta al ERP: no se conoce la existencia de ALM PT (cant_almpt)",
     },
   );
+  /* Con 2+ logos nuevos, el SP aún no devuelve el mapa ref_logo→cve_logo:
+   * pendiente de Sistemas (no bloquea el JSON; bloquea nombrar las imágenes). */
+  const pendientesTodos =
+    r.json.pvcatlogotipos.length > 1
+      ? [...r.pendientes, pendienteSinMapa(r.json.pvcatlogotipos.length)]
+      : r.pendientes;
+  const imagenes = r.json.pvcatlogotipos.map((l, i) =>
+    pasoDeImagen(
+      {
+        logotipo: e.altas[i]?.logotipo ?? `logotipo nuevo ${i + 1}`,
+        ref_logo: l.ref_logo,
+        imagen: e.altas[i]?.imagenAlNt ?? "Así lo dejamos",
+      },
+      SUCURSAL_DEL_ENVIO,
+    ),
+  );
   return {
     sp: "Usp_InsPedidoPv",
     listoParaEnviar: r.listoParaEnviar,
-    pendientes: r.pendientes.map(pendienteEnClaro),
+    imagenes,
+    pendientes: pendientesTodos.map(pendienteEnClaro),
     porTipo: {
-      captura: r.pendientes.filter((p) => p.tipo === "captura").map(pendienteEnClaro),
-      plataforma: r.pendientes.filter((p) => p.tipo === "plataforma").map(pendienteEnClaro),
-      sistemas: r.pendientes.filter((p) => p.tipo === "sistemas").map(pendienteEnClaro),
-      erp: r.pendientes.filter((p) => p.tipo === "erp").map(pendienteEnClaro),
+      captura: pendientesTodos.filter((p) => p.tipo === "captura").map(pendienteEnClaro),
+      plataforma: pendientesTodos.filter((p) => p.tipo === "plataforma").map(pendienteEnClaro),
+      sistemas: pendientesTodos.filter((p) => p.tipo === "sistemas").map(pendienteEnClaro),
+      erp: pendientesTodos.filter((p) => p.tipo === "erp").map(pendienteEnClaro),
     },
     json: r.json,
   };

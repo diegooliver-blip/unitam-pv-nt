@@ -108,7 +108,8 @@ export function crearServidor(
       crudo.startsWith(`${PREFIJO_V1}/`) ||
       crudo.startsWith(`${PREFIJO_V1}?`)
     ) {
-      if (req.method !== "GET") {
+      /* GET, y POST sólo para la imagen del logotipo (api-v1 decide por ruta). */
+      if (req.method !== "GET" && req.method !== "POST") {
         enviar({
           status: 405,
           cuerpo: {

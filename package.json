@@ -49,6 +49,8 @@
     "datos:probar:aro": "tsx evals/datos/reglas-aro-posicion.ts",
     "datos:probar:precios": "tsx evals/datos/reglas-precios-mantenimiento.ts",
     "datos:probar:bridge-v1": "tsx evals/datos/reglas-bridge-v1.ts",
+    "datos:probar:bridge-imagen": "tsx evals/datos/reglas-bridge-imagen-logotipo.ts",
+    "datos:probar:imagen-despues-del-sp": "tsx evals/datos/reglas-imagen-despues-del-sp.ts",
     "datos:probar:llaves": "tsx evals/datos/reglas-bridge-llaves.ts",
     "datos:probar:proxy": "tsx evals/datos/reglas-erp-proxy.ts",
     "datos:probar:precio-vivo": "tsx evals/datos/reglas-precio-vivo.ts",
