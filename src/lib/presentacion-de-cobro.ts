@@ -72,7 +72,7 @@ export type RenglonDePrenda = {
   importe: number;
   claveInterna: string;
   bordados: LineaDeBordado[];
-  /** Recorte de manga, express: lo que `cargosDe` cobra a la partida. */
+  /** Recorte de manga (gratis) y pedido Fast: lo que `cargosDe` anota a la partida. */
   cargos: { texto: string; importe: number; demo: boolean }[];
 };
 

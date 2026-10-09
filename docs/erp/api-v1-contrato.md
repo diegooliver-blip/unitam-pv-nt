@@ -2,13 +2,20 @@
 
 Orden de Diego (2026-10-07): todo dato del ERP sale del SQL en vivo por APIs con API keys.
 Decisiones de Diego: **túnel seguro** (tablet → función de servidor en Vercel, que guarda la key →
-Cloudflare Tunnel saliente → bridge en una PC de UNITAM → SQL), **login obligatorio** de las
-colaboradoras, y **SELECT parametrizados desde el bridge, sin crear SPs** ni escribir en la base.
+Cloudflare Tunnel saliente → bridge en una PC de UNITAM → SQL) y **SELECT parametrizados desde
+el bridge, sin crear SPs** ni escribir en la base.
+
+**Sin inicio de sesión** (Diego lo revirtió el 2026-10-07: «No creo que sea necesario integrar el
+inicio de sesión, quítalo»). No hay `/entrar`, ni botón «Salir», ni cookie de sesión. Quién atiende
+y dónde se escribe está fijo en `src/lib/erp/hardcodes.ts`: agente **JBARRIOS**
+(`AGENTE_FIJO`, también `qgenera`) en la sucursal **PRUEBAS** (`SUCURSAL_DEL_ENVIO`); las
+existencias, el artículo y demás consultas salen de **NORTE** (`SUCURSAL_DE_CONSULTA`). La
+API key (scopes + sucursales de la llave) es la única credencial, y vive sólo en el servidor.
 
 ## Capas
 
 ```
-navegador ──(sesión de colaboradora)──▶ src/server/erp/*.ts (createServerFn + contextoDePlataforma)
+navegador ──(sin sesión; JBARRIOS/PRUEBAS fijos)──▶ src/server/erp/*.ts (createServerFn + contextoDePlataforma)
           ──(Authorization: Bearer unt_…, ERP_API_URL/ERP_API_KEY sólo en servidor)──▶
           Cloudflare Tunnel ──▶ bridge/servidor.ts  /api/v1/*  ──▶ SQL (solo lectura)
 ```

@@ -246,7 +246,7 @@ export function CarritoHoja({
                           )}
                           {p.express && (
                             <p className="mt-1 text-[11px] font-semibold text-warning-foreground">
-                              Express
+                              Pedido Fast
                             </p>
                           )}
                           <InterruptorBordado

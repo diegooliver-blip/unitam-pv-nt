@@ -295,7 +295,7 @@ async function correr(): Promise<void> {
   const plano = JSON.stringify(secciones);
   for (const [que, aguja] of [
     ["el recorte de manga, anotado sin costo (Diego 2026-10-08)", "Recorte de manga"],
-    ["el express, anotado sin costo (Diego 2026-10-08)", "Bordado express · sin costo por ahora"],
+    ["el pedido Fast, anotado sin costo (Diego 2026-10-08)", "Pedido Fast · sin costo por ahora"],
     ["la huella del simulador que no existe", SIN_SIMULADOR],
     ["la constancia NOM-151 que nadie selló", SIN_CONSTANCIA],
     ["el peso del pedido, que no se estima", "No existe peso por SKU"],

@@ -12,8 +12,8 @@ import { ofreceRecorteDeManga } from "@/lib/manga-de-la-prenda";
  * escriben EL MISMO par de campos del renglón —`manga` y `recorte`— y con la
  * MISMA pregunta de a qué prenda se le ofrece: `ofreceRecorteDeManga`
  * (`manga-de-la-prenda.ts`: manga larga por campo o descripción, y el ERP la
- * deja cortar). El cargo sale de `costoRecorteDe` (`calculo.ts`,
- * CARGO_RECORTE_MANGA × piezas), que es DEMO y se marca así.
+ * deja cortar). El recorte es gratis: `costoRecorteDe` (`calculo.ts`) da $0
+ * siempre (Diego 2026-10-08).
  *
  * La prenda se busca en el catálogo oficial POR MODELO, no con lo que traiga la
  * partida: así el servidor, que no cree el `recorte` de la solicitud, contesta

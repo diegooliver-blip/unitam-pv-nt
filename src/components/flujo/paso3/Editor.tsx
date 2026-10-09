@@ -2156,7 +2156,7 @@ export function Editor({
                           <span>
                             <span className="flex items-center gap-1.5 text-xs font-bold text-foreground">
                               <Zap className="size-3.5 text-warning" />
-                              Producción prioritaria · {SIN_COSTO_POR_AHORA}
+                              Pedido Fast · {SIN_COSTO_POR_AHORA}
                             </span>
                             <span className="block text-[11px] leading-snug text-muted-foreground">
                               Una vez por partida. Da prioridad en el taller; no promete un plazo.

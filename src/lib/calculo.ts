@@ -33,13 +33,16 @@ import {
   type TextoBordado,
 } from "@/lib/bordado";
 
-/** Recorte de manga larga a corta: mano de obra por pieza. Monto DEMO que
- *  YA NO SE COBRA (Diego 2026-10-08): queda sólo como referencia. */
-export const CARGO_RECORTE_MANGA = 120;
+/** Recorte de manga larga a corta: GRATIS SIEMPRE (Diego 2026-10-08, «el corte
+ *  de manga es gratis, no lleva costo NUNCA»). No es un monto pendiente de
+ *  artículo en el ERP: es $0 fijo. Se anota para producción y no suma. */
+export const CARGO_RECORTE_MANGA = 0;
+export const SIN_COSTO = "sin costo";
 
-/** Diego 2026-10-08: el express y el recorte de manga salen del cobro hasta que
- *  exista su artículo en el ERP. Siguen siendo DATO del pedido (producción los
- *  lee), pero su monto es $0 y no entra a subtotal ni total. */
+/** Diego 2026-10-08: el pedido Fast (bandera `express` de la partida, Super
+ *  Fast del NT) sale del cobro hasta que exista su artículo en el ERP. Sigue
+ *  siendo DATO del pedido (producción lo lee), pero su monto es $0 y no entra
+ *  a subtotal ni total. */
 export const CARGOS_SIN_COBRO = true;
 export const SIN_COSTO_POR_AHORA = "sin costo por ahora";
 
@@ -373,9 +376,10 @@ export function costoBordadoDe(p: Partida): number {
   );
 }
 
-export function costoRecorteDe(p: Partida): number {
-  if (CARGOS_SIN_COBRO) return 0;
-  return p.renglones.reduce((a, r) => a + (r.recorte ? CARGO_RECORTE_MANGA * r.cantidad : 0), 0);
+/** Siempre $0: el recorte de manga es gratis (Diego 2026-10-08). Se conserva
+ *  la función porque el resumen y el pedido al ERP la leen. */
+export function costoRecorteDe(_p: Partida): number {
+  return CARGO_RECORTE_MANGA;
 }
 
 /** Cargos derivados, nunca guardados como bandera: una vez por partida.
@@ -387,23 +391,20 @@ export function costoRecorteDe(p: Partida): number {
 export function cargosDe(p: Partida): { concepto: string; monto: number; demo: boolean }[] {
   const out: { concepto: string; monto: number; demo: boolean }[] = [];
   const piezas = p.renglones.reduce((a, r) => a + (r.recorte ? r.cantidad : 0), 0);
-  /* Diego 2026-10-08: express y recorte se anotan para producción con monto $0
-   * y la leyenda «sin costo por ahora»; no hay artículo en el ERP que cobrarles. */
+  /* Diego 2026-10-08: el recorte de manga es gratis SIEMPRE (monto $0 fijo,
+   * «sin costo»); el pedido Fast se anota con $0 y «sin costo por ahora»
+   * hasta que exista su artículo en el ERP. Los dos viajan a producción. */
   if (piezas > 0)
-    out.push(
-      CARGOS_SIN_COBRO
-        ? {
-            concepto: `Recorte de manga (${piezas} pzas) · ${SIN_COSTO_POR_AHORA}`,
-            monto: 0,
-            demo: false,
-          }
-        : { concepto: `Recorte de manga (${piezas} pzas)`, monto: costoRecorteDe(p), demo: true },
-    );
+    out.push({
+      concepto: `Recorte de manga (${piezas} pzas) · ${SIN_COSTO}`,
+      monto: 0,
+      demo: false,
+    });
   if (p.express)
     out.push(
       CARGOS_SIN_COBRO
-        ? { concepto: `Bordado express · ${SIN_COSTO_POR_AHORA}`, monto: 0, demo: false }
-        : { concepto: "Bordado express", monto: CARGO_EXPRESS, demo: true },
+        ? { concepto: `Pedido Fast · ${SIN_COSTO_POR_AHORA}`, monto: 0, demo: false }
+        : { concepto: "Pedido Fast", monto: CARGO_EXPRESS, demo: true },
     );
   return out;
 }

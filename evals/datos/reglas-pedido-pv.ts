@@ -317,7 +317,7 @@ console.log("\n— 4. Express: sin SKU real en el ERP, pendiente; la suma cuadra
     "el express sigue siendo dato de la partida, con monto $0 y su leyenda",
     cargosDe(partida(false, true)).some(
       (c) =>
-        /express/i.test(c.concepto) && c.monto === 0 && c.concepto.includes(SIN_COSTO_POR_AHORA),
+        /Pedido Fast/.test(c.concepto) && c.monto === 0 && c.concepto.includes(SIN_COSTO_POR_AHORA),
     ),
   );
   comprobar(

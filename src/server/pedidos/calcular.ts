@@ -233,7 +233,7 @@ export function calcularPedido(
     );
   if (partidas.some((p) => p.express || p.renglones.some((r) => r.recorte)))
     avisos.push(
-      "El express y el recorte de manga se anotan para producción, sin costo por ahora (no hay artículo en el ERP).",
+      "El recorte de manga es gratis y el pedido Fast va sin costo por ahora (no hay artículo en el ERP): los dos se anotan para producción.",
     );
 
   const montos: MontosCalculados = {

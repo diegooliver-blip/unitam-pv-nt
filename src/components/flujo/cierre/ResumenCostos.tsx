@@ -1,7 +1,6 @@
 import { PlanAlPuntoDeVenta } from "./PlanAlPuntoDeVenta";
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronUp } from "lucide-react";
-import { MarcaDemo } from "@/components/MarcaDemo";
 import { formatoMXN } from "@/lib/datos-reales";
 import { costoRecorteDe } from "@/lib/calculo";
 import type { Digitalizacion } from "@/lib/digitalizacion";
@@ -18,8 +17,9 @@ import { usePedido } from "@/lib/pedido-erp";
  * Ningún monto se calcula aquí. Todos salen de `calcularTotales` (vía
  * `usePedido().totales`), de la partida de digitalizaciones del motor
  * (`partidaDeDigitalizaciones`, la misma que imprime el PDF) y del costo de
- * recorte por partida (`costoRecorteDe`). «Otros cargos» es lo que queda del
- * renglón «Cargos» de `calcularTotales` (express, cintas) para que el desglose
+ * recorte por partida (`costoRecorteDe`, $0 siempre: el recorte es gratis,
+ * Diego 2026-10-08). «Otros cargos» es lo que queda del renglón «Cargos» de
+ * `calcularTotales` (pedido Fast, cintas) para que el desglose
  * siempre sume el subtotal que el cliente firma.
  *
  * Dos formas, un mismo contenido (CSS decide, `cierre-tela.css`):
@@ -52,13 +52,10 @@ export function ResumenCostos({ cargosDigi }: { cargosDigi: readonly Digitalizac
     return () => window.removeEventListener("keydown", alTeclear);
   }, [abierta]);
 
-  const renglones: { k: string; v: number; testid: string; demo?: boolean }[] = [
+  const renglones: { k: string; v: number; testid: string }[] = [
     { k: "Prendas", v: t.subtotalPrendas, testid: "resumen-prendas" },
     { k: "Bordados", v: t.subtotalBordados, testid: "resumen-bordado" },
     { k: "Digitalización (cargo único)", v: digi, testid: "resumen-digitalizaciones" },
-    ...(cortes > 0.004
-      ? [{ k: "Cortes de manga", v: cortes, testid: "resumen-cortes", demo: true }]
-      : []),
     ...(otros > 0.004 ? [{ k: "Otros cargos", v: otros, testid: "resumen-otros" }] : []),
     { k: "Subtotal", v: t.subtotal, testid: "resumen-subtotal" },
     { k: `IVA ${(t.tasaIva * 100).toFixed(0)} %`, v: t.iva, testid: "resumen-iva" },
@@ -107,10 +104,7 @@ export function ResumenCostos({ cargosDigi }: { cargosDigi: readonly Digitalizac
         <dl className="resumen-costos__desglose">
           {renglones.map((r) => (
             <div key={r.testid} data-testid={r.testid}>
-              <dt>
-                {r.k}
-                {r.demo && <MarcaDemo que="Recorte de manga" />}
-              </dt>
+              <dt>{r.k}</dt>
               <dd>
                 <Cifra valor={r.v} />
               </dd>

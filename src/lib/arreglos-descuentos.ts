@@ -3,9 +3,9 @@
  *
  * POR QUÉ EXISTE ESTE ARCHIVO Y QUÉ SE ROMPE SIN ÉL EN EL MOSTRADOR REAL.
  *
- * 1) EL PRECIO DEL ARREGLO NO EXISTE. La plataforma cobra $120 por recortar una
- *    manga (`CARGO_RECORTE_MANGA` en `calculo.ts`) y ese número está marcado
- *    DEMO. Fui a buscarle fuente al único módulo que podría tenerla y la
+ * 1) EL PRECIO DEL ARREGLO NO EXISTE. El recorte de manga es gratis por orden
+ *    de Diego (2026-10-08: `CARGO_RECORTE_MANGA` = 0 en `calculo.ts`); antes
+ *    tenía un monto DEMO de $120. Fui a buscarle fuente al único módulo que podría tenerla y la
  *    respuesta es más dura de lo esperado: el ERP **no le pone precio a ningún
  *    arreglo**. Su catálogo de arreglos guarda cuatro campos —código,
  *    descripción, operación y tiempo— y el tiempo son MINUTOS ESTÁNDAR, no
@@ -96,7 +96,8 @@ export type CatalogoArreglo = {
  *
  * Devuelve `null` siempre y a propósito: si algún día aparece la tarifa real,
  * se cambia AQUÍ y con su fuente citada, no en una constante suelta. Mientras
- * tanto los $120 de `CARGO_RECORTE_MANGA` siguen siendo DEMO. */
+ * tanto el recorte de manga va gratis (`CARGO_RECORTE_MANGA` = 0, Diego
+ * 2026-10-08). */
 export function precioArregloDelErp(_tipo: TipoArreglo): number | null {
   return null;
 }

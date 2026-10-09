@@ -20,15 +20,16 @@ tiene dos tasas (16 % y 8 % en región fronteriza), pero ya no deciden el cobro.
 
 No son banderas guardadas: se derivan del pedido cada vez.
 
-- **Recorte de manga** larga a corta: mano de obra por pieza.
+- **Recorte de manga** larga a corta: gratis siempre, sin costo (Diego
+  2026-10-08). Se anota para producción y nunca suma al total.
 - **Digitalización**: una vez por logotipo + técnica + tamaño en todo el
   pedido, no por prenda. La generan un arte nuevo del cliente o un cambio de
   técnica de un logotipo (también bordado → estampado). Un cambio de tamaño de
   un logotipo del catálogo se confirma con Diseño y no suma mientras tanto. El
   monto es el del artículo de la técnica en la lista oficial, más IVA; el
   cierre lo enseña en su propia partida «Digitalizaciones».
-- **Bordado express**: cargo por partida. El monto está acordado con el negocio
-  pero no aparece en la lista oficial, así que va declarado como pendiente.
+- **Pedido Fast**: se marca por partida y se anota para producción, sin costo
+  por ahora: no existe su artículo en el ERP, así que no suma al total.
 
 ## Ningún monto lo calcula el chat
 

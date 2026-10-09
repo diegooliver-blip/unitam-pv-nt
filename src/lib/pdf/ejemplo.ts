@@ -7,7 +7,7 @@
  * distintos, que es la forma más cara de tener una suite verde y un defecto
  * vivo. Nada de `src/` lo importa, así que no entra en el paquete de la app.
  *
- * QUÉ TIENE DE PARTICULAR. Trae recorte de manga y express (dos cargos DEMO),
+ * QUÉ TIENE DE PARTICULAR. Trae recorte de manga (gratis) y pedido Fast (dos cargos en $0),
  * arte del cliente que pasó por el compilador, una ficha con pendientes y una
  * evidencia sin simulador ni constancia NOM-151. Es un pedido que SÍ tiene
  * cosas que declarar: si el PDF sale sin marcas, el generador miente.

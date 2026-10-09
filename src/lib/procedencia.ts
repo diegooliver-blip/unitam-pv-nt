@@ -331,18 +331,18 @@ export const CENSO: readonly DatoDeNegocio[] = [
     bloquea: "El catálogo real es PENDIENTE",
   },
   {
-    dato: "Cargo express $140",
+    dato: "Cargo del pedido Fast $140 (hoy $0, sin artículo en el ERP)",
     donde: "src/lib/bordado.ts",
     estado: "DEMO",
     fuente: "",
     bloquea: "Es dinero, y no tiene fuente documentada",
   },
   {
-    dato: "Recorte de manga $120 por pieza",
+    dato: "Recorte de manga gratis ($0 siempre)",
     donde: "src/lib/calculo.ts",
-    estado: "DEMO",
-    fuente: "",
-    bloquea: "Es dinero, y no tiene fuente documentada",
+    estado: "REAL",
+    fuente: "Diego, 2026-10-08 · «el corte de manga es gratis, no lleva costo NUNCA»",
+    bloquea: "",
   },
   {
     dato: "Expedientes de cliente completos",

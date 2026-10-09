@@ -361,7 +361,7 @@ export type Accion =
   | { tipo: "lista"; lista: Lista }
   /** Manga pedida y, si aplica, el recorte con su mano de obra. */
   | { tipo: "manga"; partidaId: string; manga: "Corta" | "Larga" | "Original"; recorte: boolean }
-  /** Marca o quita el bordado express de una partida. */
+  /** Marca o quita el pedido Fast (bandera `express`) de una partida. */
   | { tipo: "express"; partidaId: string; activo: boolean }
   /** Ofrece las posiciones que hoy tienen bordado, para tocar la que sale. */
   | { tipo: "quitarLogo" }

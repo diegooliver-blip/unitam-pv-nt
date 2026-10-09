@@ -46,7 +46,7 @@ import {
 } from "@/lib/erp/restricciones-catalogo";
 import { descripcionBreve, nombreDeFamilia } from "@/lib/descripcion-breve";
 import { useCarretes } from "./useCarretes";
-import { SIN_COSTO_POR_AHORA } from "@/lib/calculo";
+import { SIN_COSTO } from "@/lib/calculo";
 import { piezasDe, usePedido, type Manga, type RenglonTalla } from "@/lib/pedido-erp";
 
 const ORDEN = new Map<string, number>(TALLAS.map((t) => [t.codigo as string, t.orden]));
@@ -1014,7 +1014,7 @@ function FichaPrenda({
                             {m === "Corta" && (
                               <span className="inline-flex items-center gap-1 text-[10px] font-bold text-warning-foreground">
                                 <Scissors className="size-3" />
-                                {SIN_COSTO_POR_AHORA}
+                                {SIN_COSTO}
                               </span>
                             )}
                           </div>

@@ -103,9 +103,9 @@ Cada renglón de talla lleva su propio juego de logotipos. Es lo que permite 5
 polos M con IMSS, PEMEX y TELCEL y 8 XL del mismo modelo con Alpura, CFE y
 Telmex, sin duplicar la prenda.
 
-## PENDIENTE DE UNITAM · plazo del bordado express
+## PENDIENTE DE UNITAM · plazo del pedido Fast
 
-El cargo express existe y está cotizado, pero el plazo comprometido (24 h, 48 h)
+El pedido Fast existe (sin costo por ahora), pero el plazo comprometido (24 h, 48 h)
 no está confirmado por el negocio. RENO no promete tiempos.`,
   logo: `# Logotipos
 
@@ -188,22 +188,23 @@ La lista oficial da topes de tramo, no un precio por talla. Ver \`tallas.md\`.
 
 ## IVA
 
-No es 16 % fijo. Hay dos tasas reales: 16 % nacional y 8 % en región fronteriza.
-Depende de la sucursal de la tablet.
+16 % fijo para todas las sucursales desde el 2026-10-06 (orden de Diego). El ERP
+tiene dos tasas (16 % y 8 % en región fronteriza), pero ya no deciden el cobro.
 
 ## Cargos derivados
 
 No son banderas guardadas: se derivan del pedido cada vez.
 
-- **Recorte de manga** larga a corta: mano de obra por pieza.
+- **Recorte de manga** larga a corta: gratis siempre, sin costo (Diego
+  2026-10-08). Se anota para producción y nunca suma al total.
 - **Digitalización**: una vez por logotipo + técnica + tamaño en todo el
   pedido, no por prenda. La generan un arte nuevo del cliente o un cambio de
   técnica de un logotipo (también bordado → estampado). Un cambio de tamaño de
   un logotipo del catálogo se confirma con Diseño y no suma mientras tanto. El
   monto es el del artículo de la técnica en la lista oficial, más IVA; el
   cierre lo enseña en su propia partida «Digitalizaciones».
-- **Bordado express**: cargo por partida. El monto está acordado con el negocio
-  pero no aparece en la lista oficial, así que va declarado como pendiente.
+- **Pedido Fast**: se marca por partida y se anota para producción, sin costo
+  por ahora: no existe su artículo en el ERP, así que no suma al total.
 
 ## Ningún monto lo calcula el chat
 
@@ -302,7 +303,8 @@ otro de ahí para arriba. Así lo cobra el ERP. No es un recargo de la tienda.
 Se derivan del pedido, no son banderas que alguien active a mano:
 digitalización (una vez por logotipo + técnica + tamaño en todo el pedido: arte
 nuevo o cambio de técnica, incluido bordado → estampado; un cambio de tamaño lo
-confirma Diseño), recorte de manga (por pieza) y bordado express (por partida).
+confirma Diseño). El recorte de manga es gratis siempre y el pedido Fast (por
+partida) va sin costo por ahora: los dos se anotan para producción y no suman.
 Si preguntan por qué se cobra una digitalización, se dice el motivo que trae el
 pedido para ese logotipo, con su clave y su monto. Los montos exactos los da el sistema;
 no se citan de memoria.

@@ -173,7 +173,7 @@ test.describe("El aviso del express", () => {
     await expect(page.getByTestId(/^quitar-pieza-/)).toHaveCount(1);
 
     /* Y se dice, tras simularlo, que quitarla SÍ lo regresa al express. */
-    await expect(page.getByTestId("que-quitar")).toContainText(/vuelve a ser express/i);
+    await expect(page.getByTestId("que-quitar")).toContainText(/vuelve a ser Fast/i);
 
     /* Lo que diría el NT, reconstruido, para poder cotejarlo. */
     await expect(page.getByTestId("mensaje-del-erp")).toContainText("Contiene Manga Corta");
@@ -225,7 +225,7 @@ test.describe("El aviso del express", () => {
     await expect(raiz).toHaveAttribute("data-aplica", "si");
     const aviso = page.getByTestId("aviso-hora-de-corte");
     await expect(aviso).toBeVisible();
-    await expect(aviso).toContainText(/no tumba el express/i);
+    await expect(aviso).toContainText(/no tumba el pedido Fast/i);
     /* No está entre las causas que lo tumban. */
     await expect(page.getByTestId("causa-paso-la-hora-de-corte")).toHaveCount(0);
     await capturar(page, info, "5-express-fuera-de-hora");

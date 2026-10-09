@@ -384,12 +384,31 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
 
 - **2026-10-08 · Descripción y tela de muestra del logotipo nuevo en el paso 3.** En «Logotipos de este pedido», cada arte del cliente lleva «Descripción del logotipo» (prellenada con el nombre del cliente en mayúsculas, ≤ 60, editable; `Eleccion.descripcion`) y «Tela de muestra» con buscador sobre `Spu_SolLogObtineTelaMuestra` del tipo de logotipo. Se sugiere la tela que comparte clave con la de la prenda (viTelasArticulo), luego el artículo de la prenda, luego el mismo tejido; marcada «sugerida — confirma» y sólo viaja confirmada (`arte.telaMuestra` → `EntradaDelAlta.tela`). Sin coincidencia queda vacía. No agrega toques a los 6 intocables. `src/lib/erp/sugerir-tela-de-muestra.ts`, `paso3/DatosDelAltaNt.tsx`.
 
-- **2026-10-08 · Express y recorte de manga sin cobro hasta que exista artículo en el ERP.** No
-  existen como artículo en el ERP y su precio era demo: `cargosDe` (`src/lib/calculo.ts`) los
+- **2026-10-08 · Express (pedido Fast) sin cobro hasta que exista artículo en el ERP.** No
+  existe como artículo en el ERP y su precio era demo: `cargosDe` (`src/lib/calculo.ts`) lo
   sigue anotando como DATO del pedido para producción, con monto $0 y la leyenda «sin costo por
-  ahora» (`SIN_COSTO_POR_AHORA`, `CARGOS_SIN_COBRO`); no entran a subtotal ni total en la tablet,
+  ahora» (`SIN_COSTO_POR_AHORA`, `CARGOS_SIN_COBRO`); no entra a subtotal ni total en la tablet,
   el servidor, el cierre, el PDF ni Reno, y el armado al NT ya no genera su pendiente
-  `pvpedmod.cargo`. La digitalización SÍ se sigue cobrando.
+  `pvpedmod.cargo`. La digitalización SÍ se sigue cobrando. (El recorte de manga estaba aquí;
+  desde la entrada siguiente es gratis para siempre, no «por ahora».)
+
+- **2026-10-08 · Tres órdenes de Diego: sin login en el contrato, «pedido Fast» y recorte
+  gratis.**
+  1. **Sin inicio de sesión** también en `docs/erp/api-v1-contrato.md`: el «login obligatorio»
+     se quitó (Diego lo revirtió el 2026-10-07). Agente JBARRIOS en la sucursal PRUEBAS fijos
+     (`src/lib/erp/hardcodes.ts`), existencias de NORTE.
+  2. **El pedido express se llama «pedido Fast».** Todo texto visible para la colaboradora o el
+     cliente dice «pedido Fast»/«Fast» (paso 3 «Pedido Fast · sin costo por ahora», carrito,
+     aviso del Super Fast, concepto del cargo en cierre y PDF, Reno y sus guías). Los
+     identificadores de código, testids y claves de datos (`Partida.express`,
+     `aviso-del-express`, acción `express` de Reno) se quedan igual a propósito, y lo del ERP
+     «SuperFast» (`super-fast.ts`, `marca-super-fast.ts`, contador «SuperFast») no cambia. El
+     cobro del Fast sigue igual: $0 hasta que exista artículo en el ERP.
+  3. **El corte/recorte de manga es gratis, NUNCA lleva costo.** `CARGO_RECORTE_MANGA` = 0 y
+     `costoRecorteDe` = 0 fijos (`src/lib/calculo.ts`), el concepto dice «Recorte de manga (N
+     pzas) · sin costo» (`SIN_COSTO`), sin «por ahora», sin «hasta que exista artículo» y sin
+     `<MarcaDemo>` en el resumen del cierre; `procedencia.ts` lo censa como REAL (orden de
+     Diego). Reno (`precios-y-cargos.md`, `objeciones-y-dinero.md`) dice «gratis siempre».
 
 - **2026-10-08 · Los datos del alta del logotipo nuevo se capturan también en el cierre.** La
   descripción sugerida (nombre del cliente en mayúsculas) se GUARDA en `Eleccion.descripcion` de

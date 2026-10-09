@@ -102,9 +102,9 @@ export function AvisoDelExpress({
       className="space-y-3 rounded-3xl border border-border bg-card p-4"
     >
       <header className="space-y-1">
-        <Rotulo>Pedido express · Super Fast</Rotulo>
+        <Rotulo>Pedido Fast · Super Fast</Rotulo>
         <Titulo>
-          {v.aplica ? "Este pedido sí entra al express" : "Este pedido no entra al express"}
+          {v.aplica ? "Este pedido sí entra al pedido Fast" : "Este pedido no entra al pedido Fast"}
         </Titulo>
       </header>
 
@@ -112,7 +112,7 @@ export function AvisoDelExpress({
       <div className="flex flex-wrap gap-3">
         <Luz
           testid="luz-aplica"
-          rotulo="¿Aplica el express?"
+          rotulo="¿Aplica el pedido Fast?"
           estado={v.aplica ? "si" : "no"}
           texto={v.aplica ? "Sí aplica" : "No aplica"}
           detalle={
@@ -150,11 +150,10 @@ export function AvisoDelExpress({
       {v.bloqueaGuardado && (
         <Renglon testid="bloquea-guardado">
           <p className="text-[13px] leading-snug font-bold text-foreground">
-            Marcado como express, este pedido ni siquiera se puede guardar: el NT lo rechaza al
-            grabar.
+            Marcado como Fast, este pedido ni siquiera se puede guardar: el NT lo rechaza al grabar.
           </p>
           <p className="mt-1 text-[12px] leading-snug text-muted-foreground">
-            Quita la marca de express o la de prendas dañadas antes de cerrar.
+            Quita la marca de Fast o la de prendas dañadas antes de cerrar.
           </p>
         </Renglon>
       )}
@@ -168,9 +167,9 @@ export function AvisoDelExpress({
           ))}
           <p data-testid="que-quitar" className="text-[13px] leading-snug text-foreground">
             {vuelveAlExpress
-              ? `Quita ${senaladas.size === 1 ? "esa prenda" : `esas ${senaladas.size} prendas`} y el pedido vuelve a ser express.`
+              ? `Quita ${senaladas.size === 1 ? "esa prenda" : `esas ${senaladas.size} prendas`} y el pedido vuelve a ser Fast.`
               : soloDePiezas
-                ? "Quitar las prendas señaladas no alcanza: sin ellas el pedido se queda sin bordado que entre al express."
+                ? "Quitar las prendas señaladas no alcanza: sin ellas el pedido se queda sin bordado que entre al pedido Fast."
                 : "Esto no se arregla quitando una prenda: hay algo del pedido completo que lo tumba."}
           </p>
         </div>
@@ -183,7 +182,7 @@ export function AvisoDelExpress({
           {faltan.map((c) => (
             <Hueco key={c.id} testid={`hueco-${c.id}`} titulo={c.que}>
               <p>
-                No es un rechazo: es un dato que todavía no llega del NT. El express se puede
+                No es un rechazo: es un dato que todavía no llega del NT. El pedido Fast se puede
                 ofrecer «por confirmar», no prometer.
               </p>
             </Hueco>
@@ -204,7 +203,7 @@ export function AvisoDelExpress({
             </p>
             <p className="mt-1 text-[12px] leading-snug text-foreground">{laHora.que}</p>
             <p className="mt-1 text-[12px] leading-snug text-muted-foreground">
-              Esto no tumba el express: el NT tampoco lo tumba.
+              Esto no tumba el pedido Fast: el NT tampoco lo tumba.
             </p>
           </div>
         </div>

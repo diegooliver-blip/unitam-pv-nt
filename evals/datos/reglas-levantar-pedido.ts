@@ -4,6 +4,8 @@ import { TEXTO_INICIAL } from "@/lib/bordado";
 import { guardarBorrador, leerBorrador, VERSION_BORRADOR } from "@/lib/borrador";
 import {
   cargosDe,
+  CARGO_RECORTE_MANGA,
+  SIN_COSTO,
   SIN_COSTO_POR_AHORA,
   calcularTotales,
   costoRecorteDe,
@@ -682,10 +684,16 @@ console.log("\n— «Cortar manga» en el resumen: mismo camino que el paso 2 �
 
   const todas = conCorteDeManga(larga, null, true);
   comprobar(
-    /* Diego 2026-10-08: el recorte se anota pero no se cobra (sin artículo en el ERP). */
-    "cortar todas: las 5 pzas quedan cortas y el recorte va sin costo por ahora",
-    costoRecorteDe(todas) === 0 &&
-      cargosDe(todas).some((c) => c.monto === 0 && c.concepto.includes(SIN_COSTO_POR_AHORA)) &&
+    /* Diego 2026-10-08: el recorte de manga es gratis SIEMPRE, no «por ahora». */
+    "cortar todas: las 5 pzas quedan cortas y el recorte va sin costo, siempre",
+    CARGO_RECORTE_MANGA === 0 &&
+      costoRecorteDe(todas) === 0 &&
+      cargosDe(todas).some(
+        (c) =>
+          c.monto === 0 &&
+          c.concepto.endsWith(`· ${SIN_COSTO}`) &&
+          !c.concepto.includes(SIN_COSTO_POR_AHORA),
+      ) &&
       todas.renglones.every((r) => r.manga === "Corta" && r.recorte),
     String(costoRecorteDe(todas)),
   );
