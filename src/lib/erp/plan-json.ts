@@ -122,7 +122,7 @@ export const esLogoNuevo = (e: Eleccion) => Boolean(e.arteDelCliente) && e.modo 
 export type LogoNuevoDelPedido = { llave: string; partida: Partida; eleccion: Eleccion };
 
 /** Los logotipos nuevos del pedido, en el ORDEN de las altas: el índice de
- *  esta lista es el `i` de `pvcatlogotipos[i]`. */
+ *  esta lista es el `i` de `logotipos[i]`. */
 export function logosNuevosDelPedido(partidas: readonly Partida[]): LogoNuevoDelPedido[] {
   const out: LogoNuevoDelPedido[] = [];
   const vistos = new Set<string>();
@@ -231,10 +231,10 @@ export function envioPedidoPvDelPlan(e: EntradaDelPlan): EnvioPedidoPv {
   /* Con 2+ logos nuevos, el SP aún no devuelve el mapa ref_logo→cve_logo:
    * pendiente de Sistemas (no bloquea el JSON; bloquea nombrar las imágenes). */
   const pendientesTodos =
-    r.json.pvcatlogotipos.length > 1
-      ? [...r.pendientes, pendienteSinMapa(r.json.pvcatlogotipos.length)]
+    r.json.logotipos.length > 1
+      ? [...r.pendientes, pendienteSinMapa(r.json.logotipos.length)]
       : r.pendientes;
-  const imagenes = r.json.pvcatlogotipos.map((l, i) =>
+  const imagenes = r.json.logotipos.map((l, i) =>
     pasoDeImagen(
       {
         logotipo: e.altas[i]?.logotipo ?? `logotipo nuevo ${i + 1}`,

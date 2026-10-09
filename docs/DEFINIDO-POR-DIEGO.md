@@ -490,3 +490,16 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   el reintento: «El logotipo PB370 quedó dado de alta sin imagen; vuelve a mandarla». La fachada
   `/logotipos/alta` de `PuertoHttp` no existe. `bridge/logotipos-imagen.ts`,
   `src/lib/alta-nt/imagen-al-servicio.ts`, `src/server/erp/imagen-logotipo.server.ts`.
+- **2026-10-09 · Estructura de salida del JSON del pedido (ejemplo de Diego en el chat).** Cinco
+  secciones, en este orden y con estas llaves: `general` (cve_sucursal, cve_cte, agente, qgenera) ·
+  `logotipos[]` (ref_logo … ITEMNMBR, `autorizacion {Celular, Correo}` como objeto, `hilos[]
+  {cve_color, num}` con `num` texto; ancho/alto texto) · `pedidoEnc` (mc, plazo, subtotal, iva, total,
+  id_direccion, cve_lp, cve_iva, monto_apartado, fechaent `yyyymmdd`, cve_entrega) ·
+  `PedidoPartidas[]` (clave, talla, cantidad, preciou, iva, total, cve_lp; total = cantidad × preciou
+  sin IVA, iva = total × 0.16 a 4 decimales) · `Pedlogos[]` (clave, cantidad, cve_lp, preciou, total,
+  iva, ref_logo, cve_posic, cve_linea, cve_sublinea, cve_logotipo, cve_gpo_gp = clase de la prenda).
+  `id_direccion` replica `spu_Pedidos_Ins_Upd:1342-1379` (BO/BC/DE/EC); `cve_iva` = «16» (IVA fijo).
+  Sin decisión: `cve_entrega` va `null` con pendiente (el NT no tiene plazo por omisión). Fuera de la
+  estructura (se avisa si el pedido los trae): domicilio, textos bordados y liga de la digitalización.
+  Las reglas de cada dato no cambian; sólo la forma. `src/lib/erp/pedido-pv/{tipos,armar}.ts`;
+  eval `reglas-pedido-pv.ts` (`MOSTRAR_JSON=1` imprime la salida).

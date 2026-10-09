@@ -19,7 +19,7 @@ import { DatosDelAltaNt } from "../paso3/DatosDelAltaNt";
 
 export type FaltaDelAlta = "descripcion" | "tela";
 
-const CAMPO_DEL_ALTA = /^pvcatlogotipos\[(\d+)\]\.(descripcion|cve_tipotela|ITEMNMBR) — /;
+const CAMPO_DEL_ALTA = /^logotipos\[(\d+)\]\.(descripcion|cve_tipotela|ITEMNMBR) — /;
 
 /** Separa, de los pendientes de captura del plan, los del alta de un logo
  *  nuevo (por índice de `pvcatlogotipos`) del resto. */

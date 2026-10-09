@@ -144,7 +144,10 @@ export const DigitPvZ = z.strictObject({
   logo: textoONull,
 });
 
-export const JsonPedidoPvZ = z.strictObject({
+/** Las secciones como las arman `logotipos.ts`, `encabezado.ts`,
+ *  `partidas.ts` y `textos-entrega.ts` (llaves de tabla del SP). Es la forma
+ *  INTERNA: `armar.ts` la traduce a la estructura de salida de abajo. */
+export const JsonInternoPvZ = z.strictObject({
   general: GeneralPvZ,
   pvcatlogotipos: z.array(LogotipoPvZ),
   pvpedidos: PvPedidosZ,
@@ -153,5 +156,85 @@ export const JsonPedidoPvZ = z.strictObject({
   pvPedKitLog: z.array(KitLogZ),
   pvpednombre: z.array(NombrePvZ),
   pvpeddigit: z.array(DigitPvZ),
+});
+export type JsonInternoPv = z.infer<typeof JsonInternoPvZ>;
+
+/* ── LA ESTRUCTURA DE SALIDA (Diego, 2026-10-09) ───────────────────────────
+ * El JSON de ejemplo que Diego pasó en el chat es el contrato: mismas llaves,
+ * mismo orden y mismos tipos (ancho/alto y hilos[].num como texto, Celular
+ * número, montos número). Secciones: general · logotipos[] · pedidoEnc ·
+ * PedidoPartidas[] · Pedlogos[]. Domicilio (pvpedobserv), textos bordados
+ * (pvpednombre) y liga de la digitalización (pvpeddigit) NO están en esa
+ * estructura: no viajan, y `armar.ts` lo avisa cuando el pedido los trae. */
+export const LogotipoSalidaZ = z.strictObject({
+  ref_logo: z.string().min(1).max(10),
+  descripcion: textoONull,
+  ancho: textoONull,
+  alto: textoONull,
+  tamano: textoONull,
+  cve_tamano: textoONull,
+  codigo_digit: textoONull,
+  cve_tipotela: textoONull,
+  num_hilos: numONull,
+  tipo_logo: textoONull,
+  ITEMNMBR: textoONull,
+  autorizacion: z.strictObject({ Celular: z.number(), Correo: texto }),
+  hilos: z.array(z.strictObject({ cve_color: z.string().max(5), num: z.string() })),
+});
+
+export const PedidoEncZ = z.strictObject({
+  mc: z.enum(["S", "N"]),
+  plazo: textoONull,
+  subtotal: z.number(),
+  iva: z.number(),
+  total: z.number(),
+  /** BO/BC/DE/EC: lo que el SP llama dirección es el tipo de pedido
+   *  (`idDireccionDelPedido`, entrega-domicilio.ts). */
+  id_direccion: z.enum(["BO", "BC", "DE", "EC"]),
+  cve_lp: textoONull,
+  cve_iva: z.string(),
+  monto_apartado: z.number(),
+  /** yyyymmdd. */
+  fechaent: z
+    .string()
+    .regex(/^\d{8}$/)
+    .nullable(),
+  cve_entrega: textoONull,
+});
+
+export const PartidaSalidaZ = z.strictObject({
+  clave: z.string().min(1).max(30),
+  talla: z.string().max(10),
+  cantidad: z.number().int().positive(),
+  preciou: numONull,
+  /** IVA del renglón a 4 decimales: cantidad × preciou × IVA_FIJO. */
+  iva: numONull,
+  /** cantidad × preciou, sin IVA. */
+  total: numONull,
+  cve_lp: texto,
+});
+
+export const PedlogoZ = z.strictObject({
+  clave: texto,
+  cantidad: z.number().int().positive(),
+  cve_lp: texto,
+  preciou: numONull,
+  total: numONull,
+  iva: numONull,
+  ref_logo: textoONull,
+  cve_posic: textoONull,
+  cve_linea: textoONull,
+  cve_sublinea: textoONull,
+  cve_logotipo: textoONull,
+  /** Clase de la prenda (IV00101.ITMCLSCD), p. ej. PT_CAMISA. */
+  cve_gpo_gp: textoONull,
+});
+
+export const JsonPedidoPvZ = z.strictObject({
+  general: GeneralPvZ,
+  logotipos: z.array(LogotipoSalidaZ),
+  pedidoEnc: PedidoEncZ,
+  PedidoPartidas: z.array(PartidaSalidaZ),
+  Pedlogos: z.array(PedlogoZ),
 });
 export type JsonPedidoPv = z.infer<typeof JsonPedidoPvZ>;

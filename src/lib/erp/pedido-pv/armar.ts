@@ -1,4 +1,9 @@
 import { cargosDe } from "@/lib/calculo";
+import { redondear4 } from "@/lib/centavos";
+import { PRENDAS } from "@/lib/catalogo-oficial";
+import { idDireccionDelPedido } from "@/lib/erp/entrega-domicilio";
+import { IVA_FIJO, SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
+import { motivoCveEntrega } from "@/lib/erp/plazos-de-entrega";
 import { partidasDelServidor } from "@/server/pedidos/calcular";
 import { seccionEncabezado } from "./encabezado";
 import { seccionLogotipos } from "./logotipos";
@@ -8,6 +13,7 @@ import {
   bloqueaElEnvio,
   JsonPedidoPvZ,
   type EntradaPedidoPv,
+  type JsonInternoPv,
   type JsonPedidoPv,
   type Pendiente,
   type TipoDePendiente,
@@ -80,7 +86,7 @@ export function armarPedidoPv(
   if (ex == null && extras.motivoSinExistencias)
     falta("pvpedmod.cant_almpt", extras.motivoSinExistencias, "erp");
 
-  const json: JsonPedidoPv = {
+  const json: JsonInternoPv = {
     general: logos.datos.general,
     pvcatlogotipos: logos.datos.pvcatlogotipos,
     pvpedidos: enc.datos,
@@ -162,16 +168,119 @@ export function armarPedidoPv(
       `Σ pvpedmod (${sumaMod}, de ellos ${sumaDigit} de digitalización) + Σ pvPedKitLog (${sumaKit}) + textos (${textos}) + cintas (${cintas}) + cargos sin SKU (${r2(sinSku)}) = ${suma}, y pvpedidos.subtotal es ${json.pvpedidos.subtotal}`,
     );
 
-  const z = JsonPedidoPvZ.safeParse(json);
+  /* ── A LA ESTRUCTURA DE SALIDA (Diego, 2026-10-09; tipos.ts) ─────────── */
+  const sol = registro.solicitud;
+  const fecha = sol.entrega.fechaEntrega.trim();
+  const fechaent = /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? fecha.replaceAll("-", "") : null;
+  if (!fechaent) falta("pedidoEnc.fechaent", "Sin fecha de entrega capturada.", "captura");
+  /* El NT no tiene plazo por omisión (plazos-de-entrega.ts): hueco declarado. */
+  falta("pedidoEnc.cve_entrega", motivoCveEntrega(SUCURSAL_DEL_ENVIO));
+  const claseDe = (modelo: string) => PRENDAS.find((p) => p.sku === modelo)?.clase || null;
+  const salida: JsonPedidoPv = {
+    general: json.general,
+    logotipos: json.pvcatlogotipos.map(({ pvlogoautorizacion, pvcatlogohil, ...l }) => ({
+      ...l,
+      autorizacion: pvlogoautorizacion[0],
+      hilos: pvcatlogohil.map((h) => ({ cve_color: h.cve_color, num: String(h.num) })),
+    })),
+    pedidoEnc: {
+      mc: json.pvpedidos.mc,
+      plazo: json.pvpedidos.plazo,
+      subtotal: json.pvpedidos.subtotal,
+      iva: json.pvpedidos.iva,
+      total: json.pvpedidos.total,
+      /* spu_Pedidos_Ins_Upd:1342-1379 (definición viva, 2026-10-09): BO si
+       * hay renglones en pvpedkitlog, BC con cinta; DE sin logo, EC con cinta. */
+      id_direccion: idDireccionDelPedido(json.pvPedKitLog.length > 0, sol.opciones.incluirCinta),
+      cve_lp: json.pvpedidos.cve_lp,
+      cve_iva: String(Math.round(IVA_FIJO * 100)),
+      monto_apartado: json.pvpedidos.monto_apartado,
+      fechaent,
+      cve_entrega: null,
+    },
+    PedidoPartidas: json.pvpedmod.map((x) => {
+      const total = x.preciou == null ? null : r2(x.cantidad * x.preciou);
+      return {
+        clave: x.clave,
+        talla: x.talla,
+        cantidad: x.cantidad,
+        preciou: x.preciou,
+        iva: total == null ? null : redondear4(total * IVA_FIJO),
+        total,
+        cve_lp: x.cve_lp,
+      };
+    }),
+    Pedlogos: json.pvPedKitLog.map((k) => ({
+      clave: k.clave,
+      cantidad: k.cantidad,
+      cve_lp: k.cve_lp,
+      preciou: k.preciou,
+      total: k.total,
+      iva: k.total == null ? null : redondear4(k.total * IVA_FIJO),
+      ref_logo: k.ref_logo,
+      cve_posic: k.cve_posic,
+      cve_linea: k.cve_linea,
+      cve_sublinea: k.cve_sublinea,
+      cve_logotipo: k.cve_logotipo,
+      cve_gpo_gp: claseDe(k.clave),
+    })),
+  };
+  for (const [i, k] of salida.Pedlogos.entries())
+    if (!k.cve_gpo_gp)
+      falta(
+        `Pedlogos[${i}].cve_gpo_gp`,
+        `el modelo ${k.clave} no tiene clase en el catálogo oficial`,
+      );
+
+  /* Lo que la estructura nueva no lleva: sus pendientes ya no aplican y, si
+   * el pedido trae ese dato, se avisa (no bloquea) para que no se pierda en
+   * silencio. */
+  const FUERA = ["pvpedobserv", "pvpednombre", "pvpeddigit", "pvpedmod.cant_almpt"];
+  const finales = pendientes.filter((p) => !FUERA.some((s) => p.campo.startsWith(s)));
+  const aviso = (campo: string, motivo: string) =>
+    finales.push({ campo, motivo, tipo: "sistemas" });
+  if (sol.entrega.tipo === "DOMICILIO")
+    aviso(
+      "pedidoEnc.id_direccion",
+      "Entrega a domicilio: la estructura de salida no lleva el domicilio (antes pvpedobserv)",
+    );
+  if (json.pvpednombre.length > 0)
+    aviso(
+      "PedidoPartidas.textos",
+      `${json.pvpednombre.length} texto(s) bordado(s) sin sección en la estructura de salida (antes pvpednombre)`,
+    );
+  if (json.pvpeddigit.length > 0)
+    aviso(
+      "PedidoPartidas.DIGITALIZACIO",
+      "La digitalización viaja como partida, pero su liga al logotipo no tiene sección en la estructura de salida (antes pvpeddigit)",
+    );
+  const finalesRenombrados = finales.map((p) => ({ ...p, campo: campoDeSalida(p.campo) }));
+
+  const z = JsonPedidoPvZ.safeParse(salida);
   if (!z.success)
     for (const i of z.error.issues.slice(0, 10))
-      falta(`json.${i.path.join(".")}`, `no cumple el contrato del SP: ${i.message}`);
+      finalesRenombrados.push({
+        campo: `json.${i.path.join(".")}`,
+        motivo: `no cumple la estructura de salida: ${i.message}`,
+        tipo: "plataforma",
+      });
 
   return {
-    json,
-    pendientes,
-    listoParaEnviar: z.success && !pendientes.some(bloqueaElEnvio),
+    json: salida,
+    pendientes: finalesRenombrados,
+    listoParaEnviar: z.success && !finalesRenombrados.some(bloqueaElEnvio),
   };
+}
+
+/** El campo de un pendiente con los nombres de la estructura de salida. */
+export function campoDeSalida(campo: string): string {
+  return campo
+    .replace(/^pvcatlogotipos/, "logotipos")
+    .replace(/\.?pvlogoautorizacion/, (m) => (m.startsWith(".") ? ".autorizacion" : "autorizacion"))
+    .replace(/\.?pvcatlogohil/, (m) => (m.startsWith(".") ? ".hilos" : "hilos"))
+    .replace(/^pvpedidos/, "pedidoEnc")
+    .replace(/^pvpedmod/, "PedidoPartidas")
+    .replace(/^pvPedKitLog/, "Pedlogos");
 }
 
 /** Un pendiente en palabras de mostrador: «Campo — motivo». */

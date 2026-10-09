@@ -183,8 +183,8 @@ async function registroDe(arteNuevo: boolean, express = false) {
 const existencias = { [`${MODELO}40`]: 5, [`${MODELO}44`]: 100, [`${MODELO}46`]: 100 };
 const sumaDe = (j: ReturnType<typeof armarPedidoPv>["json"]) =>
   Math.round(
-    (j.pvpedmod.reduce((a, x) => a + x.cantidad * (x.preciou ?? 0), 0) +
-      j.pvPedKitLog.reduce((a, k) => a + (k.total ?? 0), 0)) *
+    (j.PedidoPartidas.reduce((a, x) => a + (x.total ?? 0), 0) +
+      j.Pedlogos.reduce((a, k) => a + (k.total ?? 0), 0)) *
       100,
   ) / 100;
 
@@ -196,40 +196,70 @@ console.log("\n— 1. Logo existente, con existencias de ALM PT —");
     { registro: reg, claves: { [llave]: "LN0042" } },
     { existenciasAlmPt: existencias },
   );
-  comprobar("el JSON cumple el Zod del SP", JsonPedidoPvZ.safeParse(r.json).success);
+  comprobar("el JSON cumple la estructura de salida", JsonPedidoPvZ.safeParse(r.json).success);
   comprobar(
-    "las 8 llaves del SP",
-    Object.keys(r.json).sort().join(",") ===
-      "general,pvPedKitLog,pvcatlogotipos,pvpeddigit,pvpedidos,pvpedmod,pvpednombre,pvpedobserv",
+    "las 5 secciones del ejemplo de Diego, en su orden",
+    Object.keys(r.json).join(",") === "general,logotipos,pedidoEnc,PedidoPartidas,Pedlogos",
   );
   comprobar(
-    "PRUEBAS en general, pvpedidos y renglones",
-    r.json.general.cve_sucursal === "PRUEBAS" &&
-      r.json.pvpedidos.cve_sucursal === "PRUEBAS" &&
-      r.json.pvpedmod.every((x) => x.cve_sucursal === "PRUEBAS"),
+    "pedidoEnc con las llaves del ejemplo, en su orden",
+    Object.keys(r.json.pedidoEnc).join(",") ===
+      "mc,plazo,subtotal,iva,total,id_direccion,cve_lp,cve_iva,monto_apartado,fechaent,cve_entrega",
   );
-  comprobar("facturado null", r.json.pvpedidos.facturado === null);
   comprobar(
-    "Σ pvpedmod + Σ kit = subtotal",
-    Math.abs(sumaDe(r.json) - r.json.pvpedidos.subtotal) < 0.011,
-    `${sumaDe(r.json)} vs ${r.json.pvpedidos.subtotal}`,
+    "PedidoPartidas y Pedlogos con las llaves del ejemplo",
+    Object.keys(r.json.PedidoPartidas[0]!).join(",") ===
+      "clave,talla,cantidad,preciou,iva,total,cve_lp" &&
+      Object.keys(r.json.Pedlogos[0]!).join(",") ===
+        "clave,cantidad,cve_lp,preciou,total,iva,ref_logo,cve_posic,cve_linea,cve_sublinea,cve_logotipo,cve_gpo_gp",
+  );
+  comprobar("PRUEBAS en general", r.json.general.cve_sucursal === "PRUEBAS");
+  comprobar("cve_iva «16» (IVA fijo)", r.json.pedidoEnc.cve_iva === "16");
+  comprobar("id_direccion BO: hay logotipo, sin cinta", r.json.pedidoEnc.id_direccion === "BO");
+  comprobar(
+    "iva y total por renglón (total × 0.16 a 4 decimales, como el ejemplo 335.34 → 53.6544)",
+    r.json.PedidoPartidas.every(
+      (x) =>
+        x.preciou != null &&
+        x.total === Math.round(x.cantidad * x.preciou * 100) / 100 &&
+        x.iva === Math.round(x.total * 0.16 * 1e4) / 1e4,
+    ),
+  );
+  comprobar(
+    "cve_gpo_gp = clase de la prenda",
+    r.json.Pedlogos.every((k) => /^PT_/.test(k.cve_gpo_gp ?? "")),
+  );
+  comprobar(
+    "fechaent yyyymmdd o pendiente de captura",
+    r.json.pedidoEnc.fechaent === null
+      ? r.pendientes.some((p) => p.campo === "pedidoEnc.fechaent" && p.tipo === "captura")
+      : /^\d{8}$/.test(r.json.pedidoEnc.fechaent),
+  );
+  comprobar(
+    "cve_entrega: hueco declarado con las opciones de PRUEBAS",
+    r.json.pedidoEnc.cve_entrega === null &&
+      r.pendientes.some((p) => p.campo === "pedidoEnc.cve_entrega" && /PRUEBAS/.test(p.motivo)),
+  );
+  comprobar(
+    "Σ PedidoPartidas + Σ Pedlogos = subtotal",
+    Math.abs(sumaDe(r.json) - r.json.pedidoEnc.subtotal) < 0.011,
+    `${sumaDe(r.json)} vs ${r.json.pedidoEnc.subtotal}`,
   );
   comprobar(
     "sin pendiente de subtotal",
-    !r.pendientes.some((p) => p.campo === "pvpedidos.subtotal"),
+    !r.pendientes.some((p) => p.campo === "pedidoEnc.subtotal"),
   );
   comprobar(
-    "cant_almpt de la existencia, topada a la cantidad (40 → 5)",
-    r.json.pvpedmod.find((x) => x.talla === "40")?.cant_almpt === 5 &&
-      !r.pendientes.some((p) => p.campo === "pvpedmod.cant_almpt"),
+    "ningún pendiente con nombre de tabla viejo",
+    !r.pendientes.some((p) => /^(pvcatlogotipos|pvpedidos|pvpedmod|pvPedKitLog)/.test(p.campo)),
   );
   comprobar(
     "pendiente esperado: el SP tiene comentadas las partidas",
     r.pendientes.some((p) => p.motivo === MOTIVO_SP_SIN_PARTIDAS),
   );
   comprobar(
-    "logo existente: pendiente de pvPedKitLog.logo",
-    r.pendientes.some((p) => p.campo === "pvPedKitLog.logo"),
+    "logo existente: pendiente de Pedlogos.logo",
+    r.pendientes.some((p) => p.campo === "Pedlogos.logo"),
   );
   comprobar(
     "listo para enviar sólo depende de captura + plataforma (sistemas/erp son avisos)",
@@ -238,7 +268,7 @@ console.log("\n— 1. Logo existente, con existencias de ALM PT —");
   comprobar(
     "tipos: el SP comentado y el logo existente son de Sistemas",
     r.pendientes.find((p) => p.motivo === MOTIVO_SP_SIN_PARTIDAS)?.tipo === "sistemas" &&
-      r.pendientes.find((p) => p.campo === "pvPedKitLog.logo")?.tipo === "sistemas",
+      r.pendientes.find((p) => p.campo === "Pedlogos.logo")?.tipo === "sistemas",
   );
   comprobar(
     "todo pendiente trae su tipo",
@@ -254,9 +284,8 @@ console.log("\n— 2. El ERP no respondió la existencia —");
     { existenciasAlmPt: null, motivoSinExistencias: "el ERP no respondió (prueba)" },
   );
   comprobar(
-    "cant_almpt null y pendiente con el motivo",
-    r.json.pvpedmod.every((x) => x.cant_almpt === null) &&
-      r.pendientes.some((p) => p.motivo === "el ERP no respondió (prueba)"),
+    "cant_almpt ya no viaja: sin pendiente de existencia",
+    !r.pendientes.some((p) => p.motivo === "el ERP no respondió (prueba)"),
   );
 }
 
@@ -286,11 +315,23 @@ console.log("\n— 3. Arte nuevo: ref_logo del kit ligado a pvcatlogotipos —")
     llaveDeLogo: llaveDeLogo(b),
   };
   const con = armarPedidoPv({ registro: reg, altas: [alta] }, { existenciasAlmPt: existencias });
-  const refs = new Set(con.json.pvcatlogotipos.map((l) => l.ref_logo));
+  /* Ver la salida completa: MOSTRAR_JSON=1 npx tsx evals/datos/reglas-pedido-pv.ts */
+  if (process.env["MOSTRAR_JSON"]) console.log(JSON.stringify(con.json, null, 2));
+  const refs = new Set(con.json.logotipos.map((l) => l.ref_logo));
   comprobar(
-    "cada ref_logo del kit está en pvcatlogotipos",
-    con.json.pvPedKitLog.length > 0 &&
-      con.json.pvPedKitLog.every((k) => k.ref_logo != null && refs.has(k.ref_logo)),
+    "cada ref_logo de Pedlogos está en logotipos",
+    con.json.Pedlogos.length > 0 &&
+      con.json.Pedlogos.every((k) => k.ref_logo != null && refs.has(k.ref_logo)),
+  );
+  const l0 = con.json.logotipos[0]!;
+  comprobar(
+    "logotipo como el ejemplo: autorizacion objeto, hilos con num texto",
+    Object.keys(l0).join(",") ===
+      "ref_logo,descripcion,ancho,alto,tamano,cve_tamano,codigo_digit,cve_tipotela,num_hilos,tipo_logo,ITEMNMBR,autorizacion,hilos" &&
+      !Array.isArray(l0.autorizacion) &&
+      l0.autorizacion.Celular === 8331234567 &&
+      l0.hilos.every((h) => typeof h.num === "string"),
+    JSON.stringify(l0),
   );
   comprobar(
     "sin pendiente de ref_logo huérfano",
@@ -301,7 +342,7 @@ console.log("\n— 3. Arte nuevo: ref_logo del kit ligado a pvcatlogotipos —")
   comprobar(
     "sin el alta, el ref_logo huérfano es pendiente",
     sin.pendientes.some(
-      (p) => p.campo === "pvPedKitLog.ref_logo" && /no está en pvcatlogotipos/.test(p.motivo),
+      (p) => p.campo === "Pedlogos.ref_logo" && /no está en pvcatlogotipos/.test(p.motivo),
     ),
   );
 }
@@ -310,7 +351,7 @@ console.log("\n— 4. Express: sin SKU real en el ERP, pendiente; la suma cuadra
 {
   const reg = await registroDe(false, true);
   const r = armarPedidoPv({ registro: reg }, { existenciasAlmPt: existencias });
-  const cargo = r.pendientes.find((p) => p.campo === "pvpedmod.cargo");
+  const cargo = r.pendientes.find((p) => p.campo === "PedidoPartidas.cargo");
   /* Diego 2026-10-08: express y recorte sin cobro hasta que exista artículo en el ERP. */
   comprobar("el express sin costo no genera pendiente de cargo", !cargo, cargo?.motivo);
   comprobar(
@@ -321,17 +362,17 @@ console.log("\n— 4. Express: sin SKU real en el ERP, pendiente; la suma cuadra
     ),
   );
   comprobar(
-    "ningún renglón de pvpedmod inventa un SKU de express",
-    r.json.pvpedmod.every((x) => !/EXPRES/i.test(x.clave)),
+    "ningún renglón de PedidoPartidas inventa un SKU de express",
+    r.json.PedidoPartidas.every((x) => !/EXPRES/i.test(x.clave)),
   );
   comprobar(
     "subtotal = Σ renglones + cargo sin SKU (la suma de armar.ts cuadra)",
-    !r.pendientes.some((p) => p.campo === "pvpedidos.subtotal" && p.motivo.startsWith("Σ")),
+    !r.pendientes.some((p) => p.campo === "pedidoEnc.subtotal" && p.motivo.startsWith("Σ")),
   );
   comprobar(
     "el subtotal ya no avisa de «cargos (express, recorte, digitalización)» en bloque",
     !r.pendientes.some(
-      (p) => p.campo === "pvpedidos.subtotal" && /digitalización\)/.test(p.motivo),
+      (p) => p.campo === "pedidoEnc.subtotal" && /digitalización\)/.test(p.motivo),
     ),
   );
 }

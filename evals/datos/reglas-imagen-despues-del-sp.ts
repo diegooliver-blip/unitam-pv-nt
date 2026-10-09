@@ -155,7 +155,7 @@ const B: LogoConImagen = { ref_logo: "NBBBB", nombre: "LOGO B", jpg: "/9j/BBB" }
       im[0].servicio.includes("SolicitudLogotipos.php") &&
       im[0].campos.NombreLogo === "<cve_logo que devuelva Usp_InsPedidoPv>" &&
       im[0].campos.Sucursal === "PRUEBAS" &&
-      im[0].ref_logo === plan.envio.json.pvcatlogotipos[0]?.ref_logo,
+      im[0].ref_logo === plan.envio.json.logotipos[0]?.ref_logo,
   );
   comprobar(
     "1 logo: sin pendiente de mapa",

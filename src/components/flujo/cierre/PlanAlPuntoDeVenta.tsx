@@ -239,7 +239,7 @@ export function PlanDelPedido() {
 /** «FALTA CAPTURAR» EN PALABRAS DE MOSTRADOR (Diego, 2026-10-08): por cada
  *  logo nuevo, lo que le falta y sus campos para capturarlo AQUÍ; el plan se
  *  recalcula al guardar y el pendiente se va. El texto técnico
- *  (`pvcatlogotipos[i].campo — motivo`) queda plegado para Sistemas. */
+ *  (`logotipos[i].campo — motivo`) queda plegado para Sistemas. */
 function FaltaCapturar({ captura }: { captura: readonly string[] }) {
   const { partidas } = usePedido();
   const logos = useMemo(() => logosNuevosDelPedido(partidas), [partidas]);

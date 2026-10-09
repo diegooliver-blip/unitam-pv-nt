@@ -58,7 +58,7 @@ comprobar(
 comprobar(
   "el envío oficial es Usp_InsPedidoPv, con su JSON y sus pendientes",
   plan.envio.sp === "Usp_InsPedidoPv" &&
-    "pvpedidos" in plan.envio.json &&
+    "pedidoEnc" in plan.envio.json &&
     Array.isArray(plan.envio.pendientes) &&
     /ANTERIOR/.test(plan.anterior),
 );
@@ -74,10 +74,10 @@ comprobar(
 
 /* LLAVE COMPARTIDA (falta de la simulación de Diego, 2026-10-08): las altas
  * que arma el cierre traen `llaveDeLogo`, así que el alta y sus renglones de
- * pvPedKitLog / pvpeddigit comparten `ref_logo`. */
+ * Pedlogos comparten `ref_logo`. */
 {
   const env = plan.envio;
-  const refs = new Set(env.json.pvcatlogotipos.map((l) => l.ref_logo));
+  const refs = new Set(env.json.logotipos.map((l) => l.ref_logo));
   comprobar(
     "envío: ningún alta sin llaveDeLogo",
     !env.pendientes.some((p) => /no trae `llaveDeLogo`/.test(p)),
@@ -87,9 +87,9 @@ comprobar(
     "envío: ningún ref_logo huérfano en kit/digit",
     !env.pendientes.some((p) => /no está en pvcatlogotipos/.test(p)),
   );
-  const ligados = [...env.json.pvPedKitLog, ...env.json.pvpeddigit].filter((k) => k.ref_logo);
+  const ligados = [...env.json.Pedlogos].filter((k) => k.ref_logo);
   comprobar(
-    "kit y digit con ref_logo comparten el de su alta",
+    "Pedlogos con ref_logo comparten el de su alta",
     ligados.length > 0 && ligados.every((k) => refs.has(k.ref_logo!)),
     JSON.stringify([...refs]),
   );
