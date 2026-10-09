@@ -273,6 +273,26 @@
   ],
   "bitacora": [
     {
+      "fecha": "2026-10-08T21:30:00-06:00",
+      "texto": "Imagen del logotipo: el bridge la sube al servicio PHP SolicitudLogotipos.php con los campos del ERP; en modo simulado hasta orden de Diego."
+    },
+    {
+      "fecha": "2026-10-08T21:00:00-06:00",
+      "texto": "Petición a Sistemas: copiar los bloques del pedido de spu_Pedidos_PersonalizadoWeb_Crear (venta web, en uso diario) a Usp_InsPedidoPv."
+    },
+    {
+      "fecha": "2026-10-08T20:30:00-06:00",
+      "texto": "Reporte de conexión al ERP: entra el logotipo; el pedido y la imagen dependen de Sistemas. Textos bordados topados a 50."
+    },
+    {
+      "fecha": "2026-10-08T20:00:00-06:00",
+      "texto": "+posiciones igual al clic derecho del ERP: todas las de la región, filtro TEXTO, filtro por medida; el punto verde se mueve a la posición elegida."
+    },
+    {
+      "fecha": "2026-10-08T18:00:00-06:00",
+      "texto": "Estudio sólo ofrece posiciones del ERP; descripción y tela de muestra se capturan en el cierre."
+    },
+    {
       "fecha": "2026-10-06T19:00:00-06:00",
       "texto": "Arranca el objetivo principal de 10 h: mejorar la herramienta de edición del logotipo. Cinco investigaciones en paralelo."
     },
