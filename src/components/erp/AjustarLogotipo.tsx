@@ -13,7 +13,7 @@ import { ajustarLogotipo, LADO_DEL_ERP, type Resultado } from "@/lib/logo-imagen
 import { CONFIANZA_MINIMA, NOMBRE_ID_TAMANO, type TipoLogotipo } from "@/lib/logo-compilador";
 import { AROS_CONOCIDOS } from "@/lib/medidas-aro";
 import { POSICIONES_PREVIA, POSICION_DEFAULT, encuadreDe, enMostrador } from "@/lib/bordado";
-import { posicionesDelMapa } from "@/lib/mapa-de-posiciones";
+import { esPosicionDeTexto, posicionesDelMapa } from "@/lib/mapa-de-posiciones";
 import { AVISO_SIN_POSICIONES } from "@/lib/posiciones-de-la-prenda";
 import { buscarPosicion } from "@/lib/ajuste-logo";
 import { describirTope, topeDeLaPosicionElegida } from "@/lib/aro-posicion";
@@ -165,7 +165,13 @@ export function AjustarLogotipo({
   const posicionesDelErp = useMemo(
     () =>
       modelo
-        ? posicionesDelMapa(modelo, TECNICAS.find((t) => t.valor === tipoParaLista)?.nombre)
+        ? posicionesDelMapa(
+            modelo,
+            TECNICAS.find((t) => t.valor === tipoParaLista)?.nombre,
+            /* Aquí se ajusta un LOGOTIPO: la parte que sólo tiene posiciones
+             * de «TEXTO» no se ofrece, como el punto que el ERP no dibuja
+             * (Diego, 2026-10-08; UscImagenPrendaPosicion.cs:305, :355). */
+          ).filter((p) => !esPosicionDeTexto(p.descripcion))
         : [],
     [modelo, tipoParaLista],
   );

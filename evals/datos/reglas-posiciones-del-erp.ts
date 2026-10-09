@@ -12,7 +12,8 @@ import {
   medidaDelErp,
   ordenarPosicionesDelErp,
 } from "@/lib/erp/posiciones-del-erp";
-import { posicionesDelMapa } from "@/lib/mapa-de-posiciones";
+import { delTipoDeBordado, esPosicionDeTexto, posicionesDelMapa } from "@/lib/mapa-de-posiciones";
+import derivadoJson from "../../datos-reales/derivados/erp-posiciones-por-prenda.json";
 import { PRENDAS } from "@/lib/catalogo-oficial";
 import { POSICIONES_PREVIA } from "@/lib/bordado";
 import { clavePosicion } from "@/lib/ajuste-logo";
@@ -222,5 +223,114 @@ comprobar(
     mi.especificas.map((e) => e.clave).join(","),
   );
 }
+/* «TEXTO» (Diego, 2026-10-08): UscImagenPrendaPosicion.cs:297-310. A un
+ * logotipo el ERP no le ofrece las posiciones cuya descripción dice TEXTO; al
+ * bordado personalizado (texto), sólo ésas. Caso real: polo PLCSTPCJ6316C,
+ * región 24 «Arriba de la Bolsa Izquierdo» (fila «Pecho izquierdo»). */
+{
+  const pecho = posicionesDelMapa("PLCSTPCJ6316C").find((f) => f.nombre === "Pecho izquierdo")!;
+  const claves = (xs: readonly { clave: string }[]) =>
+    xs
+      .map((x) => x.clave)
+      .sort()
+      .join(",");
+  comprobar(
+    "polo, pecho izquierdo: el catálogo trae las 12 de bordado de la región 24",
+    pecho.especificas.length === 12,
+    String(pecho.especificas.length),
+  );
+  const logo = delTipoDeBordado(pecho.especificas, "imagen");
+  comprobar(
+    "logotipo: quedan las 8 sin «TEXTO» (03-A5 «texto 1» se va aunque sea sublínea 03)",
+    claves(logo) ===
+      ["0801KG", "08033X", "0803A0", "0803A1", "0803AM", "0803B0", "08035I", "08035J"]
+        .sort()
+        .join(","),
+    claves(logo),
+  );
+  const texto = delTipoDeBordado(pecho.especificas, "texto");
+  comprobar(
+    "texto: sólo las 4 de «TEXTO» (07-13, 08-TJ, 08-D6, 03-A5)",
+    claves(texto) === ["080713", "0808TJ", "0808D6", "0803A5"].sort().join(","),
+    claves(texto),
+  );
+  comprobar(
+    "sin modo = logotipo (la elección por omisión es «imagen»)",
+    claves(delTipoDeBordado(pecho.especificas, undefined)) === claves(logo),
+  );
+  comprobar(
+    "la fila del logotipo se enciende en una posición sin «TEXTO»",
+    !esPosicionDeTexto(pecho.descripcion),
+    pecho.clave,
+  );
+  comprobar(
+    "«texto» se lee sin importar mayúsculas ni acentos",
+    esPosicionDeTexto("Bordar texto 1 lado izquierdo") &&
+      esPosicionDeTexto("BORDAR TEXTO LADO IZQUIERDO") &&
+      !esPosicionDeTexto("Logotipo lado izquierdo arriba"),
+  );
+  /* Con el ERP vivo: misma regla sobre lo que contesta el SP. Se marca la Q6
+   * del fixture como «TEXTO» y la fila no se enciende en ella. */
+  const conTexto = {
+    ...datos,
+    posiciones: datos.posiciones.map((p) =>
+      p.clave.trim() === "Q6" || p.clave.trim() === "P5"
+        ? { ...p, descripcion: `BORDAR TEXTO ${p.descripcion}` }
+        : p,
+    ),
+  };
+  const vivo = filasDelErp(copia, [{ vista: frente, datos: conTexto }], "30");
+  const md = vivo.filas.find((f) => f.nombre === "Manga derecha")!;
+  comprobar(
+    "ERP vivo: la fila no se enciende en una de «TEXTO» (queda la Q8)",
+    md.clave === "0803Q8",
+    md.clave,
+  );
+  comprobar(
+    "ERP vivo: +posiciones del logotipo sin las de «TEXTO»; del texto, sólo ésas",
+    claves(delTipoDeBordado(md.especificas, "imagen")) === "0803Q8" &&
+      claves(delTipoDeBordado(md.especificas, "texto")) === "0803P5,0803Q6",
+    `${claves(delTipoDeBordado(md.especificas, "imagen"))} / ${claves(delTipoDeBordado(md.especificas, "texto"))}`,
+  );
+}
+
+/* 17 vs 12 (Diego, 2026-10-08). En la base viva la región 24 de la polo
+ * (Id_TipoPrenda 7) tiene 17 posiciones con Estatus = 1; el derivado trae 12.
+ * Las 5 de diferencia son 4 de IMPRESO (sublínea 05: U4, X5, A1, JP) y 1 de
+ * VINIL (09: PJ). La rama de bordado de spu_RegionesPrendaPosic_Sel las
+ * descarta con `lin.sblin NOT IN ('05','09')` (sys.sql_modules, línea 304);
+ * sólo salen con @pIdTipoLogo 3 / 8 (`lin.sblin = '05' / '09'`, línea 218).
+ * Legítimo: el derivado es la rama de bordado. SQL 2026-10-08, por región,
+ * COUNT(Estatus = 1) − sublínea 05/09 = derivado en las 43 regiones de la
+ * polo (7), la blusa (1) y la camisa (13). */
+{
+  type R = { id: number; posiciones: { sublin: string; claveCompleta: string }[] };
+  const tipos = (
+    derivadoJson as unknown as { tiposPrenda: { id: number; vistas: { regiones: R[] }[] }[] }
+  ).tiposPrenda;
+  const r24 = tipos
+    .find((t) => t.id === 7)!
+    .vistas.flatMap((v) => v.regiones)
+    .find((r) => r.id === 24)!;
+  comprobar(
+    "derivado: la región 24 de la polo trae las 12 de bordado (17 activas − 5 de impreso/vinil)",
+    r24.posiciones.length === 12,
+    String(r24.posiciones.length),
+  );
+  comprobar(
+    "derivado: ninguna posición de sublínea 05 (impreso) ni 09 (vinil) en ninguna prenda",
+    tipos.every((t) =>
+      t.vistas.every((v) =>
+        v.regiones.every((r) => r.posiciones.every((p) => !["05", "09"].includes(p.sublin))),
+      ),
+    ),
+  );
+  const lasCinco = ["0805U4", "0805X5", "0805A1", "0805JP", "0809PJ"];
+  comprobar(
+    "las 5 que faltan son las de impreso/vinil que la rama de bordado descarta",
+    lasCinco.every((k) => !r24.posiciones.some((p) => p.claveCompleta === k)),
+  );
+}
+
 console.log(fallas ? `\n${fallas} FALLA(S)` : "\nTodo en orden.");
 if (fallas) process.exit(1);

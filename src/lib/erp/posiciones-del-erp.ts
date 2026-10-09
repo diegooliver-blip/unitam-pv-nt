@@ -6,6 +6,7 @@ import type {
 } from "./contrato-bridge";
 import {
   armarFilaConEspecificas,
+  esPosicionDeTexto,
   filaDeRegionDelErp,
   ORDEN_DE_FILAS,
   usosDeClave,
@@ -30,7 +31,8 @@ import { SUBLINEAS_QUE_NO_SE_BORDAN } from "@/lib/posiciones-de-la-prenda";
  *  - Las posiciones exactas («+posiciones») de cada fila: las de su región
  *    (`idRegion`), ordenadas con un criterio inyectable (por omisión
  *    `EnListado` primero, luego `num_usos`, luego el orden del ERP); la
- *    pantalla enseña las `POSICIONES_A_LA_VISTA` (5) primeras.
+ *    pantalla las enseña todas, sin las de «TEXTO» para un logotipo y sólo
+ *    ésas para un texto (`delTipoDeBordado`, UscImagenPrendaPosicion.cs:297-310).
  *  - La medida máxima por talla (diámetro / ancho / alto) de cada posición.
  *
  * QUÉ NO: las coordenadas. `PoscTop`/`PoscLeft` son píxeles sobre la imagen
@@ -222,8 +224,17 @@ export function filasDelErp(
       descripcion: legible(p.descripcion),
       usos: usosDe(p),
     }));
-    const logo = ordenadas.filter((p) => DE_LOGOTIPO.includes(p.subLin.trim()));
-    const rep = logo[0] ?? ordenadas[0] ?? lista[0];
+    /* Un logotipo no se enciende en una de «TEXTO» (UscImagenPrendaPosicion.cs:305);
+     * el filtro de «+posiciones» por tipo de bordado lo hace la pantalla
+     * (`delTipoDeBordado`), igual con el ERP vivo que con la copia. */
+    const logo = ordenadas.filter(
+      (p) => DE_LOGOTIPO.includes(p.subLin.trim()) && !esPosicionDeTexto(p.descripcion),
+    );
+    const rep =
+      logo[0] ??
+      ordenadas.find((p) => !esPosicionDeTexto(p.descripcion)) ??
+      ordenadas[0] ??
+      lista[0];
     if (!rep) continue;
     const claveRep = rep ? claveCompletaDelErp(rep) : "";
     const fila = armarFilaConEspecificas(

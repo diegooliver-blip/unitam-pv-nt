@@ -389,6 +389,38 @@ const medidaMaxima = (p: PosicionDelCatalogo): number | null => {
 };
 const seBorda = (p: PosicionDelCatalogo) =>
   !(SUBLINEAS_QUE_NO_SE_BORDAN as readonly string[]).includes(p.sublinea);
+/* ── «TEXTO» SEPARA LOS PUNTOS DEL LOGOTIPO DE LOS DEL TEXTO (Diego, 2026-10-08) ──
+ *
+ * REGLA DEL ERP, `Unitam.UI/SolicitudLogotipos/UscImagenPrendaPosicion.cs:297-310`
+ * (`ConfigurarImagenPrendaPedido`, el clic derecho del pedido):
+ *   if (logo.id_personalizado > 0)
+ *       listItems = r.Items.FindAll(x => x.Descripcion.ToUpper().Contains("TEXTO"));
+ *   else  … if (!p.Descripcion.ToUpper().Contains("TEXTO")) listItems.Add(p);
+ * Para un LOGOTIPO se quitan las posiciones cuya DESCRIPCIÓN (pvcatloxlin.descr,
+ * no la especificación `obs`) dice «TEXTO»; para el bordado PERSONALIZADO
+ * (nombres/textos) es al revés: sólo ésas. Y si a una región no le queda
+ * ninguna, el punto no se dibuja (`:355`). Aquí el personalizado del ERP es el
+ * modo «texto» de la elección. La sublínea no basta: 03-A5 «BORDAR TEXTO 1
+ * LADO IZQUIERDO» es sublínea de logotipo y el ERP la quita igual.
+ * NO replicado: el filtro de medida de `:312-321` (`ValidaMedidaPosicionTalla`),
+ * que sólo corre con el logo ya medido por puntos.
+ * DEPURAR: `evals/datos/reglas-posiciones-del-erp.ts` (casos «TEXTO»). */
+
+/** ¿La descripción del ERP es de una posición de TEXTO? (`:299`, `:305`) */
+export const esPosicionDeTexto = (descripcion: string): boolean =>
+  normal(descripcion).includes("TEXTO");
+
+/** Las posiciones exactas que el ERP ofrece para ESTE tipo de bordado: el
+ *  logotipo, sin las de «TEXTO»; el texto, sólo ésas. Puro. */
+export function delTipoDeBordado<T extends { descripcion: string }>(
+  lista: readonly T[],
+  modo?: "imagen" | "texto" | null,
+): T[] {
+  return modo === "texto"
+    ? lista.filter((x) => esPosicionDeTexto(x.descripcion))
+    : lista.filter((x) => !esPosicionDeTexto(x.descripcion));
+}
+
 /** Sublíneas de logotipo bordado (01, 03); 06 y 07 son de texto. */
 const DE_LOGOTIPO = ["01", "03"];
 /** Con qué posición se enciende una fila sin clave de siempre: una de
@@ -396,10 +428,14 @@ const DE_LOGOTIPO = ["01", "03"];
  *  y texto 2», y encenderla para un logotipo sería falso—; si no, cualquiera
  *  que se borde; si no, la que haya. */
 function preferidas(lista: readonly PosicionDelCatalogo[]): readonly PosicionDelCatalogo[] {
-  const logo = lista.filter((p) => DE_LOGOTIPO.includes(p.sublinea));
+  /* Un logotipo nunca se enciende en una posición de «TEXTO» (`:305`): sólo
+   * si la región no tiene otra (entonces la fila es de texto). */
+  const sinTexto = lista.filter((p) => !esPosicionDeTexto(p.descripcion));
+  const base = sinTexto.length ? sinTexto : lista;
+  const logo = base.filter((p) => DE_LOGOTIPO.includes(p.sublinea));
   if (logo.length) return logo;
-  const bordables = lista.filter(seBorda);
-  return bordables.length ? bordables : lista;
+  const bordables = base.filter(seBorda);
+  return bordables.length ? bordables : base;
 }
 
 /** Una descripción del ERP en palabras de mostrador: sin el doble espacio

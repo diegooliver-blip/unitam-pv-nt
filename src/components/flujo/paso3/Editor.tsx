@@ -21,6 +21,7 @@ import { ladoMayorCm as maxCmDeLaMedida } from "@/lib/erp/posiciones-del-erp";
 import { OrigenDelErp } from "@/components/AvisoDelErp";
 import {
   claveEncendida,
+  delTipoDeBordado,
   FILAS_PRINCIPALES,
   posicionDeClave,
   posicionesDelMapa,
@@ -1097,14 +1098,27 @@ export function Editor({
                     const k = claveEncendida(p, renglon.elecciones);
                     const on = Boolean(k);
                     const foco = on && k === enfocada;
+                    /* «TEXTO» (Diego, 2026-10-08; UscImagenPrendaPosicion.cs:297-310):
+                     * a un logotipo el ERP no le ofrece las posiciones cuya
+                     * descripción dice TEXTO; a un texto, sólo ésas. Y la región
+                     * sin ninguna no se ofrece (`:355`). Igual con el ERP vivo
+                     * que con la copia: se filtra lo que la fila ya trae. */
+                    const modoDeLaFila = k ? renglon.elecciones[k]?.modo : undefined;
+                    const especificas = delTipoDeBordado(p.especificas, modoDeLaFila);
                     /* «+posiciones» de la ESPALDA: todas sus regiones del ERP. */
-                    const grupos =
-                      p.nombre === "Espalda" && espalda && espalda.regiones.length > 0
+                    const regionesDeEspalda =
+                      p.nombre === "Espalda" && espalda
                         ? espalda.regiones
-                        : null;
+                            .map((r) => ({
+                              ...r,
+                              posiciones: delTipoDeBordado(r.posiciones, modoDeLaFila),
+                            }))
+                            .filter((r) => r.posiciones.length > 0)
+                        : [];
+                    const grupos = regionesDeEspalda.length > 0 ? regionesDeEspalda : null;
                     const exacta = k
                       ? (p.especificas.find((x) => x.clave === k) ??
-                        grupos?.flatMap((r) => r.posiciones).find((x) => x.clave === k))
+                        espalda?.regiones.flatMap((r) => r.posiciones).find((x) => x.clave === k))
                       : undefined;
                     const sinMedida = sinMedidaDeParte(p);
                     const abierta = desplegada === p.nombre;
@@ -1201,7 +1215,7 @@ export function Editor({
                          * todas, como el clic derecho del ERP. El hueco existe siempre (sin salto). */}
                         <span className="estudio-interruptor__accion">
                           {/* Solo en la parte encendida (auditoría UX #9). */}
-                          {on && (p.especificas.length > 0 || grupos) && (
+                          {on && (especificas.length > 0 || grupos) && (
                             <button
                               type="button"
                               onClick={() => setDesplegada(abierta ? null : p.nombre)}
@@ -1288,7 +1302,7 @@ export function Editor({
                              * el punto de la región (Diego, 2026-10-08;
                              * `UscImagenPrendaPosicion.cs:355-370`): sin el tope
                              * de 5, la más usada primero. */}
-                            {p.especificas.map((x, i) => {
+                            {especificas.map((x, i) => {
                               /* Una posición no se repite en la misma prenda
                                * (PedidoItem.cs:1019-1031): la que ya ocupa otra
                                * parte se ve, atenuada y con su motivo. */

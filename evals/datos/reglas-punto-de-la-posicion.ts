@@ -1,4 +1,4 @@
-import { posicionDeClave, posicionesDelMapa } from "@/lib/mapa-de-posiciones";
+import { delTipoDeBordado, posicionDeClave, posicionesDelMapa } from "@/lib/mapa-de-posiciones";
 
 /* EL PUNTO VERDE SIGUE A LA POSICIÓN EXACTA (Diego, 2026-10-08).
  *
@@ -92,6 +92,30 @@ comprobar(
   manga.especificas.length === 17,
   String(manga.especificas.length),
 );
+
+/* «TEXTO» (Diego, 2026-10-08; UscImagenPrendaPosicion.cs:297-310): en la
+ * espalda de la polo, al logotipo no se le ofrecen 03-C2 «bordar texto
+ * centrado…» ni 03-PH «bordar texto 1 abajo del logotipo»; las demás siguen y
+ * su punto se sigue moviendo igual. */
+{
+  const espalda = posicionesDelMapa(POLO).find((f) => f.nombre === "Espalda")!;
+  const logo = delTipoDeBordado(espalda.especificas, "imagen").map((x) => x.clave);
+  const texto = delTipoDeBordado(espalda.especificas, "texto").map((x) => x.clave);
+  comprobar(
+    "polo, espalda: el logotipo no ve 03-C2 ni 03-PH (dicen TEXTO)",
+    !logo.includes("0803C2") && !logo.includes("0803PH") && logo.includes("0803B6"),
+    logo.join(","),
+  );
+  comprobar(
+    "polo, espalda: el texto ve sólo las de TEXTO",
+    texto.slice().sort().join(",") === "0803C2,0803PH",
+    texto.join(","),
+  );
+  comprobar(
+    "una posición que el logotipo sí ve mueve el punto igual (cuello arriba)",
+    punto("0803B6", POLO).yPct < punto("0803B8", POLO).yPct,
+  );
+}
 
 console.log(fallas ? `\n${fallas} FALLA(S)` : "\nTodo en orden.");
 if (fallas) process.exit(1);

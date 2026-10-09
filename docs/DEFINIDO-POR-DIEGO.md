@@ -426,3 +426,18 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   de la descripción (arriba, bastilla, lado/costado izq/der), declarado en `origenDelPunto`: el
   ERP no guarda coordenadas por posición. La clave escogida es la que viaja al NT. Eval
   `reglas-punto-de-la-posicion.ts`.
+- **2026-10-08 · «+posiciones» filtra «TEXTO» igual que el ERP.** Para un logotipo, el ERP quita
+  del menú de cada punto las posiciones cuya descripción dice «TEXTO»; para el bordado
+  personalizado (texto/nombres) ofrece sólo ésas, y la región sin ninguna no se dibuja
+  (`UscImagenPrendaPosicion.cs:297-310`, `:355`). Igual aquí, con catálogo local y con el ERP
+  vivo: `delTipoDeBordado` / `esPosicionDeTexto` (`src/lib/mapa-de-posiciones.ts`) según el modo
+  de la elección de la fila (paso 3 `Editor.tsx`, también en la espalda por región); la fila del
+  logotipo nunca se enciende en una de «TEXTO» y `/logotipo` (`AjustarLogotipo.tsx`) no ofrece la
+  parte que sólo tiene posiciones de texto. En la polo, «Pecho izquierdo» (región 24) pasa de 12 a
+  8 para el logotipo; 03-A5 «texto 1» se va aunque sea sublínea 03. **No replicado**: el filtro
+  por medida de `:312-321` (`ValidaMedidaPosicionTalla`, sólo con el logo medido por puntos).
+  **17 vs 12 en la región 24 de la polo**: las 5 de más en la base viva son impreso (sublínea 05:
+  U4, X5, A1, JP) y vinil (09: PJ); la rama de bordado de `spu_RegionesPrendaPosic_Sel` las
+  descarta (`lin.sblin NOT IN ('05','09')`) y sólo salen con `@pIdTipoLogo` 3/8. El derivado es
+  correcto y no se regeneró (cuadra región por región con la base en polo, blusa y camisa).
+  Evals `reglas-posiciones-del-erp.ts` y `reglas-punto-de-la-posicion.ts`.
