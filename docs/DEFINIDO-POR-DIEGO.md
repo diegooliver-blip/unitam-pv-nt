@@ -531,3 +531,20 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
     2026-10-06), piezas elegidas arriba a la derecha y una leyenda sólo de lo que la prenda trae.
     Ajusta la entrada «Tallas limpias» del 2026-10-06 en lo visual; sus reglas de existencia no cambian.
     E2E `e2e/v46-cliente-y-ficha.spec.ts`.
+- **2026-10-10 · Fotos de prenda desde el Drive de mercadotecnia.** Diego pidió bajar la carpeta de
+  Drive del equipo de mercadotecnia, asignar cada foto a su SKU y, donde el SKU ya tenía fotos,
+  **quitar las actuales y poner las nuevas**. Regla (`scripts/generar-fotos-sku.mjs`, copia local
+  del Drive en `UNITAM Agente Marketing/05-DRIVE-MERCADOTECNIA`):
+  - Drive manda sobre el acervo anterior. Dentro de Drive, **PROYECTO 360** (la sesión nueva, una
+    carpeta por modelo) gana a **«Fotos productos para bordados»**; un modelo de PROYECTO 360 no se
+    mezcla con la otra sesión. El acervo anterior sólo cubre la vista que Drive no trae o trae vacía.
+  - La llave es el modelo de 13 caracteres; la talla del nombre se descarta. «Der»/«Lateral 1» es el
+    costado derecho de quien la viste. Lo que el nombre no dice se decidió viendo la foto y está en
+    `scripts/fotos-drive-manual.json`; las fotos sin SKU en el nombre (chamarras, polos, chalecos)
+    **no se asignan**.
+  - Los laterales de PROYECTO 360 se agrandan al encuadre del acervo para que el bordado caiga en el
+    mismo lugar (`encuadreEnVista` trabaja en porcentajes).
+  - El **acercamiento** de mercadotecnia es la última miniatura de la galería de la hoja de prenda
+    (`Paso2Prendas.tsx`); no entra en la vuelta de 4 vistas.
+  - Huecos (60 archivos de 0 bytes en el propio Drive, modelos con menos de 4 vistas o sin frente) en
+    `datos-reales/fotos-reporte.md`.

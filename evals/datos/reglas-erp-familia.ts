@@ -146,8 +146,8 @@ console.log("\nRechazo 4 · la posición sin medidas en ESE modelo · UscPersona
 /* Cifras del volcado real (2026-10-02): 498 con posiciones, 14 sin ellas —
  * 7 PT_CALZADO, 6 PT_HOSPITA (JQCS…) y 1 PT_BLUSA. Antes del volcado eran 494. */
 comprobar(
-  "14 de las 512 prendas no tienen posiciones cargadas",
-  sinPosiciones.length === 14,
+  "17 de las 593 prendas no tienen posiciones cargadas (3 gorras nuevas de Drive, 2026-10-10)",
+  sinPosiciones.length === 17,
   String(sinPosiciones.length),
 );
 comprobar(

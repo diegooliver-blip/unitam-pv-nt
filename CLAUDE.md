@@ -55,7 +55,7 @@ negocio ya verificadas en producción, pero **no su código**.
   (§8 de MASTER-DATOS-REALES.md): se marca como pendiente, no se rellena a ojo.
 - **Placeholder honesto.** Un dato incompleto siempre se marca en UI y en código, nunca en
   silencio. Los nombres vivos son `cotizable` + `motivoSinPrecio` (`catalogo-oficial.ts`):
-  de las 512 prendas reales, **50 no se pueden cobrar y las 50 dicen por qué**, y
+  de las 593 prendas reales, **68 no se pueden cobrar y las 68 dicen por qué**, y
   `Paso2Prendas.tsx` las marca en pantalla. Los 251 modelos sin foto dejan el campo
   **vacío**, nunca una imagen de relleno. Lo inventado va con `<MarcaDemo>` (cargo express,
   recorte de manga) y todo dato de negocio está censado en `procedencia.ts`.

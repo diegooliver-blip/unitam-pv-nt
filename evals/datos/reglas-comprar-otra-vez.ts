@@ -197,10 +197,11 @@ const partidaDe = (clave: string, talla: string, cantidad: number) => ({
   logos: [],
   textos: [],
 });
-const vigente = "CACSPMLB5502C";
+// 2026-10-10 · CACSPMLB5502C entró al catálogo con las fotos de Drive; el ejemplo es otro.
+const vigente = "CACSPMLB5547C";
 const desc = "CACSML0A2273C";
 comprobar(
-  "precondición: ninguno de los dos está en las 512",
+  "precondición: ninguno de los dos está en el catálogo",
   !PRENDAS.some((p) => p.sku === vigente || p.sku === desc),
 );
 const pedidoErp: PedidoDelErp = {

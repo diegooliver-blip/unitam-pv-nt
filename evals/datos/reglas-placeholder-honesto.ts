@@ -37,7 +37,9 @@ const p = PRENDAS as readonly {
 }[];
 
 console.log("\nEl catalogo vivo es el real, no el seed de PRUEBA 1");
-comprobar("512 prendas", p.length === 512, String(p.length));
+/* 2026-10-10 · las fotos de Drive de mercadotecnia trajeron 81 modelos nuevos: cada
+ * modelo fotografiado es tarjeta del catálogo (MODELOS_FOTOGRAFIADOS), de 512 a 593. */
+comprobar("593 prendas", p.length === 593, String(p.length));
 comprobar(
   "y ninguna trae un SKU del seed viejo (BC-001, PANT-005…)",
   !p.some((x) => /^[A-Z]{2,4}-\d{3}$/.test(x.sku)),
@@ -45,7 +47,8 @@ comprobar(
 
 console.log("\nEL INVARIANTE: lo que no se puede cobrar, dice por que");
 const sinPrecio = p.filter((x) => !x.cotizable);
-comprobar("hay 50 prendas sin precio", sinPrecio.length === 50, String(sinPrecio.length));
+// 18 de los 81 modelos nuevos no vienen en la Lista de Precios OFICIAL.
+comprobar("hay 68 prendas sin precio", sinPrecio.length === 68, String(sinPrecio.length));
 comprobar(
   "y las 50 declaran su motivo — ninguna en silencio",
   sinPrecio.every((x) => x.motivoSinPrecio.trim().length > 0),
@@ -64,7 +67,7 @@ comprobar(
 );
 
 console.log("\nLa foto que falta se declara como hueco, no se rellena");
-/* 251 de 512 no tienen foto: el acervo de marketing cubre 261 modelos de 401.
+/* 251 de 593 no tienen foto: las fotos (Drive de mercadotecnia + acervo) cubren 342 modelos.
  * Lo que la regla exige no es tener la foto, es no fingirla. */
 const sinFoto = p.filter((x) => !x.foto);
 comprobar("251 modelos sin foto", sinFoto.length === 251, String(sinFoto.length));

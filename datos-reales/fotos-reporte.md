@@ -1,0 +1,475 @@
+# Reporte de fotos de prenda
+
+Lo escribe `npm run fotos:generar` (`scripts/generar-fotos-sku.mjs`). No se edita a mano.
+Origen principal: carpeta de Drive de mercadotecnia (2026-10-10), copia local en
+`UNITAM Agente Marketing/05-DRIVE-MERCADOTECNIA`.
+
+- **Modelos con foto:** 342
+- **· de PROYECTO 360:** 115
+- **· de «para bordados»:** 195
+- **· Drive + acervo (vista que Drive no trae):** 15
+- **· solo acervo anterior:** 17
+- **Con las 4 vistas:** 331
+- **Con acercamiento:** 276
+- **Imágenes escritas:** 1964
+- **Peso total (MB):** 52.9
+
+## Archivos vacíos (0 bytes) en el propio Drive — hay que pedirlos de nuevo (60)
+
+- Fotos productos para bordados/BAHSMCCC4202D32 -Logo-Izq.jpg
+- Fotos productos para bordados/BAISMC0C4202U34 -Logo-Atras.jpg
+- Fotos productos para bordados/BAISMC0C4202U34 -Logo-Der.jpg
+- Fotos productos para bordados/BAISMC0C4202U34 -Logo-Izq.jpg
+- Fotos productos para bordados/BAISMC0C4210U34 -Logo-Atras.jpg
+- Fotos productos para bordados/BAISMC0C4210U34 -Logo-Der.jpg
+- Fotos productos para bordados/BAISMC0C4210U34 -Logo-Izq.jpg
+- Fotos productos para bordados/BAISMC0C4211U34 -Logo-Atras.jpg
+- Fotos productos para bordados/BAISMC0C4211U34 -Logo-Der.jpg
+- Fotos productos para bordados/BAISMC0C4211U34 -Logo-Izq.jpg
+- Fotos productos para bordados/BAISMC0C4240U34 -Logo-Atras.jpg
+- Fotos productos para bordados/BAISML0A2002U34 -Logo-Atras.jpg
+- Fotos productos para bordados/BAISML0A2002U34 -Logo-Der.jpg
+- Fotos productos para bordados/BAISML0A2002U34 -Logo-Izq.jpg
+- Fotos productos para bordados/BAISML0A3811U34 -Logo-Atras.jpg
+- Fotos productos para bordados/BAISML0A3811U34 -Logo-Der.jpg
+- Fotos productos para bordados/BAISML0A3811U34 -Logo-Izq.jpg
+- Fotos productos para bordados/BAISTC0A3810U34 -Logo-Atras.jpg
+- Fotos productos para bordados/BAISTC0A3810U34 -Logo-Der.jpg
+- Fotos productos para bordados/BAISTC0A3810U34 -Logo-Izq.jpg
+- Fotos productos para bordados/BAISTCBA3021U34 -Logo-Atras.jpg
+- Fotos productos para bordados/BAISTCBA3021U34 -Logo-Der.jpg
+- Fotos productos para bordados/BLCSMLIE6622DXS -Logo-Der.jpg
+- Fotos productos para bordados/BLCSMLIE6622DXS -Logo-Izq_.jpg
+- Fotos productos para bordados/BLCSMLIE6644DXS -Logo-Atras.jpg
+- Fotos productos para bordados/BLCSMLIE6644DXS -Logo-Der.jpg
+- Fotos productos para bordados/BLCSMLIE6644DXS -Logo-Izq_.jpg
+- Fotos productos para bordados/BLCSMLIE6678DXS -Logo-Atras.jpg
+- Fotos productos para bordados/BLCSMLIE6678DXS -Logo-Der.jpg
+- Fotos productos para bordados/BLCSMLIE6678DXS -Logo-Izq.jpg
+- Fotos productos para bordados/BLCSMLIE6679DXS -Logo-Atras.jpg
+- Fotos productos para bordados/BLCSMLIE6679DXS -Logo-Der.jpg
+- Fotos productos para bordados/BLCSMLIE6679DXS -Logo-Izq.jpg
+- Fotos productos para bordados/BLCSMLIE6687DXS -Logo-Atras.jpg
+- Fotos productos para bordados/BLCSMLIE6687DXS -Logo-Der.jpg
+- Fotos productos para bordados/BLCSMLIE6687DXS -Logo-izq_.jpg
+- Fotos productos para bordados/BLCSMLIE6786DXS -Logo-Atras.jpg
+- Fotos productos para bordados/BLCSMLIE6786DXS -Logo-Der.jpg
+- Fotos productos para bordados/BLCSMLIE6786DXS -Logo-Izq.jpg
+- Fotos productos para bordados/BLCSMLPB55H8DXS -Logo-Atras.jpg
+- Fotos productos para bordados/BLCSMLPB55H8DXS -Logo-Der.jpg
+- Fotos productos para bordados/BLCSMLPB55H8DXS -Logo-Izq_.jpg
+- Fotos productos para bordados/BLCSMMCA2284DCH -Logo-Atras.jpg
+- Fotos productos para bordados/BLCSMMCA2284DCH -Logo-Der.jpg
+- Fotos productos para bordados/Frente/BAHSMCCC4202D32 -Logo-Frente.jpg
+- Fotos productos para bordados/Frente/BAISMC0C4202U34 -Logo-Frente.jpg
+- Fotos productos para bordados/Frente/BAISMC0C4210U34 -Logo-Frente.jpg
+- Fotos productos para bordados/Frente/BAISMC0C4211U34 -Logo-Frente.jpg
+- Fotos productos para bordados/Frente/BAISML0A2002U34 -Logo-Frente.jpg
+- Fotos productos para bordados/Frente/BAISML0A3811U34 -Logo-Frente.jpg
+- Fotos productos para bordados/Frente/BAISTC0A3810U34 -Logo-Frente.jpg
+- Fotos productos para bordados/Frente/BAISTCBA3021U34 -Logo-Frente.jpg
+- Fotos productos para bordados/Frente/BLCSMLIE6622DXS -Logo-Frente.jpg
+- Fotos productos para bordados/Frente/BLCSMLIE6644DXS -Logo-Frente_.jpg
+- Fotos productos para bordados/Frente/BLCSMLIE6678DXS -Logo-Frente.jpg
+- Fotos productos para bordados/Frente/BLCSMLIE6679DXS -Logo-Frente.jpg
+- Fotos productos para bordados/Frente/BLCSMLIE6687DXS -Logo-Frente.jpg
+- Fotos productos para bordados/Frente/BLCSMLIE6786DXS -Logo-Frente.jpg
+- Fotos productos para bordados/Frente/BLCSMLPB55H8DXS -Logo-Frente.jpg
+- Fotos productos para bordados/Frente/BLCSMMCA2284DCH -Logo-Frente.jpg
+
+## Vistas que se quedaron del acervo anterior porque Drive no las trae o vienen vacías (93)
+
+- BAISMC0C4211U Lateral izquierdo
+- BAISML0A2002U Frente
+- BAISML0A2002U Espalda
+- BAISML0A2002U Lateral derecho
+- BAISML0A2002U Lateral izquierdo
+- BAISML0A3811U Frente
+- BAISML0A3811U Espalda
+- BAISML0A3811U Lateral derecho
+- BAISML0A3811U Lateral izquierdo
+- BAISTC0A3810U Frente
+- BAISTC0A3810U Espalda
+- BAISTCBA3021U Frente
+- BAISTCBA3021U Espalda
+- BLCSML0K1089D Frente
+- BLCSMLIE6622D Frente
+- BLCSMLIE6622D Lateral derecho
+- BLCSMLIE6622D Lateral izquierdo
+- BLCSMLIE6644D Frente
+- BLCSMLIE6644D Espalda
+- BLCSMLIE6644D Lateral derecho
+- BLCSMLIE6644D Lateral izquierdo
+- BLCSMLIE6678D Frente
+- BLCSMLIE6678D Espalda
+- BLCSMLIE6678D Lateral derecho
+- BLCSMLIE6678D Lateral izquierdo
+- BLCSMLIE6679D Frente
+- BLCSMLIE6679D Espalda
+- BLCSMLIE6679D Lateral derecho
+- BLCSMLIE6679D Lateral izquierdo
+- BLCSMLIE6687D Frente
+- BLCSMLIE6687D Espalda
+- BLCSMLIE6687D Lateral derecho
+- BLCSMLIE6687D Lateral izquierdo
+- BLCSMLIE6786D Frente
+- BLCSMLIE6786D Espalda
+- BLCSMLIE6786D Lateral derecho
+- BLCSMLIE6786D Lateral izquierdo
+- BLCSMMCA2284D Frente
+- BLCSMMCA2284D Lateral derecho
+- CACSML0K1089C Frente
+- CACSMLIE6786C Frente
+- CAEJSMLE05J5C Frente
+- CHISCAZI6510U Lateral derecho
+- FICS000B5546U Lateral derecho
+- OVIMLRCA2711C Frente
+- OVIMLRCA2711C Espalda
+- OVIMLRCA2711C Lateral derecho
+- OVIMLRCA2711C Lateral izquierdo
+- OVIMLRCA2730C Frente
+- OVIMLRCA2730C Espalda
+- OVIMLRCA2730C Lateral derecho
+- OVIMLRCA2730C Lateral izquierdo
+- OVISMLCA6810C Frente
+- OVISMLCA6810C Espalda
+- OVISMLCA6811C Frente
+- OVISMLCA6811C Espalda
+- OVISMLCA6811C Lateral derecho
+- OVISMLCA6811C Lateral izquierdo
+- OVISMLCA6830C Frente
+- OVISMLCA6830C Espalda
+- OVISMLCA6830C Lateral derecho
+- OVISMLCA6830C Lateral izquierdo
+- OVISMLSA2030C Frente
+- OVISMLSA2030C Espalda
+- OVISMLSA2030C Lateral izquierdo
+- OVISMLSA3811C Frente
+- OVISMLSA3811C Espalda
+- OVISMLSA3811C Lateral derecho
+- OVISMLSA3811C Lateral izquierdo
+- OVISMLSA3843C Frente
+- OVISMLSA3843C Espalda
+- OVISMLSA3843C Lateral derecho
+- OVISMLSA3843C Lateral izquierdo
+- OVISMLSA3845C Frente
+- OVISMLSA3845C Espalda
+- OVISMLSA3845C Lateral derecho
+- OVISMLSA3845C Lateral izquierdo
+- OVISMLSA6810C Frente
+- OVISMLSA6810C Espalda
+- OVISMLSA6810C Lateral derecho
+- OVISMLSA6830C Frente
+- OVISMLSA6830C Espalda
+- OVISMLSA6830C Lateral derecho
+- OVISMLSA6830C Lateral izquierdo
+- OVISMLSB1740C Frente
+- OVISMLSB1740C Espalda
+- OVISMLSB1740C Lateral derecho
+- OVISMLSB1740C Lateral izquierdo
+- OVISMLSB1743C Frente
+- OVISMLSB1743C Espalda
+- OVISMLSB1743C Lateral derecho
+- OVISMLSB1743C Lateral izquierdo
+- PLCSCR0A3715U Lateral izquierdo
+
+## Modelos con menos de 4 vistas (la vuelta omite la que falta) (11)
+
+- BACSCC0D03R6D: falta Espalda
+- BLCSMMLE07E9D: falta Lateral derecho
+- CLISRG0J6411U: falta Lateral derecho, Lateral izquierdo
+- CLISRG0J6445U: falta Lateral derecho, Lateral izquierdo
+- CSCS000C4202D: falta Lateral derecho, Lateral izquierdo
+- CSCS000C4210D: falta Lateral derecho, Lateral izquierdo
+- CSCS000C4211D: falta Lateral derecho, Lateral izquierdo
+- GOCSSR0A2845U: falta Espalda, Lateral derecho, Lateral izquierdo
+- GOCSSR0A2850U: falta Espalda, Lateral derecho, Lateral izquierdo
+- GOCSTP0A2801U: falta Lateral derecho, Lateral izquierdo
+- GOCSTPSA2808U: falta Lateral derecho, Lateral izquierdo
+
+## Modelos que no entran: sin foto de frente (3)
+
+- CAISML0A4033C (acercamiento, lado-der, lado-izq, espalda)
+- OVIMLRCA2710C (acercamiento, lado-der, lado-izq)
+- OVISMLCA6843C (lado-der)
+
+## Fotos sin SKU en el nombre — no se asignan a ojo (40)
+
+- Fotos productos para bordados/Acercamientos para bordados/Chamarra-Azul--Logo-Frente.jpg
+- Fotos productos para bordados/Acercamientos para bordados/ChamarraGorro--Logo-Frente.jpg
+- Fotos productos para bordados/Acercamientos para bordados/ChamarrNegra--Logo-.jpg
+- Fotos productos para bordados/Acercamientos para bordados/Polo-Verde--Logo-Frente.jpg
+- Fotos productos para bordados/Acercamientos para bordados/PoloBlanca--Logo-Frente.jpg
+- Fotos productos para bordados/BLVSTC0F4302DCH -Logo-Der_.jpg
+- Fotos productos para bordados/CAVSML0F4302C36 -Logo-Der_.jpg
+- Fotos productos para bordados/Chaleco_Gabardina_01.jpg
+- Fotos productos para bordados/Chaleco_Gabardina_01_1frente.jpg
+- Fotos productos para bordados/Chaleco_Gabardina_01_8_2atras.jpg
+- Fotos productos para bordados/Chaleco_Gabardina_02.jpg
+- Fotos productos para bordados/Chaleco_Gabardina_02_1frente.jpg
+- Fotos productos para bordados/Chaleco_Gabardina_03_2atras.jpg
+- Fotos productos para bordados/Chamarra Azul -Logo-Atras.jpg
+- Fotos productos para bordados/Chamarra Azul -Logo-Der.jpg
+- Fotos productos para bordados/Chamarra Azul -Logo-Izq.jpg
+- Fotos productos para bordados/ChamarraGorro -Logo-Atras.jpg
+- Fotos productos para bordados/ChamarraGorro -Logo-Der.jpg
+- Fotos productos para bordados/ChamarraGorro -Logo-Izq_.jpg
+- Fotos productos para bordados/ChamarrNegra -Logo-.jpg
+- Fotos productos para bordados/ChamarrNegra -Logo-Atras.jpg
+- Fotos productos para bordados/ChamarrNegra -Logo-Der.jpg
+- Fotos productos para bordados/ChamarrNegra -Logo-Izq_.jpg
+- Fotos productos para bordados/CHISCAZI6510U34 -Logo-Der_.jpg
+- Fotos productos para bordados/Entrega/Chamarra Azul -Logo-Der.jpg
+- Fotos productos para bordados/Entrega/ChamarrNegra -Logo-Der.jpg
+- Fotos productos para bordados/Entrega/ChamarrNegra -Logo-Izq_.jpg
+- Fotos productos para bordados/Entrega/CHISCAZI6510U34 -Logo-Der_.jpg
+- Fotos productos para bordados/Entrega/FICS000B5546U0M -Logo-Der_.jpg
+- Fotos productos para bordados/FICS000B5546U0M -Logo-Der_.jpg
+- Fotos productos para bordados/Frente/Chamarra Azul -Logo-Frente.jpg
+- Fotos productos para bordados/Frente/ChamarraGorro -Logo-Frente.jpg
+- Fotos productos para bordados/Frente/Polo Verde -Logo-Frente.jpg
+- Fotos productos para bordados/Frente/PoloBlanca -Logo-Frente.jpg
+- Fotos productos para bordados/Polo Verde  -Logo-Der.jpg
+- Fotos productos para bordados/Polo Verde -Logo-Atras.jpg
+- Fotos productos para bordados/Polo Verde -Logo-Izq.jpg
+- Fotos productos para bordados/PoloBlanca -Logo-Atras.jpg
+- Fotos productos para bordados/PoloBlanca -Logo-Der.jpg
+- Fotos productos para bordados/PoloBlanca -Logo-Izq_.jpg
+
+## Fotos llevadas al encuadre del acervo (235)
+
+- BLCSML0A2203D Lateral derecho ×1.18
+- BLCSML0A2203D Lateral izquierdo ×1.18
+- BLCSML0A2238D Lateral derecho ×1.18
+- BLCSML0A2238D Lateral izquierdo ×1.18
+- BLCSML0A2284D Lateral derecho ×1.18
+- BLCSML0A2284D Lateral izquierdo ×1.18
+- BLCSML0A2414D Lateral derecho ×1.20
+- BLCSML0A2414D Lateral izquierdo ×1.21
+- BLCSML0A2978D Espalda ×1.05
+- BLCSML0A2978D Lateral derecho ×1.19
+- BLCSML0A2978D Lateral izquierdo ×1.19
+- BLCSML0A2979D Lateral derecho ×1.20
+- BLCSML0A2979D Lateral izquierdo ×1.19
+- BLCSML0B5501D Lateral derecho ×1.17
+- BLCSML0B5501D Lateral izquierdo ×1.18
+- BLCSML0B5510D Lateral derecho ×1.18
+- BLCSML0B5510D Lateral izquierdo ×1.18
+- BLCSML0B5545D Lateral derecho ×1.17
+- BLCSML0B5545D Lateral izquierdo ×1.17
+- BLCSMLPB55H5D Lateral derecho ×1.17
+- BLCSMLPB55H5D Lateral izquierdo ×1.18
+- BLCSMLPB55H7D Lateral derecho ×1.18
+- BLCSMLPB55H7D Lateral izquierdo ×1.18
+- BLCSMLPB55H8D Lateral derecho ×1.18
+- BLCSMLPB55H8D Lateral izquierdo ×1.17
+- BLCSMLPK1643D Lateral derecho ×1.17
+- BLCSMLPK1643D Lateral izquierdo ×1.18
+- BLCSMLPK1678D Lateral derecho ×1.18
+- BLCSMLPK1678D Lateral izquierdo ×1.18
+- BLCSMLPK1679D Lateral derecho ×1.17
+- BLCSMLPK1679D Lateral izquierdo ×1.18
+- BLCSMLPK1687D Lateral derecho ×1.18
+- BLCSMLPK1687D Lateral izquierdo ×1.18
+- BLCSMLPK1690D Lateral derecho ×1.17
+- BLCSMLPK1690D Lateral izquierdo ×1.18
+- BLCSMLPK1691D Lateral derecho ×1.18
+- BLCSMLPK1691D Lateral izquierdo ×1.18
+- BLCSMLPK16K5D Lateral derecho ×1.17
+- BLCSMLPK16K5D Lateral izquierdo ×1.18
+- BLCSMLPK16L8D Lateral derecho ×1.17
+- BLCSMLPK16L8D Lateral izquierdo ×1.18
+- BLCSPMLB5501D Lateral derecho ×1.19
+- BLCSPMLB5501D Lateral izquierdo ×1.18
+- BLCSPMLB5502D Lateral derecho ×1.17
+- BLCSPMLB5502D Lateral izquierdo ×1.18
+- BLCSPMLB5546D Lateral derecho ×1.19
+- BLCSPMLB5546D Lateral izquierdo ×1.18
+- BLEJSCBS67S4D Lateral derecho ×1.17
+- BLEJSCBS67S4D Lateral izquierdo ×1.17
+- BLEJSLBS6602D Frente ×1.04
+- BLEJSLBS6602D Lateral derecho ×1.18
+- BLEJSLBS6602D Lateral izquierdo ×1.18
+- BLEJSMLB5502D Lateral derecho ×1.18
+- BLEJSMLB5502D Lateral izquierdo ×1.18
+- BLEJSMLE05F9D Lateral derecho ×1.17
+- BLEJSMLE05F9D Lateral izquierdo ×1.17
+- BLEJSMLE05M1D Lateral derecho ×1.17
+- BLEJSMLE05M1D Lateral izquierdo ×1.17
+- BLEJSMLE0686D Lateral derecho ×1.18
+- BLEJSMLE0686D Lateral izquierdo ×1.18
+- BLEJSMLE06F2D Lateral derecho ×1.18
+- BLEJSMLE06F2D Lateral izquierdo ×1.19
+- BLEJSMLE06F6D Lateral derecho ×1.18
+- BLEJSMLE06F6D Lateral izquierdo ×1.18
+- BLEJSMLE06F8D Lateral derecho ×1.17
+- BLEJSMLE06F8D Lateral izquierdo ×1.17
+- BLEJSMLE0732D Lateral derecho ×1.17
+- BLEJSMLE0732D Lateral izquierdo ×1.17
+- BLEJSMLE07E9D Lateral derecho ×1.18
+- BLEJSMLE07E9D Lateral izquierdo ×1.18
+- BLEJSMLE07H4D Lateral derecho ×1.18
+- BLEJSMLE07H4D Lateral izquierdo ×1.18
+- BLEJSMLE07P7D Lateral derecho ×1.18
+- BLEJSMLE07P7D Lateral izquierdo ×1.18
+- BLEJSMLE6292D Lateral derecho ×1.18
+- BLEJSMLE6292D Lateral izquierdo ×1.18
+- BLEJSMLJ6519D Lateral derecho ×1.18
+- BLEJSMLJ6519D Lateral izquierdo ×1.17
+- BLEJSMLJ66L4D Lateral derecho ×1.18
+- BLEJSMLJ66L4D Lateral izquierdo ×1.17
+- BLEJSMLJ66N6D Lateral derecho ×1.17
+- BLEJSMLJ66N6D Lateral izquierdo ×1.17
+- BLEJSMLJ67S4D Lateral derecho ×1.18
+- BLEJSMLJ67S4D Lateral izquierdo ×1.18
+- BLEJSMLJ68E9D Lateral derecho ×1.19
+- BLEJSMLJ68E9D Lateral izquierdo ×1.20
+- BLEJSRBS68V1D Lateral derecho ×1.18
+- BLEJSRBS68V1D Lateral izquierdo ×1.18
+- BLVSML0F4301D Lateral derecho ×1.17
+- BLVSML0F4301D Lateral izquierdo ×1.18
+- BLVSML0F4302D Lateral derecho ×1.18
+- BLVSML0F4302D Lateral izquierdo ×1.19
+- BLVSML0F4328D Lateral derecho ×1.18
+- BLVSML0F4328D Lateral izquierdo ×1.18
+- BLVSTC0F4302D Lateral derecho ×1.19
+- BLVSTC0F4302D Lateral izquierdo ×1.19
+- BLVSTC0F4328D Lateral derecho ×1.18
+- BLVSTC0F4328D Lateral izquierdo ×1.18
+- CACSML0A2203C Espalda ×1.04
+- CACSML0A2203C Lateral derecho ×1.17
+- CACSML0A2203C Lateral izquierdo ×1.17
+- CACSML0A2238C Lateral derecho ×1.17
+- CACSML0A2238C Lateral izquierdo ×1.17
+- CACSML0A2245C Lateral derecho ×1.17
+- CACSML0A2245C Lateral izquierdo ×1.17
+- CACSML0A2414C Lateral derecho ×1.19
+- CACSML0A2414C Lateral izquierdo ×1.19
+- CACSML0A2978C Lateral derecho ×1.19
+- CACSML0A2978C Lateral izquierdo ×1.20
+- CACSML0A2979C Lateral derecho ×1.20
+- CACSML0A2979C Lateral izquierdo ×1.19
+- CACSML0B5501C Lateral derecho ×1.16
+- CACSML0B5501C Lateral izquierdo ×1.17
+- CACSML0B5510C Lateral derecho ×1.17
+- CACSML0B5510C Lateral izquierdo ×1.17
+- CACSML0B55H5C Lateral derecho ×1.18
+- CACSML0B55H5C Lateral izquierdo ×1.17
+- CACSML0B55H7C Lateral derecho ×1.17
+- CACSML0B55H7C Lateral izquierdo ×1.17
+- CACSMLPB55H8C Lateral derecho ×1.17
+- CACSMLPB55H8C Lateral izquierdo ×1.18
+- CACSMLPK1643C Lateral derecho ×1.19
+- CACSMLPK1643C Lateral izquierdo ×1.19
+- CACSMLPK1678C Lateral derecho ×1.18
+- CACSMLPK1678C Lateral izquierdo ×1.18
+- CACSMLPK1679C Lateral derecho ×1.18
+- CACSMLPK1679C Lateral izquierdo ×1.18
+- CACSMLPK1687C Lateral derecho ×1.17
+- CACSMLPK1687C Lateral izquierdo ×1.17
+- CACSMLPK1690C Lateral derecho ×1.19
+- CACSMLPK1690C Lateral izquierdo ×1.19
+- CACSMLPK1691C Lateral derecho ×1.19
+- CACSMLPK1691C Lateral izquierdo ×1.19
+- CACSMLPK16K5C Lateral derecho ×1.18
+- CACSMLPK16K5C Lateral izquierdo ×1.17
+- CACSMLPK16L8C Lateral derecho ×1.19
+- CACSMLPK16L8C Lateral izquierdo ×1.19
+- CACSPMLB5501C Lateral derecho ×1.18
+- CACSPMLB5501C Lateral izquierdo ×1.18
+- CACSPMLB5502C Lateral derecho ×1.19
+- CACSPMLB5502C Lateral izquierdo ×1.19
+- CACSPMLB5510C Lateral derecho ×1.18
+- CACSPMLB5510C Lateral izquierdo ×1.19
+- CACSPMLB5546C Lateral derecho ×1.18
+- CACSPMLB5546C Lateral izquierdo ×1.18
+- CACSPMLE07E9C Lateral derecho ×1.18
+- CACSPMLE07E9C Lateral izquierdo ×1.19
+- CAEJSCBS67S4C Lateral derecho ×1.19
+- CAEJSCBS67S4C Lateral izquierdo ×1.19
+- CAEJSLBS6602C Lateral derecho ×1.31
+- CAEJSLBS6602C Lateral izquierdo ×1.20
+- CAEJSMLB5502C Lateral derecho ×1.18
+- CAEJSMLB5502C Lateral izquierdo ×1.18
+- CAEJSMLE05F9C Lateral derecho ×1.18
+- CAEJSMLE05F9C Lateral izquierdo ×1.18
+- CAEJSMLE05M1C Lateral derecho ×1.18
+- CAEJSMLE05M1C Lateral izquierdo ×1.18
+- CAEJSMLE0686C Lateral derecho ×1.17
+- CAEJSMLE0686C Lateral izquierdo ×1.17
+- CAEJSMLE06F2C Lateral derecho ×1.17
+- CAEJSMLE06F2C Lateral izquierdo ×1.17
+- CAEJSMLE06F6C Lateral derecho ×1.19
+- CAEJSMLE06F6C Lateral izquierdo ×1.17
+- CAEJSMLE0732C Lateral derecho ×1.18
+- CAEJSMLE0732C Lateral izquierdo ×1.18
+- CAEJSMLE07E9C Lateral derecho ×1.18
+- CAEJSMLE07E9C Lateral izquierdo ×1.17
+- CAEJSMLE07H4C Lateral derecho ×1.17
+- CAEJSMLE07H4C Lateral izquierdo ×1.17
+- CAEJSMLE07P7C Lateral derecho ×1.18
+- CAEJSMLE07P7C Lateral izquierdo ×1.18
+- CAEJSMLE6292C Lateral derecho ×1.18
+- CAEJSMLE6292C Lateral izquierdo ×1.19
+- CAEJSMLJ6519C Lateral derecho ×1.17
+- CAEJSMLJ6519C Lateral izquierdo ×1.17
+- CAEJSMLJ66L4C Lateral derecho ×1.18
+- CAEJSMLJ66L4C Lateral izquierdo ×1.17
+- CAEJSMLJ66N6C Lateral derecho ×1.17
+- CAEJSMLJ66N6C Lateral izquierdo ×1.17
+- CAEJSMLJ67S4C Lateral derecho ×1.18
+- CAEJSMLJ67S4C Lateral izquierdo ×1.18
+- CAEJSMLJ68E9C Lateral derecho ×1.18
+- CAEJSMLJ68E9C Lateral izquierdo ×1.19
+- CAEJSRBS68V1C Lateral derecho ×1.18
+- CAEJSRBS68V1C Lateral izquierdo ×1.19
+- CAVSML0F4301C Lateral derecho ×1.18
+- CAVSML0F4301C Lateral izquierdo ×1.17
+- CAVSML0F4302C Lateral derecho ×1.17
+- CAVSML0F4302C Lateral izquierdo ×1.17
+- CAVSML0F4328C Lateral derecho ×1.17
+- CAVSML0F4328C Lateral izquierdo ×1.18
+- OVIMLRCA2743C Lateral derecho ×1.06
+- OVIMLRCA2743C Lateral izquierdo ×1.06
+- OVISMLCA2030C Lateral derecho ×1.06
+- OVISMLCA2030C Lateral izquierdo ×1.06
+- OVISMLCA3810C Lateral derecho ×1.06
+- OVISMLCA3810C Lateral izquierdo ×1.06
+- OVISMLCA3811C Lateral derecho ×1.06
+- OVISMLCA3811C Lateral izquierdo ×1.06
+- OVISMLCA3840C Lateral derecho ×1.06
+- OVISMLCA3840C Lateral izquierdo ×1.06
+- OVISMLCA3843C Lateral derecho ×1.06
+- OVISMLCA3843C Lateral izquierdo ×1.06
+- OVISMLCA3845C Lateral derecho ×1.06
+- OVISMLCA3845C Lateral izquierdo ×1.06
+- OVISMLSA3021C Lateral derecho ×1.06
+- OVISMLSA3021C Lateral izquierdo ×1.06
+- OVISMLSA3810C Lateral derecho ×1.06
+- OVISMLSA3810C Lateral izquierdo ×1.06
+- OVISMLSB1710C Lateral derecho ×1.06
+- OVISMLSB1710C Lateral izquierdo ×1.06
+- OVISMLSB17R4C Lateral derecho ×1.06
+- OVISMLSB17R4C Lateral izquierdo ×1.06
+- PLCSTPDJ6301D Frente ×1.05
+- PLCSTPDJ6301D Espalda ×1.07
+- PLCSTPDJ6301D Lateral derecho ×1.20
+- PLCSTPDJ6301D Lateral izquierdo ×1.21
+- PLCSTPDJ6302D Lateral derecho ×1.20
+- PLCSTPDJ6302D Lateral izquierdo ×1.19
+- PLCSTPDJ6310D Lateral derecho ×1.20
+- PLCSTPDJ6310D Lateral izquierdo ×1.20
+- PLCSTPDJ6311D Lateral derecho ×1.19
+- PLCSTPDJ6311D Lateral izquierdo ×1.19
+- PLCSTPDJ6341D Frente ×1.03
+- PLCSTPDJ6341D Espalda ×1.03
+- PLCSTPDJ6341D Lateral derecho ×1.19
+- PLCSTPDJ6341D Lateral izquierdo ×1.19
+- PLCSTPDJ6345D Espalda ×1.04
+- PLCSTPDJ6345D Lateral derecho ×1.20
+- PLCSTPDJ6345D Lateral izquierdo ×1.20
+- PLCSTPDJ6346D Espalda ×1.03
+- PLCSTPDJ6346D Lateral derecho ×1.20
+- PLCSTPDJ6346D Lateral izquierdo ×1.20
+- PLCSTPDJ63L7D Lateral derecho ×1.19
+- PLCSTPDJ63L7D Lateral izquierdo ×1.19

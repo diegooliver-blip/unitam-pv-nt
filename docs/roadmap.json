@@ -244,6 +244,13 @@
       "nombre": "Calidad e infraestructura",
       "funciones": [
         {
+          "id": "infra-fotos-drive",
+          "titulo": "Fotos de prenda del Drive de mercadotecnia",
+          "estado": "hecho",
+          "fecha": "2026-10-10",
+          "detalle": "npm run fotos:generar: PROYECTO 360 > «para bordados» > acervo anterior; 60 archivos llegaron vacíos en el propio Drive y hay que pedirlos de nuevo."
+        },
+        {
           "id": "infra-panel",
           "titulo": "Panel interno local con conexiones en vivo",
           "estado": "hecho",
@@ -272,6 +279,10 @@
     }
   ],
   "bitacora": [
+    {
+      "fecha": "2026-10-10T19:30:00-06:00",
+      "texto": "Fotos de prenda desde el Drive de mercadotecnia: 342 modelos (81 nuevos), las de Drive sustituyen a las anteriores; acercamiento en la hoja de prenda. Huecos en datos-reales/fotos-reporte.md."
+    },
     {
       "fecha": "2026-10-08T21:30:00-06:00",
       "texto": "Imagen del logotipo: el bridge la sube al servicio PHP SolicitudLogotipos.php con los campos del ERP; en modo simulado hasta orden de Diego."

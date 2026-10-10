@@ -499,7 +499,10 @@ function FichaPrenda({
   const foto = fotoDe(prenda.foto);
   const galeria = useMemo(() => {
     if (!foto) return [] as ReadonlyArray<readonly [string, string]>;
-    return foto.vistas.length > 0 ? foto.vistas : ([["Frente", foto.principal]] as const);
+    const vistas = foto.vistas.length > 0 ? foto.vistas : ([["Frente", foto.principal]] as const);
+    /* El acercamiento de mercadotecnia va al final de la galería, no en
+     * `vistas`: no es una cara de la prenda y la vuelta de 4 vistas no lo lleva. */
+    return foto.acercamiento ? [...vistas, ["Acercamiento", foto.acercamiento] as const] : vistas;
   }, [foto]);
   const [vista, setVista] = useState(0);
 

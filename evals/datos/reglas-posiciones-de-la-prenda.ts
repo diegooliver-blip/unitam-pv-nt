@@ -88,7 +88,7 @@ comprobar(
 );
 comprobar(
   "dice que el catalogo del ERP no la cubre, con la cobertura real",
-  bata.aviso!.includes("no tiene posiciones") && bata.aviso!.includes("498 de 512"),
+  bata.aviso!.includes("no tiene posiciones") && bata.aviso!.includes("576 de 593"),
 );
 comprobar(
   "y manda a confirmar antes de cerrar",
@@ -133,12 +133,14 @@ comprobar(
 
 console.log("\nLA COBERTURA REAL, declarada y sin redondear");
 const c = coberturaDePosiciones();
-comprobar("512 prendas en el catalogo", c.prendasTotales === 512, String(c.prendasTotales));
+/* 2026-10-10 · las fotos de Drive de mercadotecnia trajeron 81 modelos nuevos: cada
+ * modelo fotografiado es tarjeta del catálogo (MODELOS_FOTOGRAFIADOS), de 512 a 593. */
+comprobar("593 prendas en el catalogo", c.prendasTotales === 593, String(c.prendasTotales));
 /* matriz-posiciones.json del volcado real (2026-10-02): 5 782 posiciones
  * (llave Id_PosicionPrenda) de 113 tipos de prenda. */
 comprobar(
-  "498 tienen posiciones del ERP",
-  c.prendasConPosiciones === 498,
+  "576 tienen posiciones del ERP",
+  c.prendasConPosiciones === 576,
   String(c.prendasConPosiciones),
 );
 comprobar(
@@ -152,8 +154,8 @@ comprobar(
   String(c.tiposDePrendaCubiertos.length),
 );
 comprobar(
-  "14 prendas se quedan sin posicion propia",
-  c.prendasTotales - c.prendasConPosiciones === 14,
+  "17 prendas se quedan sin posicion propia",
+  c.prendasTotales - c.prendasConPosiciones === 17,
 );
 
 console.log("\nEL DEFECTO DE MEDIDA QUE SE CORRIGIO EN EL GENERADOR");
