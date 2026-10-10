@@ -18,7 +18,7 @@ test("sin ERP: el paso 1 busca en el índice y no hay pastilla del ERP", async (
   await page.getByPlaceholder(/nombre, empresa/i).fill("escuela");
   /* Las coincidencias del índice (o, sin servidor, el campo libre): lo que
    * importa es que la pantalla siga viva y no pida nada al bridge. */
-  await expect(page.getByText(/clientes en la base|Tres letras bastan/i).first()).toBeVisible();
+  await expect(page.getByText(/tres letras/i).first()).toBeVisible();
   await expect(page.getByTestId("aviso-erp")).toHaveCount(0);
   expect(alErp).toEqual([]);
 });

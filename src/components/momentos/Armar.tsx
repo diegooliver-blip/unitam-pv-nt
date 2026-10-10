@@ -96,6 +96,15 @@ export function Armar({
    * esto, capturar un nombre sin clave posible salta derecho al catálogo y la
    * clave nunca se pregunta. */
   const [clienteListo, setClienteListo] = useState(modo !== "nuevo");
+  /* CLIENTE REGISTRADO: SE CONFIRMA, NO SE SALTA (Diego, 2026-10-09). Elegirlo
+   * en la búsqueda ya llena el hueco «cliente» de la ficha, y sin este candado
+   * el bloque cambiaba solo al catálogo: la colaboradora veía su resumen un
+   * instante y se iba. Ahora el bloque se queda hasta «Sí, son sus datos»
+   * (`Paso1Cliente.onContinuar`). Si se vuelve con el cliente ya elegido, ya
+   * estaba confirmado. */
+  const [registradoConfirmado, setRegistradoConfirmado] = useState(
+    () => modo !== "registrado" || encabezado.registrado,
+  );
   /* El bloque de cliente se abrió con la flecha (o con «atrás» del catálogo):
    * el alta abre su último turno en vez de darse por lista y rebotar. */
   const [clientePorAtras, setClientePorAtras] = useState(false);
@@ -112,7 +121,11 @@ export function Armar({
   const sugerido: Bloque = vivo ? BLOQUE_DE[vivo.bloque] : "prendas";
   const bloque: Bloque =
     abiertoAMano ??
-    (modo === "nuevo" && !clienteListo ? "cliente" : sugerido === "bordado" ? "prendas" : sugerido);
+    ((modo === "nuevo" && !clienteListo) || !registradoConfirmado
+      ? "cliente"
+      : sugerido === "bordado"
+        ? "prendas"
+        : sugerido);
 
   /* LA FLECHA RETROCEDE ENTRE BLOQUES. El orden del trabajo es cliente →
    * prendas → bordado, así que atrás es el bloque de la izquierda. Desde
@@ -156,7 +169,13 @@ export function Armar({
       }}
     />
   ) : bloque === "cliente" && modo === "registrado" ? (
-    <Paso1Cliente onContinuar={() => setAbiertoAMano("prendas")} onClienteNuevo={onClienteNuevo} />
+    <Paso1Cliente
+      onContinuar={() => {
+        setRegistradoConfirmado(true);
+        setAbiertoAMano("prendas");
+      }}
+      onClienteNuevo={onClienteNuevo}
+    />
   ) : bloque === "prendas" ? (
     <Paso2Prendas
       onContinuar={(partida) => {

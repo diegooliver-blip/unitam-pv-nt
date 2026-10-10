@@ -292,12 +292,30 @@
 .prendas-hoja .tela-boton-hilo {
   min-height: 56px;
 }
+/* LA REJILLA DE TALLAS (Diego, 2026-10-09): la talla al centro y nada de
+ * huecos reservados. Las etiquetas viven EN EL BORDE del botón: «+$N»
+ * arriba a la izquierda, piezas arriba a la derecha, «Quedan N» abajo. Por
+ * eso la rejilla deja aire vertical entre filas. */
+.prendas-tallas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  column-gap: 10px;
+  row-gap: 18px;
+  padding-top: 8px;
+}
 .prendas-talla {
-  min-height: 52px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 56px;
   border-radius: var(--tela-radio-s);
   border: 1.5px solid var(--tela-borde);
   background: var(--tela-fondo);
   color: var(--tela-tinta);
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
   transition:
     background-color 160ms var(--tela-ease),
     border-color 160ms var(--tela-ease),
@@ -310,6 +328,161 @@
 }
 .prendas-talla:active {
   transform: scale(0.96);
+}
+.prendas-talla__extra,
+.prendas-talla__pocas,
+.prendas-talla__piezas {
+  position: absolute;
+  white-space: nowrap;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 3px 6px;
+  font-variant-numeric: tabular-nums;
+}
+.prendas-talla__extra {
+  top: -8px;
+  left: 6px;
+  background: var(--tela-azure-suave);
+  color: var(--tela-navy);
+  border: 1px solid var(--tela-fondo);
+}
+.prendas-talla__pocas {
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--destructive);
+  color: var(--tela-fondo);
+  border: 1px solid var(--tela-fondo);
+}
+.prendas-talla__pocas::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--tela-fondo);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .prendas-talla__pocas::before {
+    animation: prendas-pulso 1.4s var(--tela-ease) infinite;
+  }
+}
+@keyframes prendas-pulso {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.6);
+  }
+}
+.prendas-talla__piezas {
+  top: -9px;
+  right: -7px;
+  min-width: 22px;
+  text-align: center;
+  font-size: 11px;
+  padding: 4px 6px;
+  background: var(--tela-azure);
+  color: var(--tela-fondo);
+}
+.prendas-tallas__leyenda {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 11px;
+  color: var(--tela-texto-2);
+}
+.prendas-tallas__leyenda > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.prendas-tallas__muestra {
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+}
+.prendas-tallas__muestra[data-tipo="extra"] {
+  background: var(--tela-azure-suave);
+  color: var(--tela-navy);
+}
+.prendas-tallas__muestra[data-tipo="pocas"] {
+  background: var(--destructive);
+  color: var(--tela-fondo);
+}
+
+/* EL PRECIO (Diego, 2026-10-09): grande y sin dudas: «$390.52 por pieza». */
+.prendas-precio {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--tela-radio-m);
+  background: var(--tela-navy-suave);
+}
+.prendas-precio__monto {
+  font-family: var(--tela-letra-pregunta);
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--tela-tinta);
+}
+.prendas-precio__pie {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--tela-texto-2);
+}
+
+/* SOBRE LA PRENDA: la frase de venta y sus atributos, a la vista. */
+.prendas-ficha__frase {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--tela-navy);
+}
+.prendas-ficha__atributos {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 6px;
+}
+.prendas-ficha__atributo {
+  padding: 6px 9px;
+  border-radius: var(--tela-radio-s);
+  background: var(--tela-papel);
+  border: 1px solid var(--tela-papel-borde);
+}
+.prendas-ficha__atributo dt {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tela-texto-2);
+}
+.prendas-ficha__atributo dd {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--tela-tinta);
+}
+.prendas-ficha__destacado {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--tela-azure-suave);
+  color: var(--tela-navy);
 }
 .prendas-renglon {
   border-radius: var(--tela-radio-s);

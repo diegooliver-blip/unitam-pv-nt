@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
+  Check,
   ChevronLeft,
   ChevronRight,
   ImageOff,
@@ -44,7 +45,8 @@ import {
   pasaGenero,
   type Genero,
 } from "@/lib/erp/restricciones-catalogo";
-import { descripcionBreve, nombreDeFamilia } from "@/lib/descripcion-breve";
+import { nombreDeFamilia } from "@/lib/descripcion-breve";
+import { fichaDeLaPrenda } from "@/lib/ficha-de-la-prenda";
 import { useCarretes } from "./useCarretes";
 import { SIN_COSTO } from "@/lib/calculo";
 import { piezasDe, usePedido, type Manga, type RenglonTalla } from "@/lib/pedido-erp";
@@ -76,10 +78,10 @@ export function Paso2Prendas({
   const { encabezado, partidas, agregarPartida } = usePedido();
   const [q, setQ] = useState("");
   const [clase, setClase] = useState("Todas");
-  /* Los dos filtros del NT junto a la familia (EditorPedido.cs:183-230):
-   * género y «Incluir descontinuados», apagada por omisión. */
+  /* El filtro de género del NT junto a la familia (EditorPedido.cs:183-230).
+   * «Incluir descontinuados» se quitó (Diego, 2026-10-09): el catálogo sólo
+   * ofrece lo vigente. */
   const [genero, setGenero] = useState<Genero | "Todos">("Todos");
-  const [conDescontinuados, setConDescontinuados] = useState(false);
   const { ref: carretesRef, centrar: centrarChip } = useCarretes();
   const [pagina, setPagina] = useState(0);
   const [abierto, setAbierto] = useState<Prenda | null>(null);
@@ -90,10 +92,7 @@ export function Paso2Prendas({
   /* v41 · 7-E. Con `/erp/productos` vivo, los descontinuados del ERP salen
    * del catálogo y del buscador (`catalogo-vivo.ts`); sin ERP, PRENDAS tal cual. */
   const productosErp = useProductosDelErp().r?.datos ?? null;
-  const catalogo = useMemo(
-    () => catalogoVivo(PRENDAS, productosErp, undefined, undefined, conDescontinuados),
-    [productosErp, conDescontinuados],
-  );
+  const catalogo = useMemo(() => catalogoVivo(PRENDAS, productosErp), [productosErp]);
   /* Las familias se cuentan sobre el catálogo VIVO: con el ERP, sus modelos
    * entran a su clase real (`ITMCLSCD`) y el chip los encuentra. */
   const clases = useMemo(
@@ -135,7 +134,7 @@ export function Paso2Prendas({
       );
   }, [consulta.texto, clase, genero, lista, catalogo]);
 
-  useEffect(() => setPagina(0), [q, clase, genero, conDescontinuados, lista]);
+  useEffect(() => setPagina(0), [q, clase, genero, lista]);
 
   /* Resultado unico se abre solo, como en el ERP: un toque menos, y en mostrador
    * los toques se cuentan. Solo con busqueda escrita, para no abrir una ficha
@@ -282,11 +281,7 @@ export function Paso2Prendas({
             </button>
           ))}
         </div>
-        <div
-          role="group"
-          aria-label="Género y descontinuados"
-          className="mt-1 flex flex-wrap gap-2"
-        >
+        <div role="group" aria-label="Género" className="mt-1 flex flex-wrap gap-2">
           {(["Todos", ...GENEROS] as const).map((g) => (
             <button
               key={g}
@@ -299,17 +294,6 @@ export function Paso2Prendas({
               {g}
             </button>
           ))}
-          {productosErp && (
-            <button
-              type="button"
-              aria-pressed={conDescontinuados}
-              onClick={() => setConDescontinuados((v) => !v)}
-              className="tela-chip ml-auto"
-              data-testid="incluir-descontinuados"
-            >
-              Incluir descontinuados
-            </button>
-          )}
         </div>
       </div>
 
@@ -511,7 +495,7 @@ function FichaPrenda({
   porAsignar: number | null;
 }) {
   const modelo = prenda;
-  const breve = descripcionBreve(prenda);
+  const ficha = fichaDeLaPrenda(prenda, modelo.descripcion);
   const foto = fotoDe(prenda.foto);
   const galeria = useMemo(() => {
     if (!foto) return [] as ReadonlyArray<readonly [string, string]>;
@@ -765,132 +749,135 @@ function FichaPrenda({
                 </button>
               </div>
 
-              {/* Los datos de ficha se ofrecen plegados: no se preguntan. */}
-              <details className="mt-2 text-xs">
-                <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-[var(--tela-azure)]">
-                  Datos de la prenda
-                </summary>
-                <dl className="divide-y divide-[var(--tela-borde)]">
-                  {(
-                    [
-                      ["Género", prenda.genero || "Unisex"],
-                      ["Material", prenda.material || "Sin registrar"],
-                      ["Manga de fábrica", prenda.manga || "Sin registrar"],
-                    ] as const
-                  ).map(([k, v]) => (
-                    <div key={k} className="flex justify-between gap-3 py-1.5">
-                      <dt className="text-[var(--tela-texto-2)]">{k}</dt>
-                      <dd className="truncate font-semibold">{v}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </details>
-
-              {/* La prenda que la Lista OFICIAL no cotiza llega hasta aquí con
-               * sus vistas, pero sin un solo renglón de talla: el precio no
-               * existe, y un precio que no existe no se estima. El porqué va
-               * en el pie, junto a los botones deshabilitados (chip + motivo). */}
-
-              {/* DESCRIPCIÓN BREVE: solo si hay texto comercial real. La
-               * generada (`descripcion-breve.ts`) solo repetía familia,
-               * género, material y manga, que ya están en «Datos de la prenda». */}
-              {!breve.generada && (
-                <p className="prendas-descripcion" data-testid="descripcion-breve">
-                  {breve.texto}
+              {/* SOBRE LA PRENDA, DESPLEGADO (Diego, 2026-10-09): la frase de
+               * venta y sus atributos salen de la descripción del ERP
+               * (`ficha-de-la-prenda.ts`); nada que el ERP no diga. */}
+              <section className="prendas-ficha mt-3" data-testid="ficha-de-la-prenda">
+                <p className="prendas-ficha__frase" data-testid="descripcion-breve">
+                  {ficha.parrafo}
                 </p>
-              )}
+                {ficha.atributos.length > 0 && (
+                  <dl className="prendas-ficha__atributos">
+                    {ficha.atributos.map((a) => (
+                      <div key={a.etiqueta} className="prendas-ficha__atributo">
+                        <dt>{a.etiqueta}</dt>
+                        <dd>{a.valor}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
+                {ficha.destacados.length > 0 && (
+                  <ul
+                    className="mt-2 flex flex-wrap gap-1.5"
+                    aria-label="Lo que distingue a esta prenda"
+                  >
+                    {ficha.destacados.map((d) => (
+                      <li key={d} className="prendas-ficha__destacado">
+                        <Check className="size-3" strokeWidth={3} aria-hidden />
+                        {d}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
 
-              {/* EL PRECIO UNITARIO, UNA VEZ (Diego 2026-10-07): sin la palabra
-               * ERP ni el «hace N min». Si cae a la copia, el aviso ámbar se
-               * queda. «Actualizar precios», discreto al lado. */}
+              {/* EL PRECIO, CLARO Y UNA VEZ (Diego 2026-10-07 y 2026-10-09):
+               * grande, por pieza, con su lista y «+ IVA». Las tallas que
+               * cuestan más lo dicen en su propio botón. */}
               {prenda.cotizable && skus.length > 0 && (
-                <div
-                  className="mt-3 flex flex-wrap items-center gap-2 text-sm"
-                  data-testid="precio-unitario"
-                >
-                  <span className="font-semibold tabular-nums">
-                    Precio unitario {formatoMXN(precioBase)}
-                  </span>
-                  {!(tablaDePrecios && consultaPrecios.r) && (
-                    <span
-                      data-testid="precio-de-la-copia"
-                      className="rounded-full bg-warning px-2.5 py-1 text-[11px] font-semibold text-warning-foreground"
-                    >
-                      Precio de la lista del 10-sep
-                    </span>
-                  )}
+                <div className="prendas-precio mt-4" data-testid="precio-unitario">
+                  <div>
+                    <p className="prendas-precio__monto tabular-nums">{formatoMXN(precioBase)}</p>
+                    <p className="prendas-precio__pie">
+                      por pieza · lista {lista} · + IVA
+                      {skus.some((s) => extraDeTalla(s.precio)) &&
+                        " · tallas extendidas con costo extra"}
+                    </p>
+                  </div>
                   <button
                     type="button"
                     onClick={actualizarPrecios}
-                    className="text-[11px] font-semibold text-[var(--tela-tinta)] underline underline-offset-2"
+                    className="ml-auto self-start text-[11px] font-semibold text-[var(--tela-texto-2)] underline underline-offset-2"
                   >
                     Actualizar precios
                   </button>
                 </div>
               )}
 
-              <p className="mt-3 mb-2 text-sm font-semibold">
+              <p className="mt-4 mb-3 text-sm font-semibold">
                 {skus.length > 1 ? "¿Qué tallas y cuántas?" : skus.length === 1 ? "¿Cuántas?" : ""}
               </p>
 
-              {/* LA REJILLA DE TALLAS: compacta, toda a la vista. El precio NO
-               * se repite por talla (Diego 2026-10-07): sólo «+$N» en la que
-               * cuesta más que el precio unitario de arriba. */}
+              {/* LA REJILLA DE TALLAS (Diego, 2026-10-09): la talla al centro
+               * del botón, sin huecos reservados. Lo que acompaña va EN EL
+               * BORDE como etiqueta: arriba a la izquierda «+$N» si la talla
+               * cuesta más, abajo «Quedan N» en rojo con un pulso (R12,
+               * 2026-10-06) y arriba a la derecha las piezas elegidas. */}
               {skus.length > 1 && (
-                <div
-                  role="group"
-                  aria-label="Tallas"
-                  className="grid grid-cols-[repeat(auto-fill,minmax(68px,1fr))] gap-2"
-                >
-                  {skus.map((s) => {
-                    const n = cant[s.sku] ?? 0;
-                    const on = visible(s.sku);
-                    const agotada = !s.habilitada || (s.motivo == null && s.estado === "agotada");
-                    /* R12 · sin existencia: apagada a la vista, pero se elige. */
-                    const apagada = agotada || s.soloCotizacion;
-                    const pocas = avisosDeTalla(s.captura, 0).pocas;
-                    return (
-                      <button
-                        key={s.sku}
-                        type="button"
-                        data-testid="chip-talla"
-                        data-estado={s.estado}
-                        data-motivo={s.motivo ?? undefined}
-                        data-solo-cotizacion={s.soloCotizacion ? "" : undefined}
-                        aria-pressed={on}
-                        disabled={agotada}
-                        aria-label={`Talla ${s.talla}${agotada ? ", no disponible" : s.soloCotizacion ? ", sólo cotización" : ""}${pocas ? `, ${pocas}` : ""}${n > 0 ? `, ${n} piezas` : ""}`}
-                        title={agotada ? s.leyenda || undefined : undefined}
-                        onClick={() => conmutarTalla(s.sku)}
-                        className={`prendas-talla relative flex flex-col items-center justify-center px-1 py-1 leading-none ${apagada ? "opacity-50" : ""}`}
-                      >
-                        {/* LIMPIA (Diego 2026-10-06/07): la talla y, sólo si
-                         * cuesta distinto, «+$N». Del ERP solo «Quedan N en stock». */}
-                        <span className={`text-base font-bold ${agotada ? "line-through" : ""}`}>
-                          {s.talla}
-                        </span>
-                        <span
-                          data-testid={extraDeTalla(s.precio) ? "extra-de-talla" : undefined}
-                          className="mt-1 h-3 text-[10px] leading-3 tabular-nums opacity-75"
+                <>
+                  <div role="group" aria-label="Tallas" className="prendas-tallas">
+                    {skus.map((s) => {
+                      const n = cant[s.sku] ?? 0;
+                      const on = visible(s.sku);
+                      const agotada = !s.habilitada || (s.motivo == null && s.estado === "agotada");
+                      /* R12 · sin existencia: apagada a la vista, pero se elige. */
+                      const apagada = agotada || s.soloCotizacion;
+                      const pocas = avisosDeTalla(s.captura, 0).pocas;
+                      const extra = extraDeTalla(s.precio);
+                      return (
+                        <button
+                          key={s.sku}
+                          type="button"
+                          data-testid="chip-talla"
+                          data-estado={s.estado}
+                          data-motivo={s.motivo ?? undefined}
+                          data-solo-cotizacion={s.soloCotizacion ? "" : undefined}
+                          aria-pressed={on}
+                          disabled={agotada}
+                          aria-label={`Talla ${s.talla}${extra ? `, cuesta ${extra}` : ""}${agotada ? ", no disponible" : s.soloCotizacion ? ", sólo cotización" : ""}${pocas ? `, ${pocas}` : ""}${n > 0 ? `, ${n} piezas` : ""}`}
+                          title={agotada ? s.leyenda || undefined : undefined}
+                          onClick={() => conmutarTalla(s.sku)}
+                          className={`prendas-talla ${apagada ? "opacity-50" : ""}`}
                         >
-                          {extraDeTalla(s.precio)}
-                        </span>
-                        {/* Espacio reservado siempre: la leyenda no empuja. */}
-                        <span
-                          data-testid={pocas ? "quedan-en-stock" : undefined}
-                          className="mt-0.5 h-3 text-[9px] leading-3 font-semibold text-destructive"
-                        >
-                          {pocas}
-                        </span>
-                        {n > 0 && (
-                          <span className="absolute -top-2 -right-2 grid min-w-6 place-items-center rounded-full bg-[var(--tela-azure)] px-1 text-[11px] font-bold tabular-nums text-white">
-                            {n}
+                          <span className={agotada ? "line-through" : undefined}>{s.talla}</span>
+                          {extra && (
+                            <span data-testid="extra-de-talla" className="prendas-talla__extra">
+                              {extra}
+                            </span>
+                          )}
+                          {pocas && (
+                            <span data-testid="quedan-en-stock" className="prendas-talla__pocas">
+                              {pocas.replace(" en stock", "")}
+                            </span>
+                          )}
+                          {n > 0 && <span className="prendas-talla__piezas">{n}</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {/* LEYENDA: sólo de lo que esta prenda sí trae. */}
+                  {(skus.some((s) => extraDeTalla(s.precio)) ||
+                    skus.some((s) => avisosDeTalla(s.captura, 0).pocas)) && (
+                    <p className="prendas-tallas__leyenda">
+                      {skus.some((s) => extraDeTalla(s.precio)) && (
+                        <span>
+                          <span className="prendas-tallas__muestra" data-tipo="extra">
+                            +$
                           </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
+                          esa talla cuesta más que {formatoMXN(precioBase)}
+                        </span>
+                      )}
+                      {skus.some((s) => avisosDeTalla(s.captura, 0).pocas) && (
+                        <span>
+                          <span className="prendas-tallas__muestra" data-tipo="pocas">
+                            Quedan
+                          </span>
+                          últimas piezas en existencia
+                        </span>
+                      )}
+                    </p>
+                  )}
+                </>
               )}
               {skus.length > 1 && !skus.some((s) => visible(s.sku)) && (
                 <p className="mt-2 text-xs text-[var(--tela-texto-2)]">
@@ -1087,19 +1074,9 @@ function FichaPrenda({
               {/* Sin tabla de existencias ni precio del ERP (Diego 2026-10-06):
                * la existencia se traduce en avisos por talla (R12). */}
 
-              {/* Placeholder honesto como CHIP (antes, caja punteada plegable):
-               * el porqué completo vive en su tooltip. */}
-              <div className="mt-auto flex flex-wrap gap-1.5 pt-3">
-                {prenda.corridaSinConfirmar && skus.length > 0 && (
-                  <span
-                    data-testid="corrida-sin-confirmar"
-                    title="El ERP no trajo las tallas de este modelo: el precio de cada talla es real; que el modelo exista en esa talla, revísalo en existencia."
-                    className="rounded-full bg-warning px-2.5 py-1 text-[11px] font-semibold text-warning-foreground"
-                  >
-                    Corrida sin confirmar
-                  </span>
-                )}
-              </div>
+              {/* «Corrida sin confirmar» y «Precio de la lista del 10-sep» ya no
+               * se muestran (Diego, 2026-10-09). El dato sigue en el catálogo
+               * (`corridaSinConfirmar`) y en `procedencia.ts`. */}
             </div>
           </div>
 

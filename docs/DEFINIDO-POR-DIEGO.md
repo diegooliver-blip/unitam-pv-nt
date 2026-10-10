@@ -513,3 +513,21 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   nuevo deja `cant_aprod` en 0). Sin existencias del ERP: `null` + pendiente. DIGITALIZACIO: 0 y 0.
   `src/lib/erp/pedido-pv/partidas.ts` (`repartoTiendaAlmPt`, `soloDeAlmPt`),
   `src/server/pedidos/existencia-almpt.ts`.
+- **2026-10-09 · Cliente registrado y hoja de la prenda.**
+  - «¿A nombre de quién?» ya **no dice cuántos clientes hay** en la base; lleva texto que explica qué
+    escribir (nombre, apellido o razón social; con tres letras salen coincidencias; tocar la suya para
+    ver y confirmar sus datos). El «no está en la base» tampoco da el número.
+  - Elegir al cliente **no avanza solo**: se queda su resumen bajo «¿Son sus datos?» hasta
+    «Sí, son sus datos · Elegir prendas» (`momentos/Armar.tsx`, `registradoConfirmado`).
+  - Sin el botón **«Incluir descontinuados»**: el catálogo ofrece sólo lo vigente.
+  - **Sin la franja «Precio de la lista del 10-sep» ni el chip «Corrida sin confirmar»** en la hoja de la
+    prenda (el dato sigue en `corridaSinConfirmar` y `procedencia.ts`, no se ve).
+  - **Ficha de venta desplegada** (`src/lib/ficha-de-la-prenda.ts`): frase y atributos (tela,
+    composición, manga, para quién, estilo) y acabados, traducidos SÓLO de la descripción del ERP; nada
+    que el ERP no diga.
+  - **Precio grande, una vez**: «$344.83 por pieza · lista MENUDEO · + IVA».
+  - **Botones de talla**: el número centrado, sin huecos reservados; «+$N» como etiqueta en el borde
+    superior si la talla cuesta más, «Quedan N» en rojo con pulso en el borde inferior (sigue R12 del
+    2026-10-06), piezas elegidas arriba a la derecha y una leyenda sólo de lo que la prenda trae.
+    Ajusta la entrada «Tallas limpias» del 2026-10-06 en lo visual; sus reglas de existencia no cambian.
+    E2E `e2e/v46-cliente-y-ficha.spec.ts`.

@@ -14,8 +14,9 @@ test.beforeEach(() => {
 async function pedidoHastaElCierre(page: Page) {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   await page.locator("img[src*='/prendas/']").first().click();
-  /* La descripción generada ya no se pinta: solo repetía la familia. */
-  await expect(page.getByTestId("descripcion-breve")).toHaveCount(0);
+  /* La ficha de venta va desplegada (Diego, 2026-10-09): frase y precio a la vista. */
+  await expect(page.getByTestId("ficha-de-la-prenda")).toBeVisible();
+  await expect(page.getByTestId("precio-unitario")).toContainText(/por pieza/);
   await expect(page.getByTestId("familia-ficha")).toContainText(/^Familia · /);
   await (await abrirTalla(page)).fill("3");
   await page.getByRole("button", { name: "Bordar", exact: true }).click();

@@ -110,7 +110,6 @@ export function Paso1Cliente({
   const fichaPedida = useRef<string | null>(null);
   const [sugerencias, setSugerencias] = useState<FilaCliente[]>([]);
   const [buscando, setBuscando] = useState(false);
-  const [total, setTotal] = useState<number | null>(null);
   const [reconocido, setReconocido] = useState(() => e.registrado && e.cliente.trim().length > 1);
   const [ficha, setFicha] = useState<FichaCliente | null>(() =>
     e.registrado ? fichaDemo(e.cliente) : null,
@@ -204,7 +203,6 @@ export function Paso1Cliente({
       buscarClientesDelERP({ data: { q } })
         .then((r) => {
           if (!vivo) return;
-          setTotal(r.total);
           // Los clientes con expediente completo salen primero.
           setSugerencias([...buscarDemo(q), ...r.filas] as FilaCliente[]);
           setAbierto(true);
@@ -382,11 +380,8 @@ export function Paso1Cliente({
             <Pregunta
               id="pregunta-quien"
               texto="¿A nombre de quién?"
-              ayuda={
-                total != null
-                  ? `Tres letras bastan · ${total.toLocaleString("es-MX")} clientes en la base`
-                  : "Tres letras bastan"
-              }
+              /* Sin el número de clientes de la base (Diego, 2026-10-09). */
+              ayuda="Escribe el nombre, apellido o razón social del cliente. Con tres letras ya aparecen sus coincidencias: toca la suya para ver sus datos y confirmarlos."
             />
             <span className="relative block w-full max-w-xl">
               <Search
@@ -492,8 +487,7 @@ export function Paso1Cliente({
                     <strong className="font-semibold text-[var(--tela-tinta)]">
                       «{e.cliente.trim()}»
                     </strong>{" "}
-                    no está en la base de {total != null ? total.toLocaleString("es-MX") : "los"}{" "}
-                    clientes de UNITAM.
+                    no está en la base de clientes de UNITAM.
                   </p>
                   <div className="flex flex-wrap justify-center gap-3">
                     {onClienteNuevo && (
@@ -513,6 +507,20 @@ export function Paso1Cliente({
         ) : (
           /* ═══ 2 · EL EXPEDIENTE Y CÓMO LE AVISAMOS ══════════════════════ */
           <div className="flex flex-col gap-4 pt-1">
+            {/* CONFIRMAR ANTES DE SEGUIR (Diego, 2026-10-09): elegir al cliente
+             * ya no avanza solo al catálogo; aquí se revisa su resumen y se
+             * confirma con «Sí, son sus datos». */}
+            {reconocido && (
+              <div className="text-center">
+                <h2 className="font-[family-name:var(--tela-letra-pregunta)] text-[clamp(1.6rem,1.1rem+1.4vw,2.2rem)] leading-tight font-semibold text-[var(--tela-tinta)]">
+                  ¿Son sus datos?
+                </h2>
+                <p className="mt-1 text-sm text-[var(--tela-texto-2)]">
+                  Léele al cliente su nombre, RFC y dirección fiscal. Si algo no corresponde, toca
+                  «No es él» y búscalo de nuevo.
+                </p>
+              </div>
+            )}
             {reconocido ? (
               <article className="tela-tarjeta px-5 py-4">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -852,7 +860,7 @@ export function Paso1Cliente({
 
             <div className="flex flex-col items-center gap-2">
               <button type="submit" disabled={!listo} className="tela-boton-hilo min-w-[18rem]">
-                Elegir prendas
+                {reconocido ? "Sí, son sus datos · Elegir prendas" : "Elegir prendas"}
                 <ArrowRight className="size-5" strokeWidth={2.5} aria-hidden />
               </button>
               <p className="text-center text-xs text-[var(--tela-texto-2)]">
