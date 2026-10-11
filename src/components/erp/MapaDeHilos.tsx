@@ -27,6 +27,7 @@ import {
   CUANTOS_DISPONIBLES,
 } from "@/lib/catalogo-hilos";
 import { familiaDeHilo, posicionEnLaCarta } from "@/lib/familia-de-hilo";
+import { EstadoVacio } from "@/components/estados/EstadoVacio";
 
 /* El mapa de hilos: lo que el sistema propone y lo que la trabajadora corrige.
  *
@@ -381,6 +382,7 @@ export function MapaDeHilos({
           type="button"
           onClick={leerColores}
           disabled={!fuente || leyendo}
+          aria-busy={leyendo}
           className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold disabled:opacity-40"
           data-testid="leer-colores"
         >
@@ -676,8 +678,11 @@ export function MapaDeHilos({
                     </li>
                   ))}
                   {resultados.length === 0 && (
-                    <li className="px-2 py-1.5 text-xs text-muted-foreground">
-                      Ningún hilo con eso entre los {CUANTOS_DISPONIBLES} disponibles.
+                    <li>
+                      <EstadoVacio
+                        compacto
+                        titulo={`Ningún hilo con eso entre los ${CUANTOS_DISPONIBLES} disponibles.`}
+                      />
                     </li>
                   )}
                 </ul>

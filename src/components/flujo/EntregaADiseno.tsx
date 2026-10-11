@@ -332,6 +332,7 @@ export function EntregaADiseno({
               <button
                 type="button"
                 disabled={armando}
+                aria-busy={armando}
                 onClick={() => void descargar(ficha, suArte.arte)}
                 data-testid="descargar-paquete"
                 data-nodos={suArte.arte.vector.nodos}
@@ -380,6 +381,7 @@ export function EntregaADiseno({
                   <button
                     type="button"
                     disabled={armando}
+                    aria-busy={armando}
                     onClick={() =>
                       suArte.eleccion && void descargarSinVector(ficha, suArte.eleccion)
                     }

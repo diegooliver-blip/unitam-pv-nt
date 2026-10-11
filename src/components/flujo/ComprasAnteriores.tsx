@@ -5,6 +5,7 @@ import type { ArticuloDelErp } from "@/lib/erp/contrato-bridge";
 import { usePedido } from "@/lib/pedido-erp";
 import { fotoDe } from "@/lib/fotos";
 import { formatoMXN } from "@/lib/precios";
+import { CargandoEnLinea } from "../estados/Cargando";
 
 /* HISTORIAL DE COMPRAS + «COMPRAR OTRA VEZ» (Diego, 2026-10-06).
  *
@@ -34,8 +35,7 @@ export function ComprasAnteriores() {
   } | null>(null);
 
   if (!clave || !bridge.activo) return null;
-  if (cargando)
-    return <p className="mt-3 text-sm text-muted-foreground">Buscando compras anteriores…</p>;
+  if (cargando) return <CargandoEnLinea className="mt-3" texto="Buscando compras anteriores…" />;
   if (!r)
     return (
       <p className="mt-3 text-sm text-muted-foreground">
@@ -131,6 +131,7 @@ export function ComprasAnteriores() {
                 type="button"
                 className="press min-h-11 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground disabled:opacity-60"
                 disabled={copiando !== null}
+                aria-busy={copiando === id}
                 onClick={() => void copiar(c.serie, c.folio)}
                 data-testid="comprar-otra-vez"
               >

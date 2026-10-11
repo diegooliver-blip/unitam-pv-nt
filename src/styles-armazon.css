@@ -242,6 +242,11 @@ html:has(.armazon) {
 .armazon__pie-toque.armazon__pie-aviso {
   text-decoration: none;
 }
+@media (hover: hover) {
+  .armazon__pie-toque:hover {
+    background-color: color-mix(in oklab, currentColor 12%, transparent);
+  }
+}
 .armazon__pie-toque:focus-visible {
   outline: 3px solid var(--tela-azure);
   outline-offset: 2px;

@@ -244,6 +244,13 @@
       "nombre": "Calidad e infraestructura",
       "funciones": [
         {
+          "id": "infra-estados",
+          "titulo": "Estados de vacío, carga y hover en todo el sitio",
+          "estado": "hecho",
+          "fecha": "2026-10-11",
+          "detalle": "EstadoVacio, CargandoEnLinea/Esqueleto/Girando y aria-busy en botones; hover genérico sólo con mouse en styles-estados.css."
+        },
+        {
           "id": "infra-fotos-drive",
           "titulo": "Fotos de prenda del Drive de mercadotecnia",
           "estado": "hecho",
@@ -354,6 +361,10 @@
     {
       "fecha": "2026-10-05T19:20:00-06:00",
       "texto": "Lista de lo definido por Diego, bloqueada en el repo."
+    },
+    {
+      "fecha": "2026-10-11T12:00:00-06:00",
+      "texto": "Estados de vacío, carga y hover en todo el sitio."
     }
   ]
 }

@@ -179,6 +179,7 @@ export function EstudioLogo({
               type="button"
               onClick={() => onAplicar(previa)}
               disabled={!editable || trabajando}
+              aria-busy={trabajando}
               className="touch press sheen-once inline-flex items-center gap-2 rounded-md bg-success px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
             >
               {trabajando ? (
@@ -276,6 +277,7 @@ export function EstudioLogo({
                     type="button"
                     onClick={ajustarDeUnClic}
                     disabled={calibrando}
+                    aria-busy={calibrando}
                     className="touch press cta-primario mt-4 inline-flex w-full items-center justify-center gap-2.5 rounded-lg px-6 py-4 text-base font-semibold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
                   >
                     {calibrando ? (
@@ -355,6 +357,7 @@ export function EstudioLogo({
                     type="button"
                     onClick={() => onAplicar(previa)}
                     disabled={trabajando}
+                    aria-busy={trabajando}
                     className="touch press cta-primario mt-4 inline-flex w-full items-center justify-center gap-2.5 rounded-lg px-6 py-4 text-base font-semibold text-primary-foreground shadow-[var(--shadow-glow)] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
                   >
                     <Check className="size-5" strokeWidth={3} />

@@ -1,0 +1,217 @@
+/* ESTADOS · vacío, carga y hover en todo el sitio.
+ *
+ * Todo vive en `@layer components`: pierde contra cualquier utilidad de
+ * Tailwind escrita en el componente. Así un `hover:bg-…` puesto a mano manda
+ * sobre el hover genérico de aquí, y este solo cubre lo que nadie diseñó.
+ * Colores: solo tokens (:root de styles.css) y color-mix() sobre ellos.
+ * Si algo de aquí estorba, se borra el bloque y la app vuelve a como estaba. */
+
+@layer components {
+  /* ── HOVER ─────────────────────────────────────────────────────────────
+   * Tailwind 4 deja los botones con cursor de flecha; con mouse eso se lee
+   * como «esto no se toca». */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  label:has(> input[type="checkbox"]:not(:disabled)),
+  label:has(> input[type="radio"]:not(:disabled)),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  /* Velo de hover para todo control que no trae el suyo. Va como
+   * background-image, no como background-color: así funciona igual sobre un
+   * botón navy, uno blanco o uno transparente, y no pelea con el color que
+   * el componente ya puso. Solo con mouse (hover: hover): en la tablet un
+   * hover se queda pegado después del toque y confunde. */
+  @media (hover: hover) {
+    :is(button, [role="button"], summary, a.inline-flex, a[class*="rounded"]):not(
+        :disabled,
+        [aria-disabled="true"],
+        [aria-busy="true"],
+        [class*="hover:"],
+        .press-card,
+        .cta-primario,
+        .vidrio-tocable,
+        .chip-clase,
+        .tarjeta-prenda,
+        .pildora
+      ):hover {
+      background-image: linear-gradient(
+        color-mix(in oklab, var(--foreground) 6%, transparent),
+        color-mix(in oklab, var(--foreground) 6%, transparent)
+      );
+    }
+    /* Ligas de texto: subrayado al pasar, sin cambiar el color de la marca. */
+    a[href]:not([class*="hover:"], [class*="rounded"], .inline-flex):hover {
+      text-decoration-line: underline;
+      text-underline-offset: 3px;
+    }
+    label:has(> input:is([type="checkbox"], [type="radio"]):not(:disabled)):not(
+        [class*="hover:"]
+      ):hover {
+      color: var(--accent-foreground);
+    }
+  }
+
+  /* Presionado: el acuse que sí ve la tablet. Leve, para no mover el layout. */
+  :is(button, [role="button"]):not(:disabled, [aria-disabled="true"], [aria-busy="true"]):active {
+    background-image: linear-gradient(
+      color-mix(in oklab, var(--foreground) 10%, transparent),
+      color-mix(in oklab, var(--foreground) 10%, transparent)
+    );
+  }
+
+  :is(button, [role="button"], a) {
+    transition-property: color, background-color, background-image, border-color, box-shadow,
+      transform, opacity;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-out-expo);
+  }
+
+  /* ── CARGA ─────────────────────────────────────────────────────────────
+   * Un botón que espera al ERP: `aria-busy="true"` basta. Se le pone el
+   * círculo antes del texto y deja de aceptar toques (el doble toque
+   * mandaba el pedido dos veces). */
+  :is(button, [role="button"])[aria-busy="true"] {
+    cursor: progress;
+    pointer-events: none;
+    opacity: 0.85;
+  }
+  /* Si el botón ya trae su propio Loader2 girando, no se le pone otro. */
+  :is(button, [role="button"])[aria-busy="true"]:not(:has(.animate-spin))::before {
+    content: "";
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-inline-end: 0.5em;
+    vertical-align: -0.15em;
+    border-radius: 999px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    animation: estados-gira 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+
+  .girando {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    flex-shrink: 0;
+    border-radius: 999px;
+    border: 2px solid color-mix(in oklab, var(--azure) 25%, transparent);
+    border-top-color: var(--azure);
+    animation: estados-gira 0.7s linear infinite;
+  }
+
+  .cargando-en-linea {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2, 8px);
+    font-size: 0.875rem;
+    color: var(--muted-foreground);
+  }
+
+  .esqueleto {
+    display: grid;
+    gap: 10px;
+  }
+  .esqueleto__renglon {
+    display: block;
+    height: 14px;
+    border-radius: 6px;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        color-mix(in oklab, var(--card) 70%, transparent) 50%,
+        transparent 100%
+      )
+      no-repeat,
+      var(--muted);
+    background-size: 40% 100%, 100% 100%;
+    animation: estados-brillo 1.3s ease-in-out infinite;
+  }
+
+  /* ── VACÍO ─────────────────────────────────────────────────────────────*/
+  .estado-vacio {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    padding: var(--space-8, 32px) var(--space-6, 24px);
+    text-align: center;
+  }
+  .estado-vacio__icono {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 8px;
+    border-radius: 999px;
+    background: var(--azure-soft);
+    color: var(--azure);
+  }
+  .estado-vacio__titulo {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--foreground);
+    text-wrap: balance;
+  }
+  .estado-vacio__detalle {
+    max-width: 42ch;
+    font-size: 0.8125rem;
+    color: var(--muted-foreground);
+    text-wrap: pretty;
+  }
+  .estado-vacio__accion {
+    margin-top: 12px;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: var(--radius-md, 6px);
+    border: 1px solid var(--input);
+    background-color: var(--card);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--primary);
+  }
+  @media (hover: hover) {
+    .estado-vacio__accion:hover {
+      border-color: var(--azure);
+      background-color: var(--azure-soft);
+    }
+  }
+  .estado-vacio--compacto {
+    justify-items: start;
+    padding: 10px 12px;
+    text-align: left;
+  }
+  .estado-vacio--compacto .estado-vacio__titulo {
+    font-size: 0.875rem;
+    font-weight: 500;
+  }
+}
+
+@keyframes estados-gira {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes estados-brillo {
+  from {
+    background-position: -40% 0, 0 0;
+  }
+  to {
+    background-position: 140% 0, 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .girando,
+  .esqueleto__renglon,
+  :is(button, [role="button"])[aria-busy="true"]::before {
+    animation: none;
+  }
+}

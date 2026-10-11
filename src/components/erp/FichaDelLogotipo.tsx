@@ -17,6 +17,7 @@ import { armarFicha, fichaParaImprimir } from "@/lib/ficha-logotipo";
 import { medidaDeTamano, reporteDeCobertura, MOTIVO_TAMANO_MAXIMO } from "@/lib/limites-bordado";
 import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 import { describirMaximo, type AjusteDeLogotipo } from "@/lib/ajuste-logo";
+import { EstadoVacio } from "@/components/estados/EstadoVacio";
 
 /* La tela de muestra y la Ficha de Logotipo.
  *
@@ -174,8 +175,11 @@ export function FichaDelLogotipo({ codigo, mapa, ajuste = null, reconstruccion =
             </li>
           ))}
           {telas.length === 0 && (
-            <li className="text-xs text-muted-foreground">
-              Con esta técnica el sistema anterior no ofrecía ninguna tela.
+            <li>
+              <EstadoVacio
+                compacto
+                titulo="Con esta técnica el sistema anterior no ofrecía ninguna tela."
+              />
             </li>
           )}
         </ul>

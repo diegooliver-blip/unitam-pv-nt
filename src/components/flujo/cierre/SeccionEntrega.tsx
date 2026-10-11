@@ -13,6 +13,7 @@ import {
   type CampoDomicilio,
   type InfoCp,
 } from "@/lib/erp/entrega-domicilio";
+import { CargandoEnLinea } from "../../estados/Cargando";
 
 /* ENTREGA · TIENDA o DOMICILIO (Diego, 2026-10-06), en «Cobro y levantar».
  *
@@ -186,9 +187,10 @@ export function SeccionEntrega() {
               </ul>
             )}
             {!catalogoListo && (
-              <p className="sm:col-span-2 text-[11px] text-muted-foreground">
-                Cargando el catálogo de códigos postales del ERP…
-              </p>
+              <CargandoEnLinea
+                className="sm:col-span-2 !text-[11px]"
+                texto="Cargando el catálogo de códigos postales del ERP…"
+              />
             )}
 
             <div className="rounded-lg border border-dashed border-border bg-secondary/60 px-3 py-2 sm:col-span-2">

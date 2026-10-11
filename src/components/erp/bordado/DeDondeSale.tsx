@@ -13,6 +13,7 @@ import { ACCEPT_DE_ARCHIVO } from "@/lib/formato-para-el-erp";
 import { BurbujaOpcion } from "@/components/tela";
 import { ClaveDeLogo } from "@/components/flujo/paso3/ClaveDeLogo";
 import "./portal/logotipo-tela.css";
+import { EstadoVacio } from "@/components/estados/EstadoVacio";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * ¿DE DÓNDE SALE EL LOGOTIPO? · la primera decisión del bordado
@@ -337,7 +338,11 @@ export function DeDondeSale({
             )}
 
             {cargando && (
-              <p className="mt-2.5 flex items-center gap-2 text-[13px] text-muted-foreground">
+              <p
+                role="status"
+                aria-live="polite"
+                className="mt-2.5 flex items-center gap-2 text-[13px] text-muted-foreground"
+              >
                 <svg viewBox="0 0 60 12" className="w-14 text-azure" aria-hidden>
                   <path
                     d="M2 6 H 58"
@@ -413,10 +418,12 @@ export function DeDondeSale({
             )}
 
             {q.trim().length >= 2 && !cargando && !sinIndice && filas.length === 0 && (
-              <p className="mt-2.5 text-[13px] text-muted-foreground">
-                Sin resultados en el índice. Si el cliente trae su arte, súbelo con el código de
-                arriba.
-              </p>
+              <EstadoVacio
+                compacto
+                className="mt-2.5"
+                titulo="Sin resultados en el índice."
+                detalle="Si el cliente trae su arte, súbelo con el código de arriba."
+              />
             )}
           </div>
         </div>

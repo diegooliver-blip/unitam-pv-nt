@@ -9,6 +9,7 @@ import {
   ImageOff,
   Scissors,
   Search,
+  SearchX,
   ShoppingCart,
   X,
 } from "lucide-react";
@@ -50,6 +51,7 @@ import { fichaDeLaPrenda } from "@/lib/ficha-de-la-prenda";
 import { useCarretes } from "./useCarretes";
 import { SIN_COSTO } from "@/lib/calculo";
 import { piezasDe, usePedido, type Manga, type RenglonTalla } from "@/lib/pedido-erp";
+import { EstadoVacio } from "../estados/EstadoVacio";
 
 const ORDEN = new Map<string, number>(TALLAS.map((t) => [t.codigo as string, t.orden]));
 const ETIQUETA = new Map<string, string>(
@@ -301,13 +303,13 @@ export function Paso2Prendas({
         {/* ESTADO VACÍO: Paso1 y Paso3 ya dicen "sin resultados" cuando la
          * búsqueda no encuentra nada; este catálogo se quedaba mudo. */}
         {resultados.length === 0 ? (
-          <p
-            className="grid place-items-center px-5 text-center text-base text-[var(--tela-texto-2)]"
-            style={{ minHeight: medida.alto }}
-          >
-            Sin prendas para esa búsqueda{clase !== "Todas" ? ` en ${clase}` : ""}. Prueba con otra
-            palabra o toca «Todas».
-          </p>
+          <div className="grid place-items-center" style={{ minHeight: medida.alto }}>
+            <EstadoVacio
+              icono={SearchX}
+              titulo={`Sin prendas para esa búsqueda${clase !== "Todas" ? ` en ${clase}` : ""}.`}
+              detalle="Prueba con otra palabra o toca «Todas»."
+            />
+          </div>
         ) : (
           <div className="prendas-carrusel">
             <button

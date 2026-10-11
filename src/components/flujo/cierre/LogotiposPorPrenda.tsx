@@ -16,6 +16,8 @@ import {
   type Recodificar,
 } from "@/lib/erp/recodificacion";
 import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
+import { CargandoEnLinea } from "../../estados/Cargando";
+import { EstadoVacio } from "../../estados/EstadoVacio";
 
 /* LOGOTIPOS POR PRENDA Y POSICIÓN EN EL RESUMEN (Diego, 2026-10-06).
  *
@@ -207,12 +209,21 @@ function SelectorDeLogotipo({
         />
       )}
       <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto">
-        {filas === null && <li className="text-xs text-muted-foreground">Buscando…</li>}
+        {filas === null && (
+          <li>
+            <CargandoEnLinea className="text-xs" texto="Buscando…" />
+          </li>
+        )}
         {filas?.length === 0 && (
-          <li className="text-xs text-muted-foreground">
-            {pestana === "cliente"
-              ? "Sin logotipos a nombre de este cliente."
-              : "Escribe al menos 2 letras."}
+          <li>
+            <EstadoVacio
+              compacto
+              titulo={
+                pestana === "cliente"
+                  ? "Sin logotipos a nombre de este cliente."
+                  : "Escribe al menos 2 letras."
+              }
+            />
           </li>
         )}
         {filas?.map((f) => (

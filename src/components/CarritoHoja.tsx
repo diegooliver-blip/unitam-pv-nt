@@ -25,6 +25,7 @@ import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { ContadoresEnVivo, EditorDePartida } from "@/components/EditorDePartida";
 import { useState } from "react";
 import "@/components/flujo/prendas-tela.css";
+import { EstadoVacio } from "./estados/EstadoVacio";
 
 /* EL CARRITO, ABIERTO DESDE EL HEADER.
  *
@@ -132,15 +133,12 @@ export function CarritoHoja({
             {partidas.length === 0 ? (
               /* VACÍO QUE DICE QUÉ HACER. Un carrito en blanco con "no hay
                * nada" deja a quien atiende preguntándose si se le borró algo. */
-              <div className="grid place-items-center px-6 py-10 text-center">
-                <ShoppingCart className="size-8 text-muted-foreground/50" strokeWidth={1.3} />
-                <p className="mt-3 text-sm font-semibold text-foreground">
-                  Todavía no hay prendas en el pedido
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Elige una prenda del catálogo y marca cuántas piezas lleva cada talla.
-                </p>
-              </div>
+              <EstadoVacio
+                icono={ShoppingCart}
+                titulo="Todavía no hay prendas en el pedido"
+                detalle="Elige una prenda del catálogo y marca cuántas piezas lleva cada talla."
+                accion={{ texto: "Ir al catálogo", onClick: onCerrar }}
+              />
             ) : (
               <ul className="prendas-carrito-hilo space-y-3">
                 {partidas.map((p, i) => {

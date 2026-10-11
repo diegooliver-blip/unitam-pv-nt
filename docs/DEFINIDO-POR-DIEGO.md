@@ -548,3 +548,16 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
     (`Paso2Prendas.tsx`); no entra en la vuelta de 4 vistas.
   - Huecos (60 archivos de 0 bytes en el propio Drive, modelos con menos de 4 vistas o sin frente) en
     `datos-reales/fotos-reporte.md`.
+- **2026-10-11 · Estados de vacío, de carga y de hover en todo el sitio.** Diego pidió los tres en
+  todas las pantallas. Piezas compartidas, no copias por pantalla:
+  - **Vacío** — `<EstadoVacio>` (`src/components/estados/EstadoVacio.tsx`): qué está vacío, qué hacer
+    y, si aplica, el toque que lo resuelve; `compacto` dentro de listas. Lo usan el carrito (con
+    «Ir al catálogo», que sólo cierra la hoja), el catálogo sin resultados, logotipos por prenda,
+    índice de logotipos, hilos y telas de la ficha. Los textos de antes no cambiaron.
+  - **Carga** — `<CargandoEnLinea>`, `<Esqueleto>` y `<Girando>` (`src/components/estados/Cargando.tsx`);
+    `<Espera>` (la aguja) sigue para las esperas largas. Todo botón que espera lleva `aria-busy`: el
+    CSS le pone el círculo y le quita el toque (no se manda dos veces). Pantalla que tarda >400 ms en
+    abrir: «Abriendo la pantalla…» (`src/router.tsx`).
+  - **Hover** — `src/styles-estados.css`, en `@layer components` (pierde contra cualquier `hover:`
+    escrito en el componente): cursor de mano, velo leve en todo control sin hover propio, sólo con
+    mouse (`hover: hover`); en la tablet, acuse al presionar.

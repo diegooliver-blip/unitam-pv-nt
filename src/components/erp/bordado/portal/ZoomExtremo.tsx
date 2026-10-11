@@ -26,6 +26,7 @@ import { createPortal } from "react-dom";
 import { Minus, Plus, X, Info } from "lucide-react";
 import "./zoom-extremo.css";
 import "./logotipo-tela.css";
+import { CargandoEnLinea } from "@/components/estados/Cargando";
 
 export const ZOOM_MIN = 1;
 export const ZOOM_MAX = 25;
@@ -475,7 +476,7 @@ export function ZoomExtremo({ vectorUrl, raster, colorTela, onCerrar }: PropsZoo
               )}
             </svg>
           ) : (
-            <p className="zx-cargando">Abriendo el logotipo…</p>
+            <CargandoEnLinea className="zx-cargando" texto="Abriendo el logotipo…" />
           )}
         </div>
 

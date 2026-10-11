@@ -479,6 +479,7 @@ export function AjustarLogotipo({
           type="button"
           onClick={ajustar}
           disabled={trabajando}
+          aria-busy={trabajando}
           className="touch press cta-primario ml-auto inline-flex min-h-12 items-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground disabled:bg-muted disabled:bg-none disabled:text-muted-foreground"
         >
           {trabajando ? (

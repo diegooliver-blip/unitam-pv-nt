@@ -22,6 +22,7 @@ import { BuscadorDeHilos, Miniatura } from "./BuscadorDeHilos";
 import "../automatico/automatico.css";
 import "../automatico/eleccion.css";
 import "./hilos.css";
+import { EstadoVacio } from "@/components/estados/EstadoVacio";
 
 /* LA SECCIÓN DE HILOS (Diego, 2026-10-07).
  *
@@ -213,9 +214,10 @@ export function SeccionDeHilos({
               Hilos identificados
             </h3>
             {hilos.length === 0 ? (
-              <p className="hl-nota">
-                El sistema no identificó hilos. Agrégalos desde el catálogo.
-              </p>
+              <EstadoVacio
+                compacto
+                titulo="El sistema no identificó hilos. Agrégalos desde el catálogo."
+              />
             ) : (
               <ul className="hl-lista" role="listbox" aria-label="Hilos del logotipo">
                 {hilos.map((h) => {

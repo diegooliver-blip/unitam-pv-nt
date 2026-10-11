@@ -43,7 +43,7 @@ export function BarraCierre({
           aria-describedby={impedimentos.length > 0 ? "falta-para-levantar" : undefined}
           className="tela-boton-hilo flex-1"
         >
-          <Check className="size-5" strokeWidth={3} />
+          {!levantando && <Check className="size-5" strokeWidth={3} />}
           {levantando ? "Levantando el pedido…" : "Levantar el pedido"}
         </button>
       </div>

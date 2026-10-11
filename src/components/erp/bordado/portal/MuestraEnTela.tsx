@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { cargarImagen } from "@/lib/estudio-logo";
 import { conTexturaDeBordado } from "@/lib/logo-imagen";
+import { Girando } from "@/components/estados/Cargando";
 
 /* MUESTRA EN TELA · el logotipo ya bordado sobre un retazo del color de la prenda.
  *
@@ -182,6 +183,7 @@ export function MuestraEnTela({
         }
       >
         <span style={pespunte} aria-hidden />
+        {bordado === undefined && <Girando className="absolute inset-0 m-auto size-5" />}
         {bordado !== undefined && (
           <img
             src={bordado ?? arte}

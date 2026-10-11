@@ -17,6 +17,7 @@
 @import "./styles-bordado.css";
 @import "./styles-tela.css";
 @import "./styles-armazon.css";
+@import "./styles-estados.css";
 
 @custom-variant dark (&:is(.dark *));
 

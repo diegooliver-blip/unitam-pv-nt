@@ -108,6 +108,7 @@ function Banco() {
         type="button"
         onClick={correr}
         disabled={corriendo}
+        aria-busy={corriendo}
         className="touch press cta-primario mt-5 inline-flex min-h-12 items-center gap-2 rounded-xl px-6 text-base font-bold text-primary-foreground disabled:bg-muted disabled:bg-none disabled:text-muted-foreground"
       >
         {corriendo ? <Loader2 className="size-5 animate-spin" /> : <Play className="size-5" />}
