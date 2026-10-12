@@ -282,15 +282,15 @@ comprobar(
   Math.abs(k.total! - reg.calculado.montos.subtotalBordados) <= 0.01,
   `${k.total} vs ${reg.calculado.montos.subtotalBordados}`,
 );
-const otros = s.pendientes.filter((p) => p.campo !== "pvPedKitLog.logo");
-comprobar("sólo los huecos del SP como pendientes", otros.length === 0, JSON.stringify(otros));
+comprobar("sin pendientes", s.pendientes.length === 0, JSON.stringify(s.pendientes));
 comprobar(
   "el SP ya inserta las partidas: sin aviso de secciones comentadas",
   !s.pendientes.some((p) => p.campo === "Usp_InsPedidoPv"),
 );
 comprobar(
-  "logo existente: el JOIN del SP lo perdería → pendiente",
-  s.pendientes.some((p) => p.campo === "pvPedKitLog.logo"),
+  "logo existente: viaja en pvPedKitLog.logo sin pendiente (SP con LEFT JOIN desde 2026-10-12)",
+  s.datos.pvPedKitLog.every((k) => k.logo === "LN0042" && k.ref_logo === null) &&
+    !s.pendientes.some((p) => p.campo === "pvPedKitLog.logo"),
 );
 const sinEx = seccionPartidas({ registro: reg, claves: { [llave]: "LN0042" } });
 comprobar(

@@ -572,3 +572,7 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
     el pendiente «sistemas» sigue avisando.
   - Para esta prueba: entrega **01 ENTREGA INMEDIATA**, fecha 2026-10-14 (sólo esta prueba; el
     tipo de entrega por omisión sigue siendo hueco declarado).
+  - **Aplicado 2026-10-12 15:33** con la orden de Diego («aplica tú el ALTER y envía»). Copia viva en
+    `docs/erp/Usp_InsPedidoPv.vivo.sql`; la anterior en `docs/erp/Usp_InsPedidoPv.2026-10-09.sql`. El aviso
+    «sistemas» del logotipo existente ya no sale. Primer pedido de la plataforma con bordados: **PB 10558**
+    (ANTONIOSANPE, $16,026, 8 prendas, 10 bordados LN20523/LN21279).

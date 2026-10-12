@@ -1,3 +1,16 @@
+/* Usp_InsPedidoPv · CAMBIO PROPUESTO 2026-10-12 (plataforma PV-NT, pedido por Diego).
+ *
+ * Problema: la sección 2.4 (pvPedKitLog) ligaba cada bordado al logotipo SOLO por
+ * ref_logo con un JOIN interno contra @mapLogos, que únicamente tiene los logotipos
+ * dados de alta en ESTE mismo JSON. Un bordado de un logotipo que el cliente ya tenía
+ * (p. ej. LN20523) se descartaba sin error: el pedido llegaba sin bordados.
+ *
+ * Cambio (sólo sección 2.4, todo lo demás idéntico a la versión viva del 2026-10-09):
+ *   1. WITH lee el campo nuevo  Pedlogos[].logo  (la plataforma ya lo manda).
+ *   2. JOIN -> LEFT JOIN, y la columna logo = COALESCE(logo nuevo de @mapLogos, logo existente).
+ *   3. Un renglón sin ninguno de los dos no se inserta (igual que antes).
+ *
+ * Copia de la versión actual: docs/erp/Usp_InsPedidoPv.vivo.sql (para volver atrás). */
 
 CREATE PROCEDURE dbo.Usp_InsPedidoPv
     @json       NVARCHAR(MAX)
@@ -229,7 +242,7 @@ BEGIN
            ,[ivaincluido]
            ,[preciociva])
         SELECT
-            @CveSucursal, @BaseSerie,@FolioLargo,RIGHT(REPLICATE('0',3) + CAST(ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS VARCHAR(3)),3) AS partida,m.cve_logotipo,k.cve_posic,k.cve_lp,K.cantidad,k.preciou,k.total,'',
+            @CveSucursal, @BaseSerie,@FolioLargo,RIGHT(REPLICATE('0',3) + CAST(ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS VARCHAR(3)),3) AS partida,COALESCE(m.cve_logotipo, k.logo),k.cve_posic,k.cve_lp,K.cantidad,k.preciou,k.total,'',
 			k.clave,k.cve_logotipo,k.cve_linea,k.cve_sublinea,k.iva,cve_gpo_gp,'N',0
         FROM OPENJSON(@json, '$.Pedlogos')
         WITH (
@@ -239,6 +252,7 @@ BEGIN
             preciou      DECIMAL(10,2) '$.preciou',
             total        DECIMAL(18,2) '$.total',
             ref_logo     VARCHAR(10)   '$.ref_logo',
+            logo         VARCHAR(15)   '$.logo',          -- logotipo YA dado de alta (LNxxxxx)
             cve_posic    VARCHAR(2)   '$.cve_posic',
             cve_linea    VARCHAR(2)   '$.cve_linea',
             cve_sublinea VARCHAR(2)   '$.cve_sublinea',
@@ -246,7 +260,8 @@ BEGIN
 			cve_gpo_gp   VARCHAR(15)   '$.cve_gpo_gp',
 			iva			 numeric(14,4)   '$.iva'
         ) k
-        JOIN @mapLogos m ON m.ref_logo = k.ref_logo;
+        LEFT JOIN @mapLogos m ON m.ref_logo = k.ref_logo   -- antes JOIN: descartaba los logotipos existentes
+        WHERE m.cve_logotipo IS NOT NULL OR k.logo IS NOT NULL;
 			
 		
 	  --select * from UNITAM..pvpedobserv where serie='PB' and folio like '%10539'

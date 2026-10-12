@@ -256,8 +256,8 @@ console.log("\n— 1. Logo existente, con existencias de ALM PT —");
     JSON.stringify(r.json.PedidoPartidas.map((x) => [x.cant_tienda, x.cant_almpt])),
   );
   comprobar(
-    "logo existente: pendiente de Pedlogos.logo",
-    r.pendientes.some((p) => p.campo === "Pedlogos.logo"),
+    "logo existente: ya no es pendiente (el SP lo toma desde el 2026-10-12)",
+    !r.pendientes.some((p) => p.campo === "Pedlogos.logo"),
   );
   comprobar(
     "logo existente: su clave del NT viaja en Pedlogos.logo y ref_logo va null",
@@ -269,8 +269,8 @@ console.log("\n— 1. Logo existente, con existencias de ALM PT —");
     r.listoParaEnviar === !r.pendientes.some(bloqueaElEnvio),
   );
   comprobar(
-    "tipo: el logo existente es de Sistemas",
-    r.pendientes.find((p) => p.campo === "Pedlogos.logo")?.tipo === "sistemas",
+    "tipo: el logo existente ya no deja aviso de Sistemas",
+    r.pendientes.find((p) => p.campo === "Pedlogos.logo") === undefined,
   );
   comprobar(
     "todo pendiente trae su tipo",

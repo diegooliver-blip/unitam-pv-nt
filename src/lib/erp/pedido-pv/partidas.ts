@@ -341,12 +341,8 @@ export function seccionPartidas(
           "pvPedKitLog.ref_logo",
           `el logotipo «${b.logoNombre || liga.llave}» no tiene clave ni ref de alta`,
         );
-      if (liga.logo)
-        falta(
-          "pvPedKitLog.logo",
-          "el JSON ya lleva la clave en Pedlogos.logo, pero la sección 2.4 del SP vivo liga sólo por ref_logo (JOIN interno con @mapLogos): hasta aplicar docs/erp/Usp_InsPedidoPv.logo-existente.sql el logotipo existente se pierde",
-          "sistemas",
-        );
+      /* Logotipo existente: viaja en Pedlogos.logo y el SP lo toma desde el
+       * 2026-10-12 (LEFT JOIN + COALESCE, docs/erp/Usp_InsPedidoPv.vivo.sql). */
       const id = [rc.partidaOrdinal, rc.modelo, b.posicion, tamanio, listaKit, liga.llave].join(
         "|",
       );
