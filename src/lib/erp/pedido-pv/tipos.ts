@@ -227,6 +227,8 @@ export const PedlogoZ = z.strictObject({
   total: numONull,
   iva: numONull,
   ref_logo: textoONull,
+  /** Clave del logotipo ya dado de alta (pvPedKitLog.logo); null si es nuevo. */
+  logo: textoONull,
   cve_posic: textoONull,
   cve_linea: textoONull,
   cve_sublinea: textoONull,

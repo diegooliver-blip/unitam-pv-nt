@@ -220,6 +220,10 @@ export function armarPedidoPv(
       total: k.total,
       iva: k.total == null ? null : redondear4(k.total * IVA_FIJO),
       ref_logo: k.ref_logo,
+      /* Logotipo YA dado de alta (LNxxxxx): el SP lo toma cuando no hay
+       * ref_logo (LEFT JOIN + COALESCE, docs/erp/Usp_InsPedidoPv.logo-existente.sql;
+       * Diego 2026-10-12). */
+      logo: k.logo,
       cve_posic: k.cve_posic,
       cve_linea: k.cve_linea,
       cve_sublinea: k.cve_sublinea,

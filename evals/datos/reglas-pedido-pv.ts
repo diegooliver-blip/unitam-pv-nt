@@ -208,7 +208,7 @@ console.log("\n— 1. Logo existente, con existencias de ALM PT —");
     Object.keys(r.json.PedidoPartidas[0]!).join(",") ===
       "clave,talla,cantidad,preciou,iva,total,cve_lp,cant_tienda,cant_almpt" &&
       Object.keys(r.json.Pedlogos[0]!).join(",") ===
-        "clave,cantidad,cve_lp,preciou,total,iva,ref_logo,cve_posic,cve_linea,cve_sublinea,cve_logotipo,cve_gpo_gp",
+        "clave,cantidad,cve_lp,preciou,total,iva,ref_logo,logo,cve_posic,cve_linea,cve_sublinea,cve_logotipo,cve_gpo_gp",
   );
   comprobar("PRUEBAS en general", r.json.general.cve_sucursal === "PRUEBAS");
   comprobar("cve_iva «16» (IVA fijo)", r.json.pedidoEnc.cve_iva === "16");
@@ -258,6 +258,11 @@ console.log("\n— 1. Logo existente, con existencias de ALM PT —");
   comprobar(
     "logo existente: pendiente de Pedlogos.logo",
     r.pendientes.some((p) => p.campo === "Pedlogos.logo"),
+  );
+  comprobar(
+    "logo existente: su clave del NT viaja en Pedlogos.logo y ref_logo va null",
+    r.json.Pedlogos.some((k) => /^LN/.test(k.logo ?? "") && k.ref_logo === null),
+    JSON.stringify(r.json.Pedlogos.map((k) => [k.ref_logo, k.logo])),
   );
   comprobar(
     "listo para enviar sólo depende de captura + plataforma (sistemas/erp son avisos)",

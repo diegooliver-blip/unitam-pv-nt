@@ -561,3 +561,14 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   - **Hover** — `src/styles-estados.css`, en `@layer components` (pierde contra cualquier `hover:`
     escrito en el componente): cursor de mano, velo leve en todo control sin hover propio, sólo con
     mouse (`hover: hover`); en la tablet, acuse al presionar.
+- **2026-10-12 · El logotipo existente viaja en `Pedlogos[].logo`.** En la primera prueba de envío a
+  PRUEBAS (cliente ANTONIOSANPE, logotipos LN20523 y LN21279) el pedido habría llegado sin sus 10
+  bordados: la sección 2.4 de `Usp_InsPedidoPv` liga sólo por `ref_logo` (logos nuevos del mismo JSON).
+  Diego eligió «arreglar y luego enviar»:
+  - La plataforma agrega `logo` (clave LNxxxxx del NT, null si es nuevo) a cada renglón de `Pedlogos`,
+    entre `ref_logo` y `cve_posic`. Ajusta la estructura del 2026-10-09; lo demás no cambia.
+  - Cambio propuesto al SP en `docs/erp/Usp_InsPedidoPv.logo-existente.sql` (LEFT JOIN + COALESCE,
+    sólo la sección 2.4; sintaxis verificada con PARSEONLY). Lo aplica Sistemas/Diego; hasta entonces
+    el pendiente «sistemas» sigue avisando.
+  - Para esta prueba: entrega **01 ENTREGA INMEDIATA**, fecha 2026-10-14 (sólo esta prueba; el
+    tipo de entrega por omisión sigue siendo hueco declarado).

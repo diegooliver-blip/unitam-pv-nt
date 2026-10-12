@@ -344,7 +344,7 @@ export function seccionPartidas(
       if (liga.logo)
         falta(
           "pvPedKitLog.logo",
-          "la sección 2.4 del SP liga el logo sólo por ref_logo (JOIN interno con @mapLogos): un logotipo existente se perdería",
+          "el JSON ya lleva la clave en Pedlogos.logo, pero la sección 2.4 del SP vivo liga sólo por ref_logo (JOIN interno con @mapLogos): hasta aplicar docs/erp/Usp_InsPedidoPv.logo-existente.sql el logotipo existente se pierde",
           "sistemas",
         );
       const id = [rc.partidaOrdinal, rc.modelo, b.posicion, tamanio, listaKit, liga.llave].join(
