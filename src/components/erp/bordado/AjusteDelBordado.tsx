@@ -1,3 +1,5 @@
+import { clasificarMedida } from "@/lib/clasificacion-de-medida";
+import type { TipoLogotipo } from "@/lib/logo-compilador";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -19,6 +21,7 @@ import {
   buscarPosicion,
   clavePosicion,
   escalarAlMaximo,
+  type Maximo,
   esFallo,
   maximoDe,
   posicionesDelModelo,
@@ -1726,7 +1729,6 @@ function TamanoYLugar({
   onPrevia: (p: { png: string; anchoCm: number | null; altoCm: number | null } | null) => void;
 }) {
   const [verVariantes, setVerVariantes] = useState(false);
-  const [verExacta, setVerExacta] = useState(false);
   /* EL RETOQUE ARRANCA CERRADO, y ese es el cambio de fondo de este acto.
    * Estaba abierto por omisión y encabezando la pantalla porque nadie
    * encontraba la herramienta; el costo era poner la excepción delante del
@@ -1817,6 +1819,22 @@ function TamanoYLugar({
 
   return (
     <div className="grid gap-7">
+      {/* ── CAJAS INTELIGENTES (Diego, 2026-10-13) ─────────────────────────
+       * Ancho y alto libres y el tamaño del ERP en que entra, al momento.
+       * Fuera del pliegue: la medida se ve y se cambia sin abrir nada. */}
+      <section>
+        <Pregunta>¿De qué medida?</Pregunta>
+        <div className="mt-2">
+          <MedidaExacta
+            anchoCm={ajuste?.final.anchoCm ?? anchoCm}
+            altoCm={ajuste?.final.altoCm ?? altoCm}
+            onMedida={onMedida}
+            tipo={tecnicaDelCompilador(tecnica)}
+            maximo={ajuste?.maximo ?? null}
+            pedido={anchoCm != null && altoCm != null ? { anchoCm, altoCm } : null}
+          />
+        </div>
+      </section>
       {/* ── CORREGIR ALGO · las tres preguntas, plegadas ────────────────── */}
       <section>
         <button
@@ -1940,31 +1958,6 @@ function TamanoYLugar({
                         <Maximize2 className="size-3.5" aria-hidden />
                         Al máximo
                       </button>
-                    </div>
-
-                    {/* La medida al décimo, escrita. Cerrada: es la excepción de quien
-                     * tiene que igualar dos logotipos de una misma prenda. */}
-                    <button
-                      type="button"
-                      onClick={() => setVerExacta((v) => !v)}
-                      aria-expanded={verExacta}
-                      data-testid="ver-medida-exacta"
-                      className="press mt-2 inline-flex min-h-11 items-center gap-1.5 text-[13px] font-bold text-azure"
-                    >
-                      <ChevronRight
-                        className={`size-4 transition-transform duration-200 ${verExacta ? "rotate-90" : ""}`}
-                        aria-hidden
-                      />
-                      {verExacta ? "Ocultar" : "Escribir la medida exacta"}
-                    </button>
-                    <div className="disclose" data-abierto={verExacta}>
-                      <div className="pt-1.5">
-                        <MedidaExacta
-                          anchoCm={ajuste?.final.anchoCm ?? anchoCm}
-                          altoCm={ajuste?.final.altoCm ?? altoCm}
-                          onMedida={onMedida}
-                        />
-                      </div>
                     </div>
                   </>
                 ) : (
@@ -2256,12 +2249,37 @@ function MedidaExacta({
   anchoCm,
   altoCm,
   onMedida,
+  tipo,
+  maximo = null,
+  pedido = null,
 }: {
   anchoCm: number | null;
   altoCm: number | null;
   onMedida: (a: number, b: number) => void;
+  /** El tipo de logotipo: decide los rangos de tamaño (`clasificarMedida`). */
+  tipo: TipoLogotipo;
+  /** El máximo de la posición en la talla: topa la medida (ajuste-logo.ts). */
+  maximo?: Maximo | null;
+  /** Lo que se escribió, antes de topar en el máximo. */
+  pedido?: { anchoCm: number; altoCm: number } | null;
 }) {
   const [ligado, setLigado] = useState(true);
+  const clasif = clasificarMedida(anchoCm, altoCm, tipo);
+  /* LO ESCRITO TOPA EN EL MÁXIMO DE LA POSICIÓN: se dice, no pasa en silencio. */
+  const topado =
+    pedido != null &&
+    anchoCm != null &&
+    altoCm != null &&
+    (pedido.anchoCm - anchoCm > 0.05 || pedido.altoCm - altoCm > 0.05);
+  const textoMaximo = maximo
+    ? maximo.modo === "diametro" && maximo.aroCm != null
+      ? `aro de ${maximo.aroCm} cm`
+      : maximo.anchoCm != null && maximo.altoCm != null
+        ? `${maximo.anchoCm} × ${maximo.altoCm} cm`
+        : maximo.anchoCm != null
+          ? `${maximo.anchoCm} cm de ancho`
+          : null
+    : null;
 
   if (anchoCm == null || altoCm == null) {
     return (
@@ -2284,24 +2302,90 @@ function MedidaExacta({
   };
 
   return (
-    <div className="flex flex-wrap items-end gap-2.5 rounded-2xl border border-border bg-background px-3.5 py-3">
-      <Campo etiqueta="Ancho" valor={anchoCm} onCambio={(v) => cambiar("ancho", v)} />
-      <span className="pb-3 text-sm text-muted-foreground">×</span>
-      <Campo etiqueta="Alto" valor={altoCm} onCambio={(v) => cambiar("alto", v)} />
-      <span className="pb-3 text-[13px] text-muted-foreground">cm</span>
-      <button
-        type="button"
-        onClick={() => setLigado((v) => !v)}
-        data-testid="ligar-proporcion"
-        aria-pressed={ligado}
-        className={`press ml-auto min-h-11 rounded-xl border-2 px-3 text-[12px] font-bold transition-colors duration-200 ${
-          ligado
-            ? "border-azure bg-azure-soft text-foreground"
-            : "border-border bg-card text-muted-foreground"
-        }`}
-      >
-        {ligado ? "Proporción ligada" : "Proporción libre"}
-      </button>
+    <div
+      className="rounded-2xl border border-border bg-background px-3.5 py-3"
+      data-testid="cajas-de-medida"
+    >
+      <div className="flex flex-wrap items-end gap-2.5">
+        <Campo etiqueta="Ancho" valor={anchoCm} onCambio={(v) => cambiar("ancho", v)} />
+        <span className="pb-3 text-sm text-muted-foreground">×</span>
+        <Campo etiqueta="Alto" valor={altoCm} onCambio={(v) => cambiar("alto", v)} />
+        <span className="pb-3 text-[13px] text-muted-foreground">cm</span>
+        {/* EL TAMAÑO EN QUE ENTRA, al momento: la misma cuenta del ERP que el
+         * alta y el precio (`derivarTamano` vía `clasificarMedida`). */}
+        <div
+          className={`ml-1 flex min-h-11 flex-col justify-center rounded-xl border-2 px-3 py-1 ${
+            clasif.idTamano
+              ? "border-azure bg-azure-soft"
+              : clasif.seElige
+                ? "border-border bg-card"
+                : "border-warning bg-card"
+          }`}
+          data-testid="tamano-de-la-medida"
+          data-tamano={clasif.nombre ?? ""}
+          aria-live="polite"
+        >
+          <span className="text-[10px] font-bold tracking-[0.12em] text-muted-foreground uppercase">
+            Tamaño
+          </span>
+          <span className="text-[15px] leading-tight font-bold text-foreground">
+            {clasif.nombre ?? (clasif.seElige ? "Se elige" : "Fuera de rango")}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setLigado((v) => !v)}
+          data-testid="ligar-proporcion"
+          aria-pressed={ligado}
+          className={`press ml-auto min-h-11 rounded-xl border-2 px-3 text-[12px] font-bold transition-colors duration-200 ${
+            ligado
+              ? "border-azure bg-azure-soft text-foreground"
+              : "border-border bg-card text-muted-foreground"
+          }`}
+        >
+          {ligado ? "Proporción ligada" : "Proporción libre"}
+        </button>
+      </div>
+      {clasif.rangos.length > 0 && (
+        <ul className="mt-2.5 flex flex-wrap gap-1.5" aria-label="Rangos de tamaño de este tipo">
+          {clasif.rangos.map((x) => (
+            <li
+              key={x.idTamano}
+              data-activo={x.idTamano === clasif.idTamano ? "si" : undefined}
+              className={`rounded-full border px-2.5 py-1 text-[11px] ${
+                x.idTamano === clasif.idTamano
+                  ? "border-azure bg-azure text-white"
+                  : "border-border bg-card text-muted-foreground"
+              }`}
+            >
+              <span className="font-bold">{x.nombre}</span> · {x.texto}
+            </li>
+          ))}
+        </ul>
+      )}
+      {textoMaximo && (
+        <p className="mt-2 text-[12px] text-muted-foreground" data-testid="maximo-de-la-posicion">
+          Máximo en este lugar (talla {maximo!.talla}): <b>{textoMaximo}</b>.
+        </p>
+      )}
+      {topado && (
+        <p
+          className="mt-1 text-[12px] font-semibold text-warning-foreground"
+          data-testid="medida-topada"
+        >
+          Escribiste {pedido!.anchoCm} × {pedido!.altoCm} cm, pero en este lugar no cabe: se queda
+          en {anchoCm} × {altoCm} cm. Para un tamaño más grande, cambia el lugar.
+        </p>
+      )}
+      <p className="mt-2 text-[12px] text-muted-foreground">
+        {clasif.aviso && !clasif.idTamano ? (
+          <span className="font-semibold text-warning-foreground" data-testid="aviso-de-medida">
+            {clasif.aviso}
+          </span>
+        ) : (
+          <>Se clasifica por el lado mayor ({clasif.ladoMayorCm} cm), como en el NT.</>
+        )}
+      </p>
     </div>
   );
 }

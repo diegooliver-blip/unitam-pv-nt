@@ -22,6 +22,7 @@
     "datos:probar:cierre": "tsx evals/datos/reglas-cierre.ts",
     "datos:probar:erp": "tsx evals/datos/reglas-erp-leidas.ts",
     "datos:probar:comprar-otra-vez": "tsx evals/datos/reglas-comprar-otra-vez.ts",
+    "datos:probar:clasificacion-de-medida": "tsx evals/datos/reglas-clasificacion-de-medida.ts",
     "datos:probar:telas-de-muestra": "tsx evals/datos/reglas-telas-de-muestra.ts",
     "datos:probar:hilos-del-alta": "tsx evals/datos/reglas-hilos-del-alta.ts",
     "datos:probar:pedido-nt": "tsx evals/datos/reglas-erp-pedido-nt.ts",

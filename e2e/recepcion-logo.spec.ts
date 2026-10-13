@@ -595,3 +595,25 @@ test("una prenda sin posiciones en el catálogo lo dice antes de que nadie firme
 
 /* «Marca tu logotipo» se cruza con «Usar toda la imagen» (imagen intacta). */
 test.beforeEach(({ page }) => cruzarElMarcado(page));
+
+/* CAJAS INTELIGENTES (Diego, 2026-10-13): ancho y alto libres y el tamaño del
+ * ERP en que entra, al momento (derivarTamano: bordado ≤13 Chico, ≤20 Mediano). */
+test("escribir ancho y alto dice solo en qué tamaño entra el logotipo", async ({ page }, info) => {
+  await abrirElEstudio(page);
+  const cajas = page.getByTestId("cajas-de-medida");
+  await expect(cajas).toBeVisible();
+  const tamano = page.getByTestId("tamano-de-la-medida");
+  const ancho = page.getByTestId("medida-ancho");
+  /* Pecho izquierdo topa en 13 cm: lo que se escriba de más se dice. */
+  await expect(page.getByTestId("maximo-de-la-posicion")).toBeVisible();
+  await ancho.press("Control+a");
+  await ancho.pressSequentially("16");
+  await expect(page.getByTestId("medida-topada")).toBeVisible();
+  await expect(tamano).toHaveAttribute("data-tamano", "Chico");
+  await cajas.screenshot({ path: info.outputPath("cajas-topada.png") });
+  /* Dentro del máximo: 8 cm es Chico y ya no hay aviso. */
+  await ancho.press("Control+a");
+  await ancho.pressSequentially("8");
+  await expect(tamano).toHaveAttribute("data-tamano", "Chico");
+  await expect(page.getByTestId("medida-topada")).toHaveCount(0);
+});

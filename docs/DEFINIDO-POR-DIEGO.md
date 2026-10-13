@@ -645,3 +645,9 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
     tela», «Usar esta tela para todas» (sólo donde las reglas la aceptan; dice dónde no) y «Cambiar
     tela» con buscador de las telas permitidas. La sugerida no viaja hasta confirmarla. Dentro de cada
     prenda queda la descripción del logotipo y un enlace a la sección.
+- **2026-10-13 · Cajas inteligentes de medida del logotipo.** En el ajuste del logotipo, «¿De qué medida?»
+  queda siempre a la vista (ya no detrás de «Escribir la medida exacta»): ancho y alto libres, con
+  proporción ligada o libre, y el tamaño del ERP en que entra al momento (`clasificarMedida`, sobre la
+  MISMA `derivarTamano` del alta y del precio; bordado ≤13 Chico, ≤20 Mediano, más Grande; impreso y
+  vinil con sus rangos; parche y pin se eligen). Muestra los rangos del tipo, el máximo del lugar y
+  avisa cuando lo escrito no cabe ahí. Eval `reglas-clasificacion-de-medida.ts`.
