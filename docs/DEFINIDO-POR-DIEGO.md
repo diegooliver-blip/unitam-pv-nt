@@ -663,3 +663,10 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   al del NT de escritorio (`AccionesLogotipos.cs:132-163`). Es el único servicio de subida que existe
   en el servidor. Lo arregla Sistemas (mover con copy()/move_uploaded_file a su destino real) o nos da
   la carpeta destino para que el bridge escriba el JPG directo.
+- **2026-10-13 · El SP vivo lee las llaves en camelCase (cambio de Sistemas, 15:50).** `Usp_InsPedidoPv`
+  ahora lee `general.cveCte`, `qGenera`, `refLogo`, `cveTamano`, `pedidoPartidas`, `pedidoLogos`,
+  `precioU`, `cantTienda`, `cvePosic`… (sólo `num_part` igual) y regresa `refLogo`. Con las llaves
+  viejas PB 10567 quedó con cabecera sin cliente, prendas ni bordados. La plataforma sigue armando con
+  los nombres del NT y `aLlavesDelSp` (`src/lib/erp/pedido-pv/llaves-del-sp.ts`) es la única frontera:
+  la usan el bridge antes del EXEC y el JSON de «Simular envío». Re-enviado como PB 10568, completo.
+  Copia viva en `docs/erp/Usp_InsPedidoPv.vivo.sql`.

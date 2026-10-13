@@ -1,3 +1,4 @@
+import { aLlavesDelSp, refDelResultado } from "@/lib/erp/pedido-pv/llaves-del-sp";
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import sql from "mssql";
@@ -320,8 +321,12 @@ export class AccesoPedidoPvSql implements AccesoPedidoPv {
     if (!c?.seriePedido || c.foliopedido == null)
       throw new Error("Usp_InsPedidoPv no regresó serie y folio");
     const mapa = new Map<string, string>();
-    for (const f of (sets[1] ?? []) as { ref_logo?: string; cve_logotipo?: string }[])
-      if (f.ref_logo && f.cve_logotipo) mapa.set(f.ref_logo.trim(), f.cve_logotipo.trim());
+    /* El SP vivo regresa `refLogo` desde 2026-10-13 (antes `ref_logo`). */
+    for (const f of (sets[1] ?? []) as Record<string, unknown>[]) {
+      const ref = refDelResultado(f);
+      const cve = String(f["cve_logotipo"] ?? f["cveLogotipo"] ?? "").trim();
+      if (ref && cve) mapa.set(ref, cve);
+    }
     return { serie: c.seriePedido.trim(), folio: Number(c.foliopedido), mapa };
   }
 }
@@ -400,7 +405,8 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
 
     let r: ResultadoSp;
     try {
-      r = await op.acceso.ejecutar(JSON.stringify(json));
+      /* Las llaves del SP vivo (camelCase, Sistemas 2026-10-13): aquí y sólo aquí. */
+      r = await op.acceso.ejecutar(JSON.stringify(aLlavesDelSp(json)));
     } catch (e) {
       const msg = sanearMensaje(e instanceof Error ? e.message : String(e), op.sql ?? null);
       anotar({ idempotencia: c.idempotencia, error: msg });

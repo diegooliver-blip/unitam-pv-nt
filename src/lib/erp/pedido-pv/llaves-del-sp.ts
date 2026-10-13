@@ -1,0 +1,114 @@
+/* LAS LLAVES DEL JSON COMO LAS LEE EL SP VIVO (Sistemas, 2026-10-13 15:50).
+ *
+ * Sistemas renombró las llaves de `Usp_InsPedidoPv` a camelCase (cveCte,
+ * pedidoPartidas, precioU, cvePosic…); sólo `num_part` quedó igual. Con las
+ * llaves viejas el SP leía todo en null: PB 10567 quedó con cabecera y sin
+ * cliente, prendas ni bordados. Copia viva: docs/erp/Usp_InsPedidoPv.vivo.sql.
+ *
+ * La plataforma sigue armando y validando con sus nombres de siempre (los de
+ * las tablas del NT); este traductor es la ÚNICA frontera: lo usan el bridge
+ * justo antes del EXEC y «Simular envío» para el JSON que se copia. Si Sistemas
+ * vuelve a renombrar, se cambia aquí y en ningún otro lado. Puro. */
+
+type Mapa = Readonly<Record<string, string>>;
+
+const GENERAL: Mapa = {
+  cve_sucursal: "cveSucursal",
+  cve_cte: "cveCte",
+  agente: "agente",
+  qgenera: "qGenera",
+};
+const LOGOTIPO: Mapa = {
+  ref_logo: "refLogo",
+  descripcion: "descripcion",
+  ancho: "ancho",
+  alto: "alto",
+  tamano: "tamano",
+  cve_tamano: "cveTamano",
+  codigo_digit: "codigoDigit",
+  cve_tipotela: "cveTipoTela",
+  num_hilos: "numHilos",
+  tipo_logo: "tipoLogo",
+  ITEMNMBR: "itemNmbr",
+  tieneImagen: "tieneImagen",
+  autorizacion: "autorizacion",
+  hilos: "hilos",
+};
+const AUTORIZACION: Mapa = { Celular: "celular", Correo: "correo" };
+const HILO: Mapa = { cve_color: "cveColor", num: "num" };
+const ENCABEZADO: Mapa = {
+  mc: "mc",
+  plazo: "plazo",
+  subtotal: "subtotal",
+  iva: "iva",
+  total: "total",
+  id_direccion: "idDireccion",
+  cve_lp: "cveLp",
+  cve_iva: "cveIva",
+  monto_apartado: "montoApartado",
+  fechaent: "fechaEnt",
+  cve_entrega: "cveEntrega",
+};
+const PARTIDA: Mapa = {
+  clave: "clave",
+  talla: "talla",
+  cantidad: "cantidad",
+  preciou: "precioU",
+  iva: "iva",
+  total: "total",
+  cve_lp: "cveLp",
+  cant_tienda: "cantTienda",
+  cant_almpt: "cantAlmpt",
+  num_part: "num_part",
+};
+const PEDLOGO: Mapa = {
+  clave: "clave",
+  cantidad: "cantidad",
+  cve_lp: "cveLp",
+  preciou: "precioU",
+  total: "total",
+  iva: "iva",
+  ref_logo: "refLogo",
+  logo: "logo",
+  cve_posic: "cvePosic",
+  cve_linea: "cveLinea",
+  cve_sublinea: "cveSublinea",
+  cve_logotipo: "cveLogotipo",
+  cve_gpo_gp: "cveGpoGp",
+  num_part: "num_part",
+};
+
+type Obj = Record<string, unknown>;
+const esObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** Renombra las llaves de un objeto; una llave fuera del mapa se conserva. */
+function renombrar(o: unknown, m: Mapa, hijos: Record<string, (v: unknown) => unknown> = {}): Obj {
+  if (!esObj(o)) return {};
+  const out: Obj = {};
+  for (const [k, v] of Object.entries(o)) out[m[k] ?? k] = hijos[k] ? hijos[k]!(v) : v;
+  return out;
+}
+const lista = (v: unknown, f: (x: unknown) => Obj): Obj[] => (Array.isArray(v) ? v.map(f) : []);
+
+/** El JSON interno de la plataforma (nombres del NT) con las llaves que lee el SP vivo. */
+export function aLlavesDelSp(json: unknown): Obj {
+  const j = esObj(json) ? json : {};
+  return {
+    general: renombrar(j["general"], GENERAL),
+    logotipos: lista(j["logotipos"], (l) =>
+      renombrar(l, LOGOTIPO, {
+        autorizacion: (a) => renombrar(a, AUTORIZACION),
+        hilos: (h) => lista(h, (x) => renombrar(x, HILO)),
+      }),
+    ),
+    pedidoEnc: renombrar(j["pedidoEnc"], ENCABEZADO),
+    pedidoPartidas: lista(j["PedidoPartidas"], (x) => renombrar(x, PARTIDA)),
+    pedidoLogos: lista(j["Pedlogos"], (x) => renombrar(x, PEDLOGO)),
+  };
+}
+
+/** El mapa ref_logo → cve_logotipo del segundo resultado del SP (antes
+ *  `ref_logo`, desde 2026-10-13 `refLogo`). */
+export function refDelResultado(fila: Obj): string {
+  return String(fila["refLogo"] ?? fila["ref_logo"] ?? "").trim();
+}

@@ -1,3 +1,4 @@
+import { aLlavesDelSp } from "@/lib/erp/pedido-pv/llaves-del-sp";
 import type { AltaDeLogotipoNT, Campo } from "@/lib/alta-nt/contrato";
 import {
   armarAltaDelLogotipo,
@@ -336,5 +337,11 @@ export function planDelEnvio(e: EntradaDelPlan): PlanJson {
 
 /** El texto exacto que se muestra y se copia: JSON válido, sangría de 2. */
 export function textoJsonDelPlan(plan: PlanJson): string {
-  return JSON.stringify(plan, null, 2);
+  /* El `json` que se copia va con las llaves que lee el SP vivo (camelCase,
+   * Sistemas 2026-10-13): se pega tal cual en `EXEC Usp_InsPedidoPv`. */
+  return JSON.stringify(
+    { ...plan, envio: { ...plan.envio, json: aLlavesDelSp(plan.envio.json) } },
+    null,
+    2,
+  );
 }
