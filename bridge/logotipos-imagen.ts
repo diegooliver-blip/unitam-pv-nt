@@ -26,7 +26,10 @@ import { ErrorDeApi, type Peticion, type Ruta } from "./rutas";
  * y devuelve lo que HABRÍA mandado, sin tocar el PHP (escribir ahí es escribir
  * en producción del ERP). */
 
-export const URL_LOGOTIPOS_POR_OMISION = "http://172.16.0.17/ServiciosPHP/SolicitudLogotipos.php";
+/* `SolicitudLogotiposweb.php` (dato de Diego, 2026-10-13): el servicio para la
+ * plataforma. `SolicitudLogotipos.php` contesta 200 con «Warning: rename(): Cannot
+ * rename a file across wrapper types … line 53» y no guarda el archivo. */
+export const URL_LOGOTIPOS_POR_OMISION = "http://172.16.0.17/ServiciosPHP/SolicitudLogotiposweb.php";
 
 /** Un JPG de 350 px pesa 30-80 KB; 2 MB es margen de sobra sin abrir la puerta
  *  a cualquier cosa. El ERP no valida tamaño (02-almacenamiento-y-formato §1.6). */

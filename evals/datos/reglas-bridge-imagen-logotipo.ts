@@ -98,7 +98,7 @@ try {
   comprobar(
     "simulado: servicio = dato de Diego",
     d.servicio === URL_LOGOTIPOS_POR_OMISION &&
-      d.servicio === "http://172.16.0.17/ServiciosPHP/SolicitudLogotipos.php",
+      d.servicio === "http://172.16.0.17/ServiciosPHP/SolicitudLogotiposweb.php",
   );
   comprobar(
     "simulado: archivo PB370.jpg y ruta PRUEBAS\\PB370.jpg",
