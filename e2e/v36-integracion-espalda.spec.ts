@@ -64,7 +64,9 @@ test("polo: «+posiciones» de la espalda enseña sus regiones del ERP y se elig
   /* «Espalda» es UNA sola fila (Diego, 2026-10-07): ni «Cuello espalda» ni
    * «Espalda baja» aparecen sueltas en «Más partes», y apagar «Espalda» baja
    * del pedido la posición de atrás que se eligió. */
-  await page.getByTestId("mas-partes").click();
+  /* Desde 2026-10-13 bolsa, bajo la bolsa, inferior y puño viven en el
+   * «+posiciones» de su pecho o su manga: puede no quedar «Más partes». */
+  if (await page.getByTestId("mas-partes").count()) await page.getByTestId("mas-partes").click();
   await expect(page.getByTestId("parte-Cuello-espalda")).toHaveCount(0);
   await expect(page.getByTestId("parte-Espalda-baja")).toHaveCount(0);
   await page.getByTestId("parte-Espalda").click();

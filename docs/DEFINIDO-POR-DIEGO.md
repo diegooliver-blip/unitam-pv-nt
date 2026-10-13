@@ -594,3 +594,14 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   - **Imagen real**: `ERP_LOGOTIPOS_SIMULAR=0`, con guarda en código: sólo PRUEBAS. Un aviso de PHP en
     una respuesta 200 cuenta como fallo (el servicio contestó 200 sin guardar el archivo).
   - Los hilos del alta salen del primer uso del arte que los tenga (no sólo del primero).
+- **2026-10-13 · «+posiciones» por familia: cada fila trae SUS sub-regiones.** Diego: «si selecciono
+  espalda, que solo salgan las de espalda; si selecciono manga, las de puño; si selecciono pecho
+  derecho, todas sus sub-posiciones». Como «Espalda» (2026-10-07), el «+posiciones» de cada fila se
+  agrupa por región del ERP, la propia primero (`FAMILIA_DE` en `src/lib/mapa-de-posiciones.ts`):
+  - Pecho izquierdo: arriba de la bolsa · bolsa · bajo la bolsa · inferior izquierdo.
+  - Pecho derecho: arriba de la bolsa · bolsa · inferior derecho.
+  - Manga izquierda / derecha: la manga · su puño.
+  Bolsa, bajo la bolsa, inferior y puño ya no son filas sueltas en «Más partes». La fila se
+  enciende con una posición de SU región. Se corrigió además que en la camisa «Puño Izquierdo/Derecho»
+  (sin la palabra «Manga») no caía en ninguna fila y sus 14 posiciones no se ofrecían. Vivo
+  (`filasDelErp`, nombre de la región del ERP) y copia (`posicionesDelMapa`) agrupan igual.

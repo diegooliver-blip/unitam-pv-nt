@@ -230,7 +230,24 @@ comprobar(
  * 2026-10-08. Caso real: polo PLCSTPCJ6316C,
  * región 24 «Arriba de la Bolsa Izquierdo» (fila «Pecho izquierdo»). */
 {
-  const pecho = posicionesDelMapa("PLCSTPCJ6316C").find((f) => f.nombre === "Pecho izquierdo")!;
+  const filaPecho = posicionesDelMapa("PLCSTPCJ6316C").find((f) => f.nombre === "Pecho izquierdo")!;
+  /* Desde 2026-10-13 la fila trae su familia (bolsa, bajo la bolsa, inferior)
+   * en `grupos`; la región 24 es el grupo propio, el primero. */
+  const pecho = filaPecho.grupos?.find((g) => g.nombre === "Pecho izquierdo") ?? filaPecho;
+  comprobar(
+    "polo, pecho izquierdo: +posiciones agrupado, la región propia primero y su familia después",
+    filaPecho.grupos?.[0]?.nombre === "Pecho izquierdo" &&
+      (filaPecho.grupos ?? []).some((g) => g.nombre === "Bolsa izquierda") &&
+      filaPecho.especificas.length ===
+        (filaPecho.grupos ?? []).reduce((a, g) => a + g.especificas.length, 0),
+    (filaPecho.grupos ?? []).map((g) => `${g.nombre}(${g.especificas.length})`).join(" · "),
+  );
+  comprobar(
+    "polo: bolsa, bajo la bolsa e inferior ya no son filas aparte",
+    !posicionesDelMapa("PLCSTPCJ6316C").some((f) =>
+      ["Bolsa izquierda", "Bajo la bolsa izquierda", "Parte baja izquierda"].includes(f.nombre),
+    ),
+  );
   const claves = (xs: readonly { clave: string }[]) =>
     xs
       .map((x) => x.clave)
@@ -262,8 +279,8 @@ comprobar(
   );
   comprobar(
     "la fila del logotipo se enciende en una posición sin «TEXTO»",
-    !esPosicionDeTexto(pecho.descripcion),
-    pecho.clave,
+    !esPosicionDeTexto(filaPecho.descripcion),
+    filaPecho.clave,
   );
   comprobar(
     "«texto» se lee sin importar mayúsculas ni acentos",

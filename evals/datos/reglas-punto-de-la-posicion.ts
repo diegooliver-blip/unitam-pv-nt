@@ -86,11 +86,19 @@ comprobar("sin pista de texto, el de la región", sinPista.xPct === 50);
 
 /* «+posiciones» = el menú del clic derecho: TODAS las de la región. La manga
  * derecha de la blusa (región 3) trae 17 en el ERP. */
-const manga = posicionesDelMapa(BLUSA).find((f) => f.nombre === "Manga derecha")!;
+const filaManga = posicionesDelMapa(BLUSA).find((f) => f.nombre === "Manga derecha")!;
+const manga = filaManga.grupos?.find((g) => g.nombre === "Manga derecha") ?? filaManga;
 comprobar(
   "manga derecha de la blusa: 17 posiciones, sin tope de 5",
   manga.especificas.length === 17,
   String(manga.especificas.length),
+);
+/* Y su puño vive en el mismo «+posiciones» (Diego, 2026-10-13). */
+comprobar(
+  "manga derecha de la blusa: el puño derecho es un grupo de su +posiciones",
+  (filaManga.grupos ?? []).some((g) => g.nombre === "Puño derecho") &&
+    !posicionesDelMapa(BLUSA).some((f) => f.nombre === "Puño derecho"),
+  (filaManga.grupos ?? []).map((g) => `${g.nombre}(${g.especificas.length})`).join(" · "),
 );
 
 /* «TEXTO» (Diego, 2026-10-08; UscImagenPrendaPosicion.cs:297-310): en la

@@ -57,6 +57,12 @@ export type PosicionEspecifica = {
   usos: number | null;
 };
 
+export type GrupoDePosiciones = {
+  /** El nombre de la región como lo da el ERP («Arriba de la bolsa izquierdo»). */
+  nombre: string;
+  especificas: readonly PosicionEspecifica[];
+};
+
 export type PosicionDelMapa = PosicionPrevia & {
   vista: VistaDeLaPrenda;
   /** «pin»: una zona tan chica en la foto completa que se señala con una
@@ -72,6 +78,10 @@ export type PosicionDelMapa = PosicionPrevia & {
   claves: readonly string[];
   /** Las posiciones exactas de la región, de la más usada a la menos. */
   especificas: readonly PosicionEspecifica[];
+  /** «+posiciones» por sub-región (Diego, 2026-10-13): las regiones del ERP que
+   *  viven en esta fila —la suya y las de su familia (`FAMILIA_DE`)—, cada una
+   *  con sus posiciones. Sólo si hay más de una; si no, basta `especificas`. */
+  grupos?: readonly GrupoDePosiciones[];
   /** De dónde sale el punto cuando se eligió una posición exacta distinta de
    *  la de la fila (`conLaEspecifica`). Sin él, el punto es el de la fila. */
   origenDelPunto?: "fila" | "region-del-erp" | "texto-del-erp";
@@ -273,6 +283,29 @@ const FILAS: Record<string, Fila> = {
 /** El orden de la lista: las de todos los días primero. */
 const ORDEN = Object.keys(FILAS);
 
+/** LAS FAMILIAS DE «+POSICIONES» (Diego, 2026-10-13): «si selecciono manga, que
+ *  salgan las de puño; si selecciono pecho derecho, todas sus sub-posiciones».
+ *  Igual que «Espalda» (2026-10-07), cada región del ERP de un mismo lado del
+ *  frente o de la misma manga vive en el «+posiciones» de su fila, agrupada
+ *  por región; ya no es una fila aparte. Miembro → fila. */
+export const FAMILIA_DE: Readonly<Record<string, string>> = {
+  "Bolsa izquierda": "Pecho izquierdo",
+  "Bajo la bolsa izquierda": "Pecho izquierdo",
+  "Parte baja izquierda": "Pecho izquierdo",
+  "Bolsa derecha": "Pecho derecho",
+  "Parte baja derecha": "Pecho derecho",
+  "Puño izquierdo": "Manga izquierda",
+  "Puño derecho": "Manga derecha",
+};
+/** La fila donde vive una región ya clasificada (`filaDeRegion`). */
+export const filaDeLaFamilia = (nombre: string): string => FAMILIA_DE[nombre] ?? nombre;
+/** Orden de los grupos dentro de la fila: la región propia, luego su familia. */
+export const ordenEnLaFamilia = (fila: string, miembro: string): number => {
+  if (miembro === fila) return 0;
+  const i = Object.keys(FAMILIA_DE).indexOf(miembro);
+  return i < 0 ? 99 : i + 1;
+};
+
 /** Las que se piden todos los días: siempre a la vista. Las demás, detrás de
  *  «Más partes de esta prenda». */
 export const FILAS_PRINCIPALES: readonly string[] = [
@@ -317,7 +350,9 @@ const esDer = (t: string) => /DER/.test(t);
 /** A qué fila pertenece una región del ERP. `null` si no se sabe dibujar. */
 function filaDeRegion(nombre: string, atras: boolean): string | null {
   const t = normal(nombre);
-  if (/MANGA/.test(t) && /PU.?O/.test(t)) return esIzq(t) ? "Puño izquierdo" : "Puño derecho";
+  /* El puño de la camisa se llama «Puño Izquierdo», sin «Manga» (región 80/81):
+   * antes no caía en ninguna fila y sus posiciones no se ofrecían (2026-10-13). */
+  if (/PU.?O/.test(t)) return esIzq(t) ? "Puño izquierdo" : "Puño derecho";
   if (/MANGA/.test(t)) return esIzq(t) ? "Manga izquierda" : "Manga derecha";
   if (/CUELLO/.test(t)) {
     if (atras || /ESPALDA|ATR/.test(t)) return "Espalda";
@@ -523,6 +558,7 @@ export function armarFilaConEspecificas(
   claves: readonly string[],
   soloImpreso: boolean,
   sku?: string,
+  grupos?: readonly GrupoDePosiciones[],
 ): PosicionDelMapa | null {
   if (!FILAS[nombre]) return null;
   /* Sólo posiciones del ERP (Diego, 2026-10-08): la clave de la fila es la
@@ -536,6 +572,7 @@ export function armarFilaConEspecificas(
     especificas,
     claves: [f.clave, ...claves.filter((k) => k !== f.clave)],
     soloImpreso,
+    ...(grupos && grupos.length > 1 ? { grupos } : {}),
   };
 }
 
@@ -572,28 +609,47 @@ export function posicionesDelMapa(sku: string, tecnica?: string | null): Posicio
   if (ya) return ya;
   const deLaTecnica = sublineasDeLaTecnica(tecnica);
   const porFila = new Map<string, PosicionDelCatalogo[]>();
+  /** Fila → miembro de la familia → sus posiciones (para los grupos). */
+  const porMiembro = new Map<string, Map<string, PosicionDelCatalogo[]>>();
   for (const p of posicionesDeLaPrenda(sku).posiciones) {
     if (deLaTecnica && !deLaTecnica(p.sublinea)) continue;
-    const f = filaDe(p);
-    if (!f) continue;
+    const miembro = filaDe(p);
+    if (!miembro) continue;
+    const f = filaDeLaFamilia(miembro);
     porFila.set(f, [...(porFila.get(f) ?? []), p]);
+    const m = porMiembro.get(f) ?? new Map<string, PosicionDelCatalogo[]>();
+    m.set(miembro, [...(m.get(miembro) ?? []), p]);
+    porMiembro.set(f, m);
   }
   const filas: PosicionDelMapa[] = [];
   for (const nombre of ORDEN) {
     const lista = porFila.get(nombre) ?? [];
     if (lista.length === 0) continue;
     const clasica = POSICIONES_PREVIA.find((c) => FILA_CLASICA[c.nombre] === nombre);
-    /* La fila se enciende con la más usada (de logotipo bordado, si hay). */
-    const rep = [...preferidas(lista)].sort(masUsadaPrimero)[0]!;
-    filas.push(
-      armar(
-        nombre,
-        { clave: clavePosicion(rep), descripcion: rep.descripcion, maxCm: medidaMaxima(rep) },
-        lista,
-        clasica,
-        sku,
-      ),
+    /* La fila se enciende con la más usada (de logotipo bordado, si hay) de
+     * SU región; la familia sólo si la fila no trae región propia. */
+    const miembros = porMiembro.get(nombre) ?? new Map<string, PosicionDelCatalogo[]>();
+    const propia = miembros.get(nombre) ?? [];
+    const rep = [...preferidas(propia.length ? propia : lista)].sort(masUsadaPrimero)[0]!;
+    const fila = armar(
+      nombre,
+      { clave: clavePosicion(rep), descripcion: rep.descripcion, maxCm: medidaMaxima(rep) },
+      lista,
+      clasica,
+      sku,
     );
+    const grupos = [...miembros.entries()]
+      .sort(([a], [b]) => ordenEnLaFamilia(nombre, a) - ordenEnLaFamilia(nombre, b))
+      .map(([miembro, ps]) => ({
+        nombre: miembro,
+        especificas: [...ps.filter(seBorda)].sort(masUsadaPrimero).map((x) => ({
+          clave: clavePosicion(x),
+          descripcion: legible(x.descripcion),
+          usos: usosDe(x),
+        })),
+      }))
+      .filter((g) => g.especificas.length > 0);
+    filas.push(grupos.length > 1 ? { ...fila, grupos } : fila);
   }
   cache.set(llave, filas);
   return filas;

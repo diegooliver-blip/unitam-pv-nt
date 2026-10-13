@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -1148,6 +1148,21 @@ export function Editor({
                             .filter((r) => r.posiciones.length > 0)
                         : [];
                     const grupos = regionesDeEspalda.length > 0 ? regionesDeEspalda : null;
+                    /* «+posiciones» POR REGIÓN también fuera de la espalda (Diego,
+                     * 2026-10-13): el pecho trae arriba de la bolsa, bolsa, bajo la
+                     * bolsa e inferior de su lado; la manga, su puño
+                     * (`FAMILIA_DE` en mapa-de-posiciones.ts). */
+                    const gruposDeFila =
+                      !grupos && p.grupos
+                        ? p.grupos
+                            .map((g) => ({
+                              ...g,
+                              especificas: delTipoDeBordado(g.especificas, modoDeLaFila).filter(
+                                cabeAqui,
+                              ),
+                            }))
+                            .filter((g) => g.especificas.length > 0)
+                        : [];
                     const exacta = k
                       ? (p.especificas.find((x) => x.clave === k) ??
                         espalda?.regiones.flatMap((r) => r.posiciones).find((x) => x.clave === k))
@@ -1343,48 +1358,64 @@ export function Editor({
                              * el punto de la región (Diego, 2026-10-08;
                              * `UscImagenPrendaPosicion.cs:355-370`): sin el tope
                              * de 5, la más usada primero. */}
-                            {especificas.map((x, i) => {
-                              /* Una posición no se repite en la misma prenda
-                               * (PedidoItem.cs:1019-1031): la que ya ocupa otra
-                               * parte se ve, atenuada y con su motivo. */
-                              const ocupada =
-                                x.clave !== k &&
-                                yaOcupada(Object.keys(renglon.elecciones), x.clave);
-                              return (
-                                <button
-                                  key={x.clave}
-                                  type="button"
-                                  role="radio"
-                                  aria-checked={k === x.clave}
-                                  onClick={() => elegirEspecifica(p, x.clave)}
-                                  disabled={ocupada}
-                                  title={ocupada ? MOTIVO_OCUPADA : undefined}
-                                  data-testid="posicion-especifica"
-                                  data-clave={x.clave}
-                                  data-ocupada={ocupada ? "si" : undefined}
-                                  className="press estudio-especifica disabled:cursor-not-allowed disabled:opacity-60"
-                                >
-                                  <span className="estudio-especifica__punto" aria-hidden />
-                                  <span className="min-w-0 flex-1">
-                                    <span className="estudio-especifica__texto">
-                                      {x.descripcion}
-                                    </span>
-                                    {ocupada ? (
-                                      <span className="estudio-especifica__marca text-warning-foreground">
-                                        ya ocupada
-                                      </span>
-                                    ) : (
-                                      i === 0 &&
-                                      x.usos != null && (
-                                        <span className="estudio-especifica__marca">
-                                          La más usada
+                            {(gruposDeFila.length > 1
+                              ? gruposDeFila
+                              : [{ nombre: "", especificas }]
+                            ).map((g) => (
+                              <Fragment key={g.nombre || "todas"}>
+                                {g.nombre && (
+                                  <p
+                                    className="estudio-especifica__marca"
+                                    data-testid="region-de-la-fila"
+                                    data-region={g.nombre}
+                                  >
+                                    {g.nombre}
+                                  </p>
+                                )}
+                                {g.especificas.map((x, i) => {
+                                  /* Una posición no se repite en la misma prenda
+                                   * (PedidoItem.cs:1019-1031): la que ya ocupa otra
+                                   * parte se ve, atenuada y con su motivo. */
+                                  const ocupada =
+                                    x.clave !== k &&
+                                    yaOcupada(Object.keys(renglon.elecciones), x.clave);
+                                  return (
+                                    <button
+                                      key={x.clave}
+                                      type="button"
+                                      role="radio"
+                                      aria-checked={k === x.clave}
+                                      onClick={() => elegirEspecifica(p, x.clave)}
+                                      disabled={ocupada}
+                                      title={ocupada ? MOTIVO_OCUPADA : undefined}
+                                      data-testid="posicion-especifica"
+                                      data-clave={x.clave}
+                                      data-ocupada={ocupada ? "si" : undefined}
+                                      className="press estudio-especifica disabled:cursor-not-allowed disabled:opacity-60"
+                                    >
+                                      <span className="estudio-especifica__punto" aria-hidden />
+                                      <span className="min-w-0 flex-1">
+                                        <span className="estudio-especifica__texto">
+                                          {x.descripcion}
                                         </span>
-                                      )
-                                    )}
-                                  </span>
-                                </button>
-                              );
-                            })}
+                                        {ocupada ? (
+                                          <span className="estudio-especifica__marca text-warning-foreground">
+                                            ya ocupada
+                                          </span>
+                                        ) : (
+                                          i === 0 &&
+                                          x.usos != null && (
+                                            <span className="estudio-especifica__marca">
+                                              La más usada
+                                            </span>
+                                          )
+                                        )}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </Fragment>
+                            ))}
                           </div>
                         )}
                       </li>

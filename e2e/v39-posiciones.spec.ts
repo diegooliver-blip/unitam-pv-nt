@@ -43,7 +43,9 @@ test("cada posición, de las de siempre y de las del catálogo, se aplica y se v
   /* Sin la pregunta «¿en cuál vas a bordar?»: directo a dónde va. */
   await expect(page.getByText("¿Qué prendas van a llevar bordado?")).toHaveCount(0);
   await expect(page.getByTestId("paso-2")).toHaveAttribute("data-estado", "abierto");
-  await page.getByTestId("mas-partes").click();
+  /* Desde 2026-10-13 bolsa, bajo la bolsa, inferior y puño viven en el
+   * «+posiciones» de su pecho o su manga: puede no quedar «Más partes». */
+  if (await page.getByTestId("mas-partes").count()) await page.getByTestId("mas-partes").click();
 
   const interruptores = page.getByTestId("paso-2").getByRole("switch");
   const nombres = (await interruptores.allInnerTexts()).map((t) => t.split("\n")[0]!.trim());

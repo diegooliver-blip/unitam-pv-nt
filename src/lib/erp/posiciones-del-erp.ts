@@ -8,6 +8,8 @@ import {
   armarFilaConEspecificas,
   esPosicionDeTexto,
   filaDeRegionDelErp,
+  filaDeLaFamilia,
+  ordenEnLaFamilia,
   ORDEN_DE_FILAS,
   usosDeClave,
   type PosicionDelMapa,
@@ -189,18 +191,30 @@ export function filasDelErp(
   sku?: string,
 ): FilasDelErp {
   const porFila = new Map<string, PosicionDelErp[]>();
+  /** Fila → sus regiones del ERP (la propia y las de su familia), en orden. */
+  const regionesDeFila = new Map<
+    string,
+    { nombre: string; miembro: string; posiciones: PosicionDelErp[] }[]
+  >();
   const regionesSinFila: string[] = [];
   const medidas = vistas.flatMap((v) => v.datos.medidas);
   for (const v of vistas) {
     const atras = esVistaDeAtras(v.vista);
     for (const r of v.datos.regiones) {
-      const nombre = filaDeRegionDelErp(r.nombre, atras);
-      if (!nombre) {
+      const miembro = filaDeRegionDelErp(r.nombre, atras);
+      if (!miembro) {
         regionesSinFila.push(r.nombre);
         continue;
       }
+      /* Bolsa, bajo la bolsa e inferior viven en su pecho; el puño, en su
+       * manga (`FAMILIA_DE`, Diego 2026-10-13). */
+      const nombre = filaDeLaFamilia(miembro);
       const suyas = v.datos.posiciones.filter((p) => p.idRegion === r.idRegion);
       porFila.set(nombre, [...(porFila.get(nombre) ?? []), ...suyas]);
+      regionesDeFila.set(nombre, [
+        ...(regionesDeFila.get(nombre) ?? []),
+        { nombre: legible(r.nombre), miembro, posiciones: suyas },
+      ]);
     }
   }
   if (porFila.size === 0) return { filas: [...copia], regionesSinFila };
@@ -216,6 +230,31 @@ export function filasDelErp(
     }
     const bordables = lista.filter(seBorda);
     const ordenadas = sinRepetidas(ordenarPosicionesDelErp(bordables, criterio));
+    /* «+posiciones» por región: la propia primero, luego su familia. */
+    const regiones = [...(regionesDeFila.get(nombre) ?? [])].sort(
+      (a, b) => ordenEnLaFamilia(nombre, a.miembro) - ordenEnLaFamilia(nombre, b.miembro),
+    );
+    const grupos = regiones
+      .map((g) => ({
+        nombre: g.nombre,
+        especificas: sinRepetidas(
+          ordenarPosicionesDelErp(g.posiciones.filter(seBorda), criterio),
+        ).map((p) => ({
+          clave: claveCompletaDelErp(p),
+          descripcion: legible(p.descripcion),
+          usos: usosDe(p),
+        })),
+      }))
+      .filter((g) => g.especificas.length > 0);
+    /* La fila se enciende con una posición de SU región si la tiene. */
+    const propias = new Set(
+      regiones
+        .filter((g) => g.miembro === nombre)
+        .flatMap((g) => g.posiciones.map(claveCompletaDelErp)),
+    );
+    const candidatas = propias.size
+      ? ordenadas.filter((p) => propias.has(claveCompletaDelErp(p)))
+      : ordenadas;
     /* «+posiciones»: TODAS las de la región ordenadas por el criterio (con el
      * grid de «agregar posiciones», las más usadas primero: `porMasUsadas`); la
      * pantalla enseña las `POSICIONES_A_LA_VISTA` (5) primeras. */
@@ -227,12 +266,13 @@ export function filasDelErp(
     /* Un logotipo no se enciende en una de «TEXTO» (UscImagenPrendaPosicion.cs:305);
      * el filtro de «+posiciones» por tipo de bordado lo hace la pantalla
      * (`delTipoDeBordado`), igual con el ERP vivo que con la copia. */
-    const logo = ordenadas.filter(
+    const logo = candidatas.filter(
       (p) => DE_LOGOTIPO.includes(p.subLin.trim()) && !esPosicionDeTexto(p.descripcion),
     );
     const rep =
       logo[0] ??
-      ordenadas.find((p) => !esPosicionDeTexto(p.descripcion)) ??
+      candidatas.find((p) => !esPosicionDeTexto(p.descripcion)) ??
+      candidatas[0] ??
       ordenadas[0] ??
       lista[0];
     if (!rep) continue;
@@ -248,6 +288,7 @@ export function filasDelErp(
       lista.map(claveCompletaDelErp),
       lista.length > 0 && bordables.length === 0,
       sku,
+      grupos,
     );
     if (fila) filas.push(fila);
   }
