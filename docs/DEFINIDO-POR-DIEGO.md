@@ -651,3 +651,15 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   MISMA `derivarTamano` del alta y del precio; bordado ≤13 Chico, ≤20 Mediano, más Grande; impreso y
   vinil con sus rangos; parche y pin se eligen). Muestra los rangos del tipo, el máximo del lugar y
   avisa cuando lo escrito no cabe ahí. Eval `reglas-clasificacion-de-medida.ts`.
+- **2026-10-13 · El precio por talla sale del ERP (`IV00108`).** El bridge frenó PB 10566: la
+  plataforma cobraba de más (blusa XL / 2L al precio de 4L). Medido contra el ERP: 749 de 2 466
+  precios por talla distintos (tramos de la Lista OFICIAL leídos al revés en blusas y lista del 10-sep
+  ya no vigente). `precioPrenda` / `rangoPrenda` usan primero `datos-reales/derivados/precios-iv00108.json`
+  (5 638 SKU, `npm run precios:erp`, sólo SELECT) y la Lista OFICIAL queda de respaldo. Tras el cambio:
+  0 de 2 466 distintos. Volver a correr `npm run precios:erp` cuando cambien precios en el ERP.
+- **2026-10-13 · Imagen del logotipo: la falla es del servicio del ERP, no de la plataforma.**
+  `SolicitudLogotipos.php` (172.16.0.17) responde 200 con «Warning: rename(): Cannot rename a file
+  across wrapper types … línea 53» y no guarda el archivo, aun con el formulario idéntico byte a byte
+  al del NT de escritorio (`AccionesLogotipos.cs:132-163`). Es el único servicio de subida que existe
+  en el servidor. Lo arregla Sistemas (mover con copy()/move_uploaded_file a su destino real) o nos da
+  la carpeta destino para que el bridge escriba el JPG directo.

@@ -1,3 +1,4 @@
+import preciosErp from "@/../datos-reales/derivados/precios-iv00108.json";
 import { enCajaDePantalla, NOMBRE_OFICIAL_ERP, nombreDeFamilia } from "@/lib/erp/familias-del-erp";
 import { clavesDeVariante } from "@/lib/variantes-matriz";
 import { SKUS as SKUS_ERP, TALLAS } from "@/lib/datos-reales";
@@ -273,12 +274,45 @@ export const ESCONDER_SIN_FOTO = true;
 export const seOfrece = (p: Pick<Prenda, "foto">): boolean => !ESCONDER_SIN_FOTO || Boolean(p.foto);
 
 /** Precio real de una talla en una lista. `null` = no se vende en esa lista. */
+/** EL PRECIO DEL ERP MANDA (Diego, 2026-10-13). `IV00108` por SKU de 15 y
+ *  lista, bajado con `scripts/exportar-precios-erp.ts`: el mismo precio que el
+ *  bridge exige antes de ejecutar `Usp_InsPedidoPv`. La Lista OFICIAL (tramos)
+ *  queda de respaldo para lo que el ERP no trae: se leía al revés en blusas
+ *  (XL al precio de 4L) y ya no era la vigente en 749 de 2 466 tallas. */
+const PRECIOS_ERP = (preciosErp as { precios: Record<string, Partial<Record<Lista, number>>> })
+  .precios;
+
+/** Los SKU de 15 del modelo (13 caracteres, o 10 sin color) con precio del ERP. */
+const SKUS_ERP_DE = (() => {
+  const m = new Map<string, string[]>();
+  for (const sku of Object.keys(PRECIOS_ERP))
+    for (const n of [13, 10]) {
+      const k = sku.slice(0, n);
+      m.set(k, [...(m.get(k) ?? []), sku]);
+    }
+  return m;
+})();
+
 export function precioPrenda(sku: string, talla: string, lista: Lista): number | null {
+  const s = sku.trim().toUpperCase();
+  const t = talla.trim().toUpperCase();
+  /* `sku` llega como modelo+talla (CACSML0A2238C34) o como modelo solo. */
+  const delErp = PRECIOS_ERP[s.endsWith(t) ? s : `${s}${t}`]?.[lista];
+  if (delErp != null) return delErp;
   const a = articuloPorSku(sku) ?? articuloPorSku(sku.slice(0, 10));
   return a ? precioDe(a, talla, lista) : null;
 }
 
 export function rangoPrenda(sku: string, lista: Lista) {
+  const modelo = sku.trim().toUpperCase();
+  const delErp = (
+    SKUS_ERP_DE.get(modelo.slice(0, 13)) ??
+    SKUS_ERP_DE.get(modelo.slice(0, 10)) ??
+    []
+  )
+    .map((x) => PRECIOS_ERP[x]?.[lista])
+    .filter((v): v is number => v != null);
+  if (delErp.length) return { min: Math.min(...delErp), max: Math.max(...delErp) };
   const a = articuloPorSku(sku) ?? articuloPorSku(sku.slice(0, 10));
   return a ? rangoDe(a, lista) : null;
 }
