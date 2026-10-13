@@ -125,15 +125,28 @@ export type LogoNuevoDelPedido = { llave: string; partida: Partida; eleccion: El
  *  esta lista es el `i` de `logotipos[i]`. */
 export function logosNuevosDelPedido(partidas: readonly Partida[]): LogoNuevoDelPedido[] {
   const out: LogoNuevoDelPedido[] = [];
-  const vistos = new Set<string>();
+  const porLlave = new Map<string, LogoNuevoDelPedido>();
   for (const partida of partidas)
     for (const r of partida.renglones)
       for (const eleccion of bordadosDeRenglon(r)) {
         if (!esLogoNuevo(eleccion)) continue;
         const llave = llaveDelLogoNuevo(eleccion);
-        if (vistos.has(llave)) continue;
-        vistos.add(llave);
-        out.push({ llave, partida, eleccion });
+        const ya = porLlave.get(llave);
+        if (!ya) {
+          const nuevo = { llave, partida, eleccion };
+          porLlave.set(llave, nuevo);
+          out.push(nuevo);
+          continue;
+        }
+        /* LOS HILOS Y EL FONDO SE DECIDEN EN UN SOLO USO del arte —donde se
+         * abrió el portal—, no en todos. Tomar sólo el primer uso mandaba
+         * `hilos: []` al NT aunque la colaboradora sí los tuviera (PB408,
+         * 2026-10-12). Se toma el primero que los tenga, como la ficha
+         * (`ficha-del-pedido.ts`). */
+        if (!ya.eleccion.mapaHilos && eleccion.mapaHilos)
+          ya.eleccion = { ...ya.eleccion, mapaHilos: eleccion.mapaHilos };
+        if (!ya.eleccion.fondo && eleccion.fondo)
+          ya.eleccion = { ...ya.eleccion, fondo: eleccion.fondo };
       }
   return out;
 }
