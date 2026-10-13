@@ -244,6 +244,13 @@
       "nombre": "Calidad e infraestructura",
       "funciones": [
         {
+          "id": "posiciones-por-familia",
+          "titulo": "«+posiciones» agrupado por familia (pecho, manga+puño, espalda)",
+          "estado": "hecho",
+          "fecha": "2026-10-13",
+          "commit": "dadf778"
+        },
+        {
           "id": "pv-envio-automatico",
           "titulo": "Pedido levantado se manda solo al punto de venta (PRUEBAS)",
           "estado": "parcial",
@@ -376,6 +383,10 @@
     {
       "fecha": "2026-10-13T09:30:00-06:00",
       "texto": "Envío automático al punto de venta PRUEBAS; SP v3; PB 10564 de humo con logotipo PB409."
+    },
+    {
+      "fecha": "2026-10-13T12:00:00-06:00",
+      "texto": "+posiciones por familia; puño de la camisa recuperado."
     }
   ]
 }
