@@ -624,3 +624,11 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   - El bridge rechaza un renglón con null o que no sume la cantidad (400, antes del EXEC).
   - `codigo_digit` = `CODIGO_DIGIT_FIJO` («N», `src/lib/erp/hardcodes.ts`) en todo logotipo nuevo; ya
     no sale de `pvcatborimp_codigo` (LG012A…, que no cabe en el CHAR(1) del SP).
+- **2026-10-13 · Función premium del resumen: la foto abre las 4 vistas con los logotipos.** En «¿Así va
+  tu pedido?» (`DesglosePartidas.tsx`), la foto de cada prenda lleva la marca «4 vistas»; al tocarla se
+  abren frente, lateral izquierdo, espalda y lateral derecho A LA VEZ, con los logotipos elegidos o
+  subidos puestos con `BordadoCompuesto` (la composición del editor). Tocar una vista la abre en grande
+  (`VisorDeVistas`). Si las tallas no llevan los mismos bordados, se elige cuáles ver. Componente
+  `src/components/flujo/cierre/CuatroVistasDeLaPrenda.tsx`; e2e `v48-cuatro-vistas.spec.ts`.
+  **Sólo se ve**: estas composiciones no se guardan ni se mandan; al punto de venta sólo viaja la
+  imagen del logotipo elegido.

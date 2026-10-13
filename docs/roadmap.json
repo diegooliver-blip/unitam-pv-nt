@@ -244,6 +244,12 @@
       "nombre": "Calidad e infraestructura",
       "funciones": [
         {
+          "id": "premium-cuatro-vistas",
+          "titulo": "Premium: la foto del resumen abre las 4 vistas con los logotipos",
+          "estado": "hecho",
+          "fecha": "2026-10-13"
+        },
+        {
           "id": "catalogo-sin-foto-escondido",
           "titulo": "Modelos sin foto escondidos del catálogo (251 de 593)",
           "estado": "hecho",
@@ -398,6 +404,10 @@
     {
       "fecha": "2026-10-13T14:00:00-06:00",
       "texto": "Sin foto = escondido (seOfrece); nada borrado."
+    },
+    {
+      "fecha": "2026-10-13T16:00:00-06:00",
+      "texto": "4 vistas con logotipos desde el resumen del pedido."
     }
   ]
 }
