@@ -100,10 +100,10 @@ export function PlanAlPuntoDeVenta() {
   );
 }
 
-/** El plan en sí (también lo usa `/datos`): SIEMPRE en JSON, que es lo que
- *  pide el NT (Diego, 2026-10-06 — bloqueado en DEFINIDO-POR-DIEGO). Todas las
- *  variables de cada SP, con sus valores; los PENDIENTE van como texto. */
-export function PlanDelPedido() {
+/** El plan del envío con la existencia de tienda y ALM PT que lee el servidor.
+ *  Lo comparten la simulación y el envío real (`EnvioAlPuntoDeVenta`): el
+ *  MISMO JSON en los dos. */
+export function usePlanDelEnvio(cveEntrega?: string | null) {
   const { encabezado, partidas, opciones, entrega, observaciones, pagos } = usePedido();
   /* cant_tienda / cant_almpt: la existencia de tienda y ALM PT la lee el SERVIDOR
    * del ERP; mientras no llega (o si el ERP no responde) queda pendiente, nunca
@@ -142,9 +142,18 @@ export function PlanDelPedido() {
         estado: { encabezado, partidas, opciones, entrega, observaciones, pagos, totalMostrado: 0 },
         altas: altasDeLasPartidas(encabezado, partidas, tecnicaDelCompilador),
         existencias,
+        ...(cveEntrega !== undefined ? { cveEntrega } : {}),
       }),
-    [encabezado, partidas, opciones, entrega, observaciones, pagos, existencias],
+    [encabezado, partidas, opciones, entrega, observaciones, pagos, existencias, cveEntrega],
   );
+  return plan;
+}
+
+/** El plan en sí (también lo usa `/datos`): SIEMPRE en JSON, que es lo que
+ *  pide el NT (Diego, 2026-10-06 — bloqueado en DEFINIDO-POR-DIEGO). Todas las
+ *  variables de cada SP, con sus valores; los PENDIENTE van como texto. */
+export function PlanDelPedido() {
+  const plan = usePlanDelEnvio();
   const json = useMemo(() => textoJsonDelPlan(plan), [plan]);
   const [copiado, setCopiado] = useState<"si" | "no" | null>(null);
 

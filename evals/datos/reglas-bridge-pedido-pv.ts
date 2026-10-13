@@ -1,0 +1,230 @@
+import { errorDePhp } from "../../bridge/logotipos-imagen";
+import {
+  crearEnvioPedidoPv,
+  diferenciasDeMontos,
+  llavePrecio,
+  preciosQueHacenFalta,
+  validarSucursal,
+  type AccesoPedidoPv,
+  type JsonPedidoPv,
+} from "../../bridge/pedido-pv";
+
+/* POST /erp/pedido-pv · lo que se revisa ANTES de tocar el ERP: forma,
+ * sucursal y montos contra IV00108; idempotencia e imágenes con un acceso
+ * falso. Ninguna prueba ejecuta el SP real. Precios del 2026-10-12 (PB 10559). */
+
+let fallas = 0;
+function comprobar(que: string, ok: boolean, detalle = "") {
+  console.log(`${ok ? "  ok   " : " FALLA "} ${que}${detalle ? ` — ${detalle}` : ""}`);
+  if (!ok) fallas++;
+}
+
+const base = (): JsonPedidoPv => ({
+  general: {
+    cve_sucursal: "PRUEBAS",
+    cve_cte: "CLIENTE1",
+    agente: "JBARRIOS",
+    qgenera: "JBARRIOS",
+  },
+  logotipos: [{ ref_logo: "N1", descripcion: "LOGO DE EJEMPLO", hilos: [] }],
+  pedidoEnc: {
+    mc: "N",
+    plazo: "CONTADO",
+    subtotal: 2475.83,
+    iva: 396.1328,
+    total: 2871.96,
+    id_direccion: "BO",
+    cve_lp: "MENUDEO",
+    cve_iva: "16",
+    monto_apartado: 1435.98,
+    fechaent: "20261014",
+    cve_entrega: "01",
+  },
+  PedidoPartidas: [
+    {
+      clave: "CACSML0A2238C",
+      talla: "34",
+      cantidad: 6,
+      preciou: 335.34,
+      iva: 321.9264,
+      total: 2012.04,
+      cve_lp: "MENUDEO",
+      cant_tienda: 0,
+      cant_almpt: 6,
+      num_part: "001",
+    },
+    {
+      clave: "DIGITALIZACIO",
+      talla: "N",
+      cantidad: 1,
+      preciou: 137.93,
+      iva: 22.0688,
+      total: 137.93,
+      cve_lp: "MENUDEO",
+      cant_tienda: 0,
+      cant_almpt: 0,
+      num_part: "002",
+    },
+  ],
+  Pedlogos: [
+    {
+      clave: "CACSML0A2238C",
+      cantidad: 6,
+      cve_lp: "MENUDEO",
+      preciou: 54.31,
+      total: 325.86,
+      iva: 52.1376,
+      ref_logo: "N1",
+      logo: null,
+      cve_posic: "A0",
+      cve_linea: "08",
+      cve_sublinea: "03",
+      cve_logotipo: "LG001C",
+      cve_gpo_gp: "PT_CAMISA",
+      num_part: "001",
+    },
+  ],
+});
+
+const PRECIOS = new Map([
+  [llavePrecio("CACSML0A2238C34", "MENUDEO"), 335.34],
+  [llavePrecio("DIGITALIZACION", "MENUDEO"), 137.93],
+  [llavePrecio("LG001C", "MENUDEO"), 54.31],
+]);
+
+/* Sucursal */
+comprobar("PRUEBAS pasa", validarSucursal(base()) === null);
+const norte = base();
+norte.general.cve_sucursal = "NORTE";
+comprobar("NORTE → 403 sucursal", validarSucursal(norte)?.status === 403);
+
+/* Precios que se leen: DIGITALIZACIO + N = DIGITALIZACION */
+const faltan = preciosQueHacenFalta(base()).map((p) => p.articulo);
+comprobar(
+  "artículos a leer: modelo+talla y la clave del tamaño",
+  ["CACSML0A2238C34", "DIGITALIZACION", "LG001C"].every((a) => faltan.includes(a)),
+  faltan.join(","),
+);
+
+/* Montos */
+comprobar(
+  "el pedido bueno cuadra",
+  diferenciasDeMontos(base(), PRECIOS).length === 0,
+  diferenciasDeMontos(base(), PRECIOS).join(" | "),
+);
+const caro = base();
+caro.PedidoPartidas[0]!.preciou = 300;
+caro.PedidoPartidas[0]!.total = 1800;
+caro.PedidoPartidas[0]!.iva = 288;
+comprobar(
+  "precio distinto al de IV00108 → diferencia",
+  diferenciasDeMontos(caro, PRECIOS).some((d) => d.includes("cuesta 335.34")),
+);
+const malTotal = base();
+malTotal.Pedlogos[0]!.total = 300;
+comprobar(
+  "total ≠ cantidad × precio → diferencia",
+  diferenciasDeMontos(malTotal, PRECIOS).some((d) => d.startsWith("Pedlogos[0]: total")),
+);
+const malIva = base();
+malIva.pedidoEnc.iva = 100;
+comprobar(
+  "IVA del encabezado ≠ 16 % → diferencia",
+  diferenciasDeMontos(malIva, PRECIOS).some((d) => d.startsWith("pedidoEnc.iva")),
+);
+const sinPrecio = base();
+sinPrecio.PedidoPartidas[0]!.cve_lp = "MAYOREO";
+comprobar(
+  "sin precio en esa lista → diferencia",
+  diferenciasDeMontos(sinPrecio, PRECIOS).some((d) => d.includes("no tiene precio")),
+);
+
+/* El envío completo con un acceso falso */
+let ejecuciones = 0;
+let jsonEjecutado = "";
+const acceso: AccesoPedidoPv = {
+  precios: async () => PRECIOS,
+  ejecutar: async (json) => {
+    ejecuciones++;
+    jsonEjecutado = json;
+    await new Promise((r) => setTimeout(r, 20));
+    return { serie: "PB", folio: 10560, mapa: new Map([["N1", "PB409"]]) };
+  },
+};
+const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0xff, 0xd9]).toString("base64");
+const envio = crearEnvioPedidoPv({
+  acceso,
+  imagen: () => ({ url: "http://no-se-usa", simular: true }),
+  registro: null,
+});
+
+const cuerpo = {
+  idempotencia: "prueba-0001",
+  json: base(),
+  imagenes: [{ ref_logo: "N1", jpg: JPG }],
+};
+const [a, b] = await Promise.all([envio.manejar(cuerpo), envio.manejar(cuerpo)]);
+comprobar("dos llamadas simultáneas: un solo EXEC", ejecuciones === 1, String(ejecuciones));
+comprobar(
+  "responde serie, folio largo y la clave del logotipo",
+  a.cuerpo.ok &&
+    a.cuerpo.folioLargo === "000000000010560" &&
+    a.cuerpo.logos[0]?.cve_logo === "PB409",
+  JSON.stringify(a.cuerpo),
+);
+comprobar(
+  "con simulación la imagen se reporta «simulada»",
+  a.cuerpo.ok && a.cuerpo.logos[0]?.imagen === "simulada",
+);
+comprobar(
+  "tieneImagen = 1 viaja al SP cuando hay JPG",
+  JSON.parse(jsonEjecutado).logotipos[0].tieneImagen === 1,
+);
+comprobar("la segunda trae el mismo folio", b.cuerpo.ok && b.cuerpo.folio === 10560);
+const c = await envio.manejar(cuerpo);
+comprobar(
+  "reintento: repetido sin otro EXEC",
+  c.cuerpo.ok && c.cuerpo.repetido && ejecuciones === 1,
+);
+
+const sinImg = await envio.manejar({ ...cuerpo, idempotencia: "prueba-0002", imagenes: [] });
+comprobar(
+  "sin JPG: tieneImagen 0 e imagen «sin-imagen»",
+  sinImg.cuerpo.ok &&
+    sinImg.cuerpo.logos[0]?.imagen === "sin-imagen" &&
+    JSON.parse(jsonEjecutado).logotipos[0].tieneImagen === 0,
+);
+
+const r403 = await envio.manejar({ ...cuerpo, idempotencia: "prueba-0003", json: norte });
+comprobar("NORTE no llega al EXEC", r403.status === 403 && ejecuciones === 2);
+const r422 = await envio.manejar({ ...cuerpo, idempotencia: "prueba-0004", json: caro });
+comprobar("montos malos: 422 sin EXEC", r422.status === 422 && ejecuciones === 2);
+const r400 = await envio.manejar({ idempotencia: "x" });
+comprobar("forma mala: 400", r400.status === 400);
+
+/* Subida real (fetch falso) sólo con simular=false; un error no tumba el pedido. */
+const conFetch = crearEnvioPedidoPv({
+  acceso,
+  imagen: () => ({ url: "http://php-falso", simular: false }),
+  fetch: (async () => new Response("", { status: 500 })) as typeof fetch,
+  registro: null,
+});
+const err = await conFetch.manejar({ ...cuerpo, idempotencia: "prueba-0005" });
+comprobar(
+  "PHP responde 500: pedido 200 con imagen «error»",
+  err.status === 200 && err.cuerpo.ok && err.cuerpo.logos[0]?.imagen === "error",
+  JSON.stringify(err.cuerpo),
+);
+
+/* El PHP contesta 200 con un Warning cuando no guarda el archivo (PB409, 2026-10-13). */
+const avisoReal =
+  "<br />\n<b>Warning</b>:  rename(): Cannot rename a file across wrapper types in <b>C:\\inetpub\\wwwroot\\ServiciosPHP\\SolicitudLogotipos.php</b> on line <b>53</b><br />";
+comprobar(
+  "imagen: un Warning de PHP con HTTP 200 es fallo",
+  (errorDePhp(avisoReal) ?? "").startsWith("Warning: rename(): Cannot rename"),
+  String(errorDePhp(avisoReal)),
+);
+comprobar("imagen: cuerpo vacío no es fallo", errorDePhp("") === null);
+
+console.log(fallas ? `\n${fallas} falla(s)` : "\nTodo en orden.");
+if (fallas) process.exit(1);

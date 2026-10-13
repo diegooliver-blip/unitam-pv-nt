@@ -260,13 +260,41 @@ comprobar(
   Math.abs(sumaPrendas - reg.calculado.montos.subtotalPrendas) <= 0.01,
   `${sumaPrendas} vs ${reg.calculado.montos.subtotalPrendas}`,
 );
+/* LA PARTIDA DEL NT (num_part): tallas del mismo modelo y precio juntas; una
+ * talla con otro precio (extendida) es otra partida (N- 110526, NORTE). */
+const porPrecio = new Map<number, string[]>();
+for (const x of pvpedmod)
+  porPrecio.set(x.preciou!, [...(porPrecio.get(x.preciou!) ?? []), x.num_part]);
 comprobar(
-  "1 renglón de kitlog para las 3 tallas",
-  pvPedKitLog.length === 1,
-  String(pvPedKitLog.length),
+  "num_part: mismo precio → misma partida; otro precio → otra",
+  [...porPrecio.values()].every((ns) => new Set(ns).size === 1) &&
+    new Set([...porPrecio.values()].map((ns) => ns[0])).size === porPrecio.size,
+  JSON.stringify(pvpedmod.map((x) => [x.talla, x.preciou, x.num_part])),
+);
+comprobar(
+  "num_part en orden de aparición: 001, 002…",
+  pvpedmod[0]?.num_part === "001" &&
+    [...new Set(pvpedmod.map((x) => x.num_part))].every(
+      (n, i) => n === String(i + 1).padStart(3, "0"),
+    ),
+);
+const partidasNt = [...new Set(pvpedmod.map((x) => x.num_part))];
+comprobar(
+  "un renglón de kitlog por partida del NT",
+  pvPedKitLog.length === partidasNt.length &&
+    pvPedKitLog.every((kk) => partidasNt.includes(kk.num_part)),
+  `${pvPedKitLog.length} kit vs ${partidasNt.length} partidas`,
+);
+comprobar(
+  "cada kit lleva las piezas de SU partida (29 = 16 + 3 + 10 en total)",
+  pvPedKitLog.every(
+    (kk) =>
+      kk.cantidad ===
+      pvpedmod.filter((x) => x.num_part === kk.num_part).reduce((a, x) => a + x.cantidad, 0),
+  ) && pvPedKitLog.reduce((a, kk) => a + kk.cantidad, 0) === 29,
+  JSON.stringify(pvPedKitLog.map((kk) => [kk.num_part, kk.cantidad])),
 );
 const k = pvPedKitLog[0]!;
-comprobar("cantidad 29 = 16 + 3 + 10", k.cantidad === 29, String(k.cantidad));
 comprobar("ÑB / 08 / 03", k.cve_posic === "ÑB" && k.cve_linea === "08" && k.cve_sublinea === "03");
 comprobar(
   "cve_logotipo = LG00xx del tamaño",
@@ -276,11 +304,15 @@ comprobar(
 comprobar("logo existente viaja en logo, sin ref_logo", k.logo === "LN0042" && k.ref_logo === null);
 const precioBordado = reg.calculado.renglones[0]!.bordados![0]!.precioUnitario;
 comprobar("preciou sin IVA del servidor", k.preciou === r2(precioBordado), `${k.preciou}`);
-comprobar("total = cantidad × preciou", k.total === r2(29 * k.preciou!), `${k.total}`);
+comprobar(
+  "total = cantidad × preciou en cada kit",
+  pvPedKitLog.every((kk) => kk.total === r2(kk.cantidad * kk.preciou!)),
+);
+const sumaKit = r2(pvPedKitLog.reduce((a, kk) => a + kk.total!, 0));
 comprobar(
   "Σ kitlog = subtotal de bordados",
-  Math.abs(k.total! - reg.calculado.montos.subtotalBordados) <= 0.01,
-  `${k.total} vs ${reg.calculado.montos.subtotalBordados}`,
+  Math.abs(sumaKit - reg.calculado.montos.subtotalBordados) <= 0.01,
+  `${sumaKit} vs ${reg.calculado.montos.subtotalBordados}`,
 );
 comprobar("sin pendientes", s.pendientes.length === 0, JSON.stringify(s.pendientes));
 comprobar(
@@ -304,8 +336,10 @@ const reg2 = await registroDe(true);
 const s2 = seccionPartidas({ registro: reg2 }, () => ({ tienda: 100, almacen: 100 }));
 const k2 = s2.datos.pvPedKitLog;
 comprobar(
-  "1 kitlog con ref_logo y sin logo",
-  k2.length === 1 && !!k2[0]!.ref_logo && k2[0]!.logo === null,
+  "un kitlog por partida, con ref_logo y sin logo",
+  k2.length ===
+    new Set(s2.datos.pvpedmod.filter((x) => !x.clave.startsWith("DIGIT")).map((x) => x.num_part))
+      .size && k2.every((kk) => !!kk.ref_logo && kk.logo === null),
   JSON.stringify(k2[0]),
 );
 const digit = s2.datos.pvpedmod.filter((r) => r.clave === PARTIDA_DIGIT.clave);

@@ -195,6 +195,30 @@ function esDeRed(e: unknown): boolean {
 
 const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** La configuración del pool del ERP; la comparte el envío del pedido
+ *  (`pedido-pv.ts`), que escribe y por eso no pasa por la lista blanca. */
+export function configDelPool(c: ConfigSql): sql.config {
+  return {
+    server: c.server,
+    database: c.database,
+    user: c.user,
+    password: c.password,
+    connectionTimeout: 15_000,
+    // El tope real lo pone TIMEOUT_POR_SP por consulta (con cancel()).
+    requestTimeout: 60_000,
+    pool: { max: 5, min: 0, idleTimeoutMillis: 30_000 },
+    options: {
+      encrypt: c.encrypt,
+      trustServerCertificate: c.trustServerCertificate,
+      enableArithAbort: true,
+      appName: "unitam-erp-bridge",
+      ...(c.puerto ? {} : c.instancia ? { instanceName: c.instancia } : {}),
+      ...(c.tlsMinimo ? { cryptoCredentialsDetails: { minVersion: c.tlsMinimo as "TLSv1" } } : {}),
+    },
+    ...(c.puerto ? { port: c.puerto } : {}),
+  };
+}
+
 export class EjecutorSql implements Ejecutor {
   private pool: Promise<sql.ConnectionPool> | null = null;
   private readonly guarda: GuardaDeSoloLectura;
@@ -205,28 +229,7 @@ export class EjecutorSql implements Ejecutor {
 
   private conectar(): Promise<sql.ConnectionPool> {
     if (!this.pool) {
-      const c = this.cfg;
-      const config: sql.config = {
-        server: c.server,
-        database: c.database,
-        user: c.user,
-        password: c.password,
-        connectionTimeout: 15_000,
-        // El tope real lo pone TIMEOUT_POR_SP por consulta (con cancel()).
-        requestTimeout: 60_000,
-        pool: { max: 5, min: 0, idleTimeoutMillis: 30_000 },
-        options: {
-          encrypt: c.encrypt,
-          trustServerCertificate: c.trustServerCertificate,
-          enableArithAbort: true,
-          appName: "unitam-erp-bridge",
-          ...(c.puerto ? {} : c.instancia ? { instanceName: c.instancia } : {}),
-          ...(c.tlsMinimo
-            ? { cryptoCredentialsDetails: { minVersion: c.tlsMinimo as "TLSv1" } }
-            : {}),
-        },
-        ...(c.puerto ? { port: c.puerto } : {}),
-      };
+      const config = configDelPool(this.cfg);
       const pool = new sql.ConnectionPool(config);
       pool.on("error", () => {
         this.pool = null;

@@ -49,6 +49,8 @@ export type RenglonPvpedmod = {
   cant_tienda: number | null;
   /** Piezas que se piden a ALM PT (cantidad − cant_tienda); null = no se conoce. */
   cant_almpt: number | null;
+  /** La partida del NT, "001"…: ver `numPartDe`. */
+  num_part: string;
 };
 
 export type RenglonKitLog = {
@@ -68,6 +70,8 @@ export type RenglonKitLog = {
   cve_posic: string | null;
   cve_linea: string | null;
   cve_sublinea: string | null;
+  /** La partida de la prenda que lleva el bordado. */
+  num_part: string;
 };
 
 export type RenglonDigit = { cve_sucursal: string; ref_logo: string | null; logo: string | null };
@@ -229,6 +233,23 @@ export function seccionPartidas(
     return { llave, logo: clave, ref_logo: ref };
   };
 
+  /* ── LA PARTIDA DEL NT (num_part) ─────────────────────────────────────
+   * En el NT la partida agrupa las tallas del MISMO modelo, MISMO precio y
+   * misma lista; una talla extendida con otro precio es otra partida, y los
+   * bordados llevan la partida de su prenda (pvpedmod / pvPedKitLog de
+   * N- 110526, NORTE). "001", "002"… en orden de aparición. */
+  const partidasDelNt = new Map<string, string>();
+  const numPartDe = (llave: string): string => {
+    let n = partidasDelNt.get(llave);
+    if (!n) {
+      n = String(partidasDelNt.size + 1).padStart(3, "0");
+      partidasDelNt.set(llave, n);
+    }
+    return n;
+  };
+  const llavePartida = (rc: { modelo: string; precioUnitario: number; lista: string }) =>
+    `${rc.modelo}|${r2(rc.precioUnitario)}|${listaDelErp(rc.lista)}`;
+
   /* ── pvpedmod: un renglón por talla ─────────────────────────────────── */
   const pvpedmod: RenglonPvpedmod[] = [];
   let sinExistencia = 0;
@@ -273,6 +294,7 @@ export function seccionPartidas(
       cve_lp: listaDelErp(rc.lista),
       xsurtir: rc.cantidad,
       ...reparto,
+      num_part: numPartDe(llavePartida(rc)),
     });
   }
   if (sinExistencia > 0)
@@ -343,9 +365,10 @@ export function seccionPartidas(
         );
       /* Logotipo existente: viaja en Pedlogos.logo y el SP lo toma desde el
        * 2026-10-12 (LEFT JOIN + COALESCE, docs/erp/Usp_InsPedidoPv.vivo.sql). */
-      const id = [rc.partidaOrdinal, rc.modelo, b.posicion, tamanio, listaKit, liga.llave].join(
-        "|",
-      );
+      /* Un renglón por PARTIDA DEL NT y bordado: dos tallas de distinto
+       * precio son dos partidas, y cada una lleva su renglón de kit. */
+      const num_part = numPartDe(llavePartida(rc));
+      const id = [num_part, rc.modelo, b.posicion, tamanio, listaKit, liga.llave].join("|");
       const g = grupos.get(id);
       if (g) {
         g.cantidad += rc.cantidad;
@@ -365,6 +388,7 @@ export function seccionPartidas(
         cve_posic: partes ? partes.clave : null,
         cve_linea: partes ? partes.linea : null,
         cve_sublinea: partes ? partes.sublinea : null,
+        num_part,
         precios: new Set(precio == null ? [] : [precio]),
       });
     }
@@ -423,6 +447,8 @@ export function seccionPartidas(
       xsurtir: 1,
       cant_tienda: 0,
       cant_almpt: 0,
+      /* Cada digitalización es su propia partida. */
+      num_part: numPartDe(`DIGIT|${pvpedmod.length}`),
     });
     const liga = b ? ligaDe(b) : { logo: d.logo || null, ref_logo: null };
     if (!liga.logo && !liga.ref_logo)

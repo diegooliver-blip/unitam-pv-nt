@@ -184,8 +184,8 @@ const B: LogoConImagen = { ref_logo: "NBBBB", nombre: "LOGO B", jpg: "/9j/BBB" }
     String(plan2.envio.imagenes.length),
   );
   comprobar(
-    "2 logos: Pendiente «sistemas» por el mapa ref_logo→cve_logo",
-    plan2.envio.porTipo.sistemas.some((p) => p.includes("cve_logo le tocó a cada ref_logo")),
+    "2 logos: sin pendiente de mapa (el SP devuelve ref_logo→cve_logotipo y el bridge lo usa)",
+    !plan2.envio.porTipo.sistemas.some((p) => p.includes("cve_logo le tocó a cada ref_logo")),
   );
 }
 

@@ -3,7 +3,11 @@ import { redondear4 } from "@/lib/centavos";
 import { PRENDAS } from "@/lib/catalogo-oficial";
 import { idDireccionDelPedido } from "@/lib/erp/entrega-domicilio";
 import { IVA_FIJO, SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
-import { motivoCveEntrega } from "@/lib/erp/plazos-de-entrega";
+import {
+  CVE_ENTREGA_DE_PRUEBAS,
+  motivoCveEntrega,
+  plazosDeSucursal,
+} from "@/lib/erp/plazos-de-entrega";
 import { partidasDelServidor } from "@/server/pedidos/calcular";
 import { seccionEncabezado } from "./encabezado";
 import { seccionLogotipos } from "./logotipos";
@@ -47,6 +51,8 @@ export type ExtrasPedidoPv = {
   existencias?: Readonly<Record<string, ExistenciaDelSku>> | Existencias | null;
   /** Por qué no hay existencias (el ERP no respondió, sin bridge…). */
   motivoSinExistencias?: string;
+  /** El plazo (cve_entrega) que eligió quien atiende; sin él, el de PRUEBAS. */
+  cveEntrega?: string | null;
 };
 
 export type PedidoPvArmado = {
@@ -173,16 +179,25 @@ export function armarPedidoPv(
   const fecha = sol.entrega.fechaEntrega.trim();
   const fechaent = /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? fecha.replaceAll("-", "") : null;
   if (!fechaent) falta("pedidoEnc.fechaent", "Sin fecha de entrega capturada.", "captura");
-  /* El NT no tiene plazo por omisión (plazos-de-entrega.ts): hueco declarado. */
-  falta("pedidoEnc.cve_entrega", motivoCveEntrega(SUCURSAL_DEL_ENVIO));
+  /* El NT no tiene plazo por omisión (plazos-de-entrega.ts). En PRUEBAS sale
+   * con el que eligió quien atiende o, si no eligió, «01» (Diego, 2026-10-12);
+   * un plazo que la sucursal no tiene vuelve a ser pendiente. */
+  const cveEntrega =
+    extras.cveEntrega ?? (SUCURSAL_DEL_ENVIO === "PRUEBAS" ? CVE_ENTREGA_DE_PRUEBAS : null);
+  const plazoValido =
+    cveEntrega != null && plazosDeSucursal(SUCURSAL_DEL_ENVIO).some((p) => p.clave === cveEntrega);
+  if (!plazoValido) falta("pedidoEnc.cve_entrega", motivoCveEntrega(SUCURSAL_DEL_ENVIO));
   const claseDe = (modelo: string) => PRENDAS.find((p) => p.sku === modelo)?.clase || null;
   const salida: JsonPedidoPv = {
     general: json.general,
-    logotipos: json.pvcatlogotipos.map(({ pvlogoautorizacion, pvcatlogohil, ...l }) => ({
-      ...l,
-      autorizacion: pvlogoautorizacion[0],
-      hilos: pvcatlogohil.map((h) => ({ cve_color: h.cve_color, num: String(h.num) })),
-    })),
+    logotipos: json.pvcatlogotipos.map(
+      ({ pvlogoautorizacion, pvcatlogohil, tieneImagen, ...l }) => ({
+        ...l,
+        autorizacion: pvlogoautorizacion[0],
+        hilos: pvcatlogohil.map((h) => ({ cve_color: h.cve_color, num: String(h.num) })),
+        tieneImagen,
+      }),
+    ),
     pedidoEnc: {
       mc: json.pvpedidos.mc,
       plazo: json.pvpedidos.plazo,
@@ -196,7 +211,7 @@ export function armarPedidoPv(
       cve_iva: String(Math.round(IVA_FIJO * 100)),
       monto_apartado: json.pvpedidos.monto_apartado,
       fechaent,
-      cve_entrega: null,
+      cve_entrega: plazoValido ? cveEntrega : null,
     },
     PedidoPartidas: json.pvpedmod.map((x) => {
       const total = x.preciou == null ? null : r2(x.cantidad * x.preciou);
@@ -210,6 +225,7 @@ export function armarPedidoPv(
         cve_lp: x.cve_lp,
         cant_tienda: x.cant_tienda,
         cant_almpt: x.cant_almpt,
+        num_part: x.num_part,
       };
     }),
     Pedlogos: json.pvPedKitLog.map((k) => ({
@@ -229,6 +245,7 @@ export function armarPedidoPv(
       cve_sublinea: k.cve_sublinea,
       cve_logotipo: k.cve_logotipo,
       cve_gpo_gp: claseDe(k.clave),
+      num_part: k.num_part,
     })),
   };
   for (const [i, k] of salida.Pedlogos.entries())

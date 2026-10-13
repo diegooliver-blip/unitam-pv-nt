@@ -244,6 +244,13 @@
       "nombre": "Calidad e infraestructura",
       "funciones": [
         {
+          "id": "pv-envio-automatico",
+          "titulo": "Pedido levantado se manda solo al punto de venta (PRUEBAS)",
+          "estado": "parcial",
+          "fecha": "2026-10-13",
+          "detalle": "Tablet → bridge (/erp/pedido-pv, montos verificados contra IV00108) → Usp_InsPedidoPv v3. Imagen: el PHP SolicitudLogotipos.php contesta 200 con Warning rename() y no guarda (Sistemas). Falta recodificación de logotipos de otra sucursal."
+        },
+        {
           "id": "infra-estados",
           "titulo": "Estados de vacío, carga y hover en todo el sitio",
           "estado": "hecho",
@@ -365,6 +372,10 @@
     {
       "fecha": "2026-10-11T12:00:00-06:00",
       "texto": "Estados de vacío, carga y hover en todo el sitio."
+    },
+    {
+      "fecha": "2026-10-13T09:30:00-06:00",
+      "texto": "Envío automático al punto de venta PRUEBAS; SP v3; PB 10564 de humo con logotipo PB409."
     }
   ]
 }

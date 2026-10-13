@@ -485,6 +485,13 @@ export const MODO_DEL_ERP: ModoDeConexion = modoDeConexion({
   VITE_ERP_BRIDGE_URL: ENV["VITE_ERP_BRIDGE_URL"],
 });
 
+/** La URL del bridge cuando el navegador le habla directo (modo `directo`);
+ *  null en los otros modos. La usa el envío del pedido (`EnvioAlPuntoDeVenta`). */
+export const URL_DEL_BRIDGE: string | null =
+  MODO_DEL_ERP === "directo"
+    ? (ENV["VITE_ERP_BRIDGE_URL"] ?? "").replace(/\/+$/, "") || null
+    : null;
+
 /** El cliente de la app. */
 export const bridge: ClienteDelBridge = crearClienteDelBridge({
   modo: MODO_DEL_ERP,

@@ -66,6 +66,8 @@ export type LogotipoPv = {
   ITEMNMBR: string | null;
   pvlogoautorizacion: [AutorizacionPv];
   pvcatlogohil: HiloPv[];
+  /** 1 si el alta trae su JPG listo: el SP pone FechaImagen sólo entonces. */
+  tieneImagen: 0 | 1;
 };
 
 export type SeccionLogotipos = { general: GeneralPv; pvcatlogotipos: LogotipoPv[] };
@@ -302,6 +304,9 @@ function logotipo(
     ITEMNMBR,
     pvlogoautorizacion: [{ Celular, Correo }],
     pvcatlogohil,
+    /* El JPG viaja aparte (bridge → SolicitudLogotipos.php) con la clave que
+     * devuelva el SP; aquí sólo se avisa si lo habrá, para FechaImagen. */
+    tieneImagen: esPendiente(a.imagen) ? 0 : 1,
   };
 }
 

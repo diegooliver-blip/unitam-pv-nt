@@ -147,6 +147,7 @@ export async function subirImagenDeLogotipo(
   const control = new AbortController();
   const reloj = setTimeout(() => control.abort(), TIEMPO_LIMITE_PHP_MS);
   let r: Response;
+  let cuerpo = "";
   try {
     r = await f(cfg.url, {
       method: "POST",
@@ -154,7 +155,7 @@ export async function subirImagenDeLogotipo(
       signal: control.signal,
       redirect: "error",
     });
-    await r.text().catch(() => "");
+    cuerpo = await r.text().catch(() => "");
   } catch {
     throw new ErrorDeApi(
       503,
@@ -172,7 +173,29 @@ export async function subirImagenDeLogotipo(
       "imagen_rechazada",
       `El servicio de imágenes del ERP respondió ${r.status}`,
     );
+  /* EL 200 NO BASTA. El PHP contesta 200 aunque no guarde el archivo: el
+   * 2026-10-13 respondió «Warning: rename(): Cannot rename a file across wrapper
+   * types … SolicitudLogotipos.php line 53» y PRUEBAS\PB409.jpg no quedó. El
+   * ERP de escritorio tampoco lo lee (AccionesLogotipos.cs:173); aquí sí: un
+   * aviso o error de PHP en el cuerpo es un fallo, con su texto. */
+  const fallaPhp = errorDePhp(cuerpo);
+  if (fallaPhp)
+    throw new ErrorDeApi(
+      502,
+      "imagen_rechazada",
+      `El servicio de imágenes del ERP no guardó el archivo: ${fallaPhp}`,
+    );
   return { simulado: false, ...base, status: r.status };
+}
+
+/** El primer aviso o error de PHP del cuerpo («Warning: rename(): …»), sin HTML. */
+export function errorDePhp(cuerpo: string): string | null {
+  const limpio = cuerpo
+    .replace(/<[^>]+>/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const m = /\b(Warning|Fatal error|Parse error|Notice|Error)\s*:\s*(.{0,240})/i.exec(limpio);
+  return m ? `${m[1]}: ${m[2]!.trim()}` : null;
 }
 
 /** La ruta de la API v1. La sucursal del cuerpo debe ser de la llave. */

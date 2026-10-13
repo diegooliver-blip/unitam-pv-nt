@@ -206,9 +206,9 @@ console.log("\n— 1. Logo existente, con existencias de ALM PT —");
   comprobar(
     "PedidoPartidas y Pedlogos con las llaves del ejemplo",
     Object.keys(r.json.PedidoPartidas[0]!).join(",") ===
-      "clave,talla,cantidad,preciou,iva,total,cve_lp,cant_tienda,cant_almpt" &&
+      "clave,talla,cantidad,preciou,iva,total,cve_lp,cant_tienda,cant_almpt,num_part" &&
       Object.keys(r.json.Pedlogos[0]!).join(",") ===
-        "clave,cantidad,cve_lp,preciou,total,iva,ref_logo,logo,cve_posic,cve_linea,cve_sublinea,cve_logotipo,cve_gpo_gp",
+        "clave,cantidad,cve_lp,preciou,total,iva,ref_logo,logo,cve_posic,cve_linea,cve_sublinea,cve_logotipo,cve_gpo_gp,num_part",
   );
   comprobar("PRUEBAS en general", r.json.general.cve_sucursal === "PRUEBAS");
   comprobar("cve_iva «16» (IVA fijo)", r.json.pedidoEnc.cve_iva === "16");
@@ -233,9 +233,9 @@ console.log("\n— 1. Logo existente, con existencias de ALM PT —");
       : /^\d{8}$/.test(r.json.pedidoEnc.fechaent),
   );
   comprobar(
-    "cve_entrega: hueco declarado con las opciones de PRUEBAS",
-    r.json.pedidoEnc.cve_entrega === null &&
-      r.pendientes.some((p) => p.campo === "pedidoEnc.cve_entrega" && /PRUEBAS/.test(p.motivo)),
+    "cve_entrega: en PRUEBAS sale «01» ENTREGA INMEDIATA por omisión (Diego, 2026-10-12)",
+    r.json.pedidoEnc.cve_entrega === "01" &&
+      !r.pendientes.some((p) => p.campo === "pedidoEnc.cve_entrega"),
   );
   comprobar(
     "Σ PedidoPartidas + Σ Pedlogos = subtotal",
@@ -333,7 +333,7 @@ console.log("\n— 3. Arte nuevo: ref_logo del kit ligado a pvcatlogotipos —")
   comprobar(
     "logotipo como el ejemplo: autorizacion objeto, hilos con num texto",
     Object.keys(l0).join(",") ===
-      "ref_logo,descripcion,ancho,alto,tamano,cve_tamano,codigo_digit,cve_tipotela,num_hilos,tipo_logo,ITEMNMBR,autorizacion,hilos" &&
+      "ref_logo,descripcion,ancho,alto,tamano,cve_tamano,codigo_digit,cve_tipotela,num_hilos,tipo_logo,ITEMNMBR,autorizacion,hilos,tieneImagen" &&
       !Array.isArray(l0.autorizacion) &&
       l0.autorizacion.Celular === 8331234567 &&
       l0.hilos.every((h) => typeof h.num === "string"),

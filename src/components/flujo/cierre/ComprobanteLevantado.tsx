@@ -3,7 +3,7 @@ import { DocumentoPedido } from "@/components/DocumentoPedido";
 import { Home, Mail, Printer } from "lucide-react";
 import { DescargaPdf } from "@/components/flujo/DescargaPdf";
 import { EntregaADiseno } from "@/components/flujo/EntregaADiseno";
-import { EnvioAlNT } from "@/components/flujo/cierre/EnvioAlNT";
+import { EnvioAlPuntoDeVenta } from "@/components/flujo/cierre/EnvioAlPuntoDeVenta";
 import { fichasConArte } from "@/components/flujo/ficha-del-pedido";
 import type { EntradaDelPdf } from "@/lib/pdf/entrada";
 import type { AltaDeLogotipoNT } from "@/lib/alta-nt/contrato";
@@ -173,10 +173,12 @@ export function ComprobanteLevantado({
             }}
           />
 
-          {/* EL PEDIDO SALE SOLO AL NT: logotipos primero, luego el pedido con
-           * sus claves (`EnvioAlNT`). Va después del nombre del logotipo, que
-           * es lo único que falta teclear para que el alta pase. */}
-          <EnvioAlNT llave={llaveLevantada} conArte={conArte} altasNT={altasNT} />
+          {/* EL PEDIDO SALE SOLO AL PUNTO DE VENTA (PRUEBAS): Usp_InsPedidoPv
+           * por el bridge, con los JPG (`EnvioAlPuntoDeVenta`, Diego
+           * 2026-10-13). Va después del nombre del logotipo, que es lo único
+           * que falta teclear para que el alta pase. `EnvioAlNT` (camino por
+           * servidor, nunca conectado) queda sin usar hasta que haya túnel. */}
+          <EnvioAlPuntoDeVenta llave={llaveLevantada} conArte={conArte} altasNT={altasNT} />
         </div>
 
         <div className="comprobante-tela__acciones">

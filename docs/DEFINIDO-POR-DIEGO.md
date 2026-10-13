@@ -576,3 +576,21 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
     `docs/erp/Usp_InsPedidoPv.vivo.sql`; la anterior en `docs/erp/Usp_InsPedidoPv.2026-10-09.sql`. El aviso
     «sistemas» del logotipo existente ya no sale. Primer pedido de la plataforma con bordados: **PB 10558**
     (ANTONIOSANPE, $16,026, 8 prendas, 10 bordados LN20523/LN21279).
+- **2026-10-13 · El pedido levantado se manda solo al punto de venta (PRUEBAS).** Diego: «a, o la que
+  más recomiendes» → envío automático + imagen real + `FechaImagen` sólo con imagen.
+  - **Tablet → bridge → ERP.** El comprobante (`EnvioAlPuntoDeVenta.tsx`, en lugar de `EnvioAlNT`) arma
+    el JSON de «Simular envío» y los JPG y los manda a `POST /erp/pedido-pv` del bridge
+    (`bridge/pedido-pv.ts`). Sale solo una vez si está listo; si faltan datos, los enseña y deja
+    «Mandar al punto de venta». Idempotente por la llave del pedido. En navegador automatizado
+    (`navigator.webdriver`, las e2e) nunca sale solo.
+  - **El bridge no cree los montos:** precio de cada prenda y de cada bordado contra
+    `UNITA..IV00108` (lista del renglón) y la aritmética de renglón, subtotal, IVA 16 % y total; si no
+    cuadra, 422 y no ejecuta. Sólo sucursal PRUEBAS (403 otra).
+  - **Partida del NT (`num_part`)**: agrupa las tallas del mismo modelo, precio y lista; la talla
+    extendida con otro precio es otra partida; los bordados llevan la partida de su prenda con sus
+    piezas (verificado en N- 110526 de NORTE). `cve_entrega` por omisión **01** en PRUEBAS, elegible 01/02.
+  - **SP v3 aplicado 2026-10-13 09:09** (`docs/erp/Usp_InsPedidoPv.vivo.sql`; anterior en `.v2.sql`):
+    `num_part` del JSON y `FechaImagen` sólo si `logotipos[].tieneImagen = 1`.
+  - **Imagen real**: `ERP_LOGOTIPOS_SIMULAR=0`, con guarda en código: sólo PRUEBAS. Un aviso de PHP en
+    una respuesta 200 cuenta como fallo (el servicio contestó 200 sin guardar el archivo).
+  - Los hilos del alta salen del primer uso del arte que los tenga (no sólo del primero).

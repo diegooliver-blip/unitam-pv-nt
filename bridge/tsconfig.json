@@ -3,7 +3,8 @@
   "include": [
     "./**/*.ts",
     "../evals/datos/reglas-bridge-erp.ts",
-    "../evals/datos/reglas-bridge-v1.ts"
+    "../evals/datos/reglas-bridge-v1.ts",
+    "../evals/datos/reglas-bridge-pedido-pv.ts"
   ],
   "compilerOptions": {
     "types": ["node"],

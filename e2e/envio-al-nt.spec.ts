@@ -1,16 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { clienteNuevo, cobrarLoDeHoy, abrirTalla, irAlCierre } from "./entrar";
 
-/* EL PEDIDO LEVANTADO SE ARMA SOLO PARA EL NT.
+/* EL PEDIDO LEVANTADO VA AL PUNTO DE VENTA (PRUEBAS) · `EnvioAlPuntoDeVenta`.
  *
- * Después del folio, sin otro toque, `EnvioAlNT` pide al servidor
- * (`enviarPedidoAlNT`, modo «revisar») el pedido tal como lo guardó —montos
- * del servidor— convertido a los parámetros de `spu_Pedidos_Ins_Upd`. Sin
- * `NT_PEDIDO_*` en el entorno el puerto es el simulado: la pantalla tiene que
- * decir que NO se mandó y enseñar lo que se mandaría. Nunca un folio del NT
- * inventado. */
+ * Después del folio, el comprobante arma el JSON de `Usp_InsPedidoPv` y lo
+ * manda al bridge del ERP. En un navegador automatizado NUNCA sale solo (cada
+ * corrida levantaría pedidos reales en PRUEBAS): la prueba comprueba que la
+ * pieza está y que no presume un folio del punto de venta que no pidió. */
 
-test("tras levantar el pedido, el envío al NT se arma solo y dice que no hay endpoint", async ({
+test("tras levantar el pedido aparece el envío al punto de venta y en pruebas no sale solo", async ({
   page,
 }) => {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
@@ -27,14 +25,9 @@ test("tras levantar el pedido, el envío al NT se arma solo y dice que no hay en
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
   await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
 
-  const envio = page.getByTestId("envio-al-nt");
-  await expect(envio).toHaveAttribute("data-estado", "no-conectado", { timeout: 20000 });
-  await expect(envio).toContainText(/Pedido armado para el NT, sin endpoint conectado/);
-  await expect(envio).toContainText(/\d+ de 51 campos llenos solos/);
-  /* Sin endpoint no hay botón de mandar: no hay a dónde. */
-  await expect(envio.getByRole("button", { name: /mandar al nt/i })).toHaveCount(0);
-
-  await envio.getByText("Ver lo que se manda al NT").click();
-  await expect(envio.locator("pre")).toContainText('"folioPvNt"');
-  await expect(envio.locator("pre")).toContainText('"pMontoApartado"');
+  const envio = page.getByTestId("envio-al-punto-de-venta");
+  await expect(envio).toBeVisible({ timeout: 20000 });
+  await expect(envio).toContainText(/punto de venta/i);
+  /* No salió solo: ningún folio PB del punto de venta en pantalla. */
+  await expect(page.getByTestId("envio-pv-listo")).toHaveCount(0);
 });

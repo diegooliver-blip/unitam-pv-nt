@@ -59,6 +59,11 @@ const oro: EntradaDelAlta = {
 /* 1. Caso de oro */
 const s = seccionLogotipos(entrada([oro]));
 const l = s.datos.pvcatlogotipos[0]!;
+comprobar(
+  "sin JPG en el alta: tieneImagen 0 (el SP no pone FechaImagen)",
+  l.tieneImagen === 0,
+  String(l.tieneImagen),
+);
 comprobar("oro: sin pendientes", s.pendientes.length === 0, JSON.stringify(s.pendientes));
 comprobar(
   "general: PRUEBAS, cliente, JBARRIOS/JBARRIOS",
@@ -108,7 +113,7 @@ comprobar(
 comprobar(
   "forma exacta de llaves del SP",
   Object.keys(l).join(",") ===
-    "ref_logo,descripcion,ancho,alto,tamano,cve_tamano,codigo_digit,cve_tipotela,num_hilos,tipo_logo,ITEMNMBR,pvlogoautorizacion,pvcatlogohil",
+    "ref_logo,descripcion,ancho,alto,tamano,cve_tamano,codigo_digit,cve_tipotela,num_hilos,tipo_logo,ITEMNMBR,pvlogoautorizacion,pvcatlogohil,tieneImagen",
 );
 
 /* 2. Dry action → codigo_digit null, sin bloqueo */

@@ -9,11 +9,7 @@ import type { JsonPedidoPv, TipoDePendiente } from "@/lib/erp/pedido-pv/tipos";
 import { bordadosDeRenglon, type Eleccion, type Encabezado, type Partida } from "@/lib/calculo";
 import type { TipoLogotipo } from "@/lib/logo-compilador";
 import { arteAlNtDe } from "@/lib/imagen-al-nt";
-import {
-  pasoDeImagen,
-  pendienteSinMapa,
-  type PasoDeImagen,
-} from "@/lib/alta-nt/imagen-al-servicio";
+import { pasoDeImagen, type PasoDeImagen } from "@/lib/alta-nt/imagen-al-servicio";
 import { esMostrador } from "@/lib/sat";
 import { armarPedidoNT, llaveDeLogo, type ClavesDeLogo } from "@/lib/erp/pedido-nt/armar";
 import type { PedidoNT } from "@/lib/erp/pedido-nt/contrato";
@@ -107,6 +103,8 @@ export type EntradaDelPlan = {
   claves?: ClavesDeLogo;
   /** Existencia de tienda y ALM PT (servidor, `existencia-almpt.ts`) para cant_tienda / cant_almpt. */
   existencias?: ExtrasPedidoPv;
+  /** El plazo de entrega (cve_entrega) que se eligió en el cierre. */
+  cveEntrega?: string | null;
 };
 
 /** Las altas de los logotipos nuevos del pedido, con el MISMO armador del
@@ -236,17 +234,17 @@ export function envioPedidoPvDelPlan(e: EntradaDelPlan): EnvioPedidoPv {
       claves: e.claves ?? {},
       altas: e.altas.flatMap((a) => (a.entrada ? [a.entrada] : [])),
     },
-    e.existencias ?? {
-      motivoSinExistencias:
-        "simulación sin consulta al ERP: no se conoce la existencia de tienda y ALM PT (cant_tienda / cant_almpt)",
+    {
+      ...(e.existencias ?? {
+        motivoSinExistencias:
+          "simulación sin consulta al ERP: no se conoce la existencia de tienda y ALM PT (cant_tienda / cant_almpt)",
+      }),
+      ...(e.cveEntrega !== undefined ? { cveEntrega: e.cveEntrega } : {}),
     },
   );
-  /* Con 2+ logos nuevos, el SP aún no devuelve el mapa ref_logo→cve_logo:
-   * pendiente de Sistemas (no bloquea el JSON; bloquea nombrar las imágenes). */
-  const pendientesTodos =
-    r.json.logotipos.length > 1
-      ? [...r.pendientes, pendienteSinMapa(r.json.logotipos.length)]
-      : r.pendientes;
+  /* El SP devuelve el mapa ref_logo→cve_logotipo (segundo resultset) y el
+   * bridge nombra cada JPG con él: ya no hay pendiente por 2+ logos nuevos. */
+  const pendientesTodos = r.pendientes;
   const imagenes = r.json.logotipos.map((l, i) =>
     pasoDeImagen(
       {

@@ -66,6 +66,8 @@ export const LogotipoPvZ = z.strictObject({
   ITEMNMBR: textoONull,
   pvlogoautorizacion: z.tuple([z.strictObject({ Celular: z.number(), Correo: texto })]),
   pvcatlogohil: z.array(z.strictObject({ cve_color: z.string().max(5), num: z.number().int() })),
+  /** 1 si el alta trae su JPG listo (sale como logotipos[].tieneImagen). */
+  tieneImagen: z.union([z.literal(0), z.literal(1)]),
 });
 
 export const PvPedidosZ = z.strictObject({
@@ -109,6 +111,8 @@ export const PvpedmodZ = z.strictObject({
   xsurtir: z.number().int().nonnegative(),
   cant_tienda: z.number().int().nonnegative().nullable(),
   cant_almpt: z.number().int().nonnegative().nullable(),
+  /** La partida del NT ("001"…), ver `NumPartZ`. */
+  num_part: z.string().regex(/^\d{3}$/),
 });
 
 export const KitLogZ = z.strictObject({
@@ -124,6 +128,7 @@ export const KitLogZ = z.strictObject({
   cve_posic: textoONull,
   cve_linea: textoONull,
   cve_sublinea: textoONull,
+  num_part: z.string().regex(/^\d{3}$/),
 });
 
 export const NombrePvZ = z.strictObject({
@@ -181,7 +186,14 @@ export const LogotipoSalidaZ = z.strictObject({
   ITEMNMBR: textoONull,
   autorizacion: z.strictObject({ Celular: z.number(), Correo: texto }),
   hilos: z.array(z.strictObject({ cve_color: z.string().max(5), num: z.string() })),
+  /** 1 si el JPG del logotipo viaja con el envío: el SP pone FechaImagen sólo
+   *  entonces (v3, como Spu_SolLogInsertaNvoLog:48-50). */
+  tieneImagen: z.union([z.literal(0), z.literal(1)]),
 });
+
+/** La partida del NT, "001"…: agrupa las tallas del mismo modelo, precio y
+ *  lista; sus bordados llevan la misma (v3 de Usp_InsPedidoPv). */
+export const NumPartZ = z.string().regex(/^\d{3}$/);
 
 export const PedidoEncZ = z.strictObject({
   mc: z.enum(["S", "N"]),
@@ -217,6 +229,7 @@ export const PartidaSalidaZ = z.strictObject({
   cant_tienda: z.number().int().nonnegative().nullable(),
   /** Lo que se pide a ALM PT; cant_tienda + cant_almpt = cantidad. */
   cant_almpt: z.number().int().nonnegative().nullable(),
+  num_part: NumPartZ,
 });
 
 export const PedlogoZ = z.strictObject({
@@ -235,6 +248,7 @@ export const PedlogoZ = z.strictObject({
   cve_logotipo: textoONull,
   /** Clase de la prenda (IV00101.ITMCLSCD), p. ej. PT_CAMISA. */
   cve_gpo_gp: textoONull,
+  num_part: NumPartZ,
 });
 
 export const JsonPedidoPvZ = z.strictObject({

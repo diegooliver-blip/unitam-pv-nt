@@ -25,6 +25,12 @@ export const OMISION_DE_MOSTRADOR: { estado: string; evidencia: string } =
  *  aparece en el ERP (transacción web W5, transacciones-del-pedido.md:126). */
 export const CANDIDATO_CVE_ENTREGA = "01";
 
+/** El plazo con que sale el pedido a PRUEBAS si quien atiende no elige otro:
+ *  «01» ENTREGA INMEDIATA. Diego lo eligió para las pruebas de envío
+ *  (2026-10-12, PB 10558/10559); en el cierre se puede cambiar a otro plazo de
+ *  la sucursal. Para otras sucursales sigue siendo hueco declarado. */
+export const CVE_ENTREGA_DE_PRUEBAS = CANDIDATO_CVE_ENTREGA;
+
 /** Los plazos que ve la cajera en esa sucursal, con sus días. */
 export function plazosDeSucursal(sucursal: string): (PlazoDeEntrega & { dias: number })[] {
   const s = sucursal.trim().toUpperCase();

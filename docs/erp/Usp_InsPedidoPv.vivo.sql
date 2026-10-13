@@ -1,17 +1,14 @@
-/* Usp_InsPedidoPv · CAMBIO PROPUESTO 2026-10-12 (plataforma PV-NT, pedido por Diego).
+/* Usp_InsPedidoPv · v3 PROPUESTA 2026-10-13 (plataforma PV-NT, orden de Diego: envío automático).
  *
- * Problema: la sección 2.4 (pvPedKitLog) ligaba cada bordado al logotipo SOLO por
- * ref_logo con un JOIN interno contra @mapLogos, que únicamente tiene los logotipos
- * dados de alta en ESTE mismo JSON. Un bordado de un logotipo que el cliente ya tenía
- * (p. ej. LN20523) se descartaba sin error: el pedido llegaba sin bordados.
- *
- * Cambio (sólo sección 2.4, todo lo demás idéntico a la versión viva del 2026-10-09):
- *   1. WITH lee el campo nuevo  Pedlogos[].logo  (la plataforma ya lo manda).
- *   2. JOIN -> LEFT JOIN, y la columna logo = COALESCE(logo nuevo de @mapLogos, logo existente).
- *   3. Un renglón sin ninguno de los dos no se inserta (igual que antes).
- *
- * Copia de la versión actual: docs/erp/Usp_InsPedidoPv.vivo.sql (para volver atrás). */
-
+ * Sobre la v2 aplicada el 2026-10-12 (logotipo existente por Pedlogos[].logo):
+ *   1. FechaImagen sólo si logotipos[].tieneImagen = 1, como Spu_SolLogInsertaNvoLog:48-50.
+ *      Antes iba GETDATE() siempre: el PV creía que PB408 tenía imagen y enseñaba un cuadro vacío.
+ *   2. num_part de pvpedmod y pvPedKitLog viaja en el JSON (PedidoPartidas[].num_part,
+ *      Pedlogos[].num_part, "001"…). En el NT la partida agrupa las tallas del mismo modelo y
+ *      precio y sus bordados llevan esa misma partida (N- 110526 de NORTE). Antes el SP numeraba
+ *      cada renglón por su cuenta y los bordados quedaban colgados de otra prenda (PB 10558/10559).
+ *      Sin num_part en el JSON se comporta como antes (ROW_NUMBER).
+ * Anterior: docs/erp/Usp_InsPedidoPv.vivo.sql (v2). */
 CREATE PROCEDURE dbo.Usp_InsPedidoPv
     @json       NVARCHAR(MAX)
 AS
@@ -78,7 +75,7 @@ BEGIN
             m.cve_logotipo, l.descripcion,@CveCte,@CveSucursal,
              @Agente,@Qgenera, l.ancho, l.alto, l.tamano, l.cve_tamano, l.codigo_digit,
             l.cve_tipotela, l.num_hilos, l.tipo_logo,GETDATE(),'N','','',0,0.00,'','S','','','',
-			'','','',GETDATE(),L.ITEMNMBR,'','',0
+			'','','',CASE WHEN l.tieneImagen = 1 THEN GETDATE() END,L.ITEMNMBR,'','',0  -- FechaImagen sólo con imagen (como Spu_SolLogInsertaNvoLog:48-50)
         FROM OPENJSON(@json, '$.logotipos')
         WITH (
 			ref_logo	 VARCHAR(10) '$.ref_logo',
@@ -91,7 +88,8 @@ BEGIN
             cve_tipotela VARCHAR(16)   '$.cve_tipotela',
             num_hilos    VARCHAR(2)           '$.num_hilos',
             tipo_logo    VARCHAR(50)   '$.tipo_logo',
-			ITEMNMBR    VARCHAR(17)   '$.ITEMNMBR'
+			ITEMNMBR    VARCHAR(17)   '$.ITEMNMBR',
+			tieneImagen  INT          '$.tieneImagen'
         ) l
         JOIN @mapLogos m ON m.ref_logo = l.ref_logo;
 
@@ -198,7 +196,7 @@ BEGIN
 			csurtida,costologo,concostologo,xsurtir,a_producccion,cant_tienda,cant_almpt,cant_plan,
 			cant_aprod,ivaincluido,preciociva,costocinta,concostocinta,SkuRelacionado)
         SELECT
-             @CveSucursal,@BaseSerie,@FolioLargo,RIGHT(REPLICATE('0',3) + CAST(ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS VARCHAR(3)),3) AS partida
+             @CveSucursal,@BaseSerie,@FolioLargo,COALESCE(num_part, RIGHT(REPLICATE('0',3) + CAST(ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS VARCHAR(3)),3)) AS partida  -- la partida del NT viaja en el JSON
 			 ,clave, talla, cantidad, preciou,iva,total,cve_lp,0,
 			 0,0,'N',0,'NO',cant_tienda, cant_almpt,0,
 			 0,'N',0,0,'N',''
@@ -212,7 +210,8 @@ BEGIN
 			total		 NUMERIC(18,2) '$.total',
             cve_lp       VARCHAR(15)   '$.cve_lp',
 			cant_tienda  VARCHAR(15)   '$.cant_tienda',
-			cant_almpt   VARCHAR(15)   '$.cant_almpt'
+			cant_almpt   VARCHAR(15)   '$.cant_almpt',
+			num_part     VARCHAR(3)    '$.num_part'
 			
 			
         );
@@ -242,7 +241,7 @@ BEGIN
            ,[ivaincluido]
            ,[preciociva])
         SELECT
-            @CveSucursal, @BaseSerie,@FolioLargo,RIGHT(REPLICATE('0',3) + CAST(ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS VARCHAR(3)),3) AS partida,COALESCE(m.cve_logotipo, k.logo),k.cve_posic,k.cve_lp,K.cantidad,k.preciou,k.total,'',
+            @CveSucursal, @BaseSerie,@FolioLargo,COALESCE(k.num_part, RIGHT(REPLICATE('0',3) + CAST(ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS VARCHAR(3)),3)) AS partida,COALESCE(m.cve_logotipo, k.logo),k.cve_posic,k.cve_lp,K.cantidad,k.preciou,k.total,'',
 			k.clave,k.cve_logotipo,k.cve_linea,k.cve_sublinea,k.iva,cve_gpo_gp,'N',0
         FROM OPENJSON(@json, '$.Pedlogos')
         WITH (
@@ -258,7 +257,8 @@ BEGIN
             cve_sublinea VARCHAR(2)   '$.cve_sublinea',
 			cve_logotipo VARCHAR(15)   '$.cve_logotipo',
 			cve_gpo_gp   VARCHAR(15)   '$.cve_gpo_gp',
-			iva			 numeric(14,4)   '$.iva'
+			iva			 numeric(14,4)   '$.iva',
+			num_part     VARCHAR(3)    '$.num_part'
         ) k
         LEFT JOIN @mapLogos m ON m.ref_logo = k.ref_logo   -- antes JOIN: descartaba los logotipos existentes
         WHERE m.cve_logotipo IS NOT NULL OR k.logo IS NOT NULL;

@@ -1,0 +1,476 @@
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import sql from "mssql";
+import { z } from "zod";
+import { IVA_FIJO } from "@/lib/erp/hardcodes";
+import { sanearMensaje, type ConfigSql } from "./config";
+import { configDelPool } from "./sql";
+import { subirImagenDeLogotipo, TOPE_CUERPO_BYTES, type ConfigImagen } from "./logotipos-imagen";
+
+/* EL PEDIDO, AL PUNTO DE VENTA · `POST /erp/pedido-pv` (Diego, 2026-10-13:
+ * «que si le presiono enviar pedido, se mande directamente al ERP»).
+ *
+ * La ÚNICA ruta del bridge que escribe en el ERP. Por eso, en este orden:
+ *   1. Forma: zod estricto sobre lo que lee `Usp_InsPedidoPv` (docs/erp/…vivo.sql).
+ *   2. Sucursal: sólo PRUEBAS (403 si no). El SP además la fija a PRUEBAS.
+ *   3. MONTOS: nunca se creen. Cada precio contra UNITA..IV00108 (MXP, la lista
+ *      del renglón), cada total = cantidad × precio, IVA 16 % (IVA_FIJO) y la
+ *      suma del encabezado. Una diferencia → 422 con el renglón y no se ejecuta.
+ *   4. EXEC dbo.Usp_InsPedidoPv @json → serie, folio y ref_logo → cve_logo.
+ *   5. Imágenes: cada JPG al PHP del ERP con la cve_logo que dio el SP
+ *      (`logotipos-imagen.ts`). Un fallo aquí NO deshace el pedido: ya existe y
+ *      se reporta `imagen: "error"`.
+ * NO DOS VECES: la misma `idempotencia` regresa el resultado guardado (memoria
+ * + %ProgramData%\unitam-bridge\pedidos-pv.jsonl, sobrevive reinicios), y dos
+ * llamadas simultáneas comparten la misma promesa.
+ *
+ * Depurar: bitácora en pedidos-pv.jsonl (una línea por envío, sin datos del
+ * cliente más allá de su clave); `[bridge] POST /erp/pedido-pv` en consola. */
+
+export const SUCURSAL_DE_ENVIO = "PRUEBAS";
+/** Varios JPG de 350 px (≤ 2 MB c/u en base64) más el JSON. */
+export const TOPE_CUERPO_PEDIDO = TOPE_CUERPO_BYTES * 6;
+
+const txt = (max: number) => z.string().trim().min(1).max(max);
+const txtONull = (max: number) => z.string().trim().max(max).nullable().optional();
+const num = z.number().finite();
+const numPart = z
+  .string()
+  .regex(/^\d{3}$/, "num_part son 3 dígitos")
+  .nullable()
+  .optional();
+
+const LogotipoZ = z.object({
+  ref_logo: txt(10),
+  descripcion: txt(60),
+  ancho: z.union([z.string(), num]).nullable().optional(),
+  alto: z.union([z.string(), num]).nullable().optional(),
+  tamano: txtONull(80),
+  cve_tamano: txtONull(15),
+  codigo_digit: txtONull(1),
+  cve_tipotela: txtONull(16),
+  num_hilos: z.union([z.string(), num]).nullable().optional(),
+  tipo_logo: txtONull(50),
+  ITEMNMBR: txtONull(17),
+  tieneImagen: z.union([z.literal(0), z.literal(1)]).optional(),
+  autorizacion: z
+    .object({ Celular: z.union([num, z.string()]).nullable(), Correo: z.string().nullable() })
+    .partial()
+    .optional(),
+  hilos: z
+    .array(z.object({ cve_color: txt(2), num: z.union([z.string(), num]) }).passthrough())
+    .optional(),
+});
+
+const PartidaZ = z.object({
+  clave: txt(15),
+  talla: z.string().trim().max(50),
+  cantidad: z.number().int().positive(),
+  preciou: num,
+  iva: num,
+  total: num,
+  cve_lp: txt(15),
+  cant_tienda: num.nullable().optional(),
+  cant_almpt: num.nullable().optional(),
+  num_part: numPart,
+});
+
+const PedlogoZ = z.object({
+  clave: txt(15),
+  cantidad: z.number().int().positive(),
+  cve_lp: txt(15),
+  preciou: num,
+  total: num,
+  iva: num,
+  ref_logo: txtONull(10),
+  logo: txtONull(15),
+  cve_posic: txt(2),
+  cve_linea: txt(2),
+  cve_sublinea: txt(2),
+  cve_logotipo: txt(15),
+  cve_gpo_gp: txtONull(15),
+  num_part: numPart,
+});
+
+export const JsonPedidoPvZ = z.object({
+  general: z.object({
+    cve_sucursal: txt(15),
+    cve_cte: txt(15),
+    agente: txt(45),
+    qgenera: txt(15),
+  }),
+  logotipos: z.array(LogotipoZ),
+  pedidoEnc: z.object({
+    mc: txt(1),
+    plazo: txt(30),
+    subtotal: num,
+    iva: num,
+    total: num,
+    id_direccion: txtONull(2),
+    cve_lp: txt(15),
+    cve_iva: txt(5),
+    monto_apartado: num,
+    fechaent: z.string().regex(/^\d{8}$/, "fechaent va como yyyymmdd"),
+    cve_entrega: txt(2),
+  }),
+  PedidoPartidas: z.array(PartidaZ).min(1),
+  Pedlogos: z.array(PedlogoZ),
+});
+export type JsonPedidoPv = z.infer<typeof JsonPedidoPvZ>;
+
+export const CuerpoPedidoPvZ = z.object({
+  idempotencia: z.string().trim().min(8).max(100),
+  json: JsonPedidoPvZ,
+  imagenes: z.array(z.object({ ref_logo: txt(10), jpg: z.string().min(1) })).default([]),
+});
+export type CuerpoPedidoPv = z.infer<typeof CuerpoPedidoPvZ>;
+
+export type LogoEnviado = {
+  ref_logo: string;
+  cve_logo: string;
+  imagen: "subida" | "simulada" | "sin-imagen" | "error";
+  detalle?: string;
+};
+export type RespuestaPedidoPv =
+  | {
+      ok: true;
+      repetido: boolean;
+      serie: string;
+      folio: number;
+      folioLargo: string;
+      logos: LogoEnviado[];
+    }
+  | {
+      ok: false;
+      error: {
+        tipo: "validacion" | "sucursal" | "montos" | "sql" | "imagen";
+        mensaje: string;
+        detalles?: string[];
+      };
+    };
+export type SalidaPedidoPv = { status: number; cuerpo: RespuestaPedidoPv };
+
+const falla = (
+  status: number,
+  tipo: Extract<RespuestaPedidoPv, { ok: false }>["error"]["tipo"],
+  mensaje: string,
+  detalles?: string[],
+): SalidaPedidoPv => ({
+  status,
+  cuerpo: { ok: false, error: { tipo, mensaje, ...(detalles?.length ? { detalles } : {}) } },
+});
+
+/* ── Puro: forma, sucursal y montos ─────────────────────────────────────── */
+
+export function validarForma(
+  crudo: unknown,
+): { ok: true; datos: CuerpoPedidoPv } | { ok: false; salida: SalidaPedidoPv } {
+  const p = CuerpoPedidoPvZ.safeParse(crudo);
+  if (p.success) return { ok: true, datos: p.data };
+  return {
+    ok: false,
+    salida: falla(
+      400,
+      "validacion",
+      "El pedido no tiene la forma que espera el punto de venta.",
+      p.error.issues.slice(0, 12).map((i) => `${i.path.join(".")}: ${i.message}`),
+    ),
+  };
+}
+
+export function validarSucursal(j: JsonPedidoPv): SalidaPedidoPv | null {
+  const suc = j.general.cve_sucursal.trim().toUpperCase();
+  return suc === SUCURSAL_DE_ENVIO
+    ? null
+    : falla(
+        403,
+        "sucursal",
+        `Por ahora sólo se mandan pedidos a la sucursal ${SUCURSAL_DE_ENVIO} (llegó «${suc}»).`,
+      );
+}
+
+/** El artículo de IV00108 de una partida: modelo + talla (DIGITALIZACIO + N =
+ *  DIGITALIZACION, igual que el ERP). */
+export const articuloDePartida = (p: { clave: string; talla: string }) =>
+  `${p.clave.trim()}${p.talla.trim()}`.toUpperCase();
+export const llavePrecio = (articulo: string, lista: string) =>
+  `${articulo.trim().toUpperCase()}|${lista.trim().toUpperCase()}`;
+
+/** Los (artículo, lista) cuyo precio hay que leer del ERP. */
+export function preciosQueHacenFalta(j: JsonPedidoPv): { articulo: string; lista: string }[] {
+  const m = new Map<string, { articulo: string; lista: string }>();
+  for (const p of j.PedidoPartidas) {
+    const a = articuloDePartida(p);
+    m.set(llavePrecio(a, p.cve_lp), { articulo: a, lista: p.cve_lp.trim().toUpperCase() });
+  }
+  for (const k of j.Pedlogos) {
+    const a = k.cve_logotipo.trim().toUpperCase();
+    m.set(llavePrecio(a, k.cve_lp), { articulo: a, lista: k.cve_lp.trim().toUpperCase() });
+  }
+  return [...m.values()];
+}
+
+const r2 = (x: number) => Math.round((x + Number.EPSILON) * 100) / 100;
+const cerca = (a: number, b: number, tol: number) => Math.abs(a - b) <= tol + 1e-9;
+const $ = (x: number) => x.toFixed(2);
+
+/** Lista de diferencias (vacía = los montos cuadran con el ERP). */
+export function diferenciasDeMontos(
+  j: JsonPedidoPv,
+  precios: ReadonlyMap<string, number>,
+): string[] {
+  const out: string[] = [];
+  const renglon = (
+    que: string,
+    articulo: string,
+    lista: string,
+    r: { cantidad: number; preciou: number; total: number; iva: number },
+  ) => {
+    const erp = precios.get(llavePrecio(articulo, lista));
+    if (erp == null) out.push(`${que}: ${articulo} no tiene precio en la lista ${lista} del ERP`);
+    else if (!cerca(r.preciou, erp, 0.01))
+      out.push(`${que}: ${articulo} cuesta ${$(erp)} en ${lista}, llegó ${$(r.preciou)}`);
+    const total = r2(r.cantidad * r.preciou);
+    if (!cerca(r.total, total, 0.01))
+      out.push(`${que}: total ${$(r.total)} ≠ ${r.cantidad} × ${$(r.preciou)} = ${$(total)}`);
+    if (!cerca(r.iva, r.total * IVA_FIJO, 0.01))
+      out.push(`${que}: IVA ${r.iva} ≠ ${IVA_FIJO * 100} % de ${$(r.total)}`);
+  };
+  j.PedidoPartidas.forEach((p, i) =>
+    renglon(`PedidoPartidas[${i}]`, articuloDePartida(p), p.cve_lp, p),
+  );
+  j.Pedlogos.forEach((k, i) => renglon(`Pedlogos[${i}]`, k.cve_logotipo, k.cve_lp, k));
+
+  const e = j.pedidoEnc;
+  const suma = r2(
+    j.PedidoPartidas.reduce((a, p) => a + p.total, 0) + j.Pedlogos.reduce((a, k) => a + k.total, 0),
+  );
+  if (!cerca(e.subtotal, suma, 0.02))
+    out.push(`pedidoEnc.subtotal ${$(e.subtotal)} ≠ suma de renglones ${$(suma)}`);
+  if (!cerca(e.iva, e.subtotal * IVA_FIJO, 0.02))
+    out.push(`pedidoEnc.iva ${e.iva} ≠ ${IVA_FIJO * 100} % de ${$(e.subtotal)}`);
+  if (!cerca(e.total, e.subtotal + e.iva, 0.02))
+    out.push(`pedidoEnc.total ${$(e.total)} ≠ subtotal + IVA ${$(e.subtotal + e.iva)}`);
+  if (e.monto_apartado < 0 || e.monto_apartado > e.total + 0.02)
+    out.push(`pedidoEnc.monto_apartado ${$(e.monto_apartado)} fuera de 0…${$(e.total)}`);
+  return out;
+}
+
+/* ── Acceso al ERP (inyectable para probar sin base) ────────────────────── */
+
+export type ResultadoSp = { serie: string; folio: number; mapa: Map<string, string> };
+export interface AccesoPedidoPv {
+  precios(items: { articulo: string; lista: string }[]): Promise<Map<string, number>>;
+  ejecutar(json: string): Promise<ResultadoSp>;
+}
+
+export class AccesoPedidoPvSql implements AccesoPedidoPv {
+  private pool: Promise<sql.ConnectionPool> | null = null;
+  constructor(private readonly cfg: ConfigSql) {}
+
+  private conectar(): Promise<sql.ConnectionPool> {
+    if (!this.pool) {
+      const p = new sql.ConnectionPool({ ...configDelPool(this.cfg), pool: { max: 2, min: 0 } });
+      p.on("error", () => {
+        this.pool = null;
+      });
+      this.pool = p.connect().catch((e: unknown) => {
+        this.pool = null;
+        throw e;
+      });
+    }
+    return this.pool;
+  }
+
+  async precios(items: { articulo: string; lista: string }[]): Promise<Map<string, number>> {
+    const m = new Map<string, number>();
+    if (!items.length) return m;
+    const req = (await this.conectar()).request();
+    const arts = [...new Set(items.map((i) => i.articulo))];
+    const listas = [...new Set(items.map((i) => i.lista))];
+    arts.forEach((a, i) => req.input(`a${i}`, sql.VarChar(31), a));
+    listas.forEach((l, i) => req.input(`l${i}`, sql.VarChar(11), l));
+    const r = await req.query<{ i: string; l: string; p: number }>(
+      `SELECT RTRIM(ITEMNMBR) AS i, RTRIM(PRCLEVEL) AS l, MIN(UOMPRICE) AS p
+         FROM UNITA..IV00108 WITH (NOLOCK)
+        WHERE CURNCYID = 'MXP' AND UOMPRICE > 0
+          AND RTRIM(ITEMNMBR) IN (${arts.map((_, i) => `@a${i}`).join(",")})
+          AND RTRIM(PRCLEVEL) IN (${listas.map((_, i) => `@l${i}`).join(",")})
+        GROUP BY RTRIM(ITEMNMBR), RTRIM(PRCLEVEL)`,
+    );
+    for (const f of r.recordset) m.set(llavePrecio(f.i, f.l), Number(f.p));
+    return m;
+  }
+
+  async ejecutar(json: string): Promise<ResultadoSp> {
+    const r = await (
+      await this.conectar()
+    )
+      .request()
+      .input("json", sql.NVarChar(sql.MAX), json)
+      .execute("dbo.Usp_InsPedidoPv");
+    const sets = r.recordsets as unknown as Record<string, unknown>[][];
+    const c = sets[0]?.[0] as { seriePedido?: string; foliopedido?: number } | undefined;
+    if (!c?.seriePedido || c.foliopedido == null)
+      throw new Error("Usp_InsPedidoPv no regresó serie y folio");
+    const mapa = new Map<string, string>();
+    for (const f of (sets[1] ?? []) as { ref_logo?: string; cve_logotipo?: string }[])
+      if (f.ref_logo && f.cve_logotipo) mapa.set(f.ref_logo.trim(), f.cve_logotipo.trim());
+    return { serie: c.seriePedido.trim(), folio: Number(c.foliopedido), mapa };
+  }
+}
+
+/* ── El envío ───────────────────────────────────────────────────────────── */
+
+export const rutaRegistroPedidosPv = () =>
+  join(
+    process.env["ProgramData"]?.trim() || process.env["PROGRAMDATA"]?.trim() || "C:\\ProgramData",
+    "unitam-bridge",
+    "pedidos-pv.jsonl",
+  );
+
+export interface OpcionesEnvio {
+  acceso: AccesoPedidoPv;
+  imagen: () => ConfigImagen;
+  fetch?: typeof fetch;
+  /** null = sin archivo (pruebas). */
+  registro?: string | null;
+  sql?: ConfigSql | null;
+}
+
+export interface EnvioPedidoPv {
+  manejar(crudo: unknown): Promise<SalidaPedidoPv>;
+}
+
+export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
+  const registro = op.registro === undefined ? rutaRegistroPedidosPv() : op.registro;
+  const hechos = new Map<string, Extract<RespuestaPedidoPv, { ok: true }>>();
+  const enVuelo = new Map<string, Promise<SalidaPedidoPv>>();
+
+  /* Lo ya levantado sobrevive a un reinicio del bridge. */
+  if (registro && existsSync(registro))
+    for (const linea of readFileSync(registro, "utf8").split(/\r?\n/)) {
+      try {
+        const e = JSON.parse(linea) as { idempotencia?: string; resultado?: unknown };
+        const r = e.resultado as Extract<RespuestaPedidoPv, { ok: true }> | undefined;
+        if (e.idempotencia && r?.ok) hechos.set(e.idempotencia, r);
+      } catch {
+        /* línea vacía o rota: se ignora */
+      }
+    }
+
+  const anotar = (entrada: Record<string, unknown>) => {
+    if (!registro) return;
+    try {
+      mkdirSync(dirname(registro), { recursive: true });
+      appendFileSync(registro, JSON.stringify({ al: new Date().toISOString(), ...entrada }) + "\n");
+    } catch (e) {
+      console.error(`[bridge] no se pudo anotar pedidos-pv.jsonl: ${String(e)}`);
+    }
+  };
+
+  async function enviar(c: CuerpoPedidoPv): Promise<SalidaPedidoPv> {
+    const j = c.json;
+    const suc = validarSucursal(j);
+    if (suc) return suc;
+
+    const precios = await op.acceso.precios(preciosQueHacenFalta(j));
+    const dif = diferenciasDeMontos(j, precios);
+    if (dif.length)
+      return falla(
+        422,
+        "montos",
+        "Los montos del pedido no cuadran con las listas de precios del ERP; no se mandó nada.",
+        dif,
+      );
+
+    const refs = new Set(j.logotipos.map((l) => l.ref_logo));
+    const conImagen = new Set(c.imagenes.map((i) => i.ref_logo).filter((r) => refs.has(r)));
+    /* FechaImagen sólo si de verdad viaja el JPG (v3 del SP). */
+    const json = {
+      ...j,
+      logotipos: j.logotipos.map((l) => ({ ...l, tieneImagen: conImagen.has(l.ref_logo) ? 1 : 0 })),
+    };
+
+    let r: ResultadoSp;
+    try {
+      r = await op.acceso.ejecutar(JSON.stringify(json));
+    } catch (e) {
+      const msg = sanearMensaje(e instanceof Error ? e.message : String(e), op.sql ?? null);
+      anotar({ idempotencia: c.idempotencia, error: msg });
+      return falla(502, "sql", `El ERP no aceptó el pedido: ${msg}`);
+    }
+
+    const cfgImg = op.imagen();
+    const logos: LogoEnviado[] = [];
+    for (const l of j.logotipos) {
+      const cve = r.mapa.get(l.ref_logo);
+      if (!cve) continue;
+      const img = c.imagenes.find((i) => i.ref_logo === l.ref_logo);
+      if (!img) {
+        logos.push({ ref_logo: l.ref_logo, cve_logo: cve, imagen: "sin-imagen" });
+        continue;
+      }
+      /* Subida real sólo a PRUEBAS, aunque la configuración diga otra cosa. */
+      const config = {
+        ...cfgImg,
+        simular:
+          cfgImg.simular || j.general.cve_sucursal.trim().toUpperCase() !== SUCURSAL_DE_ENVIO,
+      };
+      try {
+        const s = await subirImagenDeLogotipo(
+          { cve_sucursal: SUCURSAL_DE_ENVIO, cve_logo: cve, jpg: img.jpg },
+          config,
+          op.fetch,
+        );
+        logos.push({
+          ref_logo: l.ref_logo,
+          cve_logo: cve,
+          imagen: s.simulado ? "simulada" : "subida",
+          ...(s.simulado ? { detalle: "ERP_LOGOTIPOS_SIMULAR no está en 0" } : {}),
+        });
+      } catch (e) {
+        logos.push({
+          ref_logo: l.ref_logo,
+          cve_logo: cve,
+          imagen: "error",
+          detalle: e instanceof Error ? e.message : String(e),
+        });
+      }
+    }
+
+    const resultado: Extract<RespuestaPedidoPv, { ok: true }> = {
+      ok: true,
+      repetido: false,
+      serie: r.serie,
+      folio: r.folio,
+      folioLargo: String(r.folio).padStart(15, "0"),
+      logos,
+    };
+    hechos.set(c.idempotencia, resultado);
+    anotar({
+      idempotencia: c.idempotencia,
+      cve_cte: j.general.cve_cte,
+      partidas: j.PedidoPartidas.length,
+      bordados: j.Pedlogos.length,
+      total: j.pedidoEnc.total,
+      resultado,
+    });
+    return { status: 200, cuerpo: resultado };
+  }
+
+  return {
+    async manejar(crudo) {
+      const f = validarForma(crudo);
+      if (!f.ok) return f.salida;
+      const c = f.datos;
+      const ya = hechos.get(c.idempotencia);
+      if (ya) return { status: 200, cuerpo: { ...ya, repetido: true } };
+      const vuelo = enVuelo.get(c.idempotencia);
+      if (vuelo) return vuelo;
+      const p = enviar(c).finally(() => enVuelo.delete(c.idempotencia));
+      enVuelo.set(c.idempotencia, p);
+      return p;
+    },
+  };
+}

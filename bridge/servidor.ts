@@ -9,6 +9,13 @@ import { cargarEnvLocal, leerConfig, sanearMensaje, type ConfigBridge } from "./
 import { crearServicio, type Salida, type Servicio } from "./servicio";
 import { EjecutorSimulado } from "./simulado";
 import { EjecutorSql } from "./sql";
+import { configImagen } from "./logotipos-imagen";
+import {
+  AccesoPedidoPvSql,
+  crearEnvioPedidoPv,
+  TOPE_CUERPO_PEDIDO,
+  type EnvioPedidoPv,
+} from "./pedido-pv";
 
 /* EL BRIDGE DEL ERP (v41 · 7-A) · servicio HTTP de SOLO LECTURA.
  *
@@ -20,7 +27,8 @@ import { EjecutorSql } from "./sql";
  * `/erp/*` viejos también exigen llave; ERP_BRIDGE_LEGADO_SIN_LLAVE=1 los
  * deja abiertos durante la migración (interruptor temporal, apagado por omisión).
  *
- * Rutas viejas (GET, salvo POST /erp/autorizar-flete): /erp/health, /erp/clientes?q=, /erp/cliente/:clave, /erp/sucursales,
+ * Rutas viejas (GET, salvo POST /erp/autorizar-flete y POST /erp/pedido-pv —la única que
+ * ESCRIBE en el ERP: Usp_InsPedidoPv sólo a PRUEBAS, bridge/pedido-pv.ts—): /erp/health, /erp/clientes?q=, /erp/cliente/:clave, /erp/sucursales,
  * /erp/productos, /erp/familias, /erp/articulo/:sku, /erp/reglas/mangas?sku=, /erp/tipos-prenda,
  * /erp/tipo-prenda/:sku, /erp/vistas?clase=&idTipoPrenda=…, /erp/posiciones?vista=…,
  * /erp/cliente/:clave/pedidos?n=5, /erp/pedido/:serie/:folio (v45, historial).
@@ -52,6 +60,8 @@ export interface OpcionesServidor {
   legadoSinLlave?: boolean;
   /** Archivo JSONL de la bitácora de la API v1 (null = sin bitácora). */
   bitacora?: string | null;
+  /** POST /erp/pedido-pv (null/ausente = 503: sin SQL o en simulado). */
+  pedidoPv?: EnvioPedidoPv | null;
 }
 
 export function crearServidor(
@@ -174,6 +184,68 @@ export function crearServidor(
         });
         return;
       }
+    }
+    /* EL PEDIDO AL PUNTO DE VENTA: la única escritura (bridge/pedido-pv.ts). */
+    if (req.method === "POST" && (req.url ?? "").replace(/\/+$/, "") === "/erp/pedido-pv") {
+      const envio = op.pedidoPv;
+      if (!envio) {
+        enviar({
+          status: 503,
+          cuerpo: {
+            ok: false,
+            error: { tipo: "sql", mensaje: "El bridge no tiene conexión de escritura al ERP" },
+          },
+          aviso: null,
+        });
+        return;
+      }
+      const partes: Buffer[] = [];
+      let largo = 0;
+      let excedido = false;
+      req.on("data", (c: Buffer) => {
+        largo += c.length;
+        if (largo > TOPE_CUERPO_PEDIDO) excedido = true;
+        else partes.push(c);
+      });
+      req.on("end", () => {
+        const inicioPv = Date.now();
+        if (excedido) {
+          enviar({
+            status: 413,
+            cuerpo: {
+              ok: false,
+              error: { tipo: "validacion", mensaje: "El pedido con sus imágenes pesa demasiado" },
+            },
+            aviso: null,
+          });
+          return;
+        }
+        let crudo: unknown = null;
+        try {
+          crudo = JSON.parse(Buffer.concat(partes).toString("utf8"));
+        } catch {
+          /* null → 400 de forma */
+        }
+        envio.manejar(crudo).then(
+          (s) => {
+            console.log(`[bridge] POST /erp/pedido-pv ${s.status} ${Date.now() - inicioPv} ms`);
+            enviar({ status: s.status, cuerpo: s.cuerpo, aviso: null });
+          },
+          (e: unknown) => {
+            const msg = sanearMensaje(e instanceof Error ? e.message : String(e), cfg.sql);
+            console.error(`[bridge] POST /erp/pedido-pv: ${msg}`);
+            enviar({
+              status: 502,
+              cuerpo: {
+                ok: false,
+                error: { tipo: "sql", mensaje: `No se pudo hablar con el ERP: ${msg}` },
+              },
+              aviso: null,
+            });
+          },
+        );
+      });
+      return;
     }
     /* Única excepción al «solo GET»: la contraseña no viaja en la URL (queda
      * en logs e historial). No escribe en el ERP: sólo lee y compara. */
@@ -307,15 +379,23 @@ async function main() {
   );
   if (legadoSinLlave)
     console.warn("[bridge] AVISO: /erp/* sin llave (ERP_BRIDGE_LEGADO_SIN_LLAVE=1, temporal)");
-  crearServidor(servicio, cfg, undefined, { simulado: cfg.simulado, legadoSinLlave }).listen(
-    cfg.puerto,
-    cfg.host,
-    () => {
-      console.log(
-        `[bridge] escuchando en http://${cfg.host}:${cfg.puerto} · ${cfg.simulado ? "MODO SIMULADO (datos de ejemplo)" : "ERP en vivo, solo lectura"}`,
-      );
-    },
-  );
+  const pedidoPv =
+    cfg.simulado || !cfg.sql
+      ? null
+      : crearEnvioPedidoPv({
+          acceso: new AccesoPedidoPvSql(cfg.sql),
+          imagen: () => configImagen(process.env, cfg.simulado),
+          sql: cfg.sql,
+        });
+  crearServidor(servicio, cfg, undefined, {
+    simulado: cfg.simulado,
+    legadoSinLlave,
+    pedidoPv,
+  }).listen(cfg.puerto, cfg.host, () => {
+    console.log(
+      `[bridge] escuchando en http://${cfg.host}:${cfg.puerto} · ${cfg.simulado ? "MODO SIMULADO (datos de ejemplo)" : "ERP en vivo, solo lectura"}`,
+    );
+  });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
