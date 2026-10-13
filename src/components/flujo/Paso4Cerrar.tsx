@@ -1,3 +1,4 @@
+import { TelasDeMuestra } from "./cierre/TelasDeMuestra";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FileText, Pencil } from "lucide-react";
 import { Escena, Espera, Pregunta } from "@/components/tela";
@@ -549,6 +550,9 @@ export function Paso4Cerrar({
                 {/* v40 · La partida propia de digitalizaciones: las que cobran y las
                  * que solo se avisan, con el motivo del motor. */}
                 <PartidaDigitalizaciones cargos={cargosDigi} />
+                {/* Las telas de muestra de los logotipos nuevos, juntas y al final
+                 * del resumen (Diego, 2026-10-13). */}
+                <TelasDeMuestra />
                 {renglonesSinVerificar > 0 && (
                   <p className="cierre-tela__aviso mt-3">
                     <span className="font-bold">Existencia sin verificar.</span> No hay conexión con

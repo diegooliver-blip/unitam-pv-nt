@@ -11,7 +11,7 @@ import type {
   Seccion,
   TipoDePendiente,
 } from "@/lib/erp/pedido-pv/tipos";
-import { parValido } from "@/lib/erp/telas-de-muestra";
+import { pideTelaDeMuestra, validarTelaDeMuestra } from "@/lib/erp/telas-de-muestra";
 import { NOMBRE_TAMANO_ERP } from "@/lib/logo-alta";
 import { derivarTamano } from "@/lib/logo-compilador";
 import { TECNICA_GORRA } from "@/lib/posiciones-de-la-prenda";
@@ -234,12 +234,16 @@ function logotipo(
   if (alta.tela) {
     const c = alta.tela.cve_tipotela.trim();
     const art = alta.tela.art.trim();
-    if (!parValido(alta.tipo, art, c))
-      pend(
-        "cve_tipotela",
-        `El par tela «${c}» + artículo «${art}» no está en las telas de muestra del tipo ${alta.tipo}.`,
-        "captura",
-      );
+    /* Las reglas del NT por tipo de bordado (telas-de-muestra.ts): par del
+     * catálogo, largo, y en el impreso los colores y las tintas non woven. */
+    const v = validarTelaDeMuestra(
+      alta.tipo,
+      { cve_tipotela: c, art },
+      { hilos: alta.hilos.map((h) => cveColorDelErp(h.clave) ?? h.clave) },
+    );
+    if (!pideTelaDeMuestra(alta.tipo)) {
+      /* Pin: sin tela (AccionesLogotipos.cs:981-985). */
+    } else if (!v.ok) pend("cve_tipotela", `${v.motivo} (${v.regla})`, "captura");
     else if (c.length > LARGOS_PV.cve_tipotela || art.length > LARGOS_PV.ITEMNMBR)
       pend("cve_tipotela", "La tela o el artículo pasan del largo de su columna.");
     else {

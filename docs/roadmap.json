@@ -244,6 +244,12 @@
       "nombre": "Calidad e infraestructura",
       "funciones": [
         {
+          "id": "telas-de-muestra",
+          "titulo": "Tela de muestra: reglas del NT por tipo de bordado y sección al final del resumen",
+          "estado": "hecho",
+          "fecha": "2026-10-13"
+        },
+        {
           "id": "premium-cuatro-vistas",
           "titulo": "Premium: la foto del resumen abre las 4 vistas con los logotipos",
           "estado": "hecho",
@@ -408,6 +414,10 @@
     {
       "fecha": "2026-10-13T16:00:00-06:00",
       "texto": "4 vistas con logotipos desde el resumen del pedido."
+    },
+    {
+      "fecha": "2026-10-13T18:00:00-06:00",
+      "texto": "Reglas de tela de muestra por tipo y sección Telas de muestra."
     }
   ]
 }

@@ -24,12 +24,16 @@ export function DatosDelAltaNt({
   prenda,
   nombreSugerido,
   onCambio,
+  conTela = true,
 }: {
   eleccion: Eleccion;
   tipoLogo: number;
   prenda: { sku: string; color?: string };
   nombreSugerido: string;
   onCambio: (parche: Partial<Eleccion>) => void;
+  /** En el cierre la tela se elige al final, en «Telas de muestra»
+   *  (`TelasDeMuestra.tsx`, 2026-10-13): aquí sólo la descripción. */
+  conTela?: boolean;
 }) {
   const sugeridaDesc = descripcionSugerida(nombreSugerido);
   useEffect(() => {
@@ -86,51 +90,64 @@ export function DatosDelAltaNt({
           className="mt-1 min-h-11 w-full rounded-xl border border-border bg-card px-3 text-[13px] font-normal text-foreground"
         />
       </label>
-      <div>
-        <p className="text-[12px] font-bold text-foreground">
-          Tela de muestra{" "}
-          {porConfirmar && (
-            <span className="font-normal text-muted-foreground" data-testid="tela-sugerida">
-              · sugerida — confirma ({sugerencia!.motivo})
-            </span>
-          )}
-          {!elegida && !sugerencia && (
-            <span className="font-normal text-muted-foreground">· elige una</span>
-          )}
-        </p>
-        <input
-          data-testid="buscar-tela-de-muestra"
-          value={busca}
-          onChange={(ev) => setBusca(ev.target.value)}
-          placeholder={`Buscar entre ${telas.length} telas`}
-          className="mt-1 min-h-11 w-full rounded-xl border border-border bg-card px-3 text-[13px] text-foreground"
-        />
-        <div className="mt-1 flex gap-2">
-          <select
-            data-testid="tela-de-muestra"
-            value={valor}
-            onChange={(ev) => elegir(ev.target.value)}
-            className="min-h-11 min-w-0 flex-1 rounded-xl border border-border bg-card px-2 text-[13px] text-foreground"
+      {!conTela ? (
+        <p className="text-[12px] text-muted-foreground" data-testid="tela-al-final">
+          La tela de muestra se elige al final, en{" "}
+          <a
+            href="#telas-de-muestra"
+            className="font-semibold text-azure underline-offset-2 hover:underline"
           >
-            {!valor && <option value="">Elige la tela de muestra</option>}
-            {opciones.map((t) => (
-              <option key={`${t.clave}|${t.art}`} value={`${t.clave}|${t.art}`}>
-                {nombreDeTelaDeMuestra(t)} · {t.descripcion} ({t.art})
-              </option>
-            ))}
-          </select>
-          {porConfirmar && (
-            <button
-              type="button"
-              data-testid="confirmar-tela"
-              onClick={() => elegir(valor)}
-              className="touch press min-h-11 rounded-xl border border-border bg-card px-3 text-[13px] font-bold text-foreground"
+            Telas de muestra
+          </a>
+          .
+        </p>
+      ) : (
+        <div>
+          <p className="text-[12px] font-bold text-foreground">
+            Tela de muestra{" "}
+            {porConfirmar && (
+              <span className="font-normal text-muted-foreground" data-testid="tela-sugerida">
+                · sugerida — confirma ({sugerencia!.motivo})
+              </span>
+            )}
+            {!elegida && !sugerencia && (
+              <span className="font-normal text-muted-foreground">· elige una</span>
+            )}
+          </p>
+          <input
+            data-testid="buscar-tela-de-muestra"
+            value={busca}
+            onChange={(ev) => setBusca(ev.target.value)}
+            placeholder={`Buscar entre ${telas.length} telas`}
+            className="mt-1 min-h-11 w-full rounded-xl border border-border bg-card px-3 text-[13px] text-foreground"
+          />
+          <div className="mt-1 flex gap-2">
+            <select
+              data-testid="tela-de-muestra"
+              value={valor}
+              onChange={(ev) => elegir(ev.target.value)}
+              className="min-h-11 min-w-0 flex-1 rounded-xl border border-border bg-card px-2 text-[13px] text-foreground"
             >
-              Confirmar
-            </button>
-          )}
+              {!valor && <option value="">Elige la tela de muestra</option>}
+              {opciones.map((t) => (
+                <option key={`${t.clave}|${t.art}`} value={`${t.clave}|${t.art}`}>
+                  {nombreDeTelaDeMuestra(t)} · {t.descripcion} ({t.art})
+                </option>
+              ))}
+            </select>
+            {porConfirmar && (
+              <button
+                type="button"
+                data-testid="confirmar-tela"
+                onClick={() => elegir(valor)}
+                className="touch press min-h-11 rounded-xl border border-border bg-card px-3 text-[13px] font-bold text-foreground"
+              >
+                Confirmar
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

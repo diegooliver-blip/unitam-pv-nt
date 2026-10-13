@@ -450,7 +450,6 @@ export const PedidoDelErp = z.object({
 });
 export type PedidoDelErp = z.infer<typeof PedidoDelErp>;
 
-
 /** La envoltura de toda respuesta: los datos y de dónde salieron. */
 export function respuesta<T extends z.ZodTypeAny>(datos: T) {
   return z.object({

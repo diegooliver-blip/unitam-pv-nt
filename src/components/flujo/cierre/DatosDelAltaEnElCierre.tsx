@@ -9,6 +9,7 @@ import {
   type LogoNuevoDelPedido,
 } from "@/lib/erp/plan-json";
 import { DatosDelAltaNt } from "../paso3/DatosDelAltaNt";
+import { TarjetaDeTela } from "./TelasDeMuestra";
 
 /* LO QUE EL NT PIDE DE UN LOGOTIPO NUEVO, CAPTURABLE EN EL CIERRE (Diego,
  * 2026-10-08: no encontraba los campos, que sólo se veían en el sub-paso
@@ -63,10 +64,15 @@ export function DatosDelAltaEnElCierre({
   numero,
   logo,
   faltas,
+  tela = "tarjeta",
 }: {
   numero: number;
   logo: LogoNuevoDelPedido;
   faltas: readonly FaltaDelAlta[];
+  /** «tarjeta»: la tela se elige aquí mismo (hoja de «Simular envío»).
+   *  «aviso»: dentro de la prenda sólo se dice que va al final, en
+   *  «Telas de muestra» (2026-10-13). */
+  tela?: "tarjeta" | "aviso";
 }) {
   const { encabezado, partidas, setEleccion } = usePedido();
   const { partida, eleccion: e, llave } = logo;
@@ -112,7 +118,13 @@ export function DatosDelAltaEnElCierre({
           prenda={{ sku: partida.modelo || partida.renglones[0]?.sku || "", color: partida.color }}
           nombreSugerido={encabezado.cliente}
           onCambio={guardar}
+          conTela={false}
         />
+      )}
+      {e.arte && tela === "tarjeta" && faltas.includes("tela") && (
+        <ul className="mt-2">
+          <TarjetaDeTela logo={logo} numero={numero} />
+        </ul>
       )}
     </li>
   );
@@ -152,6 +164,7 @@ export function DatosDelAltaDeLaPartida({ partida }: { partida: Partida }) {
             numero={numero}
             logo={{ ...l, partida }}
             faltas={faltas}
+            tela="aviso"
           />
         ))}
       </ul>

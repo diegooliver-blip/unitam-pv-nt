@@ -1,6 +1,6 @@
 import telaPorSku from "@/../datos-reales/derivados/erp-tela-por-sku.json";
 import { clasificacionDePrenda } from "@/lib/clasificacion-de-prenda";
-import { telasDelTipo, type TelaDeMuestra } from "@/lib/erp/telas-de-muestra";
+import { telasDelTipo, telasPermitidas, type TelaDeMuestra } from "@/lib/erp/telas-de-muestra";
 
 /* SUGERENCIA DE LA TELA DE MUESTRA DEL ALTA (Diego, 2026-10-08).
  *
@@ -73,8 +73,11 @@ const porArt = (a: TelaDeMuestra, b: TelaDeMuestra) =>
 export function sugerirTelaDeMuestra(
   idTipoLogo: number,
   prenda: { sku: string; color?: string; genero?: string },
+  /** cve_color de los hilos/tintas: en el impreso descartan las telas que el
+   *  NT no dejaría escoger (`telasPermitidas`, 2026-10-13). */
+  hilos?: readonly string[],
 ): Sugerencia | null {
-  const lista = [...telasDelTipo(idTipoLogo)].sort(porArt);
+  const lista = [...telasPermitidas(idTipoLogo, hilos ? { hilos } : undefined)].sort(porArt);
   if (!lista.length || !prenda.sku.trim()) return null;
   const c = clasificacionDePrenda(prenda);
   const modelo = prenda.sku.trim().toUpperCase().slice(0, 13);

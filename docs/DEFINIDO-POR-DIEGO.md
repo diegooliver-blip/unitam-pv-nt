@@ -632,3 +632,16 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   `src/components/flujo/cierre/CuatroVistasDeLaPrenda.tsx`; e2e `v48-cuatro-vistas.spec.ts`.
   **Sólo se ve**: estas composiciones no se guardan ni se mandan; al punto de venta sólo viaja la
   imagen del logotipo elegido.
+- **2026-10-13 · Tela de muestra: reglas del NT por tipo de bordado y elección al final del resumen.**
+  - **Reglas** (`validarTelaDeMuestra` / `telasPermitidas` en `src/lib/erp/telas-de-muestra.ts`, citas en
+    `conocimiento/logotipo/08-tela-de-muestra.md`, eval `reglas-telas-de-muestra.ts`): Pin no lleva tela;
+    todos los demás la exigen, con clave de ≥ 13 caracteres y el par artículo+clave de la lista DE SU
+    TIPO (AccionesLogotipos.cs:1399-1410, :1755-1772); Impreso: tela DRY hasta 5 colores con blanco / 4
+    sin blanco, otra tela 6 / 5 (:1579-1595), y las tintas NON WOVEN B4/B5 sólo con sus 3 telas y
+    viceversa (:1462-1480, :1599-1606); Vinil pide tela aunque no lleve hilos. Todo bloquea, como en el
+    NT. El catálogo local coincide con el SP vivo (1 689 pares). El Pin ya no queda pendiente de tela.
+  - **Pantalla**: la tela se elige en una sección «Telas de muestra» al final del resumen «Pedido»
+    (`TelasDeMuestra.tsx`), una tarjeta por logotipo nuevo con su tela y estado, botón azul «Confirmar
+    tela», «Usar esta tela para todas» (sólo donde las reglas la aceptan; dice dónde no) y «Cambiar
+    tela» con buscador de las telas permitidas. La sugerida no viaja hasta confirmarla. Dentro de cada
+    prenda queda la descripción del logotipo y un enlace a la sección.

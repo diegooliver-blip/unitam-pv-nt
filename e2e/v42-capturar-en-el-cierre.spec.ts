@@ -54,6 +54,13 @@ test("logo nuevo: descripción y tela de muestra se capturan en el cierre", asyn
   const enLaPrenda = page.getByTestId("altas-por-capturar-en-la-prenda").first();
   await expect(enLaPrenda).toBeVisible();
   await expect(enLaPrenda.getByTestId("descripcion-del-logotipo")).toHaveValue("CLIENTE DE PRUEBA");
+  /* La tela ya no se elige dentro de la prenda: va al final, en «Telas de
+   * muestra» (2026-10-13), con su tarjeta por logotipo. */
+  await expect(enLaPrenda.getByTestId("tela-al-final")).toBeVisible();
+  const telas = page.getByTestId("telas-de-muestra");
+  await expect(telas).toBeVisible();
+  await expect(telas.getByTestId("tela-de-muestra-tarjeta")).toHaveCount(1);
+  await expect(telas.getByTestId("cambiar-tela")).toBeVisible();
 
   await page.getByTestId("simular-punto-de-venta").click();
   const plan = page.getByTestId("plan-punto-de-venta");
@@ -71,13 +78,15 @@ test("logo nuevo: descripción y tela de muestra se capturan en el cierre", asyn
   const confirmar = alta.getByTestId("confirmar-tela");
   if (await confirmar.isVisible()) await confirmar.click();
   else {
-    const sel = alta.getByTestId("tela-de-muestra");
-    const opcion = await sel.locator("option:not([value=''])").first().getAttribute("value");
-    expect(opcion).toBeTruthy();
-    await sel.selectOption(opcion!);
+    await alta.getByTestId("cambiar-tela").click();
+    await alta.getByTestId("opcion-de-tela").first().click();
   }
 
-  /* El plan se recalcula: ya no queda nada del alta por capturar. */
+  /* El plan se recalcula: ya no queda nada del alta por capturar, y la
+   * tarjeta del resumen dice «Confirmada». */
+  await expect(
+    page.getByTestId("telas-de-muestra").getByTestId("tela-de-muestra-tarjeta"),
+  ).toHaveAttribute("data-estado", "confirmada");
   await expect(plan.getByTestId("alta-por-capturar")).toHaveCount(0);
   if ((await captura.count()) > 0) {
     await expect(captura).not.toContainText(/pvcatlogotipos|tela|descripci/i);

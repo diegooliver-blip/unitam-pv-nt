@@ -30,7 +30,12 @@ import {
 import { AGENTE_FIJO, SUCURSAL_DEL_ENVIO, USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
 import { faltaDeCodigoDigit } from "@/lib/erp/codigo-digit";
 import { faltaDeContacto } from "@/lib/erp/contacto-del-alta";
-import { telasDeLaPrenda, telasDelTipo, TIPO_LOGO_SIN_ARTICULO } from "@/lib/erp/telas-de-muestra";
+import {
+  telasDeLaPrenda,
+  telasDelTipo,
+  TIPO_LOGO_SIN_ARTICULO,
+  validarTelaDeMuestra,
+} from "@/lib/erp/telas-de-muestra";
 
 /* EL ÚNICO ARMADOR DEL ALTA · lo usan /logotipo y el cierre del pedido.
  *
@@ -98,6 +103,23 @@ export type EntradaDelAlta = {
  *  humana, así que va PENDIENTE con candidatos —la tela de la propia prenda del
  *  pedido cuando está en la lista—. Pin (6) no pide artículo
  *  (AccionesLogotipos.cs:1755-1775). */
+/** La tela que eligió la cajera, pasada por las reglas del NT del tipo de
+ *  logotipo (`validarTelaDeMuestra`). Si no pasa, vuelve a pendiente con el
+ *  motivo: nunca viaja una tela que el NT rechazaría. */
+function telaConfirmada(
+  tipo: TipoLogotipo,
+  tela: { cve_tipotela: string; art: string },
+  hilos: readonly Hilo[],
+): { cve_tipotela: Campo<string>; art: Campo<string> } {
+  if (tipo === TIPO_LOGO_SIN_ARTICULO) return { cve_tipotela: conValor(""), art: conValor("") };
+  const v = validarTelaDeMuestra(tipo, tela, {
+    hilos: hilos.map((h) => cveColorDelErp(h.clave) ?? h.clave),
+  });
+  if (v.ok) return { cve_tipotela: conValor(tela.cve_tipotela), art: conValor(tela.art) };
+  const motivo = `${v.motivo} (${v.regla})`;
+  return { cve_tipotela: pendiente(motivo, tela.cve_tipotela), art: pendiente(motivo, tela.art) };
+}
+
 export function telaDelAlta(
   tipo: TipoLogotipo,
   modelo: string,
@@ -111,6 +133,8 @@ export function telaDelAlta(
           `Elección humana: el NT pide el artículo de la tela de muestra de entre ${todas.length} del tipo de logotipo ${tipo} (Spu_SolLogObtineTelaMuestra; el par art+clave se valida, AccionesLogotipos.cs:1755-1775).${propias.length ? ` Candidato: la prenda del pedido (${propias.length} tela(s) con ese artículo).` : " La prenda del pedido no está en la lista."}`,
           propias[0]?.art,
         );
+  /* Pin no lleva tela: el NT deshabilita el campo (AccionesLogotipos.cs:981-985). */
+  if (tipo === TIPO_LOGO_SIN_ARTICULO) return { cve_tipotela: conValor(""), art };
   const cve_tipotela: Campo<string> = todas.length
     ? pendiente(
         `Elección humana: tela de muestra (pvuTipoTela.Cve_tela) de entre ${todas.length} del tipo de logotipo ${tipo}; se elige junto con el artículo.`,
@@ -278,7 +302,7 @@ export function armarAltaDelLogotipo(e: EntradaDelAlta): AltaDeLogotipoNT {
     alto: conValor(medida ? cmDelErp(e.altoCm!) : ""),
     /* La tela que la cajera CONFIRMÓ (paso 3 o /logotipo) ya no es pendiente. */
     ...(e.tela
-      ? { cve_tipotela: conValor(e.tela.cve_tipotela), art: conValor(e.tela.art) }
+      ? telaConfirmada(e.tipo, e.tela, e.hilos)
       : telaDelAlta(e.tipo, e.modeloDeLaPrenda ?? "")),
     num_hilos: conValor(String(e.hilos.length)),
     qgenera: qgeneraDe(),
