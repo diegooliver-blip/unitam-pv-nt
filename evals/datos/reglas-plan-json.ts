@@ -1,3 +1,4 @@
+import { aLlavesDelSp } from "@/lib/erp/pedido-pv/llaves-del-sp";
 import { planDelEnvio, textoJsonDelPlan } from "@/lib/erp/plan-json";
 import { entradaDelPlan } from "./fixture-plan-al-nt";
 
@@ -23,7 +24,12 @@ try {
   comprobar("el texto es JSON válido", false, String(e));
 }
 comprobar("el texto es JSON válido", leido !== null);
-comprobar("ida y vuelta sin pérdida", JSON.stringify(leido) === JSON.stringify(plan));
+/* El texto que se copia lleva las llaves del SP vivo (camelCase, 2026-10-13). */
+comprobar(
+  "ida y vuelta sin pérdida (json con las llaves del SP vivo)",
+  JSON.stringify(leido) ===
+    JSON.stringify({ ...plan, envio: { ...plan.envio, json: aLlavesDelSp(plan.envio.json) } }),
+);
 comprobar(
   "orden 1..n",
   plan.transacciones.every((t, i) => t.orden === i + 1),
