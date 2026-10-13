@@ -63,8 +63,10 @@ export const CASOS: Caso[] = [
   { familia: "catalogo", dice: "filipina de chef", espera: "opciones" },
   { familia: "catalogo", dice: "batas blancas de hospital", espera: "opciones" },
   { familia: "catalogo", dice: "gorras negras", espera: "opciones" },
-  { familia: "catalogo", dice: "pantalones de gabardina", espera: "opciones" },
-  { familia: "catalogo", dice: "bermudas caqui", espera: "opciones" },
+  /* Pantalón y bermuda no tienen ni una foto: escondidos (Diego, 2026-10-13).
+   * RENO lo dice en vez de ofrecer prendas que no se ven. */
+  { familia: "catalogo", dice: "pantalones de gabardina", espera: null, dice_que: "escondidos" },
+  { familia: "catalogo", dice: "bermudas caqui", espera: null, dice_que: "escondidos" },
   { familia: "catalogo", dice: "chamarra azul marino", espera: "opciones" },
   { familia: "catalogo", dice: "overol para taller", espera: "opciones" },
   { familia: "catalogo", dice: "una blusa blanca de dama", espera: "opciones" },

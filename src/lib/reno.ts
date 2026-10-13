@@ -2,6 +2,7 @@ import { TALLAS } from "@/lib/datos-reales";
 import {
   NOMBRE_CLASE,
   PRENDAS,
+  seOfrece,
   precioPrenda,
   rangoPrenda,
   TIPOS_LOGO,
@@ -295,7 +296,7 @@ export function buscarPrendas(e: Extraido, lista: Lista, limite = 3): Prenda[] {
     return n;
   };
 
-  return PRENDAS.filter((p) => rangoPrenda(p.sku, lista))
+  return PRENDAS.filter((p) => seOfrece(p) && rangoPrenda(p.sku, lista))
     .map((p) => ({ p, n: puntos(p) }))
     .filter((x) => x.n >= 25)
     .sort((a, b) => b.n - a.n)
@@ -855,6 +856,19 @@ export function responder(texto: string, lista: Lista, ctx: Ctx): Respuesta {
           ? `Encontré esta ${desc}. ¿Es la que buscas?`
           : `Tengo ${cuantas} opciones de ${desc}. Toca la que quieras y te pido las tallas.`,
       accion: { tipo: "opciones", prendas: encontradas },
+    };
+  }
+
+  /* La familia existe pero ninguna prenda tiene foto todavía: está escondida
+   * (`seOfrece`, Diego 2026-10-13). Decirlo, para que no parezca que no hay. */
+  if (
+    e.clase &&
+    PRENDAS.some((x) => x.clase === e.clase) &&
+    !PRENDAS.some((x) => x.clase === e.clase && seOfrece(x))
+  ) {
+    return {
+      texto: `Los modelos de ${(NOMBRE_CLASE[e.clase] ?? "esa familia").toLowerCase()} están escondidos por ahora: todavía no tienen foto en el catálogo. Regresan en cuanto lleguen sus fotos.`,
+      chips: ["Polo blanca", "Camisa manga larga"],
     };
   }
 

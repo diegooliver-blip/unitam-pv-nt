@@ -259,6 +259,19 @@ export const PRENDAS: readonly Prenda[] = (() => {
   return out.sort((x, y) => grupo(x) - grupo(y) || x.descripcion.localeCompare(y.descripcion));
 })();
 
+/** SIN FOTO, ESCONDIDA (Diego, 2026-10-13: «deja esos SKUs sin foto como
+ *  escondidos; ya que tenga las otras fotos ya los integramos»).
+ *
+ *  Sólo se esconde lo que se OFRECE —catálogo de Prendas, buscador, sugerencias
+ *  de RENO, selector de color—. `PRENDAS` sigue entero: de ahí salen precios,
+ *  montos del servidor, «Comprar otra vez», la edición de un pedido y el envío
+ *  al ERP, y un pedido viejo con un modelo sin foto tiene que seguir cobrándose
+ *  igual. Cuando lleguen las fotos (`npm run fotos:generar` llena `FOTOS`), el
+ *  modelo reaparece solo; para volver a enseñarlas todas, `false` aquí.
+ *  Al 2026-10-13: 251 de 593 modelos sin foto, los 251 con precio (nada que borrar). */
+export const ESCONDER_SIN_FOTO = true;
+export const seOfrece = (p: Pick<Prenda, "foto">): boolean => !ESCONDER_SIN_FOTO || Boolean(p.foto);
+
 /** Precio real de una talla en una lista. `null` = no se vende en esa lista. */
 export function precioPrenda(sku: string, talla: string, lista: Lista): number | null {
   const a = articuloPorSku(sku) ?? articuloPorSku(sku.slice(0, 10));

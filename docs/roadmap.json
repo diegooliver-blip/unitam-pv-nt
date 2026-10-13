@@ -244,6 +244,13 @@
       "nombre": "Calidad e infraestructura",
       "funciones": [
         {
+          "id": "catalogo-sin-foto-escondido",
+          "titulo": "Modelos sin foto escondidos del catálogo (251 de 593)",
+          "estado": "hecho",
+          "fecha": "2026-10-13",
+          "detalle": "Pantalón, calzado y bermuda quedan sin modelos visibles hasta que lleguen fotos."
+        },
+        {
           "id": "posiciones-por-familia",
           "titulo": "«+posiciones» agrupado por familia (pecho, manga+puño, espalda)",
           "estado": "hecho",
@@ -387,6 +394,10 @@
     {
       "fecha": "2026-10-13T12:00:00-06:00",
       "texto": "+posiciones por familia; puño de la camisa recuperado."
+    },
+    {
+      "fecha": "2026-10-13T14:00:00-06:00",
+      "texto": "Sin foto = escondido (seOfrece); nada borrado."
     }
   ]
 }

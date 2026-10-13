@@ -14,10 +14,12 @@ import {
  * el camino correcto: agregar varias prendas sin salir del catálogo, abrir el
  * carrito, decidir cuáles llevan bordado, copiar el mismo a todas y pagar. */
 
+/* Tres familias CON foto: desde el 2026-10-13 lo que no tiene foto no se
+ * ofrece (`seOfrece`), y el pantalón todavía no tiene ninguna. */
 const PEDIDO = [
-  { sku: "CAVSML0F4301C", piezas: 1, nombre: /CAMISA DE VESTIR/i },
-  { sku: "BAHSMCCC4202D", piezas: 3, nombre: /BATA CORTA/i },
-  { sku: "PAISCR0A19", piezas: 3, nombre: /PANT C.RECTO/i },
+  { sku: "CACSMC0A2979C", piezas: 1, nombre: /CAMISA CASUAL/i },
+  { sku: "BAISTCBA6830U", piezas: 3, nombre: /BATA 3\/4/i },
+  { sku: "PLCSCR0A3715U", piezas: 3, nombre: /PLAY C\/RED/i },
 ] as const;
 
 const buscador = (page: Page) => page.getByPlaceholder(/Buscar: playera, polo/i);

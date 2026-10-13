@@ -57,7 +57,8 @@ negocio ya verificadas en producción, pero **no su código**.
   silencio. Los nombres vivos son `cotizable` + `motivoSinPrecio` (`catalogo-oficial.ts`):
   de las 593 prendas reales, **68 no se pueden cobrar y las 68 dicen por qué**, y
   `Paso2Prendas.tsx` las marca en pantalla. Los 251 modelos sin foto dejan el campo
-  **vacío**, nunca una imagen de relleno. Lo inventado va con `<MarcaDemo>` (cargo express,
+  **vacío**, nunca una imagen de relleno, y desde el 2026-10-13 **no se ofrecen** (`seOfrece` /
+  `ESCONDER_SIN_FOTO` en `catalogo-oficial.ts`); siguen en `PRENDAS` para cobrar y para el historial. Lo inventado va con `<MarcaDemo>` (cargo express,
   recorte de manga) y todo dato de negocio está censado en `procedencia.ts`.
   `reglas-placeholder-honesto.ts` fija el invariante.
   *Ojo con los nombres viejos:* `fotoEsGenerica` (17) y `esPrecioEstimado` (20) son de

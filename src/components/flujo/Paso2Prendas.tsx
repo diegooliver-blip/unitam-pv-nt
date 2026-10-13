@@ -18,6 +18,7 @@ import { fotoDe } from "@/lib/fotos";
 import {
   clasesConPrendas,
   PRENDAS,
+  seOfrece,
   rangoPrenda,
   type Lista,
   type Prenda,
@@ -94,7 +95,11 @@ export function Paso2Prendas({
   /* v41 · 7-E. Con `/erp/productos` vivo, los descontinuados del ERP salen
    * del catálogo y del buscador (`catalogo-vivo.ts`); sin ERP, PRENDAS tal cual. */
   const productosErp = useProductosDelErp().r?.datos ?? null;
-  const catalogo = useMemo(() => catalogoVivo(PRENDAS, productosErp), [productosErp]);
+  /* Sin foto no se ofrece por ahora (`seOfrece`, Diego 2026-10-13). */
+  const catalogo = useMemo(
+    () => catalogoVivo(PRENDAS, productosErp).filter(seOfrece),
+    [productosErp],
+  );
   /* Las familias se cuentan sobre el catálogo VIVO: con el ERP, sus modelos
    * entran a su clase real (`ITMCLSCD`) y el chip los encuentra. */
   const clases = useMemo(

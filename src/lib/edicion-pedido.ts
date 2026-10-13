@@ -1,7 +1,7 @@
 import { listasDelEncabezado } from "@/lib/erp/listas-del-cliente";
 import type { Eleccion, Partida, RenglonTalla } from "@/lib/calculo";
 import { bordadosDeRenglon } from "@/lib/calculo";
-import { PRENDAS, tallasDeModelo, type Prenda } from "@/lib/catalogo-oficial";
+import { PRENDAS, seOfrece, tallasDeModelo, type Prenda } from "@/lib/catalogo-oficial";
 import { puedeCortarLaManga } from "@/lib/erp/corte-de-manga";
 import { deAlmacen, disponibleDe, SIN_VERIFICAR } from "@/lib/existencia";
 import { precioOficialDe } from "@/lib/precio-de-partida";
@@ -36,7 +36,11 @@ export function variantesDelModelo(modelo: string): Prenda[] {
   const base = modeloBase(modelo);
   const todas = PRENDAS.filter((x) => x.cotizable && modeloBase(x.sku) === base);
   const conColor = todas.filter((x) => x.sku.length > 10);
-  return conColor.length > 0 ? conColor : todas;
+  const lista = conColor.length > 0 ? conColor : todas;
+  /* Los colores sin foto no se ofrecen (`seOfrece`); el que ya trae la
+   * partida se queda aunque no tenga foto: no se le cambia a nadie. */
+  const ofrecidos = lista.filter((x) => seOfrece(x) || x.sku === modelo);
+  return ofrecidos.length > 0 ? ofrecidos : lista;
 }
 
 /** Cómo se nombra una variante en el selector: su color, o la clave de color

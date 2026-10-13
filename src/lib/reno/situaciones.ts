@@ -2,6 +2,7 @@ import { LISTAS, formatoMXN, type Lista } from "@/lib/precios";
 import {
   NOMBRE_CLASE,
   PRENDAS,
+  seOfrece,
   precioPrenda,
   rangoPrenda,
   TIPOS_LOGO,
@@ -237,7 +238,7 @@ export const SITUACIONES: Situacion[] = [
         };
       }
       const [, clase, que] = g;
-      const cuantas = PRENDAS.filter((p) => p.clase === clase).length;
+      const cuantas = PRENDAS.filter((p) => p.clase === clase && seOfrece(p)).length;
       return {
         texto:
           `Para eso se llevan ${que}. Tengo ${cuantas} modelos de ${(NOMBRE_CLASE[clase] ?? clase).toLowerCase()} ` +

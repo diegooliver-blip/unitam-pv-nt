@@ -605,3 +605,12 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   enciende con una posición de SU región. Se corrigió además que en la camisa «Puño Izquierdo/Derecho»
   (sin la palabra «Manga») no caía en ninguna fila y sus 14 posiciones no se ofrecían. Vivo
   (`filasDelErp`, nombre de la región del ERP) y copia (`posicionesDelMapa`) agrupan igual.
+- **2026-10-13 · Lo que no tiene foto no se ofrece, por ahora.** Diego: «deja esos SKUs sin foto como
+  escondidos; ya que tenga las otras fotos ya los integramos». Revisado: 251 de 593 modelos sin foto y
+  **ninguno sin registros** (los 251 tienen precio en la Lista OFICIAL): nada se borró.
+  `ESCONDER_SIN_FOTO` / `seOfrece` (`src/lib/catalogo-oficial.ts`) los quita del catálogo de Prendas, del
+  buscador, de los chips de familia, de las sugerencias de RENO y del selector de color (el color que
+  ya trae una partida se queda). `PRENDAS` sigue entero: precios, montos del servidor, «Comprar otra
+  vez», edición y envío al ERP. Familias que se quedan sin nada: **pantalón (19), calzado (7) y bermuda
+  (3)**; RENO dice que están escondidas hasta que lleguen sus fotos. Un modelo reaparece solo en
+  cuanto `npm run fotos:generar` le encuentra foto.
