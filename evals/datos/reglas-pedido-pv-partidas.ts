@@ -326,8 +326,8 @@ comprobar(
 );
 const sinEx = seccionPartidas({ registro: reg, claves: { [llave]: "LN0042" } });
 comprobar(
-  "sin existencia conocida: cant_tienda y cant_almpt null + pendiente",
-  sinEx.datos.pvpedmod.every((r) => r.cant_tienda === null && r.cant_almpt === null) &&
+  "sin existencia conocida: nunca null — todo a ALM PT + aviso",
+  sinEx.datos.pvpedmod.every((r) => r.cant_tienda === 0 && r.cant_almpt === r.cantidad) &&
     sinEx.pendientes.some((p) => p.campo === "pvpedmod.cant_tienda"),
 );
 
@@ -344,9 +344,9 @@ comprobar(
 );
 const digit = s2.datos.pvpedmod.filter((r) => r.clave === PARTIDA_DIGIT.clave);
 comprobar(
-  "una partida DIGITALIZACION, cant_tienda y cant_almpt 0",
+  "una partida DIGITALIZACION, como el ERP: cant_tienda 1, cant_almpt 0",
   digit.length === 1 &&
-    digit[0]!.cant_tienda === 0 &&
+    digit[0]!.cant_tienda === 1 &&
     digit[0]!.cant_almpt === 0 &&
     digit[0]!.cantidad === 1,
   JSON.stringify(digit),

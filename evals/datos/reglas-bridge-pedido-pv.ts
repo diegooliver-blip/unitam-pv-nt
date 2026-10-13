@@ -5,6 +5,7 @@ import {
   llavePrecio,
   preciosQueHacenFalta,
   validarSucursal,
+  JsonPedidoPvZ,
   type AccesoPedidoPv,
   type JsonPedidoPv,
 } from "../../bridge/pedido-pv";
@@ -61,7 +62,7 @@ const base = (): JsonPedidoPv => ({
       iva: 22.0688,
       total: 137.93,
       cve_lp: "MENUDEO",
-      cant_tienda: 0,
+      cant_tienda: 1,
       cant_almpt: 0,
       num_part: "002",
     },
@@ -215,6 +216,20 @@ comprobar(
   err.status === 200 && err.cuerpo.ok && err.cuerpo.logos[0]?.imagen === "error",
   JSON.stringify(err.cuerpo),
 );
+
+/* cant_tienda / cant_almpt nunca null y suman la cantidad (Diego, 2026-10-13). */
+{
+  comprobar("el pedido base pasa la forma", JsonPedidoPvZ.safeParse(base()).success);
+  const conNull = base();
+  (conNull.PedidoPartidas[0] as { cant_tienda: number | null }).cant_tienda = null;
+  comprobar("cant_tienda null: no pasa la forma", !JsonPedidoPvZ.safeParse(conNull).success);
+  const noSuma = base();
+  noSuma.PedidoPartidas[0]!.cant_almpt = 1;
+  comprobar(
+    "tienda + ALM PT distinto de la cantidad: no pasa",
+    !JsonPedidoPvZ.safeParse(noSuma).success,
+  );
+}
 
 /* El PHP contesta 200 con un Warning cuando no guarda el archivo (PB409, 2026-10-13). */
 const avisoReal =

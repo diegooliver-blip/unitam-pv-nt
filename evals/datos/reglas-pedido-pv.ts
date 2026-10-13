@@ -286,8 +286,10 @@ console.log("\n— 2. El ERP no respondió la existencia —");
     { existencias: null, motivoSinExistencias: "el ERP no respondió (prueba)" },
   );
   comprobar(
-    "sin existencias: cant_tienda / cant_almpt null y pendiente del ERP",
-    r.json.PedidoPartidas.every((x) => x.cant_tienda === null && x.cant_almpt === null) &&
+    "sin existencias: nunca null — todo a ALM PT (cant_tienda 0) y aviso del ERP",
+    r.json.PedidoPartidas.filter((x) => x.clave !== "DIGITALIZACIO").every(
+      (x) => x.cant_tienda === 0 && x.cant_almpt === x.cantidad,
+    ) &&
       r.pendientes.some(
         (p) =>
           p.motivo === "el ERP no respondió (prueba)" && p.campo === "PedidoPartidas.cant_tienda",

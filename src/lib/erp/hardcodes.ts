@@ -99,3 +99,9 @@ export function esOverol(p: { clase?: string | null; sku?: string | null }): boo
 
 export const MOTIVO_OVEROL_SIN_CORTE =
   "Los overoles no admiten corte de manga (regla de UNITAM para el piloto).";
+
+/** `pvcatlogotipos.codigo_digit` de todo logotipo que da de alta la plataforma
+ *  (Diego, 2026-10-13: «hardcodea codigo_digit como N»). `Usp_InsPedidoPv` lo
+ *  lee como CHAR(1): las claves de digitalización del ERP (LG012A, LG013A…) no
+ *  caben ahí. */
+export const CODIGO_DIGIT_FIJO = "N";

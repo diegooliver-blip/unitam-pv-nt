@@ -614,3 +614,13 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   vez», edición y envío al ERP. Familias que se quedan sin nada: **pantalón (19), calzado (7) y bermuda
   (3)**; RENO dice que están escondidas hasta que lleguen sus fotos. Un modelo reaparece solo en
   cuanto `npm run fotos:generar` le encuentra foto.
+- **2026-10-13 · `cant_tienda` y `cant_almpt` nunca van en null; `codigo_digit` fijo en «N».** Diego:
+  «CANT_TIENDA es la venta de mostrador, CANT_ALMPT la de pedido; que no se pasen NULL. Hardcodea
+  codigo_digit como N».
+  - Sin existencia conocida del ERP, el renglón va completo a ALM PT (`cant_tienda` 0, `cant_almpt` =
+    cantidad) con aviso; con existencia, la regla del 2026-10-09 (con logotipo o cinta todo a ALM PT;
+    sin logotipo, de tienda lo que alcance). Siempre suman la cantidad.
+  - DIGITALIZACIO: `cant_tienda` 1, `cant_almpt` 0, como la guarda el ERP (113 831 partidas así).
+  - El bridge rechaza un renglón con null o que no sume la cantidad (400, antes del EXEC).
+  - `codigo_digit` = `CODIGO_DIGIT_FIJO` («N», `src/lib/erp/hardcodes.ts`) en todo logotipo nuevo; ya
+    no sale de `pvcatborimp_codigo` (LG012A…, que no cabe en el CHAR(1) del SP).

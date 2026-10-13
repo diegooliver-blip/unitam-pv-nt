@@ -109,8 +109,8 @@ export const PvpedmodZ = z.strictObject({
   preciou: numONull,
   cve_lp: texto,
   xsurtir: z.number().int().nonnegative(),
-  cant_tienda: z.number().int().nonnegative().nullable(),
-  cant_almpt: z.number().int().nonnegative().nullable(),
+  cant_tienda: z.number().int().nonnegative(),
+  cant_almpt: z.number().int().nonnegative(),
   /** La partida del NT ("001"…), ver `NumPartZ`. */
   num_part: z.string().regex(/^\d{3}$/),
 });
@@ -226,9 +226,9 @@ export const PartidaSalidaZ = z.strictObject({
   total: numONull,
   cve_lp: texto,
   /** Lo que se toma de tienda (Diego, 2026-10-09; `repartoTiendaAlmPt`). */
-  cant_tienda: z.number().int().nonnegative().nullable(),
-  /** Lo que se pide a ALM PT; cant_tienda + cant_almpt = cantidad. */
-  cant_almpt: z.number().int().nonnegative().nullable(),
+  cant_tienda: z.number().int().nonnegative(),
+  /** Lo que se pide a ALM PT; cant_tienda + cant_almpt = cantidad. Nunca null. */
+  cant_almpt: z.number().int().nonnegative(),
   num_part: NumPartZ,
 });
 

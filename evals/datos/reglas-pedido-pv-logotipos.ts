@@ -82,7 +82,8 @@ comprobar(
   `${l.ancho} ${l.alto}`,
 );
 comprobar("tamano Chico, cve_tamano LG001A", l.tamano === "Chico" && l.cve_tamano === "LG001A");
-comprobar("codigo_digit LG012A", l.codigo_digit === "LG012A", String(l.codigo_digit));
+/* codigo_digit fijo en «N» (Diego, 2026-10-13; CODIGO_DIGIT_FIJO). */
+comprobar("codigo_digit N", l.codigo_digit === "N", String(l.codigo_digit));
 comprobar("tipo_logo Bordado, num_hilos 3", l.tipo_logo === "Bordado" && l.num_hilos === 3);
 comprobar(
   "tela y ITEMNMBR",
@@ -128,8 +129,8 @@ const dry = seccionLogotipos(
 );
 const ld = dry.datos.pvcatlogotipos[0]!;
 comprobar(
-  "dry action: codigo_digit null, tamano Chico",
-  ld.codigo_digit === null && ld.tamano === "Chico" && ld.tipo_logo === "Bordado dry action",
+  "dry action: codigo_digit N, tamano Chico",
+  ld.codigo_digit === "N" && ld.tamano === "Chico" && ld.tipo_logo === "Bordado dry action",
 );
 comprobar(
   "dry action: sin pendiente de tipo/tamaño/codigo",
@@ -152,10 +153,10 @@ const gorraFrente = seccionLogotipos(
   entrada([{ ...oro, tecnica: "Gorra", tipo: 5, posicionGorra: "Frente" }]),
 ).datos.pvcatlogotipos[0]!;
 comprobar(
-  "gorra Frente: LG014A / LG006A",
+  "gorra Frente: LG014A / codigo_digit N",
   gorraFrente.tamano === "Frente" &&
     gorraFrente.cve_tamano === "LG014A" &&
-    gorraFrente.codigo_digit === "LG006A",
+    gorraFrente.codigo_digit === "N",
   JSON.stringify(gorraFrente),
 );
 

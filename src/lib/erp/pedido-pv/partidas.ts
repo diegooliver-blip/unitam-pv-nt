@@ -45,10 +45,10 @@ export type RenglonPvpedmod = {
   cve_lp: string;
   /** Al levantar, todo está por surtir. */
   xsurtir: number;
-  /** Piezas que se toman de la tienda; null = no se conoce su existencia. */
-  cant_tienda: number | null;
-  /** Piezas que se piden a ALM PT (cantidad − cant_tienda); null = no se conoce. */
-  cant_almpt: number | null;
+  /** Piezas que se toman de la tienda (venta de mostrador). Nunca null. */
+  cant_tienda: number;
+  /** Piezas que se piden a ALM PT (venta de pedido): cantidad − cant_tienda. Nunca null. */
+  cant_almpt: number;
   /** La partida del NT, "001"…: ver `numPartDe`. */
   num_part: string;
 };
@@ -268,9 +268,13 @@ export function seccionPartidas(
     const ren = sol.partidas[rc.partidaOrdinal - 1]?.renglones[rc.renglonOrdinal - 1];
     const conLogo =
       sol.opciones.incluirLogo && (ren?.bordados ?? []).some((b) => b.modo === "imagen");
-    let reparto: { cant_tienda: number | null; cant_almpt: number | null } = {
-      cant_tienda: null,
-      cant_almpt: null,
+    /* NUNCA NULL (Diego, 2026-10-13: cant_tienda es la venta de mostrador y
+     * cant_almpt la de pedido). Sin existencia conocida, todo se pide a ALM PT:
+     * la plataforma levanta pedidos, y prometer piezas de tienda que nadie
+     * contó sería falso. En el ERP, 0 de los últimos 5 000 renglones traen null. */
+    let reparto: { cant_tienda: number; cant_almpt: number } = {
+      cant_tienda: 0,
+      cant_almpt: rc.cantidad,
     };
     if (ex == null) sinExistencia += 1;
     else {
@@ -300,7 +304,7 @@ export function seccionPartidas(
   if (sinExistencia > 0)
     falta(
       "pvpedmod.cant_tienda",
-      `no se conoce la existencia de tienda y ALM PT de ${sinExistencia} renglón(es) (spu_ConsultaArticulo): sin ella no se puede repartir cant_tienda / cant_almpt`,
+      `no se conoce la existencia de tienda y ALM PT de ${sinExistencia} renglón(es) (spu_ConsultaArticulo): se mandan completos a ALM PT (cant_tienda 0)`,
       "erp",
     );
   if (pideDeMas.length > 0)
@@ -445,7 +449,9 @@ export function seccionPartidas(
       preciou: iv ?? null,
       cve_lp: lista,
       xsurtir: 1,
-      cant_tienda: 0,
+      /* El servicio se cobra en mostrador: así lo guarda el ERP en 113 831 de
+       * sus partidas DIGITALIZACIO (cant_tienda 1, cant_almpt 0; 2026-10-13). */
+      cant_tienda: 1,
       cant_almpt: 0,
       /* Cada digitalización es su propia partida. */
       num_part: numPartDe(`DIGIT|${pvpedmod.length}`),

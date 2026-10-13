@@ -62,18 +62,24 @@ const LogotipoZ = z.object({
     .optional(),
 });
 
-const PartidaZ = z.object({
-  clave: txt(15),
-  talla: z.string().trim().max(50),
-  cantidad: z.number().int().positive(),
-  preciou: num,
-  iva: num,
-  total: num,
-  cve_lp: txt(15),
-  cant_tienda: num.nullable().optional(),
-  cant_almpt: num.nullable().optional(),
-  num_part: numPart,
-});
+const PartidaZ = z
+  .object({
+    clave: txt(15),
+    talla: z.string().trim().max(50),
+    cantidad: z.number().int().positive(),
+    preciou: num,
+    iva: num,
+    total: num,
+    cve_lp: txt(15),
+    /* Nunca null (Diego, 2026-10-13): tienda = venta de mostrador, ALM PT =
+     * venta de pedido, y entre las dos suman la cantidad del renglón. */
+    cant_tienda: z.number().int().nonnegative(),
+    cant_almpt: z.number().int().nonnegative(),
+    num_part: numPart,
+  })
+  .refine((x) => x.cant_tienda + x.cant_almpt === x.cantidad, {
+    message: "cant_tienda + cant_almpt debe ser la cantidad del renglón",
+  });
 
 const PedlogoZ = z.object({
   clave: txt(15),

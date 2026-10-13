@@ -1,3 +1,4 @@
+import { CODIGO_DIGIT_FIJO } from "@/lib/erp/hardcodes";
 import { cveColorDelErp } from "@/lib/catalogo-hilos";
 import { armarAltaDelLogotipo, cmDelErp, huella, type EntradaDelAlta } from "@/lib/alta-nt/armar";
 import { esPendiente, type Campo } from "@/lib/alta-nt/contrato";
@@ -223,17 +224,9 @@ function logotipo(
     if (!esGorra || tamano) pend("cve_tamano", motivo);
   } else if (cve_tamano.length > LARGOS_PV.cve_tamano) pend("cve_tamano", "Pasa de 15 caracteres.");
 
-  let codigo_digit: string | null = null;
-  if (tipo_logo && tamano) {
-    const fila = filaDeBorimp(tipo_logo, tamano);
-    if (fila) codigo_digit = fila.digitalizacion.trim();
-    else if (!esTecnicaSinDigitalizacion(tipo_logo))
-      pend(
-        "tipo_logo",
-        `El par «${tipo_logo}» × «${tamano}» no está en pvcatborimp_codigo: no hay codigo_digit.`,
-      );
-    /* «Bordado dry action»: el ERP lo guarda con codigo_digit NULL (codigo-digit.ts). */
-  }
+  /* FIJO EN «N» (Diego, 2026-10-13). Antes salía de pvcatborimp_codigo
+   * (LG012A…), que no cabe en el CHAR(1) con que lo lee Usp_InsPedidoPv. */
+  const codigo_digit: string = CODIGO_DIGIT_FIJO;
 
   /* cve_tipotela + ITEMNMBR: elección humana */
   let cve_tipotela: string | null = null;
