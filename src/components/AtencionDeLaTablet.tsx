@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePedido } from "@/lib/pedido-erp";
 import { SUCURSALES } from "@/lib/datos-reales";
 import { QUIEN_ATIENDE, SUCURSALES_DEL_PILOTO } from "@/lib/erp/hardcodes";
-import { listaInicialDelCliente, listasHabilitadas } from "@/lib/erp/listas-del-cliente";
+import { listaInicialDelCliente, listasDelCliente } from "@/lib/erp/listas-del-cliente";
 
 /* QUIÉN ATIENDE Y EN QUÉ SUCURSAL · tocables desde cualquier pantalla.
  *
@@ -49,7 +49,8 @@ function OpcionesSucursal({ onElegido }: { onElegido?: () => void }) {
   function cambiar(sucursal: string) {
     if (!e.listasHabilitadas) setEncabezado({ sucursal });
     else {
-      const habilitadas = listasHabilitadas({ prioridad: e.prioridad ?? null, sucursal });
+      /* Las listas ya no dependen de la sucursal del pedido (2026-10-14). */
+      const habilitadas = listasDelCliente(e.prioridad ?? null);
       setEncabezado({
         sucursal,
         listasHabilitadas: habilitadas,

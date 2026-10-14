@@ -162,6 +162,9 @@ export type ProblemaDeLaPartida = {
 export function problemasDeLaPartida(
   p: Partida,
   habilitadas: readonly string[] = LISTAS,
+  /** Las listas que sirven para el BORDADO (`listasDeBordadoDelEncabezado`):
+   *  el permiso del cliente y que el bordado tenga precio (2026-10-14). */
+  habilitadasBordado: readonly string[] = habilitadas,
 ): ProblemaDeLaPartida[] {
   const out: ProblemaDeLaPartida[] = [];
   const conPiezas = p.renglones.filter((r) => r.cantidad > 0);
@@ -211,10 +214,15 @@ export function problemasDeLaPartida(
       tipo: "lista",
       motivo: `La lista ${p.lista} no está habilitada para este cliente.`,
     });
-  if (p.listaBordado && !habilitadas.includes(p.listaBordado))
+  /* La lista con que se cobra el bordado: la suya, o la de la prenda. */
+  const listaDelBordado = p.listaBordado ?? p.lista;
+  const llevaBordado = p.renglones.some((r) => r.cantidad > 0 && bordadosDeRenglon(r).length > 0);
+  if (llevaBordado && !habilitadasBordado.includes(listaDelBordado))
     out.push({
       tipo: "lista",
-      motivo: `La lista del bordado ${p.listaBordado} no está habilitada para este cliente.`,
+      motivo: p.listaBordado
+        ? `La lista del bordado ${p.listaBordado} no sirve para este cliente: elige otra en «Lista del bordado».`
+        : `El bordado no se puede cobrar en ${p.lista}: elige la «Lista del bordado».`,
     });
   return out;
 }

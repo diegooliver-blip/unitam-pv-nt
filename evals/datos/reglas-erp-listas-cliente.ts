@@ -1,7 +1,13 @@
 import { listaValida, ID_DE_LISTA_EN_ERP } from "@/lib/precios";
 import {
+  COBERTURA_DE_BORDADO,
+  LISTAS_CON_PRECIO_DE_BORDADO,
   listaInicialDelCliente,
+  listasDeBordadoDelEncabezado,
+  listasDelCliente,
+  listasDelEncabezado,
   listasFueraDelCliente,
+  listasFueraDelPedido,
   listasHabilitadas,
 } from "@/lib/erp/listas-del-cliente";
 import { prioridadDelCliente } from "@/server/clientes/prioridad-del-cliente.server";
@@ -166,6 +172,47 @@ const pNada = await prioridadDelCliente("");
 comprobar(
   "prioridadDelCliente: 20, 0 y desconocido (null) desde la copia",
   p20.prioridad === 20 && p0.prioridad === 0 && pNada.prioridad === null,
+);
+
+/* 2026-10-14 · Sin PLATINO ni FL DISTRIBUIDOR para todos (sucursal de listas
+ * NORTE) y listas por elemento: el bordado sólo donde tiene precio. */
+for (const p of [0, 19, 20] as const) {
+  const l = listasDelCliente(p);
+  comprobar(
+    `prioridad ${p}: sin PLATINO ni FL DISTRIBUIDOR`,
+    !l.includes("PLATINO") && !l.includes("FL DISTRIBUIDOR"),
+    l.join(),
+  );
+}
+comprobar(
+  "encabezado con listas del ERP de PRUEBAS: PLATINO y FL se quitan",
+  !listasDelEncabezado({ listasHabilitadas: ["MENUDEO", "PLATINO", "FL DISTRIBUIDOR"] }).some(
+    (l) => l === "PLATINO" || l === "FL DISTRIBUIDOR",
+  ),
+);
+comprobar(
+  "el bordado no se cobra en APROMOCION ni PLATINO (cobertura de IV00108)",
+  !LISTAS_CON_PRECIO_DE_BORDADO.includes("APROMOCION") &&
+    !LISTAS_CON_PRECIO_DE_BORDADO.includes("PLATINO") &&
+    LISTAS_CON_PRECIO_DE_BORDADO.includes("MENUDEO") &&
+    LISTAS_CON_PRECIO_DE_BORDADO.includes("DISTRIBUIDOR"),
+  JSON.stringify(COBERTURA_DE_BORDADO),
+);
+const bordado0 = listasDeBordadoDelEncabezado({ prioridad: 0 });
+comprobar(
+  "prioridad 0: prendas con APROMOCION, bordados sin ella",
+  listasDelEncabezado({ prioridad: 0 }).includes("APROMOCION") && !bordado0.includes("APROMOCION"),
+  bordado0.join(),
+);
+const fueraP = listasFueraDelPedido({ prenda: ["APROMOCION"], bordado: ["APROMOCION"] }, 0);
+comprobar(
+  "pedido: APROMOCION vale en la prenda y se rechaza en el bordado",
+  fueraP.length === 1 && fueraP[0]!.elemento === "bordado" && fueraP[0]!.lista === "APROMOCION",
+  JSON.stringify(fueraP),
+);
+comprobar(
+  "pedido: PLATINO se rechaza aunque la sucursal del envío sea PRUEBAS",
+  listasFueraDelPedido({ prenda: ["PLATINO"], bordado: [] }, 20).length === 1,
 );
 
 console.log(fallas ? `\n${fallas} FALLA(S)` : "\nListas por cliente: todas pasan.");

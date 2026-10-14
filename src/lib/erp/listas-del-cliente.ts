@@ -1,4 +1,6 @@
 import { LISTAS, listaValida, type Lista } from "@/lib/precios";
+import { SUCURSAL_DE_LISTAS } from "@/lib/erp/hardcodes";
+import { FILAS_PRECIO_LOGOTIPO } from "@/lib/erp/precios-de-logotipo";
 
 /* QUÉ LISTAS DE PRECIOS PUEDE USAR UN CLIENTE (v42) · la regla del NT.
  *
@@ -62,7 +64,7 @@ type ClienteParaListas = {
   sucursal: string;
   /** RFC autorizado en `pvDistRFCs` (la bandera `Distribuidor` del `_Lkp`
    *  consultado en esa sucursal). Sin saberlo, en Torreón un 20 vale 19. */
-  distribuidorAutorizado?: boolean | null;
+  distribuidorAutorizado?: boolean | null | undefined;
 };
 
 /** La prioridad con que el SP de guardado juzga al cliente (antes de
@@ -112,12 +114,62 @@ export const listaPermitida = (lista: Lista, habilitadas: readonly Lista[]): boo
 export function listasDelEncabezado(e: {
   listasHabilitadas?: readonly string[] | undefined;
   prioridad?: PrioridadDeCliente | undefined;
+  /** Ya no decide: las listas se juzgan con `SUCURSAL_DE_LISTAS` (2026-10-14). */
   sucursal?: string;
 }): Lista[] {
+  /* Lo más que la sucursal de listas permite: lo que traiga la ficha del ERP
+   * (consultada en PRUEBAS) no puede pasar de ahí. */
+  const tope = listasHabilitadas({ prioridad: 20, sucursal: SUCURSAL_DE_LISTAS });
   const h = (e.listasHabilitadas ?? []).map((l) => listaValida(l)).filter(Boolean) as Lista[];
-  if (h.length > 0) return LISTAS.filter((l) => h.includes(l));
-  return listasHabilitadas({ prioridad: e.prioridad ?? null, sucursal: e.sucursal ?? "" });
+  if (h.length > 0) return LISTAS.filter((l) => h.includes(l) && tope.includes(l));
+  return listasDelCliente(e.prioridad ?? null);
 }
+
+/** Las listas del cliente por su prioridad del ERP, en la sucursal de listas
+ *  (`SUCURSAL_DE_LISTAS`, NORTE): la regla que usan la tablet y el servidor. */
+export function listasDelCliente(
+  prioridad: PrioridadDeCliente,
+  distribuidorAutorizado?: boolean | null,
+): Lista[] {
+  return listasHabilitadas({ prioridad, sucursal: SUCURSAL_DE_LISTAS, distribuidorAutorizado });
+}
+
+/* ── POR ELEMENTO: PRENDA Y BORDADO (2026-10-14) ─────────────────────────────
+ * Diego: «puede que tenga DISTRIBUIDOR para la prenda, pero ¿y para el
+ * bordado?». El permiso es el mismo (el candado de logos repite el de partidas,
+ * `spu_Pedidos_Ins_Upd:694-704`), pero el bordado sólo se cobra en las listas
+ * donde sus claves LG tienen precio > 0 en IV00108 (`erp-precios-logotipo.json`,
+ * 2026-10-06). De las 49 claves LG, 31 tienen precio en alguna lista (las demás
+ * van en 0 en todas); sobre esas 31: MENUDEO, MEDIO MAYOREO, MAYOREO y
+ * DISTRIBUIDOR 31 de 31, PLATINO 1, FL DISTRIBUIDOR 0 (filas en 0) y APROMOCION 0
+ * (sin filas). Una lista cuenta para el bordado si cubre al menos el 90 % de las
+ * claves LG con precio. */
+const CLAVES_LG = new Set(FILAS_PRECIO_LOGOTIPO.filter((f) => f.precio > 0).map((f) => f.sku));
+const COBERTURA_MINIMA_DE_BORDADO = 0.9;
+export const COBERTURA_DE_BORDADO: Readonly<Record<Lista, number>> = Object.fromEntries(
+  LISTAS.map((l) => {
+    const con = new Set(
+      FILAS_PRECIO_LOGOTIPO.filter((f) => f.precio > 0 && listaValida(f.lista) === l).map(
+        (f) => f.sku,
+      ),
+    );
+    return [l, CLAVES_LG.size ? con.size / CLAVES_LG.size : 0];
+  }),
+) as Record<Lista, number>;
+export const LISTAS_CON_PRECIO_DE_BORDADO: readonly Lista[] = LISTAS.filter(
+  (l) => COBERTURA_DE_BORDADO[l] >= COBERTURA_MINIMA_DE_BORDADO,
+);
+
+/** Las listas del encabezado que sirven para cobrar el BORDADO. */
+export function listasDeBordadoDelEncabezado(
+  e: Parameters<typeof listasDelEncabezado>[0],
+): Lista[] {
+  return listasDelEncabezado(e).filter((l) => LISTAS_CON_PRECIO_DE_BORDADO.includes(l));
+}
+
+/** Por qué una lista del cliente no sirve para el bordado. */
+export const MOTIVO_SIN_PRECIO_DE_BORDADO = (l: string): string =>
+  `el bordado no tiene precio en ${l} en el ERP`;
 
 /** Las listas de un pedido que el cliente NO tiene habilitadas, cada una con
  *  su motivo. Vacío = el pedido cumple. Lo usa el servidor antes de levantar
@@ -137,6 +189,32 @@ export function listasFueraDelCliente(
     fuera.push({ lista: l, motivo: motivos.get(l) ?? "No disponible para este cliente" });
   }
   return fuera;
+}
+
+/** Lo mismo, por elemento y en la sucursal de listas: las listas de PRENDA
+ *  contra el permiso del cliente; las de BORDADO contra el permiso y contra
+ *  las listas donde el bordado tiene precio. Lo usa el servidor al levantar. */
+export function listasFueraDelPedido(
+  usadas: { prenda: readonly string[]; bordado: readonly string[] },
+  prioridad: PrioridadDeCliente,
+  distribuidorAutorizado?: boolean | null,
+): { elemento: "prenda" | "bordado"; lista: string; motivo: string }[] {
+  const cliente = { prioridad, sucursal: SUCURSAL_DE_LISTAS, distribuidorAutorizado };
+  const prenda = listasFueraDelCliente(usadas.prenda, cliente).map((f) => ({
+    elemento: "prenda" as const,
+    ...f,
+  }));
+  const bordado = listasFueraDelCliente(usadas.bordado, cliente).map((f) => ({
+    elemento: "bordado" as const,
+    ...f,
+  }));
+  for (const u of new Set(usadas.bordado)) {
+    const l = listaValida(u);
+    if (bordado.some((b) => b.lista === l)) continue;
+    if (!LISTAS_CON_PRECIO_DE_BORDADO.includes(l))
+      bordado.push({ elemento: "bordado", lista: l, motivo: MOTIVO_SIN_PRECIO_DE_BORDADO(l) });
+  }
+  return [...prenda, ...bordado];
 }
 
 /** Por qué una lista NO aparece: el motivo corto que se pliega bajo el

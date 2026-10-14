@@ -30,11 +30,13 @@ import { encabezadoDesdeFicha } from "@/lib/erp/ficha-del-cliente";
 import type { ClienteDelErp } from "@/lib/erp/contrato-bridge";
 import {
   listaInicialDelCliente,
+  listasDeBordadoDelEncabezado,
   listasDelEncabezado,
-  listasHabilitadas,
+  listasDelCliente,
   motivosDeListasOcultas,
 } from "@/lib/erp/listas-del-cliente";
-import { SUCURSALES_DEL_PILOTO } from "@/lib/erp/hardcodes";
+import { ListasPorElemento } from "./ListasPorElemento";
+import { SUCURSAL_DE_LISTAS, SUCURSALES_DEL_PILOTO } from "@/lib/erp/hardcodes";
 import { listasDelCliente as leerListasDelCliente } from "@/server/erp/clientes";
 
 /* v41 · El piloto solo ofrece sus sucursales (`hardcodes.ts`). */
@@ -75,10 +77,10 @@ function guardarContacto(nombre: string, parche: Contacto): void {
  * 4 329 restantes —se dice que está por confirmar, que es la verdad—.
  * Y sólo se enseña si el cliente la tiene habilitada por su prioridad del ERP
  * (2026-10-14): un menudeo no «es» DISTRIBUIDOR aunque su expediente lo diga. */
-function listaDe(nombre: string, prioridad: number | null, sucursal: string): string | null {
+function listaDe(nombre: string, prioridad: number | null): string | null {
   const l = fichaDemo(nombre)?.lista ?? null;
   if (!l) return null;
-  return listasHabilitadas({ prioridad, sucursal }).includes(listaValida(l)) ? l : null;
+  return listasDelCliente(prioridad).includes(listaValida(l)) ? l : null;
 }
 
 /** Los tres dominios que de verdad se teclean en el mostrador. No es un
@@ -141,7 +143,7 @@ export function Paso1Cliente({
   const deErp = listasErp && listasErp.clave === e.clienteClave ? listasErp : null;
   const listasOcultas = motivosDeListasOcultas({
     prioridad: e.prioridad ?? null,
-    sucursal: e.sucursal,
+    sucursal: SUCURSAL_DE_LISTAS,
   })
     .filter((x) => !listasOfrecidas.includes(x.lista))
     .map((x) => ({ ...x, motivo: deErp?.motivos[x.lista] ?? x.motivo }));
@@ -176,7 +178,7 @@ export function Paso1Cliente({
     : sugerencias.map((c) => ({
         nombre: c[0],
         clave: c[1],
-        etiqueta: listaDe(c[0], c[2] ?? null, e.sucursal ?? ""),
+        etiqueta: listaDe(c[0], c[2] ?? null),
         elegir: () => elegir(c),
       }));
   const ocupado = buscando || delErp.cargando;
@@ -252,7 +254,7 @@ export function Paso1Cliente({
   /* v41 · Cliente del ERP: sus listas habilitadas (candado de
    * `spu_Pedidos_Ins_Upd`) y su lista preferida si está entre ellas. */
   function elegirDelErp(c: ClienteDelErp) {
-    const habilitadas = listasHabilitadas({ prioridad: c.prioridad, sucursal: e.sucursal });
+    const habilitadas = listasDelCliente(c.prioridad);
     const contacto = leerContacto(c.nombre);
     setFicha(fichaDemo(c.nombre));
     setEncabezado({
@@ -286,7 +288,7 @@ export function Paso1Cliente({
    * con la prioridad que ya trajo el cliente. */
   function cambiarSucursal(sucursal: string) {
     if (!e.listasHabilitadas) return setEncabezado({ sucursal });
-    const habilitadas = listasHabilitadas({ prioridad: e.prioridad ?? null, sucursal });
+    const habilitadas = listasDelCliente(e.prioridad ?? null);
     setEncabezado({
       sucursal,
       listasHabilitadas: habilitadas,
@@ -309,10 +311,7 @@ export function Paso1Cliente({
         correo: exp.correo,
         /* Sin ficha del ERP no hay prioridad: la lista del expediente solo
          * se aplica si la prioridad 0 la permite (`spu_Pedidos_Ins_Upd:439-451`). */
-        lista: listaInicialDelCliente(
-          exp.lista,
-          listasHabilitadas({ prioridad: c[2] ?? null, sucursal: e.sucursal }),
-        ),
+        lista: listaInicialDelCliente(exp.lista, listasDelCliente(c[2] ?? null)),
         condicionPago: exp.condicionPago,
         agente: exp.agente,
         regimenFiscal: exp.regimenFiscal,
@@ -345,10 +344,7 @@ export function Paso1Cliente({
         /* La prioridad del ERP decide sus listas (copia de RM00101, 2026-10-14). */
         prioridad: c[2] ?? null,
         /* La lista que traía el pedido sólo se queda si este cliente la tiene. */
-        lista: listaInicialDelCliente(
-          e.lista,
-          listasHabilitadas({ prioridad: c[2] ?? null, sucursal: e.sucursal }),
-        ),
+        lista: listaInicialDelCliente(e.lista, listasDelCliente(c[2] ?? null)),
         ...(contacto.telefono ? { telefono: contacto.telefono } : {}),
         ...(contacto.correo ? { correo: contacto.correo } : {}),
       });
@@ -636,6 +632,16 @@ export function Paso1Cliente({
                     </>
                   )}
                 </div>
+
+                {/* LISTAS HABILITADAS POR ELEMENTO (Diego, 2026-10-14): se
+                 * deciden aquí, al elegir al cliente, con su prioridad del ERP.
+                 * La prenda y el bordado pueden diferir: el bordado sólo se
+                 * cobra en listas donde tiene precio. */}
+                <ListasPorElemento
+                  prenda={listasOfrecidas}
+                  bordado={listasDeBordadoDelEncabezado(e)}
+                  ocultas={listasOcultas}
+                />
               </article>
             ) : (
               <div className="flex flex-wrap items-center justify-center gap-3">

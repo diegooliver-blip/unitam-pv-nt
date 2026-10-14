@@ -1,6 +1,6 @@
 import { etiqueta, REGIMENES, USOS_CFDI } from "@/lib/sat";
 import type { FichaClienteDelErp } from "@/lib/erp/contrato-bridge";
-import { listaInicialDelCliente, listasHabilitadas } from "@/lib/erp/listas-del-cliente";
+import { listaInicialDelCliente, listasDelCliente } from "@/lib/erp/listas-del-cliente";
 import type { Lista } from "@/lib/precios";
 
 /* LA FICHA DEL ERP PRELLENA EL ENCABEZADO (v42).
@@ -39,13 +39,14 @@ const usoSat = (clave: string | null) => {
   return u ? etiqueta(u) : undefined;
 };
 
-export function encabezadoDesdeFicha(f: FichaClienteDelErp, sucursal: string): ParcheDeEncabezado {
-  const habilitadas = listasHabilitadas({
-    prioridad: f.prioridad,
-    sucursal,
-    // El bridge consulta el _Lkp como NORTE: ahí `Distribuidor` = CUSTPRIORITY 20.
-    distribuidorAutorizado: f.distribuidor,
-  });
+export function encabezadoDesdeFicha(
+  f: FichaClienteDelErp,
+  _sucursal?: string,
+): ParcheDeEncabezado {
+  /* Las listas se juzgan en `SUCURSAL_DE_LISTAS` (2026-10-14), no en la
+   * sucursal del pedido. El bridge consulta el _Lkp como NORTE: ahí
+   * `Distribuidor` = CUSTPRIORITY 20. */
+  const habilitadas = listasDelCliente(f.prioridad, f.distribuidor);
   const p: ParcheDeEncabezado = {
     lista: listaInicialDelCliente(f.listaPreferida, habilitadas),
     listasHabilitadas: habilitadas,

@@ -17,6 +17,12 @@
  *  `@pSucursal` (mapa-erp.md, R6). */
 export const SUCURSAL_DE_CONSULTA = "NORTE";
 
+/** La sucursal con que se deciden las LISTAS de precios de un cliente (Diego,
+ *  2026-10-14: «no todos deben tener PLATINO y FL DISTRIBUIDOR»). PRUEBAS está
+ *  en `pvListaPrecioPla` y se las daba a todos; NORTE, la del piloto, no. El
+ *  pedido se sigue mandando a `SUCURSAL_DEL_ENVIO`. */
+export const SUCURSAL_DE_LISTAS = SUCURSAL_DE_CONSULTA;
+
 /** Las únicas sucursales que el piloto ofrece, de las que devuelva
  *  `spu_pvCatSucursal_Lkp`. */
 export const SUCURSALES_DEL_PILOTO: readonly string[] = ["NORTE", "PRUEBAS"];

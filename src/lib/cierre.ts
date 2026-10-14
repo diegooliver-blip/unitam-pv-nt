@@ -21,7 +21,7 @@ import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 import { bordadosDeRenglon } from "@/lib/calculo";
 import type { EvidenciaArmada } from "@/lib/evidencia-preview";
 import { problemasDeLaPartida } from "@/lib/edicion-pedido";
-import { listasDelEncabezado } from "@/lib/erp/listas-del-cliente";
+import { listasDeBordadoDelEncabezado, listasDelEncabezado } from "@/lib/erp/listas-del-cliente";
 
 /* Qué le falta a este pedido para poder cerrarse.
  *
@@ -481,7 +481,11 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
    * se frena el cierre. Existencia y precio ya tienen su propio motivo
    * arriba (o en el cobro): no se repiten. */
   const problemas = c.partidas.flatMap((p) =>
-    problemasDeLaPartida(p, listasDelEncabezado(c.encabezado)),
+    problemasDeLaPartida(
+      p,
+      listasDelEncabezado(c.encabezado),
+      listasDeBordadoDelEncabezado(c.encabezado),
+    ),
   );
   if (problemas.some((x) => x.tipo === "corte"))
     falta("pedido", "Hay un corte de manga en una prenda que no lo admite.");
@@ -490,7 +494,7 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
   if (problemas.some((x) => x.tipo === "lista"))
     falta(
       "pedido",
-      "Hay una prenda con una lista de precios que este cliente no tiene habilitada.",
+      "Hay una prenda o un bordado con una lista de precios que este cliente no tiene habilitada o en la que el bordado no tiene precio.",
     );
   if (problemas.some((x) => x.tipo === "talla"))
     falta("pedido", "Hay una talla que no existe en el modelo elegido.");

@@ -707,3 +707,19 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   SELECT; 9 con prioridad 20 al 2026-10-14). El buscador la entrega con cada cliente, el selector
   sólo enseña sus listas, el cierre frena una prenda con lista no habilitada y el servidor rechaza
   levantar con ella (`levantar.ts`, `listasFueraDelCliente`). Cliente sin clave o nuevo = prioridad 0.
+- **2026-10-14 · Listas por elemento y sin PLATINO/FL DISTRIBUIDOR para todos.** Diego: «no todos
+  deben tener PLATINO y FL DISTRIBUIDOR»; «desde que busco al cliente… que me salgan las listas que
+  tiene habilitadas para ese cliente y para cada elemento… DISTRIBUIDOR para la prenda, pero ¿y para el
+  bordado?».
+  - **Las listas se juzgan en `SUCURSAL_DE_LISTAS` = NORTE** (`hardcodes.ts`), no en PRUEBAS (que está en
+    `pvListaPrecioPla` y daba PLATINO y FL DISTRIBUIDOR a todos). Ajusta, sólo para las listas, la entrada
+    del 2026-10-07 «listas y candados con PRUEBAS». El pedido se sigue mandando a PRUEBAS.
+  - **Prenda vs bordado:** mismo permiso por prioridad, pero el bordado sólo en listas donde sus claves LG
+    tienen precio en IV00108 (`LISTAS_CON_PRECIO_DE_BORDADO`: MENUDEO, MEDIO MAYOREO, MAYOREO,
+    DISTRIBUIDOR; no APROMOCION ni PLATINO). Prioridad 0: prendas MENUDEO/MEDIO MAYOREO/APROMOCION,
+    bordados MENUDEO/MEDIO MAYOREO.
+  - **Pantalla:** el resumen «¿Son sus datos?» enseña «Listas habilitadas para este cliente» — Prendas y
+    Bordados — y lo que no tiene con su motivo (`ListasPorElemento.tsx`). El selector «Lista del bordado»
+    sólo ofrece las de bordado.
+  - **Avisos:** la línea del carrito marca la lista de prenda o de bordado que no sirve, el cierre frena
+    y el servidor rechaza levantar (`listasFueraDelPedido`). Entran al catálogo de reglas de la Fase B.
