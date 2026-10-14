@@ -670,3 +670,14 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   los nombres del NT y `aLlavesDelSp` (`src/lib/erp/pedido-pv/llaves-del-sp.ts`) es la única frontera:
   la usan el bridge antes del EXEC y el JSON de «Simular envío». Re-enviado como PB 10568, completo.
   Copia viva en `docs/erp/Usp_InsPedidoPv.vivo.sql`.
+- **2026-10-13 · Por qué no llegaba la imagen del logotipo, y el arreglo.** Análisis de todos los
+  envíos (bitácora del bridge): (1) **ningún pedido de prueba llevó imagen** — los JSON copiados de
+  «Simular envío» no traían el JPG (sólo se armaba en el comprobante) y salieron con `imagenes: []`;
+  (2) el envío automático **nunca llegó al bridge** — la tablet/laptop lo busca en `127.0.0.1:8787`, que
+  sólo existe en la PC del bridge; (3) `SolicitudLogotipos.php` no guarda (rename, línea 53).
+  Arreglo: el cierre publica el JPG de cada logotipo nuevo (`imagenes-del-pedido.ts`) y «Simular
+  envío» lo mete en el JSON copiado (`envio.imagenes[].jpg`, `tieneImagen: 1`); `npm run pedido:enviar
+  <archivo>` (`scripts/enviar-plan.ts`) manda ese JSON tal cual al bridge, que sube el JPG a
+  `SolicitudLogotiposweb.php` con la clave que devuelve el SP. Probado: PB 10571 → logotipo PB416,
+  imagen «subida», FechaImagen puesta. Hallazgo aparte: la polo PLCSTPCJ6316C se ofrece en XS y el
+  ERP no tiene precio para esa talla (el bridge la frena).

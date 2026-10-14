@@ -1,3 +1,4 @@
+import { useImagenesDelPedido } from "./imagenes-del-pedido";
 import { useEffect, useMemo, useState } from "react";
 import { usePedido } from "@/lib/pedido-erp";
 import {
@@ -153,7 +154,32 @@ export function usePlanDelEnvio(cveEntrega?: string | null) {
  *  pide el NT (Diego, 2026-10-06 — bloqueado en DEFINIDO-POR-DIEGO). Todas las
  *  variables de cada SP, con sus valores; los PENDIENTE van como texto. */
 export function PlanDelPedido() {
-  const plan = usePlanDelEnvio();
+  const plan0 = usePlanDelEnvio();
+  /* LA IMAGEN VIAJA EN EL JSON COPIADO (2026-10-13): sin ella, quien manda el
+   * JSON desde otra computadora no tiene con qué subir el JPG al NT. Cada
+   * `envio.imagenes[]` lleva su `jpg` (base64, 350 px) y el logotipo
+   * `tieneImagen: 1`. El bridge lo sube con la clave que devuelve el SP. */
+  const jpgs = useImagenesDelPedido();
+  const plan = useMemo(() => {
+    const porRef = new Map(jpgs.map((x) => [x.ref_logo, x.jpg]));
+    return {
+      ...plan0,
+      envio: {
+        ...plan0.envio,
+        imagenes: plan0.envio.imagenes.map((im) =>
+          porRef.has(im.ref_logo) ? { ...im, jpg: porRef.get(im.ref_logo)! } : im,
+        ),
+        json: {
+          ...plan0.envio.json,
+          logotipos: plan0.envio.json.logotipos.map((l) => ({
+            ...l,
+            tieneImagen: porRef.has(l.ref_logo) ? (1 as const) : (0 as const),
+          })),
+        },
+      },
+    };
+  }, [plan0, jpgs]);
+  const conJpg = plan.envio.imagenes.filter((im) => "jpg" in im).length;
   const json = useMemo(() => textoJsonDelPlan(plan), [plan]);
   const [copiado, setCopiado] = useState<"si" | "no" | null>(null);
 
@@ -171,6 +197,13 @@ export function PlanDelPedido() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-muted-foreground">
           Simulación: no se envía nada al NT. Envío oficial: <b>Usp_InsPedidoPv</b>
+          {plan.envio.imagenes.length > 0 && (
+            <span data-testid="imagenes-en-el-json">
+              {" "}
+              · imágenes de logotipo en el JSON: {conJpg} de {plan.envio.imagenes.length}
+              {conJpg < plan.envio.imagenes.length ? " (preparándose…)" : ""}
+            </span>
+          )}
           {plan.envio.listoParaEnviar
             ? " · listo para enviar."
             : ` · ${plan.envio.porTipo.captura.length + plan.envio.porTipo.plataforma.length} pendiente(s) antes de poder enviarlo.`}

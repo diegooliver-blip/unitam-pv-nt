@@ -112,3 +112,25 @@ export function aLlavesDelSp(json: unknown): Obj {
 export function refDelResultado(fila: Obj): string {
   return String(fila["refLogo"] ?? fila["ref_logo"] ?? "").trim();
 }
+
+const invertir = (m: Mapa): Mapa => Object.fromEntries(Object.entries(m).map(([a, b]) => [b, a]));
+
+/** El camino de vuelta: un JSON ya en llaves del SP (el que se copia de
+ *  «Simular envío») a los nombres internos con que valida el bridge. Si ya
+ *  viene con los nombres internos, se queda igual. Puro. */
+export function deLlavesDelSp(json: unknown): Obj {
+  const j = esObj(json) ? json : {};
+  if (!("pedidoPartidas" in j) && !("pedidoLogos" in j)) return j;
+  return {
+    general: renombrar(j["general"], invertir(GENERAL)),
+    logotipos: lista(j["logotipos"], (l) =>
+      renombrar(l, invertir(LOGOTIPO), {
+        autorizacion: (a) => renombrar(a, invertir(AUTORIZACION)),
+        hilos: (h) => lista(h, (x) => renombrar(x, invertir(HILO))),
+      }),
+    ),
+    pedidoEnc: renombrar(j["pedidoEnc"], invertir(ENCABEZADO)),
+    PedidoPartidas: lista(j["pedidoPartidas"], (x) => renombrar(x, invertir(PARTIDA))),
+    Pedlogos: lista(j["pedidoLogos"], (x) => renombrar(x, invertir(PEDLOGO))),
+  };
+}

@@ -1,3 +1,7 @@
+import {
+  imagenesDelPedido,
+  publicarImagenesDelPedido,
+} from "@/components/flujo/cierre/imagenes-del-pedido";
 import { TelasDeMuestra } from "./cierre/TelasDeMuestra";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FileText, Pencil } from "lucide-react";
@@ -347,6 +351,10 @@ export function Paso4Cerrar({
       }),
     [conArte, jpgs, e],
   );
+  /* Los JPG también para «Simular envío» (el JSON copiado los lleva). */
+  useEffect(() => {
+    publicarImagenesDelPedido(imagenesDelPedido(altasNT, conArte));
+  }, [altasNT, conArte]);
 
   /* ── EL DOCUMENTO QUE SE LLEVA EL CLIENTE ────────────────────────────────
    *

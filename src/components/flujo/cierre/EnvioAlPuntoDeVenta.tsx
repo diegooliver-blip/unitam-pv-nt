@@ -1,3 +1,4 @@
+import { imagenesDelPedido } from "@/components/flujo/cierre/imagenes-del-pedido";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Check, RotateCw, Send } from "lucide-react";
 import { z } from "zod";
@@ -109,19 +110,7 @@ export function EnvioAlPuntoDeVenta({
 
   /* Los JPG de los logotipos nuevos, por ref_logo: la MISMA llave que usa
    * `logotipos.ts` (arte como viaja al servidor + tamaño + técnica). */
-  const imagenes = useMemo(() => {
-    const out: { ref_logo: string; jpg: string }[] = [];
-    altasNT.forEach((alta, i) => {
-      if (!alta || alta === "catalogo" || esPendiente(alta.imagen)) return;
-      const uso = conArte[i]?.logotipo.usos[0];
-      if (!uso) return;
-      const ref = refLogoDe(
-        llaveDeLogo({ ...uso.eleccion, logoNombre: nombreParaElServidor(uso.eleccion.logoNombre) }),
-      );
-      out.push({ ref_logo: ref, jpg: alta.imagen.valor.base64 });
-    });
-    return out;
-  }, [altasNT, conArte]);
+  const imagenes = useMemo(() => imagenesDelPedido(altasNT, conArte), [altasNT, conArte]);
 
   /* tieneImagen sale de lo que de verdad viaja: el plan de la simulación no
    * arma JPG (eso pasa aquí, en el cierre). */

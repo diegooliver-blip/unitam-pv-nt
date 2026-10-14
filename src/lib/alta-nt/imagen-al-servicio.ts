@@ -21,7 +21,7 @@ import type { Pendiente } from "@/lib/erp/pedido-pv/tipos";
  * Puro: el transporte entra como función (el servidor pasa el bridge). */
 
 export const SERVICIO_DE_IMAGEN =
-  "ServiciosPHP/SolicitudLogotipos.php (red interna del ERP) por el bridge: POST /api/v1/logotipos/imagen";
+  "ServiciosPHP/SolicitudLogotiposweb.php (red interna del ERP) por el bridge: POST /api/v1/logotipos/imagen";
 
 /** Lo que contesta el SP sobre los logotipos nuevos. Su forma aún no está
  *  confirmada por Sistemas: `porRef` es el mapa ref_logo→cve_logo, `claves`
