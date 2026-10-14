@@ -6,9 +6,15 @@ import {
   hilosParaElNt,
   mapaVacio,
   quitarHilo,
-  type Confianza,
   type MapaDeHilos,
 } from "@/lib/hilos-mapa";
+import {
+  avisosMedibles,
+  ETIQUETA_DEL_NIVEL,
+  fichaDeHilos,
+  type HiloCandidato,
+  type RenglonDeFicha,
+} from "./ficha";
 import * as catalogo from "@/lib/catalogo-hilos";
 import { CATALOGO_PARA_BUSCAR, type HiloDelCatalogo } from "@/lib/catalogo-hilos";
 import {
@@ -19,6 +25,7 @@ import {
 } from "@/lib/erp/reglas-hilos";
 import { Gotero, type Toque } from "./Gotero";
 import { BuscadorDeHilos, Miniatura } from "./BuscadorDeHilos";
+import { Hebra } from "./Hebra";
 import "../automatico/automatico.css";
 import "../automatico/eleccion.css";
 import "./hilos.css";
@@ -44,6 +51,9 @@ type Props = {
   /** Texto del botón de avanzar. En el paso 3 dice adónde lleva («Siguiente:
    *  tamaño en la prenda», Diego 2026-10-07): es el único botón de avanzar. */
   etiquetaContinuar?: string;
+  /** Medida del bordado en cm, si ya se eligió. En /logotipo y en el paso 3
+   *  los hilos van ANTES del tamaño: sin medida, el resumen lo dice. */
+  medidaCm?: { ancho: number; alto: number } | null;
 };
 
 /* Color estimado por nombre (Diego, 2026-10-07): se pinta como cualquier otro
@@ -57,11 +67,11 @@ const esEstimado = (h: HiloDelCatalogo | undefined): boolean =>
 
 const POR_CLAVE = new Map(CATALOGO_PARA_BUSCAR.map((h) => [h.clave, h]));
 
-const CONFIANZA: Record<Confianza, string> = {
-  alta: "Seguro",
-  media: "Revisar",
-  baja: "Dudoso",
+const pct = (x: number): string => {
+  const v = x * 100;
+  return v > 0 && v < 1 ? "<1 %" : `${Math.round(v)} %`;
 };
+const cm = (x: number): string => x.toFixed(1).replace(/\.0$/, "");
 
 type HiloActivo = { clave: string; nombre: string; rgb: string };
 
@@ -74,6 +84,7 @@ export function SeccionDeHilos({
   onContinuar,
   onVolver,
   etiquetaContinuar = "Continuar",
+  medidaCm = null,
 }: Props) {
   const [mapa, setMapa] = useState<MapaDeHilos>(() => inicial ?? mapaVacio());
   const [activo, setActivo] = useState<HiloActivo | null>(null);
@@ -87,6 +98,12 @@ export function SeccionDeHilos({
   };
 
   const hilos = useMemo(() => hilosParaElNt(mapa), [mapa]);
+  const ficha = useMemo(() => fichaDeHilos(mapa), [mapa]);
+  const avisos = useMemo(() => avisosMedibles(mapa), [mapa]);
+  const resaltar = useMemo(
+    () => ficha.find((r) => r.clave === activo?.clave)?.zonas ?? [],
+    [ficha, activo],
+  );
   const claves = useMemo(() => hilos.map((h) => h.clave), [hilos]);
   const enElMapa = useMemo(() => new Set(claves), [claves]);
   const reglas = useMemo(() => validarPaleta(mapa, contexto), [mapa, contexto]);
@@ -154,8 +171,24 @@ export function SeccionDeHilos({
     anunciar(`Zona puesta con ${activo.clave} ${activo.nombre}.`);
   };
 
-  const zonasDe = (clave: string) =>
-    mapa.areas.filter((a) => a.hiloClave === clave && a.poblacion > 0);
+  /** Cambia el hilo de TODAS las zonas de un renglón por una alternativa de la
+   *  carta. Pasa por las mismas reglas del ERP que el buscador. */
+  const cambiarPor = (r: RenglonDeFicha, alt: HiloCandidato) => {
+    const h = POR_CLAVE.get(alt.clave);
+    if (!h) return;
+    const m = motivoDe(h);
+    if (m) {
+      setMotivo(m);
+      anunciar(`No se puede usar ${alt.clave}: ${m}`);
+      return;
+    }
+    const nuevo = r.zonas.reduce((acc, id) => asignarHilo(acc, id, h), mapa);
+    cambiar(nuevo);
+    setActivo({ clave: h.clave, nombre: h.nombre, rgb: h.rgb });
+    setRecien(h.clave);
+    setMotivo(null);
+    anunciar(`${r.clave} cambiado por ${h.clave} ${h.nombre}.`);
+  };
 
   const bloqueada = reglas.bloqueos.length > 0;
 
@@ -166,9 +199,17 @@ export function SeccionDeHilos({
           <h2 id="hl-titulo" className="hl-h2">
             Los hilos
           </h2>
+          <p className="hl-resumen tabular-nums" data-testid="hilos-resumen">
+            {hilos.length} {hilos.length === 1 ? "color" : "colores"} ·{" "}
+            {medidaCm ? (
+              `${cm(medidaCm.ancho)} × ${cm(medidaCm.alto)} cm`
+            ) : (
+              <span className="hl-resumen__falta">la medida se elige en el tamaño</span>
+            )}
+          </p>
           <p className="hl-nota">
-            Elige un hilo y toca la parte del logotipo donde va. Lo que propuso el sistema está
-            abajo; nada queda puesto hasta que continúes.
+            Toca un hilo para ver dónde va; toca la imagen para ponerlo. Lo que propuso el sistema
+            está abajo; nada queda puesto hasta que continúes.
           </p>
         </div>
         <span
@@ -195,6 +236,7 @@ export function SeccionDeHilos({
             mapa={mapa}
             activo={activo}
             onTocar={tocar}
+            resaltar={resaltar}
           />
           <p className="hl-activo" data-testid="hilos-activo">
             {activo ? (
@@ -209,48 +251,74 @@ export function SeccionDeHilos({
         </div>
 
         <div className="hl-der">
-          <section aria-labelledby="hl-ident" className="hl-panel">
+          <section aria-labelledby="hl-ident" className="hl-panel" data-testid="ficha-de-hilos">
             <h3 id="hl-ident" className="hl-h3">
-              Hilos identificados
+              Ficha técnica de hilos
             </h3>
-            {hilos.length === 0 ? (
+            {ficha.length === 0 ? (
               <EstadoVacio
                 compacto
                 titulo="El sistema no identificó hilos. Agrégalos desde el catálogo."
               />
             ) : (
-              <ul className="hl-lista" role="listbox" aria-label="Hilos del logotipo">
-                {hilos.map((h) => {
-                  const zonas = zonasDe(h.clave);
-                  const conf = zonas.find((a) => a.origen === "sugerido")?.confianza ?? null;
-                  const cat = POR_CLAVE.get(h.clave);
-                  const esActivo = activo?.clave === h.clave;
+              <ul
+                className="hl-lista hl-lista--ficha"
+                role="listbox"
+                aria-label="Hilos del logotipo"
+              >
+                {ficha.map((r) => {
+                  const cat = POR_CLAVE.get(r.clave);
+                  const esActivo = activo?.clave === r.clave;
+                  const aMano = mapa.areas.some(
+                    (a) => a.hiloClave === r.clave && a.origen === "manual",
+                  );
                   return (
                     <li
-                      key={`${h.clave}-${recien === h.clave ? "n" : "v"}`}
+                      key={`${r.clave}-${recien === r.clave ? "n" : "v"}`}
                       role="option"
                       aria-selected={esActivo}
-                      className="hl-chip"
+                      className="hl-chip hl-renglon"
                       data-activo={esActivo ? "si" : "no"}
-                      data-testid={`hilo-${h.clave}`}
+                      data-nivel={r.nivel ?? "mano"}
+                      data-testid={`hilo-${r.clave}`}
                     >
                       <button
                         type="button"
                         className="hl-chip__usar"
-                        onClick={() => elegir({ clave: h.clave, nombre: h.nombre, rgb: h.rgb })}
-                        aria-label={`Activar ${h.clave} ${h.nombre} para ponerlo en la imagen`}
+                        onClick={() => elegir({ clave: r.clave, nombre: r.nombre, rgb: r.rgb })}
+                        aria-label={`Ver dónde va ${r.clave} ${r.nombre} y activarlo`}
                       >
-                        <Miniatura rgb={h.rgb} grande />
+                        <Hebra rgb={r.rgb} />
                         <span className="hl-chip__txt">
-                          <span className="hl-chip__clave tabular-nums">{h.clave}</span>
-                          <span className="hl-chip__nombre">{cat?.erp?.nombre ?? h.nombre}</span>
+                          <span className="hl-renglon__linea">
+                            <span className="hl-chip__clave hl-mono">{r.clave}</span>
+                            {r.nivel ? (
+                              <span
+                                className="hl-nivel"
+                                data-nivel={r.nivel}
+                                data-testid={`nivel-${r.clave}`}
+                                title={r.deltaE != null ? `ΔE00 ${r.deltaE.toFixed(1)}` : undefined}
+                              >
+                                {ETIQUETA_DEL_NIVEL[r.nivel]}
+                              </span>
+                            ) : (
+                              <span className="hl-nivel" data-nivel="mano">
+                                {aMano ? "A mano" : "Agregado"}
+                              </span>
+                            )}
+                          </span>
+                          <span className="hl-chip__nombre">{cat?.erp?.nombre ?? r.nombre}</span>
+                          <span className="hl-cobertura" aria-hidden="true">
+                            <span
+                              className="hl-cobertura__barra"
+                              style={{ width: `${Math.max(0, Math.min(1, r.cobertura)) * 100}%` }}
+                            />
+                          </span>
                           <span className="hl-chip__meta tabular-nums">
-                            {zonas.length === 0
-                              ? "Sin zona"
-                              : `${zonas.length} ${zonas.length === 1 ? "zona" : "zonas"}`}
-                            {conf && <> · {CONFIANZA[conf]}</>}
-                            {zonas.some((a) => a.origen === "manual") && <> · a mano</>}
-                            {h.cveColor == null && <> · sin clave del ERP</>}
+                            {r.zonas.length === 0 ? "Sin zona" : `${pct(r.cobertura)} del logotipo`}
+                            {hilos.find((h) => h.clave === r.clave)?.cveColor == null && (
+                              <> · sin clave del ERP</>
+                            )}
                           </span>
                           {cat?.rgbSospechoso && (
                             <span className="hl-sello">Color por confirmar</span>
@@ -260,12 +328,29 @@ export function SeccionDeHilos({
                       <button
                         type="button"
                         className="hl-chip__quitar"
-                        onClick={() => quitar(h.clave)}
-                        aria-label={`Quitar ${h.clave}`}
-                        data-testid={`quitar-${h.clave}`}
+                        onClick={() => quitar(r.clave)}
+                        aria-label={`Quitar ${r.clave}`}
+                        data-testid={`quitar-${r.clave}`}
                       >
                         ×
                       </button>
+                      {esActivo && r.alternativas.length > 0 && r.zonas.length > 0 && (
+                        <div className="hl-alternativas" data-testid={`alternativas-${r.clave}`}>
+                          <span className="hl-alternativas__titulo">Otros parecidos:</span>
+                          {r.alternativas.map((alt) => (
+                            <button
+                              key={alt.clave}
+                              type="button"
+                              className="hl-alternativa"
+                              onClick={() => cambiarPor(r, alt)}
+                              aria-label={`Cambiar ${r.clave} por ${alt.clave} ${alt.nombre}`}
+                            >
+                              <Miniatura rgb={alt.rgb} />
+                              <span className="hl-mono">{alt.clave}</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </li>
                   );
                 })}
@@ -294,6 +379,16 @@ export function SeccionDeHilos({
             onAgregar={agregar}
             motivoDe={motivoDe}
           />
+
+          {avisos.length > 0 && (
+            <ul className="hl-reglas" data-testid="hilos-avisos-medibles">
+              {avisos.map((a) => (
+                <li key={a.id} className="hl-regla hl-regla--aviso" data-aviso={a.id}>
+                  {a.que}
+                </li>
+              ))}
+            </ul>
+          )}
 
           {(reglas.bloqueos.length > 0 || reglas.avisos.length > 0 || motivo) && (
             <ul className="hl-reglas" data-testid="hilos-reglas">
