@@ -1,0 +1,250 @@
+import type { Eleccion } from "@/lib/calculo";
+import { PRENDAS } from "@/lib/catalogo-oficial";
+import type { PosicionDelCatalogo } from "@/lib/ajuste-logo";
+import { derivarTamano, type TipoLogotipo } from "@/lib/logo-compilador";
+import { esPosicionDeTexto, posicionDeClave, usosDeClave } from "@/lib/mapa-de-posiciones";
+import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
+import { normalizarClase } from "@/lib/erp/familia";
+import {
+  NOMBRE_DE_REGION,
+  indiceDesdeRegiones,
+  mismaRegion,
+  parsearEquivalencias,
+  type Equivalencias,
+} from "@/lib/erp/equivalencias-de-posicion";
+import {
+  cabeEnLaPosicion,
+  excedeLaMedida,
+  logoMedido,
+  medidaDelCatalogo,
+  type MedidaDelLogo,
+} from "@/lib/erp/medida-de-la-posicion";
+
+/* «APLICAR LOGOTIPO A TODAS LAS FAMILIAS» SIN COLOCAR A CIEGAS · puro.
+ *
+ * Cierra el defecto de `bordado-para-todas.ts` rama «misma-posicion»: a otra
+ * familia se le copiaban las MISMAS claves de posición (una gorra recibía
+ * `0803OO`, pecho de camisa). Aquí cada posición de origen se traduce:
+ *
+ *   1. clave de origen → su fila del estudio (`posicionDeClave`, con el SKU de
+ *      origen);
+ *   2. fila → regiones del ERP de la clase destino (`posiciones-por-familia.md`,
+ *      SUPOSICIÓN de mostrador por validar con Bordados, ver
+ *      `equivalencias-de-posicion.ts`);
+ *   3. región → posiciones REALES de la prenda destino (`posicionesDeLaPrenda`,
+ *      pvuPosicionPrenda), del tipo del bordado (logotipo sin «TEXTO», texto
+ *      sólo «TEXTO», `UscImagenPrendaPosicion.cs`), la más usada primero;
+ *   4. medida: tiene que caber en TODAS las tallas de la partida
+ *      (`ValidaMedidaPosicionTalla`, `ManualMedidasEditor.cs:2797-2869`). Si no
+ *      cabe en ninguna, se propone el mayor tamaño proporcional que sí cabe en
+ *      la más usada, y su tamaño del ERP (`CalculaTamanoLogotipo`,
+ *      `ManualMedidasEditor.cs:1828-1899`, `derivarTamano`).
+ *
+ * Sin equivalencia, sin catálogo, o sin medida que quepa: la prenda entera
+ * queda «para revisar» con su motivo. No se coloca una parte y se calla la otra. */
+
+export type AjusteDeTamano = {
+  clave: string;
+  antes: MedidaDelLogo;
+  propuesto: MedidaDelLogo;
+};
+
+export type ResultadoDePrenda =
+  | {
+      partidaId: string;
+      estado: "aplica";
+      elecciones: Record<string, Eleccion>;
+      /** origen → destino, para enseñarlo. */
+      traducciones: { de: string; a: string; nombre: string }[];
+      ajustes: AjusteDeTamano[];
+    }
+  | { partidaId: string; estado: "revisar"; motivo: string };
+
+export type PrendaDestino = { id: string; modelo: string; tallas: readonly string[] };
+
+/* ── CARGA DEL .md ──────────────────────────────────────────────────────── */
+
+function textoDelMd(): string {
+  try {
+    /* Vite lo resuelve al compilar (app y servidor). */
+    const m = import.meta.glob("./posiciones-por-familia.md", {
+      query: "?raw",
+      import: "default",
+      eager: true,
+    }) as Record<string, string>;
+    const t = Object.values(m)[0];
+    if (typeof t === "string") return t;
+  } catch {
+    /* Fuera de Vite (tsx, evals): se lee del disco. */
+  }
+  const fs = (
+    globalThis as {
+      process?: {
+        getBuiltinModule?: (n: string) => { readFileSync: (u: URL, e: string) => string };
+      };
+    }
+  ).process?.getBuiltinModule?.("node:fs");
+  if (!fs) throw new Error("posiciones-por-familia.md no se pudo cargar");
+  return fs.readFileSync(new URL("./posiciones-por-familia.md", import.meta.url), "utf8");
+}
+
+let cargadas: Equivalencias | null = null;
+/** Las equivalencias del .md, validadas una vez. Lanza con la línea si está mal. */
+export function equivalenciasVigentes(): Equivalencias {
+  cargadas ??= parsearEquivalencias(textoDelMd(), indiceDesdeRegiones());
+  return cargadas;
+}
+
+/* ── TRADUCCIÓN ─────────────────────────────────────────────────────────── */
+
+const claveDe = (p: PosicionDelCatalogo) => `${p.linea}${p.sublinea}${p.clave}`;
+const usos = (p: PosicionDelCatalogo) => usosDeClave(`${p.sublinea}${p.clave}`) ?? -1;
+const regionDe = (p: PosicionDelCatalogo) =>
+  p.idRegion != null ? (NOMBRE_DE_REGION.get(p.idRegion) ?? "") : "";
+
+const medidaDe = (e: Eleccion): MedidaDelLogo | null =>
+  logoMedido(e.arte?.anchoCm ?? null, e.arte?.altoCm ?? null);
+
+const cabe = (logo: MedidaDelLogo, clave: string, tallas: readonly string[], sku: string) =>
+  cabeEnLaPosicion(logo, tallas, (t) => medidaDelCatalogo(clave, t, sku)).cabe;
+
+/** El mayor tamaño proporcional al logotipo que cabe en todas las tallas, a la
+ *  décima de cm hacia abajo. `null` si ni a 1 cm cabe. */
+export function tamanoQueCabe(
+  logo: MedidaDelLogo,
+  clave: string,
+  tallas: readonly string[],
+  sku: string,
+): MedidaDelLogo | null {
+  const ok = (f: number) =>
+    tallas.every((t) => {
+      const m = medidaDelCatalogo(clave, t, sku);
+      return (
+        !m || excedeLaMedida({ anchoCm: logo.anchoCm * f, altoCm: logo.altoCm * f }, m) !== true
+      );
+    });
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 30; i++) {
+    const mid = (lo + hi) / 2;
+    if (ok(mid)) lo = mid;
+    else hi = mid;
+  }
+  const abajo = (x: number) => Math.floor(x * 10) / 10;
+  const p = { anchoCm: abajo(logo.anchoCm * lo), altoCm: abajo(logo.altoCm * lo) };
+  if (Math.max(p.anchoCm, p.altoCm) < 1 || !cabe(p, clave, tallas, sku)) return null;
+  return p;
+}
+
+const TAMANO_DE_ID = { 4: "chico", 3: "mediano", 2: "grande", 1: "grande" } as const;
+
+/** Traduce el juego de bordados del origen a UNA prenda de otra familia. */
+export function traducirBordadoAPrenda(
+  juego: Readonly<Record<string, Eleccion>>,
+  skuOrigen: string,
+  destino: PrendaDestino,
+  equivalencias: Equivalencias = equivalenciasVigentes(),
+): ResultadoDePrenda {
+  const revisar = (motivo: string): ResultadoDePrenda => ({
+    partidaId: destino.id,
+    estado: "revisar",
+    motivo,
+  });
+  const prenda = PRENDAS.find(
+    (p) => p.sku.trim().toUpperCase() === destino.modelo.trim().toUpperCase(),
+  );
+  const clase = normalizarClase(prenda?.clase ?? "");
+  const tabla = equivalencias.clases[clase];
+  const nombre = prenda?.descripcion ?? destino.modelo;
+  if (!tabla)
+    return revisar(
+      `No hay equivalencias de posición para la familia ${clase || "sin clase"} (${nombre}). Pide a Bordados que la agreguen.`,
+    );
+  if (tabla.sinEquivalencias) return revisar(`${tabla.nombre}: ${tabla.sinEquivalencias}.`);
+  const catalogo = posicionesDeLaPrenda(destino.modelo, { soloBordado: true });
+  if (catalogo.origen !== "catalogo-de-la-prenda")
+    return revisar(`${nombre}: esta prenda no tiene posiciones dadas de alta en el ERP.`);
+  const tallas = [...new Set(destino.tallas.map((t) => t.trim().toUpperCase()).filter(Boolean))];
+
+  const elecciones: Record<string, Eleccion> = {};
+  const traducciones: { de: string; a: string; nombre: string }[] = [];
+  const ajustes: AjusteDeTamano[] = [];
+  for (const [claveOrigen, e] of Object.entries(juego)) {
+    const fila = posicionDeClave(claveOrigen, skuOrigen)?.nombre;
+    if (!fila) return revisar(`No se reconoce la posición de origen ${claveOrigen}.`);
+    const eq = tabla.filas[fila];
+    if (!eq || (eq.regiones.length === 0 && eq.claves.length === 0))
+      return revisar(
+        `«${fila}» no tiene equivalente en ${tabla.nombre.toLowerCase()}${eq?.nota ? `: ${eq.nota}` : ""}.`,
+      );
+    const esTexto = !e.logo && !!e.texto.texto.trim();
+    const delTipo = catalogo.posiciones.filter((p) => esPosicionDeTexto(p.descripcion) === esTexto);
+    const porClave = delTipo.filter((p) => eq.claves.includes(claveDe(p)));
+    let candidatas = porClave;
+    if (candidatas.length === 0)
+      for (const reg of eq.regiones) {
+        candidatas = delTipo.filter((p) => mismaRegion(reg, regionDe(p)));
+        if (candidatas.length) break;
+      }
+    candidatas = [...candidatas].sort((a, b) => usos(b) - usos(a));
+    if (candidatas.length === 0)
+      return revisar(
+        `${nombre} no tiene en el ERP ${esTexto ? "una posición de texto" : "una posición de logotipo"} en ${eq.regiones.join(" / ") || eq.claves.join(" / ")} (equivale a «${fila}»).`,
+      );
+    const logo = medidaDe(e);
+    let elegida = candidatas[0]!;
+    let copia: Eleccion = { ...e };
+    if (logo) {
+      const queCabe = candidatas.find((p) => cabe(logo, claveDe(p), tallas, destino.modelo));
+      if (queCabe) elegida = queCabe;
+      else {
+        const prop = tamanoQueCabe(logo, claveDe(elegida), tallas, destino.modelo);
+        if (!prop)
+          return revisar(
+            `El logotipo de «${fila}» no cabe en ${nombre} (tallas ${tallas.join(", ")}) ni reducido.`,
+          );
+        const id = derivarTamano(prop.anchoCm, prop.altoCm, (Number(e.tipo) || 1) as TipoLogotipo);
+        copia = {
+          ...e,
+          tamano: id ? TAMANO_DE_ID[id] : e.tamano,
+          /* La clave de la variante se vuelve a elegir con la medida nueva. */
+          ...(e.arte ? { arte: { ...e.arte, ...prop, claveTamano: "" } } : {}),
+        };
+        ajustes.push({ clave: claveDe(elegida), antes: logo, propuesto: prop });
+      }
+    }
+    const clave = claveDe(elegida);
+    if (elecciones[clave])
+      return revisar(`Dos posiciones del origen caen en el mismo lugar de ${nombre} (${clave}).`);
+    elecciones[clave] = copia;
+    traducciones.push({ de: claveOrigen, a: clave, nombre: elegida.descripcion.trim() });
+  }
+  return { partidaId: destino.id, estado: "aplica", elecciones, traducciones, ajustes };
+}
+
+export type ResumenDeReplica = {
+  prendas: number;
+  ajustes: number;
+  revisar: number;
+  /** «Se aplicará en 5 prendas · 1 ajuste de tamaño · 1 para revisar». */
+  texto: string;
+};
+
+const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+
+/** Lo que el interruptor enseña ANTES de aplicar, para confirmar. */
+export function resumenDeReplica(resultados: readonly ResultadoDePrenda[]): ResumenDeReplica {
+  const aplica = resultados.filter((r) => r.estado === "aplica");
+  const ajustes = aplica.reduce((s, r) => s + (r.estado === "aplica" ? r.ajustes.length : 0), 0);
+  const revisar = resultados.length - aplica.length;
+  return {
+    prendas: aplica.length,
+    ajustes,
+    revisar,
+    texto: `Se aplicará en ${plural(aplica.length, "prenda", "prendas")} · ${plural(
+      ajustes,
+      "ajuste de tamaño",
+      "ajustes de tamaño",
+    )} · ${revisar} para revisar`,
+  };
+}
