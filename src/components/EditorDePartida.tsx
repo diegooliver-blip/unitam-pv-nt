@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { listasDeBordadoDelEncabezado } from "@/lib/erp/listas-del-cliente";
+import { BitacoraDeListas, useAnotarCambioDeLista } from "@/components/BitacoraDeListas";
 import { superFastDelPedido } from "@/lib/erp/marca-super-fast";
 import { Minus, Plus, TriangleAlert, X } from "lucide-react";
 import { bordadosDeRenglon, type Partida } from "@/lib/calculo";
@@ -45,7 +46,14 @@ type ConListas = {
 };
 
 export function EditorDePartida({ partida: p }: { partida: Partida }) {
-  const { actualizarPartida, actualizarRenglon, encabezado } = usePedido();
+  const { actualizarPartida, actualizarRenglon, encabezado, setEncabezado } = usePedido();
+  const anotarCambioDeLista = useAnotarCambioDeLista();
+  /* El cambio de lista de esta prenda o de su bordado queda en bitácora
+   * con «Total anterior → nuevo» (MEJORAS-2026-10-14 §2). */
+  const anotar = (alcance: "prenda" | "bordado", anterior: string, nueva: string) => {
+    const parche = anotarCambioDeLista({ alcance, anterior, nueva, partidaId: p.id });
+    if (parche) setEncabezado(parche);
+  };
   const listas = listasParaElSelector(encabezado as ConListas);
   /* El bordado sólo en las listas del cliente donde tiene precio (2026-10-14). */
   const listasBordado = listasDeBordadoDelEncabezado(encabezado as ConListas);
@@ -216,7 +224,10 @@ export function EditorDePartida({ partida: p }: { partida: Partida }) {
           <select
             aria-label="Lista de precios de la prenda"
             value={p.lista}
-            onChange={(ev) => actualizarPartida(p.id, conLista([p], ev.target.value)[0]!)}
+            onChange={(ev) => {
+              anotar("prenda", p.lista, ev.target.value);
+              actualizarPartida(p.id, conLista([p], ev.target.value)[0]!);
+            }}
             className={selector}
           >
             {listas.map((l) => (
@@ -234,7 +245,10 @@ export function EditorDePartida({ partida: p }: { partida: Partida }) {
               value={p.listaBordado ?? p.lista}
               /* Una vez elegida, la lista del bordado queda fija aunque cambie
                * la de la prenda: en el ERP son independientes (H8). */
-              onChange={(ev) => actualizarPartida(p.id, { listaBordado: ev.target.value })}
+              onChange={(ev) => {
+                anotar("bordado", p.listaBordado ?? p.lista, ev.target.value);
+                actualizarPartida(p.id, { listaBordado: ev.target.value });
+              }}
               className={selector}
             >
               {/* La lista actual se enseña aunque ya no sirva, para que el
@@ -253,6 +267,7 @@ export function EditorDePartida({ partida: p }: { partida: Partida }) {
           </label>
         )}
       </div>
+      <BitacoraDeListas partidaId={p.id} />
 
       {sinLugar.length > 0 && (
         <p

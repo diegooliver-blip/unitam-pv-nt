@@ -38,6 +38,7 @@ import {
 import { ListasPorElemento } from "./ListasPorElemento";
 import { SUCURSAL_DE_LISTAS, SUCURSALES_DEL_PILOTO } from "@/lib/erp/hardcodes";
 import { listasDelCliente as leerListasDelCliente } from "@/server/erp/clientes";
+import { BitacoraDeListas, useAnotarCambioDeLista } from "@/components/BitacoraDeListas";
 
 /* v41 · El piloto solo ofrece sus sucursales (`hardcodes.ts`). */
 const SUCURSALES_OFRECIDAS = SUCURSALES.filter((s) => SUCURSALES_DEL_PILOTO.includes(s.clave));
@@ -112,6 +113,7 @@ export function Paso1Cliente({
   onClienteNuevo?: () => void;
 }) {
   const { encabezado: e, setEncabezado, entrega, setEntrega } = usePedido();
+  const anotarCambioDeLista = useAnotarCambioDeLista();
   /** Clave del cliente del ERP cuya ficha se espera (descarta respuestas viejas). */
   const fichaPedida = useRef<string | null>(null);
   const [sugerencias, setSugerencias] = useState<FilaCliente[]>([]);
@@ -835,7 +837,16 @@ export function Paso1Cliente({
                             <button
                               key={l}
                               type="button"
-                              onClick={() => setEncabezado({ lista: l })}
+                              onClick={() =>
+                                setEncabezado({
+                                  lista: l,
+                                  ...anotarCambioDeLista({
+                                    alcance: "pedido",
+                                    anterior: e.lista,
+                                    nueva: l,
+                                  }),
+                                })
+                              }
                               aria-pressed={e.lista === l}
                               disabled={listasOfrecidas.length === 1}
                               className="tela-chip text-sm"
@@ -854,6 +865,7 @@ export function Paso1Cliente({
                             ? "La única que el ERP le permite a este cliente."
                             : `${listasOfrecidas.length} listas habilitadas para este cliente${deErp ? " · del ERP" : ""}.`}
                         </p>
+                        <BitacoraDeListas />
                         {listasOcultas.length > 0 && (
                           <details className="mt-1.5 text-xs text-[var(--tela-texto-2)]">
                             <summary className="cursor-pointer">

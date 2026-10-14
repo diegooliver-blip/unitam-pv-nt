@@ -104,7 +104,15 @@ export function Logo({
   onMoverLugar,
   fotoDeLaPrenda,
   lugarElegido,
+  pedirReemplazo = 0,
+  onReemplazoAtendido,
 }: {
+  /** «Reemplazar archivo» desde «Logotipos de este pedido» o el panel del
+   *  tamaño (MEJORAS-2026-10-14 §2): cada número nuevo quita este arte con
+   *  `quitarElArte` —con su aviso si ya se generó— y se vuelve a preguntar de
+   *  dónde sale la foto. 0 = nada pendiente. */
+  pedirReemplazo?: number;
+  onReemplazoAtendido?: () => void;
   /** El lugar que ya se confirmó en «¿en qué parte va?». */
   lugarElegido: string;
   /** La foto real de la prenda de la partida. */
@@ -653,6 +661,14 @@ export function Logo({
   function otraFoto() {
     quitarElArte();
   }
+  const reemplazoAtendido = useRef(0);
+  useEffect(() => {
+    if (!pedirReemplazo || reemplazoAtendido.current === pedirReemplazo) return;
+    reemplazoAtendido.current = pedirReemplazo;
+    quitarElArte();
+    onReemplazoAtendido?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pedirReemplazo]);
 
   /* QUITAR ESTE ARTE, DE VERDAD. La «X» y «Otra foto» sólo vaciaban `logo`:
    * el vector, el fondo, los hilos, la salida del portal, la elección del arte

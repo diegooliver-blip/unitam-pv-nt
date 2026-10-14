@@ -88,6 +88,7 @@
     "clientes:generar": "node scripts/generar-clientes.mjs",
     "datos:probar:sinrfc": "tsx evals/datos/reglas-sin-rfc-en-el-repo.ts",
     "datos:probar:bordadotodas": "tsx evals/datos/reglas-bordado-para-todas.ts",
+    "datos:probar:editar-logotipos-y-listas": "tsx evals/datos/reglas-editar-logotipos-y-listas.ts",
     "datos:probar:fotosmalas": "tsx evals/datos/reglas-vector-fotos-malas.ts",
     "datos:probar:vectorcalidad": "tsx evals/datos/reglas-vector-calidad.ts",
     "datos:probar:vectorconfianza": "tsx evals/datos/reglas-vector-confianza.ts",
