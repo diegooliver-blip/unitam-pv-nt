@@ -1764,3 +1764,150 @@
     transition: none;
   }
 }
+
+/* ═══ «TAMAÑO EN LA PRENDA», REESTRUCTURADO (Diego, 2026-10-14) ═════════════
+ * La prenda grande a la izquierda (≈ 55 %) y un panel ordenado a la derecha:
+ * la pregunta, tamaño, técnica, lo que cuesta, el logotipo, las demás
+ * posiciones y la autorización; las pestañas de posición quedan abajo como
+ * chips para saltar entre ellas. `display: contents` deja que los hijos de la
+ * entrevista se acomoden en la cuadrícula del editor sin mover el DOM (las
+ * pruebas y los toques siguen igual). La prenda sigue arrancando a la altura
+ * del panel (`--tope-prenda`, regla del 2026-10-07). */
+@media (min-width: 768px) {
+  .estudio-editor[data-subpaso="tamano"] {
+    grid-template-columns: minmax(0, 1.2fr) minmax(340px, 1fr);
+    column-gap: 32px;
+    row-gap: 0;
+  }
+  .estudio-editor[data-subpaso="tamano"] > .estudio-entrevista {
+    display: contents;
+  }
+  .estudio-editor[data-subpaso="tamano"] > .estudio-entrevista > * {
+    grid-column: 2;
+    order: 6;
+    margin-top: 12px;
+  }
+  .estudio-editor[data-subpaso="tamano"] > .estudio-entrevista > .estudio-subpasos {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    order: 0;
+    margin-top: 0;
+  }
+  .estudio-editor[data-subpaso="tamano"] > .estudio-entrevista > [data-testid="barra-de-tallas"] {
+    order: 1;
+  }
+  .estudio-editor[data-subpaso="tamano"] > .estudio-entrevista > [data-testid="paso-4"] {
+    order: 2;
+    /* `.tela-escena__paso` se apila en la fila 1 para su animación de entrada
+     * (styles-escena.css); aquí va en su fila del panel. */
+    grid-row: auto;
+    /* El momento centra su texto; el panel se lee alineado a la izquierda. */
+    text-align: left;
+    padding-top: 0;
+  }
+  .estudio-editor[data-subpaso="tamano"] > .estudio-entrevista > [data-testid="paso-3"] {
+    order: 3;
+  }
+  .estudio-editor[data-subpaso="tamano"] > .estudio-entrevista > .tamano-autorizacion {
+    order: 5;
+  }
+  .estudio-editor[data-subpaso="tamano"] > .estudio-entrevista > .estudio-que__posiciones {
+    order: 7;
+  }
+  .estudio-editor[data-subpaso="tamano"] > .estudio-entrevista > [data-testid="acciones-tamano"] {
+    order: 8;
+  }
+  .estudio-editor[data-subpaso="tamano"] > .estudio-prenda-grande {
+    grid-column: 1;
+    grid-row: 2 / span 12;
+    width: 100%;
+    margin-top: var(--tope-prenda, 0);
+  }
+  .estudio-editor[data-subpaso="tamano"] .estudio-prenda-grande [data-testid="prenda-activa"] {
+    max-width: min(100%, calc(70vh * 0.75));
+  }
+  .estudio-editor[data-subpaso="tamano"] [data-testid="paso-4"] .estudio-pregunta__texto {
+    font-size: clamp(1.4rem, 1rem + 1vw, 1.85rem);
+    text-align: left;
+  }
+  .estudio-editor[data-subpaso="tamano"] [data-testid="paso-4"] .estudio-pregunta__ayuda {
+    font-size: 14px;
+    text-align: left;
+  }
+}
+
+.tamano-panel {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--tela-borde);
+  border-radius: var(--tela-radio-m);
+  background: var(--tela-fondo);
+  box-shadow: var(--tela-sombra-1);
+}
+.tamano-panel__seccion + .tamano-panel__seccion {
+  padding-top: 14px;
+  border-top: 1px solid var(--tela-borde);
+}
+.tamano-panel__cabeza {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.tamano-panel__etiqueta {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tela-texto-2);
+}
+.tamano-panel__medida {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--tela-tinta);
+  font-variant-numeric: tabular-nums;
+  transition: color 200ms var(--tela-ease);
+}
+.tamano-panel__segmentos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 6px;
+}
+.tamano-panel__segmentos > button {
+  min-height: 64px;
+  transition:
+    background-color 200ms var(--tela-ease),
+    border-color 200ms var(--tela-ease),
+    transform 200ms var(--tela-ease);
+}
+.tamano-panel__precio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 10px 12px;
+  border-radius: var(--tela-radio-s);
+  background: var(--tela-navy-suave);
+  font-size: 13px;
+  color: var(--tela-texto-2);
+}
+.tamano-panel__monto {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--tela-tinta);
+  font-variant-numeric: tabular-nums;
+}
+.tamano-panel__mas {
+  margin: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tamano-panel__segmentos > button,
+  .tamano-panel__medida {
+    transition: none;
+  }
+}

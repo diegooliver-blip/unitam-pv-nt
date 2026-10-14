@@ -621,7 +621,12 @@ export function Editor({
         ed.style.removeProperty("--tope-prenda");
         return;
       }
-      const tope = panel.getBoundingClientRect().top - ed.getBoundingClientRect().top;
+      /* Contra donde arranca la prenda SIN su margen (no contra el editor): en la
+       * cuadrícula del tamaño (2026-10-14) la prenda empieza en la fila 2, no
+       * arriba del todo. */
+      const margenActual = parseFloat(getComputedStyle(prenda).marginTop) || 0;
+      const tope =
+        panel.getBoundingClientRect().top - (prenda.getBoundingClientRect().top - margenActual);
       ed.style.setProperty("--tope-prenda", `${Math.max(0, Math.round(tope))}px`);
     };
     medir();
@@ -1998,183 +2003,202 @@ export function Editor({
                         : ""
                   } · ${el.tipo}${el.nota?.trim() ? " · con nota" : ""}`}
                 >
-                  {/* EL CARGO SE VE SIN ABRIR «MÁS OPCIONES»: si la técnica ya cambió,
-                   * un renglón corto lo dice aquí arriba. */}
-                  {cargoEnfocado && !masAbierto && (
-                    <div className="mb-2">
-                      <AvisoDigitalizacion cargo={cargoEnfocado} tasaIva={tasaIva} compacto />
-                    </div>
-                  )}
-                  {/* MÁS OPCIONES (rediseño): tamaño y técnica ya vienen puestos
-                   * (chico, dry action). Solo se abren si se quieren cambiar. */}
-                  <details
-                    className="estudio-mas"
-                    onToggle={(ev) => setMasAbierto((ev.currentTarget as HTMLDetailsElement).open)}
-                  >
-                    <summary className="estudio-mas__abrir">
-                      Más opciones · tamaño, técnica y nota
-                    </summary>
-                    <div className="estudio-mas__cuerpo">
-                      <div>
-                        <p className="mb-1.5 text-[13px] font-semibold text-muted-foreground">
-                          Tamaño
-                        </p>
-                        <div className="grid grid-cols-[repeat(auto-fit,minmax(176px,1fr))] gap-2">
-                          {opcionesTamanoDe(el.tipo).map((t, i) => {
-                            const cm = cmDeTamano(pos, t.valor);
-                            return (
-                              <button
-                                key={t.valor}
-                                type="button"
-                                onClick={() =>
-                                  setEleccion(partida.id, renglon.sku, enfocada, {
-                                    tamano: t.valor,
-                                    /* SI EL AJUSTE YA DIO MEDIDA, EL BOTÓN LA MUEVE. Sin
-                                     * esto la prenda seguía dibujando la medida del ajuste
-                                     * y el botón parecía no hacer nada. Una persona eligió
-                                     * un tamaño: queda como medida fijada. */
-                                    ...(medidaDelAjuste(el) && cm != null
-                                      ? { arte: arteConMedidaDeTamano(el, cm) }
-                                      : {}),
-                                  })
-                                }
-                                style={{ ["--i" as string]: String(i) }}
-                                className={`touch press stagger rounded-xl border px-1.5 py-2 text-center ${
-                                  el.tamano === t.valor
-                                    ? "border-primary bg-brand-50"
-                                    : "border-border bg-card"
-                                }`}
-                              >
-                                <span className="block text-xs font-bold text-foreground">
-                                  {t.etiqueta}
-                                </span>
-                                <span className="block text-[11px] tabular-nums text-muted-foreground">
-                                  {cm != null ? `${cm} cm` : "sin medida"}
-                                </span>
-                                <span className="block text-[11px] font-bold tabular-nums text-primary">
-                                  {sinPrecio(el.tipo, t.etiqueta)
-                                    ? "sin precio"
-                                    : formatoMXN(precioBordado(el.tipo, t.valor, lista))}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-
-                        {/* R3 · Los tamanos salen del catalogo real y son distintos por
-                         * tecnica: una gorra no existe en Grande, y el impreso y el
-                         * vinil si tienen Extra Grande. Lo que el catalogo tiene y este
-                         * flujo todavia no sabe componer, se declara en vez de
-                         * desaparecerlo. */}
-                        {tamanosNoOfrecidos(el.tipo).length > 0 && (
-                          <p className="mt-2 text-[11px] leading-snug text-warning-foreground">
-                            {el.tipo} también existe en{" "}
-                            <span className="font-bold">
-                              {tamanosNoOfrecidos(el.tipo).join(" y ")}
-                            </span>
-                            , que todavía no se puede componer en la vista previa. Pídelo con tu
-                            asesor.
-                          </p>
-                        )}
-
-                        {/* Tecnica x tamano NO identifica el articulo: hay combinaciones
-                         * con dos y tres articulos distintos y precios distintos. Se dice
-                         * cual se esta cobrando, en vez de cobrarlo en silencio.
-                         *
-                         * ESTE AVISO MENTIA, y mentia hacia el lado peor.
-                         *
-                         * Decia "se esta cobrando LOGOTIPO BORDADO CUBREBOCAS PAQ/5"
-                         * sobre un logo de pecho en una bata. No era verdad: pintaba
-                         * `articulosDe(...)[0]` —el primero de una lista sin ordenar—
-                         * mientras el cobro sale de `claveLogotipo`/`precioBordado`
-                         * (`bordado.ts`), que resuelven por `servicioLogo` y aciertan con
-                         * LOGOTIPO BORDADO CHICO, $29.31. Pasaba en las seis
-                         * combinaciones ambiguas del catalogo.
-                         *
-                         * El daño no es el texto: es que mandaba a la vendedora a
-                         * corregir un precio que estaba bien. Si le hacia caso, rompia un
-                         * cobro correcto.
-                         *
-                         * Ahora el aviso pregunta por la MISMA clave que se cobra, y las
-                         * otras candidatas se enseñan como lo que son -las otras
-                         * opciones-, no como el cargo. */}
-                        {varianteAmbigua(el.tipo, NOMBRE_TAMANO[el.tamano]) &&
-                          (() => {
-                            const tam = NOMBRE_TAMANO[el.tamano];
-                            const todas = articulosDe(el.tipo, tam);
-                            const cobrada = claveLogotipo(el.tipo, el.tamano);
-                            const cobrado = todas.find((a) => a.sku === cobrada);
-                            const otras = todas.filter((a) => a.sku !== cobrada);
-                            return (
-                              <p className="mt-2 rounded-xl border border-warning bg-warning/10 px-2.5 py-1.5 text-[11px] leading-snug text-warning-foreground">
-                                {el.tipo} {tam} son{" "}
-                                <span className="font-bold">
-                                  {todas.length} artículos distintos
-                                </span>{" "}
-                                en la lista de precios. Se está cobrando{" "}
-                                <span className="font-bold">
-                                  {cobrado
-                                    ? `${cobrado.sku} · ${cobrado.descripcion}`
-                                    : cobrada || "ningún artículo todavía"}
-                                </span>
-                                {otras.length > 0 && (
-                                  <>
-                                    {" "}
-                                    y no{" "}
-                                    {otras.map((a, i) => (
-                                      <span key={a.sku}>
-                                        {i > 0 ? " ni " : ""}
-                                        {a.descripcion}
-                                      </span>
-                                    ))}
-                                  </>
-                                )}
-                                . Confírmalo con tu asesor antes de cerrar.
-                              </p>
-                            );
-                          })()}
+                  {/* ═══ EL PANEL DEL TAMAÑO (reestructura, Diego 2026-10-14) ═══════
+                   * Antes: tamaño y técnica escondidos en «Más opciones», la nota y
+                   * el pedido Fast revueltos con ellos y la prenda arrinconada. Ahora
+                   * el panel va a la derecha de la prenda y dice, en orden y siempre a
+                   * la vista: tamaño (los del ERP, con su medida y su precio), técnica
+                   * y lo que cuesta esta posición. Sólo la nota y el Fast se pliegan.
+                   * Mismas acciones y mismas reglas que antes: cambia el orden. */}
+                  <div className="tamano-panel" data-testid="panel-del-tamano">
+                    <section className="tamano-panel__seccion" aria-label="Tamaño">
+                      <div className="tamano-panel__cabeza">
+                        <span className="tamano-panel__etiqueta">Tamaño</span>
+                        <span className="tamano-panel__medida" data-testid="medida-del-tamano">
+                          {medidaDelAjuste(el)
+                            ? `${medidaDelAjuste(el)!.anchoCm.toFixed(1)} × ${medidaDelAjuste(el)!.altoCm.toFixed(1)} cm`
+                            : cmDeTamano(pos, el.tamano) != null
+                              ? `${cmDeTamano(pos, el.tamano)} cm`
+                              : "sin medida"}
+                        </span>
                       </div>
-                      {/* EL AVISO EN LÍNEA (v40, 6-B): qué se cobra, por qué, en qué
-                       * logotipo y cuánto. Ocupa todo el ancho, junto a tamaño y
-                       * técnica, que son los botones que lo disparan. */}
-                      <div className="col-span-full empty:hidden">
-                        <AvisoDigitalizacion
-                          key={`${renglon.sku}:${enfocada}`}
-                          cargo={cargoEnfocado}
-                          tasaIva={tasaIva}
-                        />
-                      </div>
-                      <div>
-                        <p className="mb-2 text-[13px] font-semibold text-muted-foreground">
-                          Técnica
-                        </p>
-                        <div className="flex flex-wrap gap-1.5">
-                          {TIPOS_LOGO.map((t) => (
+                      <div className="tamano-panel__segmentos">
+                        {opcionesTamanoDe(el.tipo).map((t, i) => {
+                          const cm = cmDeTamano(pos, t.valor);
+                          return (
                             <button
-                              key={t}
+                              key={t.valor}
                               type="button"
                               onClick={() =>
-                                setEleccion(partida.id, renglon.sku, enfocada, { tipo: t })
+                                setEleccion(partida.id, renglon.sku, enfocada, {
+                                  tamano: t.valor,
+                                  /* SI EL AJUSTE YA DIO MEDIDA, EL BOTÓN LA MUEVE. Sin
+                                   * esto la prenda seguía dibujando la medida del ajuste
+                                   * y el botón parecía no hacer nada. Una persona eligió
+                                   * un tamaño: queda como medida fijada. */
+                                  ...(medidaDelAjuste(el) && cm != null
+                                    ? { arte: arteConMedidaDeTamano(el, cm) }
+                                    : {}),
+                                })
                               }
-                              /* LA TÉCNICA ELEGIDA TIENE QUE ANUNCIARSE, y no lo hacía.
-                               * Siete botones donde uno está seleccionado y la única
-                               * señal era el color: para un lector de pantalla los siete
-                               * eran idénticos, y ninguna prueba podía afirmar cuál está
-                               * puesta sin mirarle las clases de Tailwind. Es el mismo
-                               * `aria-pressed` que ya llevan los chips de tamaño, de
-                               * lugar y de talla. */
-                              aria-pressed={el.tipo === t}
-                              className={`press rounded-xl border px-2.5 py-1.5 text-[11px] font-bold ${
-                                el.tipo === t
-                                  ? "border-primary bg-brand-50 text-primary"
-                                  : "border-border bg-card text-muted-foreground"
+                              style={{ ["--i" as string]: String(i) }}
+                              className={`touch press stagger rounded-xl border px-1.5 py-2 text-center ${
+                                el.tamano === t.valor
+                                  ? "border-primary bg-brand-50"
+                                  : "border-border bg-card"
                               }`}
                             >
-                              {t}
+                              <span className="block text-xs font-bold text-foreground">
+                                {t.etiqueta}
+                              </span>
+                              <span className="block text-[11px] tabular-nums text-muted-foreground">
+                                {cm != null ? `${cm} cm` : "sin medida"}
+                              </span>
+                              <span className="block text-[11px] font-bold tabular-nums text-primary">
+                                {sinPrecio(el.tipo, t.etiqueta)
+                                  ? "sin precio"
+                                  : formatoMXN(precioBordado(el.tipo, t.valor, lista))}
+                              </span>
                             </button>
-                          ))}
-                        </div>
+                          );
+                        })}
+                      </div>
+                      {/* R3 · Los tamanos salen del catalogo real y son distintos por
+                       * tecnica: una gorra no existe en Grande, y el impreso y el
+                       * vinil si tienen Extra Grande. Lo que el catalogo tiene y este
+                       * flujo todavia no sabe componer, se declara en vez de
+                       * desaparecerlo. */}
+                      {tamanosNoOfrecidos(el.tipo).length > 0 && (
+                        <p className="mt-2 text-[11px] leading-snug text-warning-foreground">
+                          {el.tipo} también existe en{" "}
+                          <span className="font-bold">
+                            {tamanosNoOfrecidos(el.tipo).join(" y ")}
+                          </span>
+                          , que todavía no se puede componer en la vista previa. Pídelo con tu
+                          asesor.
+                        </p>
+                      )}
 
+                      {/* Tecnica x tamano NO identifica el articulo: hay combinaciones
+                       * con dos y tres articulos distintos y precios distintos. Se dice
+                       * cual se esta cobrando, en vez de cobrarlo en silencio.
+                       *
+                       * ESTE AVISO MENTIA, y mentia hacia el lado peor.
+                       *
+                       * Decia "se esta cobrando LOGOTIPO BORDADO CUBREBOCAS PAQ/5"
+                       * sobre un logo de pecho en una bata. No era verdad: pintaba
+                       * `articulosDe(...)[0]` —el primero de una lista sin ordenar—
+                       * mientras el cobro sale de `claveLogotipo`/`precioBordado`
+                       * (`bordado.ts`), que resuelven por `servicioLogo` y aciertan con
+                       * LOGOTIPO BORDADO CHICO, $29.31. Pasaba en las seis
+                       * combinaciones ambiguas del catalogo.
+                       *
+                       * El daño no es el texto: es que mandaba a la vendedora a
+                       * corregir un precio que estaba bien. Si le hacia caso, rompia un
+                       * cobro correcto.
+                       *
+                       * Ahora el aviso pregunta por la MISMA clave que se cobra, y las
+                       * otras candidatas se enseñan como lo que son -las otras
+                       * opciones-, no como el cargo. */}
+                      {varianteAmbigua(el.tipo, NOMBRE_TAMANO[el.tamano]) &&
+                        (() => {
+                          const tam = NOMBRE_TAMANO[el.tamano];
+                          const todas = articulosDe(el.tipo, tam);
+                          const cobrada = claveLogotipo(el.tipo, el.tamano);
+                          const cobrado = todas.find((a) => a.sku === cobrada);
+                          const otras = todas.filter((a) => a.sku !== cobrada);
+                          return (
+                            <p className="mt-2 rounded-xl border border-warning bg-warning/10 px-2.5 py-1.5 text-[11px] leading-snug text-warning-foreground">
+                              {el.tipo} {tam} son{" "}
+                              <span className="font-bold">{todas.length} artículos distintos</span>{" "}
+                              en la lista de precios. Se está cobrando{" "}
+                              <span className="font-bold">
+                                {cobrado
+                                  ? `${cobrado.sku} · ${cobrado.descripcion}`
+                                  : cobrada || "ningún artículo todavía"}
+                              </span>
+                              {otras.length > 0 && (
+                                <>
+                                  {" "}
+                                  y no{" "}
+                                  {otras.map((a, i) => (
+                                    <span key={a.sku}>
+                                      {i > 0 ? " ni " : ""}
+                                      {a.descripcion}
+                                    </span>
+                                  ))}
+                                </>
+                              )}
+                              . Confírmalo con tu asesor antes de cerrar.
+                            </p>
+                          );
+                        })()}
+                    </section>
+
+                    {/* EL AVISO EN LÍNEA (v40, 6-B): qué se cobra de digitalización. */}
+                    <div className="empty:hidden">
+                      <AvisoDigitalizacion
+                        key={`${renglon.sku}:${enfocada}`}
+                        cargo={cargoEnfocado}
+                        tasaIva={tasaIva}
+                      />
+                    </div>
+
+                    <section className="tamano-panel__seccion" aria-label="Técnica">
+                      <div className="tamano-panel__cabeza">
+                        <span className="tamano-panel__etiqueta">Técnica</span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {TIPOS_LOGO.map((t) => (
+                          <button
+                            key={t}
+                            type="button"
+                            onClick={() =>
+                              setEleccion(partida.id, renglon.sku, enfocada, { tipo: t })
+                            }
+                            /* LA TÉCNICA ELEGIDA TIENE QUE ANUNCIARSE, y no lo hacía.
+                             * Siete botones donde uno está seleccionado y la única
+                             * señal era el color: para un lector de pantalla los siete
+                             * eran idénticos, y ninguna prueba podía afirmar cuál está
+                             * puesta sin mirarle las clases de Tailwind. Es el mismo
+                             * `aria-pressed` que ya llevan los chips de tamaño, de
+                             * lugar y de talla. */
+                            aria-pressed={el.tipo === t}
+                            className={`press rounded-xl border px-2.5 py-1.5 text-[11px] font-bold ${
+                              el.tipo === t
+                                ? "border-primary bg-brand-50 text-primary"
+                                : "border-border bg-card text-muted-foreground"
+                            }`}
+                          >
+                            {t}
+                          </button>
+                        ))}
+                      </div>
+                    </section>
+
+                    {/* LO QUE CUESTA ESTA POSICIÓN, por pieza, con la lista del bordado. */}
+                    <p className="tamano-panel__precio" data-testid="precio-de-la-posicion">
+                      <span>
+                        {pos.nombre} · {el.tipo} {NOMBRE_TAMANO[el.tamano].toLowerCase()}
+                      </span>
+                      <span className="tamano-panel__monto">
+                        {sinPrecio(el.tipo, NOMBRE_TAMANO[el.tamano])
+                          ? "sin precio"
+                          : `${formatoMXN(precioBordado(el.tipo, el.tamano, lista))} por pieza`}
+                      </span>
+                    </p>
+
+                    <details
+                      className="estudio-mas tamano-panel__mas"
+                      onToggle={(ev) =>
+                        setMasAbierto((ev.currentTarget as HTMLDetailsElement).open)
+                      }
+                    >
+                      <summary className="estudio-mas__abrir">
+                        Nota para el taller · pedido Fast
+                        {masAbierto ? "" : el.nota?.trim() ? " · con nota" : ""}
+                      </summary>
+                      <div className="mt-3">
                         <label className="mt-4 flex cursor-pointer items-start gap-2.5">
                           <input
                             type="checkbox"
@@ -2233,8 +2257,8 @@ export function Editor({
                           </span>
                         </label>
                       </div>
-                    </div>
-                  </details>
+                    </details>
+                  </div>
                 </Bloque>
               )}
               {paso !== 3 && (
@@ -2266,7 +2290,8 @@ export function Editor({
                   );
                   return (
                     <div
-                      className={`rounded-2xl border px-4 py-3 ${
+                      data-testid="autorizacion-del-logotipo"
+                      className={`tamano-autorizacion rounded-2xl border px-4 py-3 ${
                         a.estado === "autorizado"
                           ? "border-success/40 bg-success/8"
                           : a.modo === "remota"
@@ -2567,11 +2592,22 @@ export function Editor({
           className="backdrop-in fixed inset-0 z-[60] grid place-items-center bg-navy/85 p-4 backdrop-blur"
           aria-label="Cerrar"
         >
-          <img
-            src={vistaFoto}
-            alt=""
-            className="pop-in max-h-full max-w-full rounded-xl object-contain"
-          />
+          {/* 5a · LA VISTA AMPLIADA LLEVA LOS LOGOTIPOS (Diego, 2026-10-14). Antes
+           * pintaba sólo la foto: los bordados no se veían en grande. Ahora es
+           * la MISMA composición que las miniaturas y las 4 vistas
+           * (`BordadoCompuesto`, caja 3:4 y coordenadas en %), así que cada
+           * logotipo cae donde en la vista normal, a su proporción. */}
+          <span
+            className="pop-in block w-[min(92vw,calc(88vh*0.75))]"
+            data-testid="prenda-ampliada"
+          >
+            <BordadoCompuesto
+              foto={foto}
+              vista={vistaMostrada}
+              renglon={renglon}
+              ajustar={enTalla}
+            />
+          </span>
         </button>
       )}
     </div>

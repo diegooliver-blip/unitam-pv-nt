@@ -49,13 +49,10 @@ test("cambiar la técnica de un logotipo avisa la digitalización y revertirla l
   const pestana = page.getByRole("button", { name: "Editar Pecho izquierdo" });
   await expect(pestana.getByTestId("clave-de-logo")).toHaveText(clave);
 
-  /* Estudio en sub-pasos (af102ae): «Más opciones» vive en «Tamaño en la
-   * prenda», al que se llega con «Siguiente». */
-  const mas = page.getByText("Más opciones · tamaño, técnica y nota");
-  if (!(await mas.isVisible())) await alTamanoEnLaPrenda(page);
-  await mas.click();
-
-  const tecnicas = page.locator(".estudio-mas__cuerpo");
+  /* Estudio en sub-pasos (af102ae): la técnica vive en el panel de «Tamaño en
+   * la prenda», siempre a la vista desde la reestructura del 2026-10-14. */
+  const tecnicas = page.getByTestId("panel-del-tamano");
+  if (!(await tecnicas.isVisible())) await alTamanoEnLaPrenda(page);
   const original = (
     await tecnicas.locator('button[aria-pressed="true"]').last().innerText()
   ).trim();

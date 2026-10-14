@@ -212,12 +212,8 @@ test("la técnica que viene puesta es bordado dry action", async ({ page }) => {
    * `aria-pressed` es lo que de verdad hay que afirmar: es el estado, no su
    * pintura, y no se rompe la próxima vez que cambie la paleta.
    *
-   * La técnica vive plegada en «Más opciones» (rediseño): solo se abre el
-   * plegado para mirarla; la afirmación no cambia. */
-  await page
-    .getByText(/^Más opciones · tamaño, técnica y nota/)
-    .first()
-    .click();
+   * Desde la reestructura del 2026-10-14 la técnica está siempre a la vista
+   * en el panel del tamaño: ya no hay plegado que abrir. */
   const elegida = page.getByRole("button", { name: "Bordado dry action", exact: true });
   await expect(elegida).toHaveAttribute("aria-pressed", "true");
 });

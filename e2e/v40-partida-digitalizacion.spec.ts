@@ -28,13 +28,9 @@ test("un cambio de técnica sale como digitalización propia en el cierre", asyn
   await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
   await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });
 
-  /* Cambiar la técnica es otra digitalización (D2). «Más opciones» vive en el
-   * sub-paso «Tamaño en la prenda» (af102ae). */
+  /* Cambiar la técnica es otra digitalización (D2). La técnica está a la vista
+   * en el panel de «Tamaño en la prenda» (reestructura del 2026-10-14). */
   await alTamanoEnLaPrenda(page);
-  await page
-    .getByText(/^Más opciones · tamaño, técnica y nota/)
-    .first()
-    .click();
   await page
     .getByRole("button", { name: /^Impreso/ })
     .first()

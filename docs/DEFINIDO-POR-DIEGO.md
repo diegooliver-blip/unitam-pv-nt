@@ -723,3 +723,17 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
     sólo ofrece las de bordado.
   - **Avisos:** la línea del carrito marca la lista de prenda o de bordado que no sirve, el cierre frena
     y el servidor rechaza levantar (`listasFueraDelPedido`). Entran al catálogo de reglas de la Fase B.
+- **2026-10-14 · «Tamaño en la prenda» reestructurado (puntos 5a y 5b).** Diego: «te pedí que hicieras
+  una reestructuración completa a toda esta sección».
+  - **Disposición (≥ 768 px):** la tira de sub-pasos arriba a todo el ancho; la prenda grande a la
+    izquierda (≈ 55 %); a la derecha el panel, en este orden: «¿Así está bien el tamaño?» → **Tamaño**
+    (los del ERP con cm y precio, siempre a la vista, medida en mono) → aviso de digitalización →
+    **Técnica** → **lo que cuesta esta posición por pieza** → «Nota para el taller · pedido Fast»
+    (lo único plegado) → logotipo («Qué va», renglón con hilos) → autorización → chips de las
+    posiciones → «Logotipo» (atrás). En vertical/teléfono, apilado como antes.
+  - Ya no hay «Más opciones · tamaño, técnica y nota»: tamaño y técnica no se esconden.
+  - Se conserva: sub-pasos, un solo botón de avanzar, los 6 toques, el renglón del logotipo visible y
+    prenda y panel alineados arriba (`--tope-prenda`, ahora medido contra la fila de la prenda).
+  - **5a:** la vista ampliada («Ver de cerca») pinta la prenda CON sus logotipos (`BordadoCompuesto`,
+    la misma composición de las miniaturas y las 4 vistas); medido: mismo centro y ancho en % que la
+    vista normal. `Editor.tsx`, `styles-bordado.css`.
