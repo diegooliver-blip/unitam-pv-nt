@@ -45,6 +45,7 @@ import { brechasDeLaHoja, direccionFiscalImpresa } from "@/lib/impresion-pedido"
 import { nombreDeLogo } from "@/lib/logos-norte-url";
 import { recodificacionesDelPedido, textoDelCargo } from "@/lib/erp/recodificacion";
 import { mm, pesos, tasaEnPorCiento } from "@/lib/pdf/dinero";
+import { bloquesDelRender } from "@/lib/pdf/bloques-render";
 import {
   nombreDelVector,
   SIN_PUBLICAR,
@@ -338,6 +339,9 @@ function prendas(e: EntradaDelPdf): Seccion {
         si(r.recorte),
       ]),
     });
+
+    /* La prenda con sus logotipos, la misma composición de la pantalla. */
+    bloques.push(...bloquesDelRender(e, i));
   });
 
   return { id: "prendas", titulo: "Prendas", bloques };
@@ -431,7 +435,7 @@ export const SIN_PROCESO_REGISTRADO = "El proceso de la imagen no quedó registr
 export const MARCA_AL_NT = " · SE ENVÍA AL NT";
 
 /** Ancho impreso de cada una de las tres imágenes del proceso: tres caben en
- *  el ancho útil de la hoja A4 con su separación. */
+ *  el ancho útil de la hoja carta con su separación. */
 export const ANCHO_IMAGEN_DEL_PROCESO_MM = 56;
 
 /* LO QUE SE IDENTIFICÓ, CÓMO LO TRABAJÓ EL SISTEMA Y EL RESULTADO.

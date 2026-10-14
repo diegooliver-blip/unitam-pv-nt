@@ -440,10 +440,12 @@ function bloqueHecho(hoja: Hoja, b: Extract<Bloque, { tipo: "hecho" }>): void {
 
 /* ── El documento ────────────────────────────────────────────────────────── */
 
-async function dibujarSeccion(
+/** Dibuja una sección. La usa también la orden de producción
+ *  (`orden-de-produccion.ts`): mismo papel, mismas fuentes, mismos bloques. */
+export async function dibujarSeccion(
   hoja: Hoja,
   doc: PDFDocument,
-  s: Seccion,
+  s: Pick<Seccion, "titulo" | "bloques">,
   numero: number,
 ): Promise<void> {
   hoja.espacio(30);
@@ -467,17 +469,18 @@ async function dibujarSeccion(
   hoja.avanzar(6);
 }
 
-function pieDePagina(
+export function pieDePagina(
   doc: PDFDocument,
   folio: string,
   fuenteChica: Hoja["fuentes"]["normal"],
+  documento = "pedido",
 ): void {
   const paginas = doc.getPages();
   paginas.forEach((p, i) => {
     p.setFont(fuenteChica);
     p.drawText(
       aWinAnsi(
-        `UNITAM · Uniformes de Tampico · pedido ${folio} · página ${i + 1} de ${paginas.length}`,
+        `UNITAM · Uniformes de Tampico · ${documento} ${folio} · página ${i + 1} de ${paginas.length}`,
       ),
       { x: MARGEN, y: 22, size: 6.5, color: TENUE },
     );

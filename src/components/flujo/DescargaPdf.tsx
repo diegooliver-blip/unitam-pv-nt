@@ -3,7 +3,15 @@ import QRCode from "qrcode";
 import { Download, FileText, Loader2, QrCode, Share2, TriangleAlert } from "lucide-react";
 import type { PedidoPDF } from "@/lib/pedido-pdf";
 import { MAX_BYTES_DEL_PDF } from "@/lib/pedido-pdf";
-import { SIN_PUBLICAR, type EntradaDelPdf } from "@/lib/pdf/entrada";
+import { SIN_PUBLICAR, type EntradaDelPdf, type RenderDePrenda } from "@/lib/pdf/entrada";
+import {
+  nombreDelArchivo,
+  OPCIONES_DE_DOCUMENTO,
+  puedeDescargar,
+  tiposDe,
+  type EleccionDeDocumento,
+  type TipoDeDocumento,
+} from "@/lib/pdf/tipo-de-documento";
 
 /* El botón por el que el cliente se lleva el documento.
  *
@@ -16,6 +24,17 @@ import { SIN_PUBLICAR, type EntradaDelPdf } from "@/lib/pdf/entrada";
  * contrato —memoria, arranque en frío y builds frágiles— y porque `pdf-lib` es
  * JavaScript puro que corre igual en el Safari del iPad. El módulo entra por
  * `import()` diferido: quien nunca toque el botón no se descarga el generador.
+ *
+ * QUÉ DOCUMENTO (punto 1 de docs/MEJORAS-2026-10-14.md). Arriba se elige
+ * «Cotización para el cliente» (preseleccionada), «Orden de producción
+ * (interna)», sin precios, o «Ambos»; abajo, la miniatura de la 1.ª página
+ * (pdf.js, ya dependencia del proyecto; tocarla la amplía) y «Descargar PDF».
+ * Del comprobante a la descarga: uno o dos toques. El archivo se llama
+ * `UNITAM_{folio}_{tipo}.pdf` (`tipo-de-documento.ts`) y sin folio no se baja.
+ *
+ * LA PRENDA CON SUS LOGOTIPOS la compone el navegador una sola vez
+ * (`render-prenda.ts`, la misma cuenta que `BordadoCompuesto`) y va a los dos
+ * documentos.
  *
  * TRES SALIDAS, Y LAS TRES SON REALES EN MOSTRADOR:
  *  · Descargar, que es lo que hace la colaboradora para adjuntarlo a un correo.
@@ -40,7 +59,6 @@ export function DescargaPdf({
   const [error, setError] = useState<string | null>(null);
   const [resultado, setResultado] = useState<PedidoPDF | null>(null);
   const [qr, setQr] = useState<string | null>(null);
-  const archivo = useRef<File | null>(null);
 
   const urlPublicada =
     entrada.publicacion && entrada.publicacion.urlFirmada !== SIN_PUBLICAR
@@ -66,20 +84,63 @@ export function DescargaPdf({
     };
   }, [urlPublicada]);
 
-  const nombre = `pedido-${entrada.folio}.pdf`;
+  const [eleccion, setEleccion] = useState<EleccionDeDocumento>("cotizacion");
+  const [mini, setMini] = useState<{ tipo: TipoDeDocumento; url: string; paginas: number } | null>(
+    null,
+  );
+  const [ampliada, setAmpliada] = useState(false);
+  const archivos = useRef<Partial<Record<TipoDeDocumento, File>>>({});
+  const renders = useRef<Promise<RenderDePrenda[]> | null>(null);
+  const hayFolio = puedeDescargar(entrada.folio);
 
-  async function generar(): Promise<File | null> {
+  /* POR FOLIO, NO POR IDENTIDAD DE `entrada`: quien la arma la recalcula en
+   * cada cambio del pedido (también el que provoca `onGenerado`), y regenerar
+   * por identidad sería un ciclo. Se genera con la última entrada (`actual`);
+   * otro folio = otro pedido, y lo generado ya no sirve. */
+  const actual = useRef(entrada);
+  actual.current = entrada;
+  useEffect(() => {
+    archivos.current = {};
+    renders.current = null;
+    setMini(null);
+    setResultado(null);
+  }, [entrada.folio]);
+
+  function prendasCompuestas(): Promise<RenderDePrenda[]> {
+    renders.current ??= import("@/lib/pdf/render-prenda")
+      .then(({ rasterizarPrendas }) => rasterizarPrendas(actual.current.partidas))
+      .catch(() => []);
+    return renders.current;
+  }
+
+  async function generarTipo(tipo: TipoDeDocumento): Promise<File | null> {
+    const ya = archivos.current[tipo];
+    if (ya) return ya;
+    const nombre = nombreDelArchivo(entrada.folio, tipo);
+    if (!nombre) {
+      setError("Sin folio no se descarga: el archivo no tendría con qué buscarse.");
+      return null;
+    }
     setTrabajando(true);
     setError(null);
     try {
-      /* Diferido a propósito: el generador no entra en el arranque de la app. */
-      const { generarPdfDelPedido } = await import("@/lib/pdf/generar");
-      const { bytes, pdf } = await generarPdfDelPedido(entrada);
-      const copia = new Uint8Array(bytes);
-      const f = new File([copia as BlobPart], nombre, { type: "application/pdf" });
-      archivo.current = f;
-      setResultado(pdf);
-      onGenerado?.(pdf, bytes);
+      const conRender = { ...actual.current, rendersDePrenda: await prendasCompuestas() };
+      let bytes: Uint8Array;
+      if (tipo === "cotizacion") {
+        /* Diferido a propósito: el generador no entra en el arranque de la app. */
+        const { generarPdfDelPedido } = await import("@/lib/pdf/generar");
+        const r = await generarPdfDelPedido(conRender);
+        bytes = r.bytes;
+        setResultado(r.pdf);
+        onGenerado?.(r.pdf, r.bytes);
+      } else {
+        const { generarOrdenDeProduccion } = await import("@/lib/pdf/orden-de-produccion");
+        bytes = (await generarOrdenDeProduccion(conRender)).bytes;
+      }
+      const f = new File([new Uint8Array(bytes) as BlobPart], nombre, {
+        type: "application/pdf",
+      });
+      archivos.current[tipo] = f;
       return f;
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo generar el documento.");
@@ -89,24 +150,54 @@ export function DescargaPdf({
     }
   }
 
+  /* LA MINIATURA de la 1.ª página del primer documento de la elección. */
+  useEffect(() => {
+    if (!hayFolio) return;
+    const tipo = tiposDe(eleccion)[0]!;
+    let vivo = true;
+    void (async () => {
+      const f = await generarTipo(tipo);
+      if (!f || !vivo) return;
+      try {
+        const m = await miniaturaDe(f);
+        if (vivo) setMini({ tipo, ...m });
+      } catch {
+        /* Sin miniatura se sigue pudiendo descargar. */
+      }
+    })();
+    return () => {
+      vivo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [eleccion, hayFolio, entrada.folio]);
+
   async function descargar() {
-    const f = archivo.current ?? (await generar());
-    if (!f) return;
-    const url = URL.createObjectURL(f);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = nombre;
-    a.click();
-    /* El navegador necesita el objeto vivo el instante del click. */
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    for (const [i, tipo] of tiposDe(eleccion).entries()) {
+      const f = await generarTipo(tipo);
+      if (!f) return;
+      /* Con «Ambos», un respiro entre los dos: algunos navegadores tiran el
+       * segundo click si llega en el mismo instante. */
+      if (i > 0) await new Promise((r) => setTimeout(r, 600));
+      const url = URL.createObjectURL(f);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = f.name;
+      a.click();
+      /* El navegador necesita el objeto vivo el instante del click. */
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    }
   }
 
   async function compartir() {
-    const f = archivo.current ?? (await generar());
-    if (!f) return;
-    if (typeof navigator !== "undefined" && navigator.canShare?.({ files: [f] })) {
+    const fs: File[] = [];
+    for (const tipo of tiposDe(eleccion)) {
+      const f = await generarTipo(tipo);
+      if (!f) return;
+      fs.push(f);
+    }
+    if (typeof navigator !== "undefined" && navigator.canShare?.({ files: fs })) {
       try {
-        await navigator.share({ files: [f], title: `Pedido ${entrada.folio}` });
+        await navigator.share({ files: fs, title: `Pedido ${entrada.folio}` });
         return;
       } catch {
         /* El usuario canceló la hoja de compartir. No es un error. */
@@ -125,7 +216,7 @@ export function DescargaPdf({
     >
       <h3 className="flex items-center gap-2 font-display text-base font-semibold text-foreground">
         <FileText className="size-4" />
-        El documento del cliente
+        Los documentos del pedido
       </h3>
       <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
         {/* Para mostrador, no para sistemas (auditoría B11): los nombres de los
@@ -135,11 +226,80 @@ export function DescargaPdf({
         archivos aparte, el dibujo de su logotipo (cuando ya está trazado) y los datos del pedido.
       </p>
 
+      <div
+        role="radiogroup"
+        aria-label="Qué documento"
+        className="mt-3 grid gap-2 sm:grid-cols-3"
+        data-testid="selector-documento"
+      >
+        {OPCIONES_DE_DOCUMENTO.map((o) => (
+          <button
+            key={o.valor}
+            type="button"
+            role="radio"
+            aria-checked={eleccion === o.valor}
+            data-testid={`documento-${o.valor}`}
+            onClick={() => setEleccion(o.valor)}
+            className={`touch press rounded-xl border px-3 py-2 text-left ${
+              eleccion === o.valor
+                ? "border-primary bg-primary/10 ring-2 ring-primary/40"
+                : "border-border bg-background"
+            }`}
+          >
+            <span className="block text-sm font-bold text-foreground">{o.rotulo}</span>
+            <span className="block text-[11px] leading-snug text-muted-foreground">
+              {o.detalle}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-3 flex items-start gap-3">
+        <button
+          type="button"
+          onClick={() => mini && setAmpliada((v) => !v)}
+          aria-label={ampliada ? "Reducir la miniatura" : "Ampliar la miniatura"}
+          data-testid="miniatura-pdf"
+          className={`shrink-0 overflow-hidden rounded-md border border-border bg-white ${
+            ampliada ? "w-full" : "w-28"
+          }`}
+          style={{ aspectRatio: "612 / 792" }}
+        >
+          {mini ? (
+            <img src={mini.url} alt="Primera página del documento" className="size-full" />
+          ) : (
+            <span className="grid size-full place-items-center">
+              <Loader2 className="size-5 animate-spin text-muted-foreground" />
+            </span>
+          )}
+        </button>
+        {!ampliada && (
+          <div className="min-w-0 text-[11px] leading-snug text-muted-foreground">
+            <p className="font-bold text-foreground">
+              {OPCIONES_DE_DOCUMENTO.find((o) => o.valor === eleccion)?.rotulo}
+            </p>
+            {tiposDe(eleccion).map((t) => (
+              <p key={t} className="font-mono break-all">
+                {nombreDelArchivo(entrada.folio, t) ?? "sin folio"}
+              </p>
+            ))}
+            {mini && <p>{mini.paginas} página(s) · carta · toca la miniatura para ampliarla</p>}
+          </div>
+        )}
+      </div>
+
+      {!hayFolio && (
+        <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-snug text-destructive">
+          <TriangleAlert className="mt-px size-3.5 shrink-0" />
+          Sin folio no se descarga: el archivo no tendría con qué buscarse.
+        </p>
+      )}
+
       <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
           onClick={descargar}
-          disabled={trabajando}
+          disabled={trabajando || !hayFolio}
           data-testid="descargar-pdf"
           className="tela-boton-hilo flex-1"
         >
@@ -153,7 +313,7 @@ export function DescargaPdf({
         <button
           type="button"
           onClick={compartir}
-          disabled={trabajando}
+          disabled={trabajando || !hayFolio}
           data-testid="compartir-pdf"
           className="touch press inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 text-sm font-bold text-foreground disabled:opacity-60"
         >
@@ -225,6 +385,30 @@ export function DescargaPdf({
       </div>
     </section>
   );
+}
+
+/** La 1.ª página en PNG, con pdf.js (ya dependencia: `entrada-de-imagen.ts`). */
+async function miniaturaDe(f: File): Promise<{ url: string; paginas: number }> {
+  const [pdfjs, { default: urlDelWorker }] = await Promise.all([
+    import("pdfjs-dist"),
+    import("pdfjs-dist/build/pdf.worker.min.mjs?url"),
+  ]);
+  pdfjs.GlobalWorkerOptions.workerSrc = urlDelWorker;
+  const tarea = pdfjs.getDocument({ data: new Uint8Array(await f.arrayBuffer()) });
+  const doc = await tarea.promise;
+  try {
+    const pagina = await doc.getPage(1);
+    const vista = pagina.getViewport({ scale: 1.3 });
+    const lienzo = document.createElement("canvas");
+    lienzo.width = Math.round(vista.width);
+    lienzo.height = Math.round(vista.height);
+    const ctx = lienzo.getContext("2d");
+    if (!ctx) throw new Error("sin lienzo");
+    await pagina.render({ canvas: lienzo, canvasContext: ctx, viewport: vista }).promise;
+    return { url: lienzo.toDataURL("image/png"), paginas: doc.numPages };
+  } finally {
+    void tarea.destroy();
+  }
 }
 
 function horasQueFaltan(caducaEn: string | undefined): string {
