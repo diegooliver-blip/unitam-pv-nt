@@ -21,6 +21,7 @@ import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 import { bordadosDeRenglon } from "@/lib/calculo";
 import type { EvidenciaArmada } from "@/lib/evidencia-preview";
 import { problemasDeLaPartida } from "@/lib/edicion-pedido";
+import { estadoDeConfirmacion } from "@/lib/erp/confirmacion-de-telas";
 import { listasDeBordadoDelEncabezado, listasDelEncabezado } from "@/lib/erp/listas-del-cliente";
 
 /* Qué le falta a este pedido para poder cerrarse.
@@ -164,6 +165,25 @@ export function revisarCierre(
       detalle:
         "Esta tablet todavía dice PRUEBAS. Cámbiala a tu sucursal antes de levantar pedidos.",
       paso: 0,
+    });
+
+  /* ── Tela de muestra · UN botón y frena «Levantar» (Diego, 2026-10-14, D5) ──
+   * Cada logotipo nuevo que pide tela (todos menos Pin) necesita la suya
+   * confirmada en «Telas de muestra»; si después cambió algo, se confirma otra
+   * vez (`confirmacion-de-telas.ts`). */
+  const telas = estadoDeConfirmacion(partidas, encabezado.confirmacionTelas);
+  if (telas.tipo !== "no-aplica")
+    puntos.push({
+      id: "telas",
+      titulo: "Tela de muestra",
+      estado: telas.tipo === "confirmada" ? "listo" : "bloquea",
+      detalle:
+        telas.tipo === "confirmada"
+          ? "Confirmada"
+          : telas.vencida
+            ? "Cambió un logotipo o su tela después de confirmar: confírmala otra vez en «Telas de muestra»."
+            : "Falta confirmar la tela de muestra en «Telas de muestra», al final del resumen.",
+      paso: 3,
     });
 
   /* ── Prendas ─────────────────────────────────────────────────────────── */

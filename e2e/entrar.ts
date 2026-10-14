@@ -161,13 +161,39 @@ export async function firmarElBordado(page: Page): Promise<void> {
   await expect(page.getByText(/bordado firmado por el cliente/i)).toBeVisible();
 }
 
-/** Del cierre al folio: fecha, firma (si hay bordado), cobro de hoy (si hay
- *  total) y «Levantar el pedido». */
+/** «CONFIRMAR TELA DE MUESTRA» (2026-10-14): con un logotipo nuevo el pedido no
+ *  se levanta sin él (D5). Si a un logotipo no le alcanza la sugerida, se elige
+ *  la primera tela permitida, como haría quien atiende. Sin logotipo nuevo no
+ *  hay sección y no hace nada. */
+export async function confirmarTelaDeMuestra(page: Page): Promise<void> {
+  const enEsta = page.getByTestId("telas-de-muestra");
+  if ((await enEsta.count()) === 0) {
+    if (!(await irAlCierre(page, "pedido"))) return;
+  }
+  const telas = page.getByTestId("telas-de-muestra");
+  if ((await telas.count()) === 0) return;
+  if ((await telas.getAttribute("data-confirmacion")) === "confirmada") return;
+  const tarjetas = telas.getByTestId("tela-de-muestra-tarjeta");
+  for (let i = 0; i < (await tarjetas.count()); i++) {
+    const t = tarjetas.nth(i);
+    const estado = await t.getAttribute("data-estado");
+    if (estado === "falta" || estado === "no-vale") {
+      await t.getByTestId("cambiar-tela").click();
+      await t.getByTestId("opcion-de-tela").first().click();
+    }
+  }
+  await telas.getByTestId("confirmar-tela-de-muestra").click();
+  await expect(telas).toHaveAttribute("data-confirmacion", "confirmada");
+}
+
+/** Del cierre al folio: fecha, tela de muestra (si hay logotipo nuevo), firma
+ *  (si hay bordado), cobro de hoy (si hay total) y «Levantar el pedido». */
 export async function firmarYLevantar(
   page: Page,
   opciones: { fecha?: string } = {},
 ): Promise<void> {
   await aceptarFecha(page, opciones.fecha);
+  await confirmarTelaDeMuestra(page);
   if ((await page.getByTestId("cierre-ir-firma").count()) > 0) await firmarElBordado(page);
   await irAlCierre(page, "levantar");
   if ((await page.getByTestId("cobro").count()) > 0) await cobrarLoDeHoy(page);

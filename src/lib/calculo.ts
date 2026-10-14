@@ -286,6 +286,9 @@ export type Encabezado = {
   listasHabilitadas?: Lista[] | undefined;
   /** v41 · `RM00101.CUSTPRIORITY` del cliente; `null` = el ERP no la trajo. */
   prioridad?: number | null | undefined;
+  /** 2026-10-14 · «CONFIRMAR TELA DE MUESTRA»: quién, cuándo y la huella de lo
+   *  confirmado (`src/lib/erp/confirmacion-de-telas.ts`). Se cae sola si cambia. */
+  confirmacionTelas?: import("@/lib/erp/confirmacion-de-telas").ConfirmacionDeTelas | undefined;
 };
 
 export const OBSERVACIONES_DEFAULT = [

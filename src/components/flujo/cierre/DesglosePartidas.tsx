@@ -15,7 +15,6 @@ import { cargosDeDigitalizacion } from "@/lib/digitalizacion";
 import { presentacionDeCobro } from "@/lib/presentacion-de-cobro";
 import { RenglonesDePrenda } from "./NotaDeCobro";
 import { LogotiposPorPrenda } from "./LogotiposPorPrenda";
-import { DatosDelAltaDeLaPartida } from "./DatosDelAltaEnElCierre";
 import { CuatroVistasDeLaPrenda } from "./CuatroVistasDeLaPrenda";
 
 /* EL PEDIDO DEL CIERRE, EDITABLE EN SU LUGAR (Diego, 2026-10-06 — bloqueado en
@@ -182,7 +181,10 @@ export function DesglosePartidas({
                     onPersonalizar={onIrBordado ? (id: string) => onIrBordado(id) : undefined}
                   />
                   <LogotiposPorPrenda partida={p} />
-                  <DatosDelAltaDeLaPartida partida={p} />
+                  {/* «Datos del logotipo nuevo» ya no va aquí (Diego, 2026-10-14:
+                   * «se ve muy amontonado»). Descripción y tela se capturan en el
+                   * paso 3, en «Telas de muestra» al final y en «Falta capturar»
+                   * de «Simular envío»; ningún dato se pierde. */}
                 </div>
               )}
 

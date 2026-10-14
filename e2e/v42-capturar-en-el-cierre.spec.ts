@@ -49,18 +49,17 @@ test("logo nuevo: descripción y tela de muestra se capturan en el cierre", asyn
   await seguir.click();
   await irAlCierre(page, "pedido");
 
-  /* Antes de simular: el cierre ya muestra el logo nuevo pendiente, con la
-   * descripción guardada. */
-  const enLaPrenda = page.getByTestId("altas-por-capturar-en-la-prenda").first();
-  await expect(enLaPrenda).toBeVisible();
-  await expect(enLaPrenda.getByTestId("descripcion-del-logotipo")).toHaveValue("CLIENTE DE PRUEBA");
-  /* La tela ya no se elige dentro de la prenda: va al final, en «Telas de
-   * muestra» (2026-10-13), con su tarjeta por logotipo. */
-  await expect(enLaPrenda.getByTestId("tela-al-final")).toBeVisible();
+  /* «Datos del logotipo nuevo» ya no va en la prenda (Diego, 2026-10-14). La
+   * tela va al final, en «Telas de muestra»: renglón de sólo lectura y UN solo
+   * botón «CONFIRMAR TELA DE MUESTRA»; sin confirmar no se levanta (D5). */
+  await expect(page.getByTestId("altas-por-capturar-en-la-prenda")).toHaveCount(0);
   const telas = page.getByTestId("telas-de-muestra");
   await expect(telas).toBeVisible();
   await expect(telas.getByTestId("tela-de-muestra-tarjeta")).toHaveCount(1);
   await expect(telas.getByTestId("cambiar-tela")).toBeVisible();
+  await expect(telas.getByTestId("confirmar-tela")).toHaveCount(0);
+  await expect(telas.getByTestId("confirmar-tela-de-muestra")).toHaveCount(1);
+  await expect(telas).toHaveAttribute("data-confirmacion", "por-confirmar");
 
   await page.getByTestId("simular-punto-de-venta").click();
   const plan = page.getByTestId("plan-punto-de-venta");
@@ -92,4 +91,11 @@ test("logo nuevo: descripción y tela de muestra se capturan en el cierre", asyn
     await expect(captura).not.toContainText(/pvcatlogotipos|tela|descripci/i);
   }
   await expect(plan.getByTestId("plan-json")).not.toContainText(/Sin descripción del logotipo/);
+
+  /* El botón único sella la confirmación con la hora. */
+  await telas.getByTestId("confirmar-tela-de-muestra").click();
+  await expect(telas).toHaveAttribute("data-confirmacion", "confirmada");
+  await expect(telas.getByTestId("confirmar-tela-de-muestra")).toContainText(
+    /Tela de muestra confirmada/,
+  );
 });
