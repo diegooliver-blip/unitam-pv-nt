@@ -697,3 +697,13 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   real llevan el mismo valor en 38 553 de 38 559 bordados; el `LG003D` del ejemplo de German
   (parche chico) con logotipo `LG001A` no se adopta sin confirmarlo con él. No se adoptan del
   ejemplo: una partida por talla, la cantidad 1 con total de 2 piezas del bordado L2, ni sus montos.
+- **2026-10-14 · Cada cliente sólo usa las listas que el ERP le habilita.** Diego: «no todos los
+  clientes tienen permiso para usar listas de DISTRIBUIDOR». No hay tabla de listas por cliente
+  (revisado en la base viva y en NT-ventas): el permiso es `UNITA..RM00101.CUSTPRIORITY`
+  (0 = MENUDEO/MEDIO MAYOREO/APROMOCION; 19 + MAYOREO; 20 + DISTRIBUIDOR), recalculado cada noche
+  por `spClasificaClientes` y exigido al guardar (`spu_Pedidos_Ins_Upd:432-444`). Producción no
+  alcanza el ERP, así que la prioridad de las 1 482 claves del índice viaja en una copia
+  (`src/server/clientes/prioridad.server.ts`, `node scripts/generar-prioridad-clientes.mjs`, sólo
+  SELECT; 9 con prioridad 20 al 2026-10-14). El buscador la entrega con cada cliente, el selector
+  sólo enseña sus listas, el cierre frena una prenda con lista no habilitada y el servidor rechaza
+  levantar con ella (`levantar.ts`, `listasFueraDelCliente`). Cliente sin clave o nuevo = prioridad 0.

@@ -307,7 +307,7 @@ export function Paso1Cliente({
          * se aplica si la prioridad 0 la permite (`spu_Pedidos_Ins_Upd:439-451`). */
         lista: listaInicialDelCliente(
           exp.lista,
-          listasHabilitadas({ prioridad: null, sucursal: e.sucursal }),
+          listasHabilitadas({ prioridad: c[2] ?? null, sucursal: e.sucursal }),
         ),
         condicionPago: exp.condicionPago,
         agente: exp.agente,
@@ -316,7 +316,8 @@ export function Paso1Cliente({
         tipoPersona: exp.tipoPersona,
         registrado: true,
         listasHabilitadas: undefined,
-        prioridad: undefined,
+        /* La prioridad del ERP decide sus listas (copia de RM00101, 2026-10-14). */
+        prioridad: c[2] ?? null,
       });
       setEntrega({
         calle: exp.calle,
@@ -337,7 +338,13 @@ export function Paso1Cliente({
         clienteClave: c[1] || e.clienteClave,
         registrado: true,
         listasHabilitadas: undefined,
-        prioridad: undefined,
+        /* La prioridad del ERP decide sus listas (copia de RM00101, 2026-10-14). */
+        prioridad: c[2] ?? null,
+        /* La lista que traía el pedido sólo se queda si este cliente la tiene. */
+        lista: listaInicialDelCliente(
+          e.lista,
+          listasHabilitadas({ prioridad: c[2] ?? null, sucursal: e.sucursal }),
+        ),
         ...(contacto.telefono ? { telefono: contacto.telefono } : {}),
         ...(contacto.correo ? { correo: contacto.correo } : {}),
       });

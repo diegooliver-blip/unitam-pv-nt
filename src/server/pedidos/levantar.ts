@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 
 import { validarCon } from "@/server/plataforma/errores";
-import { SolicitudLevantarPedido, type RespuestaLevantarPedido } from "./contrato";
+import { QUE_HACER, SolicitudLevantarPedido, type RespuestaLevantarPedido } from "./contrato";
 
 /* LEVANTAR EL PEDIDO · la función de servidor. Solo transporte.
  *
@@ -29,14 +29,48 @@ type ContextoLeido = {
 export const levantarPedido = createServerFn({ method: "POST" })
   .inputValidator(validarCon(SolicitudLevantarPedido))
   .handler(async ({ data, context }): Promise<RespuestaLevantarPedido> => {
-    const [{ abrirRepositorios }, { levantarCon }, tiempos, vivo, adaptador] = await Promise.all([
+    const [
+      { abrirRepositorios },
+      { levantarCon },
+      tiempos,
+      vivo,
+      adaptador,
+      { prioridadDelCliente },
+      { listasFueraDelCliente },
+    ] = await Promise.all([
       import("./repositorio"),
       import("./servicio"),
       import("./tiempos"),
       import("./precio-vivo"),
       import("./precio-vivo.server"),
+      import("@/server/clientes/prioridad-del-cliente.server"),
+      import("@/lib/erp/listas-del-cliente"),
     ]);
     const ctx = (context ?? {}) as ContextoLeido;
+    /* LAS LISTAS DEL CLIENTE (2026-10-14). Sólo las que su prioridad del ERP
+     * habilita (`RM00101.CUSTPRIORITY`, copia en `prioridad.server.ts`): el
+     * guardado del ERP rechazaría DISTRIBUIDOR o MAYOREO a un cliente de
+     * prioridad 0 (`spu_Pedidos_Ins_Upd:432-444`). Se frena antes de levantar. */
+    const fuera = listasFueraDelCliente(
+      [
+        data.lista,
+        ...data.partidas.flatMap((x) => [x.lista, ...(x.listaBordado ? [x.listaBordado] : [])]),
+      ],
+      { ...(await prioridadDelCliente(data.cliente.clave)), sucursal: data.sucursal },
+    );
+    if (fuera.length > 0) {
+      return {
+        ok: false,
+        error: {
+          codigo: "BLOQUEADO",
+          mensaje: QUE_HACER.BLOQUEADO,
+          motivos: fuera.map(
+            (f) =>
+              `La lista ${f.lista} no está habilitada para este cliente: ${f.motivo}. Cambia la lista de la prenda o del bordado.`,
+          ),
+        },
+      };
+    }
     const repos = await abrirRepositorios();
     /* EL PRECIO VIVO DEL ERP (IV00108), leído aquí y nunca del navegador.
      * Si el ERP no contesta, la copia del 2026-09-10 entra DECLARADA. */

@@ -119,6 +119,26 @@ export function listasDelEncabezado(e: {
   return listasHabilitadas({ prioridad: e.prioridad ?? null, sucursal: e.sucursal ?? "" });
 }
 
+/** Las listas de un pedido que el cliente NO tiene habilitadas, cada una con
+ *  su motivo. Vacío = el pedido cumple. Lo usa el servidor antes de levantar
+ *  (`server/pedidos/levantar.ts`): el ERP rechazaría el guardado
+ *  (`spu_Pedidos_Ins_Upd:432-444`). */
+export function listasFueraDelCliente(
+  usadas: readonly string[],
+  cliente: ClienteParaListas,
+): { lista: string; motivo: string }[] {
+  const si = listasHabilitadas(cliente);
+  const motivos = new Map(motivosDeListasOcultas(cliente).map((m) => [m.lista, m.motivo]));
+  const fuera: { lista: string; motivo: string }[] = [];
+  for (const u of new Set(usadas)) {
+    /* El contrato del servidor ya sólo acepta `LISTAS` (z.enum). */
+    const l = listaValida(u);
+    if (si.includes(l)) continue;
+    fuera.push({ lista: l, motivo: motivos.get(l) ?? "No disponible para este cliente" });
+  }
+  return fuera;
+}
+
 /** Por qué una lista NO aparece: el motivo corto que se pliega bajo el
  *  selector. Solo las del catálogo que no están habilitadas. */
 export function motivosDeListasOcultas(

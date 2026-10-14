@@ -27,7 +27,10 @@ import { validarCon } from "@/server/plataforma/errores";
  * cuesta cientos de llamadas contadas, no una descarga.
  */
 
-export type FilaCliente = readonly [nombre: string, clave: string];
+/** [nombre, clave, prioridad del ERP]. La prioridad (`RM00101.CUSTPRIORITY`,
+ *  copia en `prioridad.server.ts`) decide qué listas puede usar el cliente;
+ *  `null` = clave desconocida, se juzga como 0 (2026-10-14). */
+export type FilaCliente = readonly [nombre: string, clave: string, prioridad: number | null];
 
 const MAX_FILAS = 20;
 
@@ -40,14 +43,22 @@ export const buscarClientesDelERP = createServerFn({ method: "GET" })
   .middleware([contextoDePlataforma])
   .inputValidator(validarCon(EntradaDeBusqueda))
   .handler(async ({ data }): Promise<{ filas: FilaCliente[]; total: number }> => {
-    const indice = await import("./indice.server");
+    const [indice, { prioridadDelCliente }] = await Promise.all([
+      import("./indice.server"),
+      import("./prioridad-del-cliente.server"),
+    ]);
     /* Menos de tres letras no se busca: es la regla de la pantalla, y aquí
      * además impide pedir «a», «b», «c»… y llevarse medio directorio. */
     if (data.q.trim().length < 3) return { filas: [], total: indice.TOTAL_CLIENTES };
-    const filas = indice
-      .buscarClientes(data.q, data.limite ?? 8)
-      .slice(0, MAX_FILAS)
-      .map(([nombre, clave]) => [nombre, clave] as const);
+    const filas: FilaCliente[] = await Promise.all(
+      indice
+        .buscarClientes(data.q, data.limite ?? 8)
+        .slice(0, MAX_FILAS)
+        .map(
+          async ([nombre, clave]) =>
+            [nombre, clave, (await prioridadDelCliente(clave)).prioridad] as const,
+        ),
+    );
     return { filas, total: indice.TOTAL_CLIENTES };
   });
 

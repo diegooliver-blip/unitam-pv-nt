@@ -1,5 +1,11 @@
 import { listaValida, ID_DE_LISTA_EN_ERP } from "@/lib/precios";
-import { listaInicialDelCliente, listasHabilitadas } from "@/lib/erp/listas-del-cliente";
+import {
+  listaInicialDelCliente,
+  listasFueraDelCliente,
+  listasHabilitadas,
+} from "@/lib/erp/listas-del-cliente";
+import { prioridadDelCliente } from "@/server/clientes/prioridad-del-cliente.server";
+import { CLAVES_EN_EL_ERP, PRIORIDAD } from "@/server/clientes/prioridad.server";
 import { encabezadoDesdeFicha } from "@/lib/erp/ficha-del-cliente";
 
 /* v41 · Qué listas puede usar cada cliente: el candado de spu_Pedidos_Ins_Upd
@@ -129,6 +135,38 @@ comprobar(
   raro.regimenFiscal === undefined && raro.usoCfdi === undefined,
 );
 comprobar("ficha: el agente del cliente NO pisa a quien atiende", !("agente" in parche));
+
+/* 2026-10-14 · El servidor frena la lista que el cliente no tiene (Diego:
+ * «no todos los clientes tienen permiso para usar DISTRIBUIDOR»). */
+const fueraMenudeo = listasFueraDelCliente(["MENUDEO", "DISTRIBUIDOR", "MAYOREO"], {
+  prioridad: 0,
+  sucursal: "PRUEBAS",
+});
+comprobar(
+  "prioridad 0: DISTRIBUIDOR y MAYOREO quedan fuera, con motivo",
+  fueraMenudeo.map((f) => f.lista).join() === "DISTRIBUIDOR,MAYOREO" &&
+    fueraMenudeo.every((f) => f.motivo.length > 0),
+  JSON.stringify(fueraMenudeo),
+);
+comprobar(
+  "prioridad 20: DISTRIBUIDOR sí entra",
+  listasFueraDelCliente(["DISTRIBUIDOR", "MAYOREO"], { prioridad: 20, sucursal: "PRUEBAS" })
+    .length === 0,
+);
+comprobar(
+  "cliente desconocido (null) se juzga como 0",
+  listasFueraDelCliente(["DISTRIBUIDOR"], { prioridad: null, sucursal: "PRUEBAS" }).length === 1,
+);
+const veinte = Object.keys(PRIORIDAD).find((k) => PRIORIDAD[k] === 20);
+const cero = [...CLAVES_EN_EL_ERP].find((k) => !(k in PRIORIDAD));
+comprobar("la copia del ERP trae claves con prioridad 20 y con 0", Boolean(veinte && cero));
+const p20 = await prioridadDelCliente(veinte);
+const p0 = await prioridadDelCliente(cero);
+const pNada = await prioridadDelCliente("");
+comprobar(
+  "prioridadDelCliente: 20, 0 y desconocido (null) desde la copia",
+  p20.prioridad === 20 && p0.prioridad === 0 && pNada.prioridad === null,
+);
 
 console.log(fallas ? `\n${fallas} FALLA(S)` : "\nListas por cliente: todas pasan.");
 process.exit(fallas ? 1 : 0);
