@@ -502,8 +502,16 @@ function llavesRedis(sesion: string, id?: string) {
 }
 
 async function colaEnRedis(r: ClienteRedis, sesion: string): Promise<EntradaDeCola[]> {
-  const h = (await r.hgetall<Record<string, string>>(llavesRedis(sesion).indice)) ?? {};
-  return Object.entries(h).map(([id, en]) => ({ id, en: Number(en) }));
+  /* Sin deserialización automática, `hgetall` contesta la lista PLANA de
+   * Redis —[id, hora, id, hora…]—, no un objeto (comprobado 2026-10-14). */
+  const h: unknown = await r.hgetall(llavesRedis(sesion).indice);
+  const pares: [string, unknown][] = [];
+  if (Array.isArray(h)) {
+    for (let i = 0; i + 1 < h.length; i += 2) pares.push([String(h[i]), h[i + 1]]);
+  } else if (h && typeof h === "object") {
+    pares.push(...Object.entries(h));
+  }
+  return pares.map(([id, en]) => ({ id, en: Number(en) }));
 }
 
 async function guardarEnRedis(sesion: string, g: Guardado): Promise<string | null> {
