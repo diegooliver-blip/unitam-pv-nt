@@ -63,7 +63,7 @@ export function ListasPorElemento({
             .join(" · ")}
           {soloPrenda.length > 0 && ocultas.length > 0 ? " · " : ""}
           {ocultas.length > 0 &&
-            `No tiene ${ocultas.map((o) => `${o.lista} (${o.motivo.toLowerCase()})`).join(", ")}.`}
+            `No tiene ${ocultas.map((o) => `${o.lista}: ${o.motivo.charAt(0).toLowerCase()}${o.motivo.slice(1)}`).join("; ")}.`}
         </p>
       )}
     </section>
