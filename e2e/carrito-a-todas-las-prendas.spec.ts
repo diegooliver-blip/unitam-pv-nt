@@ -81,8 +81,12 @@ test("carrito → estudio sin preguntar prendas → las otras se marcan en el ca
   await interruptor.click();
   await expect(interruptor).toHaveAttribute("aria-checked", "false");
   await expect(page.getByText("Bordado definido")).toHaveCount(1);
-  /* Y volver a encender lo pone otra vez en las tres. */
+  /* Y volver a encender enseña ANTES el plan (2026-10-14: posiciones
+   * equivalentes por familia, nunca a ciegas) y, al confirmar, lo pone otra vez
+   * en las tres. */
   await interruptor.click();
+  await expect(page.getByTestId("resumen-del-plan")).toContainText(/Se aplicará en 2 prendas/);
+  await page.getByTestId("confirmar-todas-las-familias").click();
   await expect(interruptor).toHaveAttribute("aria-checked", "true");
   await expect(page.getByText("Bordado definido")).toHaveCount(PEDIDO.length);
 });

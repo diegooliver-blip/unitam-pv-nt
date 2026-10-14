@@ -43,6 +43,12 @@ const sinCatalogo = PRENDAS.find(
   (p) => p.clase === "PT_HOSPITA" && posicionesDeLaPrenda(p.sku).origen === "sin-datos",
 )!;
 
+/** ¿La clave es una posición del catálogo del ERP de esa prenda? */
+const delCatalogo = (sku: string, clave: string) =>
+  posicionesDeLaPrenda(sku, { soloBordado: true }).posiciones.some(
+    (p) => `${p.linea}${p.sublinea}${p.clave}` === clave,
+  );
+
 let n = 0;
 function partida(
   p: (typeof PRENDAS)[number],
@@ -142,21 +148,19 @@ console.log("\nEl mismo bordado para todas");
     "el origen sigue generado después de aplicar",
     Object.values(nuevas[0]!.renglones[0]!.elecciones).every((e) => e.generado),
   );
-  /* DECISIÓN DEL NEGOCIO (2026-09-29): el mismo logotipo va a TODAS las
-   * prendas. La prenda sin catálogo recibe las mismas posiciones, lista, y se
-   * avisa que su posición no está confirmada (antes quedaba sin bordado). */
+  /* 2026-10-14 (Diego): NUNCA A CIEGAS. La prenda sin posiciones en el ERP ya
+   * no recibe las del origen: queda «para revisar» con su motivo
+   * (`reglas/posiciones-por-familia.md`). Antes (2026-09-29) se copiaban. */
   const rBata = reparto.find((r) => r.familia.clase === sinCatalogo.clase);
   comprobar(
-    "la prenda sin catálogo recibe las mismas posiciones del origen",
-    Object.keys(o!.renglones[0]!.elecciones).sort().join() === [pecho, espalda].sort().join() &&
-      rBata?.como === "misma-posicion",
+    "la prenda sin catálogo NO recibe posiciones a ciegas",
+    Object.keys(o!.renglones[0]!.elecciones).length === 0 && rBata?.como === "por-equivalencia",
   );
   comprobar(
-    "y queda lista (generada), sin «verifica este bordado»",
-    Object.values(o!.renglones[0]!.elecciones).every((e) => e.generado) &&
-      !porVerificar(nuevas).some((p) => p.id === o!.id),
+    "queda «para revisar» con su motivo, y sigue pendiente de bordado a la vista",
+    Boolean(rBata?.revisar?.some((r) => r.partidaId === o!.id && r.motivo.length > 0)) &&
+      marcadasSinBordado(nuevas).some((p) => p.id === o!.id),
   );
-  comprobar("y se avisa que su posición está sin confirmar", rBata?.posicionSinValidar === true);
   comprobar("la no marcada no se toca", l === lisa);
   comprobar("el reparto dice una línea por familia marcada", reparto.length === 2);
   comprobar(
@@ -183,17 +187,22 @@ console.log("\nOtra familia queda por verificar; origen sin generar no hereda");
     const { partidas: nuevas, reparto } = replicarBordado([origen, hermana, otra], origen.id);
     const o = nuevas[2]!;
     const r = reparto.find((x) => x.partidas.includes(otra.id));
+    /* 2026-10-14: se traduce a la espalda DE SU CATÁLOGO. Si la clave es la
+     * misma hereda «generado»; si cambió, el cliente no la ha visto y queda
+     * por verificar. */
+    const claves = Object.keys(o.renglones[0]!.elecciones);
     comprobar(
-      "la de otra familia recibe la posición ya generada",
-      Object.keys(o.renglones[0]!.elecciones).join() === espalda &&
-        Object.values(o.renglones[0]!.elecciones).every((e) => e.generado),
+      "la de otra familia recibe una espalda de su propio catálogo del ERP",
+      claves.length === 1 && delCatalogo(polo.sku, claves[0]!) && r?.como === "por-equivalencia",
+      claves.join(),
     );
-    comprobar("el reparto la declara heredada", r?.heredaGenerado === true);
+    const misma = claves[0] === espalda;
     comprobar(
-      "su catálogo confirma la espalda: sin aviso de posición",
-      r?.posicionSinValidar === false,
+      "hereda «generado» sólo si la clave no cambió",
+      Object.values(o.renglones[0]!.elecciones).every((e) => e.generado === misma) &&
+        porVerificar(nuevas).some((p) => p.id === o.id) === !misma,
     );
-    comprobar("nadie queda «Verifica este bordado»", porVerificar(nuevas).length === 0);
+    comprobar("el reparto declara el origen generado", r?.heredaGenerado === true);
 
     /* Candado 1: sin generar el origen, ninguna copia nace generada. */
     const crudo = partida(corta[0]!, { [espalda]: { ...logo, generado: false } });
@@ -303,18 +312,17 @@ console.log("\nSin posición en el catálogo de la prenda, no se hereda ni se in
     const r = reparto.find((x) => x.partidas.includes(destino.id));
     /* El NT busca la posición exacta por tipo de prenda y la rechazaría: por
      * eso se AVISA. Pero el pedido ya no deja al polo sin bordado. */
+    /* 2026-10-14: ninguna posición fuera de su catálogo. O se traduce a las
+     * suyas, o queda «para revisar» con motivo. */
+    const claves = Object.keys(nuevas[1]!.renglones[0]!.elecciones);
+    const paraRevisar = r?.revisar?.find((x) => x.partidaId === destino.id);
     comprobar(
-      "el polo recibe el mismo logotipo en las mismas posiciones",
-      Object.keys(nuevas[1]!.renglones[0]!.elecciones).sort().join() ===
-        [pecho, derecho].sort().join(),
-    );
-    comprobar(
-      "el reparto lo declara «misma posición» y sin confirmar en su catálogo",
-      r?.como === "misma-posicion" && r.posicionSinValidar === true,
-    );
-    comprobar(
-      "y el polo ya no queda pendiente de bordado",
-      !marcadasSinBordado(nuevas).some((p) => p.id === destino.id),
+      "el polo sólo recibe posiciones de su catálogo, o queda para revisar con motivo",
+      r?.como === "por-equivalencia" &&
+        (paraRevisar
+          ? claves.length === 0 && paraRevisar.motivo.length > 0
+          : claves.length > 0 && claves.every((c) => delCatalogo(polo.sku, c))),
+      paraRevisar?.motivo ?? claves.join(),
     );
   }
 }
@@ -336,10 +344,10 @@ console.log("\nPagar llena solo las vacías (soloVacias)");
     Object.values(nuevas[1]!.renglones[0]!.elecciones).every((e) => e.logo === "PEMEX"),
   );
   comprobar(
-    "la vacía recibe el logotipo del origen, lista",
+    "la vacía recibe el logotipo del origen en posiciones de su catálogo",
     Object.values(nuevas[2]!.renglones[0]!.elecciones).length > 0 &&
-      Object.values(nuevas[2]!.renglones[0]!.elecciones).every(
-        (e) => e.logo === "IMSS" && e.generado,
+      Object.entries(nuevas[2]!.renglones[0]!.elecciones).every(
+        ([c, e]) => e.logo === "IMSS" && delCatalogo(bata.sku, c),
       ),
   );
 }

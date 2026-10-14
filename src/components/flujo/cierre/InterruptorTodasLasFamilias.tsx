@@ -1,15 +1,22 @@
 import { useState } from "react";
 import { usePedido } from "@/lib/pedido-erp";
 import { bordadosDe, type Eleccion, type Partida } from "@/lib/calculo";
-import { llevaBordado, origenDelBordado, type RepartoPorFamilia } from "@/lib/bordado-para-todas";
+import {
+  llevaBordado,
+  origenDelBordado,
+  replicarBordado,
+  type RepartoPorFamilia,
+} from "@/lib/bordado-para-todas";
 
 /* «APLICAR LOGOTIPO A TODAS LAS FAMILIAS» · el interruptor del cierre.
  *
- * No trae lógica propia de copia: ENCENDER llama a `aplicarBordadoATodas` del
- * store, que usa `replicarBordado` (`bordado-para-todas.ts`, commit a6d6219):
- * el mismo logotipo en las mismas posiciones en TODAS las prendas del
- * carrito, de cualquier familia, y todas heredan el «generado» del origen. Lo
- * que el catálogo de una prenda no confirma se avisa, no se bloquea.
+ * No trae lógica propia de copia: ENCENDER enseña primero el plan
+ * («Se aplicará en N prendas · M ajustes de tamaño · K para revisar») y, al
+ * confirmar, llama a `aplicarBordadoATodas` del store, que usa
+ * `replicarBordado` (`bordado-para-todas.ts`). Desde el 2026-10-14 cada prenda
+ * de otra familia recibe las posiciones EQUIVALENTES de su propio catálogo del
+ * ERP (`reglas/posiciones-por-familia.md`); lo que no tiene equivalencia o no
+ * cabe queda «para revisar» con su motivo, nunca a ciegas.
  *
  * APAGAR quita solo lo que puso el interruptor: al encender se guarda cómo
  * estaba cada prenda (salvo el origen) y al apagar se le devuelve ese juego. Quitar bordados tira la firma (`marcarBordado(id, false)`), igual que
@@ -38,18 +45,37 @@ function disenosDe(p: Partida): Set<string> {
   return new Set(bordadosDe(conPiezas).map(disenoDe));
 }
 
+/** «Se aplicará en 5 prendas · 1 ajuste de tamaño · 1 para revisar» (2026-10-14). */
+function resumenDelPlan(reparto: readonly RepartoPorFamilia[], origenId: string) {
+  const revisar = reparto.flatMap((x) => x.revisar ?? []);
+  const fuera = new Set(revisar.map((x) => x.partidaId));
+  const prendas = reparto
+    .flatMap((x) => x.partidas)
+    .filter((id) => id !== origenId && !fuera.has(id)).length;
+  const ajustes = reparto.reduce((a, x) => a + (x.ajustes ?? 0), 0);
+  const p = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+  return {
+    revisar,
+    texto: `Se aplicará en ${p(prendas, "prenda", "prendas")} · ${p(ajustes, "ajuste de tamaño", "ajustes de tamaño")} · ${revisar.length} para revisar`,
+  };
+}
+
 /** Lo que se avisa por familia después de encender. No bloquea nada. */
 const avisoDe = (x: RepartoPorFamilia): string | null =>
-  x.posicionSinValidar
-    ? "mismo logotipo y posiciones · posición sin confirmar en su catálogo, la confirma Bordados"
-    : x.como === "adaptadas"
-      ? `solo ${x.posiciones.join(", ")}`
-      : null;
+  x.revisar?.length
+    ? `${x.revisar.length} para revisar: ${x.revisar.map((r) => r.motivo).join(" · ")}`
+    : x.posicionSinValidar
+      ? "mismo logotipo y posiciones · posición sin confirmar en su catálogo, la confirma Bordados"
+      : x.como === "adaptadas"
+        ? `solo ${x.posiciones.join(", ")}`
+        : null;
 
 export function InterruptorTodasLasFamilias() {
   const { partidas, folio, aplicarBordadoATodas, marcarBordado, actualizarPartida } = usePedido();
   const [memoria, setMemoriaLocal] = useState<Memoria | null>(memoriaDelInterruptor);
   const [reparto, setReparto] = useState<RepartoPorFamilia[] | null>(null);
+  /* El plan ANTES de aplicar: se enseña y se confirma (nunca a ciegas). */
+  const [plan, setPlan] = useState<ReturnType<typeof resumenDelPlan> | null>(null);
   const setMemoria = (m: Memoria | null) => {
     memoriaDelInterruptor = m;
     setMemoriaLocal(m);
@@ -66,6 +92,11 @@ export function InterruptorTodasLasFamilias() {
     .filter((p) => !sinPosicion.has(p.id))
     .every((p) => llevaBordado(p) && [...disenosDe(p)].join("|") === disenoOrigen);
 
+  const proponer = () => {
+    const todas = partidas.map((p) => ({ ...p, llevaBordado: true }));
+    setPlan(resumenDelPlan(replicarBordado(todas, origen.id).reparto, origen.id));
+  };
+
   const encender = () => {
     const fotos: Record<string, Foto> = {};
     for (const p of partidas) {
@@ -77,7 +108,12 @@ export function InterruptorTodasLasFamilias() {
     }
     const r = aplicarBordadoATodas(origen.id, { todasLasPrendas: true });
     setReparto(r);
-    setMemoria({ fotos, sinPosicion: [] });
+    /* Las «para revisar» no cuentan para decir si el interruptor está encendido. */
+    setMemoria({
+      fotos,
+      sinPosicion: (r ?? []).flatMap((x) => (x.revisar ?? []).map((v) => v.partidaId)),
+    });
+    setPlan(null);
   };
 
   const apagar = () => {
@@ -111,7 +147,7 @@ export function InterruptorTodasLasFamilias() {
         type="button"
         role="switch"
         aria-checked={encendido}
-        onClick={encendido ? apagar : encender}
+        onClick={encendido ? apagar : proponer}
         data-testid="interruptor-todas-las-familias"
         className="touch press inline-flex min-h-11 items-center gap-2.5 rounded-xl border border-border bg-card px-3 text-xs font-bold text-foreground disabled:cursor-not-allowed disabled:opacity-60"
       >
@@ -129,6 +165,42 @@ export function InterruptorTodasLasFamilias() {
         </span>
         Aplicar logotipo a todas las familias
       </button>
+      {plan && !encendido && (
+        <div
+          role="dialog"
+          aria-label="Aplicar logotipo a todas las familias"
+          data-testid="plan-todas-las-familias"
+          className="max-w-80 rounded-xl border border-border bg-card p-3 text-right shadow-sm"
+        >
+          <p className="text-[12px] font-bold text-foreground" data-testid="resumen-del-plan">
+            {plan.texto}
+          </p>
+          {plan.revisar.length > 0 && (
+            <ul className="mt-1 space-y-0.5 text-[11px] leading-snug text-warning-foreground">
+              {plan.revisar.map((x) => (
+                <li key={x.partidaId}>{x.motivo}</li>
+              ))}
+            </ul>
+          )}
+          <div className="mt-2 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setPlan(null)}
+              className="press min-h-11 rounded-xl border border-border px-3 text-xs font-semibold"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={encender}
+              data-testid="confirmar-todas-las-familias"
+              className="press min-h-11 rounded-xl bg-primary px-3 text-xs font-bold text-primary-foreground"
+            >
+              Aplicar
+            </button>
+          </div>
+        </div>
+      )}
       {encendido &&
         avisos.map((x) => (
           <p

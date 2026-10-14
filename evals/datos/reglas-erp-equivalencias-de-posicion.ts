@@ -27,7 +27,7 @@ function comprobar(que: string, ok: boolean, detalle = "") {
   if (!ok) fallas += 1;
 }
 
-const RUTA = "src/lib/erp/posiciones-por-familia.md";
+const RUTA = "reglas/posiciones-por-familia.md";
 const MD = readFileSync(RUTA, "utf8");
 
 /* Índice COMPLETO desde pvuPosicionPrenda (erp-posiciones-por-tipo-prenda.json). */

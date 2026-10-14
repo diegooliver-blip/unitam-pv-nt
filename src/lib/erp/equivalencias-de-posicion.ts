@@ -4,7 +4,7 @@ import { ORDEN_DE_FILAS } from "@/lib/mapa-de-posiciones";
 
 /* EQUIVALENCIAS DE POSICIÓN POR FAMILIA · parser + validación, puro.
  *
- * Fuente editable: `posiciones-por-familia.md` (al lado). Borrador generado el
+ * Fuente editable: `reglas/posiciones-por-familia.md`. Borrador generado el
  * 2026-10-14 desde pvuPosicionPrenda (Estatus = 1) por clase, POR VALIDAR CON
  * BORDADOS (MEJORAS-2026-10-14 §7, D11).
  *

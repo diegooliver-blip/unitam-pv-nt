@@ -107,6 +107,7 @@ const COMO: Record<RepartoPorFamilia["como"], string> = {
   "de-la-familia": "posición de la familia",
   adaptadas: "posiciones adaptadas a la prenda",
   "misma-posicion": "mismas posiciones",
+  "por-equivalencia": "posiciones equivalentes de su familia",
 };
 
 export function BordadoParaTodas({

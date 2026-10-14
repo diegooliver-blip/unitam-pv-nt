@@ -1,4 +1,5 @@
 import { PRENDAS } from "@/lib/catalogo-oficial";
+import { traducirBordadoAPrenda } from "@/lib/erp/replicar-por-equivalencia";
 import { bordadosDeRenglon, type Eleccion, type Partida } from "@/lib/calculo";
 import { nombreDeFamilia, normalizarClase, posicionesQueNoCaben } from "@/lib/erp/familia";
 import { nombreDePosicion } from "@/lib/mapa-de-posiciones";
@@ -154,7 +155,7 @@ export type RepartoPorFamilia = {
   partidas: string[];
   posiciones: string[];
   /** De dónde salieron las posiciones de esta familia. */
-  como: "del-origen" | "de-la-familia" | "adaptadas" | "misma-posicion";
+  como: "del-origen" | "de-la-familia" | "adaptadas" | "misma-posicion" | "por-equivalencia";
   /** Alguna posición no está confirmada en el catálogo de posiciones de
    *  esta prenda (o la prenda no tiene catálogo cargado). NO bloquea: el
    *  logotipo se aplica igual; se avisa para que Bordados lo confirme. */
@@ -164,6 +165,12 @@ export type RepartoPorFamilia = {
   /** Quedan generadas sin volver al estudio: el origen ya se generó y es el
    *  mismo logotipo. Si es `false`, falta generar el origen. */
   heredaGenerado: boolean;
+  /** 2026-10-14 · Prendas de esta familia que se quedan SIN el bordado porque
+   *  no hay equivalencia de posición o el logotipo no cabe, con su motivo
+   *  (`reglas/posiciones-por-familia.md`, `replicar-por-equivalencia.ts`). */
+  revisar?: { partidaId: string; motivo: string }[];
+  /** Cuántas posiciones se ajustaron de tamaño para caber. */
+  ajustes?: number;
 };
 
 export type BordadoReplicado = {
@@ -216,6 +223,14 @@ export function replicarBordado(
   const principal = Object.values(juego)[0]!;
   const reparto: RepartoPorFamilia[] = [];
   const juegoPorFamilia = new Map<string, Record<string, Eleccion>>();
+  const juegoPorPartida = new Map<
+    string,
+    { elecciones: Record<string, Eleccion>; generado: boolean }
+  >();
+  const revisarPorFamilia = new Map<
+    string,
+    { revisar: { partidaId: string; motivo: string }[]; ajustes: number }
+  >();
 
   for (const g of agruparPorFamilia(partidas)) {
     const marcadas = g.partidas.filter(llevaBordado);
@@ -236,27 +251,34 @@ export function replicarBordado(
           Object.keys(propio).map((clave) => [clave, { ...(juego[clave] ?? principal) }]),
         );
       } else {
-        /* EL MISMO LOGOTIPO EN LAS MISMAS POSICIONES, en cualquier familia
-         * (decisión del negocio, 2026-09-29: «debería aplicarse el bordado del
-         * mismo logotipo a todas las prendas»). Las claves de posición de la
-         * vista previa son las mismas en todas las familias. Lo que NO se sabe
-         * —la prenda no tiene catálogo de posiciones del ERP cargado, o su
-         * catálogo no trae alguna de estas— se dice en pantalla y queda para
-         * que Bordados lo confirme; ya no deja la prenda sin bordado. */
-        const muestra = marcadas[0]!;
-        const conCatalogo =
-          posicionesDeLaPrenda(muestra.modelo, { soloBordado: true }).origen ===
-          "catalogo-de-la-prenda";
-        sinValidar =
-          !conCatalogo ||
-          Object.keys(juego).some(
-            (clave) =>
-              posicionesQueNoCaben({ sku: muestra.modelo, clase: g.familia.clase }, [
-                { clavePosicion: clave },
-              ]).length > 0,
-          );
-        como = "misma-posicion";
-        destino = Object.fromEntries(Object.entries(juego).map(([c, e]) => [c, { ...e }]));
+        /* POR EQUIVALENCIA (Diego, 2026-10-14). Antes se copiaban LAS MISMAS
+         * claves de posición a cualquier familia y una gorra podía recibir
+         * posiciones de camisa. Ahora cada prenda traduce cada posición del
+         * origen a la equivalente DEL ERP de esa prenda
+         * (`reglas/posiciones-por-familia.md`), revisa que el logotipo quepa en
+         * todas sus tallas (o propone el tamaño que cabe) y, si no hay
+         * equivalencia o no cabe, se queda «para revisar» con su motivo: nunca
+         * se coloca a ciegas. Es por prenda, no por familia: dos gorras de la
+         * misma familia pueden tener claves distintas. */
+        como = "por-equivalencia";
+        destino = {};
+        const revisar: { partidaId: string; motivo: string }[] = [];
+        let ajustes = 0;
+        for (const m of marcadas) {
+          const r = traducirBordadoAPrenda(juego, origen.modelo, {
+            id: m.id,
+            modelo: m.modelo,
+            tallas: m.renglones.filter((x) => x.cantidad > 0).map((x) => x.talla),
+          });
+          if (r.estado === "aplica") {
+            /* Si alguna posición cambió de clave, el cliente no la ha visto:
+             * la copia no hereda «generado». */
+            const mismas = r.traducciones.every((t) => t.de === t.a) && r.ajustes.length === 0;
+            juegoPorPartida.set(m.id, { elecciones: r.elecciones, generado: mismas });
+            ajustes += r.ajustes.length;
+          } else revisar.push({ partidaId: m.id, motivo: r.motivo });
+        }
+        revisarPorFamilia.set(g.familia.clave, { revisar, ajustes });
       }
     }
     juegoPorFamilia.set(g.familia.clave, destino);
@@ -270,6 +292,7 @@ export function replicarBordado(
         (p) => posicionesDeLaPrenda(p.modelo, { soloBordado: true }).medidaSinVerificar,
       ),
       heredaGenerado: heredable,
+      ...(revisarPorFamilia.get(g.familia.clave) ?? {}),
     });
   }
 
@@ -279,13 +302,16 @@ export function replicarBordado(
      * que ya lleva el suyo (otro logotipo del mismo pedido). */
     if (opciones.soloVacias && p.id !== origenId && tieneBordadoDefinido(p)) return p;
     const fam = familiaDeBordado(p).clave;
-    const destino = juegoPorFamilia.get(fam);
+    const traducida = juegoPorPartida.get(p.id);
+    /* Por equivalencia sin traducción = «para revisar»: no se le pone nada. */
+    if (!traducida && juegoPorFamilia.has(fam) && revisarPorFamilia.has(fam)) return p;
+    const destino = traducida?.elecciones ?? juegoPorFamilia.get(fam);
     if (!destino) return p;
     /* Origen generado: es el mismo logotipo ya visto y aprobado; la copia
      * queda lista en todas las familias, sin «verifica este bordado». Cada
      * prenda lo enseña en el cierre sobre su tela (`MuestraEnTela`) antes de
      * la firma. */
-    const generado = heredable;
+    const generado = heredable && (traducida ? traducida.generado : true);
     return {
       ...p,
       llevaBordado: true,
