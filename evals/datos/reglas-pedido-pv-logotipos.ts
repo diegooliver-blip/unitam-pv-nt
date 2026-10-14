@@ -102,7 +102,7 @@ comprobar(
 comprobar(
   "pvlogoautorizacion con 10 dígitos y correo",
   JSON.stringify(l.pvlogoautorizacion) ===
-    JSON.stringify([{ Celular: 8331234567, Correo: "compras@empresa-ejemplo.com" }]),
+    JSON.stringify([{ Celular: "8331234567", Correo: "compras@empresa-ejemplo.com" }]),
 );
 comprobar(
   "ref_logo ≤ 10 y = refLogoDe(bordado) (liga con pvPedKitLog)",
@@ -163,9 +163,9 @@ comprobar(
 /* 4. Autorización vacía → un elemento [{0, ""}] sin pendiente */
 const sinContacto = seccionLogotipos(entrada([{ ...oro, celular: "", correo: "" }]));
 comprobar(
-  'autorización vacía → [{Celular:0, Correo:""}]',
+  'autorización vacía → [{Celular:"0", Correo:""}]',
   JSON.stringify(sinContacto.datos.pvcatlogotipos[0]!.pvlogoautorizacion) ===
-    JSON.stringify([{ Celular: 0, Correo: "" }]) && sinContacto.pendientes.length === 0,
+    JSON.stringify([{ Celular: "0", Correo: "" }]) && sinContacto.pendientes.length === 0,
 );
 
 /* 4b. «Sin correo» del mostrador (S/C, SC, SIN CORREO, N/A, -) → "" sin pendiente;

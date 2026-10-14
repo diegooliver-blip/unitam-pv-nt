@@ -64,7 +64,9 @@ export const LogotipoPvZ = z.strictObject({
   num_hilos: numONull,
   tipo_logo: textoONull,
   ITEMNMBR: textoONull,
-  pvlogoautorizacion: z.tuple([z.strictObject({ Celular: z.number(), Correo: texto })]),
+  pvlogoautorizacion: z.tuple([
+    z.strictObject({ Celular: z.string().regex(/^\d{1,15}$/), Correo: texto }),
+  ]),
   pvcatlogohil: z.array(z.strictObject({ cve_color: z.string().max(5), num: z.number().int() })),
   /** 1 si el alta trae su JPG listo (sale como logotipos[].tieneImagen). */
   tieneImagen: z.union([z.literal(0), z.literal(1)]),
@@ -167,9 +169,9 @@ export type JsonInternoPv = z.infer<typeof JsonInternoPvZ>;
 
 /* ── LA ESTRUCTURA DE SALIDA (Diego, 2026-10-09) ───────────────────────────
  * El JSON de ejemplo que Diego pasó en el chat es el contrato: mismas llaves,
- * mismo orden y mismos tipos (ancho/alto y hilos[].num como texto, Celular
- * número, montos número). Secciones: general · logotipos[] · pedidoEnc ·
- * PedidoPartidas[] · Pedlogos[]. Domicilio (pvpedobserv), textos bordados
+ * mismo orden y mismos tipos (ancho/alto, hilos[].num y Celular como texto
+ * —Celular alineado al JSON de German, 2026-10-14—; montos número).
+ * Secciones: general · logotipos[] · pedidoEnc · PedidoPartidas[] · Pedlogos[]. Domicilio (pvpedobserv), textos bordados
  * (pvpednombre) y liga de la digitalización (pvpeddigit) NO están en esa
  * estructura: no viajan, y `armar.ts` lo avisa cuando el pedido los trae. */
 export const LogotipoSalidaZ = z.strictObject({
@@ -184,7 +186,7 @@ export const LogotipoSalidaZ = z.strictObject({
   num_hilos: numONull,
   tipo_logo: textoONull,
   ITEMNMBR: textoONull,
-  autorizacion: z.strictObject({ Celular: z.number(), Correo: texto }),
+  autorizacion: z.strictObject({ Celular: z.string().regex(/^\d{1,15}$/), Correo: texto }),
   hilos: z.array(z.strictObject({ cve_color: z.string().max(5), num: z.string() })),
   /** 1 si el JPG del logotipo viaja con el envío: el SP pone FechaImagen sólo
    *  entonces (v3, como Spu_SolLogInsertaNvoLog:48-50). */

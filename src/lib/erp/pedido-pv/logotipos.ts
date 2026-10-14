@@ -34,7 +34,9 @@ import { TECNICA_GORRA } from "@/lib/posiciones-de-la-prenda";
  *    declarar VARCHAR(15) en el WITH. Hallazgo, no se arregla aquí.
  *  · `pvlogoautorizacion` y `pvcatlogohil` entran por CROSS APPLY OPENJSON: un
  *    arreglo vacío NO inserta fila. Por eso la autorización va SIEMPRE con un
- *    elemento (Celular 0 / Correo "" si no hay canal).
+ *    elemento (Celular "0" / Correo "" si no hay canal). Celular viaja como
+ *    TEXTO, como en el JSON de German (Sistemas, 2026-10-14): el SP lo lee
+ *    con `celular NUMERIC '$.celular'` y convierte igual texto que número.
  *
  * LIGA CON pvPedKitLog (bloque 2.4, hoy comentado): `JOIN @mapLogos m ON
  * m.ref_logo = k.ref_logo` y de ahí sale `cve_logotipo`. El renglón del kit de
@@ -50,7 +52,7 @@ export type GeneralPv = {
   qgenera: string;
 };
 
-export type AutorizacionPv = { Celular: number; Correo: string };
+export type AutorizacionPv = { Celular: string; Correo: string };
 export type HiloPv = { cve_color: string; num: number };
 
 export type LogotipoPv = {
@@ -275,9 +277,9 @@ function logotipo(
   /* autorización: siempre un elemento */
   const cel = (alta.celular ?? "").replace(/\D/g, "");
   const correo = (alta.correo ?? "").trim();
-  let Celular = 0;
+  let Celular = "0";
   if (cel) {
-    if (cel.length === 10) Celular = Number(cel);
+    if (cel.length === 10) Celular = cel;
     else pend("pvlogoautorizacion.Celular", `«${cel}» no tiene 10 dígitos.`, "captura");
   }
   let Correo = "";

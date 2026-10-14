@@ -337,7 +337,7 @@ console.log("\n— 3. Arte nuevo: ref_logo del kit ligado a pvcatlogotipos —")
     Object.keys(l0).join(",") ===
       "ref_logo,descripcion,ancho,alto,tamano,cve_tamano,codigo_digit,cve_tipotela,num_hilos,tipo_logo,ITEMNMBR,autorizacion,hilos,tieneImagen" &&
       !Array.isArray(l0.autorizacion) &&
-      l0.autorizacion.Celular === 8331234567 &&
+      l0.autorizacion.Celular === "8331234567" &&
       l0.hilos.every((h) => typeof h.num === "string"),
     JSON.stringify(l0),
   );

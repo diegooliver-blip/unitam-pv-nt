@@ -688,3 +688,12 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   Orden del relevo: Supabase → Redis → Blob → memoria (`relay-logo.ts`). En producción, si la imagen
   no queda en un almacén compartido, el celular dice «Tu logotipo no llegó a la tablet…» en vez de
   «Enviamos».
+- **2026-10-14 · El JSON del pedido se alinea con el de German (Sistemas).** Misma estructura y
+  llaves; se adopta `autorizacion.celular` como TEXTO («8331234567», «0» sin celular) — el SP lo
+  lee con `NUMERIC` y convierte igual (probado con OPENJSON). Diego confirmó: (1) las tallas del
+  mismo modelo y precio se agrupan en una partida como en el NT (2 848 de 3 104 pedidos reales);
+  (3) las partidas DIGITALIZACIO viajan cuando el logotipo es nuevo. (2) clave del bordado
+  (`pedidoLogos.cveLogotipo`) vs clave de tamaño del logotipo: son campos distintos, pero en el NT
+  real llevan el mismo valor en 38 553 de 38 559 bordados; el `LG003D` del ejemplo de German
+  (parche chico) con logotipo `LG001A` no se adopta sin confirmarlo con él. No se adoptan del
+  ejemplo: una partida por talla, la cantidad 1 con total de 2 piezas del bordado L2, ni sus montos.
