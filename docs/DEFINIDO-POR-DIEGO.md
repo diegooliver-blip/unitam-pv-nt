@@ -681,3 +681,10 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   `SolicitudLogotiposweb.php` con la clave que devuelve el SP. Probado: PB 10571 → logotipo PB416,
   imagen «subida», FechaImagen puesta. Hallazgo aparte: la polo PLCSTPCJ6316C se ofrece en XS y el
   ERP no tiene precio para esa talla (el bridge la frena).
+- **2026-10-14 · El QR del logotipo viaja por Redis (Upstash, plan gratuito).** El Blob privado
+  «unitam-relevo-logo» quedó suspendido por cuota (el sondeo de la tablet hacía un `list()`, operación
+  avanzada, cada 1.5 s): el celular decía «Enviamos» y la tablet nunca lo recibía. Diego eligió Redis
+  gratuito del Marketplace de Vercel (`unitam-relevo-qr`, iad1) sobre cambiar de cuenta o pagar Pro.
+  Orden del relevo: Supabase → Redis → Blob → memoria (`relay-logo.ts`). En producción, si la imagen
+  no queda en un almacén compartido, el celular dice «Tu logotipo no llegó a la tablet…» en vez de
+  «Enviamos».

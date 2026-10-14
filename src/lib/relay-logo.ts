@@ -455,8 +455,116 @@ async function recogerDeBlob(sesion: string): Promise<Recogido> {
   return { guardado: { ...g, id: primera.id }, pendientes };
 }
 
-/** Sin Supabase: Blob si hay token, y si no —o si Blob falla— el `Map`. */
+/* ═══════════════════════════════════════════════════════════════════════════
+ * EL ALMACÉN COMPARTIDO SOBRE REDIS (Upstash, Marketplace de Vercel)
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * POR QUÉ EXISTE (2026-10-14). El Blob se suspendió por cuota: la tablet
+ * sondea cada 1.5 s y cada sondeo era un `list()`, operación AVANZADA del
+ * plan Hobby. Con el store suspendido el `list()` seguía contestando vacío
+ * pero el `put()` fallaba: el celular decía «Enviamos» y la imagen se quedaba
+ * en la memoria de una instancia que la tablet nunca consultaba.
+ *
+ * Aquí el sondeo vacío cuesta UN comando (`HGETALL` del índice). Dos llaves por
+ * sesión, las dos con TTL de diez minutos:
+ *   relevo:<sesion>        hash  id → hora de subida (el índice de la cola)
+ *   relevo:<sesion>:<id>   texto el `Guardado` en JSON
+ * Mismo `id` sobrescribe (reintento y `legacy`), recoger es leer Y BORRAR la
+ * más vieja, y lo vencido no se entrega aunque siga ahí: se mira la hora. */
+
+type ClienteRedis = import("@upstash/redis").Redis;
+
+function credencialesRedis(): { url: string; token: string } | null {
+  if (typeof process === "undefined") return null;
+  const e = process.env ?? {};
+  const url = (e["KV_REST_API_URL"] ?? e["UPSTASH_REDIS_REST_URL"])?.trim();
+  const token = (e["KV_REST_API_TOKEN"] ?? e["UPSTASH_REDIS_REST_TOKEN"])?.trim();
+  return url && token ? { url, token } : null;
+}
+
+const hayRedis = () => credencialesRedis() !== null;
+
+/** Importación dinámica por la misma razón que Blob y Supabase. */
+async function abrirRedis(): Promise<ClienteRedis> {
+  const cred = credencialesRedis();
+  if (!cred) throw new Error("sin credenciales de Redis");
+  const { Redis } = await import("@upstash/redis");
+  return new Redis({ ...cred, automaticDeserialization: false });
+}
+
+const TTL_S = Math.ceil(TTL_MS / 1000);
+
+function llavesRedis(sesion: string, id?: string) {
+  if (!sesionValida(sesion)) throw new Error("sesión inválida para el almacén");
+  if (id !== undefined && idParaGuardar(id) !== id)
+    throw new Error("id de imagen inválido para el almacén");
+  return { indice: `relevo:${sesion}`, imagen: `relevo:${sesion}:${id ?? ""}` };
+}
+
+async function colaEnRedis(r: ClienteRedis, sesion: string): Promise<EntradaDeCola[]> {
+  const h = (await r.hgetall<Record<string, string>>(llavesRedis(sesion).indice)) ?? {};
+  return Object.entries(h).map(([id, en]) => ({ id, en: Number(en) }));
+}
+
+async function guardarEnRedis(sesion: string, g: Guardado): Promise<string | null> {
+  const r = await abrirRedis();
+  const d = decidirPublicacion(await colaEnRedis(r, sesion), g.id, Date.now(), TTL_MS);
+  if (!d.ok) return d.error;
+  const { indice, imagen } = llavesRedis(sesion, g.id);
+  /* La imagen ANTES que el índice: quien lea el índice siempre la encuentra. */
+  await r.set(imagen, JSON.stringify(g), { ex: TTL_S });
+  const p = r.pipeline();
+  p.hset(indice, { [g.id]: String(g.en) });
+  p.expire(indice, TTL_S);
+  await p.exec();
+  return null;
+}
+
+async function recogerDeRedis(sesion: string): Promise<Recogido> {
+  const r = await abrirRedis();
+  const cola = await colaEnRedis(r, sesion);
+  if (cola.length === 0) return NADA;
+  const vivas = entradasVivas(cola, Date.now(), TTL_MS);
+  const primera = masVieja(vivas, Date.now(), TTL_MS);
+  const { indice } = llavesRedis(sesion);
+  const vencidas = cola.filter((c) => !vivas.includes(c)).map((c) => c.id);
+  if (!primera) {
+    if (vencidas.length) await r.hdel(indice, ...vencidas);
+    return NADA;
+  }
+  const { imagen } = llavesRedis(sesion, primera.id);
+  const texto = await r.get<string>(imagen);
+  /* Un solo uso: se borra al recoger. */
+  const p = r.pipeline();
+  p.hdel(indice, primera.id, ...vencidas);
+  p.del(imagen);
+  await p.exec();
+  const pendientes = vivas.length - 1;
+  if (!texto) return { guardado: null, pendientes };
+  const g = JSON.parse(texto) as Guardado;
+  if (typeof g?.dataUrl !== "string" || Date.now() - g.en > TTL_MS) {
+    return { guardado: null, pendientes };
+  }
+  return { guardado: { ...g, id: primera.id }, pendientes };
+}
+
+const sinRedis = (detalle: string): EstadoDelAlmacen => ({
+  compartido: false,
+  motivo:
+    `Redis está configurado pero no contestó (${detalle}). ` +
+    "Mientras tanto el arte se queda en la memoria de esta instancia.",
+});
+
+/** Sin Supabase: Redis si hay credenciales, si no Blob si hay token, y si
+ *  no —o si el almacén falla— el `Map`. */
 async function guardarSinSupabase(sesion: string, g: Guardado): Promise<ResultadoDeGuardar> {
+  if (hayRedis()) {
+    try {
+      return { estado: COMPARTIDO, rechazo: await guardarEnRedis(sesion, g) };
+    } catch (e) {
+      return { estado: sinRedis(detalleDe(e)), rechazo: guardarEnMemoria(sesion, g) };
+    }
+  }
   if (hayBlob()) {
     try {
       return { estado: COMPARTIDO, rechazo: await guardarEnBlob(sesion, g) };
@@ -470,6 +578,13 @@ async function guardarSinSupabase(sesion: string, g: Guardado): Promise<Resultad
 async function recogerSinSupabase(
   sesion: string,
 ): Promise<Recogido & { estado: EstadoDelAlmacen }> {
+  if (hayRedis()) {
+    try {
+      return { ...(await recogerDeRedis(sesion)), estado: COMPARTIDO };
+    } catch (e) {
+      return { ...recogerDeMemoria(sesion), estado: sinRedis(detalleDe(e)) };
+    }
+  }
   if (hayBlob()) {
     try {
       return { ...(await recogerDeBlob(sesion)), estado: COMPARTIDO };
@@ -496,7 +611,7 @@ function paraLaPantalla(estado: EstadoDelAlmacen): EstadoDelAlmacen {
  *  la llave de la cola, el relevo cae a Blob: eso sigue siendo compartido. */
 async function revisarAlmacen(): Promise<EstadoDelAlmacen> {
   const cliente = await abrirCliente();
-  if (!cliente) return hayBlob() ? COMPARTIDO : SIN_ENTORNO;
+  if (!cliente) return hayRedis() || hayBlob() ? COMPARTIDO : SIN_ENTORNO;
   try {
     const { error } = await cliente
       .from(TABLA)
@@ -506,7 +621,7 @@ async function revisarAlmacen(): Promise<EstadoDelAlmacen> {
     if (error) throw new Error(error.message);
     return COMPARTIDO;
   } catch (e) {
-    if (!hayBlob()) return sinTabla(detalleDe(e));
+    if (!hayRedis() && !hayBlob()) return sinTabla(detalleDe(e));
     console.warn(`[relevo] ${motivoSinTabla(detalleDe(e))}`);
     return COMPARTIDO;
   }
@@ -557,6 +672,12 @@ const EntradaDePublicar = z.object({
 
 const EntradaDeConsultar = z.object({ sesion: z.string().max(64) });
 
+const enVercel = () => typeof process !== "undefined" && Boolean(process.env?.["VERCEL"]);
+
+/** No culpa a la imagen ni habla del almacén (DEFINIDO-POR-DIEGO 2026-10-05). */
+const NO_LLEGO_A_LA_TABLET =
+  "Tu logotipo no llegó a la tablet. Intenta de nuevo en un momento; si sigue igual, pide que lo suban desde la tablet.";
+
 export const publicarLogo = createServerFn({ method: "POST" })
   .middleware([contextoDePlataforma])
   .inputValidator(validarCon(EntradaDePublicar))
@@ -588,6 +709,12 @@ export const publicarLogo = createServerFn({ method: "POST" })
     });
     const estado = paraLaPantalla(guardado.estado);
     if (guardado.rechazo) return { ok: false, error: guardado.rechazo, almacen: estado, id };
+    /* En Vercel la memoria de una instancia NO llega a la tablet: decir
+     * «Enviamos» sería mentirle al cliente (pasó el 2026-10-13/14 con el Blob
+     * suspendido). En desarrollo hay un solo proceso y la memoria sí sirve. */
+    if (!estado.compartido && enVercel()) {
+      return { ok: false, error: NO_LLEGO_A_LA_TABLET, almacen: estado, id };
+    }
     return { ok: true, error: null, almacen: estado, id };
   });
 
