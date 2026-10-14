@@ -27,6 +27,9 @@ type Props = {
   /** Clave del hilo que se va a pintar con el toque, para la lupa. */
   activo: { clave: string; nombre: string; rgb: string } | null;
   onTocar(t: Toque): void;
+  /** Ids de las zonas del hilo tocado en la ficha: se resaltan y el resto del
+   *  logotipo se atenúa. Vacío o ausente, el logotipo se ve completo. */
+  resaltar?: readonly string[];
 };
 
 const hex2 = (n: number) => n.toString(16).padStart(2, "0");
@@ -34,9 +37,10 @@ const hexDe = (c: Rgb) => `#${hex2(c.r)}${hex2(c.g)}${hex2(c.b)}`.toUpperCase();
 
 type Lectura = { ancho: number; alto: number; datos: Uint8ClampedArray; zona: Int16Array };
 
-export function Gotero({ srcVista, srcLimpio, mapa, activo, onTocar }: Props) {
+export function Gotero({ srcVista, srcLimpio, mapa, activo, onTocar, resaltar }: Props) {
   const marco = useRef<HTMLDivElement>(null);
   const brillo = useRef<HTMLCanvasElement>(null);
+  const velo = useRef<HTMLCanvasElement>(null);
   const lupa = useRef<HTMLDivElement>(null);
   const lupaColor = useRef<HTMLSpanElement>(null);
   const lupaTexto = useRef<HTMLSpanElement>(null);
@@ -139,6 +143,50 @@ export function Gotero({ srcVista, srcLimpio, mapa, activo, onTocar }: Props) {
     }
     ctx.putImageData(img, 0, 0);
   };
+
+  /* 3b · El velo: con un hilo tocado en la ficha, todo lo que NO es su zona
+   * se cubre con el color del lienzo (token `--card`, leído del CSS del propio
+   * canvas) y sus zonas quedan a la vista. Usa la misma tabla de zonas que el
+   * gotero: lo que se resalta es exactamente lo que el toque asignaría. */
+  const firmaResaltar = (resaltar ?? []).join("|");
+  useEffect(() => {
+    const c = velo.current;
+    if (!c || !lectura) return;
+    const ctx = c.getContext("2d");
+    if (!ctx) return;
+    if (c.width !== lectura.ancho) c.width = lectura.ancho;
+    if (c.height !== lectura.alto) c.height = lectura.alto;
+    ctx.clearRect(0, 0, c.width, c.height);
+    const ids = new Set(firmaResaltar ? firmaResaltar.split("|") : []);
+    if (ids.size === 0) {
+      c.dataset["activo"] = "no";
+      return;
+    }
+    const indices = new Set(zonas.map((a, i) => (ids.has(a.id) ? i : -1)).filter((i) => i >= 0));
+    const { ancho, alto, zona } = lectura;
+    /* Máscara de las zonas resaltadas; el velo se pinta con el color del CSS
+     * (sea cual sea su formato, el canvas lo entiende) y la máscara lo perfora. */
+    const hoyo = document.createElement("canvas");
+    hoyo.width = ancho;
+    hoyo.height = alto;
+    const hctx = hoyo.getContext("2d");
+    if (!hctx) return;
+    const img = hctx.createImageData(ancho, alto);
+    const d = img.data;
+    for (let i = 0; i < ancho * alto; i += 1) {
+      if (indices.has(zona[i]!)) d[i * 4 + 3] = 255;
+    }
+    hctx.putImageData(img, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 0.82;
+    ctx.fillStyle = getComputedStyle(c).color;
+    ctx.fillRect(0, 0, ancho, alto);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.drawImage(hoyo, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+    c.dataset["activo"] = "si";
+  }, [lectura, zonas, firmaResaltar]);
 
   /* Al cambiar las zonas el brillo pintado ya no vale. */
   useEffect(() => {
@@ -257,6 +305,13 @@ export function Gotero({ srcVista, srcLimpio, mapa, activo, onTocar }: Props) {
         }}
       >
         <img src={srcVista} alt="El logotipo elegido" className="hl-img" draggable={false} />
+        <canvas
+          ref={velo}
+          className="hl-velo"
+          aria-hidden="true"
+          data-activo="no"
+          data-testid="hilos-velo"
+        />
         <canvas ref={brillo} className="hl-brillo" aria-hidden="true" />
         {onda && (
           <span

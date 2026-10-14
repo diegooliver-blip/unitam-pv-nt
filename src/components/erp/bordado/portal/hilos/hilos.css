@@ -476,6 +476,165 @@
   white-space: nowrap;
 }
 
+/* ── Ficha técnica de hilos (MEJORAS-2026-10-14 §3) ────────────────────── */
+.hl-resumen {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  color: var(--foreground);
+}
+.hl-resumen__falta {
+  font-weight: 400;
+  font-size: var(--font-size-base);
+  color: var(--muted-foreground);
+}
+.hl-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.hl-lista--ficha {
+  grid-template-columns: 1fr;
+}
+.hl-renglon {
+  flex-wrap: wrap;
+}
+.hl-renglon .hl-chip__txt {
+  flex: 1;
+  gap: 2px;
+}
+.hl-renglon__linea {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* La muestra: color del hilo (dato, en línea) + hebra torcida y brillo con
+ * tokens a baja opacidad, sin inventar colores. */
+.hl-hebra {
+  flex: none;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  overflow: hidden;
+  background-image:
+    radial-gradient(
+      circle at 32% 28%,
+      color-mix(in oklch, var(--card) 45%, transparent) 0,
+      transparent 55%
+    ),
+    repeating-linear-gradient(
+      -35deg,
+      color-mix(in oklch, var(--foreground) 14%, transparent) 0 1px,
+      transparent 1px 3px
+    ),
+    repeating-linear-gradient(
+      55deg,
+      color-mix(in oklch, var(--card) 12%, transparent) 0 1px,
+      transparent 1px 4px
+    );
+  box-shadow: inset 0 -3px 6px color-mix(in oklch, var(--foreground) 22%, transparent);
+}
+.hl-hebra--sin {
+  background-color: var(--card);
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--muted),
+    var(--muted) 3px,
+    var(--card) 3px,
+    var(--card) 6px
+  );
+  box-shadow: none;
+}
+.hl-cobertura {
+  display: block;
+  height: 4px;
+  margin: 2px 0;
+  border-radius: 2px;
+  background: var(--muted);
+  overflow: hidden;
+}
+.hl-cobertura__barra {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--primary);
+  transition: width var(--duration-base) var(--ease-out-expo);
+}
+.hl-nivel {
+  display: inline-block;
+  padding: 1px var(--space-2);
+  border-radius: 999px;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  border: 1px solid var(--border);
+  color: var(--muted-foreground);
+  background: var(--card);
+}
+.hl-nivel[data-nivel="exacto"] {
+  color: var(--success);
+  border-color: color-mix(in oklch, var(--success) 40%, transparent);
+  background: color-mix(in oklch, var(--success) 10%, var(--card));
+}
+.hl-nivel[data-nivel="cercano"] {
+  color: var(--azure);
+  border-color: color-mix(in oklch, var(--azure) 40%, transparent);
+  background: var(--azure-soft);
+}
+.hl-nivel[data-nivel="revisar"] {
+  color: var(--warning-foreground);
+  border-color: var(--warning);
+  background: color-mix(in oklch, var(--warning) 18%, var(--card));
+}
+.hl-alternativas {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-2) var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--muted-foreground);
+}
+.hl-alternativa {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+  cursor: pointer;
+}
+.hl-alternativa:hover,
+.hl-alternativa:focus-visible {
+  border-color: var(--azure);
+}
+/* El velo que atenúa lo que no es el hilo tocado: su color sale del token. */
+.hl-velo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  color: var(--card);
+  opacity: 0;
+  transition: opacity var(--duration-base) var(--ease-out-expo);
+}
+.hl-velo[data-activo="si"] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hl-velo,
+  .hl-cobertura__barra {
+    transition: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hl-seccion,
   .hl-chip,
