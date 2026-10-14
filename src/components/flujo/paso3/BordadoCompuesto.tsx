@@ -5,6 +5,8 @@ import { urlArteLogo } from "@/lib/logos-norte-url";
 import type { PosicionPrevia } from "@/lib/bordado";
 import { anchoTextoPct, TextoEnLaPrenda } from "@/components/erp/TextoEnLaPrenda";
 import { anchoDelBordadoPct } from "./vistas";
+import { BordadoRealista } from "@/components/erp/bordado/portal/realista/BordadoRealista";
+import { tecnicaDelTipo } from "@/components/erp/bordado/portal/realista/bordado-realista";
 
 export function BordadoCompuesto({
   foto,
@@ -13,6 +15,7 @@ export function BordadoCompuesto({
   escala = 1,
   mini = false,
   ajustar = (p) => p,
+  realista,
 }: {
   foto: { principal: string; vistas: ReadonlyArray<readonly [string, string]> } | null;
   vista: string;
@@ -22,6 +25,10 @@ export function BordadoCompuesto({
   mini?: boolean;
   /** La posición con el máximo de la talla que se está viendo. */
   ajustar?: (p: PosicionPrevia) => PosicionPrevia;
+  /** Bordado realista (punto 10, 2026-10-14): puntada, brillo según la luz y
+   *  relieve. Sólo visual: el arte que viaja al NT no cambia. `original` enseña
+   *  el arte tal cual («Comparar»). */
+  realista?: { luz: number; original: boolean; resolucion?: number } | undefined;
 }) {
   const propia = foto?.vistas.find((v) => v[0] === vista)?.[1];
   const src = foto ? (propia ?? foto.principal) : "";
@@ -93,7 +100,20 @@ export function BordadoCompuesto({
             }}
           >
             <div className="relative">
-              {arte ? (
+              {arte && realista && !realista.original ? (
+                <BordadoRealista
+                  src={arte}
+                  tecnica={tecnicaDelTipo(e.tipo)}
+                  luzGrados={realista.luz}
+                  resolucion={realista.resolucion ?? 480}
+                  {...(e.mapaHilos?.areas.length
+                    ? { paleta: e.mapaHilos.areas.map((a) => a.color) }
+                    : {})}
+                  alterno={<img src={arte} alt="" className="w-full" />}
+                />
+              ) : arte && realista?.original ? (
+                <img src={arte} alt="" className="w-full" data-testid="arte-original" />
+              ) : arte ? (
                 <img
                   src={arte}
                   alt=""
@@ -119,8 +139,9 @@ export function BordadoCompuesto({
                 />
               )}
 
-              {/* Trama de puntada sobre el arte */}
-              {arte && (
+              {/* Trama de puntada sobre el arte (no con el bordado realista,
+               * que ya trae su puntada). */}
+              {arte && !realista && (
                 <span
                   aria-hidden
                   className="absolute inset-0 mix-blend-overlay opacity-40"

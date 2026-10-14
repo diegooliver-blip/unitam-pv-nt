@@ -9,6 +9,10 @@ import type { Partida, RenglonTalla } from "@/lib/calculo";
 import { BordadoCompuesto } from "./BordadoCompuesto";
 import { ClaveDeLogo } from "./ClaveDeLogo";
 import { VisorDeVistas, VUELTA, vistasDeLaVuelta } from "./VisorDeVistas";
+import {
+  BotonComparar,
+  ControlDeLuz,
+} from "@/components/erp/bordado/portal/realista/BordadoRealista";
 
 /* ── Modelado: la prenda ya bordada, una sola vez por prenda ─────────────
  *
@@ -128,6 +132,8 @@ export function Modelado({
     titulo: string;
     vista: string;
   } | null>(null);
+  const [luz, setLuz] = useState(-135);
+  const [original, setOriginal] = useState(false);
 
   return (
     <div className="mx-auto w-full max-w-5xl">
@@ -138,6 +144,16 @@ export function Modelado({
           Una foto por prenda. Tócala para girarla y ver sus 4 vistas antes de seguir.
         </p>
       </header>
+
+      {/* EL BORDADO REALISTA (punto 10): la luz se arrastra para ver el brillo
+       * del hilo, y «Comparar» enseña el arte tal cual. */}
+      <div
+        className="mt-4 flex flex-wrap items-center justify-center gap-4"
+        data-testid="controles-del-bordado"
+      >
+        <ControlDeLuz grados={luz} onCambiar={setLuz} />
+        <BotonComparar original={original} onCambiar={setOriginal} />
+      </div>
 
       <ul className="render-prendas mt-4">
         {grupos.map((g, iG) => {
@@ -167,7 +183,12 @@ export function Modelado({
                 className="press block w-full text-left"
                 aria-label={`Ver ${p.descripcion} en 4 vistas`}
               >
-                <BordadoCompuesto foto={foto} vista={vista} renglon={r} />
+                <BordadoCompuesto
+                  foto={foto}
+                  vista={vista}
+                  renglon={r}
+                  realista={{ luz, original }}
+                />
                 <span className="render-prenda__vista">
                   {vista}
                   {!unaSolaVista && " · toca para ver 4 vistas"}
@@ -247,6 +268,7 @@ export function Modelado({
           titulo={visor.titulo}
           vistaInicial={visor.vista}
           onCerrar={() => setVisor(null)}
+          realista={{ luz, original, resolucion: 960 }}
         />
       )}
     </div>

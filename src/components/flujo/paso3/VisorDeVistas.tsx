@@ -46,12 +46,15 @@ export function VisorDeVistas({
   titulo,
   vistaInicial,
   onCerrar,
+  realista,
 }: {
   foto: Foto;
   renglon: Renglon;
   titulo: string;
   vistaInicial: string;
   onCerrar: () => void;
+  /** El bordado realista de «Generar» (punto 10), con más resolución para la lupa. */
+  realista?: { luz: number; original: boolean; resolucion?: number } | undefined;
 }) {
   const vistas = useMemo(() => vistasDeLaVuelta(foto), [foto]);
   const [indice, setIndice] = useState(() => Math.max(0, vistas.indexOf(vistaInicial)));
@@ -210,7 +213,7 @@ export function VisorDeVistas({
                   data-activa={v === vista ? "" : undefined}
                   aria-hidden={v !== vista}
                 >
-                  <BordadoCompuesto foto={foto} vista={v} renglon={renglon} />
+                  <BordadoCompuesto foto={foto} vista={v} renglon={renglon} realista={realista} />
                 </div>
               ))}
             </div>
