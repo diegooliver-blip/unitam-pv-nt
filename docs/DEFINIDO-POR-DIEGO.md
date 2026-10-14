@@ -737,3 +737,33 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   - **5a:** la vista ampliada («Ver de cerca») pinta la prenda CON sus logotipos (`BordadoCompuesto`,
     la misma composición de las miniaturas y las 4 vistas); medido: mismo centro y ancho en % que la
     vista normal. `Editor.tsx`, `styles-bordado.css`.
+- **2026-10-14 · Las 10 mejoras aplicadas** (Diego: «aplica todo»; especificación en `docs/MEJORAS-2026-10-14.md`).
+  - **1 · PDF al terminar.** En el comprobante: «Cotización para el cliente» / «Orden de producción
+    (interna)» SIN precios (D2) / «Ambos», miniatura de la 1.ª página y «Descargar PDF»; archivo
+    `UNITAM_{folio}_{tipo}.pdf` (sin nombre del cliente), sin folio no se descarga; la prenda con sus
+    logotipos dibujada en los dos documentos; hoja carta (`src/lib/pdf/`, `DescargaPdf.tsx`).
+  - **3 · Ficha técnica de hilos.** Muestra circular con hebra, clave en mono, cobertura y confianza
+    Exacto (ΔE00 < 2) · Cercano (2–5) · Revisar (> 5); tocar un hilo resalta sus zonas; 2 parecidos
+    sólo de la carta con RGB real. El color de cada zona se relee de sus píxeles (colores planos de la
+    carta dan Exacto, ΔE 0.00). Avisos sólo medibles: degradado y más de 12 colores. Sin aviso de
+    mínimo en mm (D8 abierta).
+  - **4 y 9 · Catálogo único de reglas y centro de alertas** (`src/lib/reglas/catalogo.ts`,
+    `components/alertas/CentroDeAlertas.tsx`): campana con contador, panel por paso (qué · por qué ·
+    cómo; tocar lleva al paso), avisos «info» que se van solos, «N pendientes» en cada etiqueta del
+    hilo; «Pagar ahora» no avanza con un bloqueo de Cliente o Prendas; sin ERP «Inventario sin
+    verificar» (aviso, nada se congela). RENO recibe las alertas en su contexto (su chat no está
+    montado hoy). Crédito y vigencia de listas no están conectados (D9).
+  - **6 · Sin «Datos del logotipo nuevo» en el resumen** (ajusta la entrada del 2026-10-08): se
+    capturan en el paso 3, «Telas de muestra» y «Falta capturar».
+  - **7 · Posiciones por familia.** `reglas/posiciones-por-familia.md` (editable, validado al compilar
+    con línea de error; borrador «por validar con Bordados», D11). «Aplicar logotipo a todas las
+    familias» traduce cada posición a la equivalente DEL ERP de cada prenda, revisa que quepa en todas
+    sus tallas (o propone el tamaño que cabe) y lo que no, queda «para revisar» con motivo; enseña el
+    plan y pide confirmar. La copia con otra clave no hereda «generado». Ajusta la decisión del
+    2026-09-29 («mismas posiciones en cualquier familia»).
+  - **8 · Un solo «CONFIRMAR TELA DE MUESTRA»** (ajusta el 2026-10-13): lista de sólo lectura, un
+    botón que guarda quién y cuándo, la confirmación se cae si cambia un logotipo o su tela, y sin ella
+    no se levanta (D5).
+  - **10 · Bordado realista** al «Generar mi bordado personalizado»: puntada por región (satín /
+    tatami), brillo según la luz (control que se arrastra), relieve y fruncido; impreso, vinil y parche
+    con su acabado; «Comparar con el original». Sólo visual: la imagen al NT no cambia.
