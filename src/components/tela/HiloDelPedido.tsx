@@ -2,6 +2,8 @@ import { useRef } from "react";
 import { usePedido } from "@/lib/pedido-erp";
 import { llevaBordado } from "@/lib/bordado-para-todas";
 import { faltaEnCliente } from "@/lib/cierre";
+import { pendientesPorPaso } from "@/lib/reglas/catalogo";
+import { useAlertasDelPedido } from "@/components/alertas/CentroDeAlertas";
 
 /* HiloDelPedido · el hilo navy de arriba y sus etiquetas colgantes.
  *
@@ -28,6 +30,8 @@ export type EtiquetaHilo = {
   /** Lo que falta para levantar y se resuelve en esta etiqueta: punto ámbar
    *  (auditoría UX, punto 6), no una lista al final del cierre. */
   falta?: string[];
+  /** Cuántas reglas frenan este paso (catálogo único, punto 4). */
+  pendientes?: number;
 };
 
 const pesos = (n: number) =>
@@ -91,7 +95,18 @@ export function etiquetasDelPedido(p: Pedido): EtiquetaHilo[] {
 
 export function HiloDelPedido({ onIrA }: { onIrA?: ((paso: PasoDelHilo) => void) | undefined }) {
   const pedido = usePedido();
-  return <HiloDelPedidoVista etiquetas={etiquetasDelPedido(pedido)} onIrA={onIrA} />;
+  const cuenta = pendientesPorPaso(useAlertasDelPedido());
+  const deLaEtiqueta: Partial<Record<PasoDelHilo, number>> = {
+    cliente: cuenta.cliente,
+    prendas: cuenta.prendas,
+    bordado: cuenta.bordado,
+    total: cuenta.cerrar,
+  };
+  const etiquetas = etiquetasDelPedido(pedido).map((e) => ({
+    ...e,
+    pendientes: deLaEtiqueta[e.paso] ?? 0,
+  }));
+  return <HiloDelPedidoVista etiquetas={etiquetas} onIrA={onIrA} />;
 }
 
 export function HiloDelPedidoVista({
@@ -166,6 +181,14 @@ export function HiloDelPedidoVista({
                     ) : null}
                   </span>
                   <span className="tela-etiqueta__valor">{e.valor}</span>
+                  {e.pendientes ? (
+                    <span
+                      className="tela-etiqueta__pendientes"
+                      data-testid={`pendientes-${e.paso}`}
+                    >
+                      {e.pendientes} {e.pendientes === 1 ? "pendiente" : "pendientes"}
+                    </span>
+                  ) : null}
                   {e.ejemplo && <span className="tela-etiqueta__ejemplo">ejemplo</span>}
                 </span>
               </button>

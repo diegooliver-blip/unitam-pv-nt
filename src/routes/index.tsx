@@ -1,4 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
+import {
+  abrirAlertas,
+  CentroDeAlertas,
+  useAlertasDelPedido,
+} from "@/components/alertas/CentroDeAlertas";
 import { useEffect, useRef, useState } from "react";
 import { SUCURSALES } from "@/lib/datos-reales";
 import { PedidoProvider, usePedido } from "@/lib/pedido-erp";
@@ -75,6 +80,8 @@ function Flujo() {
     descartarBorrador,
     aplicarBordadoATodas,
   } = usePedido();
+  /* Las reglas del pedido (catálogo único, puntos 4 y 9). */
+  const alertas = useAlertasDelPedido();
   /* El carrito se abre desde el header y desde el catálogo; por eso vive aquí. */
   const [carritoAbierto, setCarritoAbierto] = useState(false);
   /* Un bloque de armar pedido desde fuera (carrito o cierre). */
@@ -120,6 +127,13 @@ function Flujo() {
    * en su orden activar, elegir y generar; la firma y la confirmación son del
    * cierre. Ningún toque se salta ni se da por dado. */
   function pagar() {
+    /* LO OBLIGATORIO DE CLIENTE Y PRENDAS ANTES DE AVANZAR (punto 4, 2026-10-14):
+     * si una regla del catálogo frena esos pasos, no se avanza: se abre el
+     * panel de alertas con todo lo que falta y cada una lleva a su lugar. */
+    if (
+      alertas.some((a) => a.nivel === "bloquea" && (a.paso === "cliente" || a.paso === "prendas"))
+    )
+      return abrirAlertas();
     /* Con el bordado apagado no se manda a bordar nada: sería un ciclo sin
      * salida entre «Revisar y cerrar» y el estudio. */
     const falta = opciones.incluirLogo ? marcadasSinBordado(partidas)[0] : undefined;
@@ -275,6 +289,11 @@ function Flujo() {
           onPagar={momento === "cerrar" ? undefined : pagar}
           onPersonalizar={irABordar}
           enMedio={<HiloDelPedido onIrA={folio || momento === null ? undefined : alHilo} />}
+          alertas={
+            folio || momento === null ? undefined : (
+              <CentroDeAlertas onIr={(paso) => alHilo(paso === "cerrar" ? "total" : paso)} />
+            )
+          }
         />
 
         <main ref={lienzo} className="armazon__momento">

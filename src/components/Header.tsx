@@ -33,6 +33,7 @@ export function Header({
   onPagar,
   onPersonalizar,
   enMedio,
+  alertas,
 }: {
   /** Hay algo atrás a donde volver. En la bienvenida, no. */
   puedeVolver: boolean;
@@ -47,6 +48,8 @@ export function Header({
   /* EL CARRITO SE PUEDE ABRIR DESDE FUERA. El catálogo lo abre con su botón
    * de «Ver carrito»; si la ruta no lo controla, el header lo lleva solo. */
   carritoAbierto?: boolean;
+  /** La campana del centro de alertas (punto 9), junto al carrito. */
+  alertas?: React.ReactNode;
   onCarrito?: (abierto: boolean) => void;
   /** Del carrito al cierre (o al bordado de lo que falte). Lo decide la ruta. */
   onPagar?: (() => void) | undefined;
@@ -104,6 +107,7 @@ export function Header({
        * se esté haciendo; `#icono-carrito` sigue siendo el destino del vuelo
        * de la prenda (`volarAlCarrito`), así que esa animación no se entera. */}
       <div className="armazon-cabeza__carrete">
+        {alertas}
         <button
           type="button"
           onClick={() => setCarritoAbierto(true)}

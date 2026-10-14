@@ -67,6 +67,9 @@ export type Contexto = {
   paso: number;
   partidas: Partida[];
   opciones: Opciones;
+  /** Lo que falta o hay que saber, del catálogo único de reglas
+   *  (`alertasParaReno`, `src/lib/reglas/catalogo.ts`). Opcional. */
+  alertas?: string[] | undefined;
 };
 
 /** Acción propuesta al cliente. Los tipos coinciden con los que el chatbox ya
@@ -522,6 +525,9 @@ export async function turno(
       "POSICIONES DE BORDADO (clave · nombre · máximo real)",
       posiciones,
       "",
+      "LO QUE FALTA O HAY QUE SABER (reglas del pedido; guía al cliente para resolverlo, una a la vez)",
+      ctx.alertas?.length ? ctx.alertas.map((a) => `  ${a}`).join("\n") : "  Nada pendiente.",
+      "",
       "Lo que acabas de leer YA ES el pedido: no llames resumen_pedido para saber qué lleva ni qué ids usar. Llama resumen_pedido o cotizar solo cuando necesites un monto. Cada herramienta que no necesitas le cuesta segundos de espera a alguien parado frente al mostrador.",
     ].join("\n");
 
@@ -771,6 +777,7 @@ const EntradaDePensar = z.object({
       paso: z.number().int().min(0).max(10),
       partidas: z.array(z.custom<Partida>(esObjeto)).max(50),
       opciones: z.custom<Opciones>(esObjeto),
+      alertas: z.array(z.string().max(400)).max(40).optional(),
     })
     .refine((c) => JSON.stringify(c).length <= MAX_CONTEXTO, "contexto demasiado grande"),
 });
