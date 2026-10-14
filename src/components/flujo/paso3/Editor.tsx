@@ -12,6 +12,7 @@ import {
   Zap,
 } from "lucide-react";
 import { AVISO_SIN_POSICIONES, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
+import { nombreDelLogotipo, textoParaQuitarLogotipo } from "@/lib/acciones-de-logotipo";
 import { useMapaDelErp } from "@/lib/erp/use-mapa-del-erp";
 import {
   avisoNoCabe,
@@ -411,6 +412,15 @@ export function Editor({
     null | { modo: "agregar" } | { modo: "mover"; desde: string }
   >(null);
   const [porReemplazar, setPorReemplazar] = useState<string | null>(null);
+  /* ACCIONES POR LOGOTIPO (MEJORAS-2026-10-14 §2): «Reemplazar archivo» pide a
+   * `Logo` de esa posición que quite su arte (`quitarElArte`); «Eliminar» espera
+   * la confirmación que nombra el logotipo, la prenda y la posición. */
+  const [reemplazo, setReemplazo] = useState<{ clave: string; n: number } | null>(null);
+  const [porQuitar, setPorQuitar] = useState<{
+    texto: string;
+    nombre: string;
+    claves: string[];
+  } | null>(null);
   const [avisoMismoLogo, setAvisoMismoLogo] = useState(false);
   const conContenido = (e: Eleccion | undefined): e is Eleccion =>
     Boolean(e && (e.modo === "imagen" ? e.logo : e.texto.texto.trim()));
@@ -821,6 +831,113 @@ export function Editor({
     setSeccion("que");
     setAMano(null);
     setAlTamano((m) => ({ ...m, [clave]: false }));
+  };
+  /** «Cambiar tamaño»: enfoca la posición y abre «Tamaño en la prenda». */
+  const abrirTamanoEn = (clave: string) => {
+    setReteniendo(false);
+    setEnfocada(clave);
+    setSeccion("que");
+    setAMano(null);
+    setAlTamano((m) => ({ ...m, [clave]: true }));
+  };
+  /** «Reemplazar archivo»: abre su `Logo` y le pide quitar el arte actual. */
+  const reemplazarArchivoEn = (clave: string) => {
+    abrirLogotipoEn(clave);
+    setReemplazo((r) => ({ clave, n: (r?.n ?? 0) + 1 }));
+  };
+  /** «Cambiar posición»: el selector vive en «Logotipos de este pedido». */
+  const moverLogotipoDesde = (clave: string) => {
+    abrirLogotipoEn(clave);
+    setPorReemplazar(null);
+    setSelector({ modo: "mover", desde: clave });
+  };
+  /** «Eliminar»: primero se pregunta, nombrando qué logo y dónde. */
+  const pedirQuitarLogotipo = (g: (typeof logotipos)[number]) =>
+    setPorQuitar({
+      texto: textoParaQuitarLogotipo({
+        logo: nombreDelLogotipo(g.e),
+        posiciones: g.posiciones.map((x) => x.nombre),
+        prenda: partida.descripcion,
+        talla: renglon.talla,
+        generado: g.posiciones.some((x) => renglon.elecciones[x.clave]?.generado),
+      }),
+      nombre: g.posiciones.map((x) => x.nombre).join(", "),
+      claves: g.posiciones.map((x) => x.clave),
+    });
+  /** Quita el logotipo confirmado; «Deshacer» lo devuelve, como al apagar. */
+  const quitarLogotipoConfirmado = () => {
+    if (!porQuitar) return;
+    const quitadas = porQuitar.claves
+      .filter((k) => renglon.elecciones[k])
+      .map((k) => ({ clave: k, e: renglon.elecciones[k]! }));
+    for (const q of quitadas) quitarPosicion(partida.id, renglon.sku, q.clave);
+    setDeshacer(quitadas.length ? { nombre: porQuitar.nombre, quitadas } : null);
+    if (quitadas.some((q) => q.clave === enfocada)) {
+      const fuera = new Set(quitadas.map((q) => q.clave));
+      const resto = marcadas.filter((x) => !fuera.has(x.clave));
+      setEnfocada(resto[0]?.clave ?? POSICION_DEFAULT.clave);
+    }
+    setAMano(null);
+    setPorQuitar(null);
+  };
+  /** Las acciones de un logotipo, iguales en la lista y en el panel del tamaño
+   *  (en el panel, «Cambiar tamaño» son los botones de arriba). */
+  const accionesDelLogotipo = (g: (typeof logotipos)[number], donde: "lista" | "tamano") => {
+    const clave = g.posiciones[0]!.clave;
+    const enEste = g.posiciones.some((x) => x.clave === enfocada);
+    const editando = donde === "lista" && enEste && paso === 3;
+    const boton =
+      "touch press inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-[13px] font-bold text-foreground disabled:opacity-50";
+    return (
+      <div className="flex flex-wrap gap-1.5" data-testid={`acciones-del-logotipo-${donde}`}>
+        <button
+          type="button"
+          data-testid="editar-logotipo"
+          disabled={editando}
+          onClick={() => abrirLogotipoEn(enEste ? enfocada : clave)}
+          className={boton}
+        >
+          <PenLine className="size-4" aria-hidden />
+          {editando ? "Editando" : "Editar"}
+        </button>
+        <button
+          type="button"
+          data-testid="reemplazar-archivo-logotipo"
+          disabled={!g.e.arteDelCliente}
+          title={g.e.arteDelCliente ? undefined : "Es un logotipo del catálogo: no hay archivo"}
+          onClick={() => reemplazarArchivoEn(enEste ? enfocada : clave)}
+          className={boton}
+        >
+          Reemplazar archivo
+        </button>
+        <button
+          type="button"
+          data-testid="cambiar-posicion-logotipo"
+          onClick={() => moverLogotipoDesde(enEste ? enfocada : clave)}
+          className={boton}
+        >
+          Cambiar posición
+        </button>
+        {donde === "lista" && (
+          <button
+            type="button"
+            data-testid="cambiar-tamano-logotipo"
+            onClick={() => abrirTamanoEn(enEste ? enfocada : clave)}
+            className={boton}
+          >
+            Cambiar tamaño
+          </button>
+        )}
+        <button
+          type="button"
+          data-testid="eliminar-logotipo"
+          onClick={() => pedirQuitarLogotipo(g)}
+          className={`${boton} text-destructive`}
+        >
+          Eliminar
+        </button>
+      </div>
+    );
   };
   const cerrarSelector = () => {
     setSelector(null);
@@ -1545,6 +1662,34 @@ export function Editor({
             </nav>
           )}
 
+          {porQuitar && (
+            <SobreLaPantalla>
+              <div
+                role="alertdialog"
+                aria-label="Quitar logotipo"
+                className="estudio-deshacer"
+                data-testid="confirmar-quitar-logotipo"
+              >
+                <span>{porQuitar.texto}</span>
+                <button
+                  type="button"
+                  onClick={quitarLogotipoConfirmado}
+                  data-testid="si-quitar-logotipo"
+                  className="estudio-deshacer__boton"
+                >
+                  Sí, quitar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPorQuitar(null)}
+                  data-testid="no-quitar-logotipo"
+                  className="estudio-deshacer__boton"
+                >
+                  No
+                </button>
+              </div>
+            </SobreLaPantalla>
+          )}
           {deshacer && (
             <SobreLaPantalla>
               <div role="status" className="estudio-deshacer" data-testid="deshacer-posicion">
@@ -1677,6 +1822,8 @@ export function Editor({
                          * prenda, su estado interno (camino automático, mapa
                          * leído) no se cruza de uno a otro. */
                         key={`${renglon.sku}:${enfocada}`}
+                        pedirReemplazo={reemplazo?.clave === enfocada ? reemplazo.n : 0}
+                        onReemplazoAtendido={() => setReemplazo(null)}
                         el={el}
                         sku={renglon.sku}
                         talla={renglon.talla}
@@ -1815,27 +1962,7 @@ export function Editor({
                               {g.posiciones.map((x) => x.nombre).join(" · ")}
                             </p>
                           </div>
-                          <button
-                            type="button"
-                            data-testid="editar-logotipo"
-                            disabled={enEste}
-                            onClick={() => abrirLogotipoEn(g.posiciones[0]!.clave)}
-                            className="touch press inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-[13px] font-bold text-foreground disabled:opacity-50"
-                          >
-                            <PenLine className="size-4" aria-hidden />
-                            {enEste ? "Editando" : "Editar"}
-                          </button>
-                          <button
-                            type="button"
-                            data-testid="cambiar-posicion-logotipo"
-                            onClick={() => {
-                              setPorReemplazar(null);
-                              setSelector({ modo: "mover", desde: g.posiciones[0]!.clave });
-                            }}
-                            className="touch press inline-flex min-h-11 items-center rounded-xl border border-border bg-card px-3 text-[13px] font-bold text-foreground"
-                          >
-                            Cambiar posición
-                          </button>
+                          {accionesDelLogotipo(g, "lista")}
                           {g.e.arteDelCliente && g.e.arte && (
                             <DatosDelAltaNt
                               eleccion={g.e}
@@ -2029,6 +2156,9 @@ export function Editor({
                             <button
                               key={t.valor}
                               type="button"
+                              data-testid="tamano-segmento"
+                              data-tamano={t.valor}
+                              aria-pressed={el.tamano === t.valor}
                               onClick={() =>
                                 setEleccion(partida.id, renglon.sku, enfocada, {
                                   tamano: t.valor,
@@ -2258,6 +2388,14 @@ export function Editor({
                         </label>
                       </div>
                     </details>
+                    {/* Las mismas acciones del logotipo que en «Logotipos de este
+                     * pedido»; el tamaño ya está arriba (MEJORAS-2026-10-14 §2). */}
+                    {(() => {
+                      const g = logotipos.find((x) =>
+                        x.posiciones.some((y) => y.clave === enfocada),
+                      );
+                      return g ? accionesDelLogotipo(g, "tamano") : null;
+                    })()}
                   </div>
                 </Bloque>
               )}

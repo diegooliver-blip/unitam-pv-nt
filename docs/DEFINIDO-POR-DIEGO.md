@@ -767,3 +767,17 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   - **10 · Bordado realista** al «Generar mi bordado personalizado»: puntada por región (satín /
     tatami), brillo según la luz (control que se arrastra), relieve y fruncido; impreso, vinil y parche
     con su acabado; «Comparar con el original». Sólo visual: la imagen al NT no cambia.
+- **2026-10-14 · Editar logotipos, tamaños y listas (MEJORAS §2; D1: sin login ni roles).**
+  - Cada logotipo aplicado tiene, en «Logotipos de este pedido» y al pie del panel del tamaño, las
+    mismas acciones: Editar · Reemplazar archivo (sólo arte del cliente; reusa `quitarElArte`) ·
+    Cambiar posición · Cambiar tamaño (en el panel, los botones de arriba) · Eliminar.
+  - «Eliminar» pregunta nombrando logotipo, posición y prenda («¿Quitar el logo IMSS GOBIERNO de
+    pecho izquierdo de la prenda POLO … · talla M?»; si ya se generó, avisa generar y firmar otra
+    vez) y conserva «Deshacer». Apagar una posición en la rejilla sigue sin confirmarse (v39).
+  - El precio del tamaño se recalcula en local: < 300 ms medido en e2e
+    (`e2e/mejoras-2-editar-logotipos-y-tamano.spec.ts`).
+  - Cambiar la lista (chips del paso 1, «Lista de la prenda», «Lista del bordado») con prendas ya
+    capturadas enseña «Total anterior $X → nuevo $Y» (`calcularTotales`, la cuenta del carrito) y
+    anota en `encabezado.bitacoraListas` quién (`AGENTE_FIJO`), cuándo, de cuál a cuál y motivo
+    opcional: «Cambió de MENUDEO a MAYOREO · 14 oct 12:40». No se frena: las listas ya vienen
+    recortadas por cliente. `src/lib/bitacora-de-listas.ts`, `src/components/BitacoraDeListas.tsx`.

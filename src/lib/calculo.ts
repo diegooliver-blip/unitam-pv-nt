@@ -289,6 +289,9 @@ export type Encabezado = {
   /** 2026-10-14 · «CONFIRMAR TELA DE MUESTRA»: quién, cuándo y la huella de lo
    *  confirmado (`src/lib/erp/confirmacion-de-telas.ts`). Se cae sola si cambia. */
   confirmacionTelas?: import("@/lib/erp/confirmacion-de-telas").ConfirmacionDeTelas | undefined;
+  /** 2026-10-14 · Cada cambio de lista con prendas ya capturadas: quién,
+   *  cuándo, de cuál a cuál, totales y motivo (`src/lib/bitacora-de-listas.ts`). */
+  bitacoraListas?: import("@/lib/bitacora-de-listas").CambioDeLista[] | undefined;
 };
 
 export const OBSERVACIONES_DEFAULT = [
