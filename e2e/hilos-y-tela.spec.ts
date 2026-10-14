@@ -79,7 +79,7 @@ test.describe("El mapa de hilos", () => {
     await conElMapaLeido(page);
     /* El ERP propone UN color. Aquí tiene que haber uno por tono del arte. */
     expect(await page.locator(".hl-chip").count()).toBeGreaterThanOrEqual(3);
-    await expect(page.locator(".hl-chip").first()).toContainText(/Seguro|Revisar|Dudoso/);
+    await expect(page.locator(".hl-chip").first()).toContainText(/Exacto|Cercano|Revisar/);
   });
 
   /* «La pantalla dice qué parte del catálogo real ya tiene» (aviso-catalogo-*)

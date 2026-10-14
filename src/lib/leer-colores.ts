@@ -10,6 +10,7 @@ import {
   tonosQueImportan,
   sinElFondo,
   type MapaDeHilos,
+  type TonoDelArte,
 } from "@/lib/hilos-mapa";
 import { CATALOGO_SUGERENCIA, SE_PUEDE_EMPAREJAR } from "@/lib/catalogo-hilos";
 
@@ -81,8 +82,93 @@ export function leerColoresDeDatos(datos: ImageData): MapaDeHilos | null {
   );
   /* v16: el número de hilos lo decide el logotipo (clusters a ΔE00 20), no la
    * frontera entre dos hilos vecinos del catálogo (`agruparEnClusters`). */
-  const sugerencias = sugerirHilos(tonos, CATALOGO_SUGERENCIA);
-  return mapaDesdeSugerencias(sugerencias, !SE_PUEDE_EMPAREJAR);
+  /* 2026-10-14 · EL COLOR DE CADA TONO SE RELEE DE LOS PÍXELES. La paleta de
+   * ColorThief da el promedio de cada caja de la cuantización, no un color que
+   * esté en el arte: un logotipo de colores planos salía «Cercano» (ΔE 2–3) a
+   * un hilo que le queda exacto. Ahora cada tono toma el color más poblado de
+   * los píxeles que le tocan. */
+  const afinados = afinarConPixeles(tonos, datos.data, mascara);
+  const sugerencias = sugerirHilos(afinados, CATALOGO_SUGERENCIA);
+  const mapa = mapaDesdeSugerencias(sugerencias, !SE_PUEDE_EMPAREJAR);
+  /* Lo que mide la ficha para avisar sin adivinar (`portal/hilos/ficha.ts`):
+   * cuántos colores tiene el arte antes del tope del ERP, y cuántos tonos
+   * distintos caen en cada área (muchos = degradado o foto). */
+  const distintos = tonosPorArea(mapa, datos.data, mascara);
+  return {
+    ...mapa,
+    coloresDelArte: tonos.length,
+    areas: mapa.areas.map((a, i) => ({ ...a, tonosDistintos: distintos[i] ?? 1 })),
+  } as MapaDeHilos;
+}
+
+/** Bin de 6 bits por canal: agrupa el ruido de compresión sin juntar colores. */
+const binDe = (r: number, g: number, b: number) => ((r >> 2) << 12) | ((g >> 2) << 6) | (b >> 2);
+const distancia2 = (a: { r: number; g: number; b: number }, r: number, g: number, b: number) =>
+  (a.r - r) ** 2 + (a.g - g) ** 2 + (a.b - b) ** 2;
+
+/** Cada tono toma el color del bin más poblado de los píxeles que le son más
+ *  cercanos (promedio dentro de ese bin). Sin píxeles, se queda como estaba. */
+export function afinarConPixeles(
+  tonos: readonly TonoDelArte[],
+  px: Uint8ClampedArray,
+  mascara: Mascara,
+): TonoDelArte[] {
+  if (tonos.length === 0) return [...tonos];
+  const bins = tonos.map(() => new Map<number, [number, number, number, number]>());
+  const total = mascara.ancho * mascara.alto;
+  for (let i = 0; i < total; i += 1) {
+    if (!mascara.tinta(i) || px[i * 4 + 3]! < 128) continue;
+    const r = px[i * 4]!;
+    const g = px[i * 4 + 1]!;
+    const b = px[i * 4 + 2]!;
+    let k = 0;
+    for (let t = 1; t < tonos.length; t += 1)
+      if (distancia2(tonos[t]!.color, r, g, b) < distancia2(tonos[k]!.color, r, g, b)) k = t;
+    const llave = binDe(r, g, b);
+    const acc = bins[k]!.get(llave) ?? [0, 0, 0, 0];
+    acc[0] += 1;
+    acc[1] += r;
+    acc[2] += g;
+    acc[3] += b;
+    bins[k]!.set(llave, acc);
+  }
+  return tonos.map((t, k) => {
+    let mejor: [number, number, number, number] | null = null;
+    for (const v of bins[k]!.values()) if (!mejor || v[0] > mejor[0]) mejor = v;
+    if (!mejor) return t;
+    return {
+      ...t,
+      color: {
+        r: Math.round(mejor[1] / mejor[0]),
+        g: Math.round(mejor[2] / mejor[0]),
+        b: Math.round(mejor[3] / mejor[0]),
+      },
+    };
+  });
+}
+
+/** Tonos distintos (bins con ≥ 2 % de sus píxeles) por área del mapa. */
+function tonosPorArea(mapa: MapaDeHilos, px: Uint8ClampedArray, mascara: Mascara): number[] {
+  const areas = mapa.areas;
+  if (areas.length === 0) return [];
+  const bins = areas.map(() => new Map<number, number>());
+  const cuenta = areas.map(() => 0);
+  const total = mascara.ancho * mascara.alto;
+  for (let i = 0; i < total; i += 1) {
+    if (!mascara.tinta(i) || px[i * 4 + 3]! < 128) continue;
+    const r = px[i * 4]!;
+    const g = px[i * 4 + 1]!;
+    const b = px[i * 4 + 2]!;
+    let k = 0;
+    for (let t = 1; t < areas.length; t += 1)
+      if (distancia2(areas[t]!.color, r, g, b) < distancia2(areas[k]!.color, r, g, b)) k = t;
+    const llave = binDe(r, g, b);
+    bins[k]!.set(llave, (bins[k]!.get(llave) ?? 0) + 1);
+    cuenta[k]! += 1;
+  }
+  return bins.map(
+    (m, k) => [...m.values()].filter((v) => v / Math.max(1, cuenta[k]!) >= 0.02).length || 1,
+  );
 }
 
 /** Cuántos píxeles de orilla se descartan al leer color. Dos alcanzan para el

@@ -279,7 +279,7 @@ export function SeccionDeHilos({
                       aria-selected={esActivo}
                       className="hl-chip hl-renglon"
                       data-activo={esActivo ? "si" : "no"}
-                      data-nivel={r.nivel ?? "mano"}
+                      data-nivel={aMano ? "mano" : (r.nivel ?? "mano")}
                       data-testid={`hilo-${r.clave}`}
                     >
                       <button
@@ -292,7 +292,9 @@ export function SeccionDeHilos({
                         <span className="hl-chip__txt">
                           <span className="hl-renglon__linea">
                             <span className="hl-chip__clave hl-mono">{r.clave}</span>
-                            {r.nivel ? (
+                            {/* Una zona puesta a mano manda sobre la confianza
+                             * del sistema: ya no es una propuesta. */}
+                            {r.nivel && !aMano ? (
                               <span
                                 className="hl-nivel"
                                 data-nivel={r.nivel}
@@ -316,6 +318,7 @@ export function SeccionDeHilos({
                           </span>
                           <span className="hl-chip__meta tabular-nums">
                             {r.zonas.length === 0 ? "Sin zona" : `${pct(r.cobertura)} del logotipo`}
+                            {aMano && <> · a mano</>}
                             {hilos.find((h) => h.clave === r.clave)?.cveColor == null && (
                               <> · sin clave del ERP</>
                             )}

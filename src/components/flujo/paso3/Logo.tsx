@@ -1082,6 +1082,12 @@ export function Logo({
                 descripcionTela: PRENDAS.find((p) => p.sku === sku)?.material || null,
               }}
               onMapa={setMapaLeido}
+              /* El resumen de la ficha dice «N colores · ancho × alto cm». */
+              medidaCm={
+                el.arte?.anchoCm != null && el.arte?.altoCm != null
+                  ? { ancho: el.arte.anchoCm, alto: el.arte.altoCm }
+                  : null
+              }
               etiquetaContinuar={onAlTamano ? "Siguiente: tamaño en la prenda" : "Continuar"}
               onContinuar={() => {
                 setSeccionHilos(false);
