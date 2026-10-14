@@ -72,9 +72,13 @@ function guardarContacto(nombre: string, parche: Contacto): void {
 
 /** El índice real (`indice.server.ts`) no trae lista de precios por cliente: solo
  * los expedientes de demo la tienen. Nunca se inventa una lista para los
- * 4 329 restantes —se dice que está por confirmar, que es la verdad—. */
-function listaDe(nombre: string): string | null {
-  return fichaDemo(nombre)?.lista ?? null;
+ * 4 329 restantes —se dice que está por confirmar, que es la verdad—.
+ * Y sólo se enseña si el cliente la tiene habilitada por su prioridad del ERP
+ * (2026-10-14): un menudeo no «es» DISTRIBUIDOR aunque su expediente lo diga. */
+function listaDe(nombre: string, prioridad: number | null, sucursal: string): string | null {
+  const l = fichaDemo(nombre)?.lista ?? null;
+  if (!l) return null;
+  return listasHabilitadas({ prioridad, sucursal }).includes(listaValida(l)) ? l : null;
 }
 
 /** Los tres dominios que de verdad se teclean en el mostrador. No es un
@@ -172,7 +176,7 @@ export function Paso1Cliente({
     : sugerencias.map((c) => ({
         nombre: c[0],
         clave: c[1],
-        etiqueta: listaDe(c[0]),
+        etiqueta: listaDe(c[0], c[2] ?? null, e.sucursal ?? ""),
         elegir: () => elegir(c),
       }));
   const ocupado = buscando || delErp.cargando;
