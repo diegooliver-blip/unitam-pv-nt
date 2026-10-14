@@ -85,7 +85,10 @@ function textoDelMd(): string {
     }
   ).process?.getBuiltinModule?.("node:fs");
   if (!fs) throw new Error("posiciones-por-familia.md no se pudo cargar");
-  return fs.readFileSync(new URL("../../../reglas/posiciones-por-familia.md", import.meta.url), "utf8");
+  return fs.readFileSync(
+    new URL("../../../reglas/posiciones-por-familia.md", import.meta.url),
+    "utf8",
+  );
 }
 
 let cargadas: Equivalencias | null = null;

@@ -1,7 +1,7 @@
 import { PRENDAS } from "@/lib/catalogo-oficial";
 import { traducirBordadoAPrenda } from "@/lib/erp/replicar-por-equivalencia";
 import { bordadosDeRenglon, type Eleccion, type Partida } from "@/lib/calculo";
-import { nombreDeFamilia, normalizarClase, posicionesQueNoCaben } from "@/lib/erp/familia";
+import { nombreDeFamilia, normalizarClase } from "@/lib/erp/familia";
 import { nombreDePosicion } from "@/lib/mapa-de-posiciones";
 import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import { cambioLoQueSeVio } from "@/lib/evidencia-preview";
@@ -236,7 +236,8 @@ export function replicarBordado(
     const marcadas = g.partidas.filter(llevaBordado);
     if (marcadas.length === 0) continue;
     let como: RepartoPorFamilia["como"];
-    let sinValidar = false;
+    /* Ya no hay copia a ciegas (2026-10-14): nada queda «sin confirmar». */
+    const sinValidar = false;
     let destino: Record<string, Eleccion>;
 
     if (g.familia.clave === famOrigen) {
