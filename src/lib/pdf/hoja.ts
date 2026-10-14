@@ -7,10 +7,12 @@
  */
 import { rgb, type PDFFont, type PDFPage, type PDFDocument, type RGB } from "pdf-lib";
 
-/** A4 en puntos. El documento se imprime en mostrador y se lee en un celular:
- *  A4 es lo que la impresora de la sucursal ya tiene cargado. */
-export const ANCHO_PAGINA = 595.28;
-export const ALTO_PAGINA = 841.89;
+/** CARTA en puntos (8.5 × 11 in). El documento se imprime en mostrador y se lee
+ *  en un celular; la especificación del punto 1 de `docs/MEJORAS-2026-10-14.md`
+ *  pide que «imprima en carta», que es el papel de las sucursales en México.
+ *  Antes era A4: en carta se cortaba el pie de página al imprimir sin ajustar. */
+export const ANCHO_PAGINA = 612;
+export const ALTO_PAGINA = 792;
 export const MARGEN = 40;
 export const ANCHO_UTIL = ANCHO_PAGINA - MARGEN * 2;
 

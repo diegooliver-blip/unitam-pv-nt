@@ -29,6 +29,19 @@ import { armarPedidoJson } from "@/lib/pdf/pedido-json";
 import { generarPdfDelPedido, ESTANDAR_DECLARADO } from "@/lib/pdf/generar";
 import { leerSvg, segmentosDe, SvgNoIncrustable } from "@/lib/pdf/svg-vectorial";
 import { SIN_PUBLICAR } from "@/lib/pdf/entrada";
+import { formatoMXN } from "@/lib/datos-reales";
+import {
+  nombreDelArchivo,
+  OPCIONES_DE_DOCUMENTO,
+  puedeDescargar,
+  tiposDe,
+} from "@/lib/pdf/tipo-de-documento";
+import {
+  armarOrdenDeProduccion,
+  generarOrdenDeProduccion,
+  textoDeLaOrden,
+} from "@/lib/pdf/orden-de-produccion";
+import { ALTO_PAGINA, ANCHO_PAGINA } from "@/lib/pdf/hoja";
 import {
   LOGO_SVG,
   LOGO_SVG_2,
@@ -876,10 +889,128 @@ async function correr(): Promise<void> {
   }
 }
 
+/* ── Punto 1 de docs/MEJORAS-2026-10-14.md · elegir y descargar el PDF ──────
+ *
+ * El nombre del archivo, el «sin folio no se baja», la hoja carta y la orden
+ * de producción SIN PRECIOS (D2, Diego 2026-10-14). Funciones puras más la
+ * generación de la orden en Node. */
+async function correrPunto1(): Promise<void> {
+  console.log("\nPunto 1 · el nombre del archivo: UNITAM_{folio}_{tipo}.pdf, sin el cliente");
+  comprobar(
+    "cotización",
+    nombreDelArchivo("N-000000000012345", "cotizacion") ===
+      "UNITAM_N-000000000012345_cotizacion.pdf",
+    String(nombreDelArchivo("N-000000000012345", "cotizacion")),
+  );
+  comprobar(
+    "producción",
+    nombreDelArchivo("PB000123", "produccion") === "UNITAM_PB000123_produccion.pdf",
+  );
+  comprobar(
+    "el folio se limpia (espacios, minúsculas, diagonales)",
+    nombreDelArchivo(" pb/000 123 ", "cotizacion") === "UNITAM_PB000123_cotizacion.pdf",
+    String(nombreDelArchivo(" pb/000 123 ", "cotizacion")),
+  );
+  comprobar("sin folio no hay nombre", nombreDelArchivo("", "cotizacion") === null);
+  comprobar("folio de puros símbolos tampoco", nombreDelArchivo(" / ", "produccion") === null);
+  comprobar("sin folio no se descarga", !puedeDescargar(null) && !puedeDescargar("  "));
+  comprobar("con folio sí", puedeDescargar("A-1"));
+  const primeraDelCliente = PEDIDO_DE_EJEMPLO.encabezado.cliente.split(" ")[0] ?? "";
+  comprobar(
+    "el nombre no lleva al cliente",
+    !(nombreDelArchivo(PEDIDO_DE_EJEMPLO.folio, "cotizacion") ?? "").includes(primeraDelCliente),
+  );
+  comprobar("tres opciones en el selector", OPCIONES_DE_DOCUMENTO.length === 3);
+  comprobar("«Ambos» son los dos archivos", tiposDe("ambos").join() === "cotizacion,produccion");
+
+  console.log("\nPunto 1 · la orden de producción no lleva precios");
+  for (const [nombre, e] of [
+    ["ejemplo", PEDIDO_DE_EJEMPLO],
+    ["dos logotipos", PEDIDO_DE_DOS_LOGOTIPOS],
+  ] as const) {
+    const texto = textoDeLaOrden(armarOrdenDeProduccion(e));
+    comprobar(`${nombre}: ni un signo de pesos`, !texto.includes("$"));
+    const montos = [
+      ...e.partidas.flatMap((p) => p.renglones.map((r) => r.precio)),
+      ...e.cotizacion.partidas.map((p) => p.importe),
+    ].filter((n) => n > 0);
+    const vistos = montos
+      .map((n) => formatoMXN(n).replace(/^\$\s*/, ""))
+      .filter((m) => texto.includes(m));
+    comprobar(`${nombre}: ningún monto formateado`, vistos.length === 0, vistos.join(", "));
+    comprobar(
+      `${nombre}: trae folio, agente JBARRIOS y todas las tallas`,
+      texto.includes(e.folio) &&
+        texto.includes("JBARRIOS") &&
+        e.partidas.every((p) => p.renglones.every((r) => texto.includes(r.talla))),
+    );
+  }
+  const fuenteOrden = readFileSync("src/lib/pdf/orden-de-produccion.ts", "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\/\/.*$/gm, "")
+    .replace(/(["'`])(?:\\.|(?!\1).)*\1/g, '""');
+  for (const prohibido of [
+    /\.precio\b/,
+    /\.importe\b/,
+    /\bcotizacion\b/,
+    /\bpesos\s*\(/,
+    /formatoMXN/,
+    /\.totales\b/,
+  ]) {
+    comprobar(`el código de la orden no usa ${prohibido.source}`, !prohibido.test(fuenteOrden));
+  }
+  const hueco: EntradaDelPdf = {
+    ...PEDIDO_DE_EJEMPLO,
+    partidas: PEDIDO_DE_EJEMPLO.partidas.map((p) => ({ ...p, color: "" })),
+    logotipos: [],
+  };
+  comprobar(
+    "un color que falta sale PENDIENTE, no en blanco",
+    textoDeLaOrden(armarOrdenDeProduccion(hueco)).includes("PENDIENTE"),
+  );
+
+  console.log("\nPunto 1 · el render de la prenda va a los dos documentos; su hueco se marca");
+  const conRender: EntradaDelPdf = {
+    ...PEDIDO_DE_EJEMPLO,
+    rendersDePrenda: [
+      { partida: 0, tallas: ["M"], vistas: [{ vista: "Frente", png: null, motivo: "sin foto" }] },
+    ],
+  };
+  comprobar(
+    "orden: la vista sin componer sale PENDIENTE",
+    textoDeLaOrden(armarOrdenDeProduccion(conRender)).includes("Frente (tallas M)"),
+  );
+  const prendasConRender = armarSecciones(conRender).find((s) => s.id === "prendas");
+  comprobar(
+    "cotización: también",
+    !!prendasConRender?.bloques.some(
+      (b) => b.tipo === "nota" && b.texto.startsWith("Frente (tallas M)") && b.marca,
+    ),
+  );
+
+  console.log("\nPunto 1 · los dos PDF salen en carta");
+  comprobar("la hoja es carta (612 × 792 pt)", ANCHO_PAGINA === 612 && ALTO_PAGINA === 792);
+  const orden = await generarOrdenDeProduccion(PEDIDO_DE_DOS_LOGOTIPOS);
+  const tam = (await PDFDocument.load(orden.bytes)).getPage(0).getSize();
+  comprobar(
+    "la orden abre y es carta",
+    tam.width === 612 && tam.height === 792,
+    `${tam.width}×${tam.height}, ${orden.paginas} pág., ${orden.bytes.length} bytes`,
+  );
+  const textoPdf = await textoDeLasPaginas(orden.bytes);
+  comprobar("la orden impresa no trae signo de pesos", !textoPdf.includes("$"));
+  if (process.env.PDF_SALIDA) {
+    const ruta = `${process.env.PDF_SALIDA.replace(/\.pdf$/, "")}-orden-de-produccion.pdf`;
+    writeFileSync(ruta, orden.bytes);
+    console.log(`\n  Orden de producción en ${ruta}`);
+  }
+}
+
 /* Se corre solo cuando se invoca a este archivo directamente. Importado desde
  * la prueba de navegador, este archivo solo entrega `PEDIDO_DE_EJEMPLO`. */
 if ((process.argv[1] ?? "").replace(/\\/g, "/").endsWith("evals/datos/reglas-pedido-pdf.ts")) {
   await correr();
+  await correrPunto1();
   console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
   process.exit(fallas === 0 ? 0 : 1);
 }

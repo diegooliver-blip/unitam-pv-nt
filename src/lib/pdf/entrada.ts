@@ -133,6 +133,28 @@ export type ProcesoDelArte = {
 export const nombreDelVector = (indice: number, total: number): string =>
   total <= 1 ? "logo.svg" : `logo-${indice + 1}.svg`;
 
+/* LA PRENDA CON SUS LOGOTIPOS, YA RASTERIZADA (punto 1 de MEJORAS-2026-10-14).
+ *
+ * La compone el navegador con la MISMA cuenta que `BordadoCompuesto` —foto y
+ * cada logotipo en sus % de la vista— (`render-prenda.ts`) y la pasa ya hecha
+ * PNG, porque el generador corre también en Node y ahí no hay lienzo. Ausente
+ * = no se pudo componer (o se generó fuera del navegador): el documento lo dice
+ * con una marca PENDIENTE, nunca con una foto de relleno. */
+export type VistaRasterizada = {
+  vista: string;
+  /** Data URL PNG. `null` cuando no se pudo componer, y entonces `motivo`. */
+  png: string | null;
+  motivo?: string;
+};
+
+export type RenderDePrenda = {
+  /** Índice de la partida en `partidas`. */
+  partida: number;
+  /** Las tallas que llevan ESTA combinación de bordados. */
+  tallas: readonly string[];
+  vistas: readonly VistaRasterizada[];
+};
+
 export type EntradaDelPdf = {
   folio: string;
   /** Momento de emisión, en ISO. Entra por parámetro para que el mismo pedido
@@ -164,4 +186,6 @@ export type EntradaDelPdf = {
   trazoSvg: string | null;
   simulacion: SimulacionTela | null;
   publicacion?: Publicacion;
+  /** La prenda con sus logotipos, por partida. Ver `RenderDePrenda`. */
+  rendersDePrenda?: readonly RenderDePrenda[] | null;
 };
