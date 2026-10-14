@@ -614,6 +614,15 @@ export function Editor({
   };
   const subpaso: SubpasoDelEstudio =
     seccion === "donde" ? "donde" : paso === 3 ? "logotipo" : "tamano";
+  /* 5b · LAS POSICIONES LIBRES DE ESTA VISTA, como puntos discretos sobre la
+   * prenda en «Tamaño en la prenda» (Diego, 2026-10-14). Sólo las del ERP de
+   * esta prenda (`mapa`); tocar una lleva a «Dónde va» para encenderla. */
+  const libresEnEstaVista =
+    subpaso === "tamano"
+      ? mapa.filter(
+          (p) => vistaDe(p) === vistaMostrada && !marcadas.some((m) => m.nombre === p.nombre),
+        )
+      : [];
   /* PRENDA Y PANEL A LA MISMA ALTURA (Diego, 2026-10-07). En «Tamaño en la
    * prenda» la prenda bajaba sola hasta arriba de la columna y el panel del
    * tamaño quedaba ~206 px más abajo, detrás de la tira y los renglones ya
@@ -2614,6 +2623,28 @@ export function Editor({
                 );
               })}
             </div>
+
+            {libresEnEstaVista.map((p) => {
+              const enc = encuadreEnVista(p, vistaMostrada);
+              return (
+                <button
+                  key={`libre-${p.nombre}`}
+                  type="button"
+                  onClick={() => {
+                    setAMano(null);
+                    setSeccion("donde");
+                  }}
+                  aria-label={`${p.nombre}: libre. Ir a «Dónde va» para encenderla`}
+                  title={`${p.nombre} · libre`}
+                  data-testid="posicion-libre-en-la-prenda"
+                  data-posicion={p.nombre}
+                  className="prenda-libre"
+                  style={{ left: `${enc.xPct}%`, top: `${enc.yPct}%` }}
+                >
+                  <span className="prenda-libre__punto" aria-hidden />
+                </button>
+              );
+            })}
 
             {/* LA ETIQUETA DICE LO QUE SE VE EN ESTA VISTA. Decía siempre la
              * posición enfocada, así que en la espalda seguía diciendo «pecho

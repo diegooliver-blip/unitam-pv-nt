@@ -1911,3 +1911,38 @@
     transition: none;
   }
 }
+
+/* 5b · Al cambiar el tamaño, el logotipo crece o se encoge suave sobre la
+ * prenda (2026-10-14). Sólo el ancho; sin movimiento si se pidió menos. */
+.estudio-editor[data-subpaso="tamano"] .prenda-marca:not([data-vacia]) {
+  transition: width 280ms var(--tela-ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .estudio-editor[data-subpaso="tamano"] .prenda-marca:not([data-vacia]) {
+    transition: none;
+  }
+}
+
+/* 5b · Posición libre: un punto discreto con blanco de toque de 44 px. */
+.prenda-libre {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  -webkit-tap-highlight-color: transparent;
+}
+.prenda-libre__punto {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  border: 2px solid var(--tela-fondo);
+  background: color-mix(in oklab, var(--tela-navy) 45%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--tela-navy) 30%, transparent);
+  transition: transform 200ms var(--tela-ease);
+}
+.prenda-libre:hover .prenda-libre__punto,
+.prenda-libre:focus-visible .prenda-libre__punto {
+  transform: scale(1.4);
+}
