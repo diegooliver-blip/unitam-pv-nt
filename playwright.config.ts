@@ -71,6 +71,18 @@ export default defineConfig({
        * —medidas de los blancos, flujo, borrador— no depende del motor. */
       use: { ...devices["iPad (gen 7) landscape"], browserName: "chromium" },
     },
+    {
+      /* LA PANTALLA OBJETIVO DESDE EL 2026-10-15 (orden de Diego): 1080×1920
+       * vertical, «siempre». Ver docs/FLUJO-2026-10-15.md. El iPad horizontal
+       * se queda para la regresión de lo que ya existía. */
+      name: "vertical-1080x1920",
+      use: {
+        browserName: "chromium",
+        viewport: { width: 1080, height: 1920 },
+        deviceScaleFactor: 1,
+        hasTouch: true,
+      },
+    },
   ],
   /* `reuseExistingServer` no es un detalle de CI: es el atajo del día a día.
    * Si ya hay algo escuchando en 4173, Playwright no reconstruye —y la

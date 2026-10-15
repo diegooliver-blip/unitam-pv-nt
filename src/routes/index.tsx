@@ -27,6 +27,7 @@ import { Escena, HiloDelPedido, TelaViva, type PasoDelHilo } from "@/components/
 import { useDireccion } from "@/components/tela/useDireccion";
 import { AvisoDelErp } from "@/components/AvisoDelErp";
 import { AtencionEnElPie } from "@/components/AtencionDeLaTablet";
+import { ProveedorPaso, PASOS_DEL_FLUJO, type MarcaPaso } from "@/components/flujo/navegacion";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -59,6 +60,8 @@ function Flujo() {
    * null es la bienvenida: elegir con quien se atiende no es un momento del
    * pedido, es lo que se pregunta antes de empezar. */
   const [momento, setMomento] = useState<Momento | null>(null);
+  /* El paso visible (1–5, 4.1–4.4) que marca cada pantalla con `useMarcarPaso`. */
+  const [marca, setMarca] = useState<MarcaPaso>(null);
   const [modo, setModo] = useState<"registrado" | "nuevo" | null>(null);
   const [confirmando, setConfirmando] = useState(false);
   /** Qué bloque tiene abierto el momento de armar. Lo reporta `Armar`. */
@@ -277,111 +280,127 @@ function Flujo() {
     /* EL MUNDO ENVUELVE TODO EL FLUJO: una sola tela viva de fondo, el hilo
      * del pedido arriba y el momento en medio. El fondo no parpadea entre
      * momentos; solo cambia lo que flota encima. Ver src/styles-armazon.css. */
-    <ProveedorAtras value={atras}>
-      <div className="tela-mundo armazon">
-        <TelaViva />
-        <Header
-          puedeVolver={momento !== null}
-          onAtras={atras.volver}
-          onInicio={() => (hayCaptura && !folio ? setConfirmando(true) : volverAlInicio())}
-          carritoAbierto={carritoAbierto}
-          onCarrito={setCarritoAbierto}
-          onPagar={momento === "cerrar" ? undefined : pagar}
-          onPersonalizar={irABordar}
-          enMedio={<HiloDelPedido onIrA={folio || momento === null ? undefined : alHilo} />}
-          alertas={
-            folio || momento === null ? undefined : (
-              <CentroDeAlertas onIr={(paso) => alHilo(paso === "cerrar" ? "total" : paso)} />
-            )
-          }
-        />
-
-        <main ref={lienzo} className="armazon__momento">
-          <Escena clave={claveMomento} direccion={direccion} className="armazon__escena">
-            {folio ? (
-              <Cerrar onAtras={() => irA("armar")} onSiguienteCliente={volverAlInicio} />
-            ) : momento === null ? (
-              <Paso0Bienvenida
-                onElegir={(m) => {
-                  /* Elegir camino es no retomar. Mientras el borrador sigue
-                   * OFRECIDO el pedido no se guarda (ver `pedido-erp.tsx`), así
-                   * que dejarlo colgado aquí hacía que todo lo que se capturara
-                   * después no llegara al disco: una recarga lo perdía. */
-                  if (borrador) descartarBorrador();
-                  setModo(m);
-                  irA("armar");
-                }}
-                /* Al retomar un borrador se entra por armar, que es donde se
-                 * confirma con quien se esta atendiendo. Y se recupera el
-                 * CAMINO —registrado o alta nueva— porque de eso depende qué
-                 * bloque es el de cliente: sin esto, un borrador de cliente
-                 * registrado entraba por la ficha de alta, que se cierra sola
-                 * cuando ya está completa, y al regresar con la flecha la
-                 * pantalla rebotaba otra vez al bordado. */
-                onRetomar={(registrado) => {
-                  setModo(registrado ? "registrado" : "nuevo");
-                  irA("armar");
-                }}
-              />
-            ) : momento === "armar" ? (
-              <Armar
-                modo={modo ?? "nuevo"}
-                onCerrar={pagar}
-                abrir={abrirEnArmar}
-                onVerCarrito={() => setCarritoAbierto(true)}
-                /* Buscar y no encontrar es un desenlace legitimo, no un error: se
-                 * cambia de camino sin volver a la bienvenida y sin perder lo que
-                 * ya se hubiera tecleado. */
-                onClienteNuevo={() => setModo("nuevo")}
-                onBloque={setBloque}
-              />
-            ) : (
-              <Cerrar
-                onAtras={volverDelCierre}
-                onSiguienteCliente={volverAlInicio}
-                onIrBordado={irABordar}
-                onVerCarrito={() => setCarritoAbierto(true)}
-              />
-            )}
-          </Escena>
-        </main>
-
-        {confirmando && (
-          /* El título dice qué se pierde, contado: «¿Estás seguro?» no deja
-           * decidir sin leer el resto. El foco entra en «Seguir aquí». */
-          <ConfirmarAccion
-            titulo={`¿Descartar el pedido?${
-              partidas.length > 0
-                ? ` Se perderán ${partidas.length} prenda${partidas.length > 1 ? "s" : ""}${
-                    numBordados > 0 ? ` y ${numBordados} bordado${numBordados > 1 ? "s" : ""}` : ""
-                  }`
-                : " Se pierde lo capturado del cliente"
-            }`}
-            detalle={
-              partidas.length > 0
-                ? `${totales.prendas} piezas en total. El borrador de la tablet también se borra.`
-                : "El borrador de la tablet también se borra."
+    <ProveedorPaso value={setMarca}>
+      <ProveedorAtras value={atras}>
+        <div className="tela-mundo armazon">
+          <TelaViva />
+          <Header
+            puedeVolver={momento !== null}
+            onAtras={atras.volver}
+            onInicio={() => (hayCaptura && !folio ? setConfirmando(true) : volverAlInicio())}
+            carritoAbierto={carritoAbierto}
+            onCarrito={setCarritoAbierto}
+            onPagar={momento === "cerrar" ? undefined : pagar}
+            onPersonalizar={irABordar}
+            enMedio={
+              <div className="flex items-center gap-3">
+                {marca && momento !== null && !folio && (
+                  <span
+                    data-testid="paso-actual"
+                    className="shrink-0 text-sm font-bold text-[var(--tela-navy)]"
+                  >
+                    {marca.paso} · {PASOS_DEL_FLUJO[marca.paso]}
+                  </span>
+                )}
+                <HiloDelPedido onIrA={folio || momento === null ? undefined : alHilo} />
+              </div>
             }
-            destruir="Descartar pedido"
-            onCancelar={() => setConfirmando(false)}
-            onConfirmar={volverAlInicio}
+            alertas={
+              folio || momento === null ? undefined : (
+                <CentroDeAlertas onIr={(paso) => alHilo(paso === "cerrar" ? "total" : paso)} />
+              )
+            }
           />
-        )}
 
-        {/* El pie, cosido: lo que el servidor va a usar para calcular. */}
-        <footer className="armazon__pie">
-          <span>
-            IVA {(totales.tasaIva * 100).toFixed(0)} % · lista {encabezado.lista}
-          </span>
-          <span>Serie {suc?.serie}</span>
-          <AvisoDelErp />
-          {/* Los avisos de la tablet viven UNA vez, aquí, no en cada pantalla,
-           * y se corrigen aquí mismo: sucursal y quién atiende abren su
-           * selector (auditoría UX, punto 2). */}
-          <AtencionEnElPie />
-        </footer>
-      </div>
-    </ProveedorAtras>
+          <main ref={lienzo} className="armazon__momento">
+            <Escena clave={claveMomento} direccion={direccion} className="armazon__escena">
+              {folio ? (
+                <Cerrar onAtras={() => irA("armar")} onSiguienteCliente={volverAlInicio} />
+              ) : momento === null ? (
+                <Paso0Bienvenida
+                  onElegir={(m) => {
+                    /* Elegir camino es no retomar. Mientras el borrador sigue
+                     * OFRECIDO el pedido no se guarda (ver `pedido-erp.tsx`), así
+                     * que dejarlo colgado aquí hacía que todo lo que se capturara
+                     * después no llegara al disco: una recarga lo perdía. */
+                    if (borrador) descartarBorrador();
+                    setModo(m);
+                    irA("armar");
+                  }}
+                  /* Al retomar un borrador se entra por armar, que es donde se
+                   * confirma con quien se esta atendiendo. Y se recupera el
+                   * CAMINO —registrado o alta nueva— porque de eso depende qué
+                   * bloque es el de cliente: sin esto, un borrador de cliente
+                   * registrado entraba por la ficha de alta, que se cierra sola
+                   * cuando ya está completa, y al regresar con la flecha la
+                   * pantalla rebotaba otra vez al bordado. */
+                  onRetomar={(registrado) => {
+                    setModo(registrado ? "registrado" : "nuevo");
+                    irA("armar");
+                  }}
+                />
+              ) : momento === "armar" ? (
+                <Armar
+                  modo={modo ?? "nuevo"}
+                  onCerrar={pagar}
+                  abrir={abrirEnArmar}
+                  onVerCarrito={() => setCarritoAbierto(true)}
+                  /* Buscar y no encontrar es un desenlace legitimo, no un error: se
+                   * cambia de camino sin volver a la bienvenida y sin perder lo que
+                   * ya se hubiera tecleado. */
+                  onClienteNuevo={() => setModo("nuevo")}
+                  onBloque={setBloque}
+                />
+              ) : (
+                <Cerrar
+                  onAtras={volverDelCierre}
+                  onSiguienteCliente={volverAlInicio}
+                  onIrBordado={irABordar}
+                  onVerCarrito={() => setCarritoAbierto(true)}
+                />
+              )}
+            </Escena>
+          </main>
+
+          {confirmando && (
+            /* El título dice qué se pierde, contado: «¿Estás seguro?» no deja
+             * decidir sin leer el resto. El foco entra en «Seguir aquí». */
+            <ConfirmarAccion
+              titulo={`¿Descartar el pedido?${
+                partidas.length > 0
+                  ? ` Se perderán ${partidas.length} prenda${partidas.length > 1 ? "s" : ""}${
+                      numBordados > 0
+                        ? ` y ${numBordados} bordado${numBordados > 1 ? "s" : ""}`
+                        : ""
+                    }`
+                  : " Se pierde lo capturado del cliente"
+              }`}
+              detalle={
+                partidas.length > 0
+                  ? `${totales.prendas} piezas en total. El borrador de la tablet también se borra.`
+                  : "El borrador de la tablet también se borra."
+              }
+              destruir="Descartar pedido"
+              onCancelar={() => setConfirmando(false)}
+              onConfirmar={volverAlInicio}
+            />
+          )}
+
+          {/* El pie, cosido: lo que el servidor va a usar para calcular. */}
+          <footer className="armazon__pie">
+            <span>
+              IVA {(totales.tasaIva * 100).toFixed(0)} % · lista {encabezado.lista}
+            </span>
+            <span>Serie {suc?.serie}</span>
+            <AvisoDelErp />
+            {/* Los avisos de la tablet viven UNA vez, aquí, no en cada pantalla,
+             * y se corrigen aquí mismo: sucursal y quién atiende abren su
+             * selector (auditoría UX, punto 2). */}
+            <AtencionEnElPie />
+          </footer>
+        </div>
+      </ProveedorAtras>
+    </ProveedorPaso>
   );
 }
 
