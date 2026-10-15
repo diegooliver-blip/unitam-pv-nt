@@ -233,3 +233,28 @@
     transition: none;
   }
 }
+
+/* «Ver en talla», dentro del inspector: chips chicos, blanco de 44 px. */
+.menu-tam__tallas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.menu-tam__talla {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--tela-borde);
+  border-radius: var(--tela-radio-s);
+  background: var(--tela-fondo);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--tela-texto-2);
+}
+.menu-tam__talla[aria-checked="true"] {
+  border-color: var(--tela-azure);
+  background: var(--tela-azure-suave);
+  color: var(--tela-navy);
+}
