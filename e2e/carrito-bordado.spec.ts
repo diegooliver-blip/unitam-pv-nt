@@ -80,15 +80,14 @@ test("se marca qué lleva bordado, se copia a todas y se paga", async ({ page })
   await expect(carrito(page)).toBeVisible();
   await expect(carrito(page).getByText("Falta definir el bordado")).toHaveCount(1);
 
-  /* Un solo diseño a todas las marcadas, de cualquier familia. La bata recibe
-   * el mismo logotipo en la misma posición; su catálogo no la confirma y se
-   * dice en pantalla (la confirma Bordados), no se le inventa otra. */
+  /* Un solo diseño a todas las marcadas, de cualquier familia. Desde el
+   * 2026-10-14 la bata recibe el texto en la posición EQUIVALENTE de su propio
+   * catálogo del ERP (`reglas/posiciones-por-familia.md`), no la misma clave
+   * a ciegas; ya no hay «posición sin confirmar». */
   await carrito(page)
     .getByRole("button", { name: "Aplicar el mismo bordado a todas las prendas" })
     .click();
-  await expect(
-    carrito(page).getByText(/posición sin confirmar en el catálogo de esta prenda/),
-  ).toBeVisible();
+  await expect(carrito(page).getByText(/posición sin confirmar en el catálogo/)).toHaveCount(0);
   await expect(carrito(page).getByText(/“UNITAM”/)).toHaveCount(2);
   await expect(carrito(page).getByText("Falta definir el bordado")).toHaveCount(0);
 

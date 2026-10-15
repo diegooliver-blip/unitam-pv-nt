@@ -12,8 +12,8 @@ import {
  * Dentro de la familia del origen (misma clasificación ERP y misma manga) la
  * copia es la misma vista previa que el cliente ya vio: hereda el «generado»
  * y «Pagar ahora» va directo al cierre, sin volver al estudio. Una prenda de
- * otra familia recibe el MISMO logotipo en las MISMAS posiciones y también
- * queda lista: ya no hay «Verifica este bordado».
+ * otra familia recibe el MISMO logotipo en la posición EQUIVALENTE de su
+ * catálogo; si la clave cambió, se verifica en el estudio (2026-10-14).
  * La firma sigue en el cierre, sobre todo el pedido. Ver
  * `src/lib/bordado-para-todas.ts`. */
 
@@ -78,7 +78,7 @@ test("misma familia: se genera una vez, se aplica a todas y se paga sin volver a
   await firmarYLevantar(page);
 });
 
-test("otra familia: recibe el mismo bordado, sin «Verifica este bordado», y se paga sin volver al estudio", async ({
+test("otra familia: recibe el bordado en su posición equivalente y se verifica en el estudio antes de pagar", async ({
   page,
 }) => {
   await clienteNuevo(page, "CLIENTE MISMA FAMILIA");
@@ -88,13 +88,15 @@ test("otra familia: recibe el mismo bordado, sin «Verifica este bordado», y se
 
   await bordarGenerarYAplicar(page, "Espalda");
   const hoja = carrito(page);
-  /* El polo —otra familia— lleva el mismo logotipo en la misma posición. */
+  /* 2026-10-14: el polo —otra familia— recibe el logotipo en la posición
+   * EQUIVALENTE de su catálogo (`reglas/posiciones-por-familia.md`). Como la
+   * clave cambió, el cliente no ha visto esa vista previa: no hereda
+   * «generado» y se pide verificar en el estudio antes de cobrar. */
   await expect(hoja.getByText(`3 de 3 prendas llevan bordado`)).toBeVisible();
   await expect(hoja.getByText("Falta definir el bordado")).toHaveCount(0);
-  await expect(hoja.getByTestId("verifica-este-bordado")).toHaveCount(0);
+  await expect(hoja.getByTestId("verifica-este-bordado")).toHaveCount(1);
 
-  /* «Pagar ahora» llega a Revisa y cierra, sin pasar por el estudio. */
+  /* «Pagar ahora» lleva al estudio en esa prenda, no al cierre. */
   await hoja.getByRole("button", { name: "Pagar ahora" }).click();
-  await expect(cierre(page)).toBeVisible();
-  await expect(estudio(page)).toHaveCount(0);
+  await expect(estudio(page)).toBeVisible();
 });

@@ -196,7 +196,10 @@ test("un pedido cerrado con logotipo deja la ficha para Diseño, en milímetros"
     .map(Number);
   expect(Math.max(w!, h!)).toBeLessThanOrEqual(350);
   await expect(nt).not.toContainText(/JPG mide|no son JPG|transparencia/);
-  await expect(page.getByTestId("pendientes-del-alta")).toContainText(/cve_tipotela/);
+  /* Desde 2026-10-14 la tela se confirma con «CONFIRMAR TELA DE MUESTRA»
+   * antes de levantar: cve_tipotela ya no queda pendiente. */
+  await expect(page.getByTestId("pendientes-del-alta")).toContainText(/cvetamano/);
+  await expect(page.getByTestId("pendientes-del-alta")).not.toContainText(/cve_tipotela/);
 
   /* Y LO QUE YA ESTABA SIGUE EN SU SITIO: imprimir y el PDF del cliente. */
   await expect(page.getByRole("button", { name: "Imprimir" })).toBeVisible();

@@ -293,7 +293,8 @@
     align-items: start;
     max-width: 64rem;
   }
-  .comprobante-tela__acciones {
+  .comprobante-tela__acciones,
+  .comprobante-tela__documentos {
     grid-column: 1 / -1;
   }
 }

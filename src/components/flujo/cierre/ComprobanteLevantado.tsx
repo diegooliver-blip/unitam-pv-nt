@@ -181,6 +181,27 @@ export function ComprobanteLevantado({
           <EnvioAlPuntoDeVenta llave={llaveLevantada} conArte={conArte} altasNT={altasNT} />
         </div>
 
+        {/* IMPRIMIR SACA LA HOJA DE LA SUCURSAL; ESTO ENTREGA EL ARCHIVO DEL
+         * CLIENTE. Son dos cosas distintas y por eso son dos botones. La huella
+         * del PDF se guarda fuera del documento: un archivo no puede contener
+         * su propio hash. Va FUERA de la barra pegada de abajo: con el selector
+         * de documento (2026-10-14) la barra crecía a casi toda la pantalla y
+         * tapaba el paquete de Diseño. */}
+        {entradaDelPdf && (
+          <div className="comprobante-tela__documentos">
+            <DescargaPdf
+              entrada={entradaDelPdf}
+              onGenerado={(pdf) =>
+                setPdfGenerado({
+                  sha256: pdf.sha256Pdf,
+                  bytes: pdf.bytes,
+                  en: new Date().toISOString(),
+                })
+              }
+            />
+          </div>
+        )}
+
         <div className="comprobante-tela__acciones">
           <div className="entra-escena flex flex-wrap gap-2" style={{ ["--i" as string]: "3" }}>
             <button
@@ -191,24 +212,6 @@ export function ComprobanteLevantado({
               <Printer className="size-4" />
               Imprimir
             </button>
-            {/* IMPRIMIR SACA LA HOJA DE LA SUCURSAL; ESTO ENTREGA EL ARCHIVO
-             * DEL CLIENTE. Son dos cosas distintas y por eso son dos botones.
-             * La huella del PDF se guarda fuera del documento: un archivo no
-             * puede contener su propio hash. */}
-            {entradaDelPdf && (
-              <div className="w-full">
-                <DescargaPdf
-                  entrada={entradaDelPdf}
-                  onGenerado={(pdf) =>
-                    setPdfGenerado({
-                      sha256: pdf.sha256Pdf,
-                      bytes: pdf.bytes,
-                      en: new Date().toISOString(),
-                    })
-                  }
-                />
-              </div>
-            )}
             {e.correo && (
               <button
                 type="button"

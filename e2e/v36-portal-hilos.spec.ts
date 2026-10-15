@@ -55,12 +55,18 @@ test("la sección de hilos: lupa, toque, buscar, quitar y tope de 12", async ({ 
   const caja = (await lienzo.boundingBox())!;
   const lupa = page.getByTestId("hilos-lupa");
   let punto: { x: number; y: number } | null = null;
+  /* El punto se guarda en fracciones del lienzo: al agregar un hilo la ficha
+   * crece (avisos, meta) y el lienzo se mueve. */
+  let frac: { fx: number; fy: number } | null = null;
   for (let fy = 0.3; fy <= 0.7 && !punto; fy += 0.05) {
     for (let fx = 0.3; fx <= 0.7 && !punto; fx += 0.05) {
       const p = { x: caja.x + caja.width * fx, y: caja.y + caja.height * fy };
       await page.mouse.move(p.x, p.y);
       await expect(lupa).toHaveAttribute("data-visible", "si");
-      if (/^Zona/.test((await lupa.locator(".hl-lupa__zona").textContent()) ?? "")) punto = p;
+      if (/^Zona/.test((await lupa.locator(".hl-lupa__zona").textContent()) ?? "")) {
+        punto = p;
+        frac = { fx, fy };
+      }
     }
   }
   expect(punto, "algún punto del logotipo cae en una zona").not.toBeNull();
@@ -81,10 +87,13 @@ test("la sección de hilos: lupa, toque, buscar, quitar y tope de 12", async ({ 
   await expect(page.getByTestId("hilos-activo")).toContainText(clave);
 
   // 3 · Un toque en la zona le pone el hilo activo.
-  await page.mouse.click(punto!.x, punto!.y);
+  await lienzo.scrollIntoViewIfNeeded();
+  const ahora = (await lienzo.boundingBox())!;
+  await page.mouse.click(ahora.x + ahora.width * frac!.fx, ahora.y + ahora.height * frac!.fy);
   toques += 1;
   await expect(page.getByTestId("hilos-anuncio")).toContainText(`Zona puesta con ${clave}`);
-  await expect(page.getByTestId(`hilo-${clave}`)).toContainText(/1 zona/);
+  // Punto 3 (2026-10-14): la ficha dice qué parte del logotipo cubre, no «N zonas».
+  await expect(page.getByTestId(`hilo-${clave}`)).toContainText(/\d+ % del logotipo/);
   await page.screenshot({ path: "test-results/hilos/3-asignado.png" });
 
   // 4 · Quitar quita (la zona queda sin hilo, a la vista).

@@ -60,15 +60,15 @@ test("encender copia el logotipo a todas las prendas; apagar las deja como estab
   expect(alto).toBeGreaterThanOrEqual(44);
   if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/cierre-interruptor-apagado.png` });
 
+  /* 2026-10-14: encender enseña ANTES el plan y pide confirmar; cada prenda
+   * de otra familia recibe la posición EQUIVALENTE de su catálogo del ERP. */
   await interruptor.click();
+  await expect(page.getByTestId("resumen-del-plan")).toContainText(/Se aplicará en/);
+  await page.getByTestId("confirmar-todas-las-familias").click();
   await expect(interruptor).toHaveAttribute("aria-checked", "true");
-  /* Las tres lo llevan, el polo también. Su catálogo no confirma el pecho
-   * izquierdo: se dice en pantalla, y la posición la confirma Bordados. */
   await expect(page.getByText("Bordado definido")).toHaveCount(3);
   await expect(page.getByText("Falta definir el bordado")).toHaveCount(0);
-  await expect(page.getByTestId("familia-sin-posicion")).toContainText(
-    /posición sin confirmar en su catálogo, la confirma Bordados/,
-  );
+  await expect(page.getByText(/posición sin confirmar en su catálogo/)).toHaveCount(0);
   await expect(page.getByText(/sin posición del catálogo/)).toHaveCount(0);
   /* La firma no se da por puesta: el consentimiento sigue sin marcar. */
   await irAlCierre(page, "firma");
