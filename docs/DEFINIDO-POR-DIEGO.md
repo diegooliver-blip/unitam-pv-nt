@@ -814,3 +814,18 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
     (`Paso1Cliente.tsx`, `BloqueCliente.tsx`) y bienvenida se ensanchan (coincidencias en tres
     columnas). El estudio del bordado (bloque `bordado` de Armar, `paso3/**`) conserva su
     ancho: lo decide su propio dueño. Debajo de 1600 px (iPad 1080 × 810) no cambia nada.
+
+## 2026-10-15 (tarde) · Carrito y limpieza
+
+- **«Personalizar el bordado» del carrito, grande, centrado y en azul fuerte.** En
+  `SeleccionBordado.tsx` (`BordadoParaTodas`, el bloque «Ninguna prenda lleva bordado») el
+  botón va solo, centrado, de 60 px de alto y hasta 26 rem de ancho, en el azure de la marca
+  (`--color-unitam-azure` vía `--tela-azure`), texto claro e icono; clase `.boton-personalizar`
+  en `src/styles-tela.css`. El de cada partida («Personalizar bordado» / «Editar bordado») usa
+  la misma clase en versión de renglón (44 px). «Pagar ahora» se queda en navy con su flecha:
+  no compiten.
+- **Fuera de «¿Así va tu pedido?» no hay «Este bordado va en las N tallas», «Logotipos de este
+  pedido» ni «Confirmar tela de muestra».** Recorrido a 1920 × 1080 (catálogo → carrito →
+  estudio → cierre) sin ninguno de esos textos en pantalla; la tela de muestra y su botón único
+  «CONFIRMAR TELA DE MUESTRA» (que frena Levantar, 2026-10-14) viven sólo en
+  `cierre/TelasDeMuestra.tsx`, al final del resumen.
