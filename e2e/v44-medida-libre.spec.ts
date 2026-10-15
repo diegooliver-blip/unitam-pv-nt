@@ -37,6 +37,8 @@ test("medida libre: clasifica, bloquea fuera del bastidor y se corrige", async (
 
   /* 4.2 Dónde va. */
   await page.getByTestId("logotipo-para-asignar").first().click();
+  /* «+ posiciones» va plegado (15-oct): se abre antes de elegir una de las más usadas. */
+  await page.getByTestId("mas-posiciones-Pecho-izquierdo").click();
   await page.getByTestId("posicion-top").and(page.locator(":enabled")).first().click();
   await page.getByTestId("continuar-posiciones").click();
 
