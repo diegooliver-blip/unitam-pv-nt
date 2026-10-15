@@ -440,7 +440,8 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   (`UscImagenPrendaPosicion.cs:281-371`: un `TileMenuItem` por posición de su `Id_Region`;
   `TileMenuItemClick` en `UscLogotipoEdit.cs:680-690`). «+posiciones» de cada fila enseña
   **todas** esas posiciones (sin el tope de 5), la más usada primero. *Ajustada el 2026-10-15:
-  cada parte enseña su top-5 por usos y «Más posiciones… (N)» despliega todas.* Al escoger una, el punto
+  cada parte enseña su top-5 por usos y «Más posiciones… (N)» despliega todas. Sustituido ese
+  ajuste el mismo 2026-10-15 por «+ posiciones (N)» plegado con top-5 (ver abajo).* Al escoger una, el punto
   verde se mueve a ESA posición (`conLaEspecifica` / `desplazamientoDeLaPosicion` en
   `src/lib/mapa-de-posiciones.ts`): en «Espalda» por la región del ERP (cuello atrás < bata <
   bajo de la bata, el orden de `pvuRegionPrenda.PoscTop`), y dentro de una región por el texto
@@ -796,8 +797,21 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
     `e2e/v42-logo-sin-posicion.spec.ts`.
   - **4.2 Dónde va**: los logotipos elegidos flotan en una tira pegada
     (`logotipos-para-asignar`) con su miniatura real (sin imagen, sólo el nombre); con uno solo
-    va preseleccionado. Se toca el logotipo y luego la posición. Cada parte enseña su top-5 de
-    posiciones por usos del ERP + «Más posiciones… (N)».
+    va preseleccionado. Se toca el logotipo y luego la posición. ~~Cada parte enseña su top-5 de
+    posiciones por usos del ERP + «Más posiciones… (N)».~~ **Sustituida el 2026-10-15** por
+    «+posiciones plegado con top-5» (abajo).
+  - **2026-10-15 · «+posiciones» plegado con top-5** (orden de Diego: «regresa el botón de
+    +POSICIONES… no me gusta que estén todas las sub-posiciones ya desplegadas… que se
+    desplieguen desde el botón… y que me indique cuáles son las 5 más utilizadas… y que el
+    logotipo se acomode»). Cada parte se ve compacta: interruptor, estado y «+ posiciones (N)»,
+    plegada por omisión. Al abrir: «Las más usadas» numeradas 1–5 por usos del ERP (la 1.ª
+    marcada «Más usada») y debajo «Las demás (N)» por región. Elegir una asigna el logotipo
+    tocado ahí (asignar nunca borra), cierra el desplegable y la parte enseña la elegida. El
+    logotipo se dibuja en el punto de ESA sub-posición: en el pecho, por región del ERP (arriba
+    de la bolsa < bolsa < bajo la bolsa < inferior) más la altura del texto
+    (`desplazamientoDeLaPosicion`, `src/lib/mapa-de-posiciones.ts`). Filtros TEXTO, por
+    medida, sólo posiciones del ERP y familias del 2026-10-13 intactos. `Editor.tsx` (4.2),
+    eval `reglas-punto-de-la-posicion.ts`, `e2e/v44-mas-posiciones.spec.ts`.
   - Fuera el recuadro «Este bordado va en las N tallas»; el bordado sigue yendo en todas las
     tallas de la partida. En 4.3 queda un selector discreto «Ver en talla» porque la medida
     (tope de la posición) depende de la talla.

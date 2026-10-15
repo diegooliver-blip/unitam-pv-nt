@@ -77,6 +77,17 @@ comprobar(
   `${costIzq.xPct} > ${costDer.xPct}`,
 );
 
+/* Familia del pecho (Diego, 2026-10-15: «que el logotipo se acomode»): la
+ * 1.ª y la 3.ª más usadas del pecho izquierdo de la polo son de regiones
+ * distintas del ERP (arriba de la bolsa / bolsa) y no caen en el mismo punto. */
+const kg = punto("0801KG", POLO); // lado izquierdo a 1 cm de la plaqueta
+const nf = punto("0803NF", POLO); // lado izquierdo del botón hacia abajo
+comprobar(
+  "pecho: la 3.ª más usada cae más abajo que la 1.ª, mismo lado",
+  nf.yPct > kg.yPct && nf.xPct === kg.xPct,
+  `${kg.yPct} → ${nf.yPct}`,
+);
+
 /* La clave elegida es la que viaja: el punto cambia, la clave es la exacta. */
 comprobar("la clave es la elegida", bastilla.clave === "0803GD" && cuello.clave === "0803B6");
 
