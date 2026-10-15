@@ -870,3 +870,8 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   plegados; el aviso de «N artículos distintos» se pliega a una línea. Fuera del estudio el
   renglón «Qué va … cambiar» en 4.3 y el recuadro «Autorización del logotipo» (informativo: no
   bloquea el cierre ni viaja al NT; la regla sigue en `lib/autorizacion-logo.ts`).
+
+## 2026-10-15 (noche) · Avisos con tiempo y alarmas que llevan a resolver
+
+- Todo aviso emergente se va solo a los 4 s (`DURACION_DEL_AVISO_MS`, CentroDeAlertas), se pausa con el dedo/cursor encima y se cierra a mano; vive abajo a la izquierda, nunca sobre el CARRITO ni la barra de arriba. La alerta sigue en la campana con su contador.
+- Cada alarma del cierre («Falta en …») es tocable y lleva al paso que la resuelve (`src/lib/resolver-alarma.ts`); «bordado sin generar» abre el estudio de ESA prenda. Barra «Resolviendo: … · Volver al resumen»; al generar regresa solo al resumen, y Atrás también regresa.

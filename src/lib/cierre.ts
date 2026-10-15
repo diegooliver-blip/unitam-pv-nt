@@ -407,6 +407,10 @@ export function tallasSoloCotizacion(partidas: readonly Partida[]): string[] {
 export const MOTIVO_SIN_AGENTE =
   "Falta decir quién atiende: el ERP rechaza un pedido sin vendedor.";
 
+/** El texto único de «bordado sin generar»: `resolver-alarma.ts` lo reconoce
+ *  para llevar al estudio de ESA prenda. */
+export const MOTIVO_SIN_GENERAR = "Hay un bordado sin generar: el cliente todavía no lo ha visto.";
+
 /** La etiqueta que resuelve cada motivo. «cliente» vive en el hilo; las otras
  *  tres son los sub-pasos del cierre. */
 export type PasoQueResuelve = "cliente" | "pedido" | "cobro" | "firma";
@@ -470,8 +474,7 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
   if (conBordado && c.firma && c.evidencia === null)
     falta("firma", "Falta la evidencia de la firma: vuelve a firmar para que quede registrada.");
   /* Tap 4 · cada bordado se genera y se ve antes de firmarse. */
-  if (conBordado && bordadosSinGenerar(c.partidas) > 0)
-    falta("firma", "Hay un bordado sin generar: el cliente todavía no lo ha visto.");
+  if (conBordado && bordadosSinGenerar(c.partidas) > 0) falta("firma", MOTIVO_SIN_GENERAR);
 
   /* R24 · Sin la línea de digitalización el pedido no recibe seguimiento. */
   const servicios = serviciosDe(c.partidas);
