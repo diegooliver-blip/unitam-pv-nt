@@ -4,7 +4,7 @@ import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizaci
 import { faltaExistencia, motivoExistencia } from "@/lib/existencia";
 import { textoDelError } from "@/lib/pedido-solicitud";
 import type { BloqueoConPaso, PasoQueResuelve } from "@/lib/cierre";
-import { pedirResolver } from "@/lib/resolver-alarma";
+import { pedirResolver, type SubPasoDelCierre } from "@/lib/resolver-alarma";
 import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 
@@ -120,21 +120,56 @@ export function BarraCierre({
           </span>{" "}
           {/* Cada motivo es tocable (2026-10-15 noche): lleva al paso que lo
            * resuelve y regresa aquí (`resolver-alarma.ts`, la ruta escucha). */}
-          {impedimentos.map((m) => (
-            <button
-              key={m.paso + m.que}
-              type="button"
-              data-testid="alarma-del-cierre"
-              data-paso={m.paso}
-              onClick={() => pedirResolver(m)}
-              className="press mx-0.5 inline rounded underline decoration-dotted underline-offset-2"
-            >
-              {m.que}
-            </button>
-          ))}
+          <AlarmasTocables impedimentos={impedimentos} desde="levantar" />
         </p>
       )}
     </>
+  );
+}
+
+/** Cada motivo, tocable: lleva al paso que lo resuelve y regresa al sub-paso
+ *  del cierre desde donde se tocó (`resolver-alarma.ts`, la ruta escucha). */
+function AlarmasTocables({
+  impedimentos,
+  desde,
+}: {
+  impedimentos: readonly BloqueoConPaso[];
+  desde: SubPasoDelCierre;
+}) {
+  return (
+    <>
+      {impedimentos.map((m) => (
+        <button
+          key={m.paso + m.que}
+          type="button"
+          data-testid="alarma-del-cierre"
+          data-paso={m.paso}
+          onClick={() => pedirResolver({ ...m, desde })}
+          className="press mx-0.5 inline rounded underline decoration-dotted underline-offset-2"
+        >
+          {m.que}
+        </button>
+      ))}
+    </>
+  );
+}
+
+/** LA ALARMA DE LA FIRMA, TOCABLE (Diego, 2026-10-15 noche). En el sub-paso de
+ *  firma lo que falta era sólo el punto de la etiqueta; ahora es la misma línea
+ *  «Falta en Firma: …» del levantar, con cada motivo tocable. */
+export function FaltaEnFirma({ impedimentos }: { impedimentos: readonly BloqueoConPaso[] }) {
+  const deFirma = impedimentos.filter((m) => m.paso === "firma");
+  if (deFirma.length === 0) return null;
+  return (
+    <p
+      role="status"
+      data-testid="alarmas-de-la-firma"
+      className="mb-3 text-center text-xs text-[var(--tela-texto-2)]"
+    >
+      <span className="punto-que-falta mr-1.5 ml-0" aria-hidden />
+      <span className="font-semibold text-[var(--tela-tinta)]">Falta en Firma:</span>{" "}
+      <AlarmasTocables impedimentos={deFirma} desde="firma" />
+    </p>
   );
 }
 

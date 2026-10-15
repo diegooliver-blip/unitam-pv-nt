@@ -23,9 +23,8 @@ test.beforeEach(() => {
   test.slow();
 });
 
-test("tocar «bordado sin generar» lleva al estudio de esa prenda y regresa al resumen", async ({
-  page,
-}) => {
+/** El camino de Diego hasta tener un bordado copiado a otra familia sin ver. */
+async function conBordadoSinGenerar(page: Page) {
   await clienteNuevo(page, "CLIENTE ALARMA");
   for (const sku of ["CACSML0A2203C", "PLCSTPCJ6316C"]) await alCarrito(page, sku);
 
@@ -48,7 +47,20 @@ test("tocar «bordado sin generar» lleva al estudio de esa prenda y regresa al 
   await carrito(page).getByRole("button", { name: "Cerrar el carrito" }).click();
   await page.getByRole("switch", { name: /Aplicar logotipo a todas las familias/ }).click();
   await page.getByTestId("confirmar-todas-las-familias").click();
+}
 
+/** Generar en ESA prenda (si el estudio abrió antes de 4.4, se avanza). */
+async function generarAqui(page: Page) {
+  await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible({ timeout: 15_000 });
+  const generar = page.getByRole("button", { name: /GENERAR MI BORDADO/i });
+  if (!(await generar.isVisible())) await alTamanoEnLaPrenda(page, "Pecho izquierdo");
+  await generar.click();
+}
+
+test("tocar «bordado sin generar» lleva al estudio de esa prenda y regresa al resumen", async ({
+  page,
+}) => {
+  await conBordadoSinGenerar(page);
   await irAlCierre(page, "levantar");
   const alarma = page.getByTestId("alarma-del-cierre").filter({ hasText: /sin generar/ });
   await expect(alarma).toBeVisible();
@@ -82,4 +94,45 @@ test("tocar «bordado sin generar» lleva al estudio de esa prenda y regresa al 
   await expect(
     page.getByTestId("alarma-del-cierre").filter({ hasText: /sin generar/ }),
   ).toHaveCount(0);
+});
+
+test("en la FIRMA la alarma también se toca, y regresa a la firma", async ({ page }) => {
+  await conBordadoSinGenerar(page);
+  await irAlCierre(page, "firma");
+  const alarma = page
+    .getByTestId("alarmas-de-la-firma")
+    .getByTestId("alarma-del-cierre")
+    .filter({ hasText: /sin generar/ });
+  await expect(alarma).toBeVisible();
+  await alarma.click();
+  await expect(page.getByTestId("barra-resolviendo")).toContainText(/Resolviendo/);
+  await expect(page.getByTestId("volver-al-resumen")).toHaveText(/Volver al resumen/);
+  await generarAqui(page);
+
+  /* Vuelve solo, al sub-paso de la firma, y ya no falta nada ahí. */
+  await expect(page.getByTestId("cierre-ir-firma")).toHaveAttribute("aria-current", "step", {
+    timeout: 20_000,
+  });
+  await expect(page.getByTestId("barra-resolviendo")).toHaveCount(0);
+  await expect(
+    page.getByTestId("alarma-del-cierre").filter({ hasText: /sin generar/ }),
+  ).toHaveCount(0);
+});
+
+test("la CAMPANA va al paso exacto y regresa a donde estaba", async ({ page }) => {
+  await conBordadoSinGenerar(page);
+  await irAlCierre(page, "firma");
+  await page.getByTestId("campana-de-alertas").click();
+  await page
+    .getByTestId("panel-de-alertas")
+    .getByTestId("alerta")
+    .filter({ hasText: /Firma del bordado/ })
+    .click();
+  /* Al estudio de ESA prenda (no al paso general), con la barra de regreso. */
+  await expect(page.getByTestId("barra-resolviendo")).toContainText(/Resolviendo/);
+  await generarAqui(page);
+  await expect(page.getByTestId("cierre-ir-firma")).toHaveAttribute("aria-current", "step", {
+    timeout: 20_000,
+  });
+  await expect(page.getByTestId("barra-resolviendo")).toHaveCount(0);
 });

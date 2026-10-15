@@ -53,7 +53,13 @@ import { ResumenCostos } from "./cierre/ResumenCostos";
 import { SeccionCobro } from "./cierre/SeccionCobro";
 import { SeccionEntrega } from "./cierre/SeccionEntrega";
 import { SeccionFirma } from "./cierre/SeccionFirma";
-import { BarraCierre, PuntoQueFalta } from "./cierre/BarraCierre";
+import { BarraCierre, FaltaEnFirma, PuntoQueFalta } from "./cierre/BarraCierre";
+import {
+  IR_AL_SUBPASO,
+  recordarSubPasoDelCierre,
+  tomarSubPasoAlVolver,
+  type SubPasoDelCierre,
+} from "@/lib/resolver-alarma";
 import { InterruptorTodasLasFamilias } from "./cierre/InterruptorTodasLasFamilias";
 import "./cierre/cierre-tela.css";
 
@@ -112,7 +118,13 @@ export function Paso4Cerrar({
   const [verObs, setVerObs] = useState(false);
   /* EL CIERRE EN SUB-PASOS, una pregunta por pantalla. Solo cambia qué se
    * enseña: el store, las reglas y los montos son los mismos de siempre. */
-  const [paso, setPaso] = useState<PasoCierre>("pedido");
+  /* Al volver de resolver una alarma se abre en el sub-paso desde donde se
+   * tocó (`resolver-alarma.ts`), no otra vez en «pedido». */
+  const [paso, setPaso] = useState<PasoCierre>(() => tomarSubPasoAlVolver() ?? "pedido");
+  useEffect(() => {
+    recordarSubPasoDelCierre(paso);
+  }, [paso]);
+  useEffect(() => () => recordarSubPasoDelCierre(null), []);
   const [direccion, setDireccion] = useState<"adelante" | "atras">("adelante");
   /* La cotizacion es un pedido SIN COMPROMISO: no pide anticipo ni fecha, y
    * puede ir a nombre de un prospecto. En mostrador mucha gente entra solo a
@@ -454,6 +466,14 @@ export function Paso4Cerrar({
     setDireccion(destino < iPaso ? "atras" : "adelante");
     setPaso(id);
   };
+  /* La campana, con el cierre abierto, salta al sub-paso que resuelve. */
+  const irVivo = useRef(ir);
+  irVivo.current = ir;
+  useEffect(() => {
+    const oir = (e: Event) => irVivo.current((e as CustomEvent<SubPasoDelCierre>).detail);
+    window.addEventListener(IR_AL_SUBPASO, oir);
+    return () => window.removeEventListener(IR_AL_SUBPASO, oir);
+  }, []);
 
   /* Atrás del header: dentro del cierre, primero regresa de sub-paso. */
   useNivelAtras({
@@ -606,6 +626,7 @@ export function Paso4Cerrar({
            * pasa al cobro para no perderse. */}
           {vivo.id === "firma" && (
             <div className="cierre-tela__cuerpo cierre-tela__lista">
+              <FaltaEnFirma impedimentos={impedimentos} />
               <SeccionFirma evidenciaFirma={evidenciaFirma} />
             </div>
           )}
