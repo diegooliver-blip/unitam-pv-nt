@@ -847,4 +847,3 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
      `cierre/DatosDelAltaEnElCierre.tsx`, `cierre/TelasDeMuestra.tsx`). La descripción por
      omisión (nombre del cliente en mayúsculas) se sigue guardando en `Eleccion.descripcion` sin
      recuadro (`Editor.tsx`). «Agregar otro logotipo · Logo N de 3» se queda en 4.1, solo.
->>>>>>> worktree-agent-a7f27e25b6ed3a010
