@@ -458,6 +458,10 @@ export function Editor({
    * `Logo` de esa posición que quite su arte (`quitarElArte`); «Eliminar» espera
    * la confirmación que nombra el logotipo, la prenda y la posición. */
   const [reemplazo, setReemplazo] = useState<{ clave: string; n: number } | null>(null);
+  /** La llave del `Logo` sigue al logotipo cuando el estudio le cambia el lugar
+   *  (`onMoverLugar`): sin esto el estudio se desmontaba al elegir el lugar y
+   *  la pantalla regresaba sola al 4.1 («elegir el lugar no avanza solo»). */
+  const [llaveDelLogo, setLlaveDelLogo] = useState<Record<string, string>>({});
   const [porQuitar, setPorQuitar] = useState<{
     texto: string;
     nombre: string;
@@ -1854,7 +1858,9 @@ export function Editor({
                         /* Un `Logo` por posición: con varios logotipos en la
                          * prenda, su estado interno (camino automático, mapa
                          * leído) no se cruza de uno a otro. */
-                        key={`${renglon.sku}:${enfocada}`}
+                        key={
+                          llaveDelLogo[`${renglon.sku}:${enfocada}`] ?? `${renglon.sku}:${enfocada}`
+                        }
                         pedirReemplazo={reemplazo?.clave === enfocada ? reemplazo.n : 0}
                         onReemplazoAtendido={() => setReemplazo(null)}
                         el={el}
@@ -1908,6 +1914,11 @@ export function Editor({
                           quitarPosicion(partida.id, renglon.sku, enfocada);
                           moverDecisiones(partida.id, enfocada, hacia);
                           const desde = enfocada;
+                          setLlaveDelLogo((m) => ({
+                            ...m,
+                            [`${renglon.sku}:${hacia}`]:
+                              m[`${renglon.sku}:${desde}`] ?? `${renglon.sku}:${desde}`,
+                          }));
                           setMapas((p) => ({ ...p, [hacia]: p[desde] ?? null }));
                           setFondos((p) => ({ ...p, [hacia]: p[desde] ?? null }));
                           setEnfocada(hacia);
