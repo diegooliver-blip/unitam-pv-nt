@@ -14,6 +14,7 @@ export function BordadoCompuesto({
   renglon,
   escala = 1,
   mini = false,
+  completa = false,
   ajustar = (p) => p,
   realista,
 }: {
@@ -23,6 +24,9 @@ export function BordadoCompuesto({
   escala?: number;
   /** Miniatura de la tira de vistas: sin marco propio ni letrero. */
   mini?: boolean;
+  /** Foto completa (caja 2:3, la de la foto): sin recortar la bastilla. Los
+   *  bordados siguen en % de la caja 3:4, la franja central de ésta. */
+  completa?: boolean;
   /** La posición con el máximo de la talla que se está viendo. */
   ajustar?: (p: PosicionPrevia) => PosicionPrevia;
   /** Bordado realista (punto 10, 2026-10-14): puntada, brillo según la luz y
@@ -45,7 +49,7 @@ export function BordadoCompuesto({
   return (
     <div
       data-bordados={enEstaVista.length}
-      className={`relative aspect-[3/4] w-full overflow-hidden bg-secondary ${
+      className={`relative ${completa ? "aspect-[2/3]" : "aspect-[3/4]"} w-full overflow-hidden bg-secondary ${
         mini ? "" : "reveal-y rounded-xl border border-border"
       }`}
     >
@@ -59,7 +63,7 @@ export function BordadoCompuesto({
           loading="lazy"
           decoding="async"
           width={600}
-          height={800}
+          height={completa ? 900 : 800}
           className="absolute inset-0 size-full object-cover"
         />
       ) : (
@@ -68,94 +72,96 @@ export function BordadoCompuesto({
         </div>
       )}
 
-      {enEstaVista.map((pos) => {
-        const e = renglon.elecciones[pos.clave]!;
-        const arte =
-          e.modo === "imagen" && e.logo
-            ? e.arteDelCliente
-              ? e.logoNombre.startsWith("data:")
-                ? e.logoNombre
-                : null
-              : urlArteLogo(e.logo)
-            : null;
-        /* EL TEXTO NO SE MIDE COMO UN LOGOTIPO. Un logotipo ocupa el ancho
-         * de su tamaño —chico, mediano, grande—; un texto ocupa lo que midan
-         * sus letras. `anchoTextoPct` hace la regla de tres contra la medida
-         * real de la posición; devuelve `null` en las posiciones sin medida
-         * capturada, y ahí se cae al ancho de la posición y se declara. */
-        const anchoTexto = e.modo === "texto" ? anchoTextoPct(pos, e.texto, vistaMostrada) : null;
-        return (
-          <div
-            key={pos.clave}
-            data-testid={mini ? "bordado-en-miniatura" : undefined}
-            data-posicion={pos.nombre}
-            className="pointer-events-none absolute"
-            data-giro={encuadreEnVista(pos, vistaMostrada).giroGrados || undefined}
-            style={{
-              left: `${encuadreEnVista(pos, vistaMostrada).xPct}%`,
-              top: `${encuadreEnVista(pos, vistaMostrada).yPct}%`,
-              width: `${(anchoTexto ?? anchoDelBordadoPct(pos, e, vistaMostrada)) * escala}%`,
-              /* El pico del cuello va inclinado con su hoja. */
-              transform: `translate(-50%, -50%) rotate(${encuadreEnVista(pos, vistaMostrada).giroGrados}deg)`,
-            }}
-          >
-            <div className="relative">
-              {arte && realista && !realista.original ? (
-                <BordadoRealista
-                  src={arte}
-                  tecnica={tecnicaDelTipo(e.tipo)}
-                  luzGrados={realista.luz}
-                  resolucion={realista.resolucion ?? 480}
-                  {...(e.mapaHilos?.areas.length
-                    ? { paleta: e.mapaHilos.areas.map((a) => a.color) }
-                    : {})}
-                  alterno={<img src={arte} alt="" className="w-full" />}
-                />
-              ) : arte && realista?.original ? (
-                <img src={arte} alt="" className="w-full" data-testid="arte-original" />
-              ) : arte ? (
-                <img
-                  src={arte}
-                  alt=""
-                  onError={(ev) => {
-                    (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
-                  }}
-                  className="w-full"
-                  style={{
-                    // Relieve de puntada: sombra interior clara arriba y oscura
-                    // abajo, más saturación, como el hilo sobre la tela.
-                    filter:
-                      "saturate(1.25) contrast(1.08) drop-shadow(0 1px 0 rgba(255,255,255,0.55)) drop-shadow(0 -1px 0 rgba(0,0,0,0.35)) drop-shadow(0 2px 3px rgba(0,0,0,0.35))",
-                  }}
-                />
-              ) : e.modo === "texto" && e.texto.texto.trim() ? (
-                <TextoEnLaPrenda texto={e.texto} />
-              ) : (
-                /* Todavía sin arte: un punto, no un letrero. En la miniatura de
-                 * 60 px el «sin arte» se cortaba y ensuciaba la tira. */
-                <span
-                  aria-label="Sin arte todavía"
-                  className="mx-auto block aspect-square w-1/2 max-w-4 min-w-2 rounded-full border-2 border-white bg-[var(--primary)] shadow-[0_0_0_2px_rgba(0,0,0,0.15)]"
-                />
-              )}
+      <div className={completa ? "prenda-coordenadas" : "absolute inset-0"}>
+        {enEstaVista.map((pos) => {
+          const e = renglon.elecciones[pos.clave]!;
+          const arte =
+            e.modo === "imagen" && e.logo
+              ? e.arteDelCliente
+                ? e.logoNombre.startsWith("data:")
+                  ? e.logoNombre
+                  : null
+                : urlArteLogo(e.logo)
+              : null;
+          /* EL TEXTO NO SE MIDE COMO UN LOGOTIPO. Un logotipo ocupa el ancho
+           * de su tamaño —chico, mediano, grande—; un texto ocupa lo que midan
+           * sus letras. `anchoTextoPct` hace la regla de tres contra la medida
+           * real de la posición; devuelve `null` en las posiciones sin medida
+           * capturada, y ahí se cae al ancho de la posición y se declara. */
+          const anchoTexto = e.modo === "texto" ? anchoTextoPct(pos, e.texto, vistaMostrada) : null;
+          return (
+            <div
+              key={pos.clave}
+              data-testid={mini ? "bordado-en-miniatura" : undefined}
+              data-posicion={pos.nombre}
+              className="pointer-events-none absolute"
+              data-giro={encuadreEnVista(pos, vistaMostrada).giroGrados || undefined}
+              style={{
+                left: `${encuadreEnVista(pos, vistaMostrada).xPct}%`,
+                top: `${encuadreEnVista(pos, vistaMostrada).yPct}%`,
+                width: `${(anchoTexto ?? anchoDelBordadoPct(pos, e, vistaMostrada)) * escala}%`,
+                /* El pico del cuello va inclinado con su hoja. */
+                transform: `translate(-50%, -50%) rotate(${encuadreEnVista(pos, vistaMostrada).giroGrados}deg)`,
+              }}
+            >
+              <div className="relative">
+                {arte && realista && !realista.original ? (
+                  <BordadoRealista
+                    src={arte}
+                    tecnica={tecnicaDelTipo(e.tipo)}
+                    luzGrados={realista.luz}
+                    resolucion={realista.resolucion ?? 480}
+                    {...(e.mapaHilos?.areas.length
+                      ? { paleta: e.mapaHilos.areas.map((a) => a.color) }
+                      : {})}
+                    alterno={<img src={arte} alt="" className="w-full" />}
+                  />
+                ) : arte && realista?.original ? (
+                  <img src={arte} alt="" className="w-full" data-testid="arte-original" />
+                ) : arte ? (
+                  <img
+                    src={arte}
+                    alt=""
+                    onError={(ev) => {
+                      (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
+                    }}
+                    className="w-full"
+                    style={{
+                      // Relieve de puntada: sombra interior clara arriba y oscura
+                      // abajo, más saturación, como el hilo sobre la tela.
+                      filter:
+                        "saturate(1.25) contrast(1.08) drop-shadow(0 1px 0 rgba(255,255,255,0.55)) drop-shadow(0 -1px 0 rgba(0,0,0,0.35)) drop-shadow(0 2px 3px rgba(0,0,0,0.35))",
+                    }}
+                  />
+                ) : e.modo === "texto" && e.texto.texto.trim() ? (
+                  <TextoEnLaPrenda texto={e.texto} />
+                ) : (
+                  /* Todavía sin arte: un punto, no un letrero. En la miniatura de
+                   * 60 px el «sin arte» se cortaba y ensuciaba la tira. */
+                  <span
+                    aria-label="Sin arte todavía"
+                    className="mx-auto block aspect-square w-1/2 max-w-4 min-w-2 rounded-full border-2 border-white bg-[var(--primary)] shadow-[0_0_0_2px_rgba(0,0,0,0.15)]"
+                  />
+                )}
 
-              {/* Trama de puntada sobre el arte (no con el bordado realista,
-               * que ya trae su puntada). */}
-              {arte && !realista && (
-                <span
-                  aria-hidden
-                  className="absolute inset-0 mix-blend-overlay opacity-40"
-                  style={{
-                    backgroundImage:
-                      "repeating-linear-gradient(52deg, rgba(255,255,255,0.55) 0 1px, rgba(0,0,0,0.35) 1px 2px)",
-                    backgroundSize: "3px 3px",
-                  }}
-                />
-              )}
+                {/* Trama de puntada sobre el arte (no con el bordado realista,
+                 * que ya trae su puntada). */}
+                {arte && !realista && (
+                  <span
+                    aria-hidden
+                    className="absolute inset-0 mix-blend-overlay opacity-40"
+                    style={{
+                      backgroundImage:
+                        "repeating-linear-gradient(52deg, rgba(255,255,255,0.55) 0 1px, rgba(0,0,0,0.35) 1px 2px)",
+                      backgroundSize: "3px 3px",
+                    }}
+                  />
+                )}
+              </div>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
 
       {enEstaVista.length === 0 && !mini && (
         <span className="absolute right-2 bottom-2 rounded-full bg-navy/70 px-2 py-0.5 text-[11px] font-bold text-white">

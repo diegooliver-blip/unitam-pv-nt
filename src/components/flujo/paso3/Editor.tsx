@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   BadgeCheck,
+  Check,
   Image as IconoImagen,
   ImageOff,
   Maximize2,
@@ -113,6 +114,10 @@ import { cargoEnLaPosicion } from "@/lib/digitalizacion";
 
 /** Cuánto se acerca la prenda a una parte chica (cuello). */
 const LENTE = 2.1;
+/** La caja 3:4 de las coordenadas dentro de la caja 2:3 de la foto: su borde
+ *  de arriba y su alto, en % del alto de la 2:3 (1/12 ÷ 1.5 y 4/3 ÷ 1.5). */
+const FRANJA_ARRIBA = 100 / 18;
+const FRANJA_ALTO = 800 / 9;
 
 /** UscLogotipoEdit.cs:844 · «Ya existe un elemento en la posición …». */
 const MOTIVO_OCUPADA = "Ya hay un bordado en esta posición de la prenda: el ERP no la repite.";
@@ -612,6 +617,18 @@ export function Editor({
   const [provisional, setProvisional] = useState<string | null>(null);
   /** El logotipo tocado en 4.2 (su huella), para asignarlo a una posición. */
   const [logoSel, setLogoSel] = useState<string | null>(null);
+  /* Lo que se pinta en la prenda: sin el cajón provisional del 4.1 (ver
+   * `clavesElegidas`). Un logotipo «sin posición» no está en ningún lugar. */
+  const enLaPrenda = enEstaVista.filter((p) => p.clave !== provisional);
+  const renglonEnLaPrenda =
+    renglon && provisional && renglon.elecciones[provisional]
+      ? {
+          ...renglon,
+          elecciones: Object.fromEntries(
+            Object.entries(renglon.elecciones).filter(([c]) => c !== provisional),
+          ),
+        }
+      : renglon;
   useEffect(() => {
     if (!renglon || marcadas.length > 0) return;
     setEleccion(partida.id, renglon.sku, enfocada, { ...ELECCION_INICIAL });
@@ -766,11 +783,21 @@ export function Editor({
     p.nombre === "Espalda" && clavesDeEspalda.length > 0
       ? { ...p, claves: [...new Set([...p.claves, ...clavesDeEspalda])] }
       : p;
+  /* EL CAJÓN DEL 4.1 NO ES UNA POSICIÓN ELEGIDA (2026-10-15). `Logo` guarda el
+   * arte en la primera posición del ERP mientras nadie diga dónde va
+   * (`provisional`). En 4.2 esa posición no se ve encendida, no se pinta en la
+   * prenda ni ocupa lugar: el logotipo dice «Sin posición» y eso es lo que se
+   * ve. */
+  const clavesElegidas = Object.keys(renglon.elecciones).filter((c) => c !== provisional);
+  const encendidaElegida = (p: PosicionDelMapa) => {
+    const k = claveEncendida(p, renglon.elecciones);
+    return k && k !== provisional ? k : undefined;
+  };
   /** Por qué una parte APAGADA no se puede encender, o `null`. */
   const bloqueoDeParte = (p: PosicionDelMapa): { chip: string; motivo: string } | null => {
     if (renglon.recorte && posicionEnZonaDeCorte(p.clave))
       return { chip: "se recorta", motivo: AVISO_CORTE_EN_POSICION };
-    if (p.clave && yaOcupada(Object.keys(renglon.elecciones), p.clave))
+    if (p.clave && yaOcupada(clavesElegidas, p.clave))
       return { chip: "ya ocupada", motivo: MOTIVO_OCUPADA };
     return null;
   };
@@ -1086,6 +1113,8 @@ export function Editor({
   /* ¿Se acerca la cámara? Solo con una parte de cuello ENCENDIDA y enfocada,
    * y en la vista de frente, que es donde están sus coordenadas. */
   const acercar = Boolean(el) && pos.acercar && vistaMostrada === pos.vista;
+  /** De la caja 3:4 de las coordenadas a la caja 2:3 de la foto completa. */
+  const yEnLaCaja = (y: number) => FRANJA_ARRIBA + (y * FRANJA_ALTO) / 100;
   /** Lleva el punto (x, y)% hacia el centro de la foto y acerca, sin dejar
    *  ver el borde de la foto: el desplazamiento se topa en los bordes. */
   const lenteHacia = (x: number, y: number) => {
@@ -1094,7 +1123,7 @@ export function Editor({
   };
   /* Con los dos lados del cuello encendidos la lente se centra ENTRE ellos:
    * centrada en uno, el otro quedaba fuera de la foto. */
-  const conLente = enEstaVista.filter((p) => p.acercar);
+  const conLente = enLaPrenda.filter((p) => p.acercar);
   const centroX =
     conLente.length > 1 ? conLente.reduce((a, p) => a + p.xPct, 0) / conLente.length : pos.xPct;
 
@@ -1182,64 +1211,6 @@ export function Editor({
                 ¿Dónde va el bordado?
                 <OrigenDelErp origen={delErp.origen} />
               </h3>
-              {/* LOS LOGOTIPOS ELEGIDOS, A LA MANO (Diego, 2026-10-15): se toca
-               * uno y luego la posición: «tal logotipo, en tal posición». Con
-               * uno solo, va tocado de entrada (no es uno de los 6 toques). */}
-              {logotipos.length > 0 && (
-                <div
-                  className="sticky top-0 z-10 mt-2 flex flex-wrap gap-2 rounded-2xl border border-border bg-card p-2 shadow-[var(--shadow-soft)]"
-                  role="radiogroup"
-                  aria-label="Logotipos para asignar"
-                  data-testid="logotipos-para-asignar"
-                >
-                  {logotipos.map((g) => {
-                    const sel = logoActivo?.huella === g.huella;
-                    const sinPos =
-                      provisional !== null && g.posiciones.some((x) => x.clave === provisional);
-                    return (
-                      <button
-                        key={g.huella}
-                        type="button"
-                        role="radio"
-                        aria-checked={sel}
-                        onClick={() => setLogoSel(g.huella)}
-                        data-testid="logotipo-para-asignar"
-                        className={`press flex min-h-14 items-center gap-2 rounded-xl border-2 px-2.5 py-1.5 text-left ${
-                          sel ? "border-primary bg-brand-50" : "border-border bg-card"
-                        }`}
-                      >
-                        {/* La miniatura es el arte real (el mismo origen que
-                         * «Logotipos de este pedido»); sin imagen, sólo el nombre. */}
-                        {(() => {
-                          const src = g.e.arteDelCliente
-                            ? g.e.logoNombre.startsWith("data:")
-                              ? g.e.logoNombre
-                              : ""
-                            : urlArteLogo(g.e.logo);
-                          return src ? (
-                            <img
-                              src={src}
-                              alt=""
-                              data-testid="miniatura-logotipo-para-asignar"
-                              className="size-11 shrink-0 rounded-lg border border-border bg-white object-contain p-0.5"
-                            />
-                          ) : null;
-                        })()}
-                        <span className="min-w-0 text-[13px] leading-tight">
-                          <span className="block font-semibold text-foreground">
-                            {g.e.arteDelCliente ? "Arte del cliente" : g.e.logoNombre || g.e.logo}
-                          </span>
-                          <span className="block text-muted-foreground tabular-nums">
-                            {sinPos
-                              ? "Sin posición: toca dónde va"
-                              : g.posiciones.map((x) => x.nombre).join(" · ")}
-                          </span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
               {/* ── ESTA PRENDA NO TIENE POSICIONES PROPIAS ─────────────────────
                * Va pegado a las partes: es justo al elegir dónde va el bordado
                * cuando importa saber que el máximo no sale de esta prenda. */}
@@ -1272,11 +1243,11 @@ export function Editor({
                     (p) =>
                       masPartes ||
                       FILAS_PRINCIPALES.includes(p.nombre) ||
-                      claveEncendida(deLaFila(p), renglon.elecciones),
+                      encendidaElegida(deLaFila(p)),
                   )
                   .map((p0) => {
                     const p = deLaFila(p0);
-                    const k = claveEncendida(p, renglon.elecciones);
+                    const k = encendidaElegida(p);
                     const on = Boolean(k);
                     const foco = on && k === enfocada;
                     /* «TEXTO» (Diego, 2026-10-08; UscImagenPrendaPosicion.cs:297-310):
@@ -1480,8 +1451,7 @@ export function Editor({
                               {!abierta &&
                                 top.map((x) => {
                                   const ocupada =
-                                    x.clave !== k &&
-                                    yaOcupada(Object.keys(renglon.elecciones), x.clave);
+                                    x.clave !== k && yaOcupada(clavesElegidas, x.clave);
                                   return (
                                     <button
                                       key={x.clave}
@@ -1539,8 +1509,7 @@ export function Editor({
                                 </p>
                                 {r.posiciones.map((x) => {
                                   const ocupada =
-                                    x.clave !== k &&
-                                    yaOcupada(Object.keys(renglon.elecciones), x.clave);
+                                    x.clave !== k && yaOcupada(clavesElegidas, x.clave);
                                   return (
                                     <button
                                       key={x.clave}
@@ -1612,8 +1581,7 @@ export function Editor({
                                    * (PedidoItem.cs:1019-1031): la que ya ocupa otra
                                    * parte se ve, atenuada y con su motivo. */
                                   const ocupada =
-                                    x.clave !== k &&
-                                    yaOcupada(Object.keys(renglon.elecciones), x.clave);
+                                    x.clave !== k && yaOcupada(clavesElegidas, x.clave);
                                   return (
                                     <button
                                       key={x.clave}
@@ -2379,6 +2347,70 @@ export function Editor({
       {/* En «Logotipo» la prenda no se pinta: primero el arte y su ajuste;
        * la previsualización sobre la prenda es el sub-paso siguiente. */}
       <div className="estudio-prenda-grande" hidden={subpaso === "logotipo"}>
+        {/* LOS LOGOTIPOS ELEGIDOS, A LA MANO (Diego, 2026-10-15): flotan AL LADO de
+         * la prenda (columna pegada a su borde, `.estudio-logos-flotando`); se toca
+         * uno y luego la posición: «tal logotipo, en tal posición». Con
+         * uno solo, va tocado de entrada (no es uno de los 6 toques). */}
+        {seccion === "donde" && logotipos.length > 0 && (
+          <div
+            className="estudio-logos-flotando"
+            role="radiogroup"
+            aria-label="Logotipos para asignar"
+            data-testid="logotipos-para-asignar"
+          >
+            {logotipos.map((g) => {
+              const sel = logoActivo?.huella === g.huella;
+              const sinPos =
+                provisional !== null && g.posiciones.some((x) => x.clave === provisional);
+              return (
+                <button
+                  key={g.huella}
+                  type="button"
+                  role="radio"
+                  aria-checked={sel}
+                  onClick={() => setLogoSel(g.huella)}
+                  data-testid="logotipo-para-asignar"
+                  data-seleccionado={sel ? "si" : undefined}
+                  className="press estudio-logo-flotando"
+                >
+                  {/* La miniatura es el arte real (el mismo origen que
+                   * «Logotipos de este pedido»); sin imagen, sólo el nombre. */}
+                  {(() => {
+                    const src = g.e.arteDelCliente
+                      ? g.e.logoNombre.startsWith("data:")
+                        ? g.e.logoNombre
+                        : ""
+                      : urlArteLogo(g.e.logo);
+                    return src ? (
+                      <img
+                        src={src}
+                        alt=""
+                        data-testid="miniatura-logotipo-para-asignar"
+                        className="size-11 shrink-0 rounded-lg border border-border bg-white object-contain p-0.5"
+                      />
+                    ) : null;
+                  })()}
+                  <span className="min-w-0 text-[13px] leading-tight">
+                    <span className="block font-semibold text-foreground">
+                      {g.e.arteDelCliente ? "Arte del cliente" : g.e.logoNombre || g.e.logo}
+                    </span>
+                    <span className="block text-muted-foreground tabular-nums">
+                      {sinPos
+                        ? "Sin posición: toca dónde va"
+                        : g.posiciones.map((x) => x.nombre).join(" · ")}
+                    </span>
+                    {sel && (
+                      <span className="estudio-logo-flotando__elegido">
+                        <Check className="size-3.5" aria-hidden />
+                        Elegido: toca la posición
+                      </span>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
         <div
           /* EL ANCHO SALE DEL ALTO DE LA PANTALLA, no al revés.
            *
@@ -2391,9 +2423,14 @@ export function Editor({
           data-testid="prenda-activa"
           data-partida={partida.id}
           data-descripcion={partida.descripcion}
-          className="relative mx-auto w-full max-w-[min(560px,calc(44vh*0.75))] overflow-hidden rounded-3xl border border-border bg-secondary shadow-[var(--shadow-soft)]"
+          className="relative mx-auto w-full max-w-[min(560px,calc(44vh*2/3))] overflow-hidden rounded-3xl border border-border bg-secondary shadow-[var(--shadow-soft)]"
         >
-          <div className="relative aspect-[3/4] w-full">
+          {/* LA FOTO COMPLETA (2026-10-15). La caja es 2:3, la de la foto
+           * (800×1200): con 3:4 y `object-cover` se recortaba la bastilla.
+           * Las coordenadas de los bordados siguen en % de la caja 3:4 de
+           * siempre (`BordadoCompuesto`), que es la franja central de ésta
+           * (`.prenda-coordenadas`): el logotipo cae en el mismo punto. */}
+          <div className="relative aspect-[2/3] w-full">
             {/* LA LENTE · la foto y sus marcas se acercan JUNTAS al cuello
              * (v39, 6-G): en la foto completa el cuello mide un par de dedos y
              * un logotipo ahí no se distingue. Solo `transform`, sin reflujo;
@@ -2405,7 +2442,7 @@ export function Editor({
               className="prenda-lente absolute inset-0"
               data-acercada={acercar ? "si" : undefined}
               style={{
-                transform: acercar ? lenteHacia(centroX, pos.yPct) : undefined,
+                transform: acercar ? lenteHacia(centroX, yEnLaCaja(pos.yPct)) : undefined,
                 transformOrigin: "0 0",
                 ["--contra" as string]: acercar ? String(1 / LENTE) : "1",
               }}
@@ -2433,110 +2470,117 @@ export function Editor({
                 </div>
               )}
 
-              {/* Guías de centro y pecho con sub-líneas en cm: debajo de las
-               * marcas, sin toque; ver `GuiasDeLaPrenda.tsx`. */}
-              {foto && <GuiasDeLaPrenda />}
+              <div className="prenda-coordenadas">
+                {/* Guías de centro y pecho con sub-líneas en cm: debajo de las
+                 * marcas, sin toque; ver `GuiasDeLaPrenda.tsx`. */}
+                {foto && <GuiasDeLaPrenda />}
 
-              {/* CADA PARTE ENCENDIDA, EN SU LUGAR. Con arte, el arte a su
-               * medida; sin arte todavía, un punto que late (o la flecha «Logo
-               * aquí» en el cuello). Tocar una marca enfoca esa parte y su fila
-               * de la lista se ilumina: la prenda y la lista son el mismo mapa. */}
-              {enEstaVista.map((p) => {
-                const e = renglon.elecciones[p.clave]!;
-                const pt = enTalla(p);
-                const src = arteDeEleccion(e);
-                const conTexto = e.modo === "texto" && e.texto.texto.trim().length > 0;
-                const vacio = !src && !conTexto;
-                const foco = p.clave === enfocada;
+                {/* CADA PARTE ENCENDIDA, EN SU LUGAR. Con arte, el arte a su
+                 * medida; sin arte todavía, un punto que late (o la flecha «Logo
+                 * aquí» en el cuello). Tocar una marca enfoca esa parte y su fila
+                 * de la lista se ilumina: la prenda y la lista son el mismo mapa. */}
+                {enLaPrenda.map((p) => {
+                  const e = renglon.elecciones[p.clave]!;
+                  const pt = enTalla(p);
+                  const src = arteDeEleccion(e);
+                  const conTexto = e.modo === "texto" && e.texto.texto.trim().length > 0;
+                  const vacio = !src && !conTexto;
+                  const foco = p.clave === enfocada;
+                  const enc = encuadreEnVista(p, vistaMostrada);
+                  const ancho =
+                    (e.modo === "texto" ? anchoTextoPct(pt, e.texto, vistaMostrada) : null) ??
+                    anchoDelBordadoPct(pt, e, vistaMostrada);
+                  return (
+                    <button
+                      key={p.clave}
+                      type="button"
+                      onClick={() => enfocar(p.clave)}
+                      aria-label={`${p.nombre}: ${queLlevaDe(e)}`}
+                      data-testid={foco ? "posicion-enfocada-en-la-prenda" : "bordado-en-la-prenda"}
+                      data-posicion={p.nombre}
+                      data-enfocada={foco ? "si" : undefined}
+                      data-vacia={vacio ? "si" : undefined}
+                      className="prenda-marca"
+                      style={{
+                        left: `${enc.xPct}%`,
+                        top: `${enc.yPct}%`,
+                        /* El ancho es el del ARTE (en % de la caja 3:4); el botón
+                         * crece a 44×44 como blanco de toque sin estirar el dibujo
+                         * (`.prenda-marca` en styles-bordado.css). */
+                        ["--arte" as string]: vacio ? undefined : `${ancho}cqw`,
+                        /* El pico del cuello va inclinado: el bordado sigue la
+                         * hoja (ver CALIBRACIÓN DEL CUELLO en el mapa). */
+                        transform:
+                          vacio || !enc.giroGrados
+                            ? undefined
+                            : `translate(-50%, -50%) rotate(${enc.giroGrados}deg)`,
+                      }}
+                      data-giro={enc.giroGrados || undefined}
+                    >
+                      {vacio ? (
+                        <span className="prenda-marca__senal">
+                          <span className="prenda-marca__punto" />
+                          {p.marcador === "pin" && (
+                            /* Arriba de la prenda no hay lugar para el globo: ahí
+                             * apunta desde abajo, hacia arriba. */
+                            <span
+                              className="prenda-pin"
+                              data-abajo={enc.yPct < 30 ? "si" : undefined}
+                              aria-hidden
+                            >
+                              <span className="prenda-pin__flecha" />
+                              <span className="prenda-pin__globo">Logo aquí</span>
+                            </span>
+                          )}
+                        </span>
+                      ) : src ? (
+                        <img
+                          key={src}
+                          src={src}
+                          alt=""
+                          data-testid={foco ? "logo-sobre-la-prenda" : undefined}
+                          data-medida={
+                            e.arte?.anchoCm != null && e.arte.altoCm != null
+                              ? `${e.arte.anchoCm}x${e.arte.altoCm}`
+                              : ""
+                          }
+                          onError={(ev) => {
+                            (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
+                          }}
+                          className="pop-in w-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
+                        />
+                      ) : (
+                        <TextoEnLaPrenda texto={e.texto} relieve="fuerte" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="prenda-coordenadas">
+              {libresEnEstaVista.map((p) => {
                 const enc = encuadreEnVista(p, vistaMostrada);
-                const ancho =
-                  (e.modo === "texto" ? anchoTextoPct(pt, e.texto, vistaMostrada) : null) ??
-                  anchoDelBordadoPct(pt, e, vistaMostrada);
                 return (
                   <button
-                    key={p.clave}
+                    key={`libre-${p.nombre}`}
                     type="button"
-                    onClick={() => enfocar(p.clave)}
-                    aria-label={`${p.nombre}: ${queLlevaDe(e)}`}
-                    data-testid={foco ? "posicion-enfocada-en-la-prenda" : "bordado-en-la-prenda"}
-                    data-posicion={p.nombre}
-                    data-enfocada={foco ? "si" : undefined}
-                    data-vacia={vacio ? "si" : undefined}
-                    className="prenda-marca"
-                    style={{
-                      left: `${enc.xPct}%`,
-                      top: `${enc.yPct}%`,
-                      width: vacio ? undefined : `${ancho}%`,
-                      /* El pico del cuello va inclinado: el bordado sigue la
-                       * hoja (ver CALIBRACIÓN DEL CUELLO en el mapa). */
-                      transform:
-                        vacio || !enc.giroGrados
-                          ? undefined
-                          : `translate(-50%, -50%) rotate(${enc.giroGrados}deg)`,
+                    onClick={() => {
+                      setAMano(null);
+                      setSeccion("donde");
                     }}
-                    data-giro={enc.giroGrados || undefined}
+                    aria-label={`${p.nombre}: libre. Ir a «Dónde va» para encenderla`}
+                    title={`${p.nombre} · libre`}
+                    data-testid="posicion-libre-en-la-prenda"
+                    data-posicion={p.nombre}
+                    className="prenda-libre"
+                    style={{ left: `${enc.xPct}%`, top: `${enc.yPct}%` }}
                   >
-                    {vacio ? (
-                      <span className="prenda-marca__senal">
-                        <span className="prenda-marca__punto" />
-                        {p.marcador === "pin" && (
-                          /* Arriba de la prenda no hay lugar para el globo: ahí
-                           * apunta desde abajo, hacia arriba. */
-                          <span
-                            className="prenda-pin"
-                            data-abajo={enc.yPct < 30 ? "si" : undefined}
-                            aria-hidden
-                          >
-                            <span className="prenda-pin__flecha" />
-                            <span className="prenda-pin__globo">Logo aquí</span>
-                          </span>
-                        )}
-                      </span>
-                    ) : src ? (
-                      <img
-                        key={src}
-                        src={src}
-                        alt=""
-                        data-testid={foco ? "logo-sobre-la-prenda" : undefined}
-                        data-medida={
-                          e.arte?.anchoCm != null && e.arte.altoCm != null
-                            ? `${e.arte.anchoCm}x${e.arte.altoCm}`
-                            : ""
-                        }
-                        onError={(ev) => {
-                          (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
-                        }}
-                        className="pop-in w-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
-                      />
-                    ) : (
-                      <TextoEnLaPrenda texto={e.texto} relieve="fuerte" />
-                    )}
+                    <span className="prenda-libre__punto" aria-hidden />
                   </button>
                 );
               })}
             </div>
-
-            {libresEnEstaVista.map((p) => {
-              const enc = encuadreEnVista(p, vistaMostrada);
-              return (
-                <button
-                  key={`libre-${p.nombre}`}
-                  type="button"
-                  onClick={() => {
-                    setAMano(null);
-                    setSeccion("donde");
-                  }}
-                  aria-label={`${p.nombre}: libre. Ir a «Dónde va» para encenderla`}
-                  title={`${p.nombre} · libre`}
-                  data-testid="posicion-libre-en-la-prenda"
-                  data-posicion={p.nombre}
-                  className="prenda-libre"
-                  style={{ left: `${enc.xPct}%`, top: `${enc.yPct}%` }}
-                >
-                  <span className="prenda-libre__punto" aria-hidden />
-                </button>
-              );
-            })}
 
             {/* LA ETIQUETA DICE LO QUE SE VE EN ESTA VISTA. Decía siempre la
              * posición enfocada, así que en la espalda seguía diciendo «pecho
@@ -2544,20 +2588,20 @@ export function Editor({
              * tamaño y la medida de cada uno. */}
             <div className="absolute top-2.5 left-2.5 flex max-w-[calc(100%-4.5rem)] flex-col items-start gap-1">
               <span
-                key={`${renglon.talla}-${vistaMostrada}-${enEstaVista.map((p) => p.clave).join()}`}
+                key={`${renglon.talla}-${vistaMostrada}-${enLaPrenda.map((p) => p.clave).join()}`}
                 data-testid="etiqueta-de-la-vista"
                 className="animate-fade rounded-full bg-navy/85 px-2.5 py-1 text-[11px] font-bold text-white"
               >
                 {renglon.talla} ·{" "}
                 {marcadas.length === 0
                   ? pos.nombre
-                  : enEstaVista.length > 0
-                    ? enEstaVista.map((p) => p.nombre).join(" · ")
+                  : enLaPrenda.length > 0
+                    ? enLaPrenda.map((p) => p.nombre).join(" · ")
                     : `${vistaMostrada} · sin bordado`}
               </span>
-              {enEstaVista.length > 0 && !acercar && (
+              {enLaPrenda.length > 0 && !acercar && (
                 <ul data-testid="datos-de-la-vista" className="flex flex-col items-start gap-1">
-                  {enEstaVista.map((p) => {
+                  {enLaPrenda.map((p) => {
                     const e = renglon.elecciones[p.clave]!;
                     return (
                       <li
@@ -2607,13 +2651,14 @@ export function Editor({
                   {/* LA MINIATURA TAMBIÉN VA BORDADA: cada vista con los
                    * bordados que le tocan, a su medida. Era la foto lisa. */}
                   <span
-                    className="block h-20 w-15"
+                    className="block h-[84px] w-14"
                     data-testid={`miniatura-${nombre.replace(/\s+/g, "-")}`}
                   >
                     <BordadoCompuesto
+                      completa
                       foto={foto}
                       vista={nombre}
-                      renglon={renglon}
+                      renglon={renglonEnLaPrenda!}
                       mini
                       ajustar={enTalla}
                     />
@@ -2625,10 +2670,10 @@ export function Editor({
           </div>
         )}
         <p className="mt-2 text-center text-[11px] leading-snug text-muted-foreground">
-          {el && !seVeDesdeAqui && enEstaVista.length > 0 ? (
+          {el && !seVeDesdeAqui && enLaPrenda.length > 0 ? (
             <>
-              Desde {vistaMostrada.toLowerCase()} se ve{enEstaVista.length > 1 ? "n" : ""}{" "}
-              {enEstaVista.map((p) => p.nombre.toLowerCase()).join(" y ")}. El de{" "}
+              Desde {vistaMostrada.toLowerCase()} se ve{enLaPrenda.length > 1 ? "n" : ""}{" "}
+              {enLaPrenda.map((p) => p.nombre.toLowerCase()).join(" y ")}. El de{" "}
               {pos.nombre.toLowerCase()} sigue puesto.
             </>
           ) : el && !seVeDesdeAqui ? (
@@ -2658,14 +2703,12 @@ export function Editor({
            * la MISMA composición que las miniaturas y las 4 vistas
            * (`BordadoCompuesto`, caja 3:4 y coordenadas en %), así que cada
            * logotipo cae donde en la vista normal, a su proporción. */}
-          <span
-            className="pop-in block w-[min(92vw,calc(88vh*0.75))]"
-            data-testid="prenda-ampliada"
-          >
+          <span className="pop-in block w-[min(92vw,calc(88vh*2/3))]" data-testid="prenda-ampliada">
             <BordadoCompuesto
+              completa
               foto={foto}
               vista={vistaMostrada}
-              renglon={renglon}
+              renglon={renglonEnLaPrenda!}
               ajustar={enTalla}
             />
           </span>

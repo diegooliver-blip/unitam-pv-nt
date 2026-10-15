@@ -896,7 +896,8 @@
     /* En «Tamaño en la prenda» arranca a la altura del panel (Editor mide
      * --tope-prenda; Diego 2026-10-07). */
     margin-top: var(--tope-prenda, 0);
-    width: min(calc(56vh * 0.75), 40vw);
+    /* Caja 2:3 (foto completa, 2026-10-15); el alto sale de --alto-prenda. */
+    width: min(calc(var(--alto-prenda, 56vh) * 2 / 3), 34vw);
   }
   .estudio-editor[data-con-prenda="si"] .estudio-prenda-grande [data-testid="prenda-activa"] {
     max-width: 100%;
@@ -1180,25 +1181,24 @@
  * logotipo al triple y lo tiraba sobre la tapeta y los botones. El blanco de
  * toque se conserva con un pseudo-elemento invisible alrededor. */
 .prenda-marca:not([data-vacia]) {
+  /* 2026-10-15: el BOTÓN mide al menos 44×44 (antes 44×13 en «Dónde va»); el
+   * dibujo sigue midiendo `--arte` (el ancho del bordado, en cqw de la caja
+   * de coordenadas) y va centrado dentro. */
+  width: max(var(--arte, 0px), 44px);
   min-width: 0;
-  min-height: 0;
+  min-height: 44px;
 }
-.prenda-marca:not([data-vacia])::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: max(100%, 44px);
-  height: max(100%, 44px);
-  transform: translate(-50%, -50%);
+.prenda-marca:not([data-vacia]) > * {
+  width: var(--arte, 100%);
+  max-width: none;
+  border-radius: 6px;
 }
 .prenda-marca:focus-visible {
   outline: 3px solid var(--tela-azure);
   outline-offset: 2px;
   border-radius: 10px;
 }
-.prenda-marca[data-enfocada]:not([data-vacia]) {
-  border-radius: 6px;
+.prenda-marca[data-enfocada]:not([data-vacia]) > * {
   box-shadow:
     0 0 0 2px rgba(255, 255, 255, 0.9),
     0 0 0 4px var(--success);
@@ -1821,7 +1821,7 @@
     margin-top: var(--tope-prenda, 0);
   }
   .estudio-editor[data-subpaso="tamano"] .estudio-prenda-grande [data-testid="prenda-activa"] {
-    max-width: min(100%, calc(70vh * 0.75));
+    max-width: min(100%, calc(var(--alto-prenda, 56vh) * 2 / 3));
   }
   .estudio-editor[data-subpaso="tamano"] [data-testid="paso-4"] .estudio-pregunta__texto {
     font-size: clamp(1.4rem, 1rem + 1vw, 1.85rem);
@@ -1911,11 +1911,13 @@
 
 /* 5b · Al cambiar el tamaño, el logotipo crece o se encoge suave sobre la
  * prenda (2026-10-14). Sólo el ancho; sin movimiento si se pidió menos. */
-.estudio-editor[data-subpaso="tamano"] .prenda-marca:not([data-vacia]) {
+.estudio-editor[data-subpaso="tamano"] .prenda-marca:not([data-vacia]),
+.estudio-editor[data-subpaso="tamano"] .prenda-marca:not([data-vacia]) > * {
   transition: width 280ms var(--tela-ease);
 }
 @media (prefers-reduced-motion: reduce) {
-  .estudio-editor[data-subpaso="tamano"] .prenda-marca:not([data-vacia]) {
+  .estudio-editor[data-subpaso="tamano"] .prenda-marca:not([data-vacia]),
+  .estudio-editor[data-subpaso="tamano"] .prenda-marca:not([data-vacia]) > * {
     transition: none;
   }
 }
@@ -1942,4 +1944,108 @@
 .prenda-libre:hover .prenda-libre__punto,
 .prenda-libre:focus-visible .prenda-libre__punto {
   transform: scale(1.4);
+}
+
+/* ═══ 2026-10-15 · Foto completa, logos al lado de la prenda, más ancho ═══
+ *
+ * LA CAJA DE COORDENADAS. La foto va en su caja 2:3 (800×1200), completa; los
+ * bordados siguen en % de la caja 3:4 de siempre, que es su franja central
+ * (arriba 1/18 = 5.56 %, alto 8/9 = 88.9 %). `container-type` da los `cqw`
+ * con que se mide el ancho del arte (`--arte`). */
+.prenda-coordenadas {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% / 18);
+  height: calc(800% / 9);
+  container-type: inline-size;
+  pointer-events: none;
+}
+.prenda-coordenadas > button {
+  pointer-events: auto;
+}
+
+/* LOS LOGOTIPOS FLOTAN AL LADO DE LA PRENDA (Diego, 2026-10-15): columna de
+ * tarjetas pegada a su borde izquierdo, siempre a la vista en «Dónde va». Se
+ * toca uno y luego la posición. */
+.estudio-logos-flotando {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.estudio-logo-flotando {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 56px;
+  padding: 8px;
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  text-align: center;
+  box-shadow: var(--shadow-soft);
+}
+.estudio-logo-flotando > img {
+  width: 72px;
+  height: 72px;
+}
+.estudio-logo-flotando[data-seleccionado] {
+  border-color: var(--primary);
+  background: var(--brand-50, var(--card));
+  box-shadow:
+    0 0 0 3px color-mix(in oklab, var(--primary) 30%, transparent),
+    var(--shadow-soft);
+}
+.estudio-logo-flotando__elegido {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 11px;
+  font-weight: 700;
+}
+.estudio-prenda-grande .estudio-logos-flotando {
+  margin-bottom: 12px;
+}
+@media (min-width: 768px) {
+  .estudio-editor[data-seccion="donde"] .estudio-prenda-grande:has(.estudio-logos-flotando) {
+    display: grid;
+    grid-template-columns: 168px minmax(0, 1fr);
+    column-gap: 12px;
+    align-items: start;
+    width: calc(min(calc(var(--alto-prenda) * 2 / 3), 34vw) + 180px);
+  }
+  .estudio-editor[data-seccion="donde"] .estudio-prenda-grande:has(.estudio-logos-flotando) > * {
+    grid-column: 2;
+  }
+  .estudio-editor[data-seccion="donde"]
+    .estudio-prenda-grande:has(.estudio-logos-flotando)
+    > .estudio-logos-flotando {
+    grid-column: 1;
+    grid-row: 1 / span 4;
+    position: sticky;
+    top: 0;
+    margin: 0;
+  }
+}
+
+/* EL ESTUDIO USA EL ANCHO (2026-10-15): a 1920 eran ~1150 px centrados. */
+.estudio-editor-y-acciones {
+  --alto-prenda: 56vh;
+}
+@media (min-width: 1440px) {
+  .estudio-editor-y-acciones.max-w-6xl {
+    max-width: min(1760px, 100%);
+  }
+}
+@media (min-width: 1440px) and (min-height: 900px) {
+  /* Alto de la prenda: lo que queda bajo la cabecera, la tira de sub-pasos y
+   * la barra de acciones, para que quepa entera sin desplazar (1080 → 630). */
+  .estudio-editor-y-acciones {
+    --alto-prenda: min(64vh, calc(100vh - 450px));
+  }
 }
