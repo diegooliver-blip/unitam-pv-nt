@@ -52,6 +52,19 @@ export const CENSO: readonly DatoDeNegocio[] = [
       "Pantalón y mandil sin foto propia en public/prendas/: no se pueden calibrar por la imagen",
   },
   {
+    /* Mismo dato de presentación: familia hospital y regla única de mangas. */
+    dato: "Calibración visual del dibujo por familia (hospital: bata y juego quirúrgico; mangas y puños)",
+    donde: "src/lib/calibracion-de-dibujo.ts",
+    estado: "REAL",
+    fuente:
+      "Medida sobre public/prendas/JQHSCBAB5510C y JQCSDCPB5546D (frente, espalda, lados), " +
+      "laterales CHISCAZI6510U/OVISMLCA6810C/FICSAIRB55M2U, 2026-10-15 · " +
+      "no viene del ERP · evals/datos/reglas-calibracion-por-familia.ts",
+    bloquea:
+      "Hospital sin calibrar: pantalón del juego (sin foto), puños de la bata médica (bata blanca), " +
+      "regiones 31, 162, 200, 668, 379–381, 812, 813, 854, 855 (claves que dicen sitios distintos)",
+  },
+  {
     dato: "Catálogo de prendas",
     donde: "src/lib/datos-reales.ts",
     estado: "REAL",

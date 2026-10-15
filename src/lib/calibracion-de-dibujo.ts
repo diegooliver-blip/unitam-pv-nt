@@ -1,4 +1,5 @@
 import { PRENDAS } from "@/lib/catalogo-oficial";
+import { fotoDe } from "@/lib/fotos";
 import { normalizarClase } from "@/lib/erp/familia";
 import { genericoDeSku, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import type { PosicionDelMapa, VistaDeLaPrenda } from "@/lib/mapa-de-posiciones";
@@ -34,9 +35,12 @@ import type { PosicionPrevia } from "@/lib/bordado";
  *    recorre sola. Sin entrada, la familia se dibuja como hasta hoy (camisa).
  *
  * Calibradas: PT_GORRA, PT_CAMISA, PT_BLUSA, PT_BATA, PT_CHAMARR, PT_OVEROL,
- * PT_ACCESOR (chaleco), PT_RESTAUR (filipina) y PT_PLAYERA (sólo región 18). Filipina no es clase
- * propia del catálogo (vive en PT_RESTAUR). Pendientes: pantalón y mandil (sin foto),
- * PT_HOSPITA (bata y juego quirúrgico).
+ * PT_ACCESOR (chaleco), PT_RESTAUR (filipina), PT_HOSPITA (bata de hospital y juego
+ * quirúrgico) y PT_PLAYERA (sólo región 18). Filipina no es clase
+ * propia del catálogo (vive en PT_RESTAUR). Pendientes: pantalón y mandil (sin foto).
+ *
+ * MANGAS Y PUÑOS: el punto base es el del frente; `lateral` el de la foto
+ * lateral. `puntoCalibrado` elige por modelo (regla única, ver `enSuVista`).
  */
 
 export type PuntoCalibrado = {
@@ -46,7 +50,23 @@ export type PuntoCalibrado = {
   anchoMaxPct: number;
   /** Qué parte de la prenda es, como la lee mostrador. */
   zona: string;
+  /** REGLA ÚNICA DE MANGAS Y PUÑOS (2026-10-15): el punto base es el del
+   *  FRENTE, donde se midió la manga que cuelga a los lados. Si el modelo
+   *  tiene foto lateral (la manga se ve de frente) y la manga se midió ahí,
+   *  este punto gana: `puntoCalibrado` lo elige por modelo. */
+  lateral?: PuntoLateral;
 };
+
+/** El mismo punto medido sobre la foto lateral (`-lado-izq` / `-lado-der`). */
+export type PuntoLateral = {
+  vista: "Lateral izquierdo" | "Lateral derecho";
+  xPct: number;
+  yPct: number;
+  anchoMaxPct: number;
+};
+
+const LI = "Lateral izquierdo" as const;
+const LD = "Lateral derecho" as const;
 
 export type CalibracionDeFamilia = {
   nombre: string;
@@ -99,6 +119,8 @@ export const CALIBRACION: Readonly<Record<string, CalibracionDeFamilia>> = {
     medidaSobre: [
       "CHISCAZI6510U-frente",
       "CHISCAZI6510U-espalda",
+      "CHISCAZI6510U-lado-izq",
+      "CHISCAZI6510U-lado-der",
       "CHISFC0B1201U-frente",
       "CHISFC0B1201U-espalda",
       "SUCS702J4801U-frente",
@@ -107,19 +129,75 @@ export const CALIBRACION: Readonly<Record<string, CalibracionDeFamilia>> = {
     fecha: "2026-10-15",
     regiones: {
       125: { vista: "Espalda", xPct: 50, yPct: 75, anchoMaxPct: 22, zona: "Espalda baja" },
-      126: { vista: "Frente", xPct: 89, yPct: 45, anchoMaxPct: 8, zona: "Manga izquierda" },
-      127: { vista: "Frente", xPct: 11, yPct: 45, anchoMaxPct: 8, zona: "Manga derecha" },
-      128: { vista: "Frente", xPct: 89, yPct: 86, anchoMaxPct: 7, zona: "Puño izquierdo" },
-      129: { vista: "Frente", xPct: 11, yPct: 86, anchoMaxPct: 7, zona: "Puño derecho" },
+      126: {
+        vista: "Frente",
+        xPct: 89,
+        yPct: 45,
+        anchoMaxPct: 8,
+        zona: "Manga izquierda",
+        lateral: { vista: LI, xPct: 60, yPct: 30, anchoMaxPct: 10 },
+      },
+      127: {
+        vista: "Frente",
+        xPct: 11,
+        yPct: 45,
+        anchoMaxPct: 8,
+        zona: "Manga derecha",
+        lateral: { vista: LD, xPct: 42, yPct: 30, anchoMaxPct: 10 },
+      },
+      128: {
+        vista: "Frente",
+        xPct: 89,
+        yPct: 86,
+        anchoMaxPct: 7,
+        zona: "Puño izquierdo",
+        lateral: { vista: LI, xPct: 55, yPct: 84, anchoMaxPct: 6 },
+      },
+      129: {
+        vista: "Frente",
+        xPct: 11,
+        yPct: 86,
+        anchoMaxPct: 7,
+        zona: "Puño derecho",
+        lateral: { vista: LD, xPct: 45, yPct: 84, anchoMaxPct: 6 },
+      },
       131: { vista: "Frente", xPct: 34, yPct: 55, anchoMaxPct: 12, zona: "Sobre la bolsa derecha" },
       132: { vista: "Espalda", xPct: 50, yPct: 18, anchoMaxPct: 20, zona: "Canesú de la espalda" },
-      133: { vista: "Frente", xPct: 89, yPct: 40, anchoMaxPct: 8, zona: "Manga izquierda arriba" },
-      134: { vista: "Frente", xPct: 11, yPct: 40, anchoMaxPct: 8, zona: "Manga derecha arriba" },
+      133: {
+        vista: "Frente",
+        xPct: 89,
+        yPct: 40,
+        anchoMaxPct: 8,
+        zona: "Manga izquierda arriba",
+        lateral: { vista: LI, xPct: 60, yPct: 26, anchoMaxPct: 10 },
+      },
+      134: {
+        vista: "Frente",
+        xPct: 11,
+        yPct: 40,
+        anchoMaxPct: 8,
+        zona: "Manga derecha arriba",
+        lateral: { vista: LD, xPct: 42, yPct: 26, anchoMaxPct: 10 },
+      },
       195: { vista: "Frente", xPct: 35, yPct: 28, anchoMaxPct: 14, zona: "Pecho derecho" },
       196: { vista: "Frente", xPct: 68, yPct: 66, anchoMaxPct: 12, zona: "Bolsa izquierda" },
       376: { vista: "Frente", xPct: 65, yPct: 28, anchoMaxPct: 14, zona: "Pecho izquierdo" },
-      605: { vista: "Frente", xPct: 89, yPct: 45, anchoMaxPct: 8, zona: "Manga izquierda" },
-      606: { vista: "Frente", xPct: 11, yPct: 45, anchoMaxPct: 8, zona: "Manga derecha" },
+      605: {
+        vista: "Frente",
+        xPct: 89,
+        yPct: 45,
+        anchoMaxPct: 8,
+        zona: "Manga izquierda",
+        lateral: { vista: LI, xPct: 60, yPct: 30, anchoMaxPct: 10 },
+      },
+      606: {
+        vista: "Frente",
+        xPct: 11,
+        yPct: 45,
+        anchoMaxPct: 8,
+        zona: "Manga derecha",
+        lateral: { vista: LD, xPct: 42, yPct: 30, anchoMaxPct: 10 },
+      },
       607: { vista: "Frente", xPct: 65, yPct: 28, anchoMaxPct: 14, zona: "Pecho izquierdo" },
       608: { vista: "Frente", xPct: 35, yPct: 28, anchoMaxPct: 14, zona: "Pecho derecho" },
       609: {
@@ -129,15 +207,57 @@ export const CALIBRACION: Readonly<Record<string, CalibracionDeFamilia>> = {
         anchoMaxPct: 22,
         zona: "Espalda sobre el resorte",
       },
-      611: { vista: "Frente", xPct: 89, yPct: 45, anchoMaxPct: 8, zona: "Manga izquierda" },
-      612: { vista: "Frente", xPct: 11, yPct: 45, anchoMaxPct: 8, zona: "Manga derecha" },
-      613: { vista: "Frente", xPct: 89, yPct: 86, anchoMaxPct: 7, zona: "Puño izquierdo" },
-      614: { vista: "Frente", xPct: 11, yPct: 86, anchoMaxPct: 7, zona: "Puño derecho" },
+      611: {
+        vista: "Frente",
+        xPct: 89,
+        yPct: 45,
+        anchoMaxPct: 8,
+        zona: "Manga izquierda",
+        lateral: { vista: LI, xPct: 60, yPct: 30, anchoMaxPct: 10 },
+      },
+      612: {
+        vista: "Frente",
+        xPct: 11,
+        yPct: 45,
+        anchoMaxPct: 8,
+        zona: "Manga derecha",
+        lateral: { vista: LD, xPct: 42, yPct: 30, anchoMaxPct: 10 },
+      },
+      613: {
+        vista: "Frente",
+        xPct: 89,
+        yPct: 86,
+        anchoMaxPct: 7,
+        zona: "Puño izquierdo",
+        lateral: { vista: LI, xPct: 55, yPct: 84, anchoMaxPct: 6 },
+      },
+      614: {
+        vista: "Frente",
+        xPct: 11,
+        yPct: 86,
+        anchoMaxPct: 7,
+        zona: "Puño derecho",
+        lateral: { vista: LD, xPct: 45, yPct: 84, anchoMaxPct: 6 },
+      },
       615: { vista: "Frente", xPct: 65, yPct: 28, anchoMaxPct: 14, zona: "Pecho izquierdo" },
       616: { vista: "Frente", xPct: 35, yPct: 28, anchoMaxPct: 14, zona: "Pecho derecho" },
       618: { vista: "Espalda", xPct: 50, yPct: 35, anchoMaxPct: 26, zona: "Espalda centrada" },
-      627: { vista: "Frente", xPct: 89, yPct: 45, anchoMaxPct: 8, zona: "Manga izquierda" },
-      628: { vista: "Frente", xPct: 11, yPct: 45, anchoMaxPct: 8, zona: "Manga derecha" },
+      627: {
+        vista: "Frente",
+        xPct: 89,
+        yPct: 45,
+        anchoMaxPct: 8,
+        zona: "Manga izquierda",
+        lateral: { vista: LI, xPct: 60, yPct: 30, anchoMaxPct: 10 },
+      },
+      628: {
+        vista: "Frente",
+        xPct: 11,
+        yPct: 45,
+        anchoMaxPct: 8,
+        zona: "Manga derecha",
+        lateral: { vista: LD, xPct: 42, yPct: 30, anchoMaxPct: 10 },
+      },
       629: { vista: "Frente", xPct: 35, yPct: 28, anchoMaxPct: 14, zona: "Pecho derecho" },
       630: { vista: "Frente", xPct: 65, yPct: 28, anchoMaxPct: 14, zona: "Pecho izquierdo" },
       631: { vista: "Espalda", xPct: 50, yPct: 18, anchoMaxPct: 20, zona: "Canesú de la espalda" },
@@ -155,14 +275,30 @@ export const CALIBRACION: Readonly<Record<string, CalibracionDeFamilia>> = {
     medidaSobre: [
       "OVISMLCA6810C-frente",
       "OVISMLCA6810C-espalda",
+      "OVISMLCA6810C-lado-izq",
+      "OVISMLCA6810C-lado-der",
       "OVIMLRCA2711C-frente",
       "OVIMLRCA2711C-espalda",
     ],
     fecha: "2026-10-15",
     regiones: {
       36: { vista: "Espalda", xPct: 50, yPct: 30, anchoMaxPct: 26, zona: "Espalda" },
-      37: { vista: "Frente", xPct: 89, yPct: 42, anchoMaxPct: 8, zona: "Manga izquierda" },
-      38: { vista: "Frente", xPct: 11, yPct: 42, anchoMaxPct: 8, zona: "Manga derecha" },
+      37: {
+        vista: "Frente",
+        xPct: 89,
+        yPct: 42,
+        anchoMaxPct: 8,
+        zona: "Manga izquierda",
+        lateral: { vista: LI, xPct: 50, yPct: 45, anchoMaxPct: 10 },
+      },
+      38: {
+        vista: "Frente",
+        xPct: 11,
+        yPct: 42,
+        anchoMaxPct: 8,
+        zona: "Manga derecha",
+        lateral: { vista: LD, xPct: 48, yPct: 45, anchoMaxPct: 10 },
+      },
       39: { vista: "Frente", xPct: 90, yPct: 72, anchoMaxPct: 7, zona: "Puño izquierdo" },
       40: { vista: "Frente", xPct: 10, yPct: 72, anchoMaxPct: 7, zona: "Puño derecho" },
       41: { vista: "Frente", xPct: 66, yPct: 33, anchoMaxPct: 12, zona: "Bolsa izquierda" },
@@ -286,32 +422,36 @@ export const CALIBRACION: Readonly<Record<string, CalibracionDeFamilia>> = {
       espaldaCentro: { vista: "Espalda", xPct: 50, yPct: 38, anchoMaxPct: 26, zona: "Espalda" },
       espaldaBaja: { vista: "Espalda", xPct: 50, yPct: 72, anchoMaxPct: 20, zona: "Espalda baja" },
       mangaIzq: {
-        vista: "Lateral izquierdo",
-        xPct: 58,
-        yPct: 30,
-        anchoMaxPct: 10,
+        vista: "Frente",
+        xPct: 88,
+        yPct: 38,
+        anchoMaxPct: 6,
         zona: "Manga izquierda",
+        lateral: { vista: LI, xPct: 58, yPct: 30, anchoMaxPct: 10 },
       },
       mangaDer: {
-        vista: "Lateral derecho",
-        xPct: 42,
-        yPct: 30,
-        anchoMaxPct: 10,
+        vista: "Frente",
+        xPct: 12,
+        yPct: 38,
+        anchoMaxPct: 6,
         zona: "Manga derecha",
+        lateral: { vista: LD, xPct: 42, yPct: 30, anchoMaxPct: 10 },
       },
       punoIzq: {
-        vista: "Lateral izquierdo",
-        xPct: 52,
-        yPct: 86,
-        anchoMaxPct: 6,
+        vista: "Frente",
+        xPct: 91,
+        yPct: 85,
+        anchoMaxPct: 5,
         zona: "Puño izquierdo",
+        lateral: { vista: LI, xPct: 52, yPct: 86, anchoMaxPct: 6 },
       },
       punoDer: {
-        vista: "Lateral derecho",
-        xPct: 50,
-        yPct: 86,
-        anchoMaxPct: 6,
+        vista: "Frente",
+        xPct: 9,
+        yPct: 85,
+        anchoMaxPct: 5,
         zona: "Puño derecho",
+        lateral: { vista: LD, xPct: 50, yPct: 86, anchoMaxPct: 6 },
       },
     },
     {
@@ -352,32 +492,36 @@ export const CALIBRACION: Readonly<Record<string, CalibracionDeFamilia>> = {
       espaldaAlta: { vista: "Espalda", xPct: 50, yPct: 22, anchoMaxPct: 20, zona: "Espalda alta" },
       espaldaBaja: { vista: "Espalda", xPct: 50, yPct: 72, anchoMaxPct: 18, zona: "Espalda baja" },
       mangaIzq: {
-        vista: "Lateral izquierdo",
-        xPct: 58,
-        yPct: 30,
-        anchoMaxPct: 10,
+        vista: "Frente",
+        xPct: 85,
+        yPct: 38,
+        anchoMaxPct: 6,
         zona: "Manga izquierda",
+        lateral: { vista: LI, xPct: 58, yPct: 30, anchoMaxPct: 10 },
       },
       mangaDer: {
-        vista: "Lateral derecho",
-        xPct: 42,
-        yPct: 30,
-        anchoMaxPct: 10,
+        vista: "Frente",
+        xPct: 15,
+        yPct: 38,
+        anchoMaxPct: 6,
         zona: "Manga derecha",
+        lateral: { vista: LD, xPct: 42, yPct: 30, anchoMaxPct: 10 },
       },
       punoIzq: {
-        vista: "Lateral izquierdo",
-        xPct: 52,
-        yPct: 84,
-        anchoMaxPct: 6,
+        vista: "Frente",
+        xPct: 88,
+        yPct: 88,
+        anchoMaxPct: 5,
         zona: "Puño izquierdo",
+        lateral: { vista: LI, xPct: 52, yPct: 84, anchoMaxPct: 6 },
       },
       punoDer: {
-        vista: "Lateral derecho",
-        xPct: 50,
-        yPct: 84,
-        anchoMaxPct: 6,
+        vista: "Frente",
+        xPct: 12,
+        yPct: 88,
+        anchoMaxPct: 5,
         zona: "Puño derecho",
+        lateral: { vista: LD, xPct: 50, yPct: 84, anchoMaxPct: 6 },
       },
     },
     {
@@ -429,18 +573,20 @@ export const CALIBRACION: Readonly<Record<string, CalibracionDeFamilia>> = {
       espaldaAlta: { vista: "Espalda", xPct: 50, yPct: 22, anchoMaxPct: 20, zona: "Espalda alta" },
       espaldaCentro: { vista: "Espalda", xPct: 50, yPct: 40, anchoMaxPct: 26, zona: "Espalda" },
       mangaIzq: {
-        vista: "Lateral izquierdo",
-        xPct: 58,
-        yPct: 32,
-        anchoMaxPct: 10,
+        vista: "Frente",
+        xPct: 87,
+        yPct: 35,
+        anchoMaxPct: 6,
         zona: "Manga izquierda",
+        lateral: { vista: LI, xPct: 58, yPct: 32, anchoMaxPct: 10 },
       },
       mangaDer: {
-        vista: "Lateral derecho",
-        xPct: 42,
-        yPct: 32,
-        anchoMaxPct: 10,
+        vista: "Frente",
+        xPct: 13,
+        yPct: 35,
+        anchoMaxPct: 6,
         zona: "Manga derecha",
+        lateral: { vista: LD, xPct: 42, yPct: 32, anchoMaxPct: 10 },
       },
     },
     {
@@ -483,10 +629,38 @@ export const CALIBRACION: Readonly<Record<string, CalibracionDeFamilia>> = {
       ladoDer: { vista: "Frente", xPct: 34, yPct: 56, anchoMaxPct: 12, zona: "Lado derecho abajo" },
       cuelloIzq: { vista: "Frente", xPct: 57, yPct: 13, anchoMaxPct: 5, zona: "Cuello izquierdo" },
       cuelloDer: { vista: "Frente", xPct: 43, yPct: 13, anchoMaxPct: 5, zona: "Cuello derecho" },
-      mangaIzq: { vista: "Frente", xPct: 87, yPct: 52, anchoMaxPct: 8, zona: "Manga izquierda" },
-      mangaDer: { vista: "Frente", xPct: 13, yPct: 52, anchoMaxPct: 8, zona: "Manga derecha" },
-      punoIzq: { vista: "Frente", xPct: 87, yPct: 69, anchoMaxPct: 7, zona: "Puño izquierdo" },
-      punoDer: { vista: "Frente", xPct: 13, yPct: 69, anchoMaxPct: 7, zona: "Puño derecho" },
+      mangaIzq: {
+        vista: "Frente",
+        xPct: 87,
+        yPct: 52,
+        anchoMaxPct: 8,
+        zona: "Manga izquierda",
+        lateral: { vista: LI, xPct: 62, yPct: 30, anchoMaxPct: 9 },
+      },
+      mangaDer: {
+        vista: "Frente",
+        xPct: 13,
+        yPct: 52,
+        anchoMaxPct: 8,
+        zona: "Manga derecha",
+        lateral: { vista: LD, xPct: 40, yPct: 30, anchoMaxPct: 9 },
+      },
+      punoIzq: {
+        vista: "Frente",
+        xPct: 87,
+        yPct: 69,
+        anchoMaxPct: 7,
+        zona: "Puño izquierdo",
+        lateral: { vista: LI, xPct: 45, yPct: 70, anchoMaxPct: 6 },
+      },
+      punoDer: {
+        vista: "Frente",
+        xPct: 13,
+        yPct: 69,
+        anchoMaxPct: 7,
+        zona: "Puño derecho",
+        lateral: { vista: LD, xPct: 60, yPct: 70, anchoMaxPct: 6 },
+      },
       cuelloAtras: {
         vista: "Espalda",
         xPct: 50,
@@ -521,6 +695,99 @@ export const CALIBRACION: Readonly<Record<string, CalibracionDeFamilia>> = {
       ladoDer: [242, 349, 592],
       espaldaAlta: [350, 382, 383, 596],
       espaldaCentro: [384, 445, 481, 597],
+    },
+  ),
+  /* ── HOSPITAL: batas de hospital y juego quirúrgico (2026-10-15) ────────
+   * Medida sobre juegos de COLOR (los BAHS* son blancos y se confunden con el
+   * fondo): JQHSCBAB5510C (cuello V, sin bolsas abajo) y JQCSDCPB5546D
+   * (escote corazón, bolsas inferiores y 60–82 %). Torso x 22–78 % de y≈10 %
+   * a y≈88 %; mangas cortas a los lados del frente (x 3–22 % / 78–97 %,
+   * y 15–38 %); en las laterales la manga se ve de frente sobre y 5–30 %
+   * (la abertura oscura queda debajo, y 30–37 %). Espalda lisa hasta y≈88 %,
+   * con frunce a y 47–55 % en la Venus. Las batas BAHS* comparten la silueta
+   * de pecho, cuello, bolsas y espalda.
+   * SIN CALIBRAR (declarado, se dibujan como hasta hoy): pantalón del juego
+   * (341, 561–574, 670–683, 820, 821, 860, 861: no hay foto del pantalón),
+   * puños de la bata médica (233, 234, 701, 702: sólo la bata larga blanca los
+   * tiene), «bastilla / bolsa sellándola» (31) y las regiones cuyas claves
+   * dicen sitios distintos o una «costura de la bata» que la foto no muestra
+   * (162, 200, 668, 379, 380, 381, 812, 813, 854, 855). */
+  PT_HOSPITA: familia(
+    "Hospital",
+    ["JQHSCBAB5510C", "JQCSDCPB5546D"],
+    {
+      pechoIzq: { vista: "Frente", xPct: 66, yPct: 30, anchoMaxPct: 12, zona: "Pecho izquierdo" },
+      pechoDer: { vista: "Frente", xPct: 34, yPct: 30, anchoMaxPct: 12, zona: "Pecho derecho" },
+      pechoCentro: { vista: "Frente", xPct: 50, yPct: 34, anchoMaxPct: 10, zona: "Bajo el pico" },
+      bolsaIzq: { vista: "Frente", xPct: 66, yPct: 40, anchoMaxPct: 10, zona: "Bolsa izquierda" },
+      bolsaDer: { vista: "Frente", xPct: 34, yPct: 40, anchoMaxPct: 10, zona: "Bolsa derecha" },
+      bolsaInfIzq: {
+        vista: "Frente",
+        xPct: 66,
+        yPct: 70,
+        anchoMaxPct: 12,
+        zona: "Bolsa inferior izquierda",
+      },
+      bolsaInfDer: {
+        vista: "Frente",
+        xPct: 34,
+        yPct: 70,
+        anchoMaxPct: 12,
+        zona: "Bolsa inferior derecha",
+      },
+      bajoIzq: {
+        vista: "Frente",
+        xPct: 66,
+        yPct: 80,
+        anchoMaxPct: 10,
+        zona: "Parte baja izquierda",
+      },
+      bajoDer: { vista: "Frente", xPct: 34, yPct: 80, anchoMaxPct: 10, zona: "Parte baja derecha" },
+      cuelloIzq: { vista: "Frente", xPct: 64, yPct: 14, anchoMaxPct: 5, zona: "Cuello izquierdo" },
+      cuelloDer: { vista: "Frente", xPct: 36, yPct: 14, anchoMaxPct: 5, zona: "Cuello derecho" },
+      cuelloAtras: {
+        vista: "Espalda",
+        xPct: 50,
+        yPct: 16,
+        anchoMaxPct: 8,
+        zona: "Atrás del cuello",
+      },
+      espaldaAlta: { vista: "Espalda", xPct: 50, yPct: 26, anchoMaxPct: 20, zona: "Espalda alta" },
+      espaldaCentro: { vista: "Espalda", xPct: 50, yPct: 36, anchoMaxPct: 24, zona: "Espalda" },
+      mangaIzq: {
+        vista: "Frente",
+        xPct: 87,
+        yPct: 27,
+        anchoMaxPct: 6,
+        zona: "Manga izquierda",
+        lateral: { vista: LI, xPct: 60, yPct: 18, anchoMaxPct: 10 },
+      },
+      mangaDer: {
+        vista: "Frente",
+        xPct: 13,
+        yPct: 27,
+        anchoMaxPct: 6,
+        zona: "Manga derecha",
+        lateral: { vista: LD, xPct: 44, yPct: 18, anchoMaxPct: 10 },
+      },
+    },
+    {
+      pechoIzq: [32, 52, 146, 167, 378, 538, 548, 662, 809, 815, 848, 852],
+      pechoDer: [33, 51, 53, 147, 169, 539, 549, 664, 808, 814, 847, 851],
+      pechoCentro: [28, 47],
+      bolsaIzq: [166, 203, 554, 661],
+      bolsaDer: [168, 204, 663, 370],
+      bolsaInfIzq: [170, 205, 665, 546],
+      bolsaInfDer: [171, 206, 666],
+      bajoIzq: [34],
+      bajoDer: [35],
+      cuelloIzq: [377, 552],
+      cuelloDer: [160, 198, 658, 553],
+      cuelloAtras: [161, 199, 667],
+      espaldaAlta: [145, 163, 669, 547, 557, 850],
+      espaldaCentro: [48, 818],
+      mangaIzq: [29, 49, 68, 164, 201, 540, 550, 659, 811, 817, 864],
+      mangaDer: [30, 50, 67, 165, 202, 541, 551, 660, 810, 816, 849, 853],
     },
   ),
 };
@@ -574,7 +841,26 @@ export function puntoCalibrado(clave: string, sku: string | undefined): PuntoCal
   const p = posicionesDeLaPrenda(sku).posiciones.find(
     (x) => `${x.linea}${x.sublinea}${x.clave}` === clave,
   );
-  return p?.idRegion != null ? (cal.regiones[p.idRegion] ?? null) : null;
+  const punto = p?.idRegion != null ? (cal.regiones[p.idRegion] ?? null) : null;
+  return punto ? enSuVista(punto, sku) : null;
+}
+
+/* REGLA ÚNICA DE MANGAS Y PUÑOS: si el modelo tiene la foto lateral de ese
+ * lado (ahí la manga se ve de frente) y el punto se midió sobre ella, la manga
+ * va en la lateral; si no, en el frente, donde se midió colgando. */
+function enSuVista(punto: PuntoCalibrado, sku: string): PuntoCalibrado {
+  if (!punto.lateral) return punto;
+  return tieneVista(sku, punto.lateral.vista) ? { ...punto, ...punto.lateral } : punto;
+}
+
+/** ¿El modelo de este SKU tiene foto en esa vista? (`src/lib/fotos.ts`) */
+export function tieneVista(sku: string, vista: VistaDeLaPrenda): boolean {
+  const s = sku.trim().toUpperCase();
+  const prenda =
+    PRENDAS.find((p) => p.sku.trim().toUpperCase() === s) ??
+    PRENDAS.find((p) => s.startsWith(p.sku.trim().toUpperCase()));
+  const modelo = prenda?.foto || s.slice(0, 13);
+  return !!fotoDe(modelo)?.vistas.some(([v]) => v === vista);
 }
 
 /** La posición con el punto de SU familia, si está calibrada. Sin calibración

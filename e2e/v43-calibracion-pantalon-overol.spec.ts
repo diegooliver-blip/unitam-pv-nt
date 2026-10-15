@@ -33,6 +33,7 @@ const CASOS = [
     y: 32,
   },
   { sku: "FICB000L2802U", familia: /Restaur|Filipina/i, zona: "Pecho izquierdo", x: 66, y: 30 },
+  { sku: "JQHSCBAB5510C", familia: /Hospital/i, zona: "Pecho izquierdo", x: 66, y: 30 },
 ] as const;
 
 const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });

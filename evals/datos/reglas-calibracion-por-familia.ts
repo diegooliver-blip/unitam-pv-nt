@@ -7,10 +7,12 @@ import {
   calibradasSueltas,
   dibujarEnSuFamilia,
   puntoCalibrado,
+  tieneVista,
 } from "@/lib/calibracion-de-dibujo";
 import { posicionDeClave, posicionesMarcadas, vistaDeLaPosicion } from "@/lib/mapa-de-posiciones";
 import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import { CENSO } from "@/lib/procedencia";
+import { normalizarClase } from "@/lib/erp/familia";
 
 /* APLICAR A TODAS, FAMILIA POR FAMILIA (Diego, 2026-10-15 noche).
  *
@@ -155,7 +157,9 @@ async function main() {
           Math.abs(data[i + 2]! - fondo[2]!);
         return data[i + 3]! > 30 && d > 40;
       };
-      for (const [region, p] of Object.entries(cal.regiones)) {
+      for (const [region, base] of Object.entries(cal.regiones)) {
+        /* La manga medida en la lateral se comprueba sobre la foto lateral. */
+        const p = base.lateral?.vista === vista ? { ...base, ...base.lateral } : base;
         if (p.vista !== vista) continue;
         const m = p.anchoMaxPct / 2;
         /* Centro y las cuatro esquinas de la caja (alto ≈ ancho·0.75 en la caja 3:4). */
@@ -207,6 +211,54 @@ async function main() {
       }
     }
   }
+
+  /* ── 2c. REGLA ÚNICA DE MANGAS Y PUÑOS: en todas las familias, si el modelo
+   * tiene la foto lateral de ese lado y la manga se midió ahí, va en la
+   * lateral; si no, en el frente donde se midió. Ninguna manga o puño queda
+   * en una lateral sin medida de frente (modelo sin foto lateral). */
+  for (const [clase, cal] of Object.entries(CALIBRACION)) {
+    const modelos = PRENDAS.filter((p) => normalizarClase(p.clase) === clase && p.foto);
+    let revisadas = 0;
+    for (const [region, base] of Object.entries(cal.regiones)) {
+      if (!/^(Manga|Puño)/.test(base.zona)) continue;
+      comprobar(
+        `${clase} · ${base.zona} (región ${region}): su punto base es el frente`,
+        base.vista === "Frente",
+        base.vista,
+      );
+      for (const m of modelos) {
+        const clave = posicionesDeLaPrenda(m.sku).posiciones.find(
+          (x) => x.idRegion === Number(region),
+        );
+        if (!clave) continue;
+        const k = `${clave.linea}${clave.sublinea}${clave.clave}`;
+        const pt = puntoCalibrado(k, m.sku);
+        const esperada =
+          base.lateral && tieneVista(m.sku, base.lateral.vista) ? base.lateral.vista : "Frente";
+        if (pt?.vista !== esperada)
+          comprobar(
+            `${clase} · ${m.sku} · ${base.zona} (${k}) va en ${esperada}`,
+            false,
+            pt?.vista,
+          );
+        revisadas += 1;
+      }
+    }
+    if (revisadas)
+      comprobar(`${clase}: ${revisadas} manga(s)/puño(s) en su vista por la regla única`, true);
+  }
+  /* La regla se ve en los dos sentidos: juego quirúrgico con lateral → lateral;
+   * filipina sin lateral → frente. */
+  const jq = posicionesDeLaPrenda("JQHSCBAB5510C").posiciones.find(
+    (x) => x.idRegion === 29 || x.idRegion === 49 || x.idRegion === 164,
+  );
+  comprobar(
+    "hospital: la manga izquierda del juego quirúrgico va en su lateral izquierda",
+    !!jq &&
+      puntoCalibrado(`${jq.linea}${jq.sublinea}${jq.clave}`, "JQHSCBAB5510C")?.vista ===
+        "Lateral izquierdo",
+  );
+  comprobar("PT_HOSPITA calibrada", !!CALIBRACION.PT_HOSPITA);
 
   /* ── 3. Selección: la gorra recibe una posición de SU catálogo ── */
   const origen = partida(POLO, { "0803O0": texto });
@@ -291,6 +343,8 @@ async function main() {
     "SUCS702J4801U",
     "CLISRG0J6411U",
     "FICB000L2802U",
+    "JQHSCBAB5510C",
+    "JQCSDCPB5546D",
   ]) {
     const o = partida(POLO, { "0803O0": texto });
     const d = partida(destino);
