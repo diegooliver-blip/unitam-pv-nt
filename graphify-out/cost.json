@@ -24,8 +24,15 @@
       "input_tokens": 294205,
       "output_tokens": 0,
       "files": 121
+    },
+    {
+      "date": "2026-10-15T15:45:06.076810+00:00",
+      "input_tokens": 121689,
+      "output_tokens": 0,
+      "files": 87,
+      "nota": "update: 84 codigo + 3 docs (sin imagenes ni test-results)"
     }
   ],
-  "total_input_tokens": 581586,
+  "total_input_tokens": 703275,
   "total_output_tokens": 0
 }
