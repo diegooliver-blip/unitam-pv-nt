@@ -186,6 +186,12 @@ export type Eleccion = {
    * sucursal y se manda a recodificar antes del pedido. Ver
    * `src/lib/erp/recodificacion.ts`. No cambia la medida ni el aro. */
   recodificar?: import("@/lib/erp/recodificacion").Recodificar | null;
+  /* DENTRO/FUERA DEL BASTIDOR, DECIDIDO UNA VEZ (Diego, 2026-10-15). La medida
+   * escrita se revisa con la mejor medida de la posición (ERP vivo si contestó;
+   * si no, catálogo local) y el veredicto se GUARDA aquí con su origen: menú
+   * 4.3, «Generar», «Para levantar» y el cierre leen este mismo. Ver
+   * `veredictoDelBastidor` en `lib/medida-libre.ts`. No cambia el precio. */
+  bastidor?: import("@/lib/medida-libre").VeredictoDelBastidor | undefined;
   generado: boolean;
 };
 

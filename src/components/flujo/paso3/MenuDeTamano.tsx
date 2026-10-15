@@ -73,9 +73,11 @@ import { genericoDeSku } from "@/lib/posiciones-de-la-prenda";
 import { medidaDelAjuste } from "@/components/flujo/ficha-del-pedido";
 import {
   leerCm,
-  leyendaFueraDelBastidor,
   medidaEscrita,
   revisarMedidaLibre,
+  veredictoDelBastidor,
+  veredictosPorActualizar,
+  veredictoVigente,
 } from "@/lib/medida-libre";
 import { ARTE_SIN_CONTORNO } from "./camino-automatico";
 import "./menu-de-tamano.css";
@@ -108,6 +110,8 @@ export type PropsMenuDeTamano = {
   /** La medida de la posición en una talla (ERP vivo si contestó; si no, el
    *  catálogo local). Sin esto, el catálogo local. Ver `lib/medida-libre.ts`. */
   medidaEnTalla?: (clave: string, talla: string) => MedidaDeTalla | null;
+  /** true si `medidaEnTalla` viene del ERP vivo (origen del veredicto). */
+  medidaViva?: boolean;
 };
 
 const CORTO: Record<string, string> = { chico: "Ch", mediano: "Med", grande: "Gde" };
@@ -127,6 +131,7 @@ export function MenuDeTamano({
   resumen,
   mismoLogo,
   medidaEnTalla,
+  medidaViva = false,
 }: PropsMenuDeTamano) {
   /* MEDIDA LIBRE (Diego, 2026-10-15): lo que se está escribiendo en «Alto» y
    * «Ancho». Vale mientras la elección siga con la medida que dejó (`de`). */
@@ -144,6 +149,31 @@ export function MenuDeTamano({
     resolverPosicion ? resolverPosicion(f) : posicionDeClave(f.clave, f.skus[0]);
   const pos = fila ? posDe(fila) : null;
   const el = fila?.eleccion;
+
+  /* VEREDICTO DEL BASTIDOR, UNA SOLA FUENTE (Diego, 2026-10-15). Con la mejor
+   * medida disponible (viva si el ERP contestó; si no, catálogo local) se
+   * decide dentro/fuera y se GUARDA en la elección (`Eleccion.bastidor`). Si
+   * la medida viva llega después y cambia el resultado, se reescribe aquí y
+   * «Generar», «Para levantar» y el cierre cambian junto. */
+  const origenMedida: "vivo" | "local" = medidaEnTalla && medidaViva ? "vivo" : "local";
+  const medidaDeFila = (f: FilaDelMenu, t: string) =>
+    medidaEnTalla
+      ? medidaEnTalla(f.clave, t)
+      : medidaDelCatalogo(f.clave, t, genericoDeSku(f.skus[0] ?? ""));
+  const nombreDe = (f: FilaDelMenu) => posDe(f)?.nombre ?? f.clave;
+  const pendientes = veredictosPorActualizar(
+    grupos.flatMap((g) => g.filas),
+    medidaDeFila,
+    origenMedida,
+    nombreDe,
+  );
+  const firmaPendientes = pendientes
+    .map((x) => `${x.fila.id}:${x.bastidor.cabe}:${x.bastidor.origen}:${x.bastidor.que}`)
+    .join("|");
+  useEffect(() => {
+    for (const x of pendientes) onCambiar(x.fila, { bastidor: x.bastidor });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firmaPendientes]);
 
   /* Con muchas filas sólo la lista se desplaza: la fila seleccionada (p. ej.
    * la que se tocó en la prenda) se trae a la vista DENTRO de la lista, sin
@@ -343,14 +373,28 @@ export function MenuDeTamano({
           const anchoTxt = vivo ? vivo.ancho : actual ? String(actual.anchoCm) : "";
           const alto = leerCm(altoTxt);
           const ancho = leerCm(anchoTxt);
-          const modelo = genericoDeSku(fila.skus[0] ?? "");
-          const medidaDe = (t: string) =>
-            medidaEnTalla ? medidaEnTalla(fila.clave, t) : medidaDelCatalogo(fila.clave, t, modelo);
+          const medidaDe = (t: string) => medidaDeFila(fila, t);
           const rev =
             alto != null && ancho != null
               ? revisarMedidaLibre(ancho, alto, el.tipo, fila.tallas, medidaDe)
               : null;
-          const fuera = rev != null && !rev.cabe;
+          /* El rojo sale del veredicto GUARDADO (el mismo que leen «Generar» y
+           * el cierre); mientras se guarda, del que se acaba de calcular. */
+          const guardado = veredictoVigente(el, fila.tallas);
+          const veredicto =
+            guardado && alto === guardado.altoCm && ancho === guardado.anchoCm
+              ? guardado
+              : alto != null && ancho != null
+                ? veredictoDelBastidor(
+                    { anchoCm: ancho, altoCm: alto },
+                    el.tipo,
+                    fila.tallas,
+                    medidaDe,
+                    origenMedida,
+                    nombreDe(fila),
+                  )
+                : null;
+          const fuera = veredicto != null && !veredicto.cabe;
           /* La proporción del arte es sólo sugerencia para el campo vacío. */
           const prop =
             el.arte?.anchoCm && el.arte?.altoCm
@@ -372,6 +416,14 @@ export function MenuDeTamano({
             let de = deAhora;
             if (h != null && wv != null) {
               const r = revisarMedidaLibre(wv, h, el.tipo, fila.tallas, medidaDe);
+              const bastidor = veredictoDelBastidor(
+                { anchoCm: wv, altoCm: h },
+                el.tipo,
+                fila.tallas,
+                medidaDe,
+                origenMedida,
+                nombreDe(fila),
+              );
               const base = el.arte ?? ARTE_SIN_CONTORNO;
               onCambiar(fila, {
                 arte: {
@@ -381,6 +433,7 @@ export function MenuDeTamano({
                   medidaFijada: true,
                   posicionAjuste: base.posicionAjuste ?? fila.clave,
                 },
+                bastidor,
                 ...(r.tamano ? { tamano: r.tamano } : {}),
               });
               de = firmaDe(wv, h);
@@ -426,14 +479,15 @@ export function MenuDeTamano({
                       : "Escribe alto y ancho"}
                 </span>
               </div>
-              {fuera && rev && (
+              {fuera && (
                 <p
                   id="medida-libre-error"
                   role="alert"
                   data-testid="medida-libre-error"
+                  data-origen={veredicto.origen}
                   className="menu-tam__libre-error"
                 >
-                  {leyendaFueraDelBastidor(pos?.nombre ?? fila.clave, ancho!, alto!, rev)}
+                  {veredicto.que}
                 </p>
               )}
               {rev && rev.cabe && rev.tallasSinMedida.length > 0 && (

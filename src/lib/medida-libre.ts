@@ -20,10 +20,17 @@
  *
  * Qué cuenta como medida escrita: el arte con `medidaFijada` y ancho y alto en
  * cm (la misma estructura que deja «¿De qué medida?» del ajuste, `Logo.tsx`, y
- * los botones de tamaño, `arteConMedidaDeTamano`). El cierre la revisa contra
- * el CATÁLOGO LOCAL del ERP (`medidaDelCatalogo`); el menú, contra el ERP vivo
- * si contestó (`useMapaDelErp().medidaEnTalla`) y si no contra el mismo
- * catálogo. DEPURAR: `evals/datos/reglas-medida-libre.ts`. */
+ * los botones de tamaño, `arteConMedidaDeTamano`).
+ *
+ * UNA SOLA FUENTE (2026-10-15): el veredicto «dentro/fuera del bastidor» se
+ * calcula UNA vez con la mejor medida disponible —ERP vivo si contestó
+ * (`useMapaDelErp().medidaEnTalla`), si no el catálogo local— y se guarda en
+ * `Eleccion.bastidor` con su origen (`veredictoDelBastidor`). Menú 4.3,
+ * «Generar», «Para levantar» y cierre leen ESE veredicto
+ * (`medidasFueraDelBastidor`). Si la viva llega después, el menú recalcula
+ * (`veredictosPorActualizar`) y todo cambia junto. Sólo sin veredicto vigente
+ * (medida o tallas distintas a las revisadas) se cae al catálogo local.
+ * DEPURAR: `evals/datos/reglas-medida-libre.ts`. */
 import { clasificarMedida } from "@/lib/clasificacion-de-medida";
 import {
   cabeEnLaPosicion,
@@ -128,10 +135,108 @@ export function medidaEscrita(
   return a.anchoCm > 0 && a.altoCm > 0 ? { anchoCm: a.anchoCm, altoCm: a.altoCm } : null;
 }
 
+/** El veredicto guardado en la elección (`Eleccion.bastidor`). */
+export type VeredictoDelBastidor = {
+  /** La medida revisada: si la elección ya trae otra, el veredicto no vale. */
+  anchoCm: number;
+  altoCm: number;
+  /** Las tallas revisadas (ordenadas). */
+  tallas: string[];
+  cabe: boolean;
+  /** «vivo» = medida del ERP en vivo; «local» = catálogo local del ERP. */
+  origen: "vivo" | "local";
+  /** El máximo usado en la primera talla que excede (texto), o null. */
+  maximo: string | null;
+  /** La leyenda roja si no cabe; null si cabe. */
+  que: string | null;
+};
+
+const ordenadas = (t: readonly string[]) => [...new Set(t)].sort();
+
+/** Decide dentro/fuera con la medida dada y lo deja listo para guardar. */
+export function veredictoDelBastidor(
+  medida: { anchoCm: number; altoCm: number },
+  tecnica: string,
+  tallas: readonly string[],
+  medidaEnTalla: (talla: string) => MedidaDeTalla | null,
+  origen: "vivo" | "local",
+  posicion: string,
+): VeredictoDelBastidor {
+  const t = ordenadas(tallas);
+  const rev = revisarMedidaLibre(medida.anchoCm, medida.altoCm, tecnica, t, medidaEnTalla);
+  return {
+    anchoCm: medida.anchoCm,
+    altoCm: medida.altoCm,
+    tallas: t,
+    cabe: rev.cabe,
+    origen,
+    maximo: rev.primera?.maximo ?? null,
+    que: rev.cabe ? null : leyendaFueraDelBastidor(posicion, medida.anchoCm, medida.altoCm, rev),
+  };
+}
+
+/** El veredicto guardado vale para ESTA medida y ESTAS tallas. */
+export function veredictoVigente(
+  e: Pick<Eleccion, "arte" | "bastidor"> | null | undefined,
+  tallas: readonly string[],
+): VeredictoDelBastidor | null {
+  const v = e?.bastidor;
+  const m = medidaEscrita(e);
+  if (!v || !m || v.anchoCm !== m.anchoCm || v.altoCm !== m.altoCm) return null;
+  return ordenadas(tallas).join("|") === v.tallas.join("|") ? v : null;
+}
+
+export function mismoVeredicto(
+  a: VeredictoDelBastidor | null | undefined,
+  b: VeredictoDelBastidor | null | undefined,
+): boolean {
+  return (
+    !!a &&
+    !!b &&
+    a.anchoCm === b.anchoCm &&
+    a.altoCm === b.altoCm &&
+    a.cabe === b.cabe &&
+    a.origen === b.origen &&
+    a.maximo === b.maximo &&
+    a.que === b.que &&
+    a.tallas.join("|") === b.tallas.join("|")
+  );
+}
+
+/** Las filas cuya elección necesita un veredicto nuevo: sin veredicto, con
+ *  uno viejo (otra medida/tallas) o porque la medida viva cambió el resultado.
+ *  Lo corre el menú 4.3 en cada render con la mejor medida disponible. */
+export function veredictosPorActualizar<
+  F extends { clave: string; tallas: readonly string[]; eleccion: Eleccion },
+>(
+  filas: readonly F[],
+  medidaEnTalla: (fila: F, talla: string) => MedidaDeTalla | null,
+  origen: "vivo" | "local",
+  posicionDe: (fila: F) => string,
+): { fila: F; bastidor: VeredictoDelBastidor }[] {
+  const out: { fila: F; bastidor: VeredictoDelBastidor }[] = [];
+  for (const f of filas) {
+    const m = medidaEscrita(f.eleccion);
+    if (!m) continue;
+    const v = veredictoDelBastidor(
+      m,
+      f.eleccion.tipo,
+      f.tallas,
+      (t) => medidaEnTalla(f, t),
+      origen,
+      posicionDe(f),
+    );
+    if (!mismoVeredicto(f.eleccion.bastidor, v)) out.push({ fila: f, bastidor: v });
+  }
+  return out;
+}
+
 export type MedidaFueraDelBastidor = { partida: string; clave: string; que: string };
 
-/** Las medidas escritas que rebasan su posición en alguna talla de la partida
- *  (catálogo local del ERP). Lo usan el cierre y «Generar». */
+/** Las medidas escritas que rebasan su posición en alguna talla de la partida.
+ *  Lee el veredicto GUARDADO (`Eleccion.bastidor`, vivo o local); sólo sin
+ *  veredicto vigente revisa contra el catálogo local. Lo usan el cierre,
+ *  «Generar» y «Para levantar». */
 export function medidasFueraDelBastidor(
   partidas: readonly Partida[],
   medidaDe: (clave: string, talla: string, modelo: string) => MedidaDeTalla | null = (c, t, m) =>
@@ -154,6 +259,16 @@ export function medidasFueraDelBastidor(
             return y && y.anchoCm === m.anchoCm && y.altoCm === m.altoCm;
           })
           .map((x) => x.talla);
+        const nombre = posicionDeClave(clave, r.sku)?.nombre ?? clave;
+        const guardado = vivos
+          .filter((x) => tallas.includes(x.talla))
+          .map((x) => veredictoVigente(x.elecciones[clave], tallas))
+          .find((v) => v != null);
+        if (guardado) {
+          if (!guardado.cabe)
+            out.push({ partida: p.id, clave, que: guardado.que ?? TITULO_FUERA_DEL_BASTIDOR });
+          continue;
+        }
         const modelo = genericoDeSku(r.sku);
         const rev = revisarMedidaLibre(m.anchoCm, m.altoCm, e.tipo, tallas, (t) =>
           medidaDe(clave, t, modelo),
@@ -162,12 +277,7 @@ export function medidasFueraDelBastidor(
           out.push({
             partida: p.id,
             clave,
-            que: leyendaFueraDelBastidor(
-              posicionDeClave(clave, r.sku)?.nombre ?? clave,
-              m.anchoCm,
-              m.altoCm,
-              rev,
-            ),
+            que: leyendaFueraDelBastidor(nombre, m.anchoCm, m.altoCm, rev),
           });
       }
   }

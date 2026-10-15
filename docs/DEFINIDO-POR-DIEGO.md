@@ -984,6 +984,10 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   ERP: se permite y se marca. La medida se guarda en `arte` (`anchoCm`/`altoCm`, `medidaFijada`,
   `posicionAjuste`), la prenda la dibuja y viaja donde ya viajaba. Lógica en
   `src/lib/medida-libre.ts`; eval `reglas-medida-libre.ts`; e2e `v44-medida-libre`.
-  **Declarado:** el cierre y «Generar» comparan contra el catálogo local del ERP; el menú, contra
-  el ERP vivo si contestó (si difieren, puede verse el rojo con «Generar» activo). Sin revisión
+  **Una sola fuente (cerrado el mismo 2026-10-15):** el veredicto dentro/fuera se calcula una
+  vez con la mejor medida (ERP vivo si contestó; si no, catálogo local) y se guarda en
+  `Eleccion.bastidor` con su origen y su máximo (`veredictoDelBastidor`); menú 4.3, «Generar»,
+  «Para levantar» y cierre leen ese mismo. Si la viva llega después, el menú lo recalcula
+  (`veredictosPorActualizar`) y todo cambia junto. Sólo una medida sin veredicto vigente (p. ej.
+  fijada fuera del menú y nunca abierta en 4.3) se revisa contra el catálogo local. Sin revisión
   punto por punto del contorno dentro del aro (`HolguraAro`), igual que el 2026-10-08.

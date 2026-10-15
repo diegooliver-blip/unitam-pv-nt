@@ -58,6 +58,9 @@ export function useMapaDelErp(
    *  (`medida-de-la-posicion.ts`). Del ERP vivo si contestó; si no, del
    *  catálogo local. `null` = sin medida en esa talla (no filtra). */
   medidaEnTalla: (clave: string, talla: string) => MedidaDeTalla | null;
+  /** true si `medidaEnTalla` responde con el ERP vivo; false = catálogo local
+   *  (origen del veredicto del bastidor, `lib/medida-libre.ts`). */
+  medidaViva: boolean;
   /** «Sin vista para: …» · regiones del ERP que la foto no sabe dibujar
    *  (`avisoDeRegionesSinVista`); `null` si no hay. */
   sinVista: string | null;
@@ -130,7 +133,14 @@ export function useMapaDelErp(
         : null;
     };
     if (!conDatos.some((v) => v.datos.regiones.length > 0))
-      return { filas: copia, origen: null, medidaDe, medidaEnTalla, sinVista: null };
+      return {
+        filas: copia,
+        origen: null,
+        medidaDe,
+        medidaEnTalla,
+        medidaViva: medidas.length > 0,
+        sinVista: null,
+      };
     const origen: OrigenDelMapa = procedencias.some((r) => r.copiaLocal || r.origen === "snapshot")
       ? "copia"
       : procedencias.some((r) => r.origen === "simulado")
@@ -143,6 +153,7 @@ export function useMapaDelErp(
       origen,
       medidaDe,
       medidaEnTalla,
+      medidaViva: medidas.length > 0,
       sinVista: avisoDeRegionesSinVista(regionesSinFila),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
