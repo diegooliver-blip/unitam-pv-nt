@@ -989,7 +989,11 @@ paso. Ningún dato que viaja al NT se pierde.
 - **Carrito**: fuera «Aplicar el mismo bordado a todas las prendas» (lo hace «Pagar ahora») y el
   aviso «Antes del cobro se define el bordado de N». **Un solo botón según el estado** (decisión
   de Diego del 15-oct): mientras falte un bordado sólo «Personalizar el bordado (N falta)»; sin
-  faltantes, «Pagar ahora».
+  faltantes, «Pagar ahora». **Qué prenda abre «Personalizar el bordado»**: la ÚLTIMA que la
+  colaboradora marcó «Lleva bordado» y que sigue sin bordado (p. ej. la bata), aunque marcarla
+  haya abierto el estudio y se vuelva al carrito; si no hay tal, la primera pendiente. El botón
+  «Personalizar bordado» de cada partida sigue abriendo la suya (`ultimaMarcada` ·
+  `BotonPersonalizarElBordado`, `SeleccionBordado.tsx`).
 - **Hilo de arriba**: fuera la etiqueta «Entrega»; **las etiquetas sólo regresan a un paso ya
   pasado**; hacia adelante se ven sin acción (decisión de Diego del 15-oct). Fuera el ámbar
   «Sucursal PRUEBAS · sin confirmar» del pie y su aviso «Cámbiala a tu sucursal» (todo es

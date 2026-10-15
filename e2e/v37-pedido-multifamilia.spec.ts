@@ -90,7 +90,16 @@ async function bordarLaPrenda(page: Page, nombre: RegExp, texto: string) {
 
   await asignarPosicion(page, "Pecho izquierdo");
   await expect(page.getByTestId("parte-Pecho-izquierdo")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Editar Pecho izquierdo" })).toBeVisible();
+  /* MENÚ ÚNICO DE 4.3 (2026-10-15): el pecho izquierdo es una fila del menú y
+   * se edita en el inspector de la fila seleccionada (un texto no trae las
+   * acciones del archivo de logotipo; su ajuste es el tamaño). */
+  const menu = page.getByTestId("panel-del-tamano");
+  const fila = menu.locator('[data-testid="fila-del-menu"][data-posicion="Pecho izquierdo"]');
+  await expect(fila).toBeVisible();
+  await fila.click();
+  await expect(fila).toHaveAttribute("aria-selected", "true");
+  await expect(menu.getByTestId("posicion-del-inspector")).toContainText("Pecho izquierdo");
+  await expect(menu.getByTestId("tamano-segmento").first()).toBeEnabled();
 }
 
 test.beforeEach(() => {

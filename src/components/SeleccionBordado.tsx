@@ -30,6 +30,12 @@ import {
  * La lógica vive en `bordado-para-todas.ts`; aquí solo se pinta.
  */
 
+/** La última prenda que se marcó «Lleva bordado» (Diego, 2026-10-15): el botón
+ *  grande del carrito abre ESA si sigue sin bordado. Vive en el módulo y no en
+ *  la hoja porque marcar una prenda puede cerrar el carrito y abrir el estudio;
+ *  al volver, la colaboradora sigue esperando la prenda que acaba de marcar. */
+let ultimaMarcada: string | null = null;
+
 export function InterruptorBordado({
   partida,
   onPersonalizar,
@@ -65,6 +71,8 @@ export function InterruptorBordado({
             disabled={bloqueado}
             onClick={() => {
               marcarBordado(partida.id, valor);
+              if (valor) ultimaMarcada = partida.id;
+              else if (ultimaMarcada === partida.id) ultimaMarcada = null;
               /* Prenderlo manda a personalizar esa prenda. Si otra prenda ya
                * tiene su bordado, se queda aquí: lo natural es «aplicar el
                * mismo bordado a todas», y el botón de la línea sigue a mano. */
@@ -114,7 +122,11 @@ const COMO: Record<RepartoPorFamilia["como"], string> = {
 
 /** EL BOTÓN «Personalizar el bordado» del carrito (Diego, 2026-10-15 tarde):
  *  grande, centrado y en el azure de la marca. Vive pegado arriba de los
- *  totales del carrito (`CarritoHoja`), fuera del scroll: siempre a la vista. */
+ *  totales del carrito (`CarritoHoja`), fuera del scroll: siempre a la vista.
+ *
+ *  QUÉ PRENDA ABRE (Diego, 2026-10-15): la ÚLTIMA que la colaboradora marcó
+ *  «Lleva bordado» y que sigue sin bordado (p. ej. la bata); si no hay tal, la
+ *  primera pendiente. El botón de cada partida sigue abriendo la suya. */
 export function BotonPersonalizarElBordado({
   onPersonalizar,
 }: {
@@ -124,7 +136,7 @@ export function BotonPersonalizarElBordado({
   if (folio || partidas.length === 0) return null;
   const marcadas = partidas.filter(llevaBordado);
   const faltan = marcadasSinBordado(partidas);
-  const aPersonalizar = faltan[0] ?? marcadas[0];
+  const aPersonalizar = faltan.find((p) => p.id === ultimaMarcada) ?? faltan[0] ?? marcadas[0];
   return (
     <div className="flex justify-center">
       <button
