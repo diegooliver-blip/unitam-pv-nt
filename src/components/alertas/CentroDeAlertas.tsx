@@ -23,6 +23,9 @@ const TITULO_DEL_PASO: Record<PasoDeAlerta, string> = {
   bordado: "Bordado",
   cerrar: "Cerrar",
 };
+/** Lo que dura un aviso emergente (Diego: «unos 3 o máximo 5 segundos»). */
+export const DURACION_DEL_AVISO_MS = 4000;
+
 const ORDEN: PasoDeAlerta[] = ["cliente", "prendas", "bordado", "cerrar"];
 
 /** Las alertas del pedido vivo, con el estado real de la conexión al ERP. */
@@ -82,9 +85,21 @@ export function CentroDeAlertas({ onIr }: { onIr?: ((paso: PasoDeAlerta) => void
     if (!nueva) return;
     vistas.current.add(nueva.id);
     setToast(nueva);
-    const t = window.setTimeout(() => setToast(null), 5000);
-    return () => window.clearTimeout(t);
   }, [alertas]);
+
+  /* EL AVISO SIEMPRE SE VA (Diego, 2026-10-15 noche: «se queda ahí estancada
+   * tapándome el carrito»). El temporizador vivía en el efecto de arriba, que
+   * se re-ejecuta con cada cambio de `alertas`: su limpieza borraba el
+   * temporizador y la segunda pasada, sin alerta nueva, ya no ponía otro, así
+   * que el aviso se quedaba para siempre. Ahora el reloj es del aviso mismo:
+   * 4 s, en pausa mientras el dedo o el cursor está encima, y con cierre a mano.
+   * La alerta no se pierde: sigue en la campana con su contador. */
+  const [enPausa, setEnPausa] = useState(false);
+  useEffect(() => {
+    if (!toast || enPausa) return;
+    const t = window.setTimeout(() => setToast(null), DURACION_DEL_AVISO_MS);
+    return () => window.clearTimeout(t);
+  }, [toast, enPausa]);
 
   const graves = alertas.filter((a) => a.nivel !== "info").length;
   const bloquean = alertas.some((a) => a.nivel === "bloquea");
@@ -183,12 +198,27 @@ export function CentroDeAlertas({ onIr }: { onIr?: ((paso: PasoDeAlerta) => void
         <div
           role="status"
           data-testid="aviso-info"
-          /* Arriba, bajo la campana, y SIN interceptar toques: un aviso que se va
-           * solo nunca puede tapar «Levantar el pedido» ni una talla. */
-          className="pop-in pointer-events-none fixed top-28 right-4 z-[70] w-[min(380px,calc(100vw-2rem))] rounded-xl border border-border bg-card px-4 py-3 text-left shadow-lg"
+          /* Abajo a la izquierda (2026-10-15 noche): lejos del CARRITO y de la
+           * barra de arriba, y fuera del total del cierre (columna derecha). */
+          onPointerEnter={() => setEnPausa(true)}
+          onPointerLeave={() => setEnPausa(false)}
+          className="pop-in fixed bottom-4 left-4 z-[70] flex w-[min(360px,calc(100vw-2rem))] items-start gap-2 rounded-xl border border-border bg-card py-3 pr-1 pl-4 text-left shadow-lg"
         >
-          <p className="text-[13px] font-bold text-foreground">{toast.que}</p>
-          <p className="text-[12px] leading-snug text-muted-foreground">{toast.porque}</p>
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px] font-bold text-foreground">{toast.que}</p>
+            <p className="text-[12px] leading-snug text-muted-foreground">{toast.porque}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setToast(null);
+              setEnPausa(false);
+            }}
+            className="press grid size-11 shrink-0 place-items-center rounded-full"
+            aria-label="Cerrar aviso"
+          >
+            <X className="size-4" aria-hidden />
+          </button>
         </div>
       )}
     </>

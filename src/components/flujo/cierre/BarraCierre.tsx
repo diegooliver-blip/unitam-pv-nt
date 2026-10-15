@@ -4,6 +4,7 @@ import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizaci
 import { faltaExistencia, motivoExistencia } from "@/lib/existencia";
 import { textoDelError } from "@/lib/pedido-solicitud";
 import type { BloqueoConPaso, PasoQueResuelve } from "@/lib/cierre";
+import { pedirResolver } from "@/lib/resolver-alarma";
 import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 
@@ -117,7 +118,20 @@ export function BarraCierre({
           <span className="font-semibold text-[var(--tela-tinta)]">
             Falta en {etiquetasConFalta(impedimentos).join(", ")}:
           </span>{" "}
-          {impedimentos.map((m) => m.que).join(" ")}
+          {/* Cada motivo es tocable (2026-10-15 noche): lleva al paso que lo
+           * resuelve y regresa aquí (`resolver-alarma.ts`, la ruta escucha). */}
+          {impedimentos.map((m) => (
+            <button
+              key={m.paso + m.que}
+              type="button"
+              data-testid="alarma-del-cierre"
+              data-paso={m.paso}
+              onClick={() => pedirResolver(m)}
+              className="press mx-0.5 inline rounded underline decoration-dotted underline-offset-2"
+            >
+              {m.que}
+            </button>
+          ))}
         </p>
       )}
     </>

@@ -28,6 +28,14 @@ import { useDireccion } from "@/components/tela/useDireccion";
 import { AvisoDelErp } from "@/components/AvisoDelErp";
 import { AtencionEnElPie } from "@/components/AtencionDeLaTablet";
 import { ProveedorPaso, PASOS_DEL_FLUJO, type MarcaPaso } from "@/components/flujo/navegacion";
+import { BarraResolviendo } from "@/components/flujo/BarraResolviendo";
+import {
+  destinoDeAlarma,
+  destinoResuelto,
+  RESOLVER_ALARMA,
+  type Alarma,
+  type DestinoDeAlarma,
+} from "@/lib/resolver-alarma";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -268,6 +276,51 @@ function Flujo() {
     if (momento !== "cerrar") pagar();
   }
 
+  /* RESOLVER Y VOLVER (Diego, 2026-10-15 noche). Tocar una alarma del cierre
+   * («Falta en firma: hay un bordado sin generar…») lleva al paso que la
+   * resuelve —para ése, el estudio de ESA prenda— y deja una barra
+   * «Resolviendo: … · Volver al resumen». Al resolverse se vuelve solo; la
+   * barra y el Atrás (nivel registrado en `BarraResolviendo`) también vuelven.
+   * Qué resuelve qué: `src/lib/resolver-alarma.ts`. */
+  const [resolviendo, setResolviendo] = useState<{
+    que: string;
+    destino: DestinoDeAlarma;
+  } | null>(null);
+  const partidasVivas = useRef(partidas);
+  partidasVivas.current = partidas;
+  useEffect(() => {
+    const oir = (e: Event) => {
+      const alarma = (e as CustomEvent<Alarma>).detail;
+      const destino = destinoDeAlarma(alarma, partidasVivas.current);
+      if (destino.a === "cierre") return;
+      setResolviendo({ que: alarma.que, destino });
+      if (destino.a === "bordar") irABordar(destino.partida);
+      else {
+        setAbrirEnArmar((a) => ({ bloque: "cliente", n: (a?.n ?? 0) + 1 }));
+        irA("armar");
+      }
+    };
+    window.addEventListener(RESOLVER_ALARMA, oir);
+    return () => window.removeEventListener(RESOLVER_ALARMA, oir);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  function volverAlResumen() {
+    setResolviendo(null);
+    irA("cerrar");
+  }
+  /* Resuelto: se deja ver un instante lo generado y se regresa al resumen. */
+  const yaResuelto = resolviendo !== null && destinoResuelto(resolviendo.destino, partidas);
+  useEffect(() => {
+    if (!yaResuelto) return;
+    const t = window.setTimeout(volverAlResumen, 1200);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [yaResuelto]);
+  /* Salir del modo si ya se está en el cierre por otro camino. */
+  useEffect(() => {
+    if (momento === "cerrar" || momento === null) setResolviendo(null);
+  }, [momento]);
+
   /* CADA MOMENTO AVANZA. La Escena remonta el contenido al cambiar de clave
    * (lo mismo que hacía el `key` del <main>) y lo desliza: a la izquierda al
    * avanzar, a la derecha al volver. */
@@ -311,6 +364,14 @@ function Flujo() {
               )
             }
           />
+
+          {resolviendo && momento === "armar" && !folio && (
+            <BarraResolviendo
+              que={resolviendo.que}
+              resuelto={yaResuelto}
+              onVolver={volverAlResumen}
+            />
+          )}
 
           <main ref={lienzo} className="armazon__momento">
             <Escena clave={claveMomento} direccion={direccion} className="armazon__escena">

@@ -856,3 +856,8 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   en reposo. La estación (`EstacionDeBordado.tsx`) salta al final y entrega el resultado en
   cuanto el pipeline termina —la animación nunca lo retrasa— y «Saltar» recorta la escena y
   enseña el resultado apenas esté. Prueba `e2e/v43-imagen-una-sola-vez.spec.ts`.
+
+## 2026-10-15 (noche) · Avisos con tiempo y alarmas que llevan a resolver
+
+- Todo aviso emergente se va solo a los 4 s (`DURACION_DEL_AVISO_MS`, CentroDeAlertas), se pausa con el dedo/cursor encima y se cierra a mano; vive abajo a la izquierda, nunca sobre el CARRITO ni la barra de arriba. La alerta sigue en la campana con su contador.
+- Cada alarma del cierre («Falta en …») es tocable y lleva al paso que la resuelve (`src/lib/resolver-alarma.ts`); «bordado sin generar» abre el estudio de ESA prenda. Barra «Resolviendo: … · Volver al resumen»; al generar regresa solo al resumen, y Atrás también regresa.
