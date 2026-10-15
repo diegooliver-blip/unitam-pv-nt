@@ -39,7 +39,7 @@ export function Paso3Bordado({
   );
   const [vista, setVista] = useState<"editor" | "modelado">("editor");
   /* En qué sub-paso del estudio va: GENERAR solo sale en «Tamaño en la prenda». */
-  const [subpaso, setSubpaso] = useState<SubpasoDelEstudio>("donde");
+  const [subpaso, setSubpaso] = useState<SubpasoDelEstudio>("logotipo");
   const partida = partidas.find((p) => p.id === activa) ?? partidas[0];
 
   /* Del modelado se vuelve al editor, no al momento anterior: el modelado es

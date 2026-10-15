@@ -52,8 +52,9 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
 
 ## Estudio de bordado (/logotipo)
 
-- 2026-10-05 · El estudio va en sub-pasos: Dónde va → Logotipo → Tamaño en la prenda →
-  Revisar y generar. (`af102ae`)
+- ~~2026-10-05 · El estudio va en sub-pasos: Dónde va → Logotipo → Tamaño en la prenda →
+  Revisar y generar. (`af102ae`)~~ **Sustituida el 2026-10-15** por «Estudio: Logotipo → Dónde
+  va → Tamaño → Revisar y confirmar» (al final de esta lista).
 - 2026-10-05 · El cuello va en el pico de la hoja exterior, a escala real y con su
   inclinación; el encuadre del pico depende de la clase de prenda (polo sobre su hoja, no en
   la tapeta). (`af102ae`, `5c218ec`)
@@ -438,7 +439,8 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   escogida.** El clic derecho sobre un punto del dibujo del ERP abre las posiciones de ESA región
   (`UscImagenPrendaPosicion.cs:281-371`: un `TileMenuItem` por posición de su `Id_Region`;
   `TileMenuItemClick` en `UscLogotipoEdit.cs:680-690`). «+posiciones» de cada fila enseña
-  **todas** esas posiciones (sin el tope de 5), la más usada primero. Al escoger una, el punto
+  **todas** esas posiciones (sin el tope de 5), la más usada primero. *Ajustada el 2026-10-15:
+  cada parte enseña su top-5 por usos y «Más posiciones… (N)» despliega todas.* Al escoger una, el punto
   verde se mueve a ESA posición (`conLaEspecifica` / `desplazamientoDeLaPosicion` en
   `src/lib/mapa-de-posiciones.ts`): en «Espalda» por la región del ERP (cuello atrás < bata <
   bajo de la bata, el orden de `pvuRegionPrenda.PoscTop`), y dentro de una región por el texto
@@ -781,3 +783,17 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
     anota en `encabezado.bitacoraListas` quién (`AGENTE_FIJO`), cuándo, de cuál a cuál y motivo
     opcional: «Cambió de MENUDEO a MAYOREO · 14 oct 12:40». No se frena: las listas ya vienen
     recortadas por cliente. `src/lib/bitacora-de-listas.ts`, `src/components/BitacoraDeListas.tsx`.
+- **2026-10-15 · Estudio: Logotipo → Dónde va → Tamaño → Revisar y confirmar** (orden de Diego,
+  `docs/FLUJO-2026-10-15.md`; sustituye la de 2026-10-05 «Dónde va → Logotipo…»).
+  - **4.1 Logotipo** primero, con los tres orígenes en este orden: (1) subirlo con QR desde el
+    celular, (2) escoger de los logotipos que ya existen en la base de datos, (3) subir desde
+    esta computadora/tablet (`DeDondeSale.tsx`). El arte se guarda en una posición de trabajo
+    marcada como no elegida.
+  - **4.2 Dónde va**: los logotipos elegidos flotan en una tira pegada
+    (`logotipos-para-asignar`) con su miniatura real (sin imagen, sólo el nombre); con uno solo
+    va preseleccionado. Se toca el logotipo y luego la posición. Cada parte enseña su top-5 de
+    posiciones por usos del ERP + «Más posiciones… (N)».
+  - Fuera el recuadro «Este bordado va en las N tallas»; el bordado sigue yendo en todas las
+    tallas de la partida. En 4.3 queda un selector discreto «Ver en talla» porque la medida
+    (tope de la posición) depende de la talla.
+  - Atrás exacto: 4.3 → 4.2 → 4.1 → paso anterior. `e2e/v42-estudio-logotipo-primero.spec.ts`.

@@ -223,13 +223,10 @@ export async function cobrarLoDeHoy(page: Page): Promise<void> {
  * nada que contestar antes de elegir la parte.
  */
 export async function pasarPrendas(page: Page): Promise<void> {
-  /* Una prenda que ya trae bordado abre en «¿Qué va?», que es otra sección:
-   * se vuelve a «Posiciones» para elegir la parte. */
-  await expect(page.getByTestId("paso-2").or(page.getByTestId("tira-de-posiciones"))).toBeVisible();
-  if (await page.getByTestId("tira-de-posiciones").isVisible()) {
-    await page.getByTestId("volver-posiciones").click();
-  }
-  await expect(page.getByTestId("paso-2")).toHaveAttribute("data-estado", "abierto");
+  /* LOGOTIPO PRIMERO (2026-10-15): el estudio abre en 4.1 Logotipo; «Dónde
+   * va» llega después de elegirlo (`asignarPosicion`). Aquí solo se comprueba
+   * que no hay pregunta de prendas antes. */
+  await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
   await expect(page.getByTestId("paso-1")).toHaveCount(0);
   await expect(page.getByText("¿Qué prendas van a llevar bordado?")).toHaveCount(0);
 }
@@ -265,7 +262,8 @@ export async function marcarDesdeElCarrito(
       .click();
   }
   if (irAlEstudio) {
-    await expect(page.getByTestId("paso-2")).toHaveAttribute("data-estado", "abierto");
+    /* LOGOTIPO PRIMERO (2026-10-15): el estudio abre en 4.1, no en «Dónde va». */
+    await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
     await expect(page.getByTestId("prenda-activa")).toHaveAttribute("data-descripcion", nombre);
   }
 }
@@ -297,10 +295,34 @@ export async function abrirTalla(page: Page, indice: number | string = 0) {
 }
 
 /**
- * SUB-PASOS DEL ESTUDIO (af102ae): Dónde va → Logotipo → Tamaño en la prenda →
- * Revisar y generar. «GENERAR MI BORDADO» solo sale en «Tamaño en la prenda»,
- * y a ese sub-paso se llega con el toque de «Siguiente» (`siguiente-al-tamano`).
- * Desde «Dónde va» (p. ej. tras `pasarPrendas`) primero se toca «Listo».
+ * 4.2 «DÓNDE VA» CON EL LOGOTIPO YA ELEGIDO (Diego, 2026-10-15). El logotipo
+ * del 4.1 llega «sin posición»: se toca su tarjeta flotante (con uno solo ya
+ * va tocado) y luego la posición. Toca la `parte` pedida o, sin ella, la más
+ * usada de la primera parte que enseñe su top-5; y avanza al tamaño.
+ */
+export async function asignarPosicion(page: Page, parte?: string): Promise<void> {
+  const listo = page.getByTestId("continuar-posiciones");
+  await expect(listo).toBeVisible();
+  if (await listo.isDisabled()) {
+    const logos = page.getByTestId("logotipo-para-asignar");
+    if ((await logos.count()) > 1) await logos.first().click();
+    if (parte) await page.getByTestId(`parte-${parte.replace(/\s+/g, "-")}`).click();
+    else {
+      const top = page.getByTestId("posicion-top").and(page.locator(":enabled"));
+      if ((await top.count()) > 0) await top.first().click();
+      else await page.locator('[data-testid^="parte-"]:enabled').first().click();
+    }
+  }
+  await expect(listo).toBeEnabled();
+  await listo.click();
+}
+
+/**
+ * SUB-PASOS DEL ESTUDIO (orden de Diego, 2026-10-15): Logotipo → Dónde va →
+ * Tamaño → Revisar y confirmar. «GENERAR MI BORDADO» solo sale en «Tamaño»:
+ * del logotipo se sale con «Siguiente» (`siguiente-al-tamano`, nombre viejo)
+ * a «Dónde va», ahí se asigna la posición (`asignarPosicion`) y «Siguiente:
+ * tamaño» (`continuar-posiciones`) abre el tamaño.
  *
  * Espera el HECHO (qué sub-paso está a la vista) en vez de un `isVisible()`
  * instantáneo, que leía la pantalla antes de que el estudio terminara de pintar.
@@ -325,17 +347,12 @@ export async function alTamanoEnLaPrenda(page: Page): Promise<void> {
   if (await hilos.isVisible()) {
     await expect(hilos).toBeEnabled({ timeout: 15_000 });
     await hilos.click();
-    await expect(generar).toBeVisible();
-    return;
-  }
-  if (await listo.isVisible()) {
-    await listo.click();
-    await expect(generar.or(siguiente).first()).toBeVisible();
-  }
-  if (await siguiente.isVisible()) {
+  } else if (await siguiente.isVisible()) {
     await expect(siguiente).toBeEnabled({ timeout: 15_000 });
     await siguiente.click();
   }
+  await expect(generar.or(listo).first()).toBeVisible();
+  if (await listo.isVisible()) await asignarPosicion(page);
   await expect(generar).toBeVisible();
 }
 
