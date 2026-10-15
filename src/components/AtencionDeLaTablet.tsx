@@ -172,14 +172,13 @@ function RelojDelPedido() {
 export function AtencionEnElPie() {
   const { encabezado: e } = usePedido();
   const agente = e.agente.trim();
-  const enPruebas = e.sucursal === "PRUEBAS";
   return (
     <span className="armazon__pie-atenciones">
       <ChipDelPie
         testid="pie-sucursal"
         titulo="Sucursal de esta tablet"
-        falta={enPruebas}
-        texto={enPruebas ? "Sucursal PRUEBAS · sin confirmar" : `Sucursal ${e.sucursal}`}
+        falta={false}
+        texto={`Sucursal ${e.sucursal}`}
       >
         {(cerrar) => <OpcionesSucursal onElegido={cerrar} />}
       </ChipDelPie>

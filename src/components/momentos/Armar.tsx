@@ -5,7 +5,6 @@ import { BloqueCliente } from "@/components/momentos/BloqueCliente";
 import { Paso1Cliente } from "@/components/flujo/Paso1Cliente";
 import { Paso2Prendas } from "@/components/flujo/Paso2Prendas";
 import { Paso3Bordado } from "@/components/flujo/Paso3Bordado";
-import { DetalleDeBordados } from "@/components/flujo/DetalleDeBordados";
 import { useNivelAtras } from "@/lib/atras";
 import { useNivelDelCarrito } from "@/components/flujo/navegacion";
 import { Escena } from "@/components/tela";
@@ -183,6 +182,13 @@ export function Armar({
   ) : bloque === "prendas" ? (
     <Paso2Prendas
       onContinuar={(partida) => {
+        /* SIN BORDADO, DE 3 SE PASA A 5 (FLUJO 2026-10-15, regla 4): ya no
+         * hay pantalla «Sin bordado… pasa directo». Del cierre se regresa a
+         * prendas (`volverDelCierre`, ruta). */
+        if (!opciones.incluirLogo) {
+          onCerrar();
+          return;
+        }
         setPartidaABordar(partida);
         setAbiertoAMano("bordado");
       }}
@@ -193,19 +199,14 @@ export function Armar({
       }}
     />
   ) : (
-    <>
-      <Paso3Bordado
-        key={partidaABordar ?? "primera"}
-        partidaInicial={partidaABordar}
-        onContinuar={onCerrar}
-        onAtras={() => setAbiertoAMano("prendas")}
-      />
-      {/* El desglose de los bordados es una lectura del pedido COMPLETO,
-       * no de la partida que se esta editando. Sin el, el cargo de
-       * digitalizacion y el sobreprecio por tamano solo aparecen al
-       * final -que es justo el defecto del ERP que se vino a quitar. */}
-      <DetalleDeBordados />
-    </>
+    /* «Bordados del pedido» ya no va bajo el estudio (limpieza 2026-10-15):
+     * el desglose por prenda vive sólo en el cierre. */
+    <Paso3Bordado
+      key={partidaABordar ?? "primera"}
+      partidaInicial={partidaABordar}
+      onContinuar={onCerrar}
+      onAtras={() => setAbiertoAMano("prendas")}
+    />
   );
 
   return (

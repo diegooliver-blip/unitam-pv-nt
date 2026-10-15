@@ -406,7 +406,10 @@ function Flujo() {
                     {marca.paso} · {PASOS_DEL_FLUJO[marca.paso]}
                   </span>
                 )}
-                <HiloDelPedido onIrA={folio || momento === null ? undefined : alHilo} />
+                <HiloDelPedido
+                  onIrA={folio || momento === null ? undefined : alHilo}
+                  pasoActual={marca?.paso}
+                />
               </div>
             }
             alertas={

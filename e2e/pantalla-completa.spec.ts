@@ -72,7 +72,7 @@ test("el ajuste del bordado pasa dentro del formulario, sin tapar el pedido", as
   await expect(avanzar).toHaveCount(1);
   await expect(page.getByTestId("siguiente-al-tamano")).toHaveCount(0);
   await page.getByTestId("resultado-seguir").click();
-  await expect(page.getByTestId("hilos-continuar")).toHaveText(/Siguiente: tamaño en la prenda/);
+  await expect(page.getByTestId("hilos-continuar")).toHaveText(/Siguiente: dónde va/);
   await expect(avanzar).toHaveCount(1);
   // Hilos lleva directo al sub-paso «Tamaño en la prenda».
   await page.getByTestId("hilos-continuar").click();

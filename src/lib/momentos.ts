@@ -108,17 +108,15 @@ function huecosDeArmar(p: EstadoDelPedido): Hueco[] {
 
   /* ── Sucursal · P5 · se detecta y se muestra, no se pregunta ──────────── */
   const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
-  const sucursalDePruebas = e.sucursal === "PRUEBAS";
   out.push({
     id: "sucursal",
     bloque: "Sucursal",
     momento: "armar",
     titulo: "Sucursal",
-    estado: sucursalDePruebas ? "aviso" : "confirmado",
+    // Todo es PRUEBAS por orden del 2026-10-06: ya no se avisa (limpieza 2026-10-15).
+    estado: "confirmado",
     valor: suc?.clave ?? e.sucursal,
-    detalle: sucursalDePruebas
-      ? "Esta tablet todavía dice PRUEBAS. Cámbiala a tu sucursal antes de cerrar."
-      : `IVA ${(p.totales.tasaIva * 100).toFixed(0)} % · serie ${suc?.serie ?? "—"} · lista ${e.lista}`,
+    detalle: `IVA ${(p.totales.tasaIva * 100).toFixed(0)} % · serie ${suc?.serie ?? "—"} · lista ${e.lista}`,
     patron: "P5.default",
     motivo: "Sale de esta tablet. Decide el IVA y la lista de precios.",
   });

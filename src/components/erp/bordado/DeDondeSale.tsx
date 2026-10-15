@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BadgeCheck, History, ImageOff, Library, QrCode, Search, Upload } from "lucide-react";
-import { formatoMXN } from "@/lib/precios";
-import { cargoDigitalizacionConIva, guardarReciente, leerRecientes } from "@/lib/bordado";
+import { guardarReciente, leerRecientes } from "@/lib/bordado";
 import { hayNombreParaBuscar, nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
 import {
   buscarLogotipos,
@@ -53,7 +52,6 @@ import { ordenarPorUltimoUso, textoDeUso } from "@/lib/erp/historial-de-logotipo
 
 export function DeDondeSale({
   cliente,
-  sucursal,
   onDelCatalogo,
   onDelCelular,
   onDeLaTablet,
@@ -205,16 +203,6 @@ export function DeDondeSale({
             onElegir={() => archivo.current?.click()}
           />
         </div>
-
-        {/* EL CARGO, ANTES DE ELEGIR Y NO DESPUÉS. */}
-        <p className="mt-2.5 flex gap-2.5 rounded-xl border border-dashed border-[var(--tela-azure)] bg-azure-soft px-3.5 py-2.5 text-[13px] leading-relaxed font-medium text-foreground">
-          <span>
-            Un logotipo nuevo lleva{" "}
-            <b className="tabular-nums">{formatoMXN(cargoDigitalizacionConIva(sucursal))}</b> de
-            digitalización, IVA incluido. Se cobra <b>una sola vez por tamaño de logotipo</b>,
-            aunque el mismo logo vaya en todas las prendas del pedido.
-          </span>
-        </p>
 
         <input
           ref={archivo}

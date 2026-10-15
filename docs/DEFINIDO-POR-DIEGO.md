@@ -308,12 +308,12 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   prenda arranca en el mismo borde superior que el panel «¿Así está bien el tamaño?» (antes
   206 px más arriba), en tablet horizontal y vertical. `Editor.tsx` mide el panel y fija
   `--tope-prenda`; prueba `e2e/v41-tamano-alineado-y-un-solo-siguiente.spec.ts`.
-- **Un solo botón de avanzar en el sub-paso Logotipo.** Con el resultado del logo a la vista
+- *(Texto del botón sustituido el 2026-10-15 · Limpieza del flujo: ahora «Siguiente: dónde va».)* **Un solo botón de avanzar en el sub-paso Logotipo.** Con el resultado del logo a la vista
   sólo está «Listo, seguir» (lleva a Hilos); en Hilos sólo su botón, que dice «Siguiente:
   tamaño en la prenda» y lleva directo al sub-paso Tamaño soltando el resultado (regla
   ffc6395). El «Siguiente: tamaño en la prenda» de la barra se esconde mientras el resultado
   o Hilos están abiertos; vuelve cuando el logo ya está listo. /logotipo no cambia.
-- 2026-10-07 · **Listas por cliente y precio vivo del SQL** (orden de Diego: «todas las listas
+- *(Los chips del paso 1 y «Otras listas» se sustituyen el 2026-10-15 · Limpieza del flujo: queda sólo «Listas por elemento»; el precio vivo sigue.)* 2026-10-07 · **Listas por cliente y precio vivo del SQL** (orden de Diego: «todas las listas
   de precios realmente mostradas… extrae todo del SQL»). El paso 1 muestra como chips SÓLO las
   listas que el SQL habilita a ese cliente (`GET /clientes/:clave/listas`: 2, 3, 4 o 5), con la
   preferida marcada, y plegadas «Otras listas» con el motivo de cada una. El servidor cobra con
@@ -753,7 +753,7 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   - **4 y 9 · Catálogo único de reglas y centro de alertas** (`src/lib/reglas/catalogo.ts`,
     `components/alertas/CentroDeAlertas.tsx`): campana con contador, panel por paso (qué · por qué ·
     cómo; tocar lleva al paso), avisos «info» que se van solos, «N pendientes» en cada etiqueta del
-    hilo; «Pagar ahora» no avanza con un bloqueo de Cliente o Prendas; sin ERP «Inventario sin
+    hilo *(sustituido el 2026-10-15: las etiquetas sólo regresan a un paso ya pasado; el carrito enseña un solo botón según el estado)*; «Pagar ahora» no avanza con un bloqueo de Cliente o Prendas; sin ERP «Inventario sin
     verificar» (aviso, nada se congela). RENO recibe las alertas en su contexto (su chat no está
     montado hoy). Crédito y vigencia de listas no están conectados (D9).
   - **6 · Sin «Datos del logotipo nuevo» en el resumen** (ajusta la entrada del 2026-10-08): se
@@ -962,6 +962,45 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   su nombre; tocar una la selecciona. Sin imagen de relleno. El botón queda «Agregar otro
   logotipo», sin número: el viejo «Logo N de 3» era el número del siguiente y se leía como
   «subidos». `Editor.tsx`; e2e `v43-contador-de-logotipos`.
+
+## 2026-10-15 · Limpieza del flujo
+
+Orden de Diego: limpieza profunda, quitar lo innecesario o duplicado, que el flujo guíe paso a
+paso. Ningún dato que viaja al NT se pierde.
+
+- **Quitado · paso 1** (`Paso1Cliente.tsx`): «Una sola coincidencia: es tu respuesta», la
+  insignia «Cliente UNITAM», pedidos/saldo/crédito de demo, la leyenda «Con el nombre basta…»,
+  el aviso sin agente (el agente queda de sólo lectura, JBARRIOS), el selector de sucursal (queda
+  el del pie) y los chips «lista / Otras listas»: **queda sólo «Listas por elemento»** (decisión
+  de Diego del 15-oct); la lista sigue saliendo de la prioridad del ERP.
+- **Movido**: «¿Cómo le avisamos?» (WhatsApp / correo) pasa al paso 5 «Cobro y levantar»
+  (`cierre/ComoLeAvisamos.tsx`); escribe el mismo `telefono` / `correo` del encabezado.
+- **Alta nueva** (`BloqueCliente.tsx`): sin «Más opciones» de sucursal y lista; marca el paso
+  1/2 en el encabezado. El cierre marca 5.1 Pedido · 5.2 Firma · 5.3 Cobro y levantar.
+- **4.1**: título «¿Qué logotipo lleva?»; fuera el botón «← Dónde va» y la lista duplicada
+  «Logotipos del cliente» (vive en «De dónde sale»); un solo avanzar, que ahora dice
+  **«Siguiente: dónde va»** (decisión de Diego del 15-oct; sustituye el texto del 07-oct), más el
+  «Atrás» de la barra. Fuera el aviso de cargo de digitalización, «Ver por qué no se puede
+  retocar», la pastilla de digitalizaciones y la ayuda «Termina este paso con «Siguiente»…».
+- **Estudio**: «Bordados del pedido» ya no va abajo; el desglose por prenda vive sólo en el cierre.
+- **Sin bordado** (regla 4 de FLUJO): de 3 se pasa directo a 5 y de 5 se regresa a 3; ya no hay
+  pantalla «Sin bordado… pasa directo» (si se apaga el bordado dentro del estudio, quedan
+  «Atrás» / «Revisar y cerrar»).
+- **Carrito**: fuera «Aplicar el mismo bordado a todas las prendas» (lo hace «Pagar ahora») y el
+  aviso «Antes del cobro se define el bordado de N». **Un solo botón según el estado** (decisión
+  de Diego del 15-oct): mientras falte un bordado sólo «Personalizar el bordado (N falta)»; sin
+  faltantes, «Pagar ahora».
+- **Hilo de arriba**: fuera la etiqueta «Entrega»; **las etiquetas sólo regresan a un paso ya
+  pasado**; hacia adelante se ven sin acción (decisión de Diego del 15-oct). Fuera el ámbar
+  «Sucursal PRUEBAS · sin confirmar» del pie y su aviso «Cámbiala a tu sucursal» (todo es
+  PRUEBAS desde el 06-oct). Bienvenida sin «¿Quién atiende?».
+- **Cierre**: fuera el aviso duplicado «Existencia sin verificar» (sigue en la lista del cierre).
+  **«Guardar como cotización» se queda**: es la regla protegida del 2026-10-06 (existencia 0).
+- **Corregido · D5**: la tela de muestra sin confirmar ahora frena «Levantar el pedido»
+  (`bloqueosConPaso`, paso 5 · Pedido), no sólo la campana. El servidor no la juzga porque la
+  solicitud no trae la confirmación (`telaDeMuestraNoViaja`). Eval `reglas-confirmacion-de-telas`.
+- Código muerto fuera: `CheckDibujado` (Header), resumen de recorte de manga (Paso2Prendas),
+  `DetalleDeBordados.tsx`.
 
 ## 2026-10-15 · Historial de logotipos del cliente
 

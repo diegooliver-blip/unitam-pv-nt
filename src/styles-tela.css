@@ -414,6 +414,10 @@
   cursor: pointer;
   transform-origin: 50% 0;
 }
+/* Hacia adelante se ve pero no se toca (Diego, 2026-10-15). */
+.tela-etiqueta:disabled {
+  cursor: default;
+}
 .tela-etiqueta__cordon {
   width: 1.5px;
   height: 18px;
@@ -493,7 +497,7 @@
   background: var(--color-estimado-bg);
 }
 @media (hover: hover) {
-  .tela-etiqueta:hover .tela-etiqueta__papel {
+  .tela-etiqueta:not(:disabled):hover .tela-etiqueta__papel {
     border-color: var(--tela-azure);
   }
 }

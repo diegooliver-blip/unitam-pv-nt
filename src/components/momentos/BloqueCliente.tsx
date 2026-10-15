@@ -1,16 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ReceiptText, Store, TriangleAlert } from "lucide-react";
-import { Aviso, CampoTexto, ChipsOpcion, TecladoNumerico } from "@/components/ficha";
+import { Aviso, ChipsOpcion, TecladoNumerico } from "@/components/ficha";
 import { BurbujaOpcion, Escena, Espera, Pregunta } from "@/components/tela";
 import type { OpcionChip } from "@/components/ficha";
 import { formatoTelefono } from "@/lib/momentos";
 import type { Hueco } from "@/lib/momentos";
 import { usePedido } from "@/lib/pedido-erp";
 import { useNivelAtras } from "@/lib/atras";
-import { SUCURSALES } from "@/lib/datos-reales";
-import { tasaIvaDeSucursal } from "@/lib/erp/sucursales-del-erp";
+import { useMarcarPaso } from "@/components/flujo/navegacion";
 import { avisoDeTasa } from "@/lib/iva-frontera";
-import { listasDelEncabezado } from "@/lib/erp/listas-del-cliente";
 import { MAX_CLAVE, motivoClave, revisarClave } from "@/lib/clave-cliente";
 import { revisarClaveEnDirectorio } from "@/server/clientes/directorio";
 import { CLIENTES_SIN_CLAVE_POR_EL_RFC } from "@/lib/rfc-de-cliente";
@@ -154,8 +152,6 @@ export function BloqueCliente({
    * teléfono de cuatro dígitos no está mal: está a medio escribir, y regañarlo
    * en el tercer dígito enseña a ignorar los avisos. */
   const [intento, setIntento] = useState<Paso | null>(null);
-  const [cambiandoTablet, setCambiandoTablet] = useState(false);
-  const [filtroSucursal, setFiltroSucursal] = useState("");
   /* Presentación: la pregunta del nombre se queda mientras se teclea. */
   const [tecleandoNombre, setTecleandoNombre] = useState(false);
   const relojNombre = useRef(0);
@@ -286,24 +282,8 @@ export function BloqueCliente({
     };
   }, [e.clienteClave, nombreOk, revisada]);
 
-  const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
-  const iva = tasaIvaDeSucursal(e.sucursal).tasa;
   /* La misma tasa, mas de donde salio. Ver `iva-frontera.ts`. */
   const tasa = avisoDeTasa(e.sucursal);
-
-  /* Ocho sucursales de las 102 reales, filtrables. El catálogo llega ordenado
-   * por volumen de renglones, así que sin escribir nada ya están arriba las
-   * que de verdad se usan; con 102 chips a la vez el filtro sería la pantalla. */
-  const opcionesSucursal = useMemo<OpcionChip[]>(() => {
-    const q = filtroSucursal.trim().toUpperCase();
-    return SUCURSALES.filter((s) => s.clave.includes(q))
-      .slice(0, 8)
-      .map((s) => ({
-        clave: s.clave,
-        etiqueta: s.clave,
-        nota: `IVA ${(tasaIvaDeSucursal(s.clave).tasa * 100).toFixed(0)} % · serie ${s.serie}`,
-      }));
-  }, [filtroSucursal]);
 
   /* Los regímenes que el SAT permite para ESE RFC: de los ocho reales, a una
    * persona moral solo le tocan tres. Caben como chips sin "ver todas", y por
@@ -560,6 +540,8 @@ export function BloqueCliente({
    * carácter. Se va al dejar de teclear (1.4 s), con Enter o con «Seguir». */
   const visible: Paso | "cierre" =
     tecleandoNombre && editando === null && paso !== "nombre" && paso !== "clave" ? "nombre" : paso;
+  /* 1 · Cliente mientras se escribe el nombre; 2 · Datos del cliente después. */
+  useMarcarPaso(visible === "nombre" ? "1" : "2");
   const indice = ORDEN.indexOf(visible);
   const direccion = indice >= indiceAnterior.current ? "adelante" : "atras";
   useEffect(() => {
@@ -976,64 +958,20 @@ export function BloqueCliente({
         </div>
       )}
 
-      {/* ── Sucursal y lista · P5 · salen de la tablet (más opciones) ──────── */}
-      <section className="mx-auto w-full max-w-xl min-[1600px]:max-w-2xl text-center">
-        <button
-          type="button"
-          onClick={() => setCambiandoTablet((v) => !v)}
-          aria-expanded={cambiandoTablet}
-          className="press inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-[13px] text-[var(--tela-texto-2)]"
+      {/* Sucursal y lista ya no se cambian aquí (limpieza del flujo, 2026-10-15):
+       * todo es PRUEBAS por orden del 06-oct y la lista sale de la prioridad del
+       * cliente. Queda sólo el aviso de la tasa cuando pide factura. */}
+      {tasa.aviso && factura === true && (
+        <p
+          data-testid="aviso-tasa-inferida"
+          className={`mx-auto flex max-w-xl items-start justify-center gap-1.5 text-center text-[11px] leading-snug ${
+            tasa.dudosa ? "text-destructive" : "text-[var(--tela-texto-2)]"
+          }`}
         >
-          <Store className="size-4 shrink-0 text-[var(--tela-azure)]" aria-hidden />
-          <span className="font-semibold text-[var(--tela-navy)]">{suc?.clave ?? e.sucursal}</span>
-          <span className="tabular-nums">IVA {(iva * 100).toFixed(0)} %</span>
-          {iva === 0.08 && <span className="font-semibold">frontera</span>}
-          <span className="font-semibold text-[var(--tela-azure)]">{e.lista}</span>
-          <span className="font-semibold text-[var(--tela-azure)] underline decoration-dotted">
-            {cambiandoTablet ? "Listo" : "Más opciones"}
-          </span>
-        </button>
-
-        {/* LA TASA ESTÁ INFERIDA, Y ESO SE DICE ANTES DE FACTURAR (MASTER §8
-         * #3). `avisoDeTasa` devuelve lo mismo que `ivaDeSucursal`. */}
-        {tasa.aviso && (factura === true || cambiandoTablet) && (
-          <p
-            data-testid="aviso-tasa-inferida"
-            className={`mt-1 flex items-start justify-center gap-1.5 text-[11px] leading-snug ${
-              tasa.dudosa ? "text-destructive" : "text-[var(--tela-texto-2)]"
-            }`}
-          >
-            <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
-            <span>{tasa.aviso}</span>
-          </p>
-        )}
-
-        {cambiandoTablet && (
-          <div className="space-y-2.5 pt-3 text-left">
-            <p className="text-center text-[11px] text-[var(--tela-texto-2)]">
-              Sale de esta tablet. Decide el IVA y la lista de precios.
-            </p>
-            <CampoTexto
-              valor={filtroSucursal}
-              onCambio={setFiltroSucursal}
-              marcador="Buscar sucursal"
-              etiqueta="Buscar sucursal"
-            />
-            <ChipsOpcion
-              etiqueta="Sucursal"
-              valor={e.sucursal}
-              onElegir={(k) => setEncabezado({ sucursal: k })}
-              opciones={opcionesSucursal}
-            />
-            <ChipsOpcion
-              etiqueta="Lista de precios"
-              valor={e.lista}
-              onElegir={(k) => setEncabezado({ lista: k })}
-              opciones={listasDelEncabezado(e).map((l) => ({ clave: l, etiqueta: l }))}
-            />
-          </div>
-        )}
-      </section>
+          <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
+          <span>{tasa.aviso}</span>
+        </p>
+      )}
     </div>
   );
 }

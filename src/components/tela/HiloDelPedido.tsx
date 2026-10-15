@@ -41,16 +41,6 @@ const pesos = (n: number) =>
  * Después la etiqueta se queda quieta; ver .tela-etiqueta[data-nueva]. */
 const COSTURA_MS = 3800;
 
-const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-
-/** «2026-12-12» → «12 dic». Otro formato se muestra tal cual. Se lee a mano,
- * sin `new Date()`: una fecha ISO sin hora se correría un día por la zona. */
-function fechaCorta(valor: string): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(valor.trim());
-  const mes = m ? MESES[Number(m[2]) - 1] : undefined;
-  return m && mes ? `${Number(m[3])} ${mes}` : valor;
-}
-
 type Pedido = ReturnType<typeof usePedido>;
 
 export function etiquetasDelPedido(p: Pedido): EtiquetaHilo[] {
@@ -81,19 +71,35 @@ export function etiquetasDelPedido(p: Pedido): EtiquetaHilo[] {
       });
     }
   }
-  if (p.entrega.fechaEntrega) {
-    out.push({
-      paso: "entrega",
-      titulo: p.entrega.tipo === "DOMICILIO" ? "A domicilio" : "En tienda",
-      valor: fechaCorta(p.entrega.fechaEntrega),
-    });
-  }
   if (p.totales.total > 0)
     out.push({ paso: "total", titulo: "Total", valor: pesos(p.totales.total) });
   return out;
 }
 
-export function HiloDelPedido({ onIrA }: { onIrA?: ((paso: PasoDelHilo) => void) | undefined }) {
+/** Número del paso del flujo (FLUJO-2026-10-15) que abre cada etiqueta. */
+export const PASO_DE_LA_ETIQUETA: Record<PasoDelHilo, number> = {
+  cliente: 1,
+  prendas: 3,
+  bordado: 4,
+  entrega: 5,
+  total: 5,
+};
+
+/** Sólo se regresa (Diego, 2026-10-15): la etiqueta lleva a un paso por el que
+ * ya se pasó; las de adelante se ven pero no se tocan. `pasoActual` es la marca
+ * de `useMarcarPaso` («3», «4.2», «5.1»…). */
+export function etiquetaYaPasada(paso: PasoDelHilo, pasoActual: string | null | undefined) {
+  const actual = pasoActual ? Number.parseFloat(pasoActual) : Number.NaN;
+  return Number.isFinite(actual) && PASO_DE_LA_ETIQUETA[paso] < actual;
+}
+
+export function HiloDelPedido({
+  onIrA,
+  pasoActual,
+}: {
+  onIrA?: ((paso: PasoDelHilo) => void) | undefined;
+  pasoActual?: string | null | undefined;
+}) {
   const pedido = usePedido();
   const cuenta = pendientesPorPaso(useAlertasDelPedido());
   const deLaEtiqueta: Partial<Record<PasoDelHilo, number>> = {
@@ -106,16 +112,25 @@ export function HiloDelPedido({ onIrA }: { onIrA?: ((paso: PasoDelHilo) => void)
     ...e,
     pendientes: deLaEtiqueta[e.paso] ?? 0,
   }));
-  return <HiloDelPedidoVista etiquetas={etiquetas} onIrA={onIrA} />;
+  return (
+    <HiloDelPedidoVista
+      etiquetas={etiquetas}
+      onIrA={onIrA}
+      puedeIrA={(paso) => etiquetaYaPasada(paso, pasoActual)}
+    />
+  );
 }
 
 export function HiloDelPedidoVista({
   etiquetas,
   onIrA,
+  puedeIrA,
   vacio = "Aquí se irá cosiendo el pedido",
 }: {
   etiquetas: EtiquetaHilo[];
   onIrA?: ((paso: PasoDelHilo) => void) | undefined;
+  /** Sin él, toda etiqueta con `onIrA` se toca (la vista de ejemplo de /tela). */
+  puedeIrA?: ((paso: PasoDelHilo) => boolean) | undefined;
   vacio?: string;
 }) {
   // Cuándo apareció cada etiqueta. Las presentes al montar ya estaban
@@ -157,43 +172,48 @@ export function HiloDelPedidoVista({
         <p className="tela-hilo__vacio">{vacio}</p>
       ) : (
         <ul className="tela-hilo__etiquetas">
-          {etiquetas.map((e, i) => (
-            <li key={e.paso}>
-              <button
-                type="button"
-                className="tela-etiqueta"
-                data-paso={e.paso}
-                data-nueva={esNueva(e.paso) ? "" : undefined}
-                style={{ ["--i" as string]: i }}
-                onClick={() => onIrA?.(e.paso)}
-                data-falta={e.falta?.length ? "" : undefined}
-                aria-label={`${e.titulo}: ${e.valor}${e.ejemplo ? " (ejemplo)" : ""}${
-                  e.falta?.length ? `. Falta: ${e.falta.join(" ")}` : ""
-                }. Volver a este paso`}
-              >
-                <span className="tela-etiqueta__cordon" aria-hidden="true" />
-                <span className="tela-etiqueta__papel">
-                  <span className="tela-etiqueta__ojal" aria-hidden="true" />
-                  <span className="tela-etiqueta__titulo">
-                    {e.titulo}
-                    {e.falta?.length ? (
-                      <span className="punto-que-falta" title={e.falta.join(" ")} aria-hidden />
-                    ) : null}
-                  </span>
-                  <span className="tela-etiqueta__valor">{e.valor}</span>
-                  {e.pendientes ? (
-                    <span
-                      className="tela-etiqueta__pendientes"
-                      data-testid={`pendientes-${e.paso}`}
-                    >
-                      {e.pendientes} {e.pendientes === 1 ? "pendiente" : "pendientes"}
+          {etiquetas.map((e, i) => {
+            const tocable = Boolean(onIrA) && (puedeIrA?.(e.paso) ?? true);
+            return (
+              <li key={e.paso}>
+                <button
+                  type="button"
+                  className="tela-etiqueta"
+                  disabled={!tocable}
+                  data-adelante={tocable ? undefined : ""}
+                  data-paso={e.paso}
+                  data-nueva={esNueva(e.paso) ? "" : undefined}
+                  style={{ ["--i" as string]: i }}
+                  onClick={tocable ? () => onIrA?.(e.paso) : undefined}
+                  data-falta={e.falta?.length ? "" : undefined}
+                  aria-label={`${e.titulo}: ${e.valor}${e.ejemplo ? " (ejemplo)" : ""}${
+                    e.falta?.length ? `. Falta: ${e.falta.join(" ")}` : ""
+                  }${tocable ? ". Volver a este paso" : ""}`}
+                >
+                  <span className="tela-etiqueta__cordon" aria-hidden="true" />
+                  <span className="tela-etiqueta__papel">
+                    <span className="tela-etiqueta__ojal" aria-hidden="true" />
+                    <span className="tela-etiqueta__titulo">
+                      {e.titulo}
+                      {e.falta?.length ? (
+                        <span className="punto-que-falta" title={e.falta.join(" ")} aria-hidden />
+                      ) : null}
                     </span>
-                  ) : null}
-                  {e.ejemplo && <span className="tela-etiqueta__ejemplo">ejemplo</span>}
-                </span>
-              </button>
-            </li>
-          ))}
+                    <span className="tela-etiqueta__valor">{e.valor}</span>
+                    {e.pendientes ? (
+                      <span
+                        className="tela-etiqueta__pendientes"
+                        data-testid={`pendientes-${e.paso}`}
+                      >
+                        {e.pendientes} {e.pendientes === 1 ? "pendiente" : "pendientes"}
+                      </span>
+                    ) : null}
+                    {e.ejemplo && <span className="tela-etiqueta__ejemplo">ejemplo</span>}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
     </nav>

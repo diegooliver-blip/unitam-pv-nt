@@ -154,21 +154,6 @@ export function revisarCierre(
     paso: 0,
   });
 
-  /* ── Sucursal de la tablet ────────────────────────────────────────────
-   * PRUEBAS es una sucursal real (serie PB, 11 renglones en todo el
-   * histórico) pero no es donde se vende. Si la tablet no se configuró, el
-   * pedido saldría a nombre de la sucursal de pruebas y el folio diría que
-   * salió de ahí. Avisa, no bloquea: es configuración, no captura. */
-  if (encabezado.sucursal === "PRUEBAS")
-    puntos.push({
-      id: "sucursal",
-      titulo: "Sucursal",
-      estado: "avisa",
-      detalle:
-        "Esta tablet todavía dice PRUEBAS. Cámbiala a tu sucursal antes de levantar pedidos.",
-      paso: 0,
-    });
-
   /* ── Tela de muestra · UN botón y frena «Levantar» (Diego, 2026-10-14, D5) ──
    * Cada logotipo nuevo que pide tela (todos menos Pin) necesita la suya
    * confirmada en «Telas de muestra»; si después cambió algo, se confirma otra
@@ -179,12 +164,7 @@ export function revisarCierre(
       id: "telas",
       titulo: "Tela de muestra",
       estado: telas.tipo === "confirmada" ? "listo" : "bloquea",
-      detalle:
-        telas.tipo === "confirmada"
-          ? "Confirmada"
-          : telas.vencida
-            ? "Cambió un logotipo o su tela después de confirmar: confírmala otra vez en «Telas de muestra»."
-            : "Falta confirmar la tela de muestra en «Telas de muestra», al final del resumen.",
+      detalle: telas.tipo === "confirmada" ? "Confirmada" : motivoDeTelas(telas.vencida),
       paso: 3,
     });
 
@@ -421,6 +401,14 @@ export function tallasSoloCotizacion(partidas: readonly Partida[]): string[] {
 export const MOTIVO_SIN_AGENTE =
   "Falta decir quién atiende: el ERP rechaza un pedido sin vendedor.";
 
+/** El motivo de la tela de muestra sin confirmar: el mismo en la campana y
+ *  en «Levantar el pedido». */
+export function motivoDeTelas(vencida: boolean): string {
+  return vencida
+    ? "Cambió un logotipo o su tela después de confirmar: confírmala otra vez en «Telas de muestra»."
+    : "Falta confirmar la tela de muestra en «Telas de muestra», al final del resumen.";
+}
+
 /** El texto único de «bordado sin generar»: `resolver-alarma.ts` lo reconoce
  *  para llevar al estudio de ESA prenda. */
 export const MOTIVO_SIN_GENERAR = "Hay un bordado sin generar: el cliente todavía no lo ha visto.";
@@ -453,6 +441,10 @@ export type ContextoDeLevantar = {
    *  Basta con las dos huellas: es lo único que la regla mira, y es lo que el
    *  servidor recibe (`server/pedidos/contrato.ts`), no el paquete entero. */
   evidencia?: Pick<EvidenciaArmada, "sha256Posicion" | "sha256Params"> | null | undefined;
+  /** `true` sólo en el servidor: la solicitud al NT no trae la confirmación
+   *  de telas (`confirmacionTelas` vive en el encabezado de la tablet), así
+   *  que ahí no se puede juzgar y la frena la tablet. */
+  telaDeMuestraNoViaja?: boolean | undefined;
 };
 
 /* POR QUÉ ESTÁ AQUÍ Y NO EN LA PANTALLA.
@@ -504,6 +496,13 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
   for (const l of logosSinPosicion(c.partidas)) falta("pedido", motivoSinPosicion(l));
   /* 2026-10-15 · medida escrita fuera del bastidor (`lib/medida-libre.ts`). */
   for (const f of medidasFueraDelBastidor(c.partidas)) falta("pedido", f.que);
+
+  /* D5 (Diego, 2026-10-14) · «CONFIRMAR TELA DE MUESTRA» frena «Levantar el
+   * pedido», no sólo la campana: se resuelve en 5 · Pedido, «Telas de muestra». */
+  if (!c.telaDeMuestraNoViaja) {
+    const telas = estadoDeConfirmacion(c.partidas, c.encabezado.confirmacionTelas);
+    if (telas.tipo === "por-confirmar") falta("pedido", motivoDeTelas(telas.vencida));
+  }
 
   /* R1 y R2 · Existencia, traducidas de ValidarInventario.cs. */
   if (faltaExistencia(c.partidas, sucursalEsLibre(c.encabezado.sucursal)).length > 0)

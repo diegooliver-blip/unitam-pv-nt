@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MarcaTuLogotipo } from "@/components/erp/bordado/portal/recorte/MarcaTuLogotipo";
 import { avisoDelRecuadro, type Caja } from "@/lib/recorte-manual";
-import { Image as IconoImagen, TriangleAlert, Wand2, X } from "lucide-react";
+import { Image as IconoImagen, TriangleAlert, X } from "lucide-react";
 import { motivoNoSePudoLeer } from "@/lib/formato-para-el-erp";
 import { genericoDeSku, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import { PRENDAS } from "@/lib/catalogo-oficial";
@@ -1063,20 +1063,6 @@ export function Logo({
           </button>
         )}
 
-        {!el.arteDelCliente && (
-          <button
-            type="button"
-            onClick={() => {
-              retener();
-              setEstudio(true);
-            }}
-            className="press mt-1.5 inline-flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary/50 bg-brand-50 py-2.5 text-[11px] font-bold text-primary"
-          >
-            <Wand2 className="size-3.5" />
-            Ver por qué no se puede retocar
-          </button>
-        )}
-
         {noSePudoPreparar && (
           <p
             role="alert"
@@ -1110,7 +1096,7 @@ export function Logo({
                   ? { ancho: el.arte.anchoCm, alto: el.arte.altoCm }
                   : null
               }
-              etiquetaContinuar={onAlTamano ? "Siguiente: tamaño en la prenda" : "Continuar"}
+              etiquetaContinuar={onAlTamano ? "Siguiente: dónde va" : "Continuar"}
               onContinuar={() => {
                 setSeccionHilos(false);
                 soltar();

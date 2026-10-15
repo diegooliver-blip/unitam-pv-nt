@@ -30,7 +30,7 @@ import { tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
 import { cargosDe, costoBordadoDe, usePedido } from "@/lib/pedido-erp";
 import { importeDe, piezasDe, serviciosDe, subtotalPrendasDe, type Eleccion } from "@/lib/calculo";
 import { cargosDeDigitalizacion, faltanDigitalizaciones } from "@/lib/digitalizacion";
-import { faltaExistencia, sinVerificar, sucursalEsLibre } from "@/lib/existencia";
+import { faltaExistencia, sucursalEsLibre } from "@/lib/existencia";
 import { faltaParaCotizar, faltaParaPedido, PROSPECTO_VACIO } from "@/lib/cotizacion";
 import { folioSugerido } from "@/lib/pedido-erp";
 import { CodigoDelPedido } from "@/components/flujo/cierre/CodigoDelPedido";
@@ -53,6 +53,7 @@ import { PartidaDigitalizaciones } from "./cierre/PartidaDigitalizaciones";
 import { ResumenCostos } from "./cierre/ResumenCostos";
 import { SeccionCobro } from "./cierre/SeccionCobro";
 import { SeccionEntrega } from "./cierre/SeccionEntrega";
+import { ComoLeAvisamos } from "./cierre/ComoLeAvisamos";
 import { SeccionFirma } from "./cierre/SeccionFirma";
 import { BarraCierre, FaltaEnFirma, PuntoQueFalta } from "./cierre/BarraCierre";
 import {
@@ -150,7 +151,6 @@ export function Paso4Cerrar({
    * lo hay, así que lo que sale es el conteo de renglones sin verificar: se
    * declara, no se finge. */
   const faltaStock = faltaExistencia(partidas, sucursalEsLibre(e.sucursal));
-  const renglonesSinVerificar = sinVerificar(partidas);
 
   const faltaCotizar = faltaParaCotizar(e, PROSPECTO_VACIO, partidas);
   /* R12 de estado-de-talla.ts (Diego 2026-10-06): tallas sin existencia en
@@ -483,7 +483,10 @@ export function Paso4Cerrar({
     puede: () => !folio && iPaso > 0,
     volver: () => ir(pasos[iPaso - 1]!.id),
   });
-  useMarcarPaso(folio ? null : "5");
+  /* 5.1 Pedido · 5.2 Firma · 5.3 Cobro y levantar (PASOS_DEL_FLUJO). La clave
+   * es del sub-paso, no de su índice: sin bordado no hay firma y de 5.1 se
+   * pasa a 5.3. */
+  useMarcarPaso(folio ? null : SUBPASO_DEL_FLUJO[vivo.id]);
 
   if (folio) {
     return (
@@ -586,15 +589,8 @@ export function Paso4Cerrar({
                 {/* Las telas de muestra de los logotipos nuevos, juntas y al final
                  * del resumen (Diego, 2026-10-13). */}
                 <TelasDeMuestra />
-                {renglonesSinVerificar > 0 && (
-                  <p className="cierre-tela__aviso mt-3">
-                    <span className="font-bold">Existencia sin verificar.</span> No hay conexión con
-                    el inventario del ERP, así que la disponibilidad de{" "}
-                    {renglonesSinVerificar === 1 ? "una talla" : `${renglonesSinVerificar} tallas`}{" "}
-                    de este pedido no se pudo consultar. Confírmala con almacén antes de prometer la
-                    entrega.
-                  </p>
-                )}
+                {/* «Existencia sin verificar» vive en la lista del cierre
+                 * (`cierre.ts`); el párrafo duplicado salió el 2026-10-15. */}
                 <details className="cierre-tela__mas mt-3">
                   <summary>Más opciones del total</summary>
                   <SeccionTotales soloOpciones />
@@ -638,6 +634,8 @@ export function Paso4Cerrar({
           {vivo.id === "levantar" && (
             <div className="cierre-tela__cuerpo cierre-tela__lista">
               {t.total > 0 && <SeccionCobro cobro={cobro} />}
+              {/* WhatsApp/correo opcional: salió del paso 1 (2026-10-15). */}
+              <ComoLeAvisamos />
               {/* Diego 2026-10-06: TIENDA / DOMICILIO de vuelta, sin fecha (la acuerda el NT). */}
               <SeccionEntrega />
               <div className="mt-3">
@@ -742,6 +740,12 @@ type PasoCierre = "pedido" | "firma" | "levantar";
 /* UNA PREGUNTA POR PANTALLA. El orden es el de los 6 taps: la firma
  * (consentimiento → firmar) va antes de levantar (confirmar). El cobro vive
  * en la pantalla de levantar (con total > 0 se llama «Cobro y levantar»). */
+const SUBPASO_DEL_FLUJO: Record<PasoCierre, string> = {
+  pedido: "5.1",
+  firma: "5.2",
+  levantar: "5.3",
+};
+
 const PASOS_DEL_CIERRE: { id: PasoCierre; nombre: string; pregunta: string }[] = [
   { id: "pedido", nombre: "Pedido", pregunta: "¿Así va tu pedido?" },
   { id: "firma", nombre: "Firma", pregunta: "Lee, acepta y firma" },

@@ -106,7 +106,9 @@ test("los tres atrás regresan exactamente un nivel por el camino de Diego", asy
   /* 3 → 4 (estudio). Atrás recorre los sub-pasos del estudio, uno por uno, y
    * el último regresa a 3; nunca a 2 ni a 1. */
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  await hoja.getByRole("button", { name: /Personalizar el bordado/i }).click();
+  /* UN solo botón (Diego, 2026-10-15): sin prendas marcadas no hay
+   * «Personalizar el bordado»; marcar «Lleva bordado» abre el estudio. */
+  await hoja.getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
   await esperarPaso(page, /^4/);
   await capturar(page, "05-estudio");
   for (let i = 0; i < 6 && (await paso(page)) !== "3"; i++) {
@@ -119,12 +121,14 @@ test("los tres atrás regresan exactamente un nivel por el camino de Diego", asy
 
   /* Otra vez al estudio; sin bordado, «Revisar y cerrar» → 5. */
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  await hoja.getByRole("button", { name: /Personalizar el bordado/i }).click();
+  /* UN solo botón (Diego, 2026-10-15): sin prendas marcadas no hay
+   * «Personalizar el bordado»; marcar «Lleva bordado» abre el estudio. */
+  await hoja.getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
   await esperarPaso(page, /^4/);
   await page.getByText("Este pedido lleva bordado").click();
   await esperarPaso(page, "4");
   await page.getByRole("button", { name: /Revisar y cerrar/i }).click();
-  await esperarPaso(page, "5");
+  await esperarPaso(page, "5.1");
   await capturar(page, "06-cierre");
 
   /* Dentro del cierre: un sub-paso adelante y atrás regresa al sub-paso, no
@@ -135,7 +139,7 @@ test("los tres atrás regresan exactamente un nivel por el camino de Diego", asy
     await expect(levantar).toHaveAttribute("aria-current", "step");
     await botonAtras(page).click();
     await expect(levantar).not.toHaveAttribute("aria-current", "step");
-    await esperarPaso(page, "5");
+    await esperarPaso(page, "5.1");
   }
 
   /* 5 sin bordado → atrás → 3 (catálogo), no al estudio ni al cliente. */

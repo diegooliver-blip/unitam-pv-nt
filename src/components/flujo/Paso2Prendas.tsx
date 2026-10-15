@@ -682,10 +682,6 @@ function FichaPrenda({
   );
   const piezas = marcadas.reduce((a, s) => a + (cant[s.sku] ?? 0), 0);
   const prendas = marcadas.reduce((a, s) => a + (cant[s.sku] ?? 0) * s.precio, 0);
-  const piezasRecorte = marcadas
-    .filter((s) => esLarga && (manga[s.sku] ?? "Original") === "Corta")
-    .reduce((a, s) => a + (cant[s.sku] ?? 0), 0);
-  const costoRecorte = 0; // Diego 2026-10-08: el recorte de manga no se cobra por ahora
   const piezasContadas = useContador(piezas);
 
   const renglones = (): RenglonTalla[] =>
@@ -1111,21 +1107,6 @@ function FichaPrenda({
                 </div>
               </div>
 
-              {costoRecorte > 0 && (
-                <dl className="mt-2 space-y-1 rounded-xl bg-[var(--tela-navy-suave)] px-3 py-2 text-xs">
-                  <div className="flex justify-between">
-                    <dt className="text-[var(--tela-texto-2)]">Prendas</dt>
-                    <dd className="font-semibold tabular-nums">{formatoMXN(prendas)}</dd>
-                  </div>
-                  <div className="flex justify-between text-warning-foreground">
-                    <dt>
-                      Recorte de manga · {piezasRecorte} {piezasRecorte === 1 ? "pza" : "pzas"}
-                    </dt>
-                    <dd className="font-semibold tabular-nums">{formatoMXN(costoRecorte)}</dd>
-                  </div>
-                </dl>
-              )}
-
               {/* Sin tabla de existencias ni precio del ERP (Diego 2026-10-06):
                * la existencia se traduce en avisos por talla (R12). */}
 
@@ -1161,9 +1142,7 @@ function FichaPrenda({
                   {marcadas.length === 1 ? "talla" : "tallas"}
                 </p>
                 {/* El monto NO se anima (04-camino-rapido): se lee tal cual. */}
-                <p className="prendas-hoja__titulo text-2xl tabular-nums">
-                  {formatoMXN(prendas + costoRecorte)}
-                </p>
+                <p className="prendas-hoja__titulo text-2xl tabular-nums">{formatoMXN(prendas)}</p>
               </div>
             )}
             <button
