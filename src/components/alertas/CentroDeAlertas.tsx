@@ -185,7 +185,7 @@ export function CentroDeAlertas({ onIr }: { onIr?: ((paso: PasoDeAlerta) => void
           data-testid="aviso-info"
           /* Arriba, bajo la campana, y SIN interceptar toques: un aviso que se va
            * solo nunca puede tapar «Levantar el pedido» ni una talla. */
-          className="pop-in pointer-events-none fixed top-20 right-4 z-[70] w-[min(380px,calc(100vw-2rem))] rounded-xl border border-border bg-card px-4 py-3 text-left shadow-lg"
+          className="pop-in pointer-events-none fixed top-28 right-4 z-[70] w-[min(380px,calc(100vw-2rem))] rounded-xl border border-border bg-card px-4 py-3 text-left shadow-lg"
         >
           <p className="text-[13px] font-bold text-foreground">{toast.que}</p>
           <p className="text-[12px] leading-snug text-muted-foreground">{toast.porque}</p>

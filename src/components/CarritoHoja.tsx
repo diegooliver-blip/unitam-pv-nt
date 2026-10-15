@@ -185,7 +185,7 @@ export function CarritoHoja({
                             src={foto.mini}
                             alt=""
                             loading="lazy"
-                            className="size-12 shrink-0 rounded-lg border border-border object-cover"
+                            className="size-12 shrink-0 rounded-lg border border-border object-contain"
                           />
                         ) : (
                           <span className="grid size-12 shrink-0 place-items-center rounded-lg border border-border bg-secondary">
