@@ -140,6 +140,11 @@ type Ctx = {
   setPdfGenerado: (v: { sha256: string; bytes: number; en: string } | null) => void;
   /** El folio que DIO EL SERVIDOR. Nunca uno de la tablet. */
   folio: string | null;
+  /** El código PROVISIONAL del pedido mientras no hay folio («EV» + 15
+   *  dígitos, `folioSugerido`). UNA sola fuente: es el que enseña el resumen
+   *  del cierre y el que sella la evidencia de la firma (`useEvidenciaFirma`).
+   *  No es el folio del ERP: ése lo da el servidor al levantar. */
+  folioProvisional: string;
   /** Manda el pedido al servidor. Resuelve con el pedido levantado o con el
    *  error tipado; no lanza. Dos toques seguidos no mandan dos pedidos. */
   confirmar: () => Promise<{ ok: true; folio: string } | { ok: false; error: ErrorLevantar }>;
@@ -334,6 +339,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   }, [firma]);
   const [pagos, setPagos] = useState<Pago[]>([]);
   const [folio, setFolio] = useState<string | null>(null);
+  const [folioProvisional, setFolioProvisional] = useState(() => folioSugerido("EV"));
   /* Respaldo de una sola jugada. Es lo que hace reversible cada edición que
    * RENO hace por voz: se guarda el estado ANTES de escribir y "Deshacer" lo
    * regresa sin pasar por el asistente. Uno solo, a propósito: un historial
@@ -922,6 +928,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     olvidarLoFirmado();
     setPagos([]);
     setFolio(null);
+    setFolioProvisional(folioSugerido("EV"));
     setLevantado(null);
     setLlaveLevantada(null);
     setErrorAlLevantar(null);
@@ -955,6 +962,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     pagos,
     setPagos,
     folio,
+    folioProvisional,
     confirmar,
     levantando,
     errorAlLevantar,

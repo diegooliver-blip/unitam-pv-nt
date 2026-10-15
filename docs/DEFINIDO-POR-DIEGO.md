@@ -929,3 +929,14 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   los puños de la bata médica (sólo hay modelo blanco) y las regiones del ERP cuyo texto no se puede
   ubicar en la foto sin adivinar. Eval `datos:probar:calibracion-por-familia`; e2e
   `v43-todas-las-familias-gorra`, `v43-calibracion-camisa-bata`, `v43-calibracion-pantalon-overol`.
+
+## 2026-10-15 · Código del pedido siempre visible en el resumen
+
+- **Arriba del cierre («¿Así va tu pedido?»), en todos sus sub-pasos, sin scroll a 1920×1080 ni en
+  iPad**, va el código del pedido en mono y cifras tabulares (`CodigoDelPedido.tsx`).
+- **Antes de levantar** no hay folio del ERP (lo pone la base al guardar): se enseña «Pedido
+  {serie de la sucursal} · folio al levantar» y el código provisional `EV…` marcado
+  **provisional**. Ese código vive en el pedido (`folioProvisional` en `pedido-erp.tsx`) y es el
+  MISMO que sella la evidencia de la firma: una sola fuente. Se renueva con «Siguiente cliente».
+- **Después de levantar** se enseña el folio que dio el servidor, también en el comprobante.
+- e2e `v43-codigo-del-pedido` (ipad y 1920×1080).

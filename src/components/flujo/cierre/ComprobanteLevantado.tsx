@@ -1,3 +1,4 @@
+import { CodigoDelPedido } from "@/components/flujo/cierre/CodigoDelPedido";
 import { useEffect, useMemo, useRef } from "react";
 import { DocumentoPedido } from "@/components/DocumentoPedido";
 import { Home, Mail, Printer } from "lucide-react";
@@ -74,6 +75,7 @@ export function ComprobanteLevantado({
        * cliente»— queda pegada al pie del momento en las dos orientaciones. */}
       <div className="comprobante-tela mx-auto w-full text-center">
         <div className="comprobante-tela__recibo">
+          <CodigoDelPedido folio={folio} folioProvisional={folio} sucursal="" />
           {/* El check se DIBUJA, no aparece de golpe: es la prueba visual de
            * que el pedido ya quedó, no un ícono decorativo cualquiera. */}
           <span className="pop-in mx-auto grid size-12 place-items-center rounded-full bg-success/15">
