@@ -745,11 +745,28 @@ export function desplazamientoDeLaPosicion(
     return { dx, dy, origen };
   }
   /* Frente, manga, cuello: sólo la altura que dice el texto. */
+  /* FAMILIA DEL PECHO (Diego, 2026-10-13 / 2026-10-15): la fila «Pecho …»
+   * junta las regiones del ERP de su lado. Su punto calibrado es el de
+   * «Arriba de la Bolsa»; bolsa, bajo la bolsa e inferior bajan en ese orden
+   * (orden del PoscTop del ERP; distancia de encuadre, no medida). */
+  if (/^Pecho/.test(fila.nombre) && r) {
+    if (/BAJO DE LA BOLSA|DEBAJO DE LA BOLSA/.test(r)) {
+      dy = 12;
+      origen = "region-del-erp";
+    } else if (/^BOLSA/.test(r)) {
+      dy = 6;
+      origen = "region-del-erp";
+    } else if (/^INFERIOR/.test(r)) {
+      dy = 26;
+      origen = "region-del-erp";
+    }
+  }
+  /* Frente, manga, cuello: la altura que dice el texto, sobre la de su región. */
   if (/\bARRIBA\b/.test(t) && !/HACIA ARRIBA|P\/ARRIBA|PARA ARRIBA/.test(t)) {
-    dy = -4;
+    dy += -4;
     origen = "texto-del-erp";
   } else if (/\bINFERIOR|PARTE BAJA|\bABAJO DEL (1ER |PRIMER )?LOGO/.test(t)) {
-    dy = 5;
+    dy += 5;
     origen = "texto-del-erp";
   }
   /* «… AL COSTADO IZQUIERDO / DERECHO» en el frente: de frente, el lado

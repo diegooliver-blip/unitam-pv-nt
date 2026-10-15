@@ -1372,6 +1372,39 @@
   outline: 3px solid var(--tela-azure);
   outline-offset: 2px;
 }
+/* v44 · «+ posiciones (N)» plegado con las 5 más usadas (Diego, 2026-10-15).
+ * El botón va en su propio renglón bajo el interruptor: en cuatro columnas a
+ * 1920 el nombre de la parte se cortaba («Pech…») si compartía fila. */
+.estudio-interruptor__accion--mas {
+  grid-column: 1 / -1;
+  justify-content: start;
+  height: auto;
+  padding: 0 10px 10px;
+}
+.estudio-especificas__titulo {
+  margin: 4px 2px 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tela-tinta);
+  opacity: 0.7;
+}
+.estudio-especifica__rango {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  background: var(--tela-navy);
+}
+.estudio-especifica[aria-checked="true"] .estudio-especifica__rango {
+  background: var(--success);
+}
 .estudio-especifica__punto {
   flex: none;
   width: 18px;
