@@ -68,6 +68,16 @@ import {
   type LineaParaLevantar,
   type SeleccionDelMenu,
 } from "@/lib/menu-de-tamano";
+import { medidaDelCatalogo, type MedidaDeTalla } from "@/lib/erp/medida-de-la-posicion";
+import { genericoDeSku } from "@/lib/posiciones-de-la-prenda";
+import { medidaDelAjuste } from "@/components/flujo/ficha-del-pedido";
+import {
+  leerCm,
+  leyendaFueraDelBastidor,
+  medidaEscrita,
+  revisarMedidaLibre,
+} from "@/lib/medida-libre";
+import { ARTE_SIN_CONTORNO } from "./camino-automatico";
 import "./menu-de-tamano.css";
 
 export type PropsMenuDeTamano = {
@@ -95,6 +105,9 @@ export type PropsMenuDeTamano = {
    *  va, nunca DÓNDE ni DE QUÉ TAMAÑO. Antes vivía en un bloque aparte
    *  (`PosicionesDelBordado`) debajo del menú; Diego, 2026-10-15 noche. */
   mismoLogo?: { activo: boolean; onCambiar: () => void } | undefined;
+  /** La medida de la posición en una talla (ERP vivo si contestó; si no, el
+   *  catálogo local). Sin esto, el catálogo local. Ver `lib/medida-libre.ts`. */
+  medidaEnTalla?: (clave: string, talla: string) => MedidaDeTalla | null;
 };
 
 const CORTO: Record<string, string> = { chico: "Ch", mediano: "Med", grande: "Gde" };
@@ -113,7 +126,16 @@ export function MenuDeTamano({
   paraLevantar,
   resumen,
   mismoLogo,
+  medidaEnTalla,
 }: PropsMenuDeTamano) {
+  /* MEDIDA LIBRE (Diego, 2026-10-15): lo que se está escribiendo en «Alto» y
+   * «Ancho». Vale mientras la elección siga con la medida que dejó (`de`). */
+  const [escrito, setEscrito] = useState<{
+    id: string;
+    alto: string;
+    ancho: string;
+    de: string;
+  } | null>(null);
   /* Abrir otra prenda a mano sin cambiar la selección (sólo se ve su lista). */
   const [abiertaAMano, setAbiertaAMano] = useState<string | null>(null);
   const grupos = useMemo(() => gruposDelMenu(partidas, seleccion), [partidas, seleccion]);
@@ -306,6 +328,123 @@ export function MenuDeTamano({
             );
           })}
         </div>
+        {(() => {
+          /* MEDIDA LIBRE CON LÍMITE DEL BASTIDOR (Diego, 2026-10-15). Clasifica
+           * con `clasificarMedida` → `derivarTamano` (ManualMedidasEditor.cs:
+           * 1828-1899) y valida con `ValidaMedidaPosicionTalla` (:2797-2869,
+           * comparación de `ValidaMedida` :599-683) en TODAS las tallas de la
+           * fila. Lógica en `lib/medida-libre.ts`. */
+          const actual = medidaEscrita(el) ?? medidaDelAjuste(el);
+          const firmaDe = (a: number | null | undefined, h: number | null | undefined) =>
+            `${a ?? ""}|${h ?? ""}`;
+          const deAhora = firmaDe(actual?.anchoCm, actual?.altoCm);
+          const vivo = escrito && escrito.id === fila.id && escrito.de === deAhora ? escrito : null;
+          const altoTxt = vivo ? vivo.alto : actual ? String(actual.altoCm) : "";
+          const anchoTxt = vivo ? vivo.ancho : actual ? String(actual.anchoCm) : "";
+          const alto = leerCm(altoTxt);
+          const ancho = leerCm(anchoTxt);
+          const modelo = genericoDeSku(fila.skus[0] ?? "");
+          const medidaDe = (t: string) =>
+            medidaEnTalla ? medidaEnTalla(fila.clave, t) : medidaDelCatalogo(fila.clave, t, modelo);
+          const rev =
+            alto != null && ancho != null
+              ? revisarMedidaLibre(ancho, alto, el.tipo, fila.tallas, medidaDe)
+              : null;
+          const fuera = rev != null && !rev.cabe;
+          /* La proporción del arte es sólo sugerencia para el campo vacío. */
+          const prop =
+            el.arte?.anchoCm && el.arte?.altoCm
+              ? el.arte.anchoCm / el.arte.altoCm
+              : el.arte?.anchoPx && el.arte?.altoPx
+                ? el.arte.anchoPx / el.arte.altoPx
+                : null;
+          const r1 = (v: number) => String(Math.round(v * 10) / 10);
+          const escribir = (campo: "alto" | "ancho", txt: string) => {
+            let a = campo === "alto" ? txt : altoTxt;
+            let w = campo === "ancho" ? txt : anchoTxt;
+            const v = leerCm(txt);
+            if (v != null && prop) {
+              if (campo === "alto" && leerCm(w) == null) w = r1(v * prop);
+              if (campo === "ancho" && leerCm(a) == null) a = r1(v / prop);
+            }
+            const h = leerCm(a);
+            const wv = leerCm(w);
+            let de = deAhora;
+            if (h != null && wv != null) {
+              const r = revisarMedidaLibre(wv, h, el.tipo, fila.tallas, medidaDe);
+              const base = el.arte ?? ARTE_SIN_CONTORNO;
+              onCambiar(fila, {
+                arte: {
+                  ...base,
+                  anchoCm: wv,
+                  altoCm: h,
+                  medidaFijada: true,
+                  posicionAjuste: base.posicionAjuste ?? fila.clave,
+                },
+                ...(r.tamano ? { tamano: r.tamano } : {}),
+              });
+              de = firmaDe(wv, h);
+            }
+            setEscrito({ id: fila.id, alto: a, ancho: w, de });
+          };
+          return (
+            <div className="menu-tam__libre" data-testid="medida-libre">
+              <div className="menu-tam__libre-campos">
+                {(["alto", "ancho"] as const).map((campo) => (
+                  <label key={campo} className="menu-tam__libre-campo">
+                    <span className="menu-tam__num">
+                      {campo === "alto" ? "Alto (cm)" : "Ancho (cm)"}
+                    </span>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      pattern="[0-9]*[.,]?[0-9]*"
+                      autoComplete="off"
+                      data-testid={`medida-libre-${campo}`}
+                      aria-invalid={fuera || undefined}
+                      aria-describedby={fuera ? "medida-libre-error" : undefined}
+                      value={campo === "alto" ? altoTxt : anchoTxt}
+                      placeholder={
+                        prop && campo === "alto" && ancho != null
+                          ? r1(ancho / prop)
+                          : prop && campo === "ancho" && alto != null
+                            ? r1(alto * prop)
+                            : "0.0"
+                      }
+                      onChange={(ev) => escribir(campo, ev.target.value)}
+                    />
+                  </label>
+                ))}
+                <span
+                  className="menu-tam__num menu-tam__libre-clase"
+                  data-testid="medida-libre-clase"
+                >
+                  {rev?.tamano
+                    ? `Entra en ${NOMBRE_TAMANO[rev.tamano]}`
+                    : rev?.aviso
+                      ? rev.aviso
+                      : "Escribe alto y ancho"}
+                </span>
+              </div>
+              {fuera && rev && (
+                <p
+                  id="medida-libre-error"
+                  role="alert"
+                  data-testid="medida-libre-error"
+                  className="menu-tam__libre-error"
+                >
+                  {leyendaFueraDelBastidor(pos?.nombre ?? fila.clave, ancho!, alto!, rev)}
+                </p>
+              )}
+              {rev && rev.cabe && rev.tallasSinMedida.length > 0 && (
+                <p className="menu-tam__aviso" data-testid="medida-libre-sin-erp">
+                  Sin medida del ERP para esta talla ({rev.tallasSinMedida.join(", ")}): se permite,
+                  confírmalo con el taller.
+                </p>
+              )}
+            </div>
+          );
+        })()}
         {tamanosNoOfrecidos(el.tipo).length > 0 && (
           <p className="menu-tam__aviso">
             {el.tipo} también existe en <b>{tamanosNoOfrecidos(el.tipo).join(" y ")}</b>, que

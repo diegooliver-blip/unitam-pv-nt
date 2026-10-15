@@ -61,20 +61,25 @@ test("polo: «+posiciones» de la espalda enseña sus regiones del ERP y se elig
   await page.getByTestId("mas-posiciones-Espalda").click();
   const panel = page.getByTestId("espalda-por-region");
   await expect(panel).toBeVisible();
-  const regiones = panel.getByTestId("region-de-espalda");
-  await expect(regiones).toHaveText(["Cuello espalda", "Espalda alta", "Espalda baja"]);
+  /* Plegado con top-5 (Diego, 2026-10-15): arriba las 5 más usadas, abajo
+   * las demás por región del ERP (sólo las regiones a las que les quedan). */
+  const regiones = await panel.getByTestId("region-de-espalda").allInnerTexts();
+  for (const r of regiones) expect(["Cuello espalda", "Espalda alta", "Espalda baja"]).toContain(r);
   const opciones = panel.getByTestId("posicion-especifica");
-  expect(await opciones.count()).toBeGreaterThan(5);
+  const enElTop = page.getByTestId("top-posiciones-Espalda").getByTestId("posicion-top");
+  expect((await opciones.count()) + (await enElTop.count())).toBeGreaterThan(5);
   await page.screenshot({ path: info.outputPath("espalda-despues.png") });
 
-  /* Elegir la de «Espalda baja» la guarda con su clave del NT, y la fila
+  /* Elegir una de «Espalda baja» (o, si todas están en el top, una de las
+   * demás) la guarda con su clave del NT, cierra el desplegable y la fila
    * sigue encendida. */
-  const baja = panel
+  const enBaja = panel
     .getByRole("group", { name: "Espalda baja" })
     .getByTestId("posicion-especifica");
+  const baja = (await enBaja.count()) > 0 ? enBaja : opciones;
   const clave = (await baja.first().getAttribute("data-clave"))!;
   await baja.first().click();
-  await expect(baja.first()).toHaveAttribute("aria-checked", "true");
+  await expect(panel).toBeHidden();
   await expect.poll(() => clavesEnElPedido(page)).toEqual([clave]);
   await expect(page.getByTestId("parte-Espalda")).toHaveAttribute("aria-checked", "true");
 

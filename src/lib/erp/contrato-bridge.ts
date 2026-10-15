@@ -295,6 +295,25 @@ export const LogotipoDelCliente = z.object({
 });
 export type LogotipoDelCliente = z.infer<typeof LogotipoDelCliente>;
 
+/** GET /erp/cliente-logotipos-uso?cliente= (2026-10-15, orden de Diego) — en
+ *  qué pedidos del cliente viajó cada logotipo. SELECT de solo lectura:
+ *  `pvPedKitLog.logo` (la `cve_logo`, transacciones-del-pedido.md T17/W7)
+ *  unido a `pvpedidos` por sucursal+serie+folio, filtrado por
+ *  `pvpedidos.cve_cte`; la fecha es `pvpedidos.fechagen` (alta del pedido).
+ *  Un logotipo que nunca viajó en un pedido NO aparece aquí: la pantalla dice
+ *  «sin uso registrado», nunca una fecha inventada. */
+export const UsoDeLogotipo = z.object({
+  /** `pvPedKitLog.logo` = `cve_logo`. */
+  clave: z.string(),
+  /** MAX(`pvpedidos.fechagen`), ISO. */
+  ultimoUso: z.string(),
+  /** MIN(`pvpedidos.fechagen`), ISO. */
+  primerUso: z.string(),
+  /** Pedidos distintos (sucursal+serie+folio) en que viajó. */
+  pedidos: z.number().int().nonnegative(),
+});
+export type UsoDeLogotipo = z.infer<typeof UsoDeLogotipo>;
+
 /** Result set 0 de Spu_RegionesPrendaPosic_Sel: una región de la vista. */
 export const RegionDelErp = z.object({
   /** `Id_Region` */

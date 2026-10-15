@@ -1279,6 +1279,25 @@ export function Editor({
                      * Una parte YA encendida nunca se bloquea: se tiene que poder
                      * apagar. */
                     const bloqueo = on ? null : bloqueoDeParte(p);
+                    const todas = grupos
+                      ? grupos.flatMap((r) => r.posiciones)
+                      : gruposDeFila.length > 1
+                        ? gruposDeFila.flatMap((g) => g.especificas)
+                        : especificas;
+                    const top = [...todas]
+                      .sort(
+                        (x, y) =>
+                          ((y as { usos?: number }).usos ?? 0) -
+                          ((x as { usos?: number }).usos ?? 0),
+                      )
+                      .slice(0, 5);
+                    const enElTop = new Set(top.map((x) => x.clave));
+                    const fueraDelTop = (x: { clave: string }) => !enElTop.has(x.clave);
+                    /* Elegir una sub-posición la asigna y cierra el desplegable. */
+                    const elegir = (fila: PosicionDelMapa, clave: string) => {
+                      elegirEspecifica(fila, clave);
+                      setDesplegada(null);
+                    };
                     return (
                       <li
                         key={p.nombre}
@@ -1374,78 +1393,78 @@ export function Editor({
                             <span className="estudio-switch__perilla" />
                           </span>
                         </button>
-                        {/* «+POSICIONES» · las posiciones exactas de esta parte
-                         * según el ERP (`pvuPosicionPrenda` de su región), las
-                         * todas, como el clic derecho del ERP. El hueco existe siempre (sin salto). */}
-                        <span className="estudio-interruptor__accion"></span>
-                        {/* TOP-5 + «MÁS POSICIONES…» (Diego, 2026-10-15): cada parte
-                         * enseña sus 5 posiciones exactas más usadas del ERP
-                         * (num_usos) y un 6.º botón despliega el resto. Ya
-                         * filtradas por TEXTO y por medida (arriba). */}
-                        {(() => {
-                          const todas = grupos
-                            ? grupos.flatMap((r) => r.posiciones)
-                            : gruposDeFila.length > 1
-                              ? gruposDeFila.flatMap((g) => g.especificas)
-                              : especificas;
-                          if (todas.length === 0 || bloqueo) return null;
-                          const top = [...todas]
-                            .sort(
-                              (x, y) =>
-                                ((y as { usos?: number }).usos ?? 0) -
-                                ((x as { usos?: number }).usos ?? 0),
-                            )
-                            .slice(0, 5);
-                          return (
-                            <div
-                              id={`${id}-top`}
-                              className="estudio-especificas"
-                              role="group"
-                              aria-label={`Posiciones de ${p.nombre}`}
-                              data-testid={`top-posiciones-${p.nombre.replace(/\s+/g, "-")}`}
+                        {/* «+ POSICIONES (N)» PLEGADO (Diego, 2026-10-15, sustituye el
+                         * top-5 desplegado): la parte se ve compacta; el botón abre
+                         * primero las 5 más usadas del ERP (num_usos), numeradas, y
+                         * debajo las demás. Ya filtradas por TEXTO y por medida. */}
+                        <span
+                          className={`estudio-interruptor__accion${todas.length > 0 && !bloqueo ? " estudio-interruptor__accion--mas" : ""}`}
+                        >
+                          {todas.length > 0 && !bloqueo && (
+                            <button
+                              type="button"
+                              onClick={() => setDesplegada(abierta ? null : p.nombre)}
+                              aria-expanded={abierta}
+                              aria-controls={`${id}-top`}
+                              data-testid={`mas-posiciones-${p.nombre.replace(/\s+/g, "-")}`}
+                              className="press estudio-interruptor__editar"
                             >
-                              {!abierta &&
-                                top.map((x) => {
-                                  const ocupada =
-                                    x.clave !== k && yaOcupada(clavesElegidas, x.clave);
-                                  return (
-                                    <button
-                                      key={x.clave}
-                                      type="button"
-                                      aria-pressed={k === x.clave}
-                                      onClick={() => elegirEspecifica(p, x.clave)}
-                                      disabled={ocupada}
-                                      title={ocupada ? MOTIVO_OCUPADA : undefined}
-                                      data-testid="posicion-top"
-                                      data-clave={x.clave}
-                                      className="press estudio-especifica disabled:cursor-not-allowed disabled:opacity-60"
-                                    >
-                                      <span className="estudio-especifica__punto" aria-hidden />
-                                      <span className="estudio-especifica__texto min-w-0 flex-1">
-                                        {x.descripcion}
-                                      </span>
-                                    </button>
-                                  );
-                                })}
-                              {todas.length > 5 && (
+                              {abierta ? "Cerrar" : `+ posiciones (${todas.length})`}
+                            </button>
+                          )}
+                        </span>
+                        {abierta && top.length > 0 && (
+                          <div
+                            id={`${id}-top`}
+                            className="estudio-especificas"
+                            role="group"
+                            aria-label={`Las 5 más usadas de ${p.nombre}`}
+                            data-testid={`top-posiciones-${p.nombre.replace(/\s+/g, "-")}`}
+                          >
+                            <p className="estudio-especificas__titulo">Las más usadas</p>
+                            {top.map((x, i) => {
+                              const ocupada = x.clave !== k && yaOcupada(clavesElegidas, x.clave);
+                              return (
                                 <button
+                                  key={x.clave}
                                   type="button"
-                                  onClick={() => setDesplegada(abierta ? null : p.nombre)}
-                                  aria-expanded={abierta}
-                                  aria-controls={id}
-                                  data-testid={`mas-posiciones-${p.nombre.replace(/\s+/g, "-")}`}
-                                  className="press estudio-especifica"
+                                  role="radio"
+                                  aria-checked={k === x.clave}
+                                  onClick={() => elegir(p, x.clave)}
+                                  disabled={ocupada}
+                                  title={ocupada ? MOTIVO_OCUPADA : undefined}
+                                  data-testid="posicion-top"
+                                  data-clave={x.clave}
+                                  data-rango={i + 1}
+                                  className="press estudio-especifica disabled:cursor-not-allowed disabled:opacity-60"
                                 >
-                                  <span className="estudio-especifica__texto">
-                                    {abierta
-                                      ? "Ver sólo las 5 más usadas"
-                                      : `Más posiciones… (${todas.length - 5})`}
+                                  <span className="estudio-especifica__rango" aria-hidden>
+                                    {i + 1}
+                                  </span>
+                                  <span className="min-w-0 flex-1">
+                                    <span className="estudio-especifica__texto">
+                                      {x.descripcion}
+                                    </span>
+                                    <span
+                                      className={`estudio-especifica__marca${ocupada ? " text-warning-foreground" : ""}`}
+                                    >
+                                      {ocupada
+                                        ? "ya ocupada"
+                                        : i === 0
+                                          ? "Más usada"
+                                          : `${i + 1}.ª más usada`}
+                                    </span>
                                   </span>
                                 </button>
-                              )}
-                            </div>
-                          );
-                        })()}
+                              );
+                            })}
+                            {todas.length > top.length && (
+                              <p className="estudio-especificas__titulo">
+                                Las demás ({todas.length - top.length})
+                              </p>
+                            )}
+                          </div>
+                        )}
                         {abierta && grupos && (
                           <div
                             id={id}
@@ -1454,57 +1473,59 @@ export function Editor({
                             className="estudio-especificas"
                             data-testid="espalda-por-region"
                           >
-                            {grupos.map((r) => (
-                              <div key={r.idRegion} role="group" aria-label={r.nombre}>
-                                <p
-                                  className="estudio-especifica__marca"
-                                  data-testid="region-de-espalda"
-                                  data-region={r.nombreErp}
-                                >
-                                  {r.nombre}
-                                </p>
-                                {r.posiciones.map((x) => {
-                                  const ocupada =
-                                    x.clave !== k && yaOcupada(clavesElegidas, x.clave);
-                                  return (
-                                    <button
-                                      key={x.clave}
-                                      type="button"
-                                      role="radio"
-                                      aria-checked={k === x.clave}
-                                      onClick={() => elegirEspecifica(p, x.clave)}
-                                      disabled={ocupada}
-                                      title={
-                                        ocupada ? MOTIVO_OCUPADA : x.especificacion || undefined
-                                      }
-                                      data-testid="posicion-especifica"
-                                      data-clave={x.clave}
-                                      data-ocupada={ocupada ? "si" : undefined}
-                                      data-sin-medida={x.nota ? "si" : undefined}
-                                      className="press estudio-especifica disabled:cursor-not-allowed disabled:opacity-60"
-                                    >
-                                      <span className="estudio-especifica__punto" aria-hidden />
-                                      <span className="min-w-0 flex-1">
-                                        <span className="estudio-especifica__texto">
-                                          {x.descripcion}
+                            {grupos
+                              .filter((r) => r.posiciones.some(fueraDelTop))
+                              .map((r) => (
+                                <div key={r.idRegion} role="group" aria-label={r.nombre}>
+                                  <p
+                                    className="estudio-especifica__marca"
+                                    data-testid="region-de-espalda"
+                                    data-region={r.nombreErp}
+                                  >
+                                    {r.nombre}
+                                  </p>
+                                  {r.posiciones.filter(fueraDelTop).map((x) => {
+                                    const ocupada =
+                                      x.clave !== k && yaOcupada(clavesElegidas, x.clave);
+                                    return (
+                                      <button
+                                        key={x.clave}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={k === x.clave}
+                                        onClick={() => elegir(p, x.clave)}
+                                        disabled={ocupada}
+                                        title={
+                                          ocupada ? MOTIVO_OCUPADA : x.especificacion || undefined
+                                        }
+                                        data-testid="posicion-especifica"
+                                        data-clave={x.clave}
+                                        data-ocupada={ocupada ? "si" : undefined}
+                                        data-sin-medida={x.nota ? "si" : undefined}
+                                        className="press estudio-especifica disabled:cursor-not-allowed disabled:opacity-60"
+                                      >
+                                        <span className="estudio-especifica__punto" aria-hidden />
+                                        <span className="min-w-0 flex-1">
+                                          <span className="estudio-especifica__texto">
+                                            {x.descripcion}
+                                          </span>
+                                          <span
+                                            className={`estudio-especifica__marca${ocupada || x.nota ? " text-warning-foreground" : ""}`}
+                                          >
+                                            {ocupada
+                                              ? "ya ocupada"
+                                              : x.nota
+                                                ? x.nota
+                                                : x.maxCm != null
+                                                  ? `hasta ${x.maxCm} cm`
+                                                  : `tallas ${x.rango}`}
+                                          </span>
                                         </span>
-                                        <span
-                                          className={`estudio-especifica__marca${ocupada || x.nota ? " text-warning-foreground" : ""}`}
-                                        >
-                                          {ocupada
-                                            ? "ya ocupada"
-                                            : x.nota
-                                              ? x.nota
-                                              : x.maxCm != null
-                                                ? `hasta ${x.maxCm} cm`
-                                                : `tallas ${x.rango}`}
-                                        </span>
-                                      </span>
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            ))}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              ))}
                           </div>
                         )}
                         {abierta && !grupos && (
@@ -1521,60 +1542,55 @@ export function Editor({
                             {(gruposDeFila.length > 1
                               ? gruposDeFila
                               : [{ nombre: "", especificas }]
-                            ).map((g) => (
-                              <Fragment key={g.nombre || "todas"}>
-                                {g.nombre && (
-                                  <p
-                                    className="estudio-especifica__marca"
-                                    data-testid="region-de-la-fila"
-                                    data-region={g.nombre}
-                                  >
-                                    {g.nombre}
-                                  </p>
-                                )}
-                                {g.especificas.map((x, i) => {
-                                  /* Una posición no se repite en la misma prenda
-                                   * (PedidoItem.cs:1019-1031): la que ya ocupa otra
-                                   * parte se ve, atenuada y con su motivo. */
-                                  const ocupada =
-                                    x.clave !== k && yaOcupada(clavesElegidas, x.clave);
-                                  return (
-                                    <button
-                                      key={x.clave}
-                                      type="button"
-                                      role="radio"
-                                      aria-checked={k === x.clave}
-                                      onClick={() => elegirEspecifica(p, x.clave)}
-                                      disabled={ocupada}
-                                      title={ocupada ? MOTIVO_OCUPADA : undefined}
-                                      data-testid="posicion-especifica"
-                                      data-clave={x.clave}
-                                      data-ocupada={ocupada ? "si" : undefined}
-                                      className="press estudio-especifica disabled:cursor-not-allowed disabled:opacity-60"
+                            )
+                              .filter((g) => g.especificas.some(fueraDelTop))
+                              .map((g) => (
+                                <Fragment key={g.nombre || "todas"}>
+                                  {g.nombre && (
+                                    <p
+                                      className="estudio-especifica__marca"
+                                      data-testid="region-de-la-fila"
+                                      data-region={g.nombre}
                                     >
-                                      <span className="estudio-especifica__punto" aria-hidden />
-                                      <span className="min-w-0 flex-1">
-                                        <span className="estudio-especifica__texto">
-                                          {x.descripcion}
-                                        </span>
-                                        {ocupada ? (
-                                          <span className="estudio-especifica__marca text-warning-foreground">
-                                            ya ocupada
+                                      {g.nombre}
+                                    </p>
+                                  )}
+                                  {g.especificas.filter(fueraDelTop).map((x) => {
+                                    /* Una posición no se repite en la misma prenda
+                                     * (PedidoItem.cs:1019-1031): la que ya ocupa otra
+                                     * parte se ve, atenuada y con su motivo. */
+                                    const ocupada =
+                                      x.clave !== k && yaOcupada(clavesElegidas, x.clave);
+                                    return (
+                                      <button
+                                        key={x.clave}
+                                        type="button"
+                                        role="radio"
+                                        aria-checked={k === x.clave}
+                                        onClick={() => elegir(p, x.clave)}
+                                        disabled={ocupada}
+                                        title={ocupada ? MOTIVO_OCUPADA : undefined}
+                                        data-testid="posicion-especifica"
+                                        data-clave={x.clave}
+                                        data-ocupada={ocupada ? "si" : undefined}
+                                        className="press estudio-especifica disabled:cursor-not-allowed disabled:opacity-60"
+                                      >
+                                        <span className="estudio-especifica__punto" aria-hidden />
+                                        <span className="min-w-0 flex-1">
+                                          <span className="estudio-especifica__texto">
+                                            {x.descripcion}
                                           </span>
-                                        ) : (
-                                          i === 0 &&
-                                          x.usos != null && (
-                                            <span className="estudio-especifica__marca">
-                                              La más usada
+                                          {ocupada ? (
+                                            <span className="estudio-especifica__marca text-warning-foreground">
+                                              ya ocupada
                                             </span>
-                                          )
-                                        )}
-                                      </span>
-                                    </button>
-                                  );
-                                })}
-                              </Fragment>
-                            ))}
+                                          ) : null}
+                                        </span>
+                                      </button>
+                                    );
+                                  })}
+                                </Fragment>
+                              ))}
                           </div>
                         )}
                       </li>
@@ -2116,6 +2132,7 @@ export function Editor({
                       )
                     }
                     arteConMedidaDeTamano={arteConMedidaDeTamano}
+                    medidaEnTalla={delErp.medidaEnTalla}
                     express={{
                       activo: partida.express,
                       onCambiar: () => actualizarPartida(partida.id, { express: !partida.express }),

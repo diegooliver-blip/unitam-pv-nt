@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BadgeCheck, History, ImageOff, Library, QrCode, Search, Upload } from "lucide-react";
 import { guardarReciente, leerRecientes } from "@/lib/bordado";
 import { hayNombreParaBuscar, nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
@@ -13,6 +13,9 @@ import { BurbujaOpcion } from "@/components/tela";
 import { ClaveDeLogo } from "@/components/flujo/paso3/ClaveDeLogo";
 import "./portal/logotipo-tela.css";
 import { EstadoVacio } from "@/components/estados/EstadoVacio";
+import { usePedido } from "@/lib/pedido-erp";
+import { useUsoDeLogotiposDelCliente } from "@/lib/erp/bridge-cliente";
+import { ordenarPorUltimoUso, textoDeUso } from "@/lib/erp/historial-de-logotipos";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * ¿DE DÓNDE SALE EL LOGOTIPO? · la primera decisión del bordado
@@ -140,6 +143,15 @@ export function DeDondeSale({
     onDelCatalogo(clave, nombre);
   };
 
+  /* HISTORIAL DE USO (Diego, 2026-10-15): con cliente registrado, sus
+   * logotipos van del que usó más recientemente al más viejo, cada uno con su
+   * último uso y cuántos pedidos (pvPedKitLog ⋈ pvpedidos.fechagen,
+   * `historial-de-logotipos.ts`). Sin ERP o sin uso: «Sin uso registrado». */
+  const { encabezado } = usePedido();
+  const claveCliente = encabezado.registrado ? encabezado.clienteClave.trim() : "";
+  const usos = useUsoDeLogotiposDelCliente(claveCliente || null).r?.datos ?? null;
+  const suyosPorUso = useMemo(() => (suyos ? ordenarPorUltimoUso(suyos, usos) : []), [suyos, usos]);
+
   const yaTiene = suyos !== null && suyos.length > 0;
   const pregunta = "¿Cómo nos pasa su logotipo?";
 
@@ -242,7 +254,7 @@ export function DeDondeSale({
                 <b className="text-foreground">sin volver a cobrar la digitalización</b>.
               </p>
               <ul className="mt-2.5 grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-2.5">
-                {suyos.slice(0, 10).map((f, i) => (
+                {suyosPorUso.slice(0, 10).map((f, i) => (
                   <li
                     key={f.clave}
                     style={{ ["--i" as string]: String(Math.min(i, 9)) }}
@@ -273,6 +285,17 @@ export function DeDondeSale({
                       <span className="block truncate px-0.5 pb-0.5 text-[11px] leading-tight text-muted-foreground">
                         {nombreDeLogo(f.clave, f.descripcion, "sin descripción")}
                       </span>
+                      {claveCliente && (
+                        <span
+                          data-testid="uso-del-logotipo"
+                          className="block px-0.5 pb-0.5 text-[10.5px] leading-tight text-muted-foreground"
+                        >
+                          {f.esElMasReciente && (
+                            <b className="block font-semibold text-success">Último que usó</b>
+                          )}
+                          {textoDeUso(f)}
+                        </span>
+                      )}
                     </button>
                   </li>
                 ))}

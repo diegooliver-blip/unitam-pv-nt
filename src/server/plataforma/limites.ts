@@ -167,6 +167,7 @@ export const LIMITES: Readonly<Record<string, ReglaDeLimite>> = {
   revisarClaveEnDirectorio: { maximo: 90, ventanaMs: MINUTO },
   buscarLogotipos: { maximo: 90, ventanaMs: MINUTO },
   logotiposDelCliente: { maximo: 60, ventanaMs: MINUTO },
+  usoDeLogotiposDelCliente: { maximo: 60, ventanaMs: MINUTO },
   levantarPedido: { maximo: 30, ventanaMs: MINUTO },
   cotizar: { maximo: 60, ventanaMs: MINUTO },
   reconstruirLogotipo: { maximo: 6, ventanaMs: MINUTO },

@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { bridge, usePedidosDelCliente } from "@/lib/erp/bridge-cliente";
+import {
+  bridge,
+  useLogotiposDelCliente,
+  usePedidosDelCliente,
+  useUsoDeLogotiposDelCliente,
+} from "@/lib/erp/bridge-cliente";
+import { ordenarPorUltimoUso, textoDeUso } from "@/lib/erp/historial-de-logotipos";
 import { comprarOtraVez, modelosFueraDelCatalogo, type AvisoDeCopia } from "@/lib/comprar-otra-vez";
 import type { ArticuloDelErp } from "@/lib/erp/contrato-bridge";
 import { usePedido } from "@/lib/pedido-erp";
@@ -21,6 +27,56 @@ const fecha = (iso: string) => {
     ? ""
     : d.toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric" });
 };
+
+/* LOGOTIPOS QUE HA USADO (Diego, 2026-10-15): como el historial de compras,
+ * del logotipo que usó por última vez al más viejo, con su fecha y cuántos
+ * pedidos. Fecha = pvpedidos.fechagen de los pedidos donde viajó en
+ * pvPedKitLog.logo (`historial-de-logotipos.ts`). Los suyos que nunca
+ * viajaron en un pedido dicen «Sin uso registrado». */
+const MAX_LOGOS = 8;
+function LogotiposQueHaUsado({ clave }: { clave: string }) {
+  const usos = useUsoDeLogotiposDelCliente(clave).r?.datos ?? null;
+  const catalogo = useLogotiposDelCliente(clave).r?.datos ?? null;
+  if (!usos && !catalogo) return null;
+  const base = (catalogo ?? []).map((l) => ({
+    clave: l.clave.trim(),
+    descripcion: l.descripcion.trim(),
+  }));
+  const vistas = new Set(base.map((b) => b.clave.toUpperCase()));
+  for (const u of usos ?? [])
+    if (!vistas.has(u.clave.toUpperCase())) base.push({ clave: u.clave, descripcion: "" });
+  const lista = ordenarPorUltimoUso(base, usos);
+  if (lista.length === 0) return null;
+  return (
+    <div className="mt-3" data-testid="logotipos-que-ha-usado">
+      <h4 className="text-sm font-semibold text-muted-foreground">Logotipos que ha usado</h4>
+      <ul className="mt-1.5 grid gap-1">
+        {lista.slice(0, MAX_LOGOS).map((l) => (
+          <li
+            key={l.clave}
+            data-testid="logotipo-usado"
+            data-clave={l.clave}
+            className="flex flex-wrap items-baseline gap-x-2 rounded-lg border border-border bg-card px-3 py-1.5 text-xs"
+          >
+            <span className="font-mono font-bold tabular-nums text-primary">{l.clave}</span>
+            <span className="min-w-0 flex-1 truncate font-semibold text-foreground">
+              {l.descripcion || "sin descripción"}
+            </span>
+            {l.esElMasReciente && (
+              <span className="font-semibold text-success">Último que usó</span>
+            )}
+            <span className="text-muted-foreground">{textoDeUso(l)}</span>
+          </li>
+        ))}
+      </ul>
+      {lista.length > MAX_LOGOS && (
+        <p className="mt-1 text-xs text-muted-foreground">
+          y {lista.length - MAX_LOGOS} más (en «De los que ya existen» al bordar).
+        </p>
+      )}
+    </div>
+  );
+}
 
 export function ComprasAnteriores() {
   const { encabezado, agregarPartidas, deshacer, respaldo } = usePedido();
@@ -141,6 +197,7 @@ export function ComprasAnteriores() {
           );
         })}
       </ul>
+      <LogotiposQueHaUsado clave={clave} />
       {resultado && (
         <div className="mt-2 rounded-xl border border-border bg-card p-3 text-sm" role="status">
           {resultado.error ? (

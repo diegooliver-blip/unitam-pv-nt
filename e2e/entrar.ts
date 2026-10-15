@@ -312,6 +312,10 @@ export async function asignarPosicion(page: Page, parte?: string): Promise<void>
     if ((await logos.count()) > 1) await logos.first().click();
     if (parte) await page.getByTestId(`parte-${parte.replace(/\s+/g, "-")}`).click();
     else {
+      /* «+ posiciones (N)» va plegado (Diego, 2026-10-15): se abre el de la
+       * primera parte y se toca la más usada que esté libre. */
+      const mas = page.locator('[data-testid^="mas-posiciones-"]');
+      if ((await mas.count()) > 0) await mas.first().click();
       const top = page.getByTestId("posicion-top").and(page.locator(":enabled"));
       if ((await top.count()) > 0) await top.first().click();
       else await page.locator('[data-testid^="parte-"]:enabled').first().click();

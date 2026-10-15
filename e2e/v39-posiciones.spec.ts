@@ -209,8 +209,13 @@ test("«Dónde va» enseña, por parte, sus posiciones exactas más usadas del E
   const delErp = new Map<string, { usos: number; descripcion: string }>();
   for (const x of lista) delErp.set(x.clave, { usos: x.usos ?? 0, descripcion: x.descripcion });
 
-  /* La parte enseña a lo más 5, todas del ERP, de logotipo (sin «TEXTO»), y
-   * ordenadas por uso. */
+  /* Plegada por omisión (Diego, 2026-10-15); «+ posiciones (N)» abre a lo
+   * más 5 primero, todas del ERP, de logotipo (sin «TEXTO»), por uso. */
+  const mas = page.getByTestId("mas-posiciones-Pecho-izquierdo");
+  await expect(mas).toHaveAttribute("aria-expanded", "false");
+  const n = Number((await mas.innerText()).match(/\((\d+)\)/)?.[1]);
+  await mas.click();
+  await expect(mas).toHaveAttribute("aria-expanded", "true");
   const top = page.getByTestId("top-posiciones-Pecho-izquierdo").getByTestId("posicion-top");
   await expect(top.first()).toBeVisible();
   const clavesTop = await top.evaluateAll((bs) => bs.map((b) => b.getAttribute("data-clave")!));
@@ -225,30 +230,24 @@ test("«Dónde va» enseña, por parte, sus posiciones exactas más usadas del E
   /* La primera es la más usada de la región (la que el ERP propone). */
   expect(top.first()).toContainText(delErp.get(clavesTop[0]!)!.descripcion);
 
-  /* «Más posiciones… (N)» despliega el resto: las 5 de arriba más N, todas del
-   * ERP, y ninguna de las de abajo se usa más que la última del top. */
-  const mas = page.getByTestId("mas-posiciones-Pecho-izquierdo");
-  await expect(mas).toBeVisible();
-  const n = Number((await mas.innerText()).match(/\((\d+)\)/)?.[1]);
-  expect(n).toBeGreaterThan(0);
-  await mas.click();
-  await expect(mas).toHaveAttribute("aria-expanded", "true");
+  /* Debajo, las demás: N en total (top + resto), todas del ERP, y ninguna de
+   * las de abajo se usa más que la última del top. */
   const todas = page.getByTestId("posicion-especifica");
-  await expect(todas).toHaveCount(clavesTop.length + n);
+  await expect(todas).toHaveCount(n - clavesTop.length);
   const clavesTodas = await todas.evaluateAll((bs) => bs.map((b) => b.getAttribute("data-clave")!));
-  for (const k of clavesTop) expect(clavesTodas).toContain(k);
+  for (const k of clavesTop) expect(clavesTodas).not.toContain(k);
   const minTop = Math.min(...usosTop);
   for (const k of clavesTodas) {
     expect(delErp.has(k), `${k} no es posición del ERP para el pecho izquierdo`).toBe(true);
-    if (!clavesTop.includes(k)) expect(delErp.get(k)!.usos).toBeLessThanOrEqual(minTop);
+    expect(delErp.get(k)!.usos).toBeLessThanOrEqual(minTop);
   }
 
-  /* Elegir una de las desplegadas (no la más usada) la deja asignada con su
-   * clave real del ERP, y sólo ésa. */
-  const elegida = clavesTodas.find((k) => !clavesTop.includes(k))!;
+  /* Elegir una de las demás la deja asignada con su clave real del ERP, y
+   * sólo ésa; el desplegable se cierra. */
+  const elegida = clavesTodas[0]!;
   const opcion = todas.and(page.locator(`[data-clave="${elegida}"]`));
   await opcion.click();
-  await expect(opcion).toHaveAttribute("aria-checked", "true");
+  await expect(mas).toHaveAttribute("aria-expanded", "false");
   await expect(page.getByTestId("parte-Pecho-izquierdo")).toHaveAttribute("aria-checked", "true");
   await expect.poll(() => clavesEnElPedido(page)).toEqual([elegida]);
   await expect(page.getByTestId("continuar-posiciones")).toBeEnabled();

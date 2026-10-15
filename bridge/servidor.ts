@@ -357,6 +357,8 @@ export function crearServidor(
         salida = await servicio.tamanoLogo(Object.fromEntries(url.searchParams));
       else if (ruta === "/erp/cliente-logotipos")
         salida = await servicio.logotiposDelCliente(Object.fromEntries(url.searchParams));
+      else if (ruta === "/erp/cliente-logotipos-uso")
+        salida = await servicio.usoDeLogotiposDelCliente(Object.fromEntries(url.searchParams));
       else if (ruta === "/erp/reglas/mangas")
         salida = await servicio.reglasMangas(url.searchParams.get("sku") ?? "");
       else salida = { status: 404, cuerpo: { error: "Ruta desconocida" }, aviso: null };

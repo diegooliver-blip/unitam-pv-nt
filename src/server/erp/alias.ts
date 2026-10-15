@@ -12,6 +12,7 @@ import {
   TamanoLogoDelErp,
   TipoPrendaDeSku,
   TipoPrendaDelErp,
+  UsoDeLogotipo,
   VistaDelErp,
 } from "@/lib/erp/contrato-bridge";
 import { consultaConSucursal } from "@/lib/erp/sucursal-de-consulta";
@@ -22,6 +23,7 @@ import {
   EntradaArticulo,
   EntradaClase,
   EntradaLogotipos,
+  EntradaUsoDeLogotipos,
   EntradaPedido,
   EntradaPedidosDelCliente,
   EntradaPosiciones,
@@ -162,6 +164,19 @@ export const logotiposDelCliente = createServerFn({ method: "GET" })
     return llamarApi("/logotipos", {
       query: { ...data, ...consultaConSucursal("logotiposDelCliente") },
       esquema: sobre(z.array(LogotipoDelCliente)),
+      timeoutMs: TIMEOUTS_MS.detalle,
+    });
+  });
+
+/** `GET /logotipos/uso?cliente=` — último uso y pedidos por logotipo (2026-10-15). */
+export const usoDeLogotiposDelCliente = createServerFn({ method: "GET" })
+  .middleware([contextoDePlataforma])
+  .inputValidator(validarCon(EntradaUsoDeLogotipos))
+  .handler(async ({ data }) => {
+    const { llamarApi, sobre, TIMEOUTS_MS } = await api();
+    return llamarApi("/logotipos/uso", {
+      query: { ...data, ...consultaConSucursal("usoDeLogotiposDelCliente") },
+      esquema: sobre(z.array(UsoDeLogotipo)),
       timeoutMs: TIMEOUTS_MS.detalle,
     });
   });
