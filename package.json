@@ -33,6 +33,7 @@
     "datos:probar:entrenamiento-recorte": "tsx evals/datos/reglas-vector-entrenamiento-recorte.ts",
     "datos:probar:entrenamiento": "tsx evals/datos/reglas-vector-entrenamiento.ts",
     "datos:probar:clave": "tsx evals/datos/reglas-clave-cliente.ts",
+    "datos:probar:menu-de-tamano": "tsx evals/datos/reglas-menu-de-tamano.ts",
     "datos:probar:busqueda": "tsx evals/datos/reglas-busqueda-rapida.ts",
     "datos:probar:autorizacion": "tsx evals/datos/reglas-autorizacion.ts",
     "datos:probar:cotizacion": "tsx evals/datos/reglas-cotizacion.ts",

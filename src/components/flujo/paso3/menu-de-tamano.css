@@ -1,0 +1,235 @@
+/* El menú de tamaño (sub-paso 4.3). Colores, radios y curvas: las variables
+ * --tela-* (styles-bordado.css), que salen de packages/design-system/tokens.css.
+ * Botones visualmente chicos, pero cada blanco táctil mide al menos 44 px. */
+.menu-tam {
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--tela-borde);
+  border-radius: var(--tela-radio-m);
+  background: var(--tela-fondo);
+  box-shadow: var(--tela-sombra-1);
+  font-size: var(--font-size-sm);
+  color: var(--tela-tinta);
+}
+.menu-tam__num {
+  font-variant-numeric: tabular-nums;
+  color: var(--tela-texto-2);
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+}
+.menu-tam__vacio {
+  padding: 8px;
+  color: var(--tela-texto-2);
+}
+
+/* ── La lista: con 50 piezas se desplaza dentro, la página no crece ── */
+.menu-tam__lista {
+  display: grid;
+  gap: 2px;
+  max-height: 34vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.menu-tam__grupo {
+  display: grid;
+  gap: 2px;
+}
+.menu-tam__prenda,
+.menu-tam__fila {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--tela-radio-s);
+  background: transparent;
+  text-align: left;
+  transition:
+    background-color 160ms var(--tela-ease),
+    border-color 160ms var(--tela-ease);
+}
+.menu-tam__prenda {
+  font-weight: 700;
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--tela-texto-2);
+}
+.menu-tam__prenda svg,
+.menu-tam__ico {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.menu-tam__prenda-nombre {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menu-tam__fila[aria-selected="true"] {
+  border-color: var(--tela-azure);
+  background: var(--tela-azure-suave);
+}
+.menu-tam__fila-logo {
+  flex: 1 1 40%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.menu-tam__fila-pos {
+  flex: 1 1 40%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--tela-texto-2);
+}
+
+/* ── El inspector ── */
+.menu-tam__inspector {
+  display: grid;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--tela-borde);
+}
+.menu-tam__cabeza {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.menu-tam__etiqueta {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tela-texto-2);
+}
+.menu-tam__medida {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.menu-tam__segmentos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 4px;
+}
+.menu-tam__seg {
+  display: grid;
+  gap: 1px;
+  min-height: 44px;
+  padding: 4px 6px;
+  border: 1px solid var(--tela-borde);
+  border-radius: var(--tela-radio-s);
+  background: var(--tela-fondo);
+  text-align: center;
+  transition:
+    background-color 160ms var(--tela-ease),
+    border-color 160ms var(--tela-ease);
+}
+.menu-tam__seg-nombre {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+}
+.menu-tam__seg-precio {
+  font-weight: 700;
+  color: var(--tela-navy);
+}
+.menu-tam__seg[aria-pressed="true"],
+.menu-tam__chip[aria-pressed="true"] {
+  border-color: var(--tela-azure);
+  background: var(--tela-azure-suave);
+  color: var(--tela-navy);
+}
+.menu-tam__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.menu-tam__chip {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--tela-borde);
+  border-radius: var(--tela-radio-s);
+  background: var(--tela-fondo);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  color: var(--tela-texto-2);
+}
+.menu-tam__aviso {
+  padding: 4px 8px;
+  border-radius: var(--tela-radio-s);
+  background: var(--color-estimado-bg);
+  color: var(--color-estimado-text);
+  font-size: var(--font-size-xs);
+  line-height: 1.35;
+}
+.menu-tam__precio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 8px;
+  padding: 6px 8px;
+  border-radius: var(--tela-radio-s);
+  background: var(--tela-navy-suave);
+  font-size: var(--font-size-xs);
+  color: var(--tela-texto-2);
+}
+.menu-tam__monto {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--tela-navy);
+}
+.menu-tam__mas > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  color: var(--tela-texto-2);
+}
+.menu-tam__fast,
+.menu-tam__nota {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+  font-size: var(--font-size-xs);
+}
+.menu-tam__fast {
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  min-height: 44px;
+}
+.menu-tam__fast small,
+.menu-tam__nota small {
+  display: block;
+  color: var(--tela-texto-2);
+}
+.menu-tam__nota textarea {
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--tela-borde);
+  border-radius: var(--tela-radio-s);
+  background: var(--tela-fondo);
+  font-size: var(--font-size-sm);
+  resize: vertical;
+}
+.menu-tam__nota textarea:focus {
+  outline: 2px solid var(--tela-azure);
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-tam__fila,
+  .menu-tam__prenda,
+  .menu-tam__seg {
+    transition: none;
+  }
+}
