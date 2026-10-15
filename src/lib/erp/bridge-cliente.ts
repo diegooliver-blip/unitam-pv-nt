@@ -15,6 +15,7 @@ import {
   VistaDelErp,
   TamanoLogoDelErp,
   LogotipoDelCliente,
+  UsoDeLogotipo,
   CompraAnterior,
   PedidoDelErp,
   respuesta,
@@ -95,6 +96,7 @@ export const TIMEOUT_POR_RECURSO_MS: Record<RecursoDelErp, number> = {
   posiciones: CATALOGO,
   posicionesAgregadas: CATALOGO,
   logotiposDelCliente: DETALLE,
+  usoDeLogotiposDelCliente: DETALLE,
   pedidosDelCliente: DETALLE,
   pedido: DETALLE,
   tamanoLogo: DETALLE,
@@ -385,6 +387,15 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
         z.array(LogotipoDelCliente),
         "logotiposDelCliente",
         { cliente, q },
+      ),
+    /** 2026-10-15 · Último uso y número de pedidos por logotipo del cliente
+     *  (pvPedKitLog ⋈ pvpedidos.fechagen). Empieza con /erp/cliente. */
+    usoDeLogotiposDelCliente: (cliente: string) =>
+      pedir(
+        `/erp/cliente-logotipos-uso?${new URLSearchParams({ cliente }).toString()}`,
+        z.array(UsoDeLogotipo),
+        "usoDeLogotiposDelCliente",
+        { cliente },
       ),
     /** v45 · Las últimas N compras del cliente (Spu_Pedidos_Lkp + spu_Pedidos_Sel). */
     pedidosDelCliente: (clave: string, n = 5) =>
@@ -693,6 +704,14 @@ export function usePosicionesAgregadasDelErp(clase: string | null) {
 export function useLogotiposDelCliente(cliente: string | null) {
   const c = (cliente ?? "").trim().toUpperCase();
   return useConsulta(c ? `cliente-logotipos:${c}` : null, () => bridge.logotiposDelCliente(c));
+}
+
+/** 2026-10-15 · El historial de uso de los logotipos del cliente; `null` = no consultar. */
+export function useUsoDeLogotiposDelCliente(cliente: string | null) {
+  const c = (cliente ?? "").trim().toUpperCase();
+  return useConsulta(c ? `cliente-logotipos-uso:${c}` : null, () =>
+    bridge.usoDeLogotiposDelCliente(c),
+  );
 }
 
 /** v45 · Las últimas compras del cliente registrado; `null` = no consultar. */

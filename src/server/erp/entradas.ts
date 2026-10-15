@@ -86,6 +86,7 @@ export const EntradaPosiciones = z.strictObject({
 });
 export const EntradaClase = z.strictObject({ clase: TextoCorto });
 export const EntradaLogotipos = z.strictObject({ cliente: ClaveCliente, q: TextoCorto.optional() });
+export const EntradaUsoDeLogotipos = z.strictObject({ cliente: ClaveCliente });
 export const EntradaPedidosDelCliente = z.strictObject({
   clave: ClaveCliente,
   n: z.number().int().min(1).max(50).optional(),

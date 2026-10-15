@@ -48,6 +48,9 @@ import { TamanoLogoDelErp } from "@/lib/erp/contrato-bridge";
 import { adaptarTamanoLogo, adaptarPosicionAgregada } from "./adaptadores";
 import { PosicionAgregadaDelErp, LogotipoDelCliente } from "@/lib/erp/contrato-bridge";
 import { adaptarLogotipos } from "./adaptadores";
+import { UsoDeLogotipo } from "@/lib/erp/contrato-bridge";
+import { adaptarUsoDeLogotipos } from "@/lib/erp/historial-de-logotipos";
+import { consultorCatalogo, type Consultor } from "./consultar-catalogo";
 import { Circuito, Metricas, ejecutorResiliente } from "./resiliencia";
 import { CompraAnterior, PedidoDelErp } from "@/lib/erp/contrato-bridge";
 import { USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
@@ -151,7 +154,22 @@ interface Opciones {
   /** Inyectables para pruebas; por omisión, umbral 3 y 30 s de enfriamiento. */
   circuito?: Circuito;
   metricas?: Metricas;
+  /** SELECT parametrizados (historial de logotipos); por omisión, el del catálogo. */
+  consultor?: Consultor;
 }
+
+/** 2026-10-15 · Historial de logotipos del cliente. Solo lectura, TOP 200,
+ *  parámetro @cte. pvPedKitLog.logo = cve_logo (transacciones-del-pedido.md
+ *  T17/W7) ⋈ pvpedidos por sucursal+serie+folio; fecha = pvpedidos.fechagen.
+ *  Medido en vivo (VPN, 2026-10-15): < 2 s con un cliente de 12 logotipos. */
+export const SQL_USO_DE_LOGOTIPOS = `SELECT TOP 200 RTRIM(k.logo) AS logo,
+  MAX(p.fechagen) AS ultimoUso, MIN(p.fechagen) AS primerUso,
+  COUNT(DISTINCT p.cve_sucursal + '|' + p.serie + '|' + p.folio) AS pedidos
+FROM pvpedidos p
+INNER JOIN pvpedkitlog k ON k.cve_sucursal = p.cve_sucursal AND k.serie = p.serie AND k.folio = p.folio
+WHERE p.cve_cte = @cte AND k.logo IS NOT NULL AND RTRIM(k.logo) <> ''
+GROUP BY RTRIM(k.logo)
+ORDER BY MAX(p.fechagen) DESC`;
 
 export function crearServicio(op: Opciones) {
   const ahora = op.ahora ?? (() => new Date());
@@ -611,6 +629,32 @@ export function crearServicio(op: Opciones) {
               pBusqueda: busqueda,
             }),
           ),
+      );
+    },
+
+    /** /erp/cliente-logotipos-uso?cliente= · 2026-10-15. En qué pedidos viajó
+     *  cada logotipo del cliente y cuándo (SQL_USO_DE_LOGOTIPOS). Datos del
+     *  cliente: TTL de clientes, sin snapshot. */
+    usoDeLogotiposDelCliente(q: Consulta): Promise<Salida> {
+      const cliente = (q["cliente"] ?? "").trim().toUpperCase();
+      if (!cliente || cliente.length > 15)
+        return Promise.resolve(malo(new ErrorDeParametro("Falta ?cliente= (≤ 15)")));
+      return servir(
+        `cliente-logotipos-uso-${cliente}`,
+        TTL.clientes,
+        false,
+        z.array(UsoDeLogotipo),
+        async () => {
+          const consultar = op.consultor ?? (await consultorCatalogo());
+          return adaptarUsoDeLogotipos(
+            await consultar({
+              nombre: "cliente_logotipos_uso",
+              texto: SQL_USO_DE_LOGOTIPOS,
+              parametros: [{ nombre: "cte", tipo: "varchar", largo: 15, valor: cliente }],
+              timeoutMs: 15_000,
+            }),
+          );
+        },
       );
     },
 
