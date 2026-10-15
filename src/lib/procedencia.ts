@@ -25,6 +25,18 @@ export type DatoDeNegocio = {
 export const CENSO: readonly DatoDeNegocio[] = [
   // ── REAL ────────────────────────────────────────────────────────────────
   {
+    /* Dato de PRESENTACIÓN, no de negocio ni del ERP: dónde se dibuja cada
+     * posición sobre la foto de su familia. Qué posición se elige sigue
+     * saliendo del ERP (replicar-por-equivalencia.ts). */
+    dato: "Calibración visual del dibujo por familia (gorra)",
+    donde: "src/lib/calibracion-de-dibujo.ts",
+    estado: "REAL",
+    fuente:
+      "Medida sobre las fotos public/prendas/GOCS*-frente/-espalda.webp, 2026-10-15 · " +
+      "no viene del ERP · evals/datos/reglas-calibracion-por-familia.ts",
+    bloquea: "",
+  },
+  {
     dato: "Catálogo de prendas",
     donde: "src/lib/datos-reales.ts",
     estado: "REAL",
