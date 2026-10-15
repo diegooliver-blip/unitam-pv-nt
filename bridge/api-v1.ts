@@ -180,6 +180,12 @@ function alias(servicio: Servicio, op: OpcionesApiV1): Ruta[] {
       manejar: (c) => d(servicio.logotiposDelCliente(q(c))),
     },
     {
+      plantilla: "/logotipos/uso",
+      scope: "logotipos:leer",
+      ttlMs: 0,
+      manejar: (c) => d(servicio.usoDeLogotiposDelCliente(q(c))),
+    },
+    {
       plantilla: "/clientes/:clave/pedidos",
       scope: "clientes:historial",
       ttlMs: 0,

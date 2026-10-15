@@ -52,6 +52,7 @@ export const NOMBRES_DE_SERVER_FN = {
   posiciones: ["posiciones"],
   posicionesAgregadas: ["posicionesAgregadas"],
   logotiposDelCliente: ["logotiposDelCliente"],
+  usoDeLogotiposDelCliente: ["usoDeLogotiposDelCliente"],
   pedidosDelCliente: ["pedidosDelCliente"],
   pedido: ["pedido"],
   tamanoLogo: ["tamanoLogo"],

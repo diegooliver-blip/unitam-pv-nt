@@ -948,3 +948,20 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   su nombre; tocar una la selecciona. Sin imagen de relleno. El botón queda «Agregar otro
   logotipo», sin número: el viejo «Logo N de 3» era el número del siguiente y se leía como
   «subidos». `Editor.tsx`; e2e `v43-contador-de-logotipos`.
+
+## 2026-10-15 · Historial de logotipos del cliente
+
+- **Orden de Diego:** «cuando ya es un cliente registrado y tiene digitalizaciones de logotipos
+  previos, quiero que así como el historial de compras, me salga cuál fue el logotipo que utilizó
+  por última vez y así consecutivamente, con las fechas de uso de cada logotipo».
+- **De dónde sale la fecha:** `pvPedKitLog.logo` (= `cve_logo`) unido a `pvpedidos` por
+  sucursal+serie+folio, filtrado por `pvpedidos.cve_cte`; último uso = MAX(`pvpedidos.fechagen`),
+  más el número de pedidos distintos. SELECT parametrizado de solo lectura (`SQL_USO_DE_LOGOTIPOS`,
+  `bridge/servicio.ts`); rutas `/erp/cliente-logotipos-uso?cliente=` y `/api/v1/logotipos/uso`.
+  El texto bordado (`logo = LG006A`) no cuenta como logotipo.
+- **4.1 «De los que ya existen»** (`DeDondeSale.tsx`): del más reciente al más viejo, cada uno con
+  «Último uso: dd/mmm/aaaa · N pedidos»; el más reciente dice «Último que usó». El que nunca viajó
+  en un pedido dice «Sin uso registrado» (nunca una fecha inventada).
+- **Historial del cliente** (`ComprasAnteriores.tsx`): sección «Logotipos que ha usado» con la
+  misma lista y fechas. Lógica pura en `src/lib/erp/historial-de-logotipos.ts`; eval
+  `npm run datos:probar:historial-de-logotipos`.
