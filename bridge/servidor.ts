@@ -32,7 +32,9 @@ import {
  * /erp/productos, /erp/familias, /erp/articulo/:sku, /erp/reglas/mangas?sku=, /erp/tipos-prenda,
  * /erp/tipo-prenda/:sku, /erp/vistas?clase=&idTipoPrenda=…, /erp/posiciones?vista=…,
  * /erp/cliente/:clave/pedidos?n=5, /erp/pedido/:serie/:folio (v45, historial).
- * CORS solo para los orígenes de ERP_BRIDGE_ORIGENES (coma separada); preflight de
+ * CORS solo para los orígenes de ERP_BRIDGE_ORIGENES (coma separada; un `*` vale por
+ * un tramo de subdominio sin puntos, para las vistas previas de Vercel, cuyo dominio
+ * cambia en cada despliegue); preflight de
  * otro origen → 403. gzip si el cliente lo acepta. 429 si una IP pasa de
  * 240 GET/min. `?fresco=1` en articulo, productos y cliente salta la caché.
  * Ver bridge/README.md.
@@ -64,6 +66,17 @@ export interface OpcionesServidor {
   pedidoPv?: EnvioPedidoPv | null;
 }
 
+/** `https://unitam-pv-*-equipo.vercel.app` acepta `https://unitam-pv-abc123-equipo.vercel.app`
+ *  pero no `https://unitam-pv-x.otro.equipo.vercel.app`: el `*` no cruza puntos ni `/`. */
+export function origenCoincide(permitido: string, origen: string): boolean {
+  if (!permitido.includes("*")) return permitido === origen;
+  const re = permitido
+    .split("*")
+    .map((t) => t.replace(/[.+?^${}()|[\]\\/]/g, "\\$&"))
+    .join("[a-z0-9-]+");
+  return new RegExp(`^${re}$`).test(origen);
+}
+
 export function crearServidor(
   servicio: Servicio,
   cfg: Pick<ConfigBridge, "origenes" | "sql">,
@@ -76,7 +89,7 @@ export function crearServidor(
     crearApiV1({ servicio, simulado: op.simulado ?? false, verificar, bitacora: op.bitacora });
   return createServer(async (req, res) => {
     const origen = req.headers.origin;
-    const origenPermitido = !!origen && cfg.origenes.includes(origen);
+    const origenPermitido = !!origen && cfg.origenes.some((o) => origenCoincide(o, origen));
     if (origenPermitido) {
       res.setHeader("Access-Control-Allow-Origin", origen);
       res.setHeader("Vary", "Origin");
