@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Bell, X } from "lucide-react";
 import { usePedido } from "@/lib/pedido-erp";
 import { useEstadoDelBridge } from "@/lib/erp/bridge-cliente";
@@ -106,6 +106,20 @@ export function CentroDeAlertas({ onIr }: { onIr?: ((alerta: Alerta) => void) | 
   const graves = alertas.filter((a) => a.nivel !== "info").length;
   const bloquean = alertas.some((a) => a.nivel === "bloquea");
 
+  /* El aviso cuelga 8 px bajo la caja del CARRITO (y de la campana, si
+   * quedara más abajo). Sin el botón en pantalla, 104 px: debajo del encabezado. */
+  const [topDelAviso, setTopDelAviso] = useState(104);
+  useLayoutEffect(() => {
+    if (!toast) return;
+    const cajas = [
+      document.querySelector('[title="Ver lo que llevas en el carrito"]'),
+      document.querySelector('[data-testid="campana-de-alertas"]'),
+    ]
+      .filter((e): e is Element => !!e)
+      .map((e) => e.getBoundingClientRect().bottom);
+    if (cajas.length) setTopDelAviso(Math.round(Math.max(...cajas) + 8));
+  }, [toast]);
+
   return (
     <>
       <button
@@ -200,11 +214,15 @@ export function CentroDeAlertas({ onIr }: { onIr?: ((alerta: Alerta) => void) | 
         <div
           role="status"
           data-testid="aviso-info"
-          /* Abajo a la izquierda (2026-10-15 noche): lejos del CARRITO y de la
-           * barra de arriba, y fuera del total del cierre (columna derecha). */
+          /* Arriba a la derecha, DEBAJO del CARRITO (2026-10-15, segunda
+           * vuelta): abajo a la izquierda tapaba «Atrás» de la barra inferior.
+           * La altura se mide de la caja real del botón del carrito, así no lo
+           * cubre en 1920 ni en iPad; v43 mide CARRITO, campana, «Atrás» y el
+           * botón principal de la barra. */
+          style={{ top: topDelAviso }}
           onPointerEnter={() => setEnPausa(true)}
           onPointerLeave={() => setEnPausa(false)}
-          className="pop-in fixed bottom-4 left-4 z-[70] flex w-[min(360px,calc(100vw-2rem))] items-start gap-2 rounded-xl border border-border bg-card py-3 pr-1 pl-4 text-left shadow-lg"
+          className="pop-in fixed right-4 z-[70] flex w-[min(360px,calc(100vw-2rem))] items-start gap-2 rounded-xl border border-border bg-card py-3 pr-1 pl-4 text-left shadow-lg"
         >
           <div className="min-w-0 flex-1">
             <p className="text-[13px] font-bold text-foreground">{toast.que}</p>

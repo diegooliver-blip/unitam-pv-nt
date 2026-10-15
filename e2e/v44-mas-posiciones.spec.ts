@@ -54,6 +54,25 @@ async function puntoDelLogo(page: Page) {
 test("plegado → top-5 numerado → la 3.ª se dibuja en su punto", async ({ page }, info) => {
   await alDondeVa(page);
 
+  /* La tarjeta flotante del logotipo nunca enseña un cuadro vacío: o su
+   * miniatura cargó de verdad, o no hay miniatura (sólo el nombre). */
+  const tarjeta = page.getByTestId("logotipo-para-asignar").first();
+  await expect(tarjeta).toBeVisible();
+  await expect
+    .poll(
+      () =>
+        tarjeta.evaluate((t) => {
+          const i = t.querySelector("img");
+          if (!i) return "sin-miniatura";
+          if (!i.complete) return "cargando";
+          return i.naturalWidth > 0 && getComputedStyle(i).display !== "none"
+            ? "con-imagen"
+            : "rota";
+        }),
+      { timeout: 10_000 },
+    )
+    .toMatch(/^(con-imagen|sin-miniatura)$/);
+
   const mas = page.getByTestId("mas-posiciones-Pecho-izquierdo");
   await expect(mas).toHaveAttribute("aria-expanded", "false");
   await expect(mas).toContainText(/\+ posiciones \(\d+\)/);

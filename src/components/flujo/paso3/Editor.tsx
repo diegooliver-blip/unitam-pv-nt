@@ -121,6 +121,40 @@ function srcDeMiniatura(e: Pick<Eleccion, "arteDelCliente" | "logo" | "logoNombr
   return urlArteLogo(e.logo);
 }
 
+/** UNA MINIATURA QUE SÓLO EXISTE SI SU IMAGEN EXISTE (2026-10-15).
+ *
+ * El índice de Sucursal Norte (`indice.server.ts`) sólo tiene el PNG publicado
+ * en el blob para 5 085 de 26 859 logotipos (columna `arte`); `urlArteLogo`
+ * arma la URL por convención aunque el archivo no exista. IMSS GOBIERNO
+ * `LN14787` responde 404 (sus variantes `A`/`B` sí, ~400 KB): el `<img>` roto
+ * quedaba como un cuadro blanco con borde. Aquí la caja no se pinta hasta que
+ * el navegador confirma `onLoad`, y un 404 la deja fuera: la tarjeta enseña
+ * sólo el nombre (placeholder honesto, nunca un cuadro vacío). */
+function MiniaturaSiCarga({
+  src,
+  className,
+  testId,
+}: {
+  src: string;
+  className: string;
+  testId: string;
+}) {
+  const [estado, setEstado] = useState<"cargando" | "lista" | "sin-imagen">("cargando");
+  if (estado === "sin-imagen") return null;
+  return (
+    <img
+      src={src}
+      alt=""
+      data-testid={testId}
+      data-estado={estado}
+      onLoad={() => setEstado("lista")}
+      onError={() => setEstado("sin-imagen")}
+      className={className}
+      style={estado === "cargando" ? { display: "none" } : undefined}
+    />
+  );
+}
+
 /** UscLogotipoEdit.cs:844 · «Ya existe un elemento en la posición …». */
 const MOTIVO_OCUPADA = "Ya hay un bordado en esta posición de la prenda: el ERP no la repite.";
 
@@ -2306,10 +2340,10 @@ export function Editor({
                         : ""
                       : urlArteLogo(g.e.logo);
                     return src ? (
-                      <img
+                      <MiniaturaSiCarga
+                        key={src}
                         src={src}
-                        alt=""
-                        data-testid="miniatura-logotipo-para-asignar"
+                        testId="miniatura-logotipo-para-asignar"
                         className="size-11 shrink-0 rounded-lg border border-border bg-white object-contain p-0.5"
                       />
                     ) : null;
