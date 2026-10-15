@@ -1,0 +1,100 @@
+import { expect, test, type Page } from "@playwright/test";
+import {
+  clienteNuevo,
+  alCarrito,
+  pasarPrendas,
+  letraYColorDelTexto,
+  alTamanoEnLaPrenda,
+} from "./entrar";
+
+/* APLICAR A TODAS, FAMILIA POR FAMILIA · overol, chamarra, chaleco y filipina
+ * (Diego, 2026-10-15 noche: «cada posición calibrada para cada familia, 100 %
+ * por la imagen»).
+ *
+ * Por el camino de Diego: polo con bordado en el pecho izq. → cierre →
+ * «Aplicar logotipo a todas las familias» → la otra prenda recibe la posición
+ * de SU catálogo del ERP y se DIBUJA en su foto dentro del área calibrada
+ * (`src/lib/calibracion-de-dibujo.ts`), o, si su familia no tiene equivalente,
+ * la carga dice «elige posición» y no se pinta nada. Pantalón y mandil no
+ * tienen foto propia: no hay caso aquí (declarado en procedencia.ts). */
+
+const POLO = "PLCSTPCJ6316C";
+const CAPTURAS = process.env.CAPTURAS;
+
+/* Familia → modelo con foto, nombre en la carga y punto calibrado esperado. */
+const CASOS = [
+  { sku: "OVISMLCA6810C", familia: /Overol/i, zona: "Pecho izquierdo", x: 66, y: 27 },
+  { sku: "CHISCAZI6510U", familia: /Chamarra/i, zona: "Pecho izquierdo", x: 65, y: 28 },
+  {
+    sku: "CLISRG0J6411U",
+    familia: /Accesor|Chaleco/i,
+    zona: "Pecho izq. al ras de la cinta",
+    x: 70,
+    y: 32,
+  },
+  { sku: "FICB000L2802U", familia: /Restaur|Filipina/i, zona: "Pecho izquierdo", x: 66, y: 30 },
+] as const;
+
+const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+
+test.beforeEach(() => {
+  test.slow();
+});
+
+for (const caso of CASOS) {
+  test(`polo + ${caso.sku}: se dibuja en el área calibrada de su foto`, async ({ page }, info) => {
+    await clienteNuevo(page, `CLIENTE ${caso.sku}`);
+    for (const sku of [POLO, caso.sku]) await alCarrito(page, sku);
+
+    await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+    await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+    await pasarPrendas(page);
+    await page.getByRole("button", { name: "Un texto" }).click();
+    await page.getByLabel("Texto que va bordado").fill("UNITAM");
+    await letraYColorDelTexto(page);
+    await alTamanoEnLaPrenda(page, "Pecho izquierdo");
+    await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
+    await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
+      timeout: 20_000,
+    });
+    await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
+    await expect(page.getByRole("heading", { name: "Revisa tu bordado y cierra" })).toBeVisible();
+
+    const interruptor = page.getByRole("switch", {
+      name: /Aplicar logotipo a todas las familias/,
+    });
+    await interruptor.click();
+    const lineas = page.getByTestId("linea-de-familia");
+    await expect(lineas.first()).toBeVisible();
+    const textos = (await lineas.allInnerTexts()).join(" | ");
+    const eligePosicion = /elige posición/i.test(textos);
+    await page.getByTestId("confirmar-todas-las-familias").click();
+    await expect(interruptor).toHaveAttribute("aria-checked", "true");
+
+    await page.getByTestId("abrir-cuatro-vistas").nth(1).click();
+    const dialogo = page.getByTestId("cuatro-vistas");
+    await expect(dialogo).toBeVisible();
+    const frente = dialogo.locator('[data-testid="cuatro-vistas-vista"][data-vista="Frente"]');
+
+    if (eligePosicion) {
+      /* Sin equivalente: no se pinta a ciegas. */
+      await expect(frente.locator("[data-clave]")).toHaveCount(0);
+      return;
+    }
+    const logo = frente.locator("[data-clave]");
+    await expect(logo).toHaveCount(1);
+    await expect(logo).toHaveAttribute("data-posicion", caso.zona);
+    const caja = (await frente.locator("[data-bordados]").boundingBox())!;
+    const l = (await logo.boundingBox())!;
+    const cx = ((l.x + l.width / 2 - caja.x) / caja.width) * 100;
+    const cy = ((l.y + l.height / 2 - caja.y) / caja.height) * 100;
+    console.log(
+      `[${info.project.name}] ${caso.sku} ${await logo.getAttribute("data-clave")}: ` +
+        `centro ${cx.toFixed(1)} % / ${cy.toFixed(1)} % (calibrado ${caso.x}/${caso.y})`,
+    );
+    expect(Math.abs(cx - caso.x)).toBeLessThan(6);
+    expect(Math.abs(cy - caso.y)).toBeLessThan(6);
+    if (CAPTURAS)
+      await page.screenshot({ path: `${CAPTURAS}/v43-${caso.sku}-${info.project.name}.png` });
+  });
+}

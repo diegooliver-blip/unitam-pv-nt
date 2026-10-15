@@ -73,6 +73,28 @@ const texto = {
   generado: true,
 };
 
+/* «¿Es tela?» en % de la caja 3:4 de una foto de `public/prendas/`. */
+async function telaDe(foto: string) {
+  const { data, info } = await sharp(`public/prendas/${foto}.webp`)
+    .raw()
+    .ensureAlpha()
+    .toBuffer({ resolveWithObject: true });
+  const W = info.width;
+  const H = info.height;
+  const fondo = [data[0]!, data[1]!, data[2]!];
+  const altoCaja = (W * 4) / 3;
+  return (xPct: number, yCaja: number) => {
+    const x = Math.round((xPct / 100) * W);
+    const y = Math.round((H - altoCaja) / 2 + (yCaja / 100) * altoCaja);
+    const i = (y * W + x) * 4;
+    const d =
+      Math.abs(data[i]! - fondo[0]!) +
+      Math.abs(data[i + 1]! - fondo[1]!) +
+      Math.abs(data[i + 2]! - fondo[2]!);
+    return data[i + 3]! > 30 && d > 40;
+  };
+}
+
 async function main() {
   /* ── 1. La gorra no usa coordenadas de camisa ── */
   const deCamisa = posicionDeClave("0803M1", GORRA)!;
@@ -154,6 +176,38 @@ async function main() {
     }
   }
 
+  /* ── 2b. Playera y polo: el mapa de siempre (medido sobre la polo) cae sobre
+   * la tela de 2 polos y 2 playeras. Si no, «playera» necesita su propia
+   * calibración. Sólo frente y espalda (las mangas viven en las vistas laterales). */
+  for (const sku of ["PLCSTPCJ6316C", "PLCSCTPD0301C", "PLCSCR0A3715U", "PLCCRMLA3710U"]) {
+    for (const vista of ["Frente", "Espalda"] as const) {
+      const foto = `${sku}-${vista === "Frente" ? "frente" : "espalda"}`;
+      const tela = await telaDe(foto);
+      const vistas = new Map<string, string>();
+      for (const p of posicionesDeLaPrenda(sku, { soloBordado: true }).posiciones) {
+        const clave = `${p.linea}${p.sublinea}${p.clave}`;
+        const deMapa = posicionDeClave(clave, sku);
+        const pos = deMapa ? dibujarEnSuFamilia(deMapa, sku) : null;
+        const nombre = `${pos?.nombre} ${pos?.xPct}/${pos?.yPct}`;
+        if (!pos || vistaDeLaPosicion(pos) !== vista || vistas.has(nombre)) continue;
+        const m = pos.anchoMaxPct / 2;
+        const fuera = [
+          [pos.xPct, pos.yPct],
+          [pos.xPct - m, pos.yPct - m * 0.5],
+          [pos.xPct + m, pos.yPct - m * 0.5],
+          [pos.xPct - m, pos.yPct + m * 0.5],
+          [pos.xPct + m, pos.yPct + m * 0.5],
+        ].filter(([x, y]) => !tela(x!, y!));
+        vistas.set(nombre, fuera.length ? "fuera" : "ok");
+        comprobar(
+          `${sku} · ${nombre} (${clave}, región ${p.idRegion}) cae sobre la tela de ${foto}`,
+          fuera.length === 0,
+          fuera.length ? `fuera: ${fuera.map((q) => q.join("/")).join(", ")}` : "",
+        );
+      }
+    }
+  }
+
   /* ── 3. Selección: la gorra recibe una posición de SU catálogo ── */
   const origen = partida(POLO, { "0803O0": texto });
   const gorra = partida(GORRA);
@@ -226,6 +280,32 @@ async function main() {
     comprobar(
       "y no se le pone bordado a ciegas",
       Object.keys(r2.partidas[1]!.renglones[0]!.elecciones).length === 0,
+    );
+  }
+
+  /* ── 4. Polo pecho izq. → overol / chamarra / chaleco: la posición que el ERP
+   * les da cae en un punto calibrado de SU foto, o queda «elige posición». */
+  for (const destino of [
+    "OVISMLCA6810C",
+    "CHISCAZI6510U",
+    "SUCS702J4801U",
+    "CLISRG0J6411U",
+    "FICB000L2802U",
+  ]) {
+    const o = partida(POLO, { "0803O0": texto });
+    const d = partida(destino);
+    const r3 = replicarBordado([o, d], o.id);
+    const ks = Object.keys(r3.partidas[1]!.renglones[0]!.elecciones);
+    const linea = lineasPorFamilia(r3, (k, sku) => puntoCalibrado(k, sku)?.zona ?? null).find(
+      (l) => l.eligePosicion,
+    );
+    const calibradas = ks.map((k) => puntoCalibrado(k, destino));
+    comprobar(
+      `polo pecho izq. → ${destino}: calibrada en su foto o «elige posición»`,
+      ks.length > 0 ? calibradas.every((p) => p && p.vista === "Frente") : !!linea?.eligePosicion,
+      ks.length
+        ? ks.map((k, i) => `${k} → ${calibradas[i]?.zona ?? "SIN CALIBRAR"}`).join(", ")
+        : "elige posición",
     );
   }
 
