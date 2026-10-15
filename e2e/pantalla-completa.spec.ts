@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { cruzarElMarcado, clienteNuevo, abrirTalla } from "./entrar";
+import { cruzarElMarcado, clienteNuevo, abrirTalla, asignarPosicion } from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
@@ -77,6 +77,8 @@ test("el ajuste del bordado pasa dentro del formulario, sin tapar el pedido", as
   // Hilos lleva directo al sub-paso «Tamaño en la prenda».
   await page.getByTestId("hilos-continuar").click();
   await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
+  // Orden del 15-oct: Hilos lleva a «Dónde va» (4.2) y de ahí al tamaño.
+  await asignarPosicion(page, "Pecho izquierdo");
   await expect(page.locator(".estudio-editor")).toHaveAttribute("data-subpaso", "tamano");
 
   await page.getByTestId("paso-3").click();

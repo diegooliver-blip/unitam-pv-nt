@@ -2,7 +2,7 @@ import { expect, test, type Download, type Page, type TestInfo } from "@playwrig
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cruzarElMarcado, clienteNuevo, firmarYLevantar, abrirTalla, alTamanoEnLaPrenda } from "./entrar";
+import { cruzarElMarcado, clienteNuevo, firmarYLevantar, abrirTalla, alTamanoEnLaPrenda, asignarPosicion } from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
@@ -123,6 +123,8 @@ test("un pedido con el logotipo vectorizado entrega el paquete de Diseño en un 
   // «Continuar» abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
   await page.getByTestId("hilos-continuar").click();
   await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
+  /* Orden del 15-oct: «Dónde va» llega después del logotipo. */
+  await asignarPosicion(page, "Pecho izquierdo");
 
   /* ── EL ESTUDIO Y SUS TRES TOQUES ──────────────────────────────────────
    * Recorte, fondo y vector. Ninguno viene preseleccionado y ninguno se

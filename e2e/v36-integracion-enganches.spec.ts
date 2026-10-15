@@ -1,7 +1,7 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cruzarElMarcado, clienteNuevo, cobrarLoDeHoy, abrirTalla, irAlCierre, alTamanoEnLaPrenda } from "./entrar";
+import { cruzarElMarcado, clienteNuevo, cobrarLoDeHoy, abrirTalla, irAlCierre, alTamanoEnLaPrenda, asignarPosicion } from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
@@ -74,6 +74,8 @@ async function pedidoConBordado(page: Page, piezas = "25") {
   // «Continuar» abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
   await page.getByTestId("hilos-continuar").click();
   await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
+  /* Orden del 15-oct: «Dónde va» llega después del logotipo. */
+  await asignarPosicion(page, "Pecho izquierdo");
 }
 
 /** Del bordado ya puesto hasta la pantalla del cierre, que es donde viven el
