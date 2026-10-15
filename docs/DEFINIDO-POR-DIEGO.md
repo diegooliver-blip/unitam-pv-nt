@@ -910,3 +910,13 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   («Gorras: Frente lado izquierdo», «…: elige posición»), sin alargar el tiempo ni bloquear
   «Aplicar». Pruebas: `evals/datos/reglas-calibracion-por-familia.ts`
   (`npm run datos:probar:calibracion-por-familia`) y `e2e/v43-todas-las-familias-gorra.spec.ts`.
+- **Calibración de dibujo por familia, completa hasta donde hay foto** (`src/lib/calibracion-de-dibujo.ts`,
+  medida sobre las fotos reales de `public/prendas/`, declarada en `procedencia.ts` como dato visual,
+  no del ERP): gorra, camisa, blusa, bata, chamarra (con sudadera y capucha), overol, chaleco
+  rescatista, restaurante (filipina, casaca, camarista), hospital (filipina quirúrgica) y el cuello
+  de la polo. **Mangas y puños, una sola regla:** se dibujan en el frente, donde se midió la manga
+  colgando; si el modelo tiene foto lateral y la manga se midió ahí, gana la lateral (`tieneVista`).
+  **Sin calibrar, declarado:** pantalón y mandil (no tienen foto propia), el pantalón quirúrgico,
+  los puños de la bata médica (sólo hay modelo blanco) y las regiones del ERP cuyo texto no se puede
+  ubicar en la foto sin adivinar. Eval `datos:probar:calibracion-por-familia`; e2e
+  `v43-todas-las-familias-gorra`, `v43-calibracion-camisa-bata`, `v43-calibracion-pantalon-overol`.
