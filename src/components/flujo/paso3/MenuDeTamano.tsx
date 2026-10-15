@@ -1,0 +1,311 @@
+/* ═══ EL MENÚ DE TAMAÑO (sub-paso 4.3, Diego 2026-10-15) ═══════════════════
+ *
+ * «Un solo menú, inteligente y sincronizado con la previsualización, que no se
+ * vea sobrecargado… botones más chicos, que quepa todo en la pantalla aunque el
+ * pedido sea de 5, 10 o 50 piezas… sin el recuadro "Este bordado va en las N
+ * tallas"». Pantalla objetivo: 1080×1920 vertical.
+ *
+ * Forma de inspector de editor profesional: arriba la LISTA compacta (una fila
+ * por logotipo × posición; las tallas con la misma elección, juntas — ver
+ * `lib/menu-de-tamano.ts`), abajo el INSPECTOR de la fila seleccionada: tamaño
+ * (los del ERP, con cm y precio), técnica, precio por pieza y la nota del
+ * taller plegada. Con varias prendas sólo se abre la seleccionada.
+ *
+ * CÓMO SE ENCHUFA EN `Editor.tsx` (no se toca aquí; otro trabajo lo reordena):
+ * reemplaza el `<Bloque n={4} …>` del panel «¿Así está bien el tamaño?»
+ * (~líneas 2124-2410 al 2026-10-15). La barra de tallas (~1101-1140) ya se
+ * quitó en ese reordenamiento.
+ *
+ *   <MenuDeTamano
+ *     partidas={[partida]}                       // o todas las del pedido
+ *     lista={lista}
+ *     resolverPosicion={(f) => f.partidaId === partida.id && f.clave === enfocada
+ *       ? pos                                    // ya trae el maxCm del ERP
+ *       : posicionDeClave(f.clave, f.skus[0])}
+ *     seleccion={{ partidaId: partida.id, clave: enfocada, sku: renglon.sku }}
+ *     onSeleccion={(s) => { setSku(s.sku); setEnfocada(s.clave); }}
+ *     onCambiar={(fila, parche) => aplicarEnFila(fila, parche).forEach((l) =>
+ *       setEleccion(l.id, l.sku, l.posicion, l.parche, l.soloEsta))}
+ *     arteConMedidaDeTamano={arteConMedidaDeTamano}
+ *     express={{ activo: partida.express,
+ *       onCambiar: () => actualizarPartida(partida.id, { express: !partida.express }) }}
+ *     extrasDelInspector={<>
+ *       <AvisoDigitalizacion key={`${renglon.sku}:${enfocada}`} cargo={cargoEnfocado} tasaIva={tasaIva} />
+ *       {accionesDelLogotipo(g, "tamano")}
+ *     </>}
+ *   />
+ *
+ * Mismos `data-testid` que el panel viejo donde la pieza es la misma
+ * (`panel-del-tamano`, `medida-del-tamano`, `tamano-segmento`,
+ * `precio-de-la-posicion`, `nota-del-bordado`), para que las e2e sigan.
+ * Nada de datos nuevos: medida, precio y tamaños salen de las mismas funciones. */
+import { useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
+import { ChevronDown, ChevronRight, PenLine, Zap } from "lucide-react";
+import type { ArteAjustado, Eleccion, Partida } from "@/lib/calculo";
+import type { PosicionPrevia } from "@/lib/bordado";
+import type { Lista } from "@/lib/precios";
+import { SIN_COSTO_POR_AHORA } from "@/lib/calculo";
+import { posicionDeClave } from "@/lib/mapa-de-posiciones";
+import { claveLogotipo } from "@/lib/bordado";
+import {
+  articulosDe,
+  NOMBRE_TAMANO,
+  opcionesTamanoDe,
+  tamanosNoOfrecidos,
+  TIPOS_LOGO,
+  varianteAmbigua,
+} from "@/lib/variantes-logo";
+import {
+  filaDeSeleccion,
+  filaVecina,
+  gruposDelMenu,
+  medidaEnTextoDelTamano,
+  parcheDeTamano,
+  precioPorPieza,
+  seleccionDeFila,
+  type FilaDelMenu,
+  type SeleccionDelMenu,
+} from "@/lib/menu-de-tamano";
+import "./menu-de-tamano.css";
+
+export type PropsMenuDeTamano = {
+  partidas: readonly Partida[];
+  lista: Lista;
+  /** La posición con el maxCm del ERP para esa fila; sin esto, la del mapa. */
+  resolverPosicion?: (fila: FilaDelMenu) => PosicionPrevia | null;
+  /** El mismo estado que Editor guarda en partida.id / enfocada / sku. */
+  seleccion: SeleccionDelMenu | null;
+  onSeleccion: (s: SeleccionDelMenu) => void;
+  /** Escribe el parche en la fila (ver `aplicarEnFila`). */
+  onCambiar: (fila: FilaDelMenu, parche: Partial<Eleccion>) => void;
+  /** Si el ajuste ya dio medida, el tamaño la mueve (`camino-automatico.ts`). */
+  arteConMedidaDeTamano: (e: Eleccion, cm: number) => ArteAjustado;
+  express?: { activo: boolean; onCambiar: () => void };
+  /** Aviso de digitalización y acciones del logotipo de la fila seleccionada. */
+  extrasDelInspector?: ReactNode;
+};
+
+const CORTO: Record<string, string> = { chico: "Ch", mediano: "Med", grande: "Gde" };
+
+export function MenuDeTamano({
+  partidas,
+  lista,
+  resolverPosicion,
+  seleccion,
+  onSeleccion,
+  onCambiar,
+  arteConMedidaDeTamano,
+  express,
+  extrasDelInspector,
+}: PropsMenuDeTamano) {
+  /* Abrir otra prenda a mano sin cambiar la selección (sólo se ve su lista). */
+  const [abiertaAMano, setAbiertaAMano] = useState<string | null>(null);
+  const grupos = useMemo(() => gruposDelMenu(partidas, seleccion), [partidas, seleccion]);
+  const fila = filaDeSeleccion(grupos, seleccion);
+  const posDe = (f: FilaDelMenu) =>
+    resolverPosicion ? resolverPosicion(f) : posicionDeClave(f.clave, f.skus[0]);
+  const pos = fila ? posDe(fila) : null;
+  const el = fila?.eleccion;
+
+  const elegir = (f: FilaDelMenu) => {
+    setAbiertaAMano(null);
+    onSeleccion(seleccionDeFila(f));
+  };
+  const teclas = (ev: KeyboardEvent<HTMLDivElement>) => {
+    if (!fila || (ev.key !== "ArrowDown" && ev.key !== "ArrowUp")) return;
+    const v = filaVecina(grupos, fila.id, ev.key === "ArrowDown" ? 1 : -1);
+    if (v) {
+      ev.preventDefault();
+      elegir(v);
+    }
+  };
+
+  if (grupos.length === 0 || !fila || !el)
+    return (
+      <div className="menu-tam" data-testid="panel-del-tamano">
+        <p className="menu-tam__vacio">Todavía no hay logotipos puestos en ninguna posición.</p>
+      </div>
+    );
+
+  const precio = precioPorPieza(el.tipo, el.tamano, lista);
+  const tam = NOMBRE_TAMANO[el.tamano];
+
+  return (
+    <div className="menu-tam" data-testid="panel-del-tamano">
+      {/* ── LA LISTA ─────────────────────────────────────────────── */}
+      <div
+        className="menu-tam__lista"
+        role="listbox"
+        aria-label="Logotipos del pedido"
+        onKeyDown={teclas}
+      >
+        {grupos.map((g) => {
+          const abierto = abiertaAMano ? g.partidaId === abiertaAMano : g.abierto;
+          return (
+            <section key={g.partidaId} className="menu-tam__grupo">
+              {grupos.length > 1 && (
+                <button
+                  type="button"
+                  className="menu-tam__prenda"
+                  aria-expanded={abierto}
+                  onClick={() => setAbiertaAMano(abierto ? null : g.partidaId)}
+                >
+                  {abierto ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
+                  <span className="menu-tam__prenda-nombre">{g.descripcion || g.modelo}</span>
+                  <span className="menu-tam__num">
+                    {g.piezas} pz · {g.filas.length} logo{g.filas.length === 1 ? "" : "s"}
+                  </span>
+                </button>
+              )}
+              {abierto &&
+                g.filas.map((f) => {
+                  const actual = f.id === fila.id;
+                  const p = posDe(f);
+                  return (
+                    <button
+                      key={f.id}
+                      type="button"
+                      role="option"
+                      aria-selected={actual}
+                      data-testid="fila-del-menu"
+                      className="menu-tam__fila"
+                      onClick={() => elegir(f)}
+                    >
+                      <span className="menu-tam__fila-logo">{f.logotipo}</span>
+                      <span className="menu-tam__fila-pos">
+                        {p?.nombre ?? f.clave}
+                        {f.todas ? "" : ` · ${f.tallas.join(", ")}`}
+                      </span>
+                      <span className="menu-tam__num">
+                        {CORTO[f.eleccion.tamano]} · {f.piezas} pz
+                      </span>
+                    </button>
+                  );
+                })}
+            </section>
+          );
+        })}
+      </div>
+
+      {/* ── EL INSPECTOR ─────────────────────────────────────────── */}
+      <div className="menu-tam__inspector" aria-label={`Ajustes de ${fila.logotipo}`}>
+        <div className="menu-tam__cabeza">
+          <span className="menu-tam__etiqueta">Tamaño</span>
+          <span className="menu-tam__medida" data-testid="medida-del-tamano">
+            {medidaEnTextoDelTamano(el, pos)}
+          </span>
+        </div>
+        <div className="menu-tam__segmentos">
+          {opcionesTamanoDe(el.tipo).map((t) => {
+            const pp = precioPorPieza(el.tipo, t.valor, lista);
+            const cm = medidaEnTextoDelTamano({ tamano: t.valor }, pos);
+            return (
+              <button
+                key={t.valor}
+                type="button"
+                data-testid="tamano-segmento"
+                data-tamano={t.valor}
+                aria-pressed={el.tamano === t.valor}
+                className="menu-tam__seg"
+                onClick={() =>
+                  onCambiar(fila, parcheDeTamano(el, pos, t.valor, arteConMedidaDeTamano))
+                }
+              >
+                <span className="menu-tam__seg-nombre">{t.etiqueta}</span>
+                <span className="menu-tam__num">{cm}</span>
+                <span className="menu-tam__num menu-tam__seg-precio">{pp.texto}</span>
+              </button>
+            );
+          })}
+        </div>
+        {tamanosNoOfrecidos(el.tipo).length > 0 && (
+          <p className="menu-tam__aviso">
+            {el.tipo} también existe en <b>{tamanosNoOfrecidos(el.tipo).join(" y ")}</b>, que
+            todavía no se puede componer en la vista previa. Pídelo con tu asesor.
+          </p>
+        )}
+        {varianteAmbigua(el.tipo, tam) &&
+          (() => {
+            const todas = articulosDe(el.tipo, tam);
+            const cobrada = claveLogotipo(el.tipo, el.tamano);
+            const cobrado = todas.find((a) => a.sku === cobrada);
+            const otras = todas.filter((a) => a.sku !== cobrada);
+            return (
+              <p className="menu-tam__aviso">
+                {el.tipo} {tam} son <b>{todas.length} artículos distintos</b> en la lista de
+                precios. Se está cobrando{" "}
+                <b>
+                  {cobrado
+                    ? `${cobrado.sku} · ${cobrado.descripcion}`
+                    : cobrada || "ningún artículo todavía"}
+                </b>
+                {otras.length > 0 && <> y no {otras.map((a) => a.descripcion).join(" ni ")}</>}.
+                Confírmalo con tu asesor antes de cerrar.
+              </p>
+            );
+          })()}
+
+        <div className="menu-tam__cabeza">
+          <span className="menu-tam__etiqueta">Técnica</span>
+        </div>
+        <div className="menu-tam__chips">
+          {TIPOS_LOGO.map((t) => (
+            <button
+              key={t}
+              type="button"
+              aria-pressed={el.tipo === t}
+              className="menu-tam__chip"
+              onClick={() => onCambiar(fila, { tipo: t })}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+
+        <p className="menu-tam__precio" data-testid="precio-de-la-posicion">
+          <span>
+            {pos?.nombre ?? fila.clave} · {el.tipo} {tam.toLowerCase()}
+          </span>
+          <span className="menu-tam__num menu-tam__monto">
+            {precio.sinPrecio ? "sin precio" : `${precio.texto} por pieza`}
+          </span>
+        </p>
+
+        {extrasDelInspector}
+
+        <details className="menu-tam__mas">
+          <summary>
+            Nota para el taller{express ? " · pedido Fast" : ""}
+            {el.nota?.trim() ? " · con nota" : ""}
+          </summary>
+          {express && (
+            <label className="menu-tam__fast">
+              <input type="checkbox" checked={express.activo} onChange={express.onCambiar} />
+              <span>
+                <Zap aria-hidden className="menu-tam__ico" /> Pedido Fast · {SIN_COSTO_POR_AHORA}
+                <small>Una vez por partida. Da prioridad en el taller; no promete un plazo.</small>
+              </span>
+            </label>
+          )}
+          <label className="menu-tam__nota">
+            <span>
+              <PenLine aria-hidden className="menu-tam__ico" /> ¿Algo más específico?
+            </span>
+            <textarea
+              value={el.nota ?? ""}
+              onChange={(ev) => onCambiar(fila, { nota: ev.target.value })}
+              rows={2}
+              maxLength={240}
+              placeholder="Ej: que quede 2 cm arriba de la bolsa, alineado con el del otro lado."
+              data-testid="nota-del-bordado"
+            />
+            <small>
+              Viaja con el pedido al taller. No cambia la medida ni el precio.{" "}
+              <span className="menu-tam__num">{(el.nota ?? "").length}/240</span>
+            </small>
+          </label>
+        </details>
+      </div>
+    </div>
+  );
+}

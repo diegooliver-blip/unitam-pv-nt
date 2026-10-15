@@ -1,0 +1,240 @@
+/* EL MENÚ DE TAMAÑO DEL ESTUDIO (sub-paso 4.3), SIN PANTALLA.
+ *
+ * Orden de Diego (2026-10-15): «un solo menú, inteligente y sincronizado con la
+ * previsualización, que no se vea sobrecargado… que quepa todo en la pantalla
+ * aunque el pedido sea de 5, 10 o 50 piezas». Aquí vive la lógica; la pantalla
+ * es `components/flujo/paso3/MenuDeTamano.tsx`.
+ *
+ * Las cuatro primeras funciones SALEN DE `Editor.tsx` tal cual (panel
+ * «¿Así está bien el tamaño?», ~2124-2410): mismo orden de fuentes, mismo
+ * texto, mismo cálculo. No se inventa ningún dato: medida, precio y tamaños
+ * vienen de `bordado.ts`, `variantes-logo.ts` y del ajuste del logotipo.
+ *
+ * Lo nuevo es el AGRUPADO. `setEleccion` (`pedido-erp.tsx`) escribe en TODAS
+ * las tallas de la partida salvo `soloEsta`, así que las tallas con la misma
+ * elección son, de hecho, una sola decisión: van en una fila. Si una talla
+ * difiere (se cambió con `soloEsta`), tiene fila propia y se edita sola. */
+import { cmDeTamano, precioBordado, type PosicionPrevia, type TamanoBordado } from "@/lib/bordado";
+import type { ArteAjustado, Eleccion, Partida } from "@/lib/calculo";
+import { formatoMXN, type Lista } from "@/lib/precios";
+import { NOMBRE_TAMANO, sinPrecio } from "@/lib/variantes-logo";
+import { medidaDelAjuste } from "@/components/flujo/ficha-del-pedido";
+import { nombreDelLogotipo } from "@/lib/acciones-de-logotipo";
+
+/* ── LO QUE SALE DE EDITOR.TSX ─────────────────────────────────────────── */
+
+/** La medida que se enseña: la del ajuste si el logotipo ya se midió; si no,
+ *  la del tamaño en esa posición (`cmDeTamano`); si no hay, «sin medida». */
+export function medidaEnTextoDelTamano(
+  el: Pick<Eleccion, "arte" | "tamano">,
+  pos: PosicionPrevia | null,
+): string {
+  const m = medidaDelAjuste(el);
+  if (m) return `${m.anchoCm.toFixed(1)} × ${m.altoCm.toFixed(1)} cm`;
+  const cm = cmDeTamano(pos, el.tamano);
+  return cm != null ? `${cm} cm` : "sin medida";
+}
+
+/** Lo que cuesta una pieza con esa técnica y tamaño en la lista del bordado. */
+export function precioPorPieza(
+  tipo: string,
+  tamano: TamanoBordado,
+  lista: Lista,
+): { sinPrecio: boolean; monto: number | null; texto: string } {
+  if (sinPrecio(tipo, NOMBRE_TAMANO[tamano]))
+    return { sinPrecio: true, monto: null, texto: "sin precio" };
+  const monto = precioBordado(tipo, tamano, lista);
+  return { sinPrecio: false, monto, texto: formatoMXN(monto) };
+}
+
+/** El parche de elegir un tamaño. Si el ajuste ya dio medida, el botón la
+ *  mueve (`arteConMedidaDeTamano`, inyectada para que esto siga siendo puro):
+ *  sin eso la prenda seguía dibujando la medida del ajuste y el botón parecía
+ *  no hacer nada. */
+export function parcheDeTamano(
+  el: Eleccion,
+  pos: PosicionPrevia | null,
+  tamano: TamanoBordado,
+  arteConMedidaDeTamano: (e: Eleccion, cm: number) => ArteAjustado,
+): Partial<Eleccion> {
+  const cm = cmDeTamano(pos, tamano);
+  return {
+    tamano,
+    ...(medidaDelAjuste(el) && cm != null ? { arte: arteConMedidaDeTamano(el, cm) } : {}),
+  };
+}
+
+/** La posición con la medida máxima de ESA talla según el ERP, si la tiene
+ *  tabulada; si no, la de siempre. */
+export function posicionConMedidaDelErp<P extends PosicionPrevia>(pos: P, maxCm: number | null): P {
+  return maxCm != null ? { ...pos, maxCm } : pos;
+}
+
+/* ── EL AGRUPADO ───────────────────────────────────────────────────────── */
+
+export type FilaDelMenu = {
+  /** `partidaId|clave|sku,sku…`: estable mientras no cambie el agrupado. */
+  id: string;
+  partidaId: string;
+  clave: string;
+  /** Tallas (sku) que esta fila decide, en el orden de la partida. */
+  skus: string[];
+  tallas: string[];
+  piezas: number;
+  /** ¿Cubre todas las tallas vivas de la partida? Entonces una sola llamada. */
+  todas: boolean;
+  eleccion: Eleccion;
+  /** «IMSS GOBIERNO», «del cliente», «Texto · JUAN». */
+  logotipo: string;
+};
+
+export type GrupoDelMenu = {
+  partidaId: string;
+  modelo: string;
+  descripcion: string;
+  piezas: number;
+  filas: FilaDelMenu[];
+  abierto: boolean;
+};
+
+export type SeleccionDelMenu = { partidaId: string; clave: string; sku: string };
+
+/** Lo que decide si dos tallas llevan «lo mismo». No entra `generado`: se
+ *  apaga solo con cualquier cambio y no es una elección. */
+function firma(e: Eleccion): string {
+  return JSON.stringify([
+    e.modo,
+    e.logo,
+    e.arteDelCliente,
+    e.tipo,
+    e.tamano,
+    e.modo === "texto" ? e.texto?.texto : "",
+    e.nota ?? "",
+    e.descripcion ?? "",
+    e.arte?.anchoCm ?? null,
+    e.arte?.altoCm ?? null,
+  ]);
+}
+
+function nombreDeFila(e: Eleccion): string {
+  if (e.modo === "texto") {
+    const t = e.texto?.texto?.trim().split("\n")[0] ?? "";
+    return t ? `Texto · ${t}` : "Texto";
+  }
+  return nombreDelLogotipo(e);
+}
+
+/** Una fila por logotipo × posición; las tallas con la misma elección, juntas. */
+export function filasDePartida(p: Partida): FilaDelMenu[] {
+  const vivos = p.renglones.filter((r) => r.cantidad > 0);
+  const claves: string[] = [];
+  for (const r of vivos)
+    for (const c of Object.keys(r.elecciones)) if (!claves.includes(c)) claves.push(c);
+  const filas: FilaDelMenu[] = [];
+  for (const clave of claves) {
+    const porFirma = new Map<string, typeof vivos>();
+    for (const r of vivos) {
+      const e = r.elecciones[clave];
+      if (!e) continue;
+      const f = firma(e);
+      porFirma.set(f, [...(porFirma.get(f) ?? []), r]);
+    }
+    for (const rs of porFirma.values()) {
+      const eleccion = rs[0]?.elecciones[clave];
+      if (!eleccion) continue;
+      filas.push({
+        id: `${p.id}|${clave}|${rs.map((r) => r.sku).join(",")}`,
+        partidaId: p.id,
+        clave,
+        skus: rs.map((r) => r.sku),
+        tallas: rs.map((r) => r.talla),
+        piezas: rs.reduce((s, r) => s + r.cantidad, 0),
+        todas: rs.length === vivos.length,
+        eleccion,
+        logotipo: nombreDeFila(eleccion),
+      });
+    }
+  }
+  return filas;
+}
+
+/** Los grupos del menú, uno por prenda con bordado. Con varias prendas sólo
+ *  se abre la de la selección: 50 piezas no son una página infinita. */
+export function gruposDelMenu(
+  partidas: readonly Partida[],
+  seleccion: SeleccionDelMenu | null,
+): GrupoDelMenu[] {
+  const grupos = partidas
+    .map((p) => ({
+      partidaId: p.id,
+      modelo: p.modelo,
+      descripcion: p.descripcion,
+      piezas: p.renglones.reduce((s, r) => s + Math.max(0, r.cantidad), 0),
+      filas: filasDePartida(p),
+      abierto: false,
+    }))
+    .filter((g) => g.filas.length > 0);
+  return gruposAbiertos(grupos, seleccion);
+}
+
+/** Qué grupos van abiertos: todos si es uno solo; si no, sólo el seleccionado
+ *  (o el primero, si la selección no cae en ninguno). */
+export function gruposAbiertos(
+  grupos: GrupoDelMenu[],
+  seleccion: SeleccionDelMenu | null,
+): GrupoDelMenu[] {
+  if (grupos.length <= 1) return grupos.map((g) => ({ ...g, abierto: true }));
+  const elegido = grupos.some((g) => g.partidaId === seleccion?.partidaId)
+    ? seleccion!.partidaId
+    : grupos[0]?.partidaId;
+  return grupos.map((g) => ({ ...g, abierto: g.partidaId === elegido }));
+}
+
+/** La fila que corresponde a la selección (partida.id, enfocada, sku). Si la
+ *  talla no está en ninguna fila de esa posición, la primera de la posición;
+ *  si tampoco, la primera de la prenda. */
+export function filaDeSeleccion(
+  grupos: readonly GrupoDelMenu[],
+  sel: SeleccionDelMenu | null,
+): FilaDelMenu | null {
+  if (!sel) return grupos[0]?.filas[0] ?? null;
+  const g = grupos.find((x) => x.partidaId === sel.partidaId);
+  if (!g) return grupos[0]?.filas[0] ?? null;
+  const dePos = g.filas.filter((f) => f.clave === sel.clave);
+  return dePos.find((f) => f.skus.includes(sel.sku)) ?? dePos[0] ?? g.filas[0] ?? null;
+}
+
+/** La fila de al lado en el orden del menú (todas las prendas en fila).
+ *  `null` en las orillas: no da la vuelta. */
+export function filaVecina(
+  grupos: readonly GrupoDelMenu[],
+  filaId: string,
+  dir: 1 | -1,
+): FilaDelMenu | null {
+  const todas = grupos.flatMap((g) => g.filas);
+  const i = todas.findIndex((f) => f.id === filaId);
+  if (i < 0) return null;
+  return todas[i + dir] ?? null;
+}
+
+/** La selección que le toca a una fila (para `onSeleccion`). */
+export function seleccionDeFila(f: FilaDelMenu): SeleccionDelMenu {
+  return { partidaId: f.partidaId, clave: f.clave, sku: f.skus[0] ?? "" };
+}
+
+export type LlamadaSetEleccion = {
+  id: string;
+  sku: string;
+  posicion: string;
+  parche: Partial<Eleccion>;
+  soloEsta: boolean;
+};
+
+/** Cómo se escribe un cambio en una fila. Si cubre todas las tallas, una sola
+ *  llamada sin `soloEsta` (lo que hace hoy Editor). Si no, una por talla con
+ *  `soloEsta`, para no pisar las tallas que llevan otra cosa. */
+export function aplicarEnFila(f: FilaDelMenu, parche: Partial<Eleccion>): LlamadaSetEleccion[] {
+  if (f.todas)
+    return [{ id: f.partidaId, sku: f.skus[0] ?? "", posicion: f.clave, parche, soloEsta: false }];
+  return f.skus.map((sku) => ({ id: f.partidaId, sku, posicion: f.clave, parche, soloEsta: true }));
+}
