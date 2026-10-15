@@ -4,9 +4,11 @@ import {
   medidasFueraDelBastidor,
   revisarMedidaLibre,
   tipoLogotipoDeTecnica,
+  veredictosPorActualizar,
+  type VeredictoDelBastidor,
 } from "@/lib/medida-libre";
-import { medidaDelCatalogo } from "@/lib/erp/medida-de-la-posicion";
-import { paraLevantarDelEstudio } from "@/lib/menu-de-tamano";
+import { medidaDelCatalogo, type MedidaDeTalla } from "@/lib/erp/medida-de-la-posicion";
+import { filasDePartida, paraLevantarDelEstudio } from "@/lib/menu-de-tamano";
 import type { Eleccion, Partida, RenglonTalla } from "@/lib/calculo";
 
 /* MEDIDA LIBRE CON LÍMITE DEL BASTIDOR (Diego, 2026-10-15) · `lib/medida-libre.ts`.
@@ -137,6 +139,87 @@ comprobar(
 comprobar(
   "y lista con la medida corregida",
   paraLevantarDelEstudio([partida(12, 8)]).find((l) => l.id === "medida")?.listo === true,
+);
+
+console.log("\nUna sola fuente: veredicto guardado con la medida viva (2026-10-15)");
+/* El ERP vivo puede dar otra medida que el catálogo local. Aro VIVO de 15 cm
+ * y de 11 cm (local: 13): casos sintéticos para forzar la diferencia. */
+const aroVivo =
+  (d: number) =>
+  (_f: { clave: string }, _t: string): MedidaDeTalla => ({
+    cDiametro: "S",
+    vDiametro: "",
+    ancho: null,
+    alto: null,
+    diametro: d,
+  });
+const local = (f: { clave: string }, t: string) => medidaDelCatalogo(f.clave, t, POLO);
+/** Lo que hace el menú 4.3: calcula con la mejor medida y lo guarda. */
+const guardar = (p: Partida, b: VeredictoDelBastidor) => {
+  for (const r of p.renglones) {
+    const e = r.elecciones["0803A0"];
+    if (e) r.elecciones["0803A0"] = { ...e, bastidor: b };
+  }
+};
+const menuYCierre = (p: Partida, medida: typeof local, origen: "vivo" | "local") => {
+  for (const x of veredictosPorActualizar(
+    filasDePartida(p),
+    medida,
+    origen,
+    () => "Pecho izquierdo",
+  ))
+    guardar(p, x.bastidor);
+  const v = p.renglones[0]!.elecciones["0803A0"]!.bastidor;
+  return {
+    menuFuera: v ? !v.cabe : null,
+    cierreFuera: medidasFueraDelBastidor([p]).length > 0,
+    levantarFuera: paraLevantarDelEstudio([p]).find((l) => l.id === "medida")?.listo === false,
+    origen: v?.origen,
+  };
+};
+// 14 × 8: local (aro 13) NO cabe; vivo (aro 15) SÍ cabe.
+const pA = partida(14, 8);
+const a1 = menuYCierre(pA, local, "local");
+comprobar(
+  "sin ERP vivo: menú, cierre y «Para levantar» dicen FUERA (local)",
+  a1.menuFuera === true && a1.cierreFuera && a1.levantarFuera && a1.origen === "local",
+  JSON.stringify(a1),
+);
+const a2 = menuYCierre(pA, aroVivo(15), "vivo");
+comprobar(
+  "llega la viva (aro 15): se recalcula y TODOS pasan a DENTRO",
+  a2.menuFuera === false && !a2.cierreFuera && !a2.levantarFuera && a2.origen === "vivo",
+  JSON.stringify(a2),
+);
+comprobar(
+  "veredicto estable: otra vuelta con la viva no pide escribir",
+  veredictosPorActualizar(filasDePartida(pA), aroVivo(15), "vivo", () => "Pecho izquierdo")
+    .length === 0,
+);
+// 12 × 8: local (aro 13) SÍ cabe; vivo (aro 11) NO → menú y cierre bloquean juntos.
+const pB = partida(12, 8);
+const b1 = menuYCierre(pB, local, "local");
+comprobar("12 × 8 local: dentro en todos", b1.menuFuera === false && !b1.cierreFuera);
+const b2 = menuYCierre(pB, aroVivo(11), "vivo");
+comprobar(
+  "llega la viva (aro 11): menú, cierre y «Para levantar» BLOQUEAN juntos",
+  b2.menuFuera === true && b2.cierreFuera && b2.levantarFuera,
+  JSON.stringify(b2),
+);
+const queB = medidasFueraDelBastidor([pB])[0]?.que ?? "";
+comprobar(
+  "la leyenda del cierre es la del menú (máximo vivo, 11 cm)",
+  queB === pB.renglones[0]!.elecciones["0803A0"]!.bastidor?.que &&
+    queB.includes("11 cm de diámetro"),
+  queB,
+);
+// Medida cambiada después del veredicto: el viejo ya no vale.
+const pC = partida(12, 8);
+menuYCierre(pC, aroVivo(11), "vivo");
+pC.renglones[0]!.elecciones["0803A0"]!.arte = arte(10, 6) as never;
+comprobar(
+  "medida nueva sin veredicto: no se usa el viejo (10 × 6 cabe)",
+  medidasFueraDelBastidor([pC]).length === 0,
 );
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
