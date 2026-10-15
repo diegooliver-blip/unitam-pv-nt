@@ -30,6 +30,7 @@
   max-height: 34vh;
   overflow-y: auto;
   overscroll-behavior: contain;
+  position: relative;
 }
 .menu-tam__grupo {
   display: grid;
@@ -310,4 +311,70 @@
   justify-content: center;
   padding-inline: 6px;
   font-size: var(--font-size-xs);
+}
+
+/* ── UN SOLO PANEL (Diego, 2026-10-15 noche) ──────────────────────────
+ * La cabecera resume «N posiciones · talla X» y lleva el interruptor de
+ * «mismo logotipo en todas» (antes un bloque aparte debajo del menú). Con
+ * muchas filas sólo la lista se desplaza; inspector y «Para levantar»
+ * quedan siempre a la vista. */
+.menu-tam__titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+}
+.menu-tam__resumen {
+  font-variant-numeric: tabular-nums;
+}
+.menu-tam__mismo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-block: -6px;
+  padding: 0 4px 0 10px;
+  border-radius: var(--tela-radio-s);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  color: var(--tela-texto-2);
+  white-space: nowrap;
+}
+.menu-tam__mismo[aria-checked="true"] {
+  color: var(--tela-navy);
+}
+.menu-tam__mismo:focus-visible {
+  outline: 2px solid var(--tela-azure);
+  outline-offset: 2px;
+}
+.menu-tam__switch {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--tela-tinta) 18%, transparent);
+  transition: background-color 160ms var(--tela-ease);
+}
+.menu-tam__switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: transform 160ms var(--tela-ease);
+}
+.menu-tam__mismo[aria-checked="true"] .menu-tam__switch {
+  background: var(--tela-azure);
+}
+.menu-tam__mismo[aria-checked="true"] .menu-tam__switch::after {
+  transform: translateX(14px);
+}
+.menu-tam__lista {
+  min-height: 44px;
 }

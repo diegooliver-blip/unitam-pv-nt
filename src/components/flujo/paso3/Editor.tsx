@@ -51,10 +51,6 @@ import {
 import { ELECCION_INICIAL, usePedido, type Eleccion, type Partida } from "@/lib/pedido-erp";
 import { urlArteLogo, nombreDeLogo } from "@/lib/logos-norte-url";
 import {
-  PosicionesDelBordado,
-  type FilaDePosicion,
-} from "@/components/erp/bordado/PosicionesDelBordado";
-import {
   arteConLadoMayor,
   copiaDelBordado,
   ladoMayorCm,
@@ -461,72 +457,6 @@ export function Editor({
     textoDelOrigen,
     clavesMarcadas,
   ]);
-
-  /** Un tamaño para UNA posición: el precio y la clave salen de `el.tamano`
-   *  (`calculo.ts`); si el arte ya tiene medida, se lleva al cm del tamaño. */
-  const cambiarTamano = (clave: string, t: Eleccion["tamano"]) => {
-    const p = posicionDeClave(clave, sku);
-    const e = renglon?.elecciones[clave];
-    if (!p || !e || !renglon) return;
-    const cm = cmDeTamano(enTalla(p), t);
-    const prop = proporcionDelArte(e.arte);
-    setEleccion(partida.id, renglon.sku, clave, {
-      tamano: t,
-      ...(e.arte && cm != null && prop != null
-        ? {
-            arte: {
-              ...arteConLadoMayor(e.arte, cm, prop),
-              claveTamano: claveLogotipo(e.tipo, t),
-            },
-          }
-        : {}),
-    });
-  };
-  /** Una medida en cm para UNA posición, dentro de su máximo. El tamaño se
-   *  deriva con las mismas bandas que enseñan los botones. */
-  const cambiarCm = (clave: string, cm: number) => {
-    const p = posicionDeClave(clave, sku);
-    const e = renglon?.elecciones[clave];
-    const prop = e ? proporcionDe(e) : null;
-    if (!p || !e || !renglon || prop == null) return;
-    const pt = enTalla(p);
-    const t =
-      tamanoDeCm(
-        pt,
-        cm,
-        opcionesTamanoDe(e.tipo).map((o) => o.valor),
-      ) ?? e.tamano;
-    setEleccion(partida.id, renglon.sku, clave, {
-      tamano: t,
-      arte: {
-        ...arteConLadoMayor(e.arte ?? ARTE_SIN_CONTORNO, cm, prop),
-        claveTamano: claveLogotipo(e.tipo, t),
-      },
-    });
-  };
-  const filasDePosicion: FilaDePosicion[] = marcadas.map((p) => {
-    const e = renglon!.elecciones[p.clave]!;
-    const pt = enTalla(p);
-    const tope = topeDeLaPosicion(p, renglon!.talla, partida.modelo);
-    return {
-      clave: p.clave,
-      nombre: p.nombre,
-      enfocada: p.clave === enfocada,
-      tamano: e.tamano,
-      medidaCm: ladoMayorCm(pt, e),
-      topeCm: e.modo === "texto" || proporcionDe(e) == null ? null : tope.cm,
-      topeDeLaTalla: tope.deLaTalla,
-      opciones: opcionesTamanoDe(e.tipo).map((t) => ({
-        valor: t.valor,
-        etiqueta: t.etiqueta,
-        cm: cmDeTamano(pt, t.valor),
-        precio: sinPrecio(e.tipo, t.etiqueta)
-          ? "sin precio"
-          : formatoMXN(precioBordado(e.tipo, t.valor, lista)),
-      })),
-      queLleva: queLlevaDe(e),
-    };
-  });
 
   /* ── LA ENTREVISTA · una pregunta a la vez ───────────────────────────────
    *
@@ -1132,31 +1062,6 @@ export function Editor({
     cerrarSelector();
   };
 
-  /* EL PANEL DE POSICIONES, Y POR QUÉ EN «¿DÓNDE VA?» VA ABAJO.
-   *
-   * REPORTADO (tablet): «solo me deja seleccionar 2 posiciones; cuando escojo
-   * la segunda me pasa a la siguiente sección». La entrevista NO avanzaba —el
-   * paso seguía en 2—: al marcar la SEGUNDA parte, este panel (que solo existe
-   * con más de una) se montaba ENCIMA de la pregunta, con dos tarjetas de
-   * tamaño de ~240 px cada una, y empujaba «¿Dónde va el bordado?» y su rejilla
-   * de partes por debajo del borde de la pantalla. Lo que quedaba a la vista
-   * eran botones de Chico/Mediano/Grande: parecía el paso de tamaño, y ya no
-   * había ninguna parte que tocar sin desplazarse. Cada parte más lo empeoraba.
-   *
-   * El panel baja DETRÁS de la pregunta abierta en todos los pasos: la
-   * pregunta es lo que se contesta; el panel es un complemento. */
-  const panelPosiciones = (
-    <PosicionesDelBordado
-      talla={renglon.talla}
-      filas={filasDePosicion}
-      mismoLogo={mismoLogo}
-      onMismoLogo={setMismoLogo}
-      onEnfocar={setEnfocada}
-      onTamano={cambiarTamano}
-      onCm={cambiarCm}
-    />
-  );
-
   /* ¿Se acerca la cámara? Solo con una parte de cuello ENCENDIDA y enfocada,
    * y en la vista de frente, que es donde están sus coordenadas. */
   const acercar = Boolean(el) && pos.acercar && vistaMostrada === pos.vista;
@@ -1744,25 +1649,15 @@ export function Editor({
 
           {/* ═══ ¿QUÉ VA? · SU PROPIA SECCIÓN ════════════════════════════════
            * Arriba, las partes encendidas como pestañas —se toca una para
-           * trabajarla— y «Posiciones» para volver a la sección anterior. */}
-          {seccion === "que" && (
+           * trabajarla. «← Posiciones» se quitó (Diego, 2026-10-15 noche): el
+           * «Atrás» de la barra ya regresa un sub-paso exacto. En 4.3 la tira
+           * no se pinta: la lista logotipo × posición del menú la cubre. */}
+          {seccion === "que" && paso !== 4 && (
             <nav
               className="estudio-que__posiciones"
               aria-label="Posiciones del bordado"
               data-testid="tira-de-posiciones"
             >
-              <button
-                type="button"
-                onClick={() => {
-                  setAMano(null);
-                  setSeccion("donde");
-                }}
-                data-testid="volver-posiciones"
-                className="press estudio-que__volver"
-              >
-                <ArrowLeft className="size-4" aria-hidden />
-                Posiciones
-              </button>
               {marcadas.map((x) => {
                 const e = renglon.elecciones[x.clave]!;
                 return (
@@ -2245,6 +2140,12 @@ export function Editor({
                       </div>
                     }
                     paraLevantar={paraLevantarDelEstudio([partida])}
+                    resumen={`${marcadas.length} ${marcadas.length === 1 ? "posición" : "posiciones"} · talla ${renglon.talla}`}
+                    mismoLogo={
+                      marcadas.length > 1
+                        ? { activo: mismoLogo, onCambiar: () => setMismoLogo(!mismoLogo) }
+                        : undefined
+                    }
                   />
                 </section>
               )}
@@ -2261,32 +2162,12 @@ export function Editor({
                   {null}
                 </Bloque>
               )}
-              {paso !== 3 && (
-                <div className="estudio-subpasos__acciones" data-testid="acciones-tamano">
-                  <button
-                    type="button"
-                    onClick={() => setAMano(3)}
-                    data-testid="atras-al-logotipo"
-                    data-variante="suave"
-                    className="tela-boton-hilo"
-                  >
-                    <ArrowLeft className="size-4" />
-                    Logotipo
-                  </button>
-                </div>
-              )}
 
               {/* «Autorización del logotipo» (R6/R21) FUERA del estudio por orden
                * de Diego (2026-10-15 noche): era informativo —no bloquea el
                * cierre ni viaja al NT—. La regla sigue en `lib/autorizacion-logo.ts`. */}
             </>
           )}
-
-          {/* CON VARIAS POSICIONES: el tamaño de cada una y el interruptor de
-           * «mismo logotipo en todas», DEBAJO de la pregunta abierta (ver
-           * `panelPosiciones`). Con una sola posición no se pinta: el paso 4 ya
-           * dice su tamaño. */}
-          {seccion === "que" && paso !== 3 && marcadas.length > 1 && panelPosiciones}
         </div>
       </DireccionDelEstudio.Provider>
 

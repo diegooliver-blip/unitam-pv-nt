@@ -885,6 +885,15 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   plegados; el aviso de «N artículos distintos» se pliega a una línea. Fuera del estudio el
   renglón «Qué va … cambiar» en 4.3 y el recuadro «Autorización del logotipo» (informativo: no
   bloquea el cierre ni viaja al NT; la regla sigue en `lib/autorizacion-logo.ts`).
+  **Un solo panel** (segunda orden, misma noche: «los dos menús… deben ser UNO SOLO… con la
+  previsualización SIEMPRE a un lado»): el bloque aparte «N posiciones · talla X / Mismo logotipo
+  en todas» (`PosicionesDelBordado`) se fundió en la cabecera del `MenuDeTamano` (resumen +
+  interruptor compacto `mismo-logo-en-todas`, sólo con 2+ posiciones); los chips de posiciones
+  no se pintan en 4.3 (la lista logotipo × posición los cubre) y «← Posiciones» / «← Logotipo»
+  se quitaron (el «Atrás» de la barra regresa un sub-paso exacto). A 1920×1080 el panel entero
+  (lista, inspector, «Para levantar») cabe sin desplazar la página; con muchas filas sólo la
+  lista se desplaza y trae a la vista la fila seleccionada. 4.2 «Dónde va» a 1920: la rejilla de
+  partes se desplaza dentro de su columna y «Continuar» queda a la vista, nada detrás de la barra.
 
 ## 2026-10-15 (noche) · Avisos con tiempo y alarmas que llevan a resolver
 
