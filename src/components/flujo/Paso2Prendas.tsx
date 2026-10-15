@@ -201,7 +201,10 @@ export function Paso2Prendas({
       const fondo =
         caja.closest(".armazon__momento")?.getBoundingClientRect().bottom ?? window.innerHeight;
       const disponible = Math.max(220, fondo - r.top - pie - 28);
-      const cols = Math.max(2, Math.floor((r.width + gap) / (150 + gap)));
+      // Desde 1600 px (pantalla de 1920x1080) la tarjeta minima crece a 160
+      // para que la foto no quede chica; aun asi caben mas por fila.
+      const minTarjeta = window.innerWidth >= 1600 ? 160 : 150;
+      const cols = Math.max(2, Math.floor((r.width + gap) / (minTarjeta + gap)));
       const filas = Math.max(1, Math.floor((disponible + gap) / (230 + gap)));
       const alto = Math.min(330, Math.floor((disponible - gap * (filas - 1)) / filas));
       setMedida((m) =>
@@ -242,7 +245,7 @@ export function Paso2Prendas({
    * tallas). Se vuelve al catálogo con la misma búsqueda y la misma página. */
   if (abierto) {
     return (
-      <div className="mx-auto w-full max-w-6xl">
+      <div className="mx-auto w-full max-w-6xl min-[1600px]:max-w-[1720px]">
         <FichaPrenda
           porAsignar={consulta.cantidad}
           prenda={abierto}
@@ -272,7 +275,7 @@ export function Paso2Prendas({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col">
+    <div className="mx-auto flex w-full max-w-6xl min-[1600px]:max-w-[1720px] flex-col">
       {/* El nombre completo (B31): la primera palabra de «CLIENTE DE PRUEBA»
        * o de «UNIFORMES DEL GOLFO» no nombra a nadie. */}
       <h2 className="prendas-pregunta">

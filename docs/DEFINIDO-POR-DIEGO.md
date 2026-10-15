@@ -801,3 +801,11 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   botones y escalonamiento»). Las fotos de prenda se ven **completas** (`object-contain`) en la
   tarjeta del catálogo, la hoja de prenda y sus miniaturas, el carrito y el desglose del cierre;
   «+1»/«+6» de la curva miden ≥ 44 px; el aviso «info» baja a `top-28` para no tapar CARRITO.
+  - **Se usa el ancho** (mismo día): desde 1600 px de ancho el contenedor de cliente, catálogo y
+    cierre pasa de 1180 px (`max-w-[1180px]` / `max-w-6xl`) a 1720 px
+    (`min-[1600px]:max-w-[1720px]` en `momentos/Armar.tsx`, `momentos/Cerrar.tsx`,
+    `Paso2Prendas.tsx`, `Paso4Cerrar.tsx`). El catálogo mide la rejilla y, con tarjeta mínima
+    de 160 px desde 1600 px, mete más tarjetas por fila y por página sin scroll. Cliente
+    (`Paso1Cliente.tsx`, `BloqueCliente.tsx`) y bienvenida se ensanchan (coincidencias en tres
+    columnas). El estudio del bordado (bloque `bordado` de Armar, `paso3/**`) conserva su
+    ancho: lo decide su propio dueño. Debajo de 1600 px (iPad 1080 × 810) no cambia nada.

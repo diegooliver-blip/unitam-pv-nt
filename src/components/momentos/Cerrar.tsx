@@ -29,7 +29,7 @@ export function Cerrar({
   /* Con la hoja del carrito abierta, atrás la cierra y no sale del cierre. */
   useNivelDelCarrito();
   return (
-    <div className="mx-auto w-full max-w-[1180px] min-w-0">
+    <div className="mx-auto w-full max-w-[1180px] min-w-0 min-[1600px]:max-w-[1720px]">
       <Paso4Cerrar
         onAtras={onAtras}
         onSiguienteCliente={onSiguienteCliente}

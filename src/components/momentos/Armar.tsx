@@ -209,7 +209,12 @@ export function Armar({
   );
 
   return (
-    <div className="mx-auto w-full max-w-[1180px] min-w-0">
+    /* Pantalla de 1920x1080 (Diego, 2026-10-15): cliente y catalogo usan el
+     * ancho desde 1600 px. El estudio del bordado se queda en 1180: su ancho
+     * lo decide `paso3/` por su cuenta. */
+    <div
+      className={`mx-auto w-full max-w-[1180px] min-w-0${bloque === "bordado" ? "" : " min-[1600px]:max-w-[1720px]"}`}
+    >
       <Escena clave={bloque} direccion={direccion}>
         <div className="w-full min-w-0">{taller}</div>
       </Escena>

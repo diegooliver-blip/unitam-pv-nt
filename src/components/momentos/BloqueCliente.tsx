@@ -641,12 +641,12 @@ export function BloqueCliente({
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4">
+    <div className="mx-auto flex w-full max-w-3xl flex-col min-[1600px]:max-w-5xl gap-5 px-4">
       <Escena clave={visible} direccion={direccion}>
         <div className="flex flex-col items-center gap-6 pt-2">
           <Pregunta id={`turno-${visible}`} texto={PREGUNTA[visible]} ayuda={AYUDA[visible]} />
 
-          <div className="w-full max-w-xl">
+          <div className="w-full max-w-xl min-[1600px]:max-w-2xl">
             {visible === "nombre" && (
               <Control
                 onSeguir={salirDelNombre}
@@ -923,7 +923,7 @@ export function BloqueCliente({
 
           {/* Uso de CFDI · P5 · resuelto y explicado, no preguntado. */}
           {factura === true && (visible === "regimen" || visible === "cierre") && (
-            <div className="w-full max-w-xl">
+            <div className="w-full max-w-xl min-[1600px]:max-w-2xl">
               <ResueltoDeUnToque
                 rotulo="Uso de CFDI"
                 valor={e.usoCfdi || USO_CFDI_DEFAULT}
@@ -977,7 +977,7 @@ export function BloqueCliente({
       )}
 
       {/* ── Sucursal y lista · P5 · salen de la tablet (más opciones) ──────── */}
-      <section className="mx-auto w-full max-w-xl text-center">
+      <section className="mx-auto w-full max-w-xl min-[1600px]:max-w-2xl text-center">
         <button
           type="button"
           onClick={() => setCambiandoTablet((v) => !v)}
