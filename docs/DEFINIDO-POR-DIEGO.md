@@ -797,3 +797,7 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
     tallas de la partida. En 4.3 queda un selector discreto «Ver en talla» porque la medida
     (tope de la posición) depende de la talla.
   - Atrás exacto: 4.3 → 4.2 → 4.1 → paso anterior. `e2e/v42-estudio-logotipo-primero.spec.ts`.
+- **2026-10-15 · Todo ajustado a 1920 × 1080 horizontal** (orden de Diego: «tanto imágenes como
+  botones y escalonamiento»). Las fotos de prenda se ven **completas** (`object-contain`) en la
+  tarjeta del catálogo, la hoja de prenda y sus miniaturas, el carrito y el desglose del cierre;
+  «+1»/«+6» de la curva miden ≥ 44 px; el aviso «info» baja a `top-28` para no tapar CARRITO.

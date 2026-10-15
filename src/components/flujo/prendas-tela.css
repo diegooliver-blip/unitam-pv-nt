@@ -218,10 +218,13 @@
   overflow: hidden;
   background: var(--tela-navy-suave);
 }
+/* La prenda se ve COMPLETA (orden de Diego, 1920×1080): con `cover` la
+ * miniatura 2:3 en una caja casi cuadrada perdía ~30 % del ancho y cortaba
+ * las mangas. `contain` deja franjas del fondo de la tarjeta, nunca recorta. */
 .prendas-tarjeta__foto > img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 .prendas-tarjeta__info {
   flex: none;

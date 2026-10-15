@@ -124,7 +124,7 @@ export function DesglosePartidas({
                           onLoad={(ev) => {
                             (ev.currentTarget as HTMLImageElement).dataset["cargada"] = "true";
                           }}
-                          className="foto-lazy size-full object-cover"
+                          className="foto-lazy size-full object-contain"
                         />
                       ) : (
                         <span className="grid size-full place-items-center">

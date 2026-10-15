@@ -743,7 +743,7 @@ function FichaPrenda({
                   <img
                     src={galeria[vista]![1]}
                     alt={`${modelo.descripcion} — ${galeria[vista]![0]}`}
-                    className="size-full object-cover"
+                    className="size-full object-contain"
                   />
                 ) : (
                   <div className="grid size-full place-items-center px-6 text-center">
@@ -770,7 +770,7 @@ function FichaPrenda({
                         i === vista ? "border-[var(--tela-azure)]" : "border-[var(--tela-borde)]"
                       }`}
                     >
-                      <img src={v[1]} alt="" loading="lazy" className="size-full object-cover" />
+                      <img src={v[1]} alt="" loading="lazy" className="size-full object-contain" />
                     </button>
                   ))}
                 </div>
@@ -1090,7 +1090,7 @@ function FichaPrenda({
                           return out;
                         })
                       }
-                      className="tela-chip !px-3 !text-xs"
+                      className="tela-chip min-w-11 justify-center !px-3 !text-xs"
                     >
                       {t as string}
                     </button>
