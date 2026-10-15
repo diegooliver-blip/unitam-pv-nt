@@ -94,7 +94,7 @@ export function InterruptorBordado({
           type="button"
           onClick={() => onPersonalizar(partida.id)}
           data-testid="personalizar-bordado-partida"
-          className="boton-personalizar boton-personalizar--partida press ml-auto"
+          className="boton-personalizar boton-personalizar--partida press"
         >
           <Sparkles className="size-4" aria-hidden="true" />
           {definido ? "Editar bordado" : "Personalizar bordado"}
@@ -112,11 +112,44 @@ const COMO: Record<RepartoPorFamilia["como"], string> = {
   "por-equivalencia": "posiciones equivalentes de su familia",
 };
 
+/** EL BOTÓN «Personalizar el bordado» del carrito (Diego, 2026-10-15 tarde):
+ *  grande, centrado y en el azure de la marca. Vive pegado arriba de los
+ *  totales del carrito (`CarritoHoja`), fuera del scroll: siempre a la vista. */
+export function BotonPersonalizarElBordado({
+  onPersonalizar,
+}: {
+  onPersonalizar: (partidaId?: string) => void;
+}) {
+  const { partidas, folio } = usePedido();
+  if (folio || partidas.length === 0) return null;
+  const marcadas = partidas.filter(llevaBordado);
+  const faltan = marcadasSinBordado(partidas);
+  const aPersonalizar = faltan[0] ?? marcadas[0];
+  return (
+    <div className="flex justify-center">
+      <button
+        type="button"
+        data-testid="personalizar-el-bordado"
+        onClick={() => onPersonalizar(aPersonalizar?.id)}
+        className="boton-personalizar press"
+      >
+        <Sparkles className="size-5" aria-hidden="true" />
+        {faltan.length > 0
+          ? `Personalizar el bordado (${faltan.length} ${faltan.length === 1 ? "falta" : "faltan"})`
+          : "Personalizar el bordado"}
+      </button>
+    </div>
+  );
+}
+
 export function BordadoParaTodas({
   onPersonalizar,
+  conBoton = true,
 }: {
   /** Abre el estudio de bordado en esa partida; sin id, el estudio pregunta cuál. */
   onPersonalizar?: ((partidaId?: string) => void) | undefined;
+  /** false: el botón grande lo pone quien llama (el carrito lo fija al pie). */
+  conBoton?: boolean;
 }) {
   const { partidas, opciones, folio, aplicarBordadoATodas } = usePedido();
   const [reparto, setReparto] = useState<RepartoPorFamilia[] | null>(null);
@@ -133,9 +166,6 @@ export function BordadoParaTodas({
   const verificar = porVerificar(partidas);
   const hayLista = marcadas.some((p) => tieneBordadoDefinido(p) && !verificar.includes(p));
   const origenListo = origen ? origenGenerado(origen) : false;
-  /* Sin nada marcado no se elige prenda por ella: el estudio pregunta cuál. */
-  const aPersonalizar = faltan[0] ?? marcadas[0];
-
   return (
     <section aria-label="Bordado de las prendas" className="tela-tarjeta px-4 py-3">
       <p className="text-xs font-bold text-foreground">
@@ -183,19 +213,9 @@ export function BordadoParaTodas({
       {/* EL BOTÓN DE PERSONALIZAR (Diego, 2026-10-15 tarde): grande, centrado y
        * en el azure de la marca, para que se vea. «Pagar ahora» sigue en navy
        * con su flecha al pie: el azure no compite con él. */}
-      {onPersonalizar && (
-        <div className="mt-3 flex justify-center">
-          <button
-            type="button"
-            data-testid="personalizar-el-bordado"
-            onClick={() => onPersonalizar(aPersonalizar?.id)}
-            className="boton-personalizar press"
-          >
-            <Sparkles className="size-5" aria-hidden="true" />
-            {faltan.length > 0
-              ? `Personalizar el bordado (${faltan.length} ${faltan.length === 1 ? "falta" : "faltan"})`
-              : "Personalizar el bordado"}
-          </button>
+      {onPersonalizar && conBoton && (
+        <div className="mt-3">
+          <BotonPersonalizarElBordado onPersonalizar={onPersonalizar} />
         </div>
       )}
 

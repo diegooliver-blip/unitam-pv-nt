@@ -9,7 +9,11 @@ import {
   subtotalPrendasDe,
 } from "@/lib/calculo";
 import { marcadasSinBordado } from "@/lib/bordado-para-todas";
-import { BordadoParaTodas, InterruptorBordado } from "@/components/SeleccionBordado";
+import {
+  BordadoParaTodas,
+  BotonPersonalizarElBordado,
+  InterruptorBordado,
+} from "@/components/SeleccionBordado";
 import { fotoDe } from "@/lib/fotos";
 import {
   CLAVE_ARTE_DEL_CLIENTE,
@@ -95,7 +99,7 @@ export function CarritoHoja({
     <SobreLaPantalla>
       <div
         className={`prendas-velo fixed inset-0 z-[70] flex items-end justify-center sm:p-4 sm:pb-0 ${
-          saliendo ? "backdrop-out" : "backdrop-in"
+          saliendo ? "backdrop-out pointer-events-none" : "backdrop-in"
         }`}
         /* El fondo cierra. Es el gesto que ya se aprendió con la ficha de
          * producto, y asomarse al carrito no tiene nada que confirmar. */
@@ -106,7 +110,7 @@ export function CarritoHoja({
           aria-modal="true"
           aria-label="Carrito del pedido"
           onClick={(ev) => ev.stopPropagation()}
-          className={`prendas-hoja flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-[28px] sm:max-w-xl ${
+          className={`prendas-hoja flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-[28px] sm:max-w-xl carrito-hoja ${
             saliendo ? "sheet-down" : "sheet-up"
           }`}
         >
@@ -302,6 +306,7 @@ export function CarritoHoja({
             {partidas.length > 0 && !folio && (
               <div className="mt-3">
                 <BordadoParaTodas
+                  conBoton={false}
                   onPersonalizar={
                     onPersonalizar
                       ? (id?: string) => {
@@ -317,6 +322,19 @@ export function CarritoHoja({
 
           {partidas.length > 0 && (
             <footer className="shrink-0 border-t border-dashed border-[var(--tela-papel-borde)] bg-[var(--tela-papel)] px-5 py-3">
+              {/* «Personalizar el bordado» fuera del scroll, arriba de los
+               * totales: a 1920 quedaba debajo de la lista y había que
+               * bajar dentro del carrito para verlo (Diego, 2026-10-15). */}
+              {!folio && onPersonalizar && (
+                <div className="mb-3 border-b border-border pb-3">
+                  <BotonPersonalizarElBordado
+                    onPersonalizar={(id?: string) => {
+                      onCerrar();
+                      onPersonalizar(id);
+                    }}
+                  />
+                </div>
+              )}
               <div className="mb-2 border-b border-border pb-2">
                 <ContadoresEnVivo />
               </div>
