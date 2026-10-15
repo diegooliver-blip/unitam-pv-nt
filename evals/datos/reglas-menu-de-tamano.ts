@@ -5,6 +5,7 @@ import {
   filasDePartida,
   gruposDelMenu,
   medidaEnTextoDelTamano,
+  paraLevantarDelEstudio,
   parcheDeTamano,
   posicionConMedidaDelErp,
   precioPorPieza,
@@ -185,6 +186,31 @@ const parche = parcheDeTamano(EL, pos, "grande", () => ((llamado = true), {} as 
 comprobar(
   "sin ajuste el parche sólo cambia el tamaño",
   parche.tamano === "grande" && !("arte" in parche) && !llamado,
+);
+
+console.log("\n«Para levantar»: sólo lo obligatorio, de las reglas que bloquean el cierre");
+const pl = partida("PL", [renglon("S1", "S", 2, { PI: { ...EL, lista: "MENUDEO" } as Eleccion })]);
+(pl as unknown as { lista: string }).lista = "MENUDEO";
+const lv = paraLevantarDelEstudio([pl]);
+const ids = lv.map((l) => l.id);
+comprobar(
+  "trae posición, precio, bordado posible y generar",
+  ["posicion", "precio", "posible", "generar"].every((i) => ids.includes(i as never)),
+  ids.join(),
+);
+comprobar("sin generar: «generar» falta", lv.find((l) => l.id === "generar")?.listo === false);
+comprobar("con posición: «posición» lista", lv.find((l) => l.id === "posicion")?.listo === true);
+comprobar(
+  "la autorización del logotipo NO es obligatoria (no está)",
+  !lv.some((l) => /autoriz/i.test(l.titulo)),
+);
+const gen = paraLevantarDelEstudio([
+  partida("PG", [renglon("S1", "S", 2, { PI: { ...EL, generado: true } as Eleccion })]),
+]);
+comprobar("generado: «generar» listo", gen.find((l) => l.id === "generar")?.listo === true);
+comprobar(
+  "cada falta dice por qué",
+  lv.every((l) => l.listo || l.detalle.length > 0),
 );
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);

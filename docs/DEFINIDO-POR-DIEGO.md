@@ -856,3 +856,17 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   en reposo. La estación (`EstacionDeBordado.tsx`) salta al final y entrega el resultado en
   cuanto el pipeline termina —la animación nunca lo retrasa— y «Saltar» recorta la escena y
   enseña el resultado apenas esté. Prueba `e2e/v43-imagen-una-sola-vez.spec.ts`.
+
+- **2026-10-15 (noche) · 4.3 Tamaño en un solo menú** (orden de Diego: «los 2 menús… júntalos y
+  arma un menú súper pro y minimalista… manteniendo SIEMPRE la previsualización a un lado. Quita
+  el recuadro de "AUTORIZACIÓN DEL LOGOTIPO"»). En 4.3 sólo queda `MenuDeTamano` a la derecha de
+  la prenda: lista logotipo × posición (sincronizada con la prenda) y el inspector de la fila
+  con Posición + acciones del arte en una fila (Editar · Reemplazar · Cambiar posición ·
+  Eliminar), Tamaño del ERP (cm y precio, «Ver en talla»), Técnica, precio por pieza y
+  **«Para levantar»**: una línea listo/falta por cada obligatorio del bordado, de las mismas
+  reglas que bloquean el cierre (posición, precio del bordado, bordado posible, digitalización
+  si aplica, generar) — `paraLevantarDelEstudio` en `src/lib/menu-de-tamano.ts`, eval
+  `evals/datos/reglas-menu-de-tamano.ts`. Nota del taller, Fast y aviso de digitalización van
+  plegados; el aviso de «N artículos distintos» se pliega a una línea. Fuera del estudio el
+  renglón «Qué va … cambiar» en 4.3 y el recuadro «Autorización del logotipo» (informativo: no
+  bloquea el cierre ni viaja al NT; la regla sigue en `lib/autorizacion-logo.ts`).

@@ -20,6 +20,12 @@ import { formatoMXN, type Lista } from "@/lib/precios";
 import { NOMBRE_TAMANO, sinPrecio } from "@/lib/variantes-logo";
 import { medidaDelAjuste } from "@/components/flujo/ficha-del-pedido";
 import { nombreDelLogotipo } from "@/lib/acciones-de-logotipo";
+import { serviciosDe } from "@/lib/calculo";
+import { bordadosSinGenerar } from "@/lib/cierre";
+import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizacion";
+import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
+import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
+import { logosSinPosicion, motivoSinPosicion } from "@/lib/logo-sin-posicion";
 
 /* ── LO QUE SALE DE EDITOR.TSX ─────────────────────────────────────────── */
 
@@ -237,4 +243,70 @@ export function aplicarEnFila(f: FilaDelMenu, parche: Partial<Eleccion>): Llamad
   if (f.todas)
     return [{ id: f.partidaId, sku: f.skus[0] ?? "", posicion: f.clave, parche, soloEsta: false }];
   return f.skus.map((sku) => ({ id: f.partidaId, sku, posicion: f.clave, parche, soloEsta: true }));
+}
+
+/* ── «PARA LEVANTAR» (Diego, 2026-10-15 noche) ─────────────────────────────
+ *
+ * Lo OBLIGATORIO del pedido que se decide en el estudio, una línea cada uno.
+ * No hay regla nueva: son los mismos puntos que BLOQUEAN el cierre en
+ * `cierre.ts` (`revisarCierre`) y que dependen del bordado —posición, precio
+ * del logotipo, bordado posible, digitalización— más «Generar» (tap 4 de los
+ * 6, `bordadosSinGenerar`), que la firma exige. La «Autorización del
+ * logotipo» NO entra: no bloquea el cierre ni viaja al NT. */
+export type LineaParaLevantar = {
+  id: "posicion" | "precio" | "posible" | "digitalizacion" | "generar";
+  titulo: string;
+  listo: boolean;
+  /** Qué falta (vacío si está listo). */
+  detalle: string;
+};
+
+export function paraLevantarDelEstudio(partidas: Partida[]): LineaParaLevantar[] {
+  const sinPos = logosSinPosicion(partidas);
+  const sinPrecioLogo = logotiposSinPrecio(partidas);
+  const imposibles = bordadosImposibles(partidas);
+  const sin3D = falta3D(partidas);
+  const servicios = serviciosDe(partidas);
+  const faltaDigi = faltanDigitalizaciones(
+    partidas,
+    servicios.map((x) => x.detalle),
+  );
+  const sinGenerar = bordadosSinGenerar(partidas);
+  const out: LineaParaLevantar[] = [
+    {
+      id: "posicion",
+      titulo: "Posición de cada logotipo",
+      listo: sinPos.length === 0,
+      detalle: sinPos[0] ? motivoSinPosicion(sinPos[0]) : "",
+    },
+    {
+      id: "precio",
+      titulo: "Precio del bordado",
+      listo: sinPrecioLogo.length === 0,
+      detalle: sinPrecioLogo[0]?.que ?? "",
+    },
+    {
+      id: "posible",
+      titulo: "Bordado posible en la prenda",
+      listo: imposibles.length === 0 && sin3D.length === 0,
+      detalle: imposibles[0]?.que ?? (sin3D.length > 0 ? motivo3D(sin3D) : ""),
+    },
+  ];
+  if (servicios.length > 0 || faltaDigi.length > 0)
+    out.push({
+      id: "digitalizacion",
+      titulo: "Digitalización",
+      listo: faltaDigi.length === 0,
+      detalle: faltaDigi.length > 0 ? motivoDigitalizacion(faltaDigi) : "",
+    });
+  out.push({
+    id: "generar",
+    titulo: "Generar y ver el bordado",
+    listo: sinGenerar === 0,
+    detalle:
+      sinGenerar > 0
+        ? `${sinGenerar} ${sinGenerar === 1 ? "bordado" : "bordados"} sin generar: el cliente aún no lo ve.`
+        : "",
+  });
+  return out;
 }

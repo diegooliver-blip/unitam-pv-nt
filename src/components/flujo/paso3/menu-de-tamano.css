@@ -258,3 +258,56 @@
   background: var(--tela-azure-suave);
   color: var(--tela-navy);
 }
+
+/* ── 2026-10-15 noche · un solo menú: «Para levantar» y avisos plegados ── */
+.menu-tam__aviso--plegado > summary {
+  cursor: pointer;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.menu-tam__levantar {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid var(--tela-borde);
+  border-radius: var(--tela-radio-s);
+  list-style: none;
+  margin: 0;
+}
+.menu-tam__linea {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  font-size: var(--font-size-xs);
+}
+.menu-tam__linea-estado {
+  margin-left: auto;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.menu-tam__linea[data-estado="listo"] .menu-tam__linea-estado {
+  color: var(--tela-exito);
+}
+.menu-tam__linea[data-estado="falta"] .menu-tam__linea-estado {
+  color: var(--color-destructive);
+}
+.menu-tam__ico--listo {
+  color: var(--tela-exito);
+}
+.menu-tam__ico--falta {
+  color: var(--color-destructive);
+}
+.menu-tam [data-testid="acciones-del-logotipo-tamano"] {
+  flex-wrap: nowrap;
+}
+.menu-tam [data-testid="acciones-del-logotipo-tamano"] > button {
+  flex: 1 1 0;
+  justify-content: center;
+  padding-inline: 6px;
+  font-size: var(--font-size-xs);
+}

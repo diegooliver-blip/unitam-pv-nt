@@ -29,7 +29,8 @@
  *     arteConMedidaDeTamano={arteConMedidaDeTamano}
  *     express={{ activo: partida.express,
  *       onCambiar: () => actualizarPartida(partida.id, { express: !partida.express }) }}
- *     extrasDelInspector={<>
+ *     accionesDelInspector={accionesDelLogotipo(g, "tamano")} plegadoDelInspector={<AvisoDigitalizacion …/>}
+ *     paraLevantar={paraLevantarDelEstudio([partida])}  // antes extrasDelInspector={<>
  *       <AvisoDigitalizacion key={`${renglon.sku}:${enfocada}`} cargo={cargoEnfocado} tasaIva={tasaIva} />
  *       {accionesDelLogotipo(g, "tamano")}
  *     </>}
@@ -40,7 +41,7 @@
  * `precio-de-la-posicion`, `nota-del-bordado`), para que las e2e sigan.
  * Nada de datos nuevos: medida, precio y tamaños salen de las mismas funciones. */
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
-import { ChevronDown, ChevronRight, PenLine, Zap } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, CircleAlert, PenLine, Zap } from "lucide-react";
 import type { ArteAjustado, Eleccion, Partida } from "@/lib/calculo";
 import type { PosicionPrevia } from "@/lib/bordado";
 import type { Lista } from "@/lib/precios";
@@ -64,6 +65,7 @@ import {
   precioPorPieza,
   seleccionDeFila,
   type FilaDelMenu,
+  type LineaParaLevantar,
   type SeleccionDelMenu,
 } from "@/lib/menu-de-tamano";
 import "./menu-de-tamano.css";
@@ -82,7 +84,11 @@ export type PropsMenuDeTamano = {
   arteConMedidaDeTamano: (e: Eleccion, cm: number) => ArteAjustado;
   express?: { activo: boolean; onCambiar: () => void };
   /** Aviso de digitalización y acciones del logotipo de la fila seleccionada. */
-  extrasDelInspector?: ReactNode;
+  accionesDelInspector?: ReactNode;
+  /** Lo secundario (aviso de digitalización): va plegado con la nota. */
+  plegadoDelInspector?: ReactNode;
+  /** Lo obligatorio para levantar (`paraLevantarDelEstudio`). */
+  paraLevantar?: readonly LineaParaLevantar[];
 };
 
 const CORTO: Record<string, string> = { chico: "Ch", mediano: "Med", grande: "Gde" };
@@ -96,7 +102,9 @@ export function MenuDeTamano({
   onCambiar,
   arteConMedidaDeTamano,
   express,
-  extrasDelInspector,
+  accionesDelInspector,
+  plegadoDelInspector,
+  paraLevantar,
 }: PropsMenuDeTamano) {
   /* Abrir otra prenda a mano sin cambiar la selección (sólo se ve su lista). */
   const [abiertaAMano, setAbiertaAMano] = useState<string | null>(null);
@@ -189,6 +197,15 @@ export function MenuDeTamano({
 
       {/* ── EL INSPECTOR ─────────────────────────────────────────── */}
       <div className="menu-tam__inspector" aria-label={`Ajustes de ${fila.logotipo}`}>
+        {/* POSICIÓN (Diego, 2026-10-15 noche): se conserva cambiarla y
+         * ajustarla; las acciones del arte van en una sola fila compacta. */}
+        <div className="menu-tam__cabeza" data-testid="posicion-del-inspector">
+          <span className="menu-tam__etiqueta">Posición</span>
+          <span className="menu-tam__medida">
+            {fila.logotipo} · {pos?.nombre ?? fila.clave}
+          </span>
+        </div>
+        {accionesDelInspector}
         <div className="menu-tam__cabeza">
           <span className="menu-tam__etiqueta">Tamaño</span>
           <span className="menu-tam__medida" data-testid="medida-del-tamano">
@@ -256,7 +273,11 @@ export function MenuDeTamano({
             const cobrado = todas.find((a) => a.sku === cobrada);
             const otras = todas.filter((a) => a.sku !== cobrada);
             return (
-              <p className="menu-tam__aviso">
+              <details className="menu-tam__aviso menu-tam__aviso--plegado">
+                <summary>
+                  {todas.length} artículos distintos · se cobra{" "}
+                  <b className="menu-tam__num">{cobrado?.sku ?? (cobrada || "ninguno")}</b>
+                </summary>
                 {el.tipo} {tam} son <b>{todas.length} artículos distintos</b> en la lista de
                 precios. Se está cobrando{" "}
                 <b>
@@ -266,7 +287,7 @@ export function MenuDeTamano({
                 </b>
                 {otras.length > 0 && <> y no {otras.map((a) => a.descripcion).join(" ni ")}</>}.
                 Confírmalo con tu asesor antes de cerrar.
-              </p>
+              </details>
             );
           })()}
 
@@ -296,13 +317,42 @@ export function MenuDeTamano({
           </span>
         </p>
 
-        {extrasDelInspector}
+        {/* PARA LEVANTAR: sólo lo obligatorio, una línea cada uno
+         * (`paraLevantarDelEstudio`, mismas reglas que bloquean el cierre). */}
+        {paraLevantar && paraLevantar.length > 0 && (
+          <ul className="menu-tam__levantar" data-testid="para-levantar" aria-label="Para levantar">
+            <li className="menu-tam__etiqueta">
+              Para levantar ·{" "}
+              <span className="menu-tam__num">
+                {paraLevantar.filter((l) => l.listo).length}/{paraLevantar.length}
+              </span>
+            </li>
+            {paraLevantar.map((l) => (
+              <li
+                key={l.id}
+                data-testid={`para-levantar-${l.id}`}
+                data-estado={l.listo ? "listo" : "falta"}
+                className="menu-tam__linea"
+                title={l.detalle || undefined}
+              >
+                {l.listo ? (
+                  <Check aria-hidden className="menu-tam__ico menu-tam__ico--listo" />
+                ) : (
+                  <CircleAlert aria-hidden className="menu-tam__ico menu-tam__ico--falta" />
+                )}
+                <span>{l.titulo}</span>
+                <span className="menu-tam__linea-estado">{l.listo ? "listo" : "falta"}</span>
+              </li>
+            ))}
+          </ul>
+        )}
 
         <details className="menu-tam__mas">
           <summary>
             Nota para el taller{express ? " · pedido Fast" : ""}
             {el.nota?.trim() ? " · con nota" : ""}
           </summary>
+          {plegadoDelInspector}
           {express && (
             <label className="menu-tam__fast">
               <input type="checkbox" checked={express.activo} onChange={express.onCambiar} />

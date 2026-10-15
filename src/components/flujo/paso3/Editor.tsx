@@ -2,7 +2,6 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import {
   ArrowLeft,
   ArrowRight,
-  BadgeCheck,
   Check,
   Image as IconoImagen,
   ImageOff,
@@ -88,7 +87,6 @@ import {
   varianteAmbigua,
 } from "@/lib/variantes-logo";
 import { NOMBRE_TAMANO } from "@/lib/variantes-logo";
-import { situacion as situacionAutorizacion } from "@/lib/autorizacion-logo";
 import { arteDeEleccion, queLlevaDe, medidaEnTexto, anchoDelBordadoPct } from "./vistas";
 import { BordadoCompuesto } from "./BordadoCompuesto";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
@@ -101,6 +99,7 @@ import { MenuDeTamano } from "./MenuDeTamano";
 import {
   aplicarEnFila,
   medidaEnTextoDelTamano,
+  paraLevantarDelEstudio,
   posicionConMedidaDelErp,
 } from "@/lib/menu-de-tamano";
 import { useDigitalizaciones } from "./digitalizaciones-del-pedido";
@@ -1858,7 +1857,9 @@ export function Editor({
               {/* EN «TAMAÑO EN LA PRENDA» EL LOGOTIPO QUEDA COMO RENGLÓN CONTESTADO
                * (con hilos, digitalización y fondo en `estado-logo`): el sub-paso
                * no debe esconder en qué va el arte. Tocarlo regresa a «Logotipo». */}
-              {(paso === 3 || contestado3) && (
+              {/* En 4.3 el «Qué va» contestado ya no se pinta aparte: el logotipo
+               * vive en la lista y el inspector del menú único (2026-10-15 noche). */}
+              {(paso === 3 || (contestado3 && paso !== 4)) && (
                 <Bloque
                   n={3}
                   titulo={`¿Qué va en ${pos.nombre.toLowerCase()}?`}
@@ -2228,23 +2229,22 @@ export function Editor({
                       activo: partida.express,
                       onCambiar: () => actualizarPartida(partida.id, { express: !partida.express }),
                     }}
-                    extrasDelInspector={
-                      <>
-                        <div className="empty:hidden">
-                          <AvisoDigitalizacion
-                            key={`${renglon.sku}:${enfocada}`}
-                            cargo={cargoEnfocado}
-                            tasaIva={tasaIva}
-                          />
-                        </div>
-                        {(() => {
-                          const g = logotipos.find((x) =>
-                            x.posiciones.some((y) => y.clave === enfocada),
-                          );
-                          return g ? accionesDelLogotipo(g, "tamano") : null;
-                        })()}
-                      </>
+                    accionesDelInspector={(() => {
+                      const g = logotipos.find((x) =>
+                        x.posiciones.some((y) => y.clave === enfocada),
+                      );
+                      return g ? accionesDelLogotipo(g, "tamano") : null;
+                    })()}
+                    plegadoDelInspector={
+                      <div className="empty:hidden">
+                        <AvisoDigitalizacion
+                          key={`${renglon.sku}:${enfocada}`}
+                          cargo={cargoEnfocado}
+                          tasaIva={tasaIva}
+                        />
+                      </div>
                     }
+                    paraLevantar={paraLevantarDelEstudio([partida])}
                   />
                 </section>
               )}
@@ -2276,39 +2276,9 @@ export function Editor({
                 </div>
               )}
 
-              {/* R6 y R21 · Como se va a autorizar este logotipo.
-               * El modo NO se pregunta: sale de si el cliente dejo por donde
-               * avisarle. Si hay celular o correo es remota --se le manda el
-               * link--; si no, se autoriza aqui en mostrador. Un logotipo del
-               * catalogo ya se bordo y aprobo antes: se salta la muestra. */}
-              {el?.logo &&
-                (() => {
-                  const a = situacionAutorizacion(
-                    { celular: encabezado.telefono, correo: encabezado.correo },
-                    "sin-respuesta",
-                    !el.arteDelCliente,
-                  );
-                  return (
-                    <div
-                      data-testid="autorizacion-del-logotipo"
-                      className={`tamano-autorizacion rounded-2xl border px-4 py-3 ${
-                        a.estado === "autorizado"
-                          ? "border-success/40 bg-success/8"
-                          : a.modo === "remota"
-                            ? "border-border bg-card"
-                            : "border-warning bg-warning/10"
-                      }`}
-                    >
-                      <p className="flex items-center gap-1.5 text-[13px] font-semibold text-muted-foreground">
-                        <BadgeCheck className="size-3.5" />
-                        Autorización del logotipo
-                      </p>
-                      <p className="mt-1 text-[11px] leading-relaxed text-foreground">
-                        {a.siguiente}
-                      </p>
-                    </div>
-                  );
-                })()}
+              {/* «Autorización del logotipo» (R6/R21) FUERA del estudio por orden
+               * de Diego (2026-10-15 noche): era informativo —no bloquea el
+               * cierre ni viaja al NT—. La regla sigue en `lib/autorizacion-logo.ts`. */}
             </>
           )}
 
