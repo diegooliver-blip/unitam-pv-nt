@@ -37,9 +37,11 @@ test("tres posiciones, un tamaño cada una, el mismo logotipo y todas en sus vis
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
 
   /* ── LOGOTIPO PRIMERO (Diego, 2026-10-15): un logotipo del índice ────── */
-  const panel = page.getByTestId("posiciones-del-bordado");
-  /* En 4.1 «Logotipo» solo está la pregunta; el panel de tamaños por
-   * posición vive en 4.3 «Tamaño». */
+  /* UN SOLO PANEL (Diego, 2026-10-15 noche): el bloque aparte de tamaños por
+   * posición se fundió en el menú de 4.3 (`MenuDeTamano`): una fila por
+   * logotipo × posición y el inspector de la fila seleccionada. */
+  const panel = page.getByTestId("panel-del-tamano");
+  /* En 4.1 «Logotipo» solo está la pregunta; el menú vive en 4.3 «Tamaño». */
   await expect(panel).toHaveCount(0);
   await page.getByTestId("ver-indice").click();
   await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
@@ -67,27 +69,34 @@ test("tres posiciones, un tamaño cada una, el mismo logotipo y todas en sus vis
   await page.getByTestId("continuar-posiciones").click();
   await expect(page.getByRole("button", { name: /GENERAR MI BORDADO/i })).toBeVisible();
   await expect(panel).toBeVisible();
-  await expect(panel.locator("li")).toHaveCount(3);
-  const pecho = panel.getByTestId("posicion-Pecho-izquierdo");
-  const espalda = panel.getByTestId("posicion-Espalda");
-  const manga = panel.getByTestId("posicion-Manga-derecha");
+  const filas = panel.getByTestId("fila-del-menu");
+  await expect(filas).toHaveCount(3);
+  const fila = (n: string) => panel.locator(`[data-testid="fila-del-menu"][data-posicion="${n}"]`);
+  /* El interruptor «mismo logotipo en todas» va en la cabecera del menú. */
+  await expect(panel.getByTestId("mismo-logo-en-todas")).toBeVisible();
 
   /* ── EL MISMO LOGOTIPO EN LAS TRES: tocado en 4.2, cada posición nueva lo
    * lleva (antes lo copiaba el interruptor «mismo logotipo en todas»). ──── */
-  await expect(pecho).not.toContainText("Todavía sin logotipo");
-  await expect(espalda).not.toContainText("Todavía sin logotipo");
-  await expect(manga).not.toContainText("Todavía sin logotipo");
+  for (const n of ["Pecho izquierdo", "Espalda", "Manga derecha"])
+    await expect(fila(n)).not.toContainText("Sin logotipo");
 
   /* ── UN TAMAÑO DISTINTO EN CADA POSICIÓN ─────────────────────────────── */
-  await pecho.getByRole("radio", { name: /Chico/ }).click();
-  await espalda.getByRole("radio", { name: /Grande/ }).click();
-  await manga.getByRole("radio", { name: /Mediano/ }).click();
-  await expect(pecho).toHaveAttribute("data-tamano", "chico");
-  await expect(espalda).toHaveAttribute("data-tamano", "grande");
-  await expect(manga).toHaveAttribute("data-tamano", "mediano");
+  const medida = async () =>
+    Number.parseFloat((await panel.getByTestId("medida-del-tamano").innerText()).replace(",", "."));
+  const tamano = (t: string) =>
+    panel.locator(`[data-testid="tamano-segmento"][data-tamano="${t}"]`);
+  await fila("Pecho izquierdo").click();
+  await tamano("chico").click();
+  const cmPecho = await medida();
+  await fila("Espalda").click();
+  await tamano("grande").click();
+  const cmEspalda = await medida();
+  await fila("Manga derecha").click();
+  await tamano("mediano").click();
+  await expect(fila("Pecho izquierdo")).toHaveAttribute("data-tamano", "chico");
+  await expect(fila("Espalda")).toHaveAttribute("data-tamano", "grande");
+  await expect(fila("Manga derecha")).toHaveAttribute("data-tamano", "mediano");
   /* Cada posición mide lo suyo: la espalda grande no mide lo que el pecho chico. */
-  const cmPecho = Number(await pecho.getAttribute("data-cm"));
-  const cmEspalda = Number(await espalda.getAttribute("data-cm"));
   expect(cmEspalda).toBeGreaterThan(cmPecho);
   await capturar(page, "1-panel");
 

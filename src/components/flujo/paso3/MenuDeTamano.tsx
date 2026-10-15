@@ -40,7 +40,7 @@
  * (`panel-del-tamano`, `medida-del-tamano`, `tamano-segmento`,
  * `precio-de-la-posicion`, `nota-del-bordado`), para que las e2e sigan.
  * Nada de datos nuevos: medida, precio y tamaños salen de las mismas funciones. */
-import { useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Check, ChevronDown, ChevronRight, CircleAlert, PenLine, Zap } from "lucide-react";
 import type { ArteAjustado, Eleccion, Partida } from "@/lib/calculo";
 import type { PosicionPrevia } from "@/lib/bordado";
@@ -89,6 +89,12 @@ export type PropsMenuDeTamano = {
   plegadoDelInspector?: ReactNode;
   /** Lo obligatorio para levantar (`paraLevantarDelEstudio`). */
   paraLevantar?: readonly LineaParaLevantar[];
+  /** Cabecera del panel: «N posiciones · talla X». */
+  resumen?: string;
+  /** «Mismo logotipo en todas las posiciones» (sólo con 2 o más): copia QUÉ
+   *  va, nunca DÓNDE ni DE QUÉ TAMAÑO. Antes vivía en un bloque aparte
+   *  (`PosicionesDelBordado`) debajo del menú; Diego, 2026-10-15 noche. */
+  mismoLogo?: { activo: boolean; onCambiar: () => void } | undefined;
 };
 
 const CORTO: Record<string, string> = { chico: "Ch", mediano: "Med", grande: "Gde" };
@@ -105,6 +111,8 @@ export function MenuDeTamano({
   accionesDelInspector,
   plegadoDelInspector,
   paraLevantar,
+  resumen,
+  mismoLogo,
 }: PropsMenuDeTamano) {
   /* Abrir otra prenda a mano sin cambiar la selección (sólo se ve su lista). */
   const [abiertaAMano, setAbiertaAMano] = useState<string | null>(null);
@@ -114,6 +122,21 @@ export function MenuDeTamano({
     resolverPosicion ? resolverPosicion(f) : posicionDeClave(f.clave, f.skus[0]);
   const pos = fila ? posDe(fila) : null;
   const el = fila?.eleccion;
+
+  /* Con muchas filas sólo la lista se desplaza: la fila seleccionada (p. ej.
+   * la que se tocó en la prenda) se trae a la vista DENTRO de la lista, sin
+   * mover la página. */
+  const listaRef = useRef<HTMLDivElement>(null);
+  const filaId = fila?.id;
+  useEffect(() => {
+    const l = listaRef.current;
+    const f = l?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!l || !f) return;
+    const arriba = f.offsetTop; // la lista es position: relative
+    if (arriba < l.scrollTop) l.scrollTop = arriba;
+    else if (arriba + f.offsetHeight > l.scrollTop + l.clientHeight)
+      l.scrollTop = arriba + f.offsetHeight - l.clientHeight;
+  }, [filaId]);
 
   const elegir = (f: FilaDelMenu) => {
     setAbiertaAMano(null);
@@ -140,8 +163,29 @@ export function MenuDeTamano({
 
   return (
     <div className="menu-tam" data-testid="panel-del-tamano">
+      {/* ── CABECERA: resumen + «mismo logotipo» (un solo panel) ── */}
+      {(resumen || mismoLogo) && (
+        <div className="menu-tam__titulo">
+          {resumen && <span className="menu-tam__etiqueta menu-tam__resumen">{resumen}</span>}
+          {mismoLogo && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={mismoLogo.activo}
+              data-testid="mismo-logo-en-todas"
+              className="menu-tam__mismo"
+              title="Copia qué va (logotipo o texto). Cada posición conserva su tamaño."
+              onClick={mismoLogo.onCambiar}
+            >
+              Mismo logotipo en todas
+              <span aria-hidden className="menu-tam__switch" />
+            </button>
+          )}
+        </div>
+      )}
       {/* ── LA LISTA ─────────────────────────────────────────────── */}
       <div
+        ref={listaRef}
         className="menu-tam__lista"
         role="listbox"
         aria-label="Logotipos del pedido"
@@ -176,6 +220,8 @@ export function MenuDeTamano({
                       role="option"
                       aria-selected={actual}
                       data-testid="fila-del-menu"
+                      data-posicion={p?.nombre ?? f.clave}
+                      data-tamano={f.eleccion.tamano}
                       className="menu-tam__fila"
                       onClick={() => elegir(f)}
                     >

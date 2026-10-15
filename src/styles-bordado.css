@@ -1808,12 +1808,6 @@
   .estudio-editor[data-subpaso="tamano"] > .estudio-entrevista > .tamano-autorizacion {
     order: 5;
   }
-  .estudio-editor[data-subpaso="tamano"] > .estudio-entrevista > .estudio-que__posiciones {
-    order: 7;
-  }
-  .estudio-editor[data-subpaso="tamano"] > .estudio-entrevista > [data-testid="acciones-tamano"] {
-    order: 8;
-  }
   .estudio-editor[data-subpaso="tamano"] > .estudio-prenda-grande {
     grid-column: 1;
     grid-row: 2 / span 12;
@@ -1871,35 +1865,50 @@
   .estudio-editor[data-subpaso="tamano"] > .estudio-prenda-grande > p {
     grid-column: 2;
   }
-  /* NADA DE 4.3 DETRÁS DE LA BARRA DE «GENERAR». La columna del menú mide
-   * lo que la prenda (--alto-prenda); el menú cede la altura de lo que va
-   * debajo de él —«← Logotipo» (56), «N posiciones · talla X / Mismo
-   * logotipo…» (112) y los chips de posiciones (84)— y lo que no cabe se
-   * desplaza DENTRO del menú (nota del taller, Fast). */
+  /* NADA DE 4.3 DETRÁS DE LA BARRA DE «GENERAR» (un solo panel, Diego
+   * 2026-10-15 noche). La columna del menú mide lo que la prenda
+   * (--alto-prenda); ya no hay bloques debajo (el de «N posiciones / Mismo
+   * logotipo» pasó a la cabecera del menú; chips y «← Logotipo» se fueron).
+   * Si no cabe, SÓLO la lista logotipo × posición se encoge y se desplaza:
+   * inspector y «Para levantar» siempre a la vista. */
   .estudio-editor[data-subpaso="tamano"] > .estudio-entrevista > [data-testid="paso-4"] {
-    max-height: calc(
-      var(--alto-prenda, 56vh) - 56px - var(--resta-posiciones, 0px) - var(--resta-chips, 0px)
-    );
+    display: flex;
+    flex-direction: column;
+    /* Hasta la barra de «Generar» (≈170 px abajo) desde el tope del panel
+     * (≈250 px): nunca más bajo que la prenda. */
+    max-height: max(var(--alto-prenda, 56vh), calc(100dvh - 420px));
+    min-height: 0;
+  }
+  .estudio-editor[data-subpaso="tamano"] [data-testid="paso-4"] .menu-tam {
+    gap: 6px;
+  }
+  .estudio-editor[data-subpaso="tamano"] [data-testid="paso-4"] .menu-tam__inspector {
+    gap: 4px;
+    padding-top: 6px;
+  }
+  .estudio-editor[data-subpaso="tamano"] [data-testid="paso-4"] > .menu-tam {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex: 0 1 auto;
+  }
+  .estudio-editor[data-subpaso="tamano"] [data-testid="paso-4"] .menu-tam__lista {
+    flex: 0 1 auto;
+    max-height: none;
+    min-height: 92px;
+  }
+  /* 4.2 «DÓNDE VA» A 1920: la rejilla de partes (4 columnas) llegaba a
+   * y≈1196, detrás de la barra (y≈960), con «Continuar» fuera de la pantalla.
+   * Se desplaza DENTRO de su columna; «Continuar» queda a la vista. */
+  .estudio-editor[data-subpaso="donde"] .estudio-interruptores {
+    max-height: calc(100dvh - 520px);
     overflow-y: auto;
     overscroll-behavior: contain;
+    padding-right: 4px;
   }
-  .estudio-editor[data-subpaso="tamano"]:has(
-      > .estudio-entrevista > [data-testid="posiciones-del-bordado"]
-    ) {
-    --resta-posiciones: 112px;
-  }
-  .estudio-editor[data-subpaso="tamano"]:has(
-      > .estudio-entrevista > [data-testid="tira-de-posiciones"]
-    ) {
-    --resta-chips: 84px;
-  }
-  .estudio-editor[data-subpaso="tamano"]
-    > .estudio-entrevista
-    > [data-testid="posiciones-del-bordado"] {
-    max-height: 100px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    margin-bottom: 0;
+  .estudio-editor[data-subpaso="tamano"] [data-testid="paso-4"] .menu-tam__titulo,
+  .estudio-editor[data-subpaso="tamano"] [data-testid="paso-4"] .menu-tam__inspector {
+    flex: none;
   }
 }
 
