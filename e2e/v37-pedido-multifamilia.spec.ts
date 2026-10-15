@@ -38,7 +38,11 @@ const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PEDIDO = [
   { sku: "CAVSML0F4301C", piezas: 1, que: "camisa de vestir" },
   { sku: "BAHSMCCC4202D", piezas: 3, que: "bata de hospital" },
-  { sku: "PAISCR0A19", piezas: 3, que: "pantalón" },
+  /* El pantalón del reporte (PAISCR0A19, PT_PANTALN) ya no se ofrece desde el
+   * 2026-10-13: los modelos sin foto no salen en el catálogo (`seOfrece`,
+   * DEFINIDO-POR-DIEGO). La gorra es la tercera familia y, como el pantalón,
+   * cae en `origen: "sin-datos"`: lo que el caso prueba sigue intacto. */
+  { sku: "GOCSTP0A2801U", piezas: 3, que: "gorra" },
 ] as const;
 
 async function capturar(page: Page, info: TestInfo, nombre: string) {
@@ -126,7 +130,7 @@ test("un pedido de tres familias llega al bordado y lo termina", async ({ page }
   await capturar(page, info, "3-primera-prenda-bordada");
 
   await bordarLaPrenda(page, /BATA CORTA/i, "UNITAM");
-  await bordarLaPrenda(page, /PANT C.RECTO/i, "UNITAM");
+  await bordarLaPrenda(page, /GORRA TIPO POLO/i, "UNITAM");
   await capturar(page, info, "4-las-tres-bordadas");
 
   /* ── Y EL PEDIDO TERMINA ───────────────────────────────────────────────── */

@@ -95,6 +95,13 @@ test("del cliente al catálogo, con RENO acompañando", async ({ page }) => {
    * "Prendas" de la ficha, no un botón de avanzar. Al pasar la hoja al costado
    * quedó a la vista que nunca hizo falta ese toque. Se comprueba el avance,
    * que es lo que la prueba siempre quiso decir. */
+  /* CLIENTE REGISTRADO: SE CONFIRMA, NO SE SALTA (Diego, 2026-10-09;
+   * `Armar.tsx`, `registradoConfirmado`). Lo de arriba describía el avance
+   * solo de antes: ahora el resumen «¿Son sus datos?» se queda (paso 2) hasta
+   * el toque de «Sí, son sus datos», y ese toque abre el catálogo. */
+  await expect(page.getByRole("heading", { name: "¿Son sus datos?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /qué (prendas )?lleva/i })).toHaveCount(0);
+  await page.getByRole("button", { name: /sí, son sus datos/i }).click();
   await expect(page.getByRole("heading", { name: /qué (prendas )?lleva/i })).toBeVisible();
 });
 

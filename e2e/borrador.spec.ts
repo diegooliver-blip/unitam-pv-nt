@@ -19,6 +19,8 @@ import { entrar, cruzarUmbral, elegirCamino } from "./entrar";
 async function elegirCliente(page: Page, nombre: string) {
   await page.getByRole("textbox", { name: /a nombre de qui/i }).fill(nombre);
   await page.locator("form").getByText(new RegExp(nombre, "i")).last().click();
+  /* Cliente registrado: se confirma, no se salta (Diego, 2026-10-09). */
+  await page.getByRole("button", { name: /sí, son sus datos/i }).click();
   await expect(page.getByRole("heading", { name: /qué (prendas )?lleva/i })).toBeVisible();
 }
 

@@ -3,7 +3,7 @@ import { cruzarElMarcado } from "./entrar";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { abrirTalla, clienteNuevo } from "./entrar";
+import { abrirTalla, asignarPosicion, clienteNuevo } from "./entrar";
 
 /* LA IMAGEN QUE VIAJA AL NT, EN EL PASO 3 DEL PEDIDO (Diego, 2026-10-07).
  *
@@ -69,6 +69,9 @@ test("paso 3: el cliente elige la imagen que viaja al NT sin volver a correr la 
   const srcHilos = await hilos.getAttribute("src");
   expect(srcHilos).not.toBe(srcBordar);
   await page.getByTestId("hilos-continuar").click();
+  /* LOGOTIPO PRIMERO (2026-10-15): tras los hilos viene 4.2 «Dónde va»; el
+   * logotipo se pinta en la prenda en cuanto tiene posición. */
+  await asignarPosicion(page, "Pecho izquierdo");
   const enPrenda = page.getByTestId("logo-sobre-la-prenda");
   await expect(enPrenda).toBeVisible({ timeout: 30_000 });
   expect(await enPrenda.getAttribute("src")).not.toBe(srcBordar);

@@ -17,8 +17,15 @@ test("12*polo deja doce piezas listas para la talla que se toque", async ({ page
   // Abre una prenda y toca una talla: se lleva las doce de un golpe.
   await page.locator("img[src*='/prendas/']").first().click();
   /* La hoja ya no tiene «Agregar pieza»: las tallas son la rejilla
-   * `chip-talla` (commit 3a2040d). Tocar la talla es el mismo gesto. */
-  await page.getByTestId("chip-talla").first().click();
+   * `chip-talla` (commit 3a2040d). Tocar la talla es el mismo gesto.
+   * Con los modelos sin foto escondidos (2026-10-13) la primera de «polo» es
+   * la gorra, de talla única: sin rejilla, su talla es el renglón con
+   * «Poner 12 aquí». Es el mismo toque sobre la única talla que hay. */
+  await page
+    .getByTestId("chip-talla")
+    .or(page.getByRole("button", { name: /agregar pieza talla .*cantidad 12/i }))
+    .first()
+    .click();
   await expect(page.getByText(/12 piezas/i).first()).toBeVisible();
 });
 

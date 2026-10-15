@@ -13,7 +13,9 @@ import { clienteNuevo, alCarrito, marcarDesdeElCarrito, pasarPrendas } from "./e
 const PEDIDO = [
   { sku: "CAVSML0F4301C", piezas: 1, nombre: /CAMISA DE VESTIR/i },
   { sku: "BAHSMCCC4202D", piezas: 3, nombre: /BATA CORTA/i },
-  { sku: "PAISCR0A19", piezas: 3, nombre: /PANT C.RECTO/i },
+  /* Tercera familia: el pantalón PAISCR0A19 ya no se ofrece (sin foto,
+   * `seOfrece`, 2026-10-13); la gorra ocupa su lugar. */
+  { sku: "GOCSTP0A2801U", piezas: 3, nombre: /GORRA TIPO POLO/i },
 ] as const;
 
 /** Capturas de evidencia, solo si se pide una carpeta. */

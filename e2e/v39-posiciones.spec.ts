@@ -109,7 +109,7 @@ test("cada posición, de las de siempre y de las del catálogo, se aplica y se v
   await expect(page.locator('[data-posicion="Manga derecha"].prenda-marca')).toHaveCount(0);
 });
 
-test("el cuello acerca la prenda y señala «Logo aquí»", async ({ page }) => {
+test("el cuello acerca la prenda y señala dónde va el bordado", async ({ page }) => {
   await clienteNuevo(page, "CLIENTE CUELLO");
   await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
   await page.locator("img[src*='/prendas/']").first().click();
@@ -121,7 +121,12 @@ test("el cuello acerca la prenda y señala «Logo aquí»", async ({ page }) => 
   await expect(lente).not.toHaveAttribute("data-acercada", "si");
   await page.getByTestId("parte-Cuello-izquierdo").click();
   await expect(lente).toHaveAttribute("data-acercada", "si");
-  await expect(page.locator(".prenda-pin").first()).toContainText("Logo aquí");
+  /* LOGOTIPO PRIMERO (2026-10-15): la posición ya no llega vacía —el pin
+   * «Logo aquí» solo se pinta en una posición sin nada—: lo que la señala
+   * ahora es el bordado mismo, dibujado en el cuello acercado. */
+  await expect(
+    page.getByRole("button", { name: /^Cuello izquierdo: Texto: .UNITAM./ }),
+  ).toBeVisible();
 
   /* Al apagarlo, la prenda vuelve a la vista entera. */
   await page.getByTestId("parte-Cuello-izquierdo").click();

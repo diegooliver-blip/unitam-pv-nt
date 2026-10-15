@@ -36,6 +36,23 @@ test("polo: «+posiciones» de la espalda enseña sus regiones del ERP y se elig
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("1");
   await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  /* LOGOTIPO PRIMERO (Diego, 2026-10-15): el estudio abre en 4.1 Logotipo y
+   * «Dónde va» (4.2) llega tras elegir qué se borda. Un LOGOTIPO de la base,
+   * no un texto: con texto la espalda sólo enseña sus posiciones de texto (2) y
+   * no hay «Más posiciones…» que desplegar. */
+  await page.getByTestId("ver-indice").click();
+  await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
+  await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });
+  const siguiente = page.getByTestId("siguiente-al-tamano");
+  const seguir = page.getByTestId("resultado-seguir");
+  const hilos = page.getByTestId("hilos-continuar");
+  await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
+  if (await seguir.isVisible()) await seguir.click();
+  if (await hilos.isVisible()) {
+    await expect(hilos).toBeEnabled({ timeout: 15_000 });
+    await hilos.click();
+  } else await siguiente.click();
+  await expect(page.getByTestId("continuar-posiciones")).toBeVisible();
 
   await page.getByTestId("parte-Espalda").click();
   await expect(page.getByTestId("parte-Espalda")).toHaveAttribute("aria-checked", "true");
@@ -71,5 +88,9 @@ test("polo: «+posiciones» de la espalda enseña sus regiones del ERP y se elig
   await expect(page.getByTestId("parte-Espalda-baja")).toHaveCount(0);
   await page.getByTestId("parte-Espalda").click();
   await expect(page.getByTestId("parte-Espalda")).toHaveAttribute("aria-checked", "false");
-  await expect.poll(() => clavesEnElPedido(page)).toEqual([]);
+  /* LOGOTIPO PRIMERO (2026-10-15): el logotipo sigue en el pedido, de vuelta
+   * «sin posición» (su clave de trabajo); lo que se comprueba es que la
+   * posición de atrás que se eligió ya no está. */
+  await expect.poll(() => clavesEnElPedido(page)).not.toContain(clave);
+  expect(await clavesEnElPedido(page)).toHaveLength(1);
 });
