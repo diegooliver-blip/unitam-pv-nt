@@ -50,8 +50,15 @@ export function EnvioAlSistema({
   fidelidad = null,
   arte,
   mapaHilos = null,
+  conDatosDelAlta = true,
 }: {
   r: Resultado;
+  /** false DENTRO DEL PEDIDO (Diego, 2026-10-15 tarde): «Descripción del
+   *  logotipo» y «Tela de muestra» se capturan sólo en el resumen del pedido
+   *  (`cierre/DatosDelAltaEnElCierre.tsx`, `cierre/TelasDeMuestra.tsx`). Aquí
+   *  eran una copia local que no viajaba al pedido; la ruta suelta /logotipo
+   *  la conserva. */
+  conDatosDelAlta?: boolean;
   /** El mapa de hilos de la colaboradora. Con él, el alta lleva SUS hilos
    *  (`hilosParaElNt`); sin él, los del compilador, que en /logotipo corre
    *  sin catálogo. */
@@ -190,19 +197,21 @@ export function EnvioAlSistema({
         <span>{v.resumen}</span>
       </p>
 
-      <DatosDelAltaNt
-        eleccion={eleccionLocal}
-        tipoLogo={r.tipo}
-        prenda={{ sku: "" }}
-        nombreSugerido={cliente || r.descripcion || ""}
-        onCambio={(parche) =>
-          setDatosAlta((d) => ({
-            ...d,
-            ...(parche.descripcion !== undefined ? { descripcion: parche.descripcion } : {}),
-            ...(parche.arte?.telaMuestra ? { telaMuestra: parche.arte.telaMuestra } : {}),
-          }))
-        }
-      />
+      {conDatosDelAlta && (
+        <DatosDelAltaNt
+          eleccion={eleccionLocal}
+          tipoLogo={r.tipo}
+          prenda={{ sku: "" }}
+          nombreSugerido={cliente || r.descripcion || ""}
+          onCambio={(parche) =>
+            setDatosAlta((d) => ({
+              ...d,
+              ...(parche.descripcion !== undefined ? { descripcion: parche.descripcion } : {}),
+              ...(parche.arte?.telaMuestra ? { telaMuestra: parche.arte.telaMuestra } : {}),
+            }))
+          }
+        />
+      )}
 
       {/* Lo que quedaría escrito del otro lado. */}
       {!rechazado && (

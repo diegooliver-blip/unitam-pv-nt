@@ -829,7 +829,22 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   estudio → cierre) sin ninguno de esos textos en pantalla; la tela de muestra y su botón único
   «CONFIRMAR TELA DE MUESTRA» (que frena Levantar, 2026-10-14) viven sólo en
   `cierre/TelasDeMuestra.tsx`, al final del resumen.
-/^>>>>>>> worktree-agent-a7f27e25b6ed3a010$/d
+- **Carrito a 1920: más ancho y «Personalizar el bordado» siempre a la vista** (segunda vuelta,
+  misma orden). Desde 1600 px la hoja del carrito mide 960 px (`.prendas-hoja.carrito-hoja`
+  en `src/styles-tela.css`; antes 576). El botón grande ya no vive al fondo de la lista: está
+  pegado arriba de los totales, fuera del scroll (`BotonPersonalizarElBordado` en
+  `SeleccionBordado.tsx`, puesto por `CarritoHoja.tsx`), 64 px de alto y hasta 30 rem, centrado,
+  azure. El de cada partida ocupa todo el ancho de su bloque, 54 px. Antes la regla global
+  `button:not(.sin-minimo)` (44 px) le ganaba a la clase y el botón medía 44. «Pagar ahora»
+  sigue en navy con flecha, solo en la barra de abajo. iPad 1080 × 810: hoja igual que antes.
+- **Dentro del pedido, el estudio no enseña «Descripción del logotipo» ni «Tela de muestra».**
+  `EnvioAlSistema` (que `AjusteDelBordado` monta en el estudio) recibe `conDatosDelAlta={!enLinea}`:
+  en el pedido no pinta `DatosDelAltaNt` (era una copia local que no viajaba al pedido; nada se
+  pierde, se captura en el resumen). La ruta suelta `/logotipo` conserva su ficha
+  (`FichaDelLogotipo`, «Tela de muestra»): no es el flujo del pedido. Recorrido a 1920 con logo
+  subido y con logo del índice: ninguno de esos textos ni «va en las N tallas» antes del resumen.
+- **El velo del carrito ya no se traga toques al cerrarse** (`pointer-events-none` mientras
+  sale). Abrir prenda → «Al carrito» → CARRITO llega al primer toque.
 - **2026-10-15 (tarde) · Asignar nunca borra; fuera recuadros de tallas y «Logotipos de este
   pedido» del estudio** (órdenes de Diego tras probar producción).
   1. **Asignar no borra.** En 4.2, con un logotipo tocado, tocar una parte YA encendida es

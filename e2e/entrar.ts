@@ -245,6 +245,10 @@ export async function marcarDesdeElCarrito(
   { irAlEstudio = true }: { irAlEstudio?: boolean } = {},
 ): Promise<void> {
   const hoja = page.getByRole("dialog", { name: "Carrito del pedido" });
+  /* «Ver carrito y continuar» abre la hoja en el render siguiente: leer
+   * `isVisible()` al instante daba falso y el toque al CARRITO caía en el velo
+   * de la hoja ya abierta (la prueba se colgaba; a una persona no le pasa). */
+  await hoja.waitFor({ state: "visible", timeout: 1500 }).catch(() => {});
   if (!(await hoja.isVisible())) await page.getByTitle("Ver lo que llevas en el carrito").click();
   await expect(hoja).toBeVisible();
   const grupo = hoja.getByRole("radiogroup", { name: nombre });

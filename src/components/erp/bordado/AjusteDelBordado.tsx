@@ -1210,6 +1210,7 @@ export function AjusteDelBordado({
                     sucursal={sucursal}
                     agente={agente}
                     cliente={cliente}
+                    conDatosDelAlta={!enLinea}
                   />
                 </>
               )}
