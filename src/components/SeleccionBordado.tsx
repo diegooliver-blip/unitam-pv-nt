@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Copy } from "lucide-react";
+import { Copy, Sparkles } from "lucide-react";
 import { usePedido, type Partida } from "@/lib/pedido-erp";
 import {
   agruparPorFamilia,
@@ -93,8 +93,10 @@ export function InterruptorBordado({
         <button
           type="button"
           onClick={() => onPersonalizar(partida.id)}
-          className="touch press ml-auto inline-flex items-center rounded-lg border border-primary/40 bg-card px-3 text-[11px] font-bold text-primary"
+          data-testid="personalizar-bordado-partida"
+          className="boton-personalizar boton-personalizar--partida press ml-auto"
         >
+          <Sparkles className="size-4" aria-hidden="true" />
           {definido ? "Editar bordado" : "Personalizar bordado"}
         </button>
       )}
@@ -165,7 +167,7 @@ export function BordadoParaTodas({
         </p>
       )}
 
-      <div className="mt-2.5 flex flex-wrap gap-2">
+      <div className="mt-2.5 flex flex-wrap gap-2 empty:hidden">
         {marcadas.length > 1 && (
           <button
             type="button"
@@ -177,18 +179,25 @@ export function BordadoParaTodas({
             Aplicar el mismo bordado a todas las prendas
           </button>
         )}
-        {onPersonalizar && (
+      </div>
+      {/* EL BOTÓN DE PERSONALIZAR (Diego, 2026-10-15 tarde): grande, centrado y
+       * en el azure de la marca, para que se vea. «Pagar ahora» sigue en navy
+       * con su flecha al pie: el azure no compite con él. */}
+      {onPersonalizar && (
+        <div className="mt-3 flex justify-center">
           <button
             type="button"
+            data-testid="personalizar-el-bordado"
             onClick={() => onPersonalizar(aPersonalizar?.id)}
-            className="touch press inline-flex items-center gap-2 rounded-xl border border-primary/40 bg-card px-3.5 text-xs font-bold text-primary"
+            className="boton-personalizar press"
           >
+            <Sparkles className="size-5" aria-hidden="true" />
             {faltan.length > 0
               ? `Personalizar el bordado (${faltan.length} ${faltan.length === 1 ? "falta" : "faltan"})`
               : "Personalizar el bordado"}
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* A TODAS LAS FAMILIAS: marca todas las prendas del pedido, aunque aún no
        * lleven bordado, y les copia el juego ya trabajado (1, 3 o 4 posiciones).

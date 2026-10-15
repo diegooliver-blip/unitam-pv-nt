@@ -684,6 +684,52 @@
 .tela-boton-hilo[data-variante="suave"]::after {
   display: none;
 }
+/* PERSONALIZAR EL BORDADO (Diego, 2026-10-15 tarde): «más llamativo, más
+ * grande, más centrado, azul fuerte notorio». El azure de la marca
+ * (--color-unitam-azure), no el navy: «Pagar ahora» se queda con el navy y su
+ * flecha, y así no compiten. */
+.boton-personalizar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: min(100%, 26rem);
+  min-height: 60px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: var(--tela-radio-burbuja);
+  background: var(--tela-azure);
+  color: var(--tela-fondo);
+  font: 700 1.125rem/1.15 var(--tela-letra-trabajo);
+  text-align: center;
+  cursor: pointer;
+  box-shadow: var(--tela-sombra-2);
+  transition:
+    transform 160ms var(--tela-ease),
+    box-shadow 200ms var(--tela-ease),
+    background-color 200ms var(--tela-ease);
+}
+@media (hover: hover) {
+  .boton-personalizar:hover {
+    background: color-mix(in oklab, var(--tela-azure) 85%, var(--tela-navy));
+    box-shadow: var(--tela-sombra-3);
+  }
+}
+.boton-personalizar:active {
+  transform: scale(0.97);
+}
+.boton-personalizar:focus-visible {
+  outline: 3px solid var(--tela-navy);
+  outline-offset: 2px;
+}
+/* La versión del renglón: la misma, a la medida de la línea de la partida. */
+.boton-personalizar--partida {
+  width: auto;
+  min-height: 44px;
+  padding: 0 18px;
+  gap: 8px;
+  font-size: 0.875rem;
+}
 .tela-campo {
   width: 100%;
   min-height: 64px;
