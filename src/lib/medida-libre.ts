@@ -1,0 +1,177 @@
+/* MEDIDA LIBRE DEL LOGOTIPO CON LÍMITE DEL BASTIDOR (Diego, 2026-10-15) · puro.
+ *
+ * «Que en el menú de tamaño puedan definir LIBREMENTE un ALTO y ANCHO para cada
+ * logo y que automáticamente se clasifique en una de las dimensiones; y que si
+ * están sobrepasando los límites de esa posición, ese tipo de tela y talla, que
+ * no se permita… leyenda en ROJO… y no dejar continuar».
+ *
+ * NO HAY REGLA NUEVA. Se juntan dos que ya existen:
+ *  - CLASIFICAR: `clasificarMedida` → `derivarTamano` (CalculaTamanoLogotipo,
+ *    `ManualMedidasEditor.cs:1828-1899`; bordado ≤13 Chico, ≤20 Mediano, más
+ *    Grande). La misma del ajuste, del alta al NT y del precio.
+ *  - VALIDAR: `cabeEnLaPosicion` (`ValidaMedidaPosicionTalla`,
+ *    `ManualMedidasEditor.cs:2797-2869`) con la comparación de `ValidaMedida`
+ *    (`:599-683`): aro solo → lado mayor > Diámetro; «W» → lado mayor > Ancho o
+ *    alto > Alto; «H» → lado mayor > Alto o ancho > Ancho; «N» → ancho > Ancho o
+ *    alto > Alto. Estricto, sin tolerancia. La medida es la de la posición en
+ *    ESA talla y ESE tipo de prenda (pvuPosicionPrendaDetalle por IdTipoPrenda +
+ *    Talla, `:2823-2824`). Talla sin medida: se permite y se marca (2026-10-07,
+ *    `tallasNoEnc`, `:2851-2854`).
+ *
+ * Qué cuenta como medida escrita: el arte con `medidaFijada` y ancho y alto en
+ * cm (la misma estructura que deja «¿De qué medida?» del ajuste, `Logo.tsx`, y
+ * los botones de tamaño, `arteConMedidaDeTamano`). El cierre la revisa contra
+ * el CATÁLOGO LOCAL del ERP (`medidaDelCatalogo`); el menú, contra el ERP vivo
+ * si contestó (`useMapaDelErp().medidaEnTalla`) y si no contra el mismo
+ * catálogo. DEPURAR: `evals/datos/reglas-medida-libre.ts`. */
+import { clasificarMedida } from "@/lib/clasificacion-de-medida";
+import {
+  cabeEnLaPosicion,
+  medidaDelCatalogo,
+  type MedidaDeTalla,
+} from "@/lib/erp/medida-de-la-posicion";
+import type { TamanoBordado } from "@/lib/bordado";
+import type { Eleccion, Partida } from "@/lib/calculo";
+import type { IdTamano, TipoLogotipo } from "@/lib/logo-compilador";
+import { genericoDeSku } from "@/lib/posiciones-de-la-prenda";
+import { posicionDeClave } from "@/lib/mapa-de-posiciones";
+
+/** IdTamaño del ERP → tamaño que cobra la plataforma (mismo mapa que
+ *  `replicar-por-equivalencia.ts:142`; el 1 sólo existe en impreso/vinil). */
+const TAMANO_DE_ID: Record<IdTamano, TamanoBordado> = {
+  4: "chico",
+  3: "mediano",
+  2: "grande",
+  1: "grande",
+};
+
+/** La técnica del menú (texto de la lista de precios) → TipoLogotipo del ERP.
+ *  `null` = no deriva tamaño de la medida (parche, pin…): se elige a mano. */
+export function tipoLogotipoDeTecnica(tipo: string): TipoLogotipo | null {
+  const t = tipo.trim().toUpperCase();
+  if (t.includes("IMPRES")) return 3;
+  if (t.includes("VINIL")) return 8;
+  if (t.includes("BORDADO")) return 1;
+  return null;
+}
+
+/** «12.5» o «12,5» → 12.5; vacío o no numérico → null. */
+export function leerCm(texto: string): number | null {
+  const v = Number(texto.trim().replace(",", "."));
+  return texto.trim() !== "" && Number.isFinite(v) && v > 0 ? v : null;
+}
+
+/** El máximo de la posición en esa talla, en palabras («13 cm de diámetro»). */
+export function maximoEnTexto(m: MedidaDeTalla): string {
+  const c = (m.cDiametro ?? "").trim().toUpperCase();
+  const v = (m.vDiametro ?? "").trim().toUpperCase();
+  if (c === "S" && v === "" && m.diametro != null) return `${m.diametro} cm de diámetro`;
+  if (m.ancho != null && m.alto != null) return `${m.ancho} × ${m.alto} cm (ancho × alto)`;
+  if (m.ancho != null) return `${m.ancho} cm de ancho`;
+  if (m.alto != null) return `${m.alto} cm de alto`;
+  return "sin medida";
+}
+
+export type RevisionMedidaLibre = {
+  /** El tamaño del ERP en que cae (o null: no deriva / no entra en ninguno). */
+  tamano: TamanoBordado | null;
+  aviso: string | null;
+  cabe: boolean;
+  tallasQueExceden: string[];
+  tallasSinMedida: string[];
+  /** La primera talla que excede y su máximo, para la leyenda. */
+  primera: { talla: string; maximo: string } | null;
+};
+
+export function revisarMedidaLibre(
+  anchoCm: number,
+  altoCm: number,
+  tecnica: string,
+  tallas: readonly string[],
+  medidaEnTalla: (talla: string) => MedidaDeTalla | null,
+): RevisionMedidaLibre {
+  const tipo = tipoLogotipoDeTecnica(tecnica);
+  const c = tipo ? clasificarMedida(anchoCm, altoCm, tipo) : null;
+  const r = cabeEnLaPosicion({ anchoCm, altoCm }, tallas, medidaEnTalla);
+  const t = r.tallasQueExceden[0];
+  const m = t ? medidaEnTalla(t) : null;
+  return {
+    tamano: c?.idTamano ? TAMANO_DE_ID[c.idTamano] : null,
+    aviso: c ? c.aviso : null,
+    cabe: r.cabe,
+    tallasQueExceden: r.tallasQueExceden,
+    tallasSinMedida: r.tallasSinMedida,
+    primera: t && m ? { talla: t, maximo: maximoEnTexto(m) } : null,
+  };
+}
+
+/** La leyenda roja, con las palabras de la orden de Diego. */
+export function leyendaFueraDelBastidor(
+  posicion: string,
+  anchoCm: number,
+  altoCm: number,
+  r: RevisionMedidaLibre,
+): string {
+  const otras =
+    r.tallasQueExceden.length > 1
+      ? ` Tampoco cabe en talla ${r.tallasQueExceden.slice(1).join(", ")}.`
+      : "";
+  return `No se puede poner ${altoCm}×${anchoCm} cm en este bastidor: el máximo en ${posicion.toLowerCase()} talla ${r.primera?.talla ?? r.tallasQueExceden[0]} es ${r.primera?.maximo ?? "menor"}.${otras}`;
+}
+
+/** La medida escrita de una elección, si la hay (ver cabecera). */
+export function medidaEscrita(
+  e: Pick<Eleccion, "arte"> | null | undefined,
+): { anchoCm: number; altoCm: number } | null {
+  const a = e?.arte;
+  if (!a?.medidaFijada || a.anchoCm == null || a.altoCm == null) return null;
+  return a.anchoCm > 0 && a.altoCm > 0 ? { anchoCm: a.anchoCm, altoCm: a.altoCm } : null;
+}
+
+export type MedidaFueraDelBastidor = { partida: string; clave: string; que: string };
+
+/** Las medidas escritas que rebasan su posición en alguna talla de la partida
+ *  (catálogo local del ERP). Lo usan el cierre y «Generar». */
+export function medidasFueraDelBastidor(
+  partidas: readonly Partida[],
+  medidaDe: (clave: string, talla: string, modelo: string) => MedidaDeTalla | null = (c, t, m) =>
+    medidaDelCatalogo(c, t, m),
+): MedidaFueraDelBastidor[] {
+  const out: MedidaFueraDelBastidor[] = [];
+  for (const p of partidas) {
+    const vivos = p.renglones.filter((r) => r.cantidad > 0);
+    const vistos = new Set<string>();
+    for (const r of vivos)
+      for (const [clave, e] of Object.entries(r.elecciones)) {
+        const m = medidaEscrita(e);
+        if (!m) continue;
+        const llave = `${clave}|${m.anchoCm}|${m.altoCm}`;
+        if (vistos.has(llave)) continue;
+        vistos.add(llave);
+        const tallas = vivos
+          .filter((x) => {
+            const y = medidaEscrita(x.elecciones[clave]);
+            return y && y.anchoCm === m.anchoCm && y.altoCm === m.altoCm;
+          })
+          .map((x) => x.talla);
+        const modelo = genericoDeSku(r.sku);
+        const rev = revisarMedidaLibre(m.anchoCm, m.altoCm, e.tipo, tallas, (t) =>
+          medidaDe(clave, t, modelo),
+        );
+        if (!rev.cabe)
+          out.push({
+            partida: p.id,
+            clave,
+            que: leyendaFueraDelBastidor(
+              posicionDeClave(clave, r.sku)?.nombre ?? clave,
+              m.anchoCm,
+              m.altoCm,
+              rev,
+            ),
+          });
+      }
+  }
+  return out;
+}
+
+export const TITULO_FUERA_DEL_BASTIDOR = "Medida fuera del bastidor";

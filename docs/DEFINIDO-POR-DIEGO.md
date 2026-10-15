@@ -929,3 +929,25 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   los puños de la bata médica (sólo hay modelo blanco) y las regiones del ERP cuyo texto no se puede
   ubicar en la foto sin adivinar. Eval `datos:probar:calibracion-por-familia`; e2e
   `v43-todas-las-familias-gorra`, `v43-calibracion-camisa-bata`, `v43-calibracion-pantalon-overol`.
+
+## 2026-10-15 (noche) · Medida libre del logotipo con límite del bastidor
+
+- **2026-10-15 · Medida libre del logotipo con límite del bastidor** (orden de Diego, pedida
+  varias veces: «que en ese menú puedan definir LIBREMENTE un ALTO y ANCHO para cada logo y que
+  automáticamente se clasifique… si están sobrepasando los límites de esa posición, ese tipo de
+  tela y talla, que no se permita: leyenda en texto ROJO… y no dejar continuar»). En el inspector
+  de 4.3 (`MenuDeTamano`) van «Alto (cm)» y «Ancho (cm)» (teclado decimal, punto o coma; la
+  proporción del arte sólo rellena el campo vacío). Al escribir: se clasifica con `clasificarMedida`
+  → `derivarTamano` (`ManualMedidasEditor.cs:1828-1899`; bordado ≤13 Chico, ≤20 Mediano, más
+  Grande), el botón del tamaño se marca solo y el precio cambia; se valida en TODAS las tallas de
+  la fila con `cabeEnLaPosicion` (`ValidaMedidaPosicionTalla`, `:2797-2869`; `ValidaMedida`,
+  `:599-683`, estricto). Fuera de límite: «No se puede poner {alto}×{ancho} cm en este bastidor: el
+  máximo en {posición} talla {talla} es {X}» en `--color-danger-500`, campos en error, «Generar mi
+  bordado personalizado» deshabilitado con el motivo, «Para levantar · Medida dentro del bastidor»
+  en falta y el cierre BLOQUEA («Medida fuera del bastidor», `cierre.ts`). Talla sin medida del
+  ERP: se permite y se marca. La medida se guarda en `arte` (`anchoCm`/`altoCm`, `medidaFijada`,
+  `posicionAjuste`), la prenda la dibuja y viaja donde ya viajaba. Lógica en
+  `src/lib/medida-libre.ts`; eval `reglas-medida-libre.ts`; e2e `v44-medida-libre`.
+  **Declarado:** el cierre y «Generar» comparan contra el catálogo local del ERP; el menú, contra
+  el ERP vivo si contestó (si difieren, puede verse el rojo con «Generar» activo). Sin revisión
+  punto por punto del contorno dentro del aro (`HolguraAro`), igual que el 2026-10-08.

@@ -378,3 +378,50 @@
 .menu-tam__lista {
   min-height: 44px;
 }
+
+/* MEDIDA LIBRE CON LÍMITE DEL BASTIDOR (Diego, 2026-10-15). El rojo es
+ * --color-danger-500 de packages/design-system/tokens.css. */
+.menu-tam__libre {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.menu-tam__libre-campos {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.menu-tam__libre-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--tela-texto-2);
+  font-size: var(--font-size-xs);
+}
+.menu-tam__libre-campo input {
+  width: 84px;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid var(--tela-borde);
+  border-radius: var(--tela-radio-s);
+  background: var(--tela-fondo);
+  color: var(--tela-tinta);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+.menu-tam__libre-campo input[aria-invalid="true"] {
+  border-color: var(--color-danger-500);
+  outline: 1px solid var(--color-danger-500);
+}
+.menu-tam__libre-clase {
+  padding-bottom: 8px;
+  color: var(--tela-texto-2);
+}
+.menu-tam__libre-error {
+  margin: 0;
+  color: var(--color-danger-500);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  line-height: 1.35;
+}

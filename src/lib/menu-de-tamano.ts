@@ -26,6 +26,7 @@ import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizaci
 import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 import { logosSinPosicion, motivoSinPosicion } from "@/lib/logo-sin-posicion";
+import { medidasFueraDelBastidor, TITULO_FUERA_DEL_BASTIDOR } from "@/lib/medida-libre";
 
 /* ── LO QUE SALE DE EDITOR.TSX ─────────────────────────────────────────── */
 
@@ -254,7 +255,7 @@ export function aplicarEnFila(f: FilaDelMenu, parche: Partial<Eleccion>): Llamad
  * 6, `bordadosSinGenerar`), que la firma exige. La «Autorización del
  * logotipo» NO entra: no bloquea el cierre ni viaja al NT. */
 export type LineaParaLevantar = {
-  id: "posicion" | "precio" | "posible" | "digitalizacion" | "generar";
+  id: "posicion" | "medida" | "precio" | "posible" | "digitalizacion" | "generar";
   titulo: string;
   listo: boolean;
   /** Qué falta (vacío si está listo). */
@@ -272,12 +273,19 @@ export function paraLevantarDelEstudio(partidas: Partida[]): LineaParaLevantar[]
     servicios.map((x) => x.detalle),
   );
   const sinGenerar = bordadosSinGenerar(partidas);
+  const fueraDelBastidor = medidasFueraDelBastidor(partidas);
   const out: LineaParaLevantar[] = [
     {
       id: "posicion",
       titulo: "Posición de cada logotipo",
       listo: sinPos.length === 0,
       detalle: sinPos[0] ? motivoSinPosicion(sinPos[0]) : "",
+    },
+    {
+      id: "medida",
+      titulo: TITULO_FUERA_DEL_BASTIDOR.replace("fuera del", "dentro del"),
+      listo: fueraDelBastidor.length === 0,
+      detalle: fueraDelBastidor[0]?.que ?? "",
     },
     {
       id: "precio",
