@@ -104,7 +104,15 @@ async function main() {
       CENSO.some((d) => d.donde.includes("calibracion-de-dibujo")),
     );
     for (const foto of cal.medidaSobre) {
-      const vista = /-espalda$/.test(foto) ? "Espalda" : /-frente$/.test(foto) ? "Frente" : null;
+      const vista = /-espalda$/.test(foto)
+        ? "Espalda"
+        : /-frente$/.test(foto)
+          ? "Frente"
+          : /-lado-izq$/.test(foto)
+            ? "Lateral izquierdo"
+            : /-lado-der$/.test(foto)
+              ? "Lateral derecho"
+              : null;
       if (!vista) continue;
       const { data, info } = await sharp(`public/prendas/${foto}.webp`)
         .raw()
@@ -170,6 +178,20 @@ async function main() {
     !!lineaGorra && /^Frente/.test(lineaGorra.donde),
     lineaGorra ? `${lineaGorra.familia}: ${lineaGorra.donde}` : "sin línea",
   );
+
+  /* Polo pecho izq. → camisa, blusa y bata: cae en el frente calibrado de SU foto. */
+  for (const sku of ["CACSML0B5501C", "BLCSML0B5501D", "BAISTC0A3810U"]) {
+    const o = partida(POLO, { "0803O0": texto });
+    const d = partida(sku);
+    const rr = replicarBordado([o, d], o.id);
+    const ks = Object.keys(rr.partidas[1]!.renglones[0]!.elecciones);
+    const pts = ks.map((k) => puntoCalibrado(k, sku));
+    comprobar(
+      `polo pecho izq. → ${sku}: punto calibrado en el frente de su foto`,
+      ks.length > 0 && pts.every((p) => p?.vista === "Frente"),
+      ks.map((k, i) => `${k}→${pts[i]?.zona ?? "sin calibrar"}`).join(","),
+    );
+  }
 
   /* Manga → gorra no tiene equivalente: «elige posición», sin bordado puesto. */
   const conManga = partida(POLO, { "0806PS": texto });
