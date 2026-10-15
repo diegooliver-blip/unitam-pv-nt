@@ -1033,7 +1033,14 @@ export function Editor({
       }
       if (fila.k && fila.ocupada) quitarPosicion(partida.id, renglon.sku, fila.k);
       const clave = fila.k ?? fila.p.clave;
-      if (!fila.k || fila.ocupada) activar(fila.p, clave);
+      /* El logotipo NUEVO entra vacío en su posición. No pasa por `activar`:
+       * desde el 2026-10-15 `activar` muda el logotipo de la posición de
+       * trabajo del 4.1 (o copia el tocado en 4.2), y aquí eso movía el
+       * logo 1 a la posición elegida para el logo 2 sin abrir su origen. */
+      if (!fila.k || fila.ocupada) {
+        setEleccion(partida.id, renglon.sku, clave, { ...ELECCION_INICIAL });
+        setVistaAMano(null);
+      }
       abrirLogotipoEn(clave);
     } else {
       /* Mover: lo mismo que `onMoverLugar` del ajuste, sólo a una posición libre. */

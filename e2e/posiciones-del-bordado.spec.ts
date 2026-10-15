@@ -111,7 +111,12 @@ test("tres posiciones, un tamaño cada una, el mismo logotipo y todas en sus vis
   await vistas.getByRole("button", { name: "Frente" }).click();
   await expect(etiqueta).toHaveText(/· Pecho izquierdo$/);
   await expect(datos).toContainText("Pecho izquierdo · Chico");
-  await expect(page.getByTestId("logo-sobre-la-prenda")).toBeVisible();
+  /* El logotipo del pecho se dibuja en el frente. No tiene por qué ser el
+   * enfocado: en 4.3 elegir la fila de un tamaño enfoca su posición (aquí, la
+   * manga, la última que se tocó), y la vista a mano no cambia el foco. */
+  await expect(
+    page.locator('[data-testid$="-en-la-prenda"][data-posicion="Pecho izquierdo"] img'),
+  ).toBeVisible();
   await capturar(page, "2-frente", "etiqueta-de-la-vista");
 
   await vistas.getByRole("button", { name: "Espalda" }).click();
@@ -119,7 +124,7 @@ test("tres posiciones, un tamaño cada una, el mismo logotipo y todas en sus vis
   await expect(datos).toContainText("Espalda · Grande");
   await expect(datos).not.toContainText("Pecho izquierdo");
   await expect(
-    page.locator('[data-testid="bordado-en-la-prenda"][data-posicion="Espalda"]'),
+    page.locator('[data-testid$="-en-la-prenda"][data-posicion="Espalda"] img'),
   ).toBeVisible();
   await capturar(page, "3-espalda", "etiqueta-de-la-vista");
 
@@ -127,7 +132,7 @@ test("tres posiciones, un tamaño cada una, el mismo logotipo y todas en sus vis
   await expect(etiqueta).toHaveText(/· Manga derecha$/);
   await expect(datos).toContainText("Manga derecha · Mediano");
   await expect(
-    page.locator('[data-testid="bordado-en-la-prenda"][data-posicion="Manga derecha"]'),
+    page.locator('[data-testid$="-en-la-prenda"][data-posicion="Manga derecha"] img'),
   ).toBeVisible();
   await capturar(page, "4-manga", "etiqueta-de-la-vista");
 });
