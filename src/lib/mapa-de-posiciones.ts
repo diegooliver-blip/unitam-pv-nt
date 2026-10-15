@@ -705,6 +705,20 @@ export type OrigenDelPunto = "fila" | "region-del-erp" | "texto-del-erp";
 const redondo = (n: number) => Math.round(n * 10) / 10;
 const acotar = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
+/** CUÁNTO BAJA CADA SUB-POSICIÓN DEL PECHO desde «Arriba de la bolsa», en %
+ *  de la caja 3:4 (2026-10-15, reemplaza los +6/+12/+26 a ojo de 090125d).
+ *
+ *  Medido sobre las fotos con bolsa de `calibracion-de-dibujo.ts` (silueta y
+ *  costuras de CACSML0B5501C, CAISML0A3810C, BLCSML0B5501D, BLCSML0A2245D):
+ *  - bolsa: camisa pecho 28 → bolsa 42 = +14 (la blusa no tiene bolsa).
+ *  - bajo la bolsa: camisa 28 → 57 = +29, blusa 30 → 57 = +27 → +28.
+ *  - inferior (parte baja): camisa 28 → 80 = +52, blusa 30 → 78 = +48 → +50.
+ *  La polo no tiene bolsa: se le aplica la misma bajada (el pecho de la polo,
+ *  y 31, coincide con el de camisa/blusa ±3). `reglas-punto-de-la-posicion.ts`
+ *  exige que sigan a ±2 de la calibración. Procedencia:
+ *  `procedencia.ts` → `subposiciones-del-pecho`. */
+export const BAJADA_DEL_PECHO = { bolsa: 14, bajoLaBolsa: 28, inferior: 50 } as const;
+
 /** Cuánto se desplaza (en % de la foto) el punto de la posición `p` respecto
  *  al de su fila. Puro; exportado para la eval. */
 export function desplazamientoDeLaPosicion(
@@ -748,16 +762,19 @@ export function desplazamientoDeLaPosicion(
   /* FAMILIA DEL PECHO (Diego, 2026-10-13 / 2026-10-15): la fila «Pecho …»
    * junta las regiones del ERP de su lado. Su punto calibrado es el de
    * «Arriba de la Bolsa»; bolsa, bajo la bolsa e inferior bajan en ese orden
-   * (orden del PoscTop del ERP; distancia de encuadre, no medida). */
+   * (orden del PoscTop del ERP). Las distancias son MEDIDAS, no de encuadre:
+   * ver `BAJADA_DEL_PECHO`. En camisa y blusa ni siquiera se usan —su región
+   * tiene punto propio en `calibracion-de-dibujo.ts` y `dibujarEnSuFamilia`
+   * lo pone encima—; valen para la polo y toda familia sin calibrar. */
   if (/^Pecho/.test(fila.nombre) && r) {
     if (/BAJO DE LA BOLSA|DEBAJO DE LA BOLSA/.test(r)) {
-      dy = 12;
+      dy = BAJADA_DEL_PECHO.bajoLaBolsa;
       origen = "region-del-erp";
     } else if (/^BOLSA/.test(r)) {
-      dy = 6;
+      dy = BAJADA_DEL_PECHO.bolsa;
       origen = "region-del-erp";
     } else if (/^INFERIOR/.test(r)) {
-      dy = 26;
+      dy = BAJADA_DEL_PECHO.inferior;
       origen = "region-del-erp";
     }
   }

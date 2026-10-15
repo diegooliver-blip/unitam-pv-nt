@@ -1,4 +1,11 @@
-import { delTipoDeBordado, posicionDeClave, posicionesDelMapa } from "@/lib/mapa-de-posiciones";
+import {
+  BAJADA_DEL_PECHO,
+  delTipoDeBordado,
+  desplazamientoDeLaPosicion,
+  posicionDeClave,
+  posicionesDelMapa,
+} from "@/lib/mapa-de-posiciones";
+import { CALIBRACION } from "@/lib/calibracion-de-dibujo";
 
 /* EL PUNTO VERDE SIGUE A LA POSICIÓN EXACTA (Diego, 2026-10-08).
  *
@@ -133,6 +140,45 @@ comprobar(
   comprobar(
     "una posición que el logotipo sí ve mueve el punto igual (cuello arriba)",
     punto("0803B6", POLO).yPct < punto("0803B8", POLO).yPct,
+  );
+}
+
+/* SUB-POSICIONES DEL PECHO MEDIDAS (2026-10-15): bolsa, bajo la bolsa e
+ * inferior bajan lo que miden las fotos con bolsa (camisa y blusa en
+ * `calibracion-de-dibujo.ts`), no los +6/+12/+26 a ojo de 090125d. */
+{
+  const y = (familia: string, region: number) =>
+    CALIBRACION[familia]?.regiones[region]?.yPct ?? NaN;
+  const camisaPecho = y("PT_CAMISA", 71); // pechoIzq
+  const blusaPecho = y("PT_BLUSA", 5); // pechoIzq
+  const medidas = {
+    bolsa: [y("PT_CAMISA", 82) - camisaPecho],
+    bajoLaBolsa: [y("PT_CAMISA", 84) - camisaPecho, y("PT_BLUSA", 397) - blusaPecho],
+    inferior: [y("PT_CAMISA", 86) - camisaPecho, y("PT_BLUSA", 8) - blusaPecho],
+  };
+  for (const [zona, ds] of Object.entries(medidas)) {
+    const v = BAJADA_DEL_PECHO[zona as keyof typeof BAJADA_DEL_PECHO];
+    comprobar(
+      `pecho · ${zona}: +${v} a ±2 de lo medido en las fotos`,
+      ds.every((d) => Number.isFinite(d) && Math.abs(d - v) <= 2),
+      ds.join(", "),
+    );
+  }
+  comprobar(
+    "pecho · bolsa < bajo la bolsa < inferior",
+    BAJADA_DEL_PECHO.bolsa < BAJADA_DEL_PECHO.bajoLaBolsa &&
+      BAJADA_DEL_PECHO.bajoLaBolsa < BAJADA_DEL_PECHO.inferior,
+  );
+  /* Las regiones del ERP de esas zonas mueven el punto con la bajada medida. */
+  const fila = { nombre: "Pecho izquierdo" };
+  const dy = (idRegion: number) =>
+    desplazamientoDeLaPosicion(fila, { descripcion: "LOGOTIPO", idRegion }).dy;
+  comprobar(
+    "camisa: región 82 (bolsa), 84 (bajo la bolsa), 86 (inferior) bajan lo medido",
+    dy(82) === BAJADA_DEL_PECHO.bolsa &&
+      dy(84) === BAJADA_DEL_PECHO.bajoLaBolsa &&
+      dy(86) === BAJADA_DEL_PECHO.inferior,
+    `${dy(82)}, ${dy(84)}, ${dy(86)}`,
   );
 }
 

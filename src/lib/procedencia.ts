@@ -39,6 +39,20 @@ export const CENSO: readonly DatoDeNegocio[] = [
     bloquea: "",
   },
   {
+    /* Dato de presentación: cuánto bajan bolsa / bajo la bolsa / inferior
+     * desde «Arriba de la bolsa» en la fila «Pecho …» (sustituye los +6/+12/+26
+     * a ojo de 090125d). */
+    dato: "Sub-posiciones del pecho: bajada de bolsa, bajo la bolsa e inferior",
+    donde: "src/lib/mapa-de-posiciones.ts (BAJADA_DEL_PECHO)",
+    estado: "REAL",
+    fuente:
+      "Diferencias de los puntos medidos en src/lib/calibracion-de-dibujo.ts sobre " +
+      "public/prendas/CACSML0B5501C, CAISML0A3810C, BLCSML0B5501D y BLCSML0A2245D " +
+      "(-frente.webp), 2026-10-15: bolsa +14, bajo la bolsa +28, inferior +50 · " +
+      "no viene del ERP · evals/datos/reglas-punto-de-la-posicion.ts",
+    bloquea: "",
+  },
+  {
     /* Mismo dato de presentación, otras familias con foto. */
     dato: "Calibración visual del dibujo por familia (chamarra, overol, chaleco, filipina, playera)",
     donde: "src/lib/calibracion-de-dibujo.ts",
