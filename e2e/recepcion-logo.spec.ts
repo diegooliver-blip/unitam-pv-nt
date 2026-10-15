@@ -243,8 +243,13 @@ test("el paso 3 dice en qué va el logotipo sin abrir nada", async ({ page }) =>
   /* Desde el 2026-10-07 el botón de Hilos lleva directo a Tamaño (Diego): la
    * tarjeta del logotipo ya no queda abierta; lo dice el renglón contestado. */
   await alTamanoEnLaPrenda(page);
-  await expect(page.getByTestId("estado-logo")).toContainText(/hilos/);
-  await expect(page.getByTestId("estado-logo")).toContainText(/digitalización \$/);
+  /* «TAMAÑO EN UN SOLO MENÚ» (Diego, 2026-10-15): en 4.3 ya no se pinta el
+   * renglón contestado `estado-logo`; el logotipo vive en el inspector y su
+   * «Editar» devuelve a la tarjeta del logotipo, que dice lo mismo. */
+  await expect(page.getByTestId("posicion-del-inspector")).toBeVisible();
+  await page.getByTestId("acciones-del-logotipo-tamano").getByTestId("editar-logotipo").click();
+  await expect(page.getByTestId("estado-logo-detalle")).toContainText(/hilos/);
+  await expect(page.getByTestId("estado-logo-detalle")).toContainText(/digitalización \$/);
 });
 
 test("el bastidor enseña el arte real adentro, no un rectángulo", async ({ page }) => {
@@ -260,7 +265,14 @@ test("el bastidor enseña el arte real adentro, no un rectángulo", async ({ pag
 test("elegir el lugar no avanza solo: se pasa a los colores con un toque", async ({ page }) => {
   await hastaElPaso3(page);
   await subirArte(page);
-  await abrirDesdeElResultado(page);
+  /* DESDE EL 2026-10-15 EL LUGAR SE DECIDE EN 4.2 «DÓNDE VA», y el logotipo
+   * del 4.1 llega sin posición. Por el camino de Diego: 4.1 → 4.2 (Pecho
+   * izquierdo) → 4.3, y desde el inspector, «Editar» → abrir el estudio. */
+  await seguirDesdeElResultado(page);
+  await alTamanoEnLaPrenda(page, "Pecho izquierdo");
+  await page.getByTestId("acciones-del-logotipo-tamano").getByTestId("editar-logotipo").click();
+  await page.getByTestId("abrir-hilos").first().click();
+  await expect(page.getByTestId("hilos-pantalla-completa")).toBeVisible();
   await pasarPorElPortal(page);
   await expect(page.getByTestId("pestana-donde")).toHaveAttribute("aria-current", "step");
 
@@ -584,21 +596,34 @@ test.beforeEach(({ page }) => cruzarElMarcado(page));
 /* CAJAS INTELIGENTES (Diego, 2026-10-13): ancho y alto libres y el tamaño del
  * ERP en que entra, al momento (derivarTamano: bordado ≤13 Chico, ≤20 Mediano). */
 test("escribir ancho y alto dice solo en qué tamaño entra el logotipo", async ({ page }, info) => {
-  await abrirElEstudio(page);
-  const cajas = page.getByTestId("cajas-de-medida");
+  /* «MEDIDA LIBRE DEL LOGOTIPO» (Diego, 2026-10-15): las cajas de ancho y alto
+   * viven ahora en el inspector de 4.3, y lo que rebasa la posición ya no se
+   * topa en silencio (`medida-topada`): sale en ROJO y no deja generar. */
+  await hastaElPaso3(page);
+  await subirArte(page);
+  await seguirDesdeElResultado(page);
+  await alTamanoEnLaPrenda(page, "Pecho izquierdo");
+  const cajas = page.getByTestId("medida-libre");
   await expect(cajas).toBeVisible();
-  const tamano = page.getByTestId("tamano-de-la-medida");
-  const ancho = page.getByTestId("medida-ancho");
+  const tamano = page.getByTestId("medida-libre-clase");
+  const alto = page.getByTestId("medida-libre-alto");
+  const ancho = page.getByTestId("medida-libre-ancho");
+  const error = page.getByTestId("medida-libre-error");
   /* Pecho izquierdo topa en 13 cm: lo que se escriba de más se dice. */
-  await expect(page.getByTestId("maximo-de-la-posicion")).toBeVisible();
-  await ancho.press("Control+a");
-  await ancho.pressSequentially("16");
-  await expect(page.getByTestId("medida-topada")).toBeVisible();
-  await expect(tamano).toHaveAttribute("data-tamano", "Chico");
+  await alto.fill("8");
+  await ancho.fill("16");
+  await expect(error).toBeVisible();
+  await expect(error).toContainText(/el máximo en .+ talla .+ es /);
+  const color = await error.evaluate((el) => getComputedStyle(el).color);
+  const [r, g, b] = (color.match(/\d+(\.\d+)?/g) ?? []).map(Number);
+  expect(r).toBeGreaterThan(150);
+  expect(g).toBeLessThan(110);
+  expect(b).toBeLessThan(110);
+  await expect(page.getByTestId("generar-bordado")).toBeDisabled();
   await cajas.screenshot({ path: info.outputPath("cajas-topada.png") });
   /* Dentro del máximo: 8 cm es Chico y ya no hay aviso. */
-  await ancho.press("Control+a");
-  await ancho.pressSequentially("8");
-  await expect(tamano).toHaveAttribute("data-tamano", "Chico");
-  await expect(page.getByTestId("medida-topada")).toHaveCount(0);
+  await alto.fill("4");
+  await ancho.fill("8");
+  await expect(tamano).toHaveText(/Entra en Chico/);
+  await expect(error).toHaveCount(0);
 });

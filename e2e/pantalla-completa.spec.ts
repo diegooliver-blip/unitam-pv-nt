@@ -81,8 +81,11 @@ test("el ajuste del bordado pasa dentro del formulario, sin tapar el pedido", as
   await asignarPosicion(page, "Pecho izquierdo");
   await expect(page.locator(".estudio-editor")).toHaveAttribute("data-subpaso", "tamano");
 
-  await page.getByTestId("paso-3").click();
-  await page.getByTestId("abrir-hilos").click();
+  /* En 4.3 ya no hay bloque «paso-3»: el logotipo vive en la lista y el
+   * inspector del menú de tamaño (Diego, 2026-10-15, «Tamaño en un solo menú»).
+   * Se vuelve al logotipo por su acción «Editar» del inspector. */
+  await page.getByTestId("acciones-del-logotipo-tamano").getByTestId("editar-logotipo").click();
+  await page.getByTestId("abrir-hilos").first().click();
   const panel = page.getByTestId("hilos-pantalla-completa");
   await expect(panel).toBeVisible();
 
