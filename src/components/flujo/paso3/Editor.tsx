@@ -106,9 +106,7 @@ import {
 import { useDigitalizaciones } from "./digitalizaciones-del-pedido";
 import { ClaveDeLogo } from "./ClaveDeLogo";
 import { GuiasDeLaPrenda } from "./GuiasDeLaPrenda";
-import { DatosDelAltaNt } from "./DatosDelAltaNt";
 import { descripcionSugerida } from "@/lib/erp/sugerir-tela-de-muestra";
-import { tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
 import { cargoEnLaPosicion } from "@/lib/digitalizacion";
 
 /* ── Editor ──────────────────────────────────────────────────────────────── */
@@ -837,13 +835,46 @@ export function Editor({
       setEnfocada(clave);
       setVistaAMano(null);
       setAMano(null);
+      setLogoSel(null);
       return;
     }
-    setEleccion(partida.id, renglon.sku, clave, g ? { ...g.e } : { ...ELECCION_INICIAL });
+    /* ASIGNAR NUNCA BORRA (Diego, 2026-10-15 tarde). Si la posición elegida es
+     * justo el cajón donde espera OTRO logotipo «sin posición», ése no se
+     * pisa: se estaciona en otra posición libre del ERP (sigue sin posición).
+     * Sin lugar libre, no se asigna. */
+    if (provisional && clave === provisional && renglon.elecciones[provisional]) {
+      const libre = mapa
+        .flatMap((x) => clavesDe(x))
+        .find((c) => c !== clave && !renglon.elecciones[c]);
+      if (!libre) return;
+      setEleccion(partida.id, renglon.sku, libre, {
+        ...renglon.elecciones[provisional]!,
+        sinPosicion: true,
+      });
+      moverDecisiones(partida.id, provisional, libre);
+      setMapas((m) => ({ ...m, [libre]: m[provisional] ?? null }));
+      setFondos((f) => ({ ...f, [libre]: f[provisional] ?? null }));
+    }
+    setEleccion(
+      partida.id,
+      renglon.sku,
+      clave,
+      g ? { ...g.e, sinPosicion: undefined } : { ...ELECCION_INICIAL, sinPosicion: undefined },
+    );
     if (g) setAlTamano((m) => ({ ...m, [clave]: true }));
     setEnfocada(clave);
     setVistaAMano(null);
     setAMano(null);
+    setLogoSel(null);
+  };
+  /** Con un logotipo tocado, tocar una parte YA encendida es asignar, no
+   *  apagar: nunca se borra lo que esa parte lleva. Se enfoca y se suelta el
+   *  logotipo tocado; apagarla es otro toque, ya sin logotipo tocado. */
+  const asignarEnEncendida = (k: string) => {
+    setEnfocada(k);
+    setVistaAMano(null);
+    setAMano(null);
+    setLogoSel(null);
   };
   /** Apagar una parte la quita del pedido, con la posición exacta que tuviera.
    *  Si era la enfocada, el foco pasa a la siguiente encendida. */
@@ -871,6 +902,16 @@ export function Editor({
   const elegirEspecifica = (p: PosicionDelMapa, clave: string) => {
     const k = claveEncendida(p, renglon.elecciones);
     if (!k) return activar(p, clave);
+    /* CON UN LOGOTIPO TOCADO (2026-10-15 tarde) la posición exacta es para
+     * ESE logotipo: si la parte lleva otro, no se muda ni se pisa (asignar
+     * nunca borra); si sólo tiene el cajón del 4.1 de otro logotipo, el
+     * tocado se coloca y el otro sigue esperando. */
+    const g = logoSel ? logoActivo : null;
+    if (g && !g.posiciones.some((x) => x.clave === k)) {
+      if (k === provisional) return activar(p, clave);
+      return asignarEnEncendida(k);
+    }
+    setLogoSel(null);
     /* Tocar una posición exacta de la parte donde está el cajón del 4.1 es
      * elegirla: el logotipo deja de estar «sin posición». */
     if (k === provisional) {
@@ -1348,9 +1389,11 @@ export function Editor({
                           aria-checked={on}
                           onClick={() =>
                             on
-                              ? k === provisional
-                                ? soltarProvisional(k)
-                                : desactivar(p)
+                              ? logoSel
+                                ? asignarEnEncendida(k!)
+                                : k === provisional
+                                  ? soltarProvisional(k)
+                                  : desactivar(p)
                               : activar(p)
                           }
                           disabled={Boolean(bloqueo)}
@@ -2009,75 +2052,14 @@ export function Editor({
                 </Bloque>
               )}
 
-              {/* LOGOTIPOS DE ESTE PEDIDO + «Agregar otro logotipo» (2026-10-07).
+              {/* «AGREGAR OTRO LOGOTIPO» (2026-10-07). Sin el apartado «Logotipos de
+               * este pedido» ni sus datos del alta (descripción y tela de muestra):
+               * Diego, 2026-10-15 tarde, eso sólo va en el resumen del pedido
+               * (cierre/DatosDelAltaEnElCierre.tsx, cierre/TelasDeMuestra.tsx). Los
+               * logotipos elegidos se ven en 4.2, flotando junto a la prenda.
                * Navegar y elegir posición: no es uno de los 6 toques. */}
               {paso === 3 && logotipos.length > 0 && (
-                <section
-                  className="mt-3 rounded-xl border border-border bg-card p-3"
-                  data-testid="logotipos-del-pedido"
-                >
-                  <h3 className="text-[13px] font-bold text-foreground">
-                    Logotipos de este pedido
-                  </h3>
-                  <ul className="mt-2 space-y-2">
-                    {logotipos.map((g, i) => {
-                      const src = g.e.arteDelCliente
-                        ? g.e.logoNombre.startsWith("data:")
-                          ? g.e.logoNombre
-                          : ""
-                        : urlArteLogo(g.e.logo);
-                      const enEste = g.posiciones.some((x) => x.clave === enfocada);
-                      return (
-                        <li
-                          key={g.posiciones[0]!.clave}
-                          data-testid="logotipo-del-pedido"
-                          data-enfocado={enEste ? "si" : "no"}
-                          className="flex flex-wrap items-center gap-2.5 rounded-xl border border-border px-2.5 py-2"
-                        >
-                          {src ? (
-                            <img
-                              src={src}
-                              alt=""
-                              className="size-10 shrink-0 rounded-lg border border-border bg-white object-contain p-0.5"
-                            />
-                          ) : (
-                            <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-border bg-white">
-                              <IconoImagen className="size-4 text-muted-foreground" />
-                            </span>
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <p className="text-[12px] font-bold text-foreground">
-                              Logo {i + 1} · {g.e.arteDelCliente ? "Arte del cliente" : g.e.logo}
-                            </p>
-                            <p
-                              className="truncate text-[11px] text-muted-foreground"
-                              data-testid="posiciones-del-logotipo"
-                            >
-                              {g.posiciones.map((x) => x.nombre).join(" · ")}
-                            </p>
-                          </div>
-                          {accionesDelLogotipo(g, "lista")}
-                          {g.e.arteDelCliente && g.e.arte && (
-                            <DatosDelAltaNt
-                              eleccion={g.e}
-                              tipoLogo={tecnicaDelCompilador(g.e.tipo)}
-                              prenda={{ sku: partida.modelo || renglon.sku, color: partida.color }}
-                              nombreSugerido={encabezado.cliente}
-                              onCambio={(parche) => {
-                                /* En TODAS las tallas de la partida: el plan al NT
-                                 * arma el alta desde la primera talla que lleva
-                                 * el logo, no desde la que está abierta. */
-                                for (const r of partida.renglones)
-                                  for (const x of g.posiciones)
-                                    if (r.elecciones?.[x.clave])
-                                      setEleccion(partida.id, r.sku, x.clave, parche);
-                              }}
-                            />
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
+                <div className="mt-3" data-testid="otro-logotipo">
                   {avisoMismoLogo && (
                     <p className="mt-2 text-[12px] text-warning-foreground" role="status">
                       Se apagó «mismo logotipo en todas»: cada posición lleva ahora su propio
@@ -2167,7 +2149,7 @@ export function Editor({
                       </button>
                     </div>
                   )}
-                </section>
+                </div>
               )}
 
               {/* SIGUIENTE: del logotipo al tamaño sobre la prenda. Es navegar,
@@ -2692,13 +2674,12 @@ export function Editor({
               El bordado de {pos.nombre.toLowerCase()} no se ve desde {vistaMostrada.toLowerCase()}.
               Sigue puesto.
             </>
-          ) : (
-            <>
-              Así se va a ver el bordado en las {renglon.talla}
-              {vistaAMano ? ` · viendo ${vistaMostrada.toLowerCase()}` : ""}.
-              {renglones.length > 1 ? " Va igual en las demás tallas." : ""}
-            </>
-          )}
+          ) : /* Sin «Así se va a ver el bordado en las {talla}. Va igual en las
+           * demás tallas.» (Diego, 2026-10-15 tarde: fuera todo texto de en
+           * cuántas tallas va el bordado). */
+          vistaAMano ? (
+            <>Viendo {vistaMostrada.toLowerCase()}.</>
+          ) : null}
         </p>
       </div>
 

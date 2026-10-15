@@ -383,7 +383,7 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
 - **Sucursal de entrega:** `pvpedobserv.Sucursal` = PRUEBAS fijo.
 - **IVA a 4 decimales** en `pvpedidos.iva`; subtotal, total y monto apartado a 2.
 
-- **2026-10-08 · Descripción y tela de muestra del logotipo nuevo en el paso 3.** En «Logotipos de este pedido», cada arte del cliente lleva «Descripción del logotipo» (prellenada con el nombre del cliente en mayúsculas, ≤ 60, editable; `Eleccion.descripcion`) y «Tela de muestra» con buscador sobre `Spu_SolLogObtineTelaMuestra` del tipo de logotipo. Se sugiere la tela que comparte clave con la de la prenda (viTelasArticulo), luego el artículo de la prenda, luego el mismo tejido; marcada «sugerida — confirma» y sólo viaja confirmada (`arte.telaMuestra` → `EntradaDelAlta.tela`). Sin coincidencia queda vacía. No agrega toques a los 6 intocables. `src/lib/erp/sugerir-tela-de-muestra.ts`, `paso3/DatosDelAltaNt.tsx`.
+- ~~**2026-10-08 · Descripción y tela de muestra del logotipo nuevo en el paso 3.**~~ **Sustituida el 2026-10-15 (tarde)**: el apartado «Logotipos de este pedido» y sus datos del alta salen del estudio; descripción y tela se capturan sólo en el resumen del pedido (paso 5). Lo que sigue es el texto original. En «Logotipos de este pedido», cada arte del cliente lleva «Descripción del logotipo» (prellenada con el nombre del cliente en mayúsculas, ≤ 60, editable; `Eleccion.descripcion`) y «Tela de muestra» con buscador sobre `Spu_SolLogObtineTelaMuestra` del tipo de logotipo. Se sugiere la tela que comparte clave con la de la prenda (viTelasArticulo), luego el artículo de la prenda, luego el mismo tejido; marcada «sugerida — confirma» y sólo viaja confirmada (`arte.telaMuestra` → `EntradaDelAlta.tela`). Sin coincidencia queda vacía. No agrega toques a los 6 intocables. `src/lib/erp/sugerir-tela-de-muestra.ts`, `paso3/DatosDelAltaNt.tsx`.
 
 - **2026-10-08 · Express (pedido Fast) sin cobro hasta que exista artículo en el ERP.** No
   existe como artículo en el ERP y su precio era demo: `cargosDe` (`src/lib/calculo.ts`) lo
@@ -814,3 +814,20 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
     (`Paso1Cliente.tsx`, `BloqueCliente.tsx`) y bienvenida se ensanchan (coincidencias en tres
     columnas). El estudio del bordado (bloque `bordado` de Armar, `paso3/**`) conserva su
     ancho: lo decide su propio dueño. Debajo de 1600 px (iPad 1080 × 810) no cambia nada.
+- **2026-10-15 (tarde) · Asignar nunca borra; fuera recuadros de tallas y «Logotipos de este
+  pedido» del estudio** (órdenes de Diego tras probar producción).
+  1. **Asignar no borra.** En 4.2, con un logotipo tocado, tocar una parte YA encendida es
+     asignar, no apagar: se enfoca y no se quita nada (antes caía en `desactivar` y el logotipo
+     ya colocado se borraba). Tampoco se pisa el cajón de otro logotipo «sin posición» (se
+     estaciona en otra posición libre del ERP) ni se muda el logotipo de otra parte al elegir
+     una posición exacta. Un logotipo sólo se quita apagando ESA parte sin logotipo tocado
+     (con «Deshacer») o con «Eliminar». `paso3/Editor.tsx` (`activar`, `asignarEnEncendida`,
+     `elegirEspecifica`); `e2e/v43-asignar-no-borra.spec.ts`.
+  2. **Fuera todo texto de en cuántas tallas va el bordado**: bajo la prenda ya no dice «Así se
+     va a ver el bordado en las {talla}. Va igual en las demás tallas.». «Ver en talla» de 4.3 se
+     queda (decide la medida máxima).
+  3. **Fuera «Logotipos de este pedido» del estudio (4.1)**, con su «Descripción del logotipo» y
+     «Tela de muestra». Eso va SÓLO en el resumen del pedido (paso 5:
+     `cierre/DatosDelAltaEnElCierre.tsx`, `cierre/TelasDeMuestra.tsx`). La descripción por
+     omisión (nombre del cliente en mayúsculas) se sigue guardando en `Eleccion.descripcion` sin
+     recuadro (`Editor.tsx`). «Agregar otro logotipo · Logo N de 3» se queda en 4.1, solo.
