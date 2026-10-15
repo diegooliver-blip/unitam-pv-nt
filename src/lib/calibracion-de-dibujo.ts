@@ -79,6 +79,142 @@ export const CALIBRACION: Readonly<Record<string, CalibracionDeFamilia>> = {
       419: { vista: "Espalda", xPct: 50, yPct: 38.8, anchoMaxPct: 22, zona: "Parte de atrás" },
     },
   },
+
+  /* ── Chamarra, overol y chaleco (accesorio) · medidas 2026-10-15 ──────────
+   * Fotos 800×1200 a cuerpo completo de frente/espalda; las mangas cuelgan a
+   * los lados de la foto de frente (franjas 3–20 % y 80–97 %), así que manga y
+   * puño se dibujan en el FRENTE, sobre la manga medida. Lado del ERP = lado de
+   * quien la usa: en el frente su izquierda queda a la DERECHA de la foto; en
+   * la espalda, a la izquierda. La región que no se ubica sin adivinar (610
+   * «A 81 CM DEL CUELLO») no se calibra: se dibuja como hasta hoy.
+   * Pantalón y mandil no tienen foto propia en public/prendas/: sin calibrar. */
+
+  /* Chamarra cazadora / rompevientos / sudadera: canesú a y≈15 %, cuerpo hasta
+   * y≈90 %, bolsas de ojal a y≈63 %, gorro de la sudadera a y 6–15 %. */
+  PT_CHAMARR: {
+    nombre: "Chamarra",
+    medidaSobre: [
+      "CHISCAZI6510U-frente",
+      "CHISCAZI6510U-espalda",
+      "CHISFC0B1201U-frente",
+      "CHISFC0B1201U-espalda",
+      "SUCS702J4801U-frente",
+      "SUCS702J4801U-espalda",
+    ],
+    fecha: "2026-10-15",
+    regiones: {
+      125: { vista: "Espalda", xPct: 50, yPct: 75, anchoMaxPct: 22, zona: "Espalda baja" },
+      126: { vista: "Frente", xPct: 89, yPct: 45, anchoMaxPct: 8, zona: "Manga izquierda" },
+      127: { vista: "Frente", xPct: 11, yPct: 45, anchoMaxPct: 8, zona: "Manga derecha" },
+      128: { vista: "Frente", xPct: 89, yPct: 86, anchoMaxPct: 7, zona: "Puño izquierdo" },
+      129: { vista: "Frente", xPct: 11, yPct: 86, anchoMaxPct: 7, zona: "Puño derecho" },
+      131: { vista: "Frente", xPct: 34, yPct: 55, anchoMaxPct: 12, zona: "Sobre la bolsa derecha" },
+      132: { vista: "Espalda", xPct: 50, yPct: 18, anchoMaxPct: 20, zona: "Canesú de la espalda" },
+      133: { vista: "Frente", xPct: 89, yPct: 40, anchoMaxPct: 8, zona: "Manga izquierda arriba" },
+      134: { vista: "Frente", xPct: 11, yPct: 40, anchoMaxPct: 8, zona: "Manga derecha arriba" },
+      195: { vista: "Frente", xPct: 35, yPct: 28, anchoMaxPct: 14, zona: "Pecho derecho" },
+      196: { vista: "Frente", xPct: 68, yPct: 66, anchoMaxPct: 12, zona: "Bolsa izquierda" },
+      376: { vista: "Frente", xPct: 65, yPct: 28, anchoMaxPct: 14, zona: "Pecho izquierdo" },
+      605: { vista: "Frente", xPct: 89, yPct: 45, anchoMaxPct: 8, zona: "Manga izquierda" },
+      606: { vista: "Frente", xPct: 11, yPct: 45, anchoMaxPct: 8, zona: "Manga derecha" },
+      607: { vista: "Frente", xPct: 65, yPct: 28, anchoMaxPct: 14, zona: "Pecho izquierdo" },
+      608: { vista: "Frente", xPct: 35, yPct: 28, anchoMaxPct: 14, zona: "Pecho derecho" },
+      609: { vista: "Espalda", xPct: 50, yPct: 72, anchoMaxPct: 22, zona: "Espalda sobre el resorte" },
+      611: { vista: "Frente", xPct: 89, yPct: 45, anchoMaxPct: 8, zona: "Manga izquierda" },
+      612: { vista: "Frente", xPct: 11, yPct: 45, anchoMaxPct: 8, zona: "Manga derecha" },
+      613: { vista: "Frente", xPct: 89, yPct: 86, anchoMaxPct: 7, zona: "Puño izquierdo" },
+      614: { vista: "Frente", xPct: 11, yPct: 86, anchoMaxPct: 7, zona: "Puño derecho" },
+      615: { vista: "Frente", xPct: 65, yPct: 28, anchoMaxPct: 14, zona: "Pecho izquierdo" },
+      616: { vista: "Frente", xPct: 35, yPct: 28, anchoMaxPct: 14, zona: "Pecho derecho" },
+      618: { vista: "Espalda", xPct: 50, yPct: 35, anchoMaxPct: 26, zona: "Espalda centrada" },
+      627: { vista: "Frente", xPct: 89, yPct: 45, anchoMaxPct: 8, zona: "Manga izquierda" },
+      628: { vista: "Frente", xPct: 11, yPct: 45, anchoMaxPct: 8, zona: "Manga derecha" },
+      629: { vista: "Frente", xPct: 35, yPct: 28, anchoMaxPct: 14, zona: "Pecho derecho" },
+      630: { vista: "Frente", xPct: 65, yPct: 28, anchoMaxPct: 14, zona: "Pecho izquierdo" },
+      631: { vista: "Espalda", xPct: 50, yPct: 18, anchoMaxPct: 20, zona: "Canesú de la espalda" },
+      632: { vista: "Espalda", xPct: 50, yPct: 24, anchoMaxPct: 24, zona: "Espalda alta" },
+      740: { vista: "Frente", xPct: 50, yPct: 28, anchoMaxPct: 16, zona: "Pecho centrado" },
+      750: { vista: "Frente", xPct: 50, yPct: 12, anchoMaxPct: 10, zona: "Frente del gorro" },
+    },
+  },
+
+  /* Overol: la foto corta a media pierna. Bolsas de pecho a x 59–74 % / 27–42 %
+   * y y 19–38 %; cintura a y≈58 %; piernas juntas desde y≈80 % (18–82 %).
+   * Mangas con cinta reflejante a y 30–34 %: el logo va debajo. */
+  PT_OVEROL: {
+    nombre: "Overol",
+    medidaSobre: [
+      "OVISMLCA6810C-frente",
+      "OVISMLCA6810C-espalda",
+      "OVIMLRCA2711C-frente",
+      "OVIMLRCA2711C-espalda",
+    ],
+    fecha: "2026-10-15",
+    regiones: {
+      36: { vista: "Espalda", xPct: 50, yPct: 30, anchoMaxPct: 26, zona: "Espalda" },
+      37: { vista: "Frente", xPct: 89, yPct: 42, anchoMaxPct: 8, zona: "Manga izquierda" },
+      38: { vista: "Frente", xPct: 11, yPct: 42, anchoMaxPct: 8, zona: "Manga derecha" },
+      39: { vista: "Frente", xPct: 90, yPct: 72, anchoMaxPct: 7, zona: "Puño izquierdo" },
+      40: { vista: "Frente", xPct: 10, yPct: 72, anchoMaxPct: 7, zona: "Puño derecho" },
+      41: { vista: "Frente", xPct: 66, yPct: 33, anchoMaxPct: 12, zona: "Bolsa izquierda" },
+      42: { vista: "Frente", xPct: 66, yPct: 43, anchoMaxPct: 12, zona: "Bajo la bolsa izquierda" },
+      43: { vista: "Frente", xPct: 66, yPct: 27, anchoMaxPct: 12, zona: "Pecho izquierdo" },
+      44: { vista: "Frente", xPct: 35, yPct: 28, anchoMaxPct: 12, zona: "Bolsa derecha" },
+      45: { vista: "Frente", xPct: 34, yPct: 43, anchoMaxPct: 12, zona: "Bajo la bolsa derecha" },
+      46: { vista: "Frente", xPct: 35, yPct: 27, anchoMaxPct: 12, zona: "Pecho derecho" },
+      135: { vista: "Frente", xPct: 60, yPct: 10, anchoMaxPct: 5, zona: "Cuello izquierdo" },
+      136: { vista: "Frente", xPct: 40, yPct: 10, anchoMaxPct: 5, zona: "Cuello derecho" },
+      137: { vista: "Espalda", xPct: 50, yPct: 8, anchoMaxPct: 10, zona: "Atrás del cuello" },
+      138: { vista: "Espalda", xPct: 50, yPct: 15, anchoMaxPct: 20, zona: "Espalda bajo el cuello" },
+      139: { vista: "Frente", xPct: 64, yPct: 85, anchoMaxPct: 12, zona: "Pierna izquierda" },
+      140: { vista: "Frente", xPct: 36, yPct: 85, anchoMaxPct: 12, zona: "Pierna derecha" },
+      141: { vista: "Espalda", xPct: 34, yPct: 85, anchoMaxPct: 12, zona: "Pierna izquierda atrás" },
+      142: {
+        vista: "Espalda",
+        xPct: 34,
+        yPct: 75,
+        anchoMaxPct: 12,
+        zona: "Sobre la bolsa trasera izquierda",
+      },
+      143: { vista: "Espalda", xPct: 66, yPct: 85, anchoMaxPct: 12, zona: "Trasera lado derecho" },
+      144: { vista: "Espalda", xPct: 66, yPct: 78, anchoMaxPct: 12, zona: "Bolsa trasera derecha" },
+    },
+  },
+
+  /* Playera y polo: el mapa de siempre se midió sobre esta familia y cae sobre
+   * la tela de 2 polos y 2 playeras (eval, sección 2b), salvo atrás del cuello
+   * (región 18, 0803B6): en la polo PLCSCTPD el cuello empieza a y≈8 % y la
+   * caja de 26 % a y 12 % se salía por arriba. Se calibra SÓLO esa región. */
+  PT_PLAYERA: {
+    nombre: "Playera / polo",
+    medidaSobre: ["PLCSTPCJ6316C-espalda", "PLCSCTPD0301C-espalda"],
+    fecha: "2026-10-15",
+    regiones: {
+      18: { vista: "Espalda", xPct: 50, yPct: 14, anchoMaxPct: 12, zona: "Atrás del cuello" },
+    },
+  },
+
+  /* Chaleco rescatista (clase accesorio): cinta reflejante alta a y 23–29 %
+   * del frente, franja negra a y≈32 %, bolsa superior izquierda (derecha de la
+   * foto) x 58–87 % · y 37–58 %, bolsas inferiores desde y≈59 %. */
+  PT_ACCESOR: {
+    nombre: "Chaleco",
+    medidaSobre: [
+      "CLISRG0J6411U-frente",
+      "CLISRG0J6411U-espalda",
+      "CLISRG0J6445U-frente",
+      "CLISRG0J6445U-espalda",
+    ],
+    fecha: "2026-10-15",
+    regiones: {
+      93: { vista: "Espalda", xPct: 50, yPct: 19, anchoMaxPct: 20, zona: "Espalda sobre la cinta" },
+      94: { vista: "Espalda", xPct: 50, yPct: 40, anchoMaxPct: 26, zona: "Espalda bajo la cinta" },
+      95: { vista: "Frente", xPct: 73, yPct: 47, anchoMaxPct: 14, zona: "Bolsa izquierda" },
+      96: { vista: "Frente", xPct: 70, yPct: 32, anchoMaxPct: 14, zona: "Pecho izq. al ras de la cinta" },
+      97: { vista: "Frente", xPct: 30, yPct: 18, anchoMaxPct: 14, zona: "Pecho der. sobre la cinta" },
+      490: { vista: "Frente", xPct: 25, yPct: 56, anchoMaxPct: 10, zona: "Sobre la bolsa inferior" },
+    },
+  },
 };
 
 /* El renglón trae el SKU con su talla (`GOCSTP0A2801U-UNI`); el modelo es el
