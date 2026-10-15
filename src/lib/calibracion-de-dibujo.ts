@@ -33,7 +33,10 @@ import type { PosicionPrevia } from "@/lib/bordado";
  * 3. Agrega `CALIBRACION[clase]` con `medidaSobre` y las regiones; la eval la
  *    recorre sola. Sin entrada, la familia se dibuja como hasta hoy (camisa).
  *
- * Calibradas: PT_GORRA. Pendientes: bata, pantalón, overol, chamarra, filipina…
+ * Calibradas: PT_GORRA, PT_CAMISA, PT_BLUSA, PT_BATA, PT_CHAMARR, PT_OVEROL,
+ * PT_ACCESOR (chaleco), PT_RESTAUR (filipina) y PT_PLAYERA (sólo región 18). Filipina no es clase
+ * propia del catálogo (vive en PT_RESTAUR). Pendientes: pantalón y mandil (sin foto),
+ * PT_HOSPITA (bata y juego quirúrgico).
  */
 
 export type PuntoCalibrado = {
@@ -119,7 +122,13 @@ export const CALIBRACION: Readonly<Record<string, CalibracionDeFamilia>> = {
       606: { vista: "Frente", xPct: 11, yPct: 45, anchoMaxPct: 8, zona: "Manga derecha" },
       607: { vista: "Frente", xPct: 65, yPct: 28, anchoMaxPct: 14, zona: "Pecho izquierdo" },
       608: { vista: "Frente", xPct: 35, yPct: 28, anchoMaxPct: 14, zona: "Pecho derecho" },
-      609: { vista: "Espalda", xPct: 50, yPct: 72, anchoMaxPct: 22, zona: "Espalda sobre el resorte" },
+      609: {
+        vista: "Espalda",
+        xPct: 50,
+        yPct: 72,
+        anchoMaxPct: 22,
+        zona: "Espalda sobre el resorte",
+      },
       611: { vista: "Frente", xPct: 89, yPct: 45, anchoMaxPct: 8, zona: "Manga izquierda" },
       612: { vista: "Frente", xPct: 11, yPct: 45, anchoMaxPct: 8, zona: "Manga derecha" },
       613: { vista: "Frente", xPct: 89, yPct: 86, anchoMaxPct: 7, zona: "Puño izquierdo" },
@@ -165,10 +174,22 @@ export const CALIBRACION: Readonly<Record<string, CalibracionDeFamilia>> = {
       135: { vista: "Frente", xPct: 60, yPct: 10, anchoMaxPct: 5, zona: "Cuello izquierdo" },
       136: { vista: "Frente", xPct: 40, yPct: 10, anchoMaxPct: 5, zona: "Cuello derecho" },
       137: { vista: "Espalda", xPct: 50, yPct: 8, anchoMaxPct: 10, zona: "Atrás del cuello" },
-      138: { vista: "Espalda", xPct: 50, yPct: 15, anchoMaxPct: 20, zona: "Espalda bajo el cuello" },
+      138: {
+        vista: "Espalda",
+        xPct: 50,
+        yPct: 15,
+        anchoMaxPct: 20,
+        zona: "Espalda bajo el cuello",
+      },
       139: { vista: "Frente", xPct: 64, yPct: 85, anchoMaxPct: 12, zona: "Pierna izquierda" },
       140: { vista: "Frente", xPct: 36, yPct: 85, anchoMaxPct: 12, zona: "Pierna derecha" },
-      141: { vista: "Espalda", xPct: 34, yPct: 85, anchoMaxPct: 12, zona: "Pierna izquierda atrás" },
+      141: {
+        vista: "Espalda",
+        xPct: 34,
+        yPct: 85,
+        anchoMaxPct: 12,
+        zona: "Pierna izquierda atrás",
+      },
       142: {
         vista: "Espalda",
         xPct: 34,
@@ -210,12 +231,323 @@ export const CALIBRACION: Readonly<Record<string, CalibracionDeFamilia>> = {
       93: { vista: "Espalda", xPct: 50, yPct: 19, anchoMaxPct: 20, zona: "Espalda sobre la cinta" },
       94: { vista: "Espalda", xPct: 50, yPct: 40, anchoMaxPct: 26, zona: "Espalda bajo la cinta" },
       95: { vista: "Frente", xPct: 73, yPct: 47, anchoMaxPct: 14, zona: "Bolsa izquierda" },
-      96: { vista: "Frente", xPct: 70, yPct: 32, anchoMaxPct: 14, zona: "Pecho izq. al ras de la cinta" },
-      97: { vista: "Frente", xPct: 30, yPct: 18, anchoMaxPct: 14, zona: "Pecho der. sobre la cinta" },
-      490: { vista: "Frente", xPct: 25, yPct: 56, anchoMaxPct: 10, zona: "Sobre la bolsa inferior" },
+      96: {
+        vista: "Frente",
+        xPct: 70,
+        yPct: 32,
+        anchoMaxPct: 14,
+        zona: "Pecho izq. al ras de la cinta",
+      },
+      97: {
+        vista: "Frente",
+        xPct: 30,
+        yPct: 18,
+        anchoMaxPct: 14,
+        zona: "Pecho der. sobre la cinta",
+      },
+      490: {
+        vista: "Frente",
+        xPct: 25,
+        yPct: 56,
+        anchoMaxPct: 10,
+        zona: "Sobre la bolsa inferior",
+      },
     },
   },
+
+  /* ── CAMISA · BLUSA · BATA (2026-10-15) ─────────────────────────────────
+   * Camisa: CACSML0B5501C (negra, ML) y CAISML0A3810C. Torso x 20–80 %,
+   * cuello y 8–16 %, bolsa izquierda (derecha de la foto) x 58–79 %,
+   * y 33–50 % de la caja; bastilla y≈92 %. Lateral: manga del hombro (y≈20 %)
+   * al puño (y≈84–88 %). Blusa (BLCSML0B5501D, BLCSML0A2245D): misma
+   * silueta, torso x 26–74 %. Bata (BAISTC0A3810U, BAISMC0C4210U): cuatro
+   * bolsas, superiores y 31–50 %, inferiores y 62–86 %; solapa y 16–22 %.
+   * Cada región del ERP cae en la zona que dice su descripción
+   * (pvuPosicionPrenda, por mayoría de sus claves). */
+  PT_CAMISA: familia(
+    "Camisa",
+    ["CACSML0B5501C", "CAISML0A3810C"],
+    {
+      pechoIzq: { vista: "Frente", xPct: 68, yPct: 28, anchoMaxPct: 14, zona: "Pecho izquierdo" },
+      pechoDer: { vista: "Frente", xPct: 32, yPct: 30, anchoMaxPct: 14, zona: "Pecho derecho" },
+      bolsaIzq: { vista: "Frente", xPct: 68, yPct: 42, anchoMaxPct: 12, zona: "Bolsa izquierda" },
+      bajoBolsaIzq: { vista: "Frente", xPct: 68, yPct: 57, anchoMaxPct: 12, zona: "Bajo la bolsa" },
+      bajoDer: { vista: "Frente", xPct: 34, yPct: 80, anchoMaxPct: 12, zona: "Parte baja derecha" },
+      cuelloIzq: { vista: "Frente", xPct: 57, yPct: 15, anchoMaxPct: 5, zona: "Cuello izquierdo" },
+      cuelloDer: { vista: "Frente", xPct: 43, yPct: 15, anchoMaxPct: 5, zona: "Cuello derecho" },
+      cuelloAtras: {
+        vista: "Espalda",
+        xPct: 50,
+        yPct: 10,
+        anchoMaxPct: 6,
+        zona: "Atrás del cuello",
+      },
+      espaldaAlta: { vista: "Espalda", xPct: 50, yPct: 21, anchoMaxPct: 20, zona: "Espalda alta" },
+      espaldaCentro: { vista: "Espalda", xPct: 50, yPct: 38, anchoMaxPct: 26, zona: "Espalda" },
+      espaldaBaja: { vista: "Espalda", xPct: 50, yPct: 72, anchoMaxPct: 20, zona: "Espalda baja" },
+      mangaIzq: {
+        vista: "Lateral izquierdo",
+        xPct: 58,
+        yPct: 30,
+        anchoMaxPct: 10,
+        zona: "Manga izquierda",
+      },
+      mangaDer: {
+        vista: "Lateral derecho",
+        xPct: 42,
+        yPct: 30,
+        anchoMaxPct: 10,
+        zona: "Manga derecha",
+      },
+      punoIzq: {
+        vista: "Lateral izquierdo",
+        xPct: 52,
+        yPct: 86,
+        anchoMaxPct: 6,
+        zona: "Puño izquierdo",
+      },
+      punoDer: {
+        vista: "Lateral derecho",
+        xPct: 50,
+        yPct: 86,
+        anchoMaxPct: 6,
+        zona: "Puño derecho",
+      },
+    },
+    {
+      mangaIzq: [61, 371, 635, 717, 732, 828],
+      mangaDer: [62, 372, 636, 718, 731, 829],
+      espaldaAlta: [69, 70, 76, 77, 648, 649, 723, 728, 834],
+      espaldaCentro: [835],
+      pechoIzq: [71, 78, 639, 715, 734, 826],
+      pechoDer: [72, 79, 83, 640, 644, 716, 733, 827],
+      cuelloIzq: [73, 637, 657, 722, 729, 830],
+      cuelloDer: [74, 391, 638, 719, 730, 831],
+      cuelloAtras: [75, 577, 647, 725, 726, 836],
+      punoIzq: [80, 575, 641, 720, 832],
+      punoDer: [81, 576, 642, 721, 833],
+      bolsaIzq: [82, 643],
+      bajoBolsaIzq: [84, 645, 736],
+      bajoDer: [86, 646, 735],
+      espaldaBaja: [724, 727],
+    },
+  ),
+  PT_BLUSA: familia(
+    "Blusa",
+    ["BLCSML0B5501D", "BLCSML0A2245D"],
+    {
+      pechoIzq: { vista: "Frente", xPct: 66, yPct: 30, anchoMaxPct: 13, zona: "Pecho izquierdo" },
+      pechoDer: { vista: "Frente", xPct: 34, yPct: 30, anchoMaxPct: 13, zona: "Pecho derecho" },
+      bajoBolsaIzq: { vista: "Frente", xPct: 65, yPct: 57, anchoMaxPct: 12, zona: "Bajo la bolsa" },
+      bajoDer: { vista: "Frente", xPct: 36, yPct: 78, anchoMaxPct: 12, zona: "Parte baja derecha" },
+      cuelloIzq: { vista: "Frente", xPct: 57, yPct: 15, anchoMaxPct: 5, zona: "Cuello izquierdo" },
+      cuelloDer: { vista: "Frente", xPct: 43, yPct: 15, anchoMaxPct: 5, zona: "Cuello derecho" },
+      cuelloAtras: {
+        vista: "Espalda",
+        xPct: 50,
+        yPct: 10,
+        anchoMaxPct: 6,
+        zona: "Atrás del cuello",
+      },
+      espaldaAlta: { vista: "Espalda", xPct: 50, yPct: 22, anchoMaxPct: 20, zona: "Espalda alta" },
+      espaldaBaja: { vista: "Espalda", xPct: 50, yPct: 72, anchoMaxPct: 18, zona: "Espalda baja" },
+      mangaIzq: {
+        vista: "Lateral izquierdo",
+        xPct: 58,
+        yPct: 30,
+        anchoMaxPct: 10,
+        zona: "Manga izquierda",
+      },
+      mangaDer: {
+        vista: "Lateral derecho",
+        xPct: 42,
+        yPct: 30,
+        anchoMaxPct: 10,
+        zona: "Manga derecha",
+      },
+      punoIzq: {
+        vista: "Lateral izquierdo",
+        xPct: 52,
+        yPct: 84,
+        anchoMaxPct: 6,
+        zona: "Puño izquierdo",
+      },
+      punoDer: {
+        vista: "Lateral derecho",
+        xPct: 50,
+        yPct: 84,
+        anchoMaxPct: 6,
+        zona: "Puño derecho",
+      },
+    },
+    {
+      mangaIzq: [1, 510, 773, 875],
+      punoIzq: [2, 752, 784],
+      mangaDer: [3, 511, 774, 874],
+      punoDer: [4, 753, 783],
+      pechoIzq: [5, 7, 512, 771, 786, 877],
+      pechoDer: [6, 513, 772, 785, 876],
+      bajoDer: [8],
+      cuelloIzq: [9, 514],
+      cuelloDer: [10, 515],
+      cuelloAtras: [11, 751, 789],
+      espaldaAlta: [12, 13, 516, 517, 779, 791, 871],
+      bajoBolsaIzq: [397],
+      espaldaBaja: [780, 790, 870],
+    },
+  ),
+  PT_BATA: familia(
+    "Bata",
+    ["BAISTC0A3810U", "BAISMC0C4210U"],
+    {
+      pechoIzq: { vista: "Frente", xPct: 69, yPct: 27, anchoMaxPct: 12, zona: "Pecho izquierdo" },
+      pechoDer: { vista: "Frente", xPct: 31, yPct: 27, anchoMaxPct: 12, zona: "Pecho derecho" },
+      bolsaIzq: { vista: "Frente", xPct: 67, yPct: 41, anchoMaxPct: 12, zona: "Bolsa izquierda" },
+      bolsaInfIzq: {
+        vista: "Frente",
+        xPct: 66,
+        yPct: 72,
+        anchoMaxPct: 12,
+        zona: "Bolsa inferior izquierda",
+      },
+      bolsaInfDer: {
+        vista: "Frente",
+        xPct: 34,
+        yPct: 72,
+        anchoMaxPct: 12,
+        zona: "Bolsa inferior derecha",
+      },
+      cuelloIzq: { vista: "Frente", xPct: 60, yPct: 19, anchoMaxPct: 5, zona: "Cuello izquierdo" },
+      cuelloDer: { vista: "Frente", xPct: 40, yPct: 19, anchoMaxPct: 5, zona: "Cuello derecho" },
+      cuelloAtras: {
+        vista: "Espalda",
+        xPct: 50,
+        yPct: 13,
+        anchoMaxPct: 6,
+        zona: "Atrás del cuello",
+      },
+      espaldaAlta: { vista: "Espalda", xPct: 50, yPct: 22, anchoMaxPct: 20, zona: "Espalda alta" },
+      espaldaCentro: { vista: "Espalda", xPct: 50, yPct: 40, anchoMaxPct: 26, zona: "Espalda" },
+      mangaIzq: {
+        vista: "Lateral izquierdo",
+        xPct: 58,
+        yPct: 32,
+        anchoMaxPct: 10,
+        zona: "Manga izquierda",
+      },
+      mangaDer: {
+        vista: "Lateral derecho",
+        xPct: 42,
+        yPct: 32,
+        anchoMaxPct: 10,
+        zona: "Manga derecha",
+      },
+    },
+    {
+      mangaDer: [63, 65],
+      mangaIzq: [64, 66],
+      cuelloDer: [172, 182],
+      cuelloAtras: [173, 183],
+      espaldaAlta: [174, 184],
+      espaldaCentro: [175, 185],
+      pechoIzq: [177, 187],
+      pechoDer: [178, 179, 188, 189],
+      bolsaInfIzq: [180, 190],
+      bolsaInfDer: [181, 191],
+      bolsaIzq: [176, 186],
+      cuelloIzq: [373, 374],
+    },
+  ),
+
+  /* ── RESTAURANTE: filipina, casaca, bata y juego camarista (2026-10-15) ──
+   * Filipinas FICB000L2802U y FICSAIRB55M2U: cuello mao y 7–15 %, pechera
+   * cruzada x 35–65 %, cuerpo x 24–76 % hasta y≈90 %; mangas a los lados de la
+   * foto de frente (5–24 % / 76–95 % desde y≈50 %), puño vuelto y 66–72 %.
+   * Espalda lisa 21–79 % hasta y≈90 %. Mandil: sin foto propia (sus regiones
+   * de «pechera» son la pechera de la filipina). Pantalón del juego (823, 824)
+   * y regiones sin texto (238, 444): sin calibrar, se dibujan como hasta hoy. */
+  PT_RESTAUR: familia(
+    "Filipina",
+    ["FICB000L2802U", "FICSAIRB55M2U"],
+    {
+      pechoIzq: { vista: "Frente", xPct: 66, yPct: 30, anchoMaxPct: 13, zona: "Pecho izquierdo" },
+      pechoDer: { vista: "Frente", xPct: 34, yPct: 30, anchoMaxPct: 13, zona: "Pecho derecho" },
+      pechera: { vista: "Frente", xPct: 50, yPct: 30, anchoMaxPct: 14, zona: "Pechera" },
+      ladoIzq: {
+        vista: "Frente",
+        xPct: 66,
+        yPct: 56,
+        anchoMaxPct: 12,
+        zona: "Lado izquierdo abajo",
+      },
+      ladoDer: { vista: "Frente", xPct: 34, yPct: 56, anchoMaxPct: 12, zona: "Lado derecho abajo" },
+      cuelloIzq: { vista: "Frente", xPct: 57, yPct: 13, anchoMaxPct: 5, zona: "Cuello izquierdo" },
+      cuelloDer: { vista: "Frente", xPct: 43, yPct: 13, anchoMaxPct: 5, zona: "Cuello derecho" },
+      mangaIzq: { vista: "Frente", xPct: 87, yPct: 52, anchoMaxPct: 8, zona: "Manga izquierda" },
+      mangaDer: { vista: "Frente", xPct: 13, yPct: 52, anchoMaxPct: 8, zona: "Manga derecha" },
+      punoIzq: { vista: "Frente", xPct: 87, yPct: 69, anchoMaxPct: 7, zona: "Puño izquierdo" },
+      punoDer: { vista: "Frente", xPct: 13, yPct: 69, anchoMaxPct: 7, zona: "Puño derecho" },
+      cuelloAtras: {
+        vista: "Espalda",
+        xPct: 50,
+        yPct: 13,
+        anchoMaxPct: 8,
+        zona: "Atrás del cuello",
+      },
+      espaldaAlta: { vista: "Espalda", xPct: 50, yPct: 20, anchoMaxPct: 20, zona: "Espalda alta" },
+      espaldaCentro: { vista: "Espalda", xPct: 50, yPct: 32, anchoMaxPct: 26, zona: "Espalda" },
+      espaldaBaja: { vista: "Espalda", xPct: 50, yPct: 80, anchoMaxPct: 20, zona: "Espalda baja" },
+      espaldaBajaDer: {
+        vista: "Espalda",
+        xPct: 68,
+        yPct: 82,
+        anchoMaxPct: 10,
+        zona: "Espalda baja lado derecho",
+      },
+    },
+    {
+      cuelloIzq: [54, 235, 385, 387, 437, 475, 587],
+      cuelloDer: [55, 236, 386, 388, 438, 476, 588],
+      espaldaBaja: [56, 285],
+      espaldaBajaDer: [426],
+      mangaIzq: [57, 239, 393, 395, 439, 477, 589],
+      mangaDer: [58, 240, 394, 396, 440, 478, 590],
+      punoIzq: [619],
+      punoDer: [620],
+      pechoIzq: [59, 241, 286, 289, 348, 441, 450, 479, 591, 594],
+      pechoDer: [60, 237, 243, 287, 288, 290, 347, 442, 443, 480, 593],
+      pechera: [351, 483, 485, 651, 713],
+      ladoIzq: [369, 392],
+      ladoDer: [242, 349, 592],
+      espaldaAlta: [350, 382, 383, 596],
+      espaldaCentro: [384, 445, 481, 597],
+    },
+  ),
 };
+
+/* Una familia medida por ZONA (lo que se ve en su foto) y cada región del ERP
+ * asignada a su zona. */
+function familia(
+  nombre: string,
+  modelos: readonly string[],
+  zonas: Readonly<Record<string, PuntoCalibrado>>,
+  regionesPorZona: Readonly<Record<string, readonly number[]>>,
+): CalibracionDeFamilia {
+  const regiones: Record<number, PuntoCalibrado> = {};
+  for (const [z, ids] of Object.entries(regionesPorZona))
+    for (const id of ids) regiones[id] = zonas[z]!;
+  return {
+    nombre,
+    medidaSobre: modelos.flatMap((m) => [
+      `${m}-frente`,
+      `${m}-espalda`,
+      `${m}-lado-izq`,
+      `${m}-lado-der`,
+    ]),
+    fecha: "2026-10-15",
+    regiones,
+  };
+}
 
 /* El renglón trae el SKU con su talla (`GOCSTP0A2801U-UNI`); el modelo es el
  * prefijo, y si no, el genérico de 10 (`genericoDeSku`). */

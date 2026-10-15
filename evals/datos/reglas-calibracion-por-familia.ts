@@ -126,7 +126,15 @@ async function main() {
       CENSO.some((d) => d.donde.includes("calibracion-de-dibujo")),
     );
     for (const foto of cal.medidaSobre) {
-      const vista = /-espalda$/.test(foto) ? "Espalda" : /-frente$/.test(foto) ? "Frente" : null;
+      const vista = /-espalda$/.test(foto)
+        ? "Espalda"
+        : /-frente$/.test(foto)
+          ? "Frente"
+          : /-lado-izq$/.test(foto)
+            ? "Lateral izquierdo"
+            : /-lado-der$/.test(foto)
+              ? "Lateral derecho"
+              : null;
       if (!vista) continue;
       const { data, info } = await sharp(`public/prendas/${foto}.webp`)
         .raw()
@@ -225,6 +233,20 @@ async function main() {
     lineaGorra ? `${lineaGorra.familia}: ${lineaGorra.donde}` : "sin línea",
   );
 
+  /* Polo pecho izq. → camisa, blusa y bata: cae en el frente calibrado de SU foto. */
+  for (const sku of ["CACSML0B5501C", "BLCSML0B5501D", "BAISTC0A3810U"]) {
+    const o = partida(POLO, { "0803O0": texto });
+    const d = partida(sku);
+    const rr = replicarBordado([o, d], o.id);
+    const ks = Object.keys(rr.partidas[1]!.renglones[0]!.elecciones);
+    const pts = ks.map((k) => puntoCalibrado(k, sku));
+    comprobar(
+      `polo pecho izq. → ${sku}: punto calibrado en el frente de su foto`,
+      ks.length > 0 && pts.every((p) => p?.vista === "Frente"),
+      ks.map((k, i) => `${k}→${pts[i]?.zona ?? "sin calibrar"}`).join(","),
+    );
+  }
+
   /* Manga → gorra no tiene equivalente: «elige posición», sin bordado puesto. */
   const conManga = partida(POLO, { "0806PS": texto });
   const mangaKey = Object.keys(conManga.renglones[0]!.elecciones)[0]!;
@@ -263,7 +285,13 @@ async function main() {
 
   /* ── 4. Polo pecho izq. → overol / chamarra / chaleco: la posición que el ERP
    * les da cae en un punto calibrado de SU foto, o queda «elige posición». */
-  for (const destino of ["OVISMLCA6810C", "CHISCAZI6510U", "SUCS702J4801U", "CLISRG0J6411U"]) {
+  for (const destino of [
+    "OVISMLCA6810C",
+    "CHISCAZI6510U",
+    "SUCS702J4801U",
+    "CLISRG0J6411U",
+    "FICB000L2802U",
+  ]) {
     const o = partida(POLO, { "0803O0": texto });
     const d = partida(destino);
     const r3 = replicarBordado([o, d], o.id);
@@ -274,9 +302,7 @@ async function main() {
     const calibradas = ks.map((k) => puntoCalibrado(k, destino));
     comprobar(
       `polo pecho izq. → ${destino}: calibrada en su foto o «elige posición»`,
-      ks.length > 0
-        ? calibradas.every((p) => p && p.vista === "Frente")
-        : !!linea?.eligePosicion,
+      ks.length > 0 ? calibradas.every((p) => p && p.vista === "Frente") : !!linea?.eligePosicion,
       ks.length
         ? ks.map((k, i) => `${k} → ${calibradas[i]?.zona ?? "SIN CALIBRAR"}`).join(", ")
         : "elige posición",

@@ -28,22 +28,25 @@ export const CENSO: readonly DatoDeNegocio[] = [
     /* Dato de PRESENTACIÓN, no de negocio ni del ERP: dónde se dibuja cada
      * posición sobre la foto de su familia. Qué posición se elige sigue
      * saliendo del ERP (replicar-por-equivalencia.ts). */
-    dato: "Calibración visual del dibujo por familia (gorra)",
+    dato: "Calibración visual del dibujo por familia (gorra, camisa, blusa, bata)",
     donde: "src/lib/calibracion-de-dibujo.ts",
     estado: "REAL",
     fuente:
       "Medida sobre las fotos public/prendas/GOCS*-frente/-espalda.webp, 2026-10-15 · " +
+      "camisa CACSML0B5501C/CAISML0A3810C, blusa BLCSML0B5501D/BLCSML0A2245D, " +
+      "bata BAISTC0A3810U/BAISMC0C4210U (frente, espalda, lados) · " +
       "no viene del ERP · evals/datos/reglas-calibracion-por-familia.ts",
     bloquea: "",
   },
   {
     /* Mismo dato de presentación, otras familias con foto. */
-    dato: "Calibración visual del dibujo por familia (chamarra, overol, chaleco)",
+    dato: "Calibración visual del dibujo por familia (chamarra, overol, chaleco, filipina, playera)",
     donde: "src/lib/calibracion-de-dibujo.ts",
     estado: "REAL",
     fuente:
       "Medida sobre public/prendas/CHIS*/SUCS702J4801U, OVISMLCA6810C/OVIMLRCA2711C y " +
-      "CLISRG0J64*-frente/-espalda.webp, 2026-10-15 · no viene del ERP · " +
+      "CLISRG0J64*, FICB000L2802U/FICSAIRB55M2U y PLCS*-frente/-espalda.webp, 2026-10-15 · " +
+      "no viene del ERP · " +
       "evals/datos/reglas-calibracion-por-familia.ts",
     bloquea:
       "Pantalón y mandil sin foto propia en public/prendas/: no se pueden calibrar por la imagen",
