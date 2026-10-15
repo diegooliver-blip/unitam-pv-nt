@@ -4,14 +4,14 @@ import { alCarrito, clienteNuevo, marcarDesdeElCarrito } from "./entrar";
 /* v42 · ESTUDIO: LOGOTIPO → DÓNDE VA → TAMAÑO → REVISAR (Diego, 2026-10-15).
  *
  * Por el camino de Diego (catálogo → carrito → «Personalizar bordado»), en la
- * pantalla vertical de 1080×1920:
+ * pantalla horizontal de 1920×1080:
  *   · el estudio abre en 4.1 Logotipo, con los tres orígenes en su orden:
  *     QR del celular, los que ya existen en la base, subir de esta tablet;
  *   · en 4.2 el logotipo elegido flota «sin posición»; se toca y se toca la
  *     posición; cada parte enseña ≤5 posiciones + «Más posiciones…»;
  *   · atrás regresa UN sub-paso, no sale del estudio. */
 
-test.use({ viewport: { width: 1080, height: 1920 } });
+test.use({ viewport: { width: 1920, height: 1080 } });
 
 test.beforeEach(() => {
   test.slow();

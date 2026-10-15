@@ -14,7 +14,7 @@ import { alCarrito, elegirCamino, entrar } from "./entrar";
  * El nombre del archivo es v36-integracion-* porque es el que el rol puede
  * escribir; la orden lo pedía como v42-atras-exacto. */
 
-test.use({ viewport: { width: 1080, height: 1920 } });
+test.use({ viewport: { width: 1920, height: 1080 } });
 test.beforeEach(() => test.slow());
 
 const paso = (page: Page) =>
