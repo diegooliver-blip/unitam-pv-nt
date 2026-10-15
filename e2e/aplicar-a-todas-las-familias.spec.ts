@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clienteNuevo, alCarrito, pasarPrendas, irAlCierre, letraYColorDelTexto } from "./entrar";
+import { clienteNuevo, alCarrito, pasarPrendas, irAlCierre, letraYColorDelTexto, alTamanoEnLaPrenda } from "./entrar";
 
 /* «APLICAR LOGOTIPO A TODAS LAS FAMILIAS» · el interruptor del cierre.
  *
@@ -28,14 +28,11 @@ test("encender copia el logotipo a todas las prendas; apagar las deja como estab
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
   await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
   await pasarPrendas(page);
-  await page.getByTestId("parte-Pecho-izquierdo").click();
-  await page.getByTestId("continuar-posiciones").click();
   await page.getByRole("button", { name: "Un texto" }).click();
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await letraYColorDelTexto(page);
-  // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
-  if (await page.getByTestId("siguiente-al-tamano").isVisible())
-    await page.getByTestId("siguiente-al-tamano").click();
+  // Logotipo primero (15-oct): luego «Dónde va» y el tamaño.
+  await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
   await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
     timeout: 20_000,

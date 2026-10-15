@@ -68,8 +68,6 @@ test("se marca qué lleva bordado, se copia a todas y se paga", async ({ page })
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
   /* Con varias prendas, la primera pregunta es cuáles llevan bordado. */
   await pasarPrendas(page);
-  await page.getByTestId("parte-Pecho-izquierdo").click();
-  await page.getByTestId("continuar-posiciones").click();
   await page.getByRole("button", { name: "Un texto" }).click();
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await letraYColorDelTexto(page);
@@ -101,7 +99,7 @@ test("se marca qué lleva bordado, se copia a todas y se paga", async ({ page })
     await expect(estudio).toBeVisible();
     await pasarPrendas(page);
     // Sub-pasos del estudio: «Listo» y «Siguiente» hasta el tamaño (ahí sale GENERAR).
-    await alTamanoEnLaPrenda(page);
+    await alTamanoEnLaPrenda(page, "Pecho izquierdo");
     await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
     await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
       timeout: 20_000,
@@ -121,8 +119,6 @@ test("un bordado se aplica a todas las familias desde Revisa y cierra", async ({
   await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
   await pasarPrendas(page);
-  await page.getByTestId("parte-Pecho-izquierdo").click();
-  await page.getByTestId("continuar-posiciones").click();
   await page.getByRole("button", { name: "Un texto" }).click();
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await letraYColorDelTexto(page);
@@ -130,7 +126,7 @@ test("un bordado se aplica a todas las familias desde Revisa y cierra", async ({
   await page.getByTitle("Ver lo que llevas en el carrito").click();
   await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
   // Sub-pasos del estudio: «Listo» y «Siguiente» hasta el tamaño (ahí sale GENERAR).
-  await alTamanoEnLaPrenda(page);
+  await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
   await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
   await expect(page.getByRole("heading", { name: /revisa tu bordado y cierra/i })).toBeVisible();

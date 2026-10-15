@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { cruzarElMarcado, clienteNuevo, alCarrito } from "./entrar";
+import { cruzarElMarcado, clienteNuevo, alCarrito, alTamanoEnLaPrenda } from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
@@ -41,8 +41,6 @@ test("quitar el arte lo quita de las dos prendas y no vuelve al pagar", async ({
    * (v39): abre directo en la que se marcó. */
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
   await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
-  await page.getByTestId("parte-Pecho-izquierdo").click();
-  await page.getByTestId("continuar-posiciones").click();
   const arte = await png(page);
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {
     name: "arte.png",
@@ -53,9 +51,8 @@ test("quitar el arte lo quita de las dos prendas y no vuelve al pagar", async ({
   await page.getByTestId("resultado-seguir").click();
   // «Continuar» abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
   await page.getByTestId("hilos-continuar").click();
-  // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
-  if (await page.getByTestId("siguiente-al-tamano").isVisible())
-    await page.getByTestId("siguiente-al-tamano").click();
+  // Logotipo primero (15-oct): luego «Dónde va» y el tamaño.
+  await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
   await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
     timeout: 30_000,

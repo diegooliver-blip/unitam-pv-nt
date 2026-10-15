@@ -49,8 +49,6 @@ async function hastaElPaso3(page: Page) {
    * logotipo ni su campo de archivo. Este archivo se escribió antes de ese
    * cambio y seguía subiendo el arte a una pantalla que ya no estaba ahí, que
    * es por lo que los dieciséis casos caían en el primer paso. */
-  await page.getByTestId("parte-Pecho-izquierdo").click();
-  await page.getByTestId("continuar-posiciones").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
 }
 

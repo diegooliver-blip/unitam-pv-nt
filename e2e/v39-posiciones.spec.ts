@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { abrirTalla, clienteNuevo } from "./entrar";
+import { abrirTalla, clienteNuevo, letraYColorDelTexto } from "./entrar";
 
 /* v39 · CADA POSICIÓN SE APLICA, Y SE VE.
  *
@@ -18,6 +18,16 @@ import { abrirTalla, clienteNuevo } from "./entrar";
 test.beforeEach(() => {
   test.slow();
 });
+
+/** LOGOTIPO PRIMERO (Diego, 2026-10-15): el estudio abre en 4.1; «Dónde va»
+ *  (4.2) llega tras elegir qué se borda. Un texto basta para llegar. */
+async function alDondeVa(page: Page): Promise<void> {
+  await page.getByRole("button", { name: "Un texto" }).click();
+  await page.getByLabel("Texto que va bordado").fill("UNITAM");
+  await letraYColorDelTexto(page);
+  await page.getByTestId("siguiente-al-tamano").click();
+  await expect(page.getByTestId("continuar-posiciones")).toBeVisible();
+}
 
 /** Las claves de posición que el borrador guardó en la primera partida. */
 async function clavesEnElPedido(page: Page): Promise<string[]> {
@@ -39,6 +49,7 @@ test("cada posición, de las de siempre y de las del catálogo, se aplica y se v
   await (await abrirTalla(page)).fill("1");
   await page.getByRole("button", { name: "Bordar", exact: true }).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
+  await alDondeVa(page);
 
   /* Sin la pregunta «¿en cuál vas a bordar?»: directo a dónde va. */
   await expect(page.getByText("¿Qué prendas van a llevar bordado?")).toHaveCount(0);
@@ -104,6 +115,7 @@ test("el cuello acerca la prenda y señala «Logo aquí»", async ({ page }) => 
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("1");
   await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await alDondeVa(page);
 
   const lente = page.locator(".prenda-lente");
   await expect(lente).not.toHaveAttribute("data-acercada", "si");
@@ -124,6 +136,7 @@ test("«+posiciones» enseña las tres posiciones exactas más usadas del ERP y 
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("1");
   await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await alDondeVa(page);
 
   /* El cuello izquierdo de la polo es la región 524/533 del ERP: sus
    * posiciones exactas son 07-MY, 03-2U y 03-B3 (pvuPosicionPrenda). */

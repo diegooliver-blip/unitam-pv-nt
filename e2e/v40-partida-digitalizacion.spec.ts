@@ -20,8 +20,6 @@ test("un cambio de técnica sale como digitalización propia en el cierre", asyn
   await page.getByRole("button", { name: "Bordar", exact: true }).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
 
-  await page.getByTestId("parte-Pecho-izquierdo").click();
-  await page.getByTestId("continuar-posiciones").click();
 
   /* Un logotipo del índice: ya tiene digitalización en su técnica. */
   await page.getByTestId("ver-indice").click();
@@ -30,7 +28,7 @@ test("un cambio de técnica sale como digitalización propia en el cierre", asyn
 
   /* Cambiar la técnica es otra digitalización (D2). La técnica está a la vista
    * en el panel de «Tamaño en la prenda» (reestructura del 2026-10-14). */
-  await alTamanoEnLaPrenda(page);
+  await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page
     .getByRole("button", { name: /^Impreso/ })
     .first()

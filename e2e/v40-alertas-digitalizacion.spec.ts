@@ -30,8 +30,6 @@ test("cambiar la técnica de un logotipo avisa la digitalización y revertirla l
   /* En cero la pastilla no se pinta (auditoría UX #9). */
   await expect(pastilla).toHaveCount(0);
 
-  await page.getByTestId("parte-Pecho-izquierdo").click();
-  await page.getByTestId("continuar-posiciones").click();
 
   /* Un logotipo del índice: con clave, sin digitalización todavía. */
   await page.getByTestId("ver-indice").click();
@@ -52,7 +50,7 @@ test("cambiar la técnica de un logotipo avisa la digitalización y revertirla l
   /* Estudio en sub-pasos (af102ae): la técnica vive en el panel de «Tamaño en
    * la prenda», siempre a la vista desde la reestructura del 2026-10-14. */
   const tecnicas = page.getByTestId("panel-del-tamano");
-  if (!(await tecnicas.isVisible())) await alTamanoEnLaPrenda(page);
+  if (!(await tecnicas.isVisible())) await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   const original = (
     await tecnicas.locator('button[aria-pressed="true"]').last().innerText()
   ).trim();

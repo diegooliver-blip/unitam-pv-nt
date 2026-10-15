@@ -1,7 +1,7 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cruzarElMarcado, clienteNuevo, cobrarLoDeHoy, abrirTalla, irAlCierre } from "./entrar";
+import { cruzarElMarcado, clienteNuevo, cobrarLoDeHoy, abrirTalla, irAlCierre, alTamanoEnLaPrenda } from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
@@ -60,9 +60,6 @@ async function pedidoConBordado(page: Page, piezas = "25") {
   await page.getByRole("button", { name: "Bordar", exact: true }).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
 
-  await page.getByTestId("parte-Pecho-izquierdo").click();
-
-  await page.getByTestId("continuar-posiciones").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
 
   const png = await artePng(page);
@@ -84,9 +81,8 @@ async function pedidoConBordado(page: Page, piezas = "25") {
  *  cerrar»: primero se genera la previsualización que el cliente mira, y de ahí
  *  se pasa al desglose. Los toques de la cadena no se saltan. */
 async function hastaElCierre(page: Page) {
-  // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
-  if (await page.getByTestId("siguiente-al-tamano").isVisible())
-    await page.getByTestId("siguiente-al-tamano").click();
+  // Logotipo primero (15-oct): luego «Dónde va» y el tamaño.
+  await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
   const seguir = page.getByRole("button", { name: /ver desglose y firmar/i });
   await expect(seguir).toBeVisible({ timeout: 30_000 });

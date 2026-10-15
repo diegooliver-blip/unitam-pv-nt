@@ -326,9 +326,11 @@ export async function asignarPosicion(page: Page, parte?: string): Promise<void>
  *
  * Espera el HECHO (qué sub-paso está a la vista) en vez de un `isVisible()`
  * instantáneo, que leía la pantalla antes de que el estudio terminara de pintar.
- * No toca GENERAR: ese toque es de la persona y lo da cada prueba.
+ * No toca GENERAR: ese toque es de la persona y lo da cada prueba. `parte`
+ * (p. ej. «Pecho izquierdo») es la que se asigna en «Dónde va»; sin ella, la
+ * más usada.
  */
-export async function alTamanoEnLaPrenda(page: Page): Promise<void> {
+export async function alTamanoEnLaPrenda(page: Page, parte?: string): Promise<void> {
   const generar = page.getByRole("button", { name: /GENERAR MI BORDADO/i });
   const siguiente = page.getByTestId("siguiente-al-tamano");
   const listo = page.getByTestId("continuar-posiciones");
@@ -352,7 +354,7 @@ export async function alTamanoEnLaPrenda(page: Page): Promise<void> {
     await siguiente.click();
   }
   await expect(generar.or(listo).first()).toBeVisible();
-  if (await listo.isVisible()) await asignarPosicion(page);
+  if (await listo.isVisible()) await asignarPosicion(page, parte);
   await expect(generar).toBeVisible();
 }
 
