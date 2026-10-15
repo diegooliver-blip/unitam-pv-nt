@@ -63,8 +63,6 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
    * prueba de abajo: la pantalla dice POR QUÉ no hay medida. */
   await (await abrirTalla(page, "CH")).fill("1");
   await page.getByRole("button", { name: "Bordar", exact: true }).click();
-  await page.getByTestId("parte-Pecho-izquierdo").click();
-  await page.getByTestId("continuar-posiciones").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
 
   /* ── EL ÚNICO TOQUE: SUBIR LA FOTO ─────────────────────────────────────── */
@@ -99,7 +97,7 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
   await expect(page.getByTestId("chip-medida")).toContainText(/cm/);
   /* «Siguiente» suelta el resultado y avanza (antes había que tocar
    * «Listo, seguir»; corregido en Editor.tsx). */
-  await alTamanoEnLaPrenda(page);
+  await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   const enLaPrenda = page.getByTestId("logo-sobre-la-prenda");
   await expect(enLaPrenda).toBeVisible();
   expect(await enLaPrenda.getAttribute("src")).toMatch(/^data:image\/png/);
@@ -178,8 +176,6 @@ test("talla sin medida en el ERP: el resultado dice por qué, no un «sin calcul
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page, "XS")).fill("1");
   await page.getByRole("button", { name: "Bordar", exact: true }).click();
-  await page.getByTestId("parte-Pecho-izquierdo").click();
-  await page.getByTestId("continuar-posiciones").click();
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', FOTO);
   const resultado = page.getByTestId("resultado-del-logotipo");
   await expect(resultado).toBeVisible({ timeout: 120_000 });

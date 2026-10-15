@@ -36,8 +36,6 @@ test("simular el envío al NT: JSON de Usp_InsPedidoPv y pendientes agrupados", 
   await (await abrirTalla(page, 0)).fill("1");
   await (await abrirTalla(page, 1)).fill("2");
   await page.getByRole("button", { name: "Bordar", exact: true }).click();
-  await page.getByTestId("parte-Pecho-izquierdo").click();
-  await page.getByTestId("continuar-posiciones").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', FOTO);
   await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
@@ -59,7 +57,7 @@ test("simular el envío al NT: JSON de Usp_InsPedidoPv y pendientes agrupados", 
   await expect(datos.getByTestId("tela-sugerida")).toHaveCount(0);
 
   /* Hilos → tamaño en la prenda. */
-  await alTamanoEnLaPrenda(page);
+  await alTamanoEnLaPrenda(page, "Pecho izquierdo");
 
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
   const seguir = page.getByRole("button", { name: /ver desglose y firmar/i });

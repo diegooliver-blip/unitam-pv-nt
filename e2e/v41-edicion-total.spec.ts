@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { alCarrito, clienteNuevo, pasarPrendas, letraYColorDelTexto } from "./entrar";
+import { alCarrito, clienteNuevo, pasarPrendas, letraYColorDelTexto, alTamanoEnLaPrenda } from "./entrar";
 
 /* 7-C · EDICIÓN TOTAL DESDE EL CARRITO. Se arma un pedido real, se le pone un
  * bordado de texto, y desde el carrito se sube una pieza (el total cambia) y se
@@ -30,14 +30,11 @@ test("carrito: subir cantidad recalcula el total y cambiar color conserva el bor
   await carrito(page).getByRole("radio", { name: "Lleva bordado" }).first().click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
   await pasarPrendas(page);
-  await page.getByTestId("parte-Pecho-izquierdo").click();
-  await page.getByTestId("continuar-posiciones").click();
   await page.getByRole("button", { name: "Un texto" }).click();
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await letraYColorDelTexto(page);
-  // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
-  if (await page.getByTestId("siguiente-al-tamano").isVisible())
-    await page.getByTestId("siguiente-al-tamano").click();
+  // Logotipo primero (15-oct): luego «Dónde va» y el tamaño.
+  await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
   await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
     timeout: 20_000,

@@ -7,6 +7,7 @@ import {
   marcarDesdeElCarrito,
   pasarPrendas,
   letraYColorDelTexto,
+  asignarPosicion,
 } from "./entrar";
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -69,21 +70,23 @@ async function bordarLaPrenda(page: Page, nombre: RegExp, texto: string) {
   await marcarDesdeElCarrito(page, nombre);
   await pasarPrendas(page);
 
+  /* LOGOTIPO PRIMERO (Diego, 2026-10-15): el estudio abre en 4.1; primero
+   * el texto y luego «Dónde va» (4.2). */
+  await page.getByRole("button", { name: "Un texto" }).click();
+  await page.getByLabel("Texto que va bordado").fill(texto);
+  await letraYColorDelTexto(page);
+  await page.getByTestId("siguiente-al-tamano").click();
+  await expect(page.getByTestId("continuar-posiciones")).toBeVisible();
+
   /* LAS TRES TIENEN POSICIONES EN EL ERP desde el primer volcado real
    * (7f0a555: 5 782 posiciones de pvuPosicionPrenda). Antes ninguna las tenía y
    * se exigía el aviso; ahora se exige lo contrario: sin falsa alarma. El aviso
    * de una prenda que de verdad no tiene posiciones lo fija recepcion-logo. */
   await expect(page.getByTestId("prenda-sin-posiciones")).toHaveCount(0);
 
-  const parte = page.getByTestId("parte-Pecho-izquierdo");
-  /* Tocar una parte encendida la apaga: solo se enciende si no lo está. */
-  if ((await parte.getAttribute("aria-checked")) !== "true") await parte.click();
-  /* «¿Qué va?» es su propia sección: se llega con «Listo». */
-  await page.getByTestId("continuar-posiciones").click();
-  await page.getByRole("button", { name: "Editar Pecho izquierdo" }).click();
-  await page.getByRole("button", { name: "Un texto" }).click();
-  await page.getByLabel("Texto que va bordado").fill(texto);
-  await letraYColorDelTexto(page);
+  await asignarPosicion(page, "Pecho izquierdo");
+  await expect(page.getByTestId("parte-Pecho-izquierdo")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Editar Pecho izquierdo" })).toBeVisible();
 }
 
 test.beforeEach(() => {
