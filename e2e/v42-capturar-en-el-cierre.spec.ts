@@ -90,6 +90,13 @@ test("logo nuevo: descripción y tela de muestra se capturan en el cierre", asyn
   }
   await expect(plan.getByTestId("plan-json")).not.toContainText(/Sin descripción del logotipo/);
 
+  /* La simulación es una hoja modal (`PlanAlPuntoDeVenta`, role=dialog que
+   * tapa la página): quien atiende la cierra antes de tocar lo de abajo. Sin
+   * cerrarla, el clic caía sobre el modal y expiraba (iPad). */
+  const hoja = page.getByRole("dialog", { name: /se enviará al punto de venta/i });
+  await hoja.getByRole("button", { name: "Cerrar", exact: true }).click();
+  await expect(hoja).toHaveCount(0);
+
   /* El botón único sella la confirmación con la hora. */
   await telas.getByTestId("confirmar-tela-de-muestra").click();
   await expect(telas).toHaveAttribute("data-confirmacion", "confirmada");
