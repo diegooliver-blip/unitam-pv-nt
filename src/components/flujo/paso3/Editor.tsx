@@ -41,6 +41,7 @@ import { AVISO_CORTE_EN_POSICION, posicionEnZonaDeCorte } from "@/lib/manga-del-
 import { formatoMXN, listaValida } from "@/lib/precios";
 import { fotoDe } from "@/lib/fotos";
 import { SIN_COSTO_POR_AHORA } from "@/lib/calculo";
+import { claveSinPosicion } from "@/lib/logo-sin-posicion";
 import {
   cmDeTamano,
   encuadreEnVista,
@@ -613,8 +614,15 @@ export function Editor({
   /* LA POSICIÓN DE TRABAJO DEL 4.1. `Logo` guarda el arte en una posición;
    * mientras nadie haya dicho dónde va, se usa la primera del ERP como
    * cajón y se marca aquí: en 4.2 el logotipo se ve «sin posición» hasta que
-   * quien atiende toca una. No se da por elegida. */
-  const [provisional, setProvisional] = useState<string | null>(null);
+   * quien atiende toca una. No se da por elegida.
+   * LA MARCA VIVE EN EL PEDIDO (`Eleccion.sinPosicion`, 2026-10-15), no en el
+   * estado de este componente: salir del estudio y volver (o retomar el
+   * borrador) la conserva, y el cierre la bloquea (`logo-sin-posicion.ts`). */
+  const provisional = renglon ? claveSinPosicion(renglon.elecciones) : null;
+  /** Quitar la marca: el logotipo ya tiene posición elegida. */
+  const soltarProvisional = (clave: string | null = provisional) => {
+    if (renglon && clave) setEleccion(partida.id, renglon.sku, clave, { sinPosicion: undefined });
+  };
   /** El logotipo tocado en 4.2 (su huella), para asignarlo a una posición. */
   const [logoSel, setLogoSel] = useState<string | null>(null);
   /* Lo que se pinta en la prenda: sin el cajón provisional del 4.1 (ver
@@ -631,8 +639,7 @@ export function Editor({
       : renglon;
   useEffect(() => {
     if (!renglon || marcadas.length > 0) return;
-    setEleccion(partida.id, renglon.sku, enfocada, { ...ELECCION_INICIAL });
-    setProvisional(enfocada);
+    setEleccion(partida.id, renglon.sku, enfocada, { ...ELECCION_INICIAL, sinPosicion: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [renglon?.sku, marcadas.length]);
   useEffect(() => {
@@ -818,14 +825,14 @@ export function Editor({
       (!g || g.posiciones.some((x) => x.clave === provisional))
     ) {
       const e = renglon.elecciones[provisional]!;
-      setEleccion(partida.id, renglon.sku, clave, { ...e });
+      /* Con posición elegida deja de estar estacionado. */
+      setEleccion(partida.id, renglon.sku, clave, { ...e, sinPosicion: undefined });
       if (clave !== provisional) {
         quitarPosicion(partida.id, renglon.sku, provisional);
         moverDecisiones(partida.id, provisional, clave);
         setMapas((m) => ({ ...m, [clave]: m[provisional] ?? null }));
         setFondos((f) => ({ ...f, [clave]: f[provisional] ?? null }));
       }
-      setProvisional(null);
       setAlTamano((m) => ({ ...m, [clave]: true }));
       setEnfocada(clave);
       setVistaAMano(null);
@@ -867,12 +874,12 @@ export function Editor({
     /* Tocar una posición exacta de la parte donde está el cajón del 4.1 es
      * elegirla: el logotipo deja de estar «sin posición». */
     if (k === provisional) {
-      setProvisional(null);
+      soltarProvisional(k);
       setAlTamano((m) => ({ ...m, [clave]: true }));
     }
     if (k === clave) return;
     const e = renglon.elecciones[k]!;
-    setEleccion(partida.id, renglon.sku, clave, { ...e });
+    setEleccion(partida.id, renglon.sku, clave, { ...e, sinPosicion: undefined });
     quitarPosicion(partida.id, renglon.sku, k);
     moverDecisiones(partida.id, k, clave);
     setMapas((m) => ({ ...m, [clave]: m[k] ?? null }));
@@ -1075,7 +1082,7 @@ export function Editor({
       const e = renglon.elecciones[desde];
       const hacia = fila.p.clave;
       if (!e || fila.k || hacia === desde) return;
-      setEleccion(partida.id, renglon.sku, hacia, { ...e });
+      setEleccion(partida.id, renglon.sku, hacia, { ...e, sinPosicion: undefined });
       quitarPosicion(partida.id, renglon.sku, desde);
       moverDecisiones(partida.id, desde, hacia);
       setMapas((m) => ({ ...m, [hacia]: m[desde] ?? null }));
@@ -1342,7 +1349,7 @@ export function Editor({
                           onClick={() =>
                             on
                               ? k === provisional
-                                ? setProvisional(null)
+                                ? soltarProvisional(k)
                                 : desactivar(p)
                               : activar(p)
                           }
@@ -1950,7 +1957,11 @@ export function Editor({
                         lugarElegido={pos.nombre}
                         onMoverLugar={(hacia, parche) => {
                           if (hacia === enfocada || renglon.elecciones[hacia]) return false;
-                          setEleccion(partida.id, renglon.sku, hacia, { ...el, ...parche });
+                          setEleccion(partida.id, renglon.sku, hacia, {
+                            ...el,
+                            ...parche,
+                            sinPosicion: undefined,
+                          });
                           quitarPosicion(partida.id, renglon.sku, enfocada);
                           moverDecisiones(partida.id, enfocada, hacia);
                           const desde = enfocada;

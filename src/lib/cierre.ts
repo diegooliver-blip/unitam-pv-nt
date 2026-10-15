@@ -19,6 +19,7 @@ import { esMostrador } from "@/lib/sat";
 import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 import { bordadosDeRenglon } from "@/lib/calculo";
+import { logosSinPosicion, motivoSinPosicion } from "@/lib/logo-sin-posicion";
 import type { EvidenciaArmada } from "@/lib/evidencia-preview";
 import { problemasDeLaPartida } from "@/lib/edicion-pedido";
 import { estadoDeConfirmacion } from "@/lib/erp/confirmacion-de-telas";
@@ -236,6 +237,18 @@ export function revisarCierre(
       paso: 2,
     });
   }
+
+  /* ── Logotipo sin posición (2026-10-15) ───────────────────────────────
+   * Elegido en 4.1 y sin dónde va en 4.2: no se cobra ni viaja, pero el
+   * pedido no puede cerrarse como si no existiera. Se arregla en 4.2. */
+  for (const l of logosSinPosicion(partidas))
+    puntos.push({
+      id: `sin-posicion-${l.partida}-${l.clave}`,
+      titulo: "Dónde va el logotipo",
+      estado: "bloquea",
+      detalle: motivoSinPosicion(l),
+      paso: 2,
+    });
 
   /* ── Fecha de entrega · R9 ───────────────────────────────────────────── */
   const acuerdo = estadoEntrega(entrega);
@@ -469,6 +482,9 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
     ).length > 0
   )
     falta("pedido", "Falta la línea de digitalización de algún logotipo.");
+
+  /* 2026-10-15 · un logotipo elegido en 4.1 sin posición en 4.2. */
+  for (const l of logosSinPosicion(c.partidas)) falta("pedido", motivoSinPosicion(l));
 
   /* R1 y R2 · Existencia, traducidas de ValidarInventario.cs. */
   if (faltaExistencia(c.partidas, sucursalEsLibre(c.encabezado.sucursal)).length > 0)

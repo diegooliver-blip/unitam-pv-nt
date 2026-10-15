@@ -1,5 +1,6 @@
 import { listaValida } from "@/lib/precios";
 import type { Encabezado, Entrega, Opciones, Partida } from "@/lib/calculo";
+import { cuentaComoBordado } from "@/lib/calculo";
 import type { Consentimiento } from "@/lib/evidencia-firma";
 import type { EvidenciaArmada } from "@/lib/evidencia-preview";
 import { sha256DeDataUrl, sha256Hex } from "@/lib/evidencia-preview";
@@ -76,7 +77,7 @@ function partidaSolicitada(p: Partida): PartidaSolicitada {
         manga: r.manga,
         recorte: r.recorte,
         bordados: Object.entries(r.elecciones)
-          .filter(([, e]) => e.logo || e.texto.texto.trim())
+          .filter(([, e]) => cuentaComoBordado(e))
           .map(([posicion, e]): BordadoSolicitado => ({
             posicion,
             modo: e.modo,

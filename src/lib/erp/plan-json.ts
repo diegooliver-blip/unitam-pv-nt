@@ -309,7 +309,7 @@ export function planDelEnvio(e: EntradaDelPlan): PlanJson {
   /* TRAN 1 · por logotipo de otra sucursal: la solicitud de recodificación
    * (recodificacion.ts). Su clave de salida es la que lleva el pedido. */
   const elecciones = e.estado.partidas.flatMap((p) =>
-    p.renglones.flatMap((r) => Object.values(r.elecciones)),
+    p.renglones.flatMap((r) => Object.values(r.elecciones).filter((x) => !x.sinPosicion)),
   );
   for (const c of cargosDeRecodificacion(elecciones)) {
     agregar(

@@ -1,0 +1,68 @@
+import type { Eleccion, Partida } from "@/lib/calculo";
+
+/* EL LOGOTIPO ESTACIONADO EN 4.1 (Diego, 2026-10-15, «logotipo primero»).
+ *
+ * El estudio abre en 4.1 Logotipo y `Logo` necesita una clave donde guardar el
+ * arte, así que se guarda en la primera posición del ERP marcada con
+ * `Eleccion.sinPosicion`. Antes la marca vivía en el estado de React del
+ * Editor: si quien atiende salía del estudio antes de tocar dónde va (atrás al
+ * catálogo, carrito, recarga con borrador), la marca se perdía y el logotipo
+ * quedaba en una posición que nadie eligió —se pintaba, se cobraba y viajaba
+ * al NT (pedido-pv) en esa clave—. Visto en e2e/v36-integracion-espalda: «U4».
+ *
+ * Ahora la marca vive en el pedido. Lo que la respeta:
+ *  - `cuentaComoBordado` (calculo.ts): el punto común de totales, solicitud
+ *    al servidor/NT, PDF y plan JSON. Marcada = no es bordado.
+ *  - `revisarCierre` / `bloqueosConPaso` (cierre.ts): BLOQUEA, y dice que se
+ *    arregla en 4.2 «Dónde va».
+ *  - el Editor: la lee para mostrar el logotipo «Sin posición» y la quita al
+ *    asignar posición en 4.2. */
+
+export type LogoSinPosicion = {
+  partida: string;
+  descripcion: string;
+  clave: string;
+  nombre: string;
+};
+
+/** La clave estacionada de un juego de elecciones, o `null`. */
+export function claveSinPosicion(
+  elecciones: Readonly<Record<string, Eleccion | undefined>>,
+): string | null {
+  return Object.keys(elecciones).find((k) => elecciones[k]?.sinPosicion) ?? null;
+}
+
+/** Nombre con que se le dice a quien atiende qué logotipo es. */
+export function nombreDelEstacionado(e: Eleccion): string {
+  if (e.modo === "texto") return e.texto.texto.trim() ? `«${e.texto.texto.trim()}»` : "de texto";
+  return e.logoNombre?.trim() || e.logo?.trim() || "elegido";
+}
+
+/** Todos los logotipos estacionados del pedido, uno por partida y clave
+ *  (las tallas de una partida comparten el juego: no se repite por talla). */
+export function logosSinPosicion(partidas: readonly Partida[]): LogoSinPosicion[] {
+  const out: LogoSinPosicion[] = [];
+  const vistos = new Set<string>();
+  for (const p of partidas)
+    for (const r of p.renglones) {
+      if (r.cantidad <= 0) continue;
+      for (const [clave, e] of Object.entries(r.elecciones)) {
+        if (!e?.sinPosicion) continue;
+        const llave = `${p.id}::${clave}`;
+        if (vistos.has(llave)) continue;
+        vistos.add(llave);
+        out.push({
+          partida: p.id,
+          descripcion: p.descripcion,
+          clave,
+          nombre: nombreDelEstacionado(e),
+        });
+      }
+    }
+  return out;
+}
+
+/** Lo que dice el cierre, con el paso que lo arregla. */
+export function motivoSinPosicion(l: LogoSinPosicion): string {
+  return `Falta elegir dónde va el logotipo ${l.nombre} (${l.descripcion}): en el estudio, 4.2 Dónde va.`;
+}

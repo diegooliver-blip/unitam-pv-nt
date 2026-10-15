@@ -143,6 +143,13 @@ export type Eleccion = {
    * `setEleccion` vía `conOrigenDeLaClave` y lo lee `digitalizacion.ts`. No
    * existe para el arte del cliente: ese no tiene ninguna digitalización. */
   origenDeLaClave?: { tipo: string; tamano: TamanoBordado };
+  /* ESTACIONADO EN 4.1, SIN POSICIÓN ELEGIDA (2026-10-15). `Logo` necesita una
+   * clave donde guardar el arte; mientras nadie diga dónde va (4.2), se guarda
+   * en la primera posición del ERP con esta marca. Vive en el pedido —no en el
+   * estado del Editor— para que sobreviva a salir del estudio y al borrador.
+   * Marcada, NO cuenta como bordado: ni se cobra, ni se pinta, ni viaja al NT
+   * (`cuentaComoBordado`), y el cierre la bloquea (`logo-sin-posicion.ts`). */
+  sinPosicion?: boolean | undefined;
   texto: TextoBordado;
   /* LO QUE NO CABE EN NINGÚN BOTÓN. Mostrador pide cosas que el catálogo no
    * tiene campo para decir: "que quede un dedo más arriba de la bolsa", "el
@@ -331,8 +338,15 @@ export function subtotalPrendasDe(p: Partida): number {
   return p.renglones.reduce((a, r) => a + r.cantidad * r.precio, 0);
 }
 
+/** EL PUNTO COMÚN de «esta elección es un bordado del pedido»: lleva logotipo
+ *  o texto Y tiene posición elegida. Una elección estacionada en el 4.1
+ *  (`sinPosicion`) no se cobra, no se pinta ni sale al NT. */
+export function cuentaComoBordado(e: Eleccion | undefined): e is Eleccion {
+  return Boolean(e && !e.sinPosicion && (e.logo || e.texto.texto.trim()));
+}
+
 export function bordadosDeRenglon(r: RenglonTalla): Eleccion[] {
-  return Object.values(r.elecciones).filter((e) => e.logo || e.texto.texto.trim());
+  return Object.values(r.elecciones).filter(cuentaComoBordado);
 }
 
 export function bordadosDe(p: Partida): Eleccion[] {
@@ -375,7 +389,7 @@ export function costoBordadoDe(p: Partida): number {
     (a, r) =>
       a +
       Object.entries(r.elecciones).reduce((b, [clave, e]) => {
-        if (!e.logo && !e.texto.texto.trim()) return b;
+        if (!cuentaComoBordado(e)) return b;
         return b + precioDeUnBordado(e, clave, p.listaBordado ?? p.lista) * r.cantidad;
       }, 0),
     0,

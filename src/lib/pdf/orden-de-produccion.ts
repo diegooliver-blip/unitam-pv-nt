@@ -19,6 +19,7 @@
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { cmDeTamano, renglonEfectivo } from "@/lib/bordado";
 import type { Eleccion } from "@/lib/calculo";
+import { cuentaComoBordado } from "@/lib/calculo";
 import { AGENTE_FIJO } from "@/lib/erp/hardcodes";
 import { fichaParaImprimir } from "@/lib/ficha-logotipo";
 import { arteAlNtDe } from "@/lib/imagen-al-nt";
@@ -158,7 +159,7 @@ export function armarOrdenDeProduccion(e: EntradaDelPdf): SeccionDeLaOrden[] {
     const bordados = new Map<string, { clave: string; e: Eleccion; tallas: string[] }>();
     for (const r of p.renglones) {
       for (const [clave, el] of Object.entries(r.elecciones)) {
-        if (!el || (!el.logo && !el.texto.texto.trim())) continue;
+        if (!cuentaComoBordado(el)) continue;
         const llave = JSON.stringify([
           clave,
           el.modo,

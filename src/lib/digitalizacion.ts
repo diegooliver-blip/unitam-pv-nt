@@ -214,6 +214,7 @@ export function cargosDeDigitalizacion(
     for (const r of p.renglones as RenglonTalla[]) {
       if (r.cantidad <= 0) continue;
       for (const [posicion, e] of Object.entries(r.elecciones)) {
+        if (e.sinPosicion) continue;
         const c = cargoDe(e, lista);
         if (!c) continue;
         const donde = { partida: p.id, descripcion: p.descripcion, posicion };

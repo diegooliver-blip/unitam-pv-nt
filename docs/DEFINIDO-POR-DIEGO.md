@@ -788,7 +788,12 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   - **4.1 Logotipo** primero, con los tres orígenes en este orden: (1) subirlo con QR desde el
     celular, (2) escoger de los logotipos que ya existen en la base de datos, (3) subir desde
     esta computadora/tablet (`DeDondeSale.tsx`). El arte se guarda en una posición de trabajo
-    marcada como no elegida.
+    marcada como no elegida. **La marca vive en el pedido** (`Eleccion.sinPosicion`,
+    `src/lib/logo-sin-posicion.ts`), no en el estado del estudio: salir y volver la conserva;
+    marcada no se cobra, no se pinta ni viaja al NT/PDF/plan (`cuentaComoBordado`), y el
+    cierre BLOQUEA con «Falta elegir dónde va el logotipo X… 4.2 Dónde va». Se quita al
+    asignar posición en 4.2. `evals/datos/reglas-logo-sin-posicion.ts`,
+    `e2e/v42-logo-sin-posicion.spec.ts`.
   - **4.2 Dónde va**: los logotipos elegidos flotan en una tira pegada
     (`logotipos-para-asignar`) con su miniatura real (sin imagen, sólo el nombre); con uno solo
     va preseleccionado. Se toca el logotipo y luego la posición. Cada parte enseña su top-5 de

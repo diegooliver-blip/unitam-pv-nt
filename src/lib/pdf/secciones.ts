@@ -22,7 +22,7 @@
  */
 import { rotuloSuperFast } from "@/lib/erp/marca-super-fast";
 import { SECCIONES_DEL_PDF, type SeccionDelPdf } from "@/lib/pedido-pdf";
-import { bordadosDeRenglon, cargosDe, type Partida } from "@/lib/calculo";
+import { bordadosDeRenglon, cargosDe, cuentaComoBordado, type Partida } from "@/lib/calculo";
 import { cargosDeDigitalizacion } from "@/lib/digitalizacion";
 import {
   ETIQUETA_ESTADO,
@@ -842,7 +842,7 @@ function bordado(e: EntradaDelPdf): Seccion {
   for (const p of e.partidas) {
     for (const r of p.renglones) {
       for (const [posicion, el] of Object.entries(r.elecciones)) {
-        if (!el.logo && !el.texto.texto.trim()) continue;
+        if (!cuentaComoBordado(el)) continue;
         filas.push([
           p.modelo,
           r.talla,
