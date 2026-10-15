@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { FileText, Pencil } from "lucide-react";
 import { Escena, Espera, Pregunta } from "@/components/tela";
 import { useNivelAtras } from "@/lib/atras";
+import { useMarcarPaso, volverComoElNavegador } from "./navegacion";
 import {
   arteConAjuste,
   arteDelLogotipo,
@@ -460,6 +461,7 @@ export function Paso4Cerrar({
     puede: () => !folio && iPaso > 0,
     volver: () => ir(pasos[iPaso - 1]!.id),
   });
+  useMarcarPaso(folio ? null : "5");
 
   if (folio) {
     return (
@@ -633,7 +635,7 @@ export function Paso4Cerrar({
               </div>
               {levantando && <Espera etapa="Levantando el pedido…" />}
               <BarraCierre
-                onAtras={onAtras}
+                onAtras={() => volverComoElNavegador(onAtras)}
                 impedimentos={impedimentos}
                 faltaStock={faltaStock}
                 sinPrecioLogo={sinPrecioLogo}

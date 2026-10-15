@@ -1,4 +1,5 @@
 import { Paso4Cerrar } from "@/components/flujo/Paso4Cerrar";
+import { useNivelDelCarrito } from "@/components/flujo/navegacion";
 
 /* MOMENTO 2 · CERRAR.
  *
@@ -25,6 +26,8 @@ export function Cerrar({
    *  reponer la navegación, no solo limpiar el documento. */
   onSiguienteCliente: () => void;
 }) {
+  /* Con la hoja del carrito abierta, atrás la cierra y no sale del cierre. */
+  useNivelDelCarrito();
   return (
     <div className="mx-auto w-full max-w-[1180px] min-w-0">
       <Paso4Cerrar

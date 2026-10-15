@@ -7,6 +7,7 @@ import { Paso2Prendas } from "@/components/flujo/Paso2Prendas";
 import { Paso3Bordado } from "@/components/flujo/Paso3Bordado";
 import { DetalleDeBordados } from "@/components/flujo/DetalleDeBordados";
 import { useNivelAtras } from "@/lib/atras";
+import { useNivelDelCarrito } from "@/components/flujo/navegacion";
 import { Escena } from "@/components/tela";
 import { useDireccion } from "@/components/tela/useDireccion";
 
@@ -141,6 +142,9 @@ export function Armar({
       if (previo) setAbiertoAMano(previo);
     },
   });
+
+  /* Con la hoja del carrito abierta, atrás la cierra y no cambia de bloque. */
+  useNivelDelCarrito();
 
   /* Se avisa en un efecto y no durante el render: cambiar el estado del padre
    * mientras se pinta el hijo es justo lo que React prohíbe. */

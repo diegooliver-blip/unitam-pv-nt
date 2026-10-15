@@ -5,6 +5,7 @@ import { bordadosDe, usePedido } from "@/lib/pedido-erp";
 import { llevaBordado } from "@/lib/bordado-para-todas";
 import { bloqueosDeTextos } from "@/lib/erp/textos-bordados";
 import { useNivelAtras } from "@/lib/atras";
+import { useMarcarPaso, volverComoElNavegador } from "./navegacion";
 import { Modelado } from "./paso3/Modelado";
 import { Editor, TiraDeSubpasos, type SubpasoDelEstudio } from "./paso3/Editor";
 import { PastillaDigitalizaciones } from "./paso3/AvisoDigitalizacion";
@@ -49,6 +50,15 @@ export function Paso3Bordado({
     puede: () => vista === "modelado",
     volver: () => setVista("editor"),
   });
+  /* El encabezado dice en qué sub-paso va (4.1–4.4); se lee por nombre, así
+   * que reordenar los sub-pasos del estudio no cambia esta tabla. */
+  useMarcarPaso(
+    !opciones.incluirLogo
+      ? "4"
+      : vista === "modelado"
+        ? "4.4"
+        : { logotipo: "4.1", donde: "4.2", tamano: "4.3" }[subpaso],
+  );
 
   /* Un bordado en la manga que se va a recortar: se avisa UNA vez junto a
    * «Generar». Avisa, no bloquea: el ERP tampoco (`EditorPedido.cs:2112-2130`). */
@@ -123,7 +133,7 @@ export function Paso3Bordado({
           <div className="mt-6 flex flex-wrap gap-3">
             <button
               type="button"
-              onClick={onAtras}
+              onClick={() => volverComoElNavegador(onAtras)}
               data-variante="suave"
               className="tela-boton-hilo"
             >
@@ -165,7 +175,7 @@ export function Paso3Bordado({
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                onClick={onAtras}
+                onClick={() => volverComoElNavegador(onAtras)}
                 data-variante="suave"
                 className="tela-boton-hilo"
               >

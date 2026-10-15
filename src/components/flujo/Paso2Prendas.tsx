@@ -1,5 +1,7 @@
 import { recorteDeMangaPara } from "@/lib/manga-de-la-prenda";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useNivelAtras } from "@/lib/atras";
+import { useMarcarPaso, volverComoElNavegador } from "./navegacion";
 import {
   ArrowLeft,
   ArrowRight,
@@ -67,6 +69,9 @@ const LEYENDA_TALLA: Record<EstadoDeTalla, string> = {
   "sin-verificar": "",
 };
 
+const MEMORIA_VACIA = { q: "", clase: "Todas", genero: "Todos" as Genero | "Todos", pagina: 0 };
+let memoria = { ...MEMORIA_VACIA };
+
 export function Paso2Prendas({
   onContinuar,
   onVerCarrito,
@@ -79,15 +84,21 @@ export function Paso2Prendas({
   onAtras: () => void;
 }) {
   const { encabezado, partidas, agregarPartida } = usePedido();
-  const [q, setQ] = useState("");
-  const [clase, setClase] = useState("Todas");
+  /* AL VOLVER, EL CATÁLOGO ESTÁ DONDE SE DEJÓ (Diego, 2026-10-15): misma
+   * búsqueda, misma familia, misma página. Un pedido sin prendas empieza limpio. */
+  const [mem] = useState(() => (partidas.length === 0 ? { ...MEMORIA_VACIA } : memoria));
+  const [q, setQ] = useState(mem.q);
+  const [clase, setClase] = useState(mem.clase);
   /* El filtro de género del NT junto a la familia (EditorPedido.cs:183-230).
    * «Incluir descontinuados» se quitó (Diego, 2026-10-09): el catálogo sólo
    * ofrece lo vigente. */
-  const [genero, setGenero] = useState<Genero | "Todos">("Todos");
+  const [genero, setGenero] = useState<Genero | "Todos">(mem.genero);
   const { ref: carretesRef, centrar: centrarChip } = useCarretes();
-  const [pagina, setPagina] = useState(0);
+  const [pagina, setPagina] = useState(mem.pagina);
   const [abierto, setAbierto] = useState<Prenda | null>(null);
+  useEffect(() => {
+    memoria = { q, clase, genero, pagina };
+  }, [q, clase, genero, pagina]);
   const lista = listaValida(encabezado.lista);
   /* Atajos del ERP: "12*polo blanca" busca la polo blanca y deja 12 piezas
    * listas para la talla que se toque. */
@@ -141,12 +152,27 @@ export function Paso2Prendas({
       );
   }, [consulta.texto, clase, genero, lista, catalogo]);
 
-  useEffect(() => setPagina(0), [q, clase, genero, lista]);
+  /* Al montar no: la página que se recuerda no se pisa con la primera. */
+  const filtrosMontados = useRef(false);
+  useEffect(() => {
+    if (!filtrosMontados.current) {
+      filtrosMontados.current = true;
+      return;
+    }
+    setPagina(0);
+  }, [q, clase, genero, lista]);
 
   /* Resultado unico se abre solo, como en el ERP: un toque menos, y en mostrador
    * los toques se cuentan. Solo con busqueda escrita, para no abrir una ficha
    * cuando el filtro de clase deja una sola prenda por casualidad. */
+  /* La búsqueda recordada al volver al catálogo no reabre su hoja: atrás que
+   * vuelve a abrir lo que se acaba de cerrar no es atrás. */
+  const busquedaRecordada = useRef<string | null>(mem.q || null);
   useEffect(() => {
+    if (busquedaRecordada.current !== null) {
+      if (q === busquedaRecordada.current) return;
+      busquedaRecordada.current = null;
+    }
     if (consulta.texto.trim().length >= 3 && resultados.length === 1 && !abierto) {
       setAbierto(resultados[0]!);
     }
@@ -199,6 +225,17 @@ export function Paso2Prendas({
     setDireccion(p >= paginaViva ? "adelante" : "atras");
     setPagina(Math.max(0, Math.min(paginas - 1, p)));
   };
+
+  /* UN NIVEL DE ATRÁS (Diego, 2026-10-15): con la hoja de una prenda abierta,
+   * atrás la cierra; en la página 2 o más, regresa una página; en la primera,
+   * manda el bloque de arriba (paso 2, datos del cliente). El botón «Atrás» de
+   * la pantalla usa este mismo camino (`volverComoElNavegador`). */
+  useNivelAtras({
+    profundidad: 2,
+    puede: () => abierto !== null || paginaViva > 0,
+    volver: () => (abierto ? setAbierto(null) : irAPagina(paginaViva - 1)),
+  });
+  useMarcarPaso("3");
 
   /* LA HOJA DE LA PRENDA OCUPA EL PASO: el catálogo no se ve detrás (medido
    * en producción: con la hoja encima, la rejilla de atrás competía con las
@@ -441,7 +478,12 @@ export function Paso2Prendas({
       </div>
 
       <div ref={pieRef} className="mt-4 flex flex-wrap items-center gap-3">
-        <button type="button" onClick={onAtras} className="tela-boton-hilo" data-variante="suave">
+        <button
+          type="button"
+          onClick={() => volverComoElNavegador(onAtras)}
+          className="tela-boton-hilo"
+          data-variante="suave"
+        >
           <ArrowLeft className="size-5" />
           Atrás
         </button>
