@@ -5,6 +5,7 @@ import {
   pasarPrendas,
   alTamanoEnLaPrenda,
   letraYColorDelTexto,
+  asignarPosicion,
 } from "./entrar";
 
 /* EL CARRITO ES EL CENTRO DEL PEDIDO, no el estudio de bordado.
@@ -71,6 +72,11 @@ test("se marca qué lleva bordado, se copia a todas y se paga", async ({ page })
   await page.getByRole("button", { name: "Un texto" }).click();
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await letraYColorDelTexto(page);
+  /* Desde el 2026-10-15 el bordado no está definido hasta que tiene posición
+   * (4.2 Dónde va; `src/lib/logo-sin-posicion.ts`): sin ella no se cobra ni
+   * viaja al NT, y el carrito lo seguiría pidiendo. */
+  await page.getByTestId("siguiente-al-tamano").click();
+  await asignarPosicion(page, "Pecho izquierdo");
 
   /* Con un bordado ya definido, prender otra prenda se queda en el carrito. */
   await page.getByTitle("Ver lo que llevas en el carrito").click();
