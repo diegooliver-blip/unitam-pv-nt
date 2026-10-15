@@ -2182,6 +2182,7 @@ export function Editor({
                       )
                     }
                     arteConMedidaDeTamano={arteConMedidaDeTamano}
+                    medidaEnTalla={delErp.medidaEnTalla}
                     express={{
                       activo: partida.express,
                       onCambiar: () => actualizarPartida(partida.id, { express: !partida.express }),
