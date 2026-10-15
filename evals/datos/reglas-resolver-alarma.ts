@@ -1,6 +1,16 @@
 import { bordadosDeRenglon, type Partida } from "@/lib/calculo";
 import { MOTIVO_SIN_AGENTE, MOTIVO_SIN_GENERAR } from "@/lib/cierre";
-import { destinoDeAlarma, destinoResuelto, prendaSinGenerar } from "@/lib/resolver-alarma";
+import {
+  destinoDeAlarma,
+  destinoDeAlerta,
+  destinoResuelto,
+  prendaSinGenerar,
+  recordarSubPasoDelCierre,
+  subPasoDelCierre,
+  subPasoDelCierreVivo,
+  tomarSubPasoAlVolver,
+  volverAlCierreEn,
+} from "@/lib/resolver-alarma";
 import { partida } from "./fixture-pedido-pv";
 
 /* LA ALARMA LLEVA A RESOLVER Y REGRESA (Diego, 2026-10-15 noche,
@@ -62,6 +72,63 @@ comprobar(
   "sin prenda sin generar, la alarma no inventa destino de bordado",
   destinoDeAlarma({ paso: "firma", que: MOTIVO_SIN_GENERAR }, [vista]).a === "cierre",
 );
+
+/* 1 · LA ALARMA DE LA FIRMA (sub-paso «firma»): el mismo destino, y el
+ * regreso abre el cierre en «firma», no en «pedido». */
+const df = destinoDeAlarma({ paso: "firma", que: MOTIVO_SIN_GENERAR, desde: "firma" }, ps);
+comprobar(
+  "desde la firma, «sin generar» también lleva al estudio de ESA prenda",
+  df.a === "bordar" && df.partida === "sin-ver",
+);
+volverAlCierreEn("firma");
+comprobar("al volver, el cierre abre en la firma", tomarSubPasoAlVolver() === "firma");
+comprobar("el regreso se toma una sola vez", tomarSubPasoAlVolver() === null);
+recordarSubPasoDelCierre("levantar");
+comprobar("el cierre recuerda su sub-paso vivo", subPasoDelCierreVivo() === "levantar");
+recordarSubPasoDelCierre(null);
+comprobar(
+  "cada paso del cierre tiene su sub-paso",
+  subPasoDelCierre("firma") === "firma" &&
+    subPasoDelCierre("cobro") === "levantar" &&
+    subPasoDelCierre("pedido") === "pedido",
+);
+
+/* 2 · LA CAMPANA va por la misma ruta, al paso exacto. */
+const alerta = (
+  id: string,
+  paso: "cliente" | "prendas" | "bordado" | "cerrar",
+  que = "x",
+  porque = "y",
+) => ({
+  id,
+  paso,
+  que,
+  porque,
+});
+const ab = destinoDeAlerta(alerta("cierre.firma", "cerrar", "Firma", MOTIVO_SIN_GENERAR), ps);
+comprobar(
+  "campana · «sin generar» lleva al estudio de ESA prenda",
+  ab.a === "bordar" && ab.partida === "sin-ver",
+  JSON.stringify(ab),
+);
+comprobar(
+  "campana · quién atiende → bloque de cliente",
+  destinoDeAlerta(alerta("cierre.agente", "cliente", "Agente", MOTIVO_SIN_AGENTE), ps).a ===
+    "cliente",
+);
+const ap = destinoDeAlerta(alerta("linea.p1.talla.0", "prendas"), ps);
+comprobar("campana · un problema de línea → Prendas", ap.a === "armar" && ap.bloque === "prendas");
+const abd = destinoDeAlerta(alerta("x", "bordado"), [vista]);
+comprobar(
+  "campana · bordado sin prenda pendiente → el estudio en general",
+  abd.a === "armar" && abd.bloque === "bordado",
+);
+const ac = destinoDeAlerta(alerta("cierre.cobro", "cerrar"), ps);
+comprobar("campana · el cobro → su sub-paso del cierre", ac.a === "cierre" && ac.paso === "cobro");
+const af = destinoDeAlerta(alerta("cierre.firma", "cerrar", "Firma", "Falta la firma."), [vista]);
+comprobar("campana · la firma → sub-paso firma", af.a === "cierre" && af.paso === "firma");
+const ao = destinoDeAlerta(alerta("cierre.precio", "cerrar"), ps);
+comprobar("campana · otro punto del cierre → pedido", ao.a === "cierre" && ao.paso === "pedido");
 
 console.log(fallas === 0 ? "\nTodo en orden." : `\n${fallas} falla(s).`);
 if (fallas > 0) process.exit(1);

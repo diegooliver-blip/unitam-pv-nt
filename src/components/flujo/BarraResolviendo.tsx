@@ -10,10 +10,13 @@ import { useNivelAtras } from "@/lib/atras";
 export function BarraResolviendo({
   que,
   resuelto,
+  volverA = "resumen",
   onVolver,
 }: {
   que: string;
   resuelto: boolean;
+  /** «resumen» si se vino del cierre; «donde-estaba» si fue la campana en armar. */
+  volverA?: "resumen" | "donde-estaba";
   onVolver: () => void;
 }) {
   useNivelAtras({ profundidad: 80, puede: () => true, volver: onVolver });
@@ -33,7 +36,7 @@ export function BarraResolviendo({
         className="press flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-primary px-3 font-semibold text-primary-foreground"
       >
         <ArrowLeft className="size-4" aria-hidden />
-        Volver al resumen
+        {volverA === "resumen" ? "Volver al resumen" : "Volver a donde estaba"}
       </button>
     </div>
   );

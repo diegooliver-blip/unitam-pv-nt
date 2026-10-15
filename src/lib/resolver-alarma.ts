@@ -15,10 +15,17 @@ export type DestinoDeAlarma =
   | { a: "bordar"; partida: string }
   /** El bloque de cliente de armar (p. ej. falta quién atiende). */
   | { a: "cliente" }
+  /** Un bloque de armar (la campana: prendas o el estudio en general). */
+  | { a: "armar"; bloque: "prendas" | "bordado" }
   /** Se resuelve en el mismo cierre (pedido, cobro, firma): no se sale. */
   | { a: "cierre"; paso: PasoQueResuelve };
 
-export type Alarma = { paso: PasoQueResuelve; que: string };
+export type Alarma = {
+  paso: PasoQueResuelve;
+  que: string;
+  /** Sub-paso del cierre desde donde se tocó: ahí se regresa. */
+  desde?: SubPasoDelCierre;
+};
 
 /** La prenda que trae un bordado sin generar: primero las marcadas por
  *  verificar (otra familia tras «Aplicar a todas»), luego cualquiera. */
@@ -33,6 +40,78 @@ export function destinoDeAlarma(alarma: Alarma, partidas: readonly Partida[]): D
   }
   if (alarma.que === MOTIVO_SIN_AGENTE || alarma.paso === "cliente") return { a: "cliente" };
   return { a: "cierre", paso: alarma.paso };
+}
+
+/** Lo mínimo de una alerta de la campana (`reglas/catalogo.ts`). */
+export type AlertaDeCampana = {
+  id: string;
+  paso: "cliente" | "prendas" | "bordado" | "cerrar";
+  que: string;
+  porque: string;
+};
+
+/** EL SUB-PASO DEL CIERRE donde se resuelve cada punto (`cierre.<id>` en la
+ *  campana): firma y cobro tienen el suyo; lo demás, el pedido. */
+const PASO_DEL_PUNTO: Record<string, PasoQueResuelve> = {
+  firma: "firma",
+  cobro: "cobro",
+  agente: "cliente",
+  cliente: "cliente",
+};
+
+/** LA CAMPANA usa la misma ruta que las alarmas del cierre (2026-10-15 noche):
+ *  al paso exacto, no al paso general. */
+export function destinoDeAlerta(
+  alerta: AlertaDeCampana,
+  partidas: readonly Partida[],
+): DestinoDeAlarma {
+  if (alerta.que === MOTIVO_SIN_GENERAR || alerta.porque === MOTIVO_SIN_GENERAR) {
+    const p = prendaSinGenerar(partidas);
+    if (p) return { a: "bordar", partida: p.id };
+  }
+  /* La firma no se puede dar con un bordado sin ver: primero, generarlo. */
+  if (alerta.id === "cierre.firma") {
+    const p = prendaSinGenerar(partidas);
+    if (p) return { a: "bordar", partida: p.id };
+  }
+  if (alerta.porque === MOTIVO_SIN_AGENTE || alerta.paso === "cliente") return { a: "cliente" };
+  if (alerta.paso === "prendas") return { a: "armar", bloque: "prendas" };
+  if (alerta.paso === "bordado") {
+    const p = prendaSinGenerar(partidas);
+    return p ? { a: "bordar", partida: p.id } : { a: "armar", bloque: "bordado" };
+  }
+  const punto = alerta.id.startsWith("cierre.") ? alerta.id.slice(7) : "";
+  return { a: "cierre", paso: PASO_DEL_PUNTO[punto] ?? "pedido" };
+}
+
+/** El sub-paso del cierre (pantalla) que resuelve cada `PasoQueResuelve`. */
+export type SubPasoDelCierre = "pedido" | "firma" | "levantar";
+export function subPasoDelCierre(paso: PasoQueResuelve): SubPasoDelCierre {
+  return paso === "firma" ? "firma" : paso === "cobro" ? "levantar" : "pedido";
+}
+
+/* DÓNDE ESTABA LA COLABORADORA EN EL CIERRE. El cierre registra su sub-paso
+ * vivo; al volver de resolver, el cierre se monta de nuevo y abre en el
+ * sub-paso guardado (no en «pedido»). Estado de módulo: una sola pantalla. */
+let subPasoVivo: SubPasoDelCierre | null = null;
+let subPasoAlVolver: SubPasoDelCierre | null = null;
+export const recordarSubPasoDelCierre = (p: SubPasoDelCierre | null) => {
+  subPasoVivo = p;
+};
+export const subPasoDelCierreVivo = () => subPasoVivo;
+export const volverAlCierreEn = (p: SubPasoDelCierre | null) => {
+  subPasoAlVolver = p;
+};
+/** Lo lee el cierre al montarse, una sola vez. */
+export function tomarSubPasoAlVolver(): SubPasoDelCierre | null {
+  const p = subPasoAlVolver;
+  subPasoAlVolver = null;
+  return p;
+}
+/** Con el cierre ya montado, saltar a un sub-paso. */
+export const IR_AL_SUBPASO = "unitam:ir-al-subpaso-del-cierre";
+export function irAlSubPaso(p: SubPasoDelCierre): void {
+  window.dispatchEvent(new CustomEvent<SubPasoDelCierre>(IR_AL_SUBPASO, { detail: p }));
 }
 
 /** ¿Ya quedó resuelto el destino? Para «bordar»: ESA prenda ya no tiene nada

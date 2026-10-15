@@ -67,7 +67,9 @@ const ROTULO: Record<NivelDeAlerta, string> = {
   info: "Para saber",
 };
 
-export function CentroDeAlertas({ onIr }: { onIr?: ((paso: PasoDeAlerta) => void) | undefined }) {
+/* Tocar una alerta lleva AL PASO EXACTO por `resolver-alarma.ts` (la ruta
+ * decide con `destinoDeAlerta`) y regresa a donde se estaba (2026-10-15 noche). */
+export function CentroDeAlertas({ onIr }: { onIr?: ((alerta: Alerta) => void) | undefined }) {
   const alertas = useAlertasDelPedido();
   const [abierto, setAbierto] = useState(false);
   const [toast, setToast] = useState<Alerta | null>(null);
@@ -168,7 +170,7 @@ export function CentroDeAlertas({ onIr }: { onIr?: ((paso: PasoDeAlerta) => void
                           data-nivel={a.nivel}
                           onClick={() => {
                             setAbierto(false);
-                            onIr?.(a.paso);
+                            onIr?.(a);
                           }}
                           className={`press block w-full rounded-xl border px-3 py-2 text-left ${ESTILO[a.nivel]}`}
                         >

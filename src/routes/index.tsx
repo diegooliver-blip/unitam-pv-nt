@@ -33,8 +33,15 @@ import {
   destinoDeAlarma,
   destinoResuelto,
   RESOLVER_ALARMA,
+  destinoDeAlerta,
+  irAlSubPaso,
+  subPasoDelCierre,
+  subPasoDelCierreVivo,
+  volverAlCierreEn,
   type Alarma,
+  type AlertaDeCampana,
   type DestinoDeAlarma,
+  type SubPasoDelCierre,
 } from "@/lib/resolver-alarma";
 
 export const Route = createFileRoute("/")({
@@ -282,31 +289,75 @@ function Flujo() {
    * «Resolviendo: … · Volver al resumen». Al resolverse se vuelve solo; la
    * barra y el Atrás (nivel registrado en `BarraResolviendo`) también vuelven.
    * Qué resuelve qué: `src/lib/resolver-alarma.ts`. */
+  /* LA CAMPANA VA POR LA MISMA RUTA: al paso exacto (`destinoDeAlerta`) y con
+   * regreso a donde estaba la colaboradora cuando la tocó. */
+  type Origen =
+    | { momento: "cerrar"; sub: SubPasoDelCierre | null }
+    | { momento: "armar"; bloque: "cliente" | "prendas" | "bordado" };
   const [resolviendo, setResolviendo] = useState<{
     que: string;
     destino: DestinoDeAlarma;
+    origen: Origen;
   } | null>(null);
   const partidasVivas = useRef(partidas);
   partidasVivas.current = partidas;
+  function resolver(que: string, destino: DestinoDeAlarma, origen: Origen) {
+    if (destino.a === "cierre") {
+      const sub = subPasoDelCierre(destino.paso);
+      if (momento === "cerrar") irAlSubPaso(sub);
+      else {
+        volverAlCierreEn(sub);
+        pagar();
+      }
+      return;
+    }
+    /* Ya está en ese mismo bloque: se abre, sin barra de regreso. */
+    const mismoBloque =
+      origen.momento === "armar" &&
+      ((destino.a === "cliente" && origen.bloque === "cliente") ||
+        (destino.a === "armar" && destino.bloque === origen.bloque));
+    setResolviendo(mismoBloque ? null : { que, destino, origen });
+    if (destino.a === "bordar") irABordar(destino.partida);
+    else {
+      setAbrirEnArmar((a) => ({
+        bloque: destino.a === "cliente" ? "cliente" : destino.bloque,
+        n: (a?.n ?? 0) + 1,
+      }));
+      irA("armar");
+    }
+  }
+  const resolverVivo = useRef(resolver);
+  resolverVivo.current = resolver;
   useEffect(() => {
     const oir = (e: Event) => {
       const alarma = (e as CustomEvent<Alarma>).detail;
       const destino = destinoDeAlarma(alarma, partidasVivas.current);
       if (destino.a === "cierre") return;
-      setResolviendo({ que: alarma.que, destino });
-      if (destino.a === "bordar") irABordar(destino.partida);
-      else {
-        setAbrirEnArmar((a) => ({ bloque: "cliente", n: (a?.n ?? 0) + 1 }));
-        irA("armar");
-      }
+      resolverVivo.current(alarma.que, destino, {
+        momento: "cerrar",
+        sub: alarma.desde ?? subPasoDelCierreVivo(),
+      });
     };
     window.addEventListener(RESOLVER_ALARMA, oir);
     return () => window.removeEventListener(RESOLVER_ALARMA, oir);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  function alTocarAlerta(alerta: AlertaDeCampana) {
+    /* Dónde estaba, leído al tocar (el sub-paso del cierre no re-pinta la ruta). */
+    const origen: Origen =
+      momento === "cerrar"
+        ? { momento: "cerrar", sub: subPasoDelCierreVivo() }
+        : { momento: "armar", bloque };
+    resolver(alerta.que, destinoDeAlerta(alerta, partidas), origen);
+  }
   function volverAlResumen() {
+    const origen = resolviendo?.origen;
     setResolviendo(null);
-    irA("cerrar");
+    if (!origen || origen.momento === "cerrar") {
+      volverAlCierreEn(origen?.sub ?? null);
+      irA("cerrar");
+      return;
+    }
+    setAbrirEnArmar((a) => ({ bloque: origen.bloque, n: (a?.n ?? 0) + 1 }));
   }
   /* Resuelto: se deja ver un instante lo generado y se regresa al resumen. */
   const yaResuelto = resolviendo !== null && destinoResuelto(resolviendo.destino, partidas);
@@ -359,9 +410,7 @@ function Flujo() {
               </div>
             }
             alertas={
-              folio || momento === null ? undefined : (
-                <CentroDeAlertas onIr={(paso) => alHilo(paso === "cerrar" ? "total" : paso)} />
-              )
+              folio || momento === null ? undefined : <CentroDeAlertas onIr={alTocarAlerta} />
             }
           />
 
@@ -369,6 +418,7 @@ function Flujo() {
             <BarraResolviendo
               que={resolviendo.que}
               resuelto={yaResuelto}
+              volverA={resolviendo.origen.momento === "cerrar" ? "resumen" : "donde-estaba"}
               onVolver={volverAlResumen}
             />
           )}
