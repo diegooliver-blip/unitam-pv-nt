@@ -1,0 +1,145 @@
+import { expect, test, type Page } from "@playwright/test";
+import { alCarrito, elegirCamino, entrar } from "./entrar";
+
+/* ATRÁS EXACTO (orden de Diego, 2026-10-15, docs/FLUJO-2026-10-15.md).
+ *
+ * «Si le doy para atrás, me va a regresar exactamente a lo que acabo de hacer.»
+ * Por el camino de Diego —cliente registrado → datos → catálogo → hoja de
+ * prenda → carrito → «Personalizar el bordado» → cierre— se toca atrás en cada
+ * pantalla con los TRES atrás (flecha del encabezado, «Atrás» de la pantalla,
+ * atrás del navegador) y se comprueba que llega a la anterior exacta; después
+ * se vuelve a avanzar. El paso vivo se lee de `data-paso-del-flujo` en <html>
+ * (`useMarcarPaso`, src/components/flujo/navegacion.ts).
+ *
+ * El nombre del archivo es v36-integracion-* porque es el que el rol puede
+ * escribir; la orden lo pedía como v42-atras-exacto. */
+
+test.use({ viewport: { width: 1080, height: 1920 } });
+test.beforeEach(() => test.slow());
+
+const paso = (page: Page) =>
+  page.evaluate(() => document.documentElement.dataset["pasoDelFlujo"] ?? "");
+const esperarPaso = (page: Page, p: string | RegExp) =>
+  expect
+    .poll(() => paso(page), { timeout: 15_000 })
+    .toMatch(typeof p === "string" ? new RegExp(`^${p.replace(".", "\\.")}$`) : p);
+
+const flecha = (page: Page) => page.getByTitle("Regresar un paso");
+const botonAtras = (page: Page) => page.getByRole("button", { name: "Atrás", exact: true });
+const navegador = async (page: Page) => {
+  await page.evaluate(() => window.history.back());
+};
+const datos = (page: Page) => page.getByRole("heading", { name: "¿Son sus datos?" });
+
+async function capturar(page: Page, nombre: string) {
+  const dir = process.env["CAPTURAS_DIR"];
+  if (dir) await page.screenshot({ path: `${dir}/${nombre}.png` });
+}
+
+test("los tres atrás regresan exactamente un nivel por el camino de Diego", async ({ page }) => {
+  await entrar(page);
+  await elegirCamino(page, "registrado");
+  await esperarPaso(page, "1");
+
+  /* 1 → 2 · y atrás (flecha) regresa a 1, no a la bienvenida. */
+  const campo = page.getByPlaceholder(/nombre, empresa/i);
+  await campo.fill("cartagena");
+  await page
+    .getByRole("button", { name: /DIEGO CARTAGENA/i })
+    .first()
+    .click();
+  await expect(datos(page)).toBeVisible();
+  await esperarPaso(page, "2");
+  await capturar(page, "01-datos");
+  await flecha(page).click();
+  await esperarPaso(page, "1");
+  await expect(campo).toBeVisible();
+  await expect(page.getByRole("button", { name: /ya es cliente/i })).toHaveCount(0);
+
+  /* Avanza otra vez: 1 → 2 → 3. Y el navegador desde 2 regresa a 1. */
+  await campo.press("Enter");
+  await esperarPaso(page, "2");
+  await navegador(page);
+  await esperarPaso(page, "1");
+  await campo.press("Enter");
+  await esperarPaso(page, "2");
+  await page.getByRole("button", { name: /sí, son sus datos/i }).click();
+  await esperarPaso(page, "3");
+  await capturar(page, "02-catalogo");
+
+  /* 3 → atrás del navegador → 2 (datos, no la búsqueda ni la bienvenida). */
+  await navegador(page);
+  await esperarPaso(page, "2");
+  await expect(datos(page)).toBeVisible();
+  await page.getByRole("button", { name: /sí, son sus datos/i }).click();
+  await esperarPaso(page, "3");
+
+  /* La página del catálogo es un nivel: página 2 → «Atrás» de la pantalla →
+   * página 1, sin salir del catálogo. */
+  const siguiente = page.getByRole("button", { name: "Página siguiente" });
+  if (await siguiente.isEnabled()) {
+    await siguiente.click();
+    await expect(page.getByText(/^2 de \d+/)).toBeVisible();
+    await botonAtras(page).click();
+    await expect(page.getByText(/^1 de \d+/)).toBeVisible();
+    await esperarPaso(page, "3");
+  }
+
+  /* La hoja de la prenda es un nivel: la flecha la cierra y deja el catálogo. */
+  await page.locator("img[src*='/prendas/']").first().click();
+  await expect(page.getByTestId("ficha-de-la-prenda")).toBeVisible();
+  await capturar(page, "03-hoja-de-prenda");
+  await flecha(page).click();
+  await expect(page.getByTestId("ficha-de-la-prenda")).toHaveCount(0);
+  await esperarPaso(page, "3");
+
+  /* El carrito es un nivel: el navegador lo cierra y se queda en el catálogo. */
+  await alCarrito(page, "CAVSML0F4301C", 2);
+  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  const hoja = page.getByRole("dialog", { name: "Carrito del pedido" });
+  await expect(hoja).toBeVisible();
+  await capturar(page, "04-carrito");
+  await navegador(page);
+  await expect(hoja).toHaveCount(0);
+  await esperarPaso(page, "3");
+
+  /* 3 → 4 (estudio). Atrás recorre los sub-pasos del estudio, uno por uno, y
+   * el último regresa a 3; nunca a 2 ni a 1. */
+  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await hoja.getByRole("button", { name: /Personalizar el bordado/i }).click();
+  await esperarPaso(page, /^4/);
+  await capturar(page, "05-estudio");
+  for (let i = 0; i < 6 && (await paso(page)) !== "3"; i++) {
+    const antes = await paso(page);
+    await flecha(page).click();
+    await expect.poll(() => paso(page)).not.toBe(antes);
+    expect(await paso(page)).toMatch(/^(4(\.\d)?|3)$/);
+  }
+  await esperarPaso(page, "3");
+
+  /* Otra vez al estudio; sin bordado, «Revisar y cerrar» → 5. */
+  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await hoja.getByRole("button", { name: /Personalizar el bordado/i }).click();
+  await esperarPaso(page, /^4/);
+  await page.getByText("Este pedido lleva bordado").click();
+  await esperarPaso(page, "4");
+  await page.getByRole("button", { name: /Revisar y cerrar/i }).click();
+  await esperarPaso(page, "5");
+  await capturar(page, "06-cierre");
+
+  /* Dentro del cierre: un sub-paso adelante y atrás regresa al sub-paso, no
+   * sale del cierre. */
+  const levantar = page.getByTestId("cierre-ir-levantar");
+  if ((await levantar.count()) > 0) {
+    await levantar.click();
+    await expect(levantar).toHaveAttribute("aria-current", "step");
+    await botonAtras(page).click();
+    await expect(levantar).not.toHaveAttribute("aria-current", "step");
+    await esperarPaso(page, "5");
+  }
+
+  /* 5 sin bordado → atrás → 3 (catálogo), no al estudio ni al cliente. */
+  await flecha(page).click();
+  await esperarPaso(page, "3");
+  await capturar(page, "07-de-vuelta-al-catalogo");
+});

@@ -36,6 +36,8 @@ import {
   motivosDeListasOcultas,
 } from "@/lib/erp/listas-del-cliente";
 import { ListasPorElemento } from "./ListasPorElemento";
+import { useNivelAtras } from "@/lib/atras";
+import { useMarcarPaso } from "./navegacion";
 import { SUCURSAL_DE_LISTAS, SUCURSALES_DEL_PILOTO } from "@/lib/erp/hardcodes";
 import { listasDelCliente as leerListasDelCliente } from "@/server/erp/clientes";
 import { BitacoraDeListas, useAnotarCambioDeLista } from "@/components/BitacoraDeListas";
@@ -130,6 +132,14 @@ export function Paso1Cliente({
     e.registrado && e.cliente.trim().length > 1 ? "datos" : "quien",
   );
   const campoNombre = useRef<HTMLInputElement | null>(null);
+  /* 2 → 1 (Diego, 2026-10-15): de «Datos del cliente» atrás regresa a la
+   * búsqueda, con el nombre puesto; ya no a la bienvenida. */
+  useNivelAtras({
+    profundidad: 2,
+    puede: () => sub === "datos",
+    volver: () => setSub("quien"),
+  });
+  useMarcarPaso(sub === "datos" ? "2" : "1");
 
   const listo = e.cliente.trim().length > 1;
   /* v43 · Solo las listas habilitadas; sin ficha del ERP, las de prioridad 0. */
