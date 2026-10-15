@@ -88,24 +88,11 @@ test("se marca qué lleva bordado, se copia a todas y se paga", async ({ page })
    * no aparece; el bordado se copia a todas con el de todas las familias. */
   await expect(carrito(page).getByRole("button", { name: "Pagar ahora" })).toHaveCount(0);
   await carrito(page).getByTestId("aplicar-a-todas-las-familias").click();
-  /* Aún sin generar: pagar regresa al estudio para generar (toque 4), una
-   * vez por cada bordado que el cliente todavía no ha visto. */
+  /* «Pagar ahora» va SIEMPRE al resumen (2026-10-15, 32b414b): las copias que el
+   * cliente aún no ha visto generadas se resuelven desde la alarma del cierre
+   * (resolver y volver; ver e2e/v43-alarma-lleva-y-regresa.spec.ts). */
   await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
-  const cierre = page.getByRole("heading", { name: /revisa tu bordado y cierra/i });
-  const estudio = page.getByRole("heading", { name: /personaliza el bordado/i });
-  await expect(estudio).toBeVisible();
-  for (let i = 0; i < 3 && (await cierre.count()) === 0; i++) {
-    await expect(estudio).toBeVisible();
-    await pasarPrendas(page);
-    // Sub-pasos del estudio: «Listo» y «Siguiente» hasta el tamaño (ahí sale GENERAR).
-    await alTamanoEnLaPrenda(page, "Pecho izquierdo");
-    await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
-    await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
-      timeout: 20_000,
-    });
-    await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
-    await expect(cierre.or(estudio)).toBeVisible();
-  }
+  await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /revisa tu bordado y cierra/i })).toBeVisible();
 });
 
