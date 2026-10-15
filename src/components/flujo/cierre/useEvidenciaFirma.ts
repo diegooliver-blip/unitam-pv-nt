@@ -14,7 +14,6 @@ import {
 } from "@/lib/evidencia-preview";
 import { nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
 import { usePedido } from "@/lib/pedido-erp";
-import { folioSugerido } from "@/lib/pedido-erp";
 
 /** Qué se firma y con qué evidencia: parámetros hasheados, captura de la
  *  previsualización y la revisión de si la firma sigue valiendo. Estado y
@@ -31,6 +30,7 @@ export function useEvidenciaFirma() {
     paramsFirmados,
     setCapturaFirmada,
     setEvidencia,
+    folioProvisional,
   } = usePedido();
   const [firmando, setFirmando] = useState(false);
   const cajaFirma = useRef<HTMLElement | null>(null);
@@ -202,10 +202,9 @@ export function useEvidenciaFirma() {
   }, [hayQueVolverAFirmar, avisoDeLaRevision, setFirma]);
   const firmaVigente = hayQueVolverAFirmar ? null : firma;
 
-  /** El folio con el que se sella la evidencia mientras el pedido todavía no
-   *  tiene el suyo. Se calcula UNA vez: si cambiara en cada render, el sello
-   *  no valdría para cotejar nada. */
-  const [folioProvisional] = useState(() => folioSugerido("EV"));
+  /* El folio con el que se sella la evidencia mientras el pedido todavía no
+   * tiene el suyo viene del PEDIDO (`folioProvisional`), no de este hook: es
+   * el mismo código que enseña el resumen del cierre (Diego, 2026-10-15). */
   const [capturando, setCapturando] = useState(false);
 
   /* FIRMAR ES, PRIMERO, GUARDAR LO QUE SE ESTÁ FIRMANDO. La captura de la

@@ -33,6 +33,7 @@ import { cargosDeDigitalizacion, faltanDigitalizaciones } from "@/lib/digitaliza
 import { faltaExistencia, sinVerificar, sucursalEsLibre } from "@/lib/existencia";
 import { faltaParaCotizar, faltaParaPedido, PROSPECTO_VACIO } from "@/lib/cotizacion";
 import { folioSugerido } from "@/lib/pedido-erp";
+import { CodigoDelPedido } from "@/components/flujo/cierre/CodigoDelPedido";
 import { esMostrador } from "@/lib/sat";
 import {
   bloqueosConPaso,
@@ -112,6 +113,7 @@ export function Paso4Cerrar({
     evidencia,
     pagos,
     folio,
+    folioProvisional,
     avisoFirmaCaida,
     levantando,
   } = usePedido();
@@ -499,7 +501,8 @@ export function Paso4Cerrar({
    * y el resumen de costos viva a su derecha (ver `ResumenCostos`). */
   return (
     <div className="cierre-tela mx-auto flex w-full max-w-6xl flex-col min-[1600px]:max-w-[1720px]">
-      <header className="cierre-tela__cabeza">
+      <header className="cierre-tela__cabeza flex-col items-center">
+        <CodigoDelPedido folio={folio} folioProvisional={folioProvisional} sucursal={e.sucursal} />
         {/* El encabezado del momento: las pruebas y el lector de pantalla lo
          * usan para saber que se llegó al cierre. La pregunta de cada sub-paso
          * va debajo, en Playfair. */}

@@ -668,3 +668,35 @@
     transition: none;
   }
 }
+
+/* El código del pedido (Diego, 2026-10-15): arriba del cierre, en cada
+ * sub-paso y en el comprobante. Mono y cifras tabulares para leerlo dígito a
+ * dígito. */
+.codigo-pedido {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px 10px;
+  margin: 0 auto 8px;
+  padding: 4px 12px;
+  border: 1px solid var(--tela-papel-borde);
+  border-radius: var(--tela-radio-m);
+  background: var(--tela-papel);
+  color: var(--tela-tinta);
+  font-size: 0.875rem;
+}
+.codigo-pedido__codigo {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.codigo-pedido__marca {
+  padding: 0 6px;
+  border: 1px dashed var(--tela-azure);
+  border-radius: var(--tela-radio-m);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
