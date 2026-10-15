@@ -418,6 +418,10 @@
     {
       "fecha": "2026-10-13T18:00:00-06:00",
       "texto": "Reglas de tela de muestra por tipo y sección Telas de muestra."
+    },
+    {
+      "fecha": "2026-10-15T16:00:00-06:00",
+      "texto": "Flujo paso a paso (1–5, bordado 4.1 Logotipo → 4.2 Dónde va → 4.3 Tamaño → 4.4), atrás exacto, menú único de tamaño, top-5 + «Más posiciones…», fuera el recuadro de tallas, pantalla 1920×1080, logo sin posición no viaja al NT."
     }
   ]
 }
