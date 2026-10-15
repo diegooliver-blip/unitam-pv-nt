@@ -11,13 +11,7 @@ import { Header } from "@/components/Header";
 import { Armar } from "@/components/momentos/Armar";
 import { Cerrar } from "@/components/momentos/Cerrar";
 import { tieneBordado, type Momento } from "@/lib/momentos";
-import {
-  marcadasSinBordado,
-  origenDelBordado,
-  origenGenerado,
-  porVerificar,
-} from "@/lib/bordado-para-todas";
-import { bordadosSinGenerar } from "@/lib/cierre";
+import { marcadasSinBordado, origenDelBordado, origenGenerado } from "@/lib/bordado-para-todas";
 import { bordadosDeRenglon } from "@/lib/calculo";
 import { Paso0Bienvenida } from "@/components/flujo/Paso0Bienvenida";
 import { ProveedorAtras, useAtrasDelNavegador, useRegistroAtras } from "@/lib/atras";
@@ -168,12 +162,12 @@ function Flujo() {
       return irA("cerrar");
     }
     if (falta) return irABordar(falta.id);
-    /* TODOS generados, no uno: con dos bordados y uno solo generado, el otro
-     * llegaba a la firma sin que el cliente lo hubiera visto. */
-    const sinGenerar = tieneBordado(partidas, opciones) && bordadosSinGenerar(partidas) > 0;
-    /* Al estudio EN la primera por verificar (una de otra familia tras
-     * «Aplicar a todas»); las de la familia del origen ya generado no paran. */
-    if (sinGenerar) return irABordar(porVerificar(partidas)[0]?.id);
+    /* LOS BORDADOS SIN GENERAR NO DESVÍAN «PAGAR AHORA» (Diego, 2026-10-15).
+     * Antes se mandaba al estudio a verificar la primera copia de otra familia
+     * tras «Aplicar a todas». Ahora se va siempre al resumen: ahí la alarma
+     * «Falta en Firma: hay N bordados sin generar» lleva al estudio de esa
+     * prenda y regresa (`src/lib/resolver-alarma.ts`), y la firma sigue
+     * bloqueada hasta que todos se generen. */
     irA("cerrar");
   }
 

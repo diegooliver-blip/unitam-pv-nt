@@ -116,7 +116,10 @@ test("un pedido de tres familias llega al bordado y lo termina", async ({ page }
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
   await page
     .getByRole("dialog", { name: "Carrito del pedido" })
-    .getByRole("button", { name: /Personalizar el bordado/i })
+    /* UN solo botón (Diego, 2026-10-15): sin marcadas no hay «Personalizar el
+     * bordado»; marcar «Lleva bordado» en la PRIMERA abre el estudio en ella. */
+    .getByRole("radio", { name: "Lleva bordado" })
+    .first()
     .click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
   await capturar(page, info, "2-el-estudio-abierto-con-tres-prendas");

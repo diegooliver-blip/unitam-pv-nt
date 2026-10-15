@@ -39,7 +39,10 @@ test("el estudio no pregunta qué prendas: abre en la prenda con la que se lleg�
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
   await page
     .getByRole("dialog", { name: "Carrito del pedido" })
-    .getByRole("button", { name: /Personalizar el bordado/i })
+    /* UN solo botón (Diego, 2026-10-15): sin marcadas no hay «Personalizar el
+     * bordado»; marcar «Lleva bordado» en la PRIMERA abre el estudio en ella. */
+    .getByRole("radio", { name: "Lleva bordado" })
+    .first()
     .click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
   await pasarPrendas(page);

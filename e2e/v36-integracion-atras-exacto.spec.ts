@@ -121,9 +121,11 @@ test("los tres atrás regresan exactamente un nivel por el camino de Diego", asy
 
   /* Otra vez al estudio; sin bordado, «Revisar y cerrar» → 5. */
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  /* UN solo botón (Diego, 2026-10-15): sin prendas marcadas no hay
-   * «Personalizar el bordado»; marcar «Lleva bordado» abre el estudio. */
-  await hoja.getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+  /* La prenda sigue marcada y sin bordado definido: el botón único del
+   * carrito ahora es «Personalizar el bordado (1 falta)», no «Pagar ahora». */
+  await expect(hoja.getByRole("radio", { name: "Lleva bordado", checked: true })).toHaveCount(1);
+  await expect(hoja.getByRole("button", { name: "Pagar ahora" })).toHaveCount(0);
+  await hoja.getByTestId("personalizar-el-bordado").click();
   await esperarPaso(page, /^4/);
   await page.getByText("Este pedido lleva bordado").click();
   await esperarPaso(page, "4");
