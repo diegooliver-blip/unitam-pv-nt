@@ -814,3 +814,11 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
     (`Paso1Cliente.tsx`, `BloqueCliente.tsx`) y bienvenida se ensanchan (coincidencias en tres
     columnas). El estudio del bordado (bloque `bordado` de Armar, `paso3/**`) conserva su
     ancho: lo decide su propio dueño. Debajo de 1600 px (iPad 1080 × 810) no cambia nada.
+- **2026-10-15 · La imagen se edita una sola vez** (orden de Diego: «NO CORRER LA DOBLE
+  VERIFICACIÓN… lo más importante es el tiempo»). Al subir o elegir la imagen en 4.1 el
+  pipeline corre UNA vez por imagen + parámetros (caché en `prepararLogotipo`,
+  `src/lib/vector/preparar-logotipo.ts`); la versión HD aceptada es el mismo logotipo y no
+  vuelve a pasar por el pipeline (`saludados` en `paso3/Logo.tsx`), así que nada se relanza
+  en reposo. La estación (`EstacionDeBordado.tsx`) salta al final y entrega el resultado en
+  cuanto el pipeline termina —la animación nunca lo retrasa— y «Saltar» recorta la escena y
+  enseña el resultado apenas esté. Prueba `e2e/v43-imagen-una-sola-vez.spec.ts`.
