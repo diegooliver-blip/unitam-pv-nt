@@ -168,20 +168,3 @@ function Carrete() {
     </svg>
   );
 }
-
-/** El check no aparece: se dibuja. */
-function CheckDibujado() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-3" fill="none" aria-hidden>
-      <path
-        d="M4 12.5 9.5 18 20 6.5"
-        stroke="currentColor"
-        strokeWidth={3.5}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="draw-stroke"
-        style={{ ["--largo" as string]: "26" }}
-      />
-    </svg>
-  );
-}

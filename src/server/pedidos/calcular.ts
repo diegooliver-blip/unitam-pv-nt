@@ -214,6 +214,9 @@ export function calcularPedido(
     /* Lo que el servidor exige hoy es el MÍNIMO del apartado (R26). Que la
      * tablet haya elegido cobrar el total es decisión de caja, no regla. */
     aCobrar: anticipo.montoMinimo,
+    /* La solicitud no trae la confirmación de telas: la frena la tablet
+     * (`bloqueosConPaso`, D5 del 2026-10-14). */
+    telaDeMuestraNoViaja: true,
   });
 
   /* SAT · un RFC para facturar tiene que ser un RFC. La tablet ya lo valida en

@@ -281,22 +281,13 @@ test("elegir el lugar no avanza solo: se pasa a los colores con un toque", async
   await expect(page.getByTestId("pestana-hilos")).toHaveAttribute("aria-current", "step");
 });
 
-test("el detalle de los bordados vive al lado de RENO, con el pedido completo", async ({
-  page,
-}) => {
+/* Limpieza del 2026-10-15: «Bordados del pedido» ya no va bajo el estudio; el
+ * desglose por prenda vive sólo en el cierre. */
+test("el estudio ya no repite el detalle de los bordados del pedido", async ({ page }) => {
   await hastaElPaso3(page);
-  const detalle = page.getByTestId("detalle-bordados");
-  /* Rediseño 2026-09-30: vacío no se pinta; con bordados, plegado. */
-  await expect(detalle).toHaveCount(0);
-
   await subirArte(page);
   await seguirDesdeElResultado(page);
-
-  await expect(detalle).toContainText(/Bordados del pedido/i);
-  await expect(detalle).toContainText(/talla/i);
-  /* El centinela interno no se enseña: es el nombre de una variable. */
-  await expect(detalle).not.toContainText("ARTE-CLIENTE");
-  await expect(detalle).toContainText(/Arte del cliente/i);
+  await expect(page.getByTestId("detalle-bordados")).toHaveCount(0);
 });
 
 /** La medida que el bastidor dice tener, en centímetros de ancho. */

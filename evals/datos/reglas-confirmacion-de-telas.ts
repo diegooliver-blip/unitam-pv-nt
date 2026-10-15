@@ -7,7 +7,7 @@ import {
   telasQueNoValen,
 } from "@/lib/erp/confirmacion-de-telas";
 import { telasPermitidas } from "@/lib/erp/telas-de-muestra";
-import { revisarCierre } from "@/lib/cierre";
+import { bloqueosConPaso, motivoDeTelas, revisarCierre } from "@/lib/cierre";
 import { encabezado, entrega, nuevo, partidas } from "./fixture-plan-al-nt";
 
 /* 2026-10-14 · UN SOLO «CONFIRMAR TELA DE MUESTRA», y sin él no se levanta (D5).
@@ -92,6 +92,46 @@ comprobar(
   revisarCierre(encabezado as never, partidas.slice(1), totales, entrega, "firma", true).every(
     (p) => p.id !== "telas",
   ),
+);
+
+/* 2026-10-15 · BUG: la tela sólo frenaba la campana. «Levantar el pedido»
+ * (bloqueosConPaso) la exige también, en 5 · Pedido. El servidor no la juzga:
+ * la solicitud no trae la confirmación (telaDeMuestraNoViaja). */
+const ctx = (enc: object, extra: object = {}) =>
+  ({
+    encabezado: enc,
+    partidas: conLaTela,
+    totales,
+    entrega,
+    firma: "f",
+    incluirLogo: true,
+    pagos: [],
+    aCobrar: 0,
+    ...extra,
+  }) as never;
+const motivo = motivoDeTelas(false);
+comprobar(
+  "Levantar se frena sin confirmar la tela, en el paso «pedido»",
+  bloqueosConPaso(ctx(encabezado)).some((b) => b.paso === "pedido" && b.que === motivo),
+);
+comprobar(
+  "con la confirmación vigente, la tela ya no frena Levantar",
+  !bloqueosConPaso(ctx({ ...encabezado, confirmacionTelas: confirmacion })).some(
+    (b) => b.que === motivo,
+  ),
+);
+comprobar(
+  "tela cambiada después de confirmar: frena con el motivo de «vencida»",
+  bloqueosConPaso(
+    ctx(
+      { ...encabezado, confirmacionTelas: confirmacion },
+      { partidas: conTela(partidas, { cve_tipotela: otra.clave, art: otra.art }) },
+    ),
+  ).some((b) => b.que === motivoDeTelas(true)),
+);
+comprobar(
+  "el servidor no la juzga (la solicitud no trae la confirmación)",
+  !bloqueosConPaso(ctx(encabezado, { telaDeMuestraNoViaja: true })).some((b) => b.que === motivo),
 );
 
 console.log(fallas ? `\n${fallas} FALLA(S)` : "\nConfirmación de telas: todas pasan.");

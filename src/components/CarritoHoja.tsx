@@ -1,4 +1,5 @@
 import { recodificacionesDelPedido, textoDelCargo } from "@/lib/erp/recodificacion";
+import { marcadasSinBordado } from "@/lib/bordado-para-todas";
 import { MarcaDemo } from "@/components/MarcaDemo";
 import { ArrowRight, ImageOff, ShoppingCart, Trash2, X } from "lucide-react";
 import {
@@ -8,7 +9,6 @@ import {
   piezasDe,
   subtotalPrendasDe,
 } from "@/lib/calculo";
-import { marcadasSinBordado } from "@/lib/bordado-para-todas";
 import {
   BordadoParaTodas,
   BotonPersonalizarElBordado,
@@ -325,7 +325,10 @@ export function CarritoHoja({
               {/* «Personalizar el bordado» fuera del scroll, arriba de los
                * totales: a 1920 quedaba debajo de la lista y había que
                * bajar dentro del carrito para verlo (Diego, 2026-10-15). */}
-              {!folio && onPersonalizar && (
+              {/* UN solo botón según el estado (Diego, 2026-10-15): mientras
+               * falte definir algún bordado sólo se ve «Personalizar el
+               * bordado (N falta)»; sin faltantes aparece «Pagar ahora». */}
+              {!folio && onPersonalizar && faltanBordado > 0 && (
                 <div className="mb-3 border-b border-border pb-3">
                   <BotonPersonalizarElBordado
                     onPersonalizar={(id?: string) => {
@@ -399,7 +402,7 @@ export function CarritoHoja({
                   >
                     Seguir agregando
                   </button>
-                  {onPagar && (
+                  {onPagar && !(onPersonalizar && faltanBordado > 0) && (
                     <button
                       type="button"
                       onClick={() => {
@@ -413,12 +416,6 @@ export function CarritoHoja({
                     </button>
                   )}
                 </div>
-              )}
-              {!folio && onPagar && faltanBordado > 0 && (
-                <p className="mt-1.5 text-[11px] leading-snug text-warning-foreground">
-                  Antes del cobro se define el bordado de {faltanBordado}{" "}
-                  {faltanBordado === 1 ? "prenda marcada" : "prendas marcadas"}.
-                </p>
               )}
             </footer>
           )}

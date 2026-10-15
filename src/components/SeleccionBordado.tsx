@@ -159,7 +159,6 @@ export function BordadoParaTodas({
   const faltan = marcadasSinBordado(partidas);
   const origen = origenDelBordado(partidas);
   const familias = agruparPorFamilia(marcadas).length;
-  const puedeCopiar = Boolean(origen) && marcadas.length > 1;
   /* Las que hay que ver en el estudio: solo se señalan cuando ya hay alguna
    * lista con la cual compararlas; si ninguna está generada, el botón de
    * «Personalizar el bordado» ya dice lo que falta. */
@@ -183,33 +182,9 @@ export function BordadoParaTodas({
         </p>
       )}
 
-      {marcadas.length > 1 && !origen && (
-        <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
-          Define el bordado en una prenda y aquí lo copias a las demás.
-        </p>
-      )}
-      {puedeCopiar && origen && (
-        <p className="mt-1 text-[11px] leading-snug text-muted-foreground">
-          Se copia el de {origen.descripcion}. La posición se adapta a cada familia de prenda.{" "}
-          {origenListo
-            ? "Las de su misma familia quedan listas; las de otra familia se verifican."
-            : "Falta generarlo: las copias también quedarán por generar."}
-        </p>
-      )}
-
-      <div className="mt-2.5 flex flex-wrap gap-2 empty:hidden">
-        {marcadas.length > 1 && (
-          <button
-            type="button"
-            disabled={!puedeCopiar}
-            onClick={() => origen && setReparto(aplicarBordadoATodas(origen.id))}
-            className="touch press inline-flex items-center gap-2 rounded-xl border border-border bg-card px-3.5 text-xs font-bold text-foreground disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            <Copy className="size-4" />
-            Aplicar el mismo bordado a todas las prendas
-          </button>
-        )}
-      </div>
+      {/* «Aplicar el mismo bordado a todas las prendas» salió el 2026-10-15
+       * (limpieza del flujo): «Pagar ahora» ya copia el bordado a las marcadas
+       * vacías (`routes/index.tsx`, soloVacias) y queda el de todas las familias. */}
       {/* EL BOTÓN DE PERSONALIZAR (Diego, 2026-10-15 tarde): grande, centrado y
        * en el azure de la marca, para que se vea. «Pagar ahora» sigue en navy
        * con su flecha al pie: el azure no compite con él. */}

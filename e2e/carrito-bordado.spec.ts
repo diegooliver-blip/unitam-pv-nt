@@ -84,17 +84,10 @@ test("se marca qué lleva bordado, se copia a todas y se paga", async ({ page })
   await expect(carrito(page)).toBeVisible();
   await expect(carrito(page).getByText("Falta definir el bordado")).toHaveCount(1);
 
-  /* Un solo diseño a todas las marcadas, de cualquier familia. Desde el
-   * 2026-10-14 la bata recibe el texto en la posición EQUIVALENTE de su propio
-   * catálogo del ERP (`reglas/posiciones-por-familia.md`), no la misma clave
-   * a ciegas; ya no hay «posición sin confirmar». */
-  await carrito(page)
-    .getByRole("button", { name: "Aplicar el mismo bordado a todas las prendas" })
-    .click();
-  await expect(carrito(page).getByText(/posición sin confirmar en el catálogo/)).toHaveCount(0);
-  await expect(carrito(page).getByText(/“UNITAM”/)).toHaveCount(2);
-  await expect(carrito(page).getByText("Falta definir el bordado")).toHaveCount(0);
-
+  /* UN solo botón (Diego, 2026-10-15): con marcadas sin definir «Pagar ahora»
+   * no aparece; el bordado se copia a todas con el de todas las familias. */
+  await expect(carrito(page).getByRole("button", { name: "Pagar ahora" })).toHaveCount(0);
+  await carrito(page).getByTestId("aplicar-a-todas-las-familias").click();
   /* Aún sin generar: pagar regresa al estudio para generar (toque 4), una
    * vez por cada bordado que el cliente todavía no ha visto. */
   await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
@@ -130,7 +123,8 @@ test("un bordado se aplica a todas las familias desde Revisa y cierra", async ({
   await letraYColorDelTexto(page);
 
   await page.getByTitle("Ver lo que llevas en el carrito").click();
-  await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
+  /* Falta definirlo: el único botón es «Personalizar el bordado (1 falta)». */
+  await carrito(page).getByTestId("personalizar-el-bordado").click();
   // Sub-pasos del estudio: «Listo» y «Siguiente» hasta el tamaño (ahí sale GENERAR).
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();

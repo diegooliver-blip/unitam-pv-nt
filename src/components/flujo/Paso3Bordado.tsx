@@ -8,7 +8,6 @@ import { useNivelAtras } from "@/lib/atras";
 import { useMarcarPaso, volverComoElNavegador } from "./navegacion";
 import { Modelado } from "./paso3/Modelado";
 import { Editor, TiraDeSubpasos, type SubpasoDelEstudio } from "./paso3/Editor";
-import { PastillaDigitalizaciones } from "./paso3/AvisoDigitalizacion";
 import { Celebracion } from "@/components/tela";
 
 /* Estructura: todas las opciones a la izquierda, la prenda grande a la
@@ -109,10 +108,7 @@ export function Paso3Bordado({
         {/* Auditoría UX #9: repetía «¿Dónde va el bordado?». Queda solo para
          * lectores de pantalla (y como ancla de las pruebas). */}
         <h2 className="sr-only">Personaliza el bordado</h2>
-        {/* LAS DIGITALIZACIONES DEL PEDIDO, SIEMPRE A LA VISTA (v40, 6-B): cuántas
-         * se cobran y cuánto suman, junto al interruptor del bordado. */}
         <div className="flex flex-wrap items-center gap-2">
-          {opciones.incluirLogo && <PastillaDigitalizaciones />}
           <label className="tela-chip cursor-pointer">
             <input
               type="checkbox"
@@ -127,9 +123,8 @@ export function Paso3Bordado({
 
       {!opciones.incluirLogo ? (
         <>
-          <p className="mt-6 px-5 py-10 text-center text-sm text-muted-foreground">
-            Sin bordado. El pedido pasa directo a revisión.
-          </p>
+          {/* Sólo se ve si se apaga el bordado AQUÍ: desde prendas, un pedido
+           * sin bordado ya pasa directo al cierre (Armar, regla 4 de FLUJO). */}
           <div className="mt-6 flex flex-wrap gap-3">
             <button
               type="button"
@@ -223,11 +218,9 @@ export function Paso3Bordado({
                 Elige al menos un logotipo o escribe un texto para continuar.
               </p>
             )}
-            {listos && (
+            {listos && subpaso === "tamano" && (
               <p className="mt-2 text-center text-xs text-muted-foreground">
-                {subpaso === "tamano"
-                  ? "Vas a ver la prenda ya bordada, vista por vista, antes de firmar."
-                  : "Termina este paso con «Siguiente»: GENERAR sale al ver el tamaño en la prenda."}
+                Vas a ver la prenda ya bordada, vista por vista, antes de firmar.
               </p>
             )}
           </div>

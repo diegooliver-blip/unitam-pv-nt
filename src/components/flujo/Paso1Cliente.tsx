@@ -1,14 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
-  AtSign,
-  BadgeCheck,
-  CalendarClock,
-  Check,
   ChevronDown,
   CreditCard,
   MapPin,
-  Phone,
   ReceiptText,
   Search,
   Store,
@@ -21,10 +16,10 @@ import { SUCURSALES } from "@/lib/datos-reales";
 import { tasaIvaDeSucursal } from "@/lib/erp/sucursales-del-erp";
 import { LISTAS, listaValida, type Lista } from "@/lib/precios";
 import { usePedido } from "@/lib/pedido-erp";
-import { correoValido, formatoTelefono, soloDigitos, telefonoCompleto } from "@/lib/sat";
 import { buscarClientesDelERP, type FilaCliente } from "@/server/clientes/directorio";
-import { buscarDemo, fichaDemo, type FichaCliente } from "@/lib/clientes-demo";
+import { buscarDemo, fichaDemo } from "@/lib/clientes-demo";
 import { MOTIVO_SIN_RFC } from "@/lib/rfc-de-cliente";
+import { leerContacto } from "@/lib/contacto-de-cliente";
 import { bridge, useClientesDelErp } from "@/lib/erp/bridge-cliente";
 import { encabezadoDesdeFicha } from "@/lib/erp/ficha-del-cliente";
 import type { ClienteDelErp } from "@/lib/erp/contrato-bridge";
@@ -38,42 +33,11 @@ import {
 import { ListasPorElemento } from "./ListasPorElemento";
 import { useNivelAtras } from "@/lib/atras";
 import { useMarcarPaso } from "./navegacion";
-import { SUCURSAL_DE_LISTAS, SUCURSALES_DEL_PILOTO } from "@/lib/erp/hardcodes";
+import { SUCURSAL_DE_LISTAS } from "@/lib/erp/hardcodes";
 import { listasDelCliente as leerListasDelCliente } from "@/server/erp/clientes";
-import { BitacoraDeListas, useAnotarCambioDeLista } from "@/components/BitacoraDeListas";
-
-/* v41 · El piloto solo ofrece sus sucursales (`hardcodes.ts`). */
-const SUCURSALES_OFRECIDAS = SUCURSALES.filter((s) => SUCURSALES_DEL_PILOTO.includes(s.clave));
 
 /** Una coincidencia como la pinta la pantalla, venga del ERP o del índice. */
 type Coincidencia = { nombre: string; clave: string; etiqueta: string | null; elegir: () => void };
-
-const CONTACTO_KEY = "unitam:contacto-clientes";
-
-type Contacto = { telefono?: string; correo?: string };
-
-/** El indice del ERP no trae telefono ni correo. Lo que si podemos es
- * recordar el contacto por tablet: la segunda vez que vuelve el mismo
- * cliente, ya viene lleno. */
-function leerContacto(nombre: string): Contacto {
-  try {
-    const raw = localStorage.getItem(CONTACTO_KEY);
-    return raw ? ((JSON.parse(raw) as Record<string, Contacto>)[nombre] ?? {}) : {};
-  } catch {
-    return {};
-  }
-}
-
-function guardarContacto(nombre: string, parche: Contacto): void {
-  try {
-    const raw = localStorage.getItem(CONTACTO_KEY);
-    const todos = raw ? (JSON.parse(raw) as Record<string, Contacto>) : {};
-    todos[nombre] = { ...todos[nombre], ...parche };
-    localStorage.setItem(CONTACTO_KEY, JSON.stringify(todos));
-  } catch {
-    /* sin persistencia: el contacto se pide otra vez */
-  }
-}
 
 /** El índice real (`indice.server.ts`) no trae lista de precios por cliente: solo
  * los expedientes de demo la tienen. Nunca se inventa una lista para los
@@ -85,10 +49,6 @@ function listaDe(nombre: string, prioridad: number | null): string | null {
   if (!l) return null;
   return listasDelCliente(prioridad).includes(listaValida(l)) ? l : null;
 }
-
-/** Los tres dominios que de verdad se teclean en el mostrador. No es un
- * catálogo: es el atajo que evita doce letras en un teclado de vidrio. */
-const DOMINIOS = ["@gmail.com", "@hotmail.com", "@outlook.com"] as const;
 
 /* PASO 1 · CLIENTE YA REGISTRADO · «El pedido se cose».
  *
@@ -115,15 +75,11 @@ export function Paso1Cliente({
   onClienteNuevo?: () => void;
 }) {
   const { encabezado: e, setEncabezado, entrega, setEntrega } = usePedido();
-  const anotarCambioDeLista = useAnotarCambioDeLista();
   /** Clave del cliente del ERP cuya ficha se espera (descarta respuestas viejas). */
   const fichaPedida = useRef<string | null>(null);
   const [sugerencias, setSugerencias] = useState<FilaCliente[]>([]);
   const [buscando, setBuscando] = useState(false);
   const [reconocido, setReconocido] = useState(() => e.registrado && e.cliente.trim().length > 1);
-  const [ficha, setFicha] = useState<FichaCliente | null>(() =>
-    e.registrado ? fichaDemo(e.cliente) : null,
-  );
   const [ajustes, setAjustes] = useState(false);
   const [abierto, setAbierto] = useState(false);
   /* El sub-paso visible. Volver con un cliente ya reconocido entra directo a
@@ -159,13 +115,9 @@ export function Paso1Cliente({
   })
     .filter((x) => !listasOfrecidas.includes(x.lista))
     .map((x) => ({ ...x, motivo: deErp?.motivos[x.lista] ?? x.motivo }));
-  const preferida = deErp?.preferida ?? null;
   const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
   const iva = tasaIvaDeSucursal(e.sucursal).tasa;
 
-  const telDigitos = soloDigitos(e.telefono);
-  const telOk = telefonoCompleto(e.telefono);
-  const correoOk = e.correo.trim() !== "" && correoValido(e.correo);
   /* «Más opciones» no se puede cerrar sin agente: el ERP rechaza un pedido
    * sin vendedor, y esconderlo aquí es perderlo en la caja. */
   const faltaAgente = e.agente.trim() === "";
@@ -268,7 +220,6 @@ export function Paso1Cliente({
   function elegirDelErp(c: ClienteDelErp) {
     const habilitadas = listasDelCliente(c.prioridad);
     const contacto = leerContacto(c.nombre);
-    setFicha(fichaDemo(c.nombre));
     setEncabezado({
       cliente: c.nombre,
       clienteClave: c.clave,
@@ -296,22 +247,9 @@ export function Paso1Cliente({
     });
   }
 
-  /* Cambiar de sucursal cambia lo que el ERP permite (PLATINO): se recalcula
-   * con la prioridad que ya trajo el cliente. */
-  function cambiarSucursal(sucursal: string) {
-    if (!e.listasHabilitadas) return setEncabezado({ sucursal });
-    const habilitadas = listasDelCliente(e.prioridad ?? null);
-    setEncabezado({
-      sucursal,
-      listasHabilitadas: habilitadas,
-      lista: listaInicialDelCliente(e.lista, habilitadas),
-    });
-  }
-
   function elegir(c: FilaCliente) {
     fichaPedida.current = null;
     const exp = fichaDemo(c[0]);
-    setFicha(exp);
     if (exp) {
       // Cliente ya identificado por UNITAM: su expediente llena el pedido
       // completo, incluida la dirección de envío.
@@ -369,7 +307,6 @@ export function Paso1Cliente({
 
   function limpiarCliente() {
     setReconocido(false);
-    setFicha(null);
     setEncabezado({
       cliente: "",
       rfc: "",
@@ -443,11 +380,6 @@ export function Paso1Cliente({
                * dice lo que hace falta para decidir: clave y lista. */}
               {mostrandoResultados && (
                 <ul className="grid gap-3 sm:grid-cols-2 min-[1600px]:grid-cols-3">
-                  {esUnico && (
-                    <li className="text-center text-sm font-semibold text-[var(--tela-azure)] sm:col-span-2">
-                      Una sola coincidencia: es tu respuesta
-                    </li>
-                  )}
                   {coincidencias.slice(0, 8).map((c, i) => {
                     const lista = c.etiqueta;
                     return (
@@ -546,10 +478,6 @@ export function Paso1Cliente({
                   <h2 className="font-[family-name:var(--tela-letra-pregunta)] text-2xl leading-tight font-semibold text-[var(--tela-tinta)]">
                     {e.cliente}
                   </h2>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--tela-azure-suave)] px-2.5 py-0.5 text-[13px] font-semibold text-[var(--tela-navy)]">
-                    <BadgeCheck className="size-3.5" strokeWidth={2.6} aria-hidden />
-                    Cliente UNITAM
-                  </span>
                   {e.tipoPersona && (
                     <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--tela-texto-2)]">
                       <UserRound className="size-3.5" aria-hidden />
@@ -617,32 +545,6 @@ export function Paso1Cliente({
                     <CreditCard className="size-3.5" aria-hidden />
                     {e.lista} · {e.condicionPago}
                   </span>
-                  {ficha && (
-                    <>
-                      <span className="inline-flex items-center gap-1.5 text-[var(--tela-texto-2)]">
-                        <CalendarClock className="size-3.5" aria-hidden />
-                        {ficha.pedidos} pedidos · último{" "}
-                        {new Date(ficha.ultimoPedido).toLocaleDateString("es-MX", {
-                          day: "2-digit",
-                          month: "short",
-                          year: "numeric",
-                        })}
-                      </span>
-                      <span className="ml-auto font-bold text-[var(--tela-tinta)] tabular-nums">
-                        Saldo{" "}
-                        {ficha.saldo.toLocaleString("es-MX", {
-                          style: "currency",
-                          currency: "MXN",
-                        })}{" "}
-                        de{" "}
-                        {ficha.limiteCredito.toLocaleString("es-MX", {
-                          style: "currency",
-                          currency: "MXN",
-                          maximumFractionDigits: 0,
-                        })}
-                      </span>
-                    </>
-                  )}
                 </div>
 
                 {/* LISTAS HABILITADAS POR ELEMENTO (Diego, 2026-10-14): se
@@ -668,91 +570,6 @@ export function Paso1Cliente({
                 </button>
               </div>
             )}
-
-            {/* ¿CÓMO LE AVISAMOS? — UNA pregunta con dos respuestas. El
-             * teléfono se agrupa al teclear y se palomea al décimo dígito; el
-             * correo se termina con un toque en el dominio. */}
-            <fieldset className="flex flex-col gap-3">
-              <legend className="mb-3 w-full text-center font-[family-name:var(--tela-letra-pregunta)] text-[clamp(1.6rem,1.1rem+1.4vw,2.2rem)] leading-tight font-semibold text-[var(--tela-tinta)]">
-                ¿Cómo le avisamos cuando esté listo?
-              </legend>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="block">
-                  <span className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-[var(--tela-tinta)]">
-                    <Phone className="size-4 text-[var(--tela-texto-2)]" aria-hidden />
-                    WhatsApp
-                    {telOk ? (
-                      <span className="pop-in inline-flex items-center gap-0.5 text-xs font-bold text-[var(--tela-azure)]">
-                        <Check className="size-3" strokeWidth={3.5} aria-hidden />
-                        listo
-                      </span>
-                    ) : (
-                      <span className="text-xs text-[var(--tela-texto-2)] tabular-nums">
-                        {telDigitos.length}/10 · opcional
-                      </span>
-                    )}
-                  </span>
-                  <input
-                    inputMode="numeric"
-                    autoComplete="tel-national"
-                    value={formatoTelefono(e.telefono)}
-                    onChange={(ev) => {
-                      const d = soloDigitos(ev.target.value);
-                      setEncabezado({ telefono: d });
-                      if (reconocido) guardarContacto(e.cliente, { telefono: d });
-                    }}
-                    placeholder="833 123 4567"
-                    className="tela-campo tabular-nums"
-                  />
-                </label>
-                <label className="block">
-                  <span className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-[var(--tela-tinta)]">
-                    <AtSign className="size-4 text-[var(--tela-texto-2)]" aria-hidden />
-                    Correo
-                    {correoOk ? (
-                      <span className="pop-in inline-flex items-center gap-0.5 text-xs font-bold text-[var(--tela-azure)]">
-                        <Check className="size-3" strokeWidth={3.5} aria-hidden />
-                        listo
-                      </span>
-                    ) : (
-                      <span className="text-xs text-[var(--tela-texto-2)]">opcional</span>
-                    )}
-                  </span>
-                  <input
-                    type="email"
-                    inputMode="email"
-                    autoComplete="email"
-                    value={e.correo}
-                    onChange={(ev) => {
-                      setEncabezado({ correo: ev.target.value });
-                      if (reconocido) guardarContacto(e.cliente, { correo: ev.target.value });
-                    }}
-                    placeholder="para enviarle el pedido"
-                    className="tela-campo text-lg"
-                  />
-                  {/* El atajo del dominio: aparece en cuanto hay algo escrito y
-                   * todavía no hay arroba, y se va solo al elegirlo. */}
-                  {e.correo.length > 1 && !e.correo.includes("@") && (
-                    <span className="flex flex-wrap gap-1.5 pt-2">
-                      {DOMINIOS.map((d) => (
-                        <button
-                          key={d}
-                          type="button"
-                          onClick={() => {
-                            const v = e.correo + d;
-                            setEncabezado({ correo: v });
-                            if (reconocido) guardarContacto(e.cliente, { correo: v });
-                          }}
-                          className="tela-chip text-sm"
-                        >
-                          {d}
-                        </button>
-                      ))}
-                    </span>
-                  )}
-                </label>
-              </div>
-            </fieldset>
 
             {/* MÁS OPCIONES · lo que la tablet ya sabe. Plegado; mientras falte
              * quién atiende se abre solo y no se puede cerrar. */}
@@ -808,91 +625,7 @@ export function Paso1Cliente({
                       aria-label="Quién atiende"
                       className="tela-campo min-h-14 text-base"
                     />
-                    {faltaAgente && (
-                      <span className="mt-1 block text-xs font-semibold text-[var(--color-estimado-text)]">
-                        Sin esto el pedido no se puede levantar: el sistema no acepta un pedido sin
-                        vendedor.
-                      </span>
-                    )}
                   </label>
-                  {/* Sin agente solo se pide el agente: sucursal y lista
-                   * siguen plegadas hasta que alguien las pida. */}
-                  {ajustes && (
-                    <>
-                      <label className="block">
-                        <span className="mb-1 block text-xs font-semibold text-[var(--tela-texto-2)]">
-                          Sucursal de esta tablet
-                        </span>
-                        <select
-                          value={e.sucursal}
-                          onChange={(ev) => cambiarSucursal(ev.target.value)}
-                          aria-label="Cambiar sucursal"
-                          className="tela-campo min-h-14 text-base"
-                        >
-                          {SUCURSALES_OFRECIDAS.map((sx) => (
-                            <option key={sx.clave} value={sx.clave}>
-                              {sx.clave} · serie {sx.serie}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <div className="sm:col-span-2">
-                        <span className="mb-1 block text-xs font-semibold text-[var(--tela-texto-2)]">
-                          Lista de precios
-                        </span>
-                        {/* v44 · Las listas de ESTE cliente, del SQL, como chips;
-                         * la preferida marcada. Con una sola ya está aplicada. */}
-                        <div className="flex flex-wrap gap-1.5" data-testid="listas-del-cliente">
-                          {listasOfrecidas.map((l) => (
-                            <button
-                              key={l}
-                              type="button"
-                              onClick={() =>
-                                setEncabezado({
-                                  lista: l,
-                                  ...anotarCambioDeLista({
-                                    alcance: "pedido",
-                                    anterior: e.lista,
-                                    nueva: l,
-                                  }),
-                                })
-                              }
-                              aria-pressed={e.lista === l}
-                              disabled={listasOfrecidas.length === 1}
-                              className="tela-chip text-sm"
-                            >
-                              {l}
-                              {preferida === l && (
-                                <span className="ml-1.5 text-[11px] font-semibold text-[var(--tela-texto-2)]">
-                                  · preferida
-                                </span>
-                              )}
-                            </button>
-                          ))}
-                        </div>
-                        <p className="mt-1 text-xs text-[var(--tela-texto-2)]">
-                          {listasOfrecidas.length === 1
-                            ? "La única que el ERP le permite a este cliente."
-                            : `${listasOfrecidas.length} listas habilitadas para este cliente${deErp ? " · del ERP" : ""}.`}
-                        </p>
-                        <BitacoraDeListas />
-                        {listasOcultas.length > 0 && (
-                          <details className="mt-1.5 text-xs text-[var(--tela-texto-2)]">
-                            <summary className="cursor-pointer">
-                              Otras listas ({listasOcultas.length})
-                            </summary>
-                            <ul className="mt-1 space-y-0.5" data-testid="listas-ocultas">
-                              {listasOcultas.map((x) => (
-                                <li key={x.lista}>
-                                  <span className="font-semibold">{x.lista}</span> · {x.motivo}
-                                </li>
-                              ))}
-                            </ul>
-                          </details>
-                        )}
-                      </div>
-                    </>
-                  )}
                 </div>
               )}
             </div>
@@ -902,9 +635,6 @@ export function Paso1Cliente({
                 {reconocido ? "Sí, son sus datos · Elegir prendas" : "Elegir prendas"}
                 <ArrowRight className="size-5" strokeWidth={2.5} aria-hidden />
               </button>
-              <p className="text-center text-xs text-[var(--tela-texto-2)]">
-                Con el nombre basta para seguir: el WhatsApp se puede completar después.
-              </p>
             </div>
           </div>
         )}

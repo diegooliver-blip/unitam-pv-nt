@@ -1,6 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft,
   ArrowRight,
   Check,
   Image as IconoImagen,
@@ -23,7 +22,6 @@ import {
 import { useEspaldaDeLaPrenda } from "@/lib/erp/posiciones-por-prenda";
 import { useLogotiposDelCliente } from "@/lib/erp/bridge-cliente";
 import { logoDelPedidoDe, yaOcupada } from "@/lib/erp/restricciones-posiciones";
-import { avisoDeLogoExistente, ordenarLogosDelCliente } from "@/lib/restricciones-logotipo";
 import { ladoMayorCm as maxCmDeLaMedida } from "@/lib/erp/posiciones-del-erp";
 import { OrigenDelErp } from "@/components/AvisoDelErp";
 import {
@@ -199,10 +197,6 @@ export function Editor({
   /* LOS LOGOTIPOS DEL CLIENTE EN EL ERP (spu_pvCatLogotipos_Grd): se ofrecen
    * primero en «¿Qué va?» y deciden tipo / 3D / giro de los SP de abajo. */
   const logosDelCliente = useLogotiposDelCliente(encabezado.cliente || null).r?.datos ?? null;
-  const logosOrdenados = useMemo(
-    () => (logosDelCliente ? ordenarLogosDelCliente(logosDelCliente) : []),
-    [logosDelCliente],
-  );
   /* EL LOGO REAL DEL PEDIDO PARA LOS SP (restricciones-posiciones.ts): la
    * elección que ya lleva logotipo, o la primera; su técnica, y si es un logo
    * del cliente en el ERP, su tipo, su «3D» y su giro. Sin elección, el
@@ -1765,7 +1759,7 @@ export function Editor({
               {(paso === 3 || (contestado3 && paso !== 4)) && (
                 <Bloque
                   n={3}
-                  titulo={`¿Qué va en ${pos.nombre.toLowerCase()}?`}
+                  titulo="¿Qué logotipo lleva?"
                   corto="Qué va"
                   ayuda="Un logotipo —del catálogo o el que traiga el cliente— o un texto bordado."
                   abierto={paso === 3}
@@ -1804,54 +1798,6 @@ export function Editor({
                       </button>
                     ))}
                   </div>
-                  {/* LOS LOGOTIPOS DEL CLIENTE EN EL ERP, PRIMERO. Ninguno se
-                   * elige solo: tocar uno ES el tap «elegir logo/texto». Su
-                   * estatus es un dato, no un candado (el grid del NT solo excluye
-                   * los cancelados: restricciones-logotipo.ts). */}
-                  {el.modo === "imagen" && !el.logo && logosOrdenados.length > 0 && (
-                    <div className="mt-3" data-testid="logos-del-cliente-erp">
-                      <p className="mb-1.5 text-[13px] font-semibold text-muted-foreground">
-                        Logotipos del cliente
-                      </p>
-                      <ul className="grid gap-1.5">
-                        {logosOrdenados.map((l) => {
-                          const dato = avisoDeLogoExistente(l);
-                          return (
-                            <li key={l.clave}>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setEleccion(partida.id, renglon.sku, enfocada, {
-                                    logo: l.clave.trim(),
-                                    logoNombre: l.descripcion.trim(),
-                                    arteDelCliente: false,
-                                  })
-                                }
-                                data-testid="logo-del-cliente-erp"
-                                data-clave={l.clave.trim()}
-                                className="press flex w-full min-h-11 items-center gap-2 rounded-xl border border-border bg-card px-3 py-2 text-left"
-                              >
-                                <span className="font-mono text-[11px] font-bold tabular-nums text-primary">
-                                  {l.clave.trim()}
-                                </span>
-                                <span className="min-w-0 flex-1 truncate text-xs font-semibold text-foreground">
-                                  {l.descripcion.trim()}
-                                </span>
-                                <span className="text-[11px] text-muted-foreground">
-                                  {l.descripcionTamano.trim()}
-                                </span>
-                                {dato && (
-                                  <span className="text-[11px] font-semibold text-warning-foreground">
-                                    {dato}
-                                  </span>
-                                )}
-                              </button>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </div>
-                  )}
                   <div className="mt-3">
                     {el.modo === "imagen" ? (
                       <Logo
@@ -2114,18 +2060,6 @@ export function Editor({
                * no uno de los 6 toques: elegir el logotipo ya fue su toque. */}
               {paso === 3 && (
                 <div className="estudio-subpasos__acciones" data-testid="acciones-logotipo">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAMano(null);
-                      setSeccion("donde");
-                    }}
-                    data-variante="suave"
-                    className="tela-boton-hilo"
-                  >
-                    <ArrowLeft className="size-4" />
-                    Dónde va
-                  </button>
                   {/* Se esconde mientras el resultado o Hilos están a la vista:
                    * ahí el único botón de avanzar es el suyo (Diego 2026-10-07). */}
                   {!logoConBotonPropio && (
@@ -2136,7 +2070,7 @@ export function Editor({
                       data-testid="siguiente-al-tamano"
                       className="tela-boton-hilo flex-1"
                     >
-                      Siguiente: tamaño en la prenda
+                      Siguiente: dónde va
                       <ArrowRight className="flecha size-5" strokeWidth={2.5} />
                     </button>
                   )}

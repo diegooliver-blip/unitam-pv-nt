@@ -124,7 +124,7 @@ test("los tres atrás regresan exactamente un nivel por el camino de Diego", asy
   await page.getByText("Este pedido lleva bordado").click();
   await esperarPaso(page, "4");
   await page.getByRole("button", { name: /Revisar y cerrar/i }).click();
-  await esperarPaso(page, "5");
+  await esperarPaso(page, "5.1");
   await capturar(page, "06-cierre");
 
   /* Dentro del cierre: un sub-paso adelante y atrás regresa al sub-paso, no
@@ -135,7 +135,7 @@ test("los tres atrás regresan exactamente un nivel por el camino de Diego", asy
     await expect(levantar).toHaveAttribute("aria-current", "step");
     await botonAtras(page).click();
     await expect(levantar).not.toHaveAttribute("aria-current", "step");
-    await esperarPaso(page, "5");
+    await esperarPaso(page, "5.1");
   }
 
   /* 5 sin bordado → atrás → 3 (catálogo), no al estudio ni al cliente. */

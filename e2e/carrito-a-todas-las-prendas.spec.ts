@@ -4,7 +4,9 @@ import {
   alCarrito,
   marcarDesdeElCarrito,
   pasarPrendas,
-  letraYColorDelTexto, alTamanoEnLaPrenda } from "./entrar";
+  letraYColorDelTexto,
+  alTamanoEnLaPrenda,
+} from "./entrar";
 
 /* EL CAMINO QUE REPORTÓ EL USUARIO, TAL CUAL.
  *
@@ -57,6 +59,10 @@ test("carrito → estudio sin preguntar prendas → las otras se marcan en el ca
   await expect(
     carrito(page).getByRole("radio", { name: "Lleva bordado", checked: true }),
   ).toHaveCount(PEDIDO.length);
+  /* UN solo botón (Diego, 2026-10-15): con marcadas sin definir «Pagar ahora»
+   * no aparece; el bordado se copia a todas con el de todas las familias. */
+  await expect(carrito(page).getByRole("button", { name: "Pagar ahora" })).toHaveCount(0);
+  await carrito(page).getByTestId("aplicar-a-todas-las-familias").click();
   await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
   await expect(page.getByRole("heading", { name: "Revisa tu bordado y cierra" })).toBeVisible();
 

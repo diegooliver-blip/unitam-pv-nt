@@ -64,6 +64,10 @@ test("quitar el arte lo quita de las dos prendas y no vuelve al pagar", async ({
   await page.getByTitle("Ver lo que llevas en el carrito").click();
   await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(1).click();
   await expect(carrito(page)).toBeVisible();
+  /* UN solo botón (Diego, 2026-10-15): con marcadas sin definir «Pagar ahora»
+   * no aparece; el bordado se copia a todas con el de todas las familias. */
+  await expect(carrito(page).getByRole("button", { name: "Pagar ahora" })).toHaveCount(0);
+  await carrito(page).getByTestId("aplicar-a-todas-las-familias").click();
   await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
   await expect(page.getByRole("heading", { name: "Revisa tu bordado y cierra" })).toBeVisible();
   await expect(page.getByTestId("muestras-en-tela")).toHaveCount(2);

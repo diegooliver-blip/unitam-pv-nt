@@ -70,7 +70,13 @@ test("el logotipo elegido en 4.1 sigue sin posición al volver al estudio", asyn
   /* Pagar no llega al cierre: regresa al estudio, porque el bordado sigue
    * pendiente. El bloqueo del cierre («Falta elegir dónde va el logotipo…,
    * 4.2 Dónde va») lo prueba evals/datos/reglas-logo-sin-posicion.ts. */
-  await hoja.getByRole("button", { name: "Pagar ahora" }).click();
+  /* UN solo botón (2026-10-15): con el bordado pendiente es «Personalizar el
+   * bordado», y si el pendiente no cuenta como «falta definir», «Pagar ahora». */
+  await hoja
+    .getByTestId("personalizar-el-bordado")
+    .or(hoja.getByRole("button", { name: "Pagar ahora" }))
+    .first()
+    .click();
   await expect(tira(page)).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("heading", { name: /revisa tu bordado y cierra/i })).toHaveCount(0);
 });
