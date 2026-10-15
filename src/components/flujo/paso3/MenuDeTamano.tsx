@@ -11,7 +11,7 @@
  * (los del ERP, con cm y precio), técnica, precio por pieza y la nota del
  * taller plegada. Con varias prendas sólo se abre la seleccionada.
  *
- * CÓMO SE ENCHUFA EN `Editor.tsx` (no se toca aquí; otro trabajo lo reordena):
+ * CÓMO SE ENCHUFA EN `Editor.tsx` (ya enchufado ahí, sub-paso 4.3):
  * reemplaza el `<Bloque n={4} …>` del panel «¿Así está bien el tamaño?»
  * (~líneas 2124-2410 al 2026-10-15). La barra de tallas (~1101-1140) ya se
  * quitó en ese reordenamiento.
@@ -195,6 +195,31 @@ export function MenuDeTamano({
             {medidaEnTextoDelTamano(el, pos)}
           </span>
         </div>
+        {/* «VER EN TALLA» (Diego, 2026-10-15): ya no es un recuadro aparte.
+         * La talla decide el tope de la posición; con una fila de varias
+         * tallas se elige cuál se ve en la prenda. No cambia ninguna elección. */}
+        {fila.skus.length > 1 && (
+          <div
+            className="menu-tam__tallas"
+            role="radiogroup"
+            aria-label="Talla que se ve"
+            data-testid="talla-que-se-ve"
+          >
+            <span className="menu-tam__num">Ver en talla</span>
+            {fila.skus.map((sku, i) => (
+              <button
+                key={sku}
+                type="button"
+                role="radio"
+                aria-checked={seleccion?.sku === sku}
+                className="menu-tam__talla"
+                onClick={() => onSeleccion({ partidaId: fila.partidaId, clave: fila.clave, sku })}
+              >
+                {fila.tallas[i]}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="menu-tam__segmentos">
           {opcionesTamanoDe(el.tipo).map((t) => {
             const pp = precioPorPieza(el.tipo, t.valor, lista);
