@@ -1,5 +1,6 @@
 import { useImagenesDelPedido } from "./imagenes-del-pedido";
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { usePedido } from "@/lib/pedido-erp";
 import {
   altasDeLasPartidas,
@@ -67,36 +68,41 @@ export function PlanAlPuntoDeVenta() {
       >
         Simular envío al punto de venta
       </button>
-      {abierto && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Lo que se enviará al punto de venta (simulado)"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4"
-          onClick={() => setAbierto(false)}
-        >
+      {/* EN EL BODY (portal): dentro de la columna del total (sticky, z-index 7)
+       * el modal quedaba atrapado en su contexto de apilado y el encabezado de
+       * la app le tapaba «Cerrar» (iPad y 1920). */}
+      {abierto &&
+        createPortal(
           <div
-            className="flex max-h-[85dvh] w-full max-w-2xl flex-col rounded-2xl bg-card shadow-xl"
-            onClick={(ev) => ev.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Lo que se enviará al punto de venta (simulado)"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4"
+            onClick={() => setAbierto(false)}
           >
-            <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
-              <h2 className="font-display text-base font-semibold text-foreground">
-                Lo que se enviará al punto de venta (simulado)
-              </h2>
-              <button
-                type="button"
-                onClick={() => setAbierto(false)}
-                className="touch rounded-lg px-3 text-sm font-bold text-primary"
-              >
-                Cerrar
-              </button>
+            <div
+              className="flex max-h-[85dvh] w-full max-w-2xl flex-col rounded-2xl bg-card shadow-xl"
+              onClick={(ev) => ev.stopPropagation()}
+            >
+              <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
+                <h2 className="font-display text-base font-semibold text-foreground">
+                  Lo que se enviará al punto de venta (simulado)
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setAbierto(false)}
+                  className="touch rounded-lg px-3 text-sm font-bold text-primary"
+                >
+                  Cerrar
+                </button>
+              </div>
+              <div className="overflow-y-auto overscroll-contain px-4 py-3">
+                <PlanDelPedido />
+              </div>
             </div>
-            <div className="overflow-y-auto overscroll-contain px-4 py-3">
-              <PlanDelPedido />
-            </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

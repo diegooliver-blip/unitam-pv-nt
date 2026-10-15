@@ -1,4 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { build } from "esbuild";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { abrirTalla, clienteNuevo, letraYColorDelTexto } from "./entrar";
 
 /* v39 · CADA POSICIÓN SE APLICA, Y SE VE.
@@ -14,6 +17,41 @@ import { abrirTalla, clienteNuevo, letraYColorDelTexto } from "./entrar";
  *   · la prenda la enseña: cambia a la vista que le toca y la marca está ahí,
  *   · el pedido la guardó (el borrador lleva su clave en las elecciones).
  * Y al final, apagar una la quita del pedido y de la prenda. */
+
+/** Las posiciones del ERP de una parte de la prenda, de `mapa-de-posiciones.ts`
+ *  (que sale de `pvuPosicionPrenda` y su `num_usos`). Se empaqueta con esbuild
+ *  como en `v36-integracion-ajuste-en-el-pedido`: la cadena arrastra los JSON de
+ *  `datos-reales/` y el cargador de Playwright pide atributos para JSON. */
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+type DelErp = { clave: string; descripcion: string; usos: number | null };
+async function posicionesDelErp(sku: string, parte: string): Promise<DelErp[]> {
+  const b = await build({
+    stdin: {
+      contents: `
+import { posicionesDelMapa } from "@/lib/mapa-de-posiciones";
+import { modeloBase } from "@/lib/edicion-pedido";
+export function de(sku, parte) {
+  const m = posicionesDelMapa(sku).length ? posicionesDelMapa(sku) : posicionesDelMapa(modeloBase(sku));
+  const f = m.find((x) => x.nombre === parte);
+  return f ? [...f.especificas, ...(f.grupos ?? []).flatMap((g) => g.especificas)] : [];
+}`,
+      resolveDir: RAIZ,
+      loader: "ts",
+    },
+    bundle: true,
+    write: false,
+    format: "iife",
+    globalName: "MAPA",
+    platform: "node",
+    target: "es2022",
+    alias: { "@": path.join(RAIZ, "src") },
+    logLevel: "silent",
+  });
+  const mod = new Function(`${b.outputFiles[0]!.text}; return MAPA;`)() as {
+    de: (s: string, p: string) => DelErp[];
+  };
+  return mod.de(sku, parte);
+}
 
 test.beforeEach(() => {
   test.slow();
@@ -133,7 +171,7 @@ test("el cuello acerca la prenda y señala dónde va el bordado", async ({ page 
   await expect(lente).not.toHaveAttribute("data-acercada", "si");
 });
 
-test("«+posiciones» enseña las tres posiciones exactas más usadas del ERP y se elige una", async ({
+test("«Dónde va» enseña, por parte, sus posiciones exactas más usadas del ERP y se elige una", async ({
   page,
 }) => {
   await clienteNuevo(page, "CLIENTE POSICION EXACTA");
@@ -141,36 +179,77 @@ test("«+posiciones» enseña las tres posiciones exactas más usadas del ERP y 
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("1");
   await page.getByRole("button", { name: "Bordar", exact: true }).click();
-  await alDondeVa(page);
+  /* LOGOTIPO PRIMERO (Diego, 2026-10-15): 4.1 Logotipo, luego 4.2 «Dónde va».
+   * Un LOGOTIPO de la base, no un texto: con texto cada parte sólo enseña sus
+   * posiciones de TEXTO y no hay top-5 que comparar. */
+  await page.getByTestId("ver-indice").click();
+  await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
+  await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });
+  const siguiente = page.getByTestId("siguiente-al-tamano");
+  const seguir = page.getByTestId("resultado-seguir");
+  const hilos = page.getByTestId("hilos-continuar");
+  await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
+  if (await seguir.isVisible()) await seguir.click();
+  if (await hilos.isVisible()) {
+    await expect(hilos).toBeEnabled({ timeout: 15_000 });
+    await hilos.click();
+  } else await siguiente.click();
+  await expect(page.getByTestId("continuar-posiciones")).toBeVisible();
 
-  /* El cuello izquierdo de la polo es la región 524/533 del ERP: sus
-   * posiciones exactas son 07-MY, 03-2U y 03-B3 (pvuPosicionPrenda). */
-  /* «+posiciones» solo aparece en la parte encendida (auditoría UX #9). */
-  await page.getByTestId("parte-Cuello-izquierdo").click();
-  await page.getByTestId("mas-posiciones-Cuello-izquierdo").click();
-  const opciones = page.getByTestId("posicion-especifica");
-  await expect(opciones).toHaveCount(3);
-  await expect(opciones.first()).toContainText("La más usada");
-  await expect(opciones.nth(1)).toContainText(/pico del cuello/i);
+  /* Lo que el ERP dice de esta prenda (`mapa-de-posiciones.ts`, que sale de
+   * `pvuPosicionPrenda` y su `num_usos`): las claves de cada parte y sus usos. */
+  const sku = await page.evaluate(() => {
+    const b = JSON.parse(localStorage.getItem("unitam:borrador") ?? "null") as {
+      partidas: { renglones: { sku: string }[] }[];
+    } | null;
+    return b?.partidas[0]?.renglones[0]?.sku ?? "";
+  });
+  const lista = await posicionesDelErp(sku, "Pecho izquierdo");
+  expect(lista.length, `el ERP no trae «Pecho izquierdo» para ${sku}`).toBeGreaterThan(5);
+  const delErp = new Map<string, { usos: number; descripcion: string }>();
+  for (const x of lista) delErp.set(x.clave, { usos: x.usos ?? 0, descripcion: x.descripcion });
 
-  /* Elegir otra exacta mueve la parte a ESA posición. */
-  await opciones.nth(1).click();
-  await expect(opciones.nth(1)).toHaveAttribute("aria-checked", "true");
-  const sw = page.getByTestId("parte-Cuello-izquierdo");
-  await expect(sw).toHaveAttribute("aria-checked", "true");
-  await expect(sw).toContainText(/pico del cuello/i);
-  await expect.poll(() => clavesEnElPedido(page)).toEqual(["08032U"]);
+  /* La parte enseña a lo más 5, todas del ERP, de logotipo (sin «TEXTO»), y
+   * ordenadas por uso. */
+  const top = page.getByTestId("top-posiciones-Pecho-izquierdo").getByTestId("posicion-top");
+  await expect(top.first()).toBeVisible();
+  const clavesTop = await top.evaluateAll((bs) => bs.map((b) => b.getAttribute("data-clave")!));
+  expect(clavesTop.length).toBeGreaterThan(0);
+  expect(clavesTop.length).toBeLessThanOrEqual(5);
+  for (const k of clavesTop) {
+    expect(delErp.has(k), `${k} no es posición del ERP para el pecho izquierdo`).toBe(true);
+    expect(delErp.get(k)!.descripcion.toUpperCase()).not.toContain("TEXTO");
+  }
+  const usosTop = clavesTop.map((k) => delErp.get(k)!.usos);
+  expect(usosTop).toEqual([...usosTop].sort((a, b) => b - a));
+  /* La primera es la más usada de la región (la que el ERP propone). */
+  expect(top.first()).toContainText(delErp.get(clavesTop[0]!)!.descripcion);
 
-  /* Cambiar a otra exacta muda la elección; no deja dos. */
-  await opciones.nth(2).click();
-  await expect.poll(() => clavesEnElPedido(page)).toEqual(["0803B3"]);
+  /* «Más posiciones… (N)» despliega el resto: las 5 de arriba más N, todas del
+   * ERP, y ninguna de las de abajo se usa más que la última del top. */
+  const mas = page.getByTestId("mas-posiciones-Pecho-izquierdo");
+  await expect(mas).toBeVisible();
+  const n = Number((await mas.innerText()).match(/\((\d+)\)/)?.[1]);
+  expect(n).toBeGreaterThan(0);
+  await mas.click();
+  await expect(mas).toHaveAttribute("aria-expanded", "true");
+  const todas = page.getByTestId("posicion-especifica");
+  await expect(todas).toHaveCount(clavesTop.length + n);
+  const clavesTodas = await todas.evaluateAll((bs) => bs.map((b) => b.getAttribute("data-clave")!));
+  for (const k of clavesTop) expect(clavesTodas).toContain(k);
+  const minTop = Math.min(...usosTop);
+  for (const k of clavesTodas) {
+    expect(delErp.has(k), `${k} no es posición del ERP para el pecho izquierdo`).toBe(true);
+    if (!clavesTop.includes(k)) expect(delErp.get(k)!.usos).toBeLessThanOrEqual(minTop);
+  }
 
-  /* «¿Qué va?» es otra sección: la lista se va y vuelve con «Posiciones». */
-  await page.getByTestId("continuar-posiciones").click();
-  await expect(page.getByTestId("tira-de-posiciones")).toBeVisible();
-  await expect(page.getByTestId("paso-2")).toHaveCount(0);
-  await expect(page.getByTestId("paso-3")).toContainText("¿Qué va en cuello izquierdo?");
-  await page.getByTestId("volver-posiciones").click();
-  await expect(page.getByTestId("paso-2")).toBeVisible();
-  await expect(page.getByTestId("paso-3")).toHaveCount(0);
+  /* Elegir una de las desplegadas (no la más usada) la deja asignada con su
+   * clave real del ERP, y sólo ésa. */
+  const elegida = clavesTodas.find((k) => !clavesTop.includes(k))!;
+  const opcion = todas.and(page.locator(`[data-clave="${elegida}"]`));
+  await opcion.click();
+  await expect(opcion).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("parte-Pecho-izquierdo")).toHaveAttribute("aria-checked", "true");
+  await expect.poll(() => clavesEnElPedido(page)).toEqual([elegida]);
+  await expect(page.getByTestId("continuar-posiciones")).toBeEnabled();
 });
