@@ -43,11 +43,13 @@ test("paso 3: hasta 3 logotipos distintos, cada uno en su posición y editable",
 
   /* Logo 1 en el pecho izquierdo. */
   await subir(page, "#c0392b", "logo-1.png");
-  const lista = page.getByTestId("logotipos-del-pedido");
-  const items = page.getByTestId("logotipo-del-pedido");
-  await expect(items).toHaveCount(1);
+  /* Sin el apartado «Logotipos de este pedido» (Diego, 2026-10-15 tarde): la
+   * cuenta la lleva «Agregar otro logotipo · Logo N de 3». */
+  const lista = page.getByTestId("otro-logotipo");
   const agregar = page.getByTestId("agregar-otro-logotipo");
   await expect(agregar).toContainText("Logo 2 de 3");
+  await expect(page.getByTestId("logotipos-del-pedido")).toHaveCount(0);
+  await expect(page.getByText("Descripción del logotipo")).toHaveCount(0);
   await page.screenshot({ path: `${CAPTURAS}/1-un-logotipo.png` });
 
   /* «Agregar otro logotipo» → espalda (libre) → logo 2. */
@@ -61,36 +63,16 @@ test("paso 3: hasta 3 logotipos distintos, cada uno en su posición y editable",
   await selector.locator('[data-testid="posicion-para-logotipo"][data-nombre="Espalda"]').click();
   await expect(selector).toHaveCount(0);
   await subir(page, "#1f4fbf", "logo-2.png");
-
-  await expect(items).toHaveCount(2);
-  await expect(items.nth(0).getByTestId("posiciones-del-logotipo")).toContainText(
-    "Pecho izquierdo",
-  );
-  await expect(items.nth(1).getByTestId("posiciones-del-logotipo")).toContainText("Espalda");
-  await expect(items.nth(1)).toHaveAttribute("data-enfocado", "si");
+  await expect(agregar).toContainText("Logo 3 de 3");
   await page.screenshot({ path: `${CAPTURAS}/3-dos-logotipos.png` });
 
-  /* Editar el 1 lo enfoca; cambiar su imagen no toca el 2. */
-  await items.nth(0).getByTestId("editar-logotipo").click();
-  await expect(items.nth(0)).toHaveAttribute("data-enfocado", "si");
-  const bordar = page.getByTestId("elegir-imagen-bordar");
-  if ((await bordar.count()) > 0 && (await bordar.getAttribute("aria-disabled")) !== "true") {
-    await bordar.click();
-    await expect(bordar).toHaveAttribute("aria-checked", "true");
-  }
-  await expect(items).toHaveCount(2);
-  await expect(items.nth(1).getByTestId("posiciones-del-logotipo")).toContainText("Espalda");
-
   /* El 3.º en una manga; el 4.º ya no se ofrece. */
-  await expect(agregar).toContainText("Logo 3 de 3");
   await agregar.click();
   await selector
     .locator('[data-testid="posicion-para-logotipo"][data-nombre^="Manga"][data-ocupada="no"]')
     .first()
     .click();
   await subir(page, "#1e8449", "logo-3.png");
-  await expect(items).toHaveCount(3);
-  await expect(items.nth(2).getByTestId("posiciones-del-logotipo")).toContainText("Manga");
   await expect(agregar).toHaveCount(0);
   await expect(lista.getByTestId("tope-de-logotipos")).toBeVisible();
   await page.screenshot({ path: `${CAPTURAS}/4-tres-logotipos.png`, fullPage: true });
