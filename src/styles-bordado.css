@@ -1831,6 +1831,50 @@
     font-size: 14px;
     text-align: left;
   }
+
+  /* PRENDA Y MENÚ JUNTOS, SIN HUECO (Diego, 2026-10-15 noche). La prenda 2:3
+   * se mide por el ALTO (--alto-prenda), así que su columna mide justo lo que
+   * ella más la tira de vistas; el menú va pegado a la derecha y el par se
+   * centra. Antes la columna era 1.2fr y la prenda, tope de alto, dejaba
+   * ~375 px vacíos a 1920. La caja sigue siendo 2:3: las coordenadas del
+   * bordado (% de la franja 3:4, commit 92edad8) no se mueven. */
+  .estudio-editor[data-subpaso="tamano"] {
+    grid-template-columns:
+      calc(var(--alto-prenda, 56vh) * 2 / 3 + 72px)
+      minmax(340px, 780px);
+    justify-content: center;
+  }
+  /* Las vistas van en columna a la izquierda de la prenda, no debajo: debajo
+   * quedaban cortadas por la barra de «Generar». */
+  .estudio-editor[data-subpaso="tamano"] > .estudio-prenda-grande {
+    display: grid;
+    grid-template-columns: 60px minmax(0, 1fr);
+    column-gap: 12px;
+    align-items: start;
+  }
+  .estudio-editor[data-subpaso="tamano"] > .estudio-prenda-grande > [data-testid="prenda-activa"] {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .estudio-editor[data-subpaso="tamano"]
+    > .estudio-prenda-grande
+    > [data-testid="vistas-de-la-prenda"] {
+    grid-column: 1;
+    grid-row: 1;
+    flex-direction: column;
+    margin-top: 0;
+  }
+  .estudio-editor[data-subpaso="tamano"] > .estudio-prenda-grande > p {
+    grid-column: 2;
+  }
+  /* El menú termina arriba de la barra de «Generar»: lo que no cabe se
+   * desplaza DENTRO del menú (nota del taller, Fast), nunca detrás de la barra.
+   * Deja ~56 px para el «← Logotipo» que va debajo. */
+  .estudio-editor[data-subpaso="tamano"] > .estudio-entrevista > [data-testid="paso-4"] {
+    max-height: calc(var(--alto-prenda, 56vh) - 56px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
 }
 
 .tamano-panel {
