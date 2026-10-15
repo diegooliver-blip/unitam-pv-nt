@@ -743,6 +743,11 @@ export function Logo({
     if (vistaHD.aceptada && hd.png) {
       const anterior = el.logoNombre;
       const nueva = hd.png;
+      /* La HD es el MISMO logotipo ya trabajado, no arte nuevo del cliente:
+       * sin anotarla, `arteSrc` cambiaba y `trabajarLaFoto` corría el
+       * pipeline OTRA VEZ sobre el PNG ×4 (la «segunda verificación», lenta),
+       * y su nuevo recorte relanzaba la HD: un bucle en reposo (2026-10-15). */
+      saludados.current.add(nueva);
       onAjusteDelBordado({ logoNombre: nueva, arte });
       /* «APLICAR A TODAS»: las demás posiciones y prendas que llevan el MISMO
        * arte anterior (misma huella: el mismo dataURL) pasan a la HD. Otro
@@ -764,6 +769,7 @@ export function Logo({
     onAjusteDelBordado,
     quitarArteDelPedido,
     setEleccionDelArte,
+    saludados,
   ]);
   /** La vista del camino automático: la estación y, al terminar, el resultado. */
   const vistaAutomatica = marcando ? (

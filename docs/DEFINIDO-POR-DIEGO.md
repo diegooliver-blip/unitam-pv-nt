@@ -847,3 +847,12 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
      `cierre/DatosDelAltaEnElCierre.tsx`, `cierre/TelasDeMuestra.tsx`). La descripción por
      omisión (nombre del cliente en mayúsculas) se sigue guardando en `Eleccion.descripcion` sin
      recuadro (`Editor.tsx`). «Agregar otro logotipo · Logo N de 3» se queda en 4.1, solo.
+
+- **2026-10-15 · La imagen se edita una sola vez** (orden de Diego: «NO CORRER LA DOBLE
+  VERIFICACIÓN… lo más importante es el tiempo»). Al subir o elegir la imagen en 4.1 el
+  pipeline corre UNA vez por imagen + parámetros (caché en `prepararLogotipo`,
+  `src/lib/vector/preparar-logotipo.ts`); la versión HD aceptada es el mismo logotipo y no
+  vuelve a pasar por el pipeline (`saludados` en `paso3/Logo.tsx`), así que nada se relanza
+  en reposo. La estación (`EstacionDeBordado.tsx`) salta al final y entrega el resultado en
+  cuanto el pipeline termina —la animación nunca lo retrasa— y «Saltar» recorta la escena y
+  enseña el resultado apenas esté. Prueba `e2e/v43-imagen-una-sola-vez.spec.ts`.

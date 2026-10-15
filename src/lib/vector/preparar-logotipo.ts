@@ -196,9 +196,72 @@ const estadoDelAviso = (e: Etapa["estado"]): EstadoDelAviso => (e === "no-corrio
  *  navegador no tiene `Worker` u `OffscreenCanvas`, corre aquí mismo cediendo
  *  el hilo entre etapas. La salida es la misma byte a byte por las dos rutas
  *  (`e2e/pipeline-en-worker.spec.ts`). */
+/* UNA SOLA CORRIDA POR IMAGEN (Diego, 2026-10-15: «debería editar la imagen
+ * una sola vez»). El resultado se guarda por imagen + parámetros; pedir lo
+ * mismo otra vez lo entrega al instante y repite los avisos de etapa grabados,
+ * así la estación termina igual sin volver a trabajar. Sólo se guardan
+ * corridas que terminaron bien; una cancelada o fallida no entra. */
+const MAX_EN_CACHE = 4;
+const cacheDeCorridas = new Map<string, { avisos: AvisoDeEtapa[]; r: LogotipoPreparado }>();
+let corridasDelPipeline = 0;
+
+/** Cuántas veces corrió el pipeline DE VERDAD (sin contar las del caché). En
+ *  pruebas automatizadas (`navigator.webdriver`) se publica en
+ *  `window.__corridas` para comprobar que nada se relanza solo. */
+export function corridasDelPipelineHastaAhora(): number {
+  return corridasDelPipeline;
+}
+
+function contarCorrida(): void {
+  corridasDelPipeline += 1;
+  if (typeof window !== "undefined" && typeof navigator !== "undefined" && navigator.webdriver)
+    (window as unknown as { __corridas?: number }).__corridas = corridasDelPipeline;
+}
+
+function llaveDeCorrida(src: string, opciones: OpcionesDePreparar): string {
+  const { onEtapa: _a, signal: _b, ...resto } = opciones;
+  return `${JSON.stringify(resto)}|${src}`;
+}
+
 export async function prepararLogotipo(
   src: string,
   opciones: OpcionesDePreparar = {},
+): Promise<LogotipoPreparado> {
+  const llave = llaveDeCorrida(src, opciones);
+  const guardada = cacheDeCorridas.get(llave);
+  if (guardada) {
+    if (opciones.onEtapa)
+      for (const a of guardada.avisos) {
+        try {
+          opciones.onEtapa(a);
+        } catch {
+          /* La animación no tumba la entrega. */
+        }
+      }
+    return guardada.r;
+  }
+  contarCorrida();
+  const avisos: AvisoDeEtapa[] = [];
+  const onEtapa = opciones.onEtapa;
+  const r = await prepararLogotipoSinCache(src, {
+    ...opciones,
+    onEtapa: (a) => {
+      avisos.push(a);
+      onEtapa?.(a);
+    },
+  });
+  cacheDeCorridas.set(llave, { avisos, r });
+  while (cacheDeCorridas.size > MAX_EN_CACHE) {
+    const primera = cacheDeCorridas.keys().next().value;
+    if (primera === undefined) break;
+    cacheDeCorridas.delete(primera);
+  }
+  return r;
+}
+
+async function prepararLogotipoSinCache(
+  src: string,
+  opciones: OpcionesDePreparar,
 ): Promise<LogotipoPreparado> {
   const { pipelineEnWorkerDisponible, prepararEnWorker, FallaDelWorker } =
     await import("@/lib/vector/pipeline-en-worker");

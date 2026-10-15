@@ -6,12 +6,12 @@
  * logotipo, la vista se acerca, el fondo se va, el logotipo se centra, el
  * contorno se dibuja y una aguja lo borda. Se entiende sin leer.
  *
- * AL RITMO REAL, NUNCA INVENTADO. Cada etapa se anima cuando su estado llega.
- * Si llegan varias juntas se encadenan, cada una a su mínimo (`MINIMO_MS`):
- * sumados dan ~2.1 s, así que si todo ya había terminado al montar el final
- * está a la vista en ≤ 2.5 s (medido en el banco). Mientras una etapa de
- * verdad sigue corriendo, su animación se queda en bucle: esa espera es la
- * del trabajo, no una que se agregó para lucir.
+ * AL RITMO REAL, NUNCA INVENTADO. Cada etapa se anima cuando su estado llega
+ * (cada una a su mínimo, `MINIMO_MS`) mientras el pipeline sigue trabajando.
+ * EN CUANTO EL PIPELINE TERMINA, la escena salta al final y avisa `onListo`
+ * sin esperar: la animación nunca retrasa el resultado (Diego, 2026-10-15,
+ * «lo más importante es el tiempo»). «Saltar» hace lo mismo antes de tiempo:
+ * recorta la escena y el resultado entra apenas el pipeline lo entregue.
  *
  * EL CONTORNO EN VIVO. Al llegar «quitar-fondo», la línea baja sobre el
  * recorte y va marcando los puntos del borde de la máscara REAL que dejó el
@@ -52,8 +52,9 @@ const MINIMO_MS: Record<IdEtapaAutomatica, number> = {
   vectorizar: 260,
   bordar: 240,
 };
-/** Cuánto se queda el check a la vista antes de avisar `onListo`. */
-const CHECK_A_LA_VISTA_MS = 600;
+/** Cuánto se queda el check a la vista antes de avisar `onListo`. Desde el
+ *  2026-10-15 es cero: «lo más importante es el tiempo» (Diego). */
+const CHECK_A_LA_VISTA_MS = 0;
 
 export type PropsEstacionDeBordado = {
   /** La foto tal como llegó. */
@@ -236,6 +237,9 @@ export function EstacionDeBordado({
 
   /* `indice` es la etapa que SE VE; `secuencia.length` es el final. */
   const [indice, setIndice] = useState(0);
+  /* «Saltar» ya se tocó: no queda animación por ver; el resultado entra en
+   * cuanto el pipeline lo entregue. */
+  const [saltado, setSaltado] = useState(false);
   const entrada = useRef(ahora());
   const vistaTerminal = useRef(new Map<IdEtapaAutomatica, number>());
 
@@ -250,6 +254,13 @@ export function EstacionDeBordado({
 
   useEffect(() => {
     if (indice >= secuencia.length) return;
+    /* LA ANIMACIÓN NUNCA RETRASA EL RESULTADO (Diego, 2026-10-15). Con el
+     * pipeline terminado, o con «Saltar» tocado, lo que faltaba de la escena
+     * se recorta y se va directo al final. */
+    if ((terminado && !reconstruyendo) || saltado) {
+      setIndice(secuencia.length);
+      return;
+    }
     const id = secuencia[indice]!;
     const e = porId.get(id);
     const avanzar = () => {
@@ -267,7 +278,7 @@ export function EstacionDeBordado({
     const desde = Math.max(entrada.current, vistaTerminal.current.get(id) ?? ahora());
     const t = setTimeout(avanzar, Math.max(0, minimo - (ahora() - desde)));
     return () => clearTimeout(t);
-  }, [indice, secuencia, porId, terminado, contornoListo, vivoContorno]);
+  }, [indice, secuencia, porId, terminado, reconstruyendo, saltado, contornoListo, vivoContorno]);
 
   const final = !reconstruyendo && terminado && indice >= secuencia.length;
   useEffect(() => {
@@ -346,11 +357,13 @@ export function EstacionDeBordado({
 
   const titulo = reconstruyendo
     ? "Reconstruyendo tu logotipo…"
-    : final
-      ? huboFallo
-        ? "Terminamos: revisa el resultado"
-        : "¡Listo! Así quedó tu logotipo"
-      : TEXTO_DE_ETAPA[faseId].titulo;
+    : saltado && !final
+      ? "Terminando tu logotipo…"
+      : final
+        ? huboFallo
+          ? "Terminamos: revisa el resultado"
+          : "¡Listo! Así quedó tu logotipo"
+        : TEXTO_DE_ETAPA[faseId].titulo;
   const detalle = reconstruyendo
     ? "Tu foto no alcanzó: le pedimos a un modelo de imagen una versión limpia del mismo logotipo."
     : final
@@ -374,8 +387,16 @@ export function EstacionDeBordado({
             Reconstruyendo…
           </span>
         )}
-        {onSaltar && !final && !reconstruyendo && (
-          <button type="button" className="ba-saltar" onClick={onSaltar}>
+        {onSaltar && !final && !reconstruyendo && !saltado && (
+          <button
+            type="button"
+            className="ba-saltar"
+            data-testid="estacion-saltar"
+            onClick={() => {
+              setSaltado(true);
+              onSaltar();
+            }}
+          >
             <FastForward aria-hidden="true" size={18} />
             Saltar
           </button>
