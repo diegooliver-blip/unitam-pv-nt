@@ -341,3 +341,42 @@ export function marcarBordadoEn(p: Partida, lleva: boolean): Partida {
     renglones: p.renglones.map((r) => ({ ...r, elecciones: {} })),
   };
 }
+
+export type LineaPorFamilia = {
+  familia: string;
+  /** «Frente lado izquierdo», o «elige posición» si no hay equivalente. */
+  donde: string;
+  eligePosicion: boolean;
+  motivo?: string;
+};
+
+/** Lo que el interruptor enseña mientras reparte (Diego, 2026-10-15): una
+ *  línea por familia con la posición de SU catálogo del ERP que le tocó y, si
+ *  no tiene equivalente, «elige posición» con el motivo. Puro. */
+export function lineasPorFamilia(
+  replica: BordadoReplicado,
+  zonaDe: (clave: string, sku: string) => string | null,
+): LineaPorFamilia[] {
+  return replica.reparto.map((x) => {
+    const fuera = new Set((x.revisar ?? []).map((r) => r.partidaId));
+    const puesta = replica.partidas.find((p) => x.partidas.includes(p.id) && !fuera.has(p.id));
+    const claves = puesta
+      ? Object.keys(puesta.renglones.find((r) => r.cantidad > 0)?.elecciones ?? {})
+      : [];
+    if (!puesta || claves.length === 0)
+      return {
+        familia: x.familia.nombre,
+        donde: "elige posición",
+        eligePosicion: true,
+        motivo: x.revisar?.[0]?.motivo ?? "Sin posición equivalente en su catálogo del ERP.",
+      };
+    const donde = claves
+      .map((k) => zonaDe(k, puesta.modelo) ?? nombreDePosicion(k, puesta.modelo))
+      .join(", ");
+    return {
+      familia: x.familia.nombre,
+      donde: donde.charAt(0).toUpperCase() + donde.slice(1).toLowerCase(),
+      eligePosicion: false,
+    };
+  });
+}

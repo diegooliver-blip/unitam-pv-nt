@@ -891,3 +891,22 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
 - Todo aviso emergente se va solo a los 4 s (`DURACION_DEL_AVISO_MS`, CentroDeAlertas), se pausa con el dedo/cursor encima y se cierra a mano; vive abajo a la izquierda, nunca sobre el CARRITO ni la barra de arriba. La alerta sigue en la campana con su contador.
 - Cada alarma del cierre («Falta en …») es tocable y lleva al paso que la resuelve (`src/lib/resolver-alarma.ts`); «bordado sin generar» abre el estudio de ESA prenda. Barra «Resolviendo: … · Volver al resumen»; al generar regresa solo al resumen, y Atrás también regresa.
 - La alarma también se toca en el sub-paso de FIRMA del cierre («Falta en Firma: …», ya no sólo el punto) y regresa a la firma, no al inicio del cierre. Las alertas de la campana van por la misma ruta (`destinoDeAlerta`): al paso exacto —«sin generar» o la firma pendiente con un bordado sin ver, al estudio de ESA prenda— y con regreso a donde estaba la colaboradora al tocarla («Volver al resumen» o «Volver a donde estaba»).
+
+## 2026-10-15 (noche) · Aplicar a todas, familia por familia
+
+- **«Aplicar logotipo a todas las familias» identifica la familia de cada prenda del carrito y
+  NO pone lo mismo en todas.** Selección: cada familia recibe la posición equivalente de SU
+  catálogo del ERP (`replicar-por-equivalencia.ts` + `reglas/posiciones-por-familia.md`); la
+  gorra, su frente (región 415 «frente lado izquierdo» para un pecho izquierdo). Si una familia
+  no tiene equivalente, no se aplica a ciegas: queda «elige posición» con su motivo, en el plan
+  y después de aplicar.
+- **Cada familia se dibuja sobre SU foto.** La gorra ya no se pinta como camisa (logotipo
+  flotando donde iría el pecho). `src/lib/calibracion-de-dibujo.ts`: clase → región del ERP →
+  vista y {x, y, ancho} en % de la caja 3:4, medido sobre las fotos reales de
+  `public/prendas/`. Es calibración visual, no dato del ERP (declarada en `procedencia.ts`).
+  Calibrada: PT_GORRA (frente der./izq./centro, lados, atrás). Sin calibración, una familia se
+  dibuja como hasta hoy (medidas de la polo).
+- **La carga del interruptor dice el trabajo real**, una línea por familia en cascada
+  («Gorras: Frente lado izquierdo», «…: elige posición»), sin alargar el tiempo ni bloquear
+  «Aplicar». Pruebas: `evals/datos/reglas-calibracion-por-familia.ts`
+  (`npm run datos:probar:calibracion-por-familia`) y `e2e/v43-todas-las-familias-gorra.spec.ts`.

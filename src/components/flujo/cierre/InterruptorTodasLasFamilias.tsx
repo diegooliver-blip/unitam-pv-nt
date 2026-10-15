@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { usePedido } from "@/lib/pedido-erp";
 import { bordadosDe, type Eleccion, type Partida } from "@/lib/calculo";
+import { puntoCalibrado } from "@/lib/calibracion-de-dibujo";
 import {
+  lineasPorFamilia,
   llevaBordado,
   origenDelBordado,
   replicarBordado,
@@ -46,7 +48,11 @@ function disenosDe(p: Partida): Set<string> {
 }
 
 /** «Se aplicará en 5 prendas · 1 ajuste de tamaño · 1 para revisar» (2026-10-14). */
-function resumenDelPlan(reparto: readonly RepartoPorFamilia[], origenId: string) {
+function resumenDelPlan(
+  reparto: readonly RepartoPorFamilia[],
+  origenId: string,
+  lineas: ReturnType<typeof lineasPorFamilia> = [],
+) {
   const revisar = reparto.flatMap((x) => x.revisar ?? []);
   const fuera = new Set(revisar.map((x) => x.partidaId));
   const prendas = reparto
@@ -56,6 +62,7 @@ function resumenDelPlan(reparto: readonly RepartoPorFamilia[], origenId: string)
   const p = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
   return {
     revisar,
+    lineas,
     texto: `Se aplicará en ${p(prendas, "prenda", "prendas")} · ${p(ajustes, "ajuste de tamaño", "ajustes de tamaño")} · ${revisar.length} para revisar`,
   };
 }
@@ -63,7 +70,7 @@ function resumenDelPlan(reparto: readonly RepartoPorFamilia[], origenId: string)
 /** Lo que se avisa por familia después de encender. No bloquea nada. */
 const avisoDe = (x: RepartoPorFamilia): string | null =>
   x.revisar?.length
-    ? `${x.revisar.length} para revisar: ${x.revisar.map((r) => r.motivo).join(" · ")}`
+    ? `elige posición (${x.revisar.length}): ${x.revisar.map((r) => r.motivo).join(" · ")}`
     : x.posicionSinValidar
       ? "mismo logotipo y posiciones · posición sin confirmar en su catálogo, la confirma Bordados"
       : x.como === "adaptadas"
@@ -94,7 +101,10 @@ export function InterruptorTodasLasFamilias() {
 
   const proponer = () => {
     const todas = partidas.map((p) => ({ ...p, llevaBordado: true }));
-    setPlan(resumenDelPlan(replicarBordado(todas, origen.id).reparto, origen.id));
+    const replica = replicarBordado(todas, origen.id);
+    /* Por familia, la posición de SU catálogo y dónde se ve en SU foto. */
+    const lineas = lineasPorFamilia(replica, (k, sku) => puntoCalibrado(k, sku)?.zona ?? null);
+    setPlan(resumenDelPlan(replica.reparto, origen.id, lineas));
   };
 
   const encender = () => {
@@ -175,6 +185,33 @@ export function InterruptorTodasLasFamilias() {
           <p className="text-[12px] font-bold text-foreground" data-testid="resumen-del-plan">
             {plan.texto}
           </p>
+          {/* La carga refleja el trabajo real: una línea por familia, en
+           * cascada (CSS, < 0.6 s), sin bloquear «Aplicar». */}
+          <ul
+            className="mt-1.5 space-y-0.5 text-[11px] leading-snug"
+            data-testid="plan-por-familia"
+          >
+            {plan.lineas.map((l, i) => (
+              <li
+                key={l.familia}
+                data-testid="linea-de-familia"
+                data-elige-posicion={l.eligePosicion || undefined}
+                className={`reveal-y flex items-center justify-end gap-1.5 ${
+                  l.eligePosicion ? "text-warning-foreground" : "text-muted-foreground"
+                }`}
+                style={{ animationDelay: `${Math.min(i, 4) * 110}ms` }}
+              >
+                <span
+                  aria-hidden
+                  className="inline-block size-2 animate-pulse rounded-full bg-primary"
+                  style={{ animationIterationCount: 2 }}
+                />
+                <span>
+                  <b className="font-semibold text-foreground">{l.familia}:</b> {l.donde}
+                </span>
+              </li>
+            ))}
+          </ul>
           {plan.revisar.length > 0 && (
             <ul className="mt-1 space-y-0.5 text-[11px] leading-snug text-warning-foreground">
               {plan.revisar.map((x) => (

@@ -1,5 +1,6 @@
 import { encuadreEnVista } from "@/lib/bordado";
 import { posicionesMarcadas, vistaDeLaPosicion } from "@/lib/mapa-de-posiciones";
+import { calibradasSueltas, dibujarEnSuFamilia } from "@/lib/calibracion-de-dibujo";
 import { type Eleccion } from "@/lib/pedido-erp";
 import { urlArteLogo } from "@/lib/logos-norte-url";
 import type { PosicionPrevia } from "@/lib/bordado";
@@ -42,7 +43,15 @@ export function BordadoCompuesto({
   const vistaMostrada = propia ? vista : "Frente";
   /* TODAS las posiciones marcadas, también las del catálogo (cuello, costado…):
    * ver `mapa-de-posiciones.ts`. */
-  const enEstaVista = posicionesMarcadas(renglon.elecciones, renglon.sku)
+  /* Cada familia en SU foto (`calibracion-de-dibujo.ts`): la gorra en su
+   * frente, no en el pecho de una camisa. Sin calibración, el punto de siempre. */
+  const marcadas: PosicionPrevia[] = posicionesMarcadas(renglon.elecciones, renglon.sku).map((p) =>
+    dibujarEnSuFamilia(p, renglon.sku),
+  );
+  const enEstaVista = [
+    ...marcadas,
+    ...calibradasSueltas(renglon.elecciones, new Set(marcadas.map((p) => p.clave)), renglon.sku),
+  ]
     .filter((p) => vistaDeLaPosicion(p) === vista)
     .map(ajustar);
 
@@ -93,7 +102,8 @@ export function BordadoCompuesto({
             <div
               key={pos.clave}
               data-testid={mini ? "bordado-en-miniatura" : undefined}
-              data-posicion={pos.nombre}
+              data-posicion={(pos as { calibradaPara?: string }).calibradaPara ?? pos.nombre}
+              data-clave={pos.clave}
               className="pointer-events-none absolute"
               data-giro={encuadreEnVista(pos, vistaMostrada).giroGrados || undefined}
               style={{

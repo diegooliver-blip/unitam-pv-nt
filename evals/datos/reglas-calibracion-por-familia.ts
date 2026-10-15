@@ -1,0 +1,214 @@
+import sharp from "sharp";
+import { PRENDAS } from "@/lib/catalogo-oficial";
+import { ELECCION_INICIAL, type Partida } from "@/lib/calculo";
+import { lineasPorFamilia, replicarBordado } from "@/lib/bordado-para-todas";
+import {
+  CALIBRACION,
+  calibradasSueltas,
+  dibujarEnSuFamilia,
+  puntoCalibrado,
+} from "@/lib/calibracion-de-dibujo";
+import { posicionDeClave, posicionesMarcadas, vistaDeLaPosicion } from "@/lib/mapa-de-posiciones";
+import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
+import { CENSO } from "@/lib/procedencia";
+
+/* APLICAR A TODAS, FAMILIA POR FAMILIA (Diego, 2026-10-15 noche).
+ *
+ * 1. La gorra no se dibuja con las coordenadas de la camisa.
+ * 2. Cada punto calibrado (y su caja) cae sobre la TELA de las fotos sobre las
+ *    que se midió: se vuelven a medir aquí, píxel por píxel, contra el fondo.
+ * 3. Selección: la gorra recibe una posición de SU catálogo del ERP; una
+ *    familia sin equivalente queda «elige posición», nunca a ciegas.
+ * Fuente: src/lib/calibracion-de-dibujo.ts. */
+
+let fallas = 0;
+const comprobar = (que: string, ok: boolean, detalle = "") => {
+  console.log(`${ok ? "  ok  " : " FALLA"}  ${que}${detalle ? ` — ${detalle}` : ""}`);
+  if (!ok) fallas += 1;
+};
+
+const POLO = "PLCSTPCJ6316C";
+const GORRA = "GOCSTP0A2801U";
+const prenda = (sku: string) => PRENDAS.find((p) => p.sku === sku)!;
+
+let n = 0;
+function partida(
+  sku: string,
+  con: Record<string, Partida["renglones"][number]["elecciones"][string]> = {},
+): Partida {
+  const p = prenda(sku);
+  const talla = p.tallas[0] ?? "UNI";
+  return {
+    id: `p${++n}`,
+    grupo: `p${n}`,
+    modelo: p.sku,
+    descripcion: p.descripcion,
+    color: p.color,
+    genero: p.genero,
+    material: p.material,
+    mangaBase: p.manga,
+    lista: "MENUDEO",
+    mc: false,
+    express: false,
+    costoCintas: 0,
+    llevaBordado: true,
+    renglones: [
+      {
+        sku: `${p.sku}-${talla}`,
+        talla,
+        cantidad: 2,
+        precio: 100,
+        manga: "Original",
+        recorte: false,
+        elecciones: con,
+      },
+    ],
+  } as Partida;
+}
+
+const texto = {
+  ...ELECCION_INICIAL,
+  modo: "texto" as const,
+  texto: { ...ELECCION_INICIAL.texto, texto: "UNITAM" },
+  generado: true,
+};
+
+async function main() {
+  /* ── 1. La gorra no usa coordenadas de camisa ── */
+  const deCamisa = posicionDeClave("0803M1", GORRA)!;
+  const dibujada = dibujarEnSuFamilia(deCamisa, `${GORRA}-UNI`);
+  comprobar(
+    "gorra 0803M1 (frente lado izq.) no se dibuja en el pecho de la camisa",
+    dibujada.xPct !== deCamisa.xPct || dibujada.yPct !== deCamisa.yPct,
+    `camisa ${deCamisa.xPct}/${deCamisa.yPct} → gorra ${dibujada.xPct}/${dibujada.yPct}`,
+  );
+  comprobar("gorra 0803M1 se ve en el frente", vistaDeLaPosicion(dibujada) === "Frente");
+  const polo = posicionDeClave("0803O0", POLO);
+  comprobar(
+    "la polo (sin calibración propia) conserva su punto",
+    !!polo && dibujarEnSuFamilia(polo, POLO) === polo,
+  );
+  /* El texto «LADO IZQUERDO» de la gorra (0803EW) no lo resuelve el mapa de
+   * la polo; con la calibración sí se dibuja. */
+  const elec = { "0803EW": texto };
+  const resueltas = new Set(posicionesMarcadas(elec, GORRA).map((p) => p.clave));
+  comprobar(
+    "gorra 0803EW (texto) se dibuja aunque el mapa de la polo no la conozca",
+    resueltas.has("0803EW") || calibradasSueltas(elec, resueltas, GORRA).length === 1,
+  );
+
+  /* ── 2. Cada punto cae sobre la tela medida ── */
+  for (const [clase, cal] of Object.entries(CALIBRACION)) {
+    comprobar(
+      `${clase} declarada en procedencia.ts`,
+      CENSO.some((d) => d.donde.includes("calibracion-de-dibujo")),
+    );
+    for (const foto of cal.medidaSobre) {
+      const vista = /-espalda$/.test(foto) ? "Espalda" : /-frente$/.test(foto) ? "Frente" : null;
+      if (!vista) continue;
+      const { data, info } = await sharp(`public/prendas/${foto}.webp`)
+        .raw()
+        .ensureAlpha()
+        .toBuffer({ resolveWithObject: true });
+      const W = info.width;
+      const H = info.height;
+      const fondo = [data[0]!, data[1]!, data[2]!];
+      /* % de la caja 3:4 → píxel de la foto (object-cover, franja central). */
+      const tela = (xPct: number, yCaja: number) => {
+        const altoCaja = (W * 4) / 3;
+        const x = Math.round((xPct / 100) * W);
+        const y = Math.round((H - altoCaja) / 2 + (yCaja / 100) * altoCaja);
+        const i = (y * W + x) * 4;
+        const d =
+          Math.abs(data[i]! - fondo[0]!) +
+          Math.abs(data[i + 1]! - fondo[1]!) +
+          Math.abs(data[i + 2]! - fondo[2]!);
+        return data[i + 3]! > 30 && d > 40;
+      };
+      for (const [region, p] of Object.entries(cal.regiones)) {
+        if (p.vista !== vista) continue;
+        const m = p.anchoMaxPct / 2;
+        /* Centro y las cuatro esquinas de la caja (alto ≈ ancho·0.75 en la caja 3:4). */
+        const puntos: [number, number][] = [
+          [p.xPct, p.yPct],
+          [p.xPct - m, p.yPct - m * 0.5],
+          [p.xPct + m, p.yPct - m * 0.5],
+          [p.xPct - m, p.yPct + m * 0.5],
+          [p.xPct + m, p.yPct + m * 0.5],
+        ];
+        const fuera = puntos.filter(([x, y]) => !tela(x, y));
+        comprobar(
+          `${clase} · ${p.zona} (región ${region}) cae sobre la tela de ${foto}`,
+          fuera.length === 0,
+          fuera.length ? `fuera: ${fuera.map((q) => q.join("/")).join(", ")}` : "",
+        );
+      }
+    }
+  }
+
+  /* ── 3. Selección: la gorra recibe una posición de SU catálogo ── */
+  const origen = partida(POLO, { "0803O0": texto });
+  const gorra = partida(GORRA);
+  const r = replicarBordado([origen, gorra], origen.id);
+  const claves = Object.keys(r.partidas[1]!.renglones[0]!.elecciones);
+  const catalogo = posicionesDeLaPrenda(GORRA, { soloBordado: true }).posiciones.map(
+    (p) => `${p.linea}${p.sublinea}${p.clave}`,
+  );
+  comprobar(
+    "polo pecho izq. → gorra: posición del catálogo de la gorra",
+    claves.length > 0 && claves.every((k) => catalogo.includes(k)),
+    claves.join(","),
+  );
+  comprobar(
+    "y está calibrada en la foto de la gorra (frente)",
+    claves.every((k) => puntoCalibrado(k, GORRA)?.vista === "Frente"),
+  );
+  const lineas = lineasPorFamilia(r, (k, sku) => puntoCalibrado(k, sku)?.zona ?? null);
+  const lineaGorra = lineas.find((l) => /gorra/i.test(l.familia));
+  comprobar(
+    "la carga dice «Gorra: frente …»",
+    !!lineaGorra && /^Frente/.test(lineaGorra.donde),
+    lineaGorra ? `${lineaGorra.familia}: ${lineaGorra.donde}` : "sin línea",
+  );
+
+  /* Manga → gorra no tiene equivalente: «elige posición», sin bordado puesto. */
+  const conManga = partida(POLO, { "0806PS": texto });
+  const mangaKey = Object.keys(conManga.renglones[0]!.elecciones)[0]!;
+  const fila = posicionDeClave(mangaKey, POLO)?.nombre ?? "";
+  if (/Manga/.test(fila)) {
+    const gorra2 = partida(GORRA);
+    const r2 = replicarBordado([conManga, gorra2], conManga.id);
+    const l2 = lineasPorFamilia(r2, (k, sku) => puntoCalibrado(k, sku)?.zona ?? null).find((l) =>
+      /gorra/i.test(l.familia),
+    );
+    comprobar(
+      "sin equivalente → «elige posición»",
+      !!l2?.eligePosicion && l2.donde === "elige posición",
+      l2?.motivo,
+    );
+    comprobar(
+      "y no se le pone bordado a ciegas",
+      Object.keys(r2.partidas[1]!.renglones[0]!.elecciones).length === 0,
+    );
+  } else {
+    /* Busca una clave de manga real de la polo. */
+    const manga = posicionesDeLaPrenda(POLO, { soloBordado: true })
+      .posiciones.map((p) => `${p.linea}${p.sublinea}${p.clave}`)
+      .find((k) => /^Manga/.test(posicionDeClave(k, POLO)?.nombre ?? ""));
+    const o = partida(POLO, { [manga!]: texto });
+    const r2 = replicarBordado([o, partida(GORRA)], o.id);
+    const l2 = lineasPorFamilia(r2, (k, sku) => puntoCalibrado(k, sku)?.zona ?? null).find((l) =>
+      /gorra/i.test(l.familia),
+    );
+    comprobar(`sin equivalente (${manga}) → «elige posición»`, !!l2?.eligePosicion, l2?.motivo);
+    comprobar(
+      "y no se le pone bordado a ciegas",
+      Object.keys(r2.partidas[1]!.renglones[0]!.elecciones).length === 0,
+    );
+  }
+
+  console.log(fallas ? `\n${fallas} falla(s)` : "\nTodo en orden");
+  process.exit(fallas ? 1 : 0);
+}
+
+void main();
