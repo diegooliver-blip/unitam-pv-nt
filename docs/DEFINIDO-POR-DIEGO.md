@@ -920,3 +920,11 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   los puños de la bata médica (sólo hay modelo blanco) y las regiones del ERP cuyo texto no se puede
   ubicar en la foto sin adivinar. Eval `datos:probar:calibracion-por-familia`; e2e
   `v43-todas-las-familias-gorra`, `v43-calibracion-camisa-bata`, `v43-calibracion-pantalon-overol`.
+
+## 2026-10-15 (noche) · La cuenta de logotipos dice los que hay
+
+- En 4.1, «N de 3 logotipos» cuenta los logotipos YA elegidos en la prenda (subir el primero
+  dice «1 de 3 logotipos»), y junto va la tira de sus miniaturas reales (1, 2 o 3), cada una con
+  su nombre; tocar una la selecciona. Sin imagen de relleno. El botón queda «Agregar otro
+  logotipo», sin número: el viejo «Logo N de 3» era el número del siguiente y se leía como
+  «subidos». `Editor.tsx`; e2e `v43-contador-de-logotipos`.

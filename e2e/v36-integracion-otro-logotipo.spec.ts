@@ -44,10 +44,10 @@ test("paso 3: hasta 3 logotipos distintos, cada uno en su posición y editable",
   /* Logo 1 en el pecho izquierdo. */
   await subir(page, "#c0392b", "logo-1.png");
   /* Sin el apartado «Logotipos de este pedido» (Diego, 2026-10-15 tarde): la
-   * cuenta la lleva «Agregar otro logotipo · Logo N de 3». */
+   * cuenta la lleva «N de 3 logotipos»: los que hay, no el siguiente (v43). */
   const lista = page.getByTestId("otro-logotipo");
   const agregar = page.getByTestId("agregar-otro-logotipo");
-  await expect(agregar).toContainText("Logo 2 de 3");
+  await expect(lista.getByTestId("cuenta-de-logotipos")).toHaveText("1 de 3 logotipos");
   await expect(page.getByTestId("logotipos-del-pedido")).toHaveCount(0);
   await expect(page.getByText("Descripción del logotipo")).toHaveCount(0);
   await page.screenshot({ path: `${CAPTURAS}/1-un-logotipo.png` });
@@ -63,7 +63,7 @@ test("paso 3: hasta 3 logotipos distintos, cada uno en su posición y editable",
   await selector.locator('[data-testid="posicion-para-logotipo"][data-nombre="Espalda"]').click();
   await expect(selector).toHaveCount(0);
   await subir(page, "#1f4fbf", "logo-2.png");
-  await expect(agregar).toContainText("Logo 3 de 3");
+  await expect(lista.getByTestId("cuenta-de-logotipos")).toHaveText("2 de 3 logotipos");
   await page.screenshot({ path: `${CAPTURAS}/3-dos-logotipos.png` });
 
   /* El 3.º en una manga; el 4.º ya no se ofrece. */

@@ -117,6 +117,14 @@ const LENTE = 2.1;
 const FRANJA_ARRIBA = 100 / 18;
 const FRANJA_ALTO = 800 / 9;
 
+/** La miniatura REAL de un logotipo elegido: el PNG del arte del cliente (su
+ *  `logoNombre` es el data URL) o el arte del catálogo. Sin imagen, "" — nunca
+ *  una de relleno. */
+function srcDeMiniatura(e: Pick<Eleccion, "arteDelCliente" | "logo" | "logoNombre">): string {
+  if (e.arteDelCliente) return e.logoNombre.startsWith("data:") ? e.logoNombre : "";
+  return urlArteLogo(e.logo);
+}
+
 /** UscLogotipoEdit.cs:844 · «Ya existe un elemento en la posición …». */
 const MOTIVO_OCUPADA = "Ya hay un bordado en esta posición de la prenda: el ERP no la repite.";
 
@@ -2061,6 +2069,60 @@ export function Editor({
                * Navegar y elegir posición: no es uno de los 6 toques. */}
               {paso === 3 && logotipos.length > 0 && (
                 <div className="mt-3" data-testid="otro-logotipo">
+                  {/* LA CUENTA DICE LOS QUE HAY (Diego, 2026-10-15): el botón decía
+                   * «Logo 2 de 3» —el número del SIGUIENTE a agregar— y con un solo
+                   * logotipo subido se leía «2 de 3 subidos». Ahora la cuenta es la
+                   * de `logotipos` (los ya elegidos en esta prenda) y junto va la
+                   * tira de sus miniaturas reales; tocar una la selecciona. */}
+                  <p
+                    className="text-[13px] font-semibold text-foreground tabular-nums"
+                    data-testid="cuenta-de-logotipos"
+                  >
+                    {logotipos.length} de 3 logotipos
+                  </p>
+                  <div
+                    className="mt-2 flex flex-wrap gap-2"
+                    role="radiogroup"
+                    aria-label="Logotipos de esta prenda"
+                    data-testid="tira-de-logotipos"
+                  >
+                    {logotipos.map((g, i) => {
+                      const sel = g.posiciones.some((x) => x.clave === enfocada);
+                      const src = srcDeMiniatura(g.e);
+                      const nombre = g.e.arteDelCliente
+                        ? `Arte del cliente${logotipos.length > 1 ? ` · Logo ${i + 1}` : ""}`
+                        : g.e.logoNombre || g.e.logo;
+                      return (
+                        <button
+                          key={g.huella}
+                          type="button"
+                          role="radio"
+                          aria-checked={sel}
+                          data-testid="miniatura-de-logotipo"
+                          data-seleccionado={sel ? "si" : undefined}
+                          onClick={() => {
+                            setLogoSel(g.huella);
+                            const clave = g.posiciones[0]?.clave;
+                            if (clave && clave !== enfocada) abrirLogotipoEn(clave);
+                          }}
+                          className={`press flex max-w-[12rem] items-center gap-2 rounded-xl border bg-background p-1.5 text-left ${
+                            sel ? "border-primary" : "border-border"
+                          }`}
+                        >
+                          {src && (
+                            <img
+                              src={src}
+                              alt=""
+                              className="size-11 shrink-0 rounded-lg border border-border bg-white object-contain p-0.5"
+                            />
+                          )}
+                          <span className="min-w-0 truncate text-[12px] font-semibold text-foreground">
+                            {nombre}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                   {avisoMismoLogo && (
                     <p className="mt-2 text-[12px] text-warning-foreground" role="status">
                       Se apagó «mismo logotipo en todas»: cada posición lleva ahora su propio
@@ -2079,7 +2141,7 @@ export function Editor({
                         data-variante="suave"
                         className="tela-boton-hilo mt-2 w-full"
                       >
-                        Agregar otro logotipo · Logo {logotipos.length + 1} de 3
+                        Agregar otro logotipo
                       </button>
                     ) : (
                       <p
