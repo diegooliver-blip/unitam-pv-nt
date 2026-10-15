@@ -38,7 +38,7 @@ export function Paso0Bienvenida({
   const { borrador, retomarBorrador, descartarBorrador, encabezado } = usePedido();
 
   return (
-    <div className="relative mx-auto flex w-full max-w-4xl flex-col items-center px-4 pt-2 pb-6 text-center">
+    <div className="relative mx-auto flex w-full max-w-4xl min-[1600px]:max-w-6xl flex-col items-center px-4 pt-2 pb-6 text-center">
       {/* La marca y la sucursal ya las pone el armazón (Header y pie): aquí
        * no se repiten. */}
 

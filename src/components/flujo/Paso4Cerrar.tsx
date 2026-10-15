@@ -478,7 +478,7 @@ export function Paso4Cerrar({
   /* v41 · 7-I: el cierre se ensancha para que la lista de partidas respire
    * y el resumen de costos viva a su derecha (ver `ResumenCostos`). */
   return (
-    <div className="cierre-tela mx-auto flex w-full max-w-6xl flex-col">
+    <div className="cierre-tela mx-auto flex w-full max-w-6xl flex-col min-[1600px]:max-w-[1720px]">
       <header className="cierre-tela__cabeza">
         {/* El encabezado del momento: las pruebas y el lector de pantalla lo
          * usan para saber que se llegó al cierre. La pregunta de cada sub-paso

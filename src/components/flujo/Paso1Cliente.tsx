@@ -390,7 +390,7 @@ export function Paso1Cliente({
         if (sub === "quien") setSub("datos");
         else onContinuar();
       }}
-      className="mx-auto w-full max-w-3xl px-4"
+      className="mx-auto w-full max-w-3xl px-4 min-[1600px]:max-w-6xl"
     >
       <Escena clave={sub} direccion={sub === "datos" ? "adelante" : "atras"}>
         {sub === "quien" ? (
@@ -402,7 +402,7 @@ export function Paso1Cliente({
               /* Sin el número de clientes de la base (Diego, 2026-10-09). */
               ayuda="Escribe el nombre, apellido o razón social del cliente. Con tres letras ya aparecen sus coincidencias: toca la suya para ver sus datos y confirmarlos."
             />
-            <span className="relative block w-full max-w-xl">
+            <span className="relative block w-full max-w-xl min-[1600px]:max-w-3xl">
               <Search
                 className="pointer-events-none absolute top-1/2 left-5 size-6 -translate-y-1/2 text-[var(--tela-texto-2)]"
                 aria-hidden
@@ -425,13 +425,13 @@ export function Paso1Cliente({
               />
             </span>
 
-            <div className="w-full max-w-2xl" aria-live="polite">
+            <div className="w-full max-w-2xl min-[1600px]:max-w-6xl" aria-live="polite">
               {/* Mientras se consulta la base: la aguja cose y los huecos de
                * las etiquetas ya tienen la forma del resultado. */}
               {mostrandoEsqueleto && (
                 <div className="flex flex-col items-center gap-3">
                   <Espera etapa="Buscando en la base de UNITAM…" />
-                  <div className="grid w-full gap-3 sm:grid-cols-2">
+                  <div className="grid w-full gap-3 sm:grid-cols-2 min-[1600px]:grid-cols-3">
                     {[0, 1].map((i) => (
                       <span key={i} className="skeleton block h-16 rounded-[18px]" />
                     ))}
@@ -442,7 +442,7 @@ export function Paso1Cliente({
               {/* Las coincidencias, como etiquetas que se ofrecen. Cada una ya
                * dice lo que hace falta para decidir: clave y lista. */}
               {mostrandoResultados && (
-                <ul className="grid gap-3 sm:grid-cols-2">
+                <ul className="grid gap-3 sm:grid-cols-2 min-[1600px]:grid-cols-3">
                   {esUnico && (
                     <li className="text-center text-sm font-semibold text-[var(--tela-azure)] sm:col-span-2">
                       Una sola coincidencia: es tu respuesta
