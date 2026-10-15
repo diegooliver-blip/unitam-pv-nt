@@ -118,15 +118,16 @@ const MOTIVO_OCUPADA = "Ya hay un bordado en esta posición de la prenda: el ERP
  * el pedido completo a la vista (`InterruptorTodasLasFamilias`). El estudio
  * abre directo en «¿Dónde va el bordado?» sobre la prenda con la que se llegó,
  * o la primera marcada (`Paso3Bordado`). */
-/** Los sub-pasos del estudio, en orden: una sección a la vez (pedido del
- *  dueño, 2026-10-05). «Revisar» es la vista bordada (`Modelado`), que se
+/** Los sub-pasos del estudio, en orden: una sección a la vez. Desde el
+ *  2026-10-15 (orden de Diego, sustituye la del 2026-10-05) lo primero es el
+ *  logotipo; luego dónde va, el tamaño y revisar. «Revisar» es la vista bordada (`Modelado`), que se
  *  abre con el toque de GENERAR en `Paso3Bordado`. */
-export type SubpasoDelEstudio = "donde" | "logotipo" | "tamano";
+export type SubpasoDelEstudio = "logotipo" | "donde" | "tamano";
 export const SUBPASOS_DEL_ESTUDIO = [
-  { id: "donde", n: 1, titulo: "Dónde va" },
-  { id: "logotipo", n: 2, titulo: "Logotipo" },
-  { id: "tamano", n: 3, titulo: "Tamaño en la prenda" },
-  { id: "revisar", n: 4, titulo: "Revisar y generar" },
+  { id: "logotipo", n: 1, titulo: "Logotipo" },
+  { id: "donde", n: 2, titulo: "Dónde va" },
+  { id: "tamano", n: 3, titulo: "Tamaño" },
+  { id: "revisar", n: 4, titulo: "Revisar y confirmar" },
 ] as const;
 
 /** La tira de sub-pasos: solo indica, no salta. Cada sub-paso se deja con
@@ -594,9 +595,23 @@ export function Editor({
    * para llegar a la segunda pregunta y se leían como un solo paso. Se entra
    * directo a «¿Qué va?» solo si la prenda ya trae algo bordado (se volvió a
    * editar desde el carrito o el cierre). */
-  const [seccion, setSeccion] = useState<"donde" | "que">(() =>
-    marcadas.some((p) => conContenido(renglon?.elecciones[p.clave])) ? "que" : "donde",
-  );
+  /* LOGOTIPO PRIMERO (Diego, 2026-10-15): el estudio siempre abre en «¿Qué
+   * va?» (4.1 Logotipo). «Dónde va» (4.2) llega después, con los logotipos ya
+   * elegidos flotando junto a la prenda. */
+  const [seccion, setSeccion] = useState<"donde" | "que">("que");
+  /* LA POSICIÓN DE TRABAJO DEL 4.1. `Logo` guarda el arte en una posición;
+   * mientras nadie haya dicho dónde va, se usa la primera del ERP como
+   * cajón y se marca aquí: en 4.2 el logotipo se ve «sin posición» hasta que
+   * quien atiende toca una. No se da por elegida. */
+  const [provisional, setProvisional] = useState<string | null>(null);
+  /** El logotipo tocado en 4.2 (su huella), para asignarlo a una posición. */
+  const [logoSel, setLogoSel] = useState<string | null>(null);
+  useEffect(() => {
+    if (!renglon || marcadas.length > 0) return;
+    setEleccion(partida.id, renglon.sku, enfocada, { ...ELECCION_INICIAL });
+    setProvisional(enfocada);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [renglon?.sku, marcadas.length]);
   useEffect(() => {
     /* Cada sección empieza arriba: quien toca «Listo» no tiene que buscar la
      * pregunta nueva. El que hace scroll es el momento del armazón. */
@@ -606,11 +621,14 @@ export function Editor({
   /* Del logotipo al tamaño. Suelta el resultado del logo (regla ffc6395): lo
    * usan el «Siguiente» de la barra y el «Siguiente» de Hilos, que es el mismo
    * botón en el momento en que está a la vista. */
+  /* 2026-10-15: el «Siguiente» del logotipo ya no va al tamaño sino a «Dónde
+   * va» (4.2); el tamaño (4.3) se abre desde ahí. Se conserva el nombre. */
   const irAlTamano = () => {
     setReteniendo(false);
     setLogoConBotonPropio(false);
     setAlTamano((m) => ({ ...m, [enfocada]: true }));
     setAMano(null);
+    setSeccion("donde");
   };
   const subpaso: SubpasoDelEstudio =
     seccion === "donde" ? "donde" : paso === 3 ? "logotipo" : "tamano";
@@ -674,7 +692,6 @@ export function Editor({
     setDireccion(paso > pasoPrevio ? "adelante" : "atras");
     setPasoPrevio(paso);
   }
-  const piezasDeRenglones = renglones.reduce((a, r) => a + r.cantidad, 0);
 
   /* LA FLECHA RETROCEDE EN LA ENTREVISTA. Estando en el tamaño, atrás abre
    * «qué va»; desde «qué va», vuelve a «¿Dónde va?». Desde ahí ya no hay nada
@@ -683,13 +700,17 @@ export function Editor({
    * Retroceder NO borra: el paso al que se vuelve se abre con su respuesta
    * puesta, y los de abajo siguen contestados. Es moverse por la escalera, no
    * deshacer lo hecho. */
+  /* ATRÁS EXACTO (2026-10-15): 4.3 Tamaño → 4.2 Dónde va → 4.1 Logotipo; en
+   * 4.1 no hay nivel aquí y manda el de arriba (sale al paso 3). */
   useNivelAtras({
     profundidad: 3,
-    puede: () => seccion === "que",
+    puede: () => seccion === "donde" || subpaso === "tamano",
     volver: () => {
-      if (paso > 3) setAMano(paso - 1);
-      else {
-        setAMano(null);
+      setAMano(null);
+      if (seccion === "donde") {
+        setAlTamano((m) => ({ ...m, [enfocada]: false }));
+        setSeccion("que");
+      } else {
         setSeccion("donde");
       }
     },
@@ -751,7 +772,35 @@ export function Editor({
   /** Encender una parte: se crea su elección con la posición de siempre (o la
    *  exacta que se eligió en «+posiciones») y queda enfocada. */
   const activar = (p: PosicionDelMapa, clave = p.clave) => {
-    setEleccion(partida.id, renglon.sku, clave, { ...ELECCION_INICIAL });
+    /* «TAL LOGOTIPO, EN TAL POSICIÓN» (2026-10-15): con un logotipo tocado en
+     * 4.2, la posición nueva lo lleva. Si ese logotipo seguía en la posición
+     * de trabajo del 4.1, se muda; si no, se copia (el mismo arte en dos
+     * posiciones). */
+    const g = logoActivo;
+    /* Sin logotipo tocado (p. ej. el 4.1 fue un texto), lo que esté en la
+     * posición de trabajo es lo que se muda. */
+    if (
+      provisional &&
+      renglon.elecciones[provisional] &&
+      (!g || g.posiciones.some((x) => x.clave === provisional))
+    ) {
+      const e = renglon.elecciones[provisional]!;
+      setEleccion(partida.id, renglon.sku, clave, { ...e });
+      if (clave !== provisional) {
+        quitarPosicion(partida.id, renglon.sku, provisional);
+        moverDecisiones(partida.id, provisional, clave);
+        setMapas((m) => ({ ...m, [clave]: m[provisional] ?? null }));
+        setFondos((f) => ({ ...f, [clave]: f[provisional] ?? null }));
+      }
+      setProvisional(null);
+      setAlTamano((m) => ({ ...m, [clave]: true }));
+      setEnfocada(clave);
+      setVistaAMano(null);
+      setAMano(null);
+      return;
+    }
+    setEleccion(partida.id, renglon.sku, clave, g ? { ...g.e } : { ...ELECCION_INICIAL });
+    if (g) setAlTamano((m) => ({ ...m, [clave]: true }));
     setEnfocada(clave);
     setVistaAMano(null);
     setAMano(null);
@@ -782,6 +831,12 @@ export function Editor({
   const elegirEspecifica = (p: PosicionDelMapa, clave: string) => {
     const k = claveEncendida(p, renglon.elecciones);
     if (!k) return activar(p, clave);
+    /* Tocar una posición exacta de la parte donde está el cajón del 4.1 es
+     * elegirla: el logotipo deja de estar «sin posición». */
+    if (k === provisional) {
+      setProvisional(null);
+      setAlTamano((m) => ({ ...m, [clave]: true }));
+    }
     if (k === clave) return;
     const e = renglon.elecciones[k]!;
     setEleccion(partida.id, renglon.sku, clave, { ...e });
@@ -818,6 +873,9 @@ export function Editor({
     }
     return [...grupos.values()];
   })();
+  /** El logotipo listo para asignar en 4.2: el tocado, o el único que hay. */
+  const logoActivo =
+    logotipos.find((g) => g.huella === logoSel) ?? (logotipos.length === 1 ? logotipos[0]! : null);
   const yaGenerado = Object.values(renglon.elecciones).some((e) => e?.generado);
   /** Las filas de «¿Dónde va?» para el selector: libres primero. */
   const filasDelSelector = mapa
@@ -1068,94 +1126,40 @@ export function Editor({
       <DireccionDelEstudio.Provider value={direccion}>
         <div className="estudio-entrevista">
           <TiraDeSubpasos actual={subpaso} />
-          {/* ═══ LAS TALLAS, SIEMPRE A LA VISTA Y DICIENDO LA VERDAD ═══════
-           *
-           * REPORTADO: "no sé cuándo estoy escogiendo las de cierta talla, y por
-           * default me las pone las dos como una sola".
-           *
-           * Las dos mitades del reclamo eran ciertas, y la segunda destapó algo
-           * peor que un problema de diseño:
-           *
-           *   · La talla vivía DENTRO del paso 1, así que al contestarlo el paso
-           *     se encogía y la talla desaparecía de la pantalla. Seguías
-           *     eligiendo posición, logotipo y tamaño sin nada que dijera para
-           *     cuál, y el botón de cambiarla quedaba detrás de un "Cambiar" que
-           *     hablaba de la prenda.
-           *
-           *   · Y LA PANTALLA MENTÍA. Decía "cada talla lleva sus propios
-           *     bordados", contaba bordados por talla y ofrecía un botón para
-           *     "poner lo mismo en las demás". Nada de eso era verdad:
-           *     `setEleccion` (`pedido-erp.tsx`) escribe el bordado en TODOS los
-           *     renglones de la partida salvo que se le pida lo contrario. Poner
-           *     un logotipo en la 44 lo ponía también en la 48, y el contador de
-           *     la 48 se encendía solo. Quien atendía veía aparecer un bordado
-           *     que no había puesto: exactamente lo que se reportó.
-           *
-           * Se corrige diciendo lo que el sistema hace: el bordado va en todas
-           * las tallas de esta prenda. Las tallas siguen aquí, visibles y
-           * tocables, pero para lo que de verdad cambia entre ellas —cómo se ve
-           * y cuántas piezas son—, no como cajones de bordados separados.
-           *
-           * Con una sola talla no se pinta: no hay nada que aclarar. */}
-          {renglones.length > 1 && (
+          {/* EL RECUADRO «ESTE BORDADO VA EN LAS N TALLAS» SE FUE (Diego,
+           * 2026-10-15). El bordado sigue yendo en todas las tallas de la
+           * partida (`setEleccion`). La talla sí importa para la medida (tope
+           * de la posición por talla, `topeDeLaPosicion`), así que en 4.3
+           * queda un selector discreto para ver otra talla; no es un recuadro
+           * ni dice nada de cuántas tallas lleva el bordado. */}
+          {subpaso === "tamano" && renglones.length > 1 && (
             <div
-              data-testid="barra-de-tallas"
-              className="mb-4 rounded-2xl border-2 border-primary/25 bg-brand-50 p-3"
+              className="mb-3 flex flex-wrap items-center gap-1.5"
+              role="radiogroup"
+              aria-label="Talla que se ve"
+              data-testid="talla-que-se-ve"
             >
-              <p className="text-[13px] font-semibold text-primary">
-                Este bordado va en las {renglones.length} tallas
-              </p>
-              <p className="mt-0.5 text-[13px] leading-snug text-muted-foreground">
-                Lo que elijas aquí se aplica a las {piezasDeRenglones} piezas de esta prenda. Toca
-                una talla para verla.
-              </p>
-
-              <div className="mt-2 flex flex-wrap gap-2">
-                {renglones.map((r) => {
-                  const act = r.sku === renglon.sku;
-                  return (
-                    <button
-                      key={r.sku}
-                      type="button"
-                      onClick={() => {
-                        setSku(r.sku);
-                        const prim = posicionesMarcadas(r.elecciones, r.sku)[0];
-                        setEnfocada(prim?.clave ?? enfocada);
-                        setAMano(null);
-                      }}
-                      aria-pressed={act}
-                      className={`press min-h-14 min-w-[5.5rem] rounded-xl border-2 px-3.5 py-2 text-left ${
-                        act
-                          ? "border-primary bg-brand-50 text-primary shadow-[var(--shadow-soft)]"
-                          : "border-border bg-card"
-                      }`}
-                    >
-                      {/* LA TALLA NO VA EN PLAYFAIR. Es un control y ademas una
-                       * cifra: las dos cosas que la regla de las dos voces
-                       * prohibe expresamente poner en la serif. Geist 700 a
-                       * 18 px la deja igual de legible y devuelve a Playfair su
-                       * trabajo, que es decir donde estas parado. */}
-                      <span className="block text-[18px] leading-none font-bold tabular-nums">
-                        {r.talla}
-                      </span>
-                      <span
-                        className={`mt-1 block text-[11px] leading-tight font-semibold ${
-                          act ? "text-primary/70" : "text-muted-foreground"
-                        }`}
-                      >
-                        {r.cantidad} pzas
-                      </span>
-                      <span
-                        className={`block text-[11px] leading-tight ${
-                          act ? "text-primary/60" : "text-muted-foreground/80"
-                        }`}
-                      >
-                        {act ? "viéndola" : "ver"}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+              <span className="text-[12px] text-muted-foreground">Ver en talla</span>
+              {renglones.map((r) => {
+                const act = r.sku === renglon.sku;
+                return (
+                  <button
+                    key={r.sku}
+                    type="button"
+                    role="radio"
+                    aria-checked={act}
+                    onClick={() => {
+                      setSku(r.sku);
+                      setAMano(null);
+                    }}
+                    className={`press min-h-11 min-w-11 rounded-lg border px-2.5 text-[14px] font-bold tabular-nums ${
+                      act ? "border-primary bg-brand-50 text-primary" : "border-border bg-card"
+                    }`}
+                  >
+                    {r.talla}
+                  </button>
+                );
+              })}
             </div>
           )}
 
@@ -1196,6 +1200,64 @@ export function Editor({
                 ¿Dónde va el bordado?
                 <OrigenDelErp origen={delErp.origen} />
               </h3>
+              {/* LOS LOGOTIPOS ELEGIDOS, A LA MANO (Diego, 2026-10-15): se toca
+               * uno y luego la posición: «tal logotipo, en tal posición». Con
+               * uno solo, va tocado de entrada (no es uno de los 6 toques). */}
+              {logotipos.length > 0 && (
+                <div
+                  className="sticky top-0 z-10 mt-2 flex flex-wrap gap-2 rounded-2xl border border-border bg-card p-2 shadow-[var(--shadow-soft)]"
+                  role="radiogroup"
+                  aria-label="Logotipos para asignar"
+                  data-testid="logotipos-para-asignar"
+                >
+                  {logotipos.map((g) => {
+                    const sel = logoActivo?.huella === g.huella;
+                    const sinPos =
+                      provisional !== null && g.posiciones.some((x) => x.clave === provisional);
+                    return (
+                      <button
+                        key={g.huella}
+                        type="button"
+                        role="radio"
+                        aria-checked={sel}
+                        onClick={() => setLogoSel(g.huella)}
+                        data-testid="logotipo-para-asignar"
+                        className={`press flex min-h-14 items-center gap-2 rounded-xl border-2 px-2.5 py-1.5 text-left ${
+                          sel ? "border-primary bg-brand-50" : "border-border bg-card"
+                        }`}
+                      >
+                        {/* La miniatura es el arte real (el mismo origen que
+                         * «Logotipos de este pedido»); sin imagen, sólo el nombre. */}
+                        {(() => {
+                          const src = g.e.arteDelCliente
+                            ? g.e.logoNombre.startsWith("data:")
+                              ? g.e.logoNombre
+                              : ""
+                            : urlArteLogo(g.e.logo);
+                          return src ? (
+                            <img
+                              src={src}
+                              alt=""
+                              data-testid="miniatura-logotipo-para-asignar"
+                              className="size-11 shrink-0 rounded-lg border border-border bg-white object-contain p-0.5"
+                            />
+                          ) : null;
+                        })()}
+                        <span className="min-w-0 text-[13px] leading-tight">
+                          <span className="block font-semibold text-foreground">
+                            {g.e.arteDelCliente ? "Arte del cliente" : g.e.logoNombre || g.e.logo}
+                          </span>
+                          <span className="block text-muted-foreground tabular-nums">
+                            {sinPos
+                              ? "Sin posición: toca dónde va"
+                              : g.posiciones.map((x) => x.nombre).join(" · ")}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               {/* ── ESTA PRENDA NO TIENE POSICIONES PROPIAS ─────────────────────
                * Va pegado a las partes: es justo al elegir dónde va el bordado
                * cuando importa saber que el máximo no sale de esta prenda. */}
@@ -1324,7 +1386,13 @@ export function Editor({
                           type="button"
                           role="switch"
                           aria-checked={on}
-                          onClick={() => (on ? desactivar(p) : activar(p))}
+                          onClick={() =>
+                            on
+                              ? k === provisional
+                                ? setProvisional(null)
+                                : desactivar(p)
+                              : activar(p)
+                          }
                           disabled={Boolean(bloqueo)}
                           /* El gancho de prueba lleva el NOMBRE de mostrador, no la
                            * clave del catálogo. */
@@ -1400,23 +1468,77 @@ export function Editor({
                         {/* «+POSICIONES» · las posiciones exactas de esta parte
                          * según el ERP (`pvuPosicionPrenda` de su región), las
                          * todas, como el clic derecho del ERP. El hueco existe siempre (sin salto). */}
-                        <span className="estudio-interruptor__accion">
-                          {/* Solo en la parte encendida (auditoría UX #9). */}
-                          {on && (especificas.length > 0 || grupos) && (
-                            <button
-                              type="button"
-                              onClick={() => setDesplegada(abierta ? null : p.nombre)}
-                              aria-expanded={abierta}
-                              aria-controls={id}
-                              aria-label={`Más posiciones de ${p.nombre}`}
-                              data-testid={`mas-posiciones-${p.nombre.replace(/\s+/g, "-")}`}
-                              className="press estudio-interruptor__editar"
+                        <span className="estudio-interruptor__accion"></span>
+                        {/* TOP-5 + «MÁS POSICIONES…» (Diego, 2026-10-15): cada parte
+                         * enseña sus 5 posiciones exactas más usadas del ERP
+                         * (num_usos) y un 6.º botón despliega el resto. Ya
+                         * filtradas por TEXTO y por medida (arriba). */}
+                        {(() => {
+                          const todas = grupos
+                            ? grupos.flatMap((r) => r.posiciones)
+                            : gruposDeFila.length > 1
+                              ? gruposDeFila.flatMap((g) => g.especificas)
+                              : especificas;
+                          if (todas.length === 0 || bloqueo) return null;
+                          const top = [...todas]
+                            .sort(
+                              (x, y) =>
+                                ((y as { usos?: number }).usos ?? 0) -
+                                ((x as { usos?: number }).usos ?? 0),
+                            )
+                            .slice(0, 5);
+                          return (
+                            <div
+                              id={`${id}-top`}
+                              className="estudio-especificas"
+                              role="group"
+                              aria-label={`Posiciones de ${p.nombre}`}
+                              data-testid={`top-posiciones-${p.nombre.replace(/\s+/g, "-")}`}
                             >
-                              +posiciones
-                            </button>
-                          )}
-                        </span>
-                        {abierta && on && grupos && (
+                              {!abierta &&
+                                top.map((x) => {
+                                  const ocupada =
+                                    x.clave !== k &&
+                                    yaOcupada(Object.keys(renglon.elecciones), x.clave);
+                                  return (
+                                    <button
+                                      key={x.clave}
+                                      type="button"
+                                      aria-pressed={k === x.clave}
+                                      onClick={() => elegirEspecifica(p, x.clave)}
+                                      disabled={ocupada}
+                                      title={ocupada ? MOTIVO_OCUPADA : undefined}
+                                      data-testid="posicion-top"
+                                      data-clave={x.clave}
+                                      className="press estudio-especifica disabled:cursor-not-allowed disabled:opacity-60"
+                                    >
+                                      <span className="estudio-especifica__punto" aria-hidden />
+                                      <span className="estudio-especifica__texto min-w-0 flex-1">
+                                        {x.descripcion}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              {todas.length > 5 && (
+                                <button
+                                  type="button"
+                                  onClick={() => setDesplegada(abierta ? null : p.nombre)}
+                                  aria-expanded={abierta}
+                                  aria-controls={id}
+                                  data-testid={`mas-posiciones-${p.nombre.replace(/\s+/g, "-")}`}
+                                  className="press estudio-especifica"
+                                >
+                                  <span className="estudio-especifica__texto">
+                                    {abierta
+                                      ? "Ver sólo las 5 más usadas"
+                                      : `Más posiciones… (${todas.length - 5})`}
+                                  </span>
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })()}
+                        {abierta && grupos && (
                           <div
                             id={id}
                             role="radiogroup"
@@ -1478,7 +1600,7 @@ export function Editor({
                             ))}
                           </div>
                         )}
-                        {abierta && on && !grupos && (
+                        {abierta && !grupos && (
                           <div
                             id={id}
                             role="radiogroup"
@@ -1596,12 +1718,14 @@ export function Editor({
               <div className="mt-4">
                 <button
                   type="button"
-                  disabled={marcadas.length === 0}
+                  disabled={marcadas.length === 0 || provisional !== null}
                   onClick={() => {
-                    const prim =
-                      marcadas.find((x) => !conContenido(renglon.elecciones[x.clave])) ??
-                      marcadas[0];
-                    if (prim) setEnfocada(prim.clave);
+                    /* 4.2 → 4.3 Tamaño, en la posición enfocada. */
+                    const prim = marcadas.find((x) => x.clave === enfocada) ?? marcadas[0];
+                    if (prim) {
+                      setEnfocada(prim.clave);
+                      setAlTamano((m) => ({ ...m, [prim.clave]: true }));
+                    }
                     setAMano(null);
                     setDesplegada(null);
                     setSeccion("que");
@@ -1611,9 +1735,9 @@ export function Editor({
                 >
                   {marcadas.length === 0
                     ? "Enciende al menos una parte"
-                    : marcadas.length > 1
-                      ? `Listo, ¿qué va en las ${marcadas.length} posiciones?`
-                      : `Listo, ¿qué va en ${marcadas[0]!.nombre.toLowerCase()}?`}
+                    : provisional !== null
+                      ? "Toca dónde va el logotipo"
+                      : "Siguiente: tamaño"}
                 </button>
               </div>
             </section>

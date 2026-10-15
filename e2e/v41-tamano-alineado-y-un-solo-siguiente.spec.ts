@@ -18,8 +18,6 @@ async function alEstudioConLogoDelIndice(page: Page) {
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("1");
   await page.getByRole("button", { name: "Bordar", exact: true }).click();
-  await page.getByTestId("parte-Pecho-izquierdo").click();
-  await page.getByTestId("continuar-posiciones").click();
   await page.getByTestId("ver-indice").click();
   await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
   await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });

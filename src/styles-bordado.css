@@ -1793,9 +1793,6 @@
     order: 0;
     margin-top: 0;
   }
-  .estudio-editor[data-subpaso="tamano"] > .estudio-entrevista > [data-testid="barra-de-tallas"] {
-    order: 1;
-  }
   .estudio-editor[data-subpaso="tamano"] > .estudio-entrevista > [data-testid="paso-4"] {
     order: 2;
     /* `.tela-escena__paso` se apila en la fila 1 para su animación de entrada

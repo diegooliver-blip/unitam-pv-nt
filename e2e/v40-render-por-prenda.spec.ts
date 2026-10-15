@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   alCarrito,
+  asignarPosicion,
   clienteNuevo,
   marcarDesdeElCarrito,
   pasarPrendas,
@@ -22,14 +23,12 @@ const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pe
 
 async function bordarConTexto(page: Page, texto: string) {
   await pasarPrendas(page);
-  await page.getByTestId("parte-Pecho-izquierdo").click();
-  await page.getByTestId("continuar-posiciones").click();
   await page.getByRole("button", { name: "Un texto" }).click();
   await page.getByLabel("Texto que va bordado").fill(texto);
   await letraYColorDelTexto(page);
-  // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
-  if (await page.getByTestId("siguiente-al-tamano").isVisible())
-    await page.getByTestId("siguiente-al-tamano").click();
+  // Sub-pasos (2026-10-15): logotipo → «Siguiente» → Dónde va → tamaño.
+  await page.getByTestId("siguiente-al-tamano").click();
+  await asignarPosicion(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
   await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
     timeout: 20_000,

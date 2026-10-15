@@ -153,11 +153,88 @@ export function DeDondeSale({
         {pregunta}
       </h3>
 
+      {/* ═══ CAMINO 2 · LAS TRES BURBUJAS ═══════════════════════════════════
+       * «El pedido se cose»: una sola pregunta y tres burbujas que flotan, en
+       * el ORDEN DE DIEGO (2026-10-15): 1) con QR desde el celular, 2) de los
+       * logotipos que ya existen en la base, 3) desde esta computadora o
+       * tablet. El celular va primero porque por ahí llega casi todo;
+       * «Del catálogo» abre el índice de la casa (plegado abajo) y «Subir
+       * archivo» abre el explorador de la tablet. Los testids de siempre
+       * (`abrir-qr`, `ver-indice`, `abrir-archivo`) viven en las burbujas. */}
+      <section className="mt-3.5">
+        <div className="tela-burbujas lt-burbujas" role="group" aria-label={pregunta}>
+          <BurbujaOpcion
+            data-testid="abrir-qr"
+            icono={QrCode}
+            etiqueta="1 · Con QR desde su celular"
+            subtitulo="Le apunta la cámara y llega solo"
+            desfase={0}
+            onElegir={onDelCelular}
+          />
+          <BurbujaOpcion
+            data-testid="ver-indice"
+            icono={Library}
+            etiqueta="2 · De los que ya existen"
+            subtitulo={
+              recientes.length > 0
+                ? `Índice de UNITAM · ${recientes.length} reciente${recientes.length > 1 ? "s" : ""}`
+                : "Índice de UNITAM, por nombre o clave"
+            }
+            aria-expanded={verIndice}
+            desfase={1}
+            onElegir={() => setVerIndice((v) => !v)}
+          />
+          <BurbujaOpcion
+            data-testid="abrir-archivo"
+            icono={Upload}
+            etiqueta="3 · Desde esta tablet"
+            subtitulo="Subir el archivo de esta computadora o tablet"
+            desfase={2}
+            onElegir={() => archivo.current?.click()}
+          />
+        </div>
+
+        {/* EL CARGO, ANTES DE ELEGIR Y NO DESPUÉS. */}
+        <p className="mt-2.5 flex gap-2.5 rounded-xl border border-dashed border-[var(--tela-azure)] bg-azure-soft px-3.5 py-2.5 text-[13px] leading-relaxed font-medium text-foreground">
+          <span>
+            Un logotipo nuevo lleva{" "}
+            <b className="tabular-nums">{formatoMXN(cargoDigitalizacionConIva(sucursal))}</b> de
+            digitalización, IVA incluido. Se cobra <b>una sola vez por tamaño de logotipo</b>,
+            aunque el mismo logo vaya en todas las prendas del pedido.
+          </span>
+        </p>
+
+        <input
+          ref={archivo}
+          type="file"
+          accept={ACCEPT_DE_ARCHIVO}
+          hidden
+          onChange={(e) => {
+            onDeLaTablet(e.target.files?.[0]);
+            /* Para que se pueda volver a elegir el mismo archivo. */
+            e.target.value = "";
+          }}
+        />
+        {/* Lo que no se pudo abrir se dice AQUÍ, donde se eligió: todavía no
+         * hay arte en pantalla que pueda llevar el aviso. */}
+        {noSePudoLeer && (
+          <p
+            role="alert"
+            data-testid="no-se-pudo-leer"
+            className="mt-2.5 rounded-xl border border-destructive/40 bg-destructive/8 px-3.5 py-2.5 text-[13px] leading-relaxed font-semibold text-destructive"
+          >
+            {noSePudoLeer}
+          </p>
+        )}
+      </section>
+
       {/* ═══ CAMINO 1 · LOS QUE YA SON SUYOS ═══════════════════════════════
-       * Primero porque es el más rápido: un toque, ya digitalizado, sin cargo
-       * nuevo y con la puntada idéntica a la del pedido anterior. */}
+       * Es parte del origen 2 (los que ya existen en la base): un toque, ya
+       * digitalizado, sin cargo nuevo y con la puntada idéntica a la del
+       * pedido anterior. Desde el 2026-10-15 va debajo de las tres burbujas,
+       * que siguen el orden de Diego. */}
       {suyos !== null && (
-        <section className="mt-3.5">
+        <section className="mt-5">
           <p className="flex items-center gap-1.5 text-[13px] font-semibold">
             <BadgeCheck
               className={`size-3.5 ${yaTiene ? "text-success" : "text-muted-foreground"}`}
@@ -220,79 +297,6 @@ export function DeDondeSale({
           )}
         </section>
       )}
-
-      {/* ═══ CAMINO 2 · LAS TRES BURBUJAS ═══════════════════════════════════
-       * «El pedido se cose»: una sola pregunta y tres burbujas que flotan.
-       * No pesan igual: el celular va primero porque por ahí llega casi todo;
-       * «Del catálogo» abre el índice de la casa (plegado abajo) y «Subir
-       * archivo» abre el explorador de la tablet. Los testids de siempre
-       * (`abrir-qr`, `ver-indice`, `abrir-archivo`) viven en las burbujas. */}
-      <section className="mt-5">
-        <div className="tela-burbujas lt-burbujas" role="group" aria-label={pregunta}>
-          <BurbujaOpcion
-            data-testid="abrir-qr"
-            icono={QrCode}
-            etiqueta="Desde su celular (QR)"
-            subtitulo="Le apunta la cámara y llega solo"
-            desfase={0}
-            onElegir={onDelCelular}
-          />
-          <BurbujaOpcion
-            data-testid="ver-indice"
-            icono={Library}
-            etiqueta="Del catálogo"
-            subtitulo={
-              recientes.length > 0
-                ? `Índice de UNITAM · ${recientes.length} reciente${recientes.length > 1 ? "s" : ""}`
-                : "Índice de UNITAM, por nombre o clave"
-            }
-            aria-expanded={verIndice}
-            desfase={1}
-            onElegir={() => setVerIndice((v) => !v)}
-          />
-          <BurbujaOpcion
-            data-testid="abrir-archivo"
-            icono={Upload}
-            etiqueta="Subir archivo"
-            subtitulo="Si ya está en esta tablet o llegó por correo"
-            desfase={2}
-            onElegir={() => archivo.current?.click()}
-          />
-        </div>
-
-        {/* EL CARGO, ANTES DE ELEGIR Y NO DESPUÉS. */}
-        <p className="mt-2.5 flex gap-2.5 rounded-xl border border-dashed border-[var(--tela-azure)] bg-azure-soft px-3.5 py-2.5 text-[13px] leading-relaxed font-medium text-foreground">
-          <span>
-            Un logotipo nuevo lleva{" "}
-            <b className="tabular-nums">{formatoMXN(cargoDigitalizacionConIva(sucursal))}</b> de
-            digitalización, IVA incluido. Se cobra <b>una sola vez por tamaño de logotipo</b>,
-            aunque el mismo logo vaya en todas las prendas del pedido.
-          </span>
-        </p>
-
-        <input
-          ref={archivo}
-          type="file"
-          accept={ACCEPT_DE_ARCHIVO}
-          hidden
-          onChange={(e) => {
-            onDeLaTablet(e.target.files?.[0]);
-            /* Para que se pueda volver a elegir el mismo archivo. */
-            e.target.value = "";
-          }}
-        />
-        {/* Lo que no se pudo abrir se dice AQUÍ, donde se eligió: todavía no
-         * hay arte en pantalla que pueda llevar el aviso. */}
-        {noSePudoLeer && (
-          <p
-            role="alert"
-            data-testid="no-se-pudo-leer"
-            className="mt-2.5 rounded-xl border border-destructive/40 bg-destructive/8 px-3.5 py-2.5 text-[13px] leading-relaxed font-semibold text-destructive"
-          >
-            {noSePudoLeer}
-          </p>
-        )}
-      </section>
 
       {/* ═══ CAMINO 3 · EL ÍNDICE DE LA CASA (lo abre «Del catálogo») ═══════
        * Cerrado. Es el camino de quien ya sabe la clave, no el de quien está
