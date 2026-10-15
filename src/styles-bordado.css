@@ -1831,7 +1831,11 @@
     font-size: 14px;
     text-align: left;
   }
+}
 
+/* Sólo pantalla ancha (≥1600, la de 1920×1080): en el iPad (1080×810) la
+ * columna de miniaturas no cabe y el estudio se queda como estaba. */
+@media (min-width: 1600px) {
   /* PRENDA Y MENÚ JUNTOS, SIN HUECO (Diego, 2026-10-15 noche). La prenda 2:3
    * se mide por el ALTO (--alto-prenda), así que su columna mide justo lo que
    * ella más la tira de vistas; el menú va pegado a la derecha y el par se
@@ -1867,13 +1871,35 @@
   .estudio-editor[data-subpaso="tamano"] > .estudio-prenda-grande > p {
     grid-column: 2;
   }
-  /* El menú termina arriba de la barra de «Generar»: lo que no cabe se
-   * desplaza DENTRO del menú (nota del taller, Fast), nunca detrás de la barra.
-   * Deja ~56 px para el «← Logotipo» que va debajo. */
+  /* NADA DE 4.3 DETRÁS DE LA BARRA DE «GENERAR». La columna del menú mide
+   * lo que la prenda (--alto-prenda); el menú cede la altura de lo que va
+   * debajo de él —«← Logotipo» (56), «N posiciones · talla X / Mismo
+   * logotipo…» (112) y los chips de posiciones (84)— y lo que no cabe se
+   * desplaza DENTRO del menú (nota del taller, Fast). */
   .estudio-editor[data-subpaso="tamano"] > .estudio-entrevista > [data-testid="paso-4"] {
-    max-height: calc(var(--alto-prenda, 56vh) - 56px);
+    max-height: calc(
+      var(--alto-prenda, 56vh) - 56px - var(--resta-posiciones, 0px) - var(--resta-chips, 0px)
+    );
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+  .estudio-editor[data-subpaso="tamano"]:has(
+      > .estudio-entrevista > [data-testid="posiciones-del-bordado"]
+    ) {
+    --resta-posiciones: 112px;
+  }
+  .estudio-editor[data-subpaso="tamano"]:has(
+      > .estudio-entrevista > [data-testid="tira-de-posiciones"]
+    ) {
+    --resta-chips: 84px;
+  }
+  .estudio-editor[data-subpaso="tamano"]
+    > .estudio-entrevista
+    > [data-testid="posiciones-del-bordado"] {
+    max-height: 100px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin-bottom: 0;
   }
 }
 
