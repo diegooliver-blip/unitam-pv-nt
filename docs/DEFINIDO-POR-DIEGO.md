@@ -940,3 +940,11 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   MISMO que sella la evidencia de la firma: una sola fuente. Se renueva con «Siguiente cliente».
 - **Después de levantar** se enseña el folio que dio el servidor, también en el comprobante.
 - e2e `v43-codigo-del-pedido` (ipad y 1920×1080).
+
+## 2026-10-15 (noche) · La cuenta de logotipos dice los que hay
+
+- En 4.1, «N de 3 logotipos» cuenta los logotipos YA elegidos en la prenda (subir el primero
+  dice «1 de 3 logotipos»), y junto va la tira de sus miniaturas reales (1, 2 o 3), cada una con
+  su nombre; tocar una la selecciona. Sin imagen de relleno. El botón queda «Agregar otro
+  logotipo», sin número: el viejo «Logo N de 3» era el número del siguiente y se leía como
+  «subidos». `Editor.tsx`; e2e `v43-contador-de-logotipos`.
