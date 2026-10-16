@@ -204,9 +204,20 @@ export function Paso2Prendas({
       // Desde 1600 px (pantalla de 1920x1080) la tarjeta minima crece a 160
       // para que la foto no quede chica; aun asi caben mas por fila.
       const minTarjeta = window.innerWidth >= 1600 ? 160 : 150;
-      const cols = Math.max(2, Math.floor((r.width + gap) / (minTarjeta + gap)));
       const filas = Math.max(1, Math.floor((disponible + gap) / (230 + gap)));
       const alto = Math.min(330, Math.floor((disponible - gap * (filas - 1)) / filas));
+      /* LA FOTO LLENA SU CUADRO (Diego, 2026-10-16). La miniatura es 2:3 y la
+       * prenda ocupa ~0.78 de ancho por alto dentro de ella; el cuadro de la
+       * foto se hace de ese mismo formato (ancho ≈ 0.8 × alto de la foto) y
+       * las columnas salen de ahí, para que no queden franjas a los lados. */
+      const info =
+        caja.querySelector(".prendas-tarjeta__info")?.getBoundingClientRect().height ?? 92;
+      const anchoFoto = Math.round(Math.max(120, alto - info) * 0.8);
+      const anchoTarjeta = Math.max(anchoFoto, window.innerWidth >= 1600 ? 140 : 130);
+      const cols = Math.max(
+        2,
+        Math.floor((r.width + gap) / (Math.min(minTarjeta, anchoTarjeta) + gap)),
+      );
       setMedida((m) =>
         m.cols === cols && m.filas === filas && m.alto === alto ? m : { cols, filas, alto },
       );
@@ -433,8 +444,10 @@ export function Paso2Prendas({
                           {/* La familia solo cuando el filtro es «Todas»: con
                            * una familia elegida arriba, repetirla aquí truncaba
                            * el nombre del modelo. */}
-                          {m.color || "Color sin registrar"}
-                          {clase === "Todas" ? ` · ${nombreDeFamilia(m.clase)}` : ""}
+                          {/* Sin color no se dice nada (Diego, 2026-10-16). */}
+                          {[m.color, clase === "Todas" ? nombreDeFamilia(m.clase) : ""]
+                            .filter(Boolean)
+                            .join(" · ")}
                         </span>
                         {chipsDeRestriccion(m).length > 0 && (
                           <span className="flex flex-wrap gap-1" data-testid="chips-restriccion">
@@ -783,7 +796,7 @@ function FichaPrenda({
                     {modelo.descripcion}
                   </h3>
                   <p className="mt-0.5 text-xs text-[var(--tela-texto-2)]">
-                    {prenda.sku} · {prenda.color || "Color sin registrar"} · lista {lista}
+                    {[prenda.sku, prenda.color, `lista ${lista}`].filter(Boolean).join(" · ")}
                   </p>
                   <span className="prendas-familia mt-2" data-testid="familia-ficha">
                     Familia · {nombreDeFamilia(prenda.clase)}

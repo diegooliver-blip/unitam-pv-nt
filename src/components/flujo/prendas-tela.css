@@ -216,11 +216,14 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
-  background: var(--tela-navy-suave);
+  /* El mismo fondo que la vista ampliada (`--tela-fondo`, blanco como el de
+   * la foto): sin franjas grises a los lados (Diego, 2026-10-16). */
+  background: var(--tela-fondo);
 }
 /* La prenda se ve COMPLETA (orden de Diego, 1920×1080): con `cover` la
  * miniatura 2:3 en una caja casi cuadrada perdía ~30 % del ancho y cortaba
- * las mangas. `contain` deja franjas del fondo de la tarjeta, nunca recorta. */
+ * las mangas. `contain` nunca recorta; el ancho de la columna se calcula en
+ * Paso2Prendas.tsx (`medir`) para que el cuadro tenga el formato de la foto. */
 .prendas-tarjeta__foto > img {
   width: 100%;
   height: 100%;
