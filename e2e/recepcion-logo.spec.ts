@@ -310,9 +310,26 @@ async function anchoDibujado(page: Page): Promise<number> {
   return Number(m[1]);
 }
 
-async function abrirElEstudio(page: Page) {
+/* LA VÍA HD CORRE EN PARALELO (`src/lib/logo-hd.ts`) y, si se acepta, cambia
+ * el PNG del logotipo cuando termina. Una prueba que compara el `src` del aro
+ * contra el de la llegada tiene que esperar a que la HD se asiente: si no, bajo
+ * carga captura el recorte rápido y luego la HD lo sustituye. Termina en uno de
+ * tres estados visibles: aceptada (sello), para revisar, o sin HD. */
+async function esperarQueLaHdSeAsiente(page: Page) {
+  const r = await esperarResultado(page);
+  await expect(
+    r
+      .getByTestId("sello-hd")
+      .or(r.getByTestId("version-hd-revisar"))
+      .or(r.getByTestId("aviso-hd").filter({ hasText: /Sin versión HD/ }))
+      .first(),
+  ).toBeVisible({ timeout: 60_000 });
+}
+
+async function abrirElEstudio(page: Page, { conHdAsentada = false } = {}) {
   await hastaElPaso3(page);
   await subirArte(page);
+  if (conHdAsentada) await esperarQueLaHdSeAsiente(page);
   await abrirDesdeElResultado(page);
   /* EL ESTUDIO ABRE EN EL PORTAL. Nada de lo que estas pruebas miden ocurre
    * antes de la parada, así que se recorre aquí, una sola vez, y cada prueba
@@ -493,7 +510,11 @@ test("una vez preparado el arte, el bastidor enseña el antes y el después", as
 });
 
 test("al generar el ajuste, el bastidor lo enseña sin tener que aceptarlo", async ({ page }) => {
-  await abrirElEstudio(page);
+  /* El mismo «Ajustar logotipo» que la prueba de arriba: vuelve a preparar la
+   * foto, y con la regresión repartida en workers no cabe en 45 s. */
+  test.slow();
+  /* `alLlegar` se compara al final: se lee con la HD ya asentada. */
+  await abrirElEstudio(page, { conHdAsentada: true });
   const enElAro = page.getByTestId("logo-en-el-aro");
   /* Arranca con el arte ya preparado por el recorte automático. */
   await expect(enElAro).toHaveAttribute("data-version", "despues");
@@ -507,7 +528,14 @@ test("al generar el ajuste, el bastidor lo enseña sin tener que aceptarlo", asy
   await compilador.getByRole("button", { name: /^Ajustar logotipo$/i }).click();
 
   /* Ver el resultado dentro del aro ANTES de aceptarlo es el punto: el paso
-   * existe para no tener que decidir a ciegas. */
+   * existe para no tener que decidir a ciegas.
+   *
+   * SE ESPERA A QUE EL AJUSTE TERMINE, no a un atributo que ya era cierto.
+   * `data-version="despues"` ya estaba puesto ANTES del clic (el recorte
+   * automático), así que no esperaba nada, y el `src` se comprobaba con los
+   * 10 s por omisión mientras la preparación tarda más bajo carga. El aviso
+   * «previa sin aplicar» sólo existe cuando hay previa: esa es la señal. */
+  await expect(page.getByTestId("previa-sin-aplicar")).toBeVisible({ timeout: 60_000 });
   await expect(enElAro).toHaveAttribute("data-version", "despues");
   await expect(enElAro).toHaveAttribute("src", /^data:image\/png/);
   await expect(page.getByTestId("antes-y-despues")).toBeVisible();
