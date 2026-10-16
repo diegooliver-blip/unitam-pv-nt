@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { abrirTalla, clienteNuevo } from "./entrar";
+import { abrirTalla, clienteNuevo, aceptarRecodificacionSiAparece } from "./entrar";
 
 /* LA ESPALDA DE LA PRENDA, TODA (Diego, 2026-10-07).
  *
@@ -43,6 +43,7 @@ test("polo: «+posiciones» de la espalda enseña sus regiones del ERP y se elig
   await page.getByTestId("ver-indice").click();
   await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
   await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });
+  await aceptarRecodificacionSiAparece(page);
   const siguiente = page.getByTestId("siguiente-al-tamano");
   const seguir = page.getByTestId("resultado-seguir");
   const hilos = page.getByTestId("hilos-continuar");

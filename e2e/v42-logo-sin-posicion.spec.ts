@@ -1,5 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { alCarrito, clienteNuevo, marcarDesdeElCarrito } from "./entrar";
+import {
+  alCarrito,
+  clienteNuevo,
+  marcarDesdeElCarrito,
+  aceptarRecodificacionSiAparece,
+} from "./entrar";
 
 /* v42 · EL LOGOTIPO SIN POSICIÓN SOBREVIVE A SALIR DEL ESTUDIO (2026-10-15).
  *
@@ -42,6 +47,7 @@ test("el logotipo elegido en 4.1 sigue sin posición al volver al estudio", asyn
   await page.getByTestId("ver-indice").click();
   await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
   await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });
+  await aceptarRecodificacionSiAparece(page);
   await alDondeVa(page);
   const logos = page.getByTestId("logotipo-para-asignar");
   await expect(logos.first()).toContainText("Sin posición");

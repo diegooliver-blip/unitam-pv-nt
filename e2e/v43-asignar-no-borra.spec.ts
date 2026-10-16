@@ -1,5 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { alCarrito, clienteNuevo, marcarDesdeElCarrito } from "./entrar";
+import {
+  alCarrito,
+  clienteNuevo,
+  marcarDesdeElCarrito,
+  aceptarRecodificacionSiAparece,
+} from "./entrar";
 
 /* v43 · ASIGNAR NUNCA BORRA UN LOGOTIPO YA COLOCADO (Diego, 2026-10-15 tarde).
  *
@@ -40,6 +45,7 @@ test("tocar el logotipo y una parte que ya lo lleva no la apaga", async ({ page 
   await page.getByTestId("ver-indice").click();
   await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
   await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });
+  await aceptarRecodificacionSiAparece(page);
   await alDondeVa(page);
 
   const logo = page.getByTestId("logotipo-para-asignar").first();

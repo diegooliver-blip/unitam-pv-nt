@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { alCarrito, clienteNuevo, marcarDesdeElCarrito } from "./entrar";
+import {
+  alCarrito,
+  clienteNuevo,
+  marcarDesdeElCarrito,
+  aceptarRecodificacionSiAparece,
+} from "./entrar";
 
 /* v42 · ESTUDIO: LOGOTIPO → DÓNDE VA → TAMAÑO → REVISAR (Diego, 2026-10-15).
  *
@@ -38,6 +43,7 @@ test("logotipo primero, logos flotando, top-5 y atrás exacto", async ({ page })
   await page.getByTestId("ver-indice").click();
   await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
   await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });
+  await aceptarRecodificacionSiAparece(page);
   const siguiente = page.getByTestId("siguiente-al-tamano");
   const seguir = page.getByTestId("resultado-seguir");
   const hilos = page.getByTestId("hilos-continuar");
