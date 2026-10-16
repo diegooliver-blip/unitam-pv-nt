@@ -48,7 +48,10 @@ comprobar(
 console.log("\nEL INVARIANTE: lo que no se puede cobrar, dice por que");
 const sinPrecio = p.filter((x) => !x.cotizable);
 // 18 de los 81 modelos nuevos no vienen en la Lista de Precios OFICIAL.
-comprobar("hay 68 prendas sin precio", sinPrecio.length === 68, String(sinPrecio.length));
+/* 2026-10-15 · las 68 que la Lista OFICIAL no cotiza SÍ traen precio en el ERP
+ * (IV00108, `precios-iv00108.json`), que manda desde el 13-oct: ya se cobran
+ * (p. ej. la filipina JQHSCBAB5510C). Hoy no queda ninguna sin precio. */
+comprobar("hay 0 prendas sin precio", sinPrecio.length === 0, String(sinPrecio.length));
 comprobar(
   "y las 50 declaran su motivo — ninguna en silencio",
   sinPrecio.every((x) => x.motivoSinPrecio.trim().length > 0),

@@ -55,7 +55,7 @@ import { SeccionCobro } from "./cierre/SeccionCobro";
 import { SeccionEntrega } from "./cierre/SeccionEntrega";
 import { ComoLeAvisamos } from "./cierre/ComoLeAvisamos";
 import { SeccionFirma } from "./cierre/SeccionFirma";
-import { BarraCierre, FaltaEnFirma, PuntoQueFalta } from "./cierre/BarraCierre";
+import { BarraCierre, FaltaEnFirma, FaltaPorGenerar, PuntoQueFalta } from "./cierre/BarraCierre";
 import {
   IR_AL_SUBPASO,
   recordarSubPasoDelCierre,
@@ -561,6 +561,7 @@ export function Paso4Cerrar({
                   Editar
                 </button>
               </div>
+              <FaltaPorGenerar impedimentos={impedimentos} partidas={partidas} />
               {soloCotizacion.length > 0 && (
                 <p data-testid="cierre-solo-cotizacion" className="text-xs text-destructive">
                   Sólo cotización (sin existencia en tienda ni en almacén):{" "}

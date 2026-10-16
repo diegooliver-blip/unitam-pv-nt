@@ -78,10 +78,25 @@ comprobar(
 const sinPrecio = cotizables.flatMap((p) =>
   p.tallas.filter((t) => (precioPrenda(p.sku, t, "MENUDEO") ?? 0) <= 0).map((t) => `${p.sku}-${t}`),
 );
+/* 2026-10-15 · los modelos que sólo cotiza el ERP (IV00108, sin artículo en la
+ * Lista OFICIAL) traen tallas reales que el ERP cotiza en unas listas y no en
+ * MENUDEO (p. ej. BLCSMMCA2983D 2L sólo DISTRIBUIDOR). Es hueco del ERP, no
+ * talla inventada: se exige precio en ALGUNA lista y se fija cuántas son, para
+ * que no crezcan en silencio. */
+const LISTAS_TODAS = ["MENUDEO", "MAYOREO", "DISTRIBUIDOR", "APROMOCION"] as const;
+const sinNingunPrecio = sinPrecio.filter((x) => {
+  const i = x.lastIndexOf("-");
+  return !LISTAS_TODAS.some((l) => (precioPrenda(x.slice(0, i), x.slice(i + 1), l) ?? 0) > 0);
+});
 comprobar(
-  "cada talla enseñada tiene precio real en MENUDEO",
-  sinPrecio.length === 0,
-  sinPrecio.slice(0, 3).join(" "),
+  "cada talla enseñada tiene precio real en alguna lista",
+  sinNingunPrecio.length === 0,
+  sinNingunPrecio.slice(0, 3).join(" "),
+);
+comprobar(
+  "y sin MENUDEO sólo las 12 que el ERP no cotiza en esa lista",
+  sinPrecio.length === 12,
+  `${sinPrecio.length}: ${sinPrecio.slice(0, 5).join(" ")}`,
 );
 
 console.log(
