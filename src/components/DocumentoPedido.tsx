@@ -8,7 +8,12 @@ import {
   subtotalPrendasDe,
   type Partida,
 } from "@/lib/pedido-erp";
-import { type Encabezado, type Entrega, type Totales } from "@/lib/calculo";
+import {
+  recodificacionesConPrecio,
+  type Encabezado,
+  type Entrega,
+  type Totales,
+} from "@/lib/calculo";
 import { formatoFecha } from "@/lib/entrega-plazo";
 import { cargosDeDigitalizacion } from "@/lib/digitalizacion";
 import {
@@ -188,10 +193,9 @@ export function DocumentoPedido({
       {recodificacionesDelPedido(partidas).length > 0 && (
         <section className="hoja-servicios" data-testid="hoja-recodificaciones">
           <p className="hoja-rotulo">Recodificaciones (logotipo de otra sucursal)</p>
-          {recodificacionesDelPedido(partidas).map((c) => (
+          {recodificacionesConPrecio(partidas).map((c) => (
             <p key={c.cveLogo}>
-              {textoDelCargo(c)} — cargo pendiente de precio{" "}
-              <MarcaDemo que="Cargo de recodificación" />
+              {textoDelCargo(c)} — {formatoMXN(c.monto ?? 0)} + IVA
             </p>
           ))}
         </section>

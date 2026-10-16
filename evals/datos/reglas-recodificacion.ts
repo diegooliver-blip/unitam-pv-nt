@@ -1,4 +1,7 @@
 import {
+  evaluarRecodificacion,
+  conPrecio,
+  type FichaDelLogotipo,
   cargosDeRecodificacion,
   MOTIVO_CARGO_RECODIFICACION,
   requiereRecodificacion,
@@ -60,9 +63,9 @@ const cargos = cargosDeRecodificacion([
 ]);
 comprobar("un cargo por logotipo recodificado", cargos.length === 2, String(cargos.length));
 comprobar(
-  "el cargo no inventa SKU ni monto",
+  "el cargo es LG012A (bordado) sin monto hasta conPrecio",
   cargos.every(
-    (c) => c.sku === null && c.monto === null && c.motivo === MOTIVO_CARGO_RECODIFICACION,
+    (c) => c.sku === "LG012A" && c.monto === null && c.motivo === MOTIVO_CARGO_RECODIFICACION,
   ),
 );
 
@@ -76,7 +79,94 @@ comprobar(
   "observación obligatoria queda PENDIENTE sin captura",
   sol["observacion"]?.pendiente === true,
 );
-comprobar("el cargo viaja PENDIENTE", sol["cargo"]?.pendiente === true);
+comprobar(
+  "el cargo viaja como digitalización LG012A (Diego 16-oct) y la escritura PENDIENTE",
+  sol["cargo"]?.pendiente !== true && sol["escritura"]?.pendiente === true,
+);
+
+// ── evaluarRecodificacion (recodificacion.md §b) ─────────────────────────────
+const precio = (impreso: boolean) => (impreso ? 120 : 137.93);
+const base: FichaDelLogotipo = {
+  cveLogo: "LN500",
+  cveSucursal: "NORTE",
+  estatus: "Autorizado",
+  impreso: false,
+  fechaOriginal: "2020-05-01",
+  tieneImagen: true,
+  enListaNegra: false,
+  recodificadoAqui: null,
+};
+const ev = (f: Partial<FichaDelLogotipo>, pide = "PRUEBAS") =>
+  evaluarRecodificacion({ ...base, ...f }, pide, precio);
+const misma = ev({}, "NORTE");
+comprobar("misma sucursal: sin cargo", misma.tipo === "misma-sucursal" && misma.cargo === null);
+comprobar(
+  "misma sucursal sin imagen: bloqueado (B4)",
+  ev({ tieneImagen: false }, "NORTE").tipo === "bloqueado",
+);
+const r17 = ev({});
+comprobar(
+  "otra sucursal ≥2017: recodificación autorizada al instante, LG012A",
+  r17.tipo === "recodificacion" &&
+    r17.autorizaAlInstante === true &&
+    r17.cargo?.articulo === "LG012A" &&
+    r17.cargo.precio === 137.93,
+);
+comprobar(
+  "otra sucursal <2017: pasa por Diseño",
+  ev({ fechaOriginal: "2015-01-01" }).autorizaAlInstante === false,
+);
+comprobar(
+  "otra sucursal sin fecha: no se supone",
+  ev({ fechaOriginal: null }).autorizaAlInstante === null,
+);
+comprobar(
+  "impreso → LG013A",
+  ev({ impreso: true }).cargo?.articulo === "LG013A" && ev({ impreso: true }).cargo?.precio === 120,
+);
+const canc = ev({ estatus: "Cancelado" });
+comprobar(
+  "cancelado: bloqueado con motivo (B2)",
+  canc.tipo === "bloqueado" && /Cancelado/.test(canc.motivo),
+);
+comprobar(
+  "cancelado de la misma sucursal también",
+  ev({ estatus: "Cancelado" }, "NORTE").tipo === "bloqueado",
+);
+comprobar(
+  "solicitado de otra sucursal: bloqueado (B3)",
+  ev({ estatus: "Solicitado" }).tipo === "bloqueado",
+);
+comprobar(
+  "solicitado de la misma sucursal: se usa",
+  ev({ estatus: "Solicitado" }, "NORTE").tipo === "misma-sucursal",
+);
+const negra = ev({ enListaNegra: true });
+comprobar(
+  "lista negra: bloqueado con mensaje, nunca clave vacía (B5/B6)",
+  negra.tipo === "bloqueado" && /LogosNoRecod/.test(negra.motivo) && negra.claveAUsar === "LN500",
+);
+const ya = ev({ recodificadoAqui: "PR77" });
+comprobar(
+  "ya recodificado aquí: usa esa clave y no cobra",
+  ya.tipo === "ya-recodificado-aqui" && ya.claveAUsar === "PR77" && ya.cargo === null,
+);
+comprobar(
+  "ya recodificado aquí no genera cargo en el pedido",
+  cargosDeRecodificacion([
+    { recodificar: { deSucursal: "NORTE", cveLogo: "LN500", claveExistente: "PR77" } },
+  ]).length === 0,
+);
+const cp = conPrecio(
+  cargosDeRecodificacion([{ recodificar: { deSucursal: "NORTE", cveLogo: "LN9", impreso: true } }]),
+  precio,
+);
+comprobar("conPrecio pone el precio de LG013A", cp[0]?.sku === "LG013A" && cp[0]?.monto === 120);
+const sol9 = solicitudDeRecodificacion({ deSucursal: "NORTE", cveLogo: "LN9" });
+comprobar(
+  "solicitud trae la firma no-v2 (idTipoVinil, xmlPosiciones, xmlContorno)",
+  "idTipoVinil" in sol9 && "xmlPosiciones" in sol9 && "xmlContorno" in sol9,
+);
 
 if (fallas) {
   console.log(`\n${fallas} falla(s)`);

@@ -2043,11 +2043,13 @@ export function Editor({
                         setArteVectorial={(a) => recordarArteVectorial(partida.id, enfocada, a)}
                         onEstado={(texto) => setEnQueVa(texto ? { pos: enfocada, texto } : null)}
                         cmDestino={cmDeTamano(pos, el.tamano)}
-                        onElegir={(logo, logoNombre, arteDelCliente, arte) =>
+                        onElegir={(logo, logoNombre, arteDelCliente, arte, recodificar) =>
                           setEleccion(partida.id, renglon.sku, enfocada, {
                             logo,
                             logoNombre,
                             arteDelCliente,
+                            /* Recodificación de otra sucursal (2026-10-16); otro logo la quita. */
+                            recodificar: recodificar ?? null,
                             /* El contorno solo se escribe cuando de verdad hubo uno.
                              * Un logotipo del catálogo no lo trae, y sobrescribir
                              * con `undefined` borraría el del arte anterior. */

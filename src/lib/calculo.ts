@@ -21,7 +21,12 @@ import { nombreDeLogo } from "@/lib/logos-norte-url";
 import { redondear, redondear4, sumar } from "@/lib/centavos";
 import { tasaIvaDeSucursal } from "@/lib/erp/sucursales-del-erp";
 import { digitalizacionesDe, type Digitalizacion } from "@/lib/digitalizacion";
-import { listaValida, type Lista } from "@/lib/precios";
+import { cargoDigitalizacion, listaValida, type Lista } from "@/lib/precios";
+import {
+  conPrecio,
+  recodificacionesDelPedido,
+  type CargoDeRecodificacion,
+} from "@/lib/erp/recodificacion";
 import { cuantosTextosDeClave, precioTexto } from "@/lib/texto-bordado";
 import {
   CARGO_DIGITALIZACION,
@@ -463,6 +468,16 @@ export function serviciosDe(
   }));
 }
 
+/** Cargos de recodificación del pedido con su precio: la misma lista que la
+ *  digitalización de `serviciosDe` (MENUDEO; LG012A/LG013A valen igual en las
+ *  4 listas, `digitalizacion.md` regla 12). */
+export function recodificacionesConPrecio(
+  partidas: Partida[],
+  lista: Lista = "MENUDEO",
+): CargoDeRecodificacion[] {
+  return conPrecio(recodificacionesDelPedido(partidas), (imp) => cargoDigitalizacion(lista, imp));
+}
+
 export function importeDe(p: Partida, o: Opciones): number {
   const prendas = subtotalPrendasDe(p);
   const bordado = o.incluirLogo ? costoBordadoDe(p) : 0;
@@ -517,6 +532,9 @@ export function calcularTotales(
   // R25: una digitalizacion por tamano de logotipo en TODO el pedido.
   const servicios = serviciosDe(partidas).reduce((a, x) => a + x.monto, 0);
   cargos += servicios;
+  /* RECODIFICACIÓN DE OTRA SUCURSAL (Diego, 2026-10-16): digitalización
+   * LG012A/LG013A, una vez por logotipo recodificado (recodificacion.ts). */
+  cargos += recodificacionesConPrecio(partidas).reduce((a, c) => a + (c.monto ?? 0), 0);
 
   /* A CENTAVOS, CADA RENGLÓN DEL DESGLOSE. Antes nada se redondeaba: el IVA
    * salía con doce decimales, el total los heredaba y la comparación contra lo

@@ -16,6 +16,10 @@ import { EstadoVacio } from "@/components/estados/EstadoVacio";
 import { usePedido } from "@/lib/pedido-erp";
 import { useUsoDeLogotiposDelCliente } from "@/lib/erp/bridge-cliente";
 import { ordenarPorUltimoUso, textoDeUso } from "@/lib/erp/historial-de-logotipos";
+import { SUCURSAL_DEL_INDICE, type Recodificar } from "@/lib/erp/recodificacion";
+import { AvisoDeRecodificacion } from "./AvisoDeRecodificacion";
+
+const norm = (s: string) => s.trim().toUpperCase();
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * ¿DE DÓNDE SALE EL LOGOTIPO? · la primera decisión del bordado
@@ -52,6 +56,7 @@ import { ordenarPorUltimoUso, textoDeUso } from "@/lib/erp/historial-de-logotipo
 
 export function DeDondeSale({
   cliente,
+  sucursal,
   onDelCatalogo,
   onDelCelular,
   onDeLaTablet,
@@ -61,7 +66,7 @@ export function DeDondeSale({
   cliente: string;
   /** Decide la tasa de IVA, y la tasa decide el cargo que se enseña. */
   sucursal: string;
-  onDelCatalogo: (clave: string, nombre: string) => void;
+  onDelCatalogo: (clave: string, nombre: string, recodificar?: Recodificar | null) => void;
   onDelCelular: () => void;
   /** El archivo tal como lo entrega el explorador. Quien recibe lo lee. */
   onDeLaTablet: (f: File | undefined) => void;
@@ -138,10 +143,15 @@ export function DeDondeSale({
     };
   }, [q, cliente]);
 
+  /* RECODIFICACIÓN (Diego, 2026-10-16): antes de aceptar un logotipo del
+   * índice se revisa de qué sucursal es; si es de otra, se avisa y se cobra la
+   * digitalización (`AvisoDeRecodificacion`). Los de esta sucursal pasan solos. */
+  const [porConfirmar, setPorConfirmar] = useState<{ clave: string; nombre: string } | null>(null);
   const elegirDelCatalogo = (clave: string, nombre: string) => {
     setRecientes(guardarReciente(clave));
-    onDelCatalogo(clave, nombre);
+    setPorConfirmar({ clave, nombre });
   };
+  const otraSucursal = norm(SUCURSAL_DEL_INDICE) !== norm(sucursal);
 
   /* HISTORIAL DE USO (Diego, 2026-10-15): con cliente registrado, sus
    * logotipos van del que usó más recientemente al más viejo, cada uno con su
@@ -416,6 +426,15 @@ export function DeDondeSale({
                         {/* LA CLAVE, EN EL MISMO CHIP QUE EN TODO EL ESTUDIO (v40, 6-D).
                          * El buscador ya encuentra por clave (`buscarLogos`). */}
                         <ClaveDeLogo clave={f.clave} />
+                        {otraSucursal && (
+                          <span
+                            data-testid="etiqueta-otra-sucursal"
+                            title={`Del índice de ${SUCURSAL_DEL_INDICE}: se recodifica al usarlo`}
+                            className="ml-1.5 rounded border border-border px-1 text-[10px] font-semibold text-muted-foreground"
+                          >
+                            Otra sucursal
+                          </span>
+                        )}
                         <span className="line-clamp-1 block text-[13px] font-semibold text-foreground">
                           {f.descripcion || "sin descripción"}
                         </span>
@@ -451,6 +470,19 @@ export function DeDondeSale({
           </div>
         </div>
       </section>
+      {porConfirmar && (
+        <AvisoDeRecodificacion
+          clave={porConfirmar.clave}
+          sucursalQuePide={sucursal}
+          lista={encabezado.lista}
+          onCancelar={() => setPorConfirmar(null)}
+          onUsar={(recodificar) => {
+            const p = porConfirmar;
+            setPorConfirmar(null);
+            onDelCatalogo(recodificar?.claveExistente || p.clave, p.nombre, recodificar);
+          }}
+        />
+      )}
     </div>
   );
 }
