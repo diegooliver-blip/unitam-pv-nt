@@ -1136,3 +1136,12 @@ paso. Ningún dato que viaja al NT se pierde.
   Deshacer (`MapaDeHilos`) o sin nada que perder, no se pregunta.
 - **Tocar la alarma «bordado sin generar»** abre el estudio de esa prenda en «Tamaño», donde está
   GENERAR, nunca en 4.1 Logotipo (`resolver-alarma.ts`, `abrirEnGenerar`).
+
+## 2026-10-16 (cuarta vuelta) · «Al carrito» no te saca de la prenda
+
+- **«Al carrito» se queda en la ficha de la prenda** (sustituye «Al carrito se queda en el
+  catálogo»). Agrega, vuela al carrito, limpia las cantidades y confirma ahí mismo («Agregado al
+  carrito · N piezas», aria-live, sin robar el foco); no cierra la ficha ni mueve la página. Se
+  vuelve al catálogo sólo con «Cerrar» (`Paso2Prendas.tsx`; e2e `carrito-bordado.spec.ts`).
+- **El catálogo se queda donde estaba**: al cerrar la ficha regresa con la misma búsqueda, página y
+  scroll (ventana y `.armazon__momento`) de antes de abrirla.
