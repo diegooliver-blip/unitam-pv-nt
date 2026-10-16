@@ -154,6 +154,49 @@ export function nombresDelPedido(
   return conValor(xml);
 }
 
+/* pNOMBRESPARTIDAS · N1-N3 de conocimiento/negocio/textos-bordados.md: un
+ * <Item POS Consecutivo SKU MC/> POR PIEZA (EditorPedido.cs:2180-2210,
+ * PedidosCRUDRepository.cs:335-353); el SP agrupa y guarda la cantidad en
+ * pvPedNomMod. Los consecutivos siguen el MISMO orden que `nombresDelPedido`.
+ * Hoy cada bordado de texto lleva un solo nombre para todas las piezas del
+ * renglón; la lista por pieza vive en `armarTextosNt` (texto-bordado.ts §9)
+ * y entra aquí cuando la pantalla la capture. MANGA CORTA (MC="S") queda
+ * PENDIENTE: la tablet no marca qué pieza va sin nombre. */
+export function nombresPartidasDelPedido(registro: RegistroDePedido): Campo<ValorSql> {
+  const sol = registro.solicitud;
+  const items: string[] = [];
+  const faltas: string[] = [];
+  let consecutivo = 0;
+  let hayMangaCorta = false;
+  sol.partidas.forEach((p, pi) =>
+    p.renglones.forEach((ren, ri) => {
+      const textos = ren.bordados.filter((b) => b.modo === "texto" && b.texto.texto.trim() !== "");
+      if ((ren.manga === "Corta" || ren.recorte) && textos.length === 0) hayMangaCorta = true;
+      const rc = registro.calculado.renglones.find(
+        (r) => r.partidaOrdinal === pi + 1 && r.renglonOrdinal === ri + 1,
+      );
+      for (const _b of textos) {
+        consecutivo += 1;
+        const sku = rc ? skuDelNt(rc.modelo, rc.sku, rc.talla) : null;
+        if (!rc || !sku) {
+          faltas.push(`texto ${consecutivo}: el renglón ${pi + 1}.${ri + 1} no tiene SKU de 15`);
+          continue;
+        }
+        for (let k = 0; k < rc.cantidad; k++)
+          items.push(`<Item POS="${pi + 1}" Consecutivo="${consecutivo}" SKU="${sku}" MC="N" />`);
+      }
+    }),
+  );
+  if (hayMangaCorta)
+    faltas.push(
+      'MANGA CORTA sin nombre: falta saber qué piezas (MC="S"), EditorPedido.cs:2150-2178',
+    );
+  const xml = items.length > 0 ? `<NombresPartidas>${items.join("")}</NombresPartidas>` : null;
+  if (faltas.length > 0)
+    return pendiente(`NombresPartidas: ${faltas.join("; ")}.`, xml ?? undefined);
+  return conValor(xml);
+}
+
 export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo = {}): PedidoNT {
   const sol = registro.solicitud;
   const m = registro.calculado.montos;
@@ -443,10 +486,7 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
           ),
     /* PedidosCRUDRepository.cs:74-84: sin nombres no se manda el XML. */
     pNombres: nombresDelPedido(sol.partidas, hayTexto, hayMangaCorta),
-    pNombresPartidas:
-      hayTexto || hayMangaCorta
-        ? pendiente("Depende de pNombres (EditorPedido.cs:2137-2163).")
-        : v(null),
+    pNombresPartidas: hayTexto || hayMangaCorta ? nombresPartidasDelPedido(registro) : v(null),
     pLogotipos: !hayBordado
       ? v(null)
       : faltaLogos.size === 0

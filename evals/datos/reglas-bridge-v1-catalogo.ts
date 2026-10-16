@@ -223,8 +223,18 @@ const esperadas: Record<string, string> = {
   "/existencias/:sku13": "existencias:leer",
   "/sucursales": "sucursales:leer",
   "/hilos": "hilos:leer",
+  "/textos/letras": "catalogo:leer",
+  "/textos/ancho-posicion": "catalogo:leer",
 };
-ok(C.rutas.length === 6, "seis rutas");
+ok(C.rutas.length === 8, "ocho rutas");
+ok(
+  /status = 'S'/.test(C.SQL_TEXTO_LETRAS) && /^SELECT/.test(C.SQL_TEXTO_CARACTERES),
+  "textos: letras activas y caracteres de pvletrasTamanio, sólo SELECT",
+);
+ok(
+  /Id_PosicionPrenda/.test(C.SQL_TEXTO_ANCHO_POSICION) && /@talla/.test(C.SQL_TEXTO_ANCHO_POSICION),
+  "ancho de posición: el subSELECT de Usp_ObtieneCaracteresTextosPrendas, por @parámetro",
+);
 for (const r of C.rutas)
   ok(esperadas[r.plantilla] === r.scope, `${r.plantilla} con scope ${esperadas[r.plantilla]}`);
 const fam = await C.familias();
