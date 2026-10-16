@@ -4,6 +4,17 @@ import { pngDeLogo } from "./logo-de-prueba";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
+/* DOS PASADAS DEL PIPELINE POR PRUEBA, Y SE DECLARA. El camino automático
+ * prepara la foto (placa de 1600×1200) y «AJUSTAR LOGOTIPO» del compilador
+ * manual la vuelve a preparar con la posición elegida —otros parámetros, así
+ * que el caché de «una sola pasada» (preparar-logotipo.ts) no la ahorra— y la
+ * pantalla dice «logotipo ajustado» sólo cuando terminan las dos. Con la
+ * regresión repartida en workers, 45 s no alcanzan; ya fallaba así en 1ee56f3.
+ * `test.slow()` triplica el reloj y no toca ni una afirmación. */
+test.beforeEach(() => {
+  test.slow();
+});
+
 /* EL CAMINO AUTOMÁTICO VA PRIMERO. Al subir la foto el sistema la prepara
  * solo (estación → resultado); el compilador manual que prueban estos casos
  * se abre con «Corregir algo». */
@@ -25,7 +36,15 @@ async function pngDePrueba(page: Page) {
    * chico cabe en todas partes y no habría nada que demostrar. Misma placa de
    * 1400×1000 que antes, ahora con figura adentro (`logo-de-prueba.ts`): el
    * rectángulo liso lo rechaza la compuerta «¿hay logo?». */
-  return pngDeLogo(page, { ancho: 1600, alto: 1200, x: 100, y: 100, w: 1400, h: 1000, color: "#c81414" });
+  return pngDeLogo(page, {
+    ancho: 1600,
+    alto: 1200,
+    x: 100,
+    y: 100,
+    w: 1400,
+    h: 1000,
+    color: "#c81414",
+  });
 }
 
 /** Deja el logotipo ajustado y usado, que es cuando existe su medida en cm. */
@@ -41,7 +60,7 @@ async function conLogotipoMedido(page: Page) {
   await abrirCorreccion(page);
   await page.getByLabel("Nombre del logotipo").fill("PRUEBA DE AJUSTE");
   await page.getByRole("button", { name: "AJUSTAR LOGOTIPO" }).click();
-  await expect(page.getByText(/logotipo ajustado/i)).toBeVisible({ timeout: 15000 });
+  await expect(page.getByText(/logotipo ajustado/i)).toBeVisible({ timeout: 60_000 });
   await page.getByRole("button", { name: /usar logotipo/i }).click();
   // Usar el corregido abre la sección de hilos (Diego, 2026-10-07); su «Continuar» sigue.
   await page.getByTestId("hilos-continuar").click();
@@ -53,8 +72,7 @@ async function conLogotipoMedido(page: Page) {
  *  (`ajuste-medidas`, AjusteDelLogotipo.tsx) y el pie «Queda de …» del único
  *  BastidorClaro (`previa-del-aro`), que también usa v36-portal-aro-bordado.
  *  Dicen el mismo número; la prueba lee el del resumen. */
-const medidaFinal = (page: Page) =>
-  page.getByTestId("ajuste-medidas").getByTestId("medida-final");
+const medidaFinal = (page: Page) => page.getByTestId("ajuste-medidas").getByTestId("medida-final");
 
 test("sin medida no se promete nada", async ({ page }) => {
   await page.goto("/logotipo");

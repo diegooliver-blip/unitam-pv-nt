@@ -462,6 +462,11 @@ test("el máximo cambia con la talla, y el logotipo lo sigue", async ({ page }) 
 });
 
 test("una vez preparado el arte, el bastidor enseña el antes y el después", async ({ page }) => {
+  /* «Ajustar logotipo» vuelve a preparar la foto con la posición elegida
+   * (otros parámetros: el caché de una sola pasada no la ahorra) y espera a
+   * que termine; con la regresión repartida en workers no cabe en 45 s.
+   * El reloj se triplica; ninguna afirmación cambia. */
+  test.slow();
   await abrirElEstudio(page);
   await page.getByTestId("retocar-arte").click();
   const compilador = page.getByTestId("compilador-en-linea");
@@ -473,7 +478,7 @@ test("una vez preparado el arte, el bastidor enseña el antes y el después", as
    * de todos los dias: el arte preparado se usa igual, con el aviso puesto. */
   const usar = compilador.getByTestId("usar-aunque-dudoso");
   const limpio = compilador.getByRole("button", { name: /USAR LOGOTIPO/i });
-  await expect(usar.or(limpio).first()).toBeVisible();
+  await expect(usar.or(limpio).first()).toBeVisible({ timeout: 60_000 });
   await usar.or(limpio).first().click();
 
   /* Lo que se borda es el arte preparado, y eso es lo que se dibuja adentro. */
@@ -563,11 +568,21 @@ test("una prenda sin posiciones en el catálogo lo dice antes de que nadie firme
   await page.getByPlaceholder(/Buscar: playera, polo/i).fill("ZA238B0CRU");
   await page.waitForTimeout(900);
   /* Un SKU exacto abre la ficha solo (igual que `alCarrito`). */
-  if (
-    (await page.getByLabel(/Cantidad exacta talla/i).count()) === 0 &&
-    (await page.getByTestId("chip-talla").count()) === 0
-  )
-    await page.locator("ul.grid > li button").first().click();
+  const abierta =
+    (await page.getByLabel(/Cantidad exacta talla/i).count()) > 0 ||
+    (await page.getByTestId("chip-talla").count()) > 0;
+  /* DESDE EL 2026-10-13 EL CALZADO NO SE OFRECE (sin foto: `seOfrece` /
+   * `ESCONDER_SIN_FOTO` en catalogo-oficial.ts), y las 7 cotizables sin
+   * posiciones son justo esas botas: hoy ninguna prenda que se puede pedir
+   * cae en este aviso (las otras 10 sin posiciones no tienen precio y no
+   * llegan al carrito). Si la búsqueda no la encuentra, el caso no tiene
+   * camino en mostrador: se declara y se salta, y vuelve solo el día que una
+   * prenda así se ofrezca otra vez. */
+  test.skip(
+    !abierta && (await page.locator("ul.grid > li button").count()) === 0,
+    "ZA238B0CRU no se ofrece desde el 13-oct (sin foto) y ninguna prenda ofrecida y cotizable queda sin posiciones",
+  );
+  if (!abierta) await page.locator("ul.grid > li button").first().click();
   await (await abrirTalla(page)).fill("1");
   await page.getByRole("button", { name: "Bordar", exact: true }).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();

@@ -144,11 +144,26 @@ export async function irAlCierre(page: Page, paso: PasoDelCierre): Promise<boole
  *  el NT. Se conserva la firma para no tocar cada llamada; no hace nada. */
 export async function aceptarFecha(_page: Page, _fecha = "2026-12-24"): Promise<void> {}
 
+/**
+ * EL TOQUE DEL CONSENTIMIENTO, sobre la caja que lo dice. A 1920×1080 el
+ * `<label>` que envuelve la casilla queda encima de ella al medir el punto de
+ * toque y `check()` reintentaba hasta agotar el reloj («label intercepts
+ * pointer events»); la persona toca la caja entera, y eso es lo que se hace
+ * aquí. Sigue siendo UN toque propio y se comprueba que la casilla quedó
+ * marcada: no se preselecciona nada.
+ */
+export async function aceptarConsentimiento(page: Page): Promise<void> {
+  const casilla = page.getByTestId("consentimiento-casilla");
+  await expect(casilla).not.toBeChecked();
+  await page.locator("label").filter({ has: casilla }).click();
+  await expect(casilla).toBeChecked();
+}
+
 /** Consentimiento → firmar → trazo (sub-paso «firma»). Tres toques separados
  *  de la cadena de evidencia; no se fusionan. */
 export async function firmarElBordado(page: Page): Promise<void> {
   await irAlCierre(page, "firma");
-  await page.getByTestId("consentimiento-casilla").check();
+  await aceptarConsentimiento(page);
   await page.getByTestId("firmar-el-pedido").click();
   await expect(page.getByText(/huella\s+[0-9a-f]{8}/i)).toBeVisible({ timeout: 20_000 });
   const lienzo = page.locator("canvas.touch-none").first();

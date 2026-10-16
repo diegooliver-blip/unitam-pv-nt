@@ -122,7 +122,11 @@ test("el camino corto es un toque y el fondo se decide por omisión", async ({ p
    * «Siguiente: tamaño en la prenda». El renglón del logotipo vive en Tamaño
    * contestado (`estado-logo`), no junto al resultado: ahí se comprueba. */
   await alTamanoEnLaPrenda(page);
-  await expect(page.getByTestId("estado-logo")).toContainText(/fondo quitado/i);
+  /* «TAMAÑO EN UN SOLO MENÚ» (Diego, 2026-10-15): el renglón `estado-logo`
+   * ya no se pinta en 4.3; el «Editar» del inspector devuelve a la tarjeta del
+   * logotipo, que dice lo mismo. */
+  await page.getByTestId("acciones-del-logotipo-tamano").getByTestId("editar-logotipo").click();
+  await expect(page.getByTestId("estado-logo-detalle")).toContainText(/fondo quitado/i);
   await capturar(page, info, "2-un-toque-y-el-resultado");
 });
 
