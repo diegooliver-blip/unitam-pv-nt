@@ -659,7 +659,9 @@ test("escribir ancho y alto dice solo en qué tamaño entra el logotipo", async 
   expect(r).toBeGreaterThan(150);
   expect(g).toBeLessThan(110);
   expect(b).toBeLessThan(110);
-  await expect(page.getByTestId("generar-bordado")).toBeDisabled();
+  /* Desde el 16-oct (Diego) fuera de límite avisa y deja continuar. */
+  await expect(error).toContainText(/Puedes continuar/);
+  await expect(page.getByTestId("generar-bordado")).toBeEnabled();
   await cajas.screenshot({ path: info.outputPath("cajas-topada.png") });
   /* Dentro del máximo: 8 cm es Chico y ya no hay aviso. */
   await alto.fill("4");
