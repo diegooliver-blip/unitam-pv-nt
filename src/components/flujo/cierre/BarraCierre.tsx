@@ -5,10 +5,11 @@ import { faltaExistencia, motivoExistencia } from "@/lib/existencia";
 import { textoDelError } from "@/lib/pedido-solicitud";
 import { MOTIVO_SIN_GENERAR, type BloqueoConPaso, type PasoQueResuelve } from "@/lib/cierre";
 import type { Partida } from "@/lib/calculo";
-import { tieneBordadoSinGenerar } from "@/lib/bordado-para-todas";
 import { pedirResolver, type SubPasoDelCierre } from "@/lib/resolver-alarma";
 import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
+import { partidasConPendienteReal } from "@/lib/copias-ya-vistas";
+import { CopiasYaVistas } from "./CopiasYaVistas";
 
 /** Atrás, levantar el pedido y todo lo que dice por qué todavía no se puede. */
 export function BarraCierre({
@@ -170,28 +171,35 @@ export function FaltaPorGenerar({
   partidas: readonly Partida[];
 }) {
   const m = impedimentos.find((x) => x.que === MOTIVO_SIN_GENERAR);
-  if (!m) return null;
-  const n = partidas.filter((p) => tieneBordadoSinGenerar(p)).length;
+  /* Las copias de un arte que el cliente ya vio las genera el resumen solo
+   * (`CopiasYaVistas`, 2026-10-16): no cuentan como pendiente. Sólo queda la
+   * alarma si hay un bordado cuyo arte nadie ha generado. */
+  const n = partidasConPendienteReal(partidas).length;
+  const copias = <CopiasYaVistas partidas={partidas} />;
+  if (!m || n === 0) return copias;
   return (
-    <p
-      role="status"
-      data-testid="alarmas-del-resumen"
-      className="cierre-tela__aviso text-center text-xs"
-      data-tono="fuerte"
-    >
-      <span className="punto-que-falta mr-1.5 ml-0" aria-hidden />
-      <span className="font-semibold text-[var(--tela-tinta)]">Falta en Firma:</span>{" "}
-      <button
-        type="button"
-        data-testid="alarma-del-cierre"
-        data-paso={m.paso}
-        onClick={() => pedirResolver({ ...m, desde: "pedido" })}
-        className="press mx-0.5 inline rounded underline decoration-dotted underline-offset-2"
+    <>
+      {copias}
+      <p
+        role="status"
+        data-testid="alarmas-del-resumen"
+        className="cierre-tela__aviso text-center text-xs"
+        data-tono="fuerte"
       >
-        hay {n} {n === 1 ? "bordado" : "bordados"} sin generar / por verificar: el cliente todavía
-        no {n === 1 ? "lo" : "los"} ha visto. Tócalo para generarlo.
-      </button>
-    </p>
+        <span className="punto-que-falta mr-1.5 ml-0" aria-hidden />
+        <span className="font-semibold text-[var(--tela-tinta)]">Falta en Firma:</span>{" "}
+        <button
+          type="button"
+          data-testid="alarma-del-cierre"
+          data-paso={m.paso}
+          onClick={() => pedirResolver({ ...m, desde: "pedido" })}
+          className="press mx-0.5 inline rounded underline decoration-dotted underline-offset-2"
+        >
+          hay {n} {n === 1 ? "bordado" : "bordados"} sin generar / por verificar: el cliente todavía
+          no {n === 1 ? "lo" : "los"} ha visto. Tócalo para generarlo.
+        </button>
+      </p>
+    </>
   );
 }
 

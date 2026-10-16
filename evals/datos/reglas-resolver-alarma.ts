@@ -43,7 +43,32 @@ comprobar(
   base.renglones.some((r) => r.cantidad > 0 && bordadosDeRenglon(r).length > 0),
 );
 const vista = conGenerado(base, "vista", true);
-const sinVer = conGenerado(base, "sin-ver", false);
+/* Un arte que NADIE ha generado (2026-10-16): la copia de un arte ya visto la
+ * resuelve el resumen solo (`copias-ya-vistas.ts`) y no manda al estudio. */
+function otroArte(p: Partida): Partida {
+  return {
+    ...p,
+    renglones: p.renglones.map((r) => ({
+      ...r,
+      elecciones: Object.fromEntries(
+        Object.entries(r.elecciones).map(([k, e]) => [
+          k,
+          {
+            ...e,
+            logo: e.logo ? `${e.logo}#otro` : e.logo,
+            texto: { ...e.texto, texto: e.texto.texto ? `${e.texto.texto} OTRO` : e.texto.texto },
+          },
+        ]),
+      ),
+    })),
+  };
+}
+const sinVer = otroArte(conGenerado(base, "sin-ver", false));
+const copiaYaVista = conGenerado(base, "copia", false);
+comprobar(
+  "la copia de un arte ya visto no manda al estudio (la genera el resumen)",
+  prendaSinGenerar([vista, copiaYaVista]) === undefined,
+);
 
 const ps = [vista, sinVer];
 comprobar("la prenda sin generar es la que no se ha visto", prendaSinGenerar(ps)?.id === "sin-ver");
