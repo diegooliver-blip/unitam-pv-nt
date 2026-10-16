@@ -1,0 +1,605 @@
+import { useEffect, useState } from "react";
+import { Check, ClipboardList, Plus, Trash2, Wand2, X } from "lucide-react";
+import { formatoMXN, type Lista } from "@/lib/precios";
+import { renglonEfectivo, type PosicionPrevia, type RenglonDeTexto } from "@/lib/bordado";
+import { type Eleccion } from "@/lib/pedido-erp";
+import { HILOS_DISPONIBLES, cveColorDelErp } from "@/lib/catalogo-hilos";
+import {
+  FUENTES_PARA_PRENDA,
+  FUENTE_POR_OMISION,
+  MAX_RENGLONES_TEXTO,
+  cobroDeTexto,
+  corregirInitCap,
+  fuenteDeTexto,
+  revisarTextoBordado,
+  type FuenteDeTexto,
+  type TextoBordadoPartida,
+} from "@/lib/texto-bordado";
+import { LARGO_MAX_TEXTO, anchoDelErpCm, caracteresNoValidos } from "@/lib/erp/textos-bordados";
+import { ConfirmarAccion } from "@/components/ConfirmarAccion";
+
+/* EL TEXTO BORDADO COMPLETO · camino «Un texto» de 4.1 (Diego, 2026-10-16).
+ *
+ * Reemplaza al campo único con selects: hasta 3 renglones (Nombre /
+ * Departamento / Texto 3), cada uno con su LETRA REAL DEL ERP —el alto lo fija
+ * la letra, ya no hay alto libre— y su hilo; la medida contra el ancho real de
+ * la posición por talla; las reglas del NT en vivo (`revisarTextoBordado`); el
+ * nombre por pieza (pvPedNomMod) y el cobro LG006A/LG007A.
+ *
+ * Lo que bloquea se guarda en `texto.fallosDelErp` y lo lee «Generar»
+ * (Paso3Bordado): un texto que el NT rechazaría no sale. Los avisos (G1) no
+ * bloquean. Reglas y citas: `src/lib/texto-bordado.ts` §7-§9 y
+ * `conocimiento/negocio/textos-bordados.md`.
+ *
+ * Depurar: si «Generar» no se habilita, el mensaje que enseña es el primer
+ * elemento de `fallosDelErp`; el `data-testid="texto-fallos"` lista todos.
+ */
+
+const NOMBRE_DEL_RENGLON = ["Nombre", "Departamento", "Texto 3"] as const;
+const HILOS_CON_CLAVE = HILOS_DISPONIBLES.filter((h) => cveColorDelErp(h.clave) != null);
+
+/** Familia de la VISTA PREVIA de cada letra del ERP. Aproximada: la puntada
+ *  real vive en la máquina; esto sólo ayuda a distinguirlas en pantalla. */
+function familiaAprox(f: FuenteDeTexto): string {
+  const n = f.nombre.toLowerCase();
+  if (/cursiva|script/.test(n)) return "cursive";
+  if (/western|cooper/.test(n)) return "serif";
+  if (/especial|sager/.test(n)) return "Georgia, serif";
+  return "inherit";
+}
+
+const lineasDe = (texto: string): string[] => {
+  const l = texto.split("\n").slice(0, MAX_RENGLONES_TEXTO);
+  return l.length === 0 ? [""] : l;
+};
+
+export function TextoCompleto({
+  el,
+  pos,
+  lista,
+  onCambiar,
+  piezasPorTalla,
+  anchoPorTallaCm,
+}: {
+  el: Eleccion;
+  pos: PosicionPrevia;
+  lista: Lista;
+  onCambiar: (t: Eleccion["texto"]) => void;
+  /** Piezas de la partida por talla (lo que se borda). */
+  piezasPorTalla: Record<string, number>;
+  /** Ancho de la posición por talla (cm). Sin dato, el NT usa 13 cm (W3). */
+  anchoPorTallaCm: Record<string, number | null | undefined>;
+}) {
+  const t = el.texto;
+  const lineas = lineasDe(t.texto);
+  const [quitando, setQuitando] = useState<number | null>(null);
+  const [pegar, setPegar] = useState<string | null>(null);
+  const porPieza = (t.nombresPorPieza?.length ?? 0) > 0;
+  const totalPiezas = Object.values(piezasPorTalla).reduce((s, n) => s + n, 0);
+
+  const efectivo = (i: number): RenglonDeTexto => {
+    const r = renglonEfectivo(t, i);
+    return { tipoLetra: r.tipoLetra ?? FUENTE_POR_OMISION, hiloClave: r.hiloClave };
+  };
+
+  const partidaTexto: TextoBordadoPartida = {
+    renglones: lineas.map((texto, i) => {
+      const e = efectivo(i);
+      return {
+        texto,
+        cveLetra: e.tipoLetra,
+        cveColor: e.hiloClave ? cveColorDelErp(e.hiloClave) : null,
+      };
+    }),
+    posicion: { clave: pos.clave, descripcion: pos.descripcion },
+    ...(porPieza
+      ? {
+          nombresPorPieza: (t.nombresPorPieza ?? []).map((n) => ({
+            talla: n.talla,
+            cantidad: n.cantidad,
+            textos: [n.textos[0] ?? "", ...lineas.slice(1)],
+          })),
+        }
+      : {}),
+  };
+  const revision = revisarTextoBordado(partidaTexto, {
+    sucursal: "",
+    piezasPorTalla,
+    anchoPorTallaCm,
+  });
+  const sinNombre = porPieza
+    ? (t.nombresPorPieza ?? []).filter((n) => (n.textos[0] ?? "").trim() === "").length
+    : 0;
+  /* P1 (posición de TEXTO) NO BLOQUEA AQUÍ: el estudio ofrece las partes de
+   * la prenda (pecho, manga…), no las claves «BORDAR TEXTO …» del catálogo;
+   * la traducción a la clave de texto equivalente es pendiente declarado. Se
+   * enseña como aviso para que no viaje en silencio. */
+  const avisos = [
+    ...revision.fallos.filter((f) => f.regla === "P1").map((f) => `Pendiente: ${f.mensaje}`),
+    ...revision.avisos,
+  ];
+  const fallos = [
+    ...revision.fallos.filter((f) => f.regla !== "P1").map((f) => f.mensaje),
+    ...(sinNombre > 0
+      ? [
+          `Faltan ${sinNombre} nombre(s): cada pieza lleva el suyo o se apaga «un nombre por pieza».`,
+        ]
+      : []),
+  ];
+  const clave = JSON.stringify(fallos);
+
+  /* Los fallos viajan con la elección para que «Generar» los respete. */
+  useEffect(() => {
+    if (JSON.stringify(t.fallosDelErp ?? []) !== clave) onCambiar({ ...t, fallosDelErp: fallos });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clave]);
+
+  const escribe = (nuevas: string[]) => onCambiar({ ...t, texto: nuevas.join("\n") });
+  const cambiaRenglon = (i: number, cambio: Partial<RenglonDeTexto>) => {
+    const lista3: RenglonDeTexto[] = Array.from(
+      { length: MAX_RENGLONES_TEXTO },
+      (_, k) => t.porRenglon?.[k] ?? { hiloClave: null, tipoLetra: null },
+    );
+    lista3[i] = { ...efectivo(i), ...cambio };
+    const f = fuenteDeTexto(lista3[0]?.tipoLetra);
+    /* La previa de la prenda dibuja con «Normal» o «Cursiva»: sigue al renglón 1. */
+    const fuente = f && familiaAprox(f) === "cursive" ? "Cursiva" : "Normal";
+    onCambiar({ ...t, porRenglon: lista3, fuente });
+  };
+  const quitar = (i: number) => {
+    const nuevas = lineas.filter((_, k) => k !== i);
+    const pr = (t.porRenglon ?? []).filter((_, k) => k !== i);
+    onCambiar({ ...t, texto: nuevas.join("\n"), porRenglon: pr });
+    setQuitando(null);
+  };
+
+  /* ── Nombre por pieza ─────────────────────────────────────────────────── */
+  const filasPorPieza = () =>
+    Object.entries(piezasPorTalla).flatMap(([talla, n]) =>
+      Array.from({ length: n }, () => ({ talla, cantidad: 1, textos: [""] })),
+    );
+  const alternarPorPieza = () =>
+    onCambiar({ ...t, nombresPorPieza: porPieza ? undefined : filasPorPieza() });
+  const ponNombres = (filas: { talla: string; cantidad: number; textos: string[] }[]) => {
+    const primero = filas.find((f) => (f.textos[0] ?? "").trim() !== "")?.textos[0] ?? "";
+    onCambiar({ ...t, nombresPorPieza: filas, texto: [primero, ...lineas.slice(1)].join("\n") });
+  };
+  const repartir = (bloque: string) => {
+    const nombres = bloque
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const filas = (t.nombresPorPieza ?? filasPorPieza()).map((f, k) => ({
+      ...f,
+      textos: [nombres[k] ?? f.textos[0] ?? ""],
+    }));
+    ponNombres(filas);
+    setPegar(null);
+  };
+
+  /* ── El cobro ─────────────────────────────────────────────────────────── */
+  const cobro = cobroDeTexto(revision.codigo, totalPiezas, lista);
+  const tallas = Object.keys(piezasPorTalla);
+  const anchoDe = (talla: string | null) => (talla != null ? anchoPorTallaCm[talla] : null) ?? 13;
+  const maxDisponible = Math.max(13, ...tallas.map((k) => anchoDe(k)));
+
+  return (
+    <div className="texto-completo min-w-0 space-y-2.5" data-testid="texto-completo">
+      {lineas.map((linea, i) => {
+        const e = efectivo(i);
+        const fuente = fuenteDeTexto(e.tipoLetra);
+        const n = (i + 1) as 1 | 2 | 3;
+        const muestra =
+          i === 0 && porPieza
+            ? (t.nombresPorPieza?.find((x) => x.textos[0])?.textos[0] ?? "")
+            : linea;
+        const fallosR = revision.fallos.filter((f) => f.renglon === n);
+        const malos = fuente ? caracteresNoValidos(muestra.trim(), fuente.cve) : [];
+        const ancho = fuente && muestra.trim() ? anchoDelErpCm(muestra, fuente.cve) : null;
+        const hilo = e.hiloClave ? HILOS_DISPONIBLES.find((h) => h.clave === e.hiloClave) : null;
+        return (
+          <section
+            key={i}
+            data-testid={`renglon-${n}`}
+            className="tc-renglon rounded-2xl border border-border bg-card p-3"
+          >
+            <header className="flex items-center justify-between gap-2">
+              <span className="text-[13px] font-bold text-foreground">
+                {n} · {NOMBRE_DEL_RENGLON[i]}
+              </span>
+              <span className="flex items-center gap-2">
+                <span
+                  data-testid={`contador-${n}`}
+                  className={`text-[11px] font-semibold tabular-nums ${
+                    linea.length > LARGO_MAX_TEXTO ? "text-destructive" : "text-muted-foreground"
+                  }`}
+                >
+                  {linea.length}/{LARGO_MAX_TEXTO}
+                </span>
+                {lineas.length > 1 && (
+                  <button
+                    type="button"
+                    aria-label={`Quitar el renglón ${n}`}
+                    data-testid={`quitar-renglon-${n}`}
+                    onClick={() => (linea.trim() ? setQuitando(i) : quitar(i))}
+                    className="press tc-tap grid size-9 place-items-center rounded-xl text-muted-foreground"
+                  >
+                    <Trash2 className="size-4" />
+                  </button>
+                )}
+              </span>
+            </header>
+
+            {i === 0 && porPieza ? (
+              <p className="mt-1.5 rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground">
+                Un nombre por pieza: se escriben en la tabla de abajo.
+              </p>
+            ) : (
+              <input
+                value={linea}
+                maxLength={LARGO_MAX_TEXTO + 10}
+                onChange={(ev) => {
+                  const nuevas = [...lineas];
+                  nuevas[i] = ev.target.value.replace(/\n/g, " ");
+                  escribe(nuevas);
+                }}
+                placeholder={NOMBRE_DEL_RENGLON[i]}
+                aria-label={
+                  n === 1
+                    ? "Texto que va bordado"
+                    : `Texto del renglón ${n} (${NOMBRE_DEL_RENGLON[i]})`
+                }
+                data-testid={`texto-renglon-${n}`}
+                className="mt-1.5 h-12 w-full rounded-xl border border-input bg-card px-3 text-base font-semibold outline-none transition-[border-color,box-shadow] focus:border-primary focus:ring-4 focus:ring-ring/20"
+              />
+            )}
+
+            {malos.length > 0 && (
+              <p className="mt-1 text-sm" data-testid={`caracteres-malos-${n}`}>
+                {[...muestra].map((c, k) => (
+                  <span
+                    key={k}
+                    className={
+                      malos.includes(c)
+                        ? "rounded bg-destructive/15 px-0.5 font-bold text-destructive underline"
+                        : ""
+                    }
+                  >
+                    {c}
+                  </span>
+                ))}
+              </p>
+            )}
+
+            {/* Las letras del ERP, como tarjetas con muestra. */}
+            <div
+              role="radiogroup"
+              aria-label={`Letra del renglón ${n}`}
+              className="tc-fuentes mt-2 flex w-0 min-w-full gap-1.5 overflow-x-auto overscroll-x-contain pb-1"
+            >
+              {FUENTES_PARA_PRENDA.map((f) => {
+                const activa = f.cve === e.tipoLetra;
+                return (
+                  <button
+                    key={f.cve}
+                    type="button"
+                    role="radio"
+                    aria-checked={activa}
+                    data-testid={`fuente-${n}-${f.cve}`}
+                    onClick={() => cambiaRenglon(i, { tipoLetra: f.cve })}
+                    className={`press tc-fuente flex min-h-[76px] w-[118px] shrink-0 flex-col justify-between rounded-xl border px-2 py-1.5 text-left ${
+                      activa
+                        ? "border-primary bg-brand-50 ring-2 ring-primary/30"
+                        : "border-border bg-card"
+                    }`}
+                  >
+                    <span
+                      className="block truncate leading-none text-foreground"
+                      style={{
+                        fontFamily: familiaAprox(f),
+                        fontSize: `${Math.min(24, 8 + f.altoMm * 0.9)}px`,
+                      }}
+                    >
+                      {muestra.trim() || "Abc"}
+                    </span>
+                    <span className="block truncate text-[10px] font-semibold text-muted-foreground">
+                      {f.nombre.replace(/\s*\d+(\.\d+)?\s*mm/i, "")}
+                    </span>
+                    <span
+                      className={`text-[10px] font-bold tabular-nums ${activa ? "text-primary" : "text-muted-foreground"}`}
+                    >
+                      {f.altoMm} mm
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* El hilo: el catálogo real con clave del ERP (`/hilos`). */}
+            <label className="mt-2 flex items-center gap-2">
+              <span
+                aria-hidden
+                className="size-6 shrink-0 rounded-full border border-border"
+                style={{ background: hilo?.rgb ?? "transparent" }}
+              />
+              <select
+                value={e.hiloClave ?? ""}
+                onChange={(ev) => cambiaRenglon(i, { hiloClave: ev.target.value || null })}
+                aria-label={`Color del renglón ${n}`}
+                data-testid={`hilo-renglon-${n}`}
+                className="h-11 min-w-0 flex-1 rounded-xl border border-input bg-card px-2 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
+              >
+                <option value="">Color de hilo…</option>
+                {HILOS_CON_CLAVE.map((h) => (
+                  <option key={h.clave} value={h.clave}>
+                    {h.clave} · {h.nombre}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            {/* La medida contra el ancho real, por talla, con una regla dibujada. */}
+            {ancho != null && fuente && (
+              <div className="mt-2">
+                <div
+                  className="tc-regla relative h-9 overflow-hidden rounded-lg border border-dashed border-border bg-muted"
+                  aria-hidden
+                >
+                  <span
+                    className="absolute inset-y-0 left-0 border-r-2 border-primary/40"
+                    style={{
+                      width: `${(Math.min(...tallas.map(anchoDe), 13) / maxDisponible) * 100}%`,
+                    }}
+                  />
+                  <span
+                    className="absolute top-1/2 left-1 -translate-y-1/2 truncate whitespace-nowrap leading-none"
+                    style={{
+                      fontFamily: familiaAprox(fuente),
+                      fontSize: `${Math.max(10, fuente.altoMm * 1.6)}px`,
+                      color: hilo?.rgb ?? "var(--primary)",
+                      width: `${Math.min(100, (ancho / maxDisponible) * 100)}%`,
+                    }}
+                  >
+                    {muestra}
+                  </span>
+                </div>
+                <ul className="mt-1 flex flex-wrap gap-1" data-testid={`medida-${n}`}>
+                  {(tallas.length > 0 ? tallas : [null]).map((talla) => {
+                    const disp = anchoDe(talla);
+                    const cabe = ancho <= disp;
+                    return (
+                      <li
+                        key={talla ?? "-"}
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+                          cabe ? "bg-success/15 text-success" : "bg-destructive/15 text-destructive"
+                        }`}
+                      >
+                        {talla ? `${talla}: ` : ""}
+                        {cabe
+                          ? `Cabe ✓ ${ancho.toFixed(1)} de ${disp.toFixed(1)} cm`
+                          : `No cabe: mide ${ancho.toFixed(1)} cm, caben ${disp.toFixed(1)}`}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+
+            {fallosR.length > 0 && (
+              <ul className="mt-1.5 space-y-1">
+                {fallosR.map((f) => (
+                  <li
+                    key={f.mensaje}
+                    role="alert"
+                    className="text-[12px] leading-snug font-semibold text-destructive"
+                  >
+                    {f.mensaje}
+                    {f.correccion && (
+                      <button
+                        type="button"
+                        data-testid={`corregir-initcap-${n}`}
+                        onClick={() => {
+                          const nuevas = [...lineas];
+                          nuevas[i] = corregirInitCap(linea);
+                          escribe(nuevas);
+                        }}
+                        className="press tc-tap ml-2 inline-flex min-h-9 items-center gap-1 rounded-lg border border-primary bg-brand-50 px-2 text-[12px] font-bold text-primary"
+                      >
+                        <Wand2 className="size-3.5" /> Corregir a Mayúscula Inicial
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        );
+      })}
+
+      {lineas.length < MAX_RENGLONES_TEXTO && (
+        <button
+          type="button"
+          data-testid="agregar-renglon"
+          onClick={() => escribe([...lineas, ""])}
+          className="press tc-tap inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-dashed border-primary px-3 text-sm font-bold text-primary"
+        >
+          <Plus className="size-4" /> Agregar renglón ({NOMBRE_DEL_RENGLON[lineas.length]})
+        </button>
+      )}
+
+      {/* ── Nombre por pieza (pvPedNomMod) ─────────────────────────────── */}
+      <section className="rounded-2xl border border-border bg-card p-3">
+        <label className="flex min-h-11 items-center justify-between gap-2">
+          <span className="text-[13px] font-bold text-foreground">
+            Un nombre distinto por pieza
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={porPieza}
+            onChange={alternarPorPieza}
+            data-testid="nombre-por-pieza"
+            className="size-6 accent-[var(--primary)]"
+          />
+        </label>
+        {porPieza && (
+          <>
+            <p
+              className={`mt-1 text-xs font-semibold tabular-nums ${sinNombre > 0 ? "text-warning-foreground" : "text-success"}`}
+              data-testid="cuenta-nombres"
+            >
+              {(t.nombresPorPieza?.length ?? 0) - sinNombre} de {totalPiezas} piezas con nombre
+            </p>
+            <div className="mt-1.5 max-h-56 overflow-y-auto rounded-xl border border-border">
+              <table className="w-full text-sm">
+                <tbody>
+                  {(t.nombresPorPieza ?? []).map((fila, k) => {
+                    const f = fuenteDeTexto(efectivo(0).tipoLetra);
+                    const nom = fila.textos[0] ?? "";
+                    const a = f && nom.trim() ? anchoDelErpCm(nom, f.cve) : null;
+                    const disp = anchoDe(fila.talla);
+                    return (
+                      <tr key={k} className="border-b border-border last:border-0">
+                        <td className="w-14 px-2 text-xs font-bold text-muted-foreground">
+                          {fila.talla}
+                        </td>
+                        <td className="py-1">
+                          <input
+                            value={nom}
+                            data-testid={`nombre-pieza-${k + 1}`}
+                            aria-label={`Nombre de la pieza ${k + 1}, talla ${fila.talla}`}
+                            onChange={(ev) =>
+                              ponNombres(
+                                (t.nombresPorPieza ?? []).map((x, j) =>
+                                  j === k ? { ...x, textos: [ev.target.value] } : { ...x },
+                                ),
+                              )
+                            }
+                            className="h-10 w-full rounded-lg border border-input bg-card px-2 outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
+                          />
+                        </td>
+                        <td className="w-40 px-2 text-[11px] font-semibold tabular-nums">
+                          {nom.trim() === "" ? (
+                            <span className="text-muted-foreground">Sin nombre</span>
+                          ) : a == null ? (
+                            <span className="text-destructive">Letra no disponible</span>
+                          ) : a <= disp ? (
+                            <span className="text-success">
+                              Cabe ✓ {a.toFixed(1)} de {disp.toFixed(1)}
+                            </span>
+                          ) : (
+                            <span className="text-destructive">No cabe: {a.toFixed(1)} cm</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            {pegar == null ? (
+              <button
+                type="button"
+                onClick={() => setPegar("")}
+                data-testid="pegar-lista"
+                className="press tc-tap mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border px-3 text-sm font-semibold text-foreground"
+              >
+                <ClipboardList className="size-4" /> Pegar lista
+              </button>
+            ) : (
+              <div className="mt-2">
+                <textarea
+                  value={pegar}
+                  onChange={(ev) => setPegar(ev.target.value)}
+                  rows={4}
+                  data-testid="lista-de-nombres"
+                  placeholder="Un nombre por renglón; se reparten en orden"
+                  className="w-full rounded-xl border border-input bg-card px-3 py-2 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
+                />
+                <div className="mt-1 flex gap-2">
+                  <button
+                    type="button"
+                    data-testid="repartir-lista"
+                    onClick={() => repartir(pegar)}
+                    className="press tc-tap inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-primary px-3 text-sm font-bold text-primary-foreground"
+                  >
+                    <Check className="size-4" /> Repartir
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPegar(null)}
+                    className="press tc-tap inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border px-3 text-sm font-semibold"
+                  >
+                    <X className="size-4" /> Cancelar
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </section>
+
+      {/* ── El cobro (LG006A / LG007A; texto 3 sin artículo en el ERP) ──── */}
+      {cobro.partidas.length > 0 && (
+        <section className="rounded-2xl border border-border bg-card p-3" data-testid="cobro-texto">
+          {cobro.partidas.map((p) => (
+            <p key={p.codigoTexto} className="flex flex-wrap items-baseline gap-x-2 text-sm">
+              <span className="font-semibold text-foreground">Texto bordado</span>
+              {p.sku ? (
+                <>
+                  <span className="font-mono text-xs text-muted-foreground">{p.sku}</span>
+                  <span className="font-bold tabular-nums text-foreground">
+                    {p.precioUnitario != null ? formatoMXN(p.precioUnitario) : "sin precio"}
+                  </span>
+                  <span className="text-muted-foreground">
+                    por pieza × {p.cantidad}
+                    {p.importe != null && ` = ${formatoMXN(p.importe)}`}
+                  </span>
+                </>
+              ) : (
+                <span className="text-warning-foreground" data-testid="hueco-texto-3">
+                  Texto 3: sin precio en el ERP
+                </span>
+              )}
+            </p>
+          ))}
+          {cobro.partidas.some((p) => p.motivoSinPrecio) && (
+            <p className="mt-1 text-[11px] leading-snug text-warning-foreground">
+              {cobro.partidas.find((p) => p.motivoSinPrecio)?.motivoSinPrecio}
+            </p>
+          )}
+        </section>
+      )}
+
+      {avisos.length > 0 && (
+        <ul className="space-y-0.5">
+          {avisos.map((a) => (
+            <li key={a} className="text-[11px] leading-snug text-warning-foreground">
+              {a}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p
+        data-testid="texto-fallos"
+        data-fallos={fallos.length}
+        className={`text-xs font-semibold ${fallos.length ? "text-destructive" : "text-success"}`}
+      >
+        {fallos.length === 0
+          ? "El NT acepta este texto."
+          : `Corrige ${fallos.length} ${fallos.length === 1 ? "cosa" : "cosas"} para continuar: ${fallos[0]}`}
+      </p>
+
+      {quitando != null && (
+        <ConfirmarAccion
+          titulo={`¿Quitar el renglón ${quitando + 1} (${NOMBRE_DEL_RENGLON[quitando]})?`}
+          detalle={`Se borra «${lineas[quitando]}».`}
+          destruir="Quitar renglón"
+          destruirTestId="confirmar-quitar-renglon"
+          onCancelar={() => setQuitando(null)}
+          onConfirmar={() => quitar(quitando)}
+        />
+      )}
+    </div>
+  );
+}

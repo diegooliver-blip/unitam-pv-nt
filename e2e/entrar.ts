@@ -414,10 +414,11 @@ export async function alTamanoEnLaPrenda(page: Page, parte?: string): Promise<vo
  */
 export async function letraYColorDelTexto(page: Page): Promise<void> {
   for (let i = 1; i <= 3; i++) {
-    const letra = page.getByLabel(`Tipo de letra del renglón ${i}`);
-    if ((await letra.count()) === 0) break;
-    await letra.first().selectOption({ index: 1 });
-    await page.getByLabel(`Color del renglón ${i}`).first().selectOption({ index: 1 });
+    /* Desde el 2026-10-16 la letra es una tarjeta (FUENTES_PARA_PRENDA) y
+     * nace en la del ERP por omisión (14); sólo falta el hilo. */
+    const color = page.getByLabel(`Color del renglón ${i}`);
+    if ((await color.count()) === 0) break;
+    await color.first().selectOption({ index: 1 });
   }
 }
 

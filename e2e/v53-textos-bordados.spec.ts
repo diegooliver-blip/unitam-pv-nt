@@ -1,0 +1,85 @@
+import { expect, test, type Page } from "@playwright/test";
+import { clienteNuevo, alCarrito, pasarPrendas, alTamanoEnLaPrenda } from "./entrar";
+
+/* v53 · TEXTOS BORDADOS COMPLETOS (Diego, 2026-10-16).
+ *
+ * «Ya hay un espacio pero no se ve tan detallado.» El camino «Un texto» de 4.1
+ * es ahora hasta 3 renglones con la LETRA REAL DEL ERP (el alto lo fija la
+ * letra), hilo por renglón, medida por talla contra el ancho de la posición,
+ * reglas del NT en vivo (`revisarTextoBordado`), nombre por pieza y el cobro
+ * LG006A/LG007A. `src/components/flujo/paso3/TextoCompleto.tsx`. */
+
+const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const CAPTURAS = "test-results/v53";
+
+async function alTexto(page: Page, nombre: string) {
+  await clienteNuevo(page, nombre);
+  await alCarrito(page, "CACSML0A2203C");
+  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+  await pasarPrendas(page);
+  await page.getByRole("button", { name: "Un texto" }).click();
+  await expect(page.getByTestId("texto-completo")).toBeVisible();
+}
+
+test.beforeEach(() => {
+  test.slow();
+});
+
+test("dos renglones con letras distintas, InitCap corregido, nombre por pieza y cobro", async ({
+  page,
+}) => {
+  await alTexto(page, "CLIENTE TEXTOS V53");
+
+  /* Renglón 1: Nombre, letra por omisión del ERP (14, 7 mm). */
+  await page.getByLabel("Texto que va bordado").fill("UNITAM");
+  await page.getByLabel("Color del renglón 1").selectOption({ index: 1 });
+  await expect(page.getByTestId("contador-1")).toHaveText("6/50");
+  await expect(page.getByTestId("medida-1")).toContainText("Cabe ✓");
+
+  /* Renglón 2 en cursiva: sólo admite mayúscula inicial → se corrige de un toque. */
+  await page.getByTestId("agregar-renglon").click();
+  await page.getByLabel(/Texto del renglón 2/).fill("VENTAS");
+  await page.getByTestId("fuente-2-15").click();
+  await expect(page.getByTestId("fuente-2-15")).toHaveAttribute("aria-checked", "true");
+  await page.getByLabel("Color del renglón 2").selectOption({ index: 1 });
+  await expect(page.getByTestId("corregir-initcap-2")).toBeVisible();
+  await page.screenshot({ path: `${CAPTURAS}/01-initcap.png` });
+  await page.getByTestId("corregir-initcap-2").click();
+  await expect(page.getByLabel(/Texto del renglón 2/)).toHaveValue("Ventas");
+  await expect(page.getByTestId("texto-fallos")).toHaveAttribute("data-fallos", "0");
+
+  /* Cobro: dos renglones = LG007A. */
+  await expect(page.getByTestId("cobro-texto")).toContainText("LG007A");
+  await expect(page.getByTestId("cobro-texto")).toContainText("por pieza");
+
+  /* Nombre por pieza: no cuadra hasta que cada pieza lleva el suyo. */
+  await page.getByTestId("nombre-por-pieza").check();
+  const filas = page.locator('[data-testid^="nombre-pieza-"]');
+  const n = await filas.count();
+  expect(n).toBeGreaterThan(0);
+  await expect(page.getByTestId("texto-fallos")).not.toHaveAttribute("data-fallos", "0");
+  await page.getByTestId("pegar-lista").click();
+  await page
+    .getByTestId("lista-de-nombres")
+    .fill(Array.from({ length: n }, (_, k) => `PIEZA ${k + 1}`).join("\n"));
+  await page.getByTestId("repartir-lista").click();
+  await expect(page.getByTestId("cuenta-nombres")).toHaveText(`${n} de ${n} piezas con nombre`);
+  await expect(page.getByTestId("texto-fallos")).toHaveAttribute("data-fallos", "0");
+  await page.screenshot({ path: `${CAPTURAS}/02-completo.png` });
+
+  await alTamanoEnLaPrenda(page, "Pecho izquierdo");
+  await expect(page.getByRole("button", { name: /GENERAR MI BORDADO/i })).toBeEnabled();
+});
+
+test("un texto que no cabe no deja generar", async ({ page }) => {
+  await alTexto(page, "CLIENTE NO CABE V53");
+  await page.getByLabel("Texto que va bordado").fill("UNIFORMES DE TAMPICO SA DE CV");
+  await page.getByTestId("fuente-1-27").click();
+  await page.getByLabel("Color del renglón 1").selectOption({ index: 1 });
+  await expect(page.getByTestId("medida-1")).toContainText("No cabe");
+  await expect(page.getByTestId("texto-fallos")).not.toHaveAttribute("data-fallos", "0");
+  await page.screenshot({ path: `${CAPTURAS}/03-no-cabe.png` });
+  await alTamanoEnLaPrenda(page, "Pecho izquierdo");
+  await expect(page.getByRole("button", { name: /GENERAR MI BORDADO/i })).toBeDisabled();
+});

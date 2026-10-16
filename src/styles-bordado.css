@@ -2208,3 +2208,52 @@
     --alto-prenda: min(64vh, calc(100vh - 450px));
   }
 }
+
+/* 4.1 · «Un texto» completo (TextoCompleto.tsx, 2026-10-16) */
+.texto-completo .tc-renglon {
+  animation: tc-entra 220ms ease-out both;
+}
+.texto-completo .tc-fuente {
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+  scroll-snap-align: start;
+}
+.texto-completo .tc-fuentes {
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+@media (hover: hover) {
+  .texto-completo .tc-fuente:hover {
+    border-color: var(--primary);
+    transform: translateY(-1px);
+  }
+}
+.texto-completo .tc-fuente:active,
+.texto-completo .tc-tap:active {
+  transform: scale(0.97);
+}
+.texto-completo .tc-fuente:focus-visible,
+.texto-completo .tc-tap:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+.texto-completo .tc-regla span {
+  transition: width 200ms ease;
+}
+@keyframes tc-entra {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .texto-completo .tc-renglon,
+  .texto-completo .tc-fuente,
+  .texto-completo .tc-regla span {
+    animation: none;
+    transition: none;
+  }
+}

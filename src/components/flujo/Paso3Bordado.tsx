@@ -77,7 +77,17 @@ export function Paso3Bordado({
   }
   const listos = conBordado.length > 0 && bordadosDe(partida ?? partidas[0]!).length > 0;
   /* Un texto que el NT rechazaría no se genera (reglas del ERP, textos-bordados.ts). */
-  const bloqueosTexto = partida ? bloqueosDeTextos(bordadosDe(partida)) : [];
+  const bloqueosTexto = partida
+    ? [
+        ...new Set([
+          ...bloqueosDeTextos(bordadosDe(partida)),
+          /* Lo que `revisarTextoBordado` encontró con la medida viva (TextoCompleto). */
+          ...bordadosDe(partida).flatMap((e) =>
+            e.modo === "texto" ? (e.texto.fallosDelErp ?? []) : [],
+          ),
+        ]),
+      ]
+    : [];
   /* Medida libre fuera del bastidor (Diego, 2026-10-15; `lib/medida-libre.ts`).
    * Desde el 2026-10-16 AVISA, no bloquea «Generar». */
   const fueraDelBastidor = partida ? medidasFueraDelBastidor([partida]) : [];

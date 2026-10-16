@@ -88,7 +88,7 @@ import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { Bloque, DireccionDelEstudio } from "./Bloque";
 import { ARTE_SIN_CONTORNO, arteConMedidaDeTamano } from "./camino-automatico";
 import { Logo } from "./Logo";
-import { Texto } from "./TextoBordado";
+import { TextoCompleto } from "./TextoCompleto";
 import { AvisoDigitalizacion, PuntoDeCargo } from "./AvisoDigitalizacion";
 import { MenuDeTamano } from "./MenuDeTamano";
 import {
@@ -2058,15 +2058,21 @@ export function Editor({
                         }
                       />
                     ) : (
-                      <Texto
+                      <TextoCompleto
                         el={el}
                         pos={pos}
                         lista={lista}
-                        medidaDelErp={
-                          delErp.origen
-                            ? (delErp.medidaDe(enfocada) ?? { ancho: null, diametro: null })
-                            : undefined
-                        }
+                        piezasPorTalla={Object.fromEntries(
+                          renglones.map((r) => [r.talla, r.cantidad]),
+                        )}
+                        anchoPorTallaCm={Object.fromEntries(
+                          renglones.map((r) => {
+                            const m = delErp.origen
+                              ? delErp.medidaEnTalla(enfocada, r.talla)
+                              : null;
+                            return [r.talla, m?.ancho ?? m?.diametro ?? pos.maxCm ?? null];
+                          }),
+                        )}
                         onCambiar={(texto) =>
                           setEleccion(partida.id, renglon.sku, enfocada, { texto })
                         }
