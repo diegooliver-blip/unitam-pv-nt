@@ -6,6 +6,8 @@ import {
   tasaIvaDeSucursal,
   tasaIvaDelErp,
   validarPaqueteria,
+  huellaRfc,
+  HUELLAS_RFC_EXENTOS_DE_PARTIDA_FLETE,
 } from "../../src/lib/erp/sucursales-del-erp";
 import { calcularTotales } from "../../src/lib/calculo";
 import { readFileSync } from "node:fs";
@@ -81,9 +83,14 @@ ok(
   validarPaqueteria({ ...base, fleteGratis: true, idPaqueteria: 2 }) !== null,
   "flete gratis + DHL → bloquea",
 );
+ok(HUELLAS_RFC_EXENTOS_DE_PARTIDA_FLETE.length === 4, "los 4 RFC exentos del NT, sólo como huella");
 ok(
-  validarPaqueteria({ ...base, cliente: "SIB8606304P3" }) === null,
-  "RFC exento fijo del NT → pasa",
+  validarPaqueteria({ ...base, cliente: "XAXX010101000" }, [huellaRfc("XAXX010101000")]) === null,
+  "RFC exento (por huella) → pasa",
+);
+ok(
+  validarPaqueteria({ ...base, cliente: "XAXX010101000" }) !== null,
+  "RFC genérico no está exento",
 );
 
 // la contraseña jamás viaja al navegador

@@ -133,12 +133,30 @@ export const PLAZOS_DE_ENTREGA: Readonly<
  * (EditorPedido.cs:2558, `Password == PassOrig`, de un solo uso) o (b) cuatro
  * RFC fijos (EditorPedido.cs:2566). La contraseña se valida SOLO en el bridge
  * (POST /erp/autorizar-flete); al navegador sólo llega sí/no. */
-export const RFC_EXENTOS_DE_PARTIDA_FLETE: readonly string[] = [
-  "LOSG820212EH2",
-  "CAEL790930HD3",
-  "NAVE8210215Y6-1",
-  "SIB8606304P3",
+/* Los cuatro RFC son datos personales y no se versionan (CLAUDE.md; eval
+ * `reglas-sin-rfc-en-el-repo`): aquí sólo vive su huella (`huellaRfc`). Para
+ * agregar uno: `npx tsx -e "import {huellaRfc} from './src/lib/erp/sucursales-del-erp'; console.log(huellaRfc('RFC'))"`.
+ * La comparación es exacta, como en el NT. */
+export const HUELLAS_RFC_EXENTOS_DE_PARTIDA_FLETE: readonly string[] = [
+  "1q4wa9sv6wt",
+  "an2fn1kjq6",
+  "1f0u5si8hmq",
+  "ltejs47md5",
 ];
+
+/** Huella de 53 bits (cyrb53) en base 36: síncrona, igual en navegador y Node. */
+export function huellaRfc(rfc: string): string {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < rfc.length; i++) {
+    const c = rfc.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
 
 export interface EntradaPaqueteria {
   idPaqueteria: number | null;
@@ -150,11 +168,14 @@ export interface EntradaPaqueteria {
 }
 
 /** null = pasa; texto = el motivo, para mostrarlo junto al botón de cerrar. */
-export function validarPaqueteria(e: EntradaPaqueteria): string | null {
+export function validarPaqueteria(
+  e: EntradaPaqueteria,
+  huellasExentas: readonly string[] = HUELLAS_RFC_EXENTOS_DE_PARTIDA_FLETE,
+): string | null {
   if (e.idPaqueteria == null) return "Elige la paquetería";
   const tiene =
     e.autorizadoConContrasena ||
-    (e.cliente != null && RFC_EXENTOS_DE_PARTIDA_FLETE.includes(e.cliente)) ||
+    (e.cliente != null && huellasExentas.includes(huellaRfc(e.cliente))) ||
     e.tienePartidaPaqueteria;
   if (e.fleteGratis && !tiene && e.idPaqueteria === PAQUETERIA_DHL)
     return "DHL no aplica con flete gratis";
