@@ -268,41 +268,6 @@
   align-items: center;
   gap: 4px;
 }
-.menu-tam__levantar {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 6px 8px;
-  border: 1px solid var(--tela-borde);
-  border-radius: var(--tela-radio-s);
-  list-style: none;
-  margin: 0;
-}
-.menu-tam__linea {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 24px;
-  font-size: var(--font-size-xs);
-}
-.menu-tam__linea-estado {
-  margin-left: auto;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.menu-tam__linea[data-estado="listo"] .menu-tam__linea-estado {
-  color: var(--tela-exito);
-}
-.menu-tam__linea[data-estado="falta"] .menu-tam__linea-estado {
-  color: var(--color-destructive);
-}
-.menu-tam__ico--listo {
-  color: var(--tela-exito);
-}
-.menu-tam__ico--falta {
-  color: var(--color-destructive);
-}
 .menu-tam [data-testid="acciones-del-logotipo-tamano"] {
   flex-wrap: nowrap;
 }
@@ -424,4 +389,165 @@
   font-size: var(--font-size-xs);
   font-weight: 600;
   line-height: 1.35;
+}
+
+/* ── PULIDO 2026-10-16 (Diego): «un poco más high end, dinámico e
+ * interactivo», sin rediseñar. Sólo variables --tela-* / tokens: jerarquía
+ * (tamaño elegido con barra de acento y sombra), hover y presión en todo lo
+ * tocable, foco visible, y el precio que entra suave al cambiar. Todo el
+ * movimiento se apaga con prefers-reduced-motion (al final). */
+.menu-tam {
+  transition: box-shadow 220ms var(--tela-ease);
+}
+.menu-tam:focus-within {
+  box-shadow: var(--tela-sombra-2);
+}
+.menu-tam__fila,
+.menu-tam__prenda,
+.menu-tam__seg,
+.menu-tam__chip,
+.menu-tam__talla,
+.menu-tam__mismo {
+  cursor: pointer;
+  transition:
+    background-color 180ms var(--tela-ease),
+    border-color 180ms var(--tela-ease),
+    color 180ms var(--tela-ease),
+    box-shadow 180ms var(--tela-ease),
+    transform 120ms var(--tela-ease);
+}
+@media (hover: hover) {
+  .menu-tam__fila:hover:not([aria-selected="true"]),
+  .menu-tam__prenda:hover {
+    background: var(--tela-navy-suave);
+  }
+  .menu-tam__seg:hover:not([aria-pressed="true"]),
+  .menu-tam__chip:hover:not([aria-pressed="true"]),
+  .menu-tam__talla:hover:not([aria-checked="true"]) {
+    border-color: var(--tela-azure);
+    box-shadow: var(--tela-sombra-1);
+    color: var(--tela-navy);
+  }
+  .menu-tam__mas > summary:hover {
+    color: var(--tela-navy);
+  }
+}
+.menu-tam__fila:active,
+.menu-tam__seg:active,
+.menu-tam__chip:active,
+.menu-tam__talla:active {
+  transform: scale(0.98);
+}
+.menu-tam__fila:focus-visible,
+.menu-tam__seg:focus-visible,
+.menu-tam__chip:focus-visible,
+.menu-tam__talla:focus-visible,
+.menu-tam__mas > summary:focus-visible {
+  outline: 2px solid var(--tela-azure);
+  outline-offset: 2px;
+}
+/* La fila elegida: barra de acento a la izquierda, no sólo color. */
+.menu-tam__fila[aria-selected="true"] {
+  box-shadow: inset 3px 0 0 var(--tela-azure);
+}
+/* Los tamaños: más aire; el elegido se levanta con sombra y barra inferior. */
+.menu-tam__segmentos {
+  gap: 6px;
+}
+.menu-tam__seg {
+  position: relative;
+  overflow: hidden;
+  padding: 6px 8px;
+  border-radius: var(--tela-radio-m);
+}
+.menu-tam__seg::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 3px;
+  background: var(--tela-azure);
+  transform: scaleX(0);
+  transition: transform 220ms var(--tela-ease);
+}
+.menu-tam__seg[aria-pressed="true"] {
+  box-shadow: var(--tela-sombra-1);
+}
+.menu-tam__seg[aria-pressed="true"]::after {
+  transform: scaleX(1);
+}
+.menu-tam__chip {
+  border-radius: 999px;
+  padding: 0 14px;
+}
+.menu-tam__chip[aria-pressed="true"] {
+  box-shadow: var(--tela-sombra-1);
+}
+/* Medida libre: campos un poco más anchos y con foco claro. El rojo y el
+ * bloqueo fuera del bastidor no cambian (bloqueado por Diego). */
+.menu-tam__libre-campo input {
+  width: 96px;
+  min-height: 40px;
+  transition:
+    border-color 180ms var(--tela-ease),
+    box-shadow 180ms var(--tela-ease);
+}
+.menu-tam__libre-campo input:focus {
+  border-color: var(--tela-azure);
+  box-shadow: 0 0 0 3px var(--tela-azure-suave);
+  outline: none;
+}
+.menu-tam__libre-campo input[aria-invalid="true"]:focus {
+  border-color: var(--color-danger-500);
+  box-shadow: none;
+  outline: 1px solid var(--color-danger-500);
+}
+.menu-tam__libre-error {
+  animation: menu-tam-entra 200ms var(--tela-ease);
+}
+/* Precio por pieza: la cifra entra suave cada vez que cambia (key en el JSX). */
+.menu-tam__precio {
+  padding: 8px 10px;
+  border-radius: var(--tela-radio-m);
+}
+.menu-tam__monto {
+  display: inline-block;
+  font-size: var(--font-size-base);
+  animation: menu-tam-entra 240ms var(--tela-ease);
+}
+.menu-tam__mas > summary {
+  transition: color 180ms var(--tela-ease);
+}
+@keyframes menu-tam-entra {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-tam,
+  .menu-tam__fila,
+  .menu-tam__prenda,
+  .menu-tam__seg,
+  .menu-tam__seg::after,
+  .menu-tam__chip,
+  .menu-tam__talla,
+  .menu-tam__mismo,
+  .menu-tam__libre-campo input,
+  .menu-tam__mas > summary {
+    transition: none;
+  }
+  .menu-tam__fila:active,
+  .menu-tam__seg:active,
+  .menu-tam__chip:active,
+  .menu-tam__talla:active {
+    transform: none;
+  }
+  .menu-tam__monto,
+  .menu-tam__libre-error {
+    animation: none;
+  }
 }

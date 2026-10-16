@@ -76,7 +76,9 @@ test("medida libre: clasifica, bloquea fuera del bastidor y se corrige", async (
   await expect(alto).toHaveAttribute("aria-invalid", "true");
   await expect(generar).toBeDisabled();
   await expect(page.getByTestId("medida-bloquea-generar")).toBeVisible();
-  await expect(page.getByTestId("para-levantar-medida")).toHaveAttribute("data-estado", "falta");
+  /* «Para levantar · N/M» se quitó del menú (Diego, 2026-10-16); el bloqueo
+   * sigue: rojo + «Generar» deshabilitado + aviso de que la medida bloquea. */
+  await expect(page.getByTestId("para-levantar")).toHaveCount(0);
   await page.screenshot({ path: info.outputPath(`medida-libre-rojo-${info.project.name}.png`) });
 
   /* Corregida: 10 × 6 → se habilita. */
@@ -84,5 +86,5 @@ test("medida libre: clasifica, bloquea fuera del bastidor y se corrige", async (
   await ancho.fill("10");
   await expect(error).toHaveCount(0);
   await expect(generar).toBeEnabled();
-  await expect(page.getByTestId("para-levantar-medida")).toHaveAttribute("data-estado", "listo");
+  await expect(page.getByTestId("medida-bloquea-generar")).toHaveCount(0);
 });
