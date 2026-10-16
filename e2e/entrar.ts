@@ -62,10 +62,23 @@ export async function elegirCamino(page: Page, camino: "nuevo" | "registrado"): 
   const burbuja = page.getByRole("button", {
     name: camino === "nuevo" ? /es la primera vez/i : /ya es cliente/i,
   });
+  /* Con un pedido a medias ofrecido, elegir camino lo descarta y desde el
+   * 2026-10-16 eso se pregunta: aquí se acepta, como antes pasaba en silencio. */
+  const descartar = page.getByRole("alertdialog").getByRole("button", { name: /descartar/i });
   await expect(async () => {
-    if ((await burbuja.count()) > 0) await burbuja.click({ timeout: 2000 });
+    if ((await descartar.count()) > 0) await descartar.click({ timeout: 2000 });
+    else if ((await burbuja.count()) > 0) await burbuja.click({ timeout: 2000 });
     await expect(burbuja).toHaveCount(0, { timeout: 2000 });
   }).toPass({ timeout: 20_000 });
+}
+
+/** Contesta la caja de `ConfirmarAccion` que abrió un borrado: toca la acción
+ *  en rojo (la que destruye) y espera a que la caja se cierre. */
+export async function confirmarBorrado(page: Page): Promise<void> {
+  const caja = page.getByRole("alertdialog");
+  await expect(caja).toBeVisible();
+  await caja.locator(".armazon-modal__perder").click();
+  await expect(caja).toHaveCount(0);
 }
 
 /**

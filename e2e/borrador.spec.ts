@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar, cruzarUmbral, elegirCamino } from "./entrar";
+import { entrar, cruzarUmbral, elegirCamino, confirmarBorrado } from "./entrar";
 
 /* El borrador · que una recarga no borre el trabajo.
  *
@@ -60,6 +60,12 @@ test("descartar el borrador lo borra de la tablet", async ({ page }) => {
   await page.reload();
   await cruzarUmbral(page);
   await page.getByRole("button", { name: /descartarlo/i }).click();
+  /* Se pregunta antes (Diego, 2026-10-16): «Conservar» lo deja igual. */
+  await expect(page.getByRole("alertdialog")).toContainText(/descartar el pedido a medias/i);
+  await page.getByRole("button", { name: "Conservar" }).click();
+  await expect(page.getByText(/qued[oó] un pedido a medias/i)).toBeVisible();
+  await page.getByRole("button", { name: /descartarlo/i }).click();
+  await confirmarBorrado(page);
   await expect(page.getByText(/qued[oó] un pedido a medias/i)).toHaveCount(0);
 
   // Y no vuelve tras otra recarga: se borró, no se ocultó.
