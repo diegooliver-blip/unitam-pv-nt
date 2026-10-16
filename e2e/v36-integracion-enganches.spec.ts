@@ -1,7 +1,17 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cruzarElMarcado, clienteNuevo, cobrarLoDeHoy, abrirTalla, irAlCierre, alTamanoEnLaPrenda, asignarPosicion } from "./entrar";
+import {
+  cruzarElMarcado,
+  clienteNuevo,
+  cobrarLoDeHoy,
+  abrirTalla,
+  irAlCierre,
+  alTamanoEnLaPrenda,
+  asignarPosicion,
+  aceptarConsentimiento,
+  confirmarTelaDeMuestra,
+} from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
@@ -115,8 +125,11 @@ test.beforeEach(() => {
 test("el ajuste del bordado abre en el portal y no en el acto 1", async ({ page }, info) => {
   await pedidoConBordado(page, "1");
 
-  await page.getByTestId("paso-3").click();
-  await page.getByTestId("abrir-hilos").click();
+  /* «TAMAÑO EN UN SOLO MENÚ» (Diego, 2026-10-15): ya no hay `paso-3`; desde
+   * 4.3 se vuelve al logotipo con el «Editar» del inspector y de ahí se abre
+   * el estudio, igual que en recepcion-logo. */
+  await page.getByTestId("acciones-del-logotipo-tamano").getByTestId("editar-logotipo").click();
+  await page.getByTestId("abrir-hilos").first().click();
 
   /* PARADA OBLIGATORIA, NO PUERTA. Esto fue una tarjeta que decía «el recorte y
    * el fondo se aplicaron solos, toca aquí para revisar», y no alcanzaba: con
@@ -221,7 +234,7 @@ test("el consentimiento es un tap propio y sin él no se firma", async ({ page }
   const cajaBoton = (await firmar.boundingBox())!;
   expect(cajaCasilla.y).toBeLessThan(cajaBoton.y);
 
-  await casilla.check();
+  await aceptarConsentimiento(page);
   await expect(firmar).toBeEnabled();
 
   await firmar.click();
@@ -260,7 +273,7 @@ test("el pedido levantado ofrece el documento del cliente junto a Imprimir", asy
   await hastaElCierre(page);
 
   await irAlCierre(page, "firma");
-  await page.getByTestId("consentimiento-casilla").check();
+  await aceptarConsentimiento(page);
   await page.getByTestId("firmar-el-pedido").click();
   await expect(page.getByText(/huella\s+[0-9a-f]{8}/i)).toBeVisible({ timeout: 20_000 });
 
@@ -285,6 +298,9 @@ test("el pedido levantado ofrece el documento del cliente junto a Imprimir", asy
   await expect(page.getByTestId("huellas-de-la-firma")).toBeVisible();
   await capturar(page, info, "5-firmado-con-evidencia");
 
+  /* La tela de muestra frena «Levantar» con un logotipo nuevo (D5, limpieza
+   * del flujo del 15-oct): se confirma como lo haría quien atiende. */
+  await confirmarTelaDeMuestra(page);
   await irAlCierre(page, "levantar");
   await cobrarLoDeHoy(page);
   await irAlCierre(page, "levantar");

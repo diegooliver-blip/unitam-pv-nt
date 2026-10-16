@@ -2,7 +2,14 @@ import { expect, test, type Download, type Page, type TestInfo } from "@playwrig
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cruzarElMarcado, clienteNuevo, firmarYLevantar, abrirTalla, alTamanoEnLaPrenda, asignarPosicion } from "./entrar";
+import {
+  cruzarElMarcado,
+  clienteNuevo,
+  firmarYLevantar,
+  abrirTalla,
+  alTamanoEnLaPrenda,
+  asignarPosicion,
+} from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
@@ -129,8 +136,10 @@ test("un pedido con el logotipo vectorizado entrega el paquete de Diseño en un 
   /* ── EL ESTUDIO Y SUS TRES TOQUES ──────────────────────────────────────
    * Recorte, fondo y vector. Ninguno viene preseleccionado y ninguno se
    * fusiona con otro: es la cadena de evidencia del arte del cliente. */
-  await page.getByTestId("paso-3").click();
-  await page.getByTestId("abrir-hilos").click();
+  /* Desde 4.3 (menú único, 15-oct) se vuelve al logotipo con el «Editar» del
+   * inspector; ya no hay `paso-3`. */
+  await page.getByTestId("acciones-del-logotipo-tamano").getByTestId("editar-logotipo").click();
+  await page.getByTestId("abrir-hilos").first().click();
   const estudio = page.getByTestId("estudio-de-bordado");
   await expect(estudio).toHaveAttribute("data-portal", "abierto");
 

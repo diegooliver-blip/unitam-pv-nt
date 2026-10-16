@@ -3,7 +3,16 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PDFDocument, PDFName, PDFNumber, PDFRawStream } from "pdf-lib";
-import { cruzarElMarcado, clienteNuevo, cobrarLoDeHoy, abrirTalla, irAlCierre, alTamanoEnLaPrenda } from "./entrar";
+import {
+  cruzarElMarcado,
+  clienteNuevo,
+  cobrarLoDeHoy,
+  abrirTalla,
+  irAlCierre,
+  alTamanoEnLaPrenda,
+  aceptarConsentimiento,
+  confirmarTelaDeMuestra,
+} from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
@@ -102,7 +111,10 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
   await expect(enLaPrenda).toBeVisible();
   expect(await enLaPrenda.getAttribute("src")).toMatch(/^data:image\/png/);
   await expect(enLaPrenda).toHaveAttribute("data-medida", /^\d+(\.\d+)?x\d+(\.\d+)?$/);
-  await expect(page.getByTestId("estado-logo")).toContainText(/fondo/);
+  /* «TAMAÑO EN UN SOLO MENÚ» (Diego, 2026-10-15): en 4.3 ya no se pinta el
+   * renglón `estado-logo`; el logotipo vive en el inspector del menú (lo del
+   * fondo ya se comprobó arriba, en `estado-logo-detalle`). */
+  await expect(page.getByTestId("posicion-del-inspector")).toBeVisible();
   await enLaPrenda.scrollIntoViewIfNeeded();
   await capturar(page, info, "3-prenda-con-logo");
 
@@ -119,7 +131,7 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
 
   /* La firma, a mano: consentimiento → firmar → trazo → levantar. */
   await irAlCierre(page, "firma");
-  await page.getByTestId("consentimiento-casilla").check();
+  await aceptarConsentimiento(page);
   await page.getByTestId("firmar-el-pedido").click();
   await expect(page.getByText(/huella\s+[0-9a-f]{8}/i)).toBeVisible({ timeout: 20_000 });
   const lienzo = page.locator("canvas.touch-none").first();
@@ -130,6 +142,9 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
   await page.mouse.move(caja.x + caja.width - 40, caja.y + caja.height / 2 - 18, { steps: 12 });
   await page.mouse.up();
   await expect(page.getByText(/bordado firmado por el cliente/i)).toBeVisible();
+  /* La tela de muestra frena «Levantar» con un logotipo nuevo (D5, limpieza
+   * del flujo del 15-oct): se confirma como lo haría quien atiende. */
+  await confirmarTelaDeMuestra(page);
   await cobrarLoDeHoy(page);
   await irAlCierre(page, "levantar");
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
