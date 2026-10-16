@@ -843,6 +843,13 @@
   flex: 0 0 100%;
   min-width: 0;
   scroll-snap-align: start;
+  /* RENDIMIENTO (2026-10-16): la partida que no está a la vista sigue en el
+   * DOM —un toque o una prueba la encuentran— pero el navegador no la maqueta
+   * ni la pinta hasta que entra. Antes cada cuadro del deslizamiento volvía a
+   * maquetar las cuatro partidas completas. El alto de reserva es 1px para
+   * que una partida oculta no estire la pista: el alto lo da la que se ve. */
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 1px;
 }
 @media (prefers-reduced-motion: reduce) {
   .mini-pedido__resaltado,
