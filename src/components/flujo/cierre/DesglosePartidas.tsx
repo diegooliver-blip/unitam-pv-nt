@@ -1,4 +1,13 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import {
+  memo,
+  startTransition,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { MuestraEnTela } from "@/components/erp/bordado/portal/MuestraEnTela";
 import { EditorDePartida } from "@/components/EditorDePartida";
 import { llevaBordado, tieneBordadoDefinido } from "@/lib/bordado-para-todas";
@@ -56,12 +65,18 @@ export function DesglosePartidas(_props: {
   const [vistasDe, setVistasDe] = useState<string | null>(null);
   const abierta = partidas.find((x) => x.id === vistasDe) ?? null;
   const fotoAbierta = abierta ? fotoDe(abierta.modelo) : null;
-  const nota = presentacionDeCobro({
-    partidas,
-    opciones,
-    totales,
-    digitalizaciones: cargosDeDigitalizacion(partidas),
-  });
+  /* La nota se calcula una vez por cambio del pedido, no por cada paso del
+   * carrusel: deslizar no mueve dinero. */
+  const nota = useMemo(
+    () =>
+      presentacionDeCobro({
+        partidas,
+        opciones,
+        totales,
+        digitalizaciones: cargosDeDigitalizacion(partidas),
+      }),
+    [partidas, opciones, totales],
+  );
   /* EL CARRUSEL (Diego, 2026-10-16): una partida a la vez, con flechas,
    * deslizando con el dedo (scroll-snap nativo) y su indicador. Todas las
    * partidas siguen en el DOM: un toque o una prueba que busque algo dentro de
@@ -70,11 +85,31 @@ export function DesglosePartidas(_props: {
   const [activa, setActiva] = useState(0);
   const total = partidas.length;
   const actual = Math.min(activa, Math.max(0, total - 1));
+  /* EL PRIMER PINTADO SÓLO TRAE LA PARTIDA QUE SE VE (rendimiento,
+   * 2026-10-16). Las demás pintan su encabezado de inmediato y su contenido
+   * pesado —editor, logotipos, muestras en tela y nota— en cuanto el
+   * navegador queda libre, en una transición que React puede interrumpir si
+   * llega un toque. Siguen en el DOM; sólo cambia CUÁNDO se arman. */
+  const [todas, setTodas] = useState(false);
+  useEffect(() => {
+    if (todas) return;
+    const listo = () => startTransition(() => setTodas(true));
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(listo, { timeout: 600 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(listo, 120);
+    return () => window.clearTimeout(id);
+  }, [todas]);
+  const hacia = useRef<number | null>(null);
   const ir = useCallback((i: number) => {
     const el = pista.current;
     if (!el) return;
     const destino = Math.max(0, Math.min(i, el.children.length - 1));
     const suave = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    /* Mientras la pista viaja hacia `destino`, las partidas que cruza no se
+     * marcan una por una: el resaltado iba y venía y cada paso repintaba. */
+    hacia.current = destino;
     el.scrollTo({ left: destino * el.clientWidth, behavior: suave ? "smooth" : "auto" });
     setActiva(destino);
   }, []);
@@ -82,6 +117,10 @@ export function DesglosePartidas(_props: {
     const el = pista.current;
     if (!el || el.clientWidth === 0) return;
     const i = Math.round(el.scrollLeft / el.clientWidth);
+    if (hacia.current !== null) {
+      if (i !== hacia.current) return;
+      hacia.current = null;
+    }
     if (i !== activa) setActiva(i);
   };
   return (
@@ -149,156 +188,196 @@ export function DesglosePartidas(_props: {
           className="cierre-prendas cierre-carrusel__pista"
           data-testid="cierre-carrusel"
         >
-          {partidas.map((p, iP) => {
-            const renglon = nota.prendas.find((x) => x.id === p.id);
-            const foto = fotoDe(p.modelo);
-            /* LA MUESTRA EN TELA: un retazo del color de ESTA prenda con cada
-             * logotipo distinto ya bordado encima. El mismo logo en varias
-             * posiciones o tallas es una sola muestra. */
-            const artes = new Map<string, string>();
-            for (const r of p.renglones)
-              for (const bo of Object.values(r.elecciones)) {
-                if (bo.modo !== "imagen" || !(bo.logo || bo.logoNombre)) continue;
-                /* LA ELEGIDA (Diego, 2026-10-07): la muestra enseña la imagen
-                 * del circulito, tal cual (`arteAlNtDe`). */
-                const src =
-                  arteAlNtDe(bo).png ??
-                  (bo.arteDelCliente && bo.logoNombre.startsWith("data:")
-                    ? bo.logoNombre
-                    : bo.logo.trim()
-                      ? urlArteLogo(bo.logo)
-                      : "");
-                if (src && !artes.has(src)) artes.set(src, nombreDeLogo(bo.logo, bo.logoNombre));
-              }
-            return (
-              <li
-                key={p.id}
-                className="cierre-prenda cierre-carrusel__diapositiva surface rounded-2xl px-5 py-5"
-                data-testid="cierre-prenda"
-                aria-roledescription="partida"
-                aria-label={`Partida ${iP + 1} de ${total}`}
-                style={{ ["--i" as string]: String(iP) }}
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex min-w-0 flex-1 items-start gap-3">
-                    {/* La foto real de la prenda: el cliente reconoce lo que
-                     * pidió por la imagen, no por el modelo de 13 caracteres. */}
-                    <Contenedor
-                      {...(foto
-                        ? {
-                            type: "button" as const,
-                            onClick: () => setVistasDe(p.id),
-                            "aria-label": `Ver las 4 vistas de ${renglon?.titulo ?? p.descripcion} con sus logotipos`,
-                            "data-testid": "abrir-cuatro-vistas",
-                            className:
-                              "press group relative block w-20 shrink-0 overflow-hidden rounded-xl border border-border bg-secondary transition-shadow hover:border-azure hover:shadow-md",
-                          }
-                        : {
-                            className:
-                              "block w-20 shrink-0 overflow-hidden rounded-xl border border-border bg-secondary",
-                          })}
-                    >
-                      <span className="block aspect-[3/4]">
-                        {foto ? (
-                          <img
-                            src={foto.mini}
-                            alt=""
-                            ref={(el) => {
-                              if (el?.complete) el.dataset["cargada"] = "true";
-                            }}
-                            onLoad={(ev) => {
-                              (ev.currentTarget as HTMLImageElement).dataset["cargada"] = "true";
-                            }}
-                            className="foto-lazy size-full object-contain"
-                          />
-                        ) : (
-                          <span className="grid size-full place-items-center">
-                            <ImageOff className="size-4 text-muted-foreground/60" />
-                          </span>
-                        )}
-                      </span>
-                      {foto && (
-                        /* PREMIUM: la foto abre las 4 vistas con los logotipos. */
-                        <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-navy/85 py-0.5 text-[10px] font-semibold text-white">
-                          <Sparkles className="size-3" aria-hidden />4 vistas
-                        </span>
-                      )}
-                    </Contenedor>
-                    <div className="min-w-0">
-                      {/* En lenguaje del cliente; la clave del modelo, en letra chica. */}
-                      <p className="text-base leading-snug font-bold text-foreground">
-                        {renglon?.titulo ?? p.descripcion}
-                      </p>
-                      <p className="nota-cobro__clave mt-0.5 text-[11px]">
-                        {p.modelo}
-                        {p.lista !== encabezado.lista && <> · lista {p.lista}</>}
-                      </p>
-                      {folio && (
-                        <EstadoDelBordado
-                          lleva={llevaBordado(p)}
-                          definido={tieneBordadoDefinido(p)}
-                        />
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex items-start gap-3">
-                    {renglon && (
-                      <p className="text-right">
-                        <span className="block font-display text-xl font-bold tabular-nums text-foreground">
-                          {formatoMXN(renglon.importe)}
-                        </span>
-                        <span className="block text-xs text-muted-foreground">
-                          prendas y bordados
-                        </span>
-                      </p>
-                    )}
-                    {!folio && <QuitarPrenda partida={p} onQuitar={() => eliminarPartida(p.id)} />}
-                  </div>
-                </div>
-
-                {/* LAS OPCIONES DE LA PRENDA, DESPLEGADAS: lo mismo que el carrito. */}
-                {!folio && (
-                  <div className="cierre-prenda__editar" data-testid="cierre-prenda-editar">
-                    <EditorDePartida partida={p} />
-                    {seRecortaLaManga(p.modelo) && <CortarManga partida={p} />}
-                    {/* «Personalizar / Editar bordado» ya no va aquí (Diego,
-                     * 2026-10-16: «quítalo de ahí y sólo ponlo en el carrito»). */}
-                    <LogotiposPorPrenda partida={p} />
-                    {/* «Datos del logotipo nuevo» ya no va aquí (Diego, 2026-10-14:
-                     * «se ve muy amontonado»). Descripción y tela se capturan en el
-                     * paso 3, en «Telas de muestra» al final y en «Falta capturar»
-                     * de «Simular envío»; ningún dato se pierde. */}
-                  </div>
-                )}
-
-                {artes.size > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-3" data-testid="muestras-en-tela">
-                    {[...artes].map(([src, nombre]) => (
-                      <MuestraEnTela
-                        key={src}
-                        arte={src}
-                        /* La elegida ya es lo que se ve: sin puntada encima. */
-                        pintarPuntada={false}
-                        nombreLogo={nombre}
-                        colorPrenda={p.color}
-                        fotoPrenda={foto?.mini ?? null}
-                      />
-                    ))}
-                  </div>
-                )}
-
-                {/* LA NOTA DE COBRO DE ESTA PRENDA: tallas y piezas, y sangrados
-                 * debajo sus bordados con «c/u × piezas» y sus cargos. Los montos
-                 * vienen de `presentacionDeCobro`, que cuadra con el servidor. */}
-                {renglon && <RenglonesDePrenda prenda={renglon} />}
-              </li>
-            );
-          })}
+          {partidas.map((p, iP) => (
+            <Diapositiva
+              key={p.id}
+              partida={p}
+              iP={iP}
+              diferida={!todas && iP !== actual}
+              total={total}
+              renglon={nota.prendas.find((x) => x.id === p.id)}
+              folio={folio}
+              listaDelEncabezado={encabezado.lista}
+              onVerVistas={setVistasDe}
+              onQuitar={eliminarPartida}
+            />
+          ))}
         </ul>
       </div>
     </>
   );
 }
+
+/* UNA PARTIDA DEL CARRUSEL, MEMORIZADA (Diego, 2026-10-16: «el resumen está
+ * SÚPER lento»). Deslizar el carrusel cambia la partida activa y antes eso
+ * volvía a pintar TODAS las partidas —su editor, sus logotipos, sus muestras y
+ * su nota—. Ahora sólo cambia lo que de verdad cambió: una partida se vuelve a
+ * pintar cuando cambian sus datos o su renglón de la nota, no por moverse. */
+type RenglonDeNota = ReturnType<typeof presentacionDeCobro>["prendas"][number];
+const Diapositiva = memo(function Diapositiva({
+  partida: p,
+  iP,
+  total,
+  renglon,
+  folio,
+  listaDelEncabezado,
+  onVerVistas,
+  onQuitar,
+  diferida,
+}: {
+  partida: Partida;
+  iP: number;
+  total: number;
+  renglon: RenglonDeNota | undefined;
+  folio: string | null;
+  listaDelEncabezado: string;
+  onVerVistas: (id: string) => void;
+  onQuitar: (id: string) => void;
+  /** Todavía no se arma su contenido pesado (ver `todas` arriba). */
+  diferida: boolean;
+}) {
+  const foto = fotoDe(p.modelo);
+  /* LA MUESTRA EN TELA: un retazo del color de ESTA prenda con cada
+   * logotipo distinto ya bordado encima. El mismo logo en varias
+   * posiciones o tallas es una sola muestra. */
+  const artes = new Map<string, string>();
+  for (const r of p.renglones)
+    for (const bo of Object.values(r.elecciones)) {
+      if (bo.modo !== "imagen" || !(bo.logo || bo.logoNombre)) continue;
+      /* LA ELEGIDA (Diego, 2026-10-07): la muestra enseña la imagen
+       * del circulito, tal cual (`arteAlNtDe`). */
+      const src =
+        arteAlNtDe(bo).png ??
+        (bo.arteDelCliente && bo.logoNombre.startsWith("data:")
+          ? bo.logoNombre
+          : bo.logo.trim()
+            ? urlArteLogo(bo.logo)
+            : "");
+      if (src && !artes.has(src)) artes.set(src, nombreDeLogo(bo.logo, bo.logoNombre));
+    }
+  return (
+    <li
+      className="cierre-prenda cierre-carrusel__diapositiva surface rounded-2xl px-5 py-5"
+      data-testid="cierre-prenda"
+      aria-roledescription="partida"
+      aria-label={`Partida ${iP + 1} de ${total}`}
+      style={{ ["--i" as string]: String(iP) }}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          {/* La foto real de la prenda: el cliente reconoce lo que
+           * pidió por la imagen, no por el modelo de 13 caracteres. */}
+          <Contenedor
+            {...(foto
+              ? {
+                  type: "button" as const,
+                  onClick: () => onVerVistas(p.id),
+                  "aria-label": `Ver las 4 vistas de ${renglon?.titulo ?? p.descripcion} con sus logotipos`,
+                  "data-testid": "abrir-cuatro-vistas",
+                  className:
+                    "press group relative block w-20 shrink-0 overflow-hidden rounded-xl border border-border bg-secondary transition-shadow hover:border-azure hover:shadow-md",
+                }
+              : {
+                  className:
+                    "block w-20 shrink-0 overflow-hidden rounded-xl border border-border bg-secondary",
+                })}
+          >
+            <span className="block aspect-[3/4]">
+              {foto ? (
+                <img
+                  src={foto.mini}
+                  alt=""
+                  ref={(el) => {
+                    if (el?.complete) el.dataset["cargada"] = "true";
+                  }}
+                  onLoad={(ev) => {
+                    (ev.currentTarget as HTMLImageElement).dataset["cargada"] = "true";
+                  }}
+                  className="foto-lazy size-full object-contain"
+                />
+              ) : (
+                <span className="grid size-full place-items-center">
+                  <ImageOff className="size-4 text-muted-foreground/60" />
+                </span>
+              )}
+            </span>
+            {foto && (
+              /* PREMIUM: la foto abre las 4 vistas con los logotipos. */
+              <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-navy/85 py-0.5 text-[10px] font-semibold text-white">
+                <Sparkles className="size-3" aria-hidden />4 vistas
+              </span>
+            )}
+          </Contenedor>
+          <div className="min-w-0">
+            {/* En lenguaje del cliente; la clave del modelo, en letra chica. */}
+            <p className="text-base leading-snug font-bold text-foreground">
+              {renglon?.titulo ?? p.descripcion}
+            </p>
+            <p className="nota-cobro__clave mt-0.5 text-[11px]">
+              {p.modelo}
+              {p.lista !== listaDelEncabezado && <> · lista {p.lista}</>}
+            </p>
+            {folio && (
+              <EstadoDelBordado lleva={llevaBordado(p)} definido={tieneBordadoDefinido(p)} />
+            )}
+          </div>
+        </div>
+        <div className="flex items-start gap-3">
+          {renglon && (
+            <p className="text-right">
+              <span className="block font-display text-xl font-bold tabular-nums text-foreground">
+                {formatoMXN(renglon.importe)}
+              </span>
+              <span className="block text-xs text-muted-foreground">prendas y bordados</span>
+            </p>
+          )}
+          {!folio && <QuitarPrenda partida={p} onQuitar={() => onQuitar(p.id)} />}
+        </div>
+      </div>
+
+      {/* Lo pesado de la partida, cuando ya le toca armarse (`diferida`). */}
+      {!diferida && (
+        <>
+          {/* LAS OPCIONES DE LA PRENDA, DESPLEGADAS: lo mismo que el carrito. */}
+          {!folio && (
+            <div className="cierre-prenda__editar" data-testid="cierre-prenda-editar">
+              <EditorDePartida partida={p} />
+              {seRecortaLaManga(p.modelo) && <CortarManga partida={p} />}
+              {/* «Personalizar / Editar bordado» ya no va aquí (Diego,
+               * 2026-10-16: «quítalo de ahí y sólo ponlo en el carrito»). */}
+              <LogotiposPorPrenda partida={p} />
+              {/* «Datos del logotipo nuevo» ya no va aquí (Diego, 2026-10-14:
+               * «se ve muy amontonado»). Descripción y tela se capturan en el
+               * paso 3, en «Telas de muestra» al final y en «Falta capturar»
+               * de «Simular envío»; ningún dato se pierde. */}
+            </div>
+          )}
+
+          {artes.size > 0 && (
+            <div className="mt-3 flex flex-wrap gap-3" data-testid="muestras-en-tela">
+              {[...artes].map(([src, nombre]) => (
+                <MuestraEnTela
+                  key={src}
+                  arte={src}
+                  /* La elegida ya es lo que se ve: sin puntada encima. */
+                  pintarPuntada={false}
+                  nombreLogo={nombre}
+                  colorPrenda={p.color}
+                  fotoPrenda={foto?.mini ?? null}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* LA NOTA DE COBRO DE ESTA PRENDA: tallas y piezas, y sangrados
+           * debajo sus bordados con «c/u × piezas» y sus cargos. Los montos
+           * vienen de `presentacionDeCobro`, que cuadra con el servidor. */}
+          {renglon && <RenglonesDePrenda prenda={renglon} />}
+        </>
+      )}
+    </li>
+  );
+});
 
 /* LA MINI VERSIÓN DEL PEDIDO (Diego, 2026-10-16): arriba del carrusel, una
  * tarjeta compacta por partida (prenda y tallas×piezas). Un resaltado se
