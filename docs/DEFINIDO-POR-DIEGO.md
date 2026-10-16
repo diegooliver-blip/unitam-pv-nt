@@ -1099,3 +1099,34 @@ paso. Ningún dato que viaja al NT se pierde.
   cuando cambian sus datos; las fuera de vista no se maquetan (`content-visibility`); lo pesado de
   las demás se arma en tiempo libre (`DesglosePartidas.tsx`). Medido con CPU 4× más lenta: abrir
   1.8–3.8 s → 0.8–2.1 s; flecha del carrusel 70–150 ms → 30–60 ms.
+
+## 2026-10-16 (tercera vuelta) · No perder logotipos, confirmar antes de borrar, medida sugerida, sin alarma falsa
+
+- **Con dos logotipos subidos, 4.2 no pierde ninguno.** Apagar una parte no se lleva el logotipo
+  «sin posición» que espera en ella; una parte con logotipo colocado siempre se ve encendida;
+  encender o elegir una posición exacta nunca escribe encima de otra elección (`paso3/Editor.tsx`:
+  `encendidaElegida`, `activar`, `desactivar`, `elegirEspecifica`).
+  `e2e/v51-dos-logotipos-no-se-pierden.spec.ts`.
+- **Todo el sitio pregunta antes de perder captura** (`ConfirmarAccion`, «Cancelar/Conservar» por
+  omisión y la acción en rojo diciendo qué se pierde): perder un logotipo SUBIDO (apagar su única
+  parte, «Eliminar», «Reemplazar archivo», reemplazarlo en el selector, «Un texto», «Quitar este
+  arte», «X», «Otra foto»: «¿Quitar el logotipo X? Se va a perder el logotipo que subiste»), quitar
+  una prenda del carrito (siempre), quitar una talla, descartar el pedido a medias. Bajar con «−» no
+  pregunta (no borra el renglón). El «Deshacer» existente se queda.
+- **4.3 · medida sugerida y aviso en vez de bloqueo** (sustituye el «bloquea» del 15-oct). Alto y
+  Ancho llegan LLENOS con la medida más grande que cabe en el tamaño elegido según su tarjeta
+  (`cmDeTamano`) y en el bastidor de todas las tallas, con la proporción real del arte
+  (`medidaSugerida`, `lib/medida-libre.ts`); cambiar de tamaño la recalcula mientras nadie escriba.
+  Fuera de límite YA NO BLOQUEA: «Generar» habilitado y el cierre no frena «Levantar»; aviso
+  persistente «… Puedes continuar, pero Bordados deberá revisarlo» junto a los campos y a Generar,
+  que viaja en `Eleccion.medidaFueraDeLimite`.
+- **«Entra en X» y el cobro se clasifican por las tarjetas de la posición** (`tamanoPorTarjetas`;
+  elección de Diego el 16-oct: 10×6 en pecho izquierdo XS = Mediano). `derivarTamano` sólo si la
+  posición no trae cm del ERP (sustituye «clasifica con `derivarTamano`» del 15-oct).
+- **El mini pedido del resumen sólo lleva números**: número de partida + tallas×piezas; el nombre de
+  la prenda va en `aria-label`/`title`.
+- **Sin alarma falsa de «bordados sin generar».** Tras «Aplicar logotipo a todas las familias», las
+  copias de un diseño que el cliente ya vio generado se generan solas en el resumen con el arte ya
+  procesado (nunca se re-analiza) y se enseñan antes de firmar (`copias-ya-vistas.ts`,
+  `CopiasYaVistas.tsx`). La alarma sólo sale para un arte que nadie ha generado y su toque lleva a
+  generarlo. El tap «Generar» del original se conserva; la firma amarra lo mostrado.
