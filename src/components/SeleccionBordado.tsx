@@ -154,6 +154,39 @@ export function BotonPersonalizarElBordado({
   );
 }
 
+/** «EDITAR UN LOGOTIPO NUEVO» (Diego, 2026-10-16): al pie del carrito, fuera
+ *  del scroll, en azul claro fuerte (azure de la marca aclarado, texto navy).
+ *  Abre el estudio (4.1) en la misma prenda que «Personalizar el bordado»
+ *  (`ultimaMarcada`, luego la primera pendiente, luego la primera marcada; sin
+ *  ninguna, el estudio pregunta cuál). Sólo se pinta cuando ya no falta ningún
+ *  bordado: mientras falte, el pie lo ocupa «Personalizar el bordado (N
+ *  faltan)» y no hay dos botones azules que hagan lo mismo. */
+export function BotonEditarLogotipoNuevo({
+  onPersonalizar,
+}: {
+  onPersonalizar: (partidaId?: string) => void;
+}) {
+  const { partidas, folio } = usePedido();
+  if (folio || partidas.length === 0) return null;
+  const faltan = marcadasSinBordado(partidas);
+  const destino =
+    faltan.find((p) => p.id === ultimaMarcada) ??
+    faltan[0] ??
+    partidas.find((p) => p.id === ultimaMarcada) ??
+    partidas.find(llevaBordado);
+  return (
+    <button
+      type="button"
+      data-testid="editar-logotipo-nuevo"
+      onClick={() => onPersonalizar(destino?.id)}
+      className="boton-logotipo-nuevo press"
+    >
+      <Sparkles className="size-5" aria-hidden="true" />
+      Editar un logotipo nuevo
+    </button>
+  );
+}
+
 export function BordadoParaTodas({
   onPersonalizar,
   conBoton = true,

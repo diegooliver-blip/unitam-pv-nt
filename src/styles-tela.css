@@ -746,6 +746,39 @@
   gap: 8px;
   font-size: 1rem;
 }
+/* «Editar un logotipo nuevo» (Diego, 2026-10-16): «azul claro pero fuerte».
+ * El azure de la marca aclarado con blanco (sale de tokens.css), borde azure y
+ * texto navy: contraste AA de sobra (navy sobre azure claro > 7:1). No es el
+ * azure lleno de «Personalizar el bordado» ni el navy de «Pagar ahora». */
+.boton-logotipo-nuevo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  padding: 0 28px;
+  border: 2px solid var(--tela-azure);
+  border-radius: var(--tela-radio-burbuja);
+  background: color-mix(in oklab, var(--tela-azure) 55%, var(--color-neutral-0));
+  color: var(--tela-navy);
+  font: 700 1.2rem/1.15 var(--tela-letra-trabajo);
+  cursor: pointer;
+}
+.boton-logotipo-nuevo:not(.sin-minimo) {
+  min-height: 60px;
+}
+@media (hover: hover) {
+  .boton-logotipo-nuevo:hover {
+    background: color-mix(in oklab, var(--tela-azure) 68%, var(--color-neutral-0));
+  }
+}
+.boton-logotipo-nuevo:active {
+  transform: scale(0.97);
+}
+.boton-logotipo-nuevo:focus-visible {
+  outline: 3px solid var(--tela-navy);
+  outline-offset: 2px;
+}
 .tela-campo {
   width: 100%;
   min-height: 64px;

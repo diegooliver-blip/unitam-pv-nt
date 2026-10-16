@@ -11,6 +11,7 @@ import {
 } from "@/lib/calculo";
 import {
   BordadoParaTodas,
+  BotonEditarLogotipoNuevo,
   BotonPersonalizarElBordado,
   InterruptorBordado,
 } from "@/components/SeleccionBordado";
@@ -415,6 +416,19 @@ export function CarritoHoja({
                       <ArrowRight className="size-5" strokeWidth={2.5} />
                     </button>
                   )}
+                </div>
+              )}
+              {/* «EDITAR UN LOGOTIPO NUEVO» hasta abajo (Diego, 2026-10-16):
+               * sólo sin bordados pendientes; con pendientes manda
+               * «Personalizar el bordado» de arriba y no se duplican. */}
+              {!folio && onPersonalizar && faltanBordado === 0 && (
+                <div className="mt-3 flex justify-center">
+                  <BotonEditarLogotipoNuevo
+                    onPersonalizar={(id?: string) => {
+                      onCerrar();
+                      onPersonalizar(id);
+                    }}
+                  />
                 </div>
               )}
             </footer>
