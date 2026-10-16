@@ -1130,3 +1130,9 @@ paso. Ningún dato que viaja al NT se pierde.
   procesado (nunca se re-analiza) y se enseñan antes de firmar (`copias-ya-vistas.ts`,
   `CopiasYaVistas.tsx`). La alarma sólo sale para un arte que nadie ha generado y su toque lleva a
   generarlo. El tap «Generar» del original se conserva; la firma amarra lo mostrado.
+- **También preguntan**: desmarcar «Este pedido lleva bordado» con bordados definidos, borrar la
+  firma (con trazo), «Quitar del pedido» del express, «Quitar el bordado» del corte de manga, quitar
+  un hilo en Hilos (sin Deshacer) y quitar el arte o «Empezar de nuevo» en `/logotipo`. Con
+  Deshacer (`MapaDeHilos`) o sin nada que perder, no se pregunta.
+- **Tocar la alarma «bordado sin generar»** abre el estudio de esa prenda en «Tamaño», donde está
+  GENERAR, nunca en 4.1 Logotipo (`resolver-alarma.ts`, `abrirEnGenerar`).
