@@ -1076,3 +1076,26 @@ paso. Ningún dato que viaja al NT se pierde.
   «N / total». Arriba, el mini pedido (prenda, tallas×piezas) con un resaltado que se desliza a
   la partida vista; tocar una la abre. Sólo presentación, montos intactos.
   `e2e/v49-carrusel-del-resumen.spec.ts`.
+
+## 2026-10-16 (segunda vuelta) · Carrito, resultado del logotipo, visor y resumen rápido
+
+- **Carrito: «Editar logotipo nuevo» en lugar del recuadro «Ninguna prenda lleva bordado».**
+  Sale el recuadro y su renglón «N de M prendas llevan bordado» (`BordadoParaTodas sinRecuadro`).
+  Debajo de la lista, un solo botón «Editar logotipo nuevo»: azure de la marca con 15 % de
+  blanco, letras blancas 600, contraste ≥ 3:1 (`.boton-logotipo-nuevo`). Sustituye la entrada de
+  la primera vuelta (botón al pie). Con bordados pendientes manda «Personalizar el bordado
+  (N faltan)»; nunca dos azules que hagan lo mismo. `e2e/v50-logotipo-nuevo-en-el-carrito.spec.ts`.
+- **Resultado del logotipo (4.1), sólo las tres imágenes.** Se quedan «Así llegó / Así lo
+  dejamos / Así se va a bordar», más grandes y centradas; se elige tocando la imagen. Fuera:
+  «Usando la versión rápida» (y su sello), «Qué hizo el sistema», «No tienes que hacer nada
+  más…», «Se manda al sistema…» y el recuadro «Medida» (la medida sigue en la lógica). El zoom al
+  2500 % se queda como botón chico «Zoom» con lupa (`ResultadoDelLogotipo.tsx`).
+- **Visor de la prenda bordada (4.4 y resumen) a pantalla completa**: pellizco, rueda, doble
+  toque y arrastre, zoom hasta 600 %; −, %, + y restablecer flotan dentro de la imagen y siempre
+  quedan en pantalla con cualquier alto; vistas dentro del visor; cierra con X o Esc. Sólo para
+  mirar: no cambia pedido, arte ni lo que se firma (`paso3/VisorDeVistas.tsx`,
+  `e2e/v50-visor-del-bordado.spec.ts`).
+- **El resumen «¿Así va tu pedido?» debe abrir y deslizar fluido**: cada partida se repinta sólo
+  cuando cambian sus datos; las fuera de vista no se maquetan (`content-visibility`); lo pesado de
+  las demás se arma en tiempo libre (`DesglosePartidas.tsx`). Medido con CPU 4× más lenta: abrir
+  1.8–3.8 s → 0.8–2.1 s; flecha del carrusel 70–150 ms → 30–60 ms.
