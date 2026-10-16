@@ -20,6 +20,14 @@ test("carrito: «Editar logotipo nuevo» bajo la lista; resumen: carrusel con mi
   await expect(page.getByRole("heading", { name: /revisa y cierra/i })).toBeVisible();
   await expect(page.getByTestId("mini-pedido")).toBeVisible();
   await expect(page.getByTestId("personalizar-bordado-partida")).toHaveCount(0);
+  /* Segunda vuelta del 16-oct: el mini pedido sólo lleva número y
+   * tallas×piezas; el nombre de la prenda queda en aria-label/title. */
+  const primera = page.getByTestId("mini-pedido-partida").nth(0);
+  await expect(primera).toHaveAttribute("aria-label", /^Partida 1: .+, 1 pieza$/);
+  await expect(primera).toHaveAttribute("title", /.+/);
+  const visible = (await primera.innerText()).replace(/\s+/g, " ").trim();
+  expect(visible).toMatch(/^1 .*×1 · 1 pza$/);
+  expect(visible).not.toContain(await primera.getAttribute("title"));
   await page.waitForTimeout(500);
   await page.getByTestId("carrusel-siguiente").click();
   await expect(page.getByTestId("mini-pedido-partida").nth(1)).toHaveAttribute(

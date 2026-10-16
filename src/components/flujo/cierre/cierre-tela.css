@@ -712,7 +712,7 @@
 .mini-pedido__lista {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 12px;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -737,10 +737,10 @@
 .mini-pedido__partida {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-height: 56px;
-  max-width: 22rem;
-  padding: 8px 14px 8px 8px;
+  max-width: 18rem;
+  padding: 8px 18px 8px 8px;
   border: 1px solid var(--tela-borde);
   border-radius: var(--tela-radio-m);
   background: transparent;
@@ -755,28 +755,25 @@
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   border-radius: var(--tela-radio-burbuja);
   background: var(--tela-navy-suave);
   color: var(--tela-navy);
-  font: 700 0.9rem/1 var(--tela-letra-trabajo);
+  font: 700 1.15rem/1 var(--tela-letra-trabajo);
+  font-variant-numeric: tabular-nums;
 }
 .mini-pedido__partida[aria-current="true"] .mini-pedido__num {
   background: var(--tela-azure);
   color: var(--tela-fondo);
 }
-.mini-pedido__prenda {
-  display: block;
+.mini-pedido__tallas {
+  min-width: 0;
   overflow: hidden;
-  font: 700 0.85rem/1.2 var(--tela-letra-trabajo);
+  font: 500 0.95rem/1.2 var(--tela-letra-trabajo);
+  color: var(--tela-navy);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.mini-pedido__tallas {
-  display: block;
-  font: 500 0.75rem/1.3 var(--tela-letra-trabajo);
-  color: var(--tela-navy);
 }
 .cierre-carrusel__barra {
   display: flex;

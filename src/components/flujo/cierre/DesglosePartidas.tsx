@@ -378,7 +378,8 @@ const Diapositiva = memo(function Diapositiva({
 });
 
 /* LA MINI VERSIÓN DEL PEDIDO (Diego, 2026-10-16): arriba del carrusel, una
- * tarjeta compacta por partida (prenda y tallas×piezas). Un resaltado se
+ * tarjeta compacta por partida: sólo número y tallas×piezas; el nombre de la
+ * prenda va en aria-label/title (Diego: «se ve súper amontonado»). Un resaltado se
  * desliza a la partida que el carrusel enseña; tocar una tarjeta lleva el
  * carrusel a ella. Sólo presentación: no hay montos aquí. */
 function MiniPedido({ activa, onElegir }: { activa: number; onElegir: (i: number) => void }) {
@@ -420,17 +421,16 @@ function MiniPedido({ activa, onElegir }: { activa: number; onElegir: (i: number
                 aria-current={i === activa ? "true" : undefined}
                 data-testid="mini-pedido-partida"
                 className="mini-pedido__partida press"
+                aria-label={`Partida ${i + 1}: ${p.descripcion}, ${piezas} ${piezas === 1 ? "pieza" : "piezas"}`}
+                title={p.descripcion}
               >
                 <span className="mini-pedido__num">{i + 1}</span>
-                <span className="min-w-0">
-                  <span className="mini-pedido__prenda">{p.descripcion}</span>
-                  <span className="mini-pedido__tallas">
-                    {tallas.map((r) => `${r.talla}×${r.cantidad}`).join(" · ")}
-                    {" · "}
-                    <b>
-                      {piezas} {piezas === 1 ? "pza" : "pzas"}
-                    </b>
-                  </span>
+                <span className="mini-pedido__tallas">
+                  {tallas.map((r) => `${r.talla}×${r.cantidad}`).join(" · ")}
+                  {" · "}
+                  <b>
+                    {piezas} {piezas === 1 ? "pza" : "pzas"}
+                  </b>
                 </span>
               </button>
             </li>
