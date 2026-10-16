@@ -89,7 +89,9 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
   await expect(resultado).toBeVisible({ timeout: 120_000 });
   await expect(resultado).not.toHaveAttribute("data-estado", "volver-a-tomar");
   await expect(resultado.locator(".br-tres img")).toHaveCount(3);
-  await expect(resultado.getByText("Qué hizo el sistema")).toBeVisible();
+  /* Diego, 2026-10-16: el resultado enseña sólo las tres imágenes; «Qué hizo el
+   * sistema» ya no está en esta pantalla. */
+  await expect(resultado.getByText("Qué hizo el sistema")).toHaveCount(0);
   await expect(page.getByTestId("resultado-corregir")).toBeVisible();
   /* NADA QUE CONFIRMAR NI NOMBRE QUE PONER: no hay campo de nombre en el
    * camino, y el fondo ya se decidió (por omisión, y lo dice). */
@@ -102,8 +104,9 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
    * «Tamaño en la prenda», a un toque de «Siguiente». El recorte ya está
    * puesto en ella sin que nadie lo coloque. */
   await expect(page.getByTestId("estado-logo-detalle")).toContainText(/fondo/);
-  /* La medida real se dice en el resultado (sub-paso «Logotipo»). */
-  await expect(page.getByTestId("chip-medida")).toContainText(/cm/);
+  /* El recuadro «Medida» ya no se enseña en el resultado (Diego, 2026-10-16);
+   * la medida sigue en la lógica y la usa «Tamaño en la prenda». */
+  await expect(page.getByTestId("chip-medida")).toHaveCount(0);
   /* «Siguiente» suelta el resultado y avanza (antes había que tocar
    * «Listo, seguir»; corregido en Editor.tsx). */
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
@@ -194,7 +197,7 @@ test("talla sin medida en el ERP: el resultado dice por qué, no un «sin calcul
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', FOTO);
   const resultado = page.getByTestId("resultado-del-logotipo");
   await expect(resultado).toBeVisible({ timeout: 120_000 });
+  /* El recuadro «Medida» ya no está en el resultado (Diego, 2026-10-16). */
   await expect(page.getByTestId("chip-medida")).toHaveCount(0);
-  await expect(page.getByTestId("chip-sin-medida")).toContainText(/talla XS/);
-  await expect(page.getByTestId("chip-sin-medida")).toContainText(/Consulta a Bordados/);
+  await expect(page.getByTestId("chip-sin-medida")).toHaveCount(0);
 });

@@ -50,7 +50,8 @@ test("paso 3: el cliente elige la imagen que viaja al NT sin volver a correr la 
   await bordar.click();
   await expect(bordar).toHaveAttribute("aria-checked", "true");
   await expect(dejamos).toHaveAttribute("aria-checked", "false");
-  await expect(page.getByTestId("imagen-que-se-envia")).toContainText("Así se va a bordar");
+  /* La leyenda «Se manda al sistema…» se quitó (Diego, 2026-10-16). */
+  await expect(page.getByTestId("imagen-que-se-envia")).toHaveCount(0);
   const srcBordar = await bordar.locator("img").getAttribute("src");
   /* No se volvió a correr la foto. */
   await expect(page.getByTestId("estacion-de-bordado")).toHaveCount(0);
@@ -59,7 +60,7 @@ test("paso 3: el cliente elige la imagen que viaja al NT sin volver a correr la 
   /* Y de regreso: la elección vive en el pedido, no en la pantalla. */
   await dejamos.click();
   await expect(dejamos).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByTestId("imagen-que-se-envia")).toContainText("Así lo dejamos");
+  await expect(page.getByTestId("eleccion-de-imagen")).toHaveAttribute("data-elegida", "dejamos");
 
   /* EL REPORTE DE DIEGO: con «Así lo dejamos» elegida, después de «Listo,
    * seguir» los hilos y «Tamaño en la prenda» enseñan ESA, no la puntada. */
