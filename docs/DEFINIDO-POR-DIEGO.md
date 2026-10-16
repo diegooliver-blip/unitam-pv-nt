@@ -1048,3 +1048,31 @@ paso. Ningún dato que viaja al NT se pierde.
   (`veredictosPorActualizar`) y todo cambia junto. Sólo una medida sin veredicto vigente (p. ej.
   fijada fuera del menú y nunca abierta en 4.3) se revisa contra el catálogo local. Sin revisión
   punto por punto del contorno dentro del aro (`HolguraAro`), igual que el 2026-10-08.
+
+## 2026-10-16 · Catálogo, 4.1, 4.3, carrito y resumen
+
+- **Catálogo: la foto llena su tarjeta sin franjas laterales**, como en la vista ampliada.
+  `.prendas-tarjeta__foto` con fondo `var(--tela-fondo)` y `object-fit: contain` (no recorta la
+  prenda), `src/components/flujo/prendas-tela.css`; el ancho de columna sale del alto de la foto
+  (≈ 0.8 × alto) en `medir` de `Paso2Prendas.tsx`: a 1920×1080, 11 columnas × 2 filas.
+- **Sin «Color sin registrar» / «Color sin declarar»** en la tarjeta del catálogo, la hoja de la
+  prenda y el renglón del carrito: sin color no se muestra nada ni quedan «·» sueltos.
+- **4.1 · sólo el último logotipo.** Con cliente registrado se enseña SÓLO el logotipo usado más
+  recientemente (primero de `ordenarPorUltimoUso`) con «Último uso: … · N pedidos»; sin uso, el
+  primero de su lista. Nada de lista completa; los demás se encuentran en «De los que ya
+  existen» (`DeDondeSale.tsx`).
+- **4.3 Tamaño sin «Para levantar · N/M».** El bloqueo por medida fuera del bastidor se queda
+  (leyenda roja, «Generar» deshabilitado, el cierre bloquea). 4.3 cabe completo a 1920×1080 sin
+  desplazar; menú de 880 px; hover, presión, foco visible, tamaño elegido con barra de acento,
+  precio que entra suave; sin movimiento con prefers-reduced-motion.
+- **«Editar un logotipo nuevo» al pie del carrito**, fuera del scroll, azul claro fuerte (azure de
+  la marca aclarado con blanco al 55 %, borde azure, texto navy; `.boton-logotipo-nuevo`); abre
+  el estudio (4.1) como «Personalizar el bordado» (`BotonEditarLogotipoNuevo`,
+  `SeleccionBordado.tsx`). Con bordados pendientes manda «Personalizar el bordado (N faltan)»:
+  nunca dos azules a la vez.
+- **En «¿Así va tu pedido?» no se edita el bordado**: sale `InterruptorBordado` de cada partida
+  (`cierre/DesglosePartidas.tsx`); editar el bordado vive sólo en el carrito.
+- **Las partidas del resumen van en carrusel**: una a la vez, flechas, deslizar, puntos
+  «N / total». Arriba, el mini pedido (prenda, tallas×piezas) con un resaltado que se desliza a
+  la partida vista; tocar una la abre. Sólo presentación, montos intactos.
+  `e2e/v49-carrusel-del-resumen.spec.ts`.

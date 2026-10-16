@@ -204,7 +204,8 @@ export function CarritoHoja({
                             {p.descripcion}
                           </p>
                           <p className="text-[11px] text-muted-foreground">
-                            {p.color || "Color sin declarar"} · lista {p.lista} · {piezasDe(p)}{" "}
+                            {/* Sin color no se dice nada (Diego, 2026-10-16). */}
+                            {p.color ? `${p.color} · ` : ""}lista {p.lista} · {piezasDe(p)}{" "}
                             {piezasDe(p) === 1 ? "pza" : "pzas"}
                           </p>
                           {/* 7-C · sin folio, cada línea se edita aquí mismo. */}
