@@ -3,6 +3,7 @@ import { listasDeBordadoDelEncabezado } from "@/lib/erp/listas-del-cliente";
 import { BitacoraDeListas, useAnotarCambioDeLista } from "@/components/BitacoraDeListas";
 import { superFastDelPedido } from "@/lib/erp/marca-super-fast";
 import { Minus, Plus, TriangleAlert, X } from "lucide-react";
+import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { bordadosDeRenglon, type Partida } from "@/lib/calculo";
 import { digitalizacionesDe } from "@/lib/digitalizacion";
 import {
@@ -61,6 +62,15 @@ export function EditorDePartida({ partida: p }: { partida: Partida }) {
    * línea hasta el siguiente cambio. Es aviso, no dato del pedido. */
   const [sinLugar, setSinLugar] = useState<{ talla: string; cantidad: number }[]>([]);
   const [agregando, setAgregando] = useState(false);
+  /* QUITAR UNA TALLA SE PREGUNTA (Diego, 2026-10-16): se van sus piezas y,
+   * si las traía, sus bordados. Bajar con «−» NO se pregunta: deja el renglón
+   * en 0 sin borrarlo y «+» lo regresa en un toque. */
+  const [tallaPorQuitar, setTallaPorQuitar] = useState<{
+    sku: string;
+    talla: string;
+    cantidad: number;
+    bordados: number;
+  } | null>(null);
 
   const variantes = variantesDelModelo(p.modelo);
   /* La regla del NT por talla también aquí (estado-de-talla.ts): el «+» se
@@ -138,7 +148,14 @@ export function EditorDePartida({ partida: p }: { partida: Partida }) {
                 <button
                   type="button"
                   aria-label={`Quitar la talla ${r.talla}`}
-                  onClick={() => actualizarPartida(p.id, sinTalla(p, r.sku))}
+                  onClick={() =>
+                    setTallaPorQuitar({
+                      sku: r.sku,
+                      talla: r.talla,
+                      cantidad: r.cantidad,
+                      bordados: bordadosDeRenglon(r).length,
+                    })
+                  }
                   className="press grid size-11 place-items-center rounded-lg text-muted-foreground"
                 >
                   <X className="size-4" />
@@ -293,6 +310,25 @@ export function EditorDePartida({ partida: p }: { partida: Partida }) {
           ))}
           <li className="font-normal">Esto frena el cierre hasta corregirlo.</li>
         </ul>
+      )}
+      {tallaPorQuitar && (
+        <ConfirmarAccion
+          titulo={`¿Quitar la talla ${tallaPorQuitar.talla}? Se pierde${
+            tallaPorQuitar.cantidad === 1 ? " 1 pieza" : `n ${tallaPorQuitar.cantidad} piezas`
+          }${
+            tallaPorQuitar.bordados > 0
+              ? ` y ${tallaPorQuitar.bordados === 1 ? "su bordado" : `sus ${tallaPorQuitar.bordados} bordados`}`
+              : ""
+          }`}
+          detalle={`La talla sale de ${p.descripcion}; para recuperarla habrá que agregarla y capturarla otra vez.`}
+          seguro="Conservar"
+          destruir="Quitar talla"
+          onCancelar={() => setTallaPorQuitar(null)}
+          onConfirmar={() => {
+            actualizarPartida(p.id, sinTalla(p, tallaPorQuitar.sku));
+            setTallaPorQuitar(null);
+          }}
+        />
       )}
     </div>
   );

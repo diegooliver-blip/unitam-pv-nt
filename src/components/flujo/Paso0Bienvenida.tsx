@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { RotateCcw, Trash2, UserPlus, UserRoundCheck } from "lucide-react";
+import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { usePedido } from "@/lib/pedido-erp";
 import { haceCuanto } from "@/lib/borrador";
 import { BurbujaOpcion, Pregunta } from "@/components/tela";
@@ -35,6 +37,18 @@ export function Paso0Bienvenida({
   orbeEnCamino?: boolean;
 }) {
   const { borrador, retomarBorrador, descartarBorrador } = usePedido();
+  /* EL PEDIDO A MEDIAS NO SE TIRA SIN PREGUNTAR (Diego, 2026-10-16: «dobles
+   * verificaciones antes de borrar algo por error… para TODO el website»).
+   * Se tira de dos maneras: con «Descartarlo», y eligiendo un camino mientras
+   * se ofrece (`routes/index.tsx` lo descarta para que lo nuevo sí se guarde).
+   * Las dos pasan por la misma caja. `vuelta` remonta las burbujas al
+   * cancelar: la que «voló» se queda volando y ya no se podría tocar. */
+  const [porDescartar, setPorDescartar] = useState<
+    null | { tipo: "descartar" } | { tipo: "elegir"; modo: "registrado" | "nuevo" }
+  >(null);
+  const [vuelta, setVuelta] = useState(0);
+  const elegir = (modo: "registrado" | "nuevo") =>
+    borrador ? setPorDescartar({ tipo: "elegir", modo }) : onElegir(modo);
 
   return (
     <div className="relative mx-auto flex w-full max-w-4xl min-[1600px]:max-w-6xl flex-col items-center px-4 pt-2 pb-6 text-center">
@@ -82,7 +96,11 @@ export function Paso0Bienvenida({
                 <RotateCcw className="size-4" aria-hidden />
                 Retomar ese pedido
               </button>
-              <button type="button" onClick={descartarBorrador} className="tela-chip">
+              <button
+                type="button"
+                onClick={() => setPorDescartar({ tipo: "descartar" })}
+                className="tela-chip"
+              >
                 <Trash2 className="size-4" aria-hidden />
                 Descartarlo
               </button>
@@ -106,8 +124,9 @@ export function Paso0Bienvenida({
           icono={UserRoundCheck}
           etiqueta="Ya es cliente"
           subtitulo="Tres letras de su nombre y trae su lista y sus logotipos."
+          key={`registrado-${vuelta}`}
           id="burbuja-registrado"
-          onElegir={() => onElegir("registrado")}
+          onElegir={() => elegir("registrado")}
         />
         <BurbujaOpcion
           tamano="grande"
@@ -115,10 +134,42 @@ export function Paso0Bienvenida({
           icono={UserPlus}
           etiqueta="Es la primera vez"
           subtitulo="Cliente nuevo: sus datos, una sola vez."
+          key={`nuevo-${vuelta}`}
           id="burbuja-nuevo"
-          onElegir={() => onElegir("nuevo")}
+          onElegir={() => elegir("nuevo")}
         />
       </div>
+
+      {porDescartar && borrador && (
+        <ConfirmarAccion
+          titulo={`¿Descartar el pedido a medias${
+            borrador.encabezado.cliente ? ` de ${borrador.encabezado.cliente}` : ""
+          }? ${
+            borrador.partidas.length > 0
+              ? `Se perderán ${borrador.partidas.length} ${
+                  borrador.partidas.length === 1 ? "partida" : "partidas"
+                }`
+              : "Se pierde lo capturado del cliente"
+          }`}
+          detalle={
+            porDescartar.tipo === "elegir"
+              ? "Empezar otro pedido borra de la tablet el que quedó a medias. Para seguirlo, toca «Conservar» y luego «Retomar ese pedido»."
+              : "Se borra de la tablet y no se puede recuperar."
+          }
+          seguro="Conservar"
+          destruir={porDescartar.tipo === "elegir" ? "Descartar y empezar otro" : "Descartar pedido"}
+          onCancelar={() => {
+            setPorDescartar(null);
+            setVuelta((v) => v + 1);
+          }}
+          onConfirmar={() => {
+            const p = porDescartar;
+            setPorDescartar(null);
+            if (p.tipo === "elegir") onElegir(p.modo);
+            else descartarBorrador();
+          }}
+        />
+      )}
     </div>
   );
 }

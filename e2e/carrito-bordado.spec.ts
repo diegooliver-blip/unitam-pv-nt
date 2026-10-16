@@ -6,6 +6,7 @@ import {
   alTamanoEnLaPrenda,
   letraYColorDelTexto,
   asignarPosicion,
+  confirmarBorrado,
 } from "./entrar";
 
 /* EL CARRITO ES EL CENTRO DEL PEDIDO, no el estudio de bordado.
@@ -55,6 +56,25 @@ test("Al carrito se queda en el catálogo, y el carrito lleva a pagar", async ({
   await expect(carrito(page).getByRole("radio", { name: "Lleva bordado" })).toHaveCount(
     PEDIDO.length,
   );
+});
+
+/* QUITAR UNA PRENDA SIEMPRE SE PREGUNTA (Diego, 2026-10-16), aunque no lleve
+ * bordado: «Conservar» la deja, la acción en rojo la quita. */
+test("quitar una prenda del carrito pide confirmación", async ({ page }) => {
+  await clienteNuevo(page, "CLIENTE QUITAR");
+  await alCarrito(page, PEDIDO[0].sku, 1);
+  await alCarrito(page, PEDIDO[1].sku, 3);
+  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  const hoja = carrito(page);
+  const quitar = hoja.getByRole("button", { name: /^Quitar .+ del carrito$/ }).first();
+  await quitar.click();
+  await expect(page.getByRole("alertdialog")).toContainText(/¿Quitar .+\? Se pierden? \d+ pieza/);
+  await page.getByRole("button", { name: "Conservar" }).click();
+  await expect(hoja.getByText(PEDIDO[0].sku, { exact: true })).toBeVisible();
+  await quitar.click();
+  await confirmarBorrado(page);
+  await expect(hoja.getByText(PEDIDO[0].sku, { exact: true })).toHaveCount(0);
+  await expect(hoja.getByText(PEDIDO[1].sku, { exact: true })).toBeVisible();
 });
 
 test("se marca qué lleva bordado, se copia a todas y se paga", async ({ page }) => {
