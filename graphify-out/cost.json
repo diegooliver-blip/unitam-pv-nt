@@ -31,8 +31,15 @@
       "output_tokens": 0,
       "files": 87,
       "nota": "update: 84 codigo + 3 docs (sin imagenes ni test-results)"
+    },
+    {
+      "date": "2026-10-16T00:03:48.824290+00:00",
+      "input_tokens": 123321,
+      "output_tokens": 0,
+      "files": 126,
+      "nota": "update: 124 codigo + 2 docs (sin imagenes ni test-results)"
     }
   ],
-  "total_input_tokens": 703275,
+  "total_input_tokens": 826596,
   "total_output_tokens": 0
 }
