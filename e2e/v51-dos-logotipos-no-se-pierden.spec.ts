@@ -1,0 +1,124 @@
+import { expect, test, type Page } from "@playwright/test";
+import { pngDeLogo } from "./logo-de-prueba";
+import { alCarrito, clienteNuevo, cruzarElMarcado, marcarDesdeElCarrito } from "./entrar";
+
+/* v51 · CON DOS LOGOTIPOS SUBIDOS, 4.2 NO PIERDE NINGUNO (Diego, 2026-10-16).
+ *
+ * «Subí 2 logotipos; en DÓNDE VA EL BORDADO me eliminó OTRA VEZ un logotipo
+ * que ya había subido». Con el logo 1 «sin posición» (cajón del 4.1) y el logo
+ * 2 colocado desde «Agregar otro logotipo», se prueban los toques de 4.2: tocar
+ * un logotipo y una parte encendida, tocar el otro y la parte del cajón, apagar
+ * una parte. Los dos logotipos siguen ahí después de cada toque; apagar la
+ * ÚNICA parte que lleva un logotipo subido pregunta antes, con «Cancelar». */
+
+test.beforeEach(({ page }) => {
+  test.slow();
+  return cruzarElMarcado(page);
+});
+
+const ENTRADA = '[data-testid="de-donde-sale"] input[type="file"]';
+
+async function subir(page: Page, color: string, nombre: string) {
+  const dataUrl = await pngDeLogo(page, {
+    ancho: 600,
+    alto: 600,
+    x: 180,
+    y: 200,
+    w: 240,
+    h: 180,
+    color,
+  });
+  await expect(page.getByTestId("de-donde-sale")).toBeVisible();
+  await page.setInputFiles(ENTRADA, {
+    name: nombre,
+    mimeType: "image/png",
+    buffer: Buffer.from(dataUrl.split(",")[1]!, "base64"),
+  });
+  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+}
+
+async function alDondeVa(page: Page) {
+  const siguiente = page.getByTestId("siguiente-al-tamano");
+  const seguir = page.getByTestId("resultado-seguir");
+  const hilos = page.getByTestId("hilos-continuar");
+  await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
+  if (await seguir.isVisible()) await seguir.click();
+  if (await hilos.isVisible()) {
+    await expect(hilos).toBeEnabled({ timeout: 15_000 });
+    await hilos.click();
+  } else await siguiente.click();
+  await expect(
+    page.getByTestId("subpasos-del-estudio").locator('[aria-current="step"]'),
+  ).toContainText("Dónde va");
+}
+
+test("dos logotipos subidos: ningún toque de 4.2 borra uno sin preguntar", async ({ page }) => {
+  test.setTimeout(420_000);
+  await clienteNuevo(page, "CLIENTE DE PRUEBA");
+  await alCarrito(page, "PLCSTPCJ6316C", 2);
+  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await marcarDesdeElCarrito(page, /POLO/i);
+
+  await subir(page, "#c0392b", "logo-1.png");
+  const bloque = page.getByTestId("otro-logotipo");
+  await bloque.getByTestId("agregar-otro-logotipo").click();
+  const selector = page.getByTestId("selector-de-posicion");
+  await selector
+    .locator('[data-testid="posicion-para-logotipo"][data-nombre="Pecho derecho"]')
+    .click();
+  await subir(page, "#1f4fbf", "logo-2.png");
+  await expect(bloque.getByTestId("cuenta-de-logotipos")).toHaveText("2 de 3 logotipos");
+  await alDondeVa(page);
+
+  const logos = page.getByTestId("logotipo-para-asignar");
+  const pechoIzq = page.getByTestId("parte-Pecho-izquierdo");
+  const pechoDer = page.getByTestId("parte-Pecho-derecho");
+  const espalda = page.getByTestId("parte-Espalda");
+  const dialogo = page.getByTestId("confirmar-perder-logotipo");
+  await expect(logos).toHaveCount(2);
+  await expect(pechoDer).toHaveAttribute("data-puesta", "si");
+
+  /* Logo 1 (sin posición) tocado + parte encendida del logo 2: no se pisa. */
+  await logos.nth(0).click();
+  await pechoDer.click();
+  await expect(logos).toHaveCount(2);
+  await expect(pechoDer).toHaveAttribute("data-puesta", "si");
+
+  /* Logo 2 tocado + la parte del cajón del logo 1: el 1 sigue esperando. */
+  await logos.nth(1).click();
+  await pechoIzq.click();
+  await expect(logos).toHaveCount(2);
+  await expect(pechoIzq).toHaveAttribute("data-puesta", "si");
+
+  /* Volver a tocar la parte (ya sin logotipo tocado): el logo 2 sigue en el
+   * pecho derecho, así que se apaga sin preguntar y no se pierde nada. */
+  await pechoIzq.click();
+  await expect(dialogo).toHaveCount(0);
+  await expect(logos).toHaveCount(2);
+
+  /* Logo 1 → espalda; logo 2 tocado → espalda (ya encendida): asignar, no apagar. */
+  await logos.nth(0).click();
+  await espalda.click();
+  await expect(espalda).toHaveAttribute("data-puesta", "si");
+  await logos.nth(1).click();
+  await espalda.click();
+  await expect(espalda).toHaveAttribute("data-puesta", "si");
+  await expect(logos).toHaveCount(2);
+
+  /* Apagar la ÚNICA parte del logo 2: pregunta, «Cancelar» con el foco. */
+  await pechoDer.click();
+  await expect(dialogo).toBeVisible();
+  await expect(dialogo).toContainText("Se va a perder el logotipo que subiste");
+  await expect(page.getByTestId("no-perder-logotipo")).toBeFocused();
+  await page.getByTestId("no-perder-logotipo").click();
+  await expect(dialogo).toHaveCount(0);
+  await expect(pechoDer).toHaveAttribute("data-puesta", "si");
+  await expect(logos).toHaveCount(2);
+
+  /* «Sí, quitar» sí lo quita, y «Deshacer» lo devuelve. */
+  await pechoDer.click();
+  await page.getByTestId("si-perder-logotipo").click();
+  await expect(logos).toHaveCount(1);
+  await page.getByTestId("deshacer-posicion").getByRole("button", { name: "Deshacer" }).click();
+  await expect(logos).toHaveCount(2);
+});

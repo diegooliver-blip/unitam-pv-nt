@@ -84,6 +84,7 @@ import { NOMBRE_TAMANO } from "@/lib/variantes-logo";
 import { arteDeEleccion, queLlevaDe, medidaEnTexto, anchoDelBordadoPct } from "./vistas";
 import { BordadoCompuesto } from "./BordadoCompuesto";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
+import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { Bloque, DireccionDelEstudio } from "./Bloque";
 import { ARTE_SIN_CONTORNO, arteConMedidaDeTamano } from "./camino-automatico";
 import { Logo } from "./Logo";
@@ -463,6 +464,8 @@ export function Editor({
   const [llaveDelLogo, setLlaveDelLogo] = useState<Record<string, string>>({});
   const [porQuitar, setPorQuitar] = useState<{
     texto: string;
+    logo: string;
+    subido: boolean;
     nombre: string;
     claves: string[];
   } | null>(null);
@@ -730,6 +733,17 @@ export function Editor({
     const id = window.setTimeout(() => setDeshacer(null), 6000);
     return () => window.clearTimeout(id);
   }, [deshacer]);
+  /* UN LOGOTIPO SUBIDO NO SE PIERDE SIN PREGUNTAR (Diego, 2026-10-16). Toda
+   * acción del estudio que dejaría el pedido sin un arte que subió el cliente
+   * (apagar la única parte que lo lleva, «Eliminar», «Reemplazar archivo»,
+   * reemplazarlo desde el selector, cambiar a «Un texto») pasa antes por esta
+   * pregunta. «Cancelar» es lo de por omisión (foco); el «Deshacer» de después
+   * se queda donde ya estaba. */
+  const [confirmar, setConfirmar] = useState<{
+    titulo: string;
+    detalle?: string | undefined;
+    accion: () => void;
+  } | null>(null);
 
   if (!renglon) return null;
 
@@ -762,9 +776,45 @@ export function Editor({
    * prenda ni ocupa lugar: el logotipo dice «Sin posición» y eso es lo que se
    * ve. */
   const clavesElegidas = Object.keys(renglon.elecciones).filter((c) => c !== provisional);
-  const encendidaElegida = (p: PosicionDelMapa) => {
-    const k = claveEncendida(p, renglon.elecciones);
-    return k && k !== provisional ? k : undefined;
+  /* La clave elegida de la parte SALTANDO el cajón del 4.1: con el cajón y
+   * otro logotipo ya colocado en la misma parte (2026-10-16), `claveEncendida`
+   * devolvía el cajón, la parte se veía APAGADA aunque llevaba un logotipo, y
+   * el siguiente toque la «encendía» encima de ese logotipo y lo borraba. */
+  const encendidaElegida = (p: PosicionDelMapa) =>
+    p.claves.find((k) => renglon.elecciones[k] && k !== provisional);
+  /** La huella de un logotipo (la misma que agrupa `logotipos`). */
+  const huellaDe = (e: Eleccion | undefined) =>
+    e && e.modo === "imagen" && e.logo ? (e.arteDelCliente ? `arte:${e.logoNombre}` : e.logo) : "";
+  /** Los logotipos SUBIDOS que se perderían si se quitan estas claves: los que
+   *  no quedan en ninguna otra posición de la prenda. */
+  const subidosQueSePierden = (claves: readonly string[]): Eleccion[] => {
+    const fuera = new Set(claves);
+    const quedan = new Set(
+      Object.entries(renglon.elecciones)
+        .filter(([c]) => !fuera.has(c))
+        .map(([, e]) => huellaDe(e)),
+    );
+    const vistos = new Set<string>();
+    return claves
+      .map((c) => renglon.elecciones[c])
+      .filter((e): e is Eleccion => Boolean(e && e.modo === "imagen" && e.arteDelCliente && e.logo))
+      .filter((e) => {
+        const h = huellaDe(e);
+        if (quedan.has(h) || vistos.has(h)) return false;
+        vistos.add(h);
+        return true;
+      });
+  };
+  /** Pregunta antes si la acción pierde un logotipo subido; si no, la hace. */
+  const siNoSePierde = (claves: readonly string[], accion: () => void, detalle?: string) => {
+    const perdidos = subidosQueSePierden(claves);
+    if (perdidos.length === 0) return accion();
+    const nombre = perdidos.map((e) => nombreDelLogotipo(e)).join(" y ");
+    setConfirmar({
+      titulo: `¿Quitar el logotipo ${nombre}? Se va a perder el logotipo que subiste.`,
+      detalle,
+      accion,
+    });
   };
   /** Por qué una parte APAGADA no se puede encender, o `null`. */
   const bloqueoDeParte = (p: PosicionDelMapa): { chip: string; motivo: string } | null => {
@@ -778,6 +828,11 @@ export function Editor({
   /** Encender una parte: se crea su elección con la posición de siempre (o la
    *  exacta que se eligió en «+posiciones») y queda enfocada. */
   const activar = (p: PosicionDelMapa, clave = p.clave) => {
+    /* ASIGNAR NUNCA PISA (2026-10-16): si la clave ya lleva un logotipo o un
+     * texto colocado, encender es enfocarla, nunca escribir encima. */
+    if (clave !== provisional && conContenido(renglon.elecciones[clave])) {
+      return asignarEnEncendida(clave);
+    }
     /* «TAL LOGOTIPO, EN TAL POSICIÓN» (2026-10-15): con un logotipo tocado en
      * 4.2, la posición nueva lo lleva. Si ese logotipo seguía en la posición
      * de trabajo del 4.1, se muda; si no, se copia (el mismo arte en dos
@@ -849,10 +904,19 @@ export function Editor({
   /* «ESPALDA» ES UNA SOLA FILA (Diego, 2026-10-07): apagarla quita TODAS sus
    * posiciones de atrás (cuello, alta, baja, inferior…), no solo la primera. */
   const desactivar = (p: PosicionDelMapa) => {
+    /* El cajón del 4.1 no es de esta parte: el logotipo «sin posición» que
+     * espera ahí no se va al apagarla (2026-10-16: se iba con ella). */
     const quitadas = [...new Set(p.claves)]
-      .filter((k) => renglon.elecciones[k])
+      .filter((k) => renglon.elecciones[k] && k !== provisional)
       .map((k) => ({ clave: k, e: renglon.elecciones[k]! }));
     if (quitadas.length === 0) return;
+    siNoSePierde(
+      quitadas.map((q) => q.clave),
+      () => apagar(p, quitadas),
+      `Se quita de ${p.nombre.toLowerCase()}.`,
+    );
+  };
+  const apagar = (p: PosicionDelMapa, quitadas: { clave: string; e: Eleccion }[]) => {
     for (const q of quitadas) quitarPosicion(partida.id, renglon.sku, q.clave);
     const conArte = quitadas.filter((q) => conContenido(q.e));
     setDeshacer(conArte.length ? { nombre: p.nombre, quitadas: conArte } : null);
@@ -868,8 +932,13 @@ export function Editor({
    *  de «lado izquierdo» a «lado izquierdo a 1 cm de la plaqueta» no borra el
    *  logotipo. */
   const elegirEspecifica = (p: PosicionDelMapa, clave: string) => {
-    const k = claveEncendida(p, renglon.elecciones);
+    const k = encendidaElegida(p) ?? claveEncendida(p, renglon.elecciones);
     if (!k) return activar(p, clave);
+    /* La posición exacta ya lleva OTRA elección (otro logotipo, o el del
+     * cajón): no se muda nada encima. */
+    if (clave !== k && renglon.elecciones[clave]) {
+      return clave === provisional ? undefined : asignarEnEncendida(clave);
+    }
     /* CON UN LOGOTIPO TOCADO (2026-10-15 tarde) la posición exacta es para
      * ESE logotipo: si la parte lleva otro, no se muda ni se pisa (asignar
      * nunca borra); si sólo tiene el cajón del 4.1 de otro logotipo, el
@@ -958,8 +1027,16 @@ export function Editor({
   };
   /** «Reemplazar archivo»: abre su `Logo` y le pide quitar el arte actual. */
   const reemplazarArchivoEn = (clave: string) => {
-    abrirLogotipoEn(clave);
-    setReemplazo((r) => ({ clave, n: (r?.n ?? 0) + 1 }));
+    const e = renglon.elecciones[clave];
+    const nombre = e ? nombreDelLogotipo(e) : "";
+    setConfirmar({
+      titulo: `¿Quitar el logotipo ${nombre}? Se va a perder el logotipo que subiste.`,
+      detalle: "Para reemplazar el archivo se quita el arte actual y se sube otro.",
+      accion: () => {
+        abrirLogotipoEn(clave);
+        setReemplazo((r) => ({ clave, n: (r?.n ?? 0) + 1 }));
+      },
+    });
   };
   /** «Cambiar posición»: el selector vive en «Logotipos de este pedido». */
   const moverLogotipoDesde = (clave: string) => {
@@ -977,6 +1054,8 @@ export function Editor({
         talla: renglon.talla,
         generado: g.posiciones.some((x) => renglon.elecciones[x.clave]?.generado),
       }),
+      logo: nombreDelLogotipo(g.e),
+      subido: Boolean(g.e.arteDelCliente),
       nombre: g.posiciones.map((x) => x.nombre).join(", "),
       claves: g.posiciones.map((x) => x.clave),
     });
@@ -1074,7 +1153,21 @@ export function Editor({
         setMismoLogo(false);
         setAvisoMismoLogo(true);
       }
-      if (fila.k && fila.ocupada) quitarPosicion(partida.id, renglon.sku, fila.k);
+      if (fila.k && fila.ocupada) {
+        const k = fila.k;
+        if (subidosQueSePierden([k]).length > 0) {
+          siNoSePierde([k], () => {
+            quitarPosicion(partida.id, renglon.sku, k);
+            setEleccion(partida.id, renglon.sku, k, { ...ELECCION_INICIAL });
+            setVistaAMano(null);
+            abrirLogotipoEn(k);
+            setSelector(null);
+            setPorReemplazar(null);
+          });
+          return;
+        }
+        quitarPosicion(partida.id, renglon.sku, fila.k);
+      }
       const clave = fila.k ?? fila.p.clave;
       /* El logotipo NUEVO entra vacío en su posición. No pasa por `activar`:
        * desde el 2026-10-15 `activar` muda el logotipo de la posición de
@@ -1745,32 +1838,38 @@ export function Editor({
           )}
 
           {porQuitar && (
-            <SobreLaPantalla>
-              <div
-                role="alertdialog"
-                aria-label="Quitar logotipo"
-                className="estudio-deshacer"
-                data-testid="confirmar-quitar-logotipo"
-              >
-                <span>{porQuitar.texto}</span>
-                <button
-                  type="button"
-                  onClick={quitarLogotipoConfirmado}
-                  data-testid="si-quitar-logotipo"
-                  className="estudio-deshacer__boton"
-                >
-                  Sí, quitar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPorQuitar(null)}
-                  data-testid="no-quitar-logotipo"
-                  className="estudio-deshacer__boton"
-                >
-                  No
-                </button>
-              </div>
-            </SobreLaPantalla>
+            <ConfirmarAccion
+              titulo={
+                porQuitar.subido
+                  ? `¿Quitar el logotipo ${porQuitar.logo}? Se va a perder el logotipo que subiste.`
+                  : porQuitar.texto
+              }
+              detalle={porQuitar.subido ? porQuitar.texto : undefined}
+              seguro="Cancelar"
+              destruir="Sí, quitar"
+              onCancelar={() => setPorQuitar(null)}
+              onConfirmar={quitarLogotipoConfirmado}
+              testId="confirmar-quitar-logotipo"
+              seguroTestId="no-quitar-logotipo"
+              destruirTestId="si-quitar-logotipo"
+            />
+          )}
+          {confirmar && (
+            <ConfirmarAccion
+              titulo={confirmar.titulo}
+              detalle={confirmar.detalle}
+              seguro="Cancelar"
+              destruir="Sí, quitar"
+              onCancelar={() => setConfirmar(null)}
+              onConfirmar={() => {
+                const a = confirmar.accion;
+                setConfirmar(null);
+                a();
+              }}
+              testId="confirmar-perder-logotipo"
+              seguroTestId="no-perder-logotipo"
+              destruirTestId="si-perder-logotipo"
+            />
           )}
           {deshacer && (
             <SobreLaPantalla>
@@ -1842,7 +1941,15 @@ export function Editor({
                       <button
                         key={modo}
                         type="button"
-                        onClick={() => setEleccion(partida.id, renglon.sku, enfocada, { modo })}
+                        onClick={() =>
+                          modo === "texto" && el.modo === "imagen"
+                            ? siNoSePierde(
+                                [enfocada],
+                                () => setEleccion(partida.id, renglon.sku, enfocada, { modo }),
+                                "Al cambiar a «Un texto» esta posición deja el logotipo.",
+                              )
+                            : setEleccion(partida.id, renglon.sku, enfocada, { modo })
+                        }
                         aria-pressed={el.modo === modo}
                         className="press estudio-que-va__burbuja"
                       >
