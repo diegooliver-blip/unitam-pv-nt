@@ -1,4 +1,4 @@
-﻿import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
   clienteNuevo,
   alCarrito,
@@ -10,18 +10,15 @@ import {
 
 /* v43 · LA ALARMA LLEVA A RESOLVER Y REGRESA (Diego, 2026-10-15 noche).
  *
- * El camino de Diego: un bordado generado en una camisa, y en el cierre
- * «Aplicar logotipo a todas las familias» lo copia a la polo (otra familia,
- * otra posición: el cliente NO la ha visto, `bordado-para-todas.ts` candado 1).
- * El cierre dice «Falta en Firma: Hay un bordado sin generar…». Tocarla lleva
- * al estudio de ESA prenda; al generar, vuelve solo al resumen y la alarma ya
- * no está. Qué resuelve qué: `src/lib/resolver-alarma.ts`. */
-
-/* 2026-10-16 · Este camino ya NO produce la alarma: la copia de un arte que
- * el cliente ya vio la genera el resumen solo (`copias-ya-vistas.ts`, v51).
- * La alarma sólo queda para un arte que nadie ha generado; su destino lo
- * prueba `evals/datos/reglas-resolver-alarma.ts`. */
-test.skip(true, "el caso de Diego ya no tiene alarma: ver v51-sin-alarma-falsa");
+ * 2026-10-16: la copia de un arte que el cliente YA vio la genera el resumen
+ * solo (`copias-ya-vistas.ts`, v51), así que ese camino ya no da alarma. La
+ * alarma queda para el caso que sí la merece: un arte que NADIE ha generado.
+ * Aquí: un texto definido en la camisa hasta «Tamaño en la prenda», sin tocar
+ * GENERAR, y «Pagar ahora» (que ya no desvía al estudio). El cierre dice
+ * «Falta en …: hay un bordado sin generar». Tocarla lleva al estudio de ESA
+ * prenda con GENERAR a la mano —no a volver a analizar el logotipo—; al
+ * generar, vuelve solo y la alarma ya no está. Qué resuelve qué:
+ * `src/lib/resolver-alarma.ts` (`partidasConPendienteReal`). */
 
 const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
 
@@ -29,10 +26,10 @@ test.beforeEach(() => {
   test.slow();
 });
 
-/** El camino de Diego hasta tener un bordado copiado a otra familia sin ver. */
+/** Un bordado definido que nadie ha generado, y al resumen. */
 async function conBordadoSinGenerar(page: Page) {
   await clienteNuevo(page, "CLIENTE ALARMA");
-  for (const sku of ["CACSML0A2203C", "PLCSTPCJ6316C"]) await alCarrito(page, sku);
+  await alCarrito(page, "CACSML0A2203C");
 
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
   await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
@@ -41,18 +38,22 @@ async function conBordadoSinGenerar(page: Page) {
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await letraYColorDelTexto(page);
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
-  await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
-  await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
+  /* NO se genera: se va a cobrar con el bordado sin ver. */
+  await expect(page.getByRole("button", { name: /GENERAR MI BORDADO/i })).toBeVisible();
+  await page.getByTitle("Ver lo que llevas en el carrito").click();
+  await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
+  await expect(page.getByRole("heading", { name: /revisa (tu bordado )?y cierra/i })).toBeVisible({
     timeout: 20_000,
   });
-  await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
-  await expect(page.getByRole("heading", { name: "Revisa tu bordado y cierra" })).toBeVisible();
+}
 
-  await page.getByTestId("cierre-editar-pedido").click();
-  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(1).click();
-  await carrito(page).getByRole("button", { name: "Cerrar el carrito" }).click();
-  await page.getByRole("switch", { name: /Aplicar logotipo a todas las familias/ }).click();
-  await page.getByTestId("confirmar-todas-las-familias").click();
+/** El toque de la alarma cae en GENERAR de esa prenda, no en el logotipo. */
+async function caeEnGenerar(page: Page) {
+  await expect(page.getByTestId("barra-resolviendo")).toContainText(/Resolviendo/);
+  await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("button", { name: /GENERAR MI BORDADO/i })).toBeVisible();
+  await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
+  await expect(page.getByTestId("de-donde-sale")).toHaveCount(0);
 }
 
 /** Generar en ESA prenda (si el estudio abrió antes de 4.4, se avanza). */
@@ -73,8 +74,7 @@ test("tocar «bordado sin generar» lleva al estudio de esa prenda y regresa al 
 
   /* Tocar la alarma: al estudio, con la barra «Resolviendo». */
   await alarma.click();
-  await expect(page.getByTestId("barra-resolviendo")).toContainText(/Resolviendo/);
-  await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible({ timeout: 15_000 });
+  await caeEnGenerar(page);
 
   /* La barra no tapa el CARRITO. */
   const barra = (await page.getByTestId("barra-resolviendo").boundingBox())!;
@@ -86,10 +86,7 @@ test("tocar «bordado sin generar» lleva al estudio de esa prenda y regresa al 
     carro.y < barra.y + barra.height;
   expect(seCruzan).toBe(false);
 
-  /* Generar en ESA prenda (si el estudio abrió antes de 4.4, se avanza). */
-  const generar = page.getByRole("button", { name: /GENERAR MI BORDADO/i });
-  if (!(await generar.isVisible())) await alTamanoEnLaPrenda(page, "Pecho izquierdo");
-  await generar.click();
+  await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
 
   /* Vuelve solo al resumen, y la alarma desapareció. */
   await expect(page.getByRole("heading", { name: "Revisa tu bordado y cierra" })).toBeVisible({
@@ -111,7 +108,7 @@ test("en la FIRMA la alarma también se toca, y regresa a la firma", async ({ pa
     .filter({ hasText: /sin generar/ });
   await expect(alarma).toBeVisible();
   await alarma.click();
-  await expect(page.getByTestId("barra-resolviendo")).toContainText(/Resolviendo/);
+  await caeEnGenerar(page);
   await expect(page.getByTestId("volver-al-resumen")).toHaveText(/Volver al resumen/);
   await generarAqui(page);
 

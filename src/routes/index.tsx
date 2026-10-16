@@ -27,6 +27,7 @@ import {
   destinoDeAlarma,
   destinoResuelto,
   RESOLVER_ALARMA,
+  abrirEnGenerar,
   destinoDeAlerta,
   irAlSubPaso,
   subPasoDelCierre,
@@ -311,8 +312,10 @@ function Flujo() {
       ((destino.a === "cliente" && origen.bloque === "cliente") ||
         (destino.a === "armar" && destino.bloque === origen.bloque));
     setResolviendo(mismoBloque ? null : { que, destino, origen });
-    if (destino.a === "bordar") irABordar(destino.partida);
-    else {
+    if (destino.a === "bordar") {
+      abrirEnGenerar(destino.partida);
+      irABordar(destino.partida);
+    } else {
       setAbrirEnArmar((a) => ({
         bloque: destino.a === "cliente" ? "cliente" : destino.bloque,
         n: (a?.n ?? 0) + 1,

@@ -26,6 +26,7 @@ import {
 import { Gotero, type Toque } from "./Gotero";
 import { BuscadorDeHilos, Miniatura } from "./BuscadorDeHilos";
 import { Hebra } from "./Hebra";
+import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import "../automatico/automatico.css";
 import "../automatico/eleccion.css";
 import "./hilos.css";
@@ -142,6 +143,10 @@ export function SeccionDeHilos({
     anunciar(`Hilo activo: ${h.clave} ${h.nombre}. Toca la zona donde va.`);
   };
 
+  /* QUITAR UN HILO PREGUNTA (Diego, 2026-10-16): aquí no hay Deshacer y sus
+   * zonas se quedan sin hilo. En `MapaDeHilos` no se pregunta: ahí Deshacer
+   * lo revierte de un toque. */
+  const [porQuitar, setPorQuitar] = useState<string | null>(null);
   const quitar = (clave: string) => {
     cambiar(quitarHilo(mapa, clave));
     if (activo?.clave === clave) setActivo(null);
@@ -331,7 +336,7 @@ export function SeccionDeHilos({
                       <button
                         type="button"
                         className="hl-chip__quitar"
-                        onClick={() => quitar(r.clave)}
+                        onClick={() => setPorQuitar(r.clave)}
                         aria-label={`Quitar ${r.clave}`}
                         data-testid={`quitar-${r.clave}`}
                       >
@@ -442,6 +447,19 @@ export function SeccionDeHilos({
           </button>
         </div>
       </footer>
+      {porQuitar && (
+        <ConfirmarAccion
+          titulo={`¿Quitar el hilo ${porQuitar}? Sus zonas se quedan sin hilo.`}
+          detalle="Para recuperarlo habrá que agregarlo y volver a tocar cada zona."
+          seguro="Conservar el hilo"
+          destruir="Quitar el hilo"
+          onCancelar={() => setPorQuitar(null)}
+          onConfirmar={() => {
+            quitar(porQuitar);
+            setPorQuitar(null);
+          }}
+        />
+      )}
     </section>
   );
 }

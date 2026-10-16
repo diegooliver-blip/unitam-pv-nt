@@ -135,3 +135,19 @@ export const RESOLVER_ALARMA = "unitam:resolver-alarma";
 export function pedirResolver(alarma: Alarma): void {
   window.dispatchEvent(new CustomEvent<Alarma>(RESOLVER_ALARMA, { detail: alarma }));
 }
+
+/* LA ALARMA CAE EN GENERAR, NO EN EL LOGOTIPO (2026-10-16). El estudio abre
+ * en 4.1 Logotipo; al resolver «bordado sin generar» ese arte ya está
+ * definido, así que la prenda debe abrir donde vive GENERAR (Tamaño en la
+ * prenda) y no pedir que se vuelva a escoger o analizar el logotipo. Estado
+ * de módulo de un solo uso: lo marca la alarma, lo toma el estudio al montar. */
+let generarAlAbrir: string | null = null;
+export const abrirEnGenerar = (partida: string | null) => {
+  generarAlAbrir = partida;
+};
+/** Lo lee el estudio de `partida` al montarse, una sola vez. */
+export function tomarAbrirEnGenerar(partida: string): boolean {
+  if (generarAlAbrir !== partida) return false;
+  generarAlAbrir = null;
+  return true;
+}

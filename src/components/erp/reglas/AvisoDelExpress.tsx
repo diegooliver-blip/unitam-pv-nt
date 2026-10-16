@@ -39,6 +39,7 @@
 
 import { useMemo, useState } from "react";
 import { Clock, FileText, Trash2 } from "lucide-react";
+import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import {
   piezasDeLaCausa,
   veredictoSuperFast,
@@ -83,9 +84,19 @@ export function AvisoDelExpress({
       piezas: pedido.piezas.filter((_, i) => !senaladas.has(i)),
     }).aplica;
 
-  const quitar = (indice: number) => {
+  /* QUITAR UNA PRENDA DEL PEDIDO PREGUNTA (Diego, 2026-10-16): se pierde su
+   * captura. El toque cuenta al confirmar, que es cuando de verdad se quita. */
+  const [porQuitar, setPorQuitar] = useState<number | null>(null);
+  const piezaPorQuitar =
+    porQuitar === null
+      ? null
+      : (tumban.flatMap((c) => piezasDeLaCausa(c)).find((p) => p.indice === porQuitar) ?? null);
+  const quitar = (indice: number) => setPorQuitar(indice);
+  const confirmarQuitar = () => {
+    if (porQuitar === null) return;
     setTaps((n) => n + 1);
-    alQuitarPieza?.(indice);
+    alQuitarPieza?.(porQuitar);
+    setPorQuitar(null);
   };
 
   const luzPrometer: EstadoDeLuz = v.sePuedePrometer ? "si" : v.incierto ? "hueco" : "no";
@@ -223,6 +234,16 @@ export function AvisoDelExpress({
             </span>
           </span>
         </p>
+      )}
+      {porQuitar !== null && (
+        <ConfirmarAccion
+          titulo={`¿Quitar ${piezaPorQuitar ? `«${piezaPorQuitar.etiqueta}»` : "esta prenda"} del pedido? Se pierde lo capturado de esa prenda.`}
+          detalle="Para recuperarla habrá que agregarla y capturarla otra vez."
+          seguro="Conservar"
+          destruir="Quitar del pedido"
+          onCancelar={() => setPorQuitar(null)}
+          onConfirmar={confirmarQuitar}
+        />
       )}
     </section>
   );

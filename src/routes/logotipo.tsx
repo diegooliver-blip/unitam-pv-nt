@@ -73,6 +73,7 @@ import {
   resultadoDesdeElPipeline,
 } from "@/components/erp/bordado/portal/automatico/desde-el-pipeline";
 import { notaDeReconstruccion } from "@/lib/vector/reconstruir-logotipo";
+import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 
 const ETAPAS_VACIAS = etapasIniciales();
 
@@ -148,6 +149,9 @@ function Logotipo() {
    * la entrada agrega (hasta 3). */
   const reemplazar = useRef<string | null>(null);
   const [corregir, setCorregir] = useState(false);
+  /* QUITAR EL ARTE PREGUNTA (Diego, 2026-10-16): se pierde el recorte, la
+   * medida y los hilos ya trabajados. */
+  const [quitando, setQuitando] = useState(false);
   const [enMesa, setEnMesa] = useState(false);
   const [enHilos, setEnHilos] = useState(false);
   const [avisoDeTope, setAvisoDeTope] = useState<string | null>(null);
@@ -498,7 +502,12 @@ function Logotipo() {
         </div>
         <div className="armazon-cabeza__carrete">
           {src && (
-            <ElArteQueLlego src={src} nombre={nombre} onOtro={otraFoto} onQuitar={quitarArte} />
+            <ElArteQueLlego
+              src={src}
+              nombre={nombre}
+              onOtro={otraFoto}
+              onQuitar={() => setQuitando(true)}
+            />
           )}
         </div>
       </header>
@@ -613,7 +622,7 @@ function Logotipo() {
                   onElegirImagen={setImagenAlNt}
                   onCorregir={() => setCorregir(true)}
                   onOtraFoto={otraFoto}
-                  onQuitar={quitarArte}
+                  onQuitar={() => setQuitando(true)}
                   onVolverAMarcar={volverAMarcar}
                   avisoDelRecuadro={t ? avisoDelTrabajo(t) : null}
                   onSeguir={() => seguirALosHilos(srcLimpio)}
@@ -849,6 +858,19 @@ function Logotipo() {
              * cambio, asi que la medida y el tamano tienen que recalcularse. */
             if (t) reemplazarArte(t.id, dataUrl);
             setEstudio(false);
+          }}
+        />
+      )}
+      {quitando && (
+        <ConfirmarAccion
+          titulo="¿Quitar este arte? Se pierde su recorte, su medida y sus hilos."
+          detalle="Para recuperarlo habrá que subirlo y ajustarlo otra vez."
+          seguro="Conservar"
+          destruir="Quitar este arte"
+          onCancelar={() => setQuitando(false)}
+          onConfirmar={() => {
+            setQuitando(false);
+            quitarArte();
           }}
         />
       )}

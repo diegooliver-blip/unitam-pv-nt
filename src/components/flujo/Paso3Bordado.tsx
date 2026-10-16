@@ -10,6 +10,7 @@ import { useMarcarPaso, volverComoElNavegador } from "./navegacion";
 import { Modelado } from "./paso3/Modelado";
 import { Editor, TiraDeSubpasos, type SubpasoDelEstudio } from "./paso3/Editor";
 import { Celebracion } from "@/components/tela";
+import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 
 /* Estructura: todas las opciones a la izquierda, la prenda grande a la
  * derecha. El bordado se elige TALLA POR TALLA: las 5 M pueden llevar IMSS,
@@ -65,6 +66,15 @@ export function Paso3Bordado({
   const [generados, setGenerados] = useState(0);
   const enCorte = tallasConCorteEnConflicto(partidas);
   const conBordado = partidas.filter((p) => bordadosDe(p).length > 0);
+  /* APAGAR EL BORDADO CON ALGO YA DEFINIDO PREGUNTA (Diego, 2026-10-16): el
+   * pedido deja de llevar los logotipos/textos ya capturados. Sin nada
+   * definido se apaga con un toque, como siempre. */
+  const [apagando, setApagando] = useState(false);
+  const definidos = conBordado.reduce((n, p) => n + bordadosDe(p).length, 0);
+  function alternarBordado() {
+    if (opciones.incluirLogo && definidos > 0) return setApagando(true);
+    toggle("incluirLogo");
+  }
   const listos = conBordado.length > 0 && bordadosDe(partida ?? partidas[0]!).length > 0;
   /* Un texto que el NT rechazaría no se genera (reglas del ERP, textos-bordados.ts). */
   const bloqueosTexto = partida ? bloqueosDeTextos(bordadosDe(partida)) : [];
@@ -116,11 +126,24 @@ export function Paso3Bordado({
             <input
               type="checkbox"
               checked={opciones.incluirLogo}
-              onChange={() => toggle("incluirLogo")}
+              onChange={alternarBordado}
               className="size-4 accent-[var(--primary)]"
             />
             <span className="text-xs font-bold text-foreground">Este pedido lleva bordado</span>
           </label>
+          {apagando && (
+            <ConfirmarAccion
+              titulo={`¿Quitar el bordado del pedido? Se ${definidos === 1 ? "pierde el bordado ya definido" : `pierden los ${definidos} bordados ya definidos`}.`}
+              detalle="El pedido se cobra y se levanta sin logotipos ni textos bordados."
+              seguro="Conservar el bordado"
+              destruir="Quitar el bordado"
+              onCancelar={() => setApagando(false)}
+              onConfirmar={() => {
+                setApagando(false);
+                toggle("incluirLogo");
+              }}
+            />
+          )}
         </div>
       </header>
 

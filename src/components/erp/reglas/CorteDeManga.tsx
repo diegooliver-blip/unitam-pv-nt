@@ -35,6 +35,7 @@
 
 import { useMemo, useState } from "react";
 import { ArrowRightLeft, Check, HelpCircle, Scissors, Trash2, Undo2 } from "lucide-react";
+import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import {
   ARREGLO_INTERNO,
   puedeCortarLaManga,
@@ -86,6 +87,9 @@ export function CorteDeManga({
     setTaps((n) => n + 1);
     hacer();
   };
+  /* QUITAR UN BORDADO PREGUNTA (Diego, 2026-10-16): se pierde su logotipo y
+   * su posición. «Moverlo» y «Dejar la manga larga» no pierden nada. */
+  const [porQuitar, setPorQuitar] = useState<{ indice: number; etiqueta: string } | null>(null);
 
   return (
     <section
@@ -178,7 +182,7 @@ export function CorteDeManga({
                   <Boton
                     testid={`quitar-bordado-${c.indice}`}
                     tono="peligro"
-                    onClick={() => toque(() => alQuitarBordado(c.indice))}
+                    onClick={() => setPorQuitar({ indice: c.indice, etiqueta: c.etiqueta })}
                   >
                     <Trash2 className="size-4 shrink-0" aria-hidden />
                     Quitar el bordado
@@ -187,6 +191,20 @@ export function CorteDeManga({
               </div>
             </Renglon>
           ))}
+          {porQuitar && alQuitarBordado && (
+            <ConfirmarAccion
+              titulo={`¿Quitar el bordado «${porQuitar.etiqueta}»? Se pierde su logotipo y su posición.`}
+              detalle="Para recuperarlo habrá que volver a ponerlo en el estudio."
+              seguro="Conservar el bordado"
+              destruir="Quitar el bordado"
+              onCancelar={() => setPorQuitar(null)}
+              onConfirmar={() => {
+                const { indice } = porQuitar;
+                setPorQuitar(null);
+                toque(() => alQuitarBordado(indice));
+              }}
+            />
+          )}
           {revision.aSalvo.length > 0 && (
             <p data-testid="bordados-a-salvo" className="text-[12px] leading-snug text-foreground">
               A salvo del corte: {revision.aSalvo.map((b) => `«${b.etiqueta}»`).join(", ")}. Ahí sí

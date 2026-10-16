@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { useLlaveDeCambio } from "@/lib/motion";
+import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 
 type Props = {
   onFirma: (dataUrl: string | null) => void;
@@ -16,6 +17,9 @@ export function FirmaCliente({ onFirma }: Props) {
   // El acuse debe re-brincar cada vez que se vuelve a firmar tras borrar, no
   // quedarse pegado en su primera animación: por eso lleva llave de cambio.
   const llaveAcuse = useLlaveDeCambio(firmada);
+  /* BORRAR UNA FIRMA HECHA PREGUNTA (Diego, 2026-10-16): el cliente tendría
+   * que volver a firmar. Con el recuadro vacío no hay nada que preguntar. */
+  const [borrando, setBorrando] = useState(false);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -130,11 +134,23 @@ export function FirmaCliente({ onFirma }: Props) {
       </div>
       <button
         type="button"
-        onClick={limpiar}
+        onClick={() => (tieneTrazo ? setBorrando(true) : limpiar())}
         className="touch rounded-full border border-border px-5 text-sm font-semibold text-muted-foreground"
       >
         Borrar firma
       </button>
+      {borrando && (
+        <ConfirmarAccion
+          titulo="¿Borrar la firma? El cliente tendrá que volver a firmar."
+          seguro="Conservar la firma"
+          destruir="Borrar firma"
+          onCancelar={() => setBorrando(false)}
+          onConfirmar={() => {
+            setBorrando(false);
+            limpiar();
+          }}
+        />
+      )}
     </div>
   );
 }

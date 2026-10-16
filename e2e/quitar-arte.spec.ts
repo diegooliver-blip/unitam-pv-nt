@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { pngDeLogo } from "./logo-de-prueba";
-import { cruzarElMarcado, clienteNuevo, abrirTalla } from "./entrar";
+import { cruzarElMarcado, clienteNuevo, abrirTalla, confirmarBorrado } from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
@@ -38,6 +38,8 @@ test("/logotipo: subir A, quitarlo, subir B y ver B", async ({ page }) => {
   await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 90_000 });
 
   await page.getByTestId("empezar-de-nuevo").click();
+  /* Quitar el arte de /logotipo también pregunta (2026-10-16). */
+  await confirmarBorrado(page);
   await expect(page.getByAltText("Logotipo recibido")).toHaveCount(0);
   await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
   await expect(page.getByRole("img", { name: /código para subir el logotipo/i })).toBeVisible();
