@@ -67,9 +67,16 @@ import {
 import { medidaDelCatalogo, type MedidaDeTalla } from "@/lib/erp/medida-de-la-posicion";
 import { genericoDeSku } from "@/lib/posiciones-de-la-prenda";
 import { medidaDelAjuste } from "@/components/flujo/ficha-del-pedido";
+import { cmDeTamano } from "@/lib/bordado";
+import { arteDeEleccion } from "./vistas";
 import {
+  AVISO_PUEDE_CONTINUAR,
+  avisoFueraDeLimite,
   leerCm,
   medidaEscrita,
+  medidaSugerida,
+  tamanoPorTarjetas,
+  type TarjetasDeTamano,
   revisarMedidaLibre,
   veredictoDelBastidor,
   veredictosPorActualizar,
@@ -164,9 +171,108 @@ export function MenuDeTamano({
     .map((x) => `${x.fila.id}:${x.bastidor.cabe}:${x.bastidor.origen}:${x.bastidor.que}`)
     .join("|");
   useEffect(() => {
-    for (const x of pendientes) onCambiar(x.fila, { bastidor: x.bastidor });
+    for (const x of pendientes)
+      onCambiar(x.fila, {
+        bastidor: x.bastidor,
+        medidaFueraDeLimite: avisoFueraDeLimite(x.bastidor),
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [firmaPendientes]);
+
+  /* MEDIDA SUGERIDA (Diego, 2026-10-16): Alto y Ancho llegan LLENOS. Si la
+   * fila no trae medida (ni escrita ni del ajuste) o la que trae es la
+   * sugerida, se pone la más grande que cabe en la posición en todas sus
+   * tallas sin pasar del tamaño elegido, con la proporción del arte
+   * (`medidaSugerida`, `lib/medida-libre.ts`). Cambiar de tamaño la
+   * recalcula; escribir a mano la apaga (`medidaSugerida: false`). */
+  const enSugerida =
+    !!el && (el.arte?.medidaSugerida === true || (!medidaEscrita(el) && !medidaDelAjuste(el)));
+  /* PROPORCIÓN REAL DEL LOGOTIPO: la del arte recortado (px) si pasó por el
+   * ajuste; si no, la de la MISMA imagen que pinta la vista previa
+   * (`arteDeEleccion`: la del cliente o la del índice), por su
+   * naturalWidth/naturalHeight. Cuadrada sólo si de verdad no hay imagen. */
+  const srcArte = el && !(el.arte?.anchoPx && el.arte?.altoPx) ? arteDeEleccion(el) : null;
+  const [propImg, setPropImg] = useState<{ src: string; r: number | null } | null>(null);
+  useEffect(() => {
+    if (!srcArte || propImg?.src === srcArte) return;
+    let vivo = true;
+    const img = new Image();
+    img.onload = () => {
+      if (!vivo) return;
+      const r =
+        img.naturalWidth > 0 && img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : null;
+      setPropImg({ src: srcArte, r });
+    };
+    img.onerror = () => {
+      if (vivo) setPropImg({ src: srcArte, r: null });
+    };
+    img.src = srcArte;
+    return () => {
+      vivo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [srcArte]);
+  const proporcion =
+    el?.arte?.anchoPx && el.arte.altoPx
+      ? el.arte.anchoPx / el.arte.altoPx
+      : srcArte
+        ? propImg?.src === srcArte
+          ? propImg.r
+          : undefined /* todavía cargando: no se sugiere aún */
+        : el?.arte?.anchoCm && el.arte.altoCm && !el.arte.medidaSugerida
+          ? el.arte.anchoCm / el.arte.altoCm
+          : null;
+  /* Las tarjetas Chico/Mediano/Grande (mismos cm que se enseñan). */
+  const tarjetas: TarjetasDeTamano = {
+    chico: cmDeTamano(pos, "chico"),
+    mediano: cmDeTamano(pos, "mediano"),
+    grande: cmDeTamano(pos, "grande"),
+  };
+  const conTarjetas = tarjetas.chico != null && tarjetas.mediano != null && tarjetas.grande != null;
+  const llaveSug =
+    fila && el && enSugerida && proporcion !== undefined
+      ? `${fila.id}|${el.tamano}|${el.tipo}|${fila.tallas.join(",")}|${origenMedida}|${proporcion?.toFixed(3)}|${tarjetas.chico}|${tarjetas.mediano}|${tarjetas.grande}`
+      : null;
+  const sugeridaHecha = useRef<string | null>(null);
+  useEffect(() => {
+    if (!fila || !el || !llaveSug || sugeridaHecha.current === llaveSug) return;
+    sugeridaHecha.current = llaveSug;
+    const a = el.arte;
+    const medidaDe = (t: string) => medidaDeFila(fila, t);
+    const sug = medidaSugerida(
+      el.tamano,
+      proporcion,
+      el.tipo,
+      fila.tallas,
+      medidaDe,
+      conTarjetas ? tarjetas : null,
+    );
+    if (!sug) return;
+    if (a?.medidaSugerida && a.anchoCm === sug.anchoCm && a.altoCm === sug.altoCm) return;
+    const bastidor = veredictoDelBastidor(
+      sug,
+      el.tipo,
+      fila.tallas,
+      medidaDe,
+      origenMedida,
+      nombreDe(fila),
+    );
+    const base = a ?? ARTE_SIN_CONTORNO;
+    onCambiar(fila, {
+      arte: {
+        ...base,
+        anchoCm: sug.anchoCm,
+        altoCm: sug.altoCm,
+        medidaFijada: true,
+        medidaSugerida: true,
+        posicionAjuste: base.posicionAjuste ?? fila.clave,
+      },
+      bastidor,
+      medidaFueraDeLimite: avisoFueraDeLimite(bastidor),
+      ...(sug.tamano && sug.tamano !== el.tamano ? { tamano: sug.tamano } : {}),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [llaveSug]);
 
   /* Con muchas filas sólo la lista se desplaza: la fila seleccionada (p. ej.
    * la que se tocó en la prenda) se trae a la vista DENTRO de la lista, sin
@@ -341,7 +447,13 @@ export function MenuDeTamano({
                 aria-pressed={el.tamano === t.valor}
                 className="menu-tam__seg"
                 onClick={() =>
-                  onCambiar(fila, parcheDeTamano(el, pos, t.valor, arteConMedidaDeTamano))
+                  /* Con la medida sugerida, el tamaño nuevo la recalcula. */
+                  onCambiar(
+                    fila,
+                    enSugerida
+                      ? { tamano: t.valor }
+                      : parcheDeTamano(el, pos, t.valor, arteConMedidaDeTamano),
+                  )
                 }
               >
                 <span className="menu-tam__seg-nombre">{t.etiqueta}</span>
@@ -388,6 +500,14 @@ export function MenuDeTamano({
                   )
                 : null;
           const fuera = veredicto != null && !veredicto.cabe;
+          /* «Entra en X» con los MISMOS cm de las tarjetas (si la posición los
+           * trae); si no, la regla del ERP (`derivarTamano`). */
+          const claseTxt =
+            rev && alto != null && ancho != null
+              ? conTarjetas
+                ? tamanoPorTarjetas(ancho, alto, tarjetas)
+                : rev.tamano
+              : null;
           /* La proporción del arte es sólo sugerencia para el campo vacío. */
           const prop =
             el.arte?.anchoCm && el.arte?.altoCm
@@ -409,6 +529,7 @@ export function MenuDeTamano({
             let de = deAhora;
             if (h != null && wv != null) {
               const r = revisarMedidaLibre(wv, h, el.tipo, fila.tallas, medidaDe);
+              const clase = conTarjetas ? tamanoPorTarjetas(wv, h, tarjetas) : r.tamano;
               const bastidor = veredictoDelBastidor(
                 { anchoCm: wv, altoCm: h },
                 el.tipo,
@@ -424,17 +545,25 @@ export function MenuDeTamano({
                   anchoCm: wv,
                   altoCm: h,
                   medidaFijada: true,
+                  medidaSugerida: false,
                   posicionAjuste: base.posicionAjuste ?? fila.clave,
                 },
                 bastidor,
-                ...(r.tamano ? { tamano: r.tamano } : {}),
+                medidaFueraDeLimite: avisoFueraDeLimite(bastidor),
+                ...(clase ? { tamano: clase } : {}),
               });
               de = firmaDe(wv, h);
             }
             setEscrito({ id: fila.id, alto: a, ancho: w, de });
           };
           return (
-            <div className="menu-tam__libre" data-testid="medida-libre">
+            <div
+              className="menu-tam__libre"
+              data-testid="medida-libre"
+              data-proporcion={proporcion != null ? proporcion.toFixed(3) : undefined}
+              data-arte-src={srcArte ?? undefined}
+              data-tope-cm={conTarjetas ? (tarjetas[el.tamano] ?? undefined) : undefined}
+            >
               <div className="menu-tam__libre-campos">
                 {(["alto", "ancho"] as const).map((campo) => (
                   <label key={campo} className="menu-tam__libre-campo">
@@ -465,11 +594,13 @@ export function MenuDeTamano({
                   className="menu-tam__num menu-tam__libre-clase"
                   data-testid="medida-libre-clase"
                 >
-                  {rev?.tamano
-                    ? `Entra en ${NOMBRE_TAMANO[rev.tamano]}`
-                    : rev?.aviso
-                      ? rev.aviso
-                      : "Escribe alto y ancho"}
+                  {claseTxt
+                    ? `Entra en ${NOMBRE_TAMANO[claseTxt]}`
+                    : rev && conTarjetas
+                      ? `Pasa de ${NOMBRE_TAMANO.grande} (${tarjetas.grande} cm)`
+                      : rev?.aviso
+                        ? rev.aviso
+                        : "Escribe alto y ancho"}
                 </span>
               </div>
               {fuera && (
@@ -480,7 +611,7 @@ export function MenuDeTamano({
                   data-origen={veredicto.origen}
                   className="menu-tam__libre-error"
                 >
-                  {veredicto.que}
+                  {veredicto.que} <b>{AVISO_PUEDE_CONTINUAR}</b>
                 </p>
               )}
               {rev && rev.cabe && rev.tallasSinMedida.length > 0 && (
@@ -550,10 +681,10 @@ export function MenuDeTamano({
         </p>
 
         {/* «PARA LEVANTAR · N/M» SE FUE (Diego, 2026-10-16): la lista ocupaba
-         * la pantalla. El bloqueo NO se fue: medida fuera del bastidor sigue en
-         * rojo aquí (`medida-libre-error`), «Generar» sigue deshabilitado
-         * (`medida-bloquea-generar`, Paso3Bordado) y el cierre sigue leyendo
-         * `paraLevantarDelEstudio` / `Eleccion.bastidor`. */}
+         * la pantalla. Medida fuera del bastidor (2026-10-16): YA NO BLOQUEA.
+         * Aviso persistente aquí (`medida-libre-error`), junto a «Generar»
+         * (`medida-avisa-generar`, Paso3Bordado) y en la elección
+         * (`Eleccion.medidaFueraDeLimite`) para el resumen. */}
         <details className="menu-tam__mas">
           <summary>
             Nota para el taller{express ? " · pedido Fast" : ""}

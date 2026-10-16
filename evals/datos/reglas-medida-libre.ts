@@ -1,7 +1,11 @@
 import {
   leerCm,
+  AVISO_PUEDE_CONTINUAR,
+  avisoFueraDeLimite,
   leyendaFueraDelBastidor,
+  medidaSugerida,
   medidasFueraDelBastidor,
+  tamanoPorTarjetas,
   revisarMedidaLibre,
   tipoLogotipoDeTecnica,
   veredictosPorActualizar,
@@ -81,7 +85,78 @@ comprobar(
   !mix.cabe && mix.tallasQueExceden.join() === "CH",
 );
 
-console.log("\nBloqueo en el cierre y en «Para levantar»");
+console.log("\nMedida sugerida (Diego, 2026-10-16): llega llena y cae en un tamaño");
+{
+  const aro13 = enPolo("0803A0"); // CH: aro 13
+  const sCh = medidaSugerida("chico", 10 / 6, "Bordado", ["CH"], aro13);
+  comprobar(
+    "chico en aro 13, 10:6 → 13 × 7.8, Chico, cabe",
+    !!sCh &&
+      sCh.tamano === "chico" &&
+      sCh.anchoCm === 13 &&
+      sCh.altoCm === 7.8 &&
+      revisarMedidaLibre(sCh.anchoCm, sCh.altoCm, "Bordado", ["CH"], aro13).cabe,
+    JSON.stringify(sCh),
+  );
+  const sGd = medidaSugerida("grande", 10 / 6, "Bordado", ["CH"], aro13);
+  comprobar(
+    "grande no cabe en aro 13: queda la más grande que sí (Chico, cabe)",
+    !!sGd &&
+      sGd.tamano === "chico" &&
+      revisarMedidaLibre(sGd.anchoCm, sGd.altoCm, "Bordado", ["CH"], aro13).cabe,
+    JSON.stringify(sGd),
+  );
+  const libre = () => null;
+  const sMd = medidaSugerida("mediano", 1, "Bordado", [], libre);
+  comprobar(
+    "mediano sin tope de posición: el máximo de Mediano (20 × 20)",
+    sMd?.tamano === "mediano" && sMd.anchoCm === 20 && sMd.altoCm === 20,
+    JSON.stringify(sMd),
+  );
+  const sG2 = medidaSugerida("grande", 2, "Bordado", [], libre);
+  comprobar(
+    "grande sin tope: la más chica que ya es Grande (no se inventa tope)",
+    sG2?.tamano === "grande" && sG2.anchoCm === 20.1,
+    JSON.stringify(sG2),
+  );
+  /* Con las tarjetas de 4.3 (pecho izq. XS: Chico 8.5, Mediano 10.7,
+   * Grande 13): la sugerida no pasa de la tarjeta y «Entra en X» la usa. */
+  const T = { chico: 8.5, mediano: 10.7, grande: 13 };
+  const tCh = medidaSugerida("chico", 2, "Bordado", ["CH"], aro13, T);
+  comprobar(
+    "tarjetas · Chico 8.5 con logo 2:1 → 8.5 × 4.3 (lado mayor ≤ 8.5), Chico",
+    tCh?.anchoCm === 8.5 && tCh.altoCm === 4.3 && tCh.tamano === "chico",
+    JSON.stringify(tCh),
+  );
+  const tMd = medidaSugerida("mediano", 2, "Bordado", ["CH"], aro13, T);
+  comprobar(
+    "tarjetas · Mediano 10.7 → 10.7 × 5.4, Mediano",
+    tMd?.anchoCm === 10.7 && tMd.altoCm === 5.4 && tMd.tamano === "mediano",
+    JSON.stringify(tMd),
+  );
+  const tGd = medidaSugerida("grande", 2, "Bordado", ["CH"], aro13, T);
+  comprobar(
+    "tarjetas · Grande 13 → 13 × 6.5, Grande (cabe en aro 13)",
+    tGd?.anchoCm === 13 && tGd.altoCm === 6.5 && tGd.tamano === "grande",
+    JSON.stringify(tGd),
+  );
+  comprobar(
+    "13 × 13 con esas tarjetas NO es Chico: es Grande; 13.1 pasa de Grande",
+    tamanoPorTarjetas(13, 13, T) === "grande" && tamanoPorTarjetas(13.1, 5, T) === null,
+  );
+  comprobar(
+    "la proporción se respeta (ancho/alto ≈ 2)",
+    !!tCh && Math.abs(tCh.anchoCm / tCh.altoCm - 2) < 0.05,
+  );
+  const vert = medidaSugerida("chico", 0.5, "Bordado", ["CH"], aro13);
+  comprobar(
+    "arte vertical (1:2): el alto manda, 6.5 × 13",
+    vert?.altoCm === 13 && vert.anchoCm === 6.5,
+    JSON.stringify(vert),
+  );
+}
+
+console.log("\nFuera del bastidor AVISA, no bloquea (Diego, 2026-10-16)");
 const EL = {
   modo: "imagen",
   logo: "LOGO1",
@@ -119,9 +194,9 @@ const partida = (a: number, h: number) =>
     ],
   }) as unknown as Partida;
 const fuera = medidasFueraDelBastidor([partida(14, 8)]);
-comprobar("14 × 8 en la polo CH: bloquea", fuera.length === 1, fuera[0]?.que);
+comprobar("14 × 8 en la polo CH: se detecta (aviso)", fuera.length === 1, fuera[0]?.que);
 comprobar(
-  "12 × 8 en la polo CH: no bloquea",
+  "12 × 8 en la polo CH: sin aviso",
   medidasFueraDelBastidor([partida(12, 8)]).length === 0,
 );
 const sinFijar = partida(14, 8);
@@ -132,13 +207,35 @@ comprobar(
   medidasFueraDelBastidor([sinFijar]).length === 0,
 );
 const lv = paraLevantarDelEstudio([partida(14, 8)]);
+const lvM = lv.find((l) => l.id === "medida");
 comprobar(
-  "«Para levantar» marca la medida como falta",
-  lv.find((l) => l.id === "medida")?.listo === false,
+  "«Para levantar»: la medida NO falta, pero avisa con «Bordados deberá revisarlo»",
+  lvM?.listo === true && lvM.avisa === true && lvM.detalle.includes(AVISO_PUEDE_CONTINUAR),
+  lvM?.detalle,
 );
+{
+  const v = veredictosPorActualizar(
+    [{ clave: "0803A0", tallas: ["CH"], eleccion: { ...EL, arte: arte(14, 8) } as Eleccion }],
+    (f, t) => medidaDelCatalogo(f.clave, t, POLO),
+    "local",
+    () => "Pecho izquierdo",
+  )[0]!.bastidor;
+  const aviso = avisoFueraDeLimite(v);
+  comprobar(
+    "el aviso que viaja con la elección (medidaFueraDeLimite)",
+    !!aviso &&
+      aviso.startsWith("No se puede poner 8×14 cm") &&
+      aviso.endsWith(AVISO_PUEDE_CONTINUAR),
+    aviso,
+  );
+  comprobar(
+    "si cabe, no hay aviso",
+    avisoFueraDeLimite({ ...v, cabe: true, que: null }) === undefined,
+  );
+}
 comprobar(
-  "y lista con la medida corregida",
-  paraLevantarDelEstudio([partida(12, 8)]).find((l) => l.id === "medida")?.listo === true,
+  "y sin aviso con la medida corregida",
+  paraLevantarDelEstudio([partida(12, 8)]).find((l) => l.id === "medida")?.avisa === false,
 );
 
 console.log("\nUna sola fuente: veredicto guardado con la medida viva (2026-10-15)");
@@ -173,7 +270,7 @@ const menuYCierre = (p: Partida, medida: typeof local, origen: "vivo" | "local")
   return {
     menuFuera: v ? !v.cabe : null,
     cierreFuera: medidasFueraDelBastidor([p]).length > 0,
-    levantarFuera: paraLevantarDelEstudio([p]).find((l) => l.id === "medida")?.listo === false,
+    levantarFuera: paraLevantarDelEstudio([p]).find((l) => l.id === "medida")?.avisa === true,
     origen: v?.origen,
   };
 };
@@ -196,13 +293,13 @@ comprobar(
   veredictosPorActualizar(filasDePartida(pA), aroVivo(15), "vivo", () => "Pecho izquierdo")
     .length === 0,
 );
-// 12 × 8: local (aro 13) SÍ cabe; vivo (aro 11) NO → menú y cierre bloquean juntos.
+// 12 × 8: local (aro 13) SÍ cabe; vivo (aro 11) NO → menú y cierre avisan juntos.
 const pB = partida(12, 8);
 const b1 = menuYCierre(pB, local, "local");
 comprobar("12 × 8 local: dentro en todos", b1.menuFuera === false && !b1.cierreFuera);
 const b2 = menuYCierre(pB, aroVivo(11), "vivo");
 comprobar(
-  "llega la viva (aro 11): menú, cierre y «Para levantar» BLOQUEAN juntos",
+  "llega la viva (aro 11): menú, cierre y «Para levantar» AVISAN juntos",
   b2.menuFuera === true && b2.cierreFuera && b2.levantarFuera,
   JSON.stringify(b2),
 );

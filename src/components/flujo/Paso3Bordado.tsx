@@ -4,7 +4,7 @@ import { AVISO_CORTE_EN_POSICION, tallasConCorteEnConflicto } from "@/lib/manga-
 import { bordadosDe, usePedido } from "@/lib/pedido-erp";
 import { llevaBordado } from "@/lib/bordado-para-todas";
 import { bloqueosDeTextos } from "@/lib/erp/textos-bordados";
-import { medidasFueraDelBastidor } from "@/lib/medida-libre";
+import { AVISO_PUEDE_CONTINUAR, medidasFueraDelBastidor } from "@/lib/medida-libre";
 import { useNivelAtras } from "@/lib/atras";
 import { useMarcarPaso, volverComoElNavegador } from "./navegacion";
 import { Modelado } from "./paso3/Modelado";
@@ -68,7 +68,8 @@ export function Paso3Bordado({
   const listos = conBordado.length > 0 && bordadosDe(partida ?? partidas[0]!).length > 0;
   /* Un texto que el NT rechazaría no se genera (reglas del ERP, textos-bordados.ts). */
   const bloqueosTexto = partida ? bloqueosDeTextos(bordadosDe(partida)) : [];
-  /* Medida libre fuera del bastidor (Diego, 2026-10-15; `lib/medida-libre.ts`). */
+  /* Medida libre fuera del bastidor (Diego, 2026-10-15; `lib/medida-libre.ts`).
+   * Desde el 2026-10-16 AVISA, no bloquea «Generar». */
   const fueraDelBastidor = partida ? medidasFueraDelBastidor([partida]) : [];
 
   if (!partida) return null;
@@ -184,7 +185,7 @@ export function Paso3Bordado({
               {listos && subpaso === "tamano" && (
                 <button
                   type="button"
-                  disabled={!listos || bloqueosTexto.length > 0 || fueraDelBastidor.length > 0}
+                  disabled={!listos || bloqueosTexto.length > 0}
                   data-testid="generar-bordado"
                   onClick={() => {
                     // El toque de generar se queda (es uno de los 6 intocables),
@@ -216,10 +217,10 @@ export function Paso3Bordado({
             {listos && subpaso === "tamano" && fueraDelBastidor.length > 0 && (
               <p
                 role="status"
-                data-testid="medida-bloquea-generar"
+                data-testid="medida-avisa-generar"
                 className="estudio-acciones__ayuda mt-2 text-center text-xs font-semibold text-destructive"
               >
-                Antes de generar, corrige la medida: {fueraDelBastidor[0]!.que}
+                {fueraDelBastidor[0]!.que} {AVISO_PUEDE_CONTINUAR}
               </p>
             )}
             {!listos && (

@@ -26,7 +26,11 @@ import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizaci
 import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 import { logosSinPosicion, motivoSinPosicion } from "@/lib/logo-sin-posicion";
-import { medidasFueraDelBastidor, TITULO_FUERA_DEL_BASTIDOR } from "@/lib/medida-libre";
+import {
+  AVISO_PUEDE_CONTINUAR,
+  medidasFueraDelBastidor,
+  TITULO_FUERA_DEL_BASTIDOR,
+} from "@/lib/medida-libre";
 
 /* ── LO QUE SALE DE EDITOR.TSX ─────────────────────────────────────────── */
 
@@ -258,7 +262,9 @@ export type LineaParaLevantar = {
   id: "posicion" | "medida" | "precio" | "posible" | "digitalizacion" | "generar";
   titulo: string;
   listo: boolean;
-  /** Qué falta (vacío si está listo). */
+  /** Listo, pero con aviso (medida fuera del bastidor, 2026-10-16). */
+  avisa?: boolean;
+  /** Qué falta o qué se avisa (vacío si está listo sin aviso). */
   detalle: string;
 };
 
@@ -284,8 +290,10 @@ export function paraLevantarDelEstudio(partidas: Partida[]): LineaParaLevantar[]
     {
       id: "medida",
       titulo: TITULO_FUERA_DEL_BASTIDOR.replace("fuera del", "dentro del"),
-      listo: fueraDelBastidor.length === 0,
-      detalle: fueraDelBastidor[0]?.que ?? "",
+      /* 2026-10-16 (Diego): fuera del bastidor ya no falta; AVISA. */
+      listo: true,
+      avisa: fueraDelBastidor.length > 0,
+      detalle: fueraDelBastidor[0] ? `${fueraDelBastidor[0].que} ${AVISO_PUEDE_CONTINUAR}` : "",
     },
     {
       id: "precio",

@@ -20,7 +20,11 @@ import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 import { bordadosDeRenglon } from "@/lib/calculo";
 import { logosSinPosicion, motivoSinPosicion } from "@/lib/logo-sin-posicion";
-import { medidasFueraDelBastidor, TITULO_FUERA_DEL_BASTIDOR } from "@/lib/medida-libre";
+import {
+  AVISO_PUEDE_CONTINUAR,
+  medidasFueraDelBastidor,
+  TITULO_FUERA_DEL_BASTIDOR,
+} from "@/lib/medida-libre";
 import type { EvidenciaArmada } from "@/lib/evidencia-preview";
 import { problemasDeLaPartida } from "@/lib/edicion-pedido";
 import { estadoDeConfirmacion } from "@/lib/erp/confirmacion-de-telas";
@@ -234,13 +238,14 @@ export function revisarCierre(
   /* ── Medida fuera del bastidor (Diego, 2026-10-15) ────────────────────
    * La medida escrita a mano rebasa su posición en alguna talla
    * (`ValidaMedidaPosicionTalla`, ManualMedidasEditor.cs:2797-2869). Ver
-   * `lib/medida-libre.ts`. Se arregla en 4.3 Tamaño. */
+   * `lib/medida-libre.ts`. Desde el 2026-10-16 (Diego) AVISA, no bloquea:
+   * se puede levantar y Bordados lo revisa. */
   for (const f of medidasFueraDelBastidor(partidas))
     puntos.push({
       id: `fuera-del-bastidor-${f.partida}-${f.clave}`,
       titulo: TITULO_FUERA_DEL_BASTIDOR,
-      estado: "bloquea",
-      detalle: f.que,
+      estado: "avisa",
+      detalle: `${f.que} ${AVISO_PUEDE_CONTINUAR}`,
       paso: 2,
     });
 
@@ -494,8 +499,8 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
 
   /* 2026-10-15 · un logotipo elegido en 4.1 sin posición en 4.2. */
   for (const l of logosSinPosicion(c.partidas)) falta("pedido", motivoSinPosicion(l));
-  /* 2026-10-15 · medida escrita fuera del bastidor (`lib/medida-libre.ts`). */
-  for (const f of medidasFueraDelBastidor(c.partidas)) falta("pedido", f.que);
+  /* 2026-10-15 · medida escrita fuera del bastidor: desde el 2026-10-16
+   * (Diego) ya NO frena «Levantar»; queda como aviso (`puntosDelCierre`). */
 
   /* D5 (Diego, 2026-10-14) · «CONFIRMAR TELA DE MUESTRA» frena «Levantar el
    * pedido», no sólo la campana: se resuelve en 5 · Pedido, «Telas de muestra». */
