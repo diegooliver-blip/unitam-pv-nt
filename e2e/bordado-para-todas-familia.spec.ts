@@ -4,7 +4,9 @@ import {
   alCarrito,
   firmarYLevantar,
   pasarPrendas,
-  letraYColorDelTexto, alTamanoEnLaPrenda } from "./entrar";
+  letraYColorDelTexto,
+  alTamanoEnLaPrenda,
+} from "./entrar";
 
 /* «APLICAR BORDADO A TODAS LAS FAMILIAS» · lo que se hereda y lo que no.
  *
@@ -74,7 +76,7 @@ test("misma familia: se genera una vez, se aplica a todas y se paga sin volver a
   await firmarYLevantar(page);
 });
 
-test("otra familia: recibe el bordado en su posición equivalente y se verifica en el estudio antes de pagar", async ({
+test("otra familia: recibe el bordado en su posición equivalente; el resumen lo frena y su alarma lleva a generarlo y regresa", async ({
   page,
 }) => {
   await clienteNuevo(page, "CLIENTE MISMA FAMILIA");
@@ -87,12 +89,44 @@ test("otra familia: recibe el bordado en su posición equivalente y se verifica 
   /* 2026-10-14: el polo —otra familia— recibe el logotipo en la posición
    * EQUIVALENTE de su catálogo (`reglas/posiciones-por-familia.md`). Como la
    * clave cambió, el cliente no ha visto esa vista previa: no hereda
-   * «generado» y se pide verificar en el estudio antes de cobrar. */
+   * «generado» y se pide verificar antes de cobrar. */
   await expect(hoja.getByText(`3 de 3 prendas llevan bordado`)).toBeVisible();
   await expect(hoja.getByText("Falta definir el bordado")).toHaveCount(0);
   await expect(hoja.getByTestId("verifica-este-bordado")).toHaveCount(1);
 
-  /* «Pagar ahora» lleva al estudio en esa prenda, no al cierre. */
+  /* «Pagar ahora» lleva al resumen (2026-10-15)… */
   await hoja.getByRole("button", { name: "Pagar ahora" }).click();
+  await expect(cierre(page)).toBeVisible();
+  await expect(page.getByTestId("cierre-ir-pedido")).toHaveAttribute("aria-current", "step");
+
+  /* …y el resumen NO deja pasar en silencio la copia sin ver: alarma de Firma,
+   * tocable, que nombra cuántas faltan. */
+  const alarma = page
+    .getByTestId("alarmas-del-resumen")
+    .getByTestId("alarma-del-cierre")
+    .filter({ hasText: /hay 1 bordado sin generar \/ por verificar/ });
+  await expect(alarma).toBeVisible();
+  await expect(page.getByTestId("alarmas-del-resumen")).toContainText("Falta en Firma");
+
+  /* Tocarla: al estudio de ESA prenda, con «Resolviendo… · Volver al resumen». */
+  await alarma.click();
   await expect(estudio(page)).toBeVisible();
+  await expect(page.getByTestId("barra-resolviendo")).toContainText(/Resolviendo/);
+  await expect(page.getByTestId("volver-al-resumen")).toHaveText(/Volver al resumen/);
+  await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible({ timeout: 15_000 });
+  const generar = page.getByRole("button", { name: /GENERAR MI BORDADO/i });
+  if (!(await generar.isVisible())) await alTamanoEnLaPrenda(page, "Espalda");
+  await generar.click();
+
+  /* Al generar, regresa solo al resumen y la alarma ya no está. */
+  await expect(cierre(page)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("barra-resolviendo")).toHaveCount(0);
+  await expect(page.getByTestId("cierre-ir-pedido")).toHaveAttribute("aria-current", "step");
+  await expect(page.getByTestId("alarmas-del-resumen")).toHaveCount(0);
+  await expect(
+    page.getByTestId("alarma-del-cierre").filter({ hasText: /sin generar/ }),
+  ).toHaveCount(0);
+
+  /* La firma y el folio siguen existiendo, en su orden. */
+  await firmarYLevantar(page);
 });

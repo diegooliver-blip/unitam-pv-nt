@@ -3,7 +3,9 @@ import { usePedido } from "@/lib/pedido-erp";
 import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizacion";
 import { faltaExistencia, motivoExistencia } from "@/lib/existencia";
 import { textoDelError } from "@/lib/pedido-solicitud";
-import type { BloqueoConPaso, PasoQueResuelve } from "@/lib/cierre";
+import { MOTIVO_SIN_GENERAR, type BloqueoConPaso, type PasoQueResuelve } from "@/lib/cierre";
+import type { Partida } from "@/lib/calculo";
+import { tieneBordadoSinGenerar } from "@/lib/bordado-para-todas";
 import { pedirResolver, type SubPasoDelCierre } from "@/lib/resolver-alarma";
 import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
@@ -151,6 +153,45 @@ function AlarmasTocables({
         </button>
       ))}
     </>
+  );
+}
+
+/** EL RESUMEN TAMBIÉN AVISA (2026-10-15). Tras «Aplicar logotipo a todas las
+ *  familias», la copia en otra familia queda sin generar: el cliente no la ha
+ *  visto y la firma no se puede dar (tap 4 → 5). En «¿Así va tu pedido?» no
+ *  había alarma que llevara a resolverla. Es el mismo bloqueo de
+ *  `bloqueosConPaso` (MOTIVO_SIN_GENERAR, paso «firma»), tocable: lleva al
+ *  estudio de ESA prenda (`resolver-alarma.ts`) y regresa al resumen. */
+export function FaltaPorGenerar({
+  impedimentos,
+  partidas,
+}: {
+  impedimentos: readonly BloqueoConPaso[];
+  partidas: readonly Partida[];
+}) {
+  const m = impedimentos.find((x) => x.que === MOTIVO_SIN_GENERAR);
+  if (!m) return null;
+  const n = partidas.filter((p) => tieneBordadoSinGenerar(p)).length;
+  return (
+    <p
+      role="status"
+      data-testid="alarmas-del-resumen"
+      className="cierre-tela__aviso text-center text-xs"
+      data-tono="fuerte"
+    >
+      <span className="punto-que-falta mr-1.5 ml-0" aria-hidden />
+      <span className="font-semibold text-[var(--tela-tinta)]">Falta en Firma:</span>{" "}
+      <button
+        type="button"
+        data-testid="alarma-del-cierre"
+        data-paso={m.paso}
+        onClick={() => pedirResolver({ ...m, desde: "pedido" })}
+        className="press mx-0.5 inline rounded underline decoration-dotted underline-offset-2"
+      >
+        hay {n} {n === 1 ? "bordado" : "bordados"} sin generar / por verificar: el cliente todavía
+        no {n === 1 ? "lo" : "los"} ha visto. Tócalo para generarlo.
+      </button>
+    </p>
   );
 }
 

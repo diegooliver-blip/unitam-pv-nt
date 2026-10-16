@@ -93,7 +93,15 @@ export function tallasDeModelo(modelo: string, clase = ""): string[] {
     return [...new Set(delErp)].sort((a, b) => (ORDEN.get(a) ?? 99) - (ORDEN.get(b) ?? 99));
   }
   const art = articuloPorSku(modelo) ?? articuloPorSku(modelo.slice(0, 10));
-  if (!art) return [];
+  if (!art) {
+    /* 2026-10-15 · Sin artículo en la Lista OFICIAL ni SKUs del ERP, la
+     * corrida sale de IV00108: cada SKU de 15 con precio es modelo (13) +
+     * talla. Son tallas reales del ERP, no armadas (p. ej. JQHSCBAB5510C). */
+    if (modelo.length !== 13) return [];
+    const deIv = (SKUS_ERP_DE.get(modelo) ?? []).map((s) => s.slice(13)).filter(Boolean);
+    const orden = ORDEN as ReadonlyMap<string, number>;
+    return [...new Set(deIv)].sort((a, b) => (orden.get(a) ?? 99) - (orden.get(b) ?? 99));
+  }
   const topes = [...new Set(art.tramos.map((t) => t.talla).filter(Boolean))];
   /* CALZADO NO: el zapato se mide en otra escala (23, 24, 25…, con medios), y
    * la corrida de pares desde 28 de la ropa la inventaría. Se quedan sus topes,
@@ -174,6 +182,30 @@ function clasePorFamilia(sku: string): string {
   return clase;
 }
 
+/** Precio real de una talla en una lista. `null` = no se vende en esa lista. */
+/** EL PRECIO DEL ERP MANDA (Diego, 2026-10-13). `IV00108` por SKU de 15 y
+ *  lista, bajado con `scripts/exportar-precios-erp.ts`: el mismo precio que el
+ *  bridge exige antes de ejecutar `Usp_InsPedidoPv`. La Lista OFICIAL (tramos)
+ *  queda de respaldo para lo que el ERP no trae: se leía al revés en blusas
+ *  (XL al precio de 4L) y ya no era la vigente en 749 de 2 466 tallas. */
+const PRECIOS_ERP = (preciosErp as { precios: Record<string, Partial<Record<Lista, number>>> })
+  .precios;
+
+/** Los SKU de 15 del modelo (13 caracteres, o 10 sin color) con precio del ERP. */
+const SKUS_ERP_DE = (() => {
+  const m = new Map<string, string[]>();
+  for (const sku of Object.keys(PRECIOS_ERP))
+    for (const n of [13, 10]) {
+      const k = sku.slice(0, n);
+      m.set(k, [...(m.get(k) ?? []), sku]);
+    }
+  return m;
+})();
+
+/** ¿El ERP (IV00108) trae precio para este modelo, con color (13) o sin él (10)? */
+const tienePrecioErp = (modelo: string) =>
+  SKUS_ERP_DE.has(modelo.slice(0, 13)) || SKUS_ERP_DE.has(modelo.slice(0, 10));
+
 /* Arma la tarjeta de un modelo. Cada campo sale del ERP o de la Lista de
  * Precios OFICIAL; lo que no está en ninguno de los dos queda en cadena vacía,
  * que es el hueco declarado. El color NO se deduce del código de color del
@@ -201,11 +233,19 @@ function tarjeta(modelo: string): Prenda {
     material: s?.material ?? "",
     manga: s?.manga ?? "",
     foto: f ? modelo : "",
-    tallas: tallasDeModelo(modelo, p?.clase ?? clasePorFamilia(modelo)),
+    /* Cotizable sólo por IV00108 (sin artículo OFICIAL que cubra con tramos):
+     * se ofrecen las tallas que el ERP cotiza, no las que no tienen precio. */
+    tallas: tallasDeModelo(modelo, p?.clase ?? clasePorFamilia(modelo)).filter(
+      (t) => Boolean(art) || modelo.length !== 13 || PRECIOS_ERP[`${modelo}${t}`] !== undefined,
+    ),
     corridaSinConfirmar: corridaSinConfirmar(modelo, p?.clase ?? clasePorFamilia(modelo)),
     vistas: f ? f.vistas.length : 0,
-    cotizable: Boolean(art),
-    motivoSinPrecio: art ? "" : MOTIVO_SIN_PRECIO,
+    /* 2026-10-15 · EL PRECIO DEL ERP MANDA también para decidir si se cobra:
+     * `precioPrenda` ya cobraba con IV00108, pero la tarjeta sólo miraba la
+     * Lista OFICIAL y decía «sin precio» a modelos que el ERP sí cotiza
+     * (p. ej. JQHSCBAB5510C, filipina quirúrgica). */
+    cotizable: Boolean(art) || tienePrecioErp(modelo),
+    motivoSinPrecio: art || tienePrecioErp(modelo) ? "" : MOTIVO_SIN_PRECIO,
   };
 }
 
@@ -272,26 +312,6 @@ export const PRENDAS: readonly Prenda[] = (() => {
  *  Al 2026-10-13: 251 de 593 modelos sin foto, los 251 con precio (nada que borrar). */
 export const ESCONDER_SIN_FOTO = true;
 export const seOfrece = (p: Pick<Prenda, "foto">): boolean => !ESCONDER_SIN_FOTO || Boolean(p.foto);
-
-/** Precio real de una talla en una lista. `null` = no se vende en esa lista. */
-/** EL PRECIO DEL ERP MANDA (Diego, 2026-10-13). `IV00108` por SKU de 15 y
- *  lista, bajado con `scripts/exportar-precios-erp.ts`: el mismo precio que el
- *  bridge exige antes de ejecutar `Usp_InsPedidoPv`. La Lista OFICIAL (tramos)
- *  queda de respaldo para lo que el ERP no trae: se leía al revés en blusas
- *  (XL al precio de 4L) y ya no era la vigente en 749 de 2 466 tallas. */
-const PRECIOS_ERP = (preciosErp as { precios: Record<string, Partial<Record<Lista, number>>> })
-  .precios;
-
-/** Los SKU de 15 del modelo (13 caracteres, o 10 sin color) con precio del ERP. */
-const SKUS_ERP_DE = (() => {
-  const m = new Map<string, string[]>();
-  for (const sku of Object.keys(PRECIOS_ERP))
-    for (const n of [13, 10]) {
-      const k = sku.slice(0, n);
-      m.set(k, [...(m.get(k) ?? []), sku]);
-    }
-  return m;
-})();
 
 export function precioPrenda(sku: string, talla: string, lista: Lista): number | null {
   const s = sku.trim().toUpperCase();
