@@ -109,6 +109,12 @@ export type TextoBordado = {
    *  renglón 1. Si falta o un campo viene en `null`, el renglón hereda
    *  `hiloClave`/`tipoLetra` de arriba: un texto de un renglón sigue igual. */
   porRenglon?: readonly RenglonDeTexto[] | undefined;
+  /** 2026-10-16 · Un nombre distinto por pieza (pvPedNomMod del NT). Debe
+   *  cuadrar con las piezas por talla (`revisarTextoBordado`, regla N). */
+  nombresPorPieza?: readonly { textos: string[]; talla: string; cantidad: number }[] | undefined;
+  /** Fallos que el NT rechazaría, calculados por la pantalla del texto con la
+   *  medida viva de la posición (`revisarTextoBordado`). Bloquean «Generar». */
+  fallosDelErp?: readonly string[] | undefined;
 };
 
 export type RenglonDeTexto = { hiloClave: string | null; tipoLetra: string | null };
