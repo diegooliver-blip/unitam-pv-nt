@@ -154,13 +154,14 @@ export function BotonPersonalizarElBordado({
   );
 }
 
-/** «EDITAR UN LOGOTIPO NUEVO» (Diego, 2026-10-16): al pie del carrito, fuera
- *  del scroll, en azul claro fuerte (azure de la marca aclarado, texto navy).
+/** «EDITAR LOGOTIPO NUEVO» (Diego, 2026-10-16, segunda vuelta): en el carrito,
+ *  debajo de la lista, donde estaba el recuadro «Ninguna prenda lleva
+ *  bordado»; azul claro vivo con letras blancas (`.boton-logotipo-nuevo`).
  *  Abre el estudio (4.1) en la misma prenda que «Personalizar el bordado»
  *  (`ultimaMarcada`, luego la primera pendiente, luego la primera marcada; sin
  *  ninguna, el estudio pregunta cuál). Sólo se pinta cuando ya no falta ningún
  *  bordado: mientras falte, el pie lo ocupa «Personalizar el bordado (N
- *  faltan)» y no hay dos botones azules que hagan lo mismo. */
+ *  faltan)» y no hay dos botones azules que hagan lo mismo (`CarritoHoja`). */
 export function BotonEditarLogotipoNuevo({
   onPersonalizar,
 }: {
@@ -182,7 +183,7 @@ export function BotonEditarLogotipoNuevo({
       className="boton-logotipo-nuevo press"
     >
       <Sparkles className="size-5" aria-hidden="true" />
-      Editar un logotipo nuevo
+      Editar logotipo nuevo
     </button>
   );
 }
@@ -190,11 +191,17 @@ export function BotonEditarLogotipoNuevo({
 export function BordadoParaTodas({
   onPersonalizar,
   conBoton = true,
+  sinRecuadro = false,
 }: {
   /** Abre el estudio de bordado en esa partida; sin id, el estudio pregunta cuál. */
   onPersonalizar?: ((partidaId?: string) => void) | undefined;
   /** false: el botón grande lo pone quien llama (el carrito lo fija al pie). */
   conBoton?: boolean;
+  /** true (carrito, Diego 2026-10-16 segunda vuelta): sin el recuadro ni su
+   *  renglón «Ninguna prenda lleva bordado» / «N de M prendas llevan
+   *  bordado»; sólo se pinta lo que se puede hacer (aplicar a todas las
+   *  familias, verificar), y nada si no hay nada que hacer. */
+  sinRecuadro?: boolean;
 }) {
   const { partidas, opciones, folio, aplicarBordadoATodas } = usePedido();
   const [reparto, setReparto] = useState<RepartoPorFamilia[] | null>(null);
@@ -210,16 +217,32 @@ export function BordadoParaTodas({
   const verificar = porVerificar(partidas);
   const hayLista = marcadas.some((p) => tieneBordadoDefinido(p) && !verificar.includes(p));
   const origenListo = origen ? origenGenerado(origen) : false;
+  const apagado = !opciones.incluirLogo && marcadas.length > 0;
+  const aTodas = Boolean(origen) && partidas.length > 1;
+  const porVerificarVisible = hayLista && verificar.length > 0;
+  if (
+    sinRecuadro &&
+    !apagado &&
+    !aTodas &&
+    !(reparto && reparto.length > 0) &&
+    !porVerificarVisible
+  )
+    return null;
   return (
-    <section aria-label="Bordado de las prendas" className="tela-tarjeta px-4 py-3">
-      <p className="text-xs font-bold text-foreground">
-        {marcadas.length === 0
-          ? "Ninguna prenda lleva bordado"
-          : `${marcadas.length} de ${partidas.length} ${partidas.length === 1 ? "prenda lleva" : "prendas llevan"} bordado`}
-        {marcadas.length > 1 && familias > 1 && (
-          <span className="font-normal text-muted-foreground"> · {familias} familias</span>
-        )}
-      </p>
+    <section
+      aria-label="Bordado de las prendas"
+      className={sinRecuadro ? "" : "tela-tarjeta px-4 py-3"}
+    >
+      {!sinRecuadro && (
+        <p className="text-xs font-bold text-foreground">
+          {marcadas.length === 0
+            ? "Ninguna prenda lleva bordado"
+            : `${marcadas.length} de ${partidas.length} ${partidas.length === 1 ? "prenda lleva" : "prendas llevan"} bordado`}
+          {marcadas.length > 1 && familias > 1 && (
+            <span className="font-normal text-muted-foreground"> · {familias} familias</span>
+          )}
+        </p>
+      )}
 
       {!opciones.incluirLogo && marcadas.length > 0 && (
         <p className="mt-1 text-[11px] leading-snug text-warning-foreground">

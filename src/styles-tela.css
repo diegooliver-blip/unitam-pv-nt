@@ -746,10 +746,13 @@
   gap: 8px;
   font-size: 1rem;
 }
-/* «Editar un logotipo nuevo» (Diego, 2026-10-16): «azul claro pero fuerte».
- * El azure de la marca aclarado con blanco (sale de tokens.css), borde azure y
- * texto navy: contraste AA de sobra (navy sobre azure claro > 7:1). No es el
- * azure lleno de «Personalizar el bordado» ni el navy de «Pagar ahora». */
+/* «Editar logotipo nuevo» (Diego, 2026-10-16, segunda vuelta): «más azul
+ * claro», letras BLANCAS medianamente gruesas (600). El azure de la marca con
+ * sólo 15 % de blanco (sale de tokens.css): más vivo que el 55 % de antes y el
+ * blanco sigue leyéndose (≈ 3.6:1, texto grande ≥ 19 px; lo mide
+ * e2e/v50-logotipo-nuevo-en-el-carrito.spec.ts). Más aclarado, el blanco ya no
+ * se lee. No es el azure lleno de «Personalizar el bordado» ni el navy de
+ * «Pagar ahora». */
 .boton-logotipo-nuevo {
   display: inline-flex;
   align-items: center;
@@ -757,19 +760,20 @@
   gap: 10px;
   width: 100%;
   padding: 0 28px;
-  border: 2px solid var(--tela-azure);
+  border: 0;
   border-radius: var(--tela-radio-burbuja);
-  background: color-mix(in oklab, var(--tela-azure) 55%, var(--color-neutral-0));
-  color: var(--tela-navy);
-  font: 700 1.2rem/1.15 var(--tela-letra-trabajo);
+  background: color-mix(in srgb, var(--tela-azure) 85%, var(--color-neutral-0));
+  color: var(--color-neutral-0);
+  font: 600 1.25rem/1.15 var(--tela-letra-trabajo);
   cursor: pointer;
+  box-shadow: var(--tela-sombra-1);
 }
 .boton-logotipo-nuevo:not(.sin-minimo) {
   min-height: 60px;
 }
 @media (hover: hover) {
   .boton-logotipo-nuevo:hover {
-    background: color-mix(in oklab, var(--tela-azure) 68%, var(--color-neutral-0));
+    background: var(--tela-azure);
   }
 }
 .boton-logotipo-nuevo:active {

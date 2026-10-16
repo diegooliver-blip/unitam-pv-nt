@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { clienteNuevo, alCarrito } from "./entrar";
-test("carrito: «Editar un logotipo nuevo» al pie; resumen: carrusel con mini pedido y sin editar bordado", async ({
+test("carrito: «Editar logotipo nuevo» bajo la lista; resumen: carrusel con mini pedido y sin editar bordado", async ({
   page,
 }) => {
   test.slow();
@@ -12,7 +12,9 @@ test("carrito: «Editar un logotipo nuevo» al pie; resumen: carrusel con mini p
   const hoja = page.getByRole("dialog", { name: "Carrito del pedido" });
   await expect(hoja).toBeVisible();
   const nuevo = hoja.getByTestId("editar-logotipo-nuevo");
-  await expect(nuevo).toBeVisible();
+  /* Desde la segunda vuelta del 16-oct vive debajo de la lista (donde
+   * estaba «Ninguna prenda lleva bordado»): con tres prendas, se baja. */
+  await nuevo.scrollIntoViewIfNeeded();
   await expect(nuevo).toBeInViewport();
   await hoja.getByRole("button", { name: "Pagar ahora" }).click();
   await expect(page.getByRole("heading", { name: /revisa y cierra/i })).toBeVisible();

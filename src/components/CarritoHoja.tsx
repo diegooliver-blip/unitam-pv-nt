@@ -305,9 +305,25 @@ export function CarritoHoja({
                 })}
               </ul>
             )}
+            {/* «EDITAR LOGOTIPO NUEVO» donde estaba el recuadro «Ninguna prenda
+             * lleva bordado» (Diego, 2026-10-16, segunda vuelta): debajo de la
+             * lista, un solo botón. Sólo sin bordados pendientes; con
+             * pendientes el pie manda «Personalizar el bordado (N faltan)» y
+             * no hay dos azules que hagan lo mismo. */}
+            {partidas.length > 0 && !folio && onPersonalizar && faltanBordado === 0 && (
+              <div className="mt-3 flex justify-center">
+                <BotonEditarLogotipoNuevo
+                  onPersonalizar={(id?: string) => {
+                    onCerrar();
+                    onPersonalizar(id);
+                  }}
+                />
+              </div>
+            )}
             {partidas.length > 0 && !folio && (
-              <div className="mt-3">
+              <div className="mt-3 empty:hidden">
                 <BordadoParaTodas
+                  sinRecuadro
                   conBoton={false}
                   onPersonalizar={
                     onPersonalizar
@@ -417,19 +433,6 @@ export function CarritoHoja({
                       <ArrowRight className="size-5" strokeWidth={2.5} />
                     </button>
                   )}
-                </div>
-              )}
-              {/* «EDITAR UN LOGOTIPO NUEVO» hasta abajo (Diego, 2026-10-16):
-               * sólo sin bordados pendientes; con pendientes manda
-               * «Personalizar el bordado» de arriba y no se duplican. */}
-              {!folio && onPersonalizar && faltanBordado === 0 && (
-                <div className="mt-3 flex justify-center">
-                  <BotonEditarLogotipoNuevo
-                    onPersonalizar={(id?: string) => {
-                      onCerrar();
-                      onPersonalizar(id);
-                    }}
-                  />
                 </div>
               )}
             </footer>

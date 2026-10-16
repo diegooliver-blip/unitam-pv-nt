@@ -117,15 +117,16 @@ test("un bordado se aplica a todas las familias desde Revisa y cierra", async ({
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
   await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
   await expect(page.getByRole("heading", { name: /revisa tu bordado y cierra/i })).toBeVisible();
-  /* El cuadro «N de M prendas llevan bordado» vive en el carrito, que el
-   * «Editar» del cierre abre (el «Pedido» del cierre es de sólo lectura). */
+  /* Lleva / Sin bordado vive en el carrito, que el «Editar» del cierre abre
+   * (el «Pedido» del cierre es de sólo lectura). El recuadro «N de M prendas
+   * llevan bordado» salió del carrito (Diego, 2026-10-16): se cuentan los
+   * «Lleva bordado» marcados. */
   await page.getByTestId("cierre-editar-pedido").click();
   const hoja = carrito(page);
-  await expect(hoja.getByText(`1 de ${PEDIDO.length} prendas llevan bordado`)).toBeVisible();
+  const marcadas = hoja.getByRole("radio", { name: "Lleva bordado", checked: true });
+  await expect(marcadas).toHaveCount(1);
 
   await hoja.getByTestId("aplicar-a-todas-las-familias").click();
   /* Todas quedan marcadas; las familias sin posición en el catálogo lo dicen. */
-  await expect(
-    hoja.getByText(`${PEDIDO.length} de ${PEDIDO.length} prendas llevan bordado`),
-  ).toBeVisible();
+  await expect(marcadas).toHaveCount(PEDIDO.length);
 });
