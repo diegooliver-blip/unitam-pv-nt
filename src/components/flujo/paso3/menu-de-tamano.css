@@ -383,8 +383,14 @@
   padding-bottom: 8px;
   color: var(--tela-texto-2);
 }
+/* 2026-10-16: ya no bloquea; es AVISO persistente (ámbar de fondo, rojo de
+ * la marca en el texto). Sólo tokens. */
 .menu-tam__libre-error {
   margin: 0;
+  padding: 4px 8px;
+  border-left: 3px solid var(--color-warning-500);
+  border-radius: var(--tela-radio-s);
+  background: var(--color-estimado-bg);
   color: var(--color-danger-500);
   font-size: var(--font-size-xs);
   font-weight: 600;

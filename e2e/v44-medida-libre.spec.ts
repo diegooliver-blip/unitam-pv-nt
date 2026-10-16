@@ -6,16 +6,20 @@ import { alCarrito, clienteNuevo, marcarDesdeElCarrito } from "./entrar";
  * Por el camino de Diego (carrito → «Personalizar bordado» → 4.1 → 4.2 → 4.3):
  * en el inspector de 4.3 se escriben «Alto (cm)» y «Ancho (cm)»;
  *   · una medida válida se clasifica sola en el tamaño del ERP y deja generar;
- *   · una que rebasa la posición en la talla saca la leyenda en ROJO y
- *     «Generar mi bordado personalizado» queda deshabilitado;
- *   · al corregirla, se habilita.
+ *   · (2026-10-16) llegan LLENOS con una medida sugerida que cae en un tamaño;
+ *   · una que rebasa la posición en la talla saca el AVISO (rojo sobre ámbar,
+ *     «Puedes continuar, pero Bordados deberá revisarlo») y «Generar mi
+ *     bordado personalizado» SIGUE habilitado (ya no bloquea);
+ *   · al corregirla, el aviso se va.
  * Lógica: `src/lib/medida-libre.ts`; eval `reglas-medida-libre.ts`. */
 
 test.beforeEach(() => {
   test.slow();
 });
 
-test("medida libre: clasifica, bloquea fuera del bastidor y se corrige", async ({ page }, info) => {
+test("medida libre: sugerida llena, avisa fuera del bastidor sin bloquear y se corrige", async ({
+  page,
+}, info) => {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   await alCarrito(page, "PLCSTPCJ6316C", 2);
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
@@ -50,6 +54,30 @@ test("medida libre: clasifica, bloquea fuera del bastidor y se corrige", async (
   const generar = page.getByTestId("generar-bordado");
   const error = page.getByTestId("medida-libre-error");
 
+  /* Sugerida (2026-10-16): los campos llegan llenos y caben en un tamaño. */
+  await expect(alto).not.toHaveValue("");
+  await expect(ancho).not.toHaveValue("");
+  await expect(page.getByTestId("medida-libre-clase")).toHaveText(
+    /Entra en (Chico|Mediano|Grande)/,
+  );
+  await expect(error).toHaveCount(0);
+  await expect(generar).toBeEnabled();
+  await page.screenshot({
+    path: info.outputPath(`medida-libre-sugerida-${info.project.name}.png`),
+  });
+  /* Cambiar de tamaño recalcula la sugerida mientras nadie escriba. */
+  const antes = `${await alto.inputValue()}x${await ancho.inputValue()}`;
+  const otro = page.locator('[data-testid="tamano-segmento"][aria-pressed="false"]').first();
+  await otro.click();
+  await expect(error).toHaveCount(0);
+  await expect
+    .poll(async () => `${await alto.inputValue()}x${await ancho.inputValue()}`)
+    .not.toBe("");
+  info.annotations.push({
+    type: "sugerida",
+    description: `${antes} → ${await alto.inputValue()}x${await ancho.inputValue()}`,
+  });
+
   /* Válida: 5 × 3 cm → Chico, sin rojo, deja generar. */
   await alto.fill("3");
   await ancho.fill("5");
@@ -73,11 +101,15 @@ test("medida libre: clasifica, bloquea fuera del bastidor y se corrige", async (
   expect(r).toBeGreaterThan(150);
   expect(g).toBeLessThan(110);
   expect(b).toBeLessThan(110);
+  await expect(error).toContainText("Puedes continuar, pero Bordados deberá revisarlo");
   await expect(alto).toHaveAttribute("aria-invalid", "true");
-  await expect(generar).toBeDisabled();
-  await expect(page.getByTestId("medida-bloquea-generar")).toBeVisible();
-  /* «Para levantar · N/M» se quitó del menú (Diego, 2026-10-16); el bloqueo
-   * sigue: rojo + «Generar» deshabilitado + aviso de que la medida bloquea. */
+  /* 2026-10-16: YA NO BLOQUEA. «Generar» habilitado y el aviso junto a él. */
+  await expect(generar).toBeEnabled();
+  await expect(page.getByTestId("medida-avisa-generar")).toBeVisible();
+  /* Persistente: sigue ahí un momento después. */
+  await page.waitForTimeout(1500);
+  await expect(error).toBeVisible();
+  /* «Para levantar · N/M» se quitó del menú (Diego, 2026-10-16). */
   await expect(page.getByTestId("para-levantar")).toHaveCount(0);
   await page.screenshot({ path: info.outputPath(`medida-libre-rojo-${info.project.name}.png`) });
 
@@ -86,5 +118,5 @@ test("medida libre: clasifica, bloquea fuera del bastidor y se corrige", async (
   await ancho.fill("10");
   await expect(error).toHaveCount(0);
   await expect(generar).toBeEnabled();
-  await expect(page.getByTestId("medida-bloquea-generar")).toHaveCount(0);
+  await expect(page.getByTestId("medida-avisa-generar")).toHaveCount(0);
 });

@@ -88,6 +88,9 @@ export type ArteAjustado = {
   posicionAjuste?: string;
   /** Una persona fijó la medida a mano: el ajuste deja de encuadrar al máximo. */
   medidaFijada?: boolean;
+  /** La medida la puso el menú 4.3 como SUGERIDA (Diego, 2026-10-16), no una
+   *  persona: al cambiar de tamaño se recalcula. Escribir a mano la apaga. */
+  medidaSugerida?: boolean;
   /** CÓMO SE TRABAJÓ LA FOTO DEL CLIENTE: lo que llegó, el recorte sin fondo,
    *  la vista con puntada, las etapas en palabras de mostrador y la confianza.
    *  Lo llena Paso 3 al terminar el camino automático (`prepararLogotipo`) y
@@ -192,6 +195,11 @@ export type Eleccion = {
    * 4.3, «Generar», «Para levantar» y el cierre leen este mismo. Ver
    * `veredictoDelBastidor` en `lib/medida-libre.ts`. No cambia el precio. */
   bastidor?: import("@/lib/medida-libre").VeredictoDelBastidor | undefined;
+  /** AVISO DE MEDIDA FUERA DEL BASTIDOR (Diego, 2026-10-16): ya no bloquea.
+   *  El texto completo del aviso mientras la medida no quepa; ausente si cabe.
+   *  Lo escribe el menú 4.3 junto con `bastidor` (`avisoFueraDeLimite`) para
+   *  que el resumen del pedido lo enseñe. */
+  medidaFueraDeLimite?: string | undefined;
   generado: boolean;
 };
 

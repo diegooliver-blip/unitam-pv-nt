@@ -285,3 +285,74 @@ export function medidasFueraDelBastidor(
 }
 
 export const TITULO_FUERA_DEL_BASTIDOR = "Medida fuera del bastidor";
+
+/* ── 2026-10-16 · YA NO BLOQUEA, AVISA (orden de Diego) ─────────────────────
+ * Fuera del bastidor se puede continuar; el aviso se queda visible hasta que
+ * la medida vuelva a caber y viaja con la elección (`Eleccion.medidaFueraDeLimite`)
+ * para que el resumen lo enseñe. */
+export const AVISO_PUEDE_CONTINUAR = "Puedes continuar, pero Bordados deberá revisarlo.";
+
+/** El aviso completo que viaja con la elección (o undefined si cabe). */
+export function avisoFueraDeLimite(v: VeredictoDelBastidor | null | undefined): string | undefined {
+  return v && !v.cabe
+    ? `${v.que ?? TITULO_FUERA_DEL_BASTIDOR} ${AVISO_PUEDE_CONTINUAR}`
+    : undefined;
+}
+
+/* ── 2026-10-16 · MEDIDA SUGERIDA (orden de Diego) ──────────────────────────
+ * Alto y Ancho llegan LLENOS: la medida más grande que, con la proporción del
+ * arte, (1) cabe en la posición en TODAS las tallas de la fila
+ * (`cabeEnLaPosicion`, la misma de `ValidaMedida`) y (2) no pasa del tamaño
+ * elegido (`derivarTamano`: bordado ≤13 Chico, ≤20 Mediano). Si el tamaño
+ * elegido no cabe en la posición, queda la más grande que sí cabe y el tamaño
+ * es el que esa medida clasifica. Sin límite alguno (Grande con tallas sin
+ * medida del ERP) se sugiere la más chica que ya es de ese tamaño: no se
+ * inventa un tope. No hay regla nueva: es la búsqueda sobre las dos reglas. */
+const RANGO: Record<TamanoBordado, number> = { chico: 0, mediano: 1, grande: 2 };
+const TOPE_DECIMOS = 600; // 60 cm: más que cualquier bastidor del ERP.
+
+export type MedidaSugerida = { anchoCm: number; altoCm: number; tamano: TamanoBordado | null };
+
+export function medidaSugerida(
+  tamano: TamanoBordado,
+  proporcion: number | null | undefined,
+  tecnica: string,
+  tallas: readonly string[],
+  medidaEnTalla: (talla: string) => MedidaDeTalla | null,
+): MedidaSugerida | null {
+  const p = proporcion && Number.isFinite(proporcion) && proporcion > 0 ? proporcion : 1;
+  const r1 = (v: number) => Math.round(v * 10) / 10;
+  /* Por lado mayor en décimas de cm: el otro lado sale de la proporción. */
+  const medida = (d: number) => {
+    const mayor = d / 10;
+    return p >= 1
+      ? { anchoCm: mayor, altoCm: Math.max(0.1, r1(mayor / p)) }
+      : { anchoCm: Math.max(0.1, r1(mayor * p)), altoCm: mayor };
+  };
+  const revisar = (d: number) => {
+    const m = medida(d);
+    return { m, rev: revisarMedidaLibre(m.anchoCm, m.altoCm, tecnica, tallas, medidaEnTalla) };
+  };
+  const vale = (d: number) => {
+    const { rev } = revisar(d);
+    return rev.cabe && (rev.tamano == null || RANGO[rev.tamano] <= RANGO[tamano]);
+  };
+  if (!vale(1)) return null;
+  let lo = 1;
+  let hi = TOPE_DECIMOS;
+  if (vale(hi)) {
+    /* Sin tope: la más chica que ya es de ese tamaño. */
+    let d = 1;
+    while (d < TOPE_DECIMOS && revisar(d).rev.tamano !== tamano) d += 1;
+    if (d >= TOPE_DECIMOS) return null;
+    const { m, rev } = revisar(d);
+    return { ...m, tamano: rev.tamano };
+  }
+  while (hi - lo > 1) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (vale(mid)) lo = mid;
+    else hi = mid;
+  }
+  const { m, rev } = revisar(lo);
+  return { ...m, tamano: rev.tamano };
+}

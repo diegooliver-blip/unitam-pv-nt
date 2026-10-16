@@ -68,8 +68,11 @@ import { medidaDelCatalogo, type MedidaDeTalla } from "@/lib/erp/medida-de-la-po
 import { genericoDeSku } from "@/lib/posiciones-de-la-prenda";
 import { medidaDelAjuste } from "@/components/flujo/ficha-del-pedido";
 import {
+  AVISO_PUEDE_CONTINUAR,
+  avisoFueraDeLimite,
   leerCm,
   medidaEscrita,
+  medidaSugerida,
   revisarMedidaLibre,
   veredictoDelBastidor,
   veredictosPorActualizar,
@@ -164,9 +167,65 @@ export function MenuDeTamano({
     .map((x) => `${x.fila.id}:${x.bastidor.cabe}:${x.bastidor.origen}:${x.bastidor.que}`)
     .join("|");
   useEffect(() => {
-    for (const x of pendientes) onCambiar(x.fila, { bastidor: x.bastidor });
+    for (const x of pendientes)
+      onCambiar(x.fila, {
+        bastidor: x.bastidor,
+        medidaFueraDeLimite: avisoFueraDeLimite(x.bastidor),
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [firmaPendientes]);
+
+  /* MEDIDA SUGERIDA (Diego, 2026-10-16): Alto y Ancho llegan LLENOS. Si la
+   * fila no trae medida (ni escrita ni del ajuste) o la que trae es la
+   * sugerida, se pone la más grande que cabe en la posición en todas sus
+   * tallas sin pasar del tamaño elegido, con la proporción del arte
+   * (`medidaSugerida`, `lib/medida-libre.ts`). Cambiar de tamaño la
+   * recalcula; escribir a mano la apaga (`medidaSugerida: false`). */
+  const enSugerida =
+    !!el && (el.arte?.medidaSugerida === true || (!medidaEscrita(el) && !medidaDelAjuste(el)));
+  const llaveSug =
+    fila && el && enSugerida
+      ? `${fila.id}|${el.tamano}|${el.tipo}|${fila.tallas.join(",")}|${origenMedida}`
+      : null;
+  const sugeridaHecha = useRef<string | null>(null);
+  useEffect(() => {
+    if (!fila || !el || !llaveSug || sugeridaHecha.current === llaveSug) return;
+    sugeridaHecha.current = llaveSug;
+    const a = el.arte;
+    const prop =
+      a?.anchoPx && a?.altoPx
+        ? a.anchoPx / a.altoPx
+        : a?.anchoCm && a?.altoCm
+          ? a.anchoCm / a.altoCm
+          : null;
+    const medidaDe = (t: string) => medidaDeFila(fila, t);
+    const sug = medidaSugerida(el.tamano, prop, el.tipo, fila.tallas, medidaDe);
+    if (!sug) return;
+    if (a?.medidaSugerida && a.anchoCm === sug.anchoCm && a.altoCm === sug.altoCm) return;
+    const bastidor = veredictoDelBastidor(
+      sug,
+      el.tipo,
+      fila.tallas,
+      medidaDe,
+      origenMedida,
+      nombreDe(fila),
+    );
+    const base = a ?? ARTE_SIN_CONTORNO;
+    onCambiar(fila, {
+      arte: {
+        ...base,
+        anchoCm: sug.anchoCm,
+        altoCm: sug.altoCm,
+        medidaFijada: true,
+        medidaSugerida: true,
+        posicionAjuste: base.posicionAjuste ?? fila.clave,
+      },
+      bastidor,
+      medidaFueraDeLimite: avisoFueraDeLimite(bastidor),
+      ...(sug.tamano && sug.tamano !== el.tamano ? { tamano: sug.tamano } : {}),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [llaveSug]);
 
   /* Con muchas filas sólo la lista se desplaza: la fila seleccionada (p. ej.
    * la que se tocó en la prenda) se trae a la vista DENTRO de la lista, sin
@@ -341,7 +400,13 @@ export function MenuDeTamano({
                 aria-pressed={el.tamano === t.valor}
                 className="menu-tam__seg"
                 onClick={() =>
-                  onCambiar(fila, parcheDeTamano(el, pos, t.valor, arteConMedidaDeTamano))
+                  /* Con la medida sugerida, el tamaño nuevo la recalcula. */
+                  onCambiar(
+                    fila,
+                    enSugerida
+                      ? { tamano: t.valor }
+                      : parcheDeTamano(el, pos, t.valor, arteConMedidaDeTamano),
+                  )
                 }
               >
                 <span className="menu-tam__seg-nombre">{t.etiqueta}</span>
@@ -424,9 +489,11 @@ export function MenuDeTamano({
                   anchoCm: wv,
                   altoCm: h,
                   medidaFijada: true,
+                  medidaSugerida: false,
                   posicionAjuste: base.posicionAjuste ?? fila.clave,
                 },
                 bastidor,
+                medidaFueraDeLimite: avisoFueraDeLimite(bastidor),
                 ...(r.tamano ? { tamano: r.tamano } : {}),
               });
               de = firmaDe(wv, h);
@@ -480,7 +547,7 @@ export function MenuDeTamano({
                   data-origen={veredicto.origen}
                   className="menu-tam__libre-error"
                 >
-                  {veredicto.que}
+                  {veredicto.que} <b>{AVISO_PUEDE_CONTINUAR}</b>
                 </p>
               )}
               {rev && rev.cabe && rev.tallasSinMedida.length > 0 && (
@@ -550,10 +617,10 @@ export function MenuDeTamano({
         </p>
 
         {/* «PARA LEVANTAR · N/M» SE FUE (Diego, 2026-10-16): la lista ocupaba
-         * la pantalla. El bloqueo NO se fue: medida fuera del bastidor sigue en
-         * rojo aquí (`medida-libre-error`), «Generar» sigue deshabilitado
-         * (`medida-bloquea-generar`, Paso3Bordado) y el cierre sigue leyendo
-         * `paraLevantarDelEstudio` / `Eleccion.bastidor`. */}
+         * la pantalla. Medida fuera del bastidor (2026-10-16): YA NO BLOQUEA.
+         * Aviso persistente aquí (`medida-libre-error`), junto a «Generar»
+         * (`medida-avisa-generar`, Paso3Bordado) y en la elección
+         * (`Eleccion.medidaFueraDeLimite`) para el resumen. */}
         <details className="menu-tam__mas">
           <summary>
             Nota para el taller{express ? " · pedido Fast" : ""}
