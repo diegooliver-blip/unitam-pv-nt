@@ -463,7 +463,6 @@ function Flujo() {
                 <Cerrar
                   onAtras={volverDelCierre}
                   onSiguienteCliente={volverAlInicio}
-                  onIrBordado={irABordar}
                   onVerCarrito={() => setCarritoAbierto(true)}
                 />
               )}

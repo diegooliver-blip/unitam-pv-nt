@@ -960,12 +960,6 @@
   color: var(--azure);
 }
 
-.br-abajo {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: var(--space-4);
-  align-items: start;
-}
 .br-caja {
   padding: var(--space-4);
   border: 1px solid var(--border);
@@ -980,73 +974,7 @@
   text-transform: uppercase;
   color: var(--muted-foreground);
 }
-.br-lista {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.br-lista li {
-  display: flex;
-  gap: var(--space-2);
-  align-items: flex-start;
-  font-size: var(--font-size-sm);
-  line-height: 1.45;
-}
-.br-marca {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  margin-top: 1px;
-  border-radius: 999px;
-  background: var(--success);
-  color: var(--primary-foreground);
-}
-.br-marca-igual {
-  background: var(--secondary);
-  color: var(--success);
-  border: 1px solid var(--success);
-}
-.br-marca-fallo {
-  background: var(--warning);
-  color: var(--brand-950);
-}
-.br-lista b {
-  font-weight: 700;
-}
 
-.br-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-.br-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 36px;
-  padding: 6px 12px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--secondary);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.br-chip-pendiente {
-  border-style: dashed;
-  color: var(--muted-foreground);
-  background: var(--card);
-}
-.br-chip-prueba {
-  border-color: var(--color-estimado-border);
-  background: var(--color-estimado-bg);
-  color: var(--color-estimado-text);
-}
 .br-muestra {
   width: 16px;
   height: 16px;
@@ -1056,13 +984,6 @@
 }
 .br-clave {
   font-variant-numeric: tabular-nums;
-}
-.br-nombre {
-  font-weight: 500;
-  color: var(--muted-foreground);
-}
-.br-grupo + .br-grupo {
-  margin-top: var(--space-3);
 }
 
 .br-corregir {
@@ -1134,14 +1055,6 @@
   }
   .br-marco {
     aspect-ratio: 4 / 3;
-  }
-  .br-abajo {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (max-width: 900px) {
-  .br-abajo {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1423,17 +1336,8 @@
   color: var(--foreground);
   cursor: pointer;
 }
-/* «Qué hizo el sistema» con la tira: a lo ancho, sobre medida e hilos. */
-.br-abajo > .pl-que-hizo {
-  grid-column: 1 / -1;
-}
 
 /* LA VÍA HD (src/lib/logo-hd.ts): aviso discreto, sello y la versión aparte. */
-.br-aviso-hd {
-  margin: var(--space-2) 0 0;
-  font-size: var(--font-size-sm);
-  color: var(--muted-foreground);
-}
 .br-sello-hd {
   position: absolute;
   right: var(--space-2);

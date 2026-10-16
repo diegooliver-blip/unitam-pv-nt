@@ -133,13 +133,15 @@ export function VisorDeVistas({
 
   /* EL «+» ACERCA AL BORDADO, no al centro: misma cuenta (`encuadreEnVista`)
    * con que se dibuja el logotipo. */
-  const propia = foto?.vistas.some((v) => v[0] === vista);
-  const primera = posicionesMarcadas(renglon.elecciones, renglon.sku).find(
-    (p) => vistaDeLaPosicion(p) === vista,
-  );
-  const foco = primera
-    ? encuadreEnVista(primera, propia ? vista : "Frente")
-    : { xPct: 50, yPct: 50 };
+  /* Memorizado: cada cuadro del pellizco o del arrastre vuelve a pintar el
+   * visor, y esta cuenta sólo cambia con la vista o el renglón. */
+  const foco = useMemo(() => {
+    const propia = foto?.vistas.some((v) => v[0] === vista);
+    const primera = posicionesMarcadas(renglon.elecciones, renglon.sku).find(
+      (p) => vistaDeLaPosicion(p) === vista,
+    );
+    return primera ? encuadreEnVista(primera, propia ? vista : "Frente") : { xPct: 50, yPct: 50 };
+  }, [foto, vista, renglon.elecciones, renglon.sku]);
   const puntoDelBordado = (e: Encuadre) => ({
     x: c0x + e.tx + (e.s * cw * foco.xPct) / 100,
     y: c0y + e.ty + (e.s * ch * foco.yPct) / 100,
@@ -223,14 +225,16 @@ export function VisorDeVistas({
       e.preventDefault();
       const r = el.getBoundingClientRect();
       const f = Math.exp(-e.deltaY * 0.0025);
-      setEnc(
-        zoomEnRef.current(
-          encRef.current,
-          encRef.current.s * f,
-          e.clientX - r.left,
-          e.clientY - r.top,
-        ),
+      const sig = zoomEnRef.current(
+        encRef.current,
+        encRef.current.s * f,
+        e.clientX - r.left,
+        e.clientY - r.top,
       );
+      /* Varios giros de rueda llegan antes de pintar: cada uno parte del
+       * anterior, no del encuadre del último render (no se pierden pasos). */
+      encRef.current = sig;
+      setEnc(sig);
     };
     el.addEventListener("wheel", rueda, { passive: false });
     return () => el.removeEventListener("wheel", rueda);
@@ -276,6 +280,23 @@ export function VisorDeVistas({
   };
 
   const escala = Math.round(enc.s * 100);
+  /* LAS CAPAS (hasta 4 × `BordadoCompuesto`, con la vista realista a 2048 px)
+   * NO dependen del encuadre: se memorizan para que mover o pellizcar sólo
+   * cambie el `transform` de la pila, sin volver a armar las composiciones. */
+  const capas = useMemo(
+    () =>
+      vistas.map((v) => (
+        <div
+          key={v}
+          className="visor-vistas__capa absolute inset-0"
+          data-activa={v === vista ? "" : undefined}
+          aria-hidden={v !== vista}
+        >
+          <BordadoCompuesto foto={foto} vista={v} renglon={renglon} realista={realista} />
+        </div>
+      )),
+    [vistas, vista, foto, renglon, realista],
+  );
 
   return (
     <SobreLaPantalla>
@@ -379,16 +400,7 @@ export function VisorDeVistas({
               transform: `translate3d(${enc.tx}px, ${enc.ty}px, 0) scale(${enc.s})`,
             }}
           >
-            {vistas.map((v) => (
-              <div
-                key={v}
-                className="visor-vistas__capa absolute inset-0"
-                data-activa={v === vista ? "" : undefined}
-                aria-hidden={v !== vista}
-              >
-                <BordadoCompuesto foto={foto} vista={v} renglon={renglon} realista={realista} />
-              </div>
-            ))}
+            {capas}
           </div>
 
           {/* LOS CONTROLES FLOTAN DENTRO DE LA ESCENA: a cualquier alto de

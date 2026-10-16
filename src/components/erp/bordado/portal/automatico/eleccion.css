@@ -115,16 +115,6 @@
   }
 }
 
-.el-aviso {
-  margin: var(--space-2) 0 0;
-  font-size: var(--font-size-sm);
-  color: var(--muted-foreground);
-  text-align: center;
-}
-.el-aviso b {
-  color: var(--foreground);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .el-opcion,
   .el-opcion .br-marco,

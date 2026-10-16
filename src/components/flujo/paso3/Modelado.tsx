@@ -134,6 +134,8 @@ export function Modelado({
   } | null>(null);
   const [luz, setLuz] = useState(-135);
   const [original, setOriginal] = useState(false);
+  /* Estable entre renders: el visor memoriza sus capas con este objeto. */
+  const realistaDelVisor = useMemo(() => ({ luz, original, resolucion: 2048 }), [luz, original]);
 
   return (
     <div className="mx-auto w-full max-w-5xl">
@@ -268,7 +270,7 @@ export function Modelado({
           titulo={visor.titulo}
           vistaInicial={visor.vista}
           onCerrar={() => setVisor(null)}
-          realista={{ luz, original, resolucion: 2048 }}
+          realista={realistaDelVisor}
         />
       )}
     </div>

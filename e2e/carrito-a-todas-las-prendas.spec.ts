@@ -24,6 +24,19 @@ const PEDIDO = ["CACSML0A2203C", "PLCSTPCJ6316C", "BAHSMCCC4202D"] as const;
 
 const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
 
+/* DESDE EL 2026-10-16 EL CIERRE NO EDITA NI ENSEÑA EL BORDADO por partida
+ * (Diego: «sólo ponlo en el carrito»). El resumen ya no dice «Bordado
+ * definido»; el estado se comprueba donde ahora vive: el carrito, que el
+ * cierre abre con «Editar». */
+async function definidosEnElCarrito(page: Page, n: number) {
+  await expect(page.getByTestId("cierre-carrusel").getByText("Bordado definido")).toHaveCount(0);
+  await page.getByTestId("cierre-editar-pedido").click();
+  await expect(carrito(page)).toBeVisible();
+  await expect(carrito(page).getByText("Bordado definido")).toHaveCount(n);
+  await carrito(page).getByRole("button", { name: "Cerrar el carrito" }).click();
+  await expect(carrito(page)).toBeHidden();
+}
+
 test.beforeEach(() => {
   test.slow();
 });
@@ -75,14 +88,14 @@ test("carrito → estudio sin preguntar prendas → las otras se marcan en el ca
   await expect(interruptor).toHaveAttribute("aria-checked", "true");
 
   /* Las tres llevan bordado; ninguna por verificar ni por definir. */
-  await expect(page.getByText("Bordado definido")).toHaveCount(PEDIDO.length);
+  await definidosEnElCarrito(page, PEDIDO.length);
   await expect(page.getByTestId("verifica-este-bordado")).toHaveCount(0);
   await expect(page.getByText(/falta definir/i)).toHaveCount(0);
 
   /* Y SE PUEDE APAGAR: el bordado se queda solo en la prenda original. */
   await interruptor.click();
   await expect(interruptor).toHaveAttribute("aria-checked", "false");
-  await expect(page.getByText("Bordado definido")).toHaveCount(1);
+  await definidosEnElCarrito(page, 1);
   /* Y volver a encender enseña ANTES el plan (2026-10-14: posiciones
    * equivalentes por familia, nunca a ciegas) y, al confirmar, lo pone otra vez
    * en las tres. */
@@ -90,5 +103,5 @@ test("carrito → estudio sin preguntar prendas → las otras se marcan en el ca
   await expect(page.getByTestId("resumen-del-plan")).toContainText(/Se aplicará en 2 prendas/);
   await page.getByTestId("confirmar-todas-las-familias").click();
   await expect(interruptor).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByText("Bordado definido")).toHaveCount(PEDIDO.length);
+  await definidosEnElCarrito(page, PEDIDO.length);
 });

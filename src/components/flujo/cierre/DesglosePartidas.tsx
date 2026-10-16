@@ -36,8 +36,8 @@ import { CuatroVistasDeLaPrenda } from "./CuatroVistasDeLaPrenda";
 /* EL PEDIDO DEL CIERRE, EDITABLE EN SU LUGAR (Diego, 2026-10-06 — bloqueado en
  * docs/DEFINIDO-POR-DIEGO.md). Cada prenda trae desplegadas sus opciones como
  * en el carrito: tallas y piezas, «Agregar talla», modelo y lista
- * (`EditorDePartida`), Lleva/Sin bordado (`InterruptorBordado`), «Cortar
- * manga» y quitar la prenda. Debajo, su nota de cobro. Los montos siguen
+ * (`EditorDePartida`), «Cortar manga» y quitar la prenda. Lleva/Sin bordado
+ * ya no va aquí: desde el 2026-10-16 se edita sólo en el carrito. Debajo, su nota de cobro. Los montos siguen
  * saliendo de la nota de cobro (`presentacionDeCobro`), que lee el motor y
  * cuadra con el servidor; aquí no se calcula nada.
  *
@@ -55,11 +55,9 @@ function Contenedor({
   );
 }
 
-export function DesglosePartidas(_props: {
-  /** Ya no se usa aquí: editar el bordado vive SÓLO en el carrito (Diego,
-   *  2026-10-16). Se conserva la firma para no tocar a quien la monta. */
-  onIrBordado?: ((partidaId?: string) => void) | undefined;
-}) {
+/* Editar el bordado vive SÓLO en el carrito (Diego, 2026-10-16): el cierre
+ * ya no recibe a dónde ir a bordar. */
+export function DesglosePartidas() {
   const { partidas, folio, encabezado, opciones, totales, eliminarPartida } = usePedido();
   /** La partida cuyas 4 vistas están abiertas (función premium, 2026-10-13). */
   const [vistasDe, setVistasDe] = useState<string | null>(null);
@@ -444,30 +442,13 @@ function MiniPedido({ activa, onElegir }: { activa: number; onElegir: (i: number
 }
 
 /* Con folio el pedido ya no se edita: sólo se dice si lleva bordado. */
-function EstadoDelBordado({
-  lleva,
-  definido,
-  onDefinir,
-}: {
-  lleva: boolean;
-  definido: boolean;
-  onDefinir?: (() => void) | undefined;
-}) {
+function EstadoDelBordado({ lleva, definido }: { lleva: boolean; definido: boolean }) {
   if (!lleva) return <p className="mt-1 text-[11px] text-muted-foreground">Sin bordado</p>;
   return (
     <p className="mt-1 flex flex-wrap items-center gap-2 text-[11px] leading-snug">
       <span className={definido ? "text-primary" : "text-warning-foreground"}>
         {definido ? "Bordado definido" : "Falta definir el bordado"}
       </span>
-      {!definido && onDefinir && (
-        <button
-          type="button"
-          onClick={onDefinir}
-          className="touch press inline-flex items-center rounded-lg border border-primary/40 bg-card px-3 font-bold text-primary"
-        >
-          Personalizar bordado
-        </button>
-      )}
     </p>
   );
 }

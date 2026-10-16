@@ -75,16 +75,12 @@ const claveDelJpg = (e: Eleccion): string => `${claveDeArte(e)}::${arteAlNtDe(e)
 export function Paso4Cerrar({
   onAtras,
   onSiguienteCliente,
-  onIrBordado,
   onVerCarrito,
 }: {
   onAtras: () => void;
   /** Abre la hoja del carrito: el «Pedido» del cierre es de sólo lectura y lo
    *  que se cambia, se cambia allí. Sin él, «Editar» regresa a armar. */
   onVerCarrito?: (() => void) | undefined;
-  /** Al estudio de bordado de esa prenda: la que se marcó con bordado y aún
-   *  no lo tiene. Sin esto el cierre solo deja marcar, no bordar. */
-  onIrBordado?: ((partidaId?: string) => void) | undefined;
   /** Volver al principio de la atención después de levantar el pedido.
    *
    *  ES OBLIGATORIA A PROPÓSITO. Antes este botón llamaba directo a
@@ -583,7 +579,7 @@ export function Paso4Cerrar({
                 </p>
               )}
               <div className="cierre-tela__lista">
-                <DesglosePartidas onIrBordado={onIrBordado} />
+                <DesglosePartidas />
                 {/* v40 · La partida propia de digitalizaciones: las que cobran y las
                  * que solo se avisan, con el motivo del motor. */}
                 <PartidaDigitalizaciones cargos={cargosDigi} />

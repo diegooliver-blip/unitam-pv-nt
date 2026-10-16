@@ -14,14 +14,11 @@ import { useNivelDelCarrito } from "@/components/flujo/navegacion";
 export function Cerrar({
   onAtras,
   onSiguienteCliente,
-  onIrBordado,
   onVerCarrito,
 }: {
   /** Abre la hoja del carrito: el «Pedido» del cierre es de sólo lectura. */
   onVerCarrito?: (() => void) | undefined;
   onAtras: () => void;
-  /** Al estudio de bordado de esa prenda (desde «qué prendas llevan bordado»). */
-  onIrBordado?: ((partidaId?: string) => void) | undefined;
   /** Se pasa tal cual a `Paso4Cerrar`: después de levantar el pedido hay que
    *  reponer la navegación, no solo limpiar el documento. */
   onSiguienteCliente: () => void;
@@ -33,7 +30,6 @@ export function Cerrar({
       <Paso4Cerrar
         onAtras={onAtras}
         onSiguienteCliente={onSiguienteCliente}
-        onIrBordado={onIrBordado}
         onVerCarrito={onVerCarrito}
       />
     </div>
