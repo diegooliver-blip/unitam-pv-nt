@@ -1145,3 +1145,27 @@ paso. Ningún dato que viaja al NT se pierde.
   vuelve al catálogo sólo con «Cerrar» (`Paso2Prendas.tsx`; e2e `carrito-bordado.spec.ts`).
 - **El catálogo se queda donde estaba**: al cerrar la ficha regresa con la misma búsqueda, página y
   scroll (ventana y `.armazon__momento`) de antes de abrirla.
+
+## 2026-10-16 (quinta vuelta) · Recodificaciones y textos bordados
+
+- **Logotipo de otra sucursal = recodificación, avisada antes de usarlo.** Al elegirlo del índice
+  (4.1): «Este logotipo es de la sucursal X. Se tomará como RECODIFICACIÓN y se cobrará la
+  digitalización…», con «Cancelar» / «Usar y recodificar» y si sale autorizado al momento (original
+  2017+) o pasa por Diseño (`AvisoDeRecodificacion.tsx`, `evaluarRecodificacion` en
+  `lib/erp/recodificacion.ts`; bridge `GET /api/v1/logotipos/:clave/recodificacion`, sólo SELECT).
+  En el índice, etiqueta «Otra sucursal».
+- **La recodificación se cobra como digitalización** (decisión de Diego; el ERP no la cobra:
+  `conocimiento/negocio/recodificacion.md`): LG012A si es bordado, LG013A si es impreso, a precio de
+  lista, una vez por logotipo por pedido. Carrito y resumen: «Recodificación de LNxxxx (de sucursal
+  X) · digitalización LG012A $…».
+- **No se recodifica** un logotipo Cancelado, uno Solicitado de otra sucursal, uno sin imagen ni uno
+  de la lista negra `LogosNoRecod`; se dice por qué. Si la sucursal ya tiene la recodificación de ese
+  original, se usa esa clave y no se cobra otra vez.
+- **Textos bordados: la letra es una de las 16 fuentes reales del ERP para prenda**; el alto sale de
+  la fuente (7, 8.5, 10, 10.5, 13, 15, 22 mm). Se QUITA el alto libre 0.4–10 cm (sustituye lo
+  definido el 2026-10-06). Validación en el orden del ERP (`revisarTextoBordado`): caracteres de la
+  fuente, ancho real Σ anchos + 1 mm ≤ ancho de la posición, mayúscula inicial en fuentes script.
+- **Sí hay nombre por pieza**: lista de nombres repartida por talla/pieza que cuadra con las piezas
+  de la partida; viaja como pNombres + pNombresPartidas (pvPedNomMod), una fila por pieza.
+- **Cobro del texto por pieza**: LG006A (1 texto) / LG007A (textos 1 y 2) con la lista del cliente;
+  el Texto 3 queda sin precio declarado (`HUECO_TEXTO_3`) hasta que Sistemas diga con qué se cobra.
