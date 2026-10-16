@@ -1,30 +1,44 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Minus, Plus, X } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Minus, Plus, RotateCcw, X } from "lucide-react";
 import { encuadreEnVista } from "@/lib/bordado";
 import { posicionesMarcadas, vistaDeLaPosicion } from "@/lib/mapa-de-posiciones";
 import { type Eleccion } from "@/lib/pedido-erp";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 import { BordadoCompuesto } from "./BordadoCompuesto";
 
-/* ── EL VISOR DE 4 VISTAS · girar la prenda con el dedo ────────────────────
+/* ── EL VISOR DE 4 VISTAS · girar la prenda y mirarla de cerca ────────────
  *
  * NO ES UN 360°. No hay modelo 3D de ninguna prenda: hay hasta cuatro fotos
  * reales (frente, espalda y los dos laterales). Llamarlo 360° prometería
  * ángulos intermedios que no existen, así que se etiqueta «4 vistas».
  *
- * EL ORDEN ES EL DE DAR LA VUELTA A LA PRENDA, no el del catálogo de fotos:
- * Frente → Lateral izquierdo → Espalda → Lateral derecho → Frente. Arrastrar a
- * la izquierda avanza; a la derecha regresa. El arrastre salta a la vista más
- * cercana (snap) y el cambio es un fundido de ~200 ms hecho solo con opacidad,
- * para que vaya a 60 fps en la tablet. Con «reducir movimiento» el cambio es
- * directo (ver `.visor-vistas__capa` en styles-bordado.css).
+ * EL ORDEN ES EL DE DAR LA VUELTA A LA PRENDA: Frente → Lateral izquierdo →
+ * Espalda → Lateral derecho. Sin acercar, arrastrar a la izquierda avanza y a
+ * la derecha regresa. Una vista que el modelo no tiene en foto SE OMITE.
  *
- * Una vista que el modelo no tiene en foto SE OMITE de la vuelta: simularla
- * sería inventar cómo se ve esa cara de la prenda.
+ * v50 · VISOR A PANTALLA COMPLETA (Diego, 2026-10-16: «no puedo escoger el
+ * botón de zoom ni ver los logotipos de cerca más libremente»).
  *
- * Los logotipos se pintan con `BordadoCompuesto`, la misma composición del
- * editor y de la pantalla anterior: la posición que se ve aquí es la que se
- * borda, cuello incluido.
+ * POR QUÉ NO SE PODÍA TOCAR EL «+»: el visor era una columna fija de 448 px
+ * (foto 3:4 ≈ 600 px + chips en dos renglones + lupa ≈ 830 px de alto)
+ * centrada con `place-items-center` en una capa `fixed` SIN scroll. En la
+ * pantalla de mostrador el alto útil del navegador (barra del navegador y
+ * escala de Windows) queda por debajo de eso: la columna se desbordaba por
+ * arriba y por abajo a partes iguales y los botones de la lupa quedaban fuera
+ * de la pantalla, sin forma de alcanzarlos. Medido: a 1280×620 el «+» quedaba
+ * en y = 785. Ahora la escena ocupa lo que sobre (flex-1, min-h-0) y los
+ * controles flotan DENTRO de la pantalla, en cualquier alto.
+ *
+ * Gestos (misma idea que `ZoomExtremo`, pero sobre la composición DOM de
+ * `BordadoCompuesto`, la que se borda, no sobre un vector suelto):
+ *   · pellizco con dos dedos y rueda del ratón: acercan hacia el punto tocado;
+ *   · doble toque: acerca a 2.5× ahí mismo, o regresa a 1×;
+ *   · un dedo con zoom: mueve (pan) con límites, la prenda nunca se sale;
+ *   · botones −, +, restablecer; teclado: + − 0, flechas, Esc.
+ * Hasta 6×. Al soltar se quita `will-change` para que el navegador vuelva a
+ * rasterizar a la escala nueva y el hilo se vea nítido, no estirado.
+ *
+ * Sólo es para mirar: no cambia el pedido, ni el arte, ni lo que se firma.
  */
 
 export const VUELTA = ["Frente", "Lateral izquierdo", "Espalda", "Lateral derecho"] as const;
@@ -39,6 +53,11 @@ export function vistasDeLaVuelta(foto: Foto): string[] {
 }
 
 const idDeVista = (v: string) => v.replace(/\s+/g, "-");
+
+const MAX = 6;
+const DOBLE = 2.5;
+type Encuadre = { s: number; tx: number; ty: number };
+const INICIO: Encuadre = { s: 1, tx: 0, ty: 0 };
 
 export function VisorDeVistas({
   foto,
@@ -58,14 +77,12 @@ export function VisorDeVistas({
 }) {
   const vistas = useMemo(() => vistasDeLaVuelta(foto), [foto]);
   const [indice, setIndice] = useState(() => Math.max(0, vistas.indexOf(vistaInicial)));
-  const [lupa, setLupa] = useState(1);
-  const [desliz, setDesliz] = useState(0);
-  const [arrastrando, setArrastrando] = useState(false);
-  const arrastre = useRef<{ x: number; base: number; ancho: number } | null>(null);
+  const [enc, setEnc] = useState<Encuadre>(INICIO);
+  const [gesto, setGesto] = useState(false);
+  const [escena, setEscena] = useState({ w: 0, h: 0 });
   const caja = useRef<HTMLDivElement>(null);
+  const escenaRef = useRef<HTMLDivElement>(null);
   const cerrar = useRef<HTMLButtonElement>(null);
-  /* `onCerrar` llega como función nueva en cada render del padre: se guarda en
-   * una ref para que el efecto del teclado no se rehaga (ni robe el foco). */
   const alCerrar = useRef(onCerrar);
   useEffect(() => {
     alCerrar.current = onCerrar;
@@ -73,10 +90,80 @@ export function VisorDeVistas({
 
   const vista = vistas[indice] ?? "Frente";
   const n = vistas.length;
-  const ir = (i: number) => setIndice(((i % n) + n) % n);
+  const ir = useCallback((i: number) => setIndice(((i % n) + n) % n), [n]);
 
-  /* LAS CUATRO FOTOS SE PIDEN AL ABRIR, no al girar: el fundido no puede
-   * esperar a la red, o la vuelta enseña un hueco a media animación. */
+  /* La prenda (3:4) llena el alto de la escena; la escena llena la pantalla. */
+  useLayoutEffect(() => {
+    const el = escenaRef.current;
+    if (!el) return;
+    const medir = () => setEscena({ w: el.clientWidth, h: el.clientHeight });
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const ch = Math.max(1, Math.min(escena.h, (escena.w * 4) / 3));
+  const cw = (ch * 3) / 4;
+  const c0x = (escena.w - cw) / 2;
+  const c0y = (escena.h - ch) / 2;
+
+  /** Encuadre válido: sin acercar, centrado; con zoom, la prenda no se sale. */
+  const limitar = useCallback(
+    ({ s, tx, ty }: Encuadre): Encuadre => {
+      const z = Math.min(MAX, Math.max(1, s));
+      const eje = (t: number, c0: number, c: number, total: number) => {
+        const lado = z * c;
+        if (lado <= total) return total / 2 - lado / 2 - c0;
+        return Math.min(-c0, Math.max(total - lado - c0, t));
+      };
+      return { s: z, tx: eje(tx, c0x, cw, escena.w), ty: eje(ty, c0y, ch, escena.h) };
+    },
+    [c0x, c0y, cw, ch, escena.w, escena.h],
+  );
+  /** Acerca o aleja hacia un punto de la escena (px desde su esquina). */
+  const zoomEn = useCallback(
+    (base: Encuadre, s2: number, qx: number, qy: number) => {
+      const px = (qx - c0x - base.tx) / base.s;
+      const py = (qy - c0y - base.ty) / base.s;
+      const z = Math.min(MAX, Math.max(1, s2));
+      return limitar({ s: z, tx: qx - c0x - z * px, ty: qy - c0y - z * py });
+    },
+    [c0x, c0y, limitar],
+  );
+
+  /* EL «+» ACERCA AL BORDADO, no al centro: misma cuenta (`encuadreEnVista`)
+   * con que se dibuja el logotipo. */
+  const propia = foto?.vistas.some((v) => v[0] === vista);
+  const primera = posicionesMarcadas(renglon.elecciones, renglon.sku).find(
+    (p) => vistaDeLaPosicion(p) === vista,
+  );
+  const foco = primera
+    ? encuadreEnVista(primera, propia ? vista : "Frente")
+    : { xPct: 50, yPct: 50 };
+  const puntoDelBordado = (e: Encuadre) => ({
+    x: c0x + e.tx + (e.s * cw * foco.xPct) / 100,
+    y: c0y + e.ty + (e.s * ch * foco.yPct) / 100,
+  });
+  const paso = (factor: number) =>
+    setEnc((e) => {
+      if (e.s === 1 && factor > 1) {
+        /* Primer acercamiento: el bordado queda al centro de la pantalla. */
+        const z = Math.min(MAX, factor * 1.5);
+        const px = (cw * foco.xPct) / 100;
+        const py = (ch * foco.yPct) / 100;
+        return limitar({ s: z, tx: escena.w / 2 - c0x - z * px, ty: escena.h / 2 - c0y - z * py });
+      }
+      const q = e.s > 1 ? { x: escena.w / 2, y: escena.h / 2 } : puntoDelBordado(e);
+      return zoomEn(e, e.s * factor, q.x, q.y);
+    });
+  const restablecer = () => setEnc(INICIO);
+
+  /* Al cambiar de vista se vuelve a la prenda completa. */
+  useEffect(() => setEnc(INICIO), [indice]);
+  /* Si cambia el tamaño de la pantalla, el encuadre se re-limita. */
+  useEffect(() => setEnc((e) => limitar(e)), [limitar]);
+
+  /* LAS CUATRO FOTOS SE PIDEN AL ABRIR, no al girar. */
   useEffect(() => {
     for (const [, url] of foto?.vistas ?? []) {
       const img = new Image();
@@ -85,8 +172,9 @@ export function VisorDeVistas({
     }
   }, [foto]);
 
-  /* Escape cierra, Tab no se sale del diálogo, y al cerrar el foco vuelve a
-   * lo que lo abrió: es lo que espera quien navega con teclado o lector. */
+  /* Teclado: Esc cierra, Tab no se sale, + − 0 acercan, flechas giran. */
+  const teclas = useRef({ paso, restablecer });
+  teclas.current = { paso, restablecer };
   useEffect(() => {
     const previo = document.activeElement as HTMLElement | null;
     cerrar.current?.focus();
@@ -96,6 +184,9 @@ export function VisorDeVistas({
         alCerrar.current();
         return;
       }
+      if (e.key === "+" || e.key === "=") teclas.current.paso(1.5);
+      if (e.key === "-" || e.key === "_") teclas.current.paso(1 / 1.5);
+      if (e.key === "0") teclas.current.restablecer();
       if (e.key === "ArrowRight") setIndice((i) => (i + 1) % n);
       if (e.key === "ArrowLeft") setIndice((i) => (i - 1 + n) % n);
       if (e.key !== "Tab" || !caja.current) return;
@@ -120,156 +211,249 @@ export function VisorDeVistas({
     };
   }, [n]);
 
-  /* EL ACERCAMIENTO VA AL BORDADO, no al centro de la foto: misma cuenta
-   * (`encuadreEnVista`) con que se dibuja el logotipo. */
-  const propia = foto?.vistas.some((v) => v[0] === vista);
-  const primera = posicionesMarcadas(renglon.elecciones, renglon.sku).find(
-    (p) => vistaDeLaPosicion(p) === vista,
-  );
-  const foco = primera
-    ? encuadreEnVista(primera, propia ? vista : "Frente")
-    : { xPct: 50, yPct: 50 };
+  /* La rueda necesita `passive: false` para no desplazar la página. */
+  const encRef = useRef(enc);
+  encRef.current = enc;
+  const zoomEnRef = useRef(zoomEn);
+  zoomEnRef.current = zoomEn;
+  useEffect(() => {
+    const el = escenaRef.current;
+    if (!el) return;
+    const rueda = (e: WheelEvent) => {
+      e.preventDefault();
+      const r = el.getBoundingClientRect();
+      const f = Math.exp(-e.deltaY * 0.0025);
+      setEnc(
+        zoomEnRef.current(
+          encRef.current,
+          encRef.current.s * f,
+          e.clientX - r.left,
+          e.clientY - r.top,
+        ),
+      );
+    };
+    el.addEventListener("wheel", rueda, { passive: false });
+    return () => el.removeEventListener("wheel", rueda);
+  }, []);
 
-  /* Un paso de la vuelta por cada 30 % del ancho arrastrado. Mientras el dedo
-   * se mueve, la vista ya cambia (snap en vivo) y la foto acompaña al dedo un
-   * poco, amortiguada, para que se sienta que se está girando algo. */
-  const paso = (dx: number, ancho: number) => Math.round(-dx / Math.max(1, ancho * 0.3));
-  const puedeGirar = n > 1 && lupa === 1;
-  const soltar = () => {
-    arrastre.current = null;
-    setArrastrando(false);
-    setDesliz(0);
+  /* Punteros: uno mueve (o gira, sin zoom), dos pellizcan. */
+  const punteros = useRef(new Map<number, { x: number; y: number }>());
+  const inicio = useRef<{
+    enc: Encuadre;
+    x: number;
+    y: number;
+    dist: number;
+    mx: number;
+    my: number;
+    base: number;
+    giro: boolean;
+  } | null>(null);
+  const ultimoToque = useRef<{ t: number; x: number; y: number } | null>(null);
+  const local = (e: React.PointerEvent) => {
+    const r = escenaRef.current!.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
+  const reiniciarGesto = () => {
+    const pts = [...punteros.current.values()];
+    if (pts.length === 0) {
+      inicio.current = null;
+      setGesto(false);
+      return;
+    }
+    const mx = pts.reduce((a, p) => a + p.x, 0) / pts.length;
+    const my = pts.reduce((a, p) => a + p.y, 0) / pts.length;
+    const dist = pts.length > 1 ? Math.hypot(pts[0]!.x - pts[1]!.x, pts[0]!.y - pts[1]!.y) : 0;
+    inicio.current = {
+      enc: encRef.current,
+      x: pts[0]!.x,
+      y: pts[0]!.y,
+      dist,
+      mx,
+      my,
+      base: indice,
+      giro: pts.length === 1 && encRef.current.s === 1 && n > 1,
+    };
+  };
+
+  const escala = Math.round(enc.s * 100);
 
   return (
     <SobreLaPantalla>
       <div
-        className="visor-vistas backdrop-in fixed inset-0 z-[60] grid place-items-center bg-navy/90 p-4 backdrop-blur"
+        ref={caja}
+        className="visor-vistas backdrop-in fixed inset-0 z-[60] flex flex-col bg-navy/95 backdrop-blur"
         role="dialog"
         aria-modal="true"
         aria-label={`${titulo} · 4 vistas`}
         data-testid="visor-de-vistas"
         data-vista={vista}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) onCerrar();
-        }}
+        data-escala={enc.s.toFixed(2)}
       >
-        <div ref={caja} className="w-full max-w-md">
-          <div className="mb-2 flex items-center justify-between gap-3 text-white">
-            <p className="min-w-0 truncate text-sm font-bold">
-              {titulo}
-              <span className="ml-2 rounded-full border border-white/30 px-2 py-0.5 text-[11px] font-semibold text-white/80">
-                4 vistas
-              </span>
-            </p>
-            <button
-              ref={cerrar}
-              type="button"
-              onClick={onCerrar}
-              aria-label="Cerrar visor"
-              className="touch press grid place-items-center rounded-xl bg-white px-3 text-navy"
-            >
-              <X className="size-5" />
-            </button>
-          </div>
-
-          <div
-            className={`visor-vistas__escena overflow-hidden rounded-xl ${puedeGirar ? "cursor-grab touch-pan-y" : ""}`}
-            /* Sin esto, el ratón arrastra la foto como archivo y el navegador
-             * cancela el gesto antes de girar nada. */
-            onDragStart={(e) => e.preventDefault()}
-            onPointerDown={(e) => {
-              if (!puedeGirar) return;
-              arrastre.current = {
-                x: e.clientX,
-                base: indice,
-                ancho: e.currentTarget.getBoundingClientRect().width,
-              };
-              setArrastrando(true);
-              e.currentTarget.setPointerCapture(e.pointerId);
-            }}
-            onPointerMove={(e) => {
-              const a = arrastre.current;
-              if (!a) return;
-              const dx = e.clientX - a.x;
-              setDesliz(dx * 0.12);
-              ir(a.base + paso(dx, a.ancho));
-            }}
-            onPointerUp={soltar}
-            onPointerCancel={soltar}
+        <div className="flex shrink-0 items-center justify-between gap-3 px-4 pt-3 pb-2 text-white">
+          <p className="min-w-0 truncate text-sm font-bold">
+            {titulo}
+            <span className="ml-2 rounded-full border border-white/30 px-2 py-0.5 text-[11px] font-semibold text-white/80">
+              4 vistas
+            </span>
+          </p>
+          <button
+            ref={cerrar}
+            type="button"
+            onClick={onCerrar}
+            aria-label="Cerrar visor"
+            className="touch press grid place-items-center rounded-xl bg-white px-3 text-navy"
           >
-            <div
-              className="visor-vistas__pila relative aspect-[3/4] w-full"
-              data-arrastrando={arrastrando ? "" : undefined}
-              style={{
-                transform: `translateX(${desliz}px) scale(${lupa})`,
-                transformOrigin: `${foco.xPct}% ${foco.yPct}%`,
-              }}
-            >
-              {vistas.map((v) => (
-                <div
-                  key={v}
-                  className="visor-vistas__capa absolute inset-0"
-                  data-activa={v === vista ? "" : undefined}
-                  aria-hidden={v !== vista}
-                >
-                  <BordadoCompuesto foto={foto} vista={v} renglon={renglon} realista={realista} />
-                </div>
-              ))}
-            </div>
-          </div>
+            <X className="size-5" />
+          </button>
+        </div>
 
+        <div
+          ref={escenaRef}
+          className="visor-vistas__escena relative min-h-0 flex-1 overflow-hidden"
+          data-zoom={enc.s > 1 ? "" : undefined}
+          style={{ touchAction: "none" }}
+          onDragStart={(e) => e.preventDefault()}
+          onPointerDown={(e) => {
+            /* Un toque en los controles NO se captura: capturarlo mandaría el
+             * `click` a la escena en vez de al botón. */
+            if ((e.target as HTMLElement).closest(".visor-vistas__barra")) return;
+            const p = local(e);
+            punteros.current.set(e.pointerId, p);
+            e.currentTarget.setPointerCapture(e.pointerId);
+            setGesto(true);
+            reiniciarGesto();
+            /* Doble toque: acerca ahí mismo, o regresa a la prenda completa. */
+            if (punteros.current.size === 1) {
+              const ahora = performance.now();
+              const u = ultimoToque.current;
+              if (u && ahora - u.t < 320 && Math.hypot(u.x - p.x, u.y - p.y) < 40) {
+                ultimoToque.current = null;
+                setEnc((en) => (en.s > 1 ? INICIO : zoomEn(en, DOBLE, p.x, p.y)));
+                inicio.current = null;
+                return;
+              }
+              ultimoToque.current = { t: ahora, x: p.x, y: p.y };
+            }
+          }}
+          onPointerMove={(e) => {
+            if (!punteros.current.has(e.pointerId)) return;
+            punteros.current.set(e.pointerId, local(e));
+            const a = inicio.current;
+            if (!a) return;
+            const pts = [...punteros.current.values()];
+            if (pts.length >= 2) {
+              const mx = (pts[0]!.x + pts[1]!.x) / 2;
+              const my = (pts[0]!.y + pts[1]!.y) / 2;
+              const dist = Math.hypot(pts[0]!.x - pts[1]!.x, pts[0]!.y - pts[1]!.y);
+              const z = zoomEn(a.enc, a.enc.s * (dist / Math.max(1, a.dist)), a.mx, a.my);
+              setEnc(limitar({ s: z.s, tx: z.tx + mx - a.mx, ty: z.ty + my - a.my }));
+              return;
+            }
+            const dx = pts[0]!.x - a.x;
+            const dy = pts[0]!.y - a.y;
+            if (a.giro) {
+              /* Un paso de la vuelta por cada 30 % del ancho arrastrado. */
+              ir(a.base + Math.round(-dx / Math.max(1, escena.w * 0.3)));
+              return;
+            }
+            setEnc(limitar({ s: a.enc.s, tx: a.enc.tx + dx, ty: a.enc.ty + dy }));
+          }}
+          onPointerUp={(e) => {
+            punteros.current.delete(e.pointerId);
+            reiniciarGesto();
+          }}
+          onPointerCancel={(e) => {
+            punteros.current.delete(e.pointerId);
+            reiniciarGesto();
+          }}
+        >
           <div
-            className="mt-3 flex flex-wrap justify-center gap-2"
-            role="group"
-            aria-label="Vistas"
+            className="visor-vistas__pila absolute"
+            data-arrastrando={gesto ? "" : undefined}
+            style={{
+              left: c0x,
+              top: c0y,
+              width: cw,
+              height: ch,
+              transformOrigin: "0 0",
+              transform: `translate3d(${enc.tx}px, ${enc.ty}px, 0) scale(${enc.s})`,
+            }}
           >
-            {vistas.map((v, i) => (
-              <button
+            {vistas.map((v) => (
+              <div
                 key={v}
-                type="button"
-                onClick={() => setIndice(i)}
-                aria-pressed={v === vista}
-                data-testid={`vista-${idDeVista(v)}`}
-                className="visor-vistas__chip touch press rounded-full px-4 text-[13px] font-semibold"
+                className="visor-vistas__capa absolute inset-0"
+                data-activa={v === vista ? "" : undefined}
+                aria-hidden={v !== vista}
               >
-                {v}
-              </button>
+                <BordadoCompuesto foto={foto} vista={v} renglon={renglon} realista={realista} />
+              </div>
             ))}
           </div>
 
-          <div className="mt-3 flex items-center justify-center gap-2">
-            <button
-              type="button"
-              onClick={() => setLupa((v) => Math.max(1, v - 1))}
-              disabled={lupa === 1}
-              aria-label="Alejar"
-              className="touch press grid place-items-center rounded-xl border border-white/30 bg-white/10 px-4 text-white disabled:opacity-40"
-            >
-              <Minus className="size-5" />
-            </button>
-            <span className="min-w-12 text-center text-sm font-bold text-white tabular-nums">
-              {lupa}×
-            </span>
-            <button
-              type="button"
-              onClick={() => setLupa((v) => Math.min(3, v + 1))}
-              disabled={lupa === 3}
-              aria-label="Acercar al bordado"
-              className="touch press grid place-items-center rounded-xl border border-white/30 bg-white/10 px-4 text-white disabled:opacity-40"
-            >
-              <Plus className="size-5" />
-            </button>
+          {/* LOS CONTROLES FLOTAN DENTRO DE LA ESCENA: a cualquier alto de
+           * pantalla quedan a la vista y al alcance del pulgar. */}
+          <div className="visor-vistas__barra absolute inset-x-0 bottom-3 flex flex-wrap items-center justify-center gap-2 px-3">
+            <div className="visor-vistas__grupo" role="group" aria-label="Vistas">
+              {vistas.map((v, i) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => setIndice(i)}
+                  aria-pressed={v === vista}
+                  data-testid={`vista-${idDeVista(v)}`}
+                  className="visor-vistas__chip press rounded-full px-4 text-[13px] font-semibold"
+                >
+                  {v}
+                </button>
+              ))}
+            </div>
+            <div className="visor-vistas__grupo" role="group" aria-label="Acercamiento">
+              <button
+                type="button"
+                onClick={() => paso(1 / 1.5)}
+                disabled={enc.s <= 1}
+                aria-label="Alejar"
+                className="visor-vistas__boton press"
+              >
+                <Minus className="size-4" />
+              </button>
+              <span
+                className="min-w-14 text-center text-[13px] font-bold text-white tabular-nums"
+                aria-live="polite"
+                data-testid="visor-escala"
+              >
+                {escala} %
+              </span>
+              <button
+                type="button"
+                onClick={() => paso(1.5)}
+                disabled={enc.s >= MAX}
+                aria-label="Acercar al bordado"
+                className="visor-vistas__boton press"
+              >
+                <Plus className="size-4" />
+              </button>
+              <button
+                type="button"
+                onClick={restablecer}
+                disabled={enc.s === 1}
+                aria-label="Restablecer: ver la prenda completa"
+                className="visor-vistas__boton press"
+              >
+                <RotateCcw className="size-4" />
+              </button>
+            </div>
           </div>
-
-          <p className="mt-2 text-center text-[11px] text-white/75">
-            {n > 1
-              ? lupa === 1
-                ? "Arrastra a los lados para girar la prenda"
-                : "Aleja para volver a girar la prenda"
-              : "De este modelo solo hay una vista fotográfica; las demás no se simulan"}
-          </p>
         </div>
+
+        <p className="shrink-0 px-4 pt-1 pb-3 text-center text-[11px] text-white/75">
+          {enc.s > 1
+            ? "Arrastra para mover · pellizca o doble toque para alejar"
+            : n > 1
+              ? "Pellizca, usa la rueda o toca dos veces para acercar · arrastra a los lados para girar"
+              : "Pellizca, usa la rueda o toca dos veces para acercar · de este modelo solo hay una vista fotográfica; las demás no se simulan"}
+        </p>
       </div>
     </SobreLaPantalla>
   );
