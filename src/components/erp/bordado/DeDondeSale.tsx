@@ -146,11 +146,16 @@ export function DeDondeSale({
   /* HISTORIAL DE USO (Diego, 2026-10-15): con cliente registrado, sus
    * logotipos van del que usó más recientemente al más viejo, cada uno con su
    * último uso y cuántos pedidos (pvPedKitLog ⋈ pvpedidos.fechagen,
-   * `historial-de-logotipos.ts`). Sin ERP o sin uso: «Sin uso registrado». */
+   * `historial-de-logotipos.ts`). Sin ERP o sin uso: «Sin uso registrado».
+   * SÓLO EL ÚLTIMO (Diego, 2026-10-16): «deja que se vea solamente el último
+   * logotipo que usó, no muestres todo el registro». Se enseña el primero de
+   * `ordenarPorUltimoUso`; si ninguno tiene uso, el primero de su lista. Los
+   * demás siguen en los datos y se encuentran en «De los que ya existen». */
   const { encabezado } = usePedido();
   const claveCliente = encabezado.registrado ? encabezado.clienteClave.trim() : "";
   const usos = useUsoDeLogotiposDelCliente(claveCliente || null).r?.datos ?? null;
   const suyosPorUso = useMemo(() => (suyos ? ordenarPorUltimoUso(suyos, usos) : []), [suyos, usos]);
+  const ultimoSuyo = suyosPorUso.slice(0, 1);
 
   const yaTiene = suyos !== null && suyos.length > 0;
   const pregunta = "¿Cómo nos pasa su logotipo?";
@@ -242,7 +247,9 @@ export function DeDondeSale({
             />
             <span className={yaTiene ? "text-success" : "text-muted-foreground"}>
               {yaTiene
-                ? `${cliente} ya tiene ${suyos.length} logotipo${suyos.length > 1 ? "s" : ""}`
+                ? ultimoSuyo[0]?.esElMasReciente
+                  ? `El último logotipo que usó ${cliente}`
+                  : `Logotipo de ${cliente}`
                 : "Este cliente todavía no tiene logotipos"}
             </span>
           </p>
@@ -250,11 +257,12 @@ export function DeDondeSale({
           {yaTiene ? (
             <>
               <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
-                Ya están digitalizados: un toque y quedan igualitos al pedido anterior,{" "}
+                Ya está digitalizado: un toque y queda igualito al pedido anterior,{" "}
                 <b className="text-foreground">sin volver a cobrar la digitalización</b>.
+                {suyos.length > 1 && " ¿Otro suyo? Búsquelo en «De los que ya existen»."}
               </p>
-              <ul className="mt-2.5 grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-2.5">
-                {suyosPorUso.slice(0, 10).map((f, i) => (
+              <ul className="mt-2.5 grid w-40 grid-cols-1 gap-2.5" data-testid="ultimo-logotipo">
+                {ultimoSuyo.map((f, i) => (
                   <li
                     key={f.clave}
                     style={{ ["--i" as string]: String(Math.min(i, 9)) }}
