@@ -96,6 +96,13 @@ export function Paso2Prendas({
   const { ref: carretesRef, centrar: centrarChip } = useCarretes();
   const [pagina, setPagina] = useState(mem.pagina);
   const [abierto, setAbierto] = useState<Prenda | null>(null);
+  const abrirFicha = (m: Prenda) => {
+    scrollGuardado.current = {
+      ventana: window.scrollY,
+      momento: document.querySelector(".armazon__momento")?.scrollTop ?? 0,
+    };
+    setAbierto(m);
+  };
   useEffect(() => {
     memoria = { q, clase, genero, pagina };
   }, [q, clase, genero, pagina]);
@@ -174,7 +181,7 @@ export function Paso2Prendas({
       busquedaRecordada.current = null;
     }
     if (consulta.texto.trim().length >= 3 && resultados.length === 1 && !abierto) {
-      setAbierto(resultados[0]!);
+      abrirFicha(resultados[0]!);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resultados, consulta.texto]);
@@ -226,6 +233,24 @@ export function Paso2Prendas({
     window.addEventListener("resize", medir);
     return () => window.removeEventListener("resize", medir);
   }, [consulta.cantidad, abierto]);
+  /* EL CATÁLOGO SE QUEDA DONDE ESTABA (Diego, 2026-10-16): al abrir una
+   * ficha se guarda el scroll (de la ventana y de `.armazon__momento`, que es
+   * quien desplaza el paso); al cerrarla se devuelve antes de pintar, y otra
+   * vez en el siguiente cuadro, cuando la rejilla ya se midió. */
+  const scrollGuardado = useRef<{ ventana: number; momento: number } | null>(null);
+  useLayoutEffect(() => {
+    if (abierto || !scrollGuardado.current) return;
+    const g = scrollGuardado.current;
+    scrollGuardado.current = null;
+    const devolver = () => {
+      const mo = document.querySelector(".armazon__momento");
+      if (mo) mo.scrollTop = g.momento;
+      window.scrollTo(window.scrollX, g.ventana);
+    };
+    devolver();
+    const id = requestAnimationFrame(devolver);
+    return () => cancelAnimationFrame(id);
+  }, [abierto]);
   const porPagina = medida.cols * medida.filas;
   const paginas = Math.max(1, Math.ceil(resultados.length / porPagina));
   const paginaViva = Math.min(pagina, paginas - 1);
@@ -275,10 +300,14 @@ export function Paso2Prendas({
               renglones,
               costoCintas: 0,
             });
-            setAbierto(null);
-            /* «Al carrito» se queda en el catálogo para seguir agregando;
-             * solo «Personalizar» abre el estudio, y con ESTA prenda. */
-            if (irABordado) onContinuar(id);
+            /* «AL CARRITO» SE QUEDA EN LA FICHA (Diego, 2026-10-16): agregar
+             * no saca de la prenda ni mueve la página; se vuelve al catálogo
+             * con «Cerrar». Solo «Bordar» abre el estudio, y con ESTA prenda. */
+            if (irABordado) {
+              scrollGuardado.current = null;
+              setAbierto(null);
+              onContinuar(id);
+            }
           }}
         />
       </div>
@@ -397,7 +426,7 @@ export function Paso2Prendas({
                     <button
                       type="button"
                       data-testid="tarjeta-prenda"
-                      onClick={() => setAbierto(m)}
+                      onClick={() => abrirFicha(m)}
                       disabled={agotada}
                       aria-disabled={agotada}
                       className={`prendas-tarjeta ${agotada ? "opacity-60" : ""}`}
@@ -696,6 +725,14 @@ function FichaPrenda({
   const piezas = marcadas.reduce((a, s) => a + (cant[s.sku] ?? 0), 0);
   const prendas = marcadas.reduce((a, s) => a + (cant[s.sku] ?? 0) * s.precio, 0);
   const piezasContadas = useContador(piezas);
+  /* La confirmación de «Al carrito» vive en la misma ficha: no tapa nada ni
+   * toma el foco; `k` reinicia el temporizador si se agrega otra vez. */
+  const [agregado, setAgregado] = useState<{ piezas: number; k: number } | null>(null);
+  useEffect(() => {
+    if (!agregado) return;
+    const t = window.setTimeout(() => setAgregado(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [agregado]);
 
   const renglones = (): RenglonTalla[] =>
     marcadas.map((s) => {
@@ -1158,13 +1195,26 @@ function FichaPrenda({
                 <p className="prendas-hoja__titulo text-2xl tabular-nums">{formatoMXN(prendas)}</p>
               </div>
             )}
+            <p
+              role="status"
+              aria-live="polite"
+              data-testid="ficha-agregado"
+              className="text-sm font-semibold text-[var(--tela-azure)]"
+            >
+              {agregado
+                ? `Agregado al carrito · ${agregado.piezas} ${agregado.piezas === 1 ? "pieza" : "piezas"}`
+                : ""}
+            </p>
             <button
               type="button"
               disabled={piezas === 0}
               onClick={() => {
                 volarAlCarrito(fotoRef.current);
                 onAgregar(renglones(), false);
-                cerrar();
+                /* Se limpia lo capturado: un segundo toque no duplica. */
+                setAgregado((a) => ({ piezas, k: (a?.k ?? 0) + 1 }));
+                setCant({});
+                setManga({});
               }}
               className="tela-boton-hilo"
               data-variante="suave"

@@ -2,6 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   clienteNuevo,
   alCarrito,
+  abrirTalla,
+  cerrarFicha,
   pasarPrendas,
   alTamanoEnLaPrenda,
   letraYColorDelTexto,
@@ -31,7 +33,44 @@ test.beforeEach(() => {
   test.slow();
 });
 
-test("Al carrito se queda en el catálogo, y el carrito lleva a pagar", async ({ page }) => {
+/* Lo que mide la página: la ventana y `.armazon__momento`, que es quien
+ * desplaza el paso. */
+const scrollDe = (page: Page) =>
+  page.evaluate(() => ({
+    ventana: window.scrollY,
+    momento: document.querySelector(".armazon__momento")?.scrollTop ?? 0,
+  }));
+
+test("Al carrito se queda en la ficha y el catálogo conserva su scroll", async ({ page }) => {
+  await clienteNuevo(page, "CLIENTE CARRITO");
+  /* «Al carrito» NO saca de la ficha ni mueve la página (Diego, 2026-10-16);
+   * al cerrarla, el catálogo vuelve a la búsqueda y al scroll de antes. */
+  await buscador(page).fill("camisa");
+  await page.waitForTimeout(900);
+  await page.evaluate(() => {
+    document.querySelector(".armazon__momento")?.scrollTo({ top: 120 });
+    window.scrollTo(0, 120);
+  });
+  const antes = await scrollDe(page);
+  await page.getByTestId("tarjeta-prenda").first().click();
+  await abrirTalla(page);
+  await page
+    .getByLabel(/Cantidad exacta talla/i)
+    .first()
+    .fill("1");
+  const enLaFicha = await scrollDe(page);
+  await page.getByRole("button", { name: "Al carrito" }).click();
+  await expect(page.getByTestId("ficha-agregado")).toHaveText("Agregado al carrito · 1 pieza");
+  await expect(page.locator("section.prendas-hoja")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Al carrito" })).toBeDisabled();
+  expect(await scrollDe(page)).toEqual(enLaFicha);
+  await cerrarFicha(page);
+  await expect(buscador(page)).toHaveValue("camisa");
+  await page.waitForTimeout(300);
+  expect(await scrollDe(page)).toEqual(antes);
+});
+
+test("Al carrito agrega varias prendas, y el carrito lleva a pagar", async ({ page }) => {
   await clienteNuevo(page, "CLIENTE CARRITO");
   for (const p of PEDIDO) {
     await alCarrito(page, p.sku, p.piezas);

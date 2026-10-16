@@ -129,6 +129,18 @@ export async function alCarrito(page: Page, sku: string, piezas = 2): Promise<vo
   await expect(talla).toBeVisible();
   await talla.fill(String(piezas));
   await page.getByRole("button", { name: "Al carrito" }).click();
+  /* «Al carrito» se queda en la ficha (Diego, 2026-10-16): se vuelve al
+   * catálogo con su «Cerrar». */
+  await expect(page.getByTestId("ficha-agregado")).toContainText("Agregado al carrito");
+  await cerrarFicha(page);
+}
+
+/** Cierra la ficha de la prenda con su botón «Cerrar» y espera el catálogo. */
+export async function cerrarFicha(page: Page): Promise<void> {
+  await page
+    .locator("section.prendas-hoja")
+    .getByRole("button", { name: "Cerrar", exact: true })
+    .click();
   await expect(page.getByRole("button", { name: "Al carrito" })).toHaveCount(0);
 }
 
