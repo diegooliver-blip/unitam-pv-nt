@@ -55,8 +55,10 @@ negocio ya verificadas en producción, pero **no su código**.
   (§8 de MASTER-DATOS-REALES.md): se marca como pendiente, no se rellena a ojo.
 - **Placeholder honesto.** Un dato incompleto siempre se marca en UI y en código, nunca en
   silencio. Los nombres vivos son `cotizable` + `motivoSinPrecio` (`catalogo-oficial.ts`):
-  de las 593 prendas reales, **68 no se pueden cobrar y las 68 dicen por qué**, y
-  `Paso2Prendas.tsx` las marca en pantalla. Los 251 modelos sin foto dejan el campo
+  una prenda sin precio en ninguna lista dice por qué y `Paso2Prendas.tsx` la marca en
+  pantalla. Desde el 2026-10-15 se cobra con el precio por talla de IV00108 aunque no esté
+  en la Lista OFICIAL, así que de las 593 prendas reales hoy **0 quedan sin precio** (antes
+  68, todas con precio en IV00108); la regla sigue viva para la que llegue sin ninguno. Los 251 modelos sin foto dejan el campo
   **vacío**, nunca una imagen de relleno, y desde el 2026-10-13 **no se ofrecen** (`seOfrece` /
   `ESCONDER_SIN_FOTO` en `catalogo-oficial.ts`); siguen en `PRENDAS` para cobrar y para el historial. Lo inventado va con `<MarcaDemo>` (cargo express,
   recorte de manga) y todo dato de negocio está censado en `procedencia.ts`.
