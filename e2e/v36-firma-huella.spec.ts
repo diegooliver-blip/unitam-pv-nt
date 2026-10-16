@@ -114,7 +114,7 @@ async function capturar(page: Page, anchoPct = 22) {
 test.describe("La previsualización que se firma", () => {
   test("se captura a tamaño fijo y su PNG guardado vuelve a dar el mismo SHA-256", async ({
     page,
-  }) => {
+  }, testInfo) => {
     await conModulo(page);
 
     const captura = await capturar(page);
@@ -127,7 +127,11 @@ test.describe("La previsualización que se firma", () => {
     /* 2. Tamaño FIJO. El proyecto corre en un iPad con densidad 2: si el lienzo
      *    siguiera al `devicePixelRatio`, aquí saldría 1800 x 2400. */
     const dpr = await page.evaluate(() => window.devicePixelRatio);
-    expect(dpr).toBeGreaterThan(1);
+    /*    La pantalla de 1920 × 1080 (2026-10-15) es de densidad 1: ahí el tamaño
+     *    fijo no se distingue del natural, y lo cubre la prueba de las dos
+     *    densidades (1 y 3) de abajo. En el iPad la densidad tiene que ser > 1. */
+    if (testInfo.project.name === "ipad") expect(dpr).toBeGreaterThan(1);
+    else expect(dpr).toBe(1);
     expect(captura.ancho).toBe(900);
     expect(captura.alto).toBe(1200);
 

@@ -4,9 +4,12 @@ import {
   entrar,
   altaRapida,
   cobrarLoDeHoy,
+  confirmarTelaDeMuestra,
   abrirTalla,
   cruzarUmbral,
-  irAlCierre, alTamanoEnLaPrenda } from "./entrar";
+  irAlCierre,
+  alTamanoEnLaPrenda,
+} from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
@@ -90,6 +93,9 @@ test("el siguiente cliente no hereda el consentimiento del anterior", async ({ p
 
   /* ── Cliente 1: acepta, firma y se levanta ─────────────────────────────── */
   await hastaElCierreConBordado(page, "CLIENTE UNO");
+  /* Logotipo nuevo: sin «CONFIRMAR TELA DE MUESTRA» no se levanta (D5). Antes
+   * de firmar, como en `firmarYLevantar`. */
+  await confirmarTelaDeMuestra(page);
 
   await irAlCierre(page, "firma");
   const casilla = page.getByTestId("consentimiento-casilla");

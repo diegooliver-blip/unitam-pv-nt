@@ -6,6 +6,7 @@ import {
   abrirTalla,
   alTamanoEnLaPrenda,
   clienteNuevo,
+  confirmarTelaDeMuestra,
   cruzarElMarcado,
   irAlCierre,
 } from "./entrar";
@@ -13,7 +14,7 @@ import {
 /* v42 · «SIMULAR ENVÍO AL PUNTO DE VENTA» (Usp_InsPedidoPv).
  *
  * Un pedido con logo nuevo («Usar toda la imagen»), dos tallas, Hilos y
- * posición. Con la descripción y la tela de muestra confirmadas en el paso 3,
+ * posición. Con la descripción y la tela de muestra confirmadas en el resumen,
  * el bloque «Falta capturar» no sale; los avisos de Sistemas y de la conexión
  * sí. Y no regresan las faltas ya resueltas: ref_logo, U4/NX, S/C, talla DIGIT
  * ni express/recorte (sin cobro desde Diego 2026-10-08). */
@@ -40,22 +41,6 @@ test("simular el envío al NT: JSON de Usp_InsPedidoPv y pendientes agrupados", 
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', FOTO);
   await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
 
-  /* Los datos del alta viven en «Logotipos de este pedido», que sólo se pinta
-   * en el paso del logotipo: se capturan ANTES de pasar a Hilos y al tamaño.
-   * Descripción prellenada y tela confirmada. */
-  const datos = page.getByTestId("datos-del-alta-nt").first();
-  await expect(datos).toBeVisible();
-  const desc = datos.getByTestId("descripcion-del-logotipo");
-  if (!(await desc.inputValue()).trim()) await desc.fill("CLIENTE DE PRUEBA");
-  const confirmar = datos.getByTestId("confirmar-tela");
-  if (await confirmar.isVisible()) await confirmar.click();
-  else {
-    const sel = datos.getByTestId("tela-de-muestra");
-    const opcion = await sel.locator("option:not([value=''])").first().getAttribute("value");
-    if (opcion) await sel.selectOption(opcion);
-  }
-  await expect(datos.getByTestId("tela-sugerida")).toHaveCount(0);
-
   /* Hilos → tamaño en la prenda. */
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
 
@@ -64,6 +49,21 @@ test("simular el envío al NT: JSON de Usp_InsPedidoPv y pendientes agrupados", 
   await expect(seguir).toBeVisible({ timeout: 60_000 });
   await seguir.click();
   await irAlCierre(page, "pedido");
+
+  /* LOS DATOS DEL ALTA VIVEN EN EL RESUMEN (2026-10-15, tarde): el estudio ya
+   * no enseña descripción ni tela. Descripción prellenada con el cliente (si
+   * se pinta su campo, se comprueba o se escribe) y «CONFIRMAR TELA DE
+   * MUESTRA» al final del resumen, la que frena Levantar (D5). */
+  const datos = page.getByTestId("datos-del-alta-nt");
+  if ((await datos.count()) > 0) {
+    const desc = datos.first().getByTestId("descripcion-del-logotipo");
+    if (!(await desc.inputValue()).trim()) await desc.fill("CLIENTE DE PRUEBA");
+  }
+  await confirmarTelaDeMuestra(page);
+  await expect(page.getByTestId("telas-de-muestra")).toHaveAttribute(
+    "data-confirmacion",
+    "confirmada",
+  );
 
   await page.getByTestId("simular-punto-de-venta").click();
   const plan = page.getByTestId("plan-punto-de-venta");

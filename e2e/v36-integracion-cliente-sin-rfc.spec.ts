@@ -54,8 +54,11 @@ test("reconocer al cliente no inventa su RFC, y dice por qué está vacío", asy
 
   await sugerencia.click();
 
-  // El expediente ya está abierto: el cliente quedó reconocido.
-  await expect(page.getByText(/cliente unitam/i)).toBeVisible();
+  /* El expediente ya está abierto: el cliente quedó reconocido. La insignia
+   * «Cliente UNITAM» se quitó en la limpieza del 2026-10-15; lo que lo dice
+   * ahora es el paso 2 «¿Son sus datos?» con su nombre. */
+  await expect(page.getByRole("heading", { name: /son sus datos/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: SIN_CLAVE, exact: true })).toBeVisible();
 
   /* EL RFC ESTÁ VACÍO Y LO DICE. Si alguien vuelve a llenarlo con la clave
    * —que es exactamente lo que hacía `rfc: c[1] || e.rfc`— esta línea cae:
@@ -80,7 +83,8 @@ test("la clave del cliente no se escribe en el renglón del RFC", async ({ page 
   await expect(page.getByText(SU_CLAVE, { exact: false }).first()).toBeVisible();
 
   await sugerencia.click();
-  await expect(page.getByText(/cliente unitam/i)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /son sus datos/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: CON_CLAVE, exact: true })).toBeVisible();
 
   /* EL RENGLÓN DEL RFC NO PUEDE CONTENER LA CLAVE. Esta es la línea que tsc no
    * podía escribir: `c[1]` es un `string` en las dos lecturas, así que el

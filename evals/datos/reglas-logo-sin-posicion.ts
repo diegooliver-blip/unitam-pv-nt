@@ -130,6 +130,24 @@ comprobar(
   bordadosDeRenglon(marcado[0].renglones[0]).length === 1,
 );
 comprobar("un aviso por partida, no por talla", logosSinPosicion(marcado).length === 1);
+{
+  /* El cajón vacío que abre el 4.1 (sin arte ni texto) no es un logotipo:
+   * no se avisa ni frena el cierre (pedido sin bordado, e2e cobro/pago). */
+  const vacio = partida(false);
+  const conCajon = [
+    {
+      ...vacio,
+      renglones: vacio.renglones.map((r) => ({
+        ...r,
+        elecciones: { ...r.elecciones, [ESTACIONADA]: { ...ELECCION_INICIAL, sinPosicion: true } },
+      })),
+    },
+  ];
+  comprobar(
+    "el cajón vacío no cuenta como logotipo sin posición",
+    logosSinPosicion(conCajon).length === 0,
+  );
+}
 
 console.log("\nMarcado: el cierre BLOQUEA y manda a 4.2");
 const tM = calcularTotales(marcado, OPC, "EJERCITO");

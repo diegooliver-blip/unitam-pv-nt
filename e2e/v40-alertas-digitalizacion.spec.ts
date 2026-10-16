@@ -5,12 +5,14 @@ import { abrirTalla, alTamanoEnLaPrenda, clienteNuevo } from "./entrar";
  *
  * Un logotipo del catálogo que se pasa de su técnica a otra genera una
  * digitalización (regla D2 de `reglas-digitalizacion.json`). Aquí se afirma
- * que eso se ve en el momento, en tres lugares:
- *   · el aviso en línea junto a técnica y tamaño, con el motivo y la clave,
- *   · la pastilla del estudio, que cuenta las digitalizaciones del pedido,
- *   · el punto en la pestaña de la posición.
+ * que eso se ve en el momento: el aviso en línea junto a técnica y tamaño (4.3),
+ * con el motivo y la clave. El punto de la pestaña de la posición no se ve en
+ * 4.3: ahí los chips de posiciones ya no se pintan (un solo menú, 2026-10-15).
+ * (La pastilla «Digitalizaciones: N» del estudio y su desglose se quitaron en
+ * la limpieza del flujo del 2026-10-15; la línea de digitalización la sigue
+ * exigiendo el cierre.)
  * Y que al regresar a la técnica original el cargo desaparece: el aviso se
- * retira y la pastilla vuelve a cero. */
+ * retira. */
 
 test.beforeEach(() => {
   test.slow();
@@ -26,11 +28,6 @@ test("cambiar la técnica de un logotipo avisa la digitalización y revertirla l
   await page.getByRole("button", { name: "Bordar", exact: true }).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
 
-  const pastilla = page.getByTestId("pastilla-digitalizaciones");
-  /* En cero la pastilla no se pinta (auditoría UX #9). */
-  await expect(pastilla).toHaveCount(0);
-
-
   /* Un logotipo del índice: con clave, sin digitalización todavía. */
   await page.getByTestId("ver-indice").click();
   await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
@@ -41,8 +38,6 @@ test("cambiar la técnica de un logotipo avisa la digitalización y revertirla l
   await primero.click();
 
   await expect(page.getByTestId("aviso-digitalizacion")).toHaveCount(0);
-  /* En cero la pastilla no se pinta (auditoría UX #9). */
-  await expect(pastilla).toHaveCount(0);
   /* La pestaña de la posición enseña la clave. */
   const pestana = page.getByRole("button", { name: "Editar Pecho izquierdo" });
   await expect(pestana.getByTestId("clave-de-logo")).toHaveText(clave);
@@ -62,23 +57,8 @@ test("cambiar la técnica de un logotipo avisa la digitalización y revertirla l
   await expect(aviso).toHaveAttribute("data-regla", /D2/);
   await expect(aviso).toContainText("Cambio de técnica");
   await expect(aviso.getByTestId("clave-de-logo")).toHaveText(clave);
-  await expect(pastilla).toHaveAttribute("data-cuantas", "1");
-  await expect(pastilla).toContainText("Digitalizaciones: 1");
-  await expect(pestana.getByTestId("punto-de-cargo")).toBeVisible();
-
-  /* El desglose: una línea con su clave; Escape lo cierra. */
-  await pastilla.click();
-  const desglose = page.getByTestId("desglose-digitalizaciones");
-  await expect(desglose).toContainText("Cambio de técnica");
-  await expect(desglose.getByTestId("clave-de-logo")).toHaveText(clave);
-  await expect(desglose).toContainText("Pecho izquierdo");
-  await page.keyboard.press("Escape");
-  await expect(desglose).toHaveCount(0);
 
   /* Regresar a la técnica original retira el cargo. */
   await tecnicas.getByRole("button", { name: original, exact: true }).click();
   await expect(page.getByTestId("aviso-digitalizacion")).toHaveCount(0);
-  /* En cero la pastilla no se pinta (auditoría UX #9). */
-  await expect(pastilla).toHaveCount(0);
-  await expect(pestana.getByTestId("punto-de-cargo")).toHaveCount(0);
 });

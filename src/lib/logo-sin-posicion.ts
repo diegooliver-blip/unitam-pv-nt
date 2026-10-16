@@ -38,6 +38,12 @@ export function nombreDelEstacionado(e: Eleccion): string {
   return e.logoNombre?.trim() || e.logo?.trim() || "elegido";
 }
 
+/** Hay algo que colocar: un arte (clave o nombre) o un texto escrito. */
+function tieneContenido(e: Eleccion): boolean {
+  if (e.modo === "texto") return Boolean(e.texto.texto.trim());
+  return Boolean(e.logo?.trim() || e.logoNombre?.trim());
+}
+
 /** Todos los logotipos estacionados del pedido, uno por partida y clave
  *  (las tallas de una partida comparten el juego: no se repite por talla). */
 export function logosSinPosicion(partidas: readonly Partida[]): LogoSinPosicion[] {
@@ -48,6 +54,10 @@ export function logosSinPosicion(partidas: readonly Partida[]): LogoSinPosicion[
       if (r.cantidad <= 0) continue;
       for (const [clave, e] of Object.entries(r.elecciones)) {
         if (!e?.sinPosicion) continue;
+        /* El cajón VACÍO del 4.1 (el Editor lo abre al entrar, antes de
+         * elegir nada) no es un logotipo: sin arte ni texto no hay nada que
+         * colocar, y bloquear por él frenaba un pedido sin bordado. */
+        if (!tieneContenido(e)) continue;
         const llave = `${p.id}::${clave}`;
         if (vistos.has(llave)) continue;
         vistos.add(llave);
