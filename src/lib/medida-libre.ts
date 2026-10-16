@@ -311,6 +311,28 @@ export function avisoFueraDeLimite(v: VeredictoDelBastidor | null | undefined): 
 const RANGO: Record<TamanoBordado, number> = { chico: 0, mediano: 1, grande: 2 };
 const TOPE_DECIMOS = 600; // 60 cm: más que cualquier bastidor del ERP.
 
+/** Los cm que enseñan las tarjetas Chico/Mediano/Grande de 4.3 en ESA
+ *  posición (`cmDeTamano`: maxCm del ERP × factor del tamaño). */
+export type TarjetasDeTamano = Record<TamanoBordado, number | null>;
+
+/** El tamaño cuyo tope de tarjeta alcanza el lado mayor (el más chico que
+ *  alcanza); null si pasa del de Grande o si falta alguna tarjeta. Es la
+ *  MISMA fuente que se enseña en los botones, para que «Entra en X» y la
+ *  tarjeta digan lo mismo (coordinación, 2026-10-16). */
+export function tamanoPorTarjetas(
+  anchoCm: number,
+  altoCm: number,
+  t: TarjetasDeTamano,
+): TamanoBordado | null {
+  const mayor = Math.max(anchoCm, altoCm);
+  for (const k of ["chico", "mediano", "grande"] as const) {
+    const cm = t[k];
+    if (cm == null) return null;
+    if (mayor <= cm) return k;
+  }
+  return null;
+}
+
 export type MedidaSugerida = { anchoCm: number; altoCm: number; tamano: TamanoBordado | null };
 
 export function medidaSugerida(
@@ -319,6 +341,7 @@ export function medidaSugerida(
   tecnica: string,
   tallas: readonly string[],
   medidaEnTalla: (talla: string) => MedidaDeTalla | null,
+  tarjetas?: TarjetasDeTamano | null,
 ): MedidaSugerida | null {
   const p = proporcion && Number.isFinite(proporcion) && proporcion > 0 ? proporcion : 1;
   const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -333,6 +356,17 @@ export function medidaSugerida(
     const m = medida(d);
     return { m, rev: revisarMedidaLibre(m.anchoCm, m.altoCm, tecnica, tallas, medidaEnTalla) };
   };
+  /* Con las tarjetas del menú (cm por tamaño en ESA posición): el lado mayor
+   * no pasa de la del tamaño elegido y la clase sale de las mismas tarjetas. */
+  const tope = tarjetas?.[tamano] ?? null;
+  if (tarjetas && tope != null) {
+    const valeT = (d: number) => d / 10 <= tope && revisar(d).rev.cabe;
+    if (!valeT(1)) return null;
+    let d = Math.floor(tope * 10 + 1e-9);
+    while (d > 1 && !valeT(d)) d -= 1;
+    const { m } = revisar(d);
+    return { ...m, tamano: tamanoPorTarjetas(m.anchoCm, m.altoCm, tarjetas) };
+  }
   const vale = (d: number) => {
     const { rev } = revisar(d);
     return rev.cabe && (rev.tamano == null || RANGO[rev.tamano] <= RANGO[tamano]);

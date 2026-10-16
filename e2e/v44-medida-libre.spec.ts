@@ -62,6 +62,39 @@ test("medida libre: sugerida llena, avisa fuera del bastidor sin bloquear y se c
   );
   await expect(error).toHaveCount(0);
   await expect(generar).toBeEnabled();
+  /* Chico: lado mayor ≤ el cm de la tarjeta Chico, «Entra en Chico» y la
+   * proporción de la imagen real del logotipo (no cuadrada a ciegas). */
+  await page.locator('[data-testid="tamano-segmento"][data-tamano="chico"]').click();
+  const libre = page.getByTestId("medida-libre");
+  await expect(libre).toHaveAttribute("data-tope-cm", /[0-9]/);
+  const topeChico = Number(await libre.getAttribute("data-tope-cm"));
+  const cmTarjeta = await page
+    .locator('[data-testid="tamano-segmento"][data-tamano="chico"]')
+    .innerText();
+  expect(cmTarjeta).toContain(`${topeChico} cm`);
+  await expect(page.getByTestId("medida-libre-clase")).toHaveText(/Entra en Chico/);
+  await expect
+    .poll(async () => Math.max(Number(await alto.inputValue()), Number(await ancho.inputValue())))
+    .toBeLessThanOrEqual(topeChico);
+  const src = await libre.getAttribute("data-arte-src");
+  expect(src).toBeTruthy();
+  const real = await page.evaluate(
+    (u) =>
+      new Promise<number>((ok) => {
+        const i = new Image();
+        i.onload = () => ok(i.naturalWidth / i.naturalHeight);
+        i.onerror = () => ok(0);
+        i.src = u;
+      }),
+    src!,
+  );
+  expect(real).toBeGreaterThan(0);
+  const sugerida = Number(await ancho.inputValue()) / Number(await alto.inputValue());
+  expect(Math.abs(sugerida - real) / real).toBeLessThan(0.05);
+  info.annotations.push({
+    type: "chico",
+    description: `${await ancho.inputValue()}x${await alto.inputValue()} (tope ${topeChico}, proporción ${real.toFixed(2)})`,
+  });
   await page.screenshot({
     path: info.outputPath(`medida-libre-sugerida-${info.project.name}.png`),
   });
