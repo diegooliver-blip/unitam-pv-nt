@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { clienteNuevo, abrirTalla } from "./entrar";
+import { clienteNuevo, abrirTalla, aceptarRecodificacionSiAparece } from "./entrar";
 
 /* VARIAS POSICIONES EN LA MISMA PRENDA · cada una con su tamaño, todas a la
  * vista.
@@ -46,6 +46,7 @@ test("tres posiciones, un tamaño cada una, el mismo logotipo y todas en sus vis
   await page.getByTestId("ver-indice").click();
   await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
   await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });
+  await aceptarRecodificacionSiAparece(page);
   const siguiente = page.getByTestId("siguiente-al-tamano");
   const seguir = page.getByTestId("resultado-seguir");
   const hilos = page.getByTestId("hilos-continuar");

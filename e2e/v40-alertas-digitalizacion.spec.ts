@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { abrirTalla, alTamanoEnLaPrenda, clienteNuevo } from "./entrar";
+import {
+  abrirTalla,
+  alTamanoEnLaPrenda,
+  clienteNuevo,
+  aceptarRecodificacionSiAparece,
+} from "./entrar";
 
 /* v40 · LA DIGITALIZACIÓN SE AVISA MIENTRAS SE ARMA, NO EN EL CIERRE.
  *
@@ -36,6 +41,7 @@ test("cambiar la técnica de un logotipo avisa la digitalización y revertirla l
   await expect(primero.getByTestId("clave-de-logo")).toBeVisible({ timeout: 15_000 });
   const clave = (await primero.getByTestId("clave-de-logo").innerText()).trim();
   await primero.click();
+  await aceptarRecodificacionSiAparece(page);
 
   await expect(page.getByTestId("aviso-digitalizacion")).toHaveCount(0);
   /* La pestaña de la posición enseña la clave. */

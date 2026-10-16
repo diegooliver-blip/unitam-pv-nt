@@ -1,5 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clienteNuevo, abrirTalla, alTamanoEnLaPrenda } from "./entrar";
+import {
+  clienteNuevo,
+  abrirTalla,
+  alTamanoEnLaPrenda,
+  aceptarRecodificacionSiAparece,
+} from "./entrar";
 
 /* v41 · ÓRDENES DE DIEGO (2026-10-07).
  *
@@ -21,6 +26,7 @@ async function alEstudioConLogoDelIndice(page: Page) {
   await page.getByTestId("ver-indice").click();
   await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
   await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });
+  await aceptarRecodificacionSiAparece(page);
 }
 
 for (const v of [

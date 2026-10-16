@@ -437,3 +437,24 @@ export async function cruzarElMarcado(page: Page): Promise<void> {
     { noWaitAfter: true },
   );
 }
+
+/** Acepta el aviso de RECODIFICACIÓN si aparece (Diego, 2026-10-16). El pedido
+ *  de prueba es de PRUEBAS y el índice de logotipos es de NORTE: todo logotipo
+ *  elegido del índice es de otra sucursal y pide «Usar y recodificar»
+ *  (`AvisoDeRecodificacion.tsx`). Se espera corto: si no sale (misma sucursal,
+ *  o el logotipo no vino del índice), se sigue. Mientras el ERP se consulta se
+ *  ve «Revisando…»; eso se espera antes de decidir. */
+export async function aceptarRecodificacionSiAparece(page: Page, espera = 5000): Promise<void> {
+  await page
+    .getByTestId("recod-revisando")
+    .waitFor({ state: "hidden", timeout: 15_000 })
+    .catch(() => {});
+  const usar = page.getByTestId("recod-usar");
+  try {
+    await usar.waitFor({ state: "visible", timeout: espera });
+  } catch {
+    return;
+  }
+  await usar.click();
+  await expect(page.getByTestId("aviso-recodificacion")).toHaveCount(0);
+}
