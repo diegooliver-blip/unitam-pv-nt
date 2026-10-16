@@ -31,7 +31,7 @@ env:
 jobs:
   estatico:
     name: tipos, lint, datos y build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -53,7 +53,7 @@ jobs:
     # Va aparte porque tarda ~14 min: así no retiene el resultado del job
     # estático y los dos corren en paralelo.
     name: reglas del ERP (datos:probar:todo)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -73,7 +73,7 @@ jobs:
     # compartido). Mientras eso no se estabilice, un rojo aquí informa pero no
     # bloquea el merge.
     name: e2e (Playwright, opcional)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # La suite completa tarda ~30 min con 2 procesos en una PC de mostrador; con
     # 45 min y un solo proceso el runner la cortaba siempre (cancelled).
     timeout-minutes: 75

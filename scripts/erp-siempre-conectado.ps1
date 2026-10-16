@@ -10,7 +10,7 @@
 #              si no hay config todavía (túnel sin crear), se salta.
 #
 # Lo registra `scripts/instalar-erp-siempre-conectado.ps1` como tarea «Al iniciar
-# sesión» del usuario (sin admin). Bitácora: %ProgramData%\unitam-bridge\supervisor.log
+# sesión» del usuario y relanzada cada 5 min si murió (sin admin). Bitácora: %ProgramData%\unitam-bridge\supervisor.log
 # Depurar: Get-Content $env:ProgramData\unitam-bridge\supervisor.log -Tail 30
 
 $ErrorActionPreference = "Continue"
@@ -51,6 +51,11 @@ function BridgeArriba {
 function TunelArriba {
   return [bool](Get-Process cloudflared -ErrorAction SilentlyContinue)
 }
+
+# Una sola instancia: la tarea lo relanza cada 5 min y aquí se sale si ya hay otro vivo.
+$creado = $false
+$unico = New-Object Threading.Mutex($true, "Local\UnitamErpSiempreConectado", [ref]$creado)
+if (-not $creado) { exit 0 }
 
 Anotar "supervisor iniciado"
 $avisado = @{}
