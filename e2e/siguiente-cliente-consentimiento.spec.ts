@@ -9,6 +9,7 @@ import {
   cruzarUmbral,
   irAlCierre,
   alTamanoEnLaPrenda,
+  aceptarConsentimiento,
 } from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
@@ -98,9 +99,7 @@ test("el siguiente cliente no hereda el consentimiento del anterior", async ({ p
   await confirmarTelaDeMuestra(page);
 
   await irAlCierre(page, "firma");
-  const casilla = page.getByTestId("consentimiento-casilla");
-  await casilla.check();
-  await expect(casilla).toBeChecked();
+  await aceptarConsentimiento(page);
   await page.getByTestId("firmar-el-pedido").click();
   await expect(page.getByText(/huella\s+[0-9a-f]{8}/i)).toBeVisible({ timeout: 20_000 });
 
