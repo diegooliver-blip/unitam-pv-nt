@@ -311,10 +311,17 @@ export function planDelEnvio(e: EntradaDelPlan): PlanJson {
   const elecciones = e.estado.partidas.flatMap((p) =>
     p.renglones.flatMap((r) => Object.values(r.elecciones).filter((x) => !x.sinPosicion)),
   );
+  /* Una por logotipo; la que ya existe en la sucursal (`claveExistente`) no se
+   * pide otra vez ni se cobra (cargosDeRecodificacion la omite). Cargo:
+   * digitalización LG012A/LG013A (Diego, 2026-10-16). Sin escritura al NT:
+   * la solicitud viaja sólo en este JSON, declarada en `escritura`. */
   for (const c of cargosDeRecodificacion(elecciones)) {
+    const r = elecciones.find(
+      (x) => x.recodificar?.cveLogo.trim().toUpperCase() === c.cveLogo.toUpperCase(),
+    )?.recodificar;
     agregar(
       { transaccion: 1, sp: SP_RECODIFICACION, paso: "recodificacion", logotipo: c.cveLogo },
-      solicitudDeRecodificacion({ cveLogo: c.cveLogo, deSucursal: c.deSucursal }),
+      solicitudDeRecodificacion(r ?? { cveLogo: c.cveLogo, deSucursal: c.deSucursal }),
     );
   }
 

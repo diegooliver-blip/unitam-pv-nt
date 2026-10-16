@@ -1,0 +1,181 @@
+import { useEffect, useMemo, useState } from "react";
+import { ConfirmarAccion } from "@/components/ConfirmarAccion";
+import { useFichaDeRecodificacion } from "@/lib/erp/bridge-cliente";
+import {
+  evaluarRecodificacion,
+  observacionDeRecodificacion,
+  SUCURSAL_DEL_INDICE,
+  type Evaluacion,
+  type FichaDelLogotipo,
+  type Recodificar,
+} from "@/lib/erp/recodificacion";
+import { cargoDigitalizacion, formatoMXN, listaValida } from "@/lib/precios";
+
+/* AVISO DE RECODIFICACIÓN (Diego, 2026-10-16): «si agarran un logotipo
+ * registrado de otra sucursal, avisar que se tomará como una recodificación y
+ * que se hará el cobro correspondiente». Decisión del cobro: digitalización
+ * LG012A (bordado) / LG013A (impreso) a precio de lista, una vez por logotipo.
+ *
+ * La dueña sale de la ficha del bridge (`/api/v1/logotipos/:clave/recodificacion`,
+ * sólo SELECT). Sin ERP, el único dato es el origen del índice (el índice es
+ * la exportación de Sucursal Norte, `server/logotipos/catalogo.ts`): se usa y se
+ * dice en pantalla que no se confirmó en el ERP. Reglas en `recodificacion.ts`. */
+
+const fichaDelIndice = (clave: string): FichaDelLogotipo => ({
+  cveLogo: clave,
+  cveSucursal: SUCURSAL_DEL_INDICE,
+  estatus: "Autorizado",
+  impreso: false,
+  fechaOriginal: null,
+  tieneImagen: true,
+  enListaNegra: false,
+  recodificadoAqui: null,
+});
+
+const esFicha = (x: unknown): x is FichaDelLogotipo =>
+  !!x && typeof x === "object" && typeof (x as FichaDelLogotipo).cveSucursal === "string";
+
+/** Evalúa el logotipo; `confirmado` = la ficha vino del ERP. */
+export function useEvaluacionDeRecodificacion(
+  clave: string | null,
+  sucursalQuePide: string,
+  lista: string,
+): { evaluacion: Evaluacion | null; confirmado: boolean; cargando: boolean } {
+  const { r, cargando } = useFichaDeRecodificacion(clave, sucursalQuePide);
+  const datos = r?.datos;
+  return useMemo(() => {
+    if (!clave) return { evaluacion: null, confirmado: false, cargando: false };
+    const confirmado = esFicha(datos);
+    const ficha = confirmado ? datos : fichaDelIndice(clave);
+    const l = listaValida(lista);
+    return {
+      evaluacion: evaluarRecodificacion(ficha, sucursalQuePide, (imp) =>
+        cargoDigitalizacion(l, imp),
+      ),
+      confirmado,
+      cargando: !!cargando && !confirmado,
+    };
+  }, [clave, datos, cargando, sucursalQuePide, lista]);
+}
+
+/** Lo que se marca en la elección al aceptar. */
+export function recodificarDe(
+  e: Evaluacion,
+  clave: string,
+  deSucursal: string,
+  obs: string,
+): Recodificar {
+  return {
+    cveLogo: clave,
+    deSucursal,
+    impreso: e.cargo?.articulo === "LG013A",
+    autorizaAlInstante: e.autorizaAlInstante,
+    claveExistente: e.tipo === "ya-recodificado-aqui" ? e.claveAUsar : null,
+    observacion: obs,
+  };
+}
+
+/** Panel de confirmación. Si es de la misma sucursal, acepta solo. */
+export function AvisoDeRecodificacion({
+  clave,
+  sucursalQuePide,
+  lista,
+  onUsar,
+  onCancelar,
+}: {
+  clave: string;
+  sucursalQuePide: string;
+  lista: string;
+  onUsar: (recodificar: Recodificar | null) => void;
+  onCancelar: () => void;
+}) {
+  const {
+    evaluacion: e,
+    confirmado,
+    cargando,
+  } = useEvaluacionDeRecodificacion(clave, sucursalQuePide, lista);
+  const dueña = e?.deSucursal || SUCURSAL_DEL_INDICE;
+  const [obs, setObs] = useState(() => observacionDeRecodificacion(clave, dueña));
+  useEffect(() => setObs(observacionDeRecodificacion(clave, dueña)), [clave, dueña]);
+
+  const misma = !cargando && e?.tipo === "misma-sucursal";
+  useEffect(() => {
+    if (misma) onUsar(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [misma]);
+
+  if (!e || misma) return null;
+  if (cargando)
+    return (
+      <p className="mt-2 text-xs text-muted-foreground" data-testid="recod-revisando">
+        Revisando en el ERP de qué sucursal es {clave}…
+      </p>
+    );
+
+  if (e.tipo === "bloqueado")
+    return (
+      <ConfirmarAccion
+        titulo={`No se puede usar ${clave}`}
+        detalle={<span data-testid="recod-bloqueado">{e.motivo}</span>}
+        seguro="Entendido"
+        destruir="Elegir otro"
+        onCancelar={onCancelar}
+        onConfirmar={onCancelar}
+        testId="aviso-recodificacion"
+      />
+    );
+
+  const sinConfirmar = confirmado
+    ? null
+    : " (dato del índice de logotipos; no se pudo confirmar en el ERP)";
+  const autoriza =
+    e.autorizaAlInstante === true
+      ? "Saldrá autorizado al momento."
+      : e.autorizaAlInstante === false
+        ? "Pasará por Diseño para autorizar."
+        : "El ERP decide si sale autorizado al momento o pasa por Diseño.";
+
+  return (
+    <ConfirmarAccion
+      titulo={
+        e.tipo === "ya-recodificado-aqui"
+          ? `Ya está recodificado en esta sucursal`
+          : `Este logotipo es de la sucursal ${dueña}`
+      }
+      detalle={
+        <span className="block space-y-2" data-testid="recod-detalle">
+          {e.tipo === "ya-recodificado-aqui" ? (
+            <span className="block">{e.motivo}</span>
+          ) : (
+            <>
+              <span className="block">
+                Se tomará como <b>RECODIFICACIÓN</b> y se cobrará la digitalización (
+                {e.cargo?.articulo} {formatoMXN(e.cargo?.precio ?? 0)} + IVA).{sinConfirmar}
+              </span>
+              <span className="block font-semibold">{autoriza}</span>
+              <label className="block text-xs">
+                Observación (obligatoria)
+                <input
+                  value={obs}
+                  onChange={(ev) => setObs(ev.target.value)}
+                  data-testid="recod-observacion"
+                  className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-card px-2"
+                />
+              </label>
+            </>
+          )}
+        </span>
+      }
+      seguro="Cancelar"
+      destruir={e.tipo === "ya-recodificado-aqui" ? "Usar esa clave" : "Usar y recodificar"}
+      onCancelar={onCancelar}
+      onConfirmar={() => {
+        if (e.tipo !== "ya-recodificado-aqui" && !obs.trim()) return;
+        onUsar(recodificarDe(e, clave, dueña, obs.trim()));
+      }}
+      testId="aviso-recodificacion"
+      destruirTestId="recod-usar"
+      seguroTestId="recod-cancelar"
+    />
+  );
+}

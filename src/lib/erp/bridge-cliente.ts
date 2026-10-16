@@ -100,6 +100,7 @@ export const TIMEOUT_POR_RECURSO_MS: Record<RecursoDelErp, number> = {
   pedidosDelCliente: DETALLE,
   pedido: DETALLE,
   tamanoLogo: DETALLE,
+  fichaRecodificacion: DETALLE,
 };
 
 /** Parámetros de /erp/vistas. Los que no vienen los pone el bridge con los
@@ -449,6 +450,14 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
       }),
     sucursales: () => pedir("/api/v1/sucursales", z.unknown(), "sucursales"),
     hilos: () => pedir("/api/v1/hilos", z.unknown(), "hilos"),
+    /** Ficha para decidir la recodificación (`bridge/consultas-logotipos.ts`). */
+    fichaRecodificacion: (clave: string, sucursal: string) =>
+      pedir(
+        `/api/v1/logotipos/${encodeURIComponent(clave)}/recodificacion?${new URLSearchParams({ sucursal }).toString()}`,
+        z.unknown(),
+        "fichaRecodificacion",
+        { clave, sucursal },
+      ),
 
     /** AUTORIZACIÓN DE SUCURSAL PARA EL FLETE (`ValidarPaqueteria.cs:77+`,
      *  `EditorPedido.cs:2558`). La contraseña viaja UNA vez al bridge, que la
@@ -775,6 +784,15 @@ export function useHilosDelErp() {
 }
 
 /** Sucursales del ERP (sin contraseñas). */
+/** 2026-10-16 · Ficha de recodificación de un logotipo (dueña, estatus, lista
+ *  negra, ya recodificado aquí). `null` = no consultar. */
+export function useFichaDeRecodificacion(clave: string | null, sucursal: string) {
+  const c = (clave ?? "").trim().toUpperCase();
+  return useConsulta(c ? `logotipo-recod:${c}:${sucursal}` : null, () =>
+    bridge.fichaRecodificacion(c, sucursal),
+  );
+}
+
 export function useSucursales() {
   return useConsulta("sucursales", () => bridge.sucursales());
 }

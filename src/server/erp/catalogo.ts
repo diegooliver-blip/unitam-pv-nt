@@ -82,6 +82,46 @@ export const existencias = createServerFn({ method: "GET" })
     });
   });
 
+/** `GET /logotipos/:clave/recodificacion` — ficha para la recodificación
+ *  (`bridge/consultas-logotipos.ts`, sólo SELECT). */
+export const fichaRecodificacion = createServerFn({ method: "GET" })
+  .middleware([contextoDePlataforma])
+  .inputValidator(
+    validarCon(
+      z.strictObject({
+        clave: z
+          .string()
+          .trim()
+          .regex(/^[A-Za-z0-9-]{2,15}$/),
+        sucursal: z.string().trim().min(1).max(15),
+      }),
+    ),
+  )
+  .handler(async ({ data }) => {
+    const { llamarApi, sobre, seg, TIMEOUTS_MS } = await api();
+    return llamarApi(`/logotipos/${seg(data.clave)}/recodificacion`, {
+      query: { sucursal: data.sucursal },
+      esquema: sobre(
+        z.object({
+          cveLogo: z.string(),
+          cveSucursal: z.string(),
+          estatus: z.string(),
+          tipoLogo: z.string(),
+          impreso: z.boolean(),
+          tipoAlta: z.string(),
+          fechaOriginal: z.string().nullable(),
+          logoRecod: z.string().nullable(),
+          cobrado: z.string(),
+          tieneImagen: z.boolean(),
+          enListaNegra: z.boolean(),
+          recodificadoAqui: z.string().nullable(),
+        }),
+      ),
+      timeoutMs: TIMEOUTS_MS.detalle,
+      nullSi404: true,
+    });
+  });
+
 /** `GET /sucursales` — sin `PassOrig`. */
 export const sucursales = createServerFn({ method: "GET" })
   .middleware([contextoDePlataforma])

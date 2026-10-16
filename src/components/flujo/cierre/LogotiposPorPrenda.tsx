@@ -11,11 +11,17 @@ import {
 } from "@/server/logotipos/catalogo";
 import {
   cargosDeRecodificacion,
-  requiereRecodificacion,
-  SUCURSAL_DEL_INDICE,
+  conPrecio,
+  observacionDeRecodificacion,
+  textoDelCargo,
   type Recodificar,
 } from "@/lib/erp/recodificacion";
 import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
+import { cargoDigitalizacion, formatoMXN, listaValida } from "@/lib/precios";
+import {
+  recodificarDe,
+  useEvaluacionDeRecodificacion,
+} from "@/components/erp/bordado/AvisoDeRecodificacion";
 import { CargandoEnLinea } from "../../estados/Cargando";
 import { EstadoVacio } from "../../estados/EstadoVacio";
 
@@ -32,7 +38,8 @@ import { EstadoVacio } from "../../estados/EstadoVacio";
  *
  * Un logotipo de otra sucursal pide recodificar (`recodificacion.ts`); con
  * «Recodificar y usar» la elección lleva `recodificar` y el cargo sale en la
- * nota (PENDIENTE: el ERP no tiene artículo de recodificación). */
+ * nota: digitalización LG012A/LG013A a precio de lista (Diego, 2026-10-16). La
+ * dueña ya no se fija a "NORTE": sale de la ficha del ERP. */
 
 type Celda = { partidaId: string; posicion: string; etiqueta: string };
 
@@ -50,6 +57,7 @@ function posicionesConLogo(p: Partida): Map<string, Eleccion> {
 
 export function LogotiposPorPrenda({ partida }: { partida: Partida }) {
   const [abierta, setAbierta] = useState<string | null>(null);
+  const { lista } = usePedido().encabezado;
   const posiciones = [...posicionesConLogo(partida)];
   if (posiciones.length === 0) return null;
   return (
@@ -77,14 +85,15 @@ export function LogotiposPorPrenda({ partida }: { partida: Partida }) {
           </li>
         ))}
       </ul>
-      {cargosDeRecodificacion(posicionesConLogo(partida).values()).map((c) => (
+      {conPrecio(cargosDeRecodificacion(posicionesConLogo(partida).values()), (imp) =>
+        cargoDigitalizacion(listaValida(lista), imp),
+      ).map((c) => (
         <p
           key={c.cveLogo}
           className="mt-1 text-[11px] font-semibold text-warning-foreground"
           data-testid="cargo-recodificacion"
         >
-          Recodificación de {c.cveLogo} (de {c.deSucursal}): cargo pendiente de precio
-          <MarcaDemo que="Cargo de recodificación" />
+          {textoDelCargo(c)} {formatoMXN(c.monto ?? 0)}
         </p>
       ))}
       {abierta && (
@@ -142,13 +151,13 @@ function SelectorDeLogotipo({
     })),
   );
 
-  /* El índice de logotipos es el de Sucursal Norte (catalogo.ts:11). */
-  const veredicto = elegido
-    ? requiereRecodificacion(
-        { cveLogo: elegido.clave, cveSucursal: SUCURSAL_DEL_INDICE },
-        SUCURSAL_DEL_ENVIO,
-      )
-    : null;
+  /* La dueña sale de la ficha del ERP (bridge, sólo SELECT); sin ERP, del
+   * origen del índice, dicho en pantalla (AvisoDeRecodificacion.tsx). */
+  const { evaluacion: ev } = useEvaluacionDeRecodificacion(
+    elegido?.clave ?? null,
+    SUCURSAL_DEL_ENVIO,
+    encabezado.lista,
+  );
 
   const aplicar = (recodificar: Recodificar | null) => {
     if (!elegido) return;
@@ -275,24 +284,29 @@ function SelectorDeLogotipo({
         </fieldset>
       )}
 
-      {elegido && veredicto?.requiere === true && (
+      {elegido && ev && ev.tipo !== "misma-sucursal" && ev.tipo !== "bloqueado" && (
         <div
           role="alert"
           className="mt-3 rounded-lg border border-warning-foreground/40 bg-card p-3 text-xs"
         >
           <p className="flex items-start gap-1.5 font-semibold text-warning-foreground">
             <TriangleAlert className="mt-px size-3.5 shrink-0" />
-            Este logotipo sí se puede usar, pero es de la sucursal {veredicto.deSucursal}: hay que
-            recodificarlo (cargo por recodificación: pendiente de precio
-            <MarcaDemo que="Cargo de recodificación" />
-            ).
+            {ev.motivo}
+            {ev.cargo && ` (${ev.cargo.articulo} ${formatoMXN(ev.cargo.precio)} + IVA)`}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             <button
               type="button"
               disabled={destinos.size === 0}
               onClick={() =>
-                aplicar({ deSucursal: veredicto.deSucursal, cveLogo: veredicto.cveLogo })
+                aplicar(
+                  recodificarDe(
+                    ev,
+                    elegido.clave,
+                    ev.deSucursal,
+                    observacionDeRecodificacion(elegido.clave, ev.deSucursal),
+                  ),
+                )
               }
               className="press inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-primary bg-primary px-3 font-bold text-primary-foreground"
             >
@@ -309,12 +323,12 @@ function SelectorDeLogotipo({
           </div>
         </div>
       )}
-      {elegido && veredicto?.requiere === "no-se-puede" && (
+      {elegido && ev?.tipo === "bloqueado" && (
         <p role="alert" className="mt-3 text-xs font-semibold text-destructive">
-          {veredicto.motivo}
+          {ev.motivo}
         </p>
       )}
-      {elegido && veredicto?.requiere === false && (
+      {elegido && ev?.tipo === "misma-sucursal" && (
         <button
           type="button"
           disabled={destinos.size === 0}

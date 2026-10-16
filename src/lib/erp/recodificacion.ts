@@ -57,12 +57,25 @@ import { SUCURSAL_DEL_ENVIO, USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
 /** Sucursal dueña de los logotipos del índice de la plataforma. */
 export const SUCURSAL_DEL_INDICE = "NORTE";
 
-/** El SP que recodifica (`Spu_SolLogGeneraRecodificacion.cs:12`; la base viva
- *  tiene además la `v2`, que es la que se leyó). */
+/** El SP que recodifica: la NO-v2 (`Spu_SolLogGeneraRecodificacion.cs:12`; leída
+ *  en la base viva el 2026-10-16). La `v2` existe pero el NT no la llama y no
+ *  tiene `@idTipoVinil`, `@xmlPosiciones` ni `@xmlContorno` (recodificacion.md §d). */
 export const SP_RECODIFICACION = "Spu_SolLogGeneraRecodificacion";
 
 /** Lo que se marca en la elección cuando se aceptó recodificar. */
-export type Recodificar = { deSucursal: string; cveLogo: string };
+export type Recodificar = {
+  deSucursal: string;
+  cveLogo: string;
+  /** Técnica del original (`tipo_Logo` Impreso…): decide LG013A vs LG012A. */
+  impreso?: boolean;
+  /** Original 2017+ ⇒ autorizada al instante (SP vivo :151-170); null = no se sabe. */
+  autorizaAlInstante?: boolean | null;
+  /** Ya hay recodificación de este original en la sucursal que pide: se usa esa
+   *  clave y NO se cobra otra vez. */
+  claveExistente?: string | null;
+  /** Observación obligatoria (B7), armada sola y editable. */
+  observacion?: string;
+};
 
 export type LogoParaRecodificar = {
   cveLogo: string;
@@ -107,13 +120,15 @@ export function requiereRecodificacion(
 export type CargoDeRecodificacion = {
   cveLogo: string;
   deSucursal: string;
-  sku: null;
-  monto: null;
+  /** Decisión de Diego 2026-10-16: se cobra como digitalización. */
+  sku: "LG012A" | "LG013A";
+  /** Precio de lista sin IVA; lo pone `conPrecio` con la lista del pedido. */
+  monto: number | null;
   motivo: string;
 };
 
 export const MOTIVO_CARGO_RECODIFICACION =
-  "El ERP no tiene artículo ni precio de recodificación (cobrar_digit='' / cobrado='S' en Spu_SolLogGeneraRecodificacionv2); falta que Diego defina SKU y monto.";
+  "Decisión de Diego (2026-10-16): la recodificación de otra sucursal se cobra como digitalización (LG012A bordado / LG013A impreso) a precio de lista, una vez por logotipo y pedido. El NT de escritorio no la cobra (recodificacion.md §c).";
 
 type ConRecodificar = { recodificar?: Recodificar | null | undefined };
 
@@ -125,13 +140,13 @@ export function cargosDeRecodificacion(
   const vistos = new Map<string, CargoDeRecodificacion>();
   for (const e of elecciones) {
     const r = e.recodificar;
-    if (!r || !r.cveLogo.trim()) continue;
+    if (!r || !r.cveLogo.trim() || r.claveExistente) continue;
     const k = norm(r.cveLogo);
     if (!vistos.has(k))
       vistos.set(k, {
         cveLogo: r.cveLogo.trim(),
         deSucursal: norm(r.deSucursal),
-        sku: null,
+        sku: r.impreso ? "LG013A" : "LG012A",
         monto: null,
         motivo: MOTIVO_CARGO_RECODIFICACION,
       });
@@ -150,7 +165,109 @@ export function recodificacionesDelPedido(
 
 /** El texto con que se nombra el cargo en pantalla y en papel. */
 export const textoDelCargo = (c: CargoDeRecodificacion) =>
-  `Recodificación de ${c.cveLogo} (de ${c.deSucursal})`;
+  `Recodificación de ${c.cveLogo} (de sucursal ${c.deSucursal}) · digitalización ${c.sku}`;
+
+/** Pone el precio de lista (sin IVA): `precio(impreso)` = `cargoDigitalizacion(lista, impreso)`. */
+export const conPrecio = (
+  cargos: readonly CargoDeRecodificacion[],
+  precio: (impreso: boolean) => number,
+): CargoDeRecodificacion[] => cargos.map((c) => ({ ...c, monto: precio(c.sku === "LG013A") }));
+
+/** Observación obligatoria (B7) armada sola; la colaboradora la puede editar. */
+export const observacionDeRecodificacion = (cveLogo: string, deSucursal: string) =>
+  `Recodificación de ${cveLogo.trim()} de sucursal ${norm(deSucursal)}`;
+
+/* ── VEREDICTO COMPLETO (recodificacion.md §b, B1-B9) ─────────────────────── */
+
+/** Lo que devuelve el bridge (`/api/v1/logotipos/:clave/recodificacion`). */
+export type FichaDelLogotipo = {
+  cveLogo: string;
+  cveSucursal: string;
+  estatus: string;
+  impreso: boolean;
+  fechaOriginal: string | null;
+  tieneImagen: boolean;
+  enListaNegra: boolean;
+  recodificadoAqui: string | null;
+};
+
+export type Evaluacion = {
+  tipo: "misma-sucursal" | "recodificacion" | "ya-recodificado-aqui" | "bloqueado";
+  motivo: string;
+  /** true 2017+, false anterior (pasa por Diseño), null no se sabe / no aplica. */
+  autorizaAlInstante: boolean | null;
+  cargo: { articulo: "LG012A" | "LG013A"; precio: number } | null;
+  /** Clave que usará el pedido (la existente si ya se recodificó aquí). */
+  claveAUsar: string;
+  /** Sucursal dueña del original (vacía = no se sabe). */
+  deSucursal: string;
+};
+
+/** `precio(impreso)` = `cargoDigitalizacion(lista, impreso)` de `src/lib/precios.ts`. */
+export function evaluarRecodificacion(
+  ficha: FichaDelLogotipo,
+  sucursalQuePide: string,
+  precio: (impreso: boolean) => number,
+): Evaluacion {
+  const dueña = norm(ficha.cveSucursal);
+  const pide = norm(sucursalQuePide);
+  const est = norm(ficha.estatus);
+  const clave = ficha.cveLogo.trim();
+  const bloqueo = (motivo: string): Evaluacion => ({
+    tipo: "bloqueado",
+    motivo,
+    autorizaAlInstante: null,
+    cargo: null,
+    claveAUsar: clave,
+    deSucursal: dueña,
+  });
+  // B2 · AccionesLogotipos.cs:2474-2478 (cualquier sucursal)
+  if (est === "CANCELADO")
+    return bloqueo("No es posible recodificar el logotipo, tiene estatus de Cancelado.");
+  if (!dueña || dueña === pide) {
+    // B4 · AccionesLogotipos.cs:2486-2490
+    if (dueña && !ficha.tieneImagen)
+      return bloqueo("No es posible usar el logotipo: es de esta sucursal y no tiene imagen.");
+    return {
+      tipo: "misma-sucursal",
+      motivo: dueña ? "El logotipo es de esta sucursal." : "No se sabe de qué sucursal es.",
+      autorizaAlInstante: null,
+      cargo: null,
+      claveAUsar: clave,
+      deSucursal: dueña,
+    };
+  }
+  // B3 · AccionesLogotipos.cs:2480-2484
+  if (est === "SOLICITADO")
+    return bloqueo(
+      `No es posible recodificar el logotipo: es de la sucursal ${dueña} y sigue Solicitado (Diseño no lo ha terminado).`,
+    );
+  // B5/B6 · SP vivo :120-121 — el NT sale con clave vacía en silencio; aquí se dice.
+  if (ficha.enListaNegra)
+    return bloqueo(
+      `No es posible recodificar el logotipo: ${clave} está en la lista de logotipos que no se recodifican (LogosNoRecod).`,
+    );
+  // G8 · mejora propuesta (no regla del ERP): reusar la recodificación existente.
+  if (ficha.recodificadoAqui)
+    return {
+      tipo: "ya-recodificado-aqui",
+      motivo: `Esta sucursal ya tiene la recodificación ${ficha.recodificadoAqui} de ${clave}: se usa esa clave y no se cobra otra vez.`,
+      autorizaAlInstante: null,
+      cargo: null,
+      claveAUsar: ficha.recodificadoAqui,
+      deSucursal: dueña,
+    };
+  // B8 · SP vivo :151-178
+  const año = ficha.fechaOriginal ? Number(ficha.fechaOriginal.slice(0, 4)) : NaN;
+  return {
+    tipo: "recodificacion",
+    motivo: `Este logotipo es de la sucursal ${dueña}. Se tomará como RECODIFICACIÓN y se cobrará la digitalización.`,
+    autorizaAlInstante: Number.isFinite(año) ? año >= 2017 : null,
+    cargo: { articulo: ficha.impreso ? "LG013A" : "LG012A", precio: precio(ficha.impreso) },
+    claveAUsar: clave,
+    deSucursal: dueña,
+  };
+}
 
 /** La solicitud que viaja al NT ANTES del pedido: un `Spu_SolLogGeneraRecodificacion`
  *  por logotipo, con los parámetros reales del SP (`v2`, líneas 1-13). La clave
@@ -159,7 +276,7 @@ export function solicitudDeRecodificacion(
   r: Recodificar,
   extra: { observacion?: string; art?: string; cveTipoTela?: string; tieneImagen?: boolean } = {},
 ): Record<string, Campo<unknown>> {
-  const obs = (extra.observacion ?? "").trim();
+  const obs = (extra.observacion ?? r.observacion ?? "").trim();
   return {
     cve_logo: conValor(r.cveLogo.trim()),
     Sucursal: conValor(SUCURSAL_DEL_ENVIO),
@@ -180,7 +297,24 @@ export function solicitudDeRecodificacion(
           "Observación obligatoria en recodificación (AccionesLogotipos.cs:1793-1798).",
           `Recodificación de ${r.cveLogo.trim()} (${norm(r.deSucursal)}) desde la plataforma`,
         ),
+    celular: conValor(0),
+    correo: conValor(""),
     opcionTamano: pendiente("OpcionTamano del original: no viaja en el índice de logotipos."),
-    cargo: pendiente(MOTIVO_CARGO_RECODIFICACION),
+    colorRibete: conValor(""),
+    idTipoVinil: conValor(0),
+    xmlPosiciones: pendiente(
+      "@xmlPosiciones (XML, sin default): aún no se arma para la recodificación.",
+    ),
+    xmlContorno: pendiente(
+      "@xmlContorno (XML, sin default): aún no se arma para la recodificación.",
+    ),
+    cargo: conValor({
+      articulo: r.impreso ? "LG013A" : "LG012A",
+      motivo: MOTIVO_CARGO_RECODIFICACION,
+    }),
+    autorizaAlInstante: conValor(r.autorizaAlInstante ?? null),
+    escritura: pendiente(
+      "Sin camino de escritura al NT: la solicitud viaja sólo en el JSON del plan.",
+    ),
   };
 }

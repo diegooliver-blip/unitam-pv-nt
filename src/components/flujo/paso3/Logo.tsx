@@ -51,6 +51,7 @@ import { clavePosicion } from "@/lib/ajuste-logo";
 import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 import type { ArteVectorial, DecisionDeFondo } from "@/lib/arte-vectorial";
 import type { ArteAjustado } from "@/lib/calculo";
+import type { Recodificar } from "@/lib/erp/recodificacion";
 import type { ArteHD } from "@/lib/logo-hd";
 import { useNivelAtras } from "@/lib/atras";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
@@ -158,7 +159,14 @@ export function Logo({
   talla: string;
   cliente: string;
   cmDestino: number | null;
-  onElegir: (clave: string, nombre: string, arteDelCliente: boolean, arte?: ArteAjustado) => void;
+  onElegir: (
+    clave: string,
+    nombre: string,
+    arteDelCliente: boolean,
+    arte?: ArteAjustado,
+    /** Del índice y de otra sucursal: se recodifica (Diego, 2026-10-16). */
+    recodificar?: Recodificar | null,
+  ) => void;
   /** EN QUÉ VA EL LOGOTIPO, en un renglón, hacia arriba.
    *
    * Los hilos que se leyeron y el cargo de digitalización viven en el estado de
@@ -981,8 +989,8 @@ export function Logo({
 
   /* Elegir del catálogo: `DeDondeSale` se encarga de recordar la clave en esta
    * tablet, así que aquí solo queda escribirla en la partida. */
-  function elegirCatalogo(clave: string, nombre: string) {
-    onElegir(clave, nombre, false);
+  function elegirCatalogo(clave: string, nombre: string, recodificar?: Recodificar | null) {
+    onElegir(clave, nombre, false, undefined, recodificar ?? null);
   }
 
   /* LA MISMA PUERTA QUE /logotipo Y EL CELULAR (`normalizarImagen`): HEIC,

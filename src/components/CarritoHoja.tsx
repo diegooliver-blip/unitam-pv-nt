@@ -7,6 +7,7 @@ import {
   costoBordadoDe,
   importeDe,
   piezasDe,
+  recodificacionesConPrecio,
   subtotalPrendasDe,
 } from "@/lib/calculo";
 import {
@@ -366,17 +367,14 @@ export function CarritoHoja({
                 <ContadoresEnVivo />
               </div>
               <dl className="space-y-1 text-xs">
-                {recodificacionesDelPedido(partidas).map((c) => (
+                {recodificacionesConPrecio(partidas).map((c) => (
                   <div
                     key={c.cveLogo}
                     className="flex justify-between gap-3"
                     data-testid="carrito-recodificacion"
                   >
-                    <dt className="text-muted-foreground">{textoDelCargo(c)}</dt>
-                    <dd className="font-semibold text-warning-foreground">
-                      pendiente
-                      <MarcaDemo que="Cargo de recodificación" />
-                    </dd>
+                    <dt className="text-muted-foreground">{textoDelCargo(c)} · + IVA</dt>
+                    <dd className="font-semibold tabular-nums">{formatoMXN(c.monto ?? 0)}</dd>
                   </div>
                 ))}
                 <div className="flex justify-between gap-3">
