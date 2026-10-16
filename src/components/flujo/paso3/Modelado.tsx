@@ -268,7 +268,7 @@ export function Modelado({
           titulo={visor.titulo}
           vistaInicial={visor.vista}
           onCerrar={() => setVisor(null)}
-          realista={{ luz, original, resolucion: 960 }}
+          realista={{ luz, original, resolucion: 2048 }}
         />
       )}
     </div>

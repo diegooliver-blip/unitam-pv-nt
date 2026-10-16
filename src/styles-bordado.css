@@ -1762,12 +1762,56 @@
   -webkit-user-drag: none;
   pointer-events: none;
 }
+/* `will-change` SOLO durante el gesto: quieto, el navegador vuelve a pintar a
+ * la escala nueva y el hilo se ve nítido al acercar (v50). */
 .visor-vistas__pila {
-  transition: transform 200ms var(--ease-out-expo);
-  will-change: transform;
+  transition: transform 220ms var(--ease-out-expo);
 }
 .visor-vistas__pila[data-arrastrando] {
   transition: none;
+  will-change: transform;
+}
+.visor-vistas__escena {
+  cursor: zoom-in;
+}
+.visor-vistas__escena[data-zoom] {
+  cursor: grab;
+}
+.visor-vistas__barra {
+  pointer-events: none;
+}
+.visor-vistas__grupo {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-navy) 72%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--tela-sombra-2);
+  cursor: default;
+}
+.visor-vistas__boton {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  color: #fff;
+  background: transparent;
+  transition: background-color 150ms var(--ease-out-expo);
+}
+.visor-vistas__boton:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.14);
+}
+.visor-vistas__boton:disabled {
+  opacity: 0.35;
+}
+.visor-vistas__boton:focus-visible {
+  outline: 3px solid var(--tela-azure);
+  outline-offset: 2px;
 }
 .visor-vistas__capa {
   opacity: 0;
