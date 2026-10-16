@@ -38,8 +38,8 @@ export const LADO_REDUCIDO = 2048;
 export const MENSAJE_HD_IA = MENSAJE_IA;
 export const MENSAJE_HD_RAPIDA = MENSAJE_RAPIDA;
 export { ETIQUETA_REVISAR } from "@/server/logotipos/hd-contrato";
-/** La cascada entera falló: se sigue con el recorte del pipeline, y se dice. */
-export const MENSAJE_HD_NO_DISPONIBLE = "Sin versión HD: Diseño recibe este recorte";
+import { MENSAJE_HD_NO_DISPONIBLE } from "./logo-hd-mensajes";
+export { MENSAJE_HD_NO_DISPONIBLE };
 
 export type ProveedorHD = "replicate" | "webgpu" | "wasm" | "sharp";
 export type TipoProcesamientoHD = "ia_premium" | "version_rapida_sin_ia";

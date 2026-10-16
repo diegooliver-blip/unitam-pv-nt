@@ -27,7 +27,8 @@ import type { EtapaAutomatica, IdEtapaAutomatica } from "./tipos";
 import { AsiLoHice } from "../AsiLoHice";
 import type { PasoDeLaCorrida } from "../asi-lo-hice";
 import type { OrigenDeLaFoto } from "./ProcesoDelLogotipo";
-import { MENSAJE_HD_NO_DISPONIBLE, type HdEnPantalla } from "@/lib/logo-hd";
+import type { HdEnPantalla } from "@/lib/logo-hd";
+import { MENSAJE_HD_NO_DISPONIBLE } from "@/lib/logo-hd-mensajes";
 import { TEXTO_DEL_AVISO, type AvisoDelRecuadro } from "@/lib/recorte-manual";
 import { ETIQUETA_REVISAR } from "@/server/logotipos/hd-contrato";
 
