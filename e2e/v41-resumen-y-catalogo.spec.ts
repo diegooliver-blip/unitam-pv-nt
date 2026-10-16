@@ -53,8 +53,11 @@ test("el resumen de costos queda fijo arriba a la derecha con total y contadores
 
 test("la tarjeta dice su familia y la tira de familias se desliza", async ({ page }) => {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
-  /* Con «Todas» la tarjeta dice «color · familia», sin la palabra «Familia». */
-  await expect(page.getByTestId("familia-prenda").first()).toContainText(" · ");
+  /* Con «Todas» la tarjeta dice «color · familia» (sin color, sólo la familia;
+   * «Color sin registrar» ya no se muestra, Diego 2026-10-16), sin la palabra «Familia». */
+  const familia = page.getByTestId("familia-prenda").first();
+  await expect(familia).toHaveText(/\S/);
+  await expect(familia).not.toContainText(/Familia|sin registrar/i);
 
   const tira = page.getByTestId("prendas-carretes");
   const medidas = await tira.evaluate((el) => ({ sw: el.scrollWidth, cw: el.clientWidth }));
