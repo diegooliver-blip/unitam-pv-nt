@@ -561,6 +561,24 @@ export const CENSO: readonly DatoDeNegocio[] = [
       "Género sólo en 26 de 120 tipos (el resto, del catálogo). 2 197 filas de talla vacía de la posición 4914 excluidas. Sin medida en una talla no bloquea (como el NT, ManualMedidasEditor.cs:2851-2861)",
   },
   {
+    dato: "Textos bordados: 16 letras para prenda con su alto (7–22 mm) y el ancho de cada carácter (1 474 filas); colores de hilo de pvcatcolor",
+    donde:
+      "datos-reales/derivados/erp-catalogo-letras.json · src/lib/texto-bordado.ts §7 · bridge /textos/letras, /textos/ancho-posicion, /hilos",
+    estado: "REAL",
+    fuente:
+      "spu_pvCatLetras_Lkp + Usp_ObtieneCatLetrasTam (pvcatletras, pvletrasTamanio) · Usp_ObtieneCaracteresTextosPrendas (Ancho ?? Diametro ?? 13 cm, 1 mm entre letras) · base viva 2026-10-06/16 · conocimiento/negocio/textos-bordados.md",
+    bloquea: "",
+  },
+  {
+    dato: "Cobro del texto bordado: LG006A $31.90 (1 texto) y LG007A $50.00 (textos 1 y 2) por pieza; FL DISTRIBUIDOR $0",
+    donde: "src/lib/texto-bordado.ts cobroDeTexto · PRECIO_TEXTO_FL_DISTRIBUIDOR",
+    estado: "REAL",
+    fuente:
+      "unita..IV00108 vivo 2026-10-16 (FLDISTRIBU = 0; el volcado precios.ts filtra UOMPRICE > 0 y no lo trae) · pvPedKitLog.Texto (UscEstilos.cs:259-330)",
+    bloquea:
+      "Texto 3: no hay artículo de tres textos; se cobra LG007A por 1 y 2 y el tercero queda SIN PRECIO (HUECO_TEXTO_3) hasta que Sistemas lo confirme. Sin digitalización de texto: ausencia de artículo, no confirmación. PLATINO/APROMOCION sin precio",
+  },
+  {
     dato: "Tipo de prenda y tela por SKU padre (798 SKU, 689 con tela, 120 tipos)",
     donde: "datos-reales/derivados/erp-tela-por-sku.json",
     estado: "REAL",

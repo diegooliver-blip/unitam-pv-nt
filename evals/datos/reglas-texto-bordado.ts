@@ -13,7 +13,18 @@ import {
   revisarTexto,
   SKU_TEXTO_1,
   SKU_TEXTO_2,
+  FUENTES_PARA_PRENDA,
+  FUENTE_POR_OMISION,
+  fuenteDeTexto,
+  anchoDePosicionCm,
+  revisarTextoBordado,
+  corregirInitCap,
+  cobroDeTexto,
+  codigoDeTextos,
+  armarTextosNt,
+  atributosDeCobroNt,
 } from "@/lib/texto-bordado";
+import { anchoDelErpCm } from "@/lib/erp/textos-bordados";
 import { articuloPorSku, precioDe } from "@/lib/precios";
 import { precioBordado } from "@/lib/bordado";
 import { POSICIONES_BORDADO } from "@/lib/datos-reales";
@@ -209,6 +220,231 @@ comprobar(
   "nunca se afirma que el ERP vaya a aceptar el texto",
   cabeBien.pendientes.some((m) => /lo decide el ERP/i.test(m)),
 );
+
+/* ── §7-9 · El texto bordado completo (Diego, 2026-10-16) ─────────────────
+ * Contra el snapshot erp-catalogo-letras.json y la lista oficial. */
+console.log("\nTexto completo · fuentes reales, la letra es el tamaño");
+comprobar(
+  "16 fuentes para prenda",
+  FUENTES_PARA_PRENDA.length === 16,
+  `${FUENTES_PARA_PRENDA.length}`,
+);
+comprobar(
+  "altos de la fuente: 7, 8.5, 10, 10.5, 13, 15, 22 mm",
+  [...new Set(FUENTES_PARA_PRENDA.map((f) => f.altoMm))].join(",") === "7,8.5,10,10.5,13,15,22",
+  [...new Set(FUENTES_PARA_PRENDA.map((f) => f.altoMm))].join(","),
+);
+comprobar(
+  "fuente por omisión 14 = Normal Chica 7mm",
+  fuenteDeTexto(FUENTE_POR_OMISION)?.altoMm === 7,
+);
+comprobar(
+  "ancho de posición: Ancho ?? Diámetro ?? 13",
+  anchoDePosicionCm(["CH", null, null, 8.5]) === 8.5 &&
+    anchoDePosicionCm(null) === 13 &&
+    anchoDePosicionCm(["CH", 9, 3, 8]) === 9,
+);
+
+const R = (texto: string, cveLetra: string | null = "14", cveColor: string | null = "01") => ({
+  texto,
+  cveLetra,
+  cveColor,
+});
+const POS_TEXTO = { clave: "0806CU", descripcion: "BORDAR TEXTO LADO IZQUIERDO" };
+const CTX = { sucursal: "PRUEBAS", piezasPorTalla: { CH: 2, MD: 3 } };
+const revisa = (
+  renglones: ReturnType<typeof R>[],
+  extra: Partial<typeof CTX> & Record<string, unknown> = {},
+  nombresPorPieza?: { textos: string[]; talla: string; cantidad: number }[],
+) =>
+  revisarTextoBordado(
+    { renglones, posicion: POS_TEXTO, ...(nombresPorPieza ? { nombresPorPieza } : {}) },
+    { ...CTX, ...extra },
+  );
+
+const okBase = revisa([R("JUAN PEREZ")]);
+comprobar(
+  "«JUAN PEREZ» en Normal Chica pasa",
+  okBase.ok,
+  okBase.fallos.map((f) => f.mensaje).join(" | "),
+);
+comprobar(
+  "ancho real = Σ TamanioX + 1 mm entre letras (W3)",
+  okBase.medidas[0]?.anchoCm === anchoDelErpCm("JUAN PEREZ", "14") &&
+    (okBase.medidas[0]?.anchoCm ?? 0) > 0,
+  `${okBase.medidas[0]?.anchoCm} cm`,
+);
+const cinco = revisa([R("JUAN"), R("VENTAS")]);
+comprobar(
+  "medido en cada talla de la partida contra 13 cm por omisión",
+  cinco.medidas.filter((m) => m.renglon === 1).length === 2 &&
+    cinco.medidas.every((m) => m.disponibleCm === 13),
+);
+
+const caracter = revisa([R("JUAN€")]);
+comprobar(
+  "carácter inexistente en la fuente bloquea (C1) y lo nombra",
+  caracter.fallos.some((f) => f.regla === "C1" && f.mensaje.includes("«€»")),
+  caracter.fallos[0]?.mensaje,
+);
+comprobar("y no se mide (C1 corre antes que W3)", caracter.medidas.length === 0);
+
+const nombreLargo = "MARIA GUADALUPE HERNANDEZ";
+const ancho = revisa([R(nombreLargo)], { anchoPorTallaCm: { CH: 8.5, MD: 8.5 } });
+const w3 = ancho.fallos.find((f) => f.regla === "W3");
+comprobar(
+  "ancho que no cabe bloquea (W3) con el dato exacto",
+  !!w3 && /mide \d+\.\d cm; en .* caben 8\.5 cm con Normal Chica 7mm/.test(w3.mensaje),
+  w3?.mensaje,
+);
+
+const cursiva = revisa([R("JUAN PEREZ", "15")]);
+const m1 = cursiva.fallos.find((f) => f.regla === "M1");
+comprobar("cursiva con mayúsculas de más bloquea (M1)", !!m1, m1?.mensaje);
+comprobar("y ofrece la corrección «Juan Perez»", m1?.correccion === "Juan Perez", m1?.correccion);
+comprobar(
+  "corregido, pasa",
+  revisa([R(corregirInitCap("JUAN PEREZ"), "15")]).fallos.every((f) => f.regla !== "M1"),
+);
+comprobar(
+  "Normal Chica no aplica InitCap",
+  okBase.fallos.every((f) => f.regla !== "M1"),
+);
+
+comprobar(
+  "sin color de hilo bloquea (G2)",
+  revisa([R("JUAN", "14", null)]).fallos.some((f) => f.regla === "G2"),
+);
+comprobar(
+  "letra PIN/inactiva no se ofrece (L1)",
+  revisa([R("JUAN", "20")]).fallos.some((f) => f.regla === "L1"),
+);
+comprobar(
+  "más de 50 caracteres bloquea",
+  revisa([R("A".repeat(51))]).fallos.some((f) => f.regla === "L50"),
+);
+comprobar(
+  "posición de logotipo rechaza el texto (P1)",
+  !revisarTextoBordado(
+    { renglones: [R("JUAN")], posicion: { clave: "0803O6", descripcion: "LOGO PECHO IZQUIERDO" } },
+    CTX,
+  ).ok,
+);
+comprobar(
+  "texto 2 sin su cobro bloquea (V1)",
+  revisa([R("JUAN"), R("VENTAS")], { codigoCobrado: "1" }).fallos.some(
+    (f) => f.regla === "V1" && f.renglon === 2,
+  ),
+);
+const matriz = revisa([R("JUAN€", "15", null)], { sucursal: "MATRIZ" });
+comprobar(
+  "MATRIZ se salta las validaciones (V2) y avisa",
+  matriz.ok && matriz.matriz && matriz.avisos.length === 1,
+);
+
+console.log("\nNombres por pieza");
+const cuadra = revisa([R("JUAN"), R("VENTAS")], {}, [
+  { textos: ["Ana"], talla: "CH", cantidad: 2 },
+  { textos: ["Luis", "Caja"], talla: "MD", cantidad: 3 },
+]);
+comprobar(
+  "lista que cuadra con 2 CH + 3 MD pasa",
+  cuadra.ok,
+  cuadra.fallos.map((f) => f.mensaje).join(" | "),
+);
+const noCuadra = revisa([R("JUAN")], {}, [{ textos: ["Ana"], talla: "CH", cantidad: 1 }]);
+comprobar(
+  "faltan nombres: dice cuántos por talla",
+  noCuadra.fallos.some((f) => f.regla === "N" && f.talla === "CH" && /Faltan 1/.test(f.mensaje)) &&
+    noCuadra.fallos.some((f) => f.regla === "N" && f.talla === "MD"),
+);
+comprobar(
+  "talla que la partida no lleva",
+  revisa([R("JUAN")], {}, [{ textos: ["Ana"], talla: "XL", cantidad: 5 }]).fallos.some(
+    (f) => f.talla === "XL",
+  ),
+);
+
+console.log("\nCobro LG006A / LG007A por pieza");
+const c1 = cobroDeTexto("1", 10, "MENUDEO");
+comprobar(
+  "1 texto = LG006A $31.90 × 10 = $319.00, código «1»",
+  c1.partidas.length === 1 &&
+    c1.partidas[0]!.sku === "LG006A" &&
+    c1.partidas[0]!.precioUnitario === 31.9 &&
+    c1.partidas[0]!.importe === 319 &&
+    c1.partidas[0]!.codigoTexto === "1",
+);
+const c2 = cobroDeTexto("12", 4, "DISTRIBUIDOR");
+comprobar(
+  "2 textos = LG007A $50.00, código «12»",
+  c2.partidas.length === 1 &&
+    c2.partidas[0]!.sku === "LG007A" &&
+    c2.partidas[0]!.importe === 200 &&
+    c2.partidas[0]!.codigoTexto === "12",
+);
+const c3 = cobroDeTexto("123", 4, "MENUDEO");
+comprobar(
+  "3 textos = LG007A + texto 3 SIN PRECIO declarado (hueco)",
+  c3.partidas.length === 2 &&
+    c3.partidas[1]!.precioUnitario === null &&
+    c3.huecos.length === 1 &&
+    c3.partidas[0]!.codigoTexto === "123",
+);
+comprobar(
+  "FL DISTRIBUIDOR = $0 (IV00108 FLDISTRIBU)",
+  cobroDeTexto("1", 3, "FL DISTRIBUIDOR").partidas[0]!.precioUnitario === 0 &&
+    cobroDeTexto("12", 3, "FL DISTRIBUIDOR").partidas[0]!.importe === 0,
+);
+comprobar(
+  "PLATINO sin precio (null), no cero",
+  cobroDeTexto("1", 3, "PLATINO").partidas[0]!.precioUnitario === null,
+);
+comprobar(
+  "sin digitalización de texto, declarado como ausencia",
+  c1.digitalizacion === null && /ausencia/.test(c1.motivoSinDigitalizacion),
+);
+comprobar(
+  "código de textos según renglones",
+  codigoDeTextos({ renglones: [R("A")], posicion: POS_TEXTO }) === "1" &&
+    codigoDeTextos({ renglones: [R("A"), R("B")], posicion: POS_TEXTO }) === "12" &&
+    codigoDeTextos({ renglones: [R("A"), R(""), R("C")], posicion: POS_TEXTO }) === "123",
+);
+
+console.log("\nEnvío al NT");
+const env = armarTextosNt([
+  {
+    pos: 1,
+    skuPorTalla: { CH: "CACSML0A2414CCH", MD: "CACSML0A2414CMD" },
+    piezasPorTalla: { CH: 2, MD: 3 },
+    texto: {
+      renglones: [R("JUAN"), R("VENTAS")],
+      posicion: POS_TEXTO,
+      nombresPorPieza: [
+        { textos: ["Ana"], talla: "CH", cantidad: 2 },
+        { textos: ["Luis", "Caja"], talla: "MD", cantidad: 3 },
+      ],
+    },
+  },
+]);
+comprobar(
+  "pNombres: un consecutivo por nombre",
+  (env.pNombres?.match(/<Nombre /g) ?? []).length === 2 &&
+    /Consecutivo="2" Nombre="Luis" Departamento="Caja" ColorN="01" LetraN="14"/.test(
+      env.pNombres ?? "",
+    ),
+  env.pNombres ?? "",
+);
+comprobar(
+  "pNombresPartidas: una fila por pieza (5)",
+  (env.pNombresPartidas?.match(/<Item /g) ?? []).length === 5 && env.faltas.length === 0,
+);
+comprobar(
+  "pLogotipos lleva Clave y Texto",
+  JSON.stringify(atributosDeCobroNt(c2.partidas[0]!)) ===
+    JSON.stringify({ Clave: "LG007A", Tamanio: "LG007A", Texto: "12" }),
+);
+comprobar("texto 3 sin artículo no viaja", atributosDeCobroNt(c3.partidas[1]!) === null);
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
 process.exit(fallas === 0 ? 0 : 1);

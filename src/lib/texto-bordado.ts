@@ -10,6 +10,16 @@ import {
 } from "@/lib/posicion-talla";
 import { articuloPorSku, precioDe, type Lista } from "@/lib/precios";
 import { POSICIONES_BORDADO } from "@/lib/datos-reales";
+import {
+  ANCHO_POR_OMISION_CM,
+  LARGO_MAX_TEXTO,
+  LETRAS_PARA_TEXTO,
+  anchoDelErpCm,
+  caracteresNoValidos,
+  initCapRechaza,
+  mensajeTextoLargo,
+  soloAdmiteInicial,
+} from "@/lib/erp/textos-bordados";
 
 /* EL TEXTO BORDADO, CON LAS REGLAS DEL ERP.
  *
@@ -149,19 +159,10 @@ export function renglonesSobrantes(texto: string): number {
  *  para que quien trabaje con texto lo encuentre donde lo busca. */
 export { ALTO_LETRA_DEFAULT } from "@/lib/bordado";
 
-/** Los altos que se ofrecen de un toque. Pasos de captura, no del catálogo:
- *  entre ellos y fuera de ellos se puede escribir cualquier medida. */
-export const ALTOS_DE_LETRA: readonly number[] = [0.8, 1, 1.2, 1.5, 2, 2.5];
-
-/** Los extremos del CONTROL, para que no se teclee un 40 por un 4.0.
- *
- *  NO son un límite técnico de la máquina. El alto mínimo con el que un
- *  bordado sigue siendo legible es un dato que UNITAM no tiene escrito en
- *  ninguna parte —no está en `datos-reales/`, ni en `conocimiento/`, ni en
- *  `docs/`—, y la cifra que circula en la industria no es de aquí. Queda
- *  declarado en vez de puesto como si fuera regla. */
-export const ALTO_LETRA_MIN = 0.4;
-export const ALTO_LETRA_MAX = 10;
+/* El alto libre (ALTOS_DE_LETRA, ALTO_LETRA_MIN 0.4 / ALTO_LETRA_MAX 10 cm)
+ * se QUITÓ el 2026-10-16 por orden de Diego: el alto sale de la fuente del
+ * ERP (`FUENTES_PARA_PRENDA`, §7). `altoLetraCm` sigue en el modelo viejo
+ * sólo para escalar el dibujo de la vista previa. */
 
 export const MOTIVO_SIN_ALTO_MINIMO =
   "UNITAM no tiene escrito un alto mínimo de letra. Si el texto va muy chico, confírmalo con Bordados antes de cerrar.";
@@ -401,3 +402,501 @@ export const ALTURA_DE_MAYUSCULA = 0.72;
 /** El `font-size`, en las mismas unidades del `viewBox`, con el que una letra
  *  mide `altoLetraCm` de alto de verdad. */
 export const fontSizeParaAlto = (altoLetraCm: number): number => altoLetraCm / ALTURA_DE_MAYUSCULA;
+
+/* ════════════════════════════════════════════════════════════════════════
+ * 7. EL TEXTO BORDADO COMPLETO (Diego, 2026-10-16) — API PARA LA PANTALLA
+ * ════════════════════════════════════════════════════════════════════════
+ *
+ * Fuente: `conocimiento/negocio/textos-bordados.md` (reglas T, L, V, C, W, M,
+ * G, N, $ y D; cada una con su archivo:línea de NT-ventas o el SP vivo).
+ * Decisiones de Diego del 2026-10-16:
+ *   (1) La letra se elige entre las FUENTES REALES del ERP para prenda (16) y
+ *       el alto SALE DE LA FUENTE (7, 8.5, 10, 10.5, 13, 15, 22 mm). Ya no
+ *       hay alto libre: `altoLetraCm` del modelo viejo sólo dibuja.
+ *   (2) Sí hay NOMBRE POR PIEZA (pvPedNomMod del NT).
+ *
+ * API (todo puro, sin red; el catálogo es el snapshot
+ * `datos-reales/derivados/erp-catalogo-letras.json`; el bridge lo sirve vivo
+ * en `/textos/letras` y el ancho de posición en `/textos/ancho-posicion`;
+ * los colores, en `/hilos` — `clave` = cve_color):
+ *
+ *   FUENTES_PARA_PRENDA: FuenteDeTexto[]               las 16 letras, con altoMm
+ *   FUENTE_POR_OMISION = "14"                           Normal Chica 7mm
+ *   fuenteDeTexto(cve): FuenteDeTexto | null
+ *   anchoDePosicionCm(fila?): number                    W3: Ancho ?? Diametro ?? 13
+ *   corregirInitCap(texto): string                      M1: «Corregir» de un toque
+ *   codigoDeTextos(t): CodigoTextos                     "1" | "12" | "123" | ""
+ *   revisarTextoBordado(t, ctx): RevisionTextoBordado   todas las validaciones
+ *   cobroDeTexto(codigo, piezas, lista): CobroDeTexto   LG006A / LG007A
+ *   armarTextosNt(partidas): { pNombres, pNombresPartidas, faltas }
+ *   atributosDeCobroNt(partida): { Clave, Tamanio, Texto } para pLogotipos
+ */
+
+/** Una fuente del ERP que sirve para bordar texto en prenda. */
+export type FuenteDeTexto = {
+  cve: string;
+  nombre: string;
+  /** Alto de la letra en mm, leído del nombre del ERP (L2: la letra ES el tamaño). */
+  altoMm: number;
+  /** pvcatletras.longitud: aviso en rojo del ERP, no bloqueo (G1). */
+  longitud: number;
+  /** M1: cursiva, especial y script sólo aceptan mayúscula inicial por palabra. */
+  soloInicialMayuscula: boolean;
+};
+
+const altoDelNombre = (nombre: string): number | null => {
+  const m = /(\d+(?:\.\d+)?)\s*mm/i.exec(nombre);
+  return m ? Number(m[1]) : null;
+};
+
+/** L1 + L3: activas (`status='S'`) y con caracteres en pvletrasTamanio. */
+export const FUENTES_PARA_PRENDA: readonly FuenteDeTexto[] = LETRAS_PARA_TEXTO.flatMap((l) => {
+  const altoMm = altoDelNombre(l.nombre);
+  return altoMm == null
+    ? []
+    : [
+        {
+          cve: l.cve,
+          nombre: l.nombre,
+          altoMm,
+          longitud: l.longitud,
+          soloInicialMayuscula: soloAdmiteInicial(l.cve),
+        },
+      ];
+}).sort((a, b) => a.altoMm - b.altoMm || a.cve.localeCompare(b.cve));
+
+/** La más usada del ERP (519 937 renglones de pvpednombre). */
+export const FUENTE_POR_OMISION = "14";
+
+export const fuenteDeTexto = (cve: string | null | undefined): FuenteDeTexto | null =>
+  FUENTES_PARA_PRENDA.find((f) => f.cve === (cve ?? "").trim()) ?? null;
+
+/** W3 (Usp_ObtieneCaracteresTextosPrendas): ancho de la posición en la talla;
+ *  si no hay, el diámetro; si tampoco, 13 cm. `fila` = [talla, ancho, alto, diámetro]. */
+export function anchoDePosicionCm(
+  fila?: readonly [string, number | null, number | null, number | null] | null,
+): number {
+  return fila?.[1] ?? fila?.[3] ?? ANCHO_POR_OMISION_CM;
+}
+
+/** M3/M1: «Capitalizar» del ERP — inicial mayúscula en cada palabra, lo demás
+ *  en minúscula. Es la corrección que se ofrece cuando InitCap rechaza. */
+export const corregirInitCap = (texto: string): string =>
+  texto
+    .toLowerCase()
+    .replace(/(^|[^\p{L}\p{N}])(\p{L})/gu, (_m, sep: string, c: string) => sep + c.toUpperCase());
+
+/** Un renglón: hasta 50 caracteres, con su fuente y su color de hilo (T1/T2). */
+export type RenglonBordado = {
+  texto: string;
+  /** cve_letra de pvcatletras (una de FUENTES_PARA_PRENDA). */
+  cveLetra: string | null;
+  /** cve_color de pvcatcolor (bridge `/hilos`, campo `clave`). */
+  cveColor: string | null;
+};
+
+/** Un nombre de la lista por pieza (N1/N4): sus textos heredan fuente y color
+ *  del renglón correspondiente del texto base, como al pegar la lista en el NT. */
+export type NombreDePieza = {
+  /** Texto por renglón: [nombre, departamento?, texto3?]. */
+  textos: string[];
+  talla: string;
+  /** Cuántas piezas de esa talla llevan este nombre. */
+  cantidad: number;
+};
+
+export type TextoBordadoPartida = {
+  /** Renglón 1 = Nombre, 2 = Departamento, 3 = Texto3. Hasta 3. */
+  renglones: RenglonBordado[];
+  posicion: {
+    /** linea(2)+sublinea(2)+clave(2), p. ej. "0806CU". */
+    clave: string;
+    descripcion: string;
+  };
+  /** Opcional: un nombre distinto por pieza. Debe cuadrar con las piezas. */
+  nombresPorPieza?: NombreDePieza[];
+};
+
+export type ContextoDelTexto = {
+  /** Clave de sucursal del ERP; "MATRIZ" se salta las validaciones (V2). */
+  sucursal: string;
+  /** Piezas de la partida por talla (lo que se va a bordar). */
+  piezasPorTalla: Record<string, number>;
+  /** Ancho de la posición por talla (cm, `anchoDePosicionCm`). Sin dato ⇒ 13 cm (W3). */
+  anchoPorTallaCm?: Record<string, number | null | undefined>;
+  /** Código de textos ya cobrado en la partida (pvPedKitLog.Texto). Sin él,
+   *  se cobra lo que pidan los renglones (el cobro se deriva y V1 se cumple). */
+  codigoCobrado?: string | null;
+};
+
+export type ReglaDelTexto = "V1" | "P1" | "L50" | "G2" | "L1" | "C1" | "M1" | "W3" | "N";
+
+export type FalloDelTexto = {
+  regla: ReglaDelTexto;
+  renglon?: 1 | 2 | 3;
+  talla?: string;
+  mensaje: string;
+  /** Texto corregido que la pantalla puede aplicar de un toque (M1). */
+  correccion?: string;
+};
+
+export type MedidaDeRenglon = {
+  renglon: 1 | 2 | 3;
+  texto: string;
+  talla: string | null;
+  anchoCm: number | null;
+  disponibleCm: number;
+  fuente: string;
+  altoMm: number;
+};
+
+export type CodigoTextos = "1" | "12" | "123" | "";
+
+export type RevisionTextoBordado = {
+  ok: boolean;
+  /** MATRIZ: el ERP no valida (V2); `fallos` queda vacío y se avisa. */
+  matriz: boolean;
+  fallos: FalloDelTexto[];
+  avisos: string[];
+  medidas: MedidaDeRenglon[];
+  codigo: CodigoTextos;
+};
+
+const NUM: readonly (1 | 2 | 3)[] = [1, 2, 3];
+
+/** Qué renglones lleva el texto (con nombres por pieza cuenta cualquiera de la
+ *  lista). Un texto 3 sin texto 2 cobra «123»: los artículos son acumulativos. */
+export function codigoDeTextos(t: TextoBordadoPartida): CodigoTextos {
+  const usa = (i: number) =>
+    (t.renglones[i]?.texto.trim() ?? "") !== "" ||
+    (t.nombresPorPieza ?? []).some((n) => (n.textos[i] ?? "").trim() !== "");
+  if (!usa(0)) return "";
+  if (usa(2)) return "123";
+  return usa(1) ? "12" : "1";
+}
+
+/** Los textos efectivos (texto + fuente + color) de cada nombre: la lista por
+ *  pieza, o el texto base para todas las piezas. */
+function nombresEfectivos(
+  t: TextoBordadoPartida,
+  piezasPorTalla: Record<string, number>,
+): { talla: string | null; cantidad: number; renglones: RenglonBordado[] }[] {
+  const base = (i: number): RenglonBordado =>
+    t.renglones[i] ?? { texto: "", cveLetra: null, cveColor: null };
+  if (t.nombresPorPieza && t.nombresPorPieza.length > 0)
+    return t.nombresPorPieza.map((n) => ({
+      talla: n.talla,
+      cantidad: n.cantidad,
+      renglones: NUM.map((_, i) => ({ ...base(i), texto: n.textos[i] ?? "" })),
+    }));
+  const total = Object.values(piezasPorTalla).reduce((s, n) => s + n, 0);
+  return [{ talla: null, cantidad: total, renglones: NUM.map((_, i) => base(i)) }];
+}
+
+/** TODAS las validaciones del ERP, en su orden (V2 → V1 → P1 → N3 → 50 → G2 →
+ *  L1 → C1 → M1 → W3). Los fallos bloquean; los avisos (G1) no. */
+export function revisarTextoBordado(
+  t: TextoBordadoPartida,
+  ctx: ContextoDelTexto,
+): RevisionTextoBordado {
+  const fallos: FalloDelTexto[] = [];
+  const avisos: string[] = [];
+  const medidas: MedidaDeRenglon[] = [];
+  const codigo = codigoDeTextos(t);
+  const matriz = ctx.sucursal.trim().toUpperCase() === "MATRIZ";
+  if (matriz) {
+    avisos.push(
+      "Sucursal MATRIZ: el NT no valida los textos (UscGridPedidosAdv.cs:789-792); revísalos a ojo.",
+    );
+    return { ok: true, matriz, fallos, avisos, medidas, codigo };
+  }
+  const vistos = new Set<string>();
+  const agrega = (f: FalloDelTexto) => {
+    const k = `${f.regla}|${f.renglon}|${f.talla}|${f.mensaje}`;
+    if (!vistos.has(k)) {
+      vistos.add(k);
+      fallos.push(f);
+    }
+  };
+  if (t.renglones.length > MAX_RENGLONES_TEXTO)
+    agrega({
+      regla: "L50",
+      mensaje: `Van ${t.renglones.length} renglones y el NT guarda ${MAX_RENGLONES_TEXTO} (nombre, departamento y texto 3).`,
+    });
+  if (codigo === "")
+    agrega({ regla: "V1", renglon: 1, mensaje: "Falta escribir el texto 1 (el nombre)." });
+
+  /* V1: no se captura el texto N sin su cobro. */
+  const cobrado = ctx.codigoCobrado ?? codigo;
+  for (const n of NUM)
+    if (codigo.includes(String(n)) && !cobrado.includes(String(n)))
+      agrega({
+        regla: "V1",
+        renglon: n,
+        mensaje: `Primero debes hacer el cobro para el texto ${n} (la partida cobra «${cobrado || "ningún texto"}»).`,
+      });
+
+  /* P1: sólo posiciones de TEXTO. */
+  if (!/TEXTO/i.test(t.posicion.descripcion))
+    agrega({
+      regla: "P1",
+      mensaje: `La posición ${t.posicion.clave} «${t.posicion.descripcion}» es de logotipo; el texto va en una posición que diga «TEXTO».`,
+    });
+
+  /* N3: la lista por pieza tiene que cuadrar con las piezas de cada talla. */
+  if (t.nombresPorPieza && t.nombresPorPieza.length > 0) {
+    const tallas = new Set([
+      ...Object.keys(ctx.piezasPorTalla),
+      ...t.nombresPorPieza.map((n) => n.talla),
+    ]);
+    for (const talla of tallas) {
+      const piezas = ctx.piezasPorTalla[talla] ?? 0;
+      const asignadas = t.nombresPorPieza
+        .filter((n) => n.talla === talla)
+        .reduce((s, n) => s + n.cantidad, 0);
+      if (asignadas !== piezas)
+        agrega({
+          regla: "N",
+          talla,
+          mensaje:
+            piezas === 0
+              ? `Hay ${asignadas} nombre(s) en talla ${talla}, pero la partida no lleva piezas de esa talla.`
+              : `Talla ${talla}: ${piezas} pieza(s) y ${asignadas} con nombre. ${asignadas < piezas ? `Faltan ${piezas - asignadas}.` : `Sobran ${asignadas - piezas}.`}`,
+        });
+    }
+    for (const n of t.nombresPorPieza)
+      if (!(n.cantidad > 0) || !Number.isInteger(n.cantidad))
+        agrega({
+          regla: "N",
+          talla: n.talla,
+          mensaje: `«${n.textos[0] ?? ""}» en talla ${n.talla}: la cantidad tiene que ser un entero mayor que cero.`,
+        });
+  }
+
+  for (const nom of nombresEfectivos(t, ctx.piezasPorTalla)) {
+    nom.renglones.forEach((r, i) => {
+      const renglon = NUM[i]!;
+      const texto = r.texto.trim();
+      if (texto === "") return;
+      if (texto.length > LARGO_MAX_TEXTO)
+        agrega({ regla: "L50", renglon, mensaje: mensajeTextoLargo(renglon, texto.length) });
+      if (!r.cveLetra || !r.cveColor)
+        agrega({
+          regla: "G2",
+          renglon,
+          mensaje: `Renglón ${renglon}: falta ${!r.cveLetra ? "la letra" : "el color de hilo"} (el NT no deja guardar un texto sin letra o sin color).`,
+        });
+      if (!r.cveLetra) return;
+      const fuente = fuenteDeTexto(r.cveLetra);
+      if (!fuente) {
+        agrega({
+          regla: "L1",
+          renglon,
+          mensaje: `Renglón ${renglon}: la letra ${r.cveLetra} no es de las ${FUENTES_PARA_PRENDA.length} que el ERP borda en prenda.`,
+        });
+        return;
+      }
+      const malos = caracteresNoValidos(texto, fuente.cve);
+      if (malos.length > 0) {
+        agrega({
+          regla: "C1",
+          renglon,
+          mensaje: `Renglón ${renglon} «${texto}»: ${malos.map((c) => `«${c}»`).join(", ")} no existe${malos.length > 1 ? "n" : ""} en la letra ${fuente.nombre}.`,
+        });
+        return; /* el ERP no llega a medir: C1 corre antes que W3. */
+      }
+      if (fuente.soloInicialMayuscula && initCapRechaza(texto))
+        agrega({
+          regla: "M1",
+          renglon,
+          mensaje: `Renglón ${renglon} «${texto}»: la letra ${fuente.nombre} sólo admite mayúscula en la inicial de cada palabra.`,
+          correccion: corregirInitCap(texto),
+        });
+      if (texto.length > fuente.longitud)
+        avisos.push(
+          `Renglón ${renglon} «${texto}»: ${texto.length} caracteres; ${fuente.nombre} admite ${fuente.longitud} (el ERP lo marca en rojo, no bloquea).`,
+        );
+      const anchoCm = anchoDelErpCm(texto, fuente.cve);
+      const tallas: (string | null)[] =
+        nom.talla != null ? [nom.talla] : Object.keys(ctx.piezasPorTalla);
+      for (const talla of tallas.length > 0 ? tallas : [null]) {
+        const disponibleCm =
+          (talla != null ? ctx.anchoPorTallaCm?.[talla] : null) ?? ANCHO_POR_OMISION_CM;
+        medidas.push({
+          renglon,
+          texto,
+          talla,
+          anchoCm,
+          disponibleCm,
+          fuente: fuente.nombre,
+          altoMm: fuente.altoMm,
+        });
+        if (anchoCm != null && anchoCm > disponibleCm)
+          agrega({
+            regla: "W3",
+            renglon,
+            ...(talla != null ? { talla } : {}),
+            mensaje: `Renglón ${renglon} «${texto}»: mide ${anchoCm.toFixed(1)} cm; en ${t.posicion.descripcion.toLowerCase()}${talla ? ` (talla ${talla})` : ""} caben ${disponibleCm.toFixed(1)} cm con ${fuente.nombre}.`,
+          });
+      }
+    });
+  }
+  return { ok: fallos.length === 0, matriz, fallos, avisos, medidas, codigo };
+}
+
+/* ── 8. El cobro del texto completo ─────────────────────────────────────── */
+
+/** $2 (IV00108 vivo, 2026-10-16): LG006A 31.90 y LG007A 50.00 en MENUDEO,
+ *  MEDIO MAYOREO, MAYOREO y DISTRIBUIDOR; **FLDISTRIBU = 0** en los dos. El
+ *  volcado de `precios.ts` filtra UOMPRICE > 0 y por eso no trae el 0 de FL:
+ *  se declara aquí con su origen (procedencia.ts, «Texto bordado · FL $0»).
+ *  PLATINO y APROMOCION no tienen fila: sin precio (null), no cero. */
+export const PRECIO_TEXTO_FL_DISTRIBUIDOR = 0;
+
+export type PartidaDeCobroTexto = {
+  sku: string;
+  descripcion: string;
+  /** pvPedKitLog.Texto (varchar(5)): qué textos cubre este renglón de cobro. */
+  codigoTexto: string;
+  cantidad: number;
+  precioUnitario: number | null;
+  importe: number | null;
+  motivoSinPrecio: string;
+};
+
+export type CobroDeTexto = {
+  partidas: PartidaDeCobroTexto[];
+  /** D1: el texto no se digitaliza — es AUSENCIA de artículo, no confirmación. */
+  digitalizacion: null;
+  motivoSinDigitalizacion: string;
+  /** Huecos declarados que afectan este cobro (texto 3). */
+  huecos: string[];
+};
+
+export const HUECO_TEXTO_3 =
+  "Texto 3: el NT marca el código «123» en la personalización (UscEstilos.cs:259-330), pero en IV00101 no hay artículo de tres textos y no se sabe con qué se cobra el tercero. Sin precio hasta que Sistemas lo confirme.";
+
+export const MOTIVO_SIN_DIGITALIZACION_TEXTO =
+  "El texto no se digitaliza: no existe artículo de digitalización de texto en IV00101 (sólo LG012A/LG013A de logotipo). Es una ausencia, no una confirmación.";
+
+function precioDeArticuloTexto(sku: string, lista: Lista): number | null {
+  if (lista === "FL DISTRIBUIDOR") return PRECIO_TEXTO_FL_DISTRIBUIDOR;
+  const art = articuloPorSku(sku);
+  return art ? precioDe(art, "", lista) : null;
+}
+
+/** LG006A (código "1") o LG007A (código "12") × piezas, con la lista del
+ *  cliente. Con "123" se cobra LG007A por los textos 1 y 2 y el texto 3 queda
+ *  SIN PRECIO, declarado (HUECO_TEXTO_3): nunca se inventa. */
+export function cobroDeTexto(codigo: CodigoTextos, piezas: number, lista: Lista): CobroDeTexto {
+  const partidas: PartidaDeCobroTexto[] = [];
+  const huecos: string[] = [];
+  const linea = (sku: string, codigoTexto: string): PartidaDeCobroTexto => {
+    const precio = precioDeArticuloTexto(sku, lista);
+    return {
+      sku,
+      descripcion: articuloPorSku(sku)?.descripcion ?? "",
+      codigoTexto,
+      cantidad: piezas,
+      precioUnitario: precio,
+      importe: precio == null ? null : Math.round(precio * piezas * 100) / 100,
+      motivoSinPrecio:
+        precio == null ? `${sku} no tiene precio en la lista ${lista} (IV00108).` : "",
+    };
+  };
+  if (codigo === "1") partidas.push(linea(SKU_TEXTO_1, "1"));
+  if (codigo === "12" || codigo === "123") partidas.push(linea(SKU_TEXTO_2, codigo));
+  if (codigo === "123") {
+    huecos.push(HUECO_TEXTO_3);
+    partidas.push({
+      sku: "",
+      descripcion: "TEXTO 3 (artículo sin confirmar)",
+      codigoTexto: "3",
+      cantidad: piezas,
+      precioUnitario: null,
+      importe: null,
+      motivoSinPrecio: HUECO_TEXTO_3,
+    });
+  }
+  return {
+    partidas,
+    digitalizacion: null,
+    motivoSinDigitalizacion: MOTIVO_SIN_DIGITALIZACION_TEXTO,
+    huecos,
+  };
+}
+
+/* ── 9. El envío al NT (spu_Pedidos_Ins_Upd) ────────────────────────────── */
+
+const xmlEsc = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+export type PartidaConTexto = {
+  /** POS de la partida en pPartidas. */
+  pos: number;
+  /** SKU de 15 (clave 13 + talla 2) por talla. */
+  skuPorTalla: Record<string, string>;
+  piezasPorTalla: Record<string, number>;
+  texto: TextoBordadoPartida;
+};
+
+/** pNombres (T3: un <Nombre/> por consecutivo, 3 textos + 3 letras + 3
+ *  colores, orden de PedidosCRUDRepository.cs:331) y pNombresPartidas (N1-N3:
+ *  un <Item/> POR PIEZA con su consecutivo; el SP agrupa y cuenta).
+ *  Consecutivos únicos en el pedido. `faltas` ⇒ PENDIENTE honesto. */
+export function armarTextosNt(partidas: readonly PartidaConTexto[]): {
+  pNombres: string | null;
+  pNombresPartidas: string | null;
+  faltas: string[];
+} {
+  const nombres: string[] = [];
+  const items: string[] = [];
+  const faltas: string[] = [];
+  let consecutivo = 0;
+  for (const p of partidas) {
+    for (const nom of nombresEfectivos(p.texto, p.piezasPorTalla)) {
+      if (!nom.renglones.some((r) => r.texto.trim() !== "")) continue;
+      consecutivo += 1;
+      const campo = (i: number) => {
+        const r = nom.renglones[i]!;
+        const t = r.texto.trim();
+        if (t !== "" && (!r.cveLetra || !r.cveColor))
+          faltas.push(`POS ${p.pos}, texto ${consecutivo}, renglón ${i + 1}: sin letra o color`);
+        return t === "" ? { t: "", c: "", l: "" } : { t, c: r.cveColor ?? "", l: r.cveLetra ?? "" };
+      };
+      const [n, d, t3] = [campo(0), campo(1), campo(2)];
+      nombres.push(
+        `<Nombre Consecutivo="${consecutivo}" Nombre="${xmlEsc(n.t)}" Departamento="${xmlEsc(d.t)}" ColorN="${n.c}" LetraN="${n.l}" ColorD="${d.c}" LetraD="${d.l}" Texto3="${xmlEsc(t3.t)}" ColorT3="${t3.c}" LetraT3="${t3.l}" />`,
+      );
+      /* Una fila por pieza: sin lista por pieza, todas las piezas de todas
+       * las tallas llevan este mismo consecutivo. */
+      const reparto: [string, number][] =
+        nom.talla != null ? [[nom.talla, nom.cantidad]] : Object.entries(p.piezasPorTalla);
+      for (const [talla, cant] of reparto) {
+        const sku = p.skuPorTalla[talla];
+        if (!sku || sku.length !== 15) {
+          faltas.push(`POS ${p.pos}: sin SKU de 15 para la talla ${talla}`);
+          continue;
+        }
+        for (let k = 0; k < cant; k++)
+          items.push(
+            `<Item POS="${p.pos}" Consecutivo="${consecutivo}" SKU="${xmlEsc(sku)}" MC="N" />`,
+          );
+      }
+    }
+  }
+  return {
+    pNombres: nombres.length > 0 ? `<Nombres>${nombres.join("")}</Nombres>` : null,
+    pNombresPartidas:
+      items.length > 0 ? `<NombresPartidas>${items.join("")}</NombresPartidas>` : null,
+    faltas,
+  };
+}
+
+/** Los atributos propios del texto en el <Item/> de pLogotipos ($1/$3):
+ *  Clave = Tamanio = el artículo (LG006A/LG007A) y `Texto` = el código. El
+ *  texto 3 sin artículo (hueco) no viaja. */
+export function atributosDeCobroNt(cobro: PartidaDeCobroTexto): Record<string, string> | null {
+  if (!cobro.sku) return null;
+  return { Clave: cobro.sku, Tamanio: cobro.sku, Texto: cobro.codigoTexto };
+}

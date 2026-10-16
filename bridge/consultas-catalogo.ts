@@ -23,6 +23,9 @@ import { ErrorDeApi, type Peticion, type Ruta } from "./rutas";
  *  - /existencias/:sku13       ← Spu_ExistenciaxSuc (resultado 1)
  *  - /sucursales               ← spu_pvCatSucursal_Lkp SIN su columna de contraseña
  *  - /hilos                    ← pvcatcolor activo = 1, orden por nombre (AccionesLogotipos.cs:851-853)
+ *  - /textos/letras            ← spu_pvCatLetras_Lkp (status='S') + Usp_ObtieneCatLetrasTam (pvletrasTamanio)
+ *  - /textos/ancho-posicion?sku10&posicion&talla
+ *                              ← el subSELECT de Usp_ObtieneCaracteresTextosPrendas (Ancho ?? Diametro ?? 13)
  * Los #temp de los SP (#ValidaExi = sucursal en conteo físico, #SolTra =
  * traspasos A/E1, #Plan = fncPlaneado) se vuelven EXISTS / subconsulta / OUTER APPLY.
  */
@@ -125,6 +128,21 @@ FROM pvCatSucursal ORDER BY sucursal`;
 export const SQL_HILOS = `SELECT TOP 2000 RTRIM(cve_color) AS clave, RTRIM(color) AS nombre, RTRIM(rgb) AS rgb
 FROM pvcatcolor WHERE activo = 1 ORDER BY color`;
 
+/* TEXTOS BORDADOS (conocimiento/negocio/textos-bordados.md L1, C1, W3). */
+export const SQL_TEXTO_LETRAS = `SELECT TOP 200 RTRIM(cve_letra) AS cve, RTRIM(letra) AS nombre, longitud
+FROM pvcatletras WHERE status = 'S' ORDER BY cve_letra`;
+
+export const SQL_TEXTO_CARACTERES = `SELECT TOP 5000 RTRIM(CveLetra) AS cve, Caracter AS caracter, TamanioX AS x, TamanioY AS y
+FROM pvletrasTamanio ORDER BY CveLetra, Caracter`;
+
+/** El mismo subSELECT del SP (posicion = Lin+SubLin+ClavePosic, clase de IV00101). */
+export const SQL_TEXTO_ANCHO_POSICION = `SELECT TOP 1 f.Ancho AS ancho, f.Diametro AS diametro
+FROM UNITAM..pvuTiposPrendaDetalle d
+LEFT JOIN UNITAM..pvuPosicionPrenda e ON e.Lin + e.SubLin + e.ClavePosic = @posicion
+  AND e.Id_Clase = (SELECT TOP 1 RTRIM(ITMCLSCD) FROM UNITA..IV00101 WHERE ITEMNMBR LIKE @sku10 + '%')
+LEFT JOIN UNITAM..pvuPosicionPrendaDetalle f ON f.Id_PosicionPrenda = e.Id_PosicionPrenda AND f.Talla = @talla
+WHERE d.sku = @sku10 AND e.Estatus = 1`;
+
 // ── Utilidades ───────────────────────────────────────────────────────────
 
 const num = (v: unknown): number => (v == null ? 0 : Number(v));
@@ -149,6 +167,13 @@ function consulta(
 
 /** Las columnas que devuelven los SELECT de este módulo (alias fijos). */
 type Columna =
+  | "cve"
+  | "caracter"
+  | "x"
+  | "y"
+  | "longitud"
+  | "ancho"
+  | "diametro"
   | "clase"
   | "descripcion"
   | "sku13"
@@ -352,6 +377,57 @@ export async function hilos() {
   );
 }
 
+/** Las letras para prenda con sus caracteres (ancho y alto en mm). */
+export async function letrasDeTexto() {
+  const [letras, chars] = await Promise.all([
+    correr(consulta("texto-letras", SQL_TEXTO_LETRAS)),
+    correr(consulta("texto-caracteres", SQL_TEXTO_CARACTERES, [], 15_000)),
+  ]);
+  const porLetra = new Map<string, [string, number, number][]>();
+  for (const f of chars) {
+    const k = txt(f.cve);
+    const l = porLetra.get(k) ?? [];
+    l.push([String(f.caracter ?? ""), num(f.x), num(f.y)]);
+    porLetra.set(k, l);
+  }
+  return letras
+    .map((f) => ({
+      cve: txt(f.cve),
+      nombre: txt(f.nombre),
+      longitud: num(f.longitud),
+      caracteres: porLetra.get(txt(f.cve)) ?? [],
+    }))
+    .filter((l) => l.caracteres.length > 0);
+}
+
+/** W3: ancho de la posición para la talla; Ancho ?? Diametro ?? 13 cm. */
+export async function anchoDePosicionParaTexto(ctx: Pick<Peticion, "query">) {
+  const sku10 = (ctx.query.get("sku10") ?? "").trim().toUpperCase();
+  const posicion = (ctx.query.get("posicion") ?? "").trim().toUpperCase();
+  const talla = (ctx.query.get("talla") ?? "").trim().toUpperCase();
+  if (
+    !/^[A-Z0-9]{10}$/.test(sku10) ||
+    !/^[0-9]{4}[A-Z0-9]{2}$/.test(posicion) ||
+    !/^[A-Z0-9]{1,2}$/.test(talla)
+  )
+    throw new ErrorDeApi(
+      400,
+      "validacion",
+      "sku10 (10), posicion (lin+sublin+clave, 6) y talla (≤2) son obligatorios",
+    );
+  const filas = await correr(
+    consulta("texto-ancho-posicion", SQL_TEXTO_ANCHO_POSICION, [
+      { nombre: "sku10", tipo: "varchar" as const, largo: 10, valor: sku10 },
+      { nombre: "posicion", tipo: "varchar" as const, largo: 10, valor: posicion },
+      { nombre: "talla", tipo: "varchar" as const, largo: 2, valor: talla },
+    ]),
+  );
+  const f = filas[0];
+  const ancho = f?.ancho == null ? null : num(f.ancho);
+  const diametro = f?.diametro == null ? null : num(f.diametro);
+  return { sku10, posicion, talla, ancho, diametro, anchoCm: ancho ?? diametro ?? 13 };
+}
+
 export const rutas: Ruta[] = [
   {
     plantilla: "/catalogo/familias",
@@ -384,4 +460,16 @@ export const rutas: Ruta[] = [
     manejar: () => sucursales(),
   },
   { plantilla: "/hilos", scope: "hilos:leer", ttlMs: 60 * MIN, manejar: () => hilos() },
+  {
+    plantilla: "/textos/letras",
+    scope: "catalogo:leer",
+    ttlMs: 60 * MIN,
+    manejar: () => letrasDeTexto(),
+  },
+  {
+    plantilla: "/textos/ancho-posicion",
+    scope: "catalogo:leer",
+    ttlMs: 15 * MIN,
+    manejar: (c) => anchoDePosicionParaTexto(c),
+  },
 ];

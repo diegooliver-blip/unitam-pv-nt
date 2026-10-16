@@ -14,9 +14,8 @@ import type { PosicionPrevia } from "@/lib/bordado";
 import { HILOS_DISPONIBLES, AVISO_BUSQUEDA } from "@/lib/catalogo-hilos";
 import {
   altoQueEntra,
-  ALTO_LETRA_MAX,
-  ALTO_LETRA_MIN,
-  ALTOS_DE_LETRA,
+  FUENTE_POR_OMISION,
+  fuenteDeTexto,
   articuloDeTexto,
   cuantosTextosDe,
   MAX_RENGLONES_TEXTO,
@@ -262,46 +261,14 @@ export function Texto({
         </div>
       )}
 
-      {/* ── El alto de letra ─────────────────────────────────────────────── */}
-      <p className="mt-3 mb-1.5 text-[13px] font-semibold text-muted-foreground">Alto de letra</p>
-      <div className="flex flex-wrap items-center gap-1.5">
-        {ALTOS_DE_LETRA.map((cm) => (
-          <button
-            key={cm}
-            type="button"
-            onClick={() => onCambiar({ ...t, altoLetraCm: cm })}
-            className={`press min-h-11 rounded-xl border px-3 text-[13px] font-bold tabular-nums ${
-              Math.abs(t.altoLetraCm - cm) < 0.001
-                ? "border-primary bg-brand-50 text-primary"
-                : "border-border bg-card text-muted-foreground"
-            }`}
-          >
-            {cm} cm
-          </button>
-        ))}
-        <label className="flex items-center gap-1.5">
-          <span className="sr-only">Alto de letra exacto en centímetros</span>
-          <input
-            type="number"
-            inputMode="decimal"
-            step={0.1}
-            min={ALTO_LETRA_MIN}
-            max={ALTO_LETRA_MAX}
-            value={t.altoLetraCm}
-            onChange={(e) => {
-              const v = Number(e.target.value);
-              if (Number.isFinite(v))
-                onCambiar({
-                  ...t,
-                  altoLetraCm: Math.min(ALTO_LETRA_MAX, Math.max(ALTO_LETRA_MIN, v)),
-                });
-            }}
-            aria-label="Alto de letra exacto en centímetros"
-            className="h-11 w-20 rounded-xl border border-border bg-card px-2 text-center text-sm font-bold tabular-nums outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
-          />
-          <span className="text-[11px] text-muted-foreground">cm</span>
-        </label>
-      </div>
+      {/* ── El alto de letra: sale de la fuente del ERP (Diego, 2026-10-16) ──
+       * Se quitó el alto libre 0.4-10 cm. PENDIENTE PARA EL AGENTE DE UI: el
+       * selector de las 16 fuentes (FUENTES_PARA_PRENDA) y la revisión
+       * completa (revisarTextoBordado) de `@/lib/texto-bordado`. */}
+      <p className="mt-3 mb-1.5 text-[13px] font-semibold text-muted-foreground">
+        Alto de letra: {fuenteDeTexto(t.tipoLetra ?? FUENTE_POR_OMISION)?.altoMm ?? "—"} mm (lo fija
+        la letra)
+      </p>
 
       {/* LA MEDIDA, EN VIVO. Es el dato que el flujo nunca dio: cuánto va a
        * medir el bordado y cuánto cabe ahí. */}
