@@ -1,6 +1,7 @@
 import type { Partida } from "@/lib/calculo";
 import { MOTIVO_SIN_AGENTE, MOTIVO_SIN_GENERAR, type PasoQueResuelve } from "@/lib/cierre";
 import { porVerificar, tieneBordadoSinGenerar } from "@/lib/bordado-para-todas";
+import { partidasConPendienteReal } from "@/lib/copias-ya-vistas";
 
 /* QUÉ PASO RESUELVE QUÉ ALARMA (Diego, 2026-10-15 noche).
  *
@@ -30,7 +31,14 @@ export type Alarma = {
 /** La prenda que trae un bordado sin generar: primero las marcadas por
  *  verificar (otra familia tras «Aplicar a todas»), luego cualquiera. */
 export function prendaSinGenerar(partidas: readonly Partida[]): Partida | undefined {
-  return porVerificar(partidas)[0] ?? partidas.find((p) => tieneBordadoSinGenerar(p));
+  /* Las copias de un arte ya visto las genera el resumen solo
+   * (`copias-ya-vistas.ts`, 2026-10-16): mandar al estudio por ellas era
+   * volver a analizar el MISMO logotipo. Sólo se va por un pendiente real. */
+  const reales = new Set(partidasConPendienteReal(partidas).map((p) => p.id));
+  return (
+    porVerificar(partidas).find((p) => reales.has(p.id)) ??
+    partidas.find((p) => reales.has(p.id) && tieneBordadoSinGenerar(p))
+  );
 }
 
 export function destinoDeAlarma(alarma: Alarma, partidas: readonly Partida[]): DestinoDeAlarma {

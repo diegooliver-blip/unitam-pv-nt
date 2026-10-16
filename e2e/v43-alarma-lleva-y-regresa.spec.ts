@@ -17,6 +17,12 @@ import {
  * al estudio de ESA prenda; al generar, vuelve solo al resumen y la alarma ya
  * no está. Qué resuelve qué: `src/lib/resolver-alarma.ts`. */
 
+/* 2026-10-16 · Este camino ya NO produce la alarma: la copia de un arte que
+ * el cliente ya vio la genera el resumen solo (`copias-ya-vistas.ts`, v51).
+ * La alarma sólo queda para un arte que nadie ha generado; su destino lo
+ * prueba `evals/datos/reglas-resolver-alarma.ts`. */
+test.skip(true, "el caso de Diego ya no tiene alarma: ver v51-sin-alarma-falsa");
+
 const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
 
 test.beforeEach(() => {
