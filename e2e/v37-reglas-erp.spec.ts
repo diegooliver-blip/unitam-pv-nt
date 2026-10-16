@@ -3,6 +3,7 @@ import { build } from "esbuild";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { confirmarBorrado as confirmarCaja } from "./entrar";
 
 /* DOS REGLAS DEL ERP, EN UN NAVEGADOR DE VERDAD.
  *
@@ -183,6 +184,8 @@ test.describe("El aviso del express", () => {
 
     expect(await taps(raiz)).toBe(0);
     await page.getByTestId("quitar-pieza-1").click();
+    /* Quitar pregunta antes (2026-10-16): el toque cuenta al confirmar. */
+    await confirmarCaja(page);
     expect(await taps(raiz)).toBe(1);
     expect((await acciones(page)).quitadas).toEqual([1]);
   });
@@ -200,6 +203,8 @@ test.describe("El aviso del express", () => {
     await expect(dos).toHaveAttribute("data-sku", "FILIPRJ03");
 
     await page.getByTestId("quitar-pieza-2").click();
+    /* Quitar pregunta antes (2026-10-16): el toque cuenta al confirmar. */
+    await confirmarCaja(page);
     expect((await acciones(page)).quitadas).toEqual([2]);
     expect(await taps(raiz)).toBe(1);
     await capturar(page, info, "3-express-dos-partidas-iguales");
@@ -326,6 +331,8 @@ test.describe("El corte de manga", () => {
     await page.getByTestId("mover-bordado-1").click();
     expect((await acciones(page)).movidos).toEqual([1]);
     await page.getByTestId("quitar-bordado-1").click();
+    /* Quitar pregunta antes (2026-10-16): el toque cuenta al confirmar. */
+    await confirmarCaja(page);
     expect((await acciones(page)).bordadosQuitados).toEqual([1]);
     expect(await taps(raiz)).toBe(2);
   });

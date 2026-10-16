@@ -101,6 +101,7 @@ import { ClaveDeLogo } from "./ClaveDeLogo";
 import { GuiasDeLaPrenda } from "./GuiasDeLaPrenda";
 import { descripcionSugerida } from "@/lib/erp/sugerir-tela-de-muestra";
 import { cargoEnLaPosicion } from "@/lib/digitalizacion";
+import { tomarAbrirEnGenerar } from "@/lib/resolver-alarma";
 
 /* ── Editor ──────────────────────────────────────────────────────────────── */
 
@@ -568,7 +569,11 @@ export function Editor({
   /* SUB-PASOS (2026-10-05): contestar el logotipo ya no salta solo al tamaño.
    * El logotipo se queda en pantalla —con su ajuste automático a la vista—
    * hasta que quien atiende toca «Siguiente». Se recuerda por posición. */
-  const [alTamano, setAlTamano] = useState<Record<string, boolean>>({});
+  /* Desde la alarma «bordado sin generar» se entra ya en el tamaño, donde
+   * está GENERAR (`abrirEnGenerar`, resolver-alarma.ts). */
+  const [alTamano, setAlTamano] = useState<Record<string, boolean>>(() =>
+    el && tomarAbrirEnGenerar(partida.id) ? { [enfocada]: true } : {},
+  );
   const primerPendiente = !el ? 2 : !contestado3 || !alTamano[enfocada] ? 3 : 4;
   /* DOS SECCIONES, NO UNA (pedido de Diego, 2026-10-04): primero «¿Dónde va
    * el bordado?» —las partes y su posición exacta— y, al tocar «Listo», «¿Qué
