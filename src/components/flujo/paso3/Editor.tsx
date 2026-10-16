@@ -93,7 +93,6 @@ import { MenuDeTamano } from "./MenuDeTamano";
 import {
   aplicarEnFila,
   medidaEnTextoDelTamano,
-  paraLevantarDelEstudio,
   posicionConMedidaDelErp,
 } from "@/lib/menu-de-tamano";
 import { useDigitalizaciones } from "./digitalizaciones-del-pedido";
@@ -2198,7 +2197,6 @@ export function Editor({
                         />
                       </div>
                     }
-                    paraLevantar={paraLevantarDelEstudio([partida])}
                     resumen={`${marcadas.length} ${marcadas.length === 1 ? "posición" : "posiciones"} · talla ${renglon.talla}`}
                     mismoLogo={
                       marcadas.length > 1

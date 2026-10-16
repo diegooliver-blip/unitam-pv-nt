@@ -1872,7 +1872,7 @@
   .estudio-editor[data-subpaso="tamano"] {
     grid-template-columns:
       calc(var(--alto-prenda, 56vh) * 2 / 3 + 72px)
-      minmax(340px, 780px);
+      minmax(340px, 880px); /* 780 → 880: «un poco más ancho» (Diego, 2026-10-16) */
     justify-content: center;
   }
   /* Las vistas van en columna a la izquierda de la prenda, no debajo: debajo
@@ -1928,7 +1928,10 @@
   .estudio-editor[data-subpaso="tamano"] [data-testid="paso-4"] .menu-tam__lista {
     flex: 0 1 auto;
     max-height: none;
-    min-height: 92px;
+    /* 92 → 48 (2026-10-16): con una sola fila, la fila se estiraba a 90 px y
+     * empujaba el inspector fuera de la pantalla. Con más filas, crece hasta
+     * donde quepa y se desplaza dentro; el inspector siempre a la vista. */
+    min-height: 48px;
   }
   /* 4.2 «DÓNDE VA» A 1920: la rejilla de partes (4 columnas) llegaba a
    * y≈1196, detrás de la barra (y≈960), con «Continuar» fuera de la pantalla.

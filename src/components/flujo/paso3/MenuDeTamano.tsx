@@ -30,18 +30,15 @@
  *     express={{ activo: partida.express,
  *       onCambiar: () => actualizarPartida(partida.id, { express: !partida.express }) }}
  *     accionesDelInspector={accionesDelLogotipo(g, "tamano")} plegadoDelInspector={<AvisoDigitalizacion …/>}
- *     paraLevantar={paraLevantarDelEstudio([partida])}  // antes extrasDelInspector={<>
- *       <AvisoDigitalizacion key={`${renglon.sku}:${enfocada}`} cargo={cargoEnfocado} tasaIva={tasaIva} />
- *       {accionesDelLogotipo(g, "tamano")}
- *     </>}
  *   />
+ *   («Para levantar · N/M» se quitó del menú el 2026-10-16, orden de Diego.)
  *
  * Mismos `data-testid` que el panel viejo donde la pieza es la misma
  * (`panel-del-tamano`, `medida-del-tamano`, `tamano-segmento`,
  * `precio-de-la-posicion`, `nota-del-bordado`), para que las e2e sigan.
  * Nada de datos nuevos: medida, precio y tamaños salen de las mismas funciones. */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Check, ChevronDown, ChevronRight, CircleAlert, PenLine, Zap } from "lucide-react";
+import { ChevronDown, ChevronRight, PenLine, Zap } from "lucide-react";
 import type { ArteAjustado, Eleccion, Partida } from "@/lib/calculo";
 import type { PosicionPrevia } from "@/lib/bordado";
 import type { Lista } from "@/lib/precios";
@@ -65,7 +62,6 @@ import {
   precioPorPieza,
   seleccionDeFila,
   type FilaDelMenu,
-  type LineaParaLevantar,
   type SeleccionDelMenu,
 } from "@/lib/menu-de-tamano";
 import { medidaDelCatalogo, type MedidaDeTalla } from "@/lib/erp/medida-de-la-posicion";
@@ -99,8 +95,6 @@ export type PropsMenuDeTamano = {
   accionesDelInspector?: ReactNode;
   /** Lo secundario (aviso de digitalización): va plegado con la nota. */
   plegadoDelInspector?: ReactNode;
-  /** Lo obligatorio para levantar (`paraLevantarDelEstudio`). */
-  paraLevantar?: readonly LineaParaLevantar[];
   /** Cabecera del panel: «N posiciones · talla X». */
   resumen?: string;
   /** «Mismo logotipo en todas las posiciones» (sólo con 2 o más): copia QUÉ
@@ -127,7 +121,6 @@ export function MenuDeTamano({
   express,
   accionesDelInspector,
   plegadoDelInspector,
-  paraLevantar,
   resumen,
   mismoLogo,
   medidaEnTalla,
@@ -551,41 +544,16 @@ export function MenuDeTamano({
           <span>
             {pos?.nombre ?? fila.clave} · {el.tipo} {tam.toLowerCase()}
           </span>
-          <span className="menu-tam__num menu-tam__monto">
+          <span key={`${el.tipo}:${el.tamano}`} className="menu-tam__num menu-tam__monto">
             {precio.sinPrecio ? "sin precio" : `${precio.texto} por pieza`}
           </span>
         </p>
 
-        {/* PARA LEVANTAR: sólo lo obligatorio, una línea cada uno
-         * (`paraLevantarDelEstudio`, mismas reglas que bloquean el cierre). */}
-        {paraLevantar && paraLevantar.length > 0 && (
-          <ul className="menu-tam__levantar" data-testid="para-levantar" aria-label="Para levantar">
-            <li className="menu-tam__etiqueta">
-              Para levantar ·{" "}
-              <span className="menu-tam__num">
-                {paraLevantar.filter((l) => l.listo).length}/{paraLevantar.length}
-              </span>
-            </li>
-            {paraLevantar.map((l) => (
-              <li
-                key={l.id}
-                data-testid={`para-levantar-${l.id}`}
-                data-estado={l.listo ? "listo" : "falta"}
-                className="menu-tam__linea"
-                title={l.detalle || undefined}
-              >
-                {l.listo ? (
-                  <Check aria-hidden className="menu-tam__ico menu-tam__ico--listo" />
-                ) : (
-                  <CircleAlert aria-hidden className="menu-tam__ico menu-tam__ico--falta" />
-                )}
-                <span>{l.titulo}</span>
-                <span className="menu-tam__linea-estado">{l.listo ? "listo" : "falta"}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-
+        {/* «PARA LEVANTAR · N/M» SE FUE (Diego, 2026-10-16): la lista ocupaba
+         * la pantalla. El bloqueo NO se fue: medida fuera del bastidor sigue en
+         * rojo aquí (`medida-libre-error`), «Generar» sigue deshabilitado
+         * (`medida-bloquea-generar`, Paso3Bordado) y el cierre sigue leyendo
+         * `paraLevantarDelEstudio` / `Eleccion.bastidor`. */}
         <details className="menu-tam__mas">
           <summary>
             Nota para el taller{express ? " · pedido Fast" : ""}
