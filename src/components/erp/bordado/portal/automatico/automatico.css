@@ -1450,3 +1450,28 @@
   max-width: 280px;
   margin-top: var(--space-3);
 }
+
+/* SÓLO LAS TRES IMÁGENES (Diego, 2026-10-16): sin los recuadros de abajo, las
+ * imágenes toman el espacio libre, centradas; la lupa es un botón chico. */
+.br-resultado--tres {
+  max-width: min(1600px, 100%);
+}
+.br-resultado--tres .br-tres {
+  gap: var(--space-4);
+}
+/* Más anchas que antes, pero al alto de la ventana: en cuadrado, a lo ancho
+ * de 1920 se iban debajo del pie. */
+.br-resultado--tres .br-tres .br-marco {
+  aspect-ratio: auto;
+  height: clamp(160px, 32dvh, 420px);
+}
+.lt-momento .br-resultado--tres .br-tres .br-marco {
+  height: clamp(160px, 42dvh, 460px);
+}
+.br-resultado--tres .zx-abrir--chico {
+  align-self: center;
+  min-height: 44px;
+  padding-inline: var(--space-3);
+  font-size: var(--font-size-sm);
+  box-shadow: none;
+}

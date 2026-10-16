@@ -2,18 +2,22 @@
  *
  * Tres imágenes grandes, en el orden en que pasaron: así llegó, así lo
  * dejamos, así se va a bordar. De las dos últimas el cliente ELIGE con cuál
- * sigue (un circulito en la esquina; la elegida es la que viaja al NT). Abajo,
- * qué hizo el sistema —CERRADO por omisión desde el 2026-10-07 (Diego), con la
- * tira del proceso en miniaturas (`ProcesoDelLogotipo`)— y
- * los datos que el cliente pregunta (medida, hilos, qué tan seguro está). No
+ * sigue (un circulito en la esquina; la elegida es la que viaja al NT). No
  * hay nada que confirmar aquí: corregir es un enlace discreto, no un paso.
+ *
+ * SÓLO LAS TRES IMÁGENES (Diego, 2026-10-16). Se quitaron de esta pantalla el
+ * aviso de la vía HD («Usando la versión rápida»), «Qué hizo el sistema», el
+ * recuadro «No tienes que hacer nada más…», la leyenda «Se manda al sistema…»
+ * y el recuadro «Medida». La lógica y las props siguen: la medida la usan 4.3
+ * y el cierre; el estado de la HD viaja en `data-hd` / `data-hd-aviso`. La
+ * lupa (zoom hasta 2500 %) queda como un botón chico.
  *
  * PLACEHOLDER HONESTO. Si una imagen no existe, su lugar se queda vacío y dice
  * por qué; nunca una imagen de relleno. Lo que no se calculó se ve como
  * pendiente, y un catálogo de hilos de prueba se declara (`avisoHilos`). */
 
 import { useState, type KeyboardEvent } from "react";
-import { ArrowRight, Camera, Check, CircleAlert, Info, Minus, ZoomIn } from "lucide-react";
+import { ArrowRight, Camera, Check, Info, ZoomIn } from "lucide-react";
 import { ZoomExtremo } from "../ZoomExtremo";
 import "./automatico.css";
 import "../logotipo-tela.css";
@@ -22,8 +26,8 @@ import { ETIQUETA_RECONSTRUIDO } from "@/lib/vector/reconstruir-logotipo";
 import type { EtapaAutomatica, IdEtapaAutomatica } from "./tipos";
 import { AsiLoHice } from "../AsiLoHice";
 import type { PasoDeLaCorrida } from "../asi-lo-hice";
-import { ProcesoDelLogotipo, type OrigenDeLaFoto } from "./ProcesoDelLogotipo";
-import type { HdEnPantalla } from "@/lib/logo-hd";
+import type { OrigenDeLaFoto } from "./ProcesoDelLogotipo";
+import { MENSAJE_HD_NO_DISPONIBLE, type HdEnPantalla } from "@/lib/logo-hd";
 import { TEXTO_DEL_AVISO, type AvisoDelRecuadro } from "@/lib/recorte-manual";
 import { ETIQUETA_REVISAR } from "@/server/logotipos/hd-contrato";
 
@@ -111,28 +115,6 @@ export type PropsResultadoDelLogotipo = {
    *  compuerta, su PNG ES «Así lo dejamos»; si no, se ofrece aparte. */
   hd?: HdEnPantalla | null;
 };
-
-const QUE_HIZO: Record<IdEtapaAutomatica, string> = {
-  "pre-analisis": "Revisó la foto",
-  identificar: "Encontró el logotipo",
-  recortar: "Lo recortó",
-  "quitar-fondo": "Le quitó el fondo",
-  centrar: "Lo centró",
-  vectorizar: "Dibujó el contorno",
-  bordar: "Preparó la vista bordada",
-};
-
-const VEREDICTO: Record<string, string> = {
-  apta: "la foto sirve",
-  "con-reservas": "la foto sirve con reservas",
-  fiel: "fiel al original",
-  revisar: "conviene revisarlo",
-  descartado: "no se parece lo suficiente",
-  "no-aplica": "ya venía en vector",
-};
-
-const cm = (n: number) =>
-  n.toLocaleString("es-MX", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
   /* La lupa no es un paso: se abre y se cierra sin tocar el pedido. */
@@ -254,7 +236,6 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
     );
   }
 
-  const sinVector = p.estado === "sin-vector";
   /* EL PRODUCTO ES EL ARTE LIMPIO EN RASTER, no el vector: el trazo
    * automático de una foto sale con escalones y letras rotas (Burger King:
    * 1 069 nodos, fidelidad 0.867 «revisar») y Diseño lo traza mejor en Wilcom.
@@ -263,7 +244,6 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
   const arte = hdElegida ?? p.recorte ?? p.recortada;
   const bordado = p.conPuntada ?? arte;
   const borrador = p.veredictoDelVector === "fiel" ? p.vectorUrl : null;
-  const hechas = p.etapas.filter((e) => e.estado !== "pendiente");
   /* LA ELECCIÓN. «Así se va a bordar» sólo se puede elegir si de verdad hay
    * vista con puntada: sin ella el panel enseña el mismo arte, y elegirlo no
    * cambiaría nada de lo que viaja. */
@@ -311,6 +291,15 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
       onKeyDown: (e: KeyboardEvent) => conTeclas(e, esta),
     } as const;
   };
+  /* El estado de la vía HD ya no se pinta (Diego, 2026-10-16), pero se deja
+   * leer: «aceptada», «revisar» o «sin-hd» cuando no hubo HD. */
+  const estadoHd = hdElegida
+    ? "aceptada"
+    : p.hd?.png
+      ? "revisar"
+      : p.hd?.aviso === MENSAJE_HD_NO_DISPONIBLE
+        ? "sin-hd"
+        : undefined;
   const circulito = elegible ? (
     <span className="el-circulo" aria-hidden="true">
       <Check className="el-circulo__check" size={20} strokeWidth={3.5} />
@@ -318,7 +307,13 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
   ) : null;
 
   return (
-    <section className="br-resultado" data-testid="resultado-del-logotipo" data-estado={p.estado}>
+    <section
+      className="br-resultado br-resultado--tres"
+      data-testid="resultado-del-logotipo"
+      data-estado={p.estado}
+      data-hd={estadoHd}
+      data-hd-aviso={p.hd?.aviso ?? undefined}
+    >
       <header>
         <h2 className="br-titulo">¿Así está bien?</h2>
         <p className="br-sub">
@@ -374,7 +369,7 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
           {arte ? (
             <div className="br-marco br-damero">
               <img src={arte} alt="Tu logotipo recortado" />
-              {hdElegida && p.hd?.sello && (
+              {hdElegida && p.hd?.sello && !/rápida/i.test(p.hd.sello) && (
                 <span className="br-sello-hd" data-testid="sello-hd">
                   {p.hd.sello}
                 </span>
@@ -425,12 +420,6 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
           </figcaption>
         </figure>
       </div>
-      {p.hd?.aviso && (
-        <p className="br-aviso-hd" aria-live="polite" data-testid="aviso-hd">
-          {p.hd.aviso}
-          {p.hd.paso && <span className="br-nota-panel"> {p.hd.paso}</span>}
-        </p>
-      )}
       {p.hd?.png && !hdElegida && (
         <figure className="br-panel br-hd-revisar" data-testid="version-hd-revisar">
           <div className="br-marco br-damero">
@@ -442,23 +431,17 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
           </figcaption>
         </figure>
       )}
-      {elegible && (
-        <p className="el-aviso" aria-live="polite" data-testid="imagen-que-se-envia">
-          Se manda al sistema:{" "}
-          <b>{elegida === "bordar" ? "Así se va a bordar" : "Así lo dejamos"}</b>. Toca la otra
-          imagen para cambiarla.
-        </p>
-      )}
-
       {arte && (
         <button
           type="button"
-          className="zx-abrir"
+          className="zx-abrir zx-abrir--chico"
           data-testid="abrir-zoom-extremo"
+          aria-label="Ver de cerca (hasta 2500 %)"
+          title="Ver de cerca (hasta 2500 %)"
           onClick={() => setDeCerca(true)}
         >
-          <ZoomIn aria-hidden="true" size={20} />
-          Ver de cerca (hasta 2500 %)
+          <ZoomIn aria-hidden="true" size={18} />
+          Zoom
         </button>
       )}
       {deCerca && (
@@ -471,16 +454,6 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
           <span>
             <b>{ETIQUETA_RECONSTRUIDO}</b>. Lo aceptaste tú; Diseño lo compara con tu foto antes de
             bordarlo.
-          </span>
-        </p>
-      )}
-
-      {sinVector && (
-        <p className="br-aviso" data-testid="aviso-sin-vector">
-          <Info aria-hidden="true" size={20} />
-          <span>
-            No tienes que hacer nada más. Este logotipo se manda a Diseño marcado como{" "}
-            <b>«sin vectorizar»</b>, con el arte limpio para que lo tracen en su programa.
           </span>
         </p>
       )}
@@ -499,92 +472,6 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
           </div>
         </details>
       )}
-
-      <div className="br-abajo">
-        {/* Lo técnico, plegado: la pregunta es «¿así está bien?», no el registro. */}
-        <details
-          className="br-caja lt-plegado pl-que-hizo"
-          data-testid="que-hizo-el-sistema"
-          open={p.abierto ?? false}
-        >
-          <summary className="br-h3 lt-plegado__rotulo">Qué hizo el sistema</summary>
-          {/* La tira: cómo llegó, qué se le hizo, cómo queda y cómo viaja al NT. */}
-          <ProcesoDelLogotipo
-            recibida={p.recibida}
-            origen={p.origen ?? null}
-            etapas={p.etapas}
-            recorte={p.recorte ?? null}
-            sinFondo={p.recortada}
-            conPuntada={p.conPuntada}
-            {...(p.hilos ? { hilos: p.hilos } : {})}
-            {...(p.medidaCm ? { medidaCm: p.medidaCm } : {})}
-            claveTamano={p.claveTamano ?? null}
-            alNt={p.alNt ?? null}
-          />
-          <ul className="br-lista">
-            {hechas.map((e) => (
-              <li key={e.id}>
-                <span
-                  className={`br-marca ${
-                    e.estado === "fallo"
-                      ? "br-marca-fallo"
-                      : e.estado === "hecha"
-                        ? ""
-                        : "br-marca-igual"
-                  }`}
-                  aria-hidden="true"
-                >
-                  {e.estado === "fallo" ? (
-                    <CircleAlert size={13} />
-                  ) : e.estado === "empieza" ? (
-                    <Minus size={13} />
-                  ) : (
-                    <Check size={13} strokeWidth={3} />
-                  )}
-                </span>
-                <span>
-                  <b>
-                    {QUE_HIZO[e.id]}
-                    {e.estado === "sin-cambios" ? " (no hizo falta tocarlo)" : ""}
-                    {e.estado === "fallo" ? " (no salió)" : ""}
-                  </b>
-                  {e.que ? ` · ${e.que}` : ""}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </details>
-
-        <div className="br-caja">
-          <div className="br-grupo">
-            <h3 className="br-h3">Medida</h3>
-            <div className="br-chips">
-              {p.medidaCm ? (
-                <span className="br-chip" data-testid="chip-medida">
-                  {cm(p.medidaCm.ancho)} × {cm(p.medidaCm.alto)} cm
-                </span>
-              ) : p.motivoSinMedida ? (
-                <span className="br-chip br-chip-pendiente" data-testid="chip-sin-medida">
-                  Sin medida: {p.motivoSinMedida}
-                </span>
-              ) : (
-                <span className="br-chip br-chip-pendiente">Medida sin calcular</span>
-              )}
-              {p.confianza ? (
-                <span className="br-chip" data-testid="chip-confianza">
-                  {Math.round(p.confianza.porcentaje)} % de seguridad
-                  <span className="br-nombre">
-                    · {VEREDICTO[p.confianza.veredicto] ?? p.confianza.veredicto}
-                  </span>
-                </span>
-              ) : (
-                <span className="br-chip br-chip-pendiente">Seguridad sin medir</span>
-              )}
-            </div>
-          </div>
-          {/* Los hilos ya no se enseñan aquí: tienen su sección propia (SeccionDeHilos, Diego 2026-10-07). */}
-        </div>
-      </div>
 
       <div className="lt-acciones">
         {p.onSeguir && (

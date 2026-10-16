@@ -43,8 +43,8 @@ test("la imagen elegida es la que llega al envío del NT", async ({ page }) => {
   const r = page.getByTestId("resultado-del-logotipo");
   await expect(r).toBeVisible({ timeout: 60_000 });
 
-  // «Qué hizo el sistema» cerrado por defecto.
-  await expect(page.getByTestId("que-hizo-el-sistema")).not.toHaveAttribute("open", "");
+  // «Qué hizo el sistema» ya no está en el resultado (Diego, 2026-10-16).
+  await expect(page.getByTestId("que-hizo-el-sistema")).toHaveCount(0);
 
   const grupo = page.getByRole("radiogroup");
   await expect(grupo).toBeVisible();
@@ -61,7 +61,9 @@ test("la imagen elegida es la que llega al envío del NT", async ({ page }) => {
   await bordar.click();
   await expect(bordar).toHaveAttribute("aria-checked", "true");
   await expect(dejamos).toHaveAttribute("aria-checked", "false");
-  await expect(page.getByTestId("imagen-que-se-envia")).toContainText("Así se va a bordar");
+  // La leyenda «Se manda al sistema…» se quitó (Diego, 2026-10-16).
+  await expect(page.getByTestId("imagen-que-se-envia")).toHaveCount(0);
+  await expect(page.getByTestId("eleccion-de-imagen")).toHaveAttribute("data-elegida", "bordar");
   await page.waitForTimeout(700);
   await page.screenshot({ path: "test-results/eleccion/2-bordar-elegida.png", fullPage: true });
   const srcBordar = await bordar.locator("img").getAttribute("src");

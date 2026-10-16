@@ -29,20 +29,19 @@ test("la HD corre en paralelo, avisa y no bloquea el resultado", async ({ page }
   await page.getByTestId("recorte-procesar").click();
   const resultado = page.getByTestId("resultado-del-logotipo");
   await expect(resultado).toBeVisible({ timeout: 60_000 });
-  /* El aviso discreto dice qué vía se usó (o que no hubo HD). */
-  await expect(resultado.getByTestId("aviso-hd")).toHaveText(
+  /* El aviso ya no se pinta (Diego, 2026-10-16: fuera «Usando la versión
+   * rápida»); qué vía se usó viaja en `data-hd-aviso` del resultado. */
+  await expect(resultado).toHaveAttribute(
+    "data-hd-aviso",
     /Usando la versión rápida|Optimizando detalles con IA…|Sin versión HD/,
     { timeout: 60_000 },
   );
-  const aviso = await resultado.getByTestId("aviso-hd").textContent();
+  await expect(resultado.getByTestId("aviso-hd")).toHaveCount(0);
+  const aviso = await resultado.getAttribute("data-hd-aviso");
   await page.screenshot({ path: "test-results/logo-hd/1-resultado.png" });
-  /* Con la versión rápida aceptada, «Así lo dejamos» lleva su sello. */
+  /* Con la versión rápida, la HD se asienta (aceptada o para revisar). */
   if (aviso?.includes("versión rápida")) {
-    await expect(
-      resultado.getByTestId("sello-hd").or(resultado.getByTestId("version-hd-revisar")),
-    ).toBeVisible({
-      timeout: 30_000,
-    });
+    await expect(resultado).toHaveAttribute("data-hd", /aceptada|revisar/, { timeout: 30_000 });
   }
   /* El resultado sigue funcionando: la elección y «Volver a marcar». */
   await expect(resultado.getByText("Así lo dejamos").first()).toBeVisible();

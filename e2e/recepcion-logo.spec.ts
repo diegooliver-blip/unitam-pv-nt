@@ -149,7 +149,8 @@ test("al subir el arte, el sistema trabaja solo y deja el resultado a la vista",
   /* Los hilos ya no salen en el resultado: tienen su sección, que abre
    * «Continuar» (Diego, 2026-10-07; e2e/v36-portal-hilos.spec.ts). */
   await expect(r.locator(".br-muestra")).toHaveCount(0);
-  await expect(r.getByText("Qué hizo el sistema")).toBeVisible();
+  /* Diego, 2026-10-16: «Qué hizo el sistema» ya no está en el resultado. */
+  await expect(r.getByText("Qué hizo el sistema")).toHaveCount(0);
 
   /* ── Y NO TAPA EL PEDIDO ──────────────────────────────────────────────
    *
@@ -317,13 +318,9 @@ async function anchoDibujado(page: Page): Promise<number> {
  * tres estados visibles: aceptada (sello), para revisar, o sin HD. */
 async function esperarQueLaHdSeAsiente(page: Page) {
   const r = await esperarResultado(page);
-  await expect(
-    r
-      .getByTestId("sello-hd")
-      .or(r.getByTestId("version-hd-revisar"))
-      .or(r.getByTestId("aviso-hd").filter({ hasText: /Sin versión HD/ }))
-      .first(),
-  ).toBeVisible({ timeout: 60_000 });
+  /* El aviso de la HD ya no se pinta (Diego, 2026-10-16): el estado viaja en
+   * atributos del resultado. */
+  await expect(r).toHaveAttribute("data-hd", /aceptada|revisar|sin-hd/, { timeout: 60_000 });
 }
 
 async function abrirElEstudio(page: Page, { conHdAsentada = false } = {}) {

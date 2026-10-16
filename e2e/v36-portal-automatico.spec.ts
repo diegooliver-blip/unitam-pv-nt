@@ -204,7 +204,12 @@ test.describe("El camino automático", () => {
     test.setTimeout(90_000);
     await montar(page, { foto: foto("polo-verde"), ritmo: "de-golpe", forzarSinVector: true });
     await page.getByTestId("banco-ver-resultado").click({ timeout: 60_000 });
-    await expect(page.getByTestId("aviso-sin-vector")).toBeVisible();
+    /* El recuadro «No tienes que hacer nada más…» se quitó (Diego, 2026-10-16). */
+    await expect(page.getByTestId("resultado-del-logotipo")).toHaveAttribute(
+      "data-estado",
+      "sin-vector",
+    );
+    await expect(page.getByTestId("aviso-sin-vector")).toHaveCount(0);
     await page.waitForTimeout(400);
     await cap(page, "sin-vector");
   });
