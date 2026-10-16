@@ -26,6 +26,9 @@ export function ConfirmarAccion({
   destruir,
   onCancelar,
   onConfirmar,
+  testId,
+  seguroTestId,
+  destruirTestId,
 }: {
   titulo: string;
   detalle?: ReactNode;
@@ -35,6 +38,10 @@ export function ConfirmarAccion({
   destruir: string;
   onCancelar: () => void;
   onConfirmar: () => void;
+  /** Ganchos de prueba opcionales (la caja, el botón seguro y el que destruye). */
+  testId?: string;
+  seguroTestId?: string;
+  destruirTestId?: string;
 }) {
   const id = useId();
   const caja = useRef<HTMLDivElement>(null);
@@ -92,6 +99,7 @@ export function ConfirmarAccion({
           aria-modal="true"
           aria-labelledby={`${id}-titulo`}
           aria-describedby={detalle ? `${id}-detalle` : undefined}
+          data-testid={testId}
           className="armazon-modal__hoja tela-tarjeta"
         >
           <h2 id={`${id}-titulo`} className="armazon-modal__pregunta">
@@ -107,6 +115,7 @@ export function ConfirmarAccion({
               ref={botonSeguro}
               type="button"
               onClick={() => cancelar.current()}
+              data-testid={seguroTestId}
               className="tela-boton-hilo"
               data-variante="suave"
             >
@@ -115,6 +124,7 @@ export function ConfirmarAccion({
             <button
               type="button"
               onClick={onConfirmar}
+              data-testid={destruirTestId}
               className="tela-boton-hilo armazon-modal__perder"
             >
               {destruir}

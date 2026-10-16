@@ -53,6 +53,7 @@ import type { ArteVectorial, DecisionDeFondo } from "@/lib/arte-vectorial";
 import type { ArteAjustado } from "@/lib/calculo";
 import type { ArteHD } from "@/lib/logo-hd";
 import { useNivelAtras } from "@/lib/atras";
+import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { notaDeReconstruccion } from "@/lib/vector/reconstruir-logotipo";
 import {
   type ArtePreparado,
@@ -659,8 +660,37 @@ export function Logo({
 
   /** Otra foto: se olvida esta corrida y se vuelve a preguntar de dónde sale. */
   function otraFoto() {
-    quitarElArte();
+    pedirQuitarArte();
   }
+  /* QUITAR UN ARTE SUBIDO SE PREGUNTA (Diego, 2026-10-16): «Quitar este arte»,
+   * la «X» de la tarjeta y «Otra foto» dejaban el pedido sin el logotipo que
+   * subió el cliente con un solo toque. Un logotipo del catálogo se vuelve a
+   * elegir del índice: ése no se pregunta. */
+  const [preguntarQuitar, setPreguntarQuitar] = useState(false);
+  function pedirQuitarArte() {
+    if (el.arteDelCliente && el.logo) setPreguntarQuitar(true);
+    else quitarElArte();
+  }
+  const dialogoQuitar = preguntarQuitar ? (
+    <ConfirmarAccion
+      titulo={`¿Quitar el logotipo ${el.descripcion?.trim() || "del cliente"}? Se va a perder el logotipo que subiste.`}
+      detalle={
+        el.generado
+          ? "Este bordado ya se generó: habrá que generarlo y firmarlo otra vez."
+          : "Después podrás subir otro."
+      }
+      seguro="Cancelar"
+      destruir="Sí, quitar"
+      onCancelar={() => setPreguntarQuitar(false)}
+      onConfirmar={() => {
+        setPreguntarQuitar(false);
+        quitarElArte(true);
+      }}
+      testId="confirmar-perder-logotipo"
+      seguroTestId="no-perder-logotipo"
+      destruirTestId="si-perder-logotipo"
+    />
+  ) : null;
   const reemplazoAtendido = useRef(0);
   useEffect(() => {
     if (!pedirReemplazo || reemplazoAtendido.current === pedirReemplazo) return;
@@ -677,9 +707,10 @@ export function Logo({
    * por `trabajarLaFoto`— la ficha y el NT recibían el arte que se quitó. Aquí
    * se va todo lo que era de ese arte. `logo` vacío invalida la vista previa
    * (`cambioLoQueSeVio` → `generado=false`), así que la firma se repite. */
-  function quitarElArte() {
+  function quitarElArte(yaConfirmado = false) {
     if (
       el.generado &&
+      !yaConfirmado &&
       !window.confirm(
         "Este bordado ya se generó. Si quitas el arte habrá que generarlo y firmarlo otra vez. ¿Quitarlo?",
       )
@@ -809,7 +840,7 @@ export function Logo({
             ? { imagenElegida: alNt.elegida, onElegirImagen: elegirImagenAlNt }
             : {})}
           onOtraFoto={otraFoto}
-          onQuitar={quitarElArte}
+          onQuitar={pedirQuitarArte}
           avisoDelRecuadro={
             marcado.current
               ? avisoDelRecuadro(
@@ -986,6 +1017,7 @@ export function Logo({
       : urlArteLogo(el.logo);
     return (
       <div>
+        {dialogoQuitar}
         <div className="pop-in flex items-center gap-2.5 rounded-xl border border-success bg-success/10 px-3 py-2.5">
           {src ? (
             <img
@@ -1018,7 +1050,7 @@ export function Logo({
           </div>
           <button
             type="button"
-            onClick={quitarElArte}
+            onClick={pedirQuitarArte}
             data-testid="quitar-arte"
             /* CON TEXTO: una «X» sola no decía que ahí se quita el arte. */
             className="touch press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-[13px] font-bold text-foreground"
@@ -1305,7 +1337,13 @@ export function Logo({
    * cliente que está enfrente esperando para escanear. */
   /* La foto ya llegó y se está trabajando (o no alcanzó): la estación y el
    * resultado ocupan el lugar de la pregunta. */
-  if (vistaAutomatica) return <div>{vistaAutomatica}</div>;
+  if (vistaAutomatica)
+    return (
+      <div>
+        {vistaAutomatica}
+        {dialogoQuitar}
+      </div>
+    );
 
   if (qr) {
     return (

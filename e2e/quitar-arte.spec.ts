@@ -80,6 +80,8 @@ test("pedido, paso 3: subir A, quitarlo, subir B y ver B", async ({ page }) => {
   /* El control está a la vista, con texto, en el resultado y en la tarjeta. */
   await expect(page.getByTestId("resultado-quitar-arte")).toBeVisible();
   await page.getByTestId("resultado-quitar-arte").click();
+  /* Un arte subido no se quita sin preguntar (2026-10-16). */
+  await page.getByTestId("si-perder-logotipo").click();
   await expect(page.getByTestId("resultado-del-logotipo")).toHaveCount(0);
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
 
@@ -91,6 +93,7 @@ test("pedido, paso 3: subir A, quitarlo, subir B y ver B", async ({ page }) => {
 
   /* Y desde la tarjeta del logotipo, el mismo archivo B otra vez también entra. */
   await page.getByTestId("quitar-arte").click();
+  await page.getByTestId("si-perder-logotipo").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
   await page.setInputFiles(ENTRADA, archivo(b, "arte-b.png"));
   await resultadoListo(page);
