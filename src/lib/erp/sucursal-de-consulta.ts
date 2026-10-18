@@ -18,7 +18,13 @@ import { SUCURSAL_DE_CONSULTA, SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
  * Una llave con sucursal fija sigue mandando: si se le pide otra, 403. */
 
 /** Recursos que consultan con la sucursal del PEDIDO (PRUEBAS). */
-export const RECURSOS_CON_SUCURSAL_DEL_PEDIDO: readonly string[] = ["listas", "listasDelCliente"];
+export const RECURSOS_CON_SUCURSAL_DEL_PEDIDO: readonly string[] = [
+  "listas",
+  "listasDelCliente",
+  /* La recodificación nace en la sucursal que pide (Diego, 2026-10-06). */
+  "fichaRecodificacion",
+  "logotiposEnSucursales",
+];
 
 /** La sucursal fija de cada recurso (ver cabecera). */
 export function sucursalDelRecurso(fn: string): string {

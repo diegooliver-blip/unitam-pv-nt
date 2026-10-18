@@ -83,6 +83,7 @@ import {
   veredictoVigente,
 } from "@/lib/medida-libre";
 import { ARTE_SIN_CONTORNO } from "./camino-automatico";
+import { admiteCambioDeMedida, SOLO_COLOR_NO_MEDIDAS } from "@/lib/erp/logotipos-por-sucursal";
 import "./menu-de-tamano.css";
 
 export type PropsMenuDeTamano = {
@@ -409,6 +410,15 @@ export function MenuDeTamano({
             {medidaEnTextoDelTamano(el, pos)}
           </span>
         </div>
+        {/* B14 · RECODIFICACIÓN DE OTRA SUCURSAL: el ERP sólo deja cambiar el
+         * color (`Usp_VerificaModRecos:36`). Aviso, no bloqueo: la medida libre
+         * es de Diego (docs/DEFINIDO-POR-DIEGO.md, 2026-10-15/16). */}
+        {!admiteCambioDeMedida(el.recodificar) && (
+          <p className="menu-tam__aviso" role="note" data-testid="aviso-solo-color">
+            {el.recodificar?.cveLogo} es de {el.recodificar?.deSucursal}: en el ERP, «
+            {SOLO_COLOR_NO_MEDIDAS}».
+          </p>
+        )}
         {/* «VER EN TALLA» (Diego, 2026-10-15): ya no es un recuadro aparte.
          * La talla decide el tope de la posición; con una fila de varias
          * tallas se elige cuál se ve en la prenda. No cambia ninguna elección. */}

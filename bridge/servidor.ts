@@ -10,6 +10,7 @@ import { crearServicio, type Salida, type Servicio } from "./servicio";
 import { EjecutorSimulado } from "./simulado";
 import { EjecutorSql } from "./sql";
 import { configImagen } from "./logotipos-imagen";
+import { legadoDeLogotipos } from "./consultas-logotipos";
 import {
   AccesoPedidoPvSql,
   crearEnvioPedidoPv,
@@ -353,7 +354,14 @@ export function crearServidor(
         salida = await servicio.posiciones(Object.fromEntries(url.searchParams));
       else if (ruta === "/erp/posiciones-agregadas")
         salida = await servicio.posicionesAgregadas(Object.fromEntries(url.searchParams));
-      else if (ruta === "/erp/tamano-logo")
+      else if (ruta.startsWith("/erp/logotipos/")) {
+        /* Ficha de recodificación, buscador por sucursal y digitalizaciones por
+         * sucursal (bridge/consultas-logotipos.ts, sólo SELECT). */
+        const l = await legadoDeLogotipos(ruta, url.searchParams);
+        salida = l
+          ? { ...l, aviso: null }
+          : { status: 404, cuerpo: { error: "Ruta desconocida" }, aviso: null };
+      } else if (ruta === "/erp/tamano-logo")
         salida = await servicio.tamanoLogo(Object.fromEntries(url.searchParams));
       else if (ruta === "/erp/cliente-logotipos")
         salida = await servicio.logotiposDelCliente(Object.fromEntries(url.searchParams));

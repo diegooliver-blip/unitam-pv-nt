@@ -1169,3 +1169,18 @@ paso. Ningún dato que viaja al NT se pierde.
   de la partida; viaja como pNombres + pNombresPartidas (pvPedNomMod), una fila por pieza.
 - **Cobro del texto por pieza**: LG006A (1 texto) / LG007A (textos 1 y 2) con la lista del cliente;
   el Texto 3 queda sin precio declarado (`HUECO_TEXTO_3`) hasta que Sistemas diga con qué se cobra.
+
+## 2026-10-18 · De qué sucursal es cada logotipo
+
+- **La dueña de un logotipo es `pvcatlogotipos.cve_sucursal` en vivo**, no el índice de NORTE. En
+  4.1 «De los que ya existen» busca en las 108 sucursales como el NT (`Spu_solLogObtieneLogos`
+  acción 3: 200 de esta sucursal + 100 de las demás) y cada renglón dice «De esta sucursal», «De X
+  · recodificación», «Cancelado», «En Diseño» o «No recodificable», con filtro Todas / De esta
+  sucursal / De otras (`DeDondeSale.tsx`, `lib/erp/logotipos-por-sucursal.ts`). Sin bridge, el
+  índice de NORTE de siempre.
+- **Digitalizaciones por sucursal**: «N logotipos dados de alta» de la sucursal del pedido y la
+  tabla de las 109 sucursales (total, nuevos, recodificados, autorizados, no recodificables, última
+  alta), vivo o copia con fecha (`DigitalizacionesPorSucursal.tsx`,
+  `npm run datos:logotipos-por-sucursal`); tocar una sucursal enseña sus digitalizaciones.
+- **Recodificación de otra sucursal: sólo color, no medidas** (`Usp_VerificaModRecos`): se avisa en
+  el aviso de recodificación y en 4.3; NO bloquea la medida libre.

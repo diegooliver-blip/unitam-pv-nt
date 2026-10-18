@@ -25,20 +25,31 @@ test("logotipo de otra sucursal: aviso, cancelar, aceptar y cargo en el carrito"
 
   await page.getByTestId("ver-indice").click();
   await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
-  const primero = page.locator('[data-testid="de-donde-sale"] ul button').first();
-  await expect(primero.getByTestId("clave-de-logo")).toBeVisible({ timeout: 15_000 });
-  await expect(primero.getByTestId("etiqueta-otra-sucursal")).toBeVisible();
+  /* Con bridge (2026-10-18) el buscador es el vivo de todas las sucursales y
+   * cada renglón dice su dueña; sin bridge, el índice de NORTE. */
+  const vivo = page.locator('[data-testid="logotipo-en-vivo"][data-estado="recodificacion"]');
+  const estatico = page.getByTestId("etiqueta-otra-sucursal");
+  await expect(vivo.first().or(estatico.first())).toBeVisible({ timeout: 20_000 });
+  const conBridge = (await vivo.count()) > 0;
+  const primero = conBridge
+    ? vivo.first()
+    : page.locator('[data-testid="de-donde-sale"] ul button').first();
+  const dueña = conBridge
+    ? (/^De (\S+)/.exec(
+        (await primero.getByTestId("estado-en-sucursal").innerText()).trim(),
+      )?.[1] ?? "")
+    : "NORTE";
   const clave = (await primero.getByTestId("clave-de-logo").innerText()).trim();
 
   /* Cancelar no elige nada. */
   await primero.click();
   const aviso = page.getByTestId("aviso-recodificacion");
   await expect(aviso).toBeVisible({ timeout: 15_000 });
-  await expect(aviso).toContainText(/sucursal NORTE/);
+  await expect(aviso).toContainText(`sucursal ${dueña}`);
   await expect(aviso).toContainText(/RECODIFICACIÓN/);
-  await expect(aviso).toContainText(/LG012A \$/);
+  await expect(aviso).toContainText(/LG01[23]A \$/);
   await expect(page.getByTestId("recod-observacion")).toHaveValue(
-    new RegExp(`Recodificación de ${clave} de sucursal NORTE`),
+    new RegExp(`Recodificación de ${clave} de sucursal ${dueña}`),
   );
   await page.getByTestId("recod-cancelar").click();
   await expect(aviso).toHaveCount(0);
@@ -49,11 +60,14 @@ test("logotipo de otra sucursal: aviso, cancelar, aceptar y cargo en el carrito"
   await expect(aviso).toHaveCount(0);
 
   /* El cargo en el carrito. */
-  await page.getByRole("button", { name: /carrito/i }).first().click();
+  await page
+    .getByRole("button", { name: /carrito/i })
+    .first()
+    .click();
   const cargo = page.getByTestId("carrito-recodificacion").first();
   await expect(cargo).toBeVisible({ timeout: 15_000 });
   await expect(cargo).toContainText(
-    `Recodificación de ${clave} (de sucursal NORTE) · digitalización LG012A`,
+    new RegExp(`Recodificación de ${clave} \\(de sucursal ${dueña}\\) · digitalización LG01[23]A`),
   );
   await expect(cargo).toContainText("$");
 });

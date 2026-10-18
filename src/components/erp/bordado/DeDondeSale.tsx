@@ -14,10 +14,18 @@ import { ClaveDeLogo } from "@/components/flujo/paso3/ClaveDeLogo";
 import "./portal/logotipo-tela.css";
 import { EstadoVacio } from "@/components/estados/EstadoVacio";
 import { usePedido } from "@/lib/pedido-erp";
-import { useUsoDeLogotiposDelCliente } from "@/lib/erp/bridge-cliente";
+import { useLogotiposEnSucursales, useUsoDeLogotiposDelCliente } from "@/lib/erp/bridge-cliente";
 import { ordenarPorUltimoUso, textoDeUso } from "@/lib/erp/historial-de-logotipos";
 import { SUCURSAL_DEL_INDICE, type Recodificar } from "@/lib/erp/recodificacion";
+import {
+  estadoEnLaSucursal,
+  filtrarPorAlcance,
+  LogotipoEnSucursal,
+  type Alcance,
+} from "@/lib/erp/logotipos-por-sucursal";
+import { z } from "zod";
 import { AvisoDeRecodificacion } from "./AvisoDeRecodificacion";
+import { DigitalizacionesPorSucursal } from "./DigitalizacionesPorSucursal";
 
 const norm = (s: string) => s.trim().toUpperCase();
 
@@ -152,6 +160,28 @@ export function DeDondeSale({
     setPorConfirmar({ clave, nombre });
   };
   const otraSucursal = norm(SUCURSAL_DEL_INDICE) !== norm(sucursal);
+
+  /* DE QUÉ SUCURSAL ES CADA LOGOTIPO (Diego, 2026-10-18). Con el bridge, el
+   * buscador es el del NT (`Spu_solLogObtieneLogos` acción 3: 200 de esta
+   * sucursal + 100 de las demás) y cada renglón dice su dueña y qué pasa si se
+   * usa (`estadoEnLaSucursal`). Elegir una sucursal en «Ver las sucursales»
+   * enseña sus digitalizaciones. Sin bridge, el índice de NORTE de siempre. */
+  const [alcance, setAlcance] = useState<Alcance>("todas");
+  const [sucursalVista, setSucursalVista] = useState<string | null>(null);
+  const termino = q.trim().slice(0, 15);
+  const enVivo = useLogotiposEnSucursales(
+    verIndice && (termino.length >= 2 || sucursalVista) ? termino : null,
+    sucursalVista ?? sucursal,
+    sucursalVista ? "sucursal" : "todas",
+  );
+  const vivos = useMemo(() => {
+    const v = z.array(LogotipoEnSucursal).safeParse(enVivo.r?.datos);
+    return v.success ? v.data : null;
+  }, [enVivo.r]);
+  const vivosVisibles = useMemo(
+    () => (vivos ? filtrarPorAlcance(vivos, sucursalVista ? "todas" : alcance, sucursal) : []),
+    [vivos, alcance, sucursal, sucursalVista],
+  );
 
   /* HISTORIAL DE USO (Diego, 2026-10-15): con cliente registrado, sus
    * logotipos van del que usó más recientemente al más viejo, cada uno con su
@@ -348,6 +378,118 @@ export function DeDondeSale({
               />
             </label>
 
+            <DigitalizacionesPorSucursal
+              sucursalQuePide={sucursal}
+              elegida={sucursalVista}
+              onElegir={setSucursalVista}
+            />
+
+            {vivos !== null && !sucursalVista && (
+              <div
+                className="mt-2.5 flex flex-wrap gap-1.5"
+                role="group"
+                aria-label="De qué sucursal"
+                data-testid="alcance-de-busqueda"
+              >
+                {(
+                  [
+                    ["todas", "Todas"],
+                    ["esta", `De ${sucursal}`],
+                    ["otras", "De otras sucursales"],
+                  ] as const
+                ).map(([a, etiqueta]) => (
+                  <button
+                    key={a}
+                    type="button"
+                    aria-pressed={alcance === a}
+                    onClick={() => setAlcance(a)}
+                    className={`press min-h-11 rounded-xl border px-3 text-[13px] font-semibold ${
+                      alcance === a
+                        ? "border-azure bg-azure-soft text-foreground"
+                        : "border-border bg-card text-muted-foreground"
+                    }`}
+                  >
+                    {etiqueta} · {filtrarPorAlcance(vivos, a, sucursal).length}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {sucursalVista && (
+              <p className="mt-2.5 text-[13px] text-muted-foreground" data-testid="viendo-sucursal">
+                Digitalizaciones de <b className="text-foreground">{sucursalVista}</b>
+                {termino.length >= 2 ? ` con «${termino}»` : ", las más recientes"}.{" "}
+                <button
+                  type="button"
+                  onClick={() => setSucursalVista(null)}
+                  className="press min-h-11 font-semibold text-azure"
+                >
+                  Buscar en todas
+                </button>
+              </p>
+            )}
+
+            {vivos !== null && (
+              <ul
+                className="mt-2.5 max-h-80 divide-y divide-border overflow-y-auto rounded-xl border border-border"
+                data-testid="logotipos-en-vivo"
+              >
+                {vivosVisibles.map((f, i) => {
+                  const est = estadoEnLaSucursal(f, sucursal);
+                  return (
+                    <li
+                      key={f.cveLogo}
+                      className="brota"
+                      style={{ ["--i" as string]: String(Math.min(i, 8)) }}
+                    >
+                      <button
+                        type="button"
+                        data-testid="logotipo-en-vivo"
+                        data-estado={est.tipo}
+                        onClick={() => elegirDelCatalogo(f.cveLogo, f.descripcion)}
+                        className="press flex w-full items-center gap-3 px-3 py-2.5 text-left active:bg-azure-soft"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <ClaveDeLogo clave={f.cveLogo} />
+                          <span
+                            data-testid="estado-en-sucursal"
+                            className={`ml-1.5 rounded border px-1 text-[10.5px] font-semibold ${
+                              est.tipo === "propio"
+                                ? "border-success/50 text-success"
+                                : est.tipo === "recodificacion"
+                                  ? "border-warning/60 text-warning-foreground"
+                                  : "border-destructive/40 text-destructive"
+                            }`}
+                          >
+                            {est.etiqueta}
+                            {est.tipo === "recodificacion" && " · recodificación"}
+                          </span>
+                          {f.tipoAlta === "R" && (
+                            <span className="ml-1 text-[10.5px] text-muted-foreground">
+                              (ya es recodificación)
+                            </span>
+                          )}
+                          <span className="line-clamp-1 block text-[13px] font-semibold text-foreground">
+                            {f.descripcion || "sin descripción"}
+                          </span>
+                          <span className="line-clamp-1 block text-[11px] text-muted-foreground">
+                            {f.tipoLogo || "Tipo sin dato"} · {f.estatus}
+                            {f.fechaAlta ? ` · alta ${f.fechaAlta}` : ""}
+                            {est.tipo === "bloqueado" ? ` · ${est.motivo}` : ""}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+                {vivosVisibles.length === 0 && (
+                  <li className="px-3 py-2.5 text-[13px] text-muted-foreground">
+                    Sin logotipos con ese nombre o clave en esta selección.
+                  </li>
+                )}
+              </ul>
+            )}
+
             {recientes.length > 0 && q.trim().length < 2 && (
               <div className="mt-2.5">
                 <p className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-muted-foreground">
@@ -370,7 +512,7 @@ export function DeDondeSale({
               </div>
             )}
 
-            {cargando && (
+            {(cargando || (enVivo.cargando && vivos === null)) && (
               <p
                 role="status"
                 aria-live="polite"
@@ -391,7 +533,7 @@ export function DeDondeSale({
               </p>
             )}
 
-            {filas.length > 0 && (
+            {vivos === null && filas.length > 0 && (
               <ul className="mt-2.5 max-h-64 divide-y divide-border overflow-y-auto rounded-xl border border-border">
                 {filas.map((f, i) => (
                   <li
@@ -452,21 +594,26 @@ export function DeDondeSale({
               </ul>
             )}
 
-            {sinIndice && !cargando && (
+            {vivos === null && sinIndice && !cargando && (
               <p role="alert" className="mt-2.5 text-[13px] text-muted-foreground">
                 No se pudo consultar el índice ahora. Vuelve a intentarlo, o sube el arte con el
                 código de arriba.
               </p>
             )}
 
-            {q.trim().length >= 2 && !cargando && !sinIndice && filas.length === 0 && (
-              <EstadoVacio
-                compacto
-                className="mt-2.5"
-                titulo="Sin resultados en el índice."
-                detalle="Si el cliente trae su arte, súbelo con el código de arriba."
-              />
-            )}
+            {vivos === null &&
+              !enVivo.cargando &&
+              q.trim().length >= 2 &&
+              !cargando &&
+              !sinIndice &&
+              filas.length === 0 && (
+                <EstadoVacio
+                  compacto
+                  className="mt-2.5"
+                  titulo="Sin resultados en el índice."
+                  detalle="Si el cliente trae su arte, súbelo con el código de arriba."
+                />
+              )}
           </div>
         </div>
       </section>

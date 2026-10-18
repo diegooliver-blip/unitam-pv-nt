@@ -56,9 +56,9 @@
         {
           "id": "logo-por-prenda-recod",
           "titulo": "Logotipos por prenda y posición en el resumen, con recodificación",
-          "estado": "en-curso",
+          "estado": "hecho",
           "fecha": "2026-10-06",
-          "detalle": "× por bordado abre «Logotipos del cliente» / «Buscar en todos los digitalizados» y aplica a prendas y posiciones marcadas. Logo de otra sucursal: aviso y «Recodificar y usar» (Spu_SolLogGeneraRecodificacion, MismaTienda=0). Cargo PENDIENTE: el ERP no tiene artículo de recodificación."
+          "detalle": "× por bordado abre «Logotipos del cliente» / «Buscar en todos los digitalizados» y aplica a prendas y posiciones marcadas. Logo de otra sucursal: aviso y «Recodificar y usar» (Spu_SolLogGeneraRecodificacion, MismaTienda=0). Cargo PENDIENTE: el ERP no tiene artículo de recodificación. 2026-10-16: se cobra como LG012A/LG013A. 2026-10-18: dueña real del ERP (ver logotipos-por-sucursal)."
         }
       ]
     },
@@ -96,6 +96,13 @@
           "fecha": "2026-10-06",
           "commit": "87649ee",
           "detalle": "Viaja @pSuperFast S/N; contador Sí/No y renglón en el PDF, sin monto."
+        },
+        {
+          "id": "logotipos-por-sucursal",
+          "titulo": "Recodificación con la dueña real: buscador de las 108 sucursales y digitalizaciones por sucursal",
+          "estado": "hecho",
+          "fecha": "2026-10-18",
+          "detalle": "pvcatlogotipos.cve_sucursal en vivo (671 494 logotipos): buscador = Spu_solLogObtieneLogos acción 3 (200 propios + 100 ajenos) con dueña y veredicto por renglón (propio / recodificación / Cancelado / En Diseño / LogosNoRecod); tabla por sucursal vivo o copia (npm run datos:logotipos-por-sucursal); regla del ERP «recodificación de otra tienda sólo cambia color» (Usp_VerificaModRecos) como aviso. Bridge /erp/logotipos/* para el modo directo. Falta: escritura del SP (Sistemas)."
         }
       ]
     },
@@ -422,6 +429,10 @@
     {
       "fecha": "2026-10-15T16:00:00-06:00",
       "texto": "Flujo paso a paso (1–5, bordado 4.1 Logotipo → 4.2 Dónde va → 4.3 Tamaño → 4.4), atrás exacto, menú único de tamaño, top-5 + «Más posiciones…», fuera el recuadro de tallas, pantalla 1920×1080, logo sin posición no viaja al NT."
+    },
+    {
+      "fecha": "2026-10-18T14:30:00-06:00",
+      "texto": "Recodificaciones: la plataforma sabe de qué sucursal es cada logotipo (671 494 en 108 sucursales, SELECT en vivo), busca en todas como el NT, marca propio/recodificación/bloqueado, enseña las digitalizaciones por sucursal y avisa «sólo color, no medidas» (Usp_VerificaModRecos)."
     }
   ]
 }

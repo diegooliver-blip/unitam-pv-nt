@@ -14,6 +14,7 @@ import {
   Sucursal,
 } from "@/lib/erp/api-v1/catalogo";
 import { consultaConSucursal } from "@/lib/erp/sucursal-de-consulta";
+import { DigitalizacionesDeSucursal, LogotipoEnSucursal } from "@/lib/erp/logotipos-por-sucursal";
 
 /* Entrada con los MISMOS esquemas que valida el bridge (api-v1/catalogo.ts). */
 const EntradaModelos = z.strictObject({ clase: ClaseArticulo.optional() });
@@ -93,14 +94,14 @@ export const fichaRecodificacion = createServerFn({ method: "GET" })
           .string()
           .trim()
           .regex(/^[A-Za-z0-9-]{2,15}$/),
-        sucursal: z.string().trim().min(1).max(15),
       }),
     ),
   )
   .handler(async ({ data }) => {
     const { llamarApi, sobre, seg, TIMEOUTS_MS } = await api();
     return llamarApi(`/logotipos/${seg(data.clave)}/recodificacion`, {
-      query: { sucursal: data.sucursal },
+      /* La sucursal que pide la pone el servidor: la del pedido (PRUEBAS). */
+      query: consultaConSucursal("fichaRecodificacion"),
       esquema: sobre(
         z.object({
           cveLogo: z.string(),
@@ -119,6 +120,52 @@ export const fichaRecodificacion = createServerFn({ method: "GET" })
       ),
       timeoutMs: TIMEOUTS_MS.detalle,
       nullSi404: true,
+    });
+  });
+
+/** `GET /logotipos/buscar?q=&sucursal=&alcance=` — logotipos de todas las
+ *  sucursales con su dueña (réplica de `Spu_solLogObtieneLogos` acción 3;
+ *  `bridge/consultas-logotipos.ts`, sólo SELECT). */
+export const buscarLogotiposEnSucursales = createServerFn({ method: "GET" })
+  .middleware([contextoDePlataforma])
+  .inputValidator(
+    validarCon(
+      z.strictObject({
+        q: z
+          .string()
+          .trim()
+          .max(15)
+          .regex(/^[^%_[\]]*$/),
+        alcance: z.enum(["todas", "sucursal"]),
+        /** Con alcance «sucursal»: cuál se está mirando. Es un filtro, no
+         *  quién pide; quién pide lo pone el servidor. */
+        de: z.string().trim().min(1).max(15).optional(),
+      }),
+    ),
+  )
+  .handler(async ({ data }) => {
+    const { llamarApi, sobre, TIMEOUTS_MS } = await api();
+    return llamarApi("/logotipos/buscar", {
+      query: {
+        ...consultaConSucursal("logotiposEnSucursales"),
+        q: data.q,
+        alcance: data.alcance,
+        de: data.de,
+      },
+      esquema: sobre(z.array(LogotipoEnSucursal)),
+      timeoutMs: TIMEOUTS_MS.catalogo,
+    });
+  });
+
+/** `GET /logotipos/por-sucursal` — cuántas digitalizaciones tiene cada sucursal. */
+export const digitalizacionesPorSucursal = createServerFn({ method: "GET" })
+  .middleware([contextoDePlataforma])
+  .handler(async () => {
+    const { llamarApi, sobre, TIMEOUTS_MS } = await api();
+    return llamarApi("/logotipos/por-sucursal", {
+      query: consultaConSucursal("digitalizacionesPorSucursal"),
+      esquema: sobre(z.array(DigitalizacionesDeSucursal)),
+      timeoutMs: TIMEOUTS_MS.catalogo,
     });
   });
 

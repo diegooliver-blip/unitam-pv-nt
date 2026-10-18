@@ -10,6 +10,7 @@ import {
   type Recodificar,
 } from "@/lib/erp/recodificacion";
 import { cargoDigitalizacion, formatoMXN, listaValida } from "@/lib/precios";
+import { SOLO_COLOR_NO_MEDIDAS } from "@/lib/erp/logotipos-por-sucursal";
 
 /* AVISO DE RECODIFICACIÓN (Diego, 2026-10-16): «si agarran un logotipo
  * registrado de otra sucursal, avisar que se tomará como una recodificación y
@@ -153,6 +154,9 @@ export function AvisoDeRecodificacion({
                 {e.cargo?.articulo} {formatoMXN(e.cargo?.precio ?? 0)} + IVA).{sinConfirmar}
               </span>
               <span className="block font-semibold">{autoriza}</span>
+              <span className="block text-xs" data-testid="recod-solo-color">
+                Sólo se le podrá cambiar el color, no las medidas: «{SOLO_COLOR_NO_MEDIDAS}» (ERP).
+              </span>
               <label className="block text-xs">
                 Observación (obligatoria)
                 <input

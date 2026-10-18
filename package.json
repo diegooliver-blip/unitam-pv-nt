@@ -87,6 +87,8 @@
     "datos:probar:textos-erp": "tsx evals/datos/reglas-textos-bordados.ts",
     "datos:probar:recodificacion": "tsx evals/datos/reglas-recodificacion.ts",
     "datos:probar:bridge-recodificacion": "tsx evals/datos/reglas-bridge-recodificacion.ts",
+    "datos:probar:logotipos-por-sucursal": "tsx evals/datos/reglas-logotipos-por-sucursal.ts",
+    "datos:logotipos-por-sucursal": "tsx scripts/logotipos-por-sucursal.ts",
     "datos:probar:logosuniformes": "tsx evals/datos/reglas-logos-uniformes.ts",
     "datos:probar:destino": "tsx evals/datos/reglas-destino-de-subida.ts",
     "clientes:generar": "node scripts/generar-clientes.mjs",

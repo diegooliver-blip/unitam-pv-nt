@@ -101,6 +101,8 @@ export const TIMEOUT_POR_RECURSO_MS: Record<RecursoDelErp, number> = {
   pedido: DETALLE,
   tamanoLogo: DETALLE,
   fichaRecodificacion: DETALLE,
+  logotiposEnSucursales: CATALOGO,
+  digitalizacionesPorSucursal: CATALOGO,
 };
 
 /** Parámetros de /erp/vistas. Los que no vienen los pone el bridge con los
@@ -188,11 +190,14 @@ function almacenPorOmision(): Almacen | null {
   }
 }
 
-/** `/erp/clientes` y `/erp/cliente/:clave` nunca se copian a la tablet. */
+/** `/erp/clientes` y `/erp/cliente/:clave` nunca se copian a la tablet. El
+ *  buscador de logotipos tampoco: hasta 300 renglones por término llenarían el
+ *  `localStorage`; sin bridge cae al índice del servidor (`DeDondeSale`). */
 export const esDeClientes = (ruta: string) =>
   ruta.startsWith("/erp/cliente") ||
   ruta.startsWith("/erp/pedido/") ||
-  ruta.startsWith("/api/v1/clientes");
+  ruta.startsWith("/api/v1/clientes") ||
+  ruta.startsWith("/erp/logotipos/buscar");
 
 export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
   const base = (op.base ?? "").trim().replace(/\/+$/, "");
@@ -450,14 +455,28 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
       }),
     sucursales: () => pedir("/api/v1/sucursales", z.unknown(), "sucursales"),
     hilos: () => pedir("/api/v1/hilos", z.unknown(), "hilos"),
-    /** Ficha para decidir la recodificación (`bridge/consultas-logotipos.ts`). */
+    /** Ficha para decidir la recodificación (`bridge/consultas-logotipos.ts`).
+     *  Los tres de logotipos van por `/erp/logotipos/*` (alias sin llave del
+     *  modo directo); en modo servidor la ruta sólo nombra la copia local. */
     fichaRecodificacion: (clave: string, sucursal: string) =>
       pedir(
-        `/api/v1/logotipos/${encodeURIComponent(clave)}/recodificacion?${new URLSearchParams({ sucursal }).toString()}`,
+        `/erp/logotipos/${encodeURIComponent(clave)}/recodificacion?${new URLSearchParams({ sucursal }).toString()}`,
         z.unknown(),
         "fichaRecodificacion",
-        { clave, sucursal },
+        { clave },
       ),
+    /** 2026-10-18 · Logotipos de todas las sucursales con su dueña
+     *  (`Spu_solLogObtieneLogos` acción 3 en SELECT). «sucursal» = sólo los de esa. */
+    logotiposEnSucursales: (q: string, sucursal: string, alcance: "todas" | "sucursal") =>
+      pedir(
+        `/erp/logotipos/buscar?${query({ q, sucursal, alcance, de: alcance === "sucursal" ? sucursal : undefined })}`,
+        z.unknown(),
+        "logotiposEnSucursales",
+        alcance === "sucursal" ? { q, alcance, de: sucursal } : { q, alcance },
+      ),
+    /** 2026-10-18 · Cuántas digitalizaciones tiene cada sucursal. */
+    digitalizacionesPorSucursal: () =>
+      pedir("/erp/logotipos/por-sucursal", z.unknown(), "digitalizacionesPorSucursal"),
 
     /** AUTORIZACIÓN DE SUCURSAL PARA EL FLETE (`ValidarPaqueteria.cs:77+`,
      *  `EditorPedido.cs:2558`). La contraseña viaja UNA vez al bridge, que la
@@ -790,6 +809,26 @@ export function useFichaDeRecodificacion(clave: string | null, sucursal: string)
   const c = (clave ?? "").trim().toUpperCase();
   return useConsulta(c ? `logotipo-recod:${c}:${sucursal}` : null, () =>
     bridge.fichaRecodificacion(c, sucursal),
+  );
+}
+
+/** 2026-10-18 · Buscador de logotipos de todas las sucursales; `null` = no consultar. */
+export function useLogotiposEnSucursales(
+  q: string | null,
+  sucursal: string,
+  alcance: "todas" | "sucursal" = "todas",
+) {
+  const t = q === null ? null : q.trim().toUpperCase();
+  const s = sucursal.trim().toUpperCase();
+  return useConsulta(t !== null && s ? `logotipos-suc:${alcance}:${s}:${t}` : null, () =>
+    bridge.logotiposEnSucursales(t ?? "", s, alcance),
+  );
+}
+
+/** 2026-10-18 · Digitalizaciones por sucursal (vivo; la copia la pone `resumenPorSucursal`). */
+export function useDigitalizacionesPorSucursal(activo = true) {
+  return useConsulta(activo ? "logotipos-por-sucursal" : null, () =>
+    bridge.digitalizacionesPorSucursal(),
   );
 }
 

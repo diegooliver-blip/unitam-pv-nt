@@ -201,3 +201,49 @@ Brechas:
 | P6 | Pruebas | e2e por el camino de Diego (carrito → bordado → 4.1) contra producción, con un logotipo de otra sucursal, uno cancelado y uno de la lista negra | Datos de prueba en PRUEBAS |
 
 Orden sugerido: P1 → P2 → P3 → (decisión de Diego) → P4 → P5 → P6.
+
+---
+
+## g) De qué sucursal es cada logotipo — investigación del 2026-10-18
+
+Orden de Diego (2026-10-18): «aplicar restricciones REALES de la base de datos para identificar
+cuáles logotipos son de cuáles sucursales y mantener actualizado el sistema por sucursal y las
+digitalizaciones que esa sucursal tiene». Todo por SELECT en la base viva.
+
+### Datos
+
+| Dato | Valor | Origen |
+| --- | --- | --- |
+| Logotipos en `pvcatlogotipos` | **671 494** de **108** sucursales | `COUNT(*)`, `COUNT(DISTINCT cve_sucursal)` |
+| Mayores | EJERCITO 29 752 · VILLAHERMOSA 28 547 · QUERETARO 27 184 · NORTE 27 073 · REYNOSA 26 784 | `GROUP BY cve_sucursal` |
+| PRUEBAS (la cuenta del piloto) | 561 | ídem |
+| El índice estático de la plataforma (`logos_norte.xlsx`) | 26 859 de NORTE (la base viva tiene 27 073) | `src/server/logotipos/indice.server.ts` |
+| Prefijo de la clave ↔ sucursal | casi 1:1 (LE→EJERCITO 29 710, LN→NORTE 27 028, LQ→QUERETARO…) pero NO exacto (NORTE también tiene claves `21…`, `CR…`, `VI…`) | `GROUP BY LEFT(cve_logo,2), cve_sucursal` — **no se usa el prefijo para decidir**: manda `cve_sucursal` |
+| `LogosNoRecod` por sucursal | JGUADALAJARA2 24 · MATRIZ 20 · FORTLAUDER 8 · TIJUANA 5 · VERACRUZ 4 · GUADALAJARA 3 | `GROUP BY Sucursal` |
+| `cve_sucursal` con espacios | `'WEBVTALINEA    '` | se recorta al leer |
+
+Copia de conteos por sucursal: `datos-reales/derivados/logotipos-por-sucursal.json`
+(`npm run datos:logotipos-por-sucursal`; sólo conteos y fechas).
+
+### Reglas nuevas (SP vivos, `OBJECT_DEFINITION`)
+
+| # | Regla | Origen | Fragmento | En la plataforma |
+| --- | --- | --- | --- | --- |
+| B14 | Una recodificación **de otra tienda** sólo admite cambio de **color**, no de medidas | `Usp_VerificaModRecos:34-37` | `'Recodificación desde otra tienda, No es posible hacer modificación de medidas'` | Aviso en el aviso de recodificación y en 4.3 (`admiteCambioDeMedida`); NO bloquea la medida libre (Diego, 2026-10-15/16) |
+| B15 | Modificar un original con copias de la **misma** tienda (sufijo A,B,C,E,F,G,H): si alguna copia ya está autorizada (`fechaaut`), no se guarda; si no, pide modificar también las copias | `Usp_VerificaModRecos:21-32` | `'No es posible guardar la modificacion, existen logos autorizados…'` | No aplica: la plataforma no modifica logotipos existentes |
+| B16 | Modificar una copia cuyo original ya está autorizado: no se puede | `Usp_VerificaModRecos:45-53` | `'…el logotipo origen está autorizado'` | No aplica (ídem) |
+| B17 | Al modificar un logotipo N/M, el cambio (medidas, tipo, posiciones, contorno) se **replica** a sus recodificaciones de la misma raíz y las regresa a Solicitado | `Usp_ReplicaModDeNvosRecod:25-57` | `UPDATE pvcatlogotipos SET … status='S' … where cve_logo=@LogoRecodificado` | Informativo |
+| B18 | El buscador del NT para recodificar: TOP 200 de la sucursal **UNION ALL** TOP 100 de las demás, por clave o descripción `LIKE '%término%'`; estatus = último `pvcatlogstatus.TEst` | `Spu_solLogObtieneLogos:36-48` (vivo) | `lo.cve_sucursal = @sucursal UNION ALL … lo.cve_sucursal <> @sucursal` | `/erp/logotipos/buscar` (= `/api/v1/…`) lo replica en SELECT, ordenado por `fechagen DESC` |
+| B19 | Acciones 2/5/6 del mismo SP: TOP 300 sólo de la sucursal | `Spu_solLogObtieneLogos:23-31` | `lo.cve_sucursal = @sucursal` | «Ver las sucursales» → tocar una enseña sus digitalizaciones |
+| B20 | Los altas web no recodifican: `spu_Pedidos_PersonalizadoWeb_Crear` y `Usp_InsPedidoPv` insertan logotipos `tipo='N'` con `logo_recod=''` | SP vivos | `'' as logo_recod` / `'N'` | La recodificación sigue necesitando `Spu_SolLogGeneraRecodificacion` (escritura, Sistemas) |
+
+### Estado de las brechas de §e
+
+| # | Estado al 2026-10-18 |
+| --- | --- |
+| G1 | **Cerrada con bridge**: la dueña sale de `cve_sucursal` en vivo; sin bridge sigue el índice de NORTE y se dice |
+| G2 | **Cerrada con bridge**: el buscador vivo trae dueña, estatus, tipo de alta, tipo y lista negra de las 108 sucursales |
+| G3 | Cerrada (16-oct, `evaluarRecodificacion`) |
+| G4 | B9/B14 avisados; B4 cerrada (16-oct) |
+| G9 | **Abierta**: sin escritura al NT |
+| — | **Hallazgo**: `/api/v1/*` contesta 401 al navegador en modo `directo` (el de producción): la ficha del 16-oct nunca llegaba viva. Ahora las tres de logotipos también viven en `/erp/logotipos/*` (sin llave con `ERP_BRIDGE_LEGADO_SIN_LLAVE=1`) |

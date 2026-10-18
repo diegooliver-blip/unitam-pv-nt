@@ -109,6 +109,148 @@ export async function fichaDeRecodificacion(
   };
 }
 
+/* ── BUSCADOR DE LOGOTIPOS DE TODAS LAS SUCURSALES (2026-10-18) ────────────
+ *
+ * Réplica en SELECT de `Spu_solLogObtieneLogos` (vivo), que es el buscador de
+ * la pantalla «Recodificación de logotipo» del NT (acción 3):
+ *  · rama general (`:36-48`): TOP 200 de la sucursal que pide UNION ALL TOP 100
+ *    de las demás, por `cve_logo LIKE` o `descripcion LIKE '%término%'`;
+ *  · acciones 2/5/6 (`:25-31`): TOP 300 sólo de la sucursal — aquí sirve para
+ *    ver las digitalizaciones de UNA sucursal.
+ * Estatus igual que el SP: último `pvcatlogstatus.TEst`, sin renglón = Solicitado.
+ * Diferencias declaradas: se ordena por `fechagen DESC` (el SP no ordena: la
+ * colaboradora ve primero lo reciente) y se agrega la lista negra
+ * `LogosNoRecod` (SP `Spu_SolLogGeneraRecodificacion:120-121`) y el tipo de
+ * logotipo para decidir LG012A/LG013A. Sin `cve_cte`: no viaja el cliente. */
+
+const COLUMNAS_BUSQUEDA = `lo.cve_logo, lo.descripcion, lo.cve_sucursal, lo.tipo, lo.tipo_Logo, lo.fechagen,
+    ISNULL((SELECT TOP 1 CASE s.TEst WHEN 'S' THEN 'Solicitado' WHEN 'A' THEN 'Autorizado' WHEN 'C' THEN 'Cancelado' END
+      FROM pvcatlogstatus s WHERE s.cve_logo = lo.cve_logo ORDER BY s.DEX_ROW_ID DESC), 'Solicitado') AS estatus,
+    CASE WHEN EXISTS (SELECT 1 FROM LogosNoRecod n WHERE n.Logo = lo.cve_logo) THEN 1 ELSE 0 END AS enListaNegra`;
+const DONDE_TERMINO = `(lo.cve_logo LIKE @patron OR lo.descripcion LIKE @patron) AND lo.cve_logo IS NOT NULL`;
+
+export const SQL_BUSCAR_LOGOS_TODAS = `SELECT * FROM (SELECT TOP 200 ${COLUMNAS_BUSQUEDA}
+  FROM pvcatlogotipos lo WHERE ${DONDE_TERMINO} AND lo.cve_sucursal = @sucursal ORDER BY lo.fechagen DESC) propias
+UNION ALL
+SELECT * FROM (SELECT TOP 100 ${COLUMNAS_BUSQUEDA}
+  FROM pvcatlogotipos lo WHERE ${DONDE_TERMINO} AND lo.cve_sucursal <> @sucursal ORDER BY lo.fechagen DESC) ajenas`;
+
+export const SQL_BUSCAR_LOGOS_SUCURSAL = `SELECT TOP 300 ${COLUMNAS_BUSQUEDA}
+  FROM pvcatlogotipos lo WHERE ${DONDE_TERMINO} AND lo.cve_sucursal = @sucursal ORDER BY lo.fechagen DESC`;
+
+/** Cuántas digitalizaciones tiene cada sucursal (`pvcatlogotipos` agrupado por
+ *  `cve_sucursal`; nombre de `pvcatsucursal`; lista negra por `LogosNoRecod.Sucursal`).
+ *  Tipos de alta como `spu_Logotipos_Grd:32`: N nuevo, R recodificación, M modificación. */
+export const SQL_LOGOS_POR_SUCURSAL = `SELECT TOP 300 lo.cve_sucursal, MAX(su.sucursal) AS nombre, COUNT(*) AS total,
+  SUM(CASE WHEN lo.tipo = 'N' THEN 1 ELSE 0 END) AS nuevos,
+  SUM(CASE WHEN lo.tipo = 'R' THEN 1 ELSE 0 END) AS recodificados,
+  SUM(CASE WHEN lo.tipo = 'M' THEN 1 ELSE 0 END) AS modificados,
+  SUM(CASE WHEN lo.status = 'A' THEN 1 ELSE 0 END) AS autorizados,
+  SUM(CASE WHEN lo.status = 'C' THEN 1 ELSE 0 END) AS cancelados,
+  MAX(lo.fechagen) AS ultimaAlta,
+  (SELECT COUNT(*) FROM LogosNoRecod n WHERE n.Sucursal = lo.cve_sucursal) AS enListaNegra
+FROM pvcatlogotipos lo LEFT JOIN pvcatsucursal su ON su.cve_sucursal = lo.cve_sucursal
+WHERE lo.cve_logo IS NOT NULL GROUP BY lo.cve_sucursal ORDER BY total DESC`;
+
+for (const [n, s] of Object.entries({
+  SQL_BUSCAR_LOGOS_TODAS,
+  SQL_BUSCAR_LOGOS_SUCURSAL,
+  SQL_LOGOS_POR_SUCURSAL,
+})) {
+  const v = revisarSoloLectura(s);
+  if (!v.ok) throw new Error(`${n} no pasa la guarda: ${v.motivo}`);
+}
+
+export type LogotipoEnSucursal = {
+  cveLogo: string;
+  descripcion: string;
+  cveSucursal: string;
+  /** N nuevo, R recodificación, M modificación. */
+  tipoAlta: string;
+  tipoLogo: string;
+  impreso: boolean;
+  estatus: "Solicitado" | "Autorizado" | "Cancelado";
+  enListaNegra: boolean;
+  fechaAlta: string | null;
+};
+
+export type DigitalizacionesDeSucursal = {
+  cveSucursal: string;
+  nombre: string;
+  total: number;
+  nuevos: number;
+  recodificados: number;
+  modificados: number;
+  autorizados: number;
+  cancelados: number;
+  ultimaAlta: string | null;
+  enListaNegra: number;
+};
+
+const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+const estatusDe = (v: unknown): LogotipoEnSucursal["estatus"] => {
+  const e = txt(v);
+  return e === "Cancelado" || e === "Autorizado" ? e : "Solicitado";
+};
+
+/** `alcance` «todas» = rama general del SP (propias + ajenas); «sucursal» = sólo
+ *  las digitalizaciones de `sucursal`. Término vacío = las más recientes. */
+export async function buscarLogotiposEnSucursales(
+  termino: string,
+  sucursal: string,
+  alcance: "todas" | "sucursal" = "todas",
+): Promise<LogotipoEnSucursal[]> {
+  const t = termino.trim().toUpperCase();
+  const s = sucursal.trim().toUpperCase();
+  if (t.length > 15 || /[%_[\]]/.test(t))
+    throw new ErrorDeApi(400, "validacion", "Término de búsqueda inválido.");
+  if (!s || s.length > 15) throw new ErrorDeApi(400, "validacion", "Sucursal inválida.");
+  const filas = await q({
+    nombre: alcance === "sucursal" ? "logotipos_de_sucursal" : "logotipos_buscar",
+    texto: alcance === "sucursal" ? SQL_BUSCAR_LOGOS_SUCURSAL : SQL_BUSCAR_LOGOS_TODAS,
+    parametros: [
+      { nombre: "patron", tipo: "varchar", largo: 20, valor: `%${t}%` },
+      { nombre: "sucursal", tipo: "varchar", largo: 15, valor: s },
+    ],
+    timeoutMs: 15_000,
+  });
+  return filas.map((f) => {
+    const tipoLogo = txt(f["tipo_Logo"]);
+    return {
+      cveLogo: txt(f["cve_logo"]),
+      descripcion: txt(f["descripcion"]),
+      cveSucursal: txt(f["cve_sucursal"]).toUpperCase(),
+      tipoAlta: txt(f["tipo"]),
+      tipoLogo,
+      impreso: /^impreso/i.test(tipoLogo),
+      estatus: estatusDe(f["estatus"]),
+      enListaNegra: num(f["enListaNegra"]) > 0,
+      fechaAlta: iso(f["fechagen"]),
+    };
+  });
+}
+
+export async function digitalizacionesPorSucursal(): Promise<DigitalizacionesDeSucursal[]> {
+  const filas = await q({
+    nombre: "logotipos_por_sucursal",
+    texto: SQL_LOGOS_POR_SUCURSAL,
+    parametros: [],
+    timeoutMs: 30_000,
+  });
+  return filas.map((f) => ({
+    cveSucursal: txt(f["cve_sucursal"]).toUpperCase(),
+    nombre: txt(f["nombre"]),
+    total: num(f["total"]),
+    nuevos: num(f["nuevos"]),
+    recodificados: num(f["recodificados"]),
+    modificados: num(f["modificados"]),
+    autorizados: num(f["autorizados"]),
+    cancelados: num(f["cancelados"]),
+    ultimaAlta: iso(f["ultimaAlta"]),
+    enListaNegra: num(f["enListaNegra"]),
+  }));
+}
+
 export const rutas: Ruta[] = [
   {
     plantilla: "/logotipos/:clave/recodificacion",
@@ -117,4 +259,59 @@ export const rutas: Ruta[] = [
     manejar: (ctx) =>
       fichaDeRecodificacion(ctx.params["clave"] ?? "", ctx.query.get("sucursal") || ctx.sucursal),
   },
+  {
+    plantilla: "/logotipos/buscar",
+    scope: "logotipos:leer",
+    ttlMs: 60_000,
+    manejar: (ctx) =>
+      buscarLogotiposEnSucursales(
+        ctx.query.get("q") ?? "",
+        (ctx.query.get("alcance") === "sucursal" && ctx.query.get("de")) ||
+          ctx.query.get("sucursal") ||
+          ctx.sucursal,
+        ctx.query.get("alcance") === "sucursal" ? "sucursal" : "todas",
+      ),
+  },
+  {
+    plantilla: "/logotipos/por-sucursal",
+    scope: "logotipos:leer",
+    ttlMs: 60 * 60_000,
+    manejar: () => digitalizacionesPorSucursal(),
+  },
 ];
+
+/** LOS MISMOS TRES EN `/erp/logotipos/*` (2026-10-18). Producción corre en modo
+ *  `directo` (el navegador llama al bridge sin llave, con
+ *  ERP_BRIDGE_LEGADO_SIN_LLAVE=1) y ahí `/api/v1/*` contesta 401 por diseño:
+ *  sin este alias la ficha de recodificación nunca llegaba en vivo. Misma
+ *  consulta, misma guarda y la envoltura de `/erp/*` ({datos, origen, al}).
+ *  `null` = la ruta no es de logotipos. */
+export async function legadoDeLogotipos(
+  ruta: string,
+  query: URLSearchParams,
+): Promise<{ status: number; cuerpo: unknown } | null> {
+  /* Sin llave no hay sucursal de la llave: la manda la pantalla (la del pedido). */
+  const suc = query.get("sucursal") ?? "";
+  let datos: Promise<unknown> | null = null;
+  if (ruta === "/erp/logotipos/buscar")
+    datos = buscarLogotiposEnSucursales(
+      query.get("q") ?? "",
+      (query.get("alcance") === "sucursal" && query.get("de")) || suc,
+      query.get("alcance") === "sucursal" ? "sucursal" : "todas",
+    );
+  else if (ruta === "/erp/logotipos/por-sucursal") datos = digitalizacionesPorSucursal();
+  else {
+    const m = /^\/erp\/logotipos\/([^/]+)\/recodificacion$/.exec(ruta);
+    if (m) datos = fichaDeRecodificacion(decodeURIComponent(m[1] ?? ""), suc);
+  }
+  if (!datos) return null;
+  try {
+    return {
+      status: 200,
+      cuerpo: { datos: await datos, origen: "vivo", al: new Date().toISOString() },
+    };
+  } catch (e) {
+    if (e instanceof ErrorDeApi) return { status: e.status, cuerpo: { error: e.message } };
+    throw e;
+  }
+}
