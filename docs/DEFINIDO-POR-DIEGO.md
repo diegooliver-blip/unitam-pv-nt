@@ -1210,3 +1210,50 @@ paso. Ningún dato que viaja al NT se pierde.
 - **PENDIENTE (Diego lo pide a Sistemas):** la URL del servidor de imágenes del NT (`framework.config`,
   sección «ImagenesPV», `ObtenerRutaLogotipo` → `<sucursal>\<clave>.jpg`). Sin ella no hay imagen
   real de los logotipos de otras sucursales ni de PRUEBAS; el blob de Azure sólo tiene ~5 000 de NORTE.
+
+## 2026-10-19 · Catálogo, logotipos del cliente y cierre
+
+- **«Al carrito» cierra la ficha de la prenda** (sustituye «"Al carrito" se queda en la ficha de
+  la prenda» del 2026-10-16; orden de Diego: «cuando le agregue un producto al carrito, que se
+  cierre esa ficha automáticamente»). El catálogo vuelve con la misma búsqueda, página y scroll; el
+  aviso «Agregado al carrito · prenda · N piezas» lo da el catálogo (aria-live, se apaga solo).
+  `Paso2Prendas.tsx` (`catalogo-agregado`).
+- **«Logotipos que ha usado» vive en 4.1, no en el catálogo** (sustituye la sección de
+  `ComprasAnteriores.tsx` del 2026-10-15). En «¿Cómo nos pasa su logotipo?» se sigue viendo sólo el
+  último que usó (2026-10-16); debajo, «Ver los N logotipos que ha usado» plegado, y tocar uno lo
+  elige. `DeDondeSale.tsx`.
+- **Filtro de género más chico**: Todos / Dama / Caballero / Unisex como píldora chica; el botón
+  conserva 40 px de alto. `.prendas-genero`.
+- **Sin vistas previas de las copias en el resumen** (sustituye «se enseñan antes de firmar» del
+  2026-10-16): tras «Aplicar logotipo a todas las familias», las copias de un arte ya generado se
+  marcan generadas solas sin pintar nada (`useCopiasYaVistas`). El plan previo a aplicar
+  (2026-10-14) se conserva.
+
+## 2026-10-19 · 4.1 Logotipo: sin recorte y estudio de hilos nuevo
+
+- **La imagen subida en 4.1 (tablet o celular por QR) entra directo al camino automático con sus
+  animaciones; no aparece «Marca tu logotipo»** («como quiera ni respeta el corte»). El recorte
+  sigue sólo en /logotipo. Sustituye, para 4.1, la entrada del 2026-10-07 «Marca tu logotipo» antes
+  del escáner.
+- **El estudio de hilos ya no muestra cuatro avisos**: degradado; falta el tipo de logotipo; el NT
+  pide la tela de muestra antes de elegir hilos; no se puede revisar el mismo tono que la prenda.
+  Las reglas siguen en `src/lib` (alta al NT, evals); sólo dejan de mostrarse. De «Avisos sólo
+  medibles» queda el de más de 12 colores.
+- **Estudio de hilos rediseñado** en el lenguaje «tela»: medidor animado de hilos identificados,
+  espectro de cobertura por hilo (tocar activa, pasar encima resalta), barra de herramientas
+  (acercar 1×/1.5×/2× y fondo transparente/claro/navy), renglones escalonados y carrete que gira;
+  respeta movimiento reducido. `portal/hilos/SeccionDeHilos.tsx`, `hilos.css`.
+
+## 2026-10-19 · Estudio de bordado: otro logotipo, 4.2 y 4.3
+
+- **«Agregar otro logotipo» NO pregunta la posición**: nace «sin posición» y se coloca en 4.2.
+  Sustituye la entrada 2026-10-07 «Agregar otro logotipo → ¿En qué posición va?».
+- **4.2 «Dónde va»**: los logotipos van en una tira mini DEBAJO de la prenda; la prenda es la
+  protagonista y el panel de partes va compacto. Tocar un logotipo lo toma y se queda tomado: cada
+  toque en una parte o punto de la prenda lo pone ahí (un mismo logotipo en varias posiciones);
+  tocar una parte que ya lo lleva lo quita; «Soltar» lo suelta. También se arrastra (dedo o ratón)
+  de la tira a la prenda o a una fila. Sustituye la entrada 2026-10-15 «los logotipos flotan al lado
+  de la prenda». `LogotiposParaAsignar.tsx`.
+- **4.3 Tamaño**: prenda más grande, las 4 vistas en columna a la izquierda (también en iPad) y una
+  lupa ×2.5 que sigue al cursor/dedo con los ajustes en tiempo real (`LupaQueSigue.tsx`). Se
+  conserva lo del 18-oct (menú sin scroll interno, al menos tan alto como la prenda).
