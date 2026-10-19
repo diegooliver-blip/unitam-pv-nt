@@ -69,21 +69,12 @@
   gap: 10px;
 }
 
-/* El navegador entre prendas (2026-10-18) va pegado arriba de la hoja. */
-.hoja-navegador {
-  position: sticky;
-  top: 8px;
-  z-index: 5;
-  margin: 10px 0;
-}
-
 /* ── PRODUCTO ── */
 .hoja-producto {
   padding: 0 32px;
   background: var(--tela-fondo);
 }
-.hoja-producto + .hoja-producto,
-.hoja-navegador + .hoja-producto {
+.hoja-producto + .hoja-producto {
   margin-top: 10px;
 }
 .hoja-producto__cabeza {
@@ -172,10 +163,19 @@
 .hoja-imagenes--par {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+/* LA PRENDA ENTERA EN SU CUADRO (2026-10-19): la composición es 2:3 y se
+ * mide por el ALTO del cuadro; a lo ancho se centra. Antes tomaba el ancho y
+ * se salía por arriba y por abajo (la bata se veía de la mitad). */
 .hoja-imagen {
-  height: 390px;
+  height: 420px;
 }
-.hoja-imagen .zoom-cursor__lienzo > * {
+.hoja-imagen .zoom-cursor__lienzo {
+  display: flex;
+  justify-content: center;
+}
+.hoja-imagen .zoom-cursor__lienzo > .w-full {
+  width: auto;
+  max-width: 100%;
   height: 100%;
 }
 .hoja-imagen--vacia {

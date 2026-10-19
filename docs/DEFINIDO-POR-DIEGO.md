@@ -1292,3 +1292,13 @@ paso. Ningún dato que viaja al NT se pierde.
     total, el JSON al punto de venta y el PDF se recalculan solos (e2e `v56-hoja-del-pedido`).
   - Colores y letra de la marca (`--tela-*`), no los hex de Antonio. Las cintas no se capturan todavía:
     su presentación queda para cuando exista la captura con el catálogo del ERP.
+
+## 2026-10-19 (cuarta vuelta) · Sin pastilla flotante y todo dimensionado a 1920×1080
+
+- **Se quita la pastilla flotante «1 · descripción» con flechas** (sustituye la del 2026-10-18 y su
+  uso como navegador de la hoja): la hoja del pedido ya enseña cada prenda en su sección.
+- **Todo cabe a 1920×1080, medido** (auditoría de desbordes, imágenes deformadas y textos cortados en
+  catálogo, ficha, índice, resultado, hilos, 4.1–4.4, hoja y carrito): la prenda de la hoja cabe
+  entera en su cuadro (2:3 por el alto); la de 4.2 y 4.3 termina arriba de la barra de «Generar»
+  (`--alto-prenda-*: calc(100vh - 430px)`); una clave de producto se enseña como es; los nombres del
+  catálogo se parten en vez de cortarse.

@@ -238,6 +238,8 @@
   background: var(--tela-papel);
 }
 .prendas-tarjeta__nombre {
+  /* Una clave sin espacios («BLCSML0A2138D») se parte en vez de cortarse. */
+  overflow-wrap: anywhere;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;

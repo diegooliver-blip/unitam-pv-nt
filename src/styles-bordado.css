@@ -2327,7 +2327,7 @@
 }
 @media (min-width: 1440px) and (min-height: 900px) {
   .estudio-editor-y-acciones {
-    --alto-prenda-donde: min(70vh, calc(100vh - 360px));
+    --alto-prenda-donde: min(70vh, calc(100vh - 430px));
   }
 }
 @media (min-width: 768px) {
@@ -2421,7 +2421,9 @@
 }
 @media (min-width: 1440px) and (min-height: 900px) {
   .estudio-editor-y-acciones {
-    --alto-prenda-tamano: min(72vh, calc(100vh - 330px));
+    /* Cabe entera sobre la barra de «Generar» a 1920×1080 (2026-10-19):
+     * arriba ~255 px de encabezado y sub-pasos, abajo ~175 px de barra. */
+    --alto-prenda-tamano: min(72vh, calc(100vh - 430px));
   }
 }
 @media (min-width: 768px) {

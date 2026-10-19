@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, ImageOff, Minus, Pencil, Plus, X } from "lucide-react";
+import { ImageOff, Minus, Pencil, Plus, X } from "lucide-react";
 import { EditorDePartida } from "@/components/EditorDePartida";
 import { ZoomAlCursor } from "@/components/ZoomAlCursor";
 import { BordadoCompuesto } from "@/components/flujo/paso3/BordadoCompuesto";
@@ -91,7 +91,6 @@ export function HojaDelPedido() {
   } | null>(null);
   const abierta = partidas.find((x) => x.id === vistasDe) ?? null;
   const fotoAbierta = abierta ? fotoDe(abierta.modelo) : null;
-  const variantes = productos.flatMap((p) => p.variantes);
   const editable = !folio;
   const hoy = new Date().toLocaleDateString("es-MX", {
     day: "numeric",
@@ -156,8 +155,6 @@ export function HojaDelPedido() {
           )}
         </dl>
       </header>
-
-      {variantes.length > 1 && <Navegador variantes={variantes} />}
 
       {/* ── PRODUCTOS ──────────────────────────────────────────── */}
       {productos.map((prod) => (
@@ -623,118 +620,5 @@ function VerLogotipo({
         </dl>
       </div>
     </div>
-  );
-}
-
-/* NAVEGAR ENTRE PRENDAS (conserva lo del 2026-10-18: número y descripción
- * flotando al centro, en azul claro, con flecha izquierda y derecha). Ya no
- * mueve un carrusel: lleva a la prenda en la hoja y sigue a la que se ve. */
-function Navegador({ variantes }: { variantes: VarianteDeLaHoja[] }) {
-  const [activa, setActiva] = useState(0);
-  const [desde, setDesde] = useState<"izq" | "der">("der");
-  const total = variantes.length;
-  /* LA QUE SE VE: la última cuyo inicio ya pasó la línea de arriba de la vista
-   * (como el índice de una hoja larga). Escucha el scroll del contenedor del
-   * momento (`.armazon__momento`) y el de la ventana. */
-  useEffect(() => {
-    const els = () =>
-      variantes
-        .map((v) =>
-          document.querySelector<HTMLElement>(
-            `[data-testid="cierre-prenda"][data-partida="${v.partida.id}"]`,
-          ),
-        )
-        .filter((e): e is HTMLElement => !!e);
-    const caja = document.querySelector<HTMLElement>(".armazon__momento");
-    let cuadro = 0;
-    const medir = () => {
-      cuadro = 0;
-      const lista = els();
-      if (lista.length === 0) return;
-      const arriba = (caja?.getBoundingClientRect().top ?? 0) + 160;
-      let i = 0;
-      lista.forEach((el, k) => {
-        if (el.getBoundingClientRect().top <= arriba) i = k;
-      });
-      setActiva((a) => {
-        if (a !== i) setDesde(i > a ? "der" : "izq");
-        return i;
-      });
-    };
-    const alMover = () => {
-      if (!cuadro) cuadro = requestAnimationFrame(medir);
-    };
-    caja?.addEventListener("scroll", alMover, { passive: true });
-    window.addEventListener("scroll", alMover, { passive: true });
-    medir();
-    return () => {
-      caja?.removeEventListener("scroll", alMover);
-      window.removeEventListener("scroll", alMover);
-      if (cuadro) cancelAnimationFrame(cuadro);
-    };
-  }, [variantes]);
-  const ir = (i: number) => {
-    const d = Math.max(0, Math.min(total - 1, i));
-    setDesde(d >= activa ? "der" : "izq");
-    setActiva(d);
-    const v = variantes[d]!;
-    document
-      .querySelector(`[data-testid="cierre-prenda"][data-partida="${v.partida.id}"]`)
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-  const v = variantes[activa]!;
-  const tallas = v.tallas.map((t) => `${t.talla}×${t.cantidad}`).join(" · ");
-  return (
-    <nav
-      aria-label="Prenda del pedido que se ve"
-      className="sel-partida hoja-navegador"
-      data-testid="mini-pedido"
-    >
-      <button
-        type="button"
-        className="sel-partida__flecha press"
-        onClick={() => ir(activa - 1)}
-        disabled={activa === 0}
-        aria-label="Partida anterior"
-        data-testid="carrusel-anterior"
-      >
-        <ChevronLeft className="size-7" aria-hidden />
-      </button>
-      <div
-        key={v.partida.id}
-        className="sel-partida__pastilla"
-        data-desde={desde}
-        data-testid="partida-visible"
-        aria-live="polite"
-        aria-label={`Partida ${activa + 1} de ${total}: ${v.partida.descripcion}, ${v.piezas} ${v.piezas === 1 ? "pieza" : "piezas"}`}
-      >
-        <span className="sel-partida__num" aria-hidden>
-          {activa + 1}
-        </span>
-        <span className="sel-partida__texto" aria-hidden>
-          <span className="sel-partida__desc">
-            {v.partida.descripcion}
-            {v.color !== "Sin color" ? ` · ${v.color}` : ""}
-          </span>
-          <span className="sel-partida__tallas">
-            {tallas} ·{" "}
-            <b>
-              {v.piezas} {v.piezas === 1 ? "pza" : "pzas"}
-            </b>{" "}
-            · {activa + 1} de {total}
-          </span>
-        </span>
-      </div>
-      <button
-        type="button"
-        className="sel-partida__flecha press"
-        onClick={() => ir(activa + 1)}
-        disabled={activa >= total - 1}
-        aria-label="Partida siguiente"
-        data-testid="carrusel-siguiente"
-      >
-        <ChevronRight className="size-7" aria-hidden />
-      </button>
-    </nav>
   );
 }

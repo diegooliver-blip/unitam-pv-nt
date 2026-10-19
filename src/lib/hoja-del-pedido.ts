@@ -102,9 +102,13 @@ export type ResumenDeLaHoja = {
   anticipo: { monto: number; saldo: number } | null;
 };
 
+/** «CAMISA OXFORD» → «Camisa oxford»; una clave (una sola palabra con
+ *  números, «BAISTCBA3021U») se deja como es. */
 const frase = (t: string) => {
-  const s = t.trim().toLowerCase();
-  return s ? s[0]!.toUpperCase() + s.slice(1) : "";
+  const s = t.trim();
+  if (/^[A-Z0-9-]+$/.test(s) && /\d/.test(s)) return s;
+  const m = s.toLowerCase();
+  return m ? m[0]!.toUpperCase() + m.slice(1) : "";
 };
 
 function logoDe(e: Eleccion): LogoDeLaHoja {
