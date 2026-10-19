@@ -2134,72 +2134,328 @@
   pointer-events: auto;
 }
 
-/* LOS LOGOTIPOS FLOTAN AL LADO DE LA PRENDA (Diego, 2026-10-15): columna de
- * tarjetas pegada a su borde izquierdo, siempre a la vista en «Dónde va». Se
- * toca uno y luego la posición. */
-.estudio-logos-flotando {
+/* LOS LOGOTIPOS PARA ASIGNAR, EN MINI DEBAJO DE LA PRENDA (Diego, 2026-10-19).
+ * Sustituye a la columna que flotaba al lado (2026-10-15): «así se ve muy
+ * chiquita la prenda». Tocar uno lo toma; tocar o arrastrar a una parte lo
+ * pone (`LogotiposParaAsignar.tsx`). */
+.logos-mini {
+  margin-top: 10px;
+  display: grid;
+  gap: 6px;
+}
+.logos-mini__ayuda {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--muted-foreground);
+  text-align: center;
+}
+.logos-mini__ayuda b {
+  color: var(--foreground);
+}
+.logos-mini__soltar {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  font-weight: 700;
+}
+.logos-mini__tira {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 8px;
 }
-.estudio-logo-flotando {
+.logo-mini {
+  position: relative;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 6px;
-  min-height: 56px;
-  padding: 8px;
+  gap: 8px;
+  max-width: 15rem;
+  min-height: 52px;
+  padding: 5px 10px 5px 5px;
   border: 2px solid var(--border);
   border-radius: 14px;
   background: var(--card);
-  text-align: center;
+  text-align: left;
   box-shadow: var(--shadow-soft);
+  /* El arrastre es del dedo, no del desplazamiento de la página. */
+  touch-action: none;
+  cursor: grab;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
 }
-.estudio-logo-flotando > img {
-  width: 72px;
-  height: 72px;
+.logo-mini[data-sin-posicion] {
+  border-style: dashed;
 }
-.estudio-logo-flotando[data-seleccionado] {
+.logo-mini[data-seleccionado] {
   border-color: var(--primary);
+  border-style: solid;
   background: var(--brand-50, var(--card));
   box-shadow:
     0 0 0 3px color-mix(in oklab, var(--primary) 30%, transparent),
     var(--shadow-soft);
+  transform: translateY(-2px);
 }
-.estudio-logo-flotando__elegido {
-  display: inline-flex;
-  align-items: center;
+.logo-mini[data-arrastrando] {
+  opacity: 0.45;
+  cursor: grabbing;
+}
+.logo-mini__arte {
+  display: block;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  overflow: hidden;
+}
+.logo-mini__texto {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.logo-mini__nombre {
+  overflow: hidden;
+  font-weight: 700;
+  color: var(--foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.logo-mini__detalle {
+  overflow: hidden;
+  color: var(--muted-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.logo-mini[data-sin-posicion] .logo-mini__detalle {
+  color: var(--tela-aviso, var(--muted-foreground));
+  font-weight: 700;
+}
+.logo-mini__check {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  animation: logo-mini-check 200ms ease-out both;
+}
+/* El logotipo que va con el dedo. */
+.logo-mini__fantasma {
+  position: fixed;
+  z-index: 80;
+  display: grid;
+  justify-items: center;
   gap: 4px;
-  margin-top: 4px;
+  width: 64px;
+  pointer-events: none;
+  transform: translate(-50%, -60%) scale(1.05);
+  animation: logo-mini-entra 160ms ease-out both;
+}
+.logo-mini__fantasma > :first-child {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  border: 2px solid var(--primary);
+  background: var(--card);
+  box-shadow: 0 10px 24px color-mix(in oklab, var(--foreground) 28%, transparent);
+}
+.logo-mini__fantasma[data-sobre] > :first-child {
+  transform: scale(1.12);
+  transition: transform 140ms ease;
+}
+.logo-mini__fantasma-destino {
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--primary);
   color: var(--primary-foreground);
   font-size: 11px;
   font-weight: 700;
+  white-space: nowrap;
 }
-.estudio-prenda-grande .estudio-logos-flotando {
-  margin-bottom: 12px;
+/* El destino bajo el dedo se ilumina mientras se arrastra. */
+[data-soltar-sobre] {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+.prenda-libre[data-soltar-sobre] {
+  transform: translate(-50%, -50%) scale(1.35);
+}
+/* La fila que ya lleva el logotipo tomado se marca: se ve dónde está puesto. */
+.estudio-interruptor[data-con-tomado] {
+  box-shadow:
+    inset 0 0 0 2px var(--primary),
+    0 0 0 3px color-mix(in oklab, var(--primary) 18%, transparent);
+}
+@keyframes logo-mini-entra {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -60%) scale(0.7);
+  }
+}
+@keyframes logo-mini-check {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+/* 4.2 · LA PRENDA ES LA PROTAGONISTA (Diego, 2026-10-19): «la parte de DÓNDE VA
+ * y sus elementos deberían ser más chicos y hacer más énfasis en la prenda».
+ * La prenda crece (alto propio, `--alto-prenda-donde`) y la lista de partes se
+ * compacta. La caja sigue 2:3: las coordenadas no se mueven. */
+.estudio-editor-y-acciones {
+  --alto-prenda-donde: min(64vh, calc(100vh - 300px));
+}
+@media (min-width: 1440px) and (min-height: 900px) {
+  .estudio-editor-y-acciones {
+    --alto-prenda-donde: min(70vh, calc(100vh - 360px));
+  }
 }
 @media (min-width: 768px) {
-  .estudio-editor[data-seccion="donde"] .estudio-prenda-grande:has(.estudio-logos-flotando) {
+  .estudio-editor[data-subpaso="donde"] {
+    grid-template-columns: minmax(280px, 0.8fr) auto;
+  }
+  .estudio-editor[data-subpaso="donde"] .estudio-prenda-grande {
+    width: min(calc(var(--alto-prenda-donde) * 2 / 3), 52vw);
+  }
+  .estudio-editor[data-subpaso="donde"] .estudio-pregunta__texto {
+    font-size: clamp(1.15rem, 0.9rem + 0.6vw, 1.45rem);
+  }
+  .estudio-editor[data-subpaso="donde"] .estudio-interruptor,
+  .estudio-editor[data-subpaso="donde"] .estudio-interruptor__fila {
+    min-height: 48px;
+  }
+  .estudio-editor[data-subpaso="donde"] .estudio-interruptor__fila {
+    padding-block: 4px;
+  }
+  .estudio-editor[data-subpaso="donde"] .estudio-interruptores {
+    gap: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-mini,
+  .logo-mini__check,
+  .logo-mini__fantasma,
+  .logo-mini__fantasma > :first-child {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* 4.3 · LA LUPA QUE SIGUE AL CURSOR (Diego, 2026-10-19, `LupaQueSigue.tsx`). */
+.lupa-sigue {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.lupa-sigue__circulo {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 999px;
+  border: 3px solid var(--card);
+  background: var(--secondary);
+  box-shadow:
+    0 0 0 1.5px var(--primary),
+    0 12px 32px color-mix(in oklab, var(--foreground) 30%, transparent);
+  animation: lupa-entra 180ms ease-out both;
+}
+.lupa-sigue__contenido {
+  position: absolute;
+  display: block;
+}
+.lupa-sigue__aumento {
+  position: absolute;
+  bottom: 8%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--foreground) 70%, transparent);
+  color: var(--card);
+  font-size: 10px;
+  font-weight: 700;
+}
+@keyframes lupa-entra {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lupa-sigue__circulo {
+    animation: none;
+  }
+}
+/* El cursor dice que ahí hay lupa. */
+.estudio-editor[data-subpaso="tamano"] [data-testid="prenda-activa"] {
+  cursor: zoom-in;
+}
+
+/* 4.3 · PRENDA MÁS GRANDE Y VISTAS EN COLUMNA A LA IZQUIERDA (Diego,
+ * 2026-10-19): «quiero ver más grande la prenda… las 4 vistas ponlas
+ * verticales al lado izquierdo». Ahora desde el iPad (≥768), no sólo a 1920.
+ * El alto sale de `--alto-prenda-tamano`; el menú sigue midiendo al menos lo
+ * que la prenda (`--alto-caja-prenda`, regla del 2026-10-18). Caja 2:3 intacta. */
+.estudio-editor-y-acciones {
+  --alto-prenda-tamano: min(66vh, calc(100vh - 230px));
+}
+@media (min-width: 1440px) and (min-height: 900px) {
+  .estudio-editor-y-acciones {
+    --alto-prenda-tamano: min(72vh, calc(100vh - 330px));
+  }
+}
+@media (min-width: 768px) {
+  .estudio-editor[data-subpaso="tamano"] {
+    --alto-prenda: var(--alto-prenda-tamano);
+  }
+  .estudio-editor[data-subpaso="tamano"] > .estudio-prenda-grande {
     display: grid;
-    grid-template-columns: 168px minmax(0, 1fr);
+    grid-template-columns: 60px minmax(0, 1fr);
     column-gap: 12px;
     align-items: start;
-    width: calc(min(calc(var(--alto-prenda) * 2 / 3), 34vw) + 180px);
   }
-  .estudio-editor[data-seccion="donde"] .estudio-prenda-grande:has(.estudio-logos-flotando) > * {
+  .estudio-editor[data-subpaso="tamano"] > .estudio-prenda-grande > [data-testid="prenda-activa"] {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .estudio-editor[data-subpaso="tamano"]
+    > .estudio-prenda-grande
+    > [data-testid="vistas-de-la-prenda"] {
+    grid-column: 1;
+    grid-row: 1;
+    flex-direction: column;
+    margin-top: 0;
+  }
+  .estudio-editor[data-subpaso="tamano"] > .estudio-prenda-grande > p {
     grid-column: 2;
   }
-  .estudio-editor[data-seccion="donde"]
-    .estudio-prenda-grande:has(.estudio-logos-flotando)
-    > .estudio-logos-flotando {
-    grid-column: 1;
-    grid-row: 1 / span 4;
-    position: sticky;
-    top: 0;
-    margin: 0;
+}
+@media (min-width: 768px) and (max-width: 1599px) {
+  /* En el iPad la columna de la prenda se lleva más que el menú. */
+  .estudio-editor[data-subpaso="tamano"] {
+    grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
+    column-gap: 20px;
   }
 }
 

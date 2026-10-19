@@ -92,6 +92,8 @@ import { Logo } from "./Logo";
 import { TextoCompleto } from "./TextoCompleto";
 import { AvisoDigitalizacion, PuntoDeCargo } from "./AvisoDigitalizacion";
 import { MenuDeTamano } from "./MenuDeTamano";
+import { LogotiposParaAsignar } from "./LogotiposParaAsignar";
+import { LupaQueSigue } from "./LupaQueSigue";
 import {
   aplicarEnFila,
   medidaEnTextoDelTamano,
@@ -603,6 +605,16 @@ export function Editor({
    * estado de este componente: salir del estudio y volver (o retomar el
    * borrador) la conserva, y el cierre la bloquea (`logo-sin-posicion.ts`). */
   const provisional = renglon ? claveSinPosicion(renglon.elecciones) : null;
+  /* VARIOS LOGOTIPOS ESPERANDO POSICIÓN (Diego, 2026-10-19): «Agregar otro
+   * logotipo» ya no pregunta la posición; el nuevo también nace «sin posición»
+   * en su propio cajón. `provisional` sigue siendo el primero (el que bloquea
+   * «Siguiente: tamaño»); `estacionadas` son todos, y ninguno se pinta en la
+   * prenda ni ocupa una parte. */
+  const estacionadas = new Set(
+    renglon
+      ? Object.keys(renglon.elecciones).filter((k) => renglon.elecciones[k]?.sinPosicion)
+      : [],
+  );
   /** Quitar la marca: el logotipo ya tiene posición elegida. */
   const soltarProvisional = (clave: string | null = provisional) => {
     if (renglon && clave) setEleccion(partida.id, renglon.sku, clave, { sinPosicion: undefined });
@@ -611,13 +623,13 @@ export function Editor({
   const [logoSel, setLogoSel] = useState<string | null>(null);
   /* Lo que se pinta en la prenda: sin el cajón provisional del 4.1 (ver
    * `clavesElegidas`). Un logotipo «sin posición» no está en ningún lugar. */
-  const enLaPrenda = enEstaVista.filter((p) => p.clave !== provisional);
+  const enLaPrenda = enEstaVista.filter((p) => !estacionadas.has(p.clave));
   const renglonEnLaPrenda =
-    renglon && provisional && renglon.elecciones[provisional]
+    renglon && estacionadas.size > 0
       ? {
           ...renglon,
           elecciones: Object.fromEntries(
-            Object.entries(renglon.elecciones).filter(([c]) => c !== provisional),
+            Object.entries(renglon.elecciones).filter(([c]) => !estacionadas.has(c)),
           ),
         }
       : renglon;
@@ -649,8 +661,10 @@ export function Editor({
   /* 5b · LAS POSICIONES LIBRES DE ESTA VISTA, como puntos discretos sobre la
    * prenda en «Tamaño en la prenda» (Diego, 2026-10-14). Sólo las del ERP de
    * esta prenda (`mapa`); tocar una lleva a «Dónde va» para encenderla. */
+  /* En 4.2 también (Diego, 2026-10-19): son los destinos de tocar o arrastrar
+   * el logotipo tomado. */
   const libresEnEstaVista =
-    subpaso === "tamano"
+    subpaso === "tamano" || subpaso === "donde"
       ? mapa.filter(
           (p) => vistaDe(p) === vistaMostrada && !marcadas.some((m) => m.nombre === p.nombre),
         )
@@ -793,13 +807,13 @@ export function Editor({
    * (`provisional`). En 4.2 esa posición no se ve encendida, no se pinta en la
    * prenda ni ocupa lugar: el logotipo dice «Sin posición» y eso es lo que se
    * ve. */
-  const clavesElegidas = Object.keys(renglon.elecciones).filter((c) => c !== provisional);
+  const clavesElegidas = Object.keys(renglon.elecciones).filter((c) => !estacionadas.has(c));
   /* La clave elegida de la parte SALTANDO el cajón del 4.1: con el cajón y
    * otro logotipo ya colocado en la misma parte (2026-10-16), `claveEncendida`
    * devolvía el cajón, la parte se veía APAGADA aunque llevaba un logotipo, y
    * el siguiente toque la «encendía» encima de ese logotipo y lo borraba. */
   const encendidaElegida = (p: PosicionDelMapa) =>
-    p.claves.find((k) => renglon.elecciones[k] && k !== provisional);
+    p.claves.find((k) => renglon.elecciones[k] && !estacionadas.has(k));
   /** La huella de un logotipo (la misma que agrupa `logotipos`). */
   const huellaDe = (e: Eleccion | undefined) =>
     e && e.modo === "imagen" && e.logo ? (e.arteDelCliente ? `arte:${e.logoNombre}` : e.logo) : "";
@@ -845,56 +859,62 @@ export function Editor({
 
   /** Encender una parte: se crea su elección con la posición de siempre (o la
    *  exacta que se eligió en «+posiciones») y queda enfocada. */
-  const activar = (p: PosicionDelMapa, clave = p.clave) => {
+  const activar = (
+    p: PosicionDelMapa,
+    clave = p.clave,
+    tomado: (typeof logotipos)[number] | null = logoActivo,
+  ) => {
     /* ASIGNAR NUNCA PISA (2026-10-16): si la clave ya lleva un logotipo o un
      * texto colocado, encender es enfocarla, nunca escribir encima. */
-    if (clave !== provisional && conContenido(renglon.elecciones[clave])) {
+    if (!estacionadas.has(clave) && conContenido(renglon.elecciones[clave])) {
       return asignarEnEncendida(clave);
     }
     /* «TAL LOGOTIPO, EN TAL POSICIÓN» (2026-10-15): con un logotipo tocado en
-     * 4.2, la posición nueva lo lleva. Si ese logotipo seguía en la posición
-     * de trabajo del 4.1, se muda; si no, se copia (el mismo arte en dos
-     * posiciones). */
-    const g = logoActivo;
-    /* Sin logotipo tocado (p. ej. el 4.1 fue un texto), lo que esté en la
-     * posición de trabajo es lo que se muda. */
-    if (
-      provisional &&
-      renglon.elecciones[provisional] &&
-      (!g || g.posiciones.some((x) => x.clave === provisional))
-    ) {
-      const e = renglon.elecciones[provisional]!;
+     * 4.2, la posición nueva lo lleva. Si ese logotipo seguía en su cajón
+     * «sin posición», se muda; si no, se copia (el mismo arte en dos
+     * posiciones).
+     * EL LOGOTIPO TOMADO SE QUEDA TOMADO (Diego, 2026-10-19, «no me deja
+     * asignar un mismo logotipo a diferentes posiciones»): después de ponerlo
+     * no se suelta, así el siguiente toque lo pone en otra posición más. Se
+     * suelta con «Soltar» o tomando otro. */
+    const g = tomado;
+    /* De qué cajón sale: el del logotipo tomado o, sin logotipo tomado (p. ej.
+     * el 4.1 fue un texto), el primero que espera. */
+    const origen = g
+      ? (g.posiciones.find((x) => estacionadas.has(x.clave))?.clave ?? null)
+      : provisional;
+    if (origen && renglon.elecciones[origen]) {
+      const e = renglon.elecciones[origen]!;
       /* Con posición elegida deja de estar estacionado. */
       setEleccion(partida.id, renglon.sku, clave, { ...e, sinPosicion: undefined });
-      if (clave !== provisional) {
-        quitarPosicion(partida.id, renglon.sku, provisional);
-        moverDecisiones(partida.id, provisional, clave);
-        setMapas((m) => ({ ...m, [clave]: m[provisional] ?? null }));
-        setFondos((f) => ({ ...f, [clave]: f[provisional] ?? null }));
+      if (clave !== origen) {
+        quitarPosicion(partida.id, renglon.sku, origen);
+        moverDecisiones(partida.id, origen, clave);
+        setMapas((m) => ({ ...m, [clave]: m[origen] ?? null }));
+        setFondos((f) => ({ ...f, [clave]: f[origen] ?? null }));
       }
       setAlTamano((m) => ({ ...m, [clave]: true }));
       setEnfocada(clave);
       setVistaAMano(null);
       setAMano(null);
-      setLogoSel(null);
       return;
     }
     /* ASIGNAR NUNCA BORRA (Diego, 2026-10-15 tarde). Si la posición elegida es
      * justo el cajón donde espera OTRO logotipo «sin posición», ése no se
      * pisa: se estaciona en otra posición libre del ERP (sigue sin posición).
      * Sin lugar libre, no se asigna. */
-    if (provisional && clave === provisional && renglon.elecciones[provisional]) {
+    if (estacionadas.has(clave) && renglon.elecciones[clave]) {
       const libre = mapa
         .flatMap((x) => clavesDe(x))
         .find((c) => c !== clave && !renglon.elecciones[c]);
       if (!libre) return;
       setEleccion(partida.id, renglon.sku, libre, {
-        ...renglon.elecciones[provisional]!,
+        ...renglon.elecciones[clave]!,
         sinPosicion: true,
       });
-      moverDecisiones(partida.id, provisional, libre);
-      setMapas((m) => ({ ...m, [libre]: m[provisional] ?? null }));
-      setFondos((f) => ({ ...f, [libre]: f[provisional] ?? null }));
+      moverDecisiones(partida.id, clave, libre);
+      setMapas((m) => ({ ...m, [libre]: m[clave] ?? null }));
+      setFondos((f) => ({ ...f, [libre]: f[clave] ?? null }));
     }
     setEleccion(
       partida.id,
@@ -906,16 +926,25 @@ export function Editor({
     setEnfocada(clave);
     setVistaAMano(null);
     setAMano(null);
-    setLogoSel(null);
   };
-  /** Con un logotipo tocado, tocar una parte YA encendida es asignar, no
-   *  apagar: nunca se borra lo que esa parte lleva. Se enfoca y se suelta el
-   *  logotipo tocado; apagarla es otro toque, ya sin logotipo tocado. */
+  /** Con un logotipo tocado, tocar una parte YA encendida con OTRO logotipo es
+   *  enfocarla, no apagarla: nunca se borra lo que esa parte lleva. El
+   *  logotipo tomado sigue tomado (2026-10-19). */
   const asignarEnEncendida = (k: string) => {
     setEnfocada(k);
     setVistaAMano(null);
     setAMano(null);
-    setLogoSel(null);
+  };
+  /** ¿Esta clave lleva el logotipo tomado? Tocarla otra vez lo quita de ahí. */
+  const llevaElTomado = (k: string | undefined) =>
+    Boolean(k && logoActivo && logoActivo.posiciones.some((x) => x.clave === k));
+  /** EL TOQUE DE UNA PARTE ENCENDIDA (2026-10-19): con un logotipo tomado, si
+   *  la parte ya lo lleva se quita (es el mismo gesto que ponerlo); si lleva
+   *  otro, sólo se enfoca. Sin logotipo tomado, se apaga como siempre. */
+  const tocarEncendida = (p: PosicionDelMapa, k: string) => {
+    if (k === provisional) return soltarProvisional(k);
+    if (logoSel && !llevaElTomado(k)) return asignarEnEncendida(k);
+    return desactivar(p);
   };
   /** Apagar una parte la quita del pedido, con la posición exacta que tuviera.
    *  Si era la enfocada, el foco pasa a la siguiente encendida. */
@@ -925,7 +954,7 @@ export function Editor({
     /* El cajón del 4.1 no es de esta parte: el logotipo «sin posición» que
      * espera ahí no se va al apagarla (2026-10-16: se iba con ella). */
     const quitadas = [...new Set(p.claves)]
-      .filter((k) => renglon.elecciones[k] && k !== provisional)
+      .filter((k) => renglon.elecciones[k] && !estacionadas.has(k))
       .map((k) => ({ clave: k, e: renglon.elecciones[k]! }));
     if (quitadas.length === 0) return;
     siNoSePierde(
@@ -955,7 +984,7 @@ export function Editor({
     /* La posición exacta ya lleva OTRA elección (otro logotipo, o el del
      * cajón): no se muda nada encima. */
     if (clave !== k && renglon.elecciones[clave]) {
-      return clave === provisional ? undefined : asignarEnEncendida(clave);
+      return estacionadas.has(clave) ? undefined : asignarEnEncendida(clave);
     }
     /* CON UN LOGOTIPO TOCADO (2026-10-15 tarde) la posición exacta es para
      * ESE logotipo: si la parte lleva otro, no se muda ni se pisa (asignar
@@ -963,13 +992,12 @@ export function Editor({
      * tocado se coloca y el otro sigue esperando. */
     const g = logoSel ? logoActivo : null;
     if (g && !g.posiciones.some((x) => x.clave === k)) {
-      if (k === provisional) return activar(p, clave);
+      if (estacionadas.has(k)) return activar(p, clave);
       return asignarEnEncendida(k);
     }
-    setLogoSel(null);
     /* Tocar una posición exacta de la parte donde está el cajón del 4.1 es
      * elegirla: el logotipo deja de estar «sin posición». */
-    if (k === provisional) {
+    if (estacionadas.has(k)) {
       soltarProvisional(k);
       setAlTamano((m) => ({ ...m, [clave]: true }));
     }
@@ -1011,7 +1039,52 @@ export function Editor({
   })();
   /** El logotipo listo para asignar en 4.2: el tocado, o el único que hay. */
   const logoActivo =
-    logotipos.find((g) => g.huella === logoSel) ?? (logotipos.length === 1 ? logotipos[0]! : null);
+    logotipos.find((g) => g.huella === logoSel) ??
+    (logotipos.length === 1
+      ? logotipos[0]!
+      : (logotipos.find((g) => g.posiciones.some((x) => estacionadas.has(x.clave))) ?? null));
+  /* «AGREGAR OTRO LOGOTIPO» SIN PREGUNTAR LA POSICIÓN (Diego, 2026-10-19: «que no
+   * me pregunte la posición; eso se deberá especificar después»). El logotipo
+   * nuevo nace en un cajón libre del ERP marcado `sinPosicion`, igual que el
+   * del 4.1, y su lugar se elige en 4.2. El cierre ya bloquea uno sin posición
+   * (`logo-sin-posicion.ts`). Sin cajón libre, no se agrega. */
+  /** La fila de «Dónde va» a la que pertenece una clave (para soltar sobre un
+   *  bordado ya puesto en la prenda). */
+  const filaDeClave = (clave: string) =>
+    mapa.find((x) => deLaFila(x).claves.includes(clave) || clavesDe(x).includes(clave));
+  /** TOCAR O SOLTAR SOBRE UNA PARTE CON UN LOGOTIPO (2026-10-19): la misma
+   *  regla que el interruptor de su fila. `g0` es el logotipo arrastrado (el
+   *  estado de «tomado» todavía no llegó cuando se suelta). */
+  const ponerEnParte = (nombre: string, g0: (typeof logotipos)[number] | null = logoActivo) => {
+    const p0 = mapa.find((x) => x.nombre === nombre);
+    if (!p0) return;
+    const p = deLaFila(p0);
+    const k = encendidaElegida(p);
+    if (!k) {
+      if (bloqueoDeParte(p)) return;
+      return activar(p, p.clave, g0);
+    }
+    /* Ya lleva algo: si es ese logotipo, se enfoca; si es otro, también
+     * (asignar nunca pisa). */
+    return asignarEnEncendida(k);
+  };
+  const soltarLogotipoEn = (huella: string, parte: string) => {
+    const g = logotipos.find((x) => x.huella === huella) ?? null;
+    setLogoSel(huella);
+    ponerEnParte(parte, g);
+  };
+  const agregarOtroLogotipo = () => {
+    const libre = mapa.flatMap((x) => clavesDe(x)).find((c) => !renglon.elecciones[c]);
+    if (!libre) return;
+    if (mismoLogo) {
+      setMismoLogo(false);
+      setAvisoMismoLogo(true);
+    }
+    setEleccion(partida.id, renglon.sku, libre, { ...ELECCION_INICIAL, sinPosicion: true });
+    setVistaAMano(null);
+    setLogoSel(null);
+    abrirLogotipoEn(libre);
+  };
   const yaGenerado = Object.values(renglon.elecciones).some((e) => e?.generado);
   /** Las filas de «¿Dónde va?» para el selector: libres primero. */
   const filasDelSelector = mapa
@@ -1454,21 +1527,15 @@ export function Editor({
                         data-enfocada={foco ? "si" : undefined}
                         data-desplegada={abierta ? "si" : undefined}
                         data-bloqueada={bloqueo ? "si" : undefined}
+                        data-con-tomado={llevaElTomado(k) ? "si" : undefined}
+                        data-soltar-parte={bloqueo ? undefined : p0.nombre}
                         title={bloqueo?.motivo}
                       >
                         <button
                           type="button"
                           role="switch"
                           aria-checked={on}
-                          onClick={() =>
-                            on
-                              ? logoSel
-                                ? asignarEnEncendida(k!)
-                                : k === provisional
-                                  ? soltarProvisional(k)
-                                  : desactivar(p)
-                              : activar(p)
-                          }
+                          onClick={() => (on ? tocarEncendida(p, k!) : activar(p))}
                           disabled={Boolean(bloqueo)}
                           /* El gancho de prueba lleva el NOMBRE de mostrador, no la
                            * clave del catálogo. */
@@ -2170,7 +2237,8 @@ export function Editor({
                         data-testid="agregar-otro-logotipo"
                         onClick={() => {
                           setPorReemplazar(null);
-                          setSelector({ modo: "agregar" });
+                          setSelector(null);
+                          agregarOtroLogotipo();
                         }}
                         data-variante="suave"
                         className="tela-boton-hilo mt-2 w-full"
@@ -2385,66 +2453,8 @@ export function Editor({
          * la prenda (columna pegada a su borde, `.estudio-logos-flotando`); se toca
          * uno y luego la posición: «tal logotipo, en tal posición». Con
          * uno solo, va tocado de entrada (no es uno de los 6 toques). */}
-        {seccion === "donde" && logotipos.length > 0 && (
-          <div
-            className="estudio-logos-flotando"
-            role="radiogroup"
-            aria-label="Logotipos para asignar"
-            data-testid="logotipos-para-asignar"
-          >
-            {logotipos.map((g) => {
-              const sel = logoActivo?.huella === g.huella;
-              const sinPos =
-                provisional !== null && g.posiciones.some((x) => x.clave === provisional);
-              return (
-                <button
-                  key={g.huella}
-                  type="button"
-                  role="radio"
-                  aria-checked={sel}
-                  onClick={() => setLogoSel(g.huella)}
-                  data-testid="logotipo-para-asignar"
-                  data-seleccionado={sel ? "si" : undefined}
-                  className="press estudio-logo-flotando"
-                >
-                  {/* La miniatura es el arte real (el mismo origen que
-                   * «Logotipos de este pedido»); sin imagen, sólo el nombre. */}
-                  {(() => {
-                    const src = g.e.arteDelCliente
-                      ? g.e.logoNombre.startsWith("data:")
-                        ? g.e.logoNombre
-                        : ""
-                      : urlArteLogo(g.e.logo);
-                    return src ? (
-                      <MiniaturaSiCarga
-                        key={src}
-                        src={src}
-                        testId="miniatura-logotipo-para-asignar"
-                        className="size-11 shrink-0 rounded-lg border border-border bg-white object-contain p-0.5"
-                      />
-                    ) : null;
-                  })()}
-                  <span className="min-w-0 text-[13px] leading-tight">
-                    <span className="block font-semibold text-foreground">
-                      {g.e.arteDelCliente ? "Arte del cliente" : g.e.logoNombre || g.e.logo}
-                    </span>
-                    <span className="block text-muted-foreground tabular-nums">
-                      {sinPos
-                        ? "Sin posición: toca dónde va"
-                        : g.posiciones.map((x) => x.nombre).join(" · ")}
-                    </span>
-                    {sel && (
-                      <span className="estudio-logo-flotando__elegido">
-                        <Check className="size-3.5" aria-hidden />
-                        Elegido: toca la posición
-                      </span>
-                    )}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        )}
+        {/* LOS LOGOTIPOS PARA ASIGNAR van DEBAJO de la prenda (Diego, 2026-10-19):
+         * ver `tiraParaAsignar` y `LogotiposParaAsignar.tsx`. */}
         <div
           /* EL ANCHO SALE DEL ALTO DE LA PANTALLA, no al revés.
            *
@@ -2534,6 +2544,9 @@ export function Editor({
                       data-posicion={p.nombre}
                       data-enfocada={foco ? "si" : undefined}
                       data-vacia={vacio ? "si" : undefined}
+                      data-soltar-parte={
+                        seccion === "donde" ? filaDeClave(p.clave)?.nombre : undefined
+                      }
                       className="prenda-marca"
                       style={{
                         left: `${enc.xPct}%`,
@@ -2616,10 +2629,16 @@ export function Editor({
                     key={`libre-${p.nombre}`}
                     type="button"
                     onClick={() => {
+                      if (seccion === "donde") return ponerEnParte(p.nombre);
                       setAMano(null);
                       setSeccion("donde");
                     }}
-                    aria-label={`${p.nombre}: libre. Ir a «Dónde va» para encenderla`}
+                    data-soltar-parte={seccion === "donde" ? p.nombre : undefined}
+                    aria-label={
+                      seccion === "donde"
+                        ? `${p.nombre}: libre. Poner aquí el logotipo tomado`
+                        : `${p.nombre}: libre. Ir a «Dónde va» para encenderla`
+                    }
                     title={`${p.nombre} · libre`}
                     data-testid="posicion-libre-en-la-prenda"
                     data-posicion={p.nombre}
@@ -2667,6 +2686,17 @@ export function Editor({
                 </ul>
               )}
             </div>
+            {/* LA LUPA DEL 4.3 (Diego, 2026-10-19): sigue al cursor o al dedo y
+             * enseña la prenda y los bordados ×2.5, con los ajustes del menú en
+             * tiempo real. Ver `LupaQueSigue.tsx`. */}
+            {foto && subpaso === "tamano" && !acercar && (
+              <LupaQueSigue
+                foto={foto}
+                vista={vistaMostrada}
+                renglon={renglonEnLaPrenda!}
+                ajustar={enTalla}
+              />
+            )}
             {foto && (
               <button
                 type="button"
@@ -2681,6 +2711,40 @@ export function Editor({
             )}
           </div>
         </div>
+        {seccion === "donde" && logotipos.length > 0 && (
+          <LogotiposParaAsignar
+            logotipos={logotipos.map((g, i) => {
+              const sinPos = g.posiciones.some((x) => estacionadas.has(x.clave));
+              const src = srcDeMiniatura(g.e);
+              const puestas = g.posiciones.filter((x) => !estacionadas.has(x.clave));
+              return {
+                huella: g.huella,
+                nombre: g.e.arteDelCliente
+                  ? `Arte del cliente${logotipos.length > 1 ? ` · ${i + 1}` : ""}`
+                  : g.e.logoNombre || g.e.logo,
+                detalle:
+                  puestas.length === 0
+                    ? "Sin posición"
+                    : `${puestas.length === 1 ? "En" : `En ${puestas.length}:`} ${puestas
+                        .map((x) => x.nombre)
+                        .join(" · ")}`,
+                sinPosicion: sinPos,
+                miniatura: src ? (
+                  <MiniaturaSiCarga
+                    key={src}
+                    src={src}
+                    testId="miniatura-logotipo-para-asignar"
+                    className="size-full rounded-md bg-white object-contain p-0.5"
+                  />
+                ) : null,
+              };
+            })}
+            tomado={logoActivo?.huella ?? null}
+            onTomar={setLogoSel}
+            onSoltar={() => setLogoSel(null)}
+            onSoltarEn={soltarLogotipoEn}
+          />
+        )}
         {/* LAS CUATRO VISTAS. La que corresponde a la posición viene marcada;
          * tocar otra la enseña sin mover el bordado de sitio. */}
         {foto && foto.vistas.length > 1 && (
