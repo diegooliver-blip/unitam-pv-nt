@@ -3,7 +3,6 @@ import {
   clienteNuevo,
   alCarrito,
   abrirTalla,
-  cerrarFicha,
   pasarPrendas,
   alTamanoEnLaPrenda,
   letraYColorDelTexto,
@@ -41,10 +40,11 @@ const scrollDe = (page: Page) =>
     momento: document.querySelector(".armazon__momento")?.scrollTop ?? 0,
   }));
 
-test("Al carrito se queda en la ficha y el catálogo conserva su scroll", async ({ page }) => {
+test("Al carrito cierra la ficha y el catálogo conserva su scroll", async ({ page }) => {
   await clienteNuevo(page, "CLIENTE CARRITO");
-  /* «Al carrito» NO saca de la ficha ni mueve la página (Diego, 2026-10-16);
-   * al cerrarla, el catálogo vuelve a la búsqueda y al scroll de antes. */
+  /* «Al carrito» cierra la ficha sola (Diego, 2026-10-19; antes se quedaba,
+   * 2026-10-16): el catálogo vuelve a la búsqueda y al scroll de antes y
+   * avisa lo que entró. */
   await buscador(page).fill("camisa");
   await page.waitForTimeout(900);
   await page.evaluate(() => {
@@ -58,13 +58,10 @@ test("Al carrito se queda en la ficha y el catálogo conserva su scroll", async 
     .getByLabel(/Cantidad exacta talla/i)
     .first()
     .fill("1");
-  const enLaFicha = await scrollDe(page);
   await page.getByRole("button", { name: "Al carrito" }).click();
-  await expect(page.getByTestId("ficha-agregado")).toHaveText("Agregado al carrito · 1 pieza");
-  await expect(page.locator("section.prendas-hoja")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Al carrito" })).toBeDisabled();
-  expect(await scrollDe(page)).toEqual(enLaFicha);
-  await cerrarFicha(page);
+  await expect(page.getByTestId("catalogo-agregado")).toContainText("Agregado al carrito");
+  await expect(page.getByTestId("catalogo-agregado")).toContainText("1 pieza");
+  await expect(page.locator("section.prendas-hoja")).toHaveCount(0);
   await expect(buscador(page)).toHaveValue("camisa");
   await page.waitForTimeout(300);
   expect(await scrollDe(page)).toEqual(antes);

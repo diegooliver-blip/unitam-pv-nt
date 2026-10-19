@@ -598,3 +598,42 @@
   vertical-align: 1px;
   color: var(--tela-texto-2);
 }
+
+/* Filtro de género MÁS CHICO (Diego, 2026-10-19): el botón conserva 40 px de
+ * alto para el dedo; lo que se ve es la píldora de adentro, más chica que
+ * `.tela-chip`. Mismos colores que `.tela-chip`. */
+.prendas-genero {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.prendas-genero > span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 12px;
+  border: 1.5px solid var(--tela-borde);
+  border-radius: 999px;
+  background: var(--tela-fondo);
+  color: var(--tela-tinta);
+  font: 500 0.8125rem/1 var(--tela-letra-trabajo);
+  transition:
+    background-color 160ms var(--tela-ease),
+    border-color 160ms var(--tela-ease);
+}
+.prendas-genero[aria-pressed="true"] > span {
+  background: var(--tela-navy);
+  border-color: var(--tela-navy);
+  color: var(--tela-fondo);
+}
+.prendas-genero:focus-visible {
+  outline: none;
+}
+.prendas-genero:focus-visible > span {
+  outline: 2px solid var(--tela-navy);
+  outline-offset: 2px;
+}

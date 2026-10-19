@@ -28,7 +28,13 @@ import {
  * Está encendido si todas las prendas llevan bordado con el mismo diseño que
  * el origen. Así refleja lo que de verdad va a bordarse.
  *
- * Ninguno de los 6 toques se toca: no consiente, no genera, no firma. */
+ * Ninguno de los 6 toques se toca: no consiente, no genera, no firma.
+ *
+ * SIN VISTAS PREVIAS (Diego, 2026-10-19): al aplicar, las copias quedan en la
+ * ficha de cada prenda y las de un arte ya generado se marcan generadas solas
+ * (`useCopiasYaVistas`, en `FaltaPorGenerar` del mismo resumen), sin pintar
+ * «Así queda el mismo logotipo en las demás prendas». El plan de antes de
+ * aplicar (2026-10-14) se conserva: está definido por Diego. */
 
 type Foto = {
   llevaBordado: Partida["llevaBordado"];

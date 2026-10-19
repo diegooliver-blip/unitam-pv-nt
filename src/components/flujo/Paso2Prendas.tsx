@@ -96,6 +96,19 @@ export function Paso2Prendas({
   const { ref: carretesRef, centrar: centrarChip } = useCarretes();
   const [pagina, setPagina] = useState(mem.pagina);
   const [abierto, setAbierto] = useState<Prenda | null>(null);
+  /* EL AVISO DE «AL CARRITO» VIVE EN EL CATÁLOGO (Diego, 2026-10-19): la
+   * ficha se cierra sola al agregar, y el catálogo dice qué entró. `k`
+   * reinicia el temporizador si se agrega otra prenda antes de que se apague. */
+  const [agregado, setAgregado] = useState<{
+    piezas: number;
+    descripcion: string;
+    k: number;
+  } | null>(null);
+  useEffect(() => {
+    if (!agregado) return;
+    const t = window.setTimeout(() => setAgregado(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [agregado]);
   const abrirFicha = (m: Prenda) => {
     scrollGuardado.current = {
       ventana: window.scrollY,
@@ -300,14 +313,23 @@ export function Paso2Prendas({
               renglones,
               costoCintas: 0,
             });
-            /* «AL CARRITO» SE QUEDA EN LA FICHA (Diego, 2026-10-16): agregar
-             * no saca de la prenda ni mueve la página; se vuelve al catálogo
-             * con «Cerrar». Solo «Bordar» abre el estudio, y con ESTA prenda. */
+            /* «AL CARRITO» CIERRA LA FICHA (Diego, 2026-10-19; sustituye
+             * «se queda en la ficha» del 2026-10-16): la ficha sale con su
+             * animación (`FichaPrenda` llama a su `cerrar`) y el catálogo
+             * vuelve con la misma búsqueda, página y scroll (`scrollGuardado`).
+             * Solo «Bordar» abre el estudio, y con ESTA prenda. */
             if (irABordado) {
               scrollGuardado.current = null;
               setAbierto(null);
               onContinuar(id);
+              return;
             }
+            const piezas = renglones.reduce((a, r) => a + r.cantidad, 0);
+            setAgregado((a) => ({
+              piezas,
+              descripcion: abierto.descripcion,
+              k: (a?.k ?? 0) + 1,
+            }));
           }}
         />
       </div>
@@ -323,6 +345,18 @@ export function Paso2Prendas({
       </h2>
       {/* 2026-10-06 · Historial de compras + «Comprar otra vez» (DEFINIDO-POR-DIEGO). */}
       <ComprasAnteriores />
+      {/* Lo que acaba de entrar al carrito (Diego, 2026-10-19): no tapa nada
+       * ni toma el foco; se apaga solo. */}
+      <p
+        role="status"
+        aria-live="polite"
+        data-testid="catalogo-agregado"
+        className="mt-1 min-h-5 text-sm font-semibold text-[var(--tela-azure)]"
+      >
+        {agregado
+          ? `Agregado al carrito · ${agregado.descripcion} · ${agregado.piezas} ${agregado.piezas === 1 ? "pieza" : "piezas"}`
+          : ""}
+      </p>
 
       <div className="mt-4">
         <label className="prendas-buscador">
@@ -368,17 +402,20 @@ export function Paso2Prendas({
             </button>
           ))}
         </div>
-        <div role="group" aria-label="Género" className="mt-1 flex flex-wrap gap-2">
+        {/* MÁS CHICOS (Diego, 2026-10-19): la píldora se ve chica, pero el
+         * botón que la envuelve conserva 40 px de alto para el dedo
+         * (`.prendas-genero` en prendas-tela.css). */}
+        <div role="group" aria-label="Género" className="mt-1 flex flex-wrap gap-1">
           {(["Todos", ...GENEROS] as const).map((g) => (
             <button
               key={g}
               type="button"
               aria-pressed={genero === g}
               onClick={() => setGenero(g)}
-              className="tela-chip"
+              className="prendas-genero"
               data-testid="filtro-genero"
             >
-              {g}
+              <span>{g}</span>
             </button>
           ))}
         </div>
@@ -725,14 +762,8 @@ function FichaPrenda({
   const piezas = marcadas.reduce((a, s) => a + (cant[s.sku] ?? 0), 0);
   const prendas = marcadas.reduce((a, s) => a + (cant[s.sku] ?? 0) * s.precio, 0);
   const piezasContadas = useContador(piezas);
-  /* La confirmación de «Al carrito» vive en la misma ficha: no tapa nada ni
-   * toma el foco; `k` reinicia el temporizador si se agrega otra vez. */
-  const [agregado, setAgregado] = useState<{ piezas: number; k: number } | null>(null);
-  useEffect(() => {
-    if (!agregado) return;
-    const t = window.setTimeout(() => setAgregado(null), 4000);
-    return () => window.clearTimeout(t);
-  }, [agregado]);
+  /* La confirmación de «Al carrito» ya no vive aquí: la ficha se cierra al
+   * agregar y el aviso lo da el catálogo (Diego, 2026-10-19). */
 
   const renglones = (): RenglonTalla[] =>
     marcadas.map((s) => {
@@ -1195,26 +1226,17 @@ function FichaPrenda({
                 <p className="prendas-hoja__titulo text-2xl tabular-nums">{formatoMXN(prendas)}</p>
               </div>
             )}
-            <p
-              role="status"
-              aria-live="polite"
-              data-testid="ficha-agregado"
-              className="text-sm font-semibold text-[var(--tela-azure)]"
-            >
-              {agregado
-                ? `Agregado al carrito · ${agregado.piezas} ${agregado.piezas === 1 ? "pieza" : "piezas"}`
-                : ""}
-            </p>
             <button
               type="button"
               disabled={piezas === 0}
               onClick={() => {
                 volarAlCarrito(fotoRef.current);
                 onAgregar(renglones(), false);
-                /* Se limpia lo capturado: un segundo toque no duplica. */
-                setAgregado((a) => ({ piezas, k: (a?.k ?? 0) + 1 }));
+                /* Se limpia lo capturado (un segundo toque no duplica) y la
+                 * ficha se cierra sola (Diego, 2026-10-19). */
                 setCant({});
                 setManga({});
+                cerrar();
               }}
               className="tela-boton-hilo"
               data-variante="suave"

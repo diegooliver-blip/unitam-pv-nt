@@ -50,9 +50,12 @@ test("aplicar a todas las familias: el resumen enseña la copia y no pide re-gen
   await page.getByRole("switch", { name: /Aplicar logotipo a todas las familias/ }).click();
   await page.getByTestId("confirmar-todas-las-familias").click();
 
-  /* El resumen enseña la copia sobre su prenda (vista previa generada). */
-  await expect(page.getByTestId("copias-ya-vistas")).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByTestId("copia-ya-vista").first()).toBeVisible();
+  /* Las copias se generan solas, SIN vistas previas en el resumen (Diego,
+   * 2026-10-19: «no quiero ver esas previsualizaciones ahí»). */
+  await expect(
+    page.getByRole("switch", { name: /Aplicar logotipo a todas las familias/ }),
+  ).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("copias-ya-vistas")).toHaveCount(0);
 
   /* Y no hay alarma de «sin generar» en el resumen ni en la firma. */
   await expect(

@@ -9,7 +9,7 @@ import { pedirResolver, type SubPasoDelCierre } from "@/lib/resolver-alarma";
 import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 import { partidasConPendienteReal } from "@/lib/copias-ya-vistas";
-import { CopiasYaVistas } from "./CopiasYaVistas";
+import { useCopiasYaVistas } from "./CopiasYaVistas";
 
 /** Atrás, levantar el pedido y todo lo que dice por qué todavía no se puede. */
 export function BarraCierre({
@@ -172,14 +172,14 @@ export function FaltaPorGenerar({
 }) {
   const m = impedimentos.find((x) => x.que === MOTIVO_SIN_GENERAR);
   /* Las copias de un arte que el cliente ya vio las genera el resumen solo
-   * (`CopiasYaVistas`, 2026-10-16): no cuentan como pendiente. Sólo queda la
-   * alarma si hay un bordado cuyo arte nadie ha generado. */
+   * (`useCopiasYaVistas`, 2026-10-16; sin vistas previas desde el 2026-10-19):
+   * no cuentan como pendiente. Sólo queda la alarma si hay un bordado cuyo
+   * arte nadie ha generado. */
+  useCopiasYaVistas(partidas);
   const n = partidasConPendienteReal(partidas).length;
-  const copias = <CopiasYaVistas partidas={partidas} />;
-  if (!m || n === 0) return copias;
+  if (!m || n === 0) return null;
   return (
     <>
-      {copias}
       <p
         role="status"
         data-testid="alarmas-del-resumen"

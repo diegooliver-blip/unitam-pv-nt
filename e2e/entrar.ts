@@ -129,18 +129,19 @@ export async function alCarrito(page: Page, sku: string, piezas = 2): Promise<vo
   await expect(talla).toBeVisible();
   await talla.fill(String(piezas));
   await page.getByRole("button", { name: "Al carrito" }).click();
-  /* «Al carrito» se queda en la ficha (Diego, 2026-10-16): se vuelve al
-   * catálogo con su «Cerrar». */
-  await expect(page.getByTestId("ficha-agregado")).toContainText("Agregado al carrito");
+  /* «Al carrito» cierra la ficha sola (Diego, 2026-10-19) y el catálogo
+   * avisa lo que entró. `cerrarFicha` no falla si ya se cerró. */
+  await expect(page.getByTestId("catalogo-agregado")).toContainText("Agregado al carrito");
   await cerrarFicha(page);
 }
 
 /** Cierra la ficha de la prenda con su botón «Cerrar» y espera el catálogo. */
 export async function cerrarFicha(page: Page): Promise<void> {
-  await page
+  const cerrar = page
     .locator("section.prendas-hoja")
-    .getByRole("button", { name: "Cerrar", exact: true })
-    .click();
+    .getByRole("button", { name: "Cerrar", exact: true });
+  /* Desde el 2026-10-19 «Al carrito» ya la cierra: sólo se toca si sigue abierta. */
+  if ((await cerrar.count()) > 0) await cerrar.click().catch(() => undefined);
   await expect(page.getByRole("button", { name: "Al carrito" })).toHaveCount(0);
 }
 

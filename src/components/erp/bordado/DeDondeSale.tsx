@@ -1,5 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BadgeCheck, History, ImageOff, Library, QrCode, Search, Upload } from "lucide-react";
+import {
+  BadgeCheck,
+  ChevronDown,
+  History,
+  ImageOff,
+  Library,
+  QrCode,
+  Search,
+  Upload,
+} from "lucide-react";
 import { guardarReciente, leerRecientes } from "@/lib/bordado";
 import { hayNombreParaBuscar, nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
 import {
@@ -14,7 +23,11 @@ import { ClaveDeLogo } from "@/components/flujo/paso3/ClaveDeLogo";
 import "./portal/logotipo-tela.css";
 import { EstadoVacio } from "@/components/estados/EstadoVacio";
 import { usePedido } from "@/lib/pedido-erp";
-import { useLogotiposEnSucursales, useUsoDeLogotiposDelCliente } from "@/lib/erp/bridge-cliente";
+import {
+  useLogotiposDelCliente,
+  useLogotiposEnSucursales,
+  useUsoDeLogotiposDelCliente,
+} from "@/lib/erp/bridge-cliente";
 import { ordenarPorUltimoUso, textoDeUso } from "@/lib/erp/historial-de-logotipos";
 import { SUCURSAL_DEL_INDICE, type Recodificar } from "@/lib/erp/recodificacion";
 import {
@@ -197,6 +210,26 @@ export function DeDondeSale({
   const usos = useUsoDeLogotiposDelCliente(claveCliente || null).r?.datos ?? null;
   const suyosPorUso = useMemo(() => (suyos ? ordenarPorUltimoUso(suyos, usos) : []), [suyos, usos]);
   const ultimoSuyo = suyosPorUso.slice(0, 1);
+  /* LOGOTIPOS QUE HA USADO (Diego, 2026-10-19: «no lo muestres en el
+   * catálogo, muéstralo en la sección de logotipos»). Vivía en
+   * `ComprasAnteriores` (2026-10-15). Aquí respeta el «solamente el último»
+   * del 2026-10-16: el último sigue siendo lo único a la vista, y la lista
+   * completa va en un desplegable cerrado. Sus logotipos del ERP
+   * (`useLogotiposDelCliente`) más los que viajaron en sus pedidos sin estar
+   * a su nombre, del último uso al más viejo. Tocar uno lo elige. */
+  const logosDelErp = useLogotiposDelCliente(claveCliente || null).r?.datos ?? null;
+  const [verUsados, setVerUsados] = useState(false);
+  const usados = useMemo(() => {
+    if (!usos && !logosDelErp) return [];
+    const base = (logosDelErp ?? []).map((l) => ({
+      clave: l.clave.trim(),
+      descripcion: l.descripcion.trim(),
+    }));
+    const vistas = new Set(base.map((b) => b.clave.toUpperCase()));
+    for (const u of usos ?? [])
+      if (!vistas.has(u.clave.toUpperCase())) base.push({ clave: u.clave, descripcion: "" });
+    return ordenarPorUltimoUso(base, usos);
+  }, [usos, logosDelErp]);
 
   const yaTiene = suyos !== null && suyos.length > 0;
   const pregunta = "¿Cómo nos pasa su logotipo?";
@@ -355,6 +388,56 @@ export function DeDondeSale({
               Pídele su arte: se digitaliza una vez y la próxima ya está aquí.
             </p>
           )}
+        </section>
+      )}
+
+      {/* Todos los que ha usado, plegados (Diego, 2026-10-19). */}
+      {claveCliente && usados.length > 0 && (
+        <section className="mt-3" data-testid="logotipos-que-ha-usado">
+          <button
+            type="button"
+            aria-expanded={verUsados}
+            onClick={() => setVerUsados((v) => !v)}
+            className="press inline-flex min-h-10 items-center gap-1.5 text-[13px] font-semibold text-primary"
+            data-testid="ver-logotipos-usados"
+          >
+            <ChevronDown
+              className={`size-4 transition-transform ${verUsados ? "rotate-180" : ""}`}
+              aria-hidden
+            />
+            {usados.length === 1
+              ? "Ver el logotipo que ha usado"
+              : `Ver los ${usados.length} logotipos que ha usado`}
+          </button>
+          <div className="disclose" data-abierto={verUsados}>
+            <div>
+              <ul className="mt-1.5 grid gap-1">
+                {usados.map((l) => (
+                  <li key={l.clave}>
+                    <button
+                      type="button"
+                      data-testid="logotipo-usado"
+                      data-clave={l.clave}
+                      tabIndex={verUsados ? 0 : -1}
+                      onClick={() => elegirDelCatalogo(l.clave, l.descripcion)}
+                      className="press flex min-h-10 w-full flex-wrap items-baseline gap-x-2 rounded-lg border border-border bg-card px-3 py-1.5 text-left text-xs active:border-azure"
+                    >
+                      <span className="font-mono font-bold tabular-nums text-primary">
+                        {l.clave}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate font-semibold text-foreground">
+                        {l.descripcion || "sin descripción"}
+                      </span>
+                      {l.esElMasReciente && (
+                        <span className="font-semibold text-success">Último que usó</span>
+                      )}
+                      <span className="text-muted-foreground">{textoDeUso(l)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
         </section>
       )}
 

@@ -99,10 +99,11 @@ test("otra familia: recibe el bordado en su posición equivalente; el resumen ge
   await expect(cierre(page)).toBeVisible();
   await expect(page.getByTestId("cierre-ir-pedido")).toHaveAttribute("aria-current", "step");
 
-  /* …y el resumen genera solo la vista previa de la copia con el arte ya
-   * procesado y la enseña (Diego, 2026-10-16: 'la alarma me mandaba a volver a
-   * analizar el mismo bordado'). Sin alarma, sin volver al estudio. */
-  await expect(page.getByTestId("copias-ya-vistas")).toBeVisible({ timeout: 15_000 });
+  /* …y el resumen genera solo la copia con el arte ya procesado (Diego,
+   * 2026-10-16: 'la alarma me mandaba a volver a analizar el mismo bordado'),
+   * sin enseñar vistas previas (Diego, 2026-10-19). Sin alarma, sin volver al
+   * estudio. */
+  await expect(page.getByTestId("copias-ya-vistas")).toHaveCount(0);
   await expect(estudio(page)).toHaveCount(0);
   await expect(page.getByTestId("alarmas-del-resumen")).toHaveCount(0);
   await expect(
