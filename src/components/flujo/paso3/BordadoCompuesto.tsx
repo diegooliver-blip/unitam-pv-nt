@@ -3,6 +3,7 @@ import { posicionesMarcadas, vistaDeLaPosicion } from "@/lib/mapa-de-posiciones"
 import { calibradasSueltas, dibujarEnSuFamilia } from "@/lib/calibracion-de-dibujo";
 import { type Eleccion } from "@/lib/pedido-erp";
 import { urlArteLogo } from "@/lib/logos-norte-url";
+import { ImagenConRespaldo, LogotipoSinImagen } from "@/components/ImagenConRespaldo";
 import type { PosicionPrevia } from "@/lib/bordado";
 import { anchoTextoPct, TextoEnLaPrenda } from "@/components/erp/TextoEnLaPrenda";
 import { anchoDelBordadoPct } from "./vistas";
@@ -115,44 +116,58 @@ export function BordadoCompuesto({
               }}
             >
               <div className="relative">
-                {arte && realista && !realista.original ? (
-                  <BordadoRealista
-                    src={arte}
-                    tecnica={tecnicaDelTipo(e.tipo)}
-                    luzGrados={realista.luz}
-                    resolucion={realista.resolucion ?? 480}
-                    {...(e.mapaHilos?.areas.length
-                      ? { paleta: e.mapaHilos.areas.map((a) => a.color) }
-                      : {})}
-                    alterno={<img src={arte} alt="" className="w-full" />}
-                  />
-                ) : arte && realista?.original ? (
-                  <img src={arte} alt="" className="w-full" data-testid="arte-original" />
-                ) : arte ? (
-                  <img
-                    src={arte}
-                    alt=""
-                    onError={(ev) => {
-                      (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
-                    }}
-                    className="w-full"
-                    style={{
-                      // Relieve de puntada: sombra interior clara arriba y oscura
-                      // abajo, más saturación, como el hilo sobre la tela.
-                      filter:
-                        "saturate(1.25) contrast(1.08) drop-shadow(0 1px 0 rgba(255,255,255,0.55)) drop-shadow(0 -1px 0 rgba(0,0,0,0.35)) drop-shadow(0 2px 3px rgba(0,0,0,0.35))",
-                    }}
-                  />
-                ) : e.modo === "texto" && e.texto.texto.trim() ? (
-                  <TextoEnLaPrenda texto={e.texto} />
-                ) : (
-                  /* Todavía sin arte: un punto, no un letrero. En la miniatura de
-                   * 60 px el «sin arte» se cortaba y ensuciaba la tira. */
-                  <span
-                    aria-label="Sin arte todavía"
-                    className="mx-auto block aspect-square w-1/2 max-w-4 min-w-2 rounded-full border-2 border-white bg-[var(--primary)] shadow-[0_0_0_2px_rgba(0,0,0,0.15)]"
-                  />
-                )}
+                {/* Logotipo del catálogo sin imagen publicada: su clave en su
+                 * lugar y tamaño, no un hueco (Diego, 2026-10-18). */}
+                <ImagenConRespaldo
+                  src={arte && !e.arteDelCliente ? arte : ""}
+                  respaldo={
+                    <LogotipoSinImagen
+                      clave={e.logo}
+                      proporcion={
+                        e.arte?.anchoCm && e.arte.altoCm ? e.arte.anchoCm / e.arte.altoCm : null
+                      }
+                    />
+                  }
+                >
+                  {arte && realista && !realista.original ? (
+                    <BordadoRealista
+                      src={arte}
+                      tecnica={tecnicaDelTipo(e.tipo)}
+                      luzGrados={realista.luz}
+                      resolucion={realista.resolucion ?? 480}
+                      {...(e.mapaHilos?.areas.length
+                        ? { paleta: e.mapaHilos.areas.map((a) => a.color) }
+                        : {})}
+                      alterno={<img src={arte} alt="" className="w-full" />}
+                    />
+                  ) : arte && realista?.original ? (
+                    <img src={arte} alt="" className="w-full" data-testid="arte-original" />
+                  ) : arte ? (
+                    <img
+                      src={arte}
+                      alt=""
+                      onError={(ev) => {
+                        (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
+                      }}
+                      className="w-full"
+                      style={{
+                        // Relieve de puntada: sombra interior clara arriba y oscura
+                        // abajo, más saturación, como el hilo sobre la tela.
+                        filter:
+                          "saturate(1.25) contrast(1.08) drop-shadow(0 1px 0 rgba(255,255,255,0.55)) drop-shadow(0 -1px 0 rgba(0,0,0,0.35)) drop-shadow(0 2px 3px rgba(0,0,0,0.35))",
+                      }}
+                    />
+                  ) : e.modo === "texto" && e.texto.texto.trim() ? (
+                    <TextoEnLaPrenda texto={e.texto} />
+                  ) : (
+                    /* Todavía sin arte: un punto, no un letrero. En la miniatura de
+                     * 60 px el «sin arte» se cortaba y ensuciaba la tira. */
+                    <span
+                      aria-label="Sin arte todavía"
+                      className="mx-auto block aspect-square w-1/2 max-w-4 min-w-2 rounded-full border-2 border-white bg-[var(--primary)] shadow-[0_0_0_2px_rgba(0,0,0,0.15)]"
+                    />
+                  )}
+                </ImagenConRespaldo>
 
                 {/* Trama de puntada sobre el arte (no con el bordado realista,
                  * que ya trae su puntada). */}

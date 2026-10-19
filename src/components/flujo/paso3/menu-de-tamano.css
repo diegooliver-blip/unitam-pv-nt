@@ -24,12 +24,11 @@
 }
 
 /* ── La lista: con 50 piezas se desplaza dentro, la página no crece ── */
+/* Sin tope ni scroll propio (Diego, 2026-10-18): todas las posiciones a la
+ * vista; el menú crece y la prenda lo acompaña (styles-bordado.css). */
 .menu-tam__lista {
   display: grid;
   gap: 2px;
-  max-height: 34vh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
   position: relative;
 }
 .menu-tam__grupo {
@@ -555,5 +554,20 @@
   .menu-tam__monto,
   .menu-tam__libre-error {
     animation: none;
+  }
+}
+
+/* LA NOTA DESPLEGADA CABE (Diego, 2026-10-18): abierta por omisión, Fast y
+ * «¿Algo más específico?» van lado a lado para que el menú no rebase la prenda.
+ * (Chrome no acomoda en rejilla los hijos directos de <details>: va en un div.) */
+.menu-tam__mas-cuerpo {
+  display: grid;
+  gap: 8px;
+}
+@media (min-width: 1200px) {
+  .menu-tam__mas-cuerpo:has(.menu-tam__fast) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    column-gap: 16px;
+    align-items: start;
   }
 }

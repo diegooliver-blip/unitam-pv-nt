@@ -1890,6 +1890,17 @@
     grid-row: 2 / span 12;
     width: 100%;
     margin-top: var(--tope-prenda, 0);
+    /* El menú ya no tiene scroll propio y puede crecer: la prenda se queda a
+     * la vista mientras se baja por él (Diego, 2026-10-18). */
+    position: sticky;
+    top: 12px;
+    align-self: start;
+  }
+  /* EL MENÚ MIDE LO MISMO QUE LA PRENDA (Diego, 2026-10-18): por lo menos su
+   * alto (`--alto-caja-prenda`, lo mide Editor), y más si su contenido lo pide. */
+  .estudio-editor[data-subpaso="tamano"] [data-testid="paso-4"] .menu-tam {
+    min-height: var(--alto-caja-prenda, auto);
+    align-content: start;
   }
   .estudio-editor[data-subpaso="tamano"] .estudio-prenda-grande [data-testid="prenda-activa"] {
     max-width: min(100%, calc(var(--alto-prenda, 56vh) * 2 / 3));

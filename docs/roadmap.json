@@ -437,6 +437,10 @@
     {
       "fecha": "2026-10-18T19:00:00-06:00",
       "texto": "Atrás desde la firma: 5.2 → 5.1 → 4.4 → 4.3 sin volver a escanear el arte. Resumen del pedido: una partida flotando al centro con flechas, en azul claro."
+    },
+    {
+      "fecha": "2026-10-18T21:00:00-06:00",
+      "texto": "4.3: posiciones desplegadas sin scroll, nota/Fast abierta, menú a la altura de la prenda. Logotipo del catálogo sin imagen: recuadro con su clave en la prenda. PENDIENTE: URL del servidor de imágenes del NT (Sistemas) para ver las imágenes de otras sucursales y PRUEBAS."
     }
   ]
 }

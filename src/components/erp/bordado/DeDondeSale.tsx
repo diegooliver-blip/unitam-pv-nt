@@ -26,6 +26,7 @@ import {
 import { z } from "zod";
 import { AvisoDeRecodificacion } from "./AvisoDeRecodificacion";
 import { DigitalizacionesPorSucursal } from "./DigitalizacionesPorSucursal";
+import { ImagenConRespaldo } from "@/components/ImagenConRespaldo";
 
 const norm = (s: string) => s.trim().toUpperCase();
 
@@ -449,6 +450,26 @@ export function DeDondeSale({
                         onClick={() => elegirDelCatalogo(f.cveLogo, f.descripcion)}
                         className="press flex w-full items-center gap-3 px-3 py-2.5 text-left active:bg-azure-soft"
                       >
+                        {/* Miniatura si la imagen está publicada; si no, lo dice
+                         * (imágenes del NT: URL pendiente de Sistemas). */}
+                        <ImagenConRespaldo
+                          src={urlArteLogo(f.cveLogo)}
+                          respaldo={
+                            <span
+                              title="Imagen pendiente: está en el servidor de imágenes del NT"
+                              className="grid size-10 shrink-0 place-items-center rounded-lg border border-dashed border-border bg-secondary"
+                            >
+                              <ImageOff className="size-3.5 text-muted-foreground" aria-hidden />
+                            </span>
+                          }
+                        >
+                          <img
+                            src={urlArteLogo(f.cveLogo)}
+                            alt=""
+                            loading="lazy"
+                            className="size-10 shrink-0 rounded-lg border border-border bg-white object-contain p-0.5"
+                          />
+                        </ImagenConRespaldo>
                         <span className="min-w-0 flex-1">
                           <ClaveDeLogo clave={f.cveLogo} />
                           <span

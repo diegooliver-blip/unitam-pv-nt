@@ -1197,3 +1197,16 @@ paso. Ningún dato que viaja al NT se pierde.
   (azure de marca mezclado con blanco), entra desde el lado de la flecha y flota; sin movimiento con
   «movimiento reducido» (`SelectorDePartida` en `cierre/DesglosePartidas.tsx`). Deslizar el carrusel
   sigue funcionando. e2e `v49-carrusel-del-resumen.spec.ts`.
+
+## 2026-10-18 (tercera vuelta) · 4.3 desplegado y logotipos del catálogo sin imagen
+
+- **4.3 Tamaño sin scroll en la lista de posiciones**: todas las prendas y sus posiciones
+  desplegadas por omisión (se pliega sólo la que se cierre a mano); sin tope de alto. La prenda se
+  queda a la vista (sticky) y el menú mide por lo menos lo que ella (`--alto-caja-prenda`).
+- **«Nota para el taller · pedido Fast» desplegada por omisión**, Fast y la nota lado a lado.
+- **Un logotipo del catálogo sin imagen publicada se ve en la prenda** como un recuadro con su clave,
+  en su lugar y tamaño (`ImagenConRespaldo` / `LogotipoSinImagen`); antes desaparecía. En el
+  buscador, miniatura si existe; si no, el ícono de imagen pendiente.
+- **PENDIENTE (Diego lo pide a Sistemas):** la URL del servidor de imágenes del NT (`framework.config`,
+  sección «ImagenesPV», `ObtenerRutaLogotipo` → `<sucursal>\<clave>.jpg`). Sin ella no hay imagen
+  real de los logotipos de otras sucursales ni de PRUEBAS; el blob de Azure sólo tiene ~5 000 de NORTE.

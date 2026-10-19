@@ -143,7 +143,11 @@ export function MenuDeTamano({
     de: string;
   } | null>(null);
   /* Abrir otra prenda a mano sin cambiar la selección (sólo se ve su lista). */
-  const [abiertaAMano, setAbiertaAMano] = useState<string | null>(null);
+  /* TODAS LAS PRENDAS DESPLEGADAS (Diego, 2026-10-18): «no me gusta el scroll
+   * en la selección de la posición, déjalas desplegadas por default». Antes
+   * sólo se abría la prenda de la fila seleccionada; ahora se ven todas y sólo
+   * se pliega la que quien atiende cierre a mano. */
+  const [plegadas, setPlegadas] = useState<ReadonlySet<string>>(() => new Set());
   const grupos = useMemo(() => gruposDelMenu(partidas, seleccion), [partidas, seleccion]);
   const fila = filaDeSeleccion(grupos, seleccion);
   const posDe = (f: FilaDelMenu) =>
@@ -291,7 +295,6 @@ export function MenuDeTamano({
   }, [filaId]);
 
   const elegir = (f: FilaDelMenu) => {
-    setAbiertaAMano(null);
     onSeleccion(seleccionDeFila(f));
   };
   const teclas = (ev: KeyboardEvent<HTMLDivElement>) => {
@@ -344,7 +347,7 @@ export function MenuDeTamano({
         onKeyDown={teclas}
       >
         {grupos.map((g) => {
-          const abierto = abiertaAMano ? g.partidaId === abiertaAMano : g.abierto;
+          const abierto = !plegadas.has(g.partidaId);
           return (
             <section key={g.partidaId} className="menu-tam__grupo">
               {grupos.length > 1 && (
@@ -352,7 +355,14 @@ export function MenuDeTamano({
                   type="button"
                   className="menu-tam__prenda"
                   aria-expanded={abierto}
-                  onClick={() => setAbiertaAMano(abierto ? null : g.partidaId)}
+                  onClick={() =>
+                    setPlegadas((s) => {
+                      const n = new Set(s);
+                      if (n.has(g.partidaId)) n.delete(g.partidaId);
+                      else n.add(g.partidaId);
+                      return n;
+                    })
+                  }
                 >
                   {abierto ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
                   <span className="menu-tam__prenda-nombre">{g.descripcion || g.modelo}</span>
@@ -695,38 +705,43 @@ export function MenuDeTamano({
          * Aviso persistente aquí (`medida-libre-error`), junto a «Generar»
          * (`medida-avisa-generar`, Paso3Bordado) y en la elección
          * (`Eleccion.medidaFueraDeLimite`) para el resumen. */}
-        <details className="menu-tam__mas">
+        {/* Desplegada por omisión (Diego, 2026-10-18); se puede plegar. */}
+        <details className="menu-tam__mas" open>
           <summary>
             Nota para el taller{express ? " · pedido Fast" : ""}
             {el.nota?.trim() ? " · con nota" : ""}
           </summary>
           {plegadoDelInspector}
-          {express && (
-            <label className="menu-tam__fast">
-              <input type="checkbox" checked={express.activo} onChange={express.onCambiar} />
+          <div className="menu-tam__mas-cuerpo">
+            {express && (
+              <label className="menu-tam__fast">
+                <input type="checkbox" checked={express.activo} onChange={express.onCambiar} />
+                <span>
+                  <Zap aria-hidden className="menu-tam__ico" /> Pedido Fast · {SIN_COSTO_POR_AHORA}
+                  <small>
+                    Una vez por partida. Da prioridad en el taller; no promete un plazo.
+                  </small>
+                </span>
+              </label>
+            )}
+            <label className="menu-tam__nota">
               <span>
-                <Zap aria-hidden className="menu-tam__ico" /> Pedido Fast · {SIN_COSTO_POR_AHORA}
-                <small>Una vez por partida. Da prioridad en el taller; no promete un plazo.</small>
+                <PenLine aria-hidden className="menu-tam__ico" /> ¿Algo más específico?
               </span>
+              <textarea
+                value={el.nota ?? ""}
+                onChange={(ev) => onCambiar(fila, { nota: ev.target.value })}
+                rows={2}
+                maxLength={240}
+                placeholder="Ej: que quede 2 cm arriba de la bolsa, alineado con el del otro lado."
+                data-testid="nota-del-bordado"
+              />
+              <small>
+                Viaja con el pedido al taller. No cambia la medida ni el precio.{" "}
+                <span className="menu-tam__num">{(el.nota ?? "").length}/240</span>
+              </small>
             </label>
-          )}
-          <label className="menu-tam__nota">
-            <span>
-              <PenLine aria-hidden className="menu-tam__ico" /> ¿Algo más específico?
-            </span>
-            <textarea
-              value={el.nota ?? ""}
-              onChange={(ev) => onCambiar(fila, { nota: ev.target.value })}
-              rows={2}
-              maxLength={240}
-              placeholder="Ej: que quede 2 cm arriba de la bolsa, alineado con el del otro lado."
-              data-testid="nota-del-bordado"
-            />
-            <small>
-              Viaja con el pedido al taller. No cambia la medida ni el precio.{" "}
-              <span className="menu-tam__num">{(el.nota ?? "").length}/240</span>
-            </small>
-          </label>
+          </div>
         </details>
       </div>
     </div>

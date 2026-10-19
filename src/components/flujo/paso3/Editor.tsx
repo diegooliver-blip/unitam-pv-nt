@@ -48,6 +48,7 @@ import {
 } from "@/lib/bordado";
 import { ELECCION_INICIAL, usePedido, type Eleccion, type Partida } from "@/lib/pedido-erp";
 import { urlArteLogo, nombreDeLogo } from "@/lib/logos-norte-url";
+import { ImagenConRespaldo, LogotipoSinImagen } from "@/components/ImagenConRespaldo";
 import {
   arteConLadoMayor,
   copiaDelBordado,
@@ -669,8 +670,11 @@ export function Editor({
       const enColumnas = window.matchMedia("(min-width: 768px)").matches;
       if (subpaso !== "tamano" || !panel || !prenda || !enColumnas) {
         ed.style.removeProperty("--tope-prenda");
+        ed.style.removeProperty("--alto-caja-prenda");
         return;
       }
+      /* El menú del tamaño mide por lo menos lo que la prenda (styles-bordado.css). */
+      ed.style.setProperty("--alto-caja-prenda", `${Math.round(prenda.offsetHeight)}px`);
       /* Contra donde arranca la prenda SIN su margen (no contra el editor): en la
        * cuadrícula del tamaño (2026-10-14) la prenda empieza en la fila 2, no
        * arriba del todo. */
@@ -2564,21 +2568,37 @@ export function Editor({
                           )}
                         </span>
                       ) : src ? (
-                        <img
-                          key={src}
-                          src={src}
-                          alt=""
-                          data-testid={foco ? "logo-sobre-la-prenda" : undefined}
-                          data-medida={
-                            e.arte?.anchoCm != null && e.arte.altoCm != null
-                              ? `${e.arte.anchoCm}x${e.arte.altoCm}`
-                              : ""
+                        /* Logotipo del catálogo sin imagen publicada: su clave
+                         * en su lugar y tamaño, no un hueco (Diego, 2026-10-18). */
+                        <ImagenConRespaldo
+                          src={e.arteDelCliente ? "" : src}
+                          respaldo={
+                            <LogotipoSinImagen
+                              clave={e.logo}
+                              proporcion={
+                                e.arte?.anchoCm && e.arte.altoCm
+                                  ? e.arte.anchoCm / e.arte.altoCm
+                                  : null
+                              }
+                            />
                           }
-                          onError={(ev) => {
-                            (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
-                          }}
-                          className="pop-in w-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
-                        />
+                        >
+                          <img
+                            key={src}
+                            src={src}
+                            alt=""
+                            data-testid={foco ? "logo-sobre-la-prenda" : undefined}
+                            data-medida={
+                              e.arte?.anchoCm != null && e.arte.altoCm != null
+                                ? `${e.arte.anchoCm}x${e.arte.altoCm}`
+                                : ""
+                            }
+                            onError={(ev) => {
+                              (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
+                            }}
+                            className="pop-in w-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
+                          />
+                        </ImagenConRespaldo>
                       ) : (
                         <TextoEnLaPrenda texto={e.texto} relieve="fuerte" />
                       )}
