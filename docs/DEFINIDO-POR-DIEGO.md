@@ -1325,3 +1325,5 @@ paso. Ningún dato que viaja al NT se pierde.
   uno apaga los demás), el TOTAL grande con el saldo, «Desglose» (se abre hacia arriba con subtotal,
   total, anticipo y saldo) y «Simular envío». «Sí, así va» va junto a la cinta. La hoja del pedido
   se queda con todo el ancho.
+- **(séptima vuelta) La cinta de cobro va HASTA ABAJO de la hoja y NO sigue al scroll** («no quiero
+  que me esté siguiendo por todos lados, es incómodo»). Mismo acomodo; «Sí, así va» junto a ella.

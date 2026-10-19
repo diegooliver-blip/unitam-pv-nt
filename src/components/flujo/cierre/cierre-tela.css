@@ -138,11 +138,11 @@
   overscroll-behavior: auto;
 }
 /* LA CINTA DE COBRO (Diego, 2026-10-19): el total y «Sí, así va» juntos en
- * una cinta fija al pie, a todo lo ancho; la hoja del pedido se queda con el
- * ancho completo de la pantalla. En angosto el botón baja a su renglón. */
+ * una cinta a todo lo ancho, HASTA ABAJO de la hoja. No sigue al scroll
+ * («no quiero que me esté siguiendo por todos lados»). En angosto el botón
+ * baja a su renglón. */
 .cierre-tela__columna-total {
-  position: sticky;
-  bottom: 10px;
+  position: relative;
   z-index: 7;
   display: flex;
   align-items: stretch;
@@ -163,7 +163,6 @@
 @media (max-width: 899px) {
   .cierre-tela__columna-total {
     flex-direction: column;
-    bottom: 0;
   }
   .cierre-tela__continuar {
     align-self: stretch;
@@ -356,12 +355,10 @@
 }
 
 /* ─── v41 · 7-I · EL RESUMEN DE COSTOS ──────────────────────────────────────
- * Desde 900 px: la lista de partidas toma el ancho y el resumen vive arriba a
- * la derecha, sticky. Debajo de 900 px: barra al pie del cuerpo que se abre
- * hacia arriba como hoja. Cifras en Geist Mono (`--font-mono`, styles.css). */
+ * La cinta de cobro al final de la hoja; «Desglose» se abre hacia arriba.
+ * Cifras en Geist Mono (`--font-mono`, styles.css). */
 .resumen-costos {
-  position: sticky;
-  bottom: 0;
+  position: relative;
   z-index: 7;
   border: 1px solid var(--tela-papel-borde);
   border-radius: var(--tela-radio-m);
