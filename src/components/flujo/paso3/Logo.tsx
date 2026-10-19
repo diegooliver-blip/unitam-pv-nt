@@ -1,6 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MarcaTuLogotipo } from "@/components/erp/bordado/portal/recorte/MarcaTuLogotipo";
-import { avisoDelRecuadro, type Caja } from "@/lib/recorte-manual";
 import { Image as IconoImagen, TriangleAlert, X } from "lucide-react";
 import { motivoNoSePudoLeer } from "@/lib/formato-para-el-erp";
 import { genericoDeSku, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
@@ -276,23 +274,12 @@ export function Logo({
    * resultado se queda en pantalla. Nada que confirmar: el sistema ya decidió
    * fondo, hilos, vector y medida, y «Corregir algo» los cambia. */
   const [recepcion, setRecepcion] = useState(false);
-  /* «MARCA TU LOGOTIPO» (Diego, 2026-10-07): la foto que llega no arranca
-   * sola; primero se ve completa y se marca el logotipo. El camino automático
-   * recibe SIEMPRE la foto completa (mide mejor, bitácora I12/I13); el recuadro
-   * sólo avisa si corta el logotipo (`src/lib/recorte-manual.ts`). `marcado` guarda la
-   * imagen completa (sólo en memoria); la caja viaja además en
-   * `arte.cajaDelUsuario`, que sí sobrevive al borrador. */
-  const [marcando, setMarcando] = useState<{
-    src: string;
-    origen: "celular" | "archivo";
-    caja: Caja | null;
-  } | null>(null);
-  const marcado = useRef<{
-    completa: string;
-    caja: Caja;
-    origen: "celular" | "archivo";
-    tam: { ancho: number; alto: number };
-  } | null>(null);
+  /* SIN «MARCA TU LOGOTIPO» (Diego, 2026-10-19): «quita que me salga la
+   * opción de recortarla, como quiera ni respeta el corte». Era cierto: el
+   * camino automático recibía SIEMPRE la foto completa (bitácora I12/I13) y el
+   * recuadro sólo avisaba. La foto que llega —tablet o celular— entra directo
+   * a `trabajarLaFoto` y sus animaciones. `MarcaTuLogotipo` sigue vivo en la
+   * ruta /logotipo, que no es este paso. */
   const [auto, setAuto] = useState<VistaAutomatica | null>(null);
   /** La elección del arte que dejó el pipeline: la HD aceptada sólo le cambia el PNG. */
   const eleccionDelPipeline = useRef<EleccionDelArte | null>(null);
@@ -542,8 +529,6 @@ export function Logo({
           ...(medida?.arte ?? {}),
           ...(proceso ? { proceso } : {}),
           ...(desdeIA ? { reconstruccion: desdeIA.procedencia } : {}),
-          /* La caja marcada viaja con el arte (evidencia y «Volver a marcar»). */
-          ...(marcado.current ? { cajaDelUsuario: { ...marcado.current.caja } } : {}),
         });
         if (medida?.tamano && medida.tamano !== el.tamano) {
           onAjusteDelBordado({ tamano: medida.tamano });
@@ -725,8 +710,6 @@ export function Logo({
     )
       return;
     corrida.current += 1;
-    setMarcando(null);
-    marcado.current = null;
     saludados.current.delete(arteComoLlego);
     if (el.logoNombre) saludados.current.delete(el.logoNombre);
     setAuto(null);
@@ -811,99 +794,63 @@ export function Logo({
     saludados,
   ]);
   /** La vista del camino automático: la estación y, al terminar, el resultado. */
-  const vistaAutomatica = marcando ? (
-    <div className="mt-3">
-      <MarcaTuLogotipo
-        key={marcando.src}
-        src={marcando.src}
-        cajaGuardada={marcando.caja}
-        onProcesar={(caja, entrada, tam) => {
-          marcado.current = { completa: marcando.src, caja, origen: marcando.origen, tam };
-          setMarcando(null);
-          trabajarLaFoto(entrada, marcando.origen);
-        }}
-      />
-    </div>
-  ) : auto && recepcion ? (
-    <div className="mt-3" data-testid="camino-automatico">
-      {auto.alResultado && auto.resultado ? (
-        <ResultadoDelLogotipo
-          {...auto.resultado}
-          {...(auto.propuesta
-            ? {
-                reconstruccion: {
-                  original: auto.foto,
-                  reconstruida:
-                    auto.propuesta.recibido.logotipo.imagenes.final ?? auto.propuesta.reconstruida,
-                  onUsar: () => auto.propuesta && usarReconstruccion.current(auto.propuesta),
-                  onOtraFoto: otraFoto,
-                },
-              }
-            : {})}
-          origen={origenDeLaFoto}
-          claveTamano={arteDelBordado?.claveTamano || null}
-          alNt={alNt.png?.startsWith("data:image/png") ? alNt.png : null}
-          hd={hd}
-          {...(el.logo && auto.resultado.estado !== "volver-a-tomar"
-            ? { imagenElegida: alNt.elegida, onElegirImagen: elegirImagenAlNt }
-            : {})}
-          onOtraFoto={otraFoto}
-          onQuitar={pedirQuitarArte}
-          avisoDelRecuadro={
-            marcado.current
-              ? avisoDelRecuadro(
-                  marcado.current.caja,
-                  auto.etapas.find((e) => e.caja)?.caja,
-                  marcado.current.tam.ancho,
-                  marcado.current.tam.alto,
-                )
-              : null
-          }
-          {...(marcado.current
-            ? {
-                onVolverAMarcar: () => {
-                  const m = marcado.current;
-                  if (!m) return;
-                  corrida.current += 1;
-                  setAuto(null);
-                  setMarcando({
-                    src: m.completa,
-                    origen: m.origen,
-                    caja: arteDelBordado?.cajaDelUsuario ?? m.caja,
-                  });
-                },
-              }
-            : {})}
-          {...(el.logo && auto.resultado.estado !== "volver-a-tomar"
-            ? {
-                /* «Corregir algo» abre el ajuste de siempre: fondo, hilos,
-                 * vector, medida y lugar se cambian ahí. */
-                onCorregir: () => {
-                  setRecepcion(false);
-                  setHilos(true);
-                },
-                /* Antes soltaba aquí; ahora abre los hilos, que siguen
-                 * reteniendo, y es su «Continuar» el que suelta. */
-                onSeguir: () => {
-                  setRecepcion(false);
-                  setSeccionHilos(true);
-                },
-              }
-            : {})}
-        />
-      ) : (
-        <EstacionDeBordado
-          foto={auto.foto}
-          etapas={auto.etapas}
-          terminado={auto.terminado}
-          reconstruyendo={auto.reconstruyendo ?? false}
-          avisoHD={hd.aviso}
-          onSaltar={() => setAuto((v) => (v ? { ...v, alResultado: true } : v))}
-          onListo={() => setAuto((v) => (v ? { ...v, alResultado: true } : v))}
-        />
-      )}
-    </div>
-  ) : null;
+  const vistaAutomatica =
+    auto && recepcion ? (
+      <div className="mt-3" data-testid="camino-automatico">
+        {auto.alResultado && auto.resultado ? (
+          <ResultadoDelLogotipo
+            {...auto.resultado}
+            {...(auto.propuesta
+              ? {
+                  reconstruccion: {
+                    original: auto.foto,
+                    reconstruida:
+                      auto.propuesta.recibido.logotipo.imagenes.final ??
+                      auto.propuesta.reconstruida,
+                    onUsar: () => auto.propuesta && usarReconstruccion.current(auto.propuesta),
+                    onOtraFoto: otraFoto,
+                  },
+                }
+              : {})}
+            origen={origenDeLaFoto}
+            claveTamano={arteDelBordado?.claveTamano || null}
+            alNt={alNt.png?.startsWith("data:image/png") ? alNt.png : null}
+            hd={hd}
+            {...(el.logo && auto.resultado.estado !== "volver-a-tomar"
+              ? { imagenElegida: alNt.elegida, onElegirImagen: elegirImagenAlNt }
+              : {})}
+            onOtraFoto={otraFoto}
+            onQuitar={pedirQuitarArte}
+            {...(el.logo && auto.resultado.estado !== "volver-a-tomar"
+              ? {
+                  /* «Corregir algo» abre el ajuste de siempre: fondo, hilos,
+                   * vector, medida y lugar se cambian ahí. */
+                  onCorregir: () => {
+                    setRecepcion(false);
+                    setHilos(true);
+                  },
+                  /* Antes soltaba aquí; ahora abre los hilos, que siguen
+                   * reteniendo, y es su «Continuar» el que suelta. */
+                  onSeguir: () => {
+                    setRecepcion(false);
+                    setSeccionHilos(true);
+                  },
+                }
+              : {})}
+          />
+        ) : (
+          <EstacionDeBordado
+            foto={auto.foto}
+            etapas={auto.etapas}
+            terminado={auto.terminado}
+            reconstruyendo={auto.reconstruyendo ?? false}
+            avisoHD={hd.aviso}
+            onSaltar={() => setAuto((v) => (v ? { ...v, alResultado: true } : v))}
+            onListo={() => setAuto((v) => (v ? { ...v, alResultado: true } : v))}
+          />
+        )}
+      </div>
+    ) : null;
   /* El compilador es el camino normal; el estudio manual es la excepcion. */
   const [compilador, setCompilador] = useState(false);
 
@@ -1005,9 +952,10 @@ export function Logo({
       const n = await normalizarImagen(f);
       /* PRIMERO SE RETIENE, DESPUÉS SE CONTESTA. Al revés, `onElegir` cierra el
        * paso 3 y desmonta esta pantalla antes de que el arte se enseñe. La foto
-       * no se elige cruda: la trabaja el camino automático y elige el recorte. */
+       * no se elige cruda: la trabaja el camino automático y elige el recorte.
+       * Sin pantalla de recorte en medio (Diego, 2026-10-19): arranca sola. */
       retener();
-      setMarcando({ src: n.dataUrl, origen: "archivo", caja: null });
+      trabajarLaFoto(n.dataUrl, "archivo");
     } catch (e) {
       setNoSeLeyoArchivo(
         e instanceof Error && e.name === "ImagenQueNoEntra"
@@ -1366,7 +1314,7 @@ export function Logo({
            * aquí es el relevo, no la apertura. La foto del celular entra por
            * el mismo camino automático que la de la tablet. */
           setQr(false);
-          setMarcando({ src: dataUrl, origen: "celular", caja: null });
+          trabajarLaFoto(dataUrl, "celular");
         }}
       />
     );

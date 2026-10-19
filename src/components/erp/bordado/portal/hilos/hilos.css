@@ -654,3 +654,368 @@
     transition: none;
   }
 }
+
+/* ── EL ESTUDIO DE HILOS, REDISEÑO (Diego, 2026-10-19) ─────────────────────
+ * «Muchísimo más bonito, ultra dinámico, futurista y fresh, mismo estilo de la
+ * página». Mismo lenguaje «tela»: Playfair para la pregunta, Geist para el
+ * trabajo, navy/azure de marca y sólo variables `--tela-*` (styles-tela.css,
+ * que mezcla los tokens). Los colores de hilo siguen siendo dato: van en
+ * línea desde el catálogo/mapa. Todo lo que se mueve tiene su versión quieta
+ * al final. */
+.hl-seccion {
+  /* Sin `overflow: hidden`: recortaría el diálogo de «Quitar el hilo». */
+  position: relative;
+  isolation: isolate;
+  font-family: var(--tela-letra-trabajo);
+  background:
+    radial-gradient(120% 80% at 100% 0%, var(--tela-azure-suave) 0%, transparent 55%),
+    radial-gradient(90% 70% at 0% 100%, var(--tela-navy-suave) 0%, transparent 60%),
+    var(--tela-fondo);
+  border: 1px solid var(--tela-borde);
+  border-radius: var(--tela-radio-l);
+  box-shadow: var(--tela-sombra-2);
+}
+/* La costura que recorre el borde de arriba: el estudio «está cosiendo». */
+.hl-seccion::before {
+  content: "";
+  position: absolute;
+  inset: 0 var(--tela-radio-l) auto;
+  height: 3px;
+  background: repeating-linear-gradient(90deg, var(--tela-azure) 0 14px, transparent 14px 22px);
+  background-size: 44px 3px;
+  animation: hl-costura 1.6s linear infinite;
+  opacity: 0.8;
+  z-index: -1;
+}
+.hl-cabeza {
+  align-items: center;
+}
+.hl-ceja {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tela-azure);
+}
+.hl-ceja__pulso {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--tela-radio-burbuja);
+  background: var(--tela-azure);
+  animation: hl-pulso 1.8s var(--tela-ease) infinite;
+}
+.hl-h2 {
+  font-family: var(--tela-letra-pregunta);
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+  color: var(--tela-navy);
+  letter-spacing: -0.01em;
+}
+.hl-medidor {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  border: 1px solid var(--tela-papel-borde);
+  border-radius: var(--tela-radio-m);
+  background: var(--tela-papel);
+  box-shadow: var(--tela-sombra-1);
+}
+.hl-medidor__cifra {
+  grid-row: 1 / span 2;
+  font-family: var(--tela-letra-pregunta);
+  font-size: 2.5rem;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--tela-navy);
+}
+.hl-medidor__que {
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--tela-tinta);
+}
+.hl-medidor .hl-contador {
+  justify-self: start;
+  min-width: 0;
+  padding: 2px var(--space-2);
+  font-size: var(--font-size-sm);
+  background: var(--tela-navy);
+  color: var(--tela-fondo);
+}
+.hl-medidor .hl-contador[data-lleno="si"] {
+  background: var(--destructive);
+  color: var(--destructive-foreground);
+}
+
+/* El espectro: un tramo por hilo, del ancho de su cobertura. */
+.hl-espectro {
+  display: flex;
+  gap: 3px;
+  height: 44px;
+  padding: 4px;
+  border: 1px solid var(--tela-borde);
+  border-radius: var(--tela-radio-burbuja);
+  background: var(--tela-fondo);
+  box-shadow: inset 0 1px 3px color-mix(in oklab, var(--tela-navy) 12%, transparent);
+}
+.hl-espectro__tramo {
+  position: relative;
+  min-width: 36px;
+  flex-basis: 0;
+  border: 0;
+  border-radius: var(--tela-radio-burbuja);
+  cursor: pointer;
+  overflow: hidden;
+  transform-origin: left center;
+  animation: hl-crece 700ms var(--tela-ease) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+  transition:
+    transform var(--duration-fast) var(--tela-ease),
+    box-shadow var(--duration-fast) var(--tela-ease);
+}
+/* Brillo de hebra que cruza cada tramo: textura, no color. */
+.hl-espectro__tramo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    115deg,
+    color-mix(in oklab, var(--tela-fondo) 22%, transparent) 0 2px,
+    transparent 2px 7px
+  );
+  pointer-events: none;
+}
+.hl-espectro__tramo:hover,
+.hl-espectro__tramo:focus-visible {
+  transform: translateY(-2px) scaleY(1.08);
+  box-shadow: var(--tela-sombra-1);
+  outline: none;
+}
+.hl-espectro__tramo[data-activo="si"] {
+  box-shadow:
+    0 0 0 2px var(--tela-fondo),
+    0 0 0 4px var(--tela-azure);
+}
+.hl-espectro__clave {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: var(--tela-radio-burbuja);
+  background: color-mix(in oklab, var(--tela-fondo) 86%, transparent);
+  color: var(--tela-tinta);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+}
+
+/* La barra de herramientas del escenario. */
+.hl-barra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+.hl-barra__grupo {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--tela-borde);
+  border-radius: var(--tela-radio-burbuja);
+  background: color-mix(in oklab, var(--tela-fondo) 80%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: var(--tela-sombra-1);
+}
+.hl-barra__boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--tela-radio-burbuja);
+  background: transparent;
+  color: var(--tela-tinta);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--duration-fast) var(--tela-ease),
+    color var(--duration-fast) var(--tela-ease);
+}
+.hl-barra__boton:hover {
+  background: var(--tela-azure-suave);
+}
+.hl-barra__boton[aria-pressed="true"] {
+  background: var(--tela-navy);
+  color: var(--tela-fondo);
+}
+.hl-barra__boton:focus-visible {
+  outline: 2px solid var(--tela-azure);
+  outline-offset: 2px;
+}
+.hl-barra__muestra {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid var(--tela-borde);
+  background: var(--tela-papel);
+}
+.hl-barra__muestra[data-fondo="cuadros"] {
+  background: repeating-conic-gradient(var(--tela-borde) 0 25%, var(--tela-fondo) 0 50%) 50% / 7px
+    7px;
+}
+.hl-barra__muestra[data-fondo="marino"] {
+  background: var(--tela-navy);
+}
+
+/* El escenario: acercar y cambiar el fondo son sólo vista. */
+.hl-escenario {
+  max-height: 62vh;
+  overflow: hidden;
+  border-radius: var(--tela-radio-m);
+}
+.hl-escenario[data-zoom="si"] {
+  overflow: auto;
+}
+.hl-escenario[data-zoom="si"] .hl-gotero {
+  align-items: flex-start;
+}
+.hl-escenario .hl-lienzo {
+  transform: scale(var(--hl-zoom, 1));
+  transform-origin: top left;
+  border-radius: var(--tela-radio-m);
+  border-color: var(--tela-borde);
+  box-shadow: var(--tela-sombra-2);
+  transition:
+    transform 420ms var(--tela-ease),
+    background-color var(--duration-base) var(--tela-ease);
+}
+.hl-escenario[data-zoom="no"] .hl-lienzo {
+  transform-origin: top center;
+}
+.hl-escenario[data-fondo="claro"] .hl-lienzo {
+  background-image: none;
+  background-color: var(--tela-papel);
+}
+.hl-escenario[data-fondo="marino"] .hl-lienzo {
+  background-image: none;
+  background-color: var(--tela-navy);
+}
+
+/* La ficha: cada renglón entra uno tras otro y el carrete gira al activarlo. */
+.hl-lista--ficha .hl-renglon {
+  animation: hl-entra-renglon 520ms var(--tela-ease) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+  border-radius: var(--tela-radio-m);
+  transition:
+    transform var(--duration-fast) var(--tela-ease),
+    box-shadow var(--duration-fast) var(--tela-ease);
+}
+.hl-lista--ficha .hl-renglon:hover {
+  transform: translateX(3px);
+  box-shadow: var(--tela-sombra-1);
+}
+.hl-lista--ficha .hl-renglon[data-activo="si"] {
+  box-shadow:
+    inset 3px 0 0 var(--tela-azure),
+    var(--tela-sombra-1);
+}
+.hl-carrete-vivo {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+}
+.hl-renglon[data-activo="si"] .hl-carrete-vivo {
+  animation: hl-gira 900ms var(--tela-ease);
+}
+.hl-panel {
+  padding: var(--space-3);
+  border: 1px solid var(--tela-borde);
+  border-radius: var(--tela-radio-m);
+  background: color-mix(in oklab, var(--tela-fondo) 85%, transparent);
+  backdrop-filter: blur(6px);
+}
+.hl-h3 {
+  font-family: var(--tela-letra-pregunta);
+  font-size: var(--font-size-lg);
+  color: var(--tela-navy);
+}
+.hl-boton {
+  border-radius: var(--tela-radio-burbuja);
+}
+.hl-boton--primario:not(:disabled) {
+  background: linear-gradient(120deg, var(--tela-navy), var(--tela-azure));
+  box-shadow: var(--tela-sombra-1);
+}
+
+@keyframes hl-costura {
+  to {
+    background-position: 44px 0;
+  }
+}
+@keyframes hl-pulso {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--tela-azure) 55%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+@keyframes hl-crece {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+@keyframes hl-entra-renglon {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes hl-gira {
+  from {
+    transform: rotate(-200deg) scale(0.8);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hl-seccion::before,
+  .hl-ceja__pulso,
+  .hl-espectro__tramo,
+  .hl-lista--ficha .hl-renglon,
+  .hl-renglon[data-activo="si"] .hl-carrete-vivo {
+    animation: none;
+  }
+  .hl-espectro__tramo,
+  .hl-escenario .hl-lienzo,
+  .hl-lista--ficha .hl-renglon,
+  .hl-barra__boton {
+    transition: none;
+  }
+  .hl-espectro__tramo:hover,
+  .hl-lista--ficha .hl-renglon:hover {
+    transform: none;
+  }
+}

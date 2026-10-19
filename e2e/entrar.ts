@@ -427,7 +427,13 @@ export async function letraYColorDelTexto(page: Page): Promise<void> {
  *  antes del escáner. Los specs que no prueban esa etapa la cruzan sola con
  *  «Usar toda la imagen», que pasa la imagen INTACTA al pipeline: su salida es
  *  la misma de antes de la etapa. `e2e/v36-portal-recorte-manual.spec.ts`
- *  prueba el recuadro y «Procesar este logotipo». */
+ *  prueba el recuadro y «Procesar este logotipo».
+ *
+ *  Desde el 2026-10-19 (Diego) el paso 4.1 Logotipo ya no enseña el recorte:
+ *  la foto de la tablet o del celular entra directo al camino automático. El
+ *  recorte sigue sólo en /logotipo. El manejador no estorba donde no aparece:
+ *  `addLocatorHandler` sólo actúa si el botón se ve, así que los specs siguen
+ *  llamándolo igual. */
 export async function cruzarElMarcado(page: Page): Promise<void> {
   /* `noWaitAfter`: con varias imágenes, tras cruzar una aparece el MISMO botón
    * para la siguiente; esperar a que se oculte colgaría la prueba. */
