@@ -572,7 +572,7 @@ Del `framework.config` de una PC con el NT (sección «ImagenesPV», dato de Die
 | Clave | Valor | Para qué |
 | --- | --- | --- |
 | `logotipos` | `http://172.16.0.17/POS/logos/` | «Url para obtener los logotipos»: el NT le pega `<cve_sucursal>\<cve_logo>.jpg` |
-| `logosruta` | `\172.16.0.15\pos\logos` | la misma carpeta por red («Logos directos del serverapps») |
+| `logosruta` | `\\172.16.0.15\pos\logos` | la misma carpeta por red («Logos directos del serverapps») |
 | `RestPHP/Logotipos` | `http://172.16.0.17/ServiciosPHP/SolicitudLogotipos.php` | subir (el NT de escritorio); la plataforma usa `SolicitudLogotiposweb.php` |
 
 Probado (GET, 200 image/jpeg): `PRUEBAS/PB416.jpg`, `PRUEBAS/PB417.jpg`, `NORTE/LN22946.jpg`,
