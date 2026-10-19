@@ -61,11 +61,8 @@ test("dos logotipos subidos: ningún toque de 4.2 borra uno sin preguntar", asyn
 
   await subir(page, "#c0392b", "logo-1.png");
   const bloque = page.getByTestId("otro-logotipo");
+  /* El logo 2 nace sin posición (Diego, 2026-10-19); va al pecho derecho en 4.2. */
   await bloque.getByTestId("agregar-otro-logotipo").click();
-  const selector = page.getByTestId("selector-de-posicion");
-  await selector
-    .locator('[data-testid="posicion-para-logotipo"][data-nombre="Pecho derecho"]')
-    .click();
   await subir(page, "#1f4fbf", "logo-2.png");
   await expect(bloque.getByTestId("cuenta-de-logotipos")).toHaveText("2 de 3 logotipos");
   await alDondeVa(page);
@@ -76,6 +73,9 @@ test("dos logotipos subidos: ningún toque de 4.2 borra uno sin preguntar", asyn
   const espalda = page.getByTestId("parte-Espalda");
   const dialogo = page.getByTestId("confirmar-perder-logotipo");
   await expect(logos).toHaveCount(2);
+  await expect(logos.nth(1)).toHaveAttribute("data-sin-posicion", "si");
+  await logos.nth(1).click();
+  await pechoDer.click();
   await expect(pechoDer).toHaveAttribute("data-puesta", "si");
 
   /* Logo 1 (sin posición) tocado + parte encendida del logo 2: no se pisa. */

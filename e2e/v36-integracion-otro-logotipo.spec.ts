@@ -7,7 +7,7 @@ test.beforeEach(({ page }) => cruzarElMarcado(page));
 /* OTRO LOGOTIPO EN LA MISMA PRENDA (Diego, 2026-10-07).
  *
  * Por el camino de Diego (carrito → bordado): logo 1 en el pecho izquierdo,
- * «Agregar otro logotipo» → «¿En qué posición va?» → espalda → logo 2. Los dos
+ * «Agregar otro logotipo» → logo 2 (sin preguntar posición desde 2026-10-19). Los dos
  * aparecen en «Logotipos de este pedido» con su posición; editar el 1 no toca
  * el 2; el 3.º va en una manga y el 4.º ya no se ofrece. Cada posición guarda
  * su propio arte (`Eleccion`): no hay biblioteca aparte. */
@@ -52,26 +52,16 @@ test("paso 3: hasta 3 logotipos distintos, cada uno en su posición y editable",
   await expect(page.getByText("Descripción del logotipo")).toHaveCount(0);
   await page.screenshot({ path: `${CAPTURAS}/1-un-logotipo.png` });
 
-  /* «Agregar otro logotipo» → espalda (libre) → logo 2. */
+  /* «Agregar otro logotipo» → logo 2, SIN preguntar la posición (Diego,
+   * 2026-10-19): nace «sin posición» y se coloca en 4.2. */
   await agregar.click();
-  const selector = page.getByTestId("selector-de-posicion");
-  await expect(selector).toBeVisible();
-  await expect(
-    selector.locator('[data-testid="posicion-para-logotipo"][data-nombre="Pecho izquierdo"]'),
-  ).toHaveAttribute("data-ocupada", "si");
-  await page.screenshot({ path: `${CAPTURAS}/2-selector.png` });
-  await selector.locator('[data-testid="posicion-para-logotipo"][data-nombre="Espalda"]').click();
-  await expect(selector).toHaveCount(0);
+  await expect(page.getByTestId("selector-de-posicion")).toHaveCount(0);
   await subir(page, "#1f4fbf", "logo-2.png");
   await expect(lista.getByTestId("cuenta-de-logotipos")).toHaveText("2 de 3 logotipos");
   await page.screenshot({ path: `${CAPTURAS}/3-dos-logotipos.png` });
 
-  /* El 3.º en una manga; el 4.º ya no se ofrece. */
+  /* El 3.º, también sin posición; el 4.º ya no se ofrece. */
   await agregar.click();
-  await selector
-    .locator('[data-testid="posicion-para-logotipo"][data-nombre^="Manga"][data-ocupada="no"]')
-    .first()
-    .click();
   await subir(page, "#1e8449", "logo-3.png");
   await expect(agregar).toHaveCount(0);
   await expect(lista.getByTestId("tope-de-logotipos")).toBeVisible();

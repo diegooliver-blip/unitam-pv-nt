@@ -58,13 +58,9 @@ test("la cuenta de logotipos dice los que hay y enseña sus miniaturas", async (
   await expect(bloque.getByTestId("agregar-otro-logotipo")).not.toContainText(/de 3/);
 
   /* Agregar otro: dice 2, se ven 2. */
+  /* Sin preguntar la posición (Diego, 2026-10-19): se elige en 4.2. */
   await bloque.getByTestId("agregar-otro-logotipo").click();
-  const selector = page.getByTestId("selector-de-posicion");
-  await selector
-    .locator('[data-testid="posicion-para-logotipo"][data-ocupada="no"]')
-    .first()
-    .click();
-  await expect(selector).toHaveCount(0);
+  await expect(page.getByTestId("selector-de-posicion")).toHaveCount(0);
   await subir(page, "#1f4fbf", "logo-2.png");
   await expect(cuenta).toHaveText("2 de 3 logotipos");
   await expect(miniaturas).toHaveCount(2);
