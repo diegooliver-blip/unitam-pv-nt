@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   agregarHilo,
   areasHuerfanas,
@@ -76,6 +76,58 @@ const cm = (x: number): string => x.toFixed(1).replace(/\.0$/, "");
 
 type HiloActivo = { clave: string; nombre: string; rgb: string };
 
+/* CUATRO AVISOS FUERA DE LA VISTA (Diego, 2026-10-19): degradado, falta el
+ * tipo de logotipo, falta la tela de muestra y «mismo tono que la prenda». No
+ * los puede resolver la colaboradora en este estudio y sólo estorbaban. Las
+ * reglas siguen en `reglas-hilos.ts` y `ficha.ts` (alta al NT, evals): aquí se
+ * filtran, no se borran. */
+const AVISOS_QUE_NO_SE_ENSENAN: ReadonlySet<string> = new Set([
+  "degradado",
+  "sin-tipo",
+  "tela-muestra",
+  "mismo-tono-prenda",
+]);
+
+/* EL ESCENARIO DEL ESTUDIO (Diego, 2026-10-19: «ultra dinámico, futurista y
+ * fresh», mismo estilo de la página). Acercar es sólo vista: el gotero mide
+ * con `getBoundingClientRect`, así que el toque cae en la misma zona con
+ * cualquier escala. Los fondos salen de tokens (cuadros, papel, navy de
+ * marca): sirven para ver cómo se lee cada hilo sobre claro y sobre oscuro. */
+const ACERCAMIENTOS = [1, 1.5, 2] as const;
+type Fondo = "cuadros" | "claro" | "marino";
+const FONDOS: { id: Fondo; que: string }[] = [
+  { id: "cuadros", que: "Transparente" },
+  { id: "claro", que: "Claro" },
+  { id: "marino", que: "Oscuro" },
+];
+
+const sinMovimiento = (): boolean =>
+  typeof window !== "undefined" &&
+  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+
+/** Cuenta de 0 al número al entrar: «el sistema encontró N hilos». Con
+ *  movimiento reducido, el número llega quieto. */
+function useCuenta(meta: number): number {
+  const [n, setN] = useState(() => (sinMovimiento() ? meta : 0));
+  useEffect(() => {
+    if (sinMovimiento()) {
+      setN(meta);
+      return;
+    }
+    let id = 0;
+    let desde = 0;
+    const paso = (t: number) => {
+      if (!desde) desde = t;
+      const k = Math.min(1, (t - desde) / 700);
+      setN(Math.round(meta * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) id = requestAnimationFrame(paso);
+    };
+    id = requestAnimationFrame(paso);
+    return () => cancelAnimationFrame(id);
+  }, [meta]);
+  return n;
+}
+
 export function SeccionDeHilos({
   srcVista,
   srcLimpio,
@@ -92,6 +144,11 @@ export function SeccionDeHilos({
   const [anuncio, setAnuncio] = useState("");
   const [recien, setRecien] = useState<string | null>(null);
   const [motivo, setMotivo] = useState<string | null>(null);
+  /* Herramientas del escenario: sólo vista, nada viaja al pedido. */
+  const [zoom, setZoom] = useState<(typeof ACERCAMIENTOS)[number]>(1);
+  const [fondo, setFondo] = useState<Fondo>("cuadros");
+  /* El hilo bajo el dedo o el puntero: se asoma en la imagen sin activarlo. */
+  const [asomado, setAsomado] = useState<string | null>(null);
 
   const cambiar = (m: MapaDeHilos) => {
     setMapa(m);
@@ -100,14 +157,22 @@ export function SeccionDeHilos({
 
   const hilos = useMemo(() => hilosParaElNt(mapa), [mapa]);
   const ficha = useMemo(() => fichaDeHilos(mapa), [mapa]);
-  const avisos = useMemo(() => avisosMedibles(mapa), [mapa]);
+  const avisos = useMemo(
+    () => avisosMedibles(mapa).filter((a) => !AVISOS_QUE_NO_SE_ENSENAN.has(a.id)),
+    [mapa],
+  );
   const resaltar = useMemo(
-    () => ficha.find((r) => r.clave === activo?.clave)?.zonas ?? [],
-    [ficha, activo],
+    () => ficha.find((r) => r.clave === (asomado ?? activo?.clave))?.zonas ?? [],
+    [ficha, activo, asomado],
   );
   const claves = useMemo(() => hilos.map((h) => h.clave), [hilos]);
   const enElMapa = useMemo(() => new Set(claves), [claves]);
-  const reglas = useMemo(() => validarPaleta(mapa, contexto), [mapa, contexto]);
+  const reglas = useMemo(() => {
+    const v = validarPaleta(mapa, contexto);
+    return { ...v, avisos: v.avisos.filter((a) => !AVISOS_QUE_NO_SE_ENSENAN.has(a.id)) };
+  }, [mapa, contexto]);
+  const detectados = useCuenta(claves.length);
+  const conZona = ficha.filter((r) => r.cobertura > 0);
   const huerfanas = areasHuerfanas(mapa).filter((a) => a.poblacion > 0);
 
   /** null si se puede; si no, el motivo con su cita corta. */
@@ -201,6 +266,10 @@ export function SeccionDeHilos({
     <section className="hl-seccion" aria-labelledby="hl-titulo" data-testid="seccion-hilos">
       <header className="hl-cabeza">
         <div>
+          <p className="hl-ceja">
+            <span className="hl-ceja__pulso" aria-hidden="true" />
+            Estudio de hilos
+          </p>
           <h2 id="hl-titulo" className="hl-h2">
             Los hilos
           </h2>
@@ -217,15 +286,52 @@ export function SeccionDeHilos({
             está abajo; nada queda puesto hasta que continúes.
           </p>
         </div>
-        <span
-          className="hl-contador tabular-nums"
-          data-lleno={claves.length >= MAX_HILOS_ERP ? "si" : "no"}
-          data-testid="hilos-contador"
-          aria-label={`${claves.length} de ${MAX_HILOS_ERP} hilos`}
-        >
-          {claves.length}/{MAX_HILOS_ERP}
-        </span>
+        <div className="hl-medidor">
+          <span className="hl-medidor__cifra tabular-nums" aria-hidden="true">
+            {detectados}
+          </span>
+          <span className="hl-medidor__que">
+            {claves.length === 1 ? "hilo identificado" : "hilos identificados"}
+          </span>
+          <span
+            className="hl-contador tabular-nums"
+            data-lleno={claves.length >= MAX_HILOS_ERP ? "si" : "no"}
+            data-testid="hilos-contador"
+            aria-label={`${claves.length} de ${MAX_HILOS_ERP} hilos`}
+          >
+            {claves.length}/{MAX_HILOS_ERP}
+          </span>
+        </div>
       </header>
+
+      {/* EL ESPECTRO: un tramo por hilo, del ancho de lo que cubre. Es el
+       * mismo dato que la ficha (`cobertura`), dicho de un vistazo; tocar un
+       * tramo activa ese hilo y pasar encima lo asoma en la imagen. */}
+      {conZona.length > 0 && (
+        <div className="hl-espectro" role="group" aria-label="Cuánto cubre cada hilo">
+          {conZona.map((r, i) => (
+            <button
+              key={r.clave}
+              type="button"
+              className="hl-espectro__tramo"
+              data-activo={activo?.clave === r.clave ? "si" : "no"}
+              style={{
+                flexGrow: Math.max(r.cobertura, 0.02),
+                backgroundColor: r.rgb || undefined,
+                ["--i" as string]: i,
+              }}
+              onClick={() => elegir({ clave: r.clave, nombre: r.nombre, rgb: r.rgb })}
+              onPointerEnter={() => setAsomado(r.clave)}
+              onPointerLeave={() => setAsomado(null)}
+              onFocus={() => setAsomado(r.clave)}
+              onBlur={() => setAsomado(null)}
+              aria-label={`${r.clave} ${r.nombre}: ${pct(r.cobertura)} del logotipo`}
+            >
+              <span className="hl-espectro__clave hl-mono">{r.clave}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {mapa.catalogoDemo && (
         <p className="hl-aviso" data-testid="hilos-aviso-demo">
@@ -235,14 +341,52 @@ export function SeccionDeHilos({
 
       <div className="hl-cuerpo">
         <div className="hl-izq">
-          <Gotero
-            srcVista={srcVista}
-            srcLimpio={srcLimpio}
-            mapa={mapa}
-            activo={activo}
-            onTocar={tocar}
-            resaltar={resaltar}
-          />
+          <div className="hl-barra" role="toolbar" aria-label="Herramientas de la vista">
+            <div className="hl-barra__grupo" role="group" aria-label="Acercar">
+              {ACERCAMIENTOS.map((z) => (
+                <button
+                  key={z}
+                  type="button"
+                  className="hl-barra__boton tabular-nums"
+                  aria-pressed={zoom === z}
+                  onClick={() => setZoom(z)}
+                  data-testid={`hilos-zoom-${z}`}
+                >
+                  {z === 1 ? "Ajustar" : `${z}×`}
+                </button>
+              ))}
+            </div>
+            <div className="hl-barra__grupo" role="group" aria-label="Fondo de la vista">
+              {FONDOS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  className="hl-barra__boton"
+                  aria-pressed={fondo === f.id}
+                  onClick={() => setFondo(f.id)}
+                  data-testid={`hilos-fondo-${f.id}`}
+                >
+                  <span className="hl-barra__muestra" data-fondo={f.id} aria-hidden="true" />
+                  {f.que}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div
+            className="hl-escenario"
+            data-fondo={fondo}
+            data-zoom={zoom === 1 ? "no" : "si"}
+            style={{ ["--hl-zoom" as string]: zoom }}
+          >
+            <Gotero
+              srcVista={srcVista}
+              srcLimpio={srcLimpio}
+              mapa={mapa}
+              activo={activo}
+              onTocar={tocar}
+              resaltar={resaltar}
+            />
+          </div>
           <p className="hl-activo" data-testid="hilos-activo">
             {activo ? (
               <>
@@ -280,6 +424,9 @@ export function SeccionDeHilos({
                   return (
                     <li
                       key={`${r.clave}-${recien === r.clave ? "n" : "v"}`}
+                      style={{ ["--i" as string]: ficha.indexOf(r) }}
+                      onPointerEnter={() => setAsomado(r.clave)}
+                      onPointerLeave={() => setAsomado(null)}
                       role="option"
                       aria-selected={esActivo}
                       className="hl-chip hl-renglon"
@@ -293,7 +440,9 @@ export function SeccionDeHilos({
                         onClick={() => elegir({ clave: r.clave, nombre: r.nombre, rgb: r.rgb })}
                         aria-label={`Ver dónde va ${r.clave} ${r.nombre} y activarlo`}
                       >
-                        <Hebra rgb={r.rgb} />
+                        <span className="hl-carrete-vivo" aria-hidden="true">
+                          <Hebra rgb={r.rgb} />
+                        </span>
                         <span className="hl-chip__txt">
                           <span className="hl-renglon__linea">
                             <span className="hl-chip__clave hl-mono">{r.clave}</span>
