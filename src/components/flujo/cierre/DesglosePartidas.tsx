@@ -429,7 +429,7 @@ function EstadoDelBordado({ lleva, definido }: { lleva: boolean; definido: boole
 
 /* QUITAR LA PRENDA. Si ya lleva bordados, el primer toque pide confirmar en el
  * mismo lugar (sin diálogo del navegador): se pierde lo que se definió. */
-function QuitarPrenda({ partida: p, onQuitar }: { partida: Partida; onQuitar: () => void }) {
+export function QuitarPrenda({ partida: p, onQuitar }: { partida: Partida; onQuitar: () => void }) {
   const [confirmar, setConfirmar] = useState(false);
   const bordados = p.renglones.reduce((n, r) => n + bordadosDeRenglon(r).length, 0);
   if (confirmar)
@@ -471,7 +471,7 @@ function QuitarPrenda({ partida: p, onQuitar }: { partida: Partida; onQuitar: ()
  * carrito, el PDF, la ficha y lo que recalcula el servidor. Con varias tallas,
  * un chip por talla; el botón grande las cambia todas. El cargo es DEMO. La
  * firma la tira la huella del cobro, como cualquier cambio de dinero. */
-function CortarManga({ partida: p }: { partida: Partida }) {
+export function CortarManga({ partida: p }: { partida: Partida }) {
   const { cambiarMangaDeRenglon } = usePedido();
   const [tocada, setTocada] = useState(false);
   const rs = p.renglones.filter((r) => r.cantidad > 0);

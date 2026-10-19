@@ -1,0 +1,49 @@
+/* ZOOM AL CURSOR (2026-10-19) · de la hoja digital de Antonio
+ * (`.visual-image-frame`, `.visual-render`). Colores sólo de tokens. */
+.zoom-cursor {
+  --zoom-x: 50%;
+  --zoom-y: 50%;
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: var(--tela-radio-m, 12px);
+  background: var(--tela-fondo);
+  cursor: zoom-in;
+}
+.zoom-cursor::after {
+  content: attr(data-etiqueta);
+  position: absolute;
+  right: 10px;
+  bottom: 9px;
+  padding: 4px 9px;
+  border-radius: var(--tela-radio-burbuja, 999px);
+  background: color-mix(in oklab, var(--tela-navy) 78%, transparent);
+  color: var(--tela-fondo);
+  font: 600 0.68rem/1.2 var(--tela-letra-trabajo);
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+.zoom-cursor__lienzo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: var(--zoom-x) var(--zoom-y);
+  transition: transform 0.22s ease;
+}
+.zoom-cursor:focus-visible {
+  outline: 2px solid var(--tela-azure);
+  outline-offset: 2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .zoom-cursor:hover .zoom-cursor__lienzo {
+    transform: scale(1.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zoom-cursor__lienzo {
+    transition: none;
+  }
+}

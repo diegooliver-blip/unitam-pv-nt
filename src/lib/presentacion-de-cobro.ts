@@ -53,6 +53,9 @@ export type LineaDeBordado = {
   importe: number;
   /** El artículo no tiene precio en esa lista: se dice, no se regala callado. */
   sinPrecio: boolean;
+  /** De qué posición y elección sale (la hoja del pedido enseña su miniatura,
+   *  hilos y medidas, 2026-10-19). No entra en ninguna cuenta. */
+  origen?: { clave: string; eleccion: Eleccion };
 };
 
 export type RenglonDePrenda = {
@@ -201,6 +204,7 @@ function prendaDe(p: Partida, incluirLogo: boolean): RenglonDePrenda {
         piezas: r.cantidad,
         importe: 0,
         sinPrecio: unit === 0,
+        origen: { clave, eleccion: e },
       });
     }
   const bordados = [...grupos.values()].map((g) => ({

@@ -47,7 +47,7 @@ import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 import { useCobro } from "./cierre/useCobro";
 import { useEvidenciaFirma } from "./cierre/useEvidenciaFirma";
 import { ComprobanteLevantado } from "./cierre/ComprobanteLevantado";
-import { DesglosePartidas } from "./cierre/DesglosePartidas";
+import { HojaDelPedido } from "./cierre/HojaDelPedido";
 import { SeccionTotales } from "./cierre/SeccionTotales";
 import { PartidaDigitalizaciones } from "./cierre/PartidaDigitalizaciones";
 import { ResumenCostos } from "./cierre/ResumenCostos";
@@ -579,7 +579,9 @@ export function Paso4Cerrar({
                 </p>
               )}
               <div className="cierre-tela__lista">
-                <DesglosePartidas />
+                {/* LA HOJA DEL PEDIDO (Diego, 2026-10-19): formato de la hoja digital
+                 * de Antonio; sustituye el carrusel de partidas. */}
+                <HojaDelPedido />
                 {/* v40 · La partida propia de digitalizaciones: las que cobran y las
                  * que solo se avisan, con el motivo del motor. */}
                 <PartidaDigitalizaciones cargos={cargosDigi} />

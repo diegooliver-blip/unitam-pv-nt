@@ -1269,3 +1269,26 @@ paso. Ningún dato que viaja al NT se pierde.
   cuando existe; si no, la del NT, en el buscador, la prenda, la tira del 4.2, el carrito y el resumen
   (`src/lib/erp/imagen-del-nt.ts`, un solo respaldo para toda la app). Sin bridge, sólo el blob y el
   recuadro con la clave (`LogotipoSinImagen`).
+
+## 2026-10-19 (tercera vuelta) · La hoja del pedido (formato de Antonio)
+
+- **El 5.1 «¿Así va tu pedido?» es la HOJA DEL PEDIDO** con el formato de la hoja digital de Antonio
+  (`Hoja_Pedido_Digital_UNITAM_S62698`, vista «Resumen visual multicolor · 127 prendas»), que será la
+  hoja de UNITAM desde el próximo año. Sustituye el carrusel de partidas del 2026-10-16
+  (`DesglosePartidas`); conserva el navegador flotante del 2026-10-18 (número + descripción, flechas,
+  azul claro), que ahora lleva a cada prenda en la hoja (`HojaDelPedido.tsx`, `lib/hoja-del-pedido.ts`).
+  - Encabezado: cliente, fecha, quien atiende, sucursal, RFC, teléfono, correo.
+  - Un bloque por producto (misma descripción): clave, nombre y 4 cifras (total de prendas, prendas $,
+    personalizaciones $, total del producto en navy). Cada partida es una variante.
+  - Variante: la prenda con sus bordados (frente y espalda lado a lado si lleva en los dos) con el
+    **zoom al cursor** de la hoja de Antonio (×1.6 donde está el cursor, «Ampliar»; tocar abre las
+    4 vistas); tabla Talla / Precio unitario / Cantidad / Subtotal con **− / + editable** en el
+    renglón; tabla Personalización con la miniatura del logotipo (estado, clave, hilos, ancho × alto,
+    posición; tocarla la abre en grande), textos y cargos; «Editar esta prenda» con todo lo de antes
+    (tallas, listas, logotipo de cada posición, manga, quitar).
+  - Tabla final **«Resumen del pedido»**: prendas, personalizaciones (logos, textos, cintas si hay
+    monto), cargos de prenda, digitalizaciones, otros, subtotal, IVA y total (+ anticipo/saldo).
+  - Cifras de `presentacionDeCobro` (cuadran con el servidor); todo cambio escribe en el pedido y el
+    total, el JSON al punto de venta y el PDF se recalculan solos (e2e `v56-hoja-del-pedido`).
+  - Colores y letra de la marca (`--tela-*`), no los hex de Antonio. Las cintas no se capturan todavía:
+    su presentación queda para cuando exista la captura con el catálogo del ERP.

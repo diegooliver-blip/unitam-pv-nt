@@ -445,6 +445,10 @@
     {
       "fecha": "2026-10-19T12:00:00-06:00",
       "texto": "Al carrito cierra la ficha; logotipos usados en 4.1; filtro de género chico; sin vistas previas de copias. 4.1 sin recorte y estudio de hilos rediseñado sin 4 avisos. Otro logotipo sin posición; 4.2 con tira mini, toma y arrastre (mismo logo en varias posiciones); 4.3 prenda grande y lupa."
+    },
+    {
+      "fecha": "2026-10-19T22:00:00-06:00",
+      "texto": "El 5.1 es la hoja del pedido con el formato de Antonio: productos con 4 cifras, variantes con zoom al cursor y 4 vistas, tablas de talla (cantidad editable) y personalización con miniatura del logo, y la tabla final «Resumen del pedido»; todo cambio actualiza total y JSON."
     }
   ]
 }
