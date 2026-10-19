@@ -561,3 +561,26 @@ hace, y una que sí choca:
    Si el servicio tampoco lo tiene, es un agujero; si lo tiene, no sabemos cuál.
 10. **Espacio de color y perfil ICC.** El ERP no los menciona. Si bordados espera
     sRGB, no está escrito en ningún lado del código.
+
+
+---
+
+## Resuelto el 2026-10-19 · la URL real de `ObtenerRutaLogotipo`
+
+Del `framework.config` de una PC con el NT (sección «ImagenesPV», dato de Diego):
+
+| Clave | Valor | Para qué |
+| --- | --- | --- |
+| `logotipos` | `http://172.16.0.17/POS/logos/` | «Url para obtener los logotipos»: el NT le pega `<cve_sucursal>\<cve_logo>.jpg` |
+| `logosruta` | `\172.16.0.15\pos\logos` | la misma carpeta por red («Logos directos del serverapps») |
+| `RestPHP/Logotipos` | `http://172.16.0.17/ServiciosPHP/SolicitudLogotipos.php` | subir (el NT de escritorio); la plataforma usa `SolicitudLogotiposweb.php` |
+
+Probado (GET, 200 image/jpeg): `PRUEBAS/PB416.jpg`, `PRUEBAS/PB417.jpg`, `NORTE/LN22946.jpg`,
+`EJERCITO/LE100.jpg`, `BTIJUANA2/KL3513.jpg`. Lo que sube la plataforma por
+`SolicitudLogotiposweb.php` cae ahí mismo. El blob de Azure NO tiene estas imágenes (sólo ~5 000 PNG
+de NORTE). La plataforma las lee por el bridge: `GET /erp/logotipos/:clave/imagen`
+(`bridge/logotipos-lectura.ts`); la sucursal sale de `pvcatlogotipos.cve_sucursal`. Esto cierra el
+pendiente de §«Qué carpeta exacta representa» para `ObtenerRutaLogotipo`.
+
+**Seguridad:** ese `framework.config` lleva contraseñas en texto plano (`sa` del ERP, Azure, correo,
+WhatsApp, SMS, Estafeta). No se copian al repo; Sistemas debería rotarlas.

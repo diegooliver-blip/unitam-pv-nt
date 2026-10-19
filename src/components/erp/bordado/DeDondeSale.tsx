@@ -40,6 +40,11 @@ import { z } from "zod";
 import { AvisoDeRecodificacion } from "./AvisoDeRecodificacion";
 import { DigitalizacionesPorSucursal } from "./DigitalizacionesPorSucursal";
 import { ImagenConRespaldo } from "@/components/ImagenConRespaldo";
+import { urlImagenDelNt } from "@/lib/erp/imagen-del-nt";
+
+/* Con bridge, todo logotipo puede tener imagen en el NT aunque el índice diga
+ * «sin arte» en el blob (2026-10-19, `imagen-del-nt.ts`). */
+const hayImagenesDelNt = urlImagenDelNt("LN1") !== null;
 
 const norm = (s: string) => s.trim().toUpperCase();
 
@@ -348,7 +353,7 @@ export function DeDondeSale({
                       title={`${f.clave} · ${f.descripcion}`}
                       className="tarjeta-invita press w-full overflow-hidden rounded-2xl border-2 border-border bg-card p-1.5 text-left active:border-azure"
                     >
-                      {f.arte ? (
+                      {f.arte || hayImagenesDelNt ? (
                         <img
                           src={urlArteLogo(f.clave)}
                           alt={f.descripcion}
@@ -650,7 +655,7 @@ export function DeDondeSale({
                       onClick={() => elegirDelCatalogo(f.clave, f.descripcion)}
                       className="press flex w-full items-center gap-3 px-3 py-2.5 text-left active:bg-azure-soft"
                     >
-                      {f.arte ? (
+                      {f.arte || hayImagenesDelNt ? (
                         <img
                           src={urlArteLogo(f.clave)}
                           alt=""

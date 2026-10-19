@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { alternaDe } from "@/lib/erp/imagen-del-nt";
 
 /* UNA IMAGEN QUE PUEDE NO EXISTIR (Diego, 2026-10-18).
  *
@@ -22,10 +23,19 @@ export function ImagenConRespaldo({
   useEffect(() => {
     if (!src) return;
     let vivo = true;
-    const i = new Image();
-    i.onload = () => vivo && setEstado({ src, ok: true });
-    i.onerror = () => vivo && setEstado({ src, ok: false });
-    i.src = src;
+    /* Si el blob no la tiene, se prueba la del NT por el bridge (2026-10-19,
+     * `imagen-del-nt.ts`); el <img> de `children` cambia de fuente solo. */
+    const probar = (u: string, siFalla: () => void) => {
+      const i = new Image();
+      i.onload = () => vivo && setEstado({ src, ok: true });
+      i.onerror = siFalla;
+      i.src = u;
+    };
+    probar(src, () => {
+      const alterna = alternaDe(src);
+      if (alterna) probar(alterna, () => vivo && setEstado({ src, ok: false }));
+      else if (vivo) setEstado({ src, ok: false });
+    });
     return () => {
       vivo = false;
     };

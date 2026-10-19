@@ -1259,3 +1259,13 @@ paso. Ningún dato que viaja al NT se pierde.
 - **4.3 Tamaño**: prenda más grande, las 4 vistas en columna a la izquierda (también en iPad) y una
   lupa ×2.5 que sigue al cursor/dedo con los ajustes en tiempo real (`LupaQueSigue.tsx`). Se
   conserva lo del 18-oct (menú sin scroll interno, al menos tan alto como la prenda).
+
+## 2026-10-19 (segunda vuelta) · Imágenes de logotipos de todas las sucursales
+
+- **Se ven las imágenes de los logotipos de PRUEBAS y de las 108 sucursales** (cierra el PENDIENTE
+  del 2026-10-18). Fuente: el servidor de imágenes del NT, `http://172.16.0.17/POS/logos/
+  <sucursal>/<clave>.jpg` (framework.config «ImagenesPV», dato de Diego), servido por el bridge
+  (`GET /erp/logotipos/:clave/imagen`). El PNG limpio del blob de Azure se sigue usando primero
+  cuando existe; si no, la del NT, en el buscador, la prenda, la tira del 4.2, el carrito y el resumen
+  (`src/lib/erp/imagen-del-nt.ts`, un solo respaldo para toda la app). Sin bridge, sólo el blob y el
+  recuadro con la clave (`LogotipoSinImagen`).

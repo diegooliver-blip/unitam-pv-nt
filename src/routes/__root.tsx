@@ -11,6 +11,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportarError } from "../lib/reporte-errores";
+import { instalarRespaldoDeArte } from "../lib/erp/imagen-del-nt";
 
 function NotFoundComponent() {
   return (
@@ -154,6 +155,8 @@ function RootComponent() {
    * silencio. `e2e/entrar.ts` espera este atributo antes del primer toque. */
   useEffect(() => {
     document.documentElement.setAttribute("data-hidratado", "");
+    /* Logotipos sin PNG en el blob: su imagen del NT por el bridge (2026-10-19). */
+    instalarRespaldoDeArte();
   }, []);
 
   return (

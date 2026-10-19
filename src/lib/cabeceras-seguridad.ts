@@ -122,7 +122,9 @@ export function politicaDeContenido(): string {
      * (`src/lib/estudio-logo.ts:232`, `logo-banco.ts:200`, `logo-imagen.ts:182`)
      * salen todas de un canvas como data URL. El blob de Azure es de dónde baja
      * el arte real de cada logotipo. */
-    ["img-src", ["'self'", "data:", "blob:", BLOB_LOGOTIPOS]],
+    /* El bridge sirve las imágenes de logotipos del NT (2026-10-19,
+     * `bridge/logotipos-lectura.ts`). */
+    ["img-src", ["'self'", "data:", "blob:", BLOB_LOGOTIPOS, ...(bridge ? [bridge] : [])]],
 
     /* Los orígenes a los que el NAVEGADOR llama por XHR/fetch: Supabase y el
      * bridge del ERP (sólo lectura, en la PC de la tienda).

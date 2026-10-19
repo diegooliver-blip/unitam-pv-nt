@@ -11,6 +11,7 @@ import { EjecutorSimulado } from "./simulado";
 import { EjecutorSql } from "./sql";
 import { configImagen } from "./logotipos-imagen";
 import { legadoDeLogotipos } from "./consultas-logotipos";
+import { claveDeRutaImagen, imagenDelLogotipo } from "./logotipos-lectura";
 import {
   AccesoPedidoPvSql,
   crearEnvioPedidoPv,
@@ -107,6 +108,28 @@ export function crearServidor(
       // Preflight de un origen que no está en la lista: 403, no un 204 vacío.
       res.writeHead(origenPermitido ? 204 : 403).end();
       return;
+    }
+    /* LA IMAGEN DE UN LOGOTIPO DEL NT (2026-10-19, bridge/logotipos-lectura.ts).
+     * Antes del límite por IP: el buscador pide decenas de miniaturas juntas.
+     * Sólo GET, sólo lectura; binario con caché del navegador de un día. */
+    if (req.method === "GET") {
+      const u = new URL(req.url ?? "/", "http://bridge");
+      const clave = claveDeRutaImagen(u.pathname.replace(/\/+$/, ""));
+      if (clave !== null) {
+        const img = await imagenDelLogotipo(clave, u.searchParams.get("sucursal")).catch(
+          () => null,
+        );
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        if (!img) {
+          res.setHeader("Cache-Control", "no-store");
+          res.writeHead(404).end();
+          return;
+        }
+        res.setHeader("Content-Type", img.tipo);
+        res.setHeader("Cache-Control", "public, max-age=86400");
+        res.writeHead(200).end(img.bytes);
+        return;
+      }
     }
     const enviar = (s: Salida, cacheControl = "no-store") => {
       res.setHeader("Content-Type", "application/json; charset=utf-8");
