@@ -516,12 +516,14 @@ function FilaPersonalizacion({
                   <ImageOff aria-hidden className="size-4" />
                 )}
               </button>
-              {f.posicion && <span className="hoja-logo__posicion">{f.posicion}</span>}
             </div>
             <div className="hoja-logo__datos">
               <span className="hoja-logo__estado">{f.logo.estado}</span>
               <strong>{f.logo.clave ?? "Clave al digitalizar"}</strong>
               <span>{f.titulo}</span>
+              {/* La posición va con los datos, a todo lo ancho: bajo la
+               * miniatura se partía en seis renglones (2026-10-19). */}
+              {f.posicion && <span className="hoja-logo__posicion">{f.posicion}</span>}
               {f.logo.hilos.length > 0 && (
                 <span>
                   <b>Hilos:</b> {f.logo.hilos.join(" · ")}

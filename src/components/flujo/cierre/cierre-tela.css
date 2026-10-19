@@ -565,7 +565,9 @@
 @media (min-width: 900px) {
   .cierre-tela__cuerpo--pedido {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+    /* El panel del total, ANGOSTO y a lo largo (Diego, 2026-10-19): la
+     * hoja de cada prenda se queda con el ancho. */
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 248px);
     grid-template-rows: auto auto minmax(0, 1fr);
     grid-auto-flow: row dense;
     align-content: stretch;
@@ -614,12 +616,12 @@
     position: sticky;
     top: 0;
     bottom: auto;
-    padding: 22px 24px 18px;
+    padding: 18px 16px 16px;
     /* EL ÚNICO SCROLL PROPIO DE LA HOJA (Diego, 2026-10-06): se queda a la
      * vista mientras la página corre y, si su contenido no cabe, desplaza por
      * dentro con la rueda del mouse o el dedo; al llegar al fondo no arrastra
      * la página (overscroll contain). */
-    max-height: calc(100dvh - 300px);
+    max-height: calc(100dvh - 190px);
     overflow-x: clip;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -631,10 +633,10 @@
   /* El TOTAL no se va con el scroll del panel: lo que desplaza es el desglose. */
   .cierre-tela__columna-total .resumen-costos__total {
     position: sticky;
-    top: -22px;
+    top: -18px;
     z-index: 1;
-    margin-top: -22px;
-    padding-top: 22px;
+    margin-top: -18px;
+    padding-top: 18px;
     background: var(--tela-papel);
   }
   /* En ancho «Sí, así va» encabeza la columna, a la altura de «Editar»: se ve
@@ -647,9 +649,34 @@
   .cierre-tela__columna-total > .resumen-costos .resumen-costos__rotulo {
     font-size: 0.8125rem;
   }
+  /* A lo largo: concepto arriba, cifra abajo (no lado a lado en 248 px). */
   .cierre-tela__columna-total > .resumen-costos .resumen-costos__desglose > div {
-    padding: 5px 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 4px 0;
+    font-size: 0.875rem;
+  }
+  .cierre-tela__columna-total .resumen-costos__desglose dd {
+    align-self: flex-end;
     font-size: 0.9375rem;
+  }
+  .cierre-tela__columna-total .resumen-costos__total-cifra {
+    font-size: 1.875rem;
+  }
+  .cierre-tela__columna-total .resumen-costos__contadores {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .cierre-tela__columna-total .resumen-costos__contadores li {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 0.8125rem;
+  }
+  .cierre-tela__columna-total .resumen-costos__contadores .resumen-cifra {
+    min-width: 3ch;
+    font-size: 1.125rem;
   }
   .resumen-costos__hoja,
   .resumen-costos[data-abierta] .resumen-costos__hoja {

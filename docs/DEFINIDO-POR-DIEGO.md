@@ -1302,3 +1302,13 @@ paso. Ningún dato que viaja al NT se pierde.
   entera en su cuadro (2:3 por el alto); la de 4.2 y 4.3 termina arriba de la barra de «Generar»
   (`--alto-prenda-*: calc(100vh - 430px)`); una clave de producto se enseña como es; los nombres del
   catálogo se parten en vez de cortarse.
+
+## 2026-10-19 (quinta vuelta) · La hoja sin nada amontonado
+
+- **El panel del total es angosto y a lo largo** (220–248 px en vez de 280–340): cada concepto de la
+  lista arriba y su cifra abajo; los contadores (piezas, logotipos, digitalizaciones) en columna.
+  El ancho que suelta es de la hoja de cada prenda.
+- **La prenda de la hoja ocupa lo que mide** (columna de 300 px; 240 px entre 1100 y 1400) y las
+  tablas se quedan con el resto.
+- **La celda del logotipo respira**: miniatura de 132×88, la posición en el renglón de los datos (bajo
+  la miniatura se partía en seis renglones). Probado con «Aplicar logotipo a todas las familias».
