@@ -137,22 +137,37 @@
   overflow: visible;
   overscroll-behavior: auto;
 }
-/* LA COLUMNA DEL TOTAL: el panel y «Sí, así va» juntos. En angosto es la
- * barra al pie (sticky abajo) con el botón debajo. */
+/* LA CINTA DE COBRO (Diego, 2026-10-19): el total y «Sí, así va» juntos en
+ * una cinta fija al pie, a todo lo ancho; la hoja del pedido se queda con el
+ * ancho completo de la pantalla. En angosto el botón baja a su renglón. */
 .cierre-tela__columna-total {
   position: sticky;
-  bottom: 0;
+  bottom: 10px;
   z-index: 7;
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  align-items: stretch;
+  gap: 12px;
+  margin-top: 6px;
 }
 .cierre-tela__columna-total > .resumen-costos {
   position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .cierre-tela__continuar {
-  align-self: flex-end;
+  flex: none;
+  align-self: center;
+  min-width: 210px;
   box-shadow: var(--tela-sombra-2);
+}
+@media (max-width: 899px) {
+  .cierre-tela__columna-total {
+    flex-direction: column;
+    bottom: 0;
+  }
+  .cierre-tela__continuar {
+    align-self: stretch;
+  }
 }
 .resumen-costos__total + .resumen-costos__rotulo {
   margin-top: 10px;
@@ -359,41 +374,13 @@
   text-transform: uppercase;
   color: var(--tela-texto-2);
 }
-.resumen-costos__barra {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 56px;
-  padding: 8px 18px;
-  border: 0;
-  background: transparent;
-  color: var(--tela-navy);
-  text-align: left;
-  cursor: pointer;
-}
-.resumen-costos__barra:focus-visible {
-  outline: 2px solid var(--tela-azure);
-  outline-offset: -2px;
-  border-radius: var(--tela-radio-m);
-}
-.resumen-costos__barra-total {
-  margin-left: auto;
-  font-size: 1.375rem;
-  font-weight: 600;
-}
-.resumen-costos__chevron {
-  color: var(--tela-texto-2);
-  transition: transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-.resumen-costos[data-abierta] .resumen-costos__chevron {
-  transform: rotate(180deg);
-}
 /* La hoja: cerrada no ocupa nada (absoluta sobre la lista) y se abre con
  * transform/opacity; el cuerpo no se recorre. */
 .resumen-costos__hoja {
   position: absolute;
-  inset: auto 0 calc(100% + 8px) 0;
+  /* Se abre hacia arriba, pegada a la derecha, sobre la hoja. */
+  inset: auto 0 calc(100% + 8px) auto;
+  width: min(380px, 100%);
   /* Diego (2026-10-05): lo largo no se podía desplazar. La hoja desplaza sola. */
   max-height: 70dvh;
   overflow-y: auto;
@@ -556,142 +543,6 @@
   .resumen-costos__hoja,
   .resumen-costos[data-abierta] .resumen-costos__hoja,
   .resumen-costos__chevron {
-    transition: none;
-  }
-}
-
-/* Desde 900 px: dos columnas; la lista con su scroll y el panel sticky arriba
- * a la derecha, abierto siempre (sin barra). */
-@media (min-width: 900px) {
-  .cierre-tela__cuerpo--pedido {
-    display: grid;
-    /* El panel del total, ANGOSTO y a lo largo (Diego, 2026-10-19): la
-     * hoja de cada prenda se queda con el ancho. */
-    grid-template-columns: minmax(0, 1fr) minmax(220px, 248px);
-    grid-template-rows: auto auto minmax(0, 1fr);
-    grid-auto-flow: row dense;
-    align-content: stretch;
-    align-items: start;
-    column-gap: 20px;
-    row-gap: 10px;
-    /* Sin recorte: la lista crece y la recorre la página (Diego, 2026-10-06). */
-    overflow: visible;
-  }
-  /* «Editar» va arriba de la lista que edita (columna 1), no bajo el panel:
-   * el panel de costos lo tapaba (Diego, 2026-10-05). */
-  .cierre-tela__cuerpo--pedido > .cierre-tela__acciones-pedido {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .cierre-tela__cuerpo--pedido > .cierre-tela__lista {
-    grid-column: 1;
-    grid-row: 3;
-    align-self: start;
-    min-height: 0;
-    overflow: visible;
-  }
-  /* Avisos sueltos (p. ej. corte de manga en conflicto): columna 1, entre
-   * «Editar» y la lista; la columna 2 es sólo del panel de costos. */
-  .cierre-tela__cuerpo--pedido
-    > :not(.cierre-tela__lista):not(.cierre-tela__acciones-pedido):not(
-      .cierre-tela__columna-total
-    ) {
-    grid-column: 1;
-    grid-row: 2;
-  }
-  .cierre-tela__cuerpo--pedido > .cierre-tela__total {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .cierre-tela__cuerpo--pedido > .cierre-tela__columna-total {
-    grid-column: 2;
-    grid-row: 1 / -1;
-    align-self: start;
-    position: sticky;
-    top: 12px;
-    bottom: auto;
-  }
-  .cierre-tela__columna-total > .resumen-costos {
-    position: sticky;
-    top: 0;
-    bottom: auto;
-    padding: 18px 16px 16px;
-    /* EL ÚNICO SCROLL PROPIO DE LA HOJA (Diego, 2026-10-06): se queda a la
-     * vista mientras la página corre y, si su contenido no cabe, desplaza por
-     * dentro con la rueda del mouse o el dedo; al llegar al fondo no arrastra
-     * la página (overscroll contain). */
-    max-height: calc(100dvh - 190px);
-    overflow-x: clip;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-gutter: stable;
-  }
-  .resumen-costos__barra {
-    display: none;
-  }
-  /* El TOTAL no se va con el scroll del panel: lo que desplaza es el desglose. */
-  .cierre-tela__columna-total .resumen-costos__total {
-    position: sticky;
-    top: -18px;
-    z-index: 1;
-    margin-top: -18px;
-    padding-top: 18px;
-    background: var(--tela-papel);
-  }
-  /* En ancho «Sí, así va» encabeza la columna, a la altura de «Editar»: se ve
-   * desde el primer momento, antes de desplazar. */
-  .cierre-tela__columna-total > .cierre-tela__continuar {
-    order: -1;
-    align-self: stretch;
-  }
-  /* Más grande y más fácil de leer en el cierre ancho (Diego, 2026-10-06). */
-  .cierre-tela__columna-total > .resumen-costos .resumen-costos__rotulo {
-    font-size: 0.8125rem;
-  }
-  /* A lo largo: concepto arriba, cifra abajo (no lado a lado en 248 px). */
-  .cierre-tela__columna-total > .resumen-costos .resumen-costos__desglose > div {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-    padding: 4px 0;
-    font-size: 0.875rem;
-  }
-  .cierre-tela__columna-total .resumen-costos__desglose dd {
-    align-self: flex-end;
-    font-size: 0.9375rem;
-  }
-  .cierre-tela__columna-total .resumen-costos__total-cifra {
-    font-size: 1.875rem;
-  }
-  .cierre-tela__columna-total .resumen-costos__contadores {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-  }
-  .cierre-tela__columna-total .resumen-costos__contadores li {
-    flex-direction: row;
-    align-items: baseline;
-    gap: 8px;
-    font-size: 0.8125rem;
-  }
-  .cierre-tela__columna-total .resumen-costos__contadores .resumen-cifra {
-    min-width: 3ch;
-    font-size: 1.125rem;
-  }
-  .resumen-costos__hoja,
-  .resumen-costos[data-abierta] .resumen-costos__hoja {
-    position: static;
-    /* El scroll aquí es del panel, no de la hoja: con `overflow: auto` la hoja
-     * se corría unos px de lado y se comía la «T» de TOTAL (Diego, 2026-10-06). */
-    max-height: none;
-    overflow: visible;
-    padding: 0;
-    border: 0;
-    box-shadow: none;
-    background: none;
-    opacity: 1;
-    transform: none;
-    visibility: visible;
     transition: none;
   }
 }
@@ -878,5 +729,225 @@
   .sel-partida__pastilla,
   .sel-partida__pastilla[data-desde="izq"] {
     animation: none;
+  }
+}
+
+/* El desglose que se abre desde la cinta: subtotal, total y saldo, fuertes. */
+.resumen-costos__desglose > div[data-fuerte] {
+  font-weight: 650;
+}
+.resumen-costos__hoja > .resumen-costos__rotulo {
+  margin: 0 0 4px;
+}
+.resumen-costos__hoja {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.resumen-costos__hoja > .resumen-costos__desglose {
+  width: 100%;
+  border-bottom: 0;
+}
+
+.resumen-costos__chevron {
+  color: var(--tela-texto-2);
+  transition: transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.resumen-costos[data-abierta] .resumen-costos__chevron {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cinta-cobro__tramo {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ── La cinta ── */
+.cinta-cobro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px 28px;
+  padding: 12px 20px;
+}
+.cinta-cobro__arriba {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 18px;
+  margin-bottom: 8px;
+}
+.cinta-cobro .resumen-costos__contadores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 0;
+}
+.cinta-cobro .resumen-costos__contadores li {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.8125rem;
+}
+.cinta-cobro .resumen-costos__contadores .resumen-cifra {
+  min-width: 0;
+  font-size: 1rem;
+}
+/* La barra de composición: cada tramo crece con su monto (flex-grow se
+ * anima al cambiar una cantidad) y entra desde la izquierda al abrir. */
+.cinta-cobro__barra {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--tela-papel-borde);
+}
+.cinta-cobro__tramo {
+  flex-basis: 0;
+  min-width: 0;
+  transform-origin: left center;
+  transition:
+    flex-grow 600ms var(--tela-ease),
+    opacity 180ms ease;
+  animation: tramo-entra 700ms var(--tela-ease) both;
+}
+@keyframes tramo-entra {
+  from {
+    transform: scaleX(0);
+  }
+}
+.cinta-cobro [data-tono="prendas"] {
+  --tono: var(--tela-navy);
+}
+.cinta-cobro [data-tono="bordados"] {
+  --tono: var(--tela-azure);
+}
+.cinta-cobro [data-tono="digitalizacion"] {
+  --tono: color-mix(in oklab, var(--tela-azure) 45%, var(--tela-fondo));
+}
+.cinta-cobro [data-tono="otros"] {
+  --tono: color-mix(in oklab, var(--tela-navy) 55%, var(--tela-fondo));
+}
+.cinta-cobro [data-tono="iva"] {
+  --tono: color-mix(in oklab, var(--tela-texto-2) 40%, var(--tela-fondo));
+}
+.cinta-cobro__tramo {
+  background: var(--tono);
+}
+/* Señalar un tramo (o su renglón de la leyenda) apaga los demás. */
+.cinta-cobro__barra:hover .cinta-cobro__tramo:not(:hover) {
+  opacity: 0.3;
+}
+.cinta-cobro__leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  margin: 8px 0 0;
+}
+.cinta-cobro__leyenda > div {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  transition: opacity 180ms ease;
+}
+.cinta-cobro__leyenda > div::before {
+  content: "";
+  align-self: center;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--tono);
+}
+.cinta-cobro__leyenda dt {
+  color: var(--tela-texto-2);
+  font-size: 0.78rem;
+}
+.cinta-cobro__leyenda dd {
+  margin: 0;
+  color: var(--tela-navy);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.cinta-cobro__leyenda .resumen-cifra {
+  min-width: 0;
+}
+.cinta-cobro__leyenda:hover > div:not(:hover) {
+  opacity: 0.45;
+}
+.cinta-cobro__composicion:has(.cinta-cobro__leyenda > div:hover) .cinta-cobro__tramo {
+  opacity: 0.3;
+}
+.cinta-cobro__composicion:has([data-tono="prendas"]:hover) .cinta-cobro__tramo[data-tono="prendas"],
+.cinta-cobro__composicion:has([data-tono="bordados"]:hover)
+  .cinta-cobro__tramo[data-tono="bordados"],
+.cinta-cobro__composicion:has([data-tono="digitalizacion"]:hover)
+  .cinta-cobro__tramo[data-tono="digitalizacion"],
+.cinta-cobro__composicion:has([data-tono="otros"]:hover) .cinta-cobro__tramo[data-tono="otros"],
+.cinta-cobro__composicion:has([data-tono="iva"]:hover) .cinta-cobro__tramo[data-tono="iva"] {
+  opacity: 1;
+}
+.cinta-cobro__total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  padding-left: 28px;
+  border-left: 1px solid var(--tela-papel-borde);
+}
+.cinta-cobro__total .resumen-costos__total-cifra {
+  font-size: 2.25rem;
+  text-align: right;
+}
+.cinta-cobro__saldo {
+  color: var(--tela-texto-2);
+  font-size: 0.78rem;
+}
+.cinta-cobro__saldo .resumen-cifra {
+  min-width: 0;
+  color: var(--tela-navy);
+}
+.cinta-cobro__acciones {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.cinta-cobro__desglose,
+.cinta-cobro__acciones [data-testid="simular-punto-de-venta"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--tela-papel-borde);
+  border-radius: 999px;
+  background: var(--tela-fondo);
+  color: var(--tela-navy);
+  font: 600 0.8rem/1.1 var(--tela-letra-trabajo);
+  cursor: pointer;
+}
+.cinta-cobro__desglose[aria-expanded="true"] {
+  border-color: var(--tela-azure);
+  background: var(--tela-azure-suave);
+}
+@media (max-width: 899px) {
+  .cinta-cobro {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 10px 14px;
+  }
+  .cinta-cobro__composicion {
+    grid-column: 1 / -1;
+  }
+  .cinta-cobro__total {
+    align-items: flex-start;
+    padding-left: 0;
+    border-left: 0;
+  }
+  .cinta-cobro__total .resumen-costos__total-cifra {
+    font-size: 1.75rem;
   }
 }

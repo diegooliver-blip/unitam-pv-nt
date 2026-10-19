@@ -54,20 +54,11 @@ import "./hoja-del-pedido.css";
 
 const n = (x: number) => x.toLocaleString("es-MX");
 
-/** Las vistas de la foto donde caen los bordados de la variante (máx. 2, como
- *  la hoja: frente y espalda lado a lado). Sin bordados, el frente. */
-function vistasConBordado(v: VarianteDeLaHoja, foto: FotoModelo | null): string[] {
-  const hay = new Set(foto?.vistas.map((x) => x[0]) ?? []);
-  const cuenta = new Map<string, number>();
-  for (const f of v.personalizaciones) {
-    if (!f.posicion) continue;
-    const vista = vistaDe(f.posicion).vista;
-    const nombre =
-      vista === "espalda" ? "Espalda" : vista === "lateral" ? "Lateral izquierdo" : "Frente";
-    if (hay.has(nombre)) cuenta.set(nombre, (cuenta.get(nombre) ?? 0) + 1);
-  }
-  const orden = [...cuenta.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k);
-  return orden.length > 0 ? orden.slice(0, 2) : ["Frente"];
+/** UNA SOLA IMAGEN: el frente de la prenda con sus bordados (Diego,
+ *  2026-10-19). «Ampliar» abre las 4 vistas. */
+function vistaFrontal(foto: FotoModelo | null): string[] {
+  const vistas = foto?.vistas.map((x) => x[0]) ?? [];
+  return [vistas.includes("Frente") ? "Frente" : (vistas[0] ?? "Frente")];
 }
 
 export function HojaDelPedido() {
@@ -187,7 +178,7 @@ export function HojaDelPedido() {
           <ol className="hoja-variantes">
             {prod.variantes.map((v) => {
               const foto = fotoDe(v.partida.modelo);
-              const vistas = vistasConBordado(v, foto);
+              const vistas = vistaFrontal(foto);
               const renglonConBordado =
                 v.partida.renglones.find(
                   (r) => r.cantidad > 0 && bordadosDeRenglon(r).length > 0,
@@ -203,11 +194,7 @@ export function HojaDelPedido() {
                   data-testid="cierre-prenda"
                   data-partida={v.partida.id}
                 >
-                  <div
-                    className={
-                      vistas.length > 1 ? "hoja-imagenes hoja-imagenes--par" : "hoja-imagenes"
-                    }
-                  >
+                  <div className="hoja-imagenes">
                     {foto ? (
                       vistas.map((vista) => (
                         <ZoomAlCursor
@@ -502,40 +489,22 @@ function FilaPersonalizacion({
     <tr data-tipo={f.tipo}>
       <td>
         {f.logo ? (
-          <div className="hoja-logo">
-            <div className="hoja-logo__visual">
-              <button
-                type="button"
-                className="hoja-logo__mini press"
-                onClick={() => onVerLogo(f.logo!)}
-                aria-label={`Ver el logotipo ${f.logo.nombre} en grande`}
-              >
-                {f.logo.arteSrc ? (
-                  <img src={f.logo.arteSrc} alt="" loading="lazy" />
-                ) : (
-                  <ImageOff aria-hidden className="size-4" />
-                )}
-              </button>
-            </div>
-            <div className="hoja-logo__datos">
-              <span className="hoja-logo__estado">{f.logo.estado}</span>
-              <strong>{f.logo.clave ?? "Clave al digitalizar"}</strong>
-              <span>{f.titulo}</span>
-              {/* La posición va con los datos, a todo lo ancho: bajo la
-               * miniatura se partía en seis renglones (2026-10-19). */}
-              {f.posicion && <span className="hoja-logo__posicion">{f.posicion}</span>}
-              {f.logo.hilos.length > 0 && (
-                <span>
-                  <b>Hilos:</b> {f.logo.hilos.join(" · ")}
-                </span>
-              )}
-              {f.logo.anchoCm != null && f.logo.altoCm != null && (
-                <span>
-                  <b>Ancho:</b> {f.logo.anchoCm} cm · <b>Alto:</b> {f.logo.altoCm} cm
-                </span>
-              )}
-            </div>
-          </div>
+          /* SÓLO LA MINIATURA (Diego, 2026-10-19): la descripción del logotipo
+           * (estado, clave, hilos, medidas, posición) amontonaba la hoja; al
+           * tocarla se abre en grande con sus datos. */
+          <button
+            type="button"
+            className="hoja-logo__mini press"
+            onClick={() => onVerLogo(f.logo!)}
+            aria-label={`Ver el logotipo ${f.logo.nombre}${f.posicion ? `, ${f.posicion}` : ""}, en grande`}
+            title={f.posicion ?? undefined}
+          >
+            {f.logo.arteSrc ? (
+              <img src={f.logo.arteSrc} alt="" loading="lazy" />
+            ) : (
+              <ImageOff aria-hidden className="size-4" />
+            )}
+          </button>
         ) : (
           <>
             {f.titulo}

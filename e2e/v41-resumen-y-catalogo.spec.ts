@@ -25,25 +25,26 @@ async function pedidoHastaElCierre(page: Page) {
   await irAlCierre(page, "pedido");
 }
 
-test("el resumen de costos queda fijo arriba a la derecha con total y contadores", async ({
+test("el resumen de costos queda fijo al pie con total y contadores", async ({
   page,
 }) => {
   await pedidoHastaElCierre(page);
   const panel = page.getByTestId("resumen-costos");
   await expect(panel).toBeVisible();
-  await expect(panel).toHaveCSS("position", "sticky");
+  await expect(page.locator(".cierre-tela__columna-total")).toHaveCSS("position", "sticky");
   await expect(panel.getByTestId("total-del-cierre")).toContainText("$");
   await expect(panel.getByTestId("contador-piezas")).toContainText("3");
   await expect(panel.getByTestId("contador-logotipos")).toBeVisible();
   await expect(panel.getByTestId("contador-digitalizaciones")).toBeVisible();
   await expect(panel.getByTestId("resumen-iva")).toBeVisible();
 
-  /* A la derecha de la lista. Las prendas NO tienen scroll propio: corren con
-   * la página; el panel se queda a la vista (DEFINIDO-POR-DIEGO, 2026-10-06). */
+  /* La cinta de cobro, al pie y a lo ancho de la hoja (Diego, 2026-10-19).
+   * Las prendas NO tienen scroll propio: corren con la página; la cinta se
+   * queda a la vista. */
   const lista = page.locator(".cierre-tela__lista");
   const caja = (await panel.boundingBox())!;
   const cajaLista = (await lista.boundingBox())!;
-  expect(caja.x).toBeGreaterThan(cajaLista.x + cajaLista.width - 1);
+  expect(caja.width).toBeGreaterThan(cajaLista.width * 0.6);
   await expect(lista).toHaveCSS("overflow-y", "visible");
   await lista.hover();
   await page.mouse.wheel(0, 400);

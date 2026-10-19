@@ -22,11 +22,9 @@ import { usePedido } from "@/lib/pedido-erp";
  * `calcularTotales` (pedido Fast, cintas) para que el desglose
  * siempre sume el subtotal que el cliente firma.
  *
- * Dos formas, un mismo contenido (CSS decide, `cierre-tela.css`):
- *  - ≥ 900 px: columna derecha, sticky arriba; la lista de partidas corre a
- *    su izquierda con su propio scroll y el panel no se mueve.
- *  - angosta: barra al pie del cuerpo con el total; un toque la abre hacia
- *    arriba como hoja (botón con aria-expanded, Escape la cierra). */
+ * Desde el 2026-10-19 es una CINTA al pie (sticky abajo) a todo lo ancho,
+ * en cualquier pantalla: la hoja del pedido se queda con el ancho. «Desglose»
+ * abre el detalle hacia arriba (aria-expanded, Escape lo cierra). */
 export function ResumenCostos({ cargosDigi }: { cargosDigi: readonly Digitalizacion[] }) {
   const { partidas, totales: t, encabezado, opciones } = usePedido();
   const [abierta, setAbierta] = useState(false);
@@ -52,22 +50,36 @@ export function ResumenCostos({ cargosDigi }: { cargosDigi: readonly Digitalizac
     return () => window.removeEventListener("keydown", alTeclear);
   }, [abierta]);
 
-  const renglones: { k: string; v: number; testid: string }[] = [
-    { k: "Prendas", v: t.subtotalPrendas, testid: "resumen-prendas" },
-    { k: "Bordados", v: t.subtotalBordados, testid: "resumen-bordado" },
-    { k: "Digitalización (cargo único)", v: digi, testid: "resumen-digitalizaciones" },
-    ...(otros > 0.004 ? [{ k: "Otros cargos", v: otros, testid: "resumen-otros" }] : []),
-    { k: "Subtotal", v: t.subtotal, testid: "resumen-subtotal" },
-    { k: `IVA ${(t.tasaIva * 100).toFixed(0)} %`, v: t.iva, testid: "resumen-iva" },
-    /* Anticipo y saldo, cuando ya se capturó lo que deja el cliente. El saldo
-     * sale de la nota (`presentacionDeCobro`), no de una resta aquí. */
+  /* Los tramos del total: de qué está hecho (barra de composición y leyenda). */
+  const partes: { k: string; v: number; testid: string; tono: string }[] = [
+    { k: "Prendas", v: t.subtotalPrendas, testid: "resumen-prendas", tono: "prendas" },
+    { k: "Bordados", v: t.subtotalBordados, testid: "resumen-bordado", tono: "bordados" },
+    { k: "Digitalización", v: digi, testid: "resumen-digitalizaciones", tono: "digitalizacion" },
+    ...(otros > 0.004
+      ? [{ k: "Otros cargos", v: otros, testid: "resumen-otros", tono: "otros" }]
+      : []),
+    {
+      k: `IVA ${(t.tasaIva * 100).toFixed(0)} %`,
+      v: t.iva,
+      testid: "resumen-iva",
+      tono: "iva",
+    },
+  ];
+  /* El desglose completo (se abre hacia arriba): subtotal, anticipo y saldo
+   * además de los tramos. El saldo sale de la nota (`presentacionDeCobro`). */
+  const renglones: { k: string; v: number; testid?: string; fuerte?: boolean }[] = [
+    ...partes.filter((p) => p.tono !== "iva").map((p) => ({ k: p.k, v: p.v })),
+    { k: "Subtotal", v: t.subtotal, testid: "resumen-subtotal", fuerte: true },
+    { k: partes.at(-1)!.k, v: t.iva },
+    { k: "Total", v: t.total, fuerte: true },
     ...(nota.anticipo
       ? [
           { k: "Anticipo", v: nota.anticipo.monto, testid: "resumen-anticipo" },
-          { k: "Saldo", v: nota.anticipo.saldo, testid: "resumen-saldo" },
+          { k: "Saldo", v: nota.anticipo.saldo, testid: "resumen-saldo", fuerte: true },
         ]
       : []),
   ];
+  const base = t.total > 0 ? t.total : 1;
 
   return (
     <aside
@@ -76,34 +88,92 @@ export function ResumenCostos({ cargosDigi }: { cargosDigi: readonly Digitalizac
       data-abierta={abierta ? "" : undefined}
       aria-label="Resumen de costos"
     >
-      {/* La barra de la forma angosta. En ≥ 900 px se oculta: ahí el panel
-       * entero ya está a la vista. */}
-      <button
-        type="button"
-        className="resumen-costos__barra"
-        aria-expanded={abierta}
-        aria-controls={idHoja}
-        onClick={() => setAbierta((v) => !v)}
-        data-testid="resumen-costos-barra"
-      >
-        <span className="resumen-costos__rotulo">Total · {t.prendas} pzas</span>
-        <Cifra valor={t.total} className="resumen-costos__barra-total" />
-        <ChevronUp className="resumen-costos__chevron size-4" aria-hidden="true" />
-      </button>
+      {/* LA CINTA DE COBRO (Diego, 2026-10-19): fija al pie, a todo lo ancho
+       * bajo la hoja del pedido. A la izquierda de qué está hecho el total
+       * (barra de composición + leyenda), al centro el TOTAL y a la derecha el
+       * desglose completo y el envío simulado. La hoja se queda con el ancho. */}
+      <div className="cinta-cobro">
+        <div className="cinta-cobro__composicion">
+          <div className="cinta-cobro__arriba">
+            <span className="resumen-costos__rotulo" data-testid="resumen-lista">
+              Lista {encabezado.lista}
+            </span>
+            <ul className="resumen-costos__contadores" aria-label="Contadores del pedido">
+              <Contador n={t.prendas} uno="pieza" varios="piezas" testid="contador-piezas" />
+              <Contador
+                n={t.totalLogotipos}
+                uno="logotipo"
+                varios="logotipos"
+                testid="contador-logotipos"
+              />
+              <Contador
+                n={cargosDigi.length}
+                uno="digitalización"
+                varios="digitalizaciones"
+                testid="contador-digitalizaciones"
+              />
+            </ul>
+          </div>
+          <div
+            className="cinta-cobro__barra"
+            role="img"
+            aria-label={`De qué está hecho el total: ${partes
+              .map((p) => `${p.k} ${formatoMXN(p.v)}`)
+              .join(", ")}`}
+          >
+            {partes.map((p, i) => (
+              <span
+                key={p.tono}
+                className="cinta-cobro__tramo"
+                data-tono={p.tono}
+                title={`${p.k} · ${formatoMXN(p.v)} · ${Math.round((p.v / base) * 100)} %`}
+                style={{ flexGrow: Math.max(0, p.v), animationDelay: `${i * 90}ms` }}
+              />
+            ))}
+          </div>
+          <dl className="cinta-cobro__leyenda">
+            {partes.map((p) => (
+              <div key={p.tono} data-testid={p.testid} data-tono={p.tono}>
+                <dt>{p.k}</dt>
+                <dd>
+                  <Cifra valor={p.v} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
 
-      <div id={idHoja} className="resumen-costos__hoja">
-        <div className="resumen-costos__total" data-testid="total-del-cierre">
+        <div className="cinta-cobro__total" data-testid="total-del-cierre">
           <span className="resumen-costos__rotulo">Total</span>
           <Cifra valor={t.total} className="resumen-costos__total-cifra" />
+          {nota.anticipo && (
+            <span className="cinta-cobro__saldo">
+              Saldo <Cifra valor={nota.anticipo.saldo} />
+            </span>
+          )}
         </div>
-        {/* La lista y el IVA se dicen UNA vez en el cierre: aquí. */}
-        <p className="resumen-costos__rotulo" data-testid="resumen-lista">
-          Lista {encabezado.lista}
-        </p>
 
+        <div className="cinta-cobro__acciones">
+          <button
+            type="button"
+            className="cinta-cobro__desglose press"
+            aria-expanded={abierta}
+            aria-controls={idHoja}
+            onClick={() => setAbierta((v) => !v)}
+            data-testid="resumen-costos-barra"
+          >
+            Desglose
+            <ChevronUp className="resumen-costos__chevron size-4" aria-hidden="true" />
+          </button>
+          <PlanAlPuntoDeVenta />
+        </div>
+      </div>
+
+      <div id={idHoja} className="resumen-costos__hoja" aria-label="Desglose del total">
+        <p className="resumen-costos__rotulo">Desglose del total · lista {encabezado.lista}</p>
         <dl className="resumen-costos__desglose">
           {renglones.map((r) => (
-            <div key={r.testid} data-testid={r.testid}>
+            <div key={r.k} data-testid={r.testid} data-fuerte={r.fuerte ? "" : undefined}>
               <dt>{r.k}</dt>
               <dd>
                 <Cifra valor={r.v} />
@@ -111,27 +181,6 @@ export function ResumenCostos({ cargosDigi }: { cargosDigi: readonly Digitalizac
             </div>
           ))}
         </dl>
-
-        <ul className="resumen-costos__contadores" aria-label="Contadores del pedido">
-          <Contador n={t.prendas} uno="pieza" varios="piezas" testid="contador-piezas" />
-          <Contador
-            n={t.totalLogotipos}
-            uno="logotipo"
-            varios="logotipos"
-            testid="contador-logotipos"
-          />
-          <Contador
-            n={cargosDigi.length}
-            uno="digitalización"
-            varios="digitalizaciones"
-            testid="contador-digitalizaciones"
-          />
-        </ul>
-
-        {/* «Lo que se enviará al punto de venta (simulado)» vivía aquí: es un
-         * volcado de parámetros de SP, herramienta de desarrollo. Se fue a
-         * /datos (auditoría UX #10). */}
-        <PlanAlPuntoDeVenta />
       </div>
     </aside>
   );

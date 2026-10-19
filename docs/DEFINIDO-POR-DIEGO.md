@@ -1312,3 +1312,16 @@ paso. Ningún dato que viaja al NT se pierde.
   tablas se quedan con el resto.
 - **La celda del logotipo respira**: miniatura de 132×88, la posición en el renglón de los datos (bajo
   la miniatura se partía en seis renglones). Probado con «Aplicar logotipo a todas las familias».
+
+## 2026-10-19 (sexta vuelta) · Hoja limpia y la cinta de cobro
+
+- **El logotipo en la hoja es SÓLO su miniatura** (156×104, la imagen entera con `contain`; antes se
+  cortaba). Sin estado, clave, hilos, medidas ni posición: al tocarla se abre en grande con sus datos.
+- **Una sola imagen por prenda: el frente**, con los logotipos como los dejó el cliente. «Ampliar»
+  abre las 4 vistas.
+- **El desglose de precios es una cinta fija al pie, a todo lo ancho** (sustituye la columna derecha
+  del 2026-10-06 y la angosta de la quinta vuelta): lista y contadores, barra de composición del
+  total (prendas · bordados · digitalización · IVA, cada tramo crece animado con su monto; señalar
+  uno apaga los demás), el TOTAL grande con el saldo, «Desglose» (se abre hacia arriba con subtotal,
+  total, anticipo y saldo) y «Simular envío». «Sí, así va» va junto a la cinta. La hoja del pedido
+  se queda con todo el ancho.
