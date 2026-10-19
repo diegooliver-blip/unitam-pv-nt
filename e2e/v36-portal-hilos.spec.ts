@@ -99,6 +99,8 @@ test("la sección de hilos: lupa, toque, buscar, quitar y tope de 12", async ({ 
   // 4 · Quitar quita (la zona queda sin hilo, a la vista).
   const conRojo = await cuenta(page);
   await page.getByTestId(`quitar-${clave}`).click();
+  /* Quitar un hilo pregunta antes (c318b91, «Confirmar antes de borrar»). */
+  await page.getByRole("button", { name: "Quitar el hilo" }).click();
   toques += 1;
   await expect(page.getByTestId(`hilo-${clave}`)).toHaveCount(0);
   expect(await cuenta(page)).toBe(conRojo - 1);

@@ -7,7 +7,9 @@ import {
   firmarYLevantar,
   cobrarLoDeHoy,
   abrirTalla,
-  irAlCierre, alTamanoEnLaPrenda } from "./entrar";
+  irAlCierre,
+  alTamanoEnLaPrenda,
+} from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
@@ -193,7 +195,9 @@ test("un pedido cerrado con logotipo deja la ficha para Diseño, en milímetros"
   await expect(nt).not.toContainText(/JPG mide|no son JPG|transparencia/);
   /* Desde 2026-10-14 la tela se confirma con «CONFIRMAR TELA DE MUESTRA»
    * antes de levantar: cve_tipotela ya no queda pendiente. */
-  await expect(page.getByTestId("pendientes-del-alta")).toContainText(/cvetamano/);
+  /* cvetamano ya no es hueco seguro: con la medida del 4.3 sale del catálogo
+   * (`claveDeTamano`); lo que espera al NT sigue declarado como pendiente. */
+  await expect(page.getByTestId("pendientes-del-alta")).toContainText(/Esperan catálogo del NT/);
   await expect(page.getByTestId("pendientes-del-alta")).not.toContainText(/cve_tipotela/);
 
   /* Y LO QUE YA ESTABA SIGUE EN SU SITIO: imprimir y el PDF del cliente. */

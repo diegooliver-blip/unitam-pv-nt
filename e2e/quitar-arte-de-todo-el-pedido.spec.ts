@@ -82,6 +82,8 @@ test("quitar el arte lo quita de las dos prendas y no vuelve al pagar", async ({
     .getByRole("button", { name: /Quitar este arte/ })
     .first()
     .click();
+  /* Quitar un arte subido pregunta antes (Diego, 2026-10-16). */
+  await page.getByTestId("si-perder-logotipo").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
 
   /* Y NO VUELVE: en el carrito ya no queda ninguna prenda con ese bordado. */

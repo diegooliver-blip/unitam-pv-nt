@@ -72,40 +72,55 @@ test("dos logotipos subidos: ningún toque de 4.2 borra uno sin preguntar", asyn
   const pechoDer = page.getByTestId("parte-Pecho-derecho");
   const espalda = page.getByTestId("parte-Espalda");
   const dialogo = page.getByTestId("confirmar-perder-logotipo");
+  /* Desde el 2026-10-19 el logotipo se queda tomado tras ponerlo: para tocar una
+   * parte «sin logotipo tocado» primero se suelta (tocándolo otra vez). */
+  /* Tomar sin soltar: tocar el logotipo ya tomado lo suelta (2026-10-19). */
+  const tomar = async (i: number) => {
+    const l = logos.nth(i);
+    if ((await l.getAttribute("data-seleccionado")) !== "si") await l.click();
+    await expect(l).toHaveAttribute("data-seleccionado", "si");
+  };
+  const soltar = async () => {
+    const tomado = page.locator('[data-testid="logotipo-para-asignar"][data-seleccionado="si"]');
+    if ((await tomado.count()) > 0) await tomado.first().click();
+    await expect(tomado).toHaveCount(0);
+  };
   await expect(logos).toHaveCount(2);
   await expect(logos.nth(1)).toHaveAttribute("data-sin-posicion", "si");
-  await logos.nth(1).click();
+  await tomar(1);
   await pechoDer.click();
   await expect(pechoDer).toHaveAttribute("data-puesta", "si");
 
   /* Logo 1 (sin posición) tocado + parte encendida del logo 2: no se pisa. */
-  await logos.nth(0).click();
+  await tomar(0);
   await pechoDer.click();
   await expect(logos).toHaveCount(2);
   await expect(pechoDer).toHaveAttribute("data-puesta", "si");
 
   /* Logo 2 tocado + la parte del cajón del logo 1: el 1 sigue esperando. */
-  await logos.nth(1).click();
+  await tomar(1);
   await pechoIzq.click();
   await expect(logos).toHaveCount(2);
   await expect(pechoIzq).toHaveAttribute("data-puesta", "si");
 
   /* Volver a tocar la parte (ya sin logotipo tocado): el logo 2 sigue en el
    * pecho derecho, así que se apaga sin preguntar y no se pierde nada. */
+  await soltar();
   await pechoIzq.click();
   await expect(dialogo).toHaveCount(0);
   await expect(logos).toHaveCount(2);
 
   /* Logo 1 → espalda; logo 2 tocado → espalda (ya encendida): asignar, no apagar. */
-  await logos.nth(0).click();
+  await tomar(0);
   await espalda.click();
   await expect(espalda).toHaveAttribute("data-puesta", "si");
-  await logos.nth(1).click();
+  await tomar(1);
   await espalda.click();
   await expect(espalda).toHaveAttribute("data-puesta", "si");
   await expect(logos).toHaveCount(2);
 
   /* Apagar la ÚNICA parte del logo 2: pregunta, «Cancelar» con el foco. */
+  await soltar();
   await pechoDer.click();
   await expect(dialogo).toBeVisible();
   await expect(dialogo).toContainText("Se va a perder el logotipo que subiste");

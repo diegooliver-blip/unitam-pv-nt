@@ -93,7 +93,7 @@ export function LogotiposParaAsignar({
         ) : (
           <span>Toca un logotipo para tomarlo, o arrástralo a la prenda.</span>
         )}
-        {tomado && logotipos.length > 1 && (
+        {tomado && (
           <button
             type="button"
             className="logos-mini__soltar press"
@@ -144,7 +144,8 @@ export function LogotiposParaAsignar({
                   if (Math.hypot(ev.clientX - i.x, ev.clientY - i.y) < UMBRAL) return;
                   arrastrando.current = true;
                   ev.currentTarget.setPointerCapture(ev.pointerId);
-                  onTomar(i.huella);
+                  /* Arrastrar toma el logotipo; nunca lo suelta (tocar sí). */
+                  if (tomado !== i.huella) onTomar(i.huella);
                 }
                 setArrastre({
                   huella: i.huella,

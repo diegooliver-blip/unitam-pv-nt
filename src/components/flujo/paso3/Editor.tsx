@@ -582,9 +582,7 @@ export function Editor({
   /* Desde la alarma «bordado sin generar» se entra ya en el tamaño, donde
    * está GENERAR (`abrirEnGenerar`, resolver-alarma.ts). */
   const [alTamano, setAlTamano] = useState<Record<string, boolean>>(() =>
-    /* Un bordado ya generado ya pasó por el tamaño: al volver al estudio
-     * (desde el cierre, con «atrás») no se reabre la recepción del logotipo. */
-    el && (tomarAbrirEnGenerar(partida.id) || el.generado) ? { [enfocada]: true } : {},
+    el && tomarAbrirEnGenerar(partida.id) ? { [enfocada]: true } : {},
   );
   const primerPendiente = !el ? 2 : !contestado3 || !alTamano[enfocada] ? 3 : 4;
   /* DOS SECCIONES, NO UNA (pedido de Diego, 2026-10-04): primero «¿Dónde va
@@ -702,6 +700,10 @@ export function Editor({
     ro.observe(ed);
     const entrevista = ed.querySelector(".estudio-entrevista");
     if (entrevista) ro.observe(entrevista);
+    /* La prenda crece después (foto y vistas cargan; 2026-10-19 más grande):
+     * se vuelve a medir cuando ella cambia, no sólo el editor. */
+    const prendaGrande = ed.querySelector(".estudio-prenda-grande");
+    if (prendaGrande) ro.observe(prendaGrande);
     window.addEventListener("resize", medir);
     return () => {
       ro.disconnect();
@@ -938,12 +940,14 @@ export function Editor({
   /** ¿Esta clave lleva el logotipo tomado? Tocarla otra vez lo quita de ahí. */
   const llevaElTomado = (k: string | undefined) =>
     Boolean(k && logoActivo && logoActivo.posiciones.some((x) => x.clave === k));
-  /** EL TOQUE DE UNA PARTE ENCENDIDA (2026-10-19): con un logotipo tomado, si
-   *  la parte ya lo lleva se quita (es el mismo gesto que ponerlo); si lleva
-   *  otro, sólo se enfoca. Sin logotipo tomado, se apaga como siempre. */
+  /** EL TOQUE DE UNA PARTE ENCENDIDA. ASIGNAR NUNCA BORRA (Diego,
+   *  2026-10-16, bloqueado; e2e v43-asignar-no-borra): con un logotipo tomado,
+   *  tocar una parte encendida —lleve ese logotipo u otro— sólo la enfoca. Para
+   *  quitar, se suelta el logotipo (se vuelve a tocar, o «Soltar») y se toca la
+   *  parte: sin logotipo tomado se apaga como siempre. */
   const tocarEncendida = (p: PosicionDelMapa, k: string) => {
     if (k === provisional) return soltarProvisional(k);
-    if (logoSel && !llevaElTomado(k)) return asignarEnEncendida(k);
+    if (logoSel) return asignarEnEncendida(k);
     return desactivar(p);
   };
   /** Apagar una parte la quita del pedido, con la posición exacta que tuviera.
@@ -2739,8 +2743,12 @@ export function Editor({
                 ) : null,
               };
             })}
-            tomado={logoActivo?.huella ?? null}
-            onTomar={setLogoSel}
+            /* Se ve tomado sólo el que se tocó (o arrastró): el que la pantalla
+             * sugiere sola —uno solo, o el que espera posición— no se marca, para
+             * que soltarlo se vea y tocar una parte encendida la apague (2026-10-19). */
+            tomado={logoSel}
+            /* Tocar el logotipo tomado lo suelta (2026-10-19). */
+            onTomar={(h) => setLogoSel((s) => (s === h ? null : h))}
             onSoltar={() => setLogoSel(null)}
             onSoltarEn={soltarLogotipoEn}
           />

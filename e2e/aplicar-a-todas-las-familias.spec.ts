@@ -1,5 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clienteNuevo, alCarrito, pasarPrendas, irAlCierre, letraYColorDelTexto, alTamanoEnLaPrenda } from "./entrar";
+import {
+  clienteNuevo,
+  alCarrito,
+  pasarPrendas,
+  irAlCierre,
+  letraYColorDelTexto,
+  alTamanoEnLaPrenda,
+} from "./entrar";
 
 /* «APLICAR LOGOTIPO A TODAS LAS FAMILIAS» · el interruptor del cierre.
  *
@@ -47,9 +54,11 @@ test("encender copia el logotipo a todas las prendas; apagar las deja como estab
   const lleva = carrito(page).getByRole("radio", { name: "Lleva bordado" });
   await lleva.nth(1).click();
   await lleva.nth(2).click();
+  /* El estado de cada prenda se lee en el carrito: desde el 2026-10-16 el
+   * resumen sin folio no lo enseña (sólo con folio, `EstadoDelBordado`). */
+  await expect(carrito(page).getByText("Falta definir el bordado")).toHaveCount(2);
   await carrito(page).getByRole("button", { name: "Cerrar el carrito" }).click();
   await expect(carrito(page)).toBeHidden();
-  await expect(page.getByText("Falta definir el bordado")).toHaveCount(2);
 
   const interruptor = page.getByRole("switch", { name: /Aplicar logotipo a todas las familias/ });
   await expect(interruptor).toHaveAttribute("aria-checked", "false");
@@ -63,8 +72,11 @@ test("encender copia el logotipo a todas las prendas; apagar las deja como estab
   await expect(page.getByTestId("resumen-del-plan")).toContainText(/Se aplicará en/);
   await page.getByTestId("confirmar-todas-las-familias").click();
   await expect(interruptor).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByText("Bordado definido")).toHaveCount(3);
-  await expect(page.getByText("Falta definir el bordado")).toHaveCount(0);
+  await page.getByTestId("cierre-editar-pedido").click();
+  await expect(carrito(page).getByText("Bordado definido")).toHaveCount(3);
+  await expect(carrito(page).getByText("Falta definir el bordado")).toHaveCount(0);
+  await carrito(page).getByRole("button", { name: "Cerrar el carrito" }).click();
+  await expect(carrito(page)).toBeHidden();
   await expect(page.getByText(/posición sin confirmar en su catálogo/)).toHaveCount(0);
   await expect(page.getByText(/sin posición del catálogo/)).toHaveCount(0);
   /* La firma no se da por puesta: el consentimiento sigue sin marcar. */
@@ -82,6 +94,7 @@ test("encender copia el logotipo a todas las prendas; apagar las deja como estab
   await irAlCierre(page, "pedido");
   await interruptor.click();
   await expect(interruptor).toHaveAttribute("aria-checked", "false");
-  await expect(page.getByText("Falta definir el bordado")).toHaveCount(2);
-  await expect(page.getByText("Bordado definido")).toHaveCount(1);
+  await page.getByTestId("cierre-editar-pedido").click();
+  await expect(carrito(page).getByText("Falta definir el bordado")).toHaveCount(2);
+  await expect(carrito(page).getByText("Bordado definido")).toHaveCount(1);
 });

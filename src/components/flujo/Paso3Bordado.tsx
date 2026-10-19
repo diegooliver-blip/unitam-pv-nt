@@ -6,6 +6,7 @@ import { llevaBordado } from "@/lib/bordado-para-todas";
 import { bloqueosDeTextos } from "@/lib/erp/textos-bordados";
 import { AVISO_PUEDE_CONTINUAR, medidasFueraDelBastidor } from "@/lib/medida-libre";
 import { useNivelAtras } from "@/lib/atras";
+import { abrirEnGenerar } from "@/lib/resolver-alarma";
 import { useMarcarPaso, volverComoElNavegador } from "./navegacion";
 import { Modelado } from "./paso3/Modelado";
 import { Editor, TiraDeSubpasos, type SubpasoDelEstudio } from "./paso3/Editor";
@@ -45,9 +46,12 @@ export function Paso3Bordado({
   );
   const [vista, setVista] = useState<"editor" | "modelado">(() => {
     const p = partidas.find((x) => x.id === activa) ?? partidas[0];
-    return enRevision && opciones.incluirLogo && p && bordadosDe(p).length > 0
-      ? "modelado"
-      : "editor";
+    const revisar = enRevision && opciones.incluirLogo && p && bordadosDe(p).length > 0;
+    /* Y de 4.4 se regresa al TAMAÑO, no a la recepción del logotipo: el mismo
+     * camino de un solo uso que usa la alarma (`abrirEnGenerar`). Sólo al
+     * volver del cierre: «Editar bordado» del carrito sigue abriendo en 4.1. */
+    if (revisar) abrirEnGenerar(p.id);
+    return revisar ? "modelado" : "editor";
   });
   /* En qué sub-paso del estudio va: GENERAR solo sale en «Tamaño en la prenda». */
   const [subpaso, setSubpaso] = useState<SubpasoDelEstudio>("logotipo");

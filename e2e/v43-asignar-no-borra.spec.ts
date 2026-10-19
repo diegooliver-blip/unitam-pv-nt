@@ -52,6 +52,11 @@ test("tocar el logotipo y una parte que ya lo lleva no la apaga", async ({ page 
   const espalda = page.getByTestId("parte-Espalda");
   const pecho = page.getByTestId("parte-Pecho-izquierdo");
   await expect(logo).toContainText("Sin posición");
+  /* Desde el 2026-10-19 el logotipo se queda tomado tras ponerlo y tocarlo otra
+   * vez lo suelta: «tomar» sólo toca si no está tomado. */
+  const tomar = async () => {
+    if ((await logo.getAttribute("data-seleccionado")) !== "si") await logo.click();
+  };
 
   /* Logotipo → Espalda: se coloca. */
   await logo.click();
@@ -60,20 +65,23 @@ test("tocar el logotipo y una parte que ya lo lleva no la apaga", async ({ page 
   await expect(logo).toContainText("Espalda");
 
   /* Otra parte con el mismo logotipo: se copia. */
-  await logo.click();
+  await tomar();
   await pecho.click();
   await expect(pecho).toHaveAttribute("data-puesta", "si");
   await expect(espalda).toHaveAttribute("data-puesta", "si");
 
   /* Volver a tocar el logotipo y una parte que YA lo lleva: no se borra. */
-  await logo.click();
+  await tomar();
   await espalda.click();
   await page.waitForTimeout(300);
   await expect(espalda).toHaveAttribute("data-puesta", "si");
   await expect(pecho).toHaveAttribute("data-puesta", "si");
   await expect(logo).toContainText("Espalda");
 
-  /* Apagar explícito (sin logotipo tocado) sí quita. */
+  /* Apagar explícito (sin logotipo tocado) sí quita. Desde el 2026-10-19 el
+   * logotipo se queda tomado tras ponerlo: se suelta volviéndolo a tocar. */
+  if ((await logo.getAttribute("data-seleccionado")) === "si") await logo.click();
+  await expect(logo).not.toHaveAttribute("data-seleccionado", "si");
   await pecho.click();
   await expect(pecho).not.toHaveAttribute("data-puesta", "si");
   await expect(espalda).toHaveAttribute("data-puesta", "si");
