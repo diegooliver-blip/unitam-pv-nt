@@ -433,6 +433,10 @@
     {
       "fecha": "2026-10-18T14:30:00-06:00",
       "texto": "Recodificaciones: la plataforma sabe de qué sucursal es cada logotipo (671 494 en 108 sucursales, SELECT en vivo), busca en todas como el NT, marca propio/recodificación/bloqueado, enseña las digitalizaciones por sucursal y avisa «sólo color, no medidas» (Usp_VerificaModRecos)."
+    },
+    {
+      "fecha": "2026-10-18T19:00:00-06:00",
+      "texto": "Atrás desde la firma: 5.2 → 5.1 → 4.4 → 4.3 sin volver a escanear el arte. Resumen del pedido: una partida flotando al centro con flechas, en azul claro."
     }
   ]
 }

@@ -1184,3 +1184,16 @@ paso. Ningún dato que viaja al NT se pierde.
   `npm run datos:logotipos-por-sucursal`); tocar una sucursal enseña sus digitalizaciones.
 - **Recodificación de otra sucursal: sólo color, no medidas** (`Usp_VerificaModRecos`): se avisa en
   el aviso de recodificación y en 4.3; NO bloquea la medida libre.
+
+## 2026-10-18 (segunda vuelta) · Atrás desde la firma y la partida que se ve
+
+- **Atrás desde el cierre regresa paso a paso**: 5.2 Firma → 5.1 Pedido → 4.4 Revisar y confirmar →
+  4.3 Tamaño. Antes, salir del resumen abría 4.1 y volvía a escanear el arte ya recibido
+  (`volverDelCierre` → `enRevision`; la memoria de artes recibidas dura la sesión,
+  `SALUDADOS_DE_LA_SESION` en `Editor.tsx`). e2e `v54-atras-desde-la-firma.spec.ts`.
+- **El resumen enseña UNA partida flotando al centro** (sustituye «arriba, el mini pedido… con un
+  resaltado» y los puntos del 2026-10-16): flecha izquierda · número + descripción + tallas×piezas ·
+  flecha derecha; tocar una flecha cambia la partida y su resumen. Pastilla en azul claro intenso
+  (azure de marca mezclado con blanco), entra desde el lado de la flecha y flota; sin movimiento con
+  «movimiento reducido» (`SelectorDePartida` en `cierre/DesglosePartidas.tsx`). Deslizar el carrusel
+  sigue funcionando. e2e `v49-carrusel-del-resumen.spec.ts`.

@@ -705,121 +705,120 @@
  * Una partida a la vez (scroll-snap: se desliza con el dedo), flechas y
  * puntos; arriba, el pedido en corto con un resaltado que se mueve a la
  * partida que se está viendo. Colores sólo de tokens (styles-tela.css). */
-.mini-pedido {
-  position: relative;
-  margin-bottom: 12px;
-}
-.mini-pedido__lista {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.mini-pedido__lista > li {
-  position: relative;
-  z-index: 1;
-}
-.mini-pedido__resaltado {
-  position: absolute;
-  top: 0;
-  left: 0;
-  border-radius: var(--tela-radio-m);
-  background: var(--tela-azure-suave);
-  box-shadow: inset 0 0 0 2px var(--tela-azure);
-  transition:
-    transform 420ms var(--tela-ease),
-    width 420ms var(--tela-ease),
-    height 420ms var(--tela-ease);
-  pointer-events: none;
-}
-.mini-pedido__partida {
+/* LA PARTIDA QUE SE VE (Diego, 2026-10-18): flecha · pastilla flotando al
+ * centro · flecha. «Azul claro fuerte»: el azure de marca mezclado con blanco
+ * (sin color nuevo, `--tela-azure` de styles-tela.css). */
+.sel-partida {
+  --sel-azul: color-mix(in oklab, var(--tela-azure) 62%, var(--tela-fondo));
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  max-width: 18rem;
-  padding: 8px 18px 8px 8px;
-  border: 1px solid var(--tela-borde);
-  border-radius: var(--tela-radio-m);
-  background: transparent;
-  color: var(--tela-tinta);
-  text-align: left;
-  cursor: pointer;
+  justify-content: center;
+  gap: 20px;
+  margin: 4px 0 18px;
 }
-.mini-pedido__partida[aria-current="true"] {
-  border-color: transparent;
-}
-.mini-pedido__num {
+.sel-partida__flecha {
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 56px;
+  height: 56px;
+  border: 2px solid var(--sel-azul);
   border-radius: var(--tela-radio-burbuja);
-  background: var(--tela-navy-suave);
+  background: var(--tela-fondo);
+  color: var(--tela-azure);
+  cursor: pointer;
+  transition:
+    background 200ms var(--tela-ease),
+    color 200ms var(--tela-ease);
+}
+.sel-partida__flecha:not(:disabled):active {
+  background: var(--sel-azul);
   color: var(--tela-navy);
-  font: 700 1.15rem/1 var(--tela-letra-trabajo);
+}
+.sel-partida__flecha:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.sel-partida__pastilla {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  max-width: min(36rem, 70vw);
+  padding: 10px 26px 10px 10px;
+  border-radius: var(--tela-radio-burbuja);
+  background: var(--sel-azul);
+  color: var(--tela-navy);
+  box-shadow:
+    0 10px 24px color-mix(in oklab, var(--tela-azure) 30%, transparent),
+    0 2px 6px color-mix(in oklab, var(--tela-navy) 12%, transparent);
+  animation:
+    sel-partida-entra-der 420ms var(--tela-ease) both,
+    sel-partida-flota 3.6s ease-in-out 420ms infinite;
+}
+.sel-partida__pastilla[data-desde="izq"] {
+  animation:
+    sel-partida-entra-izq 420ms var(--tela-ease) both,
+    sel-partida-flota 3.6s ease-in-out 420ms infinite;
+}
+.sel-partida__num {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--tela-radio-burbuja);
+  background: var(--tela-fondo);
+  color: var(--tela-azure);
+  font: 700 1.5rem/1 var(--tela-letra-trabajo);
   font-variant-numeric: tabular-nums;
 }
-.mini-pedido__partida[aria-current="true"] .mini-pedido__num {
-  background: var(--tela-azure);
-  color: var(--tela-fondo);
-}
-.mini-pedido__tallas {
+.sel-partida__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
+}
+.sel-partida__desc {
   overflow: hidden;
-  font: 500 0.95rem/1.2 var(--tela-letra-trabajo);
-  color: var(--tela-navy);
+  font: 700 1.15rem/1.2 var(--tela-letra-trabajo);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.cierre-carrusel__barra {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
+.sel-partida__tallas {
+  overflow: hidden;
+  font: 500 0.9rem/1.2 var(--tela-letra-trabajo);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.cierre-carrusel__flecha {
-  display: inline-grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border: 1px solid var(--tela-borde);
-  border-radius: var(--tela-radio-burbuja);
-  background: var(--tela-fondo);
-  color: var(--tela-navy);
+@keyframes sel-partida-entra-der {
+  from {
+    opacity: 0;
+    transform: translateX(48px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
-.cierre-carrusel__flecha:disabled {
-  opacity: 0.35;
+@keyframes sel-partida-entra-izq {
+  from {
+    opacity: 0;
+    transform: translateX(-48px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
-.cierre-carrusel__puntos {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.cierre-carrusel__punto {
-  width: 10px;
-  height: 10px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--tela-radio-burbuja);
-  background: var(--tela-borde);
-  transition:
-    width 300ms var(--tela-ease),
-    background-color 300ms var(--tela-ease);
-}
-.cierre-carrusel__punto[aria-current="true"] {
-  width: 28px;
-  background: var(--tela-azure);
-}
-.cierre-carrusel__cuenta {
-  margin-left: 6px;
-  font: 600 0.8rem/1 var(--tela-letra-trabajo);
-  color: var(--tela-navy);
-  font-variant-numeric: tabular-nums;
+@keyframes sel-partida-flota {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
 }
 .cierre-carrusel__pista {
   display: flex;
@@ -849,8 +848,8 @@
   contain-intrinsic-block-size: auto 1px;
 }
 @media (prefers-reduced-motion: reduce) {
-  .mini-pedido__resaltado,
-  .cierre-carrusel__punto {
-    transition: none;
+  .sel-partida__pastilla,
+  .sel-partida__pastilla[data-desde="izq"] {
+    animation: none;
   }
 }

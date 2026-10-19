@@ -203,6 +203,9 @@ export function TiraDeSubpasos({ actual }: { actual: SubpasoDelEstudio | "revisa
   );
 }
 
+/** Ver `saludados` en `Editor`. */
+const SALUDADOS_DE_LA_SESION = new Set<string>();
+
 export function Editor({
   partida,
   onSubpaso,
@@ -547,8 +550,12 @@ export function Editor({
   const [enQueVa, setEnQueVa] = useState<{ pos: string; texto: string } | null>(null);
   /* QUÉ ARTES YA SE SALUDARON. Vive aquí y no en `Logo` porque `Logo` se monta
    * y se desmonta con la pregunta 3: en una ref suya, la memoria nacía vacía
-   * cada vez que se volvía al paso y el mismo logotipo se recibía otra vez. */
-  const saludados = useRef<Set<string>>(new Set());
+   * cada vez que se volvía al paso y el mismo logotipo se recibía otra vez.
+   * Y DURA LA SESIÓN, NO EL ESTUDIO (Diego, 2026-10-18): el estudio también se
+   * desmonta al ir al cierre, y al regresar con «atrás» volvía a escanear el
+   * arte ya recibido. Una recarga la vacía (el borrador se reprocesa, como
+   * siempre); las subidas nuevas se procesan siempre (`trabajarLaFoto`). */
+  const saludados = useRef<Set<string>>(SALUDADOS_DE_LA_SESION);
   /* LOS HILOS LEÍDOS, POR POSICIÓN. Vive aquí y no en `Logo` por lo mismo:
    * `Logo` se desmonta con la pregunta 3 y se llevaba la lectura consigo. Por
    * posición porque la misma prenda lleva varios bordados y el mapa de uno no
@@ -572,7 +579,9 @@ export function Editor({
   /* Desde la alarma «bordado sin generar» se entra ya en el tamaño, donde
    * está GENERAR (`abrirEnGenerar`, resolver-alarma.ts). */
   const [alTamano, setAlTamano] = useState<Record<string, boolean>>(() =>
-    el && tomarAbrirEnGenerar(partida.id) ? { [enfocada]: true } : {},
+    /* Un bordado ya generado ya pasó por el tamaño: al volver al estudio
+     * (desde el cierre, con «atrás») no se reabre la recepción del logotipo. */
+    el && (tomarAbrirEnGenerar(partida.id) || el.generado) ? { [enfocada]: true } : {},
   );
   const primerPendiente = !el ? 2 : !contestado3 || !alTamano[enfocada] ? 3 : 4;
   /* DOS SECCIONES, NO UNA (pedido de Diego, 2026-10-04): primero «¿Dónde va

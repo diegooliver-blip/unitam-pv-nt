@@ -20,9 +20,13 @@ export function Paso3Bordado({
   onContinuar,
   onAtras,
   partidaInicial,
+  enRevision = false,
 }: {
   onContinuar: () => void;
   onAtras: () => void;
+  /** Se regresa del cierre con «atrás»: abre en 4.4 «Revisar y confirmar», el
+   *  último paso antes del resumen (Diego, 2026-10-18), si ya hay bordado. */
+  enRevision?: boolean;
   /** La prenda con la que se entra, cuando se llega desde el carrito o el
    *  cierre a bordar una prenda concreta. */
   partidaInicial?: string | undefined;
@@ -39,7 +43,12 @@ export function Paso3Bordado({
       partidas[0]?.id ??
       "",
   );
-  const [vista, setVista] = useState<"editor" | "modelado">("editor");
+  const [vista, setVista] = useState<"editor" | "modelado">(() => {
+    const p = partidas.find((x) => x.id === activa) ?? partidas[0];
+    return enRevision && opciones.incluirLogo && p && bordadosDe(p).length > 0
+      ? "modelado"
+      : "editor";
+  });
   /* En qué sub-paso del estudio va: GENERAR solo sale en «Tamaño en la prenda». */
   const [subpaso, setSubpaso] = useState<SubpasoDelEstudio>("logotipo");
   const partida = partidas.find((p) => p.id === activa) ?? partidas[0];

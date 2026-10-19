@@ -131,55 +131,13 @@ export function DesglosePartidas() {
           onCerrar={() => setVistasDe(null)}
         />
       )}
-      {total > 1 && <MiniPedido activa={actual} onElegir={ir} />}
+      <SelectorDePartida activa={actual} onElegir={ir} />
       <div
         className="cierre-carrusel"
         role="region"
         aria-roledescription="carrusel"
         aria-label="Prendas del pedido"
       >
-        {total > 1 && (
-          <div className="cierre-carrusel__barra">
-            <button
-              type="button"
-              className="cierre-carrusel__flecha press"
-              onClick={() => ir(actual - 1)}
-              disabled={actual === 0}
-              aria-label="Partida anterior"
-              data-testid="carrusel-anterior"
-            >
-              <ChevronLeft className="size-6" aria-hidden />
-            </button>
-            <div className="cierre-carrusel__puntos">
-              <span className="sr-only" aria-live="polite">
-                Partida {actual + 1} de {total}
-              </span>
-              {partidas.map((p, i) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  aria-label={`Ir a la partida ${i + 1}`}
-                  aria-current={i === actual ? "true" : undefined}
-                  onClick={() => ir(i)}
-                  className="cierre-carrusel__punto sin-minimo"
-                />
-              ))}
-              <span className="cierre-carrusel__cuenta" aria-hidden>
-                {actual + 1} / {total}
-              </span>
-            </div>
-            <button
-              type="button"
-              className="cierre-carrusel__flecha press"
-              onClick={() => ir(actual + 1)}
-              disabled={actual >= total - 1}
-              aria-label="Partida siguiente"
-              data-testid="carrusel-siguiente"
-            >
-              <ChevronRight className="size-6" aria-hidden />
-            </button>
-          </div>
-        )}
         <ul
           ref={pista}
           onScroll={alDeslizar}
@@ -377,66 +335,82 @@ const Diapositiva = memo(function Diapositiva({
   );
 });
 
-/* LA MINI VERSIÓN DEL PEDIDO (Diego, 2026-10-16): arriba del carrusel, una
- * tarjeta compacta por partida: sólo número y tallas×piezas; el nombre de la
- * prenda va en aria-label/title (Diego: «se ve súper amontonado»). Un resaltado se
- * desliza a la partida que el carrusel enseña; tocar una tarjeta lleva el
- * carrusel a ella. Sólo presentación: no hay montos aquí. */
-function MiniPedido({ activa, onElegir }: { activa: number; onElegir: (i: number) => void }) {
+/* LA PARTIDA QUE SE VE, FLOTANDO AL CENTRO (Diego, 2026-10-18; sustituye el
+ * mini pedido del 2026-10-16 y la barra de puntos): «deja en el centro como
+ * flotando el número uno y su descripción y en vez de poner todos, deja una
+ * flecha izquierda y derecha; si le pican ahí, cambia de descripción y de
+ * resumen de prenda. A esta animación ponle un color azul claro fuerte».
+ * Número, descripción y tallas×piezas de UNA partida; las flechas mueven el
+ * carrusel de abajo (y deslizar el carrusel mueve esto). Al cambiar, la
+ * pastilla entra desde el lado de la flecha que se tocó. Sólo presentación. */
+function SelectorDePartida({
+  activa,
+  onElegir,
+}: {
+  activa: number;
+  onElegir: (i: number) => void;
+}) {
   const { partidas } = usePedido();
-  const caja = useRef<HTMLOListElement>(null);
-  const [marco, setMarco] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
-  useLayoutEffect(() => {
-    const medir = () => {
-      const el = caja.current?.children[activa] as HTMLElement | undefined;
-      if (!el) return;
-      setMarco({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
-    };
-    medir();
-    window.addEventListener("resize", medir);
-    return () => window.removeEventListener("resize", medir);
-  }, [activa, partidas.length]);
+  const total = partidas.length;
+  const anterior = useRef(activa);
+  const desde = activa >= anterior.current ? "der" : "izq";
+  useEffect(() => {
+    anterior.current = activa;
+  }, [activa]);
+  const p = partidas[activa];
+  if (!p) return null;
+  const tallas = p.renglones.filter((r) => r.cantidad > 0);
+  const piezas = tallas.reduce((n, r) => n + r.cantidad, 0);
   return (
-    <nav aria-label="Tu pedido en corto" className="mini-pedido" data-testid="mini-pedido">
-      {marco && (
-        <span
-          aria-hidden
-          className="mini-pedido__resaltado"
-          style={{
-            transform: `translate(${marco.x}px, ${marco.y}px)`,
-            width: marco.w,
-            height: marco.h,
-          }}
-        />
-      )}
-      <ol ref={caja} className="mini-pedido__lista">
-        {partidas.map((p, i) => {
-          const tallas = p.renglones.filter((r) => r.cantidad > 0);
-          const piezas = tallas.reduce((n, r) => n + r.cantidad, 0);
-          return (
-            <li key={p.id}>
-              <button
-                type="button"
-                onClick={() => onElegir(i)}
-                aria-current={i === activa ? "true" : undefined}
-                data-testid="mini-pedido-partida"
-                className="mini-pedido__partida press"
-                aria-label={`Partida ${i + 1}: ${p.descripcion}, ${piezas} ${piezas === 1 ? "pieza" : "piezas"}`}
-                title={p.descripcion}
-              >
-                <span className="mini-pedido__num">{i + 1}</span>
-                <span className="mini-pedido__tallas">
-                  {tallas.map((r) => `${r.talla}×${r.cantidad}`).join(" · ")}
-                  {" · "}
-                  <b>
-                    {piezas} {piezas === 1 ? "pza" : "pzas"}
-                  </b>
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+    <nav aria-label="Prenda del pedido que se ve" className="sel-partida" data-testid="mini-pedido">
+      <button
+        type="button"
+        className="sel-partida__flecha press"
+        onClick={() => onElegir(activa - 1)}
+        disabled={activa === 0}
+        aria-label="Partida anterior"
+        data-testid="carrusel-anterior"
+      >
+        <ChevronLeft className="size-7" aria-hidden />
+      </button>
+      <div
+        key={p.id}
+        className="sel-partida__pastilla"
+        data-desde={desde}
+        data-testid="partida-visible"
+        aria-live="polite"
+        aria-label={`Partida ${activa + 1} de ${total}: ${p.descripcion}, ${piezas} ${piezas === 1 ? "pieza" : "piezas"}`}
+      >
+        <span className="sel-partida__num" aria-hidden>
+          {activa + 1}
+        </span>
+        <span className="sel-partida__texto" aria-hidden>
+          <span className="sel-partida__desc">{p.descripcion || p.modelo}</span>
+          <span className="sel-partida__tallas">
+            {tallas.map((r) => `${r.talla}×${r.cantidad}`).join(" · ")}
+            {" · "}
+            <b>
+              {piezas} {piezas === 1 ? "pza" : "pzas"}
+            </b>
+            {total > 1 && (
+              <span className="sel-partida__cuenta">
+                {" · "}
+                {activa + 1} de {total}
+              </span>
+            )}
+          </span>
+        </span>
+      </div>
+      <button
+        type="button"
+        className="sel-partida__flecha press"
+        onClick={() => onElegir(activa + 1)}
+        disabled={activa >= total - 1}
+        aria-label="Partida siguiente"
+        data-testid="carrusel-siguiente"
+      >
+        <ChevronRight className="size-7" aria-hidden />
+      </button>
     </nav>
   );
 }

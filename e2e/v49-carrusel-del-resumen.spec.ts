@@ -20,34 +20,28 @@ test("carrito: «Editar logotipo nuevo» bajo la lista; resumen: carrusel con mi
   await expect(page.getByRole("heading", { name: /revisa y cierra/i })).toBeVisible();
   await expect(page.getByTestId("mini-pedido")).toBeVisible();
   await expect(page.getByTestId("personalizar-bordado-partida")).toHaveCount(0);
-  /* Segunda vuelta del 16-oct: el mini pedido sólo lleva número y
-   * tallas×piezas; el nombre de la prenda queda en aria-label/title. */
-  const primera = page.getByTestId("mini-pedido-partida").nth(0);
-  await expect(primera).toHaveAttribute("aria-label", /^Partida 1: .+, 1 pieza$/);
-  await expect(primera).toHaveAttribute("title", /.+/);
-  const visible = (await primera.innerText()).replace(/\s+/g, " ").trim();
-  expect(visible).toMatch(/^1 .*×1 · 1 pza$/);
-  expect(visible).not.toContain(await primera.getAttribute("title"));
+  /* 2026-10-18: ya no la lista de todas; UNA partida flotando al centro
+   * (número + descripción + tallas×piezas) entre dos flechas. */
+  const visible = page.getByTestId("partida-visible");
+  await expect(page.getByTestId("mini-pedido-partida")).toHaveCount(0);
+  await expect(visible).toHaveAttribute("aria-label", /^Partida 1 de 3: .+, 1 pieza$/);
+  await expect(visible).toContainText(/1.*×1 · 1 pza/);
+  await expect(page.getByTestId("carrusel-anterior")).toBeDisabled();
   await page.waitForTimeout(500);
   await page.getByTestId("carrusel-siguiente").click();
-  await expect(page.getByTestId("mini-pedido-partida").nth(1)).toHaveAttribute(
-    "aria-current",
-    "true",
-  );
+  await expect(visible).toHaveAttribute("aria-label", /^Partida 2 de 3: .+, 3 piezas$/);
   await page.waitForTimeout(500);
-  await page.getByTestId("mini-pedido-partida").nth(2).click();
-  await expect(page.getByTestId("mini-pedido-partida").nth(2)).toHaveAttribute(
-    "aria-current",
-    "true",
-  );
-  /* Algo de la partida 1, visto desde la 3: el navegador la trae sola. */
+  await page.getByTestId("carrusel-siguiente").click();
+  await expect(visible).toHaveAttribute("aria-label", /^Partida 3 de 3: /);
+  await expect(page.getByTestId("carrusel-siguiente")).toBeDisabled();
+  await page.getByTestId("carrusel-anterior").click();
+  await expect(visible).toHaveAttribute("aria-label", /^Partida 2 de 3: /);
+  /* Algo de la partida 1, visto desde la 2: el navegador la trae sola y el
+   * selector la sigue. */
   await page
     .getByTestId("cierre-prenda")
     .nth(0)
     .getByTestId("cierre-prenda-editar")
     .scrollIntoViewIfNeeded();
-  await expect(page.getByTestId("mini-pedido-partida").nth(0)).toHaveAttribute(
-    "aria-current",
-    "true",
-  );
+  await expect(visible).toHaveAttribute("aria-label", /^Partida 1 de 3: /);
 });

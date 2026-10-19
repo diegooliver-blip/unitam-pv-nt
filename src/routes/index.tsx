@@ -101,6 +101,7 @@ function Flujo() {
   const [abrirEnArmar, setAbrirEnArmar] = useState<{
     bloque: "cliente" | "prendas" | "bordado";
     partida?: string | undefined;
+    enRevision?: boolean;
     n: number;
   } | null>(null);
   const suc = SUCURSALES.find((s) => s.clave === encabezado.sucursal);
@@ -203,7 +204,13 @@ function Flujo() {
    * es el estudio; si no, el catálogo. */
   function volverDelCierre() {
     const previo = tieneBordado(partidas, opciones) ? "bordado" : "prendas";
-    setAbrirEnArmar((a) => ({ bloque: previo, n: (a?.n ?? 0) + 1 }));
+    /* Y al estudio se entra por 4.4 «Revisar y confirmar», que es lo último
+     * que se vio antes del resumen (Diego, 2026-10-18), no por 4.1. */
+    setAbrirEnArmar((a) => ({
+      bloque: previo,
+      enRevision: previo === "bordado",
+      n: (a?.n ?? 0) + 1,
+    }));
     irA("armar");
   }
 

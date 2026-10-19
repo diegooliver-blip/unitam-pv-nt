@@ -57,6 +57,8 @@ export function Armar({
   abrir?: {
     bloque: "cliente" | "prendas" | "bordado";
     partida?: string | undefined;
+    /** Del cierre con «atrás»: el estudio abre en 4.4 (`Paso3Bordado.enRevision`). */
+    enRevision?: boolean;
     n: number;
   } | null;
   /** Abre la hoja del carrito, que vive en el header. */
@@ -80,10 +82,14 @@ export function Armar({
    * toca "WhatsApp" cuando ya está en bordado, se edita el WhatsApp. */
   const [abiertoAMano, setAbiertoAMano] = useState<Bloque | null>(abrir?.bloque ?? null);
   const [partidaABordar, setPartidaABordar] = useState<string | undefined>(abrir?.partida);
+  /* Del cierre con «atrás»: el estudio abre en 4.4. Sólo esa vez; entrar al
+   * estudio desde el catálogo vuelve a empezar por 4.1. */
+  const [enRevision, setEnRevision] = useState(!!abrir?.enRevision);
   useEffect(() => {
     if (!abrir) return;
     setAbiertoAMano(abrir.bloque);
     setPartidaABordar(abrir.partida);
+    setEnRevision(!!abrir.enRevision);
   }, [abrir]);
   /* El alta de cliente nuevo tiene un turno que `momentos.ts` no ve: la clave
    * con la que el cliente queda registrado en el ERP. Se propone sola casi
@@ -190,6 +196,7 @@ export function Armar({
           return;
         }
         setPartidaABordar(partida);
+        setEnRevision(false);
         setAbiertoAMano("bordado");
       }}
       onVerCarrito={onVerCarrito}
@@ -202,8 +209,9 @@ export function Armar({
     /* «Bordados del pedido» ya no va bajo el estudio (limpieza 2026-10-15):
      * el desglose por prenda vive sólo en el cierre. */
     <Paso3Bordado
-      key={partidaABordar ?? "primera"}
+      key={`${partidaABordar ?? "primera"}:${enRevision ? (abrir?.n ?? 0) : 0}`}
       partidaInicial={partidaABordar}
+      enRevision={enRevision}
       onContinuar={onCerrar}
       onAtras={() => setAbiertoAMano("prendas")}
     />
