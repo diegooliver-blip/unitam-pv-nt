@@ -1327,3 +1327,6 @@ paso. Ningún dato que viaja al NT se pierde.
   se queda con todo el ancho.
 - **(séptima vuelta) La cinta de cobro va HASTA ABAJO de la hoja y NO sigue al scroll** («no quiero
   que me esté siguiendo por todos lados, es incómodo»). Mismo acomodo; «Sí, así va» junto a ella.
+- **(octava vuelta) La miniatura del logotipo abraza al logo**: 60 px de alto y el ancho del propio
+  logo (máx. 150), sin aire de sobra. Al tocarla, una ficha compacta (420 px, imagen de 200 px
+  ajustada entera) con estado, clave, hilos y medida.
