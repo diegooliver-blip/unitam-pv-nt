@@ -1250,8 +1250,10 @@ paso. Ningún dato que viaja al NT se pierde.
   Sustituye la entrada 2026-10-07 «Agregar otro logotipo → ¿En qué posición va?».
 - **4.2 «Dónde va»**: los logotipos van en una tira mini DEBAJO de la prenda; la prenda es la
   protagonista y el panel de partes va compacto. Tocar un logotipo lo toma y se queda tomado: cada
-  toque en una parte o punto de la prenda lo pone ahí (un mismo logotipo en varias posiciones);
-  tocar una parte que ya lo lleva lo quita; «Soltar» lo suelta. También se arrastra (dedo o ratón)
+  toque en una parte o punto de la prenda lo pone ahí (un mismo logotipo en varias posiciones).
+  Tocar una parte encendida con el logotipo tomado sólo la enfoca: asignar NUNCA borra (regla del
+  2026-10-16, se conserva). Para quitar: se suelta el logotipo (tocándolo otra vez o «Soltar») y se
+  toca la parte. También se arrastra (dedo o ratón)
   de la tira a la prenda o a una fila. Sustituye la entrada 2026-10-15 «los logotipos flotan al lado
   de la prenda». `LogotiposParaAsignar.tsx`.
 - **4.3 Tamaño**: prenda más grande, las 4 vistas en columna a la izquierda (también en iPad) y una
