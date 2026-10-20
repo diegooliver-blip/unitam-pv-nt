@@ -216,8 +216,8 @@ function Subir() {
       : null;
 
   return (
-    <main className="grid min-h-screen place-items-center bg-background px-5 py-10">
-      <div className="w-full max-w-sm text-center">
+    <main className="tela-mundo subir grid min-h-screen place-items-center px-5 py-10">
+      <div className="subir__hoja w-full max-w-sm text-center">
         <img
           src="/logo-unitam.png"
           alt="UNITAM"
@@ -228,10 +228,10 @@ function Subir() {
 
         {listo ? (
           <>
-            <span className="animate-pop mx-auto mt-8 grid size-16 place-items-center rounded-full bg-success/15">
+            <span className="subir__listo animate-pop mx-auto mt-8 grid size-16 place-items-center rounded-full">
               <Check className="size-8 text-success" strokeWidth={3} />
             </span>
-            <h1 className="mt-4 font-display text-2xl font-semibold text-foreground">
+            <h1 className="subir__titulo mt-4">
               {/* «Enviamos», no «llegó»: el celular sabe que el servidor lo
                * guardó, no que la tablet ya lo recogió. */}
               {tituloDeEnviados(enviados)}
@@ -239,7 +239,7 @@ function Subir() {
             {/* EN EL CELULAR NO HAY MÁS QUE HACER: el recorte, el fondo, el
              * vector y la vista bordada los hace la tablet sola, a la vista
              * del cliente. Aquí sólo se confirma la entrega. */}
-            <p className="mt-2 text-sm text-muted-foreground">
+            <p className="subir__ayuda mt-2">
               Mira la pantalla de la sucursal: ahí se prepara cada uno para bordar. Puedes cerrar
               esta página o agregar más.
             </p>
@@ -247,16 +247,14 @@ function Subir() {
               <img
                 src={unico.dataUrl}
                 alt="Tu logotipo"
-                className="mx-auto mt-5 max-h-52 rounded-xl border border-border bg-card object-contain p-3"
+                className="subir__papel mx-auto mt-5 max-h-52 object-contain p-3"
               />
             )}
           </>
         ) : (
           <>
-            <h1 className="mt-8 font-display text-2xl leading-tight font-semibold text-foreground">
-              Sube tu logotipo
-            </h1>
-            <p className="mt-2 text-sm text-muted-foreground">
+            <h1 className="subir__titulo mt-8">Sube tu logotipo</h1>
+            <p className="subir__ayuda mt-2">
               Elige una o varias imágenes de tu galería. Aparecerán en la pantalla de la sucursal.
             </p>
           </>
@@ -281,7 +279,7 @@ function Subir() {
                 key={a.id}
                 data-testid="logotipo-del-cliente"
                 data-estado={a.estado}
-                className="rounded-xl border border-border bg-card p-2"
+                className="subir__papel p-2"
               >
                 <div className="flex items-center gap-3">
                   {a.dataUrl ? (
@@ -346,7 +344,8 @@ function Subir() {
           <button
             type="button"
             onClick={() => input.current?.click()}
-            className="touch mt-5 w-full rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
+            className="tela-boton-hilo mt-5 w-full"
+            data-variante="suave"
           >
             Agregar más
           </button>
@@ -356,7 +355,7 @@ function Subir() {
               type="button"
               onClick={() => input.current?.click()}
               disabled={trabajando}
-              className="touch mt-7 flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-primary/50 bg-brand-50 px-6 py-10 font-bold text-primary disabled:opacity-60"
+              className="subir__elegir touch mt-7 flex w-full flex-col items-center gap-3 px-6 py-10 disabled:opacity-60"
             >
               {trabajando ? (
                 <>
@@ -365,13 +364,15 @@ function Subir() {
                 </>
               ) : (
                 <>
-                  <ImageUp className="size-8" strokeWidth={1.8} />
+                  <span className="subir__icono" aria-hidden="true">
+                    <ImageUp className="size-7" strokeWidth={1.8} />
+                  </span>
                   {archivos.length > 0 ? "Agregar más" : "Elegir de mi galería"}
                 </>
               )}
             </button>
 
-            <p className="mt-5 text-[11px] leading-snug text-muted-foreground">
+            <p className="subir__pie mt-5">
               Foto o archivo: JPG, PNG, HEIC, WEBP, PDF, SVG y más, hasta 25 MB cada uno y hasta{" "}
               {MAX_EN_COLA} a la vez. El enlace vence en 10 minutos y solo funciona en esta
               sucursal.

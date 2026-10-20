@@ -13,21 +13,66 @@ import appCss from "../styles.css?url";
 import { reportarError } from "../lib/reporte-errores";
 import { instalarRespaldoDeArte } from "../lib/erp/imagen-del-nt";
 
+/* EL HILO SUELTO · el dibujo de la 404 y del error, en el lenguaje de la
+ * tela (auditoría 07, A3): una aguja con su hilo que se fue de la puntada.
+ * SVG en línea con los tokens; se dibuja una vez y con movimiento reducido
+ * queda quieto. */
+function HiloSuelto() {
+  return (
+    <svg className="sin-ruta__dibujo" viewBox="0 0 240 120" aria-hidden="true">
+      <path
+        className="sin-ruta__puntada"
+        d="M8 92 Q 60 60 112 84 T 200 54"
+        fill="none"
+        stroke="var(--tela-azure)"
+        strokeWidth="2"
+        strokeDasharray="8 9"
+        strokeLinecap="round"
+      />
+      <path
+        className="sin-ruta__hilo"
+        d="M200 54 C 214 50 226 30 229 9"
+        fill="none"
+        stroke="var(--tela-navy)"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+      {/* La aguja: el cuerpo navy y su ojo, donde termina el hilo. */}
+      <line
+        x1="206"
+        y1="30"
+        x2="234"
+        y2="4"
+        stroke="var(--tela-navy)"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+      <line
+        x1="227"
+        y1="11"
+        x2="231"
+        y2="7"
+        stroke="var(--tela-fondo)"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Esta pantalla no existe</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
+    <div className="tela-mundo sin-ruta">
+      <div className="sin-ruta__hoja">
+        <HiloSuelto />
+        <p className="sin-ruta__clave">404</p>
+        <h1 className="sin-ruta__titulo">Esta pantalla no existe</h1>
+        <p className="sin-ruta__ayuda">
           La dirección no lleva a ninguna pantalla del sistema. Regresa al inicio para seguir
           levantando pedidos.
         </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
+        <div className="sin-ruta__acciones">
+          <Link to="/" className="tela-boton-hilo">
             Volver al inicio
           </Link>
         </div>
@@ -44,29 +89,26 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
   }, [error]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          La pantalla no cargó
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
+    <div className="tela-mundo sin-ruta">
+      <div className="sin-ruta__hoja">
+        <HiloSuelto />
+        <h1 className="sin-ruta__titulo">La pantalla no cargó</h1>
+        <p className="sin-ruta__ayuda">
           Algo falló al abrir esta pantalla. Toca «Reintentar»; si se repite, regresa al inicio y
           avisa a sistemas.
         </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
+        <div className="sin-ruta__acciones">
           <button
+            type="button"
             onClick={() => {
               router.invalidate();
               reset();
             }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="tela-boton-hilo"
           >
             Reintentar
           </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
+          <a href="/" className="tela-boton-hilo" data-variante="suave">
             Volver al inicio
           </a>
         </div>

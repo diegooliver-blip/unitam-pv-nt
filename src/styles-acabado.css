@@ -257,3 +257,294 @@ html[data-oculta] .tela-mundo *::after {
     transform: none;
   }
 }
+
+/* ── 404 y error: el hilo suelto (auditoría 07, A3) ─────────────────────
+ * La misma tela del flujo con su trama, una pregunta en Playfair y botones
+ * de hilo de 56 px. Sin TelaViva: no hay pedido que coser aquí. */
+.sin-ruta {
+  display: grid;
+  place-items: center;
+  padding: var(--space-6) var(--space-4);
+  background-image:
+    repeating-linear-gradient(
+      63deg,
+      color-mix(in oklab, var(--tela-navy) 3%, transparent) 0 1.5px,
+      transparent 1.5px 4px
+    ),
+    radial-gradient(
+      ellipse 60% 50% at 50% 40%,
+      color-mix(in oklab, var(--tela-azure) 7%, transparent),
+      transparent 70%
+    );
+}
+.sin-ruta__hoja {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  max-width: 34rem;
+  text-align: center;
+}
+.sin-ruta__hoja > * {
+  animation: acabado-entra var(--duration-slow) var(--ease-out-expo) both;
+}
+.sin-ruta__hoja > :nth-child(2) {
+  animation-delay: 70ms;
+}
+.sin-ruta__hoja > :nth-child(3) {
+  animation-delay: 140ms;
+}
+.sin-ruta__hoja > :nth-child(4) {
+  animation-delay: 210ms;
+}
+.sin-ruta__hoja > :nth-child(5) {
+  animation-delay: 280ms;
+}
+.sin-ruta__dibujo {
+  width: min(240px, 60vw);
+  height: auto;
+  margin-bottom: var(--space-2);
+}
+.sin-ruta__puntada {
+  stroke-dashoffset: 0;
+  animation: sin-ruta-cose 1.6s var(--ease-out-expo) 200ms both;
+}
+@keyframes sin-ruta-cose {
+  from {
+    stroke-dashoffset: 120;
+    opacity: 0;
+  }
+}
+.sin-ruta__clave {
+  margin: 0;
+  font-family: var(--tela-letra-trabajo);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  color: var(--tela-azure);
+  font-variant-numeric: tabular-nums;
+}
+.sin-ruta__titulo {
+  margin: 0;
+  font-family: var(--tela-letra-pregunta);
+  font-weight: 600;
+  font-size: clamp(2.2rem, 1.4rem + 2.6vw, 3.6rem);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--tela-tinta);
+  text-wrap: balance;
+}
+.sin-ruta__ayuda {
+  margin: 0;
+  max-width: 44ch;
+  font-size: 1.125rem;
+  line-height: 1.5;
+  color: var(--tela-texto-2);
+  text-wrap: pretty;
+}
+.sin-ruta__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sin-ruta__hoja > *,
+  .sin-ruta__puntada {
+    animation: none;
+  }
+}
+
+/* ── /subir/$sesion · el celular del cliente (auditoría 07, A4) ─────────
+ * Su primera impresión de UNITAM: la misma tela, la pregunta en Playfair y
+ * la zona de subida como una etiqueta de papel con su puntada azure. */
+.subir {
+  background-image:
+    repeating-linear-gradient(
+      63deg,
+      color-mix(in oklab, var(--tela-navy) 3%, transparent) 0 1.5px,
+      transparent 1.5px 4px
+    ),
+    radial-gradient(
+      ellipse 90% 45% at 50% 0%,
+      color-mix(in oklab, var(--tela-azure) 9%, transparent),
+      transparent 70%
+    );
+}
+.subir__hoja > * {
+  animation: acabado-entra var(--duration-slow) var(--ease-out-expo) both;
+}
+.subir__hoja > :nth-child(2) {
+  animation-delay: 80ms;
+}
+.subir__hoja > :nth-child(3) {
+  animation-delay: 160ms;
+}
+.subir__hoja > :nth-child(n + 4) {
+  animation-delay: 240ms;
+}
+.subir__titulo {
+  font-family: var(--tela-letra-pregunta);
+  font-weight: 600;
+  font-size: 2.1rem;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--tela-tinta);
+  text-wrap: balance;
+}
+.subir__ayuda {
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--tela-texto-2);
+  text-wrap: pretty;
+}
+.subir__pie {
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--tela-texto-2);
+}
+.subir__papel {
+  border: 1px solid var(--tela-papel-borde);
+  border-radius: var(--radius-card);
+  background: var(--tela-papel);
+  box-shadow: var(--elevation-1);
+}
+.subir__listo {
+  background: color-mix(in oklab, var(--tela-exito) 14%, var(--tela-fondo));
+  color: var(--tela-exito);
+}
+.subir__elegir {
+  position: relative;
+  border: 1px solid var(--tela-papel-borde);
+  border-radius: var(--radius-panel);
+  background: var(--tela-papel);
+  box-shadow: var(--elevation-2);
+  color: var(--tela-navy);
+  font-size: 1.125rem;
+  font-weight: 700;
+  transition: transform var(--duration-base) var(--ease-spring-press);
+}
+/* La puntada: un contorno discontinuo azure por dentro del papel. */
+.subir__elegir::before {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border: 1.5px dashed color-mix(in oklab, var(--tela-azure) 70%, transparent);
+  border-radius: calc(var(--radius-panel) - 10px);
+  pointer-events: none;
+}
+.subir__elegir:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: var(--duration-instant);
+}
+.subir__icono {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-pill);
+  background: var(--tela-azure-suave);
+  color: var(--tela-azure);
+}
+@media (prefers-reduced-motion: reduce) {
+  .subir__hoja > *,
+  .subir__elegir {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ── Sin desenfoques en la tablet (auditoría 07, M4) ────────────────────
+ * DESIGN.md: «sin blur ni backdrop-filter; el velo es navy translúcido».
+ * Quedaban once: el encabezado, el vidrio de la escena, la pastilla de
+ * herramientas del bordado, la barra y los paneles de Hilos y los velos de
+ * los visores. Todos tienen ya un fondo de 60–95 % debajo, que es lo que se
+ * queda: sin el filtro se ve igual de legible y la tablet no recompone el
+ * fondo en cada cuadro. */
+/* Global: los visores viven en un portal fuera de `.tela-mundo`. */
+*,
+*::before,
+*::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* ── Botón de hilo deshabilitado, más ligero (auditoría 07, M8) ─────────
+ * Antes era una franja gris rellena que pesaba más que la pregunta. Ahora es
+ * tela con contorno discontinuo: se lee «todavía no» sin gritar. Mismo
+ * tamaño, mismo texto, mismo lugar. */
+.tela-boton-hilo:disabled {
+  background: color-mix(in oklab, var(--tela-fondo) 82%, transparent);
+  color: color-mix(in oklab, var(--tela-texto-2) 85%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--tela-navy) 18%, transparent);
+  outline: 1.5px dashed transparent;
+}
+.tela-boton-hilo:disabled::after {
+  opacity: 0;
+}
+
+/* ── «Hay más abajo» (auditoría 07, A2) ─────────────────────────────────
+ * Las barras pegadas al pie (estudio 4.1–4.4 y comprobante) cortaban el
+ * contenido en seco y no se notaba que seguía: un panel partido a la mitad
+ * parecía el final. Ahora el contenido se desvanece en la tela justo encima
+ * de la barra, como un hilo que se mete bajo la tela. Es un degradado quieto
+ * colgado de la barra: no cambia alturas ni el scroll. */
+.estudio-acciones::before,
+.comprobante-tela__acciones::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 40px;
+  margin-bottom: 1.5px;
+  background: linear-gradient(to top, var(--tela-fondo), transparent);
+  pointer-events: none;
+}
+
+/* ── Cifras en Geist tabular, claves en mono (auditoría 07, M5) ─────────
+ * Geist Mono ponía los montos de la cinta de cobro con espaciado de máquina
+ * («$1 ,794.01»). Las cifras van en la letra de trabajo con tabular-nums
+ * (DESIGN.md: «la regla del número quieto»), que ya reserva el ancho; las
+ * claves y folios (`.nota-cobro__clave`, `.codigo-pedido__codigo`) siguen
+ * en mono porque se dictan carácter por carácter. `:root` le da el peso
+ * para ganarle a cierre-tela.css, que carga después. */
+:root .resumen-cifra {
+  font-family: var(--font-family-base);
+  letter-spacing: -0.01em;
+}
+
+/* ── Foto de prenda cargando: esqueleto con brillo de marca ─────────────
+ * Mientras la miniatura no llega, el cuadro muestra un lavado navy con un
+ * brillo azure que cruza (sólo transform). Al cargar, la foto entra con su
+ * `foto-lazy` de siempre y el brillo se apaga. */
+.prendas-tarjeta__foto:has(> img.foto-lazy:not([data-cargada]))::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--tela-navy-suave);
+}
+.prendas-tarjeta__foto:has(> img.foto-lazy:not([data-cargada]))::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in oklab, var(--tela-azure) 12%, transparent) 50%,
+    transparent 70%
+  );
+  transform: translate3d(-100%, 0, 0);
+  animation: acabado-brillo-pasa 1.4s ease-in-out infinite;
+}
+@keyframes acabado-brillo-pasa {
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .prendas-tarjeta__foto:has(> img.foto-lazy:not([data-cargada]))::after {
+    animation: none;
+    opacity: 0;
+  }
+}

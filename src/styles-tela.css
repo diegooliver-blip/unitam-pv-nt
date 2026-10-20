@@ -179,7 +179,6 @@
   from {
     opacity: 0;
     transform: translate3d(0, 0.45em, 0);
-    filter: blur(6px);
   }
 }
 .tela-pregunta__ayuda {

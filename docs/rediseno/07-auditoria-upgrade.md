@@ -88,7 +88,44 @@ build de pruebas sin ERP). ⚠ = toca algo de `docs/DEFINIDO-POR-DIEGO.md`: se p
 
 ## 4 · Línea base de pruebas
 
-*(se completa al terminar la suite e2e base; ver abajo)*
+Suite completa sobre `19f9e52` (antes de tocar nada), 3 workers, 46 min: **502 pasan · 36 fallan · 24 omitidas · 2 sin correr**. Estos 36 ya fallaban; cualquier otro fallo después del upgrade es del upgrade.
+
+- `[horizontal-1920x1080] › e2e/ficha.spec.ts:105:1`
+- `[horizontal-1920x1080] › e2e/ficha.spec.ts:62:1`
+- `[horizontal-1920x1080] › e2e/hilos-y-tela.spec.ts:183:3 › La Ficha de Logotipo`
+- `[horizontal-1920x1080] › e2e/logotipo.spec.ts:108:1`
+- `[horizontal-1920x1080] › e2e/logotipo.spec.ts:195:1`
+- `[horizontal-1920x1080] › e2e/logotipo.spec.ts:52:1`
+- `[horizontal-1920x1080] › e2e/momentos.spec.ts:29:1`
+- `[horizontal-1920x1080] › e2e/momentos.spec.ts:42:1`
+- `[horizontal-1920x1080] › e2e/pipeline-en-worker.spec.ts:106:3`
+- `[horizontal-1920x1080] › e2e/v36-integracion-enganches.spec.ts:125:1`
+- `[horizontal-1920x1080] › e2e/v36-integracion-paquete-de-diseno.spec.ts:111:1`
+- `[horizontal-1920x1080] › e2e/v36-portal-decision-del-vector.spec.ts:138:3 › La decisión del vector`
+- `[horizontal-1920x1080] › e2e/v36-portal-decision-del-vector.spec.ts:192:3 › La decisión del vector`
+- `[horizontal-1920x1080] › e2e/v36-portal-decision-del-vector.spec.ts:91:3 › La decisión del vector`
+- `[horizontal-1920x1080] › e2e/v36-portal-logotipo.spec.ts:242:3 › El portal del logotipo`
+- `[horizontal-1920x1080] › e2e/v36-portal-logotipo.spec.ts:288:3 › El portal del logotipo`
+- `[horizontal-1920x1080] › e2e/v36-portal-logotipo.spec.ts:313:3 › El portal del logotipo`
+- `[horizontal-1920x1080] › e2e/v36-portal-logotipo.spec.ts:325:3 › El portal del logotipo`
+- `[horizontal-1920x1080] › e2e/v36-portal-logotipo.spec.ts:377:3 › El portal del logotipo`
+- `[horizontal-1920x1080] › e2e/v36-portal-logotipo.spec.ts:422:3 › El portal del logotipo`
+- `[horizontal-1920x1080] › e2e/v36-portal-logotipo.spec.ts:464:3 › El portal del logotipo`
+- `[horizontal-1920x1080] › e2e/v36-portal-logotipo.spec.ts:80:3 › El portal del logotipo`
+- `[horizontal-1920x1080] › e2e/v40-render-por-prenda.spec.ts:42:1`
+- `[horizontal-1920x1080] › e2e/v54-atras-desde-la-firma.spec.ts:100:3`
+- `[ipad] › e2e/ajuste-logo.spec.ts:106:1`
+- `[ipad] › e2e/ficha.spec.ts:105:1`
+- `[ipad] › e2e/ficha.spec.ts:62:1`
+- `[ipad] › e2e/flujo-automatico.spec.ts:59:1`
+- `[ipad] › e2e/momentos.spec.ts:29:1`
+- `[ipad] › e2e/momentos.spec.ts:42:1`
+- `[ipad] › e2e/pipeline-en-worker.spec.ts:106:3`
+- `[ipad] › e2e/v36-portal-logotipo.spec.ts:422:3 › El portal del logotipo`
+- `[ipad] › e2e/v36-portal-logotipo.spec.ts:464:3 › El portal del logotipo`
+- `[ipad] › e2e/v36-portal-zoom-extremo.spec.ts:44:1`
+- `[ipad] › e2e/v42-simular-envio-nt.spec.ts:30:1`
+- `[ipad] › e2e/v43-alarma-lleva-y-regresa.spec.ts:67:1`
 
 ## 5 · Orden propuesto (tras tu aprobación)
 

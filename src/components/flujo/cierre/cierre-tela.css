@@ -251,7 +251,8 @@
   position: relative;
   display: inline-block;
   margin-top: 12px;
-  padding: 18px 28px 16px;
+  /* 30 px arriba: el ojal (10 + 12 px) ya no pisa los dígitos (auditoría 07, M10). */
+  padding: 30px 28px 16px;
   border: 1px solid var(--tela-papel-borde);
   border-radius: var(--tela-radio-m);
   background: var(--tela-papel);
