@@ -48,7 +48,7 @@ test("aplicar a todas las familias: el resumen enseña la copia y no pide re-gen
   await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(1).click();
   await carrito(page).getByRole("button", { name: "Cerrar el carrito" }).click();
   await page.getByRole("switch", { name: /Aplicar logotipo a todas las familias/ }).click();
-  await page.getByTestId("confirmar-todas-las-familias").click();
+  /* Sin confirmación: un toque aplica (orden de Diego, 2026-10-20, «quita la doble verificación»). */
 
   /* Las copias se generan solas, SIN vistas previas en el resumen (Diego,
    * 2026-10-19: «no quiero ver esas previsualizaciones ahí»). */

@@ -96,12 +96,11 @@ test("carrito → estudio sin preguntar prendas → las otras se marcan en el ca
   await interruptor.click();
   await expect(interruptor).toHaveAttribute("aria-checked", "false");
   await definidosEnElCarrito(page, 1);
-  /* Y volver a encender enseña ANTES el plan (2026-10-14: posiciones
-   * equivalentes por familia, nunca a ciegas) y, al confirmar, lo pone otra vez
-   * en las tres. */
+  /* Y volver a encender lo pone otra vez en las tres (posiciones equivalentes
+   * por familia, nunca a ciegas). Desde el 2026-10-20 (orden de Diego: «quita
+   * la doble verificación») un toque aplica: el resumen llega como resultado. */
   await interruptor.click();
-  await expect(page.getByTestId("resumen-del-plan")).toContainText(/Se aplicará en 2 prendas/);
-  await page.getByTestId("confirmar-todas-las-familias").click();
+  await expect(page.getByTestId("resumen-del-resultado")).toContainText(/Aplicado en 2 prendas/);
   await expect(interruptor).toHaveAttribute("aria-checked", "true");
   await definidosEnElCarrito(page, PEDIDO.length);
 });

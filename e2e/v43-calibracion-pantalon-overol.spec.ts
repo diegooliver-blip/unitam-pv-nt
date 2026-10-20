@@ -64,12 +64,13 @@ for (const caso of CASOS) {
     const interruptor = page.getByRole("switch", {
       name: /Aplicar logotipo a todas las familias/,
     });
+    /* Sin confirmación: un toque aplica y las líneas por familia salen como
+     * resultado (orden de Diego, 2026-10-20, «quita la doble verificación»). */
     await interruptor.click();
     const lineas = page.getByTestId("linea-de-familia");
     await expect(lineas.first()).toBeVisible();
     const textos = (await lineas.allInnerTexts()).join(" | ");
     const eligePosicion = /elige posición/i.test(textos);
-    await page.getByTestId("confirmar-todas-las-familias").click();
     await expect(interruptor).toHaveAttribute("aria-checked", "true");
 
     await page.getByTestId("abrir-cuatro-vistas").nth(1).click();
