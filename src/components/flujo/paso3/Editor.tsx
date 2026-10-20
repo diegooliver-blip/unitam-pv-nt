@@ -7,9 +7,11 @@ import {
   MapPin,
   Maximize2,
   PenLine,
+  Plus,
   Ruler,
   TriangleAlert,
   Type,
+  X,
   Zap,
 } from "lucide-react";
 import "./estudio-de-bordado.css";
@@ -1049,6 +1051,20 @@ export function Editor({
   const enfocar = (clave: string) => {
     setEnfocada(clave);
     setAMano(null);
+  };
+  /** La «×» sobre un bordado de la prenda (Estudio de bordado, Diego
+   *  2026-10-20): quita ESA posición con la misma regla que apagar su parte —
+   *  pregunta si se pierde un logotipo subido y ofrece «Deshacer». */
+  const quitarDeLaPrenda = (clave: string) => {
+    const e = renglon.elecciones[clave];
+    if (!e) return;
+    const nombre =
+      marcadas.find((x) => x.clave === clave)?.nombre ?? filaDeClave(clave)?.nombre ?? "";
+    siNoSePierde(
+      [clave],
+      () => apagar({ nombre } as PosicionDelMapa, [{ clave, e }]),
+      `Se quita de ${nombre.toLowerCase()}.`,
+    );
   };
 
   /* ── OTRO LOGOTIPO EN LA MISMA PRENDA (Diego, 2026-10-07) ────────────────
@@ -2506,6 +2522,19 @@ export function Editor({
       {/* En «Logotipo» la prenda no se pinta: primero el arte y su ajuste;
        * la previsualización sobre la prenda es el sub-paso siguiente. */}
       <div className="estudio-prenda-grande" hidden={subpaso === "logotipo"}>
+        {/* EL ESCENARIO SE MUEVE (Diego, 2026-10-20): dos luces que derivan
+         * despacio, un brillo que gira y un hilo que corre por el fondo. Sólo
+         * transform/opacity; quieto con movimiento reducido y con la pestaña
+         * oculta (styles-acabado.css). */}
+        {enEstudio && (
+          <span className="estudio-escenario" aria-hidden>
+            <span className="estudio-escenario__luz" data-n="1" />
+            <span className="estudio-escenario__luz" data-n="2" />
+            <span className="estudio-escenario__giro" />
+            <span className="estudio-escenario__hilo" data-n="1" />
+            <span className="estudio-escenario__hilo" data-n="2" />
+          </span>
+        )}
         {/* LOS LOGOTIPOS ELEGIDOS, A LA MANO (Diego, 2026-10-15): flotan AL LADO de
          * la prenda (columna pegada a su borde, `.estudio-logos-flotando`); se toca
          * uno y luego la posición: «tal logotipo, en tal posición». Con
@@ -2592,87 +2621,110 @@ export function Editor({
                     (e.modo === "texto" ? anchoTextoPct(pt, e.texto, vistaMostrada) : null) ??
                     anchoDelBordadoPct(pt, e, vistaMostrada);
                   return (
-                    <button
-                      key={p.clave}
-                      type="button"
-                      onClick={() => enfocar(p.clave)}
-                      aria-label={`${p.nombre}: ${queLlevaDe(e)}`}
-                      data-testid={foco ? "posicion-enfocada-en-la-prenda" : "bordado-en-la-prenda"}
-                      data-posicion={p.nombre}
-                      data-enfocada={foco ? "si" : undefined}
-                      data-vacia={vacio ? "si" : undefined}
-                      data-soltar-parte={
-                        seccion === "donde" ? filaDeClave(p.clave)?.nombre : undefined
-                      }
-                      className="prenda-marca"
-                      style={{
-                        left: `${enc.xPct}%`,
-                        top: `${enc.yPct}%`,
-                        /* El ancho es el del ARTE (en % de la caja 3:4); el botón
-                         * crece a 44×44 como blanco de toque sin estirar el dibujo
-                         * (`.prenda-marca` en styles-bordado.css). */
-                        ["--arte" as string]: vacio ? undefined : `${ancho}cqw`,
-                        /* El pico del cuello va inclinado: el bordado sigue la
-                         * hoja (ver CALIBRACIÓN DEL CUELLO en el mapa). */
-                        transform:
-                          vacio || !enc.giroGrados
-                            ? undefined
-                            : `translate(-50%, -50%) rotate(${enc.giroGrados}deg)`,
-                      }}
-                      data-giro={enc.giroGrados || undefined}
-                    >
-                      {vacio ? (
-                        <span className="prenda-marca__senal">
-                          <span className="prenda-marca__punto" />
-                          {p.marcador === "pin" && (
-                            /* Arriba de la prenda no hay lugar para el globo: ahí
-                             * apunta desde abajo, hacia arriba. */
-                            <span
-                              className="prenda-pin"
-                              data-abajo={enc.yPct < 30 ? "si" : undefined}
-                              aria-hidden
-                            >
-                              <span className="prenda-pin__flecha" />
-                              <span className="prenda-pin__globo">Logo aquí</span>
-                            </span>
-                          )}
-                        </span>
-                      ) : src ? (
-                        /* Logotipo del catálogo sin imagen publicada: su clave
-                         * en su lugar y tamaño, no un hueco (Diego, 2026-10-18). */
-                        <ImagenConRespaldo
-                          src={e.arteDelCliente ? "" : src}
-                          respaldo={
-                            <LogotipoSinImagen
-                              clave={e.logo}
-                              proporcion={
-                                e.arte?.anchoCm && e.arte.altoCm
-                                  ? e.arte.anchoCm / e.arte.altoCm
-                                  : null
-                              }
-                            />
-                          }
-                        >
-                          <img
-                            key={src}
-                            src={src}
-                            alt=""
-                            data-testid={foco ? "logo-sobre-la-prenda" : undefined}
-                            data-medida={
-                              e.arte?.anchoCm != null && e.arte.altoCm != null
-                                ? `${e.arte.anchoCm}x${e.arte.altoCm}`
-                                : ""
+                    <Fragment key={p.clave}>
+                      <button
+                        type="button"
+                        onClick={() => enfocar(p.clave)}
+                        aria-label={`${p.nombre}: ${queLlevaDe(e)}`}
+                        data-testid={
+                          foco ? "posicion-enfocada-en-la-prenda" : "bordado-en-la-prenda"
+                        }
+                        data-posicion={p.nombre}
+                        data-enfocada={foco ? "si" : undefined}
+                        data-vacia={vacio ? "si" : undefined}
+                        data-soltar-parte={
+                          seccion === "donde" ? filaDeClave(p.clave)?.nombre : undefined
+                        }
+                        className="prenda-marca"
+                        style={{
+                          left: `${enc.xPct}%`,
+                          top: `${enc.yPct}%`,
+                          /* El ancho es el del ARTE (en % de la caja 3:4); el botón
+                           * crece a 44×44 como blanco de toque sin estirar el dibujo
+                           * (`.prenda-marca` en styles-bordado.css). */
+                          ["--arte" as string]: vacio ? undefined : `${ancho}cqw`,
+                          /* El pico del cuello va inclinado: el bordado sigue la
+                           * hoja (ver CALIBRACIÓN DEL CUELLO en el mapa). */
+                          transform:
+                            vacio || !enc.giroGrados
+                              ? undefined
+                              : `translate(-50%, -50%) rotate(${enc.giroGrados}deg)`,
+                        }}
+                        data-giro={enc.giroGrados || undefined}
+                      >
+                        {vacio ? (
+                          <span className="prenda-marca__senal">
+                            <span className="prenda-marca__punto" />
+                            {p.marcador === "pin" && (
+                              /* Arriba de la prenda no hay lugar para el globo: ahí
+                               * apunta desde abajo, hacia arriba. */
+                              <span
+                                className="prenda-pin"
+                                data-abajo={enc.yPct < 30 ? "si" : undefined}
+                                aria-hidden
+                              >
+                                <span className="prenda-pin__flecha" />
+                                <span className="prenda-pin__globo">Logo aquí</span>
+                              </span>
+                            )}
+                          </span>
+                        ) : src ? (
+                          /* Logotipo del catálogo sin imagen publicada: su clave
+                           * en su lugar y tamaño, no un hueco (Diego, 2026-10-18). */
+                          <ImagenConRespaldo
+                            src={e.arteDelCliente ? "" : src}
+                            respaldo={
+                              <LogotipoSinImagen
+                                clave={e.logo}
+                                proporcion={
+                                  e.arte?.anchoCm && e.arte.altoCm
+                                    ? e.arte.anchoCm / e.arte.altoCm
+                                    : null
+                                }
+                              />
                             }
-                            onError={(ev) => {
-                              (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
-                            }}
-                            className="pop-in w-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
-                          />
-                        </ImagenConRespaldo>
-                      ) : (
-                        <TextoEnLaPrenda texto={e.texto} relieve="fuerte" />
+                          >
+                            <img
+                              key={src}
+                              src={src}
+                              alt=""
+                              data-testid={foco ? "logo-sobre-la-prenda" : undefined}
+                              data-medida={
+                                e.arte?.anchoCm != null && e.arte.altoCm != null
+                                  ? `${e.arte.anchoCm}x${e.arte.altoCm}`
+                                  : ""
+                              }
+                              onError={(ev) => {
+                                (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
+                              }}
+                              className="pop-in w-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
+                            />
+                          </ImagenConRespaldo>
+                        ) : (
+                          <TextoEnLaPrenda texto={e.texto} relieve="fuerte" />
+                        )}
+                      </button>
+                      {/* LA «×» DEL BORDADO: al pasar sobre él, o en el que está
+                       * enfocado (en la tablet no hay «pasar»). */}
+                      {enEstudio && !vacio && (
+                        <button
+                          type="button"
+                          onClick={() => quitarDeLaPrenda(p.clave)}
+                          aria-label={`Quitar el bordado de ${p.nombre}`}
+                          title={`Quitar de ${p.nombre}`}
+                          data-testid="quitar-en-la-prenda"
+                          data-posicion={p.nombre}
+                          className="prenda-quitar"
+                          style={{
+                            left: `${enc.xPct}%`,
+                            top: `${enc.yPct}%`,
+                            ["--arte" as string]: `${ancho}cqw`,
+                          }}
+                        >
+                          <X className="size-3.5" strokeWidth={3} aria-hidden />
+                        </button>
                       )}
-                    </button>
+                    </Fragment>
                   );
                 })}
               </div>
@@ -2706,6 +2758,28 @@ export function Editor({
                     style={{ left: `${enc.xPct}%`, top: `${enc.yPct}%` }}
                   >
                     <span className="prenda-libre__punto" aria-hidden />
+                    {/* «+ AGREGAR AQUÍ» (Diego, 2026-10-20): al acercarse a una
+                     * posición libre se ve qué logotipo caería y dónde. */}
+                    {enEstudio && (
+                      <span
+                        className="prenda-libre__mas"
+                        data-arriba={enc.yPct > 70 ? "si" : undefined}
+                        aria-hidden
+                      >
+                        <span className="prenda-libre__logo">
+                          {logoActivo && srcDeMiniatura(logoActivo.e) ? (
+                            <img src={srcDeMiniatura(logoActivo.e)} alt="" />
+                          ) : null}
+                          <span className="prenda-libre__suma">
+                            <Plus className="size-3" strokeWidth={3.5} />
+                          </span>
+                        </span>
+                        <span className="prenda-libre__texto">
+                          {logoActivo ? "Agregar aquí" : "Elegir posición"}
+                          <small>{p.nombre}</small>
+                        </span>
+                      </span>
+                    )}
                   </button>
                 );
               })}

@@ -82,7 +82,10 @@
   grid-column: 1;
   grid-row: 2 / span 30;
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr);
+  /* CENTRADA DE VERDAD (Diego, 2026-10-20: «el fondo azul está más chico de un
+   * lado que del otro»): dos orillas iguales y la prenda en medio. Las vistas
+   * van en la orilla izquierda y el indicador en la derecha, sin empujarla. */
+  grid-template-columns: minmax(56px, 1fr) auto minmax(56px, 1fr);
   align-items: center;
   justify-items: center;
   column-gap: 14px;
@@ -147,6 +150,7 @@
   > [data-testid="prenda-activa"] {
   grid-column: 2;
   grid-row: 1;
+  z-index: 1;
   width: auto;
   height: 100%;
   max-width: 100%;
@@ -175,6 +179,8 @@
   > [data-testid="vistas-de-la-prenda"] {
   grid-column: 1;
   grid-row: 1;
+  z-index: 1;
+  justify-self: start;
   flex-direction: column;
   align-self: center;
   gap: 8px;
@@ -292,9 +298,6 @@
   /* En ancho, el escenario tiene tres columnas: vistas · prenda · el
    * indicador. La prenda deja de ir al centro para que el indicador tenga su
    * propio lugar y nunca la tape. */
-  .estudio-editor[data-estudio="si"][data-con-prenda="si"] > .estudio-prenda-grande {
-    grid-template-columns: 56px auto minmax(0, 1fr);
-  }
   .estudio-hud {
     grid-column: 3;
     grid-row: 1;
@@ -304,7 +307,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    max-width: min(300px, calc(100% - 16px));
+    max-width: calc(100% - 12px);
     padding: 10px 16px 10px 10px;
     border-radius: var(--radius-card);
     background: color-mix(in oklab, var(--tela-tinta) 55%, transparent);
@@ -614,4 +617,314 @@
   .estudio-editor[data-estudio="si"] .estudio-subpasos__paso {
     padding-inline: 6px;
   }
+}
+
+/* ── EL ESCENARIO EN MOVIMIENTO (Diego, 2026-10-20) ──────────────────────
+ * Dos luces grandes que derivan despacio (azure y una mezcla navy/azure), un
+ * brillo cónico que gira muy lento y dos hilos discontinuos que corren por
+ * el fondo, uno más cerca y más rápido que el otro: profundidad. Todo es
+ * transform/opacity sobre capas fijas; nada se repinta por cuadro. */
+.estudio-escenario {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.estudio-escenario__luz,
+.estudio-escenario__giro {
+  position: absolute;
+  border-radius: 50%;
+  will-change: transform;
+}
+.estudio-escenario__luz[data-n="1"] {
+  width: 70%;
+  aspect-ratio: 1;
+  left: 8%;
+  top: -18%;
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--tela-azure) 46%, transparent),
+    transparent 65%
+  );
+  animation: escenario-deriva-1 17s ease-in-out infinite alternate;
+}
+.estudio-escenario__luz[data-n="2"] {
+  width: 60%;
+  aspect-ratio: 1;
+  right: -6%;
+  bottom: -28%;
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--tela-azure) 30%, var(--tela-navy)),
+    transparent 68%
+  );
+  opacity: 0.9;
+  animation: escenario-deriva-2 23s ease-in-out infinite alternate;
+}
+.estudio-escenario__giro {
+  width: 150%;
+  aspect-ratio: 1;
+  left: -25%;
+  top: 50%;
+  translate: 0 -50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    color-mix(in oklab, var(--color-neutral-0) 7%, transparent) 40deg,
+    transparent 90deg,
+    transparent 180deg,
+    color-mix(in oklab, var(--tela-azure) 12%, transparent) 230deg,
+    transparent 290deg
+  );
+  animation: escenario-giro 46s linear infinite;
+}
+/* El hilo: una onda discontinua (máscara SVG, sólo la forma) pintada con el
+ * azure de la marca; la tira mide el doble y se desliza, sin costura. */
+.estudio-escenario__hilo {
+  position: absolute;
+  left: 0;
+  width: 200%;
+  height: 120px;
+  background: color-mix(in oklab, var(--tela-azure) 55%, transparent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='120'%3E%3Cpath d='M0 60 C 150 10 150 110 300 60 S 450 10 600 60' fill='none' stroke='black' stroke-width='2' stroke-dasharray='10 12' stroke-linecap='round'/%3E%3C/svg%3E")
+    repeat-x 0 0 / 600px 120px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='120'%3E%3Cpath d='M0 60 C 150 10 150 110 300 60 S 450 10 600 60' fill='none' stroke='black' stroke-width='2' stroke-dasharray='10 12' stroke-linecap='round'/%3E%3C/svg%3E")
+    repeat-x 0 0 / 600px 120px;
+  will-change: transform;
+}
+.estudio-escenario__hilo[data-n="1"] {
+  top: 18%;
+  opacity: 0.55;
+  animation: escenario-hilo 28s linear infinite;
+}
+.estudio-escenario__hilo[data-n="2"] {
+  bottom: 12%;
+  opacity: 0.3;
+  animation: escenario-hilo-2 44s linear infinite;
+}
+@keyframes escenario-deriva-1 {
+  from {
+    transform: translate3d(-8%, -4%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(14%, 10%, 0) scale(1.18);
+  }
+}
+@keyframes escenario-deriva-2 {
+  from {
+    transform: translate3d(6%, 8%, 0) scale(1.1);
+  }
+  to {
+    transform: translate3d(-16%, -10%, 0) scale(0.92);
+  }
+}
+@keyframes escenario-giro {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes escenario-hilo {
+  to {
+    transform: translate3d(-600px, 0, 0);
+  }
+}
+@keyframes escenario-hilo-2 {
+  from {
+    transform: scaleY(-1) translate3d(-600px, 0, 0);
+  }
+  to {
+    transform: scaleY(-1) translate3d(0, 0, 0);
+  }
+}
+
+/* ── LA PRENDA ES EL MAPA: «×» para quitar y «+» para agregar ──────────── */
+.prenda-quitar {
+  --a-la-esquina: translate(calc(max(var(--arte, 44px), 44px) / 2 - 50% + 20px), calc(-50% - 30px));
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  transform: var(--a-la-esquina) scale(0.6);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--duration-base) var(--ease-out-expo),
+    transform var(--duration-base) var(--ease-out-expo);
+}
+.prenda-quitar::before {
+  content: "";
+  position: absolute;
+  inset: 11px;
+  border-radius: var(--radius-pill);
+  background: var(--color-danger-500);
+  box-shadow:
+    0 0 0 2px var(--color-neutral-0),
+    var(--elevation-2);
+}
+.prenda-quitar > svg {
+  position: relative;
+  color: var(--color-neutral-0);
+}
+.prenda-marca:hover + .prenda-quitar,
+.prenda-marca:focus-visible + .prenda-quitar,
+.prenda-marca[data-enfocada] + .prenda-quitar,
+.prenda-quitar:hover,
+.prenda-quitar:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: var(--a-la-esquina) scale(1);
+}
+.prenda-quitar:active {
+  transform: var(--a-la-esquina) scale(0.88);
+}
+.prenda-quitar:focus-visible {
+  outline: 3px solid var(--tela-azure);
+  outline-offset: -4px;
+  border-radius: var(--radius-pill);
+}
+/* El bordado bajo el dedo se levanta un poco: «este es el que tocas». */
+.estudio-editor[data-estudio="si"] .prenda-marca:not([data-vacia]):not([data-giro]) {
+  transition: transform var(--duration-base) var(--ease-out-expo);
+}
+.estudio-editor[data-estudio="si"] .prenda-marca:not([data-vacia]):not([data-giro]):hover {
+  transform: translate(-50%, -50%) scale(1.08);
+}
+
+/* El punto libre: un anillo que gira al acercarse y la vista de lo que caería
+ * ahí: el logotipo tomado con su «+» y el nombre de la posición. */
+.estudio-editor[data-estudio="si"] .prenda-libre {
+  z-index: 2;
+}
+.estudio-editor[data-estudio="si"] .prenda-libre::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: var(--radius-pill);
+  border: 1.5px dashed color-mix(in oklab, var(--tela-azure) 80%, transparent);
+  opacity: 0;
+  transform: scale(0.5);
+  transition:
+    opacity var(--duration-base) var(--ease-out-expo),
+    transform var(--duration-slow) var(--ease-out-expo);
+}
+.estudio-editor[data-estudio="si"] .prenda-libre:hover::before,
+.estudio-editor[data-estudio="si"] .prenda-libre:focus-visible::before {
+  opacity: 1;
+  transform: scale(1) rotate(90deg);
+}
+.estudio-editor[data-estudio="si"] .prenda-libre:hover .prenda-libre__punto,
+.estudio-editor[data-estudio="si"] .prenda-libre:focus-visible .prenda-libre__punto {
+  background: var(--tela-azure);
+  transform: scale(1.5);
+}
+.prenda-libre__mas {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 2px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 5px;
+  border-radius: var(--radius-pill);
+  background: var(--tela-navy);
+  box-shadow: var(--elevation-3);
+  color: var(--color-neutral-0);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-50%, 8px, 0) scale(0.85);
+  transform-origin: 50% 100%;
+  transition:
+    opacity var(--duration-base) var(--ease-out-expo),
+    transform var(--duration-slow) var(--ease-out-expo);
+}
+.prenda-libre__mas[data-arriba] {
+  bottom: auto;
+  top: calc(100% - 2px);
+  transform-origin: 50% 0;
+}
+.estudio-editor[data-estudio="si"] .prenda-libre:hover .prenda-libre__mas,
+.estudio-editor[data-estudio="si"] .prenda-libre:focus-visible .prenda-libre__mas {
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0) scale(1);
+}
+.prenda-libre__logo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-pill);
+  background: var(--color-neutral-0);
+}
+.prenda-libre__logo > img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+.prenda-libre__suma {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-pill);
+  background: var(--tela-azure);
+  color: var(--color-neutral-0);
+  box-shadow: 0 0 0 2px var(--tela-navy);
+}
+.estudio-editor[data-estudio="si"] .prenda-libre:hover .prenda-libre__suma {
+  animation: libre-suma 700ms var(--ease-out-expo) both;
+}
+.prenda-libre__texto {
+  display: grid;
+  font: 600 0.8125rem/1.15 var(--tela-letra-trabajo);
+}
+.prenda-libre__texto > small {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: color-mix(in oklab, var(--tela-azure) 45%, var(--color-neutral-0));
+}
+@keyframes libre-suma {
+  from {
+    opacity: 0;
+    transform: scale(0) rotate(-90deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .estudio-escenario__luz,
+  .estudio-escenario__giro,
+  .estudio-escenario__hilo,
+  .estudio-editor[data-estudio="si"] .prenda-libre:hover .prenda-libre__suma {
+    animation: none;
+  }
+  .prenda-quitar,
+  .prenda-libre__mas,
+  .estudio-editor[data-estudio="si"] .prenda-libre::before,
+  .estudio-editor[data-estudio="si"] .prenda-marca:not([data-vacia]) {
+    transition: none;
+  }
+}
+
+/* La lupa ×2.5 se aparta mientras el cursor está sobre algo que se toca (un
+ * punto libre, un bordado o su «×»): si no, tapaba el «+ Agregar aquí». */
+.estudio-editor[data-estudio="si"]
+  [data-testid="prenda-activa"]:has(.prenda-libre:hover, .prenda-marca:hover, .prenda-quitar:hover)
+  .lupa-sigue__circulo {
+  opacity: 0;
+}
+/* El bordado no crece al pasar: la «×» queda limpia en su esquina. */
+.estudio-editor[data-estudio="si"] .prenda-marca:not([data-vacia]):not([data-giro]):hover {
+  transform: translate(-50%, -50%);
 }

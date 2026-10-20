@@ -1367,3 +1367,11 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   `Usp_InsPedidoPv` (422 «posiciones»). Eval `reglas-posicion-completa`.
   **Pendiente:** el NT filtra también por `Id_TipoPrenda` (el bridge, por clase), y `0803OO`
   «IMPRESO … LADO IZQUIERDO» vive en la sublínea 03 (bordado): decisión de producto.
+- **(segunda vuelta) El estudio, vivo y centrado.** El escenario navy se mueve: dos luces que
+  derivan, un brillo que gira y dos hilos discontinuos que corren por el fondo (sólo transform /
+  opacity; quieto con movimiento reducido). La prenda va centrada de verdad (dos orillas iguales;
+  vistas a la izquierda, indicador a la derecha). **La prenda es el mapa:** cada bordado puesto
+  trae una «×» (al pasar o en el enfocado) que lo quita con la regla de apagar su parte —pregunta
+  si se pierde un logotipo subido— y «Deshacer»; cada posición libre, al acercarse, enseña «+
+  Agregar aquí · {posición}» con el logotipo tomado y su punto marcado, y tocarla lo pone ahí.
+  e2e `v57-estudio-prenda-interactiva`.
