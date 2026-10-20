@@ -1381,3 +1381,11 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   porcentajes por hilo y el carrete que gira. Queda: título, la cuenta n/12 del ERP, la imagen con
   sus herramientas y la ficha de hilos (muestra, clave, nombre y nivel Exacto/Cercano/Revisar/A
   mano) con el catálogo para agregar.
+- **2026-10-20 · «4.3 Revisar y confirmar», las prendas al frente.** Fuera de 4.3 el control
+  «Arrastra la luz para ver el brillo del hilo» y el botón «Comparar con el original» (la luz queda
+  fija y se ve el bordado realista). La prenda recién editada es lo grande y va centrada: con una,
+  una tarjeta al centro con la foto a todo el alto; con varias, rejilla centrada (2 → dos columnas,
+  3 → tres, 4 → 2×2, más → automáticas), cada foto tan grande como quepa a 1920×1080 sin scroll de
+  página y con la barra «Cambiar algo» / «Ver desglose y firmar» siempre visible. El aviso «Esta
+  previsualización compone…» se queda (placeholder honesto), en una línea discreta.
+  `Modelado.tsx`, `revisar-y-confirmar.css`.
