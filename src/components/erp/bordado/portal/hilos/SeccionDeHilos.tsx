@@ -68,10 +68,6 @@ const esEstimado = (h: HiloDelCatalogo | undefined): boolean =>
 
 const POR_CLAVE = new Map(CATALOGO_PARA_BUSCAR.map((h) => [h.clave, h]));
 
-const pct = (x: number): string => {
-  const v = x * 100;
-  return v > 0 && v < 1 ? "<1 %" : `${Math.round(v)} %`;
-};
 const cm = (x: number): string => x.toFixed(1).replace(/\.0$/, "");
 
 type HiloActivo = { clave: string; nombre: string; rgb: string };
@@ -104,29 +100,6 @@ const FONDOS: { id: Fondo; que: string }[] = [
 const sinMovimiento = (): boolean =>
   typeof window !== "undefined" &&
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
-
-/** Cuenta de 0 al número al entrar: «el sistema encontró N hilos». Con
- *  movimiento reducido, el número llega quieto. */
-function useCuenta(meta: number): number {
-  const [n, setN] = useState(() => (sinMovimiento() ? meta : 0));
-  useEffect(() => {
-    if (sinMovimiento()) {
-      setN(meta);
-      return;
-    }
-    let id = 0;
-    let desde = 0;
-    const paso = (t: number) => {
-      if (!desde) desde = t;
-      const k = Math.min(1, (t - desde) / 700);
-      setN(Math.round(meta * (1 - Math.pow(1 - k, 3))));
-      if (k < 1) id = requestAnimationFrame(paso);
-    };
-    id = requestAnimationFrame(paso);
-    return () => cancelAnimationFrame(id);
-  }, [meta]);
-  return n;
-}
 
 export function SeccionDeHilos({
   srcVista,
@@ -171,8 +144,6 @@ export function SeccionDeHilos({
     const v = validarPaleta(mapa, contexto);
     return { ...v, avisos: v.avisos.filter((a) => !AVISOS_QUE_NO_SE_ENSENAN.has(a.id)) };
   }, [mapa, contexto]);
-  const detectados = useCuenta(claves.length);
-  const conZona = ficha.filter((r) => r.cobertura > 0);
   const huerfanas = areasHuerfanas(mapa).filter((a) => a.poblacion > 0);
 
   /** null si se puede; si no, el motivo con su cita corta. */
@@ -266,10 +237,7 @@ export function SeccionDeHilos({
     <section className="hl-seccion" aria-labelledby="hl-titulo" data-testid="seccion-hilos">
       <header className="hl-cabeza">
         <div>
-          <p className="hl-ceja">
-            <span className="hl-ceja__pulso" aria-hidden="true" />
-            Estudio de hilos
-          </p>
+          <p className="hl-ceja">Estudio de hilos</p>
           <h2 id="hl-titulo" className="hl-h2">
             Los hilos
           </h2>
@@ -281,57 +249,18 @@ export function SeccionDeHilos({
               <span className="hl-resumen__falta">la medida se elige en el tamaño</span>
             )}
           </p>
-          <p className="hl-nota">
-            Toca un hilo para ver dónde va; toca la imagen para ponerlo. Lo que propuso el sistema
-            está abajo; nada queda puesto hasta que continúes.
-          </p>
         </div>
-        <div className="hl-medidor">
-          <span className="hl-medidor__cifra tabular-nums" aria-hidden="true">
-            {detectados}
-          </span>
-          <span className="hl-medidor__que">
-            {claves.length === 1 ? "hilo identificado" : "hilos identificados"}
-          </span>
-          <span
-            className="hl-contador tabular-nums"
-            data-lleno={claves.length >= MAX_HILOS_ERP ? "si" : "no"}
-            data-testid="hilos-contador"
-            aria-label={`${claves.length} de ${MAX_HILOS_ERP} hilos`}
-          >
-            {claves.length}/{MAX_HILOS_ERP}
-          </span>
-        </div>
+        {/* SENCILLO (Diego, 2026-10-20: «formal, profesional, sin
+         * complicarte»): sólo la cuenta contra el tope del ERP (12). */}
+        <span
+          className="hl-contador tabular-nums"
+          data-lleno={claves.length >= MAX_HILOS_ERP ? "si" : "no"}
+          data-testid="hilos-contador"
+          aria-label={`${claves.length} de ${MAX_HILOS_ERP} hilos`}
+        >
+          {claves.length}/{MAX_HILOS_ERP}
+        </span>
       </header>
-
-      {/* EL ESPECTRO: un tramo por hilo, del ancho de lo que cubre. Es el
-       * mismo dato que la ficha (`cobertura`), dicho de un vistazo; tocar un
-       * tramo activa ese hilo y pasar encima lo asoma en la imagen. */}
-      {conZona.length > 0 && (
-        <div className="hl-espectro" role="group" aria-label="Cuánto cubre cada hilo">
-          {conZona.map((r, i) => (
-            <button
-              key={r.clave}
-              type="button"
-              className="hl-espectro__tramo"
-              data-activo={activo?.clave === r.clave ? "si" : "no"}
-              style={{
-                flexGrow: Math.max(r.cobertura, 0.02),
-                backgroundColor: r.rgb || undefined,
-                ["--i" as string]: i,
-              }}
-              onClick={() => elegir({ clave: r.clave, nombre: r.nombre, rgb: r.rgb })}
-              onPointerEnter={() => setAsomado(r.clave)}
-              onPointerLeave={() => setAsomado(null)}
-              onFocus={() => setAsomado(r.clave)}
-              onBlur={() => setAsomado(null)}
-              aria-label={`${r.clave} ${r.nombre}: ${pct(r.cobertura)} del logotipo`}
-            >
-              <span className="hl-espectro__clave hl-mono">{r.clave}</span>
-            </button>
-          ))}
-        </div>
-      )}
 
       {mapa.catalogoDemo && (
         <p className="hl-aviso" data-testid="hilos-aviso-demo">
@@ -464,15 +393,8 @@ export function SeccionDeHilos({
                             )}
                           </span>
                           <span className="hl-chip__nombre">{cat?.erp?.nombre ?? r.nombre}</span>
-                          <span className="hl-cobertura" aria-hidden="true">
-                            <span
-                              className="hl-cobertura__barra"
-                              style={{ width: `${Math.max(0, Math.min(1, r.cobertura)) * 100}%` }}
-                            />
-                          </span>
                           <span className="hl-chip__meta tabular-nums">
-                            {r.zonas.length === 0 ? "Sin zona" : `${pct(r.cobertura)} del logotipo`}
-                            {aMano && <> · a mano</>}
+                            {r.zonas.length === 0 ? "Sin zona" : null}
                             {hilos.find((h) => h.clave === r.clave)?.cveColor == null && (
                               <> · sin clave del ERP</>
                             )}

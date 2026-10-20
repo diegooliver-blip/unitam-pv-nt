@@ -71,7 +71,9 @@ async function ponerAMano(page: Page) {
   await expect(lienzo).toHaveAttribute("data-listo", "si", { timeout: 15_000 });
   const c = (await lienzo.boundingBox())!;
   await page.mouse.click(c.x + c.width / 2, c.y + c.height / 2);
-  await expect(page.getByTestId("hilo-1018")).toContainText(/a mano/);
+  await expect(page.getByTestId("hilo-1018")).toContainText(
+    /a mano/i,
+  ); /* la etiqueta «A mano» (sin porcentaje desde el 2026-10-20) */
 }
 
 test.describe("El mapa de hilos", () => {

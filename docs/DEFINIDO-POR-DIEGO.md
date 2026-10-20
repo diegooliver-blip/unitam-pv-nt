@@ -1375,3 +1375,9 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   si se pierde un logotipo subido— y «Deshacer»; cada posición libre, al acercarse, enseña «+
   Agregar aquí · {posición}» con el logotipo tomado y su punto marcado, y tocarla lo pone ahí.
   e2e `v57-estudio-prenda-interactiva`.
+- **(tercera vuelta) Estudio de hilos sencillo y formal** (sustituye el rediseño del 2026-10-19:
+  «no me gusta nada… mantenlo lo más simple pero high end»). Fuera la costura animada del borde de
+  arriba, el punto que late, el medidor grande, el espectro de cobertura, la barra y los
+  porcentajes por hilo y el carrete que gira. Queda: título, la cuenta n/12 del ERP, la imagen con
+  sus herramientas y la ficha de hilos (muestra, clave, nombre y nivel Exacto/Cercano/Revisar/A
+  mano) con el catálogo para agregar.

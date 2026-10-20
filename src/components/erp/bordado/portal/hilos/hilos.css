@@ -1019,3 +1019,48 @@
     transform: none;
   }
 }
+
+/* ── SENCILLO Y FORMAL (Diego, 2026-10-20: «no me gusta nada… debe verse
+ * formal, profesional y súper pro; no te compliques») ─────────────────────
+ * Sustituye el rediseño del 19-oct: sin costura que corre arriba, sin punto
+ * que late, sin degradados de fondo, sin carrete que gira ni porcentajes.
+ * Una hoja blanca, la lista de hilos con su muestra, clave y nombre. */
+.hl-seccion {
+  background: var(--tela-fondo);
+  border-radius: var(--radius-card);
+  box-shadow: var(--elevation-1);
+}
+.hl-seccion::before {
+  content: none;
+}
+.hl-ceja {
+  letter-spacing: 0.08em;
+  color: var(--tela-texto-2);
+}
+.hl-h2 {
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+}
+.hl-cabeza > .hl-contador {
+  align-self: start;
+  padding: 4px 10px;
+  border: 1px solid var(--tela-borde);
+  border-radius: var(--radius-pill);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--tela-texto-2);
+}
+.hl-lista--ficha .hl-renglon,
+.hl-renglon[data-activo="si"] .hl-carrete-vivo {
+  animation: none;
+}
+.hl-lista--ficha .hl-renglon {
+  border-radius: var(--radius-control);
+  box-shadow: none;
+}
+.hl-lista--ficha .hl-renglon + .hl-renglon {
+  margin-top: 6px;
+}
+.hl-chip__clave {
+  font-variant-numeric: tabular-nums;
+}
