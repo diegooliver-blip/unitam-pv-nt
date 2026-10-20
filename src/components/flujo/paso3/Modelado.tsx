@@ -9,10 +9,7 @@ import type { Partida, RenglonTalla } from "@/lib/calculo";
 import { BordadoCompuesto } from "./BordadoCompuesto";
 import { ClaveDeLogo } from "./ClaveDeLogo";
 import { VisorDeVistas, VUELTA, vistasDeLaVuelta } from "./VisorDeVistas";
-import {
-  BotonComparar,
-  ControlDeLuz,
-} from "@/components/erp/bordado/portal/realista/BordadoRealista";
+import "./revisar-y-confirmar.css";
 
 /* ── Modelado: la prenda ya bordada, una sola vez por prenda ─────────────
  *
@@ -34,6 +31,23 @@ import {
  * el mismo bordado. Si dos colores llevan bordados distintos no se fusionan:
  * cada uno enseña el suyo, o se aprobaría algo que no es.
  */
+
+/* 4.3 SIN CONTROLES (Diego, 2026-10-20): fuera «Arrastra la luz» y «Comparar
+ * con el original». La luz queda fija en su ángulo de siempre y se ve el
+ * bordado realista. Constantes de módulo: el visor memoriza sus capas con
+ * este objeto, así que no puede cambiar entre renders. */
+const REALISTA = { luz: -135, original: false } as const;
+const REALISTA_DEL_VISOR = { ...REALISTA, resolucion: 2048 } as const;
+
+/** Columnas de la rejilla según cuántas prendas hay: 2 → 2, 3 → 3, 4 → 2×2,
+ *  5-6 → 3, 7-8 → 4, más → 5. */
+function columnasDe(n: number): number {
+  if (n <= 3) return Math.max(1, n);
+  if (n === 4) return 2;
+  if (n <= 6) return 3;
+  if (n <= 8) return 4;
+  return 5;
+}
 
 type Grupo = {
   llave: string;
@@ -132,32 +146,21 @@ export function Modelado({
     titulo: string;
     vista: string;
   } | null>(null);
-  const [luz, setLuz] = useState(-135);
-  const [original, setOriginal] = useState(false);
-  /* Estable entre renders: el visor memoriza sus capas con este objeto. */
-  const realistaDelVisor = useMemo(() => ({ luz, original, resolucion: 2048 }), [luz, original]);
+  const columnas = columnasDe(grupos.length);
+  const filas = Math.max(1, Math.ceil(grupos.length / columnas));
 
   return (
-    <div className="mx-auto w-full max-w-5xl">
-      <header className="text-center">
+    <div
+      className="revision-bordado mx-auto w-full max-w-7xl"
+      data-prendas={grupos.length}
+      style={{ ["--columnas" as string]: String(columnas), ["--filas" as string]: String(filas) }}
+    >
+      <header className="revision-bordado__titulo">
         <p className="text-[13px] font-semibold text-primary">Tu bordado, generado</p>
-        <h2 className="estudio-pregunta__texto mt-1">Así van a quedar tus prendas</h2>
-        <p className="mx-auto mt-2 max-w-lg text-sm text-muted-foreground">
-          Una foto por prenda. Tócala para girarla y ver sus 4 vistas antes de seguir.
-        </p>
+        <h2 className="estudio-pregunta__texto mt-0.5">Así van a quedar tus prendas</h2>
       </header>
 
-      {/* EL BORDADO REALISTA (punto 10): la luz se arrastra para ver el brillo
-       * del hilo, y «Comparar» enseña el arte tal cual. */}
-      <div
-        className="mt-4 flex flex-wrap items-center justify-center gap-4"
-        data-testid="controles-del-bordado"
-      >
-        <ControlDeLuz grados={luz} onCambiar={setLuz} />
-        <BotonComparar original={original} onCambiar={setOriginal} />
-      </div>
-
-      <ul className="render-prendas mt-4">
+      <ul className="revision-bordado__prendas">
         {grupos.map((g, iG) => {
           const i = Math.min(color[g.llave] ?? 0, g.partidas.length - 1);
           const p = g.partidas[i]!;
@@ -174,7 +177,7 @@ export function Modelado({
           return (
             <li
               key={g.llave}
-              className="render-prenda stagger"
+              className="render-prenda revision-bordado__prenda"
               style={{ ["--i" as string]: String(iG) }}
               data-testid="render-de-prenda"
               data-partida={g.partidas.map((x) => x.id).join(" ")}
@@ -182,77 +185,75 @@ export function Modelado({
               <button
                 type="button"
                 onClick={() => setVisor({ foto, renglon: r, titulo: p.descripcion, vista })}
-                className="press block w-full text-left"
+                className="revision-bordado__foto text-left"
                 aria-label={`Ver ${p.descripcion} en 4 vistas`}
               >
-                <BordadoCompuesto
-                  foto={foto}
-                  vista={vista}
-                  renglon={r}
-                  realista={{ luz, original }}
-                />
+                <BordadoCompuesto foto={foto} vista={vista} renglon={r} realista={REALISTA} />
                 <span className="render-prenda__vista">
                   {vista}
                   {!unaSolaVista && " · toca para ver 4 vistas"}
                 </span>
               </button>
 
-              {g.partidas.length > 1 && (
-                <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Color">
-                  {g.partidas.map((pp, k) => (
-                    <button
-                      key={pp.id}
-                      type="button"
-                      onClick={() => setColor((c) => ({ ...c, [g.llave]: k }))}
-                      aria-pressed={k === i}
-                      className="render-prenda__color press"
-                    >
-                      {pp.color || "sin color capturado"}
-                    </button>
-                  ))}
-                </div>
-              )}
+              <div className="revision-bordado__ficha">
+                {g.partidas.length > 1 && (
+                  <div className="mb-1.5 flex flex-wrap gap-1.5" role="group" aria-label="Color">
+                    {g.partidas.map((pp, k) => (
+                      <button
+                        key={pp.id}
+                        type="button"
+                        onClick={() => setColor((c) => ({ ...c, [g.llave]: k }))}
+                        aria-pressed={k === i}
+                        className="render-prenda__color press"
+                      >
+                        {pp.color || "sin color capturado"}
+                      </button>
+                    ))}
+                  </div>
+                )}
 
-              <h3 className="mt-2 text-sm font-bold text-foreground">{p.descripcion}</h3>
-              <p className="text-xs text-muted-foreground">
-                {g.partidas.length > 1
-                  ? `${g.partidas.length} colores`
-                  : p.color || "sin color capturado"}
-                {" · "}
-                {p.material || "sin material capturado"}
-              </p>
-              <p className="mt-1 text-xs font-semibold text-foreground tabular-nums">
-                {tallasEnTexto(g.partidas)}
-              </p>
-              {(claves.length > 0 || arteDelCliente) && (
-                <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-                  {claves.map((c) => (
-                    <ClaveDeLogo key={c} clave={c} />
-                  ))}
-                  {arteDelCliente && <ClaveDeLogo clave={null} arteDelCliente />}
+                <h3 className="text-sm font-bold text-foreground">{p.descripcion}</h3>
+                <p className="text-xs text-muted-foreground">
+                  {g.partidas.length > 1
+                    ? `${g.partidas.length} colores`
+                    : p.color || "sin color capturado"}
+                  {" · "}
+                  {p.material || "sin material capturado"}
                 </p>
-              )}
-              {conDigitalizacion && (
-                <p className="render-prenda__digitalizacion mt-1.5">Incluye digitalización</p>
-              )}
-              {unaSolaVista && foto && (
-                <p className="mt-1.5 text-[11px] leading-snug text-warning-foreground">
-                  De este modelo solo hay una vista fotográfica. Las demás quedan pendientes de
-                  recibir, así que no se simulan.
+                <p className="mt-1 text-xs font-semibold text-foreground tabular-nums">
+                  {tallasEnTexto(g.partidas)}
                 </p>
-              )}
+                {(claves.length > 0 || arteDelCliente) && (
+                  <p className="revision-bordado__claves mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                    {claves.map((c) => (
+                      <ClaveDeLogo key={c} clave={c} />
+                    ))}
+                    {arteDelCliente && <ClaveDeLogo clave={null} arteDelCliente />}
+                  </p>
+                )}
+                {conDigitalizacion && (
+                  <p className="render-prenda__digitalizacion mt-1.5">Incluye digitalización</p>
+                )}
+                {unaSolaVista && foto && (
+                  <p className="mt-1.5 text-[11px] leading-snug text-warning-foreground">
+                    De este modelo solo hay una vista fotográfica. Las demás quedan pendientes de
+                    recibir, así que no se simulan.
+                  </p>
+                )}
+              </div>
             </li>
           );
         })}
       </ul>
 
-      <p className="mt-6 rounded-xl border border-warning bg-warning/12 px-4 py-3 text-[11px] leading-snug text-warning-foreground">
+      {/* Placeholder honesto obligatorio: discreto, nunca borrado. */}
+      <p className="revision-bordado__aviso" data-testid="aviso-simulacion-de-hilo">
         Esta previsualización compone el arte real sobre la foto real, en la posición y el tamaño
         que se van a bordar. El acabado de hilo es una simulación: la puntada definitiva la produce
         el taller.
       </p>
 
-      <div className="mt-4 flex flex-wrap gap-3">
+      <div className="revision-bordado__barra">
         <button type="button" onClick={onVolver} data-variante="suave" className="tela-boton-hilo">
           <ArrowLeft className="size-4" />
           Cambiar algo
@@ -270,7 +271,7 @@ export function Modelado({
           titulo={visor.titulo}
           vistaInicial={visor.vista}
           onCerrar={() => setVisor(null)}
-          realista={realistaDelVisor}
+          realista={REALISTA_DEL_VISOR}
         />
       )}
     </div>

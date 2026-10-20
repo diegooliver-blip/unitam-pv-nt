@@ -1,0 +1,201 @@
+/* «4.3 REVISAR Y CONFIRMAR» (Diego, 2026-10-20) — Modelado.tsx.
+ *
+ * Las prendas recién bordadas son lo único grande de la pantalla, centradas.
+ * Con una, una sola tarjeta al centro (foto y ficha lado a lado); con varias,
+ * una rejilla centrada: 2 → dos columnas, 3 → tres, 4 → 2×2, más → la cuenta
+ * de `columnasDe` en Modelado.tsx. Cada foto mide lo que quepa en el alto de
+ * la ventana (`--alto-revision`), así que a 1920×1080 y a 1080×810 no hay
+ * scroll de página y la barra de abajo («Cambiar algo» / «Ver desglose y
+ * firmar») se ve siempre; además va pegada al pie por si la ventana es menor.
+ *
+ * Colores sólo de los tokens --tela-*; se anima transform y opacity; todo se
+ * apaga con movimiento reducido. La caja de la foto sigue siendo 3:4
+ * (BordadoCompuesto), así que las coordenadas del bordado no se mueven. */
+
+.revision-bordado {
+  /* Arriba: encabezado de la app, la tira de sub-pasos y el título (~300 px);
+   * abajo: el aviso y la barra (~110 px). Lo que sobra es para las prendas. */
+  --alto-revision: max(300px, calc(100dvh - 420px));
+  --hueco-revision: 20px;
+  /* La ficha bajo cada foto (nombre, color, tallas, claves). */
+  --ficha-revision: 92px;
+  --alto-foto: max(
+    150px,
+    calc(
+      (var(--alto-revision) - (var(--filas, 1) - 1) * var(--hueco-revision)) / var(--filas, 1) -
+        var(--ficha-revision)
+    )
+  );
+  --ancho-foto: calc(var(--alto-foto) * 3 / 4);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.revision-bordado__titulo {
+  text-align: center;
+}
+.revision-bordado__titulo .estudio-pregunta__texto {
+  font-size: clamp(1.5rem, 1.1rem + 1vw, 2rem);
+}
+
+.revision-bordado__prendas {
+  display: grid;
+  grid-template-columns: repeat(var(--columnas, 1), minmax(0, var(--ancho-foto)));
+  justify-content: center;
+  align-content: center;
+  gap: var(--hueco-revision) calc(var(--hueco-revision) * 1.6);
+  min-height: var(--alto-revision);
+  margin-top: 14px;
+}
+
+.revision-bordado__prenda {
+  min-width: 0;
+  animation: revision-entra 420ms var(--tela-ease) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+/* La foto: grande, con marco de la marca y una elevación suave al tocarla. */
+.revision-bordado__foto {
+  position: relative;
+  display: block;
+  width: 100%;
+  border-radius: var(--tela-radio-l);
+  box-shadow: var(--tela-sombra-2);
+  transition: transform 220ms var(--tela-ease);
+}
+.revision-bordado__foto:hover {
+  transform: translateY(-3px);
+}
+.revision-bordado__foto:active {
+  transform: scale(0.99);
+}
+.revision-bordado__foto:focus-visible {
+  outline: 3px solid var(--tela-azure);
+  outline-offset: 3px;
+}
+.revision-bordado__foto > [data-bordados] {
+  border-radius: var(--tela-radio-l);
+  border-color: var(--tela-borde);
+}
+
+/* «Frente · toca para ver 4 vistas» va sobre la foto, abajo al centro: no
+ * gasta alto de la pantalla. */
+.revision-bordado__foto .render-prenda__vista {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  margin: 0;
+  padding: 5px 12px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--tela-navy) 82%, transparent);
+  color: var(--tela-fondo);
+}
+
+.revision-bordado__ficha {
+  margin-top: 8px;
+  text-align: center;
+}
+.revision-bordado__ficha [role="group"],
+.revision-bordado__ficha .revision-bordado__claves {
+  justify-content: center;
+}
+
+/* UNA SOLA PRENDA: la tarjeta al centro, foto y ficha lado a lado, y la foto
+ * usa todo el alto disponible. */
+.revision-bordado[data-prendas="1"] {
+  --ficha-revision: 0px;
+}
+.revision-bordado[data-prendas="1"] .revision-bordado__prendas {
+  grid-template-columns: auto;
+}
+@media (min-width: 768px) {
+  .revision-bordado[data-prendas="1"] .revision-bordado__prenda {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+  }
+  .revision-bordado[data-prendas="1"] .revision-bordado__foto {
+    width: var(--ancho-foto);
+    flex-shrink: 0;
+  }
+  .revision-bordado[data-prendas="1"] .revision-bordado__ficha {
+    width: 17rem;
+    margin-top: 0;
+    text-align: left;
+  }
+  .revision-bordado[data-prendas="1"] .revision-bordado__ficha h3 {
+    font-size: 1.25rem;
+    line-height: 1.25;
+  }
+  .revision-bordado[data-prendas="1"] .revision-bordado__ficha [role="group"],
+  .revision-bordado[data-prendas="1"] .revision-bordado__ficha .revision-bordado__claves {
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 767px) {
+  .revision-bordado[data-prendas="1"] {
+    --ficha-revision: 92px;
+  }
+}
+
+/* El placeholder honesto, discreto pero presente: una línea con su marca. */
+.revision-bordado__aviso {
+  margin: 12px auto 0;
+  max-width: 62rem;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: center;
+  color: var(--tela-texto-2);
+}
+.revision-bordado__aviso::before {
+  content: "";
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--tela-aviso);
+  transform: translateY(-1px);
+}
+
+/* La barra de abajo: siempre a la vista. */
+.revision-bordado__barra {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin-top: 10px;
+  padding: 10px 0 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  background: var(--tela-fondo);
+}
+
+@keyframes revision-entra {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .revision-bordado__prenda {
+    animation: none;
+  }
+  .revision-bordado__foto,
+  .revision-bordado__foto:hover,
+  .revision-bordado__foto:active {
+    transition: none;
+    transform: none;
+  }
+}
