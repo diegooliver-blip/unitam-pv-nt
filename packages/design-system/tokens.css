@@ -56,7 +56,11 @@
   --color-unitam-navy-ink: #050f22;
   --color-unitam-azure: #1979c3;
   --font-family-display: "Playfair Display", Georgia, serif;
-  --font-family-unitam-sans: "Montserrat", var(--font-family-base);
+  /* Montserrat era la letra de cuerpo de unitam.com (2026-09-02), pero la
+     plataforma nunca la cargó: la interfaz vive en Geist desde el rediseño y
+     PRODUCT.md la fija como decisión de marca (D3, Diego, 2026-10-20). Este
+     nombre se conserva como alias para no romper a quien lo lea. */
+  --font-family-unitam-sans: var(--font-family-base);
 
   --color-success-500: hsl(152 55% 40%);
   --color-warning-500: hsl(38 92% 50%);
@@ -80,10 +84,10 @@
   --space-32: 128px;
 
   /* ---- Tipografía: escala modular, ratio 1.25 (major third) sobre base 16px ---- */
-  /* Punto 5 (2026-09-02): "Montserrat" es la fuente de cuerpo real de
-     unitam.com (getComputedStyle(body).fontFamily) — reemplaza a Inter
-     como base de todo el sitio, no solo de la vista de personalización. */
-  --font-family-base: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Letra de trabajo: Geist (cargada en src/routes/__root.tsx). El 2026-09-02
+     se había anotado Montserrat, la de unitam.com, pero nunca se cargó. */
+  --font-family-base: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-family-mono: "Geist Mono", ui-monospace, monospace;
   --font-size-xs: 0.64rem; /* 10.24px */
   --font-size-sm: 0.8rem; /* 12.8px  */
   --font-size-base: 1rem; /* 16px    */
@@ -100,15 +104,50 @@
   --shadow-lg: 0 4px 8px hsl(220 24% 9% / 0.06), 0 12px 24px hsl(220 24% 9% / 0.1);
   --shadow-xl: 0 8px 16px hsl(220 24% 9% / 0.08), 0 24px 48px hsl(220 24% 9% / 0.14);
 
-  /* ---- Movimiento: duraciones y easings nombrados (B.3) ---- */
-  --duration-fast: 120ms;
-  --duration-base: 200ms;
-  --duration-slow: 320ms;
-  --duration-slower: 480ms;
+  /* ---- Movimiento: UNA escala (upgrade estético, 2026-10-20) ----
+     Antes este archivo decía 120/200/320/480 ms y `src/styles.css` los pisaba
+     con 140/240/420/700: lo que se veía era lo segundo. Ahora la fuente única
+     dice lo que de verdad corre, y los nombres de la escena y la celebración
+     (que vivían como literales sueltos) entran aquí. */
+  --duration-instant: 100ms;
+  --duration-fast: 140ms;
+  --duration-base: 240ms;
+  --duration-slow: 420ms;
+  --duration-slower: 700ms;
+  --duration-scene: 620ms;
+  --duration-celebration: 2400ms;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Resorte de verdad para el toque (presionar/soltar): rebota una vez y
+     asienta. `linear()` lo soportan todos los navegadores de la tablet; el
+     respaldo es el spring de curva. */
+  --ease-spring-press: var(--ease-spring);
+  --ease-spring-press: linear(
+    0, 0.25 6%, 0.68 14%, 0.97 22%, 1.07 30%, 1.05 38%, 1.01 50%, 0.995 64%, 1
+  );
+
+  /* ---- Elevación: tres niveles teñidos del navy de marca ----
+     cosida (apoyada en la tela) · flotando (reposo) · levantada (bajo el dedo).
+     Los alias `--tela-sombra-*` y `--shadow-*` de la app leen de aquí. */
+  --elevation-1:
+    0 1px 2px color-mix(in oklab, var(--color-unitam-navy) 10%, transparent),
+    0 2px 6px color-mix(in oklab, var(--color-unitam-navy) 6%, transparent);
+  --elevation-2:
+    0 2px 4px color-mix(in oklab, var(--color-unitam-navy) 8%, transparent),
+    0 10px 24px color-mix(in oklab, var(--color-unitam-navy) 10%, transparent),
+    0 24px 48px -12px color-mix(in oklab, var(--color-unitam-navy) 14%, transparent);
+  --elevation-3:
+    0 4px 8px color-mix(in oklab, var(--color-unitam-navy) 10%, transparent),
+    0 18px 36px color-mix(in oklab, var(--color-unitam-navy) 14%, transparent),
+    0 40px 80px -20px color-mix(in oklab, var(--color-unitam-navy) 22%, transparent);
+
+  /* ---- Radios con jerarquía ---- */
+  --radius-control: 10px;
+  --radius-card: 18px;
+  --radius-panel: 28px;
+  --radius-pill: 999px;
 }
 
 /* Toda animación no esencial debe tener una variante reducida real
@@ -120,5 +159,8 @@
     --duration-base: 0ms;
     --duration-slow: 0ms;
     --duration-slower: 0ms;
+    --duration-instant: 0ms;
+    --duration-scene: 0ms;
+    --duration-celebration: 0ms;
   }
 }

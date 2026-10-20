@@ -20,28 +20,20 @@
   --tela-exito: var(--color-success-500);
   --tela-aviso: var(--color-warning-500);
 
-  --tela-radio-s: 10px;
-  --tela-radio-m: 18px;
-  --tela-radio-l: 28px;
-  --tela-radio-burbuja: 999px;
+  --tela-radio-s: var(--radius-control);
+  --tela-radio-m: var(--radius-card);
+  --tela-radio-l: var(--radius-panel);
+  --tela-radio-burbuja: var(--radius-pill);
 
   /* Sombras por capas, teñidas del navy de marca (no gris neutro). */
-  --tela-sombra-1:
-    0 1px 2px color-mix(in oklab, var(--color-unitam-navy) 10%, transparent),
-    0 2px 6px color-mix(in oklab, var(--color-unitam-navy) 6%, transparent);
-  --tela-sombra-2:
-    0 2px 4px color-mix(in oklab, var(--color-unitam-navy) 8%, transparent),
-    0 10px 24px color-mix(in oklab, var(--color-unitam-navy) 10%, transparent),
-    0 24px 48px -12px color-mix(in oklab, var(--color-unitam-navy) 14%, transparent);
-  --tela-sombra-3:
-    0 4px 8px color-mix(in oklab, var(--color-unitam-navy) 10%, transparent),
-    0 18px 36px color-mix(in oklab, var(--color-unitam-navy) 14%, transparent),
-    0 40px 80px -20px color-mix(in oklab, var(--color-unitam-navy) 22%, transparent);
+  --tela-sombra-1: var(--elevation-1);
+  --tela-sombra-2: var(--elevation-2);
+  --tela-sombra-3: var(--elevation-3);
 
   --tela-letra-pregunta: var(--font-family-display);
-  --tela-letra-trabajo: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --tela-letra-trabajo: var(--font-family-base);
   --tela-ease: var(--ease-out-expo);
-  --tela-escena-ms: 620ms;
+  --tela-escena-ms: var(--duration-scene);
 }
 
 /* ---- Superficie ---- */

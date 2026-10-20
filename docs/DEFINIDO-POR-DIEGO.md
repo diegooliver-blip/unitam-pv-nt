@@ -1330,3 +1330,19 @@ paso. Ningún dato que viaja al NT se pierde.
 - **(octava vuelta) La miniatura del logotipo abraza al logo**: 60 px de alto y el ancho del propio
   logo (máx. 150), sin aire de sobra. Al tocarla, una ficha compacta (420 px, imagen de 200 px
   ajustada entera) con estado, clave, hilos y medida.
+
+## 2026-10-20 · Upgrade estético (sólo piel, punto de regreso `pre-upgrade-estetico`)
+
+Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro decisiones:
+- **D1 · Los montos siguen sin animarse** (regla de DESIGN.md): al cambiar, la cifra sólo se
+  resalta un instante; los dígitos no ruedan.
+- **D2 · Clima por paso, sutil**: el paso del flujo tiñe apenas la tela y la puntada, siempre con
+  navy/azure de marca; ningún color nuevo.
+- **D3 · La letra de trabajo es Geist en `tokens.css`** (`--font-family-base`); Montserrat nunca se
+  cargó y queda sólo como alias.
+- **D4 · Avisos y éxito con los tokens de estado** (`--color-warning-500`, `--color-success-500`,
+  `--color-estimado-*`), no con la paleta cruda de Tailwind.
+- **Una sola rampa de marca**: las variables de `src/styles.css` (`--primary`, `--azure`, `--ring`,
+  `--brand-*`, `--muted-*`…) son mezclas de los tokens; `--azure`/`--ring` son el azure real
+  `#1979c3`. Escala única de duraciones (100/140/240/420/700/620 escena/2400 celebración),
+  elevación `--elevation-1/2/3` y radios `--radius-control/card/panel/pill` en `tokens.css`.

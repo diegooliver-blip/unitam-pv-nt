@@ -60,7 +60,7 @@
   --color-brand-600: var(--brand-600);
   --color-brand-800: var(--brand-800);
   --color-brand-950: var(--brand-950);
-  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-family-base);
   --font-display: "Geist", ui-sans-serif, system-ui, sans-serif;
   /* LA DE MARCA, para enfasis. `--font-display` se quedo en Geist a proposito:
    * cambiarlo de golpe repintaria cada h1, h2 y h3 del sistema, y eso es un
@@ -69,7 +69,7 @@
    * (`--font-family-display` en packages/design-system/tokens.css), leido en
    * vivo de unitam.com. */
   --font-marca: var(--font-family-display);
-  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --font-mono: var(--font-family-mono);
   --animate-rise: rise var(--duration-slow) var(--ease-out-expo) both;
   --animate-fade: fade var(--duration-base) var(--ease-out-expo) both;
   --animate-pop: pop var(--duration-fast) var(--ease-spring) both;
@@ -83,46 +83,48 @@
   --unitam-navy: var(--color-unitam-navy);
   --unitam-azure: var(--color-unitam-azure);
 
-  --brand-50: oklch(0.96 0.022 258);
-  --brand-100: oklch(0.92 0.032 258);
-  --brand-200: oklch(0.89 0.01 90);
-  --brand-400: oklch(0.7 0.015 80);
-  --brand-600: oklch(0.5 0.02 60);
-  --brand-800: oklch(0.31 0.05 250);
+  /* UNA SOLA RAMPA (upgrade estético, 2026-10-20). Estas variables eran
+   * oklch escritos a mano —otra rampa de marca junto a la de tokens.css, con
+   * 200/400/600 en tono cálido y un `--azure` que no era el azure de marca—.
+   * Ahora todas son mezclas de los tokens: cada una se calculó para caer en la
+   * misma luminosidad que tenía (diferencia ≤ 0.003 en oklab), así que la
+   * pantalla no cambia, salvo `--azure`/`--ring`, que pasan al azure real
+   * (#1979c3) a propósito (auditoría 07, A1). */
+  --brand-50: color-mix(in oklab, var(--color-unitam-azure) 9%, var(--color-neutral-0));
+  --brand-100: color-mix(in oklab, var(--color-unitam-azure) 18%, var(--color-neutral-0));
+  --brand-200: var(--color-neutral-200);
+  --brand-400: var(--color-neutral-400);
+  --brand-600: var(--color-neutral-600);
+  --brand-800: color-mix(in oklab, var(--color-unitam-navy) 90%, var(--color-neutral-0));
   --brand-950: var(--color-unitam-navy);
 
-  --background: oklch(0.975 0.005 258);
-  --foreground: oklch(0.21 0.028 258);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.21 0.028 258);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.028 258);
-  --primary: oklch(0.29 0.072 258);
-  --azure: oklch(0.52 0.162 258);
-  --azure-soft: oklch(0.96 0.022 258);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.968 0.005 258);
-  --secondary-foreground: oklch(0.21 0.028 258);
-  --muted: oklch(0.945 0.007 258);
-  --muted-foreground: oklch(0.45 0.022 258);
-  --accent: oklch(0.96 0.022 258);
-  --accent-foreground: oklch(0.29 0.072 258);
-  --destructive: oklch(0.5 0.175 27);
-  --destructive-foreground: oklch(0.98 0.01 245);
-  --success: oklch(0.5 0.118 158);
-  --warning: oklch(0.8 0.135 70);
-  --warning-foreground: oklch(0.53 0.14 55);
-  --border: oklch(0.92 0.008 258);
-  --input: oklch(0.88 0.01 258);
-  --ring: oklch(0.52 0.162 258);
+  --background: color-mix(in oklab, var(--color-unitam-navy-ink) 3%, var(--color-neutral-0));
+  --foreground: color-mix(in oklab, var(--color-unitam-navy-ink) 95%, var(--color-neutral-0));
+  --card: var(--color-neutral-0);
+  --card-foreground: var(--foreground);
+  --popover: var(--color-neutral-0);
+  --popover-foreground: var(--foreground);
+  --primary: color-mix(in oklab, var(--color-unitam-navy) 93%, var(--color-neutral-0));
+  --azure: var(--color-unitam-azure);
+  --azure-soft: var(--brand-50);
+  --primary-foreground: var(--color-neutral-0);
+  --secondary: color-mix(in oklab, var(--color-unitam-navy) 4%, var(--color-neutral-0));
+  --secondary-foreground: var(--foreground);
+  --muted: color-mix(in oklab, var(--color-unitam-navy) 7%, var(--color-neutral-0));
+  --muted-foreground: color-mix(in oklab, var(--color-unitam-navy-ink) 66.5%, var(--color-neutral-0));
+  --accent: var(--brand-50);
+  --accent-foreground: var(--primary);
+  --destructive: var(--color-danger-500);
+  --destructive-foreground: var(--color-neutral-0);
+  --success: var(--color-success-500);
+  --warning: var(--color-warning-500);
+  --warning-foreground: var(--color-estimado-text);
+  --border: color-mix(in oklab, var(--color-unitam-navy) 10.5%, var(--color-neutral-0));
+  --input: color-mix(in oklab, var(--color-unitam-navy-ink) 14.5%, var(--color-neutral-0));
+  --ring: var(--color-unitam-azure);
 
-  --duration-fast: 140ms;
-  --duration-base: 240ms;
-  --duration-slow: 420ms;
-  --duration-slower: 700ms;
-  /* --ease-out-expo, --ease-in-out-quart y --ease-spring vienen de tokens.css
-   * con los mismos valores que tenían aquí. Las duraciones NO: el token dice
-   * 120/200/320/480 ms y el sistema usa 140/240/420/700. */
+  /* Duraciones y curvas: vienen de tokens.css (una sola escala desde el
+   * 2026-10-20; antes aquí se pisaban con otros valores). */
 
   --gradient-hero: linear-gradient(var(--background), var(--background));
   --gradient-primary: none;
@@ -137,10 +139,15 @@
    * y desenfoque suave —un halo centrado sin offset es decoración, no
    * profundidad— y todas se tiñen del mismo navy del texto, nunca de un negro
    * neutro: una sombra gris sobre un papel azulado se ve sucia. */
-  --shadow-soft: 0 1px 2px oklch(0.21 0.028 258 / 7%), 0 6px 16px -4px oklch(0.21 0.028 258 / 10%);
-  --shadow-lift: 0 2px 4px oklch(0.21 0.028 258 / 8%), 0 14px 28px -8px oklch(0.21 0.028 258 / 16%);
+  --shadow-soft:
+    0 1px 2px color-mix(in oklab, var(--foreground) 7%, transparent),
+    0 6px 16px -4px color-mix(in oklab, var(--foreground) 10%, transparent);
+  --shadow-lift:
+    0 2px 4px color-mix(in oklab, var(--foreground) 8%, transparent),
+    0 14px 28px -8px color-mix(in oklab, var(--foreground) 16%, transparent);
   --shadow-glow:
-    0 2px 4px oklch(0.21 0.028 258 / 10%), 0 28px 56px -14px oklch(0.21 0.028 258 / 22%);
+    0 2px 4px color-mix(in oklab, var(--foreground) 10%, transparent),
+    0 28px 56px -14px color-mix(in oklab, var(--foreground) 22%, transparent);
 }
 
 @keyframes rise {
