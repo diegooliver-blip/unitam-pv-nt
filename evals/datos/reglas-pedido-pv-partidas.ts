@@ -23,7 +23,9 @@ import { levantarCon } from "@/server/pedidos/servicio";
 
 /* PARTIDAS DE `Usp_InsPedidoPv` (pvpedmod + pvPedKitLog + pvpeddigit), armadas
  * desde lo que guardó el servidor por el mismo camino que reglas-erp-pedido-nt:
- * BAISTCBA6830U en tallas 40 (16), 44 (3) y 46 (10), un logo en 0803ÑB. */
+ * BAISTCBA6830U en tallas 40 (16), 44 (3) y 46 (10), un logo en 0803Y1 (arriba de la bolsa izquierda; PT_BATA en
+ * pvuPosicionPrenda). Hasta el 2026-10-20 decía 0803ÑB, que es de CHAMARRA:
+ * el mismo error de PB 10572 que ahora se frena (`claveDeOtraPrenda`). */
 
 let fallas = 0;
 function comprobar(que: string, ok: boolean, detalle = "") {
@@ -33,7 +35,7 @@ function comprobar(que: string, ok: boolean, detalle = "") {
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 const MODELO = "BAISTCBA6830U";
-const POS = "0803ÑB";
+const POS = "0803Y1";
 const OPCIONES: Opciones = {
   surtirParcial: true,
   prendasDanadas: false,
@@ -182,8 +184,8 @@ async function registroDe(arteNuevo: boolean) {
 console.log("\n— Posición: el patrón acepta Ñ —");
 const partes = POSICION.exec(POS);
 comprobar(
-  "0803ÑB → linea 08, sublinea 03, posición ÑB",
-  !!partes && partes[1] === "08" && partes[2] === "03" && partes[3] === "ÑB",
+  "0803Y1 → linea 08, sublinea 03, posición Y1",
+  !!partes && partes[1] === "08" && partes[2] === "03" && partes[3] === "Y1",
 );
 comprobar("0803PI sigue partiendo", POSICION.exec("0803PI")?.[3] === "PI");
 
@@ -295,7 +297,7 @@ comprobar(
   JSON.stringify(pvPedKitLog.map((kk) => [kk.num_part, kk.cantidad])),
 );
 const k = pvPedKitLog[0]!;
-comprobar("ÑB / 08 / 03", k.cve_posic === "ÑB" && k.cve_linea === "08" && k.cve_sublinea === "03");
+comprobar("Y1 / 08 / 03", k.cve_posic === "Y1" && k.cve_linea === "08" && k.cve_sublinea === "03");
 comprobar(
   "cve_logotipo = LG00xx del tamaño",
   /^LG\d{3}[A-Z]$/.test(k.cve_logotipo ?? ""),

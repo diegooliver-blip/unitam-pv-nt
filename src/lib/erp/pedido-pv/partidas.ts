@@ -128,6 +128,43 @@ export const PARTIDA_DIGIT = { clave: "DIGITALIZACIO", talla: "N", sku: "DIGITAL
  *  así que se busca en el catálogo REAL de ESA prenda (matriz-posiciones.json,
  *  por genérico) y, si queda más de una, la de la técnica (bordado = fuera de
  *  05/09, impreso = 05, vinil = 09). Sin candidato o con empate: null + motivo. */
+/** UNA CLAVE COMPLETA DE OTRA PRENDA NO VIAJA (Diego, 2026-10-20: «las
+ *  posiciones que se mandan hacia el NT no son las correctas»).
+ *
+ *  Evidencia: PB 10572 (14-oct) llevó a pvPedKitLog las claves de CAMISA
+ *  (`08012C`, `08017F`, `0803O2`, `0803Q9`) en una bata, una playera, una
+ *  gorra, un overol y una filipina; PB 10559/10566, las de la POLO (`080195`,
+ *  `0803A0`, `0803B5`) en camisas y blusas. Las copiaba «Aplicar logotipo a
+ *  todas las familias» antes de 77f8cd8, y nada en la cadena revisaba que la
+ *  clave de 6 existiera para ESE modelo: `Usp_InsPedidoPv` la inserta tal cual
+ *  (docs/erp/Usp_InsPedidoPv.vivo.sql:238,248-250). El NT sólo ofrece las de la
+ *  clase y el tipo de la prenda (`Spu_RegionesPrendaPosic_Sel`, `pt.Id_Clase =
+ *  @pClase AND pt.Id_TipoPrenda = @pIdTipoPrenda`).
+ *
+ *  Sólo se frena lo PROBADO: la copia local del catálogo (matriz-posiciones,
+ *  por genérico) conoce esta prenda, la clave no está en su catálogo y sí es
+ *  de otras. Si la copia no conoce la prenda, no se juzga aquí (el bridge la
+ *  revisa contra el ERP vivo antes de escribir). */
+export function claveDeOtraPrenda(
+  completa: string,
+  modelo: string,
+): { motivo: string; tipo: TipoDePendiente } | null {
+  const gen = genericoDeSku(modelo);
+  const deEsta = POSICIONES.filter((x) => x.genericos.includes(gen));
+  if (deEsta.length === 0) return null;
+  const esta = (x: PosicionDelCatalogo) => clavePosicion(x) === completa;
+  if (deEsta.some((x) => esta(x) && x.estatus !== 2)) return null;
+  const deOtra = POSICIONES.find((x) => esta(x) && !x.genericos.includes(gen));
+  if (!deOtra) return null;
+  const que = deOtra
+    ? ` (${deOtra.descripcion.replace(/\s+/g, " ").trim().toLowerCase()}, de otra prenda)`
+    : "";
+  return {
+    motivo: `La posición ${completa}${que} no está dada de alta en el ERP para ${modelo}: vuelve a elegirla en el estudio de bordado`,
+    tipo: "captura",
+  };
+}
+
 export function posicionCompletaDe(
   posicion: string,
   modelo: string,
@@ -137,7 +174,11 @@ export function posicionCompletaDe(
   | { motivo: string; tipo?: TipoDePendiente } {
   const p = posicion.trim().toUpperCase();
   const larga = POSICION.exec(p);
-  if (larga) return { linea: larga[1]!, sublinea: larga[2]!, clave: larga[3]! };
+  if (larga) {
+    const fuera = claveDeOtraPrenda(p, modelo);
+    if (fuera) return fuera;
+    return { linea: larga[1]!, sublinea: larga[2]!, clave: larga[3]! };
+  }
   if (!/^[A-Z0-9Ñ]{2}$/u.test(p))
     return { motivo: `la posición «${posicion}» no es una clave del ERP (lin+sublin+posc)` };
   const gen = genericoDeSku(modelo);

@@ -182,7 +182,7 @@ comprobar(
 );
 comprobar(
   "la solicitud lleva el que sí tiene posición",
-  bordadosSolicitados(marcado).includes("0803ÑB"),
+  bordadosSolicitados(marcado).includes("0803Y1"),
 );
 comprobar(
   "costo de bordado = sin el estacionado",

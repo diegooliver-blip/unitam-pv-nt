@@ -24,7 +24,7 @@ import { levantarCon } from "@/server/pedidos/servicio";
  * esperados y sumas. Fixture de reglas-pedido-pv-partidas:
  * PARTIDAS DE `Usp_InsPedidoPv` (pvpedmod + pvPedKitLog + pvpeddigit), armadas
  * desde lo que guardó el servidor por el mismo camino que reglas-erp-pedido-nt:
- * BAISTCBA6830U en tallas 40 (16), 44 (3) y 46 (10), un logo en 0803ÑB. */
+ * BAISTCBA6830U en tallas 40 (16), 44 (3) y 46 (10), un logo en 0803Y1 (posición de bata; antes 0803ÑB, de chamarra). */
 
 let fallas = 0;
 function comprobar(que: string, ok: boolean, detalle = "") {
@@ -33,7 +33,7 @@ function comprobar(que: string, ok: boolean, detalle = "") {
 }
 
 const MODELO = "BAISTCBA6830U";
-const POS = "0803ÑB";
+const POS = "0803Y1";
 const OPCIONES: Opciones = {
   surtirParcial: true,
   prendasDanadas: false,

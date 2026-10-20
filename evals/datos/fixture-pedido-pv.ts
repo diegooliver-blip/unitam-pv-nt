@@ -19,14 +19,16 @@ import { levantarCon } from "@/server/pedidos/servicio";
  * esperados y sumas. Fixture de reglas-pedido-pv-partidas:
  * PARTIDAS DE `Usp_InsPedidoPv` (pvpedmod + pvPedKitLog + pvpeddigit), armadas
  * desde lo que guardó el servidor por el mismo camino que reglas-erp-pedido-nt:
- * BAISTCBA6830U en tallas 40 (16), 44 (3) y 46 (10), un logo en 0803ÑB. */
+ * BAISTCBA6830U en tallas 40 (16), 44 (3) y 46 (10), un logo en 0803Y1 (arriba de la bolsa izquierda; PT_BATA en
+ * pvuPosicionPrenda). Hasta el 2026-10-20 decía 0803ÑB, que es de CHAMARRA:
+ * el mismo error de PB 10572 que ahora se frena (`claveDeOtraPrenda`). */
 
 function comprobar(que: string, ok: boolean, detalle = "") {
   if (!ok) throw new Error(`fixture: ${que} ${detalle}`);
 }
 
 export const MODELO = "BAISTCBA6830U";
-const POS = "0803ÑB";
+const POS = "0803Y1";
 const OPCIONES: Opciones = {
   surtirParcial: true,
   prendasDanadas: false,

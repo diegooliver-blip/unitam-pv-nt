@@ -150,7 +150,7 @@ export type RespuestaPedidoPv =
   | {
       ok: false;
       error: {
-        tipo: "validacion" | "sucursal" | "montos" | "sql" | "imagen";
+        tipo: "validacion" | "sucursal" | "montos" | "posiciones" | "sql" | "imagen";
         mensaje: string;
         detalles?: string[];
       };
@@ -263,11 +263,35 @@ export function diferenciasDeMontos(
   return out;
 }
 
+/* ── Posiciones (Diego, 2026-10-20) ────────────────────────────────────────
+ * «Las posiciones que se mandan hacia el NT no son las correctas.» PB 10572
+ * llevó claves de camisa a una bata, una gorra y un overol: `Usp_InsPedidoPv`
+ * inserta lo que llega. El NT sólo ofrece las de la clase de la prenda
+ * (`Spu_RegionesPrendaPosic_Sel`: `pt.Id_Clase = @pClase`); aquí se revisa lo
+ * mismo contra el ERP vivo antes de escribir. */
+export type PosicionDeBordado = { modelo: string; linea: string; sublinea: string; posic: string };
+export function posicionesDelPedido(j: JsonPedidoPv): PosicionDeBordado[] {
+  const m = new Map<string, PosicionDeBordado>();
+  for (const k of j.Pedlogos) {
+    const x = {
+      modelo: k.clave.trim().toUpperCase(),
+      linea: k.cve_linea.trim(),
+      sublinea: k.cve_sublinea.trim(),
+      posic: k.cve_posic.trim().toUpperCase(),
+    };
+    m.set(`${x.modelo}|${x.linea}${x.sublinea}${x.posic}`, x);
+  }
+  return [...m.values()];
+}
+
 /* ── Acceso al ERP (inyectable para probar sin base) ────────────────────── */
 
 export type ResultadoSp = { serie: string; folio: number; mapa: Map<string, string> };
 export interface AccesoPedidoPv {
   precios(items: { articulo: string; lista: string }[]): Promise<Map<string, number>>;
+  /** Las posiciones de bordado que el ERP NO tiene para la clase de su prenda
+   *  (vacío = todas valen). Opcional para los accesos de prueba. */
+  posicionesInvalidas?(items: PosicionDeBordado[]): Promise<string[]>;
   ejecutar(json: string): Promise<ResultadoSp>;
 }
 
@@ -307,6 +331,35 @@ export class AccesoPedidoPvSql implements AccesoPedidoPv {
     );
     for (const f of r.recordset) m.set(llavePrecio(f.i, f.l), Number(f.p));
     return m;
+  }
+
+  /** Cada (modelo, posición) contra pvuPosicionPrenda de la clase del modelo
+   *  en IV00101. Un modelo sin clase en IV00101 no se juzga (no hay con qué). */
+  async posicionesInvalidas(items: PosicionDeBordado[]): Promise<string[]> {
+    if (!items.length) return [];
+    const req = (await this.conectar()).request();
+    const filas = items
+      .map((x, i) => {
+        req.input(`m${i}`, sql.VarChar(15), x.modelo);
+        req.input(`l${i}`, sql.VarChar(2), x.linea);
+        req.input(`s${i}`, sql.VarChar(2), x.sublinea);
+        req.input(`p${i}`, sql.VarChar(2), x.posic);
+        return `SELECT @m${i} AS modelo, @l${i} AS l, @s${i} AS s, @p${i} AS p`;
+      })
+      .join(" UNION ALL ");
+    const r = await req.query<{ modelo: string; pos: string; clase: string | null; vale: number }>(
+      `WITH x AS (${filas})
+       SELECT x.modelo, x.l + x.s + x.p AS pos, c.clase,
+              CASE WHEN EXISTS (SELECT 1 FROM pvuPosicionPrenda pp WITH (NOLOCK)
+                                 WHERE pp.Lin = x.l AND pp.SubLin = x.s AND pp.ClavePosic = x.p
+                                   AND pp.Id_Clase = c.clase) THEN 1 ELSE 0 END AS vale
+         FROM x
+         OUTER APPLY (SELECT TOP 1 RTRIM(i.ITMCLSCD) AS clase FROM UNITA..IV00101 i WITH (NOLOCK)
+                       WHERE RTRIM(i.ITEMNMBR) LIKE RTRIM(x.modelo) + '%') c`,
+    );
+    return r.recordset
+      .filter((f) => f.clase && !f.vale)
+      .map((f) => `${f.modelo}: la posición ${f.pos} no existe para su clase ${f.clase} en el ERP`);
   }
 
   async ejecutar(json: string): Promise<ResultadoSp> {
@@ -394,6 +447,17 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
         "Los montos del pedido no cuadran con las listas de precios del ERP; no se mandó nada.",
         dif,
       );
+
+    if (op.acceso.posicionesInvalidas) {
+      const malas = await op.acceso.posicionesInvalidas(posicionesDelPedido(j));
+      if (malas.length)
+        return falla(
+          422,
+          "posiciones",
+          "Hay bordados en posiciones que el ERP no tiene para esa prenda; no se mandó nada.",
+          malas,
+        );
+    }
 
     const refs = new Set(j.logotipos.map((l) => l.ref_logo));
     const conImagen = new Set(c.imagenes.map((i) => i.ref_logo).filter((r) => refs.has(r)));
