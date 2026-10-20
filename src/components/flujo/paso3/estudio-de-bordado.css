@@ -288,75 +288,6 @@
   animation: estudio-latido 2.4s ease-in-out infinite;
 }
 
-/* LOGOTIPO → POSICIÓN → TAMAÑO: el indicador flotante del escenario. Sólo en
- * pantalla ancha; en el iPad el escenario no tiene orilla libre y el menú ya
- * dice lo mismo. */
-.estudio-hud {
-  display: none;
-}
-@media (min-width: 1200px) {
-  /* En ancho, el escenario tiene tres columnas: vistas · prenda · el
-   * indicador. La prenda deja de ir al centro para que el indicador tenga su
-   * propio lugar y nunca la tape. */
-  .estudio-hud {
-    grid-column: 3;
-    grid-row: 1;
-    align-self: center;
-    justify-self: center;
-    z-index: 4;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    max-width: calc(100% - 12px);
-    padding: 10px 16px 10px 10px;
-    border-radius: var(--radius-card);
-    background: color-mix(in oklab, var(--tela-tinta) 55%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-neutral-0) 14%, transparent);
-    color: var(--color-neutral-0);
-    animation: estudio-hud var(--duration-slow) var(--ease-out-expo) both;
-  }
-}
-.estudio-hud__logo {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  padding: 4px;
-  border-radius: var(--radius-control);
-  background: var(--color-neutral-0);
-  color: var(--tela-navy);
-}
-.estudio-hud__texto {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.estudio-hud__nombre {
-  overflow: hidden;
-  font: 600 0.95rem/1.2 var(--tela-letra-trabajo);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.estudio-hud__ruta {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font: 600 0.8rem/1.2 var(--tela-letra-trabajo);
-  color: color-mix(in oklab, var(--tela-azure) 45%, var(--color-neutral-0));
-}
-.estudio-hud__medida {
-  font: 700 1.25rem/1.1 var(--tela-letra-trabajo);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
-}
-@keyframes estudio-hud {
-  from {
-    opacity: 0;
-    transform: translate3d(0, -10px, 0) scale(0.96);
-  }
-}
-
 /* La lupa y «ver de cerca» flotan claros sobre la prenda. */
 .estudio-editor[data-estudio="si"] [data-testid="prenda-activa"] button[aria-label="Ver de cerca"] {
   box-shadow: var(--elevation-2);
@@ -565,7 +496,6 @@
   .estudio-editor[data-estudio="si"] .logo-mini[data-sin-posicion="si"],
   .estudio-editor[data-estudio="si"] .prenda-libre__punto,
   .estudio-pestanas,
-  .estudio-hud,
   .estudio-editor[data-estudio="si"] [data-testid="paso-2"],
   .estudio-editor[data-estudio="si"][data-subpaso] > .estudio-entrevista > [data-testid="paso-4"] {
     animation: none;
@@ -739,53 +669,6 @@
   }
 }
 
-/* ── LA PRENDA ES EL MAPA: «×» para quitar y «+» para agregar ──────────── */
-.prenda-quitar {
-  --a-la-esquina: translate(calc(max(var(--arte, 44px), 44px) / 2 - 50% + 20px), calc(-50% - 30px));
-  position: absolute;
-  z-index: 3;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  transform: var(--a-la-esquina) scale(0.6);
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    opacity var(--duration-base) var(--ease-out-expo),
-    transform var(--duration-base) var(--ease-out-expo);
-}
-.prenda-quitar::before {
-  content: "";
-  position: absolute;
-  inset: 11px;
-  border-radius: var(--radius-pill);
-  background: var(--color-danger-500);
-  box-shadow:
-    0 0 0 2px var(--color-neutral-0),
-    var(--elevation-2);
-}
-.prenda-quitar > svg {
-  position: relative;
-  color: var(--color-neutral-0);
-}
-.prenda-marca:hover + .prenda-quitar,
-.prenda-marca:focus-visible + .prenda-quitar,
-.prenda-marca[data-enfocada] + .prenda-quitar,
-.prenda-quitar:hover,
-.prenda-quitar:focus-visible {
-  opacity: 1;
-  pointer-events: auto;
-  transform: var(--a-la-esquina) scale(1);
-}
-.prenda-quitar:active {
-  transform: var(--a-la-esquina) scale(0.88);
-}
-.prenda-quitar:focus-visible {
-  outline: 3px solid var(--tela-azure);
-  outline-offset: -4px;
-  border-radius: var(--radius-pill);
-}
 /* El bordado bajo el dedo se levanta un poco: «este es el que tocas». */
 .estudio-editor[data-estudio="si"] .prenda-marca:not([data-vacia]):not([data-giro]) {
   transition: transform var(--duration-base) var(--ease-out-expo);
@@ -909,7 +792,6 @@
   .estudio-editor[data-estudio="si"] .prenda-libre:hover .prenda-libre__suma {
     animation: none;
   }
-  .prenda-quitar,
   .prenda-libre__mas,
   .estudio-editor[data-estudio="si"] .prenda-libre::before,
   .estudio-editor[data-estudio="si"] .prenda-marca:not([data-vacia]) {
@@ -920,11 +802,273 @@
 /* La lupa ×2.5 se aparta mientras el cursor está sobre algo que se toca (un
  * punto libre, un bordado o su «×»): si no, tapaba el «+ Agregar aquí». */
 .estudio-editor[data-estudio="si"]
-  [data-testid="prenda-activa"]:has(.prenda-libre:hover, .prenda-marca:hover, .prenda-quitar:hover)
+  [data-testid="prenda-activa"]:has(.prenda-libre:hover, .prenda-marca:hover)
   .lupa-sigue__circulo {
   opacity: 0;
 }
 /* El bordado no crece al pasar: la «×» queda limpia en su esquina. */
 .estudio-editor[data-estudio="si"] .prenda-marca:not([data-vacia]):not([data-giro]):hover {
   transform: translate(-50%, -50%);
+}
+
+/* ── TODO SIN SALIR DEL ESTUDIO (Diego, 2026-10-20) ───────────────────── */
+
+/* El mini menú del clic derecho sobre un bordado. */
+.estudio-ctx-velo {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+}
+.estudio-ctx {
+  position: fixed;
+  z-index: 81;
+  display: grid;
+  min-width: 232px;
+  padding: 6px;
+  border: 1px solid var(--tela-borde);
+  border-radius: var(--radius-card);
+  background: var(--tela-fondo);
+  box-shadow: var(--elevation-3);
+  font-family: var(--tela-letra-trabajo);
+  transform-origin: 0 0;
+  animation: estudio-ctx var(--duration-base) var(--ease-out-expo) both;
+}
+.estudio-ctx__titulo {
+  display: grid;
+  margin: 0;
+  padding: 6px 10px 8px;
+  border-bottom: 1px solid var(--tela-borde);
+  margin-bottom: 4px;
+  font: 600 0.875rem/1.2 var(--tela-letra-trabajo);
+  color: var(--tela-tinta);
+}
+.estudio-ctx__titulo > small {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--tela-texto-2);
+}
+.estudio-ctx > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--tela-tinta);
+  font: 500 0.875rem/1 var(--tela-letra-trabajo);
+  text-align: left;
+  cursor: pointer;
+}
+.estudio-ctx > button:hover,
+.estudio-ctx > button:focus-visible {
+  background: var(--tela-navy-suave);
+  outline: none;
+}
+.estudio-ctx > button > svg {
+  color: var(--tela-azure);
+}
+.estudio-ctx > .estudio-ctx__quitar {
+  margin-top: 4px;
+  color: var(--color-danger-500);
+}
+.estudio-ctx > .estudio-ctx__quitar > svg {
+  color: var(--color-danger-500);
+}
+@keyframes estudio-ctx {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+/* Las ventanas (cambiar posición y la del archivo). */
+.estudio-ventana-velo {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: color-mix(in oklab, var(--tela-tinta) 42%, transparent);
+  animation: estudio-velo var(--duration-base) var(--ease-out-expo) both;
+}
+.estudio-ventana {
+  position: fixed;
+  z-index: 71;
+  left: 50%;
+  top: 50%;
+  width: min(420px, calc(100vw - 32px));
+  max-height: min(560px, calc(100dvh - 48px));
+  overflow-y: auto;
+  padding: 16px;
+  border-radius: var(--radius-panel);
+  background: var(--tela-fondo);
+  box-shadow: var(--elevation-3);
+  transform: translate(-50%, -50%);
+  animation: estudio-ventana var(--duration-slow) var(--ease-out-expo) both;
+}
+.estudio-ventana__cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.estudio-ventana__cabeza > h3 {
+  margin: 0;
+  font: 600 1.25rem/1.2 var(--tela-letra-pregunta);
+  color: var(--tela-tinta);
+}
+.estudio-ventana__cerrar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--tela-borde);
+  border-radius: var(--radius-pill);
+  background: var(--tela-fondo);
+  color: var(--tela-tinta);
+  cursor: pointer;
+}
+.estudio-ventana__lista {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.estudio-ventana__lista button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--tela-borde);
+  border-radius: var(--radius-control);
+  background: var(--tela-fondo);
+  color: var(--tela-tinta);
+  font: 500 0.875rem/1.2 var(--tela-letra-trabajo);
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--duration-base) var(--ease-out-expo);
+}
+.estudio-ventana__lista button:hover {
+  border-color: var(--tela-azure);
+}
+.estudio-ventana__lista button:active {
+  transform: scale(0.97);
+}
+.estudio-ventana__lista svg {
+  color: var(--tela-azure);
+}
+@keyframes estudio-velo {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes estudio-ventana {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -46%) scale(0.97);
+  }
+}
+
+/* «Reemplazar archivo»: el 4.1 de siempre, presentado como ventana sobre el
+ * estudio. El escenario y el menú quedan detrás, bajo el velo. */
+.estudio-editor[data-ventana="si"]::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: color-mix(in oklab, var(--tela-tinta) 42%, transparent);
+}
+.estudio-editor[data-ventana="si"][data-subpaso] > .estudio-entrevista > [data-testid="paso-3"] {
+  position: fixed;
+  z-index: 71;
+  left: 50%;
+  top: calc(6vh + 64px);
+  bottom: 4vh;
+  width: min(1100px, calc(100vw - 48px));
+  max-height: none;
+  overflow-y: auto;
+  padding: 20px 24px;
+  border-radius: var(--radius-panel);
+  background: var(--tela-fondo);
+  box-shadow: var(--elevation-3);
+  transform: translateX(-50%);
+}
+.estudio-editor[data-ventana="si"][data-subpaso]
+  > .estudio-entrevista
+  > :not([data-testid="paso-3"]):not(.estudio-subpasos):not(.estudio-pestanas) {
+  display: none;
+}
+.estudio-ventana-logo__barra {
+  position: fixed;
+  z-index: 72;
+  left: 50%;
+  top: 6vh;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: min(1100px, calc(100vw - 48px));
+  min-height: 56px;
+  padding: 0 8px 0 24px;
+  border-radius: var(--radius-pill);
+  background: var(--tela-navy);
+  color: var(--color-neutral-0);
+  font: 600 1rem/1.2 var(--tela-letra-trabajo);
+  box-shadow: var(--elevation-3);
+  transform: translateX(-50%);
+}
+
+/* Secciones plegables del menú del tamaño (Posición y Técnica). */
+.menu-tam__plegable > summary {
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--radius-control);
+}
+.menu-tam__plegable > summary::-webkit-details-marker {
+  display: none;
+}
+.menu-tam__plegable > summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-left: 8px;
+  border-right: 1.5px solid var(--tela-texto-2);
+  border-bottom: 1.5px solid var(--tela-texto-2);
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform var(--duration-base) var(--ease-out-expo);
+}
+.menu-tam__plegable[open] > summary::after {
+  transform: rotate(225deg) translateY(-2px);
+}
+.menu-tam__plegable > summary:focus-visible {
+  outline: 3px solid var(--tela-azure);
+  outline-offset: 2px;
+}
+.menu-tam__plegable[open] > :not(summary) {
+  margin-top: 6px;
+  animation: estudio-plegable var(--duration-base) var(--ease-out-expo) both;
+}
+@keyframes estudio-plegable {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .estudio-ctx,
+  .estudio-ventana,
+  .estudio-ventana-velo,
+  .menu-tam__plegable[open] > :not(summary) {
+    animation: none;
+  }
+  .menu-tam__plegable > summary::after,
+  .estudio-ventana__lista button {
+    transition: none;
+  }
 }

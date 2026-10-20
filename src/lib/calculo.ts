@@ -110,6 +110,14 @@ export type ArteAjustado = {
    *  (`ficha-del-pedido.ts`). Entra a la huella del bordado
    *  (`evidencia-preview.ts`): cambiarlo después de generar tira la firma. */
   imagenAlNt?: "dejamos" | "bordar";
+  /** EL FONDO DEL LOGOTIPO QUE CONTINÚA (Diego, 2026-10-20). El resultado del
+   *  4.1 entrega UNA imagen, siempre sin fondo, y quien atiende decide:
+   *  transparente (sin fondo), claro (blanco) u oscuro (navy de la marca). El
+   *  elegido ES el arte del pedido (`logoNombre`): de ahí lo toman la prenda,
+   *  el PDF y el alta al NT (`arteAlNtDe`). `fondoBase` guarda el PNG sin
+   *  fondo para volver a «transparente» sin correr la foto otra vez. */
+  fondoFinal?: "transparente" | "claro" | "oscuro";
+  fondoBase?: string;
   /** LA TELA DE MUESTRA DEL ALTA (Diego, 2026-10-08): el par exacto que el NT
    *  valida, pvuTipoTela.Cve_tela + art (AccionesLogotipos.cs:1755-1775), que
    *  ELIGIÓ o CONFIRMÓ quien atiende en el paso del logo. Ausente = pendiente.

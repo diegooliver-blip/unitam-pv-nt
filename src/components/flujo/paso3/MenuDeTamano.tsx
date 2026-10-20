@@ -407,13 +407,17 @@ export function MenuDeTamano({
       <div className="menu-tam__inspector" aria-label={`Ajustes de ${fila.logotipo}`}>
         {/* POSICIÓN (Diego, 2026-10-15 noche): se conserva cambiarla y
          * ajustarla; las acciones del arte van en una sola fila compacta. */}
-        <div className="menu-tam__cabeza" data-testid="posicion-del-inspector">
-          <span className="menu-tam__etiqueta">Posición</span>
-          <span className="menu-tam__medida">
-            {fila.logotipo} · {pos?.nombre ?? fila.clave}
-          </span>
-        </div>
-        {accionesDelInspector}
+        {/* PLEGADA POR OMISIÓN (Diego, 2026-10-20: «para ahorrar espacio»): la
+         * cabeza dice qué logotipo y dónde; las acciones se despliegan. */}
+        <details className="menu-tam__plegable" data-testid="plegable-posicion">
+          <summary className="menu-tam__cabeza" data-testid="posicion-del-inspector">
+            <span className="menu-tam__etiqueta">Posición</span>
+            <span className="menu-tam__medida">
+              {fila.logotipo} · {pos?.nombre ?? fila.clave}
+            </span>
+          </summary>
+          {accionesDelInspector}
+        </details>
         <div className="menu-tam__cabeza">
           <span className="menu-tam__etiqueta">Tamaño</span>
           <span className="menu-tam__medida" data-testid="medida-del-tamano">
@@ -674,22 +678,27 @@ export function MenuDeTamano({
             );
           })()}
 
-        <div className="menu-tam__cabeza">
-          <span className="menu-tam__etiqueta">Técnica</span>
-        </div>
-        <div className="menu-tam__chips">
-          {TIPOS_LOGO.map((t) => (
-            <button
-              key={t}
-              type="button"
-              aria-pressed={el.tipo === t}
-              className="menu-tam__chip"
-              onClick={() => onCambiar(fila, { tipo: t })}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
+        {/* PLEGADA POR OMISIÓN (Diego, 2026-10-20): la cabeza dice la técnica
+         * elegida; los chips se despliegan con un toque. */}
+        <details className="menu-tam__plegable" data-testid="plegable-tecnica">
+          <summary className="menu-tam__cabeza">
+            <span className="menu-tam__etiqueta">Técnica</span>
+            <span className="menu-tam__medida">{el.tipo}</span>
+          </summary>
+          <div className="menu-tam__chips">
+            {TIPOS_LOGO.map((t) => (
+              <button
+                key={t}
+                type="button"
+                aria-pressed={el.tipo === t}
+                className="menu-tam__chip"
+                onClick={() => onCambiar(fila, { tipo: t })}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        </details>
 
         <p className="menu-tam__precio" data-testid="precio-de-la-posicion">
           <span>

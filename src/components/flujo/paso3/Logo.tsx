@@ -252,6 +252,33 @@ export function Logo({
       return;
     escribirArte({ imagenAlNt: imagen });
   };
+  /* EL FONDO QUE CONTINÚA (Diego, 2026-10-20): una sola imagen y tres fondos,
+   * los mismos del estudio de hilos. Claro y oscuro componen el logotipo sin
+   * fondo sobre blanco o navy de la marca; esa imagen pasa a ser el arte del
+   * pedido. Transparente regresa al PNG sin fondo (`fondoBase`). No corre la
+   * foto otra vez (se anota en `saludados`). Ya generado, pregunta: tira la
+   * firma, como cualquier cambio de arte. */
+  const fondoFinal = el.arte?.fondoFinal ?? "transparente";
+  const elegirFondoFinal = async (f: "transparente" | "claro" | "oscuro") => {
+    if (f === fondoFinal) return;
+    const anterior = el.logoNombre;
+    const base = el.arte?.fondoBase ?? (anterior.startsWith("data:") ? anterior : "");
+    if (!base) return;
+    if (
+      el.generado &&
+      !window.confirm(
+        "Este bordado ya se generó. Si cambias el fondo del logotipo habrá que generarlo y firmarlo otra vez. ¿Cambiarlo?",
+      )
+    )
+      return;
+    const nueva = f === "transparente" ? base : await componerSobreFondo(base, f);
+    saludados.current.add(nueva);
+    escribirArte({ fondoFinal: f, fondoBase: base }, { logoNombre: nueva });
+    /* Las demás posiciones con el MISMO arte siguen al cambio (como la HD). */
+    quitarArteDelPedido((e) => !e.generado && !!anterior && e.logoNombre === anterior, {
+      logoNombre: nueva,
+    });
+  };
   /** Un arte retocado a mano ya no es el de la vista con puntada: se vuelve a
    *  «Así lo dejamos», como en /logotipo. */
   const volverAlRecorte = () => {
@@ -817,7 +844,14 @@ export function Logo({
             alNt={alNt.png?.startsWith("data:image/png") ? alNt.png : null}
             hd={hd}
             {...(el.logo && auto.resultado.estado !== "volver-a-tomar"
-              ? { imagenElegida: alNt.elegida, onElegirImagen: elegirImagenAlNt }
+              ? {
+                  /* UNA SOLA IMAGEN Y SU FONDO (Diego, 2026-10-20): en el
+                   * pedido ya no se elige entre «Así lo dejamos» y «Así se va
+                   * a bordar»; se elige el fondo con el que continúa. */
+                  fondoFinal,
+                  onFondoFinal: (f: "transparente" | "claro" | "oscuro") =>
+                    void elegirFondoFinal(f),
+                }
               : {})}
             onOtraFoto={otraFoto}
             onQuitar={pedirQuitarArte}
@@ -1333,4 +1367,26 @@ export function Logo({
       noSePudoLeer={noSeLeyoArchivo}
     />
   );
+}
+
+/** Compone el logotipo sin fondo sobre blanco o sobre el navy de la marca
+ *  (tokens de `packages/design-system/tokens.css`, leídos en vivo). */
+async function componerSobreFondo(png: string, fondo: "claro" | "oscuro"): Promise<string> {
+  const img = new Image();
+  img.src = png;
+  await img.decode();
+  const lienzo = document.createElement("canvas");
+  lienzo.width = img.naturalWidth;
+  lienzo.height = img.naturalHeight;
+  const ctx = lienzo.getContext("2d");
+  if (!ctx) return png;
+  const raiz = getComputedStyle(document.documentElement);
+  const color =
+    fondo === "claro"
+      ? raiz.getPropertyValue("--color-neutral-0").trim() || "white"
+      : raiz.getPropertyValue("--color-unitam-navy").trim() || "black";
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+  ctx.drawImage(img, 0, 0);
+  return lienzo.toDataURL("image/png");
 }

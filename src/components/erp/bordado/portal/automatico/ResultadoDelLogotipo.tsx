@@ -115,7 +115,19 @@ export type PropsResultadoDelLogotipo = {
   /** LA VÍA HD (Diego, 2026-10-07, `src/lib/logo-hd.ts`): si pasó la
    *  compuerta, su PNG ES «Así lo dejamos»; si no, se ofrece aparte. */
   hd?: HdEnPantalla | null;
+  /** UNA SOLA IMAGEN Y SU FONDO (Diego, 2026-10-20, paso 4.1 del pedido). Con
+   *  `onFondoFinal` el resultado enseña sólo el logotipo, sin fondo, y arriba
+   *  los tres fondos del estudio de hilos: el elegido es el que continúa. */
+  fondoFinal?: FondoFinal;
+  onFondoFinal?: (f: FondoFinal) => void;
 };
+
+export type FondoFinal = "transparente" | "claro" | "oscuro";
+const FONDOS: { id: FondoFinal; que: string }[] = [
+  { id: "transparente", que: "Transparente" },
+  { id: "claro", que: "Claro" },
+  { id: "oscuro", que: "Oscuro" },
+];
 
 export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
   /* La lupa no es un paso: se abre y se cierra sin tocar el pedido. */
@@ -306,6 +318,95 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
       <Check className="el-circulo__check" size={20} strokeWidth={3.5} />
     </span>
   ) : null;
+
+  /* ── UNA SOLA IMAGEN (pedido, 2026-10-20) ──────────────────────────────── */
+  if (p.onFondoFinal && !p.reconstruccion) {
+    const fondo = p.fondoFinal ?? "transparente";
+    /* La imagen sin fondo: la base guardada o, al llegar, el arte del pedido. */
+    const una = p.alNt ?? p.recortada ?? arte;
+    return (
+      <section
+        className="br-resultado br-resultado--una"
+        data-testid="resultado-del-logotipo"
+        data-estado={p.estado}
+        data-fondo={fondo}
+      >
+        <header className="br-una__cabeza">
+          <h2 className="br-titulo">¿Así está bien?</h2>
+          <div className="br-una__fondos" role="radiogroup" aria-label="Fondo del logotipo">
+            {FONDOS.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                role="radio"
+                aria-checked={fondo === f.id}
+                data-testid={`fondo-${f.id}`}
+                className="br-una__fondo"
+                onClick={() => p.onFondoFinal?.(f.id)}
+              >
+                <span className="br-una__muestra" data-fondo={f.id} aria-hidden="true" />
+                {f.que}
+              </button>
+            ))}
+          </div>
+        </header>
+        <figure className="br-una__marco" data-fondo={fondo}>
+          {una ? (
+            <img src={una} alt="Tu logotipo" />
+          ) : (
+            <div className="br-vacio">No quedó un recorte que enseñar.</div>
+          )}
+          {una && (
+            <button
+              type="button"
+              className="zx-abrir zx-abrir--chico br-una__zoom"
+              data-testid="abrir-zoom-extremo"
+              aria-label="Ver de cerca (hasta 2500 %)"
+              title="Ver de cerca (hasta 2500 %)"
+              onClick={() => setDeCerca(true)}
+            >
+              <ZoomIn aria-hidden="true" size={18} />
+            </button>
+          )}
+        </figure>
+        {deCerca && (
+          <ZoomExtremo vectorUrl={borrador} raster={una} onCerrar={() => setDeCerca(false)} />
+        )}
+        <div className="br-una__acciones">
+          {p.onQuitar && (
+            <button
+              type="button"
+              className="br-corregir"
+              data-testid="resultado-quitar-arte"
+              onClick={p.onQuitar}
+            >
+              Quitar este arte
+            </button>
+          )}
+          {p.onCorregir && (
+            <button
+              type="button"
+              className="br-corregir"
+              data-testid="resultado-corregir"
+              onClick={p.onCorregir}
+            >
+              Corregir algo
+            </button>
+          )}
+          {p.onSeguir && (
+            <button
+              type="button"
+              className="tela-boton-hilo"
+              data-testid="resultado-seguir"
+              onClick={p.onSeguir}
+            >
+              Listo, seguir
+            </button>
+          )}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section

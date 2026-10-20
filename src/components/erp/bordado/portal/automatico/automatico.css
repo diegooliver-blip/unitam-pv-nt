@@ -1379,3 +1379,121 @@
   font-size: var(--font-size-sm);
   box-shadow: none;
 }
+
+/* ── UNA SOLA IMAGEN Y SU FONDO (Diego, 2026-10-20) ───────────────────────
+ * El resultado del 4.1 en el pedido: el logotipo, grande, y arriba los tres
+ * fondos del estudio de hilos (transparente · claro · oscuro). Sobrio. */
+.br-resultado--una {
+  display: grid;
+  gap: 14px;
+}
+.br-una__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.br-una__fondos {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--tela-borde);
+  border-radius: var(--radius-pill);
+  background: var(--tela-fondo);
+}
+.br-una__fondo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--tela-texto-2);
+  font: 600 0.875rem/1 var(--tela-letra-trabajo);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-base) var(--ease-out-expo),
+    color var(--duration-base) var(--ease-out-expo);
+}
+.br-una__fondo[aria-checked="true"] {
+  background: var(--tela-navy);
+  color: var(--color-neutral-0);
+}
+.br-una__fondo:focus-visible {
+  outline: 3px solid var(--tela-azure);
+  outline-offset: 2px;
+}
+.br-una__muestra {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1px var(--tela-borde);
+}
+.br-una__muestra[data-fondo="transparente"] {
+  background: repeating-conic-gradient(var(--tela-borde) 0 25%, var(--tela-fondo) 0 50%) 0 0 / 8px
+    8px;
+}
+.br-una__muestra[data-fondo="claro"] {
+  background: var(--color-neutral-0);
+}
+.br-una__muestra[data-fondo="oscuro"] {
+  background: var(--tela-navy);
+}
+.br-una__marco {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  height: clamp(240px, calc(100dvh - 760px), 440px);
+  padding: 28px;
+  border: 1px solid var(--tela-borde);
+  border-radius: var(--radius-card);
+  transition: background-color var(--duration-slow) var(--ease-out-expo);
+}
+.br-una__marco[data-fondo="transparente"] {
+  background: repeating-conic-gradient(var(--tela-navy-suave) 0 25%, var(--tela-fondo) 0 50%) 0 0 /
+    20px 20px;
+}
+.br-una__marco[data-fondo="claro"] {
+  background: var(--color-neutral-0);
+}
+.br-una__marco[data-fondo="oscuro"] {
+  background: var(--tela-navy);
+  border-color: var(--tela-navy);
+}
+.br-una__marco > img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  animation: br-una-entra var(--duration-slow) var(--ease-out-expo) both;
+}
+.br-una__zoom {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+.br-una__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+@keyframes br-una-entra {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .br-una__marco > img {
+    animation: none;
+  }
+  .br-una__fondo,
+  .br-una__marco {
+    transition: none;
+  }
+}

@@ -666,6 +666,15 @@ export function Editor({
   };
   const subpaso: SubpasoDelEstudio =
     seccion === "donde" ? "donde" : paso === 3 ? "logotipo" : "tamano";
+  /* TODO DENTRO DEL ESTUDIO (Diego, 2026-10-20: «quiero que TODO se pueda
+   * hacer SIN salir de esta pantalla»). `ventanaLogo`: la posición cuyo archivo
+   * se reemplaza; el mismo 4.1 (QR, índice de UNITAM o subir) se abre en una
+   * ventana encima del estudio y, al terminar, regresa a los ajustes de esa
+   * posición. `ventanaMover`: elegir a qué posición libre se muda un bordado.
+   * `menuCtx`: el mini menú del clic derecho sobre un bordado de la prenda. */
+  const [ventanaLogo, setVentanaLogo] = useState<string | null>(null);
+  const [ventanaMover, setVentanaMover] = useState<string | null>(null);
+  const [menuCtx, setMenuCtx] = useState<{ clave: string; x: number; y: number } | null>(null);
   /* 5b · LAS POSICIONES LIBRES DE ESTA VISTA, como puntos discretos sobre la
    * prenda en «Tamaño en la prenda» (Diego, 2026-10-14). Sólo las del ERP de
    * esta prenda (`mapa`); tocar una lleva a «Dónde va» para encenderla. */
@@ -721,9 +730,11 @@ export function Editor({
     };
   }, [subpaso]);
   useEffect(() => {
-    onSubpaso?.(subpaso);
+    /* Con la ventana del archivo abierta, el estudio sigue siendo el estudio
+     * (4.2): el encabezado no cambia a 4.1. */
+    onSubpaso?.(ventanaLogo ? "tamano" : subpaso);
     document.querySelector(".armazon__momento")?.scrollTo({ top: 0 });
-  }, [subpaso, onSubpaso]);
+  }, [subpaso, onSubpaso, ventanaLogo]);
   /* Contestar avanza: se suelta el paso abierto a mano para que mande otra vez
    * el primero que falte. */
   const contestado = () => setAMano(null);
@@ -747,10 +758,11 @@ export function Editor({
    * 4.1 no hay nivel aquí y manda el de arriba (sale al paso 3). */
   useNivelAtras({
     profundidad: 3,
-    puede: () => seccion === "donde" || subpaso === "tamano",
+    puede: () => ventanaLogo !== null || seccion === "donde" || subpaso === "tamano",
     /* ESTUDIO DE BORDADO (2026-10-20): Posición y Tamaño son un solo sub-paso,
      * así que «Atrás» desde cualquiera de sus pestañas regresa a 4.1 Logotipo. */
     volver: () => {
+      if (ventanaLogo) return cerrarVentanaLogo();
       setAMano(null);
       setAlTamano((m) => ({ ...m, [enfocada]: false }));
       setSeccion("que");
@@ -765,7 +777,7 @@ export function Editor({
    * «Dónde va» y «Tamaño» se presentan como UN sub-paso: la prenda en grande y
    * un menú con dos pestañas. Cambiar de pestaña es lo mismo que hacían
    * «Siguiente: tamaño» y «Atrás»: ninguna regla de asignar cambia. */
-  const enEstudio = subpaso !== "logotipo";
+  const enEstudio = subpaso !== "logotipo" || ventanaLogo !== null;
   /** Pestaña «Tamaño y ajustes»: lo que hacía «Siguiente: tamaño» (4.2 → 4.3). */
   const alAjustes = () => {
     const prim = marcadas.find((x) => x.clave === enfocada) ?? marcadas[0];
@@ -1176,17 +1188,44 @@ export function Editor({
       titulo: `¿Quitar el logotipo ${nombre}? Se va a perder el logotipo que subiste.`,
       detalle: "Para reemplazar el archivo se quita el arte actual y se sube otro.",
       accion: () => {
+        setMenuCtx(null);
         abrirLogotipoEn(clave);
         setReemplazo((r) => ({ clave, n: (r?.n ?? 0) + 1 }));
+        /* En el estudio, el 4.1 se abre en su ventana (2026-10-20). */
+        if (enEstudio) setVentanaLogo(clave);
       },
     });
   };
-  /** «Cambiar posición»: el selector vive en «Logotipos de este pedido». */
+  /** «Cambiar posición»: la ventana del estudio con las posiciones libres. */
   const moverLogotipoDesde = (clave: string) => {
-    abrirLogotipoEn(clave);
-    setPorReemplazar(null);
-    setSelector({ modo: "mover", desde: clave });
+    setMenuCtx(null);
+    setVentanaMover(clave);
   };
+  /** Muda el bordado de `desde` a la posición libre `hacia` (lo mismo que el
+   *  selector «mover» y `onMoverLugar` del ajuste). */
+  const moverA = (desde: string, hacia: string) => {
+    const e = renglon.elecciones[desde];
+    if (!e || hacia === desde || renglon.elecciones[hacia]) return;
+    setEleccion(partida.id, renglon.sku, hacia, { ...e, sinPosicion: undefined });
+    quitarPosicion(partida.id, renglon.sku, desde);
+    moverDecisiones(partida.id, desde, hacia);
+    setMapas((m) => ({ ...m, [hacia]: m[desde] ?? null }));
+    setFondos((f) => ({ ...f, [hacia]: f[desde] ?? null }));
+    setEnfocada(hacia);
+    setAlTamano((m) => ({ ...m, [hacia]: true }));
+    setVistaAMano(null);
+  };
+  /** Cierra la ventana del archivo y regresa a los ajustes de esa posición. */
+  const cerrarVentanaLogo = () => {
+    const c = ventanaLogo;
+    setVentanaLogo(null);
+    setReteniendo(false);
+    setLogoConBotonPropio(false);
+    if (c) abrirTamanoEn(c);
+  };
+  /** El 4.1 terminó (resultado → hilos → «Siguiente»): dentro de la ventana,
+   *  de vuelta al estudio; fuera, como siempre. */
+  const alTerminarElLogo = () => (ventanaLogo ? cerrarVentanaLogo() : irAlTamano());
   /** «Eliminar»: primero se pregunta, nombrando qué logo y dónde. */
   const pedirQuitarLogotipo = (g: (typeof logotipos)[number]) =>
     setPorQuitar({
@@ -1266,14 +1305,16 @@ export function Editor({
             Cambiar tamaño
           </button>
         )}
-        <button
-          type="button"
-          data-testid="eliminar-logotipo"
-          onClick={() => pedirQuitarLogotipo(g)}
-          className={`${boton} text-destructive`}
-        >
-          Eliminar
-        </button>
+        {donde === "lista" && (
+          <button
+            type="button"
+            data-testid="eliminar-logotipo"
+            onClick={() => pedirQuitarLogotipo(g)}
+            className={`${boton} text-destructive`}
+          >
+            Eliminar
+          </button>
+        )}
       </div>
     );
   };
@@ -1378,6 +1419,7 @@ export function Editor({
       data-seccion={seccion}
       data-subpaso={subpaso}
       data-estudio={enEstudio ? "si" : undefined}
+      data-ventana={ventanaLogo ? "si" : undefined}
       data-con-prenda="si"
     >
       {/* EL TOPE DE ALTO SE FUE, Y ERA MIO.
@@ -2132,7 +2174,7 @@ export function Editor({
                         talla={renglon.talla}
                         cliente={encabezado.cliente}
                         onRetener={setReteniendo}
-                        onAlTamano={irAlTamano}
+                        onAlTamano={alTerminarElLogo}
                         onAvanceEnPantalla={setLogoConBotonPropio}
                         saludados={saludados}
                         /* La elección es la fuente; el registro de la pantalla, respaldo. */
@@ -2521,7 +2563,7 @@ export function Editor({
        * «Generar» sigue siendo su propio toque en `Paso3Bordado`. */}
       {/* En «Logotipo» la prenda no se pinta: primero el arte y su ajuste;
        * la previsualización sobre la prenda es el sub-paso siguiente. */}
-      <div className="estudio-prenda-grande" hidden={subpaso === "logotipo"}>
+      <div className="estudio-prenda-grande" hidden={subpaso === "logotipo" && !ventanaLogo}>
         {/* EL ESCENARIO SE MUEVE (Diego, 2026-10-20): dos luces que derivan
          * despacio, un brillo que gira y un hilo que corre por el fondo. Sólo
          * transform/opacity; quieto con movimiento reducido y con la pestaña
@@ -2625,6 +2667,18 @@ export function Editor({
                       <button
                         type="button"
                         onClick={() => enfocar(p.clave)}
+                        /* CLIC DERECHO (o mantener presionado en la tablet): el mini menú de
+                         * este bordado (Diego, 2026-10-20). */
+                        onContextMenu={
+                          enEstudio && !vacio
+                            ? (ev) => {
+                                ev.preventDefault();
+                                enfocar(p.clave);
+                                setMenuCtx({ clave: p.clave, x: ev.clientX, y: ev.clientY });
+                              }
+                            : undefined
+                        }
+                        aria-haspopup={enEstudio && !vacio ? "menu" : undefined}
                         aria-label={`${p.nombre}: ${queLlevaDe(e)}`}
                         data-testid={
                           foco ? "posicion-enfocada-en-la-prenda" : "bordado-en-la-prenda"
@@ -2704,26 +2758,6 @@ export function Editor({
                           <TextoEnLaPrenda texto={e.texto} relieve="fuerte" />
                         )}
                       </button>
-                      {/* LA «×» DEL BORDADO: al pasar sobre él, o en el que está
-                       * enfocado (en la tablet no hay «pasar»). */}
-                      {enEstudio && !vacio && (
-                        <button
-                          type="button"
-                          onClick={() => quitarDeLaPrenda(p.clave)}
-                          aria-label={`Quitar el bordado de ${p.nombre}`}
-                          title={`Quitar de ${p.nombre}`}
-                          data-testid="quitar-en-la-prenda"
-                          data-posicion={p.nombre}
-                          className="prenda-quitar"
-                          style={{
-                            left: `${enc.xPct}%`,
-                            top: `${enc.yPct}%`,
-                            ["--arte" as string]: `${ancho}cqw`,
-                          }}
-                        >
-                          <X className="size-3.5" strokeWidth={3} aria-hidden />
-                        </button>
-                      )}
                     </Fragment>
                   );
                 })}
@@ -2883,49 +2917,6 @@ export function Editor({
             onSoltarEn={soltarLogotipoEn}
           />
         )}
-        {/* LO QUE SE ESTÁ TRABAJANDO, EN GRANDE (Estudio de bordado, Diego
-         * 2026-10-20: «asociar de manera MUY CLARA cuál logotipo estamos
-         * trabajando, asociado a la posición y sus dimensiones»). Flota en el
-         * escenario: logotipo → posición → tamaño y medida. Cambia con cada
-         * toque (la `key` lo vuelve a montar y entra). */}
-        {enEstudio &&
-          (() => {
-            const p = enLaPrenda.find((x) => x.clave === enfocada);
-            const e = p ? renglon.elecciones[p.clave] : undefined;
-            if (!p || !e || !conContenido(e)) return null;
-            const mini = e.modo === "imagen" ? srcDeMiniatura(e) : "";
-            return (
-              <div
-                key={`${p.clave}:${e.tamano}:${e.arte?.anchoCm ?? ""}x${e.arte?.altoCm ?? ""}`}
-                className="estudio-hud"
-                data-testid="estudio-hud"
-                aria-live="polite"
-              >
-                <span className="estudio-hud__logo">
-                  {mini ? (
-                    <MiniaturaSiCarga
-                      src={mini}
-                      testId="estudio-hud-miniatura"
-                      className="size-full object-contain"
-                    />
-                  ) : (
-                    <Type className="size-5" aria-hidden />
-                  )}
-                </span>
-                <span className="estudio-hud__texto">
-                  <span className="estudio-hud__nombre">
-                    {e.modo === "imagen" ? nombreDelLogotipo(e) : e.texto.texto}
-                  </span>
-                  <span className="estudio-hud__ruta">
-                    <span>{p.nombre}</span>
-                    <ArrowRight className="size-3.5" aria-hidden />
-                    <span>{NOMBRE_TAMANO[e.tamano]}</span>
-                  </span>
-                  <span className="estudio-hud__medida">{medidaEnTexto(enTalla(p), e)}</span>
-                </span>
-              </div>
-            );
-          })()}
         {/* LAS CUATRO VISTAS. La que corresponde a la posición viene marcada;
          * tocar otra la enseña sin mover el bordado de sitio. */}
         {foto && foto.vistas.length > 1 && (
@@ -2984,6 +2975,159 @@ export function Editor({
           ) : null}
         </p>
       </div>
+
+      {/* EL MINI MENÚ DEL CLIC DERECHO (Diego, 2026-10-20). */}
+      {menuCtx &&
+        renglon.elecciones[menuCtx.clave] &&
+        (() => {
+          const e = renglon.elecciones[menuCtx.clave]!;
+          const nombre = marcadas.find((x) => x.clave === menuCtx.clave)?.nombre ?? menuCtx.clave;
+          return (
+            <SobreLaPantalla>
+              <div
+                className="estudio-ctx-velo"
+                onClick={() => setMenuCtx(null)}
+                onContextMenu={(ev) => {
+                  ev.preventDefault();
+                  setMenuCtx(null);
+                }}
+                aria-hidden
+              />
+              <div
+                role="menu"
+                aria-label={`Bordado de ${nombre}`}
+                data-testid="menu-del-bordado"
+                className="estudio-ctx"
+                style={{
+                  left: Math.min(menuCtx.x, window.innerWidth - 248),
+                  top: Math.min(menuCtx.y, window.innerHeight - 240),
+                }}
+                onKeyDown={(ev) => ev.key === "Escape" && setMenuCtx(null)}
+              >
+                <p className="estudio-ctx__titulo">
+                  {nombreDelLogotipo(e)}
+                  <small>{nombre}</small>
+                </p>
+                <button
+                  type="button"
+                  role="menuitem"
+                  autoFocus
+                  data-testid="ctx-ajustar"
+                  onClick={() => {
+                    setMenuCtx(null);
+                    abrirTamanoEn(menuCtx.clave);
+                  }}
+                >
+                  <Ruler className="size-4" aria-hidden />
+                  Tamaño y ajustes
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="ctx-mover"
+                  onClick={() => moverLogotipoDesde(menuCtx.clave)}
+                >
+                  <MapPin className="size-4" aria-hidden />
+                  Cambiar posición
+                </button>
+                {e.arteDelCliente && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    data-testid="ctx-reemplazar"
+                    onClick={() => reemplazarArchivoEn(menuCtx.clave)}
+                  >
+                    <PenLine className="size-4" aria-hidden />
+                    Reemplazar archivo
+                  </button>
+                )}
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="quitar-en-la-prenda"
+                  className="estudio-ctx__quitar"
+                  onClick={() => {
+                    const c = menuCtx.clave;
+                    setMenuCtx(null);
+                    quitarDeLaPrenda(c);
+                  }}
+                >
+                  <X className="size-4" aria-hidden />
+                  Quitar de {nombre.toLowerCase()}
+                </button>
+              </div>
+            </SobreLaPantalla>
+          );
+        })()}
+
+      {/* «CAMBIAR POSICIÓN» SIN SALIR: las posiciones libres de la prenda. */}
+      {ventanaMover && renglon.elecciones[ventanaMover] && (
+        <SobreLaPantalla>
+          <div className="estudio-ventana-velo" onClick={() => setVentanaMover(null)} aria-hidden />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Cambiar posición"
+            data-testid="ventana-cambiar-posicion"
+            className="estudio-ventana estudio-ventana--chica"
+            onKeyDown={(ev) => ev.key === "Escape" && setVentanaMover(null)}
+          >
+            <header className="estudio-ventana__cabeza">
+              <h3>Cambiar posición</h3>
+              <button
+                type="button"
+                aria-label="Cerrar"
+                className="estudio-ventana__cerrar"
+                onClick={() => setVentanaMover(null)}
+                autoFocus
+              >
+                <X className="size-4" aria-hidden />
+              </button>
+            </header>
+            <ul className="estudio-ventana__lista">
+              {filasDelSelector
+                .filter((f) => !f.k && !f.bloqueo)
+                .map((f) => (
+                  <li key={f.p.nombre}>
+                    <button
+                      type="button"
+                      data-testid="mover-a"
+                      data-posicion={f.p.nombre}
+                      onClick={() => {
+                        const desde = ventanaMover;
+                        setVentanaMover(null);
+                        moverA(desde, f.p.clave);
+                      }}
+                    >
+                      <MapPin className="size-4" aria-hidden />
+                      {f.p.nombre}
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        </SobreLaPantalla>
+      )}
+
+      {/* «REEMPLAZAR ARCHIVO» SIN SALIR: la barra de la ventana que envuelve al
+       * 4.1 (QR, índice o subir). El 4.1 vive en su lugar de siempre y el CSS
+       * lo presenta como ventana (`[data-ventana]`, estudio-de-bordado.css). */}
+      {ventanaLogo && (
+        <div className="estudio-ventana-logo__barra" data-testid="ventana-reemplazar-archivo">
+          <span>
+            Reemplazar archivo ·{" "}
+            {marcadas.find((x) => x.clave === ventanaLogo)?.nombre ?? ventanaLogo}
+          </span>
+          <button
+            type="button"
+            className="tela-boton-hilo"
+            data-variante="suave"
+            onClick={cerrarVentanaLogo}
+          >
+            {contestado3 ? "Listo" : "Cerrar"}
+          </button>
+        </div>
+      )}
 
       {zoom && foto && (
         <button
