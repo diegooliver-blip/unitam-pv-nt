@@ -404,10 +404,12 @@ function Flujo() {
               <div className="flex items-center gap-3">
                 {marca && momento !== null && !folio && (
                   <span
+                    key={marca.paso}
                     data-testid="paso-actual"
-                    className="shrink-0 text-sm font-bold text-[var(--tela-navy)]"
+                    className="armazon__paso shrink-0 text-sm font-bold text-[var(--tela-navy)]"
                   >
-                    {marca.paso} · {PASOS_DEL_FLUJO[marca.paso]}
+                    <span className="armazon__paso-numero">{marca.paso}</span> ·{" "}
+                    {PASOS_DEL_FLUJO[marca.paso]}
                   </span>
                 )}
                 <HiloDelPedido

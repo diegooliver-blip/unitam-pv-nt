@@ -548,3 +548,86 @@ html[data-oculta] .tela-mundo *::after {
     opacity: 0;
   }
 }
+
+/* ── El paso en el encabezado (auditoría 07, B2) ────────────────────────
+ * «4.1 · Logotipo» era texto suelto bajo la marca. Ahora es una etiqueta de
+ * papel chica con el número en azure tabular, y entra cada vez que el paso
+ * cambia (la `key` del span la vuelve a montar). Mismo texto. */
+.armazon__paso {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3em;
+  padding: 3px 12px 4px;
+  border: 1px solid var(--tela-papel-borde);
+  border-radius: var(--radius-pill);
+  background: var(--tela-papel);
+  box-shadow: var(--elevation-1);
+  animation: acabado-paso var(--duration-slow) var(--ease-out-expo) both;
+}
+.armazon__paso-numero {
+  color: var(--tela-azure);
+  font-variant-numeric: tabular-nums;
+}
+@keyframes acabado-paso {
+  from {
+    opacity: 0;
+    transform: translate3d(-8px, 0, 0);
+  }
+}
+
+/* ── Bienvenida y preguntas con opciones: una sola coreografía (B3) ─────
+ * Primero la pregunta (palabra por palabra, como siempre); después cada
+ * burbuja sube a su lugar, una tras otra. Se anima el cuerpo, no la burbuja:
+ * la burbuja sigue con su bamboleo y el toque no cambia. `backwards` deja al
+ * cuerpo libre al terminar, para que el hover y el hundirse sigan igual. */
+.tela-burbujas > .tela-burbuja .tela-burbuja__cuerpo {
+  animation: acabado-burbuja var(--duration-slower) var(--ease-out-expo) backwards;
+  animation-delay: 380ms;
+}
+.tela-burbujas > .tela-burbuja:nth-child(2) .tela-burbuja__cuerpo {
+  animation-delay: 470ms;
+}
+.tela-burbujas > .tela-burbuja:nth-child(3) .tela-burbuja__cuerpo {
+  animation-delay: 560ms;
+}
+.tela-burbujas > .tela-burbuja:nth-child(n + 4) .tela-burbuja__cuerpo {
+  animation-delay: 650ms;
+}
+@keyframes acabado-burbuja {
+  from {
+    opacity: 0;
+    transform: perspective(700px) translate3d(0, 28px, 0) scale(0.92);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .armazon__paso,
+  .tela-burbujas > .tela-burbuja .tela-burbuja__cuerpo {
+    animation: none;
+  }
+}
+
+/* ── Esqueletos con brillo de marca (auditoría 07, M6) ──────────────────
+ * Los `.skeleton` que ya imitan su vista (tarjetas de cliente, imagen del
+ * logotipo, la prenda que se compone) brillaban en blanco moviendo el fondo
+ * en cada cuadro. Ahora: lavado navy y un brillo azure que cruza sólo con
+ * transform. */
+:root .skeleton {
+  background-color: var(--tela-navy-suave);
+}
+:root .skeleton::after {
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in oklab, var(--tela-azure) 14%, transparent) 50%,
+    transparent 70%
+  );
+  background-size: 100% 100%;
+  transform: translate3d(-100%, 0, 0);
+  animation: acabado-brillo-pasa 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root .skeleton::after {
+    animation: none;
+    opacity: 0;
+  }
+}
