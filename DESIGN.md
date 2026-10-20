@@ -332,7 +332,8 @@ completo alrededor, nunca una franja lateral.
 - **Botón-hilo** (primario): píldora navy de 56 px de alto, `0 28px`, Geist 600 18 px en blanco,
   sombra flotando. Una puntada azure discontinua corre bajo el texto (22 px de margen, 9 px del
   borde). Al pasar se mezcla 12 % de azure y sube a levantada; al hundirse, escala 0.97.
-  Deshabilitado: relleno de borde de tela, texto secundario, sin sombra.
+  Deshabilitado (desde el 2026-10-20): tela con contorno de 1.5 px navy al 18 %, texto secundario,
+  sin sombra ni puntada; ya no es una franja gris rellena.
 - **Botón-hilo suave**: tela blanca, texto navy, contorno de 1.5 px, sombra cosida, sin puntada.
   Es «Atrás» y toda salida secundaria.
 - **Botón de camisa**: círculo de 48 px (flechas del carrusel, 56 px), inicio y atrás en la
@@ -402,6 +403,15 @@ azure se dibuja debajo (700 ms). Se mece solo al llegar: en reposo no se mueve.
 - **Tela viva**: 2–6 hilos y 6–22 flotantes según el área, DPR ≤ 2, en pausa con la pestaña
   oculta, la mitad menos si el cuadro pasa de 22 ms, y casi transparente en la columna de lectura
   (x 20–80 %, y 25–85 %).
+- **Escala única** (`tokens.css`, 2026-10-20): instante 100 · rápido 140 · base 240 · lento 420 ·
+  más lento 700 · escena 620 · celebración 2400 ms; curvas expo, quart, spring y
+  `--ease-spring-press` (resorte con `linear()`). Utilidades en `src/styles-acabado.css`:
+  `acabado-entra` (escalonada con `--retraso`), `acabado-presiona`, `acabado-levanta`,
+  `acabado-resalta` (la cifra que cambió se resalta sin moverse) y `acabado-papel`.
+- **Clima por paso**: cuatro lavados quietos dentro de la tela viva (cliente azure arriba a la
+  izquierda, prendas navy desde abajo, bordado azure desde la derecha, cierre navy a los lados)
+  que sólo cambian de opacidad; la etiqueta del hilo del paso en curso lleva borde navy y su
+  puntada.
 - **Movimiento reducido**: todo se apaga. La tela pinta un solo cuadro quieto, la escena solo
   cambia de opacidad (200 ms), las burbujas, etiquetas, palabras y esperas no se mueven, la
   celebración no lanza partículas y solo anuncia su mensaje al lector de pantalla.
