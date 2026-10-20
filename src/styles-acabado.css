@@ -1,0 +1,259 @@
+/* ACABADO · el upgrade estético del 2026-10-20 (auditoría 07, sólo piel).
+ *
+ * La fundación que comparten todas las pantallas: movimiento con una sola
+ * escala (tokens.css), superficies de papel, el clima de cada paso y el
+ * resaltado de una cifra que cambió. Nada aquí cambia medidas, textos ni
+ * orden: se anima sólo transform y opacity, todo se apaga con movimiento
+ * reducido y todo color sale de los tokens por color-mix. */
+
+/* ── Movimiento: entrada escalonada ─────────────────────────────────────
+ * `--retraso` es el índice del elemento entre sus hermanos (0, 1, 2…): la
+ * pregunta primero, luego las opciones, una tras otra. */
+.acabado-entra {
+  animation: acabado-entra var(--duration-slow) var(--ease-out-expo) both;
+  animation-delay: calc(var(--retraso, 0) * 70ms);
+}
+@keyframes acabado-entra {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+}
+
+/* ── Presionar: el toque responde con un resorte ─────────────────────── */
+.acabado-presiona {
+  transition: transform var(--duration-base) var(--ease-spring-press);
+}
+.acabado-presiona:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: var(--duration-instant);
+}
+
+/* ── Levantar: sube un nivel al pasar o al tener foco ──────────────────
+ * La sombra de más vive en un pseudo-elemento que sólo cambia de opacidad
+ * (animar box-shadow repinta en cada cuadro; la opacidad no). */
+.acabado-levanta {
+  position: relative;
+  transition: transform var(--duration-base) var(--ease-out-expo);
+}
+.acabado-levanta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--elevation-3);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-base) var(--ease-out-expo);
+}
+@media (hover: hover) {
+  .acabado-levanta:hover:not(:disabled) {
+    transform: translate3d(0, -2px, 0);
+  }
+  .acabado-levanta:hover:not(:disabled)::after {
+    opacity: 1;
+  }
+}
+.acabado-levanta:focus-visible::after {
+  opacity: 1;
+}
+
+/* ── La cifra que cambió (D1: los montos NO ruedan) ─────────────────────
+ * Un lavado azure detrás del número que se apaga solo. El número no se
+ * mueve: sólo el fondo cambia de opacidad. */
+.acabado-resalta {
+  position: relative;
+  isolation: isolate;
+}
+.acabado-resalta::before {
+  content: "";
+  position: absolute;
+  inset: -2px -6px;
+  z-index: -1;
+  border-radius: var(--radius-control);
+  background: var(--tela-azure-suave);
+  opacity: 0;
+  pointer-events: none;
+}
+.acabado-resalta[data-cambio]::before {
+  animation: acabado-resalta var(--duration-slower) var(--ease-out-expo) both;
+}
+@keyframes acabado-resalta {
+  0%,
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ── Superficie de papel ────────────────────────────────────────────────
+ * Etiquetas, hojas y tarjetas que «se imprimen»: el papel de la marca con
+ * una fibra apenas visible (dos gradientes, sin imagen). */
+.acabado-papel {
+  background-color: var(--tela-papel);
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      color-mix(in oklab, var(--tela-navy) 1.6%, transparent) 0 1px,
+      transparent 1px 5px
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--color-neutral-0) 70%, transparent),
+      transparent 40%
+    );
+}
+
+/* ── Clima por paso (D2) ────────────────────────────────────────────────
+ * Cada paso tiñe apenas la tela desde un lado distinto, siempre con navy o
+ * azure de marca. Son cuatro lavados quietos dentro de la tela viva
+ * (`TelaViva.tsx`) que sólo cambian de OPACIDAD al avanzar: nunca se anima el
+ * degradado. El armazón lleva `data-clima` (`src/routes/index.tsx`); /logotipo
+ * y /subir no lo llevan y su tela queda como siempre. */
+.tela-clima {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--duration-scene) var(--ease-out-expo);
+}
+.tela-viva canvas {
+  position: relative;
+}
+/* Cliente: la luz entra por arriba a la izquierda, donde empieza el pedido. */
+.tela-clima[data-tono="cliente"] {
+  background: radial-gradient(
+    ellipse 70% 60% at 0% 0%,
+    color-mix(in oklab, var(--tela-azure) 7%, transparent),
+    transparent 70%
+  );
+}
+/* Prendas: el piso del mostrador, un navy muy bajo desde abajo. */
+.tela-clima[data-tono="prendas"] {
+  background: radial-gradient(
+    ellipse 90% 55% at 50% 100%,
+    color-mix(in oklab, var(--tela-navy) 5%, transparent),
+    transparent 72%
+  );
+}
+/* Bordado: el bastidor, azure desde la derecha. */
+.tela-clima[data-tono="bordado"] {
+  background: radial-gradient(
+    ellipse 65% 75% at 100% 50%,
+    color-mix(in oklab, var(--tela-azure) 8%, transparent),
+    transparent 70%
+  );
+}
+/* Cierre: la hoja que se firma, navy suave que la enmarca por los dos lados. */
+.tela-clima[data-tono="cierre"] {
+  background:
+    radial-gradient(
+      ellipse 45% 80% at 0% 50%,
+      color-mix(in oklab, var(--tela-navy) 4.5%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 45% 80% at 100% 50%,
+      color-mix(in oklab, var(--tela-navy) 4.5%, transparent),
+      transparent 70%
+    );
+}
+.armazon[data-clima="cliente"] .tela-clima[data-tono="cliente"],
+.armazon[data-clima="prendas"] .tela-clima[data-tono="prendas"],
+.armazon[data-clima="bordado"] .tela-clima[data-tono="bordado"],
+.armazon[data-clima="cierre"] .tela-clima[data-tono="cierre"] {
+  opacity: 1;
+}
+
+/* La puntada bajo el hilo toma el tono del paso: azure en cliente y
+ * bordado, navy en prendas y cierre. */
+.armazon[data-clima="prendas"] .tela-hilo__cuerda path + path,
+.armazon[data-clima="cierre"] .tela-hilo__cuerda path + path {
+  stroke: var(--tela-navy);
+}
+
+/* ── Hilo del pedido: la etiqueta del paso en curso ─────────────────────
+ * Borde navy, una puntada azure que se cose bajo el valor al llegar al paso
+ * y un brillo que respira dos veces y se queda quieto (la etiqueta no se
+ * mece en reposo: DESIGN.md). Al tocarla se ladea apenas, como papel. */
+.tela-etiqueta[data-actual] .tela-etiqueta__papel {
+  border-color: color-mix(in oklab, var(--tela-navy) 55%, var(--tela-papel-borde));
+  box-shadow: var(--elevation-2);
+}
+.tela-etiqueta[data-actual] .tela-etiqueta__papel::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 4px;
+  border-top: 1.5px dashed var(--tela-azure);
+  transform-origin: 0 50%;
+  animation: tela-puntada var(--duration-slower) var(--ease-out-expo) both;
+}
+.tela-etiqueta[data-actual]::after {
+  content: "";
+  position: absolute;
+  inset: 18px -6px -6px;
+  border-radius: var(--radius-control);
+  background: radial-gradient(
+    ellipse at 50% 40%,
+    color-mix(in oklab, var(--tela-azure) 16%, transparent),
+    transparent 70%
+  );
+  z-index: -1;
+  pointer-events: none;
+  animation: acabado-brillo 2.4s ease-in-out 2 both;
+}
+@keyframes acabado-brillo {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.tela-etiqueta:not(:disabled) {
+  transition: transform var(--duration-base) var(--ease-spring-press);
+}
+.tela-etiqueta:not(:disabled):active {
+  transform: rotate(-2deg);
+  transition-duration: var(--duration-instant);
+}
+
+/* ── Pestaña oculta: lo decorativo se queda quieto ──────────────────────
+ * `__root.tsx` marca `data-oculta` en <html> con `visibilitychange`. */
+html[data-oculta] .tela-mundo *,
+html[data-oculta] .tela-mundo *::before,
+html[data-oculta] .tela-mundo *::after {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acabado-entra,
+  .acabado-resalta[data-cambio]::before {
+    animation: none;
+  }
+  .acabado-presiona,
+  .acabado-presiona:active:not(:disabled),
+  .acabado-levanta,
+  .acabado-levanta::after {
+    transition: none;
+  }
+  .acabado-presiona:active:not(:disabled),
+  .acabado-levanta:hover:not(:disabled) {
+    transform: none;
+  }
+  .tela-clima,
+  .tela-etiqueta:not(:disabled) {
+    transition: none;
+  }
+  .tela-etiqueta[data-actual] .tela-etiqueta__papel::before,
+  .tela-etiqueta[data-actual]::after {
+    animation: none;
+  }
+  .tela-etiqueta:not(:disabled):active {
+    transform: none;
+  }
+}

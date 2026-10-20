@@ -390,7 +390,7 @@ function Flujo() {
      * momentos; solo cambia lo que flota encima. Ver src/styles-armazon.css. */
     <ProveedorPaso value={setMarca}>
       <ProveedorAtras value={atras}>
-        <div className="tela-mundo armazon">
+        <div className="tela-mundo armazon" data-clima={climaDelPaso(folio, momento, marca?.paso)}>
           <TelaViva />
           <Header
             puedeVolver={momento !== null}
@@ -554,4 +554,20 @@ function guardarLugar(l: LugarDelFlujo | null): void {
   } catch {
     /* Sin storage la recarga vuelve a ofrecer el borrador: lo de siempre. */
   }
+}
+
+/** El clima de la tela según el paso (upgrade estético, D2 de Diego,
+ *  2026-10-20). Sólo pinta: `styles-acabado.css` enciende un lavado distinto
+ *  por paso. La bienvenida y el comprobante quedan en la tela limpia. */
+function climaDelPaso(
+  folio: unknown,
+  momento: string | null,
+  paso: string | undefined,
+): "cliente" | "prendas" | "bordado" | "cierre" | undefined {
+  if (folio || momento === null || !paso) return undefined;
+  const n = Number.parseFloat(paso);
+  if (n < 3) return "cliente";
+  if (n < 4) return "prendas";
+  if (n < 5) return "bordado";
+  return "cierre";
 }

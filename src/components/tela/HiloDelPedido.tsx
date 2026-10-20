@@ -4,6 +4,7 @@ import { llevaBordado } from "@/lib/bordado-para-todas";
 import { faltaEnCliente } from "@/lib/cierre";
 import { pendientesPorPaso } from "@/lib/reglas/catalogo";
 import { useAlertasDelPedido } from "@/components/alertas/CentroDeAlertas";
+import { CifraQueCambia } from "./CifraQueCambia";
 
 /* HiloDelPedido · el hilo navy de arriba y sus etiquetas colgantes.
  *
@@ -32,7 +33,16 @@ export type EtiquetaHilo = {
   falta?: string[];
   /** Cuántas reglas frenan este paso (catálogo único, punto 4). */
   pendientes?: number;
+  /** Es la etiqueta del paso donde se está: lleva su puntada y un brillo
+   *  (sólo presentación, upgrade estético 2026-10-20). */
+  actual?: boolean;
 };
+
+/** La etiqueta del paso en curso («4.2» → bordado). */
+export function etiquetaActual(paso: PasoDelHilo, pasoActual: string | null | undefined) {
+  const actual = pasoActual ? Math.floor(Number.parseFloat(pasoActual)) : Number.NaN;
+  return Number.isFinite(actual) && PASO_DE_LA_ETIQUETA[paso] === actual;
+}
 
 const pesos = (n: number) =>
   new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(n);
@@ -111,6 +121,7 @@ export function HiloDelPedido({
   const etiquetas = etiquetasDelPedido(pedido).map((e) => ({
     ...e,
     pendientes: deLaEtiqueta[e.paso] ?? 0,
+    actual: etiquetaActual(e.paso, pasoActual),
   }));
   return (
     <HiloDelPedidoVista
@@ -183,6 +194,7 @@ export function HiloDelPedidoVista({
                   data-adelante={tocable ? undefined : ""}
                   data-paso={e.paso}
                   data-nueva={esNueva(e.paso) ? "" : undefined}
+                  data-actual={e.actual ? "" : undefined}
                   style={{ ["--i" as string]: i }}
                   onClick={tocable ? () => onIrA?.(e.paso) : undefined}
                   data-falta={e.falta?.length ? "" : undefined}
@@ -199,7 +211,13 @@ export function HiloDelPedidoVista({
                         <span className="punto-que-falta" title={e.falta.join(" ")} aria-hidden />
                       ) : null}
                     </span>
-                    <span className="tela-etiqueta__valor">{e.valor}</span>
+                    <span className="tela-etiqueta__valor">
+                      {e.paso === "total" ? (
+                        <CifraQueCambia valor={e.valor}>{e.valor}</CifraQueCambia>
+                      ) : (
+                        e.valor
+                      )}
+                    </span>
                     {e.pendientes ? (
                       <span
                         className="tela-etiqueta__pendientes"

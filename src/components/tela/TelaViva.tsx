@@ -311,6 +311,12 @@ export function TelaViva({ intensidad = 1 }: { intensidad?: number }) {
 
   return (
     <div className="tela-viva" aria-hidden="true">
+      {/* El clima de cada paso: cuatro lavados quietos que el armazón enciende
+       * por opacidad (`data-clima`, src/styles-acabado.css). */}
+      <span className="tela-clima" data-tono="cliente" />
+      <span className="tela-clima" data-tono="prendas" />
+      <span className="tela-clima" data-tono="bordado" />
+      <span className="tela-clima" data-tono="cierre" />
       <canvas ref={lienzo} />
     </div>
   );

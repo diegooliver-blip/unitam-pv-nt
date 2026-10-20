@@ -18,6 +18,7 @@
 @import "./styles-tela.css";
 @import "./styles-armazon.css";
 @import "./styles-estados.css";
+@import "./styles-acabado.css";
 
 @custom-variant dark (&:is(.dark *));
 

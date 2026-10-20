@@ -13,3 +13,4 @@ export {
 } from "./HiloDelPedido";
 export { Celebracion, type MotivoCelebracion } from "./Celebracion";
 export { Espera } from "./Espera";
+export { CifraQueCambia } from "./CifraQueCambia";

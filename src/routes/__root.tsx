@@ -157,6 +157,11 @@ function RootComponent() {
     document.documentElement.setAttribute("data-hidratado", "");
     /* Logotipos sin PNG en el blob: su imagen del NT por el bridge (2026-10-19). */
     instalarRespaldoDeArte();
+    /* Con la pestaña oculta lo decorativo se queda quieto (styles-acabado.css). */
+    const alVisibilidad = () =>
+      document.documentElement.toggleAttribute("data-oculta", document.hidden);
+    document.addEventListener("visibilitychange", alVisibilidad);
+    return () => document.removeEventListener("visibilitychange", alVisibilidad);
   }, []);
 
   return (
