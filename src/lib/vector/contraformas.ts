@@ -159,36 +159,68 @@ export function fondoLocal(imagen: Imagen, mascara: Mascara): Float32Array | nul
     }
   const { fuente } = chaflan(hayLimpio ? limpio : fuera, ancho, alto);
   const promedio = new Float32Array(N * 3);
-  const cache = new Map<number, [number, number, number]>();
+  /* v2026-10-20 · VELOCIDAD, MISMOS BYTES. Antes: un `Map` por fuente y tres
+   * `number[]` nuevos con `sort` por cada una —medido 1.0–2.4 s por llamada en
+   * 918 × 268 y 1 200 × 500, y el pipeline lo llama 3–6 veces—. Ahora la
+   * mediana de cada fuente se calcula UNA vez en búferes fijos con inserción
+   * (misma definición: el elemento `len >> 1` del orden ascendente) y se
+   * guarda en un arreglo tipado indexado por la fuente; y sólo para los
+   * píxeles de la máscara, que son los únicos que leen `sinHalo`,
+   * `criterioDeHalo`, `abrirContraformas` y `sinIslasDeFondo`. Mismo
+   * resultado exacto; `evals/datos/reglas-vector-velocidad.ts` lo compara. */
+  const lado = 2 * RADIO_FONDO + 1;
+  const rs = new Uint8Array(lado * lado);
+  const gs = new Uint8Array(lado * lado);
+  const bs = new Uint8Array(lado * lado);
+  const insertar = (v: Uint8Array, n: number, x: number) => {
+    let i = n - 1;
+    while (i >= 0 && v[i]! > x) {
+      v[i + 1] = v[i]!;
+      i -= 1;
+    }
+    v[i + 1] = x;
+  };
+  const hecho = new Uint8Array(N);
+  const med = new Uint8Array(N * 3);
   for (let p = 0; p < N; p += 1) {
+    /* Sólo se lee en píxeles de la máscara (halo, claros, islas): afuera queda
+     * NaN —toda comparación con NaN es falsa— y no se calcula su mediana. */
+    if (mascara[p] !== true) {
+      promedio[p * 3] = NaN;
+      promedio[p * 3 + 1] = NaN;
+      promedio[p * 3 + 2] = NaN;
+      continue;
+    }
     const s = fuente[p]!;
-    let c = cache.get(s);
-    if (!c) {
+    if (!hecho[s]) {
+      hecho[s] = 1;
       const sx = s % ancho;
       const sy = (s - sx) / ancho;
       // MEDIANA 5×5 por canal, no promedio: la trama de la tela y el
       // anillo del JPEG son colas, y la mediana no se deja jalar por ellas.
-      const rs: number[] = [];
-      const gs: number[] = [];
-      const bs: number[] = [];
-      for (let dy = -RADIO_FONDO; dy <= RADIO_FONDO; dy += 1)
+      let n = 0;
+      for (let dy = -RADIO_FONDO; dy <= RADIO_FONDO; dy += 1) {
+        const y = sy + dy;
+        if (y < 0 || y >= alto) continue;
         for (let dx = -RADIO_FONDO; dx <= RADIO_FONDO; dx += 1) {
           const x = sx + dx;
-          const y = sy + dy;
-          if (x < 0 || y < 0 || x >= ancho || y >= alto) continue;
+          if (x < 0 || x >= ancho) continue;
           const q = y * ancho + x;
           if (!fuera[q]) continue;
-          rs.push(data[q * 4]!);
-          gs.push(data[q * 4 + 1]!);
-          bs.push(data[q * 4 + 2]!);
+          insertar(rs, n, data[q * 4]!);
+          insertar(gs, n, data[q * 4 + 1]!);
+          insertar(bs, n, data[q * 4 + 2]!);
+          n += 1;
         }
-      const med = (v: number[]) => v.sort((u, w) => u - w)[v.length >> 1]!;
-      c = [med(rs), med(gs), med(bs)];
-      cache.set(s, c);
+      }
+      const m = n >> 1;
+      med[s * 3] = rs[m]!;
+      med[s * 3 + 1] = gs[m]!;
+      med[s * 3 + 2] = bs[m]!;
     }
-    promedio[p * 3] = c[0];
-    promedio[p * 3 + 1] = c[1];
-    promedio[p * 3 + 2] = c[2];
+    promedio[p * 3] = med[s * 3]!;
+    promedio[p * 3 + 1] = med[s * 3 + 1]!;
+    promedio[p * 3 + 2] = med[s * 3 + 2]!;
   }
   return promedio;
 }
@@ -633,7 +665,8 @@ export function criterioDeHalo(
    * mide 2-3 px y no tiene "centro firme": tomar el vecino más cercano lejos
    * del fondo era compararse contra otra mezcla, y el corte caía al ~25 %. */
   const db = new Float32Array(N);
-  for (let p = 0; p < N; p += 1) db[p] = distBg(p);
+  /* Fuera de la máscara `bg` es NaN (ver `fondoLocal`) y `db` también. */
+  for (let p = 0; p < N; p += 1) db[p] = mascara[p] === true ? distBg(p) : NaN;
   return (p) => {
     const x0 = p % ancho;
     const y0 = (p - x0) / ancho;
