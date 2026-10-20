@@ -37,8 +37,11 @@ for (const v of [
     await page.setViewportSize({ width: v.width, height: v.height });
     await alEstudioConLogoDelIndice(page);
     await alTamanoEnLaPrenda(page);
-    const prenda = page.getByTestId("prenda-activa");
-    const panel = page.getByTestId("paso-4");
+    /* ESTUDIO DE BORDADO (2026-10-20): la prenda vive en su escenario y el
+     * menú empieza en sus pestañas; la regla (07-oct) es la misma: arrancan
+     * al mismo borde superior. */
+    const prenda = page.locator(".estudio-prenda-grande");
+    const panel = page.getByTestId("pestanas-del-estudio");
     await expect(prenda).toBeVisible();
     await expect(panel).toBeVisible();
     const a = (await prenda.boundingBox())!;

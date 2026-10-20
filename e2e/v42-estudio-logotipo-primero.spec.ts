@@ -55,7 +55,9 @@ test("logotipo primero, logos flotando, top-5 y atrás exacto", async ({ page })
   } else await siguiente.click();
 
   /* 4.2 Dónde va: el logo flota sin posición. */
-  await expect(tira.locator('[aria-current="step"]')).toContainText("Dónde va");
+  /* «Dónde va» es la pestaña «Posición» del Estudio de bordado (2026-10-20). */
+  await expect(tira.locator('[aria-current="step"]')).toContainText("Estudio de bordado");
+  await expect(page.getByTestId("pestana-posicion")).toHaveAttribute("aria-selected", "true");
   const logos = page.getByTestId("logotipo-para-asignar");
   await expect(logos).toHaveCount(1);
   await expect(logos.first()).toContainText("Sin posición");
@@ -81,10 +83,10 @@ test("logotipo primero, logos flotando, top-5 y atrás exacto", async ({ page })
   await expect(listo).toBeEnabled();
   await listo.click();
 
-  /* 4.3 Tamaño, y atrás de uno en uno. */
-  await expect(tira.locator('[aria-current="step"]')).toContainText("Tamaño");
-  await page.goBack();
-  await expect(tira.locator('[aria-current="step"]')).toContainText("Dónde va");
+  /* La pestaña «Tamaño y ajustes» del mismo Estudio de bordado (2026-10-20);
+   * «Atrás» desde el estudio regresa al logotipo (4.1). */
+  await expect(listo).toHaveAttribute("aria-selected", "true");
+  await expect(tira.locator('[aria-current="step"]')).toContainText("Estudio de bordado");
   await page.goBack();
   await expect(tira.locator('[aria-current="step"]')).toContainText("Logotipo");
 });

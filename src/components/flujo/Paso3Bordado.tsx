@@ -70,8 +70,9 @@ export function Paso3Bordado({
     !opciones.incluirLogo
       ? "4"
       : vista === "modelado"
-        ? "4.4"
-        : { logotipo: "4.1", donde: "4.2", tamano: "4.3" }[subpaso],
+        ? "4.3"
+        : /* Dónde va + Tamaño = 4.2 Estudio de bordado (Diego, 2026-10-20). */
+          { logotipo: "4.1", donde: "4.2", tamano: "4.2" }[subpaso],
   );
 
   /* Un bordado en la manga que se va a recortar: se avisa UNA vez junto a
@@ -104,6 +105,13 @@ export function Paso3Bordado({
   /* Medida libre fuera del bastidor (Diego, 2026-10-15; `lib/medida-libre.ts`).
    * Desde el 2026-10-16 AVISA, no bloquea «Generar». */
   const fueraDelBastidor = partida ? medidasFueraDelBastidor([partida]) : [];
+  /* GENERAR VIVE EN TODO EL ESTUDIO (2026-10-20): en «Posición» y en «Tamaño y
+   * ajustes». Un logotipo que todavía espera su posición no se genera: el
+   * cierre ya lo bloquea (`logo-sin-posicion.ts`) y aquí se apaga antes. */
+  const enEstudio = subpaso !== "logotipo";
+  const esperandoPosicion = partida
+    ? partida.renglones.some((r) => Object.values(r.elecciones).some((e) => e?.sinPosicion))
+    : false;
 
   if (!partida) return null;
 
@@ -228,10 +236,10 @@ export function Paso3Bordado({
                 Atrás
               </button>
               {/* «Generar» aparece solo cuando ya hay qué generar (rediseño). */}
-              {listos && subpaso === "tamano" && (
+              {listos && enEstudio && (
                 <button
                   type="button"
-                  disabled={!listos || bloqueosTexto.length > 0}
+                  disabled={!listos || bloqueosTexto.length > 0 || esperandoPosicion}
                   data-testid="generar-bordado"
                   onClick={() => {
                     // El toque de generar se queda (es uno de los 6 intocables),
@@ -250,7 +258,7 @@ export function Paso3Bordado({
                 </button>
               )}
             </div>
-            {listos && subpaso === "tamano" && bloqueosTexto.length > 0 && (
+            {listos && enEstudio && bloqueosTexto.length > 0 && (
               <p
                 role="status"
                 data-testid="texto-bloquea-generar"
@@ -260,7 +268,7 @@ export function Paso3Bordado({
                 {bloqueosTexto.length > 1 ? ` (y ${bloqueosTexto.length - 1} más)` : ""}
               </p>
             )}
-            {listos && subpaso === "tamano" && fueraDelBastidor.length > 0 && (
+            {listos && enEstudio && fueraDelBastidor.length > 0 && (
               <p
                 role="status"
                 data-testid="medida-avisa-generar"
@@ -277,11 +285,7 @@ export function Paso3Bordado({
                 Elige al menos un logotipo o escribe un texto para continuar.
               </p>
             )}
-            {listos && subpaso === "tamano" && (
-              <p className="mt-2 text-center text-xs text-muted-foreground">
-                Vas a ver la prenda ya bordada, vista por vista, antes de firmar.
-              </p>
-            )}
+            {/* Sin leyendas en el estudio (Diego, 2026-10-20): el botón dice lo que hace. */}
           </div>
         </>
       )}

@@ -4,12 +4,15 @@ import {
   Check,
   Image as IconoImagen,
   ImageOff,
+  MapPin,
   Maximize2,
   PenLine,
+  Ruler,
   TriangleAlert,
   Type,
   Zap,
 } from "lucide-react";
+import "./estudio-de-bordado.css";
 import { AVISO_SIN_POSICIONES, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import { nombreDelLogotipo, textoParaQuitarLogotipo } from "@/lib/acciones-de-logotipo";
 import { useMapaDelErp } from "@/lib/erp/use-mapa-del-erp";
@@ -172,17 +175,22 @@ const MOTIVO_OCUPADA = "Ya hay un bordado en esta posición de la prenda: el ERP
  *  logotipo; luego dónde va, el tamaño y revisar. «Revisar» es la vista bordada (`Modelado`), que se
  *  abre con el toque de GENERAR en `Paso3Bordado`. */
 export type SubpasoDelEstudio = "logotipo" | "donde" | "tamano";
+/* EL ESTUDIO DE BORDADO (Diego, 2026-10-20): «Dónde va» y «Tamaño» son UN
+ * solo sub-paso, «Estudio de bordado», con la prenda en grande y un menú de
+ * dos pestañas (Posición · Tamaño y ajustes). Por dentro siguen siendo las
+ * dos secciones de siempre (`seccion` «donde» / «que»), con sus reglas
+ * bloqueadas intactas; sólo cambia cómo se presentan. */
 export const SUBPASOS_DEL_ESTUDIO = [
   { id: "logotipo", n: 1, titulo: "Logotipo" },
-  { id: "donde", n: 2, titulo: "Dónde va" },
-  { id: "tamano", n: 3, titulo: "Tamaño" },
-  { id: "revisar", n: 4, titulo: "Revisar y confirmar" },
+  { id: "estudio", n: 2, titulo: "Estudio de bordado" },
+  { id: "revisar", n: 3, titulo: "Revisar y confirmar" },
 ] as const;
 
 /** La tira de sub-pasos: solo indica, no salta. Cada sub-paso se deja con
  *  «Siguiente» / «Atrás» o con la flecha de atrás del armazón. */
 export function TiraDeSubpasos({ actual }: { actual: SubpasoDelEstudio | "revisar" }) {
-  const i = SUBPASOS_DEL_ESTUDIO.findIndex((x) => x.id === actual);
+  const id = actual === "donde" || actual === "tamano" ? "estudio" : actual;
+  const i = SUBPASOS_DEL_ESTUDIO.findIndex((x) => x.id === id);
   return (
     <ol
       className="estudio-subpasos"
@@ -738,20 +746,44 @@ export function Editor({
   useNivelAtras({
     profundidad: 3,
     puede: () => seccion === "donde" || subpaso === "tamano",
+    /* ESTUDIO DE BORDADO (2026-10-20): Posición y Tamaño son un solo sub-paso,
+     * así que «Atrás» desde cualquiera de sus pestañas regresa a 4.1 Logotipo. */
     volver: () => {
       setAMano(null);
-      if (seccion === "donde") {
-        setAlTamano((m) => ({ ...m, [enfocada]: false }));
-        setSeccion("que");
-      } else {
-        setSeccion("donde");
-      }
+      setAlTamano((m) => ({ ...m, [enfocada]: false }));
+      setSeccion("que");
     },
   });
 
   const [masPartes, setMasPartes] = useState(false);
   /** La fila con «+posiciones» desplegado (una a la vez). */
   const [desplegada, setDesplegada] = useState<string | null>(null);
+
+  /* ── EL ESTUDIO DE BORDADO (Diego, 2026-10-20) ───────────────────────────
+   * «Dónde va» y «Tamaño» se presentan como UN sub-paso: la prenda en grande y
+   * un menú con dos pestañas. Cambiar de pestaña es lo mismo que hacían
+   * «Siguiente: tamaño» y «Atrás»: ninguna regla de asignar cambia. */
+  const enEstudio = subpaso !== "logotipo";
+  /** Pestaña «Tamaño y ajustes»: lo que hacía «Siguiente: tamaño» (4.2 → 4.3). */
+  const alAjustes = () => {
+    const prim = marcadas.find((x) => x.clave === enfocada) ?? marcadas[0];
+    if (prim) {
+      setEnfocada(prim.clave);
+      setAlTamano((m) => ({ ...m, [prim.clave]: true }));
+    }
+    setAMano(null);
+    setDesplegada(null);
+    setSeccion("que");
+  };
+  /** Pestaña «Posición»: lo que hacía «Atrás» desde el tamaño. */
+  const aPosiciones = () => {
+    setAMano(null);
+    setSeccion("donde");
+  };
+  const puedeAjustar = marcadas.length > 0 && provisional === null;
+  /* SIN SALTO AUTOMÁTICO A «TAMAÑO Y AJUSTES»: el logotipo tomado se queda
+   * tomado para ponerlo en varias posiciones (Diego, 2026-10-19, bloqueado).
+   * La pestaña se enciende sola en cuanto hay una posición puesta. */
   /* QUITAR NO SE CONFIRMA, PERO TAMPOCO SE PIERDE (v39, 6-D). Apagar una
    * posición es un gesto de todos los días y la regla es no confirmarlo; si ya
    * llevaba logotipo o texto, se ofrece «Deshacer» unos segundos en lugar de
@@ -1329,6 +1361,7 @@ export function Editor({
       data-paso-abierto={seccion === "donde" ? 2 : paso}
       data-seccion={seccion}
       data-subpaso={subpaso}
+      data-estudio={enEstudio ? "si" : undefined}
       data-con-prenda="si"
     >
       {/* EL TOPE DE ALTO SE FUE, Y ERA MIO.
@@ -1347,6 +1380,51 @@ export function Editor({
       <DireccionDelEstudio.Provider value={direccion}>
         <div className="estudio-entrevista">
           <TiraDeSubpasos actual={subpaso} />
+          {enEstudio && (
+            <div
+              className="estudio-pestanas"
+              role="tablist"
+              aria-label="Estudio de bordado"
+              data-testid="pestanas-del-estudio"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={seccion === "donde"}
+                onClick={aPosiciones}
+                data-testid="pestana-posicion"
+                className="estudio-pestana"
+              >
+                <MapPin className="size-3.5" aria-hidden />
+                Posición
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={subpaso === "tamano"}
+                disabled={!puedeAjustar}
+                onClick={alAjustes}
+                /* El contrato de las pruebas: era «Siguiente: tamaño» (4.2 → 4.3). */
+                data-testid="continuar-posiciones"
+                title={
+                  marcadas.length === 0
+                    ? "Enciende al menos una parte"
+                    : provisional !== null
+                      ? "Toca dónde va el logotipo"
+                      : undefined
+                }
+                className="estudio-pestana"
+              >
+                <Ruler className="size-3.5" aria-hidden />
+                Tamaño y ajustes
+              </button>
+              <span
+                className="estudio-pestanas__marca"
+                data-en={subpaso === "tamano" ? "ajustes" : "posicion"}
+                aria-hidden
+              />
+            </div>
+          )}
           {/* EL RECUADRO «ESTE BORDADO VA EN LAS N TALLAS» SE FUE (Diego,
            * 2026-10-15). El bordado sigue yendo en todas las tallas de la
            * partida (`setEleccion`). La talla sí importa para la medida (tope
@@ -1854,33 +1932,8 @@ export function Editor({
                     <span>{AVISO_CORTE_EN_POSICION}</span>
                   </p>
                 )}
-              {/* LISTO: a la segunda sección, en la primera parte que todavía no
-               * lleva nada. */}
-              <div className="mt-4">
-                <button
-                  type="button"
-                  disabled={marcadas.length === 0 || provisional !== null}
-                  onClick={() => {
-                    /* 4.2 → 4.3 Tamaño, en la posición enfocada. */
-                    const prim = marcadas.find((x) => x.clave === enfocada) ?? marcadas[0];
-                    if (prim) {
-                      setEnfocada(prim.clave);
-                      setAlTamano((m) => ({ ...m, [prim.clave]: true }));
-                    }
-                    setAMano(null);
-                    setDesplegada(null);
-                    setSeccion("que");
-                  }}
-                  data-testid="continuar-posiciones"
-                  className="tela-boton-hilo"
-                >
-                  {marcadas.length === 0
-                    ? "Enciende al menos una parte"
-                    : provisional !== null
-                      ? "Toca dónde va el logotipo"
-                      : "Siguiente: tamaño"}
-                </button>
-              </div>
+              {/* «SIGUIENTE: TAMAÑO» SE FUE (2026-10-20): la pestaña «Tamaño y ajustes»
+               * del estudio hace lo mismo y lleva su `data-testid`. */}
             </section>
           )}
 
@@ -2633,7 +2686,10 @@ export function Editor({
                     key={`libre-${p.nombre}`}
                     type="button"
                     onClick={() => {
-                      if (seccion === "donde") return ponerEnParte(p.nombre);
+                      /* En el estudio la prenda es el mapa: con un logotipo a la
+                       * mano, tocar un punto libre lo pone ahí también desde
+                       * «Tamaño y ajustes» (activar lo enfoca con su tamaño). */
+                      if (seccion === "donde" || logoActivo) return ponerEnParte(p.nombre);
                       setAMano(null);
                       setSeccion("donde");
                     }}
@@ -2753,6 +2809,49 @@ export function Editor({
             onSoltarEn={soltarLogotipoEn}
           />
         )}
+        {/* LO QUE SE ESTÁ TRABAJANDO, EN GRANDE (Estudio de bordado, Diego
+         * 2026-10-20: «asociar de manera MUY CLARA cuál logotipo estamos
+         * trabajando, asociado a la posición y sus dimensiones»). Flota en el
+         * escenario: logotipo → posición → tamaño y medida. Cambia con cada
+         * toque (la `key` lo vuelve a montar y entra). */}
+        {enEstudio &&
+          (() => {
+            const p = enLaPrenda.find((x) => x.clave === enfocada);
+            const e = p ? renglon.elecciones[p.clave] : undefined;
+            if (!p || !e || !conContenido(e)) return null;
+            const mini = e.modo === "imagen" ? srcDeMiniatura(e) : "";
+            return (
+              <div
+                key={`${p.clave}:${e.tamano}:${e.arte?.anchoCm ?? ""}x${e.arte?.altoCm ?? ""}`}
+                className="estudio-hud"
+                data-testid="estudio-hud"
+                aria-live="polite"
+              >
+                <span className="estudio-hud__logo">
+                  {mini ? (
+                    <MiniaturaSiCarga
+                      src={mini}
+                      testId="estudio-hud-miniatura"
+                      className="size-full object-contain"
+                    />
+                  ) : (
+                    <Type className="size-5" aria-hidden />
+                  )}
+                </span>
+                <span className="estudio-hud__texto">
+                  <span className="estudio-hud__nombre">
+                    {e.modo === "imagen" ? nombreDelLogotipo(e) : e.texto.texto}
+                  </span>
+                  <span className="estudio-hud__ruta">
+                    <span>{p.nombre}</span>
+                    <ArrowRight className="size-3.5" aria-hidden />
+                    <span>{NOMBRE_TAMANO[e.tamano]}</span>
+                  </span>
+                  <span className="estudio-hud__medida">{medidaEnTexto(enTalla(p), e)}</span>
+                </span>
+              </div>
+            );
+          })()}
         {/* LAS CUATRO VISTAS. La que corresponde a la posición viene marcada;
          * tocar otra la enseña sin mover el bordado de sitio. */}
         {foto && foto.vistas.length > 1 && (

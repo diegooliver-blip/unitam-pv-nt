@@ -1,0 +1,617 @@
+/* EL ESTUDIO DE BORDADO (Diego, 2026-10-20).
+ *
+ * «Dónde va» y «Tamaño» son una sola experiencia: al terminar el logotipo se
+ * entra a un estudio con la prenda en grande, iluminada sobre un escenario
+ * navy, y un menú compacto a la derecha con dos pestañas (Posición · Tamaño y
+ * ajustes). Todo lo que se decide se pinta en la prenda en ese instante.
+ *
+ * Reglas de este archivo: colores sólo de los tokens (navy, azure, tinta) y
+ * sus mezclas; se anima transform y opacity; nada de blur; todo se apaga con
+ * movimiento reducido. Las medidas de la prenda salen del alto de la ventana
+ * (`--alto-estudio`), igual que antes salían de `--alto-prenda`: la caja sigue
+ * siendo 2:3 y las coordenadas del bordado no se mueven.
+ *
+ * El editor marca `data-estudio="si"` en 4.2 (las dos pestañas). El peso de
+ * los selectores (`[data-estudio][data-subpaso]`) le gana a las reglas viejas
+ * de «tamano» y «donde» de styles-bordado.css sin tener que borrarlas. */
+
+.estudio-editor[data-estudio="si"][data-subpaso] {
+  /* Arriba quedan el encabezado, «lleva bordado» y la tira (~250 px); abajo,
+   * la barra de GENERAR y el pie (~150 px). El escenario es lo que sobra. */
+  --alto-estudio: max(400px, calc(100dvh - 404px));
+  --alto-prenda: calc(var(--alto-estudio) - 40px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+@media (min-width: 768px) {
+  .estudio-editor[data-estudio="si"][data-subpaso] {
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
+    column-gap: 18px;
+    row-gap: 10px;
+  }
+}
+@media (min-width: 1600px) {
+  /* El par escenario + menú se centra: el escenario no crece sin fin a lo
+   * ancho (la prenda se mide por el alto), y el menú gana aire. */
+  .estudio-editor[data-estudio="si"][data-subpaso] {
+    grid-template-columns: minmax(0, 980px) minmax(440px, 540px);
+    justify-content: center;
+    column-gap: 24px;
+  }
+}
+
+/* La entrevista se deshace en la cuadrícula: la tira arriba a lo ancho, el
+ * menú (pestañas + sección) a la derecha. */
+.estudio-editor[data-estudio="si"][data-subpaso] > .estudio-entrevista {
+  display: contents;
+}
+.estudio-editor[data-estudio="si"][data-subpaso] > .estudio-entrevista > * {
+  grid-column: -2;
+  order: 5;
+  margin-top: 0;
+  min-width: 0;
+}
+.estudio-editor[data-estudio="si"][data-subpaso] > .estudio-entrevista > .estudio-subpasos {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  order: 0;
+}
+.estudio-editor[data-estudio="si"][data-subpaso] > .estudio-entrevista > .estudio-pestanas {
+  order: 1;
+}
+/* En dos columnas, renglones fijos: 1 la tira (y «lleva bordado» a su
+ * derecha), 2 las pestañas, 3 el menú; el escenario baja desde el 2. */
+@media (min-width: 768px) {
+  .estudio-editor[data-estudio="si"][data-subpaso] > .estudio-entrevista > * {
+    grid-row: 3;
+  }
+  .estudio-editor[data-estudio="si"][data-subpaso] > .estudio-entrevista > .estudio-pestanas {
+    grid-row: 2;
+  }
+  .estudio-editor[data-estudio="si"][data-subpaso] > .estudio-entrevista > .estudio-subpasos {
+    grid-row: 1;
+  }
+}
+
+/* ── EL ESCENARIO ─────────────────────────────────────────────────────── */
+.estudio-editor[data-estudio="si"][data-con-prenda="si"] > .estudio-prenda-grande {
+  position: relative;
+  isolation: isolate;
+  grid-column: 1;
+  grid-row: 2 / span 30;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+  column-gap: 14px;
+  width: 100%;
+  height: var(--alto-estudio);
+  margin: 0;
+  padding: 20px 20px 20px 14px;
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+  color: var(--color-neutral-0);
+  /* Luz de pasarela: un foco suave sobre la prenda y el navy de la marca
+   * cayendo a la tinta en las orillas. */
+  background:
+    radial-gradient(
+      ellipse 55% 60% at 58% 44%,
+      color-mix(in oklab, var(--tela-azure) 32%, var(--tela-navy)),
+      transparent 72%
+    ),
+    radial-gradient(ellipse 120% 90% at 50% 110%, var(--tela-tinta), transparent 70%),
+    var(--tela-navy);
+  box-shadow:
+    var(--elevation-3),
+    inset 0 1px 0 color-mix(in oklab, var(--color-neutral-0) 10%, transparent);
+  position: sticky;
+  top: 8px;
+  animation: estudio-abre var(--duration-slower) var(--ease-out-expo) both;
+}
+/* La trama de la tela, tenue, en el piso del escenario. */
+.estudio-editor[data-estudio="si"][data-con-prenda="si"] > .estudio-prenda-grande::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: repeating-linear-gradient(
+    63deg,
+    color-mix(in oklab, var(--color-neutral-0) 4%, transparent) 0 1.5px,
+    transparent 1.5px 5px
+  );
+  mask-image: linear-gradient(to top, black, transparent 55%);
+  pointer-events: none;
+}
+/* Un barrido de luz cruza una vez al entrar: el estudio se enciende. */
+.estudio-editor[data-estudio="si"][data-con-prenda="si"] > .estudio-prenda-grande::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: linear-gradient(
+    105deg,
+    transparent 35%,
+    color-mix(in oklab, var(--color-neutral-0) 14%, transparent) 50%,
+    transparent 65%
+  );
+  transform: translate3d(-110%, 0, 0);
+  animation: estudio-barrido 1.4s var(--ease-out-expo) 260ms both;
+  pointer-events: none;
+}
+
+/* La prenda: una caja de luz 2:3 al centro, tan alta como el escenario. */
+.estudio-editor[data-estudio="si"][data-con-prenda="si"]
+  > .estudio-prenda-grande
+  > [data-testid="prenda-activa"] {
+  grid-column: 2;
+  grid-row: 1;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 2 / 3;
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--color-neutral-0);
+  box-shadow:
+    0 30px 60px -20px color-mix(in oklab, var(--tela-tinta) 70%, transparent),
+    0 0 0 1px color-mix(in oklab, var(--color-neutral-0) 18%, transparent);
+  animation: estudio-prenda var(--duration-slower) var(--ease-out-expo) 120ms both;
+}
+.estudio-editor[data-estudio="si"][data-con-prenda="si"]
+  > .estudio-prenda-grande
+  > [data-testid="prenda-activa"]
+  > .relative {
+  height: 100%;
+  width: 100%;
+}
+
+/* Las cuatro vistas: una columna de miniaturas pegada a la izquierda. */
+.estudio-editor[data-estudio="si"][data-con-prenda="si"]
+  > .estudio-prenda-grande
+  > [data-testid="vistas-de-la-prenda"] {
+  grid-column: 1;
+  grid-row: 1;
+  flex-direction: column;
+  align-self: center;
+  gap: 8px;
+  margin: 0;
+}
+.estudio-editor[data-estudio="si"] [data-testid="vistas-de-la-prenda"] > button {
+  border-radius: var(--radius-control);
+  border-color: transparent;
+  background: color-mix(in oklab, var(--color-neutral-0) 92%, transparent);
+  opacity: 0.55;
+  transition:
+    opacity var(--duration-base) var(--ease-out-expo),
+    transform var(--duration-base) var(--ease-spring-press);
+}
+.estudio-editor[data-estudio="si"]
+  [data-testid="vistas-de-la-prenda"]
+  > button[aria-pressed="true"] {
+  opacity: 1;
+  border-color: var(--tela-azure);
+  transform: scale(1.06);
+}
+.estudio-editor[data-estudio="si"] [data-testid="vistas-de-la-prenda"] > button:active {
+  transform: scale(0.94);
+}
+.estudio-editor[data-estudio="si"] [data-testid="vistas-de-la-prenda"] > button > span:first-child {
+  height: 72px;
+  width: 48px;
+}
+
+/* Sin leyendas en el escenario (Diego: «no quiero leyendas de explicación»). */
+.estudio-editor[data-estudio="si"] > .estudio-prenda-grande > p {
+  display: none;
+}
+
+/* Los logotipos para asignar: un muelle flotante abajo del escenario. */
+.estudio-editor[data-estudio="si"] .estudio-prenda-grande > .logos-mini {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  z-index: 4;
+  width: max-content;
+  max-width: calc(100% - 120px);
+  margin: 0;
+  padding: 6px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--tela-tinta) 72%, transparent);
+  box-shadow:
+    0 12px 30px -10px color-mix(in oklab, var(--tela-tinta) 80%, transparent),
+    inset 0 0 0 1px color-mix(in oklab, var(--color-neutral-0) 12%, transparent);
+  transform: translate3d(-50%, 0, 0);
+  animation: estudio-muelle var(--duration-slower) var(--ease-spring) 380ms both;
+}
+.estudio-editor[data-estudio="si"] .logos-mini__ayuda {
+  display: contents;
+}
+.estudio-editor[data-estudio="si"] .logos-mini__ayuda > span,
+.estudio-editor[data-estudio="si"] .logos-mini__ayuda > svg {
+  display: none;
+}
+.estudio-editor[data-estudio="si"] .logos-mini__soltar {
+  position: absolute;
+  right: -6px;
+  top: -40px;
+  min-height: 32px;
+  border-radius: var(--radius-pill);
+  background: var(--color-neutral-0);
+  color: var(--tela-navy);
+  box-shadow: var(--elevation-2);
+}
+.estudio-editor[data-estudio="si"] .logos-mini__tira {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.estudio-editor[data-estudio="si"] .logo-mini {
+  min-height: 48px;
+  padding: 4px 12px 4px 4px;
+  border-radius: var(--radius-pill);
+  border-color: transparent;
+  background: color-mix(in oklab, var(--color-neutral-0) 94%, transparent);
+  box-shadow: none;
+  transition:
+    transform var(--duration-base) var(--ease-spring-press),
+    background-color var(--duration-base) var(--ease-out-expo);
+}
+.estudio-editor[data-estudio="si"] .logo-mini[data-seleccionado="si"] {
+  background: var(--color-neutral-0);
+  box-shadow: 0 0 0 2px var(--tela-azure);
+  transform: translate3d(0, -3px, 0);
+}
+.estudio-editor[data-estudio="si"] .logo-mini[data-sin-posicion="si"] {
+  animation: estudio-espera 2.2s ease-in-out infinite;
+}
+.estudio-editor[data-estudio="si"] .logo-mini:active {
+  transform: scale(0.95);
+}
+.estudio-editor[data-estudio="si"] .logo-mini__arte {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+/* Los puntos libres de la prenda laten como «aquí puede ir». */
+.estudio-editor[data-estudio="si"] .prenda-libre__punto {
+  animation: estudio-latido 2.4s ease-in-out infinite;
+}
+
+/* LOGOTIPO → POSICIÓN → TAMAÑO: el indicador flotante del escenario. Sólo en
+ * pantalla ancha; en el iPad el escenario no tiene orilla libre y el menú ya
+ * dice lo mismo. */
+.estudio-hud {
+  display: none;
+}
+@media (min-width: 1200px) {
+  /* En ancho, el escenario tiene tres columnas: vistas · prenda · el
+   * indicador. La prenda deja de ir al centro para que el indicador tenga su
+   * propio lugar y nunca la tape. */
+  .estudio-editor[data-estudio="si"][data-con-prenda="si"] > .estudio-prenda-grande {
+    grid-template-columns: 56px auto minmax(0, 1fr);
+  }
+  .estudio-hud {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: center;
+    justify-self: center;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: min(300px, calc(100% - 16px));
+    padding: 10px 16px 10px 10px;
+    border-radius: var(--radius-card);
+    background: color-mix(in oklab, var(--tela-tinta) 55%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-neutral-0) 14%, transparent);
+    color: var(--color-neutral-0);
+    animation: estudio-hud var(--duration-slow) var(--ease-out-expo) both;
+  }
+}
+.estudio-hud__logo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 4px;
+  border-radius: var(--radius-control);
+  background: var(--color-neutral-0);
+  color: var(--tela-navy);
+}
+.estudio-hud__texto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.estudio-hud__nombre {
+  overflow: hidden;
+  font: 600 0.95rem/1.2 var(--tela-letra-trabajo);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.estudio-hud__ruta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 600 0.8rem/1.2 var(--tela-letra-trabajo);
+  color: color-mix(in oklab, var(--tela-azure) 45%, var(--color-neutral-0));
+}
+.estudio-hud__medida {
+  font: 700 1.25rem/1.1 var(--tela-letra-trabajo);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+@keyframes estudio-hud {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.96);
+  }
+}
+
+/* La lupa y «ver de cerca» flotan claros sobre la prenda. */
+.estudio-editor[data-estudio="si"] [data-testid="prenda-activa"] button[aria-label="Ver de cerca"] {
+  box-shadow: var(--elevation-2);
+}
+
+/* ── EL MENÚ ──────────────────────────────────────────────────────────── */
+
+/* Pestañas: control segmentado con un indicador que se desliza. */
+.estudio-pestanas {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--tela-navy-suave);
+  box-shadow: inset 0 0 0 1px var(--tela-borde);
+  animation: estudio-menu var(--duration-slow) var(--ease-out-expo) 160ms both;
+}
+.estudio-pestana {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--tela-texto-2);
+  font: 600 0.875rem/1 var(--tela-letra-trabajo);
+  cursor: pointer;
+  transition: color var(--duration-base) var(--ease-out-expo);
+}
+.estudio-pestana[aria-selected="true"] {
+  color: var(--color-neutral-0);
+}
+.estudio-pestana:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.estudio-pestana:focus-visible {
+  outline: 3px solid var(--tela-azure);
+  outline-offset: 2px;
+}
+.estudio-pestanas__marca {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: var(--radius-pill);
+  background: var(--tela-navy);
+  box-shadow: var(--elevation-1);
+  transition: transform var(--duration-slow) var(--ease-spring-press);
+}
+.estudio-pestanas__marca[data-en="ajustes"] {
+  transform: translate3d(100%, 0, 0);
+}
+
+/* Cada sección del menú es una hoja limpia que entra desde la derecha. */
+.estudio-editor[data-estudio="si"] [data-testid="paso-2"],
+.estudio-editor[data-estudio="si"][data-subpaso] > .estudio-entrevista > [data-testid="paso-4"] {
+  padding: 14px;
+  border: 1px solid var(--tela-papel-borde);
+  border-radius: var(--radius-card);
+  background: var(--color-neutral-0);
+  box-shadow: var(--elevation-2);
+  text-align: left;
+  animation: estudio-menu var(--duration-slow) var(--ease-out-expo) 220ms both;
+}
+/* El menú mide lo que el escenario: lo que no cabe se desplaza DENTRO de su
+ * hoja, la página no se mueve y GENERAR queda siempre a la vista. */
+@media (min-width: 1200px) {
+  .estudio-editor[data-estudio="si"] [data-testid="paso-2"],
+  .estudio-editor[data-estudio="si"][data-subpaso] > .estudio-entrevista > [data-testid="paso-4"] {
+    max-height: calc(var(--alto-estudio) - 58px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+}
+/* En el iPad el menú crece como el 4.3 de antes y el escenario se queda a la
+ * vista (sticky): un panel con scroll propio dejaba botones recortados. */
+/* La pregunta ya la dice la pestaña: se queda para el lector de pantalla. */
+.estudio-editor[data-estudio="si"] #titulo-posiciones,
+.estudio-editor[data-estudio="si"] [data-testid="paso-4"] .estudio-pregunta__texto,
+.estudio-editor[data-estudio="si"] [data-testid="paso-4"] .estudio-pregunta__ayuda {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Las partes: compactas, dos por renglón, el interruptor chico. */
+.estudio-editor[data-estudio="si"] .estudio-interruptores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+}
+.estudio-editor[data-estudio="si"] .estudio-interruptor {
+  border-radius: var(--radius-control);
+  box-shadow: none;
+  transition:
+    transform var(--duration-base) var(--ease-spring-press),
+    background-color var(--duration-base) var(--ease-out-expo);
+}
+/* En el iPad (menú angosto) una parte por renglón: el nombre se lee entero. */
+@media (max-width: 1199px) {
+  .estudio-editor[data-estudio="si"] .estudio-interruptores {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.estudio-editor[data-estudio="si"] .estudio-interruptor:has(.estudio-especificas) {
+  grid-column: 1 / -1;
+}
+.estudio-editor[data-estudio="si"] .estudio-interruptor__nombre {
+  font-size: 0.875rem;
+}
+.estudio-editor[data-estudio="si"] .estudio-interruptor__nota {
+  font-size: 0.72rem;
+}
+.estudio-editor[data-estudio="si"] .estudio-interruptor[data-enfocada] {
+  box-shadow: 0 0 0 2px var(--tela-azure);
+}
+.estudio-editor[data-estudio="si"] .estudio-mas__abrir {
+  min-height: 36px;
+  font-size: 0.8125rem;
+}
+
+/* El menú del tamaño, sin el tope de alto de la prenda vieja. */
+.estudio-editor[data-estudio="si"][data-subpaso] [data-testid="paso-4"] .menu-tam,
+.estudio-editor[data-estudio="si"][data-subpaso] [data-testid="paso-4"] > .menu-tam {
+  min-height: 0;
+}
+
+/* GENERAR y Atrás: la barra del pie se queda, más delgada en el estudio. */
+.estudio-editor-y-acciones:has(.estudio-editor[data-estudio="si"]) .estudio-acciones {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+/* ── MOVIMIENTO ───────────────────────────────────────────────────────── */
+@keyframes estudio-abre {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.965);
+  }
+}
+@keyframes estudio-prenda {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0) scale(0.92);
+  }
+}
+@keyframes estudio-barrido {
+  to {
+    transform: translate3d(110%, 0, 0);
+  }
+}
+@keyframes estudio-muelle {
+  from {
+    opacity: 0;
+    transform: translate3d(-50%, 30px, 0) scale(0.9);
+  }
+}
+@keyframes estudio-menu {
+  from {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0);
+  }
+}
+@keyframes estudio-espera {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+@keyframes estudio-latido {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.35);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .estudio-editor[data-estudio="si"][data-con-prenda="si"] > .estudio-prenda-grande,
+  .estudio-editor[data-estudio="si"][data-con-prenda="si"] > .estudio-prenda-grande::after,
+  .estudio-editor[data-estudio="si"][data-con-prenda="si"]
+    > .estudio-prenda-grande
+    > [data-testid="prenda-activa"],
+  .estudio-editor[data-estudio="si"] .estudio-prenda-grande > .logos-mini,
+  .estudio-editor[data-estudio="si"] .logo-mini[data-sin-posicion="si"],
+  .estudio-editor[data-estudio="si"] .prenda-libre__punto,
+  .estudio-pestanas,
+  .estudio-hud,
+  .estudio-editor[data-estudio="si"] [data-testid="paso-2"],
+  .estudio-editor[data-estudio="si"][data-subpaso] > .estudio-entrevista > [data-testid="paso-4"] {
+    animation: none;
+  }
+  .estudio-editor[data-estudio="si"][data-con-prenda="si"] > .estudio-prenda-grande::after {
+    opacity: 0;
+  }
+  .estudio-pestanas__marca,
+  .estudio-pestana,
+  .estudio-editor[data-estudio="si"] .logo-mini,
+  .estudio-editor[data-estudio="si"] .estudio-interruptor,
+  .estudio-editor[data-estudio="si"] [data-testid="vistas-de-la-prenda"] > button {
+    transition: none;
+  }
+}
+
+/* «Este pedido lleva bordado» sube al renglón de la tira de pasos (arriba del
+ * menú): el escenario gana ~55 px de alto, que es la prenda más grande. */
+.estudio-editor-y-acciones:has(.estudio-editor[data-estudio="si"]) {
+  position: relative;
+}
+.estudio-editor-y-acciones:has(.estudio-editor[data-estudio="si"]) > header {
+  position: absolute;
+  top: 8px;
+  right: 0;
+  /* Debajo del menú: si la pantalla se desplaza, el menú pasa por encima de
+   * la casilla y nunca al revés (la casilla tapaba «Editar» y «Eliminar»). */
+  z-index: 0;
+}
+.estudio-editor[data-estudio="si"][data-subpaso] > .estudio-entrevista > * {
+  position: relative;
+  z-index: 1;
+}
+@media (min-width: 768px) {
+  .estudio-editor[data-estudio="si"][data-subpaso] > .estudio-entrevista > .estudio-subpasos {
+    grid-column: 1;
+  }
+  .estudio-editor[data-estudio="si"][data-subpaso] {
+    --alto-estudio: max(420px, calc(100dvh - 350px));
+  }
+}
+
+/* En el iPad la tira comparte renglón con «lleva bordado»: letra más chica
+ * para que «Estudio de bordado» se lea entero. */
+@media (max-width: 1199px) {
+  .estudio-editor[data-estudio="si"] .estudio-subpasos__titulo {
+    font-size: 0.75rem;
+  }
+  .estudio-editor[data-estudio="si"] .estudio-subpasos__paso {
+    padding-inline: 6px;
+  }
+}

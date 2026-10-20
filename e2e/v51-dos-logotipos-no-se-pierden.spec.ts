@@ -49,7 +49,7 @@ async function alDondeVa(page: Page) {
   } else await siguiente.click();
   await expect(
     page.getByTestId("subpasos-del-estudio").locator('[aria-current="step"]'),
-  ).toContainText("Dónde va");
+  ).toContainText("Estudio de bordado");
 }
 
 test("dos logotipos subidos: ningún toque de 4.2 borra uno sin preguntar", async ({ page }) => {

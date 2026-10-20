@@ -87,12 +87,12 @@ for (const [nombre, atras] of [
     /* Y uno más (la flecha: en 5.1 no hay «Atrás», hay «Editar») sale del
      * cierre al estudio, no a la estación que escanea. */
     await page.getByTitle("Regresar un paso").click();
-    await esperarPaso(page, "4.4");
+    await esperarPaso(page, "4.3"); /* Revisar y confirmar (antes 4.4, 2026-10-20) */
     await page.waitForTimeout(1500);
     await expect(estacion(page)).toHaveCount(0);
     /* Y de 4.4 al tamaño (4.3): el arte ya recibido no se vuelve a escanear. */
     await page.getByTitle("Regresar un paso").click();
-    await esperarPaso(page, "4.3");
+    await esperarPaso(page, "4.2"); /* Estudio de bordado */
     await page.waitForTimeout(1500);
     await expect(estacion(page)).toHaveCount(0);
   });

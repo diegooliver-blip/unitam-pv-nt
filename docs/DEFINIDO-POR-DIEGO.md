@@ -1346,3 +1346,24 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   `--brand-*`, `--muted-*`…) son mezclas de los tokens; `--azure`/`--ring` son el azure real
   `#1979c3`. Escala única de duraciones (100/140/240/420/700/620 escena/2400 celebración),
   elevación `--elevation-1/2/3` y radios `--radius-control/card/panel/pill` en `tokens.css`.
+
+## 2026-10-20 · Estudio de bordado y posiciones correctas al NT
+
+- **«Dónde va» y «Tamaño» son UN solo sub-paso: «4.2 · Estudio de bordado»** (sustituye 4.2 Dónde
+  va y 4.3 Tamaño del 2026-10-15; «Revisar y confirmar» pasa a 4.3). Primero se sube el logotipo
+  (4.1) y luego se entra al estudio, con interfaz propia: la prenda en grande sobre un escenario
+  navy con luz, las vistas en columna, el muelle de logotipos flotando bajo la prenda y un menú
+  compacto con dos pestañas, **Posición** y **Tamaño y ajustes** (indicador que se desliza). Con un
+  solo logotipo, al colocarlo el menú pasa solo a sus ajustes. Un indicador en el escenario dice
+  **logotipo → posición → tamaño y medida** de lo que se edita. Sin leyendas de explicación;
+  GENERAR vive en todo el estudio y se apaga mientras un logotipo espera posición; «Atrás» desde
+  el estudio regresa a 4.1. Las reglas del 15/16/19-oct (asignar nunca borra, el logotipo tomado
+  se queda tomado, medida libre con aviso, menú sin «Para levantar») no cambian.
+  `paso3/Editor.tsx`, `paso3/estudio-de-bordado.css`, `Paso3Bordado.tsx`.
+- **Una posición de otra prenda no viaja al NT.** PB 10572 llevó claves de camisa a bata, playera,
+  gorra, overol y filipina («Aplicar a todas las familias» antes de 77f8cd8). Ahora
+  `posicionCompletaDe` (`claveDeOtraPrenda`) la vuelve pendiente de captura y frena el envío, y el
+  bridge revisa cada posición contra `pvuPosicionPrenda` de la clase del modelo antes de ejecutar
+  `Usp_InsPedidoPv` (422 «posiciones»). Eval `reglas-posicion-completa`.
+  **Pendiente:** el NT filtra también por `Id_TipoPrenda` (el bridge, por clase), y `0803OO`
+  «IMPRESO … LADO IZQUIERDO» vive en la sublínea 03 (bordado): decisión de producto.

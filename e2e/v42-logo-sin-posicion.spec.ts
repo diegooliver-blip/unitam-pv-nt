@@ -33,7 +33,7 @@ async function alDondeVa(page: Page) {
     await expect(hilos).toBeEnabled({ timeout: 15_000 });
     await hilos.click();
   } else await siguiente.click();
-  await expect(subpaso(page)).toContainText("Dónde va");
+  await expect(subpaso(page)).toContainText("Estudio de bordado");
 }
 
 test("el logotipo elegido en 4.1 sigue sin posición al volver al estudio", async ({ page }) => {

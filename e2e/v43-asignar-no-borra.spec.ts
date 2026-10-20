@@ -32,7 +32,7 @@ async function alDondeVa(page: Page) {
     await expect(hilos).toBeEnabled({ timeout: 15_000 });
     await hilos.click();
   } else await siguiente.click();
-  await expect(subpaso(page)).toContainText("Dónde va");
+  await expect(subpaso(page)).toContainText("Estudio de bordado");
 }
 
 test("tocar el logotipo y una parte que ya lo lleva no la apaga", async ({ page }) => {
