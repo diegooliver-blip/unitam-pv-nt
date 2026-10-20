@@ -49,12 +49,13 @@ test("polo + gorra: la gorra recibe su frente y se dibuja en el frente de su fot
   await expect(page.getByRole("heading", { name: "Revisa tu bordado y cierra" })).toBeVisible();
 
   const interruptor = page.getByRole("switch", { name: /Aplicar logotipo a todas las familias/ });
+  /* Un toque aplica, sin plan que confirmar (orden de Diego, 2026-10-20,
+   * «quita la doble verificación»); el resultado dice, familia por familia,
+   * dónde quedó. */
   await interruptor.click();
-  /* La carga dice lo que hace, familia por familia. */
   const gorraEnElPlan = page.getByTestId("linea-de-familia").filter({ hasText: /Gorra/ });
   await expect(gorraEnElPlan).toContainText(/Frente/);
   if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/v43-plan-${info.project.name}.png` });
-  await page.getByTestId("confirmar-todas-las-familias").click();
   await expect(interruptor).toHaveAttribute("aria-checked", "true");
 
   /* Las 4 vistas de la gorra (la segunda prenda). */

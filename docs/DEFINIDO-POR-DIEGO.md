@@ -1389,3 +1389,12 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   página y con la barra «Cambiar algo» / «Ver desglose y firmar» siempre visible. El aviso «Esta
   previsualización compone…» se queda (placeholder honesto), en una línea discreta.
   `Modelado.tsx`, `revisar-y-confirmar.css`.
+- **2026-10-20 · «Aplicar logotipo a todas las familias» sin doble verificación** (sustituye el
+  plan previo a aplicar del 2026-10-14/15: «quita la doble verificación; si le pico, que se
+  aplique a todas y correctamente, y rápido, sin trabar la pantalla»). Un toque aplica directo,
+  sin plan ni «Aplicar» que confirmar. La lógica por familia NO cambia: cada familia recibe la
+  posición equivalente de SU catálogo del ERP y la que no tiene equivalente queda «elige
+  posición» con su motivo. El pedido se escribe en una sola actualización (`aplicarBordadoATodas`)
+  y ya no se replica dos veces (plan + aplicar). Lo que decía el plan sale DESPUÉS como resultado
+  («Aplicado en N prendas · …» y una línea por familia), en un renglón reservado, sin cascada
+  animada y sin bloquear. `cierre/InterruptorTodasLasFamilias.tsx`.

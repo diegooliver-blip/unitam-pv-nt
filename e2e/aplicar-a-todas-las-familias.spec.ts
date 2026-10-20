@@ -66,11 +66,12 @@ test("encender copia el logotipo a todas las prendas; apagar las deja como estab
   expect(alto).toBeGreaterThanOrEqual(44);
   if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/cierre-interruptor-apagado.png` });
 
-  /* 2026-10-14: encender enseña ANTES el plan y pide confirmar; cada prenda
-   * de otra familia recibe la posición EQUIVALENTE de su catálogo del ERP. */
+  /* Cada prenda de otra familia recibe la posición EQUIVALENTE de su catálogo
+   * del ERP. Desde el 2026-10-20 (orden de Diego: «quita la doble
+   * verificación») un toque aplica: ya no hay plan que confirmar; el resumen
+   * llega después, como resultado. */
   await interruptor.click();
-  await expect(page.getByTestId("resumen-del-plan")).toContainText(/Se aplicará en/);
-  await page.getByTestId("confirmar-todas-las-familias").click();
+  await expect(page.getByTestId("resumen-del-resultado")).toContainText(/Aplicado en/);
   await expect(interruptor).toHaveAttribute("aria-checked", "true");
   await page.getByTestId("cierre-editar-pedido").click();
   await expect(carrito(page).getByText("Bordado definido")).toHaveCount(3);

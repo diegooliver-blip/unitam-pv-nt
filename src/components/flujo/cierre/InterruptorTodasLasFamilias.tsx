@@ -12,17 +12,25 @@ import {
 
 /* «APLICAR LOGOTIPO A TODAS LAS FAMILIAS» · el interruptor del cierre.
  *
- * No trae lógica propia de copia: ENCENDER enseña primero el plan
- * («Se aplicará en N prendas · M ajustes de tamaño · K para revisar») y, al
- * confirmar, llama a `aplicarBordadoATodas` del store, que usa
- * `replicarBordado` (`bordado-para-todas.ts`). Desde el 2026-10-14 cada prenda
- * de otra familia recibe las posiciones EQUIVALENTES de su propio catálogo del
+ * No trae lógica propia de copia: UN TOQUE APLICA (Diego, 2026-10-20: «quita
+ * la doble verificación; si le pico, que se aplique a todas y correctamente,
+ * y rápido»). Llama a `aplicarBordadoATodas` del store, que usa
+ * `replicarBordado` (`bordado-para-todas.ts`) y escribe el pedido en UNA sola
+ * actualización (un render, sin cascada). Desde el 2026-10-14 cada prenda de
+ * otra familia recibe las posiciones EQUIVALENTES de su propio catálogo del
  * ERP (`reglas/posiciones-por-familia.md`); lo que no tiene equivalencia o no
- * cabe queda «para revisar» con su motivo, nunca a ciegas.
+ * cabe queda «elige posición» con su motivo, nunca a ciegas.
+ *
+ * Ya no hay plan previo que aceptar: lo que antes decía el plan
+ * («Gorras: Frente lado izquierdo», «…: elige posición») se enseña DESPUÉS,
+ * como resultado, en un espacio reservado bajo el interruptor y sin bloquear
+ * nada.
  *
  * APAGAR quita solo lo que puso el interruptor: al encender se guarda cómo
- * estaba cada prenda (salvo el origen) y al apagar se le devuelve ese juego. Quitar bordados tira la firma (`marcarBordado(id, false)`), igual que
- * cualquier otro cambio de bordado.
+ * estaba cada prenda (salvo el origen) y al apagar se le devuelve ese juego.
+ * Quitar bordados tira la firma (`marcarBordado(id, false)`), igual que
+ * cualquier otro cambio de bordado. React agrupa esas escrituras del mismo
+ * toque en un solo render.
  *
  * El estado del interruptor NO es un booleano guardado: se lee del pedido.
  * Está encendido si todas las prendas llevan bordado con el mismo diseño que
@@ -33,8 +41,7 @@ import {
  * SIN VISTAS PREVIAS (Diego, 2026-10-19): al aplicar, las copias quedan en la
  * ficha de cada prenda y las de un arte ya generado se marcan generadas solas
  * (`useCopiasYaVistas`, en `FaltaPorGenerar` del mismo resumen), sin pintar
- * «Así queda el mismo logotipo en las demás prendas». El plan de antes de
- * aplicar (2026-10-14) se conserva: está definido por Diego. */
+ * «Así queda el mismo logotipo en las demás prendas». */
 
 type Foto = {
   llevaBordado: Partida["llevaBordado"];
@@ -53,12 +60,8 @@ function disenosDe(p: Partida): Set<string> {
   return new Set(bordadosDe(conPiezas).map(disenoDe));
 }
 
-/** «Se aplicará en 5 prendas · 1 ajuste de tamaño · 1 para revisar» (2026-10-14). */
-function resumenDelPlan(
-  reparto: readonly RepartoPorFamilia[],
-  origenId: string,
-  lineas: ReturnType<typeof lineasPorFamilia> = [],
-) {
+/** «Aplicado en 5 prendas · 1 ajuste de tamaño · 1 para revisar», después de aplicar. */
+function resumenDelResultado(reparto: readonly RepartoPorFamilia[], origenId: string) {
   const revisar = reparto.flatMap((x) => x.revisar ?? []);
   const fuera = new Set(revisar.map((x) => x.partidaId));
   const prendas = reparto
@@ -66,17 +69,13 @@ function resumenDelPlan(
     .filter((id) => id !== origenId && !fuera.has(id)).length;
   const ajustes = reparto.reduce((a, x) => a + (x.ajustes ?? 0), 0);
   const p = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
-  return {
-    revisar,
-    lineas,
-    texto: `Se aplicará en ${p(prendas, "prenda", "prendas")} · ${p(ajustes, "ajuste de tamaño", "ajustes de tamaño")} · ${revisar.length} para revisar`,
-  };
+  return `Aplicado en ${p(prendas, "prenda", "prendas")} · ${p(ajustes, "ajuste de tamaño", "ajustes de tamaño")} · ${revisar.length} para revisar`;
 }
 
 /** Lo que se avisa por familia después de encender. No bloquea nada. */
 const avisoDe = (x: RepartoPorFamilia): string | null =>
   x.revisar?.length
-    ? `elige posición (${x.revisar.length}): ${x.revisar.map((r) => r.motivo).join(" · ")}`
+    ? null /* va en su línea: «Familia: elige posición — motivo». */
     : x.posicionSinValidar
       ? "mismo logotipo y posiciones · posición sin confirmar en su catálogo, la confirma Bordados"
       : x.como === "adaptadas"
@@ -87,8 +86,6 @@ export function InterruptorTodasLasFamilias() {
   const { partidas, folio, aplicarBordadoATodas, marcarBordado, actualizarPartida } = usePedido();
   const [memoria, setMemoriaLocal] = useState<Memoria | null>(memoriaDelInterruptor);
   const [reparto, setReparto] = useState<RepartoPorFamilia[] | null>(null);
-  /* El plan ANTES de aplicar: se enseña y se confirma (nunca a ciegas). */
-  const [plan, setPlan] = useState<ReturnType<typeof resumenDelPlan> | null>(null);
   const setMemoria = (m: Memoria | null) => {
     memoriaDelInterruptor = m;
     setMemoriaLocal(m);
@@ -104,14 +101,6 @@ export function InterruptorTodasLasFamilias() {
   const encendido = partidas
     .filter((p) => !sinPosicion.has(p.id))
     .every((p) => llevaBordado(p) && [...disenosDe(p)].join("|") === disenoOrigen);
-
-  const proponer = () => {
-    const todas = partidas.map((p) => ({ ...p, llevaBordado: true }));
-    const replica = replicarBordado(todas, origen.id);
-    /* Por familia, la posición de SU catálogo y dónde se ve en SU foto. */
-    const lineas = lineasPorFamilia(replica, (k, sku) => puntoCalibrado(k, sku)?.zona ?? null);
-    setPlan(resumenDelPlan(replica.reparto, origen.id, lineas));
-  };
 
   const encender = () => {
     const fotos: Record<string, Foto> = {};
@@ -129,7 +118,6 @@ export function InterruptorTodasLasFamilias() {
       fotos,
       sinPosicion: (r ?? []).flatMap((x) => (x.revisar ?? []).map((v) => v.partidaId)),
     });
-    setPlan(null);
   };
 
   const apagar = () => {
@@ -156,6 +144,11 @@ export function InterruptorTodasLasFamilias() {
   };
 
   const avisos = (reparto ?? []).filter((x) => avisoDe(x));
+  /* El resultado se lee del pedido ya escrito (sin volver a replicar). */
+  const lineas =
+    encendido && reparto
+      ? lineasPorFamilia({ partidas, reparto }, (k, sku) => puntoCalibrado(k, sku)?.zona ?? null)
+      : [];
 
   return (
     <div className="flex shrink-0 flex-col items-end gap-1">
@@ -163,7 +156,7 @@ export function InterruptorTodasLasFamilias() {
         type="button"
         role="switch"
         aria-checked={encendido}
-        onClick={encendido ? apagar : proponer}
+        onClick={encendido ? apagar : encender}
         data-testid="interruptor-todas-las-familias"
         className="touch press inline-flex min-h-11 items-center gap-2.5 rounded-xl border border-border bg-card px-3 text-xs font-bold text-foreground disabled:cursor-not-allowed disabled:opacity-60"
       >
@@ -181,79 +174,45 @@ export function InterruptorTodasLasFamilias() {
         </span>
         Aplicar logotipo a todas las familias
       </button>
-      {plan && !encendido && (
-        <div
-          role="dialog"
-          aria-label="Aplicar logotipo a todas las familias"
-          data-testid="plan-todas-las-familias"
-          className="max-w-80 rounded-xl border border-border bg-card p-3 text-right shadow-sm"
-        >
-          <p className="text-[12px] font-bold text-foreground" data-testid="resumen-del-plan">
-            {plan.texto}
-          </p>
-          {/* La carga refleja el trabajo real: una línea por familia, en
-           * cascada (CSS, < 0.6 s), sin bloquear «Aplicar». */}
-          <ul
-            className="mt-1.5 space-y-0.5 text-[11px] leading-snug"
-            data-testid="plan-por-familia"
-          >
-            {plan.lineas.map((l, i) => (
-              <li
-                key={l.familia}
-                data-testid="linea-de-familia"
-                data-elige-posicion={l.eligePosicion || undefined}
-                className={`reveal-y flex items-center justify-end gap-1.5 ${
-                  l.eligePosicion ? "text-warning-foreground" : "text-muted-foreground"
-                }`}
-                style={{ animationDelay: `${Math.min(i, 4) * 110}ms` }}
-              >
-                <span
-                  aria-hidden
-                  className="inline-block size-2 animate-pulse rounded-full bg-primary"
-                  style={{ animationIterationCount: 2 }}
-                />
-                <span>
+      {/* EL RESULTADO, NO UN PLAN (2026-10-20). Su renglón está reservado
+       * (min-h) para que el resumen aparezca sin empujar la pantalla; no
+       * bloquea nada ni anima en cascada. */}
+      <div
+        role="status"
+        data-testid="resultado-todas-las-familias"
+        className="min-h-4 max-w-80 text-right text-[11px] leading-snug"
+      >
+        {encendido && reparto && (
+          <>
+            <p className="font-bold text-foreground" data-testid="resumen-del-resultado">
+              {resumenDelResultado(reparto, origen.id)}
+            </p>
+            <ul className="space-y-0.5" data-testid="resultado-por-familia">
+              {lineas.map((l) => (
+                <li
+                  key={l.familia}
+                  data-testid="linea-de-familia"
+                  data-elige-posicion={l.eligePosicion || undefined}
+                  className={l.eligePosicion ? "text-warning-foreground" : "text-muted-foreground"}
+                >
                   <b className="font-semibold text-foreground">{l.familia}:</b> {l.donde}
-                </span>
-              </li>
-            ))}
-          </ul>
-          {plan.revisar.length > 0 && (
-            <ul className="mt-1 space-y-0.5 text-[11px] leading-snug text-warning-foreground">
-              {plan.revisar.map((x) => (
-                <li key={x.partidaId}>{x.motivo}</li>
+                  {l.eligePosicion && l.motivo ? ` — ${l.motivo}` : ""}
+                </li>
               ))}
             </ul>
-          )}
-          <div className="mt-2 flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setPlan(null)}
-              className="press min-h-11 rounded-xl border border-border px-3 text-xs font-semibold"
+          </>
+        )}
+        {encendido &&
+          avisos.map((x) => (
+            <p
+              key={x.familia.clave}
+              data-testid="familia-sin-posicion"
+              className="text-warning-foreground"
             >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              onClick={encender}
-              data-testid="confirmar-todas-las-familias"
-              className="press min-h-11 rounded-xl bg-primary px-3 text-xs font-bold text-primary-foreground"
-            >
-              Aplicar
-            </button>
-          </div>
-        </div>
-      )}
-      {encendido &&
-        avisos.map((x) => (
-          <p
-            key={x.familia.clave}
-            data-testid="familia-sin-posicion"
-            className="max-w-60 text-right text-[11px] leading-snug text-warning-foreground"
-          >
-            {x.familia.nombre}: {avisoDe(x)}
-          </p>
-        ))}
+              {x.familia.nombre}: {avisoDe(x)}
+            </p>
+          ))}
+      </div>
     </div>
   );
 }

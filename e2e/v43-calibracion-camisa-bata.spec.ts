@@ -55,7 +55,7 @@ for (const f of FAMILIAS) {
       name: /Aplicar logotipo a todas las familias/,
     });
     await interruptor.click();
-    await page.getByTestId("confirmar-todas-las-familias").click();
+    /* Sin confirmación: un toque aplica (orden de Diego, 2026-10-20, «quita la doble verificación»). */
     await expect(interruptor).toHaveAttribute("aria-checked", "true");
 
     /* Las 4 vistas de la segunda prenda. */
@@ -106,7 +106,7 @@ for (const f of FAMILIAS) {
       name: /Aplicar logotipo a todas las familias/,
     });
     await interruptor.click();
-    await page.getByTestId("confirmar-todas-las-familias").click();
+    /* Sin confirmación: un toque aplica (orden de Diego, 2026-10-20, «quita la doble verificación»). */
     await expect(interruptor).toHaveAttribute("aria-checked", "true");
 
     await page.getByTestId("abrir-cuatro-vistas").nth(1).click();
