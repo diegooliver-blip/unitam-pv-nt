@@ -9,6 +9,7 @@ import {
   abrirTalla,
   alTamanoEnLaPrenda,
   asignarPosicion,
+  abrirAccionesDelLogotipo,
 } from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
@@ -138,7 +139,7 @@ test("un pedido con el logotipo vectorizado entrega el paquete de Diseño en un 
    * fusiona con otro: es la cadena de evidencia del arte del cliente. */
   /* Desde 4.3 (menú único, 15-oct) se vuelve al logotipo con el «Editar» del
    * inspector; ya no hay `paso-3`. */
-  await page.getByTestId("acciones-del-logotipo-tamano").getByTestId("editar-logotipo").click();
+  await (await abrirAccionesDelLogotipo(page)).getByTestId("editar-logotipo").click();
   await page.getByTestId("abrir-hilos").first().click();
   const estudio = page.getByTestId("estudio-de-bordado");
   await expect(estudio).toHaveAttribute("data-portal", "abierto");

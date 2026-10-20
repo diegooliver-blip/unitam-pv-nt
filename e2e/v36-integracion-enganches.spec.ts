@@ -11,6 +11,7 @@ import {
   asignarPosicion,
   aceptarConsentimiento,
   confirmarTelaDeMuestra,
+  abrirAccionesDelLogotipo,
 } from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
@@ -128,7 +129,7 @@ test("el ajuste del bordado abre en el portal y no en el acto 1", async ({ page 
   /* «TAMAÑO EN UN SOLO MENÚ» (Diego, 2026-10-15): ya no hay `paso-3`; desde
    * 4.3 se vuelve al logotipo con el «Editar» del inspector y de ahí se abre
    * el estudio, igual que en recepcion-logo. */
-  await page.getByTestId("acciones-del-logotipo-tamano").getByTestId("editar-logotipo").click();
+  await (await abrirAccionesDelLogotipo(page)).getByTestId("editar-logotipo").click();
   await page.getByTestId("abrir-hilos").first().click();
 
   /* PARADA OBLIGATORIA, NO PUERTA. Esto fue una tarjeta que decía «el recorte y

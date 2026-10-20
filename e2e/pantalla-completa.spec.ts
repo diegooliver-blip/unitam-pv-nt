@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { cruzarElMarcado, clienteNuevo, abrirTalla, asignarPosicion } from "./entrar";
+import {
+  cruzarElMarcado,
+  clienteNuevo,
+  abrirTalla,
+  asignarPosicion,
+  abrirAccionesDelLogotipo,
+} from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
@@ -84,7 +90,7 @@ test("el ajuste del bordado pasa dentro del formulario, sin tapar el pedido", as
   /* En 4.3 ya no hay bloque «paso-3»: el logotipo vive en la lista y el
    * inspector del menú de tamaño (Diego, 2026-10-15, «Tamaño en un solo menú»).
    * Se vuelve al logotipo por su acción «Editar» del inspector. */
-  await page.getByTestId("acciones-del-logotipo-tamano").getByTestId("editar-logotipo").click();
+  await (await abrirAccionesDelLogotipo(page)).getByTestId("editar-logotipo").click();
   await page.getByTestId("abrir-hilos").first().click();
   const panel = page.getByTestId("hilos-pantalla-completa");
   await expect(panel).toBeVisible();

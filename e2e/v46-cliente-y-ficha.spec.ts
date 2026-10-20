@@ -21,7 +21,10 @@ test("cliente registrado: se confirma su resumen antes del catálogo", async ({ 
   await expect(page.getByText(/clientes en la base/i)).toHaveCount(0);
 
   await page.getByPlaceholder(/nombre, empresa/i).fill("cartagena");
-  await page.getByRole("button", { name: /DIEGO CARTAGENA/i }).first().click();
+  await page
+    .getByRole("button", { name: /DIEGO CARTAGENA/i })
+    .first()
+    .click();
 
   /* El resumen aparece y NO se va solo. */
   await expect(page.getByRole("heading", { name: "¿Son sus datos?" })).toBeVisible();

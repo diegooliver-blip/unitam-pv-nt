@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  abrirAccionesDelLogotipo,
+  menuDelBordado,
   clienteNuevo,
   abrirTalla,
   alTamanoEnLaPrenda,
@@ -59,29 +61,23 @@ test("cambiar el tamaño recalcula el precio en < 300 ms", async ({ page }) => {
   expect(ms).toBeLessThan(300);
 });
 
-test("Eliminar confirma qué logotipo, en qué posición y prenda; Deshacer lo devuelve", async ({
-  page,
-}) => {
+test("el clic derecho quita el bordado de la prenda y Deshacer lo devuelve", async ({ page }) => {
+  /* «ELIMINAR» SALIÓ DEL INSPECTOR (Diego, 2026-10-20): vive en el clic derecho
+   * sobre el bordado. Las demás acciones siguen en «Posición» (plegada). */
   await alTamanoConLogoDelIndice(page);
-  const acciones = page.getByTestId("acciones-del-logotipo-tamano");
-  for (const id of [
-    "editar-logotipo",
-    "reemplazar-archivo-logotipo",
-    "cambiar-posicion-logotipo",
-    "eliminar-logotipo",
-  ])
+  const acciones = await abrirAccionesDelLogotipo(page);
+  for (const id of ["editar-logotipo", "reemplazar-archivo-logotipo", "cambiar-posicion-logotipo"])
     await expect(acciones.getByTestId(id)).toBeVisible();
+  await expect(acciones.getByTestId("eliminar-logotipo")).toHaveCount(0);
 
-  await acciones.getByTestId("eliminar-logotipo").click();
-  const dialogo = page.getByTestId("confirmar-quitar-logotipo");
-  await expect(dialogo).toContainText(/¿Quitar el logo .+ de pecho izquierdo de la prenda .+\?/);
-  await page.getByTestId("no-quitar-logotipo").click();
-  await expect(dialogo).toHaveCount(0);
-  await expect(page.getByTestId("panel-del-tamano")).toBeVisible();
-
-  await acciones.getByTestId("eliminar-logotipo").click();
-  await page.getByTestId("si-quitar-logotipo").click();
+  const puestos = page.locator(
+    '[data-testid="bordado-en-la-prenda"], [data-testid="posicion-enfocada-en-la-prenda"]',
+  );
+  await expect(puestos).toHaveCount(1);
+  const menu = await menuDelBordado(page);
+  await menu.getByTestId("quitar-en-la-prenda").click();
+  await expect(puestos).toHaveCount(0);
   await expect(page.getByTestId("deshacer-posicion")).toBeVisible();
   await page.getByTestId("deshacer-posicion").getByRole("button", { name: "Deshacer" }).click();
-  await expect(page.getByTestId("deshacer-posicion")).toHaveCount(0);
+  await expect(puestos).toHaveCount(1);
 });

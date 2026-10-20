@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { cruzarElMarcado } from "./entrar";
+import { cruzarElMarcado, abrirAccionesDelLogotipo } from "./entrar";
 import { clienteNuevo, abrirTalla, alTamanoEnLaPrenda } from "./entrar";
 
 /* Lo que pasa cuando el cliente sube su logotipo.
@@ -213,6 +213,8 @@ test("la técnica que viene puesta es bordado dry action", async ({ page }) => {
    *
    * Desde la reestructura del 2026-10-14 la técnica está siempre a la vista
    * en el panel del tamaño: ya no hay plegado que abrir. */
+  /* Desde el 2026-10-20 la técnica va plegada: su cabeza dice la elegida. */
+  await page.getByTestId("plegable-tecnica").locator("summary").click();
   const elegida = page.getByRole("button", { name: "Bordado dry action", exact: true });
   await expect(elegida).toHaveAttribute("aria-pressed", "true");
 });
@@ -248,7 +250,7 @@ test("el paso 3 dice en qué va el logotipo sin abrir nada", async ({ page }) =>
    * renglón contestado `estado-logo`; el logotipo vive en el inspector y su
    * «Editar» devuelve a la tarjeta del logotipo, que dice lo mismo. */
   await expect(page.getByTestId("posicion-del-inspector")).toBeVisible();
-  await page.getByTestId("acciones-del-logotipo-tamano").getByTestId("editar-logotipo").click();
+  await (await abrirAccionesDelLogotipo(page)).getByTestId("editar-logotipo").click();
   await expect(page.getByTestId("estado-logo-detalle")).toContainText(/hilos/);
   await expect(page.getByTestId("estado-logo-detalle")).toContainText(/digitalización \$/);
 });
@@ -271,7 +273,7 @@ test("elegir el lugar no avanza solo: se pasa a los colores con un toque", async
    * izquierdo) → 4.3, y desde el inspector, «Editar» → abrir el estudio. */
   await seguirDesdeElResultado(page);
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
-  await page.getByTestId("acciones-del-logotipo-tamano").getByTestId("editar-logotipo").click();
+  await (await abrirAccionesDelLogotipo(page)).getByTestId("editar-logotipo").click();
   await page.getByTestId("abrir-hilos").first().click();
   await expect(page.getByTestId("hilos-pantalla-completa")).toBeVisible();
   await pasarPorElPortal(page);

@@ -466,3 +466,22 @@ export async function aceptarRecodificacionSiAparece(page: Page, espera = 5000):
   await usar.click();
   await expect(page.getByTestId("aviso-recodificacion")).toHaveCount(0);
 }
+
+/** LAS ACCIONES DEL LOGOTIPO EN EL INSPECTOR DEL TAMAÑO van plegadas desde el
+ *  2026-10-20 (Diego, «para ahorrar espacio»): se despliegan tocando la cabeza
+ *  «Posición». Devuelve el contenedor ya a la vista. */
+export async function abrirAccionesDelLogotipo(page: Page) {
+  const acciones = page.getByTestId("acciones-del-logotipo-tamano");
+  if (!(await acciones.isVisible())) await page.getByTestId("posicion-del-inspector").click();
+  await expect(acciones).toBeVisible();
+  return acciones;
+}
+
+/** El mini menú del CLIC DERECHO sobre el bordado enfocado de la prenda
+ *  (Estudio de bordado, 2026-10-20). */
+export async function menuDelBordado(page: Page) {
+  await page.getByTestId("posicion-enfocada-en-la-prenda").click({ button: "right" });
+  const menu = page.getByTestId("menu-del-bordado");
+  await expect(menu).toBeVisible();
+  return menu;
+}

@@ -1398,3 +1398,17 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   y ya no se replica dos veces (plan + aplicar). Lo que decía el plan sale DESPUÉS como resultado
   («Aplicado en N prendas · …» y una línea por familia), en un renglón reservado, sin cascada
   animada y sin bloquear. `cierre/InterruptorTodasLasFamilias.tsx`.
+- **2026-10-20 (cuarta vuelta) · Todo dentro del Estudio de bordado.** La «×» ya no se ve sobre la
+  prenda: el **clic derecho** (o mantener presionado en la tablet) sobre un bordado abre un mini
+  menú —Tamaño y ajustes · Cambiar posición · Reemplazar archivo (arte del cliente) · Quitar—.
+  «Cambiar posición» abre una ventana con las posiciones libres de la prenda; «Reemplazar archivo»
+  abre el mismo 4.1 (QR, índice de UNITAM o subir) en una ventana encima del estudio y al terminar
+  regresa a los ajustes de esa posición. «Eliminar» sale del inspector (vive en el clic derecho).
+  En el menú del tamaño, **Posición** (sus acciones) y **Técnica** van plegadas por omisión. Fuera
+  el indicador «logotipo → posición → tamaño» del escenario (el muelle de abajo ya lo dice).
+- **2026-10-20 · 4.1: una sola imagen y su fondo** (sustituye, en el pedido, «el cliente elige la
+  imagen que viaja al NT» del 07-oct y «sólo las tres imágenes» del 16-oct). Al terminar el ajuste se
+  enseña UNA imagen, siempre sin fondo, y arriba los fondos del estudio de hilos: Transparente ·
+  Claro · Oscuro. El elegido es el arte que continúa (prenda, PDF, alta al NT): claro y oscuro
+  componen el logotipo sobre blanco o el navy de la marca (`arte.fondoFinal`, `arte.fondoBase`,
+  `Logo.tsx`). La ruta suelta /logotipo conserva su pantalla.

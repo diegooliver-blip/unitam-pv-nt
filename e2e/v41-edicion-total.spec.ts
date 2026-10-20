@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { alCarrito, clienteNuevo, pasarPrendas, letraYColorDelTexto, alTamanoEnLaPrenda } from "./entrar";
+import {
+  alCarrito,
+  clienteNuevo,
+  pasarPrendas,
+  letraYColorDelTexto,
+  alTamanoEnLaPrenda,
+} from "./entrar";
 
 /* 7-C · EDICIÓN TOTAL DESDE EL CARRITO. Se arma un pedido real, se le pone un
  * bordado de texto, y desde el carrito se sube una pieza (el total cambia) y se

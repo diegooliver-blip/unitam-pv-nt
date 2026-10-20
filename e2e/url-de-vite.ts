@@ -28,7 +28,8 @@ export const urlDeVite: Plugin = {
       const base = archivo.slice(0, -ext.length);
       let hallado = "";
       try {
-        hallado = readdirSync(ASSETS).find((f) => f.startsWith(`${base}-`) && f.endsWith(ext)) ?? "";
+        hallado =
+          readdirSync(ASSETS).find((f) => f.startsWith(`${base}-`) && f.endsWith(ext)) ?? "";
       } catch {
         hallado = "";
       }

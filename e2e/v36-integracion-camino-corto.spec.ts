@@ -1,7 +1,13 @@
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cruzarElMarcado, clienteNuevo, abrirTalla, alTamanoEnLaPrenda } from "./entrar";
+import {
+  cruzarElMarcado,
+  clienteNuevo,
+  abrirTalla,
+  alTamanoEnLaPrenda,
+  abrirAccionesDelLogotipo,
+} from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
@@ -125,7 +131,7 @@ test("el camino corto es un toque y el fondo se decide por omisión", async ({ p
   /* «TAMAÑO EN UN SOLO MENÚ» (Diego, 2026-10-15): el renglón `estado-logo`
    * ya no se pinta en 4.3; el «Editar» del inspector devuelve a la tarjeta del
    * logotipo, que dice lo mismo. */
-  await page.getByTestId("acciones-del-logotipo-tamano").getByTestId("editar-logotipo").click();
+  await (await abrirAccionesDelLogotipo(page)).getByTestId("editar-logotipo").click();
   await expect(page.getByTestId("estado-logo-detalle")).toContainText(/fondo quitado/i);
   await capturar(page, info, "2-un-toque-y-el-resultado");
 });

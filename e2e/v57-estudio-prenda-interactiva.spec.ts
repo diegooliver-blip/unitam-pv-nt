@@ -9,7 +9,7 @@ import {
 /* v57 · LA PRENDA DEL ESTUDIO ES EL MAPA (Diego, 2026-10-20).
  *
  * En el Estudio de bordado, sobre la previsualización:
- *  - cada bordado puesto tiene su «×» (al pasar o en el enfocado) que lo quita
+ *  - el clic derecho sobre un bordado abre su mini menú; «Quitar» lo quita
  *    con la misma regla que apagar su parte, y «Deshacer» lo devuelve;
  *  - cada posición libre, al acercarse, enseña «Agregar aquí» con el logotipo
  *    tomado, y tocarla lo pone ahí sin salir del estudio. */
@@ -48,9 +48,9 @@ test("el punto libre agrega el logotipo ahí y la «×» lo quita con Deshacer",
   );
 
   /* La «×» del enfocado lo quita; «Deshacer» lo devuelve. */
-  const quitar = page.locator(`[data-testid="quitar-en-la-prenda"][data-posicion="${destino}"]`);
-  await expect(quitar).toBeVisible();
-  await quitar.click();
+  /* Clic derecho sobre el enfocado (2026-10-20): su mini menú lo quita. */
+  await page.getByTestId("posicion-enfocada-en-la-prenda").click({ button: "right" });
+  await page.getByTestId("menu-del-bordado").getByTestId("quitar-en-la-prenda").click();
   await expect(puestos).toHaveCount(1);
   await page.getByTestId("deshacer-posicion").getByRole("button", { name: "Deshacer" }).click();
   await expect(puestos).toHaveCount(2);
