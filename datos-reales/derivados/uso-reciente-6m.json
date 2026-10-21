@@ -1,0 +1,12 @@
+{
+  "_meta": {
+    "fuente": "PENDIENTE: SELECT al ERP (pedidos de los últimos 6 meses)",
+    "desde": null,
+    "hasta": null,
+    "generado": null,
+    "pendiente": true,
+    "motivo": "Hueco declarado hasta que se exporte del ERP; sin dato no se muestra ranking."
+  },
+  "modelosMasVendidos": [],
+  "usosDePosicion": {}
+}
