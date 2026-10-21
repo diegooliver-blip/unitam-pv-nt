@@ -67,6 +67,8 @@ const LogotipoZ = z.object({
   hilos: z
     .array(z.object({ cve_color: txt(2), num: z.union([z.string(), num]) }).passthrough())
     .optional(),
+  /* SP v4 §5 (docs/erp/pedido-pv-contrato-v4.md). */
+  observacion: z.string().nullable().optional(),
 });
 
 const PartidaZ = z
@@ -108,6 +110,20 @@ const PedlogoZ = z.object({
   sucursal_logo: txtONull(15),
 });
 
+/* SP v4 §2-§4: z.object quitaría las llaves que no declara, así que los nodos
+ * nuevos se declaran aquí (opcionales: el SP v4 es compatible hacia atrás). */
+const ObservZ = z
+  .object({
+    observaciones: z.string().nullable(),
+    Id_Paqueteria: z.number().int().min(0).max(255),
+    RecogerEnSucursal: z.enum(["S", "N"]),
+  })
+  .passthrough();
+const NombreZ = z.object({ num_part: z.string().max(4), nombre: z.string().max(50) }).passthrough();
+const DigitZ = z
+  .object({ num_part: numPart, ref_logo: txtONull(10), logo: txtONull(20) })
+  .passthrough();
+
 export const JsonPedidoPvZ = z.object({
   general: z.object({
     cve_sucursal: txt(15),
@@ -128,9 +144,13 @@ export const JsonPedidoPvZ = z.object({
     monto_apartado: num,
     fechaent: z.string().regex(/^\d{8}$/, "fechaent va como yyyymmdd"),
     cve_entrega: txt(2),
+    super_fast: z.enum(["S", "N"]).optional(),
   }),
   PedidoPartidas: z.array(PartidaZ).min(1),
   Pedlogos: z.array(PedlogoZ),
+  PedidoObserv: ObservZ.optional(),
+  PedidoNombres: z.array(NombreZ).optional(),
+  PedidoDigit: z.array(DigitZ).optional(),
 });
 export type JsonPedidoPv = z.infer<typeof JsonPedidoPvZ>;
 

@@ -10,7 +10,12 @@ import {
 } from "@/lib/calculo";
 import { llaveDeLogo } from "@/lib/erp/pedido-nt/armar";
 import type { EntradaDelAlta } from "@/lib/alta-nt/armar";
-import { armarPedidoPv } from "@/lib/erp/pedido-pv/armar";
+import { armarPedidoPv, fechaDiasHabiles } from "@/lib/erp/pedido-pv/armar";
+import { aLlavesDelSp, deLlavesDelSp } from "@/lib/erp/pedido-pv/llaves-del-sp";
+import { camposDelErp } from "../../bridge/logotipos-imagen";
+import { JsonPedidoPvZ as JsonDelBridgeZ } from "../../bridge/pedido-pv";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { cargosDe, SIN_COSTO_POR_AHORA } from "@/lib/calculo";
 import { bloqueaElEnvio, JsonPedidoPvZ } from "@/lib/erp/pedido-pv/tipos";
 import { armarSolicitud } from "@/lib/pedido-solicitud";
@@ -104,9 +109,18 @@ function partida(arteNuevo: boolean, express = false): Partida {
 }
 
 async function registroDe(arteNuevo: boolean, express = false) {
+  return registroCon({ partidas: [partida(arteNuevo, express)] });
+}
+
+async function registroCon(o: {
+  partidas: Partida[];
+  entrega?: Entrega;
+  observaciones?: string;
+  clienteClave?: string;
+}) {
   const enc = {
     cliente: "CLIENTE DE PRUEBA",
-    clienteClave: "C000123",
+    clienteClave: o.clienteClave ?? "C000123",
     rfc: "",
     correo: "",
     telefono: "8331234567",
@@ -122,7 +136,7 @@ async function registroDe(arteNuevo: boolean, express = false) {
     usoCfdi: "",
     tipoPersona: "",
   };
-  const partidas = [partida(arteNuevo, express)];
+  const partidas = o.partidas;
   const tablet = calcularTotales(partidas, OPCIONES, enc.sucursal);
   const HEX = (c: string) => c.repeat(64);
   const sol = SolicitudLevantarPedido.parse(
@@ -131,8 +145,8 @@ async function registroDe(arteNuevo: boolean, express = false) {
         encabezado: enc,
         opciones: OPCIONES,
         partidas,
-        entrega: ENTREGA,
-        observaciones: "",
+        entrega: o.entrega ?? ENTREGA,
+        observaciones: o.observaciones ?? "",
         pagos: [
           {
             id: "p0",
@@ -196,19 +210,20 @@ console.log("\n— 1. Logo existente, con existencias de ALM PT —");
   comprobar("el JSON cumple la estructura de salida", JsonPedidoPvZ.safeParse(r.json).success);
   comprobar(
     "las 5 secciones del ejemplo de Diego, en su orden",
-    Object.keys(r.json).join(",") === "general,logotipos,pedidoEnc,PedidoPartidas,Pedlogos",
+    Object.keys(r.json).join(",") ===
+      "general,logotipos,pedidoEnc,PedidoPartidas,Pedlogos,PedidoObserv,PedidoNombres,PedidoDigit",
   );
   comprobar(
     "pedidoEnc con las llaves del ejemplo, en su orden",
     Object.keys(r.json.pedidoEnc).join(",") ===
-      "mc,plazo,subtotal,iva,total,id_direccion,cve_lp,cve_iva,monto_apartado,fechaent,cve_entrega",
+      "mc,plazo,subtotal,iva,total,id_direccion,cve_lp,cve_iva,monto_apartado,fechaent,cve_entrega,super_fast",
   );
   comprobar(
     "PedidoPartidas y Pedlogos con las llaves del ejemplo",
     Object.keys(r.json.PedidoPartidas[0]!).join(",") ===
       "clave,talla,cantidad,preciou,iva,total,cve_lp,cant_tienda,cant_almpt,num_part" &&
       Object.keys(r.json.Pedlogos[0]!).join(",") ===
-        "clave,cantidad,cve_lp,preciou,total,iva,ref_logo,logo,cve_posic,cve_linea,cve_sublinea,cve_logotipo,cve_gpo_gp,num_part",
+        "clave,cantidad,cve_lp,preciou,total,iva,ref_logo,logo,cve_posic,cve_linea,cve_sublinea,cve_logotipo,cve_gpo_gp,num_part,recodificar,sucursal_logo",
   );
   comprobar("PRUEBAS en general", r.json.general.cve_sucursal === "PRUEBAS");
   comprobar("cve_iva «16» (IVA fijo)", r.json.pedidoEnc.cve_iva === "16");
@@ -335,7 +350,7 @@ console.log("\n— 3. Arte nuevo: ref_logo del kit ligado a pvcatlogotipos —")
   comprobar(
     "logotipo como el ejemplo: autorizacion objeto, hilos con num texto",
     Object.keys(l0).join(",") ===
-      "ref_logo,descripcion,ancho,alto,tamano,cve_tamano,codigo_digit,cve_tipotela,num_hilos,tipo_logo,ITEMNMBR,autorizacion,hilos,tieneImagen" &&
+      "ref_logo,descripcion,ancho,alto,tamano,cve_tamano,codigo_digit,cve_tipotela,num_hilos,tipo_logo,ITEMNMBR,autorizacion,hilos,observacion,tieneImagen" &&
       !Array.isArray(l0.autorizacion) &&
       l0.autorizacion.Celular === "8331234567" &&
       l0.hilos.every((h) => typeof h.num === "string"),
@@ -383,6 +398,279 @@ console.log("\n— 4. Express: sin SKU real en el ERP, pendiente; la suma cuadra
       (p) => p.campo === "pedidoEnc.subtotal" && /digitalización\)/.test(p.motivo),
     ),
   );
+}
+
+console.log(
+  "\n— 5. SP v4: un pedido como el de Diego (recodificado + nuevo por QR + SuperFast + observaciones + texto + digit) —",
+);
+{
+  /* CACSMLPK1679C 42/44 (5+5), como el JSON de Diego del 21-oct: LY24569A de
+   * REYNOSA recodificado en 0803O2, logo nuevo subido por QR en 0803OO y un
+   * texto en 0803Q9. SuperFast marcado, observaciones y sin fecha capturada. */
+  const M = "CACSMLPK1679C";
+  const REC = {
+    deSucursal: "REYNOSA",
+    cveLogo: "LY24569A",
+    observacion: "Recodificación de LY24569A de sucursal REYNOSA",
+  };
+  const ren = (talla: string): RenglonTalla => ({
+    sku: `${M}-${talla}`,
+    talla,
+    cantidad: 5,
+    precio: precioOficialDe(M, talla, "MENUDEO"),
+    manga: "Original",
+    recorte: false,
+    elecciones: {
+      "0803O2": {
+        ...ELECCION_INICIAL,
+        logo: "LY24569A",
+        logoNombre: "LOGO DE REYNOSA",
+        tamano: "chico",
+        texto: { ...TEXTO_INICIAL },
+        generado: true,
+        recodificar: REC,
+        nota: "Centrado con el del otro lado",
+      },
+      "0803OO": {
+        ...ELECCION_INICIAL,
+        logo: "ARTE-CLIENTE",
+        logoNombre: "data:image/png;base64,iVBORw0KGgo=",
+        arteDelCliente: true,
+        tamano: "chico",
+        texto: { ...TEXTO_INICIAL },
+        generado: true,
+        nota: "Un dedo arriba de la bolsa",
+      },
+      "0803Q9": {
+        ...ELECCION_INICIAL,
+        modo: "texto",
+        texto: { ...TEXTO_INICIAL, texto: "DIEGO RUIZ", hiloClave: "1018", tipoLetra: "14" },
+        generado: true,
+      },
+    },
+  });
+  const par: Partida = {
+    ...partida(false, true),
+    id: "parD",
+    grupo: "parD",
+    modelo: M,
+    renglones: [ren("42"), ren("44")],
+  };
+  const OBS = "Entregar en bolsa con el nombre del cliente";
+  const reg = await registroCon({
+    partidas: [par],
+    entrega: { ...ENTREGA, fechaEntrega: "" },
+    observaciones: OBS,
+    clienteClave: "DIEGO ADRIAN RU",
+  });
+  const bNuevo = reg.solicitud.partidas[0]!.renglones[0]!.bordados.find(
+    (b) => b.posicion === "0803OO",
+  )!;
+  const alta: EntradaDelAlta = {
+    descripcion: "DIEGO ADRIAN RUIZ PEREZ",
+    cliente: { clave: "DIEGO ADRIAN RU", esMostrador: false },
+    sucursal: "PRUEBAS",
+    usuario: "JBARRIOS",
+    tecnica: "Bordado dry action",
+    tipo: 1,
+    anchoCm: 8.2,
+    altoCm: 6.0,
+    aro: 1,
+    vertices: [],
+    segmentos: [],
+    hilos: [
+      { clave: "1018", nombre: "", rgb: [0, 0, 0] },
+      { clave: "1160", nombre: "", rgb: [255, 255, 255] },
+    ] as EntradaDelAlta["hilos"],
+    hilosDeCatalogoDemo: false,
+    claveTamano: "LG001A",
+    celular: "8331519136",
+    correo: "",
+    observacion: "Logo subido por QR",
+    imagen: {
+      mime: "image/jpeg",
+      base64: "/9j/2wBDAP//2Q==",
+      anchoPx: 350,
+      altoPx: 256,
+      origen: { anchoPx: 1200, altoPx: 878 },
+    },
+    tela: { cve_tipotela: "TEALG100BORUARE", art: "BLCSML0A2238D" },
+    llaveDeLogo: llaveDeLogo(bNuevo),
+  };
+  const HOY = new Date("2026-10-21T18:00:00Z"); // miércoles 21-oct, 12:00 en Tampico
+  const r = armarPedidoPv({ registro: reg, altas: [alta] }, { existencias: null, hoy: HOY });
+  const j = r.json;
+  type Fila = Record<string, unknown>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- el JSON del SP se lee por llave
+  const sp = aLlavesDelSp(j) as Record<string, any>;
+  comprobar(
+    "cumple el Zod de salida",
+    JsonPedidoPvZ.safeParse(j).success,
+    JsonPedidoPvZ.safeParse(j)
+      .error?.issues.slice(0, 3)
+      .map((i) => i.path.join(".") + " " + i.message)
+      .join("; "),
+  );
+  comprobar(
+    "pasa la forma del bridge (no le quita los nodos v4)",
+    (() => {
+      const b = JsonDelBridgeZ.safeParse(j);
+      return (
+        b.success &&
+        !!b.data.PedidoObserv &&
+        b.data.PedidoDigit?.length === 2 &&
+        b.data.PedidoNombres?.length === 2 &&
+        b.data.Pedlogos.some((k) => k.recodificar === 1)
+      );
+    })(),
+    JSON.stringify(
+      JsonDelBridgeZ.safeParse(j)
+        .error?.issues.slice(0, 3)
+        .map((i) => [i.path.join("."), i.message]),
+    ),
+  );
+
+  /* §1 SuperFast */
+  comprobar("pedidoEnc.superFast = 'S' (partida marcada)", sp["pedidoEnc"].superFast === "S");
+  /* fechaEnt */
+  comprobar(
+    "fechaEnt sin captura = hoy + 2 días hábiles del plazo 01 de PRUEBAS (EditorPedido.cs:1387)",
+    sp["pedidoEnc"].fechaEnt === "20261022" && sp["pedidoEnc"].cveEntrega === "01",
+    sp["pedidoEnc"].fechaEnt,
+  );
+  comprobar(
+    "días hábiles: un viernes con 2 días da el lunes",
+    fechaDiasHabiles(new Date("2026-10-23T18:00:00Z"), 2) === "20261026",
+  );
+  comprobar(
+    "días hábiles: un sábado con 1 día da el lunes",
+    fechaDiasHabiles(new Date("2026-10-24T18:00:00Z"), 1) === "20261026",
+  );
+  comprobar(
+    "ya no hay pendiente de fechaent",
+    !r.pendientes.some((p) => p.campo === "pedidoEnc.fechaent"),
+  );
+  /* §2 pedidoObserv */
+  const ob = sp["pedidoObserv"];
+  comprobar(
+    "pedidoObserv con las llaves del contrato v4",
+    Object.keys(ob).join(",") ===
+      "observaciones,dirEntrega,codigoPostal,dDireccion1,dDireccion2,dNumExterior,dNumInterior,dCiudad,dColonia,dEstado,telefono,celular,atencionA,idPaqueteria,sucursal,recogerEnSucursal,fletesCalculados",
+    Object.keys(ob).join(","),
+  );
+  comprobar(
+    "pedidoObserv.observaciones = las de 5.x + la nota del taller del logo existente",
+    ob.observaciones.startsWith(OBS) &&
+      /Taller CACSMLPK1679C 0803O2 \(LY24569A\): Centrado con el del otro lado/.test(
+        ob.observaciones,
+      ),
+    ob.observaciones,
+  );
+  comprobar(
+    "en tienda: idPaqueteria 3, recogerEnSucursal 'S', sin domicilio",
+    ob.idPaqueteria === 3 &&
+      ob.recogerEnSucursal === "S" &&
+      ob.dirEntrega === null &&
+      ob.dDireccion1 === null,
+  );
+  /* §3 pedidoNombres */
+  const n0 = sp["pedidoNombres"][0];
+  /* Un renglón de pvpednombre por talla con texto (seccionNombres, como hoy). */
+  comprobar(
+    "pedidoNombres: el texto bordado con color y letra del ERP, num_part consecutivo",
+    sp["pedidoNombres"].length === 2 &&
+      sp["pedidoNombres"][1].num_part === "002" &&
+      n0.num_part === "001" &&
+      n0.nombre === "DIEGO RUIZ" &&
+      n0.cveColorn === "17" &&
+      n0.cveLetran === "14" &&
+      n0.depto === "" &&
+      n0.cveColord === "",
+    JSON.stringify(sp["pedidoNombres"]),
+  );
+  /* §4 pedidoDigit */
+  const dg = sp["pedidoDigit"];
+  const pDigit = sp["pedidoPartidas"].find((x: Fila) => x.clave === "DIGITALIZACIO");
+  const digits = sp["pedidoPartidas"].filter((x: Fila) => x.clave === "DIGITALIZACIO");
+  comprobar(
+    "pedidoDigit liga la partida DIGITALIZACIO con el refLogo del logo nuevo",
+    pDigit &&
+      dg[0].num_part === pDigit.num_part &&
+      dg[0].refLogo === sp["logotipos"][0].refLogo &&
+      dg[0].logo === null,
+    JSON.stringify(dg),
+  );
+  comprobar(
+    "la recodificación se cobra como digitalización (Diego 16-oct): su partida y su pedidoDigit con el logo original",
+    digits.length === 2 &&
+      dg.length === 2 &&
+      dg[1].logo === "LY24569A" &&
+      dg[1].refLogo === null &&
+      dg[1].num_part === digits[1].num_part,
+    JSON.stringify(dg),
+  );
+  comprobar(
+    "Σ partidas + Σ logos = subtotal (con la recodificación cobrada)",
+    !r.pendientes.some((p) => p.campo === "pedidoEnc.subtotal"),
+  );
+  /* §5 observación del logo */
+  comprobar(
+    "logotipos[].observacion = la del alta + la nota para el taller de su bordado",
+    sp["logotipos"][0].observacion === "Logo subido por QR · Un dedo arriba de la bolsa",
+    sp["logotipos"][0].observacion,
+  );
+  comprobar("logo nuevo por QR: tieneImagen 1", sp["logotipos"][0].tieneImagen === 1);
+  /* §6 recodificación */
+  const rec = sp["pedidoLogos"].filter((k: Fila) => k.logo === "LY24569A");
+  const nuevo = sp["pedidoLogos"].filter((k: Fila) => k.refLogo);
+  comprobar(
+    "pedidoLogos: el de REYNOSA va con recodificar 1 y sucursalLogo REYNOSA",
+    rec.length === 1 &&
+      rec[0].recodificar === 1 &&
+      rec[0].sucursalLogo === "REYNOSA" &&
+      rec[0].cvePosic === "O2",
+    JSON.stringify(rec),
+  );
+  comprobar(
+    "pedidoLogos: el nuevo y el texto no se recodifican",
+    nuevo.length === 1 && nuevo[0].recodificar === 0 && nuevo[0].sucursalLogo === "",
+  );
+  comprobar(
+    "ya no hay avisos de «sin sección en la estructura de salida»",
+    !r.pendientes.some((p) => /sin sección|no lleva el domicilio|no tiene sección/.test(p.motivo)),
+  );
+  comprobar(
+    "ida y vuelta de llaves: deLlavesDelSp(aLlavesDelSp(x)) = x",
+    JSON.stringify(deLlavesDelSp(sp)) === JSON.stringify(j),
+  );
+  comprobar(
+    "imagen del recodificado: sucursalLogo y logosOriginal en el formulario",
+    JSON.stringify(
+      camposDelErp({
+        cve_sucursal: "PRUEBAS",
+        cve_logo: "PB500",
+        sucursal_logo: "reynosa",
+        logo_original: "LY24569A",
+      }),
+    ) ===
+      JSON.stringify({
+        Sucursal: "PRUEBAS",
+        sucursalLogo: "REYNOSA",
+        NombreLogo: "PB500",
+        logosOriginal: "LY24569A",
+      }),
+  );
+
+  const destino = process.env["PEDIDO_V4_SALIDA"];
+  if (destino) {
+    mkdirSync(dirname(destino), { recursive: true });
+    writeFileSync(destino, JSON.stringify(sp, null, 2) + "\n", "utf8");
+    console.log(
+      `  (JSON del SP v4 guardado en ${destino}; pendientes: ${r.pendientes.length}, listo: ${r.listoParaEnviar})`,
+    );
+    for (const p of r.pendientes)
+      console.log(`     · [${p.tipo}] ${p.campo} — ${p.motivo.slice(0, 160)}`);
+  }
 }
 
 console.log(fallas === 0 ? "\nTODO OK" : `\n${fallas} FALLA(S)`);

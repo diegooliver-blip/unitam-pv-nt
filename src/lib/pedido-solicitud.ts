@@ -100,6 +100,7 @@ function partidaSolicitada(p: Partida): PartidaSolicitada {
             },
             generado: e.generado,
             ...(e.nota ? { nota: e.nota.slice(0, 500) } : {}),
+            ...(e.recodificar ? { recodificar: { ...e.recodificar } } : {}),
           })),
       })),
   };
