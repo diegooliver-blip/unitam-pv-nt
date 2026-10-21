@@ -22,6 +22,7 @@ import {
   PRENDAS,
   seOfrece,
   rangoPrenda,
+  tallaSeOfrece,
   type Lista,
   type Prenda,
 } from "@/lib/catalogo-oficial";
@@ -657,9 +658,12 @@ function FichaPrenda({
   /* Un renglón por talla, con el precio del tramo que le toca en esta lista.
    * `precio` es el de la Lista OFICIAL (el que se cobra hoy). El precio del
    * ERP ya no se enseña (Diego 2026-10-06): lo calcula el servidor. */
+  /* Sólo las tallas con precio por talla en IV00108 (`tallaSeOfrece`, 21-oct):
+   * la que el ERP no cotiza no se ofrece aunque la Lista OFICIAL le arme tramo. */
   const skus = useMemo(
     () =>
       prenda.tallas
+        .filter((talla) => tallaSeOfrece(prenda.sku, talla))
         .map((talla) => {
           const t = articulo?.tallas.find(
             (x) => x.talla.trim().toUpperCase() === talla.toUpperCase(),

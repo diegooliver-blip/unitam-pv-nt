@@ -313,6 +313,29 @@ export const PRENDAS: readonly Prenda[] = (() => {
 export const ESCONDER_SIN_FOTO = true;
 export const seOfrece = (p: Pick<Prenda, "foto">): boolean => !ESCONDER_SIN_FOTO || Boolean(p.foto);
 
+/** TALLA SIN PRECIO DEL ERP, ESCONDIDA (2026-10-21). Desde el 2026-10-15 se
+ *  cobra con el precio por talla de IV00108; una talla que el ERP no cotiza
+ *  (p. ej. PLCSTPCJ6316C en XS: IV00108 sólo trae CH, 0M, 0L, XL, 2L) no se
+ *  OFRECE —ficha de prenda del paso Prendas, «Agregar talla» del carrito,
+ *  cambio de modelo—, aunque la Lista OFICIAL le arme un tramo.
+ *
+ *  Igual que `seOfrece`, no borra el dato: `Prenda.tallas` sigue entera para
+ *  el historial, «Comprar otra vez», la edición de un pedido viejo y el aviso
+ *  «La talla X no existe en este modelo». Un modelo sin ningún SKU en IV00108
+ *  no se toca: ahí la corrida y el precio siguen saliendo de la Lista OFICIAL. */
+export function tallaSeOfrece(modelo: string, talla: string): boolean {
+  const m = modelo.trim().toUpperCase();
+  const t = talla.trim().toUpperCase();
+  /* Con color (13) si el ERP lo trae; si no, cualquier color del modelo (10). */
+  const delModelo = SKUS_ERP_DE.get(m.slice(0, 13)) ?? SKUS_ERP_DE.get(m.slice(0, 10));
+  if (!delModelo || delModelo.length === 0) return true;
+  return delModelo.some((sku) => sku.slice(13) === t);
+}
+
+/** Las tallas de la prenda que se ofrecen (ver `tallaSeOfrece`). */
+export const tallasQueSeOfrecen = (p: Pick<Prenda, "sku" | "tallas">): string[] =>
+  p.tallas.filter((t) => tallaSeOfrece(p.sku, t));
+
 export function precioPrenda(sku: string, talla: string, lista: Lista): number | null {
   const s = sku.trim().toUpperCase();
   const t = talla.trim().toUpperCase();

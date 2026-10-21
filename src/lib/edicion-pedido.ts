@@ -1,7 +1,13 @@
 import { listasDelEncabezado } from "@/lib/erp/listas-del-cliente";
 import type { Eleccion, Partida, RenglonTalla } from "@/lib/calculo";
 import { bordadosDeRenglon } from "@/lib/calculo";
-import { PRENDAS, seOfrece, tallasDeModelo, type Prenda } from "@/lib/catalogo-oficial";
+import {
+  PRENDAS,
+  seOfrece,
+  tallaSeOfrece,
+  tallasDeModelo,
+  type Prenda,
+} from "@/lib/catalogo-oficial";
 import { puedeCortarLaManga } from "@/lib/erp/corte-de-manga";
 import { deAlmacen, disponibleDe, SIN_VERIFICAR } from "@/lib/existencia";
 import { precioOficialDe } from "@/lib/precio-de-partida";
@@ -53,6 +59,12 @@ export function tallasDelModelo(modelo: string): string[] {
   const prenda = prendaDe(modelo);
   return prenda?.tallas.length ? prenda.tallas : tallasDeModelo(modelo, prenda?.clase ?? "");
 }
+
+/** Las tallas que se OFRECEN para agregar: las del modelo con precio por talla
+ *  en IV00108 (`tallaSeOfrece`). `tallasDelModelo` sigue entera para el orden y
+ *  para el aviso «La talla X no existe en este modelo» de un pedido viejo. */
+export const tallasQueSeOfrecenDelModelo = (modelo: string): string[] =>
+  tallasDelModelo(modelo).filter((t) => tallaSeOfrece(modelo, t));
 
 /** El juego de bordados que lleva la partida: el del primer renglón con
  *  piezas y bordado. Es el que hereda una talla nueva, igual que `setEleccion`
@@ -109,7 +121,9 @@ export type CambioDeModelo = {
  *  admite, `problemasDeLaPartida` lo marca en vez de borrarlo en silencio. */
 export function conModeloNuevo(p: Partida, nueva: Prenda): CambioDeModelo {
   const tallas = new Set(
-    nueva.tallas.length ? nueva.tallas : tallasDeModelo(nueva.sku, nueva.clase),
+    (nueva.tallas.length ? nueva.tallas : tallasDeModelo(nueva.sku, nueva.clase)).filter((t) =>
+      tallaSeOfrece(nueva.sku, t),
+    ),
   );
   const plantilla = plantillaDeBordado(p);
   const tallasSinLugar: CambioDeModelo["tallasSinLugar"] = [];

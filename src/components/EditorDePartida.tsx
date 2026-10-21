@@ -14,7 +14,7 @@ import {
   piezasConCorte,
   problemasDeLaPartida,
   sinTalla,
-  tallasDelModelo,
+  tallasQueSeOfrecenDelModelo,
   variantesDelModelo,
 } from "@/lib/edicion-pedido";
 import { precioOficialDe, conLista } from "@/lib/precio-de-partida";
@@ -85,7 +85,7 @@ export function EditorDePartida({ partida: p }: { partida: Partida }) {
           listaValida(p.lista),
         )
       : null;
-  const libres = tallasDelModelo(p.modelo).filter(
+  const libres = tallasQueSeOfrecenDelModelo(p.modelo).filter(
     (t) =>
       !p.renglones.some((r) => r.talla === t) &&
       precioOficialDe(p.modelo, t, p.lista) > 0 &&
