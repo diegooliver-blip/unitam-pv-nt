@@ -534,6 +534,11 @@ export type AreaDelLogo = {
    *  área, SOLO cuando difiere de la que propuso el sistema. Es del color, no
    *  de la asignación: sobrevive a una corrección a mano. */
   claveErp?: string;
+  /** EL HILO QUE TRAÍA ANTES DE CAMBIARLO EN LA HOJA (5.1, Diego 2026-10-21).
+   *  Sólo existe si en «Editar esta prenda» se escogió otro hilo del catálogo
+   *  para esta área; es la marca que hace recolorear la imagen de ESA prenda
+   *  (`hilo-por-prenda.ts`). Ausente = el arte se ve como se subió. */
+  cambioEnHoja?: { clave: string | null; nombre: string | null; rgb: string | null };
 };
 
 export type MapaDeHilos = {

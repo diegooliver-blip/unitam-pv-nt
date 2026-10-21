@@ -22,6 +22,8 @@ import { vistaDe } from "@/lib/regiones-de-bordado";
 import { CuatroVistasDeLaPrenda } from "./CuatroVistasDeLaPrenda";
 import { CortarManga, QuitarPrenda } from "./DesglosePartidas";
 import { LogotiposPorPrenda } from "./LogotiposPorPrenda";
+import { HilosDeLaPrenda } from "./HilosDeLaPrenda";
+import { arteConHilos, useArtesConHilos } from "@/lib/arte-con-hilos";
 import "./hoja-del-pedido.css";
 
 /* LA HOJA DEL PEDIDO (Diego, 2026-10-19).
@@ -301,7 +303,9 @@ export function HojaDelPedido() {
                         <summary>
                           <Pencil aria-hidden className="size-3.5" />
                           Editar esta prenda
-                          <span>tallas, listas, logotipo de cada posición, manga</span>
+                          <span>
+                            tallas, listas, logotipo de cada posición, color de hilo, manga
+                          </span>
                         </summary>
                         <div className="hoja-editar__cuerpo">
                           <EditorDePartida partida={v.partida} />
@@ -309,6 +313,7 @@ export function HojaDelPedido() {
                             <CortarManga partida={v.partida} />
                           )}
                           <LogotiposPorPrenda partida={v.partida} />
+                          <HilosDeLaPrenda partida={v.partida} />
                           <div className="flex justify-end">
                             <QuitarPrenda
                               partida={v.partida}
@@ -485,6 +490,8 @@ function FilaPersonalizacion({
   f: FilaDePersonalizacion;
   onVerLogo: (l: LogoDeLaHoja) => void;
 }) {
+  useArtesConHilos();
+  const mini = f.logo ? arteConHilos(f.logo.arteSrc, f.logo.mapa) : null;
   return (
     <tr data-tipo={f.tipo}>
       <td>
@@ -499,8 +506,8 @@ function FilaPersonalizacion({
             aria-label={`Ver el logotipo ${f.logo.nombre}${f.posicion ? `, ${f.posicion}` : ""}, en grande`}
             title={f.posicion ?? undefined}
           >
-            {f.logo.arteSrc ? (
-              <img src={f.logo.arteSrc} alt="" loading="lazy" />
+            {mini ? (
+              <img src={mini} alt="" loading="lazy" data-testid="hoja-logo-mini" />
             ) : (
               <ImageOff aria-hidden className="size-4" />
             )}
@@ -530,6 +537,8 @@ function VerLogotipo({
   onCerrar: () => void;
 }) {
   const cerrar = useRef<HTMLButtonElement>(null);
+  useArtesConHilos();
+  const grande = arteConHilos(logo.arteSrc, logo.mapa);
   useEffect(() => {
     cerrar.current?.focus();
     const tecla = (e: KeyboardEvent) => e.key === "Escape" && onCerrar();
@@ -561,11 +570,7 @@ function VerLogotipo({
           </button>
         </div>
         <div className="hoja-dialogo__imagen">
-          {logo.arteSrc ? (
-            <img src={logo.arteSrc} alt={`Logotipo ${logo.nombre}`} />
-          ) : (
-            <ImageOff aria-hidden />
-          )}
+          {grande ? <img src={grande} alt={`Logotipo ${logo.nombre}`} /> : <ImageOff aria-hidden />}
         </div>
         <dl className="hoja-dialogo__datos">
           <div>
