@@ -16,7 +16,14 @@ es un cuarto estado de este registro**: es un valor con documento publicado de u
 detrás, sin confirmar con UNITAM, y aquí se cuenta como el PENDIENTE que es. Ver el cierre
 de este archivo.
 
-## Conteo al 2026-10-02
+## Conteo al 2026-10-21
+
+`CENSO` en `src/lib/procedencia.ts` cuenta hoy **77**: **46** REAL, **22** PENDIENTE,
+**9** DEMO. La tabla de abajo (60) se quedó sin actualizar mientras el censo en código
+crecía a 76; la diferencia no es un dato nuevo sin fuente, es este registro que no se
+puso al día. +1 REAL el 2026-10-21: el uso reciente de 6 meses (`derivados/uso-reciente-6m.json`).
+
+## Conteo al 2026-10-02 (histórico)
 
 | Estado        | Datos  | Cambio desde v34 (2026-09-23) |
 | ------------- | ------ | ----------------------------- |
@@ -223,6 +230,7 @@ Solo SELECT contra UNITAM y UNITA (GP), y cada consulta reproduce el SP que la u
 | **Posiciones de bordado por prenda**: 120 tipos, 4 337 posiciones activas con su región y vista, medida por talla (41 272 filas) (2026-10-07) | `derivados/erp-posiciones-por-prenda.json` (reproducible con `exportar-posiciones-por-prenda.mjs`, solo SELECT; resumen en `.resumen.md`) | `spu_RegionesPrendaPosic_Sel` + `Spu_VistasClase_Lkp` + `Spu_Tipos_Productos_Pedidos_Grd` | Género sólo en 26 tipos; talla vacía (posición 4914) excluida; sin medida en una talla no bloquea, como el NT |
 | **Tipo de prenda y tela por SKU padre**: 798 SKU, 689 con tela, 120 tipos (2026-10-07) | `derivados/erp-tela-por-sku.json` (recorte reproducible con `exportar-tela-por-sku.mjs` de `erp-posiciones-por-prenda.json`) | `pvuTiposPrenda` + `pvuTiposPrendaDetalle` + `viTelasArticulo` | 109 SKU sin tela y los de varias telas sin color que las distinga: «Tela por confirmar», no se elige. `PLCGTPMA44` está en los tipos 5 y 7 (Polo Dama / Polo Caballero): se resuelve con el género |
 | Contrato XML `<Digit><Item logo/>`, 3 reglas de amarre y 4 SKU `DIGIT*` con precios | `derivados/erp-digitalizacion.json` | `spu_Pedidos_Ins_Upd:290-293, 468-495, 1478-1488`; `PedidosCRUDRepository.cs:425-433` | — |
+| **Uso reciente, 6 meses** (2026-10-21): 328 modelos más vendidos por piezas y usos de 1 997 posiciones exactas (148 025 pedidos, 101 sucursales, sin PRUEBAS) | `derivados/uso-reciente-6m.json` → `src/lib/erp/uso-reciente.ts` | `SUM(pvpedmod.cantidad)` por `pvpedmod.clave`; `COUNT(*)` de `pvPedKitLog` por `cve_linea+cve_sublinea+cve_posic`; ambos unidos a `pvpedidos.fechagen` | Sólo SKU de 13 de `PRENDAS`: 448 claves del ERP (918 281 piezas) fuera, p. ej. pantalones `PAIS*` que el catálogo agrupa en 10 y `DIGITALIZACIO`. 24 claves de posición (49 usos) no están en la matriz. Todos los status cuentan (no hay `C` en la ventana) |
 
 ## Cómo se lee este archivo
 

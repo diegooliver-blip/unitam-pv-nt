@@ -1,12 +1,3323 @@
 {
-  "_meta": {
-    "fuente": "PENDIENTE: SELECT al ERP (pedidos de los últimos 6 meses)",
-    "desde": null,
-    "hasta": null,
-    "generado": null,
-    "pendiente": true,
-    "motivo": "Hueco declarado hasta que se exporte del ERP; sin dato no se muestra ranking."
+ "_meta": {
+  "fuente": "REAL: SELECT al ERP vivo (172.16.0.12, base UNITAM, 2026-10-21). Ventana: pvpedidos.fechagen >= DATEADD(month,-6,hoy), todas las sucursales salvo PRUEBAS (148025 pedidos, 101 sucursales, todos los status: en la ventana no hay status C). Modelos: SUM(pvpedmod.cantidad) por RTRIM(pvpedmod.clave) (ITEMNMBR[1..13]) unido a pvpedidos por cve_sucursal+serie+folio; sólo los que son sku de 13 de PRENDAS (328 de 776; fuera quedan 448 claves con 918281 piezas, p. ej. DIGITALIZACIO y modelos que el catálogo agrupa en 10). Posiciones: COUNT(*) de pvPedKitLog por cve_linea+cve_sublinea+cve_posic (un renglón = un bordado en una partida), mismo join; sólo claves de matriz-posiciones.json (1997 de 2021; 24 claves con 49 usos no están en la matriz).",
+  "desde": "2026-04-21",
+  "hasta": "2026-10-21",
+  "generado": "2026-10-21",
+  "pendiente": false,
+  "motivo": "Ranking leído del ERP; una clave ausente de usosDePosicion = 0 usos en la ventana."
+ },
+ "modelosMasVendidos": [
+  {
+   "modelo": "CACSML0A2414C",
+   "piezas": 58359
   },
-  "modelosMasVendidos": [],
-  "usosDePosicion": {}
+  {
+   "modelo": "PLCSCCHD1001C",
+   "piezas": 51743
+  },
+  {
+   "modelo": "PLCSCCHD1010C",
+   "piezas": 48846
+  },
+  {
+   "modelo": "PLCSPCPD0901C",
+   "piezas": 34538
+  },
+  {
+   "modelo": "CACSML0B5510C",
+   "piezas": 34182
+  },
+  {
+   "modelo": "PLCSPCPD0910C",
+   "piezas": 33283
+  },
+  {
+   "modelo": "CACSMLPB55H8C",
+   "piezas": 28433
+  },
+  {
+   "modelo": "CACSMLPK1679C",
+   "piezas": 27886
+  },
+  {
+   "modelo": "PLCSDCHD1001D",
+   "piezas": 27417
+  },
+  {
+   "modelo": "PLCCRMLA3741U",
+   "piezas": 26704
+  },
+  {
+   "modelo": "CACSML0B5501C",
+   "piezas": 25955
+  },
+  {
+   "modelo": "OVISMLCA3843C",
+   "piezas": 25564
+  },
+  {
+   "modelo": "PLCCRMLA3710U",
+   "piezas": 25519
+  },
+  {
+   "modelo": "OVISMLCA3810C",
+   "piezas": 24076
+  },
+  {
+   "modelo": "PLCSDCHD1010D",
+   "piezas": 23748
+  },
+  {
+   "modelo": "PLCSCCHD1011C",
+   "piezas": 22229
+  },
+  {
+   "modelo": "CACSML0A2203C",
+   "piezas": 20961
+  },
+  {
+   "modelo": "PLCSCR0A3710U",
+   "piezas": 20690
+  },
+  {
+   "modelo": "BLCSML0B5510D",
+   "piezas": 20345
+  },
+  {
+   "modelo": "PLCSML0D1010U",
+   "piezas": 20341
+  },
+  {
+   "modelo": "BLCSMLPB55H8D",
+   "piezas": 20015
+  },
+  {
+   "modelo": "CACSML0A2979C",
+   "piezas": 19966
+  },
+  {
+   "modelo": "PLCSPDPD0901D",
+   "piezas": 19141
+  },
+  {
+   "modelo": "CAEJSMLB5502C",
+   "piezas": 19086
+  },
+  {
+   "modelo": "CAEJSMLE0686C",
+   "piezas": 18731
+  },
+  {
+   "modelo": "PLCSCCHD10K2C",
+   "piezas": 18641
+  },
+  {
+   "modelo": "PLCSCPPJ6210C",
+   "piezas": 18571
+  },
+  {
+   "modelo": "BLCSML0B5501D",
+   "piezas": 16441
+  },
+  {
+   "modelo": "PLCSMLPJ6210C",
+   "piezas": 16290
+  },
+  {
+   "modelo": "PLCSPCPD09S6C",
+   "piezas": 15671
+  },
+  {
+   "modelo": "PLCSPDPD0910D",
+   "piezas": 15223
+  },
+  {
+   "modelo": "BLCSMLPK1679D",
+   "piezas": 14841
+  },
+  {
+   "modelo": "PLCSCCHD1002C",
+   "piezas": 14783
+  },
+  {
+   "modelo": "PLCSCCHD1045C",
+   "piezas": 14391
+  },
+  {
+   "modelo": "BLEJSMLB5502D",
+   "piezas": 14220
+  },
+  {
+   "modelo": "CAIS2BTA3533C",
+   "piezas": 14217
+  },
+  {
+   "modelo": "CAEJSMLE07E9C",
+   "piezas": 14016
+  },
+  {
+   "modelo": "PLCSPCPD0909C",
+   "piezas": 13846
+  },
+  {
+   "modelo": "CAISML0A3810C",
+   "piezas": 13800
+  },
+  {
+   "modelo": "PLCSCPPJ6201C",
+   "piezas": 13535
+  },
+  {
+   "modelo": "PLCSCR0A3741U",
+   "piezas": 13223
+  },
+  {
+   "modelo": "CACSML0A2238C",
+   "piezas": 12887
+  },
+  {
+   "modelo": "PLCSCCHD1046C",
+   "piezas": 12167
+  },
+  {
+   "modelo": "PLCSPCPD0945C",
+   "piezas": 11867
+  },
+  {
+   "modelo": "PLCSCCHD1027C",
+   "piezas": 11621
+  },
+  {
+   "modelo": "BLEJSMLE0686D",
+   "piezas": 11498
+  },
+  {
+   "modelo": "PLCSDCHD1002D",
+   "piezas": 11142
+  },
+  {
+   "modelo": "PLCSCR0A3701U",
+   "piezas": 10998
+  },
+  {
+   "modelo": "CACSMLPK16L8C",
+   "piezas": 10950
+  },
+  {
+   "modelo": "BAISML0A2002U",
+   "piezas": 10889
+  },
+  {
+   "modelo": "PLCSCCHD1016C",
+   "piezas": 10813
+  },
+  {
+   "modelo": "BLEJSMLE07E9D",
+   "piezas": 10721
+  },
+  {
+   "modelo": "PLCSDCHD1011D",
+   "piezas": 10426
+  },
+  {
+   "modelo": "CAISML0B5310C",
+   "piezas": 10311
+  },
+  {
+   "modelo": "CAEJSLBS6602C",
+   "piezas": 10110
+  },
+  {
+   "modelo": "PLCSPCPD0902C",
+   "piezas": 9911
+  },
+  {
+   "modelo": "CACSPMLB5510C",
+   "piezas": 9817
+  },
+  {
+   "modelo": "CAIS1BTA2333C",
+   "piezas": 9779
+  },
+  {
+   "modelo": "CAEJSMLE0732C",
+   "piezas": 9590
+  },
+  {
+   "modelo": "OVISMLSA3810C",
+   "piezas": 9359
+  },
+  {
+   "modelo": "BLEJSLBS6602D",
+   "piezas": 9289
+  },
+  {
+   "modelo": "BLCSML0A2203D",
+   "piezas": 9223
+  },
+  {
+   "modelo": "CACSPMLB5502C",
+   "piezas": 9137
+  },
+  {
+   "modelo": "OVISMLCA3811C",
+   "piezas": 9127
+  },
+  {
+   "modelo": "CAEJSRBS68V1C",
+   "piezas": 9098
+  },
+  {
+   "modelo": "CACSML0B55H7C",
+   "piezas": 9017
+  },
+  {
+   "modelo": "PLCSDCHD1045D",
+   "piezas": 8890
+  },
+  {
+   "modelo": "PLCSCR0A3711U",
+   "piezas": 8612
+  },
+  {
+   "modelo": "CAEJSMLE6292C",
+   "piezas": 8605
+  },
+  {
+   "modelo": "PLCSDCHD1027D",
+   "piezas": 8468
+  },
+  {
+   "modelo": "PLCSMLPJ6241C",
+   "piezas": 8381
+  },
+  {
+   "modelo": "CAVSML0F4302C",
+   "piezas": 8356
+  },
+  {
+   "modelo": "PLCSTPCJ6301C",
+   "piezas": 8251
+  },
+  {
+   "modelo": "PLCSDCHD1046D",
+   "piezas": 8231
+  },
+  {
+   "modelo": "PLCSTPCJ6310C",
+   "piezas": 8202
+  },
+  {
+   "modelo": "BLVSML0F4302D",
+   "piezas": 8182
+  },
+  {
+   "modelo": "PLCSCR0A3702U",
+   "piezas": 8154
+  },
+  {
+   "modelo": "BLEJSRBS68V1D",
+   "piezas": 8151
+  },
+  {
+   "modelo": "CACSMLPK1678C",
+   "piezas": 7880
+  },
+  {
+   "modelo": "PLCSDCHD10K2D",
+   "piezas": 7817
+  },
+  {
+   "modelo": "CAEJSCBS67S4C",
+   "piezas": 7776
+  },
+  {
+   "modelo": "GOCSTP0A2801U",
+   "piezas": 7723
+  },
+  {
+   "modelo": "BLCSML0A2979D",
+   "piezas": 7616
+  },
+  {
+   "modelo": "PLCSPDPD0902D",
+   "piezas": 7600
+  },
+  {
+   "modelo": "CAEJSMLE05M1C",
+   "piezas": 7581
+  },
+  {
+   "modelo": "PLCSCPPJ6241C",
+   "piezas": 7530
+  },
+  {
+   "modelo": "CAVSML0F4328C",
+   "piezas": 7446
+  },
+  {
+   "modelo": "BLEJSMLE07H4D",
+   "piezas": 7338
+  },
+  {
+   "modelo": "PLCSPDPD0909D",
+   "piezas": 7304
+  },
+  {
+   "modelo": "BAISTC0A3810U",
+   "piezas": 7214
+  },
+  {
+   "modelo": "BLEJSMLE0732D",
+   "piezas": 7152
+  },
+  {
+   "modelo": "BLCSML0B55H7D",
+   "piezas": 7137
+  },
+  {
+   "modelo": "BLCSML0A2414D",
+   "piezas": 7129
+  },
+  {
+   "modelo": "CSCS000C4210D",
+   "piezas": 7124
+  },
+  {
+   "modelo": "PLCSDPPJ6210D",
+   "piezas": 7107
+  },
+  {
+   "modelo": "BLEJSMLE06F6D",
+   "piezas": 6785
+  },
+  {
+   "modelo": "CACSPMLB5501C",
+   "piezas": 6549
+  },
+  {
+   "modelo": "BLCSMLPK16L8D",
+   "piezas": 6470
+  },
+  {
+   "modelo": "PLCSCRGB0501U",
+   "piezas": 6458
+  },
+  {
+   "modelo": "BLEJSMLE6292D",
+   "piezas": 6365
+  },
+  {
+   "modelo": "BLEJSCBS67S4D",
+   "piezas": 6345
+  },
+  {
+   "modelo": "PLCSCTPS6409C",
+   "piezas": 6160
+  },
+  {
+   "modelo": "CAISML0A3843C",
+   "piezas": 6156
+  },
+  {
+   "modelo": "CAEJSMLJ66N6C",
+   "piezas": 6155
+  },
+  {
+   "modelo": "PLCSPDPD09S6D",
+   "piezas": 5959
+  },
+  {
+   "modelo": "BLCSMLPK1687D",
+   "piezas": 5934
+  },
+  {
+   "modelo": "CAISML0A3840C",
+   "piezas": 5929
+  },
+  {
+   "modelo": "BAISMC0C4210U",
+   "piezas": 5796
+  },
+  {
+   "modelo": "BLEJSMLE05M1D",
+   "piezas": 5778
+  },
+  {
+   "modelo": "PLCSPDPD0945D",
+   "piezas": 5777
+  },
+  {
+   "modelo": "PLCSCPPJ6202C",
+   "piezas": 5777
+  },
+  {
+   "modelo": "OVISMLCA3845C",
+   "piezas": 5767
+  },
+  {
+   "modelo": "PLCSTPCJ6341C",
+   "piezas": 5748
+  },
+  {
+   "modelo": "BLCSML0A2238D",
+   "piezas": 5669
+  },
+  {
+   "modelo": "CACSML0A2978C",
+   "piezas": 5635
+  },
+  {
+   "modelo": "BLVSML0F4328D",
+   "piezas": 5632
+  },
+  {
+   "modelo": "PLCSDPPJ6201D",
+   "piezas": 5463
+  },
+  {
+   "modelo": "PLCSDCHD1016D",
+   "piezas": 5411
+  },
+  {
+   "modelo": "CACSML0B55H5C",
+   "piezas": 5325
+  },
+  {
+   "modelo": "BLEJSMLJ67S4D",
+   "piezas": 5321
+  },
+  {
+   "modelo": "PLCSMCRD1010U",
+   "piezas": 5154
+  },
+  {
+   "modelo": "FICBU00L2801U",
+   "piezas": 5088
+  },
+  {
+   "modelo": "PLCSMCRD1001U",
+   "piezas": 5004
+  },
+  {
+   "modelo": "FICSMCUB5501U",
+   "piezas": 4906
+  },
+  {
+   "modelo": "CACSPMLE07E9C",
+   "piezas": 4889
+  },
+  {
+   "modelo": "CAEJSMLJ6519C",
+   "piezas": 4866
+  },
+  {
+   "modelo": "OVISMLCA3840C",
+   "piezas": 4847
+  },
+  {
+   "modelo": "CAEJSMLJ67S4C",
+   "piezas": 4820
+  },
+  {
+   "modelo": "BLCSMLPK1678D",
+   "piezas": 4819
+  },
+  {
+   "modelo": "BLCSPMLB5502D",
+   "piezas": 4810
+  },
+  {
+   "modelo": "PLCSTPCJ6302C",
+   "piezas": 4790
+  },
+  {
+   "modelo": "CAEJSMLE07H4C",
+   "piezas": 4757
+  },
+  {
+   "modelo": "BLEJSMLE07P7D",
+   "piezas": 4686
+  },
+  {
+   "modelo": "CAEJSMLE07P7C",
+   "piezas": 4634
+  },
+  {
+   "modelo": "PLCSTPCJ6311C",
+   "piezas": 4529
+  },
+  {
+   "modelo": "CHISFC0B1201U",
+   "piezas": 4338
+  },
+  {
+   "modelo": "FICB000L2802U",
+   "piezas": 4335
+  },
+  {
+   "modelo": "BLCSML0B55H5D",
+   "piezas": 4247
+  },
+  {
+   "modelo": "PLCSDPPJ6202D",
+   "piezas": 4148
+  },
+  {
+   "modelo": "CAVSML0F4301C",
+   "piezas": 4124
+  },
+  {
+   "modelo": "PLCSMLCJ6301C",
+   "piezas": 4033
+  },
+  {
+   "modelo": "BLEJSMLJ66N6D",
+   "piezas": 4020
+  },
+  {
+   "modelo": "CAEJSMLJ68E9C",
+   "piezas": 3983
+  },
+  {
+   "modelo": "CAEJSMLE05F9C",
+   "piezas": 3945
+  },
+  {
+   "modelo": "CAISML0B5330C",
+   "piezas": 3856
+  },
+  {
+   "modelo": "CAEJSMLJ66L4C",
+   "piezas": 3811
+  },
+  {
+   "modelo": "OVISMLCA6810C",
+   "piezas": 3724
+  },
+  {
+   "modelo": "BLVSML0F4301D",
+   "piezas": 3647
+  },
+  {
+   "modelo": "BLEJSMLJ6519D",
+   "piezas": 3592
+  },
+  {
+   "modelo": "OVISMLSB1710C",
+   "piezas": 3591
+  },
+  {
+   "modelo": "JCCSCC0D0319D",
+   "piezas": 3590
+  },
+  {
+   "modelo": "CACSMLPK16K5C",
+   "piezas": 3542
+  },
+  {
+   "modelo": "CACSMLPK1690C",
+   "piezas": 3540
+  },
+  {
+   "modelo": "OVISMLSA2030C",
+   "piezas": 3455
+  },
+  {
+   "modelo": "PLCSCRGB05T4U",
+   "piezas": 3415
+  },
+  {
+   "modelo": "OVISMLCA2030C",
+   "piezas": 3352
+  },
+  {
+   "modelo": "OVISMLSA3843C",
+   "piezas": 3317
+  },
+  {
+   "modelo": "JCCSCV0D0619D",
+   "piezas": 3289
+  },
+  {
+   "modelo": "CACSMLPK1687C",
+   "piezas": 3287
+  },
+  {
+   "modelo": "CAEJSMLE06F6C",
+   "piezas": 3232
+  },
+  {
+   "modelo": "BLCSML0A2978D",
+   "piezas": 3185
+  },
+  {
+   "modelo": "BLCSPMLB5501D",
+   "piezas": 3173
+  },
+  {
+   "modelo": "BLEJSMLJ66L4D",
+   "piezas": 3136
+  },
+  {
+   "modelo": "BLEJSMLE05F9D",
+   "piezas": 3078
+  },
+  {
+   "modelo": "CACSMLPK1691C",
+   "piezas": 3052
+  },
+  {
+   "modelo": "CAEJSMLE06F2C",
+   "piezas": 3037
+  },
+  {
+   "modelo": "PLCSDPPJ6241D",
+   "piezas": 2989
+  },
+  {
+   "modelo": "BAHSDD0I6502D",
+   "piezas": 2987
+  },
+  {
+   "modelo": "BLCSMLPK16K5D",
+   "piezas": 2937
+  },
+  {
+   "modelo": "CLISRG0J6445U",
+   "piezas": 2933
+  },
+  {
+   "modelo": "BLEJSMLE06F2D",
+   "piezas": 2880
+  },
+  {
+   "modelo": "PLCSTPDJ6310D",
+   "piezas": 2793
+  },
+  {
+   "modelo": "BAHSECCD0602D",
+   "piezas": 2767
+  },
+  {
+   "modelo": "PLCSCTPS64U8C",
+   "piezas": 2757
+  },
+  {
+   "modelo": "PLCSTPCJ6345C",
+   "piezas": 2749
+  },
+  {
+   "modelo": "BLCSMLPK1690D",
+   "piezas": 2710
+  },
+  {
+   "modelo": "CACSPMLB5546C",
+   "piezas": 2698
+  },
+  {
+   "modelo": "BAHSLD0I6502C",
+   "piezas": 2694
+  },
+  {
+   "modelo": "PLCSCRGB05T5U",
+   "piezas": 2636
+  },
+  {
+   "modelo": "CAISML0A3811C",
+   "piezas": 2579
+  },
+  {
+   "modelo": "PLCSTPCJ63L7C",
+   "piezas": 2558
+  },
+  {
+   "modelo": "PLCSTPDJ6301D",
+   "piezas": 2555
+  },
+  {
+   "modelo": "CACSMC0A2979C",
+   "piezas": 2524
+  },
+  {
+   "modelo": "BLCSMLPK1691D",
+   "piezas": 2485
+  },
+  {
+   "modelo": "BLEJSMLJ68E9D",
+   "piezas": 2480
+  },
+  {
+   "modelo": "BLCSMLPK1643D",
+   "piezas": 2443
+  },
+  {
+   "modelo": "CACSMLPK1643C",
+   "piezas": 2437
+  },
+  {
+   "modelo": "CLISRG0J6411U",
+   "piezas": 2375
+  },
+  {
+   "modelo": "PLCSTPCJ6346C",
+   "piezas": 2364
+  },
+  {
+   "modelo": "BAHSMCCC4202D",
+   "piezas": 2355
+  },
+  {
+   "modelo": "BLCSML0B5545D",
+   "piezas": 2279
+  },
+  {
+   "modelo": "PLCSTPDJ6302D",
+   "piezas": 2137
+  },
+  {
+   "modelo": "PLCSMLCJ6311C",
+   "piezas": 2043
+  },
+  {
+   "modelo": "CACSMC0A2203C",
+   "piezas": 2042
+  },
+  {
+   "modelo": "FICSMCUB5502U",
+   "piezas": 1995
+  },
+  {
+   "modelo": "PLCSMLCJ6302C",
+   "piezas": 1969
+  },
+  {
+   "modelo": "BAHSCCFC4202C",
+   "piezas": 1954
+  },
+  {
+   "modelo": "BLCSPMLB5546D",
+   "piezas": 1808
+  },
+  {
+   "modelo": "CAISML0A3021C",
+   "piezas": 1774
+  },
+  {
+   "modelo": "PLCSCRGB05T6U",
+   "piezas": 1772
+  },
+  {
+   "modelo": "CSCS000C4211D",
+   "piezas": 1738
+  },
+  {
+   "modelo": "BLVSTC0F4302D",
+   "piezas": 1694
+  },
+  {
+   "modelo": "JQHSBLCB5501C",
+   "piezas": 1629
+  },
+  {
+   "modelo": "FICSCV0L2808C",
+   "piezas": 1570
+  },
+  {
+   "modelo": "PLCSTPDJ63L7D",
+   "piezas": 1545
+  },
+  {
+   "modelo": "PLCSTPDJ6346D",
+   "piezas": 1517
+  },
+  {
+   "modelo": "PLCSCRGB0502U",
+   "piezas": 1510
+  },
+  {
+   "modelo": "PLCSTPDJ6352D",
+   "piezas": 1507
+  },
+  {
+   "modelo": "BLCSMC0A2979D",
+   "piezas": 1499
+  },
+  {
+   "modelo": "BAISTCBA6840U",
+   "piezas": 1360
+  },
+  {
+   "modelo": "BLCSMC0A2203D",
+   "piezas": 1337
+  },
+  {
+   "modelo": "BACSCC0D03R7D",
+   "piezas": 1315
+  },
+  {
+   "modelo": "CHISFC0B1210U",
+   "piezas": 1266
+  },
+  {
+   "modelo": "PLCSTPDJ6341D",
+   "piezas": 1266
+  },
+  {
+   "modelo": "PLCSTPDJ6311D",
+   "piezas": 1202
+  },
+  {
+   "modelo": "CHISCAZI6510U",
+   "piezas": 1196
+  },
+  {
+   "modelo": "FICSMCVE0832U",
+   "piezas": 1181
+  },
+  {
+   "modelo": "BACSCC0D0304D",
+   "piezas": 1175
+  },
+  {
+   "modelo": "CHISR00G4510U",
+   "piezas": 1126
+  },
+  {
+   "modelo": "PLCSDTPS6409D",
+   "piezas": 1111
+  },
+  {
+   "modelo": "FICS000B55L8U",
+   "piezas": 1103
+  },
+  {
+   "modelo": "FICS000B5502U",
+   "piezas": 1055
+  },
+  {
+   "modelo": "PLCSCTPS6415C",
+   "piezas": 1044
+  },
+  {
+   "modelo": "JQCSDCPB5502D",
+   "piezas": 1010
+  },
+  {
+   "modelo": "JCCSCV0D06L2D",
+   "piezas": 956
+  },
+  {
+   "modelo": "FICS000B5546U",
+   "piezas": 931
+  },
+  {
+   "modelo": "FICSMCUB55L8U",
+   "piezas": 923
+  },
+  {
+   "modelo": "PLCSTPDJ6345D",
+   "piezas": 913
+  },
+  {
+   "modelo": "PLCSDTPS64U8D",
+   "piezas": 908
+  },
+  {
+   "modelo": "OVIMLRCA2743C",
+   "piezas": 896
+  },
+  {
+   "modelo": "JQCSDCPB5510D",
+   "piezas": 879
+  },
+  {
+   "modelo": "OVISMLSA3021C",
+   "piezas": 879
+  },
+  {
+   "modelo": "OVISSNPA3843C",
+   "piezas": 806
+  },
+  {
+   "modelo": "BLVSTC0F4328D",
+   "piezas": 788
+  },
+  {
+   "modelo": "PLCSTPCJ6352C",
+   "piezas": 758
+  },
+  {
+   "modelo": "JQCSDCPB5501D",
+   "piezas": 674
+  },
+  {
+   "modelo": "CAEJSMLE06F8C",
+   "piezas": 596
+  },
+  {
+   "modelo": "PLCSTPCJ6347C",
+   "piezas": 548
+  },
+  {
+   "modelo": "BAISMC0C4240U",
+   "piezas": 544
+  },
+  {
+   "modelo": "BACSCC0D03R6D",
+   "piezas": 512
+  },
+  {
+   "modelo": "CAEJSMLJ65L6C",
+   "piezas": 462
+  },
+  {
+   "modelo": "FICSMCVE0808U",
+   "piezas": 451
+  },
+  {
+   "modelo": "PLCSTPDJ6347D",
+   "piezas": 415
+  },
+  {
+   "modelo": "BLEJSMLE06F8D",
+   "piezas": 414
+  },
+  {
+   "modelo": "BAISMC0C4202U",
+   "piezas": 396
+  },
+  {
+   "modelo": "PLCSCFLS6410C",
+   "piezas": 358
+  },
+  {
+   "modelo": "BLEJSMLJ65L6D",
+   "piezas": 294
+  },
+  {
+   "modelo": "PLCSCFLS6401C",
+   "piezas": 291
+  },
+  {
+   "modelo": "SUCS702J4841U",
+   "piezas": 255
+  },
+  {
+   "modelo": "FICSAIRB55M2U",
+   "piezas": 252
+  },
+  {
+   "modelo": "OVISMLCA6811C",
+   "piezas": 213
+  },
+  {
+   "modelo": "PLCSDFLS6410D",
+   "piezas": 173
+  },
+  {
+   "modelo": "OVISMLSA6810C",
+   "piezas": 168
+  },
+  {
+   "modelo": "JQCSDCPB55M2D",
+   "piezas": 152
+  },
+  {
+   "modelo": "PLCSDFLS6401D",
+   "piezas": 138
+  },
+  {
+   "modelo": "SUCS702J4810U",
+   "piezas": 133
+  },
+  {
+   "modelo": "JQCSDCPB5546D",
+   "piezas": 123
+  },
+  {
+   "modelo": "SUCS702J4801U",
+   "piezas": 114
+  },
+  {
+   "modelo": "OVIMLRCA2730C",
+   "piezas": 97
+  },
+  {
+   "modelo": "BAISML0A3811U",
+   "piezas": 76
+  },
+  {
+   "modelo": "BAISMCMD0811U",
+   "piezas": 71
+  },
+  {
+   "modelo": "PLCSCTPD0310C",
+   "piezas": 70
+  },
+  {
+   "modelo": "BAISMCMD0810U",
+   "piezas": 60
+  },
+  {
+   "modelo": "PLCSTPDJ6343D",
+   "piezas": 48
+  },
+  {
+   "modelo": "PLCSMLCJ6310C",
+   "piezas": 48
+  },
+  {
+   "modelo": "CACSML0A2003C",
+   "piezas": 46
+  },
+  {
+   "modelo": "PLCSTPDJ6316D",
+   "piezas": 46
+  },
+  {
+   "modelo": "BAISMCMD0802U",
+   "piezas": 35
+  },
+  {
+   "modelo": "BAISTCBA6830U",
+   "piezas": 35
+  },
+  {
+   "modelo": "BAISTCBA3021U",
+   "piezas": 34
+  },
+  {
+   "modelo": "PLCSDTPD03O7D",
+   "piezas": 34
+  },
+  {
+   "modelo": "PLCSDTPD0310D",
+   "piezas": 33
+  },
+  {
+   "modelo": "CACSMLIE6678C",
+   "piezas": 29
+  },
+  {
+   "modelo": "BLCSML0A2284D",
+   "piezas": 28
+  },
+  {
+   "modelo": "PLCSDTPD0311D",
+   "piezas": 27
+  },
+  {
+   "modelo": "PLCSCR0A3743U",
+   "piezas": 27
+  },
+  {
+   "modelo": "BAISMC0C4211U",
+   "piezas": 26
+  },
+  {
+   "modelo": "BLCSML0A2003D",
+   "piezas": 25
+  },
+  {
+   "modelo": "CACSML0A2284C",
+   "piezas": 24
+  },
+  {
+   "modelo": "OVISMLSA6830C",
+   "piezas": 23
+  },
+  {
+   "modelo": "PLCSMLCJ6341C",
+   "piezas": 21
+  },
+  {
+   "modelo": "CAVSML0F4307C",
+   "piezas": 21
+  },
+  {
+   "modelo": "BLCSMLIE6644D",
+   "piezas": 20
+  },
+  {
+   "modelo": "CACSMLIE6679C",
+   "piezas": 20
+  },
+  {
+   "modelo": "CACSML0A2245C",
+   "piezas": 19
+  },
+  {
+   "modelo": "PLCSCTPD03O7C",
+   "piezas": 19
+  },
+  {
+   "modelo": "PLCSCR0A3745U",
+   "piezas": 18
+  },
+  {
+   "modelo": "CACSMLIE6644C",
+   "piezas": 18
+  },
+  {
+   "modelo": "OVISMLCA6830C",
+   "piezas": 18
+  },
+  {
+   "modelo": "FICSAIRB55P9U",
+   "piezas": 16
+  },
+  {
+   "modelo": "BLCSMLIE6679D",
+   "piezas": 11
+  },
+  {
+   "modelo": "BLCSMMLE07E9D",
+   "piezas": 11
+  },
+  {
+   "modelo": "OVISMLCA3021C",
+   "piezas": 10
+  },
+  {
+   "modelo": "PLCSCTPD0375C",
+   "piezas": 10
+  },
+  {
+   "modelo": "PLCSTPCJ6343C",
+   "piezas": 9
+  },
+  {
+   "modelo": "OVISMLSB1740C",
+   "piezas": 8
+  },
+  {
+   "modelo": "OVIMLRCA2711C",
+   "piezas": 8
+  },
+  {
+   "modelo": "CAEJSMLJ65O4C",
+   "piezas": 8
+  },
+  {
+   "modelo": "BLCSMLIE6622D",
+   "piezas": 8
+  },
+  {
+   "modelo": "JCCSCV0D06L3D",
+   "piezas": 8
+  },
+  {
+   "modelo": "BLCSMMCA2983D",
+   "piezas": 8
+  },
+  {
+   "modelo": "PLCSCR0A3715U",
+   "piezas": 8
+  },
+  {
+   "modelo": "PLCSDTPD03L8D",
+   "piezas": 7
+  },
+  {
+   "modelo": "BLCSMMLA2284D",
+   "piezas": 7
+  },
+  {
+   "modelo": "BLVSML0F4307D",
+   "piezas": 7
+  },
+  {
+   "modelo": "PLCSDTPD0375D",
+   "piezas": 7
+  },
+  {
+   "modelo": "BLVSML0E0402D",
+   "piezas": 6
+  },
+  {
+   "modelo": "BLCSML0A2245D",
+   "piezas": 5
+  },
+  {
+   "modelo": "PLCSCTPD03L8C",
+   "piezas": 5
+  },
+  {
+   "modelo": "PLCSTPCJ6316C",
+   "piezas": 4
+  },
+  {
+   "modelo": "BLCSMLIE6678D",
+   "piezas": 4
+  },
+  {
+   "modelo": "JQHSCBAB55L8C",
+   "piezas": 3
+  },
+  {
+   "modelo": "CAEJSMLJ66L5C",
+   "piezas": 3
+  },
+  {
+   "modelo": "CSCS000C4202D",
+   "piezas": 3
+  },
+  {
+   "modelo": "CACSMLIE6622C",
+   "piezas": 3
+  },
+  {
+   "modelo": "CACSMLIE6687C",
+   "piezas": 3
+  },
+  {
+   "modelo": "PLCSDTPD0304D",
+   "piezas": 3
+  },
+  {
+   "modelo": "PLCSCTPD0311C",
+   "piezas": 3
+  },
+  {
+   "modelo": "PLCSCTPD0304C",
+   "piezas": 2
+  },
+  {
+   "modelo": "JQHSCBAB5546C",
+   "piezas": 2
+  },
+  {
+   "modelo": "BLEJSMLJ66L5D",
+   "piezas": 2
+  },
+  {
+   "modelo": "FICBU00L2845U",
+   "piezas": 2
+  },
+  {
+   "modelo": "BLCSMLIE6687D",
+   "piezas": 1
+  },
+  {
+   "modelo": "CACSML0A2138C",
+   "piezas": 1
+  },
+  {
+   "modelo": "PLCSDTPD0301D",
+   "piezas": 1
+  },
+  {
+   "modelo": "CACSML0K1089C",
+   "piezas": 1
+  },
+  {
+   "modelo": "BLVSML0E04N5D",
+   "piezas": 1
+  },
+  {
+   "modelo": "OVIMLRSA2743C",
+   "piezas": 1
+  }
+ ],
+ "usosDePosicion": {
+  "0803A0": 67953,
+  "0803O0": 59349,
+  "08012O": 42692,
+  "0801KC": 29902,
+  "0803O2": 13568,
+  "0801YZ": 8590,
+  "0801EX": 8172,
+  "0803A2": 7535,
+  "0803A9": 7151,
+  "0803P3": 6279,
+  "08013R": 5540,
+  "0801A2": 5345,
+  "0805U4": 4950,
+  "0801EU": 4849,
+  "0803P5": 4732,
+  "0803E0": 4233,
+  "0808KS": 4138,
+  "0801TB": 3571,
+  "08011Y": 3356,
+  "080702": 3177,
+  "0803M0": 2687,
+  "0803U4": 2351,
+  "0803GJ": 2158,
+  "0801JC": 2116,
+  "08013S": 1883,
+  "0801GK": 1792,
+  "0803B5": 1775,
+  "0801B9": 1765,
+  "0801IW": 1552,
+  "0801MU": 1527,
+  "08014I": 1421,
+  "0803R2": 1408,
+  "08013Q": 1404,
+  "080313": 1364,
+  "080199": 1306,
+  "0803B2": 1212,
+  "080198": 1182,
+  "0801Z3": 1171,
+  "0805V5": 1122,
+  "0803B8": 1111,
+  "0803G6": 1109,
+  "0801HM": 1065,
+  "0805C2": 1033,
+  "0803QQ": 995,
+  "0803B1": 918,
+  "0803F0": 918,
+  "0805PL": 911,
+  "080616": 910,
+  "0803O4": 903,
+  "0803A1": 877,
+  "0801K4": 862,
+  "0801VH": 858,
+  "0801X4": 826,
+  "080713": 823,
+  "0801LF": 730,
+  "0801DC": 716,
+  "0803R1": 706,
+  "0805V3": 690,
+  "0801PU": 669,
+  "0805B2": 667,
+  "0801LJ": 666,
+  "0803Y1": 652,
+  "0805B9": 616,
+  "0801AA": 610,
+  "0803E9": 594,
+  "0801DA": 591,
+  "0803A5": 586,
+  "0803E2": 573,
+  "0805BC": 563,
+  "0801XU": 543,
+  "0803NC": 540,
+  "0805A2": 540,
+  "08019X": 534,
+  "0807AG": 512,
+  "0803O1": 506,
+  "08013Z": 495,
+  "0805V1": 488,
+  "0803O8": 475,
+  "0801YU": 468,
+  "080109": 464,
+  "08017J": 455,
+  "0801GU": 453,
+  "0803B7": 445,
+  "080167": 436,
+  "080604": 435,
+  "0803TE": 432,
+  "08013D": 420,
+  "0801RV": 415,
+  "0805W0": 410,
+  "0808TJ": 409,
+  "0803Q9": 406,
+  "0801VW": 403,
+  "0805ZP": 398,
+  "08034K": 392,
+  "0803WB": 391,
+  "0805DS": 389,
+  "0801KS": 387,
+  "0801PZ": 384,
+  "0801X2": 378,
+  "080607": 371,
+  "08087Z": 370,
+  "0801HZ": 366,
+  "0803S0": 363,
+  "0803O3": 362,
+  "0803XV": 362,
+  "0805E0": 351,
+  "0801X1": 348,
+  "0803IW": 346,
+  "08010G": 345,
+  "080194": 344,
+  "0801SL": 341,
+  "0803UW": 339,
+  "0803E8": 336,
+  "08030Y": 336,
+  "0801T5": 336,
+  "0803RO": 328,
+  "0801WP": 324,
+  "08058P": 321,
+  "08012F": 321,
+  "0801VK": 318,
+  "08039F": 317,
+  "08034F": 316,
+  "0801BS": 313,
+  "0803P6": 312,
+  "0801KV": 308,
+  "0803BP": 303,
+  "0801V2": 302,
+  "0807XJ": 301,
+  "080605": 297,
+  "08034Y": 295,
+  "0803A3": 294,
+  "0801P5": 293,
+  "0803G9": 292,
+  "0806QJ": 292,
+  "0801GY": 287,
+  "0801TA": 287,
+  "0803M1": 283,
+  "0805KE": 281,
+  "0803P4": 281,
+  "0803C8": 279,
+  "0801G9": 273,
+  "0805R2": 264,
+  "0803Q1": 260,
+  "0803Y0": 260,
+  "08031Q": 252,
+  "0801GL": 251,
+  "080170": 247,
+  "08013U": 247,
+  "0801F8": 246,
+  "08036J": 244,
+  "0801TE": 242,
+  "08074M": 242,
+  "08031N": 242,
+  "0801MT": 241,
+  "0803O6": 239,
+  "08010N": 239,
+  "0801DE": 232,
+  "0801GV": 232,
+  "0803I3": 230,
+  "0801LN": 229,
+  "080719": 226,
+  "0807CQ": 225,
+  "0801O9": 223,
+  "0803FY": 220,
+  "0805R3": 219,
+  "0801BO": 218,
+  "080726": 214,
+  "0801OT": 213,
+  "0803FZ": 212,
+  "0801GM": 212,
+  "08036H": 209,
+  "0803VR": 207,
+  "0801AB": 201,
+  "0801KO": 200,
+  "0801Z6": 198,
+  "0806HQ": 198,
+  "0803U5": 197,
+  "0803G4": 195,
+  "08039Z": 195,
+  "0808M4": 193,
+  "080507": 193,
+  "0805O2": 193,
+  "0801AC": 191,
+  "0801YK": 191,
+  "0801SK": 189,
+  "0807TU": 186,
+  "0801QQ": 185,
+  "08013Y": 183,
+  "08034J": 183,
+  "0801LQ": 181,
+  "0803R0": 180,
+  "0801JG": 176,
+  "0803KJ": 175,
+  "08016H": 174,
+  "08036X": 174,
+  "0805DK": 172,
+  "0803K3": 172,
+  "080780": 171,
+  "0801IU": 167,
+  "0803Q2": 163,
+  "0803DE": 163,
+  "0803M2": 160,
+  "0803V2": 158,
+  "0801VV": 157,
+  "080193": 157,
+  "0803C2": 155,
+  "0801LW": 155,
+  "0801VS": 152,
+  "0805O0": 151,
+  "0803Y5": 148,
+  "0805N5": 148,
+  "08013T": 147,
+  "08019M": 146,
+  "0801VB": 145,
+  "080121": 145,
+  "0801XQ": 144,
+  "0801K6": 143,
+  "0801A3": 143,
+  "0801VC": 143,
+  "0801KD": 142,
+  "0803I0": 142,
+  "0801HO": 142,
+  "0801L9": 141,
+  "08031L": 141,
+  "0803LK": 141,
+  "0801NH": 141,
+  "08015Q": 139,
+  "0803ZM": 139,
+  "0805P5": 138,
+  "0801GC": 138,
+  "0803I2": 137,
+  "08011W": 135,
+  "0805QB": 132,
+  "08017C": 128,
+  "0801IF": 128,
+  "08014U": 128,
+  "08038K": 127,
+  "080779": 127,
+  "0803WT": 125,
+  "0801UN": 124,
+  "08050E": 124,
+  "0803E6": 123,
+  "0801VU": 123,
+  "0803W4": 122,
+  "0803V1": 122,
+  "08014E": 121,
+  "0801HT": 121,
+  "08035U": 120,
+  "0801FZ": 117,
+  "0801MR": 117,
+  "0803YU": 116,
+  "0801FV": 115,
+  "0803EF": 114,
+  "0807EJ": 114,
+  "0803G5": 114,
+  "0805UY": 113,
+  "08032R": 113,
+  "080701": 112,
+  "080603": 111,
+  "0801NX": 110,
+  "0801DT": 110,
+  "08038F": 110,
+  "0803M7": 109,
+  "0801UU": 109,
+  "0801L6": 109,
+  "0801ZD": 108,
+  "080725": 108,
+  "0805QE": 108,
+  "0801JB": 107,
+  "080758": 105,
+  "0803KE": 103,
+  "0801K0": 103,
+  "0801VG": 102,
+  "0801PI": 101,
+  "0805V2": 100,
+  "0801TU": 99,
+  "08038V": 99,
+  "0801HP": 98,
+  "0801KN": 98,
+  "08056L": 97,
+  "0803I4": 97,
+  "0803V5": 96,
+  "0806S1": 95,
+  "0801WH": 95,
+  "08036T": 94,
+  "0801WN": 94,
+  "0803WI": 94,
+  "0801YC": 94,
+  "08018Y": 93,
+  "0801N8": 93,
+  "0801U3": 93,
+  "08033J": 92,
+  "0805HP": 92,
+  "0801L3": 92,
+  "08035J": 91,
+  "0801SE": 91,
+  "0801E3": 90,
+  "0805YZ": 90,
+  "0805P7": 90,
+  "0801PY": 89,
+  "0803SA": 89,
+  "0803MI": 89,
+  "080192": 88,
+  "0801BB": 88,
+  "0805Q9": 88,
+  "0801RC": 87,
+  "0803P8": 87,
+  "0801H3": 87,
+  "08035I": 87,
+  "0803RX": 87,
+  "0801ZJ": 87,
+  "0805QM": 87,
+  "08057L": 86,
+  "0803V3": 86,
+  "0803C9": 86,
+  "080393": 86,
+  "0805NE": 86,
+  "08013H": 85,
+  "08011V": 85,
+  "0806XQ": 84,
+  "0803V9": 83,
+  "0809M1": 81,
+  "0801JT": 81,
+  "0803Y3": 81,
+  "08037U": 79,
+  "0801WJ": 78,
+  "080757": 77,
+  "0803X4": 76,
+  "0803W3": 76,
+  "0803W2": 76,
+  "0803WK": 75,
+  "08032W": 74,
+  "080300": 74,
+  "0803QY": 74,
+  "0801UT": 74,
+  "0801I0": 73,
+  "0803P9": 73,
+  "08018Z": 72,
+  "0806WR": 72,
+  "0801HE": 72,
+  "08012S": 71,
+  "0801Y3": 71,
+  "0801L4": 71,
+  "0805E2": 70,
+  "0805R6": 70,
+  "0801NO": 70,
+  "0803F3": 69,
+  "0803V0": 69,
+  "0803C1": 69,
+  "08018A": 69,
+  "0805X5": 68,
+  "0801WU": 68,
+  "0801EV": 67,
+  "0805HR": 67,
+  "08038P": 66,
+  "080138": 66,
+  "0803M8": 66,
+  "0801F3": 65,
+  "0803ZE": 64,
+  "0805VA": 64,
+  "08018I": 63,
+  "0801TD": 63,
+  "0803U8": 63,
+  "080125": 62,
+  "080128": 62,
+  "0803M4": 62,
+  "0801KX": 62,
+  "0801GJ": 62,
+  "08019D": 61,
+  "080189": 61,
+  "08010K": 60,
+  "0803F4": 60,
+  "080547": 60,
+  "0801P8": 59,
+  "080131": 58,
+  "0801SA": 58,
+  "0805LY": 58,
+  "0801BU": 58,
+  "0801UJ": 58,
+  "0803CV": 57,
+  "08012C": 57,
+  "0801QU": 56,
+  "0801ID": 56,
+  "0801G1": 56,
+  "080191": 56,
+  "0801FG": 55,
+  "0803U6": 55,
+  "0803T0": 54,
+  "0803E1": 54,
+  "080173": 54,
+  "0803B6": 54,
+  "08051V": 54,
+  "0801BM": 54,
+  "0803A4": 53,
+  "0801OL": 53,
+  "08015W": 53,
+  "0803N6": 52,
+  "0807RC": 52,
+  "08057D": 51,
+  "0805J3": 51,
+  "08013A": 51,
+  "08016A": 51,
+  "0801TC": 51,
+  "08015L": 51,
+  "0803Q4": 50,
+  "0805G2": 50,
+  "0803MO": 50,
+  "0801VA": 50,
+  "0801JA": 50,
+  "0803IT": 49,
+  "08011H": 49,
+  "0803I1": 49,
+  "0803MP": 49,
+  "0801AG": 49,
+  "0805R1": 49,
+  "0801F4": 49,
+  "0801SO": 48,
+  "08013I": 48,
+  "0805P3": 48,
+  "0803K2": 48,
+  "0809C5": 48,
+  "0801YF": 47,
+  "0803RS": 47,
+  "0807F8": 47,
+  "0801JW": 47,
+  "080190": 47,
+  "0807AK": 47,
+  "0805P8": 47,
+  "0801NC": 47,
+  "08034C": 47,
+  "08031U": 46,
+  "0803N7": 46,
+  "08012M": 46,
+  "0803O5": 46,
+  "0803OH": 46,
+  "0801DH": 45,
+  "0801SM": 45,
+  "0805Q4": 45,
+  "0801PA": 45,
+  "0801HW": 44,
+  "0801MZ": 44,
+  "08054G": 44,
+  "080197": 44,
+  "08011K": 44,
+  "0806BB": 44,
+  "0801W5": 43,
+  "08013W": 43,
+  "08052N": 43,
+  "0803W0": 43,
+  "0801HJ": 43,
+  "0807MK": 43,
+  "080857": 43,
+  "0801N6": 42,
+  "08014T": 42,
+  "08012L": 42,
+  "0801PS": 42,
+  "0803T4": 42,
+  "0805ER": 41,
+  "08060F": 41,
+  "0801VL": 41,
+  "0805M4": 41,
+  "08010S": 41,
+  "0805N4": 41,
+  "08013E": 40,
+  "080142": 40,
+  "0801QW": 40,
+  "08018X": 40,
+  "0807LX": 40,
+  "08017R": 40,
+  "08010Q": 40,
+  "080333": 40,
+  "0805WA": 39,
+  "08016J": 39,
+  "0807AF": 39,
+  "0805BB": 38,
+  "0801SC": 38,
+  "0807O7": 38,
+  "08054R": 38,
+  "080589": 38,
+  "0803VX": 38,
+  "08011F": 38,
+  "08034D": 38,
+  "0801BN": 38,
+  "0803VN": 38,
+  "08018E": 37,
+  "0809AT": 37,
+  "0801SJ": 37,
+  "0801NB": 37,
+  "0801MW": 37,
+  "0801UH": 37,
+  "0801WO": 37,
+  "0801B1": 37,
+  "08011O": 37,
+  "08059N": 36,
+  "0801IE": 36,
+  "0801KI": 36,
+  "08039D": 36,
+  "0803SK": 36,
+  "0803JT": 36,
+  "0803BZ": 36,
+  "08012B": 36,
+  "0803H3": 36,
+  "0806CQ": 36,
+  "08018J": 35,
+  "0809UT": 35,
+  "08012E": 35,
+  "0803GS": 35,
+  "0801ZR": 35,
+  "0803DS": 35,
+  "0809PJ": 35,
+  "08016F": 35,
+  "0801TS": 35,
+  "080627": 35,
+  "08050K": 34,
+  "0803S3": 34,
+  "0801XM": 34,
+  "0805UZ": 34,
+  "0805SY": 34,
+  "0801Q7": 34,
+  "0801SB": 34,
+  "08072M": 34,
+  "0809JM": 33,
+  "08012G": 33,
+  "0807XY": 33,
+  "0801YW": 33,
+  "0801MF": 33,
+  "0801TW": 33,
+  "08011M": 33,
+  "08059X": 32,
+  "0803S2": 32,
+  "08039E": 32,
+  "0801EK": 32,
+  "0801QS": 32,
+  "0803FO": 32,
+  "08034B": 32,
+  "08015Z": 32,
+  "08014O": 32,
+  "08039X": 31,
+  "0801SW": 31,
+  "0803RR": 31,
+  "08071Z": 31,
+  "0805ZF": 31,
+  "0801A1": 31,
+  "0803SM": 31,
+  "08033M": 31,
+  "0801JJ": 31,
+  "0805AC": 31,
+  "0803D7": 31,
+  "0801DR": 30,
+  "0803YV": 30,
+  "0803J0": 30,
+  "08011L": 30,
+  "0807O1": 30,
+  "0803BW": 30,
+  "0801RN": 30,
+  "08010X": 29,
+  "0801RB": 29,
+  "08016C": 29,
+  "0803RZ": 29,
+  "08015K": 29,
+  "08011D": 29,
+  "08015O": 29,
+  "0801Z9": 29,
+  "0801ZA": 29,
+  "08066G": 29,
+  "0801KG": 28,
+  "0801JR": 28,
+  "08033C": 28,
+  "0803GI": 28,
+  "0803DI": 28,
+  "08034A": 28,
+  "0801T7": 28,
+  "08034V": 28,
+  "0801RL": 28,
+  "0801RO": 27,
+  "0801ZG": 27,
+  "0803L3": 27,
+  "0809PR": 27,
+  "0803C0": 27,
+  "0803IB": 27,
+  "080120": 27,
+  "0809IV": 27,
+  "08035S": 27,
+  "0801HQ": 27,
+  "0801BC": 27,
+  "08052Z": 27,
+  "0808D6": 27,
+  "08015X": 27,
+  "0808D1": 27,
+  "08011T": 27,
+  "08089P": 26,
+  "08019B": 26,
+  "0805X4": 26,
+  "0803YX": 26,
+  "08037E": 26,
+  "0801LM": 26,
+  "0803I5": 26,
+  "0801UC": 26,
+  "0801NR": 26,
+  "0805KX": 26,
+  "0805OS": 26,
+  "0801K1": 26,
+  "08057N": 26,
+  "0801XE": 26,
+  "0801VZ": 26,
+  "0803FC": 26,
+  "0803WC": 25,
+  "0801C4": 25,
+  "0806Z2": 25,
+  "0801I1": 25,
+  "0803BO": 25,
+  "08011P": 25,
+  "0801P6": 25,
+  "0801KM": 25,
+  "0805QZ": 25,
+  "08051L": 25,
+  "0801XX": 25,
+  "0801QE": 25,
+  "0801PC": 25,
+  "08019F": 24,
+  "0801UA": 24,
+  "08016T": 24,
+  "080176": 24,
+  "0805YN": 24,
+  "0801OA": 24,
+  "08033Z": 24,
+  "0801G6": 24,
+  "08010D": 24,
+  "0803YB": 23,
+  "0801C6": 23,
+  "0805A1": 23,
+  "08037Y": 23,
+  "0801ZQ": 23,
+  "080636": 23,
+  "08032G": 23,
+  "0803N8": 23,
+  "0803WH": 23,
+  "08011N": 23,
+  "080177": 22,
+  "0803AC": 22,
+  "08014C": 22,
+  "0803VK": 22,
+  "0803HL": 22,
+  "08055B": 22,
+  "080590": 22,
+  "0801KZ": 22,
+  "0803SR": 22,
+  "0801CA": 22,
+  "0803DO": 22,
+  "08012A": 22,
+  "0803BC": 22,
+  "080317": 22,
+  "08015M": 22,
+  "0801TR": 22,
+  "0807BH": 22,
+  "0803WF": 22,
+  "0801A0": 22,
+  "08012Y": 22,
+  "08015N": 22,
+  "0801XB": 21,
+  "08038S": 21,
+  "0803MC": 21,
+  "08014R": 21,
+  "0801DZ": 21,
+  "0801I8": 21,
+  "0807T6": 21,
+  "08014V": 21,
+  "0805R0": 21,
+  "0801V5": 21,
+  "08052X": 21,
+  "0803S6": 21,
+  "0803PF": 21,
+  "0801SR": 21,
+  "0803I6": 21,
+  "0801VE": 21,
+  "08017P": 20,
+  "08019G": 20,
+  "0805OU": 20,
+  "0801O2": 20,
+  "0803B4": 20,
+  "0808LG": 20,
+  "080178": 20,
+  "0805FF": 20,
+  "08032E": 20,
+  "0801YE": 20,
+  "0803A7": 20,
+  "0805J5": 20,
+  "08019A": 20,
+  "0805RT": 20,
+  "08033X": 20,
+  "08019H": 20,
+  "08052T": 20,
+  "0803BF": 20,
+  "08014W": 20,
+  "0801W3": 20,
+  "0803WD": 20,
+  "0801EW": 20,
+  "0801AX": 20,
+  "08019L": 19,
+  "08055C": 19,
+  "0803NB": 19,
+  "0801BK": 19,
+  "0809N5": 19,
+  "08019C": 19,
+  "08091D": 19,
+  "0805SV": 19,
+  "08018R": 19,
+  "0803R3": 19,
+  "0801ZY": 19,
+  "0801Y4": 19,
+  "0801XP": 19,
+  "0808CK": 19,
+  "0807JO": 19,
+  "0801YB": 19,
+  "08016K": 19,
+  "0803EW": 19,
+  "0801ZP": 19,
+  "08057J": 18,
+  "0801X5": 18,
+  "08059U": 18,
+  "0801XS": 18,
+  "0801RW": 18,
+  "08015R": 18,
+  "0801KT": 18,
+  "0801NK": 18,
+  "0803EO": 18,
+  "0801EE": 18,
+  "0805EP": 18,
+  "0805MD": 18,
+  "0801HB": 18,
+  "0803CN": 18,
+  "0801CD": 18,
+  "0809IS": 18,
+  "0803Q0": 18,
+  "08015V": 18,
+  "0803LJ": 18,
+  "0801PG": 18,
+  "0803Y2": 18,
+  "0801Z8": 18,
+  "0803UV": 18,
+  "080119": 18,
+  "08015F": 17,
+  "0806FO": 17,
+  "0801HD": 17,
+  "080720": 17,
+  "080543": 17,
+  "0805MB": 17,
+  "0801NG": 17,
+  "0803TK": 17,
+  "0801EZ": 17,
+  "0801AH": 17,
+  "080514": 17,
+  "0803WA": 17,
+  "0801C0": 17,
+  "0805XR": 17,
+  "0803OV": 17,
+  "0809OH": 17,
+  "0805A3": 17,
+  "0801ZS": 17,
+  "0803Q3": 17,
+  "0803X5": 17,
+  "0801LO": 17,
+  "0801GH": 17,
+  "08017T": 17,
+  "0801IA": 17,
+  "080999": 17,
+  "0803TO": 17,
+  "0801PQ": 17,
+  "08059S": 17,
+  "0803WG": 17,
+  "0801H7": 17,
+  "08033Y": 17,
+  "0803WQ": 16,
+  "080727": 16,
+  "0805XG": 16,
+  "0801C2": 16,
+  "0805T5": 16,
+  "08014Q": 16,
+  "08075F": 16,
+  "08018M": 16,
+  "0801LV": 16,
+  "08072B": 16,
+  "08014G": 16,
+  "08033O": 16,
+  "08037K": 16,
+  "0801TK": 16,
+  "08010A": 16,
+  "0801C1": 16,
+  "0801H8": 16,
+  "0801QV": 16,
+  "080682": 16,
+  "0803E3": 16,
+  "0801N1": 16,
+  "0805MH": 16,
+  "08017N": 15,
+  "08011G": 15,
+  "0801NA": 15,
+  "0803IA": 15,
+  "0807PU": 15,
+  "0801P2": 15,
+  "0807VX": 15,
+  "0801HY": 15,
+  "0806JV": 15,
+  "0801SN": 15,
+  "0807C3": 15,
+  "0801IY": 15,
+  "0801Q3": 15,
+  "0803BL": 15,
+  "0805TK": 15,
+  "0801JV": 15,
+  "08032K": 15,
+  "080144": 15,
+  "080181": 15,
+  "0805JP": 15,
+  "0803WE": 15,
+  "0805XA": 15,
+  "0801GE": 15,
+  "0803NF": 14,
+  "0801BX": 14,
+  "0805IJ": 14,
+  "0801AP": 14,
+  "0805QV": 14,
+  "08017I": 14,
+  "0807B9": 14,
+  "0801B8": 14,
+  "0801B0": 14,
+  "0803GD": 14,
+  "0803DH": 14,
+  "0801IB": 14,
+  "0803CR": 14,
+  "0806HU": 14,
+  "0803F2": 14,
+  "08018L": 14,
+  "080355": 14,
+  "0801ZF": 14,
+  "0801E9": 14,
+  "0803R8": 14,
+  "0809WW": 14,
+  "08033U": 14,
+  "0801BW": 14,
+  "0803QE": 14,
+  "0805C4": 14,
+  "080957": 14,
+  "0801HI": 13,
+  "0803SW": 13,
+  "0801JU": 13,
+  "0801TH": 13,
+  "0803XE": 13,
+  "0809UA": 13,
+  "0805OM": 13,
+  "08031X": 13,
+  "080101": 13,
+  "0805L6": 13,
+  "080660": 13,
+  "0801CS": 13,
+  "0803SZ": 13,
+  "0803MB": 13,
+  "0809HG": 13,
+  "0801KJ": 13,
+  "0801MG": 13,
+  "080615": 13,
+  "0803Z1": 13,
+  "08058X": 13,
+  "0805HK": 13,
+  "0801M0": 13,
+  "0807YZ": 13,
+  "0805W2": 13,
+  "0805ON": 13,
+  "08050O": 13,
+  "080545": 13,
+  "0801NT": 13,
+  "0803LY": 13,
+  "0805WL": 13,
+  "0801W9": 13,
+  "0803X6": 13,
+  "0801N9": 13,
+  "0801UP": 13,
+  "0801MN": 13,
+  "08013G": 13,
+  "0807CX": 13,
+  "0803TC": 13,
+  "08017Y": 12,
+  "0803A8": 12,
+  "08065U": 12,
+  "0801I5": 12,
+  "080622": 12,
+  "0803IS": 12,
+  "08059G": 12,
+  "0807P0": 12,
+  "08014H": 12,
+  "0801H4": 12,
+  "0805J9": 12,
+  "08010F": 12,
+  "0806YH": 12,
+  "08012T": 12,
+  "0801ET": 12,
+  "08012H": 12,
+  "0801ME": 12,
+  "0805JB": 12,
+  "0801FA": 12,
+  "0803U9": 12,
+  "0801FW": 12,
+  "0801ZN": 12,
+  "0803IC": 12,
+  "08030H": 12,
+  "0801Y7": 12,
+  "0801OU": 12,
+  "0803LA": 12,
+  "08014A": 12,
+  "0803S5": 12,
+  "08013B": 12,
+  "0801WR": 12,
+  "0807RM": 12,
+  "0805OI": 12,
+  "0801MY": 12,
+  "08012N": 12,
+  "0801Q4": 11,
+  "08013M": 11,
+  "08056H": 11,
+  "080126": 11,
+  "08011E": 11,
+  "0801AV": 11,
+  "0805IM": 11,
+  "0801PF": 11,
+  "0806CU": 11,
+  "0805IW": 11,
+  "0801XO": 11,
+  "0801WM": 11,
+  "0803RT": 11,
+  "080776": 11,
+  "0801AN": 11,
+  "0801YH": 11,
+  "0806PJ": 11,
+  "0801YN": 11,
+  "0805V6": 11,
+  "0807FW": 11,
+  "080700": 11,
+  "0801ES": 11,
+  "080163": 11,
+  "080160": 11,
+  "0801RR": 11,
+  "0805B4": 11,
+  "0801OB": 11,
+  "0805CE": 11,
+  "08051S": 11,
+  "0805DV": 11,
+  "0803PA": 11,
+  "0803NG": 11,
+  "0801CW": 11,
+  "08014D": 10,
+  "0801MQ": 10,
+  "0801TF": 10,
+  "0803V4": 10,
+  "0801AK": 10,
+  "080963": 10,
+  "0803H2": 10,
+  "0801EP": 10,
+  "0803UH": 10,
+  "08010C": 10,
+  "08016O": 10,
+  "080112": 10,
+  "0807LL": 10,
+  "08092C": 10,
+  "0805WM": 10,
+  "080149": 10,
+  "080628": 10,
+  "0803C3": 10,
+  "0803ZL": 10,
+  "080195": 10,
+  "08015Y": 10,
+  "0801XY": 10,
+  "0801EL": 10,
+  "08039Y": 10,
+  "0803R5": 10,
+  "08017M": 10,
+  "08055F": 10,
+  "08098Q": 10,
+  "0803B0": 10,
+  "0805DA": 10,
+  "0801AJ": 10,
+  "080179": 10,
+  "0803SF": 10,
+  "0805YE": 10,
+  "0801N2": 10,
+  "0809G4": 10,
+  "08097P": 10,
+  "08015B": 10,
+  "08016P": 10,
+  "0801O0": 10,
+  "0801QZ": 9,
+  "0801P4": 9,
+  "0803JV": 9,
+  "0805M8": 9,
+  "080529": 9,
+  "0801E0": 9,
+  "0805TO": 9,
+  "0801I3": 9,
+  "0801TJ": 9,
+  "0803DK": 9,
+  "0803JE": 9,
+  "080621": 9,
+  "0803IH": 9,
+  "0801M2": 9,
+  "0801H9": 9,
+  "0807ER": 9,
+  "0801T8": 9,
+  "0803R4": 9,
+  "0803B9": 9,
+  "080115": 9,
+  "0807P3": 9,
+  "0805TW": 9,
+  "0801U4": 9,
+  "080598": 9,
+  "080321": 9,
+  "080376": 9,
+  "0809RE": 9,
+  "080903": 9,
+  "08032I": 9,
+  "0801JZ": 9,
+  "0807A4": 9,
+  "0801SI": 9,
+  "08051B": 9,
+  "0805DD": 9,
+  "0806S6": 9,
+  "080659": 9,
+  "0803VL": 9,
+  "08017V": 9,
+  "0805O3": 9,
+  "0801BT": 9,
+  "0801B6": 8,
+  "0803XS": 8,
+  "0801QL": 8,
+  "080139": 8,
+  "080104": 8,
+  "0801IZ": 8,
+  "08031J": 8,
+  "080677": 8,
+  "0801GG": 8,
+  "0803JL": 8,
+  "0803I9": 8,
+  "08010Y": 8,
+  "0803B3": 8,
+  "0801EF": 8,
+  "0801GI": 8,
+  "0805DH": 8,
+  "0801YX": 8,
+  "08018T": 8,
+  "0807CD": 8,
+  "0803KG": 8,
+  "0801PR": 8,
+  "0801KL": 8,
+  "0801VF": 8,
+  "080129": 8,
+  "08017E": 8,
+  "0805DT": 8,
+  "0805CA": 8,
+  "0801OZ": 8,
+  "0805MF": 8,
+  "08077F": 8,
+  "0801XA": 8,
+  "08031F": 8,
+  "0803R6": 8,
+  "0803MU": 8,
+  "0805OR": 8,
+  "0801QG": 8,
+  "080185": 8,
+  "0803DW": 8,
+  "0803BU": 8,
+  "08015P": 8,
+  "0803RN": 8,
+  "0801FX": 8,
+  "0805JI": 8,
+  "0801DX": 8,
+  "08011Z": 8,
+  "0803GB": 8,
+  "0805SW": 8,
+  "0803EL": 8,
+  "08010P": 8,
+  "0801PB": 8,
+  "0803SQ": 8,
+  "0803R7": 8,
+  "08037P": 8,
+  "0801ZO": 8,
+  "080572": 8,
+  "0803PH": 8,
+  "0803H6": 8,
+  "0803P7": 7,
+  "08095A": 7,
+  "0806WL": 7,
+  "0803X7": 7,
+  "0803SI": 7,
+  "0803JB": 7,
+  "0805IX": 7,
+  "0805IQ": 7,
+  "0801D5": 7,
+  "08011S": 7,
+  "0803VE": 7,
+  "0805X3": 7,
+  "0807YR": 7,
+  "0803YI": 7,
+  "08070E": 7,
+  "0805JT": 7,
+  "08012X": 7,
+  "0806A9": 7,
+  "08032V": 7,
+  "0807UB": 7,
+  "0801M3": 7,
+  "0801IM": 7,
+  "0803Y6": 7,
+  "0801KR": 7,
+  "08075R": 7,
+  "08011A": 7,
+  "0805JC": 7,
+  "0803F5": 7,
+  "08033E": 7,
+  "0805UB": 7,
+  "0801L2": 7,
+  "0801CU": 7,
+  "08058R": 7,
+  "0805WF": 7,
+  "0801K9": 7,
+  "0803AR": 7,
+  "0801AM": 7,
+  "0803T3": 7,
+  "08012D": 7,
+  "080328": 7,
+  "0803H5": 7,
+  "0801XN": 7,
+  "0801LD": 7,
+  "08038J": 7,
+  "0803SG": 7,
+  "08013V": 7,
+  "0801RG": 7,
+  "08012R": 7,
+  "0801Z4": 7,
+  "0801ER": 7,
+  "0801SX": 7,
+  "0801UL": 7,
+  "08075T": 7,
+  "0805UL": 7,
+  "0801GF": 6,
+  "0801WQ": 6,
+  "0801NV": 6,
+  "0801RT": 6,
+  "08075Z": 6,
+  "0801H1": 6,
+  "0805FS": 6,
+  "0801J2": 6,
+  "08058Z": 6,
+  "0807FU": 6,
+  "08039M": 6,
+  "080348": 6,
+  "0801YJ": 6,
+  "0803S1": 6,
+  "0801FT": 6,
+  "0801NW": 6,
+  "08054O": 6,
+  "0805GZ": 6,
+  "080318": 6,
+  "0806R3": 6,
+  "08039V": 6,
+  "0801C5": 6,
+  "0803OT": 6,
+  "0801JM": 6,
+  "0801A4": 6,
+  "0801M8": 6,
+  "08039B": 6,
+  "0801CT": 6,
+  "08017U": 6,
+  "0805PP": 6,
+  "0805RM": 6,
+  "08058T": 6,
+  "0803HN": 6,
+  "0801E4": 6,
+  "0801H0": 6,
+  "0803EH": 6,
+  "0803AQ": 6,
+  "0803T1": 6,
+  "0805LE": 6,
+  "0807YX": 6,
+  "08014J": 6,
+  "0803G2": 6,
+  "0801J3": 6,
+  "0805BU": 6,
+  "0807TZ": 6,
+  "0805N1": 6,
+  "0807HI": 6,
+  "0805IP": 6,
+  "0809FA": 6,
+  "0806YJ": 6,
+  "0803ZI": 6,
+  "0803J1": 6,
+  "0801JE": 6,
+  "0803QF": 6,
+  "0805Z0": 6,
+  "0809R1": 6,
+  "0805G1": 6,
+  "0801A5": 6,
+  "0801XF": 6,
+  "0805DO": 6,
+  "0801CG": 6,
+  "0801BY": 6,
+  "0801HK": 6,
+  "0803M3": 6,
+  "0801P3": 6,
+  "0805HQ": 6,
+  "0805FO": 6,
+  "08056J": 6,
+  "0803ZD": 5,
+  "08077O": 5,
+  "0805YV": 5,
+  "080388": 5,
+  "0801Q1": 5,
+  "08054H": 5,
+  "08032D": 5,
+  "08017S": 5,
+  "0801J0": 5,
+  "0801YR": 5,
+  "0801WD": 5,
+  "08017L": 5,
+  "0801IP": 5,
+  "0807IH": 5,
+  "08053F": 5,
+  "0801RP": 5,
+  "0803J7": 5,
+  "08015C": 5,
+  "08010E": 5,
+  "0803VB": 5,
+  "0807U7": 5,
+  "08098N": 5,
+  "0805LG": 5,
+  "080346": 5,
+  "0801NJ": 5,
+  "0805NT": 5,
+  "0803MD": 5,
+  "0801OX": 5,
+  "080635": 5,
+  "0801LH": 5,
+  "080740": 5,
+  "0801LP": 5,
+  "0805QT": 5,
+  "0803FA": 5,
+  "0806LE": 5,
+  "0801JK": 5,
+  "0807QY": 5,
+  "08056B": 5,
+  "08012Q": 5,
+  "08016U": 5,
+  "0807P9": 5,
+  "08034Q": 5,
+  "0801II": 5,
+  "0801MI": 5,
+  "0806UT": 5,
+  "0803IO": 5,
+  "08035V": 5,
+  "08053U": 5,
+  "0805WP": 5,
+  "0803EZ": 5,
+  "0805LI": 5,
+  "0805DC": 5,
+  "0801X0": 5,
+  "0801VJ": 5,
+  "08031C": 5,
+  "08015J": 5,
+  "0805PK": 5,
+  "0803F1": 5,
+  "0801NP": 5,
+  "0801WK": 5,
+  "080708": 5,
+  "08059L": 5,
+  "0803XX": 5,
+  "080118": 5,
+  "0803GP": 5,
+  "0801B4": 5,
+  "0801CF": 5,
+  "0805JR": 5,
+  "0803KQ": 5,
+  "0803P1": 5,
+  "0803DM": 5,
+  "0803XN": 5,
+  "0801TG": 5,
+  "0801XK": 5,
+  "08054Q": 5,
+  "0805IA": 5,
+  "080155": 5,
+  "0803HZ": 5,
+  "0801S7": 5,
+  "0801CI": 4,
+  "080738": 4,
+  "0805TV": 4,
+  "0807DS": 4,
+  "08054P": 4,
+  "0809NX": 4,
+  "0807H5": 4,
+  "0803DC": 4,
+  "08010R": 4,
+  "0803XA": 4,
+  "08010H": 4,
+  "0803KH": 4,
+  "0801CH": 4,
+  "0801DS": 4,
+  "0803HV": 4,
+  "0801MK": 4,
+  "0801E7": 4,
+  "08096D": 4,
+  "080127": 4,
+  "0808MW": 4,
+  "0801I7": 4,
+  "0801FP": 4,
+  "0803U7": 4,
+  "0801AQ": 4,
+  "0803ZR": 4,
+  "0801NZ": 4,
+  "0805UK": 4,
+  "08030U": 4,
+  "0805HT": 4,
+  "080150": 4,
+  "08050Q": 4,
+  "0805BY": 4,
+  "0801LB": 4,
+  "0805PW": 4,
+  "0210NX": 4,
+  "0805OT": 4,
+  "08052L": 4,
+  "0801TN": 4,
+  "0803SN": 4,
+  "0801XI": 4,
+  "0805HF": 4,
+  "08078T": 4,
+  "0803WP": 4,
+  "0805E8": 4,
+  "0806QI": 4,
+  "0809VC": 4,
+  "08051P": 4,
+  "0803RV": 4,
+  "08055T": 4,
+  "0807RA": 4,
+  "080395": 4,
+  "0803K6": 4,
+  "0805LT": 4,
+  "0801ZM": 4,
+  "0801UM": 4,
+  "0805GK": 4,
+  "0803QK": 4,
+  "0801AU": 4,
+  "0805RR": 4,
+  "0805JS": 4,
+  "08054V": 4,
+  "0806VA": 4,
+  "0801F6": 4,
+  "0809NB": 4,
+  "0805O1": 4,
+  "08032J": 4,
+  "0805EV": 4,
+  "0803XW": 4,
+  "0801BI": 4,
+  "08056V": 4,
+  "0801D8": 4,
+  "0805LL": 4,
+  "0801PO": 4,
+  "0803LN": 4,
+  "0801S2": 4,
+  "0805W7": 4,
+  "0801X7": 4,
+  "0803E5": 4,
+  "08031E": 4,
+  "0805YB": 4,
+  "080326": 4,
+  "080681": 4,
+  "0801RD": 4,
+  "0801WL": 4,
+  "0801N3": 4,
+  "08015E": 4,
+  "0801J5": 4,
+  "08018H": 4,
+  "0805B6": 4,
+  "0801O1": 4,
+  "0801UY": 4,
+  "0803JR": 4,
+  "0803PV": 4,
+  "0801SV": 4,
+  "08063G": 4,
+  "080774": 4,
+  "08052P": 3,
+  "0807HL": 3,
+  "0803KV": 3,
+  "0803X1": 3,
+  "080516": 3,
+  "0801RI": 3,
+  "0805AU": 3,
+  "08014M": 3,
+  "0805OZ": 3,
+  "08033G": 3,
+  "0801UG": 3,
+  "0805W9": 3,
+  "0805RL": 3,
+  "080165": 3,
+  "08018V": 3,
+  "0801H6": 3,
+  "0805GU": 3,
+  "0803RY": 3,
+  "0801J9": 3,
+  "0807KZ": 3,
+  "0806B5": 3,
+  "0801RU": 3,
+  "08072F": 3,
+  "0801OV": 3,
+  "08032C": 3,
+  "0805N9": 3,
+  "0807I1": 3,
+  "0801K2": 3,
+  "0801QR": 3,
+  "0801AT": 3,
+  "0805ZB": 3,
+  "08017Q": 3,
+  "0805VZ": 3,
+  "08036G": 3,
+  "0803RA": 3,
+  "0807ZG": 3,
+  "0805PF": 3,
+  "0803GY": 3,
+  "0801DF": 3,
+  "08057M": 3,
+  "0803YF": 3,
+  "080541": 3,
+  "08075P": 3,
+  "0801JS": 3,
+  "0801AR": 3,
+  "08079C": 3,
+  "0803BG": 3,
+  "0801OM": 3,
+  "0801IQ": 3,
+  "0803XO": 3,
+  "08016W": 3,
+  "0803RP": 3,
+  "080156": 3,
+  "0801SF": 3,
+  "0801O3": 3,
+  "0805MC": 3,
+  "0803RK": 3,
+  "08031D": 3,
+  "080103": 3,
+  "0801G5": 3,
+  "080856": 3,
+  "0803PP": 3,
+  "080122": 3,
+  "080196": 3,
+  "0803IL": 3,
+  "08051F": 3,
+  "0801BD": 3,
+  "0801Y8": 3,
+  "0805R7": 3,
+  "0805CK": 3,
+  "0805HA": 3,
+  "0807JC": 3,
+  "0801VT": 3,
+  "0801KU": 3,
+  "08059P": 3,
+  "0803KB": 3,
+  "0805DN": 3,
+  "0805WJ": 3,
+  "0803ED": 3,
+  "0801J1": 3,
+  "0801M9": 3,
+  "0801AW": 3,
+  "0801FM": 3,
+  "0805W4": 3,
+  "08065I": 3,
+  "0803W8": 3,
+  "0805XF": 3,
+  "0805VU": 3,
+  "0805SN": 3,
+  "0801BP": 3,
+  "0803OO": 3,
+  "0803ÑB": 3,
+  "08034W": 3,
+  "0803G1": 3,
+  "0801W0": 3,
+  "08035X": 3,
+  "0805SC": 3,
+  "0807H1": 3,
+  "0801T0": 3,
+  "08096M": 3,
+  "08073V": 3,
+  "0809J4": 3,
+  "0805DU": 3,
+  "08057Y": 3,
+  "0801BA": 3,
+  "0801MB": 3,
+  "0803O9": 3,
+  "080141": 3,
+  "0803GU": 3,
+  "0801WA": 3,
+  "0801UF": 3,
+  "0803EC": 3,
+  "0807C2": 3,
+  "080673": 3,
+  "0801OI": 3,
+  "0809QD": 3,
+  "0803T6": 3,
+  "0801GB": 3,
+  "080785": 3,
+  "0801D4": 3,
+  "0803QM": 3,
+  "0801UQ": 3,
+  "0801TT": 3,
+  "08073H": 3,
+  "080107": 3,
+  "0803CF": 3,
+  "0801BJ": 3,
+  "0801OP": 3,
+  "0801UV": 3,
+  "0807NQ": 3,
+  "0801A7": 3,
+  "0805X0": 3,
+  "080678": 3,
+  "0801HC": 3,
+  "0801DY": 3,
+  "0805YQ": 3,
+  "08010L": 3,
+  "0807ZJ": 2,
+  "08035L": 2,
+  "0801M1": 2,
+  "0809TS": 2,
+  "0803RJ": 2,
+  "0809BB": 2,
+  "0803I7": 2,
+  "0809G7": 2,
+  "0805X6": 2,
+  "0803TR": 2,
+  "0801TI": 2,
+  "0801G3": 2,
+  "08016Q": 2,
+  "0805EX": 2,
+  "0805PN": 2,
+  "08032L": 2,
+  "0803CW": 2,
+  "08032N": 2,
+  "0801J7": 2,
+  "0805HV": 2,
+  "0803Q7": 2,
+  "0801F5": 2,
+  "0805XM": 2,
+  "0803T2": 2,
+  "0801LX": 2,
+  "080381": 2,
+  "0807E1": 2,
+  "0801IR": 2,
+  "0801MJ": 2,
+  "0805IV": 2,
+  "0803ZA": 2,
+  "080105": 2,
+  "080399": 2,
+  "08019I": 2,
+  "080373": 2,
+  "0807I5": 2,
+  "08039Q": 2,
+  "08057F": 2,
+  "0801LI": 2,
+  "0809QX": 2,
+  "0801IV": 2,
+  "0801QY": 2,
+  "0807DK": 2,
+  "0805ZT": 2,
+  "0801HL": 2,
+  "0805HZ": 2,
+  "0805NH": 2,
+  "0801US": 2,
+  "08016N": 2,
+  "0803UK": 2,
+  "0805GP": 2,
+  "080316": 2,
+  "080111": 2,
+  "08052I": 2,
+  "0805C1": 2,
+  "0803V7": 2,
+  "080794": 2,
+  "0809RH": 2,
+  "0803YE": 2,
+  "08037I": 2,
+  "0805OH": 2,
+  "0805GT": 2,
+  "0805PM": 2,
+  "08017X": 2,
+  "0809JE": 2,
+  "080609": 2,
+  "08075E": 2,
+  "0805ZN": 2,
+  "0801X8": 2,
+  "0803RW": 2,
+  "0805YH": 2,
+  "0803F9": 2,
+  "0805PH": 2,
+  "0805LM": 2,
+  "0801DM": 2,
+  "0801HS": 2,
+  "0801L8": 2,
+  "080146": 2,
+  "0801CX": 2,
+  "0807WV": 2,
+  "0803PM": 2,
+  "0801TZ": 2,
+  "080152": 2,
+  "0805P0": 2,
+  "0809QR": 2,
+  "080186": 2,
+  "0803UG": 2,
+  "0801Q9": 2,
+  "0805NI": 2,
+  "0801SZ": 2,
+  "0807GR": 2,
+  "08092Q": 2,
+  "08013X": 2,
+  "08098H": 2,
+  "0801VP": 2,
+  "0801WE": 2,
+  "0801V4": 2,
+  "0801DI": 2,
+  "08016R": 2,
+  "0805UJ": 2,
+  "0801OD": 2,
+  "0809XK": 2,
+  "08018Q": 2,
+  "0801JI": 2,
+  "08018N": 2,
+  "08011I": 2,
+  "0805WB": 2,
+  "0805WT": 2,
+  "08013J": 2,
+  "08014X": 2,
+  "0801ZV": 2,
+  "0801OQ": 2,
+  "0801AY": 2,
+  "0803VS": 2,
+  "0803YA": 2,
+  "08091T": 2,
+  "0807HO": 2,
+  "0803LT": 2,
+  "080688": 2,
+  "08016Z": 2,
+  "0805IU": 2,
+  "0809GS": 2,
+  "0803NU": 2,
+  "0806CO": 2,
+  "0803L1": 2,
+  "08011R": 2,
+  "0805TI": 2,
+  "08011U": 2,
+  "08019Y": 2,
+  "0801NQ": 2,
+  "08017D": 2,
+  "0805UA": 2,
+  "080592": 2,
+  "0805GQ": 2,
+  "08034G": 2,
+  "0805J8": 2,
+  "0805NA": 2,
+  "0803KP": 2,
+  "08013F": 2,
+  "0803KI": 2,
+  "0805EZ": 2,
+  "080544": 2,
+  "0805HB": 2,
+  "0805MK": 2,
+  "0801E8": 2,
+  "08077R": 2,
+  "0801C7": 2,
+  "0801PV": 2,
+  "0806LX": 2,
+  "0801LT": 2,
+  "0801NM": 2,
+  "0801OF": 2,
+  "0801UI": 2,
+  "0801VD": 2,
+  "0805C0": 2,
+  "0809C1": 2,
+  "0805JG": 2,
+  "08010Z": 2,
+  "0805UR": 2,
+  "080315": 2,
+  "0803KA": 2,
+  "0803L8": 2,
+  "0803ZG": 2,
+  "08015S": 2,
+  "0801HG": 2,
+  "08016X": 2,
+  "08033N": 2,
+  "0805P6": 2,
+  "0809RT": 2,
+  "08098G": 2,
+  "0805LR": 2,
+  "0801Z0": 2,
+  "0803XP": 2,
+  "0801UR": 2,
+  "0801I9": 2,
+  "0801G2": 2,
+  "0805FZ": 2,
+  "0801BQ": 2,
+  "08039J": 2,
+  "08012U": 2,
+  "0803H0": 2,
+  "0801UX": 2,
+  "0801YG": 2,
+  "0805R8": 2,
+  "080161": 2,
+  "0801IT": 2,
+  "080764": 2,
+  "0801EY": 2,
+  "0805YS": 2,
+  "0803TM": 2,
+  "0801V7": 2,
+  "0801YD": 2,
+  "080157": 2,
+  "08010T": 2,
+  "0801DQ": 2,
+  "080799": 2,
+  "0805PR": 2,
+  "080906": 2,
+  "0803D9": 2,
+  "0805PU": 2,
+  "0801XJ": 2,
+  "0803XD": 2,
+  "080352": 2,
+  "0801RH": 2,
+  "0807J7": 1,
+  "08097Y": 1,
+  "080706": 1,
+  "08098F": 1,
+  "0807B5": 1,
+  "0801U1": 1,
+  "0807KP": 1,
+  "0803BR": 1,
+  "0801UO": 1,
+  "0801UD": 1,
+  "080735": 1,
+  "0803XI": 1,
+  "0803D4": 1,
+  "0803LC": 1,
+  "0803NH": 1,
+  "0803EG": 1,
+  "0801ML": 1,
+  "0803DG": 1,
+  "0805WE": 1,
+  "0807RS": 1,
+  "08056T": 1,
+  "0801QP": 1,
+  "0805BX": 1,
+  "080533": 1,
+  "0803SV": 1,
+  "0801C8": 1,
+  "0801MH": 1,
+  "0807CW": 1,
+  "08014K": 1,
+  "0801MV": 1,
+  "080175": 1,
+  "08019E": 1,
+  "0805FQ": 1,
+  "0801IJ": 1,
+  "0806A8": 1,
+  "08054N": 1,
+  "08030A": 1,
+  "08058A": 1,
+  "080512": 1,
+  "0801W6": 1,
+  "0801R5": 1,
+  "0801C3": 1,
+  "08058U": 1,
+  "0806IC": 1,
+  "0803SO": 1,
+  "0801JO": 1,
+  "080166": 1,
+  "08037J": 1,
+  "0803FF": 1,
+  "08016I": 1,
+  "0805EM": 1,
+  "0809XA": 1,
+  "0805D3": 1,
+  "0805GB": 1,
+  "0805H0": 1,
+  "080911": 1,
+  "080337": 1,
+  "0805BZ": 1,
+  "0801P9": 1,
+  "08035B": 1,
+  "0801V1": 1,
+  "0801NS": 1,
+  "0801O4": 1,
+  "08015I": 1,
+  "0808X3": 1,
+  "0803GA": 1,
+  "0803YY": 1,
+  "0803XQ": 1,
+  "0805BW": 1,
+  "08031A": 1,
+  "08052W": 1,
+  "0801D3": 1,
+  "0801TY": 1,
+  "080714": 1,
+  "0806LZ": 1,
+  "0805BH": 1,
+  "0805MP": 1,
+  "0803FD": 1,
+  "0805RH": 1,
+  "0805H6": 1,
+  "0801SY": 1,
+  "080385": 1,
+  "0801KK": 1,
+  "080568": 1,
+  "0803C7": 1,
+  "0801JF": 1,
+  "0803N4": 1,
+  "08039W": 1,
+  "080110": 1,
+  "0801HH": 1,
+  "0801BH": 1,
+  "0801QM": 1,
+  "08079H": 1,
+  "0805KV": 1,
+  "0805WX": 1,
+  "0801OR": 1,
+  "0803ST": 1,
+  "0801LL": 1,
+  "0801DK": 1,
+  "0809PI": 1,
+  "08051D": 1,
+  "0801SU": 1,
+  "0803ZQ": 1,
+  "0801DJ": 1,
+  "0801Y1": 1,
+  "080158": 1,
+  "08053C": 1,
+  "0801MD": 1,
+  "0803ZB": 1,
+  "0809IQ": 1,
+  "0801FB": 1,
+  "08012Z": 1,
+  "080309": 1,
+  "0801KB": 1,
+  "0801G8": 1,
+  "08034T": 1,
+  "0805ZA": 1,
+  "0803WU": 1,
+  "0807OM": 1,
+  "0801LE": 1,
+  "0805Q1": 1,
+  "08036F": 1,
+  "08010V": 1,
+  "0801C9": 1,
+  "0803DQ": 1,
+  "0801G0": 1,
+  "0803FJ": 1,
+  "080133": 1,
+  "0801EQ": 1,
+  "0801ZC": 1,
+  "0805JW": 1,
+  "080741": 1,
+  "0801PK": 1,
+  "0801ZB": 1,
+  "0806LR": 1,
+  "0801IS": 1,
+  "0803OZ": 1,
+  "0801W4": 1,
+  "0806OV": 1,
+  "0801A9": 1,
+  "0801B2": 1,
+  "0801J6": 1,
+  "08050G": 1,
+  "08050V": 1,
+  "0806LF": 1,
+  "0805JE": 1,
+  "0805D5": 1,
+  "0801CZ": 1,
+  "0803WJ": 1,
+  "0803NT": 1,
+  "080914": 1,
+  "0803ME": 1,
+  "0801ZZ": 1,
+  "0806J9": 1,
+  "0801VR": 1,
+  "08067V": 1,
+  "0803VQ": 1,
+  "0805QX": 1,
+  "0805FE": 1,
+  "0801IX": 1,
+  "0805Y3": 1,
+  "0801JH": 1,
+  "0801D1": 1,
+  "0805CC": 1,
+  "0801F7": 1,
+  "0801R6": 1,
+  "0805AE": 1,
+  "0803P2": 1,
+  "08098E": 1,
+  "080183": 1,
+  "0803L4": 1,
+  "08058N": 1,
+  "08010J": 1,
+  "0805VB": 1,
+  "0803FL": 1,
+  "0803I8": 1,
+  "08013K": 1,
+  "08050Z": 1,
+  "0805QA": 1,
+  "0801DL": 1,
+  "0805Y2": 1,
+  "0803K7": 1,
+  "08030I": 1,
+  "0801KH": 1,
+  "0801HA": 1,
+  "0805YX": 1,
+  "08056S": 1,
+  "0803HR": 1,
+  "08036R": 1,
+  "080763": 1,
+  "080116": 1,
+  "0809GT": 1,
+  "080586": 1,
+  "080596": 1,
+  "0803C4": 1,
+  "080526": 1,
+  "0801YS": 1,
+  "08010B": 1,
+  "0806LG": 1,
+  "08010I": 1,
+  "0803RM": 1,
+  "0801FN": 1,
+  "0805YL": 1,
+  "0806B2": 1,
+  "0803V8": 1,
+  "0805TT": 1,
+  "0803N5": 1,
+  "080117": 1,
+  "0803TB": 1,
+  "0806CE": 1,
+  "0801E5": 1,
+  "0801QJ": 1,
+  "0803YG": 1,
+  "0806N7": 1,
+  "080342": 1,
+  "080610": 1,
+  "08015A": 1,
+  "0801WZ": 1,
+  "080184": 1,
+  "0803FK": 1,
+  "0801XZ": 1,
+  "0801U5": 1,
+  "080320": 1,
+  "0805Y8": 1,
+  "0801UW": 1,
+  "0801ZI": 1,
+  "0806A6": 1,
+  "0801XR": 1,
+  "080670": 1,
+  "0803TT": 1,
+  "0805OX": 1,
+  "08034O": 1,
+  "08012V": 1,
+  "0805D8": 1,
+  "0809KU": 1,
+  "08073U": 1,
+  "080523": 1,
+  "08017Z": 1,
+  "0806R4": 1,
+  "0803UB": 1,
+  "08016G": 1,
+  "0805GA": 1,
+  "0801CY": 1,
+  "0801J8": 1,
+  "0805MN": 1,
+  "0805DJ": 1,
+  "08033B": 1,
+  "0805W3": 1,
+  "08017K": 1,
+  "0807B2": 1,
+  "0805JZ": 1,
+  "0803FG": 1,
+  "0801D6": 1,
+  "0809AQ": 1,
+  "08033K": 1,
+  "0805LO": 1,
+  "0807PF": 1,
+  "08053G": 1,
+  "0803EE": 1,
+  "0805QC": 1,
+  "0803SL": 1,
+  "080599": 1,
+  "0801WX": 1,
+  "08016V": 1,
+  "0801QO": 1,
+  "0801RZ": 1,
+  "08012W": 1,
+  "080394": 1,
+  "0805DR": 1,
+  "0801BR": 1,
+  "0801XG": 1,
+  "0803J9": 1,
+  "0803D3": 1
+ }
 }
