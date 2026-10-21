@@ -353,6 +353,138 @@
   padding: 0 14px 14px;
 }
 
+/* ── COLOR DE HILO DEL BORDADO (Editar esta prenda, 2026-10-21) ── */
+.hoja-hilos {
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+.hoja-hilos__titulo {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+.hoja-hilos__bordado {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+.hoja-hilos__arte {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  font-size: 10px;
+  color: var(--muted-foreground);
+  text-align: center;
+}
+.hoja-hilos__arte img {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+}
+.hoja-hilos__areas {
+  display: grid;
+  gap: 6px;
+}
+.hoja-hilos__fila {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.hoja-hilos__muestra {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+.hoja-hilos__muestra[data-sin-color] {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--muted),
+    var(--muted) 3px,
+    var(--card) 3px,
+    var(--card) 6px
+  );
+}
+.hoja-hilos__nombre {
+  flex: 1;
+  display: grid;
+  font-weight: 600;
+  color: var(--foreground);
+}
+.hoja-hilos__nombre small {
+  font-weight: 400;
+  color: var(--muted-foreground);
+}
+.hoja-hilos__cambiar {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary);
+}
+.hoja-hilos__buscador {
+  margin-top: 6px;
+  display: grid;
+  gap: 6px;
+}
+.hoja-hilos__campo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+}
+.hoja-hilos__campo input {
+  flex: 1;
+  background: transparent;
+  font-size: 13px;
+  outline: none;
+}
+.hoja-hilos__opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 4px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.hoja-hilos__opcion {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  font-size: 12px;
+  text-align: left;
+}
+.hoja-hilos__opcion[aria-selected="true"] {
+  border-color: var(--primary);
+}
+.hoja-hilos__opcion:disabled {
+  opacity: 0.5;
+}
+.hoja-hilos__vacio {
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+
 /* ── RESUMEN DEL PEDIDO ── */
 .hoja-resumen {
   margin-top: 10px;

@@ -43,6 +43,9 @@ export type LogoDeLaHoja = {
   /** La imagen: el data URL del arte del cliente o la del catálogo. */
   arteSrc: string | null;
   hilos: string[];
+  /** El mapa de hilos de este bordado: con él la miniatura se pinta con los
+   *  hilos cambiados en «Editar esta prenda» (`arte-con-hilos.ts`). */
+  mapa?: import("@/lib/hilos-mapa").MapaDeHilos | null;
   anchoCm: number | null;
   altoCm: number | null;
 };
@@ -132,6 +135,7 @@ function logoDe(e: Eleccion): LogoDeLaHoja {
         : "Logotipo del catálogo",
     arteSrc,
     hilos: [...new Set(hilos)],
+    mapa: e.mapaHilos ?? null,
     anchoCm: e.arte?.anchoCm ?? null,
     altoCm: e.arte?.altoCm ?? null,
   };

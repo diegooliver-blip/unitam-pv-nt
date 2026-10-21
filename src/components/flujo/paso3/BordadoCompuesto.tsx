@@ -3,6 +3,7 @@ import { posicionesMarcadas, vistaDeLaPosicion } from "@/lib/mapa-de-posiciones"
 import { calibradasSueltas, dibujarEnSuFamilia } from "@/lib/calibracion-de-dibujo";
 import { type Eleccion } from "@/lib/pedido-erp";
 import { urlArteLogo } from "@/lib/logos-norte-url";
+import { arteConHilos, useArtesConHilos } from "@/lib/arte-con-hilos";
 import { ImagenConRespaldo, LogotipoSinImagen } from "@/components/ImagenConRespaldo";
 import type { PosicionPrevia } from "@/lib/bordado";
 import { anchoTextoPct, TextoEnLaPrenda } from "@/components/erp/TextoEnLaPrenda";
@@ -36,6 +37,8 @@ export function BordadoCompuesto({
    *  el arte tal cual («Comparar»). */
   realista?: { luz: number; original: boolean; resolucion?: number } | undefined;
 }) {
+  /* Los hilos cambiados en la hoja (5.1) se ven también en la prenda. */
+  useArtesConHilos();
   const propia = foto?.vistas.find((v) => v[0] === vista)?.[1];
   const src = foto ? (propia ?? foto.principal) : "";
   /* Si de este modelo no existe la vista que toca, se compone sobre el frente:
@@ -85,14 +88,16 @@ export function BordadoCompuesto({
       <div className={completa ? "prenda-coordenadas" : "absolute inset-0"}>
         {enEstaVista.map((pos) => {
           const e = renglon.elecciones[pos.clave]!;
-          const arte =
+          const arte = arteConHilos(
             e.modo === "imagen" && e.logo
               ? e.arteDelCliente
                 ? e.logoNombre.startsWith("data:")
                   ? e.logoNombre
                   : null
                 : urlArteLogo(e.logo)
-              : null;
+              : null,
+            e.mapaHilos,
+          );
           /* EL TEXTO NO SE MIDE COMO UN LOGOTIPO. Un logotipo ocupa el ancho
            * de su tamaño —chico, mediano, grande—; un texto ocupa lo que midan
            * sus letras. `anchoTextoPct` hace la regla de tres contra la medida
