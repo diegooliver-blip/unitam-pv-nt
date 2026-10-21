@@ -1,6 +1,6 @@
 import { FirmaCliente } from "@/components/FirmaCliente";
 import { Check, PenLine } from "lucide-react";
-import { Consentimiento } from "@/components/flujo/Consentimiento";
+import { AvisoDelTrazo, Consentimiento } from "@/components/flujo/Consentimiento";
 import { formatoMXN } from "@/lib/datos-reales";
 import { usePedido } from "@/lib/pedido-erp";
 import type { useEvidenciaFirma } from "./useEvidenciaFirma";
@@ -43,7 +43,7 @@ export function SeccionFirma({
    * casilla → «Firmar el pedido» (prepara la evidencia) → trazo. */
   return (
     <div
-      className="cierre-tela__firma mx-auto flex w-full max-w-2xl flex-col gap-6"
+      className="cierre-tela__firma mx-auto flex w-full max-w-5xl flex-col gap-3"
       data-testid="firma-columna"
       data-firmando={firmando || firma ? "" : undefined}
     >
@@ -54,7 +54,7 @@ export function SeccionFirma({
       {/* ── EL TAP QUE FALTABA ────────────────────────────────────────
        * El consentimiento es un acto propio: se acepta ANTES de firmar,
        * no se fusiona con el trazo ni viene marcado. */}
-      <div data-orden="consentimiento" className="border-t border-border pt-6">
+      <div data-orden="consentimiento" className="border-t border-border pt-2">
         <Consentimiento
           sinCaja
           aceptado={consentimiento !== null}
@@ -70,7 +70,7 @@ export function SeccionFirma({
         />
       </div>
 
-      <section ref={cajaFirma} data-orden="firma" className="border-t border-border pt-6">
+      <section ref={cajaFirma} data-orden="firma" className="border-t border-border pt-2">
         {avisoDeFirma && (
           <p
             data-testid="aviso-firma-invalidada"
@@ -79,14 +79,16 @@ export function SeccionFirma({
             {avisoDeFirma}
           </p>
         )}
-        <h3 className="font-display text-base font-semibold text-foreground">
-          Firma de conformidad
-        </h3>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Al firmar, el cliente aprueba este bordado y este desglose. Si algo cambia después, hay
-          que volver a firmar.
-        </p>
-        <div className="mt-3">
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <h3 className="font-display text-base font-semibold text-foreground">
+            Firma de conformidad
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            Al firmar, el cliente aprueba este bordado y este desglose. Si algo cambia después, hay
+            que volver a firmar.
+          </p>
+        </div>
+        <div className="mt-2">
           {!firmando && !firma ? (
             <div className="space-y-3">
               <div className="grid h-56 place-items-center rounded-2xl border border-dashed border-border bg-brand-50">
@@ -136,26 +138,33 @@ export function SeccionFirma({
             {errorFirma}
           </p>
         )}
-        <div className="mt-2 min-h-9 text-center">
-          {firma && (
-            <>
-              <p
-                key={llaveFirma}
-                className="pop-in flex items-center justify-center gap-1.5 text-xs font-bold text-success"
-              >
-                <Check className="size-3.5" strokeWidth={3} />
-                Bordado firmado por el cliente
-              </p>
-              {evidencia && (
+        {/* EL PIE DE LA FIRMA (compacta, 21-oct): «Sobre tu firma» a la izquierda,
+         * la nota de texto provisional a la derecha y, al centro, la línea de
+         * estado. El renglón tiene su alto fijo (el del botón), así que al
+         * firmar nada se mueve. */}
+        <div className="relative mt-1">
+          <AvisoDelTrazo enRenglon />
+          <div className="pointer-events-none absolute inset-x-0 top-0 flex h-11 flex-col items-center justify-center text-center">
+            {firma && (
+              <>
                 <p
-                  data-testid="huellas-de-la-firma"
-                  className="mt-1 font-mono text-[10px] tabular-nums text-muted-foreground"
+                  key={llaveFirma}
+                  className="pop-in flex items-center justify-center gap-1.5 text-xs font-bold text-success"
                 >
-                  imagen {evidencia.hashCortoPosicion} · pedido {evidencia.hashCortoParams}
+                  <Check className="size-3.5" strokeWidth={3} />
+                  Bordado firmado por el cliente
                 </p>
-              )}
-            </>
-          )}
+                {evidencia && (
+                  <p
+                    data-testid="huellas-de-la-firma"
+                    className="font-mono text-[10px] tabular-nums text-muted-foreground"
+                  >
+                    imagen {evidencia.hashCortoPosicion} · pedido {evidencia.hashCortoParams}
+                  </p>
+                )}
+              </>
+            )}
+          </div>
         </div>
       </section>
     </div>
