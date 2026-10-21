@@ -88,7 +88,12 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
   const resultado = page.getByTestId("resultado-del-logotipo");
   await expect(resultado).toBeVisible({ timeout: 120_000 });
   await expect(resultado).not.toHaveAttribute("data-estado", "volver-a-tomar");
-  await expect(resultado.locator(".br-tres img")).toHaveCount(3);
+  /* Diego, 2026-10-20: 4.1 enseña UNA sola imagen, sin fondo, y arriba los
+   * fondos Transparente · Claro · Oscuro (sustituye las tres imágenes). */
+  await expect(resultado.locator(".br-una__marco img")).toHaveCount(1);
+  await expect(
+    resultado.getByRole("radiogroup", { name: "Fondo del logotipo" }).getByRole("radio"),
+  ).toHaveCount(3);
   /* Diego, 2026-10-16: el resultado enseña sólo las tres imágenes; «Qué hizo el
    * sistema» ya no está en esta pantalla. */
   await expect(resultado.getByText("Qué hizo el sistema")).toHaveCount(0);

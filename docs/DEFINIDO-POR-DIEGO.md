@@ -1412,3 +1412,14 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   Claro · Oscuro. El elegido es el arte que continúa (prenda, PDF, alta al NT): claro y oscuro
   componen el logotipo sobre blanco o el navy de la marca (`arte.fondoFinal`, `arte.fondoBase`,
   `Logo.tsx`). La ruta suelta /logotipo conserva su pantalla.
+
+## 2026-10-21 · Tallas que se ofrecen
+
+- **2026-10-21 · Una talla sin precio por talla en el ERP no se ofrece** (Diego aprobó «continúa con
+  todo lo que propones», que incluía «quitar tallas sin precio IV00108»; caso PLCSTPCJ6316C en XS).
+  Si el modelo tiene SKU en IV00108, sólo se ofrecen las tallas con su propio SKU ahí (modelo de 13
+  caracteres, o su prefijo de 10). Un modelo sin ningún SKU en IV00108 conserva todas sus tallas
+  (cobra con la Lista OFICIAL). La talla no se borra del catálogo: sigue para el historial, «Comprar
+  otra vez» y el aviso «La talla X no existe en este modelo». Aplica en Prendas, su hoja de
+  cantidades, «Agregar talla» y al cambiar de modelo. 573 combinaciones escondidas en 274 prendas.
+  `tallaSeOfrece` / `tallasQueSeOfrecen` en `catalogo-oficial.ts`; eval `reglas-talla-sin-precio-erp`.

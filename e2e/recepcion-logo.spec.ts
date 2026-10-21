@@ -145,7 +145,11 @@ test("al subir el arte, el sistema trabaja solo y deja el resultado a la vista",
    * va a bordar. Los colores salen SOLOS y ya confirmados: nadie tocó «leer
    * los colores» ni «sí, son esos hilos». */
   const r = await esperarResultado(page);
-  await expect(r.locator(".br-tres figure")).toHaveCount(3);
+  /* Diego, 2026-10-20: una sola imagen y sus tres fondos (antes, tres imágenes). */
+  await expect(r.locator(".br-una__marco img")).toHaveCount(1);
+  await expect(
+    r.getByRole("radiogroup", { name: "Fondo del logotipo" }).getByRole("radio"),
+  ).toHaveCount(3);
   /* Los hilos ya no salen en el resultado: tienen su sección, que abre
    * «Continuar» (Diego, 2026-10-07; e2e/v36-portal-hilos.spec.ts). */
   await expect(r.locator(".br-muestra")).toHaveCount(0);

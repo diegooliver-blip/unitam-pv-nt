@@ -36,9 +36,9 @@
         {
           "id": "logo-multi",
           "titulo": "Varias imágenes desde el celular y «Personalizar todo»",
-          "estado": "en-curso",
-          "fecha": "2026-10-06",
-          "detalle": "F1-F2 hechas (822782a): cola de hasta 8 imágenes por sesión y el celular sube varias. Siguen F3 bandeja, F4 borrador, F5 «Personalizar todo»."
+          "estado": "hecho",
+          "fecha": "2026-10-21",
+          "detalle": "F1-F2 hechas (822782a): cola de hasta 8 imágenes por sesión y el celular sube varias. Siguen F3 bandeja, F4 borrador, F5 «Personalizar todo». 2026-10-21: F3 ya existía (hasta 3 imágenes por logotipo, cola en trabajos-de-logo.ts); F5 sustituido por «Aplicar logotipo a todas las familias» en un toque (20-oct); F4 hecho: el borrador guarda cada arte una vez (tabla artes) y con la cuota llena se borra en vez de retomar uno viejo."
         },
         {
           "id": "logo-colores",
@@ -201,6 +201,13 @@
           "titulo": "Envío real al punto de venta (cuenta PRUEBAS)",
           "estado": "pendiente",
           "detalle": "El plan ya apunta a la cuenta PRUEBAS; falta el envío real (llave de Supabase en Vercel)."
+        },
+        {
+          "id": "tallas-sin-precio",
+          "titulo": "Una talla sin precio en el ERP no se ofrece",
+          "estado": "hecho",
+          "fecha": "2026-10-21",
+          "detalle": "Sólo las tallas con SKU propio en IV00108; 573 combinaciones escondidas en 274 prendas (p. ej. PLCSTPCJ6316C en XS). Siguen en el catálogo para el historial."
         }
       ]
     },
@@ -315,12 +322,30 @@
         {
           "id": "infra-pruebas",
           "titulo": "Prueba v40 de digitalización se atora en el estudio",
-          "estado": "pendiente"
+          "estado": "hecho",
+          "fecha": "2026-10-21",
+          "detalle": "No era bug de la app: los specs no abrían la «Técnica» plegada del estudio (20-oct). 3/3 pasan."
         },
         {
           "id": "infra-ramas",
           "titulo": "Limpieza de copias de trabajo y ramas viejas",
-          "estado": "pendiente"
+          "estado": "en-curso",
+          "fecha": "2026-10-21",
+          "detalle": "85 copias de trabajo de ramas ya fusionadas quitadas. Quedan ~86 ramas sin fusionar y 14 copias con cambios sin guardar: esperan a que Diego decida."
+        },
+        {
+          "id": "bridge-supervisor",
+          "titulo": "El supervisor relanza el bridge si se cae",
+          "estado": "hecho",
+          "fecha": "2026-10-21",
+          "detalle": "Espera progresiva 15→300 s, no mata un bridge sano cuando el SQL tarda, una sola instancia, bitácora de por qué murió. Activo desde el 21-oct 09:02."
+        },
+        {
+          "id": "marco-41",
+          "titulo": "4.1: el logotipo cabe siempre en su marco",
+          "estado": "hecho",
+          "fecha": "2026-10-21",
+          "detalle": "La imagen se salía del marco y tapaba «Corregir algo» (intermitente, según el tamaño del arte)."
         }
       ]
     }
@@ -449,6 +474,14 @@
     {
       "fecha": "2026-10-19T22:00:00-06:00",
       "texto": "El 5.1 es la hoja del pedido con el formato de Antonio: productos con 4 cifras, variantes con zoom al cursor y 4 vistas, tablas de talla (cantidad editable) y personalización con miniatura del logo, y la tabla final «Resumen del pedido»; todo cambio actualiza total y JSON."
+    },
+    {
+      "fecha": "2026-10-20T23:00:00-06:00",
+      "texto": "Upgrade estético (punto de regreso pre-upgrade-estetico) y Estudio de bordado: «Dónde va» y «Tamaño» en un solo sub-paso, clic derecho con mini menú, 4.1 una sola imagen con fondo transparente/claro/oscuro, 4.3 prendas grandes, «Aplicar a todas las familias» en un toque, quitar fondo 8× más rápido."
+    },
+    {
+      "fecha": "2026-10-21T12:00:00-06:00",
+      "texto": "Tallas sin precio en el ERP ya no se ofrecen; borrador sin artes repetidos ni capturas viejas; supervisor del bridge que sí relanza; v40 y ayudantes e2e al camino del estudio; logotipo de 4.1 dentro de su marco; limpieza de 85 copias de trabajo."
     }
   ]
 }
