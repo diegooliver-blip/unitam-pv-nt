@@ -656,6 +656,97 @@ console.log("\n— El borrador guarda los pagos y su versión (auditoría §2.7)
     "un borrador v1 se migra (sin pagos → []) en vez de perderse",
     migrado?.v === 2 && migrado.pagos.length === 0,
   );
+
+  /* F4 (logo-multi): el mismo PNG repetido en cada posición, talla y prenda
+   * se guarda UNA vez en `artes`, y vuelve byte a byte. */
+  const PNG = "data:image/png;base64," + "iVBORw0KGgo".repeat(2000) + "Zz==";
+  const conArte = (id: string): Partida => {
+    const p = partida(1, MENUDEO, true, id);
+    const r = p.renglones[0]!;
+    const e = r.elecciones["PECHOIZQ"]!;
+    const arte = { ...e, logo: PNG };
+    p.renglones = [
+      { ...r, elecciones: { PECHOIZQ: arte, PECHODER: { ...arte } } },
+      { ...r, talla: "XL", sku: `${MODELO}-XL`, elecciones: { PECHOIZQ: { ...arte } } },
+    ];
+    return p;
+  };
+  const muchas = Array.from({ length: 20 }, (_, i) => conArte(`par${i}`));
+  guardarBorrador({
+    encabezado: ENCABEZADO,
+    opciones: OPCIONES,
+    partidas: muchas,
+    entrega: ENTREGA,
+    observaciones: "",
+    pagos,
+  });
+  const enDisco = disco.get("unitam:borrador")!;
+  const veces = enDisco.split(PNG).length - 1;
+  comprobar("un arte repetido 60 veces se guarda una sola vez", veces === 1, `${veces} veces`);
+  comprobar(
+    "y el disco pesa menos de un décimo de los sesenta artes en línea",
+    enDisco.length < (PNG.length * 60) / 10,
+    `${enDisco.length} contra ${PNG.length * 60}`,
+  );
+  const regreso = leerBorrador();
+  const logos = (regreso?.partidas ?? []).flatMap((p) =>
+    p.renglones.flatMap((r) => Object.values(r.elecciones).map((e) => e.logo)),
+  );
+  comprobar(
+    "al leer vuelve la cadena exacta en cada posición",
+    logos.length === 60 && logos.every((l) => l === PNG),
+    `${logos.length} posiciones`,
+  );
+  comprobar(
+    "el pedido leído es idéntico al guardado",
+    JSON.stringify(regreso?.partidas) === JSON.stringify(muchas),
+  );
+  comprobar("la tabla no se filtra al pedido", !("artes" in (regreso ?? {})));
+
+  /* Un borrador v2 escrito antes de la tabla (la data URL en línea). */
+  const v2Viejo = {
+    v: 2,
+    en: Date.now(),
+    encabezado: ENCABEZADO,
+    opciones: OPCIONES,
+    partidas: [conArte("vieja")],
+    entrega: ENTREGA,
+    observaciones: "",
+    pagos,
+  };
+  disco.set("unitam:borrador", JSON.stringify(v2Viejo));
+  const leidoViejo = leerBorrador();
+  comprobar(
+    "un borrador v2 sin tabla `artes` se sigue leyendo igual",
+    JSON.stringify(leidoViejo?.partidas) === JSON.stringify(v2Viejo.partidas) &&
+      leidoViejo?.pagos.length === 1,
+  );
+
+  /* Cuota llena: nunca debe quedar en disco un borrador más viejo que la captura. */
+  const escribir = (globalThis as unknown as { localStorage: { setItem: unknown } }).localStorage;
+  const setItemReal = escribir.setItem;
+  escribir.setItem = () => {
+    throw new DOMException("cuota", "QuotaExceededError");
+  };
+  const vivo = [conArte("viva")];
+  const vivoAntes = JSON.stringify(vivo);
+  guardarBorrador({
+    encabezado: ENCABEZADO,
+    opciones: OPCIONES,
+    partidas: vivo,
+    entrega: ENTREGA,
+    observaciones: "",
+    pagos,
+  });
+  escribir.setItem = setItemReal;
+  comprobar(
+    "con la cuota llena se borra el borrador viejo en vez de dejarlo",
+    !disco.has("unitam:borrador") && leerBorrador() === null,
+  );
+  comprobar(
+    "y el pedido en memoria con su logotipo no se toca",
+    JSON.stringify(vivo) === vivoAntes,
+  );
 }
 
 console.log("\n— «Cortar manga» en el resumen: mismo camino que el paso 2 —");

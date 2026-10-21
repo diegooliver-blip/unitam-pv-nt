@@ -28,6 +28,19 @@ import type { Pago } from "@/lib/pago";
  *    retomado llega sin ellas y el PDF lo dice con una línea
  *    (`LogotipoDelPdf.proceso`), sin imagen de relleno.
  *
+ * El arte que SÍ se guarda (el PNG del logotipo, una data URL) se repite en
+ * cada posición, talla y prenda: con «Aplicar logotipo a todas las familias»
+ * la misma cadena aparecía cientos de veces y reventaba la cuota. Por eso
+ * cada data URL se guarda UNA vez en la tabla `artes` (id → data URL) y las
+ * partidas llevan sólo `{ "@arte": id }`; al leer se devuelve la cadena
+ * exacta. La tabla es opcional: un borrador v2 sin ella se lee igual, por eso
+ * no subió `VERSION_BORRADOR`.
+ *
+ * Si aun así no cabe, se BORRA el borrador del disco: el `catch` vacío de
+ * antes dejaba el borrador ANTERIOR y al recargar se retomaba una captura más
+ * vieja sin avisar. Mejor ninguno que uno viejo. El pedido en memoria y sus
+ * logotipos no se tocan.
+ *
  * Cuándo se borra: al confirmar el pedido, al empezar uno nuevo, y solo por
  * caducidad. La tablet es compartida: un borrador de ayer no debe aparecerle
  * al cliente de hoy, así que caduca en ocho horas —un turno de mostrador— y
@@ -54,6 +67,55 @@ export type Borrador = {
   pagos: Pago[];
 };
 
+/** Lo que va al disco: el borrador con cada data URL cambiada por su
+ *  referencia, más la tabla opcional que las guarda una sola vez. */
+type BorradorEnDisco = Borrador & { artes?: Record<string, string> };
+
+const REF = "@arte";
+/** Desde qué largo una data URL se manda a la tabla. Una corta no ahorra nada. */
+const LARGO_MINIMO = 64;
+
+/** Cambia cada data URL por `{ "@arte": id }`, la misma cadena siempre con el
+ *  mismo id. No toca el valor de entrada: devuelve una copia. */
+function conReferencias(
+  valor: unknown,
+  artes: Record<string, string>,
+  ids: Map<string, string>,
+): unknown {
+  if (typeof valor === "string") {
+    if (valor.length < LARGO_MINIMO || !valor.startsWith("data:")) return valor;
+    let id = ids.get(valor);
+    if (id === undefined) {
+      id = `a${ids.size}`;
+      ids.set(valor, id);
+      artes[id] = valor;
+    }
+    return { [REF]: id };
+  }
+  if (Array.isArray(valor)) return valor.map((v) => conReferencias(v, artes, ids));
+  if (valor && typeof valor === "object") {
+    return Object.fromEntries(
+      Object.entries(valor).map(([k, v]) => [k, conReferencias(v, artes, ids)]),
+    );
+  }
+  return valor;
+}
+
+/** El regreso: cada `{ "@arte": id }` vuelve a ser la cadena exacta. */
+function sinReferencias(valor: unknown, artes: Record<string, string>): unknown {
+  if (Array.isArray(valor)) return valor.map((v) => sinReferencias(v, artes));
+  if (valor && typeof valor === "object") {
+    const o = valor as Record<string, unknown>;
+    const llaves = Object.keys(o);
+    if (llaves.length === 1 && llaves[0] === REF && typeof o[REF] === "string") {
+      const arte = artes[o[REF] as string];
+      if (typeof arte === "string") return arte;
+    }
+    return Object.fromEntries(llaves.map((k) => [k, sinReferencias(o[k], artes)]));
+  }
+  return valor;
+}
+
 export function guardarBorrador(b: Omit<Borrador, "v" | "en">): void {
   try {
     // Un pedido sin cliente ni partidas no es un borrador: es una pantalla
@@ -62,13 +124,17 @@ export function guardarBorrador(b: Omit<Borrador, "v" | "en">): void {
       localStorage.removeItem(LLAVE);
       return;
     }
-    localStorage.setItem(
-      LLAVE,
-      JSON.stringify({ ...b, partidas: sinProceso(b.partidas), v: VERSION, en: Date.now() }),
-    );
+    const artes: Record<string, string> = {};
+    const partidas = conReferencias(sinProceso(b.partidas), artes, new Map()) as Partida[];
+    const disco: BorradorEnDisco = { ...b, partidas, v: VERSION, en: Date.now() };
+    if (Object.keys(artes).length > 0) disco.artes = artes;
+    localStorage.setItem(LLAVE, JSON.stringify(disco));
   } catch {
     /* Sin almacenamiento (modo privado, cuota llena) el pedido sigue vivo en
-     * memoria: se pierde la red de seguridad, no la captura. */
+     * memoria: se pierde la red de seguridad, no la captura. Pero el borrador
+     * que ya estaba en disco es de una captura ANTERIOR: si se queda, al
+     * recargar se retoma algo más viejo sin avisar. Se borra. */
+    olvidarBorrador();
   }
 }
 
@@ -94,7 +160,12 @@ export function leerBorrador(): Borrador | null {
   try {
     const raw = localStorage.getItem(LLAVE);
     if (!raw) return null;
-    const leido = JSON.parse(raw) as Omit<Borrador, "pagos"> & { pagos?: unknown };
+    const crudo = JSON.parse(raw) as Omit<BorradorEnDisco, "pagos"> & { pagos?: unknown };
+    const { artes, ...resto } = crudo;
+    const leido =
+      artes && typeof artes === "object"
+        ? { ...resto, partidas: sinReferencias(resto.partidas, artes) as Partida[] }
+        : resto;
     const b: Borrador | null =
       leido.v === VERSION && Array.isArray(leido.pagos)
         ? (leido as Borrador)
