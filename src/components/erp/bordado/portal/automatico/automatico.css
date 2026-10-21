@@ -1445,7 +1445,13 @@
 .br-una__marco {
   position: relative;
   display: grid;
+  /* Pistas fijas al alto del marco: con la pista `auto` el max-height:100% de
+   * la imagen no se resolvía y crecía a su alto natural, encima de «Corregir
+   * algo» (intermitente: dependía del tamaño del arte). */
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
+  overflow: hidden;
+  box-sizing: border-box;
   margin: 0;
   height: clamp(240px, calc(100dvh - 760px), 440px);
   padding: 28px;
@@ -1465,8 +1471,11 @@
   border-color: var(--tela-navy);
 }
 .br-una__marco > img {
-  max-width: 100%;
-  max-height: 100%;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
   object-fit: contain;
   animation: br-una-entra var(--duration-slow) var(--ease-out-expo) both;
 }
