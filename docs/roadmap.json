@@ -349,9 +349,9 @@
         {
           "id": "pv-envio-automatico",
           "titulo": "Pedido levantado se manda solo al punto de venta (PRUEBAS)",
-          "estado": "parcial",
-          "fecha": "2026-10-13",
-          "detalle": "Tablet → bridge (/erp/pedido-pv, montos verificados contra IV00108) → Usp_InsPedidoPv v3. Imagen: el PHP SolicitudLogotipos.php contesta 200 con Warning rename() y no guarda (Sistemas). Falta recodificación de logotipos de otra sucursal."
+          "estado": "hecho",
+          "fecha": "2026-10-21",
+          "detalle": "Tablet → bridge (/erp/pedido-pv, montos verificados contra IV00108) → Usp_InsPedidoPv v3. Imagen: el PHP SolicitudLogotipos.php contesta 200 con Warning rename() y no guarda (Sistemas). Falta recodificación de logotipos de otra sucursal. 2026-10-21: SP v4.3 — SuperFast, observaciones, nota del taller, domicilio, texto con cobro, nombres, digitalización ligada, recodificación con imagen y posiciones; PB 10583 con 133/133 campos iguales."
         },
         {
           "id": "infra-estados",
@@ -560,6 +560,10 @@
     {
       "fecha": "2026-10-21T21:00:00-06:00",
       "texto": "Segunda vuelta de Diego: «Más posiciones» dentro de cada principal (6 espalda, 3 resto) con «Más sub posiciones»; subir nuevo bordado en el estudio; 4.1 en 1.2–1.7 s; color de hilo por prenda en la hoja."
+    },
+    {
+      "fecha": "2026-10-21T23:00:00-06:00",
+      "texto": "Auditoría del pedido de Diego (recodificado de REYNOSA + logo por QR): todo llega fiel al NT con Usp_InsPedidoPv v4.3; PB 10583, 133/133 campos iguales."
     }
   ]
 }

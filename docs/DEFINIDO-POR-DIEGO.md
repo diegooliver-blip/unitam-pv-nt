@@ -1466,3 +1466,14 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
 - **2026-10-21 · Color de hilo del bordado por prenda**, en «Editar esta prenda» de la hoja del
   resumen: escoger del catálogo de hilos un hilo nuevo, ver la imagen con ese color y dejar dicho
   qué hilo es (nombre y clave).
+
+## 2026-10-21 (tercera vuelta) · El pedido llega fiel al NT
+
+- **2026-10-21 · «Que todo, TODO, llegue correctamente al NT»**, con orden de probar en el NT y corregir
+  sin parar por autorizaciones. `Usp_InsPedidoPv` pasó a v4.3 (respaldo de cada paso en `docs/erp/`) y
+  ahora recibe SuperFast (`paquete`), observaciones del pedido y nota para el taller, domicilio de
+  entrega, observación del logotipo, texto bordado con su cobro (LG006A/LG007A, `ruta`), nombres
+  (`pvpednombre` + `pvpednommod`), digitalización ligada (`pvpeddigit`), recodificación de otra
+  sucursal (`Spu_SolLogGeneraRecodificacion`, clave nueva e imagen copiada) y posiciones del logotipo.
+  Fecha de entrega = hoy + días hábiles del plazo. Verificado: PB 10583, 133 de 133 campos iguales
+  (`docs/erp/AUDITORIA-PEDIDO-NT-2026-10-21.md`).

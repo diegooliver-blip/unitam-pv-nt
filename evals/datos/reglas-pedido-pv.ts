@@ -461,14 +461,14 @@ console.log(
     partidas: [par],
     entrega: { ...ENTREGA, fechaEntrega: "" },
     observaciones: OBS,
-    clienteClave: "DIEGO ADRIAN RU",
+    clienteClave: "CLIENTEPRUEBA",
   });
   const bNuevo = reg.solicitud.partidas[0]!.renglones[0]!.bordados.find(
     (b) => b.posicion === "0803OO",
   )!;
   const alta: EntradaDelAlta = {
-    descripcion: "DIEGO ADRIAN RUIZ PEREZ",
-    cliente: { clave: "DIEGO ADRIAN RU", esMostrador: false },
+    descripcion: "LOGOTIPO DE PRUEBA",
+    cliente: { clave: "CLIENTEPRUEBA", esMostrador: false },
     sucursal: "PRUEBAS",
     usuario: "JBARRIOS",
     tecnica: "Bordado dry action",
@@ -484,7 +484,7 @@ console.log(
     ] as EntradaDelAlta["hilos"],
     hilosDeCatalogoDemo: false,
     claveTamano: "LG001A",
-    celular: "8331519136",
+    celular: "8330000000",
     correo: "",
     observacion: "Logo subido por QR",
     imagen: {
