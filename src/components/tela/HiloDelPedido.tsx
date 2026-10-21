@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { usePedido } from "@/lib/pedido-erp";
 import { llevaBordado } from "@/lib/bordado-para-todas";
 import { faltaEnCliente } from "@/lib/cierre";
-import { pendientesPorPaso } from "@/lib/reglas/catalogo";
+import { pendientesPorPaso, type Alerta } from "@/lib/reglas/catalogo";
 import { useAlertasDelPedido } from "@/components/alertas/CentroDeAlertas";
 import { CifraQueCambia } from "./CifraQueCambia";
 
@@ -96,29 +96,80 @@ export const PASO_DE_LA_ETIQUETA: Record<PasoDelHilo, number> = {
 };
 
 /** Sólo se regresa (Diego, 2026-10-15): la etiqueta lleva a un paso por el que
- * ya se pasó; las de adelante se ven pero no se tocan. `pasoActual` es la marca
- * de `useMarcarPaso` («3», «4.2», «5.1»…). */
+ * ya se pasó. Lo conserva la vista de muestra; el hilo vivo usa `faltaParaElPaso`. */
 export function etiquetaYaPasada(paso: PasoDelHilo, pasoActual: string | null | undefined) {
   const actual = pasoActual ? Number.parseFloat(pasoActual) : Number.NaN;
   return Number.isFinite(actual) && PASO_DE_LA_ETIQUETA[paso] < actual;
 }
 
+/* ADELANTE Y ATRÁS POR EL HILO (Diego, 2026-10-21; sustituye el «sólo se
+ * regresa» del 15-oct). Una etiqueta lleva a su paso si ya se llegó a él en
+ * este pedido (`lejano`, el paso más lejano visto) o si sus requisitos ya se
+ * cumplen; si no, se ve apagada con lo que falta en una línea. Adelantar no da
+ * nada por hecho: el bordado y el cierre abren por sus caminos de siempre, y
+ * el consentimiento, la firma y la confirmación siguen pendientes ahí. */
+export function faltaParaElPaso(
+  paso: PasoDelHilo,
+  p: { cliente: string; partidas: number },
+  bloqueos: readonly Alerta[],
+  lejano: number,
+): string | null {
+  if (paso === "cliente") return null;
+  const deCliente = bloqueos.find((a) => a.paso === "cliente");
+  if (paso === "prendas") {
+    if (PASO_DE_LA_ETIQUETA.prendas <= lejano) return null;
+    if (!p.cliente.trim()) return "elegir el cliente";
+    return deCliente ? deCliente.que : null;
+  }
+  /* Bordado y cierre: sin prendas no hay a dónde ir, se haya llegado o no. */
+  if (p.partidas === 0) return "elegir prendas";
+  if (PASO_DE_LA_ETIQUETA[paso] <= lejano) return null;
+  const antes = deCliente ?? bloqueos.find((a) => a.paso === "prendas");
+  return antes ? antes.que : null;
+}
+
+const PASOS_DEL_HILO: { paso: PasoDelHilo; titulo: string }[] = [
+  { paso: "cliente", titulo: "Cliente" },
+  { paso: "prendas", titulo: "Prendas" },
+  { paso: "bordado", titulo: "Bordado" },
+  { paso: "total", titulo: "Total" },
+];
+
 export function HiloDelPedido({
   onIrA,
   pasoActual,
+  lejano = 0,
 }: {
   onIrA?: ((paso: PasoDelHilo) => void) | undefined;
   pasoActual?: string | null | undefined;
+  /** El paso más lejano al que se llegó en este pedido (1–5, con decimales). */
+  lejano?: number;
 }) {
   const pedido = usePedido();
-  const cuenta = pendientesPorPaso(useAlertasDelPedido());
+  const alertas = useAlertasDelPedido();
+  const cuenta = pendientesPorPaso(alertas);
+  const bloqueos = alertas.filter((a) => a.nivel === "bloquea");
   const deLaEtiqueta: Partial<Record<PasoDelHilo, number>> = {
     cliente: cuenta.cliente,
     prendas: cuenta.prendas,
     bordado: cuenta.bordado,
     total: cuenta.cerrar,
   };
-  const etiquetas = etiquetasDelPedido(pedido).map((e) => ({
+  const reales = etiquetasDelPedido(pedido);
+  const datos = { cliente: pedido.encabezado.cliente, partidas: pedido.partidas.length };
+  const falta = (paso: PasoDelHilo) => faltaParaElPaso(paso, datos, bloqueos, lejano);
+  /* Las etapas aún sin respuesta también cuelgan, una vez empezado el pedido:
+   * para adelantar a ellas o para decir qué les falta. */
+  const etiquetas: EtiquetaHilo[] = (
+    reales.length === 0
+      ? []
+      : PASOS_DEL_HILO.map(({ paso, titulo }) => {
+          const real = reales.find((e) => e.paso === paso);
+          if (real) return real;
+          const motivo = falta(paso);
+          return { paso, titulo, valor: motivo ? `Falta: ${motivo}` : "Sin empezar" };
+        })
+  ).map((e) => ({
     ...e,
     pendientes: deLaEtiqueta[e.paso] ?? 0,
     actual: etiquetaActual(e.paso, pasoActual),
@@ -127,7 +178,8 @@ export function HiloDelPedido({
     <HiloDelPedidoVista
       etiquetas={etiquetas}
       onIrA={onIrA}
-      puedeIrA={(paso) => etiquetaYaPasada(paso, pasoActual)}
+      puedeIrA={(paso) => !etiquetaActual(paso, pasoActual) && falta(paso) === null}
+      motivoDeApagada={(paso) => falta(paso)}
     />
   );
 }
@@ -136,12 +188,15 @@ export function HiloDelPedidoVista({
   etiquetas,
   onIrA,
   puedeIrA,
+  motivoDeApagada,
   vacio = "Aquí se irá cosiendo el pedido",
 }: {
   etiquetas: EtiquetaHilo[];
   onIrA?: ((paso: PasoDelHilo) => void) | undefined;
   /** Sin él, toda etiqueta con `onIrA` se toca (la vista de ejemplo de /tela). */
   puedeIrA?: ((paso: PasoDelHilo) => boolean) | undefined;
+  /** Lo que le falta a una etiqueta apagada; se dice en su `title` y su aria. */
+  motivoDeApagada?: ((paso: PasoDelHilo) => string | null) | undefined;
   vacio?: string;
 }) {
   // Cuándo apareció cada etiqueta. Las presentes al montar ya estaban
@@ -185,6 +240,7 @@ export function HiloDelPedidoVista({
         <ul className="tela-hilo__etiquetas">
           {etiquetas.map((e, i) => {
             const tocable = Boolean(onIrA) && (puedeIrA?.(e.paso) ?? true);
+            const motivo = tocable ? null : (motivoDeApagada?.(e.paso) ?? null);
             return (
               <li key={e.paso}>
                 <button
@@ -193,6 +249,8 @@ export function HiloDelPedidoVista({
                   disabled={!tocable}
                   data-adelante={tocable ? undefined : ""}
                   data-paso={e.paso}
+                  data-motivo={motivo ?? undefined}
+                  title={motivo ? `Falta: ${motivo}` : undefined}
                   data-nueva={esNueva(e.paso) ? "" : undefined}
                   data-actual={e.actual ? "" : undefined}
                   style={{ ["--i" as string]: i }}
@@ -200,7 +258,9 @@ export function HiloDelPedidoVista({
                   data-falta={e.falta?.length ? "" : undefined}
                   aria-label={`${e.titulo}: ${e.valor}${e.ejemplo ? " (ejemplo)" : ""}${
                     e.falta?.length ? `. Falta: ${e.falta.join(" ")}` : ""
-                  }${tocable ? ". Volver a este paso" : ""}`}
+                  }${tocable ? ". Ir a este paso" : ""}${
+                    motivo && !e.valor.startsWith("Falta:") ? `. Falta: ${motivo}` : ""
+                  }`}
                 >
                   <span className="tela-etiqueta__cordon" aria-hidden="true" />
                   <span className="tela-etiqueta__papel">

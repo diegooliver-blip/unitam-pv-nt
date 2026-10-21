@@ -800,6 +800,7 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
     va preseleccionado. Se toca el logotipo y luego la posición. ~~Cada parte enseña su top-5 de
     posiciones por usos del ERP + «Más posiciones… (N)».~~ **Sustituida el 2026-10-15** por
     «+posiciones plegado con top-5» (abajo).
+  - *(Sustituida el 2026-10-21 por «Posiciones del estudio»: principales primero, «Más posiciones» con las 3 más usadas en 6 meses y «Más sub posiciones».)*
   - **2026-10-15 · «+posiciones» plegado con top-5** (orden de Diego: «regresa el botón de
     +POSICIONES… no me gusta que estén todas las sub-posiciones ya desplegadas… que se
     desplieguen desde el botón… y que me indique cuáles son las 5 más utilizadas… y que el
@@ -994,8 +995,9 @@ paso. Ningún dato que viaja al NT se pierde.
   haya abierto el estudio y se vuelva al carrito; si no hay tal, la primera pendiente. El botón
   «Personalizar bordado» de cada partida sigue abriendo la suya (`ultimaMarcada` ·
   `BotonPersonalizarElBordado`, `SeleccionBordado.tsx`).
-- **Hilo de arriba**: fuera la etiqueta «Entrega»; **las etiquetas sólo regresan a un paso ya
-  pasado**; hacia adelante se ven sin acción (decisión de Diego del 15-oct). Fuera el ámbar
+- **Hilo de arriba**: fuera la etiqueta «Entrega»; ~~las etiquetas sólo regresan a un paso ya
+  pasado; hacia adelante se ven sin acción (decisión de Diego del 15-oct).~~ **Sustituido el 2026-10-21:**
+  regresan y adelantan a toda etapa alcanzada o cuyos requisitos ya se cumplen; las demás, apagadas con «Falta: …». Fuera el ámbar
   «Sucursal PRUEBAS · sin confirmar» del pie y su aviso «Cámbiala a tu sucursal» (todo es
   PRUEBAS desde el 06-oct). Bienvenida sin «¿Quién atiende?».
 - **Cierre**: fuera el aviso duplicado «Existencia sin verificar» (sigue en la lista del cierre).

@@ -11,7 +11,12 @@ import { Header } from "@/components/Header";
 import { Armar } from "@/components/momentos/Armar";
 import { Cerrar } from "@/components/momentos/Cerrar";
 import { tieneBordado, type Momento } from "@/lib/momentos";
-import { marcadasSinBordado, origenDelBordado, origenGenerado } from "@/lib/bordado-para-todas";
+import {
+  llevaBordado,
+  marcadasSinBordado,
+  origenDelBordado,
+  origenGenerado,
+} from "@/lib/bordado-para-todas";
 import { bordadosDeRenglon } from "@/lib/calculo";
 import { Paso0Bienvenida } from "@/components/flujo/Paso0Bienvenida";
 import { ProveedorAtras, useAtrasDelNavegador, useRegistroAtras } from "@/lib/atras";
@@ -72,6 +77,14 @@ function Flujo() {
   const [momento, setMomento] = useState<Momento | null>(null);
   /* El paso visible (1–5, 4.1–4.4) que marca cada pantalla con `useMarcarPaso`. */
   const [marca, setMarca] = useState<MarcaPaso>(null);
+  /* El paso más lejano al que se llegó en ESTE pedido: el hilo deja adelantar
+   * hasta ahí (Diego, 2026-10-21). Se borra al empezar otro pedido. */
+  const [lejano, setLejano] = useState(0);
+  const pasoMarcado = marca?.paso;
+  useEffect(() => {
+    const n = pasoMarcado ? Number.parseFloat(pasoMarcado) : Number.NaN;
+    if (Number.isFinite(n)) setLejano((l) => Math.max(l, n));
+  }, [pasoMarcado]);
   const [modo, setModo] = useState<"registrado" | "nuevo" | null>(null);
   const [confirmando, setConfirmando] = useState(false);
   /** Qué bloque tiene abierto el momento de armar. Lo reporta `Armar`. */
@@ -175,6 +188,7 @@ function Flujo() {
 
   function volverAlInicio() {
     reiniciar();
+    setLejano(0);
     setMomento(null);
     setModo(null);
     setBloque("cliente");
@@ -276,13 +290,30 @@ function Flujo() {
    * `irABordar`; entrega y total, por `pagar` (que decide si falta bordar).
    * En la bienvenida y con folio el hilo solo se lee. */
   function alHilo(paso: PasoDelHilo) {
-    if (paso === "bordado") return irABordar();
+    if (paso === "bordado") return alBordadoPorElHilo();
     if (paso === "cliente" || paso === "prendas") {
       setAbrirEnArmar((a) => ({ bloque: paso, n: (a?.n ?? 0) + 1 }));
       if (momento !== "armar") irA("armar");
       return;
     }
     if (momento !== "cerrar") pagar();
+  }
+
+  /* ADELANTAR AL BORDADO SIN REPETIR NADA (Diego, 2026-10-21). Si ya se llegó a
+   * 4.3 «Revisar y confirmar» (o al cierre), se vuelve ahí, el mismo camino que
+   * el atrás desde el cierre; si sólo a 4.2, al tamaño (`abrirEnGenerar`, el de
+   * la alarma). El arte ya recibido no se vuelve a escanear y nada se da por
+   * hecho: generar sigue siendo un toque y la firma sigue en el cierre. */
+  function alBordadoPorElHilo() {
+    const conBordado = tieneBordado(partidas, opciones);
+    if (conBordado && lejano >= 4.3) {
+      setAbrirEnArmar((a) => ({ bloque: "bordado", enRevision: true, n: (a?.n ?? 0) + 1 }));
+      if (momento !== "armar") irA("armar");
+      return;
+    }
+    const activa = partidas.find(llevaBordado) ?? partidas[0];
+    if (conBordado && lejano >= 4.2 && activa) abrirEnGenerar(activa.id);
+    irABordar();
   }
 
   /* RESOLVER Y VOLVER (Diego, 2026-10-15 noche). Tocar una alarma del cierre
@@ -415,6 +446,7 @@ function Flujo() {
                 <HiloDelPedido
                   onIrA={folio || momento === null ? undefined : alHilo}
                   pasoActual={marca?.paso}
+                  lejano={lejano}
                 />
               </div>
             }
