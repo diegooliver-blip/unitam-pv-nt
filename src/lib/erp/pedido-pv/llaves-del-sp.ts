@@ -119,6 +119,15 @@ const NOMBRE: Mapa = {
   cve_colort3: "cveColort3",
   cve_letrat3: "cveLetrat3",
 };
+/* SP v4.3 → pvpednommod (las columnas ya son camelCase). */
+const NOMBRE_PARTIDA: Mapa = {
+  num_part: "num_part",
+  kit: "kit",
+  clave: "clave",
+  talla: "talla",
+  cantidad: "cantidad",
+  mc: "mc",
+};
 /* SP v4 §4 → pvpeddigit. */
 const DIGIT: Mapa = { num_part: "num_part", ref_logo: "refLogo", logo: "logo" };
 
@@ -152,6 +161,13 @@ export function aLlavesDelSp(json: unknown): Obj {
     ...(esObj(j["PedidoObserv"]) ? { pedidoObserv: renombrar(j["PedidoObserv"], OBSERV) } : {}),
     ...(Array.isArray(j["PedidoNombres"])
       ? { pedidoNombres: lista(j["PedidoNombres"], (x) => renombrar(x, NOMBRE)) }
+      : {}),
+    ...(Array.isArray(j["PedidoNombresPartidas"])
+      ? {
+          pedidoNombresPartidas: lista(j["PedidoNombresPartidas"], (x) =>
+            renombrar(x, NOMBRE_PARTIDA),
+          ),
+        }
       : {}),
     ...(Array.isArray(j["PedidoDigit"])
       ? { pedidoDigit: lista(j["PedidoDigit"], (x) => renombrar(x, DIGIT)) }
@@ -189,6 +205,13 @@ export function deLlavesDelSp(json: unknown): Obj {
       : {}),
     ...(Array.isArray(j["pedidoNombres"])
       ? { PedidoNombres: lista(j["pedidoNombres"], (x) => renombrar(x, invertir(NOMBRE))) }
+      : {}),
+    ...(Array.isArray(j["pedidoNombresPartidas"])
+      ? {
+          PedidoNombresPartidas: lista(j["pedidoNombresPartidas"], (x) =>
+            renombrar(x, invertir(NOMBRE_PARTIDA)),
+          ),
+        }
       : {}),
     ...(Array.isArray(j["pedidoDigit"])
       ? { PedidoDigit: lista(j["pedidoDigit"], (x) => renombrar(x, invertir(DIGIT))) }

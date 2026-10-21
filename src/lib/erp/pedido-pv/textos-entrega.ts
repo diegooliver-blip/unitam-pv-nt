@@ -74,7 +74,16 @@ export type ObservPv = {
   AtencionA: string | null;
 };
 
-export type TextosEntrega = { pvpednombre: NombrePv[]; pvpedobserv: ObservPv | null };
+/** Qué renglón del pedido (partida + talla de la solicitud) lleva qué nombre
+ *  de `pvpednombre` (1 = el primero): la materia de pvpednommod (SP v4.3). */
+export type LigaNombre = { partidaOrdinal: number; renglonOrdinal: number; nombre: number };
+
+export type TextosEntrega = {
+  pvpednombre: NombrePv[];
+  pvpedobserv: ObservPv | null;
+  /** SP v4.3 · pvpednommod. */
+  ligasNombre: LigaNombre[];
+};
 
 /** Los renglones CONSERVANDO SU POSICIÓN: si el 2 va vacío, el 3 sigue siendo
  *  texto3 (no se recorre a depto). `renglonesDeTexto` (texto-bordado.ts) los
@@ -113,16 +122,23 @@ const nombreVacio = (): NombrePv => ({
   cve_letrat3: "",
 });
 
-function seccionNombres(entrada: EntradaPedidoPv): Seccion<NombrePv[]> {
+/* UN RENGLÓN POR NOMBRE DISTINTO, como el NT: el mismo texto en varias tallas
+ * o partidas es UN pvpednombre y la liga a cada partida va en pvpednommod
+ * (filas reales: N- 110606 NORTE, «0001» en las partidas 001 y 002 con 2
+ * piezas cada una; N- 110656, un nombre para 2 piezas). */
+function seccionNombres(entrada: EntradaPedidoPv): Seccion<NombrePv[]> & { ligas: LigaNombre[] } {
   const datos: NombrePv[] = [];
   const pendientes: Pendiente[] = [];
+  const ligas: LigaNombre[] = [];
+  const indice = new Map<string, number>();
   let mangaCortaSinNombre = false;
-  for (const p of entrada.registro.solicitud.partidas)
-    for (const ren of p.renglones) {
+  for (const [ip, p] of entrada.registro.solicitud.partidas.entries())
+    for (const [ir, ren] of p.renglones.entries()) {
       const textos = ren.bordados.filter((b) => b.modo === "texto" && b.texto.texto.trim() !== "");
       if ((ren.manga === "Corta" || ren.recorte) && textos.length === 0) mangaCortaSinNombre = true;
       for (const b of textos) {
         const n = datos.length + 1;
+        const pendientesDeAntes = pendientes.length;
         const fila = nombreVacio();
         const { renglones, extra } = renglonesConPosicion(b.texto.texto);
         if (extra > 0)
@@ -171,13 +187,23 @@ function seccionNombres(entrada: EntradaPedidoPv): Seccion<NombrePv[]> {
             });
           else fila[col.letra] = letra;
         });
+        const llave = JSON.stringify(fila);
+        const ya = indice.get(llave);
+        if (ya != null) {
+          /* El mismo nombre ya está: sus pendientes ya se dijeron. */
+          pendientes.length = pendientesDeAntes;
+          ligas.push({ partidaOrdinal: ip + 1, renglonOrdinal: ir + 1, nombre: ya });
+          continue;
+        }
         datos.push(fila);
+        indice.set(llave, n);
+        ligas.push({ partidaOrdinal: ip + 1, renglonOrdinal: ir + 1, nombre: n });
       }
     }
   /* R11 (textos-bordados.ts, EditorPedido.cs:2150-2178): manga corta sin
    * nombre → un renglón «MANGA CORTA» sin color ni letra. */
   if (mangaCortaSinNombre) datos.push({ ...nombreVacio(), nombre: NOMBRE_MANGA_CORTA });
-  return { datos, pendientes };
+  return { datos, pendientes, ligas };
 }
 
 const CAMPOS_OBSERV: readonly {
@@ -293,7 +319,7 @@ export function seccionTextosEntrega(
   const nombres = seccionNombres(entrada);
   const observ = seccionObserv(entrada.registro.solicitud.entrega, consultaCp);
   return {
-    datos: { pvpednombre: nombres.datos, pvpedobserv: observ.datos },
+    datos: { pvpednombre: nombres.datos, pvpedobserv: observ.datos, ligasNombre: nombres.ligas },
     pendientes: [...nombres.pendientes, ...observ.pendientes],
   };
 }

@@ -1,5 +1,7 @@
 
-/* Usp_InsPedidoPv v4.1 (21-oct): v4 + POSICIONES del logo nuevo y del recodificado (pvuPosicionesLogotipos/Det via spu_GuardaPosicionesSolicitudLogotipo_Ins) y @art del recodificado = ITEMNMBR del original. Respaldo del v4: docs/erp/Usp_InsPedidoPv.respaldo-v4-2026-10-21.sql.
+/* Usp_InsPedidoPv v4.3 (21-oct): v4.2 + pedidoNombresPartidas[] -> pvpednommod (spu_Pedidos_Ins_Upd :1264-1305: un renglón por partida (kit) + nombre + SKU + mc, cantidad = piezas, paquete 'N', cve_posic NULL) y num_part de pvpednombre a 4 dígitos ('0001', como :1276 y las filas de N- 110656 NORTE). Respaldo del v4.2 vivo: docs/erp/Usp_InsPedidoPv.respaldo-v4.2-2026-10-21.sql.
+   Usp_InsPedidoPv v4.2 (21-oct): v4.1 + pedidoLogos[].ruta -> pvPedKitLog.ruta (texto bordado).
+   Usp_InsPedidoPv v4.1 (21-oct): v4 + POSICIONES del logo nuevo y del recodificado (pvuPosicionesLogotipos/Det via spu_GuardaPosicionesSolicitudLogotipo_Ins) y @art del recodificado = ITEMNMBR del original. Respaldo del v4: docs/erp/Usp_InsPedidoPv.respaldo-v4-2026-10-21.sql.
    Usp_InsPedidoPv v4 (21-oct, orden de Diego). Contrato: docs/erp/pedido-pv-contrato-v4.md.
    Sobre el vivo del 21-oct (respaldo: docs/erp/Usp_InsPedidoPv.respaldo-2026-10-21.sql) agrega,
    todo opcional y compatible hacia atrás:
@@ -10,7 +12,7 @@
      logotipos[].observacion -> pvlogoobserv
      pedidoLogos[].recodificar/sucursalLogo -> Spu_SolLogGeneraRecodificacion (MismaTienda 0)
    Resultset 3 nuevo: logo, sucursalLogo, cveLogo de cada recodificación. */
-ALTER PROCEDURE [dbo].[Usp_InsPedidoPv]
+CREATE PROCEDURE [dbo].[Usp_InsPedidoPv]
     @json       NVARCHAR(MAX)
 AS
 BEGIN
@@ -375,7 +377,7 @@ BEGIN
     k.num_part,
     RIGHT(REPLICATE('0',3) +
     CAST(ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS VARCHAR(3)),3)) AS partida,
-	COALESCE(m.cve_logotipo, rc.cveLogo, k.logo),k.cvePosic,k.cveLp,K.cantidad,k.precioU,k.total,'',
+	COALESCE(m.cve_logotipo, rc.cveLogo, k.logo),k.cvePosic,k.cveLp,K.cantidad,k.precioU,k.total,ISNULL(k.ruta,''),
 			k.clave,k.cveLogotipo,k.cveLinea,k.cveSublinea,k.iva,cveGpoGp,'N',0
         FROM OPENJSON(@json, '$.pedidoLogos')
         WITH (
@@ -392,7 +394,8 @@ BEGIN
 			cveGpoGp   VARCHAR(15)   '$.cveGpoGp',
 			iva			 numeric(14,4)   '$.iva',
 			logo VARCHAR(15) '$.logo',
-			num_part VARCHAR(3) '$.num_part'
+			num_part VARCHAR(3) '$.num_part',
+			ruta VARCHAR(5) '$.ruta' /* v4.2: renglones del texto bordado (spu_Pedidos_Ins_Upd :1325) */
         ) k
         LEFT JOIN @mapLogos m ON m.refLogo = k.refLogo
         LEFT JOIN @recod rc ON rc.logo = UPPER(LTRIM(RTRIM(k.logo)))
@@ -455,7 +458,7 @@ BEGIN
              depto, cve_colorn, cve_letran, cve_colord, cve_letrad, texto3, cve_colort3, cve_letrat3)
         SELECT
             @CveSucursal, @BaseSerie, @FolioLargo,
-            COALESCE(n.num_part, RIGHT('000' + CAST(CAST(n.[key] AS INT) + 1 AS VARCHAR(4)), 3)),
+            RIGHT('0000' + COALESCE(NULLIF(LTRIM(RTRIM(n.num_part)), ''), CAST(CAST(n.[key] AS INT) + 1 AS VARCHAR(4))), 4),
             n.nombre,
             CASE WHEN n.depto IS NOT NULL AND LTRIM(RTRIM(n.depto)) <> '' THEN n.depto ELSE '' END,
             n.cveColorn, n.cveLetran,
@@ -482,6 +485,37 @@ BEGIN
             ) b
         ) n
         ORDER BY 4;
+
+        /* v4.3 — liga nombre <-> partida (spu_Pedidos_Ins_Upd :1264-1305).
+           El NT manda un Item por pieza y agrupa por partida, nombre, SKU y mc
+           (cantidad = count(*)); aquí cada elemento ya trae su cantidad y se suma
+           por la misma llave. num_part = consecutivo del nombre (4), kit = partida (3). */
+        INSERT INTO dbo.pvpednommod
+            (cve_sucursal, serie, folio, num_part, talla,
+             cantidad, paquete, mc, kit, clave, cve_posic)
+        SELECT
+            @CveSucursal, @BaseSerie, @FolioLargo,
+            x.num_part, x.talla, SUM(x.cantidad), 'N', x.mc, x.kit, x.clave, NULL
+        FROM (
+            SELECT
+                RIGHT('0000' + LTRIM(RTRIM(p.num_part)), 4) AS num_part,
+                RIGHT('000' + LTRIM(RTRIM(p.kit)), 3)       AS kit,
+                LTRIM(RTRIM(p.clave))                         AS clave,
+                LTRIM(RTRIM(p.talla))                         AS talla,
+                ISNULL(p.cantidad, 0)                         AS cantidad,
+                CASE WHEN p.mc = 'S' THEN 'S' ELSE 'N' END    AS mc
+            FROM OPENJSON(@json, '$.pedidoNombresPartidas')
+            WITH (
+                num_part VARCHAR(4)     '$.num_part',
+                kit      VARCHAR(3)     '$.kit',
+                clave    VARCHAR(15)    '$.clave',
+                talla    VARCHAR(50)    '$.talla',
+                cantidad NUMERIC(18,2)  '$.cantidad',
+                mc       VARCHAR(1)     '$.mc'
+            ) p
+            WHERE p.num_part IS NOT NULL AND p.kit IS NOT NULL AND p.clave IS NOT NULL
+        ) x
+        GROUP BY x.kit, x.num_part, x.clave, x.talla, x.mc;
 
         /* v4 — digitalización ligada al logo (spu_Pedidos_Ins_Upd :1485-1495) */
         INSERT INTO dbo.pvpeddigit (cve_sucursal, serie, folio, logo)

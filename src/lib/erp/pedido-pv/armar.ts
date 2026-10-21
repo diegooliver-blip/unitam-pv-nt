@@ -191,6 +191,41 @@ export function armarPedidoPv(
       `Σ pvpedmod (${sumaMod}, de ellos ${sumaDigit} de digitalización) + Σ pvPedKitLog (${sumaKit}) + textos (${textos}) + cintas (${cintas}) + cargos sin SKU (${r2(sinSku)}) = ${suma}, y pvpedidos.subtotal es ${json.pvpedidos.subtotal}`,
     );
 
+  /* ── pvpednommod: liga nombre ↔ partida ──────────────────────────────
+   * pvpedmod[i] es el renglón calculado i (partidas.ts, uno por talla). */
+  const numNombre = (n: number) => String(n).padStart(4, "0");
+  const nombresPartidas: JsonPedidoPv["PedidoNombresPartidas"] = [];
+  for (const l of txt.datos.ligasNombre) {
+    const i = registro.calculado.renglones.findIndex(
+      (r) => r.partidaOrdinal === l.partidaOrdinal && r.renglonOrdinal === l.renglonOrdinal,
+    );
+    const mod = i >= 0 ? json.pvpedmod[i] : undefined;
+    if (!mod) {
+      falta(
+        "pvpednombre.liga",
+        `el nombre ${numNombre(l.nombre)} no encontró su renglón (partida ${l.partidaOrdinal}, talla ${l.renglonOrdinal})`,
+      );
+      continue;
+    }
+    const ya = nombresPartidas.find(
+      (x) =>
+        x.num_part === numNombre(l.nombre) &&
+        x.kit === mod.num_part &&
+        x.clave === mod.clave &&
+        x.talla === mod.talla,
+    );
+    if (ya) ya.cantidad += mod.cantidad;
+    else
+      nombresPartidas.push({
+        num_part: numNombre(l.nombre),
+        kit: mod.num_part,
+        clave: mod.clave,
+        talla: mod.talla,
+        cantidad: mod.cantidad,
+        mc: "N",
+      });
+  }
+
   /* ── A LA ESTRUCTURA DE SALIDA (Diego, 2026-10-09; tipos.ts) ─────────── */
   const sol = registro.solicitud;
   /* El NT no tiene plazo por omisión (plazos-de-entrega.ts). En PRUEBAS sale
@@ -338,10 +373,14 @@ export function armarPedidoPv(
       FletesCalculados: fletesCalculados(ID_PAQUETERIA_ENTREGA_LOCAL) ?? 0,
     },
     /* SP v4 · pvpednombre: num_part es el consecutivo del nombre (contrato §3). */
+    /* 4 dígitos como el NT (spu_Pedidos_Ins_Upd :1276; «0001» en N- 110656). */
     PedidoNombres: json.pvpednombre.map(({ cve_sucursal: _s, ...n }, i) => ({
-      num_part: String(i + 1).padStart(3, "0"),
+      num_part: numNombre(i + 1),
       ...n,
     })),
+    /* SP v4.3 · pvpednommod: cada nombre con la partida (kit) y talla que lo
+     *  llevan, cantidad = piezas (spu_Pedidos_Ins_Upd :1264-1305). */
+    PedidoNombresPartidas: nombresPartidas,
     /* SP v4 · pvpeddigit: la partida DIGITALIZACIO y su logotipo. */
     PedidoDigit: json.pvpeddigit.map((d) => ({
       num_part: d.num_part,

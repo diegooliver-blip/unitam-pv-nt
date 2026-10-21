@@ -312,6 +312,19 @@ export const PedidoNombreZ = z.strictObject({
   cve_letrat3: z.string().max(4),
 });
 
+/** pvpednommod (SP v4.3): liga un nombre de pvpednombre con su partida,
+ *  como spu_Pedidos_Ins_Upd :1264-1305. num_part = consecutivo del nombre
+ *  (4 dígitos), kit = la partida de pvpedmod (3), clave 13 + talla, cantidad =
+ *  piezas con ese nombre, mc = manga corta. */
+export const PedidoNombrePartidaZ = z.strictObject({
+  num_part: z.string().regex(/^\d{4}$/),
+  kit: NumPartZ,
+  clave: z.string().max(15),
+  talla: z.string().max(50),
+  cantidad: z.number().int().positive(),
+  mc: z.enum(["S", "N"]),
+});
+
 /** pvpeddigit: liga la partida DIGITALIZACIO con su logotipo. */
 export const PedidoDigitZ = z.strictObject({
   num_part: NumPartZ,
@@ -327,6 +340,7 @@ export const JsonPedidoPvZ = z.strictObject({
   Pedlogos: z.array(PedlogoZ),
   PedidoObserv: PedidoObservZ,
   PedidoNombres: z.array(PedidoNombreZ),
+  PedidoNombresPartidas: z.array(PedidoNombrePartidaZ),
   PedidoDigit: z.array(PedidoDigitZ),
 });
 export type JsonPedidoPv = z.infer<typeof JsonPedidoPvZ>;

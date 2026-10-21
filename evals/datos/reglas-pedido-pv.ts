@@ -211,7 +211,7 @@ console.log("\n— 1. Logo existente, con existencias de ALM PT —");
   comprobar(
     "las 5 secciones del ejemplo de Diego, en su orden",
     Object.keys(r.json).join(",") ===
-      "general,logotipos,pedidoEnc,PedidoPartidas,Pedlogos,PedidoObserv,PedidoNombres,PedidoDigit",
+      "general,logotipos,pedidoEnc,PedidoPartidas,Pedlogos,PedidoObserv,PedidoNombres,PedidoNombresPartidas,PedidoDigit",
   );
   comprobar(
     "pedidoEnc con las llaves del ejemplo, en su orden",
@@ -519,7 +519,8 @@ console.log(
         b.success &&
         !!b.data.PedidoObserv &&
         b.data.PedidoDigit?.length === 2 &&
-        b.data.PedidoNombres?.length === 2 &&
+        b.data.PedidoNombres?.length === 1 &&
+        b.data.PedidoNombresPartidas?.length === 2 &&
         b.data.Pedlogos.some((k) => k.recodificar === 1)
       );
     })(),
@@ -575,18 +576,48 @@ console.log(
   );
   /* §3 pedidoNombres */
   const n0 = sp["pedidoNombres"][0];
-  /* Un renglón de pvpednombre por talla con texto (seccionNombres, como hoy). */
+  /* Un renglón de pvpednombre por NOMBRE DISTINTO, como el NT (N- 110606 y
+   * N- 110656 NORTE): «DIEGO RUIZ» en dos tallas es UN nombre, «0001». */
   comprobar(
-    "pedidoNombres: el texto bordado con color y letra del ERP, num_part consecutivo",
-    sp["pedidoNombres"].length === 2 &&
-      sp["pedidoNombres"][1].num_part === "002" &&
-      n0.num_part === "001" &&
+    "pedidoNombres: un renglón por nombre distinto, color y letra del ERP, num_part de 4 como el NT",
+    sp["pedidoNombres"].length === 1 &&
+      n0.num_part === "0001" &&
       n0.nombre === "DIEGO RUIZ" &&
       n0.cveColorn === "17" &&
       n0.cveLetran === "14" &&
       n0.depto === "" &&
       n0.cveColord === "",
     JSON.stringify(sp["pedidoNombres"]),
+  );
+  /* v4.3 pedidoNombresPartidas → pvpednommod (spu_Pedidos_Ins_Upd :1264-1305) */
+  const nm = sp["pedidoNombresPartidas"] as Fila[];
+  const modsConTexto = sp["pedidoPartidas"].filter(
+    (x: Fila) => x.clave === "CACSMLPK1679C",
+  ) as Fila[];
+  comprobar(
+    "pedidoNombresPartidas: el nombre 0001 ligado a cada talla de su partida, cantidad = piezas",
+    nm.length === modsConTexto.length &&
+      nm.every(
+        (x) =>
+          x.num_part === "0001" &&
+          x.mc === "N" &&
+          modsConTexto.some(
+            (m) =>
+              m.num_part === x.kit &&
+              m.clave === x.clave &&
+              m.talla === x.talla &&
+              m.cantidad === x.cantidad,
+          ),
+      ) &&
+      Object.keys(nm[0] ?? {}).join(",") === "num_part,kit,clave,talla,cantidad,mc",
+    JSON.stringify(nm),
+  );
+  comprobar(
+    "Σ cantidad de pedidoNombresPartidas = piezas del pedidoLogos del texto",
+    nm.reduce((a, x) => a + Number(x.cantidad), 0) ===
+      sp["pedidoLogos"]
+        .filter((k: Fila) => k.cveLogotipo === "LG006A")
+        .reduce((a: number, k: Fila) => a + Number(k.cantidad), 0),
   );
   /* §4 pedidoDigit */
   const dg = sp["pedidoDigit"];

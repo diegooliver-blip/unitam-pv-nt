@@ -127,6 +127,17 @@ const ObservZ = z
   })
   .passthrough();
 const NombreZ = z.object({ num_part: z.string().max(4), nombre: z.string().max(50) }).passthrough();
+/* SP v4.3: liga nombre <-> partida (pvpednommod). */
+const NombrePartidaZ = z
+  .object({
+    num_part: z.string().regex(/^\d{4}$/),
+    kit: numPart,
+    clave: txt(15),
+    talla: txt(50),
+    cantidad: z.number().int().positive(),
+    mc: z.enum(["S", "N"]),
+  })
+  .passthrough();
 const DigitZ = z
   .object({ num_part: numPart, ref_logo: txtONull(10), logo: txtONull(20) })
   .passthrough();
@@ -157,6 +168,7 @@ export const JsonPedidoPvZ = z.object({
   Pedlogos: z.array(PedlogoZ),
   PedidoObserv: ObservZ.optional(),
   PedidoNombres: z.array(NombreZ).optional(),
+  PedidoNombresPartidas: z.array(NombrePartidaZ).optional(),
   PedidoDigit: z.array(DigitZ).optional(),
 });
 export type JsonPedidoPv = z.infer<typeof JsonPedidoPvZ>;

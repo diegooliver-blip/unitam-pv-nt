@@ -128,3 +128,37 @@ responde `recodificados[] = { logo, sucursalLogo, cveLogo, imagen: copiada|simul
 ## v4.2 (21-oct) · texto bordado
 
 El texto viaja con su cobro como un `pedidoLogos` más, igual que lo guarda el NT (spu_Pedidos_Ins_Upd :1310-1326; filas de N- 110656 NORTE): `logo` = `cveLogotipo` = LG006A (un renglón) o LG007A (dos), su posición, `refLogo` null y `ruta` = renglones de pvpednombre que cubre ("1", "12", "23"…). El SP v4.2 escribe `ruta` en pvPedKitLog (antes fijo ''). Respaldo de la v4.1 viva: `Usp_InsPedidoPv.respaldo-v4.1-2026-10-21.sql`. Probado PB 10581.
+
+## v4.3 (21-oct) · un nombre por renglón y su liga a la partida (`pvpednommod`)
+
+SP: `docs/erp/Usp_InsPedidoPv.v4.3.sql` (vivo: `Usp_InsPedidoPv.vivo.sql`). Respaldo del v4.2 vivo:
+`Usp_InsPedidoPv.respaldo-v4.2-2026-10-21.sql`.
+
+**Cómo lo hace el NT** (`spu_Pedidos_Ins_Upd` :1240-1305 y filas reales de NORTE): `pvpednombre` lleva
+**un renglón por nombre distinto**, no por talla (N- 110606: «0001» en las partidas 001 y 002 con 2 piezas
+cada una; N- 110656: un nombre con nombre+depto+texto3 para 2 piezas). `num_part` es de **4 dígitos**
+(`'0001'`, :1276). La liga va en `pvpednommod`: una fila por partida (`kit`) + nombre + SKU + manga corta,
+`cantidad` = piezas con ese nombre (el NT manda un `Item` por pieza y hace `count(*)`), `talla` =
+`substring(SKU,14,2)`, `clave` = `substring(SKU,1,13)`, `paquete = 'N'`, `cve_posic = NULL`.
+
+Cambios: `pedidoNombres[].num_part` ahora `'0001'` (el SP lo rellena a 4 si llega más corto) y el mismo
+nombre en varias tallas o partidas viaja **una vez**.
+
+### `pedidoNombresPartidas` (arreglo) → `pvpednommod`
+
+| Llave | Tipo | Columna |
+|---|---|---|
+| `num_part` | string 4 dígitos (el `num_part` del nombre en `pedidoNombres`) | `num_part` |
+| `kit` | string 3 dígitos (la `num_part` de la partida en `pedidoPartidas`) | `kit` |
+| `clave` | string ≤15 (modelo de 13) | `clave` |
+| `talla` | string ≤50 | `talla` |
+| `cantidad` | entero > 0 (piezas con ese nombre) | `cantidad` (se suma por la misma llave) |
+| `mc` | `'S'` \| `'N'` | `mc` (otro valor → `'N'`) |
+
+`paquete` fijo `'N'`, `cve_posic` NULL (como el NT). Sin nodo → 0 filas.
+**Hueco declarado:** el renglón «MANGA CORTA» (R11) se manda en `pedidoNombres` sin liga en
+`pedidoNombresPartidas` (`mc = 'S'` aún no se usa).
+
+Probado: **PB 10582** — `pvpednombre` 1 fila (`0001` «DIEGO RUIZ», color 17, letra 14); `pvpednommod`
+2 filas (`0001` · kit `001` · CACSMLPK1679C · tallas 42 y 44 · 5 piezas cada una · mc N · paquete N),
+igual en forma que N- 110606 NORTE. Antes (PB 10581) iban dos `pvpednombre` repetidos y 0 `pvpednommod`.
