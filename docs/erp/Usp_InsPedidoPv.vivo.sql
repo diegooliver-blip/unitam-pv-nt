@@ -1,5 +1,5 @@
 
-CREATE PROCEDURE dbo.Usp_InsPedidoPv
+CREATE PROCEDURE [dbo].[Usp_InsPedidoPv]
     @json       NVARCHAR(MAX)
 AS
 BEGIN
@@ -54,8 +54,8 @@ BEGIN
         FROM OPENJSON(@json, '$.logotipos') lg;
 
 		--SELECT TOP 100 * FROM pvcatlogotipos ORDER BY DEX_ROW_ID DESC
-		--select * from UNITAM..pvcatlogotipos where cve_logo='PB363'
-		--select * from UNITAM..pvcatlogotipos where cve_logo='PB366'
+		--select * from UNITAM..pvcatlogotipos where cve_logo='PB417'
+		--select * from UNITAM..pvcatlogotipos where cve_logo='PB368'
         INSERT INTO dbo.pvcatlogotipos
             (cve_logo,descripcion,cve_cte,cve_sucursal,
              agente, qgenera, ancho, alto, tamano, cve_tamano, codigo_digit,
@@ -89,8 +89,8 @@ BEGIN
 			select @CveSucursal,m.cve_logotipo,'N',GETDATE(),'S' 
 			from @mapLogos m 
 
-		--select top 100 * from pvlogoautorizacion WHERE CVE_LOGO='PB363' order by DEX_ROW_ID desc
-		--select top 100 * from pvlogoautorizacion WHERE CVE_LOGO='PB366' order by DEX_ROW_ID desc
+		--select top 100 * from pvlogoautorizacion WHERE CVE_LOGO='PB368' order by DEX_ROW_ID desc
+		--select top 100 * from pvlogoautorizacion WHERE CVE_LOGO='PB417' order by DEX_ROW_ID desc
 
         INSERT INTO dbo.pvlogoautorizacion (Sucursal, cve_logo, Celular, Correo,Dex_Status)
         SELECT @CveSucursal, m.cve_logotipo, h.celular, h.correo, ls.DEX_ROW_ID 
@@ -103,16 +103,16 @@ BEGIN
             correo  VARCHAR(100)'$.correo'
         ) h;
 
-		--select top 100 * from pvlogoobserv WHERE cve_logotipo='PB363' --order by DEX_ROW_ID desc
-		--select top 100 * from pvlogoobserv WHERE cve_logotipo='PB366' --order by DEX_ROW_ID desc
+		--select top 100 * from pvlogoobserv WHERE cve_logotipo='PB417' --order by DEX_ROW_ID desc
+		--select top 100 * from pvlogoobserv WHERE cve_logotipo='PB368' --order by DEX_ROW_ID desc
 
 		INSERT INTO dbo.pvlogoobserv (cve_sucursal,cve_logotipo,observaciones)
 			select @CveSucursal,m.cve_logotipo,
 			'--#-- ' + ' CAPTURADO: PVIA '
 			from @mapLogos m 
 
-		--select top 100 * from pvcatlogohil WHERE cve_logo='PB363' --order by DEX_ROW_ID desc
-		--select top 100 * from pvcatlogohil WHERE cve_logo='PB366' --order by DEX_ROW_ID desc
+		--select top 100 * from pvcatlogohil WHERE cve_logo='PB417' --order by DEX_ROW_ID desc
+		--select top 100 * from pvcatlogohil WHERE cve_logo='PB368' --order by DEX_ROW_ID desc
 
        
         INSERT INTO dbo.pvcatlogohil (cve_sucursal, cve_logo, cve_color, num)
@@ -150,7 +150,7 @@ BEGIN
 
 		SELECT @FolioLargo= RIGHT(REPLICATE('0', 15) + CAST(@BaseFolio AS VARCHAR(15)), 15)
 		
-		--select top 100 * from dbo.pvpedidos where serie='N-' --and numero='10555' 
+		--select top 100 * from dbo.pvpedidos where serie='PB' and numero='10572' 
 		--order by folio desc
 
         
@@ -164,7 +164,7 @@ BEGIN
 			JSON_VALUE(@json,'$.pedidoEnc.total'),0,YEAR(GETDATE()),@BaseFolio,JSON_VALUE(@json,'$.pedidoEnc.idDireccion'),
 			JSON_VALUE(@json,'$.pedidoEnc.cveLp'),JSON_VALUE(@json,'$.pedidoEnc.cveIva'),
 			'TIENDA','N','PRINCIPAL','N',1.0,JSON_VALUE(@json,'$.pedidoEnc.montoApartado'),
-			'S','N','','N','N','N','B',SUBSTRING(CONVERT(varchar(36), NEWID()), 1, 8),
+			'S','N','','N','N','N','A',SUBSTRING(CONVERT(varchar(36), NEWID()), 1, 8),
 			JSON_VALUE(@json,'$.pedidoEnc.fechaEnt'),JSON_VALUE(@json,'$.pedidoEnc.cveEntrega'),DATEADD(DAY,30,GETDATE())
 		
 
