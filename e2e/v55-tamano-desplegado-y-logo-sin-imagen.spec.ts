@@ -49,7 +49,7 @@ test("4.3 sin scroll, nota abierta, menú a la altura de la prenda y logo sin im
 
   /* 4.2 · en la prenda ya se ve su recuadro con la clave. */
   await page.getByTestId("logotipo-para-asignar").first().click();
-  await page.getByTestId("mas-posiciones-Pecho-izquierdo").click();
+  await page.getByTestId("mas-posiciones-prenda").click();
   await page.getByTestId("posicion-top").and(page.locator(":enabled")).first().click();
   await page.getByTestId("continuar-posiciones").click();
 

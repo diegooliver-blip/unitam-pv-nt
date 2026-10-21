@@ -40,7 +40,7 @@ async function hastaElModelado(page: Page) {
     await hilos.click();
   } else await siguiente.click();
   await page.getByTestId("logotipo-para-asignar").first().click();
-  await page.getByTestId("mas-posiciones-Pecho-izquierdo").click();
+  await page.getByTestId("mas-posiciones-prenda").click();
   await page.getByTestId("posicion-top").and(page.locator(":enabled")).first().click();
   await page.getByTestId("continuar-posiciones").click();
   await page.getByTestId("generar-bordado").click();
