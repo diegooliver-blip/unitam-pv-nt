@@ -23,6 +23,7 @@ import { LlegaDelCelular } from "@/components/erp/bordado/LlegaDelCelular";
  * el resultado que queda a la vista. Sustituyen a `AsiLlego`: ya no hay nada
  * que confirmar para seguir; corregir es un enlace. */
 import { EstacionDeBordado } from "@/components/erp/bordado/portal/automatico/EstacionDeBordado";
+import { marca41 } from "@/lib/tiempos/reloj-4-1";
 import {
   ResultadoDelLogotipo,
   type ImagenParaElNT,
@@ -439,6 +440,7 @@ export function Logo({
    * los seis toques intocables y siguen siendo de la persona. */
   function trabajarLaFoto(src: string, origen: "celular" | "archivo" = "archivo") {
     const mia = ++corrida.current;
+    marca41("foto-lista");
     setOrigenDeLaFoto(origen);
     const vigente = () => corrida.current === mia;
     saludados.current.add(src);
@@ -471,6 +473,7 @@ export function Logo({
       if (!vigente()) return;
       const i = etapas.findIndex((e) => e.id === a.id);
       if (i < 0) return;
+      marca41(`${a.id}:${a.estado}`);
       etapas[i] = {
         id: a.id,
         estado: a.estado,
@@ -481,7 +484,8 @@ export function Logo({
       if (a.caja) caja = a.caja;
       setAuto((v) => (v ? { ...v, etapas: [...etapas] } : v));
     };
-    const terminar = (resultado: ResultadoAutomatico, finales: EtapaAutomatica[] = etapas) =>
+    const terminar = (resultado: ResultadoAutomatico, finales: EtapaAutomatica[] = etapas) => {
+      marca41("terminado");
       setAuto((v) =>
         v
           ? {
@@ -493,6 +497,7 @@ export function Logo({
             }
           : v,
       );
+    };
 
     /* EL ARTE LISTO, a la prenda. Lo mismo venga de la foto o de la
      * reconstrucción que el cliente aceptó («Usar este»); en ese caso la
@@ -516,12 +521,14 @@ export function Logo({
         lista: listaDelPedido,
       };
       const medida = medidaAlMaximo(entradaMedida);
+      marca41("vector:empieza");
       const vector = await arteVectorialPorOmision(
         l,
         fondo,
         desdeIA ? desdeIA.caja : caja,
         medida?.arte ?? null,
       );
+      marca41("vector:listo");
       if (!vigente()) return;
       if (png) {
         const proceso =
@@ -638,6 +645,7 @@ export function Logo({
     void (async () => {
       try {
         const recibido = await prepararElArte(src, posEstudio, onEtapa);
+        marca41("erp-e-hilos:listo");
         if (!vigente()) return;
         const l = recibido.logotipo;
         setLogotipo(l);
@@ -880,7 +888,10 @@ export function Logo({
             reconstruyendo={auto.reconstruyendo ?? false}
             avisoHD={hd.aviso}
             onSaltar={() => setAuto((v) => (v ? { ...v, alResultado: true } : v))}
-            onListo={() => setAuto((v) => (v ? { ...v, alResultado: true } : v))}
+            onListo={() => {
+              marca41("al-resultado");
+              setAuto((v) => (v ? { ...v, alResultado: true } : v));
+            }}
           />
         )}
       </div>
@@ -980,6 +991,7 @@ export function Logo({
   const [noSeLeyoArchivo, setNoSeLeyoArchivo] = useState<string | null>(null);
   async function desdeArchivo(f: File | undefined) {
     if (!f) return;
+    marca41("archivo");
     setNoSeLeyoArchivo(null);
     try {
       const { normalizarImagen } = await import("@/lib/entrada-de-imagen");

@@ -22,6 +22,8 @@ import type { OpcionesDelPipeline } from "@/lib/vector/pipeline-logotipo";
 
 export type MensajeAlPipeline =
   | { tipo: "preparar"; id: number; src: string; opciones: OpcionesDelPipeline }
+  /** Arranca el worker y carga detector y trazador SIN foto (al entrar a 4.1). */
+  | { tipo: "precalentar" }
   | {
       tipo: "rasterizado";
       idRaster: number;
@@ -182,6 +184,20 @@ function elWorker(): Worker {
   };
   worker = w;
   return w;
+}
+
+/** PRECALIENTA EL WORKER al abrir «De dónde sale» (Diego, 2026-10-21: «menos
+ *  de 3 segundos»): sin esto el worker, el detector ONNX y vtracer se
+ *  cargaban DESPUÉS de que llegaba la foto, dentro del reloj de 4.1.
+ *  Idempotente (un solo worker vivo) y nunca lanza. */
+export function precalentarWorker(): void {
+  try {
+    if (!pipelineEnWorkerDisponible()) return;
+    const m: MensajeAlPipeline = { tipo: "precalentar" };
+    elWorker().postMessage(m);
+  } catch {
+    /* sin worker, el pipeline cae al hilo principal como siempre */
+  }
 }
 
 export function prepararEnWorker(

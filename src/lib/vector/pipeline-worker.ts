@@ -57,6 +57,11 @@ self.onmessage = (e: MessageEvent<MensajeAlPipeline>) => {
     else p.falla(new Error(m.error));
     return;
   }
+  if (m.tipo === "precalentar") {
+    precargarDetector();
+    void ENTORNO_DEL_NAVEGADOR.prepararTrazador().catch(() => undefined);
+    return;
+  }
   const { id, src, opciones } = m;
   precargarDetector();
   void prepararLogotipoCon(
