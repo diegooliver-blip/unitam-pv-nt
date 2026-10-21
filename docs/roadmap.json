@@ -59,6 +59,13 @@
           "estado": "hecho",
           "fecha": "2026-10-06",
           "detalle": "× por bordado abre «Logotipos del cliente» / «Buscar en todos los digitalizados» y aplica a prendas y posiciones marcadas. Logo de otra sucursal: aviso y «Recodificar y usar» (Spu_SolLogGeneraRecodificacion, MismaTienda=0). Cargo PENDIENTE: el ERP no tiene artículo de recodificación. 2026-10-16: se cobra como LG012A/LG013A. 2026-10-18: dueña real del ERP (ver logotipos-por-sucursal)."
+        },
+        {
+          "estado": "hecho",
+          "fecha": "2026-10-21",
+          "id": "buscador-grande",
+          "titulo": "Buscador de logotipos con miniaturas grandes",
+          "detalle": "112×80 px, dos columnas a 1920, lista de hasta 56vh y barra cómoda."
         }
       ]
     },
@@ -136,6 +143,13 @@
           "estado": "hecho",
           "fecha": "2026-10-05",
           "commit": "aebb593"
+        },
+        {
+          "estado": "hecho",
+          "fecha": "2026-10-21",
+          "id": "posiciones-tres",
+          "titulo": "Principales primero, «Más posiciones» con las 3 más usadas y «Más sub posiciones»",
+          "detalle": "Sustituye el top-5 del 15-oct. Orden por uso real de 6 meses."
         }
       ]
     },
@@ -208,6 +222,34 @@
           "estado": "hecho",
           "fecha": "2026-10-21",
           "detalle": "Sólo las tallas con SKU propio en IV00108; 573 combinaciones escondidas en 274 prendas (p. ej. PLCSTPCJ6316C en XS). Siguen en el catálogo para el historial."
+        },
+        {
+          "estado": "hecho",
+          "fecha": "2026-10-21",
+          "id": "catalogo-sin-jalon",
+          "titulo": "El catálogo llega ya cargado, sin jalón",
+          "detalle": "Precarga en segundo plano desde el paso 1/2 (modelos, agotadas y miniaturas de las primeras 24); esqueleto con las mismas medidas; CLS 0.0018."
+        },
+        {
+          "estado": "hecho",
+          "fecha": "2026-10-21",
+          "id": "catalogo-vitrinas",
+          "titulo": "«Más vendidos» y clasificaciones en el catálogo",
+          "detalle": "«Todas» empieza por lo más vendido (6 meses del ERP, 328 modelos); vitrinas Más vendidos, Tallas 2X a 4X, Manga larga, Manga corta. Pendiente decidir: pantalones de tarjeta de 10 caracteres fuera del ranking."
+        },
+        {
+          "estado": "hecho",
+          "fecha": "2026-10-21",
+          "id": "hilo-adelante",
+          "titulo": "La barra de etapas regresa y adelanta",
+          "detalle": "Toda etapa alcanzada o con requisitos cumplidos; las demás apagadas con «Falta: …». Nunca da por hecha la firma."
+        },
+        {
+          "estado": "hecho",
+          "fecha": "2026-10-21",
+          "id": "firma-una-columna",
+          "titulo": "Firma minimalista con PDF del pedido resumido",
+          "detalle": "PDF → casilla → firma → continuar, sin scroll a 1920×1080. El PDF antes de firmar dice «Sin firmar · vista previa»."
         }
       ]
     },
@@ -346,6 +388,13 @@
           "estado": "hecho",
           "fecha": "2026-10-21",
           "detalle": "La imagen se salía del marco y tapaba «Corregir algo» (intermitente, según el tamaño del arte)."
+        },
+        {
+          "estado": "hecho",
+          "fecha": "2026-10-21",
+          "id": "uso-reciente-6m",
+          "titulo": "Ranking real de 6 meses: modelos y posiciones",
+          "detalle": "148 025 pedidos de 101 sucursales (sin PRUEBAS), pvpedmod y pvPedKitLog unidos a pvpedidos. npm run datos:uso-reciente."
         }
       ]
     }
@@ -482,6 +531,10 @@
     {
       "fecha": "2026-10-21T12:00:00-06:00",
       "texto": "Tallas sin precio en el ERP ya no se ofrecen; borrador sin artes repetidos ni capturas viejas; supervisor del bridge que sí relanza; v40 y ayudantes e2e al camino del estudio; logotipo de 4.1 dentro de su marco; limpieza de 85 copias de trabajo."
+    },
+    {
+      "fecha": "2026-10-21T18:00:00-06:00",
+      "texto": "Comentarios de Diego: catálogo precargado sin jalón, «Más vendidos» y vitrinas con ventas reales de 6 meses, posiciones principales + 3 más usadas + «Más sub posiciones», buscador de logotipos grande, barra de etapas hacia adelante, firma en una columna con PDF resumido."
     }
   ]
 }
