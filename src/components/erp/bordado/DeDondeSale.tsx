@@ -105,6 +105,8 @@ export function DeDondeSale({
    * Idempotente y nunca lanza. */
   useEffect(() => {
     precargarDetector();
+    /* Y EL WORKER DEL PIPELINE, que es donde de verdad corre (2026-10-21). */
+    void import("@/lib/vector/pipeline-en-worker").then((m) => m.precalentarWorker());
   }, []);
   const [q, setQ] = useState("");
   const [filas, setFilas] = useState<LogotipoDelIndice[]>([]);
