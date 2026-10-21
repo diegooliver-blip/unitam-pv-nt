@@ -35,15 +35,13 @@ test("un cambio de técnica sale como digitalización propia en el cierre", asyn
   /* Cambiar la técnica es otra digitalización (D2). La técnica está a la vista
    * en el panel de «Tamaño en la prenda» (reestructura del 2026-10-14). */
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
-  await page
-    .getByRole("button", { name: /^Impreso/ })
-    .first()
-    .click();
-
-  // Sub-pasos del estudio: del logotipo se pasa al tamaño con «Siguiente».
-
-  if (await page.getByTestId("siguiente-al-tamano").isVisible())
-    await page.getByTestId("siguiente-al-tamano").click();
+  /* Desde el 2026-10-20 la técnica va plegada (Diego): se despliega con un
+   * toque en su cabeza. */
+  const tecnicas = page.getByTestId("plegable-tecnica");
+  await tecnicas.locator("summary").click();
+  const impreso = tecnicas.getByRole("button", { name: "Impreso", exact: true });
+  await impreso.click();
+  await expect(impreso).toHaveAttribute("aria-pressed", "true");
 
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
   const seguir = page.getByRole("button", { name: /ver desglose y firmar/i });
