@@ -5,6 +5,7 @@ import { BloqueCliente } from "@/components/momentos/BloqueCliente";
 import { Paso1Cliente } from "@/components/flujo/Paso1Cliente";
 import { Paso2Prendas } from "@/components/flujo/Paso2Prendas";
 import { Paso3Bordado } from "@/components/flujo/Paso3Bordado";
+import { precargarCatalogo } from "@/lib/erp/precarga-catalogo";
 import { useNivelAtras } from "@/lib/atras";
 import { useNivelDelCarrito } from "@/components/flujo/navegacion";
 import { Escena } from "@/components/tela";
@@ -154,6 +155,9 @@ export function Armar({
   /* Se avisa en un efecto y no durante el render: cambiar el estado del padre
    * mientras se pinta el hijo es justo lo que React prohíbe. */
   useEffect(() => onBloque?.(bloque), [bloque, onBloque]);
+  /* El catálogo se carga en segundo plano desde que empieza el pedido, para
+   * que al llegar a Prendas ya esté completo (Diego, 2026-10-21). */
+  useEffect(() => precargarCatalogo(encabezado.lista), [encabezado.lista]);
 
   /* EL LIENZO AVANZA: cada bloque es una escena. Al pasar de cliente a
    * prendas a bordado la pregunta vieja se va a la izquierda; al volver, a la

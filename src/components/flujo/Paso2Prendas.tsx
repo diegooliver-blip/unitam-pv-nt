@@ -43,6 +43,7 @@ import {
 import { avisosDeTalla, estadoDeCapturaDeTalla, topar } from "@/lib/erp/estado-de-talla";
 import { estadoDeTalla, type EstadoDeTalla } from "@/lib/erp/contrato-bridge";
 import { catalogoVivo } from "@/lib/erp/catalogo-vivo";
+import { compararPrendas, vitrinasDisponibles, type Vitrina } from "@/lib/vitrinas-del-catalogo";
 import { nombresVivos } from "@/lib/erp/familias-del-erp";
 import {
   chipsDeRestriccion,
@@ -70,7 +71,13 @@ const LEYENDA_TALLA: Record<EstadoDeTalla, string> = {
   "sin-verificar": "",
 };
 
-const MEMORIA_VACIA = { q: "", clase: "Todas", genero: "Todos" as Genero | "Todos", pagina: 0 };
+const MEMORIA_VACIA = {
+  q: "",
+  clase: "Todas",
+  genero: "Todos" as Genero | "Todos",
+  vitrina: "todo" as Vitrina["id"],
+  pagina: 0,
+};
 let memoria = { ...MEMORIA_VACIA };
 
 export function Paso2Prendas({
@@ -94,6 +101,9 @@ export function Paso2Prendas({
    * «Incluir descontinuados» se quitó (Diego, 2026-10-09): el catálogo sólo
    * ofrece lo vigente. */
   const [genero, setGenero] = useState<Genero | "Todos">(mem.genero);
+  /* Las vitrinas (Diego, 2026-10-21; `vitrinas-del-catalogo.ts`): «Más
+   * vendidos» y otras clasificaciones que salen de un dato real. */
+  const [vitrina, setVitrina] = useState<Vitrina["id"]>(mem.vitrina);
   const { ref: carretesRef, centrar: centrarChip } = useCarretes();
   const [pagina, setPagina] = useState(mem.pagina);
   const [abierto, setAbierto] = useState<Prenda | null>(null);
@@ -118,15 +128,21 @@ export function Paso2Prendas({
     setAbierto(m);
   };
   useEffect(() => {
-    memoria = { q, clase, genero, pagina };
-  }, [q, clase, genero, pagina]);
+    memoria = { q, clase, genero, vitrina, pagina };
+  }, [q, clase, genero, vitrina, pagina]);
   const lista = listaValida(encabezado.lista);
   /* Atajos del ERP: "12*polo blanca" busca la polo blanca y deja 12 piezas
    * listas para la talla que se toque. */
   const consulta = leerConsulta(q);
   /* v41 · 7-E. Con `/erp/productos` vivo, los descontinuados del ERP salen
    * del catálogo y del buscador (`catalogo-vivo.ts`); sin ERP, PRENDAS tal cual. */
-  const productosErp = useProductosDelErp().r?.datos ?? null;
+  const productos = useProductosDelErp();
+  const productosErp = productos.r?.datos ?? null;
+  /* SIN JALÓN (Diego, 2026-10-21): el catálogo vivo se precarga desde el paso
+   * 1 (`precarga-catalogo.ts`) y casi siempre ya está aquí. Si todavía no,
+   * la rejilla espera en un solo esqueleto con las mismas medidas y se
+   * reemplaza de una vez; nunca se pintan las curadas para luego saltar. */
+  const esperandoCatalogo = productos.cargando;
   /* Sin foto no se ofrece por ahora (`seOfrece`, Diego 2026-10-13). */
   const catalogo = useMemo(
     () => catalogoVivo(PRENDAS, productosErp).filter(seOfrece),
@@ -138,6 +154,15 @@ export function Paso2Prendas({
     () => clasesConPrendas(catalogo, nombresVivos(productosErp)),
     [catalogo, productosErp],
   );
+  /* Una vitrina sin prendas no se pinta. */
+  const vitrinas = useMemo(
+    () =>
+      vitrinasDisponibles()
+        .map((v) => ({ ...v, n: catalogo.filter(v.pasa).length }))
+        .filter((v) => v.n > 0),
+    [catalogo],
+  );
+  const vitrinaViva = vitrinas.find((v) => v.id === vitrina) ?? null;
 
   const resultados = useMemo(() => {
     const t = consulta.texto.trim().toLowerCase();
@@ -145,6 +170,7 @@ export function Paso2Prendas({
       .filter((m) => {
         if (clase !== "Todas" && m.clase !== clase) return false;
         if (!pasaGenero(m, genero)) return false;
+        if (vitrinaViva && !vitrinaViva.pasa(m)) return false;
         /* Lo que la lista del pedido no cotiza no se ofrece. Pero la prenda que
          * la Lista de Precios OFICIAL no cotiza en NINGUNA lista sí se muestra:
          * tiene foto real y existe en el almacén, y esconderla haría creer que
@@ -165,13 +191,11 @@ export function Paso2Prendas({
             (/corta/i.test(m.manga) || /\bMC\b|M\/CORTA|MANGA CORTA/i.test(m.descripcion)))
         );
         /* Primero lo que se puede vender, y dentro de eso lo que tiene foto:
-         * en mostrador se compra viendo, pero no se ofrece lo que no se cobra. */
+         * en mostrador se compra viendo, pero no se ofrece lo que no se cobra.
+         * Con ranking real del ERP, lo más vendido primero (`compararPrendas`). */
       })
-      .sort(
-        (x, y) =>
-          (y.cotizable ? 1 : 0) - (x.cotizable ? 1 : 0) || (y.foto ? 1 : 0) - (x.foto ? 1 : 0),
-      );
-  }, [consulta.texto, clase, genero, lista, catalogo]);
+      .sort(compararPrendas());
+  }, [consulta.texto, clase, genero, vitrinaViva, lista, catalogo]);
 
   /* Al montar no: la página que se recuerda no se pisa con la primera. */
   const filtrosMontados = useRef(false);
@@ -181,7 +205,7 @@ export function Paso2Prendas({
       return;
     }
     setPagina(0);
-  }, [q, clase, genero, lista]);
+  }, [q, clase, genero, vitrina, lista]);
 
   /* Resultado unico se abre solo, como en el ERP: un toque menos, y en mostrador
    * los toques se cuentan. Solo con busqueda escrita, para no abrir una ficha
@@ -246,7 +270,7 @@ export function Paso2Prendas({
     medir();
     window.addEventListener("resize", medir);
     return () => window.removeEventListener("resize", medir);
-  }, [consulta.cantidad, abierto]);
+  }, [consulta.cantidad, abierto, esperandoCatalogo]);
   /* EL CATÁLOGO SE QUEDA DONDE ESTABA (Diego, 2026-10-16): al abrir una
    * ficha se guarda el scroll (de la ventana y de `.armazon__momento`, que es
    * quien desplaza el paso); al cerrarla se devuelve antes de pintar, y otra
@@ -386,7 +410,10 @@ export function Paso2Prendas({
           className="prendas-carretes mt-1"
           data-testid="prendas-carretes"
         >
-          {[{ clase: "Todas", nombre: "Todas", n: catalogo.length }, ...clases].map((c, i) => (
+          {[
+            { clase: "Todas", nombre: "Todas", n: catalogo.length },
+            ...(esperandoCatalogo ? [] : clases),
+          ].map((c, i) => (
             <button
               key={c.clase}
               type="button"
@@ -399,7 +426,7 @@ export function Paso2Prendas({
               className="tela-chip prendas-carrete"
             >
               {c.nombre}
-              <span className="chip-conteo">{c.n}</span>
+              <span className="chip-conteo">{esperandoCatalogo ? "…" : c.n}</span>
             </button>
           ))}
         </div>
@@ -419,13 +446,68 @@ export function Paso2Prendas({
               <span>{g}</span>
             </button>
           ))}
+          {vitrinas.length > 0 && !esperandoCatalogo && (
+            <>
+              <span aria-hidden className="mx-1 self-center text-[var(--tela-texto-2)]">
+                ·
+              </span>
+              {vitrinas.map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  aria-pressed={vitrina === v.id}
+                  onClick={() => setVitrina(vitrina === v.id ? "todo" : v.id)}
+                  className="prendas-genero"
+                  data-testid="vitrina"
+                  data-vitrina={v.id}
+                >
+                  <span>{v.nombre}</span>
+                </button>
+              ))}
+            </>
+          )}
         </div>
       </div>
 
       <div ref={rejillaRef} className="mt-2 min-w-0">
         {/* ESTADO VACÍO: Paso1 y Paso3 ya dicen "sin resultados" cuando la
          * búsqueda no encuentra nada; este catálogo se quedaba mudo. */}
-        {resultados.length === 0 ? (
+        {esperandoCatalogo ? (
+          <div className="prendas-carrusel" data-testid="catalogo-esqueleto" aria-busy="true">
+            <span aria-hidden className="prendas-flecha" />
+            <ul
+              aria-label="Cargando el catálogo"
+              className="grid prendas-rejilla"
+              style={
+                {
+                  "--cols": medida.cols,
+                  "--alto-tarjeta": `${medida.alto}px`,
+                } as React.CSSProperties
+              }
+            >
+              {Array.from({ length: porPagina }, (_, i) => (
+                <li key={i}>
+                  <span aria-hidden className="prendas-tarjeta">
+                    <span className="prendas-tarjeta__foto" />
+                    {/* Las mismas tres líneas que la tarjeta real (nombre de 2
+                     * renglones, familia, precio): la rejilla no cambia de
+                     * medida al llegar el catálogo. */}
+                    <span className="prendas-tarjeta__info">
+                      <span className="prendas-tarjeta__nombre">
+                        <span className="esqueleto__renglon" style={{ width: "80%" }} />
+                      </span>
+                      <span className="prendas-familia">{" "}</span>
+                      <span className="prendas-tarjeta__precio">
+                        <span className="esqueleto__renglon" style={{ width: "40%" }} />
+                      </span>
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <span aria-hidden className="prendas-flecha" />
+          </div>
+        ) : resultados.length === 0 ? (
           <div className="grid place-items-center" style={{ minHeight: medida.alto }}>
             <EstadoVacio
               icono={SearchX}
@@ -445,7 +527,7 @@ export function Paso2Prendas({
               <ChevronLeft className="size-6" />
             </button>
             <ul
-              key={`${paginaViva}-${clase}-${consulta.texto}`}
+              key={`${paginaViva}-${clase}-${vitrina}-${consulta.texto}`}
               data-direccion={direccion}
               className="grid prendas-rejilla"
               style={

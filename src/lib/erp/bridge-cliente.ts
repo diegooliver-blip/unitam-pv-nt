@@ -570,14 +570,44 @@ function consultar<T>(
   /* Un fallo no se queda en caché: la siguiente vez se reintenta. */
   void p.then((r) => {
     if ((!r || r.copiaLocal) && cache.get(llave)?.p === p) cache.delete(llave);
+    if (r) resueltos.set(llave, r);
   });
   return p;
+}
+
+/* LO YA RESUELTO, SIN ESPERAR (Diego, 2026-10-21: «al llegar no se vea ese
+ * jalón»). La caché guarda promesas, y una promesa resuelta igual se lee un
+ * cuadro después: el catálogo se pintaba con las 512 curadas y luego saltaba
+ * al catálogo vivo. Aquí queda la última respuesta de cada llave para que el
+ * hook la entregue YA en su primer render; la revalidación sigue igual. */
+const resueltos = new Map<string, DelErp<unknown> | null>();
+const yaResuelto = <T>(llave: string | null): { llave: string | null; r: DelErp<T> | null } =>
+  llave && resueltos.has(llave)
+    ? { llave, r: resueltos.get(llave) as DelErp<T> | null }
+    : { llave: null, r: null };
+
+/** PRECARGA DEL CATÁLOGO EN SEGUNDO PLANO (Diego, 2026-10-21). Se llama desde
+ *  que empieza el pedido (`Armar`): pide `/erp/productos` y, si se le dan, los
+ *  artículos de la primera página (para saber cuáles están agotados). Con la
+ *  misma caché que los hooks: al entrar al catálogo ya está resuelto. Sin
+ *  bridge no hace nada. */
+export function precargarProductos(): Promise<DelErp<ProductoDelErp[]> | null> {
+  if (!bridge.activo) return Promise.resolve(null);
+  return consultar("productos", () => bridge.productos(), EDAD_MAXIMA_VOLATIL_MS);
+}
+export function precargarArticulos(skus: readonly string[]): void {
+  if (!bridge.activo) return;
+  for (const s of skus.map((x) => x.trim().toUpperCase()).filter(Boolean))
+    void consultar(`articulo:${s}`, () => bridge.articulo(s), EDAD_MAXIMA_VOLATIL_MS);
 }
 /** Expuesto para las pruebas de la política de revalidación. */
 export const consultarConCache = consultar;
 
 /** Solo para pruebas: vacía la caché en memoria. */
-export const vaciarCacheDelBridge = () => cache.clear();
+export const vaciarCacheDelBridge = () => {
+  cache.clear();
+  resueltos.clear();
+};
 
 /* Época de revalidación: al subir, los hooks de llaves volátiles vuelven a
  * pedir si su copia pasó la edad máxima. */
@@ -616,10 +646,9 @@ function useConsulta<T>(
   f: () => Promise<DelErp<T> | null>,
   esperaMs = 0,
 ): { r: DelErp<T> | null; cargando: boolean } {
-  const [estado, setEstado] = useState<{ llave: string | null; r: DelErp<T> | null }>({
-    llave: null,
-    r: null,
-  });
+  const [estado, setEstado] = useState<{ llave: string | null; r: DelErp<T> | null }>(() =>
+    yaResuelto<T>(llave),
+  );
   const volatil = !!llave && esVolatil(llave);
   const epocaVista = useEpoca(volatil);
   useEffect(() => {
@@ -858,7 +887,17 @@ export function modeloAgotado(art: Pick<ArticuloDelErp, "tallas"> | null | undef
  *  completamente agotados. Sin ERP, el conjunto vacío. */
 export function useAgotadosDelErp(skus: readonly string[]): ReadonlySet<string> {
   const llave = skus.map((s) => s.trim().toUpperCase()).join(",");
-  const [agotados, setAgotados] = useState<ReadonlySet<string>>(() => new Set());
+  /* Si la precarga ya trajo los artículos, el primer render ya sabe cuáles
+   * están agotados: la tarjeta no cambia después de pintarse. */
+  const [agotados, setAgotados] = useState<ReadonlySet<string>>(() => {
+    if (!llave) return new Set();
+    const lista = llave.split(",");
+    return new Set(
+      lista.filter((s) =>
+        modeloAgotado((resueltos.get(`articulo:${s}`) as DelErp<ArticuloDelErp> | null)?.datos),
+      ),
+    );
+  });
   useEffect(() => {
     if (!llave || !bridge.activo) return;
     let vivo = true;
