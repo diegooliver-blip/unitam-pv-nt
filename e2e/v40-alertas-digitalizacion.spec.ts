@@ -50,8 +50,12 @@ test("cambiar la técnica de un logotipo avisa la digitalización y revertirla l
 
   /* Estudio en sub-pasos (af102ae): la técnica vive en el panel de «Tamaño en
    * la prenda», siempre a la vista desde la reestructura del 2026-10-14. */
-  const tecnicas = page.getByTestId("panel-del-tamano");
-  if (!(await tecnicas.isVisible())) await alTamanoEnLaPrenda(page, "Pecho izquierdo");
+  const panel = page.getByTestId("panel-del-tamano");
+  if (!(await panel.isVisible())) await alTamanoEnLaPrenda(page, "Pecho izquierdo");
+  /* Desde el 2026-10-20 la técnica va plegada (Diego): su cabeza dice la
+   * elegida y los chips se despliegan con un toque. */
+  const tecnicas = panel.getByTestId("plegable-tecnica");
+  await tecnicas.locator("summary").click();
   const original = (
     await tecnicas.locator('button[aria-pressed="true"]').last().innerText()
   ).trim();
