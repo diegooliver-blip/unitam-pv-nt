@@ -66,6 +66,13 @@
           "id": "buscador-grande",
           "titulo": "Buscador de logotipos con miniaturas grandes",
           "detalle": "112×80 px, dos columnas a 1920, lista de hasta 56vh y barra cómoda."
+        },
+        {
+          "estado": "hecho",
+          "fecha": "2026-10-21",
+          "id": "menos-de-3s",
+          "titulo": "4.1 entrega la imagen tratada en menos de 3 s",
+          "detalle": "1.2–1.7 s (antes 4.7–5.9): la imagen se pinta tras el ajuste del ERP; el vector se traza en segundo plano y quien lo necesita lo espera. Spec tiempo-4-1-menos-de-3s."
         }
       ]
     },
@@ -148,8 +155,15 @@
           "estado": "hecho",
           "fecha": "2026-10-21",
           "id": "posiciones-tres",
-          "titulo": "Principales primero, «Más posiciones» con las 3 más usadas y «Más sub posiciones»",
-          "detalle": "Sustituye el top-5 del 15-oct. Orden por uso real de 6 meses."
+          "titulo": "«Más posiciones» dentro de cada posición principal",
+          "detalle": "Cada principal con su encendido y su «Más posiciones»: 6 más usadas en Espalda, 3 en las demás (uso real de 6 meses), y ahí «Más sub posiciones» con todas las de esa principal."
+        },
+        {
+          "estado": "hecho",
+          "fecha": "2026-10-21",
+          "id": "subir-en-estudio",
+          "titulo": "«Subir nuevo bordado» desde el estudio",
+          "detalle": "Abre 4.1 en ventana y agrega el logotipo sin reemplazar a ninguno; queda tomado y sin posición."
         }
       ]
     },
@@ -250,6 +264,13 @@
           "id": "firma-una-columna",
           "titulo": "Firma minimalista con PDF del pedido resumido",
           "detalle": "PDF → casilla → firma → continuar, sin scroll a 1920×1080. El PDF antes de firmar dice «Sin firmar · vista previa»."
+        },
+        {
+          "estado": "hecho",
+          "fecha": "2026-10-21",
+          "id": "hilo-por-prenda",
+          "titulo": "Color de hilo del bordado por prenda en «Editar esta prenda»",
+          "detalle": "Hilo del catálogo real con nombre y clave; la imagen se recolorea; se guarda en el mapa de hilos de esa prenda. Pendiente decidir: el alta de un logotipo nuevo manda los hilos de la primera prenda."
         }
       ]
     },
@@ -535,6 +556,10 @@
     {
       "fecha": "2026-10-21T18:00:00-06:00",
       "texto": "Comentarios de Diego: catálogo precargado sin jalón, «Más vendidos» y vitrinas con ventas reales de 6 meses, posiciones principales + 3 más usadas + «Más sub posiciones», buscador de logotipos grande, barra de etapas hacia adelante, firma en una columna con PDF resumido."
+    },
+    {
+      "fecha": "2026-10-21T21:00:00-06:00",
+      "texto": "Segunda vuelta de Diego: «Más posiciones» dentro de cada principal (6 espalda, 3 resto) con «Más sub posiciones»; subir nuevo bordado en el estudio; 4.1 en 1.2–1.7 s; color de hilo por prenda en la hoja."
     }
   ]
 }

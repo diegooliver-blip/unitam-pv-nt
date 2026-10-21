@@ -197,7 +197,9 @@ test("talla sin medida en el ERP: el resultado dice por qué, no un «sin calcul
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
   await page.locator("img[src*='/prendas/']").first().click();
-  await (await abrirTalla(page, "XS")).fill("1");
+  /* Desde el 21-oct la XS del polo ya no se ofrece (sin precio por talla en
+   * IV00108); la CH sirve igual: el resultado ya no enseña recuadro de medida. */
+  await (await abrirTalla(page, "CH")).fill("1");
   await page.getByRole("button", { name: "Bordar", exact: true }).click();
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', FOTO);
   const resultado = page.getByTestId("resultado-del-logotipo");
