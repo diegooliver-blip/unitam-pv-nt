@@ -131,6 +131,10 @@ export const KitLogZ = z.strictObject({
   cve_linea: textoONull,
   cve_sublinea: textoONull,
   num_part: z.string().regex(/^\d{3}$/),
+  /** 1 = el logo existente es de otra sucursal y el SP v4 lo recodifica. */
+  recodificar: z.union([z.literal(0), z.literal(1)]),
+  /** Sucursal dueña del logo a recodificar; "" si no se recodifica. */
+  sucursal_logo: z.string().max(15),
 });
 
 export const NombrePvZ = z.strictObject({
@@ -148,6 +152,8 @@ export const NombrePvZ = z.strictObject({
 
 export const DigitPvZ = z.strictObject({
   cve_sucursal: texto,
+  /** La partida DIGITALIZACIO de pvpedmod que cobra esta digitalización. */
+  num_part: z.string().regex(/^\d{3}$/),
   ref_logo: textoONull,
   logo: textoONull,
 });
@@ -188,6 +194,9 @@ export const LogotipoSalidaZ = z.strictObject({
   ITEMNMBR: textoONull,
   autorizacion: z.strictObject({ Celular: z.string().regex(/^\d{1,15}$/), Correo: texto }),
   hilos: z.array(z.strictObject({ cve_color: z.string().max(5), num: z.string() })),
+  /** SP v4 → pvlogoobserv.observaciones ('--#-- ' + esto + ' CAPTURADO: PVIA').
+   *  La observación del alta más la «nota para el taller» de sus bordados. */
+  observacion: texto,
   /** 1 si el JPG del logotipo viaja con el envío: el SP pone FechaImagen sólo
    *  entonces (v3, como Spu_SolLogInsertaNvoLog:48-50). */
   tieneImagen: z.union([z.literal(0), z.literal(1)]),
@@ -215,6 +224,8 @@ export const PedidoEncZ = z.strictObject({
     .regex(/^\d{8}$/)
     .nullable(),
   cve_entrega: textoONull,
+  /** SP v4 → pvpedidos.paquete (`superFastDelPedido`, marca-super-fast.ts). */
+  super_fast: z.enum(["S", "N"]),
 });
 
 export const PartidaSalidaZ = z.strictObject({
@@ -251,6 +262,55 @@ export const PedlogoZ = z.strictObject({
   /** Clase de la prenda (IV00101.ITMCLSCD), p. ej. PT_CAMISA. */
   cve_gpo_gp: textoONull,
   num_part: NumPartZ,
+  /** SP v4: 1 = recodificar `logo` (de `sucursal_logo`) a la sucursal del pedido. */
+  recodificar: z.union([z.literal(0), z.literal(1)]),
+  sucursal_logo: z.string().max(15),
+});
+
+/* ── NODOS DEL SP v4 (docs/erp/pedido-pv-contrato-v4.md, 21-oct) ─────────
+ * Llaves internas = columnas de la tabla; `llaves-del-sp.ts` las pasa a
+ * camelCase. Largos = INFORMATION_SCHEMA de PRUEBAS (21-oct). */
+
+/** pvpedobserv. Siempre viaja: lleva las observaciones del pedido. */
+export const PedidoObservZ = z.strictObject({
+  observaciones: textoONull,
+  dir_entrega: textoONull,
+  codigo_postal: z.string().max(10).nullable(),
+  DDireccion1: z.string().max(140).nullable(),
+  DDireccion2: z.string().max(140).nullable(),
+  DNumExterior: z.string().max(20).nullable(),
+  DNumInterior: z.string().max(10).nullable(),
+  DCiudad: z.string().max(50).nullable(),
+  DColonia: z.string().max(160).nullable(),
+  DEstado: z.string().max(50).nullable(),
+  Telefono: z.string().max(20).nullable(),
+  Celular: z.string().max(20).nullable(),
+  AtencionA: z.string().max(100).nullable(),
+  Id_Paqueteria: z.number().int().min(0).max(255),
+  Sucursal: z.string().max(20),
+  RecogerEnSucursal: z.enum(["S", "N"]),
+  FletesCalculados: z.number().int(),
+});
+
+/** pvpednombre: un texto bordado (o «MANGA CORTA»). */
+export const PedidoNombreZ = z.strictObject({
+  num_part: z.string().max(4),
+  nombre: z.string().max(50),
+  depto: z.string().max(50),
+  cve_colorn: z.string().max(4),
+  cve_letran: z.string().max(4),
+  cve_colord: z.string().max(4),
+  cve_letrad: z.string().max(4),
+  texto3: z.string().max(50),
+  cve_colort3: z.string().max(4),
+  cve_letrat3: z.string().max(4),
+});
+
+/** pvpeddigit: liga la partida DIGITALIZACIO con su logotipo. */
+export const PedidoDigitZ = z.strictObject({
+  num_part: NumPartZ,
+  ref_logo: textoONull,
+  logo: textoONull,
 });
 
 export const JsonPedidoPvZ = z.strictObject({
@@ -259,5 +319,8 @@ export const JsonPedidoPvZ = z.strictObject({
   pedidoEnc: PedidoEncZ,
   PedidoPartidas: z.array(PartidaSalidaZ),
   Pedlogos: z.array(PedlogoZ),
+  PedidoObserv: PedidoObservZ,
+  PedidoNombres: z.array(PedidoNombreZ),
+  PedidoDigit: z.array(PedidoDigitZ),
 });
 export type JsonPedidoPv = z.infer<typeof JsonPedidoPvZ>;

@@ -85,6 +85,16 @@ function eleccionDe(b: BordadoSolicitado): Eleccion {
     texto: { ...TEXTO_INICIAL, ...b.texto },
     generado: b.generado,
     ...(b.nota ? { nota: b.nota } : {}),
+    /* La recodificación cobra su digitalización igual que en la tablet
+     * (recodificacion.ts `cargosDeRecodificacion`): sin ella el servidor
+     * calculaba menos y rechazaba lo firmado (MONTO_DISTINTO_AL_FIRMADO). */
+    ...(b.recodificar
+      ? {
+          recodificar: Object.fromEntries(
+            Object.entries(b.recodificar).filter(([, v]) => v !== undefined),
+          ) as NonNullable<Eleccion["recodificar"]>,
+        }
+      : {}),
   };
 }
 

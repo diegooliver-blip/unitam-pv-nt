@@ -1,13 +1,22 @@
 import { cargosDe } from "@/lib/calculo";
 import { redondear4 } from "@/lib/centavos";
 import { PRENDAS } from "@/lib/catalogo-oficial";
-import { idDireccionDelPedido } from "@/lib/erp/entrega-domicilio";
+import {
+  direccionDelErp,
+  fletesCalculados,
+  ID_PAQUETERIA_ENTREGA_LOCAL,
+  idDireccionDelPedido,
+  recogeEnSucursal,
+  SUCURSAL_DEL_ENVIO_LOCAL,
+} from "@/lib/erp/entrega-domicilio";
+import { superFastDelPedido } from "@/lib/erp/marca-super-fast";
 import { IVA_FIJO, SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
 import {
   CVE_ENTREGA_DE_PRUEBAS,
   motivoCveEntrega,
   plazosDeSucursal,
 } from "@/lib/erp/plazos-de-entrega";
+import { llaveDeLogo } from "@/lib/erp/pedido-nt/armar";
 import { partidasDelServidor } from "@/server/pedidos/calcular";
 import { seccionEncabezado } from "./encabezado";
 import { seccionLogotipos } from "./logotipos";
@@ -53,7 +62,32 @@ export type ExtrasPedidoPv = {
   motivoSinExistencias?: string;
   /** El plazo (cve_entrega) que eligió quien atiende; sin él, el de PRUEBAS. */
   cveEntrega?: string | null;
+  /** «Hoy» para calcular fechaent cuando no se capturó; sin él, la fecha en
+   *  que se levantó el pedido (`registro.levantadoEn`). */
+  hoy?: Date;
 };
+
+/** Hora de Tampico (UTC-6 todo el año desde 2022: México quitó el horario de verano). */
+const DESFASE_MX_MS = -6 * 3600 * 1000;
+
+/** EditorPedido.ObtenerFechaDiasHabiles (EditorPedido.cs:1387-1402), copia
+ *  exacta: cuenta desde HOY (i = 0) y salta sábado y domingo; con `dias` 2 un
+ *  miércoles da el jueves. Devuelve yyyymmdd. Puro. */
+export function fechaDiasHabiles(hoy: Date, dias: number): string {
+  const base = new Date(hoy.getTime() + DESFASE_MX_MS);
+  const y = base.getUTCFullYear();
+  const m = base.getUTCMonth();
+  const d = base.getUTCDate();
+  let fin = new Date(Date.UTC(y, m, d));
+  let cont = 0;
+  let i = 0;
+  while (cont < dias) {
+    fin = new Date(Date.UTC(y, m, d + i++));
+    const dow = fin.getUTCDay();
+    if (dow !== 0 && dow !== 6) cont++;
+  }
+  return fin.toISOString().slice(0, 10).replaceAll("-", "");
+}
 
 export type PedidoPvArmado = {
   json: JsonPedidoPv;
@@ -176,9 +210,6 @@ export function armarPedidoPv(
 
   /* ── A LA ESTRUCTURA DE SALIDA (Diego, 2026-10-09; tipos.ts) ─────────── */
   const sol = registro.solicitud;
-  const fecha = sol.entrega.fechaEntrega.trim();
-  const fechaent = /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? fecha.replaceAll("-", "") : null;
-  if (!fechaent) falta("pedidoEnc.fechaent", "Sin fecha de entrega capturada.", "captura");
   /* El NT no tiene plazo por omisión (plazos-de-entrega.ts). En PRUEBAS sale
    * con el que eligió quien atiende o, si no eligió, «01» (Diego, 2026-10-12);
    * un plazo que la sucursal no tiene vuelve a ser pendiente. */
@@ -187,16 +218,65 @@ export function armarPedidoPv(
   const plazoValido =
     cveEntrega != null && plazosDeSucursal(SUCURSAL_DEL_ENVIO).some((p) => p.clave === cveEntrega);
   if (!plazoValido) falta("pedidoEnc.cve_entrega", motivoCveEntrega(SUCURSAL_DEL_ENVIO));
+  /* fechaent: la capturada; si no, la que el NT pone sola al elegir el plazo,
+   * hoy + sus días HÁBILES (EditorPedido.cs:1387-1402, `fechaDiasHabiles`). */
+  const fecha = sol.entrega.fechaEntrega.trim();
+  const diasDelPlazo = plazoValido
+    ? plazosDeSucursal(SUCURSAL_DEL_ENVIO).find((p) => p.clave === cveEntrega)?.dias
+    : undefined;
+  const hoy = extras.hoy ?? new Date(registro.levantadoEn);
+  const fechaent = /^\d{4}-\d{2}-\d{2}$/.test(fecha)
+    ? fecha.replaceAll("-", "")
+    : diasDelPlazo != null && !Number.isNaN(hoy.getTime())
+      ? fechaDiasHabiles(hoy, diasDelPlazo)
+      : null;
+  if (!fechaent) falta("pedidoEnc.fechaent", "Sin fecha de entrega capturada.", "captura");
+
+  /* ── Notas para el taller (MenuDeTamano.tsx, `nota` del bordado) ───────
+   * La de un logotipo NUEVO va en su observación (pvlogoobserv); la de un
+   * logotipo existente o de un texto no tiene columna propia en el NT: va en
+   * las observaciones del pedido, con la posición para que el taller la ubique. */
+  const notasDeAlta = new Map<string, string[]>();
+  const notasDelPedido: string[] = [];
+  const llavesConAlta = new Set((entrada.altas ?? []).map((a) => a.llaveDeLogo ?? ""));
+  for (const p of sol.partidas)
+    for (const ren of p.renglones)
+      for (const b of ren.bordados) {
+        const nota = (b.nota ?? "").trim();
+        if (!nota) continue;
+        const llave = b.modo === "imagen" ? llaveDeLogo(b) : "";
+        if (llave && llavesConAlta.has(llave)) {
+          const l = notasDeAlta.get(llave) ?? [];
+          if (!l.includes(nota)) l.push(nota);
+          notasDeAlta.set(llave, l);
+        } else {
+          const quien = b.modo === "imagen" ? b.logo || b.logoNombre : "texto";
+          const linea = `Taller ${p.modelo} ${b.posicion} (${quien}): ${nota}`;
+          if (!notasDelPedido.includes(linea)) notasDelPedido.push(linea);
+        }
+      }
+  const observaciones =
+    [sol.observaciones.trim(), ...notasDelPedido].filter((x) => x !== "").join("\n") || null;
   const claseDe = (modelo: string) => PRENDAS.find((p) => p.sku === modelo)?.clase || null;
   const salida: JsonPedidoPv = {
     general: json.general,
     logotipos: json.pvcatlogotipos.map(
-      ({ pvlogoautorizacion, pvcatlogohil, tieneImagen, ...l }) => ({
-        ...l,
-        autorizacion: pvlogoautorizacion[0],
-        hilos: pvcatlogohil.map((h) => ({ cve_color: h.cve_color, num: String(h.num) })),
-        tieneImagen,
-      }),
+      ({ pvlogoautorizacion, pvcatlogohil, tieneImagen, ...l }, i) => {
+        const alta = entrada.altas?.[i];
+        const observacion = [
+          (alta?.observacion ?? "").trim(),
+          ...(notasDeAlta.get(alta?.llaveDeLogo ?? "") ?? []),
+        ]
+          .filter((x) => x !== "")
+          .join(" · ");
+        return {
+          ...l,
+          autorizacion: pvlogoautorizacion[0],
+          hilos: pvcatlogohil.map((h) => ({ cve_color: h.cve_color, num: String(h.num) })),
+          observacion,
+          tieneImagen,
+        };
+      },
     ),
     pedidoEnc: {
       mc: json.pvpedidos.mc,
@@ -212,6 +292,7 @@ export function armarPedidoPv(
       monto_apartado: json.pvpedidos.monto_apartado,
       fechaent,
       cve_entrega: plazoValido ? cveEntrega : null,
+      super_fast: superFastDelPedido(sol.partidas),
     },
     PedidoPartidas: json.pvpedmod.map((x) => {
       const total = x.preciou == null ? null : r2(x.cantidad * x.preciou);
@@ -246,6 +327,42 @@ export function armarPedidoPv(
       cve_logotipo: k.cve_logotipo,
       cve_gpo_gp: claseDe(k.clave),
       num_part: k.num_part,
+      recodificar: k.recodificar,
+      sucursal_logo: k.sucursal_logo,
+    })),
+    /* SP v4 · pvpedobserv. En tienda sólo las observaciones; a domicilio el
+     * domicilio ya validado (textos-entrega.ts) y dir_entrega con el formato de
+     * PedidoDireccion.ToString(). Paquetería siempre 3 (la tablet sólo ofrece
+     * Entrega Local, como pedido-nt/armar.ts). */
+    PedidoObserv: {
+      observaciones,
+      dir_entrega: sol.entrega.tipo === "DOMICILIO" ? direccionDelErp(sol.entrega) : null,
+      codigo_postal: json.pvpedobserv?.codigo_postal ?? null,
+      DDireccion1: json.pvpedobserv?.DDireccion1 ?? null,
+      DDireccion2: json.pvpedobserv?.DDireccion2 ?? null,
+      DNumExterior: json.pvpedobserv?.DNumExterior ?? null,
+      DNumInterior: json.pvpedobserv?.DNumInterior ?? null,
+      DCiudad: json.pvpedobserv?.DCiudad ?? null,
+      DColonia: json.pvpedobserv?.DColonia ?? null,
+      DEstado: json.pvpedobserv?.DEstado ?? null,
+      Telefono: json.pvpedobserv?.Telefono ?? null,
+      Celular: json.pvpedobserv?.Celular ?? null,
+      AtencionA: json.pvpedobserv?.AtencionA ?? null,
+      Id_Paqueteria: ID_PAQUETERIA_ENTREGA_LOCAL,
+      Sucursal: SUCURSAL_DEL_ENVIO_LOCAL,
+      RecogerEnSucursal: recogeEnSucursal(sol.entrega),
+      FletesCalculados: fletesCalculados(ID_PAQUETERIA_ENTREGA_LOCAL) ?? 0,
+    },
+    /* SP v4 · pvpednombre: num_part es el consecutivo del nombre (contrato §3). */
+    PedidoNombres: json.pvpednombre.map(({ cve_sucursal: _s, ...n }, i) => ({
+      num_part: String(i + 1).padStart(3, "0"),
+      ...n,
+    })),
+    /* SP v4 · pvpeddigit: la partida DIGITALIZACIO y su logotipo. */
+    PedidoDigit: json.pvpeddigit.map((d) => ({
+      num_part: d.num_part,
+      ref_logo: d.ref_logo,
+      logo: d.logo,
     })),
   };
   for (const [i, k] of salida.Pedlogos.entries())
@@ -255,29 +372,10 @@ export function armarPedidoPv(
         `el modelo ${k.clave} no tiene clase en el catálogo oficial`,
       );
 
-  /* Lo que la estructura nueva no lleva: sus pendientes ya no aplican y, si
-   * el pedido trae ese dato, se avisa (no bloquea) para que no se pierda en
-   * silencio. */
-  const FUERA = ["pvpedobserv", "pvpednombre", "pvpeddigit"];
-  const finales = pendientes.filter((p) => !FUERA.some((s) => p.campo.startsWith(s)));
-  const aviso = (campo: string, motivo: string) =>
-    finales.push({ campo, motivo, tipo: "sistemas" });
-  if (sol.entrega.tipo === "DOMICILIO")
-    aviso(
-      "pedidoEnc.id_direccion",
-      "Entrega a domicilio: la estructura de salida no lleva el domicilio (antes pvpedobserv)",
-    );
-  if (json.pvpednombre.length > 0)
-    aviso(
-      "PedidoPartidas.textos",
-      `${json.pvpednombre.length} texto(s) bordado(s) sin sección en la estructura de salida (antes pvpednombre)`,
-    );
-  if (json.pvpeddigit.length > 0)
-    aviso(
-      "PedidoPartidas.DIGITALIZACIO",
-      "La digitalización viaja como partida, pero su liga al logotipo no tiene sección en la estructura de salida (antes pvpeddigit)",
-    );
-  const finalesRenombrados = finales.map((p) => ({ ...p, campo: campoDeSalida(p.campo) }));
+  /* Desde el SP v4 (21-oct) domicilio, textos bordados y liga de la
+   * digitalización SÍ viajan (PedidoObserv, PedidoNombres, PedidoDigit): sus
+   * pendientes cuentan igual que los demás. */
+  const finalesRenombrados = pendientes.map((p) => ({ ...p, campo: campoDeSalida(p.campo) }));
 
   const z = JsonPedidoPvZ.safeParse(salida);
   if (!z.success)
@@ -303,7 +401,10 @@ export function campoDeSalida(campo: string): string {
     .replace(/\.?pvcatlogohil/, (m) => (m.startsWith(".") ? ".hilos" : "hilos"))
     .replace(/^pvpedidos/, "pedidoEnc")
     .replace(/^pvpedmod/, "PedidoPartidas")
-    .replace(/^pvPedKitLog/, "Pedlogos");
+    .replace(/^pvPedKitLog/, "Pedlogos")
+    .replace(/^pvpedobserv/, "PedidoObserv")
+    .replace(/^pvpednombre/, "PedidoNombres")
+    .replace(/^pvpeddigit/, "PedidoDigit");
 }
 
 /** Un pendiente en palabras de mostrador: «Campo — motivo». */

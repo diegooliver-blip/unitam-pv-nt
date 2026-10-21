@@ -9,6 +9,7 @@ import {
 import { precioDeLogotipoEnErp } from "@/lib/erp/precios-de-logotipo";
 import { SKUS_DIGIT } from "@/lib/erp/digitalizacion-xml";
 import { digitalizacionesDe } from "@/lib/digitalizacion";
+import { recodificacionesConPrecio } from "@/lib/calculo";
 import { partidasDelServidor } from "@/server/pedidos/calcular";
 import { PRENDAS } from "@/lib/catalogo-oficial";
 import { clavePosicion, POSICIONES, type PosicionDelCatalogo } from "@/lib/ajuste-logo";
@@ -72,9 +73,19 @@ export type RenglonKitLog = {
   cve_sublinea: string | null;
   /** La partida de la prenda que lleva el bordado. */
   num_part: string;
+  /** SP v4: 1 = `logo` es de otra sucursal y se recodifica (AvisoDeRecodificacion). */
+  recodificar: 0 | 1;
+  /** Sucursal dueña de `logo` cuando se recodifica; "" si no. */
+  sucursal_logo: string;
 };
 
-export type RenglonDigit = { cve_sucursal: string; ref_logo: string | null; logo: string | null };
+export type RenglonDigit = {
+  cve_sucursal: string;
+  /** La partida DIGITALIZACIO de pvpedmod que la cobra. */
+  num_part: string;
+  ref_logo: string | null;
+  logo: string | null;
+};
 
 export type DatosPartidas = {
   pvpedmod: RenglonPvpedmod[];
@@ -267,11 +278,33 @@ export function seccionPartidas(
   };
   /* Logo NUEVO de este JSON → `ref_logo` (la misma que pone `logotipos.ts` en
    * `pvcatlogotipos[].ref_logo`); existente → su clave del NT en `logo`. */
-  const ligaDe = (b: Parameters<typeof llaveDeLogo>[0]) => {
+  const ligaDe = (
+    b: Parameters<typeof llaveDeLogo>[0] & {
+      recodificar?:
+        | { deSucursal: string; cveLogo: string; claveExistente?: string | null | undefined }
+        | null
+        | undefined;
+    },
+  ) => {
     const llave = llaveDeLogo(b);
-    const clave = claves[llave] ?? (b.arteDelCliente ? null : b.logo || null);
+    /* Recodificación (recodificacion.ts): si la sucursal ya tiene su copia
+     * (`claveExistente`) se usa ésa y no se recodifica; si no, viaja el
+     * original con la marca y el SP v4 llama Spu_SolLogGeneraRecodificacion. */
+    const rec = !b.arteDelCliente && b.recodificar ? b.recodificar : null;
+    const existente = rec?.claveExistente?.trim() || null;
+    const clave =
+      claves[llave] ??
+      existente ??
+      (b.arteDelCliente ? null : rec?.cveLogo.trim() || b.logo || null);
     const ref = !clave && b.arteDelCliente ? refLogoDe(llave) : null;
-    return { llave, logo: clave, ref_logo: ref };
+    const recodificar: 0 | 1 = rec && !existente && !claves[llave] ? 1 : 0;
+    return {
+      llave,
+      logo: clave,
+      ref_logo: ref,
+      recodificar,
+      sucursal_logo: recodificar ? rec!.deSucursal.trim().toUpperCase() : "",
+    };
   };
 
   /* ── LA PARTIDA DEL NT (num_part) ─────────────────────────────────────
@@ -434,6 +467,8 @@ export function seccionPartidas(
         cve_linea: partes ? partes.linea : null,
         cve_sublinea: partes ? partes.sublinea : null,
         num_part,
+        recodificar: liga.recodificar,
+        sucursal_logo: liga.sucursal_logo,
         precios: new Set(precio == null ? [] : [precio]),
       });
     }
@@ -482,6 +517,7 @@ export function seccionPartidas(
         "pvpedmod.preciou",
         `la digitalización cobrada (${d.monto}) no es DIGITALIZACION en ${lista} (${iv})`,
       );
+    const numPartDigit = numPartDe(`DIGIT|${pvpedmod.length}`);
     pvpedmod.push({
       cve_sucursal: SUC,
       clave: PARTIDA_DIGIT.clave,
@@ -495,7 +531,7 @@ export function seccionPartidas(
       cant_tienda: 1,
       cant_almpt: 0,
       /* Cada digitalización es su propia partida. */
-      num_part: numPartDe(`DIGIT|${pvpedmod.length}`),
+      num_part: numPartDigit,
     });
     const liga = b ? ligaDe(b) : { logo: d.logo || null, ref_logo: null };
     if (!liga.logo && !liga.ref_logo)
@@ -503,7 +539,47 @@ export function seccionPartidas(
         "pvpeddigit.ref_logo",
         `la digitalización de «${d.logoNombre}» no se liga a un logotipo`,
       );
-    pvpeddigit.push({ cve_sucursal: SUC, ref_logo: liga.ref_logo, logo: liga.logo });
+    pvpeddigit.push({
+      cve_sucursal: SUC,
+      num_part: numPartDigit,
+      ref_logo: liga.ref_logo,
+      logo: liga.logo,
+    });
+  }
+
+  /* ── Recodificación de otra sucursal: se cobra como digitalización (Diego,
+   *    2026-10-16; `recodificacionesConPrecio`, calculo.ts), una vez por logo.
+   *    Viaja como otra partida DIGITALIZACIO y su pvpeddigit lleva el logo
+   *    ORIGINAL: el SP v4 lo cambia por la clave nueva (contrato v4 §4 y §6). */
+  for (const c of recodificacionesConPrecio(partidasDelServidor(sol.partidas), "MENUDEO")) {
+    const lista = "MENUDEO";
+    const iv = precioDigit(lista);
+    if (c.sku === "LG013A")
+      falta(
+        "pvpedmod.clave",
+        `la recodificación de ${c.cveLogo} es de un impreso (LG013A): su SKU DIGIT% del ERP no está decidido`,
+      );
+    if (iv == null || iv === 0)
+      falta("pvpedmod.preciou", `DIGITALIZACION no tiene precio en IV00108 para la lista ${lista}`);
+    else if (c.monto != null && Math.abs(iv - c.monto) > 0.005)
+      falta(
+        "pvpedmod.preciou",
+        `la recodificación cobrada de ${c.cveLogo} (${c.monto}) no es DIGITALIZACION en ${lista} (${iv})`,
+      );
+    const numPartRec = numPartDe(`DIGIT|${pvpedmod.length}`);
+    pvpedmod.push({
+      cve_sucursal: SUC,
+      clave: PARTIDA_DIGIT.clave,
+      talla: PARTIDA_DIGIT.talla,
+      cantidad: 1,
+      preciou: iv ?? null,
+      cve_lp: lista,
+      xsurtir: 1,
+      cant_tienda: 1,
+      cant_almpt: 0,
+      num_part: numPartRec,
+    });
+    pvpeddigit.push({ cve_sucursal: SUC, num_part: numPartRec, ref_logo: null, logo: c.cveLogo });
   }
 
   return {

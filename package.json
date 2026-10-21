@@ -31,6 +31,7 @@
     "datos:probar:telas-de-muestra": "tsx evals/datos/reglas-telas-de-muestra.ts",
     "datos:probar:hilos-del-alta": "tsx evals/datos/reglas-hilos-del-alta.ts",
     "datos:probar:pedido-nt": "tsx evals/datos/reglas-erp-pedido-nt.ts",
+    "datos:probar:pedido-pv": "tsx evals/datos/reglas-pedido-pv.ts",
     "datos:probar:contraformas": "tsx evals/datos/reglas-vector-contraformas.ts",
     "datos:probar:trazo-fiel": "tsx evals/datos/reglas-vector-trazo-fiel.ts",
     "datos:probar:entrenamiento-recorte": "tsx evals/datos/reglas-vector-entrenamiento-recorte.ts",

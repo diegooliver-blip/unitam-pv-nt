@@ -29,7 +29,8 @@ import { ErrorDeApi, type Peticion, type Ruta } from "./rutas";
 /* `SolicitudLogotiposweb.php` (dato de Diego, 2026-10-13): el servicio para la
  * plataforma. `SolicitudLogotipos.php` contesta 200 con «Warning: rename(): Cannot
  * rename a file across wrapper types … line 53» y no guarda el archivo. */
-export const URL_LOGOTIPOS_POR_OMISION = "http://172.16.0.17/ServiciosPHP/SolicitudLogotiposweb.php";
+export const URL_LOGOTIPOS_POR_OMISION =
+  "http://172.16.0.17/ServiciosPHP/SolicitudLogotiposweb.php";
 
 /** Un JPG de 350 px pesa 30-80 KB; 2 MB es margen de sobra sin abrir la puerta
  *  a cualquier cosa. El ERP no valida tamaño (02-almacenamiento-y-formato §1.6). */
@@ -55,6 +56,11 @@ export const EntradaImagen = z.strictObject({
     .max(15, "cve_logo es varchar(15)")
     .regex(CVE_LOGO, "cve_logo debe ser serie + número (p. ej. PB370)"),
   jpg: z.string().min(1, "falta el JPG").max(TOPE_CUERPO_BYTES, "el JPG pesa demasiado"),
+  /* Recodificación (AccionesLogotipos.cs:151-163): sucursal dueña y clave del
+   * original. Con `sucursal_logo` el NT NO manda archivo (:149) y el servicio
+   * copia la imagen del original; ver `formularioDeRecodificacion`. */
+  sucursal_logo: z.string().trim().max(15).optional(),
+  logo_original: z.string().trim().max(15).optional(),
 });
 export type EntradaImagen = z.output<typeof EntradaImagen>;
 
@@ -94,13 +100,30 @@ export function jpgDe(base64: string): Buffer {
 }
 
 /** Los campos de texto, en el orden del ERP. */
-export function camposDelErp(e: EntradaImagen) {
+export function camposDelErp(
+  e: Pick<EntradaImagen, "cve_sucursal" | "cve_logo" | "sucursal_logo" | "logo_original">,
+) {
   return {
     Sucursal: e.cve_sucursal,
-    sucursalLogo: "",
+    sucursalLogo: e.sucursal_logo?.toUpperCase() ?? "",
     NombreLogo: e.cve_logo,
-    logosOriginal: "",
+    logosOriginal: e.logo_original ?? "",
   } as const;
+}
+
+/** El formulario de una RECODIFICACIÓN: sin `fileToUpload` (el NT se lo salta
+ *  cuando `sucursalLogo` trae valor, AccionesLogotipos.cs:149) y con la sucursal
+ *  dueña y la clave original. `cve_logo` es la clave NUEVA que devuelve el SP v4
+ *  (tercer resultado: logo, sucursalLogo, cveLogo). Puro. */
+export function formularioDeRecodificacion(r: {
+  cve_sucursal: string;
+  cve_logo: string;
+  sucursal_logo: string;
+  logo_original: string;
+}): FormData {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(camposDelErp(r))) f.append(k, v);
+  return f;
 }
 
 /** El formulario exacto: `fileToUpload` primero, luego los cuatro textos. */

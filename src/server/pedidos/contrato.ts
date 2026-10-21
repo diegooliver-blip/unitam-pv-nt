@@ -82,6 +82,20 @@ export const EsquemaBordado = z.strictObject({
   /** Tap 4 de los seis intocables: el cliente ya vio este bordado. */
   generado: z.boolean(),
   nota: texto(500).optional(),
+  /** El logotipo es de otra sucursal y se aceptó recodificar
+   *  (AvisoDeRecodificacion.tsx, `Recodificar` de erp/recodificacion.ts).
+   *  Viaja al SP v4 como `pedidoLogos[].recodificar` + `sucursalLogo`. */
+  recodificar: z
+    .strictObject({
+      deSucursal: texto(15).min(1),
+      cveLogo: texto(15).min(1),
+      impreso: z.boolean().optional(),
+      autorizaAlInstante: z.boolean().nullable().optional(),
+      claveExistente: texto(15).nullable().optional(),
+      observacion: texto(500).optional(),
+    })
+    .nullable()
+    .optional(),
 });
 
 export const EsquemaRenglon = z.strictObject({

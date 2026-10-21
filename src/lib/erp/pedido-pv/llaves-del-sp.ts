@@ -33,6 +33,8 @@ const LOGOTIPO: Mapa = {
   tieneImagen: "tieneImagen",
   autorizacion: "autorizacion",
   hilos: "hilos",
+  /* SP v4 (docs/erp/pedido-pv-contrato-v4.md §5). */
+  observacion: "observacion",
 };
 const AUTORIZACION: Mapa = { Celular: "celular", Correo: "correo" };
 const HILO: Mapa = { cve_color: "cveColor", num: "num" };
@@ -48,6 +50,8 @@ const ENCABEZADO: Mapa = {
   monto_apartado: "montoApartado",
   fechaent: "fechaEnt",
   cve_entrega: "cveEntrega",
+  /* SP v4 §1 → pvpedidos.paquete. */
+  super_fast: "superFast",
 };
 const PARTIDA: Mapa = {
   clave: "clave",
@@ -76,7 +80,45 @@ const PEDLOGO: Mapa = {
   cve_logotipo: "cveLogotipo",
   cve_gpo_gp: "cveGpoGp",
   num_part: "num_part",
+  /* SP v4 §6: recodificación. */
+  recodificar: "recodificar",
+  sucursal_logo: "sucursalLogo",
 };
+/* SP v4 §2 → pvpedobserv (columna en camelCase: DDireccion1 → dDireccion1). */
+const OBSERV: Mapa = {
+  observaciones: "observaciones",
+  dir_entrega: "dirEntrega",
+  codigo_postal: "codigoPostal",
+  DDireccion1: "dDireccion1",
+  DDireccion2: "dDireccion2",
+  DNumExterior: "dNumExterior",
+  DNumInterior: "dNumInterior",
+  DCiudad: "dCiudad",
+  DColonia: "dColonia",
+  DEstado: "dEstado",
+  Telefono: "telefono",
+  Celular: "celular",
+  AtencionA: "atencionA",
+  Id_Paqueteria: "idPaqueteria",
+  Sucursal: "sucursal",
+  RecogerEnSucursal: "recogerEnSucursal",
+  FletesCalculados: "fletesCalculados",
+};
+/* SP v4 §3 → pvpednombre. */
+const NOMBRE: Mapa = {
+  num_part: "num_part",
+  nombre: "nombre",
+  depto: "depto",
+  cve_colorn: "cveColorn",
+  cve_letran: "cveLetran",
+  cve_colord: "cveColord",
+  cve_letrad: "cveLetrad",
+  texto3: "texto3",
+  cve_colort3: "cveColort3",
+  cve_letrat3: "cveLetrat3",
+};
+/* SP v4 §4 → pvpeddigit. */
+const DIGIT: Mapa = { num_part: "num_part", ref_logo: "refLogo", logo: "logo" };
 
 type Obj = Record<string, unknown>;
 const esObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -104,6 +146,14 @@ export function aLlavesDelSp(json: unknown): Obj {
     pedidoEnc: renombrar(j["pedidoEnc"], ENCABEZADO),
     pedidoPartidas: lista(j["PedidoPartidas"], (x) => renombrar(x, PARTIDA)),
     pedidoLogos: lista(j["Pedlogos"], (x) => renombrar(x, PEDLOGO)),
+    /* SP v4: opcionales; sin ellos el SP escribe lo de siempre. */
+    ...(esObj(j["PedidoObserv"]) ? { pedidoObserv: renombrar(j["PedidoObserv"], OBSERV) } : {}),
+    ...(Array.isArray(j["PedidoNombres"])
+      ? { pedidoNombres: lista(j["PedidoNombres"], (x) => renombrar(x, NOMBRE)) }
+      : {}),
+    ...(Array.isArray(j["PedidoDigit"])
+      ? { pedidoDigit: lista(j["PedidoDigit"], (x) => renombrar(x, DIGIT)) }
+      : {}),
   };
 }
 
@@ -132,5 +182,14 @@ export function deLlavesDelSp(json: unknown): Obj {
     pedidoEnc: renombrar(j["pedidoEnc"], invertir(ENCABEZADO)),
     PedidoPartidas: lista(j["pedidoPartidas"], (x) => renombrar(x, invertir(PARTIDA))),
     Pedlogos: lista(j["pedidoLogos"], (x) => renombrar(x, invertir(PEDLOGO))),
+    ...(esObj(j["pedidoObserv"])
+      ? { PedidoObserv: renombrar(j["pedidoObserv"], invertir(OBSERV)) }
+      : {}),
+    ...(Array.isArray(j["pedidoNombres"])
+      ? { PedidoNombres: lista(j["pedidoNombres"], (x) => renombrar(x, invertir(NOMBRE))) }
+      : {}),
+    ...(Array.isArray(j["pedidoDigit"])
+      ? { PedidoDigit: lista(j["pedidoDigit"], (x) => renombrar(x, invertir(DIGIT))) }
+      : {}),
   };
 }
