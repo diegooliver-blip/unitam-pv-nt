@@ -1,5 +1,15 @@
 
-CREATE PROCEDURE dbo.Usp_InsPedidoPv
+/* Usp_InsPedidoPv v4 (21-oct, orden de Diego). Contrato: docs/erp/pedido-pv-contrato-v4.md.
+   Sobre el vivo del 21-oct (respaldo: docs/erp/Usp_InsPedidoPv.respaldo-2026-10-21.sql) agrega,
+   todo opcional y compatible hacia atrás:
+     pedidoEnc.superFast -> pvpedidos.paquete (como spu_Pedidos_Ins_Upd :985; sólo marca)
+     pedidoObserv        -> pvpedobserv (spu_Pedidos_Ins_Upd :1081-1094)
+     pedidoNombres[]     -> pvpednombre (spu_Pedidos_Ins_Upd :1240-1261)
+     pedidoDigit[]       -> pvpeddigit  (spu_Pedidos_Ins_Upd :1485-1495)
+     logotipos[].observacion -> pvlogoobserv
+     pedidoLogos[].recodificar/sucursalLogo -> Spu_SolLogGeneraRecodificacion (MismaTienda 0)
+   Resultset 3 nuevo: logo, sucursalLogo, cveLogo de cada recodificación. */
+ALTER PROCEDURE [dbo].[Usp_InsPedidoPv]
     @json       NVARCHAR(MAX)
 AS
 BEGIN
@@ -54,8 +64,8 @@ BEGIN
         FROM OPENJSON(@json, '$.logotipos') lg;
 
 		--SELECT TOP 100 * FROM pvcatlogotipos ORDER BY DEX_ROW_ID DESC
-		--select * from UNITAM..pvcatlogotipos where cve_logo='PB363'
-		--select * from UNITAM..pvcatlogotipos where cve_logo='PB366'
+		--select * from UNITAM..pvcatlogotipos where cve_logo='PB417'
+		--select * from UNITAM..pvcatlogotipos where cve_logo='PB368'
         INSERT INTO dbo.pvcatlogotipos
             (cve_logo,descripcion,cve_cte,cve_sucursal,
              agente, qgenera, ancho, alto, tamano, cve_tamano, codigo_digit,
@@ -89,8 +99,8 @@ BEGIN
 			select @CveSucursal,m.cve_logotipo,'N',GETDATE(),'S' 
 			from @mapLogos m 
 
-		--select top 100 * from pvlogoautorizacion WHERE CVE_LOGO='PB363' order by DEX_ROW_ID desc
-		--select top 100 * from pvlogoautorizacion WHERE CVE_LOGO='PB366' order by DEX_ROW_ID desc
+		--select top 100 * from pvlogoautorizacion WHERE CVE_LOGO='PB368' order by DEX_ROW_ID desc
+		--select top 100 * from pvlogoautorizacion WHERE CVE_LOGO='PB417' order by DEX_ROW_ID desc
 
         INSERT INTO dbo.pvlogoautorizacion (Sucursal, cve_logo, Celular, Correo,Dex_Status)
         SELECT @CveSucursal, m.cve_logotipo, h.celular, h.correo, ls.DEX_ROW_ID 
@@ -103,16 +113,22 @@ BEGIN
             correo  VARCHAR(100)'$.correo'
         ) h;
 
-		--select top 100 * from pvlogoobserv WHERE cve_logotipo='PB363' --order by DEX_ROW_ID desc
-		--select top 100 * from pvlogoobserv WHERE cve_logotipo='PB366' --order by DEX_ROW_ID desc
+		--select top 100 * from pvlogoobserv WHERE cve_logotipo='PB417' --order by DEX_ROW_ID desc
+		--select top 100 * from pvlogoobserv WHERE cve_logotipo='PB368' --order by DEX_ROW_ID desc
 
 		INSERT INTO dbo.pvlogoobserv (cve_sucursal,cve_logotipo,observaciones)
 			select @CveSucursal,m.cve_logotipo,
-			'--#-- ' + ' CAPTURADO: PVIA '
-			from @mapLogos m 
+			'--#-- ' + ISNULL(NULLIF(LTRIM(RTRIM(o.observacion)),''),'') + ' CAPTURADO: PVIA '
+			from @mapLogos m
+			OUTER APPLY (
+				select top 1 l.observacion
+				from OPENJSON(@json, '$.logotipos')
+				WITH (refLogo VARCHAR(10) '$.refLogo', observacion NVARCHAR(MAX) '$.observacion') l
+				where l.refLogo = m.refLogo
+			) o
 
-		--select top 100 * from pvcatlogohil WHERE cve_logo='PB363' --order by DEX_ROW_ID desc
-		--select top 100 * from pvcatlogohil WHERE cve_logo='PB366' --order by DEX_ROW_ID desc
+		--select top 100 * from pvcatlogohil WHERE cve_logo='PB417' --order by DEX_ROW_ID desc
+		--select top 100 * from pvcatlogohil WHERE cve_logo='PB368' --order by DEX_ROW_ID desc
 
        
         INSERT INTO dbo.pvcatlogohil (cve_sucursal, cve_logo, cve_color, num)
@@ -135,6 +151,57 @@ BEGIN
             WHERE cve_sucursal = @CveSucursal
               AND tipo_docto   = 'L';
 
+        /* v4 — RECODIFICACIÓN de logos de otra sucursal, con el SP del NT.
+           Va después de apartar el folio L: Spu_SolLogInsertaNvoLog toma el siguiente. */
+        DECLARE @recod TABLE (
+            logo         VARCHAR(20) PRIMARY KEY,
+            sucursalLogo VARCHAR(15),
+            art          VARCHAR(17),
+            cveLogo      VARCHAR(15) NULL
+        );
+        INSERT INTO @recod (logo, sucursalLogo, art)
+        SELECT UPPER(LTRIM(RTRIM(r.logo))), MAX(UPPER(LTRIM(RTRIM(r.sucursalLogo)))), MAX(r.clave)
+        FROM OPENJSON(@json, '$.pedidoLogos')
+        WITH (
+            logo         VARCHAR(15) '$.logo',
+            sucursalLogo VARCHAR(15) '$.sucursalLogo',
+            recodificar  INT         '$.recodificar',
+            clave        VARCHAR(17) '$.clave'
+        ) r
+        WHERE r.recodificar = 1 AND NULLIF(LTRIM(RTRIM(r.logo)),'') IS NOT NULL
+        GROUP BY UPPER(LTRIM(RTRIM(r.logo)));
+
+        DECLARE @rLogo VARCHAR(20), @rSuc VARCHAR(15), @rArt VARCHAR(17), @rNuevo VARCHAR(15),
+                @rTela VARCHAR(16), @rImg INT, @rOpc INT, @rObs VARCHAR(8000), @rMsg NVARCHAR(400);
+        WHILE EXISTS (SELECT 1 FROM @recod WHERE cveLogo IS NULL)
+        BEGIN
+            SELECT TOP 1 @rLogo = logo, @rSuc = sucursalLogo, @rArt = art FROM @recod WHERE cveLogo IS NULL ORDER BY logo;
+            SELECT @rTela = NULL, @rImg = NULL, @rOpc = NULL;
+            SELECT TOP 1 @rTela = cve_tipotela,
+                   @rImg  = CASE WHEN FechaImagen IS NOT NULL THEN 1 ELSE 0 END,
+                   @rOpc  = ISNULL(OpcionTamano, 0)
+            FROM dbo.pvcatlogotipos WHERE cve_logo = @rLogo AND cve_sucursal = @rSuc;
+            IF @rImg IS NULL OR ISNULL(@rSuc,'') = ''
+            BEGIN
+                SET @rMsg = CONCAT('No se pudo recodificar ', @rLogo, ' de ', ISNULL(@rSuc,'(sin sucursalLogo)'), ': el logotipo no existe en esa sucursal.');
+                RAISERROR(@rMsg, 16, 1);
+            END;
+            SET @rObs = CONCAT('Recodificación de ', @rLogo, ' de sucursal ', @rSuc);
+            SET @rNuevo = @rLogo;
+            EXEC dbo.Spu_SolLogGeneraRecodificacion
+                @cve_logo = @rNuevo OUTPUT, @Sucursal = @CveSucursal, @qgenera = @Qgenera,
+                @MismaTienda = 0, @tieneImagen = @rImg, @cve_tipotela = @rTela, @art = @rArt,
+                @observacion = @rObs, @celular = 0, @correo = '', @opcionTamano = @rOpc,
+                @colorRibete = '', @idTipoVinil = 0, @xmlPosiciones = NULL, @xmlContorno = NULL;
+            SET @rNuevo = UPPER(LTRIM(RTRIM(REPLACE(ISNULL(@rNuevo,''), '*', ''))));
+            IF @rNuevo = '' OR @rNuevo = @rLogo
+            BEGIN
+                SET @rMsg = CONCAT('No se pudo recodificar ', @rLogo, ' de ', @rSuc, ': el NT no devolvió clave nueva.');
+                RAISERROR(@rMsg, 16, 1);
+            END;
+            UPDATE @recod SET cveLogo = @rNuevo WHERE logo = @rLogo;
+        END;
+
 
         --/* =============================================================
         --   2) PEDIDO y detalles
@@ -150,7 +217,7 @@ BEGIN
 
 		SELECT @FolioLargo= RIGHT(REPLICATE('0', 15) + CAST(@BaseFolio AS VARCHAR(15)), 15)
 		
-		--select top 100 * from dbo.pvpedidos where serie='N-' --and numero='10555' 
+		--select top 100 * from dbo.pvpedidos where serie='PB' and numero='10572' 
 		--order by folio desc
 
         
@@ -159,12 +226,12 @@ BEGIN
 			fechagen, qgenera, ord_compra ,contacto,plazo, subtotal,iva,total, descto,anio,numero,id_direccion,cve_lp,cve_iva,
 			dir_embarque,status_fact,dir_facturar,impreso,tipo_cambio,monto_apartado,
 			surtir_parcial,ivaincluido,origen,PrendasD,EnvioDirecto,Recuperar,ultstatus,ID,fechaent,cve_entrega,fechavigencia)
-        SELECT @CveSucursal,@BaseSerie,@FolioLargo,@CveCte,'N','A',@Agente,'MXP','N',JSON_VALUE(@json,'$.pedidoEnc.mc'),
+        SELECT @CveSucursal,@BaseSerie,@FolioLargo,@CveCte,'N','A',@Agente,'MXP',CASE WHEN UPPER(LTRIM(RTRIM(JSON_VALUE(@json,'$.pedidoEnc.superFast')))) = 'S' THEN 'S' ELSE 'N' END,JSON_VALUE(@json,'$.pedidoEnc.mc'),
             GETDATE(),@Qgenera,'','',JSON_VALUE(@json,'$.pedidoEnc.plazo'),JSON_VALUE(@json,'$.pedidoEnc.subtotal'),JSON_VALUE(@json,'$.pedidoEnc.iva'),
 			JSON_VALUE(@json,'$.pedidoEnc.total'),0,YEAR(GETDATE()),@BaseFolio,JSON_VALUE(@json,'$.pedidoEnc.idDireccion'),
 			JSON_VALUE(@json,'$.pedidoEnc.cveLp'),JSON_VALUE(@json,'$.pedidoEnc.cveIva'),
 			'TIENDA','N','PRINCIPAL','N',1.0,JSON_VALUE(@json,'$.pedidoEnc.montoApartado'),
-			'S','N','','N','N','N','B',SUBSTRING(CONVERT(varchar(36), NEWID()), 1, 8),
+			'S','N','','N','N','N','A',SUBSTRING(CONVERT(varchar(36), NEWID()), 1, 8),
 			JSON_VALUE(@json,'$.pedidoEnc.fechaEnt'),JSON_VALUE(@json,'$.pedidoEnc.cveEntrega'),DATEADD(DAY,30,GETDATE())
 		
 
@@ -235,7 +302,7 @@ BEGIN
     k.num_part,
     RIGHT(REPLICATE('0',3) +
     CAST(ROW_NUMBER() OVER (ORDER BY (SELECT NULL)) AS VARCHAR(3)),3)) AS partida,
-	COALESCE(m.cve_logotipo, k.logo),k.cvePosic,k.cveLp,K.cantidad,k.precioU,k.total,'',
+	COALESCE(m.cve_logotipo, rc.cveLogo, k.logo),k.cvePosic,k.cveLp,K.cantidad,k.precioU,k.total,'',
 			k.clave,k.cveLogotipo,k.cveLinea,k.cveSublinea,k.iva,cveGpoGp,'N',0
         FROM OPENJSON(@json, '$.pedidoLogos')
         WITH (
@@ -255,6 +322,7 @@ BEGIN
 			num_part VARCHAR(3) '$.num_part'
         ) k
         LEFT JOIN @mapLogos m ON m.refLogo = k.refLogo
+        LEFT JOIN @recod rc ON rc.logo = UPPER(LTRIM(RTRIM(k.logo)))
 		WHERE m.cve_logotipo IS NOT NULL
 		OR k.logo IS NOT NULL
 			
@@ -267,14 +335,97 @@ BEGIN
            ,[serie]
            ,[folio]
            ,[observaciones]
+           ,[dir_entrega],[codigo_postal],[DDireccion1],[DDireccion2],[DNumExterior],[DNumInterior]
+           ,[DCiudad],[DColonia],[DEstado],[Telefono],[Celular],[AtencionA]
            ,[Id_Paqueteria]
+           ,[Sucursal]
            ,[RecogerEnSucursal]
            ,[FletesCalculados]
            ,[PesoCalculado])
         SELECT
             @CveSucursal,@BaseSerie,@FolioLargo,
-			'Una vez facturado el apartado no se aceptará ningún tipo de modificación, devolución o cancelación.  Es obligatorio presentar este comprobante para la entrega del pedido.  Favor de firmar de conformidad este apartado.',
-            3,'S',0,0
+			ISNULL(NULLIF(LTRIM(RTRIM(o.observaciones)),''),
+			'Una vez facturado el apartado no se aceptará ningún tipo de modificación, devolución o cancelación.  Es obligatorio presentar este comprobante para la entrega del pedido.  Favor de firmar de conformidad este apartado.'),
+            o.dirEntrega, o.codigoPostal, o.dDireccion1, o.dDireccion2, o.dNumExterior, o.dNumInterior,
+            o.dCiudad, o.dColonia, o.dEstado, o.telefono, o.celular, o.atencionA,
+            ISNULL(o.idPaqueteria, 3), o.sucursal,
+            CASE WHEN UPPER(o.recogerEnSucursal) = 'N' THEN 'N' ELSE 'S' END,
+            ISNULL(o.fletesCalculados, 0), ISNULL(o.pesoCalculado, 0)
+        FROM (SELECT 1 AS uno) u
+        OUTER APPLY (
+            SELECT TOP 1 * FROM OPENJSON(@json, '$.pedidoObserv')
+            WITH (
+                observaciones     NVARCHAR(MAX) '$.observaciones',
+                dirEntrega        NVARCHAR(MAX) '$.dirEntrega',
+                codigoPostal      VARCHAR(10)   '$.codigoPostal',
+                dDireccion1       VARCHAR(140)  '$.dDireccion1',
+                dDireccion2       VARCHAR(140)  '$.dDireccion2',
+                dNumExterior      VARCHAR(20)   '$.dNumExterior',
+                dNumInterior      VARCHAR(10)   '$.dNumInterior',
+                dCiudad           VARCHAR(50)   '$.dCiudad',
+                dColonia          VARCHAR(160)  '$.dColonia',
+                dEstado           VARCHAR(50)   '$.dEstado',
+                telefono          VARCHAR(20)   '$.telefono',
+                celular           VARCHAR(20)   '$.celular',
+                atencionA         VARCHAR(100)  '$.atencionA',
+                idPaqueteria      TINYINT       '$.idPaqueteria',
+                sucursal          VARCHAR(20)   '$.sucursal',
+                recogerEnSucursal VARCHAR(2)    '$.recogerEnSucursal',
+                fletesCalculados  INT           '$.fletesCalculados',
+                pesoCalculado     NUMERIC(10,3) '$.pesoCalculado'
+            )
+        ) o;
+
+        /* v4 — nombres bordados (spu_Pedidos_Ins_Upd :1240-1261) */
+        INSERT INTO dbo.pvpednombre
+            (cve_sucursal, serie, folio, num_part, nombre,
+             depto, cve_colorn, cve_letran, cve_colord, cve_letrad, texto3, cve_colort3, cve_letrat3)
+        SELECT
+            @CveSucursal, @BaseSerie, @FolioLargo,
+            COALESCE(n.num_part, RIGHT('000' + CAST(CAST(n.[key] AS INT) + 1 AS VARCHAR(4)), 3)),
+            n.nombre,
+            CASE WHEN n.depto IS NOT NULL AND LTRIM(RTRIM(n.depto)) <> '' THEN n.depto ELSE '' END,
+            n.cveColorn, n.cveLetran,
+            CASE WHEN n.depto IS NOT NULL AND LTRIM(RTRIM(n.depto)) <> '' THEN n.cveColord ELSE '' END,
+            CASE WHEN n.depto IS NOT NULL AND LTRIM(RTRIM(n.depto)) <> '' THEN n.cveLetrad ELSE '' END,
+            CASE WHEN n.texto3 IS NOT NULL AND LTRIM(RTRIM(n.texto3)) <> '' THEN n.texto3 ELSE '' END,
+            CASE WHEN n.texto3 IS NOT NULL AND LTRIM(RTRIM(n.texto3)) <> '' THEN n.cveColort3 ELSE '' END,
+            CASE WHEN n.texto3 IS NOT NULL AND LTRIM(RTRIM(n.texto3)) <> '' THEN n.cveLetrat3 ELSE '' END
+        FROM (
+            SELECT a.[key], b.*
+            FROM OPENJSON(@json, '$.pedidoNombres') a
+            CROSS APPLY OPENJSON(a.value)
+            WITH (
+                num_part   VARCHAR(4)  '$.num_part',
+                nombre     VARCHAR(50) '$.nombre',
+                depto      VARCHAR(50) '$.depto',
+                cveColorn  VARCHAR(4)  '$.cveColorn',
+                cveLetran  VARCHAR(4)  '$.cveLetran',
+                cveColord  VARCHAR(4)  '$.cveColord',
+                cveLetrad  VARCHAR(4)  '$.cveLetrad',
+                texto3     VARCHAR(50) '$.texto3',
+                cveColort3 VARCHAR(4)  '$.cveColort3',
+                cveLetrat3 VARCHAR(4)  '$.cveLetrat3'
+            ) b
+        ) n
+        ORDER BY 4;
+
+        /* v4 — digitalización ligada al logo (spu_Pedidos_Ins_Upd :1485-1495) */
+        INSERT INTO dbo.pvpeddigit (cve_sucursal, serie, folio, logo)
+        SELECT @CveSucursal, @BaseSerie, @FolioLargo, x.logo
+        FROM (
+            SELECT UPPER(COALESCE(m.cve_logotipo, rc.cveLogo, NULLIF(LTRIM(RTRIM(d.logo)),''))) AS logo
+            FROM OPENJSON(@json, '$.pedidoDigit')
+            WITH (
+                num_part VARCHAR(3)  '$.num_part',
+                refLogo  VARCHAR(10) '$.refLogo',
+                logo     VARCHAR(20) '$.logo'
+            ) d
+            LEFT JOIN @mapLogos m ON m.refLogo = d.refLogo
+            LEFT JOIN @recod rc ON rc.logo = UPPER(LTRIM(RTRIM(d.logo)))
+        ) x
+        WHERE x.logo IS NOT NULL
+        GROUP BY x.logo;
 
 
 			UPDATE dbo.pvcatsucfolio SET consecutivo = @BaseFolio WHERE cve_sucursal = @CveSucursal and tipo_docto = 'P';
@@ -289,6 +440,9 @@ BEGIN
             (SELECT MAX(cve_logotipo) FROM @mapLogos) AS cve_logotipo_fin;
 
 			select refLogo,cve_logotipo from @mapLogos
+
+			-- v4: recodificaciones, original -> nuevo en la sucursal
+			select logo, sucursalLogo, cveLogo from @recod
 
 
         

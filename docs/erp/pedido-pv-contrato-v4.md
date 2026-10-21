@@ -1,0 +1,112 @@
+# Contrato `Usp_InsPedidoPv` v4 (21-oct)
+
+SP: `docs/erp/Usp_InsPedidoPv.v4.sql`. Respaldo del vivo anterior:
+`docs/erp/Usp_InsPedidoPv.respaldo-2026-10-21.sql`.
+
+**Compatible hacia atrás:** todo nodo/llave nuevo es opcional. Si no viene, el SP escribe
+exactamente lo que escribía el vivo del 21-oct (constantes de hoy entre paréntesis).
+Los nodos existentes (`general`, `logotipos`, `pedidoEnc`, `pedidoPartidas`, `pedidoLogos`)
+no cambian de nombre ni de tipo.
+
+**Regla de llaves** (la misma del vivo, ver `src/lib/erp/pedido-pv/llaves-del-sp.ts`):
+nombre de la columna destino en camelCase (`cve_logo`→`cveLogo`, `Id_Paqueteria`→`idPaqueteria`,
+`DDireccion1`→`dDireccion1`); `num_part` se queda igual.
+
+## 1. `pedidoEnc.superFast` → `pvpedidos.paquete`
+
+| Llave | Tipo | Columna | Si no viene |
+|---|---|---|---|
+| `pedidoEnc.superFast` | `'S'` \| `'N'` | `pvpedidos.paquete` | `'N'` |
+
+Igual que `spu_Pedidos_Ins_Upd` (`paquete = @pSuperFast`, :985). **Sólo marca**: no cambia
+precios (Diego). Cualquier valor distinto de `'S'` se guarda `'N'`.
+
+## 2. `pedidoObserv` (objeto) → `pvpedobserv`
+
+Columnas como `spu_Pedidos_Ins_Upd` :1081-1094.
+
+| Llave | Tipo | Columna | Si no viene |
+|---|---|---|---|
+| `observaciones` | string | `observaciones` (varchar max, NOT NULL) | leyenda fija del apartado de hoy |
+| `dirEntrega` | string | `dir_entrega` (varchar max) | NULL |
+| `codigoPostal` | string ≤10 | `codigo_postal` | NULL |
+| `dDireccion1` | string ≤140 (calle) | `DDireccion1` | NULL |
+| `dDireccion2` | string ≤140 (entre calles) | `DDireccion2` | NULL |
+| `dNumExterior` | string ≤20 | `DNumExterior` | NULL |
+| `dNumInterior` | string ≤10 | `DNumInterior` | NULL |
+| `dCiudad` | string ≤50 | `DCiudad` | NULL |
+| `dColonia` | string ≤160 | `DColonia` | NULL |
+| `dEstado` | string ≤50 | `DEstado` | NULL |
+| `telefono` | string ≤20 | `Telefono` | NULL |
+| `celular` | string ≤20 | `Celular` | NULL |
+| `atencionA` | string ≤100 | `AtencionA` | NULL |
+| `idPaqueteria` | int 0-255 | `Id_Paqueteria` | `3` (recoge en tienda) |
+| `sucursal` | string ≤20 (sucursal que envía) | `Sucursal` | NULL |
+| `recogerEnSucursal` | `'S'` \| `'N'` | `RecogerEnSucursal` | `'S'` |
+| `fletesCalculados` | int | `FletesCalculados` | `0` |
+| `pesoCalculado` | number | `PesoCalculado` | `0` |
+
+Si `observaciones` viene vacía o null se usa la leyenda fija (la columna es NOT NULL y el NT la imprime).
+
+## 3. `pedidoNombres` (arreglo) → `pvpednombre`
+
+Como `spu_Pedidos_Ins_Upd` :1240-1261 (depto/texto3 vacíos limpian su color y letra).
+
+| Llave | Tipo | Columna |
+|---|---|---|
+| `num_part` | string ≤4 (consecutivo del nombre, `"001"`) | `num_part` |
+| `nombre` | string ≤50 | `nombre` |
+| `depto` | string ≤50 | `depto` (`''` si vacío) |
+| `cveColorn` | string ≤4 | `cve_colorn` |
+| `cveLetran` | string ≤4 | `cve_letran` |
+| `cveColord` | string ≤4 | `cve_colord` (`''` si no hay depto) |
+| `cveLetrad` | string ≤4 | `cve_letrad` (`''` si no hay depto) |
+| `texto3` | string ≤50 | `texto3` (`''` si vacío) |
+| `cveColort3` | string ≤4 | `cve_colort3` (`''` si no hay texto3) |
+| `cveLetrat3` | string ≤4 | `cve_letrat3` (`''` si no hay texto3) |
+
+Si `num_part` no viene, se numera `001, 002…` en el orden del arreglo. Sin nodo → 0 filas (hoy).
+
+## 4. `pedidoDigit` (arreglo) → `pvpeddigit`
+
+Como `spu_Pedidos_Ins_Upd` :1485-1495: una fila por logo distinto, `logo` en mayúsculas.
+La tabla **no tiene** `num_part`: la liga con la partida DIGITALIZACIO es por pedido + logo.
+
+| Llave | Tipo | Columna |
+|---|---|---|
+| `num_part` | string ≤3 (partida DIGITALIZACIO en `pedidoPartidas`) | — (informativa, no se guarda) |
+| `refLogo` | string ≤10 (logo nuevo de `logotipos[]`) | `logo` = cve_logo recién creado |
+| `logo` | string ≤20 (logo existente) | `logo` (si no viene `refLogo`) |
+
+Si `refLogo` no resuelve a un logo del mismo JSON y no hay `logo`, la fila se omite.
+Si el `logo` existente se recodificó (§6) se guarda la clave nueva.
+
+## 5. `logotipos[].observacion` → `pvlogoobserv.observaciones`
+
+| Llave | Tipo | Columna | Si no viene |
+|---|---|---|---|
+| `logotipos[].observacion` | string | `pvlogoobserv.observaciones` | `'--#--  CAPTURADO: PVIA '` (hoy) |
+
+Con texto: `'--#-- ' + observacion + ' CAPTURADO: PVIA '` (se conserva el prefijo/sufijo de hoy).
+
+## 6. Recodificación: `pedidoLogos[].recodificar` + `sucursalLogo`
+
+| Llave | Tipo | Uso |
+|---|---|---|
+| `pedidoLogos[].recodificar` | int `1` \| `0` | 1 = el `logo` existente es de otra sucursal y se recodifica a PRUEBAS |
+| `pedidoLogos[].sucursalLogo` | string ≤15 | sucursal dueña del `logo` (ej. `REYNOSA`) |
+
+Dentro de la transacción, **una vez por logo distinto** con `recodificar = 1`, el SP ejecuta
+`Spu_SolLogGeneraRecodificacion` (MismaTienda = 0, Sucursal = PRUEBAS, qgenera = `general.qGenera`,
+tieneImagen = 1 si el original tiene `FechaImagen`, cve_tipotela del original, art = `clave` de la
+primera partida de ese logo, observación `Recodificación de <logo> de sucursal <sucursalLogo>`).
+La clave nueva (sin el `*` que agrega el NT) sustituye al `logo` en **todas** las filas de
+`pvPedKitLog` (y `pvpeddigit`) de ese logo. Si la clave sale vacía (logo en `LogosNoRecod`,
+logo inexistente en `sucursalLogo`) → ROLLBACK y error
+`No se pudo recodificar <logo> de <sucursalLogo>`.
+
+## Resultado (recordsets)
+
+1. `seriePedido`, `foliopedido`, `cve_logotipo_ini`, `cve_logotipo_fin` (igual que hoy).
+2. `refLogo`, `cve_logotipo` (igual que hoy).
+3. **Nuevo**: `logo` (original), `sucursalLogo`, `cveLogo` (nuevo en PRUEBAS). 0 filas si no hubo recodificación.
