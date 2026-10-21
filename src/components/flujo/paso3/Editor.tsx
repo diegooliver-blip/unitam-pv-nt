@@ -12,6 +12,7 @@ import {
   Ruler,
   TriangleAlert,
   Type,
+  Upload,
   X,
   Zap,
 } from "lucide-react";
@@ -677,6 +678,13 @@ export function Editor({
    * `menuCtx`: el mini menú del clic derecho sobre un bordado de la prenda. */
   const [ventanaLogo, setVentanaLogo] = useState<string | null>(null);
   const [ventanaMover, setVentanaMover] = useState<string | null>(null);
+  /** «Subir nuevo bordado» (2026-10-21): el cajón nuevo y de dónde se vino. */
+  const [nuevoBordado, setNuevoBordado] = useState<{
+    clave: string;
+    enfocada: string;
+    seccion: "donde" | "que";
+    aMano: number | null;
+  } | null>(null);
   const [menuCtx, setMenuCtx] = useState<{ clave: string; x: number; y: number } | null>(null);
   /* 5b · LAS POSICIONES LIBRES DE ESTA VISTA, como puntos discretos sobre la
    * prenda en «Tamaño en la prenda» (Diego, 2026-10-14). Sólo las del ERP de
@@ -1245,12 +1253,49 @@ export function Editor({
     setAlTamano((m) => ({ ...m, [hacia]: true }));
     setVistaAMano(null);
   };
+  /* «SUBIR NUEVO BORDADO» DESDE EL ESTUDIO (Diego, 2026-10-21). El mismo camino
+   * que «Agregar otro logotipo» (cajón libre del ERP, `sinPosicion`), pero con
+   * el 4.1 en la ventana de «Reemplazar archivo». Se agrega: no reemplaza a
+   * ninguno. `nuevoBordado` recuerda de dónde se vino para que cerrar sin subir
+   * nada regrese tal cual; un logotipo ya subido nunca se quita al cerrar.
+   * (El estado vive junto a `ventanaLogo`, antes de los retornos tempranos.) */
+  const subirNuevoBordado = () => {
+    const libre = mapa.flatMap((x) => clavesDe(x)).find((c) => !renglon.elecciones[c]);
+    if (!libre || logotipos.length >= 3) return;
+    setPorReemplazar(null);
+    setSelector(null);
+    setMenuCtx(null);
+    setNuevoBordado({ clave: libre, enfocada, seccion, aMano });
+    agregarOtroLogotipo();
+    setVentanaLogo(libre);
+  };
   /** Cierra la ventana del archivo y regresa a los ajustes de esa posición. */
   const cerrarVentanaLogo = () => {
     const c = ventanaLogo;
     setVentanaLogo(null);
     setReteniendo(false);
     setLogoConBotonPropio(false);
+    const nuevo = nuevoBordado && nuevoBordado.clave === c ? nuevoBordado : null;
+    setNuevoBordado(null);
+    if (nuevo && c) {
+      const e = renglon.elecciones[c];
+      if (!e || !conContenido(e)) {
+        /* Se cerró sin subir nada: el cajón vacío se va y todo queda como estaba. */
+        if (e) quitarPosicion(partida.id, renglon.sku, c);
+        setEnfocada(nuevo.enfocada);
+        setSeccion(nuevo.seccion);
+        setAMano(nuevo.aMano);
+        return;
+      }
+      /* El logotipo nuevo se suma a los del pedido, queda TOMADO en la tira y
+       * espera su posición en «Dónde va» (4.2). */
+      setAlTamano((m) => ({ ...m, [c]: true }));
+      setAMano(null);
+      setSeccion("donde");
+      if (e.modo === "imagen" && e.logo)
+        setLogoSel(e.arteDelCliente ? `arte:${e.logoNombre}` : e.logo);
+      return;
+    }
     if (c) abrirTamanoEn(c);
   };
   /** El 4.1 terminó (resultado → hilos → «Siguiente»): dentro de la ventana,
@@ -2828,6 +2873,31 @@ export function Editor({
             onSoltarEn={soltarLogotipoEn}
           />
         )}
+        {/* «SUBIR NUEVO BORDADO» (Diego, 2026-10-21): junto a la tira, abre el 4.1
+         * en su ventana y el logotipo nuevo se suma a los del pedido. */}
+        {enEstudio && !ventanaLogo && (
+          <div className="mt-2 flex justify-center">
+            {logotipos.length < 3 &&
+            mapa.flatMap((x) => clavesDe(x)).some((c) => !renglon.elecciones[c]) ? (
+              <button
+                type="button"
+                data-testid="subir-nuevo-bordado"
+                data-variante="suave"
+                className="tela-boton-hilo"
+                onClick={subirNuevoBordado}
+              >
+                <Upload className="size-4" aria-hidden />
+                Subir nuevo bordado
+              </button>
+            ) : (
+              logotipos.length >= 3 && (
+                <p className="text-[12px] text-muted-foreground" data-testid="tope-nuevo-bordado">
+                  Ya van 3 logotipos en esta prenda: es el máximo.
+                </p>
+              )
+            )}
+          </div>
+        )}
         {/* LAS CUATRO VISTAS. La que corresponde a la posición viene marcada;
          * tocar otra la enseña sin mover el bordado de sitio. */}
         {foto && foto.vistas.length > 1 && (
@@ -3025,10 +3095,16 @@ export function Editor({
        * lo presenta como ventana (`[data-ventana]`, estudio-de-bordado.css). */}
       {ventanaLogo && (
         <div className="estudio-ventana-logo__barra" data-testid="ventana-reemplazar-archivo">
-          <span>
-            Reemplazar archivo ·{" "}
-            {marcadas.find((x) => x.clave === ventanaLogo)?.nombre ?? ventanaLogo}
-          </span>
+          {nuevoBordado?.clave === ventanaLogo ? (
+            <span data-testid="ventana-subir-nuevo-bordado">
+              Subir nuevo bordado · se agrega a los logotipos del pedido
+            </span>
+          ) : (
+            <span>
+              Reemplazar archivo ·{" "}
+              {marcadas.find((x) => x.clave === ventanaLogo)?.nombre ?? ventanaLogo}
+            </span>
+          )}
           <button
             type="button"
             className="tela-boton-hilo"
