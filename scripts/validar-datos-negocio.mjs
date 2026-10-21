@@ -143,6 +143,44 @@ for (const archivo of archivos) {
   }
 }
 
+// Uso reciente (derivados/uso-reciente-6m.json, 2026-10-21): más vendidos y
+// usos por posición exacta en 6 meses, leídos de pvpedmod / pvPedKitLog. Si está
+// pendiente no trae valores; si no, trae fuente, ventana con fechas, ranking en
+// orden y sólo claves de posición que existen en matriz-posiciones.json.
+{
+  const dir = join(process.cwd(), "datos-reales", "derivados");
+  const c = JSON.parse(readFileSync(join(dir, "uso-reciente-6m.json"), "utf8"));
+  const f = (m) => fallas.push(`derivados/uso-reciente-6m.json: ${m}`);
+  const m = c._meta ?? {};
+  const modelos = c.modelosMasVendidos ?? [];
+  const usos = Object.entries(c.usosDePosicion ?? {});
+  const fecha = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x ?? "");
+  if (m.pendiente === true) {
+    if (modelos.length || usos.length) f("pendiente pero trae valores");
+    if (!m.motivo) f("pendiente sin motivo");
+  } else if (m.pendiente === false) {
+    if (!/^REAL:/.test(m.fuente ?? "")) f("sin fuente REAL");
+    if (!fecha(m.desde) || !fecha(m.hasta) || !fecha(m.generado)) f("ventana sin fechas");
+    if (modelos.length === 0 || usos.length === 0) f("no pendiente pero vacío");
+    const vistos = new Set();
+    let antes = Infinity;
+    for (const x of modelos) {
+      if (typeof x.modelo !== "string" || x.modelo.length !== 13 || !(Number.isInteger(x.piezas) && x.piezas > 0))
+        f(`modelo mal formado: ${JSON.stringify(x)}`);
+      if (vistos.has(x.modelo)) f(`modelo repetido: ${x.modelo}`);
+      if (x.piezas > antes) f(`ranking fuera de orden en ${x.modelo}`);
+      vistos.add(x.modelo);
+      antes = x.piezas;
+    }
+    const matriz = JSON.parse(readFileSync(join(dir, "matriz-posiciones.json"), "utf8"));
+    const claves = new Set(matriz.posiciones.map((p) => `${p.linea}${p.sublinea}${p.clave}`));
+    for (const [k, n] of usos) {
+      if (!claves.has(k)) f(`clave de posición que no está en la matriz: ${k}`);
+      if (!(Number.isInteger(n) && n > 0)) f(`usos mal formados en ${k}: ${n}`);
+    }
+  } else f("_meta.pendiente no es booleano");
+}
+
 // Catálogos del ERP que el SP exigía y estaban PENDIENTES (base viva, 2026-10-06):
 // telas de muestra, posiciones por tipo de prenda, plazos de entrega, peso por
 // SKU, precios de logotipo y digitalización. Cada uno trae fuente, fecha y un

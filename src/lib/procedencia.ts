@@ -594,6 +594,18 @@ export const CENSO: readonly DatoDeNegocio[] = [
     fuente: "spu_Pedidos_Ins_Upd:468-495 + PedidosCRUDRepository.cs:425-433 + IV00108 · 2026-10-06",
     bloquea: "",
   },
+  {
+    dato: "Uso reciente 6 meses: 328 modelos más vendidos y usos de 1 997 posiciones exactas",
+    donde: "datos-reales/derivados/uso-reciente-6m.json → src/lib/erp/uso-reciente.ts",
+    estado: "REAL",
+    fuente:
+      "Base viva UNITAM 2026-10-21, ventana 2026-04-21..2026-10-21 sin PRUEBAS: " +
+      "SUM(pvpedmod.cantidad) por pvpedmod.clave y COUNT(*) de pvPedKitLog por " +
+      "cve_linea+cve_sublinea+cve_posic, unidos a pvpedidos.fechagen por sucursal+serie+folio",
+    bloquea:
+      "Sólo modelos que son SKU de 13 del catálogo (448 claves del ERP con 918 281 piezas quedan fuera, " +
+      "entre ellas pantalones PAIS* agrupados en 10 y DIGITALIZACIO); 24 claves de posición con 49 usos no están en la matriz",
+  },
 
   // ── v34 · recipientes abiertos el 2026-09-23 ────────────────────────────
   {
