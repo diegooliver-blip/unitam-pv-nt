@@ -940,3 +940,27 @@
     font-size: 1.75rem;
   }
 }
+
+/* Firma · COMPACTA (Diego, 21-oct: «más minimalista y acomodado»). A
+ * 1920×1080 se ve completa sin scroll: PDF, casilla, el lienzo entero y
+ * «Continuar». La pregunta baja de tamaño y el cuerpo se aprieta; el texto
+ * legal y los taps no cambian. */
+.cierre-tela__paso:has(.cierre-tela__firma) {
+  gap: 8px;
+}
+.cierre-tela__paso:has(.cierre-tela__firma) .tela-pregunta__texto {
+  font-size: 1.625rem;
+  line-height: 1.15;
+}
+.cierre-tela__paso:has(.cierre-tela__firma) .cierre-tela__cuerpo {
+  gap: 6px;
+}
+/* Sin alto fijo ni scroll propio: la firma entera cabe en 1920×1080; en el
+ * iPad (1080×810) la página puede recorrerse. */
+.cierre-tela__paso:has(.cierre-tela__firma) {
+  height: auto;
+  min-height: 0;
+}
+.cierre-tela__paso:has(.cierre-tela__firma) .cierre-tela__lista {
+  overflow: visible;
+}

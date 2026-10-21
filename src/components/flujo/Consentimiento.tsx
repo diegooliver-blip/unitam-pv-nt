@@ -67,50 +67,58 @@ export function Consentimiento({
   sinCaja = false,
 }: PropsConsentimiento) {
   const idCasilla = useId();
-  const [verAviso, setVerAviso] = useState(false);
-
   const consentimiento = textoLegal("consentimiento");
-  const avisoTrazo = textoLegal("aviso-trazo-biometrico");
 
   return (
     <section className={sinCaja ? "" : "surface mt-5 rounded-2xl px-4 py-4"}>
-      <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-primary">
-        <ScrollText className="size-3.5" />
-        {consentimiento.titulo}
-      </h3>
+      {/* 5.2 compacta (Diego, 21-oct: «más minimalista y acomodado»): sin caja,
+       * el título y el resumen van en un solo renglón. */}
+      <div className={sinCaja ? "flex flex-wrap items-baseline gap-x-4 gap-y-1" : ""}>
+        <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-primary">
+          <ScrollText className="size-3.5" />
+          {consentimiento.titulo}
+        </h3>
 
-      {/* Qué es exactamente lo que se está aceptando, en números. */}
-      <ul className="mt-2 grid gap-1 text-xs text-muted-foreground sm:grid-cols-2">
-        <li>
-          <span className="font-semibold text-foreground">{resumen.posiciones}</span>{" "}
-          {resumen.posiciones === 1 ? "bordado" : "bordados"} en la prenda
-        </li>
-        <li>
-          Medida:{" "}
-          <span className="font-semibold text-foreground">
-            {resumen.medida ?? "pendiente de medir"}
-          </span>
-        </li>
-        <li>
-          {resumen.hilos == null ? (
-            <>
-              Mapa de colores: <span className="font-semibold text-foreground">sin registrar</span>
-            </>
-          ) : (
-            <>
-              <span className="font-semibold text-foreground">{resumen.hilos}</span>{" "}
-              {resumen.hilos === 1 ? "hilo" : "hilos"} en el mapa de colores
-            </>
-          )}
-        </li>
-        <li>
-          <span className="font-semibold text-foreground">{resumen.piezas}</span>{" "}
-          {resumen.piezas === 1 ? "pieza" : "piezas"} · total{" "}
-          <span className="font-semibold text-foreground tabular-nums">{resumen.total}</span>
-        </li>
-      </ul>
+        {/* Qué es exactamente lo que se está aceptando, en números. */}
+        <ul
+          className={
+            sinCaja
+              ? "flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground [&>li+li]:before:mr-3 [&>li+li]:before:content-['·']"
+              : "mt-2 grid gap-1 text-xs text-muted-foreground sm:grid-cols-2"
+          }
+        >
+          <li>
+            <span className="font-semibold text-foreground">{resumen.posiciones}</span>{" "}
+            {resumen.posiciones === 1 ? "bordado" : "bordados"} en la prenda
+          </li>
+          <li>
+            Medida:{" "}
+            <span className="font-semibold text-foreground">
+              {resumen.medida ?? "pendiente de medir"}
+            </span>
+          </li>
+          <li>
+            {resumen.hilos == null ? (
+              <>
+                Mapa de colores:{" "}
+                <span className="font-semibold text-foreground">sin registrar</span>
+              </>
+            ) : (
+              <>
+                <span className="font-semibold text-foreground">{resumen.hilos}</span>{" "}
+                {resumen.hilos === 1 ? "hilo" : "hilos"} en el mapa de colores
+              </>
+            )}
+          </li>
+          <li>
+            <span className="font-semibold text-foreground">{resumen.piezas}</span>{" "}
+            {resumen.piezas === 1 ? "pieza" : "piezas"} · total{" "}
+            <span className="font-semibold text-foreground tabular-nums">{resumen.total}</span>
+          </li>
+        </ul>
+      </div>
 
-      <p className="mt-3 text-sm leading-relaxed text-foreground">{consentimiento.texto}</p>
+      <p className="mt-2 text-sm leading-relaxed text-foreground">{consentimiento.texto}</p>
 
       {/* LA CASILLA. Un solo tap, suyo, que no hace nada más que aceptar. */}
       <label
@@ -153,29 +161,50 @@ export function Consentimiento({
         </span>
       </p>
 
-      {/* SOBRE EL TRAZO. Va plegado porque no es lo que se decide aquí, pero
-       * está a un toque y se imprime completo con el pedido. */}
-      <button
-        type="button"
-        onClick={() => setVerAviso((v) => !v)}
-        aria-expanded={verAviso}
-        className="mt-2 flex min-h-11 items-center gap-1 text-xs font-bold text-primary"
-      >
-        {avisoTrazo.titulo}
-        <ChevronDown className={`size-3.5 ${verAviso ? "rotate-180" : ""}`} />
-      </button>
+      {/* SOBRE EL TRAZO y la nota del abogado. Sin caja (5.2 compacta, 21-oct)
+       * los pinta `SeccionFirma` al pie, junto a la línea de estado de la firma:
+       * discretos, pero siempre ahí. */}
+      {!sinCaja && <AvisoDelTrazo />}
+    </section>
+  );
+}
+
+/** «Sobre tu firma» (plegado) y la nota de texto provisional. Va plegado porque
+ *  no es lo que se decide aquí, pero está a un toque y se imprime completo con
+ *  el pedido. `enRenglon`: los dos en una fila discreta (pie de 5.2). */
+export function AvisoDelTrazo({ enRenglon = false }: { enRenglon?: boolean }) {
+  const [verAviso, setVerAviso] = useState(false);
+  const consentimiento = textoLegal("consentimiento");
+  const avisoTrazo = textoLegal("aviso-trazo-biometrico");
+  return (
+    <>
+      <div className={enRenglon ? "flex flex-wrap items-center justify-between gap-x-4" : ""}>
+        <button
+          type="button"
+          onClick={() => setVerAviso((v) => !v)}
+          aria-expanded={verAviso}
+          className={`flex min-h-11 items-center gap-1 text-xs font-bold text-primary ${enRenglon ? "" : "mt-2"}`}
+        >
+          {avisoTrazo.titulo}
+          <ChevronDown className={`size-3.5 ${verAviso ? "rotate-180" : ""}`} />
+        </button>
+
+        {/* DISCRETO, PERO DICHO. Mientras un abogado no haya revisado el texto, no
+         * se presenta como aprobado. Ni en rojo de alarma delante del cliente, ni
+         * escondido: una línea, siempre visible. */}
+        {(!consentimiento.revisado || !avisoTrazo.revisado) && (
+          <p
+            className={`text-[10px] leading-snug text-warning-foreground ${
+              enRenglon ? "" : "mt-2 border-t border-border pt-2"
+            }`}
+          >
+            {PENDIENTE_DE_ABOGADO} Versión {consentimiento.version}.
+          </p>
+        )}
+      </div>
       {verAviso && (
         <p className="text-[11px] leading-relaxed text-muted-foreground">{avisoTrazo.texto}</p>
       )}
-
-      {/* DISCRETO, PERO DICHO. Mientras un abogado no haya revisado el texto, no
-       * se presenta como aprobado. Ni en rojo de alarma delante del cliente, ni
-       * escondido: una línea, siempre visible. */}
-      {(!consentimiento.revisado || !avisoTrazo.revisado) && (
-        <p className="mt-2 border-t border-border pt-2 text-[10px] leading-snug text-warning-foreground">
-          {PENDIENTE_DE_ABOGADO} Versión {consentimiento.version}.
-        </p>
-      )}
-    </section>
+    </>
   );
 }

@@ -105,6 +105,37 @@ test("5.2: PDF antes de firmar, y casilla → firma → continuar en ese orden",
   expect(orden).toBe(true);
   await expect(continuar.last()).toBeVisible();
 
+  /* COMPACTA (Diego, 21-oct): a 1920×1080 el lienzo de la firma y «Continuar»
+   * caben enteros en la pantalla, sin scroll de la página ni de la lista. */
+  const vp = page.viewportSize()!;
+  if (vp.width === 1920 && vp.height === 1080) {
+    /* Nada desplazado: ni la página ni ningún contenedor con scroll. */
+    const desplazado = await page.evaluate(() =>
+      [document.scrollingElement!, ...document.querySelectorAll<HTMLElement>("*")].some(
+        (el) => el.scrollTop > 0,
+      ),
+    );
+    expect(desplazado).toBe(false);
+    /* Lo que queda arriba del pie del armazón (IVA, sucursal…) es lo visible. */
+    const limite = await page.evaluate(
+      () => document.querySelector(".armazon__pie")?.getBoundingClientRect().top ?? innerHeight,
+    );
+    const recuadro = page.locator('[data-orden="firma"] .h-56').first();
+    for (const el of [boton, casilla, recuadro, continuar.last()]) {
+      const c = (await el.boundingBox())!;
+      expect(c.y).toBeGreaterThanOrEqual(0);
+      expect(c.y + c.height).toBeLessThanOrEqual(Math.min(limite, vp.height) + 1);
+    }
+    /* Y no lo tapa nada: el punto central de «Continuar» es «Continuar». */
+    const cc = (await continuar.last().boundingBox())!;
+    const encima = await page.evaluate(
+      ([x, y]) =>
+        document.elementFromPoint(x!, y!)?.closest('[data-testid="cierre-continuar"]') != null,
+      [cc.x + cc.width / 2, cc.y + cc.height / 2],
+    );
+    expect(encima).toBe(true);
+  }
+
   if (process.env["CAPTURA_5_2"]) await page.screenshot({ path: process.env["CAPTURA_5_2"] });
 
   /* Descargar antes de firmar: llega un .pdf que dice SIN FIRMAR. */
@@ -126,6 +157,16 @@ test("5.2: PDF antes de firmar, y casilla → firma → continuar en ese orden",
   await firmar.click();
   await expect(page.getByText(/huella\s+[0-9a-f]{8}/i)).toBeVisible({ timeout: 20_000 });
   const lienzo = page.locator("canvas.touch-none").first();
+  /* En el iPad la página puede recorrerse: el lienzo se trae a la vista y se
+   * mide ya quieto. */
+  await lienzo.scrollIntoViewIfNeeded();
+  await expect
+    .poll(async () => {
+      const a = (await lienzo.boundingBox())!.y;
+      await page.waitForTimeout(150);
+      return Math.abs((await lienzo.boundingBox())!.y - a);
+    })
+    .toBeLessThan(1);
   const caja = (await lienzo.boundingBox())!;
   await page.mouse.move(caja.x + 30, caja.y + caja.height / 2);
   await page.mouse.down();
