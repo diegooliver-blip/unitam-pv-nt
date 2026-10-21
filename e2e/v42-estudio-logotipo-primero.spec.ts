@@ -66,16 +66,16 @@ test("logotipo primero, logos flotando, top-5 y atrás exacto", async ({ page })
 
   /* «+ posiciones (N)» plegado por omisión (Diego, 2026-10-15): ninguna
    * sub-posición a la vista hasta abrirlo; al abrir, a lo más 5 más usadas. */
-  await expect(page.locator('[data-testid^="top-posiciones-"]')).toHaveCount(0);
+  await expect(page.getByTestId("top-posiciones")).toHaveCount(0);
   await expect(page.getByTestId("posicion-top")).toHaveCount(0);
-  const mas = page.locator('[data-testid^="mas-posiciones-"]');
-  await expect(mas.first()).toContainText(/\+ posiciones \(\d+\)/);
-  await expect(mas.first()).toHaveAttribute("aria-expanded", "false");
+  const mas = page.getByTestId("mas-posiciones-prenda");
+  await expect(mas).toContainText("Más posiciones");
+  await expect(mas).toHaveAttribute("aria-expanded", "false");
 
   await logos.first().click();
-  await mas.first().click();
-  for (const grupo of await page.locator('[data-testid^="top-posiciones-"]').all())
-    expect(await grupo.getByTestId("posicion-top").count()).toBeLessThanOrEqual(5);
+  await mas.click();
+  /* Sólo 3 (Diego, 2026-10-21). */
+  expect(await page.getByTestId("posicion-top").count()).toBeLessThanOrEqual(3);
   await page.getByTestId("posicion-top").and(page.locator(":enabled")).first().click();
   /* Elegir cierra el desplegable. */
   await expect(page.getByTestId("posicion-top")).toHaveCount(0);

@@ -215,34 +215,33 @@ test("«Dónde va» enseña, por parte, sus posiciones exactas más usadas del E
   const delErp = new Map<string, { usos: number; descripcion: string }>();
   for (const x of lista) delErp.set(x.clave, { usos: x.usos ?? 0, descripcion: x.descripcion });
 
-  /* Plegada por omisión (Diego, 2026-10-15); «+ posiciones (N)» abre a lo
-   * más 5 primero, todas del ERP, de logotipo (sin «TEXTO»), por uso. */
-  const mas = page.getByTestId("mas-posiciones-Pecho-izquierdo");
+  /* «Más posiciones» (Diego, 2026-10-21): plegado; abre las 3 más usadas de
+   * TODAS las principales y «Más sub posiciones» el resto por principal. Las
+   * del pecho izquierdo: todas del ERP, de logotipo (sin «TEXTO»), por uso. */
+  const mas = page.getByTestId("mas-posiciones-prenda");
   await expect(mas).toHaveAttribute("aria-expanded", "false");
-  const n = Number((await mas.innerText()).match(/\((\d+)\)/)?.[1]);
   await mas.click();
   await expect(mas).toHaveAttribute("aria-expanded", "true");
-  const top = page.getByTestId("top-posiciones-Pecho-izquierdo").getByTestId("posicion-top");
-  await expect(top.first()).toBeVisible();
+  const top = page.locator('[data-testid="posicion-top"][data-fila="Pecho izquierdo"]');
   const clavesTop = await top.evaluateAll((bs) => bs.map((b) => b.getAttribute("data-clave")!));
-  expect(clavesTop.length).toBeGreaterThan(0);
-  expect(clavesTop.length).toBeLessThanOrEqual(5);
+  expect(clavesTop.length).toBeLessThanOrEqual(3);
   for (const k of clavesTop) {
     expect(delErp.has(k), `${k} no es posición del ERP para el pecho izquierdo`).toBe(true);
     expect(delErp.get(k)!.descripcion.toUpperCase()).not.toContain("TEXTO");
   }
   const usosTop = clavesTop.map((k) => delErp.get(k)!.usos);
   expect(usosTop).toEqual([...usosTop].sort((a, b) => b - a));
-  /* La primera es la más usada de la región (la que el ERP propone). */
-  expect(top.first()).toContainText(delErp.get(clavesTop[0]!)!.descripcion);
+  await page.getByTestId("mas-sub-posiciones").click();
 
-  /* Debajo, las demás: N en total (top + resto), todas del ERP, y ninguna de
-   * las de abajo se usa más que la última del top. */
-  const todas = page.getByTestId("posicion-especifica");
-  await expect(todas).toHaveCount(n - clavesTop.length);
+  /* Abajo, las demás del pecho izquierdo bajo su principal: todas del ERP, y
+   * ninguna se usa más que la última del top. */
+  const todas = page
+    .locator('[data-testid="sub-posiciones-de"][data-fila="Pecho izquierdo"]')
+    .getByTestId("posicion-especifica");
+  await expect(todas.first()).toBeVisible();
   const clavesTodas = await todas.evaluateAll((bs) => bs.map((b) => b.getAttribute("data-clave")!));
   for (const k of clavesTop) expect(clavesTodas).not.toContain(k);
-  const minTop = Math.min(...usosTop);
+  const minTop = usosTop.length > 0 ? Math.min(...usosTop) : Infinity;
   for (const k of clavesTodas) {
     expect(delErp.has(k), `${k} no es posición del ERP para el pecho izquierdo`).toBe(true);
     expect(delErp.get(k)!.usos).toBeLessThanOrEqual(minTop);

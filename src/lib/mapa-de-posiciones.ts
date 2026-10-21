@@ -307,17 +307,73 @@ export const ordenEnLaFamilia = (fila: string, miembro: string): number => {
 };
 
 /** Las que se piden todos los días: siempre a la vista. Las demás, detrás de
- *  «Más partes de esta prenda». */
+ *  «Más partes de esta prenda». EN ESTE ORDEN DE IMPORTANCIA (Diego,
+ *  2026-10-21: «espalda, pecho derecho, mangas, cuellos, puños, etc.»); los
+ *  puños viven dentro de su manga (`FAMILIA_DE`). El pecho izquierdo, que
+ *  Diego no nombró, va junto a su par. */
 export const FILAS_PRINCIPALES: readonly string[] = [
-  "Pecho izquierdo",
-  "Pecho derecho",
-  "Frente centrado",
   "Espalda",
+  "Pecho derecho",
+  "Pecho izquierdo",
   "Manga derecha",
   "Manga izquierda",
-  "Cuello izquierdo",
   "Cuello derecho",
+  "Cuello izquierdo",
+  "Frente centrado",
 ];
+/** Lugar de la fila en la lista: las principales en su orden, luego las demás. */
+export const lugarDeLaFila = (nombre: string): number => {
+  const i = FILAS_PRINCIPALES.indexOf(nombre);
+  return i < 0 ? FILAS_PRINCIPALES.length : i;
+};
+
+/** Cuántas sub-posiciones enseña «Más posiciones» antes de «Más sub posiciones». */
+export const TOPE_MAS_POSICIONES = 3;
+
+export type SubDeLaFila<T extends { clave: string }> = { fila: string; x: T };
+
+/** «MÁS POSICIONES» (Diego, 2026-10-21): las 3 sub-posiciones más usadas de
+ *  TODAS las principales de la prenda y, aparte, las demás agrupadas por su
+ *  posición principal. El ranking es el uso de los últimos 6 meses
+ *  (`recientes`); mientras ese dato sea `null` cae a `num_usos` del catálogo y
+ *  `fuente` lo dice. Nunca se inventa un orden: sin ninguno de los dos, se
+ *  queda el del catálogo tal cual (orden estable). */
+export function masPosiciones<T extends { clave: string; usos?: number | null }>(
+  filas: readonly { fila: string; subs: readonly T[] }[],
+  recientes: (clave: string) => number | null,
+): {
+  top: SubDeLaFila<T>[];
+  resto: { fila: string; subs: T[] }[];
+  fuente: "seis-meses" | "catalogo";
+} {
+  const vistas = new Set<string>();
+  const todas: SubDeLaFila<T>[] = [];
+  for (const f of filas)
+    for (const x of f.subs)
+      if (!vistas.has(x.clave)) {
+        vistas.add(x.clave);
+        todas.push({ fila: f.fila, x });
+      }
+  const conReciente = todas.map((s) => recientes(s.x.clave));
+  const fuente = conReciente.some((u) => u != null) ? "seis-meses" : "catalogo";
+  const puntos = (i: number) =>
+    fuente === "seis-meses" ? (conReciente[i] ?? 0) : (todas[i]?.x.usos ?? -1);
+  const candidatas = todas
+    .map((s, i) => ({ s, i }))
+    .filter(({ s }) => FILAS_PRINCIPALES.includes(s.fila))
+    .sort(
+      (a, b) => puntos(b.i) - puntos(a.i) || (b.s.x.usos ?? -1) - (a.s.x.usos ?? -1) || a.i - b.i,
+    );
+  const top = candidatas.slice(0, TOPE_MAS_POSICIONES).map(({ s }) => s);
+  const enElTop = new Set(top.map((s) => s.x.clave));
+  const resto = filas
+    .map((f) => ({
+      fila: f.fila,
+      subs: todas.filter((s) => s.fila === f.fila && !enElTop.has(s.x.clave)).map((s) => s.x),
+    }))
+    .filter((f) => f.subs.length > 0);
+  return { top, resto, fuente };
+}
 
 /** Las cinco de siempre (`POSICIONES_PREVIA`) y la fila a la que pertenecen. */
 const FILA_CLASICA: Record<string, string> = {

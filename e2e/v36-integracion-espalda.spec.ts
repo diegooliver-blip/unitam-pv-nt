@@ -59,24 +59,21 @@ test("polo: «+posiciones» de la espalda enseña sus regiones del ERP y se elig
   await expect(page.getByTestId("parte-Espalda")).toHaveAttribute("aria-checked", "true");
   await page.screenshot({ path: info.outputPath("espalda-antes.png") });
 
-  await page.getByTestId("mas-posiciones-Espalda").click();
-  const panel = page.getByTestId("espalda-por-region");
+  /* «Más posiciones» → «Más sub posiciones» (Diego, 2026-10-21): las de
+   * espalda salen agrupadas bajo «Espalda», con las de todas sus regiones. */
+  await page.getByTestId("mas-posiciones-prenda").click();
+  await page.getByTestId("mas-sub-posiciones").click();
+  const panel = page.locator('[data-testid="sub-posiciones-de"][data-fila="Espalda"]');
   await expect(panel).toBeVisible();
-  /* Plegado con top-5 (Diego, 2026-10-15): arriba las 5 más usadas, abajo
-   * las demás por región del ERP (sólo las regiones a las que les quedan). */
-  const regiones = await panel.getByTestId("region-de-espalda").allInnerTexts();
-  for (const r of regiones) expect(["Cuello espalda", "Espalda alta", "Espalda baja"]).toContain(r);
   const opciones = panel.getByTestId("posicion-especifica");
-  const enElTop = page.getByTestId("top-posiciones-Espalda").getByTestId("posicion-top");
+  const enElTop = page.locator('[data-testid="posicion-top"][data-fila="Espalda"]');
   expect((await opciones.count()) + (await enElTop.count())).toBeGreaterThan(5);
   await page.screenshot({ path: info.outputPath("espalda-despues.png") });
 
   /* Elegir una de «Espalda baja» (o, si todas están en el top, una de las
    * demás) la guarda con su clave del NT, cierra el desplegable y la fila
    * sigue encendida. */
-  const enBaja = panel
-    .getByRole("group", { name: "Espalda baja" })
-    .getByTestId("posicion-especifica");
+  const enBaja = opciones.filter({ hasText: /BAJ/i });
   const baja = (await enBaja.count()) > 0 ? enBaja : opciones;
   const clave = (await baja.first().getAttribute("data-clave"))!;
   await baja.first().click();
