@@ -920,7 +920,25 @@
 /* El índice de UNITAM dentro de «¿Qué va?»: la lista (de DeDondeSale, del
  * portal) se acorta aquí para que el paso no desborde; se desplaza dentro. */
 .estudio-pregunta [data-testid="de-donde-sale"] ul.overflow-y-auto {
-  max-height: 8.5rem;
+  max-height: min(56vh, 36rem);
+}
+/* Barra de desplazamiento visible y cómoda para el dedo (Diego 21-oct). */
+[data-testid="de-donde-sale"] ul.overflow-y-auto {
+  scrollbar-width: auto;
+  scrollbar-gutter: stable;
+  scrollbar-color: var(--muted-foreground) var(--border);
+  &::-webkit-scrollbar {
+    width: 14px;
+  }
+  &::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    border: 3px solid var(--border);
+    background: var(--muted-foreground);
+  }
+  &::-webkit-scrollbar-track {
+    border-radius: 999px;
+    background: var(--border);
+  }
 }
 
 /* Más opciones · en horizontal, tamaño a la izquierda y técnica/nota a la

@@ -520,7 +520,7 @@ export function DeDondeSale({
 
             {vivos !== null && (
               <ul
-                className="mt-2.5 max-h-80 divide-y divide-border overflow-y-auto rounded-xl border border-border"
+                className="mt-2.5 grid max-h-[min(56vh,36rem)] content-start gap-2 overflow-y-auto rounded-xl border border-border p-2 xl:grid-cols-2"
                 data-testid="logotipos-en-vivo"
               >
                 {vivosVisibles.map((f, i) => {
@@ -536,7 +536,7 @@ export function DeDondeSale({
                         data-testid="logotipo-en-vivo"
                         data-estado={est.tipo}
                         onClick={() => elegirDelCatalogo(f.cveLogo, f.descripcion)}
-                        className="press flex w-full items-center gap-3 px-3 py-2.5 text-left active:bg-azure-soft"
+                        className="press flex w-full items-center gap-3 rounded-lg border border-border px-3 py-2.5 text-left active:bg-azure-soft"
                       >
                         {/* Miniatura si la imagen está publicada; si no, lo dice
                          * (imágenes del NT: URL pendiente de Sistemas). */}
@@ -545,7 +545,7 @@ export function DeDondeSale({
                           respaldo={
                             <span
                               title="Imagen pendiente: está en el servidor de imágenes del NT"
-                              className="grid size-10 shrink-0 place-items-center rounded-lg border border-dashed border-border bg-secondary"
+                              className="grid h-20 w-28 shrink-0 place-items-center rounded-lg border border-dashed border-border bg-secondary"
                             >
                               <ImageOff className="size-3.5 text-muted-foreground" aria-hidden />
                             </span>
@@ -555,7 +555,7 @@ export function DeDondeSale({
                             src={urlArteLogo(f.cveLogo)}
                             alt=""
                             loading="lazy"
-                            className="size-10 shrink-0 rounded-lg border border-border bg-white object-contain p-0.5"
+                            className="h-20 w-28 shrink-0 rounded-lg border border-border bg-white object-contain p-1"
                           />
                         </ImagenConRespaldo>
                         <span className="min-w-0 flex-1">
@@ -643,7 +643,7 @@ export function DeDondeSale({
             )}
 
             {vivos === null && filas.length > 0 && (
-              <ul className="mt-2.5 max-h-64 divide-y divide-border overflow-y-auto rounded-xl border border-border">
+              <ul className="mt-2.5 grid max-h-[min(56vh,36rem)] content-start gap-2 overflow-y-auto rounded-xl border border-border p-2 xl:grid-cols-2">
                 {filas.map((f, i) => (
                   <li
                     key={f.clave}
@@ -653,7 +653,7 @@ export function DeDondeSale({
                     <button
                       type="button"
                       onClick={() => elegirDelCatalogo(f.clave, f.descripcion)}
-                      className="press flex w-full items-center gap-3 px-3 py-2.5 text-left active:bg-azure-soft"
+                      className="press flex w-full items-center gap-3 rounded-lg border border-border px-3 py-2.5 text-left active:bg-azure-soft"
                     >
                       {f.arte || hayImagenesDelNt ? (
                         <img
@@ -663,12 +663,12 @@ export function DeDondeSale({
                           onError={(ev) => {
                             (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
                           }}
-                          className="size-10 shrink-0 rounded-lg border border-border bg-white object-contain p-0.5"
+                          className="h-20 w-28 shrink-0 rounded-lg border border-border bg-white object-contain p-1"
                         />
                       ) : (
                         <span
                           title="Este logotipo aún no tiene arte publicado"
-                          className="grid size-10 shrink-0 place-items-center rounded-lg border border-dashed border-border bg-secondary"
+                          className="grid h-20 w-28 shrink-0 place-items-center rounded-lg border border-dashed border-border bg-secondary"
                         >
                           <ImageOff className="size-3.5 text-muted-foreground" aria-hidden />
                         </span>
