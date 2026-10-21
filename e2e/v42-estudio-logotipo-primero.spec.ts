@@ -68,14 +68,15 @@ test("logotipo primero, logos flotando, top-5 y atrás exacto", async ({ page })
    * sub-posición a la vista hasta abrirlo; al abrir, a lo más 5 más usadas. */
   await expect(page.getByTestId("top-posiciones")).toHaveCount(0);
   await expect(page.getByTestId("posicion-top")).toHaveCount(0);
-  const mas = page.getByTestId("mas-posiciones-prenda");
+  /* Cada principal trae su «Más posiciones» (Diego, 2026-10-21). */
+  const mas = page.locator('[data-testid^="mas-posiciones-"]').first();
   await expect(mas).toContainText("Más posiciones");
   await expect(mas).toHaveAttribute("aria-expanded", "false");
 
   await logos.first().click();
   await mas.click();
-  /* Sólo 3 (Diego, 2026-10-21). */
-  expect(await page.getByTestId("posicion-top").count()).toBeLessThanOrEqual(3);
+  /* Sólo las de esa principal: 6 en espalda, 3 en las demás (21-oct). */
+  expect(await page.getByTestId("posicion-top").count()).toBeLessThanOrEqual(6);
   await page.getByTestId("posicion-top").and(page.locator(":enabled")).first().click();
   /* Elegir cierra el desplegable. */
   await expect(page.getByTestId("posicion-top")).toHaveCount(0);

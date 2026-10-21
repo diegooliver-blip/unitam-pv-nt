@@ -28,17 +28,25 @@ import {
  *  como en `v36-integracion-ajuste-en-el-pedido`: la cadena arrastra los JSON de
  *  `datos-reales/` y el cargador de Playwright pide atributos para JSON. */
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-type DelErp = { clave: string; descripcion: string; usos: number | null };
+type DelErp = {
+  clave: string;
+  descripcion: string;
+  usos: number | null;
+  /** Uso de 6 meses (`uso-reciente.ts`); `null` mientras esté pendiente. */
+  reciente: number | null;
+};
 async function posicionesDelErp(sku: string, parte: string): Promise<DelErp[]> {
   const b = await build({
     stdin: {
       contents: `
 import { posicionesDelMapa } from "@/lib/mapa-de-posiciones";
 import { modeloBase } from "@/lib/edicion-pedido";
+import { usosRecientesDePosicion } from "@/lib/erp/uso-reciente";
 export function de(sku, parte) {
   const m = posicionesDelMapa(sku).length ? posicionesDelMapa(sku) : posicionesDelMapa(modeloBase(sku));
   const f = m.find((x) => x.nombre === parte);
-  return f ? [...f.especificas, ...(f.grupos ?? []).flatMap((g) => g.especificas)] : [];
+  const xs = f ? [...f.especificas, ...(f.grupos ?? []).flatMap((g) => g.especificas)] : [];
+  return xs.map((x) => ({ ...x, reciente: usosRecientesDePosicion(x.clave) }));
 }`,
       resolveDir: RAIZ,
       loader: "ts",
@@ -213,12 +221,13 @@ test("«Dónde va» enseña, por parte, sus posiciones exactas más usadas del E
   const lista = await posicionesDelErp(sku, "Pecho izquierdo");
   expect(lista.length, `el ERP no trae «Pecho izquierdo» para ${sku}`).toBeGreaterThan(5);
   const delErp = new Map<string, { usos: number; descripcion: string }>();
-  for (const x of lista) delErp.set(x.clave, { usos: x.usos ?? 0, descripcion: x.descripcion });
+  for (const x of lista)
+    delErp.set(x.clave, { usos: x.reciente ?? x.usos ?? 0, descripcion: x.descripcion });
 
-  /* «Más posiciones» (Diego, 2026-10-21): plegado; abre las 3 más usadas de
-   * TODAS las principales y «Más sub posiciones» el resto por principal. Las
-   * del pecho izquierdo: todas del ERP, de logotipo (sin «TEXTO»), por uso. */
-  const mas = page.getByTestId("mas-posiciones-prenda");
+  /* «Más posiciones» DEL PECHO IZQUIERDO (Diego, 2026-10-21): plegado; abre
+   * sus 3 más usadas y su «Más sub posiciones» el resto. Todas del ERP, de
+   * logotipo (sin «TEXTO»), por uso. */
+  const mas = page.getByTestId("mas-posiciones-Pecho-izquierdo");
   await expect(mas).toHaveAttribute("aria-expanded", "false");
   await mas.click();
   await expect(mas).toHaveAttribute("aria-expanded", "true");
@@ -229,9 +238,11 @@ test("«Dónde va» enseña, por parte, sus posiciones exactas más usadas del E
     expect(delErp.has(k), `${k} no es posición del ERP para el pecho izquierdo`).toBe(true);
     expect(delErp.get(k)!.descripcion.toUpperCase()).not.toContain("TEXTO");
   }
-  const usosTop = clavesTop.map((k) => delErp.get(k)!.usos);
+  /* El orden es el uso de 6 meses; mientras falte, num_usos del catálogo. */
+  const uso = (k: string) => delErp.get(k)!.usos;
+  const usosTop = clavesTop.map(uso);
   expect(usosTop).toEqual([...usosTop].sort((a, b) => b - a));
-  await page.getByTestId("mas-sub-posiciones").click();
+  await page.locator('[data-testid="mas-sub-posiciones"][data-fila="Pecho izquierdo"]').click();
 
   /* Abajo, las demás del pecho izquierdo bajo su principal: todas del ERP, y
    * ninguna se usa más que la última del top. */
@@ -244,7 +255,7 @@ test("«Dónde va» enseña, por parte, sus posiciones exactas más usadas del E
   const minTop = usosTop.length > 0 ? Math.min(...usosTop) : Infinity;
   for (const k of clavesTodas) {
     expect(delErp.has(k), `${k} no es posición del ERP para el pecho izquierdo`).toBe(true);
-    expect(delErp.get(k)!.usos).toBeLessThanOrEqual(minTop);
+    expect(uso(k)).toBeLessThanOrEqual(minTop);
   }
 
   /* Elegir una de las demás la deja asignada con su clave real del ERP, y

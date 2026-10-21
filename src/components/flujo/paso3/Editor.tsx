@@ -35,7 +35,8 @@ import {
   delTipoDeBordado,
   FILAS_PRINCIPALES,
   lugarDeLaFila,
-  masPosiciones,
+  masPosicionesDeLaFila,
+  topeDeLaFila,
   posicionDeClave,
   posicionesDelMapa,
   posicionesMarcadas,
@@ -907,6 +908,54 @@ export function Editor({
       return { chip: "ya ocupada", motivo: MOTIVO_OCUPADA };
     return null;
   };
+  /** Un renglón de «Más posiciones» de la fila `p0`: tocarlo asigna esa
+   *  posición exacta a la fila (mueve el logotipo, no lo pierde) y pliega. La
+   *  ocupada por otra elección se ve bloqueada. */
+  const botonSub = (
+    p0: PosicionDelMapa,
+    kf: string | null | undefined,
+    x: { clave: string; descripcion: string; nota: string | null },
+    testid: string,
+    i?: number,
+  ) => {
+    const ocupada = x.clave !== kf && yaOcupada(clavesElegidas, x.clave);
+    return (
+      <button
+        key={x.clave}
+        type="button"
+        role="radio"
+        aria-checked={kf === x.clave}
+        onClick={() => {
+          elegirEspecifica(p0, x.clave);
+          setDesplegada(null);
+        }}
+        disabled={ocupada}
+        title={ocupada ? MOTIVO_OCUPADA : undefined}
+        data-testid={testid}
+        data-clave={x.clave}
+        data-fila={p0.nombre}
+        data-rango={i != null ? i + 1 : undefined}
+        data-ocupada={ocupada ? "si" : undefined}
+        className="press estudio-especifica disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {i != null ? (
+          <span className="estudio-especifica__rango" aria-hidden>
+            {i + 1}
+          </span>
+        ) : (
+          <span className="estudio-especifica__punto" aria-hidden />
+        )}
+        <span className="min-w-0 flex-1">
+          <span className="estudio-especifica__texto">{x.descripcion}</span>
+          <span
+            className={`estudio-especifica__marca${ocupada || x.nota ? " text-warning-foreground" : ""}`}
+          >
+            {ocupada ? "ya ocupada" : (x.nota ?? "")}
+          </span>
+        </span>
+      </button>
+    );
+  };
   /** Las sub-posiciones que ofrece la parte, ya filtradas por TEXTO y por
    *  medida (las mismas que daba su «+ posiciones» de antes). */
   const subsDeLaFila = (
@@ -1635,6 +1684,18 @@ export function Editor({
                      * Una parte YA encendida nunca se bloquea: se tiene que poder
                      * apagar. */
                     const bloqueo = on ? null : bloqueoDeParte(p);
+                    const subsFila = subsDeLaFila(p0);
+                    const masFila =
+                      subsFila.length > 0
+                        ? masPosicionesDeLaFila(
+                            subsFila,
+                            usosRecientesDePosicion,
+                            topeDeLaFila(p0.nombre),
+                          )
+                        : null;
+                    const idFila = p0.nombre.replace(/\s+/g, "-");
+                    const todasFila = desplegada === `todas:${p0.nombre}`;
+                    const abiertaFila = desplegada === p0.nombre || todasFila;
                     return (
                       <li
                         key={p.nombre}
@@ -1723,146 +1784,92 @@ export function Editor({
                             <span className="estudio-switch__perilla" />
                           </span>
                         </button>
-                        {/* «+ POSICIONES (N)» POR PARTE SE FUE (Diego, 2026-10-21): las
-                         * sub-posiciones salen de «Más posiciones», abajo de la lista. */}
-                        <span className="estudio-interruptor__accion" />
+                        {/* «MÁS POSICIONES» DENTRO DE CADA PRINCIPAL (Diego, 2026-10-21,
+                         * corrige el botón único de la prenda; como el clic derecho
+                         * del punto de venta): abre SÓLO las más usadas de ESTA fila
+                         * (`topeDeLaFila`: 6 en espalda, 3 en las demás) y, debajo,
+                         * «Más sub posiciones» abre todas las demás de esta misma
+                         * fila. Ya filtradas por TEXTO y por medida. */}
+                        <span
+                          className={`estudio-interruptor__accion${masFila && !bloqueo ? " estudio-interruptor__accion--mas" : ""}`}
+                        >
+                          {masFila && !bloqueo && (
+                            <button
+                              type="button"
+                              onClick={() => setDesplegada(abiertaFila ? null : p0.nombre)}
+                              aria-expanded={abiertaFila}
+                              aria-controls={`${idFila}-top`}
+                              data-testid={`mas-posiciones-${idFila}`}
+                              data-fila={p0.nombre}
+                              className="press estudio-interruptor__editar"
+                            >
+                              {abiertaFila ? "Cerrar más posiciones" : "Más posiciones"}
+                            </button>
+                          )}
+                        </span>
+                        {masFila && !bloqueo && abiertaFila && (
+                          <div
+                            id={`${idFila}-top`}
+                            className="estudio-especificas"
+                            role="group"
+                            aria-label={`Las ${masFila.top.length} más usadas de ${p0.nombre}`}
+                            data-testid="top-posiciones"
+                            data-fila={p0.nombre}
+                            data-fuente={masFila.fuente}
+                          >
+                            <p className="estudio-especificas__titulo">
+                              {masFila.fuente === "seis-meses"
+                                ? "Las más usadas en 6 meses"
+                                : "Las más usadas"}
+                            </p>
+                            {masFila.top.map((x, i) => botonSub(p0, k, x, "posicion-top", i))}
+                            {masFila.fuente === "catalogo" && (
+                              <p
+                                className="text-[11px] leading-snug text-muted-foreground"
+                                data-testid="orden-por-catalogo"
+                                title={META_USO_RECIENTE.motivo}
+                              >
+                                Orden por catálogo; uso de 6 meses pendiente.
+                              </p>
+                            )}
+                            {masFila.resto.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setDesplegada(todasFila ? p0.nombre : `todas:${p0.nombre}`)
+                                }
+                                aria-expanded={todasFila}
+                                data-testid="mas-sub-posiciones"
+                                data-fila={p0.nombre}
+                                className="press estudio-especifica"
+                              >
+                                <span className="estudio-especifica__punto" aria-hidden />
+                                <span className="estudio-especifica__texto">
+                                  {todasFila
+                                    ? "Ocultar sub posiciones"
+                                    : `Más sub posiciones (${masFila.resto.length})`}
+                                </span>
+                              </button>
+                            )}
+                            {todasFila && (
+                              <div
+                                role="radiogroup"
+                                aria-label={`Posición exacta de ${p0.nombre}`}
+                                data-testid="sub-posiciones-de"
+                                data-fila={p0.nombre}
+                                className="contents"
+                              >
+                                {masFila.resto.map((x) =>
+                                  botonSub(p0, k, x, "posicion-especifica"),
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </li>
                     );
                   })}
               </ul>
-              {/* «MÁS POSICIONES» (Diego, 2026-10-21; sustituye el top-5 por parte
-               * del 15-oct): primero las principales (arriba); este botón abre
-               * SÓLO las 3 sub-posiciones más usadas de todas las principales de
-               * la prenda y, hasta abajo, «Más sub posiciones» abre todas las
-               * demás agrupadas por su posición principal. */}
-              {(() => {
-                const filas = mapa
-                  .filter((p) => !bloqueoDeParte(deLaFila(p)) || encendidaElegida(deLaFila(p)))
-                  .sort((a, b) => lugarDeLaFila(a.nombre) - lugarDeLaFila(b.nombre))
-                  .map((p) => ({ fila: p.nombre, p, subs: subsDeLaFila(p) }));
-                const { top, resto, fuente } = masPosiciones(filas, usosRecientesDePosicion);
-                if (top.length === 0 && resto.length === 0) return null;
-                const filaDe = (nombre: string) => filas.find((f) => f.fila === nombre)!.p;
-                const elegir = (nombre: string, clave: string) => {
-                  elegirEspecifica(filaDe(nombre), clave);
-                  setDesplegada(null);
-                };
-                const boton = (
-                  fila: string,
-                  x: { clave: string; descripcion: string; nota: string | null },
-                  testid: string,
-                  i?: number,
-                ) => {
-                  const kf = encendidaElegida(deLaFila(filaDe(fila)));
-                  const ocupada = x.clave !== kf && yaOcupada(clavesElegidas, x.clave);
-                  return (
-                    <button
-                      key={x.clave}
-                      type="button"
-                      role="radio"
-                      aria-checked={kf === x.clave}
-                      onClick={() => elegir(fila, x.clave)}
-                      disabled={ocupada}
-                      title={ocupada ? MOTIVO_OCUPADA : undefined}
-                      data-testid={testid}
-                      data-clave={x.clave}
-                      data-fila={fila}
-                      data-rango={i != null ? i + 1 : undefined}
-                      data-ocupada={ocupada ? "si" : undefined}
-                      className="press estudio-especifica disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {i != null ? (
-                        <span className="estudio-especifica__rango" aria-hidden>
-                          {i + 1}
-                        </span>
-                      ) : (
-                        <span className="estudio-especifica__punto" aria-hidden />
-                      )}
-                      <span className="min-w-0 flex-1">
-                        <span className="estudio-especifica__texto">{x.descripcion}</span>
-                        <span
-                          className={`estudio-especifica__marca${ocupada || (i == null && x.nota) ? " text-warning-foreground" : ""}`}
-                        >
-                          {ocupada ? "ya ocupada" : i != null ? fila : (x.nota ?? "")}
-                        </span>
-                      </span>
-                    </button>
-                  );
-                };
-                const abierta = desplegada === "top" || desplegada === "todas";
-                return (
-                  <div className="mt-2.5" data-testid="estudio-mas-posiciones">
-                    <button
-                      type="button"
-                      onClick={() => setDesplegada(abierta ? null : "top")}
-                      aria-expanded={abierta}
-                      aria-controls="mas-posiciones-lista"
-                      data-testid="mas-posiciones-prenda"
-                      className="estudio-mas__abrir"
-                    >
-                      {abierta ? "Cerrar más posiciones" : "Más posiciones"}
-                    </button>
-                    {abierta && (
-                      <div
-                        id="mas-posiciones-lista"
-                        className="estudio-especificas"
-                        role="group"
-                        aria-label="Las 3 sub-posiciones más usadas"
-                        data-testid="top-posiciones"
-                        data-fuente={fuente}
-                      >
-                        <p className="estudio-especificas__titulo">
-                          {fuente === "seis-meses" ? "Las más usadas en 6 meses" : "Las más usadas"}
-                        </p>
-                        {top.map((t, i) => boton(t.fila, t.x, "posicion-top", i))}
-                        {fuente === "catalogo" && (
-                          <p
-                            className="text-[11px] leading-snug text-muted-foreground"
-                            data-testid="orden-por-catalogo"
-                            title={META_USO_RECIENTE.motivo}
-                          >
-                            Orden por catálogo; uso de 6 meses pendiente.
-                          </p>
-                        )}
-                        {resto.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => setDesplegada(desplegada === "todas" ? "top" : "todas")}
-                            aria-expanded={desplegada === "todas"}
-                            data-testid="mas-sub-posiciones"
-                            className="press estudio-especifica"
-                          >
-                            <span className="estudio-especifica__punto" aria-hidden />
-                            <span className="estudio-especifica__texto">
-                              {desplegada === "todas"
-                                ? "Ocultar sub posiciones"
-                                : `Más sub posiciones (${resto.reduce((n, g) => n + g.subs.length, 0)})`}
-                            </span>
-                          </button>
-                        )}
-                        {desplegada === "todas" &&
-                          resto.map((g) => (
-                            <div
-                              key={g.fila}
-                              role="radiogroup"
-                              aria-label={`Posición exacta de ${g.fila}`}
-                              data-testid="sub-posiciones-de"
-                              data-fila={g.fila}
-                            >
-                              <p
-                                className="estudio-especifica__marca"
-                                data-testid="region-de-la-fila"
-                              >
-                                {g.fila}
-                              </p>
-                              {g.subs.map((x) => boton(g.fila, x, "posicion-especifica"))}
-                            </div>
-                          ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              })()}
               {/* REGIONES DEL ERP QUE LA FOTO NO SABE DIBUJAR: se dicen en una
                * línea gris en vez de callarlas (restricciones-posiciones.ts). */}
               {delErp.sinVista && (
