@@ -338,18 +338,9 @@
  * alto (es el resumen largo que sí puede tener scroll propio) y el total y el
  * interruptor a la derecha, siempre a la vista. */
 @media (min-width: 960px) and (orientation: landscape) {
-  /* Firma · el consentimiento a la izquierda, el recuadro a la derecha. El
-   * botón de firmar se asienta abajo de su columna: sigue quedando DESPUÉS de
-   * la casilla, en la pantalla y en el orden. */
-  .cierre-tela__firma {
-    display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-    gap: 16px;
-    align-items: end;
-  }
-  .cierre-tela__firma[data-firmando] {
-    align-items: start;
-  }
+  /* Firma · UNA SOLA COLUMNA centrada (Diego, 21-oct): PDF, casilla, firma y
+   * «Continuar» abajo, en ese orden. La columna la arma `SeccionFirma`
+   * (flex + max-w-2xl); aquí sólo se quita el margen heredado. */
   .cierre-tela__firma > section {
     margin-top: 0;
   }

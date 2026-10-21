@@ -54,6 +54,8 @@ export type PropsConsentimiento = {
   huellaPreview: string | null;
   /** Bloquea el tap mientras no haya nada que confirmar. */
   deshabilitado?: boolean;
+  /** Sin la tarjeta propia: 5.2 la pone en una sola columna limpia (21-oct). */
+  sinCaja?: boolean;
 };
 
 export function Consentimiento({
@@ -62,6 +64,7 @@ export function Consentimiento({
   resumen,
   huellaPreview,
   deshabilitado = false,
+  sinCaja = false,
 }: PropsConsentimiento) {
   const idCasilla = useId();
   const [verAviso, setVerAviso] = useState(false);
@@ -70,7 +73,7 @@ export function Consentimiento({
   const avisoTrazo = textoLegal("aviso-trazo-biometrico");
 
   return (
-    <section className="surface mt-5 rounded-2xl px-4 py-4">
+    <section className={sinCaja ? "" : "surface mt-5 rounded-2xl px-4 py-4"}>
       <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-primary">
         <ScrollText className="size-3.5" />
         {consentimiento.titulo}
