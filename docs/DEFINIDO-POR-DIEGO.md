@@ -1423,3 +1423,28 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   otra vez» y el aviso «La talla X no existe en este modelo». Aplica en Prendas, su hoja de
   cantidades, «Agregar talla» y al cambiar de modelo. 573 combinaciones escondidas en 274 prendas.
   `tallaSeOfrece` / `tallasQueSeOfrecen` en `catalogo-oficial.ts`; eval `reglas-talla-sin-precio-erp`.
+
+## 2026-10-21 · Catálogo, estudio, buscador, etapas y firma
+
+- **2026-10-21 · El catálogo llega ya cargado.** «Cuando apenas se muestra, se jala la pantalla, se
+  actualizan los modelos disponibles; ese proceso se hace antes y en background, para que al llegar
+  al catálogo no se vea ese jalón ni cómo se actualizan los modelos.»
+- **2026-10-21 · «TODOS» empieza por lo más vendido, y hay más clasificaciones.** «En "TODOS" que ahí
+  se encuentren las piezas más vendidas… MÁS VENDIDOS, y otras clasificaciones que inciten al cliente
+  a conocer más sobre los productos, como un marketing pasivo.» El ranking sale de las ventas reales
+  de los últimos 6 meses en el ERP (`uso-reciente-6m.json`); sin dato no hay ranking (placeholder
+  honesto). Ninguna clasificación sin dato real detrás.
+- **2026-10-21 · Posiciones del estudio** (sustituye el «top-5 + Más posiciones…» del 2026-10-15).
+  PRIMERO las posiciones principales: espalda, pecho derecho, mangas, cuellos, puños, etc. SEGUNDO,
+  «Más posiciones» enseña SÓLO las 3 sub-posiciones más utilizadas en los últimos 6 meses. TERCERO,
+  hasta abajo, después de esas 3, el renglón «Más sub posiciones»: al tocarlo salen todas las demás
+  sub-posiciones de cada posición principal.
+- **2026-10-21 · Buscador de logotipos de UNITAM más grande.** «Haz un poco más grande la
+  previsualización de cada logotipo; la barra para darle abajo se ve muy chiquita y se batalla para
+  ver los logotipos.»
+- **2026-10-21 · La barra de etapas lleva hacia atrás y hacia adelante.** «Si le pico a una etapa,
+  que nos regrese o nos adelante hacia ese punto… para poder navegar por todo el proceso más fácil.»
+  Adelantar nunca da por hechos el consentimiento, la firma ni la confirmación (6 taps intocables).
+- **2026-10-21 · Firma minimalista y PDF del pedido.** «Que se vea más minimalista y acomodado: la
+  casilla arriba, luego abajo la firma y luego ya continuar; hasta arriba, la opción de descargar el
+  PDF del pedido con la hoja del pedido resumida.» Antes de firmar, el PDF dice «Sin firmar».
