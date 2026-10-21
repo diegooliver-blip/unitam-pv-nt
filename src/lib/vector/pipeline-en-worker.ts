@@ -21,7 +21,14 @@ import type {
 import type { OpcionesDelPipeline } from "@/lib/vector/pipeline-logotipo";
 
 export type MensajeAlPipeline =
-  | { tipo: "preparar"; id: number; src: string; opciones: OpcionesDelPipeline }
+  | {
+      tipo: "preparar";
+      id: number;
+      src: string;
+      opciones: OpcionesDelPipeline;
+      /** Quien pidió quiere el logotipo antes del vector (`onAntesDelVector`). */
+      conAntesDelVector?: boolean;
+    }
   /** Arranca el worker y carga detector y trazador SIN foto (al entrar a 4.1). */
   | { tipo: "precalentar" }
   | {
@@ -37,6 +44,7 @@ export type MensajeAlPipeline =
 export type MensajeDelPipeline =
   | { tipo: "etapa"; id: number; aviso: AvisoDeEtapa }
   | { tipo: "rasterizar"; id: number; idRaster: number; svg: string; ancho: number; alto: number }
+  | { tipo: "antes-del-vector"; id: number; resultado: LogotipoPreparado }
   | { tipo: "listo"; id: number; resultado: LogotipoPreparado }
   | { tipo: "error"; id: number; mensaje: string; nombre: string };
 
@@ -102,6 +110,7 @@ type Pendiente = {
   listo: (r: LogotipoPreparado) => void;
   falla: (e: Error) => void;
   onEtapa?: (a: AvisoDeEtapa) => void;
+  onAntesDelVector?: (l: LogotipoPreparado) => void;
   /** Reinicia la vigilancia con un nuevo plazo. */
   vigilar: (ms: number) => void;
 };
@@ -174,6 +183,14 @@ function elWorker(): Worker {
       }
       return;
     }
+    if (m.tipo === "antes-del-vector") {
+      try {
+        p.onAntesDelVector?.(m.resultado);
+      } catch {
+        /* Quien escucha no tumba la preparación. */
+      }
+      return;
+    }
     pendientes.delete(m.id);
     if (m.tipo === "listo") p.listo(m.resultado);
     else {
@@ -204,7 +221,7 @@ export function prepararEnWorker(
   src: string,
   opciones: OpcionesDePreparar = {},
 ): Promise<LogotipoPreparado> {
-  const { onEtapa, signal, ...delPipeline } = opciones;
+  const { onEtapa, signal, onAntesDelVector, ...delPipeline } = opciones;
   if (signal?.aborted)
     return Promise.reject(
       new DOMException("Se canceló la preparación del logotipo.", "AbortError"),
@@ -248,6 +265,7 @@ export function prepararEnWorker(
       falla: terminar(falla),
       vigilar,
       ...(onEtapa ? { onEtapa } : {}),
+      ...(onAntesDelVector ? { onAntesDelVector } : {}),
     });
     vigilar(MS_SIN_AVISOS_AL_ARRANCAR);
     signal?.addEventListener(
@@ -261,7 +279,13 @@ export function prepararEnWorker(
       },
       { once: true },
     );
-    const msg: MensajeAlPipeline = { tipo: "preparar", id, src, opciones: delPipeline };
+    const msg: MensajeAlPipeline = {
+      tipo: "preparar",
+      id,
+      src,
+      opciones: delPipeline,
+      ...(onAntesDelVector ? { conAntesDelVector: true } : {}),
+    };
     try {
       w.postMessage(msg);
     } catch (e) {

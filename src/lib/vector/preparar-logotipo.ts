@@ -82,9 +82,20 @@ export type OpcionesDePreparar = OpcionesDelPipeline & {
   /** Cancela la corrida: en el worker lo termina; en el hilo principal se
    *  revisa entre etapas. Rechaza con `AbortError`. */
   signal?: AbortSignal;
+  /** EL LOGOTIPO ANTES DEL VECTOR (Diego, 2026-10-21: «menos de 3 s»). Llega
+   *  en cuanto el logotipo queda centrado —con su puntada—, antes de trazar el
+   *  vector (2–3 s). Trae `vectorPendiente: true`: sin SVG, sin fidelidad, sin
+   *  vector ofrecible. La promesa de `prepararLogotipo` sigue y entrega el
+   *  resultado COMPLETO; quien necesita el vector (el cierre, el paquete de
+   *  arte, el alta) espera ésa. Si la foto no alcanza, no llega: sólo la
+   *  promesa. */
+  onAntesDelVector?: (l: LogotipoPreparado) => void;
 };
 
 export type LogotipoPreparado = LogotipoEnPixeles & {
+  /** Es el aviso de `onAntesDelVector`: el vector todavía se está trazando.
+   *  Nunca viene en el resultado de la promesa. */
+  vectorPendiente?: true;
   /** Las etapas EN IMAGEN, para enseñarlas: data URLs. */
   imagenes: {
     /** La foto tal como llegó. */
@@ -203,6 +214,31 @@ const estadoDelAviso = (e: Etapa["estado"]): EstadoDelAviso => (e === "no-corrio
  * corridas que terminaron bien; una cancelada o fallida no entra. */
 const MAX_EN_CACHE = 4;
 const cacheDeCorridas = new Map<string, { avisos: AvisoDeEtapa[]; r: LogotipoPreparado }>();
+/** LA CORRIDA EN CURSO, por la misma llave: quien la pide mientras corre (el
+ *  cierre volviendo a trazar un vector que la pantalla todavía no recibe)
+ *  espera ESA corrida, no lanza otra. */
+const enCurso = new Map<string, Promise<{ avisos: AvisoDeEtapa[]; r: LogotipoPreparado }>>();
+
+function repetirAvisos(
+  g: { avisos: AvisoDeEtapa[]; r: LogotipoPreparado },
+  opciones: OpcionesDePreparar,
+): LogotipoPreparado {
+  for (const a of g.avisos) {
+    try {
+      opciones.onEtapa?.(a);
+    } catch {
+      /* La animación no tumba la entrega. */
+    }
+  }
+  if (g.r.estado !== "volver-a-tomar") {
+    try {
+      opciones.onAntesDelVector?.(g.r);
+    } catch {
+      /* idem */
+    }
+  }
+  return g.r;
+}
 let corridasDelPipeline = 0;
 
 /** Cuántas veces corrió el pipeline DE VERDAD (sin contar las del caché). En
@@ -219,7 +255,7 @@ function contarCorrida(): void {
 }
 
 function llaveDeCorrida(src: string, opciones: OpcionesDePreparar): string {
-  const { onEtapa: _a, signal: _b, ...resto } = opciones;
+  const { onEtapa: _a, signal: _b, onAntesDelVector: _c, ...resto } = opciones;
   return `${JSON.stringify(resto)}|${src}`;
 }
 
@@ -229,27 +265,26 @@ export async function prepararLogotipo(
 ): Promise<LogotipoPreparado> {
   const llave = llaveDeCorrida(src, opciones);
   const guardada = cacheDeCorridas.get(llave);
-  if (guardada) {
-    if (opciones.onEtapa)
-      for (const a of guardada.avisos) {
-        try {
-          opciones.onEtapa(a);
-        } catch {
-          /* La animación no tumba la entrega. */
-        }
-      }
-    return guardada.r;
-  }
+  if (guardada) return repetirAvisos(guardada, opciones);
+  const corriendo = enCurso.get(llave);
+  if (corriendo) return repetirAvisos(await corriendo, opciones);
   contarCorrida();
   const avisos: AvisoDeEtapa[] = [];
   const onEtapa = opciones.onEtapa;
-  const r = await prepararLogotipoSinCache(src, {
+  const promesa = prepararLogotipoSinCache(src, {
     ...opciones,
     onEtapa: (a) => {
       avisos.push(a);
       onEtapa?.(a);
     },
-  });
+  }).then((r) => ({ avisos, r }));
+  enCurso.set(llave, promesa);
+  let r: LogotipoPreparado;
+  try {
+    ({ r } = await promesa);
+  } finally {
+    enCurso.delete(llave);
+  }
   cacheDeCorridas.set(llave, { avisos, r });
   while (cacheDeCorridas.size > MAX_EN_CACHE) {
     const primera = cacheDeCorridas.keys().next().value;
@@ -300,7 +335,7 @@ export async function prepararLogotipoCon(
   opciones: OpcionesDePreparar,
   entorno: EntornoDePreparacion,
 ): Promise<LogotipoPreparado> {
-  const { onEtapa, signal, ...delPipeline } = opciones;
+  const { onEtapa, signal, onAntesDelVector, ...delPipeline } = opciones;
   const t0 = entorno.ahora();
   const avisar = async (a: AvisoDeEtapa) => {
     abortado(signal);
@@ -339,6 +374,10 @@ export async function prepararLogotipoCon(
   );
   let final: string | null = null;
   let avisoDelVector: Etapa | null = null;
+  /* La puntada se calcula ANTES del trazo (sale del logotipo centrado, no del
+   * vector) para que viaje con el aviso de `onAntesDelVector`; sus avisos de
+   * etapa siguen saliendo después del vector, en el orden de siempre. */
+  let puntadaTemprana: { de: ImagenRgba; png: string | null } | null = null;
   let px: LogotipoEnPixeles;
   for (;;) {
     const paso = it.next();
@@ -348,6 +387,41 @@ export async function prepararLogotipoCon(
     }
     const a = paso.value;
     if (a.tipo === "empieza") {
+      const antes = a.antesDelVector;
+      if (antes?.alContorno && onAntesDelVector) {
+        const de = antes.alContorno.imagen;
+        puntadaTemprana = { de, png: await entorno.conPuntada(de) };
+        abortado(signal);
+        try {
+          onAntesDelVector({
+            ...antes,
+            vectorPendiente: true,
+            imagenes: {
+              original: src,
+              recorte: foto.src,
+              final,
+              conPuntada: puntadaTemprana.png,
+              vector: null,
+            },
+            svgUrl: null,
+            fidelidad: null,
+            vectorOfrecible: false,
+            logica: {
+              version: LOGICA_DE_FOTOS_VERSION,
+              huellaDeEntrada: foto.logica?.huellaDeEntrada ?? (await sha256Hex(src)).hex,
+              ruta: `${foto.logica?.ruta ?? (foto.deteccion.motivo ? `clasico:${foto.deteccion.motivo}` : "red")}+vector-pendiente`,
+            },
+            medicion: {
+              preAnalisis: foto.medicion,
+              detector: foto.medicionDelDetector,
+              msTotal: entorno.ahora() - t0,
+              dolares: 0,
+            },
+          });
+        } catch {
+          /* Quien escucha no tumba la preparación. */
+        }
+      }
       await avisar({ id: a.id, estado: "empieza", que: QUE_AL_EMPEZAR[a.id] });
       continue;
     }
@@ -425,7 +499,10 @@ export async function prepararLogotipoCon(
   let conPuntada: string | null = null;
   if (px.alContorno) {
     await avisar({ id: "bordar", estado: "empieza", que: QUE_AL_EMPEZAR.bordar });
-    conPuntada = await entorno.conPuntada(px.alContorno.imagen);
+    conPuntada =
+      puntadaTemprana?.de === px.alContorno.imagen
+        ? puntadaTemprana.png
+        : await entorno.conPuntada(px.alContorno.imagen);
     await avisar(
       conPuntada
         ? { id: "bordar", estado: "hecha", que: "Así se vería bordado.", imagen: conPuntada }

@@ -67,8 +67,13 @@ export type ArteRecibido =
   | {
       tipo: "listo";
       arte: ArtePreparado | null;
+      /** Puede llegar ANTES del vector (`vectorPendiente`): la imagen, el
+       *  ajuste del ERP y los hilos no lo necesitan. */
       logotipo: LogotipoPreparado;
       mapa: Mapa | null;
+      /** El logotipo COMPLETO, con su vector (o el motivo de no tenerlo). Lo
+       *  espera quien necesita el vector; la pantalla no. */
+      completo: Promise<LogotipoPreparado>;
     }
   | { tipo: "volver-a-tomar"; volverATomar: string[]; logotipo: LogotipoPreparado };
 
@@ -81,10 +86,20 @@ export async function prepararElArte(
    * centrado, vector y puntada, avisando cada etapa EN VIVO a la estación. Si
    * la foto no alcanza, aquí se para y se dice qué repetir. */
   const m = await import("@/lib/vector/preparar-logotipo");
-  const logotipo = await m.prepararLogotipo(src, {
+  /* «¿Así está bien?» NO ESPERA AL VECTOR (Diego, 2026-10-21: «menos de 3
+   * s»). El ajuste del ERP y los hilos salen del logotipo centrado
+   * (`imagenes.final`, `alContorno`), no del trazo: en cuanto el pipeline lo
+   * tiene, avisa (`onAntesDelVector`) y se sigue con eso mientras el worker
+   * traza. `completo` entrega el resto. */
+  let alAntes: (l: LogotipoPreparado) => void = () => {};
+  const antes = new Promise<LogotipoPreparado>((r) => (alAntes = r));
+  const completo = m.prepararLogotipo(src, {
     posicion: posicionClave || null,
     ...(onEtapa ? { onEtapa } : {}),
+    onAntesDelVector: (l) => alAntes(l),
   });
+  completo.catch(() => {});
+  const logotipo = await Promise.race([antes, completo]);
   if (logotipo.estado === "volver-a-tomar") {
     return { tipo: "volver-a-tomar", volverATomar: logotipo.volverATomar, logotipo };
   }
@@ -95,7 +110,7 @@ export async function prepararElArte(
     m.ajustarParaElErpDesde(logotipo, posicionClave),
     m.leerHilosDelLogotipo(logotipo).catch(() => null),
   ]);
-  return { tipo: "listo", arte: r ? artePreparadoDe(r) : null, logotipo, mapa };
+  return { tipo: "listo", arte: r ? artePreparadoDe(r) : null, logotipo, mapa, completo };
 }
 
 /** El resultado del compilador, en la forma que guarda la pantalla. */

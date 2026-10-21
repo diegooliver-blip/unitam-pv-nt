@@ -62,11 +62,27 @@ self.onmessage = (e: MessageEvent<MensajeAlPipeline>) => {
     void ENTORNO_DEL_NAVEGADOR.prepararTrazador().catch(() => undefined);
     return;
   }
-  const { id, src, opciones } = m;
+  const { id, src, opciones, conAntesDelVector } = m;
   precargarDetector();
   void prepararLogotipoCon(
     src,
-    { ...opciones, onEtapa: (aviso) => enviar({ tipo: "etapa", id, aviso }) },
+    {
+      ...opciones,
+      onEtapa: (aviso) => enviar({ tipo: "etapa", id, aviso }),
+      /* «¿Así está bien?» no espera al vector: el logotipo centrado sale en
+       * cuanto existe, en copia (los buffers del pipeline siguen en uso). */
+      ...(conAntesDelVector
+        ? {
+            onAntesDelVector: (l) => {
+              const copia = structuredClone(l);
+              enviar(
+                { tipo: "antes-del-vector", id, resultado: copia },
+                buffersTransferibles(copia),
+              );
+            },
+          }
+        : {}),
+    },
     entornoDelWorker(id),
   ).then(
     (resultado) => {

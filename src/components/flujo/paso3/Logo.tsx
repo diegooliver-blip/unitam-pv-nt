@@ -235,6 +235,12 @@ export function Logo({
     const arte: ArteAjustado = { ...(arteDelBordado ?? ARTE_SIN_CONTORNO), ...parche };
     onAjusteDelBordado({ ...extra, arte });
   };
+  /** `escribirArte` del ÚLTIMO render, para lo que termina después (el vector
+   *  en segundo plano): parcha el arte que la elección tiene AHORA. */
+  const escribirArteVigente = useRef((_f: (a: ArteAjustado) => Partial<ArteAjustado>): void => {});
+  escribirArteVigente.current = (f) => {
+    if (arteDelBordado) escribirArte(f(arteDelBordado));
+  };
   /* LA IMAGEN QUE VIAJA AL NT (Diego, 2026-10-07): el circulito de «Así lo
    * dejamos» / «Así se va a bordar». Se guarda en el arte de la elección
    * (`arte.imagenAlNt`) y de ahí la derivan el alta, el PDF y el plan
@@ -521,14 +527,13 @@ export function Logo({
         lista: listaDelPedido,
       };
       const medida = medidaAlMaximo(entradaMedida);
-      marca41("vector:empieza");
-      const vector = await arteVectorialPorOmision(
-        l,
-        fondo,
-        desdeIA ? desdeIA.caja : caja,
-        medida?.arte ?? null,
-      );
-      marca41("vector:listo");
+      const etapasDe = () => desdeIA?.etapas ?? etapas;
+      /* Lo que la etapa ya dijo; una que sigue corriendo (el vector, cuando
+       * el logotipo llegó antes que él) todavía no dice nada. */
+      const queDeLasEtapas = () =>
+        etapasDe()
+          .filter((e) => e.que && e.estado !== "empieza")
+          .map((e) => e.que);
       if (!vigente()) return;
       if (png) {
         const proceso =
@@ -541,7 +546,7 @@ export function Logo({
                  * reconstruido por IA no tiene recorte de foto propio. */
                 recorte: desdeIA ? null : l.imagenes.recorte,
                 conPuntada: l.imagenes.conPuntada,
-                etapas: (desdeIA?.etapas ?? etapas).filter((e) => e.que).map((e) => e.que),
+                etapas: queDeLasEtapas(),
                 confianza: l.preAnalisis.confianza,
                 ...(desdeIA
                   ? {
@@ -555,9 +560,11 @@ export function Logo({
         saludados.current.add(png);
         setFondoDelArte(fondo);
         setMapaLeido(mapa);
-        setArteVectorial(vector);
-        eleccionDelPipeline.current = eleccionPorOmision(l, vector != null);
-        setEleccionDelArte(eleccionDelPipeline.current);
+        if (l.vectorPendiente) {
+          /* Todavía no hay vector: «por decidir», no «sin vectorizar». */
+          eleccionDelPipeline.current = null;
+          setEleccionDelArte(null);
+        }
         onElegir("ARTE-CLIENTE", png, true, {
           ...(listo ? arteAjustadoDe(listo) : ARTE_SIN_CONTORNO),
           ...(medida?.arte ?? {}),
@@ -568,17 +575,54 @@ export function Logo({
           onAjusteDelBordado({ tamano: medida.tamano });
         }
       }
-      const r = resultadoDelLogotipo(
-        l,
-        desdeIA?.etapas ?? etapas,
-        mapa,
+      const cerrar = (lx: LogotipoPreparado) => {
+        const r = resultadoDelLogotipo(
+          lx,
+          etapasDe(),
+          mapa,
+          medida?.arte ?? null,
+          medida ? null : porQueSinMedida(entradaMedida),
+        );
+        terminar(desdeIA ? { ...r, recibida: src, reconstruidoPorIA: true } : r, etapasDe());
+      };
+      /* «¿ASÍ ESTÁ BIEN?» YA (Diego, 2026-10-21: «menos de 3 s»): la imagen
+       * tratada, el ajuste del ERP y los hilos no dependen del vector. */
+      cerrar(l);
+
+      /* EL VECTOR, DESPUÉS Y SIN DETENER A NADIE. Si la pantalla se va antes
+       * (otra foto, o «Seguir» hasta el cierre), el cierre lo vuelve a pedir y
+       * espera ESTA misma corrida (`prepararLogotipo` no lanza otra). */
+      let completo: LogotipoPreparado;
+      try {
+        completo = l.vectorPendiente ? await recibido.completo : l;
+      } catch {
+        if (!vigente()) return;
+        /* La imagen ya está; sólo el trazo no salió: se dice «sin vectorizar». */
+        const { vectorPendiente: _pendiente, ...sinVector } = l;
+        completo = sinVector;
+      }
+      if (!vigente()) return;
+      if (completo !== l) setLogotipo(completo);
+      marca41("vector:empieza");
+      const vector = await arteVectorialPorOmision(
+        completo,
+        fondo,
+        desdeIA ? desdeIA.caja : caja,
         medida?.arte ?? null,
-        medida ? null : porQueSinMedida(entradaMedida),
-      );
-      terminar(
-        desdeIA ? { ...r, recibida: src, reconstruidoPorIA: true } : r,
-        desdeIA?.etapas ?? etapas,
-      );
+      ).catch(() => null);
+      marca41("vector:listo");
+      if (!vigente()) return;
+      if (png) {
+        setArteVectorial(vector);
+        eleccionDelPipeline.current = eleccionPorOmision(completo, vector != null);
+        setEleccionDelArte(eleccionDelPipeline.current);
+        /* La bitácora del proceso (va al PDF) ya con la etapa del vector. */
+        if (l.vectorPendiente && l.imagenes.final != null)
+          escribirArteVigente.current((a) =>
+            a.proceso ? { proceso: { ...a.proceso, etapas: queDeLasEtapas() } } : {},
+          );
+      }
+      if (completo !== l) cerrar(completo);
     };
 
     /* LA FOTO NO ALCANZÓ: sólo entonces se intenta reconstruir. Apagado,

@@ -61,7 +61,14 @@ export type CajaNormalizada = { x: number; y: number; w: number; h: number };
  *  pesado y `termina` DESPUÉS, con la imagen de esa etapa: quien itere puede
  *  ceder el hilo entre uno y otro para que la animación alcance a pintar. */
 export type AvisoDelPipeline =
-  | { tipo: "empieza"; id: IdEtapa }
+  | {
+      tipo: "empieza";
+      id: IdEtapa;
+      /** Sólo al empezar `vectorizar`: el logotipo YA centrado, sin vector
+       *  todavía. Todo lo que no es el trazo (el ajuste del ERP, los hilos, la
+       *  imagen de «¿Así está bien?») sale de aquí sin esperar a vtracer. */
+      antesDelVector?: LogotipoEnPixeles;
+    }
   | {
       tipo: "termina";
       etapa: Etapa;
@@ -509,7 +516,21 @@ export function* etapasDelPipeline(
 
   /* VECTORIZAR SIEMPRE. Si el trazo revienta o sale vacío, se DECLARA: el
    * PNG recortado sigue, marcado sin vector, y el motivo viaja. */
-  yield { tipo: "empieza", id: "vectorizar" };
+  yield {
+    tipo: "empieza",
+    id: "vectorizar",
+    antesDelVector: {
+      ...base,
+      estado: "sin-vector",
+      alContorno,
+      compilado: null,
+      svg: null,
+      anchoMm: null,
+      altoMm: null,
+      motivoSinVector: null,
+      etapas: [...etapas],
+    },
+  };
   t = ahora();
   let compilado: Compilado | null = null;
   let motivoSinVector: string | null = null;
