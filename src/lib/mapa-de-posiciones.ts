@@ -327,52 +327,47 @@ export const lugarDeLaFila = (nombre: string): number => {
   return i < 0 ? FILAS_PRINCIPALES.length : i;
 };
 
-/** Cuántas sub-posiciones enseña «Más posiciones» antes de «Más sub posiciones». */
+/** Cuántas sub-posiciones enseña el «Más posiciones» DE CADA FILA antes de
+ *  «Más sub posiciones» (Diego, 2026-10-21: 6 en espalda, 3 en las demás).
+ *  Para cambiar un número, se cambia aquí. */
+export const TOPE_MAS_POSICIONES_DE: Readonly<Record<string, number>> = {
+  Espalda: 6,
+  "Pecho derecho": 3,
+  "Pecho izquierdo": 3,
+  "Manga derecha": 3,
+  "Manga izquierda": 3,
+  "Cuello derecho": 3,
+  "Cuello izquierdo": 3,
+};
+/** El de una fila que no está arriba (p. ej. las de «Más partes»). */
 export const TOPE_MAS_POSICIONES = 3;
+export const topeDeLaFila = (fila: string): number =>
+  TOPE_MAS_POSICIONES_DE[fila] ?? TOPE_MAS_POSICIONES;
 
-export type SubDeLaFila<T extends { clave: string }> = { fila: string; x: T };
-
-/** «MÁS POSICIONES» (Diego, 2026-10-21): las 3 sub-posiciones más usadas de
- *  TODAS las principales de la prenda y, aparte, las demás agrupadas por su
- *  posición principal. El ranking es el uso de los últimos 6 meses
- *  (`recientes`); mientras ese dato sea `null` cae a `num_usos` del catálogo y
- *  `fuente` lo dice. Nunca se inventa un orden: sin ninguno de los dos, se
- *  queda el del catálogo tal cual (orden estable). */
-export function masPosiciones<T extends { clave: string; usos?: number | null }>(
-  filas: readonly { fila: string; subs: readonly T[] }[],
+/** «MÁS POSICIONES» DENTRO DE CADA PRINCIPAL (Diego, 2026-10-21, corrige el
+ *  botón único con el top-3 de toda la prenda; como el clic derecho del punto
+ *  de venta): de las sub-posiciones de UNA fila, las `tope` más usadas y,
+ *  aparte, todas las demás de esa misma fila. El ranking es el uso de los
+ *  últimos 6 meses (`recientes`); si ninguna de la fila lo tiene cae a
+ *  `num_usos` del catálogo y `fuente` lo dice. Nunca se inventa un orden: sin
+ *  ninguno de los dos, se queda el del catálogo tal cual (orden estable). */
+export function masPosicionesDeLaFila<T extends { clave: string; usos?: number | null }>(
+  subs: readonly T[],
   recientes: (clave: string) => number | null,
-): {
-  top: SubDeLaFila<T>[];
-  resto: { fila: string; subs: T[] }[];
-  fuente: "seis-meses" | "catalogo";
-} {
+  tope: number,
+): { top: T[]; resto: T[]; fuente: "seis-meses" | "catalogo" } {
   const vistas = new Set<string>();
-  const todas: SubDeLaFila<T>[] = [];
-  for (const f of filas)
-    for (const x of f.subs)
-      if (!vistas.has(x.clave)) {
-        vistas.add(x.clave);
-        todas.push({ fila: f.fila, x });
-      }
-  const conReciente = todas.map((s) => recientes(s.x.clave));
+  const todas = subs.filter((x) => !vistas.has(x.clave) && vistas.add(x.clave));
+  const conReciente = todas.map((x) => recientes(x.clave));
   const fuente = conReciente.some((u) => u != null) ? "seis-meses" : "catalogo";
   const puntos = (i: number) =>
-    fuente === "seis-meses" ? (conReciente[i] ?? 0) : (todas[i]?.x.usos ?? -1);
-  const candidatas = todas
-    .map((s, i) => ({ s, i }))
-    .filter(({ s }) => FILAS_PRINCIPALES.includes(s.fila))
-    .sort(
-      (a, b) => puntos(b.i) - puntos(a.i) || (b.s.x.usos ?? -1) - (a.s.x.usos ?? -1) || a.i - b.i,
-    );
-  const top = candidatas.slice(0, TOPE_MAS_POSICIONES).map(({ s }) => s);
-  const enElTop = new Set(top.map((s) => s.x.clave));
-  const resto = filas
-    .map((f) => ({
-      fila: f.fila,
-      subs: todas.filter((s) => s.fila === f.fila && !enElTop.has(s.x.clave)).map((s) => s.x),
-    }))
-    .filter((f) => f.subs.length > 0);
-  return { top, resto, fuente };
+    fuente === "seis-meses" ? (conReciente[i] ?? 0) : (todas[i]?.usos ?? -1);
+  const orden = todas
+    .map((x, i) => ({ x, i }))
+    .sort((a, b) => puntos(b.i) - puntos(a.i) || (b.x.usos ?? -1) - (a.x.usos ?? -1) || a.i - b.i);
+  const top = orden.slice(0, tope).map(({ x }) => x);
+  const enElTop = new Set(top.map((x) => x.clave));
+  return { top, resto: todas.filter((x) => !enElTop.has(x.clave)), fuente };
 }
 
 /** Las cinco de siempre (`POSICIONES_PREVIA`) y la fila a la que pertenecen. */

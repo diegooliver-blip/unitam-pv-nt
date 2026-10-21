@@ -48,7 +48,7 @@ test("medida libre: sugerida llena, avisa fuera del bastidor sin bloquear y se c
   /* 4.2 Dónde va. */
   await page.getByTestId("logotipo-para-asignar").first().click();
   /* «+ posiciones» va plegado (15-oct): se abre antes de elegir una de las más usadas. */
-  await page.getByTestId("mas-posiciones-prenda").click();
+  await page.locator('[data-testid^="mas-posiciones-"]').first().click();
   await page.getByTestId("posicion-top").and(page.locator(":enabled")).first().click();
   await page.getByTestId("continuar-posiciones").click();
 

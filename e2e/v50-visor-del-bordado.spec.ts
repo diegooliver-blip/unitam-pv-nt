@@ -40,7 +40,8 @@ async function hastaElModelado(page: Page) {
     await hilos.click();
   } else await siguiente.click();
   await page.getByTestId("logotipo-para-asignar").first().click();
-  await page.getByTestId("mas-posiciones-prenda").click();
+  /* Una de pecho (frente): la espalda, primera de la lista, abre el visor atrás. */
+  await page.locator('[data-testid^="mas-posiciones-Pecho"]').first().click();
   await page.getByTestId("posicion-top").and(page.locator(":enabled")).first().click();
   await page.getByTestId("continuar-posiciones").click();
   await page.getByTestId("generar-bordado").click();

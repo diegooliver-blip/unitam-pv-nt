@@ -59,10 +59,10 @@ test("polo: «+posiciones» de la espalda enseña sus regiones del ERP y se elig
   await expect(page.getByTestId("parte-Espalda")).toHaveAttribute("aria-checked", "true");
   await page.screenshot({ path: info.outputPath("espalda-antes.png") });
 
-  /* «Más posiciones» → «Más sub posiciones» (Diego, 2026-10-21): las de
-   * espalda salen agrupadas bajo «Espalda», con las de todas sus regiones. */
-  await page.getByTestId("mas-posiciones-prenda").click();
-  await page.getByTestId("mas-sub-posiciones").click();
+  /* «Más posiciones» de Espalda → su «Más sub posiciones» (Diego, 2026-10-21):
+   * las de espalda, con las de todas sus regiones. */
+  await page.getByTestId("mas-posiciones-Espalda").click();
+  await page.locator('[data-testid="mas-sub-posiciones"][data-fila="Espalda"]').click();
   const panel = page.locator('[data-testid="sub-posiciones-de"][data-fila="Espalda"]');
   await expect(panel).toBeVisible();
   const opciones = panel.getByTestId("posicion-especifica");
