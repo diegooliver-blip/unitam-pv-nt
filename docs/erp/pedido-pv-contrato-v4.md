@@ -110,3 +110,17 @@ logo inexistente en `sucursalLogo`) → ROLLBACK y error
 1. `seriePedido`, `foliopedido`, `cve_logotipo_ini`, `cve_logotipo_fin` (igual que hoy).
 2. `refLogo`, `cve_logotipo` (igual que hoy).
 3. **Nuevo**: `logo` (original), `sucursalLogo`, `cveLogo` (nuevo en PRUEBAS). 0 filas si no hubo recodificación.
+
+## v4.1 (21-oct): posiciones del logotipo y @art del recodificado
+
+Sin llaves nuevas. Por cada logo nuevo (pedidoLogos[].refLogo) y cada recodificado (ecodificar = 1)
+el SP registra sus posiciones con `spu_GuardaPosicionesSolicitudLogotipo_Ins` (el que llama
+`Spu_SolLogInsertaNvoLog` con `@xmlPosiciones`); al recodificado se le pasan en `@xmlPosiciones`.
+Se resuelven en el catálogo del ERP: `SUBSTRING(clave,1,10)` -> `pvuTiposPrendaDetalle.Id_TipoPrenda`;
+`cveLinea`+`cveSublinea`+`cvePosic` -> `pvuPosicionPrenda` (Id_PosicionPrenda, Id_Clase);
+`pvuPosicionPrendaDetalle` -> Ancho/Alto/Diametro y tramos de talla (TallaIni/TallaFin). Aro = mayor Diametro.
+`@art` del recodificado = `ITEMNMBR` del original en `pvcatlogotipos` (si vacío, la clave de la partida).
+**Hueco declarado:** LocX/LocY/Fondo/AnchoRect y coordenadas de líneas (lienzo del NT) van NULL;
+`pvlogoobserv2` del logo nuevo no se escribe. Prueba: PB 10578 (PB424 nuevo, PB425 recodificado de LY24569A).
+El bridge lee el 3er recordset, copia la imagen del original (POST sin archivo) y la comprueba con GET;
+responde `recodificados[] = { logo, sucursalLogo, cveLogo, imagen: copiada|simulada|error }`.

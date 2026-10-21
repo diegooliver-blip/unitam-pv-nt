@@ -29,7 +29,8 @@ import { ErrorDeApi, type Peticion, type Ruta } from "./rutas";
 /* `SolicitudLogotiposweb.php` (dato de Diego, 2026-10-13): el servicio para la
  * plataforma. `SolicitudLogotipos.php` contesta 200 con «Warning: rename(): Cannot
  * rename a file across wrapper types … line 53» y no guarda el archivo. */
-export const URL_LOGOTIPOS_POR_OMISION = "http://172.16.0.17/ServiciosPHP/SolicitudLogotiposweb.php";
+export const URL_LOGOTIPOS_POR_OMISION =
+  "http://172.16.0.17/ServiciosPHP/SolicitudLogotiposweb.php";
 
 /** Un JPG de 350 px pesa 30-80 KB; 2 MB es margen de sobra sin abrir la puerta
  *  a cualquier cosa. El ERP no valida tamaño (02-almacenamiento-y-formato §1.6). */
@@ -189,6 +190,87 @@ export async function subirImagenDeLogotipo(
       `El servicio de imágenes del ERP no guardó el archivo: ${fallaPhp}`,
     );
   return { simulado: false, ...base, status: r.status };
+}
+
+/* RECODIFICACIÓN: COPIAR LA IMAGEN DEL ORIGINAL (21-oct).
+ * Mismo POST que `GuardaImagen` en el caso recodificación (AccionesLogotipos.cs:156/158/161/163):
+ * SIN `fileToUpload`, con `sucursalLogo` = sucursal dueña y `logosOriginal` = clave original;
+ * el PHP copia `<sucursalLogo>\<original>.jpg` a `<Sucursal>\<nueva>.jpg` (probado 21-oct).
+ * El 200 no basta: se comprueba con GET a POS/logos/<Sucursal>/<nueva>.jpg; 404 = error. */
+export type Recodificado = { logo: string; sucursalLogo: string; cveLogo: string };
+export type ResultadoCopia = {
+  simulado: boolean;
+  campos: { Sucursal: string; sucursalLogo: string; NombreLogo: string; logosOriginal: string };
+  verificacion: string;
+  status: number | null;
+  statusGet: number | null;
+};
+
+export async function copiarImagenRecodificada(
+  sucursal: string,
+  r: Recodificado,
+  cfg: ConfigImagen,
+  f: typeof fetch = globalThis.fetch,
+  urlLectura = "http://172.16.0.17/POS/logos/",
+): Promise<ResultadoCopia> {
+  const up = (s: string) => s.trim().toUpperCase();
+  if (
+    !CVE_LOGO.test(up(r.cveLogo)) ||
+    !CVE_SUCURSAL.test(up(r.sucursalLogo)) ||
+    !/^[A-Z0-9]{1,20}$/.test(up(r.logo))
+  )
+    throw new ErrorDeApi(400, "validacion", `Recodificación inválida: ${r.logo} → ${r.cveLogo}`);
+  const campos = {
+    Sucursal: up(sucursal),
+    sucursalLogo: up(r.sucursalLogo),
+    NombreLogo: up(r.cveLogo),
+    logosOriginal: up(r.logo),
+  };
+  const verificacion = `${urlLectura.replace(/\/?$/, "/")}${campos.Sucursal}/${campos.NombreLogo}.jpg`;
+  if (cfg.simular) return { simulado: true, campos, verificacion, status: null, statusGet: null };
+  const form = new FormData();
+  for (const [k, v] of Object.entries(campos)) form.append(k, v);
+  let status: number;
+  let cuerpo = "";
+  try {
+    const resp = await f(cfg.url, {
+      method: "POST",
+      body: form,
+      signal: AbortSignal.timeout(TIEMPO_LIMITE_PHP_MS),
+      redirect: "error",
+    });
+    status = resp.status;
+    cuerpo = await resp.text().catch(() => "");
+  } catch {
+    throw new ErrorDeApi(
+      503,
+      "imagenes_no_disponible",
+      "El servicio de imágenes del ERP no responde",
+    );
+  }
+  if (status < 200 || status > 299)
+    throw new ErrorDeApi(502, "imagen_rechazada", `El servicio de imágenes respondió ${status}`);
+  const fallaPhp = errorDePhp(cuerpo);
+  if (fallaPhp)
+    throw new ErrorDeApi(502, "imagen_rechazada", `El PHP no copió la imagen: ${fallaPhp}`);
+  let statusGet: number;
+  try {
+    const g = await f(verificacion, {
+      method: "GET",
+      signal: AbortSignal.timeout(TIEMPO_LIMITE_PHP_MS),
+    });
+    statusGet = g.status;
+    await g.arrayBuffer().catch(() => undefined);
+  } catch {
+    throw new ErrorDeApi(503, "imagenes_no_disponible", `No se pudo comprobar ${verificacion}`);
+  }
+  if (statusGet !== 200)
+    throw new ErrorDeApi(
+      502,
+      "imagen_rechazada",
+      `La imagen de ${campos.NombreLogo} no quedó en el ERP (GET ${statusGet} en ${verificacion})`,
+    );
+  return { simulado: false, campos, verificacion, status, statusGet };
 }
 
 /** El primer aviso o error de PHP del cuerpo («Warning: rename(): …»), sin HTML. */

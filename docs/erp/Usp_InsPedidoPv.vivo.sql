@@ -1,5 +1,6 @@
 
-/* Usp_InsPedidoPv v4 (21-oct, orden de Diego). Contrato: docs/erp/pedido-pv-contrato-v4.md.
+/* Usp_InsPedidoPv v4.1 (21-oct): v4 + POSICIONES del logo nuevo y del recodificado (pvuPosicionesLogotipos/Det via spu_GuardaPosicionesSolicitudLogotipo_Ins) y @art del recodificado = ITEMNMBR del original. Respaldo del v4: docs/erp/Usp_InsPedidoPv.respaldo-v4-2026-10-21.sql.
+   Usp_InsPedidoPv v4 (21-oct, orden de Diego). Contrato: docs/erp/pedido-pv-contrato-v4.md.
    Sobre el vivo del 21-oct (respaldo: docs/erp/Usp_InsPedidoPv.respaldo-2026-10-21.sql) agrega,
    todo opcional y compatible hacia atrás:
      pedidoEnc.superFast -> pvpedidos.paquete (como spu_Pedidos_Ins_Upd :985; sólo marca)
@@ -151,6 +152,70 @@ BEGIN
             WHERE cve_sucursal = @CveSucursal
               AND tipo_docto   = 'L';
 
+        /* v4.1 — POSICIONES del logotipo (pvuPosicionesLogotipos + pvuPosicionesLogotiposDet), con
+           el SP que usa el alta del NT: Spu_SolLogInsertaNvoLog -> spu_GuardaPosicionesSolicitudLogotipo_Ins
+           @xmlPosiciones (<Partidas><Partida .../></Partidas>). Sale de donde el pedido pone el logo
+           (pedidoLogos[] cveLinea + cveSublinea + cvePosic sobre el SKU de 10 de `clave`), resuelto en el
+           catálogo del ERP: pvuTiposPrendaDetalle.SKU -> Id_TipoPrenda (como el esGorra de
+           Spu_SolLogGeneraRecodificacion), pvuPosicionPrenda -> Id_PosicionPrenda + Id_Clase, y
+           pvuPosicionPrendaDetalle -> Ancho/Alto/Diametro por talla, agrupado en tramos contiguos de
+           Orden con la misma medida (TallaIni/TallaFin). Aro = mayor Diametro.
+           HUECO DECLARADO: LocX/LocY/Fondo/AnchoRect y las 16 coordenadas de líneas son del lienzo del
+           NT (dónde la colaboradora arrastró el logo); la app no las tiene y van NULL, no inventadas.
+           pvlogoobserv2 (AnchoX/AltoY) del logo nuevo tampoco se escribe por lo mismo. */
+        DECLARE @pos TABLE (
+            llave VARCHAR(20), IdPosicionPrenda INT, ClavePosic VARCHAR(2), Lin VARCHAR(2), SubLin VARCHAR(2),
+            IdClase VARCHAR(20), IdTipoPrenda INT, Ancho NUMERIC(18,2), Alto NUMERIC(18,2), Diametro NUMERIC(18,2),
+            TallaIni VARCHAR(2), TallaFin VARCHAR(2)
+        );
+        ;WITH pl AS (
+            SELECT DISTINCT
+                   UPPER(LTRIM(RTRIM(COALESCE(NULLIF(r.refLogo,''), r.logo)))) AS llave,
+                   SUBSTRING(r.clave, 1, 10) AS sku, r.cvePosic, r.cveLinea, r.cveSublinea
+            FROM OPENJSON(@json, '$.pedidoLogos')
+            WITH (
+                refLogo VARCHAR(10) '$.refLogo', logo VARCHAR(15) '$.logo', clave VARCHAR(17) '$.clave',
+                cvePosic VARCHAR(2) '$.cvePosic', cveLinea VARCHAR(2) '$.cveLinea', cveSublinea VARCHAR(2) '$.cveSublinea',
+                recodificar INT '$.recodificar'
+            ) r
+            WHERE NULLIF(r.refLogo,'') IS NOT NULL OR r.recodificar = 1
+        ), pp AS (
+            SELECT DISTINCT pl.llave, c.Id_PosicionPrenda, c.ClavePosic, c.Lin, c.SubLin, c.Id_Clase, c.Id_TipoPrenda
+            FROM pl
+            JOIN dbo.pvuTiposPrendaDetalle b ON b.SKU = pl.sku
+            JOIN dbo.pvuPosicionPrenda c ON c.Id_TipoPrenda = b.Id_TipoPrenda AND c.ClavePosic = pl.cvePosic
+                                        AND c.Lin = pl.cveLinea AND c.SubLin = pl.cveSublinea
+        ), dt AS (
+            SELECT pp.*, ISNULL(d.Ancho,0) AS A, ISNULL(d.Alto,0) AS H, ISNULL(d.Diametro,0) AS D, d.Talla, d.Orden,
+                   ROW_NUMBER() OVER (PARTITION BY pp.llave, pp.Id_PosicionPrenda ORDER BY d.Orden)
+                 - ROW_NUMBER() OVER (PARTITION BY pp.llave, pp.Id_PosicionPrenda, ISNULL(d.Ancho,0), ISNULL(d.Alto,0), ISNULL(d.Diametro,0) ORDER BY d.Orden) AS isla
+            FROM pp JOIN dbo.pvuPosicionPrendaDetalle d ON d.Id_PosicionPrenda = pp.Id_PosicionPrenda
+        )
+        INSERT INTO @pos
+        SELECT llave, Id_PosicionPrenda, ClavePosic, Lin, SubLin, Id_Clase, Id_TipoPrenda, A, H, D,
+               MAX(CASE WHEN rIni = 1 THEN Talla END), MAX(CASE WHEN rFin = 1 THEN Talla END)
+        FROM (
+            SELECT dt.*, ROW_NUMBER() OVER (PARTITION BY llave, Id_PosicionPrenda, A, H, D, isla ORDER BY Orden) rIni,
+                         ROW_NUMBER() OVER (PARTITION BY llave, Id_PosicionPrenda, A, H, D, isla ORDER BY Orden DESC) rFin
+            FROM dt
+        ) t
+        GROUP BY llave, Id_PosicionPrenda, ClavePosic, Lin, SubLin, Id_Clase, Id_TipoPrenda, A, H, D, isla;
+
+        DECLARE @pLlave VARCHAR(20), @pCve VARCHAR(15), @pXml XML;
+        DECLARE cPos CURSOR LOCAL FAST_FORWARD FOR SELECT refLogo, cve_logotipo FROM @mapLogos;
+        OPEN cPos; FETCH NEXT FROM cPos INTO @pLlave, @pCve;
+        WHILE @@FETCH_STATUS = 0
+        BEGIN
+            SET @pXml = (SELECT p.IdPosicionPrenda AS '@IdPosicionPrenda', p.ClavePosic AS '@ClavePosic', p.Lin AS '@Lin',
+                                p.SubLin AS '@SubLin', p.IdClase AS '@IdClase', p.Ancho AS '@Ancho', p.Alto AS '@Alto',
+                                p.Diametro AS '@Diametro', p.IdTipoPrenda AS '@IdTipoPrenda', p.TallaIni AS '@TallaIni',
+                                p.TallaFin AS '@TallaFin', (SELECT MAX(Diametro) FROM @pos x WHERE x.llave = p.llave) AS '@Aro'
+                         FROM @pos p WHERE p.llave = UPPER(@pLlave) FOR XML PATH('Partida'), ROOT('Partidas'), TYPE);
+            IF @pXml IS NOT NULL EXEC dbo.spu_GuardaPosicionesSolicitudLogotipo_Ins @pXml, @pCve;
+            FETCH NEXT FROM cPos INTO @pLlave, @pCve;
+        END;
+        CLOSE cPos; DEALLOCATE cPos;
+
         /* v4 — RECODIFICACIÓN de logos de otra sucursal, con el SP del NT.
            Va después de apartar el folio L: Spu_SolLogInsertaNvoLog toma el siguiente. */
         DECLARE @recod TABLE (
@@ -181,6 +246,14 @@ BEGIN
                    @rImg  = CASE WHEN FechaImagen IS NOT NULL THEN 1 ELSE 0 END,
                    @rOpc  = ISNULL(OpcionTamano, 0)
             FROM dbo.pvcatlogotipos WHERE cve_logo = @rLogo AND cve_sucursal = @rSuc;
+            /* v4.1: @art = ITEMNMBR del original (el artículo de su solicitud); si viene vacío, la clave de la partida. */
+            SELECT TOP 1 @rArt = ISNULL(NULLIF(LTRIM(RTRIM(ITEMNMBR)),''), @rArt)
+            FROM dbo.pvcatlogotipos WHERE cve_logo = @rLogo AND cve_sucursal = @rSuc;
+            SET @pXml = (SELECT p.IdPosicionPrenda AS '@IdPosicionPrenda', p.ClavePosic AS '@ClavePosic', p.Lin AS '@Lin',
+                                p.SubLin AS '@SubLin', p.IdClase AS '@IdClase', p.Ancho AS '@Ancho', p.Alto AS '@Alto',
+                                p.Diametro AS '@Diametro', p.IdTipoPrenda AS '@IdTipoPrenda', p.TallaIni AS '@TallaIni',
+                                p.TallaFin AS '@TallaFin', (SELECT MAX(Diametro) FROM @pos x WHERE x.llave = p.llave) AS '@Aro'
+                         FROM @pos p WHERE p.llave = @rLogo FOR XML PATH('Partida'), ROOT('Partidas'), TYPE);
             IF @rImg IS NULL OR ISNULL(@rSuc,'') = ''
             BEGIN
                 SET @rMsg = CONCAT('No se pudo recodificar ', @rLogo, ' de ', ISNULL(@rSuc,'(sin sucursalLogo)'), ': el logotipo no existe en esa sucursal.');
@@ -192,7 +265,7 @@ BEGIN
                 @cve_logo = @rNuevo OUTPUT, @Sucursal = @CveSucursal, @qgenera = @Qgenera,
                 @MismaTienda = 0, @tieneImagen = @rImg, @cve_tipotela = @rTela, @art = @rArt,
                 @observacion = @rObs, @celular = 0, @correo = '', @opcionTamano = @rOpc,
-                @colorRibete = '', @idTipoVinil = 0, @xmlPosiciones = NULL, @xmlContorno = NULL;
+                @colorRibete = '', @idTipoVinil = 0, @xmlPosiciones = @pXml, @xmlContorno = NULL;
             SET @rNuevo = UPPER(LTRIM(RTRIM(REPLACE(ISNULL(@rNuevo,''), '*', ''))));
             IF @rNuevo = '' OR @rNuevo = @rLogo
             BEGIN

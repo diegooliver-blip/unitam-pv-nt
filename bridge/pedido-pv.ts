@@ -6,7 +6,13 @@ import { z } from "zod";
 import { IVA_FIJO } from "@/lib/erp/hardcodes";
 import { sanearMensaje, type ConfigSql } from "./config";
 import { configDelPool } from "./sql";
-import { subirImagenDeLogotipo, TOPE_CUERPO_BYTES, type ConfigImagen } from "./logotipos-imagen";
+import {
+  copiarImagenRecodificada,
+  subirImagenDeLogotipo,
+  TOPE_CUERPO_BYTES,
+  type ConfigImagen,
+  type Recodificado,
+} from "./logotipos-imagen";
 
 /* EL PEDIDO, AL PUNTO DE VENTA · `POST /erp/pedido-pv` (Diego, 2026-10-13:
  * «que si le presiono enviar pedido, se mande directamente al ERP»).
@@ -97,6 +103,9 @@ const PedlogoZ = z.object({
   cve_logotipo: txt(15),
   cve_gpo_gp: txtONull(15),
   num_part: numPart,
+  /* v4 del SP: logo de otra sucursal que se recodifica a PRUEBAS. */
+  recodificar: z.union([z.literal(0), z.literal(1)]).optional(),
+  sucursal_logo: txtONull(15),
 });
 
 export const JsonPedidoPvZ = z.object({
@@ -146,6 +155,11 @@ export type RespuestaPedidoPv =
       folio: number;
       folioLargo: string;
       logos: LogoEnviado[];
+      /** v4: logo original de otra sucursal -> clave nueva en PRUEBAS, y su imagen copiada. */
+      recodificados?: (Recodificado & {
+        imagen: "copiada" | "simulada" | "error";
+        detalle?: string;
+      })[];
     }
   | {
       ok: false;
@@ -286,7 +300,13 @@ export function posicionesDelPedido(j: JsonPedidoPv): PosicionDeBordado[] {
 
 /* ── Acceso al ERP (inyectable para probar sin base) ────────────────────── */
 
-export type ResultadoSp = { serie: string; folio: number; mapa: Map<string, string> };
+export type ResultadoSp = {
+  serie: string;
+  folio: number;
+  mapa: Map<string, string>;
+  /** Tercer recordset del SP v4 (vacío si no hubo recodificación). */
+  recodificados?: Recodificado[];
+};
 export interface AccesoPedidoPv {
   precios(items: { articulo: string; lista: string }[]): Promise<Map<string, number>>;
   /** Las posiciones de bordado que el ERP NO tiene para la clase de su prenda
@@ -380,7 +400,14 @@ export class AccesoPedidoPvSql implements AccesoPedidoPv {
       const cve = String(f["cve_logotipo"] ?? f["cveLogotipo"] ?? "").trim();
       if (ref && cve) mapa.set(ref, cve);
     }
-    return { serie: c.seriePedido.trim(), folio: Number(c.foliopedido), mapa };
+    const recodificados: Recodificado[] = [];
+    for (const f of (sets[2] ?? []) as Record<string, unknown>[]) {
+      const logo = String(f["logo"] ?? "").trim();
+      const sucursalLogo = String(f["sucursalLogo"] ?? "").trim();
+      const cveLogo = String(f["cveLogo"] ?? "").trim();
+      if (logo && cveLogo) recodificados.push({ logo, sucursalLogo, cveLogo });
+    }
+    return { serie: c.seriePedido.trim(), folio: Number(c.foliopedido), mapa, recodificados };
   }
 }
 
@@ -515,6 +542,29 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
       }
     }
 
+    /* v4: la imagen del recodificado se copia del original (POST sin archivo) y se comprueba. */
+    const recodificados: NonNullable<Extract<RespuestaPedidoPv, { ok: true }>["recodificados"]> =
+      [];
+    const simularRecod =
+      cfgImg.simular || j.general.cve_sucursal.trim().toUpperCase() !== SUCURSAL_DE_ENVIO;
+    for (const x of r.recodificados ?? []) {
+      try {
+        const s = await copiarImagenRecodificada(
+          SUCURSAL_DE_ENVIO,
+          x,
+          { ...cfgImg, simular: simularRecod },
+          op.fetch,
+        );
+        recodificados.push({ ...x, imagen: s.simulado ? "simulada" : "copiada" });
+      } catch (e) {
+        recodificados.push({
+          ...x,
+          imagen: "error",
+          detalle: e instanceof Error ? e.message : String(e),
+        });
+      }
+    }
+
     const resultado: Extract<RespuestaPedidoPv, { ok: true }> = {
       ok: true,
       repetido: false,
@@ -522,6 +572,7 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
       folio: r.folio,
       folioLargo: String(r.folio).padStart(15, "0"),
       logos,
+      ...(recodificados.length ? { recodificados } : {}),
     };
     hechos.set(c.idempotencia, resultado);
     anotar({
