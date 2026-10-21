@@ -1436,6 +1436,7 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   a conocer más sobre los productos, como un marketing pasivo.» El ranking sale de las ventas reales
   de los últimos 6 meses en el ERP (`uso-reciente-6m.json`); sin dato no hay ranking (placeholder
   honesto). Ninguna clasificación sin dato real detrás.
+- *(Corregida el mismo 2026-10-21, ver «Más posiciones dentro de cada principal» abajo.)*
 - **2026-10-21 · Posiciones del estudio** (sustituye el «top-5 + Más posiciones…» del 2026-10-15).
   PRIMERO las posiciones principales: espalda, pecho derecho, mangas, cuellos, puños, etc. SEGUNDO,
   «Más posiciones» enseña SÓLO las 3 sub-posiciones más utilizadas en los últimos 6 meses. TERCERO,
@@ -1450,3 +1451,18 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
 - **2026-10-21 · Firma minimalista y PDF del pedido.** «Que se vea más minimalista y acomodado: la
   casilla arriba, luego abajo la firma y luego ya continuar; hasta arriba, la opción de descargar el
   PDF del pedido con la hoja del pedido resumida.» Antes de firmar, el PDF dice «Sin firmar».
+
+## 2026-10-21 (segunda vuelta) · Posiciones por principal, subir en el estudio, rapidez e hilo por prenda
+
+- **2026-10-21 · «Más posiciones» dentro de cada posición principal** (corrige el botón único de la
+  mañana). «Como en el punto de venta con el clic derecho»: cada principal (Espalda, Pecho derecho,
+  Pecho izquierdo, Manga derecha, Manga izquierda, Cuello derecho, Cuello izquierdo) con su botón de
+  encendido; debajo, SU botón «Más posiciones» con las más usadas de ESA principal —**6 en Espalda,
+  3 en las demás**— y ahí mismo «Más sub posiciones», que despliega TODAS las de esa principal.
+- **2026-10-21 · «Subir nuevo bordado» en el estudio:** subir desde ahí un logotipo nuevo y ponerlo
+  en la prenda para verlo, sin reemplazar a los que ya están.
+- **2026-10-21 · Menos de 3 segundos** desde que se sube la imagen hasta entregarla tratada; las
+  animaciones se aceleran si hace falta.
+- **2026-10-21 · Color de hilo del bordado por prenda**, en «Editar esta prenda» de la hoja del
+  resumen: escoger del catálogo de hilos un hilo nuevo, ver la imagen con ese color y dejar dicho
+  qué hilo es (nombre y clave).
