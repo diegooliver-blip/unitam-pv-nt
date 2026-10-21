@@ -264,9 +264,9 @@ export async function cobrarLoDeHoy(page: Page): Promise<void> {
  * nada que contestar antes de elegir la parte.
  */
 export async function pasarPrendas(page: Page): Promise<void> {
-  /* LOGOTIPO PRIMERO (2026-10-15): el estudio abre en 4.1 Logotipo; «Dónde
-   * va» llega después de elegirlo (`asignarPosicion`). Aquí solo se comprueba
-   * que no hay pregunta de prendas antes. */
+  /* LOGOTIPO PRIMERO (2026-10-15): el estudio abre en 4.1 Logotipo; la
+   * pestaña «Posición» llega después de elegirlo (`asignarPosicion`). Aquí
+   * solo se comprueba que no hay pregunta de prendas antes. */
   await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
   await expect(page.getByTestId("paso-1")).toHaveCount(0);
   await expect(page.getByText("¿Qué prendas van a llevar bordado?")).toHaveCount(0);
@@ -340,10 +340,16 @@ export async function abrirTalla(page: Page, indice: number | string = 0) {
 }
 
 /**
- * 4.2 «DÓNDE VA» CON EL LOGOTIPO YA ELEGIDO (Diego, 2026-10-15). El logotipo
- * del 4.1 llega «sin posición»: se toca su tarjeta flotante (con uno solo ya
- * va tocado) y luego la posición. Toca la `parte` pedida o, sin ella, la más
- * usada de la primera parte que enseñe su top-5; y avanza al tamaño.
+ * PESTAÑA «POSICIÓN» DEL ESTUDIO DE BORDADO CON EL LOGOTIPO YA ELEGIDO. El
+ * logotipo del 4.1 llega «sin posición»: se toca su tarjeta flotante (con uno
+ * solo ya va tocado) y luego la posición. Toca la `parte` pedida o, sin ella,
+ * la más usada de la primera parte que enseñe su top-5; y pasa a la pestaña
+ * «Tamaño y ajustes».
+ *
+ * Desde el 2026-10-20 «Dónde va» y «Tamaño» son UN sub-paso («Estudio de
+ * bordado», `SUBPASOS_DEL_ESTUDIO` en `paso3/Editor.tsx`) con dos pestañas;
+ * `continuar-posiciones` ya no es «Siguiente: tamaño» sino la pestaña «Tamaño
+ * y ajustes», deshabilitada mientras falte la posición (`puedeAjustar`).
  */
 export async function asignarPosicion(page: Page, parte?: string): Promise<void> {
   const listo = page.getByTestId("continuar-posiciones");
@@ -364,14 +370,16 @@ export async function asignarPosicion(page: Page, parte?: string): Promise<void>
   }
   await expect(listo).toBeEnabled();
   await listo.click();
+  await expect(listo).toHaveAttribute("aria-selected", "true");
 }
 
 /**
- * SUB-PASOS DEL ESTUDIO (orden de Diego, 2026-10-15): Logotipo → Dónde va →
- * Tamaño → Revisar y confirmar. «GENERAR MI BORDADO» solo sale en «Tamaño»:
- * del logotipo se sale con «Siguiente» (`siguiente-al-tamano`, nombre viejo)
- * a «Dónde va», ahí se asigna la posición (`asignarPosicion`) y «Siguiente:
- * tamaño» (`continuar-posiciones`) abre el tamaño.
+ * SUB-PASOS DEL ESTUDIO (2026-10-20): Logotipo → Estudio de bordado (pestañas
+ * Posición · Tamaño y ajustes) → Revisar y confirmar. «GENERAR MI BORDADO»
+ * solo sale en la pestaña «Tamaño y ajustes»: del logotipo se sale con
+ * «Siguiente: dónde va» (`siguiente-al-tamano`, nombre viejo) a la pestaña
+ * «Posición», ahí se asigna la posición (`asignarPosicion`) y la pestaña
+ * «Tamaño y ajustes» (`continuar-posiciones`, nombre viejo) abre el tamaño.
  *
  * Espera el HECHO (qué sub-paso está a la vista) en vez de un `isVisible()`
  * instantáneo, que leía la pantalla antes de que el estudio terminara de pintar.
