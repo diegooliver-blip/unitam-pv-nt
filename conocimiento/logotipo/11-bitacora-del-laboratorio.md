@@ -782,3 +782,22 @@ carga) → se vuelve a medir en quieto antes de producción; (2) el criterio es 
 oscura máscara media 0.725 → 0.792 (02 0.52 → 0.74, 03 0.40 → 0.73, 10 0.50 → 0.89); baja resolución idéntica a la base;
 resto de métricas +0.0 pp salvo validación-variantes nColores −0.7 pp (1 de 140). Entra a la rama logo-hd-ia con el
 pipeline en worker; condición para main: latencia en quieto ≤ +20 % y e2e del logotipo sin fallos nuevos.
+
+## 2026-10-21 · Renglón de otro color (lema de 02) + SVG sin estirar en la compuerta — RECHAZADA (dos intentos)
+
+Problema: el lema amarillo «Lo Bueno De Lo Dulce» de 02 muere en `sinIslasDeFondo` (`contraformas.ts`): sus letras son
+islas chicas de antialias cuyo color medio queda más cerca del fondo que de la tinta. Regla candidata: una isla borrada
+vuelve si ≥ 4 islas comparten color del CENTRO (±40 RGB) y ese color no cabe en el plano «fondo × luz + blanco»
+(residuo > 20). Muestra de 29 casos (val-0*, var-02-*, var-05-noche/lejos, var-07-noche, tela-oscura-0*).
+Intento 1 (tras bandera): 27 idénticos; 02 mejora en la verdad (borde inferior 112 → 8 px, hilo claro 81.2 → 80.0 %),
+pero val-02 pasa de «fiel» a «descartado» y var-02-reflejo-1 de 4 a 5 colores (verdad 4, añade un verde oliva).
+Causa del descarte: el SVG va ceñido a la caja del TRAZO (797 × 864 px → 70.11 × 76 mm, escala uniforme correcta en
+`encajarEnLienzo`) y la compuerta lo estiraba a la caja de la MÁSCARA (797 × 938 px): el lema bajaba ~40 px.
+Intento 2: `rasterizarEnElRecorte` (preparar-logotipo.ts) rasteriza el SVG a su tamaño en px y lo pega donde cae su
+caja dentro del recorte, sin estirar; la medida en mm no cambia. Con la alineación, regla apagada vs encendida: 19 de
+21 idénticos; val-02 «fiel» 987 nodos → «revisar» 1060 nodos (ya no descartado, pero peor); reflejo-1 sigue 4 → 5
+colores: el oliva SÍ pasa el filtro «no es fondo con otra luz» (residuo > 20), así que no se excluye con esa vara.
+Además la eval sintética `reglas-vector-islas-de-color.ts` queda ROJA (C2–C4: los lemas finos sintéticos no vuelven).
+Decisión: no entra ni la regla ni la alineación (02 no mejora en la compuerta y un caso empeora). Pendiente: la
+alineación sola contra la base se midió incompleta; el juez `contraLaVerdad` (correr-banco.ts) también estira el SVG
+a la caja de entrada y debería usar la misma alineación. Parche en el scratchpad de la sesión (`cand21/`).
