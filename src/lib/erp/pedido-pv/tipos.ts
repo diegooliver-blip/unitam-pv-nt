@@ -135,6 +135,9 @@ export const KitLogZ = z.strictObject({
   recodificar: z.union([z.literal(0), z.literal(1)]),
   /** Sucursal dueña del logo a recodificar; "" si no se recodifica. */
   sucursal_logo: z.string().max(15),
+  /** pvPedKitLog.ruta: en un texto bordado (LG006A/LG007A) los renglones de
+   *  pvpednombre que cobra («1», «12», «23»…); "" en un logotipo. */
+  ruta: z.string().max(5).optional(),
 });
 
 export const NombrePvZ = z.strictObject({
@@ -265,6 +268,9 @@ export const PedlogoZ = z.strictObject({
   /** SP v4: 1 = recodificar `logo` (de `sucursal_logo`) a la sucursal del pedido. */
   recodificar: z.union([z.literal(0), z.literal(1)]),
   sucursal_logo: z.string().max(15),
+  /** pvPedKitLog.ruta: en un texto bordado (LG006A/LG007A) los renglones de
+   *  pvpednombre que cobra («1», «12», «23»…); "" en un logotipo. */
+  ruta: z.string().max(5).optional(),
 });
 
 /* ── NODOS DEL SP v4 (docs/erp/pedido-pv-contrato-v4.md, 21-oct) ─────────

@@ -83,6 +83,8 @@ const PEDLOGO: Mapa = {
   /* SP v4 §6: recodificación. */
   recodificar: "recodificar",
   sucursal_logo: "sucursalLogo",
+  /* SP v4.2: renglones del texto bordado (pvPedKitLog.ruta). */
+  ruta: "ruta",
 };
 /* SP v4 §2 → pvpedobserv (columna en camelCase: DDireccion1 → dDireccion1). */
 const OBSERV: Mapa = {

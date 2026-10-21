@@ -17,6 +17,16 @@ import { genericoDeSku } from "@/lib/posiciones-de-la-prenda";
 import { encuadreDe, enMostrador, POSICIONES_PREVIA } from "@/lib/bordado";
 import { usosDeClave } from "@/lib/mapa-de-posiciones";
 import { refLogoDe } from "./logotipos";
+import { renglonesConPosicion } from "./textos-entrega";
+import {
+  cuantosTextosDeClave,
+  HUECO_TEXTO_3,
+  precioTexto,
+  SKU_TEXTO_1,
+  SKU_TEXTO_2,
+  type CuantosTextos,
+} from "@/lib/texto-bordado";
+import type { Lista } from "@/lib/precios";
 import type { EntradaPedidoPv, Pendiente, Seccion, TipoDePendiente } from "./tipos";
 
 /* PARTIDAS DEL PEDIDO PARA `Usp_InsPedidoPv` · pvpedmod[] + pvPedKitLog[] + pvpeddigit[].
@@ -77,6 +87,8 @@ export type RenglonKitLog = {
   recodificar: 0 | 1;
   /** Sucursal dueña de `logo` cuando se recodifica; "" si no. */
   sucursal_logo: string;
+  /** pvPedKitLog.ruta: renglones del texto bordado («1», «12»…); "" en un logotipo. */
+  ruta: string;
 };
 
 export type RenglonDigit = {
@@ -397,15 +409,81 @@ export function seccionPartidas(
   /* ── pvPedKitLog: un renglón por partida y bordado ───────────────────── */
   type Grupo = RenglonKitLog & { precios: Set<number> };
   const grupos = new Map<string, Grupo>();
-  let sumaTextos = 0;
+  /* TEXTO BORDADO · su cobro es un renglón de pvPedKitLog como en el NT
+   * (spu_Pedidos_Ins_Upd :1310-1326: logo = Clave, cve_logotipo = Tamanio,
+   * ruta = Texto). Filas reales (pvpedkitlog, 2026-10-21; N- 110656 NORTE):
+   * logo = cve_logotipo = LG006A «1 BORDADO TEXTO» o LG007A «2 BORDADO TEXTO
+   * 1 Y TEXTO 2», posición y línea/sublínea de la posición, y `ruta` = los
+   * renglones de pvpednombre que cubre («1», «2», «3», «12», «13», «23»).
+   * El texto mismo viaja en pvpednombre (textos-entrega.ts). */
+  const textoAlKit = (
+    rc: (typeof registro.calculado.renglones)[number],
+    par: (typeof sol.partidas)[number] | undefined,
+    posicion: string,
+    texto: string,
+    precioServidor: number | undefined,
+  ) => {
+    const ruta = renglonesConPosicion(texto)
+      .renglones.map((t, i) => (t === "" ? "" : String(i + 1)))
+      .join("");
+    const cuantos: CuantosTextos = cuantosTextosDeClave(posicion) === 2 || ruta.length >= 2 ? 2 : 1;
+    const tamanio = cuantos === 2 ? SKU_TEXTO_2 : SKU_TEXTO_1;
+    if (ruta.length > 2) falta("pvPedKitLog.ruta", HUECO_TEXTO_3, "sistemas");
+    const pos = posicionCompletaDe(posicion, rc.modelo, "Bordado");
+    const partes = "motivo" in pos ? null : pos;
+    if ("motivo" in pos) falta("pvPedKitLog.cve_posic", pos.motivo, pos.tipo);
+    else if (pos.confirmar) falta("pvPedKitLog.cve_posic", pos.confirmar, "captura");
+    const listaKit = listaDelErp(par?.listaBordado ?? rc.lista);
+    const precio = precioServidor == null ? null : r2(precioServidor);
+    if (precio == null)
+      falta(
+        "pvPedKitLog.preciou",
+        `el servidor no guardó precio para el texto en ${posicion} (partida ${rc.partidaOrdinal})`,
+      );
+    else {
+      const iv = precioTexto(cuantos, (par?.listaBordado ?? rc.lista) as Lista);
+      if (iv != null && Math.abs(iv - precio) > 0.005)
+        falta(
+          "pvPedKitLog.preciou",
+          `el precio del texto del servidor (${precio}) no es el de ${tamanio} en ${listaKit} (${iv})`,
+        );
+    }
+    const num_part = numPartDe(llavePartida(rc));
+    const id = [num_part, rc.modelo, posicion, tamanio, listaKit, "TEXTO", ruta].join("|");
+    const g = grupos.get(id);
+    if (g) {
+      g.cantidad += rc.cantidad;
+      if (precio != null) g.precios.add(precio);
+      return;
+    }
+    grupos.set(id, {
+      cve_sucursal: SUC,
+      clave: rc.modelo,
+      cantidad: rc.cantidad,
+      cve_lp: listaKit,
+      preciou: precio,
+      total: null,
+      ref_logo: null,
+      logo: tamanio,
+      cve_logotipo: tamanio,
+      cve_posic: partes ? partes.clave : null,
+      cve_linea: partes ? partes.linea : null,
+      cve_sublinea: partes ? partes.sublinea : null,
+      num_part,
+      recodificar: 0,
+      sucursal_logo: "",
+      ruta,
+      precios: new Set(precio == null ? [] : [precio]),
+    });
+  };
   for (const rc of registro.calculado.renglones) {
     const par = sol.partidas[rc.partidaOrdinal - 1];
     const ren = par?.renglones[rc.renglonOrdinal - 1];
     for (const b of ren?.bordados ?? []) {
       const delServidor = rc.bordados?.find((x) => x.posicion === b.posicion);
       if (b.modo !== "imagen") {
-        /* El texto viaja en pvpednombre (textos-entrega.ts). */
-        if (delServidor) sumaTextos += delServidor.precioUnitario * rc.cantidad;
+        if (b.modo === "texto" && b.texto.texto.trim() !== "")
+          textoAlKit(rc, par, b.posicion, b.texto.texto, delServidor?.precioUnitario);
         continue;
       }
       const tamanio = claveLgDelBordado(b.tipo, b.tamano);
@@ -469,6 +547,7 @@ export function seccionPartidas(
         num_part,
         recodificar: liga.recodificar,
         sucursal_logo: liga.sucursal_logo,
+        ruta: "",
         precios: new Set(precio == null ? [] : [precio]),
       });
     }
@@ -485,11 +564,11 @@ export function seccionPartidas(
   });
   if (sol.opciones.incluirLogo) {
     const sumaKit = r2(pvPedKitLog.reduce((a, k) => a + (k.total ?? 0), 0));
-    const esperado = r2(m.subtotalBordados - sumaTextos);
+    const esperado = r2(m.subtotalBordados);
     if (Math.abs(sumaKit - esperado) > 0.01)
       falta(
         "pvPedKitLog.total",
-        `Σ totales del kit (${sumaKit}) no es el subtotal de bordados sin textos del servidor (${esperado})`,
+        `Σ totales del kit (${sumaKit}) no es el subtotal de bordados del servidor (${esperado})`,
       );
   }
 

@@ -124,3 +124,7 @@ Se resuelven en el catálogo del ERP: `SUBSTRING(clave,1,10)` -> `pvuTiposPrenda
 `pvlogoobserv2` del logo nuevo no se escribe. Prueba: PB 10578 (PB424 nuevo, PB425 recodificado de LY24569A).
 El bridge lee el 3er recordset, copia la imagen del original (POST sin archivo) y la comprueba con GET;
 responde `recodificados[] = { logo, sucursalLogo, cveLogo, imagen: copiada|simulada|error }`.
+
+## v4.2 (21-oct) · texto bordado
+
+El texto viaja con su cobro como un `pedidoLogos` más, igual que lo guarda el NT (spu_Pedidos_Ins_Upd :1310-1326; filas de N- 110656 NORTE): `logo` = `cveLogotipo` = LG006A (un renglón) o LG007A (dos), su posición, `refLogo` null y `ruta` = renglones de pvpednombre que cubre ("1", "12", "23"…). El SP v4.2 escribe `ruta` en pvPedKitLog (antes fijo ''). Respaldo de la v4.1 viva: `Usp_InsPedidoPv.respaldo-v4.1-2026-10-21.sql`. Probado PB 10581.

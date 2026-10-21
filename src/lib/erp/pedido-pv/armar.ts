@@ -161,26 +161,9 @@ export function armarPedidoPv(
     falta("pvpedmod.cargo", MOTIVO_CARGO_SIN_SKU(c.concepto, c.monto));
   }
 
-  /* ── Textos bordados: el servidor los cobra dentro de los bordados, pero
-   *    pvpednombre no lleva precio. ──────────────────────────────────── */
-  let textos = 0;
-  if (registro.solicitud.opciones.incluirLogo)
-    for (const rc of registro.calculado.renglones) {
-      const ren =
-        registro.solicitud.partidas[rc.partidaOrdinal - 1]?.renglones[rc.renglonOrdinal - 1];
-      for (const b of ren?.bordados ?? [])
-        if (b.modo !== "imagen") {
-          const s = rc.bordados?.find((x) => x.posicion === b.posicion);
-          if (s) textos += s.precioUnitario * rc.cantidad;
-        }
-    }
-  textos = r2(textos);
-  if (textos > 0)
-    falta(
-      "pvpednombre.precio",
-      `el texto bordado se cobra ($${textos.toFixed(2)} en el subtotal) y pvpednombre no lleva precio: falta confirmar con Sistemas en qué renglón del NT viaja ese monto`,
-      "sistemas",
-    );
+  /* Textos bordados: desde el 21-oct su cobro es un renglón de pvPedKitLog
+   *  (LG006A/LG007A con su `ruta`, partidas.ts) y suma dentro de Σ kit. */
+  const textos = 0;
   /* Las cintas no tienen campo propio en los montos del servidor: son lo que
    *  queda del subtotal fuera de prendas, bordados y cargos. */
   const cintas = r2(m.subtotal - m.subtotalPrendas - m.subtotalBordados - m.cargos);
@@ -329,6 +312,7 @@ export function armarPedidoPv(
       num_part: k.num_part,
       recodificar: k.recodificar,
       sucursal_logo: k.sucursal_logo,
+      ruta: k.ruta ?? "",
     })),
     /* SP v4 · pvpedobserv. En tienda sólo las observaciones; a domicilio el
      * domicilio ya validado (textos-entrega.ts) y dir_entrega con el formato de

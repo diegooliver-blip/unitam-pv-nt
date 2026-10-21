@@ -223,7 +223,7 @@ console.log("\n— 1. Logo existente, con existencias de ALM PT —");
     Object.keys(r.json.PedidoPartidas[0]!).join(",") ===
       "clave,talla,cantidad,preciou,iva,total,cve_lp,cant_tienda,cant_almpt,num_part" &&
       Object.keys(r.json.Pedlogos[0]!).join(",") ===
-        "clave,cantidad,cve_lp,preciou,total,iva,ref_logo,logo,cve_posic,cve_linea,cve_sublinea,cve_logotipo,cve_gpo_gp,num_part,recodificar,sucursal_logo",
+        "clave,cantidad,cve_lp,preciou,total,iva,ref_logo,logo,cve_posic,cve_linea,cve_sublinea,cve_logotipo,cve_gpo_gp,num_part,recodificar,sucursal_logo,ruta",
   );
   comprobar("PRUEBAS en general", r.json.general.cve_sucursal === "PRUEBAS");
   comprobar("cve_iva «16» (IVA fijo)", r.json.pedidoEnc.cve_iva === "16");
@@ -631,6 +631,39 @@ console.log(
       rec[0].cvePosic === "O2",
     JSON.stringify(rec),
   );
+  /* El texto bordado viaja con su cobro como en el NT (pvpedkitlog de N- 110656
+   * NORTE, 2026-10-21): logo = cve_logotipo = LG006A, ruta = renglones. */
+  const txt = sp["pedidoLogos"].filter((k: Fila) => k.cveLogotipo === "LG006A");
+  comprobar(
+    "pedidoLogos: el texto «DIEGO RUIZ» es LG006A en 0803Q9, ruta 1, 10 × 31.90",
+    txt.length === 1 &&
+      txt[0].logo === "LG006A" &&
+      txt[0].refLogo === null &&
+      txt[0].ruta === "1" &&
+      `${txt[0].cveLinea}${txt[0].cveSublinea}${txt[0].cvePosic}` === "0803Q9" &&
+      txt[0].cantidad === 10 &&
+      txt[0].precioU === 31.9 &&
+      txt[0].total === 319 &&
+      Math.abs(txt[0].iva - 51.04) < 1e-9,
+    JSON.stringify(txt),
+  );
+  comprobar(
+    "el texto ya no queda fuera de los renglones (sin pendiente pvpednombre.precio)",
+    !r.pendientes.some((p) => /pvpednombre\.precio|no lleva precio/.test(p.campo + p.motivo)),
+  );
+  {
+    const suma =
+      sp["pedidoPartidas"].reduce((a: number, x: Fila) => a + (x.total as number), 0) +
+      sp["pedidoLogos"].reduce((a: number, x: Fila) => a + (x.total as number), 0);
+    comprobar(
+      "con el texto, Σ pedidoPartidas + Σ pedidoLogos = pedidoEnc.subtotal",
+      Math.abs(suma - sp["pedidoEnc"].subtotal) < 0.02,
+      `${suma.toFixed(2)} vs ${sp["pedidoEnc"].subtotal}`,
+    );
+  }
+  /* Para la prueba contra PRUEBAS: PEDIDO_PV_SALIDA=<ruta> guarda este JSON. */
+  if (process.env.PEDIDO_PV_SALIDA)
+    writeFileSync(process.env.PEDIDO_PV_SALIDA, JSON.stringify(sp, null, 1));
   comprobar(
     "pedidoLogos: el nuevo y el texto no se recodifican",
     nuevo.length === 1 && nuevo[0].recodificar === 0 && nuevo[0].sucursalLogo === "",

@@ -108,6 +108,13 @@ const PedlogoZ = z.object({
   /* v4 del SP: logo de otra sucursal que se recodifica a PRUEBAS. */
   recodificar: z.union([z.literal(0), z.literal(1)]).optional(),
   sucursal_logo: txtONull(15),
+  /* v4.2: texto bordado (LG006A/LG007A) → pvPedKitLog.ruta, los renglones de
+   * pvpednombre que cobra («1», «12», «23»…); "" en un logotipo. Su precio se
+   * verifica contra IV00108 como cualquier Pedlogo (cve_logotipo × lista). */
+  ruta: z
+    .string()
+    .regex(/^[123]{0,3}$/)
+    .optional(),
 });
 
 /* SP v4 §2-§4: z.object quitaría las llaves que no declara, así que los nodos
