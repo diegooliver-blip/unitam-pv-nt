@@ -1,5 +1,11 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { clienteNuevo } from "./entrar";
+
+/* El ranking real de 6 meses (uso-reciente-6m.json): con dato, «Más vendidos» sale; pendiente, no. */
+const RANKING_PENDIENTE: boolean = JSON.parse(
+  readFileSync("datos-reales/derivados/uso-reciente-6m.json", "utf8"),
+)._meta.pendiente;
 
 /* Diego, 2026-10-21 · el catálogo llega completo (sin jalón) y ofrece
  * vitrinas que salen de datos reales (`vitrinas-del-catalogo.ts`). */
@@ -41,7 +47,7 @@ test("al entrar al catálogo las tarjetas no se mueven ni cambian (CLS ~0)", asy
   await expect(page.getByTestId("catalogo-esqueleto")).toHaveCount(0);
 });
 
-test("vitrinas con dato real; «Más vendidos» no aparece mientras el ranking esté pendiente", async ({
+test("vitrinas con dato real; «Más vendidos» sale sólo si el ranking del ERP tiene dato", async ({
   page,
 }) => {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
@@ -49,7 +55,8 @@ test("vitrinas con dato real; «Más vendidos» no aparece mientras el ranking e
   const vitrinas = page.getByTestId("vitrina");
   const ids = await vitrinas.evaluateAll((els) => els.map((e) => e.getAttribute("data-vitrina")));
   console.log(`vitrinas: ${ids.join(", ")}`);
-  expect(ids).not.toContain("vendidos");
+  if (RANKING_PENDIENTE) expect(ids).not.toContain("vendidos");
+  else expect(ids[0]).toBe("vendidos");
   expect(ids.length).toBeGreaterThan(0);
   /* Tocar una vitrina filtra; tocarla otra vez regresa a todo. */
   const primera = vitrinas.first();

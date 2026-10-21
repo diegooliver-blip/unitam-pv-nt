@@ -50,7 +50,21 @@ test("4.3 sin scroll, nota abierta, menú a la altura de la prenda y logo sin im
   /* 4.2 · en la prenda ya se ve su recuadro con la clave. */
   await page.getByTestId("logotipo-para-asignar").first().click();
   await page.getByTestId("mas-posiciones-prenda").click();
-  await page.getByTestId("posicion-top").and(page.locator(":enabled")).first().click();
+  /* Pecho izquierdo, como antes del 21-oct: las 3 más usadas pueden ser de otra
+   * parte (espalda), con otra vista y otra altura de prenda. */
+  const topPecho = page.locator(
+    '[data-testid="posicion-top"][data-fila="Pecho izquierdo"]:enabled',
+  );
+  if (await topPecho.count()) await topPecho.first().click();
+  else {
+    await page.getByTestId("mas-sub-posiciones").click();
+    await page
+      .locator('[data-testid="sub-posiciones-de"][data-fila="Pecho izquierdo"]')
+      .getByTestId("posicion-especifica")
+      .and(page.locator(":enabled"))
+      .first()
+      .click();
+  }
   await page.getByTestId("continuar-posiciones").click();
 
   /* 4.3 */

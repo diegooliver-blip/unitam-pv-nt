@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import {
   alCarrito,
@@ -98,8 +99,16 @@ test("principales → «Más posiciones» con 3 → «Más sub posiciones» por 
   ]);
   for (const f of await top.evaluateAll((bs) => bs.map((b) => b.getAttribute("data-fila")!)))
     expect(orden).toContain(f.replace(/\s+/g, "-"));
-  await expect(page.getByTestId("top-posiciones")).toHaveAttribute("data-fuente", "catalogo");
-  await expect(page.getByTestId("orden-por-catalogo")).toContainText("uso de 6 meses pendiente");
+  const pendiente: boolean = JSON.parse(
+    readFileSync("datos-reales/derivados/uso-reciente-6m.json", "utf8"),
+  )._meta.pendiente;
+  await expect(page.getByTestId("top-posiciones")).toHaveAttribute(
+    "data-fuente",
+    pendiente ? "catalogo" : "seis-meses",
+  );
+  if (pendiente)
+    await expect(page.getByTestId("orden-por-catalogo")).toContainText("uso de 6 meses pendiente");
+  else await expect(page.getByTestId("orden-por-catalogo")).toHaveCount(0);
   await expect(page.getByTestId("posicion-especifica")).toHaveCount(0);
 
   /* 3) «Más sub posiciones» va hasta abajo, después de las 3, y abre el
