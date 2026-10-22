@@ -1,4 +1,9 @@
-import { aLlavesDelSp } from "@/lib/erp/pedido-pv/llaves-del-sp";
+import { aLlavesDelSp, deLlavesDelSp } from "@/lib/erp/pedido-pv/llaves-del-sp";
+import {
+  LLAVE_EXPLICACION,
+  SECCIONES_EXPLICADAS,
+  sinExplicaciones,
+} from "@/lib/erp/explicacion-del-plan";
 import { planDelEnvio, textoJsonDelPlan } from "@/lib/erp/plan-json";
 import { entradaDelPlan } from "./fixture-plan-al-nt";
 
@@ -27,8 +32,46 @@ comprobar("el texto es JSON válido", leido !== null);
 /* El texto que se copia lleva las llaves del SP vivo (camelCase, 2026-10-13). */
 comprobar(
   "ida y vuelta sin pérdida (json con las llaves del SP vivo)",
-  JSON.stringify(leido) ===
+  JSON.stringify(sinExplicaciones(leido)) ===
     JSON.stringify({ ...plan, envio: { ...plan.envio, json: aLlavesDelSp(plan.envio.json) } }),
+);
+
+/* LAS EXPLICACIONES (Diego, 2026-10-22): cada proceso trae la suya como
+ * primera llave, cada campo de cada sección tiene su texto, y al enviar no
+ * llega ninguna al SP. */
+type Obj = Record<string, unknown>;
+const l = leido as Obj & { envio: Obj & { json: Obj }; transacciones: Obj[] };
+const primera = (o: Obj) => Object.keys(o)[0] === LLAVE_EXPLICACION;
+comprobar(
+  "raíz, envío, json y cada transacción traen «_explicacion» primero",
+  primera(l) && primera(l.envio) && primera(l.envio.json) && l.transacciones.every(primera),
+);
+const sinTexto: string[] = [];
+for (const [seccion, valor] of Object.entries(l.envio.json)) {
+  if (seccion === LLAVE_EXPLICACION) continue;
+  const doc = SECCIONES_EXPLICADAS[seccion];
+  if (!doc) {
+    sinTexto.push(seccion);
+    continue;
+  }
+  const filas = (Array.isArray(valor) ? valor : [valor]) as Obj[];
+  for (const k of new Set(filas.flatMap((f) => Object.keys(f ?? {}))))
+    if (!(k in doc.campos)) sinTexto.push(`${seccion}.${k}`);
+}
+comprobar(
+  "cada sección y campo del JSON tiene su explicación",
+  sinTexto.length === 0,
+  sinTexto.join(", "),
+);
+const alSp = deLlavesDelSp(sinExplicaciones(l.envio.json));
+comprobar(
+  "al enviar no llega ninguna «_explicacion»",
+  !JSON.stringify(alSp).includes(LLAVE_EXPLICACION) &&
+    !JSON.stringify(deLlavesDelSp(l.envio.json)).includes(LLAVE_EXPLICACION),
+);
+comprobar(
+  "lo que se envía es idéntico con o sin explicaciones",
+  JSON.stringify(alSp) === JSON.stringify(deLlavesDelSp(aLlavesDelSp(plan.envio.json))),
 );
 comprobar(
   "orden 1..n",

@@ -119,6 +119,11 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
 - 2026-10-06 · **«Simular envío al punto de venta» muestra SIEMPRE JSON** (así lo pide el NT):
   todas las variables de cada SP con su valor, PENDIENTE como texto, con «Copiar JSON»
   (`src/lib/erp/plan-json.ts`, `PlanAlPuntoDeVenta.tsx`; eval `reglas-plan-json`).
+- 2026-10-22 · **El JSON copiado explica cada proceso, sin cambiar su estructura.** Cada objeto
+  que es un proceso (raíz, `envio`, `envio.json`, cada transacción) lleva `_explicacion` como
+  primera llave: qué es, a qué tabla del NT va, el proceso en orden y qué significa cada campo.
+  Es sólo para leer: el SP lee rutas fijas y `sinExplicaciones` la quita al enviar
+  (`src/lib/erp/explicacion-del-plan.ts`; eval `reglas-plan-json` exige texto para cada campo).
 - 2026-10-06 · **SuperFast: sólo marcarlo.** Una partida marcada basta para que el pedido viaje
   con `@pSuperFast='S'` (`marca-super-fast.ts`); el contador del carrito dice Sí/No y el PDF
   lleva el renglón, sin monto ni plazo propio.

@@ -12,11 +12,13 @@
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { deLlavesDelSp } from "../src/lib/erp/pedido-pv/llaves-del-sp";
+import { sinExplicaciones } from "../src/lib/erp/explicacion-del-plan";
 
 const archivo = process.argv[2];
 if (!archivo) throw new Error("Falta el archivo con el JSON de «Simular envío».");
 const arg = process.argv.find((a) => a.startsWith("--fechaent="))?.split("=")[1];
-const plan = JSON.parse(fs.readFileSync(archivo, "utf8")) as {
+/* Las `_explicacion` del texto copiado son sólo para leer: fuera antes de mandar. */
+const plan = sinExplicaciones(JSON.parse(fs.readFileSync(archivo, "utf8"))) as {
   envio?: { json?: unknown; imagenes?: { ref_logo?: string; jpg?: string }[] };
 };
 const json = deLlavesDelSp(plan.envio?.json ?? plan) as Record<string, Record<string, unknown>>;

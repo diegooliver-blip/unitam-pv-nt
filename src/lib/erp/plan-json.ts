@@ -1,4 +1,11 @@
 import { aLlavesDelSp } from "@/lib/erp/pedido-pv/llaves-del-sp";
+import {
+  EXPLICACION_DEL_ENVIO,
+  EXPLICACION_DEL_PLAN,
+  explicacionDeTransaccion,
+  explicacionDelJson,
+  LLAVE_EXPLICACION,
+} from "@/lib/erp/explicacion-del-plan";
 import type { AltaDeLogotipoNT, Campo } from "@/lib/alta-nt/contrato";
 import {
   armarAltaDelLogotipo,
@@ -345,9 +352,24 @@ export function planDelEnvio(e: EntradaDelPlan): PlanJson {
 /** El texto exacto que se muestra y se copia: JSON válido, sangría de 2. */
 export function textoJsonDelPlan(plan: PlanJson): string {
   /* El `json` que se copia va con las llaves que lee el SP vivo (camelCase,
-   * Sistemas 2026-10-13): se pega tal cual en `EXEC Usp_InsPedidoPv`. */
+   * Sistemas 2026-10-13): se pega tal cual en `EXEC Usp_InsPedidoPv`.
+   * Cada proceso lleva su `_explicacion` como primera llave (Diego,
+   * 2026-10-22, `explicacion-del-plan.ts`); al enviar se quita. */
+  const json = aLlavesDelSp(plan.envio.json);
   return JSON.stringify(
-    { ...plan, envio: { ...plan.envio, json: aLlavesDelSp(plan.envio.json) } },
+    {
+      [LLAVE_EXPLICACION]: EXPLICACION_DEL_PLAN,
+      ...plan,
+      envio: {
+        [LLAVE_EXPLICACION]: EXPLICACION_DEL_ENVIO,
+        ...plan.envio,
+        json: { [LLAVE_EXPLICACION]: explicacionDelJson(json), ...json },
+      },
+      transacciones: plan.transacciones.map((t) => ({
+        [LLAVE_EXPLICACION]: explicacionDeTransaccion(t),
+        ...t,
+      })),
+    },
     null,
     2,
   );
