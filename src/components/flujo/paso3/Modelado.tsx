@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { fotoDe } from "@/lib/fotos";
-import { posicionesMarcadas, vistaDeLaPosicion } from "@/lib/mapa-de-posiciones";
+import { vistaDeLaPosicion } from "@/lib/mapa-de-posiciones";
+import { posicionesParaDibujar } from "@/lib/calibracion-de-dibujo";
 import { genericoDeSku } from "@/lib/posiciones-de-la-prenda";
 import { cargoEnLaPosicion, cargosDeDigitalizacion } from "@/lib/digitalizacion";
 import { bordadosDe, bordadosDeRenglon, usePedido } from "@/lib/pedido-erp";
@@ -94,7 +95,7 @@ function agrupar(partidas: Partida[]): Grupo[] {
 /** La vista que lleva más bordados; el frente gana los empates. */
 function vistaPrincipal(r: RenglonTalla): string {
   const cuenta = new Map<string, number>();
-  for (const pos of posicionesMarcadas(r.elecciones, r.sku)) {
+  for (const pos of posicionesParaDibujar(r.elecciones, r.sku)) {
     const v = vistaDeLaPosicion(pos);
     cuenta.set(v, (cuenta.get(v) ?? 0) + 1);
   }

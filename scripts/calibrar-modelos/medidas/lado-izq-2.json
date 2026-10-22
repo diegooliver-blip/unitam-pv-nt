@@ -1,0 +1,455 @@
+{
+  "CACSMC0A2979C-lado-izq": {
+    "manga": "corta",
+    "manga_pt": {
+      "x": 58,
+      "y": 21,
+      "ancho": 24
+    },
+    "puno": null
+  },
+  "CACSML0A2414C-lado-izq": {
+    "manga": "larga",
+    "manga_pt": {
+      "x": 56,
+      "y": 27,
+      "ancho": 22
+    },
+    "puno": {
+      "x": 50,
+      "y": 97,
+      "ancho": 12
+    },
+    "nota": "puño cortado por el borde inferior"
+  },
+  "CACSML0A2978C-lado-izq": {
+    "manga": "larga",
+    "manga_pt": {
+      "x": 59,
+      "y": 27,
+      "ancho": 24
+    },
+    "puno": {
+      "x": 52,
+      "y": 97,
+      "ancho": 13
+    },
+    "nota": "puño cortado por el borde inferior"
+  },
+  "CACSML0B5501C-lado-izq": {
+    "manga": "larga",
+    "manga_pt": {
+      "x": 60,
+      "y": 26,
+      "ancho": 22
+    },
+    "puno": {
+      "x": 49.5,
+      "y": 93,
+      "ancho": 10
+    }
+  },
+  "CACSMLPB55H8C-lado-izq": {
+    "manga": "larga",
+    "manga_pt": {
+      "x": 60,
+      "y": 25,
+      "ancho": 24
+    },
+    "puno": {
+      "x": 49,
+      "y": 92,
+      "ancho": 10
+    }
+  },
+  "CACSMLPK1679C-lado-izq": {
+    "manga": "larga",
+    "manga_pt": {
+      "x": 57,
+      "y": 23,
+      "ancho": 25
+    },
+    "puno": {
+      "x": 47,
+      "y": 92,
+      "ancho": 11
+    }
+  },
+  "CACSPMLB5501C-lado-izq": {
+    "manga": "larga",
+    "manga_pt": {
+      "x": 60,
+      "y": 26,
+      "ancho": 24
+    },
+    "puno": {
+      "x": 48.5,
+      "y": 97.5,
+      "ancho": 10
+    },
+    "nota": "puño cortado por el borde inferior"
+  },
+  "CACSPMLB5502C-lado-izq": {
+    "manga": "larga",
+    "manga_pt": {
+      "x": 60,
+      "y": 26,
+      "ancho": 24
+    },
+    "puno": {
+      "x": 52,
+      "y": 97,
+      "ancho": 8
+    },
+    "nota": "puño cortado por el borde inferior"
+  },
+  "CAEJSCBS67S4C-lado-izq": {
+    "manga": "larga",
+    "manga_pt": {
+      "x": 59,
+      "y": 25,
+      "ancho": 24
+    },
+    "puno": {
+      "x": 55,
+      "y": 97,
+      "ancho": 11
+    },
+    "nota": "puño cortado por el borde inferior"
+  },
+  "CAEJSLBS6602C-lado-izq": {
+    "manga": "larga",
+    "manga_pt": {
+      "x": 60,
+      "y": 25,
+      "ancho": 24
+    },
+    "puno": {
+      "x": 54,
+      "y": 97,
+      "ancho": 10
+    },
+    "nota": "puño cortado por el borde inferior"
+  },
+  "CAEJSMCO0101C-lado-izq": {
+    "manga": "corta",
+    "manga_pt": {
+      "x": 58,
+      "y": 20,
+      "ancho": 22
+    },
+    "puno": null
+  },
+  "CAEJSMLB5502C-lado-izq": {
+    "manga": "larga",
+    "manga_pt": {
+      "x": 60,
+      "y": 25,
+      "ancho": 24
+    },
+    "puno": {
+      "x": 54.5,
+      "y": 93,
+      "ancho": 12
+    }
+  },
+  "CAEJSMLE6292C-lado-izq": {
+    "manga": "larga",
+    "manga_pt": {
+      "x": 60,
+      "y": 24,
+      "ancho": 25
+    },
+    "puno": {
+      "x": 56,
+      "y": 96.5,
+      "ancho": 12
+    }
+  },
+  "CAEJSMLJ67S4C-lado-izq": {
+    "manga": "larga",
+    "manga_pt": {
+      "x": 61,
+      "y": 23,
+      "ancho": 26
+    },
+    "puno": {
+      "x": 57,
+      "y": 96.5,
+      "ancho": 12
+    }
+  },
+  "CAEJSRBS68V1C-lado-izq": {
+    "manga": "larga",
+    "manga_pt": {
+      "x": 59,
+      "y": 24,
+      "ancho": 24
+    },
+    "puno": {
+      "x": 52,
+      "y": 97.5,
+      "ancho": 10
+    },
+    "nota": "puño cortado por el borde inferior"
+  },
+  "CHISCAZI6510U-lado-izq": {
+    "manga": "larga",
+    "manga_pt": {
+      "x": 60,
+      "y": 27,
+      "ancho": 26
+    },
+    "puno": {
+      "x": 52,
+      "y": 96,
+      "ancho": 13
+    }
+  },
+  "CHISFC0B1201U-lado-izq": {
+    "manga": "larga",
+    "manga_pt": {
+      "x": 58,
+      "y": 26,
+      "ancho": 26
+    },
+    "puno": {
+      "x": 46.5,
+      "y": 98,
+      "ancho": 11
+    },
+    "nota": "puño de resorte cortado por el borde inferior"
+  },
+  "FICB000L2802U-lado-izq": {
+    "manga": "larga",
+    "manga_pt": {
+      "x": 60,
+      "y": 20,
+      "ancho": 24
+    },
+    "puno": {
+      "x": 55.5,
+      "y": 82,
+      "ancho": 17
+    },
+    "nota": "puño doblado; el punto sube de 1/5 (y26) a y20 para no pisar la etiqueta de marca en x54 y29"
+  },
+  "FICS000B5502U-lado-izq": {
+    "manga": "corta",
+    "manga_pt": {
+      "x": 62,
+      "y": 28,
+      "ancho": 22
+    },
+    "puno": null,
+    "nota": "manga corta hasta el codo; el punto se corre a la derecha para no pisar la etiqueta de marca en x47 y29"
+  },
+  "FICSLF0B55M3D-lado-izq": {
+    "manga": "larga",
+    "manga_pt": {
+      "x": 58,
+      "y": 19,
+      "ancho": 26
+    },
+    "puno": {
+      "x": 53,
+      "y": 86,
+      "ancho": 18
+    },
+    "nota": "puño doblado; bolsa en la manga de y26 a y48: el punto sube de 1/5 (y26) a y19 para no pisarla"
+  },
+  "JCCSCC0D0319D-lado-izq": {
+    "manga": "corta",
+    "manga_pt": {
+      "x": 61,
+      "y": 18,
+      "ancho": 24
+    },
+    "puno": null
+  },
+  "JQCSCODB6411D-lado-izq": {
+    "manga": "corta",
+    "manga_pt": {
+      "x": 60,
+      "y": 17,
+      "ancho": 24
+    },
+    "puno": null,
+    "nota": "etiqueta de marca arriba de la bastilla (y25-27)"
+  },
+  "JQCSDCPB5501D-lado-izq": {
+    "manga": "corta",
+    "manga_pt": {
+      "x": 62,
+      "y": 16,
+      "ancho": 22
+    },
+    "puno": null,
+    "nota": "tela negra sin costuras visibles; hombro estimado por la silueta"
+  },
+  "JQHSCBAB5502C-lado-izq": {
+    "manga": "corta",
+    "manga_pt": {
+      "x": 57.5,
+      "y": 19,
+      "ancho": 26
+    },
+    "puno": null
+  },
+  "JQHSCBAB5511C-lado-izq": {
+    "manga": "corta",
+    "manga_pt": {
+      "x": 60,
+      "y": 18,
+      "ancho": 26
+    },
+    "puno": null
+  },
+  "JQHSCODB55J3D-lado-izq": {
+    "manga": "corta",
+    "manga_pt": {
+      "x": 63,
+      "y": 15,
+      "ancho": 20
+    },
+    "puno": null,
+    "nota": "manga muy corta; etiqueta de marca en y23-25"
+  },
+  "OVIMLRCA2711C-lado-izq": {
+    "manga": "larga",
+    "manga_pt": {
+      "x": 59,
+      "y": 22,
+      "ancho": 24
+    },
+    "puno": {
+      "x": 47.5,
+      "y": 88,
+      "ancho": 14
+    },
+    "nota": "cinta reflejante en la manga y33-38; el punto queda arriba"
+  },
+  "OVIMLRCA2743C-lado-izq": {
+    "manga": "larga",
+    "manga_pt": {
+      "x": 57,
+      "y": 20,
+      "ancho": 24
+    },
+    "puno": {
+      "x": 47,
+      "y": 80,
+      "ancho": 15
+    },
+    "nota": "cinta reflejante en la manga y28-35; el punto queda arriba"
+  },
+  "OVIMLRSA2743C-lado-izq": {
+    "manga": "larga",
+    "manga_pt": {
+      "x": 55,
+      "y": 19,
+      "ancho": 24
+    },
+    "puno": {
+      "x": 45.5,
+      "y": 70,
+      "ancho": 14
+    }
+  },
+  "OVISMLCA6810C-lado-izq": {
+    "manga": "larga",
+    "manga_pt": {
+      "x": 57,
+      "y": 20,
+      "ancho": 24
+    },
+    "puno": {
+      "x": 46,
+      "y": 87,
+      "ancho": 12
+    },
+    "nota": "tela negra: el puño apenas se distingue, ubicado aclarando la foto y por analogía con OVIMLRCA2711C; cinta reflejante y33-39"
+  },
+  "OVISMLSB1740C-lado-izq": {
+    "manga": "larga",
+    "manga_pt": {
+      "x": 60,
+      "y": 22,
+      "ancho": 26
+    },
+    "puno": {
+      "x": 53,
+      "y": 85,
+      "ancho": 16
+    }
+  },
+  "PLCCRMLA3710U-lado-izq": {
+    "manga": "larga",
+    "manga_pt": {
+      "x": 57,
+      "y": 26,
+      "ancho": 26
+    },
+    "puno": null,
+    "nota": "el puño no se ve: la manga sigue por debajo del encuadre; 1/5 estimado con largo hasta el borde"
+  },
+  "PLCSCR0A3701U-lado-izq": {
+    "manga": "corta",
+    "manga_pt": {
+      "x": 57,
+      "y": 17,
+      "ancho": 24
+    },
+    "puno": null
+  },
+  "PLCSDTPD0301D-lado-izq": {
+    "manga": "corta",
+    "manga_pt": {
+      "x": 63,
+      "y": 14,
+      "ancho": 22
+    },
+    "puno": null,
+    "nota": "manga corta con bastilla ancha y20-25"
+  },
+  "PLCSTPCJ6346C-lado-izq": {
+    "manga": "corta",
+    "manga_pt": {
+      "x": 55,
+      "y": 20,
+      "ancho": 24
+    },
+    "puno": null,
+    "nota": "polo; bastilla de resorte y31-37"
+  },
+  "PLCSTPDJ6301D-lado-izq": {
+    "manga": "corta",
+    "manga_pt": {
+      "x": 62,
+      "y": 15,
+      "ancho": 24
+    },
+    "puno": null,
+    "nota": "tela negra sin costuras visibles; hombro estimado por la silueta"
+  },
+  "SUCS702J4801U-lado-izq": {
+    "manga": "larga",
+    "manga_pt": {
+      "x": 57,
+      "y": 26,
+      "ancho": 26
+    },
+    "puno": null,
+    "nota": "sudadera: el puño no se ve (manga cortada por el encuadre); 1/5 estimado con largo hasta el borde"
+  },
+  "SUCS702J4841U-lado-izq": {
+    "manga": "larga",
+    "manga_pt": {
+      "x": 58,
+      "y": 26,
+      "ancho": 26
+    },
+    "puno": null,
+    "nota": "sudadera: el puño no se ve (manga cortada por el encuadre); 1/5 estimado con largo hasta el borde"
+  }
+}

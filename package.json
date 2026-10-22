@@ -101,6 +101,8 @@
     "datos:probar:sinrfc": "tsx evals/datos/reglas-sin-rfc-en-el-repo.ts",
     "datos:probar:bordadotodas": "tsx evals/datos/reglas-bordado-para-todas.ts",
     "datos:probar:calibracion-por-familia": "tsx evals/datos/reglas-calibracion-por-familia.ts",
+    "datos:probar:calibracion-por-modelo": "tsx evals/datos/reglas-calibracion-por-modelo.ts",
+    "datos:calibrar-modelos": "tsx scripts/calibrar-modelos/agrupar.ts && tsx scripts/calibrar-modelos/generar.ts",
     "datos:probar:editar-logotipos-y-listas": "tsx evals/datos/reglas-editar-logotipos-y-listas.ts",
     "datos:probar:fotosmalas": "tsx evals/datos/reglas-vector-fotos-malas.ts",
     "datos:probar:vectorcalidad": "tsx evals/datos/reglas-vector-calidad.ts",

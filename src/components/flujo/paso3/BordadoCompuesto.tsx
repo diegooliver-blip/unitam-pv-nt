@@ -1,6 +1,6 @@
 import { encuadreEnVista } from "@/lib/bordado";
-import { posicionesMarcadas, vistaDeLaPosicion } from "@/lib/mapa-de-posiciones";
-import { calibradasSueltas, dibujarEnSuFamilia } from "@/lib/calibracion-de-dibujo";
+import { vistaDeLaPosicion } from "@/lib/mapa-de-posiciones";
+import { posicionesParaDibujar } from "@/lib/calibracion-de-dibujo";
 import { type Eleccion } from "@/lib/pedido-erp";
 import { urlArteLogo } from "@/lib/logos-norte-url";
 import { arteConHilos, useArtesConHilos } from "@/lib/arte-con-hilos";
@@ -47,15 +47,9 @@ export function BordadoCompuesto({
   const vistaMostrada = propia ? vista : "Frente";
   /* TODAS las posiciones marcadas, también las del catálogo (cuello, costado…):
    * ver `mapa-de-posiciones.ts`. */
-  /* Cada familia en SU foto (`calibracion-de-dibujo.ts`): la gorra en su
-   * frente, no en el pecho de una camisa. Sin calibración, el punto de siempre. */
-  const marcadas: PosicionPrevia[] = posicionesMarcadas(renglon.elecciones, renglon.sku).map((p) =>
-    dibujarEnSuFamilia(p, renglon.sku),
-  );
-  const enEstaVista = [
-    ...marcadas,
-    ...calibradasSueltas(renglon.elecciones, new Set(marcadas.map((p) => p.clave)), renglon.sku),
-  ]
+  /* Cada familia en SU foto y cada cuello, manga y puño en el lugar medido de
+   * SU MODELO (`posicionesParaDibujar`): la misma cuenta que el PDF y la lupa. */
+  const enEstaVista: PosicionPrevia[] = posicionesParaDibujar(renglon.elecciones, renglon.sku)
     .filter((p) => vistaDeLaPosicion(p) === vista)
     .map(ajustar);
 

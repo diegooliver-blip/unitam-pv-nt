@@ -1,0 +1,1152 @@
+{
+ "BLEJSMLJ67S4D-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 35.5,
+   "y": 14.3,
+   "ancho": 4,
+   "giro": -22
+  },
+  "cuelloIzq": {
+   "x": 60.5,
+   "y": 14.5,
+   "ancho": 4,
+   "giro": 25
+  },
+  "mangaDer": {
+   "x": 18.5,
+   "y": 34,
+   "ancho": 8
+  },
+  "mangaIzq": {
+   "x": 81,
+   "y": 34,
+   "ancho": 8
+  },
+  "punoDer": {
+   "x": 11,
+   "y": 88.5,
+   "ancho": 9
+  },
+  "punoIzq": {
+   "x": 86,
+   "y": 89,
+   "ancho": 9
+  }
+ },
+ "BLEJSRBS68V1D-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 37,
+   "y": 14.3,
+   "ancho": 3.5,
+   "giro": -20
+  },
+  "cuelloIzq": {
+   "x": 62.5,
+   "y": 14.5,
+   "ancho": 3.5,
+   "giro": 20
+  },
+  "mangaDer": {
+   "x": 18.5,
+   "y": 35,
+   "ancho": 9
+  },
+  "mangaIzq": {
+   "x": 81.5,
+   "y": 35,
+   "ancho": 9
+  },
+  "punoDer": {
+   "x": 11.5,
+   "y": 90,
+   "ancho": 9
+  },
+  "punoIzq": {
+   "x": 87.5,
+   "y": 90,
+   "ancho": 9
+  }
+ },
+ "BLVSML0E04N5D-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 36.5,
+   "y": 13.5,
+   "ancho": 4,
+   "giro": -25
+  },
+  "cuelloIzq": {
+   "x": 62.5,
+   "y": 14,
+   "ancho": 4,
+   "giro": 25
+  },
+  "mangaDer": {
+   "x": 17,
+   "y": 33,
+   "ancho": 10
+  },
+  "mangaIzq": {
+   "x": 83,
+   "y": 33,
+   "ancho": 10
+  },
+  "punoDer": {
+   "x": 11,
+   "y": 87,
+   "ancho": 10
+  },
+  "punoIzq": {
+   "x": 89,
+   "y": 87,
+   "ancho": 10
+  }
+ },
+ "BLVSML0F4301D-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 36.5,
+   "y": 13,
+   "ancho": 4,
+   "giro": -25
+  },
+  "cuelloIzq": {
+   "x": 63.5,
+   "y": 13,
+   "ancho": 4,
+   "giro": 25
+  },
+  "mangaDer": {
+   "x": 14,
+   "y": 33,
+   "ancho": 11
+  },
+  "mangaIzq": {
+   "x": 86,
+   "y": 33,
+   "ancho": 11
+  },
+  "punoDer": {
+   "x": 9.5,
+   "y": 91,
+   "ancho": 10
+  },
+  "punoIzq": {
+   "x": 91,
+   "y": 91,
+   "ancho": 10
+  }
+ },
+ "BLVSML0F4302D-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 36,
+   "y": 14,
+   "ancho": 4,
+   "giro": -25
+  },
+  "cuelloIzq": {
+   "x": 64,
+   "y": 14.5,
+   "ancho": 4,
+   "giro": 25
+  },
+  "mangaDer": {
+   "x": 15.5,
+   "y": 34,
+   "ancho": 11
+  },
+  "mangaIzq": {
+   "x": 85,
+   "y": 34,
+   "ancho": 11
+  },
+  "punoDer": {
+   "x": 10.5,
+   "y": 90.5,
+   "ancho": 10
+  },
+  "punoIzq": {
+   "x": 90,
+   "y": 90.5,
+   "ancho": 10
+  }
+ },
+ "BLVSML0F4352D-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 38.5,
+   "y": 15,
+   "ancho": 4,
+   "giro": -25
+  },
+  "cuelloIzq": {
+   "x": 60.5,
+   "y": 15,
+   "ancho": 4,
+   "giro": 25
+  },
+  "mangaDer": {
+   "x": 16,
+   "y": 33,
+   "ancho": 11
+  },
+  "mangaIzq": {
+   "x": 83.5,
+   "y": 33,
+   "ancho": 11
+  },
+  "punoDer": {
+   "x": 10,
+   "y": 88,
+   "ancho": 10
+  },
+  "punoIzq": {
+   "x": 90.5,
+   "y": 88,
+   "ancho": 10
+  }
+ },
+ "BLVSTC0F4302D-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 33,
+   "y": 15,
+   "ancho": 4,
+   "giro": -30
+  },
+  "cuelloIzq": {
+   "x": 66,
+   "y": 14.5,
+   "ancho": 4,
+   "giro": 30
+  },
+  "mangaDer": {
+   "x": 16,
+   "y": 29,
+   "ancho": 10
+  },
+  "mangaIzq": {
+   "x": 84,
+   "y": 29,
+   "ancho": 10
+  },
+  "punoDer": {
+   "x": 12.5,
+   "y": 68,
+   "ancho": 12
+  },
+  "punoIzq": {
+   "x": 87.5,
+   "y": 68,
+   "ancho": 12
+  },
+  "nota": "manga 3/4 con puño doblado"
+ },
+ "BLVSTC0F4318D-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 34,
+   "y": 18.5,
+   "ancho": 4,
+   "giro": -30
+  },
+  "cuelloIzq": {
+   "x": 66,
+   "y": 17.5,
+   "ancho": 4,
+   "giro": 30
+  },
+  "mangaDer": {
+   "x": 15.5,
+   "y": 30,
+   "ancho": 11
+  },
+  "mangaIzq": {
+   "x": 84,
+   "y": 30,
+   "ancho": 11
+  },
+  "punoDer": {
+   "x": 13,
+   "y": 66,
+   "ancho": 13
+  },
+  "punoIzq": {
+   "x": 88,
+   "y": 66,
+   "ancho": 13
+  },
+  "nota": "manga 3/4 con puño doblado"
+ },
+ "BLVSTC0F4328D-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 31,
+   "y": 16.5,
+   "ancho": 4,
+   "giro": -30
+  },
+  "cuelloIzq": {
+   "x": 67,
+   "y": 15.5,
+   "ancho": 4,
+   "giro": 30
+  },
+  "mangaDer": {
+   "x": 14,
+   "y": 28,
+   "ancho": 12
+  },
+  "mangaIzq": {
+   "x": 85,
+   "y": 28,
+   "ancho": 12
+  },
+  "punoDer": {
+   "x": 11.5,
+   "y": 64.5,
+   "ancho": 14
+  },
+  "punoIzq": {
+   "x": 88.5,
+   "y": 64.5,
+   "ancho": 14
+  },
+  "nota": "manga 3/4 con puño doblado"
+ },
+ "CACSMC0A2203C-frente": {
+  "manga": "corta",
+  "cuelloDer": {
+   "x": 44,
+   "y": 19,
+   "ancho": 3,
+   "giro": -20
+  },
+  "cuelloIzq": {
+   "x": 56,
+   "y": 18.8,
+   "ancho": 3,
+   "giro": 20
+  },
+  "mangaDer": {
+   "x": 15,
+   "y": 32,
+   "ancho": 12
+  },
+  "mangaIzq": {
+   "x": 84,
+   "y": 32,
+   "ancho": 12
+  },
+  "punoDer": null,
+  "punoIzq": null,
+  "nota": "cuello button-down: punto entre la costura y el botón de la hoja"
+ },
+ "CACSML0A2003C-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 44.2,
+   "y": 17.5,
+   "ancho": 3,
+   "giro": -20
+  },
+  "cuelloIzq": {
+   "x": 55.8,
+   "y": 17.5,
+   "ancho": 2.5,
+   "giro": 20
+  },
+  "mangaDer": {
+   "x": 15,
+   "y": 31,
+   "ancho": 11
+  },
+  "mangaIzq": {
+   "x": 85,
+   "y": 31,
+   "ancho": 11
+  },
+  "punoDer": {
+   "x": 9,
+   "y": 88.5,
+   "ancho": 11
+  },
+  "punoIzq": {
+   "x": 90.5,
+   "y": 88.5,
+   "ancho": 11
+  },
+  "nota": "cuello button-down"
+ },
+ "CACSML0A2138C-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 43,
+   "y": 15,
+   "ancho": 3,
+   "giro": -25
+  },
+  "cuelloIzq": {
+   "x": 56,
+   "y": 15,
+   "ancho": 3,
+   "giro": 25
+  },
+  "mangaDer": {
+   "x": 13.5,
+   "y": 30.5,
+   "ancho": 12
+  },
+  "mangaIzq": {
+   "x": 86,
+   "y": 30.5,
+   "ancho": 12
+  },
+  "punoDer": {
+   "x": 10.5,
+   "y": 88,
+   "ancho": 12
+  },
+  "punoIzq": {
+   "x": 89,
+   "y": 88,
+   "ancho": 12
+  },
+  "nota": "cuello button-down"
+ },
+ "CACSML0A2203C-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 43.5,
+   "y": 15,
+   "ancho": 3,
+   "giro": -25
+  },
+  "cuelloIzq": {
+   "x": 55.5,
+   "y": 15.5,
+   "ancho": 2.5,
+   "giro": 25
+  },
+  "mangaDer": {
+   "x": 13.5,
+   "y": 31,
+   "ancho": 12
+  },
+  "mangaIzq": {
+   "x": 85.5,
+   "y": 31,
+   "ancho": 12
+  },
+  "punoDer": {
+   "x": 10.5,
+   "y": 87.5,
+   "ancho": 10
+  },
+  "punoIzq": {
+   "x": 89,
+   "y": 87.5,
+   "ancho": 10
+  },
+  "nota": "cuello button-down"
+ },
+ "CACSML0A2978C-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 45.3,
+   "y": 18.6,
+   "ancho": 2,
+   "giro": -15
+  },
+  "cuelloIzq": {
+   "x": 54.5,
+   "y": 18.6,
+   "ancho": 2,
+   "giro": 15
+  },
+  "mangaDer": {
+   "x": 15.5,
+   "y": 34,
+   "ancho": 11
+  },
+  "mangaIzq": {
+   "x": 84.5,
+   "y": 34,
+   "ancho": 11
+  },
+  "punoDer": {
+   "x": 14.5,
+   "y": 87.5,
+   "ancho": 11
+  },
+  "punoIzq": {
+   "x": 85.5,
+   "y": 87.5,
+   "ancho": 11
+  },
+  "nota": "cuello button-down de hoja chica"
+ },
+ "CACSML0A2979C-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 44,
+   "y": 17,
+   "ancho": 3,
+   "giro": -20
+  },
+  "cuelloIzq": {
+   "x": 56.5,
+   "y": 17.5,
+   "ancho": 3,
+   "giro": 20
+  },
+  "mangaDer": {
+   "x": 15.5,
+   "y": 33,
+   "ancho": 11
+  },
+  "mangaIzq": {
+   "x": 85,
+   "y": 33,
+   "ancho": 11
+  },
+  "punoDer": {
+   "x": 14,
+   "y": 83.5,
+   "ancho": 11
+  },
+  "punoIzq": {
+   "x": 86,
+   "y": 83.5,
+   "ancho": 11
+  },
+  "nota": "cuello button-down"
+ },
+ "CACSMLIE6786C-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 40,
+   "y": 12.5,
+   "ancho": 4,
+   "giro": -20
+  },
+  "cuelloIzq": {
+   "x": 59,
+   "y": 13.5,
+   "ancho": 4,
+   "giro": 20
+  },
+  "mangaDer": {
+   "x": 12,
+   "y": 31,
+   "ancho": 12
+  },
+  "mangaIzq": {
+   "x": 87.5,
+   "y": 31,
+   "ancho": 12
+  },
+  "punoDer": {
+   "x": 10,
+   "y": 89,
+   "ancho": 10
+  },
+  "punoIzq": {
+   "x": 90.5,
+   "y": 89,
+   "ancho": 10
+  },
+  "nota": "cuello button-down"
+ },
+ "CACSMLPB55H8C-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 46,
+   "y": 16.5,
+   "ancho": 2.5,
+   "giro": -10
+  },
+  "cuelloIzq": {
+   "x": 55,
+   "y": 16.5,
+   "ancho": 2.5,
+   "giro": 10
+  },
+  "mangaDer": {
+   "x": 14,
+   "y": 31,
+   "ancho": 11
+  },
+  "mangaIzq": {
+   "x": 85.5,
+   "y": 31,
+   "ancho": 11
+  },
+  "punoDer": {
+   "x": 11.5,
+   "y": 85,
+   "ancho": 11
+  },
+  "punoIzq": {
+   "x": 88.5,
+   "y": 85,
+   "ancho": 11
+  },
+  "nota": "cuello button-down"
+ },
+ "CACSMLPK1678C-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 45.5,
+   "y": 16.5,
+   "ancho": 2.5,
+   "giro": -15
+  },
+  "cuelloIzq": {
+   "x": 55,
+   "y": 16.5,
+   "ancho": 2.5,
+   "giro": 15
+  },
+  "mangaDer": {
+   "x": 13.5,
+   "y": 31,
+   "ancho": 11
+  },
+  "mangaIzq": {
+   "x": 86,
+   "y": 31,
+   "ancho": 11
+  },
+  "punoDer": {
+   "x": 10.5,
+   "y": 85.5,
+   "ancho": 11
+  },
+  "punoIzq": {
+   "x": 89.5,
+   "y": 85.5,
+   "ancho": 11
+  },
+  "nota": "cuello button-down; foto muy deslavada"
+ },
+ "CACSPMLB5502C-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 46.5,
+   "y": 14,
+   "ancho": 2,
+   "giro": -10
+  },
+  "cuelloIzq": {
+   "x": 54.5,
+   "y": 14,
+   "ancho": 2,
+   "giro": 10
+  },
+  "mangaDer": {
+   "x": 16,
+   "y": 36,
+   "ancho": 10
+  },
+  "mangaIzq": {
+   "x": 82,
+   "y": 36,
+   "ancho": 10
+  },
+  "punoDer": {
+   "x": 15,
+   "y": 87.5,
+   "ancho": 9
+  },
+  "punoIzq": {
+   "x": 84,
+   "y": 87.5,
+   "ancho": 9
+  },
+  "nota": "cuello button-down de hoja angosta; foto muy deslavada"
+ },
+ "CACSPMLB5546C-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 42.5,
+   "y": 12.2,
+   "ancho": 2.5,
+   "giro": -20
+  },
+  "cuelloIzq": {
+   "x": 54.5,
+   "y": 11.8,
+   "ancho": 2.5,
+   "giro": 20
+  },
+  "mangaDer": {
+   "x": 12.5,
+   "y": 34,
+   "ancho": 9
+  },
+  "mangaIzq": {
+   "x": 87.5,
+   "y": 34,
+   "ancho": 9
+  },
+  "punoDer": {
+   "x": 11.5,
+   "y": 87,
+   "ancho": 9
+  },
+  "punoIzq": {
+   "x": 88.5,
+   "y": 87,
+   "ancho": 9
+  },
+  "nota": "cuello button-down"
+ },
+ "CAEJSCBS67S4C-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 42,
+   "y": 13,
+   "ancho": 3,
+   "giro": -20
+  },
+  "cuelloIzq": {
+   "x": 57,
+   "y": 12.5,
+   "ancho": 3,
+   "giro": 20
+  },
+  "mangaDer": {
+   "x": 15.5,
+   "y": 32,
+   "ancho": 10
+  },
+  "mangaIzq": {
+   "x": 83,
+   "y": 32,
+   "ancho": 10
+  },
+  "punoDer": {
+   "x": 16,
+   "y": 84.5,
+   "ancho": 9
+  },
+  "punoIzq": {
+   "x": 86,
+   "y": 84.5,
+   "ancho": 9
+  },
+  "nota": "cuello button-down"
+ },
+ "CAEJSLBS6602C-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 46.5,
+   "y": 12.5,
+   "ancho": 2,
+   "giro": -10
+  },
+  "cuelloIzq": {
+   "x": 54,
+   "y": 12.5,
+   "ancho": 2,
+   "giro": 10
+  },
+  "mangaDer": {
+   "x": 14.5,
+   "y": 31,
+   "ancho": 11
+  },
+  "mangaIzq": {
+   "x": 85,
+   "y": 31,
+   "ancho": 11
+  },
+  "punoDer": {
+   "x": 15,
+   "y": 83.5,
+   "ancho": 10
+  },
+  "punoIzq": {
+   "x": 86.5,
+   "y": 83.5,
+   "ancho": 10
+  },
+  "nota": "cuello button-down de hoja angosta; foto muy deslavada"
+ },
+ "CAEJSMCO0102C-frente": {
+  "manga": "corta",
+  "cuelloDer": {
+   "x": 38,
+   "y": 18.8,
+   "ancho": 5,
+   "giro": -10
+  },
+  "cuelloIzq": {
+   "x": 61,
+   "y": 18.8,
+   "ancho": 5,
+   "giro": 10
+  },
+  "mangaDer": {
+   "x": 13,
+   "y": 33,
+   "ancho": 13
+  },
+  "mangaIzq": {
+   "x": 87,
+   "y": 33,
+   "ancho": 13
+  },
+  "punoDer": null,
+  "punoIzq": null,
+  "nota": "cuello camisero abierto (solapa): punto sobre la solapa"
+ },
+ "CAEJSMLB5502C-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 44,
+   "y": 17.5,
+   "ancho": 2.5,
+   "giro": -15
+  },
+  "cuelloIzq": {
+   "x": 56,
+   "y": 17.5,
+   "ancho": 2.5,
+   "giro": 15
+  },
+  "mangaDer": {
+   "x": 13,
+   "y": 30,
+   "ancho": 12
+  },
+  "mangaIzq": {
+   "x": 86.5,
+   "y": 30,
+   "ancho": 12
+  },
+  "punoDer": {
+   "x": 10,
+   "y": 86.5,
+   "ancho": 11
+  },
+  "punoIzq": {
+   "x": 90,
+   "y": 86.5,
+   "ancho": 11
+  },
+  "nota": "cuello button-down; foto muy deslavada"
+ },
+ "CAEJSMLE0686C-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 43,
+   "y": 16,
+   "ancho": 3,
+   "giro": -25
+  },
+  "cuelloIzq": {
+   "x": 57,
+   "y": 16,
+   "ancho": 3,
+   "giro": 25
+  },
+  "mangaDer": {
+   "x": 13.5,
+   "y": 33,
+   "ancho": 12
+  },
+  "mangaIzq": {
+   "x": 85.5,
+   "y": 33,
+   "ancho": 12
+  },
+  "punoDer": {
+   "x": 11,
+   "y": 86,
+   "ancho": 10
+  },
+  "punoIzq": {
+   "x": 88.5,
+   "y": 86,
+   "ancho": 10
+  },
+  "nota": "cuello button-down"
+ },
+ "CAEJSMLE06F6C-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 44.5,
+   "y": 18,
+   "ancho": 2.5,
+   "giro": -15
+  },
+  "cuelloIzq": {
+   "x": 55.8,
+   "y": 18,
+   "ancho": 2.5,
+   "giro": 15
+  },
+  "mangaDer": {
+   "x": 13.5,
+   "y": 32,
+   "ancho": 12
+  },
+  "mangaIzq": {
+   "x": 86,
+   "y": 32,
+   "ancho": 12
+  },
+  "punoDer": {
+   "x": 11,
+   "y": 86,
+   "ancho": 10
+  },
+  "punoIzq": {
+   "x": 88,
+   "y": 86,
+   "ancho": 10
+  },
+  "nota": "cuello button-down"
+ },
+ "CAEJSMLE6292C-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 43.5,
+   "y": 13,
+   "ancho": 3,
+   "giro": -20
+  },
+  "cuelloIzq": {
+   "x": 57,
+   "y": 13,
+   "ancho": 3,
+   "giro": 20
+  },
+  "mangaDer": {
+   "x": 15.5,
+   "y": 33,
+   "ancho": 10
+  },
+  "mangaIzq": {
+   "x": 85,
+   "y": 33,
+   "ancho": 10
+  },
+  "punoDer": {
+   "x": 16,
+   "y": 82.5,
+   "ancho": 10
+  },
+  "punoIzq": {
+   "x": 85.5,
+   "y": 82.5,
+   "ancho": 10
+  },
+  "nota": "cuello button-down"
+ },
+ "CAEJSRBS68V1C-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 41,
+   "y": 13,
+   "ancho": 3,
+   "giro": -25
+  },
+  "cuelloIzq": {
+   "x": 58.5,
+   "y": 13,
+   "ancho": 3,
+   "giro": 25
+  },
+  "mangaDer": {
+   "x": 14.5,
+   "y": 32,
+   "ancho": 11
+  },
+  "mangaIzq": {
+   "x": 85,
+   "y": 32,
+   "ancho": 11
+  },
+  "punoDer": {
+   "x": 12.5,
+   "y": 85,
+   "ancho": 10
+  },
+  "punoIzq": {
+   "x": 86,
+   "y": 85,
+   "ancho": 10
+  },
+  "nota": "cuello button-down"
+ },
+ "CAIS2BTA3533C-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 39,
+   "y": 19.5,
+   "ancho": 5,
+   "giro": -10
+  },
+  "cuelloIzq": {
+   "x": 61,
+   "y": 18.5,
+   "ancho": 5,
+   "giro": 10
+  },
+  "mangaDer": {
+   "x": 12,
+   "y": 32,
+   "ancho": 13
+  },
+  "mangaIzq": {
+   "x": 87.5,
+   "y": 32,
+   "ancho": 13
+  },
+  "punoDer": {
+   "x": 9.5,
+   "y": 86,
+   "ancho": 11
+  },
+  "punoIzq": {
+   "x": 90,
+   "y": 86,
+   "ancho": 11
+  },
+  "nota": "camisola de mezclilla, hoja ancha"
+ },
+ "CHISCAZI6510U-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 38,
+   "y": 18.5,
+   "ancho": 5,
+   "giro": -15
+  },
+  "cuelloIzq": {
+   "x": 62,
+   "y": 18.5,
+   "ancho": 5,
+   "giro": 15
+  },
+  "mangaDer": {
+   "x": 11.5,
+   "y": 33,
+   "ancho": 13
+  },
+  "mangaIzq": {
+   "x": 88.5,
+   "y": 33,
+   "ancho": 13
+  },
+  "punoDer": {
+   "x": 10.5,
+   "y": 88.5,
+   "ancho": 12
+  },
+  "punoIzq": {
+   "x": 89.5,
+   "y": 88.5,
+   "ancho": 12
+  },
+  "nota": "chamarra con cierre; foto oscura"
+ },
+ "CHISFC0B1201U-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 39,
+   "y": 17,
+   "ancho": 4,
+   "giro": 0
+  },
+  "cuelloIzq": {
+   "x": 61,
+   "y": 17,
+   "ancho": 4,
+   "giro": 0
+  },
+  "mangaDer": {
+   "x": 13,
+   "y": 34,
+   "ancho": 12
+  },
+  "mangaIzq": {
+   "x": 87,
+   "y": 34,
+   "ancho": 12
+  },
+  "punoDer": {
+   "x": 10,
+   "y": 92.5,
+   "ancho": 11
+  },
+  "punoIzq": {
+   "x": 89.5,
+   "y": 92.5,
+   "ancho": 11
+  },
+  "nota": "sin hoja (cuello alzado tipo bomber); foto negra, poco contraste"
+ },
+ "CHISR00G4510U-frente": {
+  "manga": "larga",
+  "cuelloDer": {
+   "x": 37,
+   "y": 17.5,
+   "ancho": 4,
+   "giro": -20
+  },
+  "cuelloIzq": {
+   "x": 63,
+   "y": 19,
+   "ancho": 4,
+   "giro": 20
+  },
+  "mangaDer": {
+   "x": 13.5,
+   "y": 34,
+   "ancho": 12
+  },
+  "mangaIzq": {
+   "x": 85.5,
+   "y": 34,
+   "ancho": 12
+  },
+  "punoDer": {
+   "x": 11,
+   "y": 88,
+   "ancho": 11
+  },
+  "punoIzq": {
+   "x": 89,
+   "y": 88,
+   "ancho": 11
+  },
+  "nota": "chamarra con cierre, puño elástico"
+ },
+ "CLISRG0J6411U-frente": {
+  "manga": "sin",
+  "cuelloDer": {
+   "x": 33.5,
+   "y": 14,
+   "ancho": 4,
+   "giro": 0
+  },
+  "cuelloIzq": {
+   "x": 66.5,
+   "y": 14,
+   "ancho": 4,
+   "giro": 0
+  },
+  "mangaDer": null,
+  "mangaIzq": null,
+  "punoDer": null,
+  "punoIzq": null,
+  "nota": "sin hoja (chaleco cuello V con ribete): punto junto al ribete"
+ }
+}

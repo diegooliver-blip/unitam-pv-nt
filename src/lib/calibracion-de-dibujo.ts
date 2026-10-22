@@ -4,6 +4,8 @@ import { normalizarClase } from "@/lib/erp/familia";
 import { genericoDeSku, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import type { PosicionDelMapa, VistaDeLaPrenda } from "@/lib/mapa-de-posiciones";
 import type { PosicionPrevia } from "@/lib/bordado";
+import { posicionesMarcadas } from "@/lib/mapa-de-posiciones";
+import { alinearAlModelo, type AlineadaAlModelo } from "@/lib/calibracion-por-modelo";
 
 /* CALIBRACIÓN DEL DIBUJO POR FAMILIA · dato de PRESENTACIÓN, no de negocio.
  *
@@ -863,21 +865,29 @@ export function tieneVista(sku: string, vista: VistaDeLaPrenda): boolean {
   return !!fotoDe(modelo)?.vistas.some(([v]) => v === vista);
 }
 
-/** La posición con el punto de SU familia, si está calibrada. Sin calibración
- *  la devuelve igual. */
-export function dibujarEnSuFamilia<P extends PosicionDelMapa>(pos: P, sku: string | undefined): P {
+/** La posición con el punto de SU familia, si está calibrada, y después en el
+ *  lugar medido de SU MODELO para cuello, manga y puño
+ *  (`calibracion-por-modelo.ts`, 2026-10-21). Sin ninguna de las dos, la
+ *  devuelve igual. */
+export function dibujarEnSuFamilia<P extends PosicionDelMapa>(
+  pos: P,
+  sku: string | undefined,
+): P & AlineadaAlModelo {
   const punto = puntoCalibrado(pos.clave, sku);
-  if (!punto) return pos;
+  if (!punto) return alinearAlModelo(pos, sku);
   const { enLateral: _sinLateral, ...resto } = pos;
-  return {
-    ...resto,
-    vista: punto.vista,
-    xPct: punto.xPct,
-    yPct: punto.yPct,
-    anchoMaxPct: punto.anchoMaxPct,
-    giroGrados: 0,
-    calibradaPara: punto.zona,
-  } as unknown as P;
+  return alinearAlModelo(
+    {
+      ...resto,
+      vista: punto.vista,
+      xPct: punto.xPct,
+      yPct: punto.yPct,
+      anchoMaxPct: punto.anchoMaxPct,
+      giroGrados: 0,
+      calibradaPara: punto.zona,
+    } as unknown as P,
+    sku,
+  );
 }
 
 /** Las claves de `elecciones` que el mapa (medido sobre la polo) no supo
@@ -899,7 +909,8 @@ export function calibradasSueltas(
         (x) => `${x.linea}${x.sublinea}${x.clave}` === clave,
       );
       return [
-        {
+        alinearAlModelo(
+          {
           clave,
           nombre: punto.zona,
           descripcion: p?.descripcion.trim() ?? clave,
@@ -910,7 +921,39 @@ export function calibradasSueltas(
           maxCm: null,
           giroGrados: 0,
           calibradaPara: punto.zona,
-        },
+          },
+          sku,
+        ),
       ];
     });
+}
+
+/** TODO LO QUE SE DIBUJA de un renglón, con la MISMA cuenta en todas partes
+ *  (pantalla, lupa, «+» del visor, cuatro vistas, PDF y evidencia de la firma):
+ *  las posiciones marcadas en su fila, puestas en su familia y en su modelo,
+ *  más las que sólo su familia sabe ubicar. Reportado el 2026-10-21: sólo la
+ *  pantalla calibraba; el PDF y la lupa seguían en las coordenadas de la polo.
+ *  Las que la prenda no tiene (puño en manga corta) no se dibujan:
+ *  `sinLugarEnLaPrenda` las da para decirlo. */
+export function posicionesParaDibujar(
+  elecciones: Readonly<Record<string, unknown>>,
+  sku: string | undefined,
+): (PosicionPrevia & AlineadaAlModelo & { vista?: VistaDeLaPrenda; calibradaPara?: string })[] {
+  const marcadas = posicionesMarcadas(elecciones, sku).map((p) => dibujarEnSuFamilia(p, sku));
+  return [
+    ...marcadas,
+    ...calibradasSueltas(elecciones, new Set(marcadas.map((p) => p.clave)), sku),
+  ].filter((p) => !(p as AlineadaAlModelo).sinLugarEnElModelo);
+}
+
+/** Las posiciones marcadas que ESTA prenda no tiene donde llevar (puño en una
+ *  manga corta), con su motivo. */
+export function sinLugarEnLaPrenda(
+  elecciones: Readonly<Record<string, unknown>>,
+  sku: string | undefined,
+): { clave: string; nombre: string; motivo: string }[] {
+  return posicionesMarcadas(elecciones, sku)
+    .map((p) => dibujarEnSuFamilia(p, sku))
+    .filter((p) => p.sinLugarEnElModelo)
+    .map((p) => ({ clave: p.clave, nombre: p.nombre, motivo: p.sinLugarEnElModelo! }));
 }

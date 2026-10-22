@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { encuadreEnVista } from "@/lib/bordado";
-import { posicionesMarcadas, vistaDeLaPosicion } from "@/lib/mapa-de-posiciones";
+import { vistaDeLaPosicion } from "@/lib/mapa-de-posiciones";
+import { posicionesParaDibujar } from "@/lib/calibracion-de-dibujo";
 import { type Eleccion } from "@/lib/pedido-erp";
 import { BordadoCompuesto } from "./BordadoCompuesto";
 
@@ -42,7 +43,7 @@ export function LupaDelBordado({
    * bordado-, se cae al centro en vez de tronar. */
   const propia = foto?.vistas.find((v) => v[0] === vista)?.[1];
   const vistaMostrada = propia ? vista : "Frente";
-  const primera = posicionesMarcadas(renglon.elecciones, renglon.sku).find(
+  const primera = posicionesParaDibujar(renglon.elecciones, renglon.sku).find(
     (p) => vistaDeLaPosicion(p) === vista,
   );
   const foco = primera ? encuadreEnVista(primera, vistaMostrada) : { xPct: 50, yPct: 50 };

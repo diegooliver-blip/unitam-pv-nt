@@ -1,0 +1,496 @@
+{
+ "BACSCC0D0304D-lado-izq": {
+  "manga": "corta",
+  "manga_pt": {
+   "x": 62,
+   "y": 18,
+   "ancho": 20
+  },
+  "puno": null
+ },
+ "BAHSCCFC4202C-lado-izq": {
+  "manga": "corta",
+  "manga_pt": {
+   "x": 60,
+   "y": 21,
+   "ancho": 22
+  },
+  "puno": null
+ },
+ "BAHSECCD0602D-lado-izq": {
+  "manga": "corta",
+  "manga_pt": {
+   "x": 62,
+   "y": 19,
+   "ancho": 20
+  },
+  "puno": null
+ },
+ "BAHSLD0I6502C-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 52,
+   "y": 20,
+   "ancho": 16
+  },
+  "puno": {
+   "x": 48.5,
+   "y": 74.5,
+   "ancho": 12
+  },
+  "nota": "bata: la manga se funde con el cuerpo; puño sin banda visible, se usa el final de la manga"
+ },
+ "BAISMCMD0802U-lado-izq": {
+  "manga": "corta",
+  "manga_pt": {
+   "x": 60,
+   "y": 20,
+   "ancho": 22
+  },
+  "puno": null
+ },
+ "BLCSMC0A2203D-lado-izq": {
+  "manga": "corta",
+  "manga_pt": {
+   "x": 63,
+   "y": 27,
+   "ancho": 22
+  },
+  "puno": null
+ },
+ "BLCSML0A2003D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 60,
+   "y": 25,
+   "ancho": 22
+  },
+  "puno": {
+   "x": 54,
+   "y": 96.5,
+   "ancho": 12
+  },
+  "nota": "puño cortado por el encuadre abajo"
+ },
+ "BLCSML0A2138D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 45,
+   "y": 26,
+   "ancho": 22
+  },
+  "puno": {
+   "x": 57,
+   "y": 96.5,
+   "ancho": 10
+  },
+  "nota": "foto espejada: el frente mira a la derecha de la foto (parece lado-der); puño cortado abajo"
+ },
+ "BLCSML0A2203D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 61,
+   "y": 26,
+   "ancho": 24
+  },
+  "puno": {
+   "x": 50,
+   "y": 96.5,
+   "ancho": 12
+  },
+  "nota": "puño cortado por el encuadre abajo"
+ },
+ "BLCSML0A2245D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 61,
+   "y": 25,
+   "ancho": 24
+  },
+  "puno": {
+   "x": 49.5,
+   "y": 96.5,
+   "ancho": 13
+  },
+  "nota": "puño cortado por el encuadre abajo"
+ },
+ "BLCSML0A2284D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 63,
+   "y": 25,
+   "ancho": 22
+  },
+  "puno": {
+   "x": 53,
+   "y": 96,
+   "ancho": 13
+  },
+  "nota": "puño cortado por el encuadre abajo"
+ },
+ "BLCSML0A2414D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 61,
+   "y": 25,
+   "ancho": 24
+  },
+  "puno": {
+   "x": 54,
+   "y": 96.5,
+   "ancho": 13
+  },
+  "nota": "puño cortado por el encuadre abajo"
+ },
+ "BLCSML0A2978D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 62,
+   "y": 25,
+   "ancho": 24
+  },
+  "puno": {
+   "x": 53.5,
+   "y": 96,
+   "ancho": 12
+  },
+  "nota": "puño cortado por el encuadre abajo"
+ },
+ "BLCSML0B5510D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 60,
+   "y": 25,
+   "ancho": 24
+  },
+  "puno": {
+   "x": 50,
+   "y": 96.5,
+   "ancho": 14
+  },
+  "nota": "puño cortado por el encuadre abajo"
+ },
+ "BLCSMLPB55H8D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 62,
+   "y": 25,
+   "ancho": 24
+  },
+  "puno": {
+   "x": 50,
+   "y": 96.5,
+   "ancho": 12
+  },
+  "nota": "puño cortado por el encuadre abajo"
+ },
+ "BLCSMMCA2284D-lado-izq": {
+  "manga": "corta",
+  "manga_pt": {
+   "x": 62,
+   "y": 25,
+   "ancho": 22
+  },
+  "puno": null
+ },
+ "BLCSMMCA2983D-lado-izq": {
+  "manga": "corta",
+  "manga_pt": {
+   "x": 64,
+   "y": 26,
+   "ancho": 24
+  },
+  "puno": null
+ },
+ "BLCSMMLA2238D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 62,
+   "y": 26,
+   "ancho": 22
+  },
+  "puno": {
+   "x": 56,
+   "y": 96.5,
+   "ancho": 12
+  },
+  "nota": "puño cortado por el encuadre abajo"
+ },
+ "BLCSMMLA2284D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 64,
+   "y": 26,
+   "ancho": 24
+  },
+  "puno": {
+   "x": 58,
+   "y": 96.5,
+   "ancho": 13
+  },
+  "nota": "puño cortado por el encuadre abajo"
+ },
+ "BLCSMMLA2983D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 60,
+   "y": 26,
+   "ancho": 22
+  },
+  "puno": {
+   "x": 46,
+   "y": 96.5,
+   "ancho": 14
+  },
+  "nota": "puño cortado por el encuadre abajo"
+ },
+ "BLCSMMLE07E9D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 59,
+   "y": 26,
+   "ancho": 22
+  },
+  "puno": {
+   "x": 48,
+   "y": 96.5,
+   "ancho": 14
+  },
+  "nota": "puño cortado por el encuadre abajo"
+ },
+ "BLCSPMLB5501D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 61,
+   "y": 25,
+   "ancho": 22
+  },
+  "puno": {
+   "x": 37,
+   "y": 96,
+   "ancho": 13
+  },
+  "nota": "manga doblada al frente; puño cortado abajo"
+ },
+ "BLCSPMLB5502D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 61,
+   "y": 25,
+   "ancho": 22
+  },
+  "puno": {
+   "x": 41,
+   "y": 96,
+   "ancho": 13
+  },
+  "nota": "manga doblada al frente; puño cortado abajo"
+ },
+ "BLEJSCBS67S4D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 60,
+   "y": 25,
+   "ancho": 22
+  },
+  "puno": {
+   "x": 42,
+   "y": 96,
+   "ancho": 13
+  },
+  "nota": "la clave dice SC pero la foto es manga larga; puño cortado abajo"
+ },
+ "BLEJSLBS6602D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 61,
+   "y": 25,
+   "ancho": 22
+  },
+  "puno": {
+   "x": 42,
+   "y": 96.5,
+   "ancho": 13
+  },
+  "nota": "puño cortado por el encuadre abajo"
+ },
+ "BLEJSMLE06F6D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 62,
+   "y": 25,
+   "ancho": 24
+  },
+  "puno": {
+   "x": 49,
+   "y": 97,
+   "ancho": 14
+  },
+  "nota": "puño cortado por el encuadre abajo"
+ },
+ "BLEJSMLE06F8D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 60,
+   "y": 25,
+   "ancho": 24
+  },
+  "puno": {
+   "x": 50.5,
+   "y": 96.5,
+   "ancho": 13
+  },
+  "nota": "puño cortado por el encuadre abajo"
+ },
+ "BLEJSMLE0732D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 59,
+   "y": 25,
+   "ancho": 22
+  },
+  "puno": {
+   "x": 45,
+   "y": 96.5,
+   "ancho": 13
+  },
+  "nota": "puño cortado por el encuadre abajo"
+ },
+ "BLEJSMLE6292D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 61,
+   "y": 25,
+   "ancho": 22
+  },
+  "puno": {
+   "x": 42,
+   "y": 97,
+   "ancho": 14
+  },
+  "nota": "puño cortado por el encuadre abajo"
+ },
+ "BLEJSMLJ65L6D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 63,
+   "y": 25,
+   "ancho": 24
+  },
+  "puno": {
+   "x": 53,
+   "y": 96.5,
+   "ancho": 13
+  },
+  "nota": "puño cortado por el encuadre abajo"
+ },
+ "BLEJSMLJ66L5D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 61,
+   "y": 25,
+   "ancho": 24
+  },
+  "puno": {
+   "x": 49.5,
+   "y": 96.5,
+   "ancho": 13
+  },
+  "nota": "puño cortado por el encuadre abajo"
+ },
+ "BLEJSMLJ67S4D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 59,
+   "y": 25,
+   "ancho": 22
+  },
+  "puno": {
+   "x": 41,
+   "y": 96.5,
+   "ancho": 13
+  },
+  "nota": "puño cortado por el encuadre abajo"
+ },
+ "BLEJSRBS68V1D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 56,
+   "y": 25,
+   "ancho": 20
+  },
+  "puno": {
+   "x": 34,
+   "y": 96,
+   "ancho": 12
+  },
+  "nota": "manga doblada al frente; puño cortado abajo"
+ },
+ "BLVSML0E0402D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 63,
+   "y": 26,
+   "ancho": 24
+  },
+  "puno": null,
+  "nota": "puño fuera del encuadre: abajo sólo se ve tela de la manga"
+ },
+ "BLVSML0F4301D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 63,
+   "y": 26,
+   "ancho": 24
+  },
+  "puno": null,
+  "nota": "prenda negra sin costuras visibles; puño fuera del encuadre"
+ },
+ "BLVSML0F4302D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 62,
+   "y": 26,
+   "ancho": 24
+  },
+  "puno": null,
+  "nota": "puño fuera del encuadre: abajo sólo se ve tela de la manga"
+ },
+ "BLVSML0F4328D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 63,
+   "y": 26,
+   "ancho": 22
+  },
+  "puno": {
+   "x": 50.5,
+   "y": 95.5,
+   "ancho": 14
+  },
+  "nota": "puño cortado por el encuadre abajo"
+ },
+ "BLVSTC0F4302D-lado-izq": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 64,
+   "y": 21,
+   "ancho": 24
+  },
+  "puno": {
+   "x": 59,
+   "y": 66.5,
+   "ancho": 18
+  },
+  "nota": "manga 3/4 con puño ancho doblado (y 59-75); se clasifica como larga"
+ },
+ "CACSMC0A2203C-lado-izq": {
+  "manga": "corta",
+  "manga_pt": {
+   "x": 63,
+   "y": 24,
+   "ancho": 24
+  },
+  "puno": null
+ }
+}

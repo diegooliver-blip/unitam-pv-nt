@@ -45,6 +45,7 @@ import {
   type PosicionDelMapa,
 } from "@/lib/mapa-de-posiciones";
 import { AVISO_CORTE_EN_POSICION, posicionEnZonaDeCorte } from "@/lib/manga-del-renglon";
+import { dibujarEnSuFamilia } from "@/lib/calibracion-de-dibujo";
 import { formatoMXN, listaValida } from "@/lib/precios";
 import { fotoDe } from "@/lib/fotos";
 import { SIN_COSTO_POR_AHORA } from "@/lib/calculo";
@@ -302,8 +303,10 @@ export function Editor({
    * la de siempre. */
   const maxCmDelErp = maxCmDeLaMedida(delErp.medidaDe(posDeLaCopia.clave));
   const pos: PosicionDelMapa = useMemo(
-    () => posicionConMedidaDelErp(posDeLaCopia, maxCmDelErp),
-    [posDeLaCopia, maxCmDelErp],
+    /* En el lugar de SU familia y SU modelo (`calibracion-de-dibujo.ts`): la
+     * vista que se abre y la marca que se pinta son las mismas que el PDF. */
+    () => posicionConMedidaDelErp(dibujarEnSuFamilia(posDeLaCopia, sku), maxCmDelErp),
+    [posDeLaCopia, maxCmDelErp, sku],
   );
   const el = renglon?.elecciones[enfocada];
   const foto = fotoDe(partida.modelo);
@@ -398,13 +401,20 @@ export function Editor({
    * las cuatro vistas eran la foto lisa. Tampoco había dónde decir qué tamaño
    * lleva cada una. Ahora cada posición se dibuja en su vista y a su medida, en
    * la foto grande y en las miniaturas, y tiene su propia fila de tamaño. */
-  const marcadas = renglon ? posicionesMarcadas(renglon.elecciones, renglon.sku) : [];
+  const marcadas = renglon
+    ? posicionesMarcadas(renglon.elecciones, renglon.sku).map((p) =>
+        dibujarEnSuFamilia(p, renglon.sku),
+      )
+    : [];
   const enTalla = (p: PosicionPrevia) => posicionEnLaTalla(p, renglon?.talla ?? "", partida.modelo);
   /** La vista desde la que se ve una posición en ESTA prenda (sin la vista
    *  propia, el frente). La misma cuenta que `seVeDesdeAqui`. */
   const vistaDe = (p: PosicionPrevia) =>
     foto ? (foto.vistas.find((v) => v[0] === vistaDeLaPosicion(p))?.[0] ?? "Frente") : "Frente";
-  const enEstaVista = marcadas.filter((p) => vistaDe(p) === vistaMostrada);
+  /* La que la prenda no tiene (puño en manga corta) no se pinta: la lista lo dice. */
+  const enEstaVista = marcadas.filter(
+    (p) => vistaDe(p) === vistaMostrada && !p.sinLugarEnElModelo,
+  );
 
   /* LA PROPORCIÓN DE LOS LOGOTIPOS DEL CATÁLOGO. No traen medida: sin saber
    * cuánto miden de alto por cada cm de ancho, la regla de centímetros no puede
@@ -1986,6 +1996,13 @@ export function Editor({
                       <PuntoDeCargo cargo={cargoDe(x.clave)} />
                     </span>
                     <span className="estudio-que__estado">{queLlevaDe(e)}</span>
+                    {/* Puño en manga corta: la prenda no tiene dónde llevarlo
+                     * (`calibracion-por-modelo.ts`); no se pinta y se dice. */}
+                    {x.sinLugarEnElModelo && (
+                      <span className="estudio-que__estado" data-testid="sin-lugar-en-la-prenda">
+                        {x.sinLugarEnElModelo}
+                      </span>
+                    )}
                     {/* LA CLAVE DEL LOGOTIPO EN LA PESTAÑA (v40, 6-D). */}
                     {e.modo === "imagen" && (e.logo || e.arteDelCliente) && (
                       <ClaveDeLogo

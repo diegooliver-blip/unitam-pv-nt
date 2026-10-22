@@ -18,7 +18,8 @@ import { encuadreEnVista, type PosicionPrevia } from "@/lib/bordado";
 import { bordadosDeRenglon, type Eleccion, type Partida } from "@/lib/calculo";
 import { fotoDe } from "@/lib/fotos";
 import { urlArteLogo } from "@/lib/logos-norte-url";
-import { posicionesMarcadas, vistaDeLaPosicion } from "@/lib/mapa-de-posiciones";
+import { vistaDeLaPosicion } from "@/lib/mapa-de-posiciones";
+import { posicionesParaDibujar } from "@/lib/calibracion-de-dibujo";
 import { anchoDelBordadoPct, VISTAS_ORDEN } from "@/components/flujo/paso3/vistas";
 import { anchoTextoPct } from "@/components/erp/TextoEnLaPrenda";
 import type { RenderDePrenda, VistaRasterizada } from "@/lib/pdf/entrada";
@@ -67,7 +68,7 @@ function cargar(src: string): Promise<HTMLImageElement | null> {
  *  vista donde haya una posición (la espalda, cuando la lleva). */
 function vistasDe(renglon: Renglon): string[] {
   const usadas = new Set(
-    posicionesMarcadas(renglon.elecciones, renglon.sku).map((p) => vistaDeLaPosicion(p)),
+    posicionesParaDibujar(renglon.elecciones, renglon.sku).map((p) => vistaDeLaPosicion(p)),
   );
   return VISTAS_ORDEN.filter((v) => v === "Frente" || usadas.has(v));
 }
@@ -93,7 +94,7 @@ async function componer(
   ctx.drawImage(foto, (ANCHO - fw) / 2, (ALTO - fh) / 2, fw, fh);
 
   const faltas: string[] = [];
-  const enEstaVista: PosicionPrevia[] = posicionesMarcadas(renglon.elecciones, renglon.sku).filter(
+  const enEstaVista: PosicionPrevia[] = posicionesParaDibujar(renglon.elecciones, renglon.sku).filter(
     (p) => vistaDeLaPosicion(p) === vista,
   );
   for (const pos of enEstaVista) {

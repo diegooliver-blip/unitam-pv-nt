@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Minus, Plus, RotateCcw, X } from "lucide-react";
 import { encuadreEnVista } from "@/lib/bordado";
-import { posicionesMarcadas, vistaDeLaPosicion } from "@/lib/mapa-de-posiciones";
+import { vistaDeLaPosicion } from "@/lib/mapa-de-posiciones";
+import { posicionesParaDibujar } from "@/lib/calibracion-de-dibujo";
 import { type Eleccion } from "@/lib/pedido-erp";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 import { BordadoCompuesto } from "./BordadoCompuesto";
@@ -137,7 +138,7 @@ export function VisorDeVistas({
    * visor, y esta cuenta sólo cambia con la vista o el renglón. */
   const foco = useMemo(() => {
     const propia = foto?.vistas.some((v) => v[0] === vista);
-    const primera = posicionesMarcadas(renglon.elecciones, renglon.sku).find(
+    const primera = posicionesParaDibujar(renglon.elecciones, renglon.sku).find(
       (p) => vistaDeLaPosicion(p) === vista,
     );
     return primera ? encuadreEnVista(primera, propia ? vista : "Frente") : { xPct: 50, yPct: 50 };
