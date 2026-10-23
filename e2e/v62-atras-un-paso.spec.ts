@@ -19,48 +19,8 @@ const esperarPaso = (page: Page, p: string) =>
 const atras = (page: Page) => page.evaluate(() => window.history.back());
 const titulo = (page: Page, t: RegExp) => expect(page.getByRole("heading", { name: t })).toBeVisible();
 
-test("cliente registrado: 3 → 2 → 1 → bienvenida, y las capas se cierran de una", async ({
-  page,
-}) => {
-  await entrar(page);
-  await elegirCamino(page, "registrado");
-  await esperarPaso(page, "1");
-  await page.getByPlaceholder(/nombre, empresa/i).fill("cartagena");
-  await page.getByRole("button", { name: /DIEGO CARTAGENA/i }).first().click();
-  await esperarPaso(page, "2");
-  await page.getByRole("button", { name: /sí, son sus datos/i }).click();
-  await esperarPaso(page, "3");
-
-  /* Hoja de la prenda: un atrás la cierra; sigue en 3. */
-  await page.locator("img[src*='/prendas/']").first().click();
-  await expect(page.getByTestId("ficha-de-la-prenda")).toBeVisible();
-  await atras(page);
-  await expect(page.getByTestId("ficha-de-la-prenda")).toHaveCount(0);
-  await esperarPaso(page, "3");
-
-  /* Carrito: un atrás lo cierra; sigue en 3. */
-  await alCarrito(page, "CAVSML0F4301C", 2);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  const hoja = page.getByRole("dialog", { name: "Carrito del pedido" });
-  await expect(hoja).toBeVisible();
-  await atras(page);
-  await expect(hoja).toHaveCount(0);
-  await esperarPaso(page, "3");
-
-  await atras(page);
-  await esperarPaso(page, "2");
-  await titulo(page, /¿Son sus datos\?/);
-  await atras(page);
-  await esperarPaso(page, "1");
-  await titulo(page, /¿A nombre de quién\?/);
-  await atras(page);
-  await titulo(page, /¿Ya es cliente o es la primera vez\?/);
-});
-
-test("con bordado: 5.3 → 5.2 → 5.1 → 4.3 → 4.2 → 4.1 → alarma → 3 → turnos del alta", async ({
-  page,
-}) => {
-  await clienteNuevo(page, "CLIENTE UN PASO");
+async function hasta53(page: Page, nombre: string) {
+  await clienteNuevo(page, nombre);
   await alCarrito(page, "CACSML0A2238C", 2);
   await page.evaluate(() => {
     const c = document.createElement("canvas");
@@ -106,6 +66,50 @@ test("con bordado: 5.3 → 5.2 → 5.1 → 4.3 → 4.2 → 4.1 → alarma → 3 
   await esperarPaso(page, "5.2");
   await irAlCierre(page, "levantar");
   await esperarPaso(page, "5.3");
+}
+
+test("cliente registrado: 3 → 2 → 1 → bienvenida, y las capas se cierran de una", async ({
+  page,
+}) => {
+  await entrar(page);
+  await elegirCamino(page, "registrado");
+  await esperarPaso(page, "1");
+  await page.getByPlaceholder(/nombre, empresa/i).fill("cartagena");
+  await page.getByRole("button", { name: /DIEGO CARTAGENA/i }).first().click();
+  await esperarPaso(page, "2");
+  await page.getByRole("button", { name: /sí, son sus datos/i }).click();
+  await esperarPaso(page, "3");
+
+  /* Hoja de la prenda: un atrás la cierra; sigue en 3. */
+  await page.locator("img[src*='/prendas/']").first().click();
+  await expect(page.getByTestId("ficha-de-la-prenda")).toBeVisible();
+  await atras(page);
+  await expect(page.getByTestId("ficha-de-la-prenda")).toHaveCount(0);
+  await esperarPaso(page, "3");
+
+  /* Carrito: un atrás lo cierra; sigue en 3. */
+  await alCarrito(page, "CAVSML0F4301C", 2);
+  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  const hoja = page.getByRole("dialog", { name: "Carrito del pedido" });
+  await expect(hoja).toBeVisible();
+  await atras(page);
+  await expect(hoja).toHaveCount(0);
+  await esperarPaso(page, "3");
+
+  await atras(page);
+  await esperarPaso(page, "2");
+  await titulo(page, /¿Son sus datos\?/);
+  await atras(page);
+  await esperarPaso(page, "1");
+  await titulo(page, /¿A nombre de quién\?/);
+  await atras(page);
+  await titulo(page, /¿Ya es cliente o es la primera vez\?/);
+});
+
+test("con bordado: 5.3 → 5.2 → 5.1 → 4.3 → 4.2 → 4.1 → alarma → 3 → turnos del alta", async ({
+  page,
+}) => {
+  await hasta53(page, "CLIENTE UN PASO");
 
   /* El cierre, sub-paso por sub-paso; luego el estudio, sub-paso por sub-paso. */
   for (const p of ["5.2", "5.1", "4.3", "4.2", "4.1"]) {
@@ -146,4 +150,63 @@ test("con bordado: 5.3 → 5.2 → 5.1 → 4.3 → 4.2 → 4.1 → alarma → 3 
   await titulo(page, /¿A nombre de quién va el pedido\?/);
   await atras(page);
   await titulo(page, /¿Ya es cliente o es la primera vez\?/);
+});
+
+/* LA FLECHA DEL ENCABEZADO Y EL «ATRÁS» DE LA PANTALLA (lo que usa Diego): el
+ * mismo un paso que el navegador. Incluye «Generar mi bordado» (4.2 → 4.3 →
+ * atrás → 4.2) y abrir y cerrar varias hojas de prenda sin que el historial
+ * crezca ni el atrás se consuma de más. */
+test("flecha y botón Atrás: un paso en cada pantalla, también tras generar", async ({ page }) => {
+  const flecha = () => page.getByTitle("Regresar un paso").click();
+  const boton = () => page.getByRole("button", { name: "Atrás", exact: true }).first().click();
+  await hasta53(page, "CLIENTE FLECHA");
+
+  await boton();
+  await esperarPaso(page, "5.2");
+  await boton();
+  await esperarPaso(page, "5.1");
+  await flecha();
+  await esperarPaso(page, "4.3");
+  await flecha();
+  await esperarPaso(page, "4.2");
+  await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).first().click();
+  await esperarPaso(page, "4.3");
+  await flecha();
+  await esperarPaso(page, "4.2");
+  await boton();
+  await esperarPaso(page, "4.1");
+  const encima = page.getByTestId("camino-automatico");
+  if ((await encima.count()) > 0) {
+    await flecha();
+    await expect(encima).toHaveCount(0);
+    await esperarPaso(page, "4.1");
+  }
+  const alarma = page.getByTestId("alarma-salir-del-estudio");
+  await flecha();
+  await expect(alarma).toBeVisible();
+  await page.getByTestId("alarma-salir-seguir").click();
+  await esperarPaso(page, "4.1");
+  await boton();
+  await expect(alarma).toBeVisible();
+  await page.getByTestId("alarma-salir-confirmar").click();
+  await esperarPaso(page, "3");
+
+  /* Tres hojas de prenda abiertas y cerradas: el historial no crece y el
+   * siguiente atrás sigue siendo un paso (al alta, no a la bienvenida). */
+  const largo = await page.evaluate(() => history.length);
+  for (let i = 0; i < 3; i++) {
+    await page.locator("img[src*='/prendas/']").nth(i).click();
+    await expect(page.getByTestId("ficha-de-la-prenda")).toBeVisible();
+    await flecha();
+    await expect(page.getByTestId("ficha-de-la-prenda")).toHaveCount(0);
+  }
+  expect(await page.evaluate(() => history.length)).toBe(largo);
+  await esperarPaso(page, "3");
+  await boton();
+  await esperarPaso(page, "2");
+  await titulo(page, /¿Lleva factura\?/);
+  await flecha();
+  await titulo(page, /¿A qué WhatsApp le avisamos\?/);
+  await flecha();
+  await esperarPaso(page, "1");
 });
