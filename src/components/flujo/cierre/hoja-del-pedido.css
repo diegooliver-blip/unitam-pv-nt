@@ -826,3 +826,72 @@
     background: var(--hoja-gris, color-mix(in oklab, var(--tela-navy) 4%, var(--tela-fondo)));
   }
 }
+
+/* El botón azul del carrito en cada ficha (Diego, 2026-10-23). */
+.hoja-personalizar {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 12px;
+}
+
+/* La ventana del estudio de una prenda: casi pantalla completa. */
+.prenda-ventana {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: color-mix(in oklab, var(--tela-navy) 88%, transparent);
+}
+.prenda-ventana__caja {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 1880px);
+  height: calc(100dvh - 32px);
+  overflow: hidden;
+  border-radius: var(--tela-radio-l);
+  background: var(--tela-fondo);
+  box-shadow: var(--tela-sombra-3);
+}
+.prenda-ventana__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--tela-navy-suave);
+}
+.prenda-ventana__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tela-azure);
+}
+.prenda-ventana__titulo {
+  overflow: hidden;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--tela-tinta);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prenda-ventana__x {
+  display: grid;
+  place-items: center;
+  padding: 0 12px;
+  border-radius: var(--tela-radio-s);
+  background: var(--tela-navy-suave);
+  color: var(--tela-navy);
+}
+.prenda-ventana__cuerpo {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 20px;
+}

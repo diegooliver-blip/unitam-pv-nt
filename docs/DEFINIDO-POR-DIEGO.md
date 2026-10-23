@@ -1601,3 +1601,10 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   punto de la misma vista: se muda con todas sus decisiones (tamaño, hilos, fondo) a la posición
   exacta del ERP de ese punto, con la misma animación que el arrastre desde la tira. Si el destino ya
   tiene logotipo, los dos intercambian lugar. Manga = hombro y puño = muñeca se conservan.
+- **2026-10-23 · El botón azul del carrito en cada ficha de la hoja.** Cada ficha de prenda de
+  «¿Así va tu pedido?» lleva el mismo botón azul del carrito (`BotonPersonalizarPartida`),
+  «Personalizar esta prenda». Abre una ventana casi a pantalla completa con el estudio de bordado de
+  ESA prenda nada más (`cierre/EstudioDeLaPrenda.tsx`). «Listo» cierra y se queda en la hoja, en la
+  misma ficha; la X, Escape y el atrás del navegador cierran también y, si hubo cambios, preguntan
+  («Descartar» deja la prenda como estaba). Totales del servidor y firma caída como en todo cambio de
+  bordado. «Generar» sigue siendo un toque explícito. El «Editar» general del resumen no cambia.
