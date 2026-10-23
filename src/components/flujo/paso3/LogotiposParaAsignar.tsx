@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Check, Hand, X } from "lucide-react";
 
 /* LA TIRA MINI DE LOGOTIPOS, DEBAJO DE LA PRENDA (Diego, 2026-10-19).
@@ -55,6 +56,45 @@ export function LogotiposParaAsignar({
   } | null>(null);
   const inicio = useRef<{ huella: string; x: number; y: number; id: number } | null>(null);
   const arrastrando = useRef(false);
+  /** El logotipo que «aterriza» en el punto al soltar (vuela del dedo al centro
+   *  del destino y se encoge). */
+  const [aterriza, setAterriza] = useState<{
+    huella: string;
+    x: number;
+    y: number;
+    hx: number;
+    hy: number;
+    n: number;
+  } | null>(null);
+  const aterrizaRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = aterrizaRef.current;
+    if (!aterriza || !el) return;
+    const quieto = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (quieto || typeof el.animate !== "function") {
+      setAterriza(null);
+      return;
+    }
+    const dx = aterriza.hx - aterriza.x;
+    const dy = aterriza.hy - aterriza.y;
+    const a = el.animate(
+      [
+        { transform: "translate(-50%, -60%) scale(1.1)", opacity: 1 },
+        {
+          transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.55)`,
+          opacity: 1,
+          offset: 0.7,
+        },
+        {
+          transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.2)`,
+          opacity: 0,
+        },
+      ],
+      { duration: 380, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" },
+    );
+    a.onfinish = () => setAterriza(null);
+    return () => a.cancel();
+  }, [aterriza]);
 
   /* Mientras se arrastra, el destino bajo el dedo se ilumina
    * (`data-soltar-sobre`), para que se vea dónde va a caer. */
@@ -160,7 +200,21 @@ export function LogotiposParaAsignar({
                 if (!i || !arrastrando.current) return;
                 const parte = parteBajo(ev.clientX, ev.clientY);
                 setArrastre(null);
-                if (parte) onSoltarEn(i.huella, parte);
+                if (parte) {
+                  const destino = document
+                    .elementFromPoint(ev.clientX, ev.clientY)
+                    ?.closest<HTMLElement>("[data-soltar-parte]")
+                    ?.getBoundingClientRect();
+                  setAterriza({
+                    huella: i.huella,
+                    x: ev.clientX,
+                    y: ev.clientY,
+                    hx: destino ? destino.left + destino.width / 2 : ev.clientX,
+                    hy: destino ? destino.top + destino.height / 2 : ev.clientY,
+                    n: Date.now(),
+                  });
+                  onSoltarEn(i.huella, parte);
+                }
               }}
               onPointerCancel={() => {
                 inicio.current = null;
@@ -182,17 +236,43 @@ export function LogotiposParaAsignar({
           );
         })}
       </div>
-      {arrastre && (
-        <span
-          className="logo-mini__fantasma"
-          data-sobre={arrastre.sobre ? "si" : undefined}
-          style={{ left: arrastre.x, top: arrastre.y }}
-          aria-hidden
-        >
-          {logotipos.find((g) => g.huella === arrastre.huella)?.miniatura}
-          {arrastre.sobre && <span className="logo-mini__fantasma-destino">{arrastre.sobre}</span>}
-        </span>
-      )}
+      {/* EL FANTASMA VA EN EL <body> (Diego, 2026-10-23: «no veo la animación
+       * de arrastrar»). Vivía dentro del muelle de logotipos, que lleva
+       * `transform`: un `position: fixed` dentro de un ancestro transformado
+       * se mide contra ESE ancestro, no contra la pantalla, y el logotipo
+       * corría desplazado fuera de la vista. */}
+      {arrastre &&
+        createPortal(
+          <span
+            className="logo-mini__fantasma"
+            data-testid="logotipo-arrastrado"
+            data-sobre={arrastre.sobre ? "si" : undefined}
+            style={{ left: arrastre.x, top: arrastre.y }}
+            aria-hidden
+          >
+            {logotipos.find((g) => g.huella === arrastre.huella)?.miniatura}
+            {arrastre.sobre && (
+              <span className="logo-mini__fantasma-destino">
+                Soltar en {arrastre.sobre.split("#")[0]}
+              </span>
+            )}
+          </span>,
+          document.body,
+        )}
+      {aterriza &&
+        createPortal(
+          <span
+            key={aterriza.n}
+            ref={aterrizaRef}
+            className="logo-mini__fantasma logo-mini__aterriza"
+            data-testid="logotipo-aterrizando"
+            style={{ left: aterriza.x, top: aterriza.y }}
+            aria-hidden
+          >
+            {logotipos.find((g) => g.huella === aterriza.huella)?.miniatura}
+          </span>,
+          document.body,
+        )}
     </div>
   );
 }

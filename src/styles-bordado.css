@@ -2326,6 +2326,24 @@
 .prenda-libre[data-soltar-sobre] {
   transform: translate(-50%, -50%) scale(1.35);
 }
+/* El punto verde destino reacciona al pasar el logotipo encima (2026-10-23):
+ * crece, se pinta del color de la marca y suelta una onda. */
+body .prenda-libre[data-soltar-sobre] .prenda-libre__punto {
+  background: var(--primary);
+  transform: scale(1.6);
+  animation: punto-recibe 700ms ease-out infinite;
+}
+.logo-mini__aterriza {
+  animation: none;
+}
+@keyframes punto-recibe {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 55%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 14px color-mix(in oklab, var(--primary) 0%, transparent);
+  }
+}
 /* La fila que ya lleva el logotipo tomado se marca: se ve dónde está puesto. */
 .estudio-interruptor[data-con-tomado] {
   box-shadow:
@@ -2382,7 +2400,8 @@
   .logo-mini,
   .logo-mini__check,
   .logo-mini__fantasma,
-  .logo-mini__fantasma > :first-child {
+  .logo-mini__fantasma > :first-child,
+  .prenda-libre[data-soltar-sobre] .prenda-libre__punto {
     animation: none;
     transition: none;
   }

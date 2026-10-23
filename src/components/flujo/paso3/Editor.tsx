@@ -46,6 +46,7 @@ import {
 } from "@/lib/mapa-de-posiciones";
 import { AVISO_CORTE_EN_POSICION, posicionEnZonaDeCorte } from "@/lib/manga-del-renglon";
 import { dibujarEnSuFamilia } from "@/lib/calibracion-de-dibujo";
+import { medidasDeLaVista, zonaDeLaPosicion } from "@/lib/calibracion-por-modelo";
 import { formatoMXN, listaValida } from "@/lib/precios";
 import { fotoDe } from "@/lib/fotos";
 import { SIN_COSTO_POR_AHORA } from "@/lib/calculo";
@@ -725,6 +726,8 @@ export function Editor({
     aMano: number | null;
   } | null>(null);
   const [menuCtx, setMenuCtx] = useState<{ clave: string; x: number; y: number } | null>(null);
+  /** La posición cuya vista de acercamiento se cerró con «Ver prenda completa». */
+  const [verCompleta, setVerCompleta] = useState<string | null>(null);
   /* 5b · LAS POSICIONES LIBRES DE ESTA VISTA, como puntos discretos sobre la
    * prenda en «Tamaño en la prenda» (Diego, 2026-10-14). Sólo las del ERP de
    * esta prenda (`mapa`); tocar una lleva a «Dónde va» para encenderla. */
@@ -733,9 +736,26 @@ export function Editor({
   const libresEnEstaVista =
     subpaso === "tamano" || subpaso === "donde"
       ? mapa
-          .filter(
-            (p) => vistaDe(p) === vistaMostrada && !marcadas.some((m) => m.nombre === p.nombre),
-          )
+          .filter((p) => !marcadas.some((m) => m.nombre === p.nombre))
+          /* TODOS LOS PUNTOS PRINCIPALES (Diego, 2026-10-23: «no me estás
+           * activando todos los puntos verdes»). Dos causas: (1) el punto se
+           * pintaba en la coordenada genérica de la fila (la de la polo) y el
+           * logotipo caía en la del MODELO (`dibujarEnSuFamilia`), así que el
+           * cuello «se acomodaba mal»: ahora el punto es donde cae; (2) mangas
+           * y puños viven en la vista lateral y de frente no salían: si la
+           * foto de frente de ESTE modelo los midió
+           * (`calibracion-por-modelo.generado.ts`), de frente también. La
+           * parte que el modelo no tiene (puño en manga corta) no se pinta. */
+          .flatMap((p) => {
+            const d = dibujarEnSuFamilia(p, sku);
+            if (d.sinLugarEnElModelo) return [];
+            if (vistaDe(d) === vistaMostrada) return [d];
+            const zona = vistaMostrada === "Frente" ? zonaDeLaPosicion(p) : null;
+            const m = zona ? medidasDeLaVista(sku, "Frente")?.[zona] : null;
+            return m
+              ? [{ ...d, vista: "Frente" as const, xPct: m.x, yPct: m.y, giroGrados: m.giro ?? 0 }]
+              : [];
+          })
           /* PUNTOS VERDES POR DEFECTO (Diego, 2026-10-23): de frente, todos;
            * de espalda, sólo las 3 principales (en el orden de importancia
            * de `FILAS_PRINCIPALES`). */
@@ -1593,7 +1613,13 @@ export function Editor({
 
   /* ¿Se acerca la cámara? Solo con una parte de cuello ENCENDIDA y enfocada,
    * y en la vista de frente, que es donde están sus coordenadas. */
-  const acercar = Boolean(el) && pos.acercar && vistaMostrada === pos.vista;
+  /* ZONAS CHICAS (Diego, 2026-10-23: «me acomodas pésimo mangas, puños y
+   * cuello»): manga y puño también acercan la cámara a SU zona del modelo, a
+   * escala real; «Ver prenda completa» la regresa (`verCompleta`, se olvida
+   * al cambiar de posición). */
+  const zonaChica = pos.acercar || Boolean(zonaDeLaPosicion(pos));
+  const acercar =
+    Boolean(el) && zonaChica && vistaMostrada === pos.vista && verCompleta !== enfocada;
   /** De la caja 3:4 de las coordenadas a la caja 2:3 de la foto completa. */
   const yEnLaCaja = (y: number) => FRANJA_ARRIBA + (y * FRANJA_ALTO) / 100;
   /** Lleva el punto (x, y)% hacia el centro de la foto y acerca, sin dejar
@@ -1606,7 +1632,9 @@ export function Editor({
    * centrada en uno, el otro quedaba fuera de la foto. */
   const conLente = enLaPrenda.filter((p) => p.acercar);
   const centroX =
-    conLente.length > 1 ? conLente.reduce((a, p) => a + p.xPct, 0) / conLente.length : pos.xPct;
+    pos.acercar && conLente.length > 1
+      ? conLente.reduce((a, p) => a + p.xPct, 0) / conLente.length
+      : pos.xPct;
 
   return (
     /* ═══ UNA SOLA COLUMNA, Y LA PRENDA AL CENTRO ══════════════════════════
@@ -2950,6 +2978,20 @@ export function Editor({
                 </ul>
               )}
             </div>
+            {/* ACERCAMIENTO A LA ZONA CHICA (Diego, 2026-10-23): la cámara ya
+             * está en el cuello, la manga o el puño; un toque regresa a la
+             * prenda entera y otro vuelve a acercar. */}
+            {Boolean(el) && zonaChica && vistaMostrada === pos.vista && (
+              <button
+                type="button"
+                data-testid={acercar ? "ver-prenda-completa" : "acercar-a-la-zona"}
+                data-zona={pos.nombre}
+                onClick={() => setVerCompleta(acercar ? enfocada : null)}
+                className="press absolute right-2.5 bottom-24 z-[5] rounded-full bg-navy/85 px-3 py-1.5 text-xs font-bold text-white shadow-sm"
+              >
+                {acercar ? "Ver prenda completa" : `Acercar a ${pos.nombre.toLowerCase()}`}
+              </button>
+            )}
             {/* LA LUPA DEL 4.3 (Diego, 2026-10-19): sigue al cursor o al dedo y
              * enseña la prenda y los bordados ×2.5, con los ajustes del menú en
              * tiempo real. Ver `LupaQueSigue.tsx`. */}
