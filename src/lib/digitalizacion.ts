@@ -178,7 +178,10 @@ function cargoDe(e: Eleccion, lista: Lista): Omit<Digitalizacion, "donde" | "pre
        * como lo dice el mostrador: «bordado → estampado». */
       r = regla("cambio-de-tecnica");
       motivo = plantilla(r.motivo, o.tipo, e.tipo);
-    } else if (o && o.tamano !== e.tamano) {
+    } else if (o && o.tamano !== e.tamano && !e.recodificar?.porCambio) {
+      /* Desde el 2026-10-23 (Diego) el cambio de tamaño de un logotipo
+       * existente es una NUEVA RECODIFICACIÓN con su cargo
+       * (`erp/recodificacion-por-cambio.ts`): D3 sólo queda sin ella. */
       r = regla("cambio-de-tamano");
       motivo = plantilla(r.motivo, NOMBRE_TAMANO[o.tamano], NOMBRE_TAMANO[e.tamano]);
     }

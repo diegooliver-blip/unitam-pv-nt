@@ -83,7 +83,8 @@ import {
   veredictoVigente,
 } from "@/lib/medida-libre";
 import { ARTE_SIN_CONTORNO } from "./camino-automatico";
-import { admiteCambioDeMedida, SOLO_COLOR_NO_MEDIDAS } from "@/lib/erp/logotipos-por-sucursal";
+import { SOLO_COLOR_NO_MEDIDAS } from "@/lib/erp/logotipos-por-sucursal";
+import { avisoDeNuevaRecodificacion, edicionDelLogo } from "@/lib/erp/recodificacion-por-cambio";
 import "./menu-de-tamano.css";
 
 export type PropsMenuDeTamano = {
@@ -154,6 +155,8 @@ export function MenuDeTamano({
     resolverPosicion ? resolverPosicion(f) : posicionDeClave(f.clave, f.skus[0]);
   const pos = fila ? posDe(fila) : null;
   const el = fila?.eleccion;
+  /* 2026-10-23 · logotipo de otra sucursal: tamaño y medida bloqueados. */
+  const edicion = edicionDelLogo(el ?? {});
 
   /* VEREDICTO DEL BASTIDOR, UNA SOLA FUENTE (Diego, 2026-10-15). Con la mejor
    * medida disponible (viva si el ERP contestó; si no, catálogo local) se
@@ -425,12 +428,22 @@ export function MenuDeTamano({
           </span>
         </div>
         {/* B14 · RECODIFICACIÓN DE OTRA SUCURSAL: el ERP sólo deja cambiar el
-         * color (`Usp_VerificaModRecos:36`). Aviso, no bloqueo: la medida libre
-         * es de Diego (docs/DEFINIDO-POR-DIEGO.md, 2026-10-15/16). */}
-        {!admiteCambioDeMedida(el.recodificar) && (
-          <p className="menu-tam__aviso" role="note" data-testid="aviso-solo-color">
-            {el.recodificar?.cveLogo} es de {el.recodificar?.deSucursal}: en el ERP, «
-            {SOLO_COLOR_NO_MEDIDAS}».
+         * color (`Usp_VerificaModRecos:36`). Desde el 2026-10-23 (Diego) es
+         * BLOQUEO: tamaño y medida se ven deshabilitados con la razón
+         * (`edicionDelLogo`, lib/erp/recodificacion-por-cambio.ts). */}
+        {edicion.motivo && (
+          <p
+            className="menu-tam__aviso"
+            role="note"
+            data-testid="aviso-solo-color"
+            title={SOLO_COLOR_NO_MEDIDAS}
+          >
+            {edicion.motivo}
+          </p>
+        )}
+        {el.recodificar && avisoDeNuevaRecodificacion(el.recodificar) && (
+          <p className="menu-tam__aviso" role="status" data-testid="aviso-nueva-recodificacion">
+            {avisoDeNuevaRecodificacion(el.recodificar)}
           </p>
         )}
         {/* «VER EN TALLA» (Diego, 2026-10-15): ya no es un recuadro aparte.
@@ -469,6 +482,8 @@ export function MenuDeTamano({
                 data-testid="tamano-segmento"
                 data-tamano={t.valor}
                 aria-pressed={el.tamano === t.valor}
+                disabled={!edicion.tamano}
+                title={edicion.motivo ?? undefined}
                 className="menu-tam__seg"
                 onClick={() =>
                   /* Con la medida sugerida, el tamaño nuevo la recalcula. */
@@ -600,6 +615,8 @@ export function MenuDeTamano({
                       pattern="[0-9]*[.,]?[0-9]*"
                       autoComplete="off"
                       data-testid={`medida-libre-${campo}`}
+                      disabled={!edicion.tamano}
+                      title={edicion.motivo ?? undefined}
                       aria-invalid={fuera || undefined}
                       aria-describedby={fuera ? "medida-libre-error" : undefined}
                       value={campo === "alto" ? altoTxt : anchoTxt}

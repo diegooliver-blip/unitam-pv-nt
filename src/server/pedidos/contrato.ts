@@ -93,6 +93,7 @@ export const EsquemaBordado = z.strictObject({
       autorizaAlInstante: z.boolean().nullable().optional(),
       claveExistente: texto(15).nullable().optional(),
       observacion: texto(500).optional(),
+      porCambio: z.strictObject({ escala: z.boolean(), hilos: z.boolean() }).optional(),
     })
     .nullable()
     .optional(),

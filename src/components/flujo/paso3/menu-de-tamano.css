@@ -571,3 +571,11 @@
     align-items: start;
   }
 }
+
+/* Logotipo de otra sucursal (Diego, 2026-10-23): tamaño y medida bloqueados,
+ * a la vista y en gris; la razón va en `aviso-solo-color`. */
+.menu-tam__seg:disabled,
+.menu-tam__libre-campo input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
