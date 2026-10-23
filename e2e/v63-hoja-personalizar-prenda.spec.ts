@@ -72,8 +72,18 @@ test("la ventana abre la prenda 2, le pone un logotipo y la prenda 1 no cambia",
 
   await botones.nth(1).click();
   await expect(ventana).toHaveAttribute("data-partida", id2!);
-  await subirLogo(page);
-  await asignarPosicion(page, "Pecho izquierdo");
+  /* Con la bandeja compartida (banco de logotipos, 23-oct) el logo de la
+   * prenda 1 ya está a la mano: se toma de la bandeja y se pone en el pecho. */
+  const bandeja = ventana.getByTestId("logotipo-para-asignar");
+  if ((await bandeja.count()) > 0) {
+    await bandeja.first().click();
+    const pecho = ventana.getByTestId("parte-Pecho-izquierdo");
+    await pecho.click();
+    await expect(pecho).toHaveAttribute("data-puesta", "si");
+  } else {
+    await subirLogo(page);
+    await asignarPosicion(page, "Pecho izquierdo");
+  }
   await page.screenshot({ path: `${CAPTURAS}/v63-ventana-estudio-prenda.png` });
 
   /* La X con cambios pregunta; «Seguir editando» no cierra. */
