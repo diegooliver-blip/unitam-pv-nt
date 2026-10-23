@@ -114,6 +114,12 @@ test("los tres atrás regresan exactamente un nivel por el camino de Diego", asy
   for (let i = 0; i < 6 && (await paso(page)) !== "3"; i++) {
     const antes = await paso(page);
     await flecha(page).click();
+    /* Salir del estudio pregunta (Diego, 2026-10-23); aquí se confirma. */
+    const salir = page.getByTestId("alarma-salir-confirmar");
+    await salir.waitFor({ timeout: 1500 }).then(
+      () => salir.click(),
+      () => {},
+    );
     await expect.poll(() => paso(page)).not.toBe(antes);
     expect(await paso(page)).toMatch(/^(4(\.\d)?|3)$/);
   }

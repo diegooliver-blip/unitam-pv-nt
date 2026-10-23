@@ -799,12 +799,28 @@
   }
 }
 
-/* La lupa ×2.5 se aparta mientras el cursor está sobre algo que se toca (un
- * punto libre, un bordado o su «×»): si no, tapaba el «+ Agregar aquí». */
-.estudio-editor[data-estudio="si"]
-  [data-testid="prenda-activa"]:has(.prenda-libre:hover, .prenda-marca:hover)
-  .lupa-sigue__circulo {
+/* LA LUPA NO SE APARTA DEL LOGOTIPO (Diego, 2026-10-23). Antes se ocultaba al
+ * pasar sobre un bordado o un punto libre y en su lugar se abría el «+ Agregar
+ * aquí»: en la frontera prenda/logo la lupa parpadeaba justo donde sirve, que es
+ * para ver el logotipo de cerca. Donde vive la lupa (pestaña «Tamaño y
+ * ajustes») el paso del puntero ya no cambia nada más que la lupa: ni la
+ * oculta, ni levanta el bordado, ni abre opciones. Las opciones se abren sólo
+ * con toque/clic (y el foco del teclado sigue mostrándolas). */
+.estudio-editor[data-estudio="si"][data-subpaso="tamano"]
+  .prenda-libre:hover:not(:focus-visible)
+  .prenda-libre__mas {
   opacity: 0;
+  transform: translate3d(-50%, 8px, 0) scale(0.85);
+}
+.estudio-editor[data-estudio="si"][data-subpaso="tamano"]
+  .prenda-libre:hover:not(:focus-visible)::before {
+  opacity: 0;
+  transform: scale(0.5);
+}
+.estudio-editor[data-estudio="si"][data-subpaso="tamano"]
+  .prenda-libre:hover
+  .prenda-libre__suma {
+  animation: none;
 }
 /* El bordado no crece al pasar: la «×» queda limpia en su esquina. */
 .estudio-editor[data-estudio="si"] .prenda-marca:not([data-vacia]):not([data-giro]):hover {
