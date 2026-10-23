@@ -9,7 +9,12 @@ import { useNivelAtras } from "@/lib/atras";
 import { abrirEnGenerar } from "@/lib/resolver-alarma";
 import { PASOS_DEL_FLUJO, useMarcarPaso, volverComoElNavegador } from "./navegacion";
 import { Modelado } from "./paso3/Modelado";
-import { Editor, TiraDeSubpasos, type SubpasoDelEstudio } from "./paso3/Editor";
+import {
+  COLOCAR_LOS_QUE_ESPERAN,
+  Editor,
+  TiraDeSubpasos,
+  type SubpasoDelEstudio,
+} from "./paso3/Editor";
 import { Celebracion } from "@/components/tela";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 
@@ -290,9 +295,12 @@ export function Paso3Bordado({
               {listos && enEstudio && (
                 <button
                   type="button"
-                  disabled={!listos || bloqueosTexto.length > 0 || esperandoPosicion}
+                  /* Un logotipo que espera posición ya no apaga «Generar»
+                   * (Diego, 2026-10-23): el sistema lo coloca solo antes. */
+                  disabled={!listos || bloqueosTexto.length > 0}
                   data-testid="generar-bordado"
                   onClick={() => {
+                    if (esperandoPosicion) window.dispatchEvent(new Event(COLOCAR_LOS_QUE_ESPERAN));
                     // El toque de generar se queda (es uno de los 6 intocables),
                     // pero ya no finge una espera: la vista bordada se arma al
                     // instante con lo que ya esta en pantalla.
