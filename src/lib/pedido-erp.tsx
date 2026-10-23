@@ -82,6 +82,7 @@ import {
   type Totales,
 } from "@/lib/calculo";
 import type { Pago } from "@/lib/pago";
+import { notificar } from "@/lib/notificaciones";
 
 /** Un número PROVISIONAL con la forma del folio del ERP: serie + 15 dígitos
  *  del reloj de la tablet. Se repite cada ~11.6 días y dos tablets lo pueden
@@ -586,6 +587,19 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
       if (reparto.length > 0) {
         setPartidas(nuevas);
         setFirma(null);
+      }
+      /* Lo que «aplicar a todas» no pudo poner o ajustó solo, a la campana
+       * (Diego, 2026-10-23; `lib/notificaciones.ts`). */
+      for (const r of reparto) {
+        for (const x of r.revisar ?? []) {
+          const prenda = base.find((p) => p.id === x.partidaId)?.descripcion ?? "una prenda";
+          notificar({ tipo: "restriccion", texto: `No se aplicó en ${prenda}: ${x.motivo}` });
+        }
+        if (r.ajustes)
+          notificar({
+            tipo: "restriccion",
+            texto: `Ajusté ${r.ajustes} ${r.ajustes === 1 ? "posición" : "posiciones"} para que quepa en ${r.familia.nombre}.`,
+          });
       }
       return reparto;
     },

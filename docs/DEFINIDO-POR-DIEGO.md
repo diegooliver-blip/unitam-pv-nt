@@ -1538,3 +1538,10 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   el logo aterriza en el punto.
 - **2026-10-23 · Acercamiento en posiciones chicas** (cuello, manga, puño): la cámara va a la zona,
   el logo queda de frente sobre la tela a su escala, y «Ver prenda completa» regresa.
+- **2026-10-23 · Notificaciones de restricciones:** cuando el sistema ajusta o coloca algo solo
+  (medida máxima, logo de otra sucursal, colocación automática, «aplicar a todas»), sale un aviso
+  breve (~1.8 s) «Restricción identificada · …» y queda guardado en la lista de la campana, sin
+  repetirse. Una sola API: `notificar({ tipo: "restriccion", texto })` en `src/lib/notificaciones.ts`.
+- **2026-10-23 · Sin números de paso:** se quitó el chip «4.1 · Logotipo» / «5.1 · Pedido» junto al
+  logo de unitam en todas las pantallas. Se quedan la tira de subpasos del estudio y
+  `<html data-paso-del-flujo>`.
