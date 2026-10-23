@@ -742,6 +742,48 @@ export function Editor({
           .sort((a, b) => lugarDeLaFila(a.nombre) - lugarDeLaFila(b.nombre))
           .slice(0, /espalda/i.test(vistaMostrada) ? 3 : undefined)
       : [];
+  /* ESPALDA, 3 PUNTOS (Diego, 2026-10-23): atrás no basta la fila «Espalda»
+   * (un solo punto). Se toman las regiones de atrás del ERP de ESTA prenda
+   * (pvuRegionPrenda, `useEspaldaDeLaPrenda`) con su posición más usada en
+   * esta prenda; si son menos de 3, se completan con las subposiciones de
+   * espalda más usadas. La coordenada sale del encuadre que ya existe
+   * (`posicionDeClave` + `dibujarEnSuFamilia`); la que no tiene punto propio
+   * (cae encima de otra) se declara pendiente, no se inventa. */
+  const filaEspalda = mapa.find((p) => p.nombre === "Espalda");
+  const puntosDeEspalda = (() => {
+    if (!filaEspalda || !espalda || espalda.regiones.length === 0) return null;
+    if (!libresEnEstaVista.some((p) => p.nombre === "Espalda")) return null;
+    const pop = (c: string) => popularidad.usos(c) ?? 0;
+    const masUsada = <T extends { clave: string }>(xs: readonly T[]) =>
+      [...xs].sort((a, b) => pop(b.clave) - pop(a.clave))[0];
+    const elegidas: { clave: string; nombre: string }[] = [];
+    for (const r of espalda.regiones) {
+      const x = masUsada(r.posiciones);
+      if (x && elegidas.length < 3) elegidas.push({ clave: x.clave, nombre: r.nombre });
+    }
+    for (const x of [...espalda.regiones.flatMap((r) => r.posiciones)].sort(
+      (a, b) => pop(b.clave) - pop(a.clave),
+    )) {
+      if (elegidas.length >= 3) break;
+      if (!elegidas.some((e) => e.clave === x.clave))
+        elegidas.push({ clave: x.clave, nombre: x.descripcion });
+    }
+    const vistos = new Set<string>();
+    const puntos: { clave: string; nombre: string; xPct: number; yPct: number }[] = [];
+    const pendientes: { clave: string; nombre: string }[] = [];
+    for (const e of elegidas) {
+      const pos = posicionDeClave(e.clave, sku);
+      const dib = pos ? dibujarEnSuFamilia(pos, sku) : null;
+      const enc = dib ? encuadreEnVista(dib, vistaMostrada) : null;
+      const llave = enc ? `${Math.round(enc.xPct)}:${Math.round(enc.yPct)}` : "";
+      if (!enc || vistos.has(llave)) pendientes.push(e);
+      else {
+        vistos.add(llave);
+        puntos.push({ ...e, xPct: enc.xPct, yPct: enc.yPct });
+      }
+    }
+    return { puntos, pendientes };
+  })();
   /* PRENDA Y PANEL A LA MISMA ALTURA (Diego, 2026-10-07). En «Tamaño en la
    * prenda» la prenda bajaba sola hasta arriba de la columna y el panel del
    * tamaño quedaba ~206 px más abajo, detrás de la tira y los renglones ya
@@ -1250,14 +1292,17 @@ export function Editor({
   /** TOCAR O SOLTAR SOBRE UNA PARTE CON UN LOGOTIPO (2026-10-19): la misma
    *  regla que el interruptor de su fila. `g0` es el logotipo arrastrado (el
    *  estado de «tomado» todavía no llegó cuando se suelta). */
-  const ponerEnParte = (nombre: string, g0: (typeof logotipos)[number] | null = logoActivo) => {
+  const ponerEnParte = (parte: string, g0: (typeof logotipos)[number] | null = logoActivo) => {
+    /* «Espalda#<clave>»: uno de los 3 puntos de espalda (2026-10-23) lleva
+     * su posición exacta del ERP. */
+    const [nombre, exacta] = parte.split("#") as [string, string | undefined];
     const p0 = mapa.find((x) => x.nombre === nombre);
     if (!p0) return;
     const p = deLaFila(p0);
     const k = encendidaElegida(p);
     if (!k) {
       if (bloqueoDeParte(p)) return;
-      return activar(p, p.clave, g0);
+      return activar(p, exacta ?? p.clave, g0);
     }
     /* Ya lleva algo: si es ese logotipo, se enfoca; si es otro, también
      * (asignar nunca pisa). */
@@ -2789,23 +2834,39 @@ export function Editor({
             </div>
 
             <div className="prenda-coordenadas">
-              {libresEnEstaVista.map((p) => {
-                const enc = encuadreEnVista(p, vistaMostrada);
+              {[
+                ...libresEnEstaVista
+                  .filter((p) => !(puntosDeEspalda && p.nombre === "Espalda"))
+                  .map((p) => ({
+                    parte: p.nombre,
+                    nombre: p.nombre,
+                    enc: encuadreEnVista(p, vistaMostrada),
+                    clave: undefined as string | undefined,
+                  })),
+                ...(puntosDeEspalda?.puntos ?? []).map((x) => ({
+                  parte: `Espalda#${x.clave}`,
+                  nombre: x.nombre,
+                  enc: { xPct: x.xPct, yPct: x.yPct },
+                  clave: x.clave as string | undefined,
+                })),
+              ].map((p) => {
+                const enc = p.enc;
                 return (
                   <button
-                    key={`libre-${p.nombre}`}
+                    key={`libre-${p.parte}`}
                     type="button"
                     onClick={() => {
                       /* En el estudio la prenda es el mapa: con un logotipo a la
                        * mano, tocar un punto libre lo pone ahí también desde
                        * «Tamaño y ajustes» (activar lo enfoca con su tamaño). */
-                      if (seccion === "donde" || logoActivo) return ponerEnParte(p.nombre);
+                      if (seccion === "donde" || logoActivo) return ponerEnParte(p.parte);
                       setAMano(null);
                       setSeccion("donde");
                     }}
                     /* ARRASTRAR (Diego, 2026-10-23): todo punto verde recibe el
                      * logotipo arrastrado desde la tira, en cualquier sección. */
-                    data-soltar-parte={p.nombre}
+                    data-soltar-parte={p.parte}
+                    data-clave={p.clave}
                     aria-label={
                       seccion === "donde"
                         ? `${p.nombre}: libre. Poner aquí el logotipo tomado`
@@ -2844,6 +2905,15 @@ export function Editor({
                 );
               })}
             </div>
+            {puntosDeEspalda && puntosDeEspalda.pendientes.length > 0 && (
+              <p
+                data-testid="espalda-punto-pendiente"
+                className="absolute top-14 right-2.5 max-w-[45%] rounded-xl bg-navy/85 px-2.5 py-1 text-[11px] font-bold text-white"
+              >
+                Sin coordenada propia en la foto (pendiente):{" "}
+                {puntosDeEspalda.pendientes.map((x) => x.nombre).join(" · ")}
+              </p>
+            )}
 
             {/* LA ETIQUETA DICE LO QUE SE VE EN ESTA VISTA. Decía siempre la
              * posición enfocada, así que en la espalda seguía diciendo «pecho
