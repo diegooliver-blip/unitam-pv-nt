@@ -120,6 +120,8 @@ test("arrastrar el logotipo de la tira a un punto verde lo pone ahí", async ({ 
     "Manga izquierda",
   ])
     await expect(libres.and(page.locator(`[data-posicion="${n}"]`))).toHaveCount(1);
+  /* La polo es de manga corta: sin puño, sin punto de puño. */
+  await expect(libres.and(page.locator('[data-posicion^="Puño"]'))).toHaveCount(0);
 
   const logo = page.getByTestId("logotipo-para-asignar").first();
   await expect(logo).toBeVisible();
@@ -172,7 +174,7 @@ for (const [prenda, parte, archivo] of [
     const punto = page.locator(
       `[data-testid="posicion-libre-en-la-prenda"][data-posicion="${parte}"]`,
     );
-    test.skip((await punto.count()) === 0, `${prenda} no tiene ${parte} de frente`);
+    await expect(punto).toHaveCount(1);
     const p0 = (await punto.boundingBox())!;
     await punto.click();
     const completa = page.getByTestId("ver-prenda-completa");
@@ -191,9 +193,10 @@ for (const [prenda, parte, archivo] of [
     const marca = page.locator(
       `[data-testid="posicion-enfocada-en-la-prenda"][data-posicion="${parte}"]`,
     );
-    const m = (await marca.boundingBox())!;
-    /* El puño se dibuja en su vista lateral (medida ahí); el cuello, de frente. */
+    /* El puño se dibuja en su vista lateral (medida ahí, dentro de su fila
+     * «Manga»); el cuello, de frente, sobre su punto. */
     if (parte.startsWith("Cuello")) {
+      const m = (await marca.boundingBox())!;
       expect(Math.abs(m.x + m.width / 2 - (p0.x + p0.width / 2))).toBeLessThan(6);
       expect(Math.abs(m.y + m.height / 2 - (p0.y + p0.height / 2))).toBeLessThan(6);
     }

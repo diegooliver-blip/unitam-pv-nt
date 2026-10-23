@@ -804,6 +804,37 @@ export function Editor({
     }
     return { puntos, pendientes };
   })();
+  /* PUÑOS COMO PUNTOS PRINCIPALES (Diego, 2026-10-23). El puño no es fila:
+   * vive en el «+posiciones» de su Manga (`FAMILIA_DE`, grupo «Puño …»). En
+   * manga larga con puño medido en la foto, cada lado lleva su punto verde con
+   * la subposición de puño MÁS USADA de esta prenda; el punto cae donde cae el
+   * bordado (`dibujarEnSuFamilia`), o en el frente medido si se mira de
+   * frente. En manga corta el modelo no tiene puño (`sinLugarEnElModelo`) y
+   * no se pinta. */
+  const puntosDePuno =
+    subpaso === "tamano" || subpaso === "donde"
+      ? mapa.flatMap((fila) => {
+          if (!/^Manga (derecha|izquierda)$/.test(fila.nombre)) return [];
+          const grupo = fila.grupos?.find((g) => /^Pu.o/i.test(g.nombre));
+          if (!grupo) return [];
+          const pop = (c: string) => popularidad.usos(c) ?? 0;
+          const x = [...grupo.especificas].sort((a, b) => pop(b.clave) - pop(a.clave))[0];
+          if (!x || renglon?.elecciones[x.clave]) return [];
+          const p0 = posicionDeClave(x.clave, sku);
+          const d = p0 ? dibujarEnSuFamilia(p0, sku) : null;
+          if (!d || d.sinLugarEnElModelo || !zonaDeLaPosicion(d)) return [];
+          let enc: { xPct: number; yPct: number } | null = null;
+          if (vistaDe(d) === vistaMostrada) enc = encuadreEnVista(d, vistaMostrada);
+          else if (vistaMostrada === "Frente") {
+            const zona = zonaDeLaPosicion(d);
+            const m = zona ? medidasDeLaVista(sku, "Frente")?.[zona] : null;
+            if (m) enc = { xPct: m.x, yPct: m.y };
+          }
+          return enc
+            ? [{ parte: `${fila.nombre}#${x.clave}`, nombre: grupo.nombre, enc, clave: x.clave }]
+            : [];
+        })
+      : [];
   /* PRENDA Y PANEL A LA MISMA ALTURA (Diego, 2026-10-07). En «Tamaño en la
    * prenda» la prenda bajaba sola hasta arriba de la columna y el panel del
    * tamaño quedaba ~206 px más abajo, detrás de la tira y los renglones ya
@@ -2882,6 +2913,7 @@ export function Editor({
                       enc: encuadreEnVista(p, vistaMostrada),
                       clave: undefined as string | undefined,
                     })),
+                  ...puntosDePuno,
                   ...(puntosDeEspalda?.puntos ?? []).map((x) => ({
                     parte: `Espalda#${x.clave}`,
                     nombre: x.nombre,
