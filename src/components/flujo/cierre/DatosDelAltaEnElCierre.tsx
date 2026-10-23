@@ -1,4 +1,10 @@
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
+import {
+  AVISO_REABIERTA,
+  estadoDeSolicitud,
+  huellaDeSolicitud,
+  resumenDeSolicitud,
+} from "@/lib/solicitud-de-logotipo";
 import type { Eleccion, Partida } from "@/lib/calculo";
 import { usePedido } from "@/lib/pedido-erp";
 import { tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
@@ -167,6 +173,137 @@ export function DatosDelAltaDeLaPartida({ partida }: { partida: Partida }) {
             tela="aviso"
           />
         ))}
+      </ul>
+    </section>
+  );
+}
+
+/* ── LA SOLICITUD DE LOGOTIPO, PASO OBLIGATORIO ANTES DE LEVANTAR ─────────
+ * (Diego, 2026-10-23). Como en el NT (`Spu_SolLogInsertaNvoLog`): el logo
+ * nuevo se cierra con su propio botón y su resumen. Mientras no esté cerrada,
+ * «Levantar el pedido» se bloquea (`solicitudesSinCerrar`, en Paso4Cerrar).
+ * La captura del alta (descripción, tela) sigue siendo la de arriba; aquí
+ * sólo el resumen y el botón. Lógica en `lib/solicitud-de-logotipo.ts`. */
+export function SolicitudesDeLogotipo() {
+  const { partidas, setEleccion } = usePedido();
+  const logos = useMemo(() => logosNuevosDelPedido(partidas), [partidas]);
+  const [porReabrir, setPorReabrir] = useState<string | null>(null);
+  if (logos.length === 0) return null;
+  const marcar = (llave: string, valor: string | undefined) => {
+    for (const p of partidas)
+      for (const r of p.renglones)
+        for (const [clave, x] of Object.entries(r.elecciones))
+          if (esLogoNuevo(x) && llaveDelLogoNuevo(x) === llave)
+            setEleccion(p.id, r.sku, clave, { solicitudCerrada: valor }, true);
+  };
+  return (
+    <section
+      className="mt-4 rounded-xl border border-border bg-secondary p-3"
+      data-testid="solicitudes-de-logotipo"
+    >
+      <h4 className="text-[13px] font-bold text-foreground">Solicitud de logotipo</h4>
+      <p className="text-[12px] text-muted-foreground">
+        Revisa y cierra la solicitud de cada logotipo nuevo antes de levantar el pedido.
+      </p>
+      <ul className="mt-2 space-y-2">
+        {logos.map((l, i) => {
+          const r = resumenDeSolicitud(partidas, l.llave);
+          if (!r) return null;
+          const estado = estadoDeSolicitud(partidas, l.llave);
+          const faltas = faltasDe(l.eleccion);
+          return (
+            <li
+              key={l.llave}
+              className="rounded-lg border border-border bg-card p-2 text-[12px] text-foreground"
+              data-testid="solicitud-de-logotipo"
+              data-estado={estado}
+            >
+              <div className="flex gap-2">
+                {r.imagen ? (
+                  <img
+                    src={r.imagen}
+                    alt=""
+                    className="size-14 shrink-0 rounded-lg border border-border bg-white object-contain p-0.5"
+                  />
+                ) : null}
+                <dl className="grid min-w-0 flex-1 grid-cols-[auto_1fr] gap-x-2">
+                  <dt className="font-bold">Logo {i + 1}</dt>
+                  <dd>{l.eleccion.descripcion?.trim() || "Sin descripción"}</dd>
+                  <dt className="text-muted-foreground">Medidas</dt>
+                  <dd>{r.medida}</dd>
+                  <dt className="text-muted-foreground">Posiciones</dt>
+                  <dd>{r.posiciones.join("; ")}</dd>
+                  <dt className="text-muted-foreground">Hilos</dt>
+                  <dd>{r.hilos.length ? r.hilos.join(", ") : "Sin hilos elegidos"}</dd>
+                  <dt className="text-muted-foreground">Observaciones</dt>
+                  <dd>{r.observaciones || "Sin observaciones"}</dd>
+                </dl>
+              </div>
+              {estado === "reabierta" && (
+                <p role="alert" className="mt-1 font-bold text-destructive">
+                  {AVISO_REABIERTA}
+                </p>
+              )}
+              {faltas.length > 0 && estado !== "cerrada" && (
+                <p className="mt-1 text-muted-foreground">
+                  Antes de cerrarla: {faltas.map((f) => TEXTO_DE_LA_FALTA[f]).join(" y ")}.
+                </p>
+              )}
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {estado === "cerrada" ? (
+                  porReabrir === l.llave ? (
+                    <>
+                      <span>¿Reabrir? Tendrás que cerrarla otra vez para levantar.</span>
+                      <button
+                        type="button"
+                        className="tela-boton-hilo"
+                        data-variante="suave"
+                        onClick={() => {
+                          marcar(l.llave, undefined);
+                          setPorReabrir(null);
+                        }}
+                      >
+                        Sí, reabrir
+                      </button>
+                      <button
+                        type="button"
+                        className="tela-boton-hilo"
+                        data-variante="suave"
+                        onClick={() => setPorReabrir(null)}
+                      >
+                        No
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-bold" data-testid="solicitud-cerrada">
+                        Solicitud cerrada
+                      </span>
+                      <button
+                        type="button"
+                        className="tela-boton-hilo"
+                        data-variante="suave"
+                        onClick={() => setPorReabrir(l.llave)}
+                      >
+                        Reabrir
+                      </button>
+                    </>
+                  )
+                ) : (
+                  <button
+                    type="button"
+                    className="tela-boton-hilo"
+                    data-testid="cerrar-solicitud"
+                    disabled={faltas.length > 0}
+                    onClick={() => marcar(l.llave, huellaDeSolicitud(r))}
+                  >
+                    Cerrar solicitud de logotipo
+                  </button>
+                )}
+              </div>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

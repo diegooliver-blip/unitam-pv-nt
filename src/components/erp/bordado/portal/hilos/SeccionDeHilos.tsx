@@ -55,6 +55,9 @@ type Props = {
   /** Medida del bordado en cm, si ya se eligió. En /logotipo y en el paso 3
    *  los hilos van ANTES del tamaño: sin medida, el resumen lo dice. */
   medidaCm?: { ancho: number; alto: number } | null;
+  /** Logotipo de otra sucursal (Diego, 2026-10-23): los hilos no se cambian;
+   *  el texto dice por qué (`edicionDelLogo`). */
+  bloqueo?: string | null;
 };
 
 /* Color estimado por nombre (Diego, 2026-10-07): se pinta como cualquier otro
@@ -111,6 +114,7 @@ export function SeccionDeHilos({
   onVolver,
   etiquetaContinuar = "Continuar",
   medidaCm = null,
+  bloqueo = null,
 }: Props) {
   const [mapa, setMapa] = useState<MapaDeHilos>(() => inicial ?? mapaVacio());
   const [activo, setActivo] = useState<HiloActivo | null>(null);
@@ -124,6 +128,7 @@ export function SeccionDeHilos({
   const [asomado, setAsomado] = useState<string | null>(null);
 
   const cambiar = (m: MapaDeHilos) => {
+    if (bloqueo) return;
     setMapa(m);
     onMapa(m);
   };
@@ -262,275 +267,284 @@ export function SeccionDeHilos({
         </span>
       </header>
 
-      {mapa.catalogoDemo && (
-        <p className="hl-aviso" data-testid="hilos-aviso-demo">
-          Las claves propuestas salen de un catálogo de prueba: confírmalas en la carta IRIS.
+      {bloqueo && (
+        <p className="hl-aviso" role="note" data-testid="hilos-bloqueados">
+          {bloqueo}
         </p>
       )}
-
-      <div className="hl-cuerpo">
-        <div className="hl-izq">
-          <div className="hl-barra" role="toolbar" aria-label="Herramientas de la vista">
-            <div className="hl-barra__grupo" role="group" aria-label="Acercar">
-              {ACERCAMIENTOS.map((z) => (
-                <button
-                  key={z}
-                  type="button"
-                  className="hl-barra__boton tabular-nums"
-                  aria-pressed={zoom === z}
-                  onClick={() => setZoom(z)}
-                  data-testid={`hilos-zoom-${z}`}
-                >
-                  {z === 1 ? "Ajustar" : `${z}×`}
-                </button>
-              ))}
-            </div>
-            <div className="hl-barra__grupo" role="group" aria-label="Fondo de la vista">
-              {FONDOS.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  className="hl-barra__boton"
-                  aria-pressed={fondo === f.id}
-                  onClick={() => setFondo(f.id)}
-                  data-testid={`hilos-fondo-${f.id}`}
-                >
-                  <span className="hl-barra__muestra" data-fondo={f.id} aria-hidden="true" />
-                  {f.que}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div
-            className="hl-escenario"
-            data-fondo={fondo}
-            data-zoom={zoom === 1 ? "no" : "si"}
-            style={{ ["--hl-zoom" as string]: zoom }}
-          >
-            <Gotero
-              srcVista={srcVista}
-              srcLimpio={srcLimpio}
-              mapa={mapa}
-              activo={activo}
-              onTocar={tocar}
-              resaltar={resaltar}
-            />
-          </div>
-          <p className="hl-activo" data-testid="hilos-activo">
-            {activo ? (
-              <>
-                <Miniatura rgb={activo.rgb} />
-                Pintando con <b className="tabular-nums">{activo.clave}</b> {activo.nombre}
-              </>
-            ) : (
-              "Ningún hilo activo: elige uno para empezar."
-            )}
+      <fieldset disabled={Boolean(bloqueo)} className="contents disabled:opacity-50">
+        {mapa.catalogoDemo && (
+          <p className="hl-aviso" data-testid="hilos-aviso-demo">
+            Las claves propuestas salen de un catálogo de prueba: confírmalas en la carta IRIS.
           </p>
-        </div>
+        )}
 
-        <div className="hl-der">
-          <section aria-labelledby="hl-ident" className="hl-panel" data-testid="ficha-de-hilos">
-            <h3 id="hl-ident" className="hl-h3">
-              Ficha técnica de hilos
-            </h3>
-            {ficha.length === 0 ? (
-              <EstadoVacio
-                compacto
-                titulo="El sistema no identificó hilos. Agrégalos desde el catálogo."
+        <div className="hl-cuerpo">
+          <div className="hl-izq">
+            <div className="hl-barra" role="toolbar" aria-label="Herramientas de la vista">
+              <div className="hl-barra__grupo" role="group" aria-label="Acercar">
+                {ACERCAMIENTOS.map((z) => (
+                  <button
+                    key={z}
+                    type="button"
+                    className="hl-barra__boton tabular-nums"
+                    aria-pressed={zoom === z}
+                    onClick={() => setZoom(z)}
+                    data-testid={`hilos-zoom-${z}`}
+                  >
+                    {z === 1 ? "Ajustar" : `${z}×`}
+                  </button>
+                ))}
+              </div>
+              <div className="hl-barra__grupo" role="group" aria-label="Fondo de la vista">
+                {FONDOS.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    className="hl-barra__boton"
+                    aria-pressed={fondo === f.id}
+                    onClick={() => setFondo(f.id)}
+                    data-testid={`hilos-fondo-${f.id}`}
+                  >
+                    <span className="hl-barra__muestra" data-fondo={f.id} aria-hidden="true" />
+                    {f.que}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div
+              className="hl-escenario"
+              data-fondo={fondo}
+              data-zoom={zoom === 1 ? "no" : "si"}
+              style={{ ["--hl-zoom" as string]: zoom }}
+            >
+              <Gotero
+                srcVista={srcVista}
+                srcLimpio={srcLimpio}
+                mapa={mapa}
+                activo={activo}
+                onTocar={tocar}
+                resaltar={resaltar}
               />
-            ) : (
-              <ul
-                className="hl-lista hl-lista--ficha"
-                role="listbox"
-                aria-label="Hilos del logotipo"
-              >
-                {ficha.map((r) => {
-                  const cat = POR_CLAVE.get(r.clave);
-                  const esActivo = activo?.clave === r.clave;
-                  const aMano = mapa.areas.some(
-                    (a) => a.hiloClave === r.clave && a.origen === "manual",
-                  );
-                  return (
-                    <li
-                      key={`${r.clave}-${recien === r.clave ? "n" : "v"}`}
-                      style={{ ["--i" as string]: ficha.indexOf(r) }}
-                      onPointerEnter={() => setAsomado(r.clave)}
-                      onPointerLeave={() => setAsomado(null)}
-                      role="option"
-                      aria-selected={esActivo}
-                      className="hl-chip hl-renglon"
-                      data-activo={esActivo ? "si" : "no"}
-                      data-nivel={aMano ? "mano" : (r.nivel ?? "mano")}
-                      data-testid={`hilo-${r.clave}`}
-                    >
-                      <button
-                        type="button"
-                        className="hl-chip__usar"
-                        onClick={() => elegir({ clave: r.clave, nombre: r.nombre, rgb: r.rgb })}
-                        aria-label={`Ver dónde va ${r.clave} ${r.nombre} y activarlo`}
+            </div>
+            <p className="hl-activo" data-testid="hilos-activo">
+              {activo ? (
+                <>
+                  <Miniatura rgb={activo.rgb} />
+                  Pintando con <b className="tabular-nums">{activo.clave}</b> {activo.nombre}
+                </>
+              ) : (
+                "Ningún hilo activo: elige uno para empezar."
+              )}
+            </p>
+          </div>
+
+          <div className="hl-der">
+            <section aria-labelledby="hl-ident" className="hl-panel" data-testid="ficha-de-hilos">
+              <h3 id="hl-ident" className="hl-h3">
+                Ficha técnica de hilos
+              </h3>
+              {ficha.length === 0 ? (
+                <EstadoVacio
+                  compacto
+                  titulo="El sistema no identificó hilos. Agrégalos desde el catálogo."
+                />
+              ) : (
+                <ul
+                  className="hl-lista hl-lista--ficha"
+                  role="listbox"
+                  aria-label="Hilos del logotipo"
+                >
+                  {ficha.map((r) => {
+                    const cat = POR_CLAVE.get(r.clave);
+                    const esActivo = activo?.clave === r.clave;
+                    const aMano = mapa.areas.some(
+                      (a) => a.hiloClave === r.clave && a.origen === "manual",
+                    );
+                    return (
+                      <li
+                        key={`${r.clave}-${recien === r.clave ? "n" : "v"}`}
+                        style={{ ["--i" as string]: ficha.indexOf(r) }}
+                        onPointerEnter={() => setAsomado(r.clave)}
+                        onPointerLeave={() => setAsomado(null)}
+                        role="option"
+                        aria-selected={esActivo}
+                        className="hl-chip hl-renglon"
+                        data-activo={esActivo ? "si" : "no"}
+                        data-nivel={aMano ? "mano" : (r.nivel ?? "mano")}
+                        data-testid={`hilo-${r.clave}`}
                       >
-                        <span className="hl-carrete-vivo" aria-hidden="true">
-                          <Hebra rgb={r.rgb} />
-                        </span>
-                        <span className="hl-chip__txt">
-                          <span className="hl-renglon__linea">
-                            <span className="hl-chip__clave hl-mono">{r.clave}</span>
-                            {/* Una zona puesta a mano manda sobre la confianza
-                             * del sistema: ya no es una propuesta. */}
-                            {r.nivel && !aMano ? (
-                              <span
-                                className="hl-nivel"
-                                data-nivel={r.nivel}
-                                data-testid={`nivel-${r.clave}`}
-                                title={r.deltaE != null ? `ΔE00 ${r.deltaE.toFixed(1)}` : undefined}
+                        <button
+                          type="button"
+                          className="hl-chip__usar"
+                          onClick={() => elegir({ clave: r.clave, nombre: r.nombre, rgb: r.rgb })}
+                          aria-label={`Ver dónde va ${r.clave} ${r.nombre} y activarlo`}
+                        >
+                          <span className="hl-carrete-vivo" aria-hidden="true">
+                            <Hebra rgb={r.rgb} />
+                          </span>
+                          <span className="hl-chip__txt">
+                            <span className="hl-renglon__linea">
+                              <span className="hl-chip__clave hl-mono">{r.clave}</span>
+                              {/* Una zona puesta a mano manda sobre la confianza
+                               * del sistema: ya no es una propuesta. */}
+                              {r.nivel && !aMano ? (
+                                <span
+                                  className="hl-nivel"
+                                  data-nivel={r.nivel}
+                                  data-testid={`nivel-${r.clave}`}
+                                  title={
+                                    r.deltaE != null ? `ΔE00 ${r.deltaE.toFixed(1)}` : undefined
+                                  }
+                                >
+                                  {ETIQUETA_DEL_NIVEL[r.nivel]}
+                                </span>
+                              ) : (
+                                <span className="hl-nivel" data-nivel="mano">
+                                  {aMano ? "A mano" : "Agregado"}
+                                </span>
+                              )}
+                            </span>
+                            <span className="hl-chip__nombre">{cat?.erp?.nombre ?? r.nombre}</span>
+                            <span className="hl-chip__meta tabular-nums">
+                              {r.zonas.length === 0 ? "Sin zona" : null}
+                              {hilos.find((h) => h.clave === r.clave)?.cveColor == null && (
+                                <> · sin clave del ERP</>
+                              )}
+                            </span>
+                            {cat?.rgbSospechoso && (
+                              <span className="hl-sello">Color por confirmar</span>
+                            )}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="hl-chip__quitar"
+                          onClick={() => setPorQuitar(r.clave)}
+                          aria-label={`Quitar ${r.clave}`}
+                          data-testid={`quitar-${r.clave}`}
+                        >
+                          ×
+                        </button>
+                        {esActivo && r.alternativas.length > 0 && r.zonas.length > 0 && (
+                          <div className="hl-alternativas" data-testid={`alternativas-${r.clave}`}>
+                            <span className="hl-alternativas__titulo">Otros parecidos:</span>
+                            {r.alternativas.map((alt) => (
+                              <button
+                                key={alt.clave}
+                                type="button"
+                                className="hl-alternativa"
+                                onClick={() => cambiarPor(r, alt)}
+                                aria-label={`Cambiar ${r.clave} por ${alt.clave} ${alt.nombre}`}
                               >
-                                {ETIQUETA_DEL_NIVEL[r.nivel]}
-                              </span>
-                            ) : (
-                              <span className="hl-nivel" data-nivel="mano">
-                                {aMano ? "A mano" : "Agregado"}
-                              </span>
-                            )}
-                          </span>
-                          <span className="hl-chip__nombre">{cat?.erp?.nombre ?? r.nombre}</span>
-                          <span className="hl-chip__meta tabular-nums">
-                            {r.zonas.length === 0 ? "Sin zona" : null}
-                            {hilos.find((h) => h.clave === r.clave)?.cveColor == null && (
-                              <> · sin clave del ERP</>
-                            )}
-                          </span>
-                          {cat?.rgbSospechoso && (
-                            <span className="hl-sello">Color por confirmar</span>
-                          )}
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        className="hl-chip__quitar"
-                        onClick={() => setPorQuitar(r.clave)}
-                        aria-label={`Quitar ${r.clave}`}
-                        data-testid={`quitar-${r.clave}`}
-                      >
-                        ×
-                      </button>
-                      {esActivo && r.alternativas.length > 0 && r.zonas.length > 0 && (
-                        <div className="hl-alternativas" data-testid={`alternativas-${r.clave}`}>
-                          <span className="hl-alternativas__titulo">Otros parecidos:</span>
-                          {r.alternativas.map((alt) => (
-                            <button
-                              key={alt.clave}
-                              type="button"
-                              className="hl-alternativa"
-                              onClick={() => cambiarPor(r, alt)}
-                              aria-label={`Cambiar ${r.clave} por ${alt.clave} ${alt.nombre}`}
-                            >
-                              <Miniatura rgb={alt.rgb} />
-                              <span className="hl-mono">{alt.clave}</span>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
+                                <Miniatura rgb={alt.rgb} />
+                                <span className="hl-mono">{alt.clave}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {huerfanas.length > 0 && (
+                <p className="hl-aviso" data-testid="hilos-huerfanas">
+                  <span className="tabular-nums">{huerfanas.length}</span>{" "}
+                  {huerfanas.length === 1 ? "zona sin hilo" : "zonas sin hilo"}:{" "}
+                  {huerfanas.map((a) => (
+                    <span
+                      key={a.id}
+                      className="hl-punto"
+                      /* El color leído del arte es dato: se pinta tal cual. */
+                      style={{ background: `rgb(${a.color.r}, ${a.color.g}, ${a.color.b})` }}
+                    />
+                  ))}
+                </p>
+              )}
+            </section>
+
+            <BuscadorDeHilos
+              activo={activo?.clave ?? null}
+              enElMapa={enElMapa}
+              onElegir={(h) => elegir({ clave: h.clave, nombre: h.nombre, rgb: h.rgb })}
+              onAgregar={agregar}
+              motivoDe={motivoDe}
+            />
+
+            {avisos.length > 0 && (
+              <ul className="hl-reglas" data-testid="hilos-avisos-medibles">
+                {avisos.map((a) => (
+                  <li key={a.id} className="hl-regla hl-regla--aviso" data-aviso={a.id}>
+                    {a.que}
+                  </li>
+                ))}
               </ul>
             )}
-            {huerfanas.length > 0 && (
-              <p className="hl-aviso" data-testid="hilos-huerfanas">
-                <span className="tabular-nums">{huerfanas.length}</span>{" "}
-                {huerfanas.length === 1 ? "zona sin hilo" : "zonas sin hilo"}:{" "}
-                {huerfanas.map((a) => (
-                  <span
-                    key={a.id}
-                    className="hl-punto"
-                    /* El color leído del arte es dato: se pinta tal cual. */
-                    style={{ background: `rgb(${a.color.r}, ${a.color.g}, ${a.color.b})` }}
-                  />
+
+            {(reglas.bloqueos.length > 0 || reglas.avisos.length > 0 || motivo) && (
+              <ul className="hl-reglas" data-testid="hilos-reglas">
+                {motivo && <li className="hl-regla hl-regla--bloqueo">{motivo}</li>}
+                {reglas.bloqueos.map((b) => (
+                  <li key={b.id} className="hl-regla hl-regla--bloqueo">
+                    {b.que} <span className="hl-cita">{b.cita}</span>
+                  </li>
                 ))}
-              </p>
+                {reglas.avisos.map((a) => (
+                  <li key={a.id} className="hl-regla hl-regla--aviso">
+                    {a.que}
+                  </li>
+                ))}
+              </ul>
             )}
-          </section>
-
-          <BuscadorDeHilos
-            activo={activo?.clave ?? null}
-            enElMapa={enElMapa}
-            onElegir={(h) => elegir({ clave: h.clave, nombre: h.nombre, rgb: h.rgb })}
-            onAgregar={agregar}
-            motivoDe={motivoDe}
-          />
-
-          {avisos.length > 0 && (
-            <ul className="hl-reglas" data-testid="hilos-avisos-medibles">
-              {avisos.map((a) => (
-                <li key={a.id} className="hl-regla hl-regla--aviso" data-aviso={a.id}>
-                  {a.que}
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {(reglas.bloqueos.length > 0 || reglas.avisos.length > 0 || motivo) && (
-            <ul className="hl-reglas" data-testid="hilos-reglas">
-              {motivo && <li className="hl-regla hl-regla--bloqueo">{motivo}</li>}
-              {reglas.bloqueos.map((b) => (
-                <li key={b.id} className="hl-regla hl-regla--bloqueo">
-                  {b.que} <span className="hl-cita">{b.cita}</span>
-                </li>
-              ))}
-              {reglas.avisos.map((a) => (
-                <li key={a.id} className="hl-regla hl-regla--aviso">
-                  {a.que}
-                </li>
-              ))}
-            </ul>
-          )}
+          </div>
         </div>
-      </div>
 
-      <p className="hl-sr" aria-live="polite" data-testid="hilos-anuncio">
-        {anuncio}
-      </p>
-
-      {hilos.some((h) => esEstimado(POR_CLAVE.get(h.clave))) && (
-        <p className="hl-nota" data-testid="hilos-aviso-estimado">
-          {AVISO_ESTIMADO}
+        <p className="hl-sr" aria-live="polite" data-testid="hilos-anuncio">
+          {anuncio}
         </p>
-      )}
 
-      <footer className="hl-pie">
-        <button type="button" className="hl-boton" onClick={onVolver} data-testid="hilos-volver">
-          Volver
-        </button>
-        <div className="hl-pie__der">
-          {bloqueada && (
-            <span className="hl-motivo" data-testid="hilos-por-que-no">
-              {reglas.bloqueos[0]!.que}
-            </span>
-          )}
-          <button
-            type="button"
-            className="hl-boton hl-boton--primario"
-            disabled={bloqueada}
-            onClick={onContinuar}
-            data-testid="hilos-continuar"
-          >
-            {etiquetaContinuar}
+        {hilos.some((h) => esEstimado(POR_CLAVE.get(h.clave))) && (
+          <p className="hl-nota" data-testid="hilos-aviso-estimado">
+            {AVISO_ESTIMADO}
+          </p>
+        )}
+
+        <footer className="hl-pie">
+          <button type="button" className="hl-boton" onClick={onVolver} data-testid="hilos-volver">
+            Volver
           </button>
-        </div>
-      </footer>
-      {porQuitar && (
-        <ConfirmarAccion
-          titulo={`¿Quitar el hilo ${porQuitar}? Sus zonas se quedan sin hilo.`}
-          detalle="Para recuperarlo habrá que agregarlo y volver a tocar cada zona."
-          seguro="Conservar el hilo"
-          destruir="Quitar el hilo"
-          onCancelar={() => setPorQuitar(null)}
-          onConfirmar={() => {
-            quitar(porQuitar);
-            setPorQuitar(null);
-          }}
-        />
-      )}
+          <div className="hl-pie__der">
+            {bloqueada && (
+              <span className="hl-motivo" data-testid="hilos-por-que-no">
+                {reglas.bloqueos[0]!.que}
+              </span>
+            )}
+            <button
+              type="button"
+              className="hl-boton hl-boton--primario"
+              disabled={bloqueada}
+              onClick={onContinuar}
+              data-testid="hilos-continuar"
+            >
+              {etiquetaContinuar}
+            </button>
+          </div>
+        </footer>
+        {porQuitar && (
+          <ConfirmarAccion
+            titulo={`¿Quitar el hilo ${porQuitar}? Sus zonas se quedan sin hilo.`}
+            detalle="Para recuperarlo habrá que agregarlo y volver a tocar cada zona."
+            seguro="Conservar el hilo"
+            destruir="Quitar el hilo"
+            onCancelar={() => setPorQuitar(null)}
+            onConfirmar={() => {
+              quitar(porQuitar);
+              setPorQuitar(null);
+            }}
+          />
+        )}
+      </fieldset>
     </section>
   );
 }

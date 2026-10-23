@@ -51,6 +51,7 @@ import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 import type { ArteVectorial, DecisionDeFondo } from "@/lib/arte-vectorial";
 import type { ArteAjustado } from "@/lib/calculo";
 import type { Recodificar } from "@/lib/erp/recodificacion";
+import { edicionDelLogo } from "@/lib/erp/recodificacion-por-cambio";
 import type { ArteHD } from "@/lib/logo-hd";
 import { useNivelAtras } from "@/lib/atras";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
@@ -1175,6 +1176,7 @@ export function Logo({
                   : null
               }
               etiquetaContinuar={onAlTamano ? "Siguiente: dónde va" : "Continuar"}
+              bloqueo={edicionDelLogo(el).motivo}
               onContinuar={() => {
                 setSeccionHilos(false);
                 soltar();
