@@ -12,6 +12,7 @@ import { ESTATUS, SUCURSALES, formatoMXN } from "@/lib/datos-reales";
 import { usePedido } from "@/lib/pedido-erp";
 import { Celebracion } from "@/components/tela";
 import "./cierre-tela.css";
+import { MarcaUnitam } from "@/components/MarcaUnitam";
 
 export function ComprobanteLevantado({
   folio,
@@ -75,6 +76,8 @@ export function ComprobanteLevantado({
        * cliente»— queda pegada al pie del momento en las dos orientaciones. */}
       <div className="comprobante-tela mx-auto w-full text-center">
         <div className="comprobante-tela__recibo">
+          {/* El recibo es de UNITAM: la marca lo encabeza (Diego, 2026-10-23). */}
+          <MarcaUnitam tamano="etiqueta" className="mb-3" />
           <CodigoDelPedido folio={folio} folioProvisional={folio} sucursal="" />
           {/* El check se DIBUJA, no aparece de golpe: es la prueba visual de
            * que el pedido ya quedó, no un ícono decorativo cualquiera. */}

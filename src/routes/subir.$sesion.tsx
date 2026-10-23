@@ -4,6 +4,7 @@ import { Check, ImageUp, Loader2, TriangleAlert } from "lucide-react";
 import { estadoDelRelevo, MAX_BYTES_DEL_RELEVO, publicarLogo } from "@/lib/relay-logo";
 import { MAX_EN_COLA, nuevoIdDeImagen, tituloDeEnviados } from "@/lib/destino-de-subida";
 import { ACCEPT_DE_ARCHIVO } from "@/lib/formato-para-el-erp";
+import { MarcaUnitam } from "@/components/MarcaUnitam";
 
 export const Route = createFileRoute("/subir/$sesion")({
   head: () => ({
@@ -218,13 +219,9 @@ function Subir() {
   return (
     <main className="tela-mundo subir grid min-h-screen place-items-center px-5 py-10">
       <div className="subir__hoja w-full max-w-sm text-center">
-        <img
-          src="/logo-unitam.png"
-          alt="UNITAM"
-          width={140}
-          height={45}
-          className="mx-auto h-10 w-auto"
-        />
+        {/* La página que abre el cliente al escanear: lo primero que ve es
+         * a quién le está mandando su logotipo (Diego, 2026-10-23). */}
+        <MarcaUnitam tamano="portada" />
 
         {listo ? (
           <>

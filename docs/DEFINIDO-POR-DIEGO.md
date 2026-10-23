@@ -1571,3 +1571,14 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   más chicos:** pregunta al tamaño de la de la firma, cobro en dos renglones (anticipo/total, tarjeta,
   queda a deber) y campos de WhatsApp/correo de 48 px. Misma función. Las «Solicitudes de
   logotipo» no se tocan.
+
+## 2026-10-23 · La marca de UNITAM, más grande y en más lugares
+
+- **2026-10-23 · Logo de unitam más grande y presente** (orden de Diego: «Haz más uso del logo de
+  unitam… MÁS GRANDE… esta es SU página y quiero que se sienta así»). Un solo componente,
+  `MarcaUnitam.tsx`, con el mismo `logo-unitam.png` recortado a su tinta
+  (`public/logo-unitam-ajustado.png`, sin redibujar ni recolorear). Encabezado de la tablet: 52 px
+  de tinta (antes ~15). Va grande en la bienvenida (sin pedido a medias) y en la página del celular
+  que abre el QR; firma al pie del QR de la tablet (`/logotipo` y `LlegaDelCelular`), encabeza el
+  comprobante tras levantar y las pantallas de error/404. Sólo existe la versión navy: sobre fondo
+  oscuro va en placa clara (`sobreOscuro`), nunca una versión clara inventada.

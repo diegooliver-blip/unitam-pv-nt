@@ -1,4 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
+import { MarcaUnitam } from "@/components/MarcaUnitam";
 import { useState } from "react";
 import { ArrowLeft, PartyPopper, Search, Timer, UserPlus, UserRound } from "lucide-react";
 import {
@@ -49,7 +50,7 @@ function Muestra() {
     <div className="tela-mundo">
       <TelaViva />
       <header style={{ display: "flex", justifyContent: "center", paddingTop: 16 }}>
-        <img src="/logo-unitam.png" alt="UNITAM" style={{ height: 30, width: "auto" }} />
+        <MarcaUnitam tamano="cabeza" />
       </header>
       <HiloDelPedidoVista
         etiquetas={EJEMPLO.slice(0, cosidas)}
