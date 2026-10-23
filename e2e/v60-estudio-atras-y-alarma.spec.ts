@@ -73,12 +73,17 @@ test("atrás del navegador recorre 4.3 → 4.2 → 4.1 y al salir pregunta", asy
 
   /* Salir del estudio: pregunta y dice el paso. «Seguir» no mueve nada. */
   const alarma = page.getByTestId("alarma-salir-del-estudio");
-  /* Hoy el primer atrás en 4.1 lo consume una capa invisible del logotipo
-   * (pendiente, ver reporte); lo que se fija es que NUNCA sale sin preguntar. */
-  for (let i = 0; i < 2 && (await alarma.count()) === 0; i++) {
+  /* En 4.1, si el resultado del logotipo está ENCIMA, el atrás lo cierra a la
+   * vista; sin nada encima, el primer atrás ya pregunta. Nunca un atrás mudo
+   * (antes lo consumía una recepción del logotipo que no estaba a la vista). */
+  const encima = page.getByTestId("camino-automatico");
+  const habiaEncima = (await encima.count()) > 0;
+  await atrasDelNavegador(page);
+  if (habiaEncima) {
+    await expect(encima).toHaveCount(0);
+    await esperarPaso(page, "4.1");
+    await expect(alarma).toHaveCount(0);
     await atrasDelNavegador(page);
-    await page.waitForTimeout(800);
-    expect(await paso(page)).toBe("4.1");
   }
   await expect(alarma).toBeVisible();
   await expect(alarma).toContainText("¿Seguro que quiere salir del estudio de bordado?");

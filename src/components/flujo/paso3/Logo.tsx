@@ -1010,7 +1010,12 @@ export function Logo({
    * cierran en el orden en que se abrieron una sobre otra. */
   useNivelAtras({
     profundidad: 4,
-    puede: () => hayAlgoEncima,
+    /* SÓLO LO QUE SE VE (Diego, 2026-10-23). `recepcion` puede quedar en true
+     * sin camino automático (`auto` vacío: el arte ya venía del borrador o se
+     * volvió de 4.2), y entonces no hay nada encima: el atrás se lo comía en
+     * silencio y en 4.1 había que tocar dos veces para que saliera la alarma de
+     * salida del estudio. Una recepción sin `auto` no cuenta como capa. */
+    puede: () => seccionHilos || hilos || compilador || estudio || qr || (recepcion && !!auto),
     volver: () => {
       if (seccionHilos) {
         setSeccionHilos(false);
@@ -1018,7 +1023,7 @@ export function Logo({
       } else if (hilos) setHilos(false);
       else if (compilador) setCompilador(false);
       else if (estudio) setEstudio(false);
-      else if (recepcion) setRecepcion(false);
+      else if (recepcion && auto) setRecepcion(false);
       else if (qr) setQr(false);
     },
   });
