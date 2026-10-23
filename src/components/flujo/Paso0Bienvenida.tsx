@@ -163,7 +163,9 @@ export function Paso0Bienvenida({
               : "Se borra de la tablet y no se puede recuperar."
           }
           seguro="Conservar"
-          destruir={porDescartar.tipo === "elegir" ? "Descartar y empezar otro" : "Descartar pedido"}
+          destruir={
+            porDescartar.tipo === "elegir" ? "Descartar y empezar otro" : "Descartar pedido"
+          }
           onCancelar={() => {
             setPorDescartar(null);
             setVuelta((v) => v + 1);
