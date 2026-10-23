@@ -1571,3 +1571,10 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   más chicos:** pregunta al tamaño de la de la firma, cobro en dos renglones (anticipo/total, tarjeta,
   queda a deber) y campos de WhatsApp/correo de 48 px. Misma función. Las «Solicitudes de
   logotipo» no se tocan.
+- **2026-10-23 · Los puntos verdes no se esconden y el logotipo puesto se arrastra.** En cada vista
+  (frente, espalda, laterales) se ven SIEMPRE todos los puntos principales que esa prenda tiene en
+  esa vista (mangas, puños, espaldas, pechos), ocupados o no: libre = verde latiendo; ocupado = anillo
+  verde quieto bajo su logotipo. Un logotipo ya puesto se agarra sobre la prenda y se arrastra a otro
+  punto de la misma vista: se muda con todas sus decisiones (tamaño, hilos, fondo) a la posición
+  exacta del ERP de ese punto, con la misma animación que el arrastre desde la tira. Si el destino ya
+  tiene logotipo, los dos intercambian lugar. Manga = hombro y puño = muñeca se conservan.
