@@ -350,7 +350,7 @@ console.log("\n— 3. Arte nuevo: ref_logo del kit ligado a pvcatlogotipos —")
   comprobar(
     "logotipo como el ejemplo: autorizacion objeto, hilos con num texto",
     Object.keys(l0).join(",") ===
-      "ref_logo,descripcion,ancho,alto,tamano,cve_tamano,codigo_digit,cve_tipotela,num_hilos,tipo_logo,ITEMNMBR,autorizacion,hilos,observacion,tieneImagen" &&
+      "ref_logo,descripcion,ancho,alto,tamano,cve_tamano,codigo_digit,cve_tipotela,num_hilos,tipo_logo,ITEMNMBR,contorno,autorizacion,hilos,observacion,tieneImagen" &&
       !Array.isArray(l0.autorizacion) &&
       l0.autorizacion.Celular === "8331234567" &&
       l0.hilos.every((h) => typeof h.num === "string"),

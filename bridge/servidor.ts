@@ -11,7 +11,12 @@ import { EjecutorSimulado } from "./simulado";
 import { EjecutorSql } from "./sql";
 import { configImagen } from "./logotipos-imagen";
 import { legadoDeLogotipos } from "./consultas-logotipos";
-import { claveDeRutaImagen, imagenDelLogotipo } from "./logotipos-lectura";
+import {
+  claveDeRutaContorno,
+  claveDeRutaImagen,
+  contornoDelLogotipo,
+  imagenDelLogotipo,
+} from "./logotipos-lectura";
 import {
   AccesoPedidoPvSql,
   crearEnvioPedidoPv,
@@ -147,6 +152,28 @@ export function crearServidor(
         res.writeHead(s.status).end(gzipSync(json, { level: 6 }));
       } else res.writeHead(s.status).end(json);
     };
+    /* EL CONTORNO DE UN LOGOTIPO DEL NT (2026-10-23, bridge/logotipos-lectura.ts).
+     * Sólo GET, sólo lectura (SELECT TOP de pvuPuntContornoImgLogo). Lo pide el
+     * estudio para mostrar los puntos reales del original de una recodificación. */
+    if (req.method === "GET") {
+      const ruta = new URL(req.url ?? "/", "http://bridge").pathname.replace(/\/+$/, "");
+      const clave = claveDeRutaContorno(ruta);
+      if (clave !== null) {
+        try {
+          const c = await contornoDelLogotipo(clave);
+          if (!c)
+            enviar({ status: 400, cuerpo: { error: "Clave de logotipo no válida." }, aviso: null });
+          else enviar({ status: 200, cuerpo: c, aviso: null });
+        } catch {
+          enviar({
+            status: 503,
+            cuerpo: { error: "No se pudo leer el contorno del NT." },
+            aviso: null,
+          });
+        }
+        return;
+      }
+    }
     /* API v1: su propio límite por llave (detrás del túnel todas las peticiones
      * llegan de 127.0.0.1, así que un límite por IP las ahogaría juntas). */
     const crudo = req.url ?? "/";

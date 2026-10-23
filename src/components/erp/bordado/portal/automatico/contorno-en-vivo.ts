@@ -13,7 +13,7 @@
  * El pipeline no cambia ni se vuelve a correr: es una lectura de su salida. */
 
 import { mascaraDeImagen } from "@/lib/logo-imagen";
-import { contornoDe } from "@/lib/logo-trazo";
+import { envolverEnOcho } from "@/lib/erp/contorno-nt";
 
 /** Lado mayor de la lectura: sobra para pintar y cuesta ~ms en un iPad. */
 const LADO = 180;
@@ -85,6 +85,6 @@ export async function contornoEnVivo(src: string): Promise<ContornoEnVivo | null
   const puntos = borde
     .filter((_, i) => i % paso === 0)
     .map(([x, y]) => [(x + 0.5) * sx, (y + 0.5) * sy] as [number, number]);
-  const trazo = contornoDe(mascara).vertices.map((p) => [p.x * sx, p.y * sy] as [number, number]);
+  const trazo = envolverEnOcho(mascara).map((p) => [p.x * sx, p.y * sy] as [number, number]);
   return { ancho: W, alto: H, puntos, trazo };
 }

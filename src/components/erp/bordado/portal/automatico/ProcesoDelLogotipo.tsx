@@ -73,10 +73,10 @@ function useParaElNT(png: string | null): ParaElNT | null {
     if (!png) return;
     let vigente = true;
     (async () => {
-      const [{ imagenParaElNT }, { mascaraDeImagen }, { contornoDe }] = await Promise.all([
+      const [{ imagenParaElNT }, { mascaraDeImagen }, { envolverEnOcho }] = await Promise.all([
         import("@/lib/alta-nt/imagen"),
         import("@/lib/logo-imagen"),
-        import("@/lib/logo-trazo"),
+        import("@/lib/erp/contorno-nt"),
       ]);
       const alta = await imagenParaElNT(png);
       /* El contorno sobre el arte A LA MEDIDA DEL JPG: mismas proporciones,
@@ -94,7 +94,7 @@ function useParaElNT(png: string | null): ParaElNT | null {
       if (!cx) throw new Error("El navegador no dio un lienzo para el contorno.");
       cx.drawImage(img, 0, 0, alta.anchoPx, alta.altoPx);
       const { mascara } = mascaraDeImagen(cx.getImageData(0, 0, alta.anchoPx, alta.altoPx));
-      const contorno = contornoDe(mascara).vertices.map((p) => ({
+      const contorno = envolverEnOcho(mascara).map((p) => ({
         x: p.x / alta.anchoPx,
         y: p.y / alta.altoPx,
       }));

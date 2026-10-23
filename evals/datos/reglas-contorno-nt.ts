@@ -1,0 +1,127 @@
+/* Reglas del contorno del NT (src/lib/erp/contorno-nt.ts):
+ * ≤ 8 vértices que envuelven la tinta, sin repetidos ni colineales, colocados
+ * en el lienzo de 500 con centro (250, 250), y la medida que el NT recalcula de
+ * los segmentos = la del logotipo. Contra 3 logotipos reales de
+ * pvuPuntContornoImgLogo (SELECT TOP 64, 2026-10-23, sólo lectura).
+ * Correr: npx tsx evals/datos/reglas-contorno-nt.ts */
+
+import {
+  alLienzoDelNt,
+  envolverEnOcho,
+  medidaDeSegmentos,
+  normalizadoAlRecorte,
+  poligonoDeSegmentos,
+  segmentosDelNt,
+  tintaFuera,
+  type SegmentoNt,
+} from "@/lib/erp/contorno-nt";
+import { cajaDe, medidasDe, type Punto } from "@/lib/logo-compilador";
+import { contornoDe, mascaraDe, type Mascara } from "@/lib/logo-trazo";
+
+let fallas = 0;
+const ok = (cond: boolean, que: string) => {
+  if (!cond) fallas += 1;
+  console.log(`${cond ? "ok  " : "FALLA"} ${que}`);
+};
+
+function mascara(w: number, h: number, f: (x: number, y: number) => boolean): Mascara {
+  const p: boolean[] = [];
+  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) p.push(f(x, y));
+  return mascaraDe(w, h, p);
+}
+
+function estrella(puntas: number, R: number, r: number, c: number) {
+  return (x: number, y: number) => {
+    const a = Math.atan2(y - c, x - c);
+    const d = Math.hypot(x - c, y - c);
+    const t = ((a / (2 * Math.PI)) * puntas + puntas) % 1;
+    const lim = r + (R - r) * (1 - Math.abs(t - 0.5) * 2);
+    return d <= lim;
+  };
+}
+
+const casos: [string, Mascara][] = [
+  ["estrella de 16 puntas", mascara(200, 200, estrella(16, 90, 40, 100))],
+  [
+    "texto de una línea (letras sueltas)",
+    mascara(260, 60, (x, y) => y > 15 && y < 45 && x > 10 && x < 250 && x % 30 < 20 && (x % 30 < 5 || y < 20 || y > 40 || x % 30 > 15)),
+  ],
+  [
+    "tres piezas sueltas",
+    mascara(220, 160, (x, y) =>
+      Math.hypot(x - 40, y - 40) < 25 || (x > 120 && x < 200 && y > 20 && y < 50) || Math.hypot(x - 110, y - 125) < 28,
+    ),
+  ],
+  ["círculo", mascara(160, 160, (x, y) => Math.hypot(x - 80, y - 80) < 70)],
+  ["L cóncava", mascara(120, 120, (x, y) => x > 10 && y > 10 && x < 110 && y < 110 && (x < 45 || y > 75))],
+];
+
+const sinColineales = (v: readonly Punto[]) =>
+  v.every((b, i) => {
+    const a = v[(i - 1 + v.length) % v.length]!;
+    const c = v[(i + 1) % v.length]!;
+    return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) !== 0 && (b.x !== c.x || b.y !== c.y);
+  });
+
+for (const [nombre, m] of casos) {
+  const v = envolverEnOcho(m);
+  const de30 = contornoDe(m, 30).vertices;
+  const c8 = cajaDe(v)!;
+  const c30 = cajaDe(de30)!;
+  ok(v.length >= 3 && v.length <= 8, `${nombre}: ${v.length} vértices (≤ 8)`);
+  ok(tintaFuera(m, v) === 0, `${nombre}: 100 % de la tinta dentro`);
+  ok(sinColineales(v), `${nombre}: sin repetidos ni colineales`);
+  ok(
+    c8.x === c30.x && c8.y === c30.y && c8.ancho === c30.ancho && c8.alto === c30.alto,
+    `${nombre}: caja idéntica a la de 30 vértices (${c8.ancho}×${c8.alto})`,
+  );
+  const aro = 13;
+  const nt = alLienzoDelNt(v, aro);
+  const s = segmentosDelNt(nt, aro);
+  const cn = cajaDe(nt)!;
+  ok(
+    Math.abs(cn.x + cn.ancho / 2 - 250) <= 0.5 && Math.abs(cn.y + cn.alto / 2 - 250) <= 0.5,
+    `${nombre}: centro de la caja en (250, 250)`,
+  );
+  ok(nt.every((p) => p.x >= 0 && p.x <= 499 && p.y >= 0 && p.y <= 499), `${nombre}: dentro de 0–499`);
+  ok(
+    s.length === nt.length && s.every((x, i) => x.LinFinX === s[(i + 1) % s.length]!.LinIniX && x.LinFinY === s[(i + 1) % s.length]!.LinIniY),
+    `${nombre}: segmentos cerrados`,
+  );
+  const med = medidaDeSegmentos(s)!;
+  const delLogo = medidasDe(v, aro)!;
+  ok(
+    med.anchoCm === delLogo.anchoCm && med.altoCm === delLogo.altoCm,
+    `${nombre}: medida de los segmentos ${med.anchoCm}×${med.altoCm} = del logo ${delLogo.anchoCm}×${delLogo.altoCm}`,
+  );
+  const n = normalizadoAlRecorte(s);
+  ok(n.length === s.length && n.every((p) => p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1), `${nombre}: el dibujo es el mismo arreglo, en 0..1`);
+}
+
+/* Logotipos reales (pvuPuntContornoImgLogo + pvcatlogotipos.ancho/alto). */
+const REALES: Record<string, { ancho: string; alto: string; filas: number[][] }> = {
+  AL4052: { ancho: "8.0", alto: "8.1", filas: [[124, 125, 124, 385, 13], [124, 385, 382, 381, 13], [382, 381, 374, 132, 13], [374, 132, 124, 125, 13]] },
+  BL9507: { ancho: "7.0", alto: "1.3", filas: [[132, 256, 374, 250, 8.5], [374, 250, 378, 213, 8.5], [378, 213, 157, 210, 8.5], [157, 210, 132, 256, 8.5]] },
+  BS3938: { ancho: "8.2", alto: "7.0", filas: [[117, 356, 131, 133, 13], [131, 133, 380, 139, 13], [380, 139, 381, 359, 13], [381, 359, 117, 356, 13]] },
+};
+for (const [clave, r] of Object.entries(REALES)) {
+  const filas: SegmentoNt[] = r.filas.map(([a, b, c, d, aro]) => ({ LinIniX: a!, LinIniY: b!, LinFinX: c!, LinFinY: d!, Aro: aro! }));
+  const real = medidaDeSegmentos(filas)!;
+  ok(
+    real.anchoCm === Number(r.ancho) && real.altoCm === Number(r.alto),
+    `${clave}: medida del NT ${real.anchoCm}×${real.altoCm} = catálogo ${r.ancho}×${r.alto}`,
+  );
+  // Ida y vuelta por nuestro módulo: reconstruir (filas desordenadas), recolocar y re-medir.
+  const poli = poligonoDeSegmentos([...filas].reverse());
+  ok(poli.length === 4, `${clave}: polígono reconstruido encadenando LinFin → LinIni`);
+  const aro = filas[0]!.Aro;
+  const nuestras = segmentosDelNt(alLienzoDelNt(poli, aro), aro);
+  const m2 = medidaDeSegmentos(nuestras)!;
+  ok(
+    m2.anchoCm === Number(r.ancho) && m2.altoCm === Number(r.alto),
+    `${clave}: nuestros segmentos dan ${m2.anchoCm}×${m2.altoCm} = catálogo`,
+  );
+}
+
+console.log(fallas ? `\n${fallas} fallas` : "\nTodo bien");
+process.exit(fallas ? 1 : 0);

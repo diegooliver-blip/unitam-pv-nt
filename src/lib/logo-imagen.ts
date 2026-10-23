@@ -1,3 +1,4 @@
+import { comoSegmentos, contornoParaElNt, envolverEnOcho } from "@/lib/erp/contorno-nt";
 import { cargarImagen, componer } from "@/lib/estudio-logo";
 import type { PreAnalisis } from "@/lib/vector/pre-analisis";
 import {
@@ -749,7 +750,8 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
   );
   dudas.push(...separacion.dudas);
 
-  const trazo = contornoDe(mascara);
+  /* ≤ 8 puntos que envuelven la tinta (tope del NT, contorno-nt.ts). */
+  const trazo = { ...contornoDe(mascara, 8), vertices: envolverEnOcho(mascara) };
   bitacora.push(
     trazo.figuras > 1
       ? `Se encontraron ${trazo.figuras} piezas sueltas y se rodearon todas con ${trazo.vertices.length} puntos`
@@ -1037,7 +1039,12 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
      * trazo original seria mandar a bordar el tamano que el sistema acaba de
      * decidir que no cabe. */
     vertices: contorno,
-    segmentos: segmentosDe(contorno),
+    /* LO QUE LLEGA AL NT: los mismos vértices, colocados en su lienzo de 500
+     * (contorno-nt.ts). Sin aro conocido, los del lienzo de trabajo. */
+    segmentos:
+      aro !== null && contornoParaElNt(contorno, aro).length
+        ? comoSegmentos(contornoParaElNt(contorno, aro))
+        : segmentosDe(contorno),
     /* Y el trazado original se conserva aparte: es el que hay que dibujar
      * encima de la foto para ensenar que se detecto, porque es el unico que
      * esta en las coordenadas de esa foto. */
