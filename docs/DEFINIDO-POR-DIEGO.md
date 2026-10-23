@@ -1554,3 +1554,6 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
 - **2026-10-23 · «Aplicar a todas»:** bajo el interruptor no sale texto; lo que no se aplicó o se
   ajustó en cada prenda sale en SU ficha, en rojo pequeño (p. ej. «En esta prenda no se aplicó
   Puño derecho: es de manga corta»). Un puño no se pone en manga corta ni sin manga.
+- **2026-10-23 · Atrás = un paso, esté donde esté:** el atrás (navegador, flecha o «Atrás») regresa
+  exactamente al paso anterior o cierra la capa abierta; con una pregunta «¿seguro?» abierta, atrás
+  la cancela (e2e v62-atras-un-paso).
