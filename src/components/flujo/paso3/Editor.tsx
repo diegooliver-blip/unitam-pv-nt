@@ -2861,77 +2861,89 @@ export function Editor({
               </div>
             </div>
 
-            <div className="prenda-coordenadas">
-              {[
-                ...libresEnEstaVista
-                  .filter((p) => !(puntosDeEspalda && p.nombre === "Espalda"))
-                  .map((p) => ({
-                    parte: p.nombre,
-                    nombre: p.nombre,
-                    enc: encuadreEnVista(p, vistaMostrada),
-                    clave: undefined as string | undefined,
+            {/* Los puntos libres van en la MISMA lente que la foto y los
+             * bordados (2026-10-23): con el acercamiento se mueven juntos y
+             * los que salen del encuadre quedan fuera, no flotando en el fondo. */}
+            <div
+              className="prenda-lente pointer-events-none absolute inset-0"
+              style={{
+                transform: acercar ? lenteHacia(centroX, yEnLaCaja(pos.yPct)) : undefined,
+                transformOrigin: "0 0",
+                ["--contra" as string]: acercar ? String(1 / LENTE) : "1",
+              }}
+            >
+              <div className="prenda-coordenadas">
+                {[
+                  ...libresEnEstaVista
+                    .filter((p) => !(puntosDeEspalda && p.nombre === "Espalda"))
+                    .map((p) => ({
+                      parte: p.nombre,
+                      nombre: p.nombre,
+                      enc: encuadreEnVista(p, vistaMostrada),
+                      clave: undefined as string | undefined,
+                    })),
+                  ...(puntosDeEspalda?.puntos ?? []).map((x) => ({
+                    parte: `Espalda#${x.clave}`,
+                    nombre: x.nombre,
+                    enc: { xPct: x.xPct, yPct: x.yPct },
+                    clave: x.clave as string | undefined,
                   })),
-                ...(puntosDeEspalda?.puntos ?? []).map((x) => ({
-                  parte: `Espalda#${x.clave}`,
-                  nombre: x.nombre,
-                  enc: { xPct: x.xPct, yPct: x.yPct },
-                  clave: x.clave as string | undefined,
-                })),
-              ].map((p) => {
-                const enc = p.enc;
-                return (
-                  <button
-                    key={`libre-${p.parte}`}
-                    type="button"
-                    onClick={() => {
-                      /* En el estudio la prenda es el mapa: con un logotipo a la
-                       * mano, tocar un punto libre lo pone ahí también desde
-                       * «Tamaño y ajustes» (activar lo enfoca con su tamaño). */
-                      if (seccion === "donde" || logoActivo) return ponerEnParte(p.parte);
-                      setAMano(null);
-                      setSeccion("donde");
-                    }}
-                    /* ARRASTRAR (Diego, 2026-10-23): todo punto verde recibe el
-                     * logotipo arrastrado desde la tira, en cualquier sección. */
-                    data-soltar-parte={p.parte}
-                    data-clave={p.clave}
-                    aria-label={
-                      seccion === "donde"
-                        ? `${p.nombre}: libre. Poner aquí el logotipo tomado`
-                        : `${p.nombre}: libre. Ir a «Dónde va» para encenderla`
-                    }
-                    title={`${p.nombre} · libre`}
-                    data-testid="posicion-libre-en-la-prenda"
-                    data-posicion={p.nombre}
-                    className="prenda-libre"
-                    style={{ left: `${enc.xPct}%`, top: `${enc.yPct}%` }}
-                  >
-                    <span className="prenda-libre__punto" aria-hidden />
-                    {/* «+ AGREGAR AQUÍ» (Diego, 2026-10-20): al acercarse a una
-                     * posición libre se ve qué logotipo caería y dónde. */}
-                    {enEstudio && (
-                      <span
-                        className="prenda-libre__mas"
-                        data-arriba={enc.yPct > 70 ? "si" : undefined}
-                        aria-hidden
-                      >
-                        <span className="prenda-libre__logo">
-                          {logoActivo && srcDeMiniatura(logoActivo.e) ? (
-                            <img src={srcDeMiniatura(logoActivo.e)} alt="" />
-                          ) : null}
-                          <span className="prenda-libre__suma">
-                            <Plus className="size-3" strokeWidth={3.5} />
+                ].map((p) => {
+                  const enc = p.enc;
+                  return (
+                    <button
+                      key={`libre-${p.parte}`}
+                      type="button"
+                      onClick={() => {
+                        /* En el estudio la prenda es el mapa: con un logotipo a la
+                         * mano, tocar un punto libre lo pone ahí también desde
+                         * «Tamaño y ajustes» (activar lo enfoca con su tamaño). */
+                        if (seccion === "donde" || logoActivo) return ponerEnParte(p.parte);
+                        setAMano(null);
+                        setSeccion("donde");
+                      }}
+                      /* ARRASTRAR (Diego, 2026-10-23): todo punto verde recibe el
+                       * logotipo arrastrado desde la tira, en cualquier sección. */
+                      data-soltar-parte={p.parte}
+                      data-clave={p.clave}
+                      aria-label={
+                        seccion === "donde"
+                          ? `${p.nombre}: libre. Poner aquí el logotipo tomado`
+                          : `${p.nombre}: libre. Ir a «Dónde va» para encenderla`
+                      }
+                      title={`${p.nombre} · libre`}
+                      data-testid="posicion-libre-en-la-prenda"
+                      data-posicion={p.nombre}
+                      className="prenda-libre"
+                      style={{ left: `${enc.xPct}%`, top: `${enc.yPct}%` }}
+                    >
+                      <span className="prenda-libre__punto" aria-hidden />
+                      {/* «+ AGREGAR AQUÍ» (Diego, 2026-10-20): al acercarse a una
+                       * posición libre se ve qué logotipo caería y dónde. */}
+                      {enEstudio && (
+                        <span
+                          className="prenda-libre__mas"
+                          data-arriba={enc.yPct > 70 ? "si" : undefined}
+                          aria-hidden
+                        >
+                          <span className="prenda-libre__logo">
+                            {logoActivo && srcDeMiniatura(logoActivo.e) ? (
+                              <img src={srcDeMiniatura(logoActivo.e)} alt="" />
+                            ) : null}
+                            <span className="prenda-libre__suma">
+                              <Plus className="size-3" strokeWidth={3.5} />
+                            </span>
+                          </span>
+                          <span className="prenda-libre__texto">
+                            {logoActivo ? "Agregar aquí" : "Elegir posición"}
+                            <small>{p.nombre}</small>
                           </span>
                         </span>
-                        <span className="prenda-libre__texto">
-                          {logoActivo ? "Agregar aquí" : "Elegir posición"}
-                          <small>{p.nombre}</small>
-                        </span>
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
             {puntosDeEspalda && puntosDeEspalda.pendientes.length > 0 && (
               <p

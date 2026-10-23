@@ -147,7 +147,9 @@ test("arrastrar el logotipo de la tira a un punto verde lo pone ahí", async ({ 
 });
 
 for (const [prenda, parte, archivo] of [
-  ["CAMISA", "Puño derecho", "acercamiento-puno.png"],
+  /* Camisa de caballero de MANGA LARGA, por SKU (`manga: "larga"` en su
+   * calibración): tiene puño de frente. */
+  ["CACSML0A2203C", "Puño derecho", "acercamiento-puno.png"],
   ["POLO UNITAM", "Cuello derecho", "acercamiento-cuello.png"],
 ] as const) {
   test(`acercamiento a ${parte}: la cámara va a la zona y regresa a la prenda completa`, async ({
@@ -171,14 +173,31 @@ for (const [prenda, parte, archivo] of [
       `[data-testid="posicion-libre-en-la-prenda"][data-posicion="${parte}"]`,
     );
     test.skip((await punto.count()) === 0, `${prenda} no tiene ${parte} de frente`);
+    const p0 = (await punto.boundingBox())!;
     await punto.click();
     const completa = page.getByTestId("ver-prenda-completa");
     await expect(completa).toBeVisible();
     await expect(page.locator('.prenda-lente[data-acercada="si"]')).toHaveCount(1);
     await page.waitForTimeout(800);
     await page.screenshot({ path: info.outputPath(archivo) });
+    /* Con el zoom, los puntos libres van en la misma lente que la foto. */
+    expect(
+      await page.locator(".prenda-lente [data-testid='posicion-libre-en-la-prenda']").count(),
+    ).toBe(await page.getByTestId("posicion-libre-en-la-prenda").count());
     await completa.click();
     await expect(page.locator('.prenda-lente[data-acercada="si"]')).toHaveCount(0);
-    await expect(page.getByTestId("acercar-a-la-zona")).toBeVisible();
+    await page.waitForTimeout(700);
+    /* El logotipo cae EXACTAMENTE en el punto verde que se tocó. */
+    const marca = page.locator(
+      `[data-testid="posicion-enfocada-en-la-prenda"][data-posicion="${parte}"]`,
+    );
+    const m = (await marca.boundingBox())!;
+    /* El puño se dibuja en su vista lateral (medida ahí); el cuello, de frente. */
+    if (parte.startsWith("Cuello")) {
+      expect(Math.abs(m.x + m.width / 2 - (p0.x + p0.width / 2))).toBeLessThan(6);
+      expect(Math.abs(m.y + m.height / 2 - (p0.y + p0.height / 2))).toBeLessThan(6);
+    }
+    await page.getByTestId("acercar-a-la-zona").click();
+    await expect(completa).toBeVisible();
   });
 }

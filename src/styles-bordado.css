@@ -2116,7 +2116,8 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  transform: translate(-50%, -50%);
+  /* Contra-escala dentro de la lente: el punto conserva su tamaño de toque. */
+  transform: translate(-50%, -50%) scale(var(--contra, 1));
   -webkit-tap-highlight-color: transparent;
 }
 /* PUNTOS VERDES (Diego, 2026-10-23): verdes y latiendo EN REPOSO, no sólo al
@@ -2324,7 +2325,7 @@
   outline-offset: 2px;
 }
 .prenda-libre[data-soltar-sobre] {
-  transform: translate(-50%, -50%) scale(1.35);
+  transform: translate(-50%, -50%) scale(calc(1.35 * var(--contra, 1)));
 }
 /* El punto verde destino reacciona al pasar el logotipo encima (2026-10-23):
  * crece, se pinta del color de la marca y suelta una onda. */
