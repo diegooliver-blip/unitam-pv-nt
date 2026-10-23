@@ -21,6 +21,8 @@ import { usePedido } from "@/lib/pedido-erp";
 import { presentacionDeCobro } from "@/lib/presentacion-de-cobro";
 import { vistaDe } from "@/lib/regiones-de-bordado";
 import { CuatroVistasDeLaPrenda } from "./CuatroVistasDeLaPrenda";
+import { EstudioDeLaPrenda } from "./EstudioDeLaPrenda";
+import { BotonPersonalizarPartida } from "@/components/SeleccionBordado";
 import { CortarManga, QuitarPrenda } from "./DesglosePartidas";
 import { LogotiposPorPrenda } from "./LogotiposPorPrenda";
 import { HilosDeLaPrenda } from "./HilosDeLaPrenda";
@@ -79,6 +81,8 @@ export function HojaDelPedido() {
   );
   const { productos, resumen } = useMemo(() => hojaDelPedido(partidas, nota), [partidas, nota]);
   const [vistasDe, setVistasDe] = useState<string | null>(null);
+  /* La prenda abierta en la ventana del estudio (Diego, 2026-10-23). */
+  const [estudioDe, setEstudioDe] = useState<string | null>(null);
   const [logoAbierto, setLogoAbierto] = useState<{
     logo: LogoDeLaHoja;
     posicion: string | null;
@@ -94,6 +98,9 @@ export function HojaDelPedido() {
 
   return (
     <article className="hoja-pedido" aria-label="Hoja del pedido" data-testid="hoja-del-pedido">
+      {estudioDe && editable && (
+        <EstudioDeLaPrenda partidaId={estudioDe} onCerrar={() => setEstudioDe(null)} />
+      )}
       {abierta && fotoAbierta && (
         <CuatroVistasDeLaPrenda
           partida={abierta}
@@ -308,6 +315,18 @@ export function HojaDelPedido() {
                           <li key={`${x.posicion}-${i}`}>{leyendaDeRestriccion(x)}</li>
                         ))}
                       </ul>
+                    )}
+
+                    {/* EL BOTÓN AZUL DEL CARRITO EN CADA FICHA (Diego,
+                     * 2026-10-23): abre el estudio de ESTA prenda en ventana. */}
+                    {editable && (
+                      <div className="hoja-personalizar">
+                        <BotonPersonalizarPartida
+                          texto="Personalizar esta prenda"
+                          testId="hoja-personalizar-prenda"
+                          onClick={() => setEstudioDe(v.partida.id)}
+                        />
+                      </div>
                     )}
 
                     {editable && (

@@ -98,17 +98,38 @@ export function InterruptorBordado({
         </span>
       )}
       {lleva && onPersonalizar && !bloqueado && (
-        <button
-          type="button"
+        <BotonPersonalizarPartida
+          texto={definido ? "Editar bordado" : "Personalizar bordado"}
           onClick={() => onPersonalizar(partida.id)}
-          data-testid="personalizar-bordado-partida"
-          className="boton-personalizar boton-personalizar--partida press"
-        >
-          <Sparkles className="size-4" aria-hidden="true" />
-          {definido ? "Editar bordado" : "Personalizar bordado"}
-        </button>
+        />
       )}
     </div>
+  );
+}
+
+/** EL BOTÓN AZUL DE CADA PRENDA: el del carrito y, desde el 2026-10-23, el de
+ *  cada ficha de la hoja «¿Así va tu pedido?» (Diego: «jala el botón azul que
+ *  sale en el carrito y pon uno en cada ficha»). Mismo componente, mismo
+ *  estilo (`.boton-personalizar--partida`). */
+export function BotonPersonalizarPartida({
+  texto,
+  onClick,
+  testId = "personalizar-bordado-partida",
+}: {
+  texto: string;
+  onClick: () => void;
+  testId?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      data-testid={testId}
+      className="boton-personalizar boton-personalizar--partida press"
+    >
+      <Sparkles className="size-4" aria-hidden="true" />
+      {texto}
+    </button>
   );
 }
 

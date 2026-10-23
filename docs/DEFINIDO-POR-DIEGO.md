@@ -1611,3 +1611,10 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   que ya tiene banco abre directo en «Dónde va». «Aplicar a todas» sigue como opción, nunca
   automática. Entrada directa: `abrirEstudioEn(partidaId)` abre el estudio en esa prenda desde
   cualquier pantalla. El JSON al NT no cambia de forma.
+- **2026-10-23 · El botón azul del carrito en cada ficha de la hoja.** Cada ficha de prenda de
+  «¿Así va tu pedido?» lleva el mismo botón azul del carrito (`BotonPersonalizarPartida`),
+  «Personalizar esta prenda». Abre una ventana casi a pantalla completa con el estudio de bordado de
+  ESA prenda nada más (`cierre/EstudioDeLaPrenda.tsx`). «Listo» cierra y se queda en la hoja, en la
+  misma ficha; la X, Escape y el atrás del navegador cierran también y, si hubo cambios, preguntan
+  («Descartar» deja la prenda como estaba). Totales del servidor y firma caída como en todo cambio de
+  bordado. «Generar» sigue siendo un toque explícito. El «Editar» general del resumen no cambia.
