@@ -15,6 +15,8 @@ import {
   tintaFuera,
   type SegmentoNt,
 } from "@/lib/erp/contorno-nt";
+import { aSegmentosNt, comoSegmentos } from "@/lib/erp/contorno-nt";
+import { conTrazoDelNt } from "@/components/erp/bordado/portal/automatico/contorno-en-vivo";
 import { cajaDe, medidasDe, type Punto } from "@/lib/logo-compilador";
 import { contornoDe, mascaraDe, type Mascara } from "@/lib/logo-trazo";
 
@@ -44,23 +46,43 @@ const casos: [string, Mascara][] = [
   ["estrella de 16 puntas", mascara(200, 200, estrella(16, 90, 40, 100))],
   [
     "texto de una línea (letras sueltas)",
-    mascara(260, 60, (x, y) => y > 15 && y < 45 && x > 10 && x < 250 && x % 30 < 20 && (x % 30 < 5 || y < 20 || y > 40 || x % 30 > 15)),
+    mascara(
+      260,
+      60,
+      (x, y) =>
+        y > 15 &&
+        y < 45 &&
+        x > 10 &&
+        x < 250 &&
+        x % 30 < 20 &&
+        (x % 30 < 5 || y < 20 || y > 40 || x % 30 > 15),
+    ),
   ],
   [
     "tres piezas sueltas",
-    mascara(220, 160, (x, y) =>
-      Math.hypot(x - 40, y - 40) < 25 || (x > 120 && x < 200 && y > 20 && y < 50) || Math.hypot(x - 110, y - 125) < 28,
+    mascara(
+      220,
+      160,
+      (x, y) =>
+        Math.hypot(x - 40, y - 40) < 25 ||
+        (x > 120 && x < 200 && y > 20 && y < 50) ||
+        Math.hypot(x - 110, y - 125) < 28,
     ),
   ],
   ["círculo", mascara(160, 160, (x, y) => Math.hypot(x - 80, y - 80) < 70)],
-  ["L cóncava", mascara(120, 120, (x, y) => x > 10 && y > 10 && x < 110 && y < 110 && (x < 45 || y > 75))],
+  [
+    "L cóncava",
+    mascara(120, 120, (x, y) => x > 10 && y > 10 && x < 110 && y < 110 && (x < 45 || y > 75)),
+  ],
 ];
 
 const sinColineales = (v: readonly Punto[]) =>
   v.every((b, i) => {
     const a = v[(i - 1 + v.length) % v.length]!;
     const c = v[(i + 1) % v.length]!;
-    return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) !== 0 && (b.x !== c.x || b.y !== c.y);
+    return (
+      (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) !== 0 && (b.x !== c.x || b.y !== c.y)
+    );
   });
 
 for (const [nombre, m] of casos) {
@@ -83,9 +105,17 @@ for (const [nombre, m] of casos) {
     Math.abs(cn.x + cn.ancho / 2 - 250) <= 0.5 && Math.abs(cn.y + cn.alto / 2 - 250) <= 0.5,
     `${nombre}: centro de la caja en (250, 250)`,
   );
-  ok(nt.every((p) => p.x >= 0 && p.x <= 499 && p.y >= 0 && p.y <= 499), `${nombre}: dentro de 0–499`);
   ok(
-    s.length === nt.length && s.every((x, i) => x.LinFinX === s[(i + 1) % s.length]!.LinIniX && x.LinFinY === s[(i + 1) % s.length]!.LinIniY),
+    nt.every((p) => p.x >= 0 && p.x <= 499 && p.y >= 0 && p.y <= 499),
+    `${nombre}: dentro de 0–499`,
+  );
+  ok(
+    s.length === nt.length &&
+      s.every(
+        (x, i) =>
+          x.LinFinX === s[(i + 1) % s.length]!.LinIniX &&
+          x.LinFinY === s[(i + 1) % s.length]!.LinIniY,
+      ),
     `${nombre}: segmentos cerrados`,
   );
   const med = medidaDeSegmentos(s)!;
@@ -95,17 +125,86 @@ for (const [nombre, m] of casos) {
     `${nombre}: medida de los segmentos ${med.anchoCm}×${med.altoCm} = del logo ${delLogo.anchoCm}×${delLogo.altoCm}`,
   );
   const n = normalizadoAlRecorte(s);
-  ok(n.length === s.length && n.every((p) => p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1), `${nombre}: el dibujo es el mismo arreglo, en 0..1`);
+  ok(
+    n.length === s.length && n.every((p) => p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1),
+    `${nombre}: el dibujo es el mismo arreglo, en 0..1`,
+  );
+}
+
+/* LOS DOS LADOS (Diego, 2026-10-23): lo que se dibuja en el recorte y lo que
+ * viaja en logotipos[].contorno son el MISMO arreglo. */
+for (const [nombre, m] of casos) {
+  const v = envolverEnOcho(m);
+  const rSegmentos = comoSegmentos(segmentosDelNt(alLienzoDelNt(v, 13), 13)); // = r.segmentos
+  const json = aSegmentosNt(rSegmentos, 13); // = logotipos[].contorno
+  const c = cajaDe(v)!;
+  const dibujo = conTrazoDelNt(
+    {
+      ancho: m.ancho,
+      alto: m.alto,
+      puntos: [],
+      trazo: [],
+      cajaTinta: { x0: c.x, y0: c.y, x1: c.x + c.ancho, y1: c.y + c.alto },
+    },
+    rSegmentos,
+  );
+  const nJson = normalizadoAlRecorte(json);
+  const nDib = dibujo.trazo.map(([x, y]) => ({ x: (x - c.x) / c.ancho, y: (y - c.y) / c.alto }));
+  ok(
+    dibujo.origen === "nt" &&
+      nDib.length === json.length &&
+      nDib.every(
+        (p, i) => Math.abs(p.x - nJson[i]!.x) < 1e-9 && Math.abs(p.y - nJson[i]!.y) < 1e-9,
+      ),
+    `${nombre}: el trazo dibujado = logotipos[].contorno (${json.length} puntos, mismo orden)`,
+  );
+  ok(
+    dibujo.trazo.every(([x, y], i) => Math.abs(x - v[i]!.x) < 1e-9 && Math.abs(y - v[i]!.y) < 1e-9),
+    `${nombre}: y cae exacto sobre la tinta (traslación pura)`,
+  );
 }
 
 /* Logotipos reales (pvuPuntContornoImgLogo + pvcatlogotipos.ancho/alto). */
 const REALES: Record<string, { ancho: string; alto: string; filas: number[][] }> = {
-  AL4052: { ancho: "8.0", alto: "8.1", filas: [[124, 125, 124, 385, 13], [124, 385, 382, 381, 13], [382, 381, 374, 132, 13], [374, 132, 124, 125, 13]] },
-  BL9507: { ancho: "7.0", alto: "1.3", filas: [[132, 256, 374, 250, 8.5], [374, 250, 378, 213, 8.5], [378, 213, 157, 210, 8.5], [157, 210, 132, 256, 8.5]] },
-  BS3938: { ancho: "8.2", alto: "7.0", filas: [[117, 356, 131, 133, 13], [131, 133, 380, 139, 13], [380, 139, 381, 359, 13], [381, 359, 117, 356, 13]] },
+  AL4052: {
+    ancho: "8.0",
+    alto: "8.1",
+    filas: [
+      [124, 125, 124, 385, 13],
+      [124, 385, 382, 381, 13],
+      [382, 381, 374, 132, 13],
+      [374, 132, 124, 125, 13],
+    ],
+  },
+  BL9507: {
+    ancho: "7.0",
+    alto: "1.3",
+    filas: [
+      [132, 256, 374, 250, 8.5],
+      [374, 250, 378, 213, 8.5],
+      [378, 213, 157, 210, 8.5],
+      [157, 210, 132, 256, 8.5],
+    ],
+  },
+  BS3938: {
+    ancho: "8.2",
+    alto: "7.0",
+    filas: [
+      [117, 356, 131, 133, 13],
+      [131, 133, 380, 139, 13],
+      [380, 139, 381, 359, 13],
+      [381, 359, 117, 356, 13],
+    ],
+  },
 };
 for (const [clave, r] of Object.entries(REALES)) {
-  const filas: SegmentoNt[] = r.filas.map(([a, b, c, d, aro]) => ({ LinIniX: a!, LinIniY: b!, LinFinX: c!, LinFinY: d!, Aro: aro! }));
+  const filas: SegmentoNt[] = r.filas.map(([a, b, c, d, aro]) => ({
+    LinIniX: a!,
+    LinIniY: b!,
+    LinFinX: c!,
+    LinFinY: d!,
+    Aro: aro!,
+  }));
   const real = medidaDeSegmentos(filas)!;
   ok(
     real.anchoCm === Number(r.ancho) && real.altoCm === Number(r.alto),

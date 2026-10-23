@@ -68,22 +68,5 @@ export async function leerContornoDelOriginal(
   }
 }
 
-/** El polígono en orden, encadenando LinFin → LinIni (la tabla no guarda orden).
- *  Vacío si los segmentos no cierran un solo lazo. */
-export function poligonoDeSegmentos(
-  segmentos: readonly SegmentoDelNt[],
-): { x: number; y: number }[] {
-  const utiles = segmentos.filter((s) => s.LinIniX !== s.LinFinX || s.LinIniY !== s.LinFinY);
-  if (utiles.length < 3) return [];
-  const pendientes = [...utiles];
-  const out: { x: number; y: number }[] = [];
-  let s = pendientes.shift()!;
-  out.push({ x: s.LinIniX, y: s.LinIniY });
-  while (pendientes.length) {
-    const i = pendientes.findIndex((t) => t.LinIniX === s.LinFinX && t.LinIniY === s.LinFinY);
-    if (i < 0) return [];
-    s = pendientes.splice(i, 1)[0]!;
-    out.push({ x: s.LinIniX, y: s.LinIniY });
-  }
-  return s.LinFinX === out[0]!.x && s.LinFinY === out[0]!.y ? out : [];
-}
+/** El encadenado LinFin → LinIni vive en un solo lugar: `contorno-nt.ts`. */
+export { poligonoDeSegmentos } from "@/lib/erp/contorno-nt";

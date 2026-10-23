@@ -75,8 +75,7 @@ export function dentroDelPoligono(p: Punto, v: readonly Punto[]): boolean {
 export function tintaFuera(m: Mascara, v: readonly Punto[]): number {
   if (v.length < 3) return Infinity;
   let fuera = 0;
-  for (const f of figurasDe(m))
-    for (const p of f.borde) if (!dentroDelPoligono(p, v)) fuera += 1;
+  for (const f of figurasDe(m)) for (const p of f.borde) if (!dentroDelPoligono(p, v)) fuera += 1;
   return fuera;
 }
 
@@ -125,7 +124,10 @@ export function cascoEnN(casco: readonly Punto[], max: number): Punto[] {
   const caja = cajaDePuntos(h);
   if (areaFirmada(h) < 0) h = [...h].reverse();
   const enCaja = (p: Punto) =>
-    p.x >= caja.x0 - 1e-6 && p.x <= caja.x1 + 1e-6 && p.y >= caja.y0 - 1e-6 && p.y <= caja.y1 + 1e-6;
+    p.x >= caja.x0 - 1e-6 &&
+    p.x <= caja.x1 + 1e-6 &&
+    p.y >= caja.y0 - 1e-6 &&
+    p.y <= caja.y1 + 1e-6;
   while (h.length > max) {
     const n = h.length;
     let mejor: { i: number; p: Punto; area: number } | null = null;
@@ -239,6 +241,26 @@ export function segmentosDelNt(vertices: readonly Punto[], aro: number): Segment
   });
 }
 
+/** Las filas que se MANDAN (`logotipos[].contorno`) desde los segmentos del
+ *  resultado: enteros y con su aro. La tabla de pantalla usa ésta misma. */
+export function aSegmentosNt(
+  s: readonly (Segmento | SegmentoNt)[],
+  aro: number | null,
+): SegmentoNt[] {
+  if (aro == null) return [];
+  return s.map((x) =>
+    "ini" in x
+      ? {
+          LinIniX: Math.round(x.ini.x),
+          LinIniY: Math.round(x.ini.y),
+          LinFinX: Math.round(x.fin.x),
+          LinFinY: Math.round(x.fin.y),
+          Aro: aro,
+        }
+      : { ...x },
+  );
+}
+
 /** Los mismos segmentos en la forma `{ini, fin}` de `xmlDeContorno`. */
 export const comoSegmentos = (s: readonly SegmentoNt[]): Segmento[] =>
   s.map((x) => ({ ini: { x: x.LinIniX, y: x.LinIniY }, fin: { x: x.LinFinX, y: x.LinFinY } }));
@@ -246,7 +268,7 @@ export const comoSegmentos = (s: readonly SegmentoNt[]): Segmento[] =>
 /** El polígono de unas filas leídas del NT. La tabla no tiene orden y el `_Sel`
  *  no ordena: se encadena LinFin → LinIni (12-contorno-del-nt.md §3). Los
  *  segmentos de largo cero (clics dobles) se saltan. */
-export function poligonoDeSegmentos(filas: readonly SegmentoNt[]): Punto[] {
+export function poligonoDeSegmentos(filas: readonly Omit<SegmentoNt, "Aro">[]): Punto[] {
   const s = filas.filter((f) => f.LinIniX !== f.LinFinX || f.LinIniY !== f.LinFinY);
   if (s.length < 3) return [];
   const usados = new Set<number>([0]);
@@ -288,8 +310,8 @@ export function medidaDeSegmentos(
  *  caja de los vértices (como *Recortar* del NT, `ManualMedidasEditor.cs:2495`),
  *  así que cada vértice cae en (X − xMin) / ancho, (Y − yMin) / alto. No es otro
  *  cálculo del contorno: es el mismo arreglo, normalizado a 0..1. */
-export function normalizadoAlRecorte(s: readonly SegmentoNt[]): Punto[] {
-  const v = s.map((f) => ({ x: f.LinIniX, y: f.LinIniY }));
+export function normalizadoAlRecorte(s: readonly (Omit<SegmentoNt, "Aro"> | Segmento)[]): Punto[] {
+  const v = s.map((f) => ("ini" in f ? { ...f.ini } : { x: f.LinIniX, y: f.LinIniY }));
   if (v.length < 3) return [];
   const c = cajaDePuntos(v);
   const w = c.x1 - c.x0 || 1;
@@ -298,10 +320,7 @@ export function normalizadoAlRecorte(s: readonly SegmentoNt[]): Punto[] {
 }
 
 /** Del trazo (ya en px a la holgura del aro) a las filas del NT, en un paso. */
-export function contornoParaElNt(
-  vertices: readonly Punto[],
-  aro: number | null,
-): SegmentoNt[] {
+export function contornoParaElNt(vertices: readonly Punto[], aro: number | null): SegmentoNt[] {
   if (aro == null || !holguraDeAro(aro)) return [];
   return segmentosDelNt(alLienzoDelNt(vertices, aro), aro);
 }

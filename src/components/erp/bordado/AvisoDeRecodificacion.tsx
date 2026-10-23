@@ -1,3 +1,4 @@
+import { ContornoDelOriginalNt } from "@/components/erp/bordado/ContornoDelNt";
 import { useEffect, useMemo, useState } from "react";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { useFichaDeRecodificacion } from "@/lib/erp/bridge-cliente";
@@ -154,6 +155,8 @@ export function AvisoDeRecodificacion({
                 {e.cargo?.articulo} {formatoMXN(e.cargo?.precio ?? 0)} + IVA).{sinConfirmar}
               </span>
               <span className="block font-semibold">{autoriza}</span>
+              {/* Los puntos que el SP v4.4 le copia al recodificado. */}
+              <ContornoDelOriginalNt clave={clave} sucursal={dueña} />
               <span className="block text-xs" data-testid="recod-solo-color">
                 Sólo se le podrá cambiar el color, no las medidas: «{SOLO_COLOR_NO_MEDIDAS}» (ERP).
               </span>

@@ -13,7 +13,8 @@
  * El pipeline no cambia ni se vuelve a correr: es una lectura de su salida. */
 
 import { mascaraDeImagen } from "@/lib/logo-imagen";
-import { envolverEnOcho } from "@/lib/erp/contorno-nt";
+import { envolverEnOcho, normalizadoAlRecorte } from "@/lib/erp/contorno-nt";
+import type { Segmento } from "@/lib/logo-compilador";
 
 /** Lado mayor de la lectura: sobra para pintar y cuesta ~ms en un iPad. */
 const LADO = 180;
@@ -29,7 +30,29 @@ export type ContornoEnVivo = {
   trazo: [number, number][];
   /** Dónde va el PNG sin fondo dentro de la caja; sin él, la llena. */
   pieza?: { x: number; y: number; ancho: number; alto: number };
+  /** La caja de la tinta (px de la imagen): ahí cae la caja de los vértices
+   *  del NT, porque el JPG que viaja es ese rectángulo («Recortar»). */
+  cajaTinta?: { x0: number; y0: number; x1: number; y1: number };
+  /** "nt" cuando `trazo` ya son los segmentos que viajan al NT. */
+  origen?: "vivo" | "nt";
 };
+
+/** EXACTITUD (Diego, 2026-10-23): en cuanto existe el resultado, el trazo que
+ *  se dibuja SON sus segmentos —los que viajan en `logotipos[].contorno` y en
+ *  el XML—, normalizados a su caja (`normalizadoAlRecorte`) y puestos sobre la
+ *  caja de la tinta. No se recalcula nada: mismo arreglo, mismo orden. */
+export function conTrazoDelNt(c: ContornoEnVivo, segmentos: readonly Segmento[]): ContornoEnVivo {
+  const n = normalizadoAlRecorte(segmentos);
+  if (n.length < 3) return c;
+  const k = c.cajaTinta ?? { x0: 0, y0: 0, x1: c.ancho, y1: c.alto };
+  return {
+    ...c,
+    origen: "nt",
+    trazo: n.map(
+      (p) => [k.x0 + p.x * (k.x1 - k.x0), k.y0 + p.y * (k.y1 - k.y0)] as [number, number],
+    ),
+  };
+}
 
 /** Cuando el pipeline limpió sólo la zona de la tinta (`desde` del aviso de
  *  `quitar-fondo`), el contorno se traslada a coordenadas del recorte con
@@ -48,6 +71,16 @@ export function contornoEnElRecorte(
     puntos: c.puntos.map(mover),
     trazo: c.trazo.map(mover),
     pieza: { x: desde.x, y: desde.y, ancho: c.ancho, alto: c.alto },
+    ...(c.cajaTinta
+      ? {
+          cajaTinta: {
+            x0: c.cajaTinta.x0 + desde.x,
+            y0: c.cajaTinta.y0 + desde.y,
+            x1: c.cajaTinta.x1 + desde.x,
+            y1: c.cajaTinta.y1 + desde.y,
+          },
+        }
+      : {}),
   };
 }
 
@@ -86,5 +119,13 @@ export async function contornoEnVivo(src: string): Promise<ContornoEnVivo | null
     .filter((_, i) => i % paso === 0)
     .map(([x, y]) => [(x + 0.5) * sx, (y + 0.5) * sy] as [number, number]);
   const trazo = envolverEnOcho(mascara).map((p) => [p.x * sx, p.y * sy] as [number, number]);
-  return { ancho: W, alto: H, puntos, trazo };
+  const xs = borde.map(([x]) => x);
+  const ys = borde.map(([, y]) => y);
+  const cajaTinta = {
+    x0: Math.min(...xs) * sx,
+    y0: Math.min(...ys) * sy,
+    x1: Math.max(...xs) * sx,
+    y1: Math.max(...ys) * sy,
+  };
+  return { ancho: W, alto: H, puntos, trazo, cajaTinta, origen: "vivo" };
 }

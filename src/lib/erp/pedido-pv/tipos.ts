@@ -53,7 +53,8 @@ export const GeneralPvZ = z.strictObject({
 });
 
 /** Filas de pvuPuntContornoImgLogo (contorno-nt.ts): ≤ 8 vértices del NT. */
-export const ContornoZ = z.array(
+export const ContornoZ = z
+  .array(
     z.strictObject({
       LinIniX: z.number().int().min(0).max(499),
       LinIniY: z.number().int().min(0).max(499),
@@ -61,7 +62,8 @@ export const ContornoZ = z.array(
       LinFinY: z.number().int().min(0).max(499),
       Aro: z.number().positive(),
     }),
-  ).max(8);
+  )
+  .max(8);
 
 export const LogotipoPvZ = z.strictObject({
   ref_logo: z.string().min(1).max(10),

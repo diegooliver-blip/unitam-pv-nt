@@ -15,7 +15,7 @@ import { pideTelaDeMuestra, validarTelaDeMuestra } from "@/lib/erp/telas-de-mues
 import { NOMBRE_TAMANO_ERP } from "@/lib/logo-alta";
 import { derivarTamano } from "@/lib/logo-compilador";
 import { TECNICA_GORRA } from "@/lib/posiciones-de-la-prenda";
-import { TOPE_DE_PUNTOS_DEL_NT, type SegmentoNt } from "@/lib/erp/contorno-nt";
+import { aSegmentosNt, TOPE_DE_PUNTOS_DEL_NT, type SegmentoNt } from "@/lib/erp/contorno-nt";
 
 /* LOS LOGOTIPOS NUEVOS DEL PEDIDO · llaves `general` y `pvcatlogotipos` de
  * `Usp_InsPedidoPv` (contrato: docs/erp/pedido-pv-contrato.md, Diego 2026-10-08).
@@ -280,20 +280,17 @@ function logotipo(
   if (num_hilos == null) pend("num_hilos", `${n} hilos: el ERP pide de 1 a 12.`);
 
   /* contorno: los segmentos del ajuste, ya en el lienzo del NT */
-  const contorno: SegmentoNt[] =
-    alta.aro != null
-      ? alta.segmentos.map((s) => ({
-          LinIniX: Math.round(s.ini.x),
-          LinIniY: Math.round(s.ini.y),
-          LinFinX: Math.round(s.fin.x),
-          LinFinY: Math.round(s.fin.y),
-          Aro: alta.aro!,
-        }))
-      : [];
+  const contorno: SegmentoNt[] = aSegmentosNt(alta.segmentos, alta.aro);
   if (contorno.length < 3)
-    pend("contorno", "Sin contorno: el NT pedirá marcar los puntos a mano (UscPersonalizacion.cs:779).");
+    pend(
+      "contorno",
+      "Sin contorno: el NT pedirá marcar los puntos a mano (UscPersonalizacion.cs:779).",
+    );
   else if (contorno.length > TOPE_DE_PUNTOS_DEL_NT)
-    pend("contorno", `${contorno.length} puntos: el NT acepta ${TOPE_DE_PUNTOS_DEL_NT} (spu_LimitePuntosManualMed_Sel).`);
+    pend(
+      "contorno",
+      `${contorno.length} puntos: el NT acepta ${TOPE_DE_PUNTOS_DEL_NT} (spu_LimitePuntosManualMed_Sel).`,
+    );
 
   /* autorización: siempre un elemento */
   const cel = (alta.celular ?? "").replace(/\D/g, "");
