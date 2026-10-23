@@ -19,10 +19,10 @@ const esperarPaso = (page: Page, p: string) =>
 const atras = (page: Page) => page.evaluate(() => window.history.back());
 const titulo = (page: Page, t: RegExp) => expect(page.getByRole("heading", { name: t })).toBeVisible();
 
-async function hasta53(page: Page, nombre: string) {
+async function hasta53(page: Page, nombre: string, generado = true) {
   await clienteNuevo(page, nombre);
   await alCarrito(page, "CACSML0A2238C", 2);
-  await page.evaluate(() => {
+  await page.evaluate((generado) => {
     const c = document.createElement("canvas");
     c.width = c.height = 120;
     const g = c.getContext("2d")!;
@@ -45,14 +45,14 @@ async function hasta53(page: Page, nombre: string) {
         hiloClave: null,
         tipoLetra: null,
       },
-      generado: true,
+      generado,
       descripcion: "LOGO PRUEBA",
     };
     b.partidas[0].llevaBordado = true;
     for (const r of b.partidas[0].renglones)
       r.elecciones = { "0803O0": e, "0801WJ": e, "0803R2": e };
     localStorage.setItem("unitam:borrador", JSON.stringify(b));
-  });
+  }, generado);
   await page.reload();
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
   await page
@@ -209,4 +209,33 @@ test("flecha y botón Atrás: un paso en cada pantalla, también tras generar", 
   await titulo(page, /¿A qué WhatsApp le avisamos\?/);
   await flecha();
   await esperarPaso(page, "1");
+});
+
+/* RESOLVER Y VOLVER TAMBIÉN VA UN PASO (Diego, 2026-10-23). Se entra al estudio
+ * por la alarma del cierre («bordado sin generar», barra «Resolviendo»). Antes,
+ * desde CUALQUIER sub-paso el atrás saltaba directo al resumen; ahora regresa
+ * por los sub-pasos que de verdad se recorrieron y sólo desde el de entrada
+ * vuelve al resumen. */
+test("entrar a resolver desde el resumen: desde el paso de entrada, atrás vuelve al resumen en un paso", async ({
+  page,
+}) => {
+  const flecha = () => page.getByTitle("Regresar un paso").click();
+  await hasta53(page, "CLIENTE RESOLVER", false);
+  const alarma = page.getByTestId("alarma-del-cierre").filter({ hasText: /sin generar/ }).first();
+  await expect(alarma).toBeVisible();
+  await alarma.click();
+  await expect(page.getByTestId("barra-resolviendo")).toBeVisible();
+  await expect.poll(() => paso(page), { timeout: 15_000 }).toMatch(/^4/);
+  await esperarPaso(page, "4.2");
+  /* Entró por 4.2: desde ESE paso un atrás regresa al resumen, al sub-paso de
+   * donde salió (5.3), y la barra se va. Un solo paso. */
+  await page.waitForTimeout(900);
+  await flecha();
+  await esperarPaso(page, "5.3");
+  await expect(page.getByTestId("barra-resolviendo")).toHaveCount(0);
+  /* Y el camino de ida sigue: GENERAR resuelve y vuelve solo. */
+  await alarma.click();
+  await esperarPaso(page, "4.2");
+  await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).first().click();
+  await expect.poll(() => paso(page), { timeout: 20_000 }).toMatch(/^5/);
 });
