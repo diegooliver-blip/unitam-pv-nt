@@ -72,6 +72,7 @@ import {
   ARTE_SIN_CONTORNO,
 } from "./camino-automatico";
 import { useMedidaDelArte } from "./useMedidaDelArte";
+import { EstudioDeArreglo, type ArregloGuardado } from "./EstudioDeArreglo";
 
 /* ── Logotipo: dos caminos, IGUALES PARA TODO EL MUNDO ─────────────────────
  * 1. Los logotipos que ya existen a nombre de ese cliente: se listan.
@@ -286,6 +287,69 @@ export function Logo({
     quitarArteDelPedido((e) => !e.generado && !!anterior && e.logoNombre === anterior, {
       logoNombre: nueva,
     });
+  };
+  /* EL ESTUDIO DE ARREGLO GUARDA TODO DE UNA VEZ (Diego, 2026-10-23): fondo,
+   * medida y el contorno de ≤ 8 puntos vuelto a trazar sobre el logo que
+   * queda. Una sola escritura: dos `escribirArte` seguidos se pisan, porque
+   * cada uno parte del arte de este render. El contorno sale del PNG SIN fondo
+   * (`fondoBase`): la tinta es la misma con cualquier fondo, y trazarlo sobre
+   * el recuadro blanco envolvería el recuadro y no el logotipo. */
+  const [guardandoArreglo, setGuardandoArreglo] = useState(false);
+  const guardarArreglo = async (a: ArregloGuardado) => {
+    const anterior = el.logoNombre;
+    const base = el.arte?.fondoBase ?? (anterior.startsWith("data:") ? anterior : "");
+    if (!base) return;
+    const cambiaFondo = a.fondo !== fondoFinal;
+    const cambiaMedida =
+      a.anchoCm != null &&
+      a.altoCm != null &&
+      (a.anchoCm !== anchoDelArte || a.altoCm !== altoDelArte);
+    if (
+      (cambiaFondo || cambiaMedida) &&
+      el.generado &&
+      !window.confirm(
+        "Este bordado ya se generó. Si guardas estos cambios habrá que generarlo y firmarlo otra vez. ¿Guardarlos?",
+      )
+    )
+      return;
+    setGuardandoArreglo(true);
+    try {
+      const nueva = a.fondo === "transparente" ? base : await componerSobreFondo(base, a.fondo);
+      saludados.current.add(nueva);
+      const parche: Partial<ArteAjustado> = { fondoFinal: a.fondo, fondoBase: base };
+      if (cambiaMedida)
+        Object.assign(parche, { anchoCm: a.anchoCm, altoCm: a.altoCm, medidaFijada: true });
+      try {
+        const { ajustarLogotipo } = await import("@/lib/logo-imagen");
+        const r = await ajustarLogotipo(base, {
+          tipo: 1,
+          aro: el.arte?.aro ?? "auto",
+          catalogoHilos: [],
+          observaciones: "",
+          descripcion: "",
+          tecnica: "Bordado",
+          soloElArte: true,
+        });
+        if (r.vertices.length >= 3)
+          Object.assign(parche, {
+            vertices: r.vertices,
+            segmentos: r.segmentos,
+            confianza: r.confianza,
+          });
+      } catch {
+        /* Sin contorno nuevo se queda el que había: el NT pide marcarlo a mano
+         * sólo si tampoco había uno (`ContornoDelNt`). */
+      }
+      escribirArte(parche, nueva !== anterior ? { logoNombre: nueva } : {});
+      if (nueva !== anterior)
+        quitarArteDelPedido((e) => !e.generado && !!anterior && e.logoNombre === anterior, {
+          logoNombre: nueva,
+        });
+    } finally {
+      setGuardandoArreglo(false);
+    }
+    soltar();
+    onAlTamano?.();
   };
   /** Un arte retocado a mano ya no es el de la vista con puntada: se vuelve a
    *  «Así lo dejamos», como en /logotipo. */
@@ -912,9 +976,12 @@ export function Logo({
               ? {
                   /* «Corregir algo» abre el ajuste de siempre: fondo, hilos,
                    * vector, medida y lugar se cambian ahí. */
+                  /* «Corregir algo» abre el ESTUDIO DE ARREGLO (Diego,
+                   * 2026-10-23), no el ajuste completo: se cierra la
+                   * recepción y, sin otra capa encima, queda el arreglo. La
+                   * reja sigue puesta hasta guardar o salir. */
                   onCorregir: () => {
                     setRecepcion(false);
-                    setHilos(true);
                   },
                   /* Antes soltaba aquí; ahora abre los hilos, que siguen
                    * reteniendo, y es su «Continuar» el que suelta. */
@@ -1067,6 +1134,45 @@ export function Logo({
         ? el.logoNombre
         : ""
       : urlArteLogo(el.logo);
+    /* EL ARTE DEL CLIENTE YA SUBIDO Y SIN OTRA CAPA ENCIMA: el estudio de
+     * arreglo (Diego, 2026-10-23). Reemplaza la tarjeta con miniatura de 44 px
+     * y el enlace «Corregir algo»; la recepción, los hilos del primer paso, el
+     * retoque y el recorte siguen abriéndose encima como antes. */
+    const enArreglo =
+      !!src &&
+      el.arteDelCliente &&
+      !(recepcion && auto) &&
+      !seccionHilos &&
+      !hilos &&
+      !compilador &&
+      !estudio;
+    if (enArreglo)
+      return (
+        <div>
+          {dialogoQuitar}
+          <EstudioDeArreglo
+            key={src}
+            base={el.arte?.fondoBase ?? src}
+            nombre={el.descripcion?.trim() || "Arte del cliente"}
+            lugar={lugarElegido}
+            fondoInicial={fondoFinal}
+            anchoCm={anchoDelArte}
+            altoCm={altoDelArte}
+            mapa={mapaLeido}
+            guardando={guardandoArreglo}
+            onGuardar={(a) => void guardarArreglo(a)}
+            onRecortar={() => {
+              retener();
+              setEstudio(true);
+            }}
+            onSubirOtro={pedirQuitarArte}
+            onSalir={() => {
+              soltar();
+              onAlTamano?.();
+            }}
+          />
+        </div>
+      );
     return (
       <div>
         {dialogoQuitar}
