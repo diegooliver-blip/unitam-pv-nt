@@ -29,6 +29,7 @@ import { AtencionEnElPie } from "@/components/AtencionDeLaTablet";
 import { ProveedorPaso, type MarcaPaso } from "@/components/flujo/navegacion";
 import { limpiarNotificaciones } from "@/lib/notificaciones";
 import { BarraResolviendo } from "@/components/flujo/BarraResolviendo";
+import { ABRIR_ESTUDIO_EN } from "@/lib/banco-de-logotipos";
 import {
   destinoDeAlarma,
   destinoResuelto,
@@ -147,6 +148,18 @@ function Flujo() {
     setAbrirEnArmar((a) => ({ bloque: "bordado", partida, n: (a?.n ?? 0) + 1 }));
     if (momento !== "armar") irA("armar");
   }
+  /* ENTRADA DIRECTA A UNA PRENDA (Diego, 2026-10-23): `abrirEstudioEn(id)`
+   * (`banco-de-logotipos.ts`) abre el estudio en ESA prenda desde donde sea. */
+  const irABordarVivo = useRef(irABordar);
+  irABordarVivo.current = irABordar;
+  useEffect(() => {
+    const abrir = (ev: Event) => {
+      const id = (ev as CustomEvent<string>).detail;
+      if (typeof id === "string" && id) irABordarVivo.current(id);
+    };
+    window.addEventListener(ABRIR_ESTUDIO_EN, abrir);
+    return () => window.removeEventListener(ABRIR_ESTUDIO_EN, abrir);
+  }, []);
 
   /* «PAGAR AHORA» · al cierre, salvo que falte bordar algo.
    *

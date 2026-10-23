@@ -65,6 +65,7 @@ import {
   claveLogotipo,
 } from "@/lib/bordado";
 import { ELECCION_INICIAL, usePedido, type Eleccion, type Partida } from "@/lib/pedido-erp";
+import { bancoDelPedido, MAX_LOGOTIPOS_POR_PEDIDO } from "@/lib/banco-de-logotipos";
 import { urlArteLogo, nombreDeLogo } from "@/lib/logos-norte-url";
 import { ImagenConRespaldo, LogotipoSinImagen } from "@/components/ImagenConRespaldo";
 import {
@@ -243,8 +244,14 @@ export function Editor({
    *  en «Tamaño en la prenda». */
   onSubpaso?: (s: SubpasoDelEstudio) => void;
 }) {
-  const { encabezado, setEleccion, quitarPosicion, actualizarPartida, copiarBordadosA } =
-    usePedido();
+  const {
+    encabezado,
+    partidas: partidasDelPedido,
+    setEleccion,
+    quitarPosicion,
+    actualizarPartida,
+    copiarBordadosA,
+  } = usePedido();
   const lista = listaValida(encabezado.lista);
   const renglones = partida.renglones.filter((r) => r.cantidad > 0);
   const [sku, setSku] = useState(renglones[0]?.sku ?? "");
@@ -656,7 +663,13 @@ export function Editor({
   /* LOGOTIPO PRIMERO (Diego, 2026-10-15): el estudio siempre abre en «¿Qué
    * va?» (4.1 Logotipo). «Dónde va» (4.2) llega después, con los logotipos ya
    * elegidos flotando junto a la prenda. */
-  const [seccion, setSeccion] = useState<"donde" | "que">("que");
+  /* UNA PRENDA SIN LOGOTIPO EN UN PEDIDO QUE YA TIENE BANCO (Diego,
+   * 2026-10-23) abre directo en «Dónde va»: los logotipos ya están subidos y
+   * sólo falta decidir a qué puntos de ESTA prenda van. */
+  const [seccion, setSeccion] = useState<"donde" | "que">(() => {
+    const b = bancoDelPedido(partidasDelPedido);
+    return b.length > 0 && !b.some((x) => x.partidas.includes(partida.id)) ? "donde" : "que";
+  });
   /* LA POSICIÓN DE TRABAJO DEL 4.1. `Logo` guarda el arte en una posición;
    * mientras nadie haya dicho dónde va, se usa la primera del ERP como
    * cajón y se marca aquí: en 4.2 el logotipo se ve «sin posición» hasta que
@@ -1487,9 +1500,23 @@ export function Editor({
     }
     return [...grupos.values()];
   })();
+  /* EL BANCO DEL PEDIDO (Diego, 2026-10-23; `banco-de-logotipos.ts`). La
+   * bandeja es la misma para todas las prendas: los logotipos que viven en
+   * OTRAS prendas y aún no en ésta también se arrastran a sus puntos. El tope
+   * (10) cuenta los logotipos distintos de TODO el pedido. */
+  const banco = bancoDelPedido(partidasDelPedido);
+  const bancoAjeno = banco
+    .filter((b) => !logotipos.some((g) => g.huella === b.huella))
+    .map((b) => ({
+      huella: b.huella,
+      e: { ...b.e, sinPosicion: undefined } as Eleccion,
+      posiciones: [] as { clave: string; nombre: string }[],
+    }));
+  const caben = banco.length < MAX_LOGOTIPOS_POR_PEDIDO;
   /** El logotipo listo para asignar en 4.2: el tocado, o el único que hay. */
   const logoActivo =
     logotipos.find((g) => g.huella === logoSel) ??
+    bancoAjeno.find((g) => g.huella === logoSel) ??
     (logotipos.length === 1
       ? logotipos[0]!
       : (logotipos.find((g) => g.posiciones.some((x) => estacionadas.has(x.clave))) ?? null));
@@ -1535,7 +1562,10 @@ export function Editor({
     return asignarEnEncendida(k);
   };
   const soltarLogotipoEn = (huella: string, parte: string) => {
-    const g = logotipos.find((x) => x.huella === huella) ?? null;
+    const g =
+      logotipos.find((x) => x.huella === huella) ??
+      bancoAjeno.find((x) => x.huella === huella) ??
+      null;
     setLogoSel(huella);
     ponerEnParte(parte, g);
   };
@@ -1728,7 +1758,7 @@ export function Editor({
    * (El estado vive junto a `ventanaLogo`, antes de los retornos tempranos.) */
   const subirNuevoBordado = () => {
     const libre = mapa.flatMap((x) => clavesDe(x)).find((c) => !renglon.elecciones[c]);
-    if (!libre || logotipos.length >= 3) return;
+    if (!libre || !caben) return;
     setPorReemplazar(null);
     setSelector(null);
     setMenuCtx(null);
@@ -2724,7 +2754,7 @@ export function Editor({
                     className="text-[13px] font-semibold text-foreground tabular-nums"
                     data-testid="cuenta-de-logotipos"
                   >
-                    {logotipos.length} de 3 logotipos
+                    {banco.length} de {MAX_LOGOTIPOS_POR_PEDIDO} logotipos del pedido
                   </p>
                   <div
                     className="mt-2 flex flex-wrap gap-2"
@@ -2776,7 +2806,7 @@ export function Editor({
                     </p>
                   )}
                   {el?.logo &&
-                    (logotipos.length < 3 ? (
+                    (caben ? (
                       <button
                         type="button"
                         data-testid="agregar-otro-logotipo"
@@ -2795,7 +2825,7 @@ export function Editor({
                         className="mt-2 text-[12px] text-muted-foreground"
                         data-testid="tope-de-logotipos"
                       >
-                        Ya van 3 logotipos en esta prenda: es el máximo.
+                        Ya van {MAX_LOGOTIPOS_POR_PEDIDO} logotipos en el pedido: es el máximo.
                       </p>
                     ))}
                   {selector && (
@@ -3494,50 +3524,52 @@ export function Editor({
             )}
           </div>
         </div>
-        {(seccion === "donde" || subpaso === "tamano") && logotipos.length > 0 && (
-          <LogotiposParaAsignar
-            logotipos={logotipos.map((g, i) => {
-              const sinPos = g.posiciones.some((x) => estacionadas.has(x.clave));
-              const src = srcDeMiniatura(g.e);
-              const puestas = g.posiciones.filter((x) => !estacionadas.has(x.clave));
-              return {
-                huella: g.huella,
-                nombre: g.e.arteDelCliente
-                  ? `Arte del cliente${logotipos.length > 1 ? ` · ${i + 1}` : ""}`
-                  : g.e.logoNombre || g.e.logo,
-                detalle:
-                  puestas.length === 0
-                    ? "Sin posición"
-                    : `${puestas.length === 1 ? "En" : `En ${puestas.length}:`} ${puestas
-                        .map((x) => x.nombre)
-                        .join(" · ")}`,
-                sinPosicion: sinPos,
-                miniatura: src ? (
-                  <MiniaturaSiCarga
-                    key={src}
-                    src={src}
-                    testId="miniatura-logotipo-para-asignar"
-                    className="size-full rounded-md bg-white object-contain p-0.5"
-                  />
-                ) : null,
-              };
-            })}
-            /* Se ve tomado sólo el que se tocó (o arrastró): el que la pantalla
-             * sugiere sola —uno solo, o el que espera posición— no se marca, para
-             * que soltarlo se vea y tocar una parte encendida la apague (2026-10-19). */
-            tomado={logoSel}
-            /* Tocar el logotipo tomado lo suelta (2026-10-19). */
-            onTomar={(h) => setLogoSel((s) => (s === h ? null : h))}
-            onSoltar={() => setLogoSel(null)}
-            onSoltarEn={soltarLogotipoEn}
-          />
-        )}
+        {(seccion === "donde" || subpaso === "tamano") &&
+          logotipos.length + bancoAjeno.length > 0 && (
+            <LogotiposParaAsignar
+              logotipos={[...logotipos, ...bancoAjeno].map((g, i) => {
+                const sinPos = g.posiciones.some((x) => estacionadas.has(x.clave));
+                const src = srcDeMiniatura(g.e);
+                const puestas = g.posiciones.filter((x) => !estacionadas.has(x.clave));
+                return {
+                  huella: g.huella,
+                  nombre: g.e.arteDelCliente
+                    ? `Arte del cliente${logotipos.length > 1 ? ` · ${i + 1}` : ""}`
+                    : g.e.logoNombre || g.e.logo,
+                  detalle:
+                    i >= logotipos.length
+                      ? "De otra prenda · no va en ésta"
+                      : puestas.length === 0
+                        ? "Sin posición"
+                        : `${puestas.length === 1 ? "En" : `En ${puestas.length}:`} ${puestas
+                            .map((x) => x.nombre)
+                            .join(" · ")}`,
+                  sinPosicion: sinPos,
+                  miniatura: src ? (
+                    <MiniaturaSiCarga
+                      key={src}
+                      src={src}
+                      testId="miniatura-logotipo-para-asignar"
+                      className="size-full rounded-md bg-white object-contain p-0.5"
+                    />
+                  ) : null,
+                };
+              })}
+              /* Se ve tomado sólo el que se tocó (o arrastró): el que la pantalla
+               * sugiere sola —uno solo, o el que espera posición— no se marca, para
+               * que soltarlo se vea y tocar una parte encendida la apague (2026-10-19). */
+              tomado={logoSel}
+              /* Tocar el logotipo tomado lo suelta (2026-10-19). */
+              onTomar={(h) => setLogoSel((s) => (s === h ? null : h))}
+              onSoltar={() => setLogoSel(null)}
+              onSoltarEn={soltarLogotipoEn}
+            />
+          )}
         {/* «SUBIR NUEVO BORDADO» (Diego, 2026-10-21): junto a la tira, abre el 4.1
          * en su ventana y el logotipo nuevo se suma a los del pedido. */}
         {enEstudio && !ventanaLogo && (
           <div className="mt-2 flex justify-center">
-            {logotipos.length < 3 &&
-            mapa.flatMap((x) => clavesDe(x)).some((c) => !renglon.elecciones[c]) ? (
+            {caben && mapa.flatMap((x) => clavesDe(x)).some((c) => !renglon.elecciones[c]) ? (
               <button
                 type="button"
                 data-testid="subir-nuevo-bordado"
@@ -3549,9 +3581,9 @@ export function Editor({
                 Subir nuevo bordado
               </button>
             ) : (
-              logotipos.length >= 3 && (
+              !caben && (
                 <p className="text-[12px] text-muted-foreground" data-testid="tope-nuevo-bordado">
-                  Ya van 3 logotipos en esta prenda: es el máximo.
+                  Ya van {MAX_LOGOTIPOS_POR_PEDIDO} logotipos en el pedido: es el máximo.
                 </p>
               )
             )}

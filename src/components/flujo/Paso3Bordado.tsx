@@ -16,6 +16,7 @@ import {
   type SubpasoDelEstudio,
 } from "./paso3/Editor";
 import { Celebracion } from "@/components/tela";
+import { fotoDe } from "@/lib/fotos";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 
 /* Estructura: todas las opciones a la izquierda, la prenda grande a la
@@ -43,7 +44,10 @@ export function Paso3Bordado({
    * ninguna marcada, la primera del pedido. Ya no se pregunta «¿en cuál vas a
    * bordar?»: qué prendas llevan bordado se decide al cerrar, con el pedido
    * completo a la vista, y ahí el mismo logotipo pasa a las demás marcadas. */
-  const [activa] = useState(
+  /* SE PUEDE CAMBIAR DE PRENDA SIN SALIR (Diego, 2026-10-23): la tira de
+   * prendas de arriba del estudio cambia ésta; lo de las demás vive en el
+   * pedido y no se pierde. */
+  const [activa, setActiva] = useState(
     (partidaInicial && partidas.some((p) => p.id === partidaInicial) ? partidaInicial : null) ??
       partidas.find(llevaBordado)?.id ??
       partidas[0]?.id ??
@@ -61,6 +65,10 @@ export function Paso3Bordado({
   /* En qué sub-paso del estudio va: GENERAR solo sale en «Tamaño en la prenda». */
   const [subpaso, setSubpaso] = useState<SubpasoDelEstudio>("logotipo");
   const partida = partidas.find((p) => p.id === activa) ?? partidas[0];
+  /* Las prendas de la tira: las que llevan bordado, y siempre la que se edita. */
+  const prendasConBordado = partidas.filter(
+    (p) => p.id === partida?.id || (p.renglones.some((r) => r.cantidad > 0) && llevaBordado(p)),
+  );
 
   /* Del modelado se vuelve al editor, no al momento anterior: el modelado es
    * un paso de esta pantalla, no una pantalla aparte. */
@@ -262,6 +270,67 @@ export function Paso3Bordado({
            * número: se leía como un filtro, no como la primera pregunta. Ahora
            * "¿qué prendas van a llevar bordado?" es el paso 1, con la foto del
            * tamaño que merece una prenda que hay que reconocer. */}
+          {/* LA TIRA DE PRENDAS DEL ESTUDIO (Diego, 2026-10-23: «¿cómo sería más
+           * fácil editar otra prenda con logotipos diferentes?»). Todas las
+           * prendas que llevan bordado, con miniatura, nombre corto y cuántos
+           * logotipos lleva cada una. Tocar una cambia la prenda que se edita;
+           * la bandeja de logotipos es la misma para todas. */}
+          {prendasConBordado.length > 1 && (
+            <nav
+              className="mb-3 flex gap-2 overflow-x-auto pb-1"
+              aria-label="¿Qué prenda vas a editar?"
+              data-testid="tira-de-prendas-del-estudio"
+            >
+              {prendasConBordado.map((p, i) => {
+                const actual = p.id === partida.id;
+                const mini = fotoDe(p.modelo)?.mini;
+                const logos = new Set(
+                  bordadosDe(p).flatMap((e) =>
+                    e.modo === "imagen" && e.logo && !e.sinPosicion
+                      ? [e.arteDelCliente ? `arte:${e.logoNombre}` : e.logo]
+                      : [],
+                  ),
+                ).size;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-current={actual ? "true" : undefined}
+                    data-testid="prenda-del-estudio"
+                    data-partida={p.id}
+                    data-actual={actual ? "si" : undefined}
+                    onClick={() => !actual && setActiva(p.id)}
+                    className={`press flex shrink-0 items-center gap-2 rounded-xl border bg-background p-1.5 pr-3 text-left ${
+                      actual ? "border-primary ring-2 ring-primary/30" : "border-border"
+                    }`}
+                  >
+                    {mini ? (
+                      <img
+                        src={mini}
+                        alt=""
+                        className="h-12 w-9 shrink-0 rounded-md bg-muted object-contain"
+                      />
+                    ) : (
+                      <span className="h-12 w-9 shrink-0 rounded-md bg-muted" aria-hidden />
+                    )}
+                    <span className="min-w-0">
+                      <span className="block max-w-[11rem] truncate text-[12px] font-bold text-foreground">
+                        {i + 1}. {p.descripcion || p.modelo}
+                      </span>
+                      <span
+                        className="block text-[11px] text-muted-foreground tabular-nums"
+                        data-testid="logos-de-la-prenda"
+                      >
+                        {logos === 0
+                          ? "Sin logotipo"
+                          : `${logos} logotipo${logos === 1 ? "" : "s"}`}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
+          )}
           <Editor key={partida.id} partida={partida} onSubpaso={setSubpaso} />
 
           {/* LA ACCIÓN VIVE PEGADA AL PIE del momento: con «Más opciones» abierto
