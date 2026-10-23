@@ -1,4 +1,4 @@
-import { cargosDe } from "@/lib/calculo";
+import { cargosDe, OBSERVACIONES_DEFAULT } from "@/lib/calculo";
 import { redondear4 } from "@/lib/centavos";
 import { PRENDAS } from "@/lib/catalogo-oficial";
 import {
@@ -273,8 +273,7 @@ export function armarPedidoPv(
           if (!notasDelPedido.includes(linea)) notasDelPedido.push(linea);
         }
       }
-  const observaciones =
-    [sol.observaciones.trim(), ...notasDelPedido].filter((x) => x !== "").join("\n") || null;
+  const observaciones = observacionesComoElNt(sol.observaciones, notasDelPedido);
   const claseDe = (modelo: string) => PRENDAS.find((p) => p.sku === modelo)?.clase || null;
   const salida: JsonPedidoPv = {
     general: json.general,
@@ -398,7 +397,10 @@ export function armarPedidoPv(
   /* Desde el SP v4 (21-oct) domicilio, textos bordados y liga de la
    * digitalización SÍ viajan (PedidoObserv, PedidoNombres, PedidoDigit): sus
    * pendientes cuentan igual que los demás. */
-  const finalesRenombrados = pendientes.map((p) => ({ ...p, campo: campoDeSalida(p.campo) }));
+  const finalesRenombrados = [
+    ...pendientes.map((p) => ({ ...p, campo: campoDeSalida(p.campo) })),
+    ...cortesDelSp(salida),
+  ];
 
   const z = JsonPedidoPvZ.safeParse(salida);
   if (!z.success)
@@ -414,6 +416,56 @@ export function armarPedidoPv(
     pendientes: finalesRenombrados,
     listoParaEnviar: z.success && !finalesRenombrados.some(bloqueaElEnvio),
   };
+}
+
+/** pvpedobserv.observaciones COMO LA GUARDA EL NT (2026-10-23).
+ *  SELECT sobre pvpedobserv real: un solo renglón por pedido; en MO (folio >
+ *  59000) 1 660 de 1 680 empiezan con la leyenda «Una vez facturado…» en
+ *  renglones CRLF y 0 la llevan después de otra nota; las notas de la
+ *  vendedora van DESPUÉS, separadas por una línea en blanco (N- 110751:
+ *  «…este apartado.\r\n\r\nSOLO SE LE DEBEN LAS BORDADAS.»).
+ *  Antes: si la vendedora borraba la leyenda pero había nota del estudio, la
+ *  leyenda se perdía (el SP sólo la pone cuando llega vacío, vivo.sql:425-427),
+ *  y los bloques iban con un solo LF. */
+export function observacionesComoElNt(
+  capturadas: string,
+  notasDelPedido: readonly string[],
+): string | null {
+  const crlf = (s: string) => s.replace(/\r?\n/g, "\r\n");
+  const propias = capturadas.trim();
+  if (propias === "" && notasDelPedido.length === 0) return null;
+  const leyenda = propias === "" ? OBSERVACIONES_DEFAULT : propias;
+  return [leyenda, notasDelPedido.join("\n")]
+    .filter((x) => x !== "")
+    .map(crlf)
+    .join("\r\n\r\n");
+}
+
+/** RIESGOS DE CORTE DEL SP, VALIDADOS AQUÍ (Sistemas 2026-10-23: el SP no se
+ *  toca). Ancho real de la columna destino (INFORMATION_SCHEMA, 23-oct):
+ *  pvpedidos.agente 15 (el SP lo lee con 45: el INSERT falla y se deshace
+ *  todo), refLogo 10 (el SP lo corta en silencio y dos refs pueden chocar),
+ *  pvpedidos.cve_iva 2 y cve_entrega 2 (sin ancho en el SP: el INSERT falla). */
+export function cortesDelSp(json: {
+  general: { agente: string };
+  logotipos: readonly { ref_logo: string }[];
+  pedidoEnc: { cve_iva: string | null; cve_entrega: string | null };
+}): Pendiente[] {
+  const p: Pendiente[] = [];
+  const largo = (campo: string, v: string | null | undefined, max: number, efecto: string) => {
+    if (v != null && v.length > max)
+      p.push({
+        campo,
+        motivo: `«${v}» mide ${v.length} caracteres y el NT admite ${max}: ${efecto}`,
+        tipo: "plataforma",
+      });
+  };
+  largo("general.agente", json.general.agente, 15, "el SP fallaría al escribir el pedido");
+  for (const l of json.logotipos)
+    largo("logotipos.ref_logo", l.ref_logo, 10, "el SP lo cortaría y podría ligarlo a otro logotipo");
+  largo("pedidoEnc.cve_iva", json.pedidoEnc.cve_iva, 2, "el SP fallaría al escribir el pedido");
+  largo("pedidoEnc.cve_entrega", json.pedidoEnc.cve_entrega, 2, "el SP fallaría al escribir el pedido");
+  return p;
 }
 
 /** El campo de un pendiente con los nombres de la estructura de salida. */
