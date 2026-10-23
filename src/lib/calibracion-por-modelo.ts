@@ -216,7 +216,11 @@ export function alinearAlModelo<P extends PosicionPrevia>(pos: P, sku: string | 
   /* En manga corta la manga mide la mitad: las sub-posiciones bajan o suben la
    * mitad para no salirse por la bastilla. */
   const corta = tipoDeMangaDelModelo(sku) === "corta" && /^manga/.test(zona);
-  const dyModelo = zona === "cuelloAtras" ? 0 : corta ? dy / 2 : dy;
+  /* La hoja del cuello tampoco se desplaza (Diego, 2026-10-23: «cuello
+   * derecho» caía en la tapeta, debajo del cuello): el «A X CM» de su
+   * descripción se mide desde el cuello hacia el pecho, y el bordado de la hoja
+   * va en la punta medida en la foto, donde está su punto verde. */
+  const dyModelo = zona === "cuelloAtras" || esHoja ? 0 : corta ? dy / 2 : dy;
   const { enLateral: _fuera, ...resto } = pos as P & { enLateral?: unknown };
   return {
     ...(resto as P),

@@ -110,7 +110,18 @@ test("arrastrar el logotipo de la tira a un punto verde lo pone ahí", async ({ 
   );
   await expect(puestos).toHaveCount(1);
   const libres = page.getByTestId("posicion-libre-en-la-prenda");
-  expect(await libres.count()).toBeGreaterThan(0);
+  /* TODOS los principales de frente por defecto (2026-10-23): pecho, cuellos
+   * y también las dos mangas (medidas en el frente de la polo). */
+  for (const n of [
+    "Pecho derecho",
+    "Cuello derecho",
+    "Cuello izquierdo",
+    "Manga derecha",
+    "Manga izquierda",
+  ])
+    await expect(libres.and(page.locator(`[data-posicion="${n}"]`))).toHaveCount(1);
+  /* La polo es de manga corta: sin puño, sin punto de puño. */
+  await expect(libres.and(page.locator('[data-posicion^="Puño"]'))).toHaveCount(0);
 
   const logo = page.getByTestId("logotipo-para-asignar").first();
   await expect(logo).toBeVisible();
@@ -122,7 +133,74 @@ test("arrastrar el logotipo de la tira a un punto verde lo pone ahí", async ({ 
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
   await page.mouse.down();
   await page.mouse.move(a.x + a.width / 2 + 20, a.y + a.height / 2 - 20, { steps: 4 });
+  /* El fantasma sigue al puntero EN PANTALLA (no desplazado por el muelle). */
+  const fantasma = page.getByTestId("logotipo-arrastrado");
+  await expect(fantasma).toBeVisible();
+  const f1 = (await fantasma.boundingBox())!;
+  expect(Math.abs(f1.x + f1.width / 2 - (a.x + a.width / 2 + 20))).toBeLessThan(40);
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 });
+  const f2 = (await fantasma.boundingBox())!;
+  expect(Math.abs(f2.x + f2.width / 2 - (b.x + b.width / 2))).toBeLessThan(40);
+  /* El punto destino reacciona. */
+  await expect(destino).toHaveAttribute("data-soltar-sobre", "si");
   await page.mouse.up();
+  await expect(fantasma).toHaveCount(0);
   await expect(puestos).toHaveCount(2);
 });
+
+for (const [prenda, parte, archivo] of [
+  /* Camisa de caballero de MANGA LARGA, por SKU (`manga: "larga"` en su
+   * calibración): tiene puño de frente. */
+  ["CACSML0A2203C", "Puño derecho", "acercamiento-puno.png"],
+  ["POLO UNITAM", "Cuello derecho", "acercamiento-cuello.png"],
+] as const) {
+  test(`acercamiento a ${parte}: la cámara va a la zona y regresa a la prenda completa`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await clienteNuevo(page, "CLIENTE DE PRUEBA");
+    await page.getByPlaceholder(/Buscar: playera, polo/i).fill(prenda);
+    await page.locator("img[src*='/prendas/']").first().click();
+    await (await abrirTalla(page)).fill("1");
+    await page.getByRole("button", { name: "Bordar", exact: true }).click();
+    await page.getByTestId("ver-indice").click();
+    await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
+    await page
+      .locator('[data-testid="de-donde-sale"] ul button')
+      .first()
+      .click({ timeout: 15_000 });
+    await aceptarRecodificacionSiAparece(page);
+    await alTamanoEnLaPrenda(page, "Pecho izquierdo");
+    const punto = page.locator(
+      `[data-testid="posicion-libre-en-la-prenda"][data-posicion="${parte}"]`,
+    );
+    await expect(punto).toHaveCount(1);
+    const p0 = (await punto.boundingBox())!;
+    await punto.click();
+    const completa = page.getByTestId("ver-prenda-completa");
+    await expect(completa).toBeVisible();
+    await expect(page.locator('.prenda-lente[data-acercada="si"]')).toHaveCount(1);
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: info.outputPath(archivo) });
+    /* Con el zoom, los puntos libres van en la misma lente que la foto. */
+    expect(
+      await page.locator(".prenda-lente [data-testid='posicion-libre-en-la-prenda']").count(),
+    ).toBe(await page.getByTestId("posicion-libre-en-la-prenda").count());
+    await completa.click();
+    await expect(page.locator('.prenda-lente[data-acercada="si"]')).toHaveCount(0);
+    await page.waitForTimeout(700);
+    /* El logotipo cae EXACTAMENTE en el punto verde que se tocó. */
+    const marca = page.locator(
+      `[data-testid="posicion-enfocada-en-la-prenda"][data-posicion="${parte}"]`,
+    );
+    /* El puño se dibuja en su vista lateral (medida ahí, dentro de su fila
+     * «Manga»); el cuello, de frente, sobre su punto. */
+    if (parte.startsWith("Cuello")) {
+      const m = (await marca.boundingBox())!;
+      expect(Math.abs(m.x + m.width / 2 - (p0.x + p0.width / 2))).toBeLessThan(6);
+      expect(Math.abs(m.y + m.height / 2 - (p0.y + p0.height / 2))).toBeLessThan(6);
+    }
+    await page.getByTestId("acercar-a-la-zona").click();
+    await expect(completa).toBeVisible();
+  });
+}

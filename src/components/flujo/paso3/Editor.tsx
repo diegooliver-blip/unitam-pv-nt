@@ -49,6 +49,7 @@ import {
 } from "@/lib/mapa-de-posiciones";
 import { AVISO_CORTE_EN_POSICION, posicionEnZonaDeCorte } from "@/lib/manga-del-renglon";
 import { dibujarEnSuFamilia } from "@/lib/calibracion-de-dibujo";
+import { medidasDeLaVista, zonaDeLaPosicion } from "@/lib/calibracion-por-modelo";
 import { formatoMXN, listaValida } from "@/lib/precios";
 import { fotoDe } from "@/lib/fotos";
 import { SIN_COSTO_POR_AHORA } from "@/lib/calculo";
@@ -730,6 +731,8 @@ export function Editor({
     aMano: number | null;
   } | null>(null);
   const [menuCtx, setMenuCtx] = useState<{ clave: string; x: number; y: number } | null>(null);
+  /** La posición cuya vista de acercamiento se cerró con «Ver prenda completa». */
+  const [verCompleta, setVerCompleta] = useState<string | null>(null);
   /* 5b · LAS POSICIONES LIBRES DE ESTA VISTA, como puntos discretos sobre la
    * prenda en «Tamaño en la prenda» (Diego, 2026-10-14). Sólo las del ERP de
    * esta prenda (`mapa`); tocar una lleva a «Dónde va» para encenderla. */
@@ -738,9 +741,26 @@ export function Editor({
   const libresEnEstaVista =
     subpaso === "tamano" || subpaso === "donde"
       ? mapa
-          .filter(
-            (p) => vistaDe(p) === vistaMostrada && !marcadas.some((m) => m.nombre === p.nombre),
-          )
+          .filter((p) => !marcadas.some((m) => m.nombre === p.nombre))
+          /* TODOS LOS PUNTOS PRINCIPALES (Diego, 2026-10-23: «no me estás
+           * activando todos los puntos verdes»). Dos causas: (1) el punto se
+           * pintaba en la coordenada genérica de la fila (la de la polo) y el
+           * logotipo caía en la del MODELO (`dibujarEnSuFamilia`), así que el
+           * cuello «se acomodaba mal»: ahora el punto es donde cae; (2) mangas
+           * y puños viven en la vista lateral y de frente no salían: si la
+           * foto de frente de ESTE modelo los midió
+           * (`calibracion-por-modelo.generado.ts`), de frente también. La
+           * parte que el modelo no tiene (puño en manga corta) no se pinta. */
+          .flatMap((p) => {
+            const d = dibujarEnSuFamilia(p, sku);
+            if (d.sinLugarEnElModelo) return [];
+            if (vistaDe(d) === vistaMostrada) return [d];
+            const zona = vistaMostrada === "Frente" ? zonaDeLaPosicion(p) : null;
+            const m = zona ? medidasDeLaVista(sku, "Frente")?.[zona] : null;
+            return m
+              ? [{ ...d, vista: "Frente" as const, xPct: m.x, yPct: m.y, giroGrados: m.giro ?? 0 }]
+              : [];
+          })
           /* PUNTOS VERDES POR DEFECTO (Diego, 2026-10-23): de frente, todos;
            * de espalda, sólo las 3 principales (en el orden de importancia
            * de `FILAS_PRINCIPALES`). */
@@ -789,6 +809,37 @@ export function Editor({
     }
     return { puntos, pendientes };
   })();
+  /* PUÑOS COMO PUNTOS PRINCIPALES (Diego, 2026-10-23). El puño no es fila:
+   * vive en el «+posiciones» de su Manga (`FAMILIA_DE`, grupo «Puño …»). En
+   * manga larga con puño medido en la foto, cada lado lleva su punto verde con
+   * la subposición de puño MÁS USADA de esta prenda; el punto cae donde cae el
+   * bordado (`dibujarEnSuFamilia`), o en el frente medido si se mira de
+   * frente. En manga corta el modelo no tiene puño (`sinLugarEnElModelo`) y
+   * no se pinta. */
+  const puntosDePuno =
+    subpaso === "tamano" || subpaso === "donde"
+      ? mapa.flatMap((fila) => {
+          if (!/^Manga (derecha|izquierda)$/.test(fila.nombre)) return [];
+          const grupo = fila.grupos?.find((g) => /^Pu.o/i.test(g.nombre));
+          if (!grupo) return [];
+          const pop = (c: string) => popularidad.usos(c) ?? 0;
+          const x = [...grupo.especificas].sort((a, b) => pop(b.clave) - pop(a.clave))[0];
+          if (!x || renglon?.elecciones[x.clave]) return [];
+          const p0 = posicionDeClave(x.clave, sku);
+          const d = p0 ? dibujarEnSuFamilia(p0, sku) : null;
+          if (!d || d.sinLugarEnElModelo || !zonaDeLaPosicion(d)) return [];
+          let enc: { xPct: number; yPct: number } | null = null;
+          if (vistaDe(d) === vistaMostrada) enc = encuadreEnVista(d, vistaMostrada);
+          else if (vistaMostrada === "Frente") {
+            const zona = zonaDeLaPosicion(d);
+            const m = zona ? medidasDeLaVista(sku, "Frente")?.[zona] : null;
+            if (m) enc = { xPct: m.x, yPct: m.y };
+          }
+          return enc
+            ? [{ parte: `${fila.nombre}#${x.clave}`, nombre: grupo.nombre, enc, clave: x.clave }]
+            : [];
+        })
+      : [];
   /* PRENDA Y PANEL A LA MISMA ALTURA (Diego, 2026-10-07). En «Tamaño en la
    * prenda» la prenda bajaba sola hasta arriba de la columna y el panel del
    * tamaño quedaba ~206 px más abajo, detrás de la tira y los renglones ya
@@ -1711,7 +1762,13 @@ export function Editor({
 
   /* ¿Se acerca la cámara? Solo con una parte de cuello ENCENDIDA y enfocada,
    * y en la vista de frente, que es donde están sus coordenadas. */
-  const acercar = Boolean(el) && pos.acercar && vistaMostrada === pos.vista;
+  /* ZONAS CHICAS (Diego, 2026-10-23: «me acomodas pésimo mangas, puños y
+   * cuello»): manga y puño también acercan la cámara a SU zona del modelo, a
+   * escala real; «Ver prenda completa» la regresa (`verCompleta`, se olvida
+   * al cambiar de posición). */
+  const zonaChica = pos.acercar || Boolean(zonaDeLaPosicion(pos));
+  const acercar =
+    Boolean(el) && zonaChica && vistaMostrada === pos.vista && verCompleta !== enfocada;
   /** De la caja 3:4 de las coordenadas a la caja 2:3 de la foto completa. */
   const yEnLaCaja = (y: number) => FRANJA_ARRIBA + (y * FRANJA_ALTO) / 100;
   /** Lleva el punto (x, y)% hacia el centro de la foto y acerca, sin dejar
@@ -1724,7 +1781,9 @@ export function Editor({
    * centrada en uno, el otro quedaba fuera de la foto. */
   const conLente = enLaPrenda.filter((p) => p.acercar);
   const centroX =
-    conLente.length > 1 ? conLente.reduce((a, p) => a + p.xPct, 0) / conLente.length : pos.xPct;
+    pos.acercar && conLente.length > 1
+      ? conLente.reduce((a, p) => a + p.xPct, 0) / conLente.length
+      : pos.xPct;
 
   return (
     /* ═══ UNA SOLA COLUMNA, Y LA PRENDA AL CENTRO ══════════════════════════
@@ -2975,77 +3034,90 @@ export function Editor({
               </div>
             </div>
 
-            <div className="prenda-coordenadas">
-              {[
-                ...libresEnEstaVista
-                  .filter((p) => !(puntosDeEspalda && p.nombre === "Espalda"))
-                  .map((p) => ({
-                    parte: p.nombre,
-                    nombre: p.nombre,
-                    enc: encuadreEnVista(p, vistaMostrada),
-                    clave: undefined as string | undefined,
+            {/* Los puntos libres van en la MISMA lente que la foto y los
+             * bordados (2026-10-23): con el acercamiento se mueven juntos y
+             * los que salen del encuadre quedan fuera, no flotando en el fondo. */}
+            <div
+              className="prenda-lente pointer-events-none absolute inset-0"
+              style={{
+                transform: acercar ? lenteHacia(centroX, yEnLaCaja(pos.yPct)) : undefined,
+                transformOrigin: "0 0",
+                ["--contra" as string]: acercar ? String(1 / LENTE) : "1",
+              }}
+            >
+              <div className="prenda-coordenadas">
+                {[
+                  ...libresEnEstaVista
+                    .filter((p) => !(puntosDeEspalda && p.nombre === "Espalda"))
+                    .map((p) => ({
+                      parte: p.nombre,
+                      nombre: p.nombre,
+                      enc: encuadreEnVista(p, vistaMostrada),
+                      clave: undefined as string | undefined,
+                    })),
+                  ...puntosDePuno,
+                  ...(puntosDeEspalda?.puntos ?? []).map((x) => ({
+                    parte: `Espalda#${x.clave}`,
+                    nombre: x.nombre,
+                    enc: { xPct: x.xPct, yPct: x.yPct },
+                    clave: x.clave as string | undefined,
                   })),
-                ...(puntosDeEspalda?.puntos ?? []).map((x) => ({
-                  parte: `Espalda#${x.clave}`,
-                  nombre: x.nombre,
-                  enc: { xPct: x.xPct, yPct: x.yPct },
-                  clave: x.clave as string | undefined,
-                })),
-              ].map((p) => {
-                const enc = p.enc;
-                return (
-                  <button
-                    key={`libre-${p.parte}`}
-                    type="button"
-                    onClick={() => {
-                      /* En el estudio la prenda es el mapa: con un logotipo a la
-                       * mano, tocar un punto libre lo pone ahí también desde
-                       * «Tamaño y ajustes» (activar lo enfoca con su tamaño). */
-                      if (seccion === "donde" || logoActivo) return ponerEnParte(p.parte);
-                      setAMano(null);
-                      setSeccion("donde");
-                    }}
-                    /* ARRASTRAR (Diego, 2026-10-23): todo punto verde recibe el
-                     * logotipo arrastrado desde la tira, en cualquier sección. */
-                    data-soltar-parte={p.parte}
-                    data-clave={p.clave}
-                    aria-label={
-                      seccion === "donde"
-                        ? `${p.nombre}: libre. Poner aquí el logotipo tomado`
-                        : `${p.nombre}: libre. Ir a «Dónde va» para encenderla`
-                    }
-                    title={`${p.nombre} · libre`}
-                    data-testid="posicion-libre-en-la-prenda"
-                    data-posicion={p.nombre}
-                    className="prenda-libre"
-                    style={{ left: `${enc.xPct}%`, top: `${enc.yPct}%` }}
-                  >
-                    <span className="prenda-libre__punto" aria-hidden />
-                    {/* «+ AGREGAR AQUÍ» (Diego, 2026-10-20): al acercarse a una
-                     * posición libre se ve qué logotipo caería y dónde. */}
-                    {enEstudio && (
-                      <span
-                        className="prenda-libre__mas"
-                        data-arriba={enc.yPct > 70 ? "si" : undefined}
-                        aria-hidden
-                      >
-                        <span className="prenda-libre__logo">
-                          {logoActivo && srcDeMiniatura(logoActivo.e) ? (
-                            <img src={srcDeMiniatura(logoActivo.e)} alt="" />
-                          ) : null}
-                          <span className="prenda-libre__suma">
-                            <Plus className="size-3" strokeWidth={3.5} />
+                ].map((p) => {
+                  const enc = p.enc;
+                  return (
+                    <button
+                      key={`libre-${p.parte}`}
+                      type="button"
+                      onClick={() => {
+                        /* En el estudio la prenda es el mapa: con un logotipo a la
+                         * mano, tocar un punto libre lo pone ahí también desde
+                         * «Tamaño y ajustes» (activar lo enfoca con su tamaño). */
+                        if (seccion === "donde" || logoActivo) return ponerEnParte(p.parte);
+                        setAMano(null);
+                        setSeccion("donde");
+                      }}
+                      /* ARRASTRAR (Diego, 2026-10-23): todo punto verde recibe el
+                       * logotipo arrastrado desde la tira, en cualquier sección. */
+                      data-soltar-parte={p.parte}
+                      data-clave={p.clave}
+                      aria-label={
+                        seccion === "donde"
+                          ? `${p.nombre}: libre. Poner aquí el logotipo tomado`
+                          : `${p.nombre}: libre. Ir a «Dónde va» para encenderla`
+                      }
+                      title={`${p.nombre} · libre`}
+                      data-testid="posicion-libre-en-la-prenda"
+                      data-posicion={p.nombre}
+                      className="prenda-libre"
+                      style={{ left: `${enc.xPct}%`, top: `${enc.yPct}%` }}
+                    >
+                      <span className="prenda-libre__punto" aria-hidden />
+                      {/* «+ AGREGAR AQUÍ» (Diego, 2026-10-20): al acercarse a una
+                       * posición libre se ve qué logotipo caería y dónde. */}
+                      {enEstudio && (
+                        <span
+                          className="prenda-libre__mas"
+                          data-arriba={enc.yPct > 70 ? "si" : undefined}
+                          aria-hidden
+                        >
+                          <span className="prenda-libre__logo">
+                            {logoActivo && srcDeMiniatura(logoActivo.e) ? (
+                              <img src={srcDeMiniatura(logoActivo.e)} alt="" />
+                            ) : null}
+                            <span className="prenda-libre__suma">
+                              <Plus className="size-3" strokeWidth={3.5} />
+                            </span>
+                          </span>
+                          <span className="prenda-libre__texto">
+                            {logoActivo ? "Agregar aquí" : "Elegir posición"}
+                            <small>{p.nombre}</small>
                           </span>
                         </span>
-                        <span className="prenda-libre__texto">
-                          {logoActivo ? "Agregar aquí" : "Elegir posición"}
-                          <small>{p.nombre}</small>
-                        </span>
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
             {puntosDeEspalda && puntosDeEspalda.pendientes.length > 0 && (
               <p
@@ -3092,6 +3164,20 @@ export function Editor({
                 </ul>
               )}
             </div>
+            {/* ACERCAMIENTO A LA ZONA CHICA (Diego, 2026-10-23): la cámara ya
+             * está en el cuello, la manga o el puño; un toque regresa a la
+             * prenda entera y otro vuelve a acercar. */}
+            {Boolean(el) && zonaChica && vistaMostrada === pos.vista && (
+              <button
+                type="button"
+                data-testid={acercar ? "ver-prenda-completa" : "acercar-a-la-zona"}
+                data-zona={pos.nombre}
+                onClick={() => setVerCompleta(acercar ? enfocada : null)}
+                className="press absolute right-2.5 bottom-24 z-[5] rounded-full bg-navy/85 px-3 py-1.5 text-xs font-bold text-white shadow-sm"
+              >
+                {acercar ? "Ver prenda completa" : `Acercar a ${pos.nombre.toLowerCase()}`}
+              </button>
+            )}
             {/* LA LUPA DEL 4.3 (Diego, 2026-10-19): sigue al cursor o al dedo y
              * enseña la prenda y los bordados ×2.5, con los ajustes del menú en
              * tiempo real. Ver `LupaQueSigue.tsx`. */}
