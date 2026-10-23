@@ -187,7 +187,21 @@ const invertir = (m: Mapa): Mapa => Object.fromEntries(Object.entries(m).map(([a
  *  «Simular envío») a los nombres internos con que valida el bridge. Si ya
  *  viene con los nombres internos, se queda igual. Puro. */
 export function deLlavesDelSp(json: unknown): Obj {
-  const j = esObj(json) ? json : {};
+  /* Desde el 2026-10-23 cada nodo del JSON copiado trae su `_explicacion`
+   * (explicacion-del-plan.ts); aquí se quita a cualquier profundidad, para
+   * que nunca llegue al bridge ni al SP aunque nadie llame `sinExplicaciones`. */
+  const quitar = (v: unknown): unknown =>
+    Array.isArray(v)
+      ? v.map(quitar)
+      : esObj(v)
+        ? Object.fromEntries(
+            Object.entries(v)
+              .filter(([k]) => k !== "_explicacion")
+              .map(([k, x]) => [k, quitar(x)]),
+          )
+        : v;
+  const limpio = quitar(json);
+  const j = esObj(limpio) ? limpio : {};
   if (!("pedidoPartidas" in j) && !("pedidoLogos" in j)) return j;
   return {
     general: renombrar(j["general"], invertir(GENERAL)),

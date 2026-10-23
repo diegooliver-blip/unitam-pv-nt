@@ -1,5 +1,6 @@
 import { aLlavesDelSp } from "@/lib/erp/pedido-pv/llaves-del-sp";
 import {
+  conExplicacionPorNodo,
   EXPLICACION_DEL_ENVIO,
   EXPLICACION_DEL_PLAN,
   explicacionDeTransaccion,
@@ -363,7 +364,7 @@ export function textoJsonDelPlan(plan: PlanJson): string {
       envio: {
         [LLAVE_EXPLICACION]: EXPLICACION_DEL_ENVIO,
         ...plan.envio,
-        json: { [LLAVE_EXPLICACION]: explicacionDelJson(json), ...json },
+        json: { [LLAVE_EXPLICACION]: explicacionDelJson(json), ...conExplicacionPorNodo(json) },
       },
       transacciones: plan.transacciones.map((t) => ({
         [LLAVE_EXPLICACION]: explicacionDeTransaccion(t),

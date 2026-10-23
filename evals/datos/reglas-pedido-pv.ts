@@ -10,13 +10,18 @@ import {
 } from "@/lib/calculo";
 import { llaveDeLogo } from "@/lib/erp/pedido-nt/armar";
 import type { EntradaDelAlta } from "@/lib/alta-nt/armar";
-import { armarPedidoPv, fechaDiasHabiles } from "@/lib/erp/pedido-pv/armar";
+import {
+  armarPedidoPv,
+  cortesDelSp,
+  fechaDiasHabiles,
+  observacionesComoElNt,
+} from "@/lib/erp/pedido-pv/armar";
 import { aLlavesDelSp, deLlavesDelSp } from "@/lib/erp/pedido-pv/llaves-del-sp";
 import { camposDelErp } from "../../bridge/logotipos-imagen";
 import { JsonPedidoPvZ as JsonDelBridgeZ } from "../../bridge/pedido-pv";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { cargosDe, SIN_COSTO_POR_AHORA } from "@/lib/calculo";
+import { cargosDe, OBSERVACIONES_DEFAULT, SIN_COSTO_POR_AHORA } from "@/lib/calculo";
 import { bloqueaElEnvio, JsonPedidoPvZ } from "@/lib/erp/pedido-pv/tipos";
 import { armarSolicitud } from "@/lib/pedido-solicitud";
 import { precioOficialDe } from "@/lib/precio-de-partida";
@@ -567,6 +572,44 @@ console.log(
       ),
     ob.observaciones,
   );
+  /* COMO EL NT (pvpedobserv real, 23-oct): un renglón, primero lo capturado
+   * (la leyenda), luego una línea en blanco y las notas; renglones CRLF. */
+  comprobar(
+    "pedidoObserv.observaciones: lo capturado, línea en blanco (CRLF) y la nota del estudio, como el NT",
+    ob.observaciones === `${OBS}\r\n\r\nTaller CACSMLPK1679C 0803O2 (LY24569A): Centrado con el del otro lado`,
+    JSON.stringify(ob.observaciones),
+  );
+  const leyenda = OBSERVACIONES_DEFAULT.replace(/\n/g, "\r\n");
+  comprobar(
+    "si la vendedora borró la leyenda pero hay nota del estudio, la leyenda va primero (el SP sólo la pone si llega vacío)",
+    observacionesComoElNt("  ", ["Taller X 0803O2 (LN1): nota"]) ===
+      `${leyenda}\r\n\r\nTaller X 0803O2 (LN1): nota`,
+  );
+  comprobar(
+    "sin observaciones ni notas: null (el SP pone la leyenda)",
+    observacionesComoElNt("", []) === null,
+  );
+  comprobar(
+    "la leyenda de la tablet (LF) llega con CRLF, como en 1 660 de 1 680 pedidos reales de MO",
+    observacionesComoElNt(OBSERVACIONES_DEFAULT, []) === leyenda,
+  );
+  /* Riesgos de corte del SP, validados en el armado (Sistemas, 23-oct). */
+  const cortes = cortesDelSp({
+    general: { agente: "AGENTE-DE-MAS-DE-15" },
+    logotipos: [{ ref_logo: "REF-DE-11-C" }],
+    pedidoEnc: { cve_iva: "160", cve_entrega: "ABC" },
+  });
+  comprobar(
+    "agente > 15, refLogo > 10, cveIva > 2 y cveEntrega > 2 quedan como pendiente que bloquea",
+    cortes.map((c) => c.campo).join(",") ===
+      "general.agente,logotipos.ref_logo,pedidoEnc.cve_iva,pedidoEnc.cve_entrega" &&
+      cortes.every((c) => bloqueaElEnvio(c)),
+    JSON.stringify(cortes),
+  );
+  comprobar(
+    "el pedido de 5.x no rebasa ningún ancho del SP",
+    cortesDelSp(r.json).length === 0,
+  );
   comprobar(
     "en tienda: idPaqueteria 3, recogerEnSucursal 'S', sin domicilio",
     ob.idPaqueteria === 3 &&
@@ -632,12 +675,15 @@ console.log(
     JSON.stringify(dg),
   );
   comprobar(
-    "la recodificación se cobra como digitalización (Diego 16-oct): su partida y su pedidoDigit con el logo original",
-    digits.length === 2 &&
+    "la recodificación se cobra como digitalización (Diego 16-oct) en la MISMA partida DIGITALIZACIO (Sistemas 23-oct: una sola, cantidad = logos) y su pedidoDigit con el logo original",
+    digits.length === 1 &&
+      Number(digits[0].cantidad) === 2 &&
+      Number(digits[0].cantTienda) === 2 &&
       dg.length === 2 &&
+      dg[0].num_part === digits[0].num_part &&
       dg[1].logo === "LY24569A" &&
       dg[1].refLogo === null &&
-      dg[1].num_part === digits[1].num_part,
+      dg[1].num_part === digits[0].num_part,
     JSON.stringify(dg),
   );
   comprobar(

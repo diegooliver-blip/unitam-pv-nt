@@ -60,6 +60,9 @@ const ENTREGA: Entrega = {
   fechaAceptada: true,
 };
 
+/* Con `conTexto`, cada talla lleva además un texto bordado en 0801PZ (bordar
+ * texto lado izquierdo, del catálogo real de esta prenda). */
+let conTexto = false;
 function renglon(talla: string, cantidad: number, arteNuevo: boolean): RenglonTalla {
   return {
     sku: `${MODELO}-${talla}`,
@@ -79,6 +82,16 @@ function renglon(talla: string, cantidad: number, arteNuevo: boolean): RenglonTa
         texto: { ...TEXTO_INICIAL },
         generado: true,
       },
+      ...(conTexto
+        ? {
+            "0801PZ": {
+              ...ELECCION_INICIAL,
+              modo: "texto" as const,
+              texto: { ...TEXTO_INICIAL, texto: "DIEGO RUIZ", hiloClave: "1018", tipoLetra: "14" },
+              generado: true,
+            },
+          }
+        : {}),
     },
   };
 }
@@ -331,6 +344,49 @@ comprobar(
   "sin existencia conocida: nunca null — todo a ALM PT + aviso",
   sinEx.datos.pvpedmod.every((r) => r.cant_tienda === 0 && r.cant_almpt === r.cantidad) &&
     sinEx.pendientes.some((p) => p.campo === "pvpedmod.cant_tienda"),
+);
+
+console.log("\n— Mismo modelo, dos precios (dos partidas), logo Y texto en ambas —");
+conTexto = true;
+const regT = await registroDe(false);
+conTexto = false;
+const llaveT = llaveDeLogo(regT.solicitud.partidas[0]!.renglones[0]!.bordados[0]!);
+const sT = seccionPartidas({ registro: regT, claves: { [llaveT]: "LN0042" } }, existencia);
+const modT = sT.datos.pvpedmod;
+const kitT = sT.datos.pvPedKitLog;
+const partesT = [...new Set(modT.map((x) => x.num_part))];
+const piezasDe = (np: string) =>
+  modT.filter((x) => x.num_part === np).reduce((a, x) => a + x.cantidad, 0);
+comprobar(
+  "dos partidas del NT para el mismo modelo (talla 46 con otro precio)",
+  partesT.length === 2 && new Set(modT.map((x) => x.clave)).size === 1,
+  JSON.stringify(modT.map((x) => [x.talla, x.preciou, x.num_part])),
+);
+comprobar(
+  "cada partida lleva SU logo y SU texto en pvPedKitLog (2 × 2 renglones)",
+  kitT.length === 4 &&
+    partesT.every(
+      (np) =>
+        kitT.filter((k) => k.num_part === np && k.ruta === "").length === 1 &&
+        kitT.filter((k) => k.num_part === np && k.ruta !== "").length === 1,
+    ),
+  JSON.stringify(kitT.map((k) => [k.num_part, k.cve_logotipo, k.ruta, k.cantidad])),
+);
+comprobar(
+  "el num_part de cada renglón del kit (logo y texto) es el de su prenda: mismo modelo y sus piezas",
+  kitT.every(
+    (k) =>
+      modT.some((x) => x.num_part === k.num_part && x.clave === k.clave) &&
+      k.cantidad === piezasDe(k.num_part),
+  ),
+  JSON.stringify(kitT.map((k) => [k.num_part, k.cantidad, piezasDe(k.num_part)])),
+);
+comprobar(
+  "Σ kitlog (logos + textos) = subtotal de bordados, sin pendientes de monto",
+  Math.abs(
+    r2(kitT.reduce((a, k) => a + (k.total ?? 0), 0)) - regT.calculado.montos.subtotalBordados,
+  ) <= 0.01 && !sT.pendientes.some((p) => /total|preciou/.test(p.campo)),
+  JSON.stringify(sT.pendientes),
 );
 
 console.log("\n— Arte nuevo: ref_logo y DIGITALIZACION como servicio —");

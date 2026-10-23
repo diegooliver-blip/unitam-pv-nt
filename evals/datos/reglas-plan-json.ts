@@ -56,7 +56,21 @@ for (const [seccion, valor] of Object.entries(l.envio.json)) {
   }
   const filas = (Array.isArray(valor) ? valor : [valor]) as Obj[];
   for (const k of new Set(filas.flatMap((f) => Object.keys(f ?? {}))))
-    if (!(k in doc.campos)) sinTexto.push(`${seccion}.${k}`);
+    if (k !== LLAVE_EXPLICACION && !(k in doc.campos)) sinTexto.push(`${seccion}.${k}`);
+}
+/* Desde el 2026-10-23 cada nodo trae su propia «_explicacion» (Diego no la
+ * veía: sólo estaba en la raíz y en json._explicacion.secciones). */
+for (const [seccion, valor] of Object.entries(l.envio.json)) {
+  if (seccion === LLAVE_EXPLICACION) continue;
+  const nodo = (Array.isArray(valor) ? valor[0] : valor) as Obj | undefined;
+  if (nodo && typeof nodo === "object" && !Array.isArray(nodo))
+    comprobar(
+      `el nodo «${seccion}» trae su «_explicacion» primero, con OBLIGATORIA/opcional y máximo`,
+      primera(nodo) &&
+        Object.values(
+          ((nodo[LLAVE_EXPLICACION] as Obj)?.llaves ?? {}) as Record<string, string>,
+        ).some((t) => /OBLIGATORIA|opcional/.test(t)),
+    );
 }
 comprobar(
   "cada sección y campo del JSON tiene su explicación",
