@@ -1,0 +1,145 @@
+import { expect, test, type Page } from "@playwright/test";
+import { pngDeLogo } from "./logo-de-prueba";
+import { alCarrito, clienteNuevo, cruzarElMarcado, marcarDesdeElCarrito } from "./entrar";
+
+/* v64 · BANCO DE LOGOTIPOS Y TIRA DE PRENDAS DEL ESTUDIO (Diego, 2026-10-23).
+ * «Edito mi primera prenda pero NO quiero aplicar los mismos logotipos a otras
+ * prendas.» Se suben 4 logotipos (el tope ya es 10 por pedido), se elige la
+ * prenda 2 en la tira de arriba del estudio, se le pone un logotipo distinto
+ * al de la prenda 1 y, al volver a la prenda 1, ésta no cambió. */
+
+test.beforeEach(({ page }) => {
+  test.slow();
+  return cruzarElMarcado(page);
+});
+
+const SCRATCH = process.env.CAPTURAS_V64;
+const ENTRADA = '[data-testid="de-donde-sale"] input[type="file"]';
+
+async function subir(page: Page, color: string, nombre: string) {
+  const dataUrl = await pngDeLogo(page, {
+    ancho: 600,
+    alto: 600,
+    x: 180,
+    y: 200,
+    w: 240,
+    h: 180,
+    color,
+  });
+  await expect(page.getByTestId("de-donde-sale")).toBeVisible();
+  await page.setInputFiles(ENTRADA, {
+    name: nombre,
+    mimeType: "image/png",
+    buffer: Buffer.from(dataUrl.split(",")[1]!, "base64"),
+  });
+  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+}
+
+async function terminarElLogo(page: Page) {
+  const siguiente = page.getByTestId("siguiente-al-tamano");
+  const seguir = page.getByTestId("resultado-seguir");
+  const hilos = page.getByTestId("hilos-continuar");
+  await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
+  if (await seguir.isVisible()) await seguir.click();
+  if (await hilos.isVisible()) {
+    await expect(hilos).toBeEnabled({ timeout: 15_000 });
+    await hilos.click();
+  } else await siguiente.click();
+}
+
+/** Los logotipos PUESTOS (con posición) de cada prenda, leídos del borrador. */
+const puestos = (page: Page) =>
+  page.evaluate(() => {
+    type E = { modo?: string; logo?: unknown; logoNombre?: unknown; sinPosicion?: boolean };
+    const g = JSON.parse(localStorage.getItem("unitam:borrador") ?? "null") as {
+      partidas: { renglones: { elecciones: Record<string, E | null> }[] }[];
+    } | null;
+    return (g?.partidas ?? []).map((p) =>
+      [
+        ...new Set(
+          p.renglones.flatMap((r) =>
+            Object.entries(r.elecciones).flatMap(([k, e]) =>
+              e && e.modo === "imagen" && e.logo && !e.sinPosicion
+                ? [`${k}:${JSON.stringify([e.logoNombre, e.logo]).slice(0, 200)}`]
+                : [],
+            ),
+          ),
+        ),
+      ].sort(),
+    );
+  });
+
+test("4 logotipos en el banco; la prenda 2 lleva otro y la prenda 1 no cambia", async ({
+  page,
+}, info) => {
+  test.setTimeout(600_000);
+  const ruta = (n: string) => (SCRATCH ? `${SCRATCH}\\${n}` : info.outputPath(n));
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await clienteNuevo(page, "CLIENTE DE PRUEBA");
+  await alCarrito(page, "PLCSTPCJ6316C", 2);
+  await alCarrito(page, "CACSML0A2203C", 2);
+  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await marcarDesdeElCarrito(page, /POLO/i);
+
+  /* 1. El banco: 4 logotipos (el primero en 4.1, los otros desde el estudio). */
+  await subir(page, "#c0392b", "logo-1.png");
+  await terminarElLogo(page);
+  const logos = page.getByTestId("logotipo-para-asignar");
+  await expect(logos).toHaveCount(1);
+  for (const [i, color] of ["#1f4fbf", "#1e8449", "#7d3c98"].entries()) {
+    await page.getByTestId("subir-nuevo-bordado").click();
+    await subir(page, color, `logo-${i + 2}.png`);
+    await terminarElLogo(page);
+    await expect(page.getByTestId("ventana-reemplazar-archivo")).toHaveCount(0);
+    await expect(logos).toHaveCount(i + 2);
+  }
+
+  /* El logotipo 1 va al pecho izquierdo de la prenda 1. */
+  await logos.first().click();
+  const pechoIzq = page.getByTestId("parte-Pecho-izquierdo");
+  await pechoIzq.click();
+  await expect(pechoIzq).toHaveAttribute("data-puesta", "si");
+  const antes = await puestos(page);
+  expect(antes[0]!.length).toBeGreaterThan(0);
+
+  /* 2. La prenda 2 también lleva bordado: aparece la tira de prendas. */
+  await marcarDesdeElCarrito(page, /CAMISA/i, { irAlEstudio: false });
+  await page.keyboard.press("Escape");
+  const hoja = page.getByRole("dialog", { name: "Carrito del pedido" });
+  if (await hoja.isVisible())
+    await hoja
+      .getByRole("button", { name: /Cerrar/i })
+      .first()
+      .click();
+  const tira = page.getByTestId("tira-de-prendas-del-estudio");
+  await expect(tira).toBeVisible();
+  const prendas = tira.getByTestId("prenda-del-estudio");
+  await expect(prendas).toHaveCount(2);
+  await expect(prendas.first()).toHaveAttribute("data-actual", "si");
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: ruta("v64-prenda-1.png") });
+
+  /* 3. Prenda 2: la bandeja trae los 4 del pedido; se pone el logotipo 3. */
+  await prendas.nth(1).click();
+  await expect(prendas.nth(1)).toHaveAttribute("data-actual", "si");
+  await expect(logos).toHaveCount(4);
+  await logos.nth(2).click();
+  const pecho2 = page.getByTestId("parte-Pecho-izquierdo");
+  await pecho2.click();
+  await expect(pecho2).toHaveAttribute("data-puesta", "si");
+  await expect(prendas.nth(1).getByTestId("logos-de-la-prenda")).toHaveText("1 logotipo");
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: ruta("v64-prenda-2.png") });
+
+  const despues = await puestos(page);
+  expect(despues[1]!.length).toBe(1);
+  const nombreDe = (s: string) => s.split(":").slice(1).join(":");
+  expect(despues[0]!.map(nombreDe)).not.toContain(nombreDe(despues[1]![0]!));
+
+  /* 4. De vuelta a la prenda 1: no cambió. */
+  await prendas.first().click();
+  await expect(prendas.first()).toHaveAttribute("data-actual", "si");
+  expect((await puestos(page))[0]).toEqual(antes[0]);
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: ruta("v64-de-vuelta-prenda-1.png") });
+});

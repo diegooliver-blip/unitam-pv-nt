@@ -245,5 +245,36 @@ comprobar(
     sinCte.pendientes.some((p) => p.campo === "general.cve_cte"),
 );
 
+/* 10 LOGOTIPOS NUEVOS EN UN PEDIDO (Diego, 2026-10-23: «máximo 10»). El banco
+ * del estudio sube el tope de 3 a 10; el JSON al NT no cambia de forma: 10
+ * renglones de pvcatlogotipos con las mismas llaves que el caso de oro, cada
+ * uno con su ref_logo propio. */
+const diez = seccionLogotipos(
+  entrada(
+    Array.from({ length: 10 }, (_, i) => ({
+      ...oro,
+      descripcion: `Pruebas de logotipo ${i + 1}`,
+      llaveDeLogo: llaveDeLogo({ ...BORDADO, logoNombre: `arte:diez${i + 1}` }),
+    })),
+  ),
+);
+const llavesOro = Object.keys(s.datos.pvcatlogotipos[0]!).sort().join(",");
+comprobar("10 logotipos → 10 renglones de pvcatlogotipos", diez.datos.pvcatlogotipos.length === 10);
+comprobar(
+  "10 logotipos → misma forma de renglón que el caso de oro",
+  diez.datos.pvcatlogotipos.every((x) => Object.keys(x).sort().join(",") === llavesOro),
+);
+comprobar(
+  "10 logotipos → 10 ref_logo distintos",
+  new Set(diez.datos.pvcatlogotipos.map((x) => x.ref_logo)).size === 10,
+);
+comprobar(
+  "10 logotipos → misma sección general y mismos pendientes por logotipo",
+  diez.pendientes.length === s.pendientes.length * 10 &&
+    Object.keys(diez.datos.general).sort().join(",") ===
+      Object.keys(s.datos.general).sort().join(","),
+  `${diez.pendientes.length} vs ${s.pendientes.length}×10`,
+);
+
 console.log(fallas ? `\n${fallas} FALLA(S)` : "\nTodo en orden.");
 process.exit(fallas ? 1 : 0);

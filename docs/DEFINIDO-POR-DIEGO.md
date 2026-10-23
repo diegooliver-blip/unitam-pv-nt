@@ -1601,3 +1601,13 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   punto de la misma vista: se muda con todas sus decisiones (tamaño, hilos, fondo) a la posición
   exacta del ERP de ese punto, con la misma animación que el arrastre desde la tira. Si el destino ya
   tiene logotipo, los dos intercambian lugar. Manga = hombro y puño = muñeca se conservan.
+- **2026-10-23 · Banco de logotipos y tira de prendas en el estudio.** El tope de logotipos pasa de 3
+  por prenda a **10 por pedido** (`MAX_LOGOTIPOS_POR_PEDIDO` en `src/lib/banco-de-logotipos.ts`, único
+  lugar). Los logotipos subidos (subir, QR —con su «¿Así está bien?»— o índice del NT) forman una sola
+  bandeja para todo el pedido: en el estudio se ven todos, los de otra prenda con «De otra prenda · no
+  va en ésta», y se arrastran o tocan hacia los puntos de la prenda que se edita. Arriba del estudio va
+  la tira de las prendas que llevan bordado (miniatura, nombre corto, cuántos logotipos lleva); tocar
+  una cambia la prenda que se edita sin perder lo de las demás. Una prenda sin logotipo en un pedido
+  que ya tiene banco abre directo en «Dónde va». «Aplicar a todas» sigue como opción, nunca
+  automática. Entrada directa: `abrirEstudioEn(partidaId)` abre el estudio en esa prenda desde
+  cualquier pantalla. El JSON al NT no cambia de forma.
