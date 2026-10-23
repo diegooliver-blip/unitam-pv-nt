@@ -36,12 +36,26 @@ test("de espalda, 3 puntos verdes (regiones del ERP) y arrastrar a uno lo pone e
   await page.locator('[data-testid="vistas-de-la-prenda"] button[title="Espalda"]').click();
   const libres = page.getByTestId("posicion-libre-en-la-prenda");
   const pendientes = page.getByTestId("espalda-punto-pendiente");
-  /* 3 puntos, o los que tengan coordenada y el resto declarado pendiente. */
-  const n = await libres.count();
-  const conPendiente = (await pendientes.count()) > 0;
-  expect(n === 3 || (conPendiente && n >= 1)).toBe(true);
+  /* La polo trae 3 regiones atrás (18, 19, 21) y las 3 tienen punto medido. */
+  await expect(libres).toHaveCount(3);
+  await expect(pendientes).toHaveCount(0);
+  /* Verdes y latiendo en reposo (token de éxito), no anillos blancos. La
+   * suite corre con movimiento reducido; aquí se mide como en la tablet. */
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const estilo = await libres
+    .first()
+    .locator(".prenda-libre__punto")
+    .evaluate((el) => {
+      const c = getComputedStyle(el);
+      return { fondo: c.backgroundColor, anim: c.animationName };
+    });
+  expect(estilo.fondo).not.toMatch(/rgba?\(255, 255, 255|transparent|rgba\(0, 0, 0, 0\)/);
+  expect(estilo.anim).toContain("estudio-latido");
   const conClave = libres.and(page.locator("[data-clave]"));
   expect(await conClave.count()).toBeGreaterThan(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(libres.first()).toBeVisible();
+  await page.waitForTimeout(1200);
   await page.screenshot({ path: info.outputPath("espalda.png") });
 
   const destino = conClave.last();
@@ -65,6 +79,17 @@ test("de espalda, 3 puntos verdes (regiones del ERP) y arrastrar a uno lo pone e
       }),
     )
     .toContain(clave);
+
+  /* «Posición»: leyenda roja y «Más subposiciones» abiertos, para la captura. */
+  await page
+    .getByRole("tab", { name: /Posición/ })
+    .or(page.getByRole("button", { name: /^Posición$/ }))
+    .first()
+    .click();
+  await page.getByTestId("mas-posiciones-Pecho-derecho").click();
+  await page.locator('[data-testid="mas-sub-posiciones"][data-fila="Pecho derecho"]').click();
+  await expect(page.getByTestId("medida-maxima-de-la-posicion").first()).toBeVisible();
+  await page.screenshot({ path: info.outputPath("posicion.png") });
 });
 
 test("arrastrar el logotipo de la tira a un punto verde lo pone ahí", async ({ page }) => {

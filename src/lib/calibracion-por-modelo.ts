@@ -124,7 +124,10 @@ export function zonaDeLaPosicion(pos: PosicionPrevia & { vista?: string; calibra
   if (/^Cuello derecho/i.test(n)) return "cuelloDer";
   if (/^Cuello izquierdo/i.test(n)) return "cuelloIzq";
   if (/^Atr[aá]s del cuello/i.test(n)) return "cuelloAtras";
-  if (pos.vista === "Espalda" && /CUELLO/i.test(pos.descripcion ?? "")) return "cuelloAtras";
+  /* «A X CM DEL CUELLO» no es el cuello cuando su familia ya midió esa región
+   * en la foto (`calibradaPara`, p. ej. «Espalda alta», 2026-10-23). */
+  if (!pos.calibradaPara && pos.vista === "Espalda" && /CUELLO/i.test(pos.descripcion ?? ""))
+    return "cuelloAtras";
   return null;
 }
 
