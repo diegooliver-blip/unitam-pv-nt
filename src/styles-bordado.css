@@ -2142,6 +2142,32 @@
 .prenda-libre:focus-visible .prenda-libre__punto {
   transform: scale(1.4);
 }
+/* OCUPADO (Diego, 2026-10-23: «que no se escondan»): el punto sigue ahí como
+ * anillo verde sin latir, debajo de su logotipo y sin robarle el toque; el
+ * logotipo es el que se agarra para moverlo. */
+.prenda-libre--ocupada {
+  pointer-events: none;
+}
+.prenda-libre--ocupada .prenda-libre__punto {
+  width: 22px;
+  height: 22px;
+  background: transparent;
+  border: 3px solid var(--success);
+  box-shadow: 0 0 0 2px var(--tela-fondo);
+  animation: none;
+}
+.prenda-libre--ocupada[data-soltar-sobre] .prenda-libre__punto {
+  border-color: var(--primary);
+  transform: scale(1.5);
+}
+/* El logotipo puesto se agarra con el dedo (sin que la tablet desplace). */
+.prenda-marca[data-se-mueve] {
+  touch-action: none;
+  cursor: grab;
+}
+.prenda-marca[data-se-mueve]:active {
+  cursor: grabbing;
+}
 
 /* ═══ 2026-10-15 · Foto completa, logos al lado de la prenda, más ancho ═══
  *

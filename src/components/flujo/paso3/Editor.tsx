@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { META_USO_RECIENTE, usosDePosicionEnLaPrenda } from "@/lib/erp/uso-reciente";
 import {
   ArrowRight,
@@ -743,7 +744,12 @@ export function Editor({
   const libresEnEstaVista =
     subpaso === "tamano" || subpaso === "donde"
       ? mapa
-          .filter((p) => !marcadas.some((m) => m.nombre === p.nombre))
+          /* LOS OCUPADOS NO SE ESCONDEN (Diego, 2026-10-23: «cuando ya subí un
+           * logotipo a espalda se desactivan los puntos verdes»). Antes se
+           * quitaban las filas ya marcadas, y con «Espalda» puesta se iban
+           * los 3 puntos de atrás. Ahora todo punto principal de la vista se
+           * pinta; el ocupado cambia de aspecto (`puestaEnParte`) y su
+           * logotipo se puede arrastrar a otro punto. */
           /* TODOS LOS PUNTOS PRINCIPALES (Diego, 2026-10-23: «no me estás
            * activando todos los puntos verdes»). Dos causas: (1) el punto se
            * pintaba en la coordenada genérica de la fila (la de la polo) y el
@@ -826,8 +832,9 @@ export function Editor({
           if (!grupo) return [];
           const pop = (c: string) => popularidad.usos(c) ?? 0;
           const x = [...grupo.especificas].sort((a, b) => pop(b.clave) - pop(a.clave))[0];
-          /* Con cualquier subposición de puño ya puesta, el punto se va. */
-          if (!x || grupo.especificas.some((y) => renglon?.elecciones[y.clave])) return [];
+          /* Con el puño ya puesto el punto SE QUEDA, ocupado (Diego, 2026-10-23:
+           * «que no se escondan»); el estado lo pinta `puestaEnParte`. */
+          if (!x) return [];
           const p0 = posicionDeClave(x.clave, sku);
           const d = p0 ? dibujarEnSuFamilia(p0, sku) : null;
           if (!d || d.sinLugarEnElModelo || !zonaDeLaPosicion(d)) return [];
@@ -1068,6 +1075,66 @@ export function Editor({
     if (colocadosSolos)
       notificar({ tipo: "restriccion", texto: `${colocadosSolos.split(";")[0]}.` });
   }, [colocadosSolos]);
+  /* MOVER UN LOGOTIPO YA PUESTO (Diego, 2026-10-23: «quisiera poderlo agarrar
+   * y arrastrar hacia la nueva posición»). `moviendo` es el bordado que va con
+   * el dedo; `aterrizaMov` es el vuelo del dedo al punto destino al soltar
+   * (el mismo que el de la tira, `LogotiposParaAsignar`). */
+  const [moviendo, setMoviendo] = useState<{
+    clave: string;
+    src: string;
+    x: number;
+    y: number;
+    sobre: string | null;
+  } | null>(null);
+  const inicioMov = useRef<{ clave: string; x: number; y: number; id: number } | null>(null);
+  const moverRef = useRef(false);
+  const [aterrizaMov, setAterrizaMov] = useState<{
+    src: string;
+    x: number;
+    y: number;
+    hx: number;
+    hy: number;
+    n: number;
+  } | null>(null);
+  const aterrizaMovRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = aterrizaMovRef.current;
+    if (!aterrizaMov || !el) return;
+    const quieto = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (quieto || typeof el.animate !== "function") {
+      setAterrizaMov(null);
+      return;
+    }
+    const dx = aterrizaMov.hx - aterrizaMov.x;
+    const dy = aterrizaMov.hy - aterrizaMov.y;
+    const a = el.animate(
+      [
+        { transform: "translate(-50%, -60%) scale(1.1)", opacity: 1 },
+        {
+          transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.55)`,
+          opacity: 1,
+          offset: 0.7,
+        },
+        {
+          transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.2)`,
+          opacity: 0,
+        },
+      ],
+      { duration: 380, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" },
+    );
+    a.onfinish = () => setAterrizaMov(null);
+    return () => a.cancel();
+  }, [aterrizaMov]);
+  /* El punto bajo el dedo se ilumina (`data-soltar-sobre`, mismo estilo que la tira). */
+  useEffect(() => {
+    document
+      .querySelectorAll("[data-punto-parte][data-soltar-sobre]")
+      .forEach((n) => n.removeAttribute("data-soltar-sobre"));
+    if (!moviendo?.sobre) return;
+    document
+      .querySelectorAll(`[data-punto-parte="${CSS.escape(moviendo.sobre)}"]`)
+      .forEach((n) => n.setAttribute("data-soltar-sobre", "si"));
+  }, [moviendo?.sobre]);
 
   if (!renglon) return null;
 
@@ -1594,6 +1661,64 @@ export function Editor({
     setEnfocada(hacia);
     setAlTamano((m) => ({ ...m, [hacia]: true }));
     setVistaAMano(null);
+  };
+  /** Las claves del ERP que cubre un punto verde (`parte`) y la clave exacta a
+   *  la que se muda un logotipo soltado ahí. Misma regla que `ponerEnParte`:
+   *  «Fila#clave» es esa clave (puño: cualquiera de su grupo cuenta como
+   *  ocupado); la fila sola es su clave sin las del puño. */
+  const puntoDeParte = (parte: string) => {
+    const [nombre, exacta] = parte.split("#") as [string, string | undefined];
+    const p0 = mapa.find((x) => x.nombre === nombre);
+    if (!p0) return null;
+    const p1 = deLaFila(p0);
+    const delPuno = new Set(
+      p1.grupos?.find((g) => /^Pu.o/i.test(g.nombre))?.especificas.map((x) => x.clave) ?? [],
+    );
+    if (exacta) return { claves: delPuno.has(exacta) ? [...delPuno] : [exacta], destino: exacta };
+    return { claves: p1.claves.filter((c) => !delPuno.has(c)), destino: p1.clave };
+  };
+  /** La clave con logotipo en ese punto, o null si está libre. */
+  const puestaEnParte = (parte: string) =>
+    puntoDeParte(parte)?.claves.find((c) => conContenido(renglon.elecciones[c])) ?? null;
+  /** MOVER SOBRE LA PRENDA (2026-10-23). Libre: se muda con todo (`moverA`).
+   *  Ocupado: los dos INTERCAMBIAN lugar, cada uno con sus decisiones —lo más
+   *  simple: nada se pierde y no hay pregunta—. */
+  const moverAlPunto = (desde: string, parte: string) => {
+    const q = puntoDeParte(parte);
+    if (!q || q.claves.includes(desde)) return;
+    const otra = puestaEnParte(parte);
+    if (!otra) return moverA(desde, q.destino);
+    const eA = renglon.elecciones[desde];
+    const eB = renglon.elecciones[otra];
+    if (!eA || !eB) return;
+    quitarPosicion(partida.id, renglon.sku, desde);
+    quitarPosicion(partida.id, renglon.sku, otra);
+    setEleccion(partida.id, renglon.sku, otra, { ...eA, sinPosicion: undefined });
+    setEleccion(partida.id, renglon.sku, desde, { ...eB, sinPosicion: undefined });
+    const tmp = `${desde}~intercambio`;
+    moverDecisiones(partida.id, desde, tmp);
+    moverDecisiones(partida.id, otra, desde);
+    moverDecisiones(partida.id, tmp, otra);
+    setMapas((m) => ({ ...m, [otra]: m[desde] ?? null, [desde]: m[otra] ?? null }));
+    setFondos((f) => ({ ...f, [otra]: f[desde] ?? null, [desde]: f[otra] ?? null }));
+    setEnfocada(otra);
+    setVistaAMano(null);
+  };
+  /** El punto verde (libre u ocupado) más cercano al dedo, a ≤ 36 px. Por
+   *  geometría y no por `elementFromPoint`: el ocupado queda debajo de su
+   *  propio logotipo. */
+  const puntoBajo = (x: number, y: number, sinClave: string) => {
+    let mejor: { parte: string; d: number; cx: number; cy: number } | null = null;
+    document.querySelectorAll<HTMLElement>("[data-punto-parte]").forEach((n) => {
+      const parte = n.dataset["puntoParte"]!;
+      if (puntoDeParte(parte)?.claves.includes(sinClave)) return;
+      const r = n.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const d = Math.hypot(cx - x, cy - y);
+      if (d <= 36 && (!mejor || d < mejor.d)) mejor = { parte, d, cx, cy };
+    });
+    return mejor as { parte: string; d: number; cx: number; cy: number } | null;
   };
   /* «SUBIR NUEVO BORDADO» DESDE EL ESTUDIO (Diego, 2026-10-21). El mismo camino
    * que «Agregar otro logotipo» (cajón libre del ERP, `sinPosicion`), pero con
@@ -2971,7 +3096,78 @@ export function Editor({
                     <Fragment key={p.clave}>
                       <button
                         type="button"
-                        onClick={() => enfocar(p.clave)}
+                        onClick={() => {
+                          /* El clic que cierra un arrastre no es un toque. */
+                          if (moverRef.current) {
+                            moverRef.current = false;
+                            return;
+                          }
+                          enfocar(p.clave);
+                        }}
+                        /* AGARRAR Y ARRASTRAR a otro punto de la vista (2026-10-23). */
+                        data-se-mueve={!vacio ? "si" : undefined}
+                        /* Sin el arrastre nativo de la <img>: cancelaría el del dedo. */
+                        onDragStart={(ev) => ev.preventDefault()}
+                        onPointerDown={
+                          vacio
+                            ? undefined
+                            : (ev) => {
+                                if (ev.button !== 0) return;
+                                inicioMov.current = {
+                                  clave: p.clave,
+                                  x: ev.clientX,
+                                  y: ev.clientY,
+                                  id: ev.pointerId,
+                                };
+                                moverRef.current = false;
+                              }
+                        }
+                        onPointerMove={
+                          vacio
+                            ? undefined
+                            : (ev) => {
+                                const i = inicioMov.current;
+                                if (!i || i.id !== ev.pointerId) return;
+                                if (!moverRef.current) {
+                                  if (Math.hypot(ev.clientX - i.x, ev.clientY - i.y) < 8) return;
+                                  moverRef.current = true;
+                                  ev.currentTarget.setPointerCapture(ev.pointerId);
+                                }
+                                setMoviendo({
+                                  clave: i.clave,
+                                  src: src ?? "",
+                                  x: ev.clientX,
+                                  y: ev.clientY,
+                                  sobre: puntoBajo(ev.clientX, ev.clientY, i.clave)?.parte ?? null,
+                                });
+                              }
+                        }
+                        onPointerUp={
+                          vacio
+                            ? undefined
+                            : (ev) => {
+                                const i = inicioMov.current;
+                                inicioMov.current = null;
+                                if (!i || !moverRef.current) return;
+                                setMoviendo(null);
+                                const b = puntoBajo(ev.clientX, ev.clientY, i.clave);
+                                if (!b) return;
+                                setAterrizaMov({
+                                  src: src ?? "",
+                                  x: ev.clientX,
+                                  y: ev.clientY,
+                                  hx: b.cx,
+                                  hy: b.cy,
+                                  n: Date.now(),
+                                });
+                                moverAlPunto(i.clave, b.parte);
+                              }
+                        }
+                        onPointerCancel={() => {
+                          inicioMov.current = null;
+                          moverRef.current = false;
+                          setMoviendo(null);
+                        }}
                         /* CLIC DERECHO (o mantener presionado en la tablet): el mini menú de
                          * este bordado (Diego, 2026-10-20). */
                         onContextMenu={
@@ -3099,8 +3295,29 @@ export function Editor({
                   })),
                 ].map((p) => {
                   const enc = p.enc;
+                  /* OCUPADO: el punto se queda (anillo, sin latir) y no tapa el
+                   * logotipo, que es el que se agarra para moverlo. */
+                  const puesta = puestaEnParte(p.parte);
+                  if (puesta)
+                    return (
+                      <span
+                        key={`ocupada-${p.parte}`}
+                        data-testid="posicion-ocupada-en-la-prenda"
+                        data-posicion={p.nombre}
+                        data-punto-parte={p.parte}
+                        data-clave={p.clave}
+                        data-puesta={puesta}
+                        title={`${p.nombre} · ocupada`}
+                        className="prenda-libre prenda-libre--ocupada"
+                        style={{ left: `${enc.xPct}%`, top: `${enc.yPct}%` }}
+                        aria-hidden
+                      >
+                        <span className="prenda-libre__punto" />
+                      </span>
+                    );
                   return (
                     <button
+                      data-punto-parte={p.parte}
                       key={`libre-${p.parte}`}
                       type="button"
                       onClick={() => {
@@ -3154,6 +3371,45 @@ export function Editor({
                 })}
               </div>
             </div>
+            {/* El logotipo que se mueve va con el dedo, en el <body> (un
+             * `position: fixed` dentro de la lente transformada se desplaza). */}
+            {moviendo &&
+              createPortal(
+                <span
+                  className="logo-mini__fantasma"
+                  data-testid="logotipo-moviendose"
+                  data-sobre={moviendo.sobre ? "si" : undefined}
+                  style={{ left: moviendo.x, top: moviendo.y }}
+                  aria-hidden
+                >
+                  <span className="grid place-items-center overflow-hidden p-1">
+                    {moviendo.src ? <img src={moviendo.src} alt="" className="max-h-full" /> : null}
+                  </span>
+                  {moviendo.sobre && (
+                    <span className="logo-mini__fantasma-destino">
+                      Mover a {moviendo.sobre.split("#")[0]}
+                    </span>
+                  )}
+                </span>,
+                document.body,
+              )}
+            {aterrizaMov &&
+              createPortal(
+                <span
+                  key={aterrizaMov.n}
+                  ref={aterrizaMovRef}
+                  className="logo-mini__fantasma logo-mini__aterriza"
+                  style={{ left: aterrizaMov.x, top: aterrizaMov.y }}
+                  aria-hidden
+                >
+                  <span className="grid place-items-center overflow-hidden p-1">
+                    {aterrizaMov.src ? (
+                      <img src={aterrizaMov.src} alt="" className="max-h-full" />
+                    ) : null}
+                  </span>
+                </span>,
+                document.body,
+              )}
             {puntosDeEspalda && puntosDeEspalda.pendientes.length > 0 && (
               <p
                 data-testid="espalda-punto-pendiente"

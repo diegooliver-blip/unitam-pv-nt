@@ -1594,3 +1594,10 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
 
 - El resumen de arriba que va tejiendo el pedido (cliente · prendas · bordado · total) se ve, en el cierre, con el formato de las cifras de la ficha de cada prenda: tabla con líneas, rótulos en versalitas tenues, cifra navy y el total en su celda navy (`hoja-del-pedido.css`, bajo `.armazon[data-clima="cierre"]`). Mismos datos y la misma navegación.
 - Salen del cierre la pastilla «Pedido PB · folio al levantar EV… PROVISIONAL» y las pestañas «Pedido · Firma · Cobro y levantar». Se avanza con «Sí, así va»/«Continuar» y se regresa con «Atrás» o la flecha; firmar y levantar siguen siendo sub-pasos propios. El folio provisional sigue sellando la evidencia.
+- **2026-10-23 · Los puntos verdes no se esconden y el logotipo puesto se arrastra.** En cada vista
+  (frente, espalda, laterales) se ven SIEMPRE todos los puntos principales que esa prenda tiene en
+  esa vista (mangas, puños, espaldas, pechos), ocupados o no: libre = verde latiendo; ocupado = anillo
+  verde quieto bajo su logotipo. Un logotipo ya puesto se agarra sobre la prenda y se arrastra a otro
+  punto de la misma vista: se muda con todas sus decisiones (tamaño, hilos, fondo) a la posición
+  exacta del ERP de ese punto, con la misma animación que el arrastre desde la tira. Si el destino ya
+  tiene logotipo, los dos intercambian lugar. Manga = hombro y puño = muñeca se conservan.
