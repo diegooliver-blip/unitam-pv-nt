@@ -39,6 +39,7 @@ export function LogotiposParaAsignar({
   onTomar,
   onSoltar,
   onSoltarEn,
+  anchoAlSoltar,
 }: {
   logotipos: readonly LogotipoParaAsignar[];
   /** La huella del logotipo tomado (o el que va tomado de entrada). */
@@ -47,12 +48,16 @@ export function LogotiposParaAsignar({
   onSoltar: () => void;
   /** Se soltó un logotipo arrastrado sobre una parte. */
   onSoltarEn: (huella: string, parte: string) => void;
+  /** Ancho en px con que caería en esa parte (o en la suya, sin parte): el
+   *  fantasma va a esa escala (Diego, 2026-10-23). */
+  anchoAlSoltar?: (huella: string, parte: string | null) => number | null;
 }) {
   const [arrastre, setArrastre] = useState<{
     huella: string;
     x: number;
     y: number;
     sobre: string | null;
+    ancho: number | null;
   } | null>(null);
   const inicio = useRef<{ huella: string; x: number; y: number; id: number } | null>(null);
   const arrastrando = useRef(false);
@@ -187,11 +192,13 @@ export function LogotiposParaAsignar({
                   /* Arrastrar toma el logotipo; nunca lo suelta (tocar sí). */
                   if (tomado !== i.huella) onTomar(i.huella);
                 }
+                const sobre = parteBajo(ev.clientX, ev.clientY);
                 setArrastre({
                   huella: i.huella,
                   x: ev.clientX,
                   y: ev.clientY,
-                  sobre: parteBajo(ev.clientX, ev.clientY),
+                  sobre,
+                  ancho: anchoAlSoltar?.(i.huella, sobre) ?? null,
                 });
               }}
               onPointerUp={(ev) => {
@@ -247,7 +254,12 @@ export function LogotiposParaAsignar({
             className="logo-mini__fantasma"
             data-testid="logotipo-arrastrado"
             data-sobre={arrastre.sobre ? "si" : undefined}
-            style={{ left: arrastre.x, top: arrastre.y }}
+            data-a-escala={arrastre.ancho ? "si" : undefined}
+            style={{
+              left: arrastre.x,
+              top: arrastre.y,
+              ["--fantasma" as string]: arrastre.ancho ? `${arrastre.ancho}px` : undefined,
+            }}
             aria-hidden
           >
             {logotipos.find((g) => g.huella === arrastre.huella)?.miniatura}

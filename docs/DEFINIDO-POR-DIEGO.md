@@ -1618,3 +1618,12 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   misma ficha; la X, Escape y el atrás del navegador cierran también y, si hubo cambios, preguntan
   («Descartar» deja la prenda como estaba). Totales del servidor y firma caída como en todo cambio de
   bordado. «Generar» sigue siendo un toque explícito. El «Editar» general del resumen no cambia.
+- **2026-10-23 · El estudio de bordado a 1920×1080.** (1) El logotipo que sigue al dedo (desde la
+  tira o moviendo uno puesto) se ve a la escala con la que caerá en la prenda —cm → px de la foto en
+  ese momento—, sin marco ni deformarse (`--fantasma`, `anchoEnPantallaPx` en `Editor.tsx`). La foto
+  de la prenda llena el alto del escenario (orillas de 20 → 8 px). (2) Sobre la foto ya no va ninguna
+  etiqueta: ni «talla · posición» ni «posición · tamaño · medida»; esa información vive en el panel
+  derecho. Se quedan pantalla completa y «Ver prenda completa». (3) «Tamaño y ajustes» cabe entero
+  sin tapar «Generar»: espacios compactos y avisos en una línea (el texto completo al tocarlo); si aun
+  así no cabe, la hoja del panel se desplaza por dentro. Esto sustituye, sólo como último recurso,
+  «menú sin scroll interno» del 18-oct. e2e `v64-estudio-a-escala.spec.ts`.
