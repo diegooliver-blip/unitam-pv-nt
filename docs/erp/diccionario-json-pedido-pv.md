@@ -121,6 +121,7 @@ Cada logo recibe la clave `serie L + consecutivo`, en el orden del arreglo.
 | `tipoLogo` | La técnica (bordado, impreso…). | **SÍ** | VARCHAR(50) | pvcatlogotipos.tipo_Logo varchar(50) | 50 |
 | `itemNmbr` | El artículo de la solicitud. | opc. | VARCHAR(17) | pvcatlogotipos.ITEMNMBR varchar(17) | 17 |
 | `tieneImagen` | Vale `1` si se sube la imagen, y entonces pone FechaImagen. | opc. | INT | pvcatlogotipos.FechaImagen datetime | |
+| `contorno[]` | El recorte del logotipo: hasta 8 segmentos cerrados `{LinIniX, LinIniY, LinFinX, LinFinY, Aro}` en píxeles del lienzo de 500 del NT (centro 250,250; px/cm según el aro). Son los puntos que el cliente vio en pantalla. Con menos de 3 el SP no lo guarda. Desde v4.4. | opc. | ≤8 × SMALLINT×4 + NUMERIC(8,2) | pvuPuntContornoImgLogo (spu_pvuPuntContornoImgLogo_Ins) | |
 | `observacion` | Las observaciones del estudio de bordado, más las notas para el taller. | opc. | NVARCHAR(MAX) | pvlogoobserv.observaciones text, guardada como `--#-- … CAPTURADO: PVIA` | sin límite |
 | `autorizacion` | Arreglo con `{celular, correo}` del cliente que autoriza. | opc. (si falta, no hay renglón de autorización) | | pvlogoautorizacion | |
 | · `celular` | El celular, en número. | opc. | NUMERIC | pvlogoautorizacion.Celular numeric(18,0) | 18 dígitos |

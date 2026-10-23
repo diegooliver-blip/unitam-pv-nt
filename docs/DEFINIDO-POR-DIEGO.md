@@ -1191,6 +1191,8 @@ paso. Ningún dato que viaja al NT se pierde.
   `npm run datos:logotipos-por-sucursal`); tocar una sucursal enseña sus digitalizaciones.
 - **Recodificación de otra sucursal: sólo color, no medidas** (`Usp_VerificaModRecos`): se avisa en
   el aviso de recodificación y en 4.3; NO bloquea la medida libre.
+  *(Sustituida el 2026-10-23: tamaño, medida libre e hilos quedan BLOQUEADOS para logos de otra
+  sucursal; ver «Recodificación de otra sucursal: sin tamaño ni hilos» abajo.)*
 
 ## 2026-10-18 (segunda vuelta) · Atrás desde la firma y la partida que se ve
 
@@ -1464,6 +1466,7 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   Pecho izquierdo, Manga derecha, Manga izquierda, Cuello derecho, Cuello izquierdo) con su botón de
   encendido; debajo, SU botón «Más posiciones» con las más usadas de ESA principal —**6 en Espalda,
   3 en las demás**— y ahí mismo «Más sub posiciones», que despliega TODAS las de esa principal.
+  *(Cantidades sustituidas el 2026-10-23: 2 por posición y luego «Más subposiciones».)*
 - **2026-10-21 · «Subir nuevo bordado» en el estudio:** subir desde ahí un logotipo nuevo y ponerlo
   en la prenda para verlo, sin reemplazar a los que ya están.
 - **2026-10-21 · Menos de 3 segundos** desde que se sube la imagen hasta entregarla tratada; las
@@ -1482,3 +1485,36 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   sucursal (`Spu_SolLogGeneraRecodificacion`, clave nueva e imagen copiada) y posiciones del logotipo.
   Fecha de entrega = hoy + días hábiles del plazo. Verificado: PB 10583, 133 de 133 campos iguales
   (`docs/erp/AUDITORIA-PEDIDO-NT-2026-10-21.md`).
+
+## 2026-10-23 · Junta con Sistemas: contorno de 8 puntos, partidas, estudio de bordado
+
+- **2026-10-23 · Contorno del logotipo en ≤8 puntos, idéntico en pantalla y en el NT.** El recorte
+  que ve el cliente es el mismo polígono de máximo 8 puntos (`spu_LimitePuntosManualMed_Sel`) que
+  llega a `pvuPuntContornoImgLogo`, en el lienzo de 500 del NT (centro 250,250, px/cm por aro), por
+  `Usp_InsPedidoPv` v4.4 → `spu_pvuPuntContornoImgLogo_Ins`. Las recodificaciones llevan los puntos
+  del original. Tabla de coordenadas visible bajo el resultado. `conocimiento/logotipo/12-contorno-del-nt.md`.
+- **2026-10-23 · Digitalización = UNA partida** DIGITALIZACIO en pvpedmod (cantidad = logos), como
+  el NT; pvpeddigit sigue listando cada logo.
+- **2026-10-23 · Partidas = modelo + precio unitario** (se confirma lo vigente; otro precio = otra
+  partida); cada bordado/texto lleva el num_part de su partida.
+- **2026-10-23 · `_explicacion` en cada nodo del JSON** y diccionario del JSON
+  (`docs/erp/diccionario-json-pedido-pv.md`): qué es cada dato, obligatorio u opcional, máximo de
+  caracteres, columna del NT. El armado avisa y bloquea si un dato no cabe (agente 15, refLogo 10,
+  cveIva/cveEntrega 2).
+- **2026-10-23 · Observaciones como el NT:** leyenda primero, notas después tras línea en blanco.
+- **2026-10-23 · Solicitud de logotipo antes de finalizar:** con logo nuevo, «Levantar el pedido»
+  queda bloqueado hasta cerrar la solicitud (resumen + botón); si el logo cambia, se reabre.
+- **2026-10-23 · Alarma al salir del estudio de bordado** («¿Seguro que quiere salir…?», con el paso
+  y que se pierde la personalización); el atrás regresa un subpaso, nunca un proceso de más.
+- **2026-10-23 · La lupa se queda sobre el logo**; las opciones del logo se abren sólo al tocar.
+- **2026-10-23 · Recodificación por cambio:** cambiar escala o hilos de un logo existente es una
+  NUEVA recodificación (y se cobra como tal).
+- **2026-10-23 · Recodificación de otra sucursal: sin tamaño ni hilos.** Las opciones se ven pero
+  deshabilitadas en gris con el motivo (si cambiaran, sería digitalización nueva).
+- **2026-10-23 · Puntos verdes activos por defecto:** todos los del frente; en espalda las 3
+  principales, animados. Se puede arrastrar el logo desde la bandeja a cada punto.
+- **2026-10-23 · «Más posiciones»:** por posición, sus 2 subposiciones más usadas y un tercer renglón
+  «Más subposiciones» con todas las de esa posición en ESA prenda, por popularidad real de la prenda
+  (pvPedKitLog, 6 meses). Sustituye «6 en Espalda, 3 en las demás» del 2026-10-21.
+- **2026-10-23 · Leyenda roja de medida máxima** por posición según modelo y talla
+  (pvuPosicionPrendaDetalle); sin dato, «pendiente».

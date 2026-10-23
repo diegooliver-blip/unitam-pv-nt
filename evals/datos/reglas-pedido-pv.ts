@@ -576,7 +576,8 @@ console.log(
    * (la leyenda), luego una línea en blanco y las notas; renglones CRLF. */
   comprobar(
     "pedidoObserv.observaciones: lo capturado, línea en blanco (CRLF) y la nota del estudio, como el NT",
-    ob.observaciones === `${OBS}\r\n\r\nTaller CACSMLPK1679C 0803O2 (LY24569A): Centrado con el del otro lado`,
+    ob.observaciones ===
+      `${OBS}\r\n\r\nTaller CACSMLPK1679C 0803O2 (LY24569A): Centrado con el del otro lado`,
     JSON.stringify(ob.observaciones),
   );
   const leyenda = OBSERVACIONES_DEFAULT.replace(/\n/g, "\r\n");
@@ -606,10 +607,7 @@ console.log(
       cortes.every((c) => bloqueaElEnvio(c)),
     JSON.stringify(cortes),
   );
-  comprobar(
-    "el pedido de 5.x no rebasa ningún ancho del SP",
-    cortesDelSp(r.json).length === 0,
-  );
+  comprobar("el pedido de 5.x no rebasa ningún ancho del SP", cortesDelSp(r.json).length === 0);
   comprobar(
     "en tienda: idPaqueteria 3, recogerEnSucursal 'S', sin domicilio",
     ob.idPaqueteria === 3 &&

@@ -69,6 +69,20 @@ const LogotipoZ = z.object({
     .optional(),
   /* SP v4 §5 (docs/erp/pedido-pv-contrato-v4.md). */
   observacion: z.string().nullable().optional(),
+  /* SP v4.4: filas de pvuPuntContornoImgLogo (≤ 8, lienzo de 500; contorno-nt.ts).
+   * Sin declararla, z.object la quitaba y el contorno nunca llegaba al SP. */
+  contorno: z
+    .array(
+      z.object({
+        LinIniX: z.number().int(),
+        LinIniY: z.number().int(),
+        LinFinX: z.number().int(),
+        LinFinY: z.number().int(),
+        Aro: num,
+      }),
+    )
+    .max(8)
+    .optional(),
 });
 
 const PartidaZ = z

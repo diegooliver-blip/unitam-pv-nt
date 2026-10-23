@@ -1878,7 +1878,7 @@ export function Editor({
                               <span
                                 data-testid="medida-maxima-de-la-posicion"
                                 data-hueco={leyendaMax.hueco ? "si" : undefined}
-                                className="block text-[11px] leading-snug font-semibold text-destructive"
+                                className="block whitespace-normal text-[11px] leading-snug font-semibold text-destructive"
                               >
                                 {leyendaMax.texto}
                               </span>

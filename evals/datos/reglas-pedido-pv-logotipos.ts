@@ -40,7 +40,14 @@ const oro: EntradaDelAlta = {
   altoCm: 5.6,
   aro: 1,
   vertices: [],
-  segmentos: [],
+  /* Contorno de 4 lados en el lienzo de 500 del NT (contorno-nt.ts), como el de
+   * ZS999 de pvuPuntContornoImgLogo: sin él el alta queda con pendiente. */
+  segmentos: [
+    { ini: { x: 155, y: 284 }, fin: { x: 154, y: 211 } },
+    { ini: { x: 154, y: 211 }, fin: { x: 323, y: 210 } },
+    { ini: { x: 323, y: 210 }, fin: { x: 324, y: 282 } },
+    { ini: { x: 324, y: 282 }, fin: { x: 155, y: 284 } },
+  ],
   /* IRIS → cve_color de pvcatcolor: 1036→31, 1288→30, 1160→01 (orden de PB368). */
   hilos: [
     { clave: "1036", nombre: "", rgb: [0, 0, 0] },
@@ -114,7 +121,7 @@ comprobar(
 comprobar(
   "forma exacta de llaves del SP",
   Object.keys(l).join(",") ===
-    "ref_logo,descripcion,ancho,alto,tamano,cve_tamano,codigo_digit,cve_tipotela,num_hilos,tipo_logo,ITEMNMBR,pvlogoautorizacion,pvcatlogohil,tieneImagen",
+    "ref_logo,descripcion,ancho,alto,tamano,cve_tamano,codigo_digit,cve_tipotela,num_hilos,tipo_logo,ITEMNMBR,pvlogoautorizacion,pvcatlogohil,tieneImagen,contorno",
 );
 
 /* 2. Dry action → codigo_digit null, sin bloqueo */

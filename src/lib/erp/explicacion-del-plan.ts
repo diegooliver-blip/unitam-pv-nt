@@ -134,6 +134,8 @@ const SECCIONES: Record<string, Seccion> = {
         "Nota del logotipo → pvlogoobserv. El SP la guarda como «--#-- <observacion> CAPTURADO: PVIA ».",
       tieneImagen:
         "1 = el JPG del logotipo viaja con el envío y el SP marca su FechaImagen. 0 = no viaja imagen.",
+      contorno:
+        "El recorte del logotipo → pvuPuntContornoImgLogo (spu_pvuPuntContornoImgLogo_Ins): máximo 8 segmentos cerrados {LinIniX, LinIniY, LinFinX, LinFinY, Aro} en píxeles del lienzo de 500 del NT (centro 250,250; px/cm según el aro). Son los mismos puntos que el cliente vio en pantalla. Con menos de 3 el SP no lo guarda y el NT lo pide a mano.",
     },
   },
   pedidoEnc: {
@@ -375,6 +377,7 @@ const FORMATO_DEL_SP: Record<string, Record<string, string>> = {
     tipoLogo: `${OB} · VARCHAR(50)`,
     itemNmbr: `${OP} · VARCHAR(17)`,
     tieneImagen: `${OP} · INT (0/1)`,
+    contorno: `${OP} · [≤ 8 × { LinIniX, LinIniY, LinFinX, LinFinY SMALLINT, Aro NUMERIC(8,2) }] → pvuPuntContornoImgLogo`,
     observacion: `${OP} · NVARCHAR(MAX) → pvlogoobserv`,
     autorizacion: `${OB} · { celular NUMERIC, correo VARCHAR(100) }: sin ella no hay pvlogoautorizacion`,
     hilos: `${OB} · [{ cveColor VARCHAR(2), num VARCHAR(2) }] → pvcatlogohil`,

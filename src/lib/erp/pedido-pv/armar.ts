@@ -462,9 +462,19 @@ export function cortesDelSp(json: {
   };
   largo("general.agente", json.general.agente, 15, "el SP fallaría al escribir el pedido");
   for (const l of json.logotipos)
-    largo("logotipos.ref_logo", l.ref_logo, 10, "el SP lo cortaría y podría ligarlo a otro logotipo");
+    largo(
+      "logotipos.ref_logo",
+      l.ref_logo,
+      10,
+      "el SP lo cortaría y podría ligarlo a otro logotipo",
+    );
   largo("pedidoEnc.cve_iva", json.pedidoEnc.cve_iva, 2, "el SP fallaría al escribir el pedido");
-  largo("pedidoEnc.cve_entrega", json.pedidoEnc.cve_entrega, 2, "el SP fallaría al escribir el pedido");
+  largo(
+    "pedidoEnc.cve_entrega",
+    json.pedidoEnc.cve_entrega,
+    2,
+    "el SP fallaría al escribir el pedido",
+  );
   return p;
 }
 
