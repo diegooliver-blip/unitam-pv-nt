@@ -354,7 +354,13 @@ export async function abrirTalla(page: Page, indice: number | string = 0) {
 export async function asignarPosicion(page: Page, parte?: string): Promise<void> {
   const listo = page.getByTestId("continuar-posiciones");
   await expect(listo).toBeVisible();
-  if (await listo.isDisabled()) {
+  /* Desde el 2026-10-23 la pestaña ya no se apaga (el sistema coloca solo lo
+   * que espera); con `parte`, la prueba la pone ella misma. */
+  const sinPoner = parte
+    ? (await page.getByTestId(`parte-${parte.replace(/\s+/g, "-")}`).getAttribute("data-puesta")) !==
+      "si"
+    : false;
+  if (sinPoner || (await listo.isDisabled())) {
     const logos = page.getByTestId("logotipo-para-asignar");
     if ((await logos.count()) > 1) await logos.first().click();
     if (parte) await page.getByTestId(`parte-${parte.replace(/\s+/g, "-")}`).click();

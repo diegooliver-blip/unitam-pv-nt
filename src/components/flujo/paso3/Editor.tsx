@@ -183,6 +183,8 @@ const MOTIVO_OCUPADA = "Ya hay un bordado en esta posición de la prenda: el ERP
  *  logotipo; luego dónde va, el tamaño y revisar. «Revisar» es la vista bordada (`Modelado`), que se
  *  abre con el toque de GENERAR en `Paso3Bordado`. */
 export type SubpasoDelEstudio = "logotipo" | "donde" | "tamano";
+/** Evento con el que «Generar» pide colocar los logotipos que esperan posición. */
+export const COLOCAR_LOS_QUE_ESPERAN = "unitam:colocar-los-que-esperan";
 /* EL ESTUDIO DE BORDADO (Diego, 2026-10-20): «Dónde va» y «Tamaño» son UN
  * solo sub-paso, «Estudio de bordado», con la prenda en grande y un menú de
  * dos pestañas (Posición · Tamaño y ajustes). Por dentro siguen siendo las
@@ -878,6 +880,7 @@ export function Editor({
   const enEstudio = subpaso !== "logotipo" || ventanaLogo !== null;
   /** Pestaña «Tamaño y ajustes»: lo que hacía «Siguiente: tamaño» (4.2 → 4.3). */
   const alAjustes = () => {
+    colocarLosQueEsperan();
     const prim = marcadas.find((x) => x.clave === enfocada) ?? marcadas[0];
     if (prim) {
       setEnfocada(prim.clave);
@@ -892,7 +895,11 @@ export function Editor({
     setAMano(null);
     setSeccion("donde");
   };
-  const puedeAjustar = marcadas.length > 0 && provisional === null;
+  /* LA RESTRICCIÓN LA AJUSTA EL SISTEMA, NO DETIENE (Diego, 2026-10-23): antes
+   * la pestaña se apagaba mientras un logotipo esperaba posición, sólo con un
+   * `title`. Ahora siempre abre: el que espera se coloca solo en la primera
+   * parte libre (en el orden de importancia) y se dice en una línea. */
+  const puedeAjustar = marcadas.length > 0;
   /* SIN SALTO AUTOMÁTICO A «TAMAÑO Y AJUSTES»: el logotipo tomado se queda
    * tomado para ponerlo en varias posiciones (Diego, 2026-10-19, bloqueado).
    * La pestaña se enciende sola en cuanto hay una posición puesta. */
@@ -922,6 +929,15 @@ export function Editor({
     detalle?: string | undefined;
     accion: () => void;
   } | null>(null);
+  /* «Generar» (Paso3Bordado) pide colocar lo que espera posición por este
+   * evento; la función vive abajo (`colocarLosQueEsperan`). */
+  const colocarRef = useRef<() => void>(() => {});
+  const [colocadosSolos, setColocadosSolos] = useState<string | null>(null);
+  useEffect(() => {
+    const oir = () => colocarRef.current();
+    window.addEventListener(COLOCAR_LOS_QUE_ESPERAN, oir);
+    return () => window.removeEventListener(COLOCAR_LOS_QUE_ESPERAN, oir);
+  }, []);
 
   if (!renglon) return null;
 
@@ -1325,6 +1341,49 @@ export function Editor({
     setLogoSel(null);
     abrirLogotipoEn(libre);
   };
+  /** Coloca SOLO cada logotipo que sigue «sin posición» en la primera parte
+   *  libre que se puede pedir (orden de importancia de las filas). Lo usan la
+   *  pestaña «Tamaño y ajustes» y «Generar» (por el evento de abajo). */
+  function colocarLosQueEsperan() {
+    if (!renglon || estacionadas.size === 0) return;
+    const usadas = new Set(
+      Object.keys(renglon.elecciones).filter(
+        (c) => !estacionadas.has(c) && conContenido(renglon.elecciones[c]),
+      ),
+    );
+    const filas = [...mapa].sort((a, b) => lugarDeLaFila(a.nombre) - lugarDeLaFila(b.nombre));
+    const puestas: string[] = [];
+    for (const origen of estacionadas) {
+      const e = renglon.elecciones[origen];
+      if (!e) continue;
+      /* La clave que esa fila le ofrece a este modo (TEXTO sólo a textos). */
+      const claveDe = (p0: PosicionDelMapa): string | null => {
+        const p = deLaFila(p0);
+        if (encendidaElegida(p) || bloqueoDeParte(p)) return null;
+        const ofrecidas =
+          p.especificas.length > 0
+            ? delTipoDeBordado(p.especificas, e.modo).map((x) => x.clave)
+            : [p.clave];
+        return ofrecidas.find((c) => c && !usadas.has(c) && c !== origen) ?? null;
+      };
+      const fila = filas.find((p0) => claveDe(p0) !== null);
+      /* Sin parte libre se queda en su cajón, que ya es una posición del ERP. */
+      const destino = (fila && claveDe(fila)) || origen;
+      usadas.add(destino);
+      setEleccion(partida.id, renglon.sku, destino, { ...e, sinPosicion: undefined });
+      if (destino !== origen) {
+        quitarPosicion(partida.id, renglon.sku, origen);
+        moverDecisiones(partida.id, origen, destino);
+        setMapas((m) => ({ ...m, [destino]: m[origen] ?? null }));
+        setFondos((f) => ({ ...f, [destino]: f[origen] ?? null }));
+      }
+      setAlTamano((m) => ({ ...m, [destino]: true }));
+      puestas.push(`${nombreDelLogotipo(e)} en ${fila?.nombre ?? "su posición del ERP"}`);
+    }
+    if (puestas.length > 0)
+      setColocadosSolos(`Coloqué ${puestas.join(" y ")}; si va en otro lado, cámbialo en «Posición».`);
+  }
+  colocarRef.current = colocarLosQueEsperan;
   const yaGenerado = Object.values(renglon.elecciones).some((e) => e?.generado);
   /** Las filas de «¿Dónde va?» para el selector: libres primero. */
   const filasDelSelector = mapa
@@ -1677,13 +1736,7 @@ export function Editor({
                 onClick={alAjustes}
                 /* El contrato de las pruebas: era «Siguiente: tamaño» (4.2 → 4.3). */
                 data-testid="continuar-posiciones"
-                title={
-                  marcadas.length === 0
-                    ? "Enciende al menos una parte"
-                    : provisional !== null
-                      ? "Toca dónde va el logotipo"
-                      : undefined
-                }
+                title={marcadas.length === 0 ? "Enciende al menos una parte" : undefined}
                 className="estudio-pestana"
               >
                 <Ruler className="size-3.5" aria-hidden />
@@ -1695,6 +1748,15 @@ export function Editor({
                 aria-hidden
               />
             </div>
+          )}
+          {enEstudio && colocadosSolos && (
+            <p
+              role="status"
+              data-testid="colocado-solo"
+              className="mt-1 text-[12px] font-semibold text-muted-foreground"
+            >
+              {colocadosSolos}
+            </p>
           )}
           {/* EL RECUADRO «ESTE BORDADO VA EN LAS N TALLAS» SE FUE (Diego,
            * 2026-10-15). El bordado sigue yendo en todas las tallas de la
