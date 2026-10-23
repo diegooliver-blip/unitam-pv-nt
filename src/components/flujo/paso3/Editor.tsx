@@ -1085,7 +1085,11 @@ export function Editor({
     x: number;
     y: number;
     sobre: string | null;
+    /** Ancho en px con que caería en la prenda (cm → px de la foto). */
+    ancho: number | null;
   } | null>(null);
+  /** La caja 3:4 de coordenadas de la foto: mide los `cqw` del bordado. */
+  const cajaCoordRef = useRef<HTMLDivElement>(null);
   const inicioMov = useRef<{ clave: string; x: number; y: number; id: number } | null>(null);
   const moverRef = useRef(false);
   const [aterrizaMov, setAterrizaMov] = useState<{
@@ -1707,6 +1711,22 @@ export function Editor({
   /** El punto verde (libre u ocupado) más cercano al dedo, a ≤ 36 px. Por
    *  geometría y no por `elementFromPoint`: el ocupado queda debajo de su
    *  propio logotipo. */
+  /** EL FANTASMA A ESCALA (Diego, 2026-10-23: «arrastrando el logotipo se ve
+   *  muy mal escalado»). Ancho en px de pantalla que tendría el bordado `e` en
+   *  la posición `clave`: la misma cuenta que pinta `.prenda-marca` (`--arte`,
+   *  en cqw de la caja de coordenadas), medida con la caja tal como se ve. */
+  const anchoEnPantallaPx = (clave: string | null, e: Eleccion | undefined): number | null => {
+    const caja = cajaCoordRef.current;
+    if (!caja || !e || !clave) return null;
+    const p = posicionDeClave(clave, renglon.sku);
+    if (!p) return null;
+    const pt = enTalla(p);
+    const pct =
+      (e.modo === "texto" ? anchoTextoPct(pt, e.texto, vistaMostrada) : null) ??
+      anchoDelBordadoPct(pt, e, vistaMostrada);
+    const w = (pct / 100) * caja.getBoundingClientRect().width;
+    return Number.isFinite(w) && w > 0 ? w : null;
+  };
   const puntoBajo = (x: number, y: number, sinClave: string) => {
     let mejor: { parte: string; d: number; cx: number; cy: number } | null = null;
     document.querySelectorAll<HTMLElement>("[data-punto-parte]").forEach((n) => {
@@ -3072,7 +3092,7 @@ export function Editor({
                 </div>
               )}
 
-              <div className="prenda-coordenadas">
+              <div ref={cajaCoordRef} className="prenda-coordenadas">
                 {/* Guías de centro y pecho con sub-líneas en cm: debajo de las
                  * marcas, sin toque; ver `GuiasDeLaPrenda.tsx`. */}
                 {foto && <GuiasDeLaPrenda />}
@@ -3133,12 +3153,18 @@ export function Editor({
                                   moverRef.current = true;
                                   ev.currentTarget.setPointerCapture(ev.pointerId);
                                 }
+                                const sobre =
+                                  puntoBajo(ev.clientX, ev.clientY, i.clave)?.parte ?? null;
                                 setMoviendo({
                                   clave: i.clave,
                                   src: src ?? "",
                                   x: ev.clientX,
                                   y: ev.clientY,
-                                  sobre: puntoBajo(ev.clientX, ev.clientY, i.clave)?.parte ?? null,
+                                  sobre,
+                                  ancho: anchoEnPantallaPx(
+                                    sobre ? (puntoDeParte(sobre)?.destino ?? i.clave) : i.clave,
+                                    renglon.elecciones[i.clave],
+                                  ),
                                 });
                               }
                         }
@@ -3379,7 +3405,12 @@ export function Editor({
                   className="logo-mini__fantasma"
                   data-testid="logotipo-moviendose"
                   data-sobre={moviendo.sobre ? "si" : undefined}
-                  style={{ left: moviendo.x, top: moviendo.y }}
+                  data-a-escala={moviendo.ancho ? "si" : undefined}
+                  style={{
+                    left: moviendo.x,
+                    top: moviendo.y,
+                    ["--fantasma" as string]: moviendo.ancho ? `${moviendo.ancho}px` : undefined,
+                  }}
                   aria-hidden
                 >
                   <span className="grid place-items-center overflow-hidden p-1">
@@ -3420,41 +3451,9 @@ export function Editor({
               </p>
             )}
 
-            {/* LA ETIQUETA DICE LO QUE SE VE EN ESTA VISTA. Decía siempre la
-             * posición enfocada, así que en la espalda seguía diciendo «pecho
-             * izquierdo». Ahora nombra los bordados de la vista, y debajo va el
-             * tamaño y la medida de cada uno. */}
-            <div className="absolute top-2.5 left-2.5 flex max-w-[calc(100%-4.5rem)] flex-col items-start gap-1">
-              <span
-                key={`${renglon.talla}-${vistaMostrada}-${enLaPrenda.map((p) => p.clave).join()}`}
-                data-testid="etiqueta-de-la-vista"
-                className="animate-fade rounded-full bg-navy/85 px-2.5 py-1 text-[11px] font-bold text-white"
-              >
-                {renglon.talla} ·{" "}
-                {marcadas.length === 0
-                  ? pos.nombre
-                  : enLaPrenda.length > 0
-                    ? enLaPrenda.map((p) => p.nombre).join(" · ")
-                    : `${vistaMostrada} · sin bordado`}
-              </span>
-              {enLaPrenda.length > 0 && !acercar && (
-                <ul data-testid="datos-de-la-vista" className="flex flex-col items-start gap-1">
-                  {enLaPrenda.map((p) => {
-                    const e = renglon.elecciones[p.clave]!;
-                    return (
-                      <li
-                        key={p.clave}
-                        data-posicion={p.nombre}
-                        className="animate-fade rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-navy tabular-nums shadow-sm"
-                      >
-                        <span className="font-bold">{p.nombre}</span> · {NOMBRE_TAMANO[e.tamano]} ·{" "}
-                        {medidaEnTexto(enTalla(p), e)}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
+            {/* SIN ETIQUETAS SOBRE LA FOTO (Diego, 2026-10-23): «48 · Pecho izquierdo»
+             * y las medidas sólo tapaban la prenda; esa información vive en el
+             * panel derecho («Tamaño y ajustes»). */}
             {/* ACERCAMIENTO A LA ZONA CHICA (Diego, 2026-10-23): la cámara ya
              * está en el cuello, la manga o el puño; un toque regresa a la
              * prenda entera y otro vuelve a acercar. */}
@@ -3530,6 +3529,14 @@ export function Editor({
             onTomar={(h) => setLogoSel((s) => (s === h ? null : h))}
             onSoltar={() => setLogoSel(null)}
             onSoltarEn={soltarLogotipoEn}
+            /* El fantasma a la escala con que caerá (Diego, 2026-10-23). */
+            anchoAlSoltar={(huella, parte) => {
+              const g = logotipos.find((x) => x.huella === huella);
+              if (!g) return null;
+              const puesta = g.posiciones.find((x) => !estacionadas.has(x.clave))?.clave;
+              const clave = parte ? (puntoDeParte(parte)?.destino ?? null) : (puesta ?? enfocada);
+              return anchoEnPantallaPx(clave, g.e);
+            }}
           />
         )}
         {/* «SUBIR NUEVO BORDADO» (Diego, 2026-10-21): junto a la tira, abre el 4.1

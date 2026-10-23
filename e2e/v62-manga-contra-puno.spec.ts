@@ -106,20 +106,31 @@ for (const [prenda, archivo] of [
     await arrastrarA(page, "Puño derecho");
     await expect.poll(() => elecciones(page)).toContain(clavePuno);
     for (const k of conManga) expect(await elecciones(page)).toContain(k);
-    /* El acercamiento, la etiqueta y su renglón dicen «Puño derecho». */
+    /* El acercamiento y el bordado dicen «Puño derecho» (sin etiqueta sobre la
+     * foto desde el 2026-10-23: la información vive en el panel). */
     await expect(page.getByTestId("ver-prenda-completa")).toHaveAttribute(
       "data-zona",
       "Puño derecho",
     );
-    await expect(page.getByTestId("etiqueta-de-la-vista")).toContainText("Puño derecho");
+    await expect(
+      page
+        .locator(
+          '[data-posicion="Puño derecho"]:is([data-testid="bordado-en-la-prenda"], [data-testid="posicion-enfocada-en-la-prenda"])',
+        )
+        .first(),
+    ).toBeAttached();
     await page.waitForTimeout(800);
     await page.screenshot({ path: info.outputPath(`${archivo}-acercamiento-puno.png`) });
     await page.getByTestId("ver-prenda-completa").click();
     await page.waitForTimeout(800);
     await page.screenshot({ path: info.outputPath(`${archivo}-manga-y-puno.png`) });
     await expect(
-      page.locator('[data-testid="datos-de-la-vista"] li[data-posicion="Puño derecho"]'),
-    ).toHaveCount(1);
+      page
+        .locator(
+          '[data-posicion="Puño derecho"]:is([data-testid="bordado-en-la-prenda"], [data-testid="posicion-enfocada-en-la-prenda"])',
+        )
+        .first(),
+    ).toBeAttached();
   });
 }
 
