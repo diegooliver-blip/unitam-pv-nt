@@ -154,16 +154,42 @@ export type PasoDelCierre = "pedido" | "firma" | "levantar";
 export const encabezadoDelCierre = (page: Page) =>
   page.getByRole("heading", { name: /revisa y cierra|revisa tu bordado y cierra/i });
 
-/** Salta a un sub-paso del cierre por su etiqueta del hilo (`cierre-ir-…`).
- *  Saltar no se salta nada: «Levantar el pedido» sigue frenado por lo que
+/** El sub-paso del cierre que se ve (`data-paso` en `cierre-subpaso`). Durante
+ *  la transición conviven dos capas; con el paso en el selector no hay duda. */
+export const subPasoDelCierre = (page: Page, paso: PasoDelCierre) =>
+  page.locator(`[data-testid="cierre-subpaso"][data-paso="${paso}"]`);
+
+/** Lleva a un sub-paso del cierre por los botones de siempre: «Sí, así va» /
+ *  «Continuar» hacia adelante y la flecha del encabezado hacia atrás. Las
+ *  pestañas «Pedido · Firma · Cobro y levantar» salieron (Diego, 2026-10-23).
+ *  Avanzar no se salta nada: «Levantar el pedido» sigue frenado por lo que
  *  falte. Devuelve si ese sub-paso existe en este pedido. */
 export async function irAlCierre(page: Page, paso: PasoDelCierre): Promise<boolean> {
   await expect(encabezadoDelCierre(page)).toBeVisible({ timeout: 20_000 });
-  const etiqueta = page.getByTestId(`cierre-ir-${paso}`);
-  if ((await etiqueta.count()) === 0) return false;
-  await etiqueta.click();
-  await expect(etiqueta).toHaveAttribute("aria-current", "step");
+  const capas = page.getByTestId("cierre-subpaso");
+  await expect(capas).toHaveCount(1);
+  const pasos = ((await capas.getAttribute("data-pasos")) ?? "").split(" ");
+  const meta = pasos.indexOf(paso);
+  if (meta < 0) return false;
+  for (let vuelta = 0; vuelta < pasos.length + 1; vuelta++) {
+    await expect(capas).toHaveCount(1);
+    const actual = pasos.indexOf((await capas.getAttribute("data-paso")) ?? "");
+    if (actual === meta) break;
+    if (actual < meta) await capas.getByTestId("cierre-continuar").click();
+    else await page.getByTitle("Regresar un paso").click();
+    await expect(
+      subPasoDelCierre(page, pasos[actual < meta ? actual + 1 : actual - 1] as PasoDelCierre),
+    ).toBeVisible();
+  }
+  await expect(subPasoDelCierre(page, paso)).toBeVisible();
   return true;
+}
+
+/** ¿Este pedido tiene el sub-paso de la firma (sólo con bordado)? */
+export async function hayFirmaEnElCierre(page: Page): Promise<boolean> {
+  const capas = page.getByTestId("cierre-subpaso");
+  await expect(capas).toHaveCount(1);
+  return ((await capas.getAttribute("data-pasos")) ?? "").split(" ").includes("firma");
 }
 
 /** «¿Cuándo lo entregamos?» salió del cierre (2026-09-30): la fecha la acuerda
@@ -235,7 +261,7 @@ export async function firmarYLevantar(
 ): Promise<void> {
   await aceptarFecha(page, opciones.fecha);
   await confirmarTelaDeMuestra(page);
-  if ((await page.getByTestId("cierre-ir-firma").count()) > 0) await firmarElBordado(page);
+  if (await hayFirmaEnElCierre(page)) await firmarElBordado(page);
   await irAlCierre(page, "levantar");
   if ((await page.getByTestId("cobro").count()) > 0) await cobrarLoDeHoy(page);
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
@@ -357,8 +383,9 @@ export async function asignarPosicion(page: Page, parte?: string): Promise<void>
   /* Desde el 2026-10-23 la pestaña ya no se apaga (el sistema coloca solo lo
    * que espera); con `parte`, la prueba la pone ella misma. */
   const sinPoner = parte
-    ? (await page.getByTestId(`parte-${parte.replace(/\s+/g, "-")}`).getAttribute("data-puesta")) !==
-      "si"
+    ? (await page
+        .getByTestId(`parte-${parte.replace(/\s+/g, "-")}`)
+        .getAttribute("data-puesta")) !== "si"
     : false;
   if (sinPoner || (await listo.isDisabled())) {
     const logos = page.getByTestId("logotipo-para-asignar");

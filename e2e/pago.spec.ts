@@ -65,7 +65,9 @@ test("se levanta sin pasar por la entrega ni registrar el pago a mano", async ({
   await pedidoHastaElCierre(page);
 
   // «¿Cuándo lo entregamos?» ya no es un paso del cierre.
-  await expect(page.getByTestId("cierre-ir-entrega")).toHaveCount(0);
+  await expect(page.locator("[data-testid='cierre-subpaso'][data-pasos*='entrega']")).toHaveCount(
+    0,
+  );
   await irAlCierre(page, "levantar");
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
   await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible({

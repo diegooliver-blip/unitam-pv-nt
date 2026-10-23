@@ -1571,3 +1571,8 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   más chicos:** pregunta al tamaño de la de la firma, cobro en dos renglones (anticipo/total, tarjeta,
   queda a deber) y campos de WhatsApp/correo de 48 px. Misma función. Las «Solicitudes de
   logotipo» no se tocan.
+
+## 2026-10-23 · Hoja «¿Así va tu pedido?» (cierre)
+
+- El resumen de arriba que va tejiendo el pedido (cliente · prendas · bordado · total) se ve, en el cierre, con el formato de las cifras de la ficha de cada prenda: tabla con líneas, rótulos en versalitas tenues, cifra navy y el total en su celda navy (`hoja-del-pedido.css`, bajo `.armazon[data-clima="cierre"]`). Mismos datos y la misma navegación.
+- Salen del cierre la pastilla «Pedido PB · folio al levantar EV… PROVISIONAL» y las pestañas «Pedido · Firma · Cobro y levantar». Se avanza con «Sí, así va»/«Continuar» y se regresa con «Atrás» o la flecha; firmar y levantar siguen siendo sub-pasos propios. El folio provisional sigue sellando la evidencia.

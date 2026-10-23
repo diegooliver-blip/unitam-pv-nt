@@ -33,7 +33,6 @@ import { cargosDeDigitalizacion, faltanDigitalizaciones } from "@/lib/digitaliza
 import { faltaExistencia, sucursalEsLibre } from "@/lib/existencia";
 import { faltaParaCotizar, faltaParaPedido, PROSPECTO_VACIO } from "@/lib/cotizacion";
 import { folioSugerido } from "@/lib/pedido-erp";
-import { CodigoDelPedido } from "@/components/flujo/cierre/CodigoDelPedido";
 import { esMostrador } from "@/lib/sat";
 import {
   bloqueosConPaso,
@@ -55,7 +54,7 @@ import { ResumenCostos } from "./cierre/ResumenCostos";
 import { SeccionCobro } from "./cierre/SeccionCobro";
 import { ComoLeAvisamos } from "./cierre/ComoLeAvisamos";
 import { SeccionFirma } from "./cierre/SeccionFirma";
-import { BarraCierre, FaltaEnFirma, FaltaPorGenerar, PuntoQueFalta } from "./cierre/BarraCierre";
+import { BarraCierre, FaltaEnFirma, FaltaPorGenerar } from "./cierre/BarraCierre";
 import {
   IR_AL_SUBPASO,
   recordarSubPasoDelCierre,
@@ -113,7 +112,6 @@ export function Paso4Cerrar({
     evidencia,
     pagos,
     folio,
-    folioProvisional,
     avisoFirmaCaida,
     levantando,
     setEntrega,
@@ -521,34 +519,13 @@ export function Paso4Cerrar({
   return (
     <div className="cierre-tela mx-auto flex w-full max-w-6xl flex-col min-[1600px]:max-w-[1720px]">
       <header className="cierre-tela__cabeza flex-col items-center">
-        <CodigoDelPedido folio={folio} folioProvisional={folioProvisional} sucursal={e.sucursal} />
-        {/* El encabezado del momento: las pruebas y el lector de pantalla lo
-         * usan para saber que se llegó al cierre. La pregunta de cada sub-paso
-         * va debajo, en Playfair. */}
+        {/* SIN PASTILLA DEL FOLIO PROVISIONAL NI PESTAÑAS (Diego, 2026-10-23):
+         * «Pedido PB · folio al levantar EV… PROVISIONAL» y «Pedido · Firma ·
+         * Cobro y levantar» salieron. Se avanza con «Sí, así va»/«Continuar» y
+         * se regresa con «Atrás» o la flecha del encabezado (useNivelAtras).
+         * Firmar y levantar siguen siendo sub-pasos propios (6 taps). El
+         * folio provisional sigue sellando la evidencia; sólo dejó de verse. */}
         <h2 className="sr-only">{hayBordado ? "Revisa tu bordado y cierra" : "Revisa y cierra"}</h2>
-        {/* LAS ETIQUETAS DEL CIERRE: cada sub-paso es una etiqueta chica de papel
-         * (ojal y puntada azure, sin cordón propio: el hilo es el del pedido) que se
-         * puede tocar para volver o saltar. Saltar no se salta nada: el botón
-         * final sigue apagado con su lista de lo que falta. No es un
-         * `nav[aria-label="Pasos del pedido"]` (flujo:36 exige que no exista). */}
-        <ol className="cierre-tela__hilo" aria-label="Partes del cierre">
-          {pasos.map((p, i) => (
-            <li key={p.id}>
-              <button
-                type="button"
-                data-testid={`cierre-ir-${p.id}`}
-                aria-current={p.id === vivo.id ? "step" : undefined}
-                data-hecho={i < iPaso ? "" : undefined}
-                onClick={() => ir(p.id)}
-                className="cierre-tela__etiqueta"
-              >
-                <span className="cierre-tela__ojal" aria-hidden="true" />
-                {p.nombre}
-                <PuntoQueFalta paso={p.id} impedimentos={impedimentos} />
-              </button>
-            </li>
-          ))}
-        </ol>
       </header>
 
       {avisoFirmaCaida && (
@@ -558,7 +535,13 @@ export function Paso4Cerrar({
       )}
 
       <Escena clave={vivo.id} direccion={direccion} className="cierre-tela__escena">
-        <div className="cierre-tela__paso" data-compacto={vivo.id === "levantar" ? "" : undefined}>
+        <div
+          className="cierre-tela__paso"
+          data-testid="cierre-subpaso"
+          data-paso={vivo.id}
+          data-pasos={pasos.map((p) => p.id).join(" ")}
+          data-compacto={vivo.id === "levantar" ? "" : undefined}
+        >
           <Pregunta texto={vivo.pregunta} como="h2" />
 
           {vivo.id === "pedido" && (

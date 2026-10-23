@@ -6,6 +6,7 @@ import {
   pasarPrendas,
   letraYColorDelTexto,
   alTamanoEnLaPrenda,
+  subPasoDelCierre,
 } from "./entrar";
 
 /* «APLICAR BORDADO A TODAS LAS FAMILIAS» · lo que se hereda y lo que no.
@@ -97,7 +98,7 @@ test("otra familia: recibe el bordado en su posición equivalente; el resumen ge
   /* «Pagar ahora» lleva al resumen (2026-10-15)… */
   await hoja.getByRole("button", { name: "Pagar ahora" }).click();
   await expect(cierre(page)).toBeVisible();
-  await expect(page.getByTestId("cierre-ir-pedido")).toHaveAttribute("aria-current", "step");
+  await expect(subPasoDelCierre(page, "pedido")).toBeVisible();
 
   /* …y el resumen genera solo la copia con el arte ya procesado (Diego,
    * 2026-10-16: 'la alarma me mandaba a volver a analizar el mismo bordado'),
