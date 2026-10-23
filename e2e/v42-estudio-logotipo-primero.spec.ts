@@ -62,7 +62,8 @@ test("logotipo primero, logos flotando, top-5 y atrás exacto", async ({ page })
   await expect(logos).toHaveCount(1);
   await expect(logos.first()).toContainText("Sin posición");
   const listo = page.getByTestId("continuar-posiciones");
-  await expect(listo).toBeDisabled();
+  /* Desde el 2026-10-23 la restricción no detiene: «Tamaño» no se apaga (v61). */
+  await expect(listo).toBeEnabled();
 
   /* «+ posiciones (N)» plegado por omisión (Diego, 2026-10-15): ninguna
    * sub-posición a la vista hasta abrirlo; al abrir, a lo más 5 más usadas. */
