@@ -1522,3 +1522,19 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   abre una sola pantalla sin scroll: logo grande a la izquierda; a la derecha FONDO primero (sin fondo /
   blanco / oscuro), recortar o girar, medida, hilos; «Guardar cambios y volver al estudio» y «Subir otro
   logotipo». Lo guardado se queda en la elección hasta el cierre; salir con cambios pregunta.
+
+## 2026-10-23 (segunda vuelta) · Catálogo, arrastre y restricciones que se ajustan solas
+
+- **2026-10-23 · Catálogo sin «Tallas 2X a 4X», «Manga larga» ni «Manga corta»;** queda «Más
+  vendidos». La manga se busca escribiéndola.
+- **2026-10-23 · Las restricciones las ajusta el sistema, nunca detienen.** «Tamaño y ajustes» y
+  «Generar» siempre abren y avanzan; un logotipo sin posición se coloca solo en la primera parte
+  libre y se dice dónde. Si el logotipo rebasa la medida máxima de la posición, se ajusta solo al
+  máximo (conservando proporción) y lo dice en una línea; de otra sucursal no se toca y sólo avisa.
+  Ningún botón apagado sin su motivo a la vista.
+- **2026-10-23 · Todos los puntos verdes principales** visibles por defecto (pechos, cuellos,
+  mangas y, en manga larga, puños), cada uno donde realmente cae el logo en ese modelo.
+- **2026-10-23 · Arrastre visible:** el logo sigue al dedo, el punto destino reacciona y al soltar
+  el logo aterriza en el punto.
+- **2026-10-23 · Acercamiento en posiciones chicas** (cuello, manga, puño): la cámara va a la zona,
+  el logo queda de frente sobre la tela a su escala, y «Ver prenda completa» regresa.

@@ -67,7 +67,9 @@ test("el logotipo elegido en 4.1 sigue sin posición al volver al estudio", asyn
   if (!/Dónde va/.test((await subpaso(page).textContent()) ?? "")) await alDondeVa(page);
   await expect(logos).toHaveCount(1);
   await expect(logos.first()).toContainText("Sin posición");
-  await expect(page.getByTestId("continuar-posiciones")).toBeDisabled();
+  /* Desde el 2026-10-23 la restricción no detiene (Diego): «Continuar» no se
+   * apaga; al tocarlo el logotipo que espera se coloca solo (v61). */
+  await expect(page.getByTestId("continuar-posiciones")).toBeEnabled();
 
   /* El cierre dice que falta, con el paso que lo arregla. */
   for (let i = 0; i < 4 && (await tira(page).count()) > 0; i++) {
