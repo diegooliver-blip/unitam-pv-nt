@@ -13,10 +13,9 @@ import {
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
-/* 5.2 EN UNA COLUMNA (Diego, 21-oct): arriba «Descargar PDF del pedido»,
- * luego la casilla, debajo la firma y al final «Continuar». El PDF se puede
- * bajar ANTES de firmar y entonces dice «Sin firmar · vista previa»; bajarlo
- * no marca el consentimiento ni firma. Al firmar, nada se mueve.
+/* 5.2 EN UNA COLUMNA (Diego, 21-oct): la casilla, debajo la firma y al final
+ * «Continuar». El botón «Descargar PDF del pedido» de arriba salió el
+ * 2026-10-23 (Diego). Al firmar, nada se mueve.
  */
 
 /** Un logotipo dibujado, no de archivo: el arte de un cliente no entra al repo. */
@@ -77,22 +76,22 @@ async function hastaElCierreConBordado(page: Page, cliente: string) {
 
 test.beforeEach(() => test.slow());
 
-test("5.2: PDF antes de firmar, y casilla → firma → continuar en ese orden", async ({ page }) => {
+test("5.2: sin PDF que descargar; casilla → firma → continuar en ese orden", async ({ page }) => {
   await entrar(page);
   await hastaElCierreConBordado(page, "CLIENTE PDF");
   await irAlCierre(page, "firma");
 
-  const boton = page.getByTestId("descargar-hoja-resumida");
   const casilla = page.getByTestId("consentimiento-casilla");
   const firmar = page.getByTestId("firmar-el-pedido");
   const continuar = page.getByTestId("cierre-continuar");
-  await expect(boton).toBeVisible();
-  await expect(page.getByTestId("hoja-resumida-estado")).toHaveText(/sin firmar · vista previa/i);
+  /* El PDF del pedido ya no se descarga desde la pantalla (Diego, 2026-10-23). */
+  await expect(page.getByTestId("descargar-hoja-resumida")).toHaveCount(0);
+  await expect(page.getByText(/descargar pdf del pedido/i)).toHaveCount(0);
 
-  /* El orden en la página: PDF, casilla, firma, continuar (de arriba abajo;
+  /* El orden en la página: casilla, firma, continuar (de arriba abajo;
    * el pie de «Continuar» es fijo, por eso se compara el orden del documento). */
   const orden = await page.evaluate(() => {
-    const ids = ["descargar-hoja-resumida", "consentimiento-casilla", "firmar-el-pedido"];
+    const ids = ["consentimiento-casilla", "firmar-el-pedido"];
     const els = ids.map((i) => document.querySelector(`[data-testid="${i}"]`)!);
     const pie = [...document.querySelectorAll('[data-testid="cierre-continuar"]')].at(-1)!;
     els.push(pie);
@@ -121,7 +120,7 @@ test("5.2: PDF antes de firmar, y casilla → firma → continuar en ese orden",
       () => document.querySelector(".armazon__pie")?.getBoundingClientRect().top ?? innerHeight,
     );
     const recuadro = page.locator('[data-orden="firma"] .h-56').first();
-    for (const el of [boton, casilla, recuadro, continuar.last()]) {
+    for (const el of [casilla, recuadro, continuar.last()]) {
       const c = (await el.boundingBox())!;
       expect(c.y).toBeGreaterThanOrEqual(0);
       expect(c.y + c.height).toBeLessThanOrEqual(Math.min(limite, vp.height) + 1);
@@ -138,16 +137,7 @@ test("5.2: PDF antes de firmar, y casilla → firma → continuar en ese orden",
 
   if (process.env["CAPTURA_5_2"]) await page.screenshot({ path: process.env["CAPTURA_5_2"] });
 
-  /* Descargar antes de firmar: llega un .pdf que dice SIN FIRMAR. */
-  const [descarga] = await Promise.all([page.waitForEvent("download"), boton.click()]);
-  expect(descarga.suggestedFilename()).toMatch(/sin_firmar\.pdf$/);
-  const ruta = await descarga.path();
-  const bytes = readFileSync(ruta!);
-  expect(bytes.subarray(0, 5).toString("latin1")).toBe("%PDF-");
-  const pdf = await PDFDocument.load(bytes);
-  expect(pdf.getSubject()).toMatch(/SIN FIRMAR/);
-
-  /* Descargar no es consentir ni firmar. */
+  /* Nada viene marcado: la casilla y la firma son toques propios. */
   await expect(casilla).not.toBeChecked();
   await expect(firmar).toBeDisabled();
 
@@ -175,5 +165,4 @@ test("5.2: PDF antes de firmar, y casilla → firma → continuar en ese orden",
   await expect(page.getByText(/bordado firmado por el cliente/i)).toBeVisible();
   /* Nada se mueve al firmar: el bloque de la firma no cambia de alto. */
   expect(Math.abs((await seccion.boundingBox())!.height - altoAntes)).toBeLessThan(4);
-  await expect(page.getByTestId("hoja-resumida-estado")).toHaveText(/con la firma/i);
 });

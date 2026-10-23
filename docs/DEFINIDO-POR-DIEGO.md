@@ -1455,7 +1455,7 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
 - **2026-10-21 · La barra de etapas lleva hacia atrás y hacia adelante.** «Si le pico a una etapa,
   que nos regrese o nos adelante hacia ese punto… para poder navegar por todo el proceso más fácil.»
   Adelantar nunca da por hechos el consentimiento, la firma ni la confirmación (6 taps intocables).
-- **2026-10-21 · Firma minimalista y PDF del pedido.** «Que se vea más minimalista y acomodado: la
+- **2026-10-21 · Firma minimalista y PDF del pedido.** *(La parte del PDF —«hasta arriba, la opción de descargar el PDF del pedido»— quedó **sustituida el 2026-10-23**: ya no se descarga desde la pantalla; la casilla → firma → continuar sigue.)* «Que se vea más minimalista y acomodado: la
   casilla arriba, luego abajo la firma y luego ya continuar; hasta arriba, la opción de descargar el
   PDF del pedido con la hoja del pedido resumida.» Antes de firmar, el PDF dice «Sin firmar».
 
@@ -1557,3 +1557,17 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
 - **2026-10-23 · Atrás = un paso, esté donde esté:** el atrás (navegador, flecha o «Atrás») regresa
   exactamente al paso anterior o cierra la capa abierta; con una pregunta «¿seguro?» abierta, atrás
   la cancela (e2e v62-atras-un-paso).
+
+## 2026-10-23 · Hoja de cierre del pedido
+
+- **2026-10-23 · Sin descarga del PDF del pedido en el cierre.** Se quitó el botón «Descargar PDF
+  del pedido» de arriba de la firma (5.2). El generador (`DescargaHojaResumida.tsx`, `src/lib/pdf/`)
+  se conserva en el código, sin montar; el PDF del comprobante tras levantar no cambia.
+- **2026-10-23 · Sin «¿Dónde se entrega?».** Por ahora sólo es venta en sucursal: se quitó
+  TIENDA/DOMICILIO de «Cobro y levantar». El pedido viaja al NT como recoger en sucursal
+  (`entrega.tipo = "TIENDA"`, `recogerEnSucursal = "S"`, sin domicilio); un borrador que traiga
+  domicilio se regresa a sucursal al entrar al cierre, y ninguna validación pide domicilio.
+- **2026-10-23 · «¿Cuánto deja hoy?», «¿Cómo le avisamos cuando esté listo?» y «Qué se cobra hoy»
+  más chicos:** pregunta al tamaño de la de la firma, cobro en dos renglones (anticipo/total, tarjeta,
+  queda a deber) y campos de WhatsApp/correo de 48 px. Misma función. Las «Solicitudes de
+  logotipo» no se tocan.

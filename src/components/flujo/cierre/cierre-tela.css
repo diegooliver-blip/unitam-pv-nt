@@ -964,3 +964,15 @@
 .cierre-tela__paso:has(.cierre-tela__firma) .cierre-tela__lista {
   overflow: visible;
 }
+
+/* «¿CUÁNTO DEJA HOY?» MÁS CHICO (Diego, 2026-10-23): en «Cobro y levantar» la
+ * pregunta baja al tamaño de la de la firma y el cuerpo se aprieta. */
+.cierre-tela__paso[data-compacto] .tela-pregunta__texto {
+  font-size: 1.625rem;
+}
+/* Los campos de «¿Cómo le avisamos?» en compacto: alto táctil, sin el tamaño de portada. */
+.tela-campo.tela-campo--compacto {
+  min-height: 48px;
+  padding: 0 16px;
+  font-size: 1.0625rem;
+}

@@ -4,7 +4,6 @@ import { AvisoDelTrazo, Consentimiento } from "@/components/flujo/Consentimiento
 import { formatoMXN } from "@/lib/datos-reales";
 import { usePedido } from "@/lib/pedido-erp";
 import type { useEvidenciaFirma } from "./useEvidenciaFirma";
-import { DescargaHojaResumida } from "./DescargaHojaResumida";
 
 export function SeccionFirma({
   evidenciaFirma,
@@ -35,26 +34,23 @@ export function SeccionFirma({
     errorFirma,
     firmarElPedido,
   } = evidenciaFirma;
-  /* 5.2 EN UNA SOLA COLUMNA (Diego, 21-oct): arriba el PDF del pedido, luego
-   * la casilla, debajo la firma y al final «Continuar» (el pie del cierre).
+  /* 5.2 EN UNA SOLA COLUMNA (Diego, 21-oct): la casilla, debajo la firma y al final «Continuar» (el pie del cierre).
    * Sin tarjetas anidadas. NADA SE MUEVE AL FIRMAR: el recuadro de la firma
    * ocupa siempre el alto del lienzo (h-56) más la fila de «Borrar firma», y
    * la línea de estado tiene su alto reservado. Los taps siguen separados:
-   * casilla → «Firmar el pedido» (prepara la evidencia) → trazo. */
+   * casilla → «Firmar el pedido» (prepara la evidencia) → trazo.
+   * El botón «Descargar PDF del pedido» de arriba SALIÓ (Diego, 2026-10-23):
+   * `DescargaHojaResumida.tsx` se conserva en el código, sin montar. */
   return (
     <div
       className="cierre-tela__firma mx-auto flex w-full max-w-5xl flex-col gap-3"
       data-testid="firma-columna"
       data-firmando={firmando || firma ? "" : undefined}
     >
-      <div data-orden="pdf">
-        <DescargaHojaResumida />
-      </div>
-
       {/* ── EL TAP QUE FALTABA ────────────────────────────────────────
        * El consentimiento es un acto propio: se acepta ANTES de firmar,
        * no se fusiona con el trazo ni viene marcado. */}
-      <div data-orden="consentimiento" className="border-t border-border pt-2">
+      <div data-orden="consentimiento">
         <Consentimiento
           sinCaja
           aceptado={consentimiento !== null}

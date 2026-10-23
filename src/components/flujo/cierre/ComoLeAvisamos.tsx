@@ -24,14 +24,14 @@ export function ComoLeAvisamos() {
   };
 
   return (
-    <fieldset className="mb-4 flex flex-col gap-3" data-testid="como-le-avisamos">
-      <legend className="mb-2 text-base font-semibold text-[var(--tela-tinta)]">
+    <fieldset className="mt-3 flex flex-col gap-2" data-testid="como-le-avisamos">
+      <legend className="mb-1 text-[13px] font-semibold text-[var(--tela-tinta)]">
         ¿Cómo le avisamos cuando esté listo?
       </legend>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-2 sm:grid-cols-2">
         <label className="block">
-          <span className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-[var(--tela-tinta)]">
-            <Phone className="size-4 text-[var(--tela-texto-2)]" aria-hidden />
+          <span className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-[var(--tela-tinta)]">
+            <Phone className="size-3.5 text-[var(--tela-texto-2)]" aria-hidden />
             WhatsApp
             {telOk ? (
               <span className="pop-in inline-flex items-center gap-0.5 text-xs font-bold text-[var(--tela-azure)]">
@@ -54,12 +54,12 @@ export function ComoLeAvisamos() {
               if (recordar) guardarContacto(e.cliente, { telefono: d });
             }}
             placeholder="833 123 4567"
-            className="tela-campo tabular-nums"
+            className="tela-campo tela-campo--compacto tabular-nums"
           />
         </label>
         <label className="block">
-          <span className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-[var(--tela-tinta)]">
-            <AtSign className="size-4 text-[var(--tela-texto-2)]" aria-hidden />
+          <span className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-[var(--tela-tinta)]">
+            <AtSign className="size-3.5 text-[var(--tela-texto-2)]" aria-hidden />
             Correo
             {correoOk ? (
               <span className="pop-in inline-flex items-center gap-0.5 text-xs font-bold text-[var(--tela-azure)]">
@@ -76,8 +76,8 @@ export function ComoLeAvisamos() {
             autoComplete="email"
             value={e.correo}
             onChange={(ev) => fijarCorreo(ev.target.value)}
-            placeholder="para enviarle el pedido"
-            className="tela-campo text-lg"
+            placeholder="opcional"
+            className="tela-campo tela-campo--compacto"
           />
           {e.correo.length > 1 && !e.correo.includes("@") && (
             <span className="flex flex-wrap gap-1.5 pt-2">

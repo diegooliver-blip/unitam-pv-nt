@@ -53,7 +53,6 @@ import { SeccionTotales } from "./cierre/SeccionTotales";
 import { PartidaDigitalizaciones } from "./cierre/PartidaDigitalizaciones";
 import { ResumenCostos } from "./cierre/ResumenCostos";
 import { SeccionCobro } from "./cierre/SeccionCobro";
-import { SeccionEntrega } from "./cierre/SeccionEntrega";
 import { ComoLeAvisamos } from "./cierre/ComoLeAvisamos";
 import { SeccionFirma } from "./cierre/SeccionFirma";
 import { BarraCierre, FaltaEnFirma, FaltaPorGenerar, PuntoQueFalta } from "./cierre/BarraCierre";
@@ -117,8 +116,16 @@ export function Paso4Cerrar({
     folioProvisional,
     avisoFirmaCaida,
     levantando,
+    setEntrega,
   } = usePedido();
   const [verObs, setVerObs] = useState(false);
+  /* SÓLO VENTA EN SUCURSAL (Diego, 2026-10-23): sin la sección «¿Dónde se
+   * entrega?» no hay manera de elegir domicilio en pantalla; un borrador viejo
+   * o Reno que lo traiga se regresa a recoger en sucursal, para que ninguna
+   * validación del cierre pida un domicilio que ya no se puede capturar. */
+  useEffect(() => {
+    if (entrega.tipo !== "TIENDA") setEntrega({ tipo: "TIENDA", paqueteria: "TIENDA" });
+  }, [entrega.tipo, setEntrega]);
   /* EL CIERRE EN SUB-PASOS, una pregunta por pantalla. Solo cambia qué se
    * enseña: el store, las reglas y los montos son los mismos de siempre. */
   /* Al volver de resolver una alarma se abre en el sub-paso desde donde se
@@ -551,7 +558,7 @@ export function Paso4Cerrar({
       )}
 
       <Escena clave={vivo.id} direccion={direccion} className="cierre-tela__escena">
-        <div className="cierre-tela__paso">
+        <div className="cierre-tela__paso" data-compacto={vivo.id === "levantar" ? "" : undefined}>
           <Pregunta texto={vivo.pregunta} como="h2" />
 
           {vivo.id === "pedido" && (
@@ -648,8 +655,9 @@ export function Paso4Cerrar({
               {t.total > 0 && <SeccionCobro cobro={cobro} />}
               {/* WhatsApp/correo opcional: salió del paso 1 (2026-10-15). */}
               <ComoLeAvisamos />
-              {/* Diego 2026-10-06: TIENDA / DOMICILIO de vuelta, sin fecha (la acuerda el NT). */}
-              <SeccionEntrega />
+              {/* «¿DÓNDE SE ENTREGA?» SALIÓ (Diego, 2026-10-23): por ahora sólo es
+               * venta en sucursal. El pedido viaja al NT como recoger en sucursal
+               * (`entrega.tipo = "TIENDA"`, ver el efecto de arriba). */}
               <div className="mt-3">
                 <button
                   type="button"
