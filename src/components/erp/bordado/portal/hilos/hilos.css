@@ -1064,3 +1064,150 @@
 .hl-chip__clave {
   font-variant-numeric: tabular-nums;
 }
+
+/* ── A ESCALA DE 1920×1080 (Diego, 2026-10-23: «todos los elementos se ven muy
+ * grandes y no caben en la página») ──────────────────────────────────────────
+ * Todo el estudio —imagen del logotipo, ficha, catálogo y «Continuar»— cabe en
+ * la pantalla de la laptop sin desplazar la página. Sólo escala tipográfica y
+ * de espaciado del sistema; la ficha y el catálogo desplazan por dentro cuando
+ * crecen (hasta 12 hilos). Los blancos de toque siguen en 44 px. */
+.hl-seccion {
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+.hl-ceja {
+  margin: 0;
+}
+.hl-h2 {
+  font-size: var(--font-size-lg);
+  line-height: 1.2;
+}
+.hl-resumen {
+  margin: 0;
+  font-size: var(--font-size-base);
+}
+.hl-resumen__falta {
+  font-size: var(--font-size-sm);
+}
+.hl-cuerpo {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.hl-der {
+  gap: var(--space-3);
+}
+.hl-barra__boton {
+  min-height: 36px;
+  font-size: var(--font-size-xs);
+}
+.hl-escenario {
+  max-height: 50vh;
+}
+.hl-img {
+  max-height: 46vh;
+}
+.hl-activo {
+  margin: var(--space-2) 0 0;
+  min-height: 32px;
+  font-size: var(--font-size-sm);
+}
+.hl-panel {
+  padding: var(--space-2) var(--space-3);
+}
+.hl-h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-base);
+}
+/* La ficha: renglones de 44 px; con muchos hilos desplaza por dentro. */
+.hl-lista--ficha {
+  max-height: 24vh;
+  overflow-y: auto;
+  margin: 0;
+}
+.hl-lista--ficha .hl-renglon + .hl-renglon {
+  margin-top: var(--space-1);
+}
+.hl-chip {
+  border-width: 1px;
+}
+.hl-chip__usar {
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2);
+}
+.hl-chip__clave {
+  font-size: var(--font-size-sm);
+}
+.hl-chip__nombre {
+  font-size: var(--font-size-xs);
+}
+.hl-chip__quitar {
+  font-size: var(--font-size-base);
+}
+.hl-hebra {
+  width: 32px;
+  height: 32px;
+}
+.hl-alternativa {
+  min-height: 36px;
+  font-size: var(--font-size-xs);
+}
+/* El catálogo: seis por renglón, muestras y textos chicos. */
+.hl-campo {
+  min-height: 40px;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-size-sm);
+}
+.hl-buscador .hl-nota {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-xs);
+}
+.hl-rejilla {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-1);
+  max-height: 22vh;
+  margin-top: var(--space-1);
+}
+.hl-opcion {
+  min-height: 64px;
+  padding: var(--space-1);
+  border-width: 1px;
+}
+.hl-opcion__nombre {
+  line-height: 1.2;
+}
+.hl-opcion .hl-sello {
+  font-size: var(--font-size-xs);
+  line-height: 1.2;
+}
+.hl-carrete {
+  width: 24px;
+  height: 24px;
+}
+.hl-buscador__accion {
+  margin-top: var(--space-2);
+}
+.hl-boton {
+  min-height: 44px;
+  min-width: 112px;
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--font-size-sm);
+}
+.hl-regla {
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-xs);
+}
+.hl-aviso {
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-size-xs);
+}
+.hl-pie {
+  padding-top: var(--space-2);
+}
+@media (max-width: 900px) {
+  .hl-cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hl-rejilla {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

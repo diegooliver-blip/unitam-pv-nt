@@ -1627,3 +1627,11 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   sin tapar «Generar»: espacios compactos y avisos en una línea (el texto completo al tocarlo); si aun
   así no cabe, la hoja del panel se desplaza por dentro. Esto sustituye, sólo como último recurso,
   «menú sin scroll interno» del 18-oct. e2e `v64-estudio-a-escala.spec.ts`.
+- **2026-10-23 · Los hilos a escala de 1920×1080.** «Todos los elementos se ven muy grandes y no
+  caben en la página.» El estudio de hilos (subir el logotipo → hilos, el mismo en el ajuste y el
+  paso 3) cabe completo en la laptop sin desplazar la página: imagen del logotipo y sus colores a la
+  vez, ficha técnica, catálogo y «Continuar» visibles. Tipografía y espacios de la escala del
+  sistema (títulos `lg`/`base`, textos `sm`/`xs`), muestras de 32 px en la ficha y 24 px en el
+  catálogo, catálogo de seis por renglón; la ficha (hasta 12 hilos) y el catálogo desplazan por
+  dentro. Blancos de toque en 44 px. Bloque «A ESCALA DE 1920×1080» al final de `hilos.css`.
+  e2e `v65-hilos-caben-1920.spec.ts`.
