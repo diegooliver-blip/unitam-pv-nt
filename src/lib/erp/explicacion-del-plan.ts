@@ -343,3 +343,161 @@ export function sinExplicaciones<T>(v: T): T {
 
 /** Las secciones con explicación escrita (para la prueba de cobertura). */
 export const SECCIONES_EXPLICADAS = SECCIONES;
+
+/* ── LA EXPLICACIÓN DENTRO DE CADA NODO (Diego, 2026-10-23) ──────────────
+ * Diego no veía la explicación: producción sí la tenía (7b2e971 desplegado),
+ * pero vivía sólo en la RAÍZ y en `envio.json._explicacion.secciones`, lejos
+ * de los nodos que él lee y copia (pedidoEnc, pedidoPartidas…). Ahora cada
+ * nodo la lleva como su PRIMERA llave (en un arreglo, en su primer elemento),
+ * resumida: qué es, OBLIGATORIA u opcional según el SP, tipo y máximo que lee
+ * el `WITH (...)` / `JSON_VALUE` de docs/erp/Usp_InsPedidoPv.vivo.sql. El
+ * detalle, con el tamaño real de la columna destino:
+ * docs/erp/diccionario-json-pedido-pv.md. Se quita al enviar. */
+const OB = "OBLIGATORIA";
+const OP = "opcional";
+const FORMATO_DEL_SP: Record<string, Record<string, string>> = {
+  general: {
+    cveSucursal: `${OB} · VARCHAR(15) · llave clave: sucursal de todo el envío`,
+    cveCte: `${OB} · VARCHAR(15) → pvpedidos.cve_cte`,
+    agente: `${OB} · el SP lee 45, pvpedidos.agente admite 15: máx. 15`,
+    qGenera: `${OB} · VARCHAR(15)`,
+  },
+  logotipos: {
+    refLogo: `${OB} · VARCHAR(10) · llave clave: liga con pedidoLogos y pedidoDigit`,
+    descripcion: `${OB} · VARCHAR(60)`,
+    ancho: `${OB} · VARCHAR(15)`,
+    alto: `${OB} · VARCHAR(15)`,
+    tamano: `${OB} · VARCHAR(80)`,
+    cveTamano: `${OB} · VARCHAR(15)`,
+    codigoDigit: `${OP} · CHAR(1)`,
+    cveTipoTela: `${OB} · VARCHAR(16)`,
+    numHilos: `${OB} · VARCHAR(2)`,
+    tipoLogo: `${OB} · VARCHAR(50)`,
+    itemNmbr: `${OP} · VARCHAR(17)`,
+    tieneImagen: `${OP} · INT (0/1)`,
+    observacion: `${OP} · NVARCHAR(MAX) → pvlogoobserv`,
+    autorizacion: `${OB} · { celular NUMERIC, correo VARCHAR(100) }: sin ella no hay pvlogoautorizacion`,
+    hilos: `${OB} · [{ cveColor VARCHAR(2), num VARCHAR(2) }] → pvcatlogohil`,
+  },
+  pedidoEnc: {
+    superFast: `${OP} · «S»/«N» → pvpedidos.paquete (otro valor o ausente = N)`,
+    mc: `${OB} · «S»/«N»`,
+    plazo: `${OB} · texto`,
+    subtotal: `${OB} · número, 2 decimales`,
+    iva: `${OB} · número`,
+    total: `${OB} · número`,
+    idDireccion: `${OB} · BO/BC/DE/EC`,
+    cveLp: `${OB} · texto`,
+    cveIva: `${OB} · máx. 2 (pvpedidos.cve_iva)`,
+    montoApartado: `${OB} · número`,
+    fechaEnt: `${OB} · AAAAMMDD`,
+    cveEntrega: `${OB} · máx. 2 (pvpedidos.cve_entrega)`,
+  },
+  pedidoPartidas: {
+    clave: `${OB} · VARCHAR(15) · llave clave`,
+    talla: `${OB} · VARCHAR(50)`,
+    cantidad: `${OB} · numeric`,
+    precioU: `${OB} · NUMERIC(10,2)`,
+    iva: `${OP} · NUMERIC(14,4)`,
+    total: `${OP} · NUMERIC(18,2)`,
+    cveLp: `${OB} · VARCHAR(15)`,
+    cantTienda: `${OB} · VARCHAR(15)`,
+    cantAlmpt: `${OB} · VARCHAR(15)`,
+    num_part: `${OB} · VARCHAR(3) · llave clave: la partida del NT`,
+  },
+  pedidoLogos: {
+    clave: `${OB} · VARCHAR(15) · llave clave`,
+    cantidad: `${OB} · numeric`,
+    cveLp: `${OB} · VARCHAR(15)`,
+    precioU: `${OB} · DECIMAL(10,2)`,
+    total: `${OB} · DECIMAL(18,2)`,
+    iva: `${OP} · numeric(14,4)`,
+    refLogo: `${OB} si el logo es nuevo · VARCHAR(10) · llave clave`,
+    logo: `${OB} si el logo ya existe · VARCHAR(15) · llave clave`,
+    cvePosic: `${OB} · VARCHAR(2)`,
+    cveLinea: `${OB} · VARCHAR(2)`,
+    cveSublinea: `${OB} · VARCHAR(2)`,
+    cveLogotipo: `${OB} · VARCHAR(15)`,
+    cveGpoGp: `${OP} · VARCHAR(15)`,
+    num_part: `${OB} · VARCHAR(3) · llave clave: la partida de SU prenda`,
+    recodificar: `${OP} · INT (0/1)`,
+    sucursalLogo: `${OP} · VARCHAR(15)`,
+    ruta: `${OP} · VARCHAR(5), sólo texto bordado`,
+  },
+  pedidoObserv: {
+    observaciones: `${OP} · NVARCHAR(MAX) → pvpedobserv.observaciones`,
+    dirEntrega: `${OP} · NVARCHAR(MAX)`,
+    codigoPostal: `${OP} · VARCHAR(10)`,
+    dDireccion1: `${OP} · VARCHAR(140)`,
+    dDireccion2: `${OP} · VARCHAR(140)`,
+    dNumExterior: `${OP} · VARCHAR(20)`,
+    dNumInterior: `${OP} · VARCHAR(10)`,
+    dCiudad: `${OP} · VARCHAR(50)`,
+    dColonia: `${OP} · VARCHAR(160)`,
+    dEstado: `${OP} · VARCHAR(50)`,
+    telefono: `${OP} · VARCHAR(20)`,
+    celular: `${OP} · VARCHAR(20)`,
+    atencionA: `${OP} · VARCHAR(100)`,
+    idPaqueteria: `${OP} · TINYINT`,
+    sucursal: `${OP} · VARCHAR(20)`,
+    recogerEnSucursal: `${OP} · VARCHAR(2)`,
+    fletesCalculados: `${OP} · INT`,
+  },
+  pedidoNombres: {
+    num_part: `${OB} · VARCHAR(4) · llave clave`,
+    nombre: `${OB} · VARCHAR(50)`,
+    depto: `${OP} · VARCHAR(50)`,
+    cveColorn: `${OB} · VARCHAR(4)`,
+    cveLetran: `${OB} · VARCHAR(4)`,
+    cveColord: `${OP} · VARCHAR(4)`,
+    cveLetrad: `${OP} · VARCHAR(4)`,
+    texto3: `${OP} · VARCHAR(50)`,
+    cveColort3: `${OP} · VARCHAR(4)`,
+    cveLetrat3: `${OP} · VARCHAR(4)`,
+  },
+  pedidoNombresPartidas: {
+    num_part: `${OB} · VARCHAR(4) · llave clave`,
+    kit: `${OB} · VARCHAR(3) · llave clave: num_part de la prenda`,
+    clave: `${OB} · VARCHAR(15)`,
+    talla: `${OB} · VARCHAR(50)`,
+    cantidad: `${OB} · NUMERIC(18,2)`,
+    mc: `${OP} · VARCHAR(1)`,
+  },
+  pedidoDigit: {
+    num_part: `${OP} · VARCHAR(3), informativa: pvpeddigit no tiene esa columna`,
+    refLogo: `${OB} si el logo es nuevo · VARCHAR(10) · llave clave`,
+    logo: `${OB} si el logo ya existe · VARCHAR(20) · llave clave`,
+  },
+};
+
+/** El resumen de un nodo: qué es y, por llave, «OBLIGATORIA|opcional · tipo
+ *  (máx.) · descripción». */
+export function explicacionDelNodo(nodo: string) {
+  const s = SECCIONES[nodo];
+  if (!s) return `Sin explicación escrita para «${nodo}».`;
+  const f = FORMATO_DEL_SP[nodo] ?? {};
+  const llaves = [...new Set([...Object.keys(f), ...Object.keys(s.campos)])];
+  return {
+    "qué es": s["qué es"],
+    "a dónde va en el NT": s["a dónde va en el NT"],
+    "cuándo viaja": s["cuándo viaja"],
+    llaves: Object.fromEntries(
+      llaves.map((k) => [k, [f[k], s.campos[k]].filter(Boolean).join(" · ")]),
+    ),
+  };
+}
+
+/** Pone `_explicacion` como primera llave de cada nodo de `json` (en un
+ *  arreglo, en su primer elemento). No cambia nada más. */
+export function conExplicacionPorNodo(json: Record<string, unknown>): Record<string, unknown> {
+  const poner = (v: unknown, e: unknown): unknown => {
+    if (Array.isArray(v)) return v.length === 0 ? v : [poner(v[0], e), ...v.slice(1)];
+    if (typeof v === "object" && v !== null) return { [LLAVE_EXPLICACION]: e, ...v };
+    return v;
+  };
+  return Object.fromEntries(
+    Object.entries(json).map(([k, v]) =>
+      k === LLAVE_EXPLICACION ? [k, v] : [k, poner(v, explicacionDelNodo(k))],
+    ),
+  );
+}

@@ -578,6 +578,42 @@ export function seccionPartidas(
   const precioDigit = (lista: string) =>
     SKUS_DIGIT.find((s) => s.sku === PARTIDA_DIGIT.sku)?.precios.find((p) => p.lista === lista)
       ?.precio ?? null;
+  /* UNA SOLA PARTIDA DE DIGITALIZACIÓN (Sistemas, 2026-10-23). El NT registra
+   * N logos por digitalizar como UN renglón DIGITALIZACIO en pvpedmod con
+   * cantidad = N, y pvpeddigit lista cada logo (pvpeddigit no tiene num_part:
+   * sus columnas son cve_sucursal, serie, folio, logo). SELECT del 2026-10-23
+   * sobre los pedidos más recientes con ≥2 renglones en pvpeddigit: VR 6490
+   * (2 logos → 1 renglón, cantidad 2), YO 7021 (3 → 1, 3), PC 3428 (4 → 1, 4),
+   * NL 19981, Q- 77540, NA 41220, SN 22120, MO 60666: 8 de 8 igual.
+   * Otra lista o precio sería otra partida (misma regla que las prendas). */
+  const partidaDigit = new Map<string, RenglonPvpedmod>();
+  const sumarDigit = (lista: string, iv: number | null): string => {
+    const llave = `DIGIT|${lista}|${iv ?? ""}`;
+    const ya = partidaDigit.get(llave);
+    if (ya) {
+      ya.cantidad += 1;
+      ya.xsurtir += 1;
+      ya.cant_tienda += 1;
+      return ya.num_part;
+    }
+    const ren: RenglonPvpedmod = {
+      cve_sucursal: SUC,
+      clave: PARTIDA_DIGIT.clave,
+      talla: PARTIDA_DIGIT.talla,
+      cantidad: 1,
+      preciou: iv ?? null,
+      cve_lp: lista,
+      xsurtir: 1,
+      /* El servicio se cobra en mostrador: así lo guarda el ERP en 113 831 de
+       * sus partidas DIGITALIZACIO (cant_tienda = cantidad, cant_almpt 0; 2026-10-13). */
+      cant_tienda: 1,
+      cant_almpt: 0,
+      num_part: numPartDe(llave),
+    };
+    partidaDigit.set(llave, ren);
+    pvpedmod.push(ren);
+    return ren.num_part;
+  };
   for (const d of digitales) {
     const donde = d.donde[0];
     const par = sol.partidas.find((p) => p.id === donde?.partida);
@@ -596,22 +632,7 @@ export function seccionPartidas(
         "pvpedmod.preciou",
         `la digitalización cobrada (${d.monto}) no es DIGITALIZACION en ${lista} (${iv})`,
       );
-    const numPartDigit = numPartDe(`DIGIT|${pvpedmod.length}`);
-    pvpedmod.push({
-      cve_sucursal: SUC,
-      clave: PARTIDA_DIGIT.clave,
-      talla: PARTIDA_DIGIT.talla,
-      cantidad: 1,
-      preciou: iv ?? null,
-      cve_lp: lista,
-      xsurtir: 1,
-      /* El servicio se cobra en mostrador: así lo guarda el ERP en 113 831 de
-       * sus partidas DIGITALIZACIO (cant_tienda 1, cant_almpt 0; 2026-10-13). */
-      cant_tienda: 1,
-      cant_almpt: 0,
-      /* Cada digitalización es su propia partida. */
-      num_part: numPartDigit,
-    });
+    const numPartDigit = sumarDigit(lista, iv ?? null);
     const liga = b ? ligaDe(b) : { logo: d.logo || null, ref_logo: null };
     if (!liga.logo && !liga.ref_logo)
       falta(
@@ -628,7 +649,7 @@ export function seccionPartidas(
 
   /* ── Recodificación de otra sucursal: se cobra como digitalización (Diego,
    *    2026-10-16; `recodificacionesConPrecio`, calculo.ts), una vez por logo.
-   *    Viaja como otra partida DIGITALIZACIO y su pvpeddigit lleva el logo
+   *    Suma a la MISMA partida DIGITALIZACIO (si es de la misma lista y precio) y su pvpeddigit lleva el logo
    *    ORIGINAL: el SP v4 lo cambia por la clave nueva (contrato v4 §4 y §6). */
   for (const c of recodificacionesConPrecio(partidasDelServidor(sol.partidas), "MENUDEO")) {
     const lista = "MENUDEO";
@@ -645,19 +666,7 @@ export function seccionPartidas(
         "pvpedmod.preciou",
         `la recodificación cobrada de ${c.cveLogo} (${c.monto}) no es DIGITALIZACION en ${lista} (${iv})`,
       );
-    const numPartRec = numPartDe(`DIGIT|${pvpedmod.length}`);
-    pvpedmod.push({
-      cve_sucursal: SUC,
-      clave: PARTIDA_DIGIT.clave,
-      talla: PARTIDA_DIGIT.talla,
-      cantidad: 1,
-      preciou: iv ?? null,
-      cve_lp: lista,
-      xsurtir: 1,
-      cant_tienda: 1,
-      cant_almpt: 0,
-      num_part: numPartRec,
-    });
+    const numPartRec = sumarDigit(lista, iv ?? null);
     pvpeddigit.push({ cve_sucursal: SUC, num_part: numPartRec, ref_logo: null, logo: c.cveLogo });
   }
 

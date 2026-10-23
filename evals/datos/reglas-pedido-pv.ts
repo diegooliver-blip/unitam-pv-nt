@@ -632,12 +632,15 @@ console.log(
     JSON.stringify(dg),
   );
   comprobar(
-    "la recodificación se cobra como digitalización (Diego 16-oct): su partida y su pedidoDigit con el logo original",
-    digits.length === 2 &&
+    "la recodificación se cobra como digitalización (Diego 16-oct) en la MISMA partida DIGITALIZACIO (Sistemas 23-oct: una sola, cantidad = logos) y su pedidoDigit con el logo original",
+    digits.length === 1 &&
+      Number(digits[0].cantidad) === 2 &&
+      Number(digits[0].cantTienda) === 2 &&
       dg.length === 2 &&
+      dg[0].num_part === digits[0].num_part &&
       dg[1].logo === "LY24569A" &&
       dg[1].refLogo === null &&
-      dg[1].num_part === digits[1].num_part,
+      dg[1].num_part === digits[0].num_part,
     JSON.stringify(dg),
   );
   comprobar(
