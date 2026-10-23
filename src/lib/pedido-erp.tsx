@@ -26,7 +26,12 @@ import type { ErrorLevantar, PedidoLevantado } from "@/server/pedidos/contrato";
 import { levantarPedido } from "@/server/pedidos/levantar";
 import { leerSucursal, guardarSucursal, type TamanoBordado } from "@/lib/bordado";
 import { AGENTE_FIJO } from "@/lib/erp/hardcodes";
-import { marcarBordadoEn, replicarBordado, type RepartoPorFamilia } from "@/lib/bordado-para-todas";
+import {
+  marcarBordadoEn,
+  replicarBordado,
+  restriccionesPorPrenda,
+  type RepartoPorFamilia,
+} from "@/lib/bordado-para-todas";
 import { conOrigenDeLaClave, tecnicaDeDigitalizacion } from "@/lib/digitalizacion";
 import { conRecodificacionPorCambio } from "@/lib/erp/recodificacion-por-cambio";
 import { guardarBorrador, leerBorrador, olvidarBorrador, type Borrador } from "@/lib/borrador";
@@ -601,6 +606,13 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
             texto: `Ajusté ${r.ajustes} ${r.ajustes === 1 ? "posición" : "posiciones"} para que quepa en ${r.familia.nombre}.`,
           });
       }
+      /* Las mismas leyendas rojas de la ficha de cada prenda, a la campana. */
+      for (const r of restriccionesPorPrenda(nuevas))
+        for (const l of r.leyendas)
+          notificar({
+            tipo: "restriccion",
+            texto: `${r.descripcion}: ${l.replace(/^En esta prenda /, "")}`,
+          });
       return reparto;
     },
     [],
