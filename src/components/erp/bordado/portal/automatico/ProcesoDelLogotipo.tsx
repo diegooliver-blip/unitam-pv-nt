@@ -25,6 +25,9 @@ import { useEffect, useState } from "react";
 import { Smartphone, Upload, X } from "lucide-react";
 import type { EtapaAutomatica, CajaNormalizada } from "./tipos";
 import type { HiloDelResultado } from "./ResultadoDelLogotipo";
+import type { Segmento } from "@/lib/logo-compilador";
+import { normalizadoAlRecorte } from "@/lib/erp/contorno-nt";
+import { TablaDelContornoNt } from "@/components/erp/bordado/ContornoDelNt";
 
 export type OrigenDeLaFoto = "celular" | "archivo";
 
@@ -43,6 +46,10 @@ export type PropsProcesoDelLogotipo = {
   medidaCm?: { ancho: number; alto: number };
   /** La clave de tamaño del ERP (LG001A/C/B…), si ya se resolvió. */
   claveTamano?: string | null;
+  /** Los segmentos del resultado (`r.segmentos`): lo que viaja al NT. Con
+   *  ellos el contorno de ⑤ es ESE arreglo normalizado, no un recálculo. */
+  segmentosNt?: readonly Segmento[] | null;
+  aro?: number | null;
 };
 
 type Px = { ancho: number; alto: number };
@@ -73,10 +80,10 @@ function useParaElNT(png: string | null): ParaElNT | null {
     if (!png) return;
     let vigente = true;
     (async () => {
-      const [{ imagenParaElNT }, { mascaraDeImagen }, { contornoDe }] = await Promise.all([
+      const [{ imagenParaElNT }, { mascaraDeImagen }, { envolverEnOcho }] = await Promise.all([
         import("@/lib/alta-nt/imagen"),
         import("@/lib/logo-imagen"),
-        import("@/lib/logo-trazo"),
+        import("@/lib/erp/contorno-nt"),
       ]);
       const alta = await imagenParaElNT(png);
       /* El contorno sobre el arte A LA MEDIDA DEL JPG: mismas proporciones,
@@ -94,7 +101,7 @@ function useParaElNT(png: string | null): ParaElNT | null {
       if (!cx) throw new Error("El navegador no dio un lienzo para el contorno.");
       cx.drawImage(img, 0, 0, alta.anchoPx, alta.altoPx);
       const { mascara } = mascaraDeImagen(cx.getImageData(0, 0, alta.anchoPx, alta.altoPx));
-      const contorno = contornoDe(mascara).vertices.map((p) => ({
+      const contorno = envolverEnOcho(mascara).map((p) => ({
         x: p.x / alta.anchoPx,
         y: p.y / alta.altoPx,
       }));
@@ -303,7 +310,14 @@ export function ProcesoDelLogotipo(p: PropsProcesoDelLogotipo) {
             ) : (
               <Miniatura
                 onAbrir={setGrande}
-                g={{ titulo: "Así viaja al NT", src: nt.jpg, contorno: nt.contorno }}
+                g={{
+                  titulo: "Así viaja al NT",
+                  src: nt.jpg,
+                  contorno:
+                    p.segmentosNt && p.segmentosNt.length > 2
+                      ? normalizadoAlRecorte(p.segmentosNt)
+                      : nt.contorno,
+                }}
                 fondo="blanco"
                 etiqueta="JPG"
               />
@@ -316,6 +330,7 @@ export function ProcesoDelLogotipo(p: PropsProcesoDelLogotipo) {
             {p.claveTamano ? <b>{p.claveTamano}</b> : "clave al levantar"}
             {p.medidaCm ? ` · ${cm(p.medidaCm.ancho)} × ${cm(p.medidaCm.alto)} cm` : ""}
           </p>
+          {p.segmentosNt && <TablaDelContornoNt segmentos={p.segmentosNt} aro={p.aro ?? null} />}
         </li>
       </ol>
 

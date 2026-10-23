@@ -1,3 +1,4 @@
+import { TablaDelContornoNt } from "@/components/erp/bordado/ContornoDelNt";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import {
@@ -604,6 +605,7 @@ function Logotipo() {
                   terminado={estacion.terminado}
                   reconstruyendo={estacion.reconstruyendo}
                   avisoHD={estacion.id === t?.id ? hd.aviso : null}
+                  segmentosNt={estacion.id === t?.id ? (resultado?.segmentos ?? null) : null}
                   /* Saltar sólo salta la animación: con el trabajo sin
                    * terminar no hay resultado que enseñar. */
                   {...(estacion.terminado ? { onSaltar: alTerminar } : {})}
@@ -627,6 +629,10 @@ function Logotipo() {
                   avisoDelRecuadro={t ? avisoDelTrabajo(t) : null}
                   onSeguir={() => seguirALosHilos(srcLimpio)}
                 />
+                {/* Así viaja al NT: las coordenadas tal como se mandan. */}
+                {resultado && (
+                  <TablaDelContornoNt segmentos={resultado.segmentos} aro={resultado.aro} />
+                )}
                 {/* «Necesitamos otra foto» no trae «Corregir algo»: aquí, que
                  * es la mesa de quien atiende, el compilador manual sigue
                  * siendo la salida cuando no hay otra foto que tomar. */}

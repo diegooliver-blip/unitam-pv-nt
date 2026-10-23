@@ -27,7 +27,13 @@ import "./automatico.css";
 import "../logotipo-tela.css";
 import { Celebracion } from "@/components/tela/Celebracion";
 import { Espera } from "@/components/tela/Espera";
-import { contornoEnElRecorte, contornoEnVivo, type ContornoEnVivo } from "./contorno-en-vivo";
+import {
+  conTrazoDelNt,
+  contornoEnElRecorte,
+  contornoEnVivo,
+  type ContornoEnVivo,
+} from "./contorno-en-vivo";
+import type { Segmento } from "@/lib/logo-compilador";
 import {
   ORDEN_DE_ETAPAS,
   TEXTO_DE_ETAPA,
@@ -72,6 +78,9 @@ export type PropsEstacionDeBordado = {
   reconstruyendo?: boolean;
   /** La vía HD en paralelo (`src/lib/logo-hd.ts`): un aviso discreto, nunca bloquea. */
   avisoHD?: string | null;
+  /** Los segmentos del resultado (`r.segmentos`, los que viajan al NT): en
+   *  cuanto existen, el trazo dibujado son ELLOS (`conTrazoDelNt`). */
+  segmentosNt?: readonly Segmento[] | null;
 };
 
 const ahora = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
@@ -150,6 +159,8 @@ function ContornoQueSeMarca({ c, imagen }: { c: ContornoEnVivo; imagen: string }
       aria-hidden="true"
       data-testid="contorno-en-vivo"
       data-puntos={c.puntos.length}
+      data-origen={c.origen ?? "vivo"}
+      data-vertices={c.trazo.length}
     >
       <image
         className="ba-c-pieza"
@@ -213,6 +224,7 @@ export function EstacionDeBordado({
   onListo,
   reconstruyendo = false,
   avisoHD = null,
+  segmentosNt = null,
 }: PropsEstacionDeBordado) {
   const porId = useMemo(() => new Map(etapas.map((e) => [e.id, e])), [etapas]);
   const secuencia = useMemo(() => ORDEN_DE_ETAPAS.filter((id) => porId.has(id)), [porId]);
@@ -314,11 +326,14 @@ export function EstacionDeBordado({
   /* Si v18 avisó la zona (`desde`), el contorno se traslada al recorte. */
   const desde = porId.get("quitar-fondo")?.desde;
   const contornoVisto = useMemo(() => {
-    if (!vivoContorno || !desde) return vivoContorno;
-    if (!tamRecorte || tamRecorte.de !== recorte) return vivoContorno;
-    if (desde.ancho !== vivoContorno.ancho || desde.alto !== vivoContorno.alto) return vivoContorno;
-    return contornoEnElRecorte(vivoContorno, desde, tamRecorte.w, tamRecorte.h);
-  }, [vivoContorno, desde, tamRecorte, recorte]);
+    const nt = (c: ContornoEnVivo | null) =>
+      c && segmentosNt && segmentosNt.length > 2 ? conTrazoDelNt(c, segmentosNt) : c;
+    if (!vivoContorno || !desde) return nt(vivoContorno);
+    if (!tamRecorte || tamRecorte.de !== recorte) return nt(vivoContorno);
+    if (desde.ancho !== vivoContorno.ancho || desde.alto !== vivoContorno.alto)
+      return nt(vivoContorno);
+    return nt(contornoEnElRecorte(vivoContorno, desde, tamRecorte.w, tamRecorte.h));
+  }, [vivoContorno, desde, tamRecorte, recorte, segmentosNt]);
   const alineado =
     !!contornoVisto &&
     !!tamRecorte &&

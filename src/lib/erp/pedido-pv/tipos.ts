@@ -52,6 +52,19 @@ export const GeneralPvZ = z.strictObject({
   qgenera: texto,
 });
 
+/** Filas de pvuPuntContornoImgLogo (contorno-nt.ts): ≤ 8 vértices del NT. */
+export const ContornoZ = z
+  .array(
+    z.strictObject({
+      LinIniX: z.number().int().min(0).max(499),
+      LinIniY: z.number().int().min(0).max(499),
+      LinFinX: z.number().int().min(0).max(499),
+      LinFinY: z.number().int().min(0).max(499),
+      Aro: z.number().positive(),
+    }),
+  )
+  .max(8);
+
 export const LogotipoPvZ = z.strictObject({
   ref_logo: z.string().min(1).max(10),
   descripcion: textoONull,
@@ -70,6 +83,8 @@ export const LogotipoPvZ = z.strictObject({
   pvcatlogohil: z.array(z.strictObject({ cve_color: z.string().max(5), num: z.number().int() })),
   /** 1 si el alta trae su JPG listo (sale como logotipos[].tieneImagen). */
   tieneImagen: z.union([z.literal(0), z.literal(1)]),
+  /** Filas de pvuPuntContornoImgLogo (contorno-nt.ts): ≤ 8, lienzo de 500. */
+  contorno: ContornoZ,
 });
 
 export const PvPedidosZ = z.strictObject({
@@ -203,6 +218,8 @@ export const LogotipoSalidaZ = z.strictObject({
   /** 1 si el JPG del logotipo viaja con el envío: el SP pone FechaImagen sólo
    *  entonces (v3, como Spu_SolLogInsertaNvoLog:48-50). */
   tieneImagen: z.union([z.literal(0), z.literal(1)]),
+  /** SP v4.4 → spu_pvuPuntContornoImgLogo_Ins (docs/erp/Usp_InsPedidoPv.v4.4.sql). */
+  contorno: ContornoZ,
 });
 
 /** La partida del NT, "001"…: agrupa las tallas del mismo modelo, precio y

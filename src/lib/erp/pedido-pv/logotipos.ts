@@ -15,6 +15,7 @@ import { pideTelaDeMuestra, validarTelaDeMuestra } from "@/lib/erp/telas-de-mues
 import { NOMBRE_TAMANO_ERP } from "@/lib/logo-alta";
 import { derivarTamano } from "@/lib/logo-compilador";
 import { TECNICA_GORRA } from "@/lib/posiciones-de-la-prenda";
+import { aSegmentosNt, TOPE_DE_PUNTOS_DEL_NT, type SegmentoNt } from "@/lib/erp/contorno-nt";
 
 /* LOS LOGOTIPOS NUEVOS DEL PEDIDO · llaves `general` y `pvcatlogotipos` de
  * `Usp_InsPedidoPv` (contrato: docs/erp/pedido-pv-contrato.md, Diego 2026-10-08).
@@ -71,6 +72,10 @@ export type LogotipoPv = {
   pvcatlogohil: HiloPv[];
   /** 1 si el alta trae su JPG listo: el SP pone FechaImagen sólo entonces. */
   tieneImagen: 0 | 1;
+  /** Filas de pvuPuntContornoImgLogo (≤ 8, lienzo de 500, contorno-nt.ts):
+   *  las MISMAS que se dibujan en el recorte. v4.4 llama
+   *  spu_pvuPuntContornoImgLogo_Ins con ellas dentro de la transacción. */
+  contorno: SegmentoNt[];
 };
 
 export type SeccionLogotipos = { general: GeneralPv; pvcatlogotipos: LogotipoPv[] };
@@ -274,6 +279,19 @@ function logotipo(
   const num_hilos = Number.isInteger(n) && n >= 1 && n <= 12 ? n : null;
   if (num_hilos == null) pend("num_hilos", `${n} hilos: el ERP pide de 1 a 12.`);
 
+  /* contorno: los segmentos del ajuste, ya en el lienzo del NT */
+  const contorno: SegmentoNt[] = aSegmentosNt(alta.segmentos, alta.aro);
+  if (contorno.length < 3)
+    pend(
+      "contorno",
+      "Sin contorno: el NT pedirá marcar los puntos a mano (UscPersonalizacion.cs:779).",
+    );
+  else if (contorno.length > TOPE_DE_PUNTOS_DEL_NT)
+    pend(
+      "contorno",
+      `${contorno.length} puntos: el NT acepta ${TOPE_DE_PUNTOS_DEL_NT} (spu_LimitePuntosManualMed_Sel).`,
+    );
+
   /* autorización: siempre un elemento */
   const cel = (alta.celular ?? "").replace(/\D/g, "");
   const correo = (alta.correo ?? "").trim();
@@ -306,6 +324,7 @@ function logotipo(
     /* El JPG viaja aparte (bridge → SolicitudLogotipos.php) con la clave que
      * devuelva el SP; aquí sólo se avisa si lo habrá, para FechaImagen. */
     tieneImagen: esPendiente(a.imagen) ? 0 : 1,
+    contorno,
   };
 }
 

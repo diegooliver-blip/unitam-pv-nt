@@ -31,6 +31,8 @@ const LOGOTIPO: Mapa = {
   tipo_logo: "tipoLogo",
   ITEMNMBR: "itemNmbr",
   tieneImagen: "tieneImagen",
+  /* SP v4.4: filas de pvuPuntContornoImgLogo, llaves tal cual (LinIniX…Aro). */
+  contorno: "contorno",
   autorizacion: "autorizacion",
   hilos: "hilos",
   /* SP v4 (docs/erp/pedido-pv-contrato-v4.md §5). */
