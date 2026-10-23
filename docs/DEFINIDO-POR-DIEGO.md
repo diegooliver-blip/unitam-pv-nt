@@ -1518,3 +1518,7 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   (pvPedKitLog, 6 meses). Sustituye «6 en Espalda, 3 en las demás» del 2026-10-21.
 - **2026-10-23 · Leyenda roja de medida máxima** por posición según modelo y talla
   (pvuPosicionPrendaDetalle); sin dato, «pendiente».
+- **2026-10-23 · Estudio de arreglo de bordado:** con el logo ya subido, regresar a 4.1 o «Corregir algo»
+  abre una sola pantalla sin scroll: logo grande a la izquierda; a la derecha FONDO primero (sin fondo /
+  blanco / oscuro), recortar o girar, medida, hilos; «Guardar cambios y volver al estudio» y «Subir otro
+  logotipo». Lo guardado se queda en la elección hasta el cierre; salir con cambios pregunta.

@@ -2180,7 +2180,11 @@ export function Editor({
               {(paso === 3 || (contestado3 && paso !== 4)) && (
                 <Bloque
                   n={3}
-                  titulo="¿Qué logotipo lleva?"
+                  /* Con el arte del cliente ya subido el paso ES el estudio de
+                   * arreglo (Diego, 2026-10-23): la pregunta ya se contestó. */
+                  titulo={
+                    el.modo === "imagen" && el.arteDelCliente && !!el.logo ? "Arreglo del logotipo" : "¿Qué logotipo lleva?"
+                  }
                   corto="Qué va"
                   ayuda="Un logotipo —del catálogo o el que traiga el cliente— o un texto bordado."
                   abierto={paso === 3}
@@ -2200,6 +2204,7 @@ export function Editor({
                   detalle={enQueVa && enQueVa.pos === enfocada ? enQueVa.texto : null}
                   detalleTestId="estado-logo"
                 >
+                  {!(el.modo === "imagen" && el.arteDelCliente && !!el.logo) && (
                   <div className="estudio-que-va">
                     {(
                       [
@@ -2227,6 +2232,7 @@ export function Editor({
                       </button>
                     ))}
                   </div>
+                  )}
                   <div className="mt-3">
                     {el.modo === "imagen" ? (
                       <Logo
