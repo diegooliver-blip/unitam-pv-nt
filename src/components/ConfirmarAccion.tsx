@@ -116,6 +116,7 @@ export function ConfirmarAccion({
               type="button"
               onClick={() => cancelar.current()}
               data-testid={seguroTestId}
+              data-atras-cancela=""
               className="tela-boton-hilo"
               data-variante="suave"
             >

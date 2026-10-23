@@ -74,6 +74,21 @@ export function useRegistroAtras(fondo: () => void): Api {
   }, []);
 
   const volver = useCallback(() => {
+    /* UNA PREGUNTA ABIERTA ES LA CAPA DE MÁS ARRIBA (Diego, 2026-10-23: «que
+     * me regrese inmediatamente al paso anterior»). Con la alarma de salir del
+     * estudio o cualquier «¿seguro?» (`ConfirmarAccion`) en pantalla, el atrás
+     * no la cerraba: volvía a pedir el nivel de abajo —la alarma se reabría
+     * (atrás mudo), el carrito se cerraba debajo de la pregunta—. Atrás con una
+     * pregunta abierta es contestar «seguir», lo mismo que Escape. */
+    if (typeof document !== "undefined") {
+      const cancelar = document.querySelector<HTMLButtonElement>(
+        '[role="alertdialog"] [data-atras-cancela]',
+      );
+      if (cancelar) {
+        cancelar.click();
+        return;
+      }
+    }
     const vivos = niveles.current
       .map((r) => r.current)
       .filter((n): n is NivelAtras => n != null)

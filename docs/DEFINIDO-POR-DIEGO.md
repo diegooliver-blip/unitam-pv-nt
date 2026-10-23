@@ -1538,3 +1538,6 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   el logo aterriza en el punto.
 - **2026-10-23 · Acercamiento en posiciones chicas** (cuello, manga, puño): la cámara va a la zona,
   el logo queda de frente sobre la tela a su escala, y «Ver prenda completa» regresa.
+- **2026-10-23 · Atrás = un paso, esté donde esté:** el atrás (navegador, flecha o «Atrás») regresa
+  exactamente al paso anterior o cierra la capa abierta; con una pregunta «¿seguro?» abierta, atrás
+  la cancela (e2e v62-atras-un-paso).
