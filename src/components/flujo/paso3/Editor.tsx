@@ -2183,10 +2183,16 @@ export function Editor({
                   /* Con el arte del cliente ya subido el paso ES el estudio de
                    * arreglo (Diego, 2026-10-23): la pregunta ya se contestó. */
                   titulo={
-                    el.modo === "imagen" && el.arteDelCliente && !!el.logo ? "Arreglo del logotipo" : "¿Qué logotipo lleva?"
+                    el.modo === "imagen" && el.arteDelCliente && !!el.logo
+                      ? "Arreglo del logotipo"
+                      : "¿Qué logotipo lleva?"
                   }
                   corto="Qué va"
-                  ayuda="Un logotipo —del catálogo o el que traiga el cliente— o un texto bordado."
+                  ayuda={
+                    el.modo === "imagen" && el.arteDelCliente && !!el.logo
+                      ? "Cambia el fondo, la medida o el recorte; se guarda hasta el cierre."
+                      : "Un logotipo —del catálogo o el que traiga el cliente— o un texto bordado."
+                  }
                   abierto={paso === 3}
                   hecho={contestado3}
                   onAbrir={() => setAMano(3)}
@@ -2205,33 +2211,33 @@ export function Editor({
                   detalleTestId="estado-logo"
                 >
                   {!(el.modo === "imagen" && el.arteDelCliente && !!el.logo) && (
-                  <div className="estudio-que-va">
-                    {(
-                      [
-                        ["imagen", "Un logotipo", IconoImagen],
-                        ["texto", "Un texto", Type],
-                      ] as const
-                    ).map(([modo, etiqueta, Icono]) => (
-                      <button
-                        key={modo}
-                        type="button"
-                        onClick={() =>
-                          modo === "texto" && el.modo === "imagen"
-                            ? siNoSePierde(
-                                [enfocada],
-                                () => setEleccion(partida.id, renglon.sku, enfocada, { modo }),
-                                "Al cambiar a «Un texto» esta posición deja el logotipo.",
-                              )
-                            : setEleccion(partida.id, renglon.sku, enfocada, { modo })
-                        }
-                        aria-pressed={el.modo === modo}
-                        className="press estudio-que-va__burbuja"
-                      >
-                        <Icono className="size-5" aria-hidden />
-                        {etiqueta}
-                      </button>
-                    ))}
-                  </div>
+                    <div className="estudio-que-va">
+                      {(
+                        [
+                          ["imagen", "Un logotipo", IconoImagen],
+                          ["texto", "Un texto", Type],
+                        ] as const
+                      ).map(([modo, etiqueta, Icono]) => (
+                        <button
+                          key={modo}
+                          type="button"
+                          onClick={() =>
+                            modo === "texto" && el.modo === "imagen"
+                              ? siNoSePierde(
+                                  [enfocada],
+                                  () => setEleccion(partida.id, renglon.sku, enfocada, { modo }),
+                                  "Al cambiar a «Un texto» esta posición deja el logotipo.",
+                                )
+                              : setEleccion(partida.id, renglon.sku, enfocada, { modo })
+                          }
+                          aria-pressed={el.modo === modo}
+                          className="press estudio-que-va__burbuja"
+                        >
+                          <Icono className="size-5" aria-hidden />
+                          {etiqueta}
+                        </button>
+                      ))}
+                    </div>
                   )}
                   <div className="mt-3">
                     {el.modo === "imagen" ? (
