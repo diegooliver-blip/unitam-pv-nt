@@ -17,32 +17,20 @@ async function hastaElCierre(page: Page) {
   await page.getByRole("button", { name: "Revisar y cerrar" }).click();
 }
 
-test("el código del pedido se ve en todos los sub-pasos del cierre", async ({ page }) => {
+/* Diego, 2026-10-23: la pastilla «Pedido PB · folio al levantar EV…
+ * PROVISIONAL» y las pestañas «Pedido · Firma · Cobro y levantar» salieron
+ * del cierre. El folio provisional sigue sellando la evidencia; ya no se ve.
+ * Los sub-pasos se recorren con «Sí, así va» / «Continuar» y la firma sigue
+ * siendo su propio sub-paso. */
+test("el cierre ya no enseña el folio provisional ni las pestañas", async ({ page }) => {
   test.setTimeout(120_000);
   await hastaElCierre(page);
   await irAlCierre(page, "pedido");
-  const codigo = page.getByTestId("codigo-del-pedido");
-  const provisional = page.getByTestId("codigo-del-pedido-provisional");
-  await expect(codigo).toBeVisible();
-  await expect(codigo).toHaveAttribute("data-estado", "provisional");
-  await expect(codigo).toContainText(/provisional/i);
-  await expect(codigo).toContainText(/folio al levantar/i);
-  const valor = (await provisional.textContent())?.trim() ?? "";
-  expect(valor).toMatch(/^EV\d{15}$/);
-
-  const etiquetas = page.locator("[data-testid^='cierre-ir-']");
-  const n = await etiquetas.count();
-  expect(n).toBeGreaterThan(0);
-  const alto = page.viewportSize()!.height;
-  for (let i = 0; i < n; i++) {
-    await etiquetas.nth(i).click();
-    await expect(etiquetas.nth(i)).toHaveAttribute("aria-current", "step");
-    await expect(codigo).toBeVisible();
-    await expect(provisional).toHaveText(valor);
-    /* Sin scroll: dentro de la pantalla. */
-    const caja = await codigo.boundingBox();
-    expect(caja).not.toBeNull();
-    expect(caja!.y).toBeGreaterThanOrEqual(0);
-    expect(caja!.y + caja!.height).toBeLessThanOrEqual(alto);
-  }
+  await expect(page.getByTestId("codigo-del-pedido")).toHaveCount(0);
+  await expect(page.getByText(/folio al levantar/i)).toHaveCount(0);
+  await expect(page.locator("[data-testid^='cierre-ir-']")).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Partes del cierre" })).toHaveCount(0);
+  /* Al cobro se llega con «Sí, así va». */
+  expect(await irAlCierre(page, "levantar")).toBe(true);
+  await expect(page.getByTestId("codigo-del-pedido")).toHaveCount(0);
 });

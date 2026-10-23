@@ -7,6 +7,7 @@ import {
   entrar,
   firmarElBordado,
   irAlCierre,
+  subPasoDelCierre,
 } from "./entrar";
 
 /* ATRÁS DESDE LA FIRMA (Diego, 2026-10-18): «estaba en lo de la firma y quería
@@ -82,7 +83,7 @@ for (const [nombre, atras] of [
     await hastaLaFirma(page);
     await atras(page);
     await esperarPaso(page, "5.1");
-    await expect(page.getByTestId("cierre-ir-pedido")).toHaveAttribute("aria-current", "step");
+    await expect(subPasoDelCierre(page, "pedido")).toBeVisible();
     await expect(estacion(page)).toHaveCount(0);
     /* Y uno más (la flecha: en 5.1 no hay «Atrás», hay «Editar») sale del
      * cierre al estudio, no a la estación que escanea. */

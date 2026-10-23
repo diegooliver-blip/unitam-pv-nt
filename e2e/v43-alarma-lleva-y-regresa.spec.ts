@@ -6,6 +6,7 @@ import {
   irAlCierre,
   letraYColorDelTexto,
   alTamanoEnLaPrenda,
+  subPasoDelCierre,
 } from "./entrar";
 
 /* v43 · LA ALARMA LLEVA A RESOLVER Y REGRESA (Diego, 2026-10-15 noche).
@@ -113,7 +114,7 @@ test("en la FIRMA la alarma también se toca, y regresa a la firma", async ({ pa
   await generarAqui(page);
 
   /* Vuelve solo, al sub-paso de la firma, y ya no falta nada ahí. */
-  await expect(page.getByTestId("cierre-ir-firma")).toHaveAttribute("aria-current", "step", {
+  await expect(subPasoDelCierre(page, "firma")).toBeVisible({
     timeout: 20_000,
   });
   await expect(page.getByTestId("barra-resolviendo")).toHaveCount(0);
@@ -134,7 +135,7 @@ test("la CAMPANA va al paso exacto y regresa a donde estaba", async ({ page }) =
   /* Al estudio de ESA prenda (no al paso general), con la barra de regreso. */
   await expect(page.getByTestId("barra-resolviendo")).toContainText(/Resolviendo/);
   await generarAqui(page);
-  await expect(page.getByTestId("cierre-ir-firma")).toHaveAttribute("aria-current", "step", {
+  await expect(subPasoDelCierre(page, "firma")).toBeVisible({
     timeout: 20_000,
   });
   await expect(page.getByTestId("barra-resolviendo")).toHaveCount(0);
