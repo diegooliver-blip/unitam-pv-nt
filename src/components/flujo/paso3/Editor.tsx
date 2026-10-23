@@ -28,6 +28,7 @@ import {
 } from "@/lib/erp/medida-de-la-posicion";
 import { useEspaldaDeLaPrenda } from "@/lib/erp/posiciones-por-prenda";
 import { ajustarALaMaxima, AVISO_FIJO_REBASA } from "@/lib/ajuste-a-la-maxima";
+import { notificar } from "@/lib/notificaciones";
 import { avisoFueraDeLimite, revisarMedidaLibre, veredictoDelBastidor } from "@/lib/medida-libre";
 import { edicionDelLogo } from "@/lib/erp/recodificacion-por-cambio";
 import { useLogotiposDelCliente } from "@/lib/erp/bridge-cliente";
@@ -40,6 +41,7 @@ import {
   FILAS_PRINCIPALES,
   lugarDeLaFila,
   masPosicionesDeLaFila,
+  nombreDePosicion,
   topeDeLaFila,
   posicionDeClave,
   posicionesDelMapa,
@@ -1047,6 +1049,25 @@ export function Editor({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [firmaDeMedidas]);
+  /* Lo que se ajustó o colocó solo, también a la campana (Diego, 2026-10-23;
+   * `lib/notificaciones.ts` no repite el mismo aviso). */
+  useEffect(() => {
+    for (const [clave, aviso] of Object.entries(ajustesSolos)) {
+      const donde = nombreDePosicion(clave);
+      notificar({
+        tipo: "restriccion",
+        clave: `ajuste:${partida.id}:${clave}:${aviso}`,
+        texto:
+          aviso === AVISO_FIJO_REBASA
+            ? `Logo de otra sucursal: tamaño e hilos fijos (${donde}).`
+            : aviso.replace("de esta posición", `de ${donde}`),
+      });
+    }
+  }, [ajustesSolos, partida.id]);
+  useEffect(() => {
+    if (colocadosSolos)
+      notificar({ tipo: "restriccion", texto: `${colocadosSolos.split(";")[0]}.` });
+  }, [colocadosSolos]);
 
   if (!renglon) return null;
 

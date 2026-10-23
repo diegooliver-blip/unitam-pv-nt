@@ -8,6 +8,13 @@ import {
   type NivelDeAlerta,
   type PasoDeAlerta,
 } from "@/lib/reglas/catalogo";
+import {
+  DURACION_DE_LA_RESTRICCION_MS,
+  ROTULO_DE_RESTRICCION,
+  marcarLeidas,
+  useNotificaciones,
+  type Notificacion,
+} from "@/lib/notificaciones";
 
 /* EL CENTRO DE ALERTAS (punto 9, Diego 2026-10-14).
  *
@@ -74,6 +81,26 @@ export function CentroDeAlertas({ onIr }: { onIr?: ((alerta: Alerta) => void) | 
   const [abierto, setAbierto] = useState(false);
   const [toast, setToast] = useState<Alerta | null>(null);
   const vistas = useRef(new Set<string>());
+  /* LAS RESTRICCIONES QUE EL SISTEMA APLICÓ SOLO (`lib/notificaciones.ts`,
+   * Diego 2026-10-23): aviso breve de 1.8 s y quedan en la lista. */
+  const notificaciones = useNotificaciones();
+  const sinLeer = notificaciones.filter((n) => !n.leida).length;
+  const [restriccion, setRestriccion] = useState<Notificacion | null>(null);
+  const ultimaVista = useRef(0);
+  useEffect(() => {
+    const nueva = notificaciones[0];
+    if (!nueva || nueva.id <= ultimaVista.current) return;
+    ultimaVista.current = nueva.id;
+    setRestriccion(nueva);
+  }, [notificaciones]);
+  useEffect(() => {
+    if (!restriccion) return;
+    const t = window.setTimeout(() => setRestriccion(null), DURACION_DE_LA_RESTRICCION_MS);
+    return () => window.clearTimeout(t);
+  }, [restriccion]);
+  useEffect(() => {
+    if (abierto) marcarLeidas();
+  }, [abierto, notificaciones]);
 
   useEffect(() => {
     const abrir = () => setAbierto(true);
@@ -103,14 +130,14 @@ export function CentroDeAlertas({ onIr }: { onIr?: ((alerta: Alerta) => void) | 
     return () => window.clearTimeout(t);
   }, [toast, enPausa]);
 
-  const graves = alertas.filter((a) => a.nivel !== "info").length;
+  const graves = alertas.filter((a) => a.nivel !== "info").length + sinLeer;
   const bloquean = alertas.some((a) => a.nivel === "bloquea");
 
   /* El aviso cuelga 8 px bajo la caja del CARRITO (y de la campana, si
    * quedara más abajo). Sin el botón en pantalla, 104 px: debajo del encabezado. */
   const [topDelAviso, setTopDelAviso] = useState(104);
   useLayoutEffect(() => {
-    if (!toast) return;
+    if (!toast && !restriccion) return;
     const cajas = [
       document.querySelector('[title="Ver lo que llevas en el carrito"]'),
       document.querySelector('[data-testid="campana-de-alertas"]'),
@@ -118,7 +145,7 @@ export function CentroDeAlertas({ onIr }: { onIr?: ((alerta: Alerta) => void) | 
       .filter((e): e is Element => !!e)
       .map((e) => e.getBoundingClientRect().bottom);
     if (cajas.length) setTopDelAviso(Math.round(Math.max(...cajas) + 8));
-  }, [toast]);
+  }, [toast, restriccion]);
 
   return (
     <>
@@ -165,8 +192,28 @@ export function CentroDeAlertas({ onIr }: { onIr?: ((alerta: Alerta) => void) | 
               <X className="size-4" aria-hidden />
             </button>
           </div>
+          {notificaciones.length > 0 && (
+            <section className="mt-3" data-testid="restricciones-de-la-campana">
+              <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                Restricciones identificadas
+              </h3>
+              <ul className="mt-1.5 space-y-1.5">
+                {notificaciones.map((n) => (
+                  <li
+                    key={n.id}
+                    data-testid="restriccion"
+                    className="rounded-xl border border-border bg-card px-3 py-2 text-[12px] leading-snug text-foreground"
+                  >
+                    {n.texto}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {alertas.length === 0 ? (
-            <p className="mt-2 text-sm text-muted-foreground">Nada pendiente: todo en orden.</p>
+            notificaciones.length > 0 ? null : (
+              <p className="mt-2 text-sm text-muted-foreground">Nada pendiente: todo en orden.</p>
+            )
           ) : (
             ORDEN.filter((paso) => alertas.some((a) => a.paso === paso)).map((paso) => (
               <section key={paso} className="mt-3" data-paso={paso}>
@@ -207,6 +254,18 @@ export function CentroDeAlertas({ onIr }: { onIr?: ((alerta: Alerta) => void) | 
               </section>
             ))
           )}
+        </div>
+      )}
+
+      {restriccion && (
+        <div
+          role="status"
+          data-testid="aviso-restriccion"
+          style={{ top: topDelAviso + (toast ? 88 : 0) }}
+          className="pop-in fixed right-4 z-[71] w-[min(360px,calc(100vw-2rem))] rounded-xl border border-warning bg-card px-4 py-2.5 text-left shadow-lg"
+        >
+          <p className="text-[12px] font-bold text-foreground">{ROTULO_DE_RESTRICCION}</p>
+          <p className="text-[12px] leading-snug text-muted-foreground">{restriccion.texto}</p>
         </div>
       )}
 

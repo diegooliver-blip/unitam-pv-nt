@@ -26,7 +26,8 @@ import { Escena, HiloDelPedido, TelaViva, type PasoDelHilo } from "@/components/
 import { useDireccion } from "@/components/tela/useDireccion";
 import { AvisoDelErp } from "@/components/AvisoDelErp";
 import { AtencionEnElPie } from "@/components/AtencionDeLaTablet";
-import { ProveedorPaso, PASOS_DEL_FLUJO, type MarcaPaso } from "@/components/flujo/navegacion";
+import { ProveedorPaso, type MarcaPaso } from "@/components/flujo/navegacion";
+import { limpiarNotificaciones } from "@/lib/notificaciones";
 import { BarraResolviendo } from "@/components/flujo/BarraResolviendo";
 import {
   destinoDeAlarma,
@@ -188,6 +189,7 @@ function Flujo() {
 
   function volverAlInicio() {
     reiniciar();
+    limpiarNotificaciones();
     setLejano(0);
     setMomento(null);
     setModo(null);
@@ -433,16 +435,8 @@ function Flujo() {
             onPersonalizar={irABordar}
             enMedio={
               <div className="flex items-center gap-3">
-                {marca && momento !== null && !folio && (
-                  <span
-                    key={marca.paso}
-                    data-testid="paso-actual"
-                    className="armazon__paso shrink-0 text-sm font-bold text-[var(--tela-navy)]"
-                  >
-                    <span className="armazon__paso-numero">{marca.paso}</span> ·{" "}
-                    {PASOS_DEL_FLUJO[marca.paso]}
-                  </span>
-                )}
+                {/* EL CHIP «4.1 · Logotipo» SE FUE (Diego, 2026-10-23): el paso vivo
+                 * sigue en <html data-paso-del-flujo> para las pruebas. */}
                 <HiloDelPedido
                   onIrA={folio || momento === null ? undefined : alHilo}
                   pasoActual={marca?.paso}
