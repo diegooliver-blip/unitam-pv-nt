@@ -864,8 +864,17 @@ function conLaEspecifica(fila: PosicionDelMapa, clave: string, sku?: string): Po
     delCatalogo(clave);
   if (!p) return fila;
   const { dx, dy, origen } = desplazamientoDeLaPosicion(fila, p);
+  /* EL PUÑO SE LLAMA PUÑO (Diego, 2026-10-23: «las MANGAS son a la altura de
+   * los HOMBROS y los PUÑOS son literal en la MUÑECA»). El puño vive en el
+   * «+posiciones» de su manga (`FAMILIA_DE`), pero su posición exacta es de la
+   * región «Puño …» del ERP: etiqueta, chip, renglón y PDF dicen «Puño
+   * derecho», no «Manga derecha», y su zona en la foto es la muñeca. */
+  const miembro = filaDe(p);
+  const nombre =
+    miembro && /^Puño/.test(miembro) && FAMILIA_DE[miembro] === fila.nombre ? miembro : fila.nombre;
   return {
     ...fila,
+    nombre,
     clave,
     descripcion: p.descripcion,
     maxCm: medidaMaxima(p),

@@ -1538,3 +1538,6 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   el logo aterriza en el punto.
 - **2026-10-23 · Acercamiento en posiciones chicas** (cuello, manga, puño): la cámara va a la zona,
   el logo queda de frente sobre la tela a su escala, y «Ver prenda completa» regresa.
+- **2026-10-23 · Manga no es puño:** la MANGA va a la altura del hombro y el PUÑO en la muñeca;
+  cada uno con su punto, su nombre («Puño derecho», nunca «Manga derecha») y su posición del ERP.
+  Soltar en el puño lo pone en el puño aunque la manga ya lleve logo, y viceversa (e2e v62).

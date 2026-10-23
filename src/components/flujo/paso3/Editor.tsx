@@ -824,7 +824,8 @@ export function Editor({
           if (!grupo) return [];
           const pop = (c: string) => popularidad.usos(c) ?? 0;
           const x = [...grupo.especificas].sort((a, b) => pop(b.clave) - pop(a.clave))[0];
-          if (!x || renglon?.elecciones[x.clave]) return [];
+          /* Con cualquier subposición de puño ya puesta, el punto se va. */
+          if (!x || grupo.especificas.some((y) => renglon?.elecciones[y.clave])) return [];
           const p0 = posicionDeClave(x.clave, sku);
           const d = p0 ? dibujarEnSuFamilia(p0, sku) : null;
           if (!d || d.sinLugarEnElModelo || !zonaDeLaPosicion(d)) return [];
@@ -1422,11 +1423,24 @@ export function Editor({
     const [nombre, exacta] = parte.split("#") as [string, string | undefined];
     const p0 = mapa.find((x) => x.nombre === nombre);
     if (!p0) return;
-    const p = deLaFila(p0);
+    const p1 = deLaFila(p0);
+    /* MANGA Y PUÑO SON DOS LUGARES (Diego, 2026-10-23). El puño vive en el
+     * «+posiciones» de su manga, pero el hombro y la muñeca son posiciones
+     * distintas: soltar en el punto del puño lo pone en el puño aunque la
+     * manga ya lleve logotipo, y viceversa. Cada punto mira sólo sus claves. */
+    const delPuno = new Set(
+      p1.grupos?.find((g) => /^Pu.o/i.test(g.nombre))?.especificas.map((x) => x.clave) ?? [],
+    );
+    const p =
+      delPuno.size === 0
+        ? p1
+        : exacta && delPuno.has(exacta)
+          ? { ...p1, claves: p1.claves.filter((c) => delPuno.has(c)) }
+          : { ...p1, claves: p1.claves.filter((c) => !delPuno.has(c)) };
     const k = encendidaElegida(p);
     if (!k) {
-      if (bloqueoDeParte(p)) return;
-      return activar(p, exacta ?? p.clave, g0);
+      if (bloqueoDeParte({ ...p1, clave: exacta ?? p1.clave })) return;
+      return activar(p1, exacta ?? p1.clave, g0);
     }
     /* Ya lleva algo: si es ese logotipo, se enfoca; si es otro, también
      * (asignar nunca pisa). */
