@@ -2168,6 +2168,22 @@
 .prenda-marca[data-se-mueve]:active {
   cursor: grabbing;
 }
+/* ARRASTRE IMPECABLE (Diego, 2026-10-23): ni selección de texto ni el arrastre
+ * nativo de la <img> roban el gesto, con ratón o con dedo. */
+.prenda-marca[data-se-mueve],
+.logo-mini,
+.prenda-libre {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.prenda-marca[data-se-mueve] img,
+.logo-mini img,
+.logo-mini__fantasma img {
+  -webkit-user-drag: none;
+  user-drag: none;
+  pointer-events: none;
+}
 
 /* ═══ 2026-10-15 · Foto completa, logos al lado de la prenda, más ancho ═══
  *

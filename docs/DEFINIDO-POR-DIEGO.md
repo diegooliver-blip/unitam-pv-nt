@@ -1516,8 +1516,8 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
 - **2026-10-23 · «Más posiciones»:** por posición, sus 2 subposiciones más usadas y un tercer renglón
   «Más subposiciones» con todas las de esa posición en ESA prenda, por popularidad real de la prenda
   (pvPedKitLog, 6 meses). Sustituye «6 en Espalda, 3 en las demás» del 2026-10-21.
-- **2026-10-23 · Leyenda roja de medida máxima** por posición según modelo y talla
-  (pvuPosicionPrendaDetalle); sin dato, «pendiente».
+- ~~**2026-10-23 · Leyenda roja de medida máxima** por posición según modelo y talla
+  (pvuPosicionPrendaDetalle); sin dato, «pendiente».~~ **SUSTITUIDA** el mismo día por «Estudio limpio» (abajo).
 - **2026-10-23 · Estudio de arreglo de bordado:** con el logo ya subido, regresar a 4.1 o «Corregir algo»
   abre una sola pantalla sin scroll: logo grande a la izquierda; a la derecha FONDO primero (sin fondo /
   blanco / oscuro), recortar o girar, medida, hilos; «Guardar cambios y volver al estudio» y «Subir otro
@@ -1627,3 +1627,9 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   sin tapar «Generar»: espacios compactos y avisos en una línea (el texto completo al tocarlo); si aun
   así no cabe, la hoja del panel se desplaza por dentro. Esto sustituye, sólo como último recurso,
   «menú sin scroll interno» del 18-oct. e2e `v64-estudio-a-escala.spec.ts`.
+- **2026-10-23 · Estudio limpio, imán y panel completo (1920×1080):** sin leyenda roja por fila (el ajuste
+  automático a la máxima y su aviso a la campana se quedan); NADA encima de la previsualización salvo pantalla
+  completa, «Ver prenda completa» y los puntos verdes (el punto sin coordenada no se pinta; queda como dato en
+  `data-espalda-pendiente`); arrastre con imán: soltar a ≤ 60 px del punto cae en él, el punto se ilumina al
+  entrar a su radio, soltar lejos regresa con animación, sin arrastre nativo de <img> ni selección de texto;
+  «Tamaño y ajustes» se recorre completo de arriba a abajo.

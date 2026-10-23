@@ -168,12 +168,7 @@ test("cada principal con su «Más posiciones» (2 más usadas) y «Más subposi
     return Object.keys(b?.partidas[0]?.renglones[0]?.elecciones ?? {});
   });
   expect(claves).toContain(clave);
-  /* LEYENDA EN ROJO: medida máxima por posición, o hueco declarado. */
-  const leyendas = page.getByTestId("medida-maxima-de-la-posicion");
-  expect(await leyendas.count()).toBeGreaterThan(0);
-  for (const t of await leyendas.allInnerTexts())
-    expect(t).toMatch(
-      /^Para este modelo, la medida máxima en esta posición es |^Medida máxima pendiente/,
-    );
+  /* La leyenda roja por fila se QUITÓ (Diego, 2026-10-23 tarde: no se leía). */
+  await expect(page.getByTestId("medida-maxima-de-la-posicion")).toHaveCount(0);
   void puntoDelLogo;
 });
