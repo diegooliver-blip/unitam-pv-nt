@@ -71,7 +71,8 @@ test("encender copia el logotipo a todas las prendas; apagar las deja como estab
    * verificación») un toque aplica: ya no hay plan que confirmar; el resumen
    * llega después, como resultado. */
   await interruptor.click();
-  await expect(page.getByTestId("resumen-del-resultado")).toContainText(/Aplicado en/);
+  /* 2026-10-23: bajo el interruptor ya no sale texto; las restricciones van
+   * en la ficha de cada prenda (v58). */
   await expect(interruptor).toHaveAttribute("aria-checked", "true");
   await page.getByTestId("cierre-editar-pedido").click();
   await expect(carrito(page).getByText("Bordado definido")).toHaveCount(3);

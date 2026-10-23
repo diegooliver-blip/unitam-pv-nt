@@ -1,7 +1,7 @@
 import { conRecodificacionPorCambio, edicionDelLogo } from "@/lib/erp/recodificacion-por-cambio";
 import { tecnicaDeDigitalizacion } from "@/lib/digitalizacion";
-import { useMemo, useState } from "react";
-import { ImageOff, Search } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { ImageOff, Search, Trash2 } from "lucide-react";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import type { Partida } from "@/lib/calculo";
 import { CATALOGO_PARA_BUSCAR, type HiloDelCatalogo } from "@/lib/catalogo-hilos";
@@ -16,6 +16,7 @@ import {
 import { arteConHilos, useArtesConHilos } from "@/lib/arte-con-hilos";
 import { nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
 import { usePedido } from "@/lib/pedido-erp";
+import { sinBordadoEn } from "@/lib/bordado-para-todas";
 import { posicionParaCliente } from "@/lib/presentacion-de-cobro";
 import { tecnicaDelCompilador } from "@/lib/tecnica-del-compilador";
 
@@ -40,7 +41,7 @@ const conClave = (nombre: string | null | undefined, clave: string | null) => {
 
 export function HilosDeLaPrenda({ partida }: { partida: Partida }) {
   useArtesConHilos();
-  const { actualizarPartida, firma } = usePedido();
+  const { actualizarPartida, firma, setFirma } = usePedido();
   const bordados = bordadosConHilos(partida);
   const [porCambiar, setPorCambiar] = useState<{
     posicion: string;
@@ -48,7 +49,14 @@ export function HilosDeLaPrenda({ partida }: { partida: Partida }) {
     mapa: MapaDeHilos;
     texto: string;
   } | null>(null);
-  if (bordados.length === 0) return null;
+  const [porQuitar, setPorQuitar] = useState<{ posicion: string; nombre: string } | null>(null);
+  const [quedoSinBordado, setQuedoSinBordado] = useState(false);
+  if (bordados.length === 0)
+    return quedoSinBordado ? (
+      <p className="hoja-hilos__vacio" role="status" data-testid="prenda-quedo-sin-bordado">
+        Esta prenda quedó sin bordado: se quitó su único logotipo.
+      </p>
+    ) : null;
 
   const guardar = (posicion: string, logo: string, mapa: MapaDeHilos) =>
     actualizarPartida(partida.id, {
@@ -65,87 +73,126 @@ export function HilosDeLaPrenda({ partida }: { partida: Partida }) {
       })),
     });
 
+  /* 2026-10-23 · LA TABLA (Diego): el mismo formato de las tablas de arriba
+   * en la hoja (`hoja-tabla`). Una fila por color de cada logotipo; la
+   * primera celda —miniatura, posición y «Quitar»— abarca todos los colores
+   * de ese logotipo. Un logotipo de otra sucursal enseña sus hilos en gris
+   * con el motivo (`edicionDelLogo`). */
   return (
     <section className="hoja-hilos" data-testid="hilos-de-la-prenda">
-      <h5 className="hoja-hilos__titulo">Color de hilo del bordado</h5>
-      {bordados.map((b) => {
-        const e = b.eleccion;
-        const src = e.arteDelCliente
-          ? e.logoNombre.startsWith("data:")
-            ? e.logoNombre
-            : null
-          : urlArteLogo(e.logo);
-        const visto = arteConHilos(src, b.mapa);
-        return (
-          <div
-            key={b.posicion}
-            className="hoja-hilos__bordado"
-            data-testid="hilos-prenda-bordado"
-            data-posicion={b.posicion}
-          >
-            <div className="hoja-hilos__arte">
-              {visto ? (
-                <img
-                  src={visto}
-                  alt={`Logotipo ${nombreDeLogo(e.logo, e.logoNombre, "Arte del cliente")} con sus hilos`}
-                  data-testid="hilos-prenda-arte"
-                  data-cambios={huellaDeCambios(b.mapa)}
-                  data-recoloreado={visto !== src ? "si" : "no"}
-                />
-              ) : (
-                <ImageOff aria-hidden className="size-5" />
-              )}
-              <span>{posicionParaCliente(b.posicion, partida.modelo) ?? b.posicion}</span>
-            </div>
-            {edicionDelLogo(e).motivo && (
-              <p className="text-[12px] text-muted-foreground" data-testid="hilos-bloqueados">
-                {edicionDelLogo(e).motivo}
-              </p>
-            )}
-            {b.mapa && b.mapa.areas.length > 0 ? (
-              <fieldset
-                disabled={!edicionDelLogo(e).hilos}
-                className="contents disabled:opacity-50"
+      <table className="hoja-tabla hoja-tabla--hilos">
+        <caption className="hoja-hilos__titulo">Color de hilo del bordado</caption>
+        <thead>
+          <tr>
+            <th>Logotipo · posición</th>
+            <th>Color de hilo</th>
+            <th>Clave IRIS</th>
+            <th>
+              <span className="sr-only">Cambiar</span>
+            </th>
+          </tr>
+        </thead>
+        {bordados.map((b) => {
+          const e = b.eleccion;
+          const src = e.arteDelCliente
+            ? e.logoNombre.startsWith("data:")
+              ? e.logoNombre
+              : null
+            : urlArteLogo(e.logo);
+          const visto = arteConHilos(src, b.mapa);
+          const nombre = nombreDeLogo(e.logo, e.logoNombre, "Arte del cliente");
+          const lugar = posicionParaCliente(b.posicion, partida.modelo) ?? b.posicion;
+          const edicion = edicionDelLogo(e);
+          const areas = b.mapa?.areas ?? [];
+          const filas = Math.max(1, areas.length) + (edicion.motivo ? 1 : 0);
+          const celdaLogo = (
+            <td rowSpan={filas} className="hoja-hilos__logo">
+              <div className="hoja-hilos__arte">
+                {visto ? (
+                  <img
+                    src={visto}
+                    alt={`Logotipo ${nombre} con sus hilos`}
+                    data-testid="hilos-prenda-arte"
+                    data-cambios={huellaDeCambios(b.mapa)}
+                    data-recoloreado={visto !== src ? "si" : "no"}
+                  />
+                ) : (
+                  <ImageOff aria-hidden className="size-5" />
+                )}
+                <span>
+                  <b>{lugar}</b>
+                  {nombre}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="press hoja-hilos__quitar"
+                aria-label={`Quitar el logotipo de ${lugar}`}
+                data-testid="quitar-logo-de-la-prenda"
+                onClick={() => setPorQuitar({ posicion: b.posicion, nombre: lugar })}
               >
-                <ul className="hoja-hilos__areas">
-                  {b.mapa.areas.map((a) => (
-                    <AreaConHilo
-                      key={a.id}
-                      area={a}
-                      mapa={b.mapa!}
-                      tipo={tecnicaDelCompilador(e.tipo)}
-                      onElegir={(h) => {
-                        const nuevo = cambiarHiloDelArea(b.mapa!, a.id, {
-                          clave: h.clave,
-                          nombre: nombreDelHilo(h),
-                          rgb: h.rgb,
+                <Trash2 aria-hidden className="size-3.5" />
+                Quitar
+              </button>
+            </td>
+          );
+          return (
+            <tbody
+              key={b.posicion}
+              data-testid="hilos-prenda-bordado"
+              data-posicion={b.posicion}
+              data-bloqueado={edicion.hilos ? undefined : "si"}
+            >
+              {areas.length > 0 ? (
+                areas.map((a, i) => (
+                  <AreaConHilo
+                    key={a.id}
+                    area={a}
+                    mapa={b.mapa!}
+                    antes={i === 0 ? celdaLogo : null}
+                    bloqueado={!edicion.hilos}
+                    tipo={tecnicaDelCompilador(e.tipo)}
+                    onElegir={(h) => {
+                      const nuevo = cambiarHiloDelArea(b.mapa!, a.id, {
+                        clave: h.clave,
+                        nombre: nombreDelHilo(h),
+                        rgb: h.rgb,
+                      });
+                      if (nuevo === b.mapa) return;
+                      /* Con la firma puesta, el hilo es parte de lo firmado
+                       * («el color del hilo», evidencia-preview.ts): cambiarlo
+                       * la tira. Se pregunta antes. */
+                      if (firma)
+                        setPorCambiar({
+                          posicion: b.posicion,
+                          logo: e.logo,
+                          mapa: nuevo,
+                          texto: conClave(nombreDelHilo(h), h.clave),
                         });
-                        if (nuevo === b.mapa) return;
-                        /* Con la firma puesta, el hilo es parte de lo firmado
-                         * («el color del hilo», evidencia-preview.ts): cambiarlo
-                         * la tira. Se pregunta antes. */
-                        if (firma)
-                          setPorCambiar({
-                            posicion: b.posicion,
-                            logo: e.logo,
-                            mapa: nuevo,
-                            texto: conClave(nombreDelHilo(h), h.clave),
-                          });
-                        else guardar(b.posicion, e.logo, nuevo);
-                      }}
-                    />
-                  ))}
-                </ul>
-              </fieldset>
-            ) : (
-              <p className="hoja-hilos__vacio" data-testid="hilos-prenda-sin-mapa">
-                Este logotipo no trae sus hilos leídos todavía: se eligen en el estudio del
-                logotipo.
-              </p>
-            )}
-          </div>
-        );
-      })}
+                      else guardar(b.posicion, e.logo, nuevo);
+                    }}
+                  />
+                ))
+              ) : (
+                <tr>
+                  {celdaLogo}
+                  <td colSpan={3} className="hoja-hilos__vacio" data-testid="hilos-prenda-sin-mapa">
+                    Este logotipo no trae sus hilos leídos todavía: se eligen en el estudio del
+                    logotipo.
+                  </td>
+                </tr>
+              )}
+              {edicion.motivo && (
+                <tr>
+                  <td colSpan={3} className="hoja-hilos__motivo" data-testid="hilos-bloqueados">
+                    {edicion.motivo}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          );
+        })}
+      </table>
       {porCambiar && (
         <ConfirmarAccion
           titulo={`¿Cambiar el hilo a ${porCambiar.texto}? Se pierde la firma`}
@@ -159,6 +206,27 @@ export function HilosDeLaPrenda({ partida }: { partida: Partida }) {
           }}
         />
       )}
+      {porQuitar && (
+        <ConfirmarAccion
+          titulo={`¿Quitar el logotipo de ${porQuitar.nombre}?`}
+          detalle={
+            bordados.length === 1
+              ? "Es el único logotipo de esta prenda: quedará sin bordado. Los cargos y el pedido al punto de venta se recalculan."
+              : "Sale de esta prenda en todas sus tallas. Los cargos y el pedido al punto de venta se recalculan."
+          }
+          seguro="Conservar"
+          destruir="Quitar logotipo"
+          onCancelar={() => setPorQuitar(null)}
+          onConfirmar={() => {
+            const ultimo = bordados.length === 1;
+            actualizarPartida(partida.id, sinBordadoEn(partida, porQuitar.posicion));
+            /* Quitar un bordado cambia lo firmado. */
+            if (firma) setFirma(null);
+            setQuedoSinBordado(ultimo);
+            setPorQuitar(null);
+          }}
+        />
+      )}
     </section>
   );
 }
@@ -166,11 +234,17 @@ export function HilosDeLaPrenda({ partida }: { partida: Partida }) {
 function AreaConHilo({
   area: a,
   mapa,
+  antes,
+  bloqueado,
   tipo,
   onElegir,
 }: {
   area: AreaDelLogo;
   mapa: MapaDeHilos;
+  /** La celda del logotipo (sólo en la primera fila de cada logotipo). */
+  antes: ReactNode;
+  /** Logotipo de otra sucursal: los hilos se ven en gris y no se cambian. */
+  bloqueado: boolean;
   tipo: number | null;
   onElegir: (h: HiloDelCatalogo) => void;
 }) {
@@ -188,95 +262,103 @@ function AreaConHilo({
   };
   const etiqueta = a.hiloClave ? conClave(a.hiloNombre, a.hiloClave) : "Sin hilo";
   return (
-    <li
+    <tr
       className="hoja-hilos__area"
       data-testid="hilo-prenda-area"
       data-hilo-clave={a.hiloClave ?? ""}
+      data-bloqueado={bloqueado ? "si" : undefined}
     >
-      <div className="hoja-hilos__fila">
-        <span
-          className="hoja-hilos__muestra"
-          aria-hidden
-          style={a.hiloRgb ? { background: a.hiloRgb } : undefined}
-          data-sin-color={a.hiloRgb ? undefined : "si"}
-        />
-        <span className="hoja-hilos__nombre" data-testid="hilo-prenda-nombre">
-          {etiqueta}
-          {a.cambioEnHoja && (
-            <small data-testid="hilo-prenda-antes">
-              antes {conClave(a.cambioEnHoja.nombre, a.cambioEnHoja.clave)}
-            </small>
-          )}
+      {antes}
+      <td>
+        <span className="hoja-hilos__fila">
+          <span
+            className="hoja-hilos__muestra"
+            aria-hidden
+            style={a.hiloRgb ? { background: a.hiloRgb } : undefined}
+            data-sin-color={a.hiloRgb ? undefined : "si"}
+          />
+          <span className="hoja-hilos__nombre" data-testid="hilo-prenda-nombre">
+            {etiqueta}
+            {a.cambioEnHoja && (
+              <small data-testid="hilo-prenda-antes">
+                antes {conClave(a.cambioEnHoja.nombre, a.cambioEnHoja.clave)}
+              </small>
+            )}
+          </span>
         </span>
+        {abierto && !bloqueado && (
+          <div className="hoja-hilos__buscador">
+            <label className="hoja-hilos__campo">
+              <Search aria-hidden className="size-3.5" />
+              <input
+                type="search"
+                value={texto}
+                onChange={(ev) => setTexto(ev.target.value)}
+                placeholder="Nombre o clave IRIS (rojo, 1147…)"
+                aria-label="Buscar hilo del catálogo por nombre o clave"
+                data-testid="hilo-prenda-buscar"
+              />
+            </label>
+            <ul className="hoja-hilos__opciones" role="listbox" aria-label="Hilos del catálogo">
+              {lista.map((h) => {
+                const m = motivo(h);
+                return (
+                  <li key={h.clave}>
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={h.clave === a.hiloClave}
+                      disabled={m != null}
+                      title={m ?? undefined}
+                      className="press hoja-hilos__opcion"
+                      data-testid={`hilo-prenda-opcion-${h.clave}`}
+                      onClick={() => {
+                        onElegir(h);
+                        setAbierto(false);
+                        setTexto("");
+                      }}
+                    >
+                      <span
+                        className="hoja-hilos__muestra"
+                        aria-hidden
+                        style={h.rgb ? { background: h.rgb } : undefined}
+                        data-sin-color={h.rgb ? undefined : "si"}
+                      />
+                      <span>
+                        {nombreDelHilo(h).includes(h.clave) ? (
+                          nombreDelHilo(h)
+                        ) : (
+                          <>
+                            {nombreDelHilo(h)} <b className="tabular-nums">{h.clave}</b>
+                          </>
+                        )}
+                        {h.colorEstimado && <small> · color por confirmar</small>}
+                        {m && <small> · {m}</small>}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+              {lista.length === 0 && (
+                <li className="hoja-hilos__vacio">Ningún hilo con ese nombre.</li>
+              )}
+            </ul>
+          </div>
+        )}
+      </td>
+      <td className="hoja-hilos__clave">{a.hiloClave ?? "—"}</td>
+      <td>
         <button
           type="button"
           className="press hoja-hilos__cambiar"
           aria-expanded={abierto}
+          disabled={bloqueado}
           onClick={() => setAbierto((v) => !v)}
           data-testid="hilo-prenda-cambiar"
         >
           {abierto ? "Cerrar" : "Cambiar hilo"}
         </button>
-      </div>
-      {abierto && (
-        <div className="hoja-hilos__buscador">
-          <label className="hoja-hilos__campo">
-            <Search aria-hidden className="size-3.5" />
-            <input
-              type="search"
-              value={texto}
-              onChange={(ev) => setTexto(ev.target.value)}
-              placeholder="Nombre o clave IRIS (rojo, 1147…)"
-              aria-label="Buscar hilo del catálogo por nombre o clave"
-              data-testid="hilo-prenda-buscar"
-            />
-          </label>
-          <ul className="hoja-hilos__opciones" role="listbox" aria-label="Hilos del catálogo">
-            {lista.map((h) => {
-              const m = motivo(h);
-              return (
-                <li key={h.clave}>
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={h.clave === a.hiloClave}
-                    disabled={m != null}
-                    title={m ?? undefined}
-                    className="press hoja-hilos__opcion"
-                    data-testid={`hilo-prenda-opcion-${h.clave}`}
-                    onClick={() => {
-                      onElegir(h);
-                      setAbierto(false);
-                      setTexto("");
-                    }}
-                  >
-                    <span
-                      className="hoja-hilos__muestra"
-                      aria-hidden
-                      style={h.rgb ? { background: h.rgb } : undefined}
-                      data-sin-color={h.rgb ? undefined : "si"}
-                    />
-                    <span>
-                      {nombreDelHilo(h).includes(h.clave) ? (
-                        nombreDelHilo(h)
-                      ) : (
-                        <>
-                          {nombreDelHilo(h)} <b className="tabular-nums">{h.clave}</b>
-                        </>
-                      )}
-                      {h.colorEstimado && <small> · color por confirmar</small>}
-                      {m && <small> · {m}</small>}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-            {lista.length === 0 && (
-              <li className="hoja-hilos__vacio">Ningún hilo con ese nombre.</li>
-            )}
-          </ul>
-        </div>
-      )}
-    </li>
+      </td>
+    </tr>
   );
 }

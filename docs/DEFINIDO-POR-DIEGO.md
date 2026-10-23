@@ -1548,3 +1548,9 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
 - **2026-10-23 · Sin números de paso:** se quitó el chip «4.1 · Logotipo» / «5.1 · Pedido» junto al
   logo de unitam en todas las pantallas. Se quedan la tira de subpasos del estudio y
   `<html data-paso-del-flujo>`.
+- **2026-10-23 · Hoja del pedido, «Editar esta prenda»:** el color de hilo de cada logotipo es una
+  tabla con el formato de las de arriba (logotipo · posición, color, clave IRIS, cambiar); cada
+  logotipo se puede quitar con confirmación (si era el único, la prenda queda sin bordado y lo dice).
+- **2026-10-23 · «Aplicar a todas»:** bajo el interruptor no sale texto; lo que no se aplicó o se
+  ajustó en cada prenda sale en SU ficha, en rojo pequeño (p. ej. «En esta prenda no se aplicó
+  Puño derecho: es de manga corta»). Un puño no se pone en manga corta ni sin manga.

@@ -1,9 +1,7 @@
 import { useState } from "react";
 import { usePedido } from "@/lib/pedido-erp";
 import { bordadosDe, type Eleccion, type Partida } from "@/lib/calculo";
-import { puntoCalibrado } from "@/lib/calibracion-de-dibujo";
 import {
-  lineasPorFamilia,
   llevaBordado,
   origenDelBordado,
   replicarBordado,
@@ -60,32 +58,9 @@ function disenosDe(p: Partida): Set<string> {
   return new Set(bordadosDe(conPiezas).map(disenoDe));
 }
 
-/** «Aplicado en 5 prendas · 1 ajuste de tamaño · 1 para revisar», después de aplicar. */
-function resumenDelResultado(reparto: readonly RepartoPorFamilia[], origenId: string) {
-  const revisar = reparto.flatMap((x) => x.revisar ?? []);
-  const fuera = new Set(revisar.map((x) => x.partidaId));
-  const prendas = reparto
-    .flatMap((x) => x.partidas)
-    .filter((id) => id !== origenId && !fuera.has(id)).length;
-  const ajustes = reparto.reduce((a, x) => a + (x.ajustes ?? 0), 0);
-  const p = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
-  return `Aplicado en ${p(prendas, "prenda", "prendas")} · ${p(ajustes, "ajuste de tamaño", "ajustes de tamaño")} · ${revisar.length} para revisar`;
-}
-
-/** Lo que se avisa por familia después de encender. No bloquea nada. */
-const avisoDe = (x: RepartoPorFamilia): string | null =>
-  x.revisar?.length
-    ? null /* va en su línea: «Familia: elige posición — motivo». */
-    : x.posicionSinValidar
-      ? "mismo logotipo y posiciones · posición sin confirmar en su catálogo, la confirma Bordados"
-      : x.como === "adaptadas"
-        ? `solo ${x.posiciones.join(", ")}`
-        : null;
-
 export function InterruptorTodasLasFamilias() {
   const { partidas, folio, aplicarBordadoATodas, marcarBordado, actualizarPartida } = usePedido();
   const [memoria, setMemoriaLocal] = useState<Memoria | null>(memoriaDelInterruptor);
-  const [reparto, setReparto] = useState<RepartoPorFamilia[] | null>(null);
   const setMemoria = (m: Memoria | null) => {
     memoriaDelInterruptor = m;
     setMemoriaLocal(m);
@@ -112,7 +87,6 @@ export function InterruptorTodasLasFamilias() {
       };
     }
     const r = aplicarBordadoATodas(origen.id, { todasLasPrendas: true });
-    setReparto(r);
     /* Las «para revisar» no cuentan para decir si el interruptor está encendido. */
     setMemoria({
       fotos,
@@ -126,7 +100,6 @@ export function InterruptorTodasLasFamilias() {
     if (!memoria) {
       for (const p of partidas)
         if (p.id !== origen.id && llevaBordado(p)) marcarBordado(p.id, false);
-      setReparto(null);
       return;
     }
     for (const [id, foto] of Object.entries(memoria.fotos)) {
@@ -140,15 +113,7 @@ export function InterruptorTodasLasFamilias() {
       });
     }
     setMemoria(null);
-    setReparto(null);
   };
-
-  const avisos = (reparto ?? []).filter((x) => avisoDe(x));
-  /* El resultado se lee del pedido ya escrito (sin volver a replicar). */
-  const lineas =
-    encendido && reparto
-      ? lineasPorFamilia({ partidas, reparto }, (k, sku) => puntoCalibrado(k, sku)?.zona ?? null)
-      : [];
 
   return (
     <div className="flex shrink-0 flex-col items-end gap-1">
@@ -174,45 +139,9 @@ export function InterruptorTodasLasFamilias() {
         </span>
         Aplicar logotipo a todas las familias
       </button>
-      {/* EL RESULTADO, NO UN PLAN (2026-10-20). Su renglón está reservado
-       * (min-h) para que el resumen aparezca sin empujar la pantalla; no
-       * bloquea nada ni anima en cascada. */}
-      <div
-        role="status"
-        data-testid="resultado-todas-las-familias"
-        className="min-h-4 max-w-80 text-right text-[11px] leading-snug"
-      >
-        {encendido && reparto && (
-          <>
-            <p className="font-bold text-foreground" data-testid="resumen-del-resultado">
-              {resumenDelResultado(reparto, origen.id)}
-            </p>
-            <ul className="space-y-0.5" data-testid="resultado-por-familia">
-              {lineas.map((l) => (
-                <li
-                  key={l.familia}
-                  data-testid="linea-de-familia"
-                  data-elige-posicion={l.eligePosicion || undefined}
-                  className={l.eligePosicion ? "text-warning-foreground" : "text-muted-foreground"}
-                >
-                  <b className="font-semibold text-foreground">{l.familia}:</b> {l.donde}
-                  {l.eligePosicion && l.motivo ? ` — ${l.motivo}` : ""}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        {encendido &&
-          avisos.map((x) => (
-            <p
-              key={x.familia.clave}
-              data-testid="familia-sin-posicion"
-              className="text-warning-foreground"
-            >
-              {x.familia.nombre}: {avisoDe(x)}
-            </p>
-          ))}
-      </div>
+      {/* 2026-10-23 (Diego): bajo el interruptor ya no sale texto. Lo que no
+       * se aplicó, o se ajustó, en cada prenda sale en SU ficha, en rojo
+       * pequeño (`restriccionesPorPrenda`, `bordado-para-todas.ts`). */}
     </div>
   );
 }

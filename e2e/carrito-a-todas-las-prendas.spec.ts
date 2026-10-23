@@ -100,7 +100,7 @@ test("carrito → estudio sin preguntar prendas → las otras se marcan en el ca
    * por familia, nunca a ciegas). Desde el 2026-10-20 (orden de Diego: «quita
    * la doble verificación») un toque aplica: el resumen llega como resultado. */
   await interruptor.click();
-  await expect(page.getByTestId("resumen-del-resultado")).toContainText(/Aplicado en 2 prendas/);
+  /* 2026-10-23: sin texto bajo el interruptor (restricciones en la ficha). */
   await expect(interruptor).toHaveAttribute("aria-checked", "true");
   await definidosEnElCarrito(page, PEDIDO.length);
 });

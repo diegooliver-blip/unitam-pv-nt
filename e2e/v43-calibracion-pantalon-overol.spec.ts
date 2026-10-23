@@ -67,11 +67,13 @@ for (const caso of CASOS) {
     /* Sin confirmación: un toque aplica y las líneas por familia salen como
      * resultado (orden de Diego, 2026-10-20, «quita la doble verificación»). */
     await interruptor.click();
-    const lineas = page.getByTestId("linea-de-familia");
-    await expect(lineas.first()).toBeVisible();
-    const textos = (await lineas.allInnerTexts()).join(" | ");
-    const eligePosicion = /elige posición/i.test(textos);
     await expect(interruptor).toHaveAttribute("aria-checked", "true");
+    /* 2026-10-23: lo que no se aplicó lo dice la ficha de la prenda. */
+    const eligePosicion =
+      (await page
+        .getByTestId("no-se-aplico")
+        .filter({ hasText: /no se aplicó la personalización/ })
+        .count()) > 0;
 
     await page.getByTestId("abrir-cuatro-vistas").nth(1).click();
     const dialogo = page.getByTestId("cuatro-vistas");

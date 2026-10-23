@@ -485,6 +485,94 @@
   color: var(--muted-foreground);
 }
 
+/* ── COLOR DE HILO EN TABLA (Diego, 2026-10-23): el formato de las tablas de
+ * arriba (`hoja-tabla`), una fila por color; la celda del logotipo abarca
+ * sus colores. ── */
+.hoja-hilos:has(.hoja-tabla--hilos) {
+  border-top: 0;
+}
+.hoja-tabla--hilos caption {
+  caption-side: top;
+  padding-bottom: 6px;
+  text-align: left;
+}
+.hoja-tabla--hilos th,
+.hoja-tabla--hilos td {
+  text-align: left;
+}
+.hoja-tabla--hilos th:first-child,
+.hoja-tabla--hilos td:first-child {
+  width: 34%;
+}
+.hoja-tabla--hilos th:nth-child(3),
+.hoja-tabla--hilos td.hoja-hilos__clave {
+  width: 14%;
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+.hoja-tabla--hilos th:last-child {
+  width: 18%;
+}
+.hoja-tabla--hilos td.hoja-hilos__logo {
+  vertical-align: top;
+  border-right: 1px solid var(--hoja-linea);
+}
+.hoja-tabla--hilos .hoja-hilos__arte {
+  grid-template-columns: 44px minmax(0, 1fr);
+  justify-items: start;
+  align-items: center;
+  text-align: left;
+  font-size: 0.74rem;
+}
+.hoja-tabla--hilos .hoja-hilos__arte img {
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+}
+.hoja-tabla--hilos .hoja-hilos__arte span {
+  display: grid;
+  font-weight: 500;
+}
+.hoja-tabla--hilos .hoja-hilos__arte b {
+  color: var(--foreground);
+  font-weight: 700;
+}
+.hoja-hilos__quitar {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--destructive);
+}
+.hoja-tabla--hilos .hoja-hilos__cambiar:disabled {
+  opacity: 0.5;
+}
+.hoja-tabla--hilos tr[data-bloqueado] .hoja-hilos__fila,
+.hoja-tabla--hilos tr[data-bloqueado] .hoja-hilos__clave {
+  opacity: 0.5;
+  filter: grayscale(1);
+}
+.hoja-hilos__motivo {
+  color: var(--muted-foreground);
+  font-size: 0.74rem;
+  font-weight: 500;
+}
+/* Lo que «aplicar a todas» no puso en esta prenda (2026-10-23). */
+.hoja-no-aplicado {
+  margin-top: 10px;
+  display: grid;
+  gap: 2px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--destructive);
+}
+
 /* ── RESUMEN DEL PEDIDO ── */
 .hoja-resumen {
   margin-top: 10px;
