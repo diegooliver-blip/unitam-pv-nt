@@ -75,6 +75,10 @@ export type Recodificar = {
   claveExistente?: string | null;
   /** Observación obligatoria (B7), armada sola y editable. */
   observacion?: string;
+  /** NUEVA RECODIFICACIÓN POR CAMBIO (Diego, 2026-10-23): un logotipo existente
+   *  al que se le cambió tamaño o hilos. Nace en esta sucursal
+   *  (`recodificacion-por-cambio.ts`). Ausente = de otra sucursal. */
+  porCambio?: { escala: boolean; hilos: boolean };
 };
 
 export type LogoParaRecodificar = {
@@ -125,10 +129,15 @@ export type CargoDeRecodificacion = {
   /** Precio de lista sin IVA; lo pone `conPrecio` con la lista del pedido. */
   monto: number | null;
   motivo: string;
+  /** Recodificación por cambio de tamaño/hilos (2026-10-23). */
+  porCambio?: { escala: boolean; hilos: boolean };
 };
 
 export const MOTIVO_CARGO_RECODIFICACION =
   "Decisión de Diego (2026-10-16): la recodificación de otra sucursal se cobra como digitalización (LG012A bordado / LG013A impreso) a precio de lista, una vez por logotipo y pedido. El NT de escritorio no la cobra (recodificacion.md §c).";
+
+export const MOTIVO_CARGO_POR_CAMBIO =
+  "Decisión de Diego (2026-10-23): cambiar tamaño o hilos de un logotipo existente es una nueva recodificación y se cobra como digitalización (LG012A bordado / LG013A impreso) a precio de lista, una vez por logotipo y pedido.";
 
 type ConRecodificar = { recodificar?: Recodificar | null | undefined };
 
@@ -148,7 +157,8 @@ export function cargosDeRecodificacion(
         deSucursal: norm(r.deSucursal),
         sku: r.impreso ? "LG013A" : "LG012A",
         monto: null,
-        motivo: MOTIVO_CARGO_RECODIFICACION,
+        motivo: r.porCambio ? MOTIVO_CARGO_POR_CAMBIO : MOTIVO_CARGO_RECODIFICACION,
+        ...(r.porCambio ? { porCambio: r.porCambio } : {}),
       });
   }
   return [...vistos.values()];
@@ -165,7 +175,9 @@ export function recodificacionesDelPedido(
 
 /** El texto con que se nombra el cargo en pantalla y en papel. */
 export const textoDelCargo = (c: CargoDeRecodificacion) =>
-  `Recodificación de ${c.cveLogo} (de sucursal ${c.deSucursal}) · digitalización ${c.sku}`;
+  c.porCambio
+    ? `Nueva recodificación de ${c.cveLogo} (cambio de ${[c.porCambio.escala ? "tamaño" : "", c.porCambio.hilos ? "hilos" : ""].filter(Boolean).join(" e ")}) · digitalización ${c.sku}`
+    : `Recodificación de ${c.cveLogo} (de sucursal ${c.deSucursal}) · digitalización ${c.sku}`;
 
 /** Pone el precio de lista (sin IVA): `precio(impreso)` = `cargoDigitalizacion(lista, impreso)`. */
 export const conPrecio = (

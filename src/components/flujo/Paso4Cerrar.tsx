@@ -37,6 +37,7 @@ import { CodigoDelPedido } from "@/components/flujo/cierre/CodigoDelPedido";
 import { esMostrador } from "@/lib/sat";
 import {
   bloqueosConPaso,
+  type BloqueoConPaso,
   hayBordado as hayBordadoEnPedido,
   MOTIVO_SOLO_COTIZACION,
   tallasSoloCotizacion,
@@ -64,6 +65,9 @@ import {
 } from "@/lib/resolver-alarma";
 import { InterruptorTodasLasFamilias } from "./cierre/InterruptorTodasLasFamilias";
 import "./cierre/cierre-tela.css";
+import { SolicitudesDeLogotipo } from "./cierre/DatosDelAltaEnElCierre";
+import { solicitudesSinCerrar } from "@/lib/solicitud-de-logotipo";
+import { logosNuevosDelPedido } from "@/lib/erp/plan-json";
 
 /** El cierre está (o va a estar) volviendo a trazar el vector de este arte. */
 const esperandoVector = (a: ArteParaDiseno): boolean =>
@@ -187,17 +191,26 @@ export function Paso4Cerrar({
    * Antes eran diez condiciones dentro del `disabled` del botón, y el
    * checklist calculaba lo mismo por su lado: dos verdades del cierre que
    * podían desmentirse entre sí. Ahora la lista es una sola. */
-  const impedimentos = bloqueosConPaso({
-    encabezado: e,
-    partidas,
-    totales: t,
-    entrega,
-    firma: firmaVigente,
-    evidencia,
-    incluirLogo: opciones.incluirLogo,
-    pagos,
-    aCobrar: aCobrarHoy,
-  });
+  const impedimentos: BloqueoConPaso[] = [
+    ...bloqueosConPaso({
+      encabezado: e,
+      partidas,
+      totales: t,
+      entrega,
+      firma: firmaVigente,
+      evidencia,
+      incluirLogo: opciones.incluirLogo,
+      pagos,
+      aCobrar: aCobrarHoy,
+    }),
+    /* 2026-10-23 (Diego) · la solicitud de cada logotipo nuevo se cierra antes
+     * de levantar (`lib/solicitud-de-logotipo.ts`). Sólo en la tablet: es un
+     * paso de captura, no un dato que el servidor cobre. */
+    ...solicitudesSinCerrar(
+      partidas,
+      logosNuevosDelPedido(partidas).map((l) => l.llave),
+    ).map((que) => ({ paso: "pedido" as const, que })),
+  ];
 
   /* LOS MONTOS SE MUESTRAN FIJOS (auditoría C10). Antes contaban hacia su
    * valor; en mostrador eso es una cifra que baila mientras el cliente la
@@ -654,6 +667,7 @@ export function Paso4Cerrar({
                   />
                 )}
               </div>
+              <SolicitudesDeLogotipo />
               {levantando && <Espera etapa="Levantando el pedido…" />}
               <BarraCierre
                 onAtras={() => volverComoElNavegador(onAtras)}

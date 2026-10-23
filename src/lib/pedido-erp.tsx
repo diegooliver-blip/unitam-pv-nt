@@ -27,7 +27,8 @@ import { levantarPedido } from "@/server/pedidos/levantar";
 import { leerSucursal, guardarSucursal, type TamanoBordado } from "@/lib/bordado";
 import { AGENTE_FIJO } from "@/lib/erp/hardcodes";
 import { marcarBordadoEn, replicarBordado, type RepartoPorFamilia } from "@/lib/bordado-para-todas";
-import { conOrigenDeLaClave } from "@/lib/digitalizacion";
+import { conOrigenDeLaClave, tecnicaDeDigitalizacion } from "@/lib/digitalizacion";
+import { conRecodificacionPorCambio } from "@/lib/erp/recodificacion-por-cambio";
 import { guardarBorrador, leerBorrador, olvidarBorrador, type Borrador } from "@/lib/borrador";
 import { avisoDelCobro, huellaDelCobro } from "@/lib/cierre";
 import { conCorteDeManga } from "@/lib/manga-del-renglon";
@@ -471,7 +472,12 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
               const previa = base ?? espejo ?? r.elecciones[posicion] ?? ELECCION_INICIAL;
               /* v40: anota con qué técnica y tamaño se eligió una clave del
                * catálogo (la referencia del cobro por cambio de técnica). */
-              const siguiente: Eleccion = conOrigenDeLaClave(previa, { ...previa, ...parche });
+              /* 2026-10-23 · cambiar tamaño o hilos de un logotipo existente
+               * lo vuelve una nueva recodificación (y deshacerlo, la quita). */
+              const siguiente: Eleccion = conRecodificacionPorCambio(
+                conOrigenDeLaClave(previa, { ...previa, ...parche }),
+                tecnicaDeDigitalizacion((parche.tipo ?? previa.tipo) || "").sku === "LG013A",
+              );
               if (cambioLoQueSeVio(r.elecciones[posicion], siguiente, posicion))
                 siguiente.generado = false;
               return { ...r, elecciones: { ...r.elecciones, [posicion]: siguiente } };

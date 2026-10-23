@@ -1,3 +1,5 @@
+import { conRecodificacionPorCambio, edicionDelLogo } from "@/lib/erp/recodificacion-por-cambio";
+import { tecnicaDeDigitalizacion } from "@/lib/digitalizacion";
 import { useMemo, useState } from "react";
 import { ImageOff, Search } from "lucide-react";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
@@ -50,7 +52,17 @@ export function HilosDeLaPrenda({ partida }: { partida: Partida }) {
 
   const guardar = (posicion: string, logo: string, mapa: MapaDeHilos) =>
     actualizarPartida(partida.id, {
-      renglones: conMapaEnLaPartida(partida, posicion, logo, mapa).renglones,
+      /* 2026-10-23 · cambiar hilos de un logotipo existente es una nueva
+       * recodificación (`recodificacion-por-cambio.ts`). */
+      renglones: conMapaEnLaPartida(partida, posicion, logo, mapa).renglones.map((r) => ({
+        ...r,
+        elecciones: Object.fromEntries(
+          Object.entries(r.elecciones).map(([k, x]) => [
+            k,
+            conRecodificacionPorCambio(x, tecnicaDeDigitalizacion(x.tipo).sku === "LG013A"),
+          ]),
+        ),
+      })),
     });
 
   return (
@@ -85,36 +97,46 @@ export function HilosDeLaPrenda({ partida }: { partida: Partida }) {
               )}
               <span>{posicionParaCliente(b.posicion, partida.modelo) ?? b.posicion}</span>
             </div>
+            {edicionDelLogo(e).motivo && (
+              <p className="text-[12px] text-muted-foreground" data-testid="hilos-bloqueados">
+                {edicionDelLogo(e).motivo}
+              </p>
+            )}
             {b.mapa && b.mapa.areas.length > 0 ? (
-              <ul className="hoja-hilos__areas">
-                {b.mapa.areas.map((a) => (
-                  <AreaConHilo
-                    key={a.id}
-                    area={a}
-                    mapa={b.mapa!}
-                    tipo={tecnicaDelCompilador(e.tipo)}
-                    onElegir={(h) => {
-                      const nuevo = cambiarHiloDelArea(b.mapa!, a.id, {
-                        clave: h.clave,
-                        nombre: nombreDelHilo(h),
-                        rgb: h.rgb,
-                      });
-                      if (nuevo === b.mapa) return;
-                      /* Con la firma puesta, el hilo es parte de lo firmado
-                       * («el color del hilo», evidencia-preview.ts): cambiarlo
-                       * la tira. Se pregunta antes. */
-                      if (firma)
-                        setPorCambiar({
-                          posicion: b.posicion,
-                          logo: e.logo,
-                          mapa: nuevo,
-                          texto: conClave(nombreDelHilo(h), h.clave),
+              <fieldset
+                disabled={!edicionDelLogo(e).hilos}
+                className="contents disabled:opacity-50"
+              >
+                <ul className="hoja-hilos__areas">
+                  {b.mapa.areas.map((a) => (
+                    <AreaConHilo
+                      key={a.id}
+                      area={a}
+                      mapa={b.mapa!}
+                      tipo={tecnicaDelCompilador(e.tipo)}
+                      onElegir={(h) => {
+                        const nuevo = cambiarHiloDelArea(b.mapa!, a.id, {
+                          clave: h.clave,
+                          nombre: nombreDelHilo(h),
+                          rgb: h.rgb,
                         });
-                      else guardar(b.posicion, e.logo, nuevo);
-                    }}
-                  />
-                ))}
-              </ul>
+                        if (nuevo === b.mapa) return;
+                        /* Con la firma puesta, el hilo es parte de lo firmado
+                         * («el color del hilo», evidencia-preview.ts): cambiarlo
+                         * la tira. Se pregunta antes. */
+                        if (firma)
+                          setPorCambiar({
+                            posicion: b.posicion,
+                            logo: e.logo,
+                            mapa: nuevo,
+                            texto: conClave(nombreDelHilo(h), h.clave),
+                          });
+                        else guardar(b.posicion, e.logo, nuevo);
+                      }}
+                    />
+                  ))}
+                </ul>
+              </fieldset>
             ) : (
               <p className="hoja-hilos__vacio" data-testid="hilos-prenda-sin-mapa">
                 Este logotipo no trae sus hilos leídos todavía: se eligen en el estudio del

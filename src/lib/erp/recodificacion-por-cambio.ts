@@ -1,0 +1,109 @@
+/* CAMBIAR UN LOGOTIPO QUE YA EXISTE ES RECODIFICARLO (Diego, 2026-10-23).
+ *
+ * Órdenes de Diego en el estudio de bordado:
+ *  A1 · Un escalado distinto (otro tamaño o una medida escrita a mano) o un
+ *       cambio de hilos sobre un logotipo YA EXISTENTE (del índice, con clave)
+ *       es una NUEVA RECODIFICACIÓN, y se cobra y viaja como tal con la regla
+ *       de precio que ya existe (`recodificacion.ts`: LG012A bordado / LG013A
+ *       impreso a precio de lista, una vez por logotipo y pedido).
+ *  A2 · Si el logotipo es de OTRA sucursal, tamaño e hilos NO se editan: se
+ *       ven deshabilitados con la razón.
+ *
+ * ── LO QUE DICE EL ERP ────────────────────────────────────────────────────
+ *  · Recodificar en la MISMA sucursal (`@MismaTienda=1`) da clave = original +
+ *    letra A-Z (`Spu_SolLogGeneraRecodificacion` vivo, ~66-110;
+ *    conocimiento/negocio/recodificacion.md §a). Por eso la recodificación por
+ *    cambio se marca con `deSucursal` = la sucursal del pedido.
+ *  · B9 · Una recodificación de otra tienda sólo admite cambio de color, no de
+ *    medidas (`Usp_VerificaModRecos:33-35`, recodificacion.md §b). Diego va más
+ *    lejos (A2): tampoco hilos, porque cambiarlos sería una digitalización nueva.
+ *  · Cambiar la TÉCNICA es otra regla (D2 de `digitalizacion.ts`): cobra
+ *    digitalización y no se marca además como recodificación, para no cobrar
+ *    dos veces el mismo arte.
+ *
+ * Puro. Eval: evals/datos/reglas-recodificacion-por-cambio.ts. */
+
+import type { Eleccion } from "@/lib/calculo";
+import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
+import type { Recodificar } from "@/lib/erp/recodificacion";
+
+const norm = (s: string | null | undefined) => (s ?? "").trim().toUpperCase();
+
+export type CambiosDelLogo = { escala: boolean; hilos: boolean };
+
+/** Un logotipo del índice (con clave), no el arte que trajo el cliente. */
+export const esLogoExistente = (e: Pick<Eleccion, "modo" | "arteDelCliente" | "logo">) =>
+  e.modo === "imagen" && !e.arteDelCliente && Boolean(e.logo.trim());
+
+/** El logotipo es de otra sucursal y se recodifica de allá (AvisoDeRecodificacion).
+ *  La recodificación POR CAMBIO no cuenta: ésa nace en esta sucursal. */
+export const esDeOtraSucursal = (recodificar: Recodificar | null | undefined): boolean =>
+  Boolean(recodificar && !recodificar.porCambio && norm(recodificar.deSucursal));
+
+/** Texto corto del bloqueo (A2), igual en tamaño e hilos. */
+export const motivoBloqueoOtraSucursal = (r: Pick<Recodificar, "cveLogo" | "deSucursal">) =>
+  `${r.cveLogo.trim()} es de la sucursal ${norm(r.deSucursal)}: no se cambia tamaño ni hilos. Si se cambiaran, tendría que cobrarse como una digitalización nueva.`;
+
+export type EdicionDelLogo =
+  { tamano: true; hilos: true; motivo: null } | { tamano: false; hilos: false; motivo: string };
+
+/** ¿Se pueden editar tamaño e hilos de esta elección? (A2) */
+export function edicionDelLogo(e: Pick<Eleccion, "recodificar">): EdicionDelLogo {
+  if (esDeOtraSucursal(e.recodificar))
+    return { tamano: false, hilos: false, motivo: motivoBloqueoOtraSucursal(e.recodificar!) };
+  return { tamano: true, hilos: true, motivo: null };
+}
+
+/** Qué se le cambió a un logotipo existente respecto de como se eligió (A1).
+ *  Escala: otro tamaño que el de la clave (`origenDeLaClave`) o una medida
+ *  fijada a mano. Hilos: algún área con hilo puesto a mano o agregada (lo
+ *  «sugerido» es la lectura del arte, no un cambio). */
+export function cambiosDelLogo(e: Eleccion): CambiosDelLogo {
+  if (!esLogoExistente(e)) return { escala: false, hilos: false };
+  const o = e.origenDeLaClave;
+  const escala = Boolean((o && o.tamano !== e.tamano) || e.arte?.medidaFijada);
+  const hilos = Boolean(e.mapaHilos?.areas.some((a) => a.origen !== "sugerido"));
+  return { escala, hilos };
+}
+
+const QUE_CAMBIO = (c: CambiosDelLogo) =>
+  [c.escala ? "tamaño" : "", c.hilos ? "hilos" : ""].filter(Boolean).join(" e ");
+
+export const observacionPorCambio = (cveLogo: string, c: CambiosDelLogo) =>
+  `Recodificación de ${cveLogo.trim()} por cambio de ${QUE_CAMBIO(c)}`;
+
+/** Marca (o desmarca) la recodificación por cambio. Se llama en cada
+ *  `setEleccion`: si el cambio se deshace, la recodificación se va con él. */
+export function conRecodificacionPorCambio(e: Eleccion, impreso: boolean): Eleccion {
+  if (esDeOtraSucursal(e.recodificar)) return e;
+  const c = cambiosDelLogo(e);
+  const cambioDeTecnica = Boolean(e.origenDeLaClave && e.origenDeLaClave.tipo !== e.tipo);
+  const toca = (c.escala || c.hilos) && !cambioDeTecnica;
+  if (!toca) {
+    if (!e.recodificar?.porCambio) return e;
+    const { recodificar: _fuera, ...resto } = e;
+    return resto as Eleccion;
+  }
+  const previa = e.recodificar?.porCambio ? e.recodificar : null;
+  const auto = previa ? observacionPorCambio(previa.cveLogo, previa.porCambio!) : "";
+  const observacion =
+    previa?.observacion && previa.observacion !== auto
+      ? previa.observacion
+      : observacionPorCambio(e.logo, c);
+  return {
+    ...e,
+    recodificar: {
+      deSucursal: SUCURSAL_DEL_ENVIO,
+      cveLogo: e.logo.trim(),
+      impreso,
+      porCambio: { escala: c.escala, hilos: c.hilos },
+      observacion,
+    },
+  };
+}
+
+/** Lo que se dice en el estudio cuando la elección ya es recodificación. */
+export const avisoDeNuevaRecodificacion = (r: Recodificar) =>
+  r.porCambio
+    ? `Cambiaste ${QUE_CAMBIO(r.porCambio)} de ${r.cveLogo}: se registra como NUEVA RECODIFICACIÓN y se cobra la digitalización.`
+    : null;

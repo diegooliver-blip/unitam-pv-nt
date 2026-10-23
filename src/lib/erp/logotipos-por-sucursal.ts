@@ -105,8 +105,8 @@ export const SOLO_COLOR_NO_MEDIDAS =
  *  aquí: sigue siendo de otra tienda). La plataforma NO bloquea la medida
  *  libre (definida por Diego el 2026-10-15/16): avisa con el texto del ERP. */
 export const admiteCambioDeMedida = (
-  recodificar: { deSucursal: string } | null | undefined,
-): boolean => !recodificar || !norm(recodificar.deSucursal);
+  recodificar: { deSucursal: string; porCambio?: unknown } | null | undefined,
+): boolean => !recodificar || Boolean(recodificar.porCambio) || !norm(recodificar.deSucursal);
 
 /* ── FILTRO DEL BUSCADOR ──────────────────────────────────────────────── */
 

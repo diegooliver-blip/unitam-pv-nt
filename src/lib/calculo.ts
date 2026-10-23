@@ -213,6 +213,11 @@ export type Eleccion = {
    *  Lo escribe el menú 4.3 junto con `bastidor` (`avisoFueraDeLimite`) para
    *  que el resumen del pedido lo enseñe. */
   medidaFueraDeLimite?: string | undefined;
+  /** SOLICITUD DE LOGOTIPO CERRADA (Diego, 2026-10-23): huella del resumen que
+   *  la colaboradora cerró en el cierre (`lib/solicitud-de-logotipo.ts`). Si el
+   *  resumen cambia, deja de coincidir y la solicitud se reabre. No cambia
+   *  ningún cálculo. */
+  solicitudCerrada?: string | undefined;
   generado: boolean;
 };
 
