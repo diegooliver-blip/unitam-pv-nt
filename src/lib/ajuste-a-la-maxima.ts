@@ -1,0 +1,48 @@
+/* AJUSTE SOLO A LA MEDIDA MÁXIMA DE LA POSICIÓN (Diego, 2026-10-23: «esas
+ * leyendas en cada posición habilitada deberían ajustarse automáticamente, no
+ * yo tener que andarle moviendo»). Si el logotipo rebasa la máxima de la
+ * posición en alguna talla de la partida (la misma fuente que la leyenda roja:
+ * pvuPosicionPrendaDetalle vía `medidaEnTalla`, comparada con `excedeLaMedida`,
+ * ManualMedidasEditor.cs:599-683), se escala conservando la proporción al mayor
+ * alto×ancho que cabe en todas. Sin medida del ERP en una talla, esa talla no
+ * limita (igual que el NT). Nada bloquea. */
+import {
+  excedeLaMedida,
+  type MedidaDeTalla,
+  type MedidaDelLogo,
+} from "@/lib/erp/medida-de-la-posicion";
+
+export type AjusteALaMaxima = { anchoCm: number; altoCm: number; aviso: string };
+
+const excede = (logo: MedidaDelLogo, medidas: readonly MedidaDeTalla[]) =>
+  medidas.some((m) => excedeLaMedida(logo, m) === true);
+
+/** `null` si ya cabe (o no hay con qué medir); si no, la medida ajustada. */
+export function ajustarALaMaxima(
+  logo: MedidaDelLogo,
+  medidas: readonly (MedidaDeTalla | null)[],
+): AjusteALaMaxima | null {
+  const ms = medidas.filter((m): m is MedidaDeTalla => m != null);
+  if (!(logo.anchoCm > 0 && logo.altoCm > 0) || !excede(logo, ms)) return null;
+  /* Escala por décimas de cm del lado mayor: el resultado se lee en la ficha
+   * con un decimal y nunca rebasa. */
+  const r1 = (v: number) => Math.floor(v * 10) / 10;
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 40; i++) {
+    const s = (lo + hi) / 2;
+    if (excede({ anchoCm: logo.anchoCm * s, altoCm: logo.altoCm * s }, ms)) hi = s;
+    else lo = s;
+  }
+  const anchoCm = r1(logo.anchoCm * lo);
+  const altoCm = r1(logo.altoCm * lo);
+  if (!(anchoCm > 0 && altoCm > 0)) return null;
+  return { anchoCm, altoCm, aviso: textoDelAjuste(altoCm, anchoCm) };
+}
+
+export const textoDelAjuste = (altoCm: number, anchoCm: number) =>
+  `Ajustado a ${altoCm} × ${anchoCm} cm, la máxima de esta posición.`;
+
+/** Logotipo de otra sucursal: su tamaño no se cambia; sólo se avisa. */
+export const AVISO_FIJO_REBASA =
+  "Este logotipo es de otra sucursal y su tamaño no se cambia: rebasa la máxima de esta posición. Puedes continuar; Bordados lo revisa.";

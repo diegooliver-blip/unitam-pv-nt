@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { abrirTalla, alTamanoEnLaPrenda, clienteNuevo } from "./entrar";
+import { abrirTalla, alCarrito, alTamanoEnLaPrenda, clienteNuevo, irAlCierre } from "./entrar";
+
+const pasoDelFlujo = (page: import("@playwright/test").Page) =>
+  page.evaluate(() => document.documentElement.dataset["pasoDelFlujo"] ?? "");
 
 /* v61 · LAS RESTRICCIONES LAS AJUSTA EL SISTEMA, NO DETIENEN (Diego, 2026-10-23:
  * «me bloquea hasta la opción TAMAÑO Y AJUSTES … y no me explica por qué»).
@@ -44,4 +47,64 @@ test("logo de otra sucursal sin posición: Tamaño y ajustes abre y Generar avan
       timeout: 15_000,
     })
     .toBe("4.3");
+});
+
+test("logo que rebasa la máxima de la posición: se ajusta solo y Generar avanza", async ({
+  page,
+}) => {
+  await clienteNuevo(page, "CLIENTE MAXIMA");
+  await alCarrito(page, "CACSML0A2238C", 2);
+  await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 200;
+    c.height = 100;
+    const g = c.getContext("2d")!;
+    g.fillStyle = "#081d3e";
+    g.fillRect(10, 10, 180, 80);
+    const b = JSON.parse(localStorage.getItem("unitam:borrador")!);
+    const e = {
+      modo: "imagen",
+      logo: "arte-prueba-max",
+      logoNombre: c.toDataURL("image/png"),
+      arteDelCliente: true,
+      tamano: "grande",
+      tipo: "Bordado dry action",
+      arte: { anchoCm: 60, altoCm: 30, medidaFijada: true },
+      texto: {
+        texto: "",
+        fuente: "Normal",
+        colorHex: "#081d3e",
+        altoLetraCm: 1,
+        hiloClave: null,
+        tipoLetra: null,
+      },
+      descripcion: "LOGO GIGANTE",
+    };
+    b.partidas[0].llevaBordado = true;
+    for (const r of b.partidas[0].renglones) r.elecciones = { "0803O0": e };
+    localStorage.setItem("unitam:borrador", JSON.stringify(b));
+  });
+  await page.reload();
+  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page
+    .getByRole("dialog", { name: "Carrito del pedido" })
+    .getByRole("button", { name: /Pagar ahora|Continuar|Revisar/i })
+    .first()
+    .click();
+  await irAlCierre(page, "pedido").catch(() => {});
+  await expect.poll(() => pasoDelFlujo(page), { timeout: 15_000 }).toBe("5.1");
+  await page.getByTitle("Regresar un paso").click();
+  await expect.poll(() => pasoDelFlujo(page), { timeout: 15_000 }).toBe("4.3");
+  await page.evaluate(() => window.history.back());
+  await expect.poll(() => pasoDelFlujo(page), { timeout: 15_000 }).toBe("4.2");
+  const pestana = page.getByTestId("continuar-posiciones");
+  await expect(pestana).toBeEnabled();
+  await pestana.click();
+  await expect(page.getByTestId("ajustado-a-la-maxima")).toContainText(
+    /Ajustado a [\d.]+ × [\d.]+ cm, la máxima de esta posición/,
+  );
+  const generar = page.getByTestId("generar-bordado");
+  await expect(generar).toBeEnabled();
+  await generar.click();
+  await expect.poll(() => pasoDelFlujo(page), { timeout: 15_000 }).toBe("4.3");
 });

@@ -27,6 +27,9 @@ import {
   queCaben,
 } from "@/lib/erp/medida-de-la-posicion";
 import { useEspaldaDeLaPrenda } from "@/lib/erp/posiciones-por-prenda";
+import { ajustarALaMaxima, AVISO_FIJO_REBASA } from "@/lib/ajuste-a-la-maxima";
+import { avisoFueraDeLimite, revisarMedidaLibre, veredictoDelBastidor } from "@/lib/medida-libre";
+import { edicionDelLogo } from "@/lib/erp/recodificacion-por-cambio";
 import { useLogotiposDelCliente } from "@/lib/erp/bridge-cliente";
 import { logoDelPedidoDe, yaOcupada } from "@/lib/erp/restricciones-posiciones";
 import { ladoMayorCm as maxCmDeLaMedida } from "@/lib/erp/posiciones-del-erp";
@@ -938,6 +941,60 @@ export function Editor({
     window.addEventListener(COLOCAR_LOS_QUE_ESPERAN, oir);
     return () => window.removeEventListener(COLOCAR_LOS_QUE_ESPERAN, oir);
   }, []);
+  /* LA MEDIDA MÁXIMA SE AJUSTA SOLA (Diego, 2026-10-23; `lib/ajuste-a-la-maxima.ts`).
+   * Al encender o cambiar posición, tamaño o talla: si el logotipo rebasa la
+   * máxima de esa posición (la misma de la leyenda roja) en alguna talla de la
+   * partida, se escala conservando proporción y el tamaño se reclasifica. De
+   * otra sucursal no se toca: sólo se avisa. Nada bloquea. */
+  const [ajustesSolos, setAjustesSolos] = useState<Record<string, string>>({});
+  const tallasDeLaPartida = renglones.map((r) => r.talla);
+  const firmaDeMedidas = renglon
+    ? marcadas
+        .map((p) => {
+          const a = renglon.elecciones[p.clave]?.arte;
+          return `${p.clave}:${a?.anchoCm ?? ""}x${a?.altoCm ?? ""}`;
+        })
+        .join("|") + `@${tallasDeLaPartida.join(",")}`
+    : "";
+  useEffect(() => {
+    if (!renglon) return;
+    for (const p of marcadas) {
+      const e = renglon.elecciones[p.clave];
+      const logo = logoMedido(e?.arte?.anchoCm, e?.arte?.altoCm);
+      if (!e || e.sinPosicion || !logo) continue;
+      const medidaDe = (t: string) => delErp.medidaEnTalla(p.clave, t);
+      const aj = ajustarALaMaxima(logo, tallasDeLaPartida.map(medidaDe));
+      if (!aj) continue;
+      if (!edicionDelLogo(e).tamano) {
+        setAjustesSolos((m) => ({ ...m, [p.clave]: AVISO_FIJO_REBASA }));
+        continue;
+      }
+      const medida = { anchoCm: aj.anchoCm, altoCm: aj.altoCm };
+      const clase = revisarMedidaLibre(
+        aj.anchoCm,
+        aj.altoCm,
+        e.tipo,
+        tallasDeLaPartida,
+        medidaDe,
+      ).tamano;
+      const bastidor = veredictoDelBastidor(
+        medida,
+        e.tipo,
+        tallasDeLaPartida,
+        medidaDe,
+        "local",
+        p.clave,
+      );
+      setEleccion(partida.id, renglon.sku, p.clave, {
+        arte: { ...e.arte!, ...medida, medidaFijada: true, medidaSugerida: false },
+        bastidor,
+        medidaFueraDeLimite: avisoFueraDeLimite(bastidor),
+        ...(clase ? { tamano: clase } : {}),
+      });
+      setAjustesSolos((m) => ({ ...m, [p.clave]: aj.aviso }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firmaDeMedidas]);
 
   if (!renglon) return null;
 
@@ -1381,7 +1438,9 @@ export function Editor({
       puestas.push(`${nombreDelLogotipo(e)} en ${fila?.nombre ?? "su posición del ERP"}`);
     }
     if (puestas.length > 0)
-      setColocadosSolos(`Coloqué ${puestas.join(" y ")}; si va en otro lado, cámbialo en «Posición».`);
+      setColocadosSolos(
+        `Coloqué ${puestas.join(" y ")}; si va en otro lado, cámbialo en «Posición».`,
+      );
   }
   colocarRef.current = colocarLosQueEsperan;
   const yaGenerado = Object.values(renglon.elecciones).some((e) => e?.generado);
@@ -1756,6 +1815,15 @@ export function Editor({
               className="mt-1 text-[12px] font-semibold text-muted-foreground"
             >
               {colocadosSolos}
+            </p>
+          )}
+          {enEstudio && ajustesSolos[enfocada] && (
+            <p
+              role="status"
+              data-testid="ajustado-a-la-maxima"
+              className="mt-1 text-[12px] font-semibold text-muted-foreground"
+            >
+              {ajustesSolos[enfocada]}
             </p>
           )}
           {/* EL RECUADRO «ESTE BORDADO VA EN LAS N TALLAS» SE FUE (Diego,
