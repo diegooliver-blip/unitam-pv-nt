@@ -55,9 +55,14 @@ test("vitrinas con dato real; «Más vendidos» sale sólo si el ranking del ERP
   const vitrinas = page.getByTestId("vitrina");
   const ids = await vitrinas.evaluateAll((els) => els.map((e) => e.getAttribute("data-vitrina")));
   console.log(`vitrinas: ${ids.join(", ")}`);
-  if (RANKING_PENDIENTE) expect(ids).not.toContain("vendidos");
-  else expect(ids[0]).toBe("vendidos");
-  expect(ids.length).toBeGreaterThan(0);
+  /* Diego, 2026-10-23: sin «Tallas 2X a 4X», «Manga larga» ni «Manga corta». */
+  for (const quitada of ["extendidas", "manga-larga", "manga-corta"])
+    expect(ids).not.toContain(quitada);
+  if (RANKING_PENDIENTE) {
+    expect(ids).toEqual([]);
+    return;
+  }
+  expect(ids).toEqual(["vendidos"]);
   /* Tocar una vitrina filtra; tocarla otra vez regresa a todo. */
   const primera = vitrinas.first();
   const todas = await page.getByTestId("tarjeta-prenda").allTextContents();

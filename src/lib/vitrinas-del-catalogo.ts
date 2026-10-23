@@ -56,29 +56,20 @@ export function compararPrendas(piezas: (sku: string) => number = PIEZAS_VENDIDA
     piezas(y.sku) - piezas(x.sku);
 }
 
-const EXTENDIDAS = new Set(["2L", "3L", "4L"]);
-
 export type Vitrina = {
-  id: "todo" | "vendidos" | "extendidas" | "manga-larga" | "manga-corta";
+  id: "todo" | "vendidos";
   nombre: string;
   pasa: (p: Pick<Prenda, "sku" | "tallas" | "manga">) => boolean;
 };
 
 export const VITRINA_TODO: Vitrina = { id: "todo", nombre: "Todo", pasa: () => true };
 
-/** Las vitrinas que el dato permite hoy. «Más vendidos» solo con ranking. */
+/** Las vitrinas que el dato permite hoy. «Más vendidos» solo con ranking.
+ *  «Tallas 2X a 4X», «Manga larga» y «Manga corta» se quitaron (Diego,
+ *  2026-10-23); la manga se sigue encontrando escribiéndola en el buscador. */
 export function vitrinasDisponibles(piezas: (sku: string) => number = PIEZAS_VENDIDAS): Vitrina[] {
   const v: Vitrina[] = [];
   if (piezas !== SIN_RANKING)
     v.push({ id: "vendidos", nombre: "Más vendidos", pasa: (p) => piezas(p.sku) > 0 });
-  v.push(
-    {
-      id: "extendidas",
-      nombre: "Tallas 2X a 4X",
-      pasa: (p) => p.tallas.some((t) => EXTENDIDAS.has(norm(t))),
-    },
-    { id: "manga-larga", nombre: "Manga larga", pasa: (p) => /larga/i.test(p.manga) },
-    { id: "manga-corta", nombre: "Manga corta", pasa: (p) => /corta/i.test(p.manga) },
-  );
   return v;
 }
