@@ -1557,6 +1557,14 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
 - **2026-10-23 · Atrás = un paso, esté donde esté:** el atrás (navegador, flecha o «Atrás») regresa
   exactamente al paso anterior o cierra la capa abierta; con una pregunta «¿seguro?» abierta, atrás
   la cancela (e2e v62-atras-un-paso).
+- **2026-10-23 · El logo del QR se confirma antes del estudio:** cuando llega por el relevo del
+  QR, sale «¿Así está bien?» con el logo en grande y dos botones: «Sí, continuar al estudio» y
+  «Subir otro logotipo» (vuelve al código sin perder nada más). No es un toque de la cadena legal
+  (`paso3/Logo.tsx`, e2e v63-qr-confirmar-logo).
+- **2026-10-23 · Gorra fuera de «aplicar a todas»:** una gorra (clase `PT_GORRA`) no recibe
+  bordados de «aplicar a todas»; su ficha dice en rojo «En esta prenda no se aplicó la
+  personalización: es gorra» y el aviso va a la campana (`esGorra` en `bordado-para-todas.ts`,
+  e2e v43-todas-las-familias-gorra). Sustituye a la regla del 2026-10-15 de darle su frente.
 
 ## 2026-10-23 · Hoja de cierre del pedido
 

@@ -88,6 +88,15 @@ export function tieneBordadoDefinido(p: Partida): boolean {
   return p.renglones.some((r) => r.cantidad > 0 && bordadosDeRenglon(r).length > 0);
 }
 
+/** 2026-10-23 · ¿Es gorra? (clase `PT_GORRA` del ERP; sin clase, la
+ *  descripción). Una gorra NO recibe nada de «aplicar a todas» (Diego): su
+ *  ficha dice «no se aplicó la personalización: es gorra». */
+export function esGorra(p: Partida): boolean {
+  if (familiaDeBordado(p).clase === "PT_GORRA") return true;
+  const prenda = PRENDAS.find((x) => x.sku.trim().toUpperCase() === p.modelo.trim().toUpperCase());
+  return /GORRA/i.test(prenda?.descripcion ?? p.descripcion ?? "");
+}
+
 /** Marcadas con bordado que todavía no tienen ninguno definido. */
 export function marcadasSinBordado(partidas: readonly Partida[]): Partida[] {
   return partidas.filter((p) => llevaBordado(p) && !tieneBordadoDefinido(p));
@@ -288,7 +297,10 @@ export function replicarBordado(
   >();
 
   for (const g of agruparPorFamilia(partidas)) {
-    const marcadas = g.partidas.filter(llevaBordado);
+    /* 2026-10-23 · Una gorra no recibe nada de «aplicar a todas». */
+    const marcadas = g.partidas.filter(
+      (p) => llevaBordado(p) && (p.id === origenId || !esGorra(p)),
+    );
     if (marcadas.length === 0) continue;
     let como: RepartoPorFamilia["como"];
     /* Ya no hay copia a ciegas (2026-10-14): nada queda «sin confirmar». */
@@ -377,6 +389,16 @@ export function replicarBordado(
 
   const nuevas = partidas.map((p) => {
     if (!llevaBordado(p)) return p;
+    /* 2026-10-23 · GORRA FUERA DE «APLICAR A TODAS» (Diego): no se le pone
+     * nada; conserva lo suyo, si ya tenía, y su ficha lo dice en rojo. */
+    if (p.id !== origenId && esGorra(p)) {
+      const { noAplicado: _previo, ...resto } = p;
+      return {
+        ...resto,
+        llevaBordado: tieneBordadoDefinido(p),
+        noAplicado: [{ posicion: "", motivo: "es gorra" }],
+      };
+    }
     /* `soloVacias`: llenar las marcadas que no tienen bordado, sin pisar una
      * que ya lleva el suyo (otro logotipo del mismo pedido). */
     if (opciones.soloVacias && p.id !== origenId && tieneBordadoDefinido(p)) return p;

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { usePedido } from "@/lib/pedido-erp";
 import { bordadosDe, type Eleccion, type Partida } from "@/lib/calculo";
 import {
+  esGorra,
   llevaBordado,
   origenDelBordado,
   replicarBordado,
@@ -75,7 +76,13 @@ export function InterruptorTodasLasFamilias() {
   const sinPosicion = new Set(memoria?.sinPosicion ?? []);
   const encendido = partidas
     .filter((p) => !sinPosicion.has(p.id))
-    .every((p) => llevaBordado(p) && [...disenosDe(p)].join("|") === disenoOrigen);
+    .every((p) =>
+      /* 2026-10-23 · Una gorra nunca recibe: cuenta como aplicada cuando su
+       * ficha ya dice «es gorra» (`replicarBordado`). */
+      p.id !== origen.id && esGorra(p)
+        ? (p.noAplicado ?? []).some((x) => x.motivo === "es gorra")
+        : llevaBordado(p) && [...disenosDe(p)].join("|") === disenoOrigen,
+    );
 
   const encender = () => {
     const fotos: Record<string, Foto> = {};

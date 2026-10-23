@@ -361,6 +361,10 @@ export function Logo({
    * componente significaba dos copias del mismo estado y dos importaciones
    * dinámicas del índice de 28 000 logotipos por cada render de la pregunta 3. */
   const [qr, setQr] = useState(false);
+  /* 2026-10-23 · El logo que llegó por el QR espera aquí a que la persona diga
+   * «¿Así está bien?» antes de ir al estudio (Diego). No es un toque de la
+   * cadena legal: es sólo mirar lo que llegó y, si no, pedir otro. */
+  const [delCelular, setDelCelular] = useState<string | null>(null);
   const [estudio, setEstudio] = useState(false);
   /* El mapa de hilos por área. Se abre desde aquí porque es donde ya está el
    * arte del cliente: mandarla a otra pantalla a decir de qué color va el
@@ -1026,7 +1030,8 @@ export function Logo({
    * el paso se queda abierto. */
   const retener = () => onRetener(true);
   const soltar = () => onRetener(false);
-  const hayAlgoEncima = recepcion || seccionHilos || hilos || compilador || estudio || qr;
+  const hayAlgoEncima =
+    recepcion || seccionHilos || hilos || compilador || estudio || qr || !!delCelular;
   /* Y por si acaso: al desmontarse se suelta. Un cambio de talla o de posición
    * con una pantalla abierta dejaría la entrevista clavada en el paso 3. */
   const avisar = useRef(onRetener);
@@ -1083,7 +1088,8 @@ export function Logo({
      * volvió de 4.2), y entonces no hay nada encima: el atrás se lo comía en
      * silencio y en 4.1 había que tocar dos veces para que saliera la alarma de
      * salida del estudio. Una recepción sin `auto` no cuenta como capa. */
-    puede: () => seccionHilos || hilos || compilador || estudio || qr || (recepcion && !!auto),
+    puede: () =>
+      seccionHilos || hilos || compilador || estudio || qr || !!delCelular || (recepcion && !!auto),
     volver: () => {
       if (seccionHilos) {
         setSeccionHilos(false);
@@ -1092,7 +1098,10 @@ export function Logo({
       else if (compilador) setCompilador(false);
       else if (estudio) setEstudio(false);
       else if (recepcion && auto) setRecepcion(false);
-      else if (qr) setQr(false);
+      else if (delCelular) {
+        setDelCelular(null);
+        setQr(true);
+      } else if (qr) setQr(false);
     },
   });
 
@@ -1517,9 +1526,60 @@ export function Logo({
            * aquí es el relevo, no la apertura. La foto del celular entra por
            * el mismo camino automático que la de la tablet. */
           setQr(false);
-          trabajarLaFoto(dataUrl, "celular");
+          setDelCelular(dataUrl);
         }}
       />
+    );
+  }
+
+  /* 2026-10-23 · «¿Así está bien?» antes del estudio (Diego). «Subir otro»
+   * vuelve al código sin tocar nada más del pedido. */
+  if (delCelular) {
+    return (
+      <section
+        className="mx-auto flex w-full max-w-xl flex-col items-center gap-4 rounded-2xl border border-border bg-card p-5 text-center"
+        data-testid="confirmar-logo-del-celular"
+        aria-labelledby="confirmar-logo-del-celular-titulo"
+      >
+        <p className="text-[13px] font-semibold text-success">Llegó tu logotipo del celular</p>
+        <h3
+          id="confirmar-logo-del-celular-titulo"
+          className="font-[family-name:var(--tela-letra-trabajo)] text-[1.375rem] leading-snug font-semibold text-foreground"
+        >
+          ¿Así está bien?
+        </h3>
+        <div className="grid w-full place-items-center rounded-xl border border-border bg-white p-4">
+          <img
+            src={delCelular}
+            alt="Logotipo recibido del celular"
+            className="max-h-[42vh] w-auto max-w-full object-contain"
+            data-testid="logo-del-celular"
+          />
+        </div>
+        <div className="grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <button
+            type="button"
+            className="press min-h-12 rounded-xl border-2 border-border bg-card px-4 text-[15px] font-semibold text-foreground"
+            onClick={() => {
+              setDelCelular(null);
+              setQr(true);
+            }}
+          >
+            Subir otro logotipo
+          </button>
+          <button
+            type="button"
+            className="press min-h-12 rounded-xl bg-primary px-4 text-[15px] font-semibold text-primary-foreground"
+            onClick={() => {
+              const foto = delCelular;
+              setDelCelular(null);
+              trabajarLaFoto(foto, "celular");
+            }}
+          >
+            Sí, continuar al estudio
+          </button>
+        </div>
+      </section>
     );
   }
 
