@@ -2119,14 +2119,23 @@
   transform: translate(-50%, -50%);
   -webkit-tap-highlight-color: transparent;
 }
+/* PUNTOS VERDES (Diego, 2026-10-23): verdes y latiendo EN REPOSO, no sólo al
+ * pasar el puntero. Color: token de éxito (`--success` ← tokens.css
+ * `--color-success-500`); el halo late con `estudio-latido`. */
 .prenda-libre__punto {
-  width: 10px;
-  height: 10px;
+  width: 14px;
+  height: 14px;
   border-radius: 999px;
   border: 2px solid var(--tela-fondo);
-  background: color-mix(in oklab, var(--tela-navy) 45%, transparent);
-  box-shadow: 0 0 0 1px color-mix(in oklab, var(--tela-navy) 30%, transparent);
+  background: var(--success);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--success) 35%, transparent);
+  animation: estudio-latido 2.4s ease-in-out infinite;
   transition: transform 200ms var(--tela-ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .prenda-libre__punto {
+    animation: none;
+  }
 }
 .prenda-libre:hover .prenda-libre__punto,
 .prenda-libre:focus-visible .prenda-libre__punto {

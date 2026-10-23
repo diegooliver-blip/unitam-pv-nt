@@ -38,7 +38,7 @@ import { alinearAlModelo, type AlineadaAlModelo } from "@/lib/calibracion-por-mo
  *
  * Calibradas: PT_GORRA, PT_CAMISA, PT_BLUSA, PT_BATA, PT_CHAMARR, PT_OVEROL,
  * PT_ACCESOR (chaleco), PT_RESTAUR (filipina), PT_HOSPITA (bata de hospital y juego
- * quirúrgico) y PT_PLAYERA (sólo región 18). Filipina no es clase
+ * quirúrgico) y PT_PLAYERA (regiones 18 y 19). Filipina no es clase
  * propia del catálogo (vive en PT_RESTAUR). Pendientes: pantalón y mandil (sin foto).
  *
  * MANGAS Y PUÑOS: el punto base es el del frente; `lateral` el de la foto
@@ -350,6 +350,13 @@ export const CALIBRACION: Readonly<Record<string, CalibracionDeFamilia>> = {
     fecha: "2026-10-15",
     regiones: {
       18: { vista: "Espalda", xPct: 50, yPct: 14, anchoMaxPct: 12, zona: "Atrás del cuello" },
+      /* Región 19 «Bata Espalda» = «Espalda alta» (2026-10-23, medición sobre
+       * la foto con rejilla.ts, mismo método que 907159d): en las dos fotos de
+       * `medidaSobre` el cuello termina a y 6–13 % y el hombro a y≈20 %; la
+       * franja bajo el cuello atrás, entre el punto del cuello (y 14) y el
+       * centro (y≈39), cae a y 25, x 50, con tela de x 25 a 75. Respaldo por
+       * familia: vale para toda PT_PLAYERA que traiga la región 19. */
+      19: { vista: "Espalda", xPct: 50, yPct: 25, anchoMaxPct: 22, zona: "Espalda alta" },
     },
   },
 

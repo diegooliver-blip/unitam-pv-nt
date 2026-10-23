@@ -16,7 +16,12 @@ import {
  * 2) Debajo de CADA principal, su propio «Más posiciones»: SÓLO las
  *    sub-posiciones más usadas DE ESA principal (6 en espalda, 3 en las
  *    demás; 6 meses, o num_usos del catálogo mientras falte, y lo dice).
- * 3) Ahí mismo, «Más sub posiciones» abre todas las demás DE ESA principal. */
+ * 3) Ahí mismo, «Más sub posiciones» abre todas las demás DE ESA principal.
+ *
+ * 23-oct (Diego, reemplaza el 6/3): en TODAS, sólo las 2 más usadas DE ESTA
+ * prenda (uso-por-prenda-6m.json) y un tercer renglón «Más subposiciones» que
+ * abre TODAS, en orden de popularidad. Y cada fila dice en rojo la medida
+ * máxima de la posición para este modelo y talla, o el hueco. */
 
 test.beforeEach(() => {
   test.slow();
@@ -59,7 +64,7 @@ async function puntoDelLogo(page: Page) {
   });
 }
 
-test("cada principal con su «Más posiciones» (6 espalda, 3 las demás) y su «Más sub posiciones»", async ({
+test("cada principal con su «Más posiciones» (2 más usadas) y «Más subposiciones» con todas", async ({
   page,
 }, info) => {
   await alDondeVa(page);
@@ -97,14 +102,10 @@ test("cada principal con su «Más posiciones» (6 espalda, 3 las demás) y su �
   await expect(page.getByTestId("posicion-top")).toHaveCount(0);
   await masEspalda.click();
   const top = page.getByTestId("posicion-top");
-  await expect(top).toHaveCount(6);
+  await expect(top).toHaveCount(2);
   expect(await top.evaluateAll((bs) => bs.map((b) => b.getAttribute("data-rango")))).toEqual([
     "1",
     "2",
-    "3",
-    "4",
-    "5",
-    "6",
   ]);
   for (const f of await top.evaluateAll((bs) => bs.map((b) => b.getAttribute("data-fila"))))
     expect(f).toBe("Espalda");
@@ -115,7 +116,7 @@ test("cada principal con su «Más posiciones» (6 espalda, 3 las demás) y su �
   /* 3) «Más sub posiciones» de Espalda, después de sus 6, abre SÓLO las demás
    * de Espalda, sin repetir las del top. */
   const sub = page.locator('[data-testid="mas-sub-posiciones"][data-fila="Espalda"]');
-  await expect(sub).toContainText(/Más sub posiciones \(\d+\)/);
+  await expect(sub).toContainText(/Más subposiciones \(\d+\)/);
   const n = Number((await sub.innerText()).match(/\((\d+)\)/)?.[1]);
   const despuesDelTop = await grupoTop.evaluate((g) => {
     const hijos = [...g.children];
@@ -131,13 +132,15 @@ test("cada principal con su «Más posiciones» (6 espalda, 3 las demás) y su �
   for (const f of await resto.evaluateAll((bs) => bs.map((b) => b.getAttribute("data-fila"))))
     expect(f).toBe("Espalda");
   const clavesResto = await resto.evaluateAll((bs) => bs.map((b) => b.getAttribute("data-clave")!));
-  for (const k of clavesTop) expect(clavesResto).not.toContain(k);
+  /* TODAS, en orden de popularidad: empiezan por las 2 del top. */
+  expect(clavesResto.slice(0, 2)).toEqual(clavesTop);
+  await expect(top).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("mas-sub-posiciones-espalda.png") });
 
   /* Pecho derecho: su propio «Más posiciones» con SÓLO 3, todas suyas. */
   await page.getByTestId("mas-posiciones-Pecho-derecho").click();
   await expect(page.getByTestId("posicion-especifica")).toHaveCount(0);
-  await expect(top).toHaveCount(3);
+  await expect(top).toHaveCount(2);
   for (const f of await top.evaluateAll((bs) => bs.map((b) => b.getAttribute("data-fila"))))
     expect(f).toBe("Pecho derecho");
   if (pendiente)
@@ -165,5 +168,12 @@ test("cada principal con su «Más posiciones» (6 espalda, 3 las demás) y su �
     return Object.keys(b?.partidas[0]?.renglones[0]?.elecciones ?? {});
   });
   expect(claves).toContain(clave);
+  /* LEYENDA EN ROJO: medida máxima por posición, o hueco declarado. */
+  const leyendas = page.getByTestId("medida-maxima-de-la-posicion");
+  expect(await leyendas.count()).toBeGreaterThan(0);
+  for (const t of await leyendas.allInnerTexts())
+    expect(t).toMatch(
+      /^Para este modelo, la medida máxima en esta posición es |^Medida máxima pendiente/,
+    );
   void puntoDelLogo;
 });

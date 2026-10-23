@@ -328,19 +328,13 @@ export const lugarDeLaFila = (nombre: string): number => {
 };
 
 /** Cuántas sub-posiciones enseña el «Más posiciones» DE CADA FILA antes de
- *  «Más sub posiciones» (Diego, 2026-10-21: 6 en espalda, 3 en las demás).
+ *  «Más subposiciones». Diego, 2026-10-23 (reemplaza el 6/3 del 21-oct): en
+ *  TODAS las posiciones, sólo las 2 más usadas de ESA prenda; el tercer
+ *  renglón «Más subposiciones» abre todas, en orden de popularidad.
  *  Para cambiar un número, se cambia aquí. */
-export const TOPE_MAS_POSICIONES_DE: Readonly<Record<string, number>> = {
-  Espalda: 6,
-  "Pecho derecho": 3,
-  "Pecho izquierdo": 3,
-  "Manga derecha": 3,
-  "Manga izquierda": 3,
-  "Cuello derecho": 3,
-  "Cuello izquierdo": 3,
-};
-/** El de una fila que no está arriba (p. ej. las de «Más partes»). */
-export const TOPE_MAS_POSICIONES = 3;
+export const TOPE_MAS_POSICIONES_DE: Readonly<Record<string, number>> = {};
+/** El de cualquier fila. */
+export const TOPE_MAS_POSICIONES = 2;
 export const topeDeLaFila = (fila: string): number =>
   TOPE_MAS_POSICIONES_DE[fila] ?? TOPE_MAS_POSICIONES;
 
@@ -355,7 +349,7 @@ export function masPosicionesDeLaFila<T extends { clave: string; usos?: number |
   subs: readonly T[],
   recientes: (clave: string) => number | null,
   tope: number,
-): { top: T[]; resto: T[]; fuente: "seis-meses" | "catalogo" } {
+): { top: T[]; resto: T[]; todas: T[]; fuente: "seis-meses" | "catalogo" } {
   const vistas = new Set<string>();
   const todas = subs.filter((x) => !vistas.has(x.clave) && vistas.add(x.clave));
   const conReciente = todas.map((x) => recientes(x.clave));
@@ -367,7 +361,13 @@ export function masPosicionesDeLaFila<T extends { clave: string; usos?: number |
     .sort((a, b) => puntos(b.i) - puntos(a.i) || (b.x.usos ?? -1) - (a.x.usos ?? -1) || a.i - b.i);
   const top = orden.slice(0, tope).map(({ x }) => x);
   const enElTop = new Set(top.map((x) => x.clave));
-  return { top, resto: todas.filter((x) => !enElTop.has(x.clave)), fuente };
+  return {
+    top,
+    resto: todas.filter((x) => !enElTop.has(x.clave)),
+    /* Todas, en orden de popularidad (el «Más subposiciones» del 23-oct). */
+    todas: orden.map(({ x }) => x),
+    fuente,
+  };
 }
 
 /** Las cinco de siempre (`POSICIONES_PREVIA`) y la fila a la que pertenecen. */

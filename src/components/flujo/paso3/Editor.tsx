@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { META_USO_RECIENTE, usosRecientesDePosicion } from "@/lib/erp/uso-reciente";
+import { META_USO_RECIENTE, usosDePosicionEnLaPrenda } from "@/lib/erp/uso-reciente";
 import {
   ArrowRight,
   Check,
@@ -294,6 +294,36 @@ export function Editor({
    * regiones y posiciones exactas del ERP, para «+posiciones» de la fila
    * «Espalda» (`src/lib/erp/posiciones-por-prenda.ts`). `null` mientras carga su chunk. */
   const espalda = useEspaldaDeLaPrenda(sku, renglon?.talla);
+  /* LA POPULARIDAD DE ESTA PRENDA (Diego, 2026-10-23), no la de la polo:
+   * pvPedKitLog de 6 meses por genérico (`uso-por-prenda-6m.json`). */
+  const popularidad = useMemo(() => usosDePosicionEnLaPrenda(sku), [sku]);
+  /** «Para este modelo, la medida máxima en esta posición es X × Y cm» (Diego,
+   *  2026-10-23), de pvuPosicionPrendaDetalle para la talla de este renglón.
+   *  Sin dato del ERP: hueco declarado, nunca un número inventado. */
+  const leyendaDeMedidaMaxima = (clave: string | null | undefined) => {
+    const talla = renglon?.talla ?? "";
+    const m = clave ? delErp.medidaEnTalla(clave, talla) : null;
+    const cm = (n: number) => `${Number(n.toFixed(1))}`;
+    if (m?.diametro != null && m.diametro > 0 && m.ancho == null && m.alto == null)
+      return {
+        hueco: false,
+        texto: `Para este modelo, la medida máxima en esta posición es ${cm(m.diametro)} cm de diámetro (talla ${talla}).`,
+      };
+    if (m?.ancho != null && m.alto != null && m.ancho > 0 && m.alto > 0)
+      return {
+        hueco: false,
+        texto: `Para este modelo, la medida máxima en esta posición es ${cm(m.ancho)} × ${cm(m.alto)} cm (talla ${talla}).`,
+      };
+    if (m?.diametro != null && m.diametro > 0)
+      return {
+        hueco: false,
+        texto: `Para este modelo, la medida máxima en esta posición es ${cm(m.diametro)} cm de diámetro (talla ${talla}).`,
+      };
+    return {
+      hueco: true,
+      texto: `Medida máxima pendiente: el ERP no la trae para este modelo en talla ${talla || "(sin talla)"}.`,
+    };
+  };
 
   const [zoom, setZoom] = useState(false);
   const [masAbierto, setMasAbierto] = useState(false);
@@ -412,9 +442,7 @@ export function Editor({
   const vistaDe = (p: PosicionPrevia) =>
     foto ? (foto.vistas.find((v) => v[0] === vistaDeLaPosicion(p))?.[0] ?? "Frente") : "Frente";
   /* La que la prenda no tiene (puño en manga corta) no se pinta: la lista lo dice. */
-  const enEstaVista = marcadas.filter(
-    (p) => vistaDe(p) === vistaMostrada && !p.sinLugarEnElModelo,
-  );
+  const enEstaVista = marcadas.filter((p) => vistaDe(p) === vistaMostrada && !p.sinLugarEnElModelo);
 
   /* LA PROPORCIÓN DE LOS LOGOTIPOS DEL CATÁLOGO. No traen medida: sin saber
    * cuánto miden de alto por cada cm de ancho, la regla de centímetros no puede
@@ -704,10 +732,58 @@ export function Editor({
    * el logotipo tomado. */
   const libresEnEstaVista =
     subpaso === "tamano" || subpaso === "donde"
-      ? mapa.filter(
-          (p) => vistaDe(p) === vistaMostrada && !marcadas.some((m) => m.nombre === p.nombre),
-        )
+      ? mapa
+          .filter(
+            (p) => vistaDe(p) === vistaMostrada && !marcadas.some((m) => m.nombre === p.nombre),
+          )
+          /* PUNTOS VERDES POR DEFECTO (Diego, 2026-10-23): de frente, todos;
+           * de espalda, sólo las 3 principales (en el orden de importancia
+           * de `FILAS_PRINCIPALES`). */
+          .sort((a, b) => lugarDeLaFila(a.nombre) - lugarDeLaFila(b.nombre))
+          .slice(0, /espalda/i.test(vistaMostrada) ? 3 : undefined)
       : [];
+  /* ESPALDA, 3 PUNTOS (Diego, 2026-10-23): atrás no basta la fila «Espalda»
+   * (un solo punto). Se toman las regiones de atrás del ERP de ESTA prenda
+   * (pvuRegionPrenda, `useEspaldaDeLaPrenda`) con su posición más usada en
+   * esta prenda; si son menos de 3, se completan con las subposiciones de
+   * espalda más usadas. La coordenada sale del encuadre que ya existe
+   * (`posicionDeClave` + `dibujarEnSuFamilia`); la que no tiene punto propio
+   * (cae encima de otra) se declara pendiente, no se inventa. */
+  const filaEspalda = mapa.find((p) => p.nombre === "Espalda");
+  const puntosDeEspalda = (() => {
+    if (!filaEspalda || !espalda || espalda.regiones.length === 0) return null;
+    if (!libresEnEstaVista.some((p) => p.nombre === "Espalda")) return null;
+    const pop = (c: string) => popularidad.usos(c) ?? 0;
+    const masUsada = <T extends { clave: string }>(xs: readonly T[]) =>
+      [...xs].sort((a, b) => pop(b.clave) - pop(a.clave))[0];
+    const elegidas: { clave: string; nombre: string }[] = [];
+    for (const r of espalda.regiones) {
+      const x = masUsada(r.posiciones);
+      if (x && elegidas.length < 3) elegidas.push({ clave: x.clave, nombre: r.nombre });
+    }
+    for (const x of [...espalda.regiones.flatMap((r) => r.posiciones)].sort(
+      (a, b) => pop(b.clave) - pop(a.clave),
+    )) {
+      if (elegidas.length >= 3) break;
+      if (!elegidas.some((e) => e.clave === x.clave))
+        elegidas.push({ clave: x.clave, nombre: x.descripcion });
+    }
+    const vistos = new Set<string>();
+    const puntos: { clave: string; nombre: string; xPct: number; yPct: number }[] = [];
+    const pendientes: { clave: string; nombre: string }[] = [];
+    for (const e of elegidas) {
+      const pos = posicionDeClave(e.clave, sku);
+      const dib = pos ? dibujarEnSuFamilia(pos, sku) : null;
+      const enc = dib ? encuadreEnVista(dib, vistaMostrada) : null;
+      const llave = enc ? `${Math.round(enc.xPct)}:${Math.round(enc.yPct)}` : "";
+      if (!enc || vistos.has(llave)) pendientes.push(e);
+      else {
+        vistos.add(llave);
+        puntos.push({ ...e, xPct: enc.xPct, yPct: enc.yPct });
+      }
+    }
+    return { puntos, pendientes };
+  })();
   /* PRENDA Y PANEL A LA MISMA ALTURA (Diego, 2026-10-07). En «Tamaño en la
    * prenda» la prenda bajaba sola hasta arriba de la columna y el panel del
    * tamaño quedaba ~206 px más abajo, detrás de la tira y los renglones ya
@@ -1216,14 +1292,17 @@ export function Editor({
   /** TOCAR O SOLTAR SOBRE UNA PARTE CON UN LOGOTIPO (2026-10-19): la misma
    *  regla que el interruptor de su fila. `g0` es el logotipo arrastrado (el
    *  estado de «tomado» todavía no llegó cuando se suelta). */
-  const ponerEnParte = (nombre: string, g0: (typeof logotipos)[number] | null = logoActivo) => {
+  const ponerEnParte = (parte: string, g0: (typeof logotipos)[number] | null = logoActivo) => {
+    /* «Espalda#<clave>»: uno de los 3 puntos de espalda (2026-10-23) lleva
+     * su posición exacta del ERP. */
+    const [nombre, exacta] = parte.split("#") as [string, string | undefined];
     const p0 = mapa.find((x) => x.nombre === nombre);
     if (!p0) return;
     const p = deLaFila(p0);
     const k = encendidaElegida(p);
     if (!k) {
       if (bloqueoDeParte(p)) return;
-      return activar(p, p.clave, g0);
+      return activar(p, exacta ?? p.clave, g0);
     }
     /* Ya lleva algo: si es ese logotipo, se enfoca; si es otro, también
      * (asignar nunca pisa). */
@@ -1742,12 +1821,12 @@ export function Editor({
                     const subsFila = subsDeLaFila(p0);
                     const masFila =
                       subsFila.length > 0
-                        ? masPosicionesDeLaFila(
-                            subsFila,
-                            usosRecientesDePosicion,
-                            topeDeLaFila(p0.nombre),
-                          )
+                        ? masPosicionesDeLaFila(subsFila, popularidad.usos, topeDeLaFila(p0.nombre))
                         : null;
+                    /* LEYENDA EN ROJO (Diego, 2026-10-23): la medida máxima de
+                     * ESTA posición para este modelo y talla, de
+                     * pvuPosicionPrendaDetalle. Sin dato, hueco declarado. */
+                    const leyendaMax = leyendaDeMedidaMaxima(k ?? p.clave);
                     const idFila = p0.nombre.replace(/\s+/g, "-");
                     const todasFila = desplegada === `todas:${p0.nombre}`;
                     const abiertaFila = desplegada === p0.nombre || todasFila;
@@ -1796,6 +1875,13 @@ export function Editor({
                                   · sin medida
                                 </span>
                               )}
+                              <span
+                                data-testid="medida-maxima-de-la-posicion"
+                                data-hueco={leyendaMax.hueco ? "si" : undefined}
+                                className="block text-[11px] leading-snug font-semibold text-destructive"
+                              >
+                                {leyendaMax.texto}
+                              </span>
                               {noCabe && !noCabe.cabe && (
                                 <span
                                   role="status"
@@ -1874,10 +1960,13 @@ export function Editor({
                           >
                             <p className="estudio-especificas__titulo">
                               {masFila.fuente === "seis-meses"
-                                ? "Las más usadas en 6 meses"
+                                ? popularidad.fuente === "prenda"
+                                  ? "Las más usadas en esta prenda (6 meses)"
+                                  : "Las más usadas en 6 meses"
                                 : "Las más usadas"}
                             </p>
-                            {masFila.top.map((x, i) => botonSub(p0, k, x, "posicion-top", i))}
+                            {!todasFila &&
+                              masFila.top.map((x, i) => botonSub(p0, k, x, "posicion-top", i))}
                             {masFila.fuente === "catalogo" && (
                               <p
                                 className="text-[11px] leading-snug text-muted-foreground"
@@ -1887,7 +1976,7 @@ export function Editor({
                                 Orden por catálogo; uso de 6 meses pendiente.
                               </p>
                             )}
-                            {masFila.resto.length > 0 && (
+                            {masFila.todas.length > masFila.top.length && (
                               <button
                                 type="button"
                                 onClick={() =>
@@ -1901,8 +1990,8 @@ export function Editor({
                                 <span className="estudio-especifica__punto" aria-hidden />
                                 <span className="estudio-especifica__texto">
                                   {todasFila
-                                    ? "Ocultar sub posiciones"
-                                    : `Más sub posiciones (${masFila.resto.length})`}
+                                    ? "Ocultar subposiciones"
+                                    : `Más subposiciones (${masFila.todas.length})`}
                                 </span>
                               </button>
                             )}
@@ -1914,8 +2003,8 @@ export function Editor({
                                 data-fila={p0.nombre}
                                 className="contents"
                               >
-                                {masFila.resto.map((x) =>
-                                  botonSub(p0, k, x, "posicion-especifica"),
+                                {masFila.todas.map((x, i) =>
+                                  botonSub(p0, k, x, "posicion-especifica", i),
                                 )}
                               </div>
                             )}
@@ -2745,21 +2834,39 @@ export function Editor({
             </div>
 
             <div className="prenda-coordenadas">
-              {libresEnEstaVista.map((p) => {
-                const enc = encuadreEnVista(p, vistaMostrada);
+              {[
+                ...libresEnEstaVista
+                  .filter((p) => !(puntosDeEspalda && p.nombre === "Espalda"))
+                  .map((p) => ({
+                    parte: p.nombre,
+                    nombre: p.nombre,
+                    enc: encuadreEnVista(p, vistaMostrada),
+                    clave: undefined as string | undefined,
+                  })),
+                ...(puntosDeEspalda?.puntos ?? []).map((x) => ({
+                  parte: `Espalda#${x.clave}`,
+                  nombre: x.nombre,
+                  enc: { xPct: x.xPct, yPct: x.yPct },
+                  clave: x.clave as string | undefined,
+                })),
+              ].map((p) => {
+                const enc = p.enc;
                 return (
                   <button
-                    key={`libre-${p.nombre}`}
+                    key={`libre-${p.parte}`}
                     type="button"
                     onClick={() => {
                       /* En el estudio la prenda es el mapa: con un logotipo a la
                        * mano, tocar un punto libre lo pone ahí también desde
                        * «Tamaño y ajustes» (activar lo enfoca con su tamaño). */
-                      if (seccion === "donde" || logoActivo) return ponerEnParte(p.nombre);
+                      if (seccion === "donde" || logoActivo) return ponerEnParte(p.parte);
                       setAMano(null);
                       setSeccion("donde");
                     }}
-                    data-soltar-parte={seccion === "donde" ? p.nombre : undefined}
+                    /* ARRASTRAR (Diego, 2026-10-23): todo punto verde recibe el
+                     * logotipo arrastrado desde la tira, en cualquier sección. */
+                    data-soltar-parte={p.parte}
+                    data-clave={p.clave}
                     aria-label={
                       seccion === "donde"
                         ? `${p.nombre}: libre. Poner aquí el logotipo tomado`
@@ -2798,6 +2905,15 @@ export function Editor({
                 );
               })}
             </div>
+            {puntosDeEspalda && puntosDeEspalda.pendientes.length > 0 && (
+              <p
+                data-testid="espalda-punto-pendiente"
+                className="absolute top-14 right-2.5 max-w-[45%] rounded-xl bg-navy/85 px-2.5 py-1 text-[11px] font-bold text-white"
+              >
+                Sin coordenada propia en la foto (pendiente):{" "}
+                {puntosDeEspalda.pendientes.map((x) => x.nombre).join(" · ")}
+              </p>
+            )}
 
             {/* LA ETIQUETA DICE LO QUE SE VE EN ESTA VISTA. Decía siempre la
              * posición enfocada, así que en la espalda seguía diciendo «pecho
@@ -2859,7 +2975,7 @@ export function Editor({
             )}
           </div>
         </div>
-        {seccion === "donde" && logotipos.length > 0 && (
+        {(seccion === "donde" || subpaso === "tamano") && logotipos.length > 0 && (
           <LogotiposParaAsignar
             logotipos={logotipos.map((g, i) => {
               const sinPos = g.posiciones.some((x) => estacionadas.has(x.clave));
