@@ -53,8 +53,8 @@ test("polo + gorra: la gorra recibe su frente y se dibuja en el frente de su fot
    * «quita la doble verificación»); el resultado dice, familia por familia,
    * dónde quedó. */
   await interruptor.click();
-  const gorraEnElPlan = page.getByTestId("linea-de-familia").filter({ hasText: /Gorra/ });
-  await expect(gorraEnElPlan).toContainText(/Frente/);
+  /* 2026-10-23: sin líneas por familia bajo el interruptor; la posición de la
+   * gorra se comprueba abajo en sus 4 vistas. */
   if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/v43-plan-${info.project.name}.png` });
   await expect(interruptor).toHaveAttribute("aria-checked", "true");
 

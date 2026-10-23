@@ -5,6 +5,7 @@ import { nombreDeFamilia, normalizarClase } from "@/lib/erp/familia";
 import { nombreDePosicion } from "@/lib/mapa-de-posiciones";
 import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import { cambioLoQueSeVio } from "@/lib/evidencia-preview";
+import { tipoDeMangaDelModelo } from "@/lib/calibracion-por-modelo";
 
 /* ¿QUÉ PRENDAS LLEVAN BORDADO, Y EL MISMO BORDADO PARA TODAS? · puro.
  *
@@ -150,6 +151,19 @@ export function origenDelBordado(partidas: readonly Partida[]): Partida | null {
 
 const nombrePos = (clave: string): string => nombreDePosicion(clave);
 
+/** El nombre de la parte para la leyenda: el puño vive dentro de la fila
+ *  «Manga» del mapa, así que se lee de la descripción del ERP («LOGOTIPO
+ *  PUÑO DERECHO CENTRADO» → «Puño derecho»). */
+export function nombreDeParte(clave: string, modelo: string): string {
+  const d =
+    posicionesDeLaPrenda(modelo, { soloBordado: true }).posiciones.find(
+      (p) => `${p.linea}${p.sublinea}${p.clave}` === clave,
+    )?.descripcion ?? "";
+  if (/PUÑO/i.test(d))
+    return /IZQ/i.test(d) ? "Puño izquierdo" : /DER/i.test(d) ? "Puño derecho" : "Puño";
+  return nombreDePosicion(clave, modelo);
+}
+
 export type RepartoPorFamilia = {
   familia: FamiliaDeBordado;
   partidas: string[];
@@ -172,6 +186,47 @@ export type RepartoPorFamilia = {
   /** Cuántas posiciones se ajustaron de tamaño para caber. */
   ajustes?: number;
 };
+
+/** 2026-10-23 · Lo que «aplicar a todas» NO puso en una prenda y por qué; la
+ *  ficha de esa prenda lo dice en una línea (`LoQueNoSeAplico`). */
+export type NoAplicado = {
+  posicion: string;
+  motivo: string;
+  /** Sí se aplicó, pero reducido para caber en las tallas de la prenda. */
+  ajuste?: true;
+};
+
+/** La leyenda de UNA restricción, como sale en la ficha de la prenda. */
+export function leyendaDeRestriccion(x: NoAplicado): string {
+  if (x.ajuste) return `En esta prenda ${x.posicion} ${x.motivo}`;
+  return x.posicion
+    ? `En esta prenda no se aplicó ${x.posicion}: ${x.motivo}`
+    : `En esta prenda no se aplicó la personalización: ${x.motivo}`;
+}
+
+/** Las restricciones de cada prenda tras «aplicar a todas» (para la ficha y
+ *  para el aviso de la campanita). Las prendas sin restricción no salen. Puro. */
+export function restriccionesPorPrenda(
+  partidas: readonly Partida[],
+): { partidaId: string; descripcion: string; leyendas: string[] }[] {
+  return partidas
+    .filter((p) => (p.noAplicado?.length ?? 0) > 0)
+    .map((p) => ({
+      partidaId: p.id,
+      descripcion: p.descripcion,
+      leyendas: p.noAplicado!.map(leyendaDeRestriccion),
+    }));
+}
+
+/** Por qué una posición del origen no va en esta prenda según su manga
+ *  (`calibracion-por-modelo.ts`: en manga corta o sin manga NO HAY PUÑO). */
+export function motivoPorManga(nombre: string, modelo: string): string | null {
+  const manga = tipoDeMangaDelModelo(modelo);
+  if (/^Puño/i.test(nombre) && (manga === "corta" || manga === "sin"))
+    return manga === "corta" ? "es de manga corta" : "es sin manga";
+  if (/^Manga/i.test(nombre) && manga === "sin") return "es sin manga";
+  return null;
+}
 
 export type BordadoReplicado = {
   partidas: Partida[];
@@ -225,7 +280,7 @@ export function replicarBordado(
   const juegoPorFamilia = new Map<string, Record<string, Eleccion>>();
   const juegoPorPartida = new Map<
     string,
-    { elecciones: Record<string, Eleccion>; generado: boolean }
+    { elecciones: Record<string, Eleccion>; generado: boolean; ajustes: NoAplicado[] }
   >();
   const revisarPorFamilia = new Map<
     string,
@@ -275,7 +330,30 @@ export function replicarBordado(
             /* Si alguna posición cambió de clave, el cliente no la ha visto:
              * la copia no hereda «generado». */
             const mismas = r.traducciones.every((t) => t.de === t.a) && r.ajustes.length === 0;
-            juegoPorPartida.set(m.id, { elecciones: r.elecciones, generado: mismas });
+            /* Un puño del origen no se traduce a otra parte de una prenda de
+             * manga corta o sin manga: no tiene esa parte, y se dice. */
+            const sinParte = r.traducciones
+              .map((t) => ({
+                t,
+                nombre: nombreDeParte(t.de, origen.modelo),
+              }))
+              .map((x) => ({ ...x, motivo: motivoPorManga(x.nombre, m.modelo) }))
+              .filter((x) => x.motivo);
+            const elecciones = Object.fromEntries(
+              Object.entries(r.elecciones).filter(([k]) => !sinParte.some((x) => x.t.a === k)),
+            );
+            juegoPorPartida.set(m.id, {
+              elecciones,
+              generado: mismas,
+              ajustes: [
+                ...sinParte.map((x) => ({ posicion: x.nombre, motivo: x.motivo! })),
+                ...r.ajustes.map((a) => ({
+                  posicion: nombreDeParte(a.clave, m.modelo),
+                  motivo: `se redujo a ${a.propuesto.anchoCm} × ${a.propuesto.altoCm} cm para caber en todas sus tallas`,
+                  ajuste: true as const,
+                })),
+              ],
+            });
             ajustes += r.ajustes.length;
           } else revisar.push({ partidaId: m.id, motivo: r.motivo });
         }
@@ -304,8 +382,12 @@ export function replicarBordado(
     if (opciones.soloVacias && p.id !== origenId && tieneBordadoDefinido(p)) return p;
     const fam = familiaDeBordado(p).clave;
     const traducida = juegoPorPartida.get(p.id);
-    /* Por equivalencia sin traducción = «para revisar»: no se le pone nada. */
-    if (!traducida && juegoPorFamilia.has(fam) && revisarPorFamilia.has(fam)) return p;
+    /* Por equivalencia sin traducción = «para revisar»: no se le pone nada,
+     * y la ficha dice por qué. */
+    if (!traducida && juegoPorFamilia.has(fam) && revisarPorFamilia.has(fam)) {
+      const motivo = revisarPorFamilia.get(fam)!.revisar.find((x) => x.partidaId === p.id)?.motivo;
+      return motivo ? { ...p, noAplicado: [{ posicion: "", motivo }] } : p;
+    }
     const destino = traducida?.elecciones ?? juegoPorFamilia.get(fam);
     if (!destino) return p;
     /* Origen generado: es el mismo logotipo ya visto y aprobado; la copia
@@ -313,16 +395,32 @@ export function replicarBordado(
      * prenda lo enseña en el cierre sobre su tela (`MuestraEnTela`) antes de
      * la firma. */
     const generado = heredable && (traducida ? traducida.generado : true);
+    /* 2026-10-23 · Lo que no se pone se dice en la ficha de la prenda. Un
+     * puño en manga corta no se copia: la prenda no tiene esa parte. */
+    const noAplicado: NoAplicado[] = [...(traducida?.ajustes ?? [])];
+    const puestas = Object.entries(destino).filter(([k]) => {
+      const nombre = nombreDeParte(k, p.modelo);
+      const motivo = p.id === origenId ? null : motivoPorManga(nombre, p.modelo);
+      if (motivo) noAplicado.push({ posicion: nombre, motivo });
+      return !motivo;
+    });
+    if (!traducida && p.id !== origenId)
+      for (const k of Object.keys(juego))
+        if (!(k in destino))
+          noAplicado.push({
+            posicion: nombreDeParte(k, origen.modelo),
+            motivo: "no está disponible en este modelo",
+          });
+    const { noAplicado: _anterior, ...sinAviso } = p;
     return {
-      ...p,
+      ...sinAviso,
       llevaBordado: true,
+      ...(noAplicado.length > 0 ? { noAplicado } : {}),
       renglones: p.renglones.map((r) =>
         r.cantidad > 0
           ? {
               ...r,
-              elecciones: Object.fromEntries(
-                Object.entries(destino).map(([k, v]) => [k, { ...v, generado }]),
-              ),
+              elecciones: Object.fromEntries(puestas.map(([k, v]) => [k, { ...v, generado }])),
             }
           : r,
       ),
@@ -340,6 +438,19 @@ export function marcarBordadoEn(p: Partida, lleva: boolean): Partida {
     llevaBordado: false,
     renglones: p.renglones.map((r) => ({ ...r, elecciones: {} })),
   };
+}
+
+/** 2026-10-23 · Quitar UN bordado de esta prenda (la posición, en todas sus
+ *  tallas). Si era el único, la prenda queda sin bordado. Los montos salen
+ *  solos de las elecciones que quedan (`calcularTotales`, servidor). */
+export function sinBordadoEn(p: Partida, posicion: string): Partida {
+  const renglones = p.renglones.map((r) => {
+    if (!(posicion in r.elecciones)) return r;
+    const { [posicion]: _quitada, ...resto } = r.elecciones;
+    return { ...r, elecciones: resto };
+  });
+  const queda = renglones.some((r) => r.cantidad > 0 && bordadosDeRenglon(r).length > 0);
+  return { ...p, renglones, ...(queda ? {} : { llevaBordado: false }) };
 }
 
 export type LineaPorFamilia = {

@@ -1538,3 +1538,9 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   el logo aterriza en el punto.
 - **2026-10-23 · Acercamiento en posiciones chicas** (cuello, manga, puño): la cámara va a la zona,
   el logo queda de frente sobre la tela a su escala, y «Ver prenda completa» regresa.
+- **2026-10-23 · Hoja del pedido, «Editar esta prenda»:** el color de hilo de cada logotipo es una
+  tabla con el formato de las de arriba (logotipo · posición, color, clave IRIS, cambiar); cada
+  logotipo se puede quitar con confirmación (si era el único, la prenda queda sin bordado y lo dice).
+- **2026-10-23 · «Aplicar a todas»:** bajo el interruptor no sale texto; lo que no se aplicó o se
+  ajustó en cada prenda sale en SU ficha, en rojo pequeño (p. ej. «En esta prenda no se aplicó
+  Puño derecho: es de manga corta»). Un puño no se pone en manga corta ni sin manga.

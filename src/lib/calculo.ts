@@ -268,6 +268,9 @@ export type Partida = {
    *  tiene bordados (`llevaBordado` en `bordado-para-todas.ts`). NO CAMBIA
    *  NINGÚN CÁLCULO: lo que se cobra sigue saliendo de las elecciones. */
   llevaBordado?: boolean;
+  /** 2026-10-23 · Lo que «aplicar a todas» no puso en esta prenda y por qué
+   *  (`bordado-para-todas.ts`). Sólo aviso de pantalla: no cambia ningún monto. */
+  noAplicado?: { posicion: string; motivo: string }[];
 };
 
 export type Opciones = {

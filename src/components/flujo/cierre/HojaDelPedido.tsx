@@ -16,6 +16,7 @@ import {
   type VarianteDeLaHoja,
 } from "@/lib/hoja-del-pedido";
 import { seRecortaLaManga } from "@/lib/manga-del-renglon";
+import { leyendaDeRestriccion } from "@/lib/bordado-para-todas";
 import { usePedido } from "@/lib/pedido-erp";
 import { presentacionDeCobro } from "@/lib/presentacion-de-cobro";
 import { vistaDe } from "@/lib/regiones-de-bordado";
@@ -296,6 +297,17 @@ export function HojaDelPedido() {
                           </tr>
                         </tfoot>
                       </table>
+                    )}
+
+                    {/* 2026-10-23 · Lo que «aplicar a todas» no puso aquí y
+                     * por qué (`bordado-para-todas.ts`). Si todo se aplicó,
+                     * no sale nada. */}
+                    {v.partida.noAplicado && v.partida.noAplicado.length > 0 && (
+                      <ul className="hoja-no-aplicado" data-testid="no-se-aplico">
+                        {v.partida.noAplicado.map((x, i) => (
+                          <li key={`${x.posicion}-${i}`}>{leyendaDeRestriccion(x)}</li>
+                        ))}
+                      </ul>
                     )}
 
                     {editable && (
