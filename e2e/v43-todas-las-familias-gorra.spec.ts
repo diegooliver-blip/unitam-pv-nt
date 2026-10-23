@@ -7,19 +7,16 @@ import {
   alTamanoEnLaPrenda,
 } from "./entrar";
 
-/* APLICAR A TODAS, FAMILIA POR FAMILIA · la gorra (Diego, 2026-10-15 noche).
+/* APLICAR A TODAS, FAMILIA POR FAMILIA · la gorra.
  *
- * Reportado: con polo + gorra, «Aplicar logotipo a todas las familias» ponía
- * la gorra como si fuera camisa: el logotipo flotaba donde iría el pecho. Por
- * el camino de Diego: bordado en la polo (pecho izq.) → cierre → interruptor →
- * la gorra recibe una posición de SU catálogo del ERP (región «frente lado
- * izquierdo») y se DIBUJA en el frente de su foto, dentro del área calibrada
- * (`src/lib/calibracion-de-dibujo.ts`, PT_GORRA región 415: x 64 %, y 44.4 %). */
+ * Regla vigente (Diego, 2026-10-23): «aplicar a todas las prendas» NO le pone
+ * bordados a una gorra. Su ficha lo dice en rojo («En esta prenda no se aplicó
+ * la personalización: es gorra») y el aviso va a la campana
+ * (`restriccionesPorPrenda`). Antes (2026-10-15) la gorra recibía su frente
+ * izquierdo por equivalencia; eso ya no aplica. */
 
 const POLO = "PLCSTPCJ6316C";
 const GORRA = "GOCSTP0A2801U";
-/* Posiciones de la gorra en la región 415 (frente lado izquierdo) del ERP. */
-const DE_LA_GORRA = ["0803M1", "0801XM", "08019F", "0803EW"];
 const CAPTURAS = process.env.CAPTURAS;
 
 const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
@@ -28,7 +25,7 @@ test.beforeEach(() => {
   test.slow();
 });
 
-test("polo + gorra: la gorra recibe su frente y se dibuja en el frente de su foto", async ({
+test("polo + gorra: «aplicar a todas» no le pone bordado a la gorra y lo dice en su ficha", async ({
   page,
 }, info) => {
   await clienteNuevo(page, "CLIENTE GORRA");
@@ -49,37 +46,19 @@ test("polo + gorra: la gorra recibe su frente y se dibuja en el frente de su fot
   await expect(page.getByRole("heading", { name: "Revisa tu bordado y cierra" })).toBeVisible();
 
   const interruptor = page.getByRole("switch", { name: /Aplicar logotipo a todas las familias/ });
-  /* Un toque aplica, sin plan que confirmar (orden de Diego, 2026-10-20,
-   * «quita la doble verificación»); el resultado dice, familia por familia,
-   * dónde quedó. */
+  await expect(interruptor).toHaveAttribute("aria-checked", "false");
   await interruptor.click();
-  /* 2026-10-23: sin líneas por familia bajo el interruptor; la posición de la
-   * gorra se comprueba abajo en sus 4 vistas. */
-  if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/v43-plan-${info.project.name}.png` });
+  /* La gorra no cuenta para decir si está encendido: nunca recibe. */
   await expect(interruptor).toHaveAttribute("aria-checked", "true");
 
-  /* Las 4 vistas de la gorra (la segunda prenda). */
-  await page.getByTestId("abrir-cuatro-vistas").nth(1).click();
-  const dialogo = page.getByTestId("cuatro-vistas");
-  await expect(dialogo).toBeVisible();
-  const frente = dialogo.locator('[data-testid="cuatro-vistas-vista"][data-vista="Frente"]');
-  const logo = frente.locator("[data-clave]");
-  await expect(logo).toHaveCount(1);
-  const clave = (await logo.getAttribute("data-clave"))!;
-  expect(DE_LA_GORRA).toContain(clave);
-  await expect(logo).toHaveAttribute("data-posicion", "Frente lado izquierdo");
-
-  /* La caja del logotipo, en % de la caja de la foto: dentro del área calibrada. */
-  const caja = (await frente.locator("[data-bordados]").boundingBox())!;
-  const l = (await logo.boundingBox())!;
-  const cx = ((l.x + l.width / 2 - caja.x) / caja.width) * 100;
-  const cy = ((l.y + l.height / 2 - caja.y) / caja.height) * 100;
-  console.log(
-    `[${info.project.name}] gorra ${clave}: centro ${cx.toFixed(1)} % / ${cy.toFixed(1)} %`,
-  );
-  expect(Math.abs(cx - 64)).toBeLessThan(6);
-  expect(Math.abs(cy - 44.4)).toBeLessThan(8);
-  /* Y NO en el pecho de la camisa (67 % / 31 %). */
-  expect(cy).toBeGreaterThan(36);
-  if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/v43-gorra-${info.project.name}.png` });
+  const leyenda = page
+    .getByTestId("no-se-aplico")
+    .filter({ hasText: "En esta prenda no se aplicó la personalización: es gorra" });
+  await expect(leyenda).toHaveCount(1);
+  /* La gorra queda sin bordado: «Bordado 1 de 2 con logo». */
+  await expect(page.getByRole("button", { name: /Bordado: 1 de 2 con logo/i })).toBeVisible();
+  if (CAPTURAS) {
+    await leyenda.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${CAPTURAS}/v43-gorra-fuera-${info.project.name}.png` });
+  }
 });
