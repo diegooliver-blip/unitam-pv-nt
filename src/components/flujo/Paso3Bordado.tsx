@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, TriangleAlert } from "lucide-react";
 import { AVISO_CORTE_EN_POSICION, tallasConCorteEnConflicto } from "@/lib/manga-del-renglon";
 import { bordadosDe, usePedido } from "@/lib/pedido-erp";
@@ -7,7 +7,7 @@ import { bloqueosDeTextos } from "@/lib/erp/textos-bordados";
 import { AVISO_PUEDE_CONTINUAR, medidasFueraDelBastidor } from "@/lib/medida-libre";
 import { useNivelAtras } from "@/lib/atras";
 import { abrirEnGenerar } from "@/lib/resolver-alarma";
-import { useMarcarPaso, volverComoElNavegador } from "./navegacion";
+import { PASOS_DEL_FLUJO, useMarcarPaso, volverComoElNavegador } from "./navegacion";
 import { Modelado } from "./paso3/Modelado";
 import { Editor, TiraDeSubpasos, type SubpasoDelEstudio } from "./paso3/Editor";
 import { Celebracion } from "@/components/tela";
@@ -59,21 +59,70 @@ export function Paso3Bordado({
 
   /* Del modelado se vuelve al editor, no al momento anterior: el modelado es
    * un paso de esta pantalla, no una pantalla aparte. */
+  /* DE «REVISAR Y CONFIRMAR» SE REGRESA AL ESTUDIO, NO AL LOGOTIPO (Diego,
+   * 2026-10-23). El editor se vuelve a montar al salir del modelado y abría en
+   * 4.1: el atrás saltaba un sub-paso de más. Se abre en el tamaño con el mismo
+   * camino de un solo uso que el regreso desde el cierre (`abrirEnGenerar`). */
+  function alEstudio() {
+    if (partida && bordadosDe(partida).length > 0) abrirEnGenerar(partida.id);
+    setVista("editor");
+  }
   useNivelAtras({
     profundidad: 2,
     puede: () => vista === "modelado",
-    volver: () => setVista("editor"),
+    volver: alEstudio,
   });
   /* El encabezado dice en qué sub-paso va (4.1–4.4); se lee por nombre, así
    * que reordenar los sub-pasos del estudio no cambia esta tabla. */
-  useMarcarPaso(
-    !opciones.incluirLogo
-      ? "4"
-      : vista === "modelado"
-        ? "4.3"
-        : /* Dónde va + Tamaño = 4.2 Estudio de bordado (Diego, 2026-10-20). */
-          { logotipo: "4.1", donde: "4.2", tamano: "4.2" }[subpaso],
-  );
+  const pasoVisible = !opciones.incluirLogo
+    ? "4"
+    : vista === "modelado"
+      ? "4.3"
+      : /* Dónde va + Tamaño = 4.2 Estudio de bordado (Diego, 2026-10-20). */
+        { logotipo: "4.1", donde: "4.2", tamano: "4.2" }[subpaso];
+  useMarcarPaso(pasoVisible);
+
+  /* ALARMA AL SALIR DEL ESTUDIO (Diego, 2026-10-23). Los sub-pasos se
+   * retroceden solos (4.3 → 4.2 → 4.1, niveles 2–4); cuando ya no queda
+   * sub-paso, el siguiente atrás SALE del estudio y lo que no viaja en el
+   * pedido —el arte a medio trabajar, la personalización avanzada— se pierde.
+   * Este nivel (1.5) contesta antes que el de los bloques de Armar (1): en vez
+   * de salir, pregunta. La flecha, el «Atrás» y el atrás del navegador pasan
+   * todos por aquí (`src/lib/atras.tsx`). Con el bordado apagado no hay nada
+   * que perder y no se pregunta. */
+  const [saliendo, setSaliendo] = useState(false);
+  useNivelAtras({
+    profundidad: 1.5,
+    puede: () => opciones.incluirLogo,
+    volver: () => setSaliendo(true),
+  });
+  /* Recargar o cerrar la pestaña: el navegador pone su propia caja (no deja
+   * texto propio); es la única forma de frenar esa salida. */
+  useEffect(() => {
+    if (!opciones.incluirLogo) return;
+    const frenar = (ev: BeforeUnloadEvent) => {
+      ev.preventDefault();
+      ev.returnValue = "";
+    };
+    window.addEventListener("beforeunload", frenar);
+    return () => window.removeEventListener("beforeunload", frenar);
+  }, [opciones.incluirLogo]);
+  const alarmaDeSalida = saliendo ? (
+    <ConfirmarAccion
+      titulo="¿Seguro que quiere salir del estudio de bordado?"
+      detalle={`Está en el paso ${pasoVisible} · ${PASOS_DEL_FLUJO[pasoVisible] ?? "Personalizar bordado"}. Si sale o regresa, perderá la personalización avanzada del bordado.`}
+      seguro="Seguir en el estudio"
+      destruir="Salir del estudio"
+      testId="alarma-salir-del-estudio"
+      seguroTestId="alarma-salir-seguir"
+      destruirTestId="alarma-salir-confirmar"
+      onCancelar={() => setSaliendo(false)}
+      onConfirmar={() => {
+        setSaliendo(false);
+        onAtras();
+      }}
+    />
+  ) : null;
 
   /* Un bordado en la manga que se va a recortar: se avisa UNA vez junto a
    * «Generar». Avisa, no bloquea: el ERP tampoco (`EditorPedido.cs:2112-2130`). */
@@ -131,10 +180,11 @@ export function Paso3Bordado({
     return (
       <>
         {festejo}
+        {alarmaDeSalida}
         <div className="mx-auto w-full max-w-5xl">
           <TiraDeSubpasos actual="revisar" />
         </div>
-        <Modelado onVolver={() => setVista("editor")} onContinuar={onContinuar} />
+        <Modelado onVolver={alEstudio} onContinuar={onContinuar} />
       </>
     );
   }
@@ -163,6 +213,7 @@ export function Paso3Bordado({
             />
             <span className="text-xs font-bold text-foreground">Este pedido lleva bordado</span>
           </label>
+          {alarmaDeSalida}
           {apagando && (
             <ConfirmarAccion
               titulo={`¿Quitar el bordado del pedido? Se ${definidos === 1 ? "pierde el bordado ya definido" : `pierden los ${definidos} bordados ya definidos`}.`}

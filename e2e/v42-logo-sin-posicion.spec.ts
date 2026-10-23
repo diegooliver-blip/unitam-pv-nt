@@ -56,6 +56,9 @@ test("el logotipo elegido en 4.1 sigue sin posición al volver al estudio", asyn
   for (let i = 0; i < 4 && (await tira(page).count()) > 0; i++) {
     await page.goBack();
     await page.waitForTimeout(400);
+    /* Salir del estudio pregunta (Diego, 2026-10-23); aquí se confirma. */
+    const salir = page.getByTestId("alarma-salir-confirmar");
+    if (await salir.isVisible()) await salir.click();
   }
   await expect(tira(page)).toHaveCount(0);
 
@@ -70,6 +73,9 @@ test("el logotipo elegido en 4.1 sigue sin posición al volver al estudio", asyn
   for (let i = 0; i < 4 && (await tira(page).count()) > 0; i++) {
     await page.goBack();
     await page.waitForTimeout(400);
+    /* Salir del estudio pregunta (Diego, 2026-10-23); aquí se confirma. */
+    const salir = page.getByTestId("alarma-salir-confirmar");
+    if (await salir.isVisible()) await salir.click();
   }
   const hoja = page.getByRole("dialog", { name: "Carrito del pedido" });
   if (!(await hoja.isVisible())) await page.getByTitle("Ver lo que llevas en el carrito").click();
