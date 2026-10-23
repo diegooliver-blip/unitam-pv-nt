@@ -75,6 +75,7 @@ import {
 } from "@/components/erp/bordado/portal/automatico/desde-el-pipeline";
 import { notaDeReconstruccion } from "@/lib/vector/reconstruir-logotipo";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
+import { MarcaUnitam } from "@/components/MarcaUnitam";
 
 const ETAPAS_VACIAS = etapasIniciales();
 
@@ -489,13 +490,7 @@ function Logotipo() {
             <Home className="size-5" aria-hidden />
             <span className="sr-only">Volver al inicio</span>
           </Link>
-          <img
-            src="/logo-unitam.png"
-            alt="UNITAM"
-            width={132}
-            height={42}
-            className="armazon-marca"
-          />
+          <MarcaUnitam tamano="cabeza" />
         </div>
         <div className="armazon-cabeza__hilo lt-cabeza__titulo">
           <h1 className="lt-titulo">Logotipo del cliente</h1>
@@ -1277,6 +1272,8 @@ function DesdeElCelular({
             </p>
           </div>
         )}
+        {/* El código es de UNITAM: lo firma la marca, como una etiqueta de la casa. */}
+        <MarcaUnitam tamano="etiqueta" className="mt-4" />
       </div>
       <div className="lt-entrada__lado">
         {lado}

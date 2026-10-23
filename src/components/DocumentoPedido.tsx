@@ -73,7 +73,7 @@ export function DocumentoPedido({
   return (
     <article className="hoja-impresa" aria-hidden>
       <header className="hoja-cabecera">
-        <img src="/logo-unitam.png" alt="UNITAM" className="hoja-logo" />
+        <img src="/logo-unitam-ajustado.png" alt="UNITAM" className="hoja-logo" />
         <div className="hoja-folio">
           <p className="hoja-rotulo">Folio</p>
           <p className="hoja-folio-valor">{folio}</p>

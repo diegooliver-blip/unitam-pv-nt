@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportarError } from "../lib/reporte-errores";
 import { instalarRespaldoDeArte } from "../lib/erp/imagen-del-nt";
+import { MarcaUnitam } from "../components/MarcaUnitam";
 
 /* EL HILO SUELTO · el dibujo de la 404 y del error, en el lenguaje de la
  * tela (auditoría 07, A3): una aguja con su hilo que se fue de la puntada.
@@ -64,6 +65,7 @@ function NotFoundComponent() {
   return (
     <div className="tela-mundo sin-ruta">
       <div className="sin-ruta__hoja">
+        <MarcaUnitam tamano="etiqueta" className="mb-4" />
         <HiloSuelto />
         <p className="sin-ruta__clave">404</p>
         <h1 className="sin-ruta__titulo">Esta pantalla no existe</h1>
@@ -91,6 +93,7 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
   return (
     <div className="tela-mundo sin-ruta">
       <div className="sin-ruta__hoja">
+        <MarcaUnitam tamano="etiqueta" className="mb-4" />
         <HiloSuelto />
         <h1 className="sin-ruta__titulo">La pantalla no cargó</h1>
         <p className="sin-ruta__ayuda">

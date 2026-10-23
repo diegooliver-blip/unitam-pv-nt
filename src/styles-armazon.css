@@ -96,6 +96,46 @@ html:has(.armazon) {
   margin-left: 6px;
 }
 
+/* ---- La marca de UNITAM (MarcaUnitam.tsx) ----
+ * Alto de la tinta, no del archivo: `logo-unitam-ajustado.png` ya viene sin
+ * aire. Antes la marca del encabezado tenía 15 px de tinta; ahora 52. */
+.marca-unitam {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  user-select: none;
+}
+.marca-unitam--cabeza {
+  height: 52px;
+  margin-left: 10px;
+}
+@media (max-width: 1279px) {
+  .marca-unitam--cabeza {
+    height: 42px;
+  }
+}
+@media (max-width: 640px) {
+  .marca-unitam--cabeza {
+    height: 30px;
+  }
+}
+.marca-unitam--portada {
+  height: clamp(56px, 9vh, 92px);
+  margin-inline: auto;
+}
+.marca-unitam--etiqueta {
+  height: 34px;
+  margin-inline: auto;
+}
+/* Sólo hay versión navy: sobre oscuro va en su placa de tela clara. */
+.marca-unitam--sobre-oscuro {
+  box-sizing: content-box;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: var(--tela-fondo);
+}
+
 /* ---- El carrito como carrete con su etiqueta ---- */
 .armazon-carrete {
   display: flex;

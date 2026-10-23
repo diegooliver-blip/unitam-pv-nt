@@ -11,6 +11,7 @@ import {
 import "./portal/logotipo-tela.css";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 import { precargarDetector } from "@/lib/vector/detector-logotipo-navegador";
+import { MarcaUnitam } from "@/components/MarcaUnitam";
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * «SUBE TU LOGOTIPO» · el puente entre el celular del cliente y el mostrador
@@ -718,6 +719,8 @@ function ElVisor({
           Esperando la imagen del celular.
         </span>
       </div>
+      {/* La etiqueta es de la casa: la firma la marca (Diego, 2026-10-23). */}
+      <MarcaUnitam tamano="etiqueta" className="mt-3" />
     </div>
   );
 }

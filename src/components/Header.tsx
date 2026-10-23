@@ -4,6 +4,7 @@ import { SUCURSALES } from "@/lib/datos-reales";
 import { usePedido } from "@/lib/pedido-erp";
 import { useLlaveDeCambio } from "@/lib/motion";
 import { CarritoHoja } from "@/components/CarritoHoja";
+import { MarcaUnitam } from "@/components/MarcaUnitam";
 
 /* El ancla de marca.
  *
@@ -92,13 +93,8 @@ export function Header({
           <ArrowLeft className="size-5" aria-hidden />
           <span className="sr-only">Atras</span>
         </button>
-        <img
-          src="/logo-unitam.png"
-          alt={`UNITAM · sucursal ${suc?.clave ?? ""}`}
-          width={132}
-          height={42}
-          className="armazon-marca"
-        />
+        {/* MÁS GRANDE (Diego, 2026-10-23): 52 px de tinta en la tablet. */}
+        <MarcaUnitam tamano="cabeza" alt={`UNITAM · sucursal ${suc?.clave ?? ""}`} />
       </div>
 
       {enMedio && <div className="armazon-cabeza__hilo">{enMedio}</div>}
