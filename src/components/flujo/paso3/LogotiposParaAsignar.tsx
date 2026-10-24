@@ -33,6 +33,53 @@ export type LogotipoParaAsignar = {
 /** Distancia (px) antes de que apretar se vuelva arrastre y no toque. */
 const UMBRAL = 8;
 
+/** EL IMÁN (Diego, 2026-10-23: «no me está dejando jugar y arrastrarlos
+ *  bien»). Soltar a ≤ 60 px de pantalla de un punto verde cae en él; el punto
+ *  se ilumina desde que se entra a su radio. */
+export const RADIO_IMAN = 60;
+
+/** El punto verde libre más cercano a (x, y), dentro del imán. */
+export function puntoCercano(x: number, y: number): { parte: string; cx: number; cy: number } | null {
+  let mejor: { parte: string; cx: number; cy: number; d: number } | null = null;
+  document
+    .querySelectorAll<HTMLElement>("[data-punto-parte][data-soltar-parte]")
+    .forEach((n) => {
+      const r = n.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) return;
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const d = Math.hypot(cx - x, cy - y);
+      if (d <= RADIO_IMAN && (!mejor || d < mejor.d))
+        mejor = { parte: n.dataset["soltarParte"]!, cx, cy, d };
+    });
+  return mejor;
+}
+
+/** Vuela del dedo al centro del punto y se encoge: cayó. */
+export const cuadrosDeAterrizaje = (dx: number, dy: number): Keyframe[] => [
+  { transform: "translate(-50%, -60%) scale(1.1)", opacity: 1 },
+  {
+    transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.55)`,
+    opacity: 1,
+    offset: 0.7,
+  },
+  {
+    transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.2)`,
+    opacity: 0,
+  },
+];
+
+/** Soltado lejos de todo punto: regresa a su lugar y se desvanece. */
+export const cuadrosDeRegreso = (dx: number, dy: number): Keyframe[] => [
+  { transform: "translate(-50%, -50%) scale(1)", opacity: 1 },
+  {
+    transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.9)`,
+    opacity: 0.9,
+    offset: 0.85,
+  },
+  { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.8)`, opacity: 0 },
+];
+
 export function LogotiposParaAsignar({
   logotipos,
   tomado,
@@ -70,6 +117,7 @@ export function LogotiposParaAsignar({
     hx: number;
     hy: number;
     n: number;
+    vuelve?: boolean;
   } | null>(null);
   const aterrizaRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -83,18 +131,7 @@ export function LogotiposParaAsignar({
     const dx = aterriza.hx - aterriza.x;
     const dy = aterriza.hy - aterriza.y;
     const a = el.animate(
-      [
-        { transform: "translate(-50%, -60%) scale(1.1)", opacity: 1 },
-        {
-          transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.55)`,
-          opacity: 1,
-          offset: 0.7,
-        },
-        {
-          transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.2)`,
-          opacity: 0,
-        },
-      ],
+      aterriza.vuelve ? cuadrosDeRegreso(dx, dy) : cuadrosDeAterrizaje(dx, dy),
       { duration: 380, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" },
     );
     a.onfinish = () => setAterriza(null);
@@ -120,10 +157,20 @@ export function LogotiposParaAsignar({
     [],
   );
 
-  const parteBajo = (x: number, y: number): string | null => {
+  /** El destino: lo que está justo bajo el dedo (una fila de la lista o un
+   *  punto); si no hay nada, el punto verde más cercano dentro del imán. */
+  const destinoBajo = (
+    x: number,
+    y: number,
+  ): { parte: string; cx: number; cy: number } | null => {
     const el = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-soltar-parte]");
-    return el?.dataset["soltarParte"] ?? null;
+    if (el && !el.closest(".logos-mini")) {
+      const r = el.getBoundingClientRect();
+      return { parte: el.dataset["soltarParte"]!, cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
+    }
+    return puntoCercano(x, y);
   };
+  const parteBajo = (x: number, y: number) => destinoBajo(x, y)?.parte ?? null;
 
   const elTomado = logotipos.find((g) => g.huella === tomado) ?? null;
 
@@ -172,6 +219,8 @@ export function LogotiposParaAsignar({
                 }
                 onTomar(g.huella);
               }}
+              /* Sin el arrastre nativo de la <img>: con ratón cancelaría el gesto. */
+              onDragStart={(ev) => ev.preventDefault()}
               onPointerDown={(ev) => {
                 if (ev.button !== 0) return;
                 inicio.current = {
@@ -205,22 +254,30 @@ export function LogotiposParaAsignar({
                 const i = inicio.current;
                 inicio.current = null;
                 if (!i || !arrastrando.current) return;
-                const parte = parteBajo(ev.clientX, ev.clientY);
+                const destino = destinoBajo(ev.clientX, ev.clientY);
                 setArrastre(null);
-                if (parte) {
-                  const destino = document
-                    .elementFromPoint(ev.clientX, ev.clientY)
-                    ?.closest<HTMLElement>("[data-soltar-parte]")
-                    ?.getBoundingClientRect();
+                if (destino) {
                   setAterriza({
                     huella: i.huella,
                     x: ev.clientX,
                     y: ev.clientY,
-                    hx: destino ? destino.left + destino.width / 2 : ev.clientX,
-                    hy: destino ? destino.top + destino.height / 2 : ev.clientY,
+                    hx: destino.cx,
+                    hy: destino.cy,
                     n: Date.now(),
                   });
-                  onSoltarEn(i.huella, parte);
+                  onSoltarEn(i.huella, destino.parte);
+                } else {
+                  /* Lejos de todo punto: vuelve a la tira con animación. */
+                  const r = ev.currentTarget.getBoundingClientRect();
+                  setAterriza({
+                    huella: i.huella,
+                    x: ev.clientX,
+                    y: ev.clientY,
+                    hx: r.left + r.width / 2,
+                    hy: r.top + r.height / 2,
+                    n: Date.now(),
+                    vuelve: true,
+                  });
                 }
               }}
               onPointerCancel={() => {
@@ -263,11 +320,6 @@ export function LogotiposParaAsignar({
             aria-hidden
           >
             {logotipos.find((g) => g.huella === arrastre.huella)?.miniatura}
-            {arrastre.sobre && (
-              <span className="logo-mini__fantasma-destino">
-                Soltar en {arrastre.sobre.split("#")[0]}
-              </span>
-            )}
           </span>,
           document.body,
         )}

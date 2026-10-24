@@ -9,7 +9,6 @@ import {
   MapPin,
   Maximize2,
   PenLine,
-  Plus,
   Ruler,
   TriangleAlert,
   Type,
@@ -111,7 +110,12 @@ import { Logo } from "./Logo";
 import { TextoCompleto } from "./TextoCompleto";
 import { AvisoDigitalizacion, PuntoDeCargo } from "./AvisoDigitalizacion";
 import { MenuDeTamano } from "./MenuDeTamano";
-import { LogotiposParaAsignar } from "./LogotiposParaAsignar";
+import {
+  LogotiposParaAsignar,
+  RADIO_IMAN,
+  cuadrosDeAterrizaje,
+  cuadrosDeRegreso,
+} from "./LogotiposParaAsignar";
 import { LupaQueSigue } from "./LupaQueSigue";
 import {
   aplicarEnFila,
@@ -313,33 +317,9 @@ export function Editor({
   /* LA POPULARIDAD DE ESTA PRENDA (Diego, 2026-10-23), no la de la polo:
    * pvPedKitLog de 6 meses por genérico (`uso-por-prenda-6m.json`). */
   const popularidad = useMemo(() => usosDePosicionEnLaPrenda(sku), [sku]);
-  /** «Para este modelo, la medida máxima en esta posición es X × Y cm» (Diego,
-   *  2026-10-23), de pvuPosicionPrendaDetalle para la talla de este renglón.
-   *  Sin dato del ERP: hueco declarado, nunca un número inventado. */
-  const leyendaDeMedidaMaxima = (clave: string | null | undefined) => {
-    const talla = renglon?.talla ?? "";
-    const m = clave ? delErp.medidaEnTalla(clave, talla) : null;
-    const cm = (n: number) => `${Number(n.toFixed(1))}`;
-    if (m?.diametro != null && m.diametro > 0 && m.ancho == null && m.alto == null)
-      return {
-        hueco: false,
-        texto: `Para este modelo, la medida máxima en esta posición es ${cm(m.diametro)} cm de diámetro (talla ${talla}).`,
-      };
-    if (m?.ancho != null && m.alto != null && m.ancho > 0 && m.alto > 0)
-      return {
-        hueco: false,
-        texto: `Para este modelo, la medida máxima en esta posición es ${cm(m.ancho)} × ${cm(m.alto)} cm (talla ${talla}).`,
-      };
-    if (m?.diametro != null && m.diametro > 0)
-      return {
-        hueco: false,
-        texto: `Para este modelo, la medida máxima en esta posición es ${cm(m.diametro)} cm de diámetro (talla ${talla}).`,
-      };
-    return {
-      hueco: true,
-      texto: `Medida máxima pendiente: el ERP no la trae para este modelo en talla ${talla || "(sin talla)"}.`,
-    };
-  };
+  /* La leyenda roja de medida máxima por fila (Diego, 2026-10-23 mañana) se
+   * QUITÓ por orden suya del mismo día: no se alcanzaba a leer. El ajuste a la
+   * máxima y su aviso a la campana siguen vivos. */
 
   const [zoom, setZoom] = useState(false);
   const [masAbierto, setMasAbierto] = useState(false);
@@ -1112,6 +1092,7 @@ export function Editor({
     hx: number;
     hy: number;
     n: number;
+    vuelve?: boolean;
   } | null>(null);
   const aterrizaMovRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -1125,18 +1106,7 @@ export function Editor({
     const dx = aterrizaMov.hx - aterrizaMov.x;
     const dy = aterrizaMov.hy - aterrizaMov.y;
     const a = el.animate(
-      [
-        { transform: "translate(-50%, -60%) scale(1.1)", opacity: 1 },
-        {
-          transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.55)`,
-          opacity: 1,
-          offset: 0.7,
-        },
-        {
-          transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(0.2)`,
-          opacity: 0,
-        },
-      ],
+      aterrizaMov.vuelve ? cuadrosDeRegreso(dx, dy) : cuadrosDeAterrizaje(dx, dy),
       { duration: 380, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" },
     );
     a.onfinish = () => setAterrizaMov(null);
@@ -1571,6 +1541,28 @@ export function Editor({
       bancoAjeno.find((x) => x.huella === huella) ??
       null;
     setLogoSel(huella);
+    /* LA REGLA DEL ARRASTRE DESDE LA BANDEJA (Diego, 2026-10-23):
+     *  - a un punto LIBRE: AGREGA esa posición, aunque el mismo logotipo ya
+     *    esté en otro punto de la prenda (o de la misma fila, p. ej. espalda);
+     *  - a un punto OCUPADO: REEMPLAZA el logotipo del destino.
+     * (Mover uno ya puesto es `moverAlPunto`: muda o intercambia.) */
+    const q = puntoDeParte(parte);
+    const otra = q ? puestaEnParte(parte) : null;
+    if (g && otra) {
+      if (!g.posiciones.some((x) => x.clave === otra))
+        setEleccion(partida.id, renglon.sku, otra, { ...g.e, sinPosicion: undefined });
+      setAlTamano((m) => ({ ...m, [otra]: true }));
+      setEnfocada(otra);
+      setVistaAMano(null);
+      setAMano(null);
+      return;
+    }
+    const [nombre, exacta] = parte.split("#") as [string, string | undefined];
+    const p0 = exacta && q ? mapa.find((x) => x.nombre === nombre) : undefined;
+    if (p0 && exacta) {
+      const p1 = deLaFila(p0);
+      if (!bloqueoDeParte({ ...p1, clave: exacta })) return activar(p1, exacta, g);
+    }
     ponerEnParte(parte, g);
   };
   const agregarOtroLogotipo = () => {
@@ -1738,7 +1730,8 @@ export function Editor({
     setEnfocada(otra);
     setVistaAMano(null);
   };
-  /** El punto verde (libre u ocupado) más cercano al dedo, a ≤ 36 px. Por
+  /** El punto verde (libre u ocupado) más cercano al dedo, a ≤ 60 px (el IMÁN,
+   *  Diego 2026-10-23: el punto absorbe el logotipo). Por
    *  geometría y no por `elementFromPoint`: el ocupado queda debajo de su
    *  propio logotipo. */
   /** EL FANTASMA A ESCALA (Diego, 2026-10-23: «arrastrando el logotipo se ve
@@ -1766,7 +1759,7 @@ export function Editor({
       const cx = r.left + r.width / 2;
       const cy = r.top + r.height / 2;
       const d = Math.hypot(cx - x, cy - y);
-      if (d <= 36 && (!mejor || d < mejor.d)) mejor = { parte, d, cx, cy };
+      if (d <= RADIO_IMAN && (!mejor || d < mejor.d)) mejor = { parte, d, cx, cy };
     });
     return mejor as { parte: string; d: number; cx: number; cy: number } | null;
   };
@@ -2222,10 +2215,6 @@ export function Editor({
                       subsFila.length > 0
                         ? masPosicionesDeLaFila(subsFila, popularidad.usos, topeDeLaFila(p0.nombre))
                         : null;
-                    /* LEYENDA EN ROJO (Diego, 2026-10-23): la medida máxima de
-                     * ESTA posición para este modelo y talla, de
-                     * pvuPosicionPrendaDetalle. Sin dato, hueco declarado. */
-                    const leyendaMax = leyendaDeMedidaMaxima(k ?? p.clave);
                     const idFila = p0.nombre.replace(/\s+/g, "-");
                     const todasFila = desplegada === `todas:${p0.nombre}`;
                     const abiertaFila = desplegada === p0.nombre || todasFila;
@@ -2274,13 +2263,6 @@ export function Editor({
                                   · sin medida
                                 </span>
                               )}
-                              <span
-                                data-testid="medida-maxima-de-la-posicion"
-                                data-hueco={leyendaMax.hueco ? "si" : undefined}
-                                className="block whitespace-normal text-[11px] leading-snug font-semibold text-destructive"
-                              >
-                                {leyendaMax.texto}
-                              </span>
                               {noCabe && !noCabe.cabe && (
                                 <span
                                   role="status"
@@ -3207,7 +3189,21 @@ export function Editor({
                                 if (!i || !moverRef.current) return;
                                 setMoviendo(null);
                                 const b = puntoBajo(ev.clientX, ev.clientY, i.clave);
-                                if (!b) return;
+                                /* Lejos de todo punto: el logotipo VUELVE a su lugar
+                                 * con animación (Diego, 2026-10-23). */
+                                if (!b) {
+                                  const r = ev.currentTarget.getBoundingClientRect();
+                                  setAterrizaMov({
+                                    src: src ?? "",
+                                    x: ev.clientX,
+                                    y: ev.clientY,
+                                    hx: r.left + r.width / 2,
+                                    hy: r.top + r.height / 2,
+                                    n: Date.now(),
+                                    vuelve: true,
+                                  });
+                                  return;
+                                }
                                 setAterrizaMov({
                                   src: src ?? "",
                                   x: ev.clientX,
@@ -3266,18 +3262,6 @@ export function Editor({
                         {vacio ? (
                           <span className="prenda-marca__senal">
                             <span className="prenda-marca__punto" />
-                            {p.marcador === "pin" && (
-                              /* Arriba de la prenda no hay lugar para el globo: ahí
-                               * apunta desde abajo, hacia arriba. */
-                              <span
-                                className="prenda-pin"
-                                data-abajo={enc.yPct < 30 ? "si" : undefined}
-                                aria-hidden
-                              >
-                                <span className="prenda-pin__flecha" />
-                                <span className="prenda-pin__globo">Logo aquí</span>
-                              </span>
-                            )}
                           </span>
                         ) : src ? (
                           /* Logotipo del catálogo sin imagen publicada: su clave
@@ -3332,7 +3316,15 @@ export function Editor({
                 ["--contra" as string]: acercar ? String(1 / LENTE) : "1",
               }}
             >
-              <div className="prenda-coordenadas">
+              {/* NADA ENCIMA DE LA FOTO (Diego, 2026-10-23): el punto sin
+               * coordenada propia no se pinta y su nombre queda sólo aquí, como
+               * dato (`data-espalda-pendiente`), no como letrero sobre la prenda. */}
+              <div
+                className="prenda-coordenadas"
+                data-espalda-pendiente={
+                  puntosDeEspalda?.pendientes.map((x) => x.nombre).join(" · ") || undefined
+                }
+              >
                 {[
                   ...libresEnEstaVista
                     .filter((p) => !(puntosDeEspalda && p.nombre === "Espalda"))
@@ -3400,28 +3392,8 @@ export function Editor({
                       style={{ left: `${enc.xPct}%`, top: `${enc.yPct}%` }}
                     >
                       <span className="prenda-libre__punto" aria-hidden />
-                      {/* «+ AGREGAR AQUÍ» (Diego, 2026-10-20): al acercarse a una
-                       * posición libre se ve qué logotipo caería y dónde. */}
-                      {enEstudio && (
-                        <span
-                          className="prenda-libre__mas"
-                          data-arriba={enc.yPct > 70 ? "si" : undefined}
-                          aria-hidden
-                        >
-                          <span className="prenda-libre__logo">
-                            {logoActivo && srcDeMiniatura(logoActivo.e) ? (
-                              <img src={srcDeMiniatura(logoActivo.e)} alt="" />
-                            ) : null}
-                            <span className="prenda-libre__suma">
-                              <Plus className="size-3" strokeWidth={3.5} />
-                            </span>
-                          </span>
-                          <span className="prenda-libre__texto">
-                            {logoActivo ? "Agregar aquí" : "Elegir posición"}
-                            <small>{p.nombre}</small>
-                          </span>
-                        </span>
-                      )}
+                      {/* «+ AGREGAR AQUÍ» sobre el punto se QUITÓ (Diego, 2026-10-23:
+                       * nada encima de la previsualización). */}
                     </button>
                   );
                 })}
@@ -3446,11 +3418,6 @@ export function Editor({
                   <span className="grid place-items-center overflow-hidden p-1">
                     {moviendo.src ? <img src={moviendo.src} alt="" className="max-h-full" /> : null}
                   </span>
-                  {moviendo.sobre && (
-                    <span className="logo-mini__fantasma-destino">
-                      Mover a {moviendo.sobre.split("#")[0]}
-                    </span>
-                  )}
                 </span>,
                 document.body,
               )}
@@ -3471,16 +3438,6 @@ export function Editor({
                 </span>,
                 document.body,
               )}
-            {puntosDeEspalda && puntosDeEspalda.pendientes.length > 0 && (
-              <p
-                data-testid="espalda-punto-pendiente"
-                className="absolute top-14 right-2.5 max-w-[45%] rounded-xl bg-navy/85 px-2.5 py-1 text-[11px] font-bold text-white"
-              >
-                Sin coordenada propia en la foto (pendiente):{" "}
-                {puntosDeEspalda.pendientes.map((x) => x.nombre).join(" · ")}
-              </p>
-            )}
-
             {/* SIN ETIQUETAS SOBRE LA FOTO (Diego, 2026-10-23): «48 · Pecho izquierdo»
              * y las medidas sólo tapaban la prenda; esa información vive en el
              * panel derecho («Tamaño y ajustes»). */}

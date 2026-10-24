@@ -88,7 +88,8 @@ test("de espalda, 3 puntos verdes (regiones del ERP) y arrastrar a uno lo pone e
     .click();
   await page.getByTestId("mas-posiciones-Pecho-derecho").click();
   await page.locator('[data-testid="mas-sub-posiciones"][data-fila="Pecho derecho"]').click();
-  await expect(page.getByTestId("medida-maxima-de-la-posicion").first()).toBeVisible();
+  /* Sin leyenda roja por fila (Diego, 2026-10-23 tarde). */
+  await expect(page.getByTestId("medida-maxima-de-la-posicion")).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("posicion.png") });
 });
 

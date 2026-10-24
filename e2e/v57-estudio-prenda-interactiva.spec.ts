@@ -36,10 +36,11 @@ test("el punto libre agrega el logotipo ahí y la «×» lo quita con Deshacer",
   );
   await expect(puestos).toHaveCount(1);
 
-  /* «Agregar aquí»: el punto libre trae la vista de lo que caería. */
+  /* Sin «Agregar aquí» sobre la foto (Diego, 2026-10-23: nada encima de la
+   * previsualización): el punto verde solo. */
   const libre = page.getByTestId("posicion-libre-en-la-prenda").first();
   const destino = await libre.getAttribute("data-posicion");
-  await expect(libre).toContainText("Agregar aquí");
+  await expect(libre).not.toContainText("Agregar aquí");
   await libre.click();
   await expect(puestos).toHaveCount(2);
   await expect(page.getByTestId("posicion-enfocada-en-la-prenda")).toHaveAttribute(
