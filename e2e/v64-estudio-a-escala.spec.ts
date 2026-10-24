@@ -58,6 +58,11 @@ test("sin etiquetas, fantasma a escala y panel de tamaño completo a 1920×1080"
     .locator('[data-testid="bordado-en-la-prenda"], [data-testid="posicion-enfocada-en-la-prenda"]')
     .and(page.locator('[data-posicion="Pecho derecho"]'));
   await expect(caido).toHaveCount(1);
+  /* Al soltar, la vista se acerca y regresa sola (2026-10-24): se mide con la
+   * prenda entera, ya sin acercamiento. */
+  await expect(page.locator('.prenda-lente[data-al-soltar="si"]')).toHaveCount(0, {
+    timeout: 5_000,
+  });
   await page.waitForTimeout(600);
   const anchoCaido = (await caido.locator("> :first-child").boundingBox())!.width;
   console.log(`fantasma ${anchoFantasma.toFixed(1)} px · al caer ${anchoCaido.toFixed(1)} px`);

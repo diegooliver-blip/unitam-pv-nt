@@ -952,9 +952,18 @@
 .hl-boton {
   border-radius: var(--tela-radio-burbuja);
 }
+/* SIN DEGRADADO (Diego, 2026-10-24): «Agregar ####» y «Siguiente» son el navy
+ * liso de los demás botones del sitio (`.tela-boton-hilo`). */
 .hl-boton--primario:not(:disabled) {
-  background: linear-gradient(120deg, var(--tela-navy), var(--tela-azure));
-  box-shadow: var(--tela-sombra-1);
+  background: var(--tela-navy);
+  border-color: var(--tela-navy);
+  color: var(--tela-fondo);
+  box-shadow: var(--tela-sombra-2);
+}
+@media (hover: hover) {
+  .hl-boton--primario:not(:disabled):hover {
+    background: color-mix(in oklab, var(--tela-navy) 88%, var(--tela-azure));
+  }
 }
 
 @keyframes hl-costura {
@@ -1210,4 +1219,68 @@
   .hl-rejilla {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+}
+
+/* ── EN EL PEDIDO, MÁS CHICO (Diego, 2026-10-24: «haz más chico el menú y el
+ * logo porque se ve muy grande… y haz más grande el botón de SIGUIENTE: DÓNDE
+ * VA») ──────────────────────────────────────────────────────────────────────
+ * Sólo dentro del paso del pedido (`seccion-de-hilos-paso3`, Logo.tsx); el
+ * /logotipo conserva su escala. El estudio se centra, el logotipo y las listas
+ * bajan de alto, la ficha y el catálogo van lado a lado, y «Siguiente» es el botón grande del sitio
+ * (56 px, como `.tela-boton-hilo`). */
+[data-testid="seccion-de-hilos-paso3"] .hl-seccion {
+  max-width: 1280px;
+  margin-inline: auto;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+[data-testid="seccion-de-hilos-paso3"] .hl-h2 {
+  font-size: var(--font-size-base);
+}
+[data-testid="seccion-de-hilos-paso3"] .hl-resumen {
+  font-size: var(--font-size-sm);
+}
+[data-testid="seccion-de-hilos-paso3"] .hl-cuerpo {
+  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+}
+[data-testid="seccion-de-hilos-paso3"] .hl-escenario {
+  max-height: 25vh;
+}
+[data-testid="seccion-de-hilos-paso3"] .hl-img {
+  max-height: 22vh;
+}
+[data-testid="seccion-de-hilos-paso3"] .hl-lista--ficha {
+  max-height: 18vh;
+}
+[data-testid="seccion-de-hilos-paso3"] .hl-rejilla {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-height: 15vh;
+}
+/* La ficha y el catálogo lado a lado: el estudio pierde un tercio de alto y
+ * «Siguiente» queda a la vista sin desplazar. */
+[data-testid="seccion-de-hilos-paso3"] .hl-der {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+[data-testid="seccion-de-hilos-paso3"] .hl-der > .hl-reglas {
+  grid-column: 1 / -1;
+}
+[data-testid="seccion-de-hilos-paso3"] .hl-opcion {
+  min-height: 56px;
+}
+[data-testid="seccion-de-hilos-paso3"] .hl-pie .hl-boton--primario {
+  min-height: 56px;
+  min-width: 300px;
+  padding: 0 var(--space-6);
+  font-size: 1.125rem;
+}
+/* Las dos herramientas de la vista en un solo renglón. */
+[data-testid="seccion-de-hilos-paso3"] .hl-barra {
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+}
+[data-testid="seccion-de-hilos-paso3"] .hl-barra__boton {
+  padding-inline: var(--space-2);
 }

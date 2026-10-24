@@ -133,6 +133,10 @@ import { tomarAbrirEnGenerar } from "@/lib/resolver-alarma";
 
 /** Cuánto se acerca la prenda a una parte chica (cuello). */
 const LENTE = 2.1;
+/** El acercamiento al soltar un logotipo: más suave que la lente del cuello
+ *  (se ve la posición con su alrededor) y cuánto dura antes de regresar. */
+const LENTE_AL_SOLTAR = 1.7;
+const PULSO_DE_LENTE_MS = 1600;
 /** La caja 3:4 de las coordenadas dentro de la caja 2:3 de la foto: su borde
  *  de arriba y su alto, en % del alto de la 2:3 (1/12 ÷ 1.5 y 4/3 ÷ 1.5). */
 const FRANJA_ARRIBA = 100 / 18;
@@ -729,6 +733,19 @@ export function Editor({
   const [menuCtx, setMenuCtx] = useState<{ clave: string; x: number; y: number } | null>(null);
   /** La posición cuya vista de acercamiento se cerró con «Ver prenda completa». */
   const [verCompleta, setVerCompleta] = useState<string | null>(null);
+  /* ACERCAMIENTO AL SOLTAR (Diego, 2026-10-24): «cuando el cliente arrastre un
+   * logo, que haga una animación de acercamiento hacia el logo para verlo en
+   * esa posición, y que la misma animación le quite el enfoque». Al soltar en
+   * un punto la lente se acerca a la posición recién puesta y, pasado
+   * `PULSO_DE_LENTE_MS`, regresa sola a la prenda entera. Es la misma lente de
+   * cuello y mangas (`.prenda-lente`, sólo `transform`); con movimiento
+   * reducido no hay transición. */
+  const [pulsoDeLente, setPulsoDeLente] = useState(0);
+  useEffect(() => {
+    if (!pulsoDeLente) return;
+    const t = window.setTimeout(() => setPulsoDeLente(0), PULSO_DE_LENTE_MS);
+    return () => window.clearTimeout(t);
+  }, [pulsoDeLente]);
   /* 5b · LAS POSICIONES LIBRES DE ESTA VISTA, como puntos discretos sobre la
    * prenda en «Tamaño en la prenda» (Diego, 2026-10-14). Sólo las del ERP de
    * esta prenda (`mapa`); tocar una lleva a «Dónde va» para encenderla. */
@@ -1548,6 +1565,8 @@ export function Editor({
      * (Mover uno ya puesto es `moverAlPunto`: muda o intercambia.) */
     const q = puntoDeParte(parte);
     const otra = q ? puestaEnParte(parte) : null;
+    /* La lente se acerca a donde cayó (y regresa sola, ver `pulsoDeLente`). */
+    setPulsoDeLente(Date.now());
     if (g && otra) {
       if (!g.posiciones.some((x) => x.clave === otra))
         setEleccion(partida.id, renglon.sku, otra, { ...g.e, sinPosicion: undefined });
@@ -1970,15 +1989,21 @@ export function Editor({
    * escala real; «Ver prenda completa» la regresa (`verCompleta`, se olvida
    * al cambiar de posición). */
   const zonaChica = pos.acercar || Boolean(zonaDeLaPosicion(pos));
-  const acercar =
+  const acercarZona =
     Boolean(el) && zonaChica && vistaMostrada === pos.vista && verCompleta !== enfocada;
+  /** El acercamiento breve tras soltar un logotipo (sólo donde no hay ya lente). */
+  const acercarAlSoltar =
+    !acercarZona && pulsoDeLente > 0 && Boolean(el) && vistaMostrada === pos.vista;
+  const acercar = acercarZona || acercarAlSoltar;
+  const escalaLente = acercarAlSoltar ? LENTE_AL_SOLTAR : LENTE;
   /** De la caja 3:4 de las coordenadas a la caja 2:3 de la foto completa. */
   const yEnLaCaja = (y: number) => FRANJA_ARRIBA + (y * FRANJA_ALTO) / 100;
   /** Lleva el punto (x, y)% hacia el centro de la foto y acerca, sin dejar
    *  ver el borde de la foto: el desplazamiento se topa en los bordes. */
   const lenteHacia = (x: number, y: number) => {
-    const tope = (v: number) => Math.min(0, Math.max(100 - LENTE * 100, v));
-    return `translate(${tope(50 - LENTE * x)}%, ${tope(45 - LENTE * y)}%) scale(${LENTE})`;
+    const s = escalaLente;
+    const tope = (v: number) => Math.min(0, Math.max(100 - s * 100, v));
+    return `translate(${tope(50 - s * x)}%, ${tope(45 - s * y)}%) scale(${s})`;
   };
   /* Con los dos lados del cuello encendidos la lente se centra ENTRE ellos:
    * centrada en uno, el otro quedaba fuera de la foto. */
@@ -2747,60 +2772,10 @@ export function Editor({
                * Navegar y elegir posición: no es uno de los 6 toques. */}
               {paso === 3 && logotipos.length > 0 && (
                 <div className="mt-3" data-testid="otro-logotipo">
-                  {/* LA CUENTA DICE LOS QUE HAY (Diego, 2026-10-15): el botón decía
-                   * «Logo 2 de 3» —el número del SIGUIENTE a agregar— y con un solo
-                   * logotipo subido se leía «2 de 3 subidos». Ahora la cuenta es la
-                   * de `logotipos` (los ya elegidos en esta prenda) y junto va la
-                   * tira de sus miniaturas reales; tocar una la selecciona. */}
-                  <p
-                    className="text-[13px] font-semibold text-foreground tabular-nums"
-                    data-testid="cuenta-de-logotipos"
-                  >
-                    {banco.length} de {MAX_LOGOTIPOS_POR_PEDIDO} logotipos del pedido
-                  </p>
-                  <div
-                    className="mt-2 flex flex-wrap gap-2"
-                    role="radiogroup"
-                    aria-label="Logotipos de esta prenda"
-                    data-testid="tira-de-logotipos"
-                  >
-                    {logotipos.map((g, i) => {
-                      const sel = g.posiciones.some((x) => x.clave === enfocada);
-                      const src = srcDeMiniatura(g.e);
-                      const nombre = g.e.arteDelCliente
-                        ? `Arte del cliente${logotipos.length > 1 ? ` · Logo ${i + 1}` : ""}`
-                        : g.e.logoNombre || g.e.logo;
-                      return (
-                        <button
-                          key={g.huella}
-                          type="button"
-                          role="radio"
-                          aria-checked={sel}
-                          data-testid="miniatura-de-logotipo"
-                          data-seleccionado={sel ? "si" : undefined}
-                          onClick={() => {
-                            setLogoSel(g.huella);
-                            const clave = g.posiciones[0]?.clave;
-                            if (clave && clave !== enfocada) abrirLogotipoEn(clave);
-                          }}
-                          className={`press flex max-w-[12rem] items-center gap-2 rounded-xl border bg-background p-1.5 text-left ${
-                            sel ? "border-primary" : "border-border"
-                          }`}
-                        >
-                          {src && (
-                            <img
-                              src={src}
-                              alt=""
-                              className="size-11 shrink-0 rounded-lg border border-border bg-white object-contain p-0.5"
-                            />
-                          )}
-                          <span className="min-w-0 truncate text-[12px] font-semibold text-foreground">
-                            {nombre}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  {/* SIN CUENTA NI TIRA (Diego, 2026-10-24): «quita lo de abajo que dice
+                   * 1 de 10 logotipos del pedido y el arte del cliente». La cuenta y las
+                   * miniaturas (2026-10-15) se fueron; los logotipos del pedido se ven
+                   * en la bandeja del Estudio de bordado. */}
                   {avisoMismoLogo && (
                     <p className="mt-2 text-[12px] text-warning-foreground" role="status">
                       Se apagó «mismo logotipo en todas»: cada posición lleva ahora su propio
@@ -2817,7 +2792,6 @@ export function Editor({
                           setSelector(null);
                           agregarOtroLogotipo();
                         }}
-                        data-variante="suave"
                         className="tela-boton-hilo mt-2 w-full"
                       >
                         Agregar otro logotipo
@@ -3075,10 +3049,11 @@ export function Editor({
             <div
               className="prenda-lente absolute inset-0"
               data-acercada={acercar ? "si" : undefined}
+              data-al-soltar={acercarAlSoltar ? "si" : undefined}
               style={{
                 transform: acercar ? lenteHacia(centroX, yEnLaCaja(pos.yPct)) : undefined,
                 transformOrigin: "0 0",
-                ["--contra" as string]: acercar ? String(1 / LENTE) : "1",
+                ["--contra" as string]: acercar ? String(1 / escalaLente) : "1",
               }}
             >
               {foto ? (
@@ -3313,7 +3288,7 @@ export function Editor({
               style={{
                 transform: acercar ? lenteHacia(centroX, yEnLaCaja(pos.yPct)) : undefined,
                 transformOrigin: "0 0",
-                ["--contra" as string]: acercar ? String(1 / LENTE) : "1",
+                ["--contra" as string]: acercar ? String(1 / escalaLente) : "1",
               }}
             >
               {/* NADA ENCIMA DE LA FOTO (Diego, 2026-10-23): el punto sin

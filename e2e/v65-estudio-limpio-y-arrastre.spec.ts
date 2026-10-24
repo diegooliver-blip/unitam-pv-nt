@@ -92,6 +92,11 @@ test("10 arrastres seguidos con imán, frente y espalda, sin una falla", async (
       await page.waitForTimeout(300);
       total = await libres.count();
     }
+    /* El acercamiento del arrastre anterior regresa solo (2026-10-24): se apunta
+     * con la prenda entera. */
+    await expect(page.locator('.prenda-lente[data-al-soltar="si"]')).toHaveCount(0, {
+      timeout: 5_000,
+    });
     expect(total, `vista ${vista}`).toBeGreaterThan(0);
     const destino = libres.nth(n % total);
     const parte = (await destino.getAttribute("data-soltar-parte"))!;

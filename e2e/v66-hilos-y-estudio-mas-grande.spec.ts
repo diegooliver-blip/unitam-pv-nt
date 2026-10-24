@@ -1,0 +1,121 @@
+import { expect, test, type Page } from "@playwright/test";
+import {
+  abrirTalla,
+  aceptarRecodificacionSiAparece,
+  alTamanoEnLaPrenda,
+  clienteNuevo,
+  cruzarElMarcado,
+} from "./entrar";
+import { pngDeLogo } from "./logo-de-prueba";
+
+/* v66 · HILOS MÁS CHICOS Y ESTUDIO MÁS GRANDE (Diego, 2026-10-24).
+ *  - Estudio de hilos del pedido: sin «N de 10 logotipos del pedido» ni la
+ *    tira «Arte del cliente»; «Agregar ####», «Siguiente: dónde va» y
+ *    «Agregar otro logotipo» en navy liso (sin degradado); «Siguiente» de 56 px.
+ *  - Estudio de bordado: al soltar un logotipo en un punto la lente se acerca
+ *    a esa posición y regresa sola; «Tamaño y ajustes» sin textos cortados. */
+
+test.use({ viewport: { width: 1920, height: 1080 } });
+test.beforeEach(({ page }) => cruzarElMarcado(page));
+const CAPTURAS = process.env["CAP_DIR"];
+
+const sinDegradado = (page: Page, id: string) =>
+  page.getByTestId(id).evaluate((b) => {
+    const s = getComputedStyle(b);
+    return { imagen: s.backgroundImage, alto: b.getBoundingClientRect().height };
+  });
+
+test("hilos del pedido: sin cuenta ni tira, botones navy lisos y «Siguiente» grande", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await clienteNuevo(page, "CLIENTE DE PRUEBA");
+  await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
+  await page.locator("img[src*='/prendas/']").first().click();
+  await (await abrirTalla(page)).fill("1");
+  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await expect(page.getByTestId("de-donde-sale")).toBeVisible();
+  const png = await pngDeLogo(page, {
+    ancho: 600,
+    alto: 600,
+    x: 150,
+    y: 200,
+    w: 300,
+    h: 200,
+    color: "#1438c8",
+  });
+  await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {
+    name: "logo.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(png.split(",")[1]!, "base64"),
+  });
+  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+  await page.getByTestId("resultado-seguir").click();
+  await expect(page.getByTestId("seccion-de-hilos-paso3")).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(1500);
+  if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/v66-hilos-arriba.png` });
+
+  await expect(page.getByTestId("cuenta-de-logotipos")).toHaveCount(0);
+  await expect(page.getByTestId("tira-de-logotipos")).toHaveCount(0);
+
+  const seguir = await sinDegradado(page, "hilos-continuar");
+  expect(seguir.imagen).toBe("none");
+  expect(seguir.alto).toBeGreaterThanOrEqual(56);
+
+  await page.getByTestId("hilos-buscar").fill("1145");
+  await page.getByTestId("hilos-buscador").getByRole("option").first().click();
+  expect((await sinDegradado(page, "hilos-agregar")).imagen).toBe("none");
+
+  /* «Siguiente» se ve entero, arriba de la barra de «Atrás», sin desplazar. */
+  const c = (await page.getByTestId("hilos-continuar").boundingBox())!;
+  const barra = (await page.getByRole("button", { name: "Atrás" }).last().boundingBox())!;
+  expect(c.y + c.height, "Siguiente arriba de la barra de Atrás").toBeLessThanOrEqual(barra.y);
+  if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/v66-hilos-abajo.png` });
+});
+
+test("estudio: soltar un logotipo acerca la lente y luego la regresa", async ({ page }) => {
+  test.setTimeout(240_000);
+  await clienteNuevo(page, "CLIENTE DE PRUEBA");
+  await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
+  await page.locator("img[src*='/prendas/']").first().click();
+  await (await abrirTalla(page)).fill("1");
+  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await page.getByTestId("ver-indice").click();
+  await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
+  await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });
+  await aceptarRecodificacionSiAparece(page);
+  await alTamanoEnLaPrenda(page, "Pecho izquierdo");
+  await page.waitForTimeout(800);
+  if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/v66-estudio.png` });
+
+  const doc = await page.evaluate(() => document.documentElement.scrollHeight);
+  expect(doc, "el estudio cabe sin desplazar la página").toBeLessThanOrEqual(1080);
+
+  const logo = page.getByTestId("logotipo-para-asignar").first();
+  const destino = page.getByTestId("posicion-libre-en-la-prenda").first();
+  const a = (await logo.boundingBox())!;
+  const b = (await destino.boundingBox())!;
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a.x + a.width / 2 + 15, a.y + a.height / 2 - 15, { steps: 3 });
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 14 });
+  await page.mouse.up();
+
+  const lente = page.locator('[data-testid="prenda-activa"] .prenda-lente[data-al-soltar="si"]');
+  await expect(lente).toHaveCount(1, { timeout: 2_000 });
+  await page.waitForTimeout(500);
+  if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/v66-acercamiento.png` });
+  await expect(lente).toHaveCount(0, { timeout: 4_000 });
+
+  /* «Tamaño y ajustes»: ningún aviso recortado con «…». */
+  await page.locator(".estudio-pestana", { hasText: "Tamaño y ajustes" }).click();
+  await page.waitForTimeout(800);
+  if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/v66-tamano.png` });
+  const recortados = await page.locator('[data-testid="paso-4"] *').evaluateAll((ns) =>
+    ns
+      .filter((n) => getComputedStyle(n).textOverflow === "ellipsis")
+      .filter((n) => n.scrollWidth > n.clientWidth + 1)
+      .map((n) => (n.textContent ?? "").trim()),
+  );
+  expect(recortados).toEqual([]);
+});

@@ -47,7 +47,8 @@ test("paso 3: hasta 3 logotipos distintos, cada uno en su posición y editable",
    * cuenta la lleva «N de 3 logotipos»: los que hay, no el siguiente (v43). */
   const lista = page.getByTestId("otro-logotipo");
   const agregar = page.getByTestId("agregar-otro-logotipo");
-  await expect(lista.getByTestId("cuenta-de-logotipos")).toHaveText("1 de 3 logotipos");
+  /* Sin cuenta ni tira de miniaturas (Diego, 2026-10-24). */
+  await expect(lista.getByTestId("cuenta-de-logotipos")).toHaveCount(0);
   await expect(page.getByTestId("logotipos-del-pedido")).toHaveCount(0);
   await expect(page.getByText("Descripción del logotipo")).toHaveCount(0);
   await page.screenshot({ path: `${CAPTURAS}/1-un-logotipo.png` });
@@ -57,7 +58,6 @@ test("paso 3: hasta 3 logotipos distintos, cada uno en su posición y editable",
   await agregar.click();
   await expect(page.getByTestId("selector-de-posicion")).toHaveCount(0);
   await subir(page, "#1f4fbf", "logo-2.png");
-  await expect(lista.getByTestId("cuenta-de-logotipos")).toHaveText("2 de 3 logotipos");
   await page.screenshot({ path: `${CAPTURAS}/3-dos-logotipos.png` });
 
   /* El 3.º, también sin posición; el 4.º ya no se ofrece. */

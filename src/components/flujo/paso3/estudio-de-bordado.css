@@ -1121,3 +1121,49 @@
     width: 32px;
   }
 }
+
+/* ═══ 2026-10-24 · PREVISUALIZACIÓN MÁS GRANDE Y MENÚ COMPLETO (Diego) ═══════
+ * «Intenta hacer más grande la previsualización, un poco más alta y ancha,
+ * manteniéndola al centro. Dale un poco más de alto y ancho al menú de
+ * Posición y Tamaño y ajustes. El menú de TAMAÑO Y AJUSTES sigue MAL
+ * escalado, no se ve completa la información».
+ *  - El escenario gana 32 px de alto (la foto 2:3 crece con él, a lo alto y a
+ *    lo ancho) y 80 px de ancho; sigue centrado entre sus dos orillas.
+ *  - El menú pasa de 540 a 620 px y crece con el escenario.
+ *  - Nada del menú se corta: los avisos ya no van en una línea con «…», los
+ *    textos chicos suben a la letra mínima del sistema (Fast y nota siguen
+ *    lado a lado, 2026-10-18, ahora con más ancho).
+ *    Si aun así no cabe, la hoja desplaza por dentro (regla de 2026-10-23). */
+@media (min-width: 1600px) {
+  .estudio-editor[data-estudio="si"][data-subpaso] {
+    grid-template-columns: minmax(0, 1060px) minmax(520px, 620px);
+  }
+}
+@media (min-width: 1600px) and (min-height: 900px) {
+  .estudio-editor[data-estudio="si"][data-subpaso] {
+    --alto-estudio: max(320px, calc(100dvh - 318px));
+  }
+  .estudio-editor[data-estudio="si"][data-subpaso] [data-testid="paso-4"] .menu-tam {
+    gap: 8px;
+    padding: 10px 14px;
+    font-size: var(--font-size-sm);
+  }
+  .estudio-editor[data-estudio="si"][data-subpaso] [data-testid="paso-4"] .menu-tam__aviso {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    font-size: var(--font-size-sm);
+  }
+  .estudio-editor[data-estudio="si"][data-subpaso] [data-testid="paso-4"] .menu-tam__num,
+  .estudio-editor[data-estudio="si"][data-subpaso] [data-testid="paso-4"] .menu-tam__mas > summary,
+  .estudio-editor[data-estudio="si"][data-subpaso] [data-testid="paso-4"] .menu-tam__fast,
+  .estudio-editor[data-estudio="si"][data-subpaso] [data-testid="paso-4"] .menu-tam__nota,
+  .estudio-editor[data-estudio="si"][data-subpaso] [data-testid="paso-4"] .menu-tam__fast small,
+  .estudio-editor[data-estudio="si"][data-subpaso] [data-testid="paso-4"] .menu-tam__nota small {
+    font-size: var(--font-size-xs);
+  }
+  .estudio-editor[data-estudio="si"][data-subpaso] [data-testid="paso-4"] .menu-tam__fast,
+  .estudio-editor[data-estudio="si"][data-subpaso] [data-testid="paso-4"] .menu-tam__nota > span {
+    font-size: var(--font-size-sm);
+  }
+}

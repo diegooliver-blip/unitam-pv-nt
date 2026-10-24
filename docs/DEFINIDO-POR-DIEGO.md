@@ -963,6 +963,8 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
 
 ## 2026-10-15 (noche) · La cuenta de logotipos dice los que hay
 
+> **Sustituido el 2026-10-24:** la cuenta y la tira se quitaron por orden de Diego (ver al final).
+
 - En 4.1, «N de 3 logotipos» cuenta los logotipos YA elegidos en la prenda (subir el primero
   dice «1 de 3 logotipos»), y junto va la tira de sus miniaturas reales (1, 2 o 3), cada una con
   su nombre; tocar una la selecciona. Sin imagen de relleno. El botón queda «Agregar otro
@@ -1681,3 +1683,24 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   sólo si su recorte es malo (sin puntos, < 4 segmentos o caja > 0.5 cm fuera del catálogo).
   Bandera `CONTORNO_PRECISO` (apagada = 8 envolventes). Probado: PB 10591 (PB445 20/20, PB446 5/5).
   `conocimiento/logotipo/13-estrategia-recorte-automatico.md`.
+
+## 2026-10-24 · Hilos más chicos, estudio más grande y acercamiento al soltar
+
+- **Estudio de hilos del pedido (4.1), más chico:** el estudio se centra (1 280 px), el logotipo y
+  las listas bajan de alto y la ficha y el catálogo van lado a lado, para que todo —incluido
+  «Siguiente: dónde va»— quepa a 1920×1080 sin desplazar. Sólo en el pedido; `/logotipo` conserva su
+  escala. `hilos.css` (bloque «EN EL PEDIDO, MÁS CHICO»).
+- **Botones navy lisos, sin degradado:** «Agregar ####» y «Siguiente: dónde va» del estudio de hilos
+  y «Agregar otro logotipo» son el navy de los demás botones (`.tela-boton-hilo`).
+- **«Siguiente: dónde va» grande:** 56 px de alto y 300 px de ancho mínimo, como el botón grande del
+  sitio.
+- **Sin «N de 10 logotipos del pedido» ni la tira «Arte del cliente»** debajo del 4.1. Sustituye la
+  entrada «La cuenta de logotipos dice los que hay» (2026-10-15 noche). `Editor.tsx`.
+- **Estudio de bordado:** la previsualización es más alta (+32 px) y más ancha (escenario de 1 060
+  px), centrada; el menú de Posición y Tamaño y ajustes mide 620 px y crece con el escenario.
+- **«Tamaño y ajustes» completo:** ningún aviso va en una línea con «…» (sustituye esa parte del
+  2026-10-23) y los textos chicos suben a la letra mínima del sistema; Fast y nota siguen lado a lado.
+  `estudio-de-bordado.css` (bloque 2026-10-24).
+- **Acercamiento al soltar:** al arrastrar un logotipo a un punto, la vista se acerca a esa posición
+  (×1.7) y, a los 1.6 s, la misma animación regresa a la prenda entera. Con movimiento reducido no hay
+  animación. `Editor.tsx` (`pulsoDeLente`). e2e `v66-hilos-y-estudio-mas-grande.spec.ts`.

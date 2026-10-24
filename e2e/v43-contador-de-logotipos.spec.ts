@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { pngDeLogo } from "./logo-de-prueba";
 import { alCarrito, clienteNuevo, cruzarElMarcado, marcarDesdeElCarrito } from "./entrar";
 
-/* v43 · «N DE 3 LOGOTIPOS» DICE LOS QUE HAY (Diego, 2026-10-15).
+/* v43 · LA CUENTA DE LOGOTIPOS (Diego, 2026-10-15; quitada el 2026-10-24).
  *
  * «Apenas lo subo y me dice "2 de 3 logotipos", cuando acabo de subir sólo el
  * primero». El botón decía «Agregar otro logotipo · Logo 2 de 3»: el número del
@@ -36,39 +36,26 @@ async function subir(page: Page, color: string, nombre: string) {
   await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
 }
 
-test("la cuenta de logotipos dice los que hay y enseña sus miniaturas", async ({ page }) => {
+/* 2026-10-24 (Diego): «quita lo de abajo que dice 1 de 10 logotipos del pedido
+ * y el arte del cliente». La cuenta y la tira de miniaturas se fueron; queda
+ * «Agregar otro logotipo», en el navy liso de los demás botones. */
+test("sin cuenta ni tira de logotipos; «Agregar otro logotipo» en navy", async ({ page }) => {
   test.setTimeout(420_000);
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   await alCarrito(page, "PLCSTPCJ6316C", 2);
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
   await marcarDesdeElCarrito(page, /POLO/i);
 
-  const tira = page.getByTestId("subpasos-del-estudio");
-  await expect(tira.locator('[aria-current="step"]')).toContainText("Logotipo");
-
-  /* Uno subido: dice 1, se ve 1 miniatura real con su nombre. */
   await subir(page, "#c0392b", "logo-1.png");
   const bloque = page.getByTestId("otro-logotipo");
-  const cuenta = bloque.getByTestId("cuenta-de-logotipos");
-  const miniaturas = bloque.getByTestId("miniatura-de-logotipo");
-  await expect(cuenta).toHaveText("1 de 3 logotipos");
-  await expect(miniaturas).toHaveCount(1);
-  await expect(miniaturas.first().locator("img")).toHaveAttribute("src", /^data:image\//);
-  await expect(miniaturas.first()).toContainText("Arte del cliente");
-  await expect(bloque.getByTestId("agregar-otro-logotipo")).not.toContainText(/de 3/);
+  await expect(bloque.getByTestId("cuenta-de-logotipos")).toHaveCount(0);
+  await expect(bloque.getByTestId("tira-de-logotipos")).toHaveCount(0);
+  await expect(bloque.getByTestId("miniatura-de-logotipo")).toHaveCount(0);
+  const agregar = bloque.getByTestId("agregar-otro-logotipo");
+  await expect(agregar).not.toHaveAttribute("data-variante", "suave");
 
-  /* Agregar otro: dice 2, se ven 2. */
-  /* Sin preguntar la posición (Diego, 2026-10-19): se elige en 4.2. */
-  await bloque.getByTestId("agregar-otro-logotipo").click();
-  await expect(page.getByTestId("selector-de-posicion")).toHaveCount(0);
+  /* Agregar otro sigue funcionando y tampoco aparece la cuenta. */
+  await agregar.click();
   await subir(page, "#1f4fbf", "logo-2.png");
-  await expect(cuenta).toHaveText("2 de 3 logotipos");
-  await expect(miniaturas).toHaveCount(2);
-  for (const m of await miniaturas.all())
-    await expect(m.locator("img")).toHaveAttribute("src", /^data:image\//);
-
-  /* Tocar el primero lo selecciona. */
-  await miniaturas.first().click();
-  await expect(miniaturas.first()).toHaveAttribute("aria-checked", "true");
-  await expect(miniaturas.nth(1)).toHaveAttribute("aria-checked", "false");
+  await expect(page.getByTestId("cuenta-de-logotipos")).toHaveCount(0);
 });

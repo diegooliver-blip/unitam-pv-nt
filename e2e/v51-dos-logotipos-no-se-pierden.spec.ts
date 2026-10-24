@@ -64,7 +64,6 @@ test("dos logotipos subidos: ningún toque de 4.2 borra uno sin preguntar", asyn
   /* El logo 2 nace sin posición (Diego, 2026-10-19); va al pecho derecho en 4.2. */
   await bloque.getByTestId("agregar-otro-logotipo").click();
   await subir(page, "#1f4fbf", "logo-2.png");
-  await expect(bloque.getByTestId("cuenta-de-logotipos")).toHaveText("2 de 3 logotipos");
   await alDondeVa(page);
 
   const logos = page.getByTestId("logotipo-para-asignar");
