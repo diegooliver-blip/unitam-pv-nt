@@ -289,7 +289,7 @@ function logotipo(
   else if (contorno.length > TOPE_DE_PUNTOS_DEL_NT)
     pend(
       "contorno",
-      `${contorno.length} puntos: el NT acepta ${TOPE_DE_PUNTOS_DEL_NT} (spu_LimitePuntosManualMed_Sel).`,
+      `${contorno.length} puntos: la plataforma manda hasta ${TOPE_DE_PUNTOS_DEL_NT} (contorno-nt.ts, opción B).`,
     );
 
   /* autorización: siempre un elemento */

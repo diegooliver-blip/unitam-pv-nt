@@ -1,4 +1,9 @@
-import { comoSegmentos, contornoParaElNt, envolverEnOcho } from "@/lib/erp/contorno-nt";
+import {
+  comoSegmentos,
+  contornoParaElNt,
+  recorteParaElNt,
+  TOPE_DE_PUNTOS_DEL_NT,
+} from "@/lib/erp/contorno-nt";
 import { cargarImagen, componer } from "@/lib/estudio-logo";
 import type { PreAnalisis } from "@/lib/vector/pre-analisis";
 import {
@@ -750,8 +755,11 @@ export async function ajustarLogotipo(src: string, encargo: Encargo): Promise<Re
   );
   dudas.push(...separacion.dudas);
 
-  /* ≤ 8 puntos que envuelven la tinta (tope del NT, contorno-nt.ts). */
-  const trazo = { ...contornoDe(mascara, 8), vertices: envolverEnOcho(mascara) };
+  /* El recorte que viaja al NT (opción B: hasta 50 puntos precisos; contorno-nt.ts). */
+  const trazo = {
+    ...contornoDe(mascara, TOPE_DE_PUNTOS_DEL_NT),
+    vertices: recorteParaElNt(mascara),
+  };
   bitacora.push(
     trazo.figuras > 1
       ? `Se encontraron ${trazo.figuras} piezas sueltas y se rodearon todas con ${trazo.vertices.length} puntos`

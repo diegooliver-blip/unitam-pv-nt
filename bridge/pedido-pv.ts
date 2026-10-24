@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import sql from "mssql";
 import { z } from "zod";
 import { IVA_FIJO } from "@/lib/erp/hardcodes";
+import { TOPE_DE_PUNTOS_DEL_NT } from "@/lib/erp/contorno-nt";
 import { sanearMensaje, type ConfigSql } from "./config";
 import { configDelPool } from "./sql";
 import {
@@ -81,7 +82,7 @@ const LogotipoZ = z.object({
         Aro: num,
       }),
     )
-    .max(8)
+    .max(TOPE_DE_PUNTOS_DEL_NT)
     .optional(),
 });
 
@@ -122,6 +123,19 @@ const PedlogoZ = z.object({
   /* v4 del SP: logo de otra sucursal que se recodifica a PRUEBAS. */
   recodificar: z.union([z.literal(0), z.literal(1)]).optional(),
   sucursal_logo: txtONull(15),
+  /* v4.5: contorno re-recortado del original de la recodificación (opción B). */
+  contorno: z
+    .array(
+      z.object({
+        LinIniX: z.number().int(),
+        LinIniY: z.number().int(),
+        LinFinX: z.number().int(),
+        LinFinY: z.number().int(),
+        Aro: num,
+      }),
+    )
+    .max(TOPE_DE_PUNTOS_DEL_NT)
+    .optional(),
   /* v4.2: texto bordado (LG006A/LG007A) → pvPedKitLog.ruta, los renglones de
    * pvpednombre que cobra («1», «12», «23»…); "" en un logotipo. Su precio se
    * verifica contra IV00108 como cualquier Pedlogo (cve_logotipo × lista). */

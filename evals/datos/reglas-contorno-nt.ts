@@ -7,7 +7,11 @@
 
 import {
   alLienzoDelNt,
+  contornoDelOriginalEsMalo,
+  contornoPreciso,
   envolverEnOcho,
+  recortarDeNuevo,
+  TOPE_DEL_CONTORNO_PRECISO,
   medidaDeSegmentos,
   normalizadoAlRecorte,
   poligonoDeSegmentos,
@@ -219,6 +223,64 @@ for (const [clave, r] of Object.entries(REALES)) {
   ok(
     m2.anchoCm === Number(r.ancho) && m2.altoCm === Number(r.alto),
     `${clave}: nuestros segmentos dan ${m2.anchoCm}×${m2.altoCm} = catálogo`,
+  );
+}
+
+/* OPCIÓN B (Diego, 2026-10-23): contorno preciso de 3 a 50 vértices. */
+for (const [nombre, m] of casos) {
+  const v = contornoPreciso(m);
+  const ocho = envolverEnOcho(m);
+  ok(
+    v.length >= 3 && v.length <= TOPE_DEL_CONTORNO_PRECISO,
+    `preciso · ${nombre}: ${v.length} vértices (3–50)`,
+  );
+  ok(tintaFuera(m, v) === 0, `preciso · ${nombre}: no corta tinta`);
+  const c = cajaDe(v);
+  const c8 = cajaDe(ocho);
+  ok(
+    c.x === c8.x && c.y === c8.y && c.ancho === c8.ancho && c.alto === c8.alto,
+    `preciso · ${nombre}: misma caja (misma medida) que el de 8`,
+  );
+  const area = (w: readonly Punto[]) =>
+    Math.abs(
+      w.reduce((a, p, i) => {
+        const q = w[(i + 1) % w.length]!;
+        return a + p.x * q.y - q.x * p.y;
+      }, 0),
+    ) / 2;
+  ok(
+    area(v) <= area(ocho) + 1,
+    `preciso · ${nombre}: ajusta igual o mejor que el de 8 (${Math.round(area(v))} ≤ ${Math.round(area(ocho))} px²)`,
+  );
+}
+
+/* Recodificados: ¿el contorno del original es malo? */
+const cuadro = (x0: number, y0: number, x1: number, y1: number, aro = 13): SegmentoNt[] => [
+  { LinIniX: x0, LinIniY: y0, LinFinX: x1, LinFinY: y0, Aro: aro },
+  { LinIniX: x1, LinIniY: y0, LinFinX: x1, LinFinY: y1, Aro: aro },
+  { LinIniX: x1, LinIniY: y1, LinFinX: x0, LinFinY: y1, Aro: aro },
+  { LinIniX: x0, LinIniY: y1, LinFinX: x0, LinFinY: y0, Aro: aro },
+];
+ok(contornoDelOriginalEsMalo([], { anchoCm: 8, altoCm: 4 }).malo, "recod: sin contorno = malo");
+ok(
+  contornoDelOriginalEsMalo(cuadro(0, 0, 10, 10).slice(0, 3), { anchoCm: null, altoCm: null }).malo,
+  "recod: 3 segmentos = malo",
+);
+// aro 13 = 32 px/cm: 256 × 128 px = 8.0 × 4.0 cm
+ok(
+  !contornoDelOriginalEsMalo(cuadro(122, 186, 378, 314), { anchoCm: 8, altoCm: 4 }).malo,
+  "recod: caja = catálogo → se conserva",
+);
+ok(
+  contornoDelOriginalEsMalo(cuadro(122, 186, 378, 314), { anchoCm: 9, altoCm: 4 }).malo,
+  "recod: caja 1 cm fuera del catálogo → se re-recorta",
+);
+{
+  const s = recortarDeNuevo(casos[0]![1], 13, 8);
+  const med = medidaDeSegmentos(s);
+  ok(
+    s.length >= 3 && !!med && Math.abs(med.anchoCm - 8) <= 0.1,
+    `recod: re-recorte a 8 cm de ancho en aro 13 → ${med?.anchoCm} × ${med?.altoCm} cm, ${s.length} segmentos`,
   );
 }
 

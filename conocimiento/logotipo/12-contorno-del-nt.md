@@ -181,3 +181,17 @@ bridge los puede leer con `spu_pvuPuntContornoImgLogo_Sel` y reconstruir el pol�
 
 Si el original **no tiene contorno** (hay logos viejos sin filas), el recodificado nace sin él y el NT
 lo pedirá; se declara en pantalla, no se inventa.
+
+## Colocación de la imagen en el lienzo — CONFIRMADA (2026-10-23)
+
+**Código (verificado):**
+- La imagen se dibuja en un rectángulo `rec` del lienzo (`UscCalculaMedidas.cs:107`, `g.DrawImage(this.imagen, this.bo.rec)`).
+- `rec` lo dimensiona la colaboradora con la barra (`ResizeImage`, `NuevoTamanoImg`: escala uniforme que cabe en un cuadro de `w`, `ManualMedidasEditor.cs:1901`) y lo arrastra con el mouse (`UscCalculaMedidas.cs:296-297`).
+- Al inicio se centra en (W/2, W/2) con el ancho de la posición (`EstablecerMedidaImg`, `:1908-1937`). Por eso la escala de la imagen NO es fija: la pone la persona.
+- Al recortar, `Crop` (`ManualMedidasEditor.cs:2495-2523`) corta la imagen a la caja de los puntos `[xMin..xMax]×[yMin..yMax]` y deja `rec = (xMin, yMin, w, h)`. La imagen que se guarda es esa caja.
+
+**Fórmula:** en el JPG recortado de `POS/logos/<SUC>/<CLAVE>.jpg`, el píxel (i, j) es el punto del lienzo (xMin + i/k, yMin + j/k), con k = AnchoJPG / (xMax − xMin), uniforme en X y Y. La medida en cm sigue siendo (máx − mín) / holgura(aro).
+
+**Verificación con datos reales** (12 logos de pvuPuntContornoImgLogo del 15–23 oct; PNG con el polígono encima en el scratchpad `colocacion-nt/`):
+- En 7 de 12 el JPG ES el recorte: la razón ancho/alto del JPG = la de la caja de puntos (±1 %) y la escala es la misma en X y Y (EL3682, HL5875, KL3526, LH26538, LZ19691, ML7836, XA2383). El polígono cae sobre la tinta.
+- En 5 de 12 el JPG es la foto original que subió la sucursal, sin recortar (1258×1324, 3308×1733…): su colocación dependió de la barra y del arrastre de la persona y no se puede reconstruir del JPG.

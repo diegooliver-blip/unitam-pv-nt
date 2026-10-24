@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TOPE_DE_PUNTOS_DEL_NT } from "@/lib/erp/contorno-nt";
 import type { RegistroDePedido } from "@/server/pedidos/repositorio";
 import type { ClavesDeLogo } from "@/lib/erp/pedido-nt/armar";
 import type { EntradaDelAlta } from "@/lib/alta-nt/armar";
@@ -63,7 +64,7 @@ export const ContornoZ = z
       Aro: z.number().positive(),
     }),
   )
-  .max(8);
+  .max(TOPE_DE_PUNTOS_DEL_NT);
 
 export const LogotipoPvZ = z.strictObject({
   ref_logo: z.string().min(1).max(10),
@@ -150,6 +151,21 @@ export const KitLogZ = z.strictObject({
   recodificar: z.union([z.literal(0), z.literal(1)]),
   /** Sucursal dueña del logo a recodificar; "" si no se recodifica. */
   sucursal_logo: z.string().max(15),
+  /** Opción B (2026-10-23): contorno RE-RECORTADO del original de una
+   *  recodificación cuando el de la sucursal es malo (`contornoDelOriginalEsMalo`).
+   *  Si viene, el SP v4.5 lo usa en vez de copiar los puntos del original. */
+  contorno: z
+    .array(
+      z.strictObject({
+        LinIniX: z.number().int().min(0).max(499),
+        LinIniY: z.number().int().min(0).max(499),
+        LinFinX: z.number().int().min(0).max(499),
+        LinFinY: z.number().int().min(0).max(499),
+        Aro: z.number().positive(),
+      }),
+    )
+    .max(TOPE_DE_PUNTOS_DEL_NT)
+    .optional(),
   /** pvPedKitLog.ruta: en un texto bordado (LG006A/LG007A) los renglones de
    *  pvpednombre que cobra («1», «12», «23»…); "" en un logotipo. */
   ruta: z.string().max(5).optional(),
@@ -285,6 +301,21 @@ export const PedlogoZ = z.strictObject({
   /** SP v4: 1 = recodificar `logo` (de `sucursal_logo`) a la sucursal del pedido. */
   recodificar: z.union([z.literal(0), z.literal(1)]),
   sucursal_logo: z.string().max(15),
+  /** Opción B (2026-10-23): contorno RE-RECORTADO del original de una
+   *  recodificación cuando el de la sucursal es malo (`contornoDelOriginalEsMalo`).
+   *  Si viene, el SP v4.5 lo usa en vez de copiar los puntos del original. */
+  contorno: z
+    .array(
+      z.strictObject({
+        LinIniX: z.number().int().min(0).max(499),
+        LinIniY: z.number().int().min(0).max(499),
+        LinFinX: z.number().int().min(0).max(499),
+        LinFinY: z.number().int().min(0).max(499),
+        Aro: z.number().positive(),
+      }),
+    )
+    .max(TOPE_DE_PUNTOS_DEL_NT)
+    .optional(),
   /** pvPedKitLog.ruta: en un texto bordado (LG006A/LG007A) los renglones de
    *  pvpednombre que cobra («1», «12», «23»…); "" en un logotipo. */
   ruta: z.string().max(5).optional(),
