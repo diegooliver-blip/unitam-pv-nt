@@ -22,8 +22,22 @@ import { contornoDe, envolvente, figurasDe, type Mascara } from "@/lib/logo-traz
 import type { Punto, Segmento } from "@/lib/logo-compilador";
 import { holguraDeAro, truncarUnDecimal } from "@/lib/medidas-aro";
 
-/** El tope del NT (`spu_LimitePuntosManualMed_Sel`). */
-export const TOPE_DE_PUNTOS_DEL_NT = 8;
+/** El tope de la PANTALLA DE CAPTURA del NT (`spu_LimitePuntosManualMed_Sel`,
+ *  2024-04-22). Se puso para que las colaboradoras no marcaran de más ni
+ *  tardaran (Diego, 2026-10-23); la tabla y sus lectores no tienen tope. */
+export const TOPE_DE_CAPTURA_DEL_NT = 8;
+
+/** OPCIÓN B (Diego, 2026-10-23, `13-estrategia-recorte-automatico.md`): la
+ *  plataforma manda el contorno PRECISO, de 3 a 50 segmentos, por el mismo
+ *  `spu_pvuPuntContornoImgLogo_Ins`. Apagada = el envolvente de 8 de antes. */
+export const CONTORNO_PRECISO = true;
+/** Lo más que se manda con el contorno preciso. */
+export const TOPE_DEL_CONTORNO_PRECISO = 50;
+
+/** Cuántos segmentos viajan al NT como máximo (esquemas del JSON y bridge). */
+export const TOPE_DE_PUNTOS_DEL_NT = CONTORNO_PRECISO
+  ? TOPE_DEL_CONTORNO_PRECISO
+  : TOPE_DE_CAPTURA_DEL_NT;
 /** Lado del lienzo del NT y su centro (`ValidaMedida`: `500 / 2`). */
 export const LIENZO_DEL_NT = 500;
 export const CENTRO_DEL_NT = 250;
@@ -183,7 +197,7 @@ export function cascoEnN(casco: readonly Punto[], max: number): Punto[] {
  *  2. Si no cabe en 8 o deja tinta fuera: el casco convexo reducido
  *     (`cascoEnN`), que contiene al casco y por tanto a la tinta.
  *  3. Último recurso: la caja (4). */
-export function envolverEnOcho(m: Mascara, max = TOPE_DE_PUNTOS_DEL_NT): Punto[] {
+export function envolverEnOcho(m: Mascara, max = TOPE_DE_CAPTURA_DEL_NT): Punto[] {
   const figuras = figurasDe(m);
   if (figuras.length === 0) return [];
   const bordes = figuras.flatMap((f) => f.borde);
@@ -207,6 +221,83 @@ export function envolverEnOcho(m: Mascara, max = TOPE_DE_PUNTOS_DEL_NT): Punto[]
    * silueta se parece más al logotipo; el casco, después; la caja, siempre. */
   for (const v of candidatos) if (mismaCaja(v) && tintaFuera(m, v) === 0) return v;
   return deLaCaja;
+}
+
+/** OPCIÓN B · el contorno PRECISO: hasta `max` vértices (50) que siguen la
+ *  silueta sin cortar tinta y sin cambiar la caja (la medida del logotipo).
+ *
+ *  1. `contornoDe(m, max)`: la silueta real (una figura) o la envolvente de
+ *     todas (varias piezas, como rodea una persona una palabra), con las
+ *     cuerdas empujadas hacia afuera; con 50 de tope casi no se simplifica.
+ *  2. Si deja tinta fuera o cambia la caja: el casco convexo reducido a `max`.
+ *  3. Último recurso: el envolvente de 8 de siempre (`envolverEnOcho`). */
+export function contornoPreciso(m: Mascara, max = TOPE_DEL_CONTORNO_PRECISO): Punto[] {
+  const figuras = figurasDe(m);
+  if (figuras.length === 0) return [];
+  const bordes = figuras.flatMap((f) => f.borde);
+  const caja = cajaDePuntos(bordes);
+  const mismaCaja = (v: readonly Punto[]) => {
+    const c = cajaDePuntos(v);
+    return c.x0 === caja.x0 && c.y0 === caja.y0 && c.x1 === caja.x1 && c.y1 === caja.y1;
+  };
+  const sirve = (v: readonly Punto[]) =>
+    v.length >= 3 && v.length <= max && mismaCaja(v) && tintaFuera(m, v) === 0;
+  /* De los que no cortan tinta ni cambian la medida, el que menos fondo deja
+   * (menor área): así el preciso nunca queda más holgado que el de 8. */
+  const candidatos = [
+    sinRepetidosNiColineales(contornoDe(m, max).vertices),
+    cascoEnN(envolvente(bordes), max),
+    envolverEnOcho(m),
+  ].filter(sirve);
+  if (candidatos.length === 0) return envolverEnOcho(m);
+  return candidatos.reduce((a, b) => (Math.abs(areaFirmada(b)) < Math.abs(areaFirmada(a)) ? b : a));
+}
+
+/** ¿El contorno que la sucursal le marcó al ORIGINAL de una recodificación es
+ *  malo? (Diego, 2026-10-23: «muchas veces el recorte de las chavas no es el
+ *  mejor y Diseño hace doble trabajo».) Malo = sin contorno, menos de 4
+ *  segmentos útiles, o su caja difiere > 0.5 cm del ancho/alto del catálogo
+ *  (la tolerancia de `UscCalcMedidasLogotipo.cs:166`). */
+export function contornoDelOriginalEsMalo(
+  filas: readonly SegmentoNt[],
+  catalogo: { anchoCm: number | null; altoCm: number | null },
+): { malo: boolean; motivo: string | null } {
+  const utiles = filas.filter((f) => f.LinIniX !== f.LinFinX || f.LinIniY !== f.LinFinY);
+  if (utiles.length === 0) return { malo: true, motivo: "el original no tiene contorno" };
+  if (utiles.length < 4)
+    return { malo: true, motivo: `el original tiene sólo ${utiles.length} segmentos` };
+  const m = medidaDeSegmentos(utiles);
+  if (!m) return { malo: true, motivo: "el aro del contorno original no es del NT" };
+  const dif = Math.max(
+    catalogo.anchoCm == null ? 0 : Math.abs(m.anchoCm - catalogo.anchoCm),
+    catalogo.altoCm == null ? 0 : Math.abs(m.altoCm - catalogo.altoCm),
+  );
+  if (dif > 0.5)
+    return {
+      malo: true,
+      motivo: `su caja (${m.anchoCm} × ${m.altoCm} cm) difiere ${dif.toFixed(1)} cm del catálogo`,
+    };
+  return { malo: false, motivo: null };
+}
+
+/** Re-recorte AUTOMÁTICO de un original desde su imagen del NT
+ *  (`POS/logos/<SUC>/<CLAVE>.jpg`). Regla de colocación confirmada con logos
+ *  reales (12-contorno-del-nt.md §Colocación): ese JPG es la caja de los
+ *  puntos reescalada de forma uniforme, así que basta medir la tinta y escalar
+ *  su caja al ANCHO del catálogo (lo que el NT ya tiene por bueno). */
+export function recortarDeNuevo(m: Mascara, aro: number, anchoCm: number): SegmentoNt[] {
+  const v = recorteParaElNt(m);
+  if (v.length < 3 || !(anchoCm > 0)) return [];
+  const c = cajaDePuntos(v);
+  const pxPorCm = (c.x1 - c.x0) / anchoCm;
+  if (!(pxPorCm > 0)) return [];
+  return segmentosDelNt(alLienzoDelNt(v, aro, pxPorCm), aro);
+}
+
+/** El recorte que viaja al NT, según la bandera `CONTORNO_PRECISO`. Es el que
+ *  usan el pipeline, la pantalla en vivo y la vista «Así viaja al NT». */
+export function recorteParaElNt(m: Mascara): Punto[] {
+  return CONTORNO_PRECISO ? contornoPreciso(m) : envolverEnOcho(m);
 }
 
 /** Los vértices colocados en el lienzo del NT: escala del aro, centro de la caja

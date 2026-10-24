@@ -346,6 +346,7 @@ export function armarPedidoPv(
       num_part: k.num_part,
       recodificar: k.recodificar,
       sucursal_logo: k.sucursal_logo,
+      ...(k.contorno ? { contorno: k.contorno } : {}),
       ruta: k.ruta ?? "",
     })),
     /* SP v4 · pvpedobserv. En tienda sólo las observaciones; a domicilio el

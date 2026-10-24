@@ -147,3 +147,42 @@ Antecedente: `12-contorno-del-nt.md` (lienzo de 500, centro 250,250, px/cm por a
    puntadas (AnchoX/AltoY) cuando exista?
 4. En recodificación de la misma tienda, ¿se permite que el contorno nuevo reescriba el de la raíz y
    sus hermanas?
+
+## Respuestas de Diego (2026-10-23) y decisión
+
+1. **El límite de 8** se puso porque las colaboradoras ponían muchísimos puntos, recortaban mal o tardaban. No es una restricción técnica.
+2. **Diseño** aprueba y borda en Wilcom, pero **los puntos del contorno no llegan allá**.
+3. **«Tú decídelo con base en las reglas del ERP»** → DECISIÓN:
+   - Ancho/alto = caja del contorno con la regla del NT: (máx − mín) / px·cm del aro, truncado a 1 decimal (`ManualMedidasEditor.cs:1335/1800`).
+   - AnchoX/AltoY (`pvlogoobserv2`, la medida de Diseño) **no se tocan**.
+   - El aro sigue la regla bloqueada del 2026-10-02: con posición conocida, el aro más grande que admite la posición; nunca mayor.
+4. **Sí se permite reescribir** el contorno del logo original al recodificar.
+5. Orden: «hagamos la opción B, no esperes a Matías».
+
+**Implementado** (`src/lib/erp/contorno-nt.ts`):
+- `CONTORNO_PRECISO` (encendida): `contornoPreciso`, de 3 a 50 vértices. Sin cortar tinta, con la misma caja y la de menor área entre la silueta, el casco reducido y el envolvente de 8.
+- `TOPE_DE_PUNTOS_DEL_NT` = 50 en el JSON y en el bridge; con la bandera apagada vuelve a 8.
+- Recodificados:
+  - `contornoDelOriginalEsMalo` decide: sin contorno, < 4 segmentos, o caja > 0.5 cm fuera del catálogo.
+  - `recortarDeNuevo` re-recorta desde el JPG del original, escalado al ancho del catálogo. Viaja en `pedidoLogos[].contorno`.
+  - `Usp_InsPedidoPv` v4.5 (`docs/erp/Usp_InsPedidoPv.v4.5.sql`, sin aplicar) usa ese contorno; si no viene, copia el del original como en v4.4.
+
+## Comparación con logos reales (2026-10-23)
+
+Los 7 JPG que son recorte. Polígono de la colaboradora escalado con la fórmula confirmada (12-contorno-del-nt.md) contra nuestro `contornoPreciso` sobre la máscara del mismo JPG:
+
+| Logo | Puntos suyos / nuestros | Borde de tinta fuera, suyo / nuestro | Área suya ÷ nuestra | Ancho cm suyo / nuestro | Alto cm suyo / nuestro |
+|---|---|---|---|---|---|
+| EL3682 | 5 / 8 | 47.2 % / 0 % | 0.88 | 7.1 / 7.0 | 5.2 / 5.1 |
+| HL5875 | 6 / 12 | 0.3 % / 0 % | 1.04 | 6.0 / 5.8 | 2.4 / 2.4 |
+| KL3526 | 6 / 11 | 0.4 % / 0 % | 1.06 | 7.8 / 7.7 | 4.5 / 4.4 |
+| LH26538 | 6 / 13 | 0.3 % / 0 % | 1.01 | 7.1 / 7.0 | 6.8 / 6.7 |
+| LZ19691 | 7 / 49 | 7.3 % / 0 % | 1.04 | 6.9 / 6.5 | 7.4 / 7.3 |
+| ML7836 | 8 / 48 | 0 % / 0 % | 1.15 | 6.0 / 5.5 | 6.1 / 5.4 |
+| XA2383 | 6 / 16 | 0 % / 0 % | 1.07 | 9.6 / 9.5 | 3.2 / 3.0 |
+
+Lectura:
+- Nuestro recorte **nunca corta tinta**. El de sucursal la corta en 5 de 7; en LZ19691 deja fuera parte de «MÉXICO».
+- En 6 de 7 el de sucursal encierra entre 1 % y 15 % más fondo.
+- Nuestro ancho/alto sale 0.0–0.7 cm más ajustado.
+- EL3682 (47 % fuera) es una foto con fondo no uniforme. La máscara pudo tomar fondo como tinta: revisarlo antes de usar el número.

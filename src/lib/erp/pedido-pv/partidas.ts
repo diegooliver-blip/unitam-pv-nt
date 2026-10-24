@@ -8,6 +8,7 @@ import {
 } from "@/lib/erp/pedido-nt/armar";
 import { precioDeLogotipoEnErp } from "@/lib/erp/precios-de-logotipo";
 import { SKUS_DIGIT } from "@/lib/erp/digitalizacion-xml";
+import type { SegmentoNt } from "@/lib/erp/contorno-nt";
 import { digitalizacionesDe } from "@/lib/digitalizacion";
 import { recodificacionesConPrecio } from "@/lib/calculo";
 import { partidasDelServidor } from "@/server/pedidos/calcular";
@@ -87,6 +88,8 @@ export type RenglonKitLog = {
   recodificar: 0 | 1;
   /** Sucursal dueña de `logo` cuando se recodifica; "" si no. */
   sucursal_logo: string;
+  /** Opción B: contorno re-recortado del original (sólo si el suyo es malo). */
+  contorno?: SegmentoNt[];
   /** pvPedKitLog.ruta: renglones del texto bordado («1», «12»…); "" en un logotipo. */
   ruta: string;
 };
@@ -293,7 +296,12 @@ export function seccionPartidas(
   const ligaDe = (
     b: Parameters<typeof llaveDeLogo>[0] & {
       recodificar?:
-        | { deSucursal: string; cveLogo: string; claveExistente?: string | null | undefined }
+        | {
+            deSucursal: string;
+            cveLogo: string;
+            claveExistente?: string | null | undefined;
+            contorno?: SegmentoNt[] | undefined;
+          }
         | null
         | undefined;
     },
@@ -316,6 +324,7 @@ export function seccionPartidas(
       ref_logo: ref,
       recodificar,
       sucursal_logo: recodificar ? rec!.deSucursal.trim().toUpperCase() : "",
+      contorno: recodificar && (rec?.contorno?.length ?? 0) >= 3 ? rec!.contorno : undefined,
     };
   };
 
@@ -547,6 +556,7 @@ export function seccionPartidas(
         num_part,
         recodificar: liga.recodificar,
         sucursal_logo: liga.sucursal_logo,
+        ...(liga.contorno ? { contorno: liga.contorno } : {}),
         ruta: "",
         precios: new Set(precio == null ? [] : [precio]),
       });

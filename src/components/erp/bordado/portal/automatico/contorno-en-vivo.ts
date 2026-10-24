@@ -13,7 +13,7 @@
  * El pipeline no cambia ni se vuelve a correr: es una lectura de su salida. */
 
 import { mascaraDeImagen } from "@/lib/logo-imagen";
-import { envolverEnOcho, normalizadoAlRecorte } from "@/lib/erp/contorno-nt";
+import { normalizadoAlRecorte, recorteParaElNt } from "@/lib/erp/contorno-nt";
 import type { Segmento } from "@/lib/logo-compilador";
 
 /** Lado mayor de la lectura: sobra para pintar y cuesta ~ms en un iPad. */
@@ -118,7 +118,7 @@ export async function contornoEnVivo(src: string): Promise<ContornoEnVivo | null
   const puntos = borde
     .filter((_, i) => i % paso === 0)
     .map(([x, y]) => [(x + 0.5) * sx, (y + 0.5) * sy] as [number, number]);
-  const trazo = envolverEnOcho(mascara).map((p) => [p.x * sx, p.y * sy] as [number, number]);
+  const trazo = recorteParaElNt(mascara).map((p) => [p.x * sx, p.y * sy] as [number, number]);
   const xs = borde.map(([x]) => x);
   const ys = borde.map(([, y]) => y);
   const cajaTinta = {
