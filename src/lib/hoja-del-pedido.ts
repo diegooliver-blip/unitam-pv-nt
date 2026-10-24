@@ -114,7 +114,7 @@ const frase = (t: string) => {
   return m ? m[0]!.toUpperCase() + m.slice(1) : "";
 };
 
-function logoDe(e: Eleccion): LogoDeLaHoja {
+export function logoDe(e: Eleccion): LogoDeLaHoja {
   const arteSrc = e.arteDelCliente
     ? e.logoNombre.startsWith("data:")
       ? e.logoNombre

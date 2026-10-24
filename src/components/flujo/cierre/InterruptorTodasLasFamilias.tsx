@@ -5,9 +5,9 @@ import {
   esGorra,
   llevaBordado,
   origenDelBordado,
-  replicarBordado,
-  type RepartoPorFamilia,
+  personalizadaAMano,
 } from "@/lib/bordado-para-todas";
+import { personalizacionesDelPedido } from "@/lib/personalizaciones-del-pedido";
 
 /* «APLICAR LOGOTIPO A TODAS LAS FAMILIAS» · el interruptor del cierre.
  *
@@ -35,6 +35,12 @@ import {
  * Está encendido si todas las prendas llevan bordado con el mismo diseño que
  * el origen. Así refleja lo que de verdad va a bordarse.
  *
+ * PERSONALIZACIÓN 1 (Diego, 2026-10-23): el interruptor aplica la primera
+ * personalización del pedido a todas las prendas que NO tienen una propia
+ * (`respetarPropias`); una prenda personalizada a mano con otros logos es la
+ * Personalización 2 y no se pisa. Después, cada ficha de la hoja puede cambiar
+ * a otra personalización con sus botones (`PersonalizacionesDeLaPrenda`).
+ *
  * Ninguno de los 6 toques se toca: no consiente, no genera, no firma.
  *
  * SIN VISTAS PREVIAS (Diego, 2026-10-19): al aplicar, las copias quedan en la
@@ -44,6 +50,8 @@ import {
 
 type Foto = {
   llevaBordado: Partida["llevaBordado"];
+  aplicada: Partida["aplicada"];
+  noAplicado: Partida["noAplicado"];
   elecciones: Record<string, Record<string, Eleccion>>;
 };
 type Memoria = { fotos: Record<string, Foto>; sinPosicion: string[] };
@@ -67,7 +75,9 @@ export function InterruptorTodasLasFamilias() {
     setMemoriaLocal(m);
   };
 
-  const origen = origenDelBordado(partidas);
+  const primera = personalizacionesDelPedido(partidas)[0];
+  const origen =
+    (primera && partidas.find((p) => p.id === primera.origenId)) || origenDelBordado(partidas);
   /* A TODAS LAS PRENDAS DEL CARRITO, no solo a las marcadas: basta con que
    * haya un bordado ya hecho y otra prenda en el pedido. */
   if (folio || !origen || partidas.length < 2) return null;
@@ -76,6 +86,8 @@ export function InterruptorTodasLasFamilias() {
   const sinPosicion = new Set(memoria?.sinPosicion ?? []);
   const encendido = partidas
     .filter((p) => !sinPosicion.has(p.id))
+    /* Las personalizadas a mano (otra personalización) no cuentan. */
+    .filter((p) => p.id === origen.id || !personalizadaAMano(p))
     .every((p) =>
       /* 2026-10-23 · Una gorra nunca recibe: cuenta como aplicada cuando su
        * ficha ya dice «es gorra» (`replicarBordado`). */
@@ -90,10 +102,15 @@ export function InterruptorTodasLasFamilias() {
       if (p.id === origen.id) continue;
       fotos[p.id] = {
         llevaBordado: p.llevaBordado,
+        aplicada: p.aplicada,
+        noAplicado: p.noAplicado,
         elecciones: Object.fromEntries(p.renglones.map((r) => [r.sku, r.elecciones])),
       };
     }
-    const r = aplicarBordadoATodas(origen.id, { todasLasPrendas: true });
+    const r = aplicarBordadoATodas(origen.id, {
+      todasLasPrendas: true,
+      respetarPropias: true,
+    });
     /* Las «para revisar» no cuentan para decir si el interruptor está encendido. */
     setMemoria({
       fotos,
@@ -106,7 +123,8 @@ export function InterruptorTodasLasFamilias() {
      * deja el bordado solo en la prenda original y lo quita de las demás. */
     if (!memoria) {
       for (const p of partidas)
-        if (p.id !== origen.id && llevaBordado(p)) marcarBordado(p.id, false);
+        if (p.id !== origen.id && llevaBordado(p) && !personalizadaAMano(p))
+          marcarBordado(p.id, false);
       return;
     }
     for (const [id, foto] of Object.entries(memoria.fotos)) {
@@ -116,6 +134,8 @@ export function InterruptorTodasLasFamilias() {
       marcarBordado(id, false);
       actualizarPartida(id, {
         llevaBordado: foto.llevaBordado ?? true,
+        ...(foto.aplicada ? { aplicada: foto.aplicada } : {}),
+        ...(foto.noAplicado ? { noAplicado: foto.noAplicado } : {}),
         renglones: p.renglones.map((r) => ({ ...r, elecciones: foto.elecciones[r.sku] ?? {} })),
       });
     }

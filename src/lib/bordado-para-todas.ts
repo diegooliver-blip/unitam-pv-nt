@@ -145,12 +145,45 @@ export function agruparPorFamilia(partidas: readonly Partida[]): GrupoDeFamilia[
 }
 
 /** El juego de bordados de la primera talla con piezas que tiene alguno. */
-function juegoDe(p: Partida): Record<string, Eleccion> | null {
+export function juegoDe(p: Partida): Record<string, Eleccion> | null {
   const r = p.renglones.find((x) => x.cantidad > 0 && bordadosDeRenglon(x).length > 0);
   if (!r) return null;
   return Object.fromEntries(
     Object.entries(r.elecciones).filter(([, e]) => e.logo || e.texto.texto.trim()),
   );
+}
+
+/** 2026-10-23 · La huella del juego de una prenda: posiciones, logotipo o
+ *  texto, tamaño, técnica, medida e hilos. Dos prendas con la misma huella
+ *  llevan la misma PERSONALIZACIÓN (`personalizaciones-del-pedido.ts`). Sin
+ *  bordado = "". */
+export function huellaDelJuego(p: Partida): string {
+  const juego = juegoDe(p);
+  if (!juego) return "";
+  return JSON.stringify(
+    Object.keys(juego)
+      .sort()
+      .map((k) => {
+        const e = juego[k]!;
+        return [
+          k,
+          e.logo,
+          e.texto.texto.trim(),
+          e.tamano,
+          e.tipo,
+          e.arte?.anchoCm ?? null,
+          e.arte?.altoCm ?? null,
+          e.mapaHilos ?? null,
+        ];
+      }),
+  );
+}
+
+/** ¿La personalizaron a mano? Tiene bordado y no es el que le puso «aplicar»
+ *  (o se lo cambiaron después en el estudio: su huella ya no coincide). */
+export function personalizadaAMano(p: Partida): boolean {
+  const h = huellaDelJuego(p);
+  return h !== "" && !(p.aplicada && p.aplicada.huella === h);
 }
 
 /** La prenda de la que se copia: la primera marcada que ya tiene bordado. */
@@ -275,7 +308,7 @@ export function porVerificar(partidas: readonly Partida[]): Partida[] {
 export function replicarBordado(
   partidas: readonly Partida[],
   origenId: string,
-  opciones: { soloVacias?: boolean } = {},
+  opciones: { soloVacias?: boolean; respetarPropias?: boolean } = {},
 ): BordadoReplicado {
   const origen = partidas.find((p) => p.id === origenId);
   const juego = origen ? juegoDe(origen) : null;
@@ -402,13 +435,26 @@ export function replicarBordado(
     /* `soloVacias`: llenar las marcadas que no tienen bordado, sin pisar una
      * que ya lleva el suyo (otro logotipo del mismo pedido). */
     if (opciones.soloVacias && p.id !== origenId && tieneBordadoDefinido(p)) return p;
+    /* 2026-10-23 · `respetarPropias`: una prenda personalizada A MANO (otra
+     * PERSONALIZACIÓN del pedido) no se pisa; las heredadas sí se reemplazan. */
+    if (opciones.respetarPropias && p.id !== origenId && personalizadaAMano(p)) return p;
     const fam = familiaDeBordado(p).clave;
     const traducida = juegoPorPartida.get(p.id);
     /* Por equivalencia sin traducción = «para revisar»: no se le pone nada,
      * y la ficha dice por qué. */
     if (!traducida && juegoPorFamilia.has(fam) && revisarPorFamilia.has(fam)) {
       const motivo = revisarPorFamilia.get(fam)!.revisar.find((x) => x.partidaId === p.id)?.motivo;
-      return motivo ? { ...p, noAplicado: [{ posicion: "", motivo }] } : p;
+      return motivo
+        ? {
+            ...p,
+            /* Lo heredado de antes se quita; lo propio se queda, como siempre. */
+            ...(p.aplicada && !personalizadaAMano(p)
+              ? { renglones: p.renglones.map((r) => ({ ...r, elecciones: {} })) }
+              : {}),
+            noAplicado: [{ posicion: "", motivo }],
+            aplicada: { origenId, huella: "", deHuella: huellaDelJuego(origen) },
+          }
+        : p;
     }
     const destino = traducida?.elecciones ?? juegoPorFamilia.get(fam);
     if (!destino) return p;
@@ -433,8 +479,8 @@ export function replicarBordado(
             posicion: nombreDeParte(k, origen.modelo),
             motivo: "no está disponible en este modelo",
           });
-    const { noAplicado: _anterior, ...sinAviso } = p;
-    return {
+    const { noAplicado: _anterior, aplicada: _antes, ...sinAviso } = p;
+    const puesta: Partida = {
       ...sinAviso,
       llevaBordado: true,
       ...(noAplicado.length > 0 ? { noAplicado } : {}),
@@ -446,6 +492,14 @@ export function replicarBordado(
             }
           : r,
       ),
+    };
+    /* 2026-10-23 · La copia queda marcada como HEREDADA de su origen, con la
+     * huella de lo que se le puso: así la hoja sabe que no es una
+     * personalización propia (`personalizaciones-del-pedido.ts`). */
+    if (p.id === origenId) return { ...puesta, ...(p.aplicada ? { aplicada: p.aplicada } : {}) };
+    return {
+      ...puesta,
+      aplicada: { origenId, huella: huellaDelJuego(puesta), deHuella: huellaDelJuego(origen) },
     };
   });
   return { partidas: nuevas, reparto };
