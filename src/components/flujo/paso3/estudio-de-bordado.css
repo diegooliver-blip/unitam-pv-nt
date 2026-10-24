@@ -539,7 +539,10 @@
     grid-column: 1;
   }
   .estudio-editor[data-estudio="si"][data-subpaso] {
-    --alto-estudio: max(320px, calc(100dvh - 350px)); /* 1536×730 (Windows al 125 %): el piso de 420 metía el menú detrás de «Generar» (Diego, 2026-10-23). */
+    --alto-estudio: max(
+      320px,
+      calc(100dvh - 350px)
+    ); /* 1536×730 (Windows al 125 %): el piso de 420 metía el menú detrás de «Generar» (Diego, 2026-10-23). */
   }
 }
 
@@ -822,9 +825,7 @@
   opacity: 0;
   transform: scale(0.5);
 }
-.estudio-editor[data-estudio="si"][data-subpaso="tamano"]
-  .prenda-libre:hover
-  .prenda-libre__suma {
+.estudio-editor[data-estudio="si"][data-subpaso="tamano"] .prenda-libre:hover .prenda-libre__suma {
   animation: none;
 }
 /* El bordado no crece al pasar: la «×» queda limpia en su esquina. */
@@ -1091,5 +1092,32 @@
   .menu-tam__plegable > summary::after,
   .estudio-ventana__lista button {
     transition: none;
+  }
+}
+
+/* NADA ENCIMA DE LA PREVISUALIZACIÓN (Diego, 2026-10-23). La bandeja de logos
+ * flota abajo del escenario; la tarjeta de la foto mide el 100 % del alto
+ * útil del escenario (alto − padding), no `--alto-prenda`. Por eso el alto de
+ * la bandeja se reserva en el padding de abajo: 14 px de orilla + 64 px de la
+ * bandeja (medida: pastilla de 48 + 6 + 6 + orilla) + 8 px de aire. Vale en
+ * todos los viewports y le gana al `padding-block: 8px` de 1920×1080.
+ * El renglón no crece con su contenido (minmax(0, 1fr)): a 1536×730 la
+ * columna de vistas medía 328 px y estiraba el renglón por encima del padding,
+ * que es por qué bajar `--alto-prenda` no surtía efecto. */
+.estudio-editor[data-estudio="si"][data-subpaso][data-con-prenda="si"]
+  > .estudio-prenda-grande:has(> .logos-mini) {
+  --alto-bandeja: 64px;
+  padding-bottom: calc(14px + var(--alto-bandeja) + 8px);
+  grid-template-rows: minmax(0, 1fr);
+}
+/* Pantallas bajas (1600×780, 1536×730): las cuatro vistas caben en el alto
+ * que queda a la foto. */
+@media (max-height: 800px) {
+  .estudio-editor[data-estudio="si"]
+    [data-testid="vistas-de-la-prenda"]
+    > button
+    > span:first-child {
+    height: 48px;
+    width: 32px;
   }
 }

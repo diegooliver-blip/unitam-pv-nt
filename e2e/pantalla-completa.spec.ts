@@ -87,17 +87,19 @@ test("el ajuste del bordado pasa dentro del formulario, sin tapar el pedido", as
   await asignarPosicion(page, "Pecho izquierdo");
   await expect(page.locator(".estudio-editor")).toHaveAttribute("data-subpaso", "tamano");
 
-  /* En 4.3 ya no hay bloque «paso-3»: el logotipo vive en la lista y el
-   * inspector del menú de tamaño (Diego, 2026-10-15, «Tamaño en un solo menú»).
-   * Se vuelve al logotipo por su acción «Editar» del inspector. */
+  /* En 4.3 el logotipo vive en la lista y el inspector del menú de tamaño. Se
+   * vuelve a él por «Editar», y desde el 2026-10-23 (orden de Diego) eso abre
+   * el ESTUDIO DE ARREGLO —fondo, recorte, medida e hilos en una sola vista—
+   * en lugar del enlace «Corregir algo» (`abrir-hilos`) que abría el panel de
+   * hilos; para el arte del cliente ese enlace ya no existe. Lo que esta prueba
+   * defiende no cambia: el ajuste pasa DENTRO del formulario y no tapa el
+   * pedido. (Hasta 7b2e971 pasaba por `abrir-hilos`.) */
   await (await abrirAccionesDelLogotipo(page)).getByTestId("editar-logotipo").click();
-  await page.getByTestId("abrir-hilos").first().click();
-  const panel = page.getByTestId("hilos-pantalla-completa");
+  const panel = page.getByTestId("estudio-de-arreglo");
   await expect(panel).toBeVisible();
 
-  /* LA MEDIDA ES LA PRUEBA, y ahora prueba lo contrario: el ajuste es un
-   * apartado del formulario, no una capa sobre él. */
-  await expect(panel).toHaveAttribute("data-en-linea", "true");
+  /* LA MEDIDA ES LA PRUEBA: el arreglo es un apartado del formulario, no una
+   * capa sobre él. */
   const vp = page.viewportSize()!;
   const caja = (await panel.boundingBox())!;
   expect(caja.width).toBeLessThan(vp.width);
@@ -107,40 +109,12 @@ test("el ajuste del bordado pasa dentro del formulario, sin tapar el pedido", as
    * está enseñando al cliente que está enfrente. */
   await expect(page.getByTestId("ticket-del-pedido")).toBeVisible();
 
-  /* EL ESTUDIO ABRE EN EL PORTAL, y hasta que el arte no está revisado los tres
-   * actos no se pueden tocar: el recorte y el fondo son decisiones de una
-   * persona sobre el arte de un cliente, no del código. La medida del panel de
-   * arriba se toma igual porque vale para las dos pantallas —el portal también
-   * vive DENTRO del formulario, que es lo que esta prueba defiende—. */
-  await expect(page.getByTestId("portal-del-logotipo")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByTestId("caja-del-recorte")).toBeVisible({ timeout: 30_000 });
-  await page.getByTestId("confirmar-recorte").click();
-  /* El fondo ya viene decidido por omisión desde el camino automático. */
-  await expect(page.getByTestId("fondo-ya-decidido")).toBeVisible();
-  const confirmar = page.getByTestId("confirmar-vector");
-  const seguir = page.getByTestId("seguir-sin-vectorizar");
-  await expect(confirmar.or(seguir).first()).toBeVisible({ timeout: 45_000 });
-  await confirmar.or(seguir).first().click();
-  await expect(page.getByTestId("portal-del-logotipo")).toHaveCount(0);
-
-  /* Y LAS COLUMNAS DEL MAPA DE HILOS CABEN SIN COLAPSAR NI ENCIMARSE. Esto era
-   * lo que esta prueba llevaba semanas diciendo en rojo y nadie leyó: el mapa
-   * pedía tres columnas —300 + 1fr + 340 px— con una media consulta de
-   * VIEWPORT, y el viewport de la tablet mide 1 080 px aunque la hoja del
-   * pedido dé 515. La columna del medio, «Las áreas», quedaba en 0 px y el
-   * buscador se le montaba encima: no había forma de tocar un área. En línea
-   * son dos columnas y el buscador debajo; el ancho se decide por el que hay. */
-  /* Desde 2026-10-07 el acto «hilos» monta la sección de hilos: la imagen
-   * (gotero) y el buscador tampoco se pueden encimar. */
-  await page.getByTestId("pestana-hilos").click();
-  await expect(page.getByTestId("seccion-hilos")).toBeVisible();
-  await page.getByTestId("hilos-buscar").fill("rojo");
-  const areas = (await page.getByTestId("hilos-gotero").boundingBox())!;
-  const res = (await page.getByTestId("hilos-buscador").boundingBox())!;
-  expect(areas.width).toBeGreaterThan(200);
-  expect(res.width).toBeGreaterThan(200);
+  /* Los hilos leídos están en el mismo arreglo, sin encimarse con la vista. */
+  const hilos = (await page.getByTestId("arreglo-hilos").boundingBox())!;
+  const vista = (await page.getByTestId("arreglo-vista").boundingBox())!;
+  expect(hilos.width).toBeGreaterThan(200);
   const seEnciman =
-    !(res.x >= areas.x + areas.width || areas.x >= res.x + res.width) &&
-    !(res.y >= areas.y + areas.height || areas.y >= res.y + res.height);
+    !(hilos.x >= vista.x + vista.width || vista.x >= hilos.x + hilos.width) &&
+    !(hilos.y >= vista.y + vista.height || vista.y >= hilos.y + hilos.height);
   expect(seEnciman).toBe(false);
 });

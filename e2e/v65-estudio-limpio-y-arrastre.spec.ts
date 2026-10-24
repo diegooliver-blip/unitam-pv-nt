@@ -83,7 +83,9 @@ test("10 arrastres seguidos con imán, frente y espalda, sin una falla", async (
     if (total === 0) {
       /* Sin libres en esta vista: se quita lo puesto aquí para seguir. */
       const puesto = page
-        .locator('[data-testid="bordado-en-la-prenda"],[data-testid="posicion-enfocada-en-la-prenda"]')
+        .locator(
+          '[data-testid="bordado-en-la-prenda"],[data-testid="posicion-enfocada-en-la-prenda"]',
+        )
         .last();
       await puesto.click({ button: "right" });
       await page.getByTestId("menu-del-bordado").getByTestId("quitar-en-la-prenda").click();
@@ -143,7 +145,8 @@ for (const [w, h] of [
       expect(r.y, id).toBeGreaterThanOrEqual(0);
       expect(r.y + r.height, id).toBeLessThanOrEqual(h);
       const barra = await page.getByRole("button", { name: /Generar mi bordado/i }).boundingBox();
-      if (barra) expect(r.y + r.height, `${id} detrás de «Generar»`).toBeLessThanOrEqual(barra.y + 2);
+      if (barra)
+        expect(r.y + r.height, `${id} detrás de «Generar»`).toBeLessThanOrEqual(barra.y + 2);
     }
     await page.getByRole("tab", { name: /Tamaño y ajustes/ }).click();
     await page.waitForTimeout(600);
@@ -172,3 +175,35 @@ for (const [w, h] of [
     await page.screenshot({ path: info.outputPath(`tamano-abajo-${w}x${h}.png`) });
   });
 }
+
+/* NADA ENCIMA DE LA PREVISUALIZACIÓN (Diego, 2026-10-23): la bandeja de logos
+ * no toca la tarjeta de la foto en ninguna de las cuatro pantallas reales
+ * (1536×730 es la laptop de 24" con Windows al 125 %). */
+test("la bandeja de logos no tapa la foto en los cuatro viewports", async ({ page }, info) => {
+  await alEstudio(page);
+  const bandeja = page.locator(".estudio-prenda-grande > .logos-mini");
+  const foto = page.locator('.estudio-prenda-grande > [data-testid="prenda-activa"]');
+  for (const [width, height] of [
+    [1920, 1080],
+    [1920, 950],
+    [1600, 780],
+    [1536, 730],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(400);
+    await expect(bandeja).toBeVisible();
+    const b = (await bandeja.boundingBox())!;
+    const f = (await foto.boundingBox())!;
+    const seEnciman =
+      b.x < f.x + f.width && f.x < b.x + b.width && b.y < f.y + f.height && f.y < b.y + b.height;
+    expect(
+      seEnciman,
+      `${width}×${height}: bandeja ${JSON.stringify(b)} foto ${JSON.stringify(f)}`,
+    ).toBe(false);
+    /* La foto no se encoge a nada por reservar la bandeja. */
+    expect(f.height, `${width}×${height}`).toBeGreaterThan(200);
+    await page.screenshot({ path: info.outputPath(`bandeja-${width}x${height}.png`) });
+    if (process.env.CAPTURAS && width === 1536)
+      await page.screenshot({ path: `${process.env.CAPTURAS}/v65-bandeja-1536x730.png` });
+  }
+});
