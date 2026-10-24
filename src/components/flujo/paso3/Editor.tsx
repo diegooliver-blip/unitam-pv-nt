@@ -1541,6 +1541,28 @@ export function Editor({
       bancoAjeno.find((x) => x.huella === huella) ??
       null;
     setLogoSel(huella);
+    /* LA REGLA DEL ARRASTRE DESDE LA BANDEJA (Diego, 2026-10-23):
+     *  - a un punto LIBRE: AGREGA esa posición, aunque el mismo logotipo ya
+     *    esté en otro punto de la prenda (o de la misma fila, p. ej. espalda);
+     *  - a un punto OCUPADO: REEMPLAZA el logotipo del destino.
+     * (Mover uno ya puesto es `moverAlPunto`: muda o intercambia.) */
+    const q = puntoDeParte(parte);
+    const otra = q ? puestaEnParte(parte) : null;
+    if (g && otra) {
+      if (!g.posiciones.some((x) => x.clave === otra))
+        setEleccion(partida.id, renglon.sku, otra, { ...g.e, sinPosicion: undefined });
+      setAlTamano((m) => ({ ...m, [otra]: true }));
+      setEnfocada(otra);
+      setVistaAMano(null);
+      setAMano(null);
+      return;
+    }
+    const [nombre, exacta] = parte.split("#") as [string, string | undefined];
+    const p0 = exacta && q ? mapa.find((x) => x.nombre === nombre) : undefined;
+    if (p0 && exacta) {
+      const p1 = deLaFila(p0);
+      if (!bloqueoDeParte({ ...p1, clave: exacta })) return activar(p1, exacta, g);
+    }
     ponerEnParte(parte, g);
   };
   const agregarOtroLogotipo = () => {

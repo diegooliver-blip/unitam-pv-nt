@@ -366,6 +366,11 @@
   .estudio-editor[data-estudio="si"][data-subpaso] > .estudio-entrevista > [data-testid="paso-4"] {
     max-height: calc(var(--alto-estudio) - 58px);
     overflow-y: auto;
+    /* «NO LLEGA HASTA ARRIBA» (Diego, 2026-10-23): la hoja es un grid de
+     * `.tela-escena__paso`, que centra su contenido; con el menú más alto que
+     * la hoja, lo centrado rebasaba POR ARRIBA y la lista de posiciones quedaba
+     * fuera del alcance del scroll. Arranca arriba, siempre. */
+    align-content: start;
     overscroll-behavior: contain;
     scrollbar-width: thin;
   }
@@ -534,7 +539,7 @@
     grid-column: 1;
   }
   .estudio-editor[data-estudio="si"][data-subpaso] {
-    --alto-estudio: max(420px, calc(100dvh - 350px));
+    --alto-estudio: max(320px, calc(100dvh - 350px)); /* 1536×730 (Windows al 125 %): el piso de 420 metía el menú detrás de «Generar» (Diego, 2026-10-23). */
   }
 }
 

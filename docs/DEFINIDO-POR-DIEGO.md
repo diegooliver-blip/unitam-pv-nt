@@ -1633,3 +1633,9 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   `data-espalda-pendiente`); arrastre con imán: soltar a ≤ 60 px del punto cae en él, el punto se ilumina al
   entrar a su radio, soltar lejos regresa con animación, sin arrastre nativo de <img> ni selección de texto;
   «Tamaño y ajustes» se recorre completo de arriba a abajo.
+- **2026-10-23 · Regla del arrastre:** desde la bandeja, a un punto libre AGREGA esa posición aunque el mismo
+  logotipo ya esté en otro punto (también de la misma fila); a un punto ocupado REEMPLAZA el logotipo del
+  destino. Arrastrar un logotipo ya puesto lo MUEVE; a un punto ocupado, los dos se intercambian.
+- **2026-10-23 · Ventana real de Diego ≈ 1536×730 (Windows al 125 %):** «Tamaño y ajustes» arranca arriba y se
+  recorre completo; foto, bandeja y menú caben sin quedar detrás de «Generar» (v65 a 1920×1080, 1920×950,
+  1600×780 y 1536×730).

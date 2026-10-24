@@ -63,13 +63,14 @@ test("nada encima de la foto y sin leyenda roja", async ({ page }, info) => {
   await page.waitForTimeout(400);
   expect(await letrerosSobreLaFoto(page)).toEqual([]);
   await page.screenshot({ path: info.outputPath("despues-espalda.png") });
+  await page.locator('[data-testid="vistas-de-la-prenda"] button[title="Frente"]').click();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: info.outputPath("frente-limpio-1920x1080.png") });
 });
 
-/* FALLA CONOCIDA (2026-10-23): el 4.º arrastre —un segundo punto de espalda con
- * la espalda ya ocupada por el mismo logotipo— ilumina el punto correcto pero
- * `soltarLogotipoEn` no cambia el pedido. Pendiente de decidir con Diego si debe
- * mudarse o sumarse; mientras, la prueba queda marcada. */
-test.fixme("10 arrastres seguidos con imán, frente y espalda, sin una falla", async ({ page }, info) => {
+/* Desde la bandeja, un punto libre AGREGA la posición aunque el mismo logotipo
+ * ya esté en otra de la misma fila (regla del 2026-10-23). */
+test("10 arrastres seguidos con imán, frente y espalda, sin una falla", async ({ page }, info) => {
   await alEstudio(page);
   const logo = page.getByTestId("logotipo-para-asignar").first();
   const vistas = ["Frente", "Espalda"];
@@ -123,25 +124,51 @@ test.fixme("10 arrastres seguidos con imán, frente y espalda, sin una falla", a
   expect(await claves(page)).toEqual(antes);
 });
 
-test("«Tamaño y ajustes» se recorre completo de arriba a abajo", async ({ page }, info) => {
-  await alEstudio(page);
-  await page.getByRole("tab", { name: /Tamaño y ajustes/ }).click();
-  await page.waitForTimeout(600);
-  await page.screenshot({ path: info.outputPath("despues-tamano-arriba.png") });
-  const panel = page.getByTestId("paso-4");
-  const m = await panel.evaluate((el) => {
-    const r = el.getBoundingClientRect();
-    return { top: r.top, bottom: r.bottom, scrollTop: el.scrollTop };
+/* La ventana útil real de Diego: laptop de 24" a 1920×1080 con Windows al
+ * 125 % y la barra del navegador ≈ 1536×730 px CSS. */
+for (const [w, h] of [
+  [1920, 1080],
+  [1920, 950],
+  [1600, 780],
+  [1536, 730],
+] as const) {
+  test(`«Tamaño y ajustes» se recorre completo a ${w}×${h}`, async ({ page }, info) => {
+    await alEstudio(page);
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: info.outputPath(`posicion-${w}x${h}.png`) });
+    /* La foto y la bandeja caben sin desplazar la página. */
+    for (const id of ["prenda-activa", "logotipos-para-asignar"]) {
+      const r = (await page.getByTestId(id).first().boundingBox())!;
+      expect(r.y, id).toBeGreaterThanOrEqual(0);
+      expect(r.y + r.height, id).toBeLessThanOrEqual(h);
+      const barra = await page.getByRole("button", { name: /Generar mi bordado/i }).boundingBox();
+      if (barra) expect(r.y + r.height, `${id} detrás de «Generar»`).toBeLessThanOrEqual(barra.y + 2);
+    }
+    await page.getByRole("tab", { name: /Tamaño y ajustes/ }).click();
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: info.outputPath(`tamano-${w}x${h}.png`) });
+    const panel = page.getByTestId("paso-4");
+    const m = await panel.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const gen = document
+        .querySelector<HTMLElement>("button:is([data-testid='generar-bordado'])")
+        ?.getBoundingClientRect();
+      return { top: r.top, bottom: r.bottom, scrollTop: el.scrollTop, gen: gen?.top ?? null };
+    });
+    expect(m.top).toBeGreaterThanOrEqual(0);
+    expect(m.bottom).toBeLessThanOrEqual(h);
+    const generar = await page.getByRole("button", { name: /Generar mi bordado/i }).boundingBox();
+    if (generar) expect(m.bottom).toBeLessThanOrEqual(generar.y);
+    expect(m.scrollTop).toBe(0);
+    const controles = panel.locator("button:visible, input:visible, select:visible");
+    const primero = controles.first();
+    await primero.scrollIntoViewIfNeeded();
+    await expect(primero).toBeInViewport({ ratio: 1 });
+    const ultimo = controles.last();
+    await ultimo.scrollIntoViewIfNeeded();
+    await expect(ultimo).toBeInViewport({ ratio: 1 });
+    if (generar) expect((await ultimo.boundingBox())!.y + 1).toBeLessThanOrEqual(generar.y);
+    await page.screenshot({ path: info.outputPath(`tamano-abajo-${w}x${h}.png`) });
   });
-  expect(m.top).toBeGreaterThanOrEqual(0);
-  expect(m.bottom).toBeLessThanOrEqual(1080);
-  expect(m.scrollTop).toBe(0);
-  const controles = panel.locator("button:visible, input:visible, select:visible");
-  const primero = controles.first();
-  await primero.scrollIntoViewIfNeeded();
-  await expect(primero).toBeInViewport();
-  const ultimo = controles.last();
-  await ultimo.scrollIntoViewIfNeeded();
-  await expect(ultimo).toBeInViewport();
-  await page.screenshot({ path: info.outputPath("despues-tamano-abajo.png") });
-});
+}
