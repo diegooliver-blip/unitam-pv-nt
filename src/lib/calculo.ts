@@ -271,6 +271,11 @@ export type Partida = {
   /** 2026-10-23 · Lo que «aplicar a todas» no puso en esta prenda y por qué
    *  (`bordado-para-todas.ts`). Sólo aviso de pantalla: no cambia ningún monto. */
   noAplicado?: { posicion: string; motivo: string }[];
+  /** 2026-10-23 · Si el bordado lo puso «aplicar» (a todas, o la
+   *  PERSONALIZACIÓN que se prendió en la hoja): de qué prenda vino y la huella
+   *  de lo que se le puso (`bordado-para-todas.ts`). Si la huella ya no
+   *  coincide, la editaron a mano. No cambia ningún monto. */
+  aplicada?: { origenId: string; huella: string; deHuella?: string };
 };
 
 export type Opciones = {

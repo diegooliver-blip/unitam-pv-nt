@@ -1647,3 +1647,13 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
 - **2026-10-23 · Ventana real de Diego ≈ 1536×730 (Windows al 125 %):** «Tamaño y ajustes» arranca arriba y se
   recorre completo; foto, bandeja y menú caben sin quedar detrás de «Generar» (v65 a 1920×1080, 1920×950,
   1600×780 y 1536×730).
+- **2026-10-23 · Personalización 1, 2… en la hoja final.** Cada prenda personalizada a mano con un
+  juego distinto (logos + posiciones + tamaño + medida + hilos) es una PERSONALIZACIÓN, numerada por
+  aparición en el pedido; dos prendas con el mismo juego son la misma. Las prendas sin personalización
+  propia muestran interruptores excluyentes «Aplicar personalización N» con la miniatura de sus logos:
+  prender aplica ese juego con las reglas de familia (reparto, manga corta sin puño, gorra excluida,
+  ajuste a la medida), cambiar lo sustituye, apagar lo quita. Las personalizadas a mano sólo dicen
+  «Personalización N» y no se tocan. «Aplicar logotipo a todas las familias» aplica la Personalización 1
+  sólo a las que no tienen propia. Se recalculan cargos y JSON, se tira la firma, leyendas rojas a la
+  campana. `personalizaciones-del-pedido.ts`, `PersonalizacionesDeLaPrenda.tsx`, e2e
+  `v63-hoja-personalizacion-1-y-2.spec.ts`.

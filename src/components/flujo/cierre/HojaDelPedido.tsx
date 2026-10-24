@@ -26,6 +26,8 @@ import { BotonPersonalizarPartida } from "@/components/SeleccionBordado";
 import { CortarManga, QuitarPrenda } from "./DesglosePartidas";
 import { LogotiposPorPrenda } from "./LogotiposPorPrenda";
 import { HilosDeLaPrenda } from "./HilosDeLaPrenda";
+import { PersonalizacionesDeLaPrenda } from "./PersonalizacionesDeLaPrenda";
+import { personalizacionesDelPedido } from "@/lib/personalizaciones-del-pedido";
 import { arteConHilos, useArtesConHilos } from "@/lib/arte-con-hilos";
 import "./hoja-del-pedido.css";
 
@@ -80,6 +82,8 @@ export function HojaDelPedido() {
     [partidas, opciones, totales],
   );
   const { productos, resumen } = useMemo(() => hojaDelPedido(partidas, nota), [partidas, nota]);
+  /* Las PERSONALIZACIONES del pedido (Diego, 2026-10-23). */
+  const personalizaciones = useMemo(() => personalizacionesDelPedido(partidas), [partidas]);
   const [vistasDe, setVistasDe] = useState<string | null>(null);
   /* La prenda abierta en la ventana del estudio (Diego, 2026-10-23). */
   const [estudioDe, setEstudioDe] = useState<string | null>(null);
@@ -305,6 +309,13 @@ export function HojaDelPedido() {
                         </tfoot>
                       </table>
                     )}
+
+                    {/* 2026-10-23 · «Personalización N» o sus interruptores. */}
+                    <PersonalizacionesDeLaPrenda
+                      partida={v.partida}
+                      lista={personalizaciones}
+                      editable={editable}
+                    />
 
                     {/* 2026-10-23 · Lo que «aplicar a todas» no puso aquí y
                      * por qué (`bordado-para-todas.ts`). Si todo se aplicó,

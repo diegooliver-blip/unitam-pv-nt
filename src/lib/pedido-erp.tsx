@@ -32,6 +32,7 @@ import {
   restriccionesPorPrenda,
   type RepartoPorFamilia,
 } from "@/lib/bordado-para-todas";
+import { aplicarPersonalizacionEn } from "@/lib/personalizaciones-del-pedido";
 import { conOrigenDeLaClave, tecnicaDeDigitalizacion } from "@/lib/digitalizacion";
 import { conRecodificacionPorCambio } from "@/lib/erp/recodificacion-por-cambio";
 import { guardarBorrador, leerBorrador, olvidarBorrador, type Borrador } from "@/lib/borrador";
@@ -197,8 +198,12 @@ type Ctx = {
    *  Ver `bordado-para-todas.ts`. */
   aplicarBordadoATodas: (
     origenId: string,
-    opciones?: { todasLasPrendas?: boolean; soloVacias?: boolean },
+    opciones?: { todasLasPrendas?: boolean; soloVacias?: boolean; respetarPropias?: boolean },
   ) => RepartoPorFamilia[];
+  /** 2026-10-23 · Prender (`origenId` de la PERSONALIZACIÓN) o apagar (null)
+   *  una personalización en UNA prenda de la hoja final. Tira la firma; las
+   *  leyendas de esa prenda van a la campana. `personalizaciones-del-pedido.ts`. */
+  aplicarPersonalizacion: (partidaId: string, origenId: string | null) => void;
   marcarGenerado: () => void;
   /** Guarda el estado antes de una escritura, para poder deshacerla. */
   respaldar: (que: string) => void;
@@ -577,7 +582,10 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     partidasRef.current = partidas;
   }, [partidas]);
   const aplicarBordadoATodas = useCallback(
-    (origenId: string, opciones?: { todasLasPrendas?: boolean; soloVacias?: boolean }) => {
+    (
+      origenId: string,
+      opciones?: { todasLasPrendas?: boolean; soloVacias?: boolean; respetarPropias?: boolean },
+    ) => {
       /* «A todas las familias»: primero se marcan TODAS las prendas del pedido,
        * y luego el reparto por familia pone el mismo logotipo en las mismas
        * posiciones. Todas heredan el «generado» si el origen ya se generó. La firma se tira SIEMPRE: se
@@ -588,6 +596,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
         : partidasRef.current;
       const { partidas: nuevas, reparto } = replicarBordado(base, origenId, {
         soloVacias: opciones?.soloVacias ?? false,
+        respetarPropias: opciones?.respetarPropias ?? false,
       });
       if (reparto.length > 0) {
         setPartidas(nuevas);
@@ -617,6 +626,20 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     },
     [],
   );
+
+  const aplicarPersonalizacion = useCallback((partidaId: string, origenId: string | null) => {
+    const nuevas = aplicarPersonalizacionEn(partidasRef.current, partidaId, origenId);
+    partidasRef.current = nuevas;
+    setPartidas(nuevas);
+    /* Cambia el bordado de la prenda: lo firmado ya no es lo que se va a bordar. */
+    setFirma(null);
+    for (const r of restriccionesPorPrenda(nuevas.filter((p) => p.id === partidaId)))
+      for (const l of r.leyendas)
+        notificar({
+          tipo: "restriccion",
+          texto: `${r.descripcion}: ${l.replace(/^En esta prenda /, "")}`,
+        });
+  }, []);
 
   /** «Generar mi bordado»: produce la vista previa que el cliente ve ANTES de
    * firmar. Es un paso propio y no se fusiona con confirmar. */
@@ -1013,6 +1036,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     copiarBordadosA,
     marcarBordado,
     aplicarBordadoATodas,
+    aplicarPersonalizacion,
     marcarGenerado,
     cambiarListaGlobal,
     reiniciar,
