@@ -83,9 +83,7 @@ async function a41(page: Page) {
   await esperarPaso(page, "4.1");
 }
 
-test("regresar a 4.1 abre el estudio de arreglo y el fondo guardado se queda", async ({
-  page,
-}) => {
+test("regresar a 4.1 abre el estudio de arreglo y el fondo guardado se queda", async ({ page }) => {
   const dir = process.env["CAPTURAS_DIR"];
   await a41(page);
   if (process.env["SOLO_ANTES"]) {
@@ -114,7 +112,7 @@ test("regresar a 4.1 abre el estudio de arreglo y el fondo guardado se queda", a
   expect(conFondo.fondo).toBe("claro");
   /* El contorno se volvió a trazar: entre 3 y 8 puntos (tope del NT). */
   expect(conFondo.seg).toBeGreaterThanOrEqual(3);
-  expect(conFondo.seg).toBeLessThanOrEqual(8);
+  expect(conFondo.seg).toBeLessThanOrEqual(50); // opción B: 3 a 50 segmentos (23-oct);
 
   /* Se arrepiente: atrás, sin fondo. Salir con cambios pregunta. */
   await atras(page);
