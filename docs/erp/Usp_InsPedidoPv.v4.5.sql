@@ -333,7 +333,7 @@ BEGIN
             WHERE JSON_VALUE(pl.value, '$.logo') = @rLogo
               AND (SELECT COUNT(*) FROM OPENJSON(pl.value, '$.contorno')) >= 3;
             IF @rCont IS NULL
-                SET @rCont = (SELECT TOP 64 c.LinIniX AS '@LinIniX', c.LinIniY AS '@LinIniY', c.LinFinX AS '@LinFinX',
+                SET @rCont = (SELECT c.LinIniX AS '@LinIniX', c.LinIniY AS '@LinIniY', c.LinFinX AS '@LinFinX',
                                      c.LinFinY AS '@LinFinY', c.Aro AS '@Aro', @Qgenera AS '@Usuario'
                               FROM dbo.pvuPuntContornoImgLogo c WHERE c.cve_logo = @rLogo
                               FOR XML PATH('Partida'), ROOT('Partidas'), TYPE);

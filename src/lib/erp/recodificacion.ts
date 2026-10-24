@@ -79,6 +79,10 @@ export type Recodificar = {
    *  al que se le cambió tamaño o hilos. Nace en esta sucursal
    *  (`recodificacion-por-cambio.ts`). Ausente = de otra sucursal. */
   porCambio?: { escala: boolean; hilos: boolean };
+  /** OPCIÓN B (2026-10-23): contorno re-recortado del original cuando el suyo es
+   *  malo (`contornoQueViaja`); viaja en `pedidoLogos[].contorno` y el SP v4.5
+   *  lo escribe en la clave recodificada. Ausente = el SP copia el del original. */
+  contorno?: { LinIniX: number; LinIniY: number; LinFinX: number; LinFinY: number; Aro: number }[];
 };
 
 export type LogoParaRecodificar = {

@@ -135,7 +135,7 @@ const SECCIONES: Record<string, Seccion> = {
       tieneImagen:
         "1 = el JPG del logotipo viaja con el envío y el SP marca su FechaImagen. 0 = no viaja imagen.",
       contorno:
-        "El recorte del logotipo → pvuPuntContornoImgLogo (spu_pvuPuntContornoImgLogo_Ins): máximo 8 segmentos cerrados {LinIniX, LinIniY, LinFinX, LinFinY, Aro} en píxeles del lienzo de 500 del NT (centro 250,250; px/cm según el aro). Son los mismos puntos que el cliente vio en pantalla. Con menos de 3 el SP no lo guarda y el NT lo pide a mano.",
+        "El recorte del logotipo → pvuPuntContornoImgLogo (spu_pvuPuntContornoImgLogo_Ins): de 3 a 50 segmentos cerrados (recorte automático preciso, opción B) {LinIniX, LinIniY, LinFinX, LinFinY, Aro} en píxeles del lienzo de 500 del NT (centro 250,250; px/cm según el aro). Son los mismos puntos que el cliente vio en pantalla. Con menos de 3 el SP no lo guarda y el NT lo pide a mano.",
     },
   },
   pedidoEnc: {
@@ -208,6 +208,8 @@ const SECCIONES: Record<string, Seccion> = {
       sucursalLogo:
         "Sucursal dueña del «logo» que se recodifica (p. ej. REYNOSA). Vacío si no se recodifica.",
       ruta: "Sólo en texto bordado: qué renglones de «pedidoNombres» cobra («1», «12», «23»…). Vacío en un logotipo.",
+      contorno:
+        "Sólo en una recodificación cuyo contorno original era malo (sin puntos, menos de 4 segmentos o su caja a más de 0.5 cm del catálogo): el recorte automático preciso del original, hasta 50 segmentos {LinIniX, LinIniY, LinFinX, LinFinY, Aro} en el lienzo de 500 del NT. El SP v4.5 lo escribe en la clave recodificada (spu_pvuPuntContornoImgLogo_Ins); si no viene, copia los puntos del original.",
     },
   },
   pedidoObserv: {
@@ -377,7 +379,7 @@ const FORMATO_DEL_SP: Record<string, Record<string, string>> = {
     tipoLogo: `${OB} · VARCHAR(50)`,
     itemNmbr: `${OP} · VARCHAR(17)`,
     tieneImagen: `${OP} · INT (0/1)`,
-    contorno: `${OP} · [≤ 8 × { LinIniX, LinIniY, LinFinX, LinFinY SMALLINT, Aro NUMERIC(8,2) }] → pvuPuntContornoImgLogo`,
+    contorno: `${OP} · [≤ 50 × { LinIniX, LinIniY, LinFinX, LinFinY SMALLINT, Aro NUMERIC(8,2) }] → pvuPuntContornoImgLogo`,
     observacion: `${OP} · NVARCHAR(MAX) → pvlogoobserv`,
     autorizacion: `${OB} · { celular NUMERIC, correo VARCHAR(100) }: sin ella no hay pvlogoautorizacion`,
     hilos: `${OB} · [{ cveColor VARCHAR(2), num VARCHAR(2) }] → pvcatlogohil`,
@@ -426,6 +428,7 @@ const FORMATO_DEL_SP: Record<string, Record<string, string>> = {
     recodificar: `${OP} · INT (0/1)`,
     sucursalLogo: `${OP} · VARCHAR(15)`,
     ruta: `${OP} · VARCHAR(5), sólo texto bordado`,
+    contorno: `${OP} · [≤ 50 × { LinIniX, LinIniY, LinFinX, LinFinY SMALLINT, Aro NUMERIC(8,2) }], sólo recodificación → pvuPuntContornoImgLogo (SP v4.5)`,
   },
   pedidoObserv: {
     observaciones: `${OP} · NVARCHAR(MAX) → pvpedobserv.observaciones`,

@@ -98,6 +98,8 @@ export function AvisoDeRecodificacion({
   } = useEvaluacionDeRecodificacion(clave, sucursalQuePide, lista);
   const dueña = e?.deSucursal || SUCURSAL_DEL_INDICE;
   const [obs, setObs] = useState(() => observacionDeRecodificacion(clave, dueña));
+  /* Opción B: el contorno re-recortado del original, si el suyo es malo. */
+  const [contornoNuevo, setContornoNuevo] = useState<Recodificar["contorno"]>(undefined);
   useEffect(() => setObs(observacionDeRecodificacion(clave, dueña)), [clave, dueña]);
 
   const misma = !cargando && e?.tipo === "misma-sucursal";
@@ -156,7 +158,11 @@ export function AvisoDeRecodificacion({
               </span>
               <span className="block font-semibold">{autoriza}</span>
               {/* Los puntos que el SP v4.4 le copia al recodificado. */}
-              <ContornoDelOriginalNt clave={clave} sucursal={dueña} />
+              <ContornoDelOriginalNt
+                clave={clave}
+                sucursal={dueña}
+                onContorno={(n) => setContornoNuevo(n ? n.segmentos : undefined)}
+              />
               <span className="block text-xs" data-testid="recod-solo-color">
                 Sólo se le podrá cambiar el color, no las medidas: «{SOLO_COLOR_NO_MEDIDAS}» (ERP).
               </span>
@@ -178,7 +184,8 @@ export function AvisoDeRecodificacion({
       onCancelar={onCancelar}
       onConfirmar={() => {
         if (e.tipo !== "ya-recodificado-aqui" && !obs.trim()) return;
-        onUsar(recodificarDe(e, clave, dueña, obs.trim()));
+        const r = recodificarDe(e, clave, dueña, obs.trim());
+        onUsar(r && contornoNuevo ? { ...r, contorno: contornoNuevo } : r);
       }}
       testId="aviso-recodificacion"
       destruirTestId="recod-usar"

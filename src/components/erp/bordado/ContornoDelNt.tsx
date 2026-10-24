@@ -9,7 +9,12 @@
 
 import { useEffect, useState } from "react";
 import { aSegmentosNt, poligonoDeSegmentos, type SegmentoNt } from "@/lib/erp/contorno-nt";
-import { leerContornoDelOriginal, type ContornoDelOriginal } from "@/lib/erp/contorno-del-original";
+import {
+  contornoQueViaja,
+  leerContornoDelOriginal,
+  type ContornoDelOriginal,
+  type ContornoQueViaja,
+} from "@/lib/erp/contorno-del-original";
 import { urlImagenDelNt } from "@/lib/erp/imagen-del-nt";
 import type { Segmento } from "@/lib/logo-compilador";
 
@@ -61,19 +66,33 @@ export function TablaDelContornoNt({
 export function ContornoDelOriginalNt({
   clave,
   sucursal,
+  onContorno,
 }: {
   clave: string;
   sucursal?: string | null;
+  /** El contorno re-recortado que viaja (opción B), o null si viaja el del original. */
+  onContorno?: (nuevo: ContornoQueViaja | null) => void;
 }) {
   const [c, setC] = useState<{ de: string; v: ContornoDelOriginal } | null>(null);
+  const [viaja, setViaja] = useState<{ de: string; v: ContornoQueViaja } | null>(null);
   useEffect(() => {
     let vivo = true;
-    void leerContornoDelOriginal(clave).then((v) => vivo && setC({ de: clave, v }));
+    void leerContornoDelOriginal(clave).then(async (v) => {
+      if (!vivo) return;
+      setC({ de: clave, v });
+      if (!v.disponible) return onContorno?.(null);
+      const q = await contornoQueViaja(v, urlImagenDelNt(clave, sucursal));
+      if (!vivo) return;
+      setViaja({ de: clave, v: q });
+      onContorno?.(q.origen === "nuevo" ? q : null);
+    });
     return () => {
       vivo = false;
     };
-  }, [clave]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clave, sucursal]);
   const v = c && c.de === clave ? c.v : null;
+  const q = viaja && viaja.de === clave ? viaja.v : null;
   if (!v)
     return <span className="block text-xs text-muted-foreground">Leyendo el contorno del NT…</span>;
   if (!v.disponible)
@@ -82,8 +101,10 @@ export function ContornoDelOriginalNt({
         No se pudo leer el contorno de {clave} en el NT: {v.motivo}
       </span>
     );
-  const poli = poligonoDeSegmentos(v.segmentos);
-  if (v.sinContorno || poli.length < 3)
+  /* Se dibuja EL QUE VA A VIAJAR: el re-recortado si el del original es malo. */
+  const segmentos = q ? q.segmentos : v.segmentos.map((s) => ({ ...s, Aro: v.aro ?? 0 }));
+  const poli = poligonoDeSegmentos(segmentos);
+  if ((v.sinContorno && q?.origen !== "nuevo") || poli.length < 3)
     return (
       <span className="block text-xs font-semibold" data-testid="recod-contorno-aviso">
         {clave} no tiene contorno en el NT: el recodificado nacerá sin puntos y el NT pedirá
@@ -99,7 +120,7 @@ export function ContornoDelOriginalNt({
   const img = urlImagenDelNt(clave, sucursal);
   const m = Math.max(w, h) * 0.06;
   return (
-    <span className="block" data-testid="recod-contorno">
+    <span className="block" data-testid="recod-contorno" data-origen={q?.origen ?? "original"}>
       <svg
         viewBox={`${x0 - m} ${y0 - m} ${w + 2 * m} ${h + 2 * m}`}
         className="block h-40 w-full rounded-lg border border-border bg-card"
@@ -115,10 +136,12 @@ export function ContornoDelOriginalNt({
           strokeWidth={Math.max(w, h) * 0.012}
         />
       </svg>
-      <TablaDelContornoNt
-        segmentos={v.segmentos.map((s) => ({ ...s, Aro: v.aro ?? 0 }))}
-        aro={v.aro}
-      />
+      {q?.origen === "nuevo" && (
+        <span className="mt-1 block text-xs" data-testid="recod-contorno-nuevo">
+          Recorte automático ({poli.length} puntos): {q.motivo}.
+        </span>
+      )}
+      <TablaDelContornoNt segmentos={segmentos} aro={segmentos[0]?.Aro ?? v.aro} />
     </span>
   );
 }

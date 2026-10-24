@@ -1669,3 +1669,15 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   salió la copia que vivía sólo en el cierre (`hoja-del-pedido.css`). Mismos datos y botones.
 - En la bienvenida, sin pedido, «Aquí se irá cosiendo el pedido» va en el mismo marco (línea
   punteada) con el rótulo en versalitas tenues.
+
+## 2026-10-23 (noche) · Recorte automático preciso al NT (opción B)
+
+- **2026-10-23 · Opción B del recorte, sin esperar a Sistemas.** La plataforma manda el recorte
+  preciso del logotipo de 3 a 50 segmentos (antes, 8 envolventes) por `spu_pvuPuntContornoImgLogo_Ins`
+  vía `Usp_InsPedidoPv` v4.5. Ancho y alto salen de ese recorte con la regla del NT; AnchoX/AltoY
+  (Diseño) no se tocan. El aro sigue la regla del 2026-10-02. Respuestas de Diego: el límite de 8
+  fue por las colaboradoras (no técnico); los puntos no llegan a Wilcom; se permite reescribir el
+  contorno del original al recodificar. Recodificados: se re-recortan desde la imagen del original
+  sólo si su recorte es malo (sin puntos, < 4 segmentos o caja > 0.5 cm fuera del catálogo).
+  Bandera `CONTORNO_PRECISO` (apagada = 8 envolventes). Probado: PB 10591 (PB445 20/20, PB446 5/5).
+  `conocimiento/logotipo/13-estrategia-recorte-automatico.md`.

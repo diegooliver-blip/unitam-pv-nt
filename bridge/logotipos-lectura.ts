@@ -112,13 +112,21 @@ export function claveDeRutaImagen(ruta: string): string | null {
  * Tabla `pvuPuntContornoImgLogo` (conocimiento/logotipo/12-contorno-del-nt.md §1):
  * un renglón por segmento, en el lienzo de 500 del NT, sin columna de orden y
  * sin sucursal. Equivale a `spu_pvuPuntContornoImgLogo_Sel` (que no trae `Aro`),
- * pero como SELECT TOP: el consultor sólo acepta lecturas acotadas. 64 sobra: el
- * NT topa en 8 (`spu_LimitePuntosManualMed_Sel`). El polígono se reconstruye
+ * pero como SELECT TOP: el consultor sólo acepta lecturas acotadas. 256 cubre los
+ * contornos viejos (hasta 203 segmentos; la captura topa en 8 desde 2024-04-22,
+ * `spu_LimitePuntosManualMed_Sel`). El polígono se reconstruye
  * encadenando LinFin → LinIni (§3); eso lo hace quien lo dibuja. */
-export const SQL_CONTORNO_DEL_LOGO = `SELECT TOP 64 LinIniX, LinIniY, LinFinX, LinFinY, Aro FROM dbo.pvuPuntContornoImgLogo WHERE cve_logo = @clave`;
+export const SQL_CONTORNO_DEL_LOGO = `SELECT TOP 256 LinIniX, LinIniY, LinFinX, LinFinY, Aro FROM dbo.pvuPuntContornoImgLogo WHERE cve_logo = @clave`;
 {
   const v = revisarSoloLectura(SQL_CONTORNO_DEL_LOGO);
   if (!v.ok) throw new Error(`SQL_CONTORNO_DEL_LOGO no pasa la guarda: ${v.motivo}`);
+}
+/* Opción B (2026-10-23): la medida del catálogo, para decidir si el contorno del
+ * original es malo (caja > 0.5 cm fuera, `contornoDelOriginalEsMalo`). */
+export const SQL_MEDIDA_DEL_LOGO = `SELECT TOP 1 ancho, alto FROM dbo.pvcatlogotipos WHERE cve_logo = @clave`;
+{
+  const v = revisarSoloLectura(SQL_MEDIDA_DEL_LOGO);
+  if (!v.ok) throw new Error(`SQL_MEDIDA_DEL_LOGO no pasa la guarda: ${v.motivo}`);
 }
 
 export type SegmentoDelNt = { LinIniX: number; LinIniY: number; LinFinX: number; LinFinY: number };
@@ -130,6 +138,9 @@ export type ContornoDelNt = {
   /** true si el original no tiene puntos (< 3 segmentos): el recodificado nacerá
    *  sin ellos y el NT los pedirá a mano. Se avisa en pantalla, no se inventa. */
   sinContorno: boolean;
+  /** Ancho y alto del catálogo (pvcatlogotipos), en cm; null si no hay dato. */
+  anchoCm: number | null;
+  altoCm: number | null;
 };
 
 /** El contorno del NT de una clave; null si la clave no es válida. */
@@ -153,11 +164,23 @@ export async function contornoDelLogotipo(claveCruda: string): Promise<ContornoD
     }))
     .filter((s) => [s.LinIniX, s.LinIniY, s.LinFinX, s.LinFinY].every(Number.isFinite));
   const aroCrudo = Number(filas[0]?.["Aro"]);
+  const medida = await q({
+    nombre: "logotipo_medida",
+    texto: SQL_MEDIDA_DEL_LOGO,
+    parametros: [{ nombre: "clave", tipo: "varchar", largo: 15, valor: clave }],
+    timeoutMs: 8_000,
+  }).catch(() => []);
+  const cm = (v: unknown) => {
+    const x = Number(String(v ?? "").trim());
+    return Number.isFinite(x) && x > 0 ? x : null;
+  };
   return {
     clave,
     segmentos,
     aro: segmentos.length && Number.isFinite(aroCrudo) && aroCrudo > 0 ? aroCrudo : null,
     sinContorno: segmentos.length < 3,
+    anchoCm: cm(medida[0]?.["ancho"]),
+    altoCm: cm(medida[0]?.["alto"]),
   };
 }
 

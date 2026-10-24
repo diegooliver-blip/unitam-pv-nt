@@ -90,9 +90,11 @@ function eleccionDe(b: BordadoSolicitado): Eleccion {
      * calculaba menos y rechazaba lo firmado (MONTO_DISTINTO_AL_FIRMADO). */
     ...(b.recodificar
       ? {
+          /* El contrato del servidor no trae `contorno` (opción B): no cuenta
+           * para los montos, así que el objeto filtrado se toma como el tipo. */
           recodificar: Object.fromEntries(
             Object.entries(b.recodificar).filter(([, v]) => v !== undefined),
-          ) as NonNullable<Eleccion["recodificar"]>,
+          ) as unknown as NonNullable<Eleccion["recodificar"]>,
         }
       : {}),
   };

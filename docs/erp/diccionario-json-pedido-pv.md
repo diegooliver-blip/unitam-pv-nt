@@ -101,6 +101,7 @@ Hay un renglón por partida y bordado. Un texto bordado también es un renglón:
 | `cveGpoGp` | La clase de la prenda (PT_CAMISA…). | opc. | VARCHAR(15) | pvpedkitlog.cve_gpo_gp varchar(15) | 15 |
 | `ruta` | Los renglones de texto que cubre: «1», «12»… En un logotipo va `""`. | opc. (queda `''`) | VARCHAR(5) | pvpedkitlog.ruta varchar(250) | 5 |
 | `recodificar` | Vale `1` si `logo` es de otra sucursal y hay que recodificarlo. | opc. (si falta, no se recodifica) | INT | no tiene columna: dispara `Spu_SolLogGeneraRecodificacion` | |
+| `contorno[]` | Sólo en una recodificación con contorno original malo (sin puntos, menos de 4 segmentos o caja a más de 0.5 cm del catálogo): el recorte automático del original, de 3 a 50 segmentos `{LinIniX, LinIniY, LinFinX, LinFinY, Aro}` en el lienzo de 500. Desde v4.5. | opc. (sin él se copian los del original) | ≤50 × SMALLINT×4 + NUMERIC(8,2) | pvuPuntContornoImgLogo de la clave recodificada (spu_pvuPuntContornoImgLogo_Ins) | |
 | `sucursalLogo` | La sucursal dueña de `logo`. | **SÍ** si `recodificar` = 1 (sin ella hay RAISERROR y se revierte todo) | VARCHAR(15) | no tiene columna (es parámetro de la recodificación) | 15 |
 
 ## `logotipos` (arreglo) · el alta de cada logo nuevo, que va a `pvcatlogotipos`
@@ -121,7 +122,7 @@ Cada logo recibe la clave `serie L + consecutivo`, en el orden del arreglo.
 | `tipoLogo` | La técnica (bordado, impreso…). | **SÍ** | VARCHAR(50) | pvcatlogotipos.tipo_Logo varchar(50) | 50 |
 | `itemNmbr` | El artículo de la solicitud. | opc. | VARCHAR(17) | pvcatlogotipos.ITEMNMBR varchar(17) | 17 |
 | `tieneImagen` | Vale `1` si se sube la imagen, y entonces pone FechaImagen. | opc. | INT | pvcatlogotipos.FechaImagen datetime | |
-| `contorno[]` | El recorte del logotipo: hasta 8 segmentos cerrados `{LinIniX, LinIniY, LinFinX, LinFinY, Aro}` en píxeles del lienzo de 500 del NT (centro 250,250; px/cm según el aro). Son los puntos que el cliente vio en pantalla. Con menos de 3 el SP no lo guarda. Desde v4.4. | opc. | ≤8 × SMALLINT×4 + NUMERIC(8,2) | pvuPuntContornoImgLogo (spu_pvuPuntContornoImgLogo_Ins) | |
+| `contorno[]` | El recorte del logotipo: de 3 a 50 segmentos cerrados (opción B, recorte automático preciso) `{LinIniX, LinIniY, LinFinX, LinFinY, Aro}` en píxeles del lienzo de 500 del NT (centro 250,250; px/cm según el aro). Son los puntos que el cliente vio en pantalla. Con menos de 3 el SP no lo guarda. Desde v4.4. | opc. | ≤50 × SMALLINT×4 + NUMERIC(8,2) | pvuPuntContornoImgLogo (spu_pvuPuntContornoImgLogo_Ins) | |
 | `observacion` | Las observaciones del estudio de bordado, más las notas para el taller. | opc. | NVARCHAR(MAX) | pvlogoobserv.observaciones text, guardada como `--#-- … CAPTURADO: PVIA` | sin límite |
 | `autorizacion` | Arreglo con `{celular, correo}` del cliente que autoriza. | opc. (si falta, no hay renglón de autorización) | | pvlogoautorizacion | |
 | · `celular` | El celular, en número. | opc. | NUMERIC | pvlogoautorizacion.Celular numeric(18,0) | 18 dígitos |

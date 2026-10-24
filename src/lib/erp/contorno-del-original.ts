@@ -1,4 +1,8 @@
 import { modoDeConexion } from "@/lib/erp/modo-de-conexion";
+import { contornoDelOriginalEsMalo, recortarDeNuevo, type SegmentoNt } from "@/lib/erp/contorno-nt";
+import { mascaraDe, type Mascara } from "@/lib/logo-trazo";
+import { separarDelFondo } from "@/lib/mascara";
+import { AROS_CONOCIDOS } from "@/lib/medidas-aro";
 
 /* EL CONTORNO DEL ORIGINAL DE UNA RECODIFICACIÓN, LEÍDO DEL NT (Diego, 2026-10-23).
  *
@@ -22,6 +26,9 @@ export type ContornoDelOriginal =
       segmentos: SegmentoDelNt[];
       aro: number | null;
       sinContorno: boolean;
+      /** Medida del catálogo del original (cm); null si el bridge no la dio. */
+      anchoCm: number | null;
+      altoCm: number | null;
     };
 
 const ENV = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
@@ -54,6 +61,8 @@ export async function leerContornoDelOriginal(
       segmentos?: SegmentoDelNt[];
       aro?: number | null;
       sinContorno?: boolean;
+      anchoCm?: number | null;
+      altoCm?: number | null;
     };
     const segmentos = Array.isArray(j.segmentos) ? j.segmentos : [];
     return {
@@ -62,6 +71,8 @@ export async function leerContornoDelOriginal(
       segmentos,
       aro: typeof j.aro === "number" ? j.aro : null,
       sinContorno: j.sinContorno ?? segmentos.length < 3,
+      anchoCm: typeof j.anchoCm === "number" ? j.anchoCm : null,
+      altoCm: typeof j.altoCm === "number" ? j.altoCm : null,
     };
   } catch {
     return { disponible: false, motivo: "No se pudo leer el contorno del NT." };
@@ -70,3 +81,78 @@ export async function leerContornoDelOriginal(
 
 /** El encadenado LinFin → LinIni vive en un solo lugar: `contorno-nt.ts`. */
 export { poligonoDeSegmentos } from "@/lib/erp/contorno-nt";
+
+/* OPCIÓN B (Diego, 2026-10-23): EL CONTORNO QUE VIAJA CON LA RECODIFICACIÓN.
+ *
+ * Si el contorno que la sucursal le marcó al original es malo
+ * (`contornoDelOriginalEsMalo`: sin puntos, < 4 segmentos o caja > 0.5 cm fuera
+ * del catálogo), se re-recorta solo desde la imagen del NT (`recortarDeNuevo`,
+ * hasta 50 puntos sin cortar tinta) y ése viaja en `pedidoLogos[].contorno`; el
+ * SP v4.5 lo escribe en la clave recodificada. Si es bueno, viaja el del
+ * original (el SP lo copia). Sin imagen o sin medida no se inventa: se queda el
+ * del original y se dice por qué. */
+export type ContornoQueViaja = {
+  /** Los segmentos que llegarán al NT (lienzo de 500). */
+  segmentos: SegmentoNt[];
+  /** "nuevo" = re-recortado aquí y viaja en el JSON; "original" = el SP copia. */
+  origen: "nuevo" | "original";
+  motivo: string | null;
+};
+
+/** El aro más chico de la lista del NT en el que cabe la diagonal del logo. */
+const aroParaMedida = (anchoCm: number, altoCm: number): number | null =>
+  AROS_CONOCIDOS.filter((a) => a > 0)
+    .sort((a, b) => a - b)
+    .find((a) => Math.hypot(anchoCm, altoCm) <= a) ?? null;
+
+async function mascaraDeUrl(url: string): Promise<Mascara | null> {
+  if (typeof document === "undefined") return null;
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.src = url;
+  await img.decode();
+  const c = document.createElement("canvas");
+  c.width = img.naturalWidth;
+  c.height = img.naturalHeight;
+  const g = c.getContext("2d", { willReadFrequently: true });
+  if (!g) return null;
+  g.drawImage(img, 0, 0);
+  const datos = g.getImageData(0, 0, c.width, c.height);
+  const sep = separarDelFondo(datos);
+  return mascaraDe(c.width, c.height, sep.mascara);
+}
+
+export async function contornoQueViaja(
+  original: Extract<ContornoDelOriginal, { disponible: true }>,
+  urlImagen: string | null,
+  opciones: { mascaraDe?: (url: string) => Promise<Mascara | null> } = {},
+): Promise<ContornoQueViaja> {
+  const aroOriginal = original.aro ?? 0;
+  const delOriginal: SegmentoNt[] = original.segmentos.map((x) => ({ ...x, Aro: aroOriginal }));
+  const juicio = contornoDelOriginalEsMalo(delOriginal, {
+    anchoCm: original.anchoCm,
+    altoCm: original.altoCm,
+  });
+  if (!juicio.malo) return { segmentos: delOriginal, origen: "original", motivo: null };
+  const ancho = original.anchoCm;
+  const aro =
+    original.aro ?? (ancho && original.altoCm ? aroParaMedida(ancho, original.altoCm) : null);
+  if (!urlImagen || !ancho || !aro)
+    return {
+      segmentos: delOriginal,
+      origen: "original",
+      motivo: `${juicio.motivo}; no se pudo re-recortar (falta ${!urlImagen ? "la imagen" : !ancho ? "la medida del catálogo" : "el aro"})`,
+    };
+  try {
+    const m = await (opciones.mascaraDe ?? mascaraDeUrl)(urlImagen);
+    const nuevo = m ? recortarDeNuevo(m, aro, ancho) : [];
+    if (nuevo.length >= 3) return { segmentos: nuevo, origen: "nuevo", motivo: juicio.motivo };
+  } catch {
+    /* sin imagen legible: se queda el del original */
+  }
+  return {
+    segmentos: delOriginal,
+    origen: "original",
+    motivo: `${juicio.motivo}; no se pudo leer la imagen para re-recortar`,
+  };
+}
