@@ -1657,3 +1657,15 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   sólo a las que no tienen propia. Se recalculan cargos y JSON, se tira la firma, leyendas rojas a la
   campana. `personalizaciones-del-pedido.ts`, `PersonalizacionesDeLaPrenda.tsx`, e2e
   `v63-hoja-personalizacion-1-y-2.spec.ts`.
+
+## 2026-10-23 · El resumen de arriba, con el formato de la hoja en todo el proceso
+
+- «El estilo del encabezado con el resumen del pedido que se iba cosiendo, pero que sustituiste en la
+  hoja del resumen del pedido: así ponla SIEMPRE, a lo largo de todo el proceso, desde el inicio; que
+  sea igual que esa del final.» El hilo del encabezado (Cliente · Prendas · Bordado · Total) es, en
+  todas las pantallas (bienvenida, cliente, catálogo, carrito, estudio, cierre, comprobante), la tabla
+  con líneas del cierre: rótulos en versalitas tenues, cifra navy, Total en su celda navy y el paso en
+  curso con línea azure; sin cuerda, ojales ni balanceo. Una sola hoja de estilos (`styles-tela.css`);
+  salió la copia que vivía sólo en el cierre (`hoja-del-pedido.css`). Mismos datos y botones.
+- En la bienvenida, sin pedido, «Aquí se irá cosiendo el pedido» va en el mismo marco (línea
+  punteada) con el rótulo en versalitas tenues.

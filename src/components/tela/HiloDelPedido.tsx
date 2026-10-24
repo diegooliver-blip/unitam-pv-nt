@@ -1,4 +1,3 @@
-import { useRef } from "react";
 import { usePedido } from "@/lib/pedido-erp";
 import { llevaBordado } from "@/lib/bordado-para-todas";
 import { faltaEnCliente } from "@/lib/cierre";
@@ -6,12 +5,11 @@ import { pendientesPorPaso, type Alerta } from "@/lib/reglas/catalogo";
 import { useAlertasDelPedido } from "@/components/alertas/CentroDeAlertas";
 import { CifraQueCambia } from "./CifraQueCambia";
 
-/* HiloDelPedido · el hilo navy de arriba y sus etiquetas colgantes.
+/* HiloDelPedido · el resumen de arriba que va tejiendo el pedido.
  *
- * Cada respuesta ya dada cuelga como una etiqueta de papel (ojal + cordón):
- * cliente, prendas y piezas, bordado, entrega, total. La que aparece por
- * primera vez se «cose» (cae, se dibuja la puntada, se balancea); las que ya
- * estaban al montar no se re-animan. Tocar una etiqueta llama a `onIrA(paso)`.
+ * Cliente · prendas · bordado · total, como una tabla con líneas (el formato
+ * de la hoja del pedido, en todas las pantallas desde 2026-10-23; antes era una
+ * cuerda con etiquetas colgantes). Tocar una celda llama a `onIrA(paso)`.
  *
  * DOS PIEZAS, a propósito:
  *  - `HiloDelPedido` lee `usePedido()` (necesita <PedidoProvider>) y NO
@@ -46,10 +44,6 @@ export function etiquetaActual(paso: PasoDelHilo, pasoActual: string | null | un
 
 const pesos = (n: number) =>
   new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(n);
-
-/* Lo que dura `data-nueva`: caída (900 ms) + dos balanceos (2 × 1.4 s).
- * Después la etiqueta se queda quieta; ver .tela-etiqueta[data-nueva]. */
-const COSTURA_MS = 3800;
 
 type Pedido = ReturnType<typeof usePedido>;
 
@@ -199,41 +193,8 @@ export function HiloDelPedidoVista({
   motivoDeApagada?: ((paso: PasoDelHilo) => string | null) | undefined;
   vacio?: string;
 }) {
-  // Cuándo apareció cada etiqueta. Las presentes al montar ya estaban
-  // cosidas (tiempo 0: no se re-animan); una nueva se marca `data-nueva`
-  // durante lo que dura su costura, aunque el padre re-renderice a mitad.
-  const aparecio = useRef<Map<string, number> | null>(null);
-  const ahora = Date.now();
-  if (aparecio.current === null) aparecio.current = new Map(etiquetas.map((e) => [e.paso, 0]));
-  for (const e of etiquetas) if (!aparecio.current.has(e.paso)) aparecio.current.set(e.paso, ahora);
-  const esNueva = (paso: string) => ahora - (aparecio.current!.get(paso) ?? 0) < COSTURA_MS;
-
   return (
     <nav className="tela-hilo" aria-label="Lo que lleva el pedido" data-testid="ticket-del-pedido">
-      <svg
-        className="tela-hilo__cuerda"
-        viewBox="0 0 1000 24"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <path
-          d="M-10 6 Q 500 26 1010 6"
-          fill="none"
-          stroke="var(--tela-navy)"
-          strokeWidth="2"
-          vectorEffect="non-scaling-stroke"
-        />
-        <path
-          d="M-10 6 Q 500 26 1010 6"
-          fill="none"
-          stroke="var(--tela-azure)"
-          strokeWidth="1"
-          strokeDasharray="6 10"
-          vectorEffect="non-scaling-stroke"
-          opacity="0.55"
-          transform="translate(0 3)"
-        />
-      </svg>
       {etiquetas.length === 0 ? (
         <p className="tela-hilo__vacio">{vacio}</p>
       ) : (
@@ -251,7 +212,6 @@ export function HiloDelPedidoVista({
                   data-paso={e.paso}
                   data-motivo={motivo ?? undefined}
                   title={motivo ? `Falta: ${motivo}` : undefined}
-                  data-nueva={esNueva(e.paso) ? "" : undefined}
                   data-actual={e.actual ? "" : undefined}
                   style={{ ["--i" as string]: i }}
                   onClick={tocable ? () => onIrA?.(e.paso) : undefined}
@@ -262,9 +222,7 @@ export function HiloDelPedidoVista({
                     motivo && !e.valor.startsWith("Falta:") ? `. Falta: ${motivo}` : ""
                   }`}
                 >
-                  <span className="tela-etiqueta__cordon" aria-hidden="true" />
                   <span className="tela-etiqueta__papel">
-                    <span className="tela-etiqueta__ojal" aria-hidden="true" />
                     <span className="tela-etiqueta__titulo">
                       {e.titulo}
                       {e.falta?.length ? (
