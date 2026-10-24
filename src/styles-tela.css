@@ -353,42 +353,109 @@
   }
 }
 
-/* ---- Hilo del pedido y etiquetas colgantes ---- */
+/* ---- Hilo del pedido: el resumen de arriba ----
+ * CON EL FORMATO DE LA HOJA, EN TODAS LAS PANTALLAS (Diego, 2026-10-23): lo
+ * que va tejiendo el pedido (cliente · prendas · bordado · total) es una tabla
+ * con líneas, como las cifras de la ficha de cada prenda: rótulos en
+ * versalitas tenues, cifra navy, el total en su celda navy y el paso en curso
+ * subrayado en azure. Sin cuerda, ojales ni balanceo. Antes vivía sólo en el
+ * cierre (`hoja-del-pedido.css`, 7b476eb); aquí rige desde la bienvenida. */
 .tela-hilo {
   position: relative;
   width: 100%;
-  min-height: 132px;
-  padding: 0 16px;
-}
-.tela-hilo__cuerda {
-  position: absolute;
-  inset: 18px 0 auto 0;
-  width: 100%;
-  height: 24px;
-  overflow: visible;
-  pointer-events: none;
+  padding: 4px 16px 8px;
 }
 .tela-hilo__etiquetas {
   position: relative;
   display: flex;
-  justify-content: center;
-  gap: clamp(6px, 1.2vw, 16px);
-  margin: 0;
-  padding: 26px 0 0;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0;
+  gap: 0;
   list-style: none;
   flex-wrap: nowrap;
   overflow-x: auto;
   scrollbar-width: none;
+  border: 1px solid var(--tela-borde);
+  border-radius: 10px;
+  background: var(--tela-fondo);
+  box-shadow: 0 12px 34px color-mix(in oklab, var(--tela-navy) 8%, transparent);
+  font-family: var(--tela-letra-trabajo);
 }
+.tela-hilo__etiquetas > li {
+  display: flex;
+}
+.tela-hilo__etiquetas > li + li {
+  border-left: 1px solid var(--tela-borde);
+}
+/* Sin pedido todavía (bienvenida): el mismo marco con su rótulo tenue. */
 .tela-hilo__vacio {
-  position: absolute;
-  top: 50px;
-  left: 0;
-  right: 0;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 12px 22px;
+  border: 1px dashed var(--tela-borde);
+  border-radius: 10px;
+  background: var(--tela-fondo);
+  font-family: var(--tela-letra-trabajo);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
   text-align: center;
-  font-size: 0.9rem;
   color: var(--tela-texto-2);
 }
+.tela-hilo .tela-etiqueta {
+  align-items: stretch;
+}
+.tela-hilo .tela-etiqueta__papel {
+  min-width: 150px;
+  max-width: 260px;
+  min-height: 0;
+  height: 100%;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  clip-path: none;
+}
+.tela-hilo .tela-etiqueta__titulo {
+  color: var(--tela-texto-2);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.tela-hilo .tela-etiqueta__valor {
+  margin-top: 3px;
+  color: var(--tela-navy);
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+.tela-hilo .tela-etiqueta[data-actual] .tela-etiqueta__papel {
+  box-shadow: inset 0 -2px 0 var(--tela-azure);
+}
+.tela-hilo .tela-etiqueta[data-paso="total"] .tela-etiqueta__papel {
+  background: var(--tela-navy);
+}
+.tela-hilo .tela-etiqueta[data-paso="total"] .tela-etiqueta__titulo {
+  color: color-mix(in oklab, var(--tela-fondo) 72%, var(--tela-azure));
+}
+.tela-hilo .tela-etiqueta[data-paso="total"] .tela-etiqueta__valor {
+  color: var(--tela-fondo);
+  font-size: 1.05rem;
+}
+.tela-hilo .tela-etiqueta[data-paso="total"] .tela-etiqueta__pendientes {
+  color: var(--tela-fondo);
+}
+@media (hover: hover) {
+  .tela-hilo .tela-etiqueta:not(:disabled):not([data-paso="total"]):hover .tela-etiqueta__papel {
+    background: color-mix(in oklab, var(--tela-navy) 4%, var(--tela-fondo));
+  }
+}
+
+/* ---- La etiqueta de papel (aviso de la bienvenida) ---- */
 .tela-etiqueta {
   --giro: 0deg;
   position: relative;
@@ -499,40 +566,6 @@
   outline: 3px solid var(--tela-azure);
   outline-offset: 3px;
 }
-.tela-etiqueta[data-nueva] {
-  /* Cae, se mece dos veces y se queda quieta (el balanceo termina en 0°,
-   * la misma pose que sin data-nueva: quitarlo no da salto). */
-  animation:
-    tela-cae 900ms var(--ease-spring) both,
-    tela-balanceo 1.4s ease-in-out 900ms 2;
-}
-.tela-etiqueta[data-nueva] .tela-etiqueta__cordon {
-  animation: tela-cordon 420ms var(--tela-ease) both;
-}
-.tela-etiqueta[data-nueva] .tela-etiqueta__papel::after {
-  /* La puntada que cose la etiqueta: una línea discontinua que se dibuja. */
-  content: "";
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 5px;
-  height: 0;
-  border-top: 1.5px dashed var(--tela-azure);
-  transform-origin: 0 50%;
-  animation: tela-puntada 700ms var(--tela-ease) 300ms both;
-}
-@keyframes tela-balanceo {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  25% {
-    transform: rotate(1.6deg);
-  }
-  75% {
-    transform: rotate(-1.6deg);
-  }
-}
 @keyframes tela-cae {
   0% {
     transform: translate3d(0, -40px, 0) rotate(-10deg);
@@ -546,11 +579,6 @@
   }
   100% {
     transform: rotate(0deg);
-  }
-}
-@keyframes tela-cordon {
-  from {
-    transform: scaleY(0);
   }
 }
 @keyframes tela-puntada {
@@ -834,7 +862,6 @@
 @media (prefers-reduced-motion: reduce) {
   .tela-burbuja,
   .tela-etiqueta,
-  .tela-etiqueta[data-nueva],
   .tela-pregunta__palabra,
   .tela-pregunta__ayuda,
   .tela-espera__hilo {
@@ -846,10 +873,6 @@
   .tela-escena__paso[data-fase="sale"] {
     animation: none !important;
     opacity: 0;
-  }
-  .tela-etiqueta[data-nueva] .tela-etiqueta__cordon,
-  .tela-etiqueta[data-nueva] .tela-etiqueta__papel::after {
-    animation: none !important;
   }
   .tela-burbuja__cuerpo {
     transform: none !important;
