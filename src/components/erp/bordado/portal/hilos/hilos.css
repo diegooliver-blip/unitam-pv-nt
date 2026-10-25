@@ -1229,7 +1229,7 @@
  * bajan de alto, la ficha y el catálogo van lado a lado, y «Siguiente» es el botón grande del sitio
  * (56 px, como `.tela-boton-hilo`). */
 [data-testid="seccion-de-hilos-paso3"] .hl-seccion {
-  max-width: 1280px;
+  max-width: 1360px;
   margin-inline: auto;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
@@ -1245,17 +1245,17 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
 }
 [data-testid="seccion-de-hilos-paso3"] .hl-escenario {
-  max-height: 25vh;
+  max-height: 24vh;
 }
 [data-testid="seccion-de-hilos-paso3"] .hl-img {
-  max-height: 22vh;
+  max-height: 23vh;
 }
 [data-testid="seccion-de-hilos-paso3"] .hl-lista--ficha {
-  max-height: 18vh;
+  max-height: 38vh;
 }
 [data-testid="seccion-de-hilos-paso3"] .hl-rejilla {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  max-height: 15vh;
+  max-height: 16vh;
 }
 /* La ficha y el catálogo lado a lado: el estudio pierde un tercio de alto y
  * «Siguiente» queda a la vista sin desplazar. */
@@ -1283,4 +1283,38 @@
 }
 [data-testid="seccion-de-hilos-paso3"] .hl-barra__boton {
   padding-inline: var(--space-2);
+}
+/* «Siguiente: dónde va» en azure sólido (Diego, 2026-10-24: «un color
+ * diferente, sólido, que resalte, tal vez un azul cielo»). Es el azure de la
+ * marca (`--color-unitam-azure`), el mismo de «Personalizar el bordado». */
+[data-testid="seccion-de-hilos-paso3"] .hl-pie .hl-boton--primario:not(:disabled) {
+  background: var(--tela-azure);
+  border-color: var(--tela-azure);
+  color: var(--color-neutral-0);
+}
+@media (hover: hover) {
+  [data-testid="seccion-de-hilos-paso3"] .hl-pie .hl-boton--primario:not(:disabled):hover {
+    background: color-mix(in oklab, var(--tela-azure) 88%, var(--tela-navy));
+  }
+}
+/* La ficha técnica crece con su columna: se ven más hilos sin desplazar. */
+[data-testid="seccion-de-hilos-paso3"] .hl-der > .hl-panel {
+  align-self: stretch;
+}
+/* El logotipo se manipula: mano para arrastrar cuando está acercado. */
+.hl-escenario {
+  touch-action: none;
+}
+.hl-escenario[data-zoom="si"] .hl-lienzo {
+  cursor: grab;
+}
+.hl-escenario[data-arrastrando="si"] .hl-lienzo {
+  cursor: grabbing;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hl-escenario .hl-lienzo {
+    transition:
+      transform 140ms var(--tela-ease),
+      background-color var(--duration-base) var(--tela-ease);
+  }
 }

@@ -24,6 +24,7 @@ import {
   type ContextoDeHilos,
 } from "@/lib/erp/reglas-hilos";
 import { Gotero, type Toque } from "./Gotero";
+import { EscenarioDelLogo, ZOOM_MAX, ZOOM_MIN } from "./EscenarioDelLogo";
 import { BuscadorDeHilos, Miniatura } from "./BuscadorDeHilos";
 import { Hebra } from "./Hebra";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
@@ -122,7 +123,7 @@ export function SeccionDeHilos({
   const [recien, setRecien] = useState<string | null>(null);
   const [motivo, setMotivo] = useState<string | null>(null);
   /* Herramientas del escenario: sólo vista, nada viaja al pedido. */
-  const [zoom, setZoom] = useState<(typeof ACERCAMIENTOS)[number]>(1);
+  const [zoom, setZoom] = useState<number>(1);
   const [fondo, setFondo] = useState<Fondo>("cuadros");
   /* El hilo bajo el dedo o el puntero: se asoma en la imagen sin activarlo. */
   const [asomado, setAsomado] = useState<string | null>(null);
@@ -295,6 +296,27 @@ export function SeccionDeHilos({
                     {z === 1 ? "Ajustar" : `${z}×`}
                   </button>
                 ))}
+                {/* Paso fino, además de rueda y pellizco (2026-10-24). */}
+                <button
+                  type="button"
+                  className="hl-barra__boton tabular-nums"
+                  aria-label="Alejar"
+                  disabled={zoom <= ZOOM_MIN}
+                  onClick={() => setZoom((z) => Math.max(ZOOM_MIN, z - 0.5))}
+                  data-testid="hilos-alejar"
+                >
+                  −
+                </button>
+                <button
+                  type="button"
+                  className="hl-barra__boton tabular-nums"
+                  aria-label="Acercar"
+                  disabled={zoom >= ZOOM_MAX}
+                  onClick={() => setZoom((z) => Math.min(ZOOM_MAX, z + 0.5))}
+                  data-testid="hilos-acercar"
+                >
+                  +
+                </button>
               </div>
               <div className="hl-barra__grupo" role="group" aria-label="Fondo de la vista">
                 {FONDOS.map((f) => (
@@ -312,12 +334,7 @@ export function SeccionDeHilos({
                 ))}
               </div>
             </div>
-            <div
-              className="hl-escenario"
-              data-fondo={fondo}
-              data-zoom={zoom === 1 ? "no" : "si"}
-              style={{ ["--hl-zoom" as string]: zoom }}
-            >
+            <EscenarioDelLogo zoom={zoom} onZoom={setZoom} fondo={fondo}>
               <Gotero
                 srcVista={srcVista}
                 srcLimpio={srcLimpio}
@@ -326,7 +343,7 @@ export function SeccionDeHilos({
                 onTocar={tocar}
                 resaltar={resaltar}
               />
-            </div>
+            </EscenarioDelLogo>
             <p className="hl-activo" data-testid="hilos-activo">
               {activo ? (
                 <>

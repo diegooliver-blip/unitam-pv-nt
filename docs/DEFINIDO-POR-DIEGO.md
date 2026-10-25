@@ -1704,3 +1704,23 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
 - **Acercamiento al soltar:** al arrastrar un logotipo a un punto, la vista se acerca a esa posición
   (×1.7) y, a los 1.6 s, la misma animación regresa a la prenda entera. Con movimiento reducido no hay
   animación. `Editor.tsx` (`pulsoDeLente`). e2e `v66-hilos-y-estudio-mas-grande.spec.ts`.
+
+## 2026-10-24 (tarde) · A la pantalla real de Diego (1536×730 y 1920×950)
+
+- **Lo de la mañana valía sólo de 1600×900 para arriba**; la laptop de Diego al 125 % le da al
+  navegador ≈ 1536×730 y no le llegaba. Ahora todo vale desde 1200 px de ancho y en ventanas bajas.
+- **«Tamaño y ajustes» completo, sin desplazar:** el menú se ensancha (hasta 820 px a 1536, 800 a
+  1920) y acomoda sus dos bloques lado a lado: lista y tamaño a la izquierda; técnica, precio,
+  digitalización, Fast y nota a la derecha. `MenuDeTamano.tsx` (`menu-tam__inspector-izq/-der`),
+  `estudio-de-bordado.css` (bloque «A LA PANTALLA REAL DE DIEGO»).
+- **El estudio usa todo el ancho** de la ventana (antes se topaba en 1 180 px hasta los 1 600).
+- **Previsualización más grande en lo bajo:** el escenario gana alto y la bandeja se compacta; a
+  1536×730 la foto pasa de 182×273 a ≈ 218×328 px.
+- **Estudio de hilos:** un poco más grande (1 360 px), la ficha técnica crece con su columna, y
+  **«Siguiente: dónde va» en azure sólido** (`--color-unitam-azure`, el de «Personalizar el
+  bordado»). Al abrirse se desplaza lo justo para verse entero con «Siguiente» y «Agregar otro
+  logotipo» fuera del desvanecido de la barra.
+- **El logotipo se manipula:** rueda del mouse (hacia el puntero), pellizco y botones − / + (1× a
+  4×); acercado, arrastrar lo mueve. Un toque quieto sigue pintando la zona; arrastrar no pinta.
+  `hilos/EscenarioDelLogo.tsx`, `Gotero.tsx`. e2e `v66-hilos-y-estudio-mas-grande.spec.ts` (1536×730
+  y 1920×950).

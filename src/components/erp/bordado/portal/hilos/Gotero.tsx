@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { UMBRAL_ARRASTRE } from "./EscenarioDelLogo";
 import {
   areaBajoElPunto,
   hiloMasCercanoPerceptual,
@@ -211,9 +212,12 @@ export function Gotero({ srcVista, srcLimpio, mapa, activo, onTocar, resaltar }:
       b: lectura.datos[o + 2]!,
     };
     const z = lectura.zona[i]!;
+    /* La lupa y la onda viven DENTRO del lienzo escalado: sus coordenadas van
+     * en píxeles del lienzo, no de la pantalla (con zoom se corrían). */
+    const escala = m.offsetWidth > 0 ? r.width / m.offsetWidth : 1;
     return {
-      px: clientX - r.left,
-      py: clientY - r.top,
+      px: (clientX - r.left) / escala,
+      py: (clientY - r.top) / escala,
       color,
       transparente,
       z,
@@ -296,8 +300,12 @@ export function Gotero({ srcVista, srcLimpio, mapa, activo, onTocar, resaltar }:
           mover(e.clientX, e.clientY);
         }}
         onPointerUp={(e) => {
-          if (!presionado.current) return;
+          const p = presionado.current;
+          if (!p) return;
           presionado.current = null;
+          /* ARRASTRAR NO PINTA (2026-10-24): con el logotipo acercado el dedo
+           * mueve la vista (`EscenarioDelLogo`); sólo un toque quieto pinta. */
+          if (Math.hypot(e.clientX - p.x, e.clientY - p.y) >= UMBRAL_ARRASTRE) return;
           soltar(e.clientX, e.clientY);
         }}
         onPointerCancel={() => {

@@ -568,6 +568,10 @@
     {
       "fecha": "2026-10-24T16:00:00-06:00",
       "texto": "Estudio de hilos del pedido más chico (ficha y catálogo lado a lado, logo más bajo) con «Siguiente: dónde va» grande y a la vista; «Agregar ####», «Siguiente» y «Agregar otro logotipo» en navy liso; sin «N de 10 logotipos» ni la tira. Estudio de bordado: previsualización más alta y ancha, menú de 620 px y más alto, «Tamaño y ajustes» sin textos cortados, y acercamiento animado al soltar un logotipo."
+    },
+    {
+      "fecha": "2026-10-24T20:00:00-06:00",
+      "texto": "A la pantalla real de Diego (1536×730 y 1920×950): «Tamaño y ajustes» en dos columnas y completo sin desplazar, estudio a todo el ancho y foto más grande; estudio de hilos un poco más grande con ficha alta, «Siguiente» azure y logotipo con zoom (rueda, pellizco, −/+) y arrastre."
     }
   ]
 }

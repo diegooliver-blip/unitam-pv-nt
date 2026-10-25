@@ -119,3 +119,79 @@ test("estudio: soltar un logotipo acerca la lente y luego la regresa", async ({ 
   );
   expect(recortados).toEqual([]);
 });
+
+/* 2026-10-24 (tarde) · A LA PANTALLA REAL DE DIEGO: su laptop al 125 % le da
+ * al navegador ≈ 1536×730 px; con la barra del navegador a 100 %, 1920×950.
+ * «Tamaño y ajustes» entra completo (sin desplazar dentro de su hoja), el
+ * estudio de hilos deja «Siguiente» en azure y a la vista, y el logotipo se
+ * acerca con rueda y botones y se arrastra acercado. */
+for (const [w, h] of [
+  [1536, 730],
+  [1920, 950],
+] as const) {
+  test(`a ${w}×${h}: hilos manipulables y «Tamaño y ajustes» completo`, async ({ page }) => {
+    test.setTimeout(300_000);
+    await page.setViewportSize({ width: w, height: h });
+    await clienteNuevo(page, "CLIENTE DE PRUEBA");
+    await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
+    await page.locator("img[src*='/prendas/']").first().click();
+    await (await abrirTalla(page)).fill("1");
+    await page.getByRole("button", { name: "Bordar", exact: true }).click();
+    const png = await pngDeLogo(page, {
+      ancho: 600,
+      alto: 600,
+      x: 150,
+      y: 200,
+      w: 300,
+      h: 200,
+      color: "#1438c8",
+    });
+    await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {
+      name: "logo.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(png.split(",")[1]!, "base64"),
+    });
+    await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+    await page.getByTestId("resultado-seguir").click();
+    await expect(page.getByTestId("seccion-de-hilos-paso3")).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(1200);
+    if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/v66-${w}-hilos.png` });
+
+    /* «Siguiente» azure (`--color-unitam-azure` = #1979c3) y entero a la vista. */
+    const seguir = page.getByTestId("hilos-continuar");
+    expect(await seguir.evaluate((b) => getComputedStyle(b).backgroundColor)).toBe(
+      "rgb(25, 121, 195)",
+    );
+    const c = (await seguir.boundingBox())!;
+    const barra = (await page.getByRole("button", { name: "Atrás" }).last().boundingBox())!;
+    expect(c.y + c.height).toBeLessThanOrEqual(barra.y);
+
+    /* Zoom: botones y rueda; acercado, arrastrar mueve la vista. */
+    const escenario = page.getByTestId("hilos-escenario");
+    await expect(escenario).toHaveAttribute("data-zoom", "no");
+    await page.getByTestId("hilos-acercar").click();
+    await expect(escenario).toHaveAttribute("data-zoom", "si");
+    await page.getByTestId("hilos-alejar").click();
+    await expect(escenario).toHaveAttribute("data-zoom", "no");
+    const e = (await escenario.boundingBox())!;
+    await page.mouse.move(e.x + e.width / 2, e.y + e.height / 2);
+    await page.mouse.wheel(0, -600);
+    await expect(escenario).toHaveAttribute("data-zoom", "si");
+    const antes = await escenario.evaluate((n) => n.scrollLeft + n.scrollTop);
+    await page.mouse.down();
+    await page.mouse.move(e.x + e.width / 2 - 60, e.y + e.height / 2 - 40, { steps: 8 });
+    await page.mouse.up();
+    expect(await escenario.evaluate((n) => n.scrollLeft + n.scrollTop)).not.toBe(antes);
+
+    await page.getByTestId("hilos-continuar").click();
+    await alTamanoEnLaPrenda(page, "Pecho izquierdo");
+    await page.locator(".estudio-pestana", { hasText: "Tamaño y ajustes" }).click();
+    await page.waitForTimeout(900);
+    if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/v66-${w}-tamano.png` });
+    const hoja = await page
+      .locator('.estudio-entrevista > [data-testid="paso-4"]')
+      .evaluate((n) => ({ sh: n.scrollHeight, ch: n.clientHeight }));
+    expect(hoja.sh, "«Tamaño y ajustes» completo, sin desplazar").toBeLessThanOrEqual(hoja.ch + 1);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(h);
+  });
+}

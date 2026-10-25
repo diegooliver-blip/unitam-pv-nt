@@ -579,3 +579,13 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+/* Los dos bloques del inspector (2026-10-24): en angosto, uno bajo otro con el
+ * mismo espaciado; el estudio los pone lado a lado (estudio-de-bordado.css). */
+.menu-tam__inspector-izq,
+.menu-tam__inspector-der {
+  display: grid;
+  gap: inherit;
+  align-content: start;
+  min-width: 0;
+}

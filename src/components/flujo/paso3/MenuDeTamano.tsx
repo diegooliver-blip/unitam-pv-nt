@@ -408,367 +408,376 @@ export function MenuDeTamano({
 
       {/* ── EL INSPECTOR ─────────────────────────────────────────── */}
       <div className="menu-tam__inspector" aria-label={`Ajustes de ${fila.logotipo}`}>
-        {/* POSICIÓN (Diego, 2026-10-15 noche): se conserva cambiarla y
-         * ajustarla; las acciones del arte van en una sola fila compacta. */}
-        {/* PLEGADA POR OMISIÓN (Diego, 2026-10-20: «para ahorrar espacio»): la
-         * cabeza dice qué logotipo y dónde; las acciones se despliegan. */}
-        <details className="menu-tam__plegable" data-testid="plegable-posicion">
-          <summary className="menu-tam__cabeza" data-testid="posicion-del-inspector">
-            <span className="menu-tam__etiqueta">Posición</span>
-            <span className="menu-tam__medida">
-              {fila.logotipo} · {pos?.nombre ?? fila.clave}
+        {/* DOS BLOQUES (Diego, 2026-10-24: «no se ve completo»): con ancho, el
+         * menú los pone lado a lado (estudio-de-bordado.css) —tamaño a la
+         * izquierda; técnica, precio y nota a la derecha— y todo cabe sin
+         * desplazar. En angosto siguen uno bajo otro, como antes. */}
+        <div className="menu-tam__inspector-izq">
+          {/* POSICIÓN (Diego, 2026-10-15 noche): se conserva cambiarla y
+           * ajustarla; las acciones del arte van en una sola fila compacta. */}
+          {/* PLEGADA POR OMISIÓN (Diego, 2026-10-20: «para ahorrar espacio»): la
+           * cabeza dice qué logotipo y dónde; las acciones se despliegan. */}
+          <details className="menu-tam__plegable" data-testid="plegable-posicion">
+            <summary className="menu-tam__cabeza" data-testid="posicion-del-inspector">
+              <span className="menu-tam__etiqueta">Posición</span>
+              <span className="menu-tam__medida">
+                {fila.logotipo} · {pos?.nombre ?? fila.clave}
+              </span>
+            </summary>
+            {accionesDelInspector}
+          </details>
+          <div className="menu-tam__cabeza">
+            <span className="menu-tam__etiqueta">Tamaño</span>
+            <span className="menu-tam__medida" data-testid="medida-del-tamano">
+              {medidaEnTextoDelTamano(el, pos)}
             </span>
-          </summary>
-          {accionesDelInspector}
-        </details>
-        <div className="menu-tam__cabeza">
-          <span className="menu-tam__etiqueta">Tamaño</span>
-          <span className="menu-tam__medida" data-testid="medida-del-tamano">
-            {medidaEnTextoDelTamano(el, pos)}
-          </span>
-        </div>
-        {/* B14 · RECODIFICACIÓN DE OTRA SUCURSAL: el ERP sólo deja cambiar el
-         * color (`Usp_VerificaModRecos:36`). Desde el 2026-10-23 (Diego) es
-         * BLOQUEO: tamaño y medida se ven deshabilitados con la razón
-         * (`edicionDelLogo`, lib/erp/recodificacion-por-cambio.ts). */}
-        {edicion.motivo && (
-          <p
-            className="menu-tam__aviso"
-            role="note"
-            data-testid="aviso-solo-color"
-            title={SOLO_COLOR_NO_MEDIDAS}
-          >
-            {edicion.motivo}
-          </p>
-        )}
-        {el.recodificar && avisoDeNuevaRecodificacion(el.recodificar) && (
-          <p className="menu-tam__aviso" role="status" data-testid="aviso-nueva-recodificacion">
-            {avisoDeNuevaRecodificacion(el.recodificar)}
-          </p>
-        )}
-        {/* «VER EN TALLA» (Diego, 2026-10-15): ya no es un recuadro aparte.
-         * La talla decide el tope de la posición; con una fila de varias
-         * tallas se elige cuál se ve en la prenda. No cambia ninguna elección. */}
-        {fila.skus.length > 1 && (
-          <div
-            className="menu-tam__tallas"
-            role="radiogroup"
-            aria-label="Talla que se ve"
-            data-testid="talla-que-se-ve"
-          >
-            <span className="menu-tam__num">Ver en talla</span>
-            {fila.skus.map((sku, i) => (
-              <button
-                key={sku}
-                type="button"
-                role="radio"
-                aria-checked={seleccion?.sku === sku}
-                className="menu-tam__talla"
-                onClick={() => onSeleccion({ partidaId: fila.partidaId, clave: fila.clave, sku })}
-              >
-                {fila.tallas[i]}
-              </button>
-            ))}
           </div>
-        )}
-        <div className="menu-tam__segmentos">
-          {opcionesTamanoDe(el.tipo).map((t) => {
-            const pp = precioPorPieza(el.tipo, t.valor, lista);
-            const cm = medidaEnTextoDelTamano({ tamano: t.valor }, pos);
-            return (
-              <button
-                key={t.valor}
-                type="button"
-                data-testid="tamano-segmento"
-                data-tamano={t.valor}
-                aria-pressed={el.tamano === t.valor}
-                disabled={!edicion.tamano}
-                title={edicion.motivo ?? undefined}
-                className="menu-tam__seg"
-                onClick={() =>
-                  /* Con la medida sugerida, el tamaño nuevo la recalcula. */
-                  onCambiar(
-                    fila,
-                    enSugerida
-                      ? { tamano: t.valor }
-                      : parcheDeTamano(el, pos, t.valor, arteConMedidaDeTamano),
-                  )
-                }
-              >
-                <span className="menu-tam__seg-nombre">{t.etiqueta}</span>
-                <span className="menu-tam__num">{cm}</span>
-                <span className="menu-tam__num menu-tam__seg-precio">{pp.texto}</span>
-              </button>
-            );
-          })}
-        </div>
-        {(() => {
-          /* MEDIDA LIBRE CON LÍMITE DEL BASTIDOR (Diego, 2026-10-15). Clasifica
-           * con `clasificarMedida` → `derivarTamano` (ManualMedidasEditor.cs:
-           * 1828-1899) y valida con `ValidaMedidaPosicionTalla` (:2797-2869,
-           * comparación de `ValidaMedida` :599-683) en TODAS las tallas de la
-           * fila. Lógica en `lib/medida-libre.ts`. */
-          const actual = medidaEscrita(el) ?? medidaDelAjuste(el);
-          const firmaDe = (a: number | null | undefined, h: number | null | undefined) =>
-            `${a ?? ""}|${h ?? ""}`;
-          const deAhora = firmaDe(actual?.anchoCm, actual?.altoCm);
-          const vivo = escrito && escrito.id === fila.id && escrito.de === deAhora ? escrito : null;
-          const altoTxt = vivo ? vivo.alto : actual ? String(actual.altoCm) : "";
-          const anchoTxt = vivo ? vivo.ancho : actual ? String(actual.anchoCm) : "";
-          const alto = leerCm(altoTxt);
-          const ancho = leerCm(anchoTxt);
-          const medidaDe = (t: string) => medidaDeFila(fila, t);
-          const rev =
-            alto != null && ancho != null
-              ? revisarMedidaLibre(ancho, alto, el.tipo, fila.tallas, medidaDe)
-              : null;
-          /* El rojo sale del veredicto GUARDADO (el mismo que leen «Generar» y
-           * el cierre); mientras se guarda, del que se acaba de calcular. */
-          const guardado = veredictoVigente(el, fila.tallas);
-          const veredicto =
-            guardado && alto === guardado.altoCm && ancho === guardado.anchoCm
-              ? guardado
-              : alto != null && ancho != null
-                ? veredictoDelBastidor(
-                    { anchoCm: ancho, altoCm: alto },
-                    el.tipo,
-                    fila.tallas,
-                    medidaDe,
-                    origenMedida,
-                    nombreDe(fila),
-                  )
-                : null;
-          const fuera = veredicto != null && !veredicto.cabe;
-          /* «Entra en X» con los MISMOS cm de las tarjetas (si la posición los
-           * trae); si no, la regla del ERP (`derivarTamano`). */
-          const claseTxt =
-            rev && alto != null && ancho != null
-              ? conTarjetas
-                ? tamanoPorTarjetas(ancho, alto, tarjetas)
-                : rev.tamano
-              : null;
-          /* La proporción del arte es sólo sugerencia para el campo vacío. */
-          const prop =
-            el.arte?.anchoCm && el.arte?.altoCm
-              ? el.arte.anchoCm / el.arte.altoCm
-              : el.arte?.anchoPx && el.arte?.altoPx
-                ? el.arte.anchoPx / el.arte.altoPx
-                : null;
-          const r1 = (v: number) => String(Math.round(v * 10) / 10);
-          const escribir = (campo: "alto" | "ancho", txt: string) => {
-            let a = campo === "alto" ? txt : altoTxt;
-            let w = campo === "ancho" ? txt : anchoTxt;
-            const v = leerCm(txt);
-            if (v != null && prop) {
-              if (campo === "alto" && leerCm(w) == null) w = r1(v * prop);
-              if (campo === "ancho" && leerCm(a) == null) a = r1(v / prop);
-            }
-            const h = leerCm(a);
-            const wv = leerCm(w);
-            let de = deAhora;
-            if (h != null && wv != null) {
-              const r = revisarMedidaLibre(wv, h, el.tipo, fila.tallas, medidaDe);
-              const clase = conTarjetas ? tamanoPorTarjetas(wv, h, tarjetas) : r.tamano;
-              const bastidor = veredictoDelBastidor(
-                { anchoCm: wv, altoCm: h },
-                el.tipo,
-                fila.tallas,
-                medidaDe,
-                origenMedida,
-                nombreDe(fila),
-              );
-              const base = el.arte ?? ARTE_SIN_CONTORNO;
-              onCambiar(fila, {
-                arte: {
-                  ...base,
-                  anchoCm: wv,
-                  altoCm: h,
-                  medidaFijada: true,
-                  medidaSugerida: false,
-                  posicionAjuste: base.posicionAjuste ?? fila.clave,
-                },
-                bastidor,
-                medidaFueraDeLimite: avisoFueraDeLimite(bastidor),
-                ...(clase ? { tamano: clase } : {}),
-              });
-              de = firmaDe(wv, h);
-            }
-            setEscrito({ id: fila.id, alto: a, ancho: w, de });
-          };
-          return (
-            <div
-              className="menu-tam__libre"
-              data-testid="medida-libre"
-              data-proporcion={proporcion != null ? proporcion.toFixed(3) : undefined}
-              data-arte-src={srcArte ?? undefined}
-              data-tope-cm={conTarjetas ? (tarjetas[el.tamano] ?? undefined) : undefined}
+          {/* B14 · RECODIFICACIÓN DE OTRA SUCURSAL: el ERP sólo deja cambiar el
+           * color (`Usp_VerificaModRecos:36`). Desde el 2026-10-23 (Diego) es
+           * BLOQUEO: tamaño y medida se ven deshabilitados con la razón
+           * (`edicionDelLogo`, lib/erp/recodificacion-por-cambio.ts). */}
+          {edicion.motivo && (
+            <p
+              className="menu-tam__aviso"
+              role="note"
+              data-testid="aviso-solo-color"
+              title={SOLO_COLOR_NO_MEDIDAS}
             >
-              <div className="menu-tam__libre-campos">
-                {(["alto", "ancho"] as const).map((campo) => (
-                  <label key={campo} className="menu-tam__libre-campo">
-                    <span className="menu-tam__num">
-                      {campo === "alto" ? "Alto (cm)" : "Ancho (cm)"}
-                    </span>
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      pattern="[0-9]*[.,]?[0-9]*"
-                      autoComplete="off"
-                      data-testid={`medida-libre-${campo}`}
-                      disabled={!edicion.tamano}
-                      title={edicion.motivo ?? undefined}
-                      aria-invalid={fuera || undefined}
-                      aria-describedby={fuera ? "medida-libre-error" : undefined}
-                      value={campo === "alto" ? altoTxt : anchoTxt}
-                      placeholder={
-                        prop && campo === "alto" && ancho != null
-                          ? r1(ancho / prop)
-                          : prop && campo === "ancho" && alto != null
-                            ? r1(alto * prop)
-                            : "0.0"
-                      }
-                      onChange={(ev) => escribir(campo, ev.target.value)}
-                    />
-                  </label>
-                ))}
-                <span
-                  className="menu-tam__num menu-tam__libre-clase"
-                  data-testid="medida-libre-clase"
+              {edicion.motivo}
+            </p>
+          )}
+          {el.recodificar && avisoDeNuevaRecodificacion(el.recodificar) && (
+            <p className="menu-tam__aviso" role="status" data-testid="aviso-nueva-recodificacion">
+              {avisoDeNuevaRecodificacion(el.recodificar)}
+            </p>
+          )}
+          {/* «VER EN TALLA» (Diego, 2026-10-15): ya no es un recuadro aparte.
+           * La talla decide el tope de la posición; con una fila de varias
+           * tallas se elige cuál se ve en la prenda. No cambia ninguna elección. */}
+          {fila.skus.length > 1 && (
+            <div
+              className="menu-tam__tallas"
+              role="radiogroup"
+              aria-label="Talla que se ve"
+              data-testid="talla-que-se-ve"
+            >
+              <span className="menu-tam__num">Ver en talla</span>
+              {fila.skus.map((sku, i) => (
+                <button
+                  key={sku}
+                  type="button"
+                  role="radio"
+                  aria-checked={seleccion?.sku === sku}
+                  className="menu-tam__talla"
+                  onClick={() => onSeleccion({ partidaId: fila.partidaId, clave: fila.clave, sku })}
                 >
-                  {claseTxt
-                    ? `Entra en ${NOMBRE_TAMANO[claseTxt]}`
-                    : rev && conTarjetas
-                      ? `Pasa de ${NOMBRE_TAMANO.grande} (${tarjetas.grande} cm)`
-                      : rev?.aviso
-                        ? rev.aviso
-                        : "Escribe alto y ancho"}
-                </span>
-              </div>
-              {fuera && (
-                <p
-                  id="medida-libre-error"
-                  role="alert"
-                  data-testid="medida-libre-error"
-                  data-origen={veredicto.origen}
-                  className="menu-tam__libre-error"
-                >
-                  {veredicto.que} <b>{AVISO_PUEDE_CONTINUAR}</b>
-                </p>
-              )}
-              {rev && rev.cabe && rev.tallasSinMedida.length > 0 && (
-                <p className="menu-tam__aviso" data-testid="medida-libre-sin-erp">
-                  Sin medida del ERP para esta talla ({rev.tallasSinMedida.join(", ")}): se permite,
-                  confírmalo con el taller.
-                </p>
-              )}
+                  {fila.tallas[i]}
+                </button>
+              ))}
             </div>
-          );
-        })()}
-        {tamanosNoOfrecidos(el.tipo).length > 0 && (
-          <p className="menu-tam__aviso">
-            {el.tipo} también existe en <b>{tamanosNoOfrecidos(el.tipo).join(" y ")}</b>, que
-            todavía no se puede componer en la vista previa. Pídelo con tu asesor.
-          </p>
-        )}
-        {varianteAmbigua(el.tipo, tam) &&
-          (() => {
-            const todas = articulosDe(el.tipo, tam);
-            const cobrada = claveLogotipo(el.tipo, el.tamano);
-            const cobrado = todas.find((a) => a.sku === cobrada);
-            const otras = todas.filter((a) => a.sku !== cobrada);
+          )}
+          <div className="menu-tam__segmentos">
+            {opcionesTamanoDe(el.tipo).map((t) => {
+              const pp = precioPorPieza(el.tipo, t.valor, lista);
+              const cm = medidaEnTextoDelTamano({ tamano: t.valor }, pos);
+              return (
+                <button
+                  key={t.valor}
+                  type="button"
+                  data-testid="tamano-segmento"
+                  data-tamano={t.valor}
+                  aria-pressed={el.tamano === t.valor}
+                  disabled={!edicion.tamano}
+                  title={edicion.motivo ?? undefined}
+                  className="menu-tam__seg"
+                  onClick={() =>
+                    /* Con la medida sugerida, el tamaño nuevo la recalcula. */
+                    onCambiar(
+                      fila,
+                      enSugerida
+                        ? { tamano: t.valor }
+                        : parcheDeTamano(el, pos, t.valor, arteConMedidaDeTamano),
+                    )
+                  }
+                >
+                  <span className="menu-tam__seg-nombre">{t.etiqueta}</span>
+                  <span className="menu-tam__num">{cm}</span>
+                  <span className="menu-tam__num menu-tam__seg-precio">{pp.texto}</span>
+                </button>
+              );
+            })}
+          </div>
+          {(() => {
+            /* MEDIDA LIBRE CON LÍMITE DEL BASTIDOR (Diego, 2026-10-15). Clasifica
+             * con `clasificarMedida` → `derivarTamano` (ManualMedidasEditor.cs:
+             * 1828-1899) y valida con `ValidaMedidaPosicionTalla` (:2797-2869,
+             * comparación de `ValidaMedida` :599-683) en TODAS las tallas de la
+             * fila. Lógica en `lib/medida-libre.ts`. */
+            const actual = medidaEscrita(el) ?? medidaDelAjuste(el);
+            const firmaDe = (a: number | null | undefined, h: number | null | undefined) =>
+              `${a ?? ""}|${h ?? ""}`;
+            const deAhora = firmaDe(actual?.anchoCm, actual?.altoCm);
+            const vivo =
+              escrito && escrito.id === fila.id && escrito.de === deAhora ? escrito : null;
+            const altoTxt = vivo ? vivo.alto : actual ? String(actual.altoCm) : "";
+            const anchoTxt = vivo ? vivo.ancho : actual ? String(actual.anchoCm) : "";
+            const alto = leerCm(altoTxt);
+            const ancho = leerCm(anchoTxt);
+            const medidaDe = (t: string) => medidaDeFila(fila, t);
+            const rev =
+              alto != null && ancho != null
+                ? revisarMedidaLibre(ancho, alto, el.tipo, fila.tallas, medidaDe)
+                : null;
+            /* El rojo sale del veredicto GUARDADO (el mismo que leen «Generar» y
+             * el cierre); mientras se guarda, del que se acaba de calcular. */
+            const guardado = veredictoVigente(el, fila.tallas);
+            const veredicto =
+              guardado && alto === guardado.altoCm && ancho === guardado.anchoCm
+                ? guardado
+                : alto != null && ancho != null
+                  ? veredictoDelBastidor(
+                      { anchoCm: ancho, altoCm: alto },
+                      el.tipo,
+                      fila.tallas,
+                      medidaDe,
+                      origenMedida,
+                      nombreDe(fila),
+                    )
+                  : null;
+            const fuera = veredicto != null && !veredicto.cabe;
+            /* «Entra en X» con los MISMOS cm de las tarjetas (si la posición los
+             * trae); si no, la regla del ERP (`derivarTamano`). */
+            const claseTxt =
+              rev && alto != null && ancho != null
+                ? conTarjetas
+                  ? tamanoPorTarjetas(ancho, alto, tarjetas)
+                  : rev.tamano
+                : null;
+            /* La proporción del arte es sólo sugerencia para el campo vacío. */
+            const prop =
+              el.arte?.anchoCm && el.arte?.altoCm
+                ? el.arte.anchoCm / el.arte.altoCm
+                : el.arte?.anchoPx && el.arte?.altoPx
+                  ? el.arte.anchoPx / el.arte.altoPx
+                  : null;
+            const r1 = (v: number) => String(Math.round(v * 10) / 10);
+            const escribir = (campo: "alto" | "ancho", txt: string) => {
+              let a = campo === "alto" ? txt : altoTxt;
+              let w = campo === "ancho" ? txt : anchoTxt;
+              const v = leerCm(txt);
+              if (v != null && prop) {
+                if (campo === "alto" && leerCm(w) == null) w = r1(v * prop);
+                if (campo === "ancho" && leerCm(a) == null) a = r1(v / prop);
+              }
+              const h = leerCm(a);
+              const wv = leerCm(w);
+              let de = deAhora;
+              if (h != null && wv != null) {
+                const r = revisarMedidaLibre(wv, h, el.tipo, fila.tallas, medidaDe);
+                const clase = conTarjetas ? tamanoPorTarjetas(wv, h, tarjetas) : r.tamano;
+                const bastidor = veredictoDelBastidor(
+                  { anchoCm: wv, altoCm: h },
+                  el.tipo,
+                  fila.tallas,
+                  medidaDe,
+                  origenMedida,
+                  nombreDe(fila),
+                );
+                const base = el.arte ?? ARTE_SIN_CONTORNO;
+                onCambiar(fila, {
+                  arte: {
+                    ...base,
+                    anchoCm: wv,
+                    altoCm: h,
+                    medidaFijada: true,
+                    medidaSugerida: false,
+                    posicionAjuste: base.posicionAjuste ?? fila.clave,
+                  },
+                  bastidor,
+                  medidaFueraDeLimite: avisoFueraDeLimite(bastidor),
+                  ...(clase ? { tamano: clase } : {}),
+                });
+                de = firmaDe(wv, h);
+              }
+              setEscrito({ id: fila.id, alto: a, ancho: w, de });
+            };
             return (
-              <details className="menu-tam__aviso menu-tam__aviso--plegado">
-                <summary>
-                  {todas.length} artículos distintos · se cobra{" "}
-                  <b className="menu-tam__num">{cobrado?.sku ?? (cobrada || "ninguno")}</b>
-                </summary>
-                {el.tipo} {tam} son <b>{todas.length} artículos distintos</b> en la lista de
-                precios. Se está cobrando{" "}
-                <b>
-                  {cobrado
-                    ? `${cobrado.sku} · ${cobrado.descripcion}`
-                    : cobrada || "ningún artículo todavía"}
-                </b>
-                {otras.length > 0 && <> y no {otras.map((a) => a.descripcion).join(" ni ")}</>}.
-                Confírmalo con tu asesor antes de cerrar.
-              </details>
+              <div
+                className="menu-tam__libre"
+                data-testid="medida-libre"
+                data-proporcion={proporcion != null ? proporcion.toFixed(3) : undefined}
+                data-arte-src={srcArte ?? undefined}
+                data-tope-cm={conTarjetas ? (tarjetas[el.tamano] ?? undefined) : undefined}
+              >
+                <div className="menu-tam__libre-campos">
+                  {(["alto", "ancho"] as const).map((campo) => (
+                    <label key={campo} className="menu-tam__libre-campo">
+                      <span className="menu-tam__num">
+                        {campo === "alto" ? "Alto (cm)" : "Ancho (cm)"}
+                      </span>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        pattern="[0-9]*[.,]?[0-9]*"
+                        autoComplete="off"
+                        data-testid={`medida-libre-${campo}`}
+                        disabled={!edicion.tamano}
+                        title={edicion.motivo ?? undefined}
+                        aria-invalid={fuera || undefined}
+                        aria-describedby={fuera ? "medida-libre-error" : undefined}
+                        value={campo === "alto" ? altoTxt : anchoTxt}
+                        placeholder={
+                          prop && campo === "alto" && ancho != null
+                            ? r1(ancho / prop)
+                            : prop && campo === "ancho" && alto != null
+                              ? r1(alto * prop)
+                              : "0.0"
+                        }
+                        onChange={(ev) => escribir(campo, ev.target.value)}
+                      />
+                    </label>
+                  ))}
+                  <span
+                    className="menu-tam__num menu-tam__libre-clase"
+                    data-testid="medida-libre-clase"
+                  >
+                    {claseTxt
+                      ? `Entra en ${NOMBRE_TAMANO[claseTxt]}`
+                      : rev && conTarjetas
+                        ? `Pasa de ${NOMBRE_TAMANO.grande} (${tarjetas.grande} cm)`
+                        : rev?.aviso
+                          ? rev.aviso
+                          : "Escribe alto y ancho"}
+                  </span>
+                </div>
+                {fuera && (
+                  <p
+                    id="medida-libre-error"
+                    role="alert"
+                    data-testid="medida-libre-error"
+                    data-origen={veredicto.origen}
+                    className="menu-tam__libre-error"
+                  >
+                    {veredicto.que} <b>{AVISO_PUEDE_CONTINUAR}</b>
+                  </p>
+                )}
+                {rev && rev.cabe && rev.tallasSinMedida.length > 0 && (
+                  <p className="menu-tam__aviso" data-testid="medida-libre-sin-erp">
+                    Sin medida del ERP para esta talla ({rev.tallasSinMedida.join(", ")}): se
+                    permite, confírmalo con el taller.
+                  </p>
+                )}
+              </div>
             );
           })()}
+          {tamanosNoOfrecidos(el.tipo).length > 0 && (
+            <p className="menu-tam__aviso">
+              {el.tipo} también existe en <b>{tamanosNoOfrecidos(el.tipo).join(" y ")}</b>, que
+              todavía no se puede componer en la vista previa. Pídelo con tu asesor.
+            </p>
+          )}
+          {varianteAmbigua(el.tipo, tam) &&
+            (() => {
+              const todas = articulosDe(el.tipo, tam);
+              const cobrada = claveLogotipo(el.tipo, el.tamano);
+              const cobrado = todas.find((a) => a.sku === cobrada);
+              const otras = todas.filter((a) => a.sku !== cobrada);
+              return (
+                <details className="menu-tam__aviso menu-tam__aviso--plegado">
+                  <summary>
+                    {todas.length} artículos distintos · se cobra{" "}
+                    <b className="menu-tam__num">{cobrado?.sku ?? (cobrada || "ninguno")}</b>
+                  </summary>
+                  {el.tipo} {tam} son <b>{todas.length} artículos distintos</b> en la lista de
+                  precios. Se está cobrando{" "}
+                  <b>
+                    {cobrado
+                      ? `${cobrado.sku} · ${cobrado.descripcion}`
+                      : cobrada || "ningún artículo todavía"}
+                  </b>
+                  {otras.length > 0 && <> y no {otras.map((a) => a.descripcion).join(" ni ")}</>}.
+                  Confírmalo con tu asesor antes de cerrar.
+                </details>
+              );
+            })()}
+        </div>
+        <div className="menu-tam__inspector-der">
+          {/* PLEGADA POR OMISIÓN (Diego, 2026-10-20): la cabeza dice la técnica
+           * elegida; los chips se despliegan con un toque. */}
+          <details className="menu-tam__plegable" data-testid="plegable-tecnica">
+            <summary className="menu-tam__cabeza">
+              <span className="menu-tam__etiqueta">Técnica</span>
+              <span className="menu-tam__medida">{el.tipo}</span>
+            </summary>
+            <div className="menu-tam__chips">
+              {TIPOS_LOGO.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  aria-pressed={el.tipo === t}
+                  className="menu-tam__chip"
+                  onClick={() => onCambiar(fila, { tipo: t })}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          </details>
 
-        {/* PLEGADA POR OMISIÓN (Diego, 2026-10-20): la cabeza dice la técnica
-         * elegida; los chips se despliegan con un toque. */}
-        <details className="menu-tam__plegable" data-testid="plegable-tecnica">
-          <summary className="menu-tam__cabeza">
-            <span className="menu-tam__etiqueta">Técnica</span>
-            <span className="menu-tam__medida">{el.tipo}</span>
-          </summary>
-          <div className="menu-tam__chips">
-            {TIPOS_LOGO.map((t) => (
-              <button
-                key={t}
-                type="button"
-                aria-pressed={el.tipo === t}
-                className="menu-tam__chip"
-                onClick={() => onCambiar(fila, { tipo: t })}
-              >
-                {t}
-              </button>
-            ))}
-          </div>
-        </details>
+          <p className="menu-tam__precio" data-testid="precio-de-la-posicion">
+            <span>
+              {pos?.nombre ?? fila.clave} · {el.tipo} {tam.toLowerCase()}
+            </span>
+            <span key={`${el.tipo}:${el.tamano}`} className="menu-tam__num menu-tam__monto">
+              {precio.sinPrecio ? "sin precio" : `${precio.texto} por pieza`}
+            </span>
+          </p>
 
-        <p className="menu-tam__precio" data-testid="precio-de-la-posicion">
-          <span>
-            {pos?.nombre ?? fila.clave} · {el.tipo} {tam.toLowerCase()}
-          </span>
-          <span key={`${el.tipo}:${el.tamano}`} className="menu-tam__num menu-tam__monto">
-            {precio.sinPrecio ? "sin precio" : `${precio.texto} por pieza`}
-          </span>
-        </p>
-
-        {/* «PARA LEVANTAR · N/M» SE FUE (Diego, 2026-10-16): la lista ocupaba
-         * la pantalla. Medida fuera del bastidor (2026-10-16): YA NO BLOQUEA.
-         * Aviso persistente aquí (`medida-libre-error`), junto a «Generar»
-         * (`medida-avisa-generar`, Paso3Bordado) y en la elección
-         * (`Eleccion.medidaFueraDeLimite`) para el resumen. */}
-        {/* Desplegada por omisión (Diego, 2026-10-18); se puede plegar. */}
-        <details className="menu-tam__mas" open>
-          <summary>
-            Nota para el taller{express ? " · pedido Fast" : ""}
-            {el.nota?.trim() ? " · con nota" : ""}
-          </summary>
-          {plegadoDelInspector}
-          <div className="menu-tam__mas-cuerpo">
-            {express && (
-              <label className="menu-tam__fast">
-                <input type="checkbox" checked={express.activo} onChange={express.onCambiar} />
+          {/* «PARA LEVANTAR · N/M» SE FUE (Diego, 2026-10-16): la lista ocupaba
+           * la pantalla. Medida fuera del bastidor (2026-10-16): YA NO BLOQUEA.
+           * Aviso persistente aquí (`medida-libre-error`), junto a «Generar»
+           * (`medida-avisa-generar`, Paso3Bordado) y en la elección
+           * (`Eleccion.medidaFueraDeLimite`) para el resumen. */}
+          {/* Desplegada por omisión (Diego, 2026-10-18); se puede plegar. */}
+          <details className="menu-tam__mas" open>
+            <summary>
+              Nota para el taller{express ? " · pedido Fast" : ""}
+              {el.nota?.trim() ? " · con nota" : ""}
+            </summary>
+            {plegadoDelInspector}
+            <div className="menu-tam__mas-cuerpo">
+              {express && (
+                <label className="menu-tam__fast">
+                  <input type="checkbox" checked={express.activo} onChange={express.onCambiar} />
+                  <span>
+                    <Zap aria-hidden className="menu-tam__ico" /> Pedido Fast ·{" "}
+                    {SIN_COSTO_POR_AHORA}
+                    <small>
+                      Una vez por partida. Da prioridad en el taller; no promete un plazo.
+                    </small>
+                  </span>
+                </label>
+              )}
+              <label className="menu-tam__nota">
                 <span>
-                  <Zap aria-hidden className="menu-tam__ico" /> Pedido Fast · {SIN_COSTO_POR_AHORA}
-                  <small>
-                    Una vez por partida. Da prioridad en el taller; no promete un plazo.
-                  </small>
+                  <PenLine aria-hidden className="menu-tam__ico" /> ¿Algo más específico?
                 </span>
+                <textarea
+                  value={el.nota ?? ""}
+                  onChange={(ev) => onCambiar(fila, { nota: ev.target.value })}
+                  rows={2}
+                  maxLength={240}
+                  placeholder="Ej: que quede 2 cm arriba de la bolsa, alineado con el del otro lado."
+                  data-testid="nota-del-bordado"
+                />
+                <small>
+                  Viaja con el pedido al taller. No cambia la medida ni el precio.{" "}
+                  <span className="menu-tam__num">{(el.nota ?? "").length}/240</span>
+                </small>
               </label>
-            )}
-            <label className="menu-tam__nota">
-              <span>
-                <PenLine aria-hidden className="menu-tam__ico" /> ¿Algo más específico?
-              </span>
-              <textarea
-                value={el.nota ?? ""}
-                onChange={(ev) => onCambiar(fila, { nota: ev.target.value })}
-                rows={2}
-                maxLength={240}
-                placeholder="Ej: que quede 2 cm arriba de la bolsa, alineado con el del otro lado."
-                data-testid="nota-del-bordado"
-              />
-              <small>
-                Viaja con el pedido al taller. No cambia la medida ni el precio.{" "}
-                <span className="menu-tam__num">{(el.nota ?? "").length}/240</span>
-              </small>
-            </label>
-          </div>
-        </details>
+            </div>
+          </details>
+        </div>
       </div>
     </div>
   );

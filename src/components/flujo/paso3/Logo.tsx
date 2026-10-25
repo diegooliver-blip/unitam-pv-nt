@@ -373,6 +373,40 @@ export function Logo({
   /* LA SECCIÓN DE HILOS (pedido de Diego): se abre con «Continuar» del
    * resultado, encima y reteniendo la entrevista; su «Continuar» suelta. */
   const [seccionHilos, setSeccionHilos] = useState(false);
+  /* EL ESTUDIO DE HILOS ENTRA COMPLETO A LA VISTA (Diego, 2026-10-24): con la
+   * ventana baja (1920×950, 1536×730) el título y la franja del arte lo
+   * empujaban y «Siguiente» quedaba bajo la barra. Al abrirse, la escena se
+   * desplaza lo mínimo para verlo entero (`nearest`); `scroll-margin` deja
+   * libre la cabecera fija. */
+  const refHilos = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!seccionHilos) return;
+    const id = requestAnimationFrame(() => {
+      const hilos = refHilos.current;
+      if (!hilos) return;
+      hilos.scrollIntoView({ block: "nearest", behavior: "auto" });
+      /* Y, si cabe sin tapar el estudio, «Agregar otro logotipo» sale de
+       * debajo del desvanecido de la barra de «Atrás» (ahí parecía degradado). */
+      const otro = document.querySelector<HTMLElement>('[data-testid="agregar-otro-logotipo"]');
+      const barra = document.querySelector<HTMLElement>(".estudio-acciones");
+      if (!otro || !barra) return;
+      const falta = otro.getBoundingClientRect().bottom + 32 - barra.getBoundingClientRect().top;
+      const holgura = hilos.getBoundingClientRect().top - 96;
+      if (falta > 0 && holgura > 0) {
+        let caja: HTMLElement | null = hilos.parentElement;
+        while (
+          caja &&
+          !(
+            caja.scrollHeight > caja.clientHeight + 1 &&
+            /auto|scroll/.test(getComputedStyle(caja).overflowY)
+          )
+        )
+          caja = caja.parentElement;
+        (caja ?? document.scrollingElement)?.scrollBy({ top: Math.min(falta, holgura) });
+      }
+    });
+    return () => cancelAnimationFrame(id);
+  }, [seccionHilos]);
   /* La foto recién recibida: la estación trabaja a la vista y, al acabar, el
    * resultado se queda en pantalla. Nada que confirmar: el sistema ya decidió
    * fondo, hilos, vector y medida, y «Corregir algo» los cambia. */
@@ -1276,7 +1310,11 @@ export function Logo({
         {vistaAutomatica}
 
         {seccionHilos && src && (
-          <div className="entra-escena mt-3" data-testid="seccion-de-hilos-paso3">
+          <div
+            ref={refHilos}
+            className="entra-escena mt-3 scroll-mt-28 scroll-mb-28"
+            data-testid="seccion-de-hilos-paso3"
+          >
             <SeccionDeHilos
               key={src}
               srcVista={alNt.png ?? src}
