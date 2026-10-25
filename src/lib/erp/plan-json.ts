@@ -114,6 +114,10 @@ export type EntradaDelPlan = {
   existencias?: ExtrasPedidoPv;
   /** El plazo de entrega (cve_entrega) que se eligió en el cierre. */
   cveEntrega?: string | null;
+  /** «Hoy» para la fecha de entrega que el NT pone sola (hoy + días hábiles
+   *  del plazo). Sin él, ahora: el registro del plan no tiene `levantadoEn` y
+   *  sin fecha capturada el pedido se quedaba sin `fechaent` (2026-10-25). */
+  hoy?: Date;
 };
 
 /** Las altas de los logotipos nuevos del pedido, con el MISMO armador del
@@ -249,6 +253,7 @@ export function envioPedidoPvDelPlan(e: EntradaDelPlan): EnvioPedidoPv {
           "simulación sin consulta al ERP: no se conoce la existencia de tienda y ALM PT (cant_tienda / cant_almpt)",
       }),
       ...(e.cveEntrega !== undefined ? { cveEntrega: e.cveEntrega } : {}),
+      hoy: e.hoy ?? new Date(),
     },
   );
   /* El SP devuelve el mapa ref_logo→cve_logotipo (segundo resultset) y el
