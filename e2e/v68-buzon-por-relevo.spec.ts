@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { abrirTalla, cobrarLoDeHoy, elegirCamino, entrar, irAlCierre } from "./entrar";
+import { abrirTalla, clienteNuevo, cobrarLoDeHoy, elegirCamino, entrar, irAlCierre } from "./entrar";
 
 /* Un cliente que existe en el NT: el SP sólo acepta pedidos con cve_cte. */
 const CLIENTE_DEL_NT = process.env["BUZON_E2E_CLIENTE"] ?? "PUBLICO EN GENERAL";
@@ -19,11 +19,12 @@ async function levantarYMandar(page: Page) {
       console.log("RESPUESTA DEL BRIDGE:", r.status(), await r.text().catch(() => ""));
   });
   await page.locator("img[src*='/prendas/']").first().click();
-  /* Datos vivos: la primera talla puede estar agotada; se usa la primera que no. */
-  const chips = page.getByTestId("chip-talla");
-  await expect(chips.first()).toBeVisible();
-  const estados = await chips.evaluateAll((b) => b.map((x) => (x as HTMLButtonElement).disabled));
-  await (await abrirTalla(page, Math.max(0, estados.indexOf(false)))).fill("2");
+  /* Datos vivos: la talla 30 de la primera camisa está descontinuada y sin
+   * precio en MENUDEO; se bloquea al llegar la existencia del ERP. Se espera a
+   * que llegue y se usa la 32. */
+  const t30 = page.getByRole("button", { name: /^Talla 30/ });
+  if (await t30.count()) await expect(t30).toBeDisabled({ timeout: 30_000 });
+  await (await abrirTalla(page, "32")).fill("2");
   await page.getByRole("button", { name: "Bordar", exact: true }).click();
   await page.getByText(/este pedido lleva bordado/i).click();
   await page.getByRole("button", { name: "Revisar y cerrar" }).click();
@@ -62,5 +63,16 @@ test("sin bridge directo, el pedido viaja por el buzón y vuelve con folio PB", 
    * ERP, así que el bloqueo empieza DESPUÉS de elegir al cliente. */
   await clienteRegistrado(page);
   await page.route(/127\.0\.0\.1:8787|localhost:8787/, (r) => r.abort("connectionrefused"));
+  await levantarYMandar(page);
+});
+
+/* CLIENTE NUEVO (2026-10-25): el bridge lo da de alta en el NT (spu_GuardaCliente)
+ * y luego manda el pedido. Crea un cliente REAL en el catálogo compartido: sólo
+ * con BUZON_E2E_CLIENTE_NUEVO=<nombre> (Diego autorizó 3 como máximo). */
+test("cliente nuevo: se da de alta en el NT y el pedido vuelve con folio PB", async ({ page }) => {
+  const nombre = process.env["BUZON_E2E_CLIENTE_NUEVO"];
+  test.skip(!nombre, "da de alta un cliente real: sólo con BUZON_E2E_CLIENTE_NUEVO");
+  test.setTimeout(240_000);
+  await clienteNuevo(page, nombre!);
   await levantarYMandar(page);
 });
