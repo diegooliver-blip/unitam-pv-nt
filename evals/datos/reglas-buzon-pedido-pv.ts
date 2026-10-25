@@ -15,7 +15,13 @@ import {
   textoDelEstado,
   TOMADO_VENCE_MS,
 } from "@/lib/erp/pedido-pv/buzon";
-import { procesarUno, credencialesDelBuzon, esEnsayo } from "../../bridge/buzon";
+import {
+  procesarUno,
+  credencialesDelBuzon,
+  esEnsayo,
+  relevoPorLaPlataforma,
+} from "../../bridge/buzon";
+import { relevoDelBuzon } from "@/server/pedidos/relevo-buzon";
 
 let fallas = 0;
 const ok = (cond: unknown, que: string) => {
@@ -176,6 +182,70 @@ async function ciclo() {
 }
 
 await ciclo();
+
+/* ── El relevo por la plataforma (2026-10-25): el bridge sin credenciales de
+ * Redis pasa por /api/buzon-pv con BUZON_PV_LLAVE. La puerta sólo abre con la
+ * llave y sólo para las tres operaciones del sondeo. ── */
+async function relevo() {
+  process.env["BUZON_PV_LLAVE"] = "llave-de-prueba-del-relevo-1234567890";
+  process.env["KV_REST_API_URL"] = "https://redis-de-mentira.example";
+  process.env["KV_REST_API_TOKEN"] = "x";
+  const pedir = (auth: string | null, cuerpo: unknown) =>
+    relevoDelBuzon(
+      new Request("https://x/api/buzon-pv", {
+        method: "POST",
+        headers: auth ? { authorization: auth } : {},
+        body: JSON.stringify(cuerpo),
+      }),
+    );
+  ok((await pedir(null, { op: "rpop", llave: LLAVE_COLA })).status === 401, "relevo sin llave → 401");
+  ok(
+    (await pedir("Bearer otra-llave-del-mismo-largo-xxxxxxxxx", { op: "rpop", llave: LLAVE_COLA }))
+      .status === 401,
+    "relevo con otra llave → 401",
+  );
+  const buena = "Bearer llave-de-prueba-del-relevo-1234567890";
+  ok(
+    (await pedir(buena, { op: "get", llave: "pvbuzon:recientes" })).status === 400,
+    "relevo no lee claves fuera de pvbuzon:envio:<id>",
+  );
+  ok((await pedir(buena, { op: "del", llave: LLAVE_COLA })).status === 400, "relevo sólo rpop/get/set");
+  delete process.env["KV_REST_API_URL"];
+  delete process.env["KV_REST_API_TOKEN"];
+
+  /* Un ciclo del sondeo completo a través del relevo, contra el Redis falso. */
+  const r = new RedisFalso();
+  const id = "llave-de-prueba-0004";
+  r.datos.set(llaveDeEnvio(id), JSON.stringify(nuevoRegistro(id, cuerpo, new Date())));
+  r.listas.set(LLAVE_COLA, [id]);
+  const fetchFalso = (async (_u: unknown, init?: RequestInit) => {
+    const b = JSON.parse(String(init?.body)) as { op: string; llave: string; valor?: string };
+    const rr = r as unknown as {
+      rpop(l: string): Promise<unknown>;
+      get(l: string): Promise<unknown>;
+      set(l: string, v: string, o: { ex: number }): Promise<unknown>;
+    };
+    const valor =
+      b.op === "rpop" ? await rr.rpop(b.llave) : b.op === "get" ? await rr.get(b.llave) : null;
+    if (b.op === "set") await rr.set(b.llave, b.valor!, { ex: 1 });
+    return new Response(JSON.stringify({ ok: true, valor }));
+  }) as typeof fetch;
+  await procesarUno({
+    redis: relevoPorLaPlataforma("https://x/api/buzon-pv", "k", fetchFalso),
+    envio: {
+      async manejar() {
+        return { status: 200, cuerpo: { ok: true as const, serie: "PB", folio: 10602, logos: [] } };
+      },
+    } as never,
+    accesoReal: null,
+    ensayo: false,
+    bridgeSimulado: false,
+    log: () => {},
+  });
+  const fin = leerRegistro(r.datos.get(llaveDeEnvio(id)));
+  ok(fin?.estado === "enviado" && fin.resultado?.ok, "por el relevo también queda «enviado» con folio");
+}
+await relevo();
 if (fallas) {
   console.error(`\n${fallas} falla(s) en el buzón del pedido al PV`);
   process.exit(1);

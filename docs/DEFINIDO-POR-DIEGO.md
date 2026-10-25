@@ -1757,3 +1757,11 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   la PC del bridge va directo; desde otra máquina, por el buzón. `docs/erp/buzon-pedido-pv.md`.
 - **El desvanecido sobre la barra de abajo** baja de 40 a 14 px: ya no hace ver con degradado a los
   botones que quedan junto a ella.
+
+## 2026-10-25 · El buzón queda funcionando sin pasos manuales
+
+- «Necesito que todo lo hagas tú, para que ya funcione y empezar a hacer pruebas con 2 pedidos
+  diferentes.» El bridge ya no necesita las credenciales de Redis (sensibles en Vercel, nadie
+  las puede bajar): recoge el buzón por `/api/buzon-pv` de la plataforma con la llave
+  `BUZON_PV_LLAVE`, que vive en Vercel y en el `.env.local` del bridge. Envío REAL a PRUEBAS
+  (`ERP_BUZON_ENSAYO=0`). `docs/erp/buzon-pedido-pv.md`.

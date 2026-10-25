@@ -41,8 +41,17 @@ Estados: `en-cola` → `tomado` → `enviado` \| `ensayo` \| `error`. Un `tomado
 ## Variables
 
 - **Vercel** (función de servidor): `KV_REST_API_URL`, `KV_REST_API_TOKEN` (ya están por el relevo del QR).
-- **Bridge** (`.env.local` de la PC de Sistemas): las mismas dos. Sin ellas el sondeo no arranca
-  y la bitácora dice `[buzon] APAGADO`.
+- **Vercel**: `BUZON_PV_LLAVE` (sensible, 2026-10-25) — la llave del relevo.
+- **Bridge** (`.env.local` de la PC de Sistemas): `BUZON_PV_LLAVE`, la misma. Las credenciales
+  de Redis están marcadas como sensibles en Vercel y no se pueden bajar, así que el bridge NO
+  las usa: pregunta a `POST https://unitam-pv-nt.vercel.app/api/buzon-pv` con
+  `Authorization: Bearer <llave>` (`src/server/pedidos/relevo-buzon.ts`, enganchado en
+  `src/server.ts`). Esa puerta sólo hace `rpop pvbuzon:cola` y `get`/`set pvbuzon:envio:<id>`.
+  `BUZON_PV_URL` cambia la dirección (por omisión, producción). Si algún día el bridge tiene
+  `KV_REST_API_URL`/`TOKEN`, va directo a Redis. Sin ninguna de las dos cosas, la bitácora
+  dice `[buzon] APAGADO`.
+- `npm run pedido:buzon` sí necesita `KV_REST_API_*` (lee Redis directo); sin ellas, el estado
+  de cada envío se ve en la bitácora del bridge (`[buzon] <id>: enviado · PB …`).
 - `ERP_BUZON_ENSAYO=1` (bridge): todo el camino validado menos el EXEC del SP y la subida del
   JPG; el envío queda `ensayo` con serie `ENSAYO` folio 0. Con `ERP_BRIDGE_SIMULADO=1` además
   no hay SQL: los precios se toman del propio JSON (sólo prueba el relevo, y lo declara).
@@ -51,6 +60,6 @@ Estados: `en-cola` → `tomado` → `enviado` \| `ensayo` \| `error`. Un `tomado
 
 - `npm run pedido:buzon [N]` — últimos N envíos con estado (sin datos del cliente).
 - `npm run datos:probar:buzon` — espejo de la lógica y de un ciclo del sondeo.
-- **Apagar**: quitar `KV_REST_API_*` del `.env.local` del bridge y reiniciarlo (matar el
+- **Apagar**: quitar `BUZON_PV_LLAVE` (y `KV_REST_API_*`) del `.env.local` del bridge y reiniciarlo (matar el
   proceso del 8787; el supervisor lo relanza en ~30 s). La tablet seguirá encolando; nada
   sale al ERP hasta que el sondeo vuelva.

@@ -27,7 +27,40 @@ import { configImagen } from "./logotipos-imagen";
  * Sin KV_REST_API_URL/TOKEN (o UPSTASH_REDIS_REST_*) en el entorno del bridge,
  * no arranca y lo dice en la bitácora. Uno a la vez: el SP no corre en paralelo. */
 
-type Redis = import("@upstash/redis").Redis;
+/** Lo único que el sondeo le pide a Redis. Lo cumple el cliente de Upstash
+ *  (con credenciales) o el relevo de la plataforma (con BUZON_PV_LLAVE). */
+export interface RedisDelBuzon {
+  rpop<T = string>(llave: string): Promise<T | null>;
+  get<T = string>(llave: string): Promise<T | null>;
+  set(llave: string, valor: string, op: { ex: number }): Promise<unknown>;
+}
+
+export const URL_RELEVO_POR_OMISION = "https://unitam-pv-nt.vercel.app/api/buzon-pv";
+
+/** SIN CREDENCIALES DE REDIS (2026-10-25): Vercel las guarda como sensibles y
+ *  no se pueden bajar. El bridge pregunta a la plataforma, que sí las tiene,
+ *  con la llave compartida (`src/server/pedidos/relevo-buzon.ts`). */
+export function relevoPorLaPlataforma(
+  url: string,
+  llave: string,
+  f: typeof fetch = fetch,
+): RedisDelBuzon {
+  const pedir = async (cuerpo: Record<string, unknown>) => {
+    const r = await f(url, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${llave}` },
+      body: JSON.stringify(cuerpo),
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!r.ok) throw new Error(`el relevo contestó HTTP ${r.status}`);
+    return ((await r.json()) as { valor?: unknown }).valor ?? null;
+  };
+  return {
+    rpop: async <T>(l: string) => (await pedir({ op: "rpop", llave: l })) as T | null,
+    get: async <T>(l: string) => (await pedir({ op: "get", llave: l })) as T | null,
+    set: (l, valor) => pedir({ op: "set", llave: l, valor }),
+  };
+}
 
 export function credencialesDelBuzon(
   env: Record<string, string | undefined> = process.env,
@@ -73,7 +106,7 @@ function preciosDelJson(cuerpo: unknown): Map<string, number> {
 }
 
 export interface OpcionesDelBuzon {
-  redis: Redis;
+  redis: RedisDelBuzon;
   /** El envío real (null = el bridge no tiene SQL de escritura). */
   envio: EnvioPedidoPv | null;
   /** El acceso real, para que el ensayo lea precios del ERP. */
@@ -165,27 +198,35 @@ export async function arrancarSondeoDelBuzon(
 ): Promise<{ detener: () => void } | null> {
   const log = base.log ?? ((m) => console.log(m));
   const cred = credencialesDelBuzon(env);
-  if (!cred) {
+  const llaveRelevo = env["BUZON_PV_LLAVE"]?.trim();
+  let redis: RedisDelBuzon;
+  let via: string;
+  if (cred) {
+    const { Redis } = await import("@upstash/redis");
+    /* UNA CREDENCIAL MALA APAGA EL BUZÓN, NO EL BRIDGE (2026-10-24): con la URL
+     * entre comillas el cliente lanzaba al construirse y tumbaba todo el bridge. */
+    try {
+      redis = new Redis({ ...cred, automaticDeserialization: false });
+    } catch (e) {
+      log(
+        `[buzon] APAGADO: credenciales de Redis inválidas (${e instanceof Error ? e.name : "error"}).`,
+      );
+      return null;
+    }
+    via = "Redis directo";
+  } else if (llaveRelevo) {
+    const url = env["BUZON_PV_URL"]?.trim() || URL_RELEVO_POR_OMISION;
+    redis = relevoPorLaPlataforma(url, llaveRelevo);
+    via = `relevo ${new URL(url).host}`;
+  } else {
     log(
-      "[buzon] APAGADO: faltan KV_REST_API_URL / KV_REST_API_TOKEN en .env.local; los pedidos levantados desde fuera de esta red no llegan al ERP.",
-    );
-    return null;
-  }
-  const { Redis } = await import("@upstash/redis");
-  /* UNA CREDENCIAL MALA APAGA EL BUZÓN, NO EL BRIDGE (2026-10-24): con la URL
-   * entre comillas el cliente lanzaba al construirse y tumbaba todo el bridge. */
-  let redis: InstanceType<typeof Redis>;
-  try {
-    redis = new Redis({ ...cred, automaticDeserialization: false });
-  } catch (e) {
-    log(
-      `[buzon] APAGADO: credenciales de Redis inválidas (${e instanceof Error ? e.name : "error"}).`,
+      "[buzon] APAGADO: falta BUZON_PV_LLAVE (o KV_REST_API_URL / KV_REST_API_TOKEN) en .env.local; los pedidos levantados desde fuera de esta red no llegan al ERP.",
     );
     return null;
   }
   const op: OpcionesDelBuzon = { ...base, redis };
   log(
-    `[buzon] sondeo cada ${SONDEO_BRIDGE_MS / 1000} s · ${base.ensayo ? "ENSAYO (sin EXEC ni subida de imagen)" : base.envio ? "envío REAL a PRUEBAS" : "sin SQL de escritura: los envíos quedarán en error"}`,
+    `[buzon] sondeo cada ${SONDEO_BRIDGE_MS / 1000} s por ${via} · ${base.ensayo ? "ENSAYO (sin EXEC ni subida de imagen)" : base.envio ? "envío REAL a PRUEBAS" : "sin SQL de escritura: los envíos quedarán en error"}`,
   );
   let ocupado = false;
   let ultimoError = "";
