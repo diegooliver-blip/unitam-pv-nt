@@ -10,6 +10,7 @@ import { crearServicio, type Salida, type Servicio } from "./servicio";
 import { EjecutorSimulado } from "./simulado";
 import { EjecutorSql } from "./sql";
 import { configImagen } from "./logotipos-imagen";
+import { arrancarSondeoDelBuzon, esEnsayo } from "./buzon";
 import { legadoDeLogotipos } from "./consultas-logotipos";
 import {
   claveDeRutaContorno,
@@ -452,14 +453,23 @@ async function main() {
   );
   if (legadoSinLlave)
     console.warn("[bridge] AVISO: /erp/* sin llave (ERP_BRIDGE_LEGADO_SIN_LLAVE=1, temporal)");
+  const accesoPv = cfg.simulado || !cfg.sql ? null : new AccesoPedidoPvSql(cfg.sql);
   const pedidoPv =
-    cfg.simulado || !cfg.sql
+    !accesoPv || !cfg.sql
       ? null
       : crearEnvioPedidoPv({
-          acceso: new AccesoPedidoPvSql(cfg.sql),
+          acceso: accesoPv,
           imagen: () => configImagen(process.env, cfg.simulado),
           sql: cfg.sql,
         });
+  /* EL BUZÓN (docs/erp/buzon-pedido-pv.md): los pedidos levantados fuera de
+   * esta red llegan por Redis y salen por el MISMO `pedidoPv`. */
+  void arrancarSondeoDelBuzon({
+    envio: pedidoPv,
+    accesoReal: accesoPv,
+    ensayo: esEnsayo(),
+    bridgeSimulado: cfg.simulado,
+  });
   crearServidor(servicio, cfg, undefined, {
     simulado: cfg.simulado,
     legadoSinLlave,

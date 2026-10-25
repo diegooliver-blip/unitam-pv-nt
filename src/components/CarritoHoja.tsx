@@ -431,6 +431,7 @@ export function CarritoHoja({
                         onCerrar();
                         onPagar();
                       }}
+                      data-avanza="si"
                       className="tela-boton-hilo flex-1"
                     >
                       Pagar ahora

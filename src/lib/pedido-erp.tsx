@@ -22,6 +22,7 @@ import {
 } from "@/lib/evidencia-preview";
 import { conLista } from "@/lib/precio-de-partida";
 import { armarSolicitud, falloDeLlamada } from "@/lib/pedido-solicitud";
+import { leerError } from "@/server/plataforma/errores";
 import type { ErrorLevantar, PedidoLevantado } from "@/server/pedidos/contrato";
 import { levantarPedido } from "@/server/pedidos/levantar";
 import { leerSucursal, guardarSucursal, type TamanoBordado } from "@/lib/bordado";
@@ -871,6 +872,26 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
             },
           });
         } catch (e) {
+          /* DEMO · BUZÓN AL PUNTO DE VENTA (Diego, 2026-10-24: «que LEVANTAR
+           * PEDIDO sea el trigger que manda el JSON al NT»). Sin Supabase el
+           * servidor no puede guardar el pedido (SERVICIO_NO_CONFIGURADO) y
+           * Diego ordenó no conectarlo todavía. Sólo en ESE caso el pedido
+           * pasa al comprobante con un folio provisional EV y la llave; el
+           * comprobante lo manda por el buzón (`EnvioAlPuntoDeVenta`) y el
+           * folio que vale es el PB que contesta el ERP. Los montos los
+           * recalcula el bridge contra IV00108. docs/erp/buzon-pedido-pv.md */
+          if (leerError(e)?.codigo === "SERVICIO_NO_CONFIGURADO") {
+            const folioEv = folioSugerido("EV");
+            setLevantado(null);
+            setLlaveLevantada(it.llave);
+            setFolio(folioEv);
+            setCronometro((c) =>
+              c.inicio !== null && c.fin === null ? { ...c, fin: Date.now() } : c,
+            );
+            olvidarBorrador();
+            setBorrador(null);
+            return { ok: true, folio: folioEv };
+          }
           const error = falloDeLlamada(e);
           setErrorAlLevantar(error);
           return { ok: false, error };

@@ -63,9 +63,6 @@ import {
 } from "@/lib/resolver-alarma";
 import { InterruptorTodasLasFamilias } from "./cierre/InterruptorTodasLasFamilias";
 import "./cierre/cierre-tela.css";
-import { SolicitudesDeLogotipo } from "./cierre/DatosDelAltaEnElCierre";
-import { solicitudesSinCerrar } from "@/lib/solicitud-de-logotipo";
-import { logosNuevosDelPedido } from "@/lib/erp/plan-json";
 
 /** El cierre está (o va a estar) volviendo a trazar el vector de este arte. */
 const esperandoVector = (a: ArteParaDiseno): boolean =>
@@ -208,13 +205,9 @@ export function Paso4Cerrar({
       pagos,
       aCobrar: aCobrarHoy,
     }),
-    /* 2026-10-23 (Diego) · la solicitud de cada logotipo nuevo se cierra antes
-     * de levantar (`lib/solicitud-de-logotipo.ts`). Sólo en la tablet: es un
-     * paso de captura, no un dato que el servidor cobre. */
-    ...solicitudesSinCerrar(
-      partidas,
-      logosNuevosDelPedido(partidas).map((l) => l.llave),
-    ).map((que) => ({ paso: "pedido" as const, que })),
+    /* «Solicitud de logotipo» SE FUE (Diego, 2026-10-24: «eso NO va, fue error,
+     * elimínalo»): ya no bloquea levantar. La lógica queda en
+     * `lib/solicitud-de-logotipo.ts`, sin uso en pantalla. */
   ];
 
   /* LOS MONTOS SE MUESTRAN FIJOS (auditoría C10). Antes contaban hacia su
@@ -658,7 +651,6 @@ export function Paso4Cerrar({
                   />
                 )}
               </div>
-              <SolicitudesDeLogotipo />
               {levantando && <Espera etapa="Levantando el pedido…" />}
               <BarraCierre
                 onAtras={() => volverComoElNavegador(onAtras)}
@@ -727,6 +719,7 @@ export function Paso4Cerrar({
               <button
                 type="button"
                 data-testid="cierre-continuar"
+                data-avanza="si"
                 className="tela-boton-hilo"
                 onClick={() => ir(siguiente.id)}
               >

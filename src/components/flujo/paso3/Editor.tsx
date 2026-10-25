@@ -9,6 +9,7 @@ import {
   MapPin,
   Maximize2,
   PenLine,
+  Plus,
   Ruler,
   TriangleAlert,
   Type,
@@ -17,6 +18,8 @@ import {
   Zap,
 } from "lucide-react";
 import "./estudio-de-bordado.css";
+import { PosicionSinLogotipo } from "./PosicionSinLogotipo";
+import { logotipoParaAsignar } from "@/lib/posiciones-vacias";
 import { AVISO_SIN_POSICIONES, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import { nombreDelLogotipo, textoParaQuitarLogotipo } from "@/lib/acciones-de-logotipo";
 import { useMapaDelErp } from "@/lib/erp/use-mapa-del-erp";
@@ -712,6 +715,31 @@ export function Editor({
     setAlTamano((m) => ({ ...m, [enfocada]: true }));
     setAMano(null);
     setSeccion("donde");
+  };
+  /* LA POSICIÓN MARCADA SIN LOGOTIPO PREGUNTA (Diego, 2026-10-24): si el 4.1
+   * se abre para una posición encendida y vacía y la prenda ya lleva un
+   * logotipo, una mini ventana ofrece ponérselo. Sí → se asigna y se sigue al
+   * estudio; No → la posición se ignora (se quita, no tenía nada) y se sigue.
+   * Una vez por posición. Con «Agregar otro logotipo» (`sinPosicion`) o sin
+   * logotipo en la prenda no pregunta. `PosicionSinLogotipo.tsx`. */
+  const [preguntadas, setPreguntadas] = useState<ReadonlySet<string>>(() => new Set());
+  const llaveVacia = renglon ? `${renglon.sku}:${enfocada}` : "";
+  const fuenteVacia =
+    renglon && paso === 3 && el && !el.sinPosicion && !(conContenido(el) as boolean)
+      ? logotipoParaAsignar(partida, renglon.sku)
+      : null;
+  const preguntaVacia = Boolean(fuenteVacia) && !preguntadas.has(llaveVacia);
+  const contestarVacia = (asignar: boolean) => {
+    if (!renglon) return;
+    setPreguntadas((s) => new Set(s).add(llaveVacia));
+    if (asignar && fuenteVacia)
+      setEleccion(partida.id, renglon.sku, enfocada, {
+        ...fuenteVacia,
+        tamano: el?.tamano ?? fuenteVacia.tamano,
+        sinPosicion: undefined,
+      });
+    else quitarPosicion(partida.id, renglon.sku, enfocada, true);
+    irAlTamano();
   };
   const subpaso: SubpasoDelEstudio =
     seccion === "donde" ? "donde" : paso === 3 ? "logotipo" : "tamano";
@@ -1548,6 +1576,20 @@ export function Editor({
       if (bloqueoDeParte({ ...p1, clave: exacta ?? p1.clave })) return;
       return activar(p1, exacta ?? p1.clave, g0);
     }
+    /* MARCADA PERO VACÍA (Diego, 2026-10-24: «no me deja arrastrar un logotipo
+     * hacia pecho izquierdo»): la parte estaba encendida sin logotipo y sólo se
+     * enfocaba. Ahora recibe el logotipo tomado; conserva su tamaño. Asignar
+     * sigue sin pisar: una parte con logotipo o texto sólo se enfoca. */
+    const actual = renglon.elecciones[k];
+    const conAlgo: boolean = conContenido(actual);
+    if (g0 && actual && !conAlgo) {
+      setEleccion(partida.id, renglon.sku, k, {
+        ...g0.e,
+        tamano: actual.tamano ?? g0.e.tamano,
+        sinPosicion: undefined,
+      });
+      setAlTamano((m) => ({ ...m, [k]: true }));
+    }
     /* Ya lleva algo: si es ese logotipo, se enfoca; si es otro, también
      * (asignar nunca pisa). */
     return asignarEnEncendida(k);
@@ -1583,6 +1625,9 @@ export function Editor({
       if (!bloqueoDeParte({ ...p1, clave: exacta })) return activar(p1, exacta, g);
     }
     ponerEnParte(parte, g);
+    /* El foco (y con él la vista y el acercamiento) se queda donde se soltó. */
+    const destino = q ? (puestaEnParte(parte) ?? q.destino) : null;
+    if (destino) window.setTimeout(() => setEnfocada(destino), 0);
   };
   const agregarOtroLogotipo = () => {
     const libre = mapa.flatMap((x) => clavesDe(x)).find((c) => !renglon.elecciones[c]);
@@ -2040,6 +2085,15 @@ export function Editor({
       data-ventana={ventanaLogo ? "si" : undefined}
       data-con-prenda="si"
     >
+      {preguntaVacia && (
+        <PosicionSinLogotipo
+          partida={partida}
+          vacia={{ sku: renglon.sku, talla: renglon.talla, clave: enfocada }}
+          hayLogotipo
+          onSi={() => contestarVacia(true)}
+          onNo={() => contestarVacia(false)}
+        />
+      )}
       {/* EL TOPE DE ALTO SE FUE, Y ERA MIO.
        *
        * Puse `lg:max-h-[46vh] overflow-y-auto` para que las opciones no
@@ -2792,9 +2846,17 @@ export function Editor({
                           setSelector(null);
                           agregarOtroLogotipo();
                         }}
-                        className="tela-boton-hilo mt-2 w-full"
+                        /* UN «+» CON LEYENDA FLOTANTE (Diego, 2026-10-24): en lugar del
+                         * botón a lo ancho. El nombre accesible sigue siendo el mismo. */
+                        aria-label="Agregar otro logotipo"
+                        className="agregar-otro press"
                       >
-                        Agregar otro logotipo
+                        <span className="agregar-otro__mas" aria-hidden>
+                          <Plus className="size-6" strokeWidth={2.5} />
+                        </span>
+                        <span className="agregar-otro__leyenda" aria-hidden>
+                          Agrega otro logotipo
+                        </span>
                       </button>
                     ) : (
                       <p
@@ -2880,7 +2942,8 @@ export function Editor({
                       disabled={!contestado3}
                       onClick={irAlTamano}
                       data-testid="siguiente-al-tamano"
-                      className="tela-boton-hilo flex-1"
+                      data-avanza="si"
+                      className="tela-boton-hilo flex-1 estudio-siguiente-grande"
                     >
                       Siguiente: dónde va
                       <ArrowRight className="flecha size-5" strokeWidth={2.5} />
@@ -3214,9 +3277,8 @@ export function Editor({
                         data-posicion={p.nombre}
                         data-enfocada={foco ? "si" : undefined}
                         data-vacia={vacio ? "si" : undefined}
-                        data-soltar-parte={
-                          seccion === "donde" ? filaDeClave(p.clave)?.nombre : undefined
-                        }
+                        /* En las dos pestañas (antes sólo en «Posición»). */
+                        data-soltar-parte={filaDeClave(p.clave)?.nombre}
                         className="prenda-marca"
                         style={{
                           left: `${enc.xPct}%`,
@@ -3328,6 +3390,11 @@ export function Editor({
                         data-testid="posicion-ocupada-en-la-prenda"
                         data-posicion={p.nombre}
                         data-punto-parte={p.parte}
+                        /* TAMBIÉN RECIBE EL ARRASTRE (Diego, 2026-10-24: «no me deja arrastrar
+                         * un logotipo hacia pecho izquierdo»): sin esto el imán sólo veía
+                         * los puntos libres y soltar en una posición ocupada o marcada sin
+                         * logotipo no hacía nada. Soltar aquí reemplaza (regla del 23-oct). */
+                        data-soltar-parte={p.parte}
                         data-clave={p.clave}
                         data-puesta={puesta}
                         title={`${p.nombre} · ocupada`}

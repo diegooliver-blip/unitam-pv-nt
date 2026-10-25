@@ -1287,13 +1287,13 @@
 /* «Siguiente: dónde va» en azure sólido (Diego, 2026-10-24: «un color
  * diferente, sólido, que resalte, tal vez un azul cielo»). Es el azure de la
  * marca (`--color-unitam-azure`), el mismo de «Personalizar el bordado». */
-[data-testid="seccion-de-hilos-paso3"] .hl-pie .hl-boton--primario:not(:disabled) {
+.hl-pie .hl-boton--primario:not(:disabled) {
   background: var(--tela-azure);
   border-color: var(--tela-azure);
   color: var(--color-neutral-0);
 }
 @media (hover: hover) {
-  [data-testid="seccion-de-hilos-paso3"] .hl-pie .hl-boton--primario:not(:disabled):hover {
+  .hl-pie .hl-boton--primario:not(:disabled):hover {
     background: color-mix(in oklab, var(--tela-azure) 88%, var(--tela-navy));
   }
 }

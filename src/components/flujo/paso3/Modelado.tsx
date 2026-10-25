@@ -259,7 +259,12 @@ export function Modelado({
           <ArrowLeft className="size-4" />
           Cambiar algo
         </button>
-        <button type="button" onClick={onContinuar} className="tela-boton-hilo flex-1">
+        <button
+          type="button"
+          onClick={onContinuar}
+          data-avanza="si"
+          className="tela-boton-hilo flex-1"
+        >
           Ver desglose y firmar
           <ArrowRight className="flecha size-5" strokeWidth={2.5} />
         </button>

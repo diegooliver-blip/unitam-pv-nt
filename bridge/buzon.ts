@@ -1,0 +1,213 @@
+import {
+  debeProcesar,
+  leerRegistro,
+  LLAVE_COLA,
+  llaveDeEnvio,
+  resultadoDeSalida,
+  SONDEO_BRIDGE_MS,
+  TTL_ENVIO_S,
+  type RegistroDelBuzon,
+} from "@/lib/erp/pedido-pv/buzon";
+import {
+  crearEnvioPedidoPv,
+  llavePrecio,
+  articuloDePartida,
+  JsonPedidoPvZ,
+  type AccesoPedidoPv,
+  type EnvioPedidoPv,
+} from "./pedido-pv";
+import { configImagen } from "./logotipos-imagen";
+
+/* EL SONDEO DEL BUZÓN (Diego, 2026-10-24) · ver docs/erp/buzon-pedido-pv.md.
+ *
+ * Cada ~3 s saca un id de `pvbuzon:cola` (RPOP), lo marca `tomado`, lo pasa por
+ * el MISMO `EnvioPedidoPv.manejar` que `POST /erp/pedido-pv` y escribe el
+ * resultado (`enviado` / `error`, o `ensayo` con ERP_BUZON_ENSAYO=1).
+ *
+ * Sin KV_REST_API_URL/TOKEN (o UPSTASH_REDIS_REST_*) en el entorno del bridge,
+ * no arranca y lo dice en la bitácora. Uno a la vez: el SP no corre en paralelo. */
+
+type Redis = import("@upstash/redis").Redis;
+
+export function credencialesDelBuzon(
+  env: Record<string, string | undefined> = process.env,
+): { url: string; token: string } | null {
+  const url = (env["KV_REST_API_URL"] ?? env["UPSTASH_REDIS_REST_URL"])?.trim();
+  const token = (env["KV_REST_API_TOKEN"] ?? env["UPSTASH_REDIS_REST_TOKEN"])?.trim();
+  return url && token ? { url, token } : null;
+}
+
+export const esEnsayo = (env: Record<string, string | undefined> = process.env) =>
+  ["1", "true", "si", "sí"].includes((env["ERP_BUZON_ENSAYO"] ?? "").trim().toLowerCase());
+
+/** ENSAYO: todo el camino validado (forma, sucursal, montos, posiciones)
+ *  pero el SP no se ejecuta y la imagen no se sube. Con SQL, los precios y
+ *  las posiciones se leen del ERP de verdad (sólo lectura). Sin SQL (bridge
+ *  simulado) los precios se toman del propio JSON: sólo sirve para probar el
+ *  relevo, y el resultado lo dice. */
+export function accesoDeEnsayo(real: AccesoPedidoPv | null): AccesoPedidoPv {
+  return {
+    async precios(items) {
+      if (real) return real.precios(items);
+      return new Map<string, number>();
+    },
+    ...(real?.posicionesInvalidas
+      ? { posicionesInvalidas: (x) => real.posicionesInvalidas!(x) }
+      : {}),
+    async ejecutar() {
+      return { serie: "ENSAYO", folio: 0, mapa: new Map<string, string>() };
+    },
+  };
+}
+
+/** Sin SQL: los precios del propio JSON, para que el ensayo del relevo pase
+ *  la revisión de montos. NUNCA se usa fuera del ensayo simulado. */
+function preciosDelJson(cuerpo: unknown): Map<string, number> {
+  const m = new Map<string, number>();
+  const j = JsonPedidoPvZ.safeParse((cuerpo as { json?: unknown } | null)?.json);
+  if (!j.success) return m;
+  for (const p of j.data.PedidoPartidas)
+    m.set(llavePrecio(articuloDePartida(p), p.cve_lp), p.preciou);
+  for (const k of j.data.Pedlogos) m.set(llavePrecio(k.cve_logotipo, k.cve_lp), k.preciou);
+  return m;
+}
+
+export interface OpcionesDelBuzon {
+  redis: Redis;
+  /** El envío real (null = el bridge no tiene SQL de escritura). */
+  envio: EnvioPedidoPv | null;
+  /** El acceso real, para que el ensayo lea precios del ERP. */
+  accesoReal: AccesoPedidoPv | null;
+  ensayo: boolean;
+  bridgeSimulado: boolean;
+  log?: (m: string) => void;
+}
+
+/** Procesa UN envío de la cola. Devuelve el id procesado, o null si no había. */
+export async function procesarUno(op: OpcionesDelBuzon): Promise<string | null> {
+  const log = op.log ?? ((m) => console.log(m));
+  const id = await op.redis.rpop<string>(LLAVE_COLA);
+  if (!id) return null;
+  const llave = llaveDeEnvio(String(id));
+  const reg = leerRegistro(await op.redis.get<string>(llave));
+  if (!reg) {
+    log(`[buzon] ${id}: el registro venció o no existe; se descarta`);
+    return String(id);
+  }
+  if (!debeProcesar(reg, Date.now())) return reg.id;
+
+  const guardar = (r: RegistroDelBuzon) =>
+    op.redis.set(llave, JSON.stringify(r), { ex: TTL_ENVIO_S });
+  await guardar({ ...reg, estado: "tomado", tomadoEn: new Date().toISOString() });
+
+  let final: RegistroDelBuzon;
+  try {
+    let envio = op.envio;
+    if (op.ensayo) {
+      const acceso = accesoDeEnsayo(op.accesoReal);
+      const precios = op.accesoReal ? null : preciosDelJson(reg.cuerpo);
+      envio = crearEnvioPedidoPv({
+        acceso: precios ? { ...acceso, precios: async () => precios } : acceso,
+        imagen: () => ({ ...configImagen(process.env, true), simular: true }),
+        registro: null,
+      });
+    }
+    if (!envio) {
+      final = {
+        ...reg,
+        estado: "error",
+        terminadoEn: new Date().toISOString(),
+        resultado: {
+          ok: false,
+          tipo: "sql",
+          mensaje:
+            "El enlace con el ERP está encendido pero sin conexión de escritura (modo simulado). Se reintenta al reiniciarlo con el ERP en vivo.",
+        },
+      };
+    } else {
+      const s = await envio.manejar(reg.cuerpo);
+      const resultado = resultadoDeSalida(s);
+      final = {
+        ...reg,
+        estado: resultado.ok ? (op.ensayo ? "ensayo" : "enviado") : "error",
+        terminadoEn: new Date().toISOString(),
+        resultado:
+          resultado.ok && op.ensayo && op.bridgeSimulado
+            ? { ...resultado, folioLargo: "ensayo sin SQL: precios tomados del JSON" }
+            : resultado,
+      };
+    }
+  } catch (e) {
+    final = {
+      ...reg,
+      estado: "error",
+      terminadoEn: new Date().toISOString(),
+      resultado: {
+        ok: false,
+        tipo: "sql",
+        mensaje: `No se pudo hablar con el ERP: ${e instanceof Error ? e.message : String(e)}`,
+      },
+    };
+  }
+  await guardar(final);
+  const r = final.resultado;
+  log(
+    `[buzon] ${reg.id}: ${final.estado}` +
+      (r?.ok ? ` · ${r.serie} ${r.folio}` : r ? ` · ${r.tipo}: ${r.mensaje}` : ""),
+  );
+  return reg.id;
+}
+
+/** Arranca el sondeo. Devuelve con qué detenerlo, o null si no hay Redis. */
+export async function arrancarSondeoDelBuzon(
+  base: Omit<OpcionesDelBuzon, "redis">,
+  env: Record<string, string | undefined> = process.env,
+): Promise<{ detener: () => void } | null> {
+  const log = base.log ?? ((m) => console.log(m));
+  const cred = credencialesDelBuzon(env);
+  if (!cred) {
+    log(
+      "[buzon] APAGADO: faltan KV_REST_API_URL / KV_REST_API_TOKEN en .env.local; los pedidos levantados desde fuera de esta red no llegan al ERP.",
+    );
+    return null;
+  }
+  const { Redis } = await import("@upstash/redis");
+  /* UNA CREDENCIAL MALA APAGA EL BUZÓN, NO EL BRIDGE (2026-10-24): con la URL
+   * entre comillas el cliente lanzaba al construirse y tumbaba todo el bridge. */
+  let redis: InstanceType<typeof Redis>;
+  try {
+    redis = new Redis({ ...cred, automaticDeserialization: false });
+  } catch (e) {
+    log(
+      `[buzon] APAGADO: credenciales de Redis inválidas (${e instanceof Error ? e.name : "error"}).`,
+    );
+    return null;
+  }
+  const op: OpcionesDelBuzon = { ...base, redis };
+  log(
+    `[buzon] sondeo cada ${SONDEO_BRIDGE_MS / 1000} s · ${base.ensayo ? "ENSAYO (sin EXEC ni subida de imagen)" : base.envio ? "envío REAL a PRUEBAS" : "sin SQL de escritura: los envíos quedarán en error"}`,
+  );
+  let ocupado = false;
+  let ultimoError = "";
+  const reloj = setInterval(() => {
+    if (ocupado) return;
+    ocupado = true;
+    void (async () => {
+      try {
+        /* Vacía la cola de uno en uno antes de dormir otra vez. */
+        while (await procesarUno(op)) {
+          /* sigue */
+        }
+        ultimoError = "";
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        if (msg !== ultimoError) log(`[buzon] Redis no contestó: ${msg}`);
+        ultimoError = msg;
+      } finally {
+        ocupado = false;
+      }
+    })();
+  }, SONDEO_BRIDGE_MS);
+  reloj.unref?.();
+  return { detener: () => clearInterval(reloj) };
+}

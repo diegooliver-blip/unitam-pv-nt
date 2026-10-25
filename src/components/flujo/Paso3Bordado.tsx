@@ -18,6 +18,8 @@ import {
 import { Celebracion } from "@/components/tela";
 import { fotoDe } from "@/lib/fotos";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
+import { PosicionSinLogotipo } from "./paso3/PosicionSinLogotipo";
+import { logotipoParaAsignar, posicionesVacias, type PosicionVacia } from "@/lib/posiciones-vacias";
 
 /* Estructura: todas las opciones a la izquierda, la prenda grande a la
  * derecha. El bordado se elige TALLA POR TALLA: las 5 M pueden llevar IMSS,
@@ -38,7 +40,10 @@ export function Paso3Bordado({
    *  cierre a bordar una prenda concreta. */
   partidaInicial?: string | undefined;
 }) {
-  const { partidas, opciones, toggle, marcarGenerado } = usePedido();
+  const { partidas, opciones, toggle, marcarGenerado, setEleccion, quitarPosicion } = usePedido();
+  /* Posiciones marcadas sin logotipo que se preguntan antes de generar
+   * (Diego, 2026-10-24; `paso3/PosicionSinLogotipo.tsx`). */
+  const [porPreguntar, setPorPreguntar] = useState<PosicionVacia[]>([]);
   /* LA PRENDA QUE SE VE (v39, 6-B): la que se mandó a bordar desde el carrito o
    * el cierre; si no, la PRIMERA que el cliente marcó con bordado; si no hay
    * ninguna marcada, la primera del pedido. Ya no se pregunta «¿en cuál vas a
@@ -177,6 +182,35 @@ export function Paso3Bordado({
 
   if (!partida) return null;
 
+  function generar() {
+    if (esperandoPosicion) window.dispatchEvent(new Event(COLOCAR_LOS_QUE_ESPERAN));
+    // El toque de generar se queda (es uno de los 6 intocables),
+    // pero ya no finge una espera: la vista bordada se arma al
+    // instante con lo que ya esta en pantalla.
+    marcarGenerado();
+    setGenerados((g) => g + 1);
+    setVista("modelado");
+    /* El que hace scroll es el momento del armazón, no la
+     * ventana (html va con overflow hidden). */
+    document.querySelector(".armazon__momento")?.scrollTo({ top: 0 });
+  }
+  /** Contesta la posición en turno y pasa a la siguiente; al terminar, genera. */
+  function contestar(asignar: boolean) {
+    const [v, ...resto] = porPreguntar;
+    if (!v || !partida) return;
+    const fuente = asignar ? logotipoParaAsignar(partida, v.sku) : null;
+    if (fuente) {
+      const actual = partida.renglones.find((r) => r.sku === v.sku)?.elecciones[v.clave];
+      setEleccion(partida.id, v.sku, v.clave, {
+        ...fuente,
+        tamano: actual?.tamano ?? fuente.tamano,
+        sinPosicion: undefined,
+      });
+    } else quitarPosicion(partida.id, v.sku, v.clave, true);
+    setPorPreguntar(resto);
+    if (resto.length === 0) generar();
+  }
+
   /* Del modelado se pasa DIRECTO al cierre. Antes había una pantalla más
    * —"Revisa tu bordado"— que repetía el desglose y pedía firma, y después el
    * paso 4 volvía a pedir leer y confirmar: dos lecturas del mismo pedido y
@@ -227,6 +261,15 @@ export function Paso3Bordado({
             <span className="text-xs font-bold text-foreground">Este pedido lleva bordado</span>
           </label>
           {alarmaDeSalida}
+          {porPreguntar[0] && (
+            <PosicionSinLogotipo
+              partida={partida}
+              vacia={porPreguntar[0]}
+              hayLogotipo={Boolean(logotipoParaAsignar(partida, porPreguntar[0].sku))}
+              onSi={() => contestar(true)}
+              onNo={() => contestar(false)}
+            />
+          )}
           {apagando && (
             <ConfirmarAccion
               titulo={`¿Quitar el bordado del pedido? Se ${definidos === 1 ? "pierde el bordado ya definido" : `pierden los ${definidos} bordados ya definidos`}.`}
@@ -369,17 +412,12 @@ export function Paso3Bordado({
                   disabled={!listos || bloqueosTexto.length > 0}
                   data-testid="generar-bordado"
                   onClick={() => {
-                    if (esperandoPosicion) window.dispatchEvent(new Event(COLOCAR_LOS_QUE_ESPERAN));
-                    // El toque de generar se queda (es uno de los 6 intocables),
-                    // pero ya no finge una espera: la vista bordada se arma al
-                    // instante con lo que ya esta en pantalla.
-                    marcarGenerado();
-                    setGenerados((g) => g + 1);
-                    setVista("modelado");
-                    /* El que hace scroll es el momento del armazón, no la
-                     * ventana (html va con overflow hidden). */
-                    document.querySelector(".armazon__momento")?.scrollTo({ top: 0 });
+                    /* Primero se pregunta por cada posición marcada sin logotipo. */
+                    const vacias = posicionesVacias(partida);
+                    if (vacias.length > 0) return setPorPreguntar(vacias);
+                    generar();
                   }}
+                  data-avanza="si"
                   className="tela-boton-hilo estudio-generar flex-1"
                 >
                   Generar mi bordado personalizado

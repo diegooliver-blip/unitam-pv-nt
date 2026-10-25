@@ -169,6 +169,10 @@ export const LIMITES: Readonly<Record<string, ReglaDeLimite>> = {
   logotiposDelCliente: { maximo: 60, ventanaMs: MINUTO },
   usoDeLogotiposDelCliente: { maximo: 60, ventanaMs: MINUTO },
   levantarPedido: { maximo: 30, ventanaMs: MINUTO },
+  /* Buzón del pedido al PV (2026-10-24): un envío por pedido levantado, y la
+   * tablet pregunta su estado cada 2.5 s durante ~60 s. */
+  encolarPedidoPv: { maximo: 20, ventanaMs: MINUTO },
+  estadoPedidoPv: { maximo: 120, ventanaMs: MINUTO },
   cotizar: { maximo: 60, ventanaMs: MINUTO },
   reconstruirLogotipo: { maximo: 6, ventanaMs: MINUTO },
   procesarLogotipoHD: { maximo: 6, ventanaMs: MINUTO },

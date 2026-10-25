@@ -14,6 +14,9 @@ import { nombreParaElServidor } from "@/lib/pedido-solicitud";
 import type { fichasConArte } from "@/components/flujo/ficha-del-pedido";
 import { usePlanDelEnvio } from "@/components/flujo/cierre/PlanAlPuntoDeVenta";
 import { CargandoEnLinea } from "@/components/estados/Cargando";
+import { encolarPedidoPv, estadoPedidoPv } from "@/server/pedidos/buzon-pv";
+import { leerError } from "@/server/plataforma/errores";
+import { ESPERA_TABLET_MS, SONDEO_TABLET_MS, textoDelEstado } from "@/lib/erp/pedido-pv/buzon";
 
 /* EL PEDIDO, AL PUNTO DE VENTA (PRUEBAS) · el envío real (Diego, 2026-10-13).
  *
@@ -31,7 +34,13 @@ import { CargandoEnLinea } from "@/components/estados/Cargando";
  *
  * DEPURAR: el cuerpo exacto que viaja es `plan.envio.json` (el mismo que copia
  * «Simular envío»); la bitácora del bridge dice qué contestó el SP. El
- * resultado de esta llave se guarda en sessionStorage (`unitam:envio-pv:`). */
+ * resultado de esta llave se guarda en sessionStorage (`unitam:envio-pv:`).
+ *
+ * SIN BRIDGE A LA MANO (la laptop de Diego, 2026-10-24) el MISMO cuerpo va al
+ * buzón (`encolarPedidoPv`, Redis) y el bridge lo recoge por sondeo; aquí se
+ * pregunta el estado (`estadoPedidoPv`) cada 2.5 s. Si en ~60 s nadie lo tomó,
+ * se dice que quedó en cola y se sigue preguntando con calma.
+ * docs/erp/buzon-pedido-pv.md */
 
 const RespuestaZ = z.union([
   z.object({
@@ -65,6 +74,7 @@ type Exito = Extract<z.infer<typeof RespuestaZ>, { ok: true }>;
 type Estado =
   | { fase: "esperando" }
   | { fase: "mandando" }
+  | { fase: "en-cola"; texto: string }
   | { fase: "listo"; r: Exito }
   | { fase: "fallo"; mensaje: string };
 
@@ -107,6 +117,14 @@ export function EnvioAlPuntoDeVenta({
   });
   const enVuelo = useRef(false);
   const autoIntentado = useRef(false);
+  /* El sondeo del buzón se corta si la pantalla se va («Siguiente cliente»). */
+  const montado = useRef(true);
+  useEffect(() => {
+    montado.current = true;
+    return () => {
+      montado.current = false;
+    };
+  }, []);
 
   /* Los JPG de los logotipos nuevos, por ref_logo: la MISMA llave que usa
    * `logotipos.ts` (arte como viaja al servidor + tamaño + técnica). */
@@ -127,29 +145,106 @@ export function EnvioAlPuntoDeVenta({
 
   const faltan = [...plan.envio.porTipo.captura, ...plan.envio.porTipo.plataforma];
   const preparandoJpg = altasNT.some((a) => a === null);
-  const bloqueo: string | null = !URL_DEL_BRIDGE
-    ? "Esta tablet no está conectada directo al ERP: el pedido no se puede mandar desde aquí."
-    : !llave
-      ? "El pedido no tiene llave del servidor."
-      : preparandoJpg
-        ? "Preparando la imagen de los logotipos…"
-        : !plan.envio.listoParaEnviar
-          ? "Falta completar lo de abajo antes de mandarlo."
-          : null;
+  const bloqueo: string | null = !llave
+    ? "El pedido no tiene llave del servidor."
+    : preparandoJpg
+      ? "Preparando la imagen de los logotipos…"
+      : !plan.envio.listoParaEnviar
+        ? "Falta completar lo de abajo antes de mandarlo."
+        : null;
+
+  /* POR EL BUZÓN: encolar y preguntar hasta que el bridge conteste. */
+  const porElBuzon = useCallback(async (id: string, cuerpo: unknown): Promise<Exito> => {
+    await encolarPedidoPv({ data: { cuerpo: cuerpo as never } });
+    const inicio = Date.now();
+    setEstado({ fase: "en-cola", texto: textoDelEstado(null, 0) });
+    for (;;) {
+      const esperado = Date.now() - inicio;
+      await new Promise((ok) =>
+        setTimeout(ok, esperado > ESPERA_TABLET_MS ? SONDEO_TABLET_MS * 4 : SONDEO_TABLET_MS),
+      );
+      if (!montado.current) return new Promise<Exito>(() => {});
+      let r;
+      try {
+        r = await estadoPedidoPv({ data: { id } });
+      } catch {
+        continue; /* un sondeo perdido no es una falla del pedido */
+      }
+      const res = r.resultado;
+      if ((r.estado === "enviado" || r.estado === "ensayo") && res?.ok) {
+        return {
+          ok: true,
+          serie: res.serie,
+          folio: res.folio,
+          ...(res.folioLargo ? { folioLargo: res.folioLargo } : {}),
+          ...(res.repetido ? { repetido: true } : {}),
+          logos: res.logos.map((l) => ({
+            ref_logo: l.ref_logo,
+            cve_logo: l.cve_logo,
+            imagen: (["subida", "simulada", "sin-imagen", "error"] as const).includes(
+              l.imagen as never,
+            )
+              ? (l.imagen as Exito["logos"][number]["imagen"])
+              : "sin-imagen",
+            ...(l.detalle ? { detalle: l.detalle } : {}),
+          })),
+        };
+      }
+      if (r.estado === "error")
+        throw new Error(textoDelEstado({ estado: "error", resultado: res }, 0));
+      setEstado({
+        fase: "en-cola",
+        texto: textoDelEstado(
+          r.estado === "desconocido" ? null : { estado: r.estado, resultado: res },
+          Date.now() - inicio,
+        ),
+      });
+    }
+  }, []);
 
   const mandar = useCallback(async () => {
-    if (!llave || !URL_DEL_BRIDGE || enVuelo.current) return;
+    if (!llave || enVuelo.current) return;
     enVuelo.current = true;
     setEstado({ fase: "mandando" });
     const ctl = new AbortController();
     const reloj = setTimeout(() => ctl.abort(), TIEMPO_LIMITE_MS);
     try {
-      const res = await fetch(`${URL_DEL_BRIDGE}/erp/pedido-pv`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ idempotencia: llave, json, imagenes }),
-        signal: ctl.signal,
-      });
+      if (!URL_DEL_BRIDGE) {
+        clearTimeout(reloj);
+        const r = await porElBuzon(llave, { idempotencia: llave, json, imagenes });
+        try {
+          sessionStorage.setItem(PREFIJO + llave, JSON.stringify(r));
+        } catch {
+          /* sin sessionStorage: el buzón igual recuerda la llave */
+        }
+        setEstado({ fase: "listo", r });
+        return;
+      }
+      /* SIN BRIDGE A LA MANO, POR EL BUZÓN (2026-10-24): producción trae
+       * `VITE_ERP_BRIDGE_URL=127.0.0.1:8787`, que sólo existe en la PC de
+       * Sistemas. En otra máquina (la laptop de Diego) el fetch falla por red:
+       * entonces el pedido se va por el buzón. La MISMA llave de idempotencia
+       * evita que se duplique si el directo sí hubiera llegado. */
+      let res: Response;
+      try {
+        res = await fetch(`${URL_DEL_BRIDGE}/erp/pedido-pv`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ idempotencia: llave, json, imagenes }),
+          signal: ctl.signal,
+        });
+      } catch (e) {
+        if (!(e instanceof TypeError)) throw e;
+        clearTimeout(reloj);
+        const r = await porElBuzon(llave, { idempotencia: llave, json, imagenes });
+        try {
+          sessionStorage.setItem(PREFIJO + llave, JSON.stringify(r));
+        } catch {
+          /* sin sessionStorage: el buzón igual recuerda la llave */
+        }
+        setEstado({ fase: "listo", r });
+        return;
+      }
       const cuerpo: unknown = await res.json().catch(() => null);
       const r = RespuestaZ.safeParse(cuerpo);
       if (!r.success)
@@ -167,15 +262,17 @@ export function EnvioAlPuntoDeVenta({
         mensaje:
           e instanceof DOMException && e.name === "AbortError"
             ? "El ERP tardó demasiado en contestar. Reintenta: no se duplica el pedido."
-            : e instanceof Error
-              ? e.message
-              : "No se pudo hablar con el ERP.",
+            : leerError(e)
+              ? `${leerError(e)!.mensaje.trim()} El pedido sigue en esta tablet: reintenta, no se duplica.`
+              : e instanceof Error
+                ? e.message
+                : "No se pudo hablar con el ERP.",
       });
     } finally {
       clearTimeout(reloj);
       enVuelo.current = false;
     }
-  }, [llave, json, imagenes]);
+  }, [llave, json, imagenes, porElBuzon]);
 
   /* Listo al llegar: sale solo, una vez. En un navegador automatizado (las
    * pruebas e2e corren en esta misma PC, con el bridge vivo) NUNCA sale solo:
@@ -217,6 +314,10 @@ export function EnvioAlPuntoDeVenta({
               ))}
             </ul>
           )}
+        </div>
+      ) : estado.fase === "en-cola" ? (
+        <div data-testid="envio-pv-en-cola" className="mt-2">
+          <CargandoEnLinea texto={estado.texto} />
         </div>
       ) : estado.fase === "mandando" ? (
         <CargandoEnLinea className="mt-2" texto="Mandando el pedido al punto de venta…" />

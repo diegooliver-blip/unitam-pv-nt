@@ -1,0 +1,156 @@
+import { expect, test, type Page } from "@playwright/test";
+import { abrirTalla, aceptarRecodificacionSiAparece, clienteNuevo } from "./entrar";
+
+/* v67 · EL 4.1 DEL LOGOTIPO DE LA BASE Y AVANZAR EN AZURE (Diego, 2026-10-24).
+ *  - Logotipo de la base (recodificado): vista grande; sin «Cambiar logotipo»;
+ *    «Ajustar logotipo» azure en su lugar; «+ Agrega otro logotipo» flotante;
+ *    «Siguiente: dónde va» grande y azure.
+ *  - Todo botón de avanzar es azure (`data-avanza`).
+ *  - Arrastrar a una posición OCUPADA (pecho izquierdo) la reemplaza, también
+ *    desde «Tamaño y ajustes»; los círculos de las ocupadas se apagan.
+ *  - Alto/ancho más chicos y «¿Algo más específico?» más grande.
+ *  - Posición marcada sin logotipo: «Generar» pregunta antes (Sí asigna). */
+
+test.use({ viewport: { width: 1536, height: 730 } });
+test.beforeEach(() => test.slow());
+const AZURE = "rgb(25, 121, 195)";
+const fondo = (page: Page, sel: string) =>
+  page
+    .locator(sel)
+    .first()
+    .evaluate((b) => getComputedStyle(b).backgroundColor);
+
+async function logoDeLaBase(page: Page) {
+  await clienteNuevo(page, "CLIENTE DE PRUEBA");
+  await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
+  await page.locator("img[src*='/prendas/']").first().click();
+  await (await abrirTalla(page)).fill("1");
+  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await page.getByTestId("ver-indice").click();
+  await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
+  await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });
+  await aceptarRecodificacionSiAparece(page);
+}
+
+test("4.1 del logotipo de la base: vista grande, Ajustar azure, + flotante y Siguiente azure", async ({
+  page,
+}) => {
+  await logoDeLaBase(page);
+  const vista = page.getByTestId("vista-del-logotipo-elegido");
+  await expect(vista).toBeVisible();
+  expect((await vista.boundingBox())!.height).toBeGreaterThanOrEqual(150);
+  await expect(page.getByText("Cambiar logotipo")).toHaveCount(0);
+  await expect(page.getByTestId("abrir-hilos")).toHaveCount(1);
+  expect(await fondo(page, '[data-testid="abrir-hilos"]')).toBe(AZURE);
+  const otro = page.getByTestId("agregar-otro-logotipo");
+  await expect(otro).toHaveAccessibleName("Agregar otro logotipo");
+  await expect(otro.locator(".agregar-otro__leyenda")).toHaveText("Agrega otro logotipo");
+  const seguir = page.getByTestId("siguiente-al-tamano");
+  expect(await fondo(page, '[data-testid="siguiente-al-tamano"]')).toBe(AZURE);
+  expect((await seguir.boundingBox())!.height).toBeGreaterThanOrEqual(64);
+  await page.screenshot({ path: test.info().outputPath("v67-recodificado.png") });
+});
+
+test("estudio: arrastrar a pecho izquierdo (libre y luego ocupado) desde Tamaño y ajustes", async ({
+  page,
+}) => {
+  await logoDeLaBase(page);
+  await page.getByTestId("siguiente-al-tamano").click();
+  await expect(page.getByTestId("logotipo-para-asignar").first()).toBeVisible();
+  await page.locator(".estudio-pestana", { hasText: "Tamaño y ajustes" }).click();
+  await page.waitForTimeout(400);
+  const pecho = page.locator('[data-punto-parte="Pecho izquierdo"]').first();
+  const arrastrar = async () => {
+    await expect(page.locator(".prenda-lente[data-al-soltar='si']")).toHaveCount(0, {
+      timeout: 5_000,
+    });
+    const a = (await page.getByTestId("logotipo-para-asignar").first().boundingBox())!;
+    const b = (await pecho.boundingBox())!;
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(a.x + a.width / 2 + 15, a.y + a.height / 2 - 15, { steps: 3 });
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 14 });
+    await expect(
+      page.locator('[data-punto-parte="Pecho izquierdo"][data-soltar-sobre]'),
+    ).toHaveCount(1);
+    await page.mouse.up();
+    await expect(page.locator(".prenda-lente[data-al-soltar='si']")).toHaveCount(1);
+  };
+  await arrastrar();
+  /* Ya ocupado: su círculo se apaga… */
+  const ocupada = page.locator(
+    '[data-testid="posicion-ocupada-en-la-prenda"][data-posicion="Pecho izquierdo"]',
+  );
+  await expect(ocupada).toHaveCount(1);
+  expect(await ocupada.evaluate((n) => getComputedStyle(n).opacity)).toBe("0");
+  /* …y aun así recibe otro arrastre (el fallo que reportó Diego). */
+  await arrastrar();
+
+  /* Alto/ancho chicos y la nota grande. */
+  const campo = page.getByTestId("medida-libre-alto");
+  if (await campo.count())
+    expect((await campo.first().boundingBox())!.width).toBeLessThanOrEqual(72);
+  expect((await page.getByTestId("nota-del-bordado").boundingBox())!.height).toBeGreaterThanOrEqual(
+    56,
+  );
+  expect(await fondo(page, '[data-testid="generar-bordado"]')).toBe(AZURE);
+});
+
+test("posición marcada sin logotipo: pregunta y «Sí» se la asigna", async ({ page }) => {
+  await logoDeLaBase(page);
+  await page.getByTestId("siguiente-al-tamano").click();
+  await expect(page.getByTestId("logotipo-para-asignar").first()).toBeVisible();
+  /* Una posición marcada sin logotipo (la deja así, p. ej., la hoja de la
+   * prenda o un pedido anterior): se escribe en el borrador y se recarga. */
+  await page.locator(".estudio-pestana", { hasText: "Tamaño y ajustes" }).click();
+  await page.waitForTimeout(400);
+  const libre = page.locator('[data-punto-parte="Pecho izquierdo"]').first();
+  const a = (await page.getByTestId("logotipo-para-asignar").first().boundingBox())!;
+  const b = (await libre.boundingBox())!;
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a.x + a.width / 2 + 15, a.y + a.height / 2 - 15, { steps: 3 });
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 14 });
+  await page.mouse.up();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          Object.keys(
+            JSON.parse(localStorage.getItem("unitam:borrador") ?? "null")?.partidas[0]?.renglones[0]
+              ?.elecciones ?? {},
+          ).length,
+      ),
+    )
+    .toBe(2);
+  await page.evaluate(() => {
+    const g = JSON.parse(localStorage.getItem("unitam:borrador")!);
+    const el = g.partidas[0].renglones[0].elecciones as Record<string, Record<string, unknown>>;
+    const [clave, e] = Object.entries(el)[1]!;
+    el[clave] = {
+      ...e,
+      logo: "",
+      logoNombre: "",
+      arteDelCliente: false,
+      arte: undefined,
+      recodificar: null,
+    };
+    localStorage.setItem("unitam:borrador", JSON.stringify(g));
+  });
+  await page.reload();
+  /* Al volver, el 4.1 se abre para la posición vacía y pregunta. */
+  const pregunta = page.getByTestId("posicion-sin-logotipo");
+  await expect(pregunta).toBeVisible();
+  await expect(pregunta).toContainText("¿Se lo quieres asignar?");
+  await page.screenshot({ path: test.info().outputPath("v67-pregunta.png") });
+  await page.getByTestId("posicion-sin-logotipo-si").click();
+  await expect(pregunta).toHaveCount(0);
+  const llevan = await page.evaluate(() => {
+    const g = JSON.parse(localStorage.getItem("unitam:borrador") ?? "null") as {
+      partidas: { renglones: { elecciones: Record<string, { logo?: string } | undefined> }[] }[];
+    } | null;
+    return Object.values(g?.partidas[0]?.renglones[0]?.elecciones ?? {}).filter((e) => e?.logo)
+      .length;
+  });
+  expect(llevan).toBeGreaterThanOrEqual(2);
+});

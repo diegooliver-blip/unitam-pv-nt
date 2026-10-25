@@ -670,6 +670,7 @@ function Logotipo() {
                   {listo && (
                     <button
                       type="button"
+                      data-avanza="si"
                       className="tela-boton-hilo"
                       onClick={() => seguirALosHilos(srcLimpio)}
                     >

@@ -397,6 +397,7 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
             <button
               type="button"
               className="tela-boton-hilo"
+              data-avanza="si"
               data-testid="resultado-seguir"
               onClick={p.onSeguir}
             >

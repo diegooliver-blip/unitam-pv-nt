@@ -1504,7 +1504,7 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   caracteres, columna del NT. El armado avisa y bloquea si un dato no cabe (agente 15, refLogo 10,
   cveIva/cveEntrega 2).
 - **2026-10-23 · Observaciones como el NT:** leyenda primero, notas después tras línea en blanco.
-- **2026-10-23 · Solicitud de logotipo antes de finalizar:** con logo nuevo, «Levantar el pedido»
+- ~~**2026-10-23 · Solicitud de logotipo antes de finalizar:**~~ **(Sustituido el 2026-10-24: se quitó, «fue error, no va».)** con logo nuevo, «Levantar el pedido»
   queda bloqueado hasta cerrar la solicitud (resumen + botón); si el logo cambia, se reabre.
 - **2026-10-23 · Alarma al salir del estudio de bordado** («¿Seguro que quiere salir…?», con el paso
   y que se pierde la personalización); el atrás regresa un subpaso, nunca un proceso de más.
@@ -1724,3 +1724,36 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   4×); acercado, arrastrar lo mueve. Un toque quieto sigue pintando la zona; arrastrar no pinta.
   `hilos/EscenarioDelLogo.tsx`, `Gotero.tsx`. e2e `v66-hilos-y-estudio-mas-grande.spec.ts` (1536×730
   y 1920×950).
+
+## 2026-10-24 (noche) · Logotipo de la base, avanzar en azure, posición vacía y buzón al NT
+
+- **4.1 con logotipo de la base (recodificado):** la vista del logotipo elegido es grande (224×160);
+  **«Cambiar logotipo» se quitó** y en su lugar va **«Ajustar logotipo» en azure** (el de abajo, a
+  lo ancho, también se quitó). `Logo.tsx`.
+- **«Agregar otro logotipo» es un «+»** con la leyenda «Agrega otro logotipo» flotando a su lado
+  (animación suave; quieta con movimiento reducido). `Editor.tsx`, `estudio-de-bordado.css`.
+- **Todo botón de avanzar a la siguiente etapa es azure** (`data-avanza="si"`, `styles-tela.css`):
+  Ver carrito y continuar, Seguir (cliente), Listo · seguir, Seguir al tamaño y el color
+  (/logotipo), Siguiente: dónde va (grande, 64 px), Siguiente de los hilos, Generar mi bordado
+  personalizado, Ver desglose y firmar, Pagar ahora, Continuar y Levantar el pedido. Sustituye
+  «Pagar ahora se queda con el navy» (2026-10-15).
+- **Arrastrar a una posición ocupada o marcada sin logotipo funciona** (antes sólo los puntos libres
+  recibían el arrastre, y una posición marcada pero vacía sólo se enfocaba): la vacía recibe el
+  logotipo; la ocupada lo reemplaza (regla del 23-oct). Tras soltar, el foco y el acercamiento se
+  quedan donde se soltó.
+- **Círculos verdes sólo donde no hay logotipo:** el de una posición ocupada se apaga; reaparece
+  como blanco sólo mientras se suelta un logotipo encima. `styles-bordado.css`.
+- **Tamaño y ajustes:** alto y ancho más chicos (68 px); «¿Algo más específico?» más grande.
+- **Posición marcada sin logotipo pregunta** en una mini ventana: «Hola, tu pedido de la [prenda]
+  modelo [modelo] indica que lleva posición en el [posición]. ¿Se lo quieres asignar?» Sí → se le
+  pone el logotipo que ya lleva la prenda y se sigue; No → la posición se ignora (se quita: no
+  tenía nada). Sale al abrirse el 4.1 para esa posición y al tocar «Generar». Sin logotipo en la
+  prenda, ofrece quitarla. `PosicionSinLogotipo.tsx`, `lib/posiciones-vacias.ts`.
+- **«Solicitud de logotipo» se quitó** del cierre: ya no aparece ni bloquea «Levantar el pedido»
+  («fue error, no va»). Sustituye la entrada del 2026-10-23.
+- **«Levantar el pedido» manda el pedido al NT (demo):** sin Supabase, el JSON del pedido viaja a un
+  buzón (Redis de Vercel) y el bridge de la PC de Sistemas lo toma cada 3 s y lo manda a
+  `Usp_InsPedidoPv` (sólo PRUEBAS, montos contra IV00108); el comprobante muestra el folio PB. Desde
+  la PC del bridge va directo; desde otra máquina, por el buzón. `docs/erp/buzon-pedido-pv.md`.
+- **El desvanecido sobre la barra de abajo** baja de 40 a 14 px: ya no hace ver con degradado a los
+  botones que quedan junto a ella.

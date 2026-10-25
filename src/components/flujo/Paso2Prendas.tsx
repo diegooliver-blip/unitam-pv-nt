@@ -676,6 +676,7 @@ export function Paso2Prendas({
           type="button"
           onClick={() => (onVerCarrito ? onVerCarrito() : onContinuar())}
           disabled={partidas.length === 0}
+          data-avanza="si"
           className="tela-boton-hilo ml-auto"
         >
           <ShoppingCart className="size-5" />

@@ -26,6 +26,8 @@
     "datos:probar:erp": "tsx evals/datos/reglas-erp-leidas.ts",
     "datos:probar:comprar-otra-vez": "tsx evals/datos/reglas-comprar-otra-vez.ts",
     "pedido:enviar": "tsx scripts/enviar-plan.ts",
+    "pedido:buzon": "tsx scripts/pedido-buzon.ts",
+    "datos:probar:buzon": "tsx evals/datos/reglas-buzon-pedido-pv.ts",
     "precios:erp": "tsx scripts/exportar-precios-erp.ts",
     "datos:probar:clasificacion-de-medida": "tsx evals/datos/reglas-clasificacion-de-medida.ts",
     "datos:probar:telas-de-muestra": "tsx evals/datos/reglas-telas-de-muestra.ts",

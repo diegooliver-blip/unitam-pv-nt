@@ -1228,7 +1228,14 @@ export function Logo({
               onError={(ev) => {
                 (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
               }}
-              className="size-11 shrink-0 rounded-xl border border-border bg-white object-contain p-0.5"
+              className={
+                el.arteDelCliente
+                  ? "size-11 shrink-0 rounded-xl border border-border bg-white object-contain p-0.5"
+                  : /* EL LOGOTIPO ELEGIDO, EN GRANDE (Diego, 2026-10-24): la miniatura
+                     * de 44 px no dejaba ver qué se escogió de la base. */
+                    "h-40 w-56 shrink-0 rounded-xl border border-border bg-white object-contain p-2"
+              }
+              data-testid="vista-del-logotipo-elegido"
             />
           ) : (
             <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-border bg-white">
@@ -1249,16 +1256,35 @@ export function Logo({
               {enQueVa}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={pedirQuitarArte}
-            data-testid="quitar-arte"
-            /* CON TEXTO: una «X» sola no decía que ahí se quita el arte. */
-            className="touch press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-[13px] font-bold text-foreground"
-          >
-            <X className="size-4" aria-hidden />
-            {el.arteDelCliente ? "Quitar este arte" : "Cambiar logotipo"}
-          </button>
+          {el.arteDelCliente ? (
+            <button
+              type="button"
+              onClick={pedirQuitarArte}
+              data-testid="quitar-arte"
+              /* CON TEXTO: una «X» sola no decía que ahí se quita el arte. */
+              className="touch press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-[13px] font-bold text-foreground"
+            >
+              <X className="size-4" aria-hidden />
+              Quitar este arte
+            </button>
+          ) : (
+            src && (
+              /* «CAMBIAR LOGOTIPO» SE FUE (Diego, 2026-10-24): en su lugar va
+               * «Ajustar logotipo», en azure; antes vivía abajo, a lo ancho. */
+              <button
+                type="button"
+                onClick={() => {
+                  retener();
+                  setHilos(true);
+                }}
+                data-testid="abrir-hilos"
+                data-tono="azure"
+                className="tela-boton-hilo shrink-0"
+              >
+                Ajustar logotipo
+              </button>
+            )
+          )}
         </div>
 
         {/* UN SOLO BOTÓN. Eran tres, luego dos, y las tres pantallas hablaban
@@ -1280,19 +1306,6 @@ export function Logo({
             className="touch press mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl py-2 text-[13px] font-semibold text-primary underline underline-offset-4"
           >
             Corregir algo
-          </button>
-        )}
-        {src && !el.arteDelCliente && (
-          <button
-            type="button"
-            onClick={() => {
-              retener();
-              setHilos(true);
-            }}
-            data-testid="abrir-hilos"
-            className="tela-boton-hilo mt-2 w-full"
-          >
-            Ajustar logotipo
           </button>
         )}
 

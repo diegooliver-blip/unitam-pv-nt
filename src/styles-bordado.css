@@ -2697,3 +2697,13 @@ body .prenda-libre[data-soltar-sobre] .prenda-libre__punto {
     white-space: normal;
   }
 }
+
+/* CÍRCULOS SÓLO DONDE NO HAY LOGOTIPO (Diego, 2026-10-24: «una vez que
+ * arrastre un logotipo hacia una posición, que se desactiven los círculos
+ * verdes y sólo queden activos para los que NO tienen logotipo; de lo
+ * contrario tapa la previsualización»). El punto de una posición ocupada se
+ * apaga; sólo reaparece como blanco mientras se suelta un logotipo encima
+ * (soltar en ocupada reemplaza, regla del 2026-10-23). */
+.prenda-libre--ocupada:not([data-soltar-sobre]) {
+  opacity: 0;
+}

@@ -1010,6 +1010,7 @@ function Control({
           <button
             type="button"
             onClick={onSeguir}
+            data-avanza="si"
             className="tela-boton-hilo min-w-[12rem]"
             data-variante={puede ? undefined : "suave"}
           >

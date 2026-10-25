@@ -894,3 +894,26 @@
   font-weight: 700;
   color: var(--color-destructive);
 }
+
+/* AVANZAR ES AZURE (Diego, 2026-10-24: «quiero que TODOS los botones para
+ * avanzar a la siguiente etapa del proceso sean color azul cielo»). Todo botón
+ * que lleva a la etapa siguiente lleva `data-avanza="si"`: Ver carrito y
+ * continuar, Seguir (cliente), Listo · seguir, Siguiente: dónde va, Generar mi
+ * bordado personalizado, Pagar ahora, Continuar y Levantar el pedido. El azure
+ * es el de la marca (`--color-unitam-azure`); deshabilitado conserva su gris.
+ * Sustituye «Pagar ahora se queda con el navy» (2026-10-15). */
+.tela-boton-hilo[data-avanza="si"]:not(:disabled),
+.tela-boton-hilo[data-tono="azure"]:not(:disabled) {
+  background: var(--tela-azure);
+  color: var(--color-neutral-0);
+}
+.tela-boton-hilo[data-avanza="si"]:not(:disabled)::after,
+.tela-boton-hilo[data-tono="azure"]:not(:disabled)::after {
+  border-top-color: color-mix(in oklab, var(--color-neutral-0) 55%, var(--tela-azure));
+}
+@media (hover: hover) {
+  .tela-boton-hilo[data-avanza="si"]:not(:disabled):hover,
+  .tela-boton-hilo[data-tono="azure"]:not(:disabled):hover {
+    background: color-mix(in oklab, var(--tela-azure) 88%, var(--tela-navy));
+  }
+}

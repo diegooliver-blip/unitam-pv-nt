@@ -238,7 +238,10 @@ export function ComprobanteLevantado({
           >
             {levantado?.almacen.durable
               ? "El pedido y su folio ya quedaron guardados en el servidor."
-              : "El pedido quedó en el servidor de prueba, que no lo conserva."}
+              : levantado
+                ? "El pedido quedó en el servidor de prueba, que no lo conserva."
+                : /* Buzón al punto de venta (2026-10-24): el folio que vale es el PB. */
+                  "El pedido viaja al punto de venta: el folio que vale es el PB que contesta el ERP."}
           </p>
         </div>
       </div>

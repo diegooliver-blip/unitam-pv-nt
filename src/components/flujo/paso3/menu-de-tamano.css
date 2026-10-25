@@ -589,3 +589,16 @@
   align-content: start;
   min-width: 0;
 }
+
+/* ALTO Y ANCHO MÁS CHICOS, NOTA MÁS GRANDE (Diego, 2026-10-24: «haz más grande
+ * el espacio para ALGO MÁS ESPECÍFICO; haz más chicos los espacios para
+ * escribir el alto y ancho»). Las cifras caben (p. ej. «10.8») y el blanco de
+ * toque sigue en 34 px de alto dentro de su etiqueta. */
+.menu-tam__libre-campo input {
+  width: 68px;
+  min-height: 34px;
+  padding: 2px 8px;
+}
+.menu-tam__nota textarea {
+  min-height: 88px;
+}

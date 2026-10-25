@@ -1,0 +1,187 @@
+/* EL BUZÓN DEL PEDIDO AL PUNTO DE VENTA · la lógica pura (Diego, 2026-10-24).
+ *
+ * «Que LEVANTAR PEDIDO sea un trigger para que reciba el JSON de ese pedido,
+ * como un webhook, y automáticamente lo mande al NT.» La laptop de Diego no
+ * alcanza el bridge (vive en la PC de Sistemas, 127.0.0.1:8787), así que el
+ * pedido viaja por relevo:
+ *
+ *   tablet ──encolarPedidoPv──▶ Redis (Upstash) ◀──sondeo 3 s── bridge
+ *   tablet ◀─estadoPedidoPv──── Redis            ──resultado──▶ (mismo registro)
+ *
+ * El bridge procesa cada envío por el MISMO camino que `POST /erp/pedido-pv`
+ * (`bridge/pedido-pv.ts`: Zod, sólo PRUEBAS, montos contra IV00108, SP, JPG,
+ * idempotencia). Este archivo es sólo aritmética: llaves, forma del registro,
+ * topes y lo que la pantalla dice en cada estado. Lo usan la función de
+ * servidor (`server/pedidos/buzon-pv.ts`), el bridge (`bridge/buzon.ts`) y el
+ * script `npm run pedido:buzon`. Su espejo: `evals/datos/reglas-buzon-pedido-pv.ts`.
+ *
+ * LLAVES EN REDIS
+ *   pvbuzon:cola            lista  ids en-cola (LPUSH tablet, RPOP bridge)
+ *   pvbuzon:recientes       lista  últimos ids (para el script), recortada
+ *   pvbuzon:envio:<id>      texto  el registro completo en JSON, TTL 7 días
+ * El id ES la llave de idempotencia del pedido: un reintento de la tablet
+ * no crea otro envío, y el bridge no levanta dos veces. */
+
+export const LLAVE_COLA = "pvbuzon:cola";
+export const LLAVE_RECIENTES = "pvbuzon:recientes";
+export const llaveDeEnvio = (id: string) => `pvbuzon:envio:${id}`;
+export const TTL_ENVIO_S = 7 * 24 * 60 * 60;
+export const MAX_RECIENTES = 200;
+
+/** El cuerpo (JSON + JPG en base64) cabe en una petición de función de Vercel
+ *  (~4.5 MB) con medio mega de holgura. */
+export const MAX_CUERPO_DEL_BUZON = 4_000_000;
+
+/** La llave de idempotencia es el id: misma forma que pide el bridge
+ *  (`CuerpoPedidoPvZ`: 8–100) y sin caracteres que rompan la llave de Redis. */
+export const PATRON_ID_DE_ENVIO = /^[A-Za-z0-9_-]{8,100}$/;
+export const idDeEnvioValido = (id: unknown): id is string =>
+  typeof id === "string" && PATRON_ID_DE_ENVIO.test(id);
+
+/** Cada cuánto pregunta el bridge, y cuánto espera la tablet antes de decir
+ *  «quedó en cola». */
+export const SONDEO_BRIDGE_MS = 3_000;
+export const SONDEO_TABLET_MS = 2_500;
+export const ESPERA_TABLET_MS = 60_000;
+/** Un envío tomado por el bridge que no terminó en 10 min se reintenta. */
+export const TOMADO_VENCE_MS = 10 * 60 * 1000;
+
+export type EstadoDelEnvio = "en-cola" | "tomado" | "enviado" | "ensayo" | "error";
+
+export type LogoDelResultado = {
+  ref_logo: string;
+  cve_logo: string;
+  imagen: string;
+  detalle?: string;
+};
+
+export type ResultadoDelEnvio =
+  | {
+      ok: true;
+      serie: string;
+      folio: string;
+      folioLargo?: string;
+      repetido?: boolean;
+      logos: LogoDelResultado[];
+    }
+  | { ok: false; tipo: string; mensaje: string };
+
+export type RegistroDelBuzon = {
+  id: string;
+  creadoEn: string;
+  estado: EstadoDelEnvio;
+  /** El cuerpo tal cual lo manda `POST /erp/pedido-pv`: { idempotencia, json, imagenes }. */
+  cuerpo: unknown;
+  tomadoEn?: string;
+  terminadoEn?: string;
+  resultado?: ResultadoDelEnvio;
+  /** Resumen para el script, sin datos personales. */
+  resumen: { sucursal: string; partidas: number; total: number | null; imagenes: number };
+};
+
+const num = (v: unknown): number | null => (typeof v === "number" && isFinite(v) ? v : null);
+
+/** Lo que el script enseña sin abrir el JSON (sin nombre ni RFC del cliente). */
+export function resumirCuerpo(cuerpo: unknown): RegistroDelBuzon["resumen"] {
+  const c = (cuerpo ?? {}) as {
+    json?: { pedidoEnc?: { sucursal?: unknown; total?: unknown }; partidas?: unknown };
+    imagenes?: unknown;
+  };
+  const enc = c.json?.pedidoEnc ?? {};
+  return {
+    sucursal: typeof enc.sucursal === "string" ? enc.sucursal : "?",
+    partidas: Array.isArray(c.json?.partidas) ? c.json.partidas.length : 0,
+    total: num(enc.total),
+    imagenes: Array.isArray(c.imagenes) ? c.imagenes.length : 0,
+  };
+}
+
+export function nuevoRegistro(id: string, cuerpo: unknown, ahora: Date): RegistroDelBuzon {
+  return {
+    id,
+    creadoEn: ahora.toISOString(),
+    estado: "en-cola",
+    cuerpo,
+    resumen: resumirCuerpo(cuerpo),
+  };
+}
+
+/** ¿Encolar otra vez la misma llave? Sólo si nunca llegó o si terminó en
+ *  error (la tablet reintenta tras corregir). Lo enviado no se repite. */
+export function puedeEncolar(previo: Pick<RegistroDelBuzon, "estado"> | null): boolean {
+  return previo === null || previo.estado === "error";
+}
+
+/** ¿El bridge lo toma? En cola siempre; tomado sólo si se quedó colgado. */
+export function debeProcesar(r: Pick<RegistroDelBuzon, "estado" | "tomadoEn">, ahora: number) {
+  if (r.estado === "en-cola") return true;
+  if (r.estado === "tomado" && r.tomadoEn)
+    return ahora - new Date(r.tomadoEn).getTime() > TOMADO_VENCE_MS;
+  return false;
+}
+
+/** Del `{status, cuerpo}` de `crearEnvioPedidoPv().manejar` al resultado. */
+export function resultadoDeSalida(s: { status: number; cuerpo: unknown }): ResultadoDelEnvio {
+  const c = (s.cuerpo ?? {}) as {
+    ok?: unknown;
+    serie?: unknown;
+    folio?: unknown;
+    folioLargo?: unknown;
+    repetido?: unknown;
+    logos?: unknown;
+    error?: { tipo?: unknown; mensaje?: unknown };
+  };
+  if (c.ok === true && typeof c.serie === "string" && c.folio != null) {
+    return {
+      ok: true,
+      serie: c.serie,
+      folio: String(c.folio),
+      ...(typeof c.folioLargo === "string" ? { folioLargo: c.folioLargo } : {}),
+      ...(c.repetido === true ? { repetido: true } : {}),
+      logos: Array.isArray(c.logos) ? (c.logos as LogoDelResultado[]) : [],
+    };
+  }
+  return {
+    ok: false,
+    tipo: typeof c.error?.tipo === "string" ? c.error.tipo : `http-${s.status}`,
+    mensaje:
+      typeof c.error?.mensaje === "string"
+        ? c.error.mensaje
+        : `El bridge contestó HTTP ${s.status} sin explicación.`,
+  };
+}
+
+/** Lo que dice la pantalla. Nunca culpa a quien captura. */
+export function textoDelEstado(
+  r: { estado: EstadoDelEnvio; resultado?: ResultadoDelEnvio | null | undefined } | null,
+  esperadoMs: number,
+): string {
+  if (!r) return "Pedido enviado al punto de venta · esperando folio…";
+  switch (r.estado) {
+    case "en-cola":
+    case "tomado":
+      return esperadoMs >= ESPERA_TABLET_MS
+        ? "El pedido quedó en cola: se enviará al punto de venta en cuanto el enlace con el ERP esté encendido. No hace falta volver a levantarlo."
+        : "Pedido enviado al punto de venta · esperando folio…";
+    case "enviado":
+    case "ensayo":
+      return r.resultado?.ok
+        ? `Pedido ${r.resultado.serie} ${Number(r.resultado.folio)} en el punto de venta${r.estado === "ensayo" ? " (ENSAYO: no se escribió en el ERP)" : ""}`
+        : "Pedido enviado al punto de venta.";
+    case "error":
+      return r.resultado && !r.resultado.ok
+        ? `El punto de venta no aceptó el pedido: ${r.resultado.mensaje}`
+        : "El punto de venta no aceptó el pedido.";
+  }
+}
+
+/** Sin deserialización automática, Upstash contesta texto: se lee aquí. */
+export function leerRegistro(texto: unknown): RegistroDelBuzon | null {
+  if (typeof texto !== "string") return null;
+  try {
+    const r = JSON.parse(texto) as RegistroDelBuzon;
+    return r && typeof r.id === "string" && typeof r.estado === "string" ? r : null;
+  } catch {
+    return null;
+  }
+}

@@ -567,3 +567,11 @@ html[data-oculta] .tela-mundo *::after {
     opacity: 0;
   }
 }
+
+/* EL DESVANECIDO YA NO PINTA LOS BOTONES (Diego, 2026-10-24: «quítales el
+ * degradado»). Los 40 px de «hay más abajo» caían sobre «Siguiente» y
+ * «Agregar otro logotipo» cuando quedaban junto a la barra, y se veían con
+ * degradado. Se queda la seña, en 14 px. */
+.estudio-acciones::before {
+  height: 14px;
+}

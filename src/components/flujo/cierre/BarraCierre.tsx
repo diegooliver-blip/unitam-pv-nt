@@ -45,6 +45,7 @@ export function BarraCierre({
           disabled={impedimentos.length > 0 || levantando}
           aria-busy={levantando}
           aria-describedby={impedimentos.length > 0 ? "falta-para-levantar" : undefined}
+          data-avanza="si"
           className="tela-boton-hilo flex-1"
         >
           {!levantando && <Check className="size-5" strokeWidth={3} />}
