@@ -68,7 +68,7 @@ test("sin bridge directo, el pedido viaja por el buzón y vuelve con folio PB", 
 
 /* CLIENTE NUEVO (2026-10-25): el bridge lo da de alta en el NT (spu_GuardaCliente)
  * y luego manda el pedido. Crea un cliente REAL en el catálogo compartido: sólo
- * con BUZON_E2E_CLIENTE_NUEVO=<nombre> (Diego autorizó 3 como máximo). */
+ * con BUZON_E2E_CLIENTE_NUEVO=<nombre> (Diego autorizó altas de prueba en PRUEBAS hasta la presentación del 26-oct). */
 test("cliente nuevo: se da de alta en el NT y el pedido vuelve con folio PB", async ({ page }) => {
   const nombre = process.env["BUZON_E2E_CLIENTE_NUEVO"];
   test.skip(!nombre, "da de alta un cliente real: sólo con BUZON_E2E_CLIENTE_NUEVO");
