@@ -1,0 +1,66 @@
+import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { abrirTalla, cobrarLoDeHoy, elegirCamino, entrar, irAlCierre } from "./entrar";
+
+/* Un cliente que existe en el NT: el SP sólo acepta pedidos con cve_cte. */
+const CLIENTE_DEL_NT = process.env["BUZON_E2E_CLIENTE"] ?? "PUBLICO EN GENERAL";
+
+async function clienteRegistrado(page: Page) {
+  await entrar(page);
+  await elegirCamino(page, "registrado");
+  await page.getByRole("textbox", { name: /a nombre de qui/i }).fill(CLIENTE_DEL_NT);
+  await page.locator("form").getByText(new RegExp(CLIENTE_DEL_NT, "i")).last().click();
+  await page.getByRole("button", { name: /sí, son sus datos/i }).click();
+}
+
+async function levantarYMandar(page: Page) {
+  page.on("response", async (r) => {
+    if (r.url().includes("/erp/pedido-pv") && r.status() >= 400)
+      console.log("RESPUESTA DEL BRIDGE:", r.status(), await r.text().catch(() => ""));
+  });
+  await page.locator("img[src*='/prendas/']").first().click();
+  /* Datos vivos: la primera talla puede estar agotada; se usa la primera que no. */
+  const chips = page.getByTestId("chip-talla");
+  await expect(chips.first()).toBeVisible();
+  const estados = await chips.evaluateAll((b) => b.map((x) => (x as HTMLButtonElement).disabled));
+  await (await abrirTalla(page, Math.max(0, estados.indexOf(false)))).fill("2");
+  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await page.getByText(/este pedido lleva bordado/i).click();
+  await page.getByRole("button", { name: "Revisar y cerrar" }).click();
+  await irAlCierre(page, "levantar");
+  await cobrarLoDeHoy(page);
+  await irAlCierre(page, "levantar");
+  await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
+  await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
+  const envio = page.getByTestId("envio-al-punto-de-venta");
+  await expect(envio).toBeVisible({ timeout: 20_000 });
+  await page.getByTestId("mandar-al-punto-de-venta").click();
+  await expect(page.getByTestId("envio-pv-listo")).toBeVisible({ timeout: 120_000 });
+  console.log("RESULTADO:", (await envio.innerText()).replace(/\s+/g, " "));
+}
+
+test.describe.configure({ mode: "serial" });
+
+/* EL PEDIDO LLEGA AL NT DESDE UNA MÁQUINA SIN BRIDGE (2026-10-25).
+ *
+ * Simula la laptop de Diego: el fetch directo a 127.0.0.1:8787 falla, la
+ * tablet cae al buzón y el bridge de la PC de Sistemas lo recoge por
+ * /api/buzon-pv. Escribe un pedido REAL en la cuenta PRUEBAS, así que sólo
+ * corre a propósito: `BUZON_E2E=1` y contra producción con el bridge vivo. */
+
+test.skip(!process.env["BUZON_E2E"], "levanta un pedido real en PRUEBAS: sólo con BUZON_E2E=1");
+
+test("en la PC del bridge, el pedido va directo y vuelve con folio PB", async ({ page }) => {
+  test.setTimeout(240_000);
+  await clienteRegistrado(page);
+  await levantarYMandar(page);
+});
+
+test("sin bridge directo, el pedido viaja por el buzón y vuelve con folio PB", async ({ page }) => {
+  test.setTimeout(240_000);
+  /* Como la laptop sin bridge: el buscador de clientes tampoco alcanza el
+   * ERP, así que el bloqueo empieza DESPUÉS de elegir al cliente. */
+  await clienteRegistrado(page);
+  await page.route(/127\.0\.0\.1:8787|localhost:8787/, (r) => r.abort("connectionrefused"));
+  await levantarYMandar(page);
+});
