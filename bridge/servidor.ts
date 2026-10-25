@@ -18,6 +18,7 @@ import {
   contornoDelLogotipo,
   imagenDelLogotipo,
 } from "./logotipos-lectura";
+import { AccesoAltaClienteSql, esAltaReal } from "./alta-cliente";
 import {
   AccesoPedidoPvSql,
   crearEnvioPedidoPv,
@@ -454,6 +455,12 @@ async function main() {
   if (legadoSinLlave)
     console.warn("[bridge] AVISO: /erp/* sin llave (ERP_BRIDGE_LEGADO_SIN_LLAVE=1, temporal)");
   const accesoPv = cfg.simulado || !cfg.sql ? null : new AccesoPedidoPvSql(cfg.sql);
+  /* Alta del cliente nuevo (spu_GuardaCliente): ENSAYO salvo ERP_ALTA_CLIENTE_REAL=1. */
+  const accesoAlta = cfg.simulado || !cfg.sql ? null : new AccesoAltaClienteSql(cfg.sql);
+  const altaReal = esAltaReal();
+  console.log(
+    `[bridge] alta de cliente nuevo: ${altaReal ? "REAL (spu_GuardaCliente)" : "ENSAYO (sin EXEC; un pedido real con cliente nuevo no sale)"}`,
+  );
   const pedidoPv =
     !accesoPv || !cfg.sql
       ? null
@@ -461,12 +468,14 @@ async function main() {
           acceso: accesoPv,
           imagen: () => configImagen(process.env, cfg.simulado),
           sql: cfg.sql,
+          alta: { acceso: accesoAlta, real: altaReal },
         });
   /* EL BUZÓN (docs/erp/buzon-pedido-pv.md): los pedidos levantados fuera de
    * esta red llegan por Redis y salen por el MISMO `pedidoPv`. */
   void arrancarSondeoDelBuzon({
     envio: pedidoPv,
     accesoReal: accesoPv,
+    accesoAlta,
     ensayo: esEnsayo(),
     bridgeSimulado: cfg.simulado,
   });

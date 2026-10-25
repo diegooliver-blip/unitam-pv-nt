@@ -143,6 +143,13 @@ export function EnvioAlPuntoDeVenta({
     };
   }, [plan, imagenes]);
 
+  /* Cliente nuevo: el bridge lo da de alta en el NT (spu_GuardaCliente) antes
+   * del pedido, con la misma llave de idempotencia (`bridge/alta-cliente.ts`). */
+  const clienteNuevo = useMemo(
+    () => (plan.envio.clienteNuevo ? { clienteNuevo: plan.envio.clienteNuevo } : {}),
+    [plan],
+  );
+
   const faltan = [...plan.envio.porTipo.captura, ...plan.envio.porTipo.plataforma];
   const preparandoJpg = altasNT.some((a) => a === null);
   const bloqueo: string | null = !llave
@@ -211,7 +218,7 @@ export function EnvioAlPuntoDeVenta({
     try {
       if (!URL_DEL_BRIDGE) {
         clearTimeout(reloj);
-        const r = await porElBuzon(llave, { idempotencia: llave, json, imagenes });
+        const r = await porElBuzon(llave, { idempotencia: llave, json, imagenes, ...clienteNuevo });
         try {
           sessionStorage.setItem(PREFIJO + llave, JSON.stringify(r));
         } catch {
@@ -230,13 +237,13 @@ export function EnvioAlPuntoDeVenta({
         res = await fetch(`${URL_DEL_BRIDGE}/erp/pedido-pv`, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ idempotencia: llave, json, imagenes }),
+          body: JSON.stringify({ idempotencia: llave, json, imagenes, ...clienteNuevo }),
           signal: ctl.signal,
         });
       } catch (e) {
         if (!(e instanceof TypeError)) throw e;
         clearTimeout(reloj);
-        const r = await porElBuzon(llave, { idempotencia: llave, json, imagenes });
+        const r = await porElBuzon(llave, { idempotencia: llave, json, imagenes, ...clienteNuevo });
         try {
           sessionStorage.setItem(PREFIJO + llave, JSON.stringify(r));
         } catch {
@@ -272,7 +279,7 @@ export function EnvioAlPuntoDeVenta({
       clearTimeout(reloj);
       enVuelo.current = false;
     }
-  }, [llave, json, imagenes, porElBuzon]);
+  }, [llave, json, imagenes, clienteNuevo, porElBuzon]);
 
   /* Listo al llegar: sale solo, una vez. En un navegador automatizado (las
    * pruebas e2e corren en esta misma PC, con el bridge vivo) NUNCA sale solo:

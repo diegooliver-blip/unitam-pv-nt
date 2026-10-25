@@ -14,6 +14,7 @@ import {
   type EntradaDelAlta,
 } from "@/lib/alta-nt/armar";
 import { armarPedidoPv, pendienteEnClaro, type ExtrasPedidoPv } from "@/lib/erp/pedido-pv/armar";
+import { altaDelClienteNuevo, type AltaClienteNt } from "@/lib/erp/pedido-pv/alta-cliente";
 import type { JsonPedidoPv, TipoDePendiente } from "@/lib/erp/pedido-pv/tipos";
 import { bordadosDeRenglon, type Eleccion, type Encabezado, type Partida } from "@/lib/calculo";
 import type { TipoLogotipo } from "@/lib/logo-compilador";
@@ -75,6 +76,9 @@ export type EnvioPedidoPv = {
   /** Los mismos, agrupados por de quién dependen (`TipoDePendiente`). */
   porTipo: Record<TipoDePendiente, string[]>;
   json: JsonPedidoPv;
+  /** Cliente nuevo: los parámetros de `spu_GuardaCliente` que el bridge
+   *  ejecuta ANTES del pedido (`alta-cliente.ts`, `bridge/alta-cliente.ts`). */
+  clienteNuevo?: AltaClienteNt;
   /** Después del SP: la imagen de cada logotipo nuevo al servicio PHP del ERP
    *  (Diego 2026-10-08, `alta-nt/imagen-al-servicio.ts`). */
   imagenes: PasoDeImagen[];
@@ -241,9 +245,10 @@ export function pedidoDelPlan(e: EntradaDelPlan): PedidoNT {
 
 /** El envío oficial: el JSON de `Usp_InsPedidoPv` y sus pendientes. */
 export function envioPedidoPvDelPlan(e: EntradaDelPlan): EnvioPedidoPv {
+  const registro = registroDelPlan(e);
   const r = armarPedidoPv(
     {
-      registro: registroDelPlan(e),
+      registro,
       claves: e.claves ?? {},
       altas: e.altas.flatMap((a) => (a.entrada ? [a.entrada] : [])),
     },
@@ -258,7 +263,11 @@ export function envioPedidoPvDelPlan(e: EntradaDelPlan): EnvioPedidoPv {
   );
   /* El SP devuelve el mapa ref_logo→cve_logotipo (segundo resultset) y el
    * bridge nombra cada JPG con él: ya no hay pendiente por 2+ logos nuevos. */
-  const pendientesTodos = r.pendientes;
+  const alta = altaDelClienteNuevo(
+    registro.solicitud.cliente,
+    registro.solicitud.entrega.codigoPostal ?? "",
+  );
+  const pendientesTodos = [...alta.pendientes, ...r.pendientes];
   const imagenes = r.json.logotipos.map((l, i) =>
     pasoDeImagen(
       {
@@ -271,7 +280,7 @@ export function envioPedidoPvDelPlan(e: EntradaDelPlan): EnvioPedidoPv {
   );
   return {
     sp: "Usp_InsPedidoPv",
-    listoParaEnviar: r.listoParaEnviar,
+    listoParaEnviar: r.listoParaEnviar && alta.pendientes.length === 0,
     imagenes,
     pendientes: pendientesTodos.map(pendienteEnClaro),
     porTipo: {
@@ -281,6 +290,7 @@ export function envioPedidoPvDelPlan(e: EntradaDelPlan): EnvioPedidoPv {
       erp: pendientesTodos.filter((p) => p.tipo === "erp").map(pendienteEnClaro),
     },
     json: r.json,
+    ...(alta.datos ? { clienteNuevo: alta.datos } : {}),
   };
 }
 

@@ -1,4 +1,5 @@
 import { CODIGO_DIGIT_FIJO } from "@/lib/erp/hardcodes";
+import { claveDelPedido } from "@/lib/erp/pedido-pv/alta-cliente";
 import { cveColorDelErp } from "@/lib/catalogo-hilos";
 import { armarAltaDelLogotipo, cmDelErp, huella, type EntradaDelAlta } from "@/lib/alta-nt/armar";
 import { esPendiente, type Campo } from "@/lib/alta-nt/contrato";
@@ -331,7 +332,8 @@ function logotipo(
 export function seccionLogotipos(entrada: EntradaPedidoPv): Seccion<SeccionLogotipos> {
   const pendientes: Pendiente[] = [];
   const cte = entrada.registro.solicitud.cliente;
-  const clave = cte.registrado ? cte.clave.trim() : "";
+  /* Registrado: su clave. Nuevo: la clave del alta (`alta-cliente.ts`). */
+  const clave = claveDelPedido(cte) ?? "";
   let cve_cte: string | null = null;
   if (!clave)
     pendientes.push({

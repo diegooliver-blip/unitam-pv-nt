@@ -17,6 +17,7 @@ import {
   type EnvioPedidoPv,
 } from "./pedido-pv";
 import { configImagen } from "./logotipos-imagen";
+import type { AccesoAltaCliente } from "./alta-cliente";
 
 /* EL SONDEO DEL BUZÓN (Diego, 2026-10-24) · ver docs/erp/buzon-pedido-pv.md.
  *
@@ -111,6 +112,8 @@ export interface OpcionesDelBuzon {
   envio: EnvioPedidoPv | null;
   /** El acceso real, para que el ensayo lea precios del ERP. */
   accesoReal: AccesoPedidoPv | null;
+  /** Lecturas del alta del cliente nuevo para el ensayo (nunca su EXEC). */
+  accesoAlta?: AccesoAltaCliente | null;
   ensayo: boolean;
   bridgeSimulado: boolean;
   log?: (m: string) => void;
@@ -143,6 +146,9 @@ export async function procesarUno(op: OpcionesDelBuzon): Promise<string | null> 
         acceso: precios ? { ...acceso, precios: async () => precios } : acceso,
         imagen: () => ({ ...configImagen(process.env, true), simular: true }),
         registro: null,
+        /* El alta del cliente nuevo también en ensayo: revisa, no ejecuta. */
+        alta: { acceso: op.accesoAlta ?? null, real: false },
+        ensayo: true,
       });
     }
     if (!envio) {

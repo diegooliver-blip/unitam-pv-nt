@@ -1,6 +1,7 @@
 import { aCentavos, redondear, redondear4 } from "@/lib/centavos";
 import { AGENTE_FIJO, IVA_FIJO, SUCURSAL_DEL_ENVIO, USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
 import { listaDelErp } from "@/lib/erp/pedido-nt/armar";
+import { claveDelPedido, PLAZO_CLIENTE_NUEVO } from "@/lib/erp/pedido-pv/alta-cliente";
 import type {
   EntradaPedidoPv,
   Pendiente,
@@ -60,8 +61,9 @@ export function seccionEncabezado(entrada: EntradaPedidoPv): Seccion<PvPedidos> 
     pendientes.push({ campo, motivo, tipo });
 
   /* ── Cliente ── */
-  const clave = sol.cliente.clave.trim();
-  const cve_cte = sol.cliente.registrado && clave ? clave : null;
+  /* Cliente nuevo: la clave del alta (spu_GuardaCliente, `alta-cliente.ts`),
+   * que el bridge da de alta antes del pedido. */
+  const cve_cte = claveDelPedido(sol.cliente);
   if (!cve_cte)
     falta(
       "pvpedidos.cve_cte",
@@ -70,7 +72,8 @@ export function seccionEncabezado(entrada: EntradaPedidoPv): Seccion<PvPedidos> 
     );
 
   /* ── Plazo: el SP no lo recalcula; viaja la condición de pago del cliente. */
-  const plazo = sol.condicionPago.trim() || null;
+  /* Cliente nuevo: el alta le pone PYMTRMID 'CONTADO' (spu_GuardaCliente.sql:113). */
+  const plazo = sol.condicionPago.trim() || (sol.cliente.registrado ? null : PLAZO_CLIENTE_NUEVO);
   if (!plazo)
     falta(
       "pvpedidos.plazo",

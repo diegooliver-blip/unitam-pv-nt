@@ -14,6 +14,7 @@ import {
   type ConfigImagen,
   type Recodificado,
 } from "./logotipos-imagen";
+import { darDeAltaAntesDelPedido, type AccesoAltaCliente } from "./alta-cliente";
 
 /* EL PEDIDO, AL PUNTO DE VENTA · `POST /erp/pedido-pv` (Diego, 2026-10-13:
  * «que si le presiono enviar pedido, se mande directamente al ERP»).
@@ -205,6 +206,9 @@ export const CuerpoPedidoPvZ = z.object({
   idempotencia: z.string().trim().min(8).max(100),
   json: JsonPedidoPvZ,
   imagenes: z.array(z.object({ ref_logo: txt(10), jpg: z.string().min(1) })).default([]),
+  /** Cliente nuevo: parámetros de spu_GuardaCliente; la forma fina la valida
+   *  `bridge/alta-cliente.ts` (AltaClienteNtZ). */
+  clienteNuevo: z.unknown().optional(),
 });
 export type CuerpoPedidoPv = z.infer<typeof CuerpoPedidoPvZ>;
 
@@ -222,6 +226,8 @@ export type RespuestaPedidoPv =
       folio: number;
       folioLargo: string;
       logos: LogoEnviado[];
+      /** Cliente nuevo: la clave con la que quedó dado de alta en el NT. */
+      cliente?: { clave: string; alta: "real" | "ensayo" | "repetido" };
       /** v4: logo original de otra sucursal -> clave nueva en PRUEBAS, y su imagen copiada. */
       recodificados?: (Recodificado & {
         imagen: "copiada" | "simulada" | "error";
@@ -231,7 +237,7 @@ export type RespuestaPedidoPv =
   | {
       ok: false;
       error: {
-        tipo: "validacion" | "sucursal" | "montos" | "posiciones" | "sql" | "imagen";
+        tipo: "validacion" | "sucursal" | "montos" | "posiciones" | "sql" | "imagen" | "cliente";
         mensaje: string;
         detalles?: string[];
       };
@@ -494,6 +500,10 @@ export interface OpcionesEnvio {
   /** null = sin archivo (pruebas). */
   registro?: string | null;
   sql?: ConfigSql | null;
+  /** Alta del cliente nuevo (`bridge/alta-cliente.ts`). Sin esto, ensayo sin lecturas. */
+  alta?: { acceso: AccesoAltaCliente | null; real: boolean };
+  /** El pedido mismo es ensayo (buzón con ERP_BUZON_ENSAYO): su SP no se ejecuta. */
+  ensayo?: boolean;
 }
 
 export interface EnvioPedidoPv {
@@ -504,14 +514,21 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
   const registro = op.registro === undefined ? rutaRegistroPedidosPv() : op.registro;
   const hechos = new Map<string, Extract<RespuestaPedidoPv, { ok: true }>>();
   const enVuelo = new Map<string, Promise<SalidaPedidoPv>>();
+  /* Clientes ya dados de alta por llave: un reintento no los duplica. */
+  const altasHechas = new Map<string, string>();
 
   /* Lo ya levantado sobrevive a un reinicio del bridge. */
   if (registro && existsSync(registro))
     for (const linea of readFileSync(registro, "utf8").split(/\r?\n/)) {
       try {
-        const e = JSON.parse(linea) as { idempotencia?: string; resultado?: unknown };
+        const e = JSON.parse(linea) as {
+          idempotencia?: string;
+          resultado?: unknown;
+          alta?: { clave?: string };
+        };
         const r = e.resultado as Extract<RespuestaPedidoPv, { ok: true }> | undefined;
         if (e.idempotencia && r?.ok) hechos.set(e.idempotencia, r);
+        if (e.idempotencia && e.alta?.clave) altasHechas.set(e.idempotencia, e.alta.clave);
       } catch {
         /* línea vacía o rota: se ignora */
       }
@@ -551,6 +568,33 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
           "Hay bordados en posiciones que el ERP no tiene para esa prenda; no se mandó nada.",
           malas,
         );
+    }
+
+    /* Cliente nuevo: primero el alta en el NT (spu_GuardaCliente), con la
+     * misma llave; el pedido cuelga de la clave que quedó. */
+    let cliente: Extract<RespuestaPedidoPv, { ok: true }>["cliente"];
+    if (c.clienteNuevo !== undefined) {
+      let a: Awaited<ReturnType<typeof darDeAltaAntesDelPedido>>;
+      try {
+        a = await darDeAltaAntesDelPedido(c.idempotencia, c.clienteNuevo, j.general.cve_cte, {
+          acceso: op.alta?.acceso ?? null,
+          real: op.alta?.real ?? false,
+          hechas: altasHechas,
+        });
+      } catch (e) {
+        const msg = sanearMensaje(e instanceof Error ? e.message : String(e), op.sql ?? null);
+        anotar({ idempotencia: c.idempotencia, errorAlta: msg });
+        return falla(502, "sql", `El ERP no dio de alta al cliente: ${msg}`);
+      }
+      if (!a.ok) return falla(a.status, "cliente", a.mensaje, a.detalles);
+      if (a.modo === "real") anotar({ idempotencia: c.idempotencia, alta: { clave: a.clave } });
+      if (a.modo === "ensayo" && !op.ensayo)
+        return falla(
+          409,
+          "cliente",
+          `El cliente nuevo ${a.clave} pasó todas las revisiones, pero su alta en el NT está en ensayo (la primera alta real la autoriza Diego: ERP_ALTA_CLIENTE_REAL=1). No se mandó el pedido.`,
+        );
+      cliente = { clave: a.clave, alta: a.modo };
     }
 
     const refs = new Set(j.logotipos.map((l) => l.ref_logo));
@@ -639,6 +683,7 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
       folio: r.folio,
       folioLargo: String(r.folio).padStart(15, "0"),
       logos,
+      ...(cliente ? { cliente } : {}),
       ...(recodificados.length ? { recodificados } : {}),
     };
     hechos.set(c.idempotencia, resultado);

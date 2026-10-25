@@ -22,6 +22,7 @@ type Op = {
   recorte?: boolean;
   plazo?: string;
   registrado?: boolean;
+  clave?: string;
   cargos?: number;
   ivaNt?: number;
 };
@@ -50,7 +51,7 @@ function registro(o: Op): RegistroDePedido {
     : [renglon(o.lista ?? "MENUDEO", precio)];
   return {
     solicitud: {
-      cliente: { clave: "C000123", registrado: o.registrado ?? true },
+      cliente: { clave: o.clave ?? "C000123", registrado: o.registrado ?? true },
       condicionPago: o.plazo ?? "CONTADO",
       opciones: { todoMC: o.todoMC ?? false, incluirLogo: true },
       partidas: [
@@ -145,10 +146,19 @@ comprobar(
   "sin plazo → null + pendiente",
   sinPlazo.datos.plazo === null && tiene(sinPlazo, "plazo"),
 );
-const sinCte = enc({ subtotal: 249.13, registrado: false });
+const sinCte = enc({ subtotal: 249.13, registrado: false, clave: "" });
 comprobar(
-  "cliente sin alta → null + pendiente",
+  "cliente nuevo sin clave → null + pendiente",
   sinCte.datos.cve_cte === null && tiene(sinCte, "cve_cte"),
+);
+/* Cliente nuevo con clave válida: el bridge lo da de alta antes del pedido
+ * (spu_GuardaCliente, alta-cliente.ts) y el pedido cuelga de esa clave. */
+const cteNuevo = enc({ subtotal: 249.13, registrado: false, clave: "juana-1", plazo: "" });
+comprobar(
+  "cliente nuevo con clave → su clave, sin pendiente, plazo CONTADO (spu_GuardaCliente.sql:113)",
+  cteNuevo.datos.cve_cte === "JUANA-1" &&
+    !tiene(cteNuevo, "cve_cte") &&
+    cteNuevo.datos.plazo === "CONTADO",
 );
 const dosListas = enc({ subtotal: 249.13, lista2: "MAYOREO" });
 comprobar(

@@ -1765,3 +1765,8 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   las puede bajar): recoge el buzón por `/api/buzon-pv` de la plataforma con la llave
   `BUZON_PV_LLAVE`, que vive en Vercel y en el `.env.local` del bridge. Envío REAL a PRUEBAS
   (`ERP_BUZON_ENSAYO=0`). `docs/erp/buzon-pedido-pv.md`.
+- «También necesito que funcione agregando un nuevo cliente.» El pedido con cliente nuevo da de
+  alta al cliente en el NT (`spu_GuardaCliente`, en el bridge, idempotente por la llave del pedido)
+  y luego manda el pedido con esa clave. Sin factura: RFC XAXX010101000, régimen 616, uso S01 (lo
+  que el NT pone por omisión). Clave existente o RFC ya registrado → no se ejecuta (409). El alta
+  REAL queda apagada hasta que Diego la autorice (`ERP_ALTA_CLIENTE_REAL=1`).
