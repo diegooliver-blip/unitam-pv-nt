@@ -23,7 +23,7 @@
 
 import { separarDelFondoRobusto, sinEmpaqueEnElMarco } from "@/lib/vector/contraformas";
 import { sinRayaDeLaOrilla } from "@/lib/vector/sin-reflejo";
-import { conInteriorLleno } from "@/lib/vector/interior-lleno";
+import { conInteriorLleno, fondoEsLiso } from "@/lib/vector/interior-lleno";
 import { compilarVector, sinHalo, type Compilado } from "@/lib/vector/compilar";
 import { colorDelFondoQuitado } from "@/lib/vector/trazar";
 import type { Localizacion } from "@/lib/vector/localizar-logotipo";
@@ -405,6 +405,8 @@ export function* etapasDelPipeline(
         // alfa lo puso la localización (foto opaca), el RGB debajo es el de
         // la foto y se devuelve.
         preAnalisis.intacto === "alfa" ? (recorteOriginal.data[i * 4 + 3] ?? 0) >= 128 : true,
+        undefined,
+        fondoEsLiso(recorteOriginal, mascaraDelBorde),
       )
     : null;
   const mascara = interior ? interior.mascara : mascaraDelBorde;

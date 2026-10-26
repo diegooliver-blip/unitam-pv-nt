@@ -86,6 +86,7 @@ const VERDAD = JSON.parse(readFileSync(join(BASE, "verdad.json"), "utf8")) as {
     caja: [number, number, number, number];
     giroGrados: number;
     colores: string[];
+    soporte?: string;
   }[];
 };
 const VARIACIONES = Number(process.env.ENTRENAMIENTO_VARIACIONES ?? 20);
@@ -473,7 +474,9 @@ async function main() {
       `${nh} huecos encerrados (deben ser 0; antes se pedían ≥ ${HUECOS_MINIMOS[f.archivo]} abiertos), hilo claro en colores planos: ${(100 * claro).toFixed(1)} %${LLEVA_BLANCO(f.colores) ? " (la verdad lleva blanco)" : ""}`,
     );
     const n = f.colores.length;
-    const nombrados = [...f.colores, "gris"]
+    /* El soporte que queda DENTRO del logotipo (Diego, 2026-10-26: los huecos
+     * se llenan con su color original) también es un color nombrado. */
+    const nombrados = [...f.colores, "gris", ...(f.soporte ? [f.soporte] : [])]
       .map((nm) => NOMBRADOS[nm])
       .filter(Boolean) as number[][];
     const inventados = paleta.filter((c, k) => {

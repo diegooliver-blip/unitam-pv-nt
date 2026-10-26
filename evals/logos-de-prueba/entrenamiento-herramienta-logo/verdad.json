@@ -9,6 +9,8 @@
       "caja": [578, 569, 1155, 684],
       "giroGrados": 0,
       "colores": ["rojo", "negro"],
+      "soporte": "blanco",
+      "_soporte": "Diego, 2026-10-26: lo de adentro del logotipo no se recorta; el blanco de la caja dentro de o, g, n queda en el limpio con su color y es un hilo legítimo, no inventado.",
       "dificultad": [
         "logotipo chico en la foto (36 % del ancho)",
         "dedos y piel alrededor",

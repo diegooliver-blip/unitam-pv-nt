@@ -10,7 +10,7 @@
  * Lámina: [foto con la caja del logo] | [limpio sobre magenta + contorno al NT]
  * | [colores planos + paleta]. Más `resumen.json` con las cifras por foto. */
 
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, extname, join } from "node:path";
 import sharp from "sharp";
 import { localizarYPreAnalizar } from "@/lib/vector/localizar-logotipo";
@@ -163,5 +163,7 @@ for (const f of fotos) {
     console.log(`${id.padEnd(40)} ERROR ${String(e).slice(0, 120)}`);
   }
 }
-if (!SOLO || !existsSync(join(SALIDA, "resumen.json")))
-  writeFileSync(join(SALIDA, "resumen.json"), JSON.stringify(resumen, null, 2));
+writeFileSync(
+  join(SALIDA, SOLO ? `resumen-${SOLO.replace(/[^\w-]+/g, "_")}.json` : "resumen.json"),
+  JSON.stringify(resumen, null, 2),
+);

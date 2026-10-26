@@ -475,15 +475,27 @@ export const requiereRevision = (c: Confianza): boolean => c === "baja";
  *  además se le da más al matiz, que es lo que el cliente ve: rojo→rojo, marino
  *  →marino. Medido sobre la carpeta demo (`_dbg3`). */
 export const PESOS_ELEGIR_HILO = { kL: 1.5, kC: 1, kH: 0.7 } as const;
+/** Por debajo de este croma Lab el color es casi neutro (blanco con sombra de
+ *  una puntada, gris, negro): ahí manda la claridad y se elige con la ΔE00
+ *  estándar. Con los pesos de matiz, el blanco sombreado de un bordado real
+ *  salía gris (foto 03 del entrenamiento, 2026-10-26). */
+export const CROMA_NEUTRO = 15;
+/** Un color CLARO (L > 60) con poco croma es un blanco teñido por la luz o la
+ *  tela (las puntadas blancas azuladas de la foto 03): también se elige con la
+ *  ΔE00 estándar. Los marinos oscuros (croma ~30–40, L < 30) siguen con los
+ *  pesos de matiz. */
+export const CROMA_BLANCO_TENIDO = 35;
 
 export function hiloMasCercanoPerceptual(color: Rgb, catalogo: readonly Hilo[]): Hilo | null {
   const lab = aLab(color);
+  const croma = Math.hypot(lab[1], lab[2]);
+  const neutro = croma < CROMA_NEUTRO || (lab[0] > 60 && croma < CROMA_BLANCO_TENIDO);
   let mejor: Hilo | null = null;
   let mejorD = Infinity;
   for (const h of catalogo) {
     const rgb = leerRgb(h.rgb);
     if (!rgb) continue;
-    const { kL, kC, kH } = PESOS_ELEGIR_HILO;
+    const { kL, kC, kH } = neutro ? { kL: 1, kC: 1, kH: 1 } : PESOS_ELEGIR_HILO;
     const d = deltaE2000Lab(lab, aLab(rgb), kL, kC, kH);
     if (d < mejorD) {
       mejorD = d;
