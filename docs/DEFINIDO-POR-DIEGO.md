@@ -1515,9 +1515,21 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   deshabilitadas en gris con el motivo (si cambiaran, sería digitalización nueva).
 - **2026-10-23 · Puntos verdes activos por defecto:** todos los del frente; en espalda las 3
   principales, animados. Se puede arrastrar el logo desde la bandeja a cada punto.
-- **2026-10-23 · «Más posiciones»:** por posición, sus 2 subposiciones más usadas y un tercer renglón
+- ~~**2026-10-23 · «Más posiciones»:** por posición, sus 2 subposiciones más usadas y un tercer renglón
   «Más subposiciones» con todas las de esa posición en ESA prenda, por popularidad real de la prenda
-  (pvPedKitLog, 6 meses). Sustituye «6 en Espalda, 3 en las demás» del 2026-10-21.
+  (pvPedKitLog, 6 meses). Sustituye «6 en Espalda, 3 en las demás» del 2026-10-21.~~
+  **Sustituida el 2026-10-26** (abajo): una sola subposición.
+- **2026-10-26 · «Más posiciones» = la subposición más usada.** «En "Más posiciones" solo quiero ver
+  la subposición más popular o más usada, tomándolo del registro histórico de prendas y ventas: cuál
+  es la posición que más se utiliza para esa prenda, en esa talla, de ese modelo y ese tipo de tela.»
+  Cada posición principal enseña UNA (`TOPE_MAS_POSICIONES = 1`); «Más subposiciones» sigue plegado
+  con todas. Popularidad: pvPedKitLog 6 meses por modelo + talla → modelo de 13 → genérico de 10 →
+  general (`usosDePosicionEnLaPrenda`). Hueco declarado: `pvPedKitLog.clave` no trae talla (13
+  caracteres), así que hoy el nivel más fino con dato es el modelo de 13.
+- **2026-10-26 · Sólo las posiciones de ESE tipo de prenda.** «Personalizando una CAMISA me salió una
+  posición para BATA.» Revisado: no se cuela ninguna de otro tipo (`reglas-posiciones-solo-de-la-prenda.ts`);
+  en la camisa el ERP llama «bata» al canesú. El nombre del ERP no se toca; bajo la subposición con
+  «bata» se enseña su especificación del ERP («CAMISA: … EN LA BATA DE LA CAMISA»).
 - ~~**2026-10-23 · Leyenda roja de medida máxima** por posición según modelo y talla
   (pvuPosicionPrendaDetalle); sin dato, «pendiente».~~ **SUSTITUIDA** el mismo día por «Estudio limpio» (abajo).
 - **2026-10-23 · Estudio de arreglo de bordado:** con el logo ya subido, regresar a 4.1 o «Corregir algo»

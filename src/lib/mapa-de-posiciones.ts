@@ -328,13 +328,14 @@ export const lugarDeLaFila = (nombre: string): number => {
 };
 
 /** Cuántas sub-posiciones enseña el «Más posiciones» DE CADA FILA antes de
- *  «Más subposiciones». Diego, 2026-10-23 (reemplaza el 6/3 del 21-oct): en
- *  TODAS las posiciones, sólo las 2 más usadas de ESA prenda; el tercer
- *  renglón «Más subposiciones» abre todas, en orden de popularidad.
+ *  «Más subposiciones». Diego, 2026-10-26 (reemplaza las 2 del 23-oct): «solo
+ *  quiero ver la subposición más popular o más usada… para esa prenda, en esa
+ *  talla, de ese modelo y ese tipo de tela» → UNA; «Más subposiciones» sigue
+ *  plegado con todas, en orden de popularidad.
  *  Para cambiar un número, se cambia aquí. */
 export const TOPE_MAS_POSICIONES_DE: Readonly<Record<string, number>> = {};
 /** El de cualquier fila. */
-export const TOPE_MAS_POSICIONES = 2;
+export const TOPE_MAS_POSICIONES = 1;
 export const topeDeLaFila = (fila: string): number =>
   TOPE_MAS_POSICIONES_DE[fila] ?? TOPE_MAS_POSICIONES;
 

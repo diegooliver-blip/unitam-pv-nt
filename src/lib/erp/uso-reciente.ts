@@ -4,6 +4,7 @@
  * rellena con un orden inventado. */
 import datos from "../../../datos-reales/derivados/uso-reciente-6m.json";
 import porPrenda from "../../../datos-reales/derivados/uso-por-prenda-6m.json";
+import porModeloJson from "../../../datos-reales/derivados/uso-por-prenda-talla-6m.json";
 
 export type MetaUsoReciente = {
   fuente: string;
@@ -38,12 +39,37 @@ export const usosRecientesDePosicion = (clave: string): number | null =>
 const USOS_POR_PRENDA = porPrenda.usos as Record<string, Record<string, number>>;
 export const META_USO_POR_PRENDA: MetaUsoReciente = porPrenda._meta;
 
-export function usosDePosicionEnLaPrenda(sku: string): {
+/* NIVEL MODELO Y TALLA (Diego, 2026-10-26: «la posición que más se utiliza para
+ * esa prenda, en esa talla, de ese modelo y ese tipo de tela»). Mismo export,
+ * agrupado por la clave completa de pvPedKitLog (`uso-por-prenda-talla-6m.json`).
+ * HUECO DECLARADO: el 2026-10-26 `pvPedKitLog.clave` trae 13 caracteres
+ * (modelo + color), SIN talla, así que `porModeloTalla` vino vacío; la talla
+ * se consulta primero y, sin dato, cae al modelo, al genérico y al general. */
+const USOS_POR_MODELO = porModeloJson.porModelo as Record<string, Record<string, number>>;
+const USOS_POR_MODELO_TALLA = porModeloJson.porModeloTalla as Record<
+  string,
+  Record<string, number>
+>;
+
+export function usosDePosicionEnLaPrenda(
+  sku: string,
+  talla?: string | null,
+): {
   usos: (clave: string) => number | null;
   fuente: "prenda" | "general";
+  /** De qué nivel salió el orden: modelo+talla, modelo (13), genérico (10). */
+  nivel: "talla" | "modelo" | "generico" | "general";
 } {
-  const propios = USOS_POR_PRENDA[sku.trim().toUpperCase().slice(0, 10)];
+  const S = sku.trim().toUpperCase();
+  const T = (talla ?? "").trim().toUpperCase();
+  if (!META_USO_POR_PRENDA.pendiente) {
+    const deTalla = T ? USOS_POR_MODELO_TALLA[`${S.slice(0, 13)}|${T}`] : undefined;
+    if (deTalla) return { usos: (c) => deTalla[c] ?? 0, fuente: "prenda", nivel: "talla" };
+    const deModelo = S.length >= 13 ? USOS_POR_MODELO[S.slice(0, 13)] : undefined;
+    if (deModelo) return { usos: (c) => deModelo[c] ?? 0, fuente: "prenda", nivel: "modelo" };
+  }
+  const propios = USOS_POR_PRENDA[S.slice(0, 10)];
   if (!propios || META_USO_POR_PRENDA.pendiente)
-    return { usos: usosRecientesDePosicion, fuente: "general" };
-  return { usos: (clave) => propios[clave] ?? 0, fuente: "prenda" };
+    return { usos: usosRecientesDePosicion, fuente: "general", nivel: "general" };
+  return { usos: (clave) => propios[clave] ?? 0, fuente: "prenda", nivel: "generico" };
 }

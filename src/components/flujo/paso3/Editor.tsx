@@ -323,7 +323,10 @@ export function Editor({
   const espalda = useEspaldaDeLaPrenda(sku, renglon?.talla);
   /* LA POPULARIDAD DE ESTA PRENDA (Diego, 2026-10-23), no la de la polo:
    * pvPedKitLog de 6 meses por genérico (`uso-por-prenda-6m.json`). */
-  const popularidad = useMemo(() => usosDePosicionEnLaPrenda(sku), [sku]);
+  const popularidad = useMemo(
+    () => usosDePosicionEnLaPrenda(sku, renglon?.talla),
+    [sku, renglon?.talla],
+  );
   /* La leyenda roja de medida máxima por fila (Diego, 2026-10-23 mañana) se
    * QUITÓ por orden suya del mismo día: no se alcanzaba a leer. El ajuste a la
    * máxima y su aviso a la campana siguen vivos. */
@@ -1253,11 +1256,17 @@ export function Editor({
   const botonSub = (
     p0: PosicionDelMapa,
     kf: string | null | undefined,
-    x: { clave: string; descripcion: string; nota: string | null },
+    x: { clave: string; descripcion: string; nota: string | null; especificacion?: string | null },
     testid: string,
     i?: number,
   ) => {
     const ocupada = x.clave !== kf && yaOcupada(clavesElegidas, x.clave);
+    /* «BATA» EN UNA CAMISA (Diego, 2026-10-26): el ERP llama «bata» al canesú
+     * de la camisa («Logo lado izquierdo de la bata»). No se renombra el dato
+     * del ERP; debajo va su especificación, que dice de qué prenda es
+     * («CAMISA: BORDAR LOGOTIPO… EN LA BATA DE LA CAMISA»). */
+    const aclaraBata =
+      /\bBATA\b/i.test(x.descripcion) && x.especificacion ? x.especificacion : null;
     return (
       <button
         key={x.clave}
@@ -1286,6 +1295,14 @@ export function Editor({
         )}
         <span className="min-w-0 flex-1">
           <span className="estudio-especifica__texto">{x.descripcion}</span>
+          {aclaraBata && (
+            <span
+              className="block text-[11px] leading-snug text-muted-foreground"
+              data-testid="especificacion-del-erp"
+            >
+              {aclaraBata}
+            </span>
+          )}
           <span
             className={`estudio-especifica__marca${ocupada || x.nota ? " text-warning-foreground" : ""}`}
           >
@@ -1299,7 +1316,13 @@ export function Editor({
    *  medida (las mismas que daba su «+ posiciones» de antes). */
   const subsDeLaFila = (
     p0: PosicionDelMapa,
-  ): { clave: string; descripcion: string; usos: number | null; nota: string | null }[] => {
+  ): {
+    clave: string;
+    descripcion: string;
+    usos: number | null;
+    nota: string | null;
+    especificacion: string | null;
+  }[] => {
     const p = deLaFila(p0);
     const k = encendidaElegida(p);
     const e = k ? renglon.elecciones[k] : undefined;
@@ -1314,6 +1337,7 @@ export function Editor({
       descripcion: x.descripcion,
       usos: (x as { usos?: number | null }).usos ?? null,
       nota: (x as { nota?: string | null }).nota || null,
+      especificacion: (x as { especificacion?: string }).especificacion?.trim() || null,
     });
     if (p.nombre === "Espalda" && espalda) {
       const de = espalda.regiones.flatMap((r) => deUna(r.posiciones));
@@ -2450,9 +2474,11 @@ export function Editor({
                             <p className="estudio-especificas__titulo">
                               {masFila.fuente === "seis-meses"
                                 ? popularidad.fuente === "prenda"
-                                  ? "Las más usadas en esta prenda (6 meses)"
-                                  : "Las más usadas en 6 meses"
-                                : "Las más usadas"}
+                                  ? popularidad.nivel === "talla"
+                                    ? "La más usada en esta prenda y talla (6 meses)"
+                                    : "La más usada en esta prenda (6 meses)"
+                                  : "La más usada en 6 meses"
+                                : "La más usada"}
                             </p>
                             {!todasFila &&
                               masFila.top.map((x, i) => botonSub(p0, k, x, "posicion-top", i))}

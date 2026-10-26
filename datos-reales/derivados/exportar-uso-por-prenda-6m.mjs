@@ -8,8 +8,14 @@
 // Orden de Diego 2026-10-23: lo que se ofrece y en qué orden lo decide la
 // popularidad real de ESA prenda, no la de la polo para todas.
 //
+// NIVEL TALLA (Diego, 2026-10-26: «la posición que más se utiliza para esa
+// prenda, en esa talla, de ese modelo y ese tipo de tela»): además del genérico
+// de 10, agrupa por la clave COMPLETA de pvPedKitLog (modelo de 13 + talla) y
+// escribe uso-por-prenda-talla-6m.json: `porModelo` (13) y `porModeloTalla`
+// («modelo|talla»). La tela va en el genérico (sus 10 caracteres la incluyen).
+//
 // Uso (cwd = repo, con VPN):  node datos-reales/derivados/exportar-uso-por-prenda-6m.mjs
-// Lee UNITAM_SQL_* de .env.local; nunca imprime sus valores.
+// Lee UNITAM_SQL_* de .env.local (o de UNITAM_ENV_LOCAL=<ruta>); nunca imprime sus valores.
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
@@ -17,7 +23,7 @@ import path from "node:path";
 const require = createRequire(path.join(process.cwd(), "package.json"));
 const sql = require("mssql");
 
-for (const l of fs.readFileSync(".env.local", "utf8").split(/\r?\n/)) {
+for (const l of fs.readFileSync(process.env.UNITAM_ENV_LOCAL || ".env.local", "utf8").split(/\r?\n/)) {
   const m = /^\s*([A-Z_]+)\s*=\s*(.*)$/.exec(l);
   if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, "$2");
 }
@@ -33,14 +39,14 @@ const pool = await sql.connect({
   requestTimeout: 300000,
 });
 
-const CONSULTA = `SELECT UPPER(LEFT(RTRIM(k.clave),10)) AS generico,
+const CONSULTA = `SELECT UPPER(RTRIM(k.clave)) AS sku,
   RTRIM(k.cve_linea)+RTRIM(k.cve_sublinea)+RTRIM(k.cve_posic) AS posicion,
   COUNT(*) AS usos
 FROM pvPedKitLog k
 JOIN pvpedidos p ON p.cve_sucursal = k.cve_sucursal AND p.serie = k.serie AND p.folio = k.folio
 WHERE p.fechagen >= DATEADD(month, -6, CAST(GETDATE() AS date)) AND p.cve_sucursal <> 'PRUEBAS'
   AND LEN(RTRIM(k.clave)) >= 10
-GROUP BY UPPER(LEFT(RTRIM(k.clave),10)), RTRIM(k.cve_linea)+RTRIM(k.cve_sublinea)+RTRIM(k.cve_posic)`;
+GROUP BY UPPER(RTRIM(k.clave)), RTRIM(k.cve_linea)+RTRIM(k.cve_sublinea)+RTRIM(k.cve_posic)`;
 
 const filas = (await pool.request().query(CONSULTA)).recordset;
 await pool.close();
@@ -50,15 +56,30 @@ const desde = new Date(hoy);
 desde.setMonth(desde.getMonth() - 6);
 const iso = (d) => d.toISOString().slice(0, 10);
 
+const sumar = (mapa, llave, posicion, usos) => {
+  const m = (mapa[llave] ??= {});
+  m[posicion] = (m[posicion] ?? 0) + usos;
+};
 const porPrenda = {};
+const porModelo = {};
+const porModeloTalla = {};
 for (const f of filas) {
-  (porPrenda[f.generico] ??= {})[f.posicion] = Number(f.usos);
+  const sku = String(f.sku);
+  const usos = Number(f.usos);
+  sumar(porPrenda, sku.slice(0, 10), f.posicion, usos);
+  if (sku.length >= 13) {
+    sumar(porModelo, sku.slice(0, 13), f.posicion, usos);
+    const talla = sku.slice(13).trim();
+    if (talla) sumar(porModeloTalla, `${sku.slice(0, 13)}|${talla}`, f.posicion, usos);
+  }
 }
-const ordenado = Object.fromEntries(
-  Object.keys(porPrenda)
-    .sort()
-    .map((g) => [g, Object.fromEntries(Object.entries(porPrenda[g]).sort((a, b) => b[1] - a[1]))]),
-);
+const ordenar = (mapa) =>
+  Object.fromEntries(
+    Object.keys(mapa)
+      .sort()
+      .map((g) => [g, Object.fromEntries(Object.entries(mapa[g]).sort((a, b) => b[1] - a[1]))]),
+  );
+const ordenado = ordenar(porPrenda);
 
 const salida = {
   _meta: {
@@ -81,4 +102,28 @@ fs.writeFileSync(
   "datos-reales/derivados/uso-por-prenda-6m.json",
   JSON.stringify(salida, null, 1) + "\n",
 );
-console.log(`prendas: ${Object.keys(ordenado).length}, renglones: ${filas.length}`);
+fs.writeFileSync(
+  "datos-reales/derivados/uso-por-prenda-talla-6m.json",
+  JSON.stringify(
+    {
+      _meta: {
+        ...salida._meta,
+        fuente: salida._meta.fuente.replace(
+          "UPPER(LEFT(RTRIM(clave),10))",
+          "UPPER(RTRIM(clave)) (modelo de 13 + talla)",
+        ),
+        motivo:
+          "Popularidad por modelo de 13 (porModelo) y por modelo + talla (porModeloTalla, «modelo|talla»). " +
+          "Sin renglón = sin bordados en la ventana: la pantalla cae al modelo, luego al genérico de 10, luego al general.",
+      },
+      porModelo: ordenar(porModelo),
+      porModeloTalla: ordenar(porModeloTalla),
+    },
+    null,
+    1,
+  ) + "\n",
+);
+console.log(
+  `prendas: ${Object.keys(ordenado).length}, modelos: ${Object.keys(porModelo).length}, ` +
+    `modelo+talla: ${Object.keys(porModeloTalla).length}, renglones: ${filas.length}`,
+);
