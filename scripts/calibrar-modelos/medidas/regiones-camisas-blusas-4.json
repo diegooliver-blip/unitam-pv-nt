@@ -1,0 +1,219 @@
+{
+  "BLCSMMLA2284D-espalda": {
+    "zonas": {
+      "espalda-alta": { "x": 50, "y": 28, "ancho": 20 },
+      "espalda-baja": { "x": 50, "y": 49, "ancho": 20 }
+    },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 15, "y0": 17, "x1": 84, "y1": 19.5 },
+      { "tipo": "costura", "x0": 26, "y0": 57, "x1": 73, "y1": 68 },
+      { "tipo": "costura", "x0": 37, "y0": 64, "x1": 56, "y1": 82 },
+      { "tipo": "etiqueta", "x0": 73, "y0": 66, "x1": 76, "y1": 70 }
+    ],
+    "nota": "cinta con moño en la cintura (y 57-82) como costura; la baja va arriba de la cinta"
+  },
+  "BLCSMMLA2983D-espalda": {
+    "zonas": {
+      "espalda-alta": { "x": 50, "y": 25, "ancho": 20 },
+      "espalda-baja": { "x": 50, "y": 49, "ancho": 20 }
+    },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 15, "y0": 13.5, "x1": 83, "y1": 15.5 },
+      { "tipo": "costura", "x0": 27, "y0": 57, "x1": 72, "y1": 68 },
+      { "tipo": "costura", "x0": 38, "y0": 63, "x1": 57, "y1": 92 },
+      { "tipo": "etiqueta", "x0": 73, "y0": 68, "x1": 75.5, "y1": 72 }
+    ],
+    "nota": "cinta con moño en la cintura (y 57-92) como costura; la baja va arriba de la cinta"
+  },
+  "BLCSPMLB5501D-espalda": {
+    "zonas": {
+      "espalda-alta": { "x": 50, "y": 27, "ancho": 22 },
+      "espalda-baja": { "x": 50, "y": 72, "ancho": 20 }
+    },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 24, "y0": 42.5, "x1": 76, "y1": 45 },
+      { "tipo": "etiqueta", "x0": 49, "y0": 41, "x1": 53.5, "y1": 46.5 }
+    ],
+    "nota": "capa ventilada: la alta sobre la capa, arriba de su orilla (y≈43)"
+  },
+  "BLCSPMLB5502D-espalda": {
+    "zonas": {
+      "espalda-alta": { "x": 50, "y": 28, "ancho": 22 },
+      "espalda-baja": { "x": 50, "y": 72, "ancho": 20 }
+    },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 23, "y0": 44, "x1": 74, "y1": 46.5 },
+      { "tipo": "etiqueta", "x0": 45, "y0": 42.5, "x1": 48.5, "y1": 47.5 }
+    ],
+    "nota": "capa ventilada: la alta sobre la capa, arriba de su orilla (y≈45)"
+  },
+  "BLEJSCBS67S4D-espalda": {
+    "zonas": {
+      "espalda-alta": { "x": 50, "y": 27, "ancho": 20 },
+      "espalda-baja": { "x": 50, "y": 72, "ancho": 20 }
+    },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 25, "y0": 16.5, "x1": 75, "y1": 18.5 }
+    ]
+  },
+  "BLEJSLBS6602D-espalda": {
+    "zonas": {
+      "espalda-alta": { "x": 50, "y": 27, "ancho": 20 },
+      "espalda-baja": { "x": 50, "y": 72, "ancho": 20 }
+    },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 36, "y0": 8.5, "x1": 64, "y1": 10.5 }
+    ],
+    "nota": "sin canesú visible; el obstáculo es la base del cuello"
+  },
+  "BLEJSMLB5502D-espalda": {
+    "zonas": {
+      "espalda-alta": { "x": 50, "y": 29, "ancho": 20 },
+      "espalda-baja": { "x": 50, "y": 70, "ancho": 20 }
+    },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 18, "y0": 19, "x1": 84, "y1": 21.5 }
+    ]
+  },
+  "BLEJSMLE06F2D-espalda": {
+    "zonas": {
+      "espalda-alta": { "x": 50, "y": 29.5, "ancho": 20 },
+      "espalda-baja": { "x": 50, "y": 72, "ancho": 20 }
+    },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 21, "y0": 19.5, "x1": 79, "y1": 21.5 }
+    ]
+  },
+  "BLEJSMLE06F6D-espalda": {
+    "zonas": {
+      "espalda-alta": { "x": 50, "y": 28.5, "ancho": 20 },
+      "espalda-baja": { "x": 50, "y": 73, "ancho": 20 }
+    },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 22, "y0": 18.5, "x1": 82, "y1": 20.5 }
+    ]
+  },
+  "BLEJSMLE6292D-espalda": {
+    "zonas": {
+      "espalda-alta": { "x": 50, "y": 31, "ancho": 20 },
+      "espalda-baja": { "x": 50, "y": 74, "ancho": 20 }
+    },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 20, "y0": 20.5, "x1": 82, "y1": 23 }
+    ]
+  },
+  "BLEJSMLJ66N6D-espalda": {
+    "zonas": {
+      "espalda-alta": { "x": 50, "y": 30, "ancho": 20 },
+      "espalda-baja": { "x": 50, "y": 72, "ancho": 20 }
+    },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 21, "y0": 19, "x1": 84, "y1": 22 }
+    ]
+  },
+  "BLEJSMLJ67S4D-espalda": {
+    "zonas": {
+      "espalda-alta": { "x": 50, "y": 32, "ancho": 20 },
+      "espalda-baja": { "x": 50, "y": 74, "ancho": 20 }
+    },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 24, "y0": 22, "x1": 80, "y1": 24 }
+    ]
+  },
+  "BLEJSRBS68V1D-espalda": {
+    "zonas": {
+      "espalda-alta": { "x": 50, "y": 28.5, "ancho": 20 },
+      "espalda-baja": { "x": 50, "y": 74, "ancho": 20 }
+    },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 19, "y0": 18.5, "x1": 77, "y1": 20.5 }
+    ]
+  },
+  "BLVSML0F4301D-espalda": {
+    "zonas": {
+      "espalda-alta": { "x": 50, "y": 30, "ancho": 20 },
+      "espalda-baja": { "x": 50, "y": 72, "ancho": 20 }
+    },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 20, "y0": 20, "x1": 80, "y1": 22.5 }
+    ]
+  },
+  "BLVSML0F4302D-espalda": {
+    "zonas": {
+      "espalda-alta": { "x": 50, "y": 31, "ancho": 20 },
+      "espalda-baja": { "x": 50, "y": 74, "ancho": 20 }
+    },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 15, "y0": 21, "x1": 85, "y1": 23.5 }
+    ]
+  },
+  "BLVSML0F4328D-espalda": {
+    "zonas": {
+      "espalda-alta": { "x": 50, "y": 31, "ancho": 20 },
+      "espalda-baja": { "x": 50, "y": 72, "ancho": 20 }
+    },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 19, "y0": 20.5, "x1": 82, "y1": 23 },
+      { "tipo": "costura", "x0": 33, "y0": 34, "x1": 37.5, "y1": 95 },
+      { "tipo": "costura", "x0": 60.5, "y0": 35, "x1": 67.5, "y1": 96 }
+    ],
+    "nota": "costuras princesa a los lados de la espalda (x≈35 y x≈64)"
+  },
+  "BLVSTC0F4302D-espalda": {
+    "zonas": {
+      "espalda-alta": { "x": 50, "y": 32, "ancho": 20 },
+      "espalda-baja": { "x": 50, "y": 76, "ancho": 20 }
+    },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 18, "y0": 22, "x1": 80, "y1": 24.5 }
+    ],
+    "nota": "manga tres cuartos"
+  },
+  "BLVSTC0F4318D-espalda": {
+    "zonas": {
+      "espalda-alta": { "x": 50, "y": 33, "ancho": 20 },
+      "espalda-baja": { "x": 50, "y": 76, "ancho": 20 }
+    },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 17, "y0": 22.5, "x1": 82, "y1": 25.5 },
+      { "tipo": "costura", "x0": 33, "y0": 38, "x1": 36.5, "y1": 95 },
+      { "tipo": "costura", "x0": 63.5, "y0": 37, "x1": 66.5, "y1": 96 }
+    ],
+    "nota": "manga tres cuartos; pinzas verticales en x≈35 y x≈65"
+  },
+  "CACSMC0A2203C-espalda": {
+    "zonas": {
+      "espalda-alta": { "x": 50, "y": 25.5, "ancho": 20 },
+      "espalda-baja": { "x": 50, "y": 75, "ancho": 20 },
+      "espalda": { "x": 50, "y": 48, "ancho": 26 }
+    },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 18, "y0": 16, "x1": 82, "y1": 18 },
+      { "tipo": "etiqueta", "x0": 47, "y0": 15, "x1": 55, "y1": 18 }
+    ],
+    "nota": "presilla para colgar al centro del canesú; tablón (pliegue) suave bajo el canesú x 45-54 hasta y≈40, no marcado"
+  },
+  "CACSML0A2003C-espalda": {
+    "zonas": {
+      "espalda-alta": { "x": 50, "y": 20, "ancho": 20 },
+      "espalda-baja": { "x": 50, "y": 74, "ancho": 20 },
+      "espalda": { "x": 50, "y": 45, "ancho": 26 }
+    },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 25, "y0": 9.5, "x1": 75, "y1": 11.5 }
+    ],
+    "nota": "tablón (pliegue) suave bajo el canesú x 46-53 hasta y≈28, no marcado"
+  },
+  "CACSML0A2203C-espalda": {
+    "zonas": {
+      "espalda-alta": { "x": 50, "y": 23, "ancho": 20 },
+      "espalda-baja": { "x": 50, "y": 76, "ancho": 20 },
+      "espalda": { "x": 50, "y": 46, "ancho": 26 }
+    },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 20, "y0": 13.5, "x1": 80, "y1": 15.5 },
+      { "tipo": "etiqueta", "x0": 46.5, "y0": 12, "x1": 54.5, "y1": 15 }
+    ],
+    "nota": "presilla para colgar al centro del canesú; tablón (pliegue) suave x 46-54 hasta y≈28, no marcado"
+  }
+}
