@@ -664,11 +664,8 @@ export function seccionPartidas(
   for (const c of recodificacionesConPrecio(partidasDelServidor(sol.partidas), "MENUDEO")) {
     const lista = "MENUDEO";
     const iv = precioDigit(lista);
-    if (c.sku === "LG013A")
-      falta(
-        "pvpedmod.clave",
-        `la recodificación de ${c.cveLogo} es de un impreso (LG013A): su SKU DIGIT% del ERP no está decidido`,
-      );
+    /* Impreso (LG013A) y bordado (LG012A) viajan igual como DIGITALIZACION
+     * (Diego, 2026-10-26; DEFINIDO-POR-DIEGO.md). */
     if (iv == null || iv === 0)
       falta("pvpedmod.preciou", `DIGITALIZACION no tiene precio en IV00108 para la lista ${lista}`);
     else if (c.monto != null && Math.abs(iv - c.monto) > 0.005)

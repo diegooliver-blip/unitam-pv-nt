@@ -1797,3 +1797,9 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
 - En «Pedido levantado» no se muestra la entrega a Diseño (fichas, posiciones, mapa de hilos,
   pendientes, alta para el NT, nombre del logotipo) ni el resultado del envío al punto de venta
   cuando sale bien. El envío sigue saliendo solo; sólo se ve si falla (con «Reintentar»).
+- (2026-10-26) La recodificación de un logotipo impreso (LG013A) viaja al punto de venta como
+  DIGITALIZACION, igual que la de bordado (LG012A): ya no bloquea el pedido
+  (`pedido-pv/partidas.ts`).
+- (2026-10-26) «Quita todo bloqueo del levantamiento del pedido y mándalo igual que ayer, directo
+  el JSON»: los pendientes del plan ya no detienen el envío al punto de venta
+  (`EnvioAlPuntoDeVenta.tsx`); se siguen listando.

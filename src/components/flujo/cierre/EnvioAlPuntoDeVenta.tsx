@@ -152,13 +152,14 @@ export function EnvioAlPuntoDeVenta({
 
   const faltan = [...plan.envio.porTipo.captura, ...plan.envio.porTipo.plataforma];
   const preparandoJpg = altasNT.some((a) => a === null);
+  /* SIN CANDADO POR PENDIENTES (Diego, 2026-10-26: «quita todo bloqueo del
+   * levantamiento del pedido y mándalo igual que ayer, directo el JSON»). Los
+   * pendientes se siguen listando, pero ya no detienen el envío. */
   const bloqueo: string | null = !llave
     ? "El pedido no tiene llave del servidor."
     : preparandoJpg
       ? "Preparando la imagen de los logotipos…"
-      : !plan.envio.listoParaEnviar
-        ? "Falta completar lo de abajo antes de mandarlo."
-        : null;
+      : null;
 
   /* POR EL BUZÓN: encolar y preguntar hasta que el bridge conteste. */
   const porElBuzon = useCallback(async (id: string, cuerpo: unknown): Promise<Exito> => {
