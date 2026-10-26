@@ -1803,3 +1803,10 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
 - (2026-10-26) «Quita todo bloqueo del levantamiento del pedido y mándalo igual que ayer, directo
   el JSON»: los pendientes del plan ya no detienen el envío al punto de venta
   (`EnvioAlPuntoDeVenta.tsx`); se siguen listando.
+- (2026-10-26) **Logotipo: dentro del logo no se recorta ni se quita nada.** «La marcación de los
+  puntos sólo son para los bordes; dentro del logo no debe tomar en cuenta nada; sólo debe recortar
+  el logo como va, identificar los bordes del logotipo bien y recortarlo bien». Fondo es sólo lo
+  conectado al exterior; lo encerrado (letras blancas, contraformas, anillos) queda con sus píxeles
+  originales; nada se repinta adentro (`interior-lleno.ts`, `pipeline-logotipo.ts`). Carpeta de
+  entrenamiento: `Pictures/IMAGENES ESCANEO DE PRENDAS VERSION DEMO` (50 logotipos), arnés
+  `evals/laboratorio/carpeta-demo.ts`.

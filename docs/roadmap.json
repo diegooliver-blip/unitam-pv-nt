@@ -592,6 +592,10 @@
     {
       "fecha": "2026-10-26T08:50:00-06:00",
       "texto": "Fix: un pedido con logotipo recodificado y contorno re-recortado (Opción B) se rechazaba con «recodificar: unrecognized_keys»; el contrato del servidor ya acepta `contorno` con el mismo esquema que va al SP (ContornoZ)."
+    },
+    {
+      "fecha": "2026-10-26T16:00:00-06:00",
+      "texto": "Entrenamiento del recorte de logotipos con la carpeta demo de Diego (50 logotipos): dentro del logo ya no se recorta ni se repinta nada (letras blancas de NIVEA/Supreme/Sprite, caras de KFC y Panda, X de OXXO); los 6 que no se detectaban (NatGeo, Snickers, Supreme, Pringles, Converse, One Piece) ya salen; Vans, Santa Cruz, Bimbo, 7-Eleven completos; Angela sin íconos; arco de Disney; hilos: rojo, marino, naranja y la estrella de Heineken. 50/50 «listo» revisados a ojo; fotos reales de validación: 6 en rojo contra 9 de la base."
     }
   ]
 }
