@@ -438,7 +438,7 @@ export function localizarYPreAnalizar(
     (detecciones ?? [])
       .filter((d) => d.score >= SCORE_PARA_GUIAR)
       .slice(0, 3)
-      .map((d) => d.caja),
+      .map((d) => ({ caja: d.caja, score: d.score })),
   );
   const guardado = guardaDeLoOscuroConGrano(refinado);
   const final = alMedioSalto(foto, guardado);

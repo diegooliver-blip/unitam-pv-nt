@@ -480,8 +480,25 @@ export const ALCANCE_DE_LA_SILUETA = 0.025;
 export const SILUETA_MAXIMA_DE_LA_FOTO = 0.98;
 /** La silueta, a lo más esto veces la mayor caja propuesta como logotipo. */
 export const SILUETA_CONTRA_LA_GUIA = 2.5;
+/** IoU mínimo entre la silueta y una caja de la red para darla por respaldada. */
+export const IOU_DE_LA_SILUETA = 0.5;
+/** …y sin pasar de esto veces esa caja: medido, la silueta de «borrosa» (el halo
+ *  del desenfoque) coincide 0.59 con la red y la pasa 1.68×; Bimbo
+ *  queda en 1.5×, 7-Eleven en 1.4×. */
+export const SILUETA_CONTRA_SU_CAJA = 1.6;
+/** Score de la caja de la red que, si encierra a la caja ganadora, respalda la silueta. */
+export const SCORE_QUE_ENCIERRA = 0.5;
+const interDe = (a: Caja, b: Caja) =>
+  Math.max(0, Math.min(a.x + a.ancho, b.x + b.ancho) - Math.max(a.x, b.x)) *
+  Math.max(0, Math.min(a.y + a.alto, b.y + b.alto) - Math.max(a.y, b.y));
+const iouDe = (a: Caja, b: Caja) => {
+  const i = interDe(a, b);
+  return i / (a.ancho * a.alto + b.ancho * b.alto - i || 1);
+};
+/** Qué parte de `a` cae dentro de `b`. */
+const dentroDe = (a: Caja, b: Caja) => interDe(a, b) / (a.ancho * a.alto || 1);
 
-export function siluetaSobreFondoLiso(foto: ImagenRgba, caja: Caja): Caja | null {
+export function siluetaSobreFondoLiso(foto: ImagenRgba, caja: Caja): (Caja & { tintaFuera: number }) | null {
   const { img, s } = reducir(foto, LADO_DE_LA_FORMA);
   const { width: w, height: h, data } = img;
   const a = Math.max(2, Math.round(ORILLA_DEL_FONDO_LISO * Math.max(w, h)));
@@ -555,8 +572,21 @@ export function siluetaSobreFondoLiso(foto: ImagenRgba, caja: Caja): Caja | null
   const ix = Math.max(0, Math.min(c.x + c.ancho, caja.x + caja.ancho) - Math.max(c.x, caja.x));
   const iy = Math.max(0, Math.min(c.y + c.alto, caja.y + caja.alto) - Math.max(c.y, caja.y));
   if ((ix * iy) / (caja.ancho * caja.alto) < CONTENCION_EN_LA_FORMA) return null;
-  return c;
+  // La tinta que queda FUERA de la silueta (íconos, marcas de agua), en parte de la foto.
+  let fuera = 0;
+  for (let i = 0; i < w * h; i += 1) if (limpia[i] && !ids.has(eti[i]!)) fuera += 1;
+  return { ...c, tintaFuera: fuera / (w * h) };
 }
+
+/** Tinta fuera de la silueta (parte de la foto) para que un arte que el
+ *  pre-análisis dejó sin recortar se recorte: si no hay nada suelto que
+ *  dejar fuera, recortar no gana nada y el arte sigue sin tocar. */
+export const TINTA_FUERA_PARA_RECORTAR = 0.001;
+/** Para respaldar por encierro, la caja segura de la red tiene que ser al
+ *  menos esto veces la caja ganadora (la palabra dentro del círculo). Si son
+ *  casi iguales, «encerrar» no dice nada y la silueta podría ser el soporte
+ *  (la tarjeta de «logo-chico», el halo de «borrosa»). */
+export const ENCIERRO_CONTRA_LA_CAJA = 1.5;
 
 /** EL REFINAMIENTO. Devuelve el pre-análisis con la caja corregida, o el mismo
  *  si nada aplica. Nunca cambia un «volver a tomar». */
@@ -564,23 +594,39 @@ export function refinarLaCajaGanadora(
   foto: ImagenRgba,
   p: PreAnalisis,
   cajasDeLaRed: readonly Caja[] = [],
-  cajasGuia: readonly Caja[] = cajasDeLaRed,
+  guias: readonly { caja: Caja; score: number }[] = [],
 ): PreAnalisis {
   const caja = p.diagnostico.logo.caja;
   if (!caja || p.veredicto === "volver-a-tomar") return p;
   /* La silueta sobre fondo liso va primero (ver arriba). Para no tomar la
    * prenda entera de una foto sobre mesa blanca, la silueta no puede pasar de
    * `SILUETA_CONTRA_LA_GUIA` veces la mayor caja que la red o el clásico
-   * propusieron como logotipo. */
-  if (!p.intacto) {
+   * propusieron como logotipo. Y la red tiene que respaldarla: o una de sus
+   * cajas coincide con la silueta (IoU ≥ `IOU_DE_LA_SILUETA`), o una caja
+   * segura (score ≥ `SCORE_QUE_ENCIERRA`) encierra a la caja ganadora (la
+   * palabra dentro del círculo). Sin red que la respalde, una figura sintética
+   * sobre fondo liso o una red mentirosa no deciden el recorte. */
+  if (!p.intacto && guias.length > 0) {
     const sil = siluetaSobreFondoLiso(foto, caja);
-    const guia = Math.max(caja.ancho * caja.alto, ...cajasGuia.map((c) => c.ancho * c.alto));
-    if (sil && sil.ancho * sil.alto <= SILUETA_CONTRA_LA_GUIA * guia) {
-      const r = recorteDe(foto, sil);
+    const guia = Math.max(caja.ancho * caja.alto, ...guias.map((g) => g.caja.ancho * g.caja.alto));
+    const respaldada =
+      sil !== null &&
+      guias.some(
+        (g) =>
+          (iouDe(sil, g.caja) >= IOU_DE_LA_SILUETA && sil.ancho * sil.alto <= SILUETA_CONTRA_SU_CAJA * g.caja.ancho * g.caja.alto) ||
+          (g.score >= SCORE_QUE_ENCIERRA &&
+            g.caja.ancho * g.caja.alto >= ENCIERRO_CONTRA_LA_CAJA * caja.ancho * caja.alto &&
+            dentroDe(caja, g.caja) >= CONTENCION_EN_LA_FORMA),
+      );
+    const vale = sil !== null && (p.aplicado || sil.tintaFuera >= TINTA_FUERA_PARA_RECORTAR);
+    if (sil && vale && respaldada && sil.ancho * sil.alto <= SILUETA_CONTRA_LA_GUIA * guia) {
+      const { tintaFuera: _f, ...cs } = sil;
+      void _f;
+      const r = recorteDe(foto, cs);
       const igual = Math.abs(sil.x - caja.x) + Math.abs(sil.y - caja.y) + Math.abs(sil.ancho - caja.ancho) + Math.abs(sil.alto - caja.alto);
       return {
         ...p,
-        diagnostico: { ...conLaCaja(p, sil), giroGrados: 0, fuenteDelGiro: "ninguna", soporte: { tipo: "superficie", esquinas: null } },
+        diagnostico: { ...conLaCaja(p, cs), giroGrados: 0, fuenteDelGiro: "ninguna", soporte: { tipo: "superficie", esquinas: null } },
         hecho: [
           { id: "silueta-sobre-fondo-liso", que: igual <= 4 ? "El fondo es liso: el logotipo es su silueta; se recortó para dejar fuera lo que está suelto lejos de él." : `El fondo es liso: el logotipo es la silueta entera por su borde exterior, ${sil.ancho} × ${sil.alto} px, derecho; lo suelto lejos de él queda fuera.` },
           { id: "recorte", que: "Se recortó la silueta con su margen." },
