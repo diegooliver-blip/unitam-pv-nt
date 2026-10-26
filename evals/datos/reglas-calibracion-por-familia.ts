@@ -109,8 +109,10 @@ async function main() {
   comprobar("gorra 0803M1 se ve en el frente", vistaDeLaPosicion(dibujada) === "Frente");
   const polo = posicionDeClave("0803O0", POLO);
   comprobar(
-    "la polo (sin calibración propia) conserva su punto",
-    !!polo && dibujarEnSuFamilia(polo, POLO) === polo,
+    /* 2026-10-26: la polo ya se midió por modelo (lote regiones-playeras-polos-1);
+     * su punto ya no es el del mapa de la polo, pero sigue en el frente. */
+    "la polo se dibuja en su frente",
+    !!polo && vistaDeLaPosicion(dibujarEnSuFamilia(polo, POLO)) === "Frente",
   );
   /* El texto «LADO IZQUERDO» de la gorra (0803EW) no lo resuelve el mapa de
    * la polo; con la calibración sí se dibuja. */
