@@ -23,6 +23,7 @@
 
 import { separarDelFondoRobusto, sinEmpaqueEnElMarco } from "@/lib/vector/contraformas";
 import { sinRayaDeLaOrilla, sinReflejo } from "@/lib/vector/sin-reflejo";
+import { conInteriorLleno } from "@/lib/vector/interior-lleno";
 import { compilarVector, sinHalo, type Compilado } from "@/lib/vector/compilar";
 import { colorDelFondoQuitado } from "@/lib/vector/trazar";
 import type { Localizacion } from "@/lib/vector/localizar-logotipo";
@@ -387,8 +388,36 @@ export function* etapasDelPipeline(
     : conHalo;
   /* v17: el empaque pegado al marco (brillos largos, empaque encerrado,
    * etiqueta) sale; ver `sinEmpaqueEnElMarco` en contraformas.ts. */
-  const mascara = limpiar ? sinEmpaqueEnElMarco(recorteOriginal, sinRaya) : sinRaya;
-  const recorte = limpiar ? sinReflejo(recorteOriginal, mascara).imagen : recorteOriginal;
+  const mascaraDelBorde = limpiar ? sinEmpaqueEnElMarco(recorteOriginal, sinRaya) : sinRaya;
+  const recorteDelBorde = limpiar
+    ? sinReflejo(recorteOriginal, mascaraDelBorde).imagen
+    : recorteOriginal;
+  /* Diego, 2026-10-26: dentro del logotipo no se recorta nada. Fondo es sólo
+   * lo que se conecta con la orilla; lo encerrado vuelve a tinta con sus
+   * píxeles ORIGINALES (no los del repintado de reflejo). Ver interior-lleno.ts. */
+  const interior = quitar
+    ? conInteriorLleno(mascaraDelBorde, recorteOriginal.width, recorteOriginal.height, (i) =>
+        // Si el ARCHIVO del cliente ya traía alfa, un hueco transparente del
+        // archivo se queda hueco: no hay píxel original que devolver. Si el
+        // alfa lo puso la localización (foto opaca), el RGB debajo es el de
+        // la foto y se devuelve.
+        preAnalisis.intacto === "alfa" ? (recorteOriginal.data[i * 4 + 3] ?? 0) >= 128 : true,
+      )
+    : null;
+  const mascara = interior ? interior.mascara : mascaraDelBorde;
+  let recorte = recorteDelBorde;
+  if (interior && interior.llenados > 0) {
+    const data = new Uint8ClampedArray(recorteDelBorde.data);
+    const orig = recorteOriginal.data;
+    for (const i of interior.indices) {
+      const k = i * 4;
+      data[k] = orig[k]!;
+      data[k + 1] = orig[k + 1]!;
+      data[k + 2] = orig[k + 2]!;
+      data[k + 3] = 255;
+    }
+    recorte = { ...recorteDelBorde, data } as typeof recorteDelBorde;
+  }
   const msFondo = ahora() - t;
   yield termina(
     {
@@ -484,7 +513,9 @@ export function* etapasDelPipeline(
    * —un rectángulo de 4 nodos o la trama de la tela—, no un logotipo. Medido en
    * el banco: baja-48/64/96 (rectángulo «fiel») y baja-sin-logo-0 (tela lisa,
    * 1 123 nodos «fiel»). Se dice, no se traza. */
-  if (sinLogotipoQueTrazar(preAnalisis, mascara, quitar)) {
+  /* Se juzga con la máscara de ANTES de llenar el interior: un marco fino que
+   * encierra todo el lienzo, lleno, se leería «la tinta llena la foto». */
+  if (sinLogotipoQueTrazar(preAnalisis, mascaraDelBorde, quitar)) {
     yield termina({
       id: "vectorizar",
       estado: "no-corrio",

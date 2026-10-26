@@ -29,8 +29,11 @@
  *  (a) completo: la caja de la tinta del limpio coincide con la verdadera
  *      (±4 % del lado mayor por orilla) y no toca la orilla del recorte;
  *  (b) fondo fuera: tinta del limpio FUERA de la caja verdadera ≤ 2 %;
- *  (c) huecos de letra abiertos en la máscara del limpio (mínimo declarado
- *      abajo, contado a ojo sobre la foto) y blancos de diseño conservados:
+ *  (c) huecos de letra LLENOS (Diego, 2026-10-26: «dentro del logo no debe
+ *      tomar en cuenta nada»): el limpio no tiene ningún hueco encerrado; lo
+ *      de adentro se queda con su color original. Sustituye la regla vieja
+ *      de huecos abiertos (`HUECOS_MINIMOS`, que se conserva como registro de
+ *      cuántos se abrían). Y blancos de diseño conservados:
  *      si la verdad lleva blanco, los colores planos traen un hilo claro que
  *      cubre ≥ 0.5 % de la tinta (la queja de Burger King: el contorno blanco
  *      de las letras y el blanco entre letras y pan);
@@ -88,8 +91,9 @@ const VERDAD = JSON.parse(readFileSync(join(BASE, "verdad.json"), "utf8")) as {
 const VARIACIONES = Number(process.env.ENTRENAMIENTO_VARIACIONES ?? 20);
 const SOLO = process.env.ENTRENAMIENTO_SOLO?.split(",");
 
-/* Huecos de letra que TIENEN que salir abiertos, contados sobre la foto.
- * Son mínimos: el vector puede abrir más (TECHNOLOGY, lema). */
+/* REGLA VIEJA (sustituida por Diego, 2026-10-26): huecos de letra que se
+ * pedían abiertos, contados sobre la foto. Hoy (c) exige 0 huecos; la tabla
+ * queda sólo para el reporte. */
 const HUECOS_MINIMOS: Record<string, number> = {
   "01.jpeg": 3, // o, g, (y la O de TECHNOLOGY)
   "02.jpeg": 1, // la a de Svetia / el círculo del lema
@@ -464,9 +468,9 @@ async function main() {
       .filter((x) => lum(x.c) > 190)
       .reduce((a, x) => a + x.f, 0);
     marca.c = comprobar(
-      "(c) huecos abiertos y blancos de diseño",
-      nh >= HUECOS_MINIMOS[f.archivo]! && (!LLEVA_BLANCO(f.colores) || claro >= 0.005),
-      `${nh} huecos (mín. ${HUECOS_MINIMOS[f.archivo]}), hilo claro en colores planos: ${(100 * claro).toFixed(1)} %${LLEVA_BLANCO(f.colores) ? " (la verdad lleva blanco)" : ""}`,
+      "(c) huecos llenos (Diego, 2026-10-26) y blancos de diseño",
+      nh === 0 && (!LLEVA_BLANCO(f.colores) || claro >= 0.005),
+      `${nh} huecos encerrados (deben ser 0; antes se pedían ≥ ${HUECOS_MINIMOS[f.archivo]} abiertos), hilo claro en colores planos: ${(100 * claro).toFixed(1)} %${LLEVA_BLANCO(f.colores) ? " (la verdad lleva blanco)" : ""}`,
     );
     const n = f.colores.length;
     const nombrados = [...f.colores, "gris"]
