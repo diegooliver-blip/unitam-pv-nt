@@ -584,6 +584,10 @@
     {
       "fecha": "2026-10-26T00:30:00-06:00",
       "texto": "«¿Va a facturar?» se pregunta en «¿Cuánto deja hoy?»: el RFC del ERP de un cliente registrado ya no bloquea el pedido por régimen. «No» levanta; «Sí» pide RFC, régimen y uso de CFDI. Probado con EQUIPO DE PRUEBAS: PB 10595 directo y PB 10596 por el buzón."
+    },
+    {
+      "fecha": "2026-10-26T02:30:00-06:00",
+      "texto": "Estudio de bordado: el 2.º logotipo se arrastra o asigna a pecho izquierdo sin borrar al 1.º (su cajón «sin posición» ya no cuenta como ocupado); elegir una posición desde el menú gira la prenda a su vista y se acerca; marcado azul a la medida de su tarjeta; «Tamaño y ajustes» sin desfase (sin 28 renglones fantasma). Pedido levantado sin la entrega a Diseño ni el detalle del punto de venta. Probado en producción: v69, PB 10599 directo y PB 10600 por buzón."
     }
   ]
 }

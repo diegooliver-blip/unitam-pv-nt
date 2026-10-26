@@ -18,7 +18,8 @@ async function levantarYMandar(page: Page) {
     if (r.url().includes("/erp/pedido-pv") && r.status() >= 400)
       console.log("RESPUESTA DEL BRIDGE:", r.status(), await r.text().catch(() => ""));
   });
-  await page.locator("img[src*='/prendas/']").first().click();
+  /* Del catálogo, no de «Compras anteriores» (el cliente ya tiene pedidos). */
+  await page.locator("ul.grid img[src*='/prendas/']").first().click();
   /* Datos vivos: la talla 30 de la primera camisa está descontinuada y sin
    * precio en MENUDEO; se bloquea al llegar la existencia del ERP. Se espera a
    * que llegue y se usa la 32. */
@@ -38,6 +39,7 @@ async function levantarYMandar(page: Page) {
   await page.getByTestId("mandar-al-punto-de-venta").click();
   await expect(page.getByTestId("envio-pv-listo")).toBeVisible({ timeout: 120_000 });
   console.log("RESULTADO:", (await envio.innerText()).replace(/\s+/g, " "));
+  if (process.env["FOTO"]) await page.screenshot({ path: process.env["FOTO"] });
 }
 
 test.describe.configure({ mode: "serial" });
