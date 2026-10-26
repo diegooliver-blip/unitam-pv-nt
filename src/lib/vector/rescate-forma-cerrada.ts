@@ -451,15 +451,193 @@ const conLaCaja = (p: PreAnalisis, c: Caja): PreAnalisis["diagnostico"] => ({
   },
 });
 
+/* 3. LA SILUETA SOBRE FONDO LISO (carpeta demo de Diego, 2026-10-26).
+ *    Regla de Diego: «el recorte toma el logotipo completo por su borde
+ *    exterior e ignora todo lo de adentro». Medido: en Vans y Santa Cruz la
+ *    caja ganadora era la palabra DENTRO del círculo (la forma cerrada de
+ *    arriba sólo acepta formas claras: el círculo rojo o el aro negro no
+ *    pasan); en Bimbo, «BO» sin «BIM», el osito ni las cintas; en 7-Eleven, el
+ *    7 sin la tarjeta; en Angela la caja era buena pero sin recorte, y los
+ *    íconos «Ai»/«Eps» de la esquina entraban al limpio.
+ *    Cuando la orilla de la foto es un fondo LISO (uno o dos colores que la
+ *    cubren casi toda), el logotipo es la silueta de lo que no es fondo: las
+ *    piezas que tocan la caja ganadora, más las que quedan a menos de
+ *    `ALCANCE_DE_LA_SILUETA` de ellas (el osito, las cintas, la corona de
+ *    Corona). Lo que está más lejos —íconos de formato, marcas de agua, texto
+ *    de página— queda fuera. Se niega si la silueta toca la orilla de la foto
+ *    (eso es escena, no un logotipo suelto) o no contiene a la caja ganadora. */
+/** Ancho (fracción del lado mayor de la foto) del anillo de la orilla que se lee como fondo. */
+export const ORILLA_DEL_FONDO_LISO = 0.02;
+/** Parte de la orilla que deben cubrir los colores de fondo para llamarlo liso. */
+export const COBERTURA_DEL_FONDO_LISO = 0.9;
+/** Un segundo color de fondo cuenta si cubre al menos esto de la orilla. */
+export const SEGUNDO_FONDO = 0.1;
+/** Distancia RGB a un color de fondo para ser fondo. */
+export const DISTANCIA_AL_FONDO_LISO = 48;
+/** Piezas a menos de esto (fracción del lado mayor de la foto) se juntan. */
+export const ALCANCE_DE_LA_SILUETA = 0.025;
+/** La silueta no puede ser casi toda la foto. */
+export const SILUETA_MAXIMA_DE_LA_FOTO = 0.98;
+/** La silueta, a lo más esto veces la mayor caja propuesta como logotipo. */
+export const SILUETA_CONTRA_LA_GUIA = 2.5;
+/** IoU mínimo entre la silueta y una caja de la red para darla por respaldada. */
+export const IOU_DE_LA_SILUETA = 0.5;
+/** …y sin pasar de esto veces esa caja: medido, la silueta de «borrosa» (el halo
+ *  del desenfoque) coincide 0.59 con la red y la pasa 1.68×; Bimbo
+ *  queda en 1.5×, 7-Eleven en 1.4×. */
+export const SILUETA_CONTRA_SU_CAJA = 1.6;
+/** Score de la caja de la red que, si encierra a la caja ganadora, respalda la silueta. */
+export const SCORE_QUE_ENCIERRA = 0.5;
+const interDe = (a: Caja, b: Caja) =>
+  Math.max(0, Math.min(a.x + a.ancho, b.x + b.ancho) - Math.max(a.x, b.x)) *
+  Math.max(0, Math.min(a.y + a.alto, b.y + b.alto) - Math.max(a.y, b.y));
+const iouDe = (a: Caja, b: Caja) => {
+  const i = interDe(a, b);
+  return i / (a.ancho * a.alto + b.ancho * b.alto - i || 1);
+};
+/** Qué parte de `a` cae dentro de `b`. */
+const dentroDe = (a: Caja, b: Caja) => interDe(a, b) / (a.ancho * a.alto || 1);
+
+export function siluetaSobreFondoLiso(foto: ImagenRgba, caja: Caja): (Caja & { tintaFuera: number }) | null {
+  const { img, s } = reducir(foto, LADO_DE_LA_FORMA);
+  const { width: w, height: h, data } = img;
+  const a = Math.max(2, Math.round(ORILLA_DEL_FONDO_LISO * Math.max(w, h)));
+  // Colores de la orilla, en cubetas de 16 niveles por canal.
+  const cubetas = new Map<number, { n: number; r: number; g: number; b: number }>();
+  let total = 0;
+  for (let y = 0; y < h; y += 1)
+    for (let x = 0; x < w; x += 1) {
+      if (x >= a && x < w - a && y >= a && y < h - a) continue;
+      const o = (y * w + x) * 4;
+      const k = ((data[o]! >> 4) << 8) | ((data[o + 1]! >> 4) << 4) | (data[o + 2]! >> 4);
+      const c = cubetas.get(k) ?? { n: 0, r: 0, g: 0, b: 0 };
+      c.n += 1; c.r += data[o]!; c.g += data[o + 1]!; c.b += data[o + 2]!;
+      cubetas.set(k, c);
+      total += 1;
+    }
+  const orden = [...cubetas.values()].sort((p, q) => q.n - p.n);
+  /* Las cubetas vecinas son el mismo fondo partido por el ruido del JPEG
+   * (250 y 238 caen en cubetas distintas): se juntan por distancia. */
+  const grupos: { col: number[]; n: number }[] = [];
+  for (const c of orden) {
+    const col = [c.r / c.n, c.g / c.n, c.b / c.n];
+    const g = grupos.find((q) => Math.hypot(col[0]! - q.col[0]!, col[1]! - q.col[1]!, col[2]! - q.col[2]!) < DISTANCIA_AL_FONDO_LISO / 2);
+    if (g) g.n += c.n;
+    else if (grupos.length < 8) grupos.push({ col, n: c.n });
+  }
+  grupos.sort((p, q) => q.n - p.n);
+  const fondos = grupos.filter((g, i) => i === 0 || (i === 1 && g.n >= SEGUNDO_FONDO * total)).map((g) => g.col);
+  const esFondo = (o: number) => fondos.some((f) => dist(data, o, f) < DISTANCIA_AL_FONDO_LISO);
+  let cubierta = 0;
+  for (let y = 0; y < h; y += 1)
+    for (let x = 0; x < w; x += 1) {
+      if (x >= a && x < w - a && y >= a && y < h - a) continue;
+      if (esFondo((y * w + x) * 4)) cubierta += 1;
+    }
+  if (cubierta < COBERTURA_DEL_FONDO_LISO * total) return null;
+  const m = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i += 1) m[i] = esFondo(i * 4) ? 0 : 1;
+  /* Sin abertura: borraría los trazos de 1–2 px del arte lineal (Angela). Las
+   * motas sueltas sólo entran si tocan la caja ganadora o su alcance. */
+  const limpia = m;
+  const r = Math.max(1, Math.round((ALCANCE_DE_LA_SILUETA * Math.max(w, h)) / 2));
+  const junta = morfologia(limpia, w, h, r, false);
+  const { eti, info } = piezas(junta, w, h);
+  const bx0 = Math.max(0, Math.floor(caja.x * s)), by0 = Math.max(0, Math.floor(caja.y * s));
+  const bx1 = Math.min(w - 1, Math.ceil((caja.x + caja.ancho) * s)), by1 = Math.min(h - 1, Math.ceil((caja.y + caja.alto) * s));
+  const ids = new Set<number>();
+  for (let y = by0; y <= by1; y += 1)
+    for (let x = bx0; x <= bx1; x += 1) if (limpia[y * w + x] && eti[y * w + x]! >= 0) ids.add(eti[y * w + x]!);
+  if (ids.size === 0) return null;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y += 1)
+    for (let x = 0; x < w; x += 1) {
+      const i = y * w + x;
+      if (!limpia[i] || !ids.has(eti[i]!)) continue;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+  void info;
+  /* Tocar la orilla se permite (el círculo de Santa Cruz y las cintas de
+   * Bimbo llegan a ella): el fondo ya cubre casi toda la orilla, así que lo
+   * que la toca es el logotipo a sangre, no una escena. */
+  if (x1 < 0) return null;
+  if ((x1 - x0 + 1) * (y1 - y0 + 1) > SILUETA_MAXIMA_DE_LA_FOTO * w * h) return null;
+  const c: Caja = {
+    x: Math.max(0, Math.floor(x0 / s)),
+    y: Math.max(0, Math.floor(y0 / s)),
+    ancho: Math.min(foto.width, Math.ceil((x1 + 1) / s)) - Math.max(0, Math.floor(x0 / s)),
+    alto: Math.min(foto.height, Math.ceil((y1 + 1) / s)) - Math.max(0, Math.floor(y0 / s)),
+  };
+  // Contiene a la caja ganadora (con tolerancia de una celda reducida).
+  const ix = Math.max(0, Math.min(c.x + c.ancho, caja.x + caja.ancho) - Math.max(c.x, caja.x));
+  const iy = Math.max(0, Math.min(c.y + c.alto, caja.y + caja.alto) - Math.max(c.y, caja.y));
+  if ((ix * iy) / (caja.ancho * caja.alto) < CONTENCION_EN_LA_FORMA) return null;
+  // La tinta que queda FUERA de la silueta (íconos, marcas de agua), en parte de la foto.
+  let fuera = 0;
+  for (let i = 0; i < w * h; i += 1) if (limpia[i] && !ids.has(eti[i]!)) fuera += 1;
+  return { ...c, tintaFuera: fuera / (w * h) };
+}
+
+/** Tinta fuera de la silueta (parte de la foto) para que un arte que el
+ *  pre-análisis dejó sin recortar se recorte: si no hay nada suelto que
+ *  dejar fuera, recortar no gana nada y el arte sigue sin tocar. */
+export const TINTA_FUERA_PARA_RECORTAR = 0.001;
+/** Para respaldar por encierro, la caja segura de la red tiene que ser al
+ *  menos esto veces la caja ganadora (la palabra dentro del círculo). Si son
+ *  casi iguales, «encerrar» no dice nada y la silueta podría ser el soporte
+ *  (la tarjeta de «logo-chico», el halo de «borrosa»). */
+export const ENCIERRO_CONTRA_LA_CAJA = 1.5;
+
 /** EL REFINAMIENTO. Devuelve el pre-análisis con la caja corregida, o el mismo
  *  si nada aplica. Nunca cambia un «volver a tomar». */
 export function refinarLaCajaGanadora(
   foto: ImagenRgba,
   p: PreAnalisis,
   cajasDeLaRed: readonly Caja[] = [],
+  guias: readonly { caja: Caja; score: number }[] = [],
 ): PreAnalisis {
   const caja = p.diagnostico.logo.caja;
   if (!caja || p.veredicto === "volver-a-tomar") return p;
+  /* La silueta sobre fondo liso va primero (ver arriba). Para no tomar la
+   * prenda entera de una foto sobre mesa blanca, la silueta no puede pasar de
+   * `SILUETA_CONTRA_LA_GUIA` veces la mayor caja que la red o el clásico
+   * propusieron como logotipo. Y la red tiene que respaldarla: o una de sus
+   * cajas coincide con la silueta (IoU ≥ `IOU_DE_LA_SILUETA`), o una caja
+   * segura (score ≥ `SCORE_QUE_ENCIERRA`) encierra a la caja ganadora (la
+   * palabra dentro del círculo). Sin red que la respalde, una figura sintética
+   * sobre fondo liso o una red mentirosa no deciden el recorte. */
+  if (!p.intacto && guias.length > 0) {
+    const sil = siluetaSobreFondoLiso(foto, caja);
+    const guia = Math.max(caja.ancho * caja.alto, ...guias.map((g) => g.caja.ancho * g.caja.alto));
+    const respaldada =
+      sil !== null &&
+      guias.some(
+        (g) =>
+          (iouDe(sil, g.caja) >= IOU_DE_LA_SILUETA && sil.ancho * sil.alto <= SILUETA_CONTRA_SU_CAJA * g.caja.ancho * g.caja.alto) ||
+          (g.score >= SCORE_QUE_ENCIERRA &&
+            g.caja.ancho * g.caja.alto >= ENCIERRO_CONTRA_LA_CAJA * caja.ancho * caja.alto &&
+            dentroDe(caja, g.caja) >= CONTENCION_EN_LA_FORMA),
+      );
+    const vale = sil !== null && (p.aplicado || sil.tintaFuera >= TINTA_FUERA_PARA_RECORTAR);
+    if (sil && vale && respaldada && sil.ancho * sil.alto <= SILUETA_CONTRA_LA_GUIA * guia) {
+      const { tintaFuera: _f, ...cs } = sil;
+      void _f;
+      const r = recorteDe(foto, cs);
+      const igual = Math.abs(sil.x - caja.x) + Math.abs(sil.y - caja.y) + Math.abs(sil.ancho - caja.ancho) + Math.abs(sil.alto - caja.alto);
+      return {
+        ...p,
+        diagnostico: { ...conLaCaja(p, cs), giroGrados: 0, fuenteDelGiro: "ninguna", soporte: { tipo: "superficie", esquinas: null } },
+        hecho: [
+          { id: "silueta-sobre-fondo-liso", que: igual <= 4 ? "El fondo es liso: el logotipo es su silueta; se recortó para dejar fuera lo que está suelto lejos de él." : `El fondo es liso: el logotipo es la silueta entera por su borde exterior, ${sil.ancho} × ${sil.alto} px, derecho; lo suelto lejos de él queda fuera.` },
+          { id: "recorte", que: "Se recortó la silueta con su margen." },
+        ],
+        problemas: p.problemas.filter((x) => x.id !== "otras-figuras"),
+        aplicado: true,
+        imagen: r.imagen,
+        cajaEnSalida: r.cajaEnSalida,
+      };
+    }
+  }
   /* La forma se busca primero alrededor de la caja ganadora y luego alrededor
    * de cada caja segura de la red: en las variaciones de 02 el clásico se
    * queda con la etiqueta negra o con el lema, y sólo la red ve el círculo.
