@@ -216,27 +216,34 @@ export function conInteriorLleno(
 }
 
 /** ¿El fondo que rodea al logotipo es liso (arte digital, papel) o tiene
- *  textura (la tela de una prenda)? Desviación de la luz de los píxeles que NO
- *  son tinta, muestreados. Liso ⇒ las puertas angostas cierran; con textura la
- *  tela entre dos renglones no es del logotipo. */
-export const RUIDO_DE_FONDO_LISO = 12;
+ *  textura (la tela de una prenda)? ASPEREZA del marco del recorte (el 4 % de
+ *  cada orilla): diferencia media de luz entre píxeles vecinos que no son
+ *  tinta. Un degradado o una sombra suave no suben la aspereza; el tejido sí.
+ *  Liso ⇒ las puertas angostas cierran; con textura la tela entre dos
+ *  renglones no es del logotipo. */
+export const ASPEREZA_DE_FONDO_LISO = 3;
 export function fondoEsLiso(
   img: { data: Uint8ClampedArray; width: number; height: number },
   mascara: Mascara,
 ): boolean {
-  const n = img.width * img.height;
-  const paso = Math.max(1, Math.floor(n / 40000));
+  const { width: w, height: h, data } = img;
+  const bx = Math.max(2, Math.round(w * 0.04));
+  const by = Math.max(2, Math.round(h * 0.04));
+  const luz = (i: number) => 0.299 * data[i * 4]! + 0.587 * data[i * 4 + 1]! + 0.114 * data[i * 4 + 2]!;
+  const paso = Math.max(1, Math.floor((w * h) / 40000));
   let k = 0;
   let suma = 0;
-  let suma2 = 0;
-  for (let i = 0; i < n; i += paso) {
-    if (mascara[i]) continue;
-    const l = 0.299 * img.data[i * 4]! + 0.587 * img.data[i * 4 + 1]! + 0.114 * img.data[i * 4 + 2]!;
-    suma += l;
-    suma2 += l * l;
+  for (let i = 0; i < w * h; i += paso) {
+    const x = i % w;
+    const y = (i - x) / w;
+    if (x >= bx && x < w - bx && y >= by && y < h - by) continue;
+    if (x + 1 >= w || y + 1 >= h) continue;
+    if (mascara[i] || mascara[i + 1] || mascara[i + w]) continue;
+    const l = luz(i);
+    suma += (Math.abs(l - luz(i + 1)) + Math.abs(l - luz(i + w))) / 2;
     k++;
   }
   if (k < 50) return true;
-  const media = suma / k;
-  return Math.sqrt(Math.max(0, suma2 / k - media * media)) < RUIDO_DE_FONDO_LISO;
+  const aspereza = suma / k;
+  return aspereza < ASPEREZA_DE_FONDO_LISO;
 }
