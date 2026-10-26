@@ -183,7 +183,9 @@ export function Paso3Bordado({
   if (!partida) return null;
 
   function generar() {
-    if (esperandoPosicion) window.dispatchEvent(new Event(COLOCAR_LOS_QUE_ESPERAN));
+    /* Un logotipo que espera posición se queda en la bandeja: no se coloca
+     * solo (Diego, 2026-10-26, «subir no es asignar»); no se genera y el
+     * cierre lo bloquea hasta que se asigne o se quite (`logo-sin-posicion.ts`). */
     // El toque de generar se queda (es uno de los 6 intocables),
     // pero ya no finge una espera: la vista bordada se arma al
     // instante con lo que ya esta en pantalla.

@@ -96,8 +96,11 @@ async function main() {
       if (sinLugar) {
         punosSinLugar += 1;
         comprobar(
-          `${prenda.sku} ${clave}: sin lugar sólo un puño de manga corta o una manga de prenda sin manga`,
-          /^Pu|^Manga/.test(sinLugar.nombre) && tipoDeMangaDelModelo(prenda.sku) !== "larga",
+          `${prenda.sku} ${clave}: sin lugar sólo un puño de manga corta, una manga de prenda sin manga o una parte que el modelo MEDIDO no tiene`,
+          (/^Pu|^Manga/.test(sinLugar.nombre) && tipoDeMangaDelModelo(prenda.sku) !== "larga") ||
+            /* 2026-10-26: la medición por modelo declara `null` la zona que esa
+             * prenda no tiene (blusa sin bolsa, bata con cierre al centro). */
+            /Este modelo no tiene/.test(sinLugar.motivo),
           `${sinLugar.nombre} · ${sinLugar.motivo}`,
         );
         continue;

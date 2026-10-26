@@ -5,6 +5,7 @@ import { derivarTamano, type TipoLogotipo } from "@/lib/logo-compilador";
 import { esPosicionDeTexto, posicionDeClave, usosDeClave } from "@/lib/mapa-de-posiciones";
 import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import { normalizarClase } from "@/lib/erp/familia";
+import { usosDePosicionEnLaPrenda } from "@/lib/erp/uso-reciente";
 import {
   NOMBRE_DE_REGION,
   indiceDesdeRegiones,
@@ -168,6 +169,8 @@ export function traducirBordadoAPrenda(
   if (catalogo.origen !== "catalogo-de-la-prenda")
     return revisar(`${nombre}: esta prenda no tiene posiciones dadas de alta en el ERP.`);
   const tallas = [...new Set(destino.tallas.map((t) => t.trim().toUpperCase()).filter(Boolean))];
+  const usosDeLaPrenda = usosDePosicionEnLaPrenda(destino.modelo, tallas[0]).usos;
+  const usosEnDestino = (clave: string) => usosDeLaPrenda(clave) ?? -1;
 
   const elecciones: Record<string, Eleccion> = {};
   const traducciones: { de: string; a: string; nombre: string }[] = [];
@@ -183,13 +186,30 @@ export function traducirBordadoAPrenda(
     const esTexto = !e.logo && !!e.texto.texto.trim();
     const delTipo = catalogo.posiciones.filter((p) => esPosicionDeTexto(p.descripcion) === esTexto);
     const porClave = delTipo.filter((p) => eq.claves.includes(claveDe(p)));
+    const enLaFila = (p: PosicionDelCatalogo) =>
+      posicionDeClave(claveDe(p), destino.modelo)?.nombre === fila;
     let candidatas = porClave;
+    /* La misma fila del mapa (la clasificación con que la pantalla agrupa sus
+     * subposiciones) antes que la región del .md. */
+    if (candidatas.length === 0) candidatas = delTipo.filter(enLaFila);
     if (candidatas.length === 0)
       for (const reg of eq.regiones) {
         candidatas = delTipo.filter((p) => mismaRegion(reg, regionDe(p)));
         if (candidatas.length) break;
       }
-    candidatas = [...candidatas].sort((a, b) => usos(b) - usos(a));
+    /* 2026-10-26 (Diego: «que se apliquen correctamente las clasificaciones y
+     * sus subposiciones»). Una región del ERP («Lado izquierdo») junta el pecho
+     * y la parte baja de ese lado: un pecho izquierdo caía en «PARTE INFERIOR
+     * IZQUIERDA» de la polo. Primero las de la MISMA fila del mapa que el
+     * origen en esta prenda; sólo si ninguna lo es, la región entera. */
+    const mismaFila = candidatas.filter(enLaFila);
+    if (mismaFila.length) candidatas = mismaFila;
+    /* Y entre ellas, la subposición MÁS USADA DE ESTA PRENDA (popularidad del
+     * ERP por modelo/genérico, `usosDePosicionEnLaPrenda`), no la del ranking
+     * general: una blusa recibía 08011V (85 usos) en lugar de su 0801… de 42 692. */
+    candidatas = [...candidatas].sort(
+      (a, b) => usosEnDestino(claveDe(b)) - usosEnDestino(claveDe(a)) || usos(b) - usos(a),
+    );
     if (candidatas.length === 0)
       return revisar(
         `${nombre} no tiene en el ERP ${esTexto ? "una posición de texto" : "una posición de logotipo"} en ${eq.regiones.join(" / ") || eq.claves.join(" / ")} (equivale a «${fila}»).`,

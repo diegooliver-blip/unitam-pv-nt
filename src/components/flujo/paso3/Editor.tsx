@@ -997,7 +997,11 @@ export function Editor({
   const enEstudio = subpaso !== "logotipo" || ventanaLogo !== null;
   /** Pestaña «Tamaño y ajustes»: lo que hacía «Siguiente: tamaño» (4.2 → 4.3). */
   const alAjustes = () => {
-    colocarLosQueEsperan();
+    /* SUBIR NO ES ASIGNAR (Diego, 2026-10-26: «cuando subo un nuevo logotipo,
+     * SOLO SE SUBE, no se le asigna ninguna posición automática; son dos
+     * procesos completamente diferentes»). Abrir «Tamaño y ajustes» ya no
+     * coloca solos los logotipos que esperan en la bandeja; sustituye la
+     * colocación automática del 2026-10-23. */
     const prim = marcadas.find((x) => x.clave === enfocada) ?? marcadas[0];
     if (prim) {
       setEnfocada(prim.clave);
