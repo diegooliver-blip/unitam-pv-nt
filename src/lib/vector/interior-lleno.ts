@@ -237,8 +237,12 @@ export function fondoEsLiso(
     const x = i % w;
     const y = (i - x) / w;
     if (x >= bx && x < w - bx && y >= by && y < h - by) continue;
-    if (x + 1 >= w || y + 1 >= h) continue;
-    if (mascara[i] || mascara[i + 1] || mascara[i + w]) continue;
+    if (x < 2 || y < 2 || x + 2 >= w || y + 2 >= h) continue;
+    /* Lejos de la tinta (2 px): el antialias de la orilla de un trazo no es
+     * textura (el anillo punteado de Converse toca el marco). */
+    let cerca = false;
+    for (let d = -2; d <= 2 && !cerca; d++) if (mascara[i + d] || mascara[i + d * w]) cerca = true;
+    if (cerca) continue;
     const l = luz(i);
     suma += (Math.abs(l - luz(i + 1)) + Math.abs(l - luz(i + w))) / 2;
     k++;

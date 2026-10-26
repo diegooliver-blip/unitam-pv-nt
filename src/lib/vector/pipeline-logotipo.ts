@@ -388,7 +388,12 @@ export function* etapasDelPipeline(
     : conHalo;
   /* v17: el empaque pegado al marco (brillos largos, empaque encerrado,
    * etiqueta) sale; ver `sinEmpaqueEnElMarco` en contraformas.ts. */
-  const mascaraDelBorde = limpiar ? sinEmpaqueEnElMarco(recorteOriginal, sinRaya) : sinRaya;
+  /* …sólo en una FOTO con fondo de textura. Sobre fondo liso (arte digital,
+   * papel) no hay empaque, y lo fino pegado al marco es del logotipo: el aro
+   * exterior de Converse salía como «brillo» y se llevaba la «O» (2026-10-26). */
+  const fondoLiso = fondoEsLiso(recorteOriginal, sinRaya);
+  const mascaraDelBorde =
+    limpiar && !fondoLiso ? sinEmpaqueEnElMarco(recorteOriginal, sinRaya) : sinRaya;
   /* Diego, 2026-10-26: dentro del logotipo no se toca nada. El repintado de
    * reflejo (`sinReflejo`) tomaba por brillo todo blanco emparedado entre
    * tinta oscura o saturada —las letras de Supreme, la cara de KFC, «ELEVEN»,
@@ -406,7 +411,7 @@ export function* etapasDelPipeline(
         // la foto y se devuelve.
         preAnalisis.intacto === "alfa" ? (recorteOriginal.data[i * 4 + 3] ?? 0) >= 128 : true,
         undefined,
-        fondoEsLiso(recorteOriginal, mascaraDelBorde),
+        fondoLiso,
       )
     : null;
   const mascara = interior ? interior.mascara : mascaraDelBorde;
