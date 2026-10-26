@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { META_USO_RECIENTE, usosDePosicionEnLaPrenda } from "@/lib/erp/uso-reciente";
+import { regionDeLaClave, renglonesDelMenuDelPunto, textoDelRenglon } from "@/lib/menu-del-punto";
 import {
   ArrowRight,
   Check,
@@ -759,6 +760,17 @@ export function Editor({
     aMano: number | null;
   } | null>(null);
   const [menuCtx, setMenuCtx] = useState<{ clave: string; x: number; y: number } | null>(null);
+  /** El menú del clic derecho sobre un PUNTO VERDE libre (Diego, 2026-10-26):
+   *  las subposiciones de esa región, como en el punto de venta. */
+  const [menuPunto, setMenuPunto] = useState<{
+    parte: string;
+    nombre: string;
+    x: number;
+    y: number;
+  } | null>(null);
+  /** Mantener presionado en la tablet = clic derecho (el `contextmenu` de iOS
+   *  no llega). `hecho` evita que el toque que abrió el menú sea también clic. */
+  const presionPunto = useRef<{ t: number; x: number; y: number; hecho: boolean } | null>(null);
   /** La posición cuya vista de acercamiento se cerró con «Ver prenda completa». */
   const [verCompleta, setVerCompleta] = useState<string | null>(null);
   /* ACERCAMIENTO AL SOLTAR (Diego, 2026-10-24): «cuando el cliente arrastre un
@@ -1613,6 +1625,46 @@ export function Editor({
     /* Ya lleva algo: si es ese logotipo, se enfoca; si es otro, también
      * (asignar nunca pisa). */
     return asignarEnEncendida(k);
+  };
+  /** EL MENÚ DEL PUNTO VERDE (Diego, 2026-10-26). Las subposiciones salen de
+   *  `subsDeLaFila`, la MISMA fuente que «Más posiciones» del estudio (prenda,
+   *  tipo de bordado y medida en la talla); un punto con posición exacta
+   *  («Espalda#…», el puño) es una sola región del ERP, como el `Tile` del PV
+   *  (`UscImagenPrendaPosicion.cs:281-371`). Ver `lib/menu-del-punto.ts`. */
+  const renglonesDelPunto = (parte: string) => {
+    const [nombre, exacta] = parte.split("#") as [string, string | undefined];
+    const p0 = mapa.find((x) => x.nombre === nombre);
+    if (!p0) return [];
+    const region = exacta ? regionDeLaClave(exacta, sku) : null;
+    let subs = subsDeLaFila(p0);
+    /* El punto de la manga no ofrece el puño: el puño tiene su punto propio. */
+    if (!exacta && puntosDePuno.some((x) => x.parte.startsWith(`${nombre}#`))) {
+      const delPuno = new Set(
+        deLaFila(p0)
+          .grupos?.find((g) => /^Pu.o/i.test(g.nombre))
+          ?.especificas.map((x) => x.clave) ?? [],
+      );
+      subs = subs.filter((x) => !delPuno.has(x.clave));
+    }
+    return renglonesDelMenuDelPunto(subs, popularidad.usos, sku, region);
+  };
+  const abrirMenuDelPunto = (parte: string, nombre: string, x: number, y: number) => {
+    setMenuCtx(null);
+    setMenuPunto({ parte, nombre, x, y });
+  };
+  /** Escoger un renglón: el bordado queda en ESA subposición y el punto se
+   *  mueve (`posicionDeClave` → `conLaEspecifica` / `desplazamientoDeLaPosicion`),
+   *  como `TileMenuItemClick` (`UscLogotipoEdit.cs:680-690`). */
+  const elegirDelMenuDelPunto = (parte: string, clave: string) => {
+    setMenuPunto(null);
+    const [nombre, exacta] = parte.split("#") as [string, string | undefined];
+    const p0 = mapa.find((x) => x.nombre === nombre);
+    if (!p0) return;
+    /* Un punto de UNA región (espalda, puño) lo resuelve `ponerEnParte`, que ya
+     * separa manga y puño; la parte encendida muda su bordado. */
+    if (!exacta && encendidaElegida(deLaFila(p0))) return elegirEspecifica(deLaFila(p0), clave);
+    ponerEnParte(`${nombre}#${clave}`);
+    setSeccion("donde");
   };
   const soltarLogotipoEn = (huella: string, parte: string) => {
     const g =
@@ -3439,7 +3491,49 @@ export function Editor({
                       data-punto-parte={p.parte}
                       key={`libre-${p.parte}`}
                       type="button"
+                      /* CLIC DERECHO (o mantener presionado) SOBRE EL PUNTO VERDE
+                       * (Diego, 2026-10-26): las subposiciones de su región, con el
+                       * formato del punto de venta. El del BORDADO puesto es otro
+                       * menú (`menuCtx`, 2026-10-20). */
+                      onContextMenu={(ev) => {
+                        ev.preventDefault();
+                        abrirMenuDelPunto(p.parte, p.nombre, ev.clientX, ev.clientY);
+                      }}
+                      onPointerDown={(ev) => {
+                        if (ev.pointerType !== "touch") return;
+                        const x = ev.clientX;
+                        const y = ev.clientY;
+                        const yo = { t: 0, x, y, hecho: false };
+                        yo.t = window.setTimeout(() => {
+                          yo.hecho = true;
+                          abrirMenuDelPunto(p.parte, p.nombre, x, y);
+                        }, 550);
+                        presionPunto.current = yo;
+                      }}
+                      onPointerMove={(ev) => {
+                        const s = presionPunto.current;
+                        if (s && !s.hecho && Math.hypot(ev.clientX - s.x, ev.clientY - s.y) > 10) {
+                          clearTimeout(s.t);
+                          presionPunto.current = null;
+                        }
+                      }}
+                      onPointerUp={() => {
+                        const s = presionPunto.current;
+                        if (s && !s.hecho) {
+                          clearTimeout(s.t);
+                          presionPunto.current = null;
+                        }
+                      }}
+                      onPointerCancel={() => {
+                        if (presionPunto.current) clearTimeout(presionPunto.current.t);
+                        presionPunto.current = null;
+                      }}
+                      aria-haspopup="menu"
                       onClick={() => {
+                        if (presionPunto.current?.hecho) {
+                          presionPunto.current = null;
+                          return;
+                        }
                         /* En el estudio la prenda es el mapa: con un logotipo a la
                          * mano, tocar un punto libre lo pone ahí también desde
                          * «Tamaño y ajustes» (activar lo enfoca con su tamaño). */
@@ -3762,6 +3856,70 @@ export function Editor({
                   <X className="size-4" aria-hidden />
                   Quitar de {nombre.toLowerCase()}
                 </button>
+              </div>
+            </SobreLaPantalla>
+          );
+        })()}
+
+      {/* EL MENÚ DEL PUNTO VERDE (Diego, 2026-10-26): como el clic derecho del
+       * punto de venta, las subposiciones de la región, la más usada primero. */}
+      {menuPunto &&
+        (() => {
+          const renglones = renglonesDelPunto(menuPunto.parte);
+          const cerrar = () => setMenuPunto(null);
+          return (
+            <SobreLaPantalla>
+              <div
+                className="estudio-ctx-velo"
+                onClick={cerrar}
+                onContextMenu={(ev) => {
+                  ev.preventDefault();
+                  cerrar();
+                }}
+                aria-hidden
+              />
+              <div
+                role="menu"
+                aria-label={`Subposiciones de ${menuPunto.nombre}`}
+                data-testid="menu-del-punto"
+                data-parte={menuPunto.parte}
+                className="estudio-ctx estudio-ctx--punto"
+                style={{
+                  left: Math.max(8, Math.min(menuPunto.x, window.innerWidth - 392)),
+                  top: Math.max(8, Math.min(menuPunto.y, window.innerHeight - 420)),
+                }}
+                onKeyDown={(ev) => ev.key === "Escape" && cerrar()}
+              >
+                <p className="estudio-ctx__titulo">
+                  {menuPunto.nombre}
+                  <small>
+                    {renglones.length === 0
+                      ? "Sin subposiciones para este logotipo en esta talla"
+                      : `${renglones.length} subposiciones · de la más usada a la menos`}
+                  </small>
+                </p>
+                <div className="estudio-ctx__lista">
+                  {renglones.map((r, i) => {
+                    const t = textoDelRenglon(r);
+                    return (
+                      <button
+                        key={r.clave}
+                        type="button"
+                        role="menuitem"
+                        autoFocus={i === 0}
+                        data-testid="menu-del-punto-renglon"
+                        data-clave={r.clave}
+                        title={r.usos != null ? `${r.usos} usos en 6 meses` : undefined}
+                        onClick={() => elegirDelMenuDelPunto(menuPunto.parte, r.clave)}
+                      >
+                        <span className="estudio-ctx__renglon">
+                          <span className="estudio-ctx__nombre">{t.nombre}</span>
+                          <small className="estudio-ctx__ficha">{t.ficha}</small>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </SobreLaPantalla>
           );
