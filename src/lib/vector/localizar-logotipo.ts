@@ -30,6 +30,7 @@
 
 import {
   preAnalizar,
+  sinCuadritos,
   problema,
   MARGEN_DEL_RECORTE,
   FOCAL_DE_CELULAR,
@@ -406,11 +407,14 @@ function clasico(
 /** LA ETAPA. `detecciones` = lo que devolvió la red, ya depurado y ordenado;
  *  `null` si no hubo red, con `motivo` diciendo por qué. */
 export function localizarYPreAnalizar(
-  foto: ImagenRgba,
+  fotoQueLlego: ImagenRgba,
   detecciones: Deteccion[] | null,
   motivo: MotivoSinRed | null,
   opciones: OpcionesDePreAnalisis = {},
 ): Localizacion {
+  /* El tablero de «transparencia» quemado en el JPG es lienzo, no escena: se
+   * vuelve blanco desde la orilla antes de ubicar nada (`sinCuadritos`). */
+  const foto = sinCuadritos(fotoQueLlego) ?? fotoQueLlego;
   const loc = enLaTrama(foto, localizar(foto, detecciones, motivo, opciones), detecciones ?? []);
   /* El arte intacto no se refina (no es una foto: v7 ya no lo recortaba a la
    * tinta) y DECLARA su caja (v10): la envolvente del alfa, o el lienzo entero
@@ -857,9 +861,24 @@ function localizar(
       "vio el arte, pero viene intacto (no es una foto): no se recortó",
     );
   const cajaBase = base.diagnostico.logo.caja;
+  /* LA RED SEGURA NO PIERDE CONTRA UNA CAJA DEL CLÁSICO QUE NO LA TOCA.
+   * Pringles (carpeta demo): la red ve el logotipo con 0.86 y el clásico se
+   * queda con una pieza de 28 × 84 FUERA de esa caja (`logo-muy-chico`); como
+   * no coinciden, mandaba el «desacuerdo» y ganaba el clásico. Antes de eso,
+   * cada caja segura de la red (≥ `SCORE_PARA_RESCATAR`) se da como pista; se
+   * toma si el pre-análisis la confirma ahí mismo. */
+  const conLaRedSegura = (): Localizacion | null => {
+    for (const g of guias.filter((x) => x.score >= SCORE_PARA_RESCATAR).slice(0, 3)) {
+      const otro = preAnalizar(foto, { ...opciones, pista: g.caja });
+      const co = otro.diagnostico.logo.caja;
+      if (encontro(otro) && co && coinciden(co, g.caja))
+        return conRed(otro, g, "ubicó el logotipo que el localizador clásico tomó en otra parte");
+    }
+    return null;
+  };
   if (encontro(base) && cajaBase) {
     const confirma = guias.find((g) => coinciden(cajaBase, g.caja));
-    if (!confirma) return clasico(foto, "desacuerdo", cajas, opciones, base);
+    if (!confirma) return conLaRedSegura() ?? clasico(foto, "desacuerdo", cajas, opciones, base);
     /* AL REVÉS DEL PEDAZO: la caja de la red cae dentro de una del clásico
      * que la triplica o más (media mochila en la foto 03). Si la tela es
      * oscura, se junta la tinta alrededor de la caja de la red y se endereza
@@ -922,7 +941,7 @@ function localizar(
     if (confirma && entero) return conRed(entero.r, confirma, entero.como);
     return confirma
       ? conRed(base, confirma, "vio el logotipo, pero la foto no alcanza")
-      : clasico(foto, "desacuerdo", cajas, opciones, base);
+      : (conLaRedSegura() ?? clasico(foto, "desacuerdo", cajas, opciones, base));
   }
 
   // 4. El clásico no lo encontró: cada caja segura de la red, como pista.

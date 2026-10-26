@@ -220,6 +220,68 @@ export function marcoLiso(foto: ImagenRgba): { parte: number; ruido: number } {
   return { parte: cerca / Math.max(1, px.length), ruido: suma / Math.max(1, cerca) };
 }
 
+/** LOS CUADRITOS DE «TRANSPARENCIA» QUEMADOS EN EL JPG. Un PNG con alfa que
+ *  alguien capturó de pantalla o exportó mal llega con el tablero gris/blanco
+ *  pintado: no es escena, es el lienzo. Se reconoce en el marco (dos grises
+ *  neutros y claros, cada uno ≥ 20 % del perímetro, juntos ≥ 90 %) y se
+ *  inunda DESDE LA ORILLA a blanco sólo lo que es de esos dos tonos: lo de
+ *  adentro del logotipo no se toca. `null` si no hay tablero. */
+export function sinCuadritos(foto: ImagenRgba): ImagenRgba | null {
+  const { width: W, height: H, data } = foto;
+  if (W < 32 || H < 32) return null;
+  const neutro = (o: number) =>
+    Math.max(data[o]!, data[o + 1]!, data[o + 2]!) - Math.min(data[o]!, data[o + 1]!, data[o + 2]!) <= 14;
+  const lum = (o: number) => (data[o]! + data[o + 1]! + data[o + 2]!) / 3;
+  const marco: number[] = [];
+  for (let x = 0; x < W; x += 1) marco.push(x, (H - 1) * W + x);
+  for (let y = 1; y < H - 1; y += 1) marco.push(y * W, y * W + W - 1);
+  const hist = new Array<number>(256).fill(0);
+  let neutros = 0;
+  for (const i of marco)
+    if (neutro(i * 4)) {
+      hist[Math.round(lum(i * 4))]! += 1;
+      neutros += 1;
+    }
+  if (neutros < 0.9 * marco.length) return null;
+  // Los dos tonos: los dos picos de más de 20 %, separados 8–70 niveles, ambos claros.
+  const picos: number[] = [];
+  for (let v = 0; v < 256; v += 1) {
+    let s = 0;
+    for (let d = -3; d <= 3; d += 1) s += hist[v + d] ?? 0;
+    if (s >= 0.2 * marco.length && !picos.some((p) => Math.abs(p - v) < 8)) picos.push(v);
+  }
+  if (picos.length !== 2) return null;
+  const [a, b] = picos as [number, number];
+  if (Math.min(a, b) < 150 || Math.abs(a - b) < 8 || Math.abs(a - b) > 70) return null;
+  const piso = Math.min(a, b) - 12;
+  const esLienzo = (i: number) => neutro(i * 4) && lum(i * 4) >= piso;
+  const visto = new Uint8Array(W * H);
+  const pila: number[] = [];
+  for (const i of marco)
+    if (!visto[i] && esLienzo(i)) {
+      visto[i] = 1;
+      pila.push(i);
+    }
+  while (pila.length) {
+    const i = pila.pop()!;
+    const x = i % W;
+    const y = (i - x) / W;
+    for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1])
+      if (j >= 0 && !visto[j] && esLienzo(j)) {
+        visto[j] = 1;
+        pila.push(j);
+      }
+  }
+  const out = new Uint8ClampedArray(data);
+  for (let i = 0; i < W * H; i += 1)
+    if (visto[i]) {
+      out[i * 4] = 255;
+      out[i * 4 + 1] = 255;
+      out[i * 4 + 2] = 255;
+    }
+  return { data: out, width: W, height: H };
+}
+
 function coberturaDeColoresPrincipales(foto: ImagenRgba, cuantos: number): number {
   const cuenta = new Map<number, number>();
   const d = foto.data;
