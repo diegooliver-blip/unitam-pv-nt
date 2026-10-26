@@ -1,0 +1,1039 @@
+{
+  "BLCSMC0A2203D-frente": {
+    "zonas": {
+      "pecho-izquierdo": {
+        "x": 65,
+        "y": 28,
+        "ancho": 12
+      },
+      "pecho-derecho": {
+        "x": 35,
+        "y": 28,
+        "ancho": 12
+      },
+      "parte-baja-derecha": {
+        "x": 35,
+        "y": 76,
+        "ancho": 14
+      },
+      "bajo-la-bolsa": {
+        "x": 65,
+        "y": 58,
+        "ancho": 12
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "bolsa",
+        "x0": 57.5,
+        "y0": 32.5,
+        "x1": 74.5,
+        "y1": 49.5
+      },
+      {
+        "tipo": "botones",
+        "x0": 47,
+        "y0": 17,
+        "x1": 53,
+        "y1": 92
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 56.5,
+        "y0": 34.5,
+        "x1": 59,
+        "y1": 38.5
+      }
+    ]
+  },
+  "BLCSML0A2003D-frente": {
+    "zonas": {
+      "pecho-izquierdo": {
+        "x": 65,
+        "y": 25.5,
+        "ancho": 11
+      },
+      "pecho-derecho": {
+        "x": 35,
+        "y": 25.5,
+        "ancho": 11
+      },
+      "parte-baja-derecha": {
+        "x": 35,
+        "y": 74,
+        "ancho": 14
+      },
+      "bajo-la-bolsa": {
+        "x": 65,
+        "y": 56,
+        "ancho": 12
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "bolsa",
+        "x0": 57,
+        "y0": 30,
+        "x1": 74,
+        "y1": 47.5
+      },
+      {
+        "tipo": "botones",
+        "x0": 47,
+        "y0": 15,
+        "x1": 53,
+        "y1": 88
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 56.5,
+        "y0": 32,
+        "x1": 58.5,
+        "y1": 36
+      }
+    ]
+  },
+  "BLCSML0A2138D-frente": {
+    "zonas": {
+      "pecho-izquierdo": {
+        "x": 66,
+        "y": 23.5,
+        "ancho": 11
+      },
+      "pecho-derecho": {
+        "x": 34,
+        "y": 23.5,
+        "ancho": 11
+      },
+      "parte-baja-derecha": {
+        "x": 34,
+        "y": 74,
+        "ancho": 14
+      },
+      "bajo-la-bolsa": {
+        "x": 66,
+        "y": 56,
+        "ancho": 12
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "bolsa",
+        "x0": 57,
+        "y0": 28,
+        "x1": 75.5,
+        "y1": 46
+      },
+      {
+        "tipo": "botones",
+        "x0": 46,
+        "y0": 12,
+        "x1": 52,
+        "y1": 90
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 56,
+        "y0": 28.5,
+        "x1": 58,
+        "y1": 34
+      }
+    ]
+  },
+  "BLCSML0A2203D-frente": {
+    "zonas": {
+      "pecho-izquierdo": {
+        "x": 64,
+        "y": 24.5,
+        "ancho": 10
+      },
+      "pecho-derecho": {
+        "x": 36,
+        "y": 24.5,
+        "ancho": 10
+      },
+      "parte-baja-derecha": {
+        "x": 36,
+        "y": 74,
+        "ancho": 14
+      },
+      "bajo-la-bolsa": {
+        "x": 64,
+        "y": 58,
+        "ancho": 11
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "bolsa",
+        "x0": 57,
+        "y0": 29,
+        "x1": 71,
+        "y1": 48.5
+      },
+      {
+        "tipo": "botones",
+        "x0": 47,
+        "y0": 14,
+        "x1": 53,
+        "y1": 87
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 60.5,
+        "y0": 47,
+        "x1": 64,
+        "y1": 49
+      }
+    ]
+  },
+  "BLCSML0A2284D-frente": {
+    "zonas": {
+      "pecho-izquierdo": {
+        "x": 66,
+        "y": 24.5,
+        "ancho": 10
+      },
+      "pecho-derecho": {
+        "x": 34,
+        "y": 24.5,
+        "ancho": 10
+      },
+      "parte-baja-derecha": {
+        "x": 34,
+        "y": 76,
+        "ancho": 14
+      },
+      "bajo-la-bolsa": {
+        "x": 66,
+        "y": 58,
+        "ancho": 11
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "bolsa",
+        "x0": 58.5,
+        "y0": 29.5,
+        "x1": 73.5,
+        "y1": 47.5
+      },
+      {
+        "tipo": "botones",
+        "x0": 46,
+        "y0": 14,
+        "x1": 54,
+        "y1": 90
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 64,
+        "y0": 47,
+        "x1": 67,
+        "y1": 49
+      }
+    ],
+    "nota": "botones blancos casi invisibles; tapeta medida por la costura"
+  },
+  "BLCSML0A2978D-frente": {
+    "zonas": {
+      "pecho-izquierdo": {
+        "x": 66,
+        "y": 26.5,
+        "ancho": 10
+      },
+      "pecho-derecho": {
+        "x": 34,
+        "y": 26.5,
+        "ancho": 10
+      },
+      "parte-baja-derecha": {
+        "x": 35,
+        "y": 73,
+        "ancho": 13
+      },
+      "bajo-la-bolsa": {
+        "x": 65,
+        "y": 58,
+        "ancho": 11
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "bolsa",
+        "x0": 58.5,
+        "y0": 30.5,
+        "x1": 73,
+        "y1": 48
+      },
+      {
+        "tipo": "botones",
+        "x0": 47,
+        "y0": 15,
+        "x1": 53,
+        "y1": 85
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 62,
+        "y0": 47,
+        "x1": 65.5,
+        "y1": 49
+      }
+    ]
+  },
+  "BLCSML0A2979D-frente": {
+    "zonas": {
+      "pecho-izquierdo": {
+        "x": 66,
+        "y": 24.5,
+        "ancho": 10
+      },
+      "pecho-derecho": {
+        "x": 34,
+        "y": 24.5,
+        "ancho": 10
+      },
+      "parte-baja-derecha": {
+        "x": 35,
+        "y": 74,
+        "ancho": 14
+      },
+      "bajo-la-bolsa": {
+        "x": 64,
+        "y": 58,
+        "ancho": 11
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "bolsa",
+        "x0": 55.5,
+        "y0": 28,
+        "x1": 73.5,
+        "y1": 47
+      },
+      {
+        "tipo": "botones",
+        "x0": 46,
+        "y0": 14,
+        "x1": 52,
+        "y1": 90
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 60,
+        "y0": 46,
+        "x1": 63,
+        "y1": 48
+      }
+    ]
+  },
+  "BLCSML0B5510D-frente": {
+    "zonas": {
+      "pecho-izquierdo": {
+        "x": 66,
+        "y": 23,
+        "ancho": 10
+      },
+      "pecho-derecho": {
+        "x": 34,
+        "y": 23,
+        "ancho": 10
+      },
+      "parte-baja-derecha": {
+        "x": 35,
+        "y": 74,
+        "ancho": 14
+      },
+      "bajo-la-bolsa": {
+        "x": 66,
+        "y": 57,
+        "ancho": 11
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "bolsa",
+        "x0": 58.5,
+        "y0": 28,
+        "x1": 75,
+        "y1": 46
+      },
+      {
+        "tipo": "botones",
+        "x0": 47,
+        "y0": 13,
+        "x1": 53,
+        "y1": 87
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 64,
+        "y0": 45,
+        "x1": 67,
+        "y1": 47.5
+      }
+    ],
+    "nota": "bolsa casi invisible en marino; medida con zoom"
+  },
+  "BLCSMLIE6678D-frente": {
+    "zonas": {
+      "pecho-izquierdo": {
+        "x": 64,
+        "y": 26,
+        "ancho": 10
+      },
+      "pecho-derecho": {
+        "x": 36,
+        "y": 26,
+        "ancho": 10
+      },
+      "parte-baja-derecha": {
+        "x": 36,
+        "y": 74,
+        "ancho": 13
+      },
+      "bajo-la-bolsa": {
+        "x": 64,
+        "y": 59,
+        "ancho": 11
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "bolsa",
+        "x0": 57,
+        "y0": 31,
+        "x1": 71,
+        "y1": 48
+      },
+      {
+        "tipo": "botones",
+        "x0": 46,
+        "y0": 15,
+        "x1": 53,
+        "y1": 85
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 55,
+        "y0": 34,
+        "x1": 57.5,
+        "y1": 38.5
+      }
+    ]
+  },
+  "BLCSMLPB55H8D-frente": {
+    "zonas": {
+      "pecho-izquierdo": {
+        "x": 66,
+        "y": 21.5,
+        "ancho": 10
+      },
+      "pecho-derecho": {
+        "x": 34,
+        "y": 21.5,
+        "ancho": 10
+      },
+      "parte-baja-derecha": {
+        "x": 35,
+        "y": 75,
+        "ancho": 14
+      },
+      "bajo-la-bolsa": {
+        "x": 65,
+        "y": 58,
+        "ancho": 11
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "bolsa",
+        "x0": 58,
+        "y0": 26.5,
+        "x1": 75,
+        "y1": 47.5
+      },
+      {
+        "tipo": "botones",
+        "x0": 46,
+        "y0": 10,
+        "x1": 54,
+        "y1": 90
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 64,
+        "y0": 44,
+        "x1": 66.5,
+        "y1": 46
+      }
+    ]
+  },
+  "BLCSMLPK1678D-frente": {
+    "zonas": {
+      "pecho-izquierdo": {
+        "x": 64,
+        "y": 24.5,
+        "ancho": 10
+      },
+      "pecho-derecho": {
+        "x": 36,
+        "y": 24.5,
+        "ancho": 10
+      },
+      "parte-baja-derecha": {
+        "x": 35,
+        "y": 76,
+        "ancho": 14
+      },
+      "bajo-la-bolsa": {
+        "x": 64,
+        "y": 58,
+        "ancho": 11
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "bolsa",
+        "x0": 57,
+        "y0": 29,
+        "x1": 71,
+        "y1": 47.5
+      },
+      {
+        "tipo": "botones",
+        "x0": 46,
+        "y0": 12,
+        "x1": 53,
+        "y1": 90
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 61,
+        "y0": 46,
+        "x1": 64,
+        "y1": 48
+      }
+    ]
+  },
+  "BLCSMMCA2284D-frente": {
+    "zonas": {
+      "pecho-izquierdo": {
+        "x": 67,
+        "y": 24,
+        "ancho": 10
+      },
+      "pecho-derecho": {
+        "x": 33,
+        "y": 24,
+        "ancho": 10
+      },
+      "parte-baja-derecha": {
+        "x": 33,
+        "y": 78,
+        "ancho": 14
+      },
+      "bajo-la-bolsa": null
+    },
+    "obstaculos": [
+      {
+        "tipo": "botones",
+        "x0": 46,
+        "y0": 13,
+        "x1": 53,
+        "y1": 98
+      },
+      {
+        "tipo": "costura",
+        "x0": 22,
+        "y0": 28,
+        "x1": 46,
+        "y1": 33.5
+      },
+      {
+        "tipo": "costura",
+        "x0": 53,
+        "y0": 28,
+        "x1": 78,
+        "y1": 33.5
+      },
+      {
+        "tipo": "costura",
+        "x0": 30,
+        "y0": 33,
+        "x1": 42,
+        "y1": 55
+      },
+      {
+        "tipo": "costura",
+        "x0": 54,
+        "y0": 33,
+        "x1": 66,
+        "y1": 55
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 45.5,
+        "y0": 78,
+        "x1": 47.5,
+        "y1": 82
+      }
+    ],
+    "nota": "sin bolsa: pecho sobre el canesú, arriba de la costura; bajo los tablones nada"
+  },
+  "BLCSMMLA2238D-frente": {
+    "zonas": {
+      "pecho-izquierdo": {
+        "x": 66,
+        "y": 25.5,
+        "ancho": 10
+      },
+      "pecho-derecho": {
+        "x": 34,
+        "y": 25.5,
+        "ancho": 10
+      },
+      "parte-baja-derecha": {
+        "x": 34,
+        "y": 78,
+        "ancho": 14
+      },
+      "bajo-la-bolsa": null
+    },
+    "obstaculos": [
+      {
+        "tipo": "botones",
+        "x0": 47,
+        "y0": 16,
+        "x1": 53,
+        "y1": 95
+      },
+      {
+        "tipo": "costura",
+        "x0": 25,
+        "y0": 30,
+        "x1": 47,
+        "y1": 34.5
+      },
+      {
+        "tipo": "costura",
+        "x0": 53,
+        "y0": 30,
+        "x1": 73,
+        "y1": 34.5
+      },
+      {
+        "tipo": "costura",
+        "x0": 34,
+        "y0": 34,
+        "x1": 43,
+        "y1": 60
+      },
+      {
+        "tipo": "costura",
+        "x0": 55,
+        "y0": 34,
+        "x1": 65,
+        "y1": 60
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 46,
+        "y0": 79,
+        "x1": 48,
+        "y1": 84
+      }
+    ],
+    "nota": "sin bolsa: pecho sobre el canesú, arriba de la costura; bajo los tablones nada"
+  },
+  "BLCSMMLA2284D-frente": {
+    "zonas": {
+      "pecho-izquierdo": {
+        "x": 66,
+        "y": 23.5,
+        "ancho": 10
+      },
+      "pecho-derecho": {
+        "x": 34,
+        "y": 23.5,
+        "ancho": 10
+      },
+      "parte-baja-derecha": {
+        "x": 34,
+        "y": 76,
+        "ancho": 14
+      },
+      "bajo-la-bolsa": null
+    },
+    "obstaculos": [
+      {
+        "tipo": "botones",
+        "x0": 46,
+        "y0": 14,
+        "x1": 52,
+        "y1": 93
+      },
+      {
+        "tipo": "costura",
+        "x0": 22,
+        "y0": 28,
+        "x1": 46,
+        "y1": 33
+      },
+      {
+        "tipo": "costura",
+        "x0": 52,
+        "y0": 28,
+        "x1": 76,
+        "y1": 33
+      },
+      {
+        "tipo": "costura",
+        "x0": 31,
+        "y0": 32,
+        "x1": 42,
+        "y1": 55
+      },
+      {
+        "tipo": "costura",
+        "x0": 54,
+        "y0": 32,
+        "x1": 64,
+        "y1": 55
+      }
+    ],
+    "nota": "sin bolsa: pecho sobre el canesú, arriba de la costura; bajo los tablones nada"
+  },
+  "BLCSMMLA2983D-frente": {
+    "zonas": {
+      "pecho-izquierdo": {
+        "x": 67,
+        "y": 23.5,
+        "ancho": 10
+      },
+      "pecho-derecho": {
+        "x": 33,
+        "y": 23.5,
+        "ancho": 10
+      },
+      "parte-baja-derecha": {
+        "x": 33,
+        "y": 76,
+        "ancho": 14
+      },
+      "bajo-la-bolsa": null
+    },
+    "obstaculos": [
+      {
+        "tipo": "botones",
+        "x0": 47,
+        "y0": 14,
+        "x1": 52,
+        "y1": 96
+      },
+      {
+        "tipo": "costura",
+        "x0": 24,
+        "y0": 28.5,
+        "x1": 47,
+        "y1": 34
+      },
+      {
+        "tipo": "costura",
+        "x0": 53,
+        "y0": 28,
+        "x1": 77,
+        "y1": 34
+      },
+      {
+        "tipo": "costura",
+        "x0": 33,
+        "y0": 33,
+        "x1": 43,
+        "y1": 55
+      },
+      {
+        "tipo": "costura",
+        "x0": 55,
+        "y0": 33,
+        "x1": 66,
+        "y1": 55
+      }
+    ],
+    "nota": "sin bolsa: pecho sobre el canesú, arriba de la costura; bajo los tablones nada"
+  },
+  "BLCSPMLB5501D-frente": {
+    "zonas": {
+      "pecho-izquierdo": {
+        "x": 65,
+        "y": 22,
+        "ancho": 10
+      },
+      "pecho-derecho": {
+        "x": 35,
+        "y": 22,
+        "ancho": 10
+      },
+      "parte-baja-derecha": {
+        "x": 34,
+        "y": 74,
+        "ancho": 14
+      },
+      "bajo-la-bolsa": {
+        "x": 64,
+        "y": 59,
+        "ancho": 11
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "bolsa",
+        "x0": 54,
+        "y0": 27,
+        "x1": 75,
+        "y1": 48.5
+      },
+      {
+        "tipo": "bolsa",
+        "x0": 19,
+        "y0": 27.5,
+        "x1": 42,
+        "y1": 49.5
+      },
+      {
+        "tipo": "botones",
+        "x0": 47,
+        "y0": 13,
+        "x1": 51,
+        "y1": 92
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 23,
+        "y0": 25,
+        "x1": 29,
+        "y1": 27.5
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 65.5,
+        "y0": 33,
+        "x1": 71,
+        "y1": 35
+      }
+    ],
+    "nota": "dos bolsas de cartera: pecho arriba de ambas; foto un poco en tres cuartos"
+  },
+  "BLCSPMLB5502D-frente": {
+    "zonas": {
+      "pecho-izquierdo": {
+        "x": 66,
+        "y": 21.5,
+        "ancho": 10
+      },
+      "pecho-derecho": {
+        "x": 34,
+        "y": 21.5,
+        "ancho": 10
+      },
+      "parte-baja-derecha": {
+        "x": 34,
+        "y": 74,
+        "ancho": 14
+      },
+      "bajo-la-bolsa": {
+        "x": 64,
+        "y": 58,
+        "ancho": 11
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "bolsa",
+        "x0": 54,
+        "y0": 26,
+        "x1": 75,
+        "y1": 48
+      },
+      {
+        "tipo": "bolsa",
+        "x0": 19,
+        "y0": 26,
+        "x1": 39,
+        "y1": 48.5
+      },
+      {
+        "tipo": "botones",
+        "x0": 45,
+        "y0": 14,
+        "x1": 50,
+        "y1": 92
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 24.5,
+        "y0": 25,
+        "x1": 29,
+        "y1": 27.5
+      }
+    ],
+    "nota": "dos bolsas de cartera: pecho arriba de ambas"
+  },
+  "BLEJSCBS67S4D-frente": {
+    "zonas": {
+      "pecho-izquierdo": {
+        "x": 65,
+        "y": 28,
+        "ancho": 12
+      },
+      "pecho-derecho": {
+        "x": 35,
+        "y": 28,
+        "ancho": 12
+      },
+      "parte-baja-derecha": {
+        "x": 34,
+        "y": 74,
+        "ancho": 14
+      },
+      "bajo-la-bolsa": null
+    },
+    "obstaculos": [
+      {
+        "tipo": "botones",
+        "x0": 46,
+        "y0": 18,
+        "x1": 53,
+        "y1": 96
+      }
+    ],
+    "nota": "sin bolsa"
+  },
+  "BLEJSLBS6602D-frente": {
+    "zonas": {
+      "pecho-izquierdo": {
+        "x": 65,
+        "y": 28,
+        "ancho": 12
+      },
+      "pecho-derecho": {
+        "x": 35,
+        "y": 28,
+        "ancho": 12
+      },
+      "parte-baja-derecha": {
+        "x": 34,
+        "y": 74,
+        "ancho": 14
+      },
+      "bajo-la-bolsa": null
+    },
+    "obstaculos": [
+      {
+        "tipo": "botones",
+        "x0": 46,
+        "y0": 18,
+        "x1": 52,
+        "y1": 95
+      }
+    ],
+    "nota": "sin bolsa"
+  },
+  "BLEJSMLE06F2D-frente": {
+    "zonas": {
+      "pecho-izquierdo": {
+        "x": 65,
+        "y": 23.5,
+        "ancho": 10
+      },
+      "pecho-derecho": {
+        "x": 35,
+        "y": 23.5,
+        "ancho": 10
+      },
+      "parte-baja-derecha": {
+        "x": 35,
+        "y": 74,
+        "ancho": 14
+      },
+      "bajo-la-bolsa": {
+        "x": 64,
+        "y": 57,
+        "ancho": 11
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "bolsa",
+        "x0": 57,
+        "y0": 28,
+        "x1": 71.5,
+        "y1": 45
+      },
+      {
+        "tipo": "botones",
+        "x0": 47,
+        "y0": 15,
+        "x1": 53,
+        "y1": 86
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 58,
+        "y0": 43,
+        "x1": 63,
+        "y1": 45.5
+      }
+    ],
+    "nota": "bolsa apenas visible en la raya"
+  },
+  "BLEJSMLE06F6D-frente": {
+    "zonas": {
+      "pecho-izquierdo": {
+        "x": 67,
+        "y": 24.5,
+        "ancho": 10
+      },
+      "pecho-derecho": {
+        "x": 35,
+        "y": 24.5,
+        "ancho": 10
+      },
+      "parte-baja-derecha": {
+        "x": 36,
+        "y": 74,
+        "ancho": 14
+      },
+      "bajo-la-bolsa": {
+        "x": 67,
+        "y": 58,
+        "ancho": 10
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "bolsa",
+        "x0": 61,
+        "y0": 29,
+        "x1": 74.5,
+        "y1": 46.5
+      },
+      {
+        "tipo": "botones",
+        "x0": 49,
+        "y0": 14,
+        "x1": 54,
+        "y1": 88
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 64.5,
+        "y0": 46,
+        "x1": 68.5,
+        "y1": 48
+      }
+    ]
+  }
+}
