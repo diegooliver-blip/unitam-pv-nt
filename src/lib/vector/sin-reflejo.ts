@@ -215,6 +215,11 @@ export function sinRayaDeLaOrilla(
       if (y < y0) y0 = y;
       if (y > y1) y1 = y;
     }
+    /* Sólo la raya que ENTRA POR LA ORILLA del recorte (Diego, 2026-10-26: lo
+     * de adentro del logotipo no se quita). Una línea fina que no toca la
+     * orilla —el arco sobre el castillo de Disney— es del diseño. */
+    const tocaLaOrilla = x0 === 0 || y0 === 0 || x1 === ancho - 1 || y1 === alto - 1;
+    if (!tocaLaOrilla) continue;
     const lado = Math.max(x1 - x0, y1 - y0) + 1;
     const grosor = p.length / lado;
     /* 3.51 px midió la raya real: con 3.5 se salvaba por una centésima. Las
