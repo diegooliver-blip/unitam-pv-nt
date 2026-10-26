@@ -10,6 +10,7 @@ import {
   tonosQueImportan,
   sinElFondo,
   type MapaDeHilos,
+  aLab,
   type TonoDelArte,
 } from "@/lib/hilos-mapa";
 import { CATALOGO_SUGERENCIA, SE_PUEDE_EMPAREJAR } from "@/lib/catalogo-hilos";
@@ -103,8 +104,30 @@ export function leerColoresDeDatos(datos: ImageData): MapaDeHilos | null {
 
 /** Bin de 6 bits por canal: agrupa el ruido de compresión sin juntar colores. */
 const binDe = (r: number, g: number, b: number) => ((r >> 2) << 12) | ((g >> 2) << 6) | (b >> 2);
-const distancia2 = (a: { r: number; g: number; b: number }, r: number, g: number, b: number) =>
-  (a.r - r) ** 2 + (a.g - g) ** 2 + (a.b - b) ** 2;
+/* 2026-10-26 · CADA PÍXEL SE ASIGNA AL TONO MÁS CERCANO EN LAB, NO EN RGB. En
+ * RGB el gris de la sombra (105,103,104) queda más cerca del rojo oscuro de la
+ * estrella de Heineken que del negro, así que el tono rojo se llenaba de gris,
+ * su bin más poblado era gris y el rojo se perdía. En Lab el gris va al negro.
+ * El Lab se cachea por bin de 6 bits: el mismo bin que ya agrupa el ruido. */
+type Lab3 = readonly [number, number, number];
+const labDeBin = new Map<number, Lab3>();
+function labDe(r: number, g: number, b: number): Lab3 {
+  const k = binDe(r, g, b);
+  let v = labDeBin.get(k);
+  if (!v) {
+    v = aLab({ r: (r & ~3) | 2, g: (g & ~3) | 2, b: (b & ~3) | 2 }) as unknown as Lab3;
+    labDeBin.set(k, v);
+  }
+  return v;
+}
+const distancia2Lab = (a: Lab3, q: Lab3) => (a[0] - q[0]) ** 2 + (a[1] - q[1]) ** 2 + (a[2] - q[2]) ** 2;
+/** El índice del tono más cercano (ΔE76) a un píxel. */
+function masCercano(labs: readonly Lab3[], r: number, g: number, b: number): number {
+  const p = labDe(r, g, b);
+  let k = 0;
+  for (let t = 1; t < labs.length; t += 1) if (distancia2Lab(labs[t]!, p) < distancia2Lab(labs[k]!, p)) k = t;
+  return k;
+}
 
 /** Cada tono toma el color del bin más poblado de los píxeles que le son más
  *  cercanos (promedio dentro de ese bin). Sin píxeles, se queda como estaba. */
@@ -115,15 +138,14 @@ export function afinarConPixeles(
 ): TonoDelArte[] {
   if (tonos.length === 0) return [...tonos];
   const bins = tonos.map(() => new Map<number, [number, number, number, number]>());
+  const labs = tonos.map((t) => aLab(t.color) as unknown as Lab3);
   const total = mascara.ancho * mascara.alto;
   for (let i = 0; i < total; i += 1) {
     if (!mascara.tinta(i) || px[i * 4 + 3]! < 128) continue;
     const r = px[i * 4]!;
     const g = px[i * 4 + 1]!;
     const b = px[i * 4 + 2]!;
-    let k = 0;
-    for (let t = 1; t < tonos.length; t += 1)
-      if (distancia2(tonos[t]!.color, r, g, b) < distancia2(tonos[k]!.color, r, g, b)) k = t;
+    const k = masCercano(labs, r, g, b);
     const llave = binDe(r, g, b);
     const acc = bins[k]!.get(llave) ?? [0, 0, 0, 0];
     acc[0] += 1;
@@ -152,6 +174,7 @@ function tonosPorArea(mapa: MapaDeHilos, px: Uint8ClampedArray, mascara: Mascara
   const areas = mapa.areas;
   if (areas.length === 0) return [];
   const bins = areas.map(() => new Map<number, number>());
+  const labs = areas.map((a) => aLab(a.color) as unknown as Lab3);
   const cuenta = areas.map(() => 0);
   const total = mascara.ancho * mascara.alto;
   for (let i = 0; i < total; i += 1) {
@@ -159,9 +182,7 @@ function tonosPorArea(mapa: MapaDeHilos, px: Uint8ClampedArray, mascara: Mascara
     const r = px[i * 4]!;
     const g = px[i * 4 + 1]!;
     const b = px[i * 4 + 2]!;
-    let k = 0;
-    for (let t = 1; t < areas.length; t += 1)
-      if (distancia2(areas[t]!.color, r, g, b) < distancia2(areas[k]!.color, r, g, b)) k = t;
+    const k = masCercano(labs, r, g, b);
     const llave = binDe(r, g, b);
     bins[k]!.set(llave, (bins[k]!.get(llave) ?? 0) + 1);
     cuenta[k]! += 1;
