@@ -45,10 +45,14 @@ test("clic derecho en un punto verde de la camisa enseña sus subposiciones", as
   await expect(menu).not.toContainText(/\bBATA\b/i);
 
   const clave = await renglones.last().getAttribute("data-clave");
+  expect(clave).toBeTruthy();
+  const descripcion = ((await renglones.last().innerText()).split("\n")[0] ?? "").trim();
   await renglones.last().click();
   await expect(menu).toHaveCount(0);
-  /* La subposición escogida quedó elegida en la prenda. */
-  await expect(page.locator(`[data-clave="${clave}"][aria-checked="true"]`).first()).toBeAttached({
+  /* La subposición escogida quedó elegida: su posición principal la nombra y
+   * queda encendida. */
+  const inicio = descripcion.slice(0, 18).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  await expect(page.getByRole("switch", { name: new RegExp(inicio, "i") }).first()).toBeChecked({
     timeout: 10_000,
   });
   expect(parte).toBeTruthy();
