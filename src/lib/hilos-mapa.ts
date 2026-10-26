@@ -130,8 +130,33 @@ export function tonosQueImportan(
   const total = tonos.reduce((a, t) => a + t.poblacion, 0);
   if (total === 0 || tonos.length === 0) return [...tonos];
   const grandes = tonos.filter((t) => t.poblacion / total >= minimo);
-  return grandes.length > 0 ? grandes : [tonos[0]!];
+  if (grandes.length === 0) return [tonos[0]!];
+  /* EL ACENTO DE COLOR (2026-10-26). Desde que el recorte conserva todo lo de
+   * adentro del logotipo (Diego), el blanco interior pesa en el total y un
+   * acento saturado de verdad —la estrella roja de Heineken: 1.3 % de la
+   * tinta— caía debajo del 2 %. Un tono saturado (croma Lab ≥ 40) de al menos
+   * 0.5 % y a ΔE00 > 20 de todo lo que ya quedó es un color del logotipo, no
+   * un borde: el antialiasing es mezcla de dos vecinos y casi nunca tan
+   * saturado ni tan lejos de ambos. */
+  const quedan = [...grandes];
+  for (const t of tonos) {
+    if (quedan.includes(t) || t.poblacion / total < ACENTO_MINIMO) continue;
+    const [, a, b] = aLab(t.color);
+    if (Math.hypot(a, b) < CROMA_DEL_ACENTO) continue;
+    const lab = aLab(t.color);
+    if (quedan.every((q) => deltaE2000Lab(lab, aLab(q.color)) > DELTA_E_OTRO_HILO_DEL_LOGO))
+      quedan.push(t);
+  }
+  return tonos.filter((t) => quedan.includes(t));
 }
+
+/** Un acento saturado entra aunque pese menos que `MINIMO_DEL_DIBUJO`. */
+export const ACENTO_MINIMO = 0.005;
+export const CROMA_DEL_ACENTO = 40;
+/** Dos tonos saturados (croma ≥ `CROMA_DEL_ACENTO` × 0.75) cuyo tono difiere
+ *  más que esto son dos hilos aunque su ΔE00 sea chico: el naranja y el rojo
+ *  del 7-Eleven difieren 16°; un rojo y su sombra, 4°. */
+export const TONO_DISTINTO_GRADOS = 12;
 
 /** Qué tan cerca de la mezcla de otros dos tiene que quedar un tono para ser
  *  esa mezcla, en ΔE00.
@@ -260,9 +285,20 @@ export function agruparEnClusters(
   /* Enlace COMPLETO: dos grupos se unen sólo si su par MÁS LEJANO queda a
    * ΔE00 ≤ deltaE. El enlace simple encadenaba los tonos intermedios de una foto
    * real y fundía un logotipo de seis colores en dos. */
+  const saturado = labs.map(([, a, b]) => Math.hypot(a, b) >= CROMA_DEL_ACENTO * 0.75);
+  const tono = labs.map(([, a, b]) => (Math.atan2(b, a) * 180) / Math.PI);
+  const otroTono = (i: number, j: number) => {
+    if (!saturado[i] || !saturado[j]) return false;
+    const d = Math.abs(tono[i]! - tono[j]!) % 360;
+    return Math.min(d, 360 - d) > TONO_DISTINTO_GRADOS;
+  };
   const lejania = (a: number[], b: number[]) => {
     let m = 0;
-    for (const i of a) for (const j of b) m = Math.max(m, deltaE2000Lab(labs[i]!, labs[j]!));
+    for (const i of a)
+      for (const j of b) {
+        if (otroTono(i, j)) return Infinity;
+        m = Math.max(m, deltaE2000Lab(labs[i]!, labs[j]!));
+      }
     return m;
   };
   for (;;) {
