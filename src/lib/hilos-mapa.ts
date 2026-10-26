@@ -330,7 +330,7 @@ export function distanciaPerceptual(a: Rgb, b: Rgb): number {
  *  Implementation Notes, Supplementary Test Data, and Mathematical
  *  Observations», Color Res. Appl. 30 (2005), ec. 1-22, incluidas las ramas del
  *  promedio de matiz. Sus pares de prueba están en `evals/datos/reglas-v33.ts`. */
-export function deltaE2000Lab(p: Lab, q: Lab): number {
+export function deltaE2000Lab(p: Lab, q: Lab, kL = 1, kC = 1, kH = 1): number {
   const [L1, a1, b1] = p;
   const [L2, a2, b2] = q;
   const rad = Math.PI / 180;
@@ -381,9 +381,9 @@ export function deltaE2000Lab(p: Lab, q: Lab): number {
   const SC = 1 + 0.045 * Cpm;
   const SH = 1 + 0.015 * Cpm * T;
   const RT = -Math.sin(2 * dTheta * rad) * RC;
-  const l = dLp / SL;
-  const c = dCp / SC;
-  const h = dHp / SH;
+  const l = dLp / (kL * SL);
+  const c = dCp / (kC * SC);
+  const h = dHp / (kH * SH);
   return Math.sqrt(l * l + c * c + h * h + RT * c * h);
 }
 
@@ -431,6 +431,15 @@ export const requiereRevision = (c: Confianza): boolean => c === "baja";
  *  (`hiloMasCercano`, `ColorHilo.FindClosestColorByRGB`) y así propuso naranja
  *  1254 donde iba rojo 1018 (R19). Su elección se sigue calculando y queda en
  *  el área como `claveErp` cuando difiere, para que se pueda auditar. */
+/** Pesos de ΔE00 para ELEGIR hilo (no para medir la confianza). Con 1:1:1 el
+ *  rojo #ff1134 empataba con ORANGE 1119 (10.9) y le ganaba a FOXY RED (11.1),
+ *  y el azul marino caía en GRAPE: en el catálogo emparejable los hilos quedan
+ *  lejos (ΔE00 8–11), y a esa distancia la claridad pesa tanto como el matiz.
+ *  En textil la práctica es restarle peso a la claridad (CIEDE2000 2:1:1); aquí
+ *  además se le da más al matiz, que es lo que el cliente ve: rojo→rojo, marino
+ *  →marino. Medido sobre la carpeta demo (`_dbg3`). */
+export const PESOS_ELEGIR_HILO = { kL: 1.5, kC: 1, kH: 0.7 } as const;
+
 export function hiloMasCercanoPerceptual(color: Rgb, catalogo: readonly Hilo[]): Hilo | null {
   const lab = aLab(color);
   let mejor: Hilo | null = null;
@@ -438,7 +447,8 @@ export function hiloMasCercanoPerceptual(color: Rgb, catalogo: readonly Hilo[]):
   for (const h of catalogo) {
     const rgb = leerRgb(h.rgb);
     if (!rgb) continue;
-    const d = deltaE2000Lab(lab, aLab(rgb));
+    const { kL, kC, kH } = PESOS_ELEGIR_HILO;
+    const d = deltaE2000Lab(lab, aLab(rgb), kL, kC, kH);
     if (d < mejorD) {
       mejorD = d;
       mejor = h;
