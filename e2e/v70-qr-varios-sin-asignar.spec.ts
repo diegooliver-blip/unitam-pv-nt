@@ -1,0 +1,118 @@
+import { expect, test, type Page } from "@playwright/test";
+import { pngDeLogo } from "./logo-de-prueba";
+import { alCarrito, clienteNuevo, cruzarElMarcado, marcarDesdeElCarrito } from "./entrar";
+
+/* v70 · VARIOS LOGOTIPOS POR EL MISMO QR, Y SUBIR NO ES ASIGNAR
+ * (Diego, 2026-10-26).
+ *
+ * «Cuando subo un nuevo logotipo, SOLO SE SUBE, no se le asigna ninguna
+ * posición automática.» «Si le pico "agregar otro logotipo", NO me pida leer
+ * otra vez el código QR; que solo me indique que el código QR sigue
+ * escuchando.»
+ *
+ * El «celular» es otra pestaña contra el mismo servidor (como v63): elige TRES
+ * imágenes de un jalón. La tablet las recibe todas por la misma sesión; cada
+ * una pasa por su «¿Así está bien?» y entra a la bandeja «Sin posición». */
+
+test.beforeEach(({ page }) => {
+  test.slow();
+  return cruzarElMarcado(page);
+});
+
+async function mandarDesdeElCelular(page: Page, colores: string[]) {
+  const codigo = page.getByRole("img", { name: /código para subir el logotipo/i });
+  await expect(codigo).toBeVisible();
+  const alt = (await codigo.getAttribute("alt"))!;
+  const ruta = new URL(alt.slice(alt.indexOf("http"))).pathname;
+  const archivos = [];
+  for (const [i, color] of colores.entries()) {
+    const d = await pngDeLogo(page, {
+      ancho: 600,
+      alto: 600,
+      x: 180,
+      y: 200,
+      w: 240,
+      h: 180,
+      color,
+    });
+    archivos.push({
+      name: `logo-${i + 1}.png`,
+      mimeType: "image/png",
+      buffer: Buffer.from(d.split(",")[1]!, "base64"),
+    });
+  }
+  const cel = await page.context().newPage();
+  await cel.goto(ruta);
+  await expect(cel.getByRole("heading", { name: /sube tu logotipo/i })).toBeVisible();
+  await cel.locator("input[type=file]").setInputFiles(archivos);
+  await expect(
+    cel.locator('[data-testid="logotipo-del-cliente"][data-estado="enviado"]'),
+  ).toHaveCount(colores.length, { timeout: 60_000 });
+  await cel.close();
+  return ruta;
+}
+
+async function continuarAlEstudio(page: Page) {
+  const confirmar = page.getByTestId("confirmar-logo-del-celular");
+  await expect(confirmar).toBeVisible({ timeout: 30_000 });
+  await confirmar.getByRole("button", { name: "Sí, continuar al estudio" }).click();
+  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+}
+
+test("tres logotipos por un QR llegan a la bandeja sin posición; «agregar otro» no pide QR", async ({
+  page,
+}) => {
+  test.setTimeout(480_000);
+  await clienteNuevo(page, "CLIENTE QR VARIOS");
+  await alCarrito(page, "polo", 2);
+  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await marcarDesdeElCarrito(page, /POLO/i);
+  await expect(page.getByTestId("de-donde-sale")).toBeVisible();
+  await page.getByRole("button", { name: /Con QR desde su celular/i }).click();
+  await expect(page.getByTestId("llega-del-celular")).toBeVisible();
+  /* El marco azul abraza sólo al código: no baja a la marca. */
+  const marco = (await page.getByTestId("marco-del-qr").boundingBox())!;
+  const qr = (await page.getByRole("img", { name: /código para subir/i }).boundingBox())!;
+  expect(marco.y + marco.height).toBeLessThan(qr.y + qr.height + 60);
+
+  await mandarDesdeElCelular(page, ["#c0392b", "#1f4fbf", "#1e8449"]);
+
+  /* La primera se revisa; las otras dos esperan en la cola del pedido. */
+  await expect(page.getByTestId("confirmar-logo-del-celular")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("cola-del-celular")).toContainText("2 logotipos más", {
+    timeout: 30_000,
+  });
+  await continuarAlEstudio(page);
+
+  for (let n = 2; n <= 3; n++) {
+    await page.getByTestId("otro-logotipo").getByTestId("agregar-otro-logotipo").click();
+    /* No se vuelve a pedir el código: sale directo la que ya llegó. */
+    await expect(page.getByRole("img", { name: /código para subir/i })).toBeHidden();
+    await expect(page.getByTestId("de-donde-sale")).toHaveCount(0);
+    await continuarAlEstudio(page);
+  }
+
+  /* «Agregar otro» sin nada en la cola: el MISMO código, escuchando. */
+  await page.getByTestId("otro-logotipo").getByTestId("agregar-otro-logotipo").click();
+  await expect(page.getByTestId("qr-sigue-escuchando")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("de-donde-sale")).toHaveCount(0);
+  await page.getByTestId("llega-del-celular").getByRole("button").first().click();
+
+  /* A la bandeja: las tres, y NINGUNA con posición. */
+  const seguir = page.getByTestId("resultado-seguir");
+  const hilos = page.getByTestId("hilos-continuar");
+  const siguiente = page.getByTestId("siguiente-al-tamano");
+  const logos = page.getByTestId("logotipo-para-asignar");
+  for (let i = 0; i < 4 && !(await logos.first().isVisible()); i++) {
+    await expect(siguiente.or(seguir).or(hilos).or(logos.first()).first()).toBeVisible({
+      timeout: 15_000,
+    });
+    if (await seguir.isVisible()) await seguir.click();
+    else if (await hilos.isVisible()) {
+      await expect(hilos).toBeEnabled({ timeout: 15_000 });
+      await hilos.click();
+    } else if (await siguiente.isVisible()) await siguiente.click();
+  }
+  await expect(logos).toHaveCount(3);
+  for (let i = 0; i < 3; i++) await expect(logos.nth(i)).toHaveAttribute("data-sin-posicion", "si");
+});

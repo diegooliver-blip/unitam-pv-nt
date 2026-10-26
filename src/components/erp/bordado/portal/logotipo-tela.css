@@ -166,12 +166,17 @@
   border-radius: 999px;
   background: var(--tela-papel);
 }
+/* El marco mide lo mismo que la tarjeta del código: la costura no baja a la
+ * marca de abajo (Diego, 2026-10-26). */
+.lt-etiqueta-qr__marco {
+  position: relative;
+}
 .lt-etiqueta-qr__costura {
   position: absolute;
-  inset: 28px 0 0 0;
+  inset: 0;
   z-index: 1;
   width: 100%;
-  height: calc(100% - 28px);
+  height: 100%;
   pointer-events: none;
 }
 .lt-costura-rastro,
