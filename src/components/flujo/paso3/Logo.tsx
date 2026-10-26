@@ -381,6 +381,8 @@ export function Logo({
    * en la cola del pedido su propio «¿Así está bien?». */
   const enRevision = useRef<string | null>(delCelular);
   enRevision.current = delCelular;
+  /* La cola vive fuera de React: esto repinta la cuenta al llegar otra. */
+  const [, setEnCola] = useState(0);
   const [estudio, setEstudio] = useState(false);
   /* El mapa de hilos por área. Se abre desde aquí porque es donde ya está el
    * arte del cliente: mandarla a otra pantalla a decir de qué color va el
@@ -1604,7 +1606,10 @@ export function Logo({
           if (enRevision.current === null) {
             enRevision.current = dataUrl;
             setDelCelular(dataUrl);
-          } else ponerEnLaCola({ dataUrl, nombre });
+          } else {
+            ponerEnLaCola({ dataUrl, nombre });
+            setEnCola(cuantasEnLaCola());
+          }
         }}
       />
     </div>
