@@ -596,6 +596,10 @@
     {
       "fecha": "2026-10-26T16:00:00-06:00",
       "texto": "Entrenamiento del recorte de logotipos con la carpeta demo de Diego (50 logotipos): dentro del logo ya no se recorta ni se repinta nada (letras blancas de NIVEA/Supreme/Sprite, caras de KFC y Panda, X de OXXO); los 6 que no se detectaban (NatGeo, Snickers, Supreme, Pringles, Converse, One Piece) ya salen; Vans, Santa Cruz, Bimbo, 7-Eleven completos; Angela sin íconos; arco de Disney; hilos: rojo, marino, naranja y la estrella de Heineken. 50/50 «listo» revisados a ojo; fotos reales de validación: 6 en rojo contra 9 de la base."
+    },
+    {
+      "fecha": "2026-10-26T19:30:00-06:00",
+      "texto": "Posiciones y QR. Calibración por modelo de TODAS las regiones (pecho, espalda, bolsas, pierna, gorra) en 192 siluetas medidas que cubren 1346 fotos, con obstáculos (bolsas, botones, cierres, cinta, costuras): 2578 zonas sin tapar nada. «Aplicar a todas las familias» elige la subposición más usada de la prenda destino y ya no manda el pecho a la parte baja. Clic derecho en el punto verde con las subposiciones de la región (como el TileMenu del PV). «Más posiciones» = la más usada de la prenda. La «bata» de la camisa es el canesú del ERP. QR: varias imágenes por la misma sesión, «agregar otro» no pide escanear, el borde azul ya no baja; subir no es asignar (sin colocación automática)."
     }
   ]
 }
