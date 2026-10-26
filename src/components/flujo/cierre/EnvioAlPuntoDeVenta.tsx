@@ -291,10 +291,20 @@ export function EnvioAlPuntoDeVenta({
     void mandar();
   }, [estado.fase, bloqueo, mandar]);
 
+  /* EN SILENCIO CUANDO TODO SALE BIEN (Diego, 2026-10-26: «en la pantalla del
+   * pedido levantado no muestres […] Punto de venta (PRUEBAS) Pedido PB…
+   * Logotipo … imagen subida»). Mandando, en cola o listo, la caja no se ve
+   * (el texto sigue para lectores de pantalla y pruebas). Se ve sólo lo que
+   * pide una mano: un error con «Reintentar», un bloqueo o el botón manual. */
+  const enSilencio =
+    estado.fase === "listo" || estado.fase === "en-cola" || estado.fase === "mandando";
   return (
     <section
       data-testid="envio-al-punto-de-venta"
-      className="mt-4 rounded-xl border border-border bg-card p-4 text-sm"
+      data-en-silencio={enSilencio ? "si" : undefined}
+      className={
+        enSilencio ? "sr-only" : "mt-4 rounded-xl border border-border bg-card p-4 text-sm"
+      }
       aria-live="polite"
     >
       <h3 className="font-bold text-foreground">Punto de venta ({SUCURSAL_DEL_ENVIO})</h3>

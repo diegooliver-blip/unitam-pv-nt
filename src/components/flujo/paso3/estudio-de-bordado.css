@@ -73,6 +73,15 @@
   .estudio-editor[data-estudio="si"][data-subpaso] > .estudio-entrevista > .estudio-subpasos {
     grid-row: 1;
   }
+  /* SIN RENGLONES FANTASMA (Diego, 2026-10-26: «si escojo espalda y el menú
+   * de tamaño y ajustes, se desfasa»). Con `span 30` la cuadrícula creaba 28
+   * renglones vacíos y cada uno sumaba su `row-gap`: el estudio medía ~200 px
+   * más que su contenido, la pantalla se desplazaba y la prenda (pegajosa) y
+   * el menú se descuadraban. En dos columnas el escenario sólo cubre los dos
+   * renglones que existen: pestañas y menú. */
+  .estudio-editor[data-estudio="si"][data-subpaso][data-con-prenda="si"] > .estudio-prenda-grande {
+    grid-row: 2 / span 2;
+  }
 }
 
 /* ── EL ESCENARIO ─────────────────────────────────────────────────────── */
@@ -420,8 +429,25 @@
 .estudio-editor[data-estudio="si"] .estudio-interruptor__nota {
   font-size: 0.72rem;
 }
+/* EL MARCADO AZUL, A LA MEDIDA DE SU TARJETA (Diego, 2026-10-26: «se desborda
+ * el marcador azul, como que no está bien dimensionado»). Era una sombra
+ * EXTERIOR: rebasaba la tarjeta sobre la separación con la vecina y el panel
+ * con desplazamiento la recortaba en sus orillas. Ahora va por DENTRO, y la
+ * tarjeta entera —renglón y «Más posiciones»— lleva un solo fondo: el renglón
+ * ya no pinta el suyo al pasar el cursor. */
 .estudio-editor[data-estudio="si"] .estudio-interruptor[data-enfocada] {
-  box-shadow: 0 0 0 2px var(--tela-azure);
+  background: color-mix(in oklab, var(--tela-azure) 7%, var(--tela-fondo));
+  box-shadow: inset 0 0 0 2px var(--tela-azure);
+}
+.estudio-editor[data-estudio="si"] .estudio-interruptor[data-con-tomado]:not([data-enfocada]) {
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--tela-azure) 55%, transparent);
+}
+.estudio-editor[data-estudio="si"] .estudio-interruptor__fila,
+.estudio-editor[data-estudio="si"] .estudio-interruptor__fila:hover {
+  background: transparent;
+}
+.estudio-editor[data-estudio="si"] .estudio-interruptor:not([data-enfocada]):hover {
+  background: color-mix(in oklab, var(--tela-navy) 4%, var(--tela-fondo));
 }
 .estudio-editor[data-estudio="si"] .estudio-mas__abrir {
   min-height: 36px;

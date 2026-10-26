@@ -1,9 +1,8 @@
 import { CodigoDelPedido } from "@/components/flujo/cierre/CodigoDelPedido";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { DocumentoPedido } from "@/components/DocumentoPedido";
 import { Home, Mail, Printer } from "lucide-react";
 import { DescargaPdf } from "@/components/flujo/DescargaPdf";
-import { EntregaADiseno } from "@/components/flujo/EntregaADiseno";
 import { EnvioAlPuntoDeVenta } from "@/components/flujo/cierre/EnvioAlPuntoDeVenta";
 import { fichasConArte } from "@/components/flujo/ficha-del-pedido";
 import type { EntradaDelPdf } from "@/lib/pdf/entrada";
@@ -37,15 +36,10 @@ export function ComprobanteLevantado({
     pagos,
     levantado,
     llaveLevantada,
-    setEleccion,
     setPdfGenerado,
   } = usePedido();
   const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
   const inicial = ESTATUS.find((s) => s.codigo === "A1");
-  /* La ficha y su arte salen emparejados de `fichasConArte` y se separan aquí
-   * sólo para pasarlos; no se vuelven a casar por índice en ningún otro lado. */
-  const fichas = useMemo(() => conArte.map((f) => f.ficha), [conArte]);
-  const artes = useMemo(() => conArte.map((f) => f.arte), [conArte]);
 
   /* AL LEVANTAR, EL FOLIO SE VE (auditoría B8). «Levantar el pedido» está al
    * fondo de un cierre largo; al cambiar al comprobante, el scroll se quedaba
@@ -154,30 +148,11 @@ export function ComprobanteLevantado({
         </div>
 
         <div className="comprobante-tela__lado">
-          {/* LO QUE SE LLEVA DISEÑO. Va ANTES de los botones porque es parte
-           * de lo que el pedido dejó, no una acción más: los botones cierran
-           * la pantalla —el último es «Siguiente cliente»— y lo que se lee
-           * después de la salida no se lee. Con un pedido sin logotipo no se
-           * dibuja nada. */}
-          <EntregaADiseno
-            fichas={fichas}
-            artes={artes}
-            altas={altasNT}
-            cliente={e.cliente}
-            folio={folio}
-            descripciones={conArte.map(
-              ({ logotipo }) =>
-                logotipo.usos.map((u) => (u.eleccion.descripcion ?? "").trim()).find(Boolean) ?? "",
-            )}
-            onDescripcion={(i, valor) => {
-              /* En CADA uso del logotipo: es un solo arte en varias prendas y
-               * un solo nombre en el NT. `soloEsta` para no tocar otras tallas
-               * que lleven otro logotipo en la misma posición. */
-              for (const u of conArte[i]?.logotipo.usos ?? [])
-                setEleccion(u.partida.id, u.renglon.sku, u.posicion, { descripcion: valor }, true);
-            }}
-          />
-
+          {/* SIN LA ENTREGA A DISEÑO EN PANTALLA (Diego, 2026-10-26: «no
+           * muestres todo el JSON ni todo esto»: fichas, posiciones, mapa de
+           * hilos, pendientes, alta para el NT y nombre del logotipo). Diseño
+           * la recibe con el pedido en el NT; `EntregaADiseno` queda sin usar
+           * aquí. El nombre del logotipo para el NT sale por omisión. */}
           {/* EL PEDIDO SALE SOLO AL PUNTO DE VENTA (PRUEBAS): Usp_InsPedidoPv
            * por el bridge, con los JPG (`EnvioAlPuntoDeVenta`, Diego
            * 2026-10-13). Va después del nombre del logotipo, que es lo único

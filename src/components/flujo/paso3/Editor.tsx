@@ -1323,6 +1323,28 @@ export function Editor({
     return (grupos.length > 1 ? grupos.flat() : deUna(p.especificas)).map(norm);
   };
 
+  /** EL CAJÓN NO ES UN LUGAR OCUPADO (Diego, 2026-10-26). Si `clave` guarda a
+   *  OTRO logotipo «sin posición», se estaciona en otra clave libre del ERP
+   *  (sigue sin posición) y `clave` queda vacía para lo que llega. `false` =
+   *  no hay dónde estacionarlo: no se asigna, porque asignar nunca borra. */
+  const desalojarCajon = (clave: string, tambienEvita: string | null = null): boolean => {
+    if (!estacionadas.has(clave) || !renglon.elecciones[clave]) return true;
+    const libre = mapa
+      .flatMap((x) => clavesDe(x))
+      .find((c) => c !== clave && c !== tambienEvita && !renglon.elecciones[c]);
+    if (!libre) return false;
+    setEleccion(partida.id, renglon.sku, libre, {
+      ...renglon.elecciones[clave]!,
+      sinPosicion: true,
+    });
+    /* La clave queda vacía: `setEleccion` mezcla, y lo que el nuevo no trae
+     * (descripción, decisiones) se quedaba del que se fue. */
+    quitarPosicion(partida.id, renglon.sku, clave);
+    moverDecisiones(partida.id, clave, libre);
+    setMapas((m) => ({ ...m, [libre]: m[clave] ?? null }));
+    setFondos((f) => ({ ...f, [libre]: f[clave] ?? null }));
+    return true;
+  };
   /** Encender una parte: se crea su elección con la posición de siempre (o la
    *  exacta que se eligió en «+posiciones») y queda enfocada. */
   const activar = (
@@ -1349,6 +1371,12 @@ export function Editor({
     const origen = g
       ? (g.posiciones.find((x) => estacionadas.has(x.clave))?.clave ?? null)
       : provisional;
+    /* ASIGNAR NUNCA BORRA, TAMBIÉN AL MUDAR (Diego, 2026-10-26: «no me deja
+     * arrastrar hacia pecho izquierdo» y el primer logotipo desaparecía). El
+     * cajón del primer logotipo «sin posición» suele ser justo la clave de
+     * Pecho izquierdo; mudar ahí el SEGUNDO escribía encima y lo borraba. El
+     * que espera se estaciona antes en otra clave libre y sigue sin posición. */
+    if (clave !== origen && !desalojarCajon(clave, origen)) return;
     if (origen && renglon.elecciones[origen]) {
       const e = renglon.elecciones[origen]!;
       /* Con posición elegida deja de estar estacionado. */
@@ -1363,25 +1391,11 @@ export function Editor({
       setEnfocada(clave);
       setVistaAMano(null);
       setAMano(null);
+      setPulsoDeLente(Date.now());
       return;
     }
-    /* ASIGNAR NUNCA BORRA (Diego, 2026-10-15 tarde). Si la posición elegida es
-     * justo el cajón donde espera OTRO logotipo «sin posición», ése no se
-     * pisa: se estaciona en otra posición libre del ERP (sigue sin posición).
-     * Sin lugar libre, no se asigna. */
-    if (estacionadas.has(clave) && renglon.elecciones[clave]) {
-      const libre = mapa
-        .flatMap((x) => clavesDe(x))
-        .find((c) => c !== clave && !renglon.elecciones[c]);
-      if (!libre) return;
-      setEleccion(partida.id, renglon.sku, libre, {
-        ...renglon.elecciones[clave]!,
-        sinPosicion: true,
-      });
-      moverDecisiones(partida.id, clave, libre);
-      setMapas((m) => ({ ...m, [libre]: m[clave] ?? null }));
-      setFondos((f) => ({ ...f, [libre]: f[clave] ?? null }));
-    }
+    /* ASIGNAR NUNCA BORRA (Diego, 2026-10-15 tarde): el cajón de OTRO
+     * logotipo «sin posición» ya se estacionó en otra clave libre, arriba. */
     setEleccion(
       partida.id,
       renglon.sku,
@@ -1392,6 +1406,10 @@ export function Editor({
     setEnfocada(clave);
     setVistaAMano(null);
     setAMano(null);
+    /* ELEGIR DESDE EL MENÚ TAMBIÉN LLEVA A VERLA (Diego, 2026-10-26): la
+     * prenda gira a la vista de la posición, se acerca y regresa sola, igual
+     * que al soltar un logotipo arrastrado (`pulsoDeLente`). */
+    setPulsoDeLente(Date.now());
   };
   /** Con un logotipo tocado, tocar una parte YA encendida con OTRO logotipo es
    *  enfocarla, no apagarla: nunca se borra lo que esa parte lleva. El
@@ -1400,6 +1418,7 @@ export function Editor({
     setEnfocada(k);
     setVistaAMano(null);
     setAMano(null);
+    setPulsoDeLente(Date.now());
   };
   /** ¿Esta clave lleva el logotipo tomado? Tocarla otra vez lo quita de ahí. */
   const llevaElTomado = (k: string | undefined) =>
@@ -1477,6 +1496,7 @@ export function Editor({
     setMapas((m) => ({ ...m, [clave]: m[k] ?? null }));
     setFondos((f) => ({ ...f, [clave]: f[k] ?? null }));
     setEnfocada(clave);
+    setPulsoDeLente(Date.now());
   };
   const enfocar = (clave: string) => {
     setEnfocada(clave);
@@ -1742,7 +1762,10 @@ export function Editor({
    *  selector «mover» y `onMoverLugar` del ajuste). */
   const moverA = (desde: string, hacia: string) => {
     const e = renglon.elecciones[desde];
-    if (!e || hacia === desde || renglon.elecciones[hacia]) return;
+    if (!e || hacia === desde) return;
+    /* El cajón de un logotipo «sin posición» no es ocupado: se desaloja. */
+    if (renglon.elecciones[hacia] && !(estacionadas.has(hacia) && desalojarCajon(hacia, desde)))
+      return;
     setEleccion(partida.id, renglon.sku, hacia, { ...e, sinPosicion: undefined });
     quitarPosicion(partida.id, renglon.sku, desde);
     moverDecisiones(partida.id, desde, hacia);
@@ -1751,6 +1774,7 @@ export function Editor({
     setEnfocada(hacia);
     setAlTamano((m) => ({ ...m, [hacia]: true }));
     setVistaAMano(null);
+    setPulsoDeLente(Date.now());
   };
   /** Las claves del ERP que cubre un punto verde (`parte`) y la clave exacta a
    *  la que se muda un logotipo soltado ahí. Misma regla que `ponerEnParte`:
@@ -1768,8 +1792,13 @@ export function Editor({
     return { claves: p1.claves.filter((c) => !delPuno.has(c)), destino: p1.clave };
   };
   /** La clave con logotipo en ese punto, o null si está libre. */
+  /* El cajón de un logotipo «sin posición» NO cuenta (Diego, 2026-10-26: el
+   * punto de Pecho izquierdo se veía ocupado y soltar ahí REEMPLAZABA al
+   * logotipo que esperaba). */
   const puestaEnParte = (parte: string) =>
-    puntoDeParte(parte)?.claves.find((c) => conContenido(renglon.elecciones[c])) ?? null;
+    puntoDeParte(parte)?.claves.find(
+      (c) => !estacionadas.has(c) && conContenido(renglon.elecciones[c]),
+    ) ?? null;
   /** MOVER SOBRE LA PRENDA (2026-10-23). Libre: se muda con todo (`moverA`).
    *  Ocupado: los dos INTERCAMBIAN lugar, cada uno con sus decisiones —lo más
    *  simple: nada se pierde y no hay pregunta—. */

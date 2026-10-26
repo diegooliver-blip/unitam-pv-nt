@@ -1778,3 +1778,22 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   nuevo se le sigue preguntando en su alta y aquí aparece ya contestado.
 - Pedidos y altas de prueba en PRUEBAS sin tope de cantidad hasta la presentación del
   2026-10-26 a las 9:00 (la sucursal es para pruebas).
+
+## 2026-10-26 · Estudio de bordado: arrastre, posiciones y pedido levantado
+
+- «Si agrego un segundo logo y lo quiero arrastrar o asignar desde los botones […] tampoco me deja
+  arrastrar el segundo logo»; «no me está dejando arrastrar hacia pecho izquierdo». Asignar o
+  arrastrar un logotipo a la posición donde espera OTRO «sin posición» ya no lo reemplaza: el que
+  espera se estaciona en otra clave libre y siguen los dos (`desalojarCajon`, `puestaEnParte` sin
+  cajones, `Editor.tsx`). e2e `v69-segundo-logo-al-pecho`.
+- «Si selecciono una posición, ya sea desde el menú o arrastrándole un logo, que me lleve a ver
+  esa posición en la previsualización»: elegir, mover o enfocar una posición gira la prenda a su
+  vista, se acerca y regresa sola (`pulsoDeLente`), igual que al soltar.
+- «Se desborda el marcador azul, como que no está bien dimensionado»: el recuadro azul de la
+  posición elegida va por dentro de su tarjeta, con un solo fondo para toda la tarjeta.
+- «Si escojo espalda y el menú de tamaño y ajustes, se desfasa»: el escenario ocupa sólo los dos
+  renglones de la cuadrícula (pestañas y menú); antes `span 30` sumaba ~300 px vacíos y la pantalla
+  se desplazaba descuadrando prenda y menú.
+- En «Pedido levantado» no se muestra la entrega a Diseño (fichas, posiciones, mapa de hilos,
+  pendientes, alta para el NT, nombre del logotipo) ni el resultado del envío al punto de venta
+  cuando sale bien. El envío sigue saliendo solo; sólo se ve si falla (con «Reintentar»).
