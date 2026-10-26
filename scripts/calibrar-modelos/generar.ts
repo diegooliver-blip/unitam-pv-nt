@@ -92,8 +92,14 @@ async function main() {
         const sy = (by1 - by0) / Math.max(1, ay1 - ay0);
         const fila: Record<string, unknown> = {};
         if (typeof med.manga === "string") fila.manga = med.manga;
-        const tx = (x: number) => r1(bx0 + (x - ax0) * sx);
-        const ty = (y: number) => r1(by0 + (y - ay0) * sy);
+        /* MEDIDA PROPIA (2026-10-26): si esta foto, sin ser la representante, tiene
+         * su propia medida en medidas/ (regiones-correcciones-*.json: su bolsa, su
+         * costura o su etiqueta no están donde las del representante), sus zonas y
+         * obstáculos ganan sobre los heredados y se usan tal cual, sin trasladar. */
+        const propia = modelo === grupo[0] ? undefined : medidas[foto];
+        let propio = false;
+        const tx = (x: number) => r1(propio ? x : bx0 + (x - ax0) * sx);
+        const ty = (y: number) => r1(propio ? y : by0 + (y - ay0) * sy);
         /* Traslada un punto a la silueta de esta foto y lo acerca a la tela.
          * Las zonas de la familia (pecho, bolsa, espalda…) no se mueven más de
          * 2 %: más lejos ya cae en otra parte de la prenda (la bolsa, la tapeta). */
@@ -102,7 +108,7 @@ async function main() {
           const t: Pt = {
             x: tx(p.x),
             y: ty(p.y),
-            ...(p.ancho != null ? { ancho: r1(p.ancho * sx) } : {}),
+            ...(p.ancho != null ? { ancho: r1(p.ancho * (propio ? 1 : sx)) } : {}),
             ...(p.giro ? { giro: p.giro } : {}),
           };
           const q = acercar(m, t, radio);
@@ -124,7 +130,8 @@ async function main() {
           if (q !== undefined) fila[k] = q;
         }
         /* REGIONES COMPLETAS (2026-10-26): zonas de la familia y obstáculos. */
-        const zonas = med.zonas as Record<string, Pt | null> | undefined;
+        propio = !!propia?.zonas;
+        const zonas = (propio ? propia!.zonas : med.zonas) as Record<string, Pt | null> | undefined;
         if (zonas) {
           const z: Record<string, Pt | null> = {};
           for (const [k, p] of Object.entries(zonas)) {
@@ -133,7 +140,8 @@ async function main() {
           }
           fila.zonas = z;
         }
-        const obst = med.obstaculos as Obstaculo[] | undefined;
+        propio = !!propia?.obstaculos;
+        const obst = (propio ? propia!.obstaculos : med.obstaculos) as Obstaculo[] | undefined;
         if (obst?.length) {
           fila.obstaculos = obst.map((o) => ({ tipo: o.tipo, x0: tx(o.x0), y0: ty(o.y0), x1: tx(o.x1), y1: ty(o.y1) }));
           for (const [k, p] of Object.entries((fila.zonas ?? {}) as Record<string, Pt | null>))
