@@ -155,6 +155,7 @@ export function solicitudSinFirma(
       regimenFiscal: e.regimenFiscal,
       usoCfdi: e.usoCfdi,
       tipoPersona: e.tipoPersona,
+      factura: e.factura ?? null,
       correo: e.correo,
       telefono: e.telefono,
       ordenCompra: e.ordenCompra,

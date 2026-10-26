@@ -1770,3 +1770,11 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   y luego manda el pedido con esa clave. Sin factura: RFC XAXX010101000, régimen 616, uso S01 (lo
   que el NT pone por omisión). Clave existente o RFC ya registrado → no se ejecuta (409). El alta
   REAL queda apagada hasta que Diego la autorice (`ERP_ALTA_CLIENTE_REAL=1`).
+- «En la parte final de ¿CUÁNTO DEJA HOY?, ahí pregunta si se va a facturar o no; si sí, solicitas
+  esa información, si no, continúas y levantas el pedido.» El RFC que trae del ERP un cliente
+  registrado ya no se lee como «factura»: en el cobro se pregunta «¿Va a facturar?»
+  (`PreguntaFactura`, `facturaDe` en `src/lib/sat.ts`). «No» levanta sin datos fiscales; «Sí» pide
+  RFC (si no tiene uno válido), régimen y uso de CFDI. Sin respuesta no se levanta. Al cliente
+  nuevo se le sigue preguntando en su alta y aquí aparece ya contestado.
+- Pedidos y altas de prueba en PRUEBAS sin tope de cantidad hasta la presentación del
+  2026-10-26 a las 9:00 (la sucursal es para pruebas).

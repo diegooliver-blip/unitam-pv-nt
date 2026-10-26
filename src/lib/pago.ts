@@ -1,4 +1,5 @@
 import { redondear, sumar } from "@/lib/centavos";
+import { esMostrador, rfcValido } from "@/lib/sat";
 
 /* Formas de pago · módulo Facturas / Venta Mostrador del ERP (2026-09-11).
  *
@@ -240,8 +241,11 @@ export type ContextoCobro = {
   logosRelacionados: number;
   /** Régimen fiscal del cliente, tal como está capturado. */
   regimenFiscal: string;
-  /** El cliente pidió factura. Sin factura el régimen no estorba. */
-  facturar: boolean;
+  /** El cliente pidió factura. Sin factura el régimen no estorba. `null` =
+   *  todavía no se pregunta (`facturaDe`, sat.ts) y no se levanta así. */
+  facturar: boolean | null;
+  /** RFC capturado: si factura, tiene que tener forma de RFC. */
+  rfc?: string;
 };
 
 export function faltaParaCobrar(c: ContextoCobro): FaltaPago[] {
@@ -306,6 +310,21 @@ export function faltaParaCobrar(c: ContextoCobro): FaltaPago[] {
         bloquea: true,
       });
   }
+
+  /* ¿Factura o no? Se pregunta en «¿Cuánto deja hoy?» (Diego, 2026-10-25). */
+  if (c.facturar === null)
+    out.push({
+      id: "sin-respuesta-factura",
+      que: "Falta decir si el cliente va a facturar.",
+      bloquea: true,
+    });
+
+  if (c.facturar && c.rfc !== undefined && (!rfcValido(c.rfc) || esMostrador(c.rfc)))
+    out.push({
+      id: "rfc-para-factura",
+      que: "Para facturar falta el RFC del cliente (12 o 13 caracteres).",
+      bloquea: true,
+    });
 
   // UscVentaMostrador.cs:690 — "El cliente no cuenta con Régimen Fiscal"
   if (c.facturar && !c.regimenFiscal.trim())

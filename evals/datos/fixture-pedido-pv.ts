@@ -113,6 +113,7 @@ export async function registroDe(arteNuevo: boolean, express = false) {
     tipoDocumento: "BO",
     montoApartado: 0,
     registrado: true,
+    factura: false,
     regimenFiscal: "",
     usoCfdi: "",
     tipoPersona: "",

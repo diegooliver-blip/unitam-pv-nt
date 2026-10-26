@@ -327,6 +327,10 @@ export type Encabezado = {
   regimenFiscal: string;
   usoCfdi: string;
   tipoPersona: string;
+  /** 2026-10-25 · ¿Va a facturar? Se contesta en «¿Cuánto deja hoy?» (o en el
+   *  alta del cliente nuevo). `null`/ausente = nadie lo ha preguntado: el RFC
+   *  que trae del ERP un cliente registrado NO es un «sí» (`facturaDe`, sat.ts). */
+  factura?: boolean | null | undefined;
   /** v41 · Listas que el ERP le permite a este cliente (`listasHabilitadas`,
    *  candado de `spu_Pedidos_Ins_Upd`). Ausente = no vino del bridge: se
    *  ofrecen todas, como antes. */

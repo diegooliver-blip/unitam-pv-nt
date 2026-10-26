@@ -59,6 +59,7 @@ const ENCABEZADO: Encabezado = {
   tipoDocumento: "PEDIDO",
   montoApartado: 0,
   registrado: true,
+  factura: false,
   regimenFiscal: "601",
   usoCfdi: "G03",
   tipoPersona: "MORAL",

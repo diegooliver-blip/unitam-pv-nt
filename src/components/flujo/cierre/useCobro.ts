@@ -3,7 +3,7 @@ import { usePedido } from "@/lib/pedido-erp";
 import { serviciosDe } from "@/lib/calculo";
 import { anticipoDe } from "@/lib/anticipo";
 import { leerImporte } from "@/lib/centavos";
-import { esMostrador } from "@/lib/sat";
+import { facturaDe } from "@/lib/sat";
 import {
   agregarPago,
   creditoImposible,
@@ -61,8 +61,9 @@ export function useCobro(servicios: ReturnType<typeof serviciosDe>) {
   const logosRelacionados = servicios.filter(
     (x) => x.detalle.logo.trim() || x.detalle.logoNombre.trim(),
   ).length;
-  /* Se factura cuando hay RFC del cliente y no es el generico de mostrador. */
-  const facturar = Boolean(e.rfc.trim()) && !esMostrador(e.rfc);
+  /* ¿Factura? Lo contestado en esta misma pantalla (`PreguntaFactura`); un
+   * cliente registrado sin respuesta queda en null y se le pregunta. */
+  const facturar = facturaDe(e);
   const faltaCobro = faltaParaCobrar({
     aCobrar: aCobrarHoy,
     pagos,
@@ -70,6 +71,7 @@ export function useCobro(servicios: ReturnType<typeof serviciosDe>) {
     logosRelacionados,
     regimenFiscal: e.regimenFiscal,
     facturar,
+    rfc: e.rfc,
   });
   const noHayCredito = creditoImposible({
     hayDigitalizacion: servicios.length > 0,
@@ -176,6 +178,7 @@ export function useCobro(servicios: ReturnType<typeof serviciosDe>) {
     pendiente,
     cobroInsuficiente,
     faltaCobro,
+    facturar,
     noHayCredito,
     asentarPagos,
     capturarPago,

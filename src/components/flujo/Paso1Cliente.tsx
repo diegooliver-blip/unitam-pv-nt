@@ -225,6 +225,8 @@ export function Paso1Cliente({
       clienteClave: c.clave,
       rfc: c.rfc ?? e.rfc,
       registrado: true,
+      /* Estar en el ERP no dice si HOY factura: se pregunta en el cobro. */
+      factura: null,
       lista: listaInicialDelCliente(c.listaPreferida, habilitadas),
       listasHabilitadas: habilitadas,
       prioridad: c.prioridad,
@@ -268,6 +270,8 @@ export function Paso1Cliente({
         usoCfdi: exp.usoCfdi,
         tipoPersona: exp.tipoPersona,
         registrado: true,
+        /* Estar en el ERP no dice si HOY factura: se pregunta en el cobro. */
+        factura: null,
         listasHabilitadas: undefined,
         /* La prioridad del ERP decide sus listas (copia de RM00101, 2026-10-14). */
         prioridad: c[2] ?? null,
@@ -290,6 +294,8 @@ export function Paso1Cliente({
         rfc: e.rfc,
         clienteClave: c[1] || e.clienteClave,
         registrado: true,
+        /* Estar en el ERP no dice si HOY factura: se pregunta en el cobro. */
+        factura: null,
         listasHabilitadas: undefined,
         /* La prioridad del ERP decide sus listas (copia de RM00101, 2026-10-14). */
         prioridad: c[2] ?? null,

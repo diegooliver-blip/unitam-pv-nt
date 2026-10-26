@@ -1,7 +1,7 @@
 import type { Encabezado, Entrega, Opciones, Partida, Totales } from "@/lib/calculo";
 import { bordadosDeRenglon, piezasDe } from "@/lib/calculo";
 import { bordadosSinGenerar, hayBordado, revisarCierre, type PuntoDeCierre } from "@/lib/cierre";
-import { esMostrador } from "@/lib/sat";
+import { facturaDe } from "@/lib/sat";
 import type { Pago } from "@/lib/pago";
 import { SUCURSALES } from "@/lib/datos-reales";
 
@@ -163,8 +163,10 @@ function huecosDeArmar(p: EstadoDelPedido): Hueco[] {
    * pregunta por respondida antes de preguntarla. Lo que de verdad lo dice es
    * el RFC: vacío es que nadie ha contestado, el genérico de mostrador es que
    * dijo que no factura, y cualquier otro es que sí. */
-  const facturaContestada = e.rfc.trim() !== "";
-  const facturar = Boolean(e.rfc.trim()) && !esMostrador(e.rfc);
+  const facturaContestada = e.rfc.trim() !== "" || typeof e.factura === "boolean";
+  /* Un registrado sin respuesta no pide datos fiscales aquí: la pregunta va en
+   * el cobro (`facturaDe`, Diego 2026-10-25). */
+  const facturar = facturaDe(e) === true;
   out.push({
     id: "cliente.factura",
     bloque: "Cliente",

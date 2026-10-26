@@ -2,6 +2,7 @@ import { CreditCard, Wallet } from "lucide-react";
 import { formatoMXN } from "@/lib/datos-reales";
 import { usePedido } from "@/lib/pedido-erp";
 import type { useCobro } from "./useCobro";
+import { PreguntaFactura } from "./PreguntaFactura";
 
 /* EL COBRO SE QUEDÓ EN UNA SOLA DECISIÓN: ¿anticipo o total?
  *
@@ -78,6 +79,8 @@ export function SeccionCobro({ cobro }: { cobro: ReturnType<typeof useCobro> }) 
         </span>
         <span className="text-sm font-bold tabular-nums text-foreground">{formatoMXN(pagado)}</span>
       </div>
+
+      <PreguntaFactura />
 
       {avisos.map((f) => (
         <p

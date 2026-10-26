@@ -131,6 +131,8 @@ export const EsquemaCliente = z.strictObject({
   regimenFiscal: texto(120),
   usoCfdi: texto(120),
   tipoPersona: texto(20),
+  /** ¿Factura? null = no se preguntó (`facturaDe`, sat.ts). */
+  factura: z.boolean().nullable().optional(),
   correo: texto(120),
   telefono: texto(20),
   ordenCompra: texto(40),

@@ -83,6 +83,21 @@ export const RFC_MOSTRADOR = "XAXX010101000";
 
 export const esMostrador = (rfc: string): boolean => rfc.trim().toUpperCase() === RFC_MOSTRADOR;
 
+/** ¿Este pedido se factura? `null` = falta preguntarlo (Diego, 2026-10-25:
+ * «en ningún momento me preguntó si iba a facturar»). Lo contestado manda.
+ * Sin respuesta, un cliente registrado queda en `null` —su RFC del ERP no dice
+ * que HOY quiera factura—; uno nuevo se lee de su RFC, como en el alta, donde
+ * el genérico de mostrador es el «no». */
+export function facturaDe(e: {
+  rfc: string;
+  registrado: boolean;
+  factura?: boolean | null | undefined;
+}): boolean | null {
+  if (typeof e.factura === "boolean") return e.factura;
+  if (e.registrado) return null;
+  return Boolean(e.rfc.trim()) && !esMostrador(e.rfc);
+}
+
 /* El correo del cliente no puede ser uno interno de UNITAM: el ERP rechaza
  * cualquiera que contenga "unitam" o "uniformesdetampico". La razon es
  * practica: ese correo es por donde se le manda al CLIENTE la autorizacion del

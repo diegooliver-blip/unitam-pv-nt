@@ -14,6 +14,7 @@ import {
   type ClaveFormaPago,
   type Pago,
 } from "@/lib/pago";
+import { facturaDe } from "@/lib/sat";
 
 /* Formas de pago · Facturas / Venta Mostrador del ERP. */
 
@@ -206,6 +207,57 @@ comprobar(
 comprobar(
   "a un cliente registrado y sin digitalización, sí",
   creditoImposible({ hayDigitalizacion: false, clienteRegistrado: true }) === null,
+);
+
+console.log("\n— ¿Va a facturar? Se pregunta, no se deduce (Diego, 2026-10-25) —");
+
+const cubierto = { ...base, pagos: [pago("TA", 1160)] };
+comprobar(
+  "un registrado al que no se le preguntó NO levanta: falta la respuesta",
+  faltaParaCobrar({ ...cubierto, facturar: null }).some(
+    (f) => f.id === "sin-respuesta-factura" && f.bloquea,
+  ),
+);
+comprobar(
+  "dijo que no factura: su RFC del ERP sin régimen ya no estorba",
+  faltaParaCobrar({ ...cubierto, facturar: false, rfc: "AAA010101AAA" }).length === 0,
+);
+comprobar(
+  "dijo que sí, sin régimen: se pide el régimen",
+  faltaParaCobrar({ ...cubierto, facturar: true, rfc: "AAA010101AAA" }).some(
+    (f) => f.id === "sin-regimen",
+  ),
+);
+comprobar(
+  "dijo que sí con el RFC genérico: se pide su RFC",
+  faltaParaCobrar({
+    ...cubierto,
+    facturar: true,
+    rfc: "XAXX010101000",
+    regimenFiscal: "601",
+  }).some((f) => f.id === "rfc-para-factura"),
+);
+comprobar(
+  "dijo que sí, con RFC y régimen: pasa",
+  faltaParaCobrar({
+    ...cubierto,
+    facturar: true,
+    rfc: "AAA010101AAA",
+    regimenFiscal: "601 · General de Ley Personas Morales",
+  }).length === 0,
+);
+comprobar(
+  "facturaDe: registrado sin respuesta es null",
+  facturaDe({ rfc: "AAA010101AAA", registrado: true }) === null,
+);
+comprobar(
+  "facturaDe: lo contestado manda",
+  facturaDe({ rfc: "AAA010101AAA", registrado: true, factura: false }) === false,
+);
+comprobar(
+  "facturaDe: cliente nuevo se lee de su RFC, el genérico es «no»",
+  facturaDe({ rfc: "XAXX010101000", registrado: false }) === false &&
+    facturaDe({ rfc: "AAA010101AAA", registrado: false }) === true,
 );
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);

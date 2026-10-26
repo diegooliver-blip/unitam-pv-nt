@@ -15,7 +15,7 @@ import {
   totalPagado,
   type Pago,
 } from "@/lib/pago";
-import { esMostrador } from "@/lib/sat";
+import { facturaDe } from "@/lib/sat";
 import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 import { bordadosDeRenglon } from "@/lib/calculo";
@@ -562,7 +562,7 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
 
   /* R26 · Cobro: umbral de anticipo, forma de pago y lo que exige el SAT si
    * se va a facturar. */
-  const facturar = Boolean(c.encabezado.rfc.trim()) && !esMostrador(c.encabezado.rfc);
+  const facturar = facturaDe(c.encabezado);
   const logosRelacionados = servicios.filter(
     (x) => x.detalle.logo.trim() || x.detalle.logoNombre.trim(),
   ).length;
@@ -573,6 +573,7 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
     logosRelacionados,
     regimenFiscal: c.encabezado.regimenFiscal,
     facturar,
+    rfc: c.encabezado.rfc,
   });
   if (cobroBloqueado(faltaCobro)) {
     for (const f of faltaCobro) if (f.bloquea) falta("cobro", f.que);

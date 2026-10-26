@@ -90,6 +90,7 @@ export const encabezado = {
   tipoDocumento: "PEDIDO",
   montoApartado: 0,
   registrado: true,
+  factura: false,
   regimenFiscal: "",
   usoCfdi: "",
   tipoPersona: "fisica",

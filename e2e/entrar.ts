@@ -279,6 +279,10 @@ export async function firmarYLevantar(
 export async function cobrarLoDeHoy(page: Page): Promise<void> {
   await irAlCierre(page, "levantar");
   await expect(page.getByTestId("cobro").getByText("Con tarjeta")).toBeVisible();
+  /* ¿VA A FACTURAR? (2026-10-25): a un registrado se le pregunta aquí. Las
+   * pruebas levantan sin factura; la que la pruebe, que conteste «Sí». */
+  const no = page.getByTestId("factura-no");
+  if ((await no.getAttribute("aria-pressed")) !== "true") await no.click();
 }
 
 /**

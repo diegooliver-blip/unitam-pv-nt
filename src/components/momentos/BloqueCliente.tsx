@@ -120,7 +120,7 @@ export function BloqueCliente({
     /* El RFC genérico de mostrador es justo el «no factura»: leerlo como «sí»
      * reabría el código postal al volver con la flecha a un cliente de
      * mostrador ya completo. */
-    e.rfc ? e.rfc !== RFC_MOSTRADOR : null,
+    typeof e.factura === "boolean" ? e.factura : e.rfc ? e.rfc !== RFC_MOSTRADOR : null,
   );
   /* Las claves reales del ERP ya NO viajan al navegador (auditoría H4): el
    * servidor propone la clave para el nombre y contesta si una clave ya está
@@ -321,6 +321,8 @@ export function BloqueCliente({
 
   function responder(quiere: boolean) {
     setFactura(quiere);
+    /* Queda en el encabezado: el cobro ya no la vuelve a preguntar. */
+    setEncabezado({ factura: quiere });
     setEditando(null);
     setIntento(null);
     if (quiere) {

@@ -137,6 +137,7 @@ async function registroCon(o: {
     tipoDocumento: "BO",
     montoApartado: 0,
     registrado: true,
+    factura: false,
     regimenFiscal: "",
     usoCfdi: "",
     tipoPersona: "",

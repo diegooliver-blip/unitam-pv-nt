@@ -31,7 +31,7 @@ import {
   type TablaDePreciosVivos,
 } from "./precio-vivo";
 import { cuantosTextosDeClave, SKU_DE_TEXTOS } from "@/lib/texto-bordado";
-import { esMostrador, rfcValido } from "@/lib/sat";
+import { facturaDe, rfcValido } from "@/lib/sat";
 import type {
   BordadoSolicitado,
   MontosCalculados,
@@ -175,6 +175,7 @@ export function encabezadoDelServidor(
     regimenFiscal: sol.cliente.regimenFiscal,
     usoCfdi: sol.cliente.usoCfdi,
     tipoPersona: sol.cliente.tipoPersona,
+    factura: sol.cliente.factura ?? null,
   };
 }
 
@@ -233,7 +234,7 @@ export function calcularPedido(
 
   /* SAT · un RFC para facturar tiene que ser un RFC. La tablet ya lo valida en
    * el alta del cliente; el servidor no confía en que la tablet lo haya hecho. */
-  const facturar = Boolean(sol.cliente.rfc.trim()) && !esMostrador(sol.cliente.rfc);
+  const facturar = facturaDe({ ...sol.cliente, factura: sol.cliente.factura ?? null }) === true;
   if (facturar && !rfcValido(sol.cliente.rfc))
     bloqueos.push("El RFC del cliente no tiene formato válido del SAT: no se puede facturar así.");
 

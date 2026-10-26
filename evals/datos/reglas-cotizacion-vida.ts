@@ -50,6 +50,7 @@ const ENC: Encabezado = {
   tipoDocumento: "COTIZACION",
   montoApartado: 0,
   registrado: true,
+  factura: false,
   regimenFiscal: "601",
   usoCfdi: "G03",
   tipoPersona: "MORAL",

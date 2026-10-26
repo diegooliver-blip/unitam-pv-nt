@@ -54,6 +54,7 @@ const ENC: Encabezado = {
   tipoDocumento: "BO",
   montoApartado: 0,
   registrado: true,
+  factura: false,
   regimenFiscal: "",
   usoCfdi: "",
   tipoPersona: "",
