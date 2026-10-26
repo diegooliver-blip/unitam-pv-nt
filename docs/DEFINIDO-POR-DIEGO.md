@@ -1822,3 +1822,17 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   originales; nada se repinta adentro (`interior-lleno.ts`, `pipeline-logotipo.ts`). Carpeta de
   entrenamiento: `Pictures/IMAGENES ESCANEO DE PRENDAS VERSION DEMO` (50 logotipos), arnés
   `evals/laboratorio/carpeta-demo.ts`.
+
+## 2026-10-26 · El clic derecho del punto verde, como en el punto de venta
+
+- **2026-10-26 · Clic derecho sobre un punto verde = el menú del punto de venta.** «Que las
+  colaboradoras puedan ver EXACTAMENTE con el formato que les sale en el punto de venta. A ellas, si
+  le dan clic derecho en un punto del modelo (lo que son los puntos verdes de nuestra plataforma), les
+  salen los nombres de las subposiciones y sus coordenadas. Quiero que salga igual acá.» Clic derecho
+  (o mantener presionado en la tablet) sobre un punto verde LIBRE abre las subposiciones de esa región
+  para esa prenda y talla (la misma lista de «Más posiciones»), de la más usada a la menos (6 meses);
+  cada renglón: descripción del ERP, clave línea-sublínea-posición, medida máxima y la región con sus
+  coordenadas del ERP (PoscLeft/PoscTop). Al escoger una, el bordado queda ahí y el punto se mueve. El
+  clic derecho sobre un BORDADO puesto sigue siendo el mini menú del 2026-10-20. Fuente:
+  `UscImagenPrendaPosicion.cs:281-371`, `UscLogotipoEdit.cs:680-690`; cómo pinta el renglón el
+  control `TileMenuItem` no está en el checkout (declarado en `src/lib/menu-del-punto.ts`).
