@@ -1,13 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MAX_IMAGENES } from "@/lib/trabajos-de-logo";
+import { renovarSesionDelRelevo, sesionDelRelevo, VIVE_MS } from "@/lib/relevo-del-pedido";
 import { Camera, Check, ImageUp, RefreshCw, Smartphone, TriangleAlert, X } from "lucide-react";
 import QRCode from "qrcode";
-import {
-  consultarLogo,
-  destinoDeSubida,
-  nuevaSesion,
-  type EstadoDelAlmacen,
-} from "@/lib/relay-logo";
+import { consultarLogo, destinoDeSubida, type EstadoDelAlmacen } from "@/lib/relay-logo";
 import "./portal/logotipo-tela.css";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 import { precargarDetector } from "@/lib/vector/detector-logotipo-navegador";
@@ -100,7 +95,12 @@ export function LlegaDelCelular({
   /* La sesión se renueva al vencer, así que es estado y no un inicializador de
    * una sola vez. `intento` es la llave que rehace todo lo de abajo. */
   const [intento, setIntento] = useState(0);
-  const [sesion, setSesion] = useState(() => nuevaSesion());
+  /* LA SESIÓN DEL PEDIDO, NO UNA POR APERTURA (Diego, 2026-10-26): «Agregar
+   * otro logotipo» no pide escanear otra vez; el mismo código sigue
+   * escuchando mientras le quede vida (`relevo-del-pedido.ts`). */
+  const [inicial] = useState(() => sesionDelRelevo());
+  const [sesion, setSesion] = useState(inicial.sesion);
+  const [sigueEscuchando, setSigueEscuchando] = useState(inicial.reusada);
   const [png, setPng] = useState<string | null>(null);
   const [url, setUrl] = useState("");
   /* Hasta dónde llega la dirección que lleva el código. `null` = llega a
@@ -119,7 +119,9 @@ export function LlegaDelCelular({
   const [sondeoRoto, setSondeoRoto] = useState<string | null>(null);
   const fallosSeguidos = useRef(0);
   const [estado, setEstado] = useState<Estado>("esperando");
-  const [restan, setRestan] = useState(VIVE_SEGUNDOS);
+  const [restan, setRestan] = useState(() =>
+    Math.max(1, Math.round((VIVE_MS - (Date.now() - inicial.desde)) / 1000)),
+  );
   const [recibido, setRecibido] = useState<{ dataUrl: string; nombre: string } | null>(null);
   /* Las imágenes ya entregadas (por `id`) y cuántas quedan en la cola. */
   const vistos = useRef(new Set<string>());
@@ -141,7 +143,8 @@ export function LlegaDelCelular({
   }, []);
 
   const otroCodigo = useCallback(() => {
-    setSesion(nuevaSesion());
+    setSesion(renovarSesionDelRelevo().sesion);
+    setSigueEscuchando(false);
     setPng(null);
     setEstado("esperando");
     setRestan(VIVE_SEGUNDOS);
@@ -218,7 +221,7 @@ export function LlegaDelCelular({
           if (!r.listo) return;
           /* VARIAS IMÁGENES: se deduplica por `id`, se toman hasta 3, y si
            * quedan en la cola se vuelve a esperar tras el relevo de ésta. */
-          if (vistos.current.has(r.id) || vistos.current.size >= MAX_IMAGENES) return;
+          if (vistos.current.has(r.id)) return;
           vistos.current.add(r.id);
           quedan.current = r.pendientes;
           setRecibido({ dataUrl: r.dataUrl, nombre: r.nombre });
@@ -270,10 +273,13 @@ export function LlegaDelCelular({
         if (!vivo) return;
         relevo.current(dataUrl, recibido.nombre);
         /* Una llamada a `onRecibido` POR IMAGEN: si quedan, a esperar la otra. */
-        if (quedan.current > 0 && vistos.current.size < MAX_IMAGENES) {
-          setRecibido(null);
-          setEstado("esperando");
-        }
+        /* EL QR SIGUE ESCUCHANDO (Diego, 2026-10-26): haya o no más en la
+         * cola, se vuelve a esperar. El celular sube en serie, así que al
+         * recoger la primera la segunda casi nunca está aún (`pendientes` = 0)
+         * y antes la tablet dejaba de preguntar: «no se agregan las demás». */
+        setRecibido(null);
+        setSigueEscuchando(true);
+        setEstado("esperando");
       });
     }, ACUSE_MS);
     return () => {
@@ -362,6 +368,21 @@ export function LlegaDelCelular({
               queda={restan / VIVE_SEGUNDOS}
               apremia={apremia}
             />
+
+            {/* «AGREGAR OTRO» NO PIDE ESCANEAR (Diego, 2026-10-26). */}
+            {sigueEscuchando && estado === "esperando" && (
+              <p
+                className="mt-3 flex gap-2.5 rounded-xl border border-azure bg-azure-soft px-3.5 py-2.5 text-[13px] leading-relaxed font-medium text-foreground"
+                role="status"
+                data-testid="qr-sigue-escuchando"
+              >
+                <Smartphone className="mt-0.5 size-4 shrink-0 text-azure" aria-hidden />
+                <span>
+                  <b>El código QR sigue escuchando.</b> No hace falta escanearlo otra vez: desde la
+                  misma página del celular, «Agregar más» manda otro logotipo a este pedido.
+                </span>
+              </p>
+            )}
 
             {/* El reloj va debajo del código y no encima: lo primero que se
              * mira es el código. */}
@@ -624,100 +645,111 @@ function ElVisor({
     <div className="lt-etiqueta-qr" data-apremia={apremia}>
       <span aria-hidden className="lt-etiqueta-qr__cordon" />
       <span aria-hidden className="lt-etiqueta-qr__ojal" />
-      <svg
-        aria-hidden
-        className="lt-etiqueta-qr__costura"
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-      >
-        <defs>
-          <mask id="lt-costura-viva">
-            <rect
-              x="3"
-              y="3"
-              width="94"
-              height="94"
-              rx="7"
-              pathLength={100}
-              fill="none"
-              stroke="white"
-              strokeWidth="6"
-              strokeDasharray={`${costura.toFixed(2)} 100`}
-            />
-          </mask>
-        </defs>
-        <rect className="lt-costura-rastro" x="3" y="3" width="94" height="94" rx="7" />
-        <rect
-          className="lt-costura-hilo"
-          x="3"
-          y="3"
-          width="94"
-          height="94"
-          rx="7"
-          mask="url(#lt-costura-viva)"
-        />
-      </svg>
-      <div className="relative aspect-square w-full rounded-3xl border border-border bg-card p-5 shadow-[var(--shadow-lift)] sm:p-7">
-        {/* ── LAS CUATRO ESCUADRAS ────────────────────────────────────────
-         * El visor de cámara que todo el mundo reconoce. No son decoración: son
-         * la instrucción. Respiran juntas para pedir el gesto. */}
-        {(
-          [
-            ["top-3 left-3", "border-t-[3px] border-l-[3px] rounded-tl-xl"],
-            ["top-3 right-3", "border-t-[3px] border-r-[3px] rounded-tr-xl"],
-            ["bottom-3 left-3", "border-b-[3px] border-l-[3px] rounded-bl-xl"],
-            ["bottom-3 right-3", "border-b-[3px] border-r-[3px] rounded-br-xl"],
-          ] as const
-        ).map(([sitio, lados]) => (
-          <span
-            key={sitio}
-            aria-hidden
-            className={`qr-escuadra pointer-events-none absolute size-9 border-azure ${sitio} ${lados}`}
-          />
-        ))}
-
-        <div className="qr-lector grid size-full place-items-center overflow-hidden rounded-xl bg-white">
-          {png ? (
-            <img
-              src={png}
-              alt={`Código para subir el logotipo desde el celular: ${url}`}
-              className="pop-in size-full object-contain"
-            />
-          ) : (
-            /* Mientras se pinta el código: la aguja, no un spinner. Es medio
-             * segundo y es el oficio de la casa. */
-            <svg viewBox="0 0 120 60" className="w-2/3 text-azure" aria-hidden role="presentation">
-              <title>Preparando el código</title>
-              <path
-                d="M4 44 C 24 8, 44 52, 60 30 S 96 8, 116 44"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3"
-                strokeLinecap="round"
-                className="puntada-corre"
-                style={{ ["--largo" as string]: "160" }}
-              />
-            </svg>
-          )}
-        </div>
-
-        {/* El punto que orbita: hay alguien del otro lado escuchando. Se pone
-         * sobre la esquina del código para no competir con él. */}
-        <span
+      {/* EL MARCO ABRAZA SÓLO AL CÓDIGO (Diego, 2026-10-26: «el borde azul se sale
+       * del margen, se extiende de más hacia abajo»). La costura medía toda la
+       * etiqueta y desde el 10-23 la etiqueta lleva la marca debajo: el hilo
+       * azul bajaba hasta la firma. Ahora vive en su propio marco. */}
+      <div className="lt-etiqueta-qr__marco" data-testid="marco-del-qr">
+        <svg
           aria-hidden
-          className="pointer-events-none absolute -right-1 -bottom-1 grid size-12 place-items-center"
+          className="lt-etiqueta-qr__costura"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
         >
-          <span className="orbita absolute inset-0">
-            <span className="absolute top-0 left-1/2 size-2 -translate-x-1/2 rounded-full bg-azure" />
+          <defs>
+            <mask id="lt-costura-viva">
+              <rect
+                x="3"
+                y="3"
+                width="94"
+                height="94"
+                rx="7"
+                pathLength={100}
+                fill="none"
+                stroke="white"
+                strokeWidth="6"
+                strokeDasharray={`${costura.toFixed(2)} 100`}
+              />
+            </mask>
+          </defs>
+          <rect className="lt-costura-rastro" x="3" y="3" width="94" height="94" rx="7" />
+          <rect
+            className="lt-costura-hilo"
+            x="3"
+            y="3"
+            width="94"
+            height="94"
+            rx="7"
+            mask="url(#lt-costura-viva)"
+          />
+        </svg>
+        <div className="relative aspect-square w-full rounded-3xl border border-border bg-card p-5 shadow-[var(--shadow-lift)] sm:p-7">
+          {/* ── LAS CUATRO ESCUADRAS ────────────────────────────────────────
+           * El visor de cámara que todo el mundo reconoce. No son decoración: son
+           * la instrucción. Respiran juntas para pedir el gesto. */}
+          {(
+            [
+              ["top-3 left-3", "border-t-[3px] border-l-[3px] rounded-tl-xl"],
+              ["top-3 right-3", "border-t-[3px] border-r-[3px] rounded-tr-xl"],
+              ["bottom-3 left-3", "border-b-[3px] border-l-[3px] rounded-bl-xl"],
+              ["bottom-3 right-3", "border-b-[3px] border-r-[3px] rounded-br-xl"],
+            ] as const
+          ).map(([sitio, lados]) => (
+            <span
+              key={sitio}
+              aria-hidden
+              className={`qr-escuadra pointer-events-none absolute size-9 border-azure ${sitio} ${lados}`}
+            />
+          ))}
+
+          <div className="qr-lector grid size-full place-items-center overflow-hidden rounded-xl bg-white">
+            {png ? (
+              <img
+                src={png}
+                alt={`Código para subir el logotipo desde el celular: ${url}`}
+                className="pop-in size-full object-contain"
+              />
+            ) : (
+              /* Mientras se pinta el código: la aguja, no un spinner. Es medio
+               * segundo y es el oficio de la casa. */
+              <svg
+                viewBox="0 0 120 60"
+                className="w-2/3 text-azure"
+                aria-hidden
+                role="presentation"
+              >
+                <title>Preparando el código</title>
+                <path
+                  d="M4 44 C 24 8, 44 52, 60 30 S 96 8, 116 44"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  className="puntada-corre"
+                  style={{ ["--largo" as string]: "160" }}
+                />
+              </svg>
+            )}
+          </div>
+
+          {/* El punto que orbita: hay alguien del otro lado escuchando. Se pone
+           * sobre la esquina del código para no competir con él. */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute -right-1 -bottom-1 grid size-12 place-items-center"
+          >
+            <span className="orbita absolute inset-0">
+              <span className="absolute top-0 left-1/2 size-2 -translate-x-1/2 rounded-full bg-azure" />
+            </span>
+            <span className="orbita-lenta absolute inset-1.5">
+              <span className="absolute top-0 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-azure/45" />
+            </span>
+            <span className="size-2 rounded-full bg-navy" />
           </span>
-          <span className="orbita-lenta absolute inset-1.5">
-            <span className="absolute top-0 left-1/2 size-1.5 -translate-x-1/2 rounded-full bg-azure/45" />
+          <span className="sr-only" aria-live="polite" data-testid="esperando-la-imagen">
+            Esperando la imagen del celular.
           </span>
-          <span className="size-2 rounded-full bg-navy" />
-        </span>
-        <span className="sr-only" aria-live="polite" data-testid="esperando-la-imagen">
-          Esperando la imagen del celular.
-        </span>
+        </div>
       </div>
       {/* La etiqueta es de la casa: la firma la marca (Diego, 2026-10-23). */}
       <MarcaUnitam tamano="etiqueta" className="mt-3" />

@@ -18,6 +18,12 @@ import { AjustarLogotipo } from "@/components/erp/AjustarLogotipo";
  * sale, cómo llega del celular, qué recibimos y cómo se ajusta. Lo que
  * cambió de cada uno está contado en la cabecera de su archivo. */
 import { DeDondeSale } from "@/components/erp/bordado/DeDondeSale";
+import {
+  cuantasEnLaCola,
+  hayRelevoVivo,
+  ponerEnLaCola,
+  tomarDeLaCola,
+} from "@/lib/relevo-del-pedido";
 import { LlegaDelCelular } from "@/components/erp/bordado/LlegaDelCelular";
 /* EL CAMINO AUTOMÁTICO · la estación que se ve mientras el sistema trabaja y
  * el resultado que queda a la vista. Sustituyen a `AsiLlego`: ya no hay nada
@@ -360,11 +366,21 @@ export function Logo({
    * `DeDondeSale`, que es la pantalla que los enseña: tenerlos también en este
    * componente significaba dos copias del mismo estado y dos importaciones
    * dinámicas del índice de 28 000 logotipos por cada render de la pregunta 3. */
-  const [qr, setQr] = useState(false);
+  /* «AGREGAR OTRO LOGOTIPO» NO VUELVE A PEDIR EL QR (Diego, 2026-10-26): si
+   * el pedido ya tiene un código vivo, el 4.1 vacío abre directo en él (sigue
+   * escuchando) o, si ya llegó otra imagen del celular, directo en su
+   * «¿Así está bien?». `relevo-del-pedido.ts`. */
+  const [qr, setQr] = useState(() => !el.logo && hayRelevoVivo());
   /* 2026-10-23 · El logo que llegó por el QR espera aquí a que la persona diga
    * «¿Así está bien?» antes de ir al estudio (Diego). No es un toque de la
    * cadena legal: es sólo mirar lo que llegó y, si no, pedir otro. */
-  const [delCelular, setDelCelular] = useState<string | null>(null);
+  const [delCelular, setDelCelular] = useState<string | null>(() =>
+    !el.logo && hayRelevoVivo() ? (tomarDeLaCola()?.dataUrl ?? null) : null,
+  );
+  /* Lo que llega mientras se revisa otra no se pierde ni se asigna: espera
+   * en la cola del pedido su propio «¿Así está bien?». */
+  const enRevision = useRef<string | null>(delCelular);
+  enRevision.current = delCelular;
   const [estudio, setEstudio] = useState(false);
   /* El mapa de hilos por área. Se abre desde aquí porque es donde ya está el
    * arte del cliente: mandarla a otra pantalla a decir de qué color va el
@@ -1064,6 +1080,12 @@ export function Logo({
    * el paso se queda abierto. */
   const retener = () => onRetener(true);
   const soltar = () => onRetener(false);
+  /* Si el 4.1 abrió directo en el código vivo del pedido, la reja se cierra
+   * como cuando se toca «Con QR desde su celular». */
+  useEffect(() => {
+    if (qr) retener();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sólo al montar
+  }, []);
   const hayAlgoEncima =
     recepcion || seccionHilos || hilos || compilador || estudio || qr || !!delCelular;
   /* Y por si acaso: al desmontarse se suelta. Un cambio de talla o de posición
@@ -1564,73 +1586,94 @@ export function Logo({
       </div>
     );
 
-  if (qr) {
-    return (
+  /* EL QR SIGUE ESCUCHANDO MIENTRAS SE REVISA (Diego, 2026-10-26): el código
+   * se queda montado (oculto) detrás de «¿Así está bien?», así las demás
+   * imágenes que el cliente eligió siguen llegando a la cola del pedido. */
+  const escucha = qr ? (
+    <div hidden={delCelular !== null}>
       <LlegaDelCelular
         enLinea
         onCerrar={() => {
           setQr(false);
           soltar();
         }}
-        onRecibido={(dataUrl) => {
+        onRecibido={(dataUrl, nombre) => {
           /* La reja ya está cerrada desde que se abrió el código: lo que pasa
-           * aquí es el relevo, no la apertura. La foto del celular entra por
-           * el mismo camino automático que la de la tablet. */
-          setQr(false);
-          setDelCelular(dataUrl);
+           * aquí es el relevo, no la apertura. SUBIR NO ES ASIGNAR: la imagen
+           * sólo se enseña para revisarla; ninguna posición se toca aquí. */
+          if (enRevision.current === null) {
+            enRevision.current = dataUrl;
+            setDelCelular(dataUrl);
+          } else ponerEnLaCola({ dataUrl, nombre });
         }}
       />
-    );
-  }
+    </div>
+  ) : null;
+  if (qr && !delCelular) return escucha;
 
   /* 2026-10-23 · «¿Así está bien?» antes del estudio (Diego). «Subir otro»
    * vuelve al código sin tocar nada más del pedido. */
   if (delCelular) {
     return (
-      <section
-        className="mx-auto flex w-full max-w-xl flex-col items-center gap-4 rounded-2xl border border-border bg-card p-5 text-center"
-        data-testid="confirmar-logo-del-celular"
-        aria-labelledby="confirmar-logo-del-celular-titulo"
-      >
-        <p className="text-[13px] font-semibold text-success">Llegó tu logotipo del celular</p>
-        <h3
-          id="confirmar-logo-del-celular-titulo"
-          className="font-[family-name:var(--tela-letra-trabajo)] text-[1.375rem] leading-snug font-semibold text-foreground"
+      <>
+        {escucha}
+        <section
+          className="mx-auto flex w-full max-w-xl flex-col items-center gap-4 rounded-2xl border border-border bg-card p-5 text-center"
+          data-testid="confirmar-logo-del-celular"
+          aria-labelledby="confirmar-logo-del-celular-titulo"
         >
-          ¿Así está bien?
-        </h3>
-        <div className="grid w-full place-items-center rounded-xl border border-border bg-white p-4">
-          <img
-            src={delCelular}
-            alt="Logotipo recibido del celular"
-            className="max-h-[42vh] w-auto max-w-full object-contain"
-            data-testid="logo-del-celular"
-          />
-        </div>
-        <div className="grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
-          <button
-            type="button"
-            className="press min-h-12 rounded-xl border-2 border-border bg-card px-4 text-[15px] font-semibold text-foreground"
-            onClick={() => {
-              setDelCelular(null);
-              setQr(true);
-            }}
+          <p className="text-[13px] font-semibold text-success">Llegó tu logotipo del celular</p>
+          <h3
+            id="confirmar-logo-del-celular-titulo"
+            className="font-[family-name:var(--tela-letra-trabajo)] text-[1.375rem] leading-snug font-semibold text-foreground"
           >
-            Subir otro logotipo
-          </button>
-          <button
-            type="button"
-            className="press min-h-12 rounded-xl bg-primary px-4 text-[15px] font-semibold text-primary-foreground"
-            onClick={() => {
-              const foto = delCelular;
-              setDelCelular(null);
-              trabajarLaFoto(foto, "celular");
-            }}
-          >
-            Sí, continuar al estudio
-          </button>
-        </div>
-      </section>
+            ¿Así está bien?
+          </h3>
+          <div className="grid w-full place-items-center rounded-xl border border-border bg-white p-4">
+            <img
+              src={delCelular}
+              alt="Logotipo recibido del celular"
+              className="max-h-[42vh] w-auto max-w-full object-contain"
+              data-testid="logo-del-celular"
+            />
+          </div>
+          <div className="grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <button
+              type="button"
+              className="press min-h-12 rounded-xl border-2 border-border bg-card px-4 text-[15px] font-semibold text-foreground"
+              onClick={() => {
+                /* La siguiente que ya llegó, o el MISMO código escuchando. */
+                setDelCelular(tomarDeLaCola()?.dataUrl ?? null);
+                setQr(true);
+              }}
+            >
+              Subir otro logotipo
+            </button>
+            <button
+              type="button"
+              className="press min-h-12 rounded-xl bg-primary px-4 text-[15px] font-semibold text-primary-foreground"
+              onClick={() => {
+                const foto = delCelular;
+                setDelCelular(null);
+                setQr(false);
+                trabajarLaFoto(foto, "celular");
+              }}
+            >
+              Sí, continuar al estudio
+            </button>
+          </div>
+          {cuantasEnLaCola() > 0 && (
+            <p
+              className="text-[13px] font-semibold text-muted-foreground"
+              data-testid="cola-del-celular"
+            >
+              {cuantasEnLaCola() === 1
+                ? "Llegó 1 logotipo más del celular: lo verás con «Agrega otro logotipo»."
+                : `Llegaron ${cuantasEnLaCola()} logotipos más del celular: los verás con «Agrega otro logotipo».`}
+            </p>
+          )}
+        </section>
+      </>
     );
   }
 

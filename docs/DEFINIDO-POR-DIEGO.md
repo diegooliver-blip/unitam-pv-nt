@@ -1836,3 +1836,20 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   clic derecho sobre un BORDADO puesto sigue siendo el mini menú del 2026-10-20. Fuente:
   `UscImagenPrendaPosicion.cs:281-371`, `UscLogotipoEdit.cs:680-690`; cómo pinta el renglón el
   control `TileMenuItem` no está en el checkout (declarado en `src/lib/menu-del-punto.ts`).
+## 2026-10-26 · Subir no es asignar, y el QR sigue escuchando
+
+- **2026-10-26 · Subir NO es asignar.** «Cuando subo un nuevo logotipo, SOLO SE SUBE, no se le
+  asigna ninguna posición automática. Son dos procesos completamente diferentes: primero subo todos
+  los logotipos que quiera y luego los asigno a posiciones.» Todo logotipo nuevo (QR, archivo o
+  índice) entra a la bandeja «Sin posición»; sólo el arrastre o el toque a un punto lo asigna.
+  *(Sustituye, en lo que dice «ponerlo en la prenda», la entrada del 2026-10-21 «Subir nuevo
+  bordado».)* e2e `v70-qr-varios-sin-asignar`.
+- **2026-10-26 · El borde azul del QR va justo alrededor del código.** «El borde azul del código QR
+  se sale del margen, se extiende de más hacia abajo.» La costura vive en su propio marco
+  (`.lt-etiqueta-qr__marco`, `logotipo-tela.css`), sin bajar a la marca de la etiqueta.
+- **2026-10-26 · Varios logotipos por el mismo QR, y sigue escuchando.** «Si le pico "agregar otro
+  logotipo", NO me pida leer otra vez el código QR; que solo me indique que el código QR sigue
+  escuchando por si se suben más logotipos con ese mismo registro del QR.» El celular elige y sube
+  varias; la tablet las recibe todas por la misma sesión (`relevo-del-pedido.ts`), cada una con su
+  «¿Así está bien?», y «Agrega otro logotipo» abre la siguiente que ya llegó o el mismo código con
+  el aviso «El código QR sigue escuchando».
