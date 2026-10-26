@@ -685,6 +685,8 @@ export function Editor({
   };
   /** El logotipo tocado en 4.2 (su huella), para asignarlo a una posición. */
   const [logoSel, setLogoSel] = useState<string | null>(null);
+  /** El cajón que abrió «Agregar otro logotipo» y la posición de donde se vino. */
+  const antesDeOtro = useRef<{ clave: string; enfocada: string } | null>(null);
   /* Lo que se pinta en la prenda: sin el cajón provisional del 4.1 (ver
    * `clavesElegidas`). Un logotipo «sin posición» no está en ningún lugar. */
   const enLaPrenda = enEstaVista.filter((p) => !estacionadas.has(p.clave));
@@ -1736,10 +1738,26 @@ export function Editor({
       setMismoLogo(false);
       setAvisoMismoLogo(true);
     }
+    antesDeOtro.current = { clave: libre, enfocada };
     setEleccion(partida.id, renglon.sku, libre, { ...ELECCION_INICIAL, sinPosicion: true });
     setVistaAMano(null);
     setLogoSel(null);
     abrirLogotipoEn(libre);
+  };
+  /* CERRAR EL QR SIN MANDAR NADA NO DEJA UN CAJÓN VACÍO (Diego, 2026-10-26).
+   * «Agregar otro» crea un cajón «sin posición»; si el código se cierra sin
+   * que llegue nada, ese cajón vacío bloqueaba «Siguiente: dónde va» («Elige
+   * al menos un logotipo…»). Se quita y se regresa a donde se estaba. Dentro
+   * de la ventana de «Subir nuevo bordado» lo hace `cerrarVentanaLogo`. */
+  const cancelarOtroLogotipo = () => {
+    if (ventanaLogo) return cerrarVentanaLogo();
+    const antes = antesDeOtro.current;
+    antesDeOtro.current = null;
+    if (!antes || antes.clave !== enfocada) return;
+    const e = renglon.elecciones[antes.clave];
+    if (e && conContenido(e)) return;
+    if (e) quitarPosicion(partida.id, renglon.sku, antes.clave);
+    abrirLogotipoEn(antes.enfocada);
   };
   /** Coloca SOLO cada logotipo que sigue «sin posición» en la primera parte
    *  libre que se puede pedir (orden de importancia de las filas). Lo usan la
@@ -2862,6 +2880,7 @@ export function Editor({
                          * propio bordado no se pisa: se queda donde está. */
                         fotoDeLaPrenda={foto ?? null}
                         lugarElegido={pos.nombre}
+                        onSinLogotipo={cancelarOtroLogotipo}
                         onMoverLugar={(hacia, parche) => {
                           if (hacia === enfocada || renglon.elecciones[hacia]) return false;
                           setEleccion(partida.id, renglon.sku, hacia, {

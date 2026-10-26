@@ -96,7 +96,14 @@ test("tres logotipos por un QR llegan a la bandeja sin posición; «agregar otro
   await page.getByTestId("otro-logotipo").getByTestId("agregar-otro-logotipo").click();
   await expect(page.getByTestId("qr-sigue-escuchando")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId("de-donde-sale")).toHaveCount(0);
-  await page.getByTestId("llega-del-celular").getByRole("button").first().click();
+  /* Cerrar sin mandar nada: el cajón vacío de «agregar otro» se quita y se
+   * regresa al resultado del 3.º, sin una 4.ª pestaña que bloquee. */
+  await page
+    .getByRole("button", { name: "Volver a las otras maneras de traer el logotipo" })
+    .click();
+  await expect(page.getByTestId("llega-del-celular")).toHaveCount(0);
+  await expect(page.getByTestId("de-donde-sale")).toHaveCount(0);
+  await expect(page.getByText("Todavía sin logotipo")).toHaveCount(0);
 
   /* A la bandeja: las tres, y NINGUNA con posición. */
   const seguir = page.getByTestId("resultado-seguir");

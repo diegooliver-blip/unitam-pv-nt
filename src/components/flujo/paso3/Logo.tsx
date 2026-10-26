@@ -111,6 +111,7 @@ export function Logo({
   setEleccionDelArte,
   onAjusteDelBordado,
   onMoverLugar,
+  onSinLogotipo,
   fotoDeLaPrenda,
   lugarElegido,
   pedirReemplazo = 0,
@@ -129,6 +130,9 @@ export function Logo({
   /** El ajuste eligió otro lugar de la prenda: el bordado se muda a él.
    *  Devuelve `false` si no se pudo (ese lugar ya tiene su bordado). */
   onMoverLugar: (clavePrevia: string, parche: Partial<Eleccion>) => boolean;
+  /** Se cerró el código sin que llegara nada (Diego, 2026-10-26): quien abrió
+   *  este 4.1 con «Agregar otro logotipo» quita su cajón vacío y regresa. */
+  onSinLogotipo?: () => void;
   /** Lo que el portal ya entregó para este bordado, y cómo anotarlo. Vive
    *  fuera de `Logo` porque `Logo` se desmonta con la pregunta 3. */
   salidaDelPortal: SalidaDelPortal | null;
@@ -1598,6 +1602,7 @@ export function Logo({
         onCerrar={() => {
           setQr(false);
           soltar();
+          if (enRevision.current === null) onSinLogotipo?.();
         }}
         onRecibido={(dataUrl, nombre) => {
           /* La reja ya está cerrada desde que se abrió el código: lo que pasa
