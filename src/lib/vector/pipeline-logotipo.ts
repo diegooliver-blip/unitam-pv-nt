@@ -22,7 +22,7 @@
  * el motivo y el PNG recortado, marcado: el vector no se finge. */
 
 import { separarDelFondoRobusto, sinEmpaqueEnElMarco } from "@/lib/vector/contraformas";
-import { sinRayaDeLaOrilla, sinReflejo } from "@/lib/vector/sin-reflejo";
+import { sinRayaDeLaOrilla } from "@/lib/vector/sin-reflejo";
 import { conInteriorLleno } from "@/lib/vector/interior-lleno";
 import { compilarVector, sinHalo, type Compilado } from "@/lib/vector/compilar";
 import { colorDelFondoQuitado } from "@/lib/vector/trazar";
@@ -389,9 +389,12 @@ export function* etapasDelPipeline(
   /* v17: el empaque pegado al marco (brillos largos, empaque encerrado,
    * etiqueta) sale; ver `sinEmpaqueEnElMarco` en contraformas.ts. */
   const mascaraDelBorde = limpiar ? sinEmpaqueEnElMarco(recorteOriginal, sinRaya) : sinRaya;
-  const recorteDelBorde = limpiar
-    ? sinReflejo(recorteOriginal, mascaraDelBorde).imagen
-    : recorteOriginal;
+  /* Diego, 2026-10-26: dentro del logotipo no se toca nada. El repintado de
+   * reflejo (`sinReflejo`) tomaba por brillo todo blanco emparedado entre
+   * tinta oscura o saturada —las letras de Supreme, la cara de KFC, «ELEVEN»,
+   * la «S» de Starbucks— y lo borraba con el color de sus flancos. Ya no se
+   * llama: el recorte conserva los píxeles tal como llegaron. */
+  const recorteDelBorde = recorteOriginal;
   /* Diego, 2026-10-26: dentro del logotipo no se recorta nada. Fondo es sólo
    * lo que se conecta con la orilla; lo encerrado vuelve a tinta con sus
    * píxeles ORIGINALES (no los del repintado de reflejo). Ver interior-lleno.ts. */

@@ -29,51 +29,185 @@ export type InteriorLleno = {
   indices: Int32Array;
 };
 
-/** Llena todo lo transparente que no toca la orilla del lienzo. Una máscara
- *  sin tinta se devuelve igual (no hay logotipo que encierre nada). */
+/** Puerta máxima que se considera cerrada, en fracción del lado mayor: un
+ *  pasillo de fondo más angosto que 2 × esto (la raya blanca que une las X de
+ *  OXXO con la orilla, la rendija entre el oso de Bimbo y su contorno) no
+ *  conecta el interior con el fondo de afuera. Lo abierto de verdad (el óvalo
+ *  de Chili's, el espacio entre palabras) sigue siendo fondo. Diego, 2026-10-26. */
+export const PUERTA_CERRADA = 0.01;
+
+/** Llena todo lo transparente que no se alcanza desde la orilla del lienzo
+ *  por un paso más ancho que la puerta (`PUERTA_CERRADA`). Una máscara sin
+ *  tinta se devuelve igual (no hay logotipo que encierre nada). */
 export function conInteriorLleno(
   mascara: Mascara,
   ancho: number,
   alto: number,
   /** Si se da, sólo se llena el píxel encerrado que pase (p. ej. opaco en el archivo). */
   sePuedeLlenar?: (i: number) => boolean,
+  puerta: number = PUERTA_CERRADA,
 ): InteriorLleno {
   const n = ancho * alto;
-  const afuera = new Uint8Array(n);
+  const r = Math.max(2, Math.round(puerta * Math.max(ancho, alto)));
   const cola = new Int32Array(n);
   let cab = 0;
   let fin = 0;
-  const sembrar = (i: number) => {
-    if (!mascara[i] && !afuera[i]) {
+
+  /* 1 · Distancia (tablero, 8 vecinos) de cada píxel a la tinta, topada en r+1. */
+  const tope = r + 1;
+  const dist = new Uint16Array(n).fill(tope);
+  let hayTinta = false;
+  for (let i = 0; i < n; i++)
+    if (mascara[i]) {
+      hayTinta = true;
+      dist[i] = 0;
+      cola[fin++] = i;
+    }
+  if (!hayTinta) return { mascara: mascara.slice(), llenados: 0, indices: new Int32Array(0) };
+  while (cab < fin) {
+    const i = cola[cab++]!;
+    const d = dist[i]! + 1;
+    if (d >= tope) continue;
+    const x = i % ancho;
+    const y = (i - x) / ancho;
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) {
+        const X = x + dx;
+        const Y = y + dy;
+        if (X < 0 || Y < 0 || X >= ancho || Y >= alto) continue;
+        const j = Y * ancho + X;
+        if (dist[j]! > d) {
+          dist[j] = d;
+          cola[fin++] = j;
+        }
+      }
+  }
+
+  /* 2 · El fondo «ancho»: transparente a más de r de la tinta, conectado con la
+   *     orilla del lienzo por píxeles igual de lejos (vecindad 4). */
+  const afuera = new Uint8Array(n);
+  cab = 0;
+  fin = 0;
+  const sembrarAncho = (i: number) => {
+    if (!mascara[i] && !afuera[i] && dist[i]! > r) {
       afuera[i] = 1;
       cola[fin++] = i;
     }
   };
   for (let x = 0; x < ancho; x++) {
-    sembrar(x);
-    sembrar((alto - 1) * ancho + x);
+    sembrarAncho(x);
+    sembrarAncho((alto - 1) * ancho + x);
   }
   for (let y = 0; y < alto; y++) {
-    sembrar(y * ancho);
-    sembrar(y * ancho + ancho - 1);
+    sembrarAncho(y * ancho);
+    sembrarAncho(y * ancho + ancho - 1);
   }
   while (cab < fin) {
     const i = cola[cab++]!;
     const x = i % ancho;
-    if (x > 0) sembrar(i - 1);
-    if (x < ancho - 1) sembrar(i + 1);
-    if (i >= ancho) sembrar(i - ancho);
-    if (i < n - ancho) sembrar(i + ancho);
+    if (x > 0) sembrarAncho(i - 1);
+    if (x < ancho - 1) sembrarAncho(i + 1);
+    if (i >= ancho) sembrarAncho(i - ancho);
+    if (i < n - ancho) sembrarAncho(i + ancho);
   }
+
+  /* 3 · Desde ese fondo (y desde la orilla, por si el margen es menor que r) se
+   *     avanza r pasos por transparente: alcanza la orilla de la tinta, pero no
+   *     cruza un pasillo más largo que la puerta. */
+  const paso = new Uint16Array(n);
+  cab = 0;
+  fin = 0;
+  for (let i = 0; i < n; i++) if (afuera[i]) cola[fin++] = i;
+  const sembrarOrilla = (i: number) => {
+    if (!mascara[i] && !afuera[i]) {
+      afuera[i] = 1;
+      paso[i] = 1;
+      cola[fin++] = i;
+    }
+  };
+  for (let x = 0; x < ancho; x++) {
+    sembrarOrilla(x);
+    sembrarOrilla((alto - 1) * ancho + x);
+  }
+  for (let y = 0; y < alto; y++) {
+    sembrarOrilla(y * ancho);
+    sembrarOrilla(y * ancho + ancho - 1);
+  }
+  while (cab < fin) {
+    const i = cola[cab++]!;
+    const p = paso[i]! + 1;
+    if (p > r) continue;
+    const x = i % ancho;
+    const vecinos = [x > 0 ? i - 1 : -1, x < ancho - 1 ? i + 1 : -1, i >= ancho ? i - ancho : -1, i < n - ancho ? i + ancho : -1];
+    for (const j of vecinos)
+      if (j >= 0 && !mascara[j] && !afuera[j]) {
+        afuera[j] = 1;
+        paso[j] = p;
+        cola[fin++] = j;
+      }
+  }
+
+  /* 4 · Lo encerrado del todo (sin tocar el fondo ni por una rendija) se llena
+   *     siempre. Lo que sólo cierra una puerta se llena si es un CUARTO: si tiene
+   *     algún píxel a más de r de la tinta. La rendija entre dos letras (todo
+   *     a menos de r de la tinta) sigue siendo fondo. */
+  const abierto = new Uint8Array(n);
+  cab = 0;
+  fin = 0;
+  const sembrarAbierto = (i: number) => {
+    if (!mascara[i] && !abierto[i]) {
+      abierto[i] = 1;
+      cola[fin++] = i;
+    }
+  };
+  for (let x = 0; x < ancho; x++) {
+    sembrarAbierto(x);
+    sembrarAbierto((alto - 1) * ancho + x);
+  }
+  for (let y = 0; y < alto; y++) {
+    sembrarAbierto(y * ancho);
+    sembrarAbierto(y * ancho + ancho - 1);
+  }
+  while (cab < fin) {
+    const i = cola[cab++]!;
+    const x = i % ancho;
+    if (x > 0) sembrarAbierto(i - 1);
+    if (x < ancho - 1) sembrarAbierto(i + 1);
+    if (i >= ancho) sembrarAbierto(i - ancho);
+    if (i < n - ancho) sembrarAbierto(i + ancho);
+  }
+  const visto = new Uint8Array(n);
   const salida: Mascara = mascara.slice();
   const llenos: number[] = [];
-  let hayTinta = false;
-  for (let i = 0; i < n; i++) if (mascara[i]) hayTinta = true;
-  if (hayTinta)
-    for (let i = 0; i < n; i++)
-      if (!mascara[i] && !afuera[i] && (!sePuedeLlenar || sePuedeLlenar(i))) {
+  for (let s0 = 0; s0 < n; s0++) {
+    if (mascara[s0] || afuera[s0] || visto[s0]) continue;
+    /* Una pieza de lo no alcanzado (vecindad 4). */
+    const pieza: number[] = [];
+    let esCuarto = false;
+    let encerrada = true;
+    visto[s0] = 1;
+    cab = 0;
+    fin = 0;
+    cola[fin++] = s0;
+    while (cab < fin) {
+      const i = cola[cab++]!;
+      pieza.push(i);
+      if (dist[i]! > r) esCuarto = true;
+      if (abierto[i]) encerrada = false;
+      const x = i % ancho;
+      const vecinos = [x > 0 ? i - 1 : -1, x < ancho - 1 ? i + 1 : -1, i >= ancho ? i - ancho : -1, i < n - ancho ? i + ancho : -1];
+      for (const j of vecinos)
+        if (j >= 0 && !mascara[j] && !afuera[j] && !visto[j]) {
+          visto[j] = 1;
+          cola[fin++] = j;
+        }
+    }
+    if (!encerrada && !esCuarto) continue;
+    for (const i of pieza)
+      if (!sePuedeLlenar || sePuedeLlenar(i)) {
         salida[i] = true;
         llenos.push(i);
       }
+  }
   return { mascara: salida, llenados: llenos.length, indices: Int32Array.from(llenos) };
 }
