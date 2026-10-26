@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { FUENTES_TEXTO } from "@/lib/bordado";
 import { SUCURSALES } from "@/lib/datos-reales";
+import { ContornoZ } from "@/lib/erp/pedido-pv/tipos";
 import { LARGO_FOLIO } from "@/lib/folio";
 import { LISTAS } from "@/lib/precios";
 
@@ -94,6 +95,8 @@ export const EsquemaBordado = z.strictObject({
       claveExistente: texto(15).nullable().optional(),
       observacion: texto(500).optional(),
       porCambio: z.strictObject({ escala: z.boolean(), hilos: z.boolean() }).optional(),
+      /** Opción B (2026-10-23): contorno re-recortado del original (`Recodificar.contorno`). */
+      contorno: ContornoZ.optional(),
     })
     .nullable()
     .optional(),
