@@ -174,6 +174,52 @@ export const SIGMA_DE_ARCHIVO_DIGITAL = 1.2;
 /** Qué parte de los píxeles cubren los `cuantos` colores exactos más
  *  frecuentes. Pasando de 65 536 colores deja de contar y devuelve 0: eso ya
  *  es una foto. */
+/** EL ARTE DIGITAL QUE PASÓ POR JPEG. Un logotipo bajado de internet o
+ *  mandado por WhatsApp ya no junta sus píxeles en pocos colores exactos (el
+ *  JPEG los reparte), pero su MARCO sigue siendo un solo color liso: el lienzo
+ *  blanco, negro o gris donde se dibujó. Una foto nunca: la escena, la tela o
+ *  el grano del sensor no dejan el perímetro entero de un color. Devuelve qué
+ *  fracción del perímetro (2 px de ancho) cae a menos de `DISTANCIA_DEL_MARCO`
+ *  de su mediana, y su dispersión media. */
+export const DISTANCIA_DEL_MARCO = 18;
+export const MARCO_LISO = 0.88;
+/** El borde de un arte digital tras el JPEG: más suave que el archivo limpio, más
+ *  duro que una foto borrosa. */
+export const SIGMA_DE_JPEG_DIGITAL = 2;
+export const RUIDO_MAXIMO_DEL_MARCO = 2.5;
+export function marcoLiso(foto: ImagenRgba): { parte: number; ruido: number } {
+  const { width: W, height: H, data } = foto;
+  const px: number[][] = [];
+  const toma = (x: number, y: number) => {
+    const o = (y * W + x) * 4;
+    px.push([data[o]!, data[o + 1]!, data[o + 2]!]);
+  };
+  for (let b = 0; b < 2; b += 1) {
+    for (let x = 0; x < W; x += 1) {
+      toma(x, b);
+      toma(x, H - 1 - b);
+    }
+    for (let y = 2; y < H - 2; y += 1) {
+      toma(b, y);
+      toma(W - 1 - b, y);
+    }
+  }
+  const med = [0, 1, 2].map((k) => {
+    const v = px.map((p) => p[k]!).sort((a, b) => a - b);
+    return v[v.length >> 1]!;
+  });
+  let cerca = 0;
+  let suma = 0;
+  for (const p of px) {
+    const d = Math.hypot(p[0]! - med[0]!, p[1]! - med[1]!, p[2]! - med[2]!);
+    if (d < DISTANCIA_DEL_MARCO) {
+      cerca += 1;
+      suma += d;
+    }
+  }
+  return { parte: cerca / Math.max(1, px.length), ruido: suma / Math.max(1, cerca) };
+}
+
 function coberturaDeColoresPrincipales(foto: ImagenRgba, cuantos: number): number {
   const cuenta = new Map<number, number>();
   const d = foto.data;
@@ -350,6 +396,51 @@ function luminancia(p: Plano): Float32Array {
   const L = new Float32Array(p.r.length);
   for (let i = 0; i < L.length; i += 1) L[i] = luz(p.r[i]!, p.g[i]!, p.b[i]!);
   return L;
+}
+
+/** ¿EL BLANCO ES TINTA O ES LUZ? Un reflejo o una zona quemada es luz: su
+ *  orilla se desvanece de a poco (la lámpara no tiene contorno). Un blanco del
+ *  logotipo —letras blancas sobre caja roja, el borde de un sticker, la tinta
+ *  clara sobre fondo negro— termina en una orilla dura contra la tinta vecina.
+ *  Devuelve qué fracción de la orilla del brillo (píxeles ≥ `umbral` con un
+ *  vecino por debajo) cae más de `CAIDA_DE_ORILLA_DURA` en ≤ 2 px. */
+export const CAIDA_DE_ORILLA_DURA = 60;
+export const ORILLA_DURA_ES_TINTA = 0.6;
+function orillaDuraDelBrillo(
+  L: Float32Array,
+  aw: number,
+  ah: number,
+  caja: { x0: number; y0: number; x1: number; y1: number },
+  umbral: number,
+): number {
+  let orilla = 0;
+  let dura = 0;
+  const x0 = Math.max(0, caja.x0);
+  const y0 = Math.max(0, caja.y0);
+  const x1 = Math.min(aw - 1, caja.x1);
+  const y1 = Math.min(ah - 1, caja.y1);
+  for (let y = y0; y <= y1; y += 1)
+    for (let x = x0; x <= x1; x += 1) {
+      const v = L[y * aw + x]!;
+      if (v < umbral) continue;
+      const borde =
+        (x > 0 && L[y * aw + x - 1]! < umbral) ||
+        (x < aw - 1 && L[y * aw + x + 1]! < umbral) ||
+        (y > 0 && L[(y - 1) * aw + x]! < umbral) ||
+        (y < ah - 1 && L[(y + 1) * aw + x]! < umbral);
+      if (!borde) continue;
+      orilla += 1;
+      let min = v;
+      for (let dy = -2; dy <= 2; dy += 1)
+        for (let dx = -2; dx <= 2; dx += 1) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= aw || yy >= ah) continue;
+          min = Math.min(min, L[yy * aw + xx]!);
+        }
+      if (v - min > CAIDA_DE_ORILLA_DURA) dura += 1;
+    }
+  return orilla ? dura / orilla : 0;
 }
 
 function percentil(valores: Float32Array | number[], q: number): number {
@@ -1440,7 +1531,20 @@ export function preAnalizar(foto: ImagenRgba, opciones: OpcionesDePreAnalisis = 
     foto.height >= 32 &&
     coberturaDeColoresPrincipales(foto, COLORES_DE_ARTE_PLANO) >= COBERTURA_DE_ARTE_PLANO &&
     (d.sigmaDelBorde === null || d.sigmaDelBorde < SIGMA_DE_ARCHIVO_DIGITAL);
-  if (!digital) return r;
+  /* …o el mismo arte después de un JPEG: marco liso de un solo color. Ahí el
+   * logotipo es TODO lo que no es el lienzo, por su orilla exterior (la caja
+   * roja de Supreme, el contorno rojo de Snickers): recortarlo a la caja de la
+   * red dejaba fuera su borde. Borroso sigue sin pasar. */
+  const marco = marcoLiso(foto);
+  const digitalConJpeg =
+    !digital &&
+    foto.width >= 32 &&
+    foto.height >= 32 &&
+    marco.parte >= MARCO_LISO &&
+    marco.ruido < RUIDO_MAXIMO_DEL_MARCO &&
+    (d.sigmaDelBorde === null || d.sigmaDelBorde < SIGMA_DE_JPEG_DIGITAL);
+  opciones.depurar?.(`marco ${marco.parte.toFixed(3)} ruido ${marco.ruido.toFixed(2)} sigma ${d.sigmaDelBorde}`);
+  if (!digital && !digitalConJpeg) return r;
   return sinTocar(foto, d, {
     intacto: "digital",
     confianza: 1,
@@ -2821,6 +2925,12 @@ function analizar(
     for (const v of lumsCaja) if (v >= Math.max(245, Ls + 22)) brillo += 1;
     diag.reflejo = lumsCaja.length ? brillo / lumsCaja.length : 0;
   }
+  /* El brillo de orilla dura es tinta blanca del logotipo, no luz: no cuenta
+   * como reflejo ni como quemada (ver `orillaDuraDelBrillo`). */
+  const brilloEsTinta =
+    orillaDuraDelBrillo(L, aw, ah, cajaA, Math.max(245, Ls + 22)) >= ORILLA_DURA_ES_TINTA;
+  const quemadoEsTinta = orillaDuraDelBrillo(L, aw, ah, cajaA, 252) >= ORILLA_DURA_ES_TINTA;
+  depurar(`brillo: reflejo ${diag.reflejo.toFixed(3)} tinta ${brilloEsTinta} quemado-tinta ${quemadoEsTinta}`);
 
   const cajaEnSalida: Caja = {
     x: (cajaMarco.x0 - cajaSalida.x0) * k,
@@ -2863,7 +2973,9 @@ function analizar(
     problemas.push(problema("oscura"));
     confianza *= 0.9;
   }
-  if (diag.reflejo > 0.12) {
+  if (brilloEsTinta) {
+    /* nada: es diseño */
+  } else if (diag.reflejo > 0.12) {
     problemas.push(problema("reflejo"));
     confianza *= 0.3;
   } else if (diag.reflejo > 0.02) {
@@ -2873,7 +2985,7 @@ function analizar(
   {
     let quemados = 0;
     for (const v of lumsCaja) if (v >= 252) quemados += 1;
-    if (lumsCaja.length && quemados / lumsCaja.length > 0.3 && Ls < 240) {
+    if (!quemadoEsTinta && lumsCaja.length && quemados / lumsCaja.length > 0.3 && Ls < 240) {
       problemas.push(problema("quemada"));
       confianza *= 0.4;
     }
