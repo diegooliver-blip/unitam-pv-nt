@@ -4,6 +4,7 @@ import { desplazamientoDeLaPosicion, PCT_POR_CM_FRENTE } from "@/lib/mapa-de-pos
 import type { VistaDeLaPrenda } from "@/lib/mapa-de-posiciones";
 import type { PosicionPrevia } from "@/lib/bordado";
 import { MEDIDAS_POR_FOTO } from "./calibracion-por-modelo.generado";
+import { claveDeZona, type Obstaculo } from "./obstaculos-de-la-prenda";
 
 /* CALIBRACIÓN POR MODELO · cuello, manga y puño sobre la foto de ESA prenda
  * (Diego, 2026-10-21: «que cada logotipo se ajuste o calibre correctamente a la
@@ -54,7 +55,17 @@ export type MedidasDeLaFoto = {
   cuelloAtras?: PuntoMedido | null;
   manga_pt?: PuntoMedido | null;
   puno?: PuntoMedido | null;
+  /** REGIONES COMPLETAS (2026-10-26): cada zona de la familia que se ve en esta
+   *  vista (pecho, bolsa, espalda, pierna, frente de gorra…), por su clave
+   *  `claveDeZona(zona)` («Pecho izquierdo» → `pecho-izquierdo`). `null` = la
+   *  zona no existe en este modelo (la caída a la familia no aplica). */
+  zonas?: Readonly<Record<string, PuntoMedido | null>>;
+  /** Lo que el logotipo NO puede tapar en esta foto (cajas en % de la caja 3:4). */
+  obstaculos?: readonly Obstaculo[];
 };
+
+export { cajaDelLogotipo, claveDeZona, obstaculosTapados } from "./obstaculos-de-la-prenda";
+export type { Obstaculo, TipoDeObstaculo } from "./obstaculos-de-la-prenda";
 
 export type ZonaDelModelo =
   | "mangaDer"
@@ -197,7 +208,7 @@ export type AlineadaAlModelo = {
  *    en manga y puño, nunca más ancho que la manga medida en ese punto. */
 export function alinearAlModelo<P extends PosicionPrevia>(pos: P, sku: string | undefined): P & AlineadaAlModelo {
   const zona = zonaDeLaPosicion(pos as P & { vista?: string; calibradaPara?: string });
-  if (!zona) return pos;
+  if (!zona) return alinearZonaDeFamilia(pos, sku);
   const lugar = lugarEnElModelo(sku, zona);
   if (!lugar) return pos;
   if (!lugar.hay) return { ...pos, sinLugarEnElModelo: lugar.motivo };
@@ -231,6 +242,63 @@ export function alinearAlModelo<P extends PosicionPrevia>(pos: P, sku: string | 
     anchoMaxPct: r1(Math.min(real, tela)),
     giroGrados: punto.giro ?? 0,
     calibradaPara: NOMBRE_DE_ZONA[zona],
+    medidaEnLaFoto: lugar.foto,
+  };
+}
+
+const VISTA_DE_ARCHIVO: Record<string, VistaDeLaPrenda> = {
+  frente: "Frente",
+  espalda: "Espalda",
+  "lado-der": "Lateral derecho",
+  "lado-izq": "Lateral izquierdo",
+};
+
+/** REGIONES COMPLETAS (2026-10-26): dónde va una zona de la FAMILIA (pecho,
+ *  bolsa, espalda, pierna, gorra…) en la foto de ESTE modelo. Busca primero en
+ *  la vista donde la familia la dibuja y después en las demás vistas del
+ *  modelo. `null` = el modelo no la midió: se queda el punto de la familia. */
+export function zonaEnElModelo(
+  sku: string | undefined,
+  zona: string,
+  vistaDeLaFamilia?: VistaDeLaPrenda,
+): LugarEnElModelo | null {
+  const clave = claveDeZona(zona);
+  const orden = [
+    ...(vistaDeLaFamilia ? [vistaDeLaFamilia] : []),
+    ...Object.values(VISTA_DE_ARCHIVO).filter((v) => v !== vistaDeLaFamilia),
+  ];
+  for (const vista of orden) {
+    const z = medidasDeLaVista(sku, vista)?.zonas;
+    if (!z || !(clave in z)) continue;
+    const p = z[clave];
+    if (p === null) return { hay: false, motivo: `Este modelo no tiene ${zona.toLowerCase()}.` };
+    if (p) return { hay: true, vista, punto: p, foto: foto(sku, vista) };
+  }
+  return null;
+}
+
+/** La posición que su familia ya ubicó (`calibradaPara` = su zona) puesta en
+ *  el punto medido de ESTE modelo. El tamaño no cambia de regla (el de la
+ *  familia y la talla), sólo se topa al ancho útil medido en la foto. Sin
+ *  desplazamiento por «ARRIBA/INFERIOR»: igual que en la familia, todas las
+ *  regiones de una zona van en el punto medido. */
+function alinearZonaDeFamilia<P extends PosicionPrevia>(pos: P, sku: string | undefined): P & AlineadaAlModelo {
+  const q = pos as P & { vista?: VistaDeLaPrenda; calibradaPara?: string };
+  const zona = q.calibradaPara ?? q.nombre;
+  if (!zona) return pos;
+  const lugar = zonaEnElModelo(sku, zona, q.vista);
+  if (!lugar) return pos;
+  if (!lugar.hay) return { ...pos, sinLugarEnElModelo: lugar.motivo };
+  const { punto, vista } = lugar;
+  const tela = punto.ancho != null ? punto.ancho * 0.9 : Infinity;
+  const { enLateral: _fuera, ...resto } = pos as P & { enLateral?: unknown };
+  return {
+    ...(resto as P),
+    vista,
+    xPct: r1(punto.x),
+    yPct: r1(Math.min(97, Math.max(3, punto.y))),
+    anchoMaxPct: r1(Math.min(pos.anchoMaxPct, tela)),
+    giroGrados: punto.giro ?? 0,
     medidaEnLaFoto: lugar.foto,
   };
 }
