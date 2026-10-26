@@ -17,6 +17,7 @@
  */
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { puntosFuera, telaDe, type Tela } from "./tela";
+import { obstaculosTapados, type Obstaculo } from "../../src/lib/obstaculos-de-la-prenda";
 
 type Pt = { x: number; y: number; ancho?: number; giro?: number };
 type Medida = Record<string, unknown>;
@@ -62,8 +63,17 @@ async function main() {
     Object.assign(medidas, JSON.parse(readFileSync(`${DIR}/medidas/${f}`, "utf8")));
   const grupos = JSON.parse(readFileSync(`${DIR}/grupos.json`, "utf8")) as Record<string, string[][]>;
 
-  const salida: Record<string, Record<string, unknown>> = {};
-  const informe = { trasladadas: 0, acercadas: 0, descartadas: [] as string[], sinMedida: [] as string[] };
+  /* Lo ya generado se conserva (hay medidas de lotes que no viven en medidas/, p. ej.
+   * lado-extra): cada foto medida hoy se ENCIMA sobre su fila anterior. */
+  const previo = (await import("../../src/lib/calibracion-por-modelo.generado")).MEDIDAS_POR_FOTO;
+  const salida: Record<string, Record<string, unknown>> = JSON.parse(JSON.stringify(previo));
+  const informe = {
+    trasladadas: 0,
+    acercadas: 0,
+    descartadas: [] as string[],
+    sinMedida: [] as string[],
+    tapados: [] as string[],
+  };
   for (const vista of VISTAS) {
     for (const grupo of grupos[vista] ?? []) {
       const rep = `${grupo[0]}-${vista}`;
@@ -82,34 +92,55 @@ async function main() {
         const sy = (by1 - by0) / Math.max(1, ay1 - ay0);
         const fila: Record<string, unknown> = {};
         if (typeof med.manga === "string") fila.manga = med.manga;
-        for (const k of PUNTOS) {
-          const p = med[k] as Pt | null | undefined;
-          if (p === undefined) continue;
-          if (p === null) {
-            fila[k] = null;
-            continue;
-          }
+        const tx = (x: number) => r1(bx0 + (x - ax0) * sx);
+        const ty = (y: number) => r1(by0 + (y - ay0) * sy);
+        /* Traslada un punto a la silueta de esta foto y lo acerca a la tela.
+         * Las zonas de la familia (pecho, bolsa, espalda…) no se mueven más de
+         * 2 %: más lejos ya cae en otra parte de la prenda (la bolsa, la tapeta). */
+        const trasladar = (k: string, p: Pt | null | undefined, radio: number): Pt | null | undefined => {
+          if (p === undefined || p === null) return p;
           const t: Pt = {
-            x: r1(bx0 + (p.x - ax0) * sx),
-            y: r1(by0 + (p.y - ay0) * sy),
+            x: tx(p.x),
+            y: ty(p.y),
             ...(p.ancho != null ? { ancho: r1(p.ancho * sx) } : {}),
             ...(p.giro ? { giro: p.giro } : {}),
           };
-          const q = acercar(m, t, /^cuello/.test(k) ? 3 : 6);
+          const q = acercar(m, t, radio);
           if (!q) {
             informe.descartadas.push(`${foto}.${k}`);
-            continue;
+            return undefined;
           }
           if (q !== t) informe.acercadas++;
           informe.trasladadas++;
-          fila[k] = {
+          return {
             x: r1(q.x),
             y: r1(q.y),
             ...(q.ancho != null ? { ancho: r1(q.ancho) } : {}),
             ...(q.giro ? { giro: q.giro } : {}),
           };
+        };
+        for (const k of PUNTOS) {
+          const q = trasladar(k, med[k] as Pt | null | undefined, /^cuello/.test(k) ? 3 : 6);
+          if (q !== undefined) fila[k] = q;
         }
-        salida[foto] = fila;
+        /* REGIONES COMPLETAS (2026-10-26): zonas de la familia y obstáculos. */
+        const zonas = med.zonas as Record<string, Pt | null> | undefined;
+        if (zonas) {
+          const z: Record<string, Pt | null> = {};
+          for (const [k, p] of Object.entries(zonas)) {
+            const q = trasladar(`zonas.${k}`, p, 2);
+            if (q !== undefined) z[k] = q;
+          }
+          fila.zonas = z;
+        }
+        const obst = med.obstaculos as Obstaculo[] | undefined;
+        if (obst?.length) {
+          fila.obstaculos = obst.map((o) => ({ tipo: o.tipo, x0: tx(o.x0), y0: ty(o.y0), x1: tx(o.x1), y1: ty(o.y1) }));
+          for (const [k, p] of Object.entries((fila.zonas ?? {}) as Record<string, Pt | null>))
+            for (const o of p ? obstaculosTapados(k, p, fila.obstaculos as Obstaculo[]) : [])
+              informe.tapados.push(`${foto}.zonas.${k} sobre ${o.tipo}`);
+        }
+        salida[foto] = { ...salida[foto], ...fila };
       }
     }
   }
@@ -136,5 +167,9 @@ ${cuerpo}
   );
   if (informe.descartadas.length) console.log("descartados:", informe.descartadas.join(", "));
   if (informe.sinMedida.length) console.log("sin medida:", informe.sinMedida.join(", "));
+  if (informe.tapados.length) {
+    console.log("LOGOTIPO SOBRE UN OBSTÁCULO:", informe.tapados.join(", "));
+    process.exitCode = 1;
+  }
 }
 void main();

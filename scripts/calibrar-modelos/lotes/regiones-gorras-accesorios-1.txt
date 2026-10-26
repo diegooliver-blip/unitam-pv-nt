@@ -1,0 +1,4 @@
+GOCSSR0A2845U-frente	PT_GORRA	frente-lado-derecho, frente-lado-izquierdo, frente-centrado, lado-derecho	(1 foto)
+GOCSSR0A2850U-frente	PT_GORRA	frente-lado-derecho, frente-lado-izquierdo, frente-centrado, lado-derecho	(3 fotos)
+GOCSTP0A2801U-espalda	PT_GORRA	lado-izquierdo, parte-de-atras	(1 foto)
+GOCSTPSA2808U-espalda	PT_GORRA	lado-izquierdo, parte-de-atras	(1 foto)

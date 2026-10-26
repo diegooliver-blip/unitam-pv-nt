@@ -96,3 +96,71 @@ parte de la prenda, en % del ancho de la caja). `giro` = grados de rotación CSS
 4. No edites ningún otro archivo del repo. No corras la regresión.
 5. Al terminar, reporta: cuántas fotos mediste, cuáles quedaron en `null` y por
    qué, y cualquier foto rara (prenda cortada, vista equivocada, foto vacía).
+
+## Regiones completas, 2026-10-26
+
+Diego: «que TODOS los bordados se calibren y que NO queden sobre las bolsas ni
+sobre botones ni desalineados respecto a su familia». Cuello, manga y puño ya
+están medidos (arriba). Ahora se miden **las demás zonas** de cada familia
+(pecho, bolsas, espalda, pierna, gorra…) y **los obstáculos** de cada foto.
+
+**Tu lote** es `lotes/regiones-<familia>-<n>.txt`. Cada renglón:
+`<foto>  <clase>  <zona-1>, <zona-2>, …  (N fotos)`. Las zonas son las claves
+que llenas, salidas de la familia en `src/lib/calibracion-de-dibujo.ts` (las
+que el ERP ofrece; no agregues otras). Escribe en
+`medidas/regiones-<familia>-<n>.json`:
+
+```json
+"CACSML0B5501C-frente": {
+  "zonas": {
+    "pecho-izquierdo": { "x": 66, "y": 30, "ancho": 12 },
+    "bolsa-izquierda": { "x": 68, "y": 42, "ancho": 10 },
+    "parte-baja-derecha": null
+  },
+  "obstaculos": [
+    { "tipo": "bolsa",   "x0": 58, "y0": 33, "x1": 79, "y1": 50 },
+    { "tipo": "botones", "x0": 47, "y0": 15, "x1": 53, "y1": 92 }
+  ],
+  "nota": "opcional"
+}
+```
+
+- **zonas**: el CENTRO de la zona, `ancho` = el ancho útil de tela ahí (lo que
+  cabe sin tocar un obstáculo ni salirse de esa parte). `giro` sólo si la parte
+  va inclinada. `null` = este modelo no tiene esa parte (p. ej. sin bolsa): la
+  pantalla dirá que no hay lugar, en vez de dibujarla en el aire.
+  Lados de QUIEN USA la prenda (en el frente su derecha está a la IZQUIERDA de
+  la foto; en la espalda, a la derecha).
+- **Pecho**: sobre el pecho, al nivel de la bolsa pero FUERA de ella (arriba si
+  la bolsa está en ese lado), sin tocar tapeta ni costura del canesú.
+- **Bolsa** (`bolsa-*`): el logotipo va SOBRE la bolsa, centrado, sin tocar la
+  cartera, el botón ni la costura de la orilla.
+- **Bajo la bolsa / parte baja**: abajo de la bolsa, sobre el cuerpo, arriba de
+  la bastilla.
+- **Espalda**: centrada en x≈50; la alta bajo el canesú, la baja arriba de la
+  bastilla o de la cinta.
+- **Pierna** (overol): sobre el muslo, sin tocar bolsas ni rodilleras.
+- **Gorra**: sobre el gajo que dice la zona, arriba de la visera, sin ojillos.
+- **obstaculos**: caja `[x0,y0]–[x1,y1]` de TODO lo que no se borda encima y
+  esté cerca de una zona: `bolsa`, `botones` (tapeta completa), `cierre`
+  (también abertura/ajustador de gorra), `reflejante`, `costura` (canesú,
+  costuras gruesas, ojillos), `etiqueta`, `visera`. Mídelos AUNQUE no los
+  toques: así la regla los cuida en todos los colores del grupo.
+- Pares derecho/izquierdo de la misma zona: misma `y` (±2.5 %).
+
+**Comandos** (rejilla igual que arriba):
+
+```sh
+npx tsx scripts/calibrar-modelos/verificar.ts scripts/calibrar-modelos/medidas/regiones-<familia>-<n>.json <scratchpad>/hoja.jpg
+```
+Morado = zona, naranja = obstáculo. Si una zona tapa un obstáculo sale en
+rojo grueso y el comando termina con error: corrígela. No corras `generar.ts`
+ni edites otro archivo; eso lo hace quien junta los lotes:
+
+```sh
+npx tsx scripts/calibrar-modelos/generar.ts            # traslada a cada color del grupo (conserva lo ya generado)
+npm run datos:probar:calibracion-sin-obstaculos        # tela + obstáculos + alineación
+npx tsx scripts/calibrar-modelos/lotes-regiones.ts     # rehace los lotes si cambia grupos.json
+```
+
+Ejemplo terminado: `medidas/regiones-gorras-accesorios-1.json` (2 de 4 fotos).

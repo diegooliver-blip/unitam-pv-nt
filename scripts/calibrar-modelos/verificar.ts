@@ -6,6 +6,9 @@
  */
 import sharp from "sharp";
 import { readFileSync } from "node:fs";
+import { cajaDelLogotipo, obstaculosTapados, type Obstaculo } from "../../src/lib/obstaculos-de-la-prenda";
+
+const fallas: string[] = [];
 
 type Pt = { x: number; y: number; ancho?: number; giro?: number } | null | undefined;
 const [archivo, salida, lista] = process.argv.slice(2);
@@ -26,6 +29,22 @@ async function main() {
     const { width: FW = 0, height: FH = 0 } = await img.metadata();
     const alto = Math.round((FW * 4) / 3);
     const cajas: string[] = [];
+    /* REGIONES COMPLETAS (2026-10-26): obstáculos en naranja punteado; zonas en
+     * morado. Una zona que tapa un obstáculo sale en rojo grueso y falla. */
+    const obst = (m.obstaculos ?? []) as Obstaculo[];
+    for (const o of obst)
+      cajas.push(`<rect x="${(o.x0 / 100) * W}" y="${(o.y0 / 100) * H}" width="${((o.x1 - o.x0) / 100) * W}" height="${((o.y1 - o.y0) / 100) * H}" fill="#ff8000" fill-opacity="0.25" stroke="#ff8000" stroke-dasharray="3 2"/>`);
+    const zonas = Object.entries((m.zonas ?? {}) as Record<string, Pt>);
+    for (const [k, p] of zonas) {
+      if (!p) continue;
+      const tapa = obstaculosTapados(k, p, obst);
+      if (tapa.length) {
+        fallas.push(`${foto}.zonas.${k} sobre ${tapa.map((o) => o.tipo).join("+")}`);
+        COLOR[k] = "#ff0000";
+      }
+      const [x0, y0, x1, y1] = cajaDelLogotipo(p);
+      cajas.push(`<rect x="${(x0 / 100) * W}" y="${(y0 / 100) * H}" width="${((x1 - x0) / 100) * W}" height="${((y1 - y0) / 100) * H}" fill="none" stroke="${COLOR[k] ?? "#a000c0"}" stroke-width="${tapa.length ? 3 : 2}"/><text x="${(x0 / 100) * W}" y="${(y0 / 100) * H - 2}" font-size="9" fill="#a000c0" font-family="Arial">${k}</text>`);
+    }
     for (const [k, v] of Object.entries(m)) {
       const p = v as Pt;
       if (!p || typeof p !== "object" || typeof p.x !== "number") continue;
@@ -50,5 +69,9 @@ async function main() {
     .composite(tiles)
     .jpeg({ quality: 82 })
     .toFile(salida!);
+  if (fallas.length) {
+    console.log(`LOGOTIPO SOBRE UN OBSTÁCULO (${fallas.length}): ${fallas.join(", ")}`);
+    process.exitCode = 1;
+  } else console.log(`ok · ${fotos.length} fotos, ninguna zona tapa un obstáculo`);
 }
 void main();
