@@ -93,10 +93,16 @@ export function seccionEncabezado(entrada: EntradaPedidoPv): Seccion<PvPedidos> 
   if (listas.length === 1) cve_lp = listas[0] ?? null;
   else if (listas.length === 0)
     falta("pvpedidos.cve_lp", "El pedido no tiene renglones de prenda.", "captura");
+  else if (sol.lista)
+    /* LISTAS MEZCLADAS: el encabezado guarda la del PEDIDO (la del cliente) y
+     * cada partida la suya (pvpedmod.cve_lp). Medido en el NT vivo, pedidos desde
+     * 2026-09-01: 3,118 con encabezado MENUDEO y partidas DISTRIBUID, 10,952 con
+     * MEDIO MAYOREO (entrenamiento de pedidos, 2026-10-27). */
+    cve_lp = listaDelErp(sol.lista);
   else
     falta(
       "pvpedidos.cve_lp",
-      `Las prendas vienen en ${listas.length} listas (${listas.join(", ")}) y el encabezado guarda una sola: falta la regla del ERP para elegir.`,
+      `Las prendas vienen en ${listas.length} listas (${listas.join(", ")}) y el pedido no trae la lista del cliente para el encabezado.`,
     );
 
   /* ── Montos: del servidor, y validados entre sí ── */

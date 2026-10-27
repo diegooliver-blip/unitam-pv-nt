@@ -387,6 +387,26 @@ console.log("\n— 3. Arte nuevo: ref_logo del kit ligado a pvcatlogotipos —")
   );
 }
 
+console.log("\n— 3b. Listas mezcladas: el encabezado lleva la del pedido (NT vivo) —");
+{
+  const reg = await registroDe(false);
+  const r0 = reg.calculado.renglones[0]!;
+  const mezcla = {
+    ...reg,
+    calculado: {
+      ...reg.calculado,
+      renglones: [...reg.calculado.renglones, { ...r0, lista: "DISTRIBUIDOR" as typeof r0.lista }],
+    },
+  };
+  const r = armarPedidoPv({ registro: mezcla }, { existencias });
+  comprobar(
+    "prendas en MENUDEO y DISTRIBUIDOR: pedidoEnc.cve_lp = la lista del pedido, sin pendiente",
+    r.json.pedidoEnc.cve_lp === "MENUDEO" &&
+      !r.pendientes.some((p) => p.campo === "pvpedidos.cve_lp"),
+    String(r.json.pedidoEnc.cve_lp),
+  );
+}
+
 console.log("\n— 4. Express: sin SKU real en el ERP, pendiente; la suma cuadra —");
 {
   const reg = await registroDe(false, true);
