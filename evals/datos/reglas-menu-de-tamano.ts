@@ -56,6 +56,17 @@ comprobar("y suma sus piezas", f1[0].piezas === 6, String(f1[0].piezas));
 comprobar("cubre todas: una sola decisión", f1[0].todas);
 comprobar("la talla con 0 piezas no cuenta", !f1.some((f) => f.skus.includes("S4")));
 
+console.log("\nUna posición sin logotipo ni texto no es fila (la gorra, 2026-10-27)");
+const vacia = { ...EL, logo: "" } as Eleccion;
+const fv = filasDePartida(
+  partida("PV", [renglon("G1", "UN", 4, { PI: vacia, FC: EL, ES: { ...EL, sinPosicion: true } })]),
+);
+comprobar(
+  "sólo queda la que lleva logotipo",
+  fv.map((f) => f.clave).join() === "FC",
+  fv.map((f) => f.clave).join(),
+);
+
 console.log("\nSi una talla difiere, tiene fila propia");
 const p2 = partida("P2", [
   renglon("A", "S", 1, { PI: EL }),

@@ -22,8 +22,14 @@ page.on(
   (m) => m.type() === "error" && errores.push(`console.error · ${m.text().slice(0, 300)}`),
 );
 page.on("response", (r) => {
-  if (r.status() >= 400)
-    errores.push(`HTTP ${r.status()} ${r.request().method()} ${r.url().slice(0, 200)}`);
+  if (r.status() < 400) return;
+  errores.push(`HTTP ${r.status()} ${r.request().method()} ${r.url().slice(0, 200)}`);
+  /* Del 5xx, también qué contestó (para saber qué server fn fue). */
+  if (r.status() >= 500)
+    void r
+      .text()
+      .then((x) => errores.push(`  ↳ ${x.slice(0, 300)}`))
+      .catch(() => undefined);
 });
 const foto = async (nombre: string) => {
   await page.screenshot({ path: path.join(CAPTURAS, `${nombre}.jpg`), type: "jpeg", quality: 70 });
@@ -49,6 +55,7 @@ try {
 }
 console.log(`(${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 if (process.argv[3]) await foto(process.argv[3]);
+await page.waitForTimeout(400).catch(() => undefined);
 if (errores.length) console.log("ERRORES DEL NAVEGADOR:\n" + errores.join("\n"));
 
 process.exit(fallo ? 1 : 0);

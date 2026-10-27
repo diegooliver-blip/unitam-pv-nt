@@ -71,3 +71,20 @@ logotipo; autorización con celular y correo; 3 renglones de `pvpeddigit`.
 - El selector de color del polo lista 5 colores sin nombre («clave 16C»).
 - El estudio de logotipos no se cierra con Esc; con el modal encima quedan tres «Listo» a la vista.
 - La foto final de la gorra deja pintado un circulito del marcador junto al logotipo.
+
+---
+
+## Plan de los 23 pedidos
+
+Cada pedido cambia de cliente, lista, familias y herramienta, para que el estrés cubra el
+flujo entero. Logotipos: 01 Kingston · 02 Svetia · 03 Kinenergy (bordado, girado 75°) ·
+04 Gorila · 05 Venado con luna · 06 Burger King · 07 SUPER COOL!
+
+| # | Cliente (lista) | Prendas | Logos | Lo que se prueba |
+| --- | --- | --- | --- | --- |
+| 1 | EQPRUEBAS (MENUDEO) | polo, gorra, camisa | 01 04 06 | tallas extendidas, «Aplicar personalización», anticipo 50 % |
+| 2 | EPR000106NW6-N (DISTRIBUIDOR) | blusa, bata, gorra | 02 03 05 | lista distribuidor, mangas, pecho derecho, pago total, factura |
+| 3 | CLIENPRUEBPLATA (MENUDEO) | playera, overol | 07 01 | espalda Grande, medida libre, nota para el taller |
+| 4 | QUIPODEPRUEBAS (MENUDEO preferida) | filipina, pantalón | 05 06 04 | pierna/bolsa, texto bordado |
+| 5 | EPR000106NW6 (DISTRIBUIDOR, sin régimen) | chamarra, polo | 03 07 | recodificación de un logo del índice + logo nuevo |
+| 6–23 | rotación | todas las familias con foto | 2–3 por pedido | lo que vaya saliendo: repetir lo que falló, Pedido Fast, cambiar lista por prenda, quitar arte y deshacer, «Aplicar a todas las familias», volumen (50+ piezas) |

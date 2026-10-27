@@ -20,7 +20,7 @@ import { formatoMXN, type Lista } from "@/lib/precios";
 import { NOMBRE_TAMANO, sinPrecio } from "@/lib/variantes-logo";
 import { medidaDelAjuste } from "@/components/flujo/ficha-del-pedido";
 import { nombreDelLogotipo } from "@/lib/acciones-de-logotipo";
-import { serviciosDe } from "@/lib/calculo";
+import { cuentaComoBordado, serviciosDe } from "@/lib/calculo";
 import { bordadosSinGenerar } from "@/lib/cierre";
 import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizacion";
 import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
@@ -146,7 +146,10 @@ export function filasDePartida(p: Partida): FilaDelMenu[] {
     const porFirma = new Map<string, typeof vivos>();
     for (const r of vivos) {
       const e = r.elecciones[clave];
-      if (!e) continue;
+      /* Sin logotipo ni texto (o estacionada sin posición) no es un bordado:
+       * no se cobra ni viaja, y en el menú salía como «sin nombre · Pecho
+       * izquierdo» en la gorra (entrenamiento de pedidos, 2026-10-27). */
+      if (!cuentaComoBordado(e)) continue;
       const f = firma(e);
       porFirma.set(f, [...(porFirma.get(f) ?? []), r]);
     }

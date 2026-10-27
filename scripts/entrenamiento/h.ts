@@ -37,3 +37,136 @@ export async function alCarrito(page: Page) {
   await page.getByRole("button", { name: "Al carrito" }).click();
   await expect(page.getByTestId("catalogo-agregado")).toContainText("Agregado al carrito");
 }
+
+const FOTOS = "evals/logos-de-prueba/entrenamiento-herramienta-logo/fotos";
+
+/** Desde cualquier pantalla: inicio → «Ya es cliente» → busca y elige por clave. */
+export async function cliente(page: Page, busqueda: string, clave: string) {
+  await page.getByRole("button", { name: "Volver al inicio" }).click();
+  await page.waitForTimeout(800);
+  const descartar = page.getByRole("alertdialog").getByRole("button", { name: /descartar/i });
+  if (await descartar.count()) await descartar.click();
+  await page.locator("#burbuja-registrado").click({ force: true });
+  await page.getByRole("textbox", { name: /a nombre de qui/i }).fill(busqueda);
+  await page.locator("form").getByText(clave, { exact: true }).click({ timeout: 30_000 });
+  await page.getByRole("button", { name: /sí, son sus datos/i }).click();
+  await expect(page.getByPlaceholder(/Buscar: playera, polo/i)).toBeVisible({ timeout: 20_000 });
+}
+
+/** Busca, abre, pone tallas y la manda al carrito. */
+export async function prenda(
+  page: Page,
+  busqueda: string,
+  porTalla: Record<string, number>,
+  filtro?: RegExp,
+) {
+  await abrirPrenda(page, busqueda, filtro);
+  const titulo = (
+    await page.locator("section.prendas-hoja h2, section.prendas-hoja h1").first().innerText()
+  ).trim();
+  await tallas(page, porTalla);
+  await alCarrito(page);
+  const cerrar = page
+    .locator("section.prendas-hoja")
+    .getByRole("button", { name: "Cerrar", exact: true });
+  if (await cerrar.count()) await cerrar.click().catch(() => undefined);
+  return titulo;
+}
+
+/** Sube una foto de entrenamiento en el 4.1 y espera el resultado. */
+export async function subirLogo(page: Page, n: string, otro = false) {
+  if (otro) await page.getByTestId("otro-logotipo").getByTestId("agregar-otro-logotipo").click();
+  await page.waitForTimeout(800);
+  await page
+    .locator('[data-testid="de-donde-sale"] input[type="file"]')
+    .setInputFiles(`${FOTOS}/${n}.jpeg`);
+  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+  await page.waitForTimeout(1500);
+}
+
+/** Del 4.1 (resultado o hilos) a la pestaña Posición. */
+export async function alDondeVa(page: Page) {
+  const seguir = page.getByTestId("resultado-seguir");
+  const hilos = page.getByTestId("hilos-continuar");
+  const siguiente = page.getByTestId("siguiente-al-tamano");
+  if (await seguir.isVisible()) {
+    await seguir.click();
+    await page.waitForTimeout(1200);
+  }
+  if (await hilos.isVisible()) {
+    await expect(hilos).toBeEnabled({ timeout: 15_000 });
+    await hilos.click();
+  } else if (await siguiente.isVisible()) await siguiente.click();
+  await expect(page.getByTestId("continuar-posiciones")).toBeVisible({ timeout: 15_000 });
+  await page.waitForTimeout(1200);
+}
+
+/** Toma el logotipo `i` de la tira y lo pone en `parte` («Pecho izquierdo»). */
+export async function colocar(page: Page, i: number, parte: string) {
+  const l = page.getByTestId("logotipo-para-asignar").nth(i);
+  if ((await l.getAttribute("data-seleccionado")) !== "si") await l.click();
+  await page.getByTestId(`parte-${parte.replace(/\s+/g, "-")}`).click();
+  await page.waitForTimeout(900);
+}
+
+/** Pestaña «Tamaño y ajustes»: pone `escalon` en la fila de `posicion`. */
+export async function tamano(
+  page: Page,
+  posicion: string,
+  escalon: "Chico" | "Mediano" | "Grande",
+) {
+  const panel = page.getByTestId("panel-del-tamano");
+  if (!(await panel.isVisible())) {
+    await page.getByTestId("continuar-posiciones").click();
+    await expect(panel).toBeVisible();
+  }
+  await panel.locator(`[data-testid="fila-del-menu"][data-posicion="${posicion}"]`).click();
+  await page.waitForTimeout(600);
+  await panel.getByTestId("tamano-segmento").filter({ hasText: escalon }).click();
+  await page.waitForTimeout(900);
+  return {
+    alto: await panel.getByTestId("medida-libre-alto").inputValue(),
+    ancho: await panel.getByTestId("medida-libre-ancho").inputValue(),
+    clase: await panel.getByTestId("medida-libre-clase").innerText(),
+  };
+}
+
+/** Lo que dice cada fila del menú de tamaño. */
+export async function filasDelTamano(page: Page) {
+  return (
+    await page.getByTestId("panel-del-tamano").getByTestId("fila-del-menu").allInnerTexts()
+  ).map((x) => x.replace(/\s+/g, " "));
+}
+
+/** Cierre: tela de muestra, firma, cobro (anticipo o total), factura, levantar y mandar. */
+export async function cerrarYMandar(
+  page: Page,
+  e: typeof import("../../e2e/entrar"),
+  op: { pagoTotal?: boolean } = {},
+) {
+  await e.confirmarTelaDeMuestra(page);
+  if (await e.hayFirmaEnElCierre(page)) await e.firmarElBordado(page);
+  await e.cobrarLoDeHoy(page);
+  if (op.pagoTotal) {
+    const total = page.getByRole("button", { name: /Pago total/ });
+    if (await total.count()) await total.click();
+  }
+  await page.waitForTimeout(800);
+  await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
+  await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible({
+    timeout: 30_000,
+  });
+  const envio = page.getByTestId("envio-al-punto-de-venta");
+  await expect(envio).toBeVisible({ timeout: 20_000 });
+  const t0 = Date.now();
+  await page.getByTestId("mandar-al-punto-de-venta").click();
+  await expect(
+    page.getByTestId("envio-pv-listo").or(page.getByTestId("envio-pv-error")),
+  ).toBeVisible({
+    timeout: 180_000,
+  });
+  return {
+    segundos: (Date.now() - t0) / 1000,
+    texto: (await envio.innerText()).replace(/\s+/g, " "),
+  };
+}
