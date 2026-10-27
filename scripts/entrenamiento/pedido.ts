@@ -14,6 +14,9 @@ export type Escalon = "Chico" | "Mediano" | "Grande";
 export type BordadoDelPlan = {
   /** Fotos de entrenamiento que se suben en esta prenda («01»…«07»). */
   nuevos: string[];
+  /** Clave de un logotipo existente (del cliente o del índice) que se elige
+   *  primero en el 4.1; si es de otra sucursal se acepta la recodificación. */
+  existente?: string;
   /** [índice en la tira, parte]. La tira: los de esta prenda en orden de
    *  llegada y luego los «de otra prenda». */
   colocar: [number, string][];
@@ -49,6 +52,23 @@ export async function bordar(
   log: Log,
   tag: string,
 ) {
+  if (b.existente && !enVentana) {
+    const usados = page.getByTestId("ver-logotipos-usados");
+    if ((await usados.getAttribute("aria-expanded").catch(() => null)) === "false")
+      await usados.click();
+    await page.waitForTimeout(600);
+    const tarjeta = page.getByText(b.existente, { exact: true }).last();
+    await tarjeta.scrollIntoViewIfNeeded();
+    await tarjeta.click({ force: true });
+    await page.waitForTimeout(2500);
+    const rec = page.getByTestId("aviso-recodificacion");
+    if (await rec.isVisible().catch(() => false)) {
+      log("recodificación", (await rec.innerText()).replace(/\n+/g, " | ").slice(0, 300));
+      await foto(`${tag}-recodificacion`);
+    }
+    await e.aceptarRecodificacionSiAparece(page, 8000);
+    await page.waitForTimeout(1500);
+  }
   for (const [i, n] of b.nuevos.entries()) {
     if (enVentana) {
       await page.getByRole("button", { name: /Subir nuevo bordado/ }).click();
@@ -69,7 +89,7 @@ export async function bordar(
         await page.waitForTimeout(1500);
       }
     } else {
-      await h.subirLogo(page, n, i > 0);
+      await h.subirLogo(page, n, i > 0 || !!b.existente);
       await page
         .getByTestId("resultado-del-logotipo")
         .evaluate((el) => el.scrollIntoView({ block: "center" }));

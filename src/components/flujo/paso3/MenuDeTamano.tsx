@@ -248,11 +248,9 @@ export function MenuDeTamano({
    * posición no da para el tamaño tocado (la espalda de la camisa es el canesú,
    * ~2.5 cm), la sugerida lo regresaba a Chico SIN decir nada y parecía que el
    * botón no servía. Ahora se dice por qué y qué hacer. */
-  const [noAlcanza, setNoAlcanza] = useState<{
-    filaId: string;
-    pedido: TamanoBordado;
-    cm: number;
-  } | null>(null);
+  const [pedidoTam, setPedidoTam] = useState<{ filaId: string; pedido: TamanoBordado } | null>(
+    null,
+  );
   useEffect(() => {
     if (!fila || !el || !llaveSug || sugeridaHecha.current === llaveSug) return;
     sugeridaHecha.current = llaveSug;
@@ -268,9 +266,6 @@ export function MenuDeTamano({
     );
     if (!sug) return;
     const baja = !!sug.tamano && RANGO_TAMANO[sug.tamano] < RANGO_TAMANO[el.tamano];
-    setNoAlcanza(
-      baja ? { filaId: fila.id, pedido: el.tamano, cm: Math.max(sug.anchoCm, sug.altoCm) } : null,
-    );
     if (!baja && a?.medidaSugerida && a.anchoCm === sug.anchoCm && a.altoCm === sug.altoCm) return;
     const bastidor = veredictoDelBastidor(
       sug,
@@ -491,13 +486,17 @@ export function MenuDeTamano({
               ))}
             </div>
           )}
-          {noAlcanza && noAlcanza.filaId === fila.id && (
-            <p className="menu-tam__aviso" role="status" data-testid="tamano-no-alcanza">
-              En esta posición el máximo es {noAlcanza.cm} cm: no alcanza{" "}
-              {NOMBRE_TAMANO[noAlcanza.pedido]}. Para un logotipo más grande elige otra posición en
-              «Más posiciones».
-            </p>
-          )}
+          {pedidoTam &&
+            pedidoTam.filaId === fila.id &&
+            RANGO_TAMANO[el.tamano] < RANGO_TAMANO[pedidoTam.pedido] && (
+              <p className="menu-tam__aviso" role="status" data-testid="tamano-no-alcanza">
+                En esta posición el logotipo llega a{" "}
+                {Math.max(medidaDelAjuste(el)?.anchoCm ?? 0, medidaDelAjuste(el)?.altoCm ?? 0) ||
+                  "su máximo de"}{" "}
+                cm: no alcanza {NOMBRE_TAMANO[pedidoTam.pedido]}. Para un logotipo más grande elige
+                otra posición en «Más posiciones».
+              </p>
+            )}
           <div className="menu-tam__segmentos">
             {opcionesTamanoDe(el.tipo).map((t) => {
               const pp = precioPorPieza(el.tipo, t.valor, lista);
@@ -512,15 +511,16 @@ export function MenuDeTamano({
                   disabled={!edicion.tamano}
                   title={edicion.motivo ?? undefined}
                   className="menu-tam__seg"
-                  onClick={() =>
+                  onClick={() => {
+                    setPedidoTam({ filaId: fila.id, pedido: t.valor });
                     /* Con la medida sugerida, el tamaño nuevo la recalcula. */
                     onCambiar(
                       fila,
                       enSugerida
                         ? { tamano: t.valor }
                         : parcheDeTamano(el, pos, t.valor, arteConMedidaDeTamano),
-                    )
-                  }
+                    );
+                  }}
                 >
                   <span className="menu-tam__seg-nombre">{t.etiqueta}</span>
                   <span className="menu-tam__num">{cm}</span>
