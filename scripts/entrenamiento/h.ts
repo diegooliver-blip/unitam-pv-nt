@@ -5,7 +5,15 @@ import { expect, type Page } from "@playwright/test";
 /** Pone piezas por talla en la ficha abierta: `{ CH: 2, "2L": 1 }`. */
 export async function tallas(page: Page, porTalla: Record<string, number>) {
   const hoja = page.locator("section.prendas-hoja");
-  for (const [t, n] of Object.entries(porTalla)) {
+  for (let [t, n] of Object.entries(porTalla)) {
+    /* «#2» = la tercera talla de la rejilla, sea cual sea su nombre. */
+    if (t.startsWith("#")) {
+      const chip = page.getByTestId("chip-talla").nth(Number(t.slice(1)));
+      t = ((await chip.getAttribute("aria-label")) ?? "")
+        .replace(/^Talla\s+/, "")
+        .split(",")[0]!
+        .trim();
+    }
     const campo = hoja.locator(`input[aria-label="Cantidad exacta talla ${t}"]`);
     if (!(await campo.count()))
       await page
@@ -61,9 +69,7 @@ export async function prenda(
   filtro?: RegExp,
 ) {
   await abrirPrenda(page, busqueda, filtro);
-  const titulo = (
-    await page.locator("section.prendas-hoja h2, section.prendas-hoja h1").first().innerText()
-  ).trim();
+  const titulo = (await page.locator("section.prendas-hoja").innerText()).split("\n")[0]!.trim();
   await tallas(page, porTalla);
   await alCarrito(page);
   const cerrar = page
@@ -103,10 +109,18 @@ export async function alDondeVa(page: Page) {
 
 /** Toma el logotipo `i` de la tira y lo pone en `parte` («Pecho izquierdo»). */
 export async function colocar(page: Page, i: number, parte: string) {
-  const l = page.getByTestId("logotipo-para-asignar").nth(i);
+  const tira = page.getByTestId("logotipo-para-asignar");
+  const l = tira.nth(i);
+  /* Registro del estado de la tira: el 27-oct un toque se lo llevó otro logo. */
+  const antes = await tira.evaluateAll((xs) => xs.map((x) => x.getAttribute("data-seleccionado")));
   if ((await l.getAttribute("data-seleccionado")) !== "si") await l.click();
   await page.getByTestId(`parte-${parte.replace(/\s+/g, "-")}`).click();
   await page.waitForTimeout(900);
+  const texto = (await l.innerText()).replace(/\s+/g, " ");
+  if (!texto.includes(parte))
+    throw new Error(
+      `colocar: el logo ${i + 1} no quedó en ${parte} (tira antes: ${antes.join(",")}; ahora: ${texto})`,
+    );
 }
 
 /** Pestaña «Tamaño y ajustes»: pone `escalon` en la fila de `posicion`. */

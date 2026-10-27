@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { ArrowLeft, Check } from "lucide-react";
 import { usePedido } from "@/lib/pedido-erp";
 import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizacion";
@@ -32,6 +33,13 @@ export function BarraCierre({
   faltaDigi: ReturnType<typeof faltanDigitalizaciones>;
 }) {
   const { encabezado: e, confirmar, levantando, errorAlLevantar } = usePedido();
+  /* El rechazo del servidor salía abajo del pliegue (1536×730) y parecía que
+   * «Levantar» no hacía nada (entrenamiento de pedidos, 2026-10-27). */
+  const avisoRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (errorAlLevantar && !levantando)
+      avisoRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [errorAlLevantar, levantando]);
   return (
     <>
       <div className="mt-6 flex flex-wrap gap-3">
@@ -57,6 +65,7 @@ export function BarraCierre({
        * hacer. Sin conexión no hay folio provisional: el ERP tampoco lo da. */}
       {errorAlLevantar && !levantando && (
         <div
+          ref={avisoRef}
           role="alert"
           data-testid="error-al-levantar"
           data-codigo={errorAlLevantar.codigo}

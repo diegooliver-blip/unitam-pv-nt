@@ -292,5 +292,18 @@ export function filasDelErp(
     );
     if (fila) filas.push(fila);
   }
+  /* LA GORRA SIN FRENTE (entrenamiento de pedidos, 2026-10-27). Sus regiones
+   * vivas (Frente, Frente der./izq., Derecho, Izquierdo) todavía no tienen fila
+   * en la foto (`filaDeRegionDelErp`) y sólo quedaba «Espalda». Mientras eso se
+   * calibra, las filas que el ERP vivo no pudo dibujar salen de la copia del
+   * mismo catálogo del ERP (volcado de pvuPosicionPrenda), no se inventan. */
+  /* Sólo cuando la foto no sabe dibujar la MAYORÍA de las regiones vivas (la
+   * gorra: 5 de 6). Un puño sin fila en la camisa no trae de vuelta las cinco
+   * de siempre (Diego, 2026-10-08: sólo posiciones del ERP). */
+  if (regionesSinFila.length > filas.length) {
+    const vivas = new Set(filas.map((f) => f.nombre));
+    for (const f of copia) if (!vivas.has(f.nombre)) filas.push(f);
+    filas.sort((a, b) => ORDEN_DE_FILAS.indexOf(a.nombre) - ORDEN_DE_FILAS.indexOf(b.nombre));
+  }
   return { filas, regionesSinFila };
 }

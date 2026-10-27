@@ -58,6 +58,15 @@ const r = await pool.request().input("claves", sql.NVarChar(sql.MAX), JSON.strin
         WHERE a.Clave = r.CUSTNMBR) AS rfcAutorizados
     FROM UNITA..RM00101 r
     WHERE RTRIM(r.CUSTNMBR) IN (SELECT value FROM OPENJSON(@claves))`);
+/* TODOS los de prioridad 19/20, no sólo los del índice (2026-10-27): en modo
+ * directo la tablet busca en el ERP vivo y elige cualquier cliente; uno de
+ * prioridad 20 fuera del índice se juzgaba como 0 y el servidor le rechazaba
+ * DISTRIBUIDOR (EPR000106NW6-N, entrenamiento de pedidos). Consulta aparte: con
+ * un OR en la de arriba la subconsulta corría por cada uno de 836 mil clientes. */
+const altos = await pool.request().query(`
+    SELECT RTRIM(CUSTNMBR) AS clave, CUSTPRIORITY AS prioridad, 0 AS rfcAutorizados
+    FROM UNITA..RM00101 WHERE CUSTPRIORITY IN (19, 20)`);
+r.recordset.push(...altos.recordset.filter((f) => !claves.includes(f.clave)));
 await pool.close();
 
 const prioridad = {};
@@ -67,14 +76,18 @@ for (const f of r.recordset) {
   if (p === 19 || p === 20) prioridad[f.clave] = p;
   if (f.rfcAutorizados > 0) autorizados.push(f.clave);
 }
-const encontradas = r.recordset.map((f) => f.clave).sort();
+const delIndice = new Set(claves);
+const encontradas = r.recordset
+  .map((f) => f.clave)
+  .filter((c) => delIndice.has(c))
+  .sort();
 const fecha = new Date().toISOString().slice(0, 10);
 const cuenta = (n) => Object.values(prioridad).filter((p) => p === n).length;
 
 const salida = `/* ARCHIVO GENERADO por scripts/generar-prioridad-clientes.mjs — no editar a mano.
  *
  * Prioridad del ERP (\`UNITA..RM00101.CUSTPRIORITY\`) de las claves del índice de
- * clientes, leída el ${fecha} (sólo SELECT). Decide qué listas puede usar cada cliente
+ * clientes y de TODOS los clientes con prioridad 19 o 20, leída el ${fecha} (sólo SELECT). Decide qué listas puede usar cada cliente
  * (\`listasHabilitadas\`, \`src/lib/erp/listas-del-cliente.ts\`). Sólo claves y números:
  * sin nombres, RFC ni contacto.
  *

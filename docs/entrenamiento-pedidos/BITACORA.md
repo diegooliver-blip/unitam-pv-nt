@@ -74,17 +74,55 @@ logotipo; autorización con celular y correo; 3 renglones de `pvpeddigit`.
 
 ---
 
+## Pedido 2 · EQUIPO DE PRUEBAS (EPR000106NW6-N, distribuidor, prioridad 20)
+
+| Prenda              | Tallas                 | Lista        | Bordado                                                              |
+| ------------------- | ---------------------- | ------------ | -------------------------------------------------------------------- |
+| Blusa BLCSML0B5510D | CH 2 · 0M 3 · **4L 1** | DISTRIBUIDOR | Svetia (02) pecho izq. · Venado (05) pecho der. Mediano + manga izq. |
+| Bata BAISML0A2002U  | 36 2 · 40 2 · **48 1** | DISTRIBUIDOR | Kinenergy (03) pecho izq. · Venado reutilizado en espalda Grande     |
+| Gorra GOCSTP0A2801U | UN 6                   | MENUDEO      | SUPER COOL (07) espalda                                              |
+
+Pago total con factura (601 · G03). 6 digitalizaciones (el Venado en 3 tamaños: regla del ERP).
+Precios DISTRIBUIDOR verificados contra IV00108 al centavo. El bordado se cotiza con la lista del
+cliente (MENUDEO), como el ERP (`UscLogotipoEdit.cs:811-833`).
+
+**Verificado del pedido 1:** la ficha ya dice «ERP en vivo» (alias `/erp/v1`).
+
+### Errores encontrados
+
+| #   | Qué pasaba                                                                                      | Causa                                                                                                                                                           | Arreglo                                                                                                                                                         |
+| --- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 7   | La gorra, ya con posiciones vivas, sólo ofrecía «Espalda» («Sin vista para: Frente…»)           | Las regiones de gorra no tienen fila en la foto (`filaDeRegionDelErp`, hueco ya anotado en `restricciones-posiciones.md`); antes lo tapaba el 400 del arreglo 4 | Si la foto no sabe dibujar la mayoría de las regiones vivas, las filas faltantes salen de la copia del catálogo del ERP. Eval en `reglas-posiciones-del-erp.ts` |
+| 8   | El servidor rechazó DISTRIBUIDOR a un cliente de prioridad 20 («Requiere cliente distribuidor») | La copia de prioridades sólo tenía las 1,482 claves del índice; en modo directo se elige cualquier cliente del ERP                                              | El generador incluye TODOS los clientes con prioridad 19/20 de RM00101                                                                                          |
+| 9   | «Levantar el pedido» parecía no hacer nada                                                      | El rechazo del servidor sale abajo del pliegue (1536×730)                                                                                                       | Pendiente: subir el aviso a la vista                                                                                                                            |
+| 10  | Tamaño y ajustes: encabezado «3 POSICIONES» con 2 filas                                         | Cuenta posiciones vacías                                                                                                                                        | Pendiente                                                                                                                                                       |
+
+### Por verificar
+
+- **Régimen, uso CFDI y correo del cliente no llegaron al cobro** aunque el ERP los tiene (601,
+  G03, correo). En el pedido 1 sí. Se capturaron a mano para no perder el pedido.
+- **¿Logotipos cruzados en la blusa?** La tira decía Venado en pecho der. + manga izq. y Svetia en
+  pecho izq., pero la vista pintó Svetia en la manga. Se confirma con lo que guarde el NT.
+- Un toque de «colocar» se lo llevó el otro logotipo tras subir el segundo (no se reprodujo).
+- La HD local ya corre, pero su backend WebGPU de onnxruntime lanza un error sin atrapar
+  (`reading 'Xe'`); el flujo sigue por otro camino.
+- Recortes: Svetia arrastra arrugas y texto de la bolsa; el Venado pierde la cornamenta blanca;
+  Kinenergy adelgaza las letras blancas. 3 de 5 fotos reales con defecto de recorte.
+- «Este cliente todavía no tiene logotipos» junto a «Ver los 4 logotipos que ha usado»: se contradice.
+
+---
+
 ## Plan de los 23 pedidos
 
 Cada pedido cambia de cliente, lista, familias y herramienta, para que el estrés cubra el
 flujo entero. Logotipos: 01 Kingston · 02 Svetia · 03 Kinenergy (bordado, girado 75°) ·
 04 Gorila · 05 Venado con luna · 06 Burger King · 07 SUPER COOL!
 
-| # | Cliente (lista) | Prendas | Logos | Lo que se prueba |
-| --- | --- | --- | --- | --- |
-| 1 | EQPRUEBAS (MENUDEO) | polo, gorra, camisa | 01 04 06 | tallas extendidas, «Aplicar personalización», anticipo 50 % |
-| 2 | EPR000106NW6-N (DISTRIBUIDOR) | blusa, bata, gorra | 02 03 05 | lista distribuidor, mangas, pecho derecho, pago total, factura |
-| 3 | CLIENPRUEBPLATA (MENUDEO) | playera, overol | 07 01 | espalda Grande, medida libre, nota para el taller |
-| 4 | QUIPODEPRUEBAS (MENUDEO preferida) | filipina, pantalón | 05 06 04 | pierna/bolsa, texto bordado |
-| 5 | EPR000106NW6 (DISTRIBUIDOR, sin régimen) | chamarra, polo | 03 07 | recodificación de un logo del índice + logo nuevo |
-| 6–23 | rotación | todas las familias con foto | 2–3 por pedido | lo que vaya saliendo: repetir lo que falló, Pedido Fast, cambiar lista por prenda, quitar arte y deshacer, «Aplicar a todas las familias», volumen (50+ piezas) |
+| #    | Cliente (lista)                          | Prendas                     | Logos          | Lo que se prueba                                                                                                                                                |
+| ---- | ---------------------------------------- | --------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | EQPRUEBAS (MENUDEO)                      | polo, gorra, camisa         | 01 04 06       | tallas extendidas, «Aplicar personalización», anticipo 50 %                                                                                                     |
+| 2    | EPR000106NW6-N (DISTRIBUIDOR)            | blusa, bata, gorra          | 02 03 05       | lista distribuidor, mangas, pecho derecho, pago total, factura                                                                                                  |
+| 3    | CLIENPRUEBPLATA (MENUDEO)                | playera, overol             | 07 01          | espalda Grande, medida libre, nota para el taller                                                                                                               |
+| 4    | QUIPODEPRUEBAS (MENUDEO preferida)       | filipina, pantalón          | 05 06 04       | pierna/bolsa, texto bordado                                                                                                                                     |
+| 5    | EPR000106NW6 (DISTRIBUIDOR, sin régimen) | chamarra, polo              | 03 07          | recodificación de un logo del índice + logo nuevo                                                                                                               |
+| 6–23 | rotación                                 | todas las familias con foto | 2–3 por pedido | lo que vaya saliendo: repetir lo que falló, Pedido Fast, cambiar lista por prenda, quitar arte y deshacer, «Aplicar a todas las familias», volumen (50+ piezas) |

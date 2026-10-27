@@ -16,7 +16,9 @@ const navegador = await chromium.connectOverCDP("http://127.0.0.1:9333");
 const page: Page = navegador.contexts()[0]!.pages().at(-1)!;
 await page.emulateMedia({ reducedMotion: "reduce" });
 const errores: string[] = [];
-page.on("pageerror", (x) => errores.push(`pageerror · ${x.message}`));
+page.on("pageerror", (x) =>
+  errores.push(`pageerror · ${x.message}\n${(x.stack ?? "").split("\n").slice(1, 5).join("\n")}`),
+);
 page.on(
   "console",
   (m) => m.type() === "error" && errores.push(`console.error · ${m.text().slice(0, 300)}`),

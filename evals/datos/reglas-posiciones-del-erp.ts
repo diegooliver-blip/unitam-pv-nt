@@ -188,6 +188,63 @@ comprobar(
   vacio.filas.length === copia.length && vacio.filas.every((f, i) => f === copia[i]),
 );
 
+/* La gorra (entrenamiento, 2026-10-27): una región viva que la foto no sabe
+ * dibujar no se lleva el frente; esas filas salen de la copia del ERP. */
+{
+  const conHueco = {
+    ...datos,
+    regiones: [
+      ...datos.regiones,
+      ...[
+        "Frente Derecho",
+        "Frente Izquierdo",
+        "Derecho",
+        "Izquierdo",
+        "Frente",
+        "Lado A",
+        "Lado B",
+        "Lado C",
+        "Lado D",
+        "Lado E",
+      ].map((nombre, k) => ({ ...datos.regiones[0]!, idRegion: 999_000 + k, nombre })),
+    ],
+  };
+  const r = filasDelErp(copia, [{ vista: frente, datos: conHueco }], "30");
+  const vivas = new Set(filas.map((f) => f.nombre));
+  const deCopia = copia.filter((f) => !vivas.has(f.nombre)).map((f) => f.nombre);
+  comprobar(
+    "con una región sin fila, las filas que faltan salen de la copia",
+    r.regionesSinFila.includes("Frente Derecho") &&
+      deCopia.every((n) => r.filas.some((f) => f.nombre === n)),
+    r.filas.map((f) => f.nombre).join(", "),
+  );
+  const unPuno = filasDelErp(
+    copia,
+    [
+      {
+        vista: frente,
+        datos: {
+          ...datos,
+          regiones: [
+            ...datos.regiones,
+            { ...datos.regiones[0]!, idRegion: 999_999, nombre: "Frente Derecho" },
+          ],
+        },
+      },
+    ],
+    "30",
+  );
+  comprobar(
+    "con UNA región sin fila (un puño) no regresan las de la copia",
+    unPuno.filas.length === filas.length,
+    unPuno.filas.map((f) => f.nombre).join(", "),
+  );
+  comprobar(
+    "y las vivas siguen siendo las del ERP",
+    filas.every((f) => r.filas.some((g) => g.nombre === f.nombre && g.clave === f.clave)),
+  );
+}
+
 {
   const { sinRepetidas } = await import("@/lib/erp/posiciones-del-erp");
   const p = { lin: "08", subLin: "01", clave: "WJ" } as never;
