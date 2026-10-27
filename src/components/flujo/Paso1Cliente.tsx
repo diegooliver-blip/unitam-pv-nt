@@ -66,6 +66,12 @@ function listaDe(nombre: string, prioridad: number | null): string | null {
  * el pedido completo, el contacto recordado por tablet, `MOTIVO_SIN_RFC` y
  * el criterio de «listo». Cambió la piel y la secuencia, no el negocio.
  */
+/** Clave del cliente del ERP cuya ficha se espera (descarta respuestas viejas).
+ *  De MÓDULO, no `useRef`: al pasar a «¿Son sus datos?» el componente se vuelve a
+ *  montar, el ref nacía en null y la ficha (régimen, uso CFDI, correo) llegaba y
+ *  se tiraba como «de otro cliente» (entrenamiento de pedidos, 2026-10-27). */
+const fichaPedida: { current: string | null } = { current: null };
+
 export function Paso1Cliente({
   onContinuar,
   onClienteNuevo,
@@ -75,8 +81,6 @@ export function Paso1Cliente({
   onClienteNuevo?: () => void;
 }) {
   const { encabezado: e, setEncabezado, entrega, setEntrega } = usePedido();
-  /** Clave del cliente del ERP cuya ficha se espera (descarta respuestas viejas). */
-  const fichaPedida = useRef<string | null>(null);
   const [sugerencias, setSugerencias] = useState<FilaCliente[]>([]);
   const [buscando, setBuscando] = useState(false);
   const [reconocido, setReconocido] = useState(() => e.registrado && e.cliente.trim().length > 1);

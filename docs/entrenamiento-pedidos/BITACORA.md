@@ -97,13 +97,35 @@ cliente (MENUDEO), como el ERP (`UscLogotipoEdit.cs:811-833`).
 | 9   | «Levantar el pedido» parecía no hacer nada                                                      | El rechazo del servidor sale abajo del pliegue (1536×730)                                                                                                       | Pendiente: subir el aviso a la vista                                                                                                                            |
 | 10  | Tamaño y ajustes: encabezado «3 POSICIONES» con 2 filas                                         | Cuenta posiciones vacías                                                                                                                                        | Pendiente                                                                                                                                                       |
 
+**Resultado: PB 10606** (rehecho: el primer intento se perdió, ver 11) · total $6,984.94, pago total, factura 601/G03 ·
+6 logotipos PB456–PB461 con imagen · envío en 6 s. El NT guardó encabezado MENUDEO con partidas
+DISTRIBUID, bordado a precio distribuidor ($29.31 / $47.41 / $91.38), PB457 «Mediano · LG001C» y PB460
+«Grande · LG001B» (arreglo 5 verificado) y la gorra a 10.0 × 7.3 cm por medida libre.
+
+| #   | Qué pasaba                                                                             | Causa                                                                                               | Arreglo                                                                                                                                                                           |
+| --- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 11  | El envío al NT falló: «las prendas vienen en 2 listas y el encabezado guarda una sola» | Hueco declarado en `pedido-pv/encabezado.ts`                                                        | Regla medida en el NT vivo (desde 2026-09-01: 3,118 pedidos con encabezado MENUDEO y partidas DISTRIBUID): el encabezado lleva la lista del pedido. Eval en `reglas-pedido-pv.ts` |
+| 12  | Tocar el logo 1 y una parte ponía ahí al logo 2 (dos veces, en blusa)                  | La tira se reordenaba por parte de la prenda al asignar y los números «· 1»/«· 2» se intercambiaban | La tira conserva el orden de llegada (`Editor.tsx`). e2e `v71-tocar-logo-y-parte`                                                                                                 |
+| 13  | Régimen, uso CFDI y correo del ERP llegaban o no según el momento                      | El `ref` que espera la ficha se reiniciaba al remontar «¿Son sus datos?» y la ficha se tiraba       | La espera vive a nivel de módulo (`Paso1Cliente.tsx`)                                                                                                                             |
+
+**Hallazgos de resiliencia (prioritarios, sin arreglar):**
+
+- **Un pedido levantado cuyo envío falló se pierde al recargar la página**: vuelve a la bienvenida sin
+  forma de reenviarlo, aunque al cliente ya se le dijo «Pedido levantado».
+- **Un deploy a media jornada rompe las tablets abiertas**: los módulos diferidos del deploy anterior dan
+  404 (`render-prenda`, `generar`). Recomendación: _Skew Protection_ de Vercel o desplegar fuera de horario.
+
 ### Por verificar
 
-- **Régimen, uso CFDI y correo del cliente no llegaron al cobro** aunque el ERP los tiene (601,
+- **Régimen, uso CFDI y correo del cliente no llegaron al cobro** (resuelto en 13) aunque el ERP los tiene (601,
   G03, correo). En el pedido 1 sí. Se capturaron a mano para no perder el pedido.
-- **¿Logotipos cruzados en la blusa?** La tira decía Venado en pecho der. + manga izq. y Svetia en
-  pecho izq., pero la vista pintó Svetia en la manga. Se confirma con lo que guarde el NT.
-- Un toque de «colocar» se lo llevó el otro logotipo tras subir el segundo (no se reprodujo).
+- ~~¿Logotipos cruzados en la blusa?~~ Era el error 12, no el dibujo.
+- El panel de tamaño cotiza el bordado con la lista del pedido; el cierre, con la del bordado de la
+  prenda (DISTRIBUIDOR). Lo que viaja al NT es lo del cierre.
+- La gorra con medidas de playera en la copia («Frente centrado hasta 24 cm», sugería 15.6 cm).
+- Al reabrir la gorra arranca en «Pecho izquierdo · Todavía sin logotipo» y no deja pasar al estudio.
+- El 503 de `leerListasDelCliente` (función del servidor sin ERP en modo directo) es ruido: las listas
+  salen de la ficha.
 - La HD local ya corre, pero su backend WebGPU de onnxruntime lanza un error sin atrapar
   (`reading 'Xe'`); el flujo sigue por otro camino.
 - Recortes: Svetia arrastra arrugas y texto de la bolsa; el Venado pierde la cornamenta blanca;
