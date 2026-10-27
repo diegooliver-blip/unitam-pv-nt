@@ -5,10 +5,17 @@ import { expect, type Page } from "@playwright/test";
 /** Pone piezas por talla en la ficha abierta: `{ CH: 2, "2L": 1 }`. */
 export async function tallas(page: Page, porTalla: Record<string, number>) {
   const hoja = page.locator("section.prendas-hoja");
-  for (let [t, n] of Object.entries(porTalla)) {
+  for (const [clave, n] of Object.entries(porTalla)) {
+    let t = clave;
     /* «#2» = la tercera talla de la rejilla, sea cual sea su nombre. */
     if (t.startsWith("#")) {
-      const chip = page.getByTestId("chip-talla").nth(Number(t.slice(1)));
+      const chips = page.getByTestId("chip-talla");
+      /* Unitalla: no hay rejilla, sólo su campo. */
+      if ((await chips.count()) === 0) {
+        await hoja.locator('input[aria-label^="Cantidad exacta talla"]').first().fill(String(n));
+        continue;
+      }
+      const chip = chips.nth(Math.min(Number(t.slice(1)), (await chips.count()) - 1));
       t = ((await chip.getAttribute("aria-label")) ?? "")
         .replace(/^Talla\s+/, "")
         .split(",")[0]!
@@ -111,12 +118,19 @@ export async function alDondeVa(page: Page) {
 export async function colocar(page: Page, i: number, parte: string) {
   const tira = page.getByTestId("logotipo-para-asignar");
   const l = tira.nth(i);
-  /* Registro del estado de la tira: el 27-oct un toque se lo llevó otro logo. */
+  /* Se sigue al logotipo por su miniatura: al adoptar uno «de otra prenda» la
+   * tira lo sube de lugar (27-oct). */
+  const src = await l
+    .locator("img")
+    .first()
+    .getAttribute("src")
+    .catch(() => null);
   const antes = await tira.evaluateAll((xs) => xs.map((x) => x.getAttribute("data-seleccionado")));
   if ((await l.getAttribute("data-seleccionado")) !== "si") await l.click();
   await page.getByTestId(`parte-${parte.replace(/\s+/g, "-")}`).click();
   await page.waitForTimeout(900);
-  const texto = (await l.innerText()).replace(/\s+/g, " ");
+  const mismo = src ? tira.filter({ has: page.locator(`img[src="${src}"]`) }).first() : l;
+  const texto = (await mismo.innerText()).replace(/\s+/g, " ");
   if (!texto.includes(parte))
     throw new Error(
       `colocar: el logo ${i + 1} no quedó en ${parte} (tira antes: ${antes.join(",")}; ahora: ${texto})`,

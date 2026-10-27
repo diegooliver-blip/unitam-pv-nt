@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import * as entrar from "../../e2e/entrar";
 import * as h from "./h";
+import * as pedido from "./pedido";
 
 /* UN PASO DEL ENTRENAMIENTO sobre la ventana viva de `navegador.ts`.
  *
@@ -43,11 +44,12 @@ const AsyncFn = Object.getPrototypeOf(async () => {}).constructor;
 let fallo: unknown = null;
 const t0 = Date.now();
 try {
-  await new AsyncFn("page", "expect", "e", "h", "log", "foto", cuerpo)(
+  await new AsyncFn("page", "expect", "e", "h", "p", "log", "foto", cuerpo)(
     page,
     expect,
     entrar,
     h,
+    pedido,
     log,
     foto,
   );

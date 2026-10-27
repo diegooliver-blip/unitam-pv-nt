@@ -40,7 +40,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ChevronDown, ChevronRight, PenLine, Zap } from "lucide-react";
 import type { ArteAjustado, Eleccion, Partida } from "@/lib/calculo";
-import type { PosicionPrevia } from "@/lib/bordado";
+import type { PosicionPrevia, TamanoBordado } from "@/lib/bordado";
 import type { Lista } from "@/lib/precios";
 import { SIN_COSTO_POR_AHORA } from "@/lib/calculo";
 import { posicionDeClave } from "@/lib/mapa-de-posiciones";
@@ -86,6 +86,8 @@ import { ARTE_SIN_CONTORNO } from "./camino-automatico";
 import { SOLO_COLOR_NO_MEDIDAS } from "@/lib/erp/logotipos-por-sucursal";
 import { avisoDeNuevaRecodificacion, edicionDelLogo } from "@/lib/erp/recodificacion-por-cambio";
 import "./menu-de-tamano.css";
+
+const RANGO_TAMANO: Record<TamanoBordado, number> = { chico: 0, mediano: 1, grande: 2 };
 
 export type PropsMenuDeTamano = {
   partidas: readonly Partida[];
@@ -242,6 +244,15 @@ export function MenuDeTamano({
       ? `${fila.id}|${el.tamano}|${el.tipo}|${fila.tallas.join(",")}|${origenMedida}|${proporcion?.toFixed(3)}|${tarjetas.chico}|${tarjetas.mediano}|${tarjetas.grande}`
       : null;
   const sugeridaHecha = useRef<string | null>(null);
+  /* EL ESCALÓN QUE NO ALCANZA (entrenamiento de pedidos, 2026-10-27). Si la
+   * posición no da para el tamaño tocado (la espalda de la camisa es el canesú,
+   * ~2.5 cm), la sugerida lo regresaba a Chico SIN decir nada y parecía que el
+   * botón no servía. Ahora se dice por qué y qué hacer. */
+  const [noAlcanza, setNoAlcanza] = useState<{
+    filaId: string;
+    pedido: TamanoBordado;
+    cm: number;
+  } | null>(null);
   useEffect(() => {
     if (!fila || !el || !llaveSug || sugeridaHecha.current === llaveSug) return;
     sugeridaHecha.current = llaveSug;
@@ -256,7 +267,11 @@ export function MenuDeTamano({
       conTarjetas ? tarjetas : null,
     );
     if (!sug) return;
-    if (a?.medidaSugerida && a.anchoCm === sug.anchoCm && a.altoCm === sug.altoCm) return;
+    const baja = !!sug.tamano && RANGO_TAMANO[sug.tamano] < RANGO_TAMANO[el.tamano];
+    setNoAlcanza(
+      baja ? { filaId: fila.id, pedido: el.tamano, cm: Math.max(sug.anchoCm, sug.altoCm) } : null,
+    );
+    if (!baja && a?.medidaSugerida && a.anchoCm === sug.anchoCm && a.altoCm === sug.altoCm) return;
     const bastidor = veredictoDelBastidor(
       sug,
       el.tipo,
@@ -475,6 +490,13 @@ export function MenuDeTamano({
                 </button>
               ))}
             </div>
+          )}
+          {noAlcanza && noAlcanza.filaId === fila.id && (
+            <p className="menu-tam__aviso" role="status" data-testid="tamano-no-alcanza">
+              En esta posición el máximo es {noAlcanza.cm} cm: no alcanza{" "}
+              {NOMBRE_TAMANO[noAlcanza.pedido]}. Para un logotipo más grande elige otra posición en
+              «Más posiciones».
+            </p>
           )}
           <div className="menu-tam__segmentos">
             {opcionesTamanoDe(el.tipo).map((t) => {

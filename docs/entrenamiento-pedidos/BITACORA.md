@@ -134,6 +134,30 @@ DISTRIBUID, bordado a precio distribuidor ($29.31 / $47.41 / $91.38), PB457 «Me
 
 ---
 
+## Pedidos 3 a 6 · con el conductor (`scripts/entrenamiento/pedido.ts`)
+
+Desde el pedido 3 cada pedido se arma desde un plan (`scripts/entrenamiento/planes/pNN.ts`) y al final
+`scripts/entrenamiento/leer-nt.ts` revisa solo las coherencias aprendidas.
+
+| #   | Folio    | Cliente                       | Prendas                                             | Logos                                     | Herramientas                                                  | Resultado NT                            |
+| --- | -------- | ----------------------------- | --------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------- | --------------------------------------- |
+| 3   | PB 10607 | CLIENPRUEBPLATA (MENUDEO)     | sudadera, overol                                    | 07, 01                                    | espalda Grande, logos de otra prenda, medida libre 9 cm       | coherente; 4 logos                      |
+| 4   | PB 10608 | QUIPODEPRUEBAS                | filipina (MEDIO MAYOREO), chaleco, polo sin bordado | 05, 06, 04                                | manga derecha, lista por prenda, pago total                   | coherente; bordado MEDIO MAYOREO $34.48 |
+| 5   | PB 10609 | EPR000106NW6 (sin régimen)    | chaleco, chamarra                                   | LN22722 (recodificación de NORTE), 03, 07 | logotipo del cliente del ERP, recodificación, factura 601/G01 | **incoherente: recodificado** (ver 15)  |
+| 6   | PB 10610 | EPR000106NW6-1 (DISTRIBUIDOR) | camisa oxford, blusa, gorra                         | 06, 02, 05                                | reutilizar logos, gorra con medida libre                      | coherente                               |
+
+| #   | Qué pasaba                                                                                                                     | Causa                                                                                                          | Arreglo                                                                                                                                                                                                                                |
+| --- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 14  | «Mediano»/«Grande» en la espalda de la camisa o del chaleco «no hacían nada»                                                   | La espalda más usada de la camisa es el canesú (~2.5 cm): la sugerida no crece y regresaba a Chico en silencio | Aviso «En esta posición el máximo es X cm: no alcanza Mediano… elige otra en Más posiciones» (`MenuDeTamano.tsx`)                                                                                                                      |
+| 15  | El recodificado LN22722 se mostró y cobró 8.5 × 5.3 Chico dry action; el NT lo copió del original 24.3 × 15.0 Grande «Bordado» | La ficha del bridge no traía la medida del original                                                            | La ficha trae ancho/alto/tamaño/clave y la elección toma técnica, escalón y medida del original (fijos); si no cabe, avisa (regla vigente: avisa, no detiene). Evals en `reglas-recodificacion.ts` y `reglas-bridge-recodificacion.ts` |
+
+Otros hallazgos: «Total de cintas $137.93» en el resumen del pedido 5 era el cargo de recodificación (el NT
+lo recibió bien como digitalización); la tira todavía sube de lugar un logotipo «de otra prenda» al adoptarlo;
+en el resumen el encabezado del tamaño dice «3 POSICIONES» con 2 filas; la búsqueda no encuentra
+«pantalon» (no hay pantalones con foto: correcto).
+
+---
+
 ## Plan de los 23 pedidos
 
 Cada pedido cambia de cliente, lista, familias y herramienta, para que el estrés cubra el

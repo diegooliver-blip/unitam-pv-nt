@@ -53,6 +53,8 @@
 
 import { pendiente, conValor, type Campo } from "@/lib/alta-nt/contrato";
 import { SUCURSAL_DEL_ENVIO, USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
+import type { TamanoBordado } from "@/lib/bordado";
+import type { ArteAjustado } from "@/lib/calculo";
 
 /** Sucursal dueña de los logotipos del índice de la plataforma. */
 export const SUCURSAL_DEL_INDICE = "NORTE";
@@ -205,7 +207,76 @@ export type FichaDelLogotipo = {
   tieneImagen: boolean;
   enListaNegra: boolean;
   recodificadoAqui: string | null;
+  /* DEL ORIGINAL (PB 10609, 2026-10-27). Opcionales: el bridge viejo y la ficha
+   * del índice no los traen, y entonces no se supone nada. */
+  /** `pvcatlogotipos.tipo_Logo` (Bordado, Impreso…). */
+  tipoLogo?: string;
+  /** `pvcatlogotipos.ancho`/`alto`, en cm. */
+  anchoCm?: number | null;
+  altoCm?: number | null;
+  /** `pvcatlogotipos.tamano` (Chico/Mediano/Grande) y `cve_tamano` (LG001A…). */
+  tamano?: string;
+  cveTamano?: string;
 };
+
+/* ── LA MEDIDA DEL ORIGINAL (PB 10609, 2026-10-27) ─────────────────────────
+ *
+ * Una recodificación de otra tienda «No es posible hacer modificación de
+ * medidas» (`Usp_VerificaModRecos:33-35`, recodificacion.md B9): el SP la copia
+ * del original con su ancho, alto, tamaño y `cve_tamano` (`Spu_SolLogGenera
+ * Recodificacion:48-51`). La elección tiene que nacer igual —técnica, escalón y
+ * medida del original, medida fijada— para que el estudio enseñe esa medida,
+ * el kit se cobre con ese escalón y, si no cabe en la posición, avise el
+ * «fuera de límite» de siempre (avisa, no detiene). Sin dato, no se supone. */
+
+const ESCALON_DE_TEXTO: Record<string, TamanoBordado> = {
+  CHICO: "chico",
+  MEDIANO: "mediano",
+  GRANDE: "grande",
+};
+/** Bordado: LG001A Chico, LG001C Mediano, LG001B Grande (`tamanos-logotipos-precios.json`). */
+const ESCALON_DE_CLAVE: Record<string, TamanoBordado> = {
+  LG001A: "chico",
+  LG001C: "mediano",
+  LG001B: "grande",
+};
+
+export function escalonDelOriginal(
+  f: Pick<FichaDelLogotipo, "tamano" | "cveTamano">,
+): TamanoBordado | null {
+  return ESCALON_DE_TEXTO[norm(f.tamano)] ?? ESCALON_DE_CLAVE[norm(f.cveTamano)] ?? null;
+}
+
+export type EleccionDelOriginal = {
+  tipo?: string;
+  tamano?: TamanoBordado;
+  arte?: ArteAjustado;
+};
+
+/** Lo que la elección toma del original al usarlo recodificado. */
+export function eleccionDelOriginal(f: FichaDelLogotipo): EleccionDelOriginal {
+  const out: EleccionDelOriginal = {};
+  const tipo = (f.tipoLogo ?? "").trim();
+  if (tipo) out.tipo = tipo;
+  const tamano = escalonDelOriginal(f);
+  if (tamano) out.tamano = tamano;
+  const ancho = f.anchoCm ?? null;
+  const alto = f.altoCm ?? null;
+  if (ancho != null && alto != null && ancho > 0 && alto > 0)
+    out.arte = {
+      aro: null,
+      anchoCm: ancho,
+      altoCm: alto,
+      vertices: [],
+      segmentos: [],
+      claveTamano: (f.cveTamano ?? "").trim().toUpperCase(),
+      confianza: 0,
+      anchoPx: 0,
+      altoPx: 0,
+      medidaFijada: true,
+    };
+  return out;
+}
 
 export type Evaluacion = {
   tipo: "misma-sucursal" | "recodificacion" | "ya-recodificado-aqui" | "bloqueado";

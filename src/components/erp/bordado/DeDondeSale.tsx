@@ -29,7 +29,11 @@ import {
   useUsoDeLogotiposDelCliente,
 } from "@/lib/erp/bridge-cliente";
 import { ordenarPorUltimoUso, textoDeUso } from "@/lib/erp/historial-de-logotipos";
-import { SUCURSAL_DEL_INDICE, type Recodificar } from "@/lib/erp/recodificacion";
+import {
+  SUCURSAL_DEL_INDICE,
+  type EleccionDelOriginal,
+  type Recodificar,
+} from "@/lib/erp/recodificacion";
 import {
   estadoEnLaSucursal,
   filtrarPorAlcance,
@@ -93,7 +97,12 @@ export function DeDondeSale({
   cliente: string;
   /** Decide la tasa de IVA, y la tasa decide el cargo que se enseña. */
   sucursal: string;
-  onDelCatalogo: (clave: string, nombre: string, recodificar?: Recodificar | null) => void;
+  onDelCatalogo: (
+    clave: string,
+    nombre: string,
+    recodificar?: Recodificar | null,
+    original?: EleccionDelOriginal,
+  ) => void;
   onDelCelular: () => void;
   /** El archivo tal como lo entrega el explorador. Quien recibe lo lee. */
   onDeLaTablet: (f: File | undefined) => void;
@@ -734,10 +743,10 @@ export function DeDondeSale({
           sucursalQuePide={sucursal}
           lista={encabezado.lista}
           onCancelar={() => setPorConfirmar(null)}
-          onUsar={(recodificar) => {
+          onUsar={(recodificar, original) => {
             const p = porConfirmar;
             setPorConfirmar(null);
-            onDelCatalogo(recodificar?.claveExistente || p.clave, p.nombre, recodificar);
+            onDelCatalogo(recodificar?.claveExistente || p.clave, p.nombre, recodificar, original);
           }}
         />
       )}
