@@ -269,7 +269,11 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
     }
     const hacer = op.fetch ?? (typeof fetch === "function" ? fetch : null);
     if (!hacer) throw new Error("sin fetch");
-    const res = await hacer(base + ruta, {
+    /* La v1 exige llave y el navegador no la tiene: en directo viaja por el
+     * alias `/erp/v1/*` del bridge (sin llave, sólo lectura). Sin esto, cada
+     * precio daba 401 y la barra decía «ERP sin conexión» (2026-10-27). */
+    const camino = ruta.startsWith("/api/v1/") ? `/erp/v1/${ruta.slice(8)}` : ruta;
+    const res = await hacer(base + camino, {
       signal: corte.signal,
       headers: { accept: "application/json" },
     });
@@ -733,7 +737,9 @@ export function useProductosDelErp() {
 /** El tipo de prenda de un SKU (padre de 10, padre+color o completo).
  *  `r.datos === null` = el ERP no tiene ese SKU padre; `r === null` = sin ERP. */
 export function useTipoPrendaDelErp(sku: string | null | undefined) {
-  const s = (sku ?? "").trim().toUpperCase();
+  /* Sin la talla pegada («GOCSTP0A2801U-UN»): el bridge sólo acepta 10–15
+   * caracteres y daba 400, y la prenda se quedaba sin posiciones vivas. */
+  const s = (sku ?? "").trim().toUpperCase().split("-")[0]!;
   return useConsulta(s.length >= 10 ? `tipo-prenda:${s}` : null, () => bridge.tipoPrenda(s));
 }
 

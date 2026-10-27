@@ -75,6 +75,10 @@ export type EntradaDelAlta = {
   hilosDeCatalogoDemo: boolean;
   /** La clave de tamaño si ya se resolvió o se eligió; si no, se resuelve aquí. */
   claveTamano?: string | null;
+  /** El escalón que se COBRA en pvPedKitLog (Chico/Mediano/Grande). Con él, el
+   *  alta dice el mismo tamaño y la misma clave que el renglón del kit, como el
+   *  NT de escritorio (Chico=LG001A, Mediano=LG001C, Grande=LG001B). */
+  tamanoCobrado?: "chico" | "mediano" | "grande" | null;
   opcionTamano?: number | null;
   observacion?: string;
   celular?: string;
@@ -480,6 +484,9 @@ export function entradaDesdeEleccion(
     hilos: e.mapaHilos ? hilosDeMapa(e.mapaHilos) : [],
     hilosDeCatalogoDemo: e.mapaHilos?.catalogoDemo ?? !SE_PUEDE_EMPAREJAR,
     claveTamano: a.claveTamano || null,
+    /* El escalón COBRADO: el envío al NT lo usa para que el alta y el kit
+     * digan lo mismo (`pedido-pv/logotipos.ts`). */
+    tamanoCobrado: e.tamano ?? null,
     ...conImagen(c),
     /* La tela de muestra que quien atiende eligió en el paso del logo. */
     ...(a.telaMuestra ? { tela: { ...a.telaMuestra } } : {}),

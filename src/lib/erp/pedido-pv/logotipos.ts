@@ -14,6 +14,7 @@ import type {
 } from "@/lib/erp/pedido-pv/tipos";
 import { pideTelaDeMuestra, validarTelaDeMuestra } from "@/lib/erp/telas-de-muestra";
 import { NOMBRE_TAMANO_ERP } from "@/lib/logo-alta";
+import { claveLogotipo } from "@/lib/bordado";
 import { derivarTamano } from "@/lib/logo-compilador";
 import { TECNICA_GORRA } from "@/lib/posiciones-de-la-prenda";
 import { aSegmentosNt, TOPE_DE_PUNTOS_DEL_NT, type SegmentoNt } from "@/lib/erp/contorno-nt";
@@ -222,10 +223,17 @@ function logotipo(
       alta.anchoCm != null && alta.altoCm != null
         ? derivarTamano(alta.anchoCm, alta.altoCm, alta.tipo)
         : null;
-    tamano = id ? (NOMBRE_TAMANO_ERP[id] ?? null) : null;
+    /* El nombre del escalón cobrado manda; la medida sólo cuando no lo hay. */
+    const cobrado = alta.tamanoCobrado
+      ? { chico: "Chico", mediano: "Mediano", grande: "Grande" }[alta.tamanoCobrado]
+      : null;
+    tamano = cobrado ?? (id ? (NOMBRE_TAMANO_ERP[id] ?? null) : null);
     if (!tamano) pend("tamano", "Sin medida que caiga en un tamaño del ERP para esta técnica.");
     const cv = valor(p.cvetamano);
-    cve_tamano = cv ? cv.trim() : null;
+    /* LA CLAVE DEL ESCALÓN COBRADO (PB454, 2026-10-27): el kit iba en LG001C y
+     * el alta en LG001A «Grande». En el NT de escritorio siempre coinciden. */
+    const delKit = alta.tamanoCobrado ? claveLogotipo(tecnica, alta.tamanoCobrado) : "";
+    cve_tamano = delKit || (cv ? cv.trim() : null);
   }
   if (!cve_tamano) {
     const motivo = esPendiente(p.cvetamano) ? p.cvetamano.motivo : "Sin clave de tamaño.";

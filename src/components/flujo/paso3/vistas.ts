@@ -1,5 +1,6 @@
 import { anchoPreviaPct, cmDeTamano, encuadreEnVista } from "@/lib/bordado";
 import { type Eleccion } from "@/lib/pedido-erp";
+import { PCT_POR_CM_FRENTE } from "@/lib/mapa-de-posiciones";
 import { urlArteLogo, nombreDeLogo } from "@/lib/logos-norte-url";
 import { arteAlNtDe } from "@/lib/imagen-al-nt";
 import { arteConAjuste, medidaDelAjuste } from "@/components/flujo/ficha-del-pedido";
@@ -62,6 +63,16 @@ export function anchoDelBordadoPct(
   const a = arteConAjuste(e);
   const cm = medidaDelAjuste(e)?.anchoCm ?? (a?.medidaFijada ? a.anchoCm : null);
   if (cm != null && pos.maxCm != null && pos.maxCm > 0) {
+    /* A ESCALA DE LA FOTO (2026-10-27). El encuadre NO es una regla: la
+     * espalda pone 28 cm en 26 % (0.93 %/cm) y el pecho, topado a la tela del
+     * modelo, 13 cm en 10.8 % (0.83 %/cm), cuando la foto mide 1.15 %/cm (el
+     * torso de la polo, 59 % del ancho ≈ 52 cm). Un 23 cm salía a 21 % y no a
+     * 26.5 %. En frente y espalda de las prendas medidas sobre la polo (sin
+     * calibración de familia: gorra, pantalón… traen la suya) manda el cm. */
+    const deFamilia = (pos as { calibradaPara?: string }).calibradaPara != null;
+    if (!deFamilia && (vistaMostrada === "Frente" || vistaMostrada === "Espalda")) {
+      return Math.min(cm, pos.maxCm) * PCT_POR_CM_FRENTE;
+    }
     return encuadreEnVista(pos, vistaMostrada).anchoMaxPct * Math.min(1, cm / pos.maxCm);
   }
   return anchoPreviaPct(pos, e.tamano, vistaMostrada);

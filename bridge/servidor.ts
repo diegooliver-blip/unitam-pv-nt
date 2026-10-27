@@ -3,7 +3,7 @@ import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { randomUUID } from "node:crypto";
 import { crearApiV1, PREFIJO_V1, type ApiV1 } from "./api-v1";
-import { extraerLlave, verificarLlave, type RegistroDeLlave } from "./llaves";
+import { extraerLlave, SCOPES, verificarLlave, type RegistroDeLlave } from "./llaves";
 import { LimiteDePeticiones } from "./resiliencia";
 import { cargarEnvLocal, leerConfig, sanearMensaje, type ConfigBridge } from "./config";
 import { crearServicio, type Salida, type Servicio } from "./servicio";
@@ -49,6 +49,18 @@ import {
  * Ver bridge/README.md.
  */
 
+/** La llave interna del alias `/erp/v1/*`: sólo lectura, todas las sucursales. */
+export const LLAVE_DEL_ALIAS: RegistroDeLlave = {
+  id: "alias-erp-v1",
+  nombre: "Alias /erp/v1 sin llave (temporal, como /erp/*)",
+  scopes: SCOPES.filter((s) => s !== "logotipos:imagen" && s !== "flete:autorizar"),
+  sucursales: [],
+  creada: "2026-10-27",
+  expira: "2099-12-31",
+  revocada: false,
+  rpm: 600,
+};
+
 /** Respuestas más chicas que esto no se comprimen (el gzip no paga). */
 const GZIP_DESDE = 1024;
 
@@ -69,6 +81,8 @@ export interface OpcionesServidor {
   verificar?: (cabecera: string | undefined) => RegistroDeLlave | null;
   /** `/erp/*` sin llave (ERP_BRIDGE_LEGADO_SIN_LLAVE=1). Temporal. */
   legadoSinLlave?: boolean;
+  /** Router del alias `/erp/v1/*` (sólo con `legadoSinLlave`); por omisión uno nuevo. */
+  apiLegado?: ApiV1;
   /** Archivo JSONL de la bitácora de la API v1 (null = sin bitácora). */
   bitacora?: string | null;
   /** POST /erp/pedido-pv (null/ausente = 503: sin SQL o en simulado). */
@@ -96,6 +110,20 @@ export function crearServidor(
   const api =
     op.api ??
     crearApiV1({ servicio, simulado: op.simulado ?? false, verificar, bitacora: op.bitacora });
+  /* EL ALIAS `/erp/v1/*` DE LA API V1 (entrenamiento de pedidos, 2026-10-27).
+   * En modo directo la tablet pedía `/api/v1/precios` sin llave: 401, la barra
+   * decía «ERP sin conexión» y el precio caía a la copia del 10-sep. Mientras
+   * `/erp/*` viva sin llave, la tablet lee la v1 por este alias con una llave
+   * interna de SOLO LECTURA (sin imagen del logotipo ni flete). */
+  const apiLegado = op.legadoSinLlave
+    ? (op.apiLegado ??
+      crearApiV1({
+        servicio,
+        simulado: op.simulado ?? false,
+        verificar: () => LLAVE_DEL_ALIAS,
+        bitacora: op.bitacora,
+      }))
+    : null;
   return createServer(async (req, res) => {
     const origen = req.headers.origin;
     const origenPermitido = !!origen && cfg.origenes.some((o) => origenCoincide(o, origen));
@@ -175,6 +203,17 @@ export function crearServidor(
         }
         return;
       }
+    }
+    if (apiLegado && req.method === "GET" && /^\/erp\/v1(\/|\?|$)/.test(req.url ?? "")) {
+      req.url = PREFIJO_V1 + (req.url ?? "").slice("/erp/v1".length);
+      const r = await apiLegado.manejar(req);
+      for (const [k, v] of Object.entries(r.encabezados)) res.setHeader(k, v);
+      if (r.status === 304) {
+        res.writeHead(304).end();
+        return;
+      }
+      enviar({ status: r.status, cuerpo: r.cuerpo, aviso: null }, r.encabezados["Cache-Control"]);
+      return;
     }
     /* API v1: su propio límite por llave (detrás del túnel todas las peticiones
      * llegan de 127.0.0.1, así que un límite por IP las ahogaría juntas). */

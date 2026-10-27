@@ -600,6 +600,10 @@
     {
       "fecha": "2026-10-26T19:30:00-06:00",
       "texto": "Posiciones y QR. Calibración por modelo de TODAS las regiones (pecho, espalda, bolsas, pierna, gorra) en 192 siluetas medidas que cubren 1346 fotos, con obstáculos (bolsas, botones, cierres, cinta, costuras): 2578 zonas sin tapar nada. «Aplicar a todas las familias» elige la subposición más usada de la prenda destino y ya no manda el pecho a la parte baja. Clic derecho en el punto verde con las subposiciones de la región (como el TileMenu del PV). «Más posiciones» = la más usada de la prenda. La «bata» de la camisa es el canesú del ERP. QR: varias imágenes por la misma sesión, «agregar otro» no pide escanear, el borde azul ya no baja; subir no es asignar (sin colocación automática)."
+    },
+    {
+      "fecha": "2026-10-27T16:30:00-06:00",
+      "texto": "Entrenamiento de pedidos contra el NT (pedido 1 · PB 10605): alias /erp/v1 del bridge (precio vivo sin 401), HD local sin fetch(data:), logotipos del cliente por clave, tipo-prenda sin la talla, alta del logotipo con el escalón cobrado y escala real del bordado en la vista previa. Bitácora en docs/entrenamiento-pedidos/BITACORA.md."
     }
   ]
 }

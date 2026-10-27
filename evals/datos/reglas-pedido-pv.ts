@@ -367,6 +367,17 @@ console.log("\n— 3. Arte nuevo: ref_logo del kit ligado a pvcatlogotipos —")
     !con.pendientes.some((p) => /no está en pvcatlogotipos/.test(p.motivo)),
   );
   comprobar("el JSON con alta cumple el Zod", JsonPedidoPvZ.safeParse(con.json).success);
+  /* PB454 (entrenamiento, 2026-10-27): el kit cobraba Mediano (LG001C) y el
+   * alta decía «Grande» con LG001A. El alta dice el escalón COBRADO. */
+  const med = armarPedidoPv(
+    { registro: reg, altas: [{ ...alta, anchoCm: 20.2, altoCm: 23, tamanoCobrado: "mediano" }] },
+    { existencias },
+  ).json.logotipos[0]!;
+  comprobar(
+    "el alta dice el escalón cobrado: Mediano · LG001C, aunque la medida diga otro",
+    med.tamano === "Mediano" && med.cve_tamano === "LG001C",
+    `${med.tamano} · ${med.cve_tamano}`,
+  );
   const sin = armarPedidoPv({ registro: reg }, { existencias });
   comprobar(
     "sin el alta, el ref_logo huérfano es pendiente",

@@ -855,7 +855,12 @@ function depsDelNavegador(onEstado: (e: EstadoHD) => void): DepsCascadaHD {
     hayWebGPU,
     local: async (recorte, onProgreso) => {
       const { mejorarLogotipoLocal } = await import("@/lib/vector/hd-local");
-      const blob = await (await fetch(recorte)).blob();
+      /* Sin `fetch`: la CSP (`connect-src`) bloquea `data:` en producción y la
+       * HD local nunca corría (entrenamiento de pedidos, 2026-10-27). */
+      const { deDataUrl } = await import("@/lib/entrada-de-imagen");
+      const blob = recorte.startsWith("data:")
+        ? await deDataUrl(recorte)
+        : await (await fetch(recorte)).blob();
       /* v2: sin IS-Net; el alfa es el del arte limpio, escalado aparte. */
       const quitarFondo = import.meta.env["VITE_LOGO_HD_FONDO_IA"] === "1";
       const r = await mejorarLogotipoLocal(blob, { quitarFondo, escala: 4, onProgreso });

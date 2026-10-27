@@ -82,3 +82,6 @@ e2e/capturas/
 
 # Bridge del ERP: ultima respuesta buena de cada endpoint (solo en la maquina del piloto)
 bridge/.snapshot/
+
+# Capturas del entrenamiento de pedidos: llevan fotos reales de clientes, NO se suben
+docs/entrenamiento-pedidos/capturas/

@@ -281,7 +281,11 @@ export function Editor({
    * El encuadre en la foto es SIEMPRE el calibrado de `mapa-de-posiciones.ts`. */
   /* LOS LOGOTIPOS DEL CLIENTE EN EL ERP (spu_pvCatLogotipos_Grd): se ofrecen
    * primero en «¿Qué va?» y deciden tipo / 3D / giro de los SP de abajo. */
-  const logosDelCliente = useLogotiposDelCliente(encabezado.cliente || null).r?.datos ?? null;
+  /* Por la CLAVE del cliente, no por su nombre: con el nombre el bridge daba
+   * 400 y nunca llegaban sus logotipos (entrenamiento de pedidos, 2026-10-27). */
+  const logosDelCliente =
+    useLogotiposDelCliente(encabezado.registrado ? encabezado.clienteClave.trim() || null : null).r
+      ?.datos ?? null;
   /* EL LOGO REAL DEL PEDIDO PARA LOS SP (restricciones-posiciones.ts): la
    * elección que ya lleva logotipo, o la primera; su técnica, y si es un logo
    * del cliente en el ERP, su tipo, su «3D» y su giro. Sin elección, el

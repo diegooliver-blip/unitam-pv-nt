@@ -353,7 +353,7 @@ function dibujarA(
  * producción: la foto que llega del celular al paso 3 (`LlegaDelCelular`) y la
  * reconstrucción por IA se caían a «no se pudo leer» sin decir por qué. Se
  * decodifica aquí mismo, que no pasa por la red ni por la CSP. */
-async function deDataUrl(dataUrl: string): Promise<Blob> {
+export async function deDataUrl(dataUrl: string): Promise<Blob> {
   const coma = dataUrl.indexOf(",");
   if (!dataUrl.startsWith("data:") || coma < 0) throw new Error("no es un data URL");
   const cabecera = dataUrl.slice(5, coma);
