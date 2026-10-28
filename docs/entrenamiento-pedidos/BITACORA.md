@@ -158,6 +158,39 @@ en el resumen el encabezado del tamaño dice «3 POSICIONES» con 2 filas; la b�
 
 ---
 
+## Pedidos 7 a 15
+
+| #   | Folio    | Cliente            | Prendas                                                  | Logos                                        | Herramientas                                                                  | Resultado NT                                                                                                                                            |
+| --- | -------- | ------------------ | -------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 7   | PB 10611 | EPR000106NW6       | camisa mezclilla (52 ext.), polo gris (2L)               | PB471 (LN22722 ya recodificado aquí), 04, 01 | logotipo existente, aviso de fuera de límite, factura                         | coherente; **PB471 ahora Grande LG001B** (arreglo 15 verificado)                                                                                        |
+| 8   | PB 10612 | PÚBLICO EN GENERAL | camisa oxford, polo azul rey                             | 02, 07                                       | aviso «no alcanza» en la espalda (canesú)                                     | coherente; arreglo 14 verificado                                                                                                                        |
+| 9   | PB 10613 | EQPRUEBAS          | bata 3/4 (MEDIO MAYOREO), filipina ultra light           | 03, 06, 01                                   | 3 logos en una prenda, pago total                                             | coherente; MEDIO MAYOREO $34.48 / $105.17                                                                                                               |
+| 10  | PB 10614 | EPR000106NW6-CI    | camisa ejecutiva y chamarra (DISTRIBUIDOR), chaleco      | 05, 04                                       | manga derecha, espalda Grande                                                 | coherente                                                                                                                                               |
+| 11  | PB 10618 | EPR000106NW6-N     | **80 piezas**: 60 polos negro (DISTRIBUIDOR) + 20 gorras | 06, 02                                       | volumen                                                                       | coherente; 140 bordados, $18,479.57, envío 7.1 s, pedido armado en 2.8 min                                                                              |
+| 12  | PB 10615 | PÚBLICO EN GENERAL | blusa, camisa mezclilla                                  | 04, 05                                       | menos de $3,000 → pago total obligatorio                                      | coherente                                                                                                                                               |
+| 13  | PB 10616 | CLIENPRUEBPLATA    | overol, sudadera                                         | 03, 07, 06                                   | 3 logos, espalda Grande                                                       | coherente (ver «espalda del overol»)                                                                                                                    |
+| 14  | PB 10617 | QUIPODEPRUEBAS     | polo dama (MEDIO MAYOREO), bata corta                    | 01, 02                                       | factura                                                                       | coherente                                                                                                                                               |
+| 15  | PB 10619 | EQPRUEBAS          | polo vino, camisa, filipina                              | 07, 05                                       | **Pedido Fast, nota para el taller, «Aplicar logotipo a todas las familias»** | coherente; la nota llegó a `pvlogoobserv`; las familias recibieron su posición equivalente; el Fast llegó (`pvpedidos.paquete = 'S'`; también PB 10620) |
+
+| #   | Qué pasaba                                 | Causa                                                              | Arreglo                                                             |
+| --- | ------------------------------------------ | ------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| 16  | «polo vino» no encontraba nada (sí «vino») | La búsqueda exigía la frase literal y el ERP escribe «CAB-VINO-CH» | Cada palabra basta con que esté en algún campo (`Paso2Prendas.tsx`) |
+
+**Diferencia conocida (decisión de Diego del 16-oct, no se cambia):** el escalón se clasifica por las
+tarjetas de la posición, no por la regla del NT de escritorio (`ManualMedidasEditor`: ≤ 13 cm Chico,
+≤ 20 Mediano, > 20 Grande). Hoy salieron logos de 9 cm cobrados Mediano (PB457, PB464, PB465) que el NT
+de escritorio cobraría Chico, y en el overol la espalda más usada tiene tarjetas de pecho (11 cm → Grande,
+PB490).
+
+**Más hallazgos:** logos reutilizados heredan la medida de la otra prenda (SUPER COOL quedó a 3.5 cm en una
+manga por venir del canesú); sin aviso de tamaño mínimo legible (Kingston a 5.4 × 1.4 cm en una manga);
+un logotipo usado a dos medidas (polo 9 cm, gorra 8.3 cm) viaja con una sola medida al NT; la observación
+obligatoria de la recodificación la arma el SP y `Spu_SolLogGeneraRecodificacion` del NT no la guarda en
+`pvlogoobserv` (PB471 quedó vacía: comportamiento del NT); la miniatura de PB471 da 404 en el
+blob de Azure; el polo negro no ofrece la talla 0M (sin precio en IV00108); la búsqueda pagina de 8 en 8.
+
+---
+
 ## Plan de los 23 pedidos
 
 Cada pedido cambia de cliente, lista, familias y herramienta, para que el estrés cubra el

@@ -22,6 +22,9 @@ export type BordadoDelPlan = {
   colocar: [number, string][];
   tamanos?: [string, Escalon][];
   medidaLibre?: { parte: string; ancho: number };
+  /** Marca «Pedido Fast» y escribe la nota para el taller en la fila elegida. */
+  fast?: boolean;
+  nota?: string;
 };
 export type PrendaDelPlan = {
   busqueda: string;
@@ -37,6 +40,8 @@ export type Plan = {
   cliente: { busqueda: string; clave: string };
   prendas: PrendaDelPlan[];
   cobro?: { pagoTotal?: boolean; factura?: { regimen?: string; uso?: string } };
+  /** Toca «Aplicar logotipo a todas las familias» en el cierre antes de cerrar. */
+  aplicarATodas?: boolean;
 };
 
 type Foto = (nombre: string) => Promise<void>;
@@ -126,6 +131,18 @@ export async function bordar(
       await ancho.inputValue(),
     );
   }
+  if (b.fast || b.nota) {
+    const panel = page.getByTestId("panel-del-tamano");
+    if (!(await panel.isVisible())) await page.getByTestId("continuar-posiciones").click();
+    if (b.fast)
+      await panel
+        .getByText(/Pedido Fast/)
+        .first()
+        .click();
+    if (b.nota) await panel.getByPlaceholder(/que quede 2 cm/i).fill(b.nota);
+    await page.waitForTimeout(800);
+    await foto(`${tag}-fast-nota`);
+  }
   if (await page.getByTestId("panel-del-tamano").isVisible())
     log("filas", await h.filasDelTamano(page));
   await foto(`${tag}-tamano`);
@@ -211,6 +228,15 @@ export async function correr(page: Page, foto: Foto, log: Log, plan: Plan) {
     }
   }
 
+  if (plan.aplicarATodas) {
+    await page.getByText("Aplicar logotipo a todas las familias").first().click();
+    await page.waitForTimeout(4000);
+    await foto(`${P}-89-aplicar-a-todas`);
+    log(
+      "aplicar a todas",
+      (await page.locator("main").innerText()).replace(/\n+/g, " | ").slice(0, 500),
+    );
+  }
   return cerrar(page, foto, log, plan, t0);
 }
 

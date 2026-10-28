@@ -177,6 +177,15 @@ export function Paso2Prendas({
          * no existe. Se ve, se declara y no se puede pedir. */
         if (m.cotizable && !rangoPrenda(m.sku, lista)) return false;
         if (!t) return true;
+        const campos = [m.sku, m.descripcion, m.color, m.material, m.manga].map((x) =>
+          x.toLowerCase(),
+        );
+        /* PALABRA POR PALABRA (entrenamiento de pedidos, 2026-10-27): «polo vino»
+         * no encontraba nada porque el ERP escribe «…CAB-VINO-CH»; cada palabra
+         * basta con que esté en algún campo. La frase completa sigue primero. */
+        const palabras = t.split(/\s+/).filter(Boolean);
+        if (palabras.length > 1 && palabras.every((w) => campos.some((c) => c.includes(w))))
+          return true;
         return (
           m.sku.toLowerCase().includes(t) ||
           m.descripcion.toLowerCase().includes(t) ||
