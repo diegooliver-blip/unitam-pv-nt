@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Check, CopyCheck, Layers, Pencil, Search, TriangleAlert } from "lucide-react";
 import type { Eleccion, Partida } from "@/lib/calculo";
 import { AGENTE_FIJO } from "@/lib/erp/hardcodes";
@@ -84,6 +84,12 @@ function estadoDe(e: Eleccion, idTipoLogo: number, partida: Partida): Estado {
     validarTelaDeMuestra(idTipoLogo, { cve_tipotela: s.tela.clave, art: s.tela.art }, ctx).ok
   )
     return { tipo: "sugerida", tela: s.tela, motivo: s.motivo };
+  /* SIEMPRE HAY UNA ELEGIDA (Diego, 2026-10-28): sin sugerida válida, la
+   * primera tela permitida para esa técnica y prenda. Sólo si el contrato no
+   * permite ninguna se dice que falta. */
+  const primera = permitidas[0];
+  if (primera)
+    return { tipo: "sugerida", tela: primera, motivo: "Primera tela permitida para esta técnica." };
   return { tipo: "falta" };
 }
 
@@ -358,7 +364,6 @@ export function TelasDeMuestra() {
   const { partidas, encabezado, setEncabezado } = usePedido();
   const guardar = useGuardarTela();
   const logos = useMemo(() => logosQuePidenTela(partidas), [partidas]);
-  if (logos.length === 0) return null;
 
   const estado = estadoDeConfirmacion(partidas, encabezado.confirmacionTelas);
   /* Lo que el botón guardaría: la tela elegida o, si no hay, la sugerida válida. */
@@ -385,7 +390,13 @@ export function TelasDeMuestra() {
   ].sort((x, y) => x - y);
   const puede = faltan.length === 0;
 
-  const confirmar = () => {
+  /* SIN RESTRICCIÓN (Diego, 2026-10-28: «por default ya selecciona siempre
+   * una tela… muéstralo escondido»). La tela propuesta se guarda y se confirma
+   * sola; quien quiera otra abre la sección y la cambia, y se vuelve a
+   * confirmar sola. Sólo una tela que no vale sigue frenando. */
+  const pendiente = estado.tipo === "por-confirmar" && puede;
+  useEffect(() => {
+    if (!pendiente) return;
     for (const [llave, t] of Object.entries(propuestas)) guardar(llave, t);
     setEncabezado({
       confirmacionTelas: {
@@ -394,7 +405,10 @@ export function TelasDeMuestra() {
         huella: huellaDeTelas(partidas, propuestas),
       },
     });
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendiente, partidas]);
+
+  if (logos.length === 0) return null;
 
   const cuando =
     estado.tipo === "confirmada"
@@ -409,52 +423,41 @@ export function TelasDeMuestra() {
   return (
     <section
       id="telas-de-muestra"
-      className="surface mt-4 rounded-2xl px-5 py-5"
+      className="mt-4"
       data-testid="telas-de-muestra"
       data-confirmacion={estado.tipo}
-      aria-labelledby="titulo-telas-de-muestra"
     >
-      <h3 id="titulo-telas-de-muestra" className="text-base font-bold text-foreground">
-        Telas de muestra
-      </h3>
-      <p className="mt-0.5 text-[12px] text-muted-foreground">
-        Sobre esta tela se borda la muestra de cada logotipo nuevo. Revísala con el cliente y
-        confírmala una sola vez.
-      </p>
-      <ul className="mt-3 space-y-2">
-        {logos.map(({ l, numero }) => (
-          <TarjetaDeTela key={l.llave} logo={l} numero={numero} enLista />
-        ))}
-      </ul>
-
-      {estado.tipo === "por-confirmar" && estado.vencida && (
-        <p className="mt-3 text-[12px] font-semibold text-warning-foreground" role="status">
-          Cambió un logotipo o su tela después de confirmar: confírmala otra vez.
+      <details className="surface rounded-2xl px-5 py-3">
+        <summary
+          id="titulo-telas-de-muestra"
+          className="cursor-pointer text-[13px] font-semibold text-foreground"
+        >
+          Telas de muestra
+          <span className="font-normal text-muted-foreground">
+            {" "}
+            · {logos.length} {logos.length === 1 ? "logotipo" : "logotipos"} ·{" "}
+            {estado.tipo === "confirmada"
+              ? `elegida${logos.length === 1 ? "" : "s"}`
+              : "eligiendo…"}
+            {cuando ? ` · ${cuando}` : ""}
+          </span>
+        </summary>
+        <p className="mt-2 text-[12px] text-muted-foreground">
+          Sobre esta tela se borda la muestra de cada logotipo nuevo. Ya va elegida; para usar otra,
+          toca «Cambiar tela».
+        </p>
+        <ul className="mt-3 space-y-2">
+          {logos.map(({ l, numero }) => (
+            <TarjetaDeTela key={l.llave} logo={l} numero={numero} enLista />
+          ))}
+        </ul>
+      </details>
+      {!puede && (
+        <p className="mt-2 text-[12px] text-destructive" role="alert" data-testid="telas-faltan">
+          Falta una tela válida en {faltan.map((n) => `logo ${n}`).join(", ")}: abre «Telas de
+          muestra» y elígela con «Cambiar tela».
         </p>
       )}
-      {!puede && estado.tipo !== "confirmada" && (
-        <p className="mt-3 text-[12px] text-destructive" role="alert" data-testid="telas-faltan">
-          Falta una tela válida en {faltan.map((n) => `logo ${n}`).join(", ")}: elígela con «Cambiar
-          tela».
-        </p>
-      )}
-
-      <button
-        type="button"
-        data-testid="confirmar-tela-de-muestra"
-        onClick={confirmar}
-        disabled={estado.tipo === "confirmada" || !puede}
-        className={`touch press mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-[14px] font-bold tracking-wide ${
-          estado.tipo === "confirmada"
-            ? "border border-success/40 bg-success/10 text-success"
-            : "bg-azure text-white shadow-sm hover:brightness-110 disabled:opacity-50"
-        }`}
-      >
-        <Check className="size-4" aria-hidden />
-        {estado.tipo === "confirmada"
-          ? `Tela de muestra confirmada · ${cuando}`
-          : "CONFIRMAR TELA DE MUESTRA"}
-      </button>
     </section>
   );
 }

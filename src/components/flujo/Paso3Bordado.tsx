@@ -20,6 +20,16 @@ import { fotoDe } from "@/lib/fotos";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { PosicionSinLogotipo } from "./paso3/PosicionSinLogotipo";
 import { logotipoParaAsignar, posicionesVacias, type PosicionVacia } from "@/lib/posiciones-vacias";
+import { bancoDelPedido, huellaDeLogotipo } from "@/lib/banco-de-logotipos";
+import type { Partida } from "@/lib/calculo";
+
+/** Los logotipos distintos ya asignados a una posición en esta prenda. */
+const logosAsignados = (p: Partida): number =>
+  new Set(
+    bordadosDe(p).flatMap((e) =>
+      e.modo === "imagen" && e.logo && !e.sinPosicion ? [huellaDeLogotipo(e)] : [],
+    ),
+  ).size;
 
 /* Estructura: todas las opciones a la izquierda, la prenda grande a la
  * derecha. El bordado se elige TALLA POR TALLA: las 5 M pueden llevar IMSS,
@@ -70,10 +80,58 @@ export function Paso3Bordado({
   /* En qué sub-paso del estudio va: GENERAR solo sale en «Tamaño en la prenda». */
   const [subpaso, setSubpaso] = useState<SubpasoDelEstudio>("logotipo");
   const partida = partidas.find((p) => p.id === activa) ?? partidas[0];
-  /* Las prendas de la tira: las que llevan bordado, y siempre la que se edita. */
-  const prendasConBordado = partidas.filter(
-    (p) => p.id === partida?.id || (p.renglones.some((r) => r.cantidad > 0) && llevaBordado(p)),
+  /* LA PRENDA QUE SE PREVISUALIZA (Diego, 2026-10-28): la tira ofrece TODAS
+   * las prendas del carrito, no sólo las que ya llevan bordado, y la talla de
+   * la que se ve. Los puntos verdes salen de ESA prenda en ESA talla
+   * (`Editor`: `posicionesDeLaPrenda(sku)` y `useMapaDelErp(sku, …, talla)`:
+   * SKU → clase/familia + IdTipoPrenda → vistas → posiciones por talla). */
+  const prendasDelPedido = partidas.filter(
+    (p) => p.id === partida?.id || p.renglones.some((r) => r.cantidad > 0),
   );
+  const [skuVisto, setSkuVisto] = useState<string | undefined>(undefined);
+  /* CAMBIAR DE PRENDA REINICIA SU ASIGNACIÓN (Diego, 2026-10-28): los
+   * logotipos subidos se quedan en la bandeja y la prenda a la que se llega
+   * empieza sin posiciones. Si ya llevaba logotipos puestos, se pregunta:
+   * reiniciar o conservar (nada se borra en silencio). */
+  const [porCambiar, setPorCambiar] = useState<Partida | null>(null);
+  function reiniciarAsignacion(p: Partida) {
+    /* Un logotipo que también vive en otra prenda sigue en el banco: aquí sólo
+     * se suelta. El que sólo vive aquí se estaciona «sin posición» para que no
+     * se pierda (el banco es la unión de las elecciones, banco-de-logotipos.ts). */
+    const enOtras = new Set(
+      bancoDelPedido(partidas.filter((x) => x.id !== p.id)).map((x) => x.huella),
+    );
+    for (const r of p.renglones) {
+      if (r.cantidad <= 0) continue;
+      const estacionados = new Set([
+        ...enOtras,
+        ...Object.values(r.elecciones).flatMap((e) =>
+          e?.sinPosicion && e.modo === "imagen" && e.logo ? [huellaDeLogotipo(e)] : [],
+        ),
+      ]);
+      for (const [clave, e] of Object.entries(r.elecciones)) {
+        if (!e || e.modo !== "imagen" || !e.logo || e.sinPosicion) continue;
+        const h = huellaDeLogotipo(e);
+        /* Uno por logotipo se queda en la bandeja; las demás posiciones del
+         * mismo logotipo se liberan. */
+        if (estacionados.has(h)) quitarPosicion(p.id, r.sku, clave, true);
+        else {
+          estacionados.add(h);
+          setEleccion(p.id, r.sku, clave, { sinPosicion: true }, true);
+        }
+      }
+    }
+  }
+  function irAPrenda(p: Partida, reiniciar: boolean) {
+    if (reiniciar) reiniciarAsignacion(p);
+    setPorCambiar(null);
+    setSkuVisto(undefined);
+    setActiva(p.id);
+  }
+  function cambiarDePrenda(p: Partida) {
+    if (logosAsignados(p) > 0) setPorCambiar(p);
+    else irAPrenda(p, false);
+  }
 
   /* Del modelado se vuelve al editor, no al momento anterior: el modelado es
    * un paso de esta pantalla, no una pantalla aparte. */
@@ -181,6 +239,7 @@ export function Paso3Bordado({
     : false;
 
   if (!partida) return null;
+  const tallasVivas = partida.renglones.filter((r) => r.cantidad > 0);
 
   function generar() {
     /* Un logotipo que espera posición se queda en la bandeja: no se coloca
@@ -320,63 +379,117 @@ export function Paso3Bordado({
            * prendas que llevan bordado, con miniatura, nombre corto y cuántos
            * logotipos lleva cada una. Tocar una cambia la prenda que se edita;
            * la bandeja de logotipos es la misma para todas. */}
-          {prendasConBordado.length > 1 && (
+          {/* LA TIRA DE PRENDAS DEL ESTUDIO (Diego, 2026-10-23; 2026-10-28: todas las
+           * del carrito, con la talla que se previsualiza). Tocar otra la
+           * previsualiza; la bandeja de logotipos es la misma para todas. */}
+          {(prendasDelPedido.length > 1 || tallasVivas.length > 1) && (
             <nav
-              className="mb-3 flex gap-2 overflow-x-auto pb-1"
-              aria-label="¿Qué prenda vas a editar?"
+              className="mb-3 flex flex-wrap items-center gap-2"
+              aria-label="Prenda que se previsualiza"
               data-testid="tira-de-prendas-del-estudio"
             >
-              {prendasConBordado.map((p, i) => {
-                const actual = p.id === partida.id;
-                const mini = fotoDe(p.modelo)?.mini;
-                const logos = new Set(
-                  bordadosDe(p).flatMap((e) =>
-                    e.modo === "imagen" && e.logo && !e.sinPosicion
-                      ? [e.arteDelCliente ? `arte:${e.logoNombre}` : e.logo]
-                      : [],
-                  ),
-                ).size;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    aria-current={actual ? "true" : undefined}
-                    data-testid="prenda-del-estudio"
-                    data-partida={p.id}
-                    data-actual={actual ? "si" : undefined}
-                    onClick={() => !actual && setActiva(p.id)}
-                    className={`press flex shrink-0 items-center gap-2 rounded-xl border bg-background p-1.5 pr-3 text-left ${
-                      actual ? "border-primary ring-2 ring-primary/30" : "border-border"
-                    }`}
-                  >
-                    {mini ? (
-                      <img
-                        src={mini}
-                        alt=""
-                        className="h-12 w-9 shrink-0 rounded-md bg-muted object-contain"
-                      />
-                    ) : (
-                      <span className="h-12 w-9 shrink-0 rounded-md bg-muted" aria-hidden />
-                    )}
-                    <span className="min-w-0">
-                      <span className="block max-w-[11rem] truncate text-[12px] font-bold text-foreground">
-                        {i + 1}. {p.descripcion || p.modelo}
+              <span className="text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
+                Prenda
+              </span>
+              <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1">
+                {prendasDelPedido.map((p, i) => {
+                  const actual = p.id === partida.id;
+                  const mini = fotoDe(p.modelo)?.mini;
+                  const logos = logosAsignados(p);
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      aria-current={actual ? "true" : undefined}
+                      data-testid="prenda-del-estudio"
+                      data-partida={p.id}
+                      data-actual={actual ? "si" : undefined}
+                      data-con-bordado={llevaBordado(p) ? "si" : undefined}
+                      onClick={() => !actual && cambiarDePrenda(p)}
+                      className={`press flex shrink-0 items-center gap-2 rounded-xl border bg-background p-1.5 pr-3 text-left ${
+                        actual ? "border-primary ring-2 ring-primary/30" : "border-border"
+                      }`}
+                    >
+                      {mini ? (
+                        <img
+                          src={mini}
+                          alt=""
+                          className="h-12 w-9 shrink-0 rounded-md bg-muted object-contain"
+                        />
+                      ) : (
+                        <span className="h-12 w-9 shrink-0 rounded-md bg-muted" aria-hidden />
+                      )}
+                      <span className="min-w-0">
+                        <span className="block max-w-[11rem] truncate text-[12px] font-bold text-foreground">
+                          {i + 1}. {p.descripcion || p.modelo}
+                        </span>
+                        <span
+                          className="block text-[11px] text-muted-foreground tabular-nums"
+                          data-testid="logos-de-la-prenda"
+                        >
+                          {logos === 0
+                            ? "Sin logotipo"
+                            : `${logos} logotipo${logos === 1 ? "" : "s"}`}
+                        </span>
                       </span>
-                      <span
-                        className="block text-[11px] text-muted-foreground tabular-nums"
-                        data-testid="logos-de-la-prenda"
+                    </button>
+                  );
+                })}
+              </div>
+              {tallasVivas.length > 1 && (
+                <div
+                  role="radiogroup"
+                  aria-label="Talla que se previsualiza"
+                  data-testid="talla-del-estudio"
+                  className="flex flex-wrap items-center gap-1"
+                >
+                  <span className="text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
+                    Talla
+                  </span>
+                  {tallasVivas.map((r, i) => {
+                    const marcada = (skuVisto ?? tallasVivas[0]?.sku) === r.sku;
+                    return (
+                      <button
+                        key={r.sku}
+                        type="button"
+                        role="radio"
+                        aria-checked={marcada}
+                        data-sku={r.sku}
+                        onClick={() => setSkuVisto(r.sku)}
+                        className={`press min-h-11 min-w-11 rounded-lg border px-2 text-xs font-bold ${
+                          marcada
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border bg-background text-foreground"
+                        }`}
                       >
-                        {logos === 0
-                          ? "Sin logotipo"
-                          : `${logos} logotipo${logos === 1 ? "" : "s"}`}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
+                        {r.talla || `#${i + 1}`}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </nav>
           )}
-          <Editor key={partida.id} partida={partida} onSubpaso={setSubpaso} />
+          {porCambiar && (
+            <ConfirmarAccion
+              titulo={`¿Reiniciar la asignación de ${porCambiar.descripcion || porCambiar.modelo}? Lleva ${logosAsignados(porCambiar)} ${logosAsignados(porCambiar) === 1 ? "logotipo puesto" : "logotipos puestos"}.`}
+              detalle="Al reiniciar, sus logotipos regresan a la bandeja «Sin posición» y los puntos verdes de esa prenda quedan libres. «Conservar lo asignado» la abre tal como estaba."
+              seguro="Conservar lo asignado"
+              destruir="Reiniciar asignación"
+              testId="reiniciar-asignacion"
+              seguroTestId="reiniciar-asignacion-conservar"
+              destruirTestId="reiniciar-asignacion-confirmar"
+              onCancelar={() => irAPrenda(porCambiar, false)}
+              onConfirmar={() => irAPrenda(porCambiar, true)}
+            />
+          )}
+          <Editor
+            key={partida.id}
+            partida={partida}
+            onSubpaso={setSubpaso}
+            skuVisto={skuVisto}
+            onSkuVisto={setSkuVisto}
+          />
 
           {/* LA ACCIÓN VIVE PEGADA AL PIE del momento: con «Más opciones» abierto
            * o el índice de logos desplegado, «Atrás» y «Generar» siguen a la

@@ -48,59 +48,26 @@ test("logo nuevo: descripción y tela de muestra se capturan en el cierre", asyn
   await irAlCierre(page, "pedido");
 
   /* «Datos del logotipo nuevo» ya no va en la prenda (Diego, 2026-10-14). La
-   * tela va al final, en «Telas de muestra»: renglón de sólo lectura y UN solo
-   * botón «CONFIRMAR TELA DE MUESTRA»; sin confirmar no se levanta (D5). */
+   * tela va al final, en «Telas de muestra», PLEGADA y ya elegida (Diego,
+   * 2026-10-28): sin botón que confirmar y sin frenar Levantar. */
   await expect(page.getByTestId("altas-por-capturar-en-la-prenda")).toHaveCount(0);
   const telas = page.getByTestId("telas-de-muestra");
-  await expect(telas).toBeVisible();
+  await expect(telas).toHaveAttribute("data-confirmacion", "confirmada");
+  await expect(telas.getByTestId("confirmar-tela-de-muestra")).toHaveCount(0);
+  await expect(telas.getByTestId("tela-de-muestra-tarjeta")).toBeHidden();
+  await telas.getByText("Telas de muestra").click();
   await expect(telas.getByTestId("tela-de-muestra-tarjeta")).toHaveCount(1);
+  await expect(telas.getByTestId("tela-de-muestra-tarjeta")).toHaveAttribute(
+    "data-estado",
+    "confirmada",
+  );
   await expect(telas.getByTestId("cambiar-tela")).toBeVisible();
-  await expect(telas.getByTestId("confirmar-tela")).toHaveCount(0);
-  await expect(telas.getByTestId("confirmar-tela-de-muestra")).toHaveCount(1);
-  await expect(telas).toHaveAttribute("data-confirmacion", "por-confirmar");
 
+  /* El plan ya no tiene tela que capturar. */
   await page.getByTestId("simular-punto-de-venta").click();
   const plan = page.getByTestId("plan-punto-de-venta");
   await expect(plan).toBeVisible();
-  const captura = plan.getByTestId("pendientes-captura");
-  await expect(captura).toBeVisible();
-  const alta = captura.getByTestId("alta-por-capturar").first();
-  await expect(alta).toBeVisible();
-  /* Lenguaje de mostrador; lo técnico, plegado para Sistemas. */
-  await expect(alta).toContainText("Logo 1: falta elegir la tela de muestra");
-  await expect(alta).not.toContainText("falta la descripción");
-  await expect(captura.getByTestId("detalle-para-sistemas")).toContainText("cve_tipotela");
-  await expect(alta.getByTestId("descripcion-del-logotipo")).toHaveValue("CLIENTE DE PRUEBA");
-
-  const confirmar = alta.getByTestId("confirmar-tela");
-  if (await confirmar.isVisible()) await confirmar.click();
-  else {
-    await alta.getByTestId("cambiar-tela").click();
-    await alta.getByTestId("opcion-de-tela").first().click();
-  }
-
-  /* El plan se recalcula: ya no queda nada del alta por capturar, y la
-   * tarjeta del resumen dice «Confirmada». */
-  await expect(
-    page.getByTestId("telas-de-muestra").getByTestId("tela-de-muestra-tarjeta"),
-  ).toHaveAttribute("data-estado", "confirmada");
-  await expect(plan.getByTestId("alta-por-capturar")).toHaveCount(0);
-  if ((await captura.count()) > 0) {
-    await expect(captura).not.toContainText(/pvcatlogotipos|tela|descripci/i);
-  }
   await expect(plan.getByTestId("plan-json")).not.toContainText(/Sin descripción del logotipo/);
-
-  /* La simulación es una hoja modal (`PlanAlPuntoDeVenta`, role=dialog que
-   * tapa la página): quien atiende la cierra antes de tocar lo de abajo. Sin
-   * cerrarla, el clic caía sobre el modal y expiraba (iPad). */
-  const hoja = page.getByRole("dialog", { name: /se enviará al punto de venta/i });
-  await hoja.getByRole("button", { name: "Cerrar", exact: true }).click();
-  await expect(hoja).toHaveCount(0);
-
-  /* El botón único sella la confirmación con la hora. */
-  await telas.getByTestId("confirmar-tela-de-muestra").click();
-  await expect(telas).toHaveAttribute("data-confirmacion", "confirmada");
-  await expect(telas.getByTestId("confirmar-tela-de-muestra")).toContainText(
-    /Tela de muestra confirmada/,
-  );
+  const captura = plan.getByTestId("pendientes-captura");
+  if ((await captura.count()) > 0) await expect(captura).not.toContainText(/tela de muestra/i);
 });

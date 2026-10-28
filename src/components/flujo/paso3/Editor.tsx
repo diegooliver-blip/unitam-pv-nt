@@ -250,8 +250,14 @@ const SALUDADOS_DE_LA_SESION = new Set<string>();
 export function Editor({
   partida,
   onSubpaso,
+  skuVisto,
+  onSkuVisto,
 }: {
   partida: Partida;
+  /** La talla (SKU del renglón) que se previsualiza, elegida en la tira del
+   *  estudio (Diego, 2026-10-28). Sin ella, la primera talla de la partida. */
+  skuVisto?: string | undefined;
+  onSkuVisto?: ((sku: string) => void) | undefined;
   /** Avisa en qué sub-paso está, para que `Paso3Bordado` enseñe GENERAR solo
    *  en «Tamaño en la prenda». */
   onSubpaso?: (s: SubpasoDelEstudio) => void;
@@ -266,7 +272,12 @@ export function Editor({
   } = usePedido();
   const lista = listaValida(encabezado.lista);
   const renglones = partida.renglones.filter((r) => r.cantidad > 0);
-  const [sku, setSku] = useState(renglones[0]?.sku ?? "");
+  const [skuPropio, setSkuPropio] = useState(renglones[0]?.sku ?? "");
+  const sku = skuVisto && renglones.some((r) => r.sku === skuVisto) ? skuVisto : skuPropio;
+  const setSku = (s: string) => {
+    setSkuPropio(s);
+    onSkuVisto?.(s);
+  };
   const renglon = renglones.find((r) => r.sku === sku) ?? renglones[0];
   /* QUÉ POSICIONES ADMITE ESTA PRENDA, y si su medida está respaldada por el
    * catálogo del ERP. Ver `posiciones-de-la-prenda.ts`: hasta hoy el estudio

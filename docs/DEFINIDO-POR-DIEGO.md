@@ -1883,3 +1883,26 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
 - **2026-10-28 · Sin el recuadro «Aquí se irá cosiendo el pedido» en la portada.** «Solo quítalo de
   la pantalla principal, no necesariamente la función.» El hilo vacío no se pinta; las etiquetas
   (cliente, prendas, bordado, total) salen igual al llenarse.
+## 2026-10-28 · La tela de muestra, plegada y ya elegida
+
+- **2026-10-28 · Sin la restricción de la tela de muestra.** «Quita lo de la restricción de la tela de
+  muestra, muestra escondido ese menú y por default ya selecciona siempre una tela, y ya si la
+  quieren cambiar entrarán a ese menú.» «Telas de muestra» va plegada al final del resumen; la tela
+  sugerida (o, sin sugerida válida, la primera permitida para esa técnica y prenda) se guarda y se
+  confirma sola, y se vuelve a confirmar sola si alguien la cambia con «Cambiar tela». Sin botón
+  «CONFIRMAR TELA DE MUESTRA». Sólo frena «Levantar» si el contrato no permite ninguna tela o la
+  elegida no vale (el NT la rechazaría). *(Sustituye el botón único y el freno D5 del 2026-10-14.)*
+## 2026-10-28 · Cambiar de prenda en el estudio, con los logotipos guardados
+
+- **2026-10-28 · Cambiar la prenda que se previsualiza.** «Que pudiéramos cambiar de prenda… que se
+  mantengan los logotipos que ya subí y si cambio de prenda que se reinicie la asignación… y que los
+  puntos verdes se actualicen para cada prenda.» La tira de prendas de arriba del estudio enseña
+  TODAS las prendas del carrito (y la talla, si tiene varias). Al cambiar: los logotipos subidos se
+  quedan en la bandeja «Sin posición»; si la prenda a la que se llega ya tenía logotipos puestos se
+  pregunta «Reiniciar asignación» / «Conservar lo asignado» (nada se borra sin preguntar; un
+  logotipo que sólo vivía ahí queda en la bandeja). La prenda que se deja conserva lo suyo. Los
+  puntos verdes salen del modelo (SKU), su familia/tipo de prenda y la talla
+  (`posiciones-de-la-prenda.ts`, `use-mapa-del-erp.ts`). **Hueco declarado:** la tela no es dato de
+  entrada de las posiciones ni en el ERP ni en el catálogo local; no se inventó. Los textos
+  bordados no se reinician, sólo los logotipos. *(Ajusta la entrada del 2026-10-23 de la tira de
+  prendas.)*

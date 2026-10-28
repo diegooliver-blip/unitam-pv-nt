@@ -136,10 +136,24 @@ test("4 logotipos en el banco; la prenda 2 lleva otro y la prenda 1 no cambia", 
   const nombreDe = (s: string) => s.split(":").slice(1).join(":");
   expect(despues[0]!.map(nombreDe)).not.toContain(nombreDe(despues[1]![0]!));
 
-  /* 4. De vuelta a la prenda 1: no cambió. */
+  /* 4. De vuelta a la prenda 1: ya lleva logotipo, así que pregunta
+   * (Diego, 2026-10-28); «Conservar lo asignado» la deja como estaba. */
   await prendas.first().click();
+  await page.getByTestId("reiniciar-asignacion-conservar").click();
   await expect(prendas.first()).toHaveAttribute("data-actual", "si");
   expect((await puestos(page))[0]).toEqual(antes[0]);
   await page.waitForTimeout(600);
   await page.screenshot({ path: ruta("v64-de-vuelta-prenda-1.png") });
+
+  /* 5. A la prenda 2 reiniciando: su logotipo regresa a la bandeja, los 4
+   * siguen en el banco y la prenda 1 no se toca. */
+  await prendas.nth(1).click();
+  await page.getByTestId("reiniciar-asignacion-confirmar").click();
+  await expect(prendas.nth(1)).toHaveAttribute("data-actual", "si");
+  await expect(prendas.nth(1).getByTestId("logos-de-la-prenda")).toHaveText("Sin logotipo");
+  await expect(logos).toHaveCount(4);
+  expect((await puestos(page))[1]).toEqual([]);
+  expect((await puestos(page))[0]).toEqual(antes[0]);
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: ruta("v64-prenda-2-reiniciada.png") });
 });

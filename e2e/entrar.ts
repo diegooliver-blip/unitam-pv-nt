@@ -228,10 +228,9 @@ export async function firmarElBordado(page: Page): Promise<void> {
   await expect(page.getByText(/bordado firmado por el cliente/i)).toBeVisible();
 }
 
-/** «CONFIRMAR TELA DE MUESTRA» (2026-10-14): con un logotipo nuevo el pedido no
- *  se levanta sin él (D5). Si a un logotipo no le alcanza la sugerida, se elige
- *  la primera tela permitida, como haría quien atiende. Sin logotipo nuevo no
- *  hay sección y no hace nada. */
+/** TELA DE MUESTRA (2026-10-28): ya no hay botón que confirmar; la tablet la
+ *  elige y la confirma sola. Comprueba que quedó confirmada. Sin logotipo
+ *  nuevo no hay sección y no hace nada. */
 export async function confirmarTelaDeMuestra(page: Page): Promise<void> {
   const enEsta = page.getByTestId("telas-de-muestra");
   if ((await enEsta.count()) === 0) {
@@ -239,17 +238,6 @@ export async function confirmarTelaDeMuestra(page: Page): Promise<void> {
   }
   const telas = page.getByTestId("telas-de-muestra");
   if ((await telas.count()) === 0) return;
-  if ((await telas.getAttribute("data-confirmacion")) === "confirmada") return;
-  const tarjetas = telas.getByTestId("tela-de-muestra-tarjeta");
-  for (let i = 0; i < (await tarjetas.count()); i++) {
-    const t = tarjetas.nth(i);
-    const estado = await t.getAttribute("data-estado");
-    if (estado === "falta" || estado === "no-vale") {
-      await t.getByTestId("cambiar-tela").click();
-      await t.getByTestId("opcion-de-tela").first().click();
-    }
-  }
-  await telas.getByTestId("confirmar-tela-de-muestra").click();
   await expect(telas).toHaveAttribute("data-confirmacion", "confirmada");
 }
 
