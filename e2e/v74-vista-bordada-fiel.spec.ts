@@ -21,7 +21,7 @@ import { abrirTalla, altaRapida, cruzarElMarcado, entrar } from "./entrar";
 test.use({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 3 });
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
-/* En un worktree (`.claude/worktrees/<n>`) la foto está en el checkout principal. */
+/* La foto de prueba vive fuera de git: se busca aquí o en la copia principal del repo. */
 const RELATIVA = "evals/logos-de-prueba/entrenamiento-herramienta-logo/fotos/01.jpeg";
 const KINGSTON = [resolve(RELATIVA), resolve("../../..", RELATIVA)].find((p) => existsSync(p));
 const BIMBO = [
