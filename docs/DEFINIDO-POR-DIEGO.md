@@ -1945,3 +1945,10 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   estudio de bordado… y sólo se debe de mostrar en esa sección»; en 4.1 Logotipo no aparece. Cambiar de prenda desde
   la tira abre la otra prenda en el estudio («Dónde va», con sus puntos verdes y la bandeja), sin regresar a pedir
   que se analice el logotipo otra vez («se está regresando mucho»).
+- **2026-10-28 · La vista bordada conserva el logotipo exacto y sintetiza hilo, relieve y luz encima; nunca se
+  re-digitaliza para la vista.** Al «Generar mi bordado personalizado» todos los logotipos puestos se ven ya
+  bordados (4.3 y visor de 4 vistas): la forma y el color salen del arte que la app ya enseña (IoU de la máscara
+  = 1) y encima se calcula satín que cruza los trazos angostos, tatami en lo ancho, relieve, brillo del hilo y la
+  sombra sobre la tela (`bordado-realista.ts`, en un worker). Un intento que vectorizaba y volvía a dibujar el
+  arte con puntadas deformó letras y ensució colores y se rechazó. Sólo visual: la imagen al NT, el PDF, los
+  montos y el motor de puntadas (`src/lib/puntadas/`) no cambian.

@@ -1,26 +1,46 @@
 /* ── Bordado realista · la vista de «Generar mi bordado personalizado» ────
  *
- * Punto 10, fase 1 (`docs/MEJORAS-2026-10-14.md`). Pinta, sobre el arte YA
- * elegido, cómo se ve el hilo: puntada con dirección por región de color
- * (satín en lo angosto, tatami en lo ancho), brillo que depende del ángulo
- * entre el hilo y la luz, relieve y un leve fruncido de la tela alrededor.
+ * VISTA BORDADA FIEL (Diego, 2026-10-28): «la vista bordada conserva el
+ * logotipo exacto y sintetiza hilo, relieve y luz encima; nunca se
+ * re-digitaliza para la vista». Un intento que vectorizaba el arte y lo
+ * volvía a dibujar con puntadas deformó las letras y ensució los colores; aquí
+ * la geometría y el color salen TAL CUAL del arte que la app ya enseña, y lo
+ * único que se calcula es cómo le pega la luz a un hilo puesto encima:
+ *
+ *  1. Regiones por COLOR (los colores del arte o los hilos asignados), con
+ *     limpieza de motas y filos de antialias sólo para la estructura (el
+ *     campo de dirección y el relieve); el color de cada píxel sigue siendo el
+ *     suyo y la máscara no se toca.
+ *  2. Dirección del hilo por región, de la transformada de distancia: en lo
+ *     angosto (≤ `SATIN_MAX_MM` a tamaño real) satín que cruza el trazo de lado
+ *     a lado (perpendicular a su eje); en lo ancho, tatami a un ángulo fijo
+ *     por color, con filas de `PASO_HILO_MM` y puntadas de `LARGO_TATAMI_MM`.
+ *  3. Relieve (mm): domo por región desde la distancia al borde (el satín más
+ *     alto que el tatami), surcos donde se juntan dos colores, cada hilo como
+ *     un cilindro y el hoyuelo donde entra la aguja.
+ *  4. Luz: normales del relieve, difuso + especular ANISÓTROPO de Kajiya-Kay a
+ *     lo largo del hilo (el brillo del satín), oclusión en los surcos y una
+ *     leve variación de tono por hilo. El color base es el del arte; la luz
+ *     sólo lo sube o lo baja dentro de `MODULACION_MAXIMA`.
+ *  5. Tela: sombra de contacto proyectada por la altura, fruncido alrededor y,
+ *     si llega, la luz baja-frecuencia de la foto de la prenda (`luzPrenda`)
+ *     para que el bordado quede pegado y no como calcomanía.
  *
  * ES SÓLO VISUAL. La imagen que viaja al NT sigue siendo la elegida
- * (`arteAlNtDe`); esto no la toca, ni al PDF ni al plan JSON.
+ * (`arteAlNtDe`); esto no la toca, ni al PDF ni al plan JSON, ni al motor de
+ * puntadas (`src/lib/puntadas/`, que es otra cosa).
  *
- * NO DEFORMA (Diego, 2026-10-07: «Así se va a bordar» deformaba). Dos
- * garantías, medidas por el eval `reglas-bordado-realista.ts`:
- *  - la capa del hilo conserva el alfa del arte píxel por píxel: la forma es
- *    la misma (IoU de la máscara = 1);
- *  - el color de cada píxel es el del arte, modulado por luz y puntada dentro
- *    de `MODULACION_MAXIMA`; no se sustituye por otro color.
- * Lo que cae FUERA del logotipo (sombra y fruncido) va en otra capa,
- * `entorno`, que se pinta debajo y nunca encima del arte.
+ * GARANTÍAS, medidas por `evals/datos/reglas-bordado-realista.ts`:
+ *  - la capa del hilo conserva el alfa del arte píxel por píxel (IoU = 1);
+ *  - cada canal se aleja del arte a lo más `ceil(255 · MODULACION_MAXIMA)`;
+ *  - en un trazo angosto el hilo cruza el eje (perpendicular) y la altura
+ *    máxima cae al centro del trazo;
+ *  - la luz media de cada región queda cerca del color del arte (no ensucia).
  *
- * Módulo puro: trabaja sobre bytes (`ImageData` o equivalente). El puente con
- * el DOM vive en `BordadoRealista.tsx`. Está partido en dos para que arrastrar
- * la luz no recalcule la puntada: `prepararBordado` hace lo caro una vez por
- * logotipo + tamaño + técnica, e `iluminarBordado` sólo combina. */
+ * Módulo puro: trabaja sobre bytes (`ImageData` o equivalente), sin DOM, para
+ * correr igual en Node (eval) y en un Web Worker (`bordado-realista-worker.ts`).
+ * Partido en dos: `prepararBordado` hace lo caro una vez por logotipo + tamaño
+ * + técnica, e `iluminarBordado` sólo combina con la luz. */
 
 export type Tecnica = "bordado" | "impreso" | "vinil" | "parche";
 
@@ -38,6 +58,22 @@ export const MODULACION_MAXIMA = 0.42;
 /** Umbral de alfa para hablar de «dentro del logotipo». */
 export const ALFA_DENTRO = 128;
 
+/** Separación entre hilos (densidad de satín y de filas de tatami), en mm. */
+export const PASO_HILO_MM = 0.4;
+/** Largo de la puntada de tatami, en mm. */
+export const LARGO_TATAMI_MM = 3.5;
+/** Hasta este ancho de trazo, a tamaño real, el digitalizador pone satín. */
+export const SATIN_MAX_MM = 8;
+/** Si no llega la medida, se supone que el lado mayor del arte mide esto. */
+export const LADO_SUPUESTO_MM = 90;
+
+export type OpcionesBordado = {
+  tecnica?: Tecnica;
+  paleta?: ColorRgb[] | undefined;
+  /** Escala real: cuántos mm mide un píxel del arte a esta resolución. */
+  mmPorPx?: number | undefined;
+};
+
 /** Lo caro, independiente de la luz. */
 export type BordadoPreparado = {
   ancho: number;
@@ -45,21 +81,31 @@ export type BordadoPreparado = {
   /** Margen del entorno (fruncido y sombra) alrededor del arte, en px. */
   margen: number;
   tecnica: Tecnica;
+  mmPorPx: number;
   /** Copia del arte original (RGBA). */
   base: Uint8ClampedArray;
-  /** Patrón de puntada por píxel, ≈ −1..1 (surcos negativos, crestas positivas). */
-  patron: Float32Array;
-  /** Dirección del hilo por píxel (vector unitario). */
+  /** Región de color (índice de paleta, ya sin motas), −1 fuera del arte. */
+  region: Int16Array;
+  /** 1 donde el hilo va en satín (o merrow), 0 en tatami. */
+  satin: Uint8Array;
+  /** Dirección del hilo por píxel (vector unitario en el plano). */
   hiloX: Float32Array;
   hiloY: Float32Array;
-  /** Normal del relieve por píxel, de la distancia al borde. */
-  normalX: Float32Array;
-  normalY: Float32Array;
-  /** Distancia al borde de su región (px, chamfer). */
+  /** Relieve en mm (domo + hilo + aguja). */
+  altura: Float32Array;
+  /** Cresta del hilo individual, 0 (surco) … 1 (lomo), ya con su nivel de detalle. */
+  cresta: Float32Array;
+  /** Oclusión ambiental: 1 libre, < 1 en surcos y uniones. */
+  oclusion: Float32Array;
+  /** Variación de tono por hilo o puntada (multiplicador ≈ 1). */
+  tono: Float32Array;
+  /** Distancia al borde de su región (px, euclidiana, al filo del píxel). */
   distRegion: Float32Array;
-  /** Distancia desde fuera hasta el arte, en el lienzo con margen. */
+  /** Distancia desde fuera hasta el arte, en el lienzo con margen (px). */
   distFuera: Float32Array;
-  /** Cuántas regiones de color y cuántas salieron en satín. */
+  /** Máscara suavizada del arte en el lienzo con margen (para la sombra). */
+  sombraBase: Float32Array;
+  /** Cuántas regiones de color hay y cuántas llevan satín. */
   regiones: number;
   enSatin: number;
 };
@@ -84,78 +130,107 @@ function ruido(n: number): number {
   h ^= h >>> 16;
   return (h >>> 0) / 4294967296;
 }
+const ruido2 = (a: number, b: number) =>
+  ruido(Math.imul(a | 0, 73856093) ^ Math.imul(b | 0, 19349663));
 
-/** Distancia chamfer 3-4 (en px) hasta el píxel «semilla» más cercano. */
-function distanciaChamfer(semilla: Uint8Array, w: number, h: number): Float32Array {
-  const INF = 1e9;
-  const d = new Float32Array(w * h);
-  for (let i = 0; i < d.length; i++) d[i] = semilla[i] ? 0 : INF;
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      const i = y * w + x;
-      let v = d[i]!;
-      if (v === 0) continue;
-      if (x > 0) v = Math.min(v, d[i - 1]! + 3);
-      if (y > 0) {
-        v = Math.min(v, d[i - w]! + 3);
-        if (x > 0) v = Math.min(v, d[i - w - 1]! + 4);
-        if (x < w - 1) v = Math.min(v, d[i - w + 1]! + 4);
-      }
-      d[i] = v;
-    }
-  for (let y = h - 1; y >= 0; y--)
-    for (let x = w - 1; x >= 0; x--) {
-      const i = y * w + x;
-      let v = d[i]!;
-      if (v === 0) continue;
-      if (x < w - 1) v = Math.min(v, d[i + 1]! + 3);
-      if (y < h - 1) {
-        v = Math.min(v, d[i + w]! + 3);
-        if (x < w - 1) v = Math.min(v, d[i + w + 1]! + 4);
-        if (x > 0) v = Math.min(v, d[i + w - 1]! + 4);
-      }
-      d[i] = v;
-    }
-  for (let i = 0; i < d.length; i++) d[i] = d[i]! / 3;
-  return d;
-}
+const suave = (a: number, b: number, x: number) => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
 
-/** Desenfoque de caja separable, radio r (suaviza el campo de distancia). */
-function suavizar(c: Float32Array, w: number, h: number, r: number): Float32Array {
-  const tmp = new Float32Array(c.length);
-  const out = new Float32Array(c.length);
-  for (let y = 0; y < h; y++) {
-    let s = 0;
-    let n = 0;
-    for (let x = -r; x < w; x++) {
-      if (x + r < w) {
-        s += c[y * w + x + r]!;
-        n++;
+/** Transformada de distancia euclidiana exacta (Felzenszwalb–Huttenlocher):
+ *  distancia, en px, de cada píxel a la semilla más cercana. */
+function distanciaEuclidiana(semilla: Uint8Array, w: number, h: number): Float32Array {
+  const INF = 1e20;
+  const n = Math.max(w, h);
+  const f = new Float64Array(n);
+  const d = new Float64Array(n);
+  const v = new Int32Array(n);
+  const z = new Float64Array(n + 1);
+  const g = new Float64Array(w * h);
+  const uno = (len: number) => {
+    let k = 0;
+    v[0] = 0;
+    z[0] = -INF;
+    z[1] = INF;
+    for (let q = 1; q < len; q++) {
+      let s = (f[q]! + q * q - (f[v[k]!]! + v[k]! * v[k]!)) / (2 * q - 2 * v[k]!);
+      while (s <= z[k]!) {
+        k--;
+        s = (f[q]! + q * q - (f[v[k]!]! + v[k]! * v[k]!)) / (2 * q - 2 * v[k]!);
       }
-      if (x - r - 1 >= 0) {
-        s -= c[y * w + x - r - 1]!;
-        n--;
-      }
-      if (x >= 0) tmp[y * w + x] = s / n;
+      k++;
+      v[k] = q;
+      z[k] = s;
+      z[k + 1] = INF;
     }
-  }
+    k = 0;
+    for (let q = 0; q < len; q++) {
+      while (z[k + 1]! < q) k++;
+      d[q] = (q - v[k]!) * (q - v[k]!) + f[v[k]!]!;
+    }
+  };
   for (let x = 0; x < w; x++) {
-    let s = 0;
-    let n = 0;
-    for (let y = -r; y < h; y++) {
-      if (y + r < h) {
-        s += tmp[(y + r) * w + x]!;
-        n++;
-      }
-      if (y - r - 1 >= 0) {
-        s -= tmp[(y - r - 1) * w + x]!;
-        n--;
-      }
-      if (y >= 0) out[y * w + x] = s / n;
-    }
+    for (let y = 0; y < h; y++) f[y] = semilla[y * w + x] ? 0 : INF;
+    uno(h);
+    for (let y = 0; y < h; y++) g[y * w + x] = d[y]!;
+  }
+  const out = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) f[x] = g[y * w + x]!;
+    uno(w);
+    for (let x = 0; x < w; x++) out[y * w + x] = Math.sqrt(Math.min(d[x]!, 1e12));
   }
   return out;
 }
+
+/** Desenfoque de caja separable, radio r, dentro de una ventana [x0,x1)×[y0,y1). */
+function cajaEn(
+  c: Float32Array,
+  w: number,
+  r: number,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+): void {
+  const ww = x1 - x0;
+  const hh = y1 - y0;
+  const fila = new Float32Array(Math.max(ww, hh));
+  for (let y = y0; y < y1; y++) {
+    let s = 0;
+    let n = 0;
+    for (let x = x0 - r; x < x1; x++) {
+      if (x + r < x1) {
+        s += c[y * w + x + r]!;
+        n++;
+      }
+      if (x - r - 1 >= x0) {
+        s -= c[y * w + x - r - 1]!;
+        n--;
+      }
+      if (x >= x0) fila[x - x0] = s / n;
+    }
+    for (let x = x0; x < x1; x++) c[y * w + x] = fila[x - x0]!;
+  }
+  for (let x = x0; x < x1; x++) {
+    let s = 0;
+    let n = 0;
+    for (let y = y0 - r; y < y1; y++) {
+      if (y + r < y1) {
+        s += c[(y + r) * w + x]!;
+        n++;
+      }
+      if (y - r - 1 >= y0) {
+        s -= c[(y - r - 1) * w + x]!;
+        n--;
+      }
+      if (y >= y0) fila[y - y0] = s / n;
+    }
+    for (let y = y0; y < y1; y++) c[y * w + x] = fila[y - y0]!;
+  }
+}
+const caja = (c: Float32Array, w: number, h: number, r: number) => cajaEn(c, w, r, 0, 0, w, h);
 
 /** Paleta del arte. Si llega el mapa de hilos, sus colores de área mandan;
  *  si no, los colores más poblados (cubeta de 4 bits por canal), hasta 10. */
@@ -187,23 +262,82 @@ export function paletaDelArte(img: ImagenRgba, deLosHilos?: ColorRgb[]): ColorRg
   return paleta.length ? paleta : [{ r: 128, g: 128, b: 128 }];
 }
 
-/* ── Lo caro: regiones, distancias, dirección y patrón de puntada ───────── */
+/** Componentes conexas (4-vecinos) de igual región. Devuelve el id por píxel,
+ *  el orden de recorrido y dónde empieza cada componente en ese orden. */
+function componentes(region: Int16Array, w: number, h: number) {
+  const n = w * h;
+  const comp = new Int32Array(n).fill(-1);
+  const orden = new Int32Array(n);
+  const inicio: number[] = [];
+  let lleno = 0;
+  for (let s = 0; s < n; s++) {
+    if (region[s]! < 0 || comp[s]! >= 0) continue;
+    const id = inicio.length;
+    inicio.push(lleno);
+    const r = region[s]!;
+    comp[s] = id;
+    orden[lleno++] = s;
+    for (let k = inicio[id]!; k < lleno; k++) {
+      const i = orden[k]!;
+      const x = i % w;
+      const sumar = (j: number) => {
+        if (comp[j]! < 0 && region[j] === r) {
+          comp[j] = id;
+          orden[lleno++] = j;
+        }
+      };
+      if (x > 0) sumar(i - 1);
+      if (x < w - 1) sumar(i + 1);
+      if (i >= w) sumar(i - w);
+      if (i < n - w) sumar(i + w);
+    }
+  }
+  inicio.push(lleno);
+  return { comp, orden, inicio, total: inicio.length - 1 };
+}
 
-export function prepararBordado(
-  img: ImagenRgba,
-  opciones: { tecnica?: Tecnica; paleta?: ColorRgb[] | undefined } = {},
-): BordadoPreparado {
+/** Semillas del borde de región: píxel del arte con un vecino de otra región
+ *  o fuera. Y la del borde exterior: píxel del arte con un vecino fuera. */
+function bordes(region: Int16Array, w: number, h: number) {
+  const n = w * h;
+  const deRegion = new Uint8Array(n);
+  const deFuera = new Uint8Array(n);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      const r = region[i]!;
+      if (r < 0) {
+        deRegion[i] = 1;
+        deFuera[i] = 1;
+        continue;
+      }
+      const l = x > 0 ? region[i - 1]! : -1;
+      const rr = x < w - 1 ? region[i + 1]! : -1;
+      const u = y > 0 ? region[i - w]! : -1;
+      const dd = y < h - 1 ? region[i + w]! : -1;
+      if (l < 0 || rr < 0 || u < 0 || dd < 0) deFuera[i] = 1;
+      if (l !== r || rr !== r || u !== r || dd !== r) deRegion[i] = 1;
+    }
+  return { deRegion, deFuera };
+}
+
+/* ── Lo caro: regiones, distancias, dirección y relieve ─────────────────── */
+
+export function prepararBordado(img: ImagenRgba, opciones: OpcionesBordado = {}): BordadoPreparado {
   const tecnica = opciones.tecnica ?? "bordado";
   const w = img.width;
   const h = img.height;
   const n = w * h;
   const base = new Uint8ClampedArray(img.data);
   const lado = Math.max(w, h);
-  /* Escala de la puntada contra el lado mayor, con un piso legible. */
-  const paso = Math.max(2.2, lado / 150);
-  const margen = Math.round(Math.max(4, lado * 0.05));
+  const mm =
+    opciones.mmPorPx && opciones.mmPorPx > 0
+      ? opciones.mmPorPx
+      : LADO_SUPUESTO_MM / Math.max(1, lado);
+  const px = (milimetros: number) => milimetros / mm;
+  const margen = Math.max(4, Math.min(Math.round(lado * 0.25), Math.round(px(3.2))));
 
-  /* 1. Región de color de cada píxel (la más cercana de la paleta). */
+  /* 1. Región de color de cada píxel: el color de la paleta más cercano. */
   const paleta = paletaDelArte(img, opciones.paleta);
   const region = new Int16Array(n).fill(-1);
   for (let i = 0; i < n; i++) {
@@ -222,219 +356,614 @@ export function prepararBordado(
     region[i] = mejor;
   }
 
-  /* 2. Distancia al borde de su región (borde = vecino de otra región o fuera
-   *    del arte) y al borde exterior del logotipo (para el merrow). */
-  const borde = new Uint8Array(n);
-  const fuera = new Uint8Array(n);
+  /* 1b. Limpieza SÓLO estructural: motas y filos de antialias (componentes
+   *     chicas o más delgadas que un hilo) se suman a la región vecina que más
+   *     las rodea. El color del píxel no cambia: sólo de qué trazo es parte. */
+  {
+    const b0 = bordes(region, w, h);
+    const d0 = distanciaEuclidiana(b0.deRegion, w, h);
+    const { comp, orden, inicio, total } = componentes(region, w, h);
+    const areaMin = Math.max(4, px(0.75) ** 2);
+    const gruesoMin = Math.max(1.2, px(0.5));
+    const nueva = new Int16Array(region);
+    for (let c = 0; c < total; c++) {
+      const a = inicio[c]!;
+      const z = inicio[c + 1]!;
+      let maxD = 0;
+      for (let k = a; k < z; k++) maxD = Math.max(maxD, d0[orden[k]!]! + 0.5);
+      if (z - a >= areaMin && maxD >= gruesoMin) continue;
+      const votos = new Map<number, number>();
+      for (let k = a; k < z; k++) {
+        const i = orden[k]!;
+        const x = i % w;
+        for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) {
+          if (j < 0 || j >= n || comp[j] === c) continue;
+          const r = region[j]!;
+          if (r >= 0) votos.set(r, (votos.get(r) ?? 0) + 1);
+        }
+      }
+      let gana = -1;
+      let max = 0;
+      for (const [r, v] of votos)
+        if (v > max) {
+          max = v;
+          gana = r;
+        }
+      if (gana >= 0) for (let k = a; k < z; k++) nueva[orden[k]!] = gana;
+    }
+    region.set(nueva);
+  }
+
+  /* 2. Distancias: al borde de su región (domo, satín) y al borde exterior. */
+  const { deRegion, deFuera } = bordes(region, w, h);
+  const distRegion = distanciaEuclidiana(deRegion, w, h);
+  const distExt = distanciaEuclidiana(deFuera, w, h);
+  for (let i = 0; i < n; i++) {
+    if (region[i]! < 0) {
+      distRegion[i] = 0;
+      distExt[i] = 0;
+    } else {
+      distRegion[i] = distRegion[i]! + 0.5;
+      distExt[i] = distExt[i]! + 0.5;
+    }
+  }
+  const D = distRegion;
+
+  /* Gradiente del campo de distancia: cruza el trazo de orilla a centro. */
+  const gx = new Float32Array(n);
+  const gy = new Float32Array(n);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
+      if (region[i]! < 0) continue;
       const r = region[i]!;
-      if (r < 0) {
-        borde[i] = 1;
-        fuera[i] = 1;
-        continue;
-      }
-      const orilla = x === 0 || y === 0 || x === w - 1 || y === h - 1;
-      if (orilla) fuera[i] = 1;
-      if (
-        orilla ||
-        region[i - 1] !== r ||
-        region[i + 1] !== r ||
-        region[i - w] !== r ||
-        region[i + w] !== r
-      )
-        borde[i] = 1;
+      const izq = x > 0 && region[i - 1] === r ? D[i - 1]! : 0;
+      const der = x < w - 1 && region[i + 1] === r ? D[i + 1]! : 0;
+      const arr = y > 0 && region[i - w] === r ? D[i - w]! : 0;
+      const aba = y < h - 1 && region[i + w] === r ? D[i + w]! : 0;
+      gx[i] = (der - izq) / 2;
+      gy[i] = (aba - arr) / 2;
     }
-  const distRegion = distanciaChamfer(borde, w, h);
-  const distExterior = tecnica === "parche" ? distanciaChamfer(fuera, w, h) : null;
-  const suave = suavizar(distRegion, w, h, Math.max(1, Math.round(paso * 0.6)));
 
-  /* 3. Grosor de cada región: el doble de su distancia media al borde. Lo
-   *    angosto (letras, filetes) va en satín; lo ancho, en tatami. */
-  const suma = new Float64Array(paleta.length);
-  const cuenta = new Float64Array(paleta.length);
-  for (let i = 0; i < n; i++) {
-    const r = region[i]!;
-    if (r < 0) continue;
-    suma[r] = suma[r]! + distRegion[i]!;
-    cuenta[r] = cuenta[r]! + 1;
+  /* 3. Satín o tatami, por trazo (componente): ancho estimado del trazo entre
+   *    su distancia máxima (2·máx) y la media (4·media, exacta en un trazo de
+   *    ancho constante). Lo angosto es satín, como lo pone el digitalizador. */
+  const { comp, orden, inicio, total } = componentes(region, w, h);
+  const esSatin = new Uint8Array(total);
+  for (let c = 0; c < total; c++) {
+    const a = inicio[c]!;
+    const z = inicio[c + 1]!;
+    let maxD = 0;
+    let suma = 0;
+    for (let k = a; k < z; k++) {
+      const d = D[orden[k]!]!;
+      if (d > maxD) maxD = d;
+      suma += d;
+    }
+    const anchoMm = ((2 * maxD + (4 * suma) / Math.max(1, z - a)) / 2) * mm;
+    esSatin[c] = anchoMm <= SATIN_MAX_MM ? 1 : 0;
   }
-  const satin: boolean[] = paleta.map((_, k) => {
-    const grosor = cuenta[k] ? (2 * suma[k]!) / cuenta[k]! : 0;
-    return grosor > 0 && grosor < paso * 4.5;
-  });
-  /* Ángulo del tatami por región: distinto entre regiones, como lo hace el
-   * digitalizador para que dos rellenos vecinos no se lean como una mancha. */
-  const anguloTatami = paleta.map((_, k) => ((35 + k * 50) % 180) * (Math.PI / 180));
+  const satin = new Uint8Array(n);
+  const conSatin = new Set<number>();
+  if (tecnica === "bordado" || tecnica === "parche")
+    for (let i = 0; i < n; i++) {
+      const c = comp[i]!;
+      if (c < 0) continue;
+      const merrow = tecnica === "parche" && distExt[i]! * mm < 2.4;
+      if (esSatin[c] || merrow) {
+        satin[i] = 1;
+        conSatin.add(region[i]!);
+      }
+    }
 
-  const patron = new Float32Array(n);
+  /* 4. Dirección del hilo. Satín: el gradiente de la distancia (de orilla a
+   *    centro, o sea de lado a lado del trazo), en ángulo doble para que las
+   *    dos orillas digan lo mismo, suavizado DENTRO de su región. Tatami: un
+   *    ángulo fijo por color, distinto entre colores vecinos. */
   const hiloX = new Float32Array(n);
   const hiloY = new Float32Array(n);
-  const normalX = new Float32Array(n);
-  const normalY = new Float32Array(n);
-
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      const i = y * w + x;
+  const ANGULOS = [45, 135, 0, 90, 22, 112, 67, 157];
+  const anguloTatami = paleta.map((_, k) => (ANGULOS[k % ANGULOS.length]! * Math.PI) / 180);
+  {
+    const c2 = new Float32Array(n);
+    const s2 = new Float32Array(n);
+    const m = new Float32Array(n);
+    const rad = Math.max(1, Math.min(32, Math.round(px(0.9))));
+    for (let k = 0; k < paleta.length; k++) {
+      let x0 = w;
+      let y0 = h;
+      let x1 = -1;
+      let y1 = -1;
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++) {
+          const i = y * w + x;
+          if (region[i] !== k || !satin[i]) continue;
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
+      if (x1 < 0) continue;
+      x0 = Math.max(0, x0 - rad);
+      y0 = Math.max(0, y0 - rad);
+      x1 = Math.min(w, x1 + rad + 1);
+      y1 = Math.min(h, y1 + rad + 1);
+      for (let y = y0; y < y1; y++)
+        for (let x = x0; x < x1; x++) {
+          const i = y * w + x;
+          if (region[i] === k && satin[i]) {
+            const a = gx[i]!;
+            const b = gy[i]!;
+            c2[i] = a * a - b * b;
+            s2[i] = 2 * a * b;
+            m[i] = 1;
+          } else {
+            c2[i] = 0;
+            s2[i] = 0;
+            m[i] = 0;
+          }
+        }
+      for (let pasada = 0; pasada < 2; pasada++) {
+        cajaEn(c2, w, rad, x0, y0, x1, y1);
+        cajaEn(s2, w, rad, x0, y0, x1, y1);
+        cajaEn(m, w, rad, x0, y0, x1, y1);
+      }
+      for (let y = y0; y < y1; y++)
+        for (let x = x0; x < x1; x++) {
+          const i = y * w + x;
+          if (region[i] !== k || !satin[i]) continue;
+          let cc = c2[i]!;
+          let ss = s2[i]!;
+          if (cc * cc + ss * ss < 1e-8) {
+            cc = gx[i]! * gx[i]! - gy[i]! * gy[i]!;
+            ss = 2 * gx[i]! * gy[i]!;
+          }
+          const t = cc * cc + ss * ss < 1e-10 ? anguloTatami[k]! : Math.atan2(ss, cc) / 2;
+          hiloX[i] = Math.cos(t);
+          hiloY[i] = Math.sin(t);
+        }
+    }
+    for (let i = 0; i < n; i++) {
       const r = region[i]!;
-      if (r < 0) continue;
-      /* Gradiente del campo suavizado: apunta hacia el centro del trazo. */
-      const gx = (suave[x < w - 1 ? i + 1 : i]! - suave[x > 0 ? i - 1 : i]!) / 2;
-      const gy = (suave[y < h - 1 ? i + w : i]! - suave[y > 0 ? i - w : i]!) / 2;
-      const gl = Math.hypot(gx, gy);
-      const ux = gl > 1e-4 ? gx / gl : 0;
-      const uy = gl > 1e-4 ? gy / gl : 0;
-      /* Relieve: la normal sale hacia afuera en el borde y se aplana adentro. */
-      const altura = Math.min(1, distRegion[i]! / (paso * 1.6));
-      normalX[i] = -ux * (1 - altura);
-      normalY[i] = -uy * (1 - altura);
-
+      if (r < 0 || satin[i]) continue;
       if (tecnica === "impreso" || tecnica === "vinil") {
         hiloX[i] = 1;
-        if (tecnica === "impreso") {
-          /* Trama de la tela (tafetán) que se transparenta bajo la tinta. */
-          const tx = Math.cos((x * Math.PI) / 1.5);
-          const ty = Math.cos((y * Math.PI) / 1.5);
-          patron[i] = 0.35 * tx * ty + 0.15 * (ruido(i) - 0.5);
-        }
         continue;
       }
+      hiloX[i] = Math.cos(anguloTatami[r]!);
+      hiloY[i] = Math.sin(anguloTatami[r]!);
+    }
+  }
 
-      const enMerrow = distExterior !== null && distExterior[i]! < paso * 2.2;
-      if (enMerrow || (satin[r] && gl > 1e-4)) {
-        /* SATÍN (y el merrow del parche): el hilo cruza el trazo de lado a
-         * lado, siguiendo el gradiente; las puntadas se apilan a lo largo. */
-        hiloX[i] = gl > 1e-4 ? ux : 1;
-        hiloY[i] = uy;
-        const s = x * -uy + y * ux;
-        const fase = (s / (enMerrow ? paso * 0.5 : paso * 0.7)) * Math.PI * 2;
-        patron[i] = Math.cos(fase) * 0.8 + (ruido(i * 7) - 0.5) * 0.25 - (enMerrow ? 0.15 : 0);
-      } else {
-        /* TATAMI: filas paralelas en el ángulo de la región, cada fila con la
-         * entrada de aguja corrida un tercio, como el relleno de máquina. */
-        const a = anguloTatami[r]!;
-        const ca = Math.cos(a);
-        const sa = Math.sin(a);
-        hiloX[i] = ca;
-        hiloY[i] = sa;
+  /* 5. Medio ancho local del satín: caminando por el gradiente hasta la
+   *    cresta (el eje medio). Es lo que redondea la columna de lado a lado. */
+  const medio = new Float32Array(n);
+  {
+    const tope = Math.ceil(px(SATIN_MAX_MM / 2)) + 3;
+    for (let i = 0; i < n; i++) {
+      if (!satin[i]) continue;
+      const c = comp[i]!;
+      let x = i % w;
+      let y = (i - x) / w;
+      let mejor = D[i]!;
+      for (let s = 0; s < tope; s++) {
+        const j = Math.round(y) * w + Math.round(x);
+        const a = gx[j]!;
+        const b = gy[j]!;
+        const l = Math.hypot(a, b);
+        if (l < 0.15) break;
+        const nx = x + a / l;
+        const ny = y + b / l;
+        if (nx < 0 || ny < 0 || nx > w - 1 || ny > h - 1) break;
+        const k = Math.round(ny) * w + Math.round(nx);
+        if (comp[k] !== c || D[k]! < mejor - 0.05) break;
+        mejor = Math.max(mejor, D[k]!);
+        x = nx;
+        y = ny;
+      }
+      medio[i] = mejor;
+    }
+  }
+
+  /* 6. Relieve base (mm): domo por región. Satín: media caña de lado a lado,
+   *    más alto mientras más ancho. Tatami: plano con la orilla redondeada.
+   *    Donde se juntan dos colores queda un surco, no un hueco hasta la tela. */
+  const plana = tecnica === "impreso" || tecnica === "vinil";
+  const ALTO_TATAMI = tecnica === "parche" ? 0.7 : 0.42;
+  const ORILLA = tecnica === "vinil" ? 0.35 : 0.8;
+  const altura = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    if (region[i]! < 0) continue;
+    const d = D[i]! * mm;
+    const fuera = Math.sin((Math.PI / 2) * Math.min(1, (distExt[i]! * mm) / ORILLA));
+    let perfil: number;
+    if (plana) {
+      perfil = (tecnica === "vinil" ? 0.12 : 0.03) * fuera;
+    } else if (satin[i]) {
+      const R = Math.max(D[i]!, medio[i]!) * mm;
+      const t = Math.min(1, d / Math.max(0.05, R));
+      const alto =
+        Math.max(0.45, Math.min(0.95, 0.35 + 0.2 * R)) + (tecnica === "parche" ? 0.25 : 0);
+      perfil = alto * Math.sqrt(1 - (1 - t) * (1 - t));
+    } else {
+      perfil = ALTO_TATAMI * Math.sin((Math.PI / 2) * Math.min(1, d / ORILLA));
+    }
+    /* El piso del surco sólo en uniones entre colores, no en la orilla de
+     * afuera (ahí haría un escalón que se lee como ribete). */
+    const union = Math.max(0, Math.min(1, (distExt[i]! - D[i]!) / Math.max(1, px(0.3))));
+    altura[i] = Math.max(perfil, 0.45 * ALTO_TATAMI * fuera * union);
+  }
+  if (!plana && px(0.12) >= 1) caja(altura, w, h, Math.min(3, Math.round(px(0.12))));
+
+  /* Oclusión: lo que queda por debajo de su vecindad (surcos y uniones). */
+  const oclusion = new Float32Array(n).fill(1);
+  {
+    const vecindad = new Float32Array(altura);
+    const r = Math.max(1, Math.min(30, Math.round(px(0.7))));
+    caja(vecindad, w, h, r);
+    caja(vecindad, w, h, r);
+    for (let i = 0; i < n; i++) {
+      if (region[i]! < 0) continue;
+      const hondo = Math.max(0, vecindad[i]! - altura[i]!);
+      oclusion[i] = 1 - 0.5 * Math.min(1, hondo / 0.3);
+    }
+  }
+
+  /* 7. Hilo individual: cada hilo es un cilindro. Satín con ruido de fasor
+   *    (Tricard et al., 2019): ondas de período `PASO_HILO_MM` orientadas
+   *    según el campo, sin la distorsión de una fase global en las curvas.
+   *    Tatami con coordenadas fijas: filas, puntadas y entrada de aguja.
+   *    Bajo el límite de Nyquist el detalle se apaga en vez de hacer moiré. */
+  const cresta = new Float32Array(n).fill(1);
+  const tono = new Float32Array(n).fill(1);
+  const pasoPx = px(PASO_HILO_MM);
+  const nivelHilo = plana ? 0 : suave(1.5, 3.2, pasoPx);
+  const nivelAguja = plana ? 0 : suave(1.0, 2.6, px(0.5));
+  const AMP_HILO = 0.09;
+  if (!plana) {
+    /* Satín. */
+    if (nivelHilo > 0) {
+      const sigma = pasoPx * 1.6;
+      const corte = sigma * 2.6;
+      const celda = Math.max(2, Math.ceil(corte));
+      const gw = Math.ceil(w / celda);
+      const gh = Math.ceil(h / celda);
+      const POR_CELDA = 4;
+      const imX: number[] = [];
+      const imY: number[] = [];
+      const imAx: number[] = [];
+      const imAy: number[] = [];
+      const imF: number[] = [];
+      const imC: number[] = [];
+      const celdaIni = new Int32Array(gw * gh + 1);
+      for (let cy = 0; cy < gh; cy++)
+        for (let cx = 0; cx < gw; cx++) {
+          celdaIni[cy * gw + cx] = imX.length;
+          for (let k = 0; k < POR_CELDA; k++) {
+            const semilla = (cy * gw + cx) * 8 + k;
+            const x = Math.min(w - 1, Math.floor((cx + ruido(semilla * 3 + 1)) * celda));
+            const y = Math.min(h - 1, Math.floor((cy + ruido(semilla * 3 + 2)) * celda));
+            const i = y * w + x;
+            if (!satin[i]) continue;
+            imX.push(x);
+            imY.push(y);
+            /* La onda corre a lo largo del eje: perpendicular al hilo. */
+            imAx.push(-hiloY[i]!);
+            imAy.push(hiloX[i]!);
+            imF.push(ruido(semilla * 3 + 3) * Math.PI * 2);
+            imC.push(comp[i]!);
+          }
+        }
+      celdaIni[gw * gh] = imX.length;
+      const k2 = (2 * Math.PI) / pasoPx;
+      const inv2s2 = 1 / (2 * sigma * sigma);
+      const corte2 = corte * corte;
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++) {
+          const i = y * w + x;
+          if (!satin[i]) continue;
+          const c = comp[i]!;
+          const cx = Math.floor(x / celda);
+          const cy = Math.floor(y / celda);
+          let re = 0;
+          let im = 0;
+          let peso = 0;
+          for (let yy = cy - 1; yy <= cy + 1; yy++) {
+            if (yy < 0 || yy >= gh) continue;
+            for (let xx = cx - 1; xx <= cx + 1; xx++) {
+              if (xx < 0 || xx >= gw) continue;
+              const q = yy * gw + xx;
+              for (let m = celdaIni[q]!; m < celdaIni[q + 1]!; m++) {
+                if (imC[m] !== c) continue;
+                const dx = x - imX[m]!;
+                const dy = y - imY[m]!;
+                const r2 = dx * dx + dy * dy;
+                if (r2 > corte2) continue;
+                const g = Math.exp(-r2 * inv2s2);
+                const fase = k2 * (dx * imAx[m]! + dy * imAy[m]!) + imF[m]!;
+                re += g * Math.cos(fase);
+                im += g * Math.sin(fase);
+                peso += g;
+              }
+            }
+          }
+          if (peso < 1e-6) continue;
+          const psi = Math.atan2(im, re);
+          const lomo = Math.sqrt(0.5 * (1 + Math.cos(psi)));
+          cresta[i] = 1 - nivelHilo * (1 - lomo);
+          /* Un hilo no es idéntico al de al lado: la coherencia del fasor
+           * varía de hilo en hilo y da un tono apenas distinto. */
+          const coh = Math.hypot(re, im) / peso;
+          tono[i] = 1 + nivelHilo * 0.05 * (coh - 0.6);
+          altura[i] = altura[i]! + nivelHilo * AMP_HILO * (lomo - 0.6);
+        }
+    }
+    /* Tatami. */
+    const largoPx = px(LARGO_TATAMI_MM);
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        const r = region[i]!;
+        if (r < 0 || satin[i]) continue;
+        const ca = hiloX[i]!;
+        const sa = hiloY[i]!;
         const u = x * ca + y * sa;
         const v = -x * sa + y * ca;
-        const altoFila = paso * 0.75;
-        const fila = Math.floor(v / altoFila);
-        const largo = paso * 3.2;
-        let t = (u / largo + (((fila % 3) + 3) % 3) / 3) % 1;
-        if (t < 0) t += 1;
-        let fv = (v / altoFila) % 1;
-        if (fv < 0) fv += 1;
-        /* Cresta del hilo (cilindro) entre surcos de fila. */
-        const cresta = Math.sin(fv * Math.PI);
-        /* Entrada de aguja: un hundimiento corto al inicio de cada puntada. */
-        const aguja = t < 0.08 ? -0.9 : 0;
-        patron[i] = cresta * 0.9 - 0.45 + aguja + (ruido(i * 13) - 0.5) * 0.2;
+        const filaF = v / pasoPx;
+        const fila = Math.floor(filaF);
+        const fv = filaF - fila;
+        /* Entrada de aguja corrida de fila en fila: la diagonal del tatami. */
+        const corrido = (fila * 0.37 + 0.18 * ruido(fila * 31 + r)) % 1;
+        const su = u / largoPx + corrido;
+        const pu = Math.floor(su);
+        const fs = su - pu;
+        const lomo = Math.sqrt(Math.sin(Math.PI * fv));
+        const finMm = Math.min(fs, 1 - fs) * LARGO_TATAMI_MM;
+        const hoyo = Math.exp(-((finMm / 0.22) ** 2));
+        cresta[i] = 1 - nivelHilo * (1 - lomo) * 0.85;
+        altura[i] =
+          altura[i]! + nivelHilo * AMP_HILO * 0.8 * (lomo - 0.6) - nivelAguja * 0.07 * hoyo;
+        tono[i] = 1 + nivelAguja * 0.035 * (ruido2(fila, pu + r * 977) - 0.5);
+        oclusion[i] = oclusion[i]! * (1 - nivelAguja * 0.12 * hoyo);
       }
+  } else if (tecnica === "impreso") {
+    /* Trama de la tela (tafetán) que se transparenta bajo la tinta. */
+    const t = Math.max(1.5, px(0.35));
+    for (let i = 0; i < n; i++) {
+      if (region[i]! < 0) continue;
+      const x = i % w;
+      const y = (i - x) / w;
+      const tx = Math.cos((x * Math.PI) / t);
+      const ty = Math.cos((y * Math.PI) / t);
+      tono[i] = 1 + 0.06 * tx * ty + 0.03 * (ruido(i) - 0.5);
     }
+  }
 
-  /* 4. Distancia desde fuera, para la sombra y el fruncido del entorno. */
+  /* 8. Lienzo con margen: distancia desde fuera y máscara suavizada para la
+   *    sombra de contacto. */
   const we = w + 2 * margen;
   const he = h + 2 * margen;
   const dentro = new Uint8Array(we * he);
+  const sombraBase = new Float32Array(we * he);
   for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++)
-      if (base[(y * w + x) * 4 + 3]! >= ALFA_DENTRO) dentro[(y + margen) * we + x + margen] = 1;
-  const distFuera = distanciaChamfer(dentro, we, he);
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (base[i * 4 + 3]! >= ALFA_DENTRO) {
+        const j = (y + margen) * we + x + margen;
+        dentro[j] = 1;
+        sombraBase[j] = plana ? 0.3 : Math.min(1, 0.4 + altura[i]!);
+      }
+    }
+  const distFuera = distanciaEuclidiana(dentro, we, he);
+  {
+    const r = Math.max(1, Math.min(40, Math.round(px(0.45))));
+    caja(sombraBase, we, he, r);
+    caja(sombraBase, we, he, r);
+  }
 
   return {
     ancho: w,
     alto: h,
     margen,
     tecnica,
+    mmPorPx: mm,
     base,
-    patron,
+    region,
+    satin,
     hiloX,
     hiloY,
-    normalX,
-    normalY,
+    altura,
+    cresta,
+    oclusion,
+    tono,
     distRegion,
     distFuera,
+    sombraBase,
     regiones: paleta.length,
-    enSatin: satin.filter(Boolean).length,
+    enSatin: conSatin.size,
   };
 }
 
 /* ── Lo barato: luz, brillo y entorno ───────────────────────────────────── */
 
+export type OpcionesLuz = {
+  /** Luz baja-frecuencia de la foto bajo el logotipo (ancho × alto, ≈ 1). */
+  luzPrenda?: Float32Array | undefined;
+};
+
 /** `luzGrados`: hacia dónde está la luz en el plano, convención de pantalla
  *  (0 = derecha, 90 = abajo, −90 = arriba). Por omisión, arriba a la izquierda. */
-export function iluminarBordado(p: BordadoPreparado, luzGrados = -135): BordadoIluminado {
-  const { ancho: w, alto: h, margen, tecnica } = p;
-  const lx = Math.cos((luzGrados * Math.PI) / 180);
-  const ly = Math.sin((luzGrados * Math.PI) / 180);
+export function iluminarBordado(
+  p: BordadoPreparado,
+  luzGrados = -135,
+  opciones: OpcionesLuz = {},
+): BordadoIluminado {
+  const { ancho: w, alto: h, margen, tecnica, mmPorPx: mm } = p;
+  const n = w * h;
+  const az = (luzGrados * Math.PI) / 180;
+  const ELEV = (48 * Math.PI) / 180;
+  const lx = Math.cos(az);
+  const ly = Math.sin(az);
+  const Lx = lx * Math.cos(ELEV);
+  const Ly = ly * Math.cos(ELEV);
+  const Lz = Math.sin(ELEV);
+  /* Medio vector entre la luz y la vista (0,0,1). */
+  const hl = Math.hypot(Lx, Ly, Lz + 1);
+  const Hx = Lx / hl;
+  const Hy = Ly / hl;
+  const Hz = (Lz + 1) / hl;
   const hilo = new Uint8ClampedArray(p.base.length);
-  const M = MODULACION_MAXIMA;
+  const DMAX = Math.floor(255 * MODULACION_MAXIMA);
+  const plana = tecnica === "impreso" || tecnica === "vinil";
+  const luzPrenda =
+    opciones.luzPrenda && opciones.luzPrenda.length === n ? opciones.luzPrenda : null;
 
-  for (let i = 0; i < w * h; i++) {
+  const factor = new Float32Array(n);
+  const brillo = new Float32Array(n);
+  const A = p.altura;
+  /* Referencia: lo que da una tela plana con el hilo en el plano. */
+  const REF = 0.4 + 0.75 * Lz * (0.55 + 0.45 * 0.85);
+
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (p.base[i * 4 + 3] === 0 || p.region[i]! < 0) {
+        factor[i] = 1;
+        continue;
+      }
+      /* Normal del relieve (la orilla del arte baja a la tela). */
+      const izq = x > 0 && p.region[i - 1]! >= 0 ? A[i - 1]! : 0;
+      const der = x < w - 1 && p.region[i + 1]! >= 0 ? A[i + 1]! : 0;
+      const arr = y > 0 && p.region[i - w]! >= 0 ? A[i - w]! : 0;
+      const aba = y < h - 1 && p.region[i + w]! >= 0 ? A[i + w]! : 0;
+      const dx = (der - izq) / (2 * mm);
+      const dy = (aba - arr) / (2 * mm);
+      const nl = Math.hypot(dx, dy, 1);
+      const Nx = -dx / nl;
+      const Ny = -dy / nl;
+      const Nz = 1 / nl;
+      const NL = Math.max(0, Nx * Lx + Ny * Ly + Nz * Lz);
+      const ao = p.oclusion[i]!;
+      if (plana) {
+        const NH = Math.max(0, Nx * Hx + Ny * Hy + Nz * Hz);
+        factor[i] = ((0.4 + 0.75 * NL) / (0.4 + 0.75 * Lz)) * p.tono[i]!;
+        if (tecnica === "vinil") {
+          /* Satinado: un brillo ancho y suave que sigue a la normal. */
+          const xn = x / w - 0.5;
+          const yn = y / h - 0.5;
+          const banda = Math.max(0, 1 - Math.abs(xn * lx + yn * ly - 0.2) * 3.2);
+          brillo[i] = 0.22 * banda + 0.35 * NH ** 40;
+        }
+        continue;
+      }
+      /* Tangente del hilo en 3D: sube y baja con el relieve. */
+      const tx = p.hiloX[i]!;
+      const ty = p.hiloY[i]!;
+      const tz = dx * tx + dy * ty;
+      const tl = Math.hypot(tx, ty, tz);
+      const Tx = tx / tl;
+      const Ty = ty / tl;
+      const Tz = tz / tl;
+      /* Kajiya-Kay: difuso y especular de una fibra cilíndrica. */
+      const TL = Tx * Lx + Ty * Ly + Tz * Lz;
+      const difK = Math.sqrt(Math.max(0, 1 - TL * TL));
+      const TH = Tx * Hx + Ty * Hy + Tz * Hz;
+      const sTH = Math.sqrt(Math.max(0, 1 - TH * TH));
+      /* Segundo lóbulo, corrido hacia la normal: el brillo teñido del hilo. */
+      /* El hilo no tiene «punta»: el lóbulo se promedia con la tangente
+       * volteada, si no aparece una costura donde el ángulo da la vuelta. */
+      const NH = Nx * Hx + Ny * Hy + Nz * Hz;
+      /* Con la tangente de un lado y del otro: |s·T − 0.25·N|² = 1 + 1/16 − s·0.5·(T·N). */
+      const TN = Tx * Nx + Ty * Ny + Tz * Nz;
+      const ca = (TH - 0.25 * NH) / Math.sqrt(1.0625 - 0.5 * TN);
+      const cb = (-TH - 0.25 * NH) / Math.sqrt(1.0625 + 0.5 * TN);
+      const sTH2 = 0.5 * (Math.max(0, 1 - ca * ca) ** 15 + Math.max(0, 1 - cb * cb) ** 15);
+      const enSatin = p.satin[i] === 1;
+      const cr = p.cresta[i]!;
+      const dif = NL * (0.55 + 0.45 * difK);
+      factor[i] = (((0.4 + 0.75 * dif) * ao) / REF) * p.tono[i]! * (0.88 + 0.12 * cr);
+      const ks = enSatin ? 0.7 : 0.32;
+      const e1 = enSatin ? 110 : 60;
+      const visible = NL > 0 ? 1 : 0.25;
+      brillo[i] = ks * visible * ao * (0.25 + 0.75 * cr) * (sTH ** e1 + 0.22 * sTH2);
+    }
+
+  /* La luz media de cada región queda en el color del arte: la sombra del
+   * relieve no ensucia ni oscurece el logotipo en conjunto. */
+  {
+    const k = Math.max(1, p.regiones);
+    const suma = new Float64Array(k);
+    const cuenta = new Float64Array(k);
+    for (let i = 0; i < n; i++) {
+      const r = p.region[i]!;
+      if (r < 0 || r >= k) continue;
+      suma[r] = suma[r]! + factor[i]!;
+      cuenta[r] = cuenta[r]! + 1;
+    }
+    const ajuste = new Float32Array(k);
+    for (let r = 0; r < k; r++) ajuste[r] = cuenta[r]! > 0 ? 0.99 / (suma[r]! / cuenta[r]!) : 1;
+    for (let i = 0; i < n; i++) {
+      const r = p.region[i]!;
+      if (r >= 0 && r < k) factor[i] = factor[i]! * ajuste[r]!;
+    }
+  }
+
+  for (let i = 0; i < n; i++) {
     const o = i * 4;
     const a = p.base[o + 3]!;
     hilo[o + 3] = a; // el alfa NO se toca: la forma es la del arte
     if (a === 0) continue;
-    let m: number;
-    let brillo = 0;
-    /* La normal apunta hacia afuera; de cara a la luz, se aclara. */
-    const relieve = p.normalX[i]! * lx + p.normalY[i]! * ly;
-    if (tecnica === "impreso") {
-      m = p.patron[i]! * 0.18;
-    } else if (tecnica === "vinil") {
-      /* Satinado: una banda de brillo amplia que sigue a la luz, y un filo
-       * nítido en el borde. */
-      const x = i % w;
-      const y = (i - x) / w;
-      const proy = (x / w - 0.5) * lx + (y / h - 0.5) * ly;
-      brillo = Math.max(0, 1 - Math.abs(proy - 0.2) * 3.5) * 0.38;
-      m = (p.distRegion[i]! < 1.5 ? relieve * 0.4 : 0) - 0.05;
-    } else {
-      /* Hilo: brillo máximo cuando la luz cruza el hilo de lado (fibra
-       * cilíndrica, reflexión anisótropa) y sólo en las crestas. */
-      const cruce = Math.abs(p.hiloX[i]! * ly - p.hiloY[i]! * lx); // |sen|
-      const cresta = Math.max(0, p.patron[i]!);
-      brillo = cruce ** 3 * cresta * 0.5;
-      m = p.patron[i]! * 0.2 + relieve * 0.28 - (1 - cruce) * 0.06;
-    }
-    m = Math.max(-M, Math.min(M, m + brillo));
+    const f = factor[i]! * (luzPrenda ? luzPrenda[i]! : 1);
+    const s = Math.min(0.9, brillo[i]!);
+    /* En un hilo oscuro el brillo es un lustre, no un blanco: con la escala
+     * completa un negro se leía plateado. Se escala con el valor del color. */
+    const valor = Math.max(p.base[o]!, p.base[o + 1]!, p.base[o + 2]!) / 255;
+    const sv = s * (0.3 + 0.7 * valor);
     for (let c = 0; c < 3; c++) {
       const v = p.base[o + c]!;
-      /* Subir es acercarse al blanco; bajar, multiplicar: un negro sigue
-       * siendo negro con brillo y un blanco no se vuelve gris. */
-      hilo[o + c] = m >= 0 ? v + (255 - v) * m * 0.75 : v * (1 + m);
+      /* Sombra multiplica (un negro sigue negro), brillo acerca al blanco
+       * (un rojo brilla rosado, como el satín). */
+      const sombreado = v * f;
+      const conBrillo = sombreado + (255 - sombreado) * sv;
+      hilo[o + c] = Math.max(v - DMAX, Math.min(v + DMAX, conBrillo));
     }
   }
 
-  /* Entorno: sombra corrida al lado contrario de la luz + fruncido. */
+  /* Entorno: sombra de contacto proyectada por la altura, oscurecido de la
+   * tela que la puntada jala y un fruncido leve que se apaga en ~2 mm. */
   const we = w + 2 * margen;
   const he = h + 2 * margen;
   const entorno = new Uint8ClampedArray(we * he * 4);
-  const grosor = tecnica === "parche" ? 1.8 : tecnica === "impreso" ? 0.3 : 1;
-  const ox = Math.round(-lx * margen * 0.22 * grosor);
-  const oy = Math.round(-ly * margen * 0.22 * grosor);
+  const grosor =
+    tecnica === "parche" ? 1.7 : tecnica === "impreso" ? 0.25 : tecnica === "vinil" ? 0.5 : 1;
+  const despl = (0.9 * grosor) / Math.tan(ELEV) / mm;
   const fruncido = tecnica === "bordado" || tecnica === "parche";
+  const muestra = (x: number, y: number) => {
+    const xi = Math.max(0, Math.min(we - 1, Math.round(x)));
+    const yi = Math.max(0, Math.min(he - 1, Math.round(y)));
+    return p.sombraBase[yi * we + xi]!;
+  };
   for (let y = 0; y < he; y++)
     for (let x = 0; x < we; x++) {
       const i = y * we + x;
       const d = p.distFuera[i]!;
       if (d === 0) continue; // debajo del hilo: no se ve
-      const sx = Math.min(we - 1, Math.max(0, x + ox));
-      const sy = Math.min(he - 1, Math.max(0, y + oy));
-      const ds = p.distFuera[sy * we + sx]!;
-      let oscuro = Math.max(0, 1 - ds / (margen * 0.55)) * 0.4 * Math.min(1, grosor);
+      const dmm = d * mm;
+      /* La sombra cae del lado contrario a la luz: aquí hay sombra si hacia
+       * la luz hay bordado. */
+      const proy = muestra(x + lx * despl, y + ly * despl);
+      let oscuro = proy * 0.5 * Math.min(1, grosor);
+      oscuro += Math.exp(-dmm / 0.35) * 0.28 * Math.min(1, grosor);
       let claro = 0;
-      if (fruncido && d < margen) {
-        /* Ondas que salen del borde y se apagan: la tela tirada por la
-         * puntada. Varían a lo largo del borde para no verse dibujadas. */
+      if (fruncido && dmm < 3) {
         const ang = Math.atan2(y - he / 2, x - we / 2);
-        const onda = Math.sin(d * 1.3 + Math.sin(ang * 11) * 2.2) * Math.exp((-3 * d) / margen);
-        const l = onda * (0.6 + 0.4 * (Math.cos(ang) * lx + Math.sin(ang) * ly));
-        if (l > 0) claro = l * 0.2;
-        else oscuro += -l * 0.2;
+        const variar = Math.sin(ang * 9 + Math.sin(ang * 4) * 2) * 0.5 + 0.5;
+        const onda =
+          Math.sin((dmm / 1.6) * Math.PI * 2) * Math.exp(-dmm / 1.1) * (0.5 + 0.5 * variar);
+        const cara = 0.6 + 0.4 * (Math.cos(ang) * lx + Math.sin(ang) * ly);
+        const l = onda * cara;
+        if (l > 0) claro = l * 0.08;
+        else oscuro += -l * 0.12;
       }
       const o = i * 4;
       if (claro > oscuro) {
@@ -443,20 +972,23 @@ export function iluminarBordado(p: BordadoPreparado, luzGrados = -135): BordadoI
         entorno[o + 2] = 255;
         entorno[o + 3] = Math.round((claro - oscuro) * 255);
       } else {
-        entorno[o + 3] = Math.round(Math.min(0.6, oscuro - claro) * 255);
+        entorno[o + 3] = Math.round(Math.min(0.62, oscuro - claro) * 255);
       }
     }
 
   return { hilo, entorno, anchoEntorno: we, altoEntorno: he, margen };
 }
 
-/** Atajo puro: prepara e ilumina de una vez (lo que mide el eval). */
+/** Atajo puro: prepara e ilumina de una vez (lo que mide el eval y el worker). */
 export function bordadoRealista(
   img: ImagenRgba,
-  opciones: { tecnica?: Tecnica; paleta?: ColorRgb[] | undefined; luzGrados?: number } = {},
+  opciones: OpcionesBordado & { luzGrados?: number; luzPrenda?: Float32Array | undefined } = {},
 ): BordadoIluminado & { preparado: BordadoPreparado } {
   const preparado = prepararBordado(img, opciones);
-  return { ...iluminarBordado(preparado, opciones.luzGrados), preparado };
+  return {
+    ...iluminarBordado(preparado, opciones.luzGrados, { luzPrenda: opciones.luzPrenda }),
+    preparado,
+  };
 }
 
 /** El `tipo` de la elección (Id_TipoLogo del ERP o el nombre del catálogo) →

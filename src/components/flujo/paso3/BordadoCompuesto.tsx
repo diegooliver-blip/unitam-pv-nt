@@ -7,7 +7,7 @@ import { arteConHilos, useArtesConHilos } from "@/lib/arte-con-hilos";
 import { ImagenConRespaldo, LogotipoSinImagen } from "@/components/ImagenConRespaldo";
 import type { PosicionPrevia } from "@/lib/bordado";
 import { anchoTextoPct, TextoEnLaPrenda } from "@/components/erp/TextoEnLaPrenda";
-import { anchoDelBordadoPct } from "./vistas";
+import { anchoDelBordadoPct, anchoRealMm } from "./vistas";
 import { BordadoRealista } from "@/components/erp/bordado/portal/realista/BordadoRealista";
 import { tecnicaDelTipo } from "@/components/erp/bordado/portal/realista/bordado-realista";
 
@@ -134,6 +134,26 @@ export function BordadoCompuesto({
                       tecnica={tecnicaDelTipo(e.tipo)}
                       luzGrados={realista.luz}
                       resolucion={realista.resolucion ?? 480}
+                      anchoMm={anchoRealMm(pos, e, vistaMostrada)}
+                      prenda={
+                        src
+                          ? {
+                              src,
+                              cx: encuadreEnVista(pos, vistaMostrada).xPct / 100,
+                              /* En la foto completa (2:3) las coordenadas viven
+                               * en la franja 3:4 de `.prenda-coordenadas`. */
+                              cy: completa
+                                ? 1 / 18 +
+                                  (encuadreEnVista(pos, vistaMostrada).yPct / 100) * (8 / 9)
+                                : encuadreEnVista(pos, vistaMostrada).yPct / 100,
+                              ancho:
+                                ((anchoTexto ?? anchoDelBordadoPct(pos, e, vistaMostrada)) *
+                                  escala) /
+                                100,
+                              aspecto: completa ? 2 / 3 : 3 / 4,
+                            }
+                          : undefined
+                      }
                       {...(e.mapaHilos?.areas.length
                         ? { paleta: e.mapaHilos.areas.map((a) => a.color) }
                         : {})}
