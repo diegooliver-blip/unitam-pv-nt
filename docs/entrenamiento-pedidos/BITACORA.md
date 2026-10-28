@@ -191,6 +191,62 @@ blob de Azure; el polo negro no ofrece la talla 0M (sin precio en IV00108); la b
 
 ---
 
+## Pedidos 16 a 23
+
+| #   | Folio    | Cliente            | Prendas                                       | Logos                  | Herramientas                           | Resultado NT                                                       |
+| --- | -------- | ------------------ | --------------------------------------------- | ---------------------- | -------------------------------------- | ------------------------------------------------------------------ |
+| 16  | PB 10620 | CLIENPRUEBPLATA    | polo dama rosa                                | 02, 04                 | Pedido Fast sin «aplicar a todas»      | coherente; `paquete = 'S'`                                         |
+| 17  | PB 10621 | EPR000106NW6-1     | overol s/cinta (DISTRIBUIDOR), gorra          | 01, 06, 03             | 3 logos, medida libre en gorra         | coherente (técnica de gorra pendiente)                             |
+| 18  | PB 10622 | PÚBLICO EN GENERAL | chamarra rompevientos, sudadera               | 05, 07                 | espalda Grande                         | coherente                                                          |
+| 19  | PB 10623 | QUIPODEPRUEBAS     | blusa (4L), camisa oxford, ambas DISTRIBUIDOR | 06, 05, 02             | factura                                | coherente; destapó el encabezado (ver 17)                          |
+| 20  | PB 10624 | EPR000106NW6-N     | polo vino, camisa oxford (DISTRIBUIDOR)       | 03, 06                 | búsqueda «polo vino» / «camisa oxford» | coherente; arreglos 16 y 17 verificados                            |
+| 21  | PB 10625 | EQPRUEBAS          | polo                                          | texto «UNITAM PRUEBAS» | **texto bordado** (letra 14, color 76) | kit LG006A $31.90 y `pvpednombre` correctos                        |
+| 22  | PB 10626 | EQPRUEBAS          | repetición de PB 10605                        | PB453–455 existentes   | **«Comprar otra vez»**                 | sin digitalizaciones, PERO cobró una recodificación falsa (ver 18) |
+| 23  | PB 10627 | EQPRUEBAS          | repetición de PB 10619                        | PB496–497 existentes   | «Comprar otra vez» tras el arreglo     | coherente: mismas claves, sin cargos; arreglo 18 verificado        |
+
+| #   | Qué pasaba                                                                                                                          | Causa                                                                                                             | Arreglo                                                                                                                                                 |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 17  | Con todas las partidas en DISTRIBUIDOR el encabezado salía DISTRIBUID                                                               | Se tomaba la lista de las prendas                                                                                 | El encabezado lleva siempre la lista del pedido: el NT vivo lo hace en 2,459 de 2,494 pedidos así. Eval en `reglas-pedido-pv.ts`                        |
+| 18  | «Comprar otra vez» sin tocar nada cobró una recodificación y dio clave nueva (PB453 → PB510); el cargo salía como «Total de cintas» | La medida SUGERIDA por el sistema contaba como «medida escrita a mano»; el resumen no nombra las recodificaciones | La sugerida no es cambio (`recodificacion-por-cambio.ts`, eval); la diferencia se nombra con el texto de la recodificación (`presentacion-de-cobro.ts`) |
+
+Otros: el panel de tamaño enseña «$38.79 · LG001A» para un texto que se cobra $31.90; «Comprar otra vez» repite
+el aviso «confirma la técnica» por cada talla.
+
+---
+
+## Resumen del entrenamiento
+
+- **23 pedidos de prueba en PRUEBAS: PB 10605 a PB 10627** (uno, PB 10606, rehecho tras perderse al recargar),
+  10 clientes/listas distintas (MENUDEO, MEDIO MAYOREO, DISTRIBUIDOR, prioridad 0 y 20, con y sin régimen),
+  12 familias, los 7 logotipos de entrenamiento + 3 del ERP (recodificación, ya recodificado, «Comprar otra
+  vez»), texto bordado, 75 logotipos nuevos dados de alta (PB453–PB510) con imagen.
+- **Velocidad:** el envío al NT tarda 4–16 s; un pedido completo con el conductor, 2–4 min; el de 80 piezas,
+  2.8 min.
+- **18 errores corregidos y desplegados**, cada uno con su eval o e2e (tabla de cada sección).
+- **Verificación automática:** `scripts/entrenamiento/leer-nt.ts <folio>` revisa subtotal = prendas +
+  bordados, que el alta del logotipo diga el mismo escalón y clave que el kit, la técnica de gorra y la imagen.
+
+### Para decidir (Diego)
+
+1. **Técnica de la gorra:** el NT usa «Gorra» (LG014A, tamaño = Frente/Costado); la plataforma manda «Bordado
+   dry action» / LG001A (mismo precio). Cambiarlo toca la técnica por omisión.
+2. **Escalón por tarjetas vs. regla del NT** (tu decisión del 16-oct): 9 cm en pecho se cobra Mediano; el NT de
+   escritorio lo cobraría Chico (≤ 13 cm). En espaldas pequeñas (canesú de camisa, overol) las tarjetas son de
+   pecho y un logo de 11 cm se cobra Grande.
+3. **Resiliencia:** un pedido levantado cuyo envío falla se pierde al recargar; un deploy en horario rompe las
+   tablets abiertas (activar _Skew Protection_ o desplegar fuera de horario).
+
+### Pendientes técnicos (sin arreglar)
+
+- Recortes automáticos imperfectos en 4 de 7 fotos reales (Kingston pierde «TECHNOLOGY», Svetia arrastra la
+  bolsa, Venado pierde la cornamenta blanca, Kinenergy adelgaza el blanco); «Recortar o girar» no deja
+  recuperar lo perdido porque enseña la imagen ya limpia.
+- Escala de la vista previa en familias con calibración propia (blusa, camisa, gorra) sigue chica.
+- HD local: el backend WebGPU de onnxruntime lanza un error sin atrapar (`reading 'Xe'`).
+- Bienvenida, ficha y 4.1 con botones cortados a 1536×730; textos de fila «cliente» en lugar del logotipo.
+
+---
+
 ## Plan de los 23 pedidos
 
 Cada pedido cambia de cliente, lista, familias y herramienta, para que el estrés cubra el

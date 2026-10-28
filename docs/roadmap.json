@@ -604,6 +604,10 @@
     {
       "fecha": "2026-10-27T16:30:00-06:00",
       "texto": "Entrenamiento de pedidos contra el NT (pedido 1 · PB 10605): alias /erp/v1 del bridge (precio vivo sin 401), HD local sin fetch(data:), logotipos del cliente por clave, tipo-prenda sin la talla, alta del logotipo con el escalón cobrado y escala real del bordado en la vista previa. Bitácora en docs/entrenamiento-pedidos/BITACORA.md."
+    },
+    {
+      "fecha": "2026-10-27T21:30:00-06:00",
+      "texto": "Entrenamiento de pedidos completo: 23 pedidos de prueba en PRUEBAS (PB 10605–10627), 75 logotipos dados de alta, 18 errores corregidos con su eval: precio vivo sin 401, HD local sin CSP, ficha y logotipos del cliente, gorra con frente, prioridad 19/20 de todo el ERP, listas mezcladas y encabezado como el NT vivo, alta con el escalón cobrado, recodificado con la medida del original, tira de logotipos estable, aviso «no alcanza», búsqueda palabra por palabra, «Comprar otra vez» sin recodificación falsa. Bitácora: docs/entrenamiento-pedidos/BITACORA.md."
     }
   ]
 }

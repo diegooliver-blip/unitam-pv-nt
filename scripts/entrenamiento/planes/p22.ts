@@ -16,8 +16,16 @@ await page.getByRole("button", { name: /sí, son sus datos/i }).click();
 await page.waitForTimeout(3000);
 await foto("p22-02-compras-anteriores");
 const tarjeta = page.locator("text=PB10605").first();
-log("compras", (await page.locator("main").innerText()).match(/Compras anteriores[\s\S]{0,400}/)?.[0].replace(/\n+/g, " | "));
-await tarjeta.locator("xpath=ancestor::*[.//button][1]").getByRole("button", { name: /Comprar otra vez/ }).click();
+log(
+  "compras",
+  (await page.locator("main").innerText())
+    .match(/Compras anteriores[\s\S]{0,400}/)?.[0]
+    .replace(/\n+/g, " | "),
+);
+await tarjeta
+  .locator("xpath=ancestor::*[.//button][1]")
+  .getByRole("button", { name: /Comprar otra vez/ })
+  .click();
 await page.waitForTimeout(5000);
 await foto("p22-03-tras-comprar-otra-vez");
 log((await page.locator("body").innerText()).replace(/\n+/g, " | ").slice(0, 1500));

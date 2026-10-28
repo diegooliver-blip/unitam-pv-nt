@@ -10,7 +10,13 @@ log(
         nombre: /PLAYERA TIPO POLO/i,
         tallas: { "#0": 5, "#2": 5 },
         lista: "DISTRIBUIDOR",
-        bordado: { nuevos: ["03", "06"], colocar: [[0, "Pecho izquierdo"], [1, "Manga izquierda"]] },
+        bordado: {
+          nuevos: ["03", "06"],
+          colocar: [
+            [0, "Pecho izquierdo"],
+            [1, "Manga izquierda"],
+          ],
+        },
       },
       {
         busqueda: "camisa oxford",

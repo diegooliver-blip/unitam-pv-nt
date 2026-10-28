@@ -22,7 +22,13 @@ await page.getByRole("button", { name: "Un texto" }).click();
 await page.getByLabel("Texto que va bordado").fill("UNITAM PRUEBAS");
 await page.waitForTimeout(800);
 await foto("p21-03-texto");
-log("letras", await page.locator("body").innerText().then((t) => (t.match(/Tipo de letra[\s\S]{0,300}/) ?? [""])[0].replace(/\n+/g, " | ")));
+log(
+  "letras",
+  await page
+    .locator("body")
+    .innerText()
+    .then((t) => (t.match(/Tipo de letra[\s\S]{0,300}/) ?? [""])[0].replace(/\n+/g, " | ")),
+);
 await e.letraYColorDelTexto(page);
 await page.waitForTimeout(800);
 await foto("p21-04-texto-color");
