@@ -636,6 +636,10 @@
     {
       "fecha": "2026-10-28T21:00:00-06:00",
       "texto": "Motor propio de bordado (prototipo, sin pantallas): logotipo → puntadas reales (tatami, satín, corrida, base), DST Tajima de ida y vuelta exacta y TrueView puntada por puntada. Contra Wilcom: Target 15,326 vs 20,660 puntadas (−25.8 %), 4 vs 3 trims. Investigación de la Web API de Wilcom y alternativas."
+    },
+    {
+      "fecha": "2026-10-28T22:00:00-06:00",
+      "texto": "Tira de prendas sólo dentro del Estudio de bordado; cambiar de prenda desde ahí abre la otra en «Dónde va» sin volver a pedir el logotipo."
     }
   ]
 }

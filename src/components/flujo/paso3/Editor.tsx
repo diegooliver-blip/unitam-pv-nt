@@ -131,7 +131,7 @@ import { ClaveDeLogo } from "./ClaveDeLogo";
 import { GuiasDeLaPrenda } from "./GuiasDeLaPrenda";
 import { descripcionSugerida } from "@/lib/erp/sugerir-tela-de-muestra";
 import { cargoEnLaPosicion } from "@/lib/digitalizacion";
-import { tomarAbrirEnGenerar } from "@/lib/resolver-alarma";
+import { tomarAbrirEnDonde, tomarAbrirEnGenerar } from "@/lib/resolver-alarma";
 
 /* ── Editor ──────────────────────────────────────────────────────────────── */
 
@@ -674,6 +674,8 @@ export function Editor({
    * sólo falta decidir a qué puntos de ESTA prenda van. */
   const [seccion, setSeccion] = useState<"donde" | "que">(() => {
     const b = bancoDelPedido(partidasDelPedido);
+    /* Llegó desde la tira de prendas del estudio (`abrirEnDonde`). */
+    if (tomarAbrirEnDonde(partida.id) && b.length > 0) return "donde";
     return b.length > 0 && !b.some((x) => x.partidas.includes(partida.id)) ? "donde" : "que";
   });
   /* LA POSICIÓN DE TRABAJO DEL 4.1. `Logo` guarda el arte en una posición;

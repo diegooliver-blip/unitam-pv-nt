@@ -1941,3 +1941,7 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   y ajustan; el bordado debe verse «PEGADO o PLASMADO» en la prenda, como ya bordado. Investigación en
   `docs/investigacion-bordado/01-wilcom-api-y-motor-propio.md`; prototipo en `src/lib/puntadas/` (aún no
   enganchado a pantallas). Material de Wilcom en `INV. WILCOM/` (fuera de git).
+- **2026-10-28 · La tira de prendas vive sólo dentro del Estudio de bordado.** «Sólo se activa cuando entres al
+  estudio de bordado… y sólo se debe de mostrar en esa sección»; en 4.1 Logotipo no aparece. Cambiar de prenda desde
+  la tira abre la otra prenda en el estudio («Dónde va», con sus puntos verdes y la bandeja), sin regresar a pedir
+  que se analice el logotipo otra vez («se está regresando mucho»).

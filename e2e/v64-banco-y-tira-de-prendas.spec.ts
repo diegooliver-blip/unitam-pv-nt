@@ -81,6 +81,10 @@ test("4 logotipos en el banco; la prenda 2 lleva otro y la prenda 1 no cambia", 
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
   await marcarDesdeElCarrito(page, /POLO/i);
 
+  /* La tira de prendas sólo vive dentro del estudio (Diego, 2026-10-28):
+   * en 4.1 Logotipo no aparece. */
+  await expect(page.getByTestId("tira-de-prendas-del-estudio")).toHaveCount(0);
+
   /* 1. El banco: 4 logotipos (el primero en 4.1, los otros desde el estudio). */
   await subir(page, "#c0392b", "logo-1.png");
   await terminarElLogo(page);
@@ -141,6 +145,10 @@ test("4 logotipos en el banco; la prenda 2 lleva otro y la prenda 1 no cambia", 
   await prendas.first().click();
   await page.getByTestId("reiniciar-asignacion-conservar").click();
   await expect(prendas.first()).toHaveAttribute("data-actual", "si");
+  /* Abre en el estudio con sus puntos, no en 4.1 pidiendo el logotipo otra
+   * vez (Diego, 2026-10-28: «se está regresando mucho»). */
+  await expect(page.getByTestId("parte-Pecho-izquierdo")).toBeVisible();
+  await expect(page.getByTestId("de-donde-sale")).toHaveCount(0);
   expect((await puestos(page))[0]).toEqual(antes[0]);
   await page.waitForTimeout(600);
   await page.screenshot({ path: ruta("v64-de-vuelta-prenda-1.png") });

@@ -151,3 +151,20 @@ export function tomarAbrirEnGenerar(partida: string): boolean {
   generarAlAbrir = null;
   return true;
 }
+
+/* CAMBIAR DE PRENDA DESDE EL ESTUDIO NO REGRESA AL LOGOTIPO (Diego,
+ * 2026-10-28: «si cambio de prenda… se está regresando mucho y me vuelve a
+ * pedir que analice el logotipo»). El editor se vuelve a montar con la prenda
+ * nueva y, si ésta ya tenía logotipos, abría en 4.1. Desde la tira del
+ * estudio se abre en «Dónde va», con la bandeja de logotipos ya cargada.
+ * Mismo patrón de un solo uso que `abrirEnGenerar`. */
+let dondeAlAbrir: string | null = null;
+export const abrirEnDonde = (partida: string | null) => {
+  dondeAlAbrir = partida;
+};
+/** Lo lee el estudio de `partida` al montarse, una sola vez. */
+export function tomarAbrirEnDonde(partida: string): boolean {
+  if (dondeAlAbrir !== partida) return false;
+  dondeAlAbrir = null;
+  return true;
+}

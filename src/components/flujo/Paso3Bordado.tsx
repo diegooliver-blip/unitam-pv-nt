@@ -6,7 +6,7 @@ import { llevaBordado } from "@/lib/bordado-para-todas";
 import { bloqueosDeTextos } from "@/lib/erp/textos-bordados";
 import { AVISO_PUEDE_CONTINUAR, medidasFueraDelBastidor } from "@/lib/medida-libre";
 import { useNivelAtras } from "@/lib/atras";
-import { abrirEnGenerar } from "@/lib/resolver-alarma";
+import { abrirEnDonde, abrirEnGenerar } from "@/lib/resolver-alarma";
 import { PASOS_DEL_FLUJO, useMarcarPaso, volverComoElNavegador } from "./navegacion";
 import { Modelado } from "./paso3/Modelado";
 import {
@@ -126,6 +126,8 @@ export function Paso3Bordado({
     if (reiniciar) reiniciarAsignacion(p);
     setPorCambiar(null);
     setSkuVisto(undefined);
+    /* Desde el estudio, la otra prenda abre en el estudio, no en 4.1. */
+    if (subpaso !== "logotipo") abrirEnDonde(p.id);
     setActiva(p.id);
   }
   function cambiarDePrenda(p: Partida) {
@@ -382,7 +384,9 @@ export function Paso3Bordado({
           {/* LA TIRA DE PRENDAS DEL ESTUDIO (Diego, 2026-10-23; 2026-10-28: todas las
            * del carrito, con la talla que se previsualiza). Tocar otra la
            * previsualiza; la bandeja de logotipos es la misma para todas. */}
-          {(prendasDelPedido.length > 1 || tallasVivas.length > 1) && (
+          {/* SÓLO DENTRO DEL ESTUDIO DE BORDADO (Diego, 2026-10-28): en 4.1
+           * Logotipo no se enseña. */}
+          {enEstudio && (prendasDelPedido.length > 1 || tallasVivas.length > 1) && (
             <nav
               className="mb-3 flex flex-wrap items-center gap-2"
               aria-label="Prenda que se previsualiza"
