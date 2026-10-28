@@ -1935,3 +1935,9 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   instalaremos todas las conexiones oficiales de UNITAM». Puente temporal: túnel vigilado desde la PC SISTEMAS11,
   `/api/puente/*` en Vercel y ruta local-primero en el navegador; el pedido sigue por el buzón
   (`docs/erp/puente-remoto.md`). Se reemplaza cuando UNITAM instale la infraestructura oficial.
+- **2026-10-28 · Motor propio de bordado en lugar de la Web API de Wilcom.** Diego: copiar lo que hace la API de
+  Wilcom (auto-digitalizar, vista TrueView 3D, archivo de máquina) personalizado para UNITAM y sin su costo, para que
+  el logotipo llegue a Diseño (o a las máquinas) ya digitalizado y Diseño pase de 20–30 a ~5 personas que verifican
+  y ajustan; el bordado debe verse «PEGADO o PLASMADO» en la prenda, como ya bordado. Investigación en
+  `docs/investigacion-bordado/01-wilcom-api-y-motor-propio.md`; prototipo en `src/lib/puntadas/` (aún no
+  enganchado a pantallas). Material de Wilcom en `INV. WILCOM/` (fuera de git).

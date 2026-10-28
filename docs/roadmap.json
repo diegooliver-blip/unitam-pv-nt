@@ -632,6 +632,10 @@
     {
       "fecha": "2026-10-28T19:31:00-06:00",
       "texto": "Puente remoto al ERP para el periodo de pruebas: cualquier laptop busca clientes, logotipos, precios y existencias por /api/puente (túnel vigilado desde la PC SISTEMAS11) y manda pedidos por el buzón; se recupera solo de caídas del túnel y del bridge."
+    },
+    {
+      "fecha": "2026-10-28T21:00:00-06:00",
+      "texto": "Motor propio de bordado (prototipo, sin pantallas): logotipo → puntadas reales (tatami, satín, corrida, base), DST Tajima de ida y vuelta exacta y TrueView puntada por puntada. Contra Wilcom: Target 15,326 vs 20,660 puntadas (−25.8 %), 4 vs 3 trims. Investigación de la Web API de Wilcom y alternativas."
     }
   ]
 }
