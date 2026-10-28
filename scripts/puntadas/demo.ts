@@ -1,6 +1,7 @@
 /* Demo del motor de puntadas contra las dos capturas de Wilcom de `INV. WILCOM/`.
  *
- *   npx tsx scripts/puntadas/demo.ts
+ *   npx tsx scripts/puntadas/demo.ts              (todo)
+ *   npx tsx scripts/puntadas/demo.ts --prendas    (sólo el TrueView en la prenda)
  *
  * Por cada logotipo: imagen → compilador vectorial existente (`compilarLogotipo`,
  * fondo quitado) → capas en mm a la medida de Wilcom → puntadas → DST (con
@@ -25,6 +26,8 @@ import { comandosEnUnidades, escribirDst, leerDst } from "@/lib/puntadas/dst";
 import { pintarTrueView } from "@/lib/puntadas/trueview";
 import { areaDeForma } from "@/lib/puntadas/geometria";
 import { cobertura, peorSalida, puntadaMasLarga } from "@/lib/puntadas/verificar";
+import { digitalizarArte, dpiPara, trueviewSobreTela } from "@/lib/puntadas/desde-arte";
+import { PCT_POR_CM_FRENTE } from "@/lib/mapa-de-posiciones";
 
 const SALIDA = resolve("scripts/puntadas/salida");
 const BIMBO =
@@ -272,7 +275,115 @@ async function main() {
   writeFileSync(join(SALIDA, "comparacion.json"), JSON.stringify(resumen, null, 2) + "\n", "utf8");
 }
 
-main().catch((e) => {
+/* ── El TrueView pegado en una prenda real del catálogo ────────────────────
+ *
+ * Lo mismo que hace la pantalla (`TrueViewPuntadas` → worker →
+ * `desde-arte.ts`), sin navegador: el arte se lee a 400 px de lado mayor, se
+ * digitaliza a su medida en mm y el TrueView se pega en la foto de frente con
+ * la misma regla de la composición (`PCT_POR_CM_FRENTE`: % del ancho de la
+ * foto por cm). Se pinta al doble de la foto para poder mirarlo de cerca, y
+ * un recorte al logotipo. */
+const PRENDAS = [
+  { sku: "PLCSCR0A3702U", fondo: "clara" },
+  { sku: "PLCSCR0A3710U", fondo: "de color" },
+];
+const LUGARES = [
+  /* Centro (x) y arriba (y) en % de la caja 3:4, y ancho en cm. */
+  { nombre: "pecho", xPct: 64, yPct: 30, cm: 9 },
+  { nombre: "centro", xPct: 50, yPct: 42, cm: 24 },
+];
+
+async function enPrenda(nombre: string, fuente: Buffer) {
+  const lado = 400;
+  const { data, info } = await sharp(fuente)
+    .resize({ width: lado, height: lado, fit: "inside", withoutEnlargement: true })
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const img = {
+    data: new Uint8ClampedArray(data.buffer, data.byteOffset, data.length),
+    width: info.width,
+    height: info.height,
+  };
+  const ESCALA = 2;
+  for (const prenda of PRENDAS) {
+    const foto = resolve(`public/prendas/${prenda.sku}-frente.webp`);
+    const meta = await sharp(foto).metadata();
+    const W = (meta.width ?? 800) * ESCALA;
+    const H = (meta.height ?? 1200) * ESCALA;
+    /* La caja 3:4 es la franja central de la foto 2:3 (`completa`). */
+    const altoCaja = (W * 4) / 3;
+    const yCaja = (H - altoCaja) / 2;
+    const capas: sharp.OverlayOptions[] = [];
+    const tiempos: string[] = [];
+    for (const lugar of LUGARES) {
+      const anchoImagenMm = lugar.cm * 10;
+      const t0 = performance.now();
+      const arte = digitalizarArte(img, { anchoDeLaImagenMm: anchoImagenMm, quitarFondo: true });
+      if (!arte) throw new Error(`${nombre}: sin tinta`);
+      const anchoCajaPx = (lugar.cm * PCT_POR_CM_FRENTE * W) / 100;
+      const {
+        imagen: tv,
+        colocacion: c,
+        msTrueView,
+      } = trueviewSobreTela(arte, {
+        dpi: dpiPara(anchoCajaPx, anchoImagenMm),
+      });
+      const t1 = performance.now();
+      tiempos.push(
+        `${lugar.nombre} ${lugar.cm} cm: vector ${(arte.msVector / 1000).toFixed(2)} s · puntadas ${(arte.msPuntadas / 1000).toFixed(2)} s · TrueView ${(msTrueView / 1000).toFixed(2)} s · total ${((t1 - t0) / 1000).toFixed(2)} s · ${arte.diseno.estadisticas.puntadas} puntadas, ${arte.diseno.estadisticas.trims} cortes`,
+      );
+      /* Caja del arte en la foto: centro y ancho; alto por la proporción. */
+      const anchoCaja = anchoCajaPx;
+      const altoCaja2 = (anchoCaja * img.height) / img.width;
+      const x0 = (lugar.xPct / 100) * W - anchoCaja / 2;
+      const y0 = yCaja + (lugar.yPct / 100) * altoCaja - altoCaja2 / 2;
+      const w = Math.max(1, Math.round((c.anchoPct / 100) * anchoCaja));
+      const h = Math.max(1, Math.round((c.altoPct / 100) * altoCaja2));
+      const png = await sharp(Buffer.from(tv.data.buffer, tv.data.byteOffset, tv.data.length), {
+        raw: { width: tv.width, height: tv.height, channels: 4 },
+      })
+        .resize(w, h)
+        .png()
+        .toBuffer();
+      capas.push({
+        input: png,
+        left: Math.round(x0 + (c.izquierdaPct / 100) * anchoCaja),
+        top: Math.round(y0 + (c.arribaPct / 100) * altoCaja2),
+      });
+    }
+    const salida = join(SALIDA, `${nombre}-en-prenda-${prenda.sku}.png`);
+    const compuesta = await sharp(foto).resize(W, H).composite(capas).png().toBuffer();
+    writeFileSync(salida, compuesta);
+    /* De cerca: el logotipo del pecho. */
+    const p = LUGARES[0]!;
+    const lado2 = Math.round(((p.cm * PCT_POR_CM_FRENTE) / 100) * W * 1.5);
+    const cx = Math.round((p.xPct / 100) * W);
+    const cy = Math.round(yCaja + (p.yPct / 100) * altoCaja);
+    writeFileSync(
+      join(SALIDA, `${nombre}-en-prenda-${prenda.sku}-cerca.png`),
+      await sharp(compuesta)
+        .extract({
+          left: Math.max(0, cx - lado2 / 2) | 0,
+          top: Math.max(0, cy - lado2 / 2) | 0,
+          width: lado2,
+          height: lado2,
+        })
+        .resize(lado2 * 2)
+        .png()
+        .toBuffer(),
+    );
+    console.log(`${nombre} en ${prenda.sku} (prenda ${prenda.fondo}) → ${salida}`);
+    for (const t of tiempos) console.log(`   ${t}`);
+  }
+}
+
+async function prendas() {
+  await enPrenda("bimbo", readFileSync(BIMBO));
+}
+
+const soloPrendas = process.argv.includes("--prendas");
+(soloPrendas ? prendas() : main().then(prendas)).catch((e) => {
   console.error(e);
   process.exit(1);
 });

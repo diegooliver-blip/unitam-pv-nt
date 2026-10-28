@@ -1941,3 +1941,11 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   y ajustan; el bordado debe verse «PEGADO o PLASMADO» en la prenda, como ya bordado. Investigación en
   `docs/investigacion-bordado/01-wilcom-api-y-motor-propio.md`; prototipo en `src/lib/puntadas/` (aún no
   enganchado a pantallas). Material de Wilcom en `INV. WILCOM/` (fuera de git).
+- **2026-10-28 · El logotipo generado se ve con el TrueView del motor de puntadas.** Diego: «sigo viendo los
+  logotipos exactamente igual que antes». Al generar, la capa del arte en «Revisar y confirmar», el visor de 4
+  vistas y las miniaturas del cierre (lo ya generado) es la lista real de puntadas del motor propio, pintada hilo
+  por hilo a la medida en mm de la composición, con sombra de contacto y relieve (`TrueViewPuntadas.tsx`, worker
+  `src/lib/puntadas/trueview-worker.ts`). La colocación (centro, ancho, giro) es la de siempre; mientras calcula
+  se ve la vista anterior y, si falla o tarda más de 8 s, se queda ésa. Sólo visual: la imagen al NT
+  (`arteAlNtDe`), el PDF y los montos no cambian. El motor junta las piezas diminutas (menos cortes) y borda en
+  tatami los óvalos gruesos (la «O» de BIMBO ya no sale en abanico). e2e `v73-trueview-puntadas.spec.ts`.

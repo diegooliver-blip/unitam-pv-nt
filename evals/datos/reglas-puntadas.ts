@@ -4,7 +4,8 @@
  *   npx tsx evals/datos/reglas-puntadas.ts
  *
  * Puro: formas sintéticas en mm (un Target chico, una franja, una orla, una
- * L cóncava y una línea fina), sin imágenes ni compilador. La corrida contra
+ * L cóncava y una línea fina), sin imágenes. La sección 11 pasa una imagen
+ * sintética por el compilador (`desde-arte.ts`, lo que corre el worker). La corrida contra
  * logotipos reales y contra las cifras de Wilcom es `scripts/puntadas/demo.ts`.
  *
  * Los umbrales salen de `CONFIG_POR_OMISION`, que es EXTERNO (Wilcom y guías
@@ -12,7 +13,14 @@
  * configuración, no que esa configuración sea la de las máquinas de UNITAM. */
 
 import { CONFIG_POR_OMISION } from "@/lib/puntadas/config";
-import { digitalizar, type Diseno } from "@/lib/puntadas/diseno";
+import { digitalizar, juntarPiezasDiminutas, type Diseno } from "@/lib/puntadas/diseno";
+import {
+  colocacionDe,
+  digitalizarArte,
+  dpiPara,
+  traeFondoOpaco,
+  trueviewSobreTela,
+} from "@/lib/puntadas/desde-arte";
 import {
   comandosEnUnidades,
   decodificar,
@@ -353,6 +361,183 @@ console.log("\n7. TrueView\n");
     "el centro es del hilo rojo, sombreado (no el color plano)",
     r > 100 && g < 80 && r !== 0xcc,
     `rgb ${r},${g},${tv.data[i + 2]}`,
+  );
+}
+
+/* ── 8. Piezas diminutas (2026-10-28) ──────────────────────────────────── */
+console.log("\n8. Piezas diminutas\n");
+{
+  const cuadro = (x: number, y: number, l: number): Pt[] => [
+    { x, y },
+    { x: x + l, y },
+    { x: x + l, y: y + l },
+    { x, y: y + l },
+  ];
+  /* Un cuadro de 20 mm con seis islas de 0.5 mm pegadas a su orilla, a 8 mm
+   * una de otra (la orilla suavizada que el trazo parte: cada una pedía su
+   * salto y su corte) y un punto aislado de 0.8 mm. */
+  const islas = [
+    [20.2, 2],
+    [20.2, 10],
+    [20.2, 18],
+    [18, 20.2],
+    [10, 20.2],
+    [2, 20.2],
+  ].map(([x, y]) => ({ exterior: cuadro(x!, y!, 0.5), huecos: [] }));
+  const punto = { exterior: cuadro(40, 4, 0.8), huecos: [] };
+  const capas: CapaDeHilo[] = [
+    { hex: "#1a3677", formas: [{ exterior: cuadro(0, 0, 20), huecos: [] }, ...islas, punto] },
+  ];
+  const j = juntarPiezasDiminutas(capas, cfg);
+  comprobar(
+    "las islas de < 1 mm² pegadas a otra pieza se juntan; el punto aislado se queda",
+    j.juntadas === 6 && j.capas[0]!.formas.length === 2,
+    `${j.juntadas} juntadas, quedan ${j.capas[0]!.formas.length}`,
+  );
+  const con = digitalizar(capas);
+  const sin = digitalizar(capas, { piezaMinimaMm2: 0 });
+  comprobar(
+    "juntarlas baja los cortes",
+    con.estadisticas.trims < sin.estadisticas.trims && con.estadisticas.piezasJuntadas === 6,
+    `${sin.estadisticas.trims} → ${con.estadisticas.trims} cortes`,
+  );
+}
+
+/* ── 9. Óvalo grueso: tatami, no satín en abanico ───────────────────────── */
+console.log("\n9. Óvalo grueso\n");
+{
+  const ovalo = (rx: number, ry: number): Pt[] =>
+    Array.from({ length: 180 }, (_, i) => ({
+      x: 12 + rx * Math.cos((2 * Math.PI * i) / 180),
+      y: 12 + ry * Math.sin((2 * Math.PI * i) / 180),
+    }));
+  /* La «O» de BIMBO: 18 × 22 mm, pared de ~5.5 mm. */
+  const o = digitalizar([
+    { hex: "#d73a3e", formas: [{ exterior: ovalo(9, 11), huecos: [ovalo(3.6, 5.4)] }] },
+  ]);
+  comprobar(
+    "la «O» gruesa va en tatami, no en satín de anillo",
+    o.objetos[0]?.tipo === "tatami",
+    `${o.objetos[0]?.tipo}`,
+  );
+  const orla = digitalizar([
+    { hex: "#d73a3e", formas: [{ exterior: ovalo(9, 11), huecos: [ovalo(7.5, 9.5)] }] },
+  ]);
+  comprobar(
+    "la orla de 1.5 mm sigue en satín de anillo",
+    orla.objetos[0]?.tipo === "satin-anillo",
+    `${orla.objetos[0]?.tipo}`,
+  );
+}
+
+/* ── 10. TrueView sobre la tela ─────────────────────────────────────────── */
+console.log("\n10. TrueView sobre la tela\n");
+{
+  const plano = pintarTrueView(target, { dpi: 128, supermuestreo: 2 });
+  const tela = pintarTrueView(target, { dpi: 128, supermuestreo: 2, sobreTela: true });
+  type Img = typeof tela;
+  const px = (img: Img, x: number, y: number) => {
+    const i = (Math.round(y) * img.width + Math.round(x)) * 4;
+    return [img.data[i]!, img.data[i + 1]!, img.data[i + 2]!, img.data[i + 3]!] as const;
+  };
+  const aPx = (img: Img, mmX: number, mmY: number) =>
+    [(mmX - img.origenMm.x) * img.pxPorMm, (mmY - img.origenMm.y) * img.pxPorMm] as const;
+  comprobar("la esquina sigue transparente", px(tela, 0, 0)[3] === 0);
+  /* Justo abajo del círculo (contra la luz) cae la sombra de contacto. */
+  const sombra = px(tela, ...aPx(tela, R, 2 * R + 1.2));
+  comprobar(
+    "abajo del bordado hay sombra de contacto (alfa > 0, oscura)",
+    sombra[3] > 10 && sombra[0] < 60,
+    `rgba ${sombra.join(",")}`,
+  );
+  const arriba = px(tela, ...aPx(tela, R, -1.2));
+  comprobar(
+    "arriba (del lado de la luz) la sombra es menor que abajo",
+    arriba[3] < sombra[3],
+    `${arriba[3]} contra ${sombra[3]}`,
+  );
+  /* Relieve: la orilla de arriba a la izquierda más clara que la de abajo a
+   * la derecha, con el mismo hilo rojo. */
+  const rojo = (img: Img, mmX: number, mmY: number) => {
+    const [x, y] = aPx(img, mmX, mmY);
+    let r = 0;
+    let n = 0;
+    for (let dy = -3; dy <= 3; dy += 1)
+      for (let dx = -3; dx <= 3; dx += 1) {
+        r += px(img, x + dx, y + dy)[0];
+        n += 1;
+      }
+    return r / n;
+  };
+  const d = R * Math.SQRT1_2;
+  const [ix, iy] = [R - d + 0.5, R - d + 0.5];
+  const [jx, jy] = [R + d - 0.5, R + d - 0.5];
+  const sube = rojo(tela, ix, iy) / rojo(plano, ix, iy);
+  const baja = rojo(tela, jx, jy) / rojo(plano, jx, jy);
+  comprobar(
+    "relieve: la orilla del lado de la luz sube, la contraria baja",
+    sube > 1 && baja < 1,
+    `×${sube.toFixed(2)} arriba-izquierda, ×${baja.toFixed(2)} abajo-derecha`,
+  );
+  const c = px(tela, tela.width >> 1, tela.height >> 1);
+  comprobar(
+    "el color sigue saliendo del hilo (rojo)",
+    c[0] > 100 && c[1] < 80,
+    `rgb ${c.slice(0, 3).join(",")}`,
+  );
+}
+
+/* ── 11. Del arte a la prenda: la colocación no se mueve ────────────────── */
+console.log("\n11. Del arte a la prenda\n");
+{
+  /* 200 × 100 px, transparente, con un rectángulo rojo de 100 × 50 al centro.
+   * La imagen mide 40 mm en la prenda → la tinta mide 20 mm. */
+  const w = 200;
+  const h = 100;
+  const data = new Uint8ClampedArray(w * h * 4);
+  for (let y = 25; y < 75; y += 1)
+    for (let x = 50; x < 150; x += 1) {
+      const i = (y * w + x) * 4;
+      data[i] = 200;
+      data[i + 1] = 30;
+      data[i + 2] = 40;
+      data[i + 3] = 255;
+    }
+  const img = { data, width: w, height: h };
+  comprobar("un PNG recortado no trae fondo opaco", !traeFondoOpaco(img));
+  const opaco = { data: new Uint8ClampedArray(w * h * 4).fill(255), width: w, height: h };
+  comprobar("una imagen sobre blanco sí", traeFondoOpaco(opaco));
+  const arte = digitalizarArte(img, { anchoDeLaImagenMm: 40, quitarFondo: true });
+  comprobar(
+    "la tinta se digitaliza a su medida (40 mm × 100/200 = 20 mm)",
+    arte != null && Math.abs(arte.anchoTintaMm - 20) < 0.5,
+    `${arte?.anchoTintaMm.toFixed(2)} mm`,
+  );
+  if (arte) {
+    const { imagen, colocacion: c } = trueviewSobreTela(arte, { dpi: 96 });
+    const cx = c.izquierdaPct + c.anchoPct / 2;
+    const cy = c.arribaPct + c.altoPct / 2;
+    /* La sombra cae abajo a la derecha, y el margen la incluye: el centro del
+     * TrueView puede correrse un poco hacia allá, no más. */
+    comprobar(
+      "el TrueView cae centrado sobre la tinta del arte (50 %, 50 %)",
+      Math.abs(cx - 50) < 2.5 && Math.abs(cy - 50) < 5,
+      `centro ${cx.toFixed(1)} %, ${cy.toFixed(1)} %`,
+    );
+    comprobar(
+      "y es más ancho que la tinta (50 %) sólo por el margen de la sombra",
+      c.anchoPct > 50 && c.anchoPct < 50 + (100 * 2 * 2.5) / 40,
+      `${c.anchoPct.toFixed(1)} % de la imagen`,
+    );
+    comprobar(
+      "la colocación es determinista",
+      JSON.stringify(colocacionDe(arte, imagen)) === JSON.stringify(c),
+    );
+  }
+  comprobar(
+    "la resolución sale en escalones (la caché sirve entre vistas)",
+    dpiPara(160, 90) === 48 && dpiPara(300, 90) === 96 && dpiPara(480, 90) === 160,
+    `${dpiPara(160, 90)} · ${dpiPara(300, 90)} · ${dpiPara(480, 90)}`,
   );
 }
 

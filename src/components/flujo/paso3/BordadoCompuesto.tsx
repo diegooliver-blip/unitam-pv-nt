@@ -7,8 +7,9 @@ import { arteConHilos, useArtesConHilos } from "@/lib/arte-con-hilos";
 import { ImagenConRespaldo, LogotipoSinImagen } from "@/components/ImagenConRespaldo";
 import type { PosicionPrevia } from "@/lib/bordado";
 import { anchoTextoPct, TextoEnLaPrenda } from "@/components/erp/TextoEnLaPrenda";
-import { anchoDelBordadoPct } from "./vistas";
+import { anchoDelBordadoMm, anchoDelBordadoPct } from "./vistas";
 import { BordadoRealista } from "@/components/erp/bordado/portal/realista/BordadoRealista";
+import { TrueViewPuntadas } from "@/components/erp/bordado/portal/realista/TrueViewPuntadas";
 import { tecnicaDelTipo } from "@/components/erp/bordado/portal/realista/bordado-realista";
 
 export function BordadoCompuesto({
@@ -98,6 +99,48 @@ export function BordadoCompuesto({
            * real de la posición; devuelve `null` en las posiciones sin medida
            * capturada, y ahí se cae al ancho de la posición y se declara. */
           const anchoTexto = e.modo === "texto" ? anchoTextoPct(pos, e.texto, vistaMostrada) : null;
+          /* EL LOGOTIPO YA BORDADO (Diego, 2026-10-28: «PEGADO o PLASMADO»).
+           * Al generar —la vista realista del estudio y del visor, y lo ya
+           * generado en el cierre— la capa del arte es el TrueView del motor
+           * de puntadas, a su medida real en mm. La colocación (centro,
+           * ancho en %, giro) es la de siempre: sólo cambia lo que se pinta
+           * dentro de la caja. «Comparar con el original» lo deja tal cual. */
+          const anchoMm = arte ? anchoDelBordadoMm(pos, e) : null;
+          const conTrueView =
+            arte != null &&
+            anchoMm != null &&
+            e.modo === "imagen" &&
+            !realista?.original &&
+            (realista != null || e.generado);
+          const capaDelArte = !arte ? null : realista && !realista.original ? (
+            <BordadoRealista
+              src={arte}
+              tecnica={tecnicaDelTipo(e.tipo)}
+              luzGrados={realista.luz}
+              resolucion={realista.resolucion ?? 480}
+              {...(e.mapaHilos?.areas.length
+                ? { paleta: e.mapaHilos.areas.map((a) => a.color) }
+                : {})}
+              alterno={<img src={arte} alt="" className="w-full" />}
+            />
+          ) : realista?.original ? (
+            <img src={arte} alt="" className="w-full" data-testid="arte-original" />
+          ) : (
+            <img
+              src={arte}
+              alt=""
+              onError={(ev) => {
+                (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
+              }}
+              className="w-full"
+              style={{
+                // Relieve de puntada: sombra interior clara arriba y oscura
+                // abajo, más saturación, como el hilo sobre la tela.
+                filter:
+                  "saturate(1.25) contrast(1.08) drop-shadow(0 1px 0 rgba(255,255,255,0.55)) drop-shadow(0 -1px 0 rgba(0,0,0,0.35)) drop-shadow(0 2px 3px rgba(0,0,0,0.35))",
+              }}
+            />
+          );
           return (
             <div
               key={pos.clave}
@@ -128,34 +171,25 @@ export function BordadoCompuesto({
                     />
                   }
                 >
-                  {arte && realista && !realista.original ? (
-                    <BordadoRealista
+                  {arte && conTrueView ? (
+                    <TrueViewPuntadas
                       src={arte}
-                      tecnica={tecnicaDelTipo(e.tipo)}
-                      luzGrados={realista.luz}
-                      resolucion={realista.resolucion ?? 480}
-                      {...(e.mapaHilos?.areas.length
-                        ? { paleta: e.mapaHilos.areas.map((a) => a.color) }
-                        : {})}
-                      alterno={<img src={arte} alt="" className="w-full" />}
-                    />
-                  ) : arte && realista?.original ? (
-                    <img src={arte} alt="" className="w-full" data-testid="arte-original" />
+                      anchoDeLaImagenMm={anchoMm ?? 0}
+                      /* El arte del cliente ya viene recortado (o con el fondo
+                       * que se eligió en 4.1); el del catálogo del ERP trae
+                       * su fondo y se le quita sólo si es opaco. */
+                      quitarFondo={!e.arteDelCliente}
+                      hilos={
+                        e.mapaHilos?.areas
+                          .map((a) => `${a.color.r},${a.color.g},${a.color.b}`)
+                          .join(";") ?? ""
+                      }
+                      resolucion={mini ? 160 : (realista?.resolucion ?? 480)}
+                    >
+                      {capaDelArte}
+                    </TrueViewPuntadas>
                   ) : arte ? (
-                    <img
-                      src={arte}
-                      alt=""
-                      onError={(ev) => {
-                        (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
-                      }}
-                      className="w-full"
-                      style={{
-                        // Relieve de puntada: sombra interior clara arriba y oscura
-                        // abajo, más saturación, como el hilo sobre la tela.
-                        filter:
-                          "saturate(1.25) contrast(1.08) drop-shadow(0 1px 0 rgba(255,255,255,0.55)) drop-shadow(0 -1px 0 rgba(0,0,0,0.35)) drop-shadow(0 2px 3px rgba(0,0,0,0.35))",
-                      }}
-                    />
+                    capaDelArte
                   ) : e.modo === "texto" && e.texto.texto.trim() ? (
                     <TextoEnLaPrenda texto={e.texto} />
                   ) : (
@@ -170,7 +204,7 @@ export function BordadoCompuesto({
 
                 {/* Trama de puntada sobre el arte (no con el bordado realista,
                  * que ya trae su puntada). */}
-                {arte && !realista && (
+                {arte && !realista && !conTrueView && (
                   <span
                     aria-hidden
                     className="absolute inset-0 mix-blend-overlay opacity-40"

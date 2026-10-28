@@ -317,7 +317,7 @@ function satinDeAnillo(f: Forma, cfg: ConfigDePuntadas): ObjetoGenerado | null {
    * escogen para que sus PUNTOS MEDIOS queden a medio pico de distancia: el
    * espaciado del satín se mide en el centro de la columna, no en la orilla
    * de afuera, que en una orla curva es más larga. */
-  const finos: { p: Pt; q: Pt }[] = [];
+  const finos: { p: Pt; q: Pt; d: number }[] = [];
   let ancho = 0;
   for (const p of remuestrearUniforme([...f.exterior, f.exterior[0]!], 0.05)) {
     let mejor: Pt = hueco[0]!;
@@ -329,9 +329,29 @@ function satinDeAnillo(f: Forma, cfg: ConfigDePuntadas): ObjetoGenerado | null {
         mejor = r.q;
       }
     }
-    finos.push({ p, q: mejor });
+    finos.push({ p, q: mejor, d: dm });
     ancho = Math.max(ancho, dm);
   }
+  /* EL SATÍN DE ANILLO SÓLO SI EL ANILLO TIENE UN ANCHO PAREJO. En un óvalo
+   * grueso (la «O» de BIMBO: costados de 6 mm, arriba y abajo de 2.5) las
+   * puntadas que van de la orilla de afuera al punto más cercano del hueco
+   * se abren en abanico y la letra se ve radial. Si el ancho de la columna
+   * cambia más de `anilloVariacionMaxima` veces (percentil 90 contra 10, para
+   * no hacerle caso a una esquina), la forma no es una orla: va en tatami. */
+  const anchos = finos.map((k) => k.d).sort((a, b) => a - b);
+  const p10 = anchos[Math.floor(anchos.length * 0.1)] ?? 0;
+  const p90 = anchos[Math.floor(anchos.length * 0.9)] ?? 0;
+  if (p10 <= 0 || p90 / p10 > cfg.anilloVariacionMaxima) return null;
+  /* Y SÓLO SI LA PARED ES DELGADA PARA SU CURVA. Con la orilla de adentro
+   * mucho más corta que la de afuera, las puntadas convergen hacia el hueco
+   * (abanico) aunque el ancho sea parejo: la «O» de BIMBO (18 × 22 mm, pared
+   * de 5.5, orilla de adentro al 63 %) salía como rueda. Una «o» de texto
+   * (pared de 1.5 mm) sigue en satín: ahí el abanico no se ve. */
+  if (
+    p90 > cfg.anilloAnchoLibreMm &&
+    perimetro(hueco) < cfg.anilloRazonMinima * perimetro(f.exterior)
+  )
+    return null;
   const medio = (k: { p: Pt; q: Pt }): Pt => ({ x: (k.p.x + k.q.x) / 2, y: (k.p.y + k.q.y) / 2 });
   const pares: { p: Pt; q: Pt }[] = [];
   for (const k of finos) {

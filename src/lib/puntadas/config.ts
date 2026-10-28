@@ -74,6 +74,25 @@ export type ConfigDePuntadas = {
   puntadasPorMinuto: number;
   segundosPorTrim: number;
   segundosPorCambioDeHilo: number;
+  /** CRITERIOS PROPIOS DEL MOTOR (2026-10-28), no de una fuente publicada:
+   *  salen de mirar el TrueView de BIMBO y de las fotos de entrenamiento, y
+   *  se cambian aquí si Bordado dice otra cosa.
+   *
+   *  Satín de anillo sólo si el ancho de la columna no cambia más de esto
+   *  (percentil 90 / percentil 10). Más, y el satín se abre en abanico. */
+  anilloVariacionMaxima: number;
+  /** Y, si la pared pasa de `anilloAnchoLibreMm`, sólo si la orilla del hueco
+   *  mide al menos esta parte de la de afuera: más corta, y las puntadas
+   *  convergen hacia el hueco (abanico). */
+  anilloRazonMinima: number;
+  anilloAnchoLibreMm: number;
+  /** Una pieza de menos de este área (mm²) es del tamaño de dos o tres
+   *  puntadas: casi siempre es la orilla suavizada entre dos colores que el
+   *  trazo partió en islas. Si toca otra pieza (a `juntarHastaMm`), se junta
+   *  con ella: la cubre la compensación y el grueso del hilo vecino, y se
+   *  ahorra el corte de ir y venir. Aislada, se borda. */
+  piezaMinimaMm2: number;
+  juntarHastaMm: number;
   origen: OrigenDelParametro;
 };
 
@@ -100,5 +119,10 @@ export const CONFIG_POR_OMISION: ConfigDePuntadas = {
   puntadasPorMinuto: 800,
   segundosPorTrim: 4,
   segundosPorCambioDeHilo: 6,
+  anilloVariacionMaxima: 2,
+  anilloRazonMinima: 0.75,
+  anilloAnchoLibreMm: 3.5,
+  piezaMinimaMm2: 1,
+  juntarHastaMm: 0.6,
   origen: "externo",
 };

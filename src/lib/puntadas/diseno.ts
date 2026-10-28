@@ -85,6 +85,8 @@ export type Estadisticas = {
   /** Estimado con `puntadasPorMinuto` y tiempos muertos de config: externo. */
   minutosEstimados: number;
   porTipo: Record<TipoDeObjeto, number>;
+  /** Piezas diminutas que se juntaron con su vecina (`juntarPiezasDiminutas`). */
+  piezasJuntadas: number;
 };
 
 export type Diseno = {
@@ -209,11 +211,66 @@ function rutearObjeto(
   return piezas;
 }
 
-export function digitalizar(
+type Caja = { x0: number; y0: number; x1: number; y1: number };
+const cajaDe = (f: Forma): Caja => {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const p of f.exterior) {
+    x0 = Math.min(x0, p.x);
+    y0 = Math.min(y0, p.y);
+    x1 = Math.max(x1, p.x);
+    y1 = Math.max(y1, p.y);
+  }
+  return { x0, y0, x1, y1 };
+};
+
+/** JUNTAR LAS PIEZAS DIMINUTAS (2026-10-28). El trazo de una foto parte la
+ *  orilla suavizada entre dos colores en islas de décimas de milímetro; cada
+ *  isla era un objeto de corrida con su salto y su corte (BIMBO: 75 corridas
+ *  y 94 cortes contra 18 de Wilcom). Una pieza de menos de `piezaMinimaMm2`
+ *  que queda a `juntarHastaMm` de otra pieza —del mismo color o de otro— se
+ *  junta con ella: la cubren la compensación y el grueso del hilo vecino. Las
+ *  aisladas (el punto de una «i») se quedan: son dibujo, no orilla. */
+export function juntarPiezasDiminutas(
   capas: readonly CapaDeHilo[],
+  cfg: Pick<ConfigDePuntadas, "piezaMinimaMm2" | "juntarHastaMm">,
+): { capas: CapaDeHilo[]; juntadas: number } {
+  const todas = capas.flatMap((c, ic) =>
+    c.formas.map((f) => ({ ic, f, area: areaDeForma(f), caja: cajaDe(f) })),
+  );
+  const m = cfg.juntarHastaMm;
+  const fuera = new Set<number>();
+  todas.forEach((a, i) => {
+    if (a.area >= cfg.piezaMinimaMm2) return;
+    const toca = todas.some((b, j) => {
+      if (j === i || fuera.has(j)) return false;
+      if (b.area < a.area) return false;
+      if (
+        b.caja.x0 > a.caja.x1 + m ||
+        b.caja.x1 < a.caja.x0 - m ||
+        b.caja.y0 > a.caja.y1 + m ||
+        b.caja.y1 < a.caja.y0 - m
+      )
+        return false;
+      return a.f.exterior.some((p) => distanciaAOrilla(p, b.f) <= m);
+    });
+    if (toca) fuera.add(i);
+  });
+  const salida = capas.map((c) => ({ hex: c.hex, formas: [] as Forma[] }));
+  todas.forEach((t, i) => {
+    if (!fuera.has(i)) salida[t.ic]!.formas.push(t.f);
+  });
+  return { capas: salida, juntadas: fuera.size };
+}
+
+export function digitalizar(
+  capasDeEntrada: readonly CapaDeHilo[],
   config: Partial<ConfigDePuntadas> = {},
 ): Diseno {
   const cfg: ConfigDePuntadas = { ...CONFIG_POR_OMISION, ...config };
+  const { capas, juntadas } = juntarPiezasDiminutas(capasDeEntrada, cfg);
   const comandos: Comando[] = [];
   const objetos: ObjetoDigitalizado[] = [];
   const paradas: Parada[] = [];
@@ -320,7 +377,7 @@ export function digitalizar(
     comandos,
     objetos,
     paradas,
-    estadisticas: estadisticasDe(comandos, objetos, cfg),
+    estadisticas: { ...estadisticasDe(comandos, objetos, cfg), piezasJuntadas: juntadas },
     config: cfg,
   };
 }
@@ -330,6 +387,14 @@ export function estadisticasDe(
   objetos: readonly ObjetoDigitalizado[],
   cfg: ConfigDePuntadas,
 ): Estadisticas {
+  return { ...estadisticasSinJuntar(comandos, objetos, cfg), piezasJuntadas: 0 };
+}
+
+function estadisticasSinJuntar(
+  comandos: readonly Comando[],
+  objetos: readonly ObjetoDigitalizado[],
+  cfg: ConfigDePuntadas,
+): Omit<Estadisticas, "piezasJuntadas"> {
   let puntadas = 0;
   let saltos = 0;
   let trims = 0;

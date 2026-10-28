@@ -48,6 +48,21 @@ export function medidaEnTexto(pos: PosicionPrevia, e: Eleccion): string {
   return cm != null ? `${cm} cm` : "sin medida";
 }
 
+/** Lo que mide en la prenda el ancho de la caja del bordado, en mm: la misma
+ *  medida que `anchoDelBordadoPct` convierte a % (la del ajuste si existe; si
+ *  no, la del tamaño elegido), topada al máximo de la posición. `null` si la
+ *  posición no tiene medida capturada: entonces no hay mm reales que bordar
+ *  y se queda la vista de siempre. Lo usa el TrueView del motor de puntadas. */
+export function anchoDelBordadoMm(pos: PosicionPrevia, e: Eleccion): number | null {
+  const a = arteConAjuste(e);
+  const cm =
+    medidaDelAjuste(e)?.anchoCm ??
+    (a?.medidaFijada ? a.anchoCm : null) ??
+    cmDeTamano(pos, e.tamano);
+  if (cm == null || !(cm > 0)) return null;
+  return 10 * (pos.maxCm != null && pos.maxCm > 0 ? Math.min(cm, pos.maxCm) : cm);
+}
+
 /** Qué tanto del encuadre de la posición ocupa el bordado sobre la foto.
  *
  *  LA MEDIDA DEL AJUSTE MANDA cuando existe: el encuadre mide el máximo de la

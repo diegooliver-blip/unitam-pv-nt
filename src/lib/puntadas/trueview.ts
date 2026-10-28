@@ -43,7 +43,29 @@ export type OpcionesTrueView = {
    *  filas se leía como una raya que en la tela no se ve. Prenderlo sirve
    *  para revisar la base. */
   conBase?: boolean;
+  /** PEGADO A LA TELA (2026-10-28, Diego: «que se vea PEGADO o PLASMADO»).
+   *  Sombra de contacto suave bajo todo el bordado (lo que lo separa de la
+   *  foto de la prenda) y un relieve de conjunto: el bordado es un cojín, más
+   *  alto al centro de cada forma y hundido en la orilla, con su luz arriba a
+   *  la izquierda como la del hilo. Apagado por omisión: el TrueView suelto
+   *  (la hoja tipo Wilcom) no lleva tela debajo. */
+  sobreTela?: boolean;
 };
+
+/** Cuánto pesa la sombra de contacto y el relieve en `sobreTela`. */
+export const CONTACTO = {
+  /** Corrimiento de la sombra (la luz viene de arriba a la izquierda). */
+  dxMm: 0.15,
+  dyMm: 0.35,
+  /** Radio del difuminado de la sombra. */
+  difuminadoMm: 0.8,
+  /** Opacidad máxima de la sombra bajo una forma grande. */
+  opacidad: 0.5,
+  /** Radio del cojín: qué tanto se redondea la orilla de cada forma. */
+  cojinMm: 0.6,
+  /** Cuánto sube o baja la luz el relieve (fracción). */
+  relieve: 0.22,
+} as const;
 
 export type ImagenTrueView = {
   data: Uint8ClampedArray;
@@ -89,7 +111,12 @@ export function pintarTrueView(diseno: Diseno, opciones: OpcionesTrueView = {}):
   const dpi = opciones.dpi ?? 128;
   const ss = Math.max(1, Math.round(opciones.supermuestreo ?? 3));
   const hilo = opciones.hiloMm ?? 0.42;
-  const margen = opciones.margenMm ?? 1;
+  const sobreTela = opciones.sobreTela ?? false;
+  /* La sombra de contacto necesita lugar para caer: corrimiento + difuminado. */
+  const margen = Math.max(
+    opciones.margenMm ?? 1,
+    sobreTela ? CONTACTO.dyMm + 2 * CONTACTO.difuminadoMm + 0.2 : 0,
+  );
   const conBase = opciones.conBase ?? false;
   const pxMm = (dpi / 25.4) * ss;
 
@@ -121,9 +148,12 @@ export function pintarTrueView(diseno: Diseno, opciones: OpcionesTrueView = {}):
   const buf = new Float32Array(W * H * 4);
 
   const radio = (hilo / 2) * pxMm;
-  const sombraDx = 0.06 * pxMm;
-  const sombraDy = 0.1 * pxMm;
-  const sombraR = radio * 1.6;
+  /* La sombra entre filas: cada puntada oscurece lo que tapa, un poco abajo
+   * a la derecha (contra la luz). Es lo que hace que una fila se lea encima
+   * de la otra y el relleno tenga surcos, no una lámina. */
+  const sombraDx = 0.08 * pxMm;
+  const sombraDy = 0.14 * pxMm;
+  const sombraR = radio * 1.7;
 
   /* Color de cada parada, en lineal. */
   const colorDeObjeto = (objeto: number | undefined): [number, number, number] => {
@@ -153,7 +183,7 @@ export function pintarTrueView(diseno: Diseno, opciones: OpcionesTrueView = {}):
         const d = Math.hypot(qx - t * vx, qy - t * vy);
         if (d >= sombraR) continue;
         const k = 1 - d / sombraR;
-        const a = 0.28 * k * k;
+        const a = 0.36 * k * k;
         const i = (py * W + px) * 4;
         /* Sombra = negro con alfa `a`, sobre lo que haya. */
         buf[i] = buf[i]! * (1 - a);
@@ -206,8 +236,11 @@ export function pintarTrueView(diseno: Diseno, opciones: OpcionesTrueView = {}):
         /* El hilo se hunde en la perforación: más oscuro en las puntas. */
         const e = Math.min(t, 1 - t) * L;
         const hundido = 0.74 + 0.26 * Math.min(1, e / (radio * 2.5));
-        const brillo = debajo ? 0 : 0.38 * kk * nh ** 2 + 0.1 * nh ** 24;
-        const luz = (0.42 + 0.72 * difusa) * hundido * tono * (debajo ? 0.55 : 1);
+        const brillo = debajo ? 0 : 0.5 * kk * nh ** 2 + 0.14 * nh ** 24;
+        /* Sombreado cilíndrico marcado: además de la luz difusa, la orilla
+         * del hilo (nz → 0) se va a la sombra, así cada hebra se lee redonda. */
+        const cilindro = 0.58 + 0.42 * nz;
+        const luz = (0.3 + 0.85 * difusa) * cilindro * hundido * tono * (debajo ? 0.55 : 1);
         const i = (py * W + px) * 4;
         const a = cobertura;
         buf[i] = (base[0] * luz + brillo) * a + buf[i]! * (1 - a);
@@ -260,5 +293,100 @@ export function pintarTrueView(diseno: Diseno, opciones: OpcionesTrueView = {}):
       data[o + 2] = srgb(b / a);
       data[o + 3] = Math.round((255 * a) / n2);
     }
+  if (sobreTela) pegarALaTela(data, w, h, pxMm / ss);
   return { data, width: w, height: h, origenMm: { x: ox, y: oy }, pxPorMm: pxMm / ss };
+}
+
+/** Difuminado de caja separable, tres pasadas (≈ gaussiano). */
+function difuminar(src: Float32Array, w: number, h: number, r: number): Float32Array {
+  const rad = Math.max(1, Math.round(r));
+  /* Copia: las pasadas se alternan entre dos arreglos y no tocan `src`. */
+  let a = Float32Array.from(src);
+  let b = new Float32Array(src.length);
+  const pasada = (de: Float32Array, a2: Float32Array, horizontal: boolean) => {
+    const n = horizontal ? w : h;
+    const m = horizontal ? h : w;
+    const paso = horizontal ? 1 : w;
+    const linea = horizontal ? w : 1;
+    const ventana = 2 * rad + 1;
+    for (let j = 0; j < m; j += 1) {
+      const base = j * linea;
+      let suma = 0;
+      /* Fuera de la imagen cuenta como cero (transparente). */
+      for (let k = 0; k <= rad && k < n; k += 1) suma += de[base + k * paso]!;
+      for (let i = 0; i < n; i += 1) {
+        a2[base + i * paso] = suma / ventana;
+        const sale = i - rad;
+        const entra = i + rad + 1;
+        if (sale >= 0) suma -= de[base + sale * paso]!;
+        if (entra < n) suma += de[base + entra * paso]!;
+      }
+    }
+  };
+  for (let k = 0; k < 3; k += 1) {
+    pasada(a, b, true);
+    [a, b] = [b, a];
+    pasada(a, b, false);
+    [a, b] = [b, a];
+  }
+  return a;
+}
+
+/** Sombra de contacto y relieve de conjunto, sobre la imagen ya en sRGB con
+ *  alfa. El color sigue siendo el del hilo: el relieve sólo lo aclara u
+ *  oscurece, y la sombra es negro con alfa DEBAJO del bordado. */
+function pegarALaTela(data: Uint8ClampedArray, w: number, h: number, pxPorMm: number) {
+  const n = w * h;
+  const alfa = new Float32Array(n);
+  for (let i = 0; i < n; i += 1) alfa[i] = data[i * 4 + 3]! / 255;
+
+  /* Relieve: la altura es el alfa difuminado (cojín); su pendiente contra la
+   * luz aclara la orilla de arriba a la izquierda y oscurece la de abajo. */
+  const rCojin = CONTACTO.cojinMm * pxPorMm;
+  const altura = difuminar(alfa, w, h, rCojin / 1.7);
+  const norm = 2 * rCojin;
+  const lx = -0.6;
+  const ly = -0.8;
+  for (let y = 0; y < h; y += 1)
+    for (let x = 0; x < w; x += 1) {
+      const i = y * w + x;
+      if (alfa[i]! <= 0) continue;
+      const gx =
+        (altura[y * w + Math.min(w - 1, x + 1)]! - altura[y * w + Math.max(0, x - 1)]!) / 2;
+      const gy =
+        (altura[Math.min(h - 1, y + 1) * w + x]! - altura[Math.max(0, y - 1) * w + x]!) / 2;
+      const pendiente = Math.max(-1, Math.min(1, -(gx * lx + gy * ly) * norm));
+      const f = 1 + CONTACTO.relieve * pendiente;
+      const o = i * 4;
+      data[o] = data[o]! * f;
+      data[o + 1] = data[o + 1]! * f;
+      data[o + 2] = data[o + 2]! * f;
+    }
+
+  /* Sombra de contacto: el alfa corrido y difuminado, debajo. */
+  const dx = Math.round(CONTACTO.dxMm * pxPorMm);
+  const dy = Math.round(CONTACTO.dyMm * pxPorMm);
+  const corrido = new Float32Array(n);
+  for (let y = 0; y < h; y += 1)
+    for (let x = 0; x < w; x += 1) {
+      const sx = x - dx;
+      const sy = y - dy;
+      if (sx >= 0 && sy >= 0 && sx < w && sy < h) corrido[y * w + x] = alfa[sy * w + sx]!;
+    }
+  const sombra = difuminar(corrido, w, h, (CONTACTO.difuminadoMm * pxPorMm) / 1.7);
+  for (let i = 0; i < n; i += 1) {
+    const a = alfa[i]!;
+    const s = Math.min(1, sombra[i]!) * CONTACTO.opacidad;
+    const fuera = s * (1 - a);
+    const total = a + fuera;
+    if (total <= 0) continue;
+    const o = i * 4;
+    /* El hilo encima, la sombra (negro) debajo: el color se diluye con negro
+     * sólo en la parte que no cubre el hilo. */
+    const k = a / total;
+    data[o] = data[o]! * k;
+    data[o + 1] = data[o + 1]! * k;
+    data[o + 2] = data[o + 2]! * k;
+    data[o + 3] = Math.round(255 * total);
+  }
 }
