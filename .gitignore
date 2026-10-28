@@ -85,3 +85,6 @@ bridge/.snapshot/
 
 # Capturas del entrenamiento de pedidos: llevan fotos reales de clientes, NO se suben
 docs/entrenamiento-pedidos/capturas/
+
+# Salida del motor de puntadas (DST, PNG, HTML de la demo)
+scripts/puntadas/salida/
