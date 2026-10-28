@@ -311,13 +311,9 @@ export function faltaParaCobrar(c: ContextoCobro): FaltaPago[] {
       });
   }
 
-  /* ¿Factura o no? Se pregunta en «¿Cuánto deja hoy?» (Diego, 2026-10-25). */
-  if (c.facturar === null)
-    out.push({
-      id: "sin-respuesta-factura",
-      que: "Falta decir si el cliente va a facturar.",
-      bloquea: true,
-    });
+  /* ¿Factura o no? Ya no se pregunta en la tablet (Diego, 2026-10-28: salió
+   * «¿Cuánto deja hoy?» con todo el cobro); sin respuesta (`null`) no frena:
+   * la factura se resuelve en caja, en el NT, como la forma de pago. */
 
   if (c.facturar && c.rfc !== undefined && (!rfcValido(c.rfc) || esMostrador(c.rfc)))
     out.push({

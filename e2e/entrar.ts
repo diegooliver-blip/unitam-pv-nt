@@ -145,9 +145,9 @@ export async function cerrarFicha(page: Page): Promise<void> {
   await expect(page.getByRole("button", { name: "Al carrito" })).toHaveCount(0);
 }
 
-/** Los sub-pasos del cierre (`PASOS_DEL_CIERRE` en Paso4Cerrar.tsx). El cobro
- *  vive en «levantar» (con total > 0 se llama «Cobro y levantar») y «firma»
- *  solo existe con bordado. */
+/** Los sub-pasos del cierre (`PASOS_DEL_CIERRE` en Paso4Cerrar.tsx). Con
+ *  bordado: pedido → firma (con «Levantar» abajo); sin bordado: pedido →
+ *  levantar. Sin pantalla de cobro desde el 2026-10-28. */
 export type PasoDelCierre = "pedido" | "firma" | "levantar";
 
 /** El encabezado por el que se sabe que se está en el cierre. */
@@ -261,9 +261,9 @@ export async function firmarYLevantar(
 ): Promise<void> {
   await aceptarFecha(page, opciones.fecha);
   await confirmarTelaDeMuestra(page);
+  /* Con bordado, «Levantar» vive bajo la firma (Diego, 2026-10-28). */
   if (await hayFirmaEnElCierre(page)) await firmarElBordado(page);
-  await irAlCierre(page, "levantar");
-  if ((await page.getByTestId("cobro").count()) > 0) await cobrarLoDeHoy(page);
+  else await irAlCierre(page, "levantar");
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
   await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible({
     timeout: 20_000,
@@ -277,12 +277,9 @@ export async function firmarYLevantar(
  *  pruebas levantaban pedidos sin un peso cobrado porque la tablet solo
  *  avisaba; ahora el botón lo frena y el servidor también. */
 export async function cobrarLoDeHoy(page: Page): Promise<void> {
-  await irAlCierre(page, "levantar");
-  await expect(page.getByTestId("cobro").getByText("Con tarjeta")).toBeVisible();
-  /* ¿VA A FACTURAR? (2026-10-25): a un registrado se le pregunta aquí. Las
-   * pruebas levantan sin factura; la que la pruebe, que conteste «Sí». */
-  const no = page.getByTestId("factura-no");
-  if ((await no.getAttribute("aria-pressed")) !== "true") await no.click();
+  /* La pantalla del cobro salió (Diego, 2026-10-28): el apartado se asienta
+   * solo y la factura ya no se pregunta. Se conserva para no tocar cada prueba. */
+  if (!(await hayFirmaEnElCierre(page))) await irAlCierre(page, "levantar");
 }
 
 /**

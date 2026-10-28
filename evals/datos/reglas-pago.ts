@@ -213,10 +213,8 @@ console.log("\n— ¿Va a facturar? Se pregunta, no se deduce (Diego, 2026-10-25
 
 const cubierto = { ...base, pagos: [pago("TA", 1160)] };
 comprobar(
-  "un registrado al que no se le preguntó NO levanta: falta la respuesta",
-  faltaParaCobrar({ ...cubierto, facturar: null }).some(
-    (f) => f.id === "sin-respuesta-factura" && f.bloquea,
-  ),
+  "sin respuesta de factura (ya no se pregunta en la tablet, 2026-10-28) no frena",
+  faltaParaCobrar({ ...cubierto, facturar: null }).length === 0,
 );
 comprobar(
   "dijo que no factura: su RFC del ERP sin régimen ya no estorba",

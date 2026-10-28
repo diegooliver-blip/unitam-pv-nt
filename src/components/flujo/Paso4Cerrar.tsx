@@ -51,7 +51,6 @@ import { HojaDelPedido } from "./cierre/HojaDelPedido";
 import { SeccionTotales } from "./cierre/SeccionTotales";
 import { PartidaDigitalizaciones } from "./cierre/PartidaDigitalizaciones";
 import { ResumenCostos } from "./cierre/ResumenCostos";
-import { SeccionCobro } from "./cierre/SeccionCobro";
 import { ComoLeAvisamos } from "./cierre/ComoLeAvisamos";
 import { SeccionFirma } from "./cierre/SeccionFirma";
 import { BarraCierre, FaltaEnFirma, FaltaPorGenerar } from "./cierre/BarraCierre";
@@ -175,8 +174,7 @@ export function Paso4Cerrar({
       .map((r) => `${p.descripcion} ${r.talla}`),
   );
 
-  const cobro = useCobro(servicios);
-  const { aCobrarHoy } = cobro;
+  const { aCobrarHoy } = useCobro(servicios);
 
   /* Un pedido con bordado necesita firma; uno sin bordado no tiene diseño que
    * aprobar, y pedirla sería un trámite inventado. */
@@ -455,14 +453,14 @@ export function Paso4Cerrar({
     altasNT,
   ]);
 
-  /* COBRO Y LEVANTAR SON UNA PANTALLA (auditoría UX #3): el cobro no es
-   * parte de la cadena de 6 toques y sin anticipo que elegir era una tarjeta
-   * sin decisión. «Levantar el pedido» sigue siendo su propio toque y la
-   * firma, su propio sub-paso, antes. */
-  const pasos = PASOS_DEL_CIERRE.filter((p) => p.id !== "firma" || hayBordado).map((p) =>
-    p.id === "levantar" && t.total > 0
-      ? { ...p, nombre: "Cobro y levantar", pregunta: "¿Cuánto deja hoy?" }
-      : p,
+  /* SIN PANTALLA DE COBRO (Diego, 2026-10-28): «¿Cuánto deja hoy?» salió
+   * completa (anticipo, pago total, tarjeta, factura). El cobro se sigue
+   * asentando solo (`useCobro`: anticipo mínimo con tarjeta) y caja lo ajusta
+   * en el NT. Con bordado, el aviso y «Levantar» viven en la pantalla de la
+   * firma: firmar y levantar siguen siendo dos toques distintos (6 taps).
+   * Sin bordado no hay firma y queda la pantalla de levantar. */
+  const pasos = PASOS_DEL_CIERRE.filter((p) =>
+    p.id === "firma" ? hayBordado : p.id === "levantar" ? !hayBordado : true,
   );
   const iPaso = Math.max(
     0,
@@ -470,7 +468,9 @@ export function Paso4Cerrar({
   );
   const vivo = pasos[iPaso]!;
   const siguiente = pasos[iPaso + 1];
-  const ir = (id: PasoCierre) => {
+  const ir = (pedido: PasoCierre) => {
+    /* Con bordado «levantar» vive dentro de la firma. */
+    const id: PasoCierre = pedido === "levantar" && hayBordado ? "firma" : pedido;
     const destino = pasos.findIndex((p) => p.id === id);
     setDireccion(destino < iPaso ? "atras" : "adelante");
     setPaso(id);
@@ -506,6 +506,83 @@ export function Paso4Cerrar({
       />
     );
   }
+
+  /* Lo que cierra el pedido: aviso al cliente, observaciones, «Levantar» y
+   * la salida a cotización. Con bordado va bajo la firma; sin él, solo. */
+  const levantar = (
+    <>
+      {/* WhatsApp/correo opcional: salió del paso 1 (2026-10-15). */}
+      <ComoLeAvisamos />
+      {/* «¿DÓNDE SE ENTREGA?» SALIÓ (Diego, 2026-10-23): por ahora sólo es
+       * venta en sucursal. El pedido viaja al NT como recoger en sucursal
+       * (`entrega.tipo = "TIENDA"`, ver el efecto de arriba). */}
+      <div className="mt-3">
+        <button
+          type="button"
+          onClick={() => setVerObs((v) => !v)}
+          className="touch text-sm font-bold text-primary"
+        >
+          {verObs ? "Ocultar" : "Ver"} observaciones y aviso legal
+        </button>
+        {verObs && (
+          <textarea
+            rows={4}
+            value={observaciones}
+            onChange={(ev) => setObservaciones(ev.target.value)}
+            className="mt-2 w-full resize-y rounded-xl border border-input bg-card px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-primary"
+          />
+        )}
+      </div>
+      {levantando && <Espera etapa="Levantando el pedido…" />}
+      <BarraCierre
+        onAtras={() => volverComoElNavegador(onAtras)}
+        impedimentos={impedimentos}
+        faltaStock={faltaStock}
+        sinPrecioLogo={sinPrecioLogo}
+        regaladas={regaladas}
+        bordadoImposible={bordadoImposible}
+        sin3D={sin3D}
+        faltaDigi={faltaDigi}
+      />
+      {/* «SOLO COTIZAR», la salida discreta: cuando el pedido todavía
+       * no se puede levantar, se ofrece la cotización. */}
+      {(faltaPedir.length > 0 || soloCotizacion.length > 0) &&
+        faltaCotizar.length === 0 &&
+        t.total > 0 && (
+          <section className="cierre-tela__cotizar mt-4">
+            <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-azure">
+              <FileText className="size-3.5" />
+              Todavía no es pedido, pero sí es cotización
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-foreground">
+              {soloCotizacion.length > 0 ? MOTIVO_SOLO_COTIZACION : faltaPedir[0]!.que} Una
+              cotización no pide anticipo ni fecha, y el cliente se la lleva con los precios en
+              firme.
+            </p>
+            {folioCotizacion ? (
+              <p className="mt-3 rounded-xl border border-success/40 bg-success/10 px-3 py-2 text-xs font-bold text-success">
+                {/* LO QUE HACE DE VERDAD (auditoría A6): el folio se anota
+                 * aquí y nada más; todavía no hay dónde guardarla. */}
+                Cotización {folioCotizacion} generada. Imprímesela al cliente con este folio.{" "}
+                <span className="font-semibold text-warning-foreground">
+                  Todavía no se guarda en el sistema: si regresa, el pedido se vuelve a capturar.
+                </span>
+              </p>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setFolioCotizacion(folioSugerido("CT"))}
+                className="tela-boton-hilo mt-3"
+                data-variante="suave"
+              >
+                <FileText className="size-4" />
+                Guardar como cotización
+              </button>
+            )}
+          </section>
+        )}
+    </>
+  );
 
   /* v41 · 7-I: el cierre se ensancha para que la lista de partidas respire
    * y el resumen de costos viva a su derecha (ver `ResumenCostos`). */
@@ -622,86 +699,13 @@ export function Paso4Cerrar({
             <div className="cierre-tela__cuerpo cierre-tela__lista">
               <FaltaEnFirma impedimentos={impedimentos} />
               <SeccionFirma evidenciaFirma={evidenciaFirma} />
+              {levantar}
             </div>
           )}
 
           {/* EL TOTAL NO SE REPITE AQUÍ: ya lo dicen el hilo y el resumen. */}
           {vivo.id === "levantar" && (
-            <div className="cierre-tela__cuerpo cierre-tela__lista">
-              {t.total > 0 && <SeccionCobro cobro={cobro} />}
-              {/* WhatsApp/correo opcional: salió del paso 1 (2026-10-15). */}
-              <ComoLeAvisamos />
-              {/* «¿DÓNDE SE ENTREGA?» SALIÓ (Diego, 2026-10-23): por ahora sólo es
-               * venta en sucursal. El pedido viaja al NT como recoger en sucursal
-               * (`entrega.tipo = "TIENDA"`, ver el efecto de arriba). */}
-              <div className="mt-3">
-                <button
-                  type="button"
-                  onClick={() => setVerObs((v) => !v)}
-                  className="touch text-sm font-bold text-primary"
-                >
-                  {verObs ? "Ocultar" : "Ver"} observaciones y aviso legal
-                </button>
-                {verObs && (
-                  <textarea
-                    rows={4}
-                    value={observaciones}
-                    onChange={(ev) => setObservaciones(ev.target.value)}
-                    className="mt-2 w-full resize-y rounded-xl border border-input bg-card px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-primary"
-                  />
-                )}
-              </div>
-              {levantando && <Espera etapa="Levantando el pedido…" />}
-              <BarraCierre
-                onAtras={() => volverComoElNavegador(onAtras)}
-                impedimentos={impedimentos}
-                faltaStock={faltaStock}
-                sinPrecioLogo={sinPrecioLogo}
-                regaladas={regaladas}
-                bordadoImposible={bordadoImposible}
-                sin3D={sin3D}
-                faltaDigi={faltaDigi}
-              />
-              {/* «SOLO COTIZAR», la salida discreta: cuando el pedido todavía
-               * no se puede levantar, se ofrece la cotización. */}
-              {(faltaPedir.length > 0 || soloCotizacion.length > 0) &&
-                faltaCotizar.length === 0 &&
-                t.total > 0 && (
-                  <section className="cierre-tela__cotizar mt-4">
-                    <h3 className="flex items-center gap-1.5 text-[13px] font-semibold text-azure">
-                      <FileText className="size-3.5" />
-                      Todavía no es pedido, pero sí es cotización
-                    </h3>
-                    <p className="mt-1 text-xs leading-relaxed text-foreground">
-                      {soloCotizacion.length > 0 ? MOTIVO_SOLO_COTIZACION : faltaPedir[0]!.que} Una
-                      cotización no pide anticipo ni fecha, y el cliente se la lleva con los precios
-                      en firme.
-                    </p>
-                    {folioCotizacion ? (
-                      <p className="mt-3 rounded-xl border border-success/40 bg-success/10 px-3 py-2 text-xs font-bold text-success">
-                        {/* LO QUE HACE DE VERDAD (auditoría A6): el folio se anota
-                         * aquí y nada más; todavía no hay dónde guardarla. */}
-                        Cotización {folioCotizacion} generada. Imprímesela al cliente con este
-                        folio.{" "}
-                        <span className="font-semibold text-warning-foreground">
-                          Todavía no se guarda en el sistema: si regresa, el pedido se vuelve a
-                          capturar.
-                        </span>
-                      </p>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setFolioCotizacion(folioSugerido("CT"))}
-                        className="tela-boton-hilo mt-3"
-                        data-variante="suave"
-                      >
-                        <FileText className="size-4" />
-                        Guardar como cotización
-                      </button>
-                    )}
-                  </section>
-                )}
-            </div>
+            <div className="cierre-tela__cuerpo cierre-tela__lista">{levantar}</div>
           )}
 
           {siguiente && vivo.id !== "pedido" && (

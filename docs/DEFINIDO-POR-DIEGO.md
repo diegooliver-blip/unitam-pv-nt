@@ -1867,3 +1867,19 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   decidiendo, guardando y vigilando igual en el carrito, el cierre y el servidor.)* La credencial:
   banda navy «Cliente UNITAM» con la clave, iniciales en círculo, nombre y tipo de persona, «No es
   él», RFC/Régimen/Uso de CFDI/Dirección fiscal y al pie lista · condición de pago.
+## 2026-10-28 · Sin pantalla de cobro; el aviso y «Levantar» bajo la firma
+
+- **2026-10-28 · «¿Cuánto deja hoy?» salió completa.** «Quitémosla por completo, todo lo de: qué se
+  cobra hoy, anticipo, pago total, con tarjeta, ¿va a facturar? etc.» Sin `SeccionCobro` ni
+  `PreguntaFactura`. El apartado se sigue asentando solo (anticipo mínimo, tarjeta, `useCobro`) y caja
+  lo ajusta en el NT; la falta de respuesta de factura ya no frena el levantar (`pago.ts`), la
+  factura se resuelve en caja. *(Sustituye la entrada del 2026-10-25 «¿Va a facturar? se pregunta
+  en ¿Cuánto deja hoy?» y la del 2026-10-23 «¿Cuánto deja hoy? más chico».)*
+- **2026-10-28 · «¿Cómo le avisamos cuando esté listo?» va en la pantalla de la firma.** «Intégrala
+  en la pantalla donde hace la firma el cliente, para eliminar esta pantalla o este paso.» Con
+  bordado el cierre queda en dos pantallas: Pedido → Firma (firma, aviso, observaciones y «Levantar
+  el pedido»). Firmar y levantar siguen siendo dos toques distintos (6 taps). Sin bordado no hay
+  firma y queda la pantalla «¿Levantamos el pedido?» con el aviso.
+- **2026-10-28 · Sin el recuadro «Aquí se irá cosiendo el pedido» en la portada.** «Solo quítalo de
+  la pantalla principal, no necesariamente la función.» El hilo vacío no se pinta; las etiquetas
+  (cliente, prendas, bordado, total) salen igual al llenarse.

@@ -612,6 +612,10 @@
     {
       "fecha": "2026-10-28T09:00:00-06:00",
       "texto": "Diseño: la bienvenida ya no lleva el logo grande sobre «¿Ya es cliente o es la primera vez?»; «¿Son sus datos?» sin «Listas habilitadas» y con la ficha del cliente como credencial (banda navy con la clave, iniciales, datos fiscales y lista al pie)."
+    },
+    {
+      "fecha": "2026-10-28T10:00:00-06:00",
+      "texto": "Cierre sin pantalla de cobro: salió «¿Cuánto deja hoy?» (anticipo, pago total, tarjeta, factura); el aviso al cliente y «Levantar el pedido» viven bajo la firma. Portada sin el recuadro «Aquí se irá cosiendo el pedido»."
     }
   ]
 }

@@ -170,6 +170,9 @@ export function HiloDelPedido({
   }));
   return (
     <HiloDelPedidoVista
+      /* Sin el recuadro «Aquí se irá cosiendo el pedido» en la portada (Diego,
+       * 2026-10-28): vacío no se pinta; las etiquetas salen igual al llenarse. */
+      vacio=""
       etiquetas={etiquetas}
       onIrA={onIrA}
       puedeIrA={(paso) => !etiquetaActual(paso, pasoActual) && falta(paso) === null}
@@ -196,7 +199,9 @@ export function HiloDelPedidoVista({
   return (
     <nav className="tela-hilo" aria-label="Lo que lleva el pedido" data-testid="ticket-del-pedido">
       {etiquetas.length === 0 ? (
-        <p className="tela-hilo__vacio">{vacio}</p>
+        vacio ? (
+          <p className="tela-hilo__vacio">{vacio}</p>
+        ) : null
       ) : (
         <ul className="tela-hilo__etiquetas">
           {etiquetas.map((e, i) => {

@@ -53,7 +53,7 @@ export const PASOS_DEL_FLUJO: Record<string, string> = {
   "5": "Así va tu pedido",
   "5.1": "Pedido",
   "5.2": "Firma",
-  "5.3": "Cobro y levantar",
+  "5.3": "Levantar",
 };
 
 export type MarcaPaso = { id: number; paso: string } | null;

@@ -61,7 +61,7 @@ export function useCobro(servicios: ReturnType<typeof serviciosDe>) {
   const logosRelacionados = servicios.filter(
     (x) => x.detalle.logo.trim() || x.detalle.logoNombre.trim(),
   ).length;
-  /* ¿Factura? Lo contestado en esta misma pantalla (`PreguntaFactura`); un
+  /* ¿Factura? Lo contestado en esta misma pantalla (ya no se pregunta: 2026-10-28); un
    * cliente registrado sin respuesta queda en null y se le pregunta. */
   const facturar = facturaDe(e);
   const faltaCobro = faltaParaCobrar({
