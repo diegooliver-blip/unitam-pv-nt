@@ -1929,3 +1929,9 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   miniaturas de texto y cinta, sin bordado cosido y sin la recalibración nueva. El avance vive en
   la rama `pausa/textos-cintas-bordado` y se documenta en `docs/pausado/textos-cintas-bordado.md`.
   No se retoma hasta que Diego lo pida.
+- **2026-10-28 · Conexión «evergreen» desde cualquier laptop durante las pruebas.** «Quiero asegurarme que pueda
+  entrar al website desde cualquier otra laptop y que desde cualquier otra laptop puedo mandar solicitudes de pedidos
+  hacia el NT… arma tú una infraestructura para este periodo de pruebas que durará unas cuantas semanas y al final te
+  instalaremos todas las conexiones oficiales de UNITAM». Puente temporal: túnel vigilado desde la PC SISTEMAS11,
+  `/api/puente/*` en Vercel y ruta local-primero en el navegador; el pedido sigue por el buzón
+  (`docs/erp/puente-remoto.md`). Se reemplaza cuando UNITAM instale la infraestructura oficial.

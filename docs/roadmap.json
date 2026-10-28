@@ -624,6 +624,14 @@
     {
       "fecha": "2026-10-28T18:00:00-06:00",
       "texto": "Textos, cintas reflejantes, bordado cosido y recalibración EN PAUSA por Dirección: la app se queda como estaba; el avance (sin verificar, con sus defectos listados) vive en la rama pausa/textos-cintas-bordado y en docs/pausado/textos-cintas-bordado.md."
+    },
+    {
+      "fecha": "2026-10-28T19:30:00-06:00",
+      "texto": "5 pedidos de prueba al NT con los cambios del día (PB 10628–10632): 3 clientes existentes y 2 altas nuevas (mostrador y con factura), logos de la carpeta demo, ida y vuelta por carrito, cliente y cierre sin pérdidas; los 5 coherentes en el NT."
+    },
+    {
+      "fecha": "2026-10-28T19:31:00-06:00",
+      "texto": "Puente remoto al ERP para el periodo de pruebas: cualquier laptop busca clientes, logotipos, precios y existencias por /api/puente (túnel vigilado desde la PC SISTEMAS11) y manda pedidos por el buzón; se recupera solo de caídas del túnel y del bridge."
     }
   ]
 }
