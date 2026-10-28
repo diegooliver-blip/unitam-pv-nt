@@ -407,6 +407,26 @@ console.log("\n— 3b. Listas mezcladas: el encabezado lleva la del pedido (NT v
   );
 }
 
+{
+  const reg = await registroDe(false);
+  const todas = {
+    ...reg,
+    calculado: {
+      ...reg.calculado,
+      renglones: reg.calculado.renglones.map((r) => ({
+        ...r,
+        lista: "DISTRIBUIDOR" as typeof r.lista,
+      })),
+    },
+  };
+  const r = armarPedidoPv({ registro: todas }, { existencias });
+  comprobar(
+    "todas las prendas en DISTRIBUIDOR: el encabezado sigue en la lista del pedido (NT: 2,459 de 2,494)",
+    r.json.pedidoEnc.cve_lp === "MENUDEO",
+    String(r.json.pedidoEnc.cve_lp),
+  );
+}
+
 console.log("\n— 4. Express: sin SKU real en el ERP, pendiente; la suma cuadra —");
 {
   const reg = await registroDe(false, true);

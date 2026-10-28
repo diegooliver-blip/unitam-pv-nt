@@ -87,18 +87,18 @@ export function seccionEncabezado(entrada: EntradaPedidoPv): Seccion<PvPedidos> 
   );
   const mc = sol.opciones.todoMC || hayMangaCorta ? "S" : "N";
 
-  /* ── Lista: la de las prendas que calculó el servidor ── */
+  /* ── Lista del encabezado: la del PEDIDO (la del cliente) ──
+   * Cada partida guarda la suya en pvpedmod.cve_lp. Medido en el NT vivo
+   * (pedidos desde 2026-09-01): con todas las partidas en DISTRIBUID el
+   * encabezado dice MENUDEO en 2,459 de 2,494 pedidos, y con listas mezcladas
+   * igual (entrenamiento de pedidos, 2026-10-27). Sin lista del pedido, la de
+   * las prendas si es una sola. */
   const listas = [...new Set(registro.calculado.renglones.map((r) => listaDelErp(r.lista)))];
   let cve_lp: string | null = null;
-  if (listas.length === 1) cve_lp = listas[0] ?? null;
+  if (sol.lista) cve_lp = listaDelErp(sol.lista);
+  else if (listas.length === 1) cve_lp = listas[0] ?? null;
   else if (listas.length === 0)
     falta("pvpedidos.cve_lp", "El pedido no tiene renglones de prenda.", "captura");
-  else if (sol.lista)
-    /* LISTAS MEZCLADAS: el encabezado guarda la del PEDIDO (la del cliente) y
-     * cada partida la suya (pvpedmod.cve_lp). Medido en el NT vivo, pedidos desde
-     * 2026-09-01: 3,118 con encabezado MENUDEO y partidas DISTRIBUID, 10,952 con
-     * MEDIO MAYOREO (entrenamiento de pedidos, 2026-10-27). */
-    cve_lp = listaDelErp(sol.lista);
   else
     falta(
       "pvpedidos.cve_lp",
