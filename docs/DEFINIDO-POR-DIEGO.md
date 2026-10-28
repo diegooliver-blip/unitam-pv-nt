@@ -1949,3 +1949,16 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   se ve la vista anterior y, si falla o tarda más de 8 s, se queda ésa. Sólo visual: la imagen al NT
   (`arteAlNtDe`), el PDF y los montos no cambian. El motor junta las piezas diminutas (menos cortes) y borda en
   tatami los óvalos gruesos (la «O» de BIMBO ya no sale en abanico). e2e `v73-trueview-puntadas.spec.ts`.
+- **2026-10-28 · Al generar, los logotipos se bordan «REALMENTE» sobre la prenda, por sus bordes.** Diego, tras
+  ver la comparación: (1) primero se hace TODO el tratamiento de la imagen como hoy (ajuste, recorte, hilos,
+  posiciones); el TrueView NO corre mientras se posiciona (sólo en la vista generada, el visor y lo ya generado
+  del cierre, prop `bordar`). (2) Al tocar «Generar mi bordado personalizado», TODOS los logotipos puestos
+  (todas las posiciones y vistas, también los de degradado) pasan por la capa de bordado. (3) Antes de las
+  puntadas se marcan los BORDES con la lógica con que la plataforma corta el logotipo (orilla del recorte con
+  alfa ≥ 128 y saltos de color de más de 12 por píxel, `mascara.ts`): cada región cerrada es un objeto relleno
+  con el color medio de su región del arte (degradados en bandas por tono, sin inventar colores) y los bordes se
+  bordan encima como contorno (corrida o satín según grosor); el detalle fino (ojos, líneas de 0.3–1 mm)
+  sobrevive (`src/lib/puntadas/por-bordes.ts`). (4) Relieve lo más cercano a Wilcom: sombreado por hilo,
+  brillo a lo largo, torsión visible, sombra de contacto y los contornos proyectan sombra sobre el relleno.
+  (5) Mientras se borda se queda la vista actual y luego fundido; hasta 3 workers en paralelo, objetivo ≤ 8 s
+  por prenda, sin romper si falla. Métricas en e2e v73: cobertura del alfa ≥ 97 %, bordes cubiertos ≥ 90 %.

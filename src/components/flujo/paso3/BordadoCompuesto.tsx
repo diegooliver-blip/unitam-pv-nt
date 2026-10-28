@@ -21,6 +21,7 @@ export function BordadoCompuesto({
   completa = false,
   ajustar = (p) => p,
   realista,
+  bordar = false,
 }: {
   foto: { principal: string; vistas: ReadonlyArray<readonly [string, string]> } | null;
   vista: string;
@@ -37,6 +38,10 @@ export function BordadoCompuesto({
    *  relieve. Sólo visual: el arte que viaja al NT no cambia. `original` enseña
    *  el arte tal cual («Comparar»). */
   realista?: { luz: number; original: boolean; resolucion?: number } | undefined;
+  /** Bordar con el motor de puntadas lo YA GENERADO (cierre: 4 vistas, hoja
+   *  del pedido). Sin esto y sin `realista` —el editor, mientras se
+   *  posiciona— no corre el TrueView (Diego, 2026-10-28). */
+  bordar?: boolean;
 }) {
   /* Los hilos cambiados en la hoja (5.1) se ven también en la prenda. */
   useArtesConHilos();
@@ -101,8 +106,9 @@ export function BordadoCompuesto({
           const anchoTexto = e.modo === "texto" ? anchoTextoPct(pos, e.texto, vistaMostrada) : null;
           /* EL LOGOTIPO YA BORDADO (Diego, 2026-10-28: «PEGADO o PLASMADO»).
            * Al generar —la vista realista del estudio y del visor, y lo ya
-           * generado en el cierre— la capa del arte es el TrueView del motor
-           * de puntadas, a su medida real en mm. La colocación (centro,
+           * generado en el cierre (`bordar`)— la capa del arte es el TrueView
+           * del motor de puntadas, a su medida real en mm. Mientras se
+           * posiciona (editor) NO corre: ahí se trabaja el arte. La colocación (centro,
            * ancho en %, giro) es la de siempre: sólo cambia lo que se pinta
            * dentro de la caja. «Comparar con el original» lo deja tal cual. */
           const anchoMm = arte ? anchoDelBordadoMm(pos, e) : null;
@@ -111,7 +117,7 @@ export function BordadoCompuesto({
             anchoMm != null &&
             e.modo === "imagen" &&
             !realista?.original &&
-            (realista != null || e.generado);
+            (realista != null || (bordar && e.generado));
           const capaDelArte = !arte ? null : realista && !realista.original ? (
             <BordadoRealista
               src={arte}

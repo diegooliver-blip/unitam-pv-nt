@@ -20,6 +20,7 @@ import {
   dpiPara,
   trueviewSobreTela,
 } from "@/lib/puntadas/desde-arte";
+import { anillosDeMascara, capasPorBordes } from "@/lib/puntadas/por-bordes";
 import {
   comandosEnUnidades,
   decodificar,
@@ -680,6 +681,99 @@ console.log("\n12. Fiel al arte que ya se ve\n");
       "ningún píxel del TrueView con un color fuera del arte (más allá de la luz)",
       fuera === 0,
       `${fuera} de ${opacos} px fuera; peor residuo ${peor.toFixed(3)}`,
+    );
+  }
+}
+
+/* ── 13. Por bordes: el detalle fino sobrevive (Diego, 2026-10-28) ──────── */
+console.log("\n13. Por bordes\n");
+{
+  /* Anillos exactos de una máscara: un cuadro de 3 × 3 con el centro vacío. */
+  const m = new Uint8Array([1, 1, 1, 1, 0, 1, 1, 1, 1]);
+  const anillos = anillosDeMascara(m, 3, 3);
+  const area = (pts: readonly Pt[]) =>
+    pts.reduce((s, p, k) => {
+      const q = pts[(k + 1) % pts.length]!;
+      return s + (p.x * q.y - q.x * p.y) / 2;
+    }, 0);
+  comprobar(
+    "la máscara sale en anillos exactos: exterior de 9 px y hueco de 1",
+    anillos.length === 2 &&
+      anillos.some((a) => !a.hueco && area(a.puntos) === 9) &&
+      anillos.some((a) => a.hueco && area(a.puntos) === -1),
+    anillos.map((a) => `${a.hueco ? "hueco" : "exterior"} ${area(a.puntos)}`).join(" · "),
+  );
+
+  /* Una cara: óvalo blanco con dos ojos negros de 3 px, una línea negra de
+   * 2 px (≈ 0.3 mm a esta escala) y una franja con degradado gris. */
+  const w = 300;
+  const h = 200;
+  const data = new Uint8ClampedArray(w * h * 4);
+  const pon = (x: number, y: number, r: number, g: number, b: number) => {
+    const i = (y * w + x) * 4;
+    data[i] = r;
+    data[i + 1] = g;
+    data[i + 2] = b;
+    data[i + 3] = 255;
+  };
+  for (let y = 0; y < h; y += 1)
+    for (let x = 0; x < w; x += 1) {
+      const dentro = ((x - 100) / 90) ** 2 + ((y - 100) / 80) ** 2 < 1;
+      if (dentro) pon(x, y, 240, 240, 240);
+      if (x >= 210 && x < 290 && y >= 40 && y < 160) {
+        const g = Math.round(60 + (180 * (x - 210)) / 80);
+        pon(x, y, g, g, g);
+      }
+    }
+  for (const [cx, cy] of [
+    [70, 80],
+    [130, 80],
+  ] as const)
+    for (let y = cy - 2; y <= cy + 2; y += 1)
+      for (let x = cx - 2; x <= cx + 2; x += 1) pon(x, y, 20, 20, 20);
+  for (let x = 60; x < 140; x += 1) for (let y = 130; y < 132; y += 1) pon(x, y, 20, 20, 20);
+  const img = { data, width: w, height: h };
+  /* 45 mm de ancho → 0.15 mm por píxel. */
+  const seg = capasPorBordes(img, { anchoDeLaImagenMm: 45 });
+  comprobar("el arte se parte en rellenos y bordes", !!seg && seg.capas.some((c) => c.detalle));
+  const arte = digitalizarArte(img, { anchoDeLaImagenMm: 45 });
+  if (arte) {
+    comprobar(
+      "≥ 90 % de los píxeles de borde del arte quedan bajo una puntada de contorno",
+      arte.bordesCubiertos >= 0.9,
+      `${(100 * arte.bordesCubiertos).toFixed(1)} %`,
+    );
+    const { imagen: tv } = trueviewSobreTela(arte, { dpi: 160 });
+    const k = (arte.caja.x1 - arte.caja.x0) / arte.anchoTintaMm;
+    const enTv = (x: number, y: number) => {
+      const tx = Math.floor(((x - arte.caja.x0) / k - tv.origenMm.x) * tv.pxPorMm);
+      const ty = Math.floor(((y - arte.caja.y0) / k - tv.origenMm.y) * tv.pxPorMm);
+      let oscuro = 255;
+      for (let dy = -2; dy <= 2; dy += 1)
+        for (let dx = -2; dx <= 2; dx += 1) {
+          const i = ((ty + dy) * tv.width + (tx + dx)) * 4;
+          if (tv.data[i + 3]! > 128) oscuro = Math.min(oscuro, tv.data[i]!);
+        }
+      return oscuro;
+    };
+    comprobar(
+      "los ojos de 3 px sobreviven (hilo oscuro donde estaban)",
+      enTv(70.5, 80.5) < 90 && enTv(130.5, 80.5) < 90,
+      `${enTv(70.5, 80.5)} · ${enTv(130.5, 80.5)}`,
+    );
+    comprobar(
+      "la línea de 2 px (≈ 0.3 mm) sobrevive como corrida",
+      enTv(100.5, 131) < 90 && arte.diseno.objetos.some((o) => o.encima && o.tipo === "corrida"),
+      `${enTv(100.5, 131)}`,
+    );
+    const grises = seg!.capas
+      .filter((c) => !c.detalle)
+      .map((c) => parseInt(c.hex.slice(1, 3), 16))
+      .filter((v) => v < 230);
+    comprobar(
+      "el degradado se borda en bandas por tono, con grises del propio arte (60–240)",
+      grises.length >= 2 && grises.every((v) => v >= 60 && v <= 240),
+      grises.join(", "),
     );
   }
 }

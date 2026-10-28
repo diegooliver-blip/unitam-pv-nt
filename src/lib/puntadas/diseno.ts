@@ -59,6 +59,8 @@ export type ObjetoDigitalizado = {
   areaMm2: number;
   puntadas: number;
   forma: Forma;
+  /** Viene de una capa de detalle (borde): va encima del relleno. */
+  encima?: boolean;
 };
 
 export type Parada = {
@@ -238,12 +240,12 @@ export function juntarPiezasDiminutas(
   cfg: Pick<ConfigDePuntadas, "piezaMinimaMm2" | "juntarHastaMm">,
 ): { capas: CapaDeHilo[]; juntadas: number } {
   const todas = capas.flatMap((c, ic) =>
-    c.formas.map((f) => ({ ic, f, area: areaDeForma(f), caja: cajaDe(f) })),
+    c.formas.map((f) => ({ ic, f, area: areaDeForma(f), caja: cajaDe(f), detalle: !!c.detalle })),
   );
   const m = cfg.juntarHastaMm;
   const fuera = new Set<number>();
   todas.forEach((a, i) => {
-    if (a.area >= cfg.piezaMinimaMm2) return;
+    if (a.area >= cfg.piezaMinimaMm2 || a.detalle) return;
     const toca = todas.some((b, j) => {
       if (j === i || fuera.has(j)) return false;
       if (b.area < a.area) return false;
@@ -258,7 +260,11 @@ export function juntarPiezasDiminutas(
     });
     if (toca) fuera.add(i);
   });
-  const salida = capas.map((c) => ({ hex: c.hex, formas: [] as Forma[] }));
+  const salida = capas.map((c) => ({
+    hex: c.hex,
+    formas: [] as Forma[],
+    ...(c.detalle ? { detalle: true } : {}),
+  }));
   todas.forEach((t, i) => {
     if (!fuera.has(i)) salida[t.ic]!.formas.push(t.f);
   });
@@ -330,7 +336,13 @@ export function digitalizar(
         }
       });
       const forma = quedan.splice(iMejor, 1)[0]!;
-      const gen = generarObjeto(forma, cfg);
+      /* Un borde (detalle) de más de un hilo de ancho ya no se recorre con
+       * corrida por sus dos orillas —dejaría el centro sin hilo—: va en satín
+       * angosto. */
+      const gen = generarObjeto(
+        forma,
+        capa.detalle ? { ...cfg, corridaMaxAnchoMm: cfg.corridaDetalleMm } : cfg,
+      );
       const id = objetos.length;
       const antes = comandos.length;
       const piezas = rutearObjeto(gen.grupos, forma, aguja, cfg);
@@ -357,6 +369,7 @@ export function digitalizar(
         areaMm2: Number(areaDeForma(forma).toFixed(2)),
         puntadas: comandos.slice(antes).filter((c) => c.tipo === "stitch").length,
         forma,
+        ...(capa.detalle ? { encima: true } : {}),
       });
     }
     paradas.push({

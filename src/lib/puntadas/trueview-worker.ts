@@ -1,13 +1,13 @@
 /* EL WORKER DEL TRUEVIEW · compilar, digitalizar y pintar fuera de la pantalla.
  *
- * Recibe el arte ya leído (RGBA, transferido), lo digitaliza una vez por
+ * Recibe el arte ya leído (RGBA, transferido), lo digitaliza por sus bordes
+ * (`por-bordes.ts`) una vez por
  * llave (arte + ancho en mm + hilos) y pinta el TrueView a la resolución que
  * se pida. El diseño se guarda: pasar de la vista del estudio (480 px) al
  * visor (2048 px) sólo vuelve a pintar, no vuelve a digitalizar.
  *
  * El lado de la pantalla es `trueview-en-worker.ts`. */
 
-import { prepararTrazador } from "@/lib/vector/compilar";
 import {
   digitalizarArte,
   trueviewSobreTela,
@@ -21,10 +21,9 @@ const enviar = (m: MensajeDelTrueView, transferir: Transferable[] = []) =>
 const DISENOS = new Map<string, ArteDigitalizado | null>();
 const TOPE = 16;
 
-self.onmessage = async (e: MessageEvent<MensajeAlTrueView>) => {
+self.onmessage = (e: MessageEvent<MensajeAlTrueView>) => {
   const m = e.data;
   try {
-    await prepararTrazador();
     let arte = DISENOS.get(m.llave);
     let msVector = 0;
     let msPuntadas = 0;
@@ -68,6 +67,8 @@ self.onmessage = async (e: MessageEvent<MensajeAlTrueView>) => {
           anchoMm: est.anchoMm,
           altoMm: est.altoMm,
           piezasJuntadas: est.piezasJuntadas,
+          regiones: arte.regiones,
+          bordesCubiertos: arte.bordesCubiertos,
         },
         ms: { vector: msVector, puntadas: msPuntadas, trueview: msTrueView },
       },

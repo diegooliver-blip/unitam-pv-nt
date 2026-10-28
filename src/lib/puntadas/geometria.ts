@@ -18,7 +18,14 @@ export type Forma = { exterior: Anillo; huecos: readonly Anillo[] };
 /** Un color del arte = un hilo = un grupo de formas. `hex` es el color del
  *  arte, NO un hilo del catálogo: el emparejamiento con hilo real está
  *  declarado como hueco en `post-proceso.ts` (los hilos IRIS no traen RGB). */
-export type CapaDeHilo = { hex: string; formas: readonly Forma[] };
+export type CapaDeHilo = {
+  hex: string;
+  formas: readonly Forma[];
+  /** Detalle (los bordes de `por-bordes.ts`: contornos, ojos, líneas finas).
+   *  Nunca se junta ni se tira por chico, y va encima del relleno: en el
+   *  TrueView su sombra cae más marcada sobre lo de abajo. */
+  detalle?: boolean;
+};
 
 export const dist = (a: Pt, b: Pt): number => Math.hypot(a.x - b.x, a.y - b.y);
 

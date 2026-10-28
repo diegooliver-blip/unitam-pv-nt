@@ -93,6 +93,10 @@ export type ConfigDePuntadas = {
    *  ahorra el corte de ir y venir. Aislada, se borda. */
   piezaMinimaMm2: number;
   juntarHastaMm: number;
+  /** En los bordes (`detalle`), hasta qué grosor va en corrida: el ancho de un
+   *  hilo (0.42 mm en el TrueView). Más grueso, satín angosto: una corrida por
+   *  las dos orillas dejaría el centro del borde sin hilo. */
+  corridaDetalleMm: number;
   origen: OrigenDelParametro;
 };
 
@@ -124,5 +128,6 @@ export const CONFIG_POR_OMISION: ConfigDePuntadas = {
   anilloAnchoLibreMm: 3.5,
   piezaMinimaMm2: 1,
   juntarHastaMm: 0.6,
+  corridaDetalleMm: 0.45,
   origen: "externo",
 };

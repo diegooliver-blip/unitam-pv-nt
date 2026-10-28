@@ -52,6 +52,9 @@ export type OpcionesTrueView = {
   sobreTela?: boolean;
 };
 
+/** Paso de la torsión del hilo (una vuelta de los filamentos), en mm. */
+export const TORSION_MM = 0.5;
+
 /** Cuánto pesa la sombra de contacto y el relieve en `sobreTela`. */
 export const CONTACTO = {
   /** Corrimiento de la sombra (la luz viene de arriba a la izquierda). */
@@ -148,6 +151,7 @@ export function pintarTrueView(diseno: Diseno, opciones: OpcionesTrueView = {}):
   const buf = new Float32Array(W * H * 4);
 
   const radio = (hilo / 2) * pxMm;
+  const pasoTorsion = TORSION_MM * pxMm;
   /* La sombra entre filas: cada puntada oscurece lo que tapa, un poco abajo
    * a la derecha (contra la luz). Es lo que hace que una fila se lea encima
    * de la otra y el relleno tenga surcos, no una lámina. */
@@ -163,27 +167,29 @@ export function pintarTrueView(diseno: Diseno, opciones: OpcionesTrueView = {}):
     return [lin(rgb[0]), lin(rgb[1]), lin(rgb[2])];
   };
 
-  const pintarSombra = (ax: number, ay: number, bx: number, by: number) => {
-    const sx = ax + sombraDx;
-    const sy = ay + sombraDy;
-    const tx = bx + sombraDx;
-    const ty = by + sombraDy;
+  /** `alto`: 1 para el relleno; más para lo que monta encima (los bordes),
+   *  que proyecta una sombra más larga y más oscura sobre el relleno. */
+  const pintarSombra = (ax: number, ay: number, bx: number, by: number, alto = 1) => {
+    const sx = ax + sombraDx * alto;
+    const sy = ay + sombraDy * alto;
+    const tx = bx + sombraDx * alto;
+    const ty = by + sombraDy * alto;
     const vx = tx - sx;
     const vy = ty - sy;
     const L2 = vx * vx + vy * vy || 1;
-    const xa = Math.max(0, Math.floor(Math.min(sx, tx) - sombraR));
-    const xb = Math.min(W - 1, Math.ceil(Math.max(sx, tx) + sombraR));
-    const ya = Math.max(0, Math.floor(Math.min(sy, ty) - sombraR));
-    const yb = Math.min(H - 1, Math.ceil(Math.max(sy, ty) + sombraR));
+    const xa = Math.max(0, Math.floor(Math.min(sx, tx) - sombraR * alto));
+    const xb = Math.min(W - 1, Math.ceil(Math.max(sx, tx) + sombraR * alto));
+    const ya = Math.max(0, Math.floor(Math.min(sy, ty) - sombraR * alto));
+    const yb = Math.min(H - 1, Math.ceil(Math.max(sy, ty) + sombraR * alto));
     for (let py = ya; py <= yb; py += 1)
       for (let px = xa; px <= xb; px += 1) {
         const qx = px + 0.5 - sx;
         const qy = py + 0.5 - sy;
         const t = Math.max(0, Math.min(1, (qx * vx + qy * vy) / L2));
         const d = Math.hypot(qx - t * vx, qy - t * vy);
-        if (d >= sombraR) continue;
-        const k = 1 - d / sombraR;
-        const a = 0.36 * k * k;
+        if (d >= sombraR * alto) continue;
+        const k = 1 - d / (sombraR * alto);
+        const a = Math.min(0.6, 0.36 * alto) * k * k;
         const i = (py * W + px) * 4;
         /* Sombra = negro con alfa `a`, sobre lo que haya. */
         buf[i] = buf[i]! * (1 - a);
@@ -240,7 +246,16 @@ export function pintarTrueView(diseno: Diseno, opciones: OpcionesTrueView = {}):
         /* Sombreado cilíndrico marcado: además de la luz difusa, la orilla
          * del hilo (nz → 0) se va a la sombra, así cada hebra se lee redonda. */
         const cilindro = 0.58 + 0.42 * nz;
-        const luz = (0.3 + 0.85 * difusa) * cilindro * hundido * tono * (debajo ? 0.55 : 1);
+        /* Torsión del hilo: el hilo de bordado son filamentos torcidos; de
+         * cerca se ven franjas en diagonal a lo largo de la hebra (paso
+         * `TORSION_MM`). Sólo en la cara: la base va a la sombra. */
+        const s = t * L;
+        const across = (qx * -ty + qy * tx) / radio;
+        const torsion = debajo
+          ? 1
+          : 0.9 + 0.1 * Math.cos(2 * Math.PI * (s / pasoTorsion + 0.5 * across));
+        const luz =
+          (0.3 + 0.85 * difusa) * cilindro * hundido * tono * torsion * (debajo ? 0.55 : 1);
         const i = (py * W + px) * 4;
         const a = cobertura;
         buf[i] = (base[0] * luz + brillo) * a + buf[i]! * (1 - a);
@@ -261,7 +276,8 @@ export function pintarTrueView(diseno: Diseno, opciones: OpcionesTrueView = {}):
     if (previo && (conBase || c.capa === "cara")) {
       const base = colorDeObjeto(c.objeto);
       const tono = 0.96 + 0.08 * ruido(n);
-      pintarSombra(previo.x, previo.y, p.x, p.y);
+      const encima = c.objeto !== undefined && diseno.objetos[c.objeto]?.encima;
+      pintarSombra(previo.x, previo.y, p.x, p.y, encima ? 1.6 : 1);
       pintarHilo(previo.x, previo.y, p.x, p.y, base, tono, c.capa !== "cara");
     }
     previo = p;

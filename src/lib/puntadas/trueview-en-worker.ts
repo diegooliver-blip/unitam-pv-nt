@@ -79,43 +79,85 @@ export function trueviewDisponible(): boolean {
   return typeof window !== "undefined" && typeof Worker !== "undefined";
 }
 
-let worker: Worker | null = null;
-let siguiente = 0;
-const pendientes = new Map<
-  number,
-  { listo: (m: MensajeDelTrueView) => void; falla: (e: Error) => void }
->();
-/** Llaves que el worker vivo ya digitalizó (se olvidan si el worker muere). */
-const enElWorker = new Set<string>();
+/* CARRILES (Diego, 2026-10-28: «≤ 8 s por prenda, si varios logos, en
+ * paralelo»). Hasta 3 workers —los núcleos de la tablet menos uno—, cada uno
+ * con su fila: los logotipos de una prenda se bordan a la vez. El mismo arte
+ * cae siempre en el mismo carril (por su llave), así su diseño ya digitalizado
+ * se reutiliza al pasar del estudio al visor o al cierre. */
+class Carril {
+  private worker: Worker | null = null;
+  private siguiente = 0;
+  private readonly pendientes = new Map<
+    number,
+    { listo: (m: MensajeDelTrueView) => void; falla: (e: Error) => void }
+  >();
+  /** Llaves que el worker vivo ya digitalizó (se olvidan si el worker muere). */
+  readonly enElWorker = new Set<string>();
+  private fila: Promise<unknown> = Promise.resolve();
 
-function descartar(motivo: string) {
-  worker?.terminate();
-  worker = null;
-  enElWorker.clear();
-  const todos = [...pendientes.values()];
-  pendientes.clear();
-  for (const p of todos) p.falla(new Error(motivo));
+  private readonly nombre: string;
+  constructor(nombre: string) {
+    this.nombre = nombre;
+  }
+
+  descartar(motivo: string) {
+    this.worker?.terminate();
+    this.worker = null;
+    this.enElWorker.clear();
+    const todos = [...this.pendientes.values()];
+    this.pendientes.clear();
+    for (const p of todos) p.falla(new Error(motivo));
+  }
+
+  private elWorker(): Worker {
+    if (this.worker) return this.worker;
+    const w = new Worker(new URL("./trueview-worker.ts", import.meta.url), {
+      type: "module",
+      name: this.nombre,
+    });
+    w.onerror = (ev) => {
+      ev.preventDefault();
+      this.descartar(`el worker falló: ${ev.message || "sin detalle"}`);
+    };
+    w.onmessageerror = () => this.descartar("un mensaje del worker no se pudo leer");
+    w.onmessage = (ev: MessageEvent<MensajeDelTrueView>) => {
+      const p = this.pendientes.get(ev.data.id);
+      if (!p) return;
+      this.pendientes.delete(ev.data.id);
+      p.listo(ev.data);
+    };
+    this.worker = w;
+    return w;
+  }
+
+  enviar(m: Omit<MensajeAlTrueView, "id">): Promise<MensajeDelTrueView> {
+    this.siguiente += 1;
+    const id = this.siguiente;
+    return new Promise((listo, falla) => {
+      this.pendientes.set(id, { listo, falla });
+      this.elWorker().postMessage({ ...m, id }, m.imagen ? [m.imagen.data] : []);
+    });
+  }
+
+  /* UNO A LA VEZ POR CARRIL: el reloj de cada pedido corre sólo mientras es
+   * su turno, no mientras espera detrás de otro. */
+  enFila<T>(f: () => Promise<T>): Promise<T> {
+    const turno = this.fila.then(f, f);
+    this.fila = turno.catch(() => undefined);
+    return turno;
+  }
 }
 
-function elWorker(): Worker {
-  if (worker) return worker;
-  const w = new Worker(new URL("./trueview-worker.ts", import.meta.url), {
-    type: "module",
-    name: "trueview-worker",
-  });
-  w.onerror = (ev) => {
-    ev.preventDefault();
-    descartar(`el worker falló: ${ev.message || "sin detalle"}`);
-  };
-  w.onmessageerror = () => descartar("un mensaje del worker no se pudo leer");
-  w.onmessage = (ev: MessageEvent<MensajeDelTrueView>) => {
-    const p = pendientes.get(ev.data.id);
-    if (!p) return;
-    pendientes.delete(ev.data.id);
-    p.listo(ev.data);
-  };
-  worker = w;
-  return w;
+const CARRILES: Carril[] = [];
+function carrilDe(llave: string): Carril {
+  if (CARRILES.length === 0) {
+    const nucleos = typeof navigator === "undefined" ? 2 : (navigator.hardwareConcurrency ?? 2);
+    const n = Math.max(1, Math.min(3, nucleos - 1));
+    for (let k = 0; k < n; k += 1) CARRILES.push(new Carril(`trueview-worker-${k + 1}`));
+  }
+  let h = 0;
+  for (let i = 0; i < llave.length; i += 1) h = (h * 31 + llave.charCodeAt(i)) >>> 0;
+  return CARRILES[h % CARRILES.length]!;
 }
 
 function cargar(src: string): Promise<HTMLImageElement> {
@@ -147,14 +189,11 @@ async function leerArte(
   return { data: datos.data.buffer as ArrayBuffer, width: w, height: h };
 }
 
-function enviar(m: MensajeAlTrueView): Promise<MensajeDelTrueView> {
-  return new Promise((listo, falla) => {
-    pendientes.set(m.id, { listo, falla });
-    elWorker().postMessage(m, m.imagen ? [m.imagen.data] : []);
-  });
-}
-
-async function calcular(p: PedidoDeTrueView, sigue: () => boolean): Promise<TrueViewListo> {
+async function calcular(
+  p: PedidoDeTrueView,
+  carril: Carril,
+  sigue: () => boolean,
+): Promise<TrueViewListo> {
   const t0 = performance.now();
   const llave = llaveDelDiseno(p);
   const base = {
@@ -163,20 +202,16 @@ async function calcular(p: PedidoDeTrueView, sigue: () => boolean): Promise<True
     dpi: p.dpi,
   };
   let r: MensajeDelTrueView | null = null;
-  if (enElWorker.has(llave)) {
-    siguiente += 1;
-    r = await enviar({ ...base, id: siguiente });
-  }
+  if (carril.enElWorker.has(llave)) r = await carril.enviar(base);
   if (!r || r.tipo === "falta-imagen") {
     const imagen = await leerArte(p.src);
     /* Si el reloj ya se rindió, no se ocupa el worker nuevo con esto. */
     if (!sigue()) throw new Error("tardó demasiado");
-    siguiente += 1;
-    r = await enviar({ ...base, id: siguiente, imagen });
+    r = await carril.enviar({ ...base, imagen });
   }
   if (r.tipo === "error") throw new Error(r.mensaje);
   if (r.tipo !== "listo") throw new Error("el worker no devolvió el TrueView");
-  enElWorker.add(llave);
+  carril.enElWorker.add(llave);
   return { ...r, msTotal: performance.now() - t0 };
 }
 
@@ -193,25 +228,15 @@ export function pedirTrueView(p: PedidoDeTrueView): Promise<TrueViewListo> {
     aviso("este navegador no tiene Web Worker: se queda la vista de siempre.");
     return Promise.reject(new Error("sin Worker"));
   }
-  const promesa = enFila(() => conTope(p));
+  const carril = carrilDe(llaveDelDiseno(p));
+  const promesa = carril.enFila(() => conTope(p, carril));
   promesa.catch(() => CACHE.delete(llave));
   CACHE.set(llave, promesa);
   if (CACHE.size > TOPE_CACHE) CACHE.delete(CACHE.keys().next().value!);
   return promesa;
 }
 
-/* UNO A LA VEZ. Las 4 vistas y las miniaturas piden varios logotipos juntos;
- * el worker los haría en fila de todos modos, y con el reloj corriendo desde
- * el pedido el último de la fila «tardaría» 8 s sin haber empezado. Así el
- * reloj de cada uno corre sólo mientras es su turno. */
-let fila: Promise<unknown> = Promise.resolve();
-function enFila<T>(f: () => Promise<T>): Promise<T> {
-  const turno = fila.then(f, f);
-  fila = turno.catch(() => undefined);
-  return turno;
-}
-
-function conTope(p: PedidoDeTrueView): Promise<TrueViewListo> {
+function conTope(p: PedidoDeTrueView, carril: Carril): Promise<TrueViewListo> {
   return new Promise<TrueViewListo>((listo, falla) => {
     let vivo = true;
     const reloj = setTimeout(() => {
@@ -219,10 +244,10 @@ function conTope(p: PedidoDeTrueView): Promise<TrueViewListo> {
       aviso(`el TrueView tardó más de ${MS_TOPE / 1000} s: se queda la vista de siempre.`);
       /* Un worker que no contesta en 8 s está atorado con algo: se tira, y el
        * siguiente pedido arranca uno limpio. */
-      descartar("tardó demasiado");
+      carril.descartar("tardó demasiado");
       falla(new Error("tardó demasiado"));
     }, MS_TOPE);
-    calcular(p, () => vivo).then(
+    calcular(p, carril, () => vivo).then(
       (r) => {
         clearTimeout(reloj);
         listo(r);

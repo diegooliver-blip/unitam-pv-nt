@@ -2,8 +2,9 @@
  *
  * Es la costura que usa la pantalla (por `trueview-worker.ts`) y el demo:
  *
- *   arte RGBA → compilador vectorial (`compilarVector`, el mismo de 4.1)
- *             → capas en mm (`capasDesdeTrazo`) → puntadas (`digitalizar`)
+ *   arte RGBA → bordes y regiones (`por-bordes.ts`: contornos encima,
+ *               rellenos con el color medio de cada región, en mm)
+ *             → puntadas (`digitalizar`)
  *             → TrueView con sombra de contacto y relieve (`pintarTrueView`)
  *
  * LA GEOMETRÍA DE COLOCACIÓN NO SE TOCA. Quien compone ya sabe dónde va el
@@ -13,11 +14,9 @@
  * parte entintada) y se devuelve dónde cae el TrueView en % de la imagen,
  * para que la capa nueva quede exactamente sobre la del arte.
  *
- * MÓDULO PURO: sin DOM. El compilador necesita vtracer preparado
- * (`prepararTrazador`); si no lo está, traza con su respaldo y lo declara. */
+ * MÓDULO PURO: sin DOM. */
 
-import { compilarVector } from "@/lib/vector/compilar";
-import { capasDesdeTrazo } from "@/lib/puntadas/desde-compilado";
+import { capasPorBordes } from "@/lib/puntadas/por-bordes";
 import { digitalizar, type Diseno, type Estadisticas } from "@/lib/puntadas/diseno";
 import { pintarTrueView, type ImagenTrueView } from "@/lib/puntadas/trueview";
 
@@ -36,6 +35,10 @@ export type ArteDigitalizado = {
   anchoTintaMm: number;
   msVector: number;
   msPuntadas: number;
+  /** Regiones de relleno que salieron entre bordes. */
+  regiones: number;
+  /** Parte de los píxeles de borde del arte bajo una puntada de contorno. */
+  bordesCubiertos: number;
 };
 
 /** Dónde va el TrueView, en % de la caja de la imagen del arte. */
@@ -48,25 +51,8 @@ export type Colocacion = {
 
 const ahora = () => (typeof performance === "undefined" ? Date.now() : performance.now());
 
-export function cajaDeTinta(trazo: {
-  capas: readonly { contornos: readonly { puntos: readonly { x: number; y: number }[] }[] }[];
-}): CajaDeTinta | null {
-  let x0 = Infinity;
-  let y0 = Infinity;
-  let x1 = -Infinity;
-  let y1 = -Infinity;
-  for (const c of trazo.capas)
-    for (const k of c.contornos)
-      for (const p of k.puntos) {
-        x0 = Math.min(x0, p.x);
-        y0 = Math.min(y0, p.y);
-        x1 = Math.max(x1, p.x);
-        y1 = Math.max(y1, p.y);
-      }
-  return Number.isFinite(x0) && x1 > x0 && y1 > y0 ? { x0, y0, x1, y1 } : null;
-}
-
-/** Compila el arte y lo digitaliza. `null` si el trazo no encontró tinta.
+/** Digitaliza el arte POR SUS BORDES (`por-bordes.ts`). `null` si no hay
+ *  tinta.
  *
  *  NUNCA QUITA FONDO NI BLANCO POR SU CUENTA. La entrada es el arte que ya se
  *  ve en la prenda (el recorte de 4.1 con su alfa, o el PNG del catálogo tal
@@ -80,24 +66,68 @@ export function digitalizarArte(
   o: { anchoDeLaImagenMm: number },
 ): ArteDigitalizado | null {
   const t0 = ahora();
-  const compilado = compilarVector(img, { quitarFondo: false, chequeoDeBordabilidad: false });
+  const seg = capasPorBordes(img, o);
   const t1 = ahora();
-  const caja = cajaDeTinta(compilado.trazo);
-  if (!caja) return null;
-  const anchoTintaMm = (o.anchoDeLaImagenMm * (caja.x1 - caja.x0)) / img.width;
-  const capas = capasDesdeTrazo(compilado.trazo, anchoTintaMm);
-  if (capas.length === 0) return null;
-  const diseno = digitalizar(capas);
+  if (!seg || seg.capas.length === 0) return null;
+  const diseno = digitalizar(seg.capas);
   const t2 = ahora();
-  return {
+  const arte: ArteDigitalizado = {
     diseno,
-    caja,
+    caja: seg.caja,
     ancho: img.width,
     alto: img.height,
-    anchoTintaMm,
+    anchoTintaMm: seg.anchoTintaMm,
     msVector: t1 - t0,
     msPuntadas: t2 - t1,
+    regiones: seg.regiones,
+    bordesCubiertos: 0,
   };
+  arte.bordesCubiertos = bordesCubiertos(arte, seg.bordes);
+  return arte;
+}
+
+/** Qué parte de los píxeles de borde del arte queda bajo una puntada de
+ *  contorno (cara de un objeto `encima`), con el grosor del hilo (0.42 mm,
+ *  el del TrueView) y medio píxel de tolerancia. El detalle fino que no se
+ *  bordara bajaría este número. */
+export function bordesCubiertos(a: ArteDigitalizado, bordes: Uint8Array): number {
+  const w = a.ancho;
+  const h = a.alto;
+  const pxPorMm = (a.caja.x1 - a.caja.x0) / a.anchoTintaMm;
+  const r = 0.21 * pxPorMm + 0.5;
+  const marca = new Uint8Array(w * h);
+  const pinta = (x: number, y: number) => {
+    const xa = Math.max(0, Math.floor(x - r));
+    const xb = Math.min(w - 1, Math.ceil(x + r));
+    const ya = Math.max(0, Math.floor(y - r));
+    const yb = Math.min(h - 1, Math.ceil(y + r));
+    for (let py = ya; py <= yb; py += 1)
+      for (let px = xa; px <= xb; px += 1)
+        if ((px + 0.5 - x) ** 2 + (py + 0.5 - y) ** 2 <= r * r) marca[py * w + px] = 1;
+  };
+  let previo: { x: number; y: number } | null = null;
+  for (const c of a.diseno.comandos) {
+    const p = { x: a.caja.x0 + c.x * pxPorMm, y: a.caja.y0 + c.y * pxPorMm };
+    if (c.tipo !== "stitch") {
+      previo = c.tipo === "jump" ? p : null;
+      continue;
+    }
+    const o = c.objeto === undefined ? undefined : a.diseno.objetos[c.objeto];
+    if (previo && o?.encima && c.capa === "cara") {
+      const pasos = Math.max(1, Math.ceil(Math.hypot(p.x - previo.x, p.y - previo.y) / 0.5));
+      for (let k = 0; k <= pasos; k += 1)
+        pinta(previo.x + ((p.x - previo.x) * k) / pasos, previo.y + ((p.y - previo.y) * k) / pasos);
+    }
+    previo = p;
+  }
+  let total = 0;
+  let cubiertos = 0;
+  for (let i = 0; i < w * h; i += 1)
+    if (bordes[i]) {
+      total += 1;
+      if (marca[i]) cubiertos += 1;
+    }
+  return total ? cubiertos / total : 1;
 }
 
 /** Pinta el TrueView sobre tela y calcula dónde cae sobre la imagen. */
@@ -139,4 +169,4 @@ export function dpiPara(pxEnPantalla: number, anchoMm: number): number {
 export type ResumenDePuntadas = Pick<
   Estadisticas,
   "puntadas" | "trims" | "colores" | "anchoMm" | "altoMm" | "piezasJuntadas"
->;
+> & { regiones: number; bordesCubiertos: number };

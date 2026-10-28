@@ -92,6 +92,7 @@ export function CuatroVistasDeLaPrenda({
         renglon={renglon}
         titulo={titulo}
         vistaInicial={grande}
+        bordar
         onCerrar={() => setGrande(null)}
       />
     );
@@ -166,7 +167,7 @@ export function CuatroVistasDeLaPrenda({
                   className="press block w-full overflow-hidden rounded-xl bg-white text-left shadow-lg transition-transform hover:-translate-y-0.5"
                 >
                   <span className="block aspect-[3/4]">
-                    <BordadoCompuesto foto={foto} vista={v} renglon={renglon} mini />
+                    <BordadoCompuesto foto={foto} vista={v} renglon={renglon} mini bordar />
                   </span>
                   <span className="block px-2.5 py-1.5 text-xs font-semibold text-navy">{v}</span>
                 </button>

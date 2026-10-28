@@ -218,7 +218,13 @@ export function HojaDelPedido() {
                           className="hoja-imagen"
                           onAmpliar={() => setVistasDe(v.partida.id)}
                         >
-                          <BordadoCompuesto foto={foto} vista={vista} renglon={renglon} completa />
+                          <BordadoCompuesto
+                            foto={foto}
+                            vista={vista}
+                            renglon={renglon}
+                            completa
+                            bordar
+                          />
                         </ZoomAlCursor>
                       ))
                     ) : (

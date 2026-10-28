@@ -85,6 +85,8 @@ export function TrueViewPuntadas({
             "data-puntadas": r.resumen.puntadas,
             "data-cortes": r.resumen.trims,
             "data-ms": Math.round(r.msTotal),
+            "data-bordes": r.resumen.bordesCubiertos.toFixed(3),
+            "data-regiones": r.resumen.regiones,
           }
         : {})}
     >
