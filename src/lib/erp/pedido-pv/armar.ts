@@ -303,7 +303,11 @@ export function armarPedidoPv(
       total: json.pvpedidos.total,
       /* spu_Pedidos_Ins_Upd:1342-1379 (definición viva, 2026-10-09): BO si
        * hay renglones en pvpedkitlog, BC con cinta; DE sin logo, EC con cinta. */
-      id_direccion: idDireccionDelPedido(json.pvPedKitLog.length > 0, sol.opciones.incluirCinta),
+      /* La cinta capturada por partida (2026-10-28) también es «con cinta». */
+      id_direccion: idDireccionDelPedido(
+        json.pvPedKitLog.length > 0,
+        sol.opciones.incluirCinta || sol.partidas.some((p) => !!p.cintas?.length),
+      ),
       cve_lp: json.pvpedidos.cve_lp,
       cve_iva: String(Math.round(IVA_FIJO * 100)),
       monto_apartado: json.pvpedidos.monto_apartado,

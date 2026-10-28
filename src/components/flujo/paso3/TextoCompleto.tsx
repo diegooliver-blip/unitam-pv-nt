@@ -15,7 +15,13 @@ import {
   type FuenteDeTexto,
   type TextoBordadoPartida,
 } from "@/lib/texto-bordado";
-import { LARGO_MAX_TEXTO, anchoDelErpCm, caracteresNoValidos } from "@/lib/erp/textos-bordados";
+import {
+  LARGO_MAX_TEXTO,
+  anchoDelErpCm,
+  caracteresNoValidos,
+  convertirTexto,
+  type ConversionDeTexto,
+} from "@/lib/erp/textos-bordados";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 
 /* EL TEXTO BORDADO COMPLETO · camino «Un texto» de 4.1 (Diego, 2026-10-16).
@@ -183,8 +189,49 @@ export function TextoCompleto({
   const anchoDe = (talla: string | null) => (talla != null ? anchoPorTallaCm[talla] : null) ?? 13;
   const maxDisponible = Math.max(13, ...tallas.map((k) => anchoDe(k)));
 
+  /* M3 · MAYÚSCULAS / minúsculas / Capitalizar / Oración sobre todo lo
+   * capturado, renglones y nombres por pieza (`UscNombresDeptos.cs:165-190`). */
+  const convertir = (modo: ConversionDeTexto) =>
+    onCambiar({
+      ...t,
+      texto: lineas.map((l) => convertirTexto(l, modo)).join("\n"),
+      ...(t.nombresPorPieza
+        ? {
+            nombresPorPieza: t.nombresPorPieza.map((f) => ({
+              ...f,
+              textos: f.textos.map((x) => convertirTexto(x, modo)),
+            })),
+          }
+        : {}),
+    });
+
   return (
     <div className="texto-completo min-w-0 space-y-2.5" data-testid="texto-completo">
+      <div
+        className="flex flex-wrap gap-1.5"
+        role="group"
+        aria-label="Convertir el texto"
+        data-testid="texto-conversiones"
+      >
+        {(
+          [
+            ["mayusculas", "MAYÚSCULAS"],
+            ["minusculas", "minúsculas"],
+            ["capitalizar", "Capitalizar"],
+            ["oracion", "Oración"],
+          ] as [ConversionDeTexto, string][]
+        ).map(([modo, etiqueta]) => (
+          <button
+            key={modo}
+            type="button"
+            data-testid={`texto-a-${modo}`}
+            onClick={() => convertir(modo)}
+            className="press rounded-full border border-border px-3 py-1 text-xs font-semibold"
+          >
+            {etiqueta}
+          </button>
+        ))}
+      </div>
       {lineas.map((linea, i) => {
         const e = efectivo(i);
         const fuente = fuenteDeTexto(e.tipoLetra);

@@ -68,6 +68,7 @@ function partidaSolicitada(p: Partida): PartidaSolicitada {
       : {}),
     express: p.express,
     mc: p.mc,
+    ...(p.cintas?.length ? { cintas: p.cintas.slice(0, 12).map((c) => ({ sku: c.sku })) } : {}),
     renglones: p.renglones
       .filter((r) => r.cantidad > 0)
       .map((r) => ({

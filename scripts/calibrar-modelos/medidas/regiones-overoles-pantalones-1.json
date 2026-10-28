@@ -16,8 +16,8 @@
       { "tipo": "cierre", "x0": 44.5, "y0": 7, "x1": 50, "y1": 100 },
       { "tipo": "etiqueta", "x0": 54.5, "y0": 24.5, "x1": 56.5, "y1": 29 },
       { "tipo": "costura", "x0": 22, "y0": 55, "x1": 75, "y1": 64 },
-      { "tipo": "reflejante", "x0": 3, "y0": 27, "x1": 23, "y1": 34 },
-      { "tipo": "reflejante", "x0": 78, "y0": 27, "x1": 95, "y1": 34 }
+      { "tipo": "reflejante", "x0": 3, "y0": 27, "x1": 23, "y1": 35 },
+      { "tipo": "reflejante", "x0": 78, "y0": 27, "x1": 95, "y1": 35 }
     ],
     "nota": "pecho arriba de la bolsa; cinturilla como costura"
   },
@@ -121,8 +121,8 @@
       { "tipo": "botones", "x0": 25, "y0": 69, "x1": 28, "y1": 72 },
       { "tipo": "costura", "x0": 24, "y0": 54.5, "x1": 75, "y1": 60 },
       { "tipo": "costura", "x0": 49, "y0": 60, "x1": 51, "y1": 100 },
-      { "tipo": "reflejante", "x0": 5, "y0": 27, "x1": 21, "y1": 33.5 },
-      { "tipo": "reflejante", "x0": 79, "y0": 27.5, "x1": 95, "y1": 33.5 }
+      { "tipo": "reflejante", "x0": 5, "y0": 27, "x1": 21, "y1": 35.5 },
+      { "tipo": "reflejante", "x0": 79, "y0": 27.5, "x1": 95, "y1": 35.5 }
     ],
     "nota": "sobre-la-bolsa = entre cinturilla y bolsa; trasera-lado-derecho igual del otro lado; pierna bajo la bolsa"
   },

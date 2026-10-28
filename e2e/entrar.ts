@@ -54,6 +54,55 @@ export async function entrar(page: Page): Promise<void> {
   });
   await page.goto("/");
   await cruzarUmbral(page);
+  await compuertaDeQueVa(page);
+}
+
+/**
+ * «¿QUÉ LLEVA?» CON COMPUERTA ESTRICTA (Diego, 2026-10-28): al entrar a una
+ * posición vacía sólo se ven Logotipo · Texto · Cinta; los orígenes del
+ * logotipo (QR, base de datos, esta tablet: `de-donde-sale`, `ver-indice`)
+ * salen hasta tocar «Logotipo».
+ *
+ * La batería entera recorre el camino del logotipo, así que `entrar` deja un
+ * manejador que, si la compuerta está cerrada (`data-pendiente="si"`), toca
+ * «Logotipo» como lo haría quien atiende. Los specs de texto tocan «Un texto»
+ * (el nombre accesible del botón de Texto) o `elegirTexto`; los que prueban la
+ * compuerta la quitan con `page.removeLocatorHandler` (ver v72).
+ */
+export const compuertaCerrada = (page: Page) =>
+  page.locator('[data-testid="que-va-en-la-posicion"][data-pendiente="si"]');
+
+export async function compuertaDeQueVa(page: Page): Promise<void> {
+  await page.addLocatorHandler(
+    compuertaCerrada(page),
+    async () => {
+      await page.getByTestId("que-va-logotipo").click();
+    },
+    { noWaitAfter: true },
+  );
+}
+
+/** Toca «Logotipo» en «¿Qué lleva?» (si la compuerta está a la vista). */
+export async function elegirLogotipo(page: Page): Promise<void> {
+  const b = page.getByTestId("que-va-logotipo");
+  await expect(b).toBeVisible({ timeout: 15_000 });
+  await b.click();
+  await expect(b).toHaveAttribute("aria-pressed", "true");
+}
+
+/** Toca «Texto» en «¿Qué lleva?» y espera el editor del texto. */
+export async function elegirTexto(page: Page): Promise<void> {
+  const b = page.getByTestId("que-va-texto");
+  await expect(b).toBeVisible({ timeout: 15_000 });
+  await b.click();
+  await expect(page.getByTestId("texto-completo")).toBeVisible();
+}
+
+/** Toca «Cinta» en «¿Qué lleva?» (sólo sale si la prenda la admite). */
+export async function elegirCinta(page: Page): Promise<void> {
+  const b = page.getByTestId("que-va-cinta");
+  await expect(b).toBeVisible({ timeout: 15_000 });
+  await b.click();
 }
 
 /** Toca una burbuja de la bienvenida y espera a que la pantalla cambie. La

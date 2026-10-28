@@ -21,7 +21,7 @@ import { nombreDeLogo } from "@/lib/logos-norte-url";
 import { redondear, redondear4, sumar } from "@/lib/centavos";
 import { tasaIvaDeSucursal } from "@/lib/erp/sucursales-del-erp";
 import { digitalizacionesDe, type Digitalizacion } from "@/lib/digitalizacion";
-import { cargoDigitalizacion, listaValida, type Lista } from "@/lib/precios";
+import { articuloPorSku, cargoDigitalizacion, listaValida, precioDe, type Lista } from "@/lib/precios";
 import {
   conPrecio,
   recodificacionesDelPedido,
@@ -263,6 +263,10 @@ export type Partida = {
   renglones: RenglonTalla[];
   express: boolean;
   costoCintas: number;
+  /** 2026-10-28 · Cintas reflejantes capturadas por clave (`lib/cintas.ts`).
+   *  Una por pieza de la partida (`PedidoItemCinta.cs:76-79`); el precio lo
+   *  pone `costoCintasDe` con la lista oficial, nunca la pantalla. */
+  cintas?: { sku: string }[];
   /** Lo que se marcó en el carrito o en el cierre: si esta prenda lleva
    *  bordado. `undefined` = nadie lo ha dicho; entonces se deduce de si ya
    *  tiene bordados (`llevaBordado` en `bordado-para-todas.ts`). NO CAMBIA
@@ -518,10 +522,26 @@ export function recodificacionesConPrecio(
   return conPrecio(recodificacionesDelPedido(partidas), (imp) => cargoDigitalizacion(lista, imp));
 }
 
+/** LO QUE CUESTAN LAS CINTAS CAPTURADAS DE UNA PARTIDA (2026-10-28): Σ PU ×
+ *  piezas con la lista de la partida (`PedidoItemCinta.cs:96-99`). En el ERP
+ *  la cinta SIEMPRE se cobra: «Incluir $ cinta» sólo decide si se suma al PU
+ *  de la prenda o va en su columna (`PedidoItem.cs:836-856`). Por eso estas no
+ *  dependen de `incluirCinta`; el monto suelto heredado `costoCintas`, sí. */
+export function costoCintasDe(p: Partida): number {
+  if (!p.cintas?.length) return 0;
+  const piezas = p.renglones.reduce((a, r) => a + r.cantidad, 0);
+  const lista = listaValida(p.lista);
+  return p.cintas.reduce((a, c) => {
+    const art = articuloPorSku(c.sku);
+    const pu = art && art.clase === "CINTAS" ? precioDe(art, "", lista) : null;
+    return a + (pu == null ? 0 : Math.round(pu * 100) / 100) * piezas;
+  }, 0);
+}
+
 export function importeDe(p: Partida, o: Opciones): number {
   const prendas = subtotalPrendasDe(p);
   const bordado = o.incluirLogo ? costoBordadoDe(p) : 0;
-  const cintas = o.incluirCinta ? p.costoCintas : 0;
+  const cintas = (o.incluirCinta ? p.costoCintas : 0) + costoCintasDe(p);
   return prendas + bordado + cintas + cargosDe(p).reduce((a, c) => a + c.monto, 0);
 }
 
@@ -566,6 +586,7 @@ export function calcularTotales(
     totalLogotipos += bordadosDe(p).length;
     cargos += cargosDe(p).reduce((a, c) => a + c.monto, 0);
     if (opciones.incluirCinta) subtotalCintas += p.costoCintas;
+    subtotalCintas += costoCintasDe(p);
     if (p.mc || opciones.todoMC) totalMC += 1;
   }
 

@@ -8,6 +8,7 @@ import { AVISO_PUEDE_CONTINUAR, medidasFueraDelBastidor } from "@/lib/medida-lib
 import { useNivelAtras } from "@/lib/atras";
 import { abrirEnGenerar } from "@/lib/resolver-alarma";
 import { PASOS_DEL_FLUJO, useMarcarPaso, volverComoElNavegador } from "./navegacion";
+import { marcarCosido } from "@/lib/bordado-realista/cosido";
 import { Modelado } from "./paso3/Modelado";
 import {
   COLOCAR_LOS_QUE_ESPERAN,
@@ -249,6 +250,10 @@ export function Paso3Bordado({
     // pero ya no finge una espera: la vista bordada se arma al
     // instante con lo que ya esta en pantalla.
     marcarGenerado();
+    /* Mismo toque: sella el toque del cosido animado (sólo visual, 2026-10-28).
+     * El reloj de la animación arranca después, cuando cada lienzo realista
+     * queda listo para pintar (`inicioDelCosido`), no aquí. */
+    marcarCosido();
     setGenerados((g) => g + 1);
     setVista("modelado");
     /* El que hace scroll es el momento del armazón, no la

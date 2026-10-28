@@ -1,4 +1,5 @@
 import { redondear, sumar } from "@/lib/centavos";
+import { articuloPorSku, listaValida as listaDeCinta, precioDe } from "@/lib/precios";
 import { recodificacionesDelPedido, textoDelCargo } from "@/lib/erp/recodificacion";
 import {
   cargosDe,
@@ -78,6 +79,9 @@ export type RenglonDePrenda = {
   bordados: LineaDeBordado[];
   /** Recorte de manga (gratis) y pedido Fast: lo que `cargosDe` anota a la partida. */
   cargos: { texto: string; importe: number; demo: boolean }[];
+  /** 2026-10-28 · Cintas reflejantes capturadas (`lib/cintas.ts`): una por
+   *  pieza, precio de la lista oficial. Ausente o vacío = sin cintas. */
+  cintas?: { sku: string; unitario: number | null; piezas: number; importe: number }[];
 };
 
 export type EstadoDeDigitalizacion = "cobro" | "por-confirmar" | "por-cotizar" | "ya-digitalizado";
@@ -215,6 +219,15 @@ function prendaDe(p: Partida, incluirLogo: boolean): RenglonDePrenda {
 
   const subtotal = redondear(subtotalPrendasDe(p));
   const cargos = cargosDe(p).map((c) => ({ texto: c.concepto, importe: c.monto, demo: c.demo }));
+  const listaCinta = listaDeCinta(p.lista);
+  const cintas = (p.cintas ?? []).map((c) => {
+    const art = articuloPorSku(c.sku);
+    /* Sólo un artículo de la clase CINTAS, como `costoCintasDe` (calculo.ts):
+     * otra clave no se cobra aquí ni allá, y la nota no se descuadra. */
+    const pu = art && art.clase === "CINTAS" ? precioDe(art, "", listaCinta) : null;
+    const unitario = pu == null ? null : redondear(pu);
+    return { sku: c.sku, unitario, piezas, importe: redondear((unitario ?? 0) * piezas) };
+  });
   return {
     id: p.id,
     titulo: [frase(p.descripcion), p.color.trim().toLowerCase()].filter(Boolean).join(" "),
@@ -223,10 +236,16 @@ function prendaDe(p: Partida, incluirLogo: boolean): RenglonDePrenda {
     piezas,
     unitario,
     subtotal,
-    importe: sumar(subtotal, ...bordados.map((b) => b.importe), ...cargos.map((c) => c.importe)),
+    importe: sumar(
+      subtotal,
+      ...bordados.map((b) => b.importe),
+      ...cargos.map((c) => c.importe),
+      ...cintas.map((c) => c.importe),
+    ),
     claveInterna: [p.modelo, p.lista].filter(Boolean).join(" · lista "),
     bordados,
     cargos,
+    ...(cintas.length ? { cintas } : {}),
   };
 }
 
@@ -345,6 +364,10 @@ export function sumarLineas(
       p.subtotal,
       ...p.bordados.map((b) => b.importe),
       ...p.cargos.map((c) => c.importe),
+      /* Las cintas capturadas tienen renglón propio: sin sumarlas aquí, su
+       * monto reaparecía como «Otros cargos (cintas y servicios)» y se
+       * cobraba dos veces en la nota (revisión adversarial, 2026-10-28). */
+      ...(p.cintas ?? []).map((c) => c.importe),
     ]),
     ...digitalizaciones.map((d) => d.importe ?? 0),
   );

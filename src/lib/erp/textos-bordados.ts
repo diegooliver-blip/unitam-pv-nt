@@ -155,6 +155,27 @@ export const longitudDeLetra = (cve: string | null | undefined): number | null =
  * mayúscula (Usp_ObtieneCaracteresTextosPrendas:62-71, dbo.InitCap). Port
  * literal de dbo.InitCap, con su borde: una inicial que cae en el último o
  * penúltimo carácter no se salta y cuenta como mayúscula de más. */
+/** M3 · Las cuatro herramientas de captura del ERP sobre TODA la lista
+ *  (`UscNombresDeptos.cs:165-190`: `ToUpper`, `ToLower`, `Capitalizar`,
+ *  `TipoOracion`). Capitalizar = inicial de cada palabra; Oración = inicial
+ *  del texto. El cuerpo de las dos extensiones del ERP no está leído: se toma
+ *  su nombre literal (hueco menor declarado en el reporte). */
+export type ConversionDeTexto = "mayusculas" | "minusculas" | "capitalizar" | "oracion";
+export function convertirTexto(texto: string, modo: ConversionDeTexto): string {
+  const min = texto.toLocaleLowerCase("es-MX");
+  if (modo === "mayusculas") return texto.toLocaleUpperCase("es-MX");
+  if (modo === "minusculas") return min;
+  if (modo === "capitalizar")
+    return min.replace(
+      /(^|[\s\-/(".])(\p{L})/gu,
+      (_m, a: string, l: string) => a + l.toLocaleUpperCase("es-MX"),
+    );
+  return min.replace(
+    /^(\s*)(\p{L})/u,
+    (_m, a: string, l: string) => a + l.toLocaleUpperCase("es-MX"),
+  );
+}
+
 export const LETRAS_SOLO_INICIAL_MAYUSCULA: readonly string[] = [
   "15",
   "16",

@@ -385,7 +385,12 @@ export function seccionPartidas(
       const r = repartoTiendaAlmPt(
         rc.cantidad,
         ex.tienda - usada,
-        soloDeAlmPt(conLogo, sol.opciones.incluirCinta),
+        /* La cinta capturada de ESTA partida (2026-10-28) cuenta igual que
+         * «incluir cinta»: con cinta, nada sale de tienda. */
+        soloDeAlmPt(
+          conLogo,
+          sol.opciones.incluirCinta || !!sol.partidas[rc.partidaOrdinal - 1]?.cintas?.length,
+        ),
       );
       tiendaUsada.set(sku15, usada + r.cant_tienda);
       if (r.cant_almpt > Math.max(0, ex.almacen))

@@ -124,6 +124,12 @@ export const EsquemaPartida = z.strictObject({
   express: z.boolean(),
   mc: z.boolean(),
   renglones: z.array(EsquemaRenglon).min(1).max(12),
+  /** 2026-10-28 · Cintas reflejantes por clave (sin montos: los pone el
+   *  servidor con la lista oficial, `costoCintasDe`). */
+  cintas: z
+    .array(z.strictObject({ sku: texto(20).min(1) }))
+    .max(12)
+    .optional(),
 });
 
 export const EsquemaCliente = z.strictObject({

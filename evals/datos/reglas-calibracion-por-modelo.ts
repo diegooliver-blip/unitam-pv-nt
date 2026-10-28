@@ -100,7 +100,9 @@ async function main() {
           (/^Pu|^Manga/.test(sinLugar.nombre) && tipoDeMangaDelModelo(prenda.sku) !== "larga") ||
             /* 2026-10-26: la medición por modelo declara `null` la zona que esa
              * prenda no tiene (blusa sin bolsa, bata con cierre al centro). */
-            /Este modelo no tiene/.test(sinLugar.motivo),
+            /Este modelo no tiene/.test(sinLugar.motivo) ||
+            /* 2026-10-28: la región «Pantalon …» del juego no tiene foto. */
+            /no hay foto del pantal/.test(sinLugar.motivo),
           `${sinLugar.nombre} · ${sinLugar.motivo}`,
         );
         continue;

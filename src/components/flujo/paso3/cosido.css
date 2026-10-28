@@ -1,0 +1,24 @@
+/* El texto entra cosido tras «Generar» (lib/bordado-realista/cosido.ts):
+ * barrido de izquierda a derecha con la puntada asentándose. Sólo visual. */
+.texto-cosido {
+  animation: texto-cosido var(--duration-celebration, 2400ms) var(--ease-out-expo, ease-out) both;
+  animation-delay: var(--retraso, 0ms);
+}
+@keyframes texto-cosido {
+  0% {
+    clip-path: inset(0 100% 0 0);
+    filter: brightness(1.6) saturate(0.6);
+  }
+  70% {
+    filter: brightness(1.1) saturate(1);
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .texto-cosido {
+    animation: none;
+  }
+}

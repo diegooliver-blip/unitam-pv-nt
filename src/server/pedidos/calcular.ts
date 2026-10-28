@@ -13,6 +13,7 @@ import {
   type Totales,
 } from "@/lib/calculo";
 import { PRENDAS } from "@/lib/catalogo-oficial";
+import { problemasDeCintas } from "@/lib/cintas";
 import { mismoMonto, redondear } from "@/lib/centavos";
 import { recorteDelServidor } from "@/lib/manga-del-renglon";
 import { bloqueosParaLevantar, quedaADeber } from "@/lib/cierre";
@@ -65,8 +66,9 @@ import type {
  *  · Existencia. No hay feed de inventario (`existencia.ts`): las tallas entran
  *    SIN `disponibilidad` y la regla no acusa a nadie. La disponibilidad que la
  *    tablet haya pintado no se cree —no viene de ningún sistema—.
- *  · Cintas. `costoCintas` no tiene fuente de precio en `datos-reales/`: entra
- *    en 0 y, si el pedido pide cobrarlas, se avisa.
+ *  · Cintas. El monto suelto `costoCintas` no viene del cliente: entra en 0.
+ *    Las cintas capturadas por clave (`p.cintas`, 2026-10-28) SÍ se cobran con
+ *    la Lista de Precios OFICIAL (`CINTAS` de precios.ts, `costoCintasDe`).
  */
 
 /** Tolerancia contra lo firmado, después de redondear los dos a centavos. */
@@ -128,6 +130,7 @@ export function partidasDelServidor(
       mc: p.mc,
       express: p.express,
       costoCintas: 0,
+      ...(p.cintas?.length ? { cintas: p.cintas.map((c) => ({ sku: c.sku })) } : {}),
       renglones: p.renglones.map((r): RenglonTalla => ({
         sku: r.sku,
         talla: r.talla,
@@ -235,6 +238,11 @@ export function calcularPedido(
   /* SAT · un RFC para facturar tiene que ser un RFC. La tablet ya lo valida en
    * el alta del cliente; el servidor no confía en que la tablet lo haya hecho. */
   const facturar = facturaDe({ ...sol.cliente, factura: sol.cliente.factura ?? null }) === true;
+  /* CINTAS: las mismas reglas que la tablet (`problemasDeCintas`, lib/cintas):
+   * Edición México sin cintas, clave de cinta real, sin repetir, sin dos en la
+   * misma posición y que aplique a la prenda. */
+  for (const p of sol.partidas)
+    for (const m of problemasDeCintas(p.modelo, p.descripcion, p.cintas)) bloqueos.push(m);
   if (facturar && !rfcValido(sol.cliente.rfc))
     bloqueos.push("El RFC del cliente no tiene formato válido del SAT: no se puede facturar así.");
 
@@ -243,7 +251,7 @@ export function calcularPedido(
     avisos.push("Levantado en la sucursal PRUEBAS: el folio sale con la serie de pruebas.");
   if (esCredito(pagos)) avisos.push(AVISO_CREDITO_SIN_VALIDAR);
   if (origenDePrecios.some((ps) => ps.includes(ORIGEN_COPIA))) avisos.push(AVISO_PRECIO_DE_COPIA);
-  if (opciones.incluirCinta)
+  if (opciones.incluirCinta && !partidas.some((p) => p.cintas?.length))
     avisos.push(
       "Las cintas se pidieron cobradas, pero no tienen precio en la lista oficial: van en $0.00.",
     );

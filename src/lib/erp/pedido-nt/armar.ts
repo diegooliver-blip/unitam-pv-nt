@@ -37,6 +37,7 @@ import {
   xmlDeDigitalizaciones,
 } from "@/lib/erp/digitalizacion-xml";
 import { CLASE_PENDIENTE, PRENDAS } from "@/lib/catalogo-oficial";
+import { precioDeCinta } from "@/lib/cintas";
 
 /* ARMAR EL PEDIDO PARA EL NT · RegistroDePedido (+ claves de logo) → PedidoNT.
  *
@@ -270,8 +271,9 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
         /* EditorPedido.cs:2095-2102 (ver arriba). */
         CostoLogo: costoLogo,
         /* EditorPedido.cs:2065-2072: CostoCinta = suma de sus cintas; 0 si no
-         * hay. La tablet no captura cintas: con «incluir cinta» sale pendiente. */
-        CostoCinta: 0,
+         * hay. Desde el 2026-10-28 la tablet captura cintas por partida
+         * (`lib/cintas.ts`): Σ PU de la lista oficial, redondeado a centavos. */
+        CostoCinta: costoCintaDelRenglon(sol.partidas[rc.partidaOrdinal - 1]?.cintas, rc.lista),
         /* El ERP también manda 0: PedidoItemBD.Peso (PedidoItemBD.cs:26, int)
          * nunca se asigna al armar las partidas (EditorPedido.cs:2045-2087) y
          * PedidosCRUDRepository.cs:296 lo escribe tal cual. El peso real viaja
@@ -359,7 +361,8 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
     }
   }
 
-  if (sol.opciones.incluirCinta)
+  const hayCintaCapturada = sol.partidas.some((p) => !!p.cintas?.length);
+  if (sol.opciones.incluirCinta && !hayCintaCapturada)
     faltaPartidas.push(
       "CostoCinta por renglón sale de la suma de precios de sus cintas, que la tablet no captura",
     );
@@ -495,10 +498,19 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
             `Logotipos: ${[...faltaLogos].join("; ")}.`,
             `<Logotipos>${kitlog.join("")}</Logotipos>`,
           ),
-    /* La tablet no captura cintas por renglón; sin cintas, sin XML (PedidosCRUDRepository.cs:92-96). */
-    pCintas: sol.opciones.incluirCinta
-      ? pendiente("La tablet marca «incluir cinta» pero no captura cintas por renglón.")
-      : v(null),
+    /* Sin cintas, sin XML (PedidosCRUDRepository.cs:92-96). Con cintas
+     * capturadas (2026-10-28) se arma el borrador, pero los atributos del
+     * Item de pvPedCintas NO están leídos en conocimiento/ (sólo los de
+     * pLogotipos, PedidosCRUDRepository.cs:357-391): HUECO DECLARADO, sale
+     * pendiente con el borrador hasta leer su armado en el SVN. */
+    pCintas: hayCintaCapturada
+      ? pendiente(
+          "Cintas: el formato del XML de pvPedCintas no está leído del ERP (conocimiento/); se manda como borrador.",
+          xmlCintasBorrador(sol.partidas),
+        )
+      : sol.opciones.incluirCinta
+        ? pendiente("La tablet marca «incluir cinta» pero no captura cintas por renglón.")
+        : v(null),
     pDigitalizaciones: !hayArteNuevo
       ? v(null)
       : faltaDigit.length === 0
@@ -527,4 +539,48 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
       logos,
     },
   };
+}
+
+/** CostoCinta de un renglón (EditorPedido.cs:2065-2072): Σ PU de las cintas
+ *  de su partida con la lista del renglón; 0 sin cintas o sin precio. */
+function costoCintaDelRenglon(
+  cintas: readonly { sku: string }[] | undefined,
+  lista: string,
+): number {
+  if (!cintas?.length) return 0;
+  const l = listaValida(lista);
+  return (
+    Math.round(cintas.reduce((a, c) => a + Math.round((precioDeCinta(c.sku, l) ?? 0) * 100), 0)) /
+    100
+  );
+}
+
+/** BORRADOR del XML de cintas: un Item por cinta de cada partida, con la
+ *  clave y la cantidad de piezas (`PedidoItemCinta.cs:76-79`). Los nombres de
+ *  los atributos son un borrador (hueco declarado en `pCintas`). */
+function xmlCintasBorrador(
+  partidas: readonly {
+    lista: string;
+    cintas?: readonly { sku: string }[] | undefined;
+    renglones: readonly { cantidad: number }[];
+  }[],
+): string {
+  const items: string[] = [];
+  partidas.forEach((p, i) => {
+    const piezas = p.renglones.reduce((a, r) => a + r.cantidad, 0);
+    for (const c of p.cintas ?? []) {
+      const pu = precioDeCinta(c.sku, listaValida(p.lista));
+      items.push(
+        `<Item ${attrs({
+          POS: i + 1,
+          Clave: c.sku,
+          ListaPrecios: listaDelErp(p.lista),
+          Cantidad: piezas,
+          PrecioUnitario: pu == null ? 0 : r2(pu),
+          Importe: pu == null ? 0 : r2(r2(pu) * piezas),
+        })} />`,
+      );
+    }
+  });
+  return `<Cintas>${items.join("")}</Cintas>`;
 }

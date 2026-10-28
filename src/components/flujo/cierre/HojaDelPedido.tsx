@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { MiniDeCinta, MiniDeTexto } from "@/components/flujo/cierre/MiniDePersonalizacion";
 import { ImageOff, Minus, Pencil, Plus, X } from "lucide-react";
 import { EditorDePartida } from "@/components/EditorDePartida";
 import { ZoomAlCursor } from "@/components/ZoomAlCursor";
@@ -554,6 +555,19 @@ function FilaPersonalizacion({
               <ImageOff aria-hidden className="size-4" />
             )}
           </button>
+        ) : f.texto ? (
+          /* MINI DEL TEXTO (Diego, 2026-10-28), al nivel de la del logotipo. */
+          <span className="inline-flex items-center gap-2">
+            <MiniDeTexto texto={f.texto} posicion={f.posicion} />
+            <span className="text-xs">{f.posicion ?? ""}</span>
+          </span>
+        ) : f.cinta ? (
+          <span className="inline-flex items-center gap-2">
+            <MiniDeCinta sku={f.cinta.sku} />
+            <span className="text-xs">
+              {f.titulo} · <span className="font-mono">{f.cinta.sku}</span>
+            </span>
+          </span>
         ) : (
           <>
             {f.titulo}

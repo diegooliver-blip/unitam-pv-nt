@@ -10,6 +10,8 @@ import { anchoTextoPct, TextoEnLaPrenda } from "@/components/erp/TextoEnLaPrenda
 import { anchoDelBordadoPct } from "./vistas";
 import { BordadoRealista } from "@/components/erp/bordado/portal/realista/BordadoRealista";
 import { tecnicaDelTipo } from "@/components/erp/bordado/portal/realista/bordado-realista";
+import { DURACION_COSIDO_MS } from "@/lib/bordado-realista/cosido";
+import "./cosido.css";
 
 export function BordadoCompuesto({
   foto,
@@ -35,7 +37,17 @@ export function BordadoCompuesto({
   /** Bordado realista (punto 10, 2026-10-14): puntada, brillo según la luz y
    *  relieve. Sólo visual: el arte que viaja al NT no cambia. `original` enseña
    *  el arte tal cual («Comparar»). */
-  realista?: { luz: number; original: boolean; resolucion?: number } | undefined;
+  realista?:
+    | {
+        luz: number;
+        original: boolean;
+        resolucion?: number;
+        /** Sello del toque de «Generar»: el bordado entra cosido (`lib/bordado-realista/cosido.ts`). */
+        cosido?: number | undefined;
+        /** El hilo hereda la luz y los pliegues de la foto (`lib/bordado-realista/tela.ts`). */
+        tela?: boolean;
+      }
+    | undefined;
 }) {
   /* Los hilos cambiados en la hoja (5.1) se ven también en la prenda. */
   useArtesConHilos();
@@ -138,6 +150,8 @@ export function BordadoCompuesto({
                         ? { paleta: e.mapaHilos.areas.map((a) => a.color) }
                         : {})}
                       alterno={<img src={arte} alt="" className="w-full" />}
+                      cosido={realista.cosido}
+                      tela={realista.tela ?? false}
                     />
                   ) : arte && realista?.original ? (
                     <img src={arte} alt="" className="w-full" data-testid="arte-original" />
@@ -157,7 +171,21 @@ export function BordadoCompuesto({
                       }}
                     />
                   ) : e.modo === "texto" && e.texto.texto.trim() ? (
-                    <TextoEnLaPrenda texto={e.texto} />
+                    realista?.cosido && Date.now() - realista.cosido < DURACION_COSIDO_MS ? (
+                      /* El texto también entra cosido: letra a letra de izquierda
+                       * a derecha, con la puntada asentándose. */
+                      <div
+                        className="texto-cosido"
+                        data-cosido="texto"
+                        style={{
+                          ["--retraso" as string]: `${-(Date.now() - realista.cosido)}ms`,
+                        }}
+                      >
+                        <TextoEnLaPrenda texto={e.texto} />
+                      </div>
+                    ) : (
+                      <TextoEnLaPrenda texto={e.texto} />
+                    )
                   ) : (
                     /* Todavía sin arte: un punto, no un letrero. En la miniatura de
                      * 60 px el «sin arte» se cortaba y ensuciaba la tira. */

@@ -278,6 +278,14 @@ const FILAS: Record<string, Fila> = {
     ancho: 8,
     lado: { x: 52, y: 28, ancho: 12 },
   },
+  /* EL PANTALÓN DEL JUEGO (2026-10-28): las regiones «Pantalon …» del juego
+   * quirúrgico y del camarista (561–574, 670–683, 820–824, 856–863) no son el
+   * pecho de la camisola. Antes caían por el texto («LADO IZQ») en «Pecho
+   * izquierdo» y se pintaban sobre la camisola. Viven en su propia fila, detrás
+   * de «Más partes de esta prenda»; no hay foto del pantalón (hueco declarado),
+   * así que no se dibujan (`dibujarEnSuFamilia` → `sinLugarEnElModelo`). El
+   * encuadre de abajo es sólo de respaldo y nunca se pinta. */
+  Pantalón: { nombre: "Pantalón", vista: "Frente", x: 50, y: 90, ancho: 10 },
 };
 
 /** El orden de la lista: las de todos los días primero. */
@@ -402,6 +410,9 @@ const esDer = (t: string) => /DER/.test(t);
 /** A qué fila pertenece una región del ERP. `null` si no se sabe dibujar. */
 function filaDeRegion(nombre: string, atras: boolean): string | null {
   const t = normal(nombre);
+  /* «Pantalon Lado Izquierdo / Costado / Bolsa…» es del pantalón del juego, no
+   * de la camisola (2026-10-28): antes de cualquier otra regla. */
+  if (/^PANTAL/.test(t)) return "Pantalón";
   /* El puño de la camisa se llama «Puño Izquierdo», sin «Manga» (región 80/81):
    * antes no caía en ninguna fila y sus posiciones no se ofrecían (2026-10-13). */
   if (/PU.?O/.test(t)) return esIzq(t) ? "Puño izquierdo" : "Puño derecho";

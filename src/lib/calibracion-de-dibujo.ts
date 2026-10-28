@@ -715,10 +715,15 @@ export const CALIBRACION: Readonly<Record<string, CalibracionDeFamilia>> = {
    * (la abertura oscura queda debajo, y 30–37 %). Espalda lisa hasta y≈88 %,
    * con frunce a y 47–55 % en la Venus. Las batas BAHS* comparten la silueta
    * de pecho, cuello, bolsas y espalda.
-   * SIN CALIBRAR (declarado, se dibujan como hasta hoy): pantalón del juego
+   * 2026-10-28: la región 31 «Bolsa Izquierdo» (bastilla de la bolsa, bolsa
+   * sellándola; PoscTop 35, debajo de «Arriba de la bolsa» 10 y «Pecho
+   * Frente» 25) va en la bolsa medida del modelo, ya no en el pecho. Las
+   * regiones «Pantalon …» viven en la fila «Pantalón» y no se pintan
+   * (`SIN_FOTO_DEL_PANTALON`).
+   * SIN CALIBRAR (declarado): pantalón del juego
    * (341, 561–574, 670–683, 820, 821, 860, 861: no hay foto del pantalón),
    * puños de la bata médica (233, 234, 701, 702: sólo la bata larga blanca los
-   * tiene), «bastilla / bolsa sellándola» (31) y las regiones cuyas claves
+   * tiene) y las regiones cuyas claves
    * dicen sitios distintos o una «costura de la bata» que la foto no muestra
    * (162, 200, 668, 379, 380, 381, 812, 813, 854, 855). */
   PT_HOSPITA: familia(
@@ -784,7 +789,7 @@ export const CALIBRACION: Readonly<Record<string, CalibracionDeFamilia>> = {
       pechoIzq: [32, 52, 146, 167, 378, 538, 548, 662, 809, 815, 848, 852],
       pechoDer: [33, 51, 53, 147, 169, 539, 549, 664, 808, 814, 847, 851],
       pechoCentro: [28, 47],
-      bolsaIzq: [166, 203, 554, 661],
+      bolsaIzq: [166, 203, 554, 661, 31],
       bolsaDer: [168, 204, 663, 370],
       bolsaInfIzq: [170, 205, 665, 546],
       bolsaInfDer: [171, 206, 666],
@@ -872,11 +877,55 @@ export function tieneVista(sku: string, vista: VistaDeLaPrenda): boolean {
   return !!fotoDe(modelo)?.vistas.some(([v]) => v === vista);
 }
 
+/** Por qué una posición del pantalón del juego no se ve en la foto. */
+export const SIN_FOTO_DEL_PANTALON = "Va en el pantalón del juego; no hay foto del pantalón.";
+
 /** La posición con el punto de SU familia, si está calibrada, y después en el
  *  lugar medido de SU MODELO para cuello, manga y puño
  *  (`calibracion-por-modelo.ts`, 2026-10-21). Sin ninguna de las dos, la
  *  devuelve igual. */
 export function dibujarEnSuFamilia<P extends PosicionDelMapa>(
+  pos: P,
+  sku: string | undefined,
+): P & AlineadaAlModelo {
+  /* El pantalón del juego no tiene foto (hueco declarado): se cobra y viaja al
+   * NT, pero no se pinta sobre la camisola (2026-10-28). */
+  if (pos.nombre === "Pantalón") return { ...pos, sinLugarEnElModelo: SIN_FOTO_DEL_PANTALON };
+  const d = ubicarEnSuFamilia(pos, sku);
+  /* Modelo con foto pero SIN foto de espalda (BACSCC0D03R6D, bata camarista):
+   * lo de atrás no tiene dónde verse; se dice, no se pinta en otra vista. */
+  const vista = (d as { vista?: VistaDeLaPrenda }).vista;
+  if (
+    !d.sinLugarEnElModelo &&
+    vista === "Espalda" &&
+    sku &&
+    tieneFoto(sku) &&
+    !tieneVista(sku, "Espalda")
+  )
+    return { ...d, sinLugarEnElModelo: SIN_FOTO_DE_ESPALDA };
+  return d;
+}
+
+/** Por qué lo de atrás no se ve en un modelo sin foto de espalda. */
+export const SIN_FOTO_DE_ESPALDA = "Este modelo no tiene foto de espalda.";
+
+/* Memoria por SKU: se pregunta por cada posición dibujada y PRENDAS tiene cientos
+ * de renglones; el catálogo no cambia en vida de la página. */
+const FOTO_POR_SKU = new Map<string, boolean>();
+
+function tieneFoto(sku: string): boolean {
+  const s = sku.trim().toUpperCase();
+  const memo = FOTO_POR_SKU.get(s);
+  if (memo !== undefined) return memo;
+  const prenda =
+    PRENDAS.find((p) => p.sku.trim().toUpperCase() === s) ??
+    PRENDAS.find((p) => s.startsWith(p.sku.trim().toUpperCase()));
+  const r = !!fotoDe(prenda?.foto || s.slice(0, 13));
+  FOTO_POR_SKU.set(s, r);
+  return r;
+}
+
+function ubicarEnSuFamilia<P extends PosicionDelMapa>(
   pos: P,
   sku: string | undefined,
 ): P & AlineadaAlModelo {
@@ -918,16 +967,16 @@ export function calibradasSueltas(
       return [
         alinearAlModelo(
           {
-          clave,
-          nombre: punto.zona,
-          descripcion: p?.descripcion.trim() ?? clave,
-          vista: punto.vista,
-          xPct: punto.xPct,
-          yPct: punto.yPct,
-          anchoMaxPct: punto.anchoMaxPct,
-          maxCm: null,
-          giroGrados: 0,
-          calibradaPara: punto.zona,
+            clave,
+            nombre: punto.zona,
+            descripcion: p?.descripcion.trim() ?? clave,
+            vista: punto.vista,
+            xPct: punto.xPct,
+            yPct: punto.yPct,
+            anchoMaxPct: punto.anchoMaxPct,
+            maxCm: null,
+            giroGrados: 0,
+            calibradaPara: punto.zona,
           },
           sku,
         ),

@@ -92,6 +92,15 @@ import {
 } from "@/components/flujo/ficha-del-pedido";
 import type { PosicionPrevia } from "@/lib/bordado";
 import { anchoTextoPct, TextoEnLaPrenda } from "@/components/erp/TextoEnLaPrenda";
+import { CintaEnLaPrenda } from "@/components/erp/CintaEnLaPrenda";
+import { CintaEnLaPosicion } from "@/components/flujo/paso3/CintaEnLaPosicion";
+import { ANCHO_POR_OMISION_CM } from "@/lib/erp/textos-bordados";
+import {
+  PanelDeQueVa,
+  QueVaEnLaPosicion,
+  type QueVa,
+} from "@/components/flujo/paso3/QueVaEnLaPosicion";
+import { admiteCinta, claseDelModelo } from "@/lib/cintas";
 import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 import type { DecisionDeFondo } from "@/lib/arte-vectorial";
 import { useNivelAtras } from "@/lib/atras";
@@ -301,6 +310,14 @@ export function Editor({
    * elección que ya lleva logotipo, o la primera; su técnica, y si es un logo
    * del cliente en el ERP, su tipo, su «3D» y su giro. Sin elección, el
    * bordado plano sin girar de siempre. */
+  /* «Cinta» no es un modo de la posición (la cinta es un artículo de la
+   * partida, `lib/cintas.ts`): se abre como panel encima del modo vigente. */
+  const [conCintaAbierta, setConCintaAbierta] = useState(false);
+  const conCinta = useMemo(
+    () => admiteCinta(partida.modelo, partida.descripcion),
+    [partida.modelo, partida.descripcion],
+  );
+  const claseDeLaPrenda = useMemo(() => claseDelModelo(partida.modelo), [partida.modelo]);
   const [enfocada, setEnfocada] = useState<string>(
     () =>
       (renglon && posicionesMarcadas(renglon.elecciones, renglon.sku)[0]?.clave) ??
@@ -361,6 +378,18 @@ export function Editor({
     [posDeLaCopia, maxCmDelErp, sku],
   );
   const el = renglon?.elecciones[enfocada];
+  /* COMPUERTA «¿QUÉ LLEVA?» (Diego, 2026-10-28): una posición vacía en la que
+   * todavía no se tocó Logotipo · Texto · Cinta sólo enseña esas opciones.
+   * Una posición que ya trae logotipo, arte o texto ya se contestó. */
+  const [queVaElegido, setQueVaElegido] = useState<Record<string, true>>({});
+  const llaveQueVa = `${partida.id}:${renglon?.sku ?? ""}:${enfocada}`;
+  const pendienteQueVa =
+    !!el &&
+    !queVaElegido[llaveQueVa] &&
+    !conCintaAbierta &&
+    !el.logo &&
+    !el.arteDelCliente &&
+    !el.texto.texto.trim();
   const foto = fotoDe(partida.modelo);
   /* LO QUE ESTE PEDIDO DIGITALIZA (v40, 6-B): el motor se recalcula con cada
    * cambio; aquí solo se pregunta cuál toca a cada posición. */
@@ -2825,162 +2854,198 @@ export function Editor({
                   detalleTestId="estado-logo"
                 >
                   {!(el.modo === "imagen" && el.arteDelCliente && !!el.logo) && (
-                    <div className="estudio-que-va">
-                      {(
-                        [
-                          ["imagen", "Un logotipo", IconoImagen],
-                          ["texto", "Un texto", Type],
-                        ] as const
-                      ).map(([modo, etiqueta, Icono]) => (
-                        <button
-                          key={modo}
-                          type="button"
-                          onClick={() =>
-                            modo === "texto" && el.modo === "imagen"
-                              ? siNoSePierde(
-                                  [enfocada],
-                                  () => setEleccion(partida.id, renglon.sku, enfocada, { modo }),
-                                  "Al cambiar a «Un texto» esta posición deja el logotipo.",
-                                )
-                              : setEleccion(partida.id, renglon.sku, enfocada, { modo })
-                          }
-                          aria-pressed={el.modo === modo}
-                          className="press estudio-que-va__burbuja"
-                        >
-                          <Icono className="size-5" aria-hidden />
-                          {etiqueta}
-                        </button>
-                      ))}
-                    </div>
+                    /* «¿QUÉ LLEVA?» (Diego, 2026-10-28): Logotipo · Texto ·
+                     * Cinta, grandes y animadas, antes de los orígenes del
+                     * logotipo. Al pasar de logotipo a texto se sigue pidiendo
+                     * confirmación de pérdida (DEFINIDO :1121). */
+                    <QueVaEnLaPosicion
+                      valor={pendienteQueVa ? null : conCintaAbierta ? "cinta" : el.modo}
+                      conCinta={conCinta}
+                      onElegir={(q: QueVa) => {
+                        setQueVaElegido((m) => ({ ...m, [llaveQueVa]: true }));
+                        if (q === "cinta") {
+                          setConCintaAbierta(true);
+                          return;
+                        }
+                        setConCintaAbierta(false);
+                        if (q === el.modo) return;
+                        if (q === "texto" && el.modo === "imagen")
+                          siNoSePierde(
+                            [enfocada],
+                            () => setEleccion(partida.id, renglon.sku, enfocada, { modo: "texto" }),
+                            "Al cambiar a «Texto» esta posición deja el logotipo.",
+                          );
+                        else setEleccion(partida.id, renglon.sku, enfocada, { modo: q });
+                      }}
+                    />
                   )}
-                  <div className="mt-3">
-                    {el.modo === "imagen" ? (
-                      <Logo
-                        /* Un `Logo` por posición: con varios logotipos en la
-                         * prenda, su estado interno (camino automático, mapa
-                         * leído) no se cruza de uno a otro. */
-                        key={
-                          llaveDelLogo[`${renglon.sku}:${enfocada}`] ?? `${renglon.sku}:${enfocada}`
-                        }
-                        pedirReemplazo={reemplazo?.clave === enfocada ? reemplazo.n : 0}
-                        onReemplazoAtendido={() => setReemplazo(null)}
-                        el={el}
-                        sku={renglon.sku}
-                        talla={renglon.talla}
-                        cliente={encabezado.cliente}
-                        onRetener={setReteniendo}
-                        onAlTamano={alTerminarElLogo}
-                        onAvanceEnPantalla={setLogoConBotonPropio}
-                        saludados={saludados}
-                        /* La elección es la fuente; el registro de la pantalla, respaldo. */
-                        mapaLeido={el.mapaHilos ?? mapas[enfocada] ?? null}
-                        /* Y SE ANOTA CONTRA EL ARTE, no sólo en esta pantalla: al
-                         * pasar a cerrar, este componente se desmonta y con él se
-                         * iban los hilos leídos y la decisión del fondo. Son de la
-                         * Ficha de Logotipo —lo que recibe Diseño—, así que tienen
-                         * que llegar al cierre. Ver `ficha-del-pedido.ts`. */
-                        setMapaLeido={(m) => {
-                          setMapas((p) => ({ ...p, [enfocada]: m }));
-                          recordarMapa(partida.id, enfocada, m);
-                          /* Y EN LA ELECCIÓN, que es el pedido: sobrevive a una
-                           * recarga y la leen la ficha y el PDF. */
-                          setEleccion(partida.id, renglon.sku, enfocada, { mapaHilos: m });
-                        }}
-                        fondoDelArte={el.fondo ?? fondos[enfocada] ?? null}
-                        setFondoDelArte={(f) => {
-                          setFondos((p) => ({ ...p, [enfocada]: f }));
-                          recordarFondo(partida.id, enfocada, f);
-                          setEleccion(partida.id, renglon.sku, enfocada, { fondo: f });
-                        }}
-                        salidaDelPortal={decisionesDe(partida.id, enfocada).salida ?? null}
-                        setSalidaDelPortal={(s) => recordarSalidaDelPortal(partida.id, enfocada, s)}
-                        setEleccionDelArte={(x) => recordarEleccionDelArte(partida.id, enfocada, x)}
-                        onAjusteDelBordado={(parche) =>
-                          setEleccion(partida.id, renglon.sku, enfocada, parche)
-                        }
-                        /* EL LUGAR QUE SE ELIGE EN EL AJUSTE MUEVE EL BORDADO EN LA
-                         * PRENDA. Antes el ajuste medía contra el pecho derecho y
-                         * el pedido seguía dibujándolo, cobrándolo e imprimiéndolo
-                         * en el izquierdo. Si el lugar de destino ya tiene su
-                         * propio bordado no se pisa: se queda donde está. */
-                        fotoDeLaPrenda={foto ?? null}
-                        lugarElegido={pos.nombre}
-                        onSinLogotipo={cancelarOtroLogotipo}
-                        onMoverLugar={(hacia, parche) => {
-                          if (hacia === enfocada || renglon.elecciones[hacia]) return false;
-                          setEleccion(partida.id, renglon.sku, hacia, {
-                            ...el,
-                            ...parche,
-                            sinPosicion: undefined,
-                          });
-                          quitarPosicion(partida.id, renglon.sku, enfocada);
-                          moverDecisiones(partida.id, enfocada, hacia);
-                          const desde = enfocada;
-                          setLlaveDelLogo((m) => ({
-                            ...m,
-                            [`${renglon.sku}:${hacia}`]:
-                              m[`${renglon.sku}:${desde}`] ?? `${renglon.sku}:${desde}`,
-                          }));
-                          setMapas((p) => ({ ...p, [hacia]: p[desde] ?? null }));
-                          setFondos((p) => ({ ...p, [hacia]: p[desde] ?? null }));
-                          setEnfocada(hacia);
-                          return true;
-                        }}
-                        /* EL VECTOR TAMBIÉN SE ANOTA CONTRA EL ARTE. Es lo que va
-                         * dentro de la carpeta de Diseño, y sin esto se quedaba en
-                         * el estudio: se trazaba, se enseñaba y se perdía al
-                         * cerrar. No vive en el estado de este componente porque
-                         * nadie de esta pantalla lo pinta —lo pinta el cierre—. */
-                        setArteVectorial={(a) => recordarArteVectorial(partida.id, enfocada, a)}
-                        onEstado={(texto) => setEnQueVa(texto ? { pos: enfocada, texto } : null)}
-                        cmDestino={cmDeTamano(pos, el.tamano)}
-                        onElegir={(
-                          logo,
-                          logoNombre,
-                          arteDelCliente,
-                          arte,
-                          recodificar,
-                          delOriginal,
-                        ) =>
-                          setEleccion(partida.id, renglon.sku, enfocada, {
-                            logo,
-                            logoNombre,
-                            arteDelCliente,
-                            /* Recodificado de otra tienda (PB 10609, 2026-10-27): la
-                             * técnica y el escalón del original; la medida viene en `arte`. */
-                            ...(delOriginal?.tipo ? { tipo: delOriginal.tipo } : {}),
-                            ...(delOriginal?.tamano ? { tamano: delOriginal.tamano } : {}),
-                            /* Recodificación de otra sucursal (2026-10-16); otro logo la quita. */
-                            recodificar: recodificar ?? null,
-                            /* El contorno solo se escribe cuando de verdad hubo uno.
-                             * Un logotipo del catálogo no lo trae, y sobrescribir
-                             * con `undefined` borraría el del arte anterior. */
-                            ...(arte ? { arte } : {}),
-                          })
-                        }
-                      />
-                    ) : (
-                      <TextoCompleto
-                        el={el}
-                        pos={pos}
-                        lista={lista}
-                        piezasPorTalla={Object.fromEntries(
-                          renglones.map((r) => [r.talla, r.cantidad]),
+                  {/* COMPUERTA ESTRICTA (Diego, 2026-10-28): mientras no se
+                   * elija Logotipo · Texto · Cinta no se enseña nada más (ni QR,
+                   * ni base de datos, ni esta tablet). El panel del logotipo
+                   * NO se desmonta al abrir la cinta: se oculta, y el QR en
+                   * curso, el camino y el mapa leído siguen vivos. */}
+                  {!pendienteQueVa && conCintaAbierta && (
+                    <PanelDeQueVa que="cinta">
+                      <div className="mt-3">
+                        <CintaEnLaPosicion
+                          modelo={partida.modelo}
+                          descripcion={partida.descripcion}
+                          lista={listaValida(partida.lista)}
+                          piezas={renglones.reduce((a, r) => a + r.cantidad, 0)}
+                          cintas={partida.cintas ?? []}
+                          onCambiar={(cintas) => actualizarPartida(partida.id, { cintas })}
+                        />
+                      </div>
+                    </PanelDeQueVa>
+                  )}
+                  {!pendienteQueVa && (
+                    <PanelDeQueVa que={el.modo} oculto={conCintaAbierta}>
+                      <div className="mt-3">
+                        {el.modo === "imagen" ? (
+                          <Logo
+                            /* Un `Logo` por posición: con varios logotipos en la
+                             * prenda, su estado interno (camino automático, mapa
+                             * leído) no se cruza de uno a otro. */
+                            key={
+                              llaveDelLogo[`${renglon.sku}:${enfocada}`] ??
+                              `${renglon.sku}:${enfocada}`
+                            }
+                            pedirReemplazo={reemplazo?.clave === enfocada ? reemplazo.n : 0}
+                            onReemplazoAtendido={() => setReemplazo(null)}
+                            el={el}
+                            sku={renglon.sku}
+                            talla={renglon.talla}
+                            cliente={encabezado.cliente}
+                            onRetener={setReteniendo}
+                            onAlTamano={alTerminarElLogo}
+                            onAvanceEnPantalla={setLogoConBotonPropio}
+                            saludados={saludados}
+                            /* La elección es la fuente; el registro de la pantalla, respaldo. */
+                            mapaLeido={el.mapaHilos ?? mapas[enfocada] ?? null}
+                            /* Y SE ANOTA CONTRA EL ARTE, no sólo en esta pantalla: al
+                             * pasar a cerrar, este componente se desmonta y con él se
+                             * iban los hilos leídos y la decisión del fondo. Son de la
+                             * Ficha de Logotipo —lo que recibe Diseño—, así que tienen
+                             * que llegar al cierre. Ver `ficha-del-pedido.ts`. */
+                            setMapaLeido={(m) => {
+                              setMapas((p) => ({ ...p, [enfocada]: m }));
+                              recordarMapa(partida.id, enfocada, m);
+                              /* Y EN LA ELECCIÓN, que es el pedido: sobrevive a una
+                               * recarga y la leen la ficha y el PDF. */
+                              setEleccion(partida.id, renglon.sku, enfocada, { mapaHilos: m });
+                            }}
+                            fondoDelArte={el.fondo ?? fondos[enfocada] ?? null}
+                            setFondoDelArte={(f) => {
+                              setFondos((p) => ({ ...p, [enfocada]: f }));
+                              recordarFondo(partida.id, enfocada, f);
+                              setEleccion(partida.id, renglon.sku, enfocada, { fondo: f });
+                            }}
+                            salidaDelPortal={decisionesDe(partida.id, enfocada).salida ?? null}
+                            setSalidaDelPortal={(s) =>
+                              recordarSalidaDelPortal(partida.id, enfocada, s)
+                            }
+                            setEleccionDelArte={(x) =>
+                              recordarEleccionDelArte(partida.id, enfocada, x)
+                            }
+                            onAjusteDelBordado={(parche) =>
+                              setEleccion(partida.id, renglon.sku, enfocada, parche)
+                            }
+                            /* EL LUGAR QUE SE ELIGE EN EL AJUSTE MUEVE EL BORDADO EN LA
+                             * PRENDA. Antes el ajuste medía contra el pecho derecho y
+                             * el pedido seguía dibujándolo, cobrándolo e imprimiéndolo
+                             * en el izquierdo. Si el lugar de destino ya tiene su
+                             * propio bordado no se pisa: se queda donde está. */
+                            fotoDeLaPrenda={foto ?? null}
+                            lugarElegido={pos.nombre}
+                            onSinLogotipo={cancelarOtroLogotipo}
+                            onMoverLugar={(hacia, parche) => {
+                              if (hacia === enfocada || renglon.elecciones[hacia]) return false;
+                              setEleccion(partida.id, renglon.sku, hacia, {
+                                ...el,
+                                ...parche,
+                                sinPosicion: undefined,
+                              });
+                              quitarPosicion(partida.id, renglon.sku, enfocada);
+                              moverDecisiones(partida.id, enfocada, hacia);
+                              const desde = enfocada;
+                              setLlaveDelLogo((m) => ({
+                                ...m,
+                                [`${renglon.sku}:${hacia}`]:
+                                  m[`${renglon.sku}:${desde}`] ?? `${renglon.sku}:${desde}`,
+                              }));
+                              setMapas((p) => ({ ...p, [hacia]: p[desde] ?? null }));
+                              setFondos((p) => ({ ...p, [hacia]: p[desde] ?? null }));
+                              setEnfocada(hacia);
+                              return true;
+                            }}
+                            /* EL VECTOR TAMBIÉN SE ANOTA CONTRA EL ARTE. Es lo que va
+                             * dentro de la carpeta de Diseño, y sin esto se quedaba en
+                             * el estudio: se trazaba, se enseñaba y se perdía al
+                             * cerrar. No vive en el estado de este componente porque
+                             * nadie de esta pantalla lo pinta —lo pinta el cierre—. */
+                            setArteVectorial={(a) => recordarArteVectorial(partida.id, enfocada, a)}
+                            onEstado={(texto) =>
+                              setEnQueVa(texto ? { pos: enfocada, texto } : null)
+                            }
+                            cmDestino={cmDeTamano(pos, el.tamano)}
+                            onElegir={(
+                              logo,
+                              logoNombre,
+                              arteDelCliente,
+                              arte,
+                              recodificar,
+                              delOriginal,
+                            ) =>
+                              setEleccion(partida.id, renglon.sku, enfocada, {
+                                logo,
+                                logoNombre,
+                                arteDelCliente,
+                                /* Recodificado de otra tienda (PB 10609, 2026-10-27): la
+                                 * técnica y el escalón del original; la medida viene en `arte`. */
+                                ...(delOriginal?.tipo ? { tipo: delOriginal.tipo } : {}),
+                                ...(delOriginal?.tamano ? { tamano: delOriginal.tamano } : {}),
+                                /* Recodificación de otra sucursal (2026-10-16); otro logo la quita. */
+                                recodificar: recodificar ?? null,
+                                /* El contorno solo se escribe cuando de verdad hubo uno.
+                                 * Un logotipo del catálogo no lo trae, y sobrescribir
+                                 * con `undefined` borraría el del arte anterior. */
+                                ...(arte ? { arte } : {}),
+                              })
+                            }
+                          />
+                        ) : (
+                          <TextoCompleto
+                            el={el}
+                            pos={pos}
+                            lista={lista}
+                            piezasPorTalla={Object.fromEntries(
+                              renglones.map((r) => [r.talla, r.cantidad]),
+                            )}
+                            anchoPorTallaCm={Object.fromEntries(
+                              renglones.map((r) => {
+                                const m = delErp.origen
+                                  ? delErp.medidaEnTalla(enfocada, r.talla)
+                                  : null;
+                                /* W3 (Usp_ObtieneCaracteresTextosPrendas:37): con
+                                 * la posición del ERP, sin ancho ni diámetro en la
+                                 * talla el SP mide contra 13 cm, no contra el tope
+                                 * del logotipo. Sin datos del ERP, el de siempre. */
+                                return [
+                                  r.talla,
+                                  delErp.origen
+                                    ? (m?.ancho ?? m?.diametro ?? ANCHO_POR_OMISION_CM)
+                                    : (pos.maxCm ?? null),
+                                ];
+                              }),
+                            )}
+                            onCambiar={(texto) =>
+                              setEleccion(partida.id, renglon.sku, enfocada, { texto })
+                            }
+                          />
                         )}
-                        anchoPorTallaCm={Object.fromEntries(
-                          renglones.map((r) => {
-                            const m = delErp.origen
-                              ? delErp.medidaEnTalla(enfocada, r.talla)
-                              : null;
-                            return [r.talla, m?.ancho ?? m?.diametro ?? pos.maxCm ?? null];
-                          }),
-                        )}
-                        onCambiar={(texto) =>
-                          setEleccion(partida.id, renglon.sku, enfocada, { texto })
-                        }
-                      />
-                    )}
-                  </div>
+                      </div>
+                    </PanelDeQueVa>
+                  )}
                 </Bloque>
               )}
 
@@ -3312,6 +3377,16 @@ export function Editor({
                 {/* Guías de centro y pecho con sub-líneas en cm: debajo de las
                  * marcas, sin toque; ver `GuiasDeLaPrenda.tsx`. */}
                 {foto && <GuiasDeLaPrenda />}
+
+                {/* LAS CINTAS REFLEJANTES DE LA PARTIDA (2026-10-28), debajo de
+                 * los bordados: trazo aproximado por clase (`lib/cintas.ts`). */}
+                {foto && (partida.cintas?.length ?? 0) > 0 && (
+                  <CintaEnLaPrenda
+                    cintas={partida.cintas ?? []}
+                    clase={claseDeLaPrenda}
+                    vista={vistaMostrada}
+                  />
+                )}
 
                 {/* CADA PARTE ENCENDIDA, EN SU LUGAR. Con arte, el arte a su
                  * medida; sin arte todavía, un punto que late (o la flecha «Logo

@@ -19,6 +19,8 @@
 
 import { redondear, sumar } from "@/lib/centavos";
 import type { Eleccion, Partida } from "@/lib/calculo";
+import type { TextoBordado } from "@/lib/bordado";
+import { claseDelModelo, nombreDeCinta } from "@/lib/cintas";
 import { nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
 import {
   posicionParaCliente,
@@ -52,7 +54,7 @@ export type LogoDeLaHoja = {
 
 export type FilaDePersonalizacion = {
   id: string;
-  tipo: "logo" | "texto" | "cargo";
+  tipo: "logo" | "texto" | "cargo" | "cinta";
   /** «Bordado · Pecho izquierdo», «Texto «Juan» · Frente izquierdo». */
   titulo: string;
   posicion: string | null;
@@ -61,6 +63,10 @@ export type FilaDePersonalizacion = {
   importe: number;
   sinPrecio: boolean;
   logo: LogoDeLaHoja | null;
+  /** 2026-10-28 · Para la miniatura del texto (`MiniDePersonalizacion`). */
+  texto?: TextoBordado | null;
+  /** 2026-10-28 · Para la miniatura de la cinta: clave y clase de la prenda. */
+  cinta?: { sku: string; clase: string } | null;
   /** Etiqueta para Diseño: clave de posición, logo y lista. */
   claveInterna: string;
 };
@@ -93,7 +99,7 @@ export type ResumenDeLaHoja = {
   personalizaciones: number;
   logos: { piezas: number; importe: number };
   textos: { piezas: number; importe: number };
-  /** Las cintas no se capturan todavía en la plataforma (`costoCintas`). */
+  /** Cintas capturadas (2026-10-28) más lo que llegue en «otros» con «cinta». */
   cintas: { piezas: number | null; importe: number };
   cargosDePrenda: { importe: number };
   digitalizaciones: { cantidad: number; importe: number; porConfirmar: number };
@@ -159,6 +165,7 @@ function filaDeBordado(b: LineaDeBordado, modelo: string): FilaDePersonalizacion
     importe: b.importe,
     sinPrecio: b.sinPrecio,
     logo: e && !esTexto ? logoDe(e) : null,
+    texto: e && esTexto ? e.texto : null,
     claveInterna: b.claveInterna,
   };
 }
@@ -171,6 +178,7 @@ export function hojaDelPedido(
   const productos = new Map<string, ProductoDeLaHoja>();
   let logos = { piezas: 0, importe: 0 };
   let textos = { piezas: 0, importe: 0 };
+  let cintas = { piezas: 0, importe: 0 };
   let cargosDePrenda = 0;
   let piezasTotales = 0;
   let prendasImporte = 0;
@@ -201,12 +209,27 @@ export function hojaDelPedido(
         logo: null,
         claveInterna: "",
       })),
+      ...(renglon.cintas ?? []).map((c): FilaDePersonalizacion => ({
+        id: `${p.id}:cinta:${c.sku}`,
+        tipo: "cinta",
+        titulo: `Cinta ${nombreDeCinta(c.sku).toLowerCase()}`,
+        posicion: null,
+        unitario: c.unitario ?? 0,
+        piezas: c.piezas,
+        importe: c.importe,
+        sinPrecio: c.unitario == null,
+        logo: null,
+        cinta: { sku: c.sku, clase: claseDelModelo(p.modelo) },
+        claveInterna: c.sku,
+      })),
     ];
     for (const f of personalizaciones) {
       if (f.tipo === "logo")
         logos = { piezas: logos.piezas + f.piezas, importe: sumar(logos.importe, f.importe) };
       else if (f.tipo === "texto")
         textos = { piezas: textos.piezas + f.piezas, importe: sumar(textos.importe, f.importe) };
+      else if (f.tipo === "cinta")
+        cintas = { piezas: cintas.piezas + f.piezas, importe: sumar(cintas.importe, f.importe) };
       else cargosDePrenda = sumar(cargosDePrenda, f.importe);
     }
     const variante: VarianteDeLaHoja = {
@@ -261,7 +284,13 @@ export function hojaDelPedido(
       textos,
       /* Sin captura de cintas, sólo puede haber monto en «otros» (cintas y
        * servicios): se enseña aparte y no se inventan piezas. */
-      cintas: { piezas: null, importe: sumar(...otrosCintas.map((o) => o.importe)) },
+      cintas: {
+        piezas: cintas.piezas || null,
+        /* Con cintas capturadas su importe ya está en sus renglones; «otros»
+         * sólo cuenta cuando NO hay captura (monto heredado). Sumar los dos
+         * duplicaba: 129.30 en vez de 64.65 (OVISMLCA6810C ×3, CR1A1BE0). */
+        importe: cintas.piezas ? cintas.importe : sumar(...otrosCintas.map((o) => o.importe)),
+      },
       cargosDePrenda: { importe: cargosDePrenda },
       digitalizaciones,
       otros: nota.otros,
@@ -282,6 +311,9 @@ export function cuadraElResumen(r: ResumenDeLaHoja): boolean {
     r.personalizaciones,
     r.cargosDePrenda.importe,
     r.digitalizaciones.importe,
+    /* Las cintas capturadas tienen renglón propio; las heredadas ya van en
+     * `r.otros` y no se cuentan dos veces. */
+    r.cintas.piezas ? r.cintas.importe : 0,
     ...r.otros.map((o) => o.importe),
   );
   return Math.abs(suma - r.subtotal) < 0.01;

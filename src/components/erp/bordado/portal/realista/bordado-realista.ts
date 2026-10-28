@@ -35,6 +35,10 @@ export type ColorRgb = { r: number; g: number; b: number };
 /** Cuánto puede subir o bajar la luz y la puntada el color del arte (0..1). */
 export const MODULACION_MAXIMA = 0.42;
 
+/** Elevación de la luz del relieve (35°): componente vertical y en el plano. */
+const LUZ_ALTO = Math.sin((35 * Math.PI) / 180);
+const LUZ_PLANO = Math.cos((35 * Math.PI) / 180);
+
 /** Umbral de alfa para hablar de «dentro del logotipo». */
 export const ALFA_DENTRO = 128;
 
@@ -335,6 +339,36 @@ export function prepararBordado(
       }
     }
 
+  /* 3b. RELIEVE 3D (Diego, 2026-10-28: «tipo 3D… elevación… pegado a la
+   *     prenda»). Campo de altura por región: un domo redondeado que sube
+   *     desde el borde de cada color (perfil de cuarto de círculo sobre la
+   *     distancia al borde) más la cresta de cada puntada. Su gradiente es la
+   *     normal que ilumina `iluminarBordado`: el borde del trazo cae en
+   *     bisel hacia la tela y cada fila de hilo tiene su propio volumen. Sólo
+   *     cambia la luz; el alfa sigue siendo el del arte. */
+  if (tecnica === "bordado" || tecnica === "parche") {
+    const altura = new Float32Array(n);
+    const alto = paso * 1.5;
+    const subida = paso * 2.4;
+    for (let i = 0; i < n; i++) {
+      if (region[i]! < 0) continue;
+      const hd = Math.min(1, suave[i]! / subida);
+      const domo = Math.sqrt(1 - (1 - hd) * (1 - hd));
+      altura[i] = domo * alto + patron[i]! * paso * 0.2;
+    }
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        if (region[i]! < 0) continue;
+        /* Fuera del arte la altura es 0: el bisel exterior cae a la tela. */
+        const gx = ((x < w - 1 ? altura[i + 1]! : 0) - (x > 0 ? altura[i - 1]! : 0)) / 2;
+        const gy = ((y < h - 1 ? altura[i + w]! : 0) - (y > 0 ? altura[i - w]! : 0)) / 2;
+        const l = Math.hypot(gx, gy, 1);
+        normalX[i] = -gx / l;
+        normalY[i] = -gy / l;
+      }
+  }
+
   /* 4. Distancia desde fuera, para la sombra y el fruncido del entorno. */
   const we = w + 2 * margen;
   const he = h + 2 * margen;
@@ -397,8 +431,18 @@ export function iluminarBordado(p: BordadoPreparado, luzGrados = -135): BordadoI
        * cilíndrica, reflexión anisótropa) y sólo en las crestas. */
       const cruce = Math.abs(p.hiloX[i]! * ly - p.hiloY[i]! * lx); // |sen|
       const cresta = Math.max(0, p.patron[i]!);
-      brillo = cruce ** 3 * cresta * 0.5;
-      m = p.patron[i]! * 0.2 + relieve * 0.28 - (1 - cruce) * 0.06;
+      brillo = cruce ** 3 * cresta * 0.42;
+      /* Luz direccional sobre la normal del campo de altura (luz a 35° de
+       * elevación): lo que mira a la luz se aclara, el bisel contrario se
+       * hunde en sombra. Relativo al plano: la tela plana queda en 0. */
+      const nx = p.normalX[i]!;
+      const ny = p.normalY[i]!;
+      const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+      const lambert = (nx * lx + ny * ly) * LUZ_PLANO + nz * LUZ_ALTO - LUZ_ALTO;
+      /* Oclusión: donde un color topa con otro (o con la tela) el hilo se
+       * mete bajo el vecino y llega menos luz. */
+      const pegado = Math.max(0, 1 - p.distRegion[i]! / 2.5);
+      m = p.patron[i]! * 0.12 + lambert * 1.15 - pegado * pegado * 0.16 - (1 - cruce) * 0.05;
     }
     m = Math.max(-M, Math.min(M, m + brillo));
     for (let c = 0; c < 3; c++) {
@@ -426,6 +470,11 @@ export function iluminarBordado(p: BordadoPreparado, luzGrados = -135): BordadoI
       const sy = Math.min(he - 1, Math.max(0, y + oy));
       const ds = p.distFuera[sy * we + sx]!;
       let oscuro = Math.max(0, 1 - ds / (margen * 0.55)) * 0.4 * Math.min(1, grosor);
+      if (fruncido) {
+        /* Sombra de contacto: el hilo está ENCIMA de la tela, así que justo
+         * en su orilla la tela recibe menos luz por todos lados. */
+        oscuro += Math.exp(-d / Math.max(1.2, margen * 0.14)) * 0.42;
+      }
       let claro = 0;
       if (fruncido && d < margen) {
         /* Ondas que salen del borde y se apagan: la tela tirada por la

@@ -9,6 +9,7 @@ import { bordadosDe, bordadosDeRenglon, usePedido } from "@/lib/pedido-erp";
 import type { Partida, RenglonTalla } from "@/lib/calculo";
 import { BordadoCompuesto } from "./BordadoCompuesto";
 import { ClaveDeLogo } from "./ClaveDeLogo";
+import { cosidoVigente } from "@/lib/bordado-realista/cosido";
 import { VisorDeVistas, VUELTA, vistasDeLaVuelta } from "./VisorDeVistas";
 import "./revisar-y-confirmar.css";
 
@@ -38,7 +39,10 @@ import "./revisar-y-confirmar.css";
  * bordado realista. Constantes de módulo: el visor memoriza sus capas con
  * este objeto, así que no puede cambiar entre renders. */
 const REALISTA = { luz: -135, original: false } as const;
-const REALISTA_DEL_VISOR = { ...REALISTA, resolucion: 2048 } as const;
+/* El visor: con la tela debajo y a 2048 px para la lupa. También entra cosido
+ * (la primera vez que se abre tras «Generar»; la vista activa, no las capas
+ * ocultas): `BordadoRealista` arranca el reloj cuando el lienzo está listo. */
+const REALISTA_DEL_VISOR = { ...REALISTA, resolucion: 2048, tela: true } as const;
 
 /** Columnas de la rejilla según cuántas prendas hay: 2 → 2, 3 → 3, 4 → 2×2,
  *  5-6 → 3, 7-8 → 4, más → 5. */
@@ -134,6 +138,10 @@ export function Modelado({
   onContinuar: () => void;
 }) {
   const { partidas } = usePedido();
+  /* Recién tocado «Generar»: el bordado entra cosido y pegado a la tela.
+   * Objeto estable por montaje (BordadoCompuesto lo usa como llave de capas). */
+  const [realista] = useState(() => ({ ...REALISTA, tela: true, cosido: cosidoVigente() }));
+  const [realistaDelVisor] = useState(() => ({ ...REALISTA_DEL_VISOR, cosido: realista.cosido }));
   const grupos = useMemo(
     () => agrupar(partidas.filter((p) => bordadosDe(p).length > 0)),
     [partidas],
@@ -189,7 +197,7 @@ export function Modelado({
                 className="revision-bordado__foto text-left"
                 aria-label={`Ver ${p.descripcion} en 4 vistas`}
               >
-                <BordadoCompuesto foto={foto} vista={vista} renglon={r} realista={REALISTA} />
+                <BordadoCompuesto foto={foto} vista={vista} renglon={r} realista={realista} />
                 <span className="render-prenda__vista">
                   {vista}
                   {!unaSolaVista && " · toca para ver 4 vistas"}
@@ -277,7 +285,7 @@ export function Modelado({
           titulo={visor.titulo}
           vistaInicial={visor.vista}
           onCerrar={() => setVisor(null)}
-          realista={REALISTA_DEL_VISOR}
+          realista={realistaDelVisor}
         />
       )}
     </div>
