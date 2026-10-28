@@ -38,10 +38,20 @@ export type PrendaDelPlan = {
 export type Plan = {
   n: number;
   cliente: { busqueda: string; clave: string };
+  /** Cliente que llega por primera vez: alta rápida (nombre → WhatsApp →
+   *  venta de mostrador). Si está, `cliente` se ignora. */
+  nuevo?: { nombre: string; telefono: string };
+  /** El cliente ya quedó capturado a mano y el catálogo está abierto. */
+  clienteListo?: boolean;
+  /** Las prendas ya están en el carrito (se retoma después de capturarlas). */
+  prendasListas?: boolean;
   prendas: PrendaDelPlan[];
   cobro?: { pagoTotal?: boolean; factura?: { regimen?: string; uso?: string } };
   /** Toca «Aplicar logotipo a todas las familias» en el cierre antes de cerrar. */
   aplicarATodas?: boolean;
+  /** Ida y vuelta: carrito del encabezado, «Regresar un paso» a la ficha del
+   *  cliente y de regreso, y atrás/adelante entre los sub-pasos del cierre. */
+  navegar?: boolean;
 };
 
 type Foto = (nombre: string) => Promise<void>;
@@ -78,13 +88,10 @@ export async function bordar(
     if (enVentana) {
       await page.getByRole("button", { name: /Subir nuevo bordado/ }).click();
       await page.waitForTimeout(1200);
-      await page
-        .locator('input[type="file"]')
-        .last()
-        .setInputFiles(`evals/logos-de-prueba/entrenamiento-herramienta-logo/fotos/${n}.jpeg`);
+      await page.locator('input[type="file"]').last().setInputFiles(h.rutaDelLogo(n));
       await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
       await page.waitForTimeout(1200);
-      await foto(`${tag}-logo-${n}`);
+      await foto(`${tag}-logo-${n.replace(/[^A-Za-z0-9]+/g, "")}`);
       await page.getByTestId("resultado-seguir").click();
       await page.waitForTimeout(1200);
       const hilos = page.getByTestId("hilos-continuar");
@@ -98,7 +105,7 @@ export async function bordar(
       await page
         .getByTestId("resultado-del-logotipo")
         .evaluate((el) => el.scrollIntoView({ block: "center" }));
-      await foto(`${tag}-logo-${n}`);
+      await foto(`${tag}-logo-${n.replace(/[^A-Za-z0-9]+/g, "")}`);
     }
   }
   if (!enVentana) await h.alDondeVa(page);
@@ -175,30 +182,43 @@ export async function bordar(
 export async function correr(page: Page, foto: Foto, log: Log, plan: Plan) {
   const P = pref(plan.n);
   const t0 = Date.now();
-  await page.goto("https://unitam-pv-nt.vercel.app/");
-  await e.esperarHidratado(page);
-  const descartar = page.getByRole("alertdialog").getByRole("button", { name: /descartar/i });
-  const burbuja = page.locator("#burbuja-registrado");
-  /* Con un pedido a medias la raíz lo retoma: se vuelve al inicio y se descarta. */
-  for (let i = 0; i < 4 && !(await burbuja.isVisible().catch(() => false)); i++) {
-    if (await descartar.isVisible().catch(() => false)) await descartar.click();
-    else await page.getByRole("button", { name: "Volver al inicio" }).click();
-    await page.waitForTimeout(1200);
+  if (!plan.clienteListo) {
+    await page.goto("https://unitam-pv-nt.vercel.app/");
+    await e.esperarHidratado(page);
+    const descartar = page.getByRole("alertdialog").getByRole("button", { name: /descartar/i });
+    const burbuja = page.locator("#burbuja-registrado");
+    /* Con un pedido a medias la raíz lo retoma: se vuelve al inicio y se descarta. */
+    for (let i = 0; i < 4 && !(await burbuja.isVisible().catch(() => false)); i++) {
+      if (await descartar.isVisible().catch(() => false)) await descartar.click();
+      else await page.getByRole("button", { name: "Volver al inicio" }).click();
+      await page.waitForTimeout(1200);
+    }
+    if (plan.nuevo) {
+      await e.altaRapida(page, plan.nuevo.nombre, plan.nuevo.telefono);
+      await foto(`${P}-01-cliente-nuevo`);
+      log(
+        "cliente nuevo",
+        (await page.locator("main").innerText()).replace(/\n+/g, " | ").slice(0, 300),
+      );
+    } else {
+      await burbuja.click({ force: true });
+      await page.getByRole("textbox", { name: /a nombre de qui/i }).fill(plan.cliente.busqueda);
+      await page
+        .locator("form")
+        .getByText(plan.cliente.clave, { exact: true })
+        .click({ timeout: 30_000 });
+      await page.waitForTimeout(3500);
+      await foto(`${P}-01-cliente`);
+      log("cliente", (await page.locator("main").innerText()).replace(/\n+/g, " | ").slice(0, 420));
+      await page.getByRole("button", { name: /sí, son sus datos/i }).click();
+    }
   }
-  await burbuja.click({ force: true });
-  await page.getByRole("textbox", { name: /a nombre de qui/i }).fill(plan.cliente.busqueda);
-  await page
-    .locator("form")
-    .getByText(plan.cliente.clave, { exact: true })
-    .click({ timeout: 30_000 });
-  await page.waitForTimeout(3500);
-  await foto(`${P}-01-cliente`);
-  log("cliente", (await page.locator("main").innerText()).replace(/\n+/g, " | ").slice(0, 420));
-  await page.getByRole("button", { name: /sí, son sus datos/i }).click();
   await expect(page.getByPlaceholder(/Buscar: playera, polo/i)).toBeVisible({ timeout: 20_000 });
 
-  for (const pr of plan.prendas)
-    log("prenda", await h.prenda(page, pr.busqueda, pr.tallas, pr.filtro));
+  if (!plan.prendasListas)
+    for (const pr of plan.prendas)
+      log("prenda", await h.prenda(page, pr.busqueda, pr.tallas, pr.filtro));
+  if (plan.navegar) await h.idaYVuelta(page, foto, log, P);
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
   await page.waitForTimeout(1500);
   const hoja = page.getByRole("dialog", { name: "Carrito del pedido" });
@@ -248,31 +268,23 @@ export async function cerrar(page: Page, foto: Foto, log: Log, plan: Plan, t0 = 
   log("resumen", t.slice(j, j + 420));
   await foto(`${P}-90-cierre`);
 
+  if (plan.navegar) {
+    await e.irAlCierre(page, "pedido");
+    await foto(`${P}-90b-cierre-atras`);
+    const pasos = await page.getByTestId("cierre-subpaso").getAttribute("data-pasos");
+    log("navegar · sub-pasos del cierre", pasos);
+    for (const paso of (pasos ?? "").split(" ").filter(Boolean)) {
+      await e.irAlCierre(page, paso as Parameters<typeof e.irAlCierre>[1]);
+      await foto(`${P}-90c-cierre-${paso}`);
+    }
+    await e.irAlCierre(page, "pedido");
+    log("navegar · cierre adelante y atrás OK");
+  }
   await e.confirmarTelaDeMuestra(page);
+  /* Sin pantalla de cobro (28-oct): con bordado «Levantar» vive bajo la firma. */
   if (await e.hayFirmaEnElCierre(page)) await e.firmarElBordado(page);
-  await e.irAlCierre(page, "levantar");
-  if (plan.cobro?.pagoTotal) {
-    const total = page.getByRole("button", { name: /Pago total/ });
-    if (await total.count()) await total.click();
-  }
-  const sub = page.getByTestId("cierre-subpaso");
-  if (plan.cobro?.factura) {
-    await page.getByTestId("factura-si").click();
-    await page.waitForTimeout(1200);
-    const s = sub.locator("select");
-    log(
-      "fiscal precargado",
-      await s.evaluateAll((xs) => xs.map((x) => (x as HTMLSelectElement).value)),
-    );
-    if (plan.cobro.factura.regimen && !(await s.nth(0).inputValue()))
-      await s.nth(0).selectOption({ label: plan.cobro.factura.regimen });
-    if (plan.cobro.factura.uso) await s.nth(1).selectOption({ label: plan.cobro.factura.uso });
-  } else {
-    const no = page.getByTestId("factura-no");
-    if ((await no.getAttribute("aria-pressed")) !== "true") await no.click();
-  }
-  await foto(`${P}-91-cobro`);
-  log("cobro", (await sub.innerText()).replace(/\n+/g, " | ").slice(0, 420));
+  else await e.irAlCierre(page, "levantar");
+  await foto(`${P}-91-antes-de-levantar`);
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
   await expect(
     page

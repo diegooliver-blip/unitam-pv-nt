@@ -54,6 +54,11 @@ export async function alCarrito(page: Page) {
 }
 
 const FOTOS = "evals/logos-de-prueba/entrenamiento-herramienta-logo/fotos";
+/** Carpeta demo de Diego (50 logotipos). */
+export const DEMO = `${process.env["USERPROFILE"]}/Pictures/IMAGENES ESCANEO DE PRENDAS VERSION DEMO`;
+/** «01» = foto de entrenamiento; «demo:bimbo_logo.jpg» = de la carpeta demo. */
+export const rutaDelLogo = (n: string) =>
+  n.startsWith("demo:") ? `${DEMO}/${n.slice(5)}` : `${FOTOS}/${n}.jpeg`;
 
 /** Desde cualquier pantalla: inicio → «Ya es cliente» → busca y elige por clave. */
 export async function cliente(page: Page, busqueda: string, clave: string) {
@@ -92,7 +97,7 @@ export async function subirLogo(page: Page, n: string, otro = false) {
   await page.waitForTimeout(800);
   await page
     .locator('[data-testid="de-donde-sale"] input[type="file"]')
-    .setInputFiles(`${FOTOS}/${n}.jpeg`);
+    .setInputFiles(rutaDelLogo(n));
   await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
   await page.waitForTimeout(1500);
 }
@@ -197,4 +202,45 @@ export async function cerrarYMandar(
     segundos: (Date.now() - t0) / 1000,
     texto: (await envio.innerText()).replace(/\s+/g, " "),
   };
+}
+
+/** Ida y vuelta desde el catálogo: el carrito del encabezado abre y cierra,
+ *  «Regresar un paso» lleva a la ficha del cliente y «Sí, son sus datos»
+ *  regresa al catálogo con el carrito intacto. Lanza si algo se pierde. */
+export async function idaYVuelta(
+  page: Page,
+  foto: (n: string) => Promise<void>,
+  log: (...a: unknown[]) => void,
+  P: string,
+) {
+  const contar = async () => {
+    await page.getByTitle("Ver lo que llevas en el carrito").click();
+    const hoja = page.getByRole("dialog", { name: "Carrito del pedido" });
+    await expect(hoja).toBeVisible();
+    await page.waitForTimeout(800);
+    const n = await hoja.getByLabel("Lista de precios de la prenda").count();
+    const txt = (await hoja.innerText()).replace(/\s+/g, " ");
+    await page.getByRole("button", { name: "Cerrar el carrito" }).click();
+    await expect(hoja).toBeHidden();
+    return { n, total: /Total[^$]*\$[\d,.]+/.exec(txt)?.[0] ?? txt.slice(-80) };
+  };
+  const antes = await contar();
+  log("navegar · carrito del encabezado", antes);
+  await page.getByTitle("Regresar un paso").click();
+  await page.waitForTimeout(1500);
+  await foto(`${P}-02a-atras-cliente`);
+  /* Registrado: la credencial («Sí, son sus datos»). Nuevo: «¿Lleva factura?». */
+  const si = page.getByRole("button", { name: /sí, son sus datos/i });
+  const mostrador = page.getByRole("button", { name: /venta de mostrador/i });
+  const regimen = page.getByRole("button", { name: /Clave 6\d\d/ }).first();
+  await expect(si.or(mostrador).or(regimen)).toBeVisible({ timeout: 10_000 });
+  log("navegar · atrás llevó a", (await page.locator("h1, h2").first().innerText()).trim());
+  await ((await si.isVisible()) ? si : (await mostrador.isVisible()) ? mostrador : regimen).click();
+  await expect(page.getByPlaceholder(/Buscar: playera, polo/i)).toBeVisible({ timeout: 20_000 });
+  const despues = await contar();
+  log("navegar · tras atrás y adelante", despues);
+  if (despues.n !== antes.n || despues.total !== antes.total)
+    throw new Error(
+      `navegar: el carrito cambió (${JSON.stringify(antes)} → ${JSON.stringify(despues)})`,
+    );
 }

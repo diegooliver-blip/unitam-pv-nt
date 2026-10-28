@@ -261,3 +261,38 @@ flujo entero. Logotipos: 01 Kingston · 02 Svetia · 03 Kinenergy (bordado, gira
 | 4    | QUIPODEPRUEBAS (MENUDEO preferida)       | filipina, pantalón          | 05 06 04       | pierna/bolsa, texto bordado                                                                                                                                     |
 | 5    | EPR000106NW6 (DISTRIBUIDOR, sin régimen) | chamarra, polo              | 03 07          | recodificación de un logo del índice + logo nuevo                                                                                                               |
 | 6–23 | rotación                                 | todas las familias con foto | 2–3 por pedido | lo que vaya saliendo: repetir lo que falló, Pedido Fast, cambiar lista por prenda, quitar arte y deshacer, «Aplicar a todas las familias», volumen (50+ piezas) |
+
+---
+
+## Ronda del 28-oct · 5 pedidos con los cambios del día (PB 10628–10632)
+
+Conductor al día con el flujo del 28-oct: sin pantalla de cobro, «Levantar» bajo la firma y tela de muestra sola.
+Logotipos de la carpeta demo de Diego (`h.rutaDelLogo("demo:<archivo>")`). Cada pedido hace además una ida y
+vuelta (`navegar`): abre y cierra el carrito del encabezado, «Regresar un paso» y vuelta al catálogo con el carrito
+intacto, y recorre los sub-pasos del cierre adelante y atrás.
+
+| #   | Folio    | Cliente                                                              | Prendas              | Logos (demo)     | Resultado en el NT                               |
+| --- | -------- | -------------------------------------------------------------------- | -------------------- | ---------------- | ------------------------------------------------ |
+| 24  | PB 10628 | EQPRUEBAS (existente, MENUDEO)                                       | polo 5, gorra 4      | Bimbo, Starbucks | coherente · $2,253.97 · PB511–512                |
+| 25  | PB 10629 | EPR000106NW6-N (existente, DISTRIBUIDOR)                             | camisa 4, filipina 3 | KFC, New Balance | coherente · $3,655.98 · PB513–514                |
+| 26  | PB 10630 | CLIENPRUEBPLATA (existente)                                          | polo 8, blusa 2      | NIVEA, Coca-Cola | coherente · $3,193.97 · PB515–516                |
+| 27  | PB 10631 | **nuevo** PRUEBPLATAALTA (mostrador)                                 | polo 3               | NASA             | coherente · $811.00 · alta real en el NT · PB517 |
+| 28  | PB 10632 | **nuevo** PRUEBPLATAFACTU (factura, RFC PPF2810287A1, 601, CP 89000) | camisa 2, bata 2     | Tostitos, LG     | coherente · $2,309.98 · alta real · PB518–519    |
+
+Ida y vuelta: sin pérdidas en los 5 (carrito igual antes y después; «Regresar un paso» lleva a la credencial del
+registrado, a «¿Lleva factura?» del nuevo de mostrador y al régimen del nuevo con factura).
+
+**Lo que pasó:**
+
+- **VPN y Wi-Fi de la oficina chocan.** Con la laptop en la red de la oficina (172.16.x.x) y la VPN conectada, la ruta
+  al SQL se va por la VPN y no llega («ERP sin conexión»). Se resolvió desconectando la VPN; el bridge se reinició
+  para soltar la conexión vieja. Lo detecta la salud del puente remoto (`conflicto-de-rutas`).
+- **Alta del cliente nuevo: «Timeout 60000 ms» (pedido 27).** El SQL del ERP estaba bloqueado por un reporte de otra
+  PC (`DISTRIBUCION8`, `Usp_pvuObtieneResumen`, sesión 258) que retenía inserciones de timbrado de las sucursales. El
+  cliente no quedó a medias; «Reintentar» con la misma llave lo dio de alta sin duplicar.
+- Gorra: las filas de pecho copiadas del catálogo y el frente como «Frente centrado» siguen (pendiente conocido).
+  Técnica de gorra «Bordado dry action» en vez de «Gorra»: sigue pendiente de decisión.
+- Camisa oxford: la «Espalda» del ERP está bajo el cuello (máx. 4.7 cm); la app avisa «no alcanza Grande». Correcto.
+- 503 `SERVICIO_NO_CONFIGURADO` en cada «Levantar»: esperado (sin Supabase por orden; el pedido viaja por el buzón).
+
+Clientes creados hoy en PRUEBAS (para borrar al final de las pruebas): PRUEBPLATAALTA, PRUEBPLATAFACTU.
