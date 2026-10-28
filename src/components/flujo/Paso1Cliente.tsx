@@ -23,17 +23,9 @@ import { leerContacto } from "@/lib/contacto-de-cliente";
 import { bridge, useClientesDelErp } from "@/lib/erp/bridge-cliente";
 import { encabezadoDesdeFicha } from "@/lib/erp/ficha-del-cliente";
 import type { ClienteDelErp } from "@/lib/erp/contrato-bridge";
-import {
-  listaInicialDelCliente,
-  listasDeBordadoDelEncabezado,
-  listasDelEncabezado,
-  listasDelCliente,
-  motivosDeListasOcultas,
-} from "@/lib/erp/listas-del-cliente";
-import { ListasPorElemento } from "./ListasPorElemento";
+import { listaInicialDelCliente, listasDelCliente } from "@/lib/erp/listas-del-cliente";
 import { useNivelAtras } from "@/lib/atras";
 import { useMarcarPaso } from "./navegacion";
-import { SUCURSAL_DE_LISTAS } from "@/lib/erp/hardcodes";
 import { listasDelCliente as leerListasDelCliente } from "@/server/erp/clientes";
 
 /** Una coincidencia como la pinta la pantalla, venga del ERP o del índice. */
@@ -102,23 +94,6 @@ export function Paso1Cliente({
   useMarcarPaso(sub === "datos" ? "2" : "1");
 
   const listo = e.cliente.trim().length > 1;
-  /* v43 · Solo las listas habilitadas; sin ficha del ERP, las de prioridad 0. */
-  const listasOfrecidas = listasDelEncabezado(e);
-  /* v44 · Las listas del cliente, del SQL (`GET /clientes/:clave/listas`:
-   * spu_ListaPrecio_Lkp ∩ CUSTPRIORITY+fncClasifCli ∩ candados del guardado).
-   * Mientras no llegan, o si el ERP no contesta, la regla local de v43. */
-  const [listasErp, setListasErp] = useState<{
-    clave: string;
-    preferida: Lista | null;
-    motivos: Partial<Record<Lista, string>>;
-  } | null>(null);
-  const deErp = listasErp && listasErp.clave === e.clienteClave ? listasErp : null;
-  const listasOcultas = motivosDeListasOcultas({
-    prioridad: e.prioridad ?? null,
-    sucursal: SUCURSAL_DE_LISTAS,
-  })
-    .filter((x) => !listasOfrecidas.includes(x.lista))
-    .map((x) => ({ ...x, motivo: deErp?.motivos[x.lista] ?? x.motivo }));
   const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
   const iva = tasaIvaDeSucursal(e.sucursal).tasa;
 
@@ -205,10 +180,6 @@ export function Paso1Cliente({
       const v = { data: datos };
       const habilitadas = [...new Set(v.data.habilitadas.map((l) => listaValida(l)))];
       if (habilitadas.length === 0) return;
-      const motivos: Partial<Record<Lista, string>> = {};
-      for (const [l, m] of Object.entries(v.data.motivos)) motivos[listaValida(l)] = m;
-      const pref = listaValida(v.data.preferida || preferidaFicha);
-      setListasErp({ clave, preferida: habilitadas.includes(pref) ? pref : null, motivos });
       setEncabezado({
         listasHabilitadas: habilitadas,
         prioridad: v.data.prioridad,
@@ -483,23 +454,54 @@ export function Paso1Cliente({
               </div>
             )}
             {reconocido ? (
-              <article className="tela-tarjeta px-5 py-4">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <h2 className="font-[family-name:var(--tela-letra-pregunta)] text-2xl leading-tight font-semibold text-[var(--tela-tinta)]">
-                    {e.cliente}
-                  </h2>
-                  {e.tipoPersona && (
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--tela-texto-2)]">
-                      <UserRound className="size-3.5" aria-hidden />
-                      {e.tipoPersona}
+              /* CREDENCIAL DEL CLIENTE (Diego, 2026-10-28): una ficha tipo
+               * credencial para reconocerlo de un vistazo. Mismos datos que
+               * antes, sin las listas habilitadas. */
+              <article
+                data-testid="credencial-cliente"
+                className="mx-auto w-full max-w-2xl overflow-hidden rounded-[var(--tela-radio-l)] border border-[var(--tela-papel-borde)] bg-[var(--tela-papel)] shadow-[var(--tela-sombra-2)]"
+              >
+                <div className="flex items-center gap-3 bg-[var(--tela-navy)] px-5 py-2.5 text-white">
+                  <span className="text-[11px] font-bold tracking-[0.18em] uppercase opacity-90">
+                    Cliente UNITAM
+                  </span>
+                  {e.clienteClave && (
+                    <span className="ml-auto rounded-full bg-white/15 px-2.5 py-0.5 font-mono text-xs font-semibold tracking-wider">
+                      {e.clienteClave}
                     </span>
                   )}
-                  <button type="button" onClick={limpiarCliente} className="tela-chip ml-auto">
+                </div>
+
+                <div className="flex items-start gap-4 px-5 pt-4">
+                  <span
+                    aria-hidden
+                    className="grid size-16 shrink-0 place-items-center rounded-full bg-[var(--tela-azure-suave)] font-[family-name:var(--tela-letra-pregunta)] text-2xl font-semibold text-[var(--tela-navy)] ring-2 ring-[var(--tela-azure)] ring-offset-2 ring-offset-[var(--tela-papel)]"
+                  >
+                    {e.cliente
+                      .trim()
+                      .split(/\s+/)
+                      .slice(0, 2)
+                      .map((p) => p.charAt(0))
+                      .join("")
+                      .toUpperCase()}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="font-[family-name:var(--tela-letra-pregunta)] text-2xl leading-tight font-semibold text-[var(--tela-tinta)]">
+                      {e.cliente}
+                    </h2>
+                    {e.tipoPersona && (
+                      <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[var(--tela-navy-suave)] px-2 py-0.5 text-xs font-semibold text-[var(--tela-navy)]">
+                        <UserRound className="size-3.5" aria-hidden />
+                        {e.tipoPersona}
+                      </span>
+                    )}
+                  </div>
+                  <button type="button" onClick={limpiarCliente} className="tela-chip shrink-0">
                     No es él
                   </button>
                 </div>
 
-                <dl className="mt-3 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
+                <dl className="mx-5 mt-4 grid gap-x-6 gap-y-2 border-t border-dashed border-[var(--tela-borde)] pt-3 sm:grid-cols-2">
                   {(
                     [
                       [Tag, "RFC", e.rfc, true, !e.rfc],
@@ -544,28 +546,18 @@ export function Paso1Cliente({
                 {/* PLACEHOLDER HONESTO. El RFC salió del repositorio —lleva la
                  * fecha de nacimiento embebida—; aquí se dice el motivo. */}
                 {!e.rfc && (
-                  <p className="mt-2 flex items-start gap-1.5 text-xs leading-snug text-[var(--tela-texto-2)]">
+                  <p className="mx-5 mt-2 flex items-start gap-1.5 text-xs leading-snug text-[var(--tela-texto-2)]">
                     <Tag className="mt-px size-3 shrink-0" aria-hidden />
                     <span>{MOTIVO_SIN_RFC}</span>
                   </p>
                 )}
 
-                <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
-                  <span className="inline-flex items-center gap-1.5 font-bold text-[var(--tela-azure)]">
+                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 bg-[var(--tela-azure-suave)] px-5 py-2.5 text-xs">
+                  <span className="inline-flex items-center gap-1.5 font-bold text-[var(--tela-navy)]">
                     <CreditCard className="size-3.5" aria-hidden />
                     {e.lista} · {e.condicionPago}
                   </span>
                 </div>
-
-                {/* LISTAS HABILITADAS POR ELEMENTO (Diego, 2026-10-14): se
-                 * deciden aquí, al elegir al cliente, con su prioridad del ERP.
-                 * La prenda y el bordado pueden diferir: el bordado sólo se
-                 * cobra en listas donde tiene precio. */}
-                <ListasPorElemento
-                  prenda={listasOfrecidas}
-                  bordado={listasDeBordadoDelEncabezado(e)}
-                  ocultas={listasOcultas}
-                />
               </article>
             ) : (
               <div className="flex flex-wrap items-center justify-center gap-3">

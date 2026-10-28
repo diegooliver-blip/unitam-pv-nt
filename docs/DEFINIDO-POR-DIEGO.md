@@ -1853,3 +1853,17 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   varias; la tablet las recibe todas por la misma sesión (`relevo-del-pedido.ts`), cada una con su
   «¿Así está bien?», y «Agrega otro logotipo» abre la siguiente que ya llegó o el mismo código con
   el aviso «El código QR sigue escuchando».
+## 2026-10-28 · Portada sin logo y credencial del cliente
+
+- **2026-10-28 · Sin logo grande en la bienvenida.** «El logo de unitam en la pantalla principal de
+  inicio, quítalo, el que está arriba de "¿Ya es cliente o es la primera vez?"». *(Sustituye, sólo en
+  la bienvenida, «va grande en la bienvenida» de la entrada del 2026-10-23; el encabezado y los demás
+  lugares de la marca no cambian.)*
+- **2026-10-28 · «¿Son sus datos?» sin listas habilitadas, con credencial.** «Quita todo lo de
+  LISTAS HABILITADAS PARA ESTE CLIENTE y todo lo de abajo… a la información que queda sobre el
+  cliente identificado, dale mejor una ficha tipo credencial para identificarlo más rápido».
+  Se quitó el bloque Prendas/Bordados y su texto de motivos (`ListasPorElemento.tsx` eliminado).
+  *(Sustituye, en lo que dice «Pantalla», la entrada del 2026-10-14; las listas se siguen
+  decidiendo, guardando y vigilando igual en el carrito, el cierre y el servidor.)* La credencial:
+  banda navy «Cliente UNITAM» con la clave, iniciales en círculo, nombre y tipo de persona, «No es
+  él», RFC/Régimen/Uso de CFDI/Dirección fiscal y al pie lista · condición de pago.

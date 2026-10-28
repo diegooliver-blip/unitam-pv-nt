@@ -4,7 +4,6 @@ import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { usePedido } from "@/lib/pedido-erp";
 import { haceCuanto } from "@/lib/borrador";
 import { BurbujaOpcion, Pregunta } from "@/components/tela";
-import { MarcaUnitam } from "@/components/MarcaUnitam";
 
 /* Bienvenida · el primer viewport de «El pedido se cose».
  *
@@ -110,12 +109,9 @@ export function Paso0Bienvenida({
         </div>
       )}
 
-      {/* LA PORTADA ES DE UNITAM (Diego, 2026-10-23: «esta es SU página»).
-       * La marca recibe al cliente antes que la pregunta; sin pedido a
-       * medias, porque con la etiqueta colgando no cabe sin desplazar. */}
-      {!borrador && <MarcaUnitam tamano="portada" className="mt-[clamp(0.5rem,4vh,3rem)]" />}
-
-      <div className={borrador ? "mt-5" : "mt-[clamp(1rem,5vh,3rem)]"}>
+      {/* Sin logo grande aquí (Diego, 2026-10-28): la marca ya va en el
+       * encabezado; la pregunta abre la portada. */}
+      <div className={borrador ? "mt-5" : "mt-[clamp(1.5rem,8vh,4.5rem)]"}>
         <Pregunta id="pregunta-bienvenida" texto="¿Ya es cliente o es la primera vez?" />
       </div>
 
