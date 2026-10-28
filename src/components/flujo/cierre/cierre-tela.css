@@ -313,6 +313,14 @@
     grid-column: 1 / -1;
   }
 }
+/* CENTRADO (Diego, 2026-10-28: «se ve cargado hacia la izquierda»): sin los
+ * documentos, el comprobante es UNA columna al centro en cualquier orientación. */
+@media (min-width: 960px) and (orientation: landscape) {
+  .comprobante-tela.comprobante-tela--centrado {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 34rem;
+  }
+}
 .comprobante-tela__acciones {
   position: sticky;
   bottom: -12px;

@@ -117,8 +117,10 @@ test("el siguiente cliente no hereda el consentimiento del anterior", async ({ p
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
   await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
 
-  /* ── Siguiente cliente, en la misma tablet y sin recargar ──────────────── */
+  /* ── Siguiente cliente: vuelve a la portada con todo nuevo (2026-10-28) ── */
   await page.getByRole("button", { name: /siguiente cliente/i }).click();
+  await expect(page.locator("#burbuja-registrado")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("ticket-del-pedido")).not.toContainText(/CLIENTE/);
   await cruzarUmbral(page);
   await hastaElCierreConBordado(page, "CLIENTE DOS");
 

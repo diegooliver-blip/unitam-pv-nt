@@ -20,7 +20,7 @@ import {
 import { bordadosDeRenglon } from "@/lib/calculo";
 import { Paso0Bienvenida } from "@/components/flujo/Paso0Bienvenida";
 import { ProveedorAtras, useAtrasDelNavegador, useRegistroAtras } from "@/lib/atras";
-import { leerBorrador } from "@/lib/borrador";
+import { leerBorrador, olvidarBorrador } from "@/lib/borrador";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { Escena, HiloDelPedido, TelaViva, type PasoDelHilo } from "@/components/tela";
 import { useDireccion } from "@/components/tela/useDireccion";
@@ -210,6 +210,25 @@ function Flujo() {
     setAbrirEnArmar(null);
     setCarritoAbierto(false);
     setConfirmando(false);
+  }
+
+  /* «SIGUIENTE CLIENTE» EMPIEZA DE CERO DE VERDAD (Diego, 2026-10-28: «que me
+   * mande realmente al inicio, con carrito limpio y todo nuevo»). Además de
+   * reiniciar el pedido, se olvida lo que la pestaña recuerda (lugar, borrador,
+   * envío al punto de venta) y se recarga la portada: ningún estado de
+   * pantalla sobrevive al cliente anterior. */
+  function siguienteCliente() {
+    volverAlInicio();
+    window.setTimeout(() => {
+      olvidarBorrador();
+      try {
+        for (const k of Object.keys(window.sessionStorage))
+          if (k.startsWith("unitam")) window.sessionStorage.removeItem(k);
+      } catch {
+        /* sin sessionStorage no hay nada que olvidar */
+      }
+      window.location.replace("/");
+    }, 0);
   }
 
   /* LA FLECHA RETROCEDE UN PASO, NO HASTA LA BIENVENIDA.
@@ -474,7 +493,7 @@ function Flujo() {
           <main ref={lienzo} className="armazon__momento">
             <Escena clave={claveMomento} direccion={direccion} className="armazon__escena">
               {folio ? (
-                <Cerrar onAtras={() => irA("armar")} onSiguienteCliente={volverAlInicio} />
+                <Cerrar onAtras={() => irA("armar")} onSiguienteCliente={siguienteCliente} />
               ) : momento === null ? (
                 <Paso0Bienvenida
                   onElegir={(m) => {
@@ -513,7 +532,7 @@ function Flujo() {
               ) : (
                 <Cerrar
                   onAtras={volverDelCierre}
-                  onSiguienteCliente={volverAlInicio}
+                  onSiguienteCliente={siguienteCliente}
                   onVerCarrito={() => setCarritoAbierto(true)}
                 />
               )}

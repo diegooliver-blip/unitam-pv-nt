@@ -15,7 +15,8 @@ import {
   type PosicionDelMapa,
   type PosicionEspecifica,
 } from "@/lib/mapa-de-posiciones";
-import { SUBLINEAS_QUE_NO_SE_BORDAN } from "@/lib/posiciones-de-la-prenda";
+import { SUBLINEAS_QUE_NO_SE_BORDAN, genericoDeSku } from "@/lib/posiciones-de-la-prenda";
+import { clavePosicion, posicionesDadasDeBajaDelModelo } from "@/lib/ajuste-logo";
 
 /* LAS FILAS DE «¿DÓNDE VA?» DESDE EL ERP (v42) · funciones puras.
  *
@@ -198,6 +199,14 @@ export function filasDelErp(
   >();
   const regionesSinFila: string[] = [];
   const medidas = vistas.flatMap((v) => v.datos.medidas);
+  /* DADAS DE BAJA NO SE OFRECEN (Diego, 2026-10-28: PB rechazado por «0803O9
+   * no está dada de alta en el ERP para CAEJSMLB5502C»). El SP de posiciones
+   * del ERP vivo trae también las de estatus 2 de la clase; el catálogo local
+   * (`posicionesDadasDeBajaDelModelo`, pvuPosicionPrenda) sabe cuáles están de
+   * baja para ESTE modelo, y el NT las rechaza al levantar. */
+  const deBaja = new Set(
+    sku ? posicionesDadasDeBajaDelModelo(genericoDeSku(sku)).map(clavePosicion) : [],
+  );
   for (const v of vistas) {
     const atras = esVistaDeAtras(v.vista);
     for (const r of v.datos.regiones) {
@@ -209,7 +218,9 @@ export function filasDelErp(
       /* Bolsa, bajo la bolsa e inferior viven en su pecho; el puño, en su
        * manga (`FAMILIA_DE`, Diego 2026-10-13). */
       const nombre = filaDeLaFamilia(miembro);
-      const suyas = v.datos.posiciones.filter((p) => p.idRegion === r.idRegion);
+      const suyas = v.datos.posiciones.filter(
+        (p) => p.idRegion === r.idRegion && !deBaja.has(claveCompletaDelErp(p)),
+      );
       porFila.set(nombre, [...(porFila.get(nombre) ?? []), ...suyas]);
       regionesDeFila.set(nombre, [
         ...(regionesDeFila.get(nombre) ?? []),

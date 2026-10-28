@@ -1,8 +1,7 @@
 import { CodigoDelPedido } from "@/components/flujo/cierre/CodigoDelPedido";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DocumentoPedido } from "@/components/DocumentoPedido";
-import { Home, Mail, Printer } from "lucide-react";
-import { DescargaPdf } from "@/components/flujo/DescargaPdf";
+import { Home } from "lucide-react";
 import { EnvioAlPuntoDeVenta } from "@/components/flujo/cierre/EnvioAlPuntoDeVenta";
 import { fichasConArte } from "@/components/flujo/ficha-del-pedido";
 import type { EntradaDelPdf } from "@/lib/pdf/entrada";
@@ -17,13 +16,13 @@ export function ComprobanteLevantado({
   folio,
   conArte,
   altasNT,
-  entradaDelPdf,
   onSiguienteCliente,
 }: {
   folio: string;
   conArte: ReturnType<typeof fichasConArte>;
   altasNT: (AltaDeLogotipoNT | null | "catalogo")[];
-  entradaDelPdf: EntradaDelPdf | null;
+  /** Ya no se usa aquí (sin «Los documentos del pedido», 2026-10-28). */
+  entradaDelPdf?: EntradaDelPdf | null;
   onSiguienteCliente: () => void;
 }) {
   const {
@@ -36,8 +35,12 @@ export function ComprobanteLevantado({
     pagos,
     levantado,
     llaveLevantada,
-    setPdfGenerado,
   } = usePedido();
+  /* El folio del punto de venta; mientras no contesta, no se enseña el
+   * provisional EV… como si fuera el folio (Diego, 2026-10-28: «es un folio
+   * falso»). */
+  const [folioPv, setFolioPv] = useState<string | null>(null);
+  const folioVisible = folioPv ?? "Asignando folio…";
   const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
   const inicial = ESTATUS.find((s) => s.codigo === "A1");
 
@@ -68,11 +71,11 @@ export function ComprobanteLevantado({
       {/* A LA VISTA SIN SCROLL (rediseño): en horizontal el recibo va a la
        * izquierda y lo que se lleva Diseño a la derecha; la salida —«Siguiente
        * cliente»— queda pegada al pie del momento en las dos orientaciones. */}
-      <div className="comprobante-tela mx-auto w-full text-center">
+      <div className="comprobante-tela comprobante-tela--centrado mx-auto w-full text-center">
         <div className="comprobante-tela__recibo">
           {/* El recibo es de UNITAM: la marca lo encabeza (Diego, 2026-10-23). */}
           <MarcaUnitam tamano="etiqueta" className="mb-3" />
-          <CodigoDelPedido folio={folio} folioProvisional={folio} sucursal="" />
+          <CodigoDelPedido folio={folioVisible} folioProvisional={folio} sucursal="" />
           {/* El check se DIBUJA, no aparece de golpe: es la prueba visual de
            * que el pedido ya quedó, no un ícono decorativo cualquiera. */}
           <span className="pop-in mx-auto grid size-12 place-items-center rounded-full bg-success/15">
@@ -89,7 +92,11 @@ export function ComprobanteLevantado({
             </svg>
           </span>
           {/* El festejo de hilo: una vez por folio. Los montos no se animan. */}
-          <Celebracion disparo={1} motivo="pedido" mensaje={`Pedido levantado, folio ${folio}`} />
+          <Celebracion
+            disparo={1}
+            motivo="pedido"
+            mensaje={`Pedido levantado${folioPv ? `, folio ${folioPv}` : ""}`}
+          />
           <h2
             ref={avisoLevantado}
             className="mt-3 scroll-mt-24 font-[family-name:var(--tela-letra-pregunta)] text-3xl font-semibold text-foreground"
@@ -113,7 +120,7 @@ export function ComprobanteLevantado({
               data-testid="folio-cosido"
               className="cierre-tela__folio font-mono text-3xl font-bold break-all text-foreground"
             >
-              {folio}
+              {folioVisible}
             </p>
             <dl className="mt-3 space-y-1 border-t border-border pt-3 text-sm">
               {(
@@ -158,49 +165,18 @@ export function ComprobanteLevantado({
            * 2026-10-13). Va después del nombre del logotipo, que es lo único
            * que falta teclear para que el alta pase. `EnvioAlNT` (camino por
            * servidor, nunca conectado) queda sin usar hasta que haya túnel. */}
-          <EnvioAlPuntoDeVenta llave={llaveLevantada} conArte={conArte} altasNT={altasNT} />
+          <EnvioAlPuntoDeVenta
+            llave={llaveLevantada}
+            conArte={conArte}
+            altasNT={altasNT}
+            onFolio={setFolioPv}
+          />
         </div>
 
-        {/* IMPRIMIR SACA LA HOJA DE LA SUCURSAL; ESTO ENTREGA EL ARCHIVO DEL
-         * CLIENTE. Son dos cosas distintas y por eso son dos botones. La huella
-         * del PDF se guarda fuera del documento: un archivo no puede contener
-         * su propio hash. Va FUERA de la barra pegada de abajo: con el selector
-         * de documento (2026-10-14) la barra crecía a casi toda la pantalla y
-         * tapaba el paquete de Diseño. */}
-        {entradaDelPdf && (
-          <div className="comprobante-tela__documentos">
-            <DescargaPdf
-              entrada={entradaDelPdf}
-              onGenerado={(pdf) =>
-                setPdfGenerado({
-                  sha256: pdf.sha256Pdf,
-                  bytes: pdf.bytes,
-                  en: new Date().toISOString(),
-                })
-              }
-            />
-          </div>
-        )}
-
+        {/* SIN «LOS DOCUMENTOS DEL PEDIDO», IMPRIMIR NI ENVIAR (Diego,
+         * 2026-10-28). Sólo queda «Siguiente cliente». */}
         <div className="comprobante-tela__acciones">
           <div className="entra-escena flex flex-wrap gap-2" style={{ ["--i" as string]: "3" }}>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="touch press inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
-            >
-              <Printer className="size-4" />
-              Imprimir
-            </button>
-            {e.correo && (
-              <button
-                type="button"
-                className="touch press inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold text-foreground"
-              >
-                <Mail className="size-4" />
-                Enviar
-              </button>
-            )}
             <button type="button" onClick={onSiguienteCliente} className="tela-boton-hilo w-full">
               <Home className="size-5" />
               Siguiente cliente

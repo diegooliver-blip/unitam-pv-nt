@@ -200,9 +200,8 @@ test("un pedido cerrado con logotipo deja la ficha para Diseño, en milímetros"
   await expect(page.getByTestId("pendientes-del-alta")).toContainText(/Esperan catálogo del NT/);
   await expect(page.getByTestId("pendientes-del-alta")).not.toContainText(/cve_tipotela/);
 
-  /* Y LO QUE YA ESTABA SIGUE EN SU SITIO: imprimir y el PDF del cliente. */
-  await expect(page.getByRole("button", { name: "Imprimir" })).toBeVisible();
-  await expect(page.getByTestId("descargar-pdf")).toBeVisible();
+  /* Sin documentos ni imprimir en el pedido levantado (Diego, 2026-10-28). */
+  await expect(page.getByRole("button", { name: "Imprimir" })).toHaveCount(0);
   await capturar(page, info, "3-ficha-completa-con-milimetros");
 });
 
@@ -223,6 +222,6 @@ test("un pedido sin bordado no inventa una entrega a Diseño", async ({ page }, 
   await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
 
   await expect(page.getByTestId("entrega-a-diseno")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Imprimir" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /siguiente cliente/i })).toBeVisible();
   await capturar(page, info, "4-sin-bordado-sin-entrega");
 });

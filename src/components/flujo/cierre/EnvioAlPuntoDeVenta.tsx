@@ -103,10 +103,13 @@ export function EnvioAlPuntoDeVenta({
   llave,
   conArte,
   altasNT,
+  onFolio,
 }: {
   llave: string | null;
   conArte: ReturnType<typeof fichasConArte>;
   altasNT: (AltaDeLogotipoNT | null | "catalogo")[];
+  /** El folio real del punto de venta (serie + número) cuando el ERP contesta. */
+  onFolio?: ((folio: string) => void) | undefined;
 }) {
   const plazos = useMemo(() => plazosDeSucursal(SUCURSAL_DEL_ENVIO), []);
   const [cveEntrega, setCveEntrega] = useState<string>(CVE_ENTREGA_DE_PRUEBAS);
@@ -117,6 +120,12 @@ export function EnvioAlPuntoDeVenta({
   });
   const enVuelo = useRef(false);
   const autoIntentado = useRef(false);
+  /* EL FOLIO QUE VALE ES EL DEL SISTEMA (Diego, 2026-10-28): en cuanto el ERP
+   * contesta, el comprobante enseña «PB 10630», no el provisional EV…. */
+  const folioPv = estado.fase === "listo" ? `${estado.r.serie} ${Number(estado.r.folio)}` : null;
+  useEffect(() => {
+    if (folioPv) onFolio?.(folioPv);
+  }, [folioPv, onFolio]);
   /* El sondeo del buzón se corta si la pantalla se va («Siguiente cliente»). */
   const montado = useRef(true);
   useEffect(() => {

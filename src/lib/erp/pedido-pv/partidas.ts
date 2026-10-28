@@ -180,6 +180,14 @@ export function claveDeOtraPrenda(
   if (deEsta.length === 0) return null;
   const esta = (x: PosicionDelCatalogo) => clavePosicion(x) === completa;
   if (deEsta.some((x) => esta(x) && x.estatus !== 2)) return null;
+  /* Es de ESTA prenda pero el ERP la tiene dada de baja: se dice así, no
+   * «de otra prenda» (2026-10-28, 0803O9 en CAEJSMLB5502C). */
+  const deBajaAqui = deEsta.find(esta);
+  if (deBajaAqui)
+    return {
+      motivo: `La posición ${completa} (${deBajaAqui.descripcion.replace(/\s+/g, " ").trim().toLowerCase()}) está dada de baja en el ERP para ${modelo}: elige otra en el estudio de bordado`,
+      tipo: "captura",
+    };
   const deOtra = POSICIONES.find((x) => esta(x) && !x.genericos.includes(gen));
   if (!deOtra) return null;
   const que = deOtra

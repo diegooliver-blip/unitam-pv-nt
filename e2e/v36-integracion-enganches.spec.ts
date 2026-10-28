@@ -266,7 +266,7 @@ test("el consentimiento es un tap propio y sin él no se firma", async ({ page }
  * 3 · LA DESCARGA DEL PDF
  * ═══════════════════════════════════════════════════════════════════════════ */
 
-test("el pedido levantado ofrece el documento del cliente junto a Imprimir", async ({
+test("el pedido levantado ya no ofrece documentos, imprimir ni enviar", async ({
   page,
 }, info) => {
   await pedidoConBordado(page);
@@ -308,10 +308,10 @@ test("el pedido levantado ofrece el documento del cliente junto a Imprimir", asy
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
   await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
 
-  /* IMPRIMIR SACA LA HOJA DE LA SUCURSAL; ESTO ENTREGA EL ARCHIVO DEL CLIENTE.
-   * Son dos botones porque son dos cosas. */
-  await expect(page.getByRole("button", { name: "Imprimir" })).toBeVisible();
-  await expect(page.getByTestId("descargar-pdf")).toBeVisible();
-  await expect(page.getByTestId("compartir-pdf")).toBeVisible();
-  await capturar(page, info, "6-descarga-junto-a-imprimir");
+  /* SIN «LOS DOCUMENTOS DEL PEDIDO», IMPRIMIR NI ENVIAR (Diego, 2026-10-28):
+   * sólo «Siguiente cliente». */
+  await expect(page.getByRole("button", { name: "Imprimir" })).toHaveCount(0);
+  await expect(page.getByTestId("descargar-pdf")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /siguiente cliente/i })).toBeVisible();
+  await capturar(page, info, "6-solo-siguiente-cliente");
 });

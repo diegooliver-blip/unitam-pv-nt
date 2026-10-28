@@ -1906,3 +1906,20 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   entrada de las posiciones ni en el ERP ni en el catálogo local; no se inventó. Los textos
   bordados no se reinician, sólo los logotipos. *(Ajusta la entrada del 2026-10-23 de la tira de
   prendas.)*
+## 2026-10-28 · Pedido levantado: centrado, folio real, sin documentos; siguiente cliente de cero
+
+- **2026-10-28 · Folio real del sistema.** «El folio EV00000… es un folio falso, ya utiliza el número
+  de pedido que corresponde conforme al sistema.» El comprobante enseña el folio que contesta el
+  punto de venta (serie + número, p. ej. «PB 10630»); mientras no contesta dice «Asignando folio…».
+  El provisional EV sigue sellando la evidencia de la firma, pero ya no se enseña como folio.
+- **2026-10-28 · Comprobante centrado.** «El resumen de PEDIDO LEVANTADO se ve cargado hacia la
+  izquierda.» Una sola columna al centro.
+- **2026-10-28 · Sin «Los documentos del pedido», imprimir ni enviar.** Sólo queda «Siguiente
+  cliente». *(Sustituye los botones Imprimir/Enviar y la descarga del PDF en el comprobante.)*
+- **2026-10-28 · «Siguiente cliente» empieza de cero.** «Que me mande realmente al inicio, con
+  carrito limpio y todo nuevo.» Reinicia el pedido, olvida lo que recuerda la pestaña (lugar,
+  borrador, envío) y recarga la portada.
+- **2026-10-28 · Posiciones dadas de baja no se ofrecen.** El PV rechazó «0803O9 … no está dada de
+  alta en el ERP para CAEJSMLB5502C»: la posición es de la camisa ejecutiva pero está de baja
+  (estatus 2) y el ERP vivo la seguía ofreciendo. El estudio ya no la ofrece y el aviso dice «dada
+  de baja», no «de otra prenda».
