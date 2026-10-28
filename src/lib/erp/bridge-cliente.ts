@@ -22,6 +22,13 @@ import {
 } from "@/lib/erp/contrato-bridge";
 import { fuenteDeServerFns, type FuenteDelErp, type RecursoDelErp } from "@/lib/erp/fuente-del-erp";
 import { modoDeConexion, type ModoDeConexion } from "@/lib/erp/modo-de-conexion";
+import { TEXTO_DEL_MOTIVO, type MotivoSinErp } from "@/lib/erp/puente-remoto";
+import {
+  crearRutaAlBridge,
+  ErrorDeRuta,
+  rutaAlBridge,
+  type RutaAlBridge,
+} from "@/lib/erp/ruta-al-bridge";
 import { esServicioSinConfigurar, leerError } from "@/server/plataforma/errores";
 
 /* EL CLIENTE DEL BRIDGE DEL ERP (v41) · cómo la plataforma CONSUME el bridge.
@@ -159,8 +166,8 @@ export type EstadoDelBridge =
   | { modo: "sin-erp" }
   | { modo: "sin-consultar" }
   | { modo: "vivo"; al: string }
-  | { modo: "copia"; al: string }
-  | { modo: "caido" };
+  | { modo: "copia"; al: string; motivo?: MotivoSinErp }
+  | { modo: "caido"; motivo?: MotivoSinErp };
 
 /** La envoltura validada; Zod no infiere `datos` a través del genérico. */
 type Envoltura<T> = { datos: T; origen: DelErp<T>["origen"]; al: string };
@@ -174,6 +181,10 @@ export type OpcionesDelCliente = {
   base?: string | null | undefined;
   /** Modo `servidor`: cómo se llama a la server fn de cada recurso. */
   fuente?: FuenteDelErp;
+  /** Base del puente remoto (`/api/puente`) para cuando el local no contesta. */
+  puente?: string | null;
+  /** La ruta ya armada (la app comparte `rutaAlBridge`); gana a base/puente. */
+  ruta?: RutaAlBridge;
   /** Inyectable para pruebas sin red. */
   fetch?: typeof fetch;
   /** Inyectable para pruebas; por omisión `localStorage` (si existe). */
@@ -206,6 +217,15 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
   const almacen = op.almacen === undefined ? almacenPorOmision() : op.almacen;
   const fuente = op.fuente ?? fuenteDeServerFns;
   const tiempo = (r: RecursoDelErp) => op.timeoutMs ?? TIMEOUT_POR_RECURSO_MS[r];
+  /* Por dónde se llega al bridge en modo directo: local y, si hay, el puente. */
+  const via: RutaAlBridge =
+    op.ruta ??
+    crearRutaAlBridge({
+      local: base || null,
+      puente: op.puente ?? null,
+      ...(op.fetch ? { fetch: op.fetch } : {}),
+      almacen,
+    });
 
   let estado: EstadoDelBridge = activo ? { modo: "sin-consultar" } : { modo: "sin-erp" };
   /* Modo `servidor` sin ERP configurado en el servidor (sin `ERP_API_URL`):
@@ -267,13 +287,12 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
       );
       return Promise.race([fuente(recurso, entrada, corte.signal), cancelado]);
     }
-    const hacer = op.fetch ?? (typeof fetch === "function" ? fetch : null);
-    if (!hacer) throw new Error("sin fetch");
     /* La v1 exige llave y el navegador no la tiene: en directo viaja por el
      * alias `/erp/v1/*` del bridge (sin llave, sólo lectura). Sin esto, cada
      * precio daba 401 y la barra decía «ERP sin conexión» (2026-10-27). */
     const camino = ruta.startsWith("/api/v1/") ? `/erp/v1/${ruta.slice(8)}` : ruta;
-    const res = await hacer(base + camino, {
+    /* Local primero; en otra laptop, el puente remoto (`ruta-al-bridge.ts`). */
+    const res = await via.pedir(camino, {
       signal: corte.signal,
       headers: { accept: "application/json" },
     });
@@ -330,7 +349,12 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
       }
       console.warn(`[erp] ${ruta}: ${err instanceof Error ? err.message : String(err)}`);
       const copia = leerCopia(ruta, forma);
-      fijarEstado(copia ? { modo: "copia", al: copia.al } : { modo: "caido" });
+      const motivo = err instanceof ErrorDeRuta ? err.motivo : undefined;
+      fijarEstado(
+        copia
+          ? { modo: "copia", al: copia.al, ...(motivo ? { motivo } : {}) }
+          : { modo: "caido", ...(motivo ? { motivo } : {}) },
+      );
       return copia;
     } finally {
       clearTimeout(reloj);
@@ -493,12 +517,10 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
      *  y sólo si hay URL del bridge; sin server fn. */
     async autorizarFlete(sucursal: string, contrasena: string): Promise<boolean | null> {
       if (!base) return null;
-      const hacer = op.fetch ?? (typeof fetch === "function" ? fetch : null);
-      if (!hacer) return null;
       const corte = new AbortController();
       const reloj = setTimeout(() => corte.abort(), op.timeoutMs ?? TIMEOUT_DEL_BRIDGE_MS);
       try {
-        const res = await hacer(base + "/erp/autorizar-flete", {
+        const res = await via.pedir("/erp/autorizar-flete", {
           method: "POST",
           signal: corte.signal,
           headers: { accept: "application/json", "content-type": "application/json" },
@@ -539,6 +561,7 @@ export const URL_DEL_BRIDGE: string | null =
 export const bridge: ClienteDelBridge = crearClienteDelBridge({
   modo: MODO_DEL_ERP,
   base: MODO_DEL_ERP === "directo" ? ENV["VITE_ERP_BRIDGE_URL"] : null,
+  ruta: rutaAlBridge,
 });
 
 /* ── HOOKS ─────────────────────────────────────────────────────────────────
@@ -691,7 +714,9 @@ export function textoDelAviso(e: EstadoDelBridge, ahora: number = Date.now()): s
   if (e.modo === "vivo") return `ERP en vivo · ${haceCuanto(e.al, ahora)}`;
   if (e.modo === "copia")
     return `ERP sin conexión · copia de las ${new Date(e.al).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}`;
-  if (e.modo === "caido") return "ERP sin conexión";
+  /* Con el puente remoto se sabe por qué: se dice, sin culpar a quien atiende. */
+  if (e.modo === "caido")
+    return e.motivo ? `ERP sin conexión · ${TEXTO_DEL_MOTIVO[e.motivo]}` : "ERP sin conexión";
   return null;
 }
 

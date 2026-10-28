@@ -11,6 +11,13 @@ import { EjecutorSimulado } from "./simulado";
 import { EjecutorSql } from "./sql";
 import { configImagen } from "./logotipos-imagen";
 import { arrancarSondeoDelBuzon, esEnsayo } from "./buzon";
+import { arrancarPuenteRemoto, diagnosticoDeRedLocal, llaveDelPuenteValida } from "./puente-remoto";
+import {
+  CABECERA_CLIENTE_DEL_PUENTE,
+  CABECERA_LLAVE_DEL_PUENTE,
+  RUTA_PING_DEL_PUENTE,
+  RUTA_RED_DEL_PUENTE,
+} from "@/lib/erp/puente-remoto";
 import { legadoDeLogotipos } from "./consultas-logotipos";
 import {
   claveDeRutaContorno,
@@ -87,6 +94,8 @@ export interface OpcionesServidor {
   bitacora?: string | null;
   /** POST /erp/pedido-pv (null/ausente = 503: sin SQL o en simulado). */
   pedidoPv?: EnvioPedidoPv | null;
+  /** Puerto del puente remoto: TODA petición exige esta llave (x-puente-llave). */
+  llaveDelPuente?: string | null;
 }
 
 /** `https://unitam-pv-*-equipo.vercel.app` acepta `https://unitam-pv-abc123-equipo.vercel.app`
@@ -125,6 +134,40 @@ export function crearServidor(
       }))
     : null;
   return createServer(async (req, res) => {
+    /* EL PUERTO DEL PUENTE REMOTO (2026-10-28, bridge/puente-remoto.ts): lo
+     * que llega por el túnel exige la llave compartida en TODO, antes de
+     * cualquier ruta (imagen, contorno, alias y /erp/* incluidos). */
+    if (op.llaveDelPuente) {
+      if (!llaveDelPuenteValida(op.llaveDelPuente, req.headers[CABECERA_LLAVE_DEL_PUENTE])) {
+        res.writeHead(401, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ error: { codigo: "no_autorizado" } }));
+        return;
+      }
+      if ((req.url ?? "").split("?")[0] === RUTA_PING_DEL_PUENTE) {
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: true, al: new Date().toISOString() }));
+        return;
+      }
+      /* ¿VPN, SQL, o la LAN de la oficina chocando con la VPN? (28-oct) */
+      if ((req.url ?? "").split("?")[0] === RUTA_RED_DEL_PUENTE) {
+        const d = await diagnosticoDeRedLocal(cfg.sql).catch(() => null);
+        res.writeHead(d ? 200 : 500, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify(d ?? { error: "sin diagnóstico" }));
+        return;
+      }
+    }
+    /* Ping sin SQL: el navegador lo usa para saber si el bridge está en ESTA
+     * PC (src/lib/erp/ruta-al-bridge.ts). */
+    if (req.method === "GET" && (req.url ?? "").split("?")[0] === "/erp/ping") {
+      const o = req.headers.origin;
+      if (o && cfg.origenes.some((x) => origenCoincide(x, o))) {
+        res.setHeader("Access-Control-Allow-Origin", o);
+        res.setHeader("Vary", "Origin");
+      }
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end('{"ok":true}');
+      return;
+    }
     const origen = req.headers.origin;
     const origenPermitido = !!origen && cfg.origenes.some((o) => origenCoincide(o, origen));
     if (origenPermitido) {
@@ -260,7 +303,12 @@ export function crearServidor(
       return;
     }
 
-    const ip = req.socket.remoteAddress ?? "?";
+    /* Por el puente todo llega de 127.0.0.1: se cuenta por la IP de la laptop
+     * que Vercel manda (ya se verificó la llave). */
+    const delPuente = op.llaveDelPuente
+      ? String(req.headers[CABECERA_CLIENTE_DEL_PUENTE] ?? "").slice(0, 64)
+      : "";
+    const ip = delPuente ? `puente:${delPuente}` : (req.socket.remoteAddress ?? "?");
     if (!limite.permitir(ip)) {
       res.setHeader("Retry-After", "60");
       enviar({
@@ -527,6 +575,16 @@ async function main() {
       `[bridge] escuchando en http://${cfg.host}:${cfg.puerto} · ${cfg.simulado ? "MODO SIMULADO (datos de ejemplo)" : "ERP en vivo, solo lectura"}`,
     );
   });
+  /* EL PUENTE REMOTO (docs/erp/puente-remoto.md): segundo puerto, todo con
+   * llave, detrás de un túnel rápido de Cloudflare que se anuncia a Vercel.
+   * Sin ERP_PUENTE_REMOTO=1 no arranca. El pedido NO viaja por aquí. */
+  arrancarPuenteRemoto((llave) =>
+    crearServidor(servicio, cfg, undefined, {
+      simulado: cfg.simulado,
+      legadoSinLlave: true,
+      llaveDelPuente: llave,
+    }),
+  );
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

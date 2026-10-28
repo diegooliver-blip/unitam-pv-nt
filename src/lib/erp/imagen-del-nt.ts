@@ -1,4 +1,5 @@
 import { modoDeConexion } from "@/lib/erp/modo-de-conexion";
+import { rutaAlBridge } from "@/lib/erp/ruta-al-bridge";
 import { urlArteLogo } from "@/lib/logos-norte-url";
 
 /* LA IMAGEN DE UN LOGOTIPO DEL CATÁLOGO, DE CUALQUIER SUCURSAL (Diego, 2026-10-19).
@@ -33,12 +34,14 @@ const BASE_DEL_BRIDGE: string | null =
     : null;
 
 /** La URL de la imagen en el NT por el bridge; null sin bridge. La sucursal es
- *  opcional: sin ella el bridge la busca en `pvcatlogotipos`. */
+ *  opcional: sin ella el bridge la busca en `pvcatlogotipos`. En otra laptop
+ *  sale por el puente remoto (`ruta-al-bridge.ts`, mismo origen). */
 export function urlImagenDelNt(clave: string, sucursal?: string | null): string | null {
   const c = clave.trim().toUpperCase();
-  if (!BASE_DEL_BRIDGE || !/^[A-Z0-9-]{2,15}$/.test(c)) return null;
+  const base = BASE_DEL_BRIDGE ? (rutaAlBridge.baseParaImagen() ?? BASE_DEL_BRIDGE) : null;
+  if (!base || !/^[A-Z0-9-]{2,15}$/.test(c)) return null;
   const s = (sucursal ?? "").trim().toUpperCase();
-  return `${BASE_DEL_BRIDGE}/erp/logotipos/${encodeURIComponent(c)}/imagen${
+  return `${base}/erp/logotipos/${encodeURIComponent(c)}/imagen${
     s ? `?sucursal=${encodeURIComponent(s)}` : ""
   }`;
 }
