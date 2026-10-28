@@ -8,6 +8,9 @@
 #              (node + tsx bridge/servidor.ts; el bridge lee .env.local solo).
 #   3. Túnel  — cloudflared corre con %USERPROFILE%\.cloudflared\config.yml;
 #              si no hay config todavía (túnel sin crear), se salta.
+#   (Puente remoto, 28-oct: el túnel RÁPIDO lo vigila el bridge mismo cuando
+#    .env.local trae ERP_PUENTE_REMOTO=1; aquí basta con que el bridge viva.
+#    Ver docs/erp/puente-remoto.md.)
 #
 # Por qué se reescribió el paso 2 (21-oct): el bridge se murió y no volvió hasta
 # arrancarlo a mano. La bitácora del 20-oct muestra la causa: con la VPN parpadeando,
@@ -95,7 +98,11 @@ function SaludOk {
 }
 
 function TunelArriba {
-  return [bool](Get-Process cloudflared -ErrorAction SilentlyContinue)
+  # Sólo el túnel con nombre («tunnel run»). El túnel rápido del puente remoto
+  # (ERP_PUENTE_REMOTO=1) lo lanza y vigila el propio bridge: bridge/puente-remoto.ts.
+  $p = Get-CimInstance Win32_Process -Filter "Name='cloudflared.exe'" -ErrorAction SilentlyContinue |
+    Where-Object { $_.CommandLine -like "*tunnel run*" }
+  return [bool]$p
 }
 
 # Mata el bridge completo: tsx (padre) y el node que escucha (hijo).

@@ -1,4 +1,5 @@
 import { modoDeConexion } from "@/lib/erp/modo-de-conexion";
+import { rutaAlBridge } from "@/lib/erp/ruta-al-bridge";
 import { contornoDelOriginalEsMalo, recortarDeNuevo, type SegmentoNt } from "@/lib/erp/contorno-nt";
 import { mascaraDe, type Mascara } from "@/lib/logo-trazo";
 import { separarDelFondo } from "@/lib/mascara";
@@ -51,9 +52,12 @@ export async function leerContornoDelOriginal(
   if (!/^[A-Z0-9-]{2,15}$/.test(c))
     return { disponible: false, motivo: `«${c}» no es una clave de logotipo.` };
   try {
-    const r = await (opciones.f ?? fetch)(
-      `${base.replace(/\/+$/, "")}/erp/logotipos/${encodeURIComponent(c)}/contorno`,
-    );
+    const camino = `/erp/logotipos/${encodeURIComponent(c)}/contorno`;
+    /* La app usa la ruta compartida (local o puente remoto); las pruebas, su base. */
+    const r =
+      opciones.base === undefined && !opciones.f
+        ? await rutaAlBridge.pedir(camino)
+        : await (opciones.f ?? fetch)(`${base.replace(/\/+$/, "")}${camino}`);
     if (!r.ok)
       return { disponible: false, motivo: `El NT no contestó el contorno (HTTP ${r.status}).` };
     const j = (await r.json()) as {

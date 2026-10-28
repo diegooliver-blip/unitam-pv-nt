@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { AltaDeLogotipoNT } from "@/lib/alta-nt/contrato";
 import { esPendiente } from "@/lib/alta-nt/contrato";
 import { URL_DEL_BRIDGE } from "@/lib/erp/bridge-cliente";
+import { rutaAlBridge } from "@/lib/erp/ruta-al-bridge";
 import { llaveDeLogo } from "@/lib/erp/pedido-nt/armar";
 import { refLogoDe } from "@/lib/erp/pedido-pv/logotipos";
 import type { JsonPedidoPv } from "@/lib/erp/pedido-pv/tipos";
@@ -226,7 +227,9 @@ export function EnvioAlPuntoDeVenta({
     const ctl = new AbortController();
     const reloj = setTimeout(() => ctl.abort(), TIEMPO_LIMITE_MS);
     try {
-      if (!URL_DEL_BRIDGE) {
+      /* Otra laptop (la ruta ya eligió el puente remoto): directo al buzón, que
+       * es el camino durable de la escritura; el puente sólo lleva lecturas. */
+      if (!URL_DEL_BRIDGE || rutaAlBridge.vigente() === "puente") {
         clearTimeout(reloj);
         const r = await porElBuzon(llave, { idempotencia: llave, json, imagenes, ...clienteNuevo });
         try {
