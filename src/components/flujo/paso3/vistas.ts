@@ -77,3 +77,16 @@ export function anchoDelBordadoPct(
   }
   return anchoPreviaPct(pos, e.tamano, vistaMostrada);
 }
+
+/** Ancho real del bordado en mm, para el grosor del hilo de la vista bordada:
+ *  la medida del ajuste si existe, luego el cm del tamaño en la posición, y
+ *  al último lo que mide en la foto (1.15 %/cm del frente). Sólo visual. */
+export function anchoRealMm(pos: PosicionPrevia, e: Eleccion, vistaMostrada: string): number {
+  const a = arteConAjuste(e);
+  const cm =
+    medidaDelAjuste(e)?.anchoCm ??
+    (a?.medidaFijada ? a.anchoCm : null) ??
+    cmDeTamano(pos, e.tamano) ??
+    anchoDelBordadoPct(pos, e, vistaMostrada) / PCT_POR_CM_FRENTE;
+  return Math.max(10, cm * 10);
+}

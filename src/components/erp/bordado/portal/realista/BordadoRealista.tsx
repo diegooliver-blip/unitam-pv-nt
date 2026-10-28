@@ -1,25 +1,29 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  iluminarBordado,
-  prepararBordado,
-  type BordadoPreparado,
+  bordadoRealista,
+  type BordadoIluminado,
   type ColorRgb,
   type Tecnica,
 } from "./bordado-realista";
+import type { MensajeAlBordado, MensajeDelBordado } from "./bordado-realista-worker";
 
 /* ── El puente DOM de `bordado-realista.ts` ──────────────────────────────
  *
- * Lee el arte en un canvas, lo prepara UNA vez por logotipo + tamaño +
- * técnica (caché de módulo) y vuelve a iluminar al mover la luz. Pinta dos
- * lienzos: el entorno (sombra y fruncido, debajo y un poco más grande) y el
- * hilo (mismo tamaño y misma forma que el arte).
+ * Lee el arte en un canvas a la resolución que de verdad se va a ver (el
+ * ancho en pantalla × densidad, y al menos lo que pide la escala real para
+ * que de cerca se vean los hilos), lee la luz baja-frecuencia de la foto de
+ * la prenda bajo el logotipo, y manda todo al worker. Pinta dos lienzos: el
+ * entorno (sombra y fruncido, debajo y un poco más grande) y el hilo (mismo
+ * tamaño y misma forma que el arte).
  *
- * Si el arte no se deja leer —otro dominio sin CORS, imagen rota— se queda
- * `alterno` (la composición de siempre) y se marca `data-realista="no"`: no
- * se finge un bordado que no se calculó. */
+ * Mientras calcula se ve `alterno` (la composición de siempre). Si el arte no
+ * se deja leer —otro dominio sin CORS, imagen rota— se queda `alterno` y se
+ * marca `data-realista="no"`: no se finge un bordado que no se calculó. */
 
-const CACHE = new Map<string, Promise<BordadoPreparado>>();
-const TOPE_CACHE = 24;
+type Resultado = BordadoIluminado & { ms: number; res: number };
+
+const CACHE = new Map<string, Promise<Resultado>>();
+const TOPE_CACHE = 16;
 
 function cargar(src: string): Promise<HTMLImageElement> {
   return new Promise((resolver, rechazar) => {
@@ -27,33 +31,204 @@ function cargar(src: string): Promise<HTMLImageElement> {
     if (!src.startsWith("data:")) img.crossOrigin = "anonymous";
     img.decoding = "async";
     img.onload = () => resolver(img);
-    img.onerror = () => rechazar(new Error("no cargó el arte"));
+    img.onerror = () => rechazar(new Error("no cargó la imagen"));
     img.src = src;
   });
 }
 
-/** Prepara (o devuelve de la caché) el bordado de un arte a cierta resolución. */
-function preparadoDe(
+/* ── El worker, uno para toda la página ──────────────────────────────── */
+
+let worker: Worker | null | undefined;
+let siguienteId = 1;
+const pendientes = new Map<number, (m: MensajeDelBordado) => void>();
+
+function elWorker(): Worker | null {
+  if (worker !== undefined) return worker;
+  try {
+    worker = new Worker(new URL("./bordado-realista-worker.ts", import.meta.url), {
+      type: "module",
+    });
+    worker.onmessage = (ev: MessageEvent<MensajeDelBordado>) => {
+      const listo = pendientes.get(ev.data.id);
+      pendientes.delete(ev.data.id);
+      listo?.(ev.data);
+    };
+    worker.onerror = () => {
+      /* Si el worker muere, lo pendiente se calcula en el hilo principal. */
+      worker = null;
+    };
+  } catch {
+    worker = null;
+  }
+  return worker;
+}
+
+function calcular(m: Omit<MensajeAlBordado, "id">): Promise<BordadoIluminado & { ms: number }> {
+  const enHilo = () => {
+    const t0 = performance.now();
+    const r = bordadoRealista(
+      { data: m.pixeles, width: m.ancho, height: m.alto },
+      {
+        tecnica: m.tecnica,
+        paleta: m.paleta,
+        mmPorPx: m.mmPorPx,
+        luzGrados: m.luzGrados,
+        luzPrenda: m.luzPrenda,
+      },
+    );
+    return { ...r, ms: Math.round(performance.now() - t0) };
+  };
+  const w = elWorker();
+  if (!w) return Promise.resolve().then(enHilo);
+  return new Promise((resolver, rechazar) => {
+    const id = siguienteId++;
+    pendientes.set(id, (r) => (r.ok ? resolver(r) : rechazar(new Error(r.motivo))));
+    w.postMessage({ ...m, id } satisfies MensajeAlBordado);
+  }).catch(() => enHilo()) as Promise<BordadoIluminado & { ms: number }>;
+}
+
+/* ── La luz de la foto bajo el logotipo ──────────────────────────────── */
+
+/** Dónde cae el logotipo en la caja de la foto (que la cubre, object-cover). */
+export type EnLaPrenda = {
+  /** La foto de la prenda (la misma que está detrás). */
+  src: string;
+  /** Centro del logotipo, en fracción del ancho y del alto de la caja. */
+  cx: number;
+  cy: number;
+  /** Ancho del logotipo en fracción del ancho de la caja. */
+  ancho: number;
+  /** Ancho / alto de la caja de la foto. */
+  aspecto: number;
+};
+
+/** Campo ancho×alto (≈ 1) con la luz baja-frecuencia de la foto bajo el
+ *  logotipo, relativa a la tela de alrededor: los pliegues y la sombra de la
+ *  prenda, no su color (una polo marino no oscurece el hilo). */
+async function luzDeLaPrenda(
+  prenda: EnLaPrenda,
+  w: number,
+  h: number,
+): Promise<Float32Array | undefined> {
+  const foto = await cargar(prenda.src);
+  const iw = foto.naturalWidth;
+  const ih = foto.naturalHeight;
+  if (!iw || !ih) return undefined;
+  const H = 1 / prenda.aspecto;
+  const s = Math.max(1 / iw, H / ih);
+  const ox = (1 - iw * s) / 2;
+  const oy = (H - ih * s) / 2;
+  const aw = prenda.ancho;
+  const ah = (aw * h) / w;
+  const x0 = (prenda.cx - aw / 2 - ox) / s;
+  const y0 = (prenda.cy * H - ah / 2 - oy) / s;
+  const sw = aw / s;
+  const sh = ah / s;
+  const N = 24;
+  const nh = Math.max(4, Math.round((N * h) / w));
+  const lienzo = document.createElement("canvas");
+  lienzo.width = N * 3;
+  lienzo.height = nh * 3;
+  const ctx = lienzo.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return undefined;
+  /* Tres veces el recuadro: el centro es el logotipo, el resto la referencia. */
+  ctx.drawImage(foto, x0 - sw, y0 - sh, sw * 3, sh * 3, 0, 0, N * 3, nh * 3);
+  const px = ctx.getImageData(0, 0, N * 3, nh * 3).data;
+  const lum = (i: number) => 0.2126 * px[i]! + 0.7152 * px[i + 1]! + 0.0722 * px[i + 2]!;
+  let ref = 0;
+  let cuenta = 0;
+  for (let i = 0; i < px.length; i += 4) {
+    ref += lum(i);
+    cuenta++;
+  }
+  ref = Math.max(6, ref / cuenta);
+  const chico = new Float32Array(N * nh);
+  for (let y = 0; y < nh; y++)
+    for (let x = 0; x < N; x++) {
+      const i = ((y + nh) * N * 3 + x + N) * 4;
+      chico[y * N + x] = Math.max(0.72, Math.min(1.12, (lum(i) / ref) ** 0.8));
+    }
+  const campo = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const fy = Math.max(0, Math.min(nh - 1.001, ((y + 0.5) / h) * nh - 0.5));
+    const y0i = Math.floor(fy);
+    const ty = fy - y0i;
+    for (let x = 0; x < w; x++) {
+      const fx = Math.max(0, Math.min(N - 1.001, ((x + 0.5) / w) * N - 0.5));
+      const x0i = Math.floor(fx);
+      const tx = fx - x0i;
+      const a = chico[y0i * N + x0i]!;
+      const b = chico[y0i * N + x0i + 1]!;
+      const c = chico[(y0i + 1) * N + x0i]!;
+      const d = chico[(y0i + 1) * N + x0i + 1]!;
+      campo[y * w + x] = (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+    }
+  }
+  return campo;
+}
+
+/* ── Preparar (o tomar de la caché) ──────────────────────────────────── */
+
+function firma(src: string) {
+  return src.length > 200 ? `${src.slice(0, 120)}…${src.length}…${src.slice(-60)}` : src;
+}
+
+function resultadoDe(
   src: string,
-  resolucion: number,
+  objetivo: number,
+  tope: number,
   tecnica: Tecnica,
-  paleta?: ColorRgb[],
-): Promise<BordadoPreparado> {
-  const llave = `${src.length > 200 ? `${src.slice(0, 120)}…${src.length}…${src.slice(-60)}` : src}|${resolucion}|${tecnica}|${paleta?.map((c) => `${c.r},${c.g},${c.b}`).join(";") ?? ""}`;
+  luzGrados: number,
+  anchoMm: number | undefined,
+  paleta: ColorRgb[] | undefined,
+  prenda: EnLaPrenda | undefined,
+): Promise<Resultado> {
+  const llave = [
+    firma(src),
+    objetivo,
+    tope,
+    tecnica,
+    luzGrados,
+    anchoMm?.toFixed(1) ?? "",
+    paleta?.map((c) => `${c.r},${c.g},${c.b}`).join(";") ?? "",
+    prenda
+      ? `${firma(prenda.src)}@${prenda.cx.toFixed(3)},${prenda.cy.toFixed(3)},${prenda.ancho.toFixed(3)},${prenda.aspecto.toFixed(3)}`
+      : "",
+  ].join("|");
   const hay = CACHE.get(llave);
   if (hay) return hay;
-  const promesa = cargar(src).then((img) => {
-    const lado = Math.max(img.naturalWidth, img.naturalHeight) || 1;
-    const k = Math.min(1, resolucion / lado);
-    const w = Math.max(1, Math.round(img.naturalWidth * k));
-    const h = Math.max(1, Math.round(img.naturalHeight * k));
+  const promesa = cargar(src).then(async (img) => {
+    const nw = img.naturalWidth || 1;
+    const nh = img.naturalHeight || 1;
+    const lado = Math.max(nw, nh);
+    /* Escala real: con la medida, al menos ~9 px por mm (TrueView usa 5) para
+     * que en la lupa se vean los hilos; nunca más que el tope. Ampliar un arte
+     * chico no cambia su forma: es lo mismo que hace el navegador al verlo. */
+    const ladoMm = anchoMm ? (anchoMm * lado) / nw : undefined;
+    const res = Math.round(Math.min(tope, Math.max(256, objetivo, ladoMm ? ladoMm * 9 : 0)));
+    const k = res / lado;
+    const w = Math.max(1, Math.round(nw * k));
+    const h = Math.max(1, Math.round(nh * k));
     const lienzo = document.createElement("canvas");
     lienzo.width = w;
     lienzo.height = h;
     const ctx = lienzo.getContext("2d", { willReadFrequently: true });
     if (!ctx) throw new Error("sin contexto 2d");
     ctx.drawImage(img, 0, 0, w, h);
-    return prepararBordado(ctx.getImageData(0, 0, w, h), { tecnica, paleta });
+    const datos = ctx.getImageData(0, 0, w, h);
+    const luzPrenda = prenda ? await luzDeLaPrenda(prenda, w, h).catch(() => undefined) : undefined;
+    const r = await calcular({
+      llave: llave + `|${w}x${h}`,
+      ancho: w,
+      alto: h,
+      pixeles: datos.data,
+      tecnica,
+      paleta,
+      mmPorPx: anchoMm ? anchoMm / w : undefined,
+      luzGrados,
+      luzPrenda,
+    });
+    return { ...r, res: Math.max(w, h) };
   });
   promesa.catch(() => CACHE.delete(llave));
   CACHE.set(llave, promesa);
@@ -76,58 +251,79 @@ export function BordadoRealista({
   tecnica = "bordado",
   luzGrados = -135,
   resolucion = 480,
+  anchoMm,
+  prenda,
   paleta,
   alterno,
 }: {
   src: string;
   tecnica?: Tecnica;
   luzGrados?: number;
-  /** Lado mayor, en px, al que se calcula la puntada (más = zoom nítido). */
+  /** Tope del lado mayor, en px, al que se calcula (más = zoom nítido). */
   resolucion?: number;
+  /** Ancho real del bordado en mm: fija el grosor del hilo y el satín/tatami. */
+  anchoMm?: number | undefined;
+  /** Dónde cae en la foto de la prenda, para recibir su luz. */
+  prenda?: EnLaPrenda | undefined;
   /** Colores de las áreas del mapa de hilos, si ya lo hay. */
   paleta?: ColorRgb[];
   /** Lo que se ve mientras calcula o si el arte no se deja leer. */
   alterno: ReactNode;
 }) {
-  const [prep, setPrep] = useState<BordadoPreparado | null>(null);
+  const [res, setRes] = useState<Resultado | null>(null);
   const [fallo, setFallo] = useState(false);
+  const cajaRef = useRef<HTMLDivElement>(null);
   const hiloRef = useRef<HTMLCanvasElement>(null);
   const entornoRef = useRef<HTMLCanvasElement>(null);
 
+  /* La paleta y la prenda llegan como objetos nuevos en cada render; su
+   * contenido va en la llave. */
+  const llavePaleta = JSON.stringify(paleta ?? null);
+  const llavePrenda = JSON.stringify(prenda ?? null);
   useEffect(() => {
     let vivo = true;
     setFallo(false);
-    preparadoDe(src, resolucion, tecnica, paleta)
-      .then((p) => vivo && setPrep(p))
+    /* Lo que de verdad ocupa en pantalla, con margen para acercar. */
+    const medido = cajaRef.current?.getBoundingClientRect().width ?? 0;
+    const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
+    const objetivo = Math.round((medido * dpr * 2.5) / 32) * 32;
+    resultadoDe(src, objetivo, resolucion, tecnica, luzGrados, anchoMm, paleta, prenda)
+      .then((r) => vivo && setRes(r))
       .catch(() => vivo && setFallo(true));
     return () => {
       vivo = false;
     };
-    // La paleta llega como arreglo nuevo en cada render; su contenido va en la llave.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [src, resolucion, tecnica, JSON.stringify(paleta ?? null)]);
+  }, [src, resolucion, tecnica, luzGrados, anchoMm, llavePaleta, llavePrenda]);
 
   useEffect(() => {
-    if (!prep || !hiloRef.current || !entornoRef.current) return;
-    const marco = requestAnimationFrame(() => {
-      const r = iluminarBordado(prep, luzGrados);
-      if (hiloRef.current) pintar(hiloRef.current, r.hilo, prep.ancho, prep.alto);
-      if (entornoRef.current) pintar(entornoRef.current, r.entorno, r.anchoEntorno, r.altoEntorno);
-    });
-    return () => cancelAnimationFrame(marco);
-  }, [prep, luzGrados]);
+    if (!res || !hiloRef.current || !entornoRef.current) return;
+    const w = res.anchoEntorno - 2 * res.margen;
+    const h = res.altoEntorno - 2 * res.margen;
+    pintar(hiloRef.current, res.hilo, w, h);
+    pintar(entornoRef.current, res.entorno, res.anchoEntorno, res.altoEntorno);
+  }, [res]);
 
-  if (fallo || !prep)
+  if (fallo || !res)
     return (
-      <div data-realista={fallo ? "no" : "calculando"} className="relative">
+      <div ref={cajaRef} data-realista={fallo ? "no" : "calculando"} className="relative">
         {alterno}
       </div>
     );
 
-  const mx = (prep.margen / prep.ancho) * 100;
-  const my = (prep.margen / prep.alto) * 100;
+  const w = res.anchoEntorno - 2 * res.margen;
+  const h = res.altoEntorno - 2 * res.margen;
+  const mx = (res.margen / w) * 100;
+  const my = (res.margen / h) * 100;
   return (
-    <div data-realista="si" data-tecnica={tecnica} className="relative">
+    <div
+      ref={cajaRef}
+      data-realista="si"
+      data-tecnica={tecnica}
+      data-ms={res.ms}
+      data-res={res.res}
+      className="relative"
+    >
       <canvas
         ref={entornoRef}
         aria-hidden
