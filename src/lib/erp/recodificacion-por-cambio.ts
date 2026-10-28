@@ -61,7 +61,13 @@ export function edicionDelLogo(e: Pick<Eleccion, "recodificar">): EdicionDelLogo
 export function cambiosDelLogo(e: Eleccion): CambiosDelLogo {
   if (!esLogoExistente(e)) return { escala: false, hilos: false };
   const o = e.origenDeLaClave;
-  const escala = Boolean((o && o.tamano !== e.tamano) || e.arte?.medidaFijada);
+  /* La medida SUGERIDA la pone el sistema (`medidaSugerida`), no quien
+   * atiende: no es un cambio. Con ella, «Comprar otra vez» sin tocar nada
+   * cobraba una recodificación y daba una clave nueva (PB453 → PB510,
+   * entrenamiento de pedidos, 2026-10-27). */
+  const escala = Boolean(
+    (o && o.tamano !== e.tamano) || (e.arte?.medidaFijada && !e.arte.medidaSugerida),
+  );
   const hilos = Boolean(e.mapaHilos?.areas.some((a) => a.origen !== "sugerido"));
   return { escala, hilos };
 }

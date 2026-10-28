@@ -36,6 +36,12 @@ const fijada = conRecodificacionPorCambio(
   false,
 );
 comprobar("medida escrita a mano = escala", !!fijada.recodificar?.porCambio?.escala);
+/* «Comprar otra vez» (PB 10626): la sugerida la pone el sistema, no es cambio. */
+const sugerida = conRecodificacionPorCambio(
+  { ...base, arte: { medidaFijada: true, medidaSugerida: true } as Eleccion["arte"] },
+  false,
+);
+comprobar("medida sugerida por el sistema NO es recodificación", !sugerida.recodificar);
 const hilos = {
   ...base,
   mapaHilos: { areas: [{ origen: "manual" }], confirmado: true, catalogoDemo: true },

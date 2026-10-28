@@ -1,4 +1,5 @@
 import { redondear, sumar } from "@/lib/centavos";
+import { recodificacionesDelPedido, textoDelCargo } from "@/lib/erp/recodificacion";
 import {
   cargosDe,
   precioDeUnBordado,
@@ -303,9 +304,21 @@ export function presentacionDeCobro(args: {
 
   const mostrado = sumarLineas(prendas, digitalizaciones);
   const diferencia = redondear(t.subtotal - mostrado);
+  /* Las recodificaciones (de otra sucursal o por cambio) no tienen renglón en
+   * la nota: su monto quedaba como «Otros cargos (cintas y servicios)» y la
+   * hoja lo enseñaba como «Total de cintas» (entrenamiento de pedidos,
+   * 2026-10-27). Con recodificaciones, la diferencia lleva su nombre. */
+  const recods = recodificacionesDelPedido(args.partidas);
   const otros =
     Math.abs(diferencia) > 0.004
-      ? [{ texto: "Otros cargos (cintas y servicios)", importe: diferencia }]
+      ? [
+          {
+            texto: recods.length
+              ? recods.map(textoDelCargo).join(" · ")
+              : "Otros cargos (cintas y servicios)",
+            importe: diferencia,
+          },
+        ]
       : [];
 
   const ant = args.anticipo && args.anticipo > 0 ? redondear(args.anticipo) : 0;
