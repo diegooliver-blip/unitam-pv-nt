@@ -19,7 +19,8 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 import sharp from "sharp";
-import { compilarLogotipo } from "@/lib/vector/compilar";
+import { compilarLogotipo, sinHalo } from "@/lib/vector/compilar";
+import { separarDelFondoRobusto } from "@/lib/vector/contraformas";
 import { capasDesdeTrazo } from "@/lib/puntadas/desde-compilado";
 import { digitalizar, type Diseno } from "@/lib/puntadas/diseno";
 import { comandosEnUnidades, escribirDst, leerDst } from "@/lib/puntadas/dst";
@@ -300,11 +301,19 @@ async function enPrenda(nombre: string, fuente: Buffer) {
     .ensureAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });
-  const img = {
+  const crudo = {
     data: new Uint8ClampedArray(data.buffer, data.byteOffset, data.length),
     width: info.width,
     height: info.height,
   };
+  /* LA ENTRADA ES EL ARTE YA RECORTADO, como en la app: el fondo se quita una
+   * vez (aquí con la máscara del compilador, en la app con 4.1) y el TrueView
+   * digitaliza todo lo que quedó con alfa, sin volver a decidir. */
+  const mascara = sinHalo(crudo, separarDelFondoRobusto(crudo).mascara);
+  const img = { ...crudo, data: new Uint8ClampedArray(crudo.data) };
+  mascara.forEach((tinta, p) => {
+    if (!tinta) img.data[p * 4 + 3] = 0;
+  });
   const ESCALA = 2;
   for (const prenda of PRENDAS) {
     const foto = resolve(`public/prendas/${prenda.sku}-frente.webp`);
@@ -319,7 +328,7 @@ async function enPrenda(nombre: string, fuente: Buffer) {
     for (const lugar of LUGARES) {
       const anchoImagenMm = lugar.cm * 10;
       const t0 = performance.now();
-      const arte = digitalizarArte(img, { anchoDeLaImagenMm: anchoImagenMm, quitarFondo: true });
+      const arte = digitalizarArte(img, { anchoDeLaImagenMm: anchoImagenMm });
       if (!arte) throw new Error(`${nombre}: sin tinta`);
       const anchoCajaPx = (lugar.cm * PCT_POR_CM_FRENTE * W) / 100;
       const {

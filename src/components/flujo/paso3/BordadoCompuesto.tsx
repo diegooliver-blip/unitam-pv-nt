@@ -175,10 +175,6 @@ export function BordadoCompuesto({
                     <TrueViewPuntadas
                       src={arte}
                       anchoDeLaImagenMm={anchoMm ?? 0}
-                      /* El arte del cliente ya viene recortado (o con el fondo
-                       * que se eligió en 4.1); el del catálogo del ERP trae
-                       * su fondo y se le quita sólo si es opaco. */
-                      quitarFondo={!e.arteDelCliente}
                       hilos={
                         e.mapaHilos?.areas
                           .map((a) => `${a.color.r},${a.color.g},${a.color.b}`)

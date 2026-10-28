@@ -34,7 +34,6 @@ function pintar(lienzo: HTMLCanvasElement, r: TrueViewListo) {
 export function TrueViewPuntadas({
   src,
   anchoDeLaImagenMm,
-  quitarFondo,
   hilos = "",
   resolucion = 480,
   children,
@@ -43,9 +42,6 @@ export function TrueViewPuntadas({
   /** Lo que mide en la prenda el ancho de la imagen del arte, en mm (la
    *  misma cuenta que da el ancho de la caja). */
   anchoDeLaImagenMm: number;
-  /** El arte trae fondo opaco y hay que quitarlo antes de trazar (logotipo
-   *  del catálogo del ERP). */
-  quitarFondo: boolean;
   hilos?: string;
   /** Px aproximados que ocupa el arte en pantalla (más = más resolución). */
   resolucion?: number;
@@ -61,7 +57,7 @@ export function TrueViewPuntadas({
     let vivo = true;
     setEstado("calculando");
     setR(null);
-    pedirTrueView({ src, anchoDeLaImagenMm, quitarFondo, dpi, hilos }).then(
+    pedirTrueView({ src, anchoDeLaImagenMm, dpi, hilos }).then(
       (x) => {
         if (!vivo) return;
         setR(x);
@@ -72,7 +68,7 @@ export function TrueViewPuntadas({
     return () => {
       vivo = false;
     };
-  }, [src, anchoDeLaImagenMm, quitarFondo, dpi, hilos]);
+  }, [src, anchoDeLaImagenMm, dpi, hilos]);
 
   useEffect(() => {
     if (r && lienzo.current) pintar(lienzo.current, r);

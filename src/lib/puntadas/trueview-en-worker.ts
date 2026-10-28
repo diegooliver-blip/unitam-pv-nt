@@ -21,7 +21,6 @@ export type MensajeAlTrueView = {
   /** Ausente si el worker ya digitalizó esta llave. */
   imagen?: { data: ArrayBuffer; width: number; height: number };
   anchoDeLaImagenMm: number;
-  quitarFondo: boolean;
   dpi: number;
 };
 
@@ -47,7 +46,6 @@ export type TrueViewListo = Extract<MensajeDelTrueView, { tipo: "listo" }> & {
 export type PedidoDeTrueView = {
   src: string;
   anchoDeLaImagenMm: number;
-  quitarFondo: boolean;
   dpi: number;
   /** Los hilos del mapa, ya en texto (entran a la llave). */
   hilos: string;
@@ -74,7 +72,7 @@ export function huella(s: string): string {
 
 export function llaveDelDiseno(p: Omit<PedidoDeTrueView, "dpi">): string {
   const mm = Math.round(p.anchoDeLaImagenMm * 2) / 2;
-  return `${huella(p.src)}|${mm}|${p.hilos}|${p.quitarFondo ? "f" : "-"}`;
+  return `${huella(p.src)}|${mm}|${p.hilos}`;
 }
 
 export function trueviewDisponible(): boolean {
@@ -162,7 +160,6 @@ async function calcular(p: PedidoDeTrueView, sigue: () => boolean): Promise<True
   const base = {
     llave,
     anchoDeLaImagenMm: p.anchoDeLaImagenMm,
-    quitarFondo: p.quitarFondo,
     dpi: p.dpi,
   };
   let r: MensajeDelTrueView | null = null;

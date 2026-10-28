@@ -18,7 +18,6 @@ import {
   colocacionDe,
   digitalizarArte,
   dpiPara,
-  traeFondoOpaco,
   trueviewSobreTela,
 } from "@/lib/puntadas/desde-arte";
 import {
@@ -504,10 +503,7 @@ console.log("\n11. Del arte a la prenda\n");
       data[i + 3] = 255;
     }
   const img = { data, width: w, height: h };
-  comprobar("un PNG recortado no trae fondo opaco", !traeFondoOpaco(img));
-  const opaco = { data: new Uint8ClampedArray(w * h * 4).fill(255), width: w, height: h };
-  comprobar("una imagen sobre blanco sí", traeFondoOpaco(opaco));
-  const arte = digitalizarArte(img, { anchoDeLaImagenMm: 40, quitarFondo: true });
+  const arte = digitalizarArte(img, { anchoDeLaImagenMm: 40 });
   comprobar(
     "la tinta se digitaliza a su medida (40 mm × 100/200 = 20 mm)",
     arte != null && Math.abs(arte.anchoTintaMm - 20) < 0.5,
@@ -539,6 +535,153 @@ console.log("\n11. Del arte a la prenda\n");
     dpiPara(160, 90) === 48 && dpiPara(300, 90) === 96 && dpiPara(480, 90) === 160,
     `${dpiPara(160, 90)} · ${dpiPara(300, 90)} · ${dpiPara(480, 90)}`,
   );
+}
+
+/* ── 12. Fiel al arte: misma forma, mismos colores ──────────────────────── */
+console.log("\n12. Fiel al arte que ya se ve\n");
+{
+  /* Un arte YA RECORTADO (alfa), como el que llega de 4.1: un disco rojo con
+   * un disco BLANCO opaco adentro (blanco de diseño: se borda, no es fondo) y
+   * un rectángulo azul con un hueco transparente (contraforma: no se borda). */
+  const w = 240;
+  const h = 160;
+  const data = new Uint8ClampedArray(w * h * 4);
+  const pon = (x: number, y: number, rgb: readonly [number, number, number], a = 255) => {
+    const i = (y * w + x) * 4;
+    data[i] = rgb[0];
+    data[i + 1] = rgb[1];
+    data[i + 2] = rgb[2];
+    data[i + 3] = a;
+  };
+  const ROJO = [200, 30, 40] as const;
+  const BLANCO = [245, 245, 245] as const;
+  const AZUL = [30, 60, 160] as const;
+  for (let y = 0; y < h; y += 1)
+    for (let x = 0; x < w; x += 1) {
+      const d = Math.hypot(x + 0.5 - 75, y + 0.5 - 80);
+      if (d < 30) pon(x, y, BLANCO);
+      else if (d < 60) pon(x, y, ROJO);
+      else if (x >= 150 && x < 230 && y >= 30 && y < 130) {
+        if (!(x >= 175 && x < 205 && y >= 60 && y < 100)) pon(x, y, AZUL);
+      }
+    }
+  const img = { data, width: w, height: h };
+  const arte = digitalizarArte(img, { anchoDeLaImagenMm: 60 });
+  comprobar("el arte recortado se digitaliza", arte != null);
+  if (arte) {
+    const { imagen: tv } = trueviewSobreTela(arte, { dpi: 128 });
+    /* Px del arte → px del TrueView, con la misma cuenta de `colocacionDe`. */
+    const k = (arte.caja.x1 - arte.caja.x0) / arte.anchoTintaMm;
+    const alfaTv = (x: number, y: number) => {
+      const mx = (x - arte.caja.x0) / k;
+      const my = (y - arte.caja.y0) / k;
+      const tx = Math.floor((mx - tv.origenMm.x) * tv.pxPorMm);
+      const ty = Math.floor((my - tv.origenMm.y) * tv.pxPorMm);
+      if (tx < 0 || ty < 0 || tx >= tv.width || ty >= tv.height) return 0;
+      return tv.data[(ty * tv.width + tx) * 4 + 3]!;
+    };
+    let dentro = 0;
+    let cubiertos = 0;
+    let blancos = 0;
+    let blancosCubiertos = 0;
+    let hueco = 0;
+    let huecoCubierto = 0;
+    for (let y = 0; y < h; y += 1)
+      for (let x = 0; x < w; x += 1) {
+        const a = data[(y * w + x) * 4 + 3]!;
+        const t = alfaTv(x + 0.5, y + 0.5) >= 128;
+        if (a >= 128) {
+          dentro += 1;
+          if (t) cubiertos += 1;
+          if (data[(y * w + x) * 4]! === BLANCO[0]) {
+            blancos += 1;
+            if (t) blancosCubiertos += 1;
+          }
+        } else if (x >= 180 && x < 200 && y >= 65 && y < 95) {
+          /* El centro del hueco, lejos de la compensación de la orilla. */
+          hueco += 1;
+          if (t) huecoCubierto += 1;
+        }
+      }
+    comprobar(
+      "cobertura: el TrueView cubre ≥ 97 % de lo que tiene alfa en el arte",
+      cubiertos / dentro >= 0.97,
+      `${((100 * cubiertos) / dentro).toFixed(1)} %`,
+    );
+    comprobar(
+      "el blanco interior opaco se borda (no se toma por fondo)",
+      blancosCubiertos / blancos >= 0.97,
+      `${((100 * blancosCubiertos) / blancos).toFixed(1)} %`,
+    );
+    comprobar(
+      "el hueco transparente no se rellena",
+      huecoCubierto === 0,
+      `${huecoCubierto} de ${hueco} px`,
+    );
+
+    /* Color: cada píxel opaco del TrueView es un color del arte por un factor
+     * de luz (a) más, a lo sumo, el brillo blanco del hilo (b), en lineal:
+     * p ≈ a·c + b. Lo que no se explique así es un color inventado. */
+    const lin = (v: number) => {
+      const c = v / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    const paleta = [ROJO, BLANCO, AZUL].map((c) => c.map(lin) as [number, number, number]);
+    const residuo = (p: readonly number[], c: readonly number[]) => {
+      /* Mínimos cuadrados de p = a·c + b·(1,1,1), con a, b ≥ 0. */
+      const sc = c[0]! + c[1]! + c[2]!;
+      const scc = c[0]! ** 2 + c[1]! ** 2 + c[2]! ** 2;
+      const sp = p[0]! + p[1]! + p[2]!;
+      const spc = p[0]! * c[0]! + p[1]! * c[1]! + p[2]! * c[2]!;
+      const det = scc * 3 - sc * sc;
+      let a: number;
+      let b: number;
+      if (Math.abs(det) < 1e-6) {
+        a = sp / Math.max(1e-6, sc);
+        b = 0;
+      } else {
+        a = (spc * 3 - sc * sp) / det;
+        b = (scc * sp - sc * spc) / det;
+        if (b < 0) {
+          b = 0;
+          a = spc / scc;
+        }
+        if (a < 0) {
+          a = 0;
+          b = sp / 3;
+        }
+      }
+      return {
+        error: Math.hypot(p[0]! - a * c[0]! - b, p[1]! - a * c[1]! - b, p[2]! - a * c[2]! - b),
+        a,
+        b,
+      };
+    };
+    let opacos = 0;
+    let fuera = 0;
+    let peor = 0;
+    for (let i = 0; i < tv.width * tv.height; i += 1) {
+      if (tv.data[i * 4 + 3]! < 200) continue;
+      opacos += 1;
+      const p = [lin(tv.data[i * 4]!), lin(tv.data[i * 4 + 1]!), lin(tv.data[i * 4 + 2]!)];
+      const mejor = Math.min(
+        ...paleta.map((c) => {
+          const r = residuo(p, c);
+          /* La luz sube o baja el hilo (relieve, sombra) sin pasar del
+           * doble, y el brillo suma a lo sumo lo que da el hilo: 0.64 en
+           * lineal (`pintarHilo`) × 1.22 del relieve ≈ 0.78. */
+          return r.a <= 2 && r.b <= 0.8 ? r.error : Infinity;
+        }),
+      );
+      peor = Math.max(peor, Number.isFinite(mejor) ? mejor : 9);
+      if (mejor > 0.06) fuera += 1;
+    }
+    comprobar(
+      "ningún píxel del TrueView con un color fuera del arte (más allá de la luz)",
+      fuera === 0,
+      `${fuera} de ${opacos} px fuera; peor residuo ${peor.toFixed(3)}`,
+    );
+  }
 }
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} regla(s) rotas.\n`);

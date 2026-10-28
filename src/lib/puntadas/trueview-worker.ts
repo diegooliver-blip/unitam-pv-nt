@@ -39,7 +39,7 @@ self.onmessage = async (e: MessageEvent<MensajeAlTrueView>) => {
           width: m.imagen.width,
           height: m.imagen.height,
         },
-        { anchoDeLaImagenMm: m.anchoDeLaImagenMm, quitarFondo: m.quitarFondo },
+        { anchoDeLaImagenMm: m.anchoDeLaImagenMm },
       );
       DISENOS.set(m.llave, arte);
       if (DISENOS.size > TOPE) DISENOS.delete(DISENOS.keys().next().value!);

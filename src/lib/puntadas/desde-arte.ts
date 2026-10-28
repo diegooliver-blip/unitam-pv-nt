@@ -48,28 +48,6 @@ export type Colocacion = {
 
 const ahora = () => (typeof performance === "undefined" ? Date.now() : performance.now());
 
-/** ¿La imagen trae fondo opaco? Se mira la orilla: si casi toda es opaca, el
- *  arte no viene recortado (un logotipo del catálogo del ERP sobre blanco) y
- *  hay que quitar el fondo antes de trazar, o se bordaría un rectángulo. */
-export function traeFondoOpaco(img: ImagenRgba): boolean {
-  const { data, width: w, height: h } = img;
-  let opacos = 0;
-  let total = 0;
-  const mira = (x: number, y: number) => {
-    total += 1;
-    if (data[(y * w + x) * 4 + 3]! >= 250) opacos += 1;
-  };
-  for (let x = 0; x < w; x += 1) {
-    mira(x, 0);
-    mira(x, h - 1);
-  }
-  for (let y = 1; y < h - 1; y += 1) {
-    mira(0, y);
-    mira(w - 1, y);
-  }
-  return total > 0 && opacos / total > 0.9;
-}
-
 export function cajaDeTinta(trazo: {
   capas: readonly { contornos: readonly { puntos: readonly { x: number; y: number }[] }[] }[];
 }): CajaDeTinta | null {
@@ -88,22 +66,21 @@ export function cajaDeTinta(trazo: {
   return Number.isFinite(x0) && x1 > x0 && y1 > y0 ? { x0, y0, x1, y1 } : null;
 }
 
-/** Compila el arte y lo digitaliza. `null` si el trazo no encontró tinta. */
+/** Compila el arte y lo digitaliza. `null` si el trazo no encontró tinta.
+ *
+ *  NUNCA QUITA FONDO NI BLANCO POR SU CUENTA. La entrada es el arte que ya se
+ *  ve en la prenda (el recorte de 4.1 con su alfa, o el PNG del catálogo tal
+ *  cual): se digitaliza TODO lo que tiene alfa ≥ 128 —el mismo umbral que la
+ *  vista actual (`ALFA_DENTRO`, `bordado-realista.ts`)—, el blanco interior
+ *  incluido. Decidir qué es fondo es de 4.1, no de esta vista: si aquí se
+ *  volviera a separar, el TrueView diría otra forma que la que se firmó
+ *  (al osito de BIMBO se le iba el cuerpo blanco). */
 export function digitalizarArte(
   img: ImagenRgba,
-  o: {
-    anchoDeLaImagenMm: number;
-    /** Permiso para quitar el fondo si la imagen lo trae opaco. */
-    quitarFondo: boolean;
-  },
+  o: { anchoDeLaImagenMm: number },
 ): ArteDigitalizado | null {
   const t0 = ahora();
-  const compilado = compilarVector(img, {
-    /* Se pide quitar el fondo sólo si de verdad lo trae: un PNG ya recortado
-     * pasa tal cual (su alfa ya dice qué es tinta). */
-    quitarFondo: o.quitarFondo && traeFondoOpaco(img),
-    chequeoDeBordabilidad: false,
-  });
+  const compilado = compilarVector(img, { quitarFondo: false, chequeoDeBordabilidad: false });
   const t1 = ahora();
   const caja = cajaDeTinta(compilado.trazo);
   if (!caja) return null;
