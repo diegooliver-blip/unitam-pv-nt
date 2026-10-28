@@ -505,8 +505,8 @@ export function Paso1Cliente({
                   {(
                     [
                       [Tag, "RFC", e.rfc, true, !e.rfc],
-                      [ReceiptText, "Régimen fiscal", e.regimenFiscal, false, false],
                       [ReceiptText, "Uso de CFDI", e.usoCfdi, false, false],
+                      [ReceiptText, "Régimen fiscal", e.regimenFiscal, false, false],
                       [
                         MapPin,
                         "Dirección fiscal",
@@ -518,7 +518,10 @@ export function Paso1Cliente({
                       ],
                     ] as const
                   ).map(([Icono, k, v, mono, alerta]) => (
-                    <div key={k} className="flex items-start gap-2">
+                    <div
+                      key={k}
+                      className={`flex items-start gap-2 ${k === "RFC" || k === "Uso de CFDI" ? "" : "sm:col-span-2"}`}
+                    >
                       <Icono
                         className="mt-0.5 size-3.5 shrink-0 text-[var(--tela-texto-2)]"
                         aria-hidden
@@ -527,7 +530,7 @@ export function Paso1Cliente({
                         {k}
                       </dt>
                       <dd
-                        className={`line-clamp-1 min-w-0 flex-1 text-[13px] leading-snug font-semibold ${
+                        className={`line-clamp-2 min-w-0 flex-1 text-[13px] leading-snug font-semibold ${
                           mono ? "font-mono tracking-wide" : ""
                         } ${
                           v
