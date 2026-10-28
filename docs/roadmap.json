@@ -620,6 +620,10 @@
     {
       "fecha": "2026-10-28T12:00:00-06:00",
       "texto": "Estudio: cambiar de prenda (y talla) en la tira de arriba con los logotipos en la bandeja y la asignación reiniciable; puntos verdes por modelo, familia y talla. Tela de muestra plegada, elegida y confirmada sola, sin el botón que frenaba Levantar."
+    },
+    {
+      "fecha": "2026-10-28T18:00:00-06:00",
+      "texto": "Textos, cintas reflejantes, bordado cosido y recalibración EN PAUSA por Dirección: la app se queda como estaba; el avance (sin verificar, con sus defectos listados) vive en la rama pausa/textos-cintas-bordado y en docs/pausado/textos-cintas-bordado.md."
     }
   ]
 }

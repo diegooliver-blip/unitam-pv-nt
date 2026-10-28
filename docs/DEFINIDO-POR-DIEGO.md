@@ -1923,3 +1923,9 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   alta en el ERP para CAEJSMLB5502C»: la posición es de la camisa ejecutiva pero está de baja
   (estatus 2) y el ERP vivo la seguía ofreciendo. El estudio ya no la ofrece y el aviso dice «dada
   de baja», no «de otra prenda».
+- **2026-10-28 · Textos y cintas en pausa por Dirección.** «Aún no quieren aplicado todo lo de
+  cintas y textos… regresa el estado a como estaba antes… ni restricciones ni botones ni nada».
+  La app se queda como en `340cd0dd`: sin la compuerta Logotipo · Texto · Cinta, sin cintas, sin
+  miniaturas de texto y cinta, sin bordado cosido y sin la recalibración nueva. El avance vive en
+  la rama `pausa/textos-cintas-bordado` y se documenta en `docs/pausado/textos-cintas-bordado.md`.
+  No se retoma hasta que Diego lo pida.
