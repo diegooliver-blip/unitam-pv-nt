@@ -14,7 +14,7 @@
  *  2. Dirección del hilo por región, de la transformada de distancia: en lo
  *     angosto (≤ `SATIN_MAX_MM` a tamaño real) satín que cruza el trazo de lado
  *     a lado (perpendicular a su eje); en lo ancho, tatami a un ángulo fijo
- *     por color, con filas de `PASO_HILO_MM` y puntadas de `LARGO_TATAMI_MM`.
+ *     por color, con filas de `PASO_HILO_VISTA_MM` y puntadas de `LARGO_TATAMI_MM`.
  *  3. Relieve (mm): domo por región desde la distancia al borde (el satín más
  *     alto que el tatami), surcos donde se juntan dos colores, cada hilo como
  *     un cilindro y el hoyuelo donde entra la aguja.
@@ -53,13 +53,19 @@ export type ImagenRgba = {
 export type ColorRgb = { r: number; g: number; b: number };
 
 /** Cuánto puede subir o bajar la luz y la puntada el color del arte (0..1). */
-export const MODULACION_MAXIMA = 0.42;
+export const MODULACION_MAXIMA = 0.6;
 
 /** Umbral de alfa para hablar de «dentro del logotipo». */
 export const ALFA_DENTRO = 128;
 
 /** Separación entre hilos (densidad de satín y de filas de tatami), en mm. */
 export const PASO_HILO_MM = 0.4;
+/** Grosor del hilo EN LA VISTA (Diego, 2026-10-28: «el hilo se tiene que ver
+ *  más grueso, con más relieve»). A 0.4 mm el hilo mide menos de un píxel con
+ *  el logotipo completo en pantalla y se borra: se veía como una imagen
+ *  encima. Se exagera a propósito para que se lea bordado sin acercar; la
+ *  densidad real (`PASO_HILO_MM`) sigue siendo la del motor de puntadas. */
+export const PASO_HILO_VISTA_MM = 0.8;
 /** Largo de la puntada de tatami, en mm. */
 export const LARGO_TATAMI_MM = 3.5;
 /** Hasta este ancho de trazo, a tamaño real, el digitalizador pone satín. */
@@ -72,6 +78,8 @@ export type OpcionesBordado = {
   paleta?: ColorRgb[] | undefined;
   /** Escala real: cuántos mm mide un píxel del arte a esta resolución. */
   mmPorPx?: number | undefined;
+  /** Grosor del hilo en la vista, en mm (por omisión `PASO_HILO_VISTA_MM`). */
+  pasoHiloMm?: number | undefined;
 };
 
 /** Lo caro, independiente de la luz. */
@@ -569,8 +577,8 @@ export function prepararBordado(img: ImagenRgba, opciones: OpcionesBordado = {})
    *    más alto mientras más ancho. Tatami: plano con la orilla redondeada.
    *    Donde se juntan dos colores queda un surco, no un hueco hasta la tela. */
   const plana = tecnica === "impreso" || tecnica === "vinil";
-  const ALTO_TATAMI = tecnica === "parche" ? 0.7 : 0.42;
-  const ORILLA = tecnica === "vinil" ? 0.35 : 0.8;
+  const ALTO_TATAMI = tecnica === "parche" ? 1.1 : 0.75;
+  const ORILLA = tecnica === "vinil" ? 0.35 : 1.0;
   const altura = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     if (region[i]! < 0) continue;
@@ -582,8 +590,7 @@ export function prepararBordado(img: ImagenRgba, opciones: OpcionesBordado = {})
     } else if (satin[i]) {
       const R = Math.max(D[i]!, medio[i]!) * mm;
       const t = Math.min(1, d / Math.max(0.05, R));
-      const alto =
-        Math.max(0.45, Math.min(0.95, 0.35 + 0.2 * R)) + (tecnica === "parche" ? 0.25 : 0);
+      const alto = Math.max(0.75, Math.min(1.5, 0.6 + 0.3 * R)) + (tecnica === "parche" ? 0.35 : 0);
       perfil = alto * Math.sqrt(1 - (1 - t) * (1 - t));
     } else {
       perfil = ALTO_TATAMI * Math.sin((Math.PI / 2) * Math.min(1, d / ORILLA));
@@ -605,25 +612,30 @@ export function prepararBordado(img: ImagenRgba, opciones: OpcionesBordado = {})
     for (let i = 0; i < n; i++) {
       if (region[i]! < 0) continue;
       const hondo = Math.max(0, vecindad[i]! - altura[i]!);
-      oclusion[i] = 1 - 0.5 * Math.min(1, hondo / 0.3);
+      /* La orilla de afuera se hunde en la tela: ahí el hilo entra y se
+       * oscurece, y de lejos el logotipo se lee abultado, no pegado. */
+      const orilla = 0.55 + 0.45 * suave(0, px(0.9), distExt[i]!);
+      oclusion[i] = (1 - 0.55 * Math.min(1, hondo / 0.3)) * orilla;
     }
   }
 
   /* 7. Hilo individual: cada hilo es un cilindro. Satín con ruido de fasor
-   *    (Tricard et al., 2019): ondas de período `PASO_HILO_MM` orientadas
+   *    (Tricard et al., 2019): ondas de período `PASO_HILO_VISTA_MM` orientadas
    *    según el campo, sin la distorsión de una fase global en las curvas.
    *    Tatami con coordenadas fijas: filas, puntadas y entrada de aguja.
    *    Bajo el límite de Nyquist el detalle se apaga en vez de hacer moiré. */
   const cresta = new Float32Array(n).fill(1);
   const tono = new Float32Array(n).fill(1);
-  const pasoPx = px(PASO_HILO_MM);
+  const pasoPx = px(opciones.pasoHiloMm ?? PASO_HILO_VISTA_MM);
   const nivelHilo = plana ? 0 : suave(1.5, 3.2, pasoPx);
   const nivelAguja = plana ? 0 : suave(1.0, 2.6, px(0.5));
-  const AMP_HILO = 0.09;
+  const AMP_HILO = 0.22;
   if (!plana) {
     /* Satín. */
     if (nivelHilo > 0) {
-      const sigma = pasoPx * 1.6;
+      /* Ventana ancha: con el hilo grueso de la vista, una ventana corta deja
+       * las ondas chuecas (se leía huella digital, no satín). */
+      const sigma = pasoPx * 3;
       const corte = sigma * 2.6;
       const celda = Math.max(2, Math.ceil(corte));
       const gw = Math.ceil(w / celda);
@@ -719,10 +731,10 @@ export function prepararBordado(img: ImagenRgba, opciones: OpcionesBordado = {})
         const fs = su - pu;
         const lomo = Math.sqrt(Math.sin(Math.PI * fv));
         const finMm = Math.min(fs, 1 - fs) * LARGO_TATAMI_MM;
-        const hoyo = Math.exp(-((finMm / 0.22) ** 2));
+        const hoyo = Math.exp(-((finMm / 0.3) ** 2));
         cresta[i] = 1 - nivelHilo * (1 - lomo) * 0.85;
         altura[i] =
-          altura[i]! + nivelHilo * AMP_HILO * 0.8 * (lomo - 0.6) - nivelAguja * 0.07 * hoyo;
+          altura[i]! + nivelHilo * AMP_HILO * 0.8 * (lomo - 0.6) - nivelAguja * 0.12 * hoyo;
         tono[i] = 1 + nivelAguja * 0.035 * (ruido2(fila, pu + r * 977) - 0.5);
         oclusion[i] = oclusion[i]! * (1 - nivelAguja * 0.12 * hoyo);
       }
@@ -881,9 +893,16 @@ export function iluminarBordado(
       const enSatin = p.satin[i] === 1;
       const cr = p.cresta[i]!;
       const dif = NL * (0.55 + 0.45 * difK);
-      factor[i] = (((0.4 + 0.75 * dif) * ao) / REF) * p.tono[i]! * (0.88 + 0.12 * cr);
-      const ks = enSatin ? 0.7 : 0.32;
-      const e1 = enSatin ? 110 : 60;
+      /* El surco entre hilo e hilo se marca fuerte: es lo que de lejos
+       * dice «hilo» y no «imagen». */
+      /* En hilo claro el surco se suaviza (la luz se cuela por el hilo); a
+       * todo contraste un blanco se leía cromado. */
+      const o4 = i * 4;
+      const claro = Math.max(p.base[o4]!, p.base[o4 + 1]!, p.base[o4 + 2]!) / 255;
+      const surco = 0.38 * (1 - 0.4 * claro * claro);
+      factor[i] = (((0.4 + 0.75 * dif) * ao) / REF) * p.tono[i]! * (1 - surco + surco * cr);
+      const ks = enSatin ? 0.5 : 0.28;
+      const e1 = enSatin ? 60 : 40;
       const visible = NL > 0 ? 1 : 0.25;
       brillo[i] = ks * visible * ao * (0.25 + 0.75 * cr) * (sTH ** e1 + 0.22 * sTH2);
     }
@@ -935,7 +954,7 @@ export function iluminarBordado(
   const he = h + 2 * margen;
   const entorno = new Uint8ClampedArray(we * he * 4);
   const grosor =
-    tecnica === "parche" ? 1.7 : tecnica === "impreso" ? 0.25 : tecnica === "vinil" ? 0.5 : 1;
+    tecnica === "parche" ? 2 : tecnica === "impreso" ? 0.25 : tecnica === "vinil" ? 0.5 : 1.5;
   const despl = (0.9 * grosor) / Math.tan(ELEV) / mm;
   const fruncido = tecnica === "bordado" || tecnica === "parche";
   const muestra = (x: number, y: number) => {
@@ -952,8 +971,8 @@ export function iluminarBordado(
       /* La sombra cae del lado contrario a la luz: aquí hay sombra si hacia
        * la luz hay bordado. */
       const proy = muestra(x + lx * despl, y + ly * despl);
-      let oscuro = proy * 0.5 * Math.min(1, grosor);
-      oscuro += Math.exp(-dmm / 0.35) * 0.28 * Math.min(1, grosor);
+      let oscuro = proy * 0.62 * Math.min(1, grosor);
+      oscuro += Math.exp(-dmm / 0.5) * 0.42 * Math.min(1, grosor);
       let claro = 0;
       if (fruncido && dmm < 3) {
         const ang = Math.atan2(y - he / 2, x - we / 2);
@@ -962,8 +981,8 @@ export function iluminarBordado(
           Math.sin((dmm / 1.6) * Math.PI * 2) * Math.exp(-dmm / 1.1) * (0.5 + 0.5 * variar);
         const cara = 0.6 + 0.4 * (Math.cos(ang) * lx + Math.sin(ang) * ly);
         const l = onda * cara;
-        if (l > 0) claro = l * 0.08;
-        else oscuro += -l * 0.12;
+        if (l > 0) claro = l * 0.12;
+        else oscuro += -l * 0.2;
       }
       const o = i * 4;
       if (claro > oscuro) {
@@ -972,7 +991,7 @@ export function iluminarBordado(
         entorno[o + 2] = 255;
         entorno[o + 3] = Math.round((claro - oscuro) * 255);
       } else {
-        entorno[o + 3] = Math.round(Math.min(0.62, oscuro - claro) * 255);
+        entorno[o + 3] = Math.round(Math.min(0.78, oscuro - claro) * 255);
       }
     }
 

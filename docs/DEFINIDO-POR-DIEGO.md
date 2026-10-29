@@ -1952,3 +1952,9 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   sombra sobre la tela (`bordado-realista.ts`, en un worker). Un intento que vectorizaba y volvía a dibujar el
   arte con puntadas deformó letras y ensució colores y se rechazó. Sólo visual: la imagen al NT, el PDF, los
   montos y el motor de puntadas (`src/lib/puntadas/`) no cambian.
+- **2026-10-28 · En la vista bordada el hilo se ve grueso y con mucho relieve, legible sin acercar.** «El hilo se
+  tiene que ver más grueso, con más relieve… desde lejos parece una imagen normal sobrepuesta a la prenda; necesito
+  que se vea BORDADO SOBRE LA MISMA TELA». El hilo de la vista mide `PASO_HILO_VISTA_MM` (0.8 mm, exagerado a
+  propósito; el motor de puntadas conserva su densidad real), el domo y los surcos son más altos, la orilla se
+  hunde en la tela y la sombra y el fruncido alrededor son más marcados (`bordado-realista.ts`). La forma sigue
+  exacta (IoU = 1).
