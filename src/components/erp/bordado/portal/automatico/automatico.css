@@ -1491,6 +1491,90 @@
   justify-content: flex-end;
   gap: 10px;
 }
+/* CON EL EDITOR EN VIVO (Diego, 2026-10-29): lámina de vidrio, el logotipo a
+ * la izquierda y el editor a la derecha, del mismo alto. */
+.br-una--con-editor {
+  padding: 20px;
+  border-radius: var(--radius-panel);
+}
+.br-una__cuerpo {
+  display: grid;
+  gap: 14px;
+}
+.br-una--con-editor {
+  gap: 12px;
+}
+.br-una--con-editor .br-una__cuerpo {
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 1fr);
+  align-items: stretch;
+}
+/* Cabe con sus acciones sobre la barra de «Atrás» en 1920×1080. */
+.br-una--con-editor .br-una__marco {
+  height: clamp(260px, calc(100dvh - 780px), 520px);
+  padding: 32px;
+}
+.br-una--con-editor .editor-vivo__chip {
+  min-height: 32px;
+  padding: 0 11px;
+  font-size: 0.76rem;
+}
+/* Los ajustes en dos filas que se desplazan de lado: el desvanecido de la
+ * derecha dice que hay más. */
+.br-una--con-editor .editor-vivo__chips {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, auto);
+  justify-content: start;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+  padding-right: 48px;
+  /* La máscara sólo usa el alfa; el color es el del sistema. */
+  mask-image: linear-gradient(90deg, var(--color-neutral-900) 85%, transparent);
+}
+.br-una--con-editor .editor-vivo__chips::-webkit-scrollbar {
+  display: none;
+}
+.br-una--con-editor .editor-vivo__chips {
+  grid-auto-columns: max-content;
+}
+.br-una--con-editor .editor-vivo__chip {
+  white-space: nowrap;
+  justify-self: start;
+}
+.br-una--con-editor .editor-vivo__mensajes {
+  min-height: 40px;
+  max-height: 90px;
+}
+/* «Agregar otro logotipo» a la izquierda de las acciones, en píldora. */
+.br-una__otro {
+  margin-right: auto;
+}
+.br-una__agregar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px 0 14px;
+  border-radius: var(--radius-pill);
+  font: 600 0.875rem/1 var(--tela-letra-trabajo);
+  color: var(--tela-navy);
+  background: color-mix(in oklab, var(--color-neutral-0) 70%, transparent);
+  border: 1.5px dashed color-mix(in oklab, var(--tela-azure) 60%, transparent);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-out-expo);
+}
+.br-una__agregar:hover {
+  background: var(--color-neutral-0);
+}
+.br-una__editor {
+  min-height: 0;
+}
+@media (max-width: 900px) {
+  .br-una--con-editor .br-una__cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 @keyframes br-una-entra {
   from {
     opacity: 0;

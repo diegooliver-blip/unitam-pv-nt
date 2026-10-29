@@ -656,6 +656,10 @@
     {
       "fecha": "2026-10-29T02:30:00-06:00",
       "texto": "Bordado realista en TODOS los bordados (también la hoja del pedido y sus 4 vistas), hilo de 3.5 mm, un solo cálculo por logotipo y medida guardado en el navegador (≈0.5 s en lugar de ≈5 s; la hoja ya lo jala al instante) y la lupa del visor sólo sobre el logotipo."
+    },
+    {
+      "fecha": "2026-10-29T16:00:00-06:00",
+      "texto": "Arreglo del logotipo rehecho en vidrio (logotipo completo, panel alto), editor en vivo con habilidades de un toque y chat en el arreglo y en «¿Así está bien?», «Usar la imagen del cliente», fuera el pop-up «Estudio de logotipos» y «Agregar otro logotipo» arreglado en la tablet."
     }
   ]
 }

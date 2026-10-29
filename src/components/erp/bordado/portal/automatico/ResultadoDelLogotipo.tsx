@@ -17,7 +17,7 @@
  * pendiente, y un catálogo de hilos de prueba se declara (`avisoHilos`). */
 
 import { useState, type KeyboardEvent } from "react";
-import { ArrowRight, Camera, Check, Info, ZoomIn } from "lucide-react";
+import { ArrowRight, Camera, Check, Info, Plus, ZoomIn } from "lucide-react";
 import { ZoomExtremo } from "../ZoomExtremo";
 import "./automatico.css";
 import "../logotipo-tela.css";
@@ -27,6 +27,7 @@ import type { EtapaAutomatica, IdEtapaAutomatica } from "./tipos";
 import { AsiLoHice } from "../AsiLoHice";
 import type { PasoDeLaCorrida } from "../asi-lo-hice";
 import type { OrigenDeLaFoto } from "./ProcesoDelLogotipo";
+import { EditorEnVivo, type EspecialDelEditor } from "@/components/flujo/paso3/editor/EditorEnVivo";
 import type { HdEnPantalla } from "@/lib/logo-hd";
 import { MENSAJE_HD_NO_DISPONIBLE } from "@/lib/logo-hd-mensajes";
 import { TEXTO_DEL_AVISO, type AvisoDelRecuadro } from "@/lib/recorte-manual";
@@ -120,6 +121,19 @@ export type PropsResultadoDelLogotipo = {
    *  los tres fondos del estudio de hilos: el elegido es el que continúa. */
   fondoFinal?: FondoFinal;
   onFondoFinal?: (f: FondoFinal) => void;
+  /** EL EDITOR EN VIVO en «¿Así está bien?» (Diego, 2026-10-29): ajustes
+   *  rápidos y chat sobre el arte sin fondo (`base`). Cada cambio llega con
+   *  `onAplicar` y el pedido lo toma como el arte. */
+  editor?: {
+    base: string;
+    original: string | null;
+    onAplicar: (png: string) => void;
+    onEspecial: (e: EspecialDelEditor) => void;
+  };
+  /** «Continuar con la imagen del cliente», por si no se detectó bien. */
+  onImagenDelCliente?: () => void;
+  /** «Agregar otro logotipo», aquí mismo. */
+  onAgregarOtro?: () => void;
 };
 
 export type FondoFinal = "transparente" | "claro" | "oscuro";
@@ -326,7 +340,7 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
     const una = p.alNt ?? p.recortada ?? arte;
     return (
       <section
-        className="br-resultado br-resultado--una"
+        className={`br-resultado br-resultado--una${p.editor ? " vidrio br-una--con-editor" : ""}`}
         data-testid="resultado-del-logotipo"
         data-estado={p.estado}
         data-fondo={fondo}
@@ -350,29 +364,76 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
             ))}
           </div>
         </header>
-        <figure className="br-una__marco" data-fondo={fondo}>
-          {una ? (
-            <img src={una} alt="Tu logotipo" />
-          ) : (
-            <div className="br-vacio">No quedó un recorte que enseñar.</div>
+        <div className="br-una__cuerpo">
+          <figure className="br-una__marco" data-fondo={fondo}>
+            {una ? (
+              <img src={una} alt="Tu logotipo" />
+            ) : (
+              <div className="br-vacio">No quedó un recorte que enseñar.</div>
+            )}
+            {una && (
+              <button
+                type="button"
+                className="zx-abrir zx-abrir--chico br-una__zoom"
+                data-testid="abrir-zoom-extremo"
+                aria-label="Ver de cerca (hasta 2500 %)"
+                title="Ver de cerca (hasta 2500 %)"
+                onClick={() => setDeCerca(true)}
+              >
+                <ZoomIn aria-hidden="true" size={18} />
+              </button>
+            )}
+          </figure>
+          {p.editor && (
+            <EditorEnVivo
+              className="br-una__editor"
+              src={p.editor.base}
+              original={p.editor.original}
+              onAplicar={p.editor.onAplicar}
+              onEspecial={p.editor.onEspecial}
+              rapidas={[
+                "mejorar-luz",
+                "recortar-orillas",
+                "mas-nitidez",
+                "quitar-fondo-entre-secciones",
+                "reescanear-limite",
+                "quitar-manchas",
+                "mas-contraste",
+                "colores-vivos",
+                "girar-derecha",
+              ]}
+            />
           )}
-          {una && (
-            <button
-              type="button"
-              className="zx-abrir zx-abrir--chico br-una__zoom"
-              data-testid="abrir-zoom-extremo"
-              aria-label="Ver de cerca (hasta 2500 %)"
-              title="Ver de cerca (hasta 2500 %)"
-              onClick={() => setDeCerca(true)}
-            >
-              <ZoomIn aria-hidden="true" size={18} />
-            </button>
-          )}
-        </figure>
+        </div>
         {deCerca && (
           <ZoomExtremo vectorUrl={borrador} raster={una} onCerrar={() => setDeCerca(false)} />
         )}
         <div className="br-una__acciones">
+          {p.onAgregarOtro && (
+            /* Los mismos ganchos que el «+» de siempre: ése no se dibuja
+             * mientras esta pantalla está a la vista (`Editor`). */
+            <span className="br-una__otro" data-testid="otro-logotipo">
+              <button
+                type="button"
+                className="br-una__agregar"
+                data-testid="agregar-otro-logotipo"
+                onClick={p.onAgregarOtro}
+              >
+                <Plus aria-hidden="true" size={18} strokeWidth={2.5} />
+                Agregar otro logotipo
+              </button>
+            </span>
+          )}
+          {p.onImagenDelCliente && (
+            <button
+              type="button"
+              className="br-corregir"
+              data-testid="resultado-imagen-del-cliente"
+              onClick={p.onImagenDelCliente}
+            >
+              Continuar con la imagen del cliente
+            </button>
+          )}
           {p.onQuitar && (
             <button
               type="button"

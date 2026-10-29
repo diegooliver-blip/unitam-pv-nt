@@ -9,8 +9,6 @@ import { cargoDigitalizacionConIva, POSICION_DEFAULT, encuadreDe } from "@/lib/b
 import { posicionesDelMapa } from "@/lib/mapa-de-posiciones";
 import { usePedido, type Eleccion } from "@/lib/pedido-erp";
 import { urlArteLogo, nombreDeLogo } from "@/lib/logos-norte-url";
-import { EstudioLogo } from "@/components/erp/EstudioLogo";
-import { AjustarLogotipo } from "@/components/erp/AjustarLogotipo";
 /* EL AJUSTE DEL BORDADO, REDISEÑADO · `components/erp/bordado/`.
  *
  * Los cuatro momentos de la cadena del logotipo viven ahora en su propia
@@ -78,7 +76,7 @@ import {
   ARTE_SIN_CONTORNO,
 } from "./camino-automatico";
 import { useMedidaDelArte } from "./useMedidaDelArte";
-import { EstudioDeArreglo, type ArregloGuardado } from "./EstudioDeArreglo";
+import { ArregloDelLogotipo, type ArregloGuardado } from "./ArregloDelLogotipo";
 
 /* ── Logotipo: dos caminos, IGUALES PARA TODO EL MUNDO ─────────────────────
  * 1. Los logotipos que ya existen a nombre de ese cliente: se listan.
@@ -116,7 +114,12 @@ export function Logo({
   lugarElegido,
   pedirReemplazo = 0,
   onReemplazoAtendido,
+  onAgregarOtro,
 }: {
+  /** «Agregar otro logotipo» dentro del arreglo y de «¿Así está bien?»: el
+   *  «+» de abajo quedaba bajo la barra fija de «Atrás» en la tablet y el
+   *  toque no le llegaba (Diego, 2026-10-29: «no me está funcionando»). */
+  onAgregarOtro?: (() => void) | undefined;
   /** «Reemplazar archivo» desde «Logotipos de este pedido» o el panel del
    *  tamaño (MEJORAS-2026-10-14 §2): cada número nuevo quita este arte con
    *  `quitarElArte` —con su aviso si ya se generó— y se vuelve a preguntar de
@@ -300,6 +303,31 @@ export function Logo({
       logoNombre: nueva,
     });
   };
+  /* EL EDITOR EN VIVO DE «¿ASÍ ESTÁ BIEN?» (Diego, 2026-10-29). Cada ajuste
+   * entrega el arte nuevo SIN fondo: se le pone el fondo elegido y es el arte
+   * del pedido, igual que al cambiar el fondo. Se anota en `saludados` para
+   * que no vuelva a correr la foto, y `editadoEnVivo` impide que la vía HD,
+   * que llega después, lo pise con el recorte de antes. */
+  const editadoEnVivo = useRef(false);
+  const cambiarArteEnVivo = async (nuevoBase: string) => {
+    if (
+      el.generado &&
+      !window.confirm(
+        "Este bordado ya se generó. Si cambias el logotipo habrá que generarlo y firmarlo otra vez. ¿Cambiarlo?",
+      )
+    )
+      return;
+    editadoEnVivo.current = true;
+    const anterior = el.logoNombre;
+    saludados.current.add(nuevoBase);
+    const nueva =
+      fondoFinal === "transparente" ? nuevoBase : await componerSobreFondo(nuevoBase, fondoFinal);
+    saludados.current.add(nueva);
+    escribirArte({ fondoBase: nuevoBase, imagenAlNt: "dejamos" }, { logoNombre: nueva });
+    quitarArteDelPedido((e) => !e.generado && !!anterior && e.logoNombre === anterior, {
+      logoNombre: nueva,
+    });
+  };
   /* EL ESTUDIO DE ARREGLO GUARDA TODO DE UNA VEZ (Diego, 2026-10-23): fondo,
    * medida y el contorno de ≤ 8 puntos vuelto a trazar sobre el logo que
    * queda. Una sola escritura: dos `escribirArte` seguidos se pisan, porque
@@ -309,9 +337,13 @@ export function Logo({
   const [guardandoArreglo, setGuardandoArreglo] = useState(false);
   const guardarArreglo = async (a: ArregloGuardado) => {
     const anterior = el.logoNombre;
-    const base = el.arte?.fondoBase ?? (anterior.startsWith("data:") ? anterior : "");
+    const previa = el.arte?.fondoBase ?? (anterior.startsWith("data:") ? anterior : "");
+    /* El editor en vivo (o «Continuar con la imagen del cliente») trae el
+     * arte nuevo sin fondo; si no, se queda el que había. */
+    const base = a.arte ?? previa;
     if (!base) return;
-    const cambiaFondo = a.fondo !== fondoFinal;
+    if (a.arte) saludados.current.add(a.arte);
+    const cambiaFondo = a.fondo !== fondoFinal || !!a.arte;
     const cambiaMedida =
       a.anchoCm != null &&
       a.altoCm != null &&
@@ -329,6 +361,8 @@ export function Logo({
       const nueva = a.fondo === "transparente" ? base : await componerSobreFondo(base, a.fondo);
       saludados.current.add(nueva);
       const parche: Partial<ArteAjustado> = { fondoFinal: a.fondo, fondoBase: base };
+      /* Arte retocado: ya no es el de la vista con puntada. */
+      if (a.arte) parche.imagenAlNt = "dejamos";
       if (cambiaMedida)
         Object.assign(parche, { anchoCm: a.anchoCm, altoCm: a.altoCm, medidaFijada: true });
       try {
@@ -389,7 +423,6 @@ export function Logo({
   enRevision.current = delCelular;
   /* La cola vive fuera de React: esto repinta la cuenta al llegar otra. */
   const [, setEnCola] = useState(0);
-  const [estudio, setEstudio] = useState(false);
   /* El mapa de hilos por área. Se abre desde aquí porque es donde ya está el
    * arte del cliente: mandarla a otra pantalla a decir de qué color va el
    * bordado sería partir en dos una sola decisión. */
@@ -446,6 +479,9 @@ export function Logo({
   const eleccionDelPipeline = useRef<EleccionDelArte | null>(null);
   /* De dónde llegó la foto que se está trabajando: lo dice la tira del proceso. */
   const [origenDeLaFoto, setOrigenDeLaFoto] = useState<"celular" | "archivo">("archivo");
+  /** La foto tal como la subió el cliente: la de esta corrida o, si ya se
+   *  cerró, la que guardó el proceso del arte. */
+  const fotoDelCliente = auto?.foto ?? el.arte?.proceso?.recibida ?? null;
   /* Cada foto es una corrida; una más nueva (u «otra foto», o quitar el
    * logotipo) deja a la anterior sin permiso de escribir en el pedido. */
   const corrida = useRef(0);
@@ -571,7 +607,13 @@ export function Logo({
    *
    * Lo que NO se vuelve automático: «Generar mi bordado» y la firma. Son dos de
    * los seis toques intocables y siguen siendo de la persona. */
-  function trabajarLaFoto(src: string, origen: "celular" | "archivo" = "archivo") {
+  function trabajarLaFoto(
+    src: string,
+    origen: "celular" | "archivo" = "archivo",
+    /** «Convertir en una imagen nueva» (editor en vivo, 2026-10-29): se pide
+     *  la reconstrucción aunque la foto alcance; si no sale, sigue normal. */
+    opciones: { reconstruir?: boolean } = {},
+  ) {
     const mia = ++corrida.current;
     marca41("foto-lista");
     setOrigenDeLaFoto(origen);
@@ -755,7 +797,7 @@ export function Logo({
     /* LA FOTO NO ALCANZÓ: sólo entonces se intenta reconstruir. Apagado,
      * falla o rechazo → «Necesitamos otra foto», como siempre (con la nota si
      * se intentó y no salió igual). */
-    const reconstruir = async (l: LogotipoPreparado) => {
+    const reconstruir = async (l: LogotipoPreparado, siNoSale?: () => Promise<void>) => {
       setAuto((v) =>
         v ? { ...v, etapas: [...etapas], terminado: true, reconstruyendo: true } : v,
       );
@@ -788,6 +830,11 @@ export function Logo({
           procedencia: d.procedencia,
         };
         setAuto((v) => (v ? { ...v, reconstruyendo: false, resultado: base, propuesta } : v));
+        return;
+      }
+      if (siNoSale) {
+        setAuto((v) => (v ? { ...v, reconstruyendo: false } : v));
+        await siNoSale();
         return;
       }
       terminar(d.tipo === "rechazada" ? { ...base, notaReconstruccion: d.nota } : base);
@@ -824,6 +871,10 @@ export function Logo({
           /* LA FOTO NO ALCANZA: se dice qué repetir y no se monta arte. */
           setVolverATomar(recibido.volverATomar);
           await reconstruir(l);
+          return;
+        }
+        if (opciones.reconstruir) {
+          await reconstruir(l, () => continuar(recibido, null));
           return;
         }
         await continuar(recibido, null);
@@ -964,7 +1015,7 @@ export function Logo({
   const hdAplicado = useRef<ArteHD | null>(null);
   useEffect(() => {
     const meta = vistaHD.arte;
-    if (!meta || hdAplicado.current === meta || el.generado) return;
+    if (!meta || hdAplicado.current === meta || el.generado || editadoEnVivo.current) return;
     if (!esArteIncrustado(el.logoNombre)) return;
     hdAplicado.current = meta;
     const arte: ArteAjustado = { ...(arteDelBordado ?? ARTE_SIN_CONTORNO), hd: meta };
@@ -1034,6 +1085,23 @@ export function Logo({
               : {})}
             onOtraFoto={otraFoto}
             onQuitar={pedirQuitarArte}
+            {...(el.logo && auto.resultado.estado !== "volver-a-tomar" && el.arteDelCliente
+              ? {
+                  editor: {
+                    base:
+                      el.arte?.fondoBase ??
+                      (el.logoNombre.startsWith("data:") ? el.logoNombre : auto.foto),
+                    original: fotoDelCliente,
+                    onAplicar: (png: string) => void cambiarArteEnVivo(png),
+                    onEspecial: (e: "reconstruir" | "imagen-del-cliente") => {
+                      if (e === "imagen-del-cliente") void cambiarArteEnVivo(auto.foto);
+                      else trabajarLaFoto(auto.foto, origenDeLaFoto, { reconstruir: true });
+                    },
+                  },
+                  onImagenDelCliente: () => void cambiarArteEnVivo(auto.foto),
+                }
+              : {})}
+            {...(onAgregarOtro ? { onAgregarOtro } : {})}
             {...(el.logo && auto.resultado.estado !== "volver-a-tomar"
               ? {
                   /* «Corregir algo» abre el ajuste de siempre: fondo, hilos,
@@ -1070,8 +1138,6 @@ export function Logo({
         )}
       </div>
     ) : null;
-  /* El compilador es el camino normal; el estudio manual es la excepcion. */
-  const [compilador, setCompilador] = useState(false);
 
   /* ── LA REJA DE LA ENTREVISTA ─────────────────────────────────────────────
    *
@@ -1094,8 +1160,7 @@ export function Logo({
     if (qr) retener();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sólo al montar
   }, []);
-  const hayAlgoEncima =
-    recepcion || seccionHilos || hilos || compilador || estudio || qr || !!delCelular;
+  const hayAlgoEncima = recepcion || seccionHilos || hilos || qr || !!delCelular;
   /* Y por si acaso: al desmontarse se suelta. Un cambio de talla o de posición
    * con una pantalla abierta dejaría la entrevista clavada en el paso 3. */
   const avisar = useRef(onRetener);
@@ -1152,15 +1217,12 @@ export function Logo({
      * volvió de 4.2), y entonces no hay nada encima: el atrás se lo comía en
      * silencio y en 4.1 había que tocar dos veces para que saliera la alarma de
      * salida del estudio. Una recepción sin `auto` no cuenta como capa. */
-    puede: () =>
-      seccionHilos || hilos || compilador || estudio || qr || !!delCelular || (recepcion && !!auto),
+    puede: () => seccionHilos || hilos || qr || !!delCelular || (recepcion && !!auto),
     volver: () => {
       if (seccionHilos) {
         setSeccionHilos(false);
         setRecepcion(true);
       } else if (hilos) setHilos(false);
-      else if (compilador) setCompilador(false);
-      else if (estudio) setEstudio(false);
       else if (recepcion && auto) setRecepcion(false);
       else if (delCelular) {
         setDelCelular(null);
@@ -1217,21 +1279,17 @@ export function Logo({
      * arreglo (Diego, 2026-10-23). Reemplaza la tarjeta con miniatura de 44 px
      * y el enlace «Corregir algo»; la recepción, los hilos del primer paso, el
      * retoque y el recorte siguen abriéndose encima como antes. */
-    const enArreglo =
-      !!src &&
-      el.arteDelCliente &&
-      !(recepcion && auto) &&
-      !seccionHilos &&
-      !hilos &&
-      !compilador &&
-      !estudio;
+    const enArreglo = !!src && el.arteDelCliente && !(recepcion && auto) && !seccionHilos && !hilos;
     if (enArreglo)
       return (
         <div>
           {dialogoQuitar}
-          <EstudioDeArreglo
-            key={src}
+          <ArregloDelLogotipo
+            /* Sin `key` por arte: si el arte cambia por fuera (la vía HD llega
+             * tarde) el arreglo no se vuelve a montar ni pierde lo editado;
+             * él mismo toma el arte nuevo si no hay ediciones. */
             base={el.arte?.fondoBase ?? src}
+            original={fotoDelCliente}
             nombre={el.descripcion?.trim() || "Arte del cliente"}
             lugar={lugarElegido}
             fondoInicial={fondoFinal}
@@ -1240,11 +1298,18 @@ export function Logo({
             mapa={mapaLeido}
             guardando={guardandoArreglo}
             onGuardar={(a) => void guardarArreglo(a)}
-            onRecortar={() => {
-              retener();
-              setEstudio(true);
-            }}
+            {...(fotoDelCliente
+              ? {
+                  onReconstruir: () => {
+                    retener();
+                    trabajarLaFoto(fotoDelCliente, origenDeLaFoto, {
+                      reconstruir: true,
+                    });
+                  },
+                }
+              : {})}
             onSubirOtro={pedirQuitarArte}
+            onAgregarOtro={onAgregarOtro}
             onSalir={() => {
               soltar();
               onAlTamano?.();
@@ -1498,72 +1563,6 @@ export function Logo({
               />
             </div>
           </section>
-        )}
-
-        {compilador && src && (
-          <section
-            className="entra-escena mt-3 rounded-2xl border-2 border-azure/45 bg-card p-4 shadow-[var(--shadow-soft)]"
-            data-testid="retoque-en-linea"
-          >
-            <div className="w-full">
-              <div className="mb-3 flex items-center justify-between">
-                <h3 className="font-marca text-[17px] font-semibold text-foreground">
-                  Ajustar el logotipo
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCompilador(false);
-                    soltar();
-                  }}
-                  aria-label="Cerrar"
-                  /* BLANCO DE DEDO: 40 px, bajo el mínimo de 44 px. */
-                  className="press grid size-11 place-items-center rounded-xl border border-border bg-card text-muted-foreground"
-                >
-                  <X className="size-4" />
-                </button>
-              </div>
-              <AjustarLogotipo
-                src={src}
-                modelo={genericoDeSku(sku)}
-                onUsar={(r) => {
-                  /* Lo que se guarda en la partida es el JPG listo para el
-                   * sistema, no el arte como llego. Y es arte NUESTRO: se
-                   * anota como saludado para que no reabra la recepción. */
-                  if (r.lista) {
-                    saludados.current.add(r.lista.png);
-                    onElegir("ARTE-CLIENTE", r.lista.png, true);
-                    volverAlRecorte();
-                  }
-                  setCompilador(false);
-                  soltar();
-                }}
-                onAjustarAMano={() => {
-                  setCompilador(false);
-                  setEstudio(true);
-                }}
-              />
-            </div>
-          </section>
-        )}
-
-        {estudio && (
-          <EstudioLogo
-            src={src || urlArteLogo(el.logo)}
-            nombre={el.arteDelCliente ? "Arte del cliente" : el.logo}
-            cmDestino={cmDestino}
-            onCerrar={() => {
-              setEstudio(false);
-              soltar();
-            }}
-            onAplicar={(dataUrl) => {
-              saludados.current.add(dataUrl);
-              onElegir("ARTE-CLIENTE", dataUrl, true);
-              volverAlRecorte();
-              setEstudio(false);
-              soltar();
-            }}
-          />
         )}
       </div>
     );

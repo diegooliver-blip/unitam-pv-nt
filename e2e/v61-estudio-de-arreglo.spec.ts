@@ -99,8 +99,9 @@ test("regresar a 4.1 abre el estudio de arreglo y el fondo guardado se queda", a
   if (await corregir.isVisible()) await corregir.click();
   await expect(arreglo).toBeVisible();
   await expect(page.getByText("¿Qué logotipo lleva?")).toHaveCount(0);
-  /* El fondo es la primera herramienta. */
-  await expect(arreglo.locator("legend").first()).toHaveText("Fondo");
+  /* El fondo es la primera herramienta (el arreglo nuevo del 2026-10-29,
+   * `ArregloDelLogotipo`, lo sigue poniendo primero en el panel). */
+  await expect(arreglo.locator(".arreglo__etiqueta").first()).toHaveText("Fondo");
   if (dir) await page.screenshot({ path: `${dir}/arreglo-despues.png` });
 
   /* Con fondo blanco y guardar: vuelve al estudio (4.2) y queda en la elección. */

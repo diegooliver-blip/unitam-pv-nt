@@ -1976,3 +1976,24 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   logotipo y medida (no por tamaño en pantalla ni por vista), en un worker, y se guarda en memoria y en el
   almacén del navegador (`BordadoRealista.tsx`); el cálculo bajó de ≈5 s a ≈0.5 s. La forma sigue exacta
   (IoU = 1). El PDF y lo que viaja al NT no cambian.
+- **2026-10-29 (tarde) · Arreglo del logotipo nuevo, editor en vivo y sin el pop-up viejo.** «En la pantalla de
+  ARREGLO DE LOGOTIPO el logotipo se ve muy enfocado… que se le haga un poco de zoom out y además alarga el menú
+  de altura… agrega un chatbot que será el editor en vivo… con opciones predefinidas (quitar el fondo entre
+  secciones, volver a escanear el límite del logotipo, convertir imagen a una nueva)… elimina completamente el
+  pop up ESTUDIO DE LOGOTIPOS… revisa que AGREGAR OTRO LOGOTIPO… y todos los botones del proceso… TODA esta
+  sección debe REESTRUCTURARSE COMPLETAMENTE… CARO… efectos tipo glass… minimalista HIGH END… agrega CONTINUAR
+  CON IMAGEN SUBIDA DEL CLIENTE… en ¿ASÍ ESTÁ BIEN? agrega también al chatbot… y funciones básicas rápidas de
+  edición… siempre MEJORÁNDOLA». Lo que quedó:
+  - `ArregloDelLogotipo.tsx` sustituye al «Estudio de arreglo de bordado»: lámina de vidrio (receta `.vidrio`,
+    sólo tokens), el logotipo COMPLETO al 82 % con acercar/alejar y «Antes / Ahora», panel alto con fondo,
+    medida, hilos, el editor en vivo, «Guardar cambios», «Usar la imagen del cliente», «Cambiar logotipo»,
+    «Agregar otro logotipo» y «Salir sin cambios». Cabe entero en 1920×1080.
+  - El EDITOR EN VIVO (`EditorEnVivo.tsx` + `lib/editor-en-vivo.ts`) está en el arreglo y en «¿Así está bien?»:
+    habilidades de un toque (quitar fondo entre secciones, volver a escanear el límite, mejorar luz, más
+    nitidez, recortar orillas, quitar manchas, más contraste, colores más vivos, girar, espejo, convertir en una
+    imagen nueva) y chat en español que encadena peticiones; Deshacer y Volver al original. Nada inventa
+    dibujo. «Convertir en una imagen nueva» vuelve a trabajar la foto pidiendo la reconstrucción.
+  - El pop-up «Estudio de logotipos» (`EstudioLogo.tsx`) y el «Ajustar el logotipo» que ya nadie abría se
+    borraron, también del laboratorio `/logotipo`.
+  - «Agregar otro logotipo» no funcionaba en la tablet: la barra fija de «Atrás» tapaba el «+». Ahora vive
+    dentro del arreglo y de «¿Así está bien?», y el «+» de los logotipos del catálogo va encima de la barra.

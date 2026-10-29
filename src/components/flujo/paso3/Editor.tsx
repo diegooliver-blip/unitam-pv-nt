@@ -2865,6 +2865,15 @@ export function Editor({
                           llaveDelLogo[`${renglon.sku}:${enfocada}`] ?? `${renglon.sku}:${enfocada}`
                         }
                         pedirReemplazo={reemplazo?.clave === enfocada ? reemplazo.n : 0}
+                        {...(el?.logo && caben
+                          ? {
+                              onAgregarOtro: () => {
+                                setPorReemplazar(null);
+                                setSelector(null);
+                                agregarOtroLogotipo();
+                              },
+                            }
+                          : {})}
                         onReemplazoAtendido={() => setReemplazo(null)}
                         el={el}
                         sku={renglon.sku}
@@ -3004,7 +3013,13 @@ export function Editor({
                       logotipo.
                     </p>
                   )}
+                  {/* En la tablet la barra fija de «Atrás» tapaba este «+» y el toque
+                   * no le llegaba (Diego, 2026-10-29). Con «¿Así está bien?» o el
+                   * arreglo a la vista, «Agregar otro logotipo» vive DENTRO de esa
+                   * pantalla (`Logo`) y este no se dibuja; el arreglo lo esconde
+                   * por CSS (`.agregar-otro`). */}
                   {el?.logo &&
+                    !logoConBotonPropio &&
                     (caben ? (
                       <button
                         type="button"

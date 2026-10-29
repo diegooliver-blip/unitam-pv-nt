@@ -1352,6 +1352,10 @@
   cursor: pointer;
   color: var(--tela-navy);
 }
+/* El arreglo del logotipo trae su propio «Agregar otro logotipo» en el panel. */
+body:has([data-testid="estudio-de-arreglo"]) .agregar-otro {
+  display: none;
+}
 .agregar-otro__mas {
   display: grid;
   place-items: center;

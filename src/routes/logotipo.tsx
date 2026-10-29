@@ -42,7 +42,6 @@ import {
   FilaDeEstaciones,
   PestanasDeLogos,
 } from "@/components/erp/bordado/portal/varias/FilaDeEstaciones";
-import { EstudioLogo } from "@/components/erp/EstudioLogo";
 import { EnvioAlSistema } from "@/components/erp/EnvioAlSistema";
 import { SeccionDeHilos } from "@/components/erp/bordado/portal/hilos/SeccionDeHilos";
 import { CorteEnElAro } from "@/components/erp/CorteEnElAro";
@@ -143,9 +142,6 @@ function Logotipo() {
   const propuesta = t?.propuesta ?? null;
   const procedencia = t?.procedencia ?? null;
   const notaReconstruccion = t?.notaReconstruccion ?? null;
-  /* El estudio manual es la EXCEPCION: solo cuando el ajuste automatico no
-   * esta seguro de lo que hizo. */
-  const [estudio, setEstudio] = useState(false);
   const archivo = useRef<HTMLInputElement>(null);
   /* «Cambiar el archivo» reemplaza la imagen del logo a la vista; «subir» en
    * la entrada agrega (hasta 3). */
@@ -660,7 +656,6 @@ function Logotipo() {
                         });
                       seguirALosHilos(r.lista?.png ?? null);
                     }}
-                    onAjustarAMano={() => setEstudio(true)}
                     /* «¿Dónde va?» se pregunta UNA vez, en «De qué tamaño
                      * queda, y dónde»; este panel sigue esa respuesta. */
                     lugarDeOtraSeccion={ajuste?.posicion.clave ?? null}
@@ -849,20 +844,6 @@ function Logotipo() {
         </div>
       </main>
 
-      {estudio && src && (
-        <EstudioLogo
-          src={src}
-          nombre={nombre || "Arte del cliente"}
-          cmDestino={null}
-          onCerrar={() => setEstudio(false)}
-          onAplicar={(dataUrl) => {
-            /* Lo que sale del estudio vuelve a entrar al compilador: el arte
-             * cambio, asi que la medida y el tamano tienen que recalcularse. */
-            if (t) reemplazarArte(t.id, dataUrl);
-            setEstudio(false);
-          }}
-        />
-      )}
       {quitando && (
         <ConfirmarAccion
           titulo="¿Quitar este arte? Se pierde su recorte, su medida y sus hilos."
