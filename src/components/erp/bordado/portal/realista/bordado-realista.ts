@@ -64,12 +64,15 @@ export const PASO_HILO_MM = 0.4;
  *  más grueso, con más relieve»). A 0.4 mm el hilo mide menos de un píxel con
  *  el logotipo completo en pantalla y se borra: se veía como una imagen
  *  encima. Se exagera a propósito para que se lea bordado sin acercar; la
- *  densidad real (`PASO_HILO_MM`) sigue siendo la del motor de puntadas. */
-export const PASO_HILO_VISTA_MM = 0.8;
+ *  densidad real (`PASO_HILO_MM`) sigue siendo la del motor de puntadas.
+ *  Segunda vuelta (Diego, mismo día): «todavía hay que hacerle mucho zoom…
+ *  hazlo de nuevo pero ahora como ×3» → de 0.8 a 2.4 mm, con el cilindro de
+ *  cada hilo y la entrada de la aguja en proporción. */
+export const PASO_HILO_VISTA_MM = 2.4;
 /** Largo de la puntada de tatami, en mm. */
 export const LARGO_TATAMI_MM = 3.5;
 /** Hasta este ancho de trazo, a tamaño real, el digitalizador pone satín. */
-export const SATIN_MAX_MM = 8;
+export const SATIN_MAX_MM = 10;
 /** Si no llega la medida, se supone que el lado mayor del arte mide esto. */
 export const LADO_SUPUESTO_MM = 90;
 
@@ -626,92 +629,100 @@ export function prepararBordado(img: ImagenRgba, opciones: OpcionesBordado = {})
    *    Bajo el límite de Nyquist el detalle se apaga en vez de hacer moiré. */
   const cresta = new Float32Array(n).fill(1);
   const tono = new Float32Array(n).fill(1);
-  const pasoPx = px(opciones.pasoHiloMm ?? PASO_HILO_VISTA_MM);
+  const pasoMm = opciones.pasoHiloMm ?? PASO_HILO_VISTA_MM;
+  const pasoPx = px(pasoMm);
   const nivelHilo = plana ? 0 : suave(1.5, 3.2, pasoPx);
   const nivelAguja = plana ? 0 : suave(1.0, 2.6, px(0.5));
-  const AMP_HILO = 0.22;
+  /* Cada hilo es un cilindro de su grosor: la altura de su lomo lo sigue. */
+  const AMP_HILO = 0.28 * pasoMm;
   if (!plana) {
-    /* Satín. */
+    /* Satín. Cada trazo se recorre a lo ancho desde un punto y se integra la
+     * coordenada a lo largo de su eje (`u`, en px): la raya de cada hilo es
+     * una curva de nivel de `u`, así que corre continua y paralela de orilla a
+     * orilla. Con ruido de fase (Tricard et al., 2019) el hilo grueso de la
+     * vista salía con cortes de huella digital; aquí queda a lo más una
+     * costura donde se cierran los frentes, como en un digitalizado real. */
     if (nivelHilo > 0) {
-      /* Ventana ancha: con el hilo grueso de la vista, una ventana corta deja
-       * las ondas chuecas (se leía huella digital, no satín). */
-      const sigma = pasoPx * 3;
-      const corte = sigma * 2.6;
-      const celda = Math.max(2, Math.ceil(corte));
-      const gw = Math.ceil(w / celda);
-      const gh = Math.ceil(h / celda);
-      const POR_CELDA = 4;
-      const imX: number[] = [];
-      const imY: number[] = [];
-      const imAx: number[] = [];
-      const imAy: number[] = [];
-      const imF: number[] = [];
-      const imC: number[] = [];
-      const celdaIni = new Int32Array(gw * gh + 1);
-      for (let cy = 0; cy < gh; cy++)
-        for (let cx = 0; cx < gw; cx++) {
-          celdaIni[cy * gw + cx] = imX.length;
-          for (let k = 0; k < POR_CELDA; k++) {
-            const semilla = (cy * gw + cx) * 8 + k;
-            const x = Math.min(w - 1, Math.floor((cx + ruido(semilla * 3 + 1)) * celda));
-            const y = Math.min(h - 1, Math.floor((cy + ruido(semilla * 3 + 2)) * celda));
-            const i = y * w + x;
-            if (!satin[i]) continue;
-            imX.push(x);
-            imY.push(y);
-            /* La onda corre a lo largo del eje: perpendicular al hilo. */
-            imAx.push(-hiloY[i]!);
-            imAy.push(hiloX[i]!);
-            imF.push(ruido(semilla * 3 + 3) * Math.PI * 2);
-            imC.push(comp[i]!);
-          }
-        }
-      celdaIni[gw * gh] = imX.length;
-      const k2 = (2 * Math.PI) / pasoPx;
-      const inv2s2 = 1 / (2 * sigma * sigma);
-      const corte2 = corte * corte;
-      for (let y = 0; y < h; y++)
-        for (let x = 0; x < w; x++) {
-          const i = y * w + x;
-          if (!satin[i]) continue;
-          const c = comp[i]!;
-          const cx = Math.floor(x / celda);
-          const cy = Math.floor(y / celda);
-          let re = 0;
-          let im = 0;
-          let peso = 0;
-          for (let yy = cy - 1; yy <= cy + 1; yy++) {
-            if (yy < 0 || yy >= gh) continue;
-            for (let xx = cx - 1; xx <= cx + 1; xx++) {
-              if (xx < 0 || xx >= gw) continue;
-              const q = yy * gw + xx;
-              for (let m = celdaIni[q]!; m < celdaIni[q + 1]!; m++) {
-                if (imC[m] !== c) continue;
-                const dx = x - imX[m]!;
-                const dy = y - imY[m]!;
-                const r2 = dx * dx + dy * dy;
-                if (r2 > corte2) continue;
-                const g = Math.exp(-r2 * inv2s2);
-                const fase = k2 * (dx * imAx[m]! + dy * imAy[m]!) + imF[m]!;
-                re += g * Math.cos(fase);
-                im += g * Math.sin(fase);
-                peso += g;
-              }
+      const u = new Float32Array(n);
+      const ax = new Float32Array(n);
+      const ay = new Float32Array(n);
+      const visto = new Uint8Array(n);
+      const cola = new Int32Array(n);
+      const VEC = [-1, 1, -w, w, -w - 1, -w + 1, w - 1, w + 1];
+      for (let s0 = 0; s0 < n; s0++) {
+        if (!satin[s0] || visto[s0]) continue;
+        /* El eje va perpendicular al hilo. */
+        ax[s0] = -hiloY[s0]!;
+        ay[s0] = hiloX[s0]!;
+        visto[s0] = 1;
+        let ini = 0;
+        let fin = 0;
+        cola[fin++] = s0;
+        while (ini < fin) {
+          const i = cola[ini++]!;
+          const x = i % w;
+          for (let k = 0; k < 8; k++) {
+            const j = i + VEC[k]!;
+            if (j < 0 || j >= n) continue;
+            const xj = j % w;
+            if (Math.abs(xj - x) > 1 || visto[j] || !satin[j] || comp[j] !== comp[i]) continue;
+            /* Sentido y valor del promedio de los vecinos ya puestos. */
+            let bx = -hiloY[j]!;
+            let by = hiloX[j]!;
+            let su = 0;
+            let peso = 0;
+            let sx = 0;
+            let sy = 0;
+            const yj = (j - xj) / w;
+            for (let q = 0; q < 8; q++) {
+              const v = j + VEC[q]!;
+              if (v < 0 || v >= n || Math.abs((v % w) - xj) > 1 || visto[v] !== 2) continue;
+              sx += ax[v]!;
+              sy += ay[v]!;
             }
+            if (sx === 0 && sy === 0) {
+              sx = ax[i]!;
+              sy = ay[i]!;
+            }
+            if (bx * sx + by * sy < 0) {
+              bx = -bx;
+              by = -by;
+            }
+            for (let q = 0; q < 8; q++) {
+              const v = j + VEC[q]!;
+              if (v < 0 || v >= n || Math.abs((v % w) - xj) > 1) continue;
+              if (visto[v] !== 2 && v !== i) continue;
+              const vx = v % w;
+              const vy = (v - vx) / w;
+              const mx = 0.5 * (ax[v]! + bx);
+              const my = 0.5 * (ay[v]! + by);
+              su += u[v]! + mx * (xj - vx) + my * (yj - vy);
+              peso++;
+            }
+            u[j] = su / Math.max(1, peso);
+            ax[j] = bx;
+            ay[j] = by;
+            visto[j] = 1;
+            cola[fin++] = j;
           }
-          if (peso < 1e-6) continue;
-          const psi = Math.atan2(im, re);
-          const lomo = Math.sqrt(0.5 * (1 + Math.cos(psi)));
-          cresta[i] = 1 - nivelHilo * (1 - lomo);
-          /* Un hilo no es idéntico al de al lado: la coherencia del fasor
-           * varía de hilo en hilo y da un tono apenas distinto. */
-          const coh = Math.hypot(re, im) / peso;
-          tono[i] = 1 + nivelHilo * 0.05 * (coh - 0.6);
-          altura[i] = altura[i]! + nivelHilo * AMP_HILO * (lomo - 0.6);
+          visto[i] = 2;
         }
+      }
+      const k2 = (2 * Math.PI) / pasoPx;
+      for (let i = 0; i < n; i++) {
+        if (!satin[i]) continue;
+        const lomo = Math.sqrt(0.5 * (1 + Math.cos(k2 * u[i]!)));
+        cresta[i] = 1 - nivelHilo * (1 - lomo);
+        /* Un hilo no es idéntico al de al lado: tono apenas distinto por hilo. */
+        const cual = Math.floor(u[i]! / pasoPx + 0.5);
+        tono[i] = 1 + nivelHilo * 0.05 * (ruido2(cual, comp[i]!) - 0.5);
+        altura[i] = altura[i]! + nivelHilo * AMP_HILO * (lomo - 0.6);
+      }
     }
     /* Tatami. */
-    const largoPx = px(LARGO_TATAMI_MM);
+    /* La puntada de tatami crece con el hilo de la vista, si no se leen ladrillos. */
+    const largoMm = Math.max(LARGO_TATAMI_MM, 2.5 * pasoMm);
+    const largoPx = px(largoMm);
     for (let y = 0; y < h; y++)
       for (let x = 0; x < w; x++) {
         const i = y * w + x;
@@ -721,7 +732,9 @@ export function prepararBordado(img: ImagenRgba, opciones: OpcionesBordado = {})
         const sa = hiloY[i]!;
         const u = x * ca + y * sa;
         const v = -x * sa + y * ca;
-        const filaF = v / pasoPx;
+        /* Las filas del tatami, a la mitad del hilo de satín: con el grueso
+         * completo el relleno se leía como ladrillo arrugado. */
+        const filaF = v / (0.5 * pasoPx);
         const fila = Math.floor(filaF);
         const fv = filaF - fila;
         /* Entrada de aguja corrida de fila en fila: la diagonal del tatami. */
@@ -730,11 +743,13 @@ export function prepararBordado(img: ImagenRgba, opciones: OpcionesBordado = {})
         const pu = Math.floor(su);
         const fs = su - pu;
         const lomo = Math.sqrt(Math.sin(Math.PI * fv));
-        const finMm = Math.min(fs, 1 - fs) * LARGO_TATAMI_MM;
-        const hoyo = Math.exp(-((finMm / 0.3) ** 2));
+        const finMm = Math.min(fs, 1 - fs) * largoMm;
+        const hoyo = Math.exp(-((finMm / (0.38 * pasoMm)) ** 2));
         cresta[i] = 1 - nivelHilo * (1 - lomo) * 0.85;
         altura[i] =
-          altura[i]! + nivelHilo * AMP_HILO * 0.8 * (lomo - 0.6) - nivelAguja * 0.12 * hoyo;
+          altura[i]! +
+          nivelHilo * AMP_HILO * 0.8 * (lomo - 0.6) -
+          nivelAguja * 0.15 * pasoMm * hoyo;
         tono[i] = 1 + nivelAguja * 0.035 * (ruido2(fila, pu + r * 977) - 0.5);
         oclusion[i] = oclusion[i]! * (1 - nivelAguja * 0.12 * hoyo);
       }
@@ -920,7 +935,9 @@ export function iluminarBordado(
       cuenta[r] = cuenta[r]! + 1;
     }
     const ajuste = new Float32Array(k);
-    for (let r = 0; r < k; r++) ajuste[r] = cuenta[r]! > 0 ? 0.99 / (suma[r]! / cuenta[r]!) : 1;
+    /* 1.03 y no 1: con surcos hondos el tope de `MODULACION_MAXIMA` recorta
+     * más luz que sombra, y el logotipo quedaba oscuro en conjunto. */
+    for (let r = 0; r < k; r++) ajuste[r] = cuenta[r]! > 0 ? 1.03 / (suma[r]! / cuenta[r]!) : 1;
     for (let i = 0; i < n; i++) {
       const r = p.region[i]!;
       if (r >= 0 && r < k) factor[i] = factor[i]! * ajuste[r]!;

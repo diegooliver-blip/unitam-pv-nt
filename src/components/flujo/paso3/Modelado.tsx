@@ -146,6 +146,7 @@ export function Modelado({
     renglon: RenglonTalla;
     titulo: string;
     vista: string;
+    cursor?: { x: number; y: number } | undefined;
   } | null>(null);
   const columnas = columnasDe(grupos.length);
   const filas = Math.max(1, Math.ceil(grupos.length / columnas));
@@ -185,7 +186,17 @@ export function Modelado({
             >
               <button
                 type="button"
-                onClick={() => setVisor({ foto, renglon: r, titulo: p.descripcion, vista })}
+                /* Con clic de ratón la lupa sale ya en el cursor (ver `VisorDeVistas`);
+                 * con teclado (detail 0) no hay punto. */
+                onClick={(ev) =>
+                  setVisor({
+                    foto,
+                    renglon: r,
+                    titulo: p.descripcion,
+                    vista,
+                    cursor: ev.detail > 0 ? { x: ev.clientX, y: ev.clientY } : undefined,
+                  })
+                }
                 className="revision-bordado__foto text-left"
                 aria-label={`Ver ${p.descripcion} en 4 vistas`}
               >
@@ -278,6 +289,7 @@ export function Modelado({
           vistaInicial={visor.vista}
           onCerrar={() => setVisor(null)}
           realista={REALISTA_DEL_VISOR}
+          cursorInicial={visor.cursor}
         />
       )}
     </div>

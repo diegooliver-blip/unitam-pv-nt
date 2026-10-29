@@ -12,15 +12,26 @@ import type { MensajeAlBordado, MensajeDelBordado } from "./bordado-realista-wor
  * Lee el arte en un canvas a la resolución que de verdad se va a ver (el
  * ancho en pantalla × densidad, y al menos lo que pide la escala real para
  * que de cerca se vean los hilos), lee la luz baja-frecuencia de la foto de
- * la prenda bajo el logotipo, y manda todo al worker. Pinta dos lienzos: el
+ * la prenda bajo el logotipo, y manda todo al worker. Enseña dos capas: el
  * entorno (sombra y fruncido, debajo y un poco más grande) y el hilo (mismo
  * tamaño y misma forma que el arte).
+ *
+ * LAS CAPAS VAN COMO <img>, NO COMO <canvas> (Diego, 2026-10-28: «se
+ * distorsiona mucho viéndolo desde lejos»). La capa se calcula grande para la
+ * lupa y en pantalla se ve 3–4 veces más chica; Chrome achica un canvas sin
+ * suavizar y el hilo se volvía dientes de sierra, y a una imagen la achica con
+ * filtro. Medido en Chromium con la misma capa a 200 px.
  *
  * Mientras calcula se ve `alterno` (la composición de siempre). Si el arte no
  * se deja leer —otro dominio sin CORS, imagen rota— se queda `alterno` y se
  * marca `data-realista="no"`: no se finge un bordado que no se calculó. */
 
-type Resultado = BordadoIluminado & { ms: number; res: number };
+type Resultado = BordadoIluminado & {
+  ms: number;
+  res: number;
+  urlHilo: string;
+  urlEntorno: string;
+};
 
 const CACHE = new Map<string, Promise<Resultado>>();
 const TOPE_CACHE = 16;
@@ -228,22 +239,43 @@ function resultadoDe(
       luzGrados,
       luzPrenda,
     });
-    return { ...r, res: Math.max(w, h) };
+    const [urlHilo, urlEntorno] = await Promise.all([
+      aUrl(r.hilo, w, h),
+      aUrl(r.entorno, r.anchoEntorno, r.altoEntorno),
+    ]);
+    return { ...r, res: Math.max(w, h), urlHilo, urlEntorno };
   });
   promesa.catch(() => CACHE.delete(llave));
   CACHE.set(llave, promesa);
-  if (CACHE.size > TOPE_CACHE) CACHE.delete(CACHE.keys().next().value!);
+  if (CACHE.size > TOPE_CACHE) {
+    const vieja = CACHE.keys().next().value!;
+    CACHE.get(vieja)
+      ?.then((r) => {
+        URL.revokeObjectURL(r.urlHilo);
+        URL.revokeObjectURL(r.urlEntorno);
+      })
+      .catch(() => undefined);
+    CACHE.delete(vieja);
+  }
   return promesa;
 }
 
-function pintar(lienzo: HTMLCanvasElement, bytes: Uint8ClampedArray, w: number, h: number) {
+/** Bytes RGBA → PNG en memoria, para enseñarlo como <img>. */
+function aUrl(bytes: Uint8ClampedArray, w: number, h: number): Promise<string> {
+  const lienzo = document.createElement("canvas");
   lienzo.width = w;
   lienzo.height = h;
   const ctx = lienzo.getContext("2d");
-  if (!ctx) return;
+  if (!ctx) return Promise.reject(new Error("sin contexto 2d"));
   const datos = ctx.createImageData(w, h);
   datos.data.set(bytes);
   ctx.putImageData(datos, 0, 0);
+  return new Promise((resolver, rechazar) =>
+    lienzo.toBlob(
+      (b) => (b ? resolver(URL.createObjectURL(b)) : rechazar(new Error("sin PNG"))),
+      "image/png",
+    ),
+  );
 }
 
 export function BordadoRealista({
@@ -273,8 +305,6 @@ export function BordadoRealista({
   const [res, setRes] = useState<Resultado | null>(null);
   const [fallo, setFallo] = useState(false);
   const cajaRef = useRef<HTMLDivElement>(null);
-  const hiloRef = useRef<HTMLCanvasElement>(null);
-  const entornoRef = useRef<HTMLCanvasElement>(null);
 
   /* La paleta y la prenda llegan como objetos nuevos en cada render; su
    * contenido va en la llave. */
@@ -283,8 +313,10 @@ export function BordadoRealista({
   useEffect(() => {
     let vivo = true;
     setFallo(false);
-    /* Lo que de verdad ocupa en pantalla, con margen para acercar. */
-    const medido = cajaRef.current?.getBoundingClientRect().width ?? 0;
+    /* Lo que de verdad ocupa en pantalla, con margen para acercar. Ancho de
+     * maquetación (sin transformaciones): la lupa y el visor amplían con
+     * `scale` y así reciben la misma capa de la caché, sin recalcular. */
+    const medido = cajaRef.current?.offsetWidth ?? 0;
     const dpr = typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1;
     const objetivo = Math.round((medido * dpr * 2.5) / 32) * 32;
     resultadoDe(src, objetivo, resolucion, tecnica, luzGrados, anchoMm, paleta, prenda)
@@ -295,14 +327,6 @@ export function BordadoRealista({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src, resolucion, tecnica, luzGrados, anchoMm, llavePaleta, llavePrenda]);
-
-  useEffect(() => {
-    if (!res || !hiloRef.current || !entornoRef.current) return;
-    const w = res.anchoEntorno - 2 * res.margen;
-    const h = res.altoEntorno - 2 * res.margen;
-    pintar(hiloRef.current, res.hilo, w, h);
-    pintar(entornoRef.current, res.entorno, res.anchoEntorno, res.altoEntorno);
-  }, [res]);
 
   if (fallo || !res)
     return (
@@ -324,10 +348,12 @@ export function BordadoRealista({
       data-res={res.res}
       className="relative"
     >
-      <canvas
-        ref={entornoRef}
+      <img
+        src={res.urlEntorno}
+        alt=""
         aria-hidden
-        className="pointer-events-none absolute"
+        draggable={false}
+        className="pointer-events-none absolute max-w-none"
         style={{
           left: `${-mx}%`,
           top: `${-my}%`,
@@ -335,7 +361,16 @@ export function BordadoRealista({
           height: `${100 + 2 * my}%`,
         }}
       />
-      <canvas ref={hiloRef} aria-hidden className="relative block h-auto w-full" />
+      <img
+        src={res.urlHilo}
+        alt=""
+        aria-hidden
+        draggable={false}
+        data-capa="hilo"
+        width={w}
+        height={h}
+        className="relative block h-auto w-full"
+      />
     </div>
   );
 }

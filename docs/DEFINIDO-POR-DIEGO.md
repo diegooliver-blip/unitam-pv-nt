@@ -1958,3 +1958,11 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   propósito; el motor de puntadas conserva su densidad real), el domo y los surcos son más altos, la orilla se
   hunde en la tela y la sombra y el fruncido alrededor son más marcados (`bordado-realista.ts`). La forma sigue
   exacta (IoU = 1).
+- **2026-10-28 (segunda vuelta) · Hilo ×3 y lupa en el cursor.** «Se distorsiona mucho viéndolo desde lejos, se
+  le tiene que hacer mucho zoom todavía… hazlo de nuevo pero ahora como ×3 y habilita que cuando el usuario dé
+  click sobre la previsualización, que automáticamente se le ponga la lupa en el cursor». El hilo de la vista
+  pasa de 0.8 a 2.4 mm (`PASO_HILO_VISTA_MM`); el satín corre en rayas continuas de orilla a orilla (coordenada
+  integrada a lo largo del trazo, no ruido de fase). Las capas se enseñan como imagen y no como canvas: Chrome
+  achicaba el canvas sin suavizar y eso era la distorsión de lejos (`BordadoRealista.tsx`). Al dar clic en la
+  prenda de «Así van a quedar tus prendas» se abre el visor de 4 vistas con la lupa ×3 ya en el cursor; sigue al
+  ratón, con el dedo sale dejándolo quieto, y el botón «Lupa» la apaga (`VisorDeVistas.tsx`).

@@ -60,11 +60,16 @@ async function alDondeVa(page: Page) {
  *  tamaño, y los dos en PNG. */
 function medir(vista: Locator, arte: string) {
   return vista.evaluate(async (el, src) => {
-    const hilo = [...el.querySelectorAll<HTMLCanvasElement>("canvas")].find((c) =>
-      c.classList.contains("block"),
-    )!;
-    const W = hilo.width;
-    const H = hilo.height;
+    /* La capa del hilo es un <img> (ver `BordadoRealista.tsx`): se lee a su
+     * tamaño natural en un canvas. */
+    const capaImg = el.querySelector<HTMLImageElement>('img[data-capa="hilo"]')!;
+    await capaImg.decode();
+    const W = capaImg.naturalWidth;
+    const H = capaImg.naturalHeight;
+    const hilo = document.createElement("canvas");
+    hilo.width = W;
+    hilo.height = H;
+    hilo.getContext("2d")!.drawImage(capaImg, 0, 0);
     const img = new Image();
     img.src = src;
     await img.decode();
@@ -195,7 +200,8 @@ for (const polo of POLOS)
      * logotipo de cerca (doble toque = 2.5×, a densidad 3). */
     await prenda.locator("button").first().click();
     const visor = page.getByTestId("visor-de-vistas");
-    const enVisor = visor.locator('[data-realista="si"]');
+    /* Sin contar la lupa, que lleva su propia copia de la prenda. */
+    const enVisor = visor.locator('.visor-vistas__capa [data-realista="si"]');
     await expect(enVisor).toHaveCount(2, { timeout: 30_000 });
     await page.waitForTimeout(500);
     await page.screenshot({ path: `${base}-visor.png` });
@@ -203,6 +209,17 @@ for (const polo of POLOS)
       els.map((e) => `${e.getAttribute("data-res")} px / ${e.getAttribute("data-ms")} ms`),
     );
     console.log(`   visor: ${res.join(", ")}`);
+    /* La lupa sale sola en el cursor del clic que abrió el visor y lo sigue. */
+    const lupa = visor.getByTestId("lupa-del-visor");
+    await expect(lupa).toBeVisible();
+    for (let k = 0; k < 2; k++) {
+      const b0 = (await enVisor.nth(k).boundingBox())!;
+      await page.mouse.move(b0.x + b0.width / 2, b0.y + b0.height / 2, { steps: 4 });
+      await page.waitForTimeout(400);
+      await lupa.screenshot({ path: `${base}-lupa-${k}.png` });
+    }
+    await visor.getByTestId("visor-lupa").click();
+    await expect(lupa).toHaveCount(0);
     const cerca: Record<string, { clip: object; logo: object }> = {};
     for (let k = 0; k < 2; k++) {
       /* Restablecer está apagado cuando ya se ve la prenda completa. */

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Minus, Plus, RotateCcw, X } from "lucide-react";
+import { Minus, Plus, RotateCcw, Search, X } from "lucide-react";
 import { encuadreEnVista } from "@/lib/bordado";
 import { vistaDeLaPosicion } from "@/lib/mapa-de-posiciones";
 import { posicionesParaDibujar } from "@/lib/calibracion-de-dibujo";
@@ -39,6 +39,15 @@ import { BordadoCompuesto } from "./BordadoCompuesto";
  * Hasta 6×. Al soltar se quita `will-change` para que el navegador vuelva a
  * rasterizar a la escala nueva y el hilo se vea nítido, no estirado.
  *
+ * LA LUPA EN EL CURSOR (Diego, 2026-10-28: «cuando el usuario dé click sobre
+ * la previsualización, que automáticamente se le ponga la lupa en el cursor
+ * para que vea el bordado con mucha más claridad»). Al abrir el visor con un
+ * clic, la lupa ya está en el punto del clic y sigue al ratón. Con el dedo,
+ * dejarlo apoyado sin moverlo la saca y la arrastra hasta soltar (el arrastre
+ * normal sigue girando o moviendo). Aumenta ×`AUMENTO_LUPA` sobre lo que ya se
+ * ve, con la misma capa realista de la caché (no recalcula). El botón «Lupa»
+ * la apaga y la vuelve a prender.
+ *
  * Sólo es para mirar: no cambia el pedido, ni el arte, ni lo que se firma.
  */
 
@@ -59,6 +68,11 @@ const MAX = 6;
 const DOBLE = 2.5;
 type Encuadre = { s: number; tx: number; ty: number };
 const INICIO: Encuadre = { s: 1, tx: 0, ty: 0 };
+const AUMENTO_LUPA = 3;
+/** Diámetro de la lupa, en fracción del lado menor de la escena. */
+const DIAMETRO_LUPA = 0.42;
+/** Dedo quieto este tiempo (ms) = lupa. */
+const ESPERA_LUPA = 350;
 
 export function VisorDeVistas({
   foto,
@@ -67,6 +81,7 @@ export function VisorDeVistas({
   vistaInicial,
   onCerrar,
   realista,
+  cursorInicial,
 }: {
   foto: Foto;
   renglon: Renglon;
@@ -75,12 +90,18 @@ export function VisorDeVistas({
   onCerrar: () => void;
   /** El bordado realista de «Generar» (punto 10), con más resolución para la lupa. */
   realista?: { luz: number; original: boolean; resolucion?: number } | undefined;
+  /** Dónde estaba el cursor al abrir (coordenadas de la ventana): ahí sale la lupa. */
+  cursorInicial?: { x: number; y: number } | undefined;
 }) {
   const vistas = useMemo(() => vistasDeLaVuelta(foto), [foto]);
   const [indice, setIndice] = useState(() => Math.max(0, vistas.indexOf(vistaInicial)));
   const [enc, setEnc] = useState<Encuadre>(INICIO);
   const [gesto, setGesto] = useState(false);
   const [escena, setEscena] = useState({ w: 0, h: 0 });
+  const [conLupa, setConLupa] = useState(true);
+  /** Centro de la lupa en px de la escena; null = no se ve. */
+  const [lupa, setLupa] = useState<{ x: number; y: number } | null>(null);
+  const lupaDeDedo = useRef<{ id: number; espera: number | null; activa: boolean } | null>(null);
   const caja = useRef<HTMLDivElement>(null);
   const escenaRef = useRef<HTMLDivElement>(null);
   const cerrar = useRef<HTMLButtonElement>(null);
@@ -214,6 +235,25 @@ export function VisorDeVistas({
     };
   }, [n]);
 
+  /* La lupa nace donde se hizo el clic que abrió el visor. */
+  const cursorInicialRef = useRef(cursorInicial);
+  useEffect(() => {
+    const c = cursorInicialRef.current;
+    const el = escenaRef.current;
+    if (!c || !el || escena.w === 0) return;
+    cursorInicialRef.current = undefined;
+    const r = el.getBoundingClientRect();
+    const x = c.x - r.left;
+    const y = c.y - r.top;
+    if (x >= 0 && y >= 0 && x <= r.width && y <= r.height) setLupa({ x, y });
+  }, [escena.w]);
+  const soltarDedo = () => {
+    const d = lupaDeDedo.current;
+    if (d?.espera != null) window.clearTimeout(d.espera);
+    lupaDeDedo.current = null;
+  };
+  useEffect(() => soltarDedo, []);
+
   /* La rueda necesita `passive: false` para no desplazar la página. */
   const encRef = useRef(enc);
   encRef.current = enc;
@@ -299,6 +339,15 @@ export function VisorDeVistas({
     [vistas, vista, foto, renglon, realista],
   );
 
+  /* Lo de adentro de la lupa: la vista activa, la misma composición y la misma
+   * capa realista de la caché, ampliada con `scale`. */
+  const capaDeLupa = useMemo(
+    () => <BordadoCompuesto foto={foto} vista={vista} renglon={renglon} realista={realista} />,
+    [foto, vista, renglon, realista],
+  );
+  const dLupa = Math.min(escena.w, escena.h) * DIAMETRO_LUPA;
+  const sLupa = enc.s * AUMENTO_LUPA;
+
   return (
     <SobreLaPantalla>
       <div
@@ -333,7 +382,11 @@ export function VisorDeVistas({
           ref={escenaRef}
           className="visor-vistas__escena relative min-h-0 flex-1 overflow-hidden"
           data-zoom={enc.s > 1 ? "" : undefined}
+          data-lupa={conLupa ? "" : undefined}
           style={{ touchAction: "none" }}
+          onPointerLeave={(e) => {
+            if (e.pointerType !== "touch") setLupa(null);
+          }}
           onDragStart={(e) => e.preventDefault()}
           onPointerDown={(e) => {
             /* Un toque en los controles NO se captura: capturarlo mandaría el
@@ -344,6 +397,25 @@ export function VisorDeVistas({
             e.currentTarget.setPointerCapture(e.pointerId);
             setGesto(true);
             reiniciarGesto();
+            if (e.pointerType === "touch") {
+              soltarDedo();
+              if (punteros.current.size === 1 && conLupa) {
+                const id = e.pointerId;
+                lupaDeDedo.current = {
+                  id,
+                  activa: false,
+                  espera: window.setTimeout(() => {
+                    const d = lupaDeDedo.current;
+                    const q = punteros.current.get(id);
+                    if (!d || d.id !== id || !q) return;
+                    d.activa = true;
+                    d.espera = null;
+                    inicio.current = null;
+                    setLupa(q);
+                  }, ESPERA_LUPA),
+                };
+              }
+            } else if (conLupa) setLupa(p);
             /* Doble toque: acerca ahí mismo, o regresa a la prenda completa. */
             if (punteros.current.size === 1) {
               const ahora = performance.now();
@@ -358,8 +430,21 @@ export function VisorDeVistas({
             }
           }}
           onPointerMove={(e) => {
+            const q = local(e);
+            /* Ratón o pluma: la lupa sigue al cursor, apretado o no. */
+            if (e.pointerType !== "touch" && conLupa) setLupa(q);
+            const dedo = lupaDeDedo.current;
+            if (dedo?.activa && dedo.id === e.pointerId) {
+              punteros.current.set(e.pointerId, q);
+              setLupa(q);
+              return;
+            }
             if (!punteros.current.has(e.pointerId)) return;
-            punteros.current.set(e.pointerId, local(e));
+            const antes = punteros.current.get(e.pointerId)!;
+            /* El dedo se movió antes de tiempo: es arrastre, no lupa. */
+            if (dedo && dedo.id === e.pointerId && Math.hypot(q.x - antes.x, q.y - antes.y) > 8)
+              soltarDedo();
+            punteros.current.set(e.pointerId, q);
             const a = inicio.current;
             if (!a) return;
             const pts = [...punteros.current.values()];
@@ -382,10 +467,18 @@ export function VisorDeVistas({
           }}
           onPointerUp={(e) => {
             punteros.current.delete(e.pointerId);
+            if (e.pointerType === "touch") {
+              if (lupaDeDedo.current?.activa) setLupa(null);
+              soltarDedo();
+            }
             reiniciarGesto();
           }}
           onPointerCancel={(e) => {
             punteros.current.delete(e.pointerId);
+            if (e.pointerType === "touch") {
+              setLupa(null);
+              soltarDedo();
+            }
             reiniciarGesto();
           }}
         >
@@ -404,6 +497,35 @@ export function VisorDeVistas({
             {capas}
           </div>
 
+          {conLupa && lupa && dLupa > 0 && (
+            <span
+              className="lupa-sigue__circulo visor-vistas__lupa pointer-events-none"
+              data-testid="lupa-del-visor"
+              aria-hidden
+              style={{
+                width: dLupa,
+                height: dLupa,
+                left: lupa.x - dLupa / 2,
+                top: lupa.y - dLupa / 2,
+              }}
+            >
+              <span
+                className="lupa-sigue__contenido"
+                style={{
+                  width: cw,
+                  height: ch,
+                  transformOrigin: "0 0",
+                  transform: `translate3d(${dLupa / 2 - ((lupa.x - c0x - enc.tx) / enc.s) * sLupa}px, ${
+                    dLupa / 2 - ((lupa.y - c0y - enc.ty) / enc.s) * sLupa
+                  }px, 0) scale(${sLupa})`,
+                }}
+              >
+                {capaDeLupa}
+              </span>
+              <span className="lupa-sigue__aumento">×{AUMENTO_LUPA}</span>
+            </span>
+          )}
+
           {/* LOS CONTROLES FLOTAN DENTRO DE LA ESCENA: a cualquier alto de
            * pantalla quedan a la vista y al alcance del pulgar. */}
           <div className="visor-vistas__barra absolute inset-x-0 bottom-3 flex flex-wrap items-center justify-center gap-2 px-3">
@@ -420,6 +542,21 @@ export function VisorDeVistas({
                   {v}
                 </button>
               ))}
+            </div>
+            <div className="visor-vistas__grupo" role="group" aria-label="Lupa">
+              <button
+                type="button"
+                onClick={() => {
+                  setConLupa((v) => !v);
+                  setLupa(null);
+                }}
+                aria-pressed={conLupa}
+                data-testid="visor-lupa"
+                className="visor-vistas__chip press flex items-center gap-1.5 rounded-full px-4 text-[13px] font-semibold"
+              >
+                <Search className="size-4" />
+                Lupa
+              </button>
             </div>
             <div className="visor-vistas__grupo" role="group" aria-label="Acercamiento">
               <button
@@ -461,6 +598,7 @@ export function VisorDeVistas({
         </div>
 
         <p className="shrink-0 px-4 pt-1 pb-3 text-center text-[11px] text-white/75">
+          {conLupa && "Mueve el cursor o deja el dedo quieto para ver el hilo con la lupa · "}
           {enc.s > 1
             ? "Arrastra para mover · pellizca o doble toque para alejar"
             : n > 1
