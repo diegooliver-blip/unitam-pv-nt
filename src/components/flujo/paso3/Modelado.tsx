@@ -35,10 +35,7 @@ import "./revisar-y-confirmar.css";
 
 /* 4.3 SIN CONTROLES (Diego, 2026-10-20): fuera «Arrastra la luz» y «Comparar
  * con el original». La luz queda fija en su ángulo de siempre y se ve el
- * bordado realista. Constantes de módulo: el visor memoriza sus capas con
- * este objeto, así que no puede cambiar entre renders. */
-const REALISTA = { luz: -135, original: false } as const;
-const REALISTA_DEL_VISOR = { ...REALISTA, resolucion: 2048 } as const;
+ * bordado realista: es lo de omisión de `BordadoCompuesto` (`REALISTA`). */
 
 /** Columnas de la rejilla según cuántas prendas hay: 2 → 2, 3 → 3, 4 → 2×2,
  *  5-6 → 3, 7-8 → 4, más → 5. */
@@ -200,7 +197,7 @@ export function Modelado({
                 className="revision-bordado__foto text-left"
                 aria-label={`Ver ${p.descripcion} en 4 vistas`}
               >
-                <BordadoCompuesto foto={foto} vista={vista} renglon={r} realista={REALISTA} />
+                <BordadoCompuesto foto={foto} vista={vista} renglon={r} />
                 <span className="render-prenda__vista">
                   {vista}
                   {!unaSolaVista && " · toca para ver 4 vistas"}
@@ -288,7 +285,6 @@ export function Modelado({
           titulo={visor.titulo}
           vistaInicial={visor.vista}
           onCerrar={() => setVisor(null)}
-          realista={REALISTA_DEL_VISOR}
           cursorInicial={visor.cursor}
         />
       )}

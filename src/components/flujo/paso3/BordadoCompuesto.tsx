@@ -11,6 +11,12 @@ import { anchoDelBordadoPct, anchoRealMm } from "./vistas";
 import { BordadoRealista } from "@/components/erp/bordado/portal/realista/BordadoRealista";
 import { tecnicaDelTipo } from "@/components/erp/bordado/portal/realista/bordado-realista";
 
+/** El bordado realista, en TODAS las composiciones (Diego, 2026-10-29: «debes
+ *  de aplicar el efecto de bordado para TODOS LOS BORDADOS y especialmente en
+ *  la hoja del resumen del pedido»). La capa se calcula una vez por logotipo
+ *  y medida y la comparten todas (`BordadoRealista`). */
+export const REALISTA = { luz: -135, original: false } as const;
+
 export function BordadoCompuesto({
   foto,
   vista,
@@ -19,7 +25,7 @@ export function BordadoCompuesto({
   mini = false,
   completa = false,
   ajustar = (p) => p,
-  realista,
+  realista = REALISTA,
 }: {
   foto: { principal: string; vistas: ReadonlyArray<readonly [string, string]> } | null;
   vista: string;
@@ -33,9 +39,9 @@ export function BordadoCompuesto({
   /** La posición con el máximo de la talla que se está viendo. */
   ajustar?: (p: PosicionPrevia) => PosicionPrevia;
   /** Bordado realista (punto 10, 2026-10-14): puntada, brillo según la luz y
-   *  relieve. Sólo visual: el arte que viaja al NT no cambia. `original` enseña
-   *  el arte tal cual («Comparar»). */
-  realista?: { luz: number; original: boolean; resolucion?: number } | undefined;
+   *  relieve. Sólo visual: el arte que viaja al NT no cambia. Siempre activo
+   *  (`REALISTA`); `original` enseña el arte tal cual. */
+  realista?: { luz: number; original: boolean } | undefined;
 }) {
   /* Los hilos cambiados en la hoja (5.1) se ven también en la prenda. */
   useArtesConHilos();
@@ -128,54 +134,28 @@ export function BordadoCompuesto({
                     />
                   }
                 >
-                  {arte && realista && !realista.original ? (
+                  {arte && !realista.original ? (
                     <BordadoRealista
                       src={arte}
                       tecnica={tecnicaDelTipo(e.tipo)}
                       luzGrados={realista.luz}
-                      resolucion={realista.resolucion ?? 480}
                       anchoMm={anchoRealMm(pos, e, vistaMostrada)}
-                      prenda={
-                        src
-                          ? {
-                              src,
-                              cx: encuadreEnVista(pos, vistaMostrada).xPct / 100,
-                              /* En la foto completa (2:3) las coordenadas viven
-                               * en la franja 3:4 de `.prenda-coordenadas`. */
-                              cy: completa
-                                ? 1 / 18 +
-                                  (encuadreEnVista(pos, vistaMostrada).yPct / 100) * (8 / 9)
-                                : encuadreEnVista(pos, vistaMostrada).yPct / 100,
-                              ancho:
-                                ((anchoTexto ?? anchoDelBordadoPct(pos, e, vistaMostrada)) *
-                                  escala) /
-                                100,
-                              aspecto: completa ? 2 / 3 : 3 / 4,
-                            }
-                          : undefined
-                      }
                       {...(e.mapaHilos?.areas.length
                         ? { paleta: e.mapaHilos.areas.map((a) => a.color) }
                         : {})}
-                      alterno={<img src={arte} alt="" className="w-full" />}
+                      alterno={
+                        <img
+                          src={arte}
+                          alt=""
+                          className="w-full"
+                          onError={(ev) => {
+                            ev.currentTarget.style.visibility = "hidden";
+                          }}
+                        />
+                      }
                     />
-                  ) : arte && realista?.original ? (
-                    <img src={arte} alt="" className="w-full" data-testid="arte-original" />
                   ) : arte ? (
-                    <img
-                      src={arte}
-                      alt=""
-                      onError={(ev) => {
-                        (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
-                      }}
-                      className="w-full"
-                      style={{
-                        // Relieve de puntada: sombra interior clara arriba y oscura
-                        // abajo, más saturación, como el hilo sobre la tela.
-                        filter:
-                          "saturate(1.25) contrast(1.08) drop-shadow(0 1px 0 rgba(255,255,255,0.55)) drop-shadow(0 -1px 0 rgba(0,0,0,0.35)) drop-shadow(0 2px 3px rgba(0,0,0,0.35))",
-                      }}
-                    />
+                    <img src={arte} alt="" className="w-full" data-testid="arte-original" />
                   ) : e.modo === "texto" && e.texto.texto.trim() ? (
                     <TextoEnLaPrenda texto={e.texto} />
                   ) : (
@@ -187,20 +167,6 @@ export function BordadoCompuesto({
                     />
                   )}
                 </ImagenConRespaldo>
-
-                {/* Trama de puntada sobre el arte (no con el bordado realista,
-                 * que ya trae su puntada). */}
-                {arte && !realista && (
-                  <span
-                    aria-hidden
-                    className="absolute inset-0 mix-blend-overlay opacity-40"
-                    style={{
-                      backgroundImage:
-                        "repeating-linear-gradient(52deg, rgba(255,255,255,0.55) 0 1px, rgba(0,0,0,0.35) 1px 2px)",
-                      backgroundSize: "3px 3px",
-                    }}
-                  />
-                )}
               </div>
             </div>
           );

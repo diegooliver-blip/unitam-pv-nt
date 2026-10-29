@@ -41,7 +41,8 @@ import { BordadoCompuesto } from "./BordadoCompuesto";
  *
  * LA LUPA EN EL CURSOR (Diego, 2026-10-28: «cuando el usuario dé click sobre
  * la previsualización, que automáticamente se le ponga la lupa en el cursor
- * para que vea el bordado con mucha más claridad»). Al abrir el visor con un
+ * para que vea el bordado con mucha más claridad»). SÓLO SOBRE EL LOGOTIPO
+ * (Diego, 2026-10-29): fuera de los bordados no sale. Al abrir el visor con un
  * clic, la lupa ya está en el punto del clic y sigue al ratón. Con el dedo,
  * dejarlo apoyado sin moverlo la saca y la arrastra hasta soltar (el arrastre
  * normal sigue girando o moviendo). Aumenta ×`AUMENTO_LUPA` sobre lo que ya se
@@ -71,6 +72,8 @@ const INICIO: Encuadre = { s: 1, tx: 0, ty: 0 };
 const AUMENTO_LUPA = 3;
 /** Diámetro de la lupa, en fracción del lado menor de la escena. */
 const DIAMETRO_LUPA = 0.42;
+/** Cuánto fuera del logotipo (px) todavía cuenta como encima. */
+const MARGEN_LUPA = 12;
 /** Dedo quieto este tiempo (ms) = lupa. */
 const ESPERA_LUPA = 350;
 
@@ -88,8 +91,8 @@ export function VisorDeVistas({
   titulo: string;
   vistaInicial: string;
   onCerrar: () => void;
-  /** El bordado realista de «Generar» (punto 10), con más resolución para la lupa. */
-  realista?: { luz: number; original: boolean; resolucion?: number } | undefined;
+  /** El bordado realista (por omisión, el de siempre: ver `BordadoCompuesto`). */
+  realista?: { luz: number; original: boolean } | undefined;
   /** Dónde estaba el cursor al abrir (coordenadas de la ventana): ahí sale la lupa. */
   cursorInicial?: { x: number; y: number } | undefined;
 }) {
@@ -245,7 +248,7 @@ export function VisorDeVistas({
     const r = el.getBoundingClientRect();
     const x = c.x - r.left;
     const y = c.y - r.top;
-    if (x >= 0 && y >= 0 && x <= r.width && y <= r.height) setLupa({ x, y });
+    setLupa(sobreLogo({ x, y }));
   }, [escena.w]);
   const soltarDedo = () => {
     const d = lupaDeDedo.current;
@@ -298,6 +301,21 @@ export function VisorDeVistas({
     const r = escenaRef.current!.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
+  /* LA LUPA SÓLO SOBRE EL LOGOTIPO (Diego, 2026-10-29). El punto, si cae
+   * sobre un bordado de la vista activa (con un margen de dedo); si no, null. */
+  const sobreLogo = (p: { x: number; y: number }) => {
+    const el = escenaRef.current;
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const x = p.x + r.left;
+    const y = p.y + r.top;
+    for (const b of el.querySelectorAll(".visor-vistas__capa[data-activa] [data-clave]")) {
+      const c = b.getBoundingClientRect();
+      const m = MARGEN_LUPA;
+      if (x >= c.left - m && x <= c.right + m && y >= c.top - m && y <= c.bottom + m) return p;
+    }
+    return null;
+  };
   const reiniciarGesto = () => {
     const pts = [...punteros.current.values()];
     if (pts.length === 0) {
@@ -321,7 +339,7 @@ export function VisorDeVistas({
   };
 
   const escala = Math.round(enc.s * 100);
-  /* LAS CAPAS (hasta 4 × `BordadoCompuesto`, con la vista realista a 2048 px)
+  /* LAS CAPAS (hasta 4 × `BordadoCompuesto`, con la capa realista de la caché)
    * NO dependen del encuadre: se memorizan para que mover o pellizcar sólo
    * cambie el `transform` de la pila, sin volver a armar las composiciones. */
   const capas = useMemo(
@@ -415,7 +433,7 @@ export function VisorDeVistas({
                   }, ESPERA_LUPA),
                 };
               }
-            } else if (conLupa) setLupa(p);
+            } else if (conLupa) setLupa(sobreLogo(p));
             /* Doble toque: acerca ahí mismo, o regresa a la prenda completa. */
             if (punteros.current.size === 1) {
               const ahora = performance.now();
@@ -432,11 +450,11 @@ export function VisorDeVistas({
           onPointerMove={(e) => {
             const q = local(e);
             /* Ratón o pluma: la lupa sigue al cursor, apretado o no. */
-            if (e.pointerType !== "touch" && conLupa) setLupa(q);
+            if (e.pointerType !== "touch" && conLupa) setLupa(sobreLogo(q));
             const dedo = lupaDeDedo.current;
             if (dedo?.activa && dedo.id === e.pointerId) {
               punteros.current.set(e.pointerId, q);
-              setLupa(q);
+              setLupa(sobreLogo(q));
               return;
             }
             if (!punteros.current.has(e.pointerId)) return;
@@ -598,7 +616,7 @@ export function VisorDeVistas({
         </div>
 
         <p className="shrink-0 px-4 pt-1 pb-3 text-center text-[11px] text-white/75">
-          {conLupa && "Mueve el cursor o deja el dedo quieto para ver el hilo con la lupa · "}
+          {conLupa && "Pasa el cursor o deja el dedo sobre el logotipo para verlo con la lupa · "}
           {enc.s > 1
             ? "Arrastra para mover · pellizca o doble toque para alejar"
             : n > 1

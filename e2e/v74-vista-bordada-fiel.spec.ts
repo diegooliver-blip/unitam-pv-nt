@@ -12,7 +12,9 @@ import { abrirTalla, altaRapida, cruzarElMarcado, entrar } from "./entrar";
  *  - los dos logotipos pasan a la vista bordada (`data-realista="si"`);
  *  - la capa del hilo tiene EXACTAMENTE la máscara del arte (IoU = 1);
  *  - la prenda queda lista en ≤ 3 s (objetivo; se reporta);
- *  - el visor de 4 vistas también la enseña, a más resolución.
+ *  - el visor de 4 vistas también la enseña, con la MISMA capa (no recalcula);
+ *  - la lupa del visor sale sólo sobre el logotipo (Diego, 2026-10-29);
+ *  - la hoja del pedido y sus 4 vistas también se ven bordadas, al instante.
  * Deja capturas en VISTA_FIEL_SALIDA (o `scripts/vista-fiel/salida/`, fuera de
  * git): la vista completa, cada logotipo de cerca (3×, la pantalla a
  * densidad 3) con y sin el bordado, y el arte y la capa en PNG. Las fotos
@@ -130,16 +132,6 @@ for (const polo of POLOS)
     const generar = page.getByRole("button", { name: /generar mi bordado personalizado/i });
     await expect(generar).toBeVisible();
 
-    /* El arte de cada posición, tal como la app lo enseña antes de generar. */
-    const artes = new Map<string, string>(
-      await page.evaluate(
-        () =>
-          [...document.querySelectorAll<HTMLElement>("[data-clave]")]
-            .map((d) => [d.getAttribute("data-posicion") ?? "", d.querySelector("img")?.src ?? ""])
-            .filter(([, s]) => s) as [string, string][],
-      ),
-    );
-
     await generar.click();
     const t0 = Date.now();
     const prenda = page.getByTestId("render-de-prenda").first();
@@ -160,14 +152,17 @@ for (const polo of POLOS)
         (el) => el.closest("[data-clave]")?.getAttribute("data-posicion") ?? "",
       );
       const n = pos.replace(/\s+/g, "-").toLowerCase();
-      const arte = artes.get(pos) ?? [...artes.values()][k]!;
+      /* El arte de origen de esa posición (ver `BordadoRealista.tsx`). */
+      const arte = await v.evaluate(
+        (el) => (el as HTMLElement & { arteDeOrigen: string }).arteDeOrigen,
+      );
       const r = await medir(v, arte);
       metricas.push(
         `${pos}: IoU ${r.iou.toFixed(4)}, ${r.W}×${r.H} px, worker ${await v.getAttribute("data-ms")} ms`,
       );
-      expect(r.iou, `${pos}: la máscara del hilo es la del arte`).toBe(1);
       guardar(`${base}-${n}-arte.png`, r.arte);
       guardar(`${base}-${n}-capa.png`, r.capa);
+      expect(r.iou, `${pos}: la máscara del hilo es la del arte`).toBe(1);
       const bb = (await v.boundingBox())!;
       const m = 0.25 * Math.max(bb.width, bb.height);
       recuadros[n] = {
@@ -209,12 +204,15 @@ for (const polo of POLOS)
       els.map((e) => `${e.getAttribute("data-res")} px / ${e.getAttribute("data-ms")} ms`),
     );
     console.log(`   visor: ${res.join(", ")}`);
-    /* La lupa sale sola en el cursor del clic que abrió el visor y lo sigue. */
+    /* La lupa sólo sobre el logotipo: en la tela de la esquina no sale. */
     const lupa = visor.getByTestId("lupa-del-visor");
-    await expect(lupa).toBeVisible();
+    const escena = (await visor.locator(".visor-vistas__escena").boundingBox())!;
+    await page.mouse.move(escena.x + 30, escena.y + 30, { steps: 3 });
+    await expect(lupa).toHaveCount(0);
     for (let k = 0; k < 2; k++) {
       const b0 = (await enVisor.nth(k).boundingBox())!;
       await page.mouse.move(b0.x + b0.width / 2, b0.y + b0.height / 2, { steps: 4 });
+      await expect(lupa).toBeVisible();
       await page.waitForTimeout(400);
       await lupa.screenshot({ path: `${base}-lupa-${k}.png` });
     }
@@ -254,4 +252,23 @@ for (const polo of POLOS)
       await v.evaluate((el) => ((el as HTMLElement).style.visibility = ""));
     }
     writeFileSync(`${base}-visor-cerca.json`, JSON.stringify(cerca, null, 2));
+
+    /* LA HOJA DEL PEDIDO, bordada y sin esperar: la capa ya está calculada. */
+    await page.keyboard.press("Escape");
+    await expect(visor).toHaveCount(0);
+    await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
+    const hoja = page.getByTestId("cierre-prenda").first();
+    await expect(hoja).toBeVisible({ timeout: 20_000 });
+    const t1 = Date.now();
+    await expect(hoja.locator('[data-realista="si"]')).toHaveCount(2, { timeout: 10_000 });
+    const msHoja = Date.now() - t1;
+    await page.waitForTimeout(400);
+    await hoja.locator(".hoja-imagenes").screenshot({ path: `${base}-hoja.png` });
+    await hoja.getByTestId("abrir-cuatro-vistas").click();
+    const cuatro = page.getByTestId("cuatro-vistas");
+    await expect(cuatro.locator('[data-realista="si"]')).toHaveCount(2, { timeout: 10_000 });
+    await page.waitForTimeout(300);
+    await cuatro.screenshot({ path: `${base}-hoja-4-vistas.png` });
+    console.log(`   hoja del pedido bordada en ${msHoja} ms`);
+    expect.soft(msHoja, "la hoja usa la capa ya calculada").toBeLessThanOrEqual(1500);
   });

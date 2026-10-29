@@ -67,8 +67,9 @@ export const PASO_HILO_MM = 0.4;
  *  densidad real (`PASO_HILO_MM`) sigue siendo la del motor de puntadas.
  *  Segunda vuelta (Diego, mismo día): «todavía hay que hacerle mucho zoom…
  *  hazlo de nuevo pero ahora como ×3» → de 0.8 a 2.4 mm, con el cilindro de
- *  cada hilo y la entrada de la aguja en proporción. */
-export const PASO_HILO_VISTA_MM = 2.4;
+ *  cada hilo y la entrada de la aguja en proporción. Tercera (Diego,
+ *  2026-10-29): «que ahora mida 3.5» → 3.5 mm. */
+export const PASO_HILO_VISTA_MM = 3.5;
 /** Largo de la puntada de tatami, en mm. */
 export const LARGO_TATAMI_MM = 3.5;
 /** Hasta este ancho de trazo, a tamaño real, el digitalizador pone satín. */
@@ -158,6 +159,8 @@ function distanciaEuclidiana(semilla: Uint8Array, w: number, h: number): Float32
   const d = new Float64Array(n);
   const v = new Int32Array(n);
   const z = new Float64Array(n + 1);
+  /* `g` va transpuesta (columna por columna): las dos pasadas leen seguido y
+   * no a saltos de un renglón, que a 2000 px era lo que más tardaba. */
   const g = new Float64Array(w * h);
   const uno = (len: number) => {
     let k = 0;
@@ -181,16 +184,16 @@ function distanciaEuclidiana(semilla: Uint8Array, w: number, h: number): Float32
       d[q] = (q - v[k]!) * (q - v[k]!) + f[v[k]!]!;
     }
   };
-  for (let x = 0; x < w; x++) {
-    for (let y = 0; y < h; y++) f[y] = semilla[y * w + x] ? 0 : INF;
-    uno(h);
-    for (let y = 0; y < h; y++) g[y * w + x] = d[y]!;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) f[x] = semilla[y * w + x] ? 0 : INF;
+    uno(w);
+    for (let x = 0; x < w; x++) g[x * h + y] = d[x]!;
   }
   const out = new Float32Array(w * h);
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) f[x] = g[y * w + x]!;
-    uno(w);
-    for (let x = 0; x < w; x++) out[y * w + x] = Math.sqrt(Math.min(d[x]!, 1e12));
+  for (let x = 0; x < w; x++) {
+    for (let y = 0; y < h; y++) f[y] = g[x * h + y]!;
+    uno(h);
+    for (let y = 0; y < h; y++) out[y * w + x] = Math.sqrt(Math.min(d[y]!, 1e12));
   }
   return out;
 }
@@ -207,7 +210,7 @@ function cajaEn(
 ): void {
   const ww = x1 - x0;
   const hh = y1 - y0;
-  const fila = new Float32Array(Math.max(ww, hh));
+  const fila = new Float32Array(ww);
   for (let y = y0; y < y1; y++) {
     let s = 0;
     let n = 0;
@@ -224,21 +227,21 @@ function cajaEn(
     }
     for (let x = x0; x < x1; x++) c[y * w + x] = fila[x - x0]!;
   }
-  for (let x = x0; x < x1; x++) {
-    let s = 0;
-    let n = 0;
-    for (let y = y0 - r; y < y1; y++) {
-      if (y + r < y1) {
-        s += c[(y + r) * w + x]!;
-        n++;
-      }
-      if (y - r - 1 >= y0) {
-        s -= c[(y - r - 1) * w + x]!;
-        n--;
-      }
-      if (y >= y0) fila[y - y0] = s / n;
-    }
-    for (let y = y0; y < y1; y++) c[y * w + x] = fila[y - y0]!;
+  /* La vertical, renglón por renglón con una suma por columna: recorrer por
+   * columnas saltaba un renglón entero en memoria a cada paso. */
+  const copia = new Float32Array(ww * hh);
+  for (let y = y0; y < y1; y++) copia.set(c.subarray(y * w + x0, y * w + x1), (y - y0) * ww);
+  const suma = new Float64Array(ww);
+  for (let y = y0 - r; y < y1; y++) {
+    const entra = y + r;
+    if (entra < y1)
+      for (let x = 0, o = (entra - y0) * ww; x < ww; x++) suma[x] = suma[x]! + copia[o + x]!;
+    const sale = y - r - 1;
+    if (sale >= y0)
+      for (let x = 0, o = (sale - y0) * ww; x < ww; x++) suma[x] = suma[x]! - copia[o + x]!;
+    if (y < y0) continue;
+    const n = Math.min(y + r, y1 - 1) - Math.max(y - r, y0) + 1;
+    for (let x = 0, o = y * w + x0; x < ww; x++) c[o + x] = suma[x]! / n;
   }
 }
 const caja = (c: Float32Array, w: number, h: number, r: number) => cajaEn(c, w, r, 0, 0, w, h);
@@ -291,16 +294,26 @@ function componentes(region: Int16Array, w: number, h: number) {
     for (let k = inicio[id]!; k < lleno; k++) {
       const i = orden[k]!;
       const x = i % w;
-      const sumar = (j: number) => {
-        if (comp[j]! < 0 && region[j] === r) {
-          comp[j] = id;
-          orden[lleno++] = j;
-        }
-      };
-      if (x > 0) sumar(i - 1);
-      if (x < w - 1) sumar(i + 1);
-      if (i >= w) sumar(i - w);
-      if (i < n - w) sumar(i + w);
+      let j = i - 1;
+      if (x > 0 && comp[j]! < 0 && region[j] === r) {
+        comp[j] = id;
+        orden[lleno++] = j;
+      }
+      j = i + 1;
+      if (x < w - 1 && comp[j]! < 0 && region[j] === r) {
+        comp[j] = id;
+        orden[lleno++] = j;
+      }
+      j = i - w;
+      if (i >= w && comp[j]! < 0 && region[j] === r) {
+        comp[j] = id;
+        orden[lleno++] = j;
+      }
+      j = i + w;
+      if (i < n - w && comp[j]! < 0 && region[j] === r) {
+        comp[j] = id;
+        orden[lleno++] = j;
+      }
     }
   }
   inicio.push(lleno);
@@ -478,23 +491,29 @@ export function prepararBordado(img: ImagenRgba, opciones: OpcionesBordado = {})
   {
     const c2 = new Float32Array(n);
     const s2 = new Float32Array(n);
-    const m = new Float32Array(n);
     const rad = Math.max(1, Math.min(32, Math.round(px(0.9))));
-    for (let k = 0; k < paleta.length; k++) {
+    /* Por trazo, en su recuadro: recorrer la imagen entera una vez por color
+     * era lo más caro de todo el cálculo. */
+    const conHilo = tecnica === "bordado" || tecnica === "parche";
+    for (let c = 0; c < total; c++) {
+      /* En el parche, el merrow de la orilla es satín aunque el trazo no. */
+      if (!conHilo || (!esSatin[c] && tecnica !== "parche")) continue;
+      const a0 = inicio[c]!;
+      const z0 = inicio[c + 1]!;
+      const k = region[orden[a0]!]!;
       let x0 = w;
       let y0 = h;
       let x1 = -1;
       let y1 = -1;
-      for (let y = 0; y < h; y++)
-        for (let x = 0; x < w; x++) {
-          const i = y * w + x;
-          if (region[i] !== k || !satin[i]) continue;
-          if (x < x0) x0 = x;
-          if (x > x1) x1 = x;
-          if (y < y0) y0 = y;
-          if (y > y1) y1 = y;
-        }
-      if (x1 < 0) continue;
+      for (let q = a0; q < z0; q++) {
+        const i = orden[q]!;
+        const x = i % w;
+        const y = (i - x) / w;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
       x0 = Math.max(0, x0 - rad);
       y0 = Math.max(0, y0 - rad);
       x1 = Math.min(w, x1 + rad + 1);
@@ -502,27 +521,24 @@ export function prepararBordado(img: ImagenRgba, opciones: OpcionesBordado = {})
       for (let y = y0; y < y1; y++)
         for (let x = x0; x < x1; x++) {
           const i = y * w + x;
-          if (region[i] === k && satin[i]) {
+          if (comp[i] === c && satin[i]) {
             const a = gx[i]!;
             const b = gy[i]!;
             c2[i] = a * a - b * b;
             s2[i] = 2 * a * b;
-            m[i] = 1;
           } else {
             c2[i] = 0;
             s2[i] = 0;
-            m[i] = 0;
           }
         }
       for (let pasada = 0; pasada < 2; pasada++) {
         cajaEn(c2, w, rad, x0, y0, x1, y1);
         cajaEn(s2, w, rad, x0, y0, x1, y1);
-        cajaEn(m, w, rad, x0, y0, x1, y1);
       }
       for (let y = y0; y < y1; y++)
         for (let x = x0; x < x1; x++) {
           const i = y * w + x;
-          if (region[i] !== k || !satin[i]) continue;
+          if (comp[i] !== c || !satin[i]) continue;
           let cc = c2[i]!;
           let ss = s2[i]!;
           if (cc * cc + ss * ss < 1e-8) {
@@ -546,31 +562,43 @@ export function prepararBordado(img: ImagenRgba, opciones: OpcionesBordado = {})
     }
   }
 
-  /* 5. Medio ancho local del satín: caminando por el gradiente hasta la
-   *    cresta (el eje medio). Es lo que redondea la columna de lado a lado. */
+  /* 5. Medio ancho local del satín: lo que vale la cresta (el eje medio)
+   *    subiendo por el gradiente. Es lo que redondea la columna de lado a
+   *    lado. Se resuelve de la cresta hacia la orilla (de mayor a menor
+   *    distancia): cada píxel toma lo de su vecino cuesta arriba, ya resuelto.
+   *    Caminar píxel por píxel hasta la cresta costaba segundos a 2000 px. */
   const medio = new Float32Array(n);
   {
-    const tope = Math.ceil(px(SATIN_MAX_MM / 2)) + 3;
-    for (let i = 0; i < n; i++) {
-      if (!satin[i]) continue;
-      const c = comp[i]!;
-      let x = i % w;
-      let y = (i - x) / w;
+    const ESCALON = 8;
+    let dMax = 0;
+    for (let i = 0; i < n; i++) if (satin[i] && D[i]! > dMax) dMax = D[i]!;
+    const cubetas = Math.ceil(dMax * ESCALON) + 1;
+    const cuenta = new Int32Array(cubetas + 1);
+    for (let i = 0; i < n; i++) if (satin[i]) cuenta[cubetas - 1 - Math.floor(D[i]! * ESCALON)]!++;
+    for (let k = 0, a = 0; k <= cubetas; k++) {
+      const c = cuenta[k]!;
+      cuenta[k] = a;
+      a += c;
+    }
+    const ordenD = new Int32Array(cuenta[cubetas]!);
+    for (let i = 0; i < n; i++)
+      if (satin[i]) ordenD[cuenta[cubetas - 1 - Math.floor(D[i]! * ESCALON)]!++] = i;
+    for (let k = 0; k < ordenD.length; k++) {
+      const i = ordenD[k]!;
+      const a = gx[i]!;
+      const b = gy[i]!;
+      const l = Math.hypot(a, b);
       let mejor = D[i]!;
-      for (let s = 0; s < tope; s++) {
-        const j = Math.round(y) * w + Math.round(x);
-        const a = gx[j]!;
-        const b = gy[j]!;
-        const l = Math.hypot(a, b);
-        if (l < 0.15) break;
-        const nx = x + a / l;
-        const ny = y + b / l;
-        if (nx < 0 || ny < 0 || nx > w - 1 || ny > h - 1) break;
-        const k = Math.round(ny) * w + Math.round(nx);
-        if (comp[k] !== c || D[k]! < mejor - 0.05) break;
-        mejor = Math.max(mejor, D[k]!);
-        x = nx;
-        y = ny;
+      if (l >= 0.15) {
+        const x = i % w;
+        const y = (i - x) / w;
+        const nx = Math.round(x + a / l);
+        const ny = Math.round(y + b / l);
+        if (nx >= 0 && ny >= 0 && nx < w && ny < h) {
+          const j = ny * w + nx;
+          if (j !== i && comp[j] === comp[i] && D[j]! >= D[i]! - 0.05)
+            mejor = Math.max(mejor, medio[j]! || D[j]!);
+        }
       }
       medio[i] = mejor;
     }

@@ -1966,3 +1966,13 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   achicaba el canvas sin suavizar y eso era la distorsión de lejos (`BordadoRealista.tsx`). Al dar clic en la
   prenda de «Así van a quedar tus prendas» se abre el visor de 4 vistas con la lupa ×3 ya en el cursor; sigue al
   ratón, con el dedo sale dejándolo quieto, y el botón «Lupa» la apaga (`VisorDeVistas.tsx`).
+- **2026-10-29 · Bordado en todo, hilo de 3.5 mm, un solo cálculo y lupa sólo sobre el logotipo.** «La función
+  de la lupa SOLO debe de activarse cuando se ponga el cursor sobre el logotipo… tarda en cargar 5 segundos…
+  debes de aplicar el efecto de bordado para TODOS LOS BORDADOS y especialmente en la hoja del resumen del
+  pedido, en las 4 vistas… que ahora mida 3.5… haces el trabajo de renderizarlo solo 1 vez… SIN alentar la
+  página». La lupa del visor sale sólo con el cursor (o el dedo) sobre un bordado (`VisorDeVistas.tsx`). El hilo
+  de la vista mide 3.5 mm (`PASO_HILO_VISTA_MM`). El bordado realista es lo de omisión de `BordadoCompuesto`
+  (`REALISTA`): tarjeta, visor, hoja del pedido, sus 4 vistas, estudio y lupas. La capa se calcula UNA vez por
+  logotipo y medida (no por tamaño en pantalla ni por vista), en un worker, y se guarda en memoria y en el
+  almacén del navegador (`BordadoRealista.tsx`); el cálculo bajó de ≈5 s a ≈0.5 s. La forma sigue exacta
+  (IoU = 1). El PDF y lo que viaja al NT no cambian.
