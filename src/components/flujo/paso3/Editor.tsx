@@ -1,4 +1,12 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { META_USO_RECIENTE, usosDePosicionEnLaPrenda } from "@/lib/erp/uso-reciente";
 import { regionDeLaClave, renglonesDelMenuDelPunto, textoDelRenglon } from "@/lib/menu-del-punto";
@@ -9,6 +17,8 @@ import {
   ImageOff,
   MapPin,
   Maximize2,
+  Minus,
+  Move,
   PenLine,
   Plus,
   Ruler,
@@ -141,6 +151,26 @@ const LENTE = 2.1;
  *  (se ve la posición con su alrededor) y cuánto dura antes de regresar. */
 const LENTE_AL_SOLTAR = 1.7;
 const PULSO_DE_LENTE_MS = 1600;
+
+/** LA CÁMARA DE LA PREVISUALIZACIÓN (Diego, 2026-10-30: «permíteme agregar algo
+ *  para hacer zoom in, zoom out, arrastrar la vista»). `x`/`y` en % de la caja
+ *  de la foto; con el origen al centro, a escala `s` la foto sobra (s − 1)·50 %
+ *  por lado, y el arrastre se topa ahí para no enseñar su borde. */
+type Camara = { s: number; x: number; y: number };
+const CAMARA_QUIETA: Camara = { s: 1, x: 0, y: 0 };
+const CAMARA_MAX = 4;
+const CAMARA_PASO = 1.25;
+function encuadrar(s: number, x: number, y: number): Camara {
+  const z = Math.min(CAMARA_MAX, Math.max(1, s));
+  const m = (z - 1) * 50;
+  const tope = (v: number) => Math.min(m, Math.max(-m, v));
+  return { s: z, x: tope(x), y: tope(y) };
+}
+/** Otra escala sin mover el centro de lo que se ve. */
+function conEscala(c: Camara, s: number): Camara {
+  const z = Math.min(CAMARA_MAX, Math.max(1, s));
+  return encuadrar(z, (c.x * z) / c.s, (c.y * z) / c.s);
+}
 /** La caja 3:4 de las coordenadas dentro de la caja 2:3 de la foto: su borde
  *  de arriba y su alto, en % del alto de la 2:3 (1/12 ÷ 1.5 y 4/3 ÷ 1.5). */
 const FRANJA_ARRIBA = 100 / 18;
@@ -805,9 +835,48 @@ export function Editor({
    * cuello y mangas (`.prenda-lente`, sólo `transform`); con movimiento
    * reducido no hay transición. */
   const [pulsoDeLente, setPulsoDeLente] = useState(0);
+  /* MANGA Y PUÑO TAMBIÉN REGRESAN (Diego, 2026-10-30: «si arrastro algo a puño
+   * derecho, se queda marcado… me está trabando la previsualización»). Soltar
+   * en una zona chica dejaba la cámara fija en ella y en la vista lateral hasta
+   * tocar «Ver prenda completa». Ahora el pulso es igual en todas: se acerca,
+   * y al terminar regresa a la prenda entera y a la vista en que se soltó.
+   * «Acercar a …» sigue a la mano para volver a verla de cerca. */
+  const pulsoRef = useRef({ enfocada: "", zonaChica: false, vista: "", vistaQuieta: "" });
+  const [camara, setCamara] = useState<Camara>(CAMARA_QUIETA);
+  useEffect(() => setCamara(CAMARA_QUIETA), [sku]);
+  /** Los dedos (o el ratón) que mueven la cámara, y cómo estaba al empezar. */
+  const dedosCamara = useRef(new Map<number, { x: number; y: number }>());
+  const gestoCamara = useRef<{
+    x: number;
+    y: number;
+    d: number;
+    c: Camara;
+    w: number;
+    h: number;
+  } | null>(null);
+  /* La rueda del ratón acerca y aleja; `passive: false` para que no desplace la página. */
+  const quitarRueda = useRef<(() => void) | null>(null);
+  const refCamara = useCallback((el: HTMLDivElement | null) => {
+    quitarRueda.current?.();
+    quitarRueda.current = null;
+    if (!el) return;
+    const rueda = (ev: WheelEvent) => {
+      ev.preventDefault();
+      const f = Math.exp(-ev.deltaY * 0.0015);
+      setCamara((c) => conEscala(c, c.s * f));
+    };
+    el.addEventListener("wheel", rueda, { passive: false });
+    quitarRueda.current = () => el.removeEventListener("wheel", rueda);
+  }, []);
   useEffect(() => {
     if (!pulsoDeLente) return;
-    const t = window.setTimeout(() => setPulsoDeLente(0), PULSO_DE_LENTE_MS);
+    const t = window.setTimeout(() => {
+      setPulsoDeLente(0);
+      const r = pulsoRef.current;
+      if (!r.zonaChica) return;
+      setVerCompleta(r.enfocada);
+      if (r.vistaQuieta && r.vistaQuieta !== r.vista) setVistaAMano(r.vistaQuieta);
+    }, PULSO_DE_LENTE_MS);
     return () => window.clearTimeout(t);
   }, [pulsoDeLente]);
   /* 5b · LAS POSICIONES LIBRES DE ESTA VISTA, como puntos discretos sobre la
@@ -1383,6 +1452,43 @@ export function Editor({
     const grupos = (p.grupos ?? []).map((g) => deUna(g.especificas)).filter((g) => g.length > 0);
     return (grupos.length > 1 ? grupos.flat() : deUna(p.especificas)).map(norm);
   };
+  /** LA SUBPOSICIÓN DE OMISIÓN (Diego, 2026-10-30: «cuando yo arrastro hacia
+   *  una posición quiero que me seleccione por DEFAULT la sub posición más
+   *  utilizada… luego me pone la sub posición número 8 o 7»). La fila traía la
+   *  clave en el orden del grid de la clase (`filasDelErp`), no el de ESTA
+   *  prenda. Ahora es la más usada de la prenda (pvPedKitLog 6 meses,
+   *  `popularidad`, la misma que «Más posiciones»), de SU región (sin el puño,
+   *  que tiene su punto), que quepa el logotipo si alguna cabe y que no esté
+   *  ocupada. Sin uso registrado se queda la de la fila. */
+  const claveDeOmision = (p0: PosicionDelMapa, e?: Eleccion | null): string => {
+    const p = deLaFila(p0);
+    const grupoPropio = p.grupos?.[0] && !/^Pu.o/i.test(p.grupos[0].nombre) ? p.grupos[0] : null;
+    const delPuno = new Set(
+      p.grupos?.find((g) => /^Pu.o/i.test(g.nombre))?.especificas.map((x) => x.clave) ?? [],
+    );
+    const propias = new Set(grupoPropio?.especificas.map((x) => x.clave) ?? []);
+    const todas = subsDeLaFila(p0).filter(
+      (x) => !delPuno.has(x.clave) && !bloqueoDeParte({ ...p, clave: x.clave }),
+    );
+    const deLaRegion = todas.filter((x) => propias.has(x.clave));
+    let cand = deLaRegion.length > 0 ? deLaRegion : todas;
+    const logo = logoMedido(e?.arte?.anchoCm, e?.arte?.altoCm);
+    if (logo) {
+      const tallas = renglones.map((r) => r.talla);
+      const caben = cand.filter(
+        (x) => queCaben([x], logo, tallas, delErp.medidaEnTalla).length > 0,
+      );
+      if (caben.length > 0) cand = caben;
+    }
+    const uso = (c: string) => popularidad.usos(c) ?? 0;
+    const mejor = cand
+      .map((x, i) => ({ x, i }))
+      .sort(
+        (a, b) =>
+          uso(b.x.clave) - uso(a.x.clave) || (b.x.usos ?? -1) - (a.x.usos ?? -1) || a.i - b.i,
+      )[0]?.x;
+    return mejor && (uso(mejor.clave) > 0 || (mejor.usos ?? 0) > 0) ? mejor.clave : p.clave;
+  };
 
   /** EL CAJÓN NO ES UN LUGAR OCUPADO (Diego, 2026-10-26). Si `clave` guarda a
    *  OTRO logotipo «sin posición», se estaciona en otra clave libre del ERP
@@ -1410,9 +1516,11 @@ export function Editor({
    *  exacta que se eligió en «+posiciones») y queda enfocada. */
   const activar = (
     p: PosicionDelMapa,
-    clave = p.clave,
+    claveExacta?: string,
     tomado: (typeof logotipos)[number] | null = logoActivo,
   ) => {
+    /* Sin posición exacta, la subposición más usada de la prenda (2026-10-30). */
+    const clave = claveExacta ?? claveDeOmision(p, tomado?.e);
     /* ASIGNAR NUNCA PISA (2026-10-16): si la clave ya lleva un logotipo o un
      * texto colocado, encender es enfocarla, nunca escribir encima. */
     if (!estacionadas.has(clave) && conContenido(renglon.elecciones[clave])) {
@@ -1662,8 +1770,9 @@ export function Editor({
           : { ...p1, claves: p1.claves.filter((c) => !delPuno.has(c)) };
     const k = encendidaElegida(p);
     if (!k) {
-      if (bloqueoDeParte({ ...p1, clave: exacta ?? p1.clave })) return;
-      return activar(p1, exacta ?? p1.clave, g0);
+      const destino = exacta ?? claveDeOmision(p0, g0?.e);
+      if (bloqueoDeParte({ ...p1, clave: destino })) return;
+      return activar(p1, destino, g0);
     }
     /* MARCADA PERO VACÍA (Diego, 2026-10-24: «no me deja arrastrar un logotipo
      * hacia pecho izquierdo»): la parte estaba encendida sin logotipo y sólo se
@@ -1914,7 +2023,13 @@ export function Editor({
       p1.grupos?.find((g) => /^Pu.o/i.test(g.nombre))?.especificas.map((x) => x.clave) ?? [],
     );
     if (exacta) return { claves: delPuno.has(exacta) ? [...delPuno] : [exacta], destino: exacta };
-    return { claves: p1.claves.filter((c) => !delPuno.has(c)), destino: p1.clave };
+    /* El destino se calcula sólo al pedirlo: los puntos piden `claves` en cada render. */
+    return {
+      claves: p1.claves.filter((c) => !delPuno.has(c)),
+      get destino() {
+        return claveDeOmision(p0);
+      },
+    };
   };
   /** La clave con logotipo en ese punto, o null si está libre. */
   /* El cajón de un logotipo «sin posición» NO cuenta (Diego, 2026-10-26: el
@@ -2187,7 +2302,43 @@ export function Editor({
    * cuello»): manga y puño también acercan la cámara a SU zona del modelo, a
    * escala real; «Ver prenda completa» la regresa (`verCompleta`, se olvida
    * al cambiar de posición). */
+  /** El centro de los dedos sobre la cámara y su separación (pellizco). */
+  const centroDeLosDedos = () => {
+    const d = [...dedosCamara.current.values()];
+    const n = Math.max(1, d.length);
+    const cx = d.reduce((a, p) => a + p.x, 0) / n;
+    const cy = d.reduce((a, p) => a + p.y, 0) / n;
+    const sep = d.length > 1 ? Math.hypot(d[0]!.x - d[1]!.x, d[0]!.y - d[1]!.y) : 0;
+    return { cx, cy, d: sep };
+  };
+  /* El gesto vuelve a empezar cada vez que entra o sale un dedo: pasar de
+   * pellizcar a arrastrar no da un salto. La caja medida ya viene escalada por
+   * la propia cámara; se guarda sin la escala. */
+  const empezarGestoCamara = (r: DOMRect) => {
+    const { cx, cy, d } = centroDeLosDedos();
+    gestoCamara.current = {
+      x: cx,
+      y: cy,
+      d,
+      c: camara,
+      w: r.width / camara.s,
+      h: r.height / camara.s,
+    };
+  };
+  const soltarDedoCamara = (id: number, el: HTMLDivElement) => {
+    if (!dedosCamara.current.delete(id)) return;
+    if (dedosCamara.current.size > 0 && gestoCamara.current)
+      empezarGestoCamara(el.getBoundingClientRect());
+    else gestoCamara.current = null;
+  };
   const zonaChica = pos.acercar || Boolean(zonaDeLaPosicion(pos));
+  pulsoRef.current = {
+    enfocada,
+    zonaChica,
+    vista: vistaMostrada,
+    /* La vista de antes del pulso: la del render en que aún no había pulso. */
+    vistaQuieta: pulsoDeLente ? pulsoRef.current.vistaQuieta : vistaMostrada,
+  };
   const acercarZona =
     Boolean(el) && zonaChica && vistaMostrada === pos.vista && verCompleta !== enfocada;
   /** El acercamiento breve tras soltar un logotipo (sólo donde no hay ya lente). */
@@ -3285,385 +3436,434 @@ export function Editor({
            * siempre (`BordadoCompuesto`), que es la franja central de ésta
            * (`.prenda-coordenadas`): el logotipo cae en el mismo punto. */}
           <div className="relative aspect-[2/3] w-full">
-            {/* LA LENTE · la foto y sus marcas se acercan JUNTAS al cuello
-             * (v39, 6-G): en la foto completa el cuello mide un par de dedos y
-             * un logotipo ahí no se distingue. Solo `transform`, sin reflujo;
-             * al apagar el cuello o enfocar otra parte vuelve a la vista
-             * entera. Las señales (punto y flecha) se contra-escalan para
-             * conservar su tamaño; el arte sí crece, que es lo que se quiere
-             * ver. */}
+            {/* LA CÁMARA (2026-10-30): envuelve las dos lentes; acercar, alejar y
+             * arrastrar mueven foto, bordados y puntos juntos. Un toque sobre un
+             * bordado o un punto sigue siendo suyo: la cámara sólo toma el fondo. */}
             <div
-              className="prenda-lente absolute inset-0"
-              data-acercada={acercar ? "si" : undefined}
-              data-al-soltar={acercarAlSoltar ? "si" : undefined}
+              ref={refCamara}
+              className="estudio-camara__vista absolute inset-0"
+              data-testid="camara-vista"
+              data-escala={camara.s.toFixed(2)}
               style={{
-                transform: acercar ? lenteHacia(centroX, yEnLaCaja(pos.yPct)) : undefined,
-                transformOrigin: "0 0",
-                ["--contra" as string]: acercar ? String(1 / escalaLente) : "1",
+                transform:
+                  camara.s > 1
+                    ? `translate(${camara.x}%, ${camara.y}%) scale(${camara.s})`
+                    : undefined,
+                touchAction: camara.s > 1 ? "none" : undefined,
+                cursor: camara.s > 1 ? "grab" : undefined,
               }}
+              onPointerDown={(ev) => {
+                if ((ev.target as Element).closest("button, a, input, [data-punto-parte]")) return;
+                dedosCamara.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+                if (dedosCamara.current.size === 1 && camara.s <= 1) return;
+                ev.currentTarget.setPointerCapture?.(ev.pointerId);
+                empezarGestoCamara(ev.currentTarget.getBoundingClientRect());
+              }}
+              onPointerMove={(ev) => {
+                if (!dedosCamara.current.has(ev.pointerId)) return;
+                dedosCamara.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+                const g = gestoCamara.current;
+                if (!g) return;
+                const { cx, cy, d } = centroDeLosDedos();
+                const s = g.d > 0 && d > 0 ? (g.c.s * d) / g.d : g.c.s;
+                setCamara(
+                  encuadrar(
+                    s,
+                    (g.c.x * s) / g.c.s + ((cx - g.x) / g.w) * 100,
+                    (g.c.y * s) / g.c.s + ((cy - g.y) / g.h) * 100,
+                  ),
+                );
+              }}
+              /* Sin el arrastre nativo de la foto: cancelaría el de la cámara. */
+              onDragStart={(ev) => ev.preventDefault()}
+              onPointerUp={(ev) => soltarDedoCamara(ev.pointerId, ev.currentTarget)}
+              onPointerCancel={(ev) => soltarDedoCamara(ev.pointerId, ev.currentTarget)}
             >
-              {foto ? (
-                <img
-                  /* La vista nueva entra con un fundido, no de golpe: al
-                   * encender la espalda la prenda se voltea sola. */
-                  key={vistaFoto}
-                  src={vistaFoto}
-                  alt={`${partida.descripcion} — ${pos.nombre}`}
-                  className="prenda-foto absolute inset-0 size-full object-cover"
-                />
-              ) : (
-                <div className="absolute inset-0 grid place-items-center px-5 text-center">
-                  <div>
-                    <ImageOff
-                      className="mx-auto size-7 text-muted-foreground/60"
-                      strokeWidth={1.2}
-                    />
-                    <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
-                      Foto real pendiente. La posición y el tamaño sí son los reales.
-                    </p>
+              {/* LA LENTE · la foto y sus marcas se acercan JUNTAS al cuello
+               * (v39, 6-G): en la foto completa el cuello mide un par de dedos y
+               * un logotipo ahí no se distingue. Solo `transform`, sin reflujo;
+               * al apagar el cuello o enfocar otra parte vuelve a la vista
+               * entera. Las señales (punto y flecha) se contra-escalan para
+               * conservar su tamaño; el arte sí crece, que es lo que se quiere
+               * ver. */}
+              <div
+                className="prenda-lente absolute inset-0"
+                data-acercada={acercar ? "si" : undefined}
+                data-al-soltar={acercarAlSoltar ? "si" : undefined}
+                style={{
+                  transform: acercar ? lenteHacia(centroX, yEnLaCaja(pos.yPct)) : undefined,
+                  transformOrigin: "0 0",
+                  ["--contra" as string]: String((acercar ? 1 / escalaLente : 1) / camara.s),
+                }}
+              >
+                {foto ? (
+                  <img
+                    /* La vista nueva entra con un fundido, no de golpe: al
+                     * encender la espalda la prenda se voltea sola. */
+                    key={vistaFoto}
+                    src={vistaFoto}
+                    alt={`${partida.descripcion} — ${pos.nombre}`}
+                    className="prenda-foto absolute inset-0 size-full object-cover"
+                  />
+                ) : (
+                  <div className="absolute inset-0 grid place-items-center px-5 text-center">
+                    <div>
+                      <ImageOff
+                        className="mx-auto size-7 text-muted-foreground/60"
+                        strokeWidth={1.2}
+                      />
+                      <p className="mt-2 text-[11px] leading-snug text-muted-foreground">
+                        Foto real pendiente. La posición y el tamaño sí son los reales.
+                      </p>
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              <div ref={cajaCoordRef} className="prenda-coordenadas">
-                {/* Guías de centro y pecho con sub-líneas en cm: debajo de las
-                 * marcas, sin toque; ver `GuiasDeLaPrenda.tsx`. */}
-                {foto && <GuiasDeLaPrenda />}
+                <div ref={cajaCoordRef} className="prenda-coordenadas">
+                  {/* Guías de centro y pecho con sub-líneas en cm: debajo de las
+                   * marcas, sin toque; ver `GuiasDeLaPrenda.tsx`. */}
+                  {foto && <GuiasDeLaPrenda />}
 
-                {/* CADA PARTE ENCENDIDA, EN SU LUGAR. Con arte, el arte a su
-                 * medida; sin arte todavía, un punto que late (o la flecha «Logo
-                 * aquí» en el cuello). Tocar una marca enfoca esa parte y su fila
-                 * de la lista se ilumina: la prenda y la lista son el mismo mapa. */}
-                {enLaPrenda.map((p) => {
-                  const e = renglon.elecciones[p.clave]!;
-                  const pt = enTalla(p);
-                  const src = arteDeEleccion(e);
-                  const conTexto = e.modo === "texto" && e.texto.texto.trim().length > 0;
-                  const vacio = !src && !conTexto;
-                  const foco = p.clave === enfocada;
-                  const enc = encuadreEnVista(p, vistaMostrada);
-                  const ancho =
-                    (e.modo === "texto" ? anchoTextoPct(pt, e.texto, vistaMostrada) : null) ??
-                    anchoDelBordadoPct(pt, e, vistaMostrada);
-                  return (
-                    <Fragment key={p.clave}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          /* El clic que cierra un arrastre no es un toque. */
-                          if (moverRef.current) {
-                            moverRef.current = false;
-                            return;
-                          }
-                          enfocar(p.clave);
-                        }}
-                        /* AGARRAR Y ARRASTRAR a otro punto de la vista (2026-10-23). */
-                        data-se-mueve={!vacio ? "si" : undefined}
-                        /* Sin el arrastre nativo de la <img>: cancelaría el del dedo. */
-                        onDragStart={(ev) => ev.preventDefault()}
-                        onPointerDown={
-                          vacio
-                            ? undefined
-                            : (ev) => {
-                                if (ev.button !== 0) return;
-                                inicioMov.current = {
-                                  clave: p.clave,
-                                  x: ev.clientX,
-                                  y: ev.clientY,
-                                  id: ev.pointerId,
-                                };
-                                moverRef.current = false;
-                              }
-                        }
-                        onPointerMove={
-                          vacio
-                            ? undefined
-                            : (ev) => {
-                                const i = inicioMov.current;
-                                if (!i || i.id !== ev.pointerId) return;
-                                if (!moverRef.current) {
-                                  if (Math.hypot(ev.clientX - i.x, ev.clientY - i.y) < 8) return;
-                                  moverRef.current = true;
-                                  ev.currentTarget.setPointerCapture(ev.pointerId);
+                  {/* CADA PARTE ENCENDIDA, EN SU LUGAR. Con arte, el arte a su
+                   * medida; sin arte todavía, un punto que late (o la flecha «Logo
+                   * aquí» en el cuello). Tocar una marca enfoca esa parte y su fila
+                   * de la lista se ilumina: la prenda y la lista son el mismo mapa. */}
+                  {enLaPrenda.map((p) => {
+                    const e = renglon.elecciones[p.clave]!;
+                    const pt = enTalla(p);
+                    const src = arteDeEleccion(e);
+                    const conTexto = e.modo === "texto" && e.texto.texto.trim().length > 0;
+                    const vacio = !src && !conTexto;
+                    const foco = p.clave === enfocada;
+                    const enc = encuadreEnVista(p, vistaMostrada);
+                    const ancho =
+                      (e.modo === "texto" ? anchoTextoPct(pt, e.texto, vistaMostrada) : null) ??
+                      anchoDelBordadoPct(pt, e, vistaMostrada);
+                    return (
+                      <Fragment key={p.clave}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            /* El clic que cierra un arrastre no es un toque. */
+                            if (moverRef.current) {
+                              moverRef.current = false;
+                              return;
+                            }
+                            enfocar(p.clave);
+                          }}
+                          /* AGARRAR Y ARRASTRAR a otro punto de la vista (2026-10-23). */
+                          data-se-mueve={!vacio ? "si" : undefined}
+                          /* Sin el arrastre nativo de la <img>: cancelaría el del dedo. */
+                          onDragStart={(ev) => ev.preventDefault()}
+                          onPointerDown={
+                            vacio
+                              ? undefined
+                              : (ev) => {
+                                  if (ev.button !== 0) return;
+                                  inicioMov.current = {
+                                    clave: p.clave,
+                                    x: ev.clientX,
+                                    y: ev.clientY,
+                                    id: ev.pointerId,
+                                  };
+                                  moverRef.current = false;
                                 }
-                                const sobre =
-                                  puntoBajo(ev.clientX, ev.clientY, i.clave)?.parte ?? null;
-                                setMoviendo({
-                                  clave: i.clave,
-                                  src: src ?? "",
-                                  x: ev.clientX,
-                                  y: ev.clientY,
-                                  sobre,
-                                  ancho: anchoEnPantallaPx(
-                                    sobre ? (puntoDeParte(sobre)?.destino ?? i.clave) : i.clave,
-                                    renglon.elecciones[i.clave],
-                                  ),
-                                });
-                              }
-                        }
-                        onPointerUp={
-                          vacio
-                            ? undefined
-                            : (ev) => {
-                                const i = inicioMov.current;
-                                inicioMov.current = null;
-                                if (!i || !moverRef.current) return;
-                                setMoviendo(null);
-                                const b = puntoBajo(ev.clientX, ev.clientY, i.clave);
-                                /* Lejos de todo punto: el logotipo VUELVE a su lugar
-                                 * con animación (Diego, 2026-10-23). */
-                                if (!b) {
-                                  const r = ev.currentTarget.getBoundingClientRect();
+                          }
+                          onPointerMove={
+                            vacio
+                              ? undefined
+                              : (ev) => {
+                                  const i = inicioMov.current;
+                                  if (!i || i.id !== ev.pointerId) return;
+                                  if (!moverRef.current) {
+                                    if (Math.hypot(ev.clientX - i.x, ev.clientY - i.y) < 8) return;
+                                    moverRef.current = true;
+                                    ev.currentTarget.setPointerCapture(ev.pointerId);
+                                  }
+                                  const sobre =
+                                    puntoBajo(ev.clientX, ev.clientY, i.clave)?.parte ?? null;
+                                  setMoviendo({
+                                    clave: i.clave,
+                                    src: src ?? "",
+                                    x: ev.clientX,
+                                    y: ev.clientY,
+                                    sobre,
+                                    ancho: anchoEnPantallaPx(
+                                      sobre ? (puntoDeParte(sobre)?.destino ?? i.clave) : i.clave,
+                                      renglon.elecciones[i.clave],
+                                    ),
+                                  });
+                                }
+                          }
+                          onPointerUp={
+                            vacio
+                              ? undefined
+                              : (ev) => {
+                                  const i = inicioMov.current;
+                                  inicioMov.current = null;
+                                  if (!i || !moverRef.current) return;
+                                  setMoviendo(null);
+                                  const b = puntoBajo(ev.clientX, ev.clientY, i.clave);
+                                  /* Lejos de todo punto: el logotipo VUELVE a su lugar
+                                   * con animación (Diego, 2026-10-23). */
+                                  if (!b) {
+                                    const r = ev.currentTarget.getBoundingClientRect();
+                                    setAterrizaMov({
+                                      src: src ?? "",
+                                      x: ev.clientX,
+                                      y: ev.clientY,
+                                      hx: r.left + r.width / 2,
+                                      hy: r.top + r.height / 2,
+                                      n: Date.now(),
+                                      vuelve: true,
+                                    });
+                                    return;
+                                  }
                                   setAterrizaMov({
                                     src: src ?? "",
                                     x: ev.clientX,
                                     y: ev.clientY,
-                                    hx: r.left + r.width / 2,
-                                    hy: r.top + r.height / 2,
+                                    hx: b.cx,
+                                    hy: b.cy,
                                     n: Date.now(),
-                                    vuelve: true,
                                   });
-                                  return;
+                                  moverAlPunto(i.clave, b.parte);
                                 }
-                                setAterrizaMov({
-                                  src: src ?? "",
-                                  x: ev.clientX,
-                                  y: ev.clientY,
-                                  hx: b.cx,
-                                  hy: b.cy,
-                                  n: Date.now(),
-                                });
-                                moverAlPunto(i.clave, b.parte);
-                              }
-                        }
-                        onPointerCancel={() => {
-                          inicioMov.current = null;
-                          moverRef.current = false;
-                          setMoviendo(null);
-                        }}
-                        /* CLIC DERECHO (o mantener presionado en la tablet): el mini menú de
-                         * este bordado (Diego, 2026-10-20). */
-                        onContextMenu={
-                          enEstudio && !vacio
-                            ? (ev) => {
-                                ev.preventDefault();
-                                enfocar(p.clave);
-                                setMenuCtx({ clave: p.clave, x: ev.clientX, y: ev.clientY });
-                              }
-                            : undefined
-                        }
-                        aria-haspopup={enEstudio && !vacio ? "menu" : undefined}
-                        aria-label={`${p.nombre}: ${queLlevaDe(e)}`}
-                        data-testid={
-                          foco ? "posicion-enfocada-en-la-prenda" : "bordado-en-la-prenda"
-                        }
-                        data-posicion={p.nombre}
-                        data-enfocada={foco ? "si" : undefined}
-                        data-vacia={vacio ? "si" : undefined}
-                        /* En las dos pestañas (antes sólo en «Posición»). */
-                        data-soltar-parte={filaDeClave(p.clave)?.nombre}
-                        className="prenda-marca"
-                        style={{
-                          left: `${enc.xPct}%`,
-                          top: `${enc.yPct}%`,
-                          /* El ancho es el del ARTE (en % de la caja 3:4); el botón
-                           * crece a 44×44 como blanco de toque sin estirar el dibujo
-                           * (`.prenda-marca` en styles-bordado.css). */
-                          ["--arte" as string]: vacio ? undefined : `${ancho}cqw`,
-                          /* El pico del cuello va inclinado: el bordado sigue la
-                           * hoja (ver CALIBRACIÓN DEL CUELLO en el mapa). */
-                          transform:
-                            vacio || !enc.giroGrados
-                              ? undefined
-                              : `translate(-50%, -50%) rotate(${enc.giroGrados}deg)`,
-                        }}
-                        data-giro={enc.giroGrados || undefined}
-                      >
-                        {vacio ? (
-                          <span className="prenda-marca__senal">
-                            <span className="prenda-marca__punto" />
-                          </span>
-                        ) : src ? (
-                          /* Logotipo del catálogo sin imagen publicada: su clave
-                           * en su lugar y tamaño, no un hueco (Diego, 2026-10-18). */
-                          <ImagenConRespaldo
-                            src={e.arteDelCliente ? "" : src}
-                            respaldo={
-                              <LogotipoSinImagen
-                                clave={e.logo}
-                                proporcion={
-                                  e.arte?.anchoCm && e.arte.altoCm
-                                    ? e.arte.anchoCm / e.arte.altoCm
-                                    : null
+                          }
+                          onPointerCancel={() => {
+                            inicioMov.current = null;
+                            moverRef.current = false;
+                            setMoviendo(null);
+                          }}
+                          /* CLIC DERECHO (o mantener presionado en la tablet): el mini menú de
+                           * este bordado (Diego, 2026-10-20). */
+                          onContextMenu={
+                            enEstudio && !vacio
+                              ? (ev) => {
+                                  ev.preventDefault();
+                                  enfocar(p.clave);
+                                  setMenuCtx({ clave: p.clave, x: ev.clientX, y: ev.clientY });
                                 }
+                              : undefined
+                          }
+                          aria-haspopup={enEstudio && !vacio ? "menu" : undefined}
+                          aria-label={`${p.nombre}: ${queLlevaDe(e)}`}
+                          data-testid={
+                            foco ? "posicion-enfocada-en-la-prenda" : "bordado-en-la-prenda"
+                          }
+                          data-posicion={p.nombre}
+                          data-enfocada={foco ? "si" : undefined}
+                          data-vacia={vacio ? "si" : undefined}
+                          /* En las dos pestañas (antes sólo en «Posición»). */
+                          data-soltar-parte={filaDeClave(p.clave)?.nombre}
+                          className="prenda-marca"
+                          style={{
+                            left: `${enc.xPct}%`,
+                            top: `${enc.yPct}%`,
+                            /* El ancho es el del ARTE (en % de la caja 3:4); el botón
+                             * crece a 44×44 como blanco de toque sin estirar el dibujo
+                             * (`.prenda-marca` en styles-bordado.css). */
+                            ["--arte" as string]: vacio ? undefined : `${ancho}cqw`,
+                            /* El pico del cuello va inclinado: el bordado sigue la
+                             * hoja (ver CALIBRACIÓN DEL CUELLO en el mapa). */
+                            transform:
+                              vacio || !enc.giroGrados
+                                ? undefined
+                                : `translate(-50%, -50%) rotate(${enc.giroGrados}deg)`,
+                          }}
+                          data-giro={enc.giroGrados || undefined}
+                        >
+                          {vacio ? (
+                            <span className="prenda-marca__senal">
+                              <span className="prenda-marca__punto" />
+                            </span>
+                          ) : src ? (
+                            /* Logotipo del catálogo sin imagen publicada: su clave
+                             * en su lugar y tamaño, no un hueco (Diego, 2026-10-18). */
+                            <ImagenConRespaldo
+                              src={e.arteDelCliente ? "" : src}
+                              respaldo={
+                                <LogotipoSinImagen
+                                  clave={e.logo}
+                                  proporcion={
+                                    e.arte?.anchoCm && e.arte.altoCm
+                                      ? e.arte.anchoCm / e.arte.altoCm
+                                      : null
+                                  }
+                                />
+                              }
+                            >
+                              <img
+                                key={src}
+                                src={src}
+                                alt=""
+                                data-testid={foco ? "logo-sobre-la-prenda" : undefined}
+                                data-medida={
+                                  e.arte?.anchoCm != null && e.arte.altoCm != null
+                                    ? `${e.arte.anchoCm}x${e.arte.altoCm}`
+                                    : ""
+                                }
+                                onError={(ev) => {
+                                  (ev.currentTarget as HTMLImageElement).style.visibility =
+                                    "hidden";
+                                }}
+                                className="pop-in w-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
                               />
-                            }
-                          >
-                            <img
-                              key={src}
-                              src={src}
-                              alt=""
-                              data-testid={foco ? "logo-sobre-la-prenda" : undefined}
-                              data-medida={
-                                e.arte?.anchoCm != null && e.arte.altoCm != null
-                                  ? `${e.arte.anchoCm}x${e.arte.altoCm}`
-                                  : ""
-                              }
-                              onError={(ev) => {
-                                (ev.currentTarget as HTMLImageElement).style.visibility = "hidden";
-                              }}
-                              className="pop-in w-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
-                            />
-                          </ImagenConRespaldo>
-                        ) : (
-                          <TextoEnLaPrenda texto={e.texto} relieve="fuerte" />
-                        )}
-                      </button>
-                    </Fragment>
-                  );
-                })}
+                            </ImagenConRespaldo>
+                          ) : (
+                            <TextoEnLaPrenda texto={e.texto} relieve="fuerte" />
+                          )}
+                        </button>
+                      </Fragment>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
 
-            {/* Los puntos libres van en la MISMA lente que la foto y los
-             * bordados (2026-10-23): con el acercamiento se mueven juntos y
-             * los que salen del encuadre quedan fuera, no flotando en el fondo. */}
-            <div
-              className="prenda-lente pointer-events-none absolute inset-0"
-              style={{
-                transform: acercar ? lenteHacia(centroX, yEnLaCaja(pos.yPct)) : undefined,
-                transformOrigin: "0 0",
-                ["--contra" as string]: acercar ? String(1 / escalaLente) : "1",
-              }}
-            >
-              {/* NADA ENCIMA DE LA FOTO (Diego, 2026-10-23): el punto sin
-               * coordenada propia no se pinta y su nombre queda sólo aquí, como
-               * dato (`data-espalda-pendiente`), no como letrero sobre la prenda. */}
+              {/* Los puntos libres van en la MISMA lente que la foto y los
+               * bordados (2026-10-23): con el acercamiento se mueven juntos y
+               * los que salen del encuadre quedan fuera, no flotando en el fondo. */}
               <div
-                className="prenda-coordenadas"
-                data-espalda-pendiente={
-                  puntosDeEspalda?.pendientes.map((x) => x.nombre).join(" · ") || undefined
-                }
+                className="prenda-lente pointer-events-none absolute inset-0"
+                style={{
+                  transform: acercar ? lenteHacia(centroX, yEnLaCaja(pos.yPct)) : undefined,
+                  transformOrigin: "0 0",
+                  ["--contra" as string]: String((acercar ? 1 / escalaLente : 1) / camara.s),
+                }}
               >
-                {[
-                  ...libresEnEstaVista
-                    .filter((p) => !(puntosDeEspalda && p.nombre === "Espalda"))
-                    .map((p) => ({
-                      parte: p.nombre,
-                      nombre: p.nombre,
-                      enc: encuadreEnVista(p, vistaMostrada),
-                      clave: undefined as string | undefined,
+                {/* NADA ENCIMA DE LA FOTO (Diego, 2026-10-23): el punto sin
+                 * coordenada propia no se pinta y su nombre queda sólo aquí, como
+                 * dato (`data-espalda-pendiente`), no como letrero sobre la prenda. */}
+                <div
+                  className="prenda-coordenadas"
+                  data-espalda-pendiente={
+                    puntosDeEspalda?.pendientes.map((x) => x.nombre).join(" · ") || undefined
+                  }
+                >
+                  {[
+                    ...libresEnEstaVista
+                      .filter((p) => !(puntosDeEspalda && p.nombre === "Espalda"))
+                      .map((p) => ({
+                        parte: p.nombre,
+                        nombre: p.nombre,
+                        enc: encuadreEnVista(p, vistaMostrada),
+                        clave: undefined as string | undefined,
+                      })),
+                    ...puntosDePuno,
+                    ...(puntosDeEspalda?.puntos ?? []).map((x) => ({
+                      parte: `Espalda#${x.clave}`,
+                      nombre: x.nombre,
+                      enc: { xPct: x.xPct, yPct: x.yPct },
+                      clave: x.clave as string | undefined,
                     })),
-                  ...puntosDePuno,
-                  ...(puntosDeEspalda?.puntos ?? []).map((x) => ({
-                    parte: `Espalda#${x.clave}`,
-                    nombre: x.nombre,
-                    enc: { xPct: x.xPct, yPct: x.yPct },
-                    clave: x.clave as string | undefined,
-                  })),
-                ].map((p) => {
-                  const enc = p.enc;
-                  /* OCUPADO: el punto se queda (anillo, sin latir) y no tapa el
-                   * logotipo, que es el que se agarra para moverlo. */
-                  const puesta = puestaEnParte(p.parte);
-                  if (puesta)
+                  ].map((p) => {
+                    const enc = p.enc;
+                    /* OCUPADO: el punto se queda (anillo, sin latir) y no tapa el
+                     * logotipo, que es el que se agarra para moverlo. */
+                    const puesta = puestaEnParte(p.parte);
+                    if (puesta)
+                      return (
+                        <span
+                          key={`ocupada-${p.parte}`}
+                          data-testid="posicion-ocupada-en-la-prenda"
+                          data-posicion={p.nombre}
+                          data-punto-parte={p.parte}
+                          /* TAMBIÉN RECIBE EL ARRASTRE (Diego, 2026-10-24: «no me deja arrastrar
+                           * un logotipo hacia pecho izquierdo»): sin esto el imán sólo veía
+                           * los puntos libres y soltar en una posición ocupada o marcada sin
+                           * logotipo no hacía nada. Soltar aquí reemplaza (regla del 23-oct). */
+                          data-soltar-parte={p.parte}
+                          data-clave={p.clave}
+                          data-puesta={puesta}
+                          title={`${p.nombre} · ocupada`}
+                          className="prenda-libre prenda-libre--ocupada"
+                          style={{ left: `${enc.xPct}%`, top: `${enc.yPct}%` }}
+                          aria-hidden
+                        >
+                          <span className="prenda-libre__punto" />
+                        </span>
+                      );
                     return (
-                      <span
-                        key={`ocupada-${p.parte}`}
-                        data-testid="posicion-ocupada-en-la-prenda"
-                        data-posicion={p.nombre}
+                      <button
                         data-punto-parte={p.parte}
-                        /* TAMBIÉN RECIBE EL ARRASTRE (Diego, 2026-10-24: «no me deja arrastrar
-                         * un logotipo hacia pecho izquierdo»): sin esto el imán sólo veía
-                         * los puntos libres y soltar en una posición ocupada o marcada sin
-                         * logotipo no hacía nada. Soltar aquí reemplaza (regla del 23-oct). */
+                        key={`libre-${p.parte}`}
+                        type="button"
+                        /* CLIC DERECHO (o mantener presionado) SOBRE EL PUNTO VERDE
+                         * (Diego, 2026-10-26): las subposiciones de su región, con el
+                         * formato del punto de venta. El del BORDADO puesto es otro
+                         * menú (`menuCtx`, 2026-10-20). */
+                        onContextMenu={(ev) => {
+                          ev.preventDefault();
+                          abrirMenuDelPunto(p.parte, p.nombre, ev.clientX, ev.clientY);
+                        }}
+                        onPointerDown={(ev) => {
+                          if (ev.pointerType !== "touch") return;
+                          const x = ev.clientX;
+                          const y = ev.clientY;
+                          const yo = { t: 0, x, y, hecho: false };
+                          yo.t = window.setTimeout(() => {
+                            yo.hecho = true;
+                            abrirMenuDelPunto(p.parte, p.nombre, x, y);
+                          }, 550);
+                          presionPunto.current = yo;
+                        }}
+                        onPointerMove={(ev) => {
+                          const s = presionPunto.current;
+                          if (
+                            s &&
+                            !s.hecho &&
+                            Math.hypot(ev.clientX - s.x, ev.clientY - s.y) > 10
+                          ) {
+                            clearTimeout(s.t);
+                            presionPunto.current = null;
+                          }
+                        }}
+                        onPointerUp={() => {
+                          const s = presionPunto.current;
+                          if (s && !s.hecho) {
+                            clearTimeout(s.t);
+                            presionPunto.current = null;
+                          }
+                        }}
+                        onPointerCancel={() => {
+                          if (presionPunto.current) clearTimeout(presionPunto.current.t);
+                          presionPunto.current = null;
+                        }}
+                        aria-haspopup="menu"
+                        onClick={() => {
+                          if (presionPunto.current?.hecho) {
+                            presionPunto.current = null;
+                            return;
+                          }
+                          /* En el estudio la prenda es el mapa: con un logotipo a la
+                           * mano, tocar un punto libre lo pone ahí también desde
+                           * «Tamaño y ajustes» (activar lo enfoca con su tamaño). */
+                          if (seccion === "donde" || logoActivo) return ponerEnParte(p.parte);
+                          setAMano(null);
+                          setSeccion("donde");
+                        }}
+                        /* ARRASTRAR (Diego, 2026-10-23): todo punto verde recibe el
+                         * logotipo arrastrado desde la tira, en cualquier sección. */
                         data-soltar-parte={p.parte}
                         data-clave={p.clave}
-                        data-puesta={puesta}
-                        title={`${p.nombre} · ocupada`}
-                        className="prenda-libre prenda-libre--ocupada"
+                        aria-label={
+                          seccion === "donde"
+                            ? `${p.nombre}: libre. Poner aquí el logotipo tomado`
+                            : `${p.nombre}: libre. Ir a «Dónde va» para encenderla`
+                        }
+                        title={`${p.nombre} · libre`}
+                        data-testid="posicion-libre-en-la-prenda"
+                        data-posicion={p.nombre}
+                        className="prenda-libre"
                         style={{ left: `${enc.xPct}%`, top: `${enc.yPct}%` }}
-                        aria-hidden
                       >
-                        <span className="prenda-libre__punto" />
-                      </span>
+                        <span className="prenda-libre__punto" aria-hidden />
+                        {/* «+ AGREGAR AQUÍ» sobre el punto se QUITÓ (Diego, 2026-10-23:
+                         * nada encima de la previsualización). */}
+                      </button>
                     );
-                  return (
-                    <button
-                      data-punto-parte={p.parte}
-                      key={`libre-${p.parte}`}
-                      type="button"
-                      /* CLIC DERECHO (o mantener presionado) SOBRE EL PUNTO VERDE
-                       * (Diego, 2026-10-26): las subposiciones de su región, con el
-                       * formato del punto de venta. El del BORDADO puesto es otro
-                       * menú (`menuCtx`, 2026-10-20). */
-                      onContextMenu={(ev) => {
-                        ev.preventDefault();
-                        abrirMenuDelPunto(p.parte, p.nombre, ev.clientX, ev.clientY);
-                      }}
-                      onPointerDown={(ev) => {
-                        if (ev.pointerType !== "touch") return;
-                        const x = ev.clientX;
-                        const y = ev.clientY;
-                        const yo = { t: 0, x, y, hecho: false };
-                        yo.t = window.setTimeout(() => {
-                          yo.hecho = true;
-                          abrirMenuDelPunto(p.parte, p.nombre, x, y);
-                        }, 550);
-                        presionPunto.current = yo;
-                      }}
-                      onPointerMove={(ev) => {
-                        const s = presionPunto.current;
-                        if (s && !s.hecho && Math.hypot(ev.clientX - s.x, ev.clientY - s.y) > 10) {
-                          clearTimeout(s.t);
-                          presionPunto.current = null;
-                        }
-                      }}
-                      onPointerUp={() => {
-                        const s = presionPunto.current;
-                        if (s && !s.hecho) {
-                          clearTimeout(s.t);
-                          presionPunto.current = null;
-                        }
-                      }}
-                      onPointerCancel={() => {
-                        if (presionPunto.current) clearTimeout(presionPunto.current.t);
-                        presionPunto.current = null;
-                      }}
-                      aria-haspopup="menu"
-                      onClick={() => {
-                        if (presionPunto.current?.hecho) {
-                          presionPunto.current = null;
-                          return;
-                        }
-                        /* En el estudio la prenda es el mapa: con un logotipo a la
-                         * mano, tocar un punto libre lo pone ahí también desde
-                         * «Tamaño y ajustes» (activar lo enfoca con su tamaño). */
-                        if (seccion === "donde" || logoActivo) return ponerEnParte(p.parte);
-                        setAMano(null);
-                        setSeccion("donde");
-                      }}
-                      /* ARRASTRAR (Diego, 2026-10-23): todo punto verde recibe el
-                       * logotipo arrastrado desde la tira, en cualquier sección. */
-                      data-soltar-parte={p.parte}
-                      data-clave={p.clave}
-                      aria-label={
-                        seccion === "donde"
-                          ? `${p.nombre}: libre. Poner aquí el logotipo tomado`
-                          : `${p.nombre}: libre. Ir a «Dónde va» para encenderla`
-                      }
-                      title={`${p.nombre} · libre`}
-                      data-testid="posicion-libre-en-la-prenda"
-                      data-posicion={p.nombre}
-                      className="prenda-libre"
-                      style={{ left: `${enc.xPct}%`, top: `${enc.yPct}%` }}
-                    >
-                      <span className="prenda-libre__punto" aria-hidden />
-                      {/* «+ AGREGAR AQUÍ» sobre el punto se QUITÓ (Diego, 2026-10-23:
-                       * nada encima de la previsualización). */}
-                    </button>
-                  );
-                })}
+                  })}
+                </div>
               </div>
             </div>
             {/* El logotipo que se mueve va con el dedo, en el <body> (un
@@ -3711,12 +3911,19 @@ export function Editor({
             {/* ACERCAMIENTO A LA ZONA CHICA (Diego, 2026-10-23): la cámara ya
              * está en el cuello, la manga o el puño; un toque regresa a la
              * prenda entera y otro vuelve a acercar. */}
-            {Boolean(el) && zonaChica && vistaMostrada === pos.vista && (
+            {/* También desde otra vista (2026-10-30): tras soltar en manga o puño
+             * la prenda regresa a la vista en que se soltó, y «Acercar a …» lleva
+             * a la de la zona y se acerca. */}
+            {Boolean(el) && zonaChica && (
               <button
                 type="button"
                 data-testid={acercar ? "ver-prenda-completa" : "acercar-a-la-zona"}
                 data-zona={pos.nombre}
-                onClick={() => setVerCompleta(acercar ? enfocada : null)}
+                onClick={() => {
+                  if (acercar) return setVerCompleta(enfocada);
+                  setVerCompleta(null);
+                  setVistaAMano(null);
+                }}
                 className="press absolute right-2.5 bottom-24 z-[5] rounded-full bg-navy/85 px-3 py-1.5 text-xs font-bold text-white shadow-sm"
               >
                 {acercar ? "Ver prenda completa" : `Acercar a ${pos.nombre.toLowerCase()}`}
@@ -3725,7 +3932,7 @@ export function Editor({
             {/* LA LUPA DEL 4.3 (Diego, 2026-10-19): sigue al cursor o al dedo y
              * enseña la prenda y los bordados ×2.5, con los ajustes del menú en
              * tiempo real. Ver `LupaQueSigue.tsx`. */}
-            {foto && subpaso === "tamano" && !acercar && (
+            {foto && subpaso === "tamano" && !acercar && camara.s <= 1 && (
               <LupaQueSigue
                 foto={foto}
                 vista={vistaMostrada}
@@ -3747,6 +3954,54 @@ export function Editor({
             )}
           </div>
         </div>
+        {/* ACERCAR, ALEJAR Y MOVER LA VISTA (Diego, 2026-10-30), abajo de la
+         * previsualización. El porcentaje regresa a la prenda completa; la rueda
+         * del ratón y el pellizco también acercan. */}
+        {enEstudio && foto && (
+          <div
+            className="estudio-camara"
+            role="group"
+            aria-label="Acercar y mover la vista de la prenda"
+            data-testid="camara-de-la-prenda"
+          >
+            <button
+              type="button"
+              className="estudio-camara__boton press"
+              onClick={() => setCamara((c) => conEscala(c, c.s / CAMARA_PASO))}
+              disabled={camara.s <= 1}
+              aria-label="Alejar"
+              data-testid="camara-alejar"
+            >
+              <Minus className="size-4" aria-hidden />
+            </button>
+            <button
+              type="button"
+              className="estudio-camara__nivel press tabular-nums"
+              onClick={() => setCamara(CAMARA_QUIETA)}
+              title="Ver la prenda completa"
+              aria-label={`${Math.round(camara.s * 100)} %. Ver la prenda completa`}
+              data-testid="camara-restablecer"
+            >
+              {Math.round(camara.s * 100)} %
+            </button>
+            <button
+              type="button"
+              className="estudio-camara__boton press"
+              onClick={() => setCamara((c) => conEscala(c, c.s * CAMARA_PASO))}
+              disabled={camara.s >= CAMARA_MAX}
+              aria-label="Acercar"
+              data-testid="camara-acercar"
+            >
+              <Plus className="size-4" aria-hidden />
+            </button>
+            {camara.s > 1 && (
+              <span className="estudio-camara__ayuda">
+                <Move className="size-3.5" aria-hidden />
+                Arrastra para mover
+              </span>
+            )}
+          </div>
+        )}
         {(seccion === "donde" || subpaso === "tamano") &&
           logotipos.length + bancoAjeno.length > 0 && (
             <LogotiposParaAsignar

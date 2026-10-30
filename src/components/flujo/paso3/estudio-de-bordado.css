@@ -1526,3 +1526,63 @@ body:has([data-testid="estudio-de-arreglo"]) .agregar-otro {
   color: var(--tela-texto-2);
   font-variant-numeric: tabular-nums;
 }
+
+/* ── LA CÁMARA DE LA PREVISUALIZACIÓN (Diego, 2026-10-30) ─────────────────
+ * Acercar, alejar y volver a la prenda completa, abajo a la izquierda del
+ * escenario: el muelle de logotipos va al centro y «Soltar» a su derecha. */
+.estudio-camara {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--tela-tinta) 72%, transparent);
+  box-shadow:
+    0 12px 30px -10px color-mix(in oklab, var(--tela-tinta) 80%, transparent),
+    inset 0 0 0 1px color-mix(in oklab, var(--color-neutral-0) 12%, transparent);
+  color: var(--color-neutral-0);
+}
+.estudio-camara__boton,
+.estudio-camara__nivel {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  color: inherit;
+  transition: background-color var(--duration-base) var(--ease-out-expo);
+}
+.estudio-camara__nivel {
+  min-width: 56px;
+  padding-inline: 8px;
+  font: 600 0.8125rem/1 var(--tela-letra-trabajo);
+}
+.estudio-camara__boton:hover:not(:disabled),
+.estudio-camara__nivel:hover {
+  background: color-mix(in oklab, var(--color-neutral-0) 14%, transparent);
+}
+.estudio-camara__boton:disabled {
+  opacity: 0.4;
+}
+.estudio-camara__ayuda {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 6px 10px;
+  font: 500 0.75rem/1 var(--tela-letra-trabajo);
+  white-space: nowrap;
+  opacity: 0.85;
+}
+/* La vista acercada se mueve sólo con `transform`, sin reflujo. */
+.estudio-camara__vista {
+  transform-origin: 50% 50%;
+}
+@media (max-width: 1599px) {
+  .estudio-camara__ayuda {
+    display: none;
+  }
+}

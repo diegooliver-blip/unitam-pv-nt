@@ -660,6 +660,10 @@
     {
       "fecha": "2026-10-29T16:00:00-06:00",
       "texto": "Arreglo del logotipo rehecho en vidrio (logotipo completo, panel alto), editor en vivo con habilidades de un toque y chat en el arreglo y en «¿Así está bien?», «Usar la imagen del cliente», fuera el pop-up «Estudio de logotipos» y «Agregar otro logotipo» arreglado en la tablet."
+    },
+    {
+      "fecha": "2026-10-30T12:00:00-06:00",
+      "texto": "Estudio: al soltar en una posición se elige la subposición más usada de esa prenda (pecho derecho 0803O2, 360 usos; manga 0801YZ, 339), no la del orden del ERP; soltar en manga o puño se acerca y regresa solo a la prenda completa y a la vista en que se soltó; acercar, alejar y arrastrar la vista abajo de la previsualización (botones, rueda y pellizco, hasta 400 %)."
     }
   ]
 }

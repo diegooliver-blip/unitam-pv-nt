@@ -1552,6 +1552,7 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   el logo aterriza en el punto.
 - **2026-10-23 · Acercamiento en posiciones chicas** (cuello, manga, puño): la cámara va a la zona,
   el logo queda de frente sobre la tela a su escala, y «Ver prenda completa» regresa.
+  *(Ajustada el 2026-10-30, abajo: al SOLTAR en manga o puño la cámara se acerca y regresa sola.)*
 - **2026-10-23 · Manga no es puño:** la MANGA va a la altura del hombro y el PUÑO en la muñeca;
   cada uno con su punto, su nombre («Puño derecho», nunca «Manga derecha») y su posición del ERP.
   Soltar en el puño lo pone en el puño aunque la manga ya lleve logo, y viceversa (e2e v62).
@@ -1997,3 +1998,20 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
     borraron, también del laboratorio `/logotipo`.
   - «Agregar otro logotipo» no funcionaba en la tablet: la barra fija de «Atrás» tapaba el «+». Ahora vive
     dentro del arreglo y de «¿Así está bien?», y el «+» de los logotipos del catálogo va encima de la barra.
+
+- **2026-10-30 · Subposición más usada al soltar, manga y puño que regresan, y cámara de la
+  previsualización.** «En la previsualización de la prenda, si arrastro algo a puño derecho, se queda
+  marcado… cuando yo arrastro hacia una posición, quiero que me seleccione por DEFAULT la sub posición
+  más utilizada… luego me pone la sub posición número 8 o 7… revisa todo ese funcionamiento de puños
+  porque me está trabando la previsualización mucho… en la parte de abajo de la previsualización,
+  permíteme agregar algo para hacer zoom in, zoom out, arrastrar la vista». Lo que quedó (`Editor.tsx`):
+  - Soltar, tocar un punto o encender una fila elige la subposición MÁS USADA de esa prenda
+    (pvPedKitLog 6 meses, la misma de «Más posiciones»), de su región, que quepa el logotipo y libre
+    (`claveDeOmision`). Antes salía la del orden del grid de la clase del ERP. Camisa: pecho derecho
+    0803O2 (360 usos), manga derecha 0801YZ (339).
+  - Soltar en manga o puño ya no deja la cámara fija en la zona ni en la vista lateral: se acerca y, a
+    los 1.6 s, regresa a la prenda completa y a la vista en que se soltó (como las demás posiciones).
+    «Acercar a …» sigue a la mano, también desde otra vista.
+  - Abajo a la izquierda del escenario: «−», el porcentaje (regresa a la prenda completa) y «+», hasta
+    400 %; acercada, se arrastra la vista. La rueda del ratón y el pellizco también acercan. Los puntos
+    conservan su tamaño de toque y la lupa del cursor se apaga mientras la vista está acercada.
