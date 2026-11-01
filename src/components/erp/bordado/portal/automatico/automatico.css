@@ -1518,29 +1518,14 @@
   padding: 0 11px;
   font-size: 0.76rem;
 }
-/* Los ajustes en dos filas que se desplazan de lado: el desvanecido de la
- * derecha dice que hay más. */
-.br-una--con-editor .editor-vivo__chips {
-  display: grid;
-  grid-auto-flow: column;
-  grid-template-rows: repeat(2, auto);
-  justify-content: start;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding-bottom: 2px;
-  padding-right: 48px;
-  /* La máscara sólo usa el alfa; el color es el del sistema. */
-  mask-image: linear-gradient(90deg, var(--color-neutral-900) 85%, transparent);
-}
-.br-una--con-editor .editor-vivo__chips::-webkit-scrollbar {
-  display: none;
-}
-.br-una--con-editor .editor-vivo__chips {
-  grid-auto-columns: max-content;
+/* Los ajustes envuelven a la fila siguiente: en una rejilla que se desplazaba
+ * de lado, su ancho mínimo empujaba al editor fuera del cuerpo y la fila
+ * quedaba cortada (1536×730: hasta x=1621; 1180×820: x=1443). */
+.br-una--con-editor .editor-vivo {
+  min-width: 0;
 }
 .br-una--con-editor .editor-vivo__chip {
   white-space: nowrap;
-  justify-self: start;
 }
 .br-una--con-editor .editor-vivo__mensajes {
   min-height: 40px;

@@ -1577,6 +1577,14 @@ body:has([data-testid="estudio-de-arreglo"]) .agregar-otro {
   white-space: nowrap;
   opacity: 0.85;
 }
+/* Blancos de toque de 44 px en la tablet; la laptop queda igual. */
+@media (pointer: coarse) {
+  .estudio-camara .estudio-camara__boton,
+  .estudio-camara .estudio-camara__nivel {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
 /* La vista acercada se mueve sólo con `transform`, sin reflujo. */
 .estudio-camara__vista {
   transform-origin: 50% 50%;

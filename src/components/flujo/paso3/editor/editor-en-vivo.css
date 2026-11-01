@@ -23,6 +23,7 @@
 /* ── El editor en vivo ─────────────────────────────────────────────────── */
 .editor-vivo {
   display: flex;
+  min-width: 0;
   min-height: 0;
   flex-direction: column;
   gap: 10px;
@@ -189,6 +190,19 @@
 }
 .editor-vivo__entrada button:disabled {
   opacity: 0.35;
+}
+/* Blancos de toque de 44 px sólo en pantallas táctiles: en la laptop (puntero
+ * fino) no cambia nada visible. Va con especificidad de sobra para ganarle a
+ * los tamaños compactos de «¿Así está bien?» y del arreglo. */
+@media (pointer: coarse) {
+  .editor-vivo .editor-vivo__chips .editor-vivo__chip {
+    min-height: 44px;
+  }
+  .editor-vivo .editor-vivo__deshacer button,
+  .editor-vivo .editor-vivo__entrada button {
+    min-width: 44px;
+    min-height: 44px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .editor-vivo__trabajando {
