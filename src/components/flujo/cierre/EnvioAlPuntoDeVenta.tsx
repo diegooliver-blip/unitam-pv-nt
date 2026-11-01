@@ -185,8 +185,10 @@ export function EnvioAlPuntoDeVenta({
       let r;
       try {
         r = await estadoPedidoPv({ data: { id } });
-      } catch {
-        continue; /* un sondeo perdido no es una falla del pedido */
+      } catch (e) {
+        /* Un sondeo perdido no es una falla del pedido; el motivo, al log. */
+        console.warn(`[buzon] estado de ${id}: ${e instanceof Error ? e.message : String(e)}`);
+        continue;
       }
       const res = r.resultado;
       if ((r.estado === "enviado" || r.estado === "ensayo") && res?.ok) {

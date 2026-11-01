@@ -589,6 +589,9 @@ export async function turno(
              * razonamiento, así que no hay que reservarlos. */
             max_completion_tokens: 800,
           }),
+          /* Sin tope, un proveedor colgado dejaba la función esperando hasta
+           * el límite de la plataforma; así cae al modo local con su motivo. */
+          signal: AbortSignal.timeout(30_000),
         });
       } catch (e) {
         // El motivo se conserva: un "sin red" a secas no dice si fue DNS, un

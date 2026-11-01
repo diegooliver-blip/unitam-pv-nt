@@ -406,3 +406,19 @@ export function nuevoIdDeImagen(): string {
 export function tituloDeEnviados(n: number): string {
   return n === 1 ? "Enviamos tu logotipo a la tablet" : `Enviamos ${n} logotipos a la tablet`;
 }
+
+/** Tope de la espera entre sondeos cuando el relevo lleva rato fallando. */
+export const ESPERA_MAX_DEL_SONDEO_MS = 5_000;
+
+/** Cuánto esperar antes del siguiente sondeo de la tablet.
+ *
+ *  Mientras los fallos seguidos no llegan a `umbral` se sondea al ritmo de
+ *  siempre: así el aviso de «lleva N intentos» sale a la misma hora que antes.
+ *  Pasado el umbral —el relevo ya no está funcionando y ya se dijo— la espera
+ *  se duplica por fallo hasta `ESPERA_MAX_DEL_SONDEO_MS`, para no martillar un
+ *  servidor caído cada 800 ms. Al primer sondeo bueno (fallos = 0) vuelve. */
+export function esperaDelSondeo(baseMs: number, fallosSeguidos: number, umbral: number): number {
+  if (fallosSeguidos < umbral) return baseMs;
+  const pasos = Math.min(fallosSeguidos - umbral + 1, 10);
+  return Math.min(baseMs * 2 ** pasos, Math.max(baseMs, ESPERA_MAX_DEL_SONDEO_MS));
+}

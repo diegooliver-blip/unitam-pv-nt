@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { contextoDePlataforma } from "@/server/plataforma/contexto";
 import { ErrorDePlataforma, validarCon } from "@/server/plataforma/errores";
+import { clienteRedis, conTope, credencialesRedis } from "@/server/plataforma/redis";
 import {
   decidirPublicacion,
   entradasVivas,
@@ -474,22 +475,15 @@ async function recogerDeBlob(sesion: string): Promise<Recogido> {
 
 type ClienteRedis = import("@upstash/redis").Redis;
 
-function credencialesRedis(): { url: string; token: string } | null {
-  if (typeof process === "undefined") return null;
-  const e = process.env ?? {};
-  const url = (e["KV_REST_API_URL"] ?? e["UPSTASH_REDIS_REST_URL"])?.trim();
-  const token = (e["KV_REST_API_TOKEN"] ?? e["UPSTASH_REDIS_REST_TOKEN"])?.trim();
-  return url && token ? { url, token } : null;
-}
-
 const hayRedis = () => credencialesRedis() !== null;
 
-/** Importación dinámica por la misma razón que Blob y Supabase. */
+/** Importación dinámica por la misma razón que Blob y Supabase. Reintentos
+ *  acotados y cada comando con tope (`conTope`): el sondeo de la tablet no
+ *  puede quedarse colgado de un Redis que no contesta. */
 async function abrirRedis(): Promise<ClienteRedis> {
   const cred = credencialesRedis();
   if (!cred) throw new Error("sin credenciales de Redis");
-  const { Redis } = await import("@upstash/redis");
-  return new Redis({ ...cred, automaticDeserialization: false });
+  return clienteRedis(cred);
 }
 
 const TTL_S = Math.ceil(TTL_MS / 1000);
@@ -504,7 +498,7 @@ function llavesRedis(sesion: string, id?: string) {
 async function colaEnRedis(r: ClienteRedis, sesion: string): Promise<EntradaDeCola[]> {
   /* Sin deserialización automática, `hgetall` contesta la lista PLANA de
    * Redis —[id, hora, id, hora…]—, no un objeto (comprobado 2026-10-14). */
-  const h: unknown = await r.hgetall(llavesRedis(sesion).indice);
+  const h: unknown = await conTope(r.hgetall(llavesRedis(sesion).indice), "hgetall");
   const pares: [string, unknown][] = [];
   if (Array.isArray(h)) {
     for (let i = 0; i + 1 < h.length; i += 2) pares.push([String(h[i]), h[i + 1]]);
@@ -520,11 +514,11 @@ async function guardarEnRedis(sesion: string, g: Guardado): Promise<string | nul
   if (!d.ok) return d.error;
   const { indice, imagen } = llavesRedis(sesion, g.id);
   /* La imagen ANTES que el índice: quien lea el índice siempre la encuentra. */
-  await r.set(imagen, JSON.stringify(g), { ex: TTL_S });
+  await conTope(r.set(imagen, JSON.stringify(g), { ex: TTL_S }), "set");
   const p = r.pipeline();
   p.hset(indice, { [g.id]: String(g.en) });
   p.expire(indice, TTL_S);
-  await p.exec();
+  await conTope(p.exec(), "pipeline");
   return null;
 }
 
@@ -537,16 +531,16 @@ async function recogerDeRedis(sesion: string): Promise<Recogido> {
   const { indice } = llavesRedis(sesion);
   const vencidas = cola.filter((c) => !vivas.includes(c)).map((c) => c.id);
   if (!primera) {
-    if (vencidas.length) await r.hdel(indice, ...vencidas);
+    if (vencidas.length) await conTope(r.hdel(indice, ...vencidas), "hdel");
     return NADA;
   }
   const { imagen } = llavesRedis(sesion, primera.id);
-  const texto = await r.get<string>(imagen);
+  const texto = await conTope(r.get<string>(imagen), "get");
   /* Un solo uso: se borra al recoger. */
   const p = r.pipeline();
   p.hdel(indice, primera.id, ...vencidas);
   p.del(imagen);
-  await p.exec();
+  await conTope(p.exec(), "pipeline");
   const pendientes = vivas.length - 1;
   if (!texto) return { guardado: null, pendientes };
   const g = JSON.parse(texto) as Guardado;

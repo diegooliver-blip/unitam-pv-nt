@@ -3,6 +3,7 @@ import { renovarSesionDelRelevo, sesionDelRelevo, VIVE_MS } from "@/lib/relevo-d
 import { Camera, Check, ImageUp, RefreshCw, Smartphone, TriangleAlert, X } from "lucide-react";
 import QRCode from "qrcode";
 import { consultarLogo, destinoDeSubida, type EstadoDelAlmacen } from "@/lib/relay-logo";
+import { esperaDelSondeo } from "@/lib/destino-de-subida";
 import "./portal/logotipo-tela.css";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 import { precargarDetector } from "@/lib/vector/detector-logotipo-navegador";
@@ -210,6 +211,10 @@ export function LlegaDelCelular({
     if (estado !== "esperando") return;
     let vivo = true;
     let id = 0;
+    /* Con la pestaña oculta (pantalla apagada, otra app) no se sondea: nadie
+     * ve el resultado y cada pregunta es una petición al almacén. Al volver,
+     * se pregunta de inmediato. */
+    let enPausa = false;
     const preguntar = () => {
       consultarLogo({ data: { sesion } })
         .then((r) => {
@@ -244,15 +249,31 @@ export function LlegaDelCelular({
         })
         .finally(() => {
           /* `vivo` cae al recibir (el estado pasa a «llegando») o al cerrar. */
-          if (vivo) id = window.setTimeout(preguntar, SONDEO_MS);
+          if (!vivo) return;
+          if (document.hidden) {
+            enPausa = true;
+            return;
+          }
+          /* Tras avisar, se espacia (hasta 5 s) en vez de martillar cada 800 ms. */
+          id = window.setTimeout(
+            preguntar,
+            esperaDelSondeo(SONDEO_MS, fallosSeguidos.current, FALLOS_PARA_DECIRLO),
+          );
         });
     };
+    const alVolver = () => {
+      if (!vivo || !enPausa || document.hidden) return;
+      enPausa = false;
+      id = window.setTimeout(preguntar, 0);
+    };
+    document.addEventListener("visibilitychange", alVolver);
     /* La primera pregunta va de inmediato: si el logo ya está en el almacén
      * (volver a la pantalla, recargar) no se esperan los 800 ms. */
     id = window.setTimeout(preguntar, 0);
     return () => {
       vivo = false;
       window.clearTimeout(id);
+      document.removeEventListener("visibilitychange", alVolver);
     };
   }, [sesion, estado]);
 

@@ -243,7 +243,11 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
           fijarEstado({ modo: "sin-erp" });
         }
       })
-      .catch(() => undefined));
+      .catch((e: unknown) => {
+        console.warn(
+          `[erp] no se pudo preguntar si hay ERP: ${e instanceof Error ? e.message : String(e)}`,
+        );
+      }));
   const oyentes = new Set<() => void>();
   const fijarEstado = (e: EstadoDelBridge) => {
     estado = e;
@@ -531,7 +535,9 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
         if (decodeURIComponent(res.headers.get("x-erp-aviso") ?? "") === "simulado") return null;
         const r = z.object({ autorizado: z.boolean() }).safeParse(await res.json());
         return r.success ? r.data.autorizado : null;
-      } catch {
+      } catch (e) {
+        /* Sólo el motivo técnico: la contraseña nunca va al log. */
+        console.warn(`[erp] autorizar flete: ${e instanceof Error ? e.name : "error"}`);
         return null;
       } finally {
         clearTimeout(reloj);
