@@ -91,9 +91,79 @@ function matrizDePosicionesCompacta(): Plugin {
   };
 }
 
+/** LOS CATÁLOGOS GRANDES, SIN REPETIRSE. La generalización de la matriz de
+ *  arriba para cualquier JSON de `datos-reales/derivados/` que repite la misma
+ *  tabla, como `precios-iv00108.json` (397 KB; la terna APROMOCION/MAYOREO/MENUDEO
+ *  se repite talla tras talla). La matriz conserva su forma propia porque con
+ *  gzip comprime mejor (231 KB contra 242 KB con ésta).
+ *
+ *  Cada objeto o lista que aparece dos veces o más (de 24 caracteres en
+ *  adelante, el más grande que se repite) se sirve UNA vez en una tabla, y en su
+ *  lugar queda `"\u0000<n>"`; al importarse, `JSON.parse` con un reviver lo
+ *  rearma: el mismo objeto, con las mismas llaves en el mismo orden y los mismos
+ *  valores. Si algún dato trajera el carácter nulo, el archivo se sirve tal cual.
+ *  El archivo de datos no cambia y los scripts (`tsx`) lo siguen leyendo tal cual.
+ *  Precios: 397 KB → 191 KB. */
+function catalogosSinRepetirse(nombres: readonly string[]): Plugin {
+  const archivo = /[\\/]datos-reales[\\/]derivados[\\/][^\\/]+\.json$/;
+  const esCatalogo = (ruta: string) => nombres.some((n) => ruta.endsWith(n));
+  const prefijo = "\0unitam-catalogo-compacto:";
+  const sufijo = ".compacto.js";
+  const MINIMO = 24;
+  return {
+    name: "unitam:catalogos-sin-repetirse",
+    enforce: "pre",
+    async resolveId(fuente, importador, opciones) {
+      if (fuente.startsWith(prefijo) || !esCatalogo(fuente)) return null;
+      const resuelto = await this.resolve(fuente, importador, { ...opciones, skipSelf: true });
+      if (!resuelto || resuelto.id.startsWith(prefijo)) return resuelto;
+      return archivo.test(resuelto.id) && esCatalogo(resuelto.id)
+        ? `${prefijo}${resuelto.id}${sufijo}`
+        : null;
+    },
+    load(id) {
+      if (!id.startsWith(prefijo)) return null;
+      const ruta = id.split(prefijo).join("").slice(0, -sufijo.length);
+      this.addWatchFile(ruta);
+      const texto = readFileSync(ruta, "utf8");
+      if (texto.includes("\\u0000")) return { code: `export default ${texto};`, map: null };
+      const dato: unknown = JSON.parse(texto);
+      const cuenta = new Map<string, number>();
+      const contar = (v: unknown): void => {
+        if (v === null || typeof v !== "object") return;
+        const k = JSON.stringify(v);
+        if (k.length >= MINIMO) cuenta.set(k, (cuenta.get(k) ?? 0) + 1);
+        for (const h of Object.values(v)) contar(h);
+      };
+      contar(dato);
+      const tabla = new Map<string, number>();
+      const reemplazar = (v: unknown): unknown => {
+        if (v === null || typeof v !== "object") return v;
+        const k = JSON.stringify(v);
+        if ((cuenta.get(k) ?? 0) >= 2) {
+          if (!tabla.has(k)) tabla.set(k, tabla.size);
+          return `\u0000${tabla.get(k)}`;
+        }
+        if (Array.isArray(v)) return v.map(reemplazar);
+        return Object.fromEntries(Object.entries(v).map(([kk, h]) => [kk, reemplazar(h)]));
+      };
+      const cuerpo = JSON.stringify(reemplazar(dato));
+      const json = (s: string) => `JSON.parse(${JSON.stringify(s)}`;
+      return {
+        code: [
+          `const T = ${json(`[${[...tabla.keys()].join(",")}]`)});`,
+          `export default ${json(cuerpo)}, (_k, v) => (typeof v === "string" && v.charCodeAt(0) === 0 ? T[+v.slice(1)] : v));`,
+        ].join("\n"),
+        map: null,
+      };
+    },
+  };
+}
+
 export default defineConfig(({ command }) => ({
   plugins: [
     matrizDePosicionesCompacta(),
+    catalogosSinRepetirse(["precios-iv00108.json"]),
     tsConfigPaths({ projects: ["./tsconfig.json"] }),
     tailwindcss(),
     tanstackStart({
