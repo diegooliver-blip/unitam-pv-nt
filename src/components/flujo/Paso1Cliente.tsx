@@ -200,6 +200,7 @@ export function Paso1Cliente({
       clienteClave: c.clave,
       rfc: c.rfc ?? e.rfc,
       registrado: true,
+      buscandoCliente: false,
       /* Estar en el ERP no dice si HOY factura: se pregunta en el cobro. */
       factura: null,
       lista: listaInicialDelCliente(c.listaPreferida, habilitadas),
@@ -220,7 +221,7 @@ export function Paso1Cliente({
     const sucursal = e.sucursal;
     void bridge.cliente(c.clave).then((r) => {
       if (!r || fichaPedida.current !== c.clave) return;
-      setEncabezado(encabezadoDesdeFicha(r.datos, sucursal));
+      setEncabezado({ ...encabezadoDesdeFicha(r.datos, sucursal), buscandoCliente: false });
     });
   }
 
@@ -245,6 +246,7 @@ export function Paso1Cliente({
         usoCfdi: exp.usoCfdi,
         tipoPersona: exp.tipoPersona,
         registrado: true,
+        buscandoCliente: false,
         /* Estar en el ERP no dice si HOY factura: se pregunta en el cobro. */
         factura: null,
         listasHabilitadas: undefined,
@@ -269,6 +271,7 @@ export function Paso1Cliente({
         rfc: e.rfc,
         clienteClave: c[1] || e.clienteClave,
         registrado: true,
+        buscandoCliente: false,
         /* Estar en el ERP no dice si HOY factura: se pregunta en el cobro. */
         factura: null,
         listasHabilitadas: undefined,
@@ -293,6 +296,7 @@ export function Paso1Cliente({
       rfc: "",
       clienteClave: "",
       registrado: false,
+      buscandoCliente: false,
       listasHabilitadas: undefined,
       prioridad: undefined,
     });
@@ -305,6 +309,7 @@ export function Paso1Cliente({
       onSubmit={(ev) => {
         ev.preventDefault();
         if (!listo) return;
+        setEncabezado({ buscandoCliente: false });
         if (sub === "quien") setSub("datos");
         else onContinuar();
       }}
@@ -333,7 +338,7 @@ export function Paso1Cliente({
                 value={e.cliente}
                 onChange={(ev) => {
                   setReconocido(false);
-                  setEncabezado({ cliente: ev.target.value });
+                  setEncabezado({ cliente: ev.target.value, buscandoCliente: true });
                 }}
                 onFocus={() =>
                   (coincidencias.length > 0 || intentoBusqueda) && !ocupado && setAbierto(true)

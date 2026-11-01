@@ -49,7 +49,8 @@ type Pedido = ReturnType<typeof usePedido>;
 
 export function etiquetasDelPedido(p: Pedido): EtiquetaHilo[] {
   const out: EtiquetaHilo[] = [];
-  const cliente = p.encabezado.cliente.trim();
+  /* Lo tecleado en la búsqueda aún no es el cliente: cuelga hasta elegirlo. */
+  const cliente = p.encabezado.buscandoCliente ? "" : p.encabezado.cliente.trim();
   if (cliente)
     out.push({
       paso: "cliente",
