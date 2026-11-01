@@ -82,10 +82,15 @@ console.log("\nEl candado no volvió a aparecer en ninguna de las cuatro pantall
  * necesita saberlo para el crédito—; atar la BÚSQUEDA a ella, sí. */
 const PIDE_LOGOTIPOS = /logotiposANombreDe|logosDeCliente|sugerirLogos|buscarLogo\b/;
 
-/* El estudio de bordado es `Paso3Bordado.tsx` y sus piezas en `paso3/`. */
+/* El estudio de bordado es `Paso3Bordado.tsx` y sus piezas en `paso3/`,
+ * subcarpetas incluidas (`paso3/editor/` desde 2b1dc896): se recorre a fondo y
+ * sólo se leen archivos, para que una carpeta nueva no tumbe la prueba ni
+ * quede fuera del candado. */
 const ESTUDIO = [
   "src/components/flujo/Paso3Bordado.tsx",
-  ...readdirSync("src/components/flujo/paso3").map((f) => `src/components/flujo/paso3/${f}`),
+  ...readdirSync("src/components/flujo/paso3", { recursive: true, withFileTypes: true })
+    .filter((d) => d.isFile())
+    .map((d) => `${d.parentPath}/${d.name}`.replace(/\\/g, "/")),
 ];
 const fuentes: [string, string][] = [
   ...ESTUDIO.map((ruta): [string, string] => ["el estudio de bordado", ruta]),
