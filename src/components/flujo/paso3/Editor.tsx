@@ -323,10 +323,11 @@ export function Editor({
   /* LOS LOGOTIPOS DEL CLIENTE EN EL ERP (spu_pvCatLogotipos_Grd): se ofrecen
    * primero en «¿Qué va?» y deciden tipo / 3D / giro de los SP de abajo. */
   /* Por la CLAVE del cliente, no por su nombre: con el nombre el bridge daba
-   * 400 y nunca llegaban sus logotipos (entrenamiento de pedidos, 2026-10-27). */
+   * 400 y nunca llegaban sus logotipos (entrenamiento de pedidos, 2026-10-27).
+   * Sin atarlo a la bandera de cliente de la base (afe106e6): la clave de un
+   * cliente nuevo ya viene comprobada contra el directorio y no trae nada. */
   const logosDelCliente =
-    useLogotiposDelCliente(encabezado.registrado ? encabezado.clienteClave.trim() || null : null).r
-      ?.datos ?? null;
+    useLogotiposDelCliente(encabezado.clienteClave.trim() || null).r?.datos ?? null;
   /* EL LOGO REAL DEL PEDIDO PARA LOS SP (restricciones-posiciones.ts): la
    * elección que ya lleva logotipo, o la primera; su técnica, y si es un logo
    * del cliente en el ERP, su tipo, su «3D» y su giro. Sin elección, el

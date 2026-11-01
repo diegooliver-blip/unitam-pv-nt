@@ -108,9 +108,14 @@ comprobar(
   unaSola.length === 1,
   `salieron ${unaSola.length}`,
 );
+/* Desde v40 (23942f310, motor de cobro de digitalización) «prendas» cuenta
+ * prendas × posición, no tallas: la misma posición en otra talla de la misma
+ * prenda no es otro lugar (digitalizacion.ts, cargosDeDigitalizacion). Las
+ * cinco tallas de arriba viven en TRES partidas, así que son tres prendas;
+ * reglas-digitalizacion-v40.ts fija lo mismo (5 prendas × 4 tallas → 5). */
 comprobar(
-  "y se sabe cuántas prendas la comparten",
-  unaSola[0]?.prendas === 5,
+  "y se sabe cuántas prendas la comparten (una por partida, no por talla)",
+  unaSola[0]?.prendas === 3,
   `${unaSola[0]?.prendas}`,
 );
 
