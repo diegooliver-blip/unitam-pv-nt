@@ -19,8 +19,10 @@ import { normalizarClase } from "@/lib/erp/familia";
  * 1. La gorra no se dibuja con las coordenadas de la camisa.
  * 2. Cada punto calibrado (y su caja) cae sobre la TELA de las fotos sobre las
  *    que se midió: se vuelven a medir aquí, píxel por píxel, contra el fondo.
- * 3. Selección: la gorra recibe una posición de SU catálogo del ERP; una
- *    familia sin equivalente queda «elige posición», nunca a ciegas.
+ * 3. Selección: desde el 2026-10-23 la gorra NO recibe nada de «aplicar a
+ *    todas» (Diego, DEFINIDO-POR-DIEGO «Gorra fuera de «aplicar a todas»»,
+ *    que sustituye a la regla del 2026-10-15 de darle su frente): su ficha
+ *    dice «es gorra» y nunca se le pone bordado a ciegas.
  * Fuente: src/lib/calibracion-de-dibujo.ts. */
 
 let fallas = 0;
@@ -262,28 +264,22 @@ async function main() {
   );
   comprobar("PT_HOSPITA calibrada", !!CALIBRACION.PT_HOSPITA);
 
-  /* ── 3. Selección: la gorra recibe una posición de SU catálogo ── */
+  /* ── 3. Selección: la gorra queda fuera de «aplicar a todas» (2026-10-23) ── */
   const origen = partida(POLO, { "0803O0": texto });
   const gorra = partida(GORRA);
   const r = replicarBordado([origen, gorra], origen.id);
   const claves = Object.keys(r.partidas[1]!.renglones[0]!.elecciones);
-  const catalogo = posicionesDeLaPrenda(GORRA, { soloBordado: true }).posiciones.map(
-    (p) => `${p.linea}${p.sublinea}${p.clave}`,
-  );
+  comprobar("polo pecho izq. → gorra: no recibe bordado (es gorra)", claves.length === 0, claves.join(","));
   comprobar(
-    "polo pecho izq. → gorra: posición del catálogo de la gorra",
-    claves.length > 0 && claves.every((k) => catalogo.includes(k)),
-    claves.join(","),
-  );
-  comprobar(
-    "y está calibrada en la foto de la gorra (frente)",
-    claves.every((k) => puntoCalibrado(k, GORRA)?.vista === "Frente"),
+    "y su ficha dice «es gorra»",
+    !!r.partidas[1]!.noAplicado?.some((n) => n.motivo === "es gorra"),
+    JSON.stringify(r.partidas[1]!.noAplicado),
   );
   const lineas = lineasPorFamilia(r, (k, sku) => puntoCalibrado(k, sku)?.zona ?? null);
   const lineaGorra = lineas.find((l) => /gorra/i.test(l.familia));
   comprobar(
-    "la carga dice «Gorra: frente …»",
-    !!lineaGorra && /^Frente/.test(lineaGorra.donde),
+    "la carga no le pone «Gorra: frente …»",
+    !lineaGorra || !/^Frente/.test(lineaGorra.donde),
     lineaGorra ? `${lineaGorra.familia}: ${lineaGorra.donde}` : "sin línea",
   );
 
@@ -312,8 +308,9 @@ async function main() {
       /gorra/i.test(l.familia),
     );
     comprobar(
-      "sin equivalente → «elige posición»",
-      !!l2?.eligePosicion && l2.donde === "elige posición",
+      "manga → gorra: es gorra, sin línea «Frente»",
+      !!r2.partidas[1]!.noAplicado?.some((n) => n.motivo === "es gorra") &&
+        !/^Frente/.test(l2?.donde ?? ""),
       l2?.motivo,
     );
     comprobar(
@@ -330,7 +327,12 @@ async function main() {
     const l2 = lineasPorFamilia(r2, (k, sku) => puntoCalibrado(k, sku)?.zona ?? null).find((l) =>
       /gorra/i.test(l.familia),
     );
-    comprobar(`sin equivalente (${manga}) → «elige posición»`, !!l2?.eligePosicion, l2?.motivo);
+    comprobar(
+      `manga (${manga}) → gorra: es gorra, sin línea «Frente»`,
+      !!r2.partidas[1]!.noAplicado?.some((n) => n.motivo === "es gorra") &&
+        !/^Frente/.test(l2?.donde ?? ""),
+      l2?.motivo,
+    );
     comprobar(
       "y no se le pone bordado a ciegas",
       Object.keys(r2.partidas[1]!.renglones[0]!.elecciones).length === 0,
