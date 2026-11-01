@@ -57,7 +57,10 @@ export function FichaDelLogotipo({ codigo, mapa, ajuste = null, reconstruccion =
     [],
   );
 
-  const advertencias = tela ? advertenciasDeTela(tecnica, tela) : [];
+  const advertencias = useMemo(
+    () => (tela ? advertenciasDeTela(tecnica, tela) : []),
+    [tecnica, tela],
+  );
 
   const chico = medidaDeTamano("chico");
 

@@ -92,6 +92,7 @@ export function useMapaDelErp(
   if (vistas.length > VISTAS_MAXIMAS)
     console.warn(`[erp] ${sku}: ${vistas.length} vistas, se consultan ${VISTAS_MAXIMAS}`);
 
+  const archivosDeVistas = vistas.map((v) => v.archivo).join("|");
   return useMemo(() => {
     const respuestas: [VistaDelErp | undefined, DelErp<PosicionesDelErp> | null][] = [
       [vistas[0], r0],
@@ -169,6 +170,6 @@ export function useMapaDelErp(
     r1,
     r2,
     r3,
-    vistas.map((v) => v.archivo).join("|"),
+    archivosDeVistas,
   ]);
 }

@@ -94,7 +94,7 @@ export function tieneBordadoDefinido(p: Partida): boolean {
 export function esGorra(p: Partida): boolean {
   if (familiaDeBordado(p).clase === "PT_GORRA") return true;
   const prenda = PRENDAS.find((x) => x.sku.trim().toUpperCase() === p.modelo.trim().toUpperCase());
-  return /GORRA/i.test(prenda?.descripcion ?? p.descripcion ?? "");
+  return /\bGORRA\b/i.test(prenda?.descripcion ?? p.descripcion ?? "");
 }
 
 /** Marcadas con bordado que todavía no tienen ninguno definido. */

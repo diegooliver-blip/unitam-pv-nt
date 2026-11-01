@@ -589,13 +589,13 @@ function evaluar(aj: Ajuste, imprime: boolean) {
   S.forEach((e, i) => {
     const { width: W, height: H } = e.img;
     const antes = previas[i]!;
-    const tz: any = {};
+    const tz: NonNullable<NonNullable<Parameters<typeof sinEmpaqueEnElMarco>[2]>["traza"]> = {};
     const despues = sinEmpaqueEnElMarco(e.img, antes as boolean[], { ...aj, traza: tz });
     if (imprime && process.env.SOBRE_EMPAQUE_TRAZA)
       console.log(
         `   ${e.nombre}: finasMarco`,
         JSON.stringify(
-          (tz.finasMarco ?? []).map((f: any) => [
+          (tz.finasMarco ?? []).map((f) => [
             f.n,
             f.ext,
             +f.frac.toFixed(3),

@@ -483,7 +483,8 @@ async function cuello() {
      * recorte arranca en x=184, y=74 de la foto → filos de bloque en x≡0,
      * y≡6 (mód 8) del recorte). Pares fondo|conservado y su salto de color. */
     if (i < 0) {
-      let pares = 0, enRejilla = 0, saltoMax = 0, saltos: number[] = [];
+      let pares = 0, enRejilla = 0, saltoMax = 0;
+      const saltos: number[] = [];
       const L0 = 184 % 8, T0 = 74 % 8;
       for (let p = 0; p < W * H; p += 1) {
         if (!(m[p] && blanco(p))) continue;
