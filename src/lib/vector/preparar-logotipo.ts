@@ -27,12 +27,13 @@
  * INSTRUMENTACIÓN (regla 5): pre-análisis y detector por separado, carga y
  * inferencia de la red aparte. Todo corre en el dispositivo: cero dólares. */
 
-import {
-  MOTIVO_PDF,
-  prepararFoto,
-  sembrarFoto,
-  type FotoPreparada,
-} from "@/lib/vector/pre-analisis-navegador";
+import type { FotoPreparada } from "@/lib/vector/pre-analisis-navegador";
+import { MOTIVO_PDF } from "@/lib/vector/motivo-pdf";
+
+/* El pre-análisis del navegador (≈80 KB) se carga al preparar la primera foto,
+ * no con la pantalla del pedido. */
+const prepararFoto = async (src: string): Promise<FotoPreparada> =>
+  (await import("@/lib/vector/pre-analisis-navegador")).prepararFoto(src);
 import { precargarDetector, estadoDelDetector } from "@/lib/vector/detector-logotipo-navegador";
 import {
   etapasDelPipeline,
@@ -570,6 +571,7 @@ export async function ajustarParaElErpDesde(
   const final = logotipo.imagenes.final;
   if (logotipo.estado === "volver-a-tomar" || !final || !logotipo.alContorno) return null;
   const pa = logotipo.preAnalisis;
+  const { sembrarFoto } = await import("@/lib/vector/pre-analisis-navegador");
   await sembrarFoto(final, {
     src: final,
     preAnalisis: {
