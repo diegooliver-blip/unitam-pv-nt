@@ -17,10 +17,20 @@ const img = {
   data: new Uint8ClampedArray(data.buffer, data.byteOffset, data.length),
 } as Parameters<typeof localizarYPreAnalizar>[0];
 let t = performance.now();
-const loc = localizarYPreAnalizar(img, null, "sin-modelo" as Parameters<typeof localizarYPreAnalizar>[2]);
+const loc = localizarYPreAnalizar(
+  img,
+  null,
+  "sin-modelo" as Parameters<typeof localizarYPreAnalizar>[2],
+);
 console.log(
-  "foto", info.width, info.height, "localizar ms", (performance.now() - t).toFixed(0),
-  "recorte", loc.preAnalisis.imagen.width, loc.preAnalisis.imagen.height,
+  "foto",
+  info.width,
+  info.height,
+  "localizar ms",
+  (performance.now() - t).toFixed(0),
+  "recorte",
+  loc.preAnalisis.imagen.width,
+  loc.preAnalisis.imagen.height,
 );
 t = performance.now();
 const it = etapasDelPipeline(loc, {});

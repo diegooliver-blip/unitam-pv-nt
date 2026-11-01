@@ -169,7 +169,10 @@ console.log("\n— Sin halo, y sin comerse lo encerrado —");
   /* Un marco negro de pared pareja alrededor de un blanco es una «O»: su
    * centro es CONTRAFORMA y sale (`abrirContraformas`, reglas-vector-contraformas).
    * Sin esa pasada, el blanco encerrado se queda como antes. */
-  comprobar("y el blanco encerrado por pared pareja sale como contraforma", limpio[20 * W + 20] === false);
+  comprobar(
+    "y el blanco encerrado por pared pareja sale como contraforma",
+    limpio[20 * W + 20] === false,
+  );
   comprobar(
     "con { contraformas: false } el blanco encerrado se queda (comportamiento anterior)",
     sinHalo({ data, width: W, height: W }, mascara, { contraformas: false })[20 * W + 20] === true,

@@ -1,6 +1,13 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { abrirTalla, clienteNuevo, cobrarLoDeHoy, elegirCamino, entrar, irAlCierre } from "./entrar";
+import {
+  abrirTalla,
+  clienteNuevo,
+  cobrarLoDeHoy,
+  elegirCamino,
+  entrar,
+  irAlCierre,
+} from "./entrar";
 
 /* Un cliente que existe en el NT: el SP sólo acepta pedidos con cve_cte. */
 const CLIENTE_DEL_NT = process.env["BUZON_E2E_CLIENTE"] ?? "PUBLICO EN GENERAL";

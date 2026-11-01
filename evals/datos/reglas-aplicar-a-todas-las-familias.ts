@@ -68,9 +68,7 @@ const descDe = (clave: string, sku: string) =>
     ?.descripcion.trim() ?? "?";
 
 const deFamilia = (clase: string, re?: RegExp) =>
-  PRENDAS.filter(
-    (p) => p.clase === clase && (!re || re.test(p.descripcion)) && conCatalogo(p.sku),
-  );
+  PRENDAS.filter((p) => p.clase === clase && (!re || re.test(p.descripcion)) && conCatalogo(p.sku));
 
 const logo: Eleccion = { ...ELECCION_INICIAL, logo: "IMSS", logoNombre: "IMSS", generado: true };
 
@@ -92,7 +90,14 @@ const zona = (fila: string) =>
           ? "cuello"
           : fila;
 
-type Celda = { fam: string; sku: string; clave: string; fila: string; desc: string; dibujo: string };
+type Celda = {
+  fam: string;
+  sku: string;
+  clave: string;
+  fila: string;
+  desc: string;
+  dibujo: string;
+};
 const matriz = new Map<string, Celda[]>();
 const sinPosicion = new Map<string, Map<string, number>>();
 let traducciones = 0;
@@ -141,7 +146,9 @@ for (const [clase, etiqueta, re] of FAMILIAS) {
         if (ladoO !== "centro" && ladoD !== "centro" && ladoO !== ladoD)
           falla(`(b) ${llave} → ${etiquetaD} ${d.sku}: cambia de lado (${clave} ${desc})`);
         if (zona(fila) !== zona(filaD) && !(etiquetaD === "gorra" && zona(filaD) === "frente"))
-          falla(`(b) ${llave} → ${etiquetaD} ${d.sku}: zona ${zona(filaD)} (${clave} «${filaD}» ${desc})`);
+          falla(
+            `(b) ${llave} → ${etiquetaD} ${d.sku}: zona ${zona(filaD)} (${clave} «${filaD}» ${desc})`,
+          );
         /* (e) la más usada de ESA prenda entre las de su misma fila */
         const usos = usosDePosicionEnLaPrenda(d.sku).usos;
         const hermanas = catalogo(d.sku)

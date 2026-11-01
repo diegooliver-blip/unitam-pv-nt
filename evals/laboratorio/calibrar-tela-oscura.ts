@@ -19,22 +19,35 @@ import { preAnalizar } from "@/lib/vector/pre-analisis";
 import { type CasoDelBanco, iouCaja, leerMascara } from "./comun";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
-const banco = JSON.parse(readFileSync(join(AQUI, "banco.json"), "utf8")) as { casos: CasoDelBanco[] };
+const banco = JSON.parse(readFileSync(join(AQUI, "banco.json"), "utf8")) as {
+  casos: CasoDelBanco[];
+};
 const casos = banco.casos.filter((c) => c.categoria === "bordado-tela-oscura");
 let aceptados = 0;
 let buenos = 0;
 for (const c of casos) {
-  const { data, info } = await sharp(join(AQUI, c.foto)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { data, info } = await sharp(join(AQUI, c.foto))
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
   const foto = { data: new Uint8ClampedArray(data), width: info.width, height: info.height };
   const m = await leerMascara(join(AQUI, c.mascara!));
-  let x0 = m.w, y0 = m.h, x1 = -1, y1 = -1;
+  let x0 = m.w,
+    y0 = m.h,
+    x1 = -1,
+    y1 = -1;
   for (let y = 0; y < m.h; y += 1)
     for (let x = 0; x < m.w; x += 1) {
       if (!m.m[y * m.w + x]) continue;
       const o = (y * m.w + x) * 4;
-      const r = data[o]!, g = data[o + 1]!, b = data[o + 2]!;
+      const r = data[o]!,
+        g = data[o + 1]!,
+        b = data[o + 2]!;
       if (Math.max(r, g, b) - Math.min(r, g, b) < 50) continue;
-      x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+      x0 = Math.min(x0, x);
+      y0 = Math.min(y0, y);
+      x1 = Math.max(x1, x);
+      y1 = Math.max(y1, y);
     }
   const caja = { x: x0, y: y0, ancho: x1 - x0 + 1, alto: y1 - y0 + 1 };
   const t = rescateGiradoEnTela(foto, caja, preAnalizar(foto));
@@ -44,4 +57,6 @@ for (const c of casos) {
   if (iou !== null && iou >= 0.8) buenos += 1;
   console.log(`${c.id}  ${t ? `rescate IoU ${iou!.toFixed(2)}` : "se negó"}   ${c.que}`);
 }
-console.log(`\nrescate aceptado ${aceptados}/${casos.length}, IoU ≥ 0.80 ${buenos}/${casos.length}`);
+console.log(
+  `\nrescate aceptado ${aceptados}/${casos.length}, IoU ≥ 0.80 ${buenos}/${casos.length}`,
+);

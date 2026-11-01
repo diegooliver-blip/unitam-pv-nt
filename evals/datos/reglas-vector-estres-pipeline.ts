@@ -209,14 +209,20 @@ const CASOS: Caso[] = [
         .flatten({ background: "#ffffff" })
         .png()
         .toBuffer();
-      return sharp(derecho).rotate(-90).jpeg({ quality: 88 }).withMetadata({ orientation: 6 }).toBuffer();
+      return sharp(derecho)
+        .rotate(-90)
+        .jpeg({ quality: 88 })
+        .withMetadata({ orientation: 6 })
+        .toBuffer();
     },
   },
   {
     id: "un-solo-color",
     esperado: "sin-logo",
     bytes: async () =>
-      sharp({ create: { width: 1000, height: 800, channels: 3, background: { r: 196, g: 180, b: 150 } } })
+      sharp({
+        create: { width: 1000, height: 800, channels: 3, background: { r: 196, g: 180, b: 150 } },
+      })
         .jpeg({ quality: 90 })
         .toBuffer(),
   },
@@ -232,7 +238,9 @@ const CASOS: Caso[] = [
         s = (s * 1103515245 + 12345) >>> 0;
         raw[i] = s >>> 24;
       }
-      return sharp(raw, { raw: { width: W, height: H, channels: 3 } }).png().toBuffer();
+      return sharp(raw, { raw: { width: W, height: H, channels: 3 } })
+        .png()
+        .toBuffer();
     },
   },
   {
@@ -258,7 +266,10 @@ const CASOS: Caso[] = [
 async function leer(b: Buffer): Promise<ImagenRgba> {
   const { data, info } = await sharp(b)
     .rotate()
-    .resize(LADO_MAXIMO_DE_ENTRADA, LADO_MAXIMO_DE_ENTRADA, { fit: "inside", withoutEnlargement: true })
+    .resize(LADO_MAXIMO_DE_ENTRADA, LADO_MAXIMO_DE_ENTRADA, {
+      fit: "inside",
+      withoutEnlargement: true,
+    })
     .ensureAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true });
@@ -292,7 +303,10 @@ for (const caso of CASOS) {
   if (caso.esperado === "sin-logo") {
     comprobar(
       "sin logotipo: «volver a tomar», con motivo y sin recorte",
-      r.estado === "volver-a-tomar" && r.motivoVolverATomar !== null && img === null && r.svg === null,
+      r.estado === "volver-a-tomar" &&
+        r.motivoVolverATomar !== null &&
+        img === null &&
+        r.svg === null,
       `${r.estado} · ${r.motivoVolverATomar ?? "—"}`,
     );
     comprobar("y dice qué volver a tomar", r.volverATomar.length > 0);
@@ -326,10 +340,18 @@ for (const caso of CASOS) {
       m ? `${m.izq}/${m.der}/${m.arriba}/${m.abajo} contra ${mp}` : "sin tinta",
     );
     const lado = Math.max(W, H);
-    comprobar(`lado mayor ≤ ${LADO_MAXIMO_DE_SALIDA}`, lado <= LADO_MAXIMO_DE_SALIDA, `${W} × ${H}`);
+    comprobar(
+      `lado mayor ≤ ${LADO_MAXIMO_DE_SALIDA}`,
+      lado <= LADO_MAXIMO_DE_SALIDA,
+      `${W} × ${H}`,
+    );
     const c = r.alContorno.cajaEnSalida;
     const ladoTinta = Math.max(c.ancho, c.alto);
-    comprobar(`tinta ≥ ${LADO_DEL_ERP} px de lado mayor`, ladoTinta >= LADO_DEL_ERP, `${ladoTinta}`);
+    comprobar(
+      `tinta ≥ ${LADO_DEL_ERP} px de lado mayor`,
+      ladoTinta >= LADO_DEL_ERP,
+      `${ladoTinta}`,
+    );
     const png = await sharp(Buffer.from(data.buffer, data.byteOffset, data.byteLength), {
       raw: { width: W, height: H, channels: 4 },
     })
@@ -338,7 +360,10 @@ for (const caso of CASOS) {
     const meta = await sharp(png).metadata();
     comprobar(
       "PNG de 8 bits con alfa y menos de 25 MB",
-      meta.format === "png" && meta.hasAlpha === true && meta.depth === "uchar" && png.length < MAX_BYTES_DE_ENTRADA,
+      meta.format === "png" &&
+        meta.hasAlpha === true &&
+        meta.depth === "uchar" &&
+        png.length < MAX_BYTES_DE_ENTRADA,
       `${(png.length / 1024).toFixed(0)} KB`,
     );
     const prop = c.ancho / c.alto;

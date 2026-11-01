@@ -94,9 +94,10 @@ async function componer(
   ctx.drawImage(foto, (ANCHO - fw) / 2, (ALTO - fh) / 2, fw, fh);
 
   const faltas: string[] = [];
-  const enEstaVista: PosicionPrevia[] = posicionesParaDibujar(renglon.elecciones, renglon.sku).filter(
-    (p) => vistaDeLaPosicion(p) === vista,
-  );
+  const enEstaVista: PosicionPrevia[] = posicionesParaDibujar(
+    renglon.elecciones,
+    renglon.sku,
+  ).filter((p) => vistaDeLaPosicion(p) === vista);
   for (const pos of enEstaVista) {
     const e = renglon.elecciones[pos.clave];
     if (!e) continue;

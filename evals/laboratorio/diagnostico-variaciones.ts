@@ -9,7 +9,12 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { localizarYPreAnalizar } from "@/lib/vector/localizar-logotipo";
 import { preAnalizar, type ImagenRgba } from "@/lib/vector/pre-analisis";
-import { CONTRATO_DEL_DETECTOR, detectarLogotipos, type Ejecutor, type SalidaCruda } from "@/lib/vector/detector-logotipo";
+import {
+  CONTRATO_DEL_DETECTOR,
+  detectarLogotipos,
+  type Ejecutor,
+  type SalidaCruda,
+} from "@/lib/vector/detector-logotipo";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const BASE = join(AQUI, "..", "logos-de-prueba", "entrenamiento-herramienta-logo");
@@ -19,10 +24,16 @@ type Caja4 = [number, number, number, number];
 const area = (c: Caja4) => Math.max(0, c[2] - c[0]) * Math.max(0, c[3] - c[1]);
 const inter = (a: Caja4, b: Caja4) =>
   area([Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])]);
-const iouDe = (a: Caja4, b: Caja4) => { const i = inter(a, b); return i / Math.max(1, area(a) + area(b) - i); };
+const iouDe = (a: Caja4, b: Caja4) => {
+  const i = inter(a, b);
+  return i / Math.max(1, area(a) + area(b) - i);
+};
 const c4 = (c: { x: number; y: number; ancho: number; alto: number } | null): Caja4 | null =>
   c ? [c.x, c.y, c.x + c.ancho, c.y + c.alto] : null;
-const txt = (c: Caja4 | null) => (c ? `${Math.round(c[2] - c[0])}x${Math.round(c[3] - c[1])}@${Math.round(c[0])},${Math.round(c[1])}` : "null");
+const txt = (c: Caja4 | null) =>
+  c
+    ? `${Math.round(c[2] - c[0])}x${Math.round(c[3] - c[1])}@${Math.round(c[0])},${Math.round(c[1])}`
+    : "null";
 
 /** PRNG con semilla (mulberry32): las variaciones son las mismas en cada corrida. */
 function azar(semilla: number) {
@@ -140,13 +151,16 @@ async function variar(
   return { foto, verdad, nucleo, giro: v.giroGrados - ang, que };
 }
 
-
-const verdades = (JSON.parse(readFileSync(join(BASE, "verdad.json"), "utf8")) as { fotos: Verdad[] }).fotos;
+const verdades = (
+  JSON.parse(readFileSync(join(BASE, "verdad.json"), "utf8")) as { fotos: Verdad[] }
+).fotos;
 const ort = await import("onnxruntime-node");
 const sesion = await ort.InferenceSession.create(MODELO);
 const nombre = CONTRATO_DEL_DETECTOR.entrada ?? sesion.inputNames[0]!;
 const ejecutar: Ejecutor = async (entrada, forma) =>
-  (await sesion.run({ [nombre]: new ort.Tensor("float32", entrada, forma as number[]) })) as unknown as SalidaCruda;
+  (await sesion.run({
+    [nombre]: new ort.Tensor("float32", entrada, forma as number[]),
+  })) as unknown as SalidaCruda;
 const FOTOS = (process.env.DIAG_FOTOS ?? "01,03").split(",");
 const N = Number(process.env.DIAG_N ?? 20);
 for (const v of verdades) {
@@ -162,7 +176,12 @@ for (const v of verdades) {
   for (let k = 0; k < N; k += 1) {
     const va = await variar(archivo, original.width, original.height, v, rnd, fondo);
     const dets = await detectarLogotipos(va.foto, ejecutar);
-    const top = dets.slice(0, 3).map((d) => `${d.score.toFixed(2)}:${txt(c4(d.caja))}/iou${iouDe(c4(d.caja)!, va.nucleo).toFixed(2)}`);
+    const top = dets
+      .slice(0, 3)
+      .map(
+        (d) =>
+          `${d.score.toFixed(2)}:${txt(c4(d.caja))}/iou${iouDe(c4(d.caja)!, va.nucleo).toFixed(2)}`,
+      );
     const base = preAnalizar(va.foto);
     const cb = c4(base.diagnostico.logo.caja);
     const loc = localizarYPreAnalizar(va.foto, dets, null);
@@ -172,11 +191,11 @@ for (const v of verdades) {
     console.log(
       `#${k} ${va.foto.width}x${va.foto.height} verdad ${txt(va.nucleo)} | ${va.que}
 ` +
-      `   red: ${top.join("  ") || "-"}
+        `   red: ${top.join("  ") || "-"}
 ` +
-      `   clasico: ${txt(cb)} iou ${cb ? iouDe(cb, va.nucleo).toFixed(2) : "-"} ${base.veredicto} [${base.problemas.map((p) => p.id).join(",")}] giro ${base.diagnostico.giroGrados?.toFixed(0)}
+        `   clasico: ${txt(cb)} iou ${cb ? iouDe(cb, va.nucleo).toFixed(2) : "-"} ${base.veredicto} [${base.problemas.map((p) => p.id).join(",")}] giro ${base.diagnostico.giroGrados?.toFixed(0)}
 ` +
-      `   final: ${loc.deteccion.detector}/${loc.deteccion.score?.toFixed(2) ?? "-"} ${txt(cf)} iou ${iouF.toFixed(2)} cob ${cob.toFixed(2)} ${loc.preAnalisis.veredicto} [${loc.preAnalisis.problemas.map((p) => p.id).join(",")}] giro ${loc.preAnalisis.diagnostico.giroGrados?.toFixed(0)} | ${loc.deteccion.resumen}`,
+        `   final: ${loc.deteccion.detector}/${loc.deteccion.score?.toFixed(2) ?? "-"} ${txt(cf)} iou ${iouF.toFixed(2)} cob ${cob.toFixed(2)} ${loc.preAnalisis.veredicto} [${loc.preAnalisis.problemas.map((p) => p.id).join(",")}] giro ${loc.preAnalisis.diagnostico.giroGrados?.toFixed(0)} | ${loc.deteccion.resumen}`,
     );
   }
 }

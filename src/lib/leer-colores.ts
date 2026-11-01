@@ -120,12 +120,14 @@ function labDe(r: number, g: number, b: number): Lab3 {
   }
   return v;
 }
-const distancia2Lab = (a: Lab3, q: Lab3) => (a[0] - q[0]) ** 2 + (a[1] - q[1]) ** 2 + (a[2] - q[2]) ** 2;
+const distancia2Lab = (a: Lab3, q: Lab3) =>
+  (a[0] - q[0]) ** 2 + (a[1] - q[1]) ** 2 + (a[2] - q[2]) ** 2;
 /** El índice del tono más cercano (ΔE76) a un píxel. */
 function masCercano(labs: readonly Lab3[], r: number, g: number, b: number): number {
   const p = labDe(r, g, b);
   let k = 0;
-  for (let t = 1; t < labs.length; t += 1) if (distancia2Lab(labs[t]!, p) < distancia2Lab(labs[k]!, p)) k = t;
+  for (let t = 1; t < labs.length; t += 1)
+    if (distancia2Lab(labs[t]!, p) < distancia2Lab(labs[k]!, p)) k = t;
   return k;
 }
 

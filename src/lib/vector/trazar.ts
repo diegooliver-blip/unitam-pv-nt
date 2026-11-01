@@ -511,7 +511,11 @@ export function elegirK(
     );
     if (!tienePadre) continue;
     fuera.add(c);
-    descartes.push({ color: afinado.colores[c]!, aporte: aporte[elegidos[c]!]!, motivo: "repetido" });
+    descartes.push({
+      color: afinado.colores[c]!,
+      aporte: aporte[elegidos[c]!]!,
+      motivo: "repetido",
+    });
   }
 
   const paleta = vivos.filter((i) => !fuera.has(i)).map((i) => afinado.colores[i]!);

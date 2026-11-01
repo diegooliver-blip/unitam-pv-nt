@@ -595,12 +595,7 @@ function evaluar(aj: Ajuste, imprime: boolean) {
       console.log(
         `   ${e.nombre}: finasMarco`,
         JSON.stringify(
-          (tz.finasMarco ?? []).map((f) => [
-            f.n,
-            f.ext,
-            +f.frac.toFixed(3),
-            +f.alarg.toFixed(1),
-          ]),
+          (tz.finasMarco ?? []).map((f) => [f.n, f.ext, +f.frac.toFixed(3), +f.alarg.toFixed(1)]),
         ),
       );
     const a = medir(antes, e.verdad, W, H);

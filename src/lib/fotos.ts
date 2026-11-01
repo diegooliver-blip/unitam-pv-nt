@@ -2611,17 +2611,13 @@ export const FOTOS: Readonly<Record<string, FotoModelo>> = {
   GOCSSR0A2845U: {
     principal: "/prendas/GOCSSR0A2845U-frente.webp",
     mini: "/prendas/GOCSSR0A2845U-mini.webp",
-    vistas: [
-      ["Frente", "/prendas/GOCSSR0A2845U-frente.webp"],
-    ],
+    vistas: [["Frente", "/prendas/GOCSSR0A2845U-frente.webp"]],
     origen: "drive-bordados",
   },
   GOCSSR0A2850U: {
     principal: "/prendas/GOCSSR0A2850U-frente.webp",
     mini: "/prendas/GOCSSR0A2850U-mini.webp",
-    vistas: [
-      ["Frente", "/prendas/GOCSSR0A2850U-frente.webp"],
-    ],
+    vistas: [["Frente", "/prendas/GOCSSR0A2850U-frente.webp"]],
     origen: "drive-bordados",
   },
   GOCSTP0A2801U: {

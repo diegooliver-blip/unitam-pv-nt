@@ -83,7 +83,12 @@ function mediana9(v: number[]): number {
 }
 
 /** Grano de la imagen: mediana de |lum − mediana3×3(lum)| sobre la tinta. */
-export function ruidoDe(datos: ArrayLike<number>, ancho: number, alto: number, tinta: Uint8Array): number {
+export function ruidoDe(
+  datos: ArrayLike<number>,
+  ancho: number,
+  alto: number,
+  tinta: Uint8Array,
+): number {
   const muestras: number[] = [];
   const paso = Math.max(1, Math.floor((ancho * alto) / 20000));
   const v: number[] = new Array(9);
@@ -92,7 +97,8 @@ export function ruidoDe(datos: ArrayLike<number>, ancho: number, alto: number, t
     const y = (p / ancho) | 0;
     if (x < 1 || y < 1 || x >= ancho - 1 || y >= alto - 1 || !tinta[p]) continue;
     let k = 0;
-    for (let dy = -1; dy <= 1; dy += 1) for (let dx = -1; dx <= 1; dx += 1) v[k++] = lum(datos, p + dy * ancho + dx);
+    for (let dy = -1; dy <= 1; dy += 1)
+      for (let dx = -1; dx <= 1; dx += 1) v[k++] = lum(datos, p + dy * ancho + dx);
     muestras.push(Math.abs(lum(datos, p) - mediana9(v)));
   }
   if (muestras.length === 0) return 0;
@@ -124,7 +130,10 @@ export function supermuestrearYAplanar(
   const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
   const N = ancho * alto;
   const tinta = new Uint8Array(N);
-  let fr = 0, fg = 0, fb = 0, fn = 0;
+  let fr = 0,
+    fg = 0,
+    fb = 0,
+    fn = 0;
   for (let p = 0; p < N; p += 1) {
     const esFondo = (mascara ? mascara[p] === false : false) || (datos[p * 4 + 3] ?? 255) < 128;
     if (esFondo) {
@@ -137,9 +146,14 @@ export function supermuestrearYAplanar(
   const alfaEntrada = (p: number) => (datos[p * 4 + 3] ?? 255) >= 128;
   /* El color del fondo: el medio de lo que la máscara dejó fuera, salvo lo
    * transparente (su RGB no significa nada). Sin fondo: blanco, que no se usa. */
-  let br = 255, bg = 255, bb = 255;
+  let br = 255,
+    bg = 255,
+    bb = 255;
   {
-    let n = 0, r = 0, g = 0, b = 0;
+    let n = 0,
+      r = 0,
+      g = 0,
+      b = 0;
     for (let p = 0; p < N; p += 1)
       if (!tinta[p] && alfaEntrada(p)) {
         r += datos[p * 4]!;
@@ -153,7 +167,9 @@ export function supermuestrearYAplanar(
       const c = paleta[0]!;
       [br, bg, bb] = [255 - c.r, 255 - c.g, 255 - c.b];
     }
-    void fr; void fg; void fb;
+    void fr;
+    void fg;
+    void fb;
   }
 
   // 1. Fuente limpia en flotantes.
@@ -246,14 +262,22 @@ export function supermuestrearYAplanar(
       const x0 = Math.floor(sx);
       const x1 = Math.min(ancho - 1, x0 + 1);
       const wx = sx - x0;
-      const a = y0 * ancho + x0, b = y0 * ancho + x1, c = y1 * ancho + x0, d = y1 * ancho + x1;
-      const wa = (1 - wx) * (1 - wy), wb = wx * (1 - wy), wc = (1 - wx) * wy, wd = wx * wy;
+      const a = y0 * ancho + x0,
+        b = y0 * ancho + x1,
+        c = y1 * ancho + x0,
+        d = y1 * ancho + x1;
+      const wa = (1 - wx) * (1 - wy),
+        wb = wx * (1 - wy),
+        wc = (1 - wx) * wy,
+        wd = wx * wy;
       const m = tintaF[a]! * wa + tintaF[b]! * wb + tintaF[c]! * wc + tintaF[d]! * wd;
       const o = (Y * A + X) * 4;
       if (m <= 1e-6 || paleta.length === 0) continue; // fondo: alfa 0
       px.r = src[a * 3]! * wa + src[b * 3]! * wb + src[c * 3]! * wc + src[d * 3]! * wd;
-      px.g = src[a * 3 + 1]! * wa + src[b * 3 + 1]! * wb + src[c * 3 + 1]! * wc + src[d * 3 + 1]! * wd;
-      px.b = src[a * 3 + 2]! * wa + src[b * 3 + 2]! * wb + src[c * 3 + 2]! * wc + src[d * 3 + 2]! * wd;
+      px.g =
+        src[a * 3 + 1]! * wa + src[b * 3 + 1]! * wb + src[c * 3 + 1]! * wc + src[d * 3 + 1]! * wd;
+      px.b =
+        src[a * 3 + 2]! * wa + src[b * 3 + 2]! * wb + src[c * 3 + 2]! * wc + src[d * 3 + 2]! * wd;
       let mejor = 0;
       let mejorD = Infinity;
       for (let k = 0; k < paleta.length; k += 1) {
@@ -283,5 +307,14 @@ export function supermuestrearYAplanar(
     }
   }
   const t1 = typeof performance !== "undefined" ? performance.now() : Date.now();
-  return { data: salida, ancho: A, alto: H, factor: f, pixelesPorColor, mediana, ruido, ms: t1 - t0 };
+  return {
+    data: salida,
+    ancho: A,
+    alto: H,
+    factor: f,
+    pixelesPorColor,
+    mediana,
+    ruido,
+    ms: t1 - t0,
+  };
 }

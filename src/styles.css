@@ -112,7 +112,11 @@
   --secondary: color-mix(in oklab, var(--color-unitam-navy) 4%, var(--color-neutral-0));
   --secondary-foreground: var(--foreground);
   --muted: color-mix(in oklab, var(--color-unitam-navy) 7%, var(--color-neutral-0));
-  --muted-foreground: color-mix(in oklab, var(--color-unitam-navy-ink) 66.5%, var(--color-neutral-0));
+  --muted-foreground: color-mix(
+    in oklab,
+    var(--color-unitam-navy-ink) 66.5%,
+    var(--color-neutral-0)
+  );
   --accent: var(--brand-50);
   --accent-foreground: var(--primary);
   --destructive: var(--color-danger-500);

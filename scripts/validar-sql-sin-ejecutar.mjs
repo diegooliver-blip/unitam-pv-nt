@@ -19,7 +19,11 @@ const cfg = {
   user: env.UNITAM_SQL_USER,
   password: env.UNITAM_SQL_PASSWORD,
   port: +env.UNITAM_SQL_PORT || 1433,
-  options: { encrypt: false, trustServerCertificate: true, instanceName: env.UNITAM_SQL_INSTANCE || undefined },
+  options: {
+    encrypt: false,
+    trustServerCertificate: true,
+    instanceName: env.UNITAM_SQL_INSTANCE || undefined,
+  },
   requestTimeout: 60000,
   pool: { max: 1, min: 1 },
 };

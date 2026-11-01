@@ -36,7 +36,13 @@ const FAMILIA: Record<string, string> = {
 };
 const VISTA = { frente: "Frente", espalda: "Espalda" } as const;
 const DEL_MAPA = {
-  frente: ["pecho-derecho", "pecho-izquierdo", "frente-centrado", "parte-baja-derecha", "parte-baja-izquierda"],
+  frente: [
+    "pecho-derecho",
+    "pecho-izquierdo",
+    "frente-centrado",
+    "parte-baja-derecha",
+    "parte-baja-izquierda",
+  ],
   espalda: ["espalda"],
 };
 
@@ -65,7 +71,9 @@ for (const v of ["frente", "espalda"] as const) {
     if (!zonas.length) zonas = DEL_MAPA[v];
     if (!zonas.length) continue;
     const lista = porFamilia.get(FAMILIA[fam]!) ?? [];
-    lista.push(`${modelo}-${v}\t${fam}\t${zonas.join(", ")}\t(${grupo.length} foto${grupo.length > 1 ? "s" : ""})`);
+    lista.push(
+      `${modelo}-${v}\t${fam}\t${zonas.join(", ")}\t(${grupo.length} foto${grupo.length > 1 ? "s" : ""})`,
+    );
     porFamilia.set(FAMILIA[fam]!, lista);
   }
 }
@@ -82,4 +90,5 @@ for (const [fam, lineas] of [...porFamilia].sort()) {
   console.log(`${fam}: ${lineas.length} siluetas → ${n} lote(s)`);
 }
 console.log(`total ${total} siluetas`);
-if (sinFamilia.length) console.log(`sin familia calibrada (no se reparten): ${sinFamilia.join(", ")}`);
+if (sinFamilia.length)
+  console.log(`sin familia calibrada (no se reparten): ${sinFamilia.join(", ")}`);

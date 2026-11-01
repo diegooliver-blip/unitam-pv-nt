@@ -71,7 +71,7 @@ const iouDe = (a: Caja4, b: Caja4) => {
   return i / Math.max(1, area(a) + area(b) - i);
 };
 const difGiro = (a: number, b: number) => {
-  const d = (((a - b) % 360) + 540) % 360 - 180;
+  const d = ((((a - b) % 360) + 540) % 360) - 180;
   return Math.abs(d);
 };
 
@@ -113,7 +113,14 @@ function medianaDeLaOrilla(f: ImagenRgba) {
   return { r: m[0]!, g: m[1]!, b: m[2]! };
 }
 
-type Medida = { porque: string; iou: number; cobertura: number; giro: number; caja: Caja4 | null; estado: string };
+type Medida = {
+  porque: string;
+  iou: number;
+  cobertura: number;
+  giro: number;
+  caja: Caja4 | null;
+  estado: string;
+};
 
 /* VELOCIDAD. Perfilado en 03 (1200 × 1600): detector 125 ms, localizar
  * 4.4 s, y `prepararDesdeLaLocalizacion` 56 s — casi todo es VECTORIZAR el
@@ -123,11 +130,7 @@ type Medida = { porque: string; iou: number; cobertura: number; giro: number; ca
  * las variaciones sólo hasta la localización, salvo `ENTRENAMIENTO_COMPLETO=1`. */
 const COMPLETO = process.env.ENTRENAMIENTO_COMPLETO === "1";
 
-async function medir(
-  foto: ImagenRgba,
-  ejecutar: Ejecutor | null,
-  entero = true,
-): Promise<Medida> {
+async function medir(foto: ImagenRgba, ejecutar: Ejecutor | null, entero = true): Promise<Medida> {
   const dets = ejecutar ? await detectarLogotipos(foto, ejecutar) : null;
   const loc = localizarYPreAnalizar(foto, dets, dets ? null : "sin-modelo");
   const r = entero
@@ -257,10 +260,13 @@ async function dibujar(archivo: string, destino: string, verdad: Caja4, det: Caj
     .toFile(destino);
 }
 
-const verdades = (JSON.parse(readFileSync(join(BASE, "verdad.json"), "utf8")) as { fotos: Verdad[] })
-  .fotos;
+const verdades = (
+  JSON.parse(readFileSync(join(BASE, "verdad.json"), "utf8")) as { fotos: Verdad[] }
+).fotos;
 if (!existsSync(FOTOS) || !existsSync(join(FOTOS, verdades[0]!.archivo))) {
-  console.log(`  AVISO  no están las fotos del entrenamiento en ${FOTOS} (no son del repo): se saltó.`);
+  console.log(
+    `  AVISO  no están las fotos del entrenamiento en ${FOTOS} (no son del repo): se saltó.`,
+  );
   process.exit(0);
 }
 mkdirSync(SALIDA, { recursive: true });
@@ -319,8 +325,10 @@ for (const v of verdades) {
     `IoU ${cal.iou.toFixed(2)}, cobertura ${cal.cobertura.toFixed(2)}, giro ${m.giro.toFixed(0)}° vs ${v.giroGrados}°, ${m.estado}`,
   );
   const meta = exitos / Math.max(1, N) >= META_POR_FOTO;
-  if (EXIGIR) comprobar(`${id}: ≥ ${META_POR_FOTO * 100} % de las variaciones`, meta, `${exitos}/${N}`);
-  else if (!meta) console.log(`  AVISO  ${id}: ${exitos}/${N} variaciones (meta ${META_POR_FOTO * 100} %)`);
+  if (EXIGIR)
+    comprobar(`${id}: ≥ ${META_POR_FOTO * 100} % de las variaciones`, meta, `${exitos}/${N}`);
+  else if (!meta)
+    console.log(`  AVISO  ${id}: ${exitos}/${N} variaciones (meta ${META_POR_FOTO * 100} %)`);
 }
 
 console.log(`\nPNG de cada foto (verde = verdad, rojo = detectado) en ${SALIDA}`);

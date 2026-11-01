@@ -39,19 +39,20 @@ const UMBRAL = 8;
 export const RADIO_IMAN = 60;
 
 /** El punto verde libre más cercano a (x, y), dentro del imán. */
-export function puntoCercano(x: number, y: number): { parte: string; cx: number; cy: number } | null {
+export function puntoCercano(
+  x: number,
+  y: number,
+): { parte: string; cx: number; cy: number } | null {
   let mejor: { parte: string; cx: number; cy: number; d: number } | null = null;
-  document
-    .querySelectorAll<HTMLElement>("[data-punto-parte][data-soltar-parte]")
-    .forEach((n) => {
-      const r = n.getBoundingClientRect();
-      if (r.width === 0 && r.height === 0) return;
-      const cx = r.left + r.width / 2;
-      const cy = r.top + r.height / 2;
-      const d = Math.hypot(cx - x, cy - y);
-      if (d <= RADIO_IMAN && (!mejor || d < mejor.d))
-        mejor = { parte: n.dataset["soltarParte"]!, cx, cy, d };
-    });
+  document.querySelectorAll<HTMLElement>("[data-punto-parte][data-soltar-parte]").forEach((n) => {
+    const r = n.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) return;
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const d = Math.hypot(cx - x, cy - y);
+    if (d <= RADIO_IMAN && (!mejor || d < mejor.d))
+      mejor = { parte: n.dataset["soltarParte"]!, cx, cy, d };
+  });
   return mejor;
 }
 
@@ -130,10 +131,11 @@ export function LogotiposParaAsignar({
     }
     const dx = aterriza.hx - aterriza.x;
     const dy = aterriza.hy - aterriza.y;
-    const a = el.animate(
-      aterriza.vuelve ? cuadrosDeRegreso(dx, dy) : cuadrosDeAterrizaje(dx, dy),
-      { duration: 380, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" },
-    );
+    const a = el.animate(aterriza.vuelve ? cuadrosDeRegreso(dx, dy) : cuadrosDeAterrizaje(dx, dy), {
+      duration: 380,
+      easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+      fill: "forwards",
+    });
     a.onfinish = () => setAterriza(null);
     return () => a.cancel();
   }, [aterriza]);
@@ -159,14 +161,15 @@ export function LogotiposParaAsignar({
 
   /** El destino: lo que está justo bajo el dedo (una fila de la lista o un
    *  punto); si no hay nada, el punto verde más cercano dentro del imán. */
-  const destinoBajo = (
-    x: number,
-    y: number,
-  ): { parte: string; cx: number; cy: number } | null => {
+  const destinoBajo = (x: number, y: number): { parte: string; cx: number; cy: number } | null => {
     const el = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-soltar-parte]");
     if (el && !el.closest(".logos-mini")) {
       const r = el.getBoundingClientRect();
-      return { parte: el.dataset["soltarParte"]!, cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
+      return {
+        parte: el.dataset["soltarParte"]!,
+        cx: r.left + r.width / 2,
+        cy: r.top + r.height / 2,
+      };
     }
     return puntoCercano(x, y);
   };

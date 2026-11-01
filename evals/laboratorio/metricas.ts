@@ -50,11 +50,17 @@ import { deltaE2000 } from "@/lib/hilos-mapa";
  * útil para bordar (casos con logo): sale «listo» Y está bien de verdad Y el
  *   vector es razonable: no es un rectángulo, nodos ≤ MAX_NODOS, y silueta y
  *   orilla contra la verdad pasan cuando el caso la trae. */
-const hexARgb = (h: string) => ({ r: parseInt(h.slice(1, 3), 16), g: parseInt(h.slice(3, 5), 16), b: parseInt(h.slice(5, 7), 16) });
+const hexARgb = (h: string) => ({
+  r: parseInt(h.slice(1, 3), 16),
+  g: parseInt(h.slice(3, 5), 16),
+  b: parseInt(h.slice(5, 7), 16),
+});
 export function paletaCubreLaVerdad(r: Resultado): boolean | null {
   if (!r.paletaVerdad?.length) return null;
   if (!r.paleta?.length) return false;
-  return r.paletaVerdad.every((v) => r.paleta!.some((p) => deltaE2000(hexARgb(v), hexARgb(p)) <= M.DELTA_E_A_UN_HILO));
+  return r.paletaVerdad.every((v) =>
+    r.paleta!.some((p) => deltaE2000(hexARgb(v), hexARgb(p)) <= M.DELTA_E_A_UN_HILO),
+  );
 }
 export function coloresDelCaso(r: Resultado, c: CasoDelBanco, holgura: number): boolean | null {
   if (c.ref.nColores === null) return null;
@@ -66,7 +72,9 @@ export function coloresDelCaso(r: Resultado, c: CasoDelBanco, holgura: number): 
 export function bienDeVerdad(r: Resultado, c: CasoDelBanco): boolean {
   if (!c.ref.hayLogo || r.fallo) return false;
   const k = chequeos(r, c);
-  return k.caja !== false && k.mascara !== false && coloresDelCaso(r, c, M.HILOS_DE_HOLGURA) !== false;
+  return (
+    k.caja !== false && k.mascara !== false && coloresDelCaso(r, c, M.HILOS_DE_HOLGURA) !== false
+  );
 }
 export function utilParaBordar(r: Resultado, c: CasoDelBanco): boolean | null {
   if (!c.ref.hayLogo) return null;
@@ -295,7 +303,16 @@ const tasa = (xs: (boolean | null)[]) => {
   return { tasa: v.length ? v.filter(Boolean).length / v.length : NaN, n: v.length };
 };
 export type Tasa = ReturnType<typeof tasa>;
-export type Grupo = { n: number; hayLogo: Tasa; caja: Tasa; mascara: Tasa; nColores: Tasa; precisionListo: Tasa; utilParaBordar: Tasa; coloresAUnHilo: Tasa };
+export type Grupo = {
+  n: number;
+  hayLogo: Tasa;
+  caja: Tasa;
+  mascara: Tasa;
+  nColores: Tasa;
+  precisionListo: Tasa;
+  utilParaBordar: Tasa;
+  coloresAUnHilo: Tasa;
+};
 
 function grupo(par: { r: Resultado; c: CasoDelBanco; k: Chequeos }[]): Grupo {
   return {
@@ -304,7 +321,9 @@ function grupo(par: { r: Resultado; c: CasoDelBanco; k: Chequeos }[]): Grupo {
     caja: tasa(par.map((p) => p.k.caja)),
     mascara: tasa(par.map((p) => p.k.mascara)),
     nColores: tasa(par.map((p) => p.k.nColores)),
-    precisionListo: tasa(par.filter((p) => p.r.estado === "listo").map((p) => bienDeVerdad(p.r, p.c))),
+    precisionListo: tasa(
+      par.filter((p) => p.r.estado === "listo").map((p) => bienDeVerdad(p.r, p.c)),
+    ),
     utilParaBordar: tasa(par.map((p) => utilParaBordar(p.r, p.c))),
     coloresAUnHilo: tasa(par.map((p) => coloresDelCaso(p.r, p.c, M.HILOS_DE_HOLGURA))),
   };
@@ -313,12 +332,22 @@ function grupo(par: { r: Resultado; c: CasoDelBanco; k: Chequeos }[]): Grupo {
 /** Tiempos por etapa (I1): mediana y p95 de cada etapa sobre las filas que la traen. */
 function tiemposPorEtapa(filas: Resultado[]) {
   const por: Record<string, number[]> = {};
-  for (const r of filas) for (const [k, v] of Object.entries(r.etapasMs ?? {})) (por[k] ??= []).push(v);
+  for (const r of filas)
+    for (const [k, v] of Object.entries(r.etapasMs ?? {})) (por[k] ??= []).push(v);
   return Object.fromEntries(
     Object.entries(por).map(([k, xs]) => {
       xs.sort((a, b) => a - b);
       const q = (p: number) => xs[Math.min(xs.length - 1, Math.floor(xs.length * p))]!;
-      return [k, { n: xs.length, mediana: q(0.5), p95: q(0.95), max: xs[xs.length - 1]!, total: xs.reduce((a, b) => a + b, 0) }];
+      return [
+        k,
+        {
+          n: xs.length,
+          mediana: q(0.5),
+          p95: q(0.95),
+          max: xs[xs.length - 1]!,
+          total: xs.reduce((a, b) => a + b, 0),
+        },
+      ];
     }),
   );
 }
@@ -407,7 +436,11 @@ export function calcular(filas: Resultado[], casos: CasoDelBanco[]) {
     /* ── I1 ── */
     precisionListo: global.precisionListo,
     /** cuántos se ofrecen («listo») de los casos con logo y en sin-logo */
-    ofrecidos: { conLogo: conLogo.filter((p) => p.r.estado === "listo").length, deConLogo: conLogo.length, sinLogo: sinLogo.filter((p) => p.r.estado === "listo").length },
+    ofrecidos: {
+      conLogo: conLogo.filter((p) => p.r.estado === "listo").length,
+      deConLogo: conLogo.length,
+      sinLogo: sinLogo.filter((p) => p.r.estado === "listo").length,
+    },
     utilParaBordar: global.utilParaBordar,
     coloresExacto: tasa(par.map((p) => coloresDelCaso(p.r, p.c, 0))),
     coloresAUnHilo: global.coloresAUnHilo,
@@ -417,7 +450,12 @@ export function calcular(filas: Resultado[], casos: CasoDelBanco[]) {
     motivosVolverATomar: par
       .filter((p) => p.r.estado === "volver-a-tomar")
       .reduce<Record<string, number>>((a, p) => {
-        const ms = p.r.motivosVolverATomar === undefined ? ["corrida vieja"] : p.r.motivosVolverATomar.length ? p.r.motivosVolverATomar : ["sin motivo"];
+        const ms =
+          p.r.motivosVolverATomar === undefined
+            ? ["corrida vieja"]
+            : p.r.motivosVolverATomar.length
+              ? p.r.motivosVolverATomar
+              : ["sin motivo"];
         for (const m of ms) a[m] = (a[m] ?? 0) + 1;
         return a;
       }, {}),
@@ -485,7 +523,15 @@ export function tablaVector(titulo: string, g: Record<string, GrupoVector>) {
     ),
   ];
 }
-export const METRICAS_DE_GRUPO = ["hayLogo", "caja", "mascara", "nColores", "precisionListo", "utilParaBordar", "coloresAUnHilo"] as const;
+export const METRICAS_DE_GRUPO = [
+  "hayLogo",
+  "caja",
+  "mascara",
+  "nColores",
+  "precisionListo",
+  "utilParaBordar",
+  "coloresAUnHilo",
+] as const;
 
 const f = (x: number) => (Number.isNaN(x) ? "—" : `${(x * 100).toFixed(1)} %`);
 const ft = (t: Tasa) => `${f(t.tasa)} (n=${t.n})`;
@@ -633,9 +679,15 @@ export function resumenMd(etiqueta: string, m: Metricas, total: number) {
     "",
     "| etapa | n | mediana ms | p95 ms | máx ms |",
     "|---|---|---|---|---|",
-    ...Object.entries(m.tiemposPorEtapa).map(([k, t]) => `| ${k} | ${t.n} | ${t.mediana} | ${t.p95} | ${t.max} |`),
+    ...Object.entries(m.tiemposPorEtapa).map(
+      ([k, t]) => `| ${k} | ${t.n} | ${t.mediana} | ${t.p95} | ${t.max} |`,
+    ),
     "",
-    `Motivos de «volver a tomar»: ${Object.entries(m.motivosVolverATomar).map(([k, v]) => `${k}: ${v}`).join("; ") || "ninguno"}`,
+    `Motivos de «volver a tomar»: ${
+      Object.entries(m.motivosVolverATomar)
+        .map(([k, v]) => `${k}: ${v}`)
+        .join("; ") || "ninguno"
+    }`,
     "",
     `Máscara sin medir (cuenta como fallo): ${m.mascaraSinMedir.map(([k, v]) => `${k}: ${v}`).join("; ") || "ninguna"}`,
   ].join("\n");

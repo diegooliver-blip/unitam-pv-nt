@@ -36,7 +36,12 @@ export async function telaDe(foto: string): Promise<Tela> {
   const { width: W = 0, height: H = 0 } = await img.metadata();
   const alto = Math.round((W * 4) / 3);
   const { data } = await img
-    .extract({ left: 0, top: Math.max(0, Math.round((H - alto) / 2)), width: W, height: Math.min(H, alto) })
+    .extract({
+      left: 0,
+      top: Math.max(0, Math.round((H - alto) / 2)),
+      width: W,
+      height: Math.min(H, alto),
+    })
     .resize(GW, GH, { fit: "fill" })
     .removeAlpha()
     .raw()
@@ -44,7 +49,10 @@ export async function telaDe(foto: string): Promise<Tela> {
   const f = [data[0]!, data[1]!, data[2]!];
   const tol = TOLERANCIA_POR_FOTO[foto] ?? 40;
   const parecido = (i: number) =>
-    Math.abs(data[i * 3]! - f[0]!) + Math.abs(data[i * 3 + 1]! - f[1]!) + Math.abs(data[i * 3 + 2]! - f[2]!) <= tol;
+    Math.abs(data[i * 3]! - f[0]!) +
+      Math.abs(data[i * 3 + 1]! - f[1]!) +
+      Math.abs(data[i * 3 + 2]! - f[2]!) <=
+    tol;
   const fondo = new Uint8Array(GW * GH);
   const cola: number[] = [];
   const sembrar = (x: number, y: number) => {
@@ -100,6 +108,14 @@ export function puntosFuera(t: Tela, x: number, y: number, ancho: number): numbe
   const a = Math.max(2, ancho * 0.8) / 2;
   const b = a * 0.75;
   return [
-    [0, 0], [-a, -b], [a, -b], [-a, b], [a, b], [0, -b], [0, b], [-a, 0], [a, 0],
+    [0, 0],
+    [-a, -b],
+    [a, -b],
+    [-a, b],
+    [a, b],
+    [0, -b],
+    [0, b],
+    [-a, 0],
+    [a, 0],
   ].filter(([dx, dy]) => !t.es(x + dx!, y + dy!)).length;
 }

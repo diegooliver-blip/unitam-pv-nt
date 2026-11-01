@@ -37,14 +37,16 @@ const datos = derivadoJson as unknown as PosicionesPorPrenda;
 /** Todas las claves completas de un tipo de prenda del ERP. */
 function clavesDelTipo(t: NonNullable<ReturnType<typeof tipoDePrenda>>): Set<string> {
   const s = new Set<string>();
-  for (const v of t.vistas) for (const r of v.regiones) for (const p of r.posiciones) s.add(p.claveCompleta);
-  for (const p of (t as { posicionesSinVista?: { claveCompleta: string }[] }).posicionesSinVista ?? [])
+  for (const v of t.vistas)
+    for (const r of v.regiones) for (const p of r.posiciones) s.add(p.claveCompleta);
+  for (const p of (t as { posicionesSinVista?: { claveCompleta: string }[] }).posicionesSinVista ??
+    [])
     s.add(p.claveCompleta);
   return s;
 }
 
-const ofrecidas = (PRENDAS as readonly { sku: string; foto: string; clase: string }[]).filter(
-  (p) => seOfrece(p),
+const ofrecidas = (PRENDAS as readonly { sku: string; foto: string; clase: string }[]).filter((p) =>
+  seOfrece(p),
 );
 let revisadas = 0;
 let sinTipo = 0;
@@ -125,7 +127,10 @@ const camisa = ofrecidas.find(
     p.clase === "PT_CAMISA" &&
     espaldaDeLaPrenda(datos, p.sku).regiones.some((r) => /bata/i.test(r.nombreErp)),
 );
-comprobar("hay una camisa con foto cuya espalda trae la región «… Bata …» del ERP", Boolean(camisa));
+comprobar(
+  "hay una camisa con foto cuya espalda trae la región «… Bata …» del ERP",
+  Boolean(camisa),
+);
 if (camisa) {
   const esp = espaldaDeLaPrenda(datos, camisa.sku);
   const conBata = esp.regiones.flatMap((r) =>

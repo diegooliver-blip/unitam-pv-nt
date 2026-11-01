@@ -30,17 +30,28 @@ async function main() {
       if (!p) continue;
       zonas += 1;
       const [x0, y0, x1, y1] = cajaDelLogotipo(p);
-      const fuera = [[x0, y0], [x1, y0], [x0, y1], [x1, y1], [p.x, p.y]].filter(([x, y]) => !tela.es(x!, y!));
-      if (fuera.length > 1) falla(`${foto}.${k}: la caja se sale de la tela (${fuera.length}/5 puntos)`);
+      const fuera = [
+        [x0, y0],
+        [x1, y0],
+        [x0, y1],
+        [x1, y1],
+        [p.x, p.y],
+      ].filter(([x, y]) => !tela.es(x!, y!));
+      if (fuera.length > 1)
+        falla(`${foto}.${k}: la caja se sale de la tela (${fuera.length}/5 puntos)`);
       for (const o of obstaculosTapados(k, p, m.obstaculos)) falla(`${foto}.${k}: tapa ${o.tipo}`);
       const par = k.includes("derech") ? k.replace("derech", "izquierd") : null;
       const q = par ? m.zonas[par] : null;
-      if (q && Math.abs(q.y - p.y) > 2.5) falla(`${foto}: ${k} y ${par} desalineados (${p.y} vs ${q.y})`);
+      if (q && Math.abs(q.y - p.y) > 2.5)
+        falla(`${foto}: ${k} y ${par} desalineados (${p.y} vs ${q.y})`);
     }
   }
   const l = zonaEnElModelo("GOCSSR0A2850U", "Frente centrado", "Frente");
-  if (!l || !l.hay || l.foto !== "GOCSSR0A2850U-frente") falla("la gorra GOCSSR0A2850U no usa su punto medido");
-  console.log(`${fallas ? " FALLA" : "  ok  "}  ${zonas} zonas medidas revisadas contra tela, obstáculos y alineación`);
+  if (!l || !l.hay || l.foto !== "GOCSSR0A2850U-frente")
+    falla("la gorra GOCSSR0A2850U no usa su punto medido");
+  console.log(
+    `${fallas ? " FALLA" : "  ok  "}  ${zonas} zonas medidas revisadas contra tela, obstáculos y alineación`,
+  );
   process.exitCode = fallas ? 1 : 0;
 }
 void main();

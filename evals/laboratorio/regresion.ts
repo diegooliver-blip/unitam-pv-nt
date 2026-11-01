@@ -20,13 +20,39 @@ import { join } from "node:path";
 
 /** Los evals de evals/datos que tocan el camino foto → logotipo → ajuste. */
 export const EVALS_DEL_LOGOTIPO = [
-  "area-de-medida", "aro-posicion", "arte-logotipo", "catalogo-hilos", "corte-en-el-aro",
-  "detector-logotipo", "determinismo-fotos", "encajar", "limites-logo", "logica-de-fotos",
-  "logo-alta", "logo-compilador", "logo-observaciones", "logos-uniformes", "logotipo-catalogo",
-  "logo-trazo", "medidas-aro", "nombre-logo", "paquete-arte", "porque-del-ajuste",
-  "reconstruccion-ia", "relevo-compartido", "sin-reflejo", "vector-basico", "vector-calidad",
-  "vector-confianza", "vector-contraformas", "vector-entrenamiento", "vector-entrenamiento-recorte",
-  "vector-fotos-malas", "vector-preparar-logotipo", "vector-trazo-fiel", "vector-vtracer",
+  "area-de-medida",
+  "aro-posicion",
+  "arte-logotipo",
+  "catalogo-hilos",
+  "corte-en-el-aro",
+  "detector-logotipo",
+  "determinismo-fotos",
+  "encajar",
+  "limites-logo",
+  "logica-de-fotos",
+  "logo-alta",
+  "logo-compilador",
+  "logo-observaciones",
+  "logos-uniformes",
+  "logotipo-catalogo",
+  "logo-trazo",
+  "medidas-aro",
+  "nombre-logo",
+  "paquete-arte",
+  "porque-del-ajuste",
+  "reconstruccion-ia",
+  "relevo-compartido",
+  "sin-reflejo",
+  "vector-basico",
+  "vector-calidad",
+  "vector-confianza",
+  "vector-contraformas",
+  "vector-entrenamiento",
+  "vector-entrenamiento-recorte",
+  "vector-fotos-malas",
+  "vector-preparar-logotipo",
+  "vector-trazo-fiel",
+  "vector-vtracer",
 ] as const;
 
 /** Un eval colgado no puede tumbar la compuerta: pasado este tiempo, cuenta como fallo. */
@@ -59,8 +85,12 @@ function correr(etiqueta: string) {
     console.log(`${pasa ? "  ok   " : "  FALLA"} ${e} (${corrida.evals[e]!.segundos} s)`);
     writeFileSync(archivo(etiqueta), JSON.stringify(corrida, null, 2));
   }
-  const fallan = Object.entries(corrida.evals).filter(([, v]) => !v.pasa).map(([k]) => k);
-  console.log(`\n${etiqueta}: ${Object.keys(corrida.evals).length - fallan.length} pasan, ${fallan.length} fallan${fallan.length ? `: ${fallan.join(", ")}` : ""}`);
+  const fallan = Object.entries(corrida.evals)
+    .filter(([, v]) => !v.pasa)
+    .map(([k]) => k);
+  console.log(
+    `\n${etiqueta}: ${Object.keys(corrida.evals).length - fallan.length} pasan, ${fallan.length} fallan${fallan.length ? `: ${fallan.join(", ")}` : ""}`,
+  );
 }
 
 function comparar(base: string, candidato: string) {

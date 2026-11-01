@@ -31,7 +31,8 @@ import { puntosFuera, telaDe, type Tela } from "../../scripts/calibrar-modelos/t
 
 let fallas = 0;
 const comprobar = (que: string, ok: boolean, detalle = "") => {
-  if (!ok || process.env.VERBOSO) console.log(`${ok ? "  ok  " : " FALLA"}  ${que}${detalle ? ` — ${detalle}` : ""}`);
+  if (!ok || process.env.VERBOSO)
+    console.log(`${ok ? "  ok  " : " FALLA"}  ${que}${detalle ? ` — ${detalle}` : ""}`);
   if (!ok) fallas += 1;
 };
 const resumen = (que: string, ok: boolean, detalle = "") => {
@@ -76,7 +77,11 @@ async function main() {
       comprobar(`${foto} · ${k} cae en la tela`, n === 0, `${p.x}/${p.y} fuera ${n}`);
     }
   }
-  resumen(`1. ${puntos} puntos medidos en ${Object.keys(MEDIDAS_POR_FOTO).length} fotos caen en su tela`, mal1 === 0, mal1 ? `${mal1} fuera` : "");
+  resumen(
+    `1. ${puntos} puntos medidos en ${Object.keys(MEDIDAS_POR_FOTO).length} fotos caen en su tela`,
+    mal1 === 0,
+    mal1 ? `${mal1} fuera` : "",
+  );
   resumen("   y hay medidas (no se generó vacío)", Object.keys(MEDIDAS_POR_FOTO).length > 1000);
 
   /* ── 2. Toda posición de cuello/manga/puño del ERP, en el lugar de su modelo ── */
@@ -124,7 +129,9 @@ async function main() {
       /* El cuello va a escala real (puede ser más ancho que la hoja si el
        * máximo de la posición lo es): ahí se comprueba que el PUNTO cae en la
        * hoja medida; manga y puño, con la caja entera. */
-      const caja = /^cuello/.test(zona) ? Math.min(e.anchoMaxPct, lugar.punto.ancho ?? 5) : e.anchoMaxPct;
+      const caja = /^cuello/.test(zona)
+        ? Math.min(e.anchoMaxPct, lugar.punto.ancho ?? 5)
+        : e.anchoMaxPct;
       const n = puntosFuera(await tela(`${prenda.foto}-${ARCHIVO[vista]}`), e.xPct, e.yPct, caja);
       if (n) mal2 += 1;
       comprobar(
@@ -146,11 +153,16 @@ async function main() {
   );
 
   /* ── 3. Puño en manga corta: no se dibuja y se dice ── */
-  resumen(`3. ${punosSinLugar} puños/mangas sin lugar en su prenda: no se pintan sobre el cuerpo`, true);
+  resumen(
+    `3. ${punosSinLugar} puños/mangas sin lugar en su prenda: no se pintan sobre el cuerpo`,
+    true,
+  );
   const mc = "CACSMC0A2203C";
-  const punoMc = posicionesDeLaPrenda(mc, { soloBordado: true }).posiciones
-    .map((x) => `${x.linea}${x.sublinea}${x.clave}`)
-    .find((k) => /^Puño/.test(posicionesParaDibujar({ [k]: texto }, "CACSML0A2203C")[0]?.calibradaPara ?? ""));
+  const punoMc = posicionesDeLaPrenda(mc, { soloBordado: true })
+    .posiciones.map((x) => `${x.linea}${x.sublinea}${x.clave}`)
+    .find((k) =>
+      /^Puño/.test(posicionesParaDibujar({ [k]: texto }, "CACSML0A2203C")[0]?.calibradaPara ?? ""),
+    );
   if (punoMc) {
     resumen(
       `   camisa de manga corta ${mc}: el puño ${punoMc} no se dibuja`,
@@ -176,7 +188,9 @@ async function main() {
   const editor = readFileSync("src/components/flujo/paso3/Editor.tsx", "utf8");
   resumen(
     "4. el estudio (Editor) pinta sus marcas en el lugar de la familia y el modelo",
-    /posicionesMarcadas\(renglon\.elecciones, renglon\.sku\)\.map\(\(p\) =>\s*dibujarEnSuFamilia/.test(editor),
+    /posicionesMarcadas\(renglon\.elecciones, renglon\.sku\)\.map\(\(p\) =>\s*dibujarEnSuFamilia/.test(
+      editor,
+    ),
   );
 
   /* ── 5. El pedido de Diego (21-oct), modelo por modelo ── */
@@ -200,7 +214,9 @@ async function main() {
     resumen(
       `5. ${sku}: ${zonas.size} zonas de cuello/manga/puño, todas medidas en su foto`,
       sinModelo.length === 0 && zonas.size > 0,
-      sinModelo.length ? `sin medida: ${sinModelo.join(", ")}` : [...zonas.values()].filter((v, i, a) => a.indexOf(v) === i).join(", "),
+      sinModelo.length
+        ? `sin medida: ${sinModelo.join(", ")}`
+        : [...zonas.values()].filter((v, i, a) => a.indexOf(v) === i).join(", "),
     );
   }
   /* El cuello de la blusa no cae en la tapeta: lejos del centro de la foto. */
@@ -210,7 +226,9 @@ async function main() {
     resumen(
       `5. ${sku}: los dos cuellos en espejo, fuera de la tapeta`,
       !!l?.hay && !!r?.hay && l.punto.x < 47 && r.punto.x > 53,
-      l?.hay && r?.hay ? `der ${l.punto.x}/${l.punto.y} · izq ${r.punto.x}/${r.punto.y}` : "sin medida",
+      l?.hay && r?.hay
+        ? `der ${l.punto.x}/${l.punto.y} · izq ${r.punto.x}/${r.punto.y}`
+        : "sin medida",
     );
   }
 

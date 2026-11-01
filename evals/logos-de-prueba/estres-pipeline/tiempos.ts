@@ -14,7 +14,12 @@ const logo = await sharp(Buffer.from(svg)).resize(600, 240).png().toBuffer();
   const { sinRayaDeLaOrilla, sinReflejo } = await import("@/lib/vector/sin-reflejo");
   const { sinHalo } = await import("@/lib/vector/compilar");
   const b = await sharp({
-    create: { width: 1200, height: 900, channels: 4, background: { r: 255, g: 255, b: 255, alpha: 1 } },
+    create: {
+      width: 1200,
+      height: 900,
+      channels: 4,
+      background: { r: 255, g: 255, b: 255, alpha: 1 },
+    },
   })
     .composite([{ input: logo, left: 120, top: 140 }])
     .raw()

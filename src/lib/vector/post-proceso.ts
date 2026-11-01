@@ -29,7 +29,12 @@ import type { Advertencia, CapaDeColor } from "@/lib/arte-vectorial";
 import { SE_PUEDE_EMPAREJAR, CUANTOS_CON_COLOR, CUANTOS_HILOS_REALES } from "@/lib/catalogo-hilos";
 import type { Trazo, CapaTrazada, Contorno, Punto } from "@/lib/vector/trazar";
 import type { Encaje } from "@/lib/vector/medida";
-import { anilloEnCurvas, aplanarAnillo, esquinasDe, type AnilloEnCurvas } from "@/lib/vector/bezier";
+import {
+  anilloEnCurvas,
+  aplanarAnillo,
+  esquinasDe,
+  type AnilloEnCurvas,
+} from "@/lib/vector/bezier";
 
 /* ── 1. Los umbrales de la limpieza ──────────────────────────────────────── */
 

@@ -25,7 +25,12 @@
  *    caja). Sólo recorta, nunca agranda, y a lo más `RECORTE_MAXIMO` por lado:
  *    «TECHNOLOGY» gris claro sigue siendo tinta contra el cartón blanco. */
 
-import { MARGEN_DEL_RECORTE, type Caja, type ImagenRgba, type PreAnalisis } from "@/lib/vector/pre-analisis";
+import {
+  MARGEN_DEL_RECORTE,
+  type Caja,
+  type ImagenRgba,
+  type PreAnalisis,
+} from "@/lib/vector/pre-analisis";
 
 /** Lado mayor al que se reduce la foto para buscar la forma. */
 export const LADO_DE_LA_FORMA = 480;
@@ -51,14 +56,22 @@ export const GIRO_DEL_SOPORTE = 20;
 function llenadoGirado(tramos: readonly [number, number, number][], llenos: number): number {
   let mejor = 0;
   for (let g = -GIRO_DEL_SOPORTE; g <= GIRO_DEL_SOPORTE; g += 1) {
-    const t = (g * Math.PI) / 180, c = Math.cos(t), s = Math.sin(t);
-    let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+    const t = (g * Math.PI) / 180,
+      c = Math.cos(t),
+      s = Math.sin(t);
+    let u0 = Infinity,
+      u1 = -Infinity,
+      v0 = Infinity,
+      v1 = -Infinity;
     for (const [y, a, b] of tramos)
       for (const x of [a, b + 1])
         for (const yy of [y, y + 1]) {
-          const u = x * c + yy * s, v = -x * s + yy * c;
-          if (u < u0) u0 = u; if (u > u1) u1 = u;
-          if (v < v0) v0 = v; if (v > v1) v1 = v;
+          const u = x * c + yy * s,
+            v = -x * s + yy * c;
+          if (u < u0) u0 = u;
+          if (u > u1) u1 = u;
+          if (v < v0) v0 = v;
+          if (v > v1) v1 = v;
         }
     const area = (u1 - u0) * (v1 - v0);
     if (area > 0) mejor = Math.max(mejor, llenos / area);
@@ -115,7 +128,10 @@ export const LUZ_DE_LO_CLARO = 150;
 export const CROMA_DE_LO_NEUTRO = 40;
 function esClaroNeutro(c: readonly number[]): boolean {
   const luz = (c[0]! + c[1]! + c[2]!) / 3;
-  return luz >= LUZ_DE_LO_CLARO && Math.max(c[0]!, c[1]!, c[2]!) - Math.min(c[0]!, c[1]!, c[2]!) <= CROMA_DE_LO_NEUTRO;
+  return (
+    luz >= LUZ_DE_LO_CLARO &&
+    Math.max(c[0]!, c[1]!, c[2]!) - Math.min(c[0]!, c[1]!, c[2]!) <= CROMA_DE_LO_NEUTRO
+  );
 }
 
 function mediana(v: number[][]): number[] {
@@ -137,14 +153,23 @@ function reducir(foto: ImagenRgba, lado: number): { img: ImagenRgba; s: number }
       const Y0 = Math.floor(y / s);
       const X1 = Math.min(foto.width, Math.max(X0 + 1, Math.floor((x + 1) / s)));
       const Y1 = Math.min(foto.height, Math.max(Y0 + 1, Math.floor((y + 1) / s)));
-      let r = 0, g = 0, b = 0, n = 0;
+      let r = 0,
+        g = 0,
+        b = 0,
+        n = 0;
       for (let Y = Y0; Y < Y1; Y += 1)
         for (let X = X0; X < X1; X += 1) {
           const o = (Y * foto.width + X) * 4;
-          r += foto.data[o]!; g += foto.data[o + 1]!; b += foto.data[o + 2]!; n += 1;
+          r += foto.data[o]!;
+          g += foto.data[o + 1]!;
+          b += foto.data[o + 2]!;
+          n += 1;
         }
       const d = (y * w + x) * 4;
-      out[d] = r / n; out[d + 1] = g / n; out[d + 2] = b / n; out[d + 3] = 255;
+      out[d] = r / n;
+      out[d + 1] = g / n;
+      out[d + 2] = b / n;
+      out[d + 3] = 255;
     }
   return { img: { data: out, width: w, height: h }, s };
 }
@@ -187,9 +212,16 @@ function piezas(m: Uint8Array, w: number, h: number) {
       const x = p % w;
       const y = (p - x) / w;
       c.n += 1;
-      if (x < c.x0) c.x0 = x; if (x > c.x1) c.x1 = x;
-      if (y < c.y0) c.y0 = y; if (y > c.y1) c.y1 = y;
-      for (const q of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1])
+      if (x < c.x0) c.x0 = x;
+      if (x > c.x1) c.x1 = x;
+      if (y < c.y0) c.y0 = y;
+      if (y > c.y1) c.y1 = y;
+      for (const q of [
+        x > 0 ? p - 1 : -1,
+        x < w - 1 ? p + 1 : -1,
+        y > 0 ? p - w : -1,
+        y < h - 1 ? p + w : -1,
+      ])
         if (q >= 0 && m[q] && eti[q]! < 0) {
           eti[q] = id;
           pila.push(q);
@@ -214,7 +246,8 @@ export function formaCerradaAlrededor(foto: ImagenRgba, caja: Caja): Caja | null
   const enCaja: number[][] = [];
   // Del centro de la caja (la mitad): si la caja es el logotipo entero, ahí
   // está la forma; si es la palabra, ahí está el fondo de la palabra.
-  const qx = Math.round((bx1 - bx0) / 4), qy = Math.round((by1 - by0) / 4);
+  const qx = Math.round((bx1 - bx0) / 4),
+    qy = Math.round((by1 - by0) / 4);
   for (let y = by0 + qy; y <= by1 - qy; y += 1)
     for (let x = bx0 + qx; x <= bx1 - qx; x += 1) {
       const o = (y * w + x) * 4;
@@ -244,8 +277,12 @@ export function formaCerradaAlrededor(foto: ImagenRgba, caja: Caja): Caja | null
   if (id < 0) return null;
   const f = info[id]!;
   // Caja de la forma devuelta a su tamaño (se deshace la erosión).
-  const fx0 = f.x0 - e, fy0 = f.y0 - e, fx1 = f.x1 + e, fy1 = f.y1 + e;
-  const fw = fx1 - fx0 + 1, fh = fy1 - fy0 + 1;
+  const fx0 = f.x0 - e,
+    fy0 = f.y0 - e,
+    fx1 = f.x1 + e,
+    fy1 = f.y1 + e;
+  const fw = fx1 - fx0 + 1,
+    fh = fy1 - fy0 + 1;
   // Cerrada: no toca la orilla de la foto.
   if (fx0 <= 1 || fy0 <= 1 || fx1 >= w - 2 || fy1 >= h - 2) return null;
   const fArea = fw * fh;
@@ -258,9 +295,17 @@ export function formaCerradaAlrededor(foto: ImagenRgba, caja: Caja): Caja | null
   let llenos = 0;
   const tramos: [number, number, number][] = [];
   for (let y = fy0; y <= fy1; y += 1) {
-    let a = -1, b = -1;
-    for (let x = fx0; x <= fx1; x += 1) if (formaD[y * w + x]) { if (a < 0) a = x; b = x; }
-    if (a >= 0) { llenos += b - a + 1; tramos.push([y, a, b]); }
+    let a = -1,
+      b = -1;
+    for (let x = fx0; x <= fx1; x += 1)
+      if (formaD[y * w + x]) {
+        if (a < 0) a = x;
+        b = x;
+      }
+    if (a >= 0) {
+      llenos += b - a + 1;
+      tramos.push([y, a, b]);
+    }
   }
   /* Un rectángulo lleno (> `LLENADO_DEL_SOPORTE`) es el SOPORTE —la tarjeta,
    * la pantalla, la hoja—, no un emblema: el logotipo va encima, no es él.
@@ -271,15 +316,17 @@ export function formaCerradaAlrededor(foto: ImagenRgba, caja: Caja): Caja | null
    * derecha la dejaba en ~0.8, así que pasaba por emblema y el recorte se
    * quedaba con la tarjeta entera (IoU 0.92 → 0.32). Un círculo llena 0.785
    * de su rectángulo a cualquier giro: no le cambia nada. */
-  if (llenos / fArea < LLENADO_DE_LA_FORMA || llenadoGirado(tramos, llenos) > LLENADO_DEL_SOPORTE) return null;
+  if (llenos / fArea < LLENADO_DE_LA_FORMA || llenadoGirado(tramos, llenos) > LLENADO_DEL_SOPORTE)
+    return null;
   // Contiene a la caja ganadora.
   const ix = Math.max(0, Math.min(bx1, fx1) - Math.max(bx0, fx0) + 1);
   const iy = Math.max(0, Math.min(by1, fy1) - Math.max(by0, fy0) + 1);
   /* O la caja cae en la forma (la palabra dentro del círculo) y la forma es
    * más grande, o la forma cae en la caja (la red vio el logotipo entero). */
-  const contiene = (ix * iy) / cArea >= CONTENCION_EN_LA_FORMA && fArea >= FORMA_CONTRA_LA_CAJA * cArea;
+  const contiene =
+    (ix * iy) / cArea >= CONTENCION_EN_LA_FORMA && fArea >= FORMA_CONTRA_LA_CAJA * cArea;
   const dentro = (ix * iy) / fArea >= CONTENCION_EN_LA_FORMA && fArea >= 0.3 * cArea;
-  if (!contiene && !dentro) return null;  // Contraste con el anillo que la rodea.
+  if (!contiene && !dentro) return null; // Contraste con el anillo que la rodea.
   const lado = Math.max(fw, fh);
   const aire = Math.round(0.08 * lado);
   const anillo: number[][] = [];
@@ -292,7 +339,10 @@ export function formaCerradaAlrededor(foto: ImagenRgba, caja: Caja): Caja | null
     }
   if (anillo.length < 20) return null;
   const fondo = mediana(anillo);
-  if (Math.hypot(fondo[0]! - color[0]!, fondo[1]! - color[1]!, fondo[2]! - color[2]!) < CONTRASTE_DE_LA_FORMA)
+  if (
+    Math.hypot(fondo[0]! - color[0]!, fondo[1]! - color[1]!, fondo[2]! - color[2]!) <
+    CONTRASTE_DE_LA_FORMA
+  )
     return null;
   /* UN HUECO NO ES UNA PLACA. Cuando la forma cae DENTRO de la caja (la red
    * vio el logotipo entero), lo claro puede ser el hueco del logotipo: la
@@ -313,7 +363,10 @@ export function formaCerradaAlrededor(foto: ImagenRgba, caja: Caja): Caja | null
       }
     if (fuera.length >= 20) {
       const tela = mediana(fuera);
-      if (Math.hypot(tela[0]! - color[0]!, tela[1]! - color[1]!, tela[2]! - color[2]!) < CONTRASTE_DE_LA_FORMA)
+      if (
+        Math.hypot(tela[0]! - color[0]!, tela[1]! - color[1]!, tela[2]! - color[2]!) <
+        CONTRASTE_DE_LA_FORMA
+      )
         return null;
     }
   }
@@ -321,8 +374,10 @@ export function formaCerradaAlrededor(foto: ImagenRgba, caja: Caja): Caja | null
    * se juntan las que quedan al alcance de lo ya juntado, y se descarta la
    * pieza que sale de la forma más que `SALIENTE_MAXIMA`. */
   const sal = Math.round(SALIENTE_MAXIMA * lado);
-  const vx0 = Math.max(0, fx0 - sal), vy0 = Math.max(0, fy0 - sal);
-  const vx1 = Math.min(w - 1, fx1 + sal), vy1 = Math.min(h - 1, fy1 + sal);
+  const vx0 = Math.max(0, fx0 - sal),
+    vy0 = Math.max(0, fy0 - sal);
+  const vx1 = Math.min(w - 1, fx1 + sal),
+    vy1 = Math.min(h - 1, fy1 + sal);
   const tinta = new Uint8Array(w * h);
   for (let y = vy0; y <= vy1; y += 1)
     for (let x = vx0; x <= vx1; x += 1) {
@@ -337,8 +392,14 @@ export function formaCerradaAlrededor(foto: ImagenRgba, caja: Caja): Caja | null
     .filter(
       (p) =>
         p.n >= PIEZA_MINIMA &&
-        p.x0 > vx0 && p.y0 > vy0 && p.x1 < vx1 && p.y1 < vy1 && // no se sale de la ventana
-        p.x0 >= fx0 - sal && p.y0 >= fy0 - sal && p.x1 <= fx1 + sal && p.y1 <= fy1 + sal,
+        p.x0 > vx0 &&
+        p.y0 > vy0 &&
+        p.x1 < vx1 &&
+        p.y1 < vy1 && // no se sale de la ventana
+        p.x0 >= fx0 - sal &&
+        p.y0 >= fy0 - sal &&
+        p.x1 <= fx1 + sal &&
+        p.y1 <= fy1 + sal,
     );
   // La forma engordada por el alcance: tocarla es tener un píxel ahí.
   const formaA = morfologia(formaD, w, h, alcance, false);
@@ -348,7 +409,11 @@ export function formaCerradaAlrededor(foto: ImagenRgba, caja: Caja): Caja | null
     for (const p of vivas) {
       if (tomadas.includes(p)) continue;
       let toca = tomadas.some(
-        (q) => p.x1 >= q.x0 - alcance && p.x0 <= q.x1 + alcance && p.y1 >= q.y0 - alcance && p.y0 <= q.y1 + alcance,
+        (q) =>
+          p.x1 >= q.x0 - alcance &&
+          p.x0 <= q.x1 + alcance &&
+          p.y1 >= q.y0 - alcance &&
+          p.y0 <= q.y1 + alcance,
       );
       for (let y = p.y0; y <= p.y1 && !toca; y += 1)
         for (let x = p.x0; x <= p.x1 && !toca; x += 1) {
@@ -357,7 +422,12 @@ export function formaCerradaAlrededor(foto: ImagenRgba, caja: Caja): Caja | null
         }
       if (!toca) continue;
       tomadas.push(p);
-      u = { x0: Math.min(u.x0, p.x0), y0: Math.min(u.y0, p.y0), x1: Math.max(u.x1, p.x1), y1: Math.max(u.y1, p.y1) };
+      u = {
+        x0: Math.min(u.x0, p.x0),
+        y0: Math.min(u.y0, p.y0),
+        x1: Math.max(u.x1, p.x1),
+        y1: Math.max(u.y1, p.y1),
+      };
       crecio = true;
     }
     if (!crecio) break;
@@ -365,9 +435,16 @@ export function formaCerradaAlrededor(foto: ImagenRgba, caja: Caja): Caja | null
   /* Lo delgado (el tallo de la hoja) se pierde al reducir: se devuelve un
    * aire de `AIRE_DE_LA_FORMA` del lado, medido en 02 (faltaban 17 px de 810). */
   const g = AIRE_DE_LA_FORMA * lado;
-  const x0 = Math.max(0, (u.x0 - g) / s), y0 = Math.max(0, (u.y0 - g) / s);
-  const x1 = Math.min(foto.width, (u.x1 + 1 + g) / s), y1 = Math.min(foto.height, (u.y1 + 1 + g) / s);
-  return { x: Math.round(x0), y: Math.round(y0), ancho: Math.round(x1 - x0), alto: Math.round(y1 - y0) };
+  const x0 = Math.max(0, (u.x0 - g) / s),
+    y0 = Math.max(0, (u.y0 - g) / s);
+  const x1 = Math.min(foto.width, (u.x1 + 1 + g) / s),
+    y1 = Math.min(foto.height, (u.y1 + 1 + g) / s);
+  return {
+    x: Math.round(x0),
+    y: Math.round(y0),
+    ancho: Math.round(x1 - x0),
+    alto: Math.round(y1 - y0),
+  };
 }
 
 /** La caja recortada a la tinta, en px de la foto; `null` si no cambia o no
@@ -378,7 +455,8 @@ export function cajaALaTinta(foto: ImagenRgba, caja: Caja): Caja | null {
   const y0 = Math.max(0, Math.round(caja.y));
   const x1 = Math.min(foto.width, Math.round(caja.x + caja.ancho));
   const y1 = Math.min(foto.height, Math.round(caja.y + caja.alto));
-  const cw = x1 - x0, ch = y1 - y0;
+  const cw = x1 - x0,
+    ch = y1 - y0;
   if (cw < 16 || ch < 16) return null;
   const paso = Math.max(1, Math.floor(Math.sqrt((cw * ch) / 40000)));
   const muestra: number[][] = [];
@@ -388,7 +466,10 @@ export function cajaALaTinta(foto: ImagenRgba, caja: Caja): Caja | null {
       muestra.push([data[o]!, data[o + 1]!, data[o + 2]!]);
     }
   const fondo = mediana(muestra);
-  const cerca = muestra.filter((p) => Math.hypot(p[0]! - fondo[0]!, p[1]! - fondo[1]!, p[2]! - fondo[2]!) < DISTANCIA_DE_TINTA / 2).length;
+  const cerca = muestra.filter(
+    (p) =>
+      Math.hypot(p[0]! - fondo[0]!, p[1]! - fondo[1]!, p[2]! - fondo[2]!) < DISTANCIA_DE_TINTA / 2,
+  ).length;
   if (cerca < FONDO_DOMINANTE * muestra.length) return null;
   /* Sólo sobre fondo claro y neutro (cartón, papel, placa blanca): en 05
    * (venado sobre azul marino) el salto de luz de los cuernos finos no llega
@@ -402,13 +483,29 @@ export function cajaALaTinta(foto: ImagenRgba, caja: Caja): Caja | null {
     const o = (y * W + x) * 4;
     return 0.299 * data[o]! + 0.587 * data[o + 1]! + 0.114 * data[o + 2]!;
   };
-  const xa = Math.max(1, x0), xb = Math.min(foto.width - 1, x1);
-  const ya = Math.max(1, y0), yb = Math.min(foto.height - 1, y1);
-  const fila = (y: number) => { let n = 0; for (let x = xa; x < xb - 1; x += 1) if (Math.abs(L(x + 1, y) - L(x - 1, y)) >= SALTO_DE_TINTA) n += 1; return n; };
-  const col = (x: number) => { let n = 0; for (let y = ya; y < yb - 1; y += 1) if (Math.abs(L(x, y + 1) - L(x, y - 1)) >= SALTO_DE_TINTA) n += 1; return n; };
-  const minF = Math.max(2, RENGLON_VACIO * cw), minC = Math.max(2, RENGLON_VACIO * ch);
+  const xa = Math.max(1, x0),
+    xb = Math.min(foto.width - 1, x1);
+  const ya = Math.max(1, y0),
+    yb = Math.min(foto.height - 1, y1);
+  const fila = (y: number) => {
+    let n = 0;
+    for (let x = xa; x < xb - 1; x += 1)
+      if (Math.abs(L(x + 1, y) - L(x - 1, y)) >= SALTO_DE_TINTA) n += 1;
+    return n;
+  };
+  const col = (x: number) => {
+    let n = 0;
+    for (let y = ya; y < yb - 1; y += 1)
+      if (Math.abs(L(x, y + 1) - L(x, y - 1)) >= SALTO_DE_TINTA) n += 1;
+    return n;
+  };
+  const minF = Math.max(2, RENGLON_VACIO * cw),
+    minC = Math.max(2, RENGLON_VACIO * ch);
   const tope = (n: number) => Math.floor(RECORTE_MAXIMO * n);
-  let a = y0, b = y1 - 1, l = x0, r = x1 - 1;
+  let a = y0,
+    b = y1 - 1,
+    l = x0,
+    r = x1 - 1;
   while (a < y0 + tope(ch) && fila(a) < minF) a += 1;
   while (b > y1 - 1 - tope(ch) && fila(b) < minF) b -= 1;
   while (l < x0 + tope(cw) && col(l) < minC) l += 1;
@@ -421,8 +518,10 @@ export function cajaALaTinta(foto: ImagenRgba, caja: Caja): Caja | null {
    * lado mayor (v4): un logotipo ancho no gana alto de más. */
   const gx = Math.max(AIRE_MINIMO_DE_LA_TINTA, Math.round(AIRE_DE_LA_TINTA * (r - l)));
   const gy = Math.max(AIRE_MINIMO_DE_LA_TINTA, Math.round(AIRE_DE_LA_TINTA * (b - a)));
-  l = Math.max(x0, l - gx); r = Math.min(x1 - 1, r + gx);
-  a = Math.max(y0, a - gy); b = Math.min(y1 - 1, b + gy);
+  l = Math.max(x0, l - gx);
+  r = Math.min(x1 - 1, r + gx);
+  a = Math.max(y0, a - gy);
+  b = Math.min(y1 - 1, b + gy);
   if (a === y0 && b === y1 - 1 && l === x0 && r === x1 - 1) return null;
   return { x: l, y: a, ancho: r - l + 1, alto: b - a + 1 };
 }
@@ -435,7 +534,10 @@ function recorteDe(img: ImagenRgba, c: Caja): { imagen: ImagenRgba; cajaEnSalida
   const rh = Math.min(img.height, Math.ceil(c.y + c.alto + m)) - ry;
   const out = new Uint8ClampedArray(rw * rh * 4);
   for (let y = 0; y < rh; y += 1)
-    out.set(img.data.subarray(((y + ry) * img.width + rx) * 4, ((y + ry) * img.width + rx + rw) * 4), y * rw * 4);
+    out.set(
+      img.data.subarray(((y + ry) * img.width + rx) * 4, ((y + ry) * img.width + rx + rw) * 4),
+      y * rw * 4,
+    );
   return {
     imagen: { data: out, width: rw, height: rh },
     cajaEnSalida: { x: c.x - rx, y: c.y - ry, ancho: c.ancho, alto: c.alto },
@@ -498,7 +600,10 @@ const iouDe = (a: Caja, b: Caja) => {
 /** Qué parte de `a` cae dentro de `b`. */
 const dentroDe = (a: Caja, b: Caja) => interDe(a, b) / (a.ancho * a.alto || 1);
 
-export function siluetaSobreFondoLiso(foto: ImagenRgba, caja: Caja): (Caja & { tintaFuera: number }) | null {
+export function siluetaSobreFondoLiso(
+  foto: ImagenRgba,
+  caja: Caja,
+): (Caja & { tintaFuera: number }) | null {
   const { img, s } = reducir(foto, LADO_DE_LA_FORMA);
   const { width: w, height: h, data } = img;
   const a = Math.max(2, Math.round(ORILLA_DEL_FONDO_LISO * Math.max(w, h)));
@@ -511,7 +616,10 @@ export function siluetaSobreFondoLiso(foto: ImagenRgba, caja: Caja): (Caja & { t
       const o = (y * w + x) * 4;
       const k = ((data[o]! >> 4) << 8) | ((data[o + 1]! >> 4) << 4) | (data[o + 2]! >> 4);
       const c = cubetas.get(k) ?? { n: 0, r: 0, g: 0, b: 0 };
-      c.n += 1; c.r += data[o]!; c.g += data[o + 1]!; c.b += data[o + 2]!;
+      c.n += 1;
+      c.r += data[o]!;
+      c.g += data[o + 1]!;
+      c.b += data[o + 2]!;
       cubetas.set(k, c);
       total += 1;
     }
@@ -521,12 +629,18 @@ export function siluetaSobreFondoLiso(foto: ImagenRgba, caja: Caja): (Caja & { t
   const grupos: { col: number[]; n: number }[] = [];
   for (const c of orden) {
     const col = [c.r / c.n, c.g / c.n, c.b / c.n];
-    const g = grupos.find((q) => Math.hypot(col[0]! - q.col[0]!, col[1]! - q.col[1]!, col[2]! - q.col[2]!) < DISTANCIA_AL_FONDO_LISO / 2);
+    const g = grupos.find(
+      (q) =>
+        Math.hypot(col[0]! - q.col[0]!, col[1]! - q.col[1]!, col[2]! - q.col[2]!) <
+        DISTANCIA_AL_FONDO_LISO / 2,
+    );
     if (g) g.n += c.n;
     else if (grupos.length < 8) grupos.push({ col, n: c.n });
   }
   grupos.sort((p, q) => q.n - p.n);
-  const fondos = grupos.filter((g, i) => i === 0 || (i === 1 && g.n >= SEGUNDO_FONDO * total)).map((g) => g.col);
+  const fondos = grupos
+    .filter((g, i) => i === 0 || (i === 1 && g.n >= SEGUNDO_FONDO * total))
+    .map((g) => g.col);
   const esFondo = (o: number) => fondos.some((f) => dist(data, o, f) < DISTANCIA_AL_FONDO_LISO);
   let cubierta = 0;
   for (let y = 0; y < h; y += 1)
@@ -543,18 +657,27 @@ export function siluetaSobreFondoLiso(foto: ImagenRgba, caja: Caja): (Caja & { t
   const r = Math.max(1, Math.round((ALCANCE_DE_LA_SILUETA * Math.max(w, h)) / 2));
   const junta = morfologia(limpia, w, h, r, false);
   const { eti, info } = piezas(junta, w, h);
-  const bx0 = Math.max(0, Math.floor(caja.x * s)), by0 = Math.max(0, Math.floor(caja.y * s));
-  const bx1 = Math.min(w - 1, Math.ceil((caja.x + caja.ancho) * s)), by1 = Math.min(h - 1, Math.ceil((caja.y + caja.alto) * s));
+  const bx0 = Math.max(0, Math.floor(caja.x * s)),
+    by0 = Math.max(0, Math.floor(caja.y * s));
+  const bx1 = Math.min(w - 1, Math.ceil((caja.x + caja.ancho) * s)),
+    by1 = Math.min(h - 1, Math.ceil((caja.y + caja.alto) * s));
   const ids = new Set<number>();
   for (let y = by0; y <= by1; y += 1)
-    for (let x = bx0; x <= bx1; x += 1) if (limpia[y * w + x] && eti[y * w + x]! >= 0) ids.add(eti[y * w + x]!);
+    for (let x = bx0; x <= bx1; x += 1)
+      if (limpia[y * w + x] && eti[y * w + x]! >= 0) ids.add(eti[y * w + x]!);
   if (ids.size === 0) return null;
-  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  let x0 = w,
+    y0 = h,
+    x1 = -1,
+    y1 = -1;
   for (let y = 0; y < h; y += 1)
     for (let x = 0; x < w; x += 1) {
       const i = y * w + x;
       if (!limpia[i] || !ids.has(eti[i]!)) continue;
-      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
     }
   void info;
   /* Tocar la orilla se permite (el círculo de Santa Cruz y las cintas de
@@ -613,7 +736,8 @@ export function refinarLaCajaGanadora(
       sil !== null &&
       guias.some(
         (g) =>
-          (iouDe(sil, g.caja) >= IOU_DE_LA_SILUETA && sil.ancho * sil.alto <= SILUETA_CONTRA_SU_CAJA * g.caja.ancho * g.caja.alto) ||
+          (iouDe(sil, g.caja) >= IOU_DE_LA_SILUETA &&
+            sil.ancho * sil.alto <= SILUETA_CONTRA_SU_CAJA * g.caja.ancho * g.caja.alto) ||
           (g.score >= SCORE_QUE_ENCIERRA &&
             g.caja.ancho * g.caja.alto >= ENCIERRO_CONTRA_LA_CAJA * caja.ancho * caja.alto &&
             dentroDe(caja, g.caja) >= CONTENCION_EN_LA_FORMA),
@@ -623,12 +747,27 @@ export function refinarLaCajaGanadora(
       const { tintaFuera: _f, ...cs } = sil;
       void _f;
       const r = recorteDe(foto, cs);
-      const igual = Math.abs(sil.x - caja.x) + Math.abs(sil.y - caja.y) + Math.abs(sil.ancho - caja.ancho) + Math.abs(sil.alto - caja.alto);
+      const igual =
+        Math.abs(sil.x - caja.x) +
+        Math.abs(sil.y - caja.y) +
+        Math.abs(sil.ancho - caja.ancho) +
+        Math.abs(sil.alto - caja.alto);
       return {
         ...p,
-        diagnostico: { ...conLaCaja(p, cs), giroGrados: 0, fuenteDelGiro: "ninguna", soporte: { tipo: "superficie", esquinas: null } },
+        diagnostico: {
+          ...conLaCaja(p, cs),
+          giroGrados: 0,
+          fuenteDelGiro: "ninguna",
+          soporte: { tipo: "superficie", esquinas: null },
+        },
         hecho: [
-          { id: "silueta-sobre-fondo-liso", que: igual <= 4 ? "El fondo es liso: el logotipo es su silueta; se recortó para dejar fuera lo que está suelto lejos de él." : `El fondo es liso: el logotipo es la silueta entera por su borde exterior, ${sil.ancho} × ${sil.alto} px, derecho; lo suelto lejos de él queda fuera.` },
+          {
+            id: "silueta-sobre-fondo-liso",
+            que:
+              igual <= 4
+                ? "El fondo es liso: el logotipo es su silueta; se recortó para dejar fuera lo que está suelto lejos de él."
+                : `El fondo es liso: el logotipo es la silueta entera por su borde exterior, ${sil.ancho} × ${sil.alto} px, derecho; lo suelto lejos de él queda fuera.`,
+          },
           { id: "recorte", que: "Se recortó la silueta con su margen." },
         ],
         problemas: p.problemas.filter((x) => x.id !== "otras-figuras"),
@@ -651,9 +790,17 @@ export function refinarLaCajaGanadora(
     const r = recorteDe(foto, forma);
     return {
       ...p,
-      diagnostico: { ...conLaCaja(p, forma), giroGrados: 0, fuenteDelGiro: "ninguna", soporte: { tipo: "superficie", esquinas: null } },
+      diagnostico: {
+        ...conLaCaja(p, forma),
+        giroGrados: 0,
+        fuenteDelGiro: "ninguna",
+        soporte: { tipo: "superficie", esquinas: null },
+      },
       hecho: [
-        { id: "forma-cerrada", que: `La tinta está dentro de una forma clara y cerrada: el logotipo es la forma entera con lo que le cuelga, ${forma.ancho} × ${forma.alto} px, derecho.` },
+        {
+          id: "forma-cerrada",
+          que: `La tinta está dentro de una forma clara y cerrada: el logotipo es la forma entera con lo que le cuelga, ${forma.ancho} × ${forma.alto} px, derecho.`,
+        },
         { id: "recorte", que: "Se recortó la forma con su margen." },
       ],
       problemas: p.problemas.filter((x) => x.id !== "otras-figuras"),
@@ -674,14 +821,26 @@ export function refinarLaCajaGanadora(
   if (!t) return p;
   const s = p.cajaEnSalida && p.aplicado ? p.cajaEnSalida.ancho / caja.ancho : 1;
   const base = p.aplicado ? p.imagen : foto;
-  const enSalida: Caja = p.aplicado && p.cajaEnSalida
-    ? { x: p.cajaEnSalida.x + (t.x - caja.x) * s, y: p.cajaEnSalida.y + (t.y - caja.y) * s, ancho: t.ancho * s, alto: t.alto * s }
-    : t;
+  const enSalida: Caja =
+    p.aplicado && p.cajaEnSalida
+      ? {
+          x: p.cajaEnSalida.x + (t.x - caja.x) * s,
+          y: p.cajaEnSalida.y + (t.y - caja.y) * s,
+          ancho: t.ancho * s,
+          alto: t.alto * s,
+        }
+      : t;
   const r = recorteDe(base, enSalida);
   return {
     ...p,
     diagnostico: conLaCaja(p, t),
-    hecho: [...p.hecho, { id: "a-la-tinta", que: `La caja se ajustó a la tinta: ${Math.round(caja.alto - t.alto)} px de alto y ${Math.round(caja.ancho - t.ancho)} de ancho eran orilla o reflejo.` }],
+    hecho: [
+      ...p.hecho,
+      {
+        id: "a-la-tinta",
+        que: `La caja se ajustó a la tinta: ${Math.round(caja.alto - t.alto)} px de alto y ${Math.round(caja.ancho - t.ancho)} de ancho eran orilla o reflejo.`,
+      },
+    ],
     aplicado: true,
     imagen: r.imagen,
     cajaEnSalida: r.cajaEnSalida,

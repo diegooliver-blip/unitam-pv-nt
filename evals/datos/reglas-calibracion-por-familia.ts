@@ -269,7 +269,11 @@ async function main() {
   const gorra = partida(GORRA);
   const r = replicarBordado([origen, gorra], origen.id);
   const claves = Object.keys(r.partidas[1]!.renglones[0]!.elecciones);
-  comprobar("polo pecho izq. → gorra: no recibe bordado (es gorra)", claves.length === 0, claves.join(","));
+  comprobar(
+    "polo pecho izq. → gorra: no recibe bordado (es gorra)",
+    claves.length === 0,
+    claves.join(","),
+  );
   comprobar(
     "y su ficha dice «es gorra»",
     !!r.partidas[1]!.noAplicado?.some((n) => n.motivo === "es gorra"),

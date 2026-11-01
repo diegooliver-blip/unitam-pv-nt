@@ -34,7 +34,15 @@ export type Tipo = (typeof TIPOS)[number];
 export type CasoDelBanco = {
   id: string;
   split: Split;
-  categoria: "original" | "variante" | "sintetico" | "sin-logo" | "varios" | "digital-a-sangre" | "baja-resolucion" | "bordado-tela-oscura";
+  categoria:
+    | "original"
+    | "variante"
+    | "sintetico"
+    | "sin-logo"
+    | "varios"
+    | "digital-a-sangre"
+    | "baja-resolucion"
+    | "bordado-tela-oscura";
   /** La forma VERDADERA del logotipo (sólo sintéticos que la conocen): PNG RGBA
    *  a ×escala, cuyo píxel (0,0) cae en (x, y) de la foto. El vector se mide
    *  contra ella, no contra el raster chico que ya trae la escalera. */
@@ -82,12 +90,20 @@ export const gauss = (rnd: () => number) => {
 
 export const area = (c: Caja4) => Math.max(0, c[2] - c[0]) * Math.max(0, c[3] - c[1]);
 export function iouCaja(a: Caja4, b: Caja4) {
-  const i = area([Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])]);
+  const i = area([
+    Math.max(a[0], b[0]),
+    Math.max(a[1], b[1]),
+    Math.min(a[2], b[2]),
+    Math.min(a[3], b[3]),
+  ]);
   return i / Math.max(1, area(a) + area(b) - i);
 }
 
 export async function leerImg(ruta: string | Buffer): Promise<Img> {
-  const { data, info } = await sharp(ruta).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { data, info } = await sharp(ruta)
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
   return { w: info.width, h: info.height, d: Float32Array.from(data) };
 }
 export function nueva(w: number, h: number, rgb: readonly number[] = [0, 0, 0]): Img {
@@ -121,7 +137,9 @@ export async function jpegIda(img: Img, q: number): Promise<Img> {
 export async function escribirMascara(m: Mask, ruta: string) {
   const b = Buffer.alloc(m.w * m.h);
   for (let i = 0; i < b.length; i += 1) b[i] = m.m[i] ? 255 : 0;
-  await sharp(b, { raw: { width: m.w, height: m.h, channels: 1 } }).png().toFile(ruta);
+  await sharp(b, { raw: { width: m.w, height: m.h, channels: 1 } })
+    .png()
+    .toFile(ruta);
 }
 export async function leerMascara(ruta: string): Promise<Mask> {
   const { data, info } = await sharp(ruta).greyscale().raw().toBuffer({ resolveWithObject: true });
@@ -130,7 +148,10 @@ export async function leerMascara(ruta: string): Promise<Mask> {
   return { w: info.width, h: info.height, m };
 }
 export function cajaDeMascara(m: Mask): Caja4 | null {
-  let x0 = m.w, y0 = m.h, x1 = -1, y1 = -1;
+  let x0 = m.w,
+    y0 = m.h,
+    x1 = -1,
+    y1 = -1;
   for (let y = 0; y < m.h; y += 1)
     for (let x = 0; x < m.w; x += 1)
       if (m.m[y * m.w + x]) {
@@ -155,10 +176,13 @@ export function deformar(
   for (let y = 0; y < h; y += 1)
     for (let x = 0; x < w; x += 1) {
       const [sx, sy] = inv(x + 0.5, y + 0.5);
-      const fx = sx - 0.5, fy = sy - 0.5;
-      const x0 = Math.floor(fx), y0 = Math.floor(fy);
+      const fx = sx - 0.5,
+        fy = sy - 0.5;
+      const x0 = Math.floor(fx),
+        y0 = Math.floor(fy);
       if (x0 < 0 || y0 < 0 || x0 + 1 >= img.w || y0 + 1 >= img.h) continue;
-      const ax = fx - x0, ay = fy - y0;
+      const ax = fx - x0,
+        ay = fy - y0;
       const k = (y * w + x) * 4;
       for (let c = 0; c < 3; c += 1) {
         const p = (yy: number, xx: number) => img.d[(yy * img.w + xx) * 4 + c]!;
@@ -179,7 +203,8 @@ export function deformarMascara(
   for (let y = 0; y < h; y += 1)
     for (let x = 0; x < w; x += 1) {
       const [sx, sy] = inv(x + 0.5, y + 0.5);
-      const xi = Math.floor(sx), yi = Math.floor(sy);
+      const xi = Math.floor(sx),
+        yi = Math.floor(sy);
       if (xi >= 0 && yi >= 0 && xi < m.w && yi < m.h) o[y * w + x] = m.m[yi * m.w + xi]!;
     }
   return { w, h, m: o };
@@ -187,7 +212,8 @@ export function deformarMascara(
 export function mascaraDeCaja(w: number, h: number, c: Caja4): Mask {
   const m = new Uint8Array(w * h);
   for (let y = Math.max(0, Math.floor(c[1])); y < Math.min(h, Math.ceil(c[3])); y += 1)
-    for (let x = Math.max(0, Math.floor(c[0])); x < Math.min(w, Math.ceil(c[2])); x += 1) m[y * w + x] = 1;
+    for (let x = Math.max(0, Math.floor(c[0])); x < Math.min(w, Math.ceil(c[2])); x += 1)
+      m[y * w + x] = 1;
   return { w, h, m };
 }
 
@@ -195,7 +221,8 @@ export function mascaraDeCaja(w: number, h: number, c: Caja4): Mask {
 export function homografia(de: number[][], a: number[][]): number[] {
   const A: number[][] = [];
   for (let i = 0; i < 4; i += 1) {
-    const [x, y] = de[i]!, [u, v] = a[i]!;
+    const [x, y] = de[i]!,
+      [u, v] = a[i]!;
     A.push([x, y, 1, 0, 0, 0, -u * x, -u * y, u]);
     A.push([0, 0, 0, x, y, 1, -v * x, -v * y, v]);
   }

@@ -253,8 +253,7 @@ comprobar(
 );
 comprobar(
   "«FILIPINA MANGA CORTA:» no vuelve manga una espalda",
-  regionDe("LOGOTIPO EN ESPALDA", "FILIPINA MANGA CORTA: LOGOTIPO EN ESPALDA").region ===
-    "espalda",
+  regionDe("LOGOTIPO EN ESPALDA", "FILIPINA MANGA CORTA: LOGOTIPO EN ESPALDA").region === "espalda",
 );
 comprobar(
   "pero un cuello que lo dice despues de los dos puntos sigue siendo cuello",

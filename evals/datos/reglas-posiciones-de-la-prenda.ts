@@ -81,11 +81,7 @@ comprobar("el origen es sin-datos", bata.origen === "sin-datos");
 comprobar("no se ofrece ninguna posicion", bata.posiciones.length === 0);
 comprobar("la medida queda SIN VERIFICAR", bata.medidaSinVerificar);
 comprobar("y hay aviso", bata.aviso !== null);
-comprobar(
-  "el aviso NOMBRA la prenda",
-  bata.aviso!.includes(BATA),
-  String(bata.aviso).slice(0, 80),
-);
+comprobar("el aviso NOMBRA la prenda", bata.aviso!.includes(BATA), String(bata.aviso).slice(0, 80));
 comprobar(
   "dice que el catalogo del ERP no la cubre, con la cobertura real",
   bata.aviso!.includes("no tiene posiciones") && bata.aviso!.includes("576 de 593"),

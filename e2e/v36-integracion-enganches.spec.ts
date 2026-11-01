@@ -266,9 +266,7 @@ test("el consentimiento es un tap propio y sin él no se firma", async ({ page }
  * 3 · LA DESCARGA DEL PDF
  * ═══════════════════════════════════════════════════════════════════════════ */
 
-test("el pedido levantado ya no ofrece documentos, imprimir ni enviar", async ({
-  page,
-}, info) => {
+test("el pedido levantado ya no ofrece documentos, imprimir ni enviar", async ({ page }, info) => {
   await pedidoConBordado(page);
 
   await hastaElCierre(page);

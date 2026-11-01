@@ -198,7 +198,10 @@ async function relevo() {
         body: JSON.stringify(cuerpo),
       }),
     );
-  ok((await pedir(null, { op: "rpop", llave: LLAVE_COLA })).status === 401, "relevo sin llave → 401");
+  ok(
+    (await pedir(null, { op: "rpop", llave: LLAVE_COLA })).status === 401,
+    "relevo sin llave → 401",
+  );
   ok(
     (await pedir("Bearer otra-llave-del-mismo-largo-xxxxxxxxx", { op: "rpop", llave: LLAVE_COLA }))
       .status === 401,
@@ -209,7 +212,10 @@ async function relevo() {
     (await pedir(buena, { op: "get", llave: "pvbuzon:recientes" })).status === 400,
     "relevo no lee claves fuera de pvbuzon:envio:<id>",
   );
-  ok((await pedir(buena, { op: "del", llave: LLAVE_COLA })).status === 400, "relevo sólo rpop/get/set");
+  ok(
+    (await pedir(buena, { op: "del", llave: LLAVE_COLA })).status === 400,
+    "relevo sólo rpop/get/set",
+  );
   delete process.env["KV_REST_API_URL"];
   delete process.env["KV_REST_API_TOKEN"];
 
@@ -243,7 +249,10 @@ async function relevo() {
     log: () => {},
   });
   const fin = leerRegistro(r.datos.get(llaveDeEnvio(id)));
-  ok(fin?.estado === "enviado" && fin.resultado?.ok, "por el relevo también queda «enviado» con folio");
+  ok(
+    fin?.estado === "enviado" && fin.resultado?.ok,
+    "por el relevo también queda «enviado» con folio",
+  );
 }
 await relevo();
 if (fallas) {

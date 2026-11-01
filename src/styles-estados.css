@@ -67,8 +67,8 @@
   }
 
   :is(button, [role="button"], a) {
-    transition-property: color, background-color, background-image, border-color, box-shadow,
-      transform, opacity;
+    transition-property:
+      color, background-color, background-image, border-color, box-shadow, transform, opacity;
     transition-duration: var(--duration-fast);
     transition-timing-function: var(--ease-out-expo);
   }
@@ -124,15 +124,18 @@
     display: block;
     height: 14px;
     border-radius: 6px;
-    background: linear-gradient(
-        90deg,
-        transparent 0%,
-        color-mix(in oklab, var(--card) 70%, transparent) 50%,
-        transparent 100%
-      )
-      no-repeat,
+    background:
+      linear-gradient(
+          90deg,
+          transparent 0%,
+          color-mix(in oklab, var(--card) 70%, transparent) 50%,
+          transparent 100%
+        )
+        no-repeat,
       var(--muted);
-    background-size: 40% 100%, 100% 100%;
+    background-size:
+      40% 100%,
+      100% 100%;
     animation: estados-brillo 1.3s ease-in-out infinite;
   }
 
@@ -201,10 +204,14 @@
 }
 @keyframes estados-brillo {
   from {
-    background-position: -40% 0, 0 0;
+    background-position:
+      -40% 0,
+      0 0;
   }
   to {
-    background-position: 140% 0, 0 0;
+    background-position:
+      140% 0,
+      0 0;
   }
 }
 

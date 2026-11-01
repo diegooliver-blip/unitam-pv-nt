@@ -32,18 +32,16 @@ const sinPosiciones = PRENDAS.filter((p) => posicionesDeLaPrenda(p.sku).origen =
 const playeras = conPosiciones.filter(
   (p) =>
     p.clase === "PT_PLAYERA" &&
-    posicionesQueNoCaben({ sku: p.sku, clase: p.clase, talla: "XL" }, [
-      { clavePosicion: "080195" },
-    ]).length === 0,
+    posicionesQueNoCaben({ sku: p.sku, clase: p.clase, talla: "XL" }, [{ clavePosicion: "080195" }])
+      .length === 0,
 );
 const playera = playeras[0]!;
 /* La otra, una que NO tiene 080195 tabulada en 4L (para el caso de la talla). */
 const otraPlayera = playeras.find(
   (p) =>
     p.sku !== playera.sku &&
-    posicionesQueNoCaben({ sku: p.sku, clase: p.clase, talla: "4L" }, [
-      { clavePosicion: "080195" },
-    ]).length > 0,
+    posicionesQueNoCaben({ sku: p.sku, clase: p.clase, talla: "4L" }, [{ clavePosicion: "080195" }])
+      .length > 0,
 )!;
 /* Las batas ya tienen catálogo. La prenda «sin catálogo» sale de las 14 que
  * siguen sin posiciones: las hospitalarias JQCS… (PT_HOSPITA, hay 6). */

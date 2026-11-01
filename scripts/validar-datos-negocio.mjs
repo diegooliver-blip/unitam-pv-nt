@@ -133,7 +133,12 @@ for (const archivo of archivos) {
   }
   if (cves.size === 0) f("no trae letras");
   for (const d of c.detalle ?? [])
-    if (!cves.has(d.cve) || !(d.anchoCm > 0) || !(d.caracteresMax > 0) || ![0, 1, 2].includes(d.mayMin))
+    if (
+      !cves.has(d.cve) ||
+      !(d.anchoCm > 0) ||
+      !(d.caracteresMax > 0) ||
+      ![0, 1, 2].includes(d.mayMin)
+    )
       f(`detalle mal formado: ${JSON.stringify(d)}`);
   for (const [cve, filas] of Object.entries(c.caracteres ?? {})) {
     if (!cves.has(cve)) f(`caracteres de una letra que no está en el catálogo: ${cve}`);
@@ -165,7 +170,11 @@ for (const archivo of archivos) {
     const vistos = new Set();
     let antes = Infinity;
     for (const x of modelos) {
-      if (typeof x.modelo !== "string" || x.modelo.length !== 13 || !(Number.isInteger(x.piezas) && x.piezas > 0))
+      if (
+        typeof x.modelo !== "string" ||
+        x.modelo.length !== 13 ||
+        !(Number.isInteger(x.piezas) && x.piezas > 0)
+      )
         f(`modelo mal formado: ${JSON.stringify(x)}`);
       if (vistos.has(x.modelo)) f(`modelo repetido: ${x.modelo}`);
       if (x.piezas > antes) f(`ranking fuera de orden en ${x.modelo}`);
@@ -213,11 +222,18 @@ for (const archivo of archivos) {
     }
   });
   checar("erp-posiciones-por-tipo-prenda.json", (c, f) => {
-    if (c.filas.length !== c.conteo.posicionesActivas || c.filas.length === 0) f("conteo no cuadra");
+    if (c.filas.length !== c.conteo.posicionesActivas || c.filas.length === 0)
+      f("conteo no cuadra");
     const tipos = new Set(c.tiposPrenda.map((t) => t.id));
     const vistos = new Set();
     for (const r of c.filas) {
-      if (r.length !== c.columnas.length || !Number.isInteger(r[0]) || !r[1] || !r[2] || !tipos.has(r[5]))
+      if (
+        r.length !== c.columnas.length ||
+        !Number.isInteger(r[0]) ||
+        !r[1] ||
+        !r[2] ||
+        !tipos.has(r[5])
+      )
         f(`posición mal formada: ${JSON.stringify(r)}`);
       if (vistos.has(r[0])) f(`Id_PosicionPrenda repetido: ${r[0]}`);
       vistos.add(r[0]);
@@ -228,7 +244,8 @@ for (const archivo of archivos) {
     if (claves.size !== c.conteo.plazos || c.porSucursal.length !== c.conteo.filasSucursal)
       f("conteo no cuadra");
     for (const r of c.porSucursal)
-      if (!claves.has(r.clave) || !r.sucursal || !(r.dias >= 0)) f(`plazo mal formado: ${JSON.stringify(r)}`);
+      if (!claves.has(r.clave) || !r.sucursal || !(r.dias >= 0))
+        f(`plazo mal formado: ${JSON.stringify(r)}`);
     if (c.omisionMostrador?.estado !== "PENDIENTE" && !c.omisionMostrador?.fuente)
       f("la omisión de mostrador se declara PENDIENTE o trae fuente");
   });
@@ -245,11 +262,13 @@ for (const archivo of archivos) {
   checar("erp-precios-logotipo.json", (c, f) => {
     if (c.filas.length !== c.conteo.filas || c.filas.length === 0) f("conteo no cuadra");
     for (const r of c.filas)
-      if (!/^LG/.test(r.sku) || !r.lista || !(r.precio >= 0)) f(`precio mal formado: ${JSON.stringify(r)}`);
+      if (!/^LG/.test(r.sku) || !r.lista || !(r.precio >= 0))
+        f(`precio mal formado: ${JSON.stringify(r)}`);
   });
   checar("erp-digitalizacion.json", (c, f) => {
     if (c.xml?.nodo !== "Digit/Item" || !c.xml?.atributos?.logo) f("falta el contrato del XML");
-    if (c.skus.length !== c.conteo.skus || c.skus.some((s) => !/^DIGIT/.test(s.sku))) f("SKU DIGIT mal formados");
+    if (c.skus.length !== c.conteo.skus || c.skus.some((s) => !/^DIGIT/.test(s.sku)))
+      f("SKU DIGIT mal formados");
     for (const r of c.reglas ?? []) if (!r.fuente || !r.error) f(`regla sin fuente: ${r.id}`);
   });
 }

@@ -61,7 +61,10 @@ async function main() {
   const medidas: Record<string, Medida> = {};
   for (const f of readdirSync(`${DIR}/medidas`).filter((x) => x.endsWith(".json")))
     Object.assign(medidas, JSON.parse(readFileSync(`${DIR}/medidas/${f}`, "utf8")));
-  const grupos = JSON.parse(readFileSync(`${DIR}/grupos.json`, "utf8")) as Record<string, string[][]>;
+  const grupos = JSON.parse(readFileSync(`${DIR}/grupos.json`, "utf8")) as Record<
+    string,
+    string[][]
+  >;
 
   /* Lo ya generado se conserva (hay medidas de lotes que no viven en medidas/, p. ej.
    * lado-extra): cada foto medida hoy se ENCIMA sobre su fila anterior. */
@@ -103,7 +106,11 @@ async function main() {
         /* Traslada un punto a la silueta de esta foto y lo acerca a la tela.
          * Las zonas de la familia (pecho, bolsa, espalda…) no se mueven más de
          * 2 %: más lejos ya cae en otra parte de la prenda (la bolsa, la tapeta). */
-        const trasladar = (k: string, p: Pt | null | undefined, radio: number): Pt | null | undefined => {
+        const trasladar = (
+          k: string,
+          p: Pt | null | undefined,
+          radio: number,
+        ): Pt | null | undefined => {
           if (p === undefined || p === null) return p;
           const t: Pt = {
             x: tx(p.x),
@@ -143,7 +150,13 @@ async function main() {
         propio = !!propia?.obstaculos;
         const obst = (propio ? propia!.obstaculos : med.obstaculos) as Obstaculo[] | undefined;
         if (obst?.length) {
-          fila.obstaculos = obst.map((o) => ({ tipo: o.tipo, x0: tx(o.x0), y0: ty(o.y0), x1: tx(o.x1), y1: ty(o.y1) }));
+          fila.obstaculos = obst.map((o) => ({
+            tipo: o.tipo,
+            x0: tx(o.x0),
+            y0: ty(o.y0),
+            x1: tx(o.x1),
+            y1: ty(o.y1),
+          }));
           for (const [k, p] of Object.entries((fila.zonas ?? {}) as Record<string, Pt | null>))
             for (const o of p ? obstaculosTapados(k, p, fila.obstaculos as Obstaculo[]) : [])
               informe.tapados.push(`${foto}.zonas.${k} sobre ${o.tipo}`);

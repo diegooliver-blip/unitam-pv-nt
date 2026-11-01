@@ -17,7 +17,8 @@ const paso = (page: Page) =>
 const esperarPaso = (page: Page, p: string) =>
   expect.poll(() => paso(page), { timeout: 15_000 }).toBe(p);
 const atras = (page: Page) => page.evaluate(() => window.history.back());
-const titulo = (page: Page, t: RegExp) => expect(page.getByRole("heading", { name: t })).toBeVisible();
+const titulo = (page: Page, t: RegExp) =>
+  expect(page.getByRole("heading", { name: t })).toBeVisible();
 
 async function hasta53(page: Page, nombre: string, generado = true) {
   await clienteNuevo(page, nombre);
@@ -75,7 +76,10 @@ test("cliente registrado: 3 → 2 → 1 → bienvenida, y las capas se cierran d
   await elegirCamino(page, "registrado");
   await esperarPaso(page, "1");
   await page.getByPlaceholder(/nombre, empresa/i).fill("cartagena");
-  await page.getByRole("button", { name: /DIEGO CARTAGENA/i }).first().click();
+  await page
+    .getByRole("button", { name: /DIEGO CARTAGENA/i })
+    .first()
+    .click();
   await esperarPaso(page, "2");
   await page.getByRole("button", { name: /sí, son sus datos/i }).click();
   await esperarPaso(page, "3");
@@ -169,7 +173,10 @@ test("flecha y botón Atrás: un paso en cada pantalla, también tras generar", 
   await esperarPaso(page, "4.3");
   await flecha();
   await esperarPaso(page, "4.2");
-  await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).first().click();
+  await page
+    .getByRole("button", { name: /GENERAR MI BORDADO/i })
+    .first()
+    .click();
   await esperarPaso(page, "4.3");
   await flecha();
   await esperarPaso(page, "4.2");
@@ -221,7 +228,10 @@ test("entrar a resolver desde el resumen: desde el paso de entrada, atrás vuelv
 }) => {
   const flecha = () => page.getByTitle("Regresar un paso").click();
   await hasta53(page, "CLIENTE RESOLVER", false);
-  const alarma = page.getByTestId("alarma-del-cierre").filter({ hasText: /sin generar/ }).first();
+  const alarma = page
+    .getByTestId("alarma-del-cierre")
+    .filter({ hasText: /sin generar/ })
+    .first();
   await expect(alarma).toBeVisible();
   await alarma.click();
   await expect(page.getByTestId("barra-resolviendo")).toBeVisible();
@@ -236,6 +246,9 @@ test("entrar a resolver desde el resumen: desde el paso de entrada, atrás vuelv
   /* Y el camino de ida sigue: GENERAR resuelve y vuelve solo. */
   await alarma.click();
   await esperarPaso(page, "4.2");
-  await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).first().click();
+  await page
+    .getByRole("button", { name: /GENERAR MI BORDADO/i })
+    .first()
+    .click();
   await expect.poll(() => paso(page), { timeout: 20_000 }).toMatch(/^5/);
 });

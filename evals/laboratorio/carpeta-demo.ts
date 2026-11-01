@@ -69,7 +69,9 @@ const fotos = readdirSync(ENTRADA).filter((f) => /\.(jpe?g|png|gif|webp)$/i.test
 const resumen: Record<string, unknown>[] = [];
 for (const f of fotos) {
   if (SOLO && !f.includes(SOLO)) continue;
-  const id = (basename(f, extname(f)) + extname(f).replace(".", "-")).replace(/[^\w-]+/g, "_").slice(0, 40);
+  const id = (basename(f, extname(f)) + extname(f).replace(".", "-"))
+    .replace(/[^\w-]+/g, "_")
+    .slice(0, 40);
   try {
     const foto = await aRgba(join(ENTRADA, f));
     const t0 = performance.now();
@@ -81,12 +83,15 @@ for (const f of fotos) {
     const c = p.diagnostico.logo.caja;
 
     /* Panel 1: la foto con la caja que se tomó como logotipo. */
-    const W = foto.width, H = foto.height;
+    const W = foto.width,
+      H = foto.height;
     const caja = c
       ? `<rect x="${c.x}" y="${c.y}" width="${c.ancho}" height="${c.alto}" fill="none" stroke="#00c800" stroke-width="${Math.max(2, W / 150)}"/>`
       : "";
     const p1 = await panel(
-      png(foto).composite([{ input: Buffer.from(`<svg width="${W}" height="${H}">${caja}</svg>`) }]),
+      png(foto).composite([
+        { input: Buffer.from(`<svg width="${W}" height="${H}">${caja}</svg>`) },
+      ]),
       "#ffffff",
     );
 
@@ -98,14 +103,20 @@ for (const f of fotos) {
     let tintaFrac = 0;
     if (ac) {
       const img = ac.imagen;
-      const tinta = Array.from({ length: img.width * img.height }, (_, i) => img.data[i * 4 + 3]! >= 128);
+      const tinta = Array.from(
+        { length: img.width * img.height },
+        (_, i) => img.data[i * 4 + 3]! >= 128,
+      );
       tintaFrac = tinta.filter(Boolean).length / tinta.length;
       const k = contornoDe(mascaraDe(img.width, img.height, tinta));
       vertices = k.vertices.length;
       const poli = k.vertices.map((v) => `${v.x},${v.y}`).join(" ");
       const sw = Math.max(2, img.width / 120);
       const puntos = k.vertices
-        .map((v) => `<circle cx="${v.x}" cy="${v.y}" r="${sw * 2}" fill="#ffd400" stroke="#000" stroke-width="${sw / 2}"/>`)
+        .map(
+          (v) =>
+            `<circle cx="${v.x}" cy="${v.y}" r="${sw * 2}" fill="#ffd400" stroke="#000" stroke-width="${sw / 2}"/>`,
+        )
         .join("");
       p2 = await panel(
         png(img).composite([
@@ -116,15 +127,31 @@ for (const f of fotos) {
           },
         ]),
       );
-      const mapa = leerColoresDeDatos({ data: new Uint8ClampedArray(img.data), width: img.width, height: img.height, colorSpace: "srgb" } as ImageData);
+      const mapa = leerColoresDeDatos({
+        data: new Uint8ClampedArray(img.data),
+        width: img.width,
+        height: img.height,
+        colorSpace: "srgb",
+      } as ImageData);
       hilos = (mapa?.areas ?? []).map((a) => `${a.hiloRgb}`);
-      const paleta = (mapa?.areas ?? []).map((a) => rgbDeHilo(a.hiloRgb)).filter((x): x is [number, number, number] => x !== null);
+      const paleta = (mapa?.areas ?? [])
+        .map((a) => rgbDeHilo(a.hiloRgb))
+        .filter((x): x is [number, number, number] => x !== null);
       const planos = paleta.length ? aColoresPlanos(img, paleta) : img;
       const muestras = paleta
-        .map((rgb, i) => `<rect x="${4 + i * 30}" y="4" width="26" height="26" fill="rgb(${rgb.join(",")})" stroke="#000"/>`)
+        .map(
+          (rgb, i) =>
+            `<rect x="${4 + i * 30}" y="4" width="26" height="26" fill="rgb(${rgb.join(",")})" stroke="#000"/>`,
+        )
         .join("");
       p3 = await sharp(await panel(png(planos), "#ffffff"))
-        .composite([{ input: Buffer.from(`<svg width="${ALTO}" height="34">${muestras}</svg>`), top: 0, left: 0 }])
+        .composite([
+          {
+            input: Buffer.from(`<svg width="${ALTO}" height="34">${muestras}</svg>`),
+            top: 0,
+            left: 0,
+          },
+        ])
         .png()
         .toBuffer();
     } else {
@@ -134,7 +161,14 @@ for (const f of fotos) {
     const ancho1 = (await sharp(p1).metadata()).width!;
     const ancho2 = (await sharp(p2).metadata()).width!;
     const ancho3 = (await sharp(p3).metadata()).width!;
-    await sharp({ create: { width: ancho1 + ancho2 + ancho3 + 20, height: ALTO, channels: 3, background: "#333" } })
+    await sharp({
+      create: {
+        width: ancho1 + ancho2 + ancho3 + 20,
+        height: ALTO,
+        channels: 3,
+        background: "#333",
+      },
+    })
       .composite([
         { input: p1, left: 0, top: 0 },
         { input: p2, left: ancho1 + 10, top: 0 },
@@ -157,7 +191,9 @@ for (const f of fotos) {
       ms,
     };
     resumen.push(fila);
-    console.log(`${id.padEnd(40)} ${r.estado.padEnd(14)} tinta ${(100 * tintaFrac).toFixed(0).padStart(3)}% v${vertices} hilos ${hilos.length} ${ms}ms`);
+    console.log(
+      `${id.padEnd(40)} ${r.estado.padEnd(14)} tinta ${(100 * tintaFrac).toFixed(0).padStart(3)}% v${vertices} hilos ${hilos.length} ${ms}ms`,
+    );
   } catch (e) {
     resumen.push({ id, archivo: f, error: String(e) });
     console.log(`${id.padEnd(40)} ERROR ${String(e).slice(0, 120)}`);

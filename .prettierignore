@@ -6,3 +6,19 @@ pnpm-lock.yaml
 package-lock.json
 bun.lock
 routeTree.gen.ts
+
+# Archivos generados: se regeneran con su script, el formato no es suyo
+src/server/clientes/prioridad.server.ts
+src/lib/calibracion-por-modelo.generado.ts
+src/lib/reno/guias-generado.ts
+.claude
+.vercel
+graphify-out
+test-results*
+src/lib/reno/vocabulario-generado.ts
+# Documentos (DEFINIDO-POR-DIEGO y bitácoras): su forma es del autor
+*.md
+# Datos y salidas: su forma la decide su generador
+*.json
+*.html
+*.code-workspace

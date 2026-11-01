@@ -230,7 +230,9 @@ export function sinCuadritos(foto: ImagenRgba): ImagenRgba | null {
   const { width: W, height: H, data } = foto;
   if (W < 32 || H < 32) return null;
   const neutro = (o: number) =>
-    Math.max(data[o]!, data[o + 1]!, data[o + 2]!) - Math.min(data[o]!, data[o + 1]!, data[o + 2]!) <= 14;
+    Math.max(data[o]!, data[o + 1]!, data[o + 2]!) -
+      Math.min(data[o]!, data[o + 1]!, data[o + 2]!) <=
+    14;
   const lum = (o: number) => (data[o]! + data[o + 1]! + data[o + 2]!) / 3;
   const marco: number[] = [];
   for (let x = 0; x < W; x += 1) marco.push(x, (H - 1) * W + x);
@@ -266,7 +268,12 @@ export function sinCuadritos(foto: ImagenRgba): ImagenRgba | null {
     const i = pila.pop()!;
     const x = i % W;
     const y = (i - x) / W;
-    for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1])
+    for (const j of [
+      x > 0 ? i - 1 : -1,
+      x < W - 1 ? i + 1 : -1,
+      y > 0 ? i - W : -1,
+      y < H - 1 ? i + W : -1,
+    ])
       if (j >= 0 && !visto[j] && esLienzo(j)) {
         visto[j] = 1;
         pila.push(j);
@@ -334,7 +341,12 @@ export const P98_PARA_ACLARAR = 70;
  *  luminancia), la ganancia se topa para que ese p99 no rebase `tope`.
  *  Conmutador sólo para medir antes/después. Juez:
  *  `evals/datos/reglas-vector-tinta-clara-sobre-tela.ts`. */
-export const TINTA_CLARA_SOBRE_EL_SOPORTE = { activo: true, margen: 30, tope: 250, nivelMinimo: 1.3 };
+export const TINTA_CLARA_SOBRE_EL_SOPORTE = {
+  activo: true,
+  margen: 30,
+  tope: 250,
+  nivelMinimo: 1.3,
+};
 /** Una «caja del logotipo» que llena la foto en los dos sentidos no es un
  *  logotipo: es el revoltijo de la escena agrupado (medido: la mesa con
  *  lápices sin logotipo, y un logotipo de 40 px perdido en ella). */
@@ -386,7 +398,8 @@ const acotar = (v: number, a: number, b: number): number => (v < a ? a : v > b ?
  *  «¿hay logo?» no la juzga por su luz (`localizar-logotipo.ts:porQueNoEsLogo`). */
 export const PARTE_CON_ALFA_DEL_ARTE = 0.02;
 /** `true` si la imagen trae alfa de verdad (arte ya recortado). */
-export const traeAlfa = (img: ImagenRgba): boolean => fraccionConAlfa(img) >= PARTE_CON_ALFA_DEL_ARTE;
+export const traeAlfa = (img: ImagenRgba): boolean =>
+  fraccionConAlfa(img) >= PARTE_CON_ALFA_DEL_ARTE;
 
 function fraccionConAlfa(img: ImagenRgba): number {
   const total = img.width * img.height;
@@ -1605,7 +1618,9 @@ export function preAnalizar(foto: ImagenRgba, opciones: OpcionesDePreAnalisis = 
     marco.parte >= MARCO_LISO &&
     marco.ruido < RUIDO_MAXIMO_DEL_MARCO &&
     (d.sigmaDelBorde === null || d.sigmaDelBorde < SIGMA_DE_JPEG_DIGITAL);
-  opciones.depurar?.(`marco ${marco.parte.toFixed(3)} ruido ${marco.ruido.toFixed(2)} sigma ${d.sigmaDelBorde}`);
+  opciones.depurar?.(
+    `marco ${marco.parte.toFixed(3)} ruido ${marco.ruido.toFixed(2)} sigma ${d.sigmaDelBorde}`,
+  );
   if (!digital && !digitalConJpeg) return r;
   return sinTocar(foto, d, {
     intacto: "digital",
@@ -2992,7 +3007,9 @@ function analizar(
   const brilloEsTinta =
     orillaDuraDelBrillo(L, aw, ah, cajaA, Math.max(245, Ls + 22)) >= ORILLA_DURA_ES_TINTA;
   const quemadoEsTinta = orillaDuraDelBrillo(L, aw, ah, cajaA, 252) >= ORILLA_DURA_ES_TINTA;
-  depurar(`brillo: reflejo ${diag.reflejo.toFixed(3)} tinta ${brilloEsTinta} quemado-tinta ${quemadoEsTinta}`);
+  depurar(
+    `brillo: reflejo ${diag.reflejo.toFixed(3)} tinta ${brilloEsTinta} quemado-tinta ${quemadoEsTinta}`,
+  );
 
   const cajaEnSalida: Caja = {
     x: (cajaMarco.x0 - cajaSalida.x0) * k,

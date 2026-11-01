@@ -68,13 +68,7 @@ export { cajaDelLogotipo, claveDeZona, obstaculosTapados } from "./obstaculos-de
 export type { Obstaculo, TipoDeObstaculo } from "./obstaculos-de-la-prenda";
 
 export type ZonaDelModelo =
-  | "mangaDer"
-  | "mangaIzq"
-  | "punoDer"
-  | "punoIzq"
-  | "cuelloDer"
-  | "cuelloIzq"
-  | "cuelloAtras";
+  "mangaDer" | "mangaIzq" | "punoDer" | "punoIzq" | "cuelloDer" | "cuelloIzq" | "cuelloAtras";
 
 const NOMBRE_DE_ZONA: Record<ZonaDelModelo, string> = {
   mangaDer: "Manga derecha",
@@ -126,7 +120,9 @@ export function tipoDeMangaDelModelo(sku: string | undefined): TipoDeManga | nul
 
 /** De qué parte de la prenda es esta posición ya resuelta (nombre de su fila o
  *  zona calibrada, y su descripción del ERP para atrás del cuello). */
-export function zonaDeLaPosicion(pos: PosicionPrevia & { vista?: string; calibradaPara?: string }): ZonaDelModelo | null {
+export function zonaDeLaPosicion(
+  pos: PosicionPrevia & { vista?: string; calibradaPara?: string },
+): ZonaDelModelo | null {
   const n = pos.calibradaPara ?? pos.nombre;
   if (/^Puño derecho/i.test(n)) return "punoDer";
   if (/^Puño izquierdo/i.test(n)) return "punoIzq";
@@ -185,7 +181,10 @@ export function lugarEnElModelo(
   if (deFrente) return hay("Frente", deFrente);
   const tipo = tipoDeMangaDelModelo(sku);
   if (esPuno && (tipo === "corta" || tipo === "sin"))
-    return { hay: false, motivo: `Esta prenda es de manga ${tipo === "sin" ? "—no tiene—" : "corta"}: no tiene puño.` };
+    return {
+      hay: false,
+      motivo: `Esta prenda es de manga ${tipo === "sin" ? "—no tiene—" : "corta"}: no tiene puño.`,
+    };
   if (!esPuno && tipo === "sin") return { hay: false, motivo: "Esta prenda no tiene manga." };
   return null;
 }
@@ -206,7 +205,10 @@ export type AlineadaAlModelo = {
  *    INFERIOR» baja: `desplazamientoDeLaPosicion`, la misma regla del mapa).
  *  - El ancho es a escala real (máximo de la posición × % por cm de la foto);
  *    en manga y puño, nunca más ancho que la manga medida en ese punto. */
-export function alinearAlModelo<P extends PosicionPrevia>(pos: P, sku: string | undefined): P & AlineadaAlModelo {
+export function alinearAlModelo<P extends PosicionPrevia>(
+  pos: P,
+  sku: string | undefined,
+): P & AlineadaAlModelo {
   const zona = zonaDeLaPosicion(pos as P & { vista?: string; calibradaPara?: string });
   if (!zona) return alinearZonaDeFamilia(pos, sku);
   const lugar = lugarEnElModelo(sku, zona);
@@ -282,7 +284,10 @@ export function zonaEnElModelo(
  *  familia y la talla), sólo se topa al ancho útil medido en la foto. Sin
  *  desplazamiento por «ARRIBA/INFERIOR»: igual que en la familia, todas las
  *  regiones de una zona van en el punto medido. */
-function alinearZonaDeFamilia<P extends PosicionPrevia>(pos: P, sku: string | undefined): P & AlineadaAlModelo {
+function alinearZonaDeFamilia<P extends PosicionPrevia>(
+  pos: P,
+  sku: string | undefined,
+): P & AlineadaAlModelo {
   const q = pos as P & { vista?: VistaDeLaPrenda; calibradaPara?: string };
   const zona = q.calibradaPara ?? q.nombre;
   if (!zona) return pos;

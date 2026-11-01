@@ -404,12 +404,16 @@ export function* etapasDelPipeline(
    * lo que se conecta con la orilla; lo encerrado vuelve a tinta con sus
    * píxeles ORIGINALES (no los del repintado de reflejo). Ver interior-lleno.ts. */
   const interior = quitar
-    ? conInteriorLleno(mascaraDelBorde, recorteOriginal.width, recorteOriginal.height, (i) =>
-        // Si el ARCHIVO del cliente ya traía alfa, un hueco transparente del
-        // archivo se queda hueco: no hay píxel original que devolver. Si el
-        // alfa lo puso la localización (foto opaca), el RGB debajo es el de
-        // la foto y se devuelve.
-        preAnalisis.intacto === "alfa" ? (recorteOriginal.data[i * 4 + 3] ?? 0) >= 128 : true,
+    ? conInteriorLleno(
+        mascaraDelBorde,
+        recorteOriginal.width,
+        recorteOriginal.height,
+        (i) =>
+          // Si el ARCHIVO del cliente ya traía alfa, un hueco transparente del
+          // archivo se queda hueco: no hay píxel original que devolver. Si el
+          // alfa lo puso la localización (foto opaca), el RGB debajo es el de
+          // la foto y se devuelve.
+          preAnalisis.intacto === "alfa" ? (recorteOriginal.data[i * 4 + 3] ?? 0) >= 128 : true,
         undefined,
         fondoLiso,
       )

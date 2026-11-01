@@ -23,7 +23,9 @@ import path from "node:path";
 const require = createRequire(path.join(process.cwd(), "package.json"));
 const sql = require("mssql");
 
-for (const l of fs.readFileSync(process.env.UNITAM_ENV_LOCAL || ".env.local", "utf8").split(/\r?\n/)) {
+for (const l of fs
+  .readFileSync(process.env.UNITAM_ENV_LOCAL || ".env.local", "utf8")
+  .split(/\r?\n/)) {
   const m = /^\s*([A-Z_]+)\s*=\s*(.*)$/.exec(l);
   if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, "$2");
 }

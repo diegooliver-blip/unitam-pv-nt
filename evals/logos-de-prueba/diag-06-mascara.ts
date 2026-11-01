@@ -332,7 +332,14 @@ async function hilosYPlanos(limpio: Rgba) {
 const lum = ([r, g, b]: readonly number[]) => 0.299 * r! + 0.587 * g! + 0.114 * b!;
 const hexDe = (c: readonly number[]) =>
   "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
-void lum; void hexDe; void comprobar; void huecos; void dentroDelPoligono; void iouCajas; void cajaDeTinta; void fallos;
+void lum;
+void hexDe;
+void comprobar;
+void huecos;
+void dentroDelPoligono;
+void iouCajas;
+void cajaDeTinta;
+void fallos;
 
 /* DIAGNÓSTICO: qué región de la máscara del limpio cambia en las variaciones.
  *   DIAG_FOTO=06 npx tsx evals/logos-de-prueba/diag-06-mascara.ts
@@ -342,58 +349,98 @@ async function diag() {
   await prepararTrazador();
   const foto = process.env.DIAG_FOTO ?? "06";
   const f = VERDAD.fotos.find((x) => x.archivo.startsWith(foto))!;
-  const { img } = await recortar(readFileSync(join(BASE, "fotos", f.archivo)), f.caja, f.giroGrados);
-  const W = img.width, H = img.height;
+  const { img } = await recortar(
+    readFileSync(join(BASE, "fotos", f.archivo)),
+    f.caja,
+    f.giroGrados,
+  );
+  const W = img.width,
+    H = img.height;
   const base = limpioDe(img, false);
   const tinta = base.mascara!;
   const lu = (d: Uint8ClampedArray, p: number) => (d[p * 4]! + d[p * 4 + 1]! + d[p * 4 + 2]!) / 3;
   const sat = (d: Uint8ClampedArray, p: number) =>
-    Math.max(d[p * 4]!, d[p * 4 + 1]!, d[p * 4 + 2]!) - Math.min(d[p * 4]!, d[p * 4 + 1]!, d[p * 4 + 2]!);
+    Math.max(d[p * 4]!, d[p * 4 + 1]!, d[p * 4 + 2]!) -
+    Math.min(d[p * 4]!, d[p * 4 + 1]!, d[p * 4 + 2]!);
   let nb = 0;
   for (const v of tinta) nb += v;
   console.log(`${f.archivo} ${W}x${H} base tinta ${nb}`);
   const N = Number(process.env.DIAG_N ?? 20);
   const ious: number[] = [];
   for (let i = 0; i < N; i += 1) {
-    const r = (n: number) => { const x = Math.sin((i + 1) * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
+    const r = (n: number) => {
+      const x = Math.sin((i + 1) * 12.9898 + n * 78.233) * 43758.5453;
+      return x - Math.floor(x);
+    };
     const par = `esc ${(0.5 + r(1)).toFixed(2)} bri ${(0.75 + r(2) * 0.5).toFixed(2)} blur ${r(3) < 0.5 ? (0.3 + r(4) * 0.5).toFixed(2) : "-"} q ${Math.round(40 + r(5) * 45)}`;
     const v = await variar(img, i);
     const lv = limpioDe(v, false);
     const alfa = new Uint8ClampedArray(v.width * v.height * 4);
-    if (lv.mascara) for (let p = 0; p < lv.mascara.length; p += 1) alfa[p * 4 + 3] = lv.mascara[p] ? 255 : 0;
-    const rr = await sharp(Buffer.from(alfa), { raw: { width: v.width, height: v.height, channels: 4 } })
-      .resize(W, H, { fit: "fill" }).raw().toBuffer();
+    if (lv.mascara)
+      for (let p = 0; p < lv.mascara.length; p += 1) alfa[p * 4 + 3] = lv.mascara[p] ? 255 : 0;
+    const rr = await sharp(Buffer.from(alfa), {
+      raw: { width: v.width, height: v.height, channels: 4 },
+    })
+      .resize(W, H, { fit: "fill" })
+      .raw()
+      .toBuffer();
     const mv = new Uint8Array(W * H);
     for (let p = 0; p < mv.length; p += 1) mv[p] = rr[p * 4 + 3]! >= 128 ? 1 : 0;
     const iou = iouMascaras(tinta, mv);
     ious.push(iou);
-    const cls: Record<string, number> = { perdBlanco: 0, perdColor: 0, perdOscuro: 0, ganBlanco: 0, ganColor: 0, ganOscuro: 0 };
+    const cls: Record<string, number> = {
+      perdBlanco: 0,
+      perdColor: 0,
+      perdOscuro: 0,
+      ganBlanco: 0,
+      ganColor: 0,
+      ganOscuro: 0,
+    };
     const out = new Uint8ClampedArray(W * H * 4);
     for (let p = 0; p < W * H; p += 1) {
-      const L = lu(img.data, p), S = sat(img.data, p);
+      const L = lu(img.data, p),
+        S = sat(img.data, p);
       const k = L > 200 && S < 40 ? "Blanco" : L < 70 ? "Oscuro" : "Color";
-      if (tinta[p] && !mv[p]) { cls["perd" + k]! += 1; out.set([230, 30, 30, 255], p * 4); }
-      else if (!tinta[p] && mv[p]) { cls["gan" + k]! += 1; out.set([30, 80, 230, 255], p * 4); }
-      else if (tinta[p]) out.set([60, 170, 60, 255], p * 4);
+      if (tinta[p] && !mv[p]) {
+        cls["perd" + k]! += 1;
+        out.set([230, 30, 30, 255], p * 4);
+      } else if (!tinta[p] && mv[p]) {
+        cls["gan" + k]! += 1;
+        out.set([30, 80, 230, 255], p * 4);
+      } else if (tinta[p]) out.set([60, 170, 60, 255], p * 4);
       else out.set([250, 250, 250, 255], p * 4);
     }
     console.log(`#${i} ${par}  IoU ${iou.toFixed(3)}  ${JSON.stringify(cls)}`);
     if (iou < 0.9 && process.env.DIAG_PNG !== "0") {
-      const fot = await sharp(Buffer.from(img.data), { raw: { width: W, height: H, channels: 4 } }).png().toBuffer();
-      const dif = await sharp(Buffer.from(out), { raw: { width: W, height: H, channels: 4 } }).png().toBuffer();
+      const fot = await sharp(Buffer.from(img.data), { raw: { width: W, height: H, channels: 4 } })
+        .png()
+        .toBuffer();
+      const dif = await sharp(Buffer.from(out), { raw: { width: W, height: H, channels: 4 } })
+        .png()
+        .toBuffer();
       await sharp({ create: { width: W * 2 + 8, height: H, channels: 3, background: "#202020" } })
-        .composite([{ input: fot, left: 0, top: 0 }, { input: dif, left: W + 8, top: 0 }])
-        .png().toFile(join(SALIDA, `diag-${foto}-${i}.png`));
+        .composite([
+          { input: fot, left: 0, top: 0 },
+          { input: dif, left: W + 8, top: 0 },
+        ])
+        .png()
+        .toFile(join(SALIDA, `diag-${foto}-${i}.png`));
     }
   }
-  console.log(`IoU mín ${Math.min(...ious).toFixed(3)}  ≥0.9: ${ious.filter((x) => x >= 0.9).length}/${N}`);
+  console.log(
+    `IoU mín ${Math.min(...ious).toFixed(3)}  ≥0.9: ${ious.filter((x) => x >= 0.9).length}/${N}`,
+  );
 }
 /* DIAG_ETAPAS=7,12: blanco conservado tras cada etapa de «quitar-fondo», y la
  * máscara de cada etapa como imagen (salida/etapas-<foto>-<i>.png; i=-1 base). */
 async function etapas() {
   const foto = process.env.DIAG_FOTO ?? "06";
   const f = VERDAD.fotos.find((x) => x.archivo.startsWith(foto))!;
-  const { img } = await recortar(readFileSync(join(BASE, "fotos", f.archivo)), f.caja, f.giroGrados);
+  const { img } = await recortar(
+    readFileSync(join(BASE, "fotos", f.archivo)),
+    f.caja,
+    f.giroGrados,
+  );
   const ids = [-1, ...process.env.DIAG_ETAPAS!.split(",").map(Number)];
   for (const i of ids) {
     const v = i < 0 ? img : await variar(img, i);
@@ -407,13 +454,24 @@ async function etapas() {
     const sep = separarDelFondoRobusto(v);
     const h = sinHalo(v, sep.mascara);
     const s = sinRayaDeLaOrilla(v.width, v.height, h).mascara;
-    const m: [string, boolean[]][] = [["separar", sep.mascara], ["sinHalo", h], ["sinRaya", s]];
+    const m: [string, boolean[]][] = [
+      ["separar", sep.mascara],
+      ["sinHalo", h],
+      ["sinRaya", s],
+    ];
     const cuenta = m.map(([n, k]) => {
-      let b = 0, t = 0;
-      for (let p = 0; p < N; p += 1) if (k[p]) { t += 1; if (blanco(p)) b += 1; }
+      let b = 0,
+        t = 0;
+      for (let p = 0; p < N; p += 1)
+        if (k[p]) {
+          t += 1;
+          if (blanco(p)) b += 1;
+        }
       return `${n} tinta ${t} blanco ${b}`;
     });
-    console.log(`#${i} ${v.width}x${v.height} ruido ${ruidoDelMarco(v).toFixed(1)} mediana ${sep.pasadasDeMediana} | ${cuenta.join(" | ")}`);
+    console.log(
+      `#${i} ${v.width}x${v.height} ruido ${ruidoDelMarco(v).toFixed(1)} mediana ${sep.pasadasDeMediana} | ${cuenta.join(" | ")}`,
+    );
     const paneles = await Promise.all(
       m.map(([, k]) => {
         const o = new Uint8ClampedArray(N * 3);
@@ -421,19 +479,28 @@ async function etapas() {
           const c = k[p] ? (blanco(p) ? [230, 30, 30] : [60, 170, 60]) : [250, 250, 250];
           o.set(c, p * 3);
         }
-        return sharp(Buffer.from(o), { raw: { width: v.width, height: v.height, channels: 3 } }).png().toBuffer();
+        return sharp(Buffer.from(o), { raw: { width: v.width, height: v.height, channels: 3 } })
+          .png()
+          .toBuffer();
       }),
     );
-    await sharp({ create: { width: v.width * 3 + 16, height: v.height, channels: 3, background: "#202020" } })
+    await sharp({
+      create: { width: v.width * 3 + 16, height: v.height, channels: 3, background: "#202020" },
+    })
       .composite(paneles.map((p, k) => ({ input: p, left: k * (v.width + 8), top: 0 })))
-      .png().toFile(join(SALIDA, `etapas-${foto}-${i}.png`));
+      .png()
+      .toFile(join(SALIDA, `etapas-${foto}-${i}.png`));
   }
 }
 /* DIAG_ENCIERRO=1: histograma del encierro del blanco en las 7 fotos (base). */
 async function encierro() {
   const { encierroDelFondo } = await import("@/lib/vector/contraformas");
   for (const f of VERDAD.fotos) {
-    const { img } = await recortar(readFileSync(join(BASE, "fotos", f.archivo)), f.caja, f.giroGrados);
+    const { img } = await recortar(
+      readFileSync(join(BASE, "fotos", f.archivo)),
+      f.caja,
+      f.giroGrados,
+    );
     const t0 = performance.now();
     const sep = separarDelFondoRobusto(img);
     const e = encierroDelFondo(img, sep.mascara);
@@ -446,12 +513,20 @@ async function encierro() {
       if (sep.mascara[p]) hist[b] += 1;
       else histF[b] += 1;
     }
-    console.log(`${f.archivo} ${ms.toFixed(0)} ms  inundado por decil ${histF.join(",")} | conservado ${hist.join(",")}`);
+    console.log(
+      `${f.archivo} ${ms.toFixed(0)} ms  inundado por decil ${histF.join(",")} | conservado ${hist.join(",")}`,
+    );
     const { blancoEncerrado } = await import("@/lib/vector/contraformas");
     const be = blancoEncerrado(img, sep.mascara);
-    let t0n = 0, t1n = 0;
-    for (let p = 0; p < e.length; p += 1) { if (sep.mascara[p]) t0n += 1; if (be.mascara[p]) t1n += 1; }
-    console.log(`   blancoEncerrado: contacto ${be.contacto}, cambiados ${be.cambiados}, tinta ${t0n} → ${t1n}`);
+    let t0n = 0,
+      t1n = 0;
+    for (let p = 0; p < e.length; p += 1) {
+      if (sep.mascara[p]) t0n += 1;
+      if (be.mascara[p]) t1n += 1;
+    }
+    console.log(
+      `   blancoEncerrado: contacto ${be.contacto}, cambiados ${be.cambiados}, tinta ${t0n} → ${t1n}`,
+    );
   }
 }
 /* DIAG_CUELLO=i: dónde se detuvo la inundación contra el blanco conservado
@@ -460,7 +535,11 @@ async function encierro() {
 async function cuello() {
   const foto = process.env.DIAG_FOTO ?? "06";
   const f = VERDAD.fotos.find((x) => x.archivo.startsWith(foto))!;
-  const { img } = await recortar(readFileSync(join(BASE, "fotos", f.archivo)), f.caja, f.giroGrados);
+  const { img } = await recortar(
+    readFileSync(join(BASE, "fotos", f.archivo)),
+    f.caja,
+    f.giroGrados,
+  );
   for (const i of process.env.DIAG_CUELLO!.split(",").map(Number)) {
     const v = i < 0 ? img : await variar(img, i);
     const { width: W, height: H, data: d } = v;
@@ -472,7 +551,9 @@ async function cuello() {
       const x = p % W;
       let c = [255, 255, 255];
       if (m[p] && blanco(p)) {
-        const nb = [p - 1, p + 1, p - W, p + W].some((q) => q >= 0 && q < W * H && Math.abs((q % W) - x) <= 1 && !m[q]);
+        const nb = [p - 1, p + 1, p - W, p + W].some(
+          (q) => q >= 0 && q < W * H && Math.abs((q % W) - x) <= 1 && !m[q],
+        );
         c = nb ? [255, 200, 0] : [230, 40, 40];
         if (nb) toque += 1;
       } else if (m[p]) c = [150, 150, 150];
@@ -483,31 +564,45 @@ async function cuello() {
      * recorte arranca en x=184, y=74 de la foto → filos de bloque en x≡0,
      * y≡6 (mód 8) del recorte). Pares fondo|conservado y su salto de color. */
     if (i < 0) {
-      let pares = 0, enRejilla = 0, saltoMax = 0;
+      let pares = 0,
+        enRejilla = 0,
+        saltoMax = 0;
       const saltos: number[] = [];
-      const L0 = 184 % 8, T0 = 74 % 8;
+      const L0 = 184 % 8,
+        T0 = 74 % 8;
       for (let p = 0; p < W * H; p += 1) {
         if (!(m[p] && blanco(p))) continue;
-        const x = p % W, y = (p - x) / W;
+        const x = p % W,
+          y = (p - x) / W;
         for (const [q, borde] of [
-          [p - 1, (x + L0) % 8 === 0], [p + 1, (x + 1 + L0) % 8 === 0],
-          [p - W, (y + T0) % 8 === 0], [p + W, (y + 1 + T0) % 8 === 0],
+          [p - 1, (x + L0) % 8 === 0],
+          [p + 1, (x + 1 + L0) % 8 === 0],
+          [p - W, (y + T0) % 8 === 0],
+          [p + W, (y + 1 + T0) % 8 === 0],
         ] as [number, boolean][]) {
           if (q < 0 || q >= W * H || m[q]) continue;
           if (Math.abs((q % W) - x) > 1) continue;
           pares += 1;
           if (borde) enRejilla += 1;
-          const s = Math.hypot(d[p * 4]! - d[q * 4]!, d[p * 4 + 1]! - d[q * 4 + 1]!, d[p * 4 + 2]! - d[q * 4 + 2]!);
+          const s = Math.hypot(
+            d[p * 4]! - d[q * 4]!,
+            d[p * 4 + 1]! - d[q * 4 + 1]!,
+            d[p * 4 + 2]! - d[q * 4 + 2]!,
+          );
           saltos.push(s);
           saltoMax = Math.max(saltoMax, s);
         }
       }
       saltos.sort((a, b) => a - b);
-      console.log(`  pares de contacto ${pares}; en filo de bloque 8x8: ${(100 * enRejilla / pares).toFixed(1)} % (al azar 12.5 %); salto mediana ${saltos[saltos.length >> 1]!.toFixed(1)} p90 ${saltos[Math.floor(saltos.length * 0.9)]!.toFixed(1)}`);
+      console.log(
+        `  pares de contacto ${pares}; en filo de bloque 8x8: ${((100 * enRejilla) / pares).toFixed(1)} % (al azar 12.5 %); salto mediana ${saltos[saltos.length >> 1]!.toFixed(1)} p90 ${saltos[Math.floor(saltos.length * 0.9)]!.toFixed(1)}`,
+      );
     }
     console.log(`#${i} contacto blanco-conservado/fondo: ${toque} px`);
     await sharp(Buffer.from(o), { raw: { width: W, height: H, channels: 3 } })
-      .resize(W * 3, H * 3, { kernel: "nearest" }).png().toFile(join(SALIDA, `cuello-${foto}-${i}.png`));
+      .resize(W * 3, H * 3, { kernel: "nearest" })
+      .png()
+      .toFile(join(SALIDA, `cuello-${foto}-${i}.png`));
   }
 }
 if (process.env.DIAG_CUELLO) void cuello();

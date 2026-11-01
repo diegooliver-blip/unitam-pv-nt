@@ -31,9 +31,11 @@ const salida = {
     fecha: grande.fecha,
   },
   regla: {
-    tipos: "id → [clase, familia, descripcion, genero] (pvuTiposPrenda / pvuClasesPrendas); genero '' = el ERP no lo dice",
+    tipos:
+      "id → [clase, familia, descripcion, genero] (pvuTiposPrenda / pvuClasesPrendas); genero '' = el ERP no lo dice",
     sku: "SKU padre (10 caracteres) → id del tipo (pvuTiposPrendaDetalle). Si un SKU aparece en dos tipos se queda el primero y se lista en `repetidos`",
-    telas: "SKU padre → [[claveTela, nombreTela, nArticulos]] (viTelasArticulo); varias telas = por color/forro, no se elige una",
+    telas:
+      "SKU padre → [[claveTela, nombreTela, nArticulos]] (viTelasArticulo); varias telas = por color/forro, no se elige una",
     telaPendiente: "id del tipo → motivo por el que el ERP no da tela",
   },
   repetidos,

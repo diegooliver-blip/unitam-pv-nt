@@ -589,8 +589,7 @@ export function medirConfianzaDelVectorizado(e: EntradaDeConfianza): ConfianzaDe
     soloLejos[p] = 0;
   }
   const manchaSinColor =
-    piezasDe(soloLejos, ancho, alto, 1).reduce((m, pz) => Math.max(m, pz.pixeles.length), 0) /
-    silA;
+    piezasDe(soloLejos, ancho, alto, 1).reduce((m, pz) => Math.max(m, pz.pixeles.length), 0) / silA;
   const sPiezas =
     (piezasA.length ? piezasConservadas / piezasA.length : 1) *
     (1 - Math.min(0.5, (0.5 * piezasNuevas) / Math.max(1, piezasA.length)));
@@ -640,7 +639,9 @@ export function medirConfianzaDelVectorizado(e: EntradaDeConfianza): ConfianzaDe
   if (fraccionSinColor > 0.02)
     motivos.push(`${pct(fraccionSinColor)} del logotipo trae un color que el vector no tiene.`);
   if (manchaSinColor >= MANCHA_SIN_COLOR_MAXIMA)
-    motivos.push(`Una mancha de ${pct(manchaSinColor)} de la foto no tiene color en el vector: falta un pedazo del logotipo.`);
+    motivos.push(
+      `Una mancha de ${pct(manchaSinColor)} de la foto no tiene color en el vector: falta un pedazo del logotipo.`,
+    );
   if (faltanPiezas > 0)
     motivos.push(
       `Faltan ${faltanPiezas} de ${piezasA.length} piezas del original (una letra, un punto o un hueco).`,

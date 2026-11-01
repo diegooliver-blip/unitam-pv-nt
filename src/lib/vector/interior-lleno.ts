@@ -141,7 +141,12 @@ export function conInteriorLleno(
     const p = paso[i]! + 1;
     if (p > r) continue;
     const x = i % ancho;
-    const vecinos = [x > 0 ? i - 1 : -1, x < ancho - 1 ? i + 1 : -1, i >= ancho ? i - ancho : -1, i < n - ancho ? i + ancho : -1];
+    const vecinos = [
+      x > 0 ? i - 1 : -1,
+      x < ancho - 1 ? i + 1 : -1,
+      i >= ancho ? i - ancho : -1,
+      i < n - ancho ? i + ancho : -1,
+    ];
     for (const j of vecinos)
       if (j >= 0 && !mascara[j] && !afuera[j]) {
         afuera[j] = 1;
@@ -198,7 +203,12 @@ export function conInteriorLleno(
       if (dist[i]! > r) esCuarto = true;
       if (abierto[i]) encerrada = false;
       const x = i % ancho;
-      const vecinos = [x > 0 ? i - 1 : -1, x < ancho - 1 ? i + 1 : -1, i >= ancho ? i - ancho : -1, i < n - ancho ? i + ancho : -1];
+      const vecinos = [
+        x > 0 ? i - 1 : -1,
+        x < ancho - 1 ? i + 1 : -1,
+        i >= ancho ? i - ancho : -1,
+        i < n - ancho ? i + ancho : -1,
+      ];
       for (const j of vecinos)
         if (j >= 0 && !mascara[j] && !afuera[j] && !visto[j]) {
           visto[j] = 1;
@@ -229,7 +239,8 @@ export function fondoEsLiso(
   const { width: w, height: h, data } = img;
   const bx = Math.max(2, Math.round(w * 0.04));
   const by = Math.max(2, Math.round(h * 0.04));
-  const luz = (i: number) => 0.299 * data[i * 4]! + 0.587 * data[i * 4 + 1]! + 0.114 * data[i * 4 + 2]!;
+  const luz = (i: number) =>
+    0.299 * data[i * 4]! + 0.587 * data[i * 4 + 1]! + 0.114 * data[i * 4 + 2]!;
   const paso = Math.max(1, Math.floor((w * h) / 40000));
   let k = 0;
   let suma = 0;

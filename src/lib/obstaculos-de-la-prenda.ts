@@ -5,13 +5,7 @@
 
 type PuntoMedido = { x: number; y: number; ancho?: number; giro?: number };
 export type TipoDeObstaculo =
-  | "bolsa"
-  | "botones"
-  | "cierre"
-  | "reflejante"
-  | "costura"
-  | "etiqueta"
-  | "visera";
+  "bolsa" | "botones" | "cierre" | "reflejante" | "costura" | "etiqueta" | "visera";
 /** Caja de algo que no se borda encima: [x0, y0] arriba-izquierda, [x1, y1] abajo-derecha. */
 export type Obstaculo = { tipo: TipoDeObstaculo; x0: number; y0: number; x1: number; y1: number };
 

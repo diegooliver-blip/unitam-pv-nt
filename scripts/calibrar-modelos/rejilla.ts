@@ -36,19 +36,35 @@ async function main() {
   for (let x = Math.ceil(x0); x <= x1; x++) {
     if (x % paso) continue;
     const fuerte = x % (paso * 5) === 0;
-    lineas.push(`<line x1="${px(x)}" y1="0" x2="${px(x)}" y2="${OH}" stroke="${fuerte ? "#e00" : "#f88"}" stroke-width="${fuerte ? 1.4 : 0.6}" opacity="0.8"/>`);
-    if (fuerte || paso === 5) lineas.push(`<text x="${px(x) + 2}" y="12" font-size="11" fill="#c00" font-family="Arial">${x}</text>`);
+    lineas.push(
+      `<line x1="${px(x)}" y1="0" x2="${px(x)}" y2="${OH}" stroke="${fuerte ? "#e00" : "#f88"}" stroke-width="${fuerte ? 1.4 : 0.6}" opacity="0.8"/>`,
+    );
+    if (fuerte || paso === 5)
+      lineas.push(
+        `<text x="${px(x) + 2}" y="12" font-size="11" fill="#c00" font-family="Arial">${x}</text>`,
+      );
   }
   for (let y = Math.ceil(y0); y <= y1; y++) {
     if (y % paso) continue;
     const fuerte = y % (paso * 5) === 0;
-    lineas.push(`<line x1="0" y1="${py(y)}" x2="${OW}" y2="${py(y)}" stroke="${fuerte ? "#00c" : "#88f"}" stroke-width="${fuerte ? 1.4 : 0.6}" opacity="0.8"/>`);
-    if (fuerte || paso === 5) lineas.push(`<text x="2" y="${py(y) - 2}" font-size="11" fill="#00c" font-family="Arial">${y}</text>`);
+    lineas.push(
+      `<line x1="0" y1="${py(y)}" x2="${OW}" y2="${py(y)}" stroke="${fuerte ? "#00c" : "#88f"}" stroke-width="${fuerte ? 1.4 : 0.6}" opacity="0.8"/>`,
+    );
+    if (fuerte || paso === 5)
+      lineas.push(
+        `<text x="2" y="${py(y) - 2}" font-size="11" fill="#00c" font-family="Arial">${y}</text>`,
+      );
   }
   await sharp(caja)
     .extract(ex)
     .resize(OW, OH)
-    .composite([{ input: Buffer.from(`<svg width="${OW}" height="${OH}" xmlns="http://www.w3.org/2000/svg">${lineas.join("")}</svg>`) }])
+    .composite([
+      {
+        input: Buffer.from(
+          `<svg width="${OW}" height="${OH}" xmlns="http://www.w3.org/2000/svg">${lineas.join("")}</svg>`,
+        ),
+      },
+    ])
     .png()
     .toFile(salida!);
 }
