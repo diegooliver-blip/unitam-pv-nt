@@ -1,6 +1,6 @@
 // Integración de Supabase para UNITAM PV-NT.
 import { createMiddleware } from "@tanstack/react-start";
-import { supabase, supabaseConfigurado } from "./client";
+import { supabaseConfigurado } from "./configurado";
 
 /* Adjunta el bearer de Supabase a cada llamada de función de servidor.
  *
@@ -40,6 +40,9 @@ export const attachSupabaseAuth = createMiddleware({ type: "function" }).client(
      * tocarlo escribiría un error de consola en cada llamada al servidor. */
     if (!supabaseConfigurado()) return next({ headers: {} });
     try {
+      /* Diferido: el SDK (≈200 KB) sólo se descarga cuando sí hay Supabase
+       * configurado; sin él, ni entra a la carga inicial. */
+      const { supabase } = await import("./client");
       const { data } = await supabase.auth.getSession();
       token = data.session?.access_token;
     } catch {
