@@ -19,6 +19,18 @@ export type Tela = {
 const GW = 300;
 const GH = 400;
 
+/* PRENDA CLARA SOBRE FONDO BLANCO (2026-10-31): con la tolerancia general (40) el
+ * relleno desde la orilla se mete en la tela casi blanca y se come media prenda
+ * (BLCSPMLB5502D-frente perdía el pecho derecho y la manga derecha entera) o deja
+ * huecos en la orilla del puño o la manga. En estas fotos la tolerancia es 20, que
+ * separa la tela del fondo; las demás se quedan en 40 para no mover sus medidas. */
+const TOLERANCIA_POR_FOTO: Readonly<Record<string, number>> = {
+  "BLCSPMLB5502D-frente": 20,
+  "BLVSML0F4302D-frente": 20,
+  "CACSMLPK1678C-frente": 20,
+  "BLEJSLBS6602D-frente": 20,
+};
+
 export async function telaDe(foto: string): Promise<Tela> {
   const img = sharp(`public/prendas/${foto}.webp`);
   const { width: W = 0, height: H = 0 } = await img.metadata();
@@ -30,8 +42,9 @@ export async function telaDe(foto: string): Promise<Tela> {
     .raw()
     .toBuffer({ resolveWithObject: true });
   const f = [data[0]!, data[1]!, data[2]!];
+  const tol = TOLERANCIA_POR_FOTO[foto] ?? 40;
   const parecido = (i: number) =>
-    Math.abs(data[i * 3]! - f[0]!) + Math.abs(data[i * 3 + 1]! - f[1]!) + Math.abs(data[i * 3 + 2]! - f[2]!) <= 40;
+    Math.abs(data[i * 3]! - f[0]!) + Math.abs(data[i * 3 + 1]! - f[1]!) + Math.abs(data[i * 3 + 2]! - f[2]!) <= tol;
   const fondo = new Uint8Array(GW * GH);
   const cola: number[] = [];
   const sembrar = (x: number, y: number) => {
