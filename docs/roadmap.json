@@ -393,8 +393,8 @@
           "id": "infra-ramas",
           "titulo": "Limpieza de copias de trabajo y ramas viejas",
           "estado": "en-curso",
-          "fecha": "2026-10-21",
-          "detalle": "85 copias de trabajo de ramas ya fusionadas quitadas. Quedan ~86 ramas sin fusionar y 14 copias con cambios sin guardar: esperan a que Diego decida."
+          "fecha": "2026-10-31",
+          "detalle": "21-oct: 85 copias quitadas. 31-oct: otras 76 copias y 75 ramas ya fusionadas, todas limpias. Quedan 112 copias con commits sin fusionar o cambios sin guardar: esperan a que Diego decida."
         },
         {
           "id": "bridge-supervisor",
@@ -416,6 +416,13 @@
           "id": "uso-reciente-6m",
           "titulo": "Ranking real de 6 meses: modelos y posiciones",
           "detalle": "148 025 pedidos de 101 sucursales (sin PRUEBAS), pvpedmod y pvPedKitLog unidos a pvpedidos. npm run datos:uso-reciente."
+        },
+        {
+          "id": "auditoria-31-oct",
+          "titulo": "Auditoría general: RFC fuera del repo, reglas en verde, lint en 0, conexiones y carga más rápida",
+          "estado": "hecho",
+          "fecha": "2026-10-31",
+          "detalle": "Prioridad del ERP con huellas de clave (0 RFC en src/); esGorra reconoce gorras por descripción (regex con retrocesos); v31, logos-uniformes, calibración por familia y por modelo de vuelta en verde; Redis con tope de 5 s y 1 reintento, sondeo del QR pausado con la pestaña oculta y con espera creciente, workers del bordado que ya no se cuelgan; ~2.6 MB menos de JS en la pantalla del pedido; aviso de cliente sólo con cliente elegido; botones del editor que envuelven y 44 px en tablet; lint de 9 035 errores a 0. Pendiente: aplicar-a-todas-las-familias (821 de 28 905 traducciones: espalda de polo y filipinas sin medidas)."
         }
       ]
     }
@@ -664,6 +671,10 @@
     {
       "fecha": "2026-10-30T12:00:00-06:00",
       "texto": "Estudio: al soltar en una posición se elige la subposición más usada de esa prenda (pecho derecho 0803O2, 360 usos; manga 0801YZ, 339), no la del orden del ERP; soltar en manga o puño se acerca y regresa solo a la prenda completa y a la vista en que se soltó; acercar, alejar y arrastrar la vista abajo de la previsualización (botones, rueda y pellizco, hasta 400 %)."
+    },
+    {
+      "fecha": "2026-10-31T20:00:00-06:00",
+      "texto": "Auditoría general del proyecto: datos personales fuera del repo, 6 de 7 reglas rojas en verde, conexiones con tope y sondeo eficiente, carga inicial más ligera, bugs de pantalla en el editor y en el buscador de cliente, lint en 0."
     }
   ]
 }
