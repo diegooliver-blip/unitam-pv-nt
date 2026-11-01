@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 
 import { idDeEnvioValido, LLAVE_COLA, TTL_ENVIO_S } from "@/lib/erp/pedido-pv/buzon";
+import { clienteRedis, conTope, credencialesRedis } from "@/server/plataforma/redis";
 
 /* EL RELEVO DEL BUZÓN PARA EL BRIDGE (2026-10-25) · ver docs/erp/buzon-pedido-pv.md.
  *
@@ -43,10 +44,8 @@ export async function relevoDelBuzon(request: Request): Promise<Response> {
   if (request.method !== "POST") return json(405, { ok: false });
   if (!llaveValida(request.headers.get("authorization"))) return json(401, { ok: false });
 
-  const e = process.env;
-  const url = (e["KV_REST_API_URL"] ?? e["UPSTASH_REDIS_REST_URL"])?.trim();
-  const token = (e["KV_REST_API_TOKEN"] ?? e["UPSTASH_REDIS_REST_TOKEN"])?.trim();
-  if (!url || !token) return json(503, { ok: false, error: "sin Redis" });
+  const cred = credencialesRedis();
+  if (!cred) return json(503, { ok: false, error: "sin Redis" });
 
   let p: { op?: unknown; llave?: unknown; valor?: unknown };
   try {
@@ -55,21 +54,27 @@ export async function relevoDelBuzon(request: Request): Promise<Response> {
     return json(400, { ok: false });
   }
 
-  const { Redis } = await import("@upstash/redis");
-  const r = new Redis({ url, token, automaticDeserialization: false });
+  const r = await clienteRedis(cred);
 
-  if (p.op === "rpop" && p.llave === LLAVE_COLA)
-    return json(200, { ok: true, valor: await r.rpop<string>(LLAVE_COLA) });
-  if (p.op === "get" && esLlaveDeEnvio(p.llave))
-    return json(200, { ok: true, valor: await r.get<string>(p.llave) });
-  if (
-    p.op === "set" &&
-    esLlaveDeEnvio(p.llave) &&
-    typeof p.valor === "string" &&
-    p.valor.length <= MAX_VALOR
-  ) {
-    await r.set(p.llave, p.valor, { ex: TTL_ENVIO_S });
-    return json(200, { ok: true });
+  /* Redis caído o lento: 502 con el motivo al log, no una excepción sin
+   * respuesta que el bridge leería como «el relevo no existe». */
+  try {
+    if (p.op === "rpop" && p.llave === LLAVE_COLA)
+      return json(200, { ok: true, valor: await conTope(r.rpop<string>(LLAVE_COLA), "rpop") });
+    if (p.op === "get" && esLlaveDeEnvio(p.llave))
+      return json(200, { ok: true, valor: await conTope(r.get<string>(p.llave), "get") });
+    if (
+      p.op === "set" &&
+      esLlaveDeEnvio(p.llave) &&
+      typeof p.valor === "string" &&
+      p.valor.length <= MAX_VALOR
+    ) {
+      await conTope(r.set(p.llave, p.valor, { ex: TTL_ENVIO_S }), "set");
+      return json(200, { ok: true });
+    }
+  } catch (e) {
+    console.warn(`[buzon] relevo: ${e instanceof Error ? e.message : String(e)}`);
+    return json(502, { ok: false, error: "Redis no contestó" });
   }
   return json(400, { ok: false });
 }

@@ -1,4 +1,11 @@
-import { destinoDeSubida, nuevaSesion, PATRON_SESION, sesionValida } from "@/lib/destino-de-subida";
+import {
+  destinoDeSubida,
+  ESPERA_MAX_DEL_SONDEO_MS,
+  esperaDelSondeo,
+  nuevaSesion,
+  PATRON_SESION,
+  sesionValida,
+} from "@/lib/destino-de-subida";
 
 /* A dónde manda el código QR del logotipo · `destino-de-subida.ts`.
  *
@@ -143,6 +150,16 @@ comprobar(
   !sesionValida("abc/123def456ghi78"),
 );
 comprobar("el patron es el mismo objeto que se exporta", PATRON_SESION.test("abc123def456ghi7"));
+
+console.log("\nEl sondeo de la tablet se espacia sólo después de avisar");
+comprobar("sin fallos, ritmo de siempre", esperaDelSondeo(800, 0, 8) === 800);
+comprobar("antes del umbral, ritmo de siempre", esperaDelSondeo(800, 7, 8) === 800);
+comprobar("en el umbral, el doble", esperaDelSondeo(800, 8, 8) === 1600);
+comprobar(
+  "con muchos fallos, nunca pasa del tope",
+  esperaDelSondeo(800, 500, 8) === ESPERA_MAX_DEL_SONDEO_MS,
+);
+comprobar("un intervalo mayor que el tope no se acorta", esperaDelSondeo(9000, 50, 3) === 9000);
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
 process.exit(fallas === 0 ? 0 : 1);

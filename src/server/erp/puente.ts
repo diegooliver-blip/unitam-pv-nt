@@ -1,6 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 import { gzipSync } from "node:zlib";
 
+import { clienteRedis, conTope, credencialesRedis } from "@/server/plataforma/redis";
+
 import {
   CABECERA_CLIENTE_DEL_PUENTE,
   CABECERA_ESTADO_DEL_PUENTE,
@@ -80,11 +82,8 @@ function igual(propia: string, dada: string | null): boolean {
 async function redisPorOmision(
   env: Record<string, string | undefined>,
 ): Promise<RedisDelPuente | null> {
-  const url = (env["KV_REST_API_URL"] ?? env["UPSTASH_REDIS_REST_URL"])?.trim();
-  const token = (env["KV_REST_API_TOKEN"] ?? env["UPSTASH_REDIS_REST_TOKEN"])?.trim();
-  if (!url || !token) return null;
-  const { Redis } = await import("@upstash/redis");
-  return new Redis({ url, token, automaticDeserialization: false });
+  const cred = credencialesRedis(env);
+  return cred ? clienteRedis(cred) : null;
 }
 
 let enMemoria: { r: RegistroDelPuente | null; t: number } | null = null;
@@ -121,7 +120,17 @@ export async function puertaDelPuente(
 
   const leer = async (fresco = false): Promise<RegistroDelPuente | null> => {
     if (!fresco && enMemoria && ahora() - enMemoria.t < MEMORIA_REGISTRO_MS) return enMemoria.r;
-    const r = leerRegistroDelPuente(await redis.get<string>(LLAVE_REDIS_DEL_PUENTE));
+    let crudo: string | null;
+    try {
+      crudo = await conTope(redis.get<string>(LLAVE_REDIS_DEL_PUENTE), "get del registro");
+    } catch (e) {
+      /* Redis lento o caído: el motivo al log y, si la instancia aún recuerda
+       * un túnel vigente, se sigue con él en vez de declararlo caído. */
+      console.warn(`[puente] ${e instanceof Error ? e.message : String(e)}`);
+      const previo = enMemoria?.r ?? null;
+      return registroVigente(previo, ahora()) ? previo : null;
+    }
+    const r = leerRegistroDelPuente(crudo);
     const vigente = registroVigente(r, ahora()) ? r : null;
     enMemoria = { r: vigente, t: ahora() };
     return vigente;
@@ -155,9 +164,20 @@ export async function puertaDelPuente(
         error: `el túnel no contesta todavía (${e instanceof Error ? e.name : "error"})`,
       });
     }
-    const previo = leerRegistroDelPuente(await redis.get<string>(LLAVE_REDIS_DEL_PUENTE));
-    const nuevo = registroTrasLatido(previo, url, ahora());
-    await redis.set(LLAVE_REDIS_DEL_PUENTE, JSON.stringify(nuevo), { ex: TTL_DEL_PUENTE_S });
+    let nuevo: RegistroDelPuente;
+    try {
+      const previo = leerRegistroDelPuente(
+        await conTope(redis.get<string>(LLAVE_REDIS_DEL_PUENTE), "get del registro"),
+      );
+      nuevo = registroTrasLatido(previo, url, ahora());
+      await conTope(
+        redis.set(LLAVE_REDIS_DEL_PUENTE, JSON.stringify(nuevo), { ex: TTL_DEL_PUENTE_S }),
+        "set del registro",
+      );
+    } catch (e) {
+      console.warn(`[puente] registro: ${e instanceof Error ? e.message : String(e)}`);
+      return json(503, { ok: false, error: "Redis no contestó" });
+    }
     enMemoria = { r: nuevo, t: ahora() };
     return json(200, { ok: true, desde: nuevo.desde });
   }
@@ -178,7 +198,10 @@ export async function puertaDelPuente(
       signal: AbortSignal.timeout(TIEMPO_PING_MS),
     })
       .then((x) => (x.ok ? (x.json() as Promise<unknown>) : null))
-      .catch(() => null);
+      .catch((e: unknown) => {
+        console.warn(`[puente] red: ${e instanceof Error ? e.name : "error"}`);
+        return null;
+      });
     try {
       const s = await f(r.url + "/erp/health", {
         headers: conLlave(),

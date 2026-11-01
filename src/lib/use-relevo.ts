@@ -19,6 +19,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { consultarLogo, type EstadoDelAlmacen } from "@/lib/relay-logo";
+import { esperaDelSondeo } from "@/lib/destino-de-subida";
 import { MAX_IMAGENES } from "@/lib/trabajos-de-logo";
 
 export type ImagenDelRelevo = { id: string; dataUrl: string; nombre: string; lote: string | null };
@@ -60,6 +61,20 @@ export function useRelevo(sesion: string, opciones: OpcionesDelRelevo) {
     let fallos = 0;
     let tanda: ImagenDelRelevo[] = [];
     let sobran = 0;
+    /* Pestaña oculta: no se sondea; al volver se pregunta de inmediato. */
+    let enPausa = false;
+    const siguiente = (ms: number) => {
+      if (document.hidden) {
+        enPausa = true;
+        return;
+      }
+      t = window.setTimeout(preguntar, ms);
+    };
+    const alVolver = () => {
+      if (!vivo || !enPausa || document.hidden) return;
+      enPausa = false;
+      t = window.setTimeout(preguntar, 0);
+    };
     const entregar = () => {
       const lista = tanda;
       const n = sobran;
@@ -87,12 +102,13 @@ export function useRelevo(sesion: string, opciones: OpcionesDelRelevo) {
             return;
           }
           entregar();
-          t = window.setTimeout(preguntar, intervaloMs);
+          siguiente(intervaloMs);
         })
         .catch((err: unknown) => {
           if (!vivo) return;
           fallos += 1;
-          t = window.setTimeout(preguntar, intervaloMs);
+          /* Tras avisar, se espacia (hasta 5 s) en vez de martillar. */
+          siguiente(esperaDelSondeo(intervaloMs, fallos, fallosParaDecirlo));
           if (fallos < fallosParaDecirlo) return;
           setSondeoRoto(
             op.current.mensajeDeFallo?.(fallos, err) ??
@@ -100,10 +116,12 @@ export function useRelevo(sesion: string, opciones: OpcionesDelRelevo) {
           );
         });
     };
+    document.addEventListener("visibilitychange", alVolver);
     t = window.setTimeout(preguntar, intervaloMs);
     return () => {
       vivo = false;
       if (t !== undefined) window.clearTimeout(t);
+      document.removeEventListener("visibilitychange", alVolver);
     };
   }, [sesion, activo, max, intervaloMs, fallosParaDecirlo]);
 

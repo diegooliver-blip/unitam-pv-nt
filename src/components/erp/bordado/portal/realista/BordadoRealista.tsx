@@ -122,6 +122,19 @@ function unWorker(): Worker | null {
           pendientes.delete(ev.data.id);
           listo?.(ev.data);
         };
+        /* Un worker que se cae (módulo que no carga, memoria) no contesta
+         * nunca: sin esto, el bordado se quedaba esperando para siempre. Se
+         * sueltan los pedidos en curso —caen al hilo de la pantalla— y los
+         * siguientes ya no usan workers. */
+        w.onerror = (ev) => {
+          ev.preventDefault();
+          console.warn(`[bordado] el worker falló: ${ev.message || "sin detalle"}`);
+          for (const x of workers ?? []) x.terminate();
+          workers = null;
+          const enCurso = [...pendientes.entries()];
+          pendientes.clear();
+          for (const [id, listo] of enCurso) listo({ id, ok: false, motivo: "worker caído" });
+        };
         return w;
       });
     } catch {

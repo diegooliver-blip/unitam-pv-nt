@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { contextoDePlataforma } from "@/server/plataforma/contexto";
 import { ErrorDePlataforma, validarCon } from "@/server/plataforma/errores";
+import { clienteRedis, conTope, credencialesRedis } from "@/server/plataforma/redis";
 import {
   idDeEnvioValido,
   leerRegistro,
@@ -30,15 +31,12 @@ import {
 type ClienteRedis = import("@upstash/redis").Redis;
 
 async function abrirRedis(): Promise<ClienteRedis> {
-  const e = process.env;
-  const url = (e["KV_REST_API_URL"] ?? e["UPSTASH_REDIS_REST_URL"])?.trim();
-  const token = (e["KV_REST_API_TOKEN"] ?? e["UPSTASH_REDIS_REST_TOKEN"])?.trim();
-  if (!url || !token) {
+  const cred = credencialesRedis();
+  if (!cred) {
     console.warn("[buzon] sin KV_REST_API_URL/KV_REST_API_TOKEN: el buzón no está disponible");
     throw new ErrorDePlataforma("SERVICIO_NO_CONFIGURADO");
   }
-  const { Redis } = await import("@upstash/redis");
-  return new Redis({ url, token, automaticDeserialization: false });
+  return clienteRedis(cred);
 }
 
 const EntradaDeEncolar = z.object({
@@ -66,17 +64,17 @@ export const encolarPedidoPv = createServerFn({ method: "POST" })
       );
     const r = await abrirRedis();
     const llave = llaveDeEnvio(id);
-    const previo = leerRegistro(await r.get<string>(llave));
+    const previo = leerRegistro(await conTope(r.get<string>(llave), "get"));
     /* Un reintento de la misma llave no crea otro envío. */
     if (!puedeEncolar(previo)) return { ok: true, id, estado: previo!.estado };
     const reg = nuevoRegistro(id, data.cuerpo, new Date());
-    await r.set(llave, JSON.stringify(reg), { ex: TTL_ENVIO_S });
+    await conTope(r.set(llave, JSON.stringify(reg), { ex: TTL_ENVIO_S }), "set");
     const p = r.pipeline();
     p.lpush(LLAVE_COLA, id);
     p.lrem(LLAVE_RECIENTES, 0, id);
     p.lpush(LLAVE_RECIENTES, id);
     p.ltrim(LLAVE_RECIENTES, 0, MAX_RECIENTES - 1);
-    await p.exec();
+    await conTope(p.exec(), "pipeline");
     return { ok: true, id, estado: "en-cola" };
   });
 
@@ -93,7 +91,7 @@ export const estadoPedidoPv = createServerFn({ method: "GET" })
     if (!idDeEnvioValido(data.id))
       throw new ErrorDePlataforma("ENTRADA_INVALIDA", "La llave del pedido no es válida.");
     const r = await abrirRedis();
-    const reg = leerRegistro(await r.get<string>(llaveDeEnvio(data.id)));
+    const reg = leerRegistro(await conTope(r.get<string>(llaveDeEnvio(data.id)), "get"));
     /* Sólo estado y resultado: el cuerpo (con datos del cliente) no regresa. */
     return {
       id: data.id,
