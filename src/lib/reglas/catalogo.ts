@@ -166,7 +166,7 @@ export const REGLAS: readonly Regla[] = [
       "Listas del cliente que sirven para la prenda pero no para el bordado (el bordado no tiene precio ahí).",
     cita: "erp-precios-logotipo.json (IV00108); Diego 2026-10-14",
     evaluar: (c) => {
-      if (!c.encabezado.cliente.trim()) return [];
+      if (!c.encabezado.cliente.trim() || c.encabezado.buscandoCliente) return [];
       const bordado = listasDeBordadoDelEncabezado(c.encabezado);
       return listasDelEncabezado(c.encabezado)
         .filter((l) => !bordado.includes(l))
