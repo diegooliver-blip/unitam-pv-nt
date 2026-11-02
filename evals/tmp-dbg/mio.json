@@ -1,0 +1,96 @@
+{
+ "reglas-logica-de-fotos.ts": {
+  "code": 0,
+  "s": 3,
+  "cola": []
+ },
+ "reglas-paquete-arte.ts": {
+  "code": 0,
+  "s": 54,
+  "cola": []
+ },
+ "reglas-relevo-compartido.ts": {
+  "code": 0,
+  "s": 2,
+  "cola": [
+   "  ok    lo vencido no se entrega aunque el barrido haya fallado"
+  ]
+ },
+ "reglas-sin-reflejo.ts": {
+  "code": 0,
+  "s": 3,
+  "cola": []
+ },
+ "reglas-vector-basico.ts": {
+  "code": 0,
+  "s": 7,
+  "cola": []
+ },
+ "reglas-reconstruccion-ia.ts": {
+  "code": 0,
+  "s": 110,
+  "cola": [
+   "  ok    openai: la llave tampoco sale en la falla"
+  ]
+ },
+ "reglas-vector-calidad.ts": {
+  "code": 1,
+  "s": 53,
+  "cola": [
+   " FALLA  el rojo que el JPEG partió en dos vuelve a ser un rojo — #16418d, #e4b523, #c92026, #154261",
+   "1 falla(s)."
+  ]
+ },
+ "reglas-determinismo-fotos.ts": {
+  "code": 0,
+  "s": 155,
+  "cola": []
+ },
+ "reglas-vector-contraformas.ts": {
+  "code": 0,
+  "s": 37,
+  "cola": []
+ },
+ "reglas-vector-entrenamiento.ts": {
+  "code": 0,
+  "s": 3,
+  "cola": []
+ },
+ "reglas-vector-entrenamiento-recorte.ts": {
+  "code": 0,
+  "s": 3,
+  "cola": []
+ },
+ "reglas-vector-confianza.ts": {
+  "code": 1,
+  "s": 160,
+  "cola": [
+   "FALLA foto muy borrosa, sin pre-análisis  100 %  alta   color 1.00  pixeles 1.00  contorno 1.00  colores 1.00  piezas 1.00  nodos 1.00  | p95 1.0 px, piezas 3/3, colores 2/2, nodos 170",
+   " FALLA  un vector bueno nunca queda debajo de un vector roto",
+   "2 falla(s)."
+  ]
+ },
+ "reglas-vector-trazo-fiel.ts": {
+  "code": 1,
+  "s": 12,
+  "cola": [
+   " FALLA  escudo (degradado): nodos no suben de su piso (445) — 514",
+   "1 falla(s)."
+  ]
+ },
+ "reglas-vector-preparar-logotipo.ts": {
+  "code": 0,
+  "s": 209,
+  "cola": []
+ },
+ "reglas-vector-fotos-malas.ts": {
+  "code": 0,
+  "s": 319,
+  "cola": []
+ },
+ "reglas-vector-vtracer.ts": {
+  "code": 0,
+  "s": 358,
+  "cola": []
+ }
+}

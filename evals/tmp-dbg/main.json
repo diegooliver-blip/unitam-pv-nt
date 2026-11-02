@@ -1,0 +1,27 @@
+{
+ "reglas-vector-trazo-fiel.ts": {
+  "code": 1,
+  "s": 14,
+  "cola": [
+   " FALLA  escudo (degradado): nodos no suben de su piso (445) — 514",
+   "1 falla(s)."
+  ]
+ },
+ "reglas-vector-calidad.ts": {
+  "code": 1,
+  "s": 57,
+  "cola": [
+   " FALLA  el rojo que el JPEG partió en dos vuelve a ser un rojo — #16418d, #e4b523, #c92026, #154261",
+   "1 falla(s)."
+  ]
+ },
+ "reglas-vector-confianza.ts": {
+  "code": 1,
+  "s": 142,
+  "cola": [
+   "FALLA foto muy borrosa, sin pre-análisis  100 %  alta   color 1.00  pixeles 1.00  contorno 1.00  colores 1.00  piezas 1.00  nodos 1.00  | p95 1.0 px, piezas 3/3, colores 2/2, nodos 170",
+   " FALLA  un vector bueno nunca queda debajo de un vector roto",
+   "2 falla(s)."
+  ]
+ }
+}

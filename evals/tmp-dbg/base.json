@@ -1,0 +1,17 @@
+{
+ "reglas-vector-trazo-fiel.ts": {
+  "code": 0,
+  "s": 15,
+  "cola": []
+ },
+ "reglas-vector-calidad.ts": {
+  "code": 0,
+  "s": 57,
+  "cola": []
+ },
+ "reglas-vector-confianza.ts": {
+  "code": 0,
+  "s": 142,
+  "cola": []
+ }
+}
