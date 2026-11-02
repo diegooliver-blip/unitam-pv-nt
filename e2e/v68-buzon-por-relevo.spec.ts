@@ -85,3 +85,44 @@ test("cliente nuevo: se da de alta en el NT y el pedido vuelve con folio PB", as
   await clienteNuevo(page, nombre!);
   await levantarYMandar(page);
 });
+
+/* RECARGA A MEDIA ENTREGA (2026-11-02): el pedido levantado se retoma tras
+ * recargar, se manda una sola vez y, ya con folio PB, recargar otra vez no lo
+ * reenvía (pedido-levantado.ts, misma llave de idempotencia). */
+test("recargar antes y después de mandar: se retoma y no se duplica", async ({ page }) => {
+  test.setTimeout(300_000);
+  await clienteRegistrado(page);
+  await page.locator("ul.grid img[src*='/prendas/']").first().click();
+  const t30 = page.getByRole("button", { name: /^Talla 30/ });
+  if (await t30.count()) await expect(t30).toBeDisabled({ timeout: 30_000 });
+  await (await abrirTalla(page, "32")).fill("1");
+  await page.getByRole("button", { name: "Revisar y cerrar" }).click();
+  await irAlCierre(page, "levantar");
+  await cobrarLoDeHoy(page);
+  await irAlCierre(page, "levantar");
+  await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
+  await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
+  const envio = page.getByTestId("envio-al-punto-de-venta");
+  await expect(envio).toBeVisible({ timeout: 20_000 });
+
+  await page.reload();
+  await expect(page.getByTestId("envio-pv-recuperado")).toContainText(/faltaba mandarlo/i, {
+    timeout: 30_000,
+  });
+  const mandar = page.getByTestId("mandar-al-punto-de-venta");
+  if (await mandar.isVisible().catch(() => false)) await mandar.click();
+  const listo = page.getByTestId("envio-pv-listo");
+  await expect(listo).toBeVisible({ timeout: 120_000 });
+  const folio = ((await listo.innerText()).match(/PB\s*-?\s*0*(\d+)/i) ?? [])[1];
+  console.log("FOLIO:", folio, "|", (await listo.innerText()).replace(/\s+/g, " "));
+  expect(folio).toBeTruthy();
+
+  await page.reload();
+  await expect(page.getByTestId("envio-pv-recuperado")).toContainText(
+    /ya estaba en el punto de venta/i,
+    {
+      timeout: 30_000,
+    },
+  );
+  await expect(page.getByTestId("envio-pv-listo")).toContainText(folio!);
+});

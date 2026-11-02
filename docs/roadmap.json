@@ -8,8 +8,8 @@
           "id": "logo-objetivo-10h",
           "titulo": "OBJETIVO PRINCIPAL (10 h): cualquier imagen → render útil para bordado",
           "estado": "en-curso",
-          "fecha": "2026-10-06",
-          "detalle": "Fase 1: 5 investigaciones (modelos de IA, procesamiento clásico, requisitos de bordado, evaluación y robustez, auditoría del pipeline). Fase 2: integrar por iteraciones con banco de 330 casos + juez."
+          "fecha": "2026-11-02",
+          "detalle": "Fase 1: 5 investigaciones (modelos de IA, procesamiento clásico, requisitos de bordado, evaluación y robustez, auditoría del pipeline). Fase 2: integrar por iteraciones con banco de 330 casos + juez. Medida de main el 2-nov (muestra de 30, evals/laboratorio/resultados/base0211): útil para bordar 14.3 %, precisión de «listo» 42.3 %, IoU de máscara media 0.719, determinismo 100 %; estabilidad del recorte sobre las 7 fotos reales 35.7 % (meta 99 %). En producción la salida segura es «Usar la imagen del cliente» y el editor en vivo. Sigue abierto: no se marca hecho con esos números."
         },
         {
           "id": "logo-qr",
@@ -44,14 +44,15 @@
           "id": "logo-colores",
           "titulo": "Colores finos que hoy se pierden (lema amarillo, verde claro)",
           "estado": "pendiente",
-          "fecha": "2026-10-05",
-          "detalle": "v18 «islas de color» rechazada: salvaba el amarillo pero rompía el hilo claro de la foto 02."
+          "fecha": "2026-11-02",
+          "detalle": "v18 «islas de color» rechazada: salvaba el amarillo pero rompía el hilo claro de la foto 02. 2-nov: cinco intentos más, todos RECHAZADOS por la compuerta (núcleo erosionado, renglón por forma, anillo de fondo local…). Diagnóstico por etapa: el lema de 02 llega entero (13 letras) y lo borra sinIslasDeFondo porque sólo conoce una tinta; ningún umbral de color separa sus letras (136–160) de las manchas de fondo de val-01 (130–137). Necesita otra señal (trazo de letra o marca de la colaboradora). Bitácora del laboratorio, 2-nov."
         },
         {
           "id": "logo-bk",
           "titulo": "Blanco del disco de Burger King: ¿logotipo o fondo?",
-          "estado": "bloqueado",
-          "detalle": "Espera decisión de Diego."
+          "estado": "hecho",
+          "fecha": "2026-11-02",
+          "detalle": "Resuelto desde hace tiempo (Diego, 2-nov); el roadmap no se había actualizado."
         },
         {
           "id": "logo-por-prenda-recod",
@@ -221,14 +222,16 @@
         {
           "id": "pedido-levantar",
           "titulo": "Levantar el pedido real en producción",
-          "estado": "bloqueado",
-          "detalle": "Falta SUPABASE_SERVICE_ROLE_KEY en Vercel."
+          "estado": "hecho",
+          "fecha": "2026-11-02",
+          "detalle": "No depende de Supabase (orden de Diego: sin Supabase). Producción levanta y manda por el bridge directo o, desde otro equipo, por el buzón (Redis → /api/buzon-pv). Pedidos reales PB 10632, 10636, 10637 (28–30 oct). 2-nov: el pedido levantado sobrevive a la recarga y a un deploy a media sesión, sin duplicarse (pedido-levantado.ts, misma llave de idempotencia; recarga-por-chunk.ts)."
         },
         {
           "id": "pedido-nt",
           "titulo": "Envío real al punto de venta (cuenta PRUEBAS)",
-          "estado": "pendiente",
-          "detalle": "El plan ya apunta a la cuenta PRUEBAS; falta el envío real (llave de Supabase en Vercel)."
+          "estado": "hecho",
+          "fecha": "2026-11-02",
+          "detalle": "Usp_InsPedidoPv v4.5 escribe en PRUEBAS (serie PB). Diego (2-nov): el destino sigue siendo PRUEBAS. Prueba real e2e v68 con recarga antes y después de mandar."
         },
         {
           "id": "tallas-sin-precio",
@@ -392,9 +395,9 @@
         {
           "id": "infra-ramas",
           "titulo": "Limpieza de copias de trabajo y ramas viejas",
-          "estado": "en-curso",
-          "fecha": "2026-10-31",
-          "detalle": "21-oct: 85 copias quitadas. 31-oct: otras 76 copias y 75 ramas ya fusionadas, todas limpias. Quedan 112 copias con commits sin fusionar o cambios sin guardar: esperan a que Diego decida."
+          "estado": "hecho",
+          "fecha": "2026-11-02",
+          "detalle": "21-oct: 85 copias quitadas. 31-oct: otras 76 copias y 75 ramas ya fusionadas. 2-nov (Diego: archivar y borrar): 111 copias y 108 ramas quitadas; lo no fusionado y lo no guardado quedó en 121 tags archivo/* subidos a GitHub (índice: docs/archivo-copias-de-trabajo.md); carpetas huérfanas sin git en un respaldo fuera del repo. Quedan main y pausa/textos-cintas-bordado."
         },
         {
           "id": "bridge-supervisor",
