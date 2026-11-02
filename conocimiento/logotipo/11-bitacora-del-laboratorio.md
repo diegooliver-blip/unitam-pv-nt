@@ -809,10 +809,11 @@ Hipótesis nueva (no repite las del 21-oct): en `sinIslasDeFondo` la isla se juz
 con antialias; la regla de decisión (más cerca del fondo que de la tinta → sale) no cambia. Muestra de 30 casos
 (val-01…07, var-02-reflejo-1/whatsapp-0/noche-0, var-05-noche-0/lejos-0, var-07-noche-0, tela-oscura-00…07,
 sin-bordado-sans-pantalla/tarjeta, nada-00/01, varios-00/01, sangre-tres-bloques, baja-128/160-ob-disco), 2
-repeticiones, 10 procesos. Resultado en 28 de 30 medidos: 26 idénticos en caja, máscara, colores y veredicto; **val-01
+repeticiones, 10 procesos. Resultado en 30 de 30: 26 idénticos en caja, máscara, colores y veredicto; **val-01
 empeora** «revisar» 1159 nodos → «descartado» 1140 nodos (una isla de fondo con núcleo oscuro ahora se queda); val-06
-«revisar» 1332 → 1297 nodos. val-02 y var-02-reflejo-1 no terminaron dentro del tope de 30 min. Un caso de validación
-empeora → no entra; no se corrió `regresion.ts`. Lección: el núcleo también aleja del fondo a una sombra o pliegue
+«revisar» 1332 → 1297 nodos. Los dos casos del lema (terminaron después): **val-02 empeora** «fiel» 1822 nodos →
+«descartado» 1851 nodos y sigue con 3 colores (verdad 4: el lema NO vuelve); var-02-reflejo-1 sigue «descartado» con 5
+colores (1296 → 1015 nodos). Dos casos de validación empeoran y el objetivo no se logra → no entra; no se corrió `regresion.ts`. Lección: el núcleo también aleja del fondo a una sombra o pliegue
 oscuro; el criterio de color por sí solo no separa lema fino de arruga. Siguiente idea sin probar: forma (renglón de
 ≥ 4 islas alineadas de alto parecido) en vez de color.
 Base de main (dedb901) sobre la misma muestra (`resultados/base0211`, carga de 10 procesos): útil para bordar 14.3 %
