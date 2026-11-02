@@ -819,3 +819,33 @@ oscuro; el criterio de color por sí solo no separa lema fino de arruga. Siguien
 Base de main (dedb901) sobre la misma muestra (`resultados/base0211`, carga de 10 procesos): útil para bordar 14.3 %
 (n=28; validación 0/7), precisión de «listo» 42.3 % (n=26; validación 85.7 %), IoU de máscara media 0.719 (n=14; ≥ 0.9
 en 23.1 %), p95 37.4 s (mediana 9.8 s; con carga, no comparable con la meta de 20 s), determinismo 100 %.
+
+## 2026-11-02 · Isla que forma RENGLÓN (lema de 02, cuarto intento) — RECHAZADA
+
+Regla: una isla borrada vuelve si forma parte de ≥ 4 islas de < `ISLA_MAXIMA`, alto ≥ 4 px, ancho ≤ 2.5 × alto,
+alturas a ±25 %, bases a ≤ 15 % del alto, hueco ≤ 1.5 altos y ningún paso > 3 × la mediana. Muestra de 30 casos
+contra `base0211`, 2 repeticiones: 29 idénticos. val-01 pasa de «revisar» 1159 a «descartado» 1140 (4 manchas de
+fondo alineadas de 146–216 px; con la regla apagada vuelve a 1159). val-02 sigue «fiel» 1822 con 3 colores: el lema
+no vuelve. var-02-reflejo-1 sigue «descartado» 1296 con 5 colores.
+
+## 2026-11-02 · Lema de 02: diagnóstico por etapa — lo borra `sinIslasDeFondo`, no la inundación ni el halo
+
+Máscara de val-02 (797×944, banda del lema y ≥ 770, x < 600) por etapa: inundación (`separarDelFondoRobusto`)
+9 222 px → halo (`criterioDeHalo`) 6 654 (11 letras enteras; sólo sale el antialias) → contraformas 5 370 (13 letras
+de 239–1 230 px, legibles) → `sinIslasDeFondo` 0. Causa: la regla sólo conoce UNA tinta principal (disco blanco
+196,203,182); el amarillo medio de cada letra (~168,175,17) queda a 114–130 del fondo verde (~75,95,10) y a 161–172
+del blanco → «más cerca del fondo» → se borra. Las «89 piezas de 1–14 px» del intento anterior eran todas las piezas
+de la imagen (63 ≤ 14 px, fuera del lema).
+
+## 2026-11-02 · Isla lejos de su anillo de fondo LOCAL (quinto intento) — RECHAZADA antes del banco
+
+Distancia RGB entre la mediana de la mitad firme de la isla y la mediana de su anillo de fondo (2–6 px fuera de la
+máscara); candidato ≥ 90 y ≥ 150 px. Lema de val-02: 136–160. Las 4 manchas de fondo de val-01 (146–216 px): 130–137
+(y 115 la de 100 px). Lema de var-02-reflejo-1: 131–156. Se traslapan: ningún umbral de color las separa (≤ 136 mete
+las manchas; ≥ 138 pierde 3 letras). El área sí separaría (letras ≥ 239 contra manchas ≤ 216), pero sale de las fotos
+de validación y depende de la escala; no se usa.
+
+**Estado de la pieza tras cinco intentos (2-nov):** el color de la isla, solo o contra su anillo, no separa un lema
+fino de una mancha de fondo en estas fotos. Lo que queda por probar exige otra señal (p. ej. textura/borde de trazo de
+letra, o que la colaboradora marque la zona con el editor). Mientras tanto la salida en pantalla es «Usar la imagen
+del cliente» (29-oct) o el editor en vivo, que no pierden el lema.
