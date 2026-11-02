@@ -6,6 +6,7 @@ import { esPosicionDeTexto, posicionDeClave, usosDeClave } from "@/lib/mapa-de-p
 import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import { normalizarClase } from "@/lib/erp/familia";
 import { usosDePosicionEnLaPrenda } from "@/lib/erp/uso-reciente";
+import { ladoDeLaDescripcion, lugarEnLaFoto, rangoDeLado } from "@/lib/erp/lugar-en-la-foto";
 import {
   NOMBRE_DE_REGION,
   indiceDesdeRegiones,
@@ -58,6 +59,9 @@ export type ResultadoDePrenda =
       /** origen → destino, para enseñarlo. */
       traducciones: { de: string; a: string; nombre: string }[];
       ajustes: AjusteDeTamano[];
+      /** Las que ninguna candidata dejaba en la foto sin tapar nada: se puso la
+       *  más usada y se avisa (2026-11-02). */
+      fueraDeLaFoto: { clave: string; motivo: string }[];
     }
   | { partidaId: string; estado: "revisar"; motivo: string };
 
@@ -175,6 +179,8 @@ export function traducirBordadoAPrenda(
   const elecciones: Record<string, Eleccion> = {};
   const traducciones: { de: string; a: string; nombre: string }[] = [];
   const ajustes: AjusteDeTamano[] = [];
+  const fueraDeLaFoto: { clave: string; motivo: string }[] = [];
+  const catalogoOrigen = posicionesDeLaPrenda(skuOrigen, { soloBordado: true }).posiciones;
   for (const [claveOrigen, e] of Object.entries(juego)) {
     const fila = posicionDeClave(claveOrigen, skuOrigen)?.nombre;
     if (!fila) return revisar(`No se reconoce la posición de origen ${claveOrigen}.`);
@@ -210,6 +216,23 @@ export function traducirBordadoAPrenda(
     candidatas = [...candidatas].sort(
       (a, b) => usosEnDestino(claveDe(b)) - usosEnDestino(claveDe(a)) || usos(b) - usos(a),
     );
+    /* 2026-11-02 · De un origen centrado (sin izquierda/derecha en el ERP), las
+     * centradas antes que las laterales; de uno lateral, su mismo lado. Y entre
+     * ellas, primero las que SE DIBUJAN en la foto de ese modelo sin tapar
+     * botones, costura, etiqueta… (`lugarEnLaFoto`). Si ninguna cabe queda la
+     * más usada y se avisa en `fueraDeLaFoto`. Orden estable: dentro de cada
+     * grupo sigue mandando el uso. */
+    const descOrigen = catalogoOrigen.find((p) => claveDe(p) === claveOrigen)?.descripcion ?? "";
+    const ladoO = ladoDeLaDescripcion(`${fila} ${descOrigen}`);
+    const filaD = (p: PosicionDelCatalogo) =>
+      posicionDeClave(claveDe(p), destino.modelo)?.nombre ?? "";
+    const rango = (p: PosicionDelCatalogo) =>
+      rangoDeLado(ladoO, ladoDeLaDescripcion(`${filaD(p)} ${p.descripcion}`));
+    const lugar = new Map(
+      candidatas.map((p) => [claveDe(p), lugarEnLaFoto(claveDe(p), destino.modelo, e)]),
+    );
+    const enFoto = (p: PosicionDelCatalogo) => (lugar.get(claveDe(p))!.cabe ? 0 : 1);
+    candidatas.sort((a, b) => enFoto(a) - enFoto(b) || rango(a) - rango(b));
     if (candidatas.length === 0)
       return revisar(
         `${nombre} no tiene en el ERP ${esTexto ? "una posición de texto" : "una posición de logotipo"} en ${eq.regiones.join(" / ") || eq.claves.join(" / ")} (equivale a «${fila}»).`,
@@ -240,9 +263,18 @@ export function traducirBordadoAPrenda(
     if (elecciones[clave])
       return revisar(`Dos posiciones del origen caen en el mismo lugar de ${nombre} (${clave}).`);
     elecciones[clave] = copia;
+    const l = lugar.get(clave);
+    if (l && !l.cabe) fueraDeLaFoto.push({ clave, motivo: l.motivo });
     traducciones.push({ de: claveOrigen, a: clave, nombre: elegida.descripcion.trim() });
   }
-  return { partidaId: destino.id, estado: "aplica", elecciones, traducciones, ajustes };
+  return {
+    partidaId: destino.id,
+    estado: "aplica",
+    elecciones,
+    traducciones,
+    ajustes,
+    fueraDeLaFoto,
+  };
 }
 
 export type ResumenDeReplica = {
