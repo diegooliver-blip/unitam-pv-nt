@@ -88,7 +88,14 @@ export function chequeos(r: Resultado, c: CasoDelBanco): Chequeos {
      * toma uno → 0 por construcción. No se mide aquí (lo cubren caja y recall);
      * la máscara por logotipo pide guardar la máscara del pipeline: PENDIENTE. */
     mascara: c.mascara && c.categoria !== "varios" ? !r.fallo && r.iouMascara !== null && r.iouMascara >= M.IOU_MASCARA_ACIERTO : null,
-    nColores: c.ref.nColores === null ? null : !r.fallo && r.nColores === c.ref.nColores,
+    /* Los colores son «del logotipo» solo si se leyeron sobre él: con la caja
+     * fuera (IoU < IOU_CAJA_PARA_COLORES), atinar el número es casualidad y
+     * cuenta como fallo. Antes de esta regla val-03 «acertaba» 4 colores
+     * leídos de media mochila (IoU 0.08). */
+    nColores:
+      c.ref.nColores === null
+        ? null
+        : !r.fallo && r.nColores === c.ref.nColores && (iou === null || iou >= M.IOU_CAJA_PARA_COLORES),
   };
 }
 
