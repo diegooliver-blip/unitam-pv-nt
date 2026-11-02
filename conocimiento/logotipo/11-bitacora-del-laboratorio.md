@@ -139,3 +139,21 @@ banco y ayuda a Burger King (4 capas con blanco, 327 nodos), pero rompe la compu
 Contexto: desde este día el vector ya no es el producto (Diego: «no nos sirve»); el recorte
 enderezado es el arte. Las siguientes iteraciones priorizan DETECCIÓN y CAJA en baja resolución
 (línea base v10 de la familia `baja-resolucion` arriba).
+
+## 2026-10-04 · Iteración h3 «una mancha no es el logotipo» (localizador) — PENDIENTE: compuerta con `vector-confianza` en FALLA sin diagnosticar (v11)
+
+Hipótesis: cuando la red ve el logotipo con confianza, el localizador no puede quedarse con una
+mancha. Caso: Burger King 2021 a 320 px (imagen de terceros, reproducida sólo fuera del repo): red
+282 × 279 con score 0.598, clásico 14 × 15 dentro de ella (0.003 de su área). `elEntero` exigía
+`SCORE_PARA_RESCATAR` = 0.6 y se quedaba sin probar; el pre-análisis juzgaba la mancha y salía
+«volver a tomar · logo-muy-chico · borrosa» sobre un PNG nítido.
+Cambio (`localizar-logotipo.ts`): si la caja del clásico ocupa < `PARTE_DE_UNA_MANCHA` = 0.05 de la
+de la red, el entero se intenta con score ≥ `SCORE_DE_LA_MANCHA` = 0.5 (arriba de 0.38–0.45 de las
+fotos inservibles). El entero sigue pidiendo IoU ≥ 0.6 con la red y la compuerta «¿hay logo?».
+Medido: BK 2021 w320 → «apta», caja 286 × 311, 2 capas, 587 nodos, 69 × 76 mm; las otras 17
+variantes de BK 1999/2021, idénticas. Banco: `baja-resolucion` 32/32 casos idénticos a `v10-baja`
+(IoU ≥ 0.85 6 → 6, hayLogo 25 → 25, falsos positivos sin logo 1 → 1); `--shard 1/11` 26/26
+idénticos a `base-v10` (IoU ≥ 0.85 14 → 14, FP 0 → 0). El juez rechaza sólo por corrida parcial
+(32 de 316). **Neutro en el banco**: ningún caso del banco cae en la ventana score 0.5–0.6 con
+mancha; falta un caso así en el banco (generarlo: logotipo de contorno claro sobre fondo blanco).
+Compuerta `regresion.ts --base it8b --candidato h3`: RECHAZADO, 31 pasan y 2 fallan (`vector-confianza` 120 s, `vector-vtracer` 271 s; ninguna es timeout de 25 min). Sin diagnosticar si es por este cambio o por la carga de otra iteración en paralelo: correr `reglas-vector-confianza.ts` y `reglas-vector-vtracer.ts` con y sin el cambio antes de integrar. e2e del logotipo sin correr.

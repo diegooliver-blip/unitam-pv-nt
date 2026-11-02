@@ -78,6 +78,16 @@ const area = (c: Caja) => c.ancho * c.alto;
  *  verdad. Con «mejor que el pedazo» bastaba y en Svetia salía una caja de
  *  997 × 553 que se comía la bolsa (IoU 0.52 con la red, peor que antes). */
 export const IOU_DEL_ENTERO = 0.6;
+/** UNA MANCHA NO ES EL LOGOTIPO (iteración h3). Si la caja del clásico es una
+ *  mancha —menos de `PARTE_DE_UNA_MANCHA` de la caja de la red que la
+ *  contiene—, la red no necesita `SCORE_PARA_RESCATAR` para que se intente el
+ *  entero: basta `SCORE_DE_LA_MANCHA`, arriba de lo que da en fotos
+ *  inservibles (0.38–0.45). Medido: Burger King 2021 a 320 px, red 282 × 279
+ *  con score 0.598, clásico 14 × 15 (0.003 de la caja de la red): salía
+ *  «logo-muy-chico · borrosa» sobre un PNG nítido. El entero sigue pidiendo
+ *  IoU ≥ `IOU_DEL_ENTERO` con la red y pasa por `compuertaHayLogo`. */
+export const PARTE_DE_UNA_MANCHA = 0.05;
+export const SCORE_DE_LA_MANCHA = 0.5;
 
 /* EL LOGOTIPO LLENA LA FOTO. Un arte descargado («SUPER COOL!», 1024 × 791)
  * llega hasta 10 px de la orilla: no hay anillo alrededor para aprender el
@@ -352,7 +362,8 @@ function elEntero(
   base: PreAnalisis,
   opciones: OpcionesDePreAnalisis,
 ): { r: PreAnalisis; como: string } | null {
-  if (guia.score < SCORE_PARA_RESCATAR) return null;
+  const esMancha = area(cajaBase) < PARTE_DE_UNA_MANCHA * area(guia.caja);
+  if (guia.score < (esMancha ? SCORE_DE_LA_MANCHA : SCORE_PARA_RESCATAR)) return null;
   if (area(cajaBase) >= PARTE_MINIMA_DE_LA_RED * area(guia.caja)) return null;
   const vale = (r: PreAnalisis | null): r is PreAnalisis => {
     const c = r?.diagnostico.logo.caja ?? null;
