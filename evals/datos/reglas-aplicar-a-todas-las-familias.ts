@@ -7,6 +7,7 @@ import { usosDePosicionEnLaPrenda } from "@/lib/erp/uso-reciente";
 import { posicionesParaDibujar } from "@/lib/calibracion-de-dibujo";
 import { medidasDeLaVista, modeloDeLaFoto } from "@/lib/calibracion-por-modelo";
 import { claveDeZona, obstaculosTapados } from "@/lib/obstaculos-de-la-prenda";
+import { lugarEnLaFoto, rangoDeLado } from "@/lib/erp/lugar-en-la-foto";
 
 /* «APLICAR BORDADO A TODAS LAS FAMILIAS» · MATRIZ DE EQUIVALENCIAS (Diego,
  * 2026-10-26: «que se calibre correctamente dónde va esa posición en overol,
@@ -101,6 +102,7 @@ type Celda = {
 const matriz = new Map<string, Celda[]>();
 const sinPosicion = new Map<string, Map<string, number>>();
 let traducciones = 0;
+let avisadas = 0;
 
 for (const [clase, etiqueta, re] of FAMILIAS) {
   const origen = deFamilia(clase, re).find((p) => modeloDeLaFoto(p.sku)) ?? deFamilia(clase, re)[0];
@@ -155,14 +157,30 @@ for (const [clase, etiqueta, re] of FAMILIAS) {
           .posiciones.filter((p) => !esPosicionDeTexto(p.descripcion))
           .map(claveDe)
           .filter((c) => filaDe(c, d.sku) === filaD);
-        const max = Math.max(...hermanas.map((c) => usos(c) ?? 0));
+        /* «entre las que caben» (encabezado): las que se dibujan en su foto
+         * sin tapar obstáculos; si ninguna cabe, todas. Y del lado que pide el
+         * origen (centrado → centradas; lateral → su lado), si hay. */
+        const caben = hermanas.filter((c) => lugarEnLaFoto(c, d.sku, logo).cabe);
+        const enJuego = caben.length ? caben : hermanas;
+        const ladoOrigen = lado(`${fila} ${descDe(k, origen.sku)}`);
+        const rangoDe = (c: string) =>
+          rangoDeLado(ladoOrigen, lado(`${filaD} ${descDe(c, d.sku)}`));
+        const mejorRango = Math.min(...enJuego.map(rangoDe));
+        const max = Math.max(
+          ...enJuego.filter((c) => rangoDe(c) === mejorRango).map((c) => usos(c) ?? 0),
+        );
         /* La gorra lleva clave FIJA en el .md (0803M1/M2/M0, Diego 2026-10-15) y
          * desde el 2026-10-23 no recibe nada de «aplicar a todas». */
         if (etiquetaD !== "gorra" && (usos(clave) ?? 0) < max)
           falla(
             `(e) ${llave} → ${etiquetaD} ${d.sku}: ${clave} (${usos(clave)} usos) y no la más usada de «${filaD}» (${max})`,
           );
-        /* (c) dónde se dibuja */
+        /* (c) dónde se dibuja. Si ninguna candidata cabía, la traducción lo
+         * avisa (`fueraDeLaFoto`): sigue contando como falla, con la marca. */
+        const conAviso = r.fueraDeLaFoto.some((f) => f.clave === clave)
+          ? " [ninguna cabe · avisa]"
+          : "";
+        if (conAviso) avisadas += 1;
         const dib = posicionesParaDibujar({ [clave]: logo }, d.sku)[0];
         let dibujo = "sin dibujo";
         if (dib) {
@@ -175,13 +193,67 @@ for (const [clase, etiqueta, re] of FAMILIAS) {
             obst,
           );
           for (const o of tap)
-            falla(`(c) ${llave} → ${etiquetaD} ${d.sku}: ${clave} tapa ${o.tipo} en ${dib.vista}`);
+            falla(
+              `(c) ${llave} → ${etiquetaD} ${d.sku}: ${clave} tapa ${o.tipo} en ${dib.vista}${conAviso}`,
+            );
         } else if (modeloDeLaFoto(d.sku))
-          falla(`(c) ${llave} → ${etiquetaD} ${d.sku}: ${clave} no se dibuja en su foto`);
+          falla(
+            `(c) ${llave} → ${etiquetaD} ${d.sku}: ${clave} no se dibuja en su foto${conAviso}`,
+          );
         celdas.push({ fam: etiquetaD, sku: d.sku, clave, fila: filaD, desc, dibujo });
       }
     }
     matriz.set(llave, celdas);
+  }
+}
+
+/* (f) CASOS DEL 2026-11-02 · la equivalencia mira la foto y el lado. */
+const caso = (ok: boolean, que: string) => (ok ? null : falla(`(f) ${que}`));
+caso(rangoDeLado("centro", "centro") < rangoDeLado("centro", "izq"), "centrado prefiere centrada");
+caso(rangoDeLado("izq", "izq") < rangoDeLado("izq", "centro"), "lateral conserva su lado");
+caso(
+  rangoDeLado("izq", "centro") < rangoDeLado("izq", "der"),
+  "lateral nunca cambia de lado antes",
+);
+{
+  /* Camisa · espalda centrada (0803R0) → filipina FICSCC0L2808U: antes
+   * 0801ZY, que no se dibuja en su foto. */
+  const camisa =
+    deFamilia("PT_CAMISA").find((p) => modeloDeLaFoto(p.sku)) ?? deFamilia("PT_CAMISA")[0];
+  for (const sku of ["FICSCC0L2808U", "FICS000B5502U"]) {
+    if (
+      !camisa ||
+      !conCatalogo(sku) ||
+      !catalogo(camisa.sku).posiciones.some((p) => claveDe(p) === "0803R0")
+    ) {
+      caso(false, `falta el caso ${sku} (origen 0803R0 de camisa)`);
+      continue;
+    }
+    const r = traducirBordadoAPrenda({ "0803R0": logo }, camisa.sku, {
+      id: sku,
+      modelo: sku,
+      tallas: [],
+    });
+    if (r.estado !== "aplica") {
+      caso(false, `${sku}: no aplica (${r.motivo})`);
+      continue;
+    }
+    const c = Object.keys(r.elecciones)[0]!;
+    const desc = descDe(c, sku);
+    caso(
+      lugarEnLaFoto(c, sku, logo).cabe === true || r.fueraDeLaFoto.length === 1,
+      `${sku}: ${c} fuera de la foto sin aviso`,
+    );
+    caso(
+      lado(`${filaDe(c, sku)} ${desc}`) === "centro" ||
+        !catalogo(sku).posiciones.some(
+          (p) =>
+            filaDe(claveDe(p), sku) === filaDe(c, sku) &&
+            lado(`${filaDe(c, sku)} ${p.descripcion}`) === "centro" &&
+            !esPosicionDeTexto(p.descripcion),
+        ),
+      `${sku}: espalda centrada cae lateral (${c} ${desc})`,
+    );
   }
 }
 
@@ -215,6 +287,6 @@ for (const [k, m] of sinPosicion)
   for (const [motivo, n] of m) console.log(`   ${k}: ${motivo} ×${n}`);
 
 console.log(
-  `\n${fallas ? " FALLA" : "  ok  "}  ${traducciones} traducciones revisadas (a–e), ${fallas} fallas ${JSON.stringify([...porTipo])}`,
+  `\n${fallas ? " FALLA" : "  ok  "}  ${traducciones} traducciones revisadas (a–f), ${fallas} fallas ${JSON.stringify([...porTipo])} · ${avisadas} (c) sin subposición que quepa, con aviso`,
 );
 process.exitCode = fallas ? 1 : 0;

@@ -374,7 +374,10 @@ export function replicarBordado(
           if (r.estado === "aplica") {
             /* Si alguna posición cambió de clave, el cliente no la ha visto:
              * la copia no hereda «generado». */
-            const mismas = r.traducciones.every((t) => t.de === t.a) && r.ajustes.length === 0;
+            const mismas =
+              r.traducciones.every((t) => t.de === t.a) &&
+              r.ajustes.length === 0 &&
+              r.fueraDeLaFoto.length === 0;
             /* Un puño del origen no se traduce a otra parte de una prenda de
              * manga corta o sin manga: no tiene esa parte, y se dice. */
             const sinParte = r.traducciones
@@ -395,6 +398,13 @@ export function replicarBordado(
                 ...r.ajustes.map((a) => ({
                   posicion: nombreDeParte(a.clave, m.modelo),
                   motivo: `se redujo a ${a.propuesto.anchoCm} × ${a.propuesto.altoCm} cm para caber en todas sus tallas`,
+                  ajuste: true as const,
+                })),
+                /* 2026-11-02 · Ninguna subposición del destino quedaba en su
+                 * foto sin tapar nada: va la más usada y se dice. */
+                ...r.fueraDeLaFoto.map((f) => ({
+                  posicion: nombreDeParte(f.clave, m.modelo),
+                  motivo: f.motivo,
                   ajuste: true as const,
                 })),
               ],
