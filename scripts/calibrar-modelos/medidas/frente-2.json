@@ -320,14 +320,14 @@
  "CACSMC0A2203C-frente": {
   "manga": "corta",
   "cuelloDer": {
-   "x": 44,
-   "y": 19,
+   "x": 43.5,
+   "y": 18,
    "ancho": 3,
    "giro": -20
   },
   "cuelloIzq": {
-   "x": 56,
-   "y": 18.8,
+   "x": 56.5,
+   "y": 18,
    "ancho": 3,
    "giro": 20
   },
@@ -498,8 +498,8 @@
    "giro": -20
   },
   "cuelloIzq": {
-   "x": 56.5,
-   "y": 17.5,
+   "x": 57,
+   "y": 16.5,
    "ancho": 3,
    "giro": 20
   },
@@ -564,14 +564,14 @@
  "CACSMLPB55H8C-frente": {
   "manga": "larga",
   "cuelloDer": {
-   "x": 46,
-   "y": 16.5,
+   "x": 43,
+   "y": 17,
    "ancho": 2.5,
    "giro": -10
   },
   "cuelloIzq": {
-   "x": 55,
-   "y": 16.5,
+   "x": 57.5,
+   "y": 17,
    "ancho": 2.5,
    "giro": 10
   },
@@ -600,14 +600,14 @@
  "CACSMLPK1678C-frente": {
   "manga": "larga",
   "cuelloDer": {
-   "x": 45.5,
-   "y": 16.5,
+   "x": 42.5,
+   "y": 17,
    "ancho": 2.5,
    "giro": -15
   },
   "cuelloIzq": {
-   "x": 55,
-   "y": 16.5,
+   "x": 57.5,
+   "y": 17,
    "ancho": 2.5,
    "giro": 15
   },
@@ -636,14 +636,14 @@
  "CACSPMLB5502C-frente": {
   "manga": "larga",
   "cuelloDer": {
-   "x": 46.5,
-   "y": 14,
+   "x": 43,
+   "y": 15.5,
    "ancho": 2,
    "giro": -10
   },
   "cuelloIzq": {
-   "x": 54.5,
-   "y": 14,
+   "x": 58.5,
+   "y": 15.5,
    "ancho": 2,
    "giro": 10
   },
@@ -744,14 +744,14 @@
  "CAEJSLBS6602C-frente": {
   "manga": "larga",
   "cuelloDer": {
-   "x": 46.5,
-   "y": 12.5,
+   "x": 42.5,
+   "y": 15.5,
    "ancho": 2,
    "giro": -10
   },
   "cuelloIzq": {
-   "x": 54,
-   "y": 12.5,
+   "x": 60,
+   "y": 15.5,
    "ancho": 2,
    "giro": 10
   },

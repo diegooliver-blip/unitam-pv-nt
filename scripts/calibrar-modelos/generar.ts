@@ -168,6 +168,10 @@ async function main() {
               informe.tapados.push(`${foto}.zonas.${k} sobre ${o.tipo}`);
         }
         salida[foto] = { ...salida[foto], ...fila };
+        /* Medida propia SIN obstáculos (`"obstaculos": []`, 2026-11-02): la foto
+         * está lisa donde la representante no (espalda sin malla); los heredados
+         * de la fila anterior se borran. */
+        if (propio && !obst?.length) delete salida[foto]!.obstaculos;
       }
     }
   }

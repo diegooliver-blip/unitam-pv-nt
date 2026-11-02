@@ -166,12 +166,11 @@
     },
     "obstaculos": [
       { "tipo": "botones", "x0": 48, "y0": 23, "x1": 53, "y1": 96 },
-      { "tipo": "costura", "x0": 29, "y0": 3, "x1": 72, "y1": 16 },
       { "tipo": "etiqueta", "x0": 45, "y0": 8, "x1": 53, "y1": 13 },
       { "tipo": "bolsa", "x0": 19, "y0": 67, "x1": 38.5, "y1": 92 },
       { "tipo": "bolsa", "x0": 62, "y0": 67, "x1": 82, "y1": 92 }
     ],
-    "nota": "botonadura sencilla al centro: sin pechera; cuello de solapa blanco como costura"
+    "nota": "botonadura sencilla al centro: sin pechera; el cuello de solapa blanco es la tela del logotipo del cuello, no costura (mirado en la foto, 2-nov)"
   },
   "BACSCC0D0304D-espalda": {
     "zonas": {
