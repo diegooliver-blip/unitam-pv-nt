@@ -196,6 +196,7 @@
     "nota": "costura = pegue del cuello"
   },
   "PLCSMLCJ6301C-espalda": {
+    "cuelloAtras": { "x": 50, "y": 11.8, "ancho": 12 },
     "zonas": { "espalda-alta": { "x": 50, "y": 18, "ancho": 28 } },
     "obstaculos": [
       { "tipo": "costura", "x0": 36, "y0": 5.5, "x1": 64, "y1": 7.5 }

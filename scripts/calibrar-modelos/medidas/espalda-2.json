@@ -40,7 +40,7 @@
   "PLCSDTPD0304D-espalda": { "cuelloAtras": { "x": 50, "y": 13.9, "ancho": 6, "nota": "etiqueta impresa justo debajo (y 16-24): queda poco espacio" } },
   "PLCSDTPD03O7D-espalda": { "cuelloAtras": { "x": 50, "y": 12.6, "ancho": 12 } },
   "PLCSDTPD03O9D-espalda": { "cuelloAtras": { "x": 50, "y": 15.3, "ancho": 12 } },
-  "PLCSMLCJ6301C-espalda": { "cuelloAtras": { "x": 50, "y": 8.9, "ancho": 12 } },
+  "PLCSMLCJ6301C-espalda": { "cuelloAtras": { "x": 50, "y": 11.8, "ancho": 12, "nota": "pegue del cuello y 5.5-7.5: la caja del logotipo (alto 4.05 arriba del centro) empieza debajo de él" } },
   "PLCSTPCJ6301C-espalda": { "cuelloAtras": { "x": 50, "y": 8.9, "ancho": 12 } },
   "PLCSTPDJ6302D-espalda": { "cuelloAtras": { "x": 50, "y": 14.1, "ancho": 12 } },
   "PLCSTPDJ6316D-espalda": { "cuelloAtras": { "x": 50, "y": 9.4, "ancho": 12 } },
