@@ -3,8 +3,10 @@ import { useEffect, useMemo, useState } from "react";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { useFichaDeRecodificacion } from "@/lib/erp/bridge-cliente";
 import {
+  eleccionDelOriginal,
   evaluarRecodificacion,
   observacionDeRecodificacion,
+  type EleccionDelOriginal,
   SUCURSAL_DEL_INDICE,
   type Evaluacion,
   type FichaDelLogotipo,
@@ -42,11 +44,17 @@ export function useEvaluacionDeRecodificacion(
   clave: string | null,
   sucursalQuePide: string,
   lista: string,
-): { evaluacion: Evaluacion | null; confirmado: boolean; cargando: boolean } {
+): {
+  evaluacion: Evaluacion | null;
+  confirmado: boolean;
+  cargando: boolean;
+  /** La ficha del ERP (sólo si `confirmado`): medida y escalón del original. */
+  ficha: FichaDelLogotipo | null;
+} {
   const { r, cargando } = useFichaDeRecodificacion(clave, sucursalQuePide);
   const datos = r?.datos;
   return useMemo(() => {
-    if (!clave) return { evaluacion: null, confirmado: false, cargando: false };
+    if (!clave) return { evaluacion: null, confirmado: false, cargando: false, ficha: null };
     const confirmado = esFicha(datos);
     const ficha = confirmado ? datos : fichaDelIndice(clave);
     const l = listaValida(lista);
@@ -56,6 +64,7 @@ export function useEvaluacionDeRecodificacion(
       ),
       confirmado,
       cargando: !!cargando && !confirmado,
+      ficha: confirmado ? ficha : null,
     };
   }, [clave, datos, cargando, sucursalQuePide, lista]);
 }
@@ -88,13 +97,16 @@ export function AvisoDeRecodificacion({
   clave: string;
   sucursalQuePide: string;
   lista: string;
-  onUsar: (recodificar: Recodificar | null) => void;
+  /** `original`: técnica, escalón y medida del original (PB 10609): el
+   *  recodificado de otra tienda nace con ellos y no se cambian. */
+  onUsar: (recodificar: Recodificar | null, original?: EleccionDelOriginal) => void;
   onCancelar: () => void;
 }) {
   const {
     evaluacion: e,
     confirmado,
     cargando,
+    ficha,
   } = useEvaluacionDeRecodificacion(clave, sucursalQuePide, lista);
   const dueña = e?.deSucursal || SUCURSAL_DEL_INDICE;
   const [obs, setObs] = useState(() => observacionDeRecodificacion(clave, dueña));
@@ -185,7 +197,10 @@ export function AvisoDeRecodificacion({
       onConfirmar={() => {
         if (e.tipo !== "ya-recodificado-aqui" && !obs.trim()) return;
         const r = recodificarDe(e, clave, dueña, obs.trim());
-        onUsar(r && contornoNuevo ? { ...r, contorno: contornoNuevo } : r);
+        onUsar(
+          r && contornoNuevo ? { ...r, contorno: contornoNuevo } : r,
+          ficha ? eleccionDelOriginal(ficha) : undefined,
+        );
       }}
       testId="aviso-recodificacion"
       destruirTestId="recod-usar"

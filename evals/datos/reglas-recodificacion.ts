@@ -1,5 +1,7 @@
 import {
   evaluarRecodificacion,
+  eleccionDelOriginal,
+  escalonDelOriginal,
   conPrecio,
   type FichaDelLogotipo,
   cargosDeRecodificacion,
@@ -166,6 +168,55 @@ const sol9 = solicitudDeRecodificacion({ deSucursal: "NORTE", cveLogo: "LN9" });
 comprobar(
   "solicitud trae la firma no-v2 (idTipoVinil, xmlPosiciones, xmlContorno)",
   "idTipoVinil" in sol9 && "xmlPosiciones" in sol9 && "xmlContorno" in sol9,
+);
+
+// PB 10609 (2026-10-27) · el recodificado de otra tienda nace con la técnica, el
+// escalón y la medida del original, fijada (Usp_VerificaModRecos:33-35, B9).
+const ln22722: FichaDelLogotipo = {
+  cveLogo: "LN22722",
+  cveSucursal: "NORTE",
+  estatus: "Autorizado",
+  impreso: false,
+  fechaOriginal: "2020-01-01",
+  tieneImagen: true,
+  enListaNegra: false,
+  recodificadoAqui: null,
+  tipoLogo: "Bordado",
+  anchoCm: 24.3,
+  altoCm: 15,
+  tamano: "Grande",
+  cveTamano: "LG001B",
+};
+const delOriginal = eleccionDelOriginal(ln22722);
+comprobar(
+  "PB 10609 · LN22722 24.3×15 Grande LG001B → Grande, técnica del original",
+  delOriginal.tamano === "grande" && delOriginal.tipo === "Bordado",
+  `${delOriginal.tamano} · ${delOriginal.tipo}`,
+);
+comprobar(
+  "PB 10609 · medida del original fijada (no la del escalón Chico de la posición)",
+  delOriginal.arte?.anchoCm === 24.3 &&
+    delOriginal.arte?.altoCm === 15 &&
+    delOriginal.arte?.medidaFijada === true &&
+    delOriginal.arte?.claveTamano === "LG001B",
+);
+comprobar(
+  "escalón por cve_tamano si falta el texto (LG001A/LG001C/LG001B)",
+  escalonDelOriginal({ tamano: "", cveTamano: "LG001A" }) === "chico" &&
+    escalonDelOriginal({ tamano: "", cveTamano: "lg001c" }) === "mediano" &&
+    escalonDelOriginal({ tamano: undefined, cveTamano: "LG001B" }) === "grande",
+);
+const sinDato = eleccionDelOriginal({
+  ...ln22722,
+  tipoLogo: undefined,
+  anchoCm: null,
+  altoCm: null,
+  tamano: "",
+  cveTamano: "",
+});
+comprobar(
+  "sin dato del original no se supone nada",
+  sinDato.tipo === undefined && sinDato.tamano === undefined && sinDato.arte === undefined,
 );
 
 if (fallas) {

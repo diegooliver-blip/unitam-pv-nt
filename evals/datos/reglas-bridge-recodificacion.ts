@@ -54,6 +54,10 @@ const fila: FilaSql = {
   estatus: "Autorizado",
   enListaNegra: 0,
   recodificadoAqui: null,
+  ancho: 24.3,
+  alto: "15.0",
+  tamano: "Grande ",
+  cve_tamano: "lg001b",
 };
 let vistos: string[] = [];
 configurarConsultorLogotipos(async (c) => {
@@ -69,6 +73,16 @@ comprobar(
   f.fechaOriginal === "2015-02-02",
 );
 comprobar("imagen y lista negra", f.tieneImagen && !f.enListaNegra);
+// PB 10609 (2026-10-27): medida y escalón del original, de pvcatlogotipos.
+comprobar(
+  "la consulta lee ancho, alto, tamano y cve_tamano del original",
+  /lo\.ancho, lo\.alto, lo\.tamano, lo\.cve_tamano/.test(SQL_FICHA_RECOD),
+);
+comprobar(
+  "ficha con medida y escalón del original (24.3×15 Grande LG001B)",
+  f.anchoCm === 24.3 && f.altoCm === 15 && f.tamano === "Grande" && f.cveTamano === "LG001B",
+  `${f.anchoCm}×${f.altoCm} ${f.tamano} ${f.cveTamano}`,
+);
 comprobar("no existe → 404", await falla(() => fichaDeRecodificacion("NOEXISTE", "PRUEBAS")));
 comprobar("clave inválida → 400", await falla(() => fichaDeRecodificacion("x'; --", "PRUEBAS")));
 

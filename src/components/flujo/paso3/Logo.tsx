@@ -56,7 +56,7 @@ import { clavePosicion } from "@/lib/ajuste-logo";
 import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 import type { ArteVectorial, DecisionDeFondo } from "@/lib/arte-vectorial";
 import type { ArteAjustado } from "@/lib/calculo";
-import type { Recodificar } from "@/lib/erp/recodificacion";
+import type { EleccionDelOriginal, Recodificar } from "@/lib/erp/recodificacion";
 import { edicionDelLogo } from "@/lib/erp/recodificacion-por-cambio";
 import type { ArteHD } from "@/lib/logo-hd";
 import { useNivelAtras } from "@/lib/atras";
@@ -177,6 +177,8 @@ export function Logo({
     arte?: ArteAjustado,
     /** Del índice y de otra sucursal: se recodifica (Diego, 2026-10-16). */
     recodificar?: Recodificar | null,
+    /** Técnica y escalón del original recodificado (PB 10609, 2026-10-27). */
+    delOriginal?: Pick<EleccionDelOriginal, "tipo" | "tamano">,
   ) => void;
   /** EN QUÉ VA EL LOGOTIPO, en un renglón, hacia arriba.
    *
@@ -1169,8 +1171,14 @@ export function Logo({
 
   /* Elegir del catálogo: `DeDondeSale` se encarga de recordar la clave en esta
    * tablet, así que aquí solo queda escribirla en la partida. */
-  function elegirCatalogo(clave: string, nombre: string, recodificar?: Recodificar | null) {
-    onElegir(clave, nombre, false, undefined, recodificar ?? null);
+  function elegirCatalogo(
+    clave: string,
+    nombre: string,
+    recodificar?: Recodificar | null,
+    original?: EleccionDelOriginal,
+  ) {
+    /* Recodificado de otra tienda: nace con la medida fijada del original. */
+    onElegir(clave, nombre, false, original?.arte, recodificar ?? null, original);
   }
 
   /* LA MISMA PUERTA QUE /logotipo Y EL CELULAR (`normalizarImagen`): HEIC,
