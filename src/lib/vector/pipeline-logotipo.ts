@@ -27,6 +27,7 @@ import { compilarVector, sinHalo, type Compilado } from "@/lib/vector/compilar";
 import { colorDelFondoQuitado } from "@/lib/vector/trazar";
 import type { Localizacion } from "@/lib/vector/localizar-logotipo";
 import type { IdProblema, PreAnalisis } from "@/lib/vector/pre-analisis";
+import { problema as problemaDeLaFoto } from "@/lib/vector/pre-analisis";
 import type { DeteccionDeclarada } from "@/lib/vector/detector-logotipo";
 import {
   ajustarAlContorno,
@@ -385,6 +386,42 @@ export function* etapasDelPipeline(
     };
   }
 
+  /* SIN LOGOTIPO NO HAY VECTOR (v11). La foto entera quedó como «tinta» (no se
+   * separó ningún fondo) y el pre-análisis no ubicó un logotipo que la cubra
+   * (caja nula, o menos de la mitad del lienzo): lo que se trazaría es la foto
+   * —un rectángulo de 4 nodos o la trama de la tela—, no un logotipo. Medido en
+   * el banco: baja-48/64/96 (rectángulo «fiel») y baja-sin-logo-0 (tela lisa,
+   * 1 123 nodos «fiel»). Se dice, no se traza. */
+  if (sinLogotipoQueTrazar(preAnalisis, mascara, quitar)) {
+    yield termina({
+      id: "vectorizar",
+      estado: "no-corrio",
+      que: "No encontramos un logotipo en la foto: no hay qué trazar.",
+      ms: 0,
+    });
+    const p = problemaDeLaFoto("logo-no-encontrado");
+    return {
+      ...base,
+      preAnalisis: {
+        ...preAnalisis,
+        veredicto: "volver-a-tomar",
+        problemas: [p, ...preAnalisis.problemas.filter((x) => x.id !== p.id)],
+      },
+      estado: "volver-a-tomar",
+      motivoVolverATomar: "logo-no-encontrado",
+      motivosVolverATomar: ["logo-no-encontrado"],
+      volverATomar: [p.volverATomar],
+      alContorno: null,
+      compilado: null,
+      svg: null,
+      anchoMm: null,
+      altoMm: null,
+      motivoSinVector:
+        "No encontramos un logotipo en la foto: toda la foto quedó como tinta y no hay una caja que la explique.",
+      etapas,
+    };
+  }
+
   /* VECTORIZAR SIEMPRE. Si el trazo revienta o sale vacío, se DECLARA: el
    * PNG recortado sigue, marcado sin vector, y el motivo viaja. */
   yield { tipo: "empieza", id: "vectorizar" };
@@ -438,6 +475,45 @@ export function* etapasDelPipeline(
     motivoSinVector,
     etapas,
   };
+}
+
+/** Parte del lienzo que tiene que quedar como tinta, tras quitar el fondo,
+ *  para decir que «no se separó ningún fondo». */
+export const TINTA_DE_TODO_EL_LIENZO = 0.98;
+/** Una caja que cubre menos que esto del lienzo no explica una tinta que lo
+ *  llena entero: la caja y el trazo hablan de cosas distintas. */
+export const CAJA_QUE_EXPLICA_EL_LIENZO = 0.5;
+/** Sin recorte, una tinta mayor que este múltiplo de la caja no es lo que la
+ *  caja ubicó: es la foto. */
+export const TINTA_FUERA_DE_LA_CAJA = 4;
+
+/** ¿Lo que se trazaría es la foto y no un logotipo? Sólo cuando se intentó
+ *  quitar el fondo, la imagen no trae alfa, la tinta llena el lienzo
+ *  (≥ `TINTA_DE_TODO_EL_LIENZO`) y la caja del pre-análisis es nula o cubre
+ *  menos de `CAJA_QUE_EXPLICA_EL_LIENZO`. El arte a sangre opaco declara el
+ *  lienzo entero como caja (v10) y no cae aquí. */
+export function sinLogotipoQueTrazar(
+  p: PreAnalisis,
+  mascara: readonly boolean[],
+  quitoFondo: boolean,
+): boolean {
+  if (!quitoFondo || p.intacto === "alfa") return false;
+  const { width: W, height: H } = p.imagen;
+  if (!W || !H) return false;
+  let tinta = 0;
+  for (const m of mascara) if (m) tinta += 1;
+  /* Sin recorte, la salida ES la foto: manda la caja del diagnóstico (la de
+   * la compuerta «¿hay logo?»), no la del arte entero. */
+  const c = p.aplicado ? p.cajaEnSalida : p.diagnostico.logo.caja;
+  if (!c) return tinta / (W * H) >= TINTA_DE_TODO_EL_LIENZO;
+  const areaCaja = c.ancho * c.alto;
+  if (areaCaja / (W * H) >= CAJA_QUE_EXPLICA_EL_LIENZO) return false;
+  /* Caja chica: sólo si la tinta llena el lienzo o es mucho más que la caja
+   * (sin recorte se trazaría la foto entera, no lo que la caja ubicó). */
+  return (
+    tinta / (W * H) >= TINTA_DE_TODO_EL_LIENZO ||
+    (!p.aplicado && tinta > TINTA_FUERA_DE_LA_CAJA * areaCaja)
+  );
 }
 
 /** El pipeline de un jalón (Node y evals): la misma implementación, sin ceder. */
