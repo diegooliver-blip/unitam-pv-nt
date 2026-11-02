@@ -689,6 +689,8 @@ export function Editor({
   };
   /** El logotipo tocado en 4.2 (su huella), para asignarlo a una posición. */
   const [logoSel, setLogoSel] = useState<string | null>(null);
+  /** El orden en que llegaron los logotipos (sus huellas). Ver `logotipos`. */
+  const ordenDeLlegada = useRef<string[]>([]);
   /** El cajón que abrió «Agregar otro logotipo» y la posición de donde se vino. */
   const antesDeOtro = useRef<{ clave: string; enfocada: string } | null>(null);
   /* Lo que se pinta en la prenda: sin el cajón provisional del 4.1 (ver
@@ -1583,7 +1585,15 @@ export function Editor({
       g.posiciones.push({ clave: p.clave, nombre: p.nombre });
       grupos.set(huella, g);
     }
-    return [...grupos.values()];
+    /* LA TIRA NO SE REACOMODA AL ASIGNAR (producción, 2026-10-27; e2e v71).
+     * `marcadas` va en el orden de las partes de la prenda, así que poner un
+     * logotipo en Pecho izquierdo lo cambiaba de lugar en la tira —y con él su
+     * nombre «Arte del cliente · N»—: quien atiende tocaba el 1, lo ponía, y
+     * veía al 1 «sin posición» y al 2 «en Pecho izquierdo», tomado. El orden
+     * es el de llegada: cada logotipo conserva su lugar y su número. */
+    const orden = ordenDeLlegada.current;
+    for (const h of grupos.keys()) if (!orden.includes(h)) orden.push(h);
+    return [...grupos.values()].sort((a, b) => orden.indexOf(a.huella) - orden.indexOf(b.huella));
   })();
   /* EL BANCO DEL PEDIDO (Diego, 2026-10-23; `banco-de-logotipos.ts`). La
    * bandeja es la misma para todas las prendas: los logotipos que viven en
