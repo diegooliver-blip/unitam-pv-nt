@@ -801,3 +801,20 @@ Además la eval sintética `reglas-vector-islas-de-color.ts` queda ROJA (C2–C4
 Decisión: no entra ni la regla ni la alineación (02 no mejora en la compuerta y un caso empeora). Pendiente: la
 alineación sola contra la base se midió incompleta; el juez `contraLaVerdad` (correr-banco.ts) también estira el SVG
 a la caja de entrada y debería usar la misma alineación. Parche en el scratchpad de la sesión (`cand21/`).
+
+## 2026-11-02 · Isla por el color de su NÚCLEO (lema de 02, tercer intento) — RECHAZADA · base de main medida
+
+Hipótesis nueva (no repite las del 21-oct): en `sinIslasDeFondo` la isla se juzga por el color de su núcleo (erosión
+4-conexa de 1 px; si queda < 1/4 de la isla, la mitad de sus píxeles más lejos del fondo local), no por el color medio
+con antialias; la regla de decisión (más cerca del fondo que de la tinta → sale) no cambia. Muestra de 30 casos
+(val-01…07, var-02-reflejo-1/whatsapp-0/noche-0, var-05-noche-0/lejos-0, var-07-noche-0, tela-oscura-00…07,
+sin-bordado-sans-pantalla/tarjeta, nada-00/01, varios-00/01, sangre-tres-bloques, baja-128/160-ob-disco), 2
+repeticiones, 10 procesos. Resultado en 28 de 30 medidos: 26 idénticos en caja, máscara, colores y veredicto; **val-01
+empeora** «revisar» 1159 nodos → «descartado» 1140 nodos (una isla de fondo con núcleo oscuro ahora se queda); val-06
+«revisar» 1332 → 1297 nodos. val-02 y var-02-reflejo-1 no terminaron dentro del tope de 30 min. Un caso de validación
+empeora → no entra; no se corrió `regresion.ts`. Lección: el núcleo también aleja del fondo a una sombra o pliegue
+oscuro; el criterio de color por sí solo no separa lema fino de arruga. Siguiente idea sin probar: forma (renglón de
+≥ 4 islas alineadas de alto parecido) en vez de color.
+Base de main (dedb901) sobre la misma muestra (`resultados/base0211`, carga de 10 procesos): útil para bordar 14.3 %
+(n=28; validación 0/7), precisión de «listo» 42.3 % (n=26; validación 85.7 %), IoU de máscara media 0.719 (n=14; ≥ 0.9
+en 23.1 %), p95 37.4 s (mediana 9.8 s; con carga, no comparable con la meta de 20 s), determinismo 100 %.
