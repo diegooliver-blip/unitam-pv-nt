@@ -22,12 +22,15 @@ import { ErrorDeApi, type Ruta } from "./rutas";
  *  · imagen          `FechaImagen` no nula (aproximación: el NT revisa
  *                    `item.Imagen`; `FechaImagen` la pone `Spu_SolActualizaFechaImagenLog`)
  *  · ya recodificado `pvcatlogotipos WHERE logo_recod = raíz AND cve_sucursal = pide`
+ *  · medida y escalón `ancho`, `alto`, `tamano`, `cve_tamano` del original (PB 10609,
+ *                    2026-10-27): el recodificado de otra tienda nace con ellos y no se
+ *                    cambian (`Usp_VerificaModRecos:33-35`, recodificacion.md B9)
  *
  * Doble guarda: `revisarConsulta` del consultor (SELECT con TOP, sin escritura)
  * y `revisarSoloLectura` de `guarda.ts` sobre el texto, al cargar el módulo. */
 
 export const SQL_FICHA_RECOD = `SELECT TOP 1 lo.cve_logo, lo.cve_sucursal, lo.tipo_Logo, lo.tipo, lo.fechagen,
-  lo.logo_recod, lo.cobrado, CASE WHEN lo.FechaImagen IS NULL THEN 0 ELSE 1 END AS tieneImagen,
+  lo.logo_recod, lo.cobrado, lo.ancho, lo.alto, lo.tamano, lo.cve_tamano, CASE WHEN lo.FechaImagen IS NULL THEN 0 ELSE 1 END AS tieneImagen,
   ISNULL((SELECT TOP 1 CASE s.TEst WHEN 'S' THEN 'Solicitado' WHEN 'A' THEN 'Autorizado' WHEN 'C' THEN 'Cancelado' END
     FROM pvcatlogstatus s WHERE s.cve_logo = lo.cve_logo ORDER BY s.DEX_ROW_ID DESC), 'Solicitado') AS estatus,
   (SELECT TOP 1 r.fechagen FROM pvcatlogotipos r WHERE r.cve_logo = NULLIF(lo.logo_recod, '')) AS fechaRaiz,
@@ -54,6 +57,12 @@ export type FichaDeRecodificacion = {
   tieneImagen: boolean;
   enListaNegra: boolean;
   recodificadoAqui: string | null;
+  /** `pvcatlogotipos.ancho`/`alto` del original, en cm; null = sin dato. */
+  anchoCm: number | null;
+  altoCm: number | null;
+  /** `pvcatlogotipos.tamano` (Chico/Mediano/Grande…) y `cve_tamano` (LG001A…). */
+  tamano: string;
+  cveTamano: string;
 };
 
 let consultorPropio: Consultor | null = null;
@@ -68,6 +77,10 @@ const iso = (v: unknown): string | null => {
   if (v == null || v === "") return null;
   const d = v instanceof Date ? v : new Date(String(v));
   return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
+};
+const cm = (v: unknown): number | null => {
+  const n = v == null || v === "" ? NaN : Number(v);
+  return Number.isFinite(n) && n > 0 ? n : null;
 };
 const CLAVE = /^[A-Za-z0-9-]{2,15}$/;
 
@@ -106,6 +119,10 @@ export async function fichaDeRecodificacion(
     tieneImagen: Number(f["tieneImagen"]) === 1,
     enListaNegra: Number(f["enListaNegra"]) > 0,
     recodificadoAqui: txt(f["recodificadoAqui"]) || null,
+    anchoCm: cm(f["ancho"]),
+    altoCm: cm(f["alto"]),
+    tamano: txt(f["tamano"]),
+    cveTamano: txt(f["cve_tamano"]).toUpperCase(),
   };
 }
 

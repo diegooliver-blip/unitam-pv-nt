@@ -2923,11 +2923,22 @@ export function Editor({
                         setArteVectorial={(a) => recordarArteVectorial(partida.id, enfocada, a)}
                         onEstado={(texto) => setEnQueVa(texto ? { pos: enfocada, texto } : null)}
                         cmDestino={cmDeTamano(pos, el.tamano)}
-                        onElegir={(logo, logoNombre, arteDelCliente, arte, recodificar) =>
+                        onElegir={(
+                          logo,
+                          logoNombre,
+                          arteDelCliente,
+                          arte,
+                          recodificar,
+                          delOriginal,
+                        ) =>
                           setEleccion(partida.id, renglon.sku, enfocada, {
                             logo,
                             logoNombre,
                             arteDelCliente,
+                            /* Recodificado de otra tienda (PB 10609, 2026-10-27): la
+                             * técnica y el escalón del original; la medida viene en `arte`. */
+                            ...(delOriginal?.tipo ? { tipo: delOriginal.tipo } : {}),
+                            ...(delOriginal?.tamano ? { tamano: delOriginal.tamano } : {}),
                             /* Recodificación de otra sucursal (2026-10-16); otro logo la quita. */
                             recodificar: recodificar ?? null,
                             /* El contorno solo se escribe cuando de verdad hubo uno.
