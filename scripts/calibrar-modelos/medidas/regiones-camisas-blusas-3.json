@@ -54,10 +54,9 @@
     "obstaculos": [
       { "tipo": "bolsa", "x0": 58.5, "y0": 33, "x1": 76.5, "y1": 53 },
       { "tipo": "etiqueta", "x0": 60, "y0": 51, "x1": 64.5, "y1": 54 },
-      { "tipo": "botones", "x0": 46.5, "y0": 20, "x1": 50.5, "y1": 96 },
-      { "tipo": "costura", "x0": 30, "y0": 13, "x1": 68, "y1": 21 }
+      { "tipo": "botones", "x0": 46.5, "y0": 20, "x1": 50.5, "y1": 96 }
     ],
-    "nota": "manga corta, cuello sport (solapa abierta hasta y≈21)"
+    "nota": "manga corta, cuello sport (solapa abierta hasta y≈21); la solapa es la tela del logotipo del cuello, no costura (mirado en la foto, 2-nov)"
   },
   "CAEJSMLB5502C-frente": {
     "zonas": {

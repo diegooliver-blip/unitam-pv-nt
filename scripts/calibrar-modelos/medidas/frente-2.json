@@ -320,14 +320,14 @@
  "CACSMC0A2203C-frente": {
   "manga": "corta",
   "cuelloDer": {
-   "x": 44,
-   "y": 19,
+   "x": 43.5,
+   "y": 18,
    "ancho": 3,
    "giro": -20
   },
   "cuelloIzq": {
-   "x": 56,
-   "y": 18.8,
+   "x": 56.5,
+   "y": 18,
    "ancho": 3,
    "giro": 20
   },

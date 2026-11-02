@@ -822,5 +822,57 @@
       }
     ],
     "nota": "Frente del gorro dentro del forro visible (y 7.5–14.5); etiqueta medida."
+  },
+  "FICSCC0L2808U-espalda": {
+    "zonas": {
+      "espalda-baja": {
+        "x": 50,
+        "y": 80,
+        "ancho": 20
+      },
+      "espalda-alta": {
+        "x": 50,
+        "y": 22,
+        "ancho": 20
+      },
+      "espalda": {
+        "x": 50,
+        "y": 36,
+        "ancho": 26
+      },
+      "espalda-baja-lado-derecho": {
+        "x": 68,
+        "y": 82,
+        "ancho": 10
+      }
+    },
+    "obstaculos": [],
+    "nota": "Espalda LISA en esta foto (sin la malla de ventilación de FICS000B5502U, representante del grupo): espalda y espalda alta centradas sí tienen tela."
+  },
+  "FICSCVUL28C9U-espalda": {
+    "zonas": {
+      "espalda-baja": {
+        "x": 50,
+        "y": 80,
+        "ancho": 20
+      },
+      "espalda-alta": {
+        "x": 50,
+        "y": 22,
+        "ancho": 20
+      },
+      "espalda": {
+        "x": 50,
+        "y": 36,
+        "ancho": 26
+      },
+      "espalda-baja-lado-derecho": {
+        "x": 66,
+        "y": 82,
+        "ancho": 8
+      }
+    },
+    "obstaculos": [],
+    "nota": "Espalda LISA en esta foto (sin la malla de ventilación de FICS000B5502U, representante del grupo): espalda y espalda alta centradas sí tienen tela. Cortes de princesa en x≈23–30 y 70–77."
   }
 }
