@@ -662,11 +662,59 @@ export function medirFidelidad(entrada: EntradaDeLaCompuerta): MedicionDeFidelid
     } else motivo = `${motivo} Además, ${fallas.join("; ")}.`;
   }
 
+  /* UN VECTOR TRIVIAL NO ES FIEL (v11). Un rectángulo liso de un color que
+   * llena el encuadre, o un vector sin tinta, «coincide» con un recorte que
+   * tampoco tenía logotipo; eso no es fidelidad, es ausencia de forma. */
+  const trivial = vectorTrivial(entrada.salida, entrada.mascara);
+  if (trivial) {
+    veredicto = "descartado";
+    motivo = `${trivial} No se ofrece.`;
+  }
+
   return {
     fidelidad: { texto: TEXTO_SIN_MEDIR, iouPorColor: peor, perceptual, veredicto, motivo },
     porCapa,
     geometria,
   };
+}
+
+/** Parte del encuadre que tiene que cubrir un solo color liso para que el
+ *  vector sea «un rectángulo» y no un logotipo. */
+export const LLENADO_DEL_RECTANGULO_TRIVIAL = 0.97;
+/** Por debajo de esta parte del encuadre con tinta, el vector no tiene forma. */
+export const TINTA_MINIMA_DEL_VECTOR = 0.001;
+/** Distancia RGB (máx. por canal) para contar un píxel como «el mismo color». */
+const MISMO_COLOR = 12;
+
+/** Motivo si el vector rasterizado es trivial (vacío, o un rectángulo de un
+ *  solo color que llena el encuadre); `null` si tiene forma. */
+export function vectorTrivial(salida: ImagenComparable, mascara?: Mascara): string | null {
+  const { data, width: W, height: H } = salida;
+  const n = W * H;
+  if (!n) return "El vector llegó vacío: no hay tinta que comparar.";
+  /* Con máscara del logotipo, el rectángulo trivial sólo existe si la máscara
+   * misma llena el encuadre: si no, la salida va aplanada sobre su fondo y el
+   * color dominante es ese fondo, no un rectángulo trazado. */
+  if (mascara && mascara.length === n) {
+    let dentro = 0;
+    for (let k = 0; k < n; k += 1) if (mascara[k]) dentro += 1;
+    if (dentro / n < LLENADO_DEL_RECTANGULO_TRIVIAL) return null;
+  }
+  let opacos = 0;
+  let r0 = -1, g0 = 0, b0 = 0, iguales = 0;
+  for (let k = 0; k < n; k += 1) {
+    if ((data[k * 4 + 3] ?? 0) < 128) continue;
+    opacos += 1;
+    const r = data[k * 4]!, g = data[k * 4 + 1]!, b = data[k * 4 + 2]!;
+    if (r0 < 0) { r0 = r; g0 = g; b0 = b; }
+    if (Math.abs(r - r0) <= MISMO_COLOR && Math.abs(g - g0) <= MISMO_COLOR && Math.abs(b - b0) <= MISMO_COLOR)
+      iguales += 1;
+  }
+  if (opacos / n < TINTA_MINIMA_DEL_VECTOR)
+    return "El vector no tiene tinta: no encontramos un logotipo en la foto.";
+  if (iguales / n >= LLENADO_DEL_RECTANGULO_TRIVIAL)
+    return "El vector es un rectángulo liso de un color que llena todo el recorte: no encontramos un logotipo en la foto.";
+  return null;
 }
 
 /** p95 de orilla por encima de este múltiplo de la tolerancia ya no es
