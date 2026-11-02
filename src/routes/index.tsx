@@ -102,6 +102,7 @@ function Flujo() {
     partidas,
     opciones,
     folio,
+    recuperadoTrasRecarga,
     reiniciar,
     borrador,
     retomarBorrador,
@@ -310,6 +311,13 @@ function Flujo() {
     if (lugarPendiente.current !== null) return;
     guardarLugar(folio ? null : { momento, modo, bloque });
   }, [momento, modo, bloque, folio]);
+
+  /* EL PEDIDO LEVANTADO VUELVE A SU COMPROBANTE tras una recarga (bitácora
+   * 27-oct): el proveedor lo retoma del disco y aquí se abre el cierre, que con
+   * folio enseña el comprobante y su envío al punto de venta. */
+  useEffect(() => {
+    if (recuperadoTrasRecarga && folio) irA("cerrar");
+  }, [recuperadoTrasRecarga, folio]);
 
   function abrirLugar(lugar: LugarDelFlujo) {
     setModo(lugar.modo);

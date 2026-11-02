@@ -116,6 +116,26 @@ function sinReferencias(valor: unknown, artes: Record<string, string>): unknown 
   return valor;
 }
 
+/** Las partidas como van al disco (sin `arte.proceso`, cada data URL una sola
+ *  vez en `artes`) y su regreso. Las comparte el pedido levantado que falta
+ *  mandar (`pedido-levantado.ts`), que guarda las mismas partidas. */
+export function partidasADisco(partidas: readonly Partida[]): {
+  partidas: Partida[];
+  artes?: Record<string, string>;
+} {
+  const artes: Record<string, string> = {};
+  const fuera = conReferencias(sinProceso(partidas), artes, new Map()) as Partida[];
+  return Object.keys(artes).length > 0 ? { partidas: fuera, artes } : { partidas: fuera };
+}
+
+export function partidasDeDisco(partidas: unknown, artes: unknown): Partida[] {
+  return (
+    artes && typeof artes === "object"
+      ? sinReferencias(partidas, artes as Record<string, string>)
+      : partidas
+  ) as Partida[];
+}
+
 export function guardarBorrador(b: Omit<Borrador, "v" | "en">): void {
   try {
     // Un pedido sin cliente ni partidas no es un borrador: es una pantalla
