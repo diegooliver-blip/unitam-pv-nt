@@ -97,8 +97,14 @@ for (const [eje, gb, gc] of [["categoría", b.m.porCategoria, c.m.porCategoria],
 if (M.VALIDACION_SIN_REGRESION)
   for (const [id, kb] of Object.entries(b.m.validacion)) {
     const kc = c.m.validacion[id];
-    for (const k of ["hayLogo", "caja", "nColores"] as const)
-      if (kb[k] === true && kc?.[k] !== true) motivos.push(`validación ${id}: «${k}» pasaba en la base y ya no pasa`);
+    /* Los colores solo cuentan como acierto si se leyeron del logotipo: con la
+     * caja equivocada, acertar el número de colores es casualidad (val-03 en
+     * base-main daba 4 colores leídos de media mochila, con IoU 0.08). Proteger
+     * esa casualidad castigaría al candidato que arregla la caja. */
+    for (const k of ["hayLogo", "caja", "nColores"] as const) {
+      const paso = (x: typeof kb | undefined) => x?.[k] === true && (k !== "nColores" || x.caja === true);
+      if (paso(kb) && !paso(kc)) motivos.push(`validación ${id}: «${k}» pasaba en la base y ya no pasa`);
+    }
   }
 
 /* 5. Objetivo */
