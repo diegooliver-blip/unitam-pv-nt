@@ -114,15 +114,15 @@
   "FICS000B55L8U-frente": {
     "manga": "larga",
     "cuelloDer": {
-      "x": 32,
-      "y": 14.5,
-      "ancho": 5,
+      "x": 39.5,
+      "y": 13,
+      "ancho": 4,
       "giro": 0
     },
     "cuelloIzq": {
-      "x": 68,
-      "y": 14.5,
-      "ancho": 5,
+      "x": 60.5,
+      "y": 13,
+      "ancho": 4,
       "giro": 0
     },
     "mangaDer": {

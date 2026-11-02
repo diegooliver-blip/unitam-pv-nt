@@ -140,10 +140,9 @@
       { "tipo": "bolsa", "x0": 59, "y0": 33.5, "x1": 80.5, "y1": 54 },
       { "tipo": "bolsa", "x0": 20, "y0": 34, "x1": 41.5, "y1": 54.5 },
       { "tipo": "etiqueta", "x0": 58.5, "y0": 37.5, "x1": 60.5, "y1": 40.5 },
-      { "tipo": "botones", "x0": 45.5, "y0": 20, "x1": 50, "y1": 95 },
-      { "tipo": "costura", "x0": 35, "y0": 18, "x1": 66.5, "y1": 22.5 }
+      { "tipo": "botones", "x0": 45.5, "y0": 20, "x1": 50, "y1": 95 }
     ],
-    "nota": "camisola de mezclilla, dos bolsas con cartera (cartera y 33.5–42), tapeta oculta"
+    "nota": "camisola de mezclilla, dos bolsas con cartera (cartera y 33.5–42), tapeta oculta; la franja y 18–22.5 es la hoja del cuello (tela del logotipo del cuello), no costura (mirado en la foto, 2-nov)"
   },
   "BLCSMC0A2203D-espalda": {
     "zonas": {
