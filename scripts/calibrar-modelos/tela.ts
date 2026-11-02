@@ -29,6 +29,8 @@ const TOLERANCIA_POR_FOTO: Readonly<Record<string, number>> = {
   "BLVSML0F4302D-frente": 20,
   "CACSMLPK1678C-frente": 20,
   "BLEJSLBS6602D-frente": 20,
+  "CACSML0A2203C-espalda": 20,
+  "CAEJSLBS6602C-espalda": 20,
 };
 
 export async function telaDe(foto: string): Promise<Tela> {

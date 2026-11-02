@@ -860,7 +860,7 @@
   "manga": "larga",
   "cuelloDer": {
    "x": 41,
-   "y": 12,
+   "y": 9,
    "ancho": 4,
    "giro": -25
   },
@@ -869,11 +869,6 @@
    "y": 13,
    "ancho": 3.5,
    "giro": 25
-  },
-  "mangaDer": {
-   "x": 18.5,
-   "y": 32,
-   "ancho": 8
   },
   "mangaIzq": {
    "x": 81.5,
@@ -931,8 +926,8 @@
  "BLEJSLBS6602D-frente": {
   "manga": "larga",
   "cuelloDer": {
-   "x": 37.5,
-   "y": 13,
+   "x": 36,
+   "y": 12.5,
    "ancho": 4,
    "giro": -30
   },
@@ -947,19 +942,9 @@
    "y": 31,
    "ancho": 9
   },
-  "mangaIzq": {
-   "x": 84,
-   "y": 31,
-   "ancho": 9
-  },
   "punoDer": {
    "x": 10.5,
    "y": 91.5,
-   "ancho": 10
-  },
-  "punoIzq": {
-   "x": 90,
-   "y": 91,
    "ancho": 10
   }
  },
