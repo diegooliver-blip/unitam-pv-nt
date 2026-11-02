@@ -60,7 +60,13 @@ const r1 = (n: number) => Math.round(n * 10) / 10;
 async function main() {
   const medidas: Record<string, Medida> = {};
   for (const f of readdirSync(`${DIR}/medidas`).filter((x) => x.endsWith(".json")))
-    Object.assign(medidas, JSON.parse(readFileSync(`${DIR}/medidas/${f}`, "utf8")));
+    /* Por foto se FUSIONAN los archivos (2026-11-02): el `regiones-*.json` de una
+     * foto ya no borra los puntos de cuello/manga de su `frente-*.json`; antes la
+     * corrección de un cuello en frente-*.json no llegaba nunca al generado. */
+    for (const [k, v] of Object.entries(
+      JSON.parse(readFileSync(`${DIR}/medidas/${f}`, "utf8")) as Record<string, Medida>,
+    ))
+      medidas[k] = { ...medidas[k], ...v };
   const grupos = JSON.parse(readFileSync(`${DIR}/grupos.json`, "utf8")) as Record<
     string,
     string[][]
