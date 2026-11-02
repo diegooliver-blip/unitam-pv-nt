@@ -1,0 +1,3070 @@
+[
+ {
+  "id": "sin-bordado-sans-pantalla",
+  "ref": 1,
+  "k": 1,
+  "v17": 1,
+  "paleta": [
+   [
+    26,
+    26,
+    26
+   ]
+  ],
+  "descartes": [
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-bordado-sans-tarjeta",
+  "ref": 1,
+  "k": 1,
+  "v17": 1,
+  "paleta": [
+   [
+    26,
+    26,
+    26
+   ]
+  ],
+  "descartes": [
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-bordado-sans-prenda-bordada",
+  "ref": 1,
+  "k": 1,
+  "v17": 1,
+  "paleta": [
+   [
+    24,
+    24,
+    25
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-bordado-sans-prenda-estampada",
+  "ref": 1,
+  "k": 1,
+  "v17": null,
+  "paleta": [
+   [
+    32,
+    36,
+    31
+   ]
+  ],
+  "descartes": [
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-bordado-sans-letrero",
+  "ref": 1,
+  "k": 1,
+  "v17": 1,
+  "paleta": [
+   [
+    26,
+    26,
+    26
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-obra808-sans-tarjeta",
+  "ref": 1,
+  "k": 1,
+  "v17": 1,
+  "paleta": [
+   [
+    11,
+    61,
+    145
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "mezcla",
+   "repetido"
+  ]
+ },
+ {
+  "id": "sin-obra808-sans-prenda-bordada",
+  "ref": 1,
+  "k": 1,
+  "v17": null,
+  "paleta": [
+   [
+    9,
+    57,
+    139
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "repetido"
+  ]
+ },
+ {
+  "id": "sin-obra808-sans-prenda-estampada",
+  "ref": 1,
+  "k": 1,
+  "v17": null,
+  "paleta": [
+   [
+    14,
+    56,
+    127
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-obra808-sans-letrero",
+  "ref": 1,
+  "k": 1,
+  "v17": 1,
+  "paleta": [
+   [
+    11,
+    61,
+    146
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "repetido"
+  ]
+ },
+ {
+  "id": "sin-obra808-sans-papel",
+  "ref": 1,
+  "k": 1,
+  "v17": 1,
+  "paleta": [
+   [
+    10,
+    61,
+    145
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "sin-texas-serif-prenda-bordada",
+  "ref": 1,
+  "k": 1,
+  "v17": null,
+  "paleta": [
+   [
+    24,
+    24,
+    24
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "sin-texas-serif-prenda-estampada",
+  "ref": 1,
+  "k": 1,
+  "v17": null,
+  "paleta": [
+   [
+    43,
+    23,
+    24
+   ]
+  ],
+  "descartes": []
+ },
+ {
+  "id": "sin-texas-serif-letrero",
+  "ref": 1,
+  "k": 1,
+  "v17": 1,
+  "paleta": [
+   [
+    26,
+    26,
+    25
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-texas-serif-papel",
+  "ref": 1,
+  "k": 1,
+  "v17": 1,
+  "paleta": [
+   [
+    26,
+    26,
+    26
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "sin-texas-serif-pantalla",
+  "ref": 1,
+  "k": 1,
+  "v17": 1,
+  "paleta": [
+   [
+    26,
+    26,
+    26
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-apego-serif-prenda-estampada",
+  "ref": 1,
+  "k": 1,
+  "v17": null,
+  "paleta": [
+   [
+    159,
+    39,
+    49
+   ]
+  ],
+  "descartes": [
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-apego-serif-letrero",
+  "ref": 1,
+  "k": 1,
+  "v17": 1,
+  "paleta": [
+   [
+    172,
+    30,
+    45
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "sin-apego-serif-papel",
+  "ref": 1,
+  "k": 1,
+  "v17": 1,
+  "paleta": [
+   [
+    177,
+    28,
+    46
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "repetido"
+  ]
+ },
+ {
+  "id": "sin-apego-serif-pantalla",
+  "ref": 1,
+  "k": 1,
+  "v17": 1,
+  "paleta": [
+   [
+    176,
+    28,
+    45
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "sin-apego-serif-tarjeta",
+  "ref": 1,
+  "k": 1,
+  "v17": 1,
+  "paleta": [
+   [
+    177,
+    27,
+    46
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "repetido"
+  ]
+ },
+ {
+  "id": "sin-bordado-serif-letrero",
+  "ref": 1,
+  "k": 1,
+  "v17": 1,
+  "paleta": [
+   [
+    22,
+    61,
+    126
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "sin-bordado-serif-papel",
+  "ref": 1,
+  "k": 1,
+  "v17": 1,
+  "paleta": [
+   [
+    10,
+    61,
+    147
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "repetido"
+  ]
+ },
+ {
+  "id": "sin-bordado-serif-pantalla",
+  "ref": 1,
+  "k": 1,
+  "v17": 1,
+  "paleta": [
+   [
+    11,
+    61,
+    146
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "sin-bordado-serif-tarjeta",
+  "ref": 1,
+  "k": 1,
+  "v17": 1,
+  "paleta": [
+   [
+    9,
+    62,
+    150
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "sin-bordado-serif-prenda-bordada",
+  "ref": 1,
+  "k": 1,
+  "v17": null,
+  "paleta": [
+   [
+    11,
+    57,
+    134
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-escudo-papel",
+  "ref": 2,
+  "k": 2,
+  "v17": 2,
+  "paleta": [
+   [
+    227,
+    178,
+    28
+   ],
+   [
+    11,
+    61,
+    145
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-escudo-pantalla",
+  "ref": 2,
+  "k": 2,
+  "v17": 2,
+  "paleta": [
+   [
+    227,
+    178,
+    28
+   ],
+   [
+    11,
+    61,
+    145
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-escudo-tarjeta",
+  "ref": 2,
+  "k": 2,
+  "v17": 3,
+  "paleta": [
+   [
+    11,
+    61,
+    145
+   ],
+   [
+    227,
+    178,
+    29
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-escudo-prenda-bordada",
+  "ref": 2,
+  "k": 2,
+  "v17": 2,
+  "paleta": [
+   [
+    10,
+    57,
+    135
+   ],
+   [
+    212,
+    167,
+    27
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido"
+  ]
+ },
+ {
+  "id": "sin-escudo-prenda-estampada",
+  "ref": 2,
+  "k": 2,
+  "v17": 2,
+  "paleta": [
+   [
+    198,
+    159,
+    39
+   ],
+   [
+    13,
+    59,
+    138
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-logo-prueba-pantalla",
+  "ref": 3,
+  "k": 3,
+  "v17": 3,
+  "paleta": [
+   [
+    20,
+    60,
+    140
+   ],
+   [
+    235,
+    180,
+    41
+   ],
+   [
+    200,
+    30,
+    40
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-logo-prueba-tarjeta",
+  "ref": 3,
+  "k": 3,
+  "v17": 3,
+  "paleta": [
+   [
+    21,
+    60,
+    140
+   ],
+   [
+    200,
+    30,
+    40
+   ],
+   [
+    235,
+    180,
+    41
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-logo-prueba-prenda-bordada",
+  "ref": 3,
+  "k": 3,
+  "v17": 3,
+  "paleta": [
+   [
+    217,
+    167,
+    46
+   ],
+   [
+    21,
+    58,
+    134
+   ],
+   [
+    187,
+    28,
+    38
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "repetido"
+  ]
+ },
+ {
+  "id": "sin-logo-prueba-prenda-estampada",
+  "ref": 3,
+  "k": 3,
+  "v17": null,
+  "paleta": [
+   [
+    190,
+    27,
+    38
+   ],
+   [
+    36,
+    51,
+    121
+   ],
+   [
+    218,
+    154,
+    37
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-logo-prueba-letrero",
+  "ref": 3,
+  "k": 3,
+  "v17": 3,
+  "paleta": [
+   [
+    21,
+    60,
+    140
+   ],
+   [
+    200,
+    30,
+    40
+   ],
+   [
+    235,
+    180,
+    41
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-propio-0-tarjeta",
+  "ref": 1,
+  "k": 1,
+  "v17": 1,
+  "paleta": [
+   [
+    179,
+    32,
+    42
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "sin-propio-0-prenda-bordada",
+  "ref": 1,
+  "k": 1,
+  "v17": 2,
+  "paleta": [
+   [
+    167,
+    30,
+    39
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "sin-propio-0-prenda-estampada",
+  "ref": 1,
+  "k": 1,
+  "v17": null,
+  "paleta": [
+   [
+    155,
+    35,
+    52
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-propio-0-letrero",
+  "ref": 1,
+  "k": 1,
+  "v17": 1,
+  "paleta": [
+   [
+    179,
+    32,
+    42
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "sin-propio-0-papel",
+  "ref": 1,
+  "k": 1,
+  "v17": 1,
+  "paleta": [
+   [
+    179,
+    32,
+    42
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "repetido"
+  ]
+ },
+ {
+  "id": "sin-propio-1-prenda-bordada",
+  "ref": 2,
+  "k": 2,
+  "v17": null,
+  "paleta": [
+   [
+    11,
+    57,
+    135
+   ],
+   [
+    220,
+    175,
+    36
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "sin-propio-1-prenda-estampada",
+  "ref": 2,
+  "k": 2,
+  "v17": null,
+  "paleta": [
+   [
+    31,
+    54,
+    127
+   ],
+   [
+    213,
+    154,
+    26
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "sin-propio-1-letrero",
+  "ref": 2,
+  "k": 2,
+  "v17": 2,
+  "paleta": [
+   [
+    227,
+    178,
+    27
+   ],
+   [
+    11,
+    61,
+    145
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "sin-propio-1-papel",
+  "ref": 2,
+  "k": 2,
+  "v17": 3,
+  "paleta": [
+   [
+    227,
+    178,
+    26
+   ],
+   [
+    11,
+    61,
+    146
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "mezcla",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "sin-propio-1-pantalla",
+  "ref": 2,
+  "k": 2,
+  "v17": 2,
+  "paleta": [
+   [
+    11,
+    61,
+    144
+   ],
+   [
+    227,
+    178,
+    27
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "sin-propio-2-prenda-estampada",
+  "ref": 2,
+  "k": 2,
+  "v17": null,
+  "paleta": [
+   [
+    50,
+    108,
+    56
+   ],
+   [
+    38,
+    19,
+    20
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-propio-2-letrero",
+  "ref": 2,
+  "k": 2,
+  "v17": 2,
+  "paleta": [
+   [
+    32,
+    122,
+    59
+   ],
+   [
+    17,
+    17,
+    17
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-propio-2-papel",
+  "ref": 2,
+  "k": 2,
+  "v17": 2,
+  "paleta": [
+   [
+    32,
+    122,
+    59
+   ],
+   [
+    17,
+    17,
+    17
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-propio-2-pantalla",
+  "ref": 2,
+  "k": 2,
+  "v17": 2,
+  "paleta": [
+   [
+    32,
+    121,
+    59
+   ],
+   [
+    17,
+    17,
+    17
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-propio-2-tarjeta",
+  "ref": 2,
+  "k": 2,
+  "v17": 3,
+  "paleta": [
+   [
+    30,
+    123,
+    57
+   ],
+   [
+    17,
+    17,
+    16
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "mezcla",
+   "mezcla",
+   "mezcla",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "sin-propio-3-letrero",
+  "ref": 3,
+  "k": 3,
+  "v17": 3,
+  "paleta": [
+   [
+    26,
+    26,
+    26
+   ],
+   [
+    106,
+    44,
+    145
+   ],
+   [
+    240,
+    138,
+    30
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-propio-3-papel",
+  "ref": 3,
+  "k": 3,
+  "v17": 3,
+  "paleta": [
+   [
+    240,
+    138,
+    29
+   ],
+   [
+    26,
+    26,
+    26
+   ],
+   [
+    106,
+    44,
+    145
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "sin-propio-3-pantalla",
+  "ref": 3,
+  "k": 3,
+  "v17": 3,
+  "paleta": [
+   [
+    240,
+    138,
+    29
+   ],
+   [
+    106,
+    44,
+    145
+   ],
+   [
+    26,
+    26,
+    26
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-propio-3-tarjeta",
+  "ref": 3,
+  "k": 3,
+  "v17": 3,
+  "paleta": [
+   [
+    26,
+    26,
+    26
+   ],
+   [
+    106,
+    44,
+    145
+   ],
+   [
+    240,
+    138,
+    30
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-propio-3-prenda-bordada",
+  "ref": 3,
+  "k": 3,
+  "v17": null,
+  "paleta": [
+   [
+    224,
+    129,
+    27
+   ],
+   [
+    99,
+    41,
+    135
+   ],
+   [
+    24,
+    24,
+    25
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-propio-4-papel",
+  "ref": 1,
+  "k": 1,
+  "v17": 1,
+  "paleta": [
+   [
+    14,
+    124,
+    134
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-propio-4-pantalla",
+  "ref": 1,
+  "k": 1,
+  "v17": 1,
+  "paleta": [
+   [
+    14,
+    124,
+    134
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-propio-4-tarjeta",
+  "ref": 1,
+  "k": 1,
+  "v17": 1,
+  "paleta": [
+   [
+    15,
+    124,
+    134
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-propio-4-prenda-bordada",
+  "ref": 1,
+  "k": 1,
+  "v17": null,
+  "paleta": [
+   [
+    13,
+    116,
+    125
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "sin-propio-4-prenda-estampada",
+  "ref": 1,
+  "k": 1,
+  "v17": null,
+  "paleta": [
+   [
+    14,
+    106,
+    116
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "sin-propio-5-pantalla",
+  "ref": 2,
+  "k": 2,
+  "v17": 2,
+  "paleta": [
+   [
+    193,
+    24,
+    91
+   ],
+   [
+    26,
+    26,
+    27
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "sin-propio-5-tarjeta",
+  "ref": 2,
+  "k": 2,
+  "v17": 2,
+  "paleta": [
+   [
+    27,
+    25,
+    25
+   ],
+   [
+    193,
+    25,
+    91
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-propio-5-prenda-bordada",
+  "ref": 2,
+  "k": 2,
+  "v17": null,
+  "paleta": [
+   [
+    183,
+    24,
+    88
+   ],
+   [
+    22,
+    23,
+    26
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "repetido",
+   "repetido",
+   "mezcla",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "sin-propio-5-prenda-estampada",
+  "ref": 2,
+  "k": 2,
+  "v17": 2,
+  "paleta": [
+   [
+    196,
+    51,
+    109
+   ],
+   [
+    52,
+    51,
+    53
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-propio-5-letrero",
+  "ref": 2,
+  "k": 2,
+  "v17": 2,
+  "paleta": [
+   [
+    26,
+    26,
+    26
+   ],
+   [
+    194,
+    24,
+    91
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "repetido"
+  ]
+ },
+ {
+  "id": "sin-propio-6-tarjeta",
+  "ref": 3,
+  "k": 4,
+  "v17": 3,
+  "paleta": [
+   [
+    230,
+    81,
+    3
+   ],
+   [
+    197,
+    103,
+    58
+   ],
+   [
+    11,
+    61,
+    145
+   ],
+   [
+    46,
+    125,
+    49
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "mezcla",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "sin-propio-6-prenda-bordada",
+  "ref": 3,
+  "k": 3,
+  "v17": 4,
+  "paleta": [
+   [
+    49,
+    115,
+    54
+   ],
+   [
+    10,
+    57,
+    136
+   ],
+   [
+    209,
+    70,
+    1
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "repetido",
+   "mezcla",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "sin-propio-6-prenda-estampada",
+  "ref": 3,
+  "k": 3,
+  "v17": 3,
+  "paleta": [
+   [
+    75,
+    142,
+    78
+   ],
+   [
+    44,
+    85,
+    157
+   ],
+   [
+    232,
+    102,
+    28
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "mezcla",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "sin-propio-6-letrero",
+  "ref": 3,
+  "k": 4,
+  "v17": 3,
+  "paleta": [
+   [
+    183,
+    125,
+    83
+   ],
+   [
+    45,
+    126,
+    49
+   ],
+   [
+    11,
+    61,
+    145
+   ],
+   [
+    230,
+    81,
+    3
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido"
+  ]
+ },
+ {
+  "id": "sin-propio-6-papel",
+  "ref": 3,
+  "k": 3,
+  "v17": 3,
+  "paleta": [
+   [
+    12,
+    61,
+    144
+   ],
+   [
+    48,
+    124,
+    48
+   ],
+   [
+    230,
+    81,
+    3
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "mezcla",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "sin-propio-7-prenda-bordada",
+  "ref": 2,
+  "k": 2,
+  "v17": 2,
+  "paleta": [
+   [
+    197,
+    149,
+    24
+   ],
+   [
+    45,
+    45,
+    43
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido"
+  ]
+ },
+ {
+  "id": "sin-propio-7-prenda-estampada",
+  "ref": 2,
+  "k": 2,
+  "v17": 2,
+  "paleta": [
+   [
+    207,
+    163,
+    49
+   ],
+   [
+    70,
+    69,
+    71
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-propio-7-letrero",
+  "ref": 2,
+  "k": 2,
+  "v17": 2,
+  "paleta": [
+   [
+    211,
+    160,
+    25
+   ],
+   [
+    51,
+    51,
+    51
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "sin-propio-7-papel",
+  "ref": 2,
+  "k": 2,
+  "v17": 2,
+  "paleta": [
+   [
+    210,
+    160,
+    26
+   ],
+   [
+    51,
+    51,
+    51
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sin-propio-7-pantalla",
+  "ref": 2,
+  "k": 2,
+  "v17": 2,
+  "paleta": [
+   [
+    51,
+    51,
+    51
+   ],
+   [
+    212,
+    160,
+    23
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido"
+  ]
+ },
+ {
+  "id": "sangre-tres-bloques",
+  "ref": 3,
+  "k": 3,
+  "v17": 3,
+  "paleta": [
+   [
+    246,
+    200,
+    42
+   ],
+   [
+    196,
+    30,
+    42
+   ],
+   [
+    28,
+    58,
+    122
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sangre-dos-franjas",
+  "ref": 2,
+  "k": 2,
+  "v17": 2,
+  "paleta": [
+   [
+    227,
+    178,
+    27
+   ],
+   [
+    11,
+    61,
+    145
+   ]
+  ],
+  "descartes": [
+   "poco"
+  ]
+ },
+ {
+  "id": "sangre-cuatro-cuadrantes",
+  "ref": 4,
+  "k": 4,
+  "v17": 4,
+  "paleta": [
+   [
+    14,
+    124,
+    134
+   ],
+   [
+    179,
+    32,
+    42
+   ],
+   [
+    17,
+    17,
+    17
+   ],
+   [
+    31,
+    122,
+    58
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sangre-placa-con-circulo",
+  "ref": 2,
+  "k": 2,
+  "v17": 1,
+  "paleta": [
+   [
+    106,
+    44,
+    145
+   ],
+   [
+    240,
+    138,
+    28
+   ]
+  ],
+  "descartes": []
+ },
+ {
+  "id": "sangre-banda-con-barras",
+  "ref": 3,
+  "k": 3,
+  "v17": 2,
+  "paleta": [
+   [
+    255,
+    255,
+    255
+   ],
+   [
+    212,
+    160,
+    23
+   ],
+   [
+    26,
+    26,
+    26
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sangre-rombos-tres",
+  "ref": 3,
+  "k": 3,
+  "v17": 3,
+  "paleta": [
+   [
+    46,
+    125,
+    50
+   ],
+   [
+    194,
+    24,
+    91
+   ],
+   [
+    11,
+    61,
+    145
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sangre-circulo-alfa",
+  "ref": 1,
+  "k": 1,
+  "v17": 1,
+  "paleta": [
+   [
+    179,
+    32,
+    42
+   ]
+  ],
+  "descartes": []
+ },
+ {
+  "id": "sangre-escudo-alfa",
+  "ref": 2,
+  "k": 2,
+  "v17": 2,
+  "paleta": [
+   [
+    227,
+    178,
+    27
+   ],
+   [
+    11,
+    61,
+    145
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sangre-estrella-alfa",
+  "ref": 3,
+  "k": 2,
+  "v17": 2,
+  "paleta": [
+   [
+    29,
+    108,
+    53
+   ],
+   [
+    255,
+    255,
+    255
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sangre-letras-alfa",
+  "ref": 2,
+  "k": 2,
+  "v17": 2,
+  "paleta": [
+   [
+    194,
+    24,
+    91
+   ],
+   [
+    26,
+    26,
+    26
+   ]
+  ],
+  "descartes": [
+   "poco"
+  ]
+ },
+ {
+  "id": "sangre-anillo-alfa",
+  "ref": 4,
+  "k": 4,
+  "v17": 4,
+  "paleta": [
+   [
+    212,
+    160,
+    23
+   ],
+   [
+    11,
+    61,
+    145
+   ],
+   [
+    46,
+    125,
+    50
+   ],
+   [
+    230,
+    81,
+    0
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "sangre-elipse-alfa",
+  "ref": 2,
+  "k": 2,
+  "v17": 2,
+  "paleta": [
+   [
+    14,
+    124,
+    134
+   ],
+   [
+    51,
+    51,
+    51
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "baja-48-pan-anillo",
+  "ref": 4,
+  "k": 3,
+  "v17": null,
+  "paleta": [
+   [
+    152,
+    56,
+    48
+   ],
+   [
+    238,
+    177,
+    67
+   ],
+   [
+    24,
+    48,
+    119
+   ]
+  ],
+  "descartes": [
+   "tope",
+   "tope",
+   "tope",
+   "tope",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "mezcla",
+   "mezcla",
+   "mezcla",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "baja-48-roga-placa",
+  "ref": 2,
+  "k": 2,
+  "v17": null,
+  "paleta": [
+   [
+    238,
+    249,
+    253
+   ],
+   [
+    16,
+    29,
+    55
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "mezcla",
+   "mezcla",
+   "mezcla",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "baja-48-ob-disco",
+  "ref": 2,
+  "k": 2,
+  "v17": null,
+  "paleta": [
+   [
+    228,
+    253,
+    233
+   ],
+   [
+    28,
+    123,
+    60
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "repetido",
+   "mezcla",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "baja-48-g-anillo",
+  "ref": 1,
+  "k": 1,
+  "v17": null,
+  "paleta": [
+   [
+    89,
+    42,
+    122
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "repetido",
+   "mezcla",
+   "mezcla",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "baja-48-bar-negro",
+  "ref": 1,
+  "k": 1,
+  "v17": null,
+  "paleta": [
+   [
+    16,
+    16,
+    16
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "baja-48-arbo-franja",
+  "ref": 3,
+  "k": 2,
+  "v17": null,
+  "paleta": [
+   [
+    43,
+    37,
+    38
+   ],
+   [
+    159,
+    67,
+    86
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "mezcla",
+   "mezcla",
+   "mezcla",
+   "mezcla",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "baja-64-roga-placa",
+  "ref": 2,
+  "k": 2,
+  "v17": null,
+  "paleta": [
+   [
+    21,
+    42,
+    71
+   ],
+   [
+    245,
+    248,
+    248
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "mezcla",
+   "mezcla",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "baja-64-ob-disco",
+  "ref": 2,
+  "k": 2,
+  "v17": null,
+  "paleta": [
+   [
+    236,
+    251,
+    235
+   ],
+   [
+    29,
+    126,
+    61
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "baja-64-g-anillo",
+  "ref": 1,
+  "k": 1,
+  "v17": null,
+  "paleta": [
+   [
+    102,
+    43,
+    136
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "repetido",
+   "mezcla",
+   "mezcla",
+   "mezcla",
+   "repetido"
+  ]
+ },
+ {
+  "id": "baja-64-bar-negro",
+  "ref": 1,
+  "k": 1,
+  "v17": null,
+  "paleta": [
+   [
+    12,
+    12,
+    12
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "baja-64-arbo-franja",
+  "ref": 3,
+  "k": 2,
+  "v17": null,
+  "paleta": [
+   [
+    105,
+    28,
+    29
+   ],
+   [
+    49,
+    51,
+    56
+   ]
+  ],
+  "descartes": [
+   "tope",
+   "tope",
+   "tope",
+   "tope",
+   "tope",
+   "tope",
+   "poco",
+   "poco",
+   "repetido",
+   "repetido",
+   "mezcla",
+   "mezcla",
+   "mezcla",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "baja-64-pan-anillo",
+  "ref": 4,
+  "k": 3,
+  "v17": null,
+  "paleta": [
+   [
+    242,
+    185,
+    182
+   ],
+   [
+    151,
+    64,
+    51
+   ],
+   [
+    235,
+    180,
+    63
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "repetido",
+   "mezcla",
+   "mezcla",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "baja-96-ob-disco",
+  "ref": 2,
+  "k": 2,
+  "v17": 3,
+  "paleta": [
+   [
+    240,
+    251,
+    243
+   ],
+   [
+    35,
+    120,
+    59
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "baja-96-g-anillo",
+  "ref": 1,
+  "k": 1,
+  "v17": 2,
+  "paleta": [
+   [
+    108,
+    49,
+    131
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "mezcla",
+   "repetido"
+  ]
+ },
+ {
+  "id": "baja-96-bar-negro",
+  "ref": 1,
+  "k": 1,
+  "v17": null,
+  "paleta": [
+   [
+    17,
+    17,
+    17
+   ]
+  ],
+  "descartes": [
+   "poco"
+  ]
+ },
+ {
+  "id": "baja-96-arbo-franja",
+  "ref": 3,
+  "k": 3,
+  "v17": 3,
+  "paleta": [
+   [
+    144,
+    65,
+    69
+   ],
+   [
+    197,
+    21,
+    57
+   ],
+   [
+    48,
+    51,
+    50
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "baja-96-pan-anillo",
+  "ref": 4,
+  "k": 5,
+  "v17": 3,
+  "paleta": [
+   [
+    179,
+    44,
+    50
+   ],
+   [
+    216,
+    160,
+    105
+   ],
+   [
+    244,
+    201,
+    182
+   ],
+   [
+    233,
+    185,
+    49
+   ],
+   [
+    28,
+    58,
+    150
+   ]
+  ],
+  "descartes": [
+   "tope",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "repetido",
+   "repetido"
+  ]
+ },
+ {
+  "id": "baja-96-roga-placa",
+  "ref": 2,
+  "k": 2,
+  "v17": null,
+  "paleta": [
+   [
+    23,
+    46,
+    84
+   ],
+   [
+    251,
+    253,
+    252
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "mezcla",
+   "mezcla",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "baja-128-g-anillo",
+  "ref": 1,
+  "k": 1,
+  "v17": 4,
+  "paleta": [
+   [
+    76,
+    33,
+    101
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "repetido",
+   "repetido",
+   "repetido",
+   "mezcla",
+   "mezcla",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "baja-128-bar-negro",
+  "ref": 1,
+  "k": 1,
+  "v17": 1,
+  "paleta": [
+   [
+    16,
+    16,
+    16
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco"
+  ]
+ },
+ {
+  "id": "baja-128-arbo-franja",
+  "ref": 3,
+  "k": 2,
+  "v17": 3,
+  "paleta": [
+   [
+    188,
+    28,
+    56
+   ],
+   [
+    51,
+    54,
+    53
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "mezcla",
+   "mezcla",
+   "mezcla",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "baja-128-pan-anillo",
+  "ref": 4,
+  "k": 5,
+  "v17": 4,
+  "paleta": [
+   [
+    31,
+    57,
+    155
+   ],
+   [
+    208,
+    184,
+    99
+   ],
+   [
+    251,
+    222,
+    204
+   ],
+   [
+    183,
+    42,
+    50
+   ],
+   [
+    248,
+    180,
+    23
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "mezcla",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "baja-128-roga-placa",
+  "ref": 2,
+  "k": 2,
+  "v17": 1,
+  "paleta": [
+   [
+    251,
+    252,
+    234
+   ],
+   [
+    5,
+    25,
+    70
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "mezcla",
+   "mezcla",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "baja-128-ob-disco",
+  "ref": 2,
+  "k": 2,
+  "v17": 2,
+  "paleta": [
+   [
+    245,
+    249,
+    247
+   ],
+   [
+    28,
+    121,
+    59
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "repetido"
+  ]
+ },
+ {
+  "id": "baja-160-bar-negro",
+  "ref": 1,
+  "k": 1,
+  "v17": 2,
+  "paleta": [
+   [
+    17,
+    17,
+    17
+   ]
+  ],
+  "descartes": [
+   "poco"
+  ]
+ },
+ {
+  "id": "baja-160-arbo-franja",
+  "ref": 3,
+  "k": 2,
+  "v17": 2,
+  "paleta": [
+   [
+    189,
+    33,
+    20
+   ],
+   [
+    49,
+    49,
+    49
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "mezcla",
+   "mezcla",
+   "mezcla",
+   "mezcla",
+   "repetido"
+  ]
+ },
+ {
+  "id": "baja-160-pan-anillo",
+  "ref": 4,
+  "k": 4,
+  "v17": 4,
+  "paleta": [
+   [
+    243,
+    230,
+    198
+   ],
+   [
+    215,
+    29,
+    23
+   ],
+   [
+    243,
+    180,
+    27
+   ],
+   [
+    28,
+    55,
+    156
+   ]
+  ],
+  "descartes": [
+   "tope",
+   "tope",
+   "tope",
+   "tope",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "repetido",
+   "mezcla",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "baja-160-roga-placa",
+  "ref": 2,
+  "k": 2,
+  "v17": 1,
+  "paleta": [
+   [
+    17,
+    41,
+    80
+   ],
+   [
+    254,
+    251,
+    248
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "mezcla"
+  ]
+ },
+ {
+  "id": "baja-160-ob-disco",
+  "ref": 2,
+  "k": 2,
+  "v17": 3,
+  "paleta": [
+   [
+    247,
+    250,
+    246
+   ],
+   [
+    28,
+    123,
+    59
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido"
+  ]
+ },
+ {
+  "id": "baja-160-g-anillo",
+  "ref": 1,
+  "k": 1,
+  "v17": null,
+  "paleta": [
+   [
+    106,
+    44,
+    142
+   ]
+  ],
+  "descartes": [
+   "poco",
+   "poco",
+   "poco",
+   "poco",
+   "repetido",
+   "repetido",
+   "mezcla"
+  ]
+ }
+]
