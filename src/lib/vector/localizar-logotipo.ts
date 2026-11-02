@@ -34,6 +34,7 @@ import {
   MARGEN_DEL_RECORTE,
   FOCAL_DE_CELULAR,
   traeAlfa,
+  LADO_MINIMO_DEL_LOGO_PX,
   type Caja,
   type Esquinas,
   type ImagenRgba,
@@ -435,9 +436,102 @@ export function localizarYPreAnalizar(
       .slice(0, 3)
       .map((d) => d.caja),
   );
-  const final = guardaDeLoOscuroConGrano(refinado);
+  const guardado = guardaDeLoOscuroConGrano(refinado);
+  const final = alMedioSalto(foto, guardado);
   const score = loc.deteccion.detector === "red" ? (loc.deteccion.score ?? 0) : 0;
-  return { ...loc, preAnalisis: compuertaHayLogo(foto, final, score) };
+  const juzgado = compuertaHayLogo(foto, final, score);
+  /* v12: si la caja al medio salto la rechaza la compuerta (p. ej. queda
+   * «renglón chico») y la de antes no, se queda la de antes: el medio salto
+   * sólo afina la orilla, no decide si hay logotipo. */
+  if (final !== guardado && juzgado.problemas.some((x) => x.id === "logo-no-encontrado"))
+    return { ...loc, preAnalisis: compuertaHayLogo(foto, guardado, score) };
+  return { ...loc, preAnalisis: juzgado };
+}
+
+/* ── v12: la orilla al medio salto (logotipos chicos) ─────────────────────
+ * Diagnóstico itD (banco `baja-resolucion`, 640 × 480): a 48–64 px el
+ * logotipo SÍ se ubica (el clásico lo encuentra; la red lo ve con score
+ * 0.23–0.65 y caja mala, IoU 0.18–0.63), pero la caja trae 3–5 px de más por
+ * lado —el halo del desenfoque y del JPEG que «tinta junto a la caja» suma—.
+ * A 48 px eso son 4/48 por lado: IoU 0.63–0.78 aunque la ubicación es exacta.
+ * El borde de una figura desenfocada está donde el contraste contra el fondo
+ * cruza la MITAD del contraste de la figura (ancho a media altura): se recorta
+ * cada orilla hasta el primer renglón/columna que lo alcanza. Sólo por debajo
+ * de `LADO_MINIMO_DEL_LOGO_PX` (no hay arte que entregar a ese tamaño: sale
+ * «logo-muy-chico») y a lo más `RECORTE_DEL_MEDIO_SALTO` del lado por orilla.
+ * Nunca agranda la caja ni toca la foto: sólo la caja declarada. */
+export const PARTE_DEL_MEDIO_SALTO = 0.5;
+export const RECORTE_DEL_MEDIO_SALTO = 0.15;
+export const ANILLO_DEL_MEDIO_SALTO = 3;
+
+export function alMedioSalto(foto: ImagenRgba, p: PreAnalisis): PreAnalisis {
+  const c = p.diagnostico.logo.caja;
+  if (!c || p.intacto || p.diagnostico.logo.ladoMayorPx >= LADO_MINIMO_DEL_LOGO_PX) return p;
+  const { width: W, height: H, data } = foto;
+  const x0 = Math.max(0, Math.round(c.x)), y0 = Math.max(0, Math.round(c.y));
+  const x1 = Math.min(W, Math.round(c.x + c.ancho)), y1 = Math.min(H, Math.round(c.y + c.alto));
+  const cw = x1 - x0, ch = y1 - y0;
+  if (cw < 8 || ch < 8) return p;
+  // El fondo: mediana por canal del anillo de afuera.
+  const anillo: number[][] = [[], [], []];
+  const g = ANILLO_DEL_MEDIO_SALTO;
+  for (let y = Math.max(0, y0 - g); y < Math.min(H, y1 + g); y += 1)
+    for (let x = Math.max(0, x0 - g); x < Math.min(W, x1 + g); x += 1) {
+      if (x >= x0 && x < x1 && y >= y0 && y < y1) continue;
+      const o = (y * W + x) * 4;
+      for (let k = 0; k < 3; k += 1) anillo[k]!.push(data[o + k]!);
+    }
+  if (anillo[0]!.length < 16) return p;
+  const fondo = anillo.map((v) => v.sort((a, b) => a - b)[v.length >> 1]!);
+  const d = new Float32Array(cw * ch);
+  const todos: number[] = [];
+  for (let y = 0; y < ch; y += 1)
+    for (let x = 0; x < cw; x += 1) {
+      const o = ((y + y0) * W + x + x0) * 4;
+      const v = Math.hypot(data[o]! - fondo[0]!, data[o + 1]! - fondo[1]!, data[o + 2]! - fondo[2]!);
+      d[y * cw + x] = v;
+      todos.push(v);
+    }
+  todos.sort((a, b) => a - b);
+  const figura = todos[Math.floor(0.95 * (todos.length - 1))]!;
+  // El anillo debe ser fondo: si su propio p90 llega al medio salto, no hay orilla que leer.
+  const ruidoDelAnillo = (() => {
+    const r: number[] = [];
+    for (let i = 0; i < anillo[0]!.length; i += 1)
+      r.push(Math.hypot(anillo[0]![i]! - fondo[0]!, anillo[1]![i]! - fondo[1]!, anillo[2]![i]! - fondo[2]!));
+    r.sort((a, b) => a - b);
+    return r[Math.floor(0.9 * (r.length - 1))]!;
+  })();
+  const umbral = PARTE_DEL_MEDIO_SALTO * figura;
+  if (ruidoDelAnillo >= umbral) return p;
+  const fila = (y: number) => { let m = 0; for (let x = 0; x < cw; x += 1) m = Math.max(m, d[y * cw + x]!); return m; };
+  const col = (x: number) => { let m = 0; for (let y = 0; y < ch; y += 1) m = Math.max(m, d[y * cw + x]!); return m; };
+  const tx = Math.floor(RECORTE_DEL_MEDIO_SALTO * cw), ty = Math.floor(RECORTE_DEL_MEDIO_SALTO * ch);
+  let a = 0, b = ch - 1, l = 0, r = cw - 1;
+  while (a < ty && fila(a) < umbral) a += 1;
+  while (b > ch - 1 - ty && fila(b) < umbral) b -= 1;
+  while (l < tx && col(l) < umbral) l += 1;
+  while (r > cw - 1 - tx && col(r) < umbral) r -= 1;
+  if (a === 0 && b === ch - 1 && l === 0 && r === cw - 1) return p;
+  const nueva: Caja = { x: x0 + l, y: y0 + a, ancho: r - l + 1, alto: b - a + 1 };
+  // La caja del recorte se mueve igual (misma escala), para que caja ↔ recorte sigan casados.
+  const s = p.cajaEnSalida;
+  const kx = s ? s.ancho / c.ancho : 1, ky = s ? s.alto / c.alto : 1;
+  const enSalida = s
+    ? { x: s.x + (nueva.x - c.x) * kx, y: s.y + (nueva.y - c.y) * ky, ancho: nueva.ancho * kx, alto: nueva.alto * ky }
+    : s;
+  return {
+    ...p,
+    cajaEnSalida: enSalida,
+    diagnostico: {
+      ...p.diagnostico,
+      logo: {
+        caja: nueva,
+        ladoMayorPx: Math.max(nueva.ancho, nueva.alto),
+        parteDeLaFoto: (nueva.ancho * nueva.alto) / (W * H),
+      },
+    },
+  };
 }
 
 /** Alfa desde la que un píxel del arte con transparencia es tinta y entra a
