@@ -18,6 +18,8 @@ import { CargandoEnLinea } from "@/components/estados/Cargando";
 import { encolarPedidoPv, estadoPedidoPv } from "@/server/pedidos/buzon-pv";
 import { leerError } from "@/server/plataforma/errores";
 import { ESPERA_TABLET_MS, SONDEO_TABLET_MS, textoDelEstado } from "@/lib/erp/pedido-pv/buzon";
+import { leerPorEnviar, marcarEnviado } from "@/lib/pedido-levantado";
+import { usePedido } from "@/lib/pedido-erp";
 
 /* EL PEDIDO, AL PUNTO DE VENTA (PRUEBAS) · el envío real (Diego, 2026-10-13).
  *
@@ -35,7 +37,9 @@ import { ESPERA_TABLET_MS, SONDEO_TABLET_MS, textoDelEstado } from "@/lib/erp/pe
  *
  * DEPURAR: el cuerpo exacto que viaja es `plan.envio.json` (el mismo que copia
  * «Simular envío»); la bitácora del bridge dice qué contestó el SP. El
- * resultado de esta llave se guarda en sessionStorage (`unitam:envio-pv:`).
+ * resultado de esta llave se guarda en sessionStorage (`unitam:envio-pv:`) y
+ * en el pedido levantado del disco (`pedido-levantado.ts`): tras una recarga,
+ * con folio PB no se reenvía; sin él, se reenvía con la MISMA llave.
  *
  * SIN BRIDGE A LA MANO (la laptop de Diego, 2026-10-24) el MISMO cuerpo va al
  * buzón (`encolarPedidoPv`, Redis) y el bridge lo recoge por sondeo; aquí se
@@ -94,10 +98,28 @@ function leerGuardado(llave: string | null): Exito | null {
   try {
     const t = sessionStorage.getItem(PREFIJO + llave);
     const r = t ? RespuestaZ.safeParse(JSON.parse(t)) : null;
-    return r?.success && r.data.ok ? r.data : null;
+    if (r?.success && r.data.ok) return r.data;
   } catch {
-    return null;
+    /* sin sessionStorage: queda el disco */
   }
+  /* Tras cerrar la pestaña o una recarga sin sessionStorage: el pedido
+   * levantado del disco dice si ya hubo folio PB para ESTA llave. */
+  const d = leerPorEnviar();
+  if (!d || d.llave !== llave || d.envio.estado !== "enviado") return null;
+  const completa = RespuestaZ.safeParse(d.envio.respuesta);
+  if (completa.success && completa.data.ok) return completa.data;
+  return { ok: true, serie: d.envio.serie, folio: d.envio.folio, logos: [] };
+}
+
+/** Lo que contestó el ERP queda en la pestaña y en el disco: una recarga ya
+ *  no lo vuelve a mandar. */
+function recordar(llave: string, r: Exito): void {
+  try {
+    sessionStorage.setItem(PREFIJO + llave, JSON.stringify(r));
+  } catch {
+    /* sin sessionStorage: lo recuerda el disco y, si no, el bridge por la llave */
+  }
+  marcarEnviado(llave, { estado: "enviado", serie: r.serie, folio: r.folio, respuesta: r });
 }
 
 export function EnvioAlPuntoDeVenta({
@@ -115,6 +137,7 @@ export function EnvioAlPuntoDeVenta({
   const plazos = useMemo(() => plazosDeSucursal(SUCURSAL_DEL_ENVIO), []);
   const [cveEntrega, setCveEntrega] = useState<string>(CVE_ENTREGA_DE_PRUEBAS);
   const plan = usePlanDelEnvio(cveEntrega);
+  const { recuperadoTrasRecarga } = usePedido();
   const [estado, setEstado] = useState<Estado>(() => {
     const g = leerGuardado(llave);
     return g ? { fase: "listo", r: g } : { fase: "esperando" };
@@ -234,11 +257,7 @@ export function EnvioAlPuntoDeVenta({
       if (!URL_DEL_BRIDGE || rutaAlBridge.vigente() === "puente") {
         clearTimeout(reloj);
         const r = await porElBuzon(llave, { idempotencia: llave, json, imagenes, ...clienteNuevo });
-        try {
-          sessionStorage.setItem(PREFIJO + llave, JSON.stringify(r));
-        } catch {
-          /* sin sessionStorage: el buzón igual recuerda la llave */
-        }
+        recordar(llave, r);
         setEstado({ fase: "listo", r });
         return;
       }
@@ -259,11 +278,7 @@ export function EnvioAlPuntoDeVenta({
         if (!(e instanceof TypeError)) throw e;
         clearTimeout(reloj);
         const r = await porElBuzon(llave, { idempotencia: llave, json, imagenes, ...clienteNuevo });
-        try {
-          sessionStorage.setItem(PREFIJO + llave, JSON.stringify(r));
-        } catch {
-          /* sin sessionStorage: el buzón igual recuerda la llave */
-        }
+        recordar(llave, r);
         setEstado({ fase: "listo", r });
         return;
       }
@@ -272,11 +287,7 @@ export function EnvioAlPuntoDeVenta({
       if (!r.success)
         throw new Error(`El ERP contestó algo que no se entiende (HTTP ${res.status}).`);
       if (!r.data.ok) throw new Error(r.data.error.mensaje);
-      try {
-        sessionStorage.setItem(PREFIJO + llave, JSON.stringify(r.data));
-      } catch {
-        /* sin sessionStorage: el bridge igual recuerda la llave */
-      }
+      recordar(llave, r.data);
       setEstado({ fase: "listo", r: r.data });
     } catch (e) {
       setEstado({
@@ -311,8 +322,11 @@ export function EnvioAlPuntoDeVenta({
    * Logotipo … imagen subida»). Mandando, en cola o listo, la caja no se ve
    * (el texto sigue para lectores de pantalla y pruebas). Se ve sólo lo que
    * pide una mano: un error con «Reintentar», un bloqueo o el botón manual. */
+  /* Retomado tras una recarga, la caja SÍ se ve: la colaboradora tiene que
+   * saber si el pedido ya estaba en el punto de venta o si se volvió a mandar. */
   const enSilencio =
-    estado.fase === "listo" || estado.fase === "en-cola" || estado.fase === "mandando";
+    !recuperadoTrasRecarga &&
+    (estado.fase === "listo" || estado.fase === "en-cola" || estado.fase === "mandando");
   return (
     <section
       data-testid="envio-al-punto-de-venta"
@@ -323,6 +337,13 @@ export function EnvioAlPuntoDeVenta({
       aria-live="polite"
     >
       <h3 className="font-bold text-foreground">Punto de venta ({SUCURSAL_DEL_ENVIO})</h3>
+      {recuperadoTrasRecarga && (
+        <p data-testid="envio-pv-recuperado" className="mt-1 text-xs text-muted-foreground">
+          {estado.fase === "listo"
+            ? "Pedido recuperado tras recargar la página: ya estaba en el punto de venta, no se volvió a mandar."
+            : "Pedido recuperado tras recargar la página: faltaba mandarlo al punto de venta. Se manda con la misma llave, no se duplica."}
+        </p>
+      )}
 
       {estado.fase === "listo" ? (
         <div data-testid="envio-pv-listo" className="mt-2 space-y-1">

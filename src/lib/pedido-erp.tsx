@@ -37,6 +37,7 @@ import { aplicarPersonalizacionEn } from "@/lib/personalizaciones-del-pedido";
 import { conOrigenDeLaClave, tecnicaDeDigitalizacion } from "@/lib/digitalizacion";
 import { conRecodificacionPorCambio } from "@/lib/erp/recodificacion-por-cambio";
 import { guardarBorrador, leerBorrador, olvidarBorrador, type Borrador } from "@/lib/borrador";
+import { guardarPorEnviar, leerPorEnviar, olvidarPorEnviar } from "@/lib/pedido-levantado";
 import { avisoDelCobro, huellaDelCobro } from "@/lib/cierre";
 import { conCorteDeManga } from "@/lib/manga-del-renglon";
 
@@ -166,6 +167,9 @@ type Ctx = {
   /** La llave con la que se levantó `levantado`: la misma sirve para mandarlo
    *  al NT (`enviarPedidoAlNT`), que lee el pedido GUARDADO por ella. */
   llaveLevantada: string | null;
+  /** El pedido levantado se retomó del disco tras una recarga (o un deploy
+   *  que obligó a recargar): `pedido-levantado.ts`. El comprobante lo dice. */
+  recuperadoTrasRecarga: boolean;
   totales: Totales;
   agregarPartida: (p: Omit<Partida, "id" | "grupo" | "express">) => string;
   /** v45 · «Comprar otra vez»: agrega TODAS estas partidas de un jalón, con
@@ -829,6 +833,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   const [errorAlLevantar, setErrorAlLevantar] = useState<ErrorLevantar | null>(null);
   const [levantado, setLevantado] = useState<PedidoLevantado | null>(null);
   const [llaveLevantada, setLlaveLevantada] = useState<string | null>(null);
+  const [recuperadoTrasRecarga, setRecuperado] = useState(false);
   const vuelo = useRef<Promise<ResultadoDeConfirmar> | null>(null);
 
   const confirmar = useCallback((): Promise<ResultadoDeConfirmar> => {
@@ -885,6 +890,13 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
             setLevantado(null);
             setLlaveLevantada(it.llave);
             setFolio(folioEv);
+            guardarPorEnviar({
+              llave: it.llave,
+              folio: folioEv,
+              levantado: null,
+              pedido: { encabezado, opciones, partidas, entrega, observaciones, pagos, firma },
+              envio: { estado: "pendiente" },
+            });
             setCronometro((c) =>
               c.inicio !== null && c.fin === null ? { ...c, fin: Date.now() } : c,
             );
@@ -903,6 +915,13 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
         setLevantado(r);
         setLlaveLevantada(it.llave);
         setFolio(r.folio);
+        guardarPorEnviar({
+          llave: it.llave,
+          folio: r.folio,
+          levantado: r,
+          pedido: { encabezado, opciones, partidas, entrega, observaciones, pagos, firma },
+          envio: { estado: "pendiente" },
+        });
         setCronometro((c) => (c.inicio !== null && c.fin === null ? { ...c, fin: Date.now() } : c));
         // Pedido levantado: el borrador ya cumplió y no debe aparecerle al
         // siguiente cliente de esta tablet.
@@ -991,6 +1010,27 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setRespaldo(null);
   }, [respaldo]);
 
+  /* UNA RECARGA NO TIRA EL PEDIDO LEVANTADO (bitácora 27-oct). Si quedó uno
+   * en el disco, se retoma al montar con su llave y su folio: el comprobante
+   * vuelve, y el envío al punto de venta dice si ya tiene PB o si se reenvía
+   * con la MISMA llave (no se duplica). `pedido-levantado.ts`. */
+  useEffect(() => {
+    const r = leerPorEnviar();
+    if (!r) return;
+    const p = r.pedido;
+    setEnc({ ...p.encabezado, agente: AGENTE_FIJO });
+    setOpciones(p.opciones);
+    setPartidas(p.partidas);
+    setEnt(p.entrega);
+    setObservaciones(p.observaciones);
+    setPagos(p.pagos);
+    setFirma(p.firma);
+    setLevantado(r.levantado);
+    setLlaveLevantada(r.llave);
+    setFolio(r.folio);
+    setRecuperado(true);
+  }, []);
+
   const reiniciar = useCallback(() => {
     setEnc((e) => ({ ...ENCABEZADO_INICIAL, sucursal: e.sucursal, agente: AGENTE_FIJO }));
     setOpciones(OPCIONES_INICIALES);
@@ -1007,6 +1047,8 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setFolioProvisional(folioSugerido("EV"));
     setLevantado(null);
     setLlaveLevantada(null);
+    olvidarPorEnviar();
+    setRecuperado(false);
     setErrorAlLevantar(null);
     intento.current = null;
     setCronometro(CRONOMETRO_VACIO);
@@ -1044,6 +1086,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     errorAlLevantar,
     levantado,
     llaveLevantada,
+    recuperadoTrasRecarga,
     totales,
     agregarPartida,
     agregarPartidas,

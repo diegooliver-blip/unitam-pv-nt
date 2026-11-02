@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportarError } from "../lib/reporte-errores";
 import { instalarRespaldoDeArte } from "../lib/erp/imagen-del-nt";
+import { instalarRecargaPorChunk, recargarSiEsChunk } from "../lib/recarga-por-chunk";
 import { MarcaUnitam } from "../components/MarcaUnitam";
 
 /* EL HILO SUELTO · el dibujo de la 404 y del error, en el lenguaje de la
@@ -87,6 +88,9 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
   console.error(error);
   const router = useRouter();
   useEffect(() => {
+    /* Un chunk de la versión anterior (deploy a media sesión): recarga una vez
+     * en vez de quedarse aquí. El pedido no se pierde (borrador / levantado). */
+    if (recargarSiEsChunk(error)) return;
     reportarError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
@@ -202,6 +206,8 @@ function RootComponent() {
     document.documentElement.setAttribute("data-hidratado", "");
     /* Logotipos sin PNG en el blob: su imagen del NT por el bridge (2026-10-19). */
     instalarRespaldoDeArte();
+    /* Deploy a media sesión: un chunk viejo recarga una vez (recarga-por-chunk.ts). */
+    instalarRecargaPorChunk();
     /* Con la pestaña oculta lo decorativo se queda quieto (styles-acabado.css). */
     const alVisibilidad = () =>
       document.documentElement.toggleAttribute("data-oculta", document.hidden);
