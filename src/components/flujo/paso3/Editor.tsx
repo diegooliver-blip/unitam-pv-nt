@@ -752,7 +752,10 @@ export function Editor({
       : renglon;
   useEffect(() => {
     if (!renglon || marcadas.length > 0) return;
-    setEleccion(partida.id, renglon.sku, enfocada, { ...eleccionInicialDe(partida), sinPosicion: true });
+    setEleccion(partida.id, renglon.sku, enfocada, {
+      ...eleccionInicialDe(partida),
+      sinPosicion: true,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [renglon?.sku, marcadas.length]);
   useEffect(() => {
@@ -1571,7 +1574,9 @@ export function Editor({
       partida.id,
       renglon.sku,
       clave,
-      g ? { ...g.e, sinPosicion: undefined } : { ...eleccionInicialDe(partida), sinPosicion: undefined },
+      g
+        ? { ...g.e, sinPosicion: undefined }
+        : { ...eleccionInicialDe(partida), sinPosicion: undefined },
     );
     if (g) setAlTamano((m) => ({ ...m, [clave]: true }));
     setEnfocada(clave);
@@ -1877,7 +1882,10 @@ export function Editor({
       setAvisoMismoLogo(true);
     }
     antesDeOtro.current = { clave: libre, enfocada };
-    setEleccion(partida.id, renglon.sku, libre, { ...eleccionInicialDe(partida), sinPosicion: true });
+    setEleccion(partida.id, renglon.sku, libre, {
+      ...eleccionInicialDe(partida),
+      sinPosicion: true,
+    });
     setVistaAMano(null);
     setLogoSel(null);
     abrirLogotipoEn(libre);

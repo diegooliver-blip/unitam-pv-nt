@@ -165,6 +165,13 @@
           "id": "subir-en-estudio",
           "titulo": "«Subir nuevo bordado» desde el estudio",
           "detalle": "Abre 4.1 en ventana y agrega el logotipo sin reemplazar a ninguno; queda tomado y sin posición."
+        },
+        {
+          "id": "chef-sin-espalda-centrada",
+          "titulo": "Espalda centrada sin equivalente centrado queda «para revisar»",
+          "estado": "hecho",
+          "fecha": "2026-11-04",
+          "detalle": "Decisión de Diego. 7 pantalones de chef sólo tienen espalda lateral en el ERP: ya no caen a un lado, quedan para revisar con motivo (SIN_ESPALDA_CENTRADA). Aplicar a todas las familias: de 18 a 9 fallas; las 9 son la malla de FICS000B5502U."
         }
       ]
     },
@@ -274,6 +281,20 @@
           "id": "hilo-por-prenda",
           "titulo": "Color de hilo del bordado por prenda en «Editar esta prenda»",
           "detalle": "Hilo del catálogo real con nombre y clave; la imagen se recolorea; se guarda en el mapa de hilos de esa prenda. Pendiente decidir: el alta de un logotipo nuevo manda los hilos de la primera prenda."
+        },
+        {
+          "id": "escalon-regla-nt",
+          "titulo": "Escalón cobrado por la regla del NT (lado mayor ≤13 Chico, ≤20 Mediano, >20 Grande)",
+          "estado": "hecho",
+          "fecha": "2026-11-04",
+          "detalle": "Reemplaza la decisión del 16-oct (tarjetas). escalon-cobrado.ts; servidor, kit, alta y pantalla dicen el mismo escalón; aviso si la tarjeta y la medida no coinciden. ManualMedidasEditor.cs:1828-1899."
+        },
+        {
+          "id": "gorra-tecnica",
+          "titulo": "La gorra nace en técnica «Gorra» (LG014A)",
+          "estado": "en-curso",
+          "fecha": "2026-11-04",
+          "detalle": "Hecho: técnica por omisión y kit LG014A. Falta (decide Diego): tabla posición de gorra del ERP (Espalda, Espalda Visera) → tamaño de pvcatborimp_codigo (Frente, Costado sin/con Ojillo); hoy el alta sale con tamaño pendiente. Mediano cobra LG007B y Grande no tiene artículo de gorra; LG014A/LG007B sin precio PLATINO."
         }
       ]
     },

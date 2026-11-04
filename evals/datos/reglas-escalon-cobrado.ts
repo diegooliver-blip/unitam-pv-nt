@@ -50,8 +50,14 @@ const conMedida = (
 });
 
 console.log("La regla del NT sobre la medida (lado mayor)");
-comprobar("PB457: 9 cm con tarjeta Mediano se cobra Chico", escalonCobrado(conMedida("mediano", 9, 6)) === "chico");
-comprobar("PB490: overol 11 cm con tarjeta Grande se cobra Chico", escalonCobrado(conMedida("grande", 11, 8)) === "chico");
+comprobar(
+  "PB457: 9 cm con tarjeta Mediano se cobra Chico",
+  escalonCobrado(conMedida("mediano", 9, 6)) === "chico",
+);
+comprobar(
+  "PB490: overol 11 cm con tarjeta Grande se cobra Chico",
+  escalonCobrado(conMedida("grande", 11, 8)) === "chico",
+);
 comprobar("13 exactos es Chico", escalonCobrado(conMedida("grande", 13, 4)) === "chico");
 comprobar("13.1 ya es Mediano", escalonCobrado(conMedida("chico", 4, 13.1)) === "mediano");
 comprobar("20 exactos sigue Mediano", escalonCobrado(conMedida("chico", 20, 15)) === "mediano");
@@ -60,10 +66,22 @@ comprobar("manda el lado mayor (alto)", escalonCobrado(conMedida("chico", 5, 22)
 
 console.log("\nCuándo la medida NO decide (se queda la tarjeta)");
 comprobar("sin medida: la tarjeta", escalonCobrado(conMedida("mediano", null, null)) === "mediano");
-comprobar("sin arte: la tarjeta", escalonCobrado({ ...conMedida("grande", 1, 1), arte: undefined }) === "grande");
-comprobar("texto: no tiene tamaño", escalonCobrado(conMedida("grande", 5, 5, { modo: "texto" })) === "grande");
-comprobar("gorra: su tamaño es la posición, no se toca", escalonCobrado(conMedida("mediano", 5, 5, { tipo: "Gorra" })) === "mediano");
-comprobar("parche: se elige a mano", escalonCobrado(conMedida("grande", 5, 5, { tipo: "Parche" })) === "grande");
+comprobar(
+  "sin arte: la tarjeta",
+  escalonCobrado({ ...conMedida("grande", 1, 1), arte: undefined }) === "grande",
+);
+comprobar(
+  "texto: no tiene tamaño",
+  escalonCobrado(conMedida("grande", 5, 5, { modo: "texto" })) === "grande",
+);
+comprobar(
+  "gorra: su tamaño es la posición, no se toca",
+  escalonCobrado(conMedida("mediano", 5, 5, { tipo: "Gorra" })) === "mediano",
+);
+comprobar(
+  "parche: se elige a mano",
+  escalonCobrado(conMedida("grande", 5, 5, { tipo: "Parche" })) === "grande",
+);
 
 console.log("\nEl cobro, el kit y el alta leen el mismo escalón");
 const e9 = conMedida("mediano", 9, 6);
@@ -80,7 +98,11 @@ comprobar(
   `${kit?.sku} vs ${claveLogotipo("Bordado", "chico")}`,
 );
 const alta = entradaDesdeEleccion(e9, { tipo: 1 } as never);
-comprobar("alta al NT: tamanoCobrado = chico", alta.tamanoCobrado === "chico", String(alta.tamanoCobrado));
+comprobar(
+  "alta al NT: tamanoCobrado = chico",
+  alta.tamanoCobrado === "chico",
+  String(alta.tamanoCobrado),
+);
 
 console.log("\nEl servidor recibe la medida (los montos los calcula él)");
 comprobar(

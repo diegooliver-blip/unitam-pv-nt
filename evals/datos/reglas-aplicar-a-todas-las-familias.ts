@@ -2,10 +2,7 @@ import { PRENDAS } from "@/lib/catalogo-oficial";
 import { ELECCION_INICIAL, type Eleccion } from "@/lib/calculo";
 import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import { esPosicionDeTexto, posicionDeClave } from "@/lib/mapa-de-posiciones";
-import {
-  SIN_ESPALDA_CENTRADA,
-  traducirBordadoAPrenda,
-} from "@/lib/erp/replicar-por-equivalencia";
+import { SIN_ESPALDA_CENTRADA, traducirBordadoAPrenda } from "@/lib/erp/replicar-por-equivalencia";
 import { usosDePosicionEnLaPrenda } from "@/lib/erp/uso-reciente";
 import { posicionesParaDibujar } from "@/lib/calibracion-de-dibujo";
 import { medidasDeLaVista, modeloDeLaFoto } from "@/lib/calibracion-por-modelo";
@@ -290,7 +287,10 @@ let sinEspaldaCentrada = 0;
           `(g) ${d.sku} sin espalda centrada: ${r.estado === "aplica" ? `se colocó en ${Object.keys(r.elecciones)[0]}` : motivo}`,
         );
       } else
-        caso(motivo !== SIN_ESPALDA_CENTRADA, `(g) ${d.sku} tiene espalda centrada y se mandó a revisar`);
+        caso(
+          motivo !== SIN_ESPALDA_CENTRADA,
+          `(g) ${d.sku} tiene espalda centrada y se mandó a revisar`,
+        );
       const lat = traducirBordadoAPrenda({ "0803Q3": logo }, camisa.sku, {
         id: d.sku,
         modelo: d.sku,

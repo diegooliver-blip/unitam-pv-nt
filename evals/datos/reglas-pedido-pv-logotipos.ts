@@ -209,9 +209,7 @@ comprobar(
 );
 for (const pos of ["Frente", "Costado sin Ojillo", "Costado con Ojillo"]) {
   const alta = seccionLogotipos(
-    entrada([
-      { ...oro, tecnica: "Gorra", tipo: 5, posicionGorra: pos, tamanoCobrado: tamGorra },
-    ]),
+    entrada([{ ...oro, tecnica: "Gorra", tipo: 5, posicionGorra: pos, tamanoCobrado: tamGorra }]),
   ).datos.pvcatlogotipos[0]!;
   comprobar(
     `alta de gorra «${pos}»: tamaño = posición, técnica Gorra, misma clave que el kit`,

@@ -150,7 +150,7 @@ export const SIN_ESPALDA_CENTRADA =
   "Esta prenda no tiene espalda centrada en el ERP: elige la posición";
 const esEspalda = (fila: string) => /espalda|atr[aá]s/i.test(fila);
 
-const TAMANO_DE_ID ={ 4: "chico", 3: "mediano", 2: "grande", 1: "grande" } as const;
+const TAMANO_DE_ID = { 4: "chico", 3: "mediano", 2: "grande", 1: "grande" } as const;
 
 /** Traduce el juego de bordados del origen a UNA prenda de otra familia. */
 export function traducirBordadoAPrenda(
