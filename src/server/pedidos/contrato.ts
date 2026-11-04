@@ -111,6 +111,44 @@ export const EsquemaBordado = z.strictObject({
     .optional(),
 });
 
+/** LA DIGITALIZACIÓN COMO PRODUCTO (Diego, 2026-11-04,
+ *  `lib/digitalizacion-suelta.ts`). Parámetros, nunca monto: el servidor la
+ *  cobra con el mismo motor (`digitalizacion.ts`). Modo logo trae el logotipo
+ *  como viaja un bordado (clave, o `arte:<huella>` del arte del cliente); modo
+ *  pendiente no trae logotipo. Técnica, tamaño, medida y posición son lo
+ *  PLANEADO: sólo contexto y llave del cobro, no se aplican a ninguna prenda. */
+export const EsquemaDigitalizacionSuelta = z
+  .strictObject({
+    id: texto(40).min(1),
+    modo: z.enum(["logo", "pendiente"]),
+    logo: z
+      .strictObject({
+        logo: texto(40),
+        logoNombre: texto(120),
+        arteDelCliente: z.boolean(),
+        descripcion: texto(60).optional(),
+      })
+      .optional(),
+    tecnica: texto(60).min(1),
+    tamano: z.enum(TAMANOS),
+    medidaCm: z
+      .strictObject({
+        anchoCm: z.number().finite().positive().max(200),
+        altoCm: z.number().finite().positive().max(200),
+      })
+      .optional(),
+    posicionPlaneada: z.strictObject({ clave: texto(40), descripcion: texto(120) }).optional(),
+    lista,
+  })
+  .refine(
+    (d) =>
+      d.modo === "pendiente"
+        ? d.logo === undefined
+        : d.logo !== undefined && (d.logo.arteDelCliente || d.logo.logo.trim() !== ""),
+    "modo logo exige logotipo; modo pendiente no lleva logotipo",
+  );
+export type DigitalizacionSueltaSolicitada = z.infer<typeof EsquemaDigitalizacionSuelta>;
+
 export const EsquemaRenglon = z.strictObject({
   sku: texto(20).min(1),
   talla: texto(10).min(1),
@@ -209,35 +247,44 @@ export const EsquemaOpciones = z.strictObject({
 
 /* ── La solicitud ───────────────────────────────────────────────────────── */
 
-export const SolicitudLevantarPedido = z.strictObject({
-  /** Versión de este contrato. Sube cuando cambie su forma. */
-  version: z.literal(1),
-  /** La llave de idempotencia: la misma llave devuelve el mismo folio. La
-   *  tablet la genera al firmar y la reusa en cada reintento del MISMO pedido
-   *  (`pedido-erp.tsx`, `confirmar`). */
-  llaveIdempotencia: z.uuid(),
-  /** Clave de la sucursal (decide serie del folio y tasa de IVA). */
-  sucursal,
-  agente: texto(80),
-  cliente: EsquemaCliente,
-  /** Lista de precios del encabezado. Cada partida trae la suya. */
-  lista,
-  condicionPago: texto(40),
-  tipoDocumento: texto(10),
-  opciones: EsquemaOpciones,
-  partidas: z.array(EsquemaPartida).min(1).max(40),
-  entrega: EsquemaEntrega,
-  observaciones: texto(2000),
-  pagos: z.array(EsquemaPago).max(12),
-  /** `null` cuando el pedido no lleva bordado: no hay diseño que firmar. */
-  firma: EsquemaFirma.nullable(),
-  /** El total que el cliente vio y firmó, en pesos. */
-  totalMostrado: z.number().finite().nonnegative().max(100_000_000),
-  /** Cronómetro de control (Diego, 2026-10-06): cuándo empezó a capturarse el
-   *  pedido. El fin lo sella el servidor (`tiempos.ts`). No entra en la huella
-   *  de idempotencia (`servicio.ts`). Opcional: no decide nada del pedido. */
-  cronometro: z.strictObject({ inicio: z.iso.datetime() }).optional(),
-});
+export const SolicitudLevantarPedido = z
+  .strictObject({
+    /** Versión de este contrato. Sube cuando cambie su forma. */
+    version: z.literal(1),
+    /** La llave de idempotencia: la misma llave devuelve el mismo folio. La
+     *  tablet la genera al firmar y la reusa en cada reintento del MISMO pedido
+     *  (`pedido-erp.tsx`, `confirmar`). */
+    llaveIdempotencia: z.uuid(),
+    /** Clave de la sucursal (decide serie del folio y tasa de IVA). */
+    sucursal,
+    agente: texto(80),
+    cliente: EsquemaCliente,
+    /** Lista de precios del encabezado. Cada partida trae la suya. */
+    lista,
+    condicionPago: texto(40),
+    tipoDocumento: texto(10),
+    opciones: EsquemaOpciones,
+    /** Desde el 2026-11-04 un pedido puede no llevar prendas si lleva al menos
+     *  una digitalización suelta (refine abajo). */
+    partidas: z.array(EsquemaPartida).max(40),
+    /** La digitalización como producto (2026-11-04). Opcional = compatible. */
+    digitalizaciones: z.array(EsquemaDigitalizacionSuelta).max(20).optional(),
+    entrega: EsquemaEntrega,
+    observaciones: texto(2000),
+    pagos: z.array(EsquemaPago).max(12),
+    /** `null` cuando el pedido no lleva bordado: no hay diseño que firmar. */
+    firma: EsquemaFirma.nullable(),
+    /** El total que el cliente vio y firmó, en pesos. */
+    totalMostrado: z.number().finite().nonnegative().max(100_000_000),
+    /** Cronómetro de control (Diego, 2026-10-06): cuándo empezó a capturarse el
+     *  pedido. El fin lo sella el servidor (`tiempos.ts`). No entra en la huella
+     *  de idempotencia (`servicio.ts`). Opcional: no decide nada del pedido. */
+    cronometro: z.strictObject({ inicio: z.iso.datetime() }).optional(),
+  })
+  .refine((s) => s.partidas.length > 0 || (s.digitalizaciones?.length ?? 0) > 0, {
+    message: "el pedido no lleva prendas ni digitalizaciones",
+    path: ["partidas"],
+  });
 export type SolicitudLevantarPedido = z.infer<typeof SolicitudLevantarPedido>;
 export type BordadoSolicitado = z.infer<typeof EsquemaBordado>;
 export type PartidaSolicitada = z.infer<typeof EsquemaPartida>;

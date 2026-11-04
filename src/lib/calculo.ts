@@ -20,7 +20,12 @@ import { nombreDeLogo } from "@/lib/logos-norte-url";
  */
 import { redondear, redondear4, sumar } from "@/lib/centavos";
 import { tasaIvaDeSucursal } from "@/lib/erp/sucursales-del-erp";
-import { digitalizacionesDe, type Digitalizacion } from "@/lib/digitalizacion";
+import {
+  digitalizacionesDe,
+  LLAVE_SUELTA_PENDIENTE,
+  type Digitalizacion,
+} from "@/lib/digitalizacion";
+import type { DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
 import { cargoDigitalizacion, listaValida, type Lista } from "@/lib/precios";
 import {
   conPrecio,
@@ -501,15 +506,16 @@ export function cargosDe(p: Partida): { concepto: string; monto: number; demo: b
  * verdad, con su monto, y no una bandera escondida en el calculo. */
 export function serviciosDe(
   partidas: Partida[],
+  sueltas: readonly DigitalizacionSuelta[] = [],
 ): { concepto: string; monto: number; detalle: Digitalizacion }[] {
   /* v40 · una línea por digitalización que SE COBRA (logotipo + técnica +
    * tamaño), con el precio del artículo de su técnica: LG012A bordado, LG013A
    * impreso. Las «por confirmar» y «por cotizar» no son líneas: no suman. */
-  return digitalizacionesDe(partidas).map((d) => ({
+  return digitalizacionesDe(partidas, "MENUDEO", sueltas).map((d) => ({
     /* EL MONTO VA SIN IVA y el concepto lo dice: en otra tarjeta la misma
      * digitalización sale con IVA ($160.00 = $137.93 × 1.16), y sin la
      * etiqueta parecían dos precios distintos. */
-    concepto: `Digitalización de ${nombreDeLogo(d.logo, d.logoNombre, "arte del cliente")} (${d.tecnica}, ${d.tamano}) · + IVA`,
+    concepto: `Digitalización de ${d.id.startsWith(LLAVE_SUELTA_PENDIENTE) ? "logotipo pendiente de subir" : nombreDeLogo(d.logo, d.logoNombre, "arte del cliente")} (${d.tecnica}, ${d.tamano}) · + IVA`,
     monto: d.monto ?? CARGO_DIGITALIZACION,
     detalle: d,
   }));
@@ -557,6 +563,8 @@ export function calcularTotales(
   partidas: Partida[],
   opciones: Opciones,
   sucursal: string,
+  /** La digitalización como producto (`digitalizacion-suelta.ts`, 2026-11-04). */
+  sueltas: readonly DigitalizacionSuelta[] = [],
 ): Totales {
   let prendas = 0;
   let subtotalPrendas = 0;
@@ -577,7 +585,7 @@ export function calcularTotales(
   }
 
   // R25: una digitalizacion por tamano de logotipo en TODO el pedido.
-  const servicios = serviciosDe(partidas).reduce((a, x) => a + x.monto, 0);
+  const servicios = serviciosDe(partidas, sueltas).reduce((a, x) => a + x.monto, 0);
   cargos += servicios;
   /* RECODIFICACIÓN DE OTRA SUCURSAL (Diego, 2026-10-16): digitalización
    * LG012A/LG013A, una vez por logotipo recodificado (recodificacion.ts). */

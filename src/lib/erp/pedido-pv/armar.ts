@@ -18,6 +18,7 @@ import {
 } from "@/lib/erp/plazos-de-entrega";
 import { llaveDeLogo } from "@/lib/erp/pedido-nt/armar";
 import { partidasDelServidor } from "@/server/pedidos/calcular";
+import { observacionesConPendienteDeLogo } from "@/lib/digitalizacion-suelta";
 import { seccionEncabezado } from "./encabezado";
 import { seccionLogotipos } from "./logotipos";
 import { seccionPartidas, type ExistenciaDelSku, type Existencias } from "./partidas";
@@ -273,7 +274,12 @@ export function armarPedidoPv(
           if (!notasDelPedido.includes(linea)) notasDelPedido.push(linea);
         }
       }
-  const observaciones = observacionesComoElNt(sol.observaciones, notasDelPedido);
+  /* Digitalización pendiente de logotipo (Diego, 2026-11-04): la leyenda
+   * «PENDIENTE DE SUBIR LOGOTIPO» se SUMA a lo que ya haya en pvpedobserv. */
+  const observaciones = observacionesComoElNt(
+    sol.observaciones,
+    observacionesConPendienteDeLogo(notasDelPedido, sol.digitalizaciones ?? []),
+  );
   const claseDe = (modelo: string) => PRENDAS.find((p) => p.sku === modelo)?.clase || null;
   const salida: JsonPedidoPv = {
     general: json.general,

@@ -908,6 +908,30 @@ export function huellasDelPedido(partidas: readonly PartidaVista[]): HuellasDelP
   return salida;
 }
 
+/** LA DIGITALIZACIÓN COMO PRODUCTO ENTRA EN LO FIRMADO (Diego, 2026-11-04).
+ *  Una huella por suelta, con llave `suelta   <id>`: cambiar su modo, su
+ *  logotipo, su técnica, su tamaño o su posición planeada tira la firma igual
+ *  que un bordado. Sin dependencias en tiempo de carga (`digitalizacion-suelta`
+ *  sólo como tipo). */
+export function huellasDeSueltas(
+  sueltas: readonly import("@/lib/digitalizacion-suelta").DigitalizacionSuelta[],
+): HuellasDelPedido {
+  const salida: Record<string, HuellaDeBordado> = {};
+  for (const s of sueltas) {
+    const pos = s.posicionPlaneada?.clave ?? "";
+    const base = { modo: s.modo, tecnica: s.tecnica, tamano: s.tamanoPlaneado, posicion: pos };
+    const el = s.modo === "logo" ? s.eleccion : undefined;
+    const h = el
+      ? huellaDeBordado({ ...el, modo: "imagen", tipo: s.tecnica, tamano: s.tamanoPlaneado }, pos)
+      : { preview: "", params: "" };
+    salida[llaveDeEleccion("suelta", s.id, pos)] = {
+      preview: aTexto({ ...base, preview: h.preview }),
+      params: aTexto({ ...base, params: h.params }),
+    };
+  }
+  return salida;
+}
+
 export type RevisionDeLoFirmado = {
   invalida: boolean;
   /** Qué hash dejó de coincidir. */

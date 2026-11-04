@@ -1,7 +1,8 @@
 import type { Encabezado, Entrega, Opciones, Partida } from "@/lib/calculo";
 import type { Pago } from "@/lib/pago";
 import type { PedidoLevantado } from "@/server/pedidos/contrato";
-import { partidasADisco, partidasDeDisco } from "@/lib/borrador";
+import { partidasADisco, partidasDeDisco, sueltasDeDisco } from "@/lib/borrador";
+import type { DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
 
 /* EL PEDIDO LEVANTADO QUE FALTA MANDAR AL PUNTO DE VENTA (bitácora de
  * entrenamiento, 27-oct: PB 10606 se rehízo porque «un pedido levantado cuyo
@@ -50,6 +51,8 @@ export type PedidoDelLevantado = {
   /** La firma con la que se confirmó. Se restaura sólo aquí: el pedido ya se
    *  levantó y no se puede editar, así que no hereda ninguna aprobación nueva. */
   firma: string | null;
+  /** La digitalización como producto (2026-11-04). Opcional = compatible. */
+  digitalizaciones?: DigitalizacionSuelta[] | undefined;
 };
 
 export type PedidoPorEnviar = {
@@ -102,12 +105,17 @@ export function guardarPorEnviar(
 ): boolean {
   if (!almacen) return false;
   try {
-    const { partidas, artes } = partidasADisco(r.pedido.partidas);
+    const { partidas, digitalizaciones, artes } = partidasADisco(
+      r.pedido.partidas,
+      r.pedido.digitalizaciones ?? [],
+    );
+    const { digitalizaciones: _d, ...pedido } = r.pedido;
+    void _d;
     const disco = {
       ...r,
       v: VERSION_POR_ENVIAR,
       en: ahora,
-      pedido: { ...r.pedido, partidas },
+      pedido: { ...pedido, partidas, ...(digitalizaciones ? { digitalizaciones } : {}) },
       ...(artes ? { artes } : {}),
     };
     almacen.setItem(LLAVE_POR_ENVIAR, JSON.stringify(disco));
@@ -154,7 +162,13 @@ export function leerPorEnviar(
   const { artes, ...resto } = crudo;
   return {
     ...resto,
-    pedido: { ...resto.pedido, partidas: partidasDeDisco(resto.pedido.partidas, artes) },
+    pedido: {
+      ...resto.pedido,
+      partidas: partidasDeDisco(resto.pedido.partidas, artes),
+      ...(resto.pedido.digitalizaciones
+        ? { digitalizaciones: sueltasDeDisco(resto.pedido.digitalizaciones, artes) }
+        : {}),
+    },
   };
 }
 

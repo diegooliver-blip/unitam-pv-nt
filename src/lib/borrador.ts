@@ -1,3 +1,4 @@
+import type { DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
 import type { Encabezado, Entrega, Opciones, Partida } from "@/lib/calculo";
 import type { Pago } from "@/lib/pago";
 
@@ -65,6 +66,9 @@ export type Borrador = {
   observaciones: string;
   /** Lo ya cobrado. Desde la v2. */
   pagos: Pago[];
+  /** La digitalización como producto (2026-11-04). Opcional: los borradores
+   *  de antes siguen valiendo sin cambiar de versión. */
+  digitalizaciones?: DigitalizacionSuelta[] | undefined;
 };
 
 /** Lo que va al disco: el borrador con cada data URL cambiada por su
@@ -119,13 +123,34 @@ function sinReferencias(valor: unknown, artes: Record<string, string>): unknown 
 /** Las partidas como van al disco (sin `arte.proceso`, cada data URL una sola
  *  vez en `artes`) y su regreso. Las comparte el pedido levantado que falta
  *  mandar (`pedido-levantado.ts`), que guarda las mismas partidas. */
-export function partidasADisco(partidas: readonly Partida[]): {
+export function partidasADisco(
+  partidas: readonly Partida[],
+  sueltas: readonly DigitalizacionSuelta[] = [],
+): {
   partidas: Partida[];
+  digitalizaciones?: DigitalizacionSuelta[];
   artes?: Record<string, string>;
 } {
   const artes: Record<string, string> = {};
-  const fuera = conReferencias(sinProceso(partidas), artes, new Map()) as Partida[];
-  return Object.keys(artes).length > 0 ? { partidas: fuera, artes } : { partidas: fuera };
+  const ids = new Map<string, string>();
+  const fuera = conReferencias(sinProceso(partidas), artes, ids) as Partida[];
+  /* El arte de una suelta en modo logo comparte la tabla con el de las
+   * prendas: el mismo logotipo se guarda una sola vez. */
+  const ds =
+    sueltas.length > 0 ? (conReferencias(sueltas, artes, ids) as DigitalizacionSuelta[]) : null;
+  return {
+    partidas: fuera,
+    ...(ds ? { digitalizaciones: ds } : {}),
+    ...(Object.keys(artes).length > 0 ? { artes } : {}),
+  };
+}
+
+/** Las digitalizaciones sueltas de regreso del disco (mismo `artes`). */
+export function sueltasDeDisco(ds: unknown, artes: unknown): DigitalizacionSuelta[] {
+  if (!Array.isArray(ds)) return [];
+  return (
+    artes && typeof artes === "object" ? sinReferencias(ds, artes as Record<string, string>) : ds
+  ) as DigitalizacionSuelta[];
 }
 
 export function partidasDeDisco(partidas: unknown, artes: unknown): Partida[] {
@@ -140,14 +165,28 @@ export function guardarBorrador(b: Omit<Borrador, "v" | "en">): void {
   try {
     // Un pedido sin cliente ni partidas no es un borrador: es una pantalla
     // recién abierta, y guardarla solo dejaría basura en la tablet.
-    if (b.encabezado.cliente.trim() === "" && b.partidas.length === 0) {
+    if (
+      b.encabezado.cliente.trim() === "" &&
+      b.partidas.length === 0 &&
+      (b.digitalizaciones?.length ?? 0) === 0
+    ) {
       localStorage.removeItem(LLAVE);
       return;
     }
-    const artes: Record<string, string> = {};
-    const partidas = conReferencias(sinProceso(b.partidas), artes, new Map()) as Partida[];
-    const disco: BorradorEnDisco = { ...b, partidas, v: VERSION, en: Date.now() };
-    if (Object.keys(artes).length > 0) disco.artes = artes;
+    const { partidas, digitalizaciones, artes } = partidasADisco(
+      b.partidas,
+      b.digitalizaciones ?? [],
+    );
+    const { digitalizaciones: _d, ...sinSueltas } = b;
+    void _d;
+    const disco: BorradorEnDisco = {
+      ...sinSueltas,
+      partidas,
+      ...(digitalizaciones ? { digitalizaciones } : {}),
+      v: VERSION,
+      en: Date.now(),
+    };
+    if (artes) disco.artes = artes;
     localStorage.setItem(LLAVE, JSON.stringify(disco));
   } catch {
     /* Sin almacenamiento (modo privado, cuota llena) el pedido sigue vivo en
@@ -184,7 +223,13 @@ export function leerBorrador(): Borrador | null {
     const { artes, ...resto } = crudo;
     const leido =
       artes && typeof artes === "object"
-        ? { ...resto, partidas: sinReferencias(resto.partidas, artes) as Partida[] }
+        ? {
+            ...resto,
+            partidas: sinReferencias(resto.partidas, artes) as Partida[],
+            ...(resto.digitalizaciones
+              ? { digitalizaciones: sueltasDeDisco(resto.digitalizaciones, artes) }
+              : {}),
+          }
         : resto;
     const b: Borrador | null =
       leido.v === VERSION && Array.isArray(leido.pagos)
