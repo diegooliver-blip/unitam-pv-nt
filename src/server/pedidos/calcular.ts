@@ -13,6 +13,7 @@ import {
   type Totales,
 } from "@/lib/calculo";
 import { PRENDAS } from "@/lib/catalogo-oficial";
+import { escalonCobrado } from "@/lib/escalon-cobrado";
 import { mismoMonto, redondear } from "@/lib/centavos";
 import { recorteDelServidor } from "@/lib/manga-del-renglon";
 import { bloqueosParaLevantar, quedaADeber } from "@/lib/cierre";
@@ -82,6 +83,24 @@ function eleccionDe(b: BordadoSolicitado): Eleccion {
     tamano: b.tamano,
     tipo: b.tipo,
     ...(b.origenDeLaClave ? { origenDeLaClave: b.origenDeLaClave } : {}),
+    /* Sólo la medida: con ella `precioDeUnBordado` clasifica el escalón
+     * cobrado igual que la tablet (`escalonCobrado`, Diego 2026-11-04). El
+     * resto del ajuste no viaja ni cuenta para los montos. */
+    ...(b.medidaCm
+      ? {
+          arte: {
+            aro: null,
+            anchoCm: b.medidaCm.anchoCm,
+            altoCm: b.medidaCm.altoCm,
+            vertices: [],
+            segmentos: [],
+            claveTamano: "",
+            confianza: 0,
+            anchoPx: 0,
+            altoPx: 0,
+          },
+        }
+      : {}),
     texto: { ...TEXTO_INICIAL, ...b.texto },
     generado: b.generado,
     ...(b.nota ? { nota: b.nota } : {}),
@@ -298,7 +317,7 @@ export function bordadosDelRenglon(r: RenglonTalla, lista: string) {
     const sku =
       e.modo === "texto"
         ? SKU_DE_TEXTOS[cuantosTextosDeClave(posicion)]
-        : claveLogotipo(e.tipo, e.tamano);
+        : claveLogotipo(e.tipo, escalonCobrado(e));
     return [
       {
         posicion,

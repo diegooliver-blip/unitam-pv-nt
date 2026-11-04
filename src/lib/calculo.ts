@@ -28,6 +28,7 @@ import {
   type CargoDeRecodificacion,
 } from "@/lib/erp/recodificacion";
 import { cuantosTextosDeClave, precioTexto } from "@/lib/texto-bordado";
+import { escalonCobrado } from "@/lib/escalon-cobrado";
 import {
   CARGO_DIGITALIZACION,
   CARGO_EXPRESS,
@@ -444,7 +445,9 @@ export function precioDeUnBordado(e: Eleccion, clavePosicion: string, lista: str
       cuantosTextosDeClave(clavePosicion) === 2 || renglonesUsados(e.texto) >= 2 ? 2 : 1;
     return precioTexto(cuantos, listaValida(lista)) ?? 0;
   }
-  return precioBordado(e.tipo, e.tamano, listaValida(lista));
+  /* El escalón cobrado sale de la medida con la regla del NT (Diego,
+   * 2026-11-04), no de la tarjeta tocada: `escalonCobrado`. */
+  return precioBordado(e.tipo, escalonCobrado(e), listaValida(lista));
 }
 
 export function costoBordadoDe(p: Partida): number {

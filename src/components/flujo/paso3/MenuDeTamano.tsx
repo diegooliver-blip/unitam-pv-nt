@@ -45,6 +45,7 @@ import type { Lista } from "@/lib/precios";
 import { SIN_COSTO_POR_AHORA } from "@/lib/calculo";
 import { posicionDeClave } from "@/lib/mapa-de-posiciones";
 import { claveLogotipo } from "@/lib/bordado";
+import { escalonCobrado } from "@/lib/escalon-cobrado";
 import {
   articulosDe,
   NOMBRE_TAMANO,
@@ -567,14 +568,13 @@ export function MenuDeTamano({
                     )
                   : null;
             const fuera = veredicto != null && !veredicto.cabe;
-            /* «Entra en X» con los MISMOS cm de las tarjetas (si la posición los
-             * trae); si no, la regla del ERP (`derivarTamano`). */
-            const claseTxt =
-              rev && alto != null && ancho != null
-                ? conTarjetas
-                  ? tamanoPorTarjetas(ancho, alto, tarjetas)
-                  : rev.tamano
-                : null;
+            /* «Entra en X» = EL ESCALÓN QUE SE COBRA: la regla del NT sobre la
+             * medida (`derivarTamano`, ManualMedidasEditor.cs:1828-1899; lado
+             * mayor ≤13 Chico, ≤20 Mediano, >20 Grande). Diego, 2026-11-04:
+             * reemplaza las tarjetas del 16-oct. La tarjeta sólo fija la medida
+             * sugerida; si dice otra cosa, se avisa abajo. */
+            const claseTxt = rev && alto != null && ancho != null ? rev.tamano : null;
+            const tarjetaDistinta = claseTxt != null && claseTxt !== el.tamano;
             /* La proporción del arte es sólo sugerencia para el campo vacío. */
             const prop =
               el.arte?.anchoCm && el.arte?.altoCm
@@ -665,13 +665,22 @@ export function MenuDeTamano({
                   >
                     {claseTxt
                       ? `Entra en ${NOMBRE_TAMANO[claseTxt]}`
-                      : rev && conTarjetas
-                        ? `Pasa de ${NOMBRE_TAMANO.grande} (${tarjetas.grande} cm)`
-                        : rev?.aviso
-                          ? rev.aviso
-                          : "Escribe alto y ancho"}
+                      : rev?.aviso
+                        ? rev.aviso
+                        : "Escribe alto y ancho"}
                   </span>
                 </div>
+                {tarjetaDistinta && alto != null && ancho != null && (
+                  <p
+                    className="menu-tam__aviso"
+                    role="status"
+                    data-testid="escalon-cobrado-distinto"
+                  >
+                    A {Math.max(alto, ancho)} cm se cobra <b>{NOMBRE_TAMANO[claseTxt!]}</b>, no{" "}
+                    {NOMBRE_TAMANO[el.tamano]}: el NT clasifica por la medida (hasta 13 cm Chico,
+                    hasta 20 Mediano, más Grande).
+                  </p>
+                )}
                 {fuera && (
                   <p
                     id="medida-libre-error"
@@ -701,7 +710,7 @@ export function MenuDeTamano({
           {varianteAmbigua(el.tipo, tam) &&
             (() => {
               const todas = articulosDe(el.tipo, tam);
-              const cobrada = claveLogotipo(el.tipo, el.tamano);
+              const cobrada = claveLogotipo(el.tipo, escalonCobrado(el));
               const cobrado = todas.find((a) => a.sku === cobrada);
               const otras = todas.filter((a) => a.sku !== cobrada);
               return (

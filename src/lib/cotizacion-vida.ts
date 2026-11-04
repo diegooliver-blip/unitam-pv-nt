@@ -9,6 +9,7 @@ import {
 } from "@/lib/calculo";
 import { NOMBRE_TAMANO, sinPrecio } from "@/lib/variantes-logo";
 import { precioBordado } from "@/lib/bordado";
+import { escalonCobrado } from "@/lib/escalon-cobrado";
 import { articuloPorSku, listaValida, precioDe } from "@/lib/precios";
 import { anticipoDe } from "@/lib/anticipo";
 import {
@@ -136,9 +137,10 @@ export function logotiposSinPrecio(partidas: Partida[]): LogotipoSinPrecio[] {
       const conBordado = new Set(bordadosDeRenglon(r));
       for (const [posicion, e] of Object.entries(r.elecciones)) {
         if (!conBordado.has(e)) continue;
-        const nombreTamano = NOMBRE_TAMANO[e.tamano];
+        const cobrado = escalonCobrado(e);
+        const nombreTamano = NOMBRE_TAMANO[cobrado];
         const noCotizada = sinPrecio(e.tipo, nombreTamano);
-        const importeCero = precioBordado(e.tipo, e.tamano, lista) <= 0;
+        const importeCero = precioBordado(e.tipo, cobrado, lista) <= 0;
         if (!noCotizada && !importeCero) continue;
         out.push({
           partida: p.descripcion || p.modelo || p.id,

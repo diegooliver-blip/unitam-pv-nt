@@ -67,6 +67,15 @@ export const EsquemaBordado = z.strictObject({
   /** v40 · técnica y tamaño con que se eligió la clave del catálogo: el
    *  servidor cobra el cambio de técnica igual que la tablet (regla D2). */
   origenDeLaClave: z.strictObject({ tipo: texto(60), tamano: z.enum(TAMANOS) }).optional(),
+  /** 2026-11-04 · la medida real del logotipo (cm). El escalón COBRADO sale
+   *  de aquí con la regla del NT (`escalonCobrado`, ManualMedidasEditor.cs:
+   *  1828-1899), no de `tamano` (la tarjeta tocada). Opcional = compatible. */
+  medidaCm: z
+    .strictObject({
+      anchoCm: z.number().finite().positive().max(200),
+      altoCm: z.number().finite().positive().max(200),
+    })
+    .optional(),
   texto: z.strictObject({
     texto: texto(200),
     fuente: z.enum(FUENTES_TEXTO),

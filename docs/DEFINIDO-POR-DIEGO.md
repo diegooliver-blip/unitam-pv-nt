@@ -1129,9 +1129,11 @@ paso. Ningún dato que viaja al NT se pierde.
   Fuera de límite YA NO BLOQUEA: «Generar» habilitado y el cierre no frena «Levantar»; aviso
   persistente «… Puedes continuar, pero Bordados deberá revisarlo» junto a los campos y a Generar,
   que viaja en `Eleccion.medidaFueraDeLimite`.
-- **«Entra en X» y el cobro se clasifican por las tarjetas de la posición** (`tamanoPorTarjetas`;
+- ~~**«Entra en X» y el cobro se clasifican por las tarjetas de la posición** (`tamanoPorTarjetas`;
   elección de Diego el 16-oct: 10×6 en pecho izquierdo XS = Mediano). `derivarTamano` sólo si la
-  posición no trae cm del ERP (sustituye «clasifica con `derivarTamano`» del 15-oct).
+  posición no trae cm del ERP (sustituye «clasifica con `derivarTamano`» del 15-oct).~~
+  **REEMPLAZADA el 2026-11-04** por «El escalón cobrado sale de la medida con la regla del NT» (al
+  final de este archivo).
 - **El mini pedido del resumen sólo lleva números**: número de partida + tallas×piezas; el nombre de
   la prenda va en `aria-label`/`title`.
 - **Sin alarma falsa de «bordados sin generar».** Tras «Aplicar logotipo a todas las familias», las
@@ -2032,3 +2034,17 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   atiende la cambia en un toque. Un logotipo recodificado conserva la técnica de su original
   (`recodificacion.ts` no se toca); si choca con la gorra se avisa (`avisoDeTecnicaEnGorra`), no
   se corrige.
+- **2026-11-04 · El escalón cobrado sale de la medida con la regla del NT** (reemplaza la del 16-oct,
+  «“Entra en X” y el cobro se clasifican por las tarjetas de la posición», tachada arriba). El escalón
+  del bordado (Chico/Mediano/Grande) que se cobra, viaja al kit (`pvPedKitLog`) y al alta del logotipo se
+  clasifica con `CalculaTamanoLogotipo` (`ManualMedidasEditor.cs:1828-1899`,
+  `conocimiento/logotipo/00-REPORTE.md` §A.7) sobre el **lado mayor**, `max(ancho, alto)`: bordado
+  ≤ 13 cm Chico, ≤ 20 Mediano, > 20 Grande. Casos de la bitácora: logos de 9 cm cobrados Mediano (PB457,
+  PB464, PB465) → Chico; espalda del overol a 11 cm (PB490) → Chico.
+  - La tarjeta que toca la colaboradora sólo fija la MEDIDA sugerida (`e.tamano` guarda esa intención);
+    el escalón sale de la medida resultante (`escalonCobrado`, `src/lib/escalon-cobrado.ts`). «Entra en
+    X» enseña el escalón cobrado y, si no coincide con la tarjeta, el menú lo dice
+    (`escalon-cobrado-distinto`). El servidor recibe la medida (`medidaCm` del contrato) y calcula el
+    monto con la misma regla.
+  - No cambian: la gorra (su tamaño es la posición), el texto (no tiene tamaño) y la recodificación
+    (conserva el escalón del original).

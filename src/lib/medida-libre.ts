@@ -32,6 +32,7 @@
  * (medida o tallas distintas a las revisadas) se cae al catálogo local.
  * DEPURAR: `evals/datos/reglas-medida-libre.ts`. */
 import { clasificarMedida } from "@/lib/clasificacion-de-medida";
+import { tipoLogotipoDeTecnica } from "@/lib/escalon-cobrado";
 import {
   cabeEnLaPosicion,
   medidaDelCatalogo,
@@ -39,7 +40,7 @@ import {
 } from "@/lib/erp/medida-de-la-posicion";
 import type { TamanoBordado } from "@/lib/bordado";
 import type { Eleccion, Partida } from "@/lib/calculo";
-import type { IdTamano, TipoLogotipo } from "@/lib/logo-compilador";
+import type { IdTamano } from "@/lib/logo-compilador";
 import { genericoDeSku } from "@/lib/posiciones-de-la-prenda";
 import { posicionDeClave } from "@/lib/mapa-de-posiciones";
 
@@ -52,15 +53,9 @@ const TAMANO_DE_ID: Record<IdTamano, TamanoBordado> = {
   1: "grande",
 };
 
-/** La técnica del menú (texto de la lista de precios) → TipoLogotipo del ERP.
- *  `null` = no deriva tamaño de la medida (parche, pin…): se elige a mano. */
-export function tipoLogotipoDeTecnica(tipo: string): TipoLogotipo | null {
-  const t = tipo.trim().toUpperCase();
-  if (t.includes("IMPRES")) return 3;
-  if (t.includes("VINIL")) return 8;
-  if (t.includes("BORDADO")) return 1;
-  return null;
-}
+/** La técnica del menú → TipoLogotipo del ERP. Vive en
+ *  `escalon-cobrado.ts` (la usa `escalonCobrado`); se re-exporta. */
+export { tipoLogotipoDeTecnica };
 
 /** «12.5» o «12,5» → 12.5; vacío o no numérico → null. */
 export function leerCm(texto: string): number | null {

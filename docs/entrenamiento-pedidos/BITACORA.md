@@ -176,7 +176,11 @@ en el resumen el encabezado del tamaño dice «3 POSICIONES» con 2 filas; la b�
 | --- | ------------------------------------------ | ------------------------------------------------------------------ | ------------------------------------------------------------------- |
 | 16  | «polo vino» no encontraba nada (sí «vino») | La búsqueda exigía la frase literal y el ERP escribe «CAB-VINO-CH» | Cada palabra basta con que esté en algún campo (`Paso2Prendas.tsx`) |
 
-**Diferencia conocida (decisión de Diego del 16-oct, no se cambia):** el escalón se clasifica por las
+**Cerrada el 2026-11-04 (Diego):** el escalón cobrado ya sale de la medida con la regla del NT
+(`escalonCobrado`, `src/lib/escalon-cobrado.ts`; ver `docs/DEFINIDO-POR-DIEGO.md`, 2026-11-04). Lo que
+sigue es el registro de cómo estaba.
+
+**Diferencia conocida (decisión de Diego del 16-oct, reemplazada el 2026-11-04):** el escalón se clasifica por las
 tarjetas de la posición, no por la regla del NT de escritorio (`ManualMedidasEditor`: ≤ 13 cm Chico,
 ≤ 20 Mediano, > 20 Grande). Hoy salieron logos de 9 cm cobrados Mediano (PB457, PB464, PB465) que el NT
 de escritorio cobraría Chico, y en el overol la espalda más usada tiene tarjetas de pecho (11 cm → Grande,

@@ -87,6 +87,16 @@ function partidaSolicitada(p: Partida): PartidaSolicitada {
             tamano: e.tamano,
             tipo: e.tipo,
             ...(e.origenDeLaClave ? { origenDeLaClave: { ...e.origenDeLaClave } } : {}),
+            /* La medida real: el servidor clasifica el escalón cobrado con ella
+             * (regla del NT, `escalonCobrado`; Diego, 2026-11-04). */
+            ...(e.arte?.anchoCm != null &&
+            e.arte.altoCm != null &&
+            e.arte.anchoCm > 0 &&
+            e.arte.altoCm > 0 &&
+            e.arte.anchoCm <= 200 &&
+            e.arte.altoCm <= 200
+              ? { medidaCm: { anchoCm: e.arte.anchoCm, altoCm: e.arte.altoCm } }
+              : {}),
             texto: {
               texto: e.texto.texto,
               fuente: e.texto.fuente,
