@@ -309,6 +309,13 @@
           "estado": "hecho",
           "fecha": "2026-11-04",
           "detalle": "Digitalización, llaveDeLogo/ref_logo y kit usan escalonCobrado, igual que precio y alta. Antes el kit llevaba la clave de la tarjeta y el precio de la medida."
+        },
+        {
+          "id": "digitalizacion-producto",
+          "titulo": "DIGITALIZACIÓN como producto del catálogo (con logotipo o pendiente)",
+          "estado": "hecho",
+          "fecha": "2026-11-04",
+          "detalle": "Ficha en el catálogo; pregunta digitalizar o dejar pendiente; QR/base/laptop sin aplicar a prenda; técnica, tamaño y posición planeados; resumen con el logotipo o «LOGOTIPO PENDIENTE». Al PV: partida DIGITALIZACIO + pvpeddigit/alta, o observación «PENDIENTE DE SUBIR LOGOTIPO». Huecos: arte nuevo sin quitado de fondo automático ni vector; QR y base de UNITAM sin prueba de punta a punta; posición planeada sólo como texto (Sistemas)."
         }
       ]
     },
