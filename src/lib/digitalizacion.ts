@@ -4,6 +4,7 @@ import { articuloPorSku, precioDe, type Lista } from "@/lib/precios";
 import type { Eleccion, Partida, RenglonTalla } from "@/lib/calculo";
 import type { TamanoBordado } from "@/lib/bordado";
 import { escalonCobrado } from "@/lib/escalon-cobrado";
+import { eleccionDeSuelta, type DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
 
 /* EL MOTOR DE COBRO DE DIGITALIZACIÓN (v40) · determinista y explicable.
  *
@@ -221,6 +222,7 @@ function cargoDe(e: Eleccion, lista: Lista): Omit<Digitalizacion, "donde" | "pre
 export function cargosDeDigitalizacion(
   partidas: readonly Partida[],
   lista: Lista = "MENUDEO",
+  sueltas: readonly DigitalizacionSuelta[] = [],
 ): Digitalizacion[] {
   const porLlave = new Map<string, Digitalizacion>();
   for (const p of partidas) {
@@ -248,15 +250,78 @@ export function cargosDeDigitalizacion(
       }
     }
   }
+  /* LA DIGITALIZACIÓN COMO PRODUCTO (Diego, 2026-11-04,
+   * `digitalizacion-suelta.ts`). Una por suelta: SIEMPRE es logo nuevo (D1),
+   * aunque el logotipo venga de la base, porque es lo que el cliente compra.
+   * Modo logo: misma llave que un logo de prenda (arte + técnica + escalón
+   * cobrado); si el pedido ya lo cobra en una prenda, no se cobra dos veces.
+   * Modo pendiente: sin arte, la llave es el id de la suelta. */
+  for (const s of sueltas) {
+    const c = cargoDeSuelta(s);
+    if (!c) continue;
+    const donde = {
+      partida: `suelta:${s.id}`,
+      descripcion: "Digitalización",
+      posicion: s.posicionPlaneada?.clave ?? "",
+    };
+    const ya = porLlave.get(c.id);
+    if (!ya) {
+      porLlave.set(c.id, { ...c, donde: [donde], prendas: 0 });
+      continue;
+    }
+    ya.donde.push(donde);
+    if (ya.estado !== "cobro" && c.estado === "cobro") Object.assign(ya, c);
+  }
   return [...porLlave.values()];
+}
+
+/** Prefijo de la llave de una suelta sin logotipo (modo pendiente). */
+export const LLAVE_SUELTA_PENDIENTE = "pendiente:";
+
+/** El cargo de UNA digitalización suelta, antes de deduplicar. */
+function cargoDeSuelta(s: DigitalizacionSuelta): Omit<Digitalizacion, "donde" | "prendas"> | null {
+  if (!s.tecnica.trim()) return null;
+  const tec = tecnicaDeDigitalizacion(s.tecnica);
+  const r = regla("logo-nuevo");
+  const e = eleccionDeSuelta(s);
+  if (s.modo === "logo" && !e) return null;
+  const tamano = e ? escalonCobrado(e) : s.tamanoPlaneado;
+  const quien = !e
+    ? `${LLAVE_SUELTA_PENDIENTE}${s.id}`
+    : e.arteDelCliente
+      ? `arte:${huella(e.logoNombre)}`
+      : e.logo;
+  const base = {
+    id: `${quien}::${s.tecnica}::${tamano}`,
+    logo: e && !e.arteDelCliente ? e.logo : "",
+    logoNombre: e ? e.logoNombre : "",
+    arteDelCliente: e ? e.arteDelCliente : true,
+    tecnica: s.tecnica,
+    tamano,
+    sku: tec.sku,
+  };
+  const motivo = e ? r.motivo : `${r.motivo}. Logotipo pendiente de subir`;
+  const monto = precioSinIva(tec.sku, s.lista);
+  if (monto == null) {
+    const sinSku = regla("sin-sku");
+    return {
+      ...base,
+      regla: `${r.id}+${sinSku.id}`,
+      motivo: `${motivo}. ${plantilla(sinSku.motivo, "", s.tecnica)}`,
+      estado: "por-cotizar",
+      monto: null,
+    };
+  }
+  return { ...base, regla: r.id, motivo, estado: "cobro", monto };
 }
 
 /** Las digitalizaciones que SE COBRAN (las que suman al total). */
 export function digitalizacionesDe(
-  partidas: Partida[],
+  partidas: readonly Partida[],
   lista: Lista = "MENUDEO",
+  sueltas: readonly DigitalizacionSuelta[] = [],
 ): Digitalizacion[] {
-  return cargosDeDigitalizacion(partidas, lista).filter((c) => c.estado === "cobro");
+  return cargosDeDigitalizacion(partidas, lista, sueltas).filter((c) => c.estado === "cobro");
 }
 
 /** El cargo que corresponde a UNA posición de una prenda, si lo hay. */

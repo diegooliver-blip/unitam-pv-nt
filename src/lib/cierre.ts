@@ -1,3 +1,4 @@
+import { faltasDeSuelta, type DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
 import type { Encabezado, Entrega, Partida, Totales } from "@/lib/calculo";
 import { serviciosDe } from "@/lib/calculo";
 import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizacion";
@@ -82,7 +83,14 @@ export function bordadosSinGenerar(partidas: readonly Partida[]): number {
  *
  * Texto estable: piezas por renglón en orden fijo, la lista y el total a
  * centavos. Mismo pedido, misma huella; cualquier cambio de dinero, otra. */
-export function huellaDelCobro(partidas: readonly Partida[], lista: string, total: number): string {
+export function huellaDelCobro(
+  partidas: readonly Partida[],
+  lista: string,
+  total: number,
+  /** La digitalización como producto (2026-11-04): agregar o quitar una suelta
+   *  mueve el cobro aunque el total coincidiera. */
+  sueltas: readonly DigitalizacionSuelta[] = [],
+): string {
   const renglones = partidas
     .flatMap((p) =>
       p.renglones
@@ -93,7 +101,13 @@ export function huellaDelCobro(partidas: readonly Partida[], lista: string, tota
         ),
     )
     .sort();
-  return JSON.stringify({ lista, total: Math.round(total * 100), renglones });
+  const digit = sueltas.map((d) => `${d.id}|${d.modo}|${d.tecnica}|${d.lista}`).sort();
+  return JSON.stringify({
+    lista,
+    total: Math.round(total * 100),
+    renglones,
+    ...(digit.length > 0 ? { digit } : {}),
+  });
 }
 
 /** Qué decir cuando la firma se cae por dinero, no por diseño. */
@@ -450,6 +464,9 @@ export type ContextoDeLevantar = {
    *  de telas (`confirmacionTelas` vive en el encabezado de la tablet), así
    *  que ahí no se puede juzgar y la frena la tablet. */
   telaDeMuestraNoViaja?: boolean | undefined;
+  /** La digitalización como producto (Diego, 2026-11-04,
+   *  `digitalizacion-suelta.ts`). Un pedido con SÓLO sueltas no está vacío. */
+  sueltas?: readonly DigitalizacionSuelta[] | undefined;
 };
 
 /* POR QUÉ ESTÁ AQUÍ Y NO EN LA PANTALLA.
@@ -473,7 +490,9 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
   /* UscVentaMostrador.cs:699 · sin agente el ERP rechaza el pedido. */
   if (!c.encabezado.agente.trim()) falta("cliente", MOTIVO_SIN_AGENTE);
 
-  if (c.partidas.length === 0) falta("pedido", "El pedido está vacío.");
+  const sueltas = c.sueltas ?? [];
+  if (c.partidas.length === 0 && sueltas.length === 0) falta("pedido", "El pedido está vacío.");
+  for (const su of sueltas) for (const q of faltasDeSuelta(su)) falta("pedido", q);
 
   /* Un pedido con bordado necesita firma; uno sin bordado no tiene diseño que
    * aprobar, y pedirla sería un trámite inventado. */
@@ -488,7 +507,7 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
   if (conBordado && bordadosSinGenerar(c.partidas) > 0) falta("firma", MOTIVO_SIN_GENERAR);
 
   /* R24 · Sin la línea de digitalización el pedido no recibe seguimiento. */
-  const servicios = serviciosDe(c.partidas);
+  const servicios = serviciosDe(c.partidas, sueltas);
   if (
     faltanDigitalizaciones(
       c.partidas,
@@ -563,9 +582,12 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
   /* R26 · Cobro: umbral de anticipo, forma de pago y lo que exige el SAT si
    * se va a facturar. */
   const facturar = facturaDe(c.encabezado);
-  const logosRelacionados = servicios.filter(
-    (x) => x.detalle.logo.trim() || x.detalle.logoNombre.trim(),
-  ).length;
+  /* La suelta «pendiente» no lleva logotipo por orden de Diego (2026-11-04):
+   * cuenta como relacionada; el logo se sube después (UscVentaMostrador.cs:594
+   * es del ERP de mostrador, el SP del PV no lo valida). */
+  const logosRelacionados =
+    servicios.filter((x) => x.detalle.logo.trim() || x.detalle.logoNombre.trim()).length +
+    sueltas.filter((x) => x.modo === "pendiente").length;
   const faltaCobro = faltaParaCobrar({
     aCobrar: c.aCobrar,
     pagos: c.pagos,
@@ -577,7 +599,7 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
   });
   if (cobroBloqueado(faltaCobro)) {
     for (const f of faltaCobro) if (f.bloquea) falta("cobro", f.que);
-  } else if (c.partidas.length > 0 && totalPagado(c.pagos) <= 0) {
+  } else if ((c.partidas.length > 0 || sueltas.length > 0) && totalPagado(c.pagos) <= 0) {
     /* APARTADO EN CERO: NUNCA SE LEVANTA. `UscPedidosEdit.cs:1474-1479` —
      * uiMontoApartado <= 0 → "El monto del apartado debe ser mayor que cero",
      * ok = false, sin excepción por total. `faltaParaCobrar` no dice nada cuando

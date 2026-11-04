@@ -1,3 +1,4 @@
+import { eleccionDeSuelta, type DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
 import { aLlavesDelSp } from "@/lib/erp/pedido-pv/llaves-del-sp";
 import {
   conExplicacionPorNodo,
@@ -170,9 +171,40 @@ export function altasDeLasPartidas(
   enc: Encabezado,
   partidas: readonly Partida[],
   tecnica: (nombre: string) => TipoLogotipo,
+  /** La digitalización como producto (2026-11-04): las sueltas en modo logo
+   *  con arte nuevo también se dan de alta, con técnica, tamaño y medida
+   *  PLANEADOS. Una suelta con el mismo arte/tamaño/técnica que una prenda no
+   *  abre otra alta. */
+  sueltas: readonly DigitalizacionSuelta[] = [],
 ): AltaDelPlan[] {
   const out: AltaDelPlan[] = [];
-  for (const { partida: p, eleccion: e } of logosNuevosDelPedido(partidas)) {
+  const nuevos = logosNuevosDelPedido(partidas);
+  const planeado = new Map<string, string>();
+  const llaves = new Set(nuevos.map((n) => n.llave));
+  for (const s of sueltas) {
+    const e = eleccionDeSuelta(s);
+    if (!e || !esLogoNuevo(e)) continue;
+    const llave = llaveDelLogoNuevo(e);
+    if (llaves.has(llave)) continue;
+    llaves.add(llave);
+    /* Sin prenda: el alta no lleva modelo (`modeloDeLaPrenda` vacío). */
+    nuevos.push({ llave, partida: { modelo: "" } as Partida, eleccion: e });
+    /* Lo PLANEADO viaja en pvlogoobserv: sin prenda, el SP no tiene SKU con
+     * qué resolver la posición en pvuPosicionesLogotipos (vivo.sql:181-216). */
+    planeado.set(
+      llave,
+      [
+        "Digitalización sin prenda",
+        `planeado: ${s.tecnica}, ${s.tamanoPlaneado}`,
+        s.posicionPlaneada?.descripcion.trim()
+          ? `posición ${s.posicionPlaneada.descripcion.trim()} (${s.posicionPlaneada.clave})`
+          : "",
+      ]
+        .filter((x) => x !== "")
+        .join(" · "),
+    );
+  }
+  for (const { partida: p, eleccion: e, llave: llaveNueva } of nuevos) {
     const alNt = arteAlNtDe(e);
     const base = entradaDesdeEleccion(e, {
       cliente: {
@@ -194,9 +226,17 @@ export function altasDeLasPartidas(
     /* La MISMA llave que calcula `partidas.ts` sobre el pedido guardado
      * (el arte como viaja en la solicitud, `nombreParaElServidor`): así el
      * alta y sus renglones de pvPedKitLog/pvpeddigit comparten `ref_logo`. */
+    const obsPlaneada = planeado.get(llaveNueva);
     const entrada: EntradaDelAlta = {
       ...base,
       llaveDeLogo: llaveDeLogo({ ...e, logoNombre: nombreParaElServidor(e.logoNombre) }),
+      ...(obsPlaneada
+        ? {
+            observacion: [base.observacion?.trim() ?? "", obsPlaneada]
+              .filter((x) => x !== "")
+              .join(" · "),
+          }
+        : {}),
     };
     out.push({
       logotipo: (e.descripcion ?? "").trim() || `logotipo nuevo ${out.length + 1}`,

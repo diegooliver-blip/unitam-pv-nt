@@ -13,6 +13,7 @@ import {
   type Totales,
 } from "@/lib/calculo";
 import { PRENDAS } from "@/lib/catalogo-oficial";
+import type { DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
 import { escalonCobrado } from "@/lib/escalon-cobrado";
 import { mismoMonto, redondear } from "@/lib/centavos";
 import { recorteDelServidor } from "@/lib/manga-del-renglon";
@@ -35,6 +36,7 @@ import { cuantosTextosDeClave, SKU_DE_TEXTOS } from "@/lib/texto-bordado";
 import { facturaDe, rfcValido } from "@/lib/sat";
 import type {
   BordadoSolicitado,
+  DigitalizacionSueltaSolicitada,
   MontosCalculados,
   PartidaSolicitada,
   SolicitudLevantarPedido,
@@ -117,6 +119,38 @@ function eleccionDe(b: BordadoSolicitado): Eleccion {
         }
       : {}),
   };
+}
+
+/** Las digitalizaciones sueltas de la solicitud como las cobra el motor
+ *  (`digitalizacion-suelta.ts`, Diego 2026-11-04). Ningún monto viene de la
+ *  solicitud: el motor los calcula. */
+export function sueltasDelServidor(
+  ds: readonly DigitalizacionSueltaSolicitada[] | undefined,
+): DigitalizacionSuelta[] {
+  return (ds ?? []).map((d) => ({
+    id: d.id,
+    modo: d.modo,
+    ...(d.logo
+      ? {
+          eleccion: eleccionDe({
+            posicion: d.posicionPlaneada?.clave ?? "",
+            modo: "imagen",
+            logo: d.logo.logo,
+            logoNombre: d.logo.logoNombre,
+            arteDelCliente: d.logo.arteDelCliente,
+            tamano: d.tamano,
+            tipo: d.tecnica,
+            ...(d.medidaCm ? { medidaCm: d.medidaCm } : {}),
+            texto: { ...TEXTO_INICIAL },
+            generado: true,
+          } as BordadoSolicitado),
+        }
+      : {}),
+    tecnica: d.tecnica,
+    tamanoPlaneado: d.tamano,
+    ...(d.posicionPlaneada ? { posicionPlaneada: d.posicionPlaneada } : {}),
+    lista: d.lista,
+  }));
 }
 
 /** La manga de fábrica del modelo, del catálogo oficial. "" = sin dato. */
@@ -228,7 +262,8 @@ export function calcularPedido(
   const encabezado = encabezadoDelServidor(sol, pagos);
   const opciones: Opciones = { ...sol.opciones };
   const entrega: Entrega = { ...sol.entrega };
-  const totales = calcularTotales(partidas, opciones, sol.sucursal);
+  const sueltas = sueltasDelServidor(sol.digitalizaciones);
+  const totales = calcularTotales(partidas, opciones, sol.sucursal, sueltas);
   const anticipo = anticipoDe(totales.total);
   const apartado = totalPagado(pagos);
 
@@ -249,6 +284,7 @@ export function calcularPedido(
     /* La solicitud no trae la confirmación de telas: la frena la tablet
      * (`bloqueosConPaso`, D5 del 2026-10-14). */
     telaDeMuestraNoViaja: true,
+    sueltas,
   });
 
   /* SAT · un RFC para facturar tiene que ser un RFC. La tablet ya lo valida en

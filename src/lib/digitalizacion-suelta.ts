@@ -1,0 +1,80 @@
+import type { Eleccion } from "@/lib/calculo";
+import type { TamanoBordado } from "@/lib/bordado";
+import type { Lista } from "@/lib/precios";
+
+/* LA DIGITALIZACIÓN COMO PRODUCTO DEL CATÁLOGO (Diego, 2026-11-04).
+ *
+ * El cliente que SÓLO quiere pagar la digitalización, sin prenda. Dos modos:
+ *
+ *   · logo ...... trae su logotipo (QR, base de UNITAM o laptop, el mismo
+ *                 recorte y edición de hoy) pero NO se aplica a ninguna
+ *                 prenda. Declara técnica, tamaño y posición PLANEADOS (sólo
+ *                 contexto). Al NT: partida DIGITALIZACIO + pvpeddigit + alta
+ *                 del logotipo (si es arte nuevo).
+ *   · pendiente . paga la digitalización y el logotipo queda por subir. Al
+ *                 NT: partida DIGITALIZACIO, SIN logotipo ni pvpeddigit, y en
+ *                 pvpedobserv «PENDIENTE DE SUBIR LOGOTIPO».
+ *
+ * EL COBRO es el mismo de siempre (`digitalizacion.ts`, LG012A bordado /
+ * LG013A impreso, $137.93 sin IVA en las 4 listas): UNA digitalización por
+ * suelta. La suelta en modo logo usa la MISMA llave (arte + técnica + escalón
+ * cobrado) que un logo de prenda: si el mismo pedido ya lo lleva en una
+ * prenda, no se cobra dos veces. La pendiente no tiene arte: su llave es su id.
+ *
+ * Los montos NO viajan en la suelta: el servidor los calcula. */
+
+export const OBSERVACION_PENDIENTE_DE_LOGO = "PENDIENTE DE SUBIR LOGOTIPO";
+
+export type ModoDigitalizacionSuelta = "logo" | "pendiente";
+
+/** Una digitalización que se vende sola, como partida del pedido. */
+export type DigitalizacionSuelta = {
+  /** Id estable dentro del pedido (amarra la firma y la llave del cobro). */
+  id: string;
+  modo: ModoDigitalizacionSuelta;
+  /** Modo logo: el logotipo como lo dejó el portal (logo/logoNombre/
+   *  arteDelCliente/arte/mapaHilos/fondo/descripcion). `tipo` y `tamano` de
+   *  aquí se IGNORAN: mandan `tecnica` y `tamanoPlaneado`. Ausente en modo
+   *  pendiente. */
+  eleccion?: Eleccion | undefined;
+  /** Técnica planeada («Bordado dry action», «Impreso»…): decide el artículo
+   *  de digitalización (LG012A / LG013A). */
+  tecnica: string;
+  /** Tamaño planeado (tarjeta). Con `eleccion.arte` en cm manda el escalón
+   *  cobrado (`escalonCobrado`). */
+  tamanoPlaneado: TamanoBordado;
+  /** Dónde se piensa bordar. Sólo contexto: no se aplica a ninguna prenda. */
+  posicionPlaneada?: { clave: string; descripcion: string } | undefined;
+  /** Lista de precios del cobro (la del encabezado al agregarla). */
+  lista: Lista;
+};
+
+/** La elección con la que el motor cobra una suelta en modo logo: el logo del
+ *  portal con la técnica y el tamaño planeados. `null` en modo pendiente o si
+ *  aún no hay logotipo. */
+export function eleccionDeSuelta(s: DigitalizacionSuelta): Eleccion | null {
+  if (s.modo !== "logo" || !s.eleccion) return null;
+  const e = s.eleccion;
+  if (!e.logo && !e.arteDelCliente) return null;
+  return { ...e, modo: "imagen", tipo: s.tecnica, tamano: s.tamanoPlaneado, sinPosicion: false };
+}
+
+/** Lo que falta para que la suelta se pueda cobrar y mandar. Vacío = lista. */
+export function faltasDeSuelta(s: DigitalizacionSuelta): string[] {
+  const out: string[] = [];
+  if (!s.tecnica.trim()) out.push("Falta la técnica planeada de la digitalización.");
+  if (s.modo === "logo" && !eleccionDeSuelta(s))
+    out.push("La digitalización «con logotipo» todavía no tiene logotipo.");
+  return out;
+}
+
+/** pvpedobserv con «PENDIENTE DE SUBIR LOGOTIPO» sumado a lo que ya haya,
+ *  si el pedido lleva alguna suelta en modo pendiente. */
+export function observacionesConPendienteDeLogo(
+  notas: readonly string[],
+  sueltas: readonly Pick<DigitalizacionSuelta, "modo">[],
+): string[] {
+  if (!sueltas.some((s) => s.modo === "pendiente")) return [...notas];
+  if (notas.includes(OBSERVACION_PENDIENTE_DE_LOGO)) return [...notas];
+  return [...notas, OBSERVACION_PENDIENTE_DE_LOGO];
+}

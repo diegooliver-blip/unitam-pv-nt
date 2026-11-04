@@ -2059,3 +2059,17 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
 - **2026-11-04 · Digitalización por tamaño cobrado.** Mismo logotipo a dos tamaños = dos
   digitalizaciones; el tamaño es el escalón medido con la regla del NT (`escalonCobrado`), igual en
   el precio, la digitalización, `llaveDeLogo`/`ref_logo` y el kit.
+- **2026-11-04 · Digitalización como producto del catálogo.** Para el cliente que sólo quiere pagar
+  la digitalización, sin prenda. Dos modos (`DigitalizacionSuelta`, `src/lib/digitalizacion-suelta.ts`):
+  - **logo**: el cliente da su logotipo (QR, base de UNITAM o laptop; el mismo recorte y edición de
+    hoy) pero NO se aplica a ninguna prenda. Al terminar declara técnica, TAMAÑO y POSICIÓN planeados
+    (sólo contexto). Al NT: un pedido para el cliente con la partida de digitalización
+    (`DIGITALIZACIO` en pvpedmod), su `pvpeddigit` y el alta del logotipo con la técnica, el tamaño
+    y la medida planeados; lo planeado (con la posición) va en la observación del alta.
+  - **pendiente**: paga la digitalización y el logotipo queda por subir. Al NT: pedido con la
+    digitalización, SIN logotipo ni `pvpeddigit`, y en `pvpedobserv` el texto
+    «PENDIENTE DE SUBIR LOGOTIPO», sumado a lo que ya haya.
+  - Se cobra UNA digitalización por suelta (LG012A bordado / LG013A impreso, $137.93 sin IVA en las
+    4 listas), calculada en el servidor. Si una suelta en modo logo coincide (arte + técnica +
+    escalón cobrado) con un logo de una prenda del mismo pedido, no se cobra dos veces. Un pedido con
+    SÓLO digitalizaciones es válido; las sueltas sobreviven a la recarga y entran en lo firmado.

@@ -1,3 +1,4 @@
+import type { DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
 import {
   createContext,
   useCallback,
@@ -13,6 +14,7 @@ import type { Consentimiento } from "@/lib/evidencia-firma";
 import {
   cambioLoQueSeVio,
   huellasDelPedido,
+  huellasDeSueltas,
   llaveDeEleccion,
   revisarLoFirmado,
   type Captura,
@@ -114,6 +116,16 @@ type Ctx = {
   opciones: Opciones;
   toggle: (k: keyof Opciones) => void;
   partidas: Partida[];
+  /* LA DIGITALIZACIÓN COMO PRODUCTO (Diego, 2026-11-04,
+   * `digitalizacion-suelta.ts`). Viven junto a las partidas: entran al cobro
+   * (`totales`), a lo firmado (huellas + cobro), al borrador y al pedido
+   * levantado. Un pedido con sólo sueltas es válido. */
+  digitalizaciones: DigitalizacionSuelta[];
+  /** Agrega una suelta y devuelve su id. Tira la firma (cambia el cobro). */
+  agregarDigitalizacion: (d: Omit<DigitalizacionSuelta, "id">) => string;
+  /** Parche a una suelta (modo, logotipo, técnica, tamaño, posición…). */
+  actualizarDigitalizacion: (id: string, parche: Partial<Omit<DigitalizacionSuelta, "id">>) => void;
+  quitarDigitalizacion: (id: string) => void;
   entrega: Entrega;
   setEntrega: (p: Partial<Entrega>) => void;
   observaciones: string;
@@ -324,6 +336,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   }, []);
   const [opciones, setOpciones] = useState<Opciones>(OPCIONES_INICIALES);
   const [partidas, setPartidas] = useState<Partida[]>([]);
+  const [digitalizaciones, setDigitalizaciones] = useState<DigitalizacionSuelta[]>([]);
   const [entrega, setEnt] = useState<Entrega>(ENTREGA_INICIAL);
   const [observaciones, setObservaciones] = useState(OBSERVACIONES_DEFAULT);
   const [firma, setFirma] = useState<string | null>(null);
@@ -418,6 +431,21 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
       setFirma(null);
     },
     [partidas],
+  );
+
+  const agregarDigitalizacion = useCallback((d: Omit<DigitalizacionSuelta, "id">) => {
+    const id = nuevoId("dig");
+    setDigitalizaciones((ds) => [...ds, { ...d, id }]);
+    return id;
+  }, []);
+  const actualizarDigitalizacion = useCallback(
+    (id: string, parche: Partial<Omit<DigitalizacionSuelta, "id">>) =>
+      setDigitalizaciones((ds) => ds.map((d) => (d.id === id ? { ...d, ...parche } : d))),
+    [],
+  );
+  const quitarDigitalizacion = useCallback(
+    (id: string) => setDigitalizaciones((ds) => ds.filter((d) => d.id !== id)),
+    [],
   );
 
   const eliminarPartida = useCallback((id: string) => {
@@ -680,7 +708,10 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
    * cambio y ANTES de pintar, así que se conserva lo que importaba —una firma
    * vencida nunca se ve como válida— sin escribir estado a media pasada de
    * render (que en modo concurrente se puede repetir o descartar). */
-  const huellasAhora = useMemo(() => huellasDelPedido(partidas), [partidas]);
+  const huellasAhora = useMemo(
+    () => ({ ...huellasDelPedido(partidas), ...huellasDeSueltas(digitalizaciones) }),
+    [partidas, digitalizaciones],
+  );
   const [firmadoSobre, setFirmadoSobre] = useState<HuellasDelPedido | null>(null);
   const [avisoFirmaCaida, setAvisoFirmaCaida] = useState<string | null>(null);
   useLayoutEffect(() => {
@@ -711,8 +742,8 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   }, [firma, firmadoSobre, huellasAhora]);
 
   const totales = useMemo(
-    () => calcularTotales(partidas, opciones, encabezado.sucursal),
-    [partidas, opciones, encabezado.sucursal],
+    () => calcularTotales(partidas, opciones, encabezado.sucursal, digitalizaciones),
+    [partidas, opciones, encabezado.sucursal, digitalizaciones],
   );
 
   /* Y SE AMARRA AL DINERO QUE SE FIRMÓ. `actualizarRenglon`,
@@ -731,8 +762,8 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
    * (mostrar el IVA aparte) no la tira, y está bien: el cliente firmó lo
    * mismo. */
   const cobroAhora = useMemo(
-    () => huellaDelCobro(partidas, encabezado.lista, totales.total),
-    [partidas, encabezado.lista, totales.total],
+    () => huellaDelCobro(partidas, encabezado.lista, totales.total, digitalizaciones),
+    [partidas, encabezado.lista, totales.total, digitalizaciones],
   );
   const [cobroFirmado, setCobroFirmado] = useState<string | null>(null);
   useLayoutEffect(() => {
@@ -772,8 +803,26 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
      * el peor posible: la tarjeta decía "retomar" y al tocarla no restauraba
      * nada. Lo encontró la prueba de interfaz, no el mostrador. */
     if (borrador) return;
-    guardarBorrador({ encabezado, opciones, partidas, entrega, observaciones, pagos });
-  }, [encabezado, opciones, partidas, entrega, observaciones, pagos, folio, borrador]);
+    guardarBorrador({
+      encabezado,
+      opciones,
+      partidas,
+      entrega,
+      observaciones,
+      pagos,
+      ...(digitalizaciones.length > 0 ? { digitalizaciones } : {}),
+    });
+  }, [
+    encabezado,
+    opciones,
+    partidas,
+    digitalizaciones,
+    entrega,
+    observaciones,
+    pagos,
+    folio,
+    borrador,
+  ]);
 
   /* ═══ LEVANTAR EL PEDIDO · lo decide el servidor ══════════════════════════
    *
@@ -856,6 +905,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
             evidencia,
             consentimiento,
             totalMostrado: totales.total,
+            digitalizaciones,
           },
           LLAVE_PENDIENTE,
         );
@@ -895,7 +945,16 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
               llave: it.llave,
               folio: folioEv,
               levantado: null,
-              pedido: { encabezado, opciones, partidas, entrega, observaciones, pagos, firma },
+              pedido: {
+                encabezado,
+                opciones,
+                partidas,
+                entrega,
+                observaciones,
+                pagos,
+                firma,
+                digitalizaciones,
+              },
               envio: { estado: "pendiente" },
             });
             setCronometro((c) =>
@@ -920,7 +979,16 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
           llave: it.llave,
           folio: r.folio,
           levantado: r,
-          pedido: { encabezado, opciones, partidas, entrega, observaciones, pagos, firma },
+          pedido: {
+            encabezado,
+            opciones,
+            partidas,
+            entrega,
+            observaciones,
+            pagos,
+            firma,
+            digitalizaciones,
+          },
           envio: { estado: "pendiente" },
         });
         setCronometro((c) => (c.inicio !== null && c.fin === null ? { ...c, fin: Date.now() } : c));
@@ -948,6 +1016,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     consentimiento,
     totales.total,
     cronometro.inicio,
+    digitalizaciones,
   ]);
 
   /* LO QUE LA FIRMA NO SE LLEVA SOLA. El efecto de arriba tira params,
@@ -976,6 +1045,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setEnc({ ...b.encabezado, agente: AGENTE_FIJO });
     setOpciones(b.opciones);
     setPartidas(b.partidas);
+    setDigitalizaciones(b.digitalizaciones ?? []);
     setEnt(b.entrega);
     setObservaciones(b.observaciones);
     /* LOS PAGOS VUELVEN CON EL PEDIDO (auditoría §2.7). Sin ellos, un pedido
@@ -1022,6 +1092,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setEnc({ ...p.encabezado, agente: AGENTE_FIJO });
     setOpciones(p.opciones);
     setPartidas(p.partidas);
+    setDigitalizaciones(p.digitalizaciones ?? []);
     setEnt(p.entrega);
     setObservaciones(p.observaciones);
     setPagos(p.pagos);
@@ -1036,6 +1107,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setEnc((e) => ({ ...ENCABEZADO_INICIAL, sucursal: e.sucursal, agente: AGENTE_FIJO }));
     setOpciones(OPCIONES_INICIALES);
     setPartidas([]);
+    setDigitalizaciones([]);
     setRespaldo(null);
     olvidarBorrador();
     setBorrador(null);
@@ -1061,6 +1133,10 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     opciones,
     toggle,
     partidas,
+    digitalizaciones,
+    agregarDigitalizacion,
+    actualizarDigitalizacion,
+    quitarDigitalizacion,
     entrega,
     setEntrega,
     observaciones,

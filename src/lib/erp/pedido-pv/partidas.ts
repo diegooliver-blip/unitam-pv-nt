@@ -11,7 +11,7 @@ import { SKUS_DIGIT } from "@/lib/erp/digitalizacion-xml";
 import type { SegmentoNt } from "@/lib/erp/contorno-nt";
 import { digitalizacionesDe } from "@/lib/digitalizacion";
 import { recodificacionesConPrecio } from "@/lib/calculo";
-import { partidasDelServidor } from "@/server/pedidos/calcular";
+import { partidasDelServidor, sueltasDelServidor } from "@/server/pedidos/calcular";
 import { PRENDAS } from "@/lib/catalogo-oficial";
 import { escalonCobrado } from "@/lib/escalon-cobrado";
 import { clavePosicion, POSICIONES, type PosicionDelCatalogo } from "@/lib/ajuste-logo";
@@ -597,7 +597,17 @@ export function seccionPartidas(
 
   /* ── Digitalización: servicio en pvpedmod (cant_almpt 0) + pvpeddigit ── */
   const pvpeddigit: RenglonDigit[] = [];
-  const digitales = digitalizacionesDe(partidasDelServidor(sol.partidas));
+  /* + la digitalización como producto (Diego, 2026-11-04): misma partida
+   * DIGITALIZACIO; la pendiente no lleva pvpeddigit (no hay logotipo). */
+  const digitales = digitalizacionesDe(
+    partidasDelServidor(sol.partidas),
+    "MENUDEO",
+    sueltasDelServidor(sol.digitalizaciones),
+  );
+  const sueltaDe = (partida: string | undefined) =>
+    partida?.startsWith("suelta:")
+      ? sol.digitalizaciones?.find((x) => `suelta:${x.id}` === partida)
+      : undefined;
   const precioDigit = (lista: string) =>
     SKUS_DIGIT.find((s) => s.sku === PARTIDA_DIGIT.sku)?.precios.find((p) => p.lista === lista)
       ?.precio ?? null;
@@ -641,7 +651,8 @@ export function seccionPartidas(
     const donde = d.donde[0];
     const par = sol.partidas.find((p) => p.id === donde?.partida);
     const b = par?.renglones.flatMap((r) => r.bordados).find((x) => x.posicion === donde?.posicion);
-    const lista = listaDelErp(par?.listaBordado ?? par?.lista ?? "MENUDEO");
+    const suelta = sueltaDe(donde?.partida);
+    const lista = listaDelErp(suelta?.lista ?? par?.listaBordado ?? par?.lista ?? "MENUDEO");
     if (/3D|FOTO/i.test(d.tecnica))
       falta(
         "pvpedmod.clave",
@@ -656,7 +667,18 @@ export function seccionPartidas(
         `la digitalización cobrada (${d.monto}) no es DIGITALIZACION en ${lista} (${iv})`,
       );
     const numPartDigit = sumarDigit(lista, iv ?? null);
-    const liga = b ? ligaDe(b) : { logo: d.logo || null, ref_logo: null };
+    if (suelta?.modo === "pendiente") continue;
+    const liga = b
+      ? ligaDe(b)
+      : suelta?.logo
+        ? ligaDe({
+            ...suelta.logo,
+            modo: "imagen",
+            tamano: suelta.tamano,
+            tipo: suelta.tecnica,
+            ...(suelta.medidaCm ? { medidaCm: suelta.medidaCm } : {}),
+          })
+        : { logo: d.logo || null, ref_logo: null };
     if (!liga.logo && !liga.ref_logo)
       falta(
         "pvpeddigit.ref_logo",

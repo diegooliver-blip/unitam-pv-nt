@@ -1,3 +1,5 @@
+import type { DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
+import type { DigitalizacionSueltaSolicitada } from "@/server/pedidos/contrato";
 import { listaValida } from "@/lib/precios";
 import type { Encabezado, Entrega, Opciones, Partida } from "@/lib/calculo";
 import { cuentaComoBordado } from "@/lib/calculo";
@@ -36,6 +38,8 @@ export type EstadoParaLevantar = {
   consentimiento: Consentimiento | null;
   /** El total que el cliente tiene enfrente. */
   totalMostrado: number;
+  /** La digitalización como producto (Diego, 2026-11-04). Opcional = compatible. */
+  digitalizaciones?: readonly DigitalizacionSuelta[] | undefined;
 };
 
 /** FNV-1a de 32 bits, en hex. No es seguridad: es un NOMBRE estable para el
@@ -55,6 +59,42 @@ export const nombreParaElServidor = (logoNombre: string): string =>
   logoNombre.startsWith("data:")
     ? `arte:${fnv1a(logoNombre)}:${logoNombre.length}`
     : logoNombre.slice(0, 120);
+
+/** Una digitalización suelta como viaja al servidor: sin monto y sin la
+ *  imagen (el arte viaja como `arte:<huella>`, igual que en un bordado). */
+export function sueltaSolicitada(d: DigitalizacionSuelta): DigitalizacionSueltaSolicitada {
+  const e = d.modo === "logo" ? d.eleccion : undefined;
+  const ancho = e?.arte?.anchoCm;
+  const alto = e?.arte?.altoCm;
+  return {
+    id: d.id.slice(0, 40),
+    modo: d.modo,
+    ...(e
+      ? {
+          logo: {
+            logo: e.logo.slice(0, 40),
+            logoNombre: nombreParaElServidor(e.logoNombre),
+            arteDelCliente: e.arteDelCliente,
+            ...(e.descripcion?.trim() ? { descripcion: e.descripcion.trim().slice(0, 60) } : {}),
+          },
+        }
+      : {}),
+    tecnica: d.tecnica.slice(0, 60),
+    tamano: d.tamanoPlaneado,
+    ...(ancho != null && alto != null && ancho > 0 && alto > 0
+      ? { medidaCm: { anchoCm: ancho, altoCm: alto } }
+      : {}),
+    ...(d.posicionPlaneada
+      ? {
+          posicionPlaneada: {
+            clave: d.posicionPlaneada.clave.slice(0, 40),
+            descripcion: d.posicionPlaneada.descripcion.slice(0, 120),
+          },
+        }
+      : {}),
+    lista: d.lista,
+  };
+}
 
 function partidaSolicitada(p: Partida): PartidaSolicitada {
   return {
@@ -175,6 +215,9 @@ export function solicitudSinFirma(
     tipoDocumento: e.tipoDocumento,
     opciones: { ...s.opciones },
     partidas: s.partidas.map(partidaSolicitada).filter((p) => p.renglones.length > 0),
+    ...(s.digitalizaciones && s.digitalizaciones.length > 0
+      ? { digitalizaciones: s.digitalizaciones.map(sueltaSolicitada) }
+      : {}),
     entrega: { ...s.entrega },
     observaciones: s.observaciones,
     pagos: s.pagos.map((p) => ({
