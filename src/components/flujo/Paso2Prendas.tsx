@@ -57,6 +57,7 @@ import { useCarretes } from "./useCarretes";
 import { SIN_COSTO } from "@/lib/calculo";
 import { piezasDe, usePedido, type Manga, type RenglonTalla } from "@/lib/pedido-erp";
 import { EstadoVacio } from "../estados/EstadoVacio";
+import { HojaDigitalizacion, TarjetaDigitalizacion } from "./DigitalizacionDelCatalogo";
 
 const ORDEN = new Map<string, number>(TALLAS.map((t) => [t.codigo as string, t.orden]));
 const ETIQUETA = new Map<string, string>(
@@ -91,7 +92,10 @@ export function Paso2Prendas({
   onVerCarrito?: (() => void) | undefined;
   onAtras: () => void;
 }) {
-  const { encabezado, partidas, agregarPartida } = usePedido();
+  const { encabezado, partidas, agregarPartida, digitalizaciones } = usePedido();
+  /* LA DIGITALIZACIÓN COMO PRODUCTO (Diego, 2026-11-04): su hoja ocupa el paso
+   * como la de una prenda (`DigitalizacionDelCatalogo.tsx`). */
+  const [digiAbierta, setDigiAbierta] = useState(false);
   /* AL VOLVER, EL CATÁLOGO ESTÁ DONDE SE DEJÓ (Diego, 2026-10-15): misma
    * búsqueda, misma familia, misma página. Un pedido sin prendas empieza limpio. */
   const [mem] = useState(() => (partidas.length === 0 ? { ...MEMORIA_VACIA } : memoria));
@@ -299,9 +303,18 @@ export function Paso2Prendas({
     return () => cancelAnimationFrame(id);
   }, [abierto]);
   const porPagina = medida.cols * medida.filas;
-  const paginas = Math.max(1, Math.ceil(resultados.length / porPagina));
+  /* La tarjeta DIGITALIZACIÓN va primero en la página 1, sin filtro de familia
+   * ni vitrina, y con la búsqueda vacía o que diga «digit». Ocupa un lugar de la
+   * rejilla: las prendas se recorren uno, no se esconde ninguna. */
+  const conDigi =
+    clase === "Todas" &&
+    vitrina === MEMORIA_VACIA.vitrina &&
+    (consulta.texto.trim() === "" || /digit/i.test(consulta.texto));
+  const extra = conDigi ? 1 : 0;
+  const paginas = Math.max(1, Math.ceil((resultados.length + extra) / porPagina));
   const paginaViva = Math.min(pagina, paginas - 1);
-  const visibles = resultados.slice(paginaViva * porPagina, paginaViva * porPagina + porPagina);
+  const inicio = Math.max(0, paginaViva * porPagina - extra);
+  const visibles = resultados.slice(inicio, paginaViva * porPagina + porPagina - extra);
   /* v41 · 7-D. La prenda que el ERP da por agotada en todas sus tallas se
    * queda en la rejilla, deshabilitada y diciendo por qué. */
   const agotados = useAgotadosDelErp(visibles.map((m) => m.sku));
@@ -318,14 +331,25 @@ export function Paso2Prendas({
    * la pantalla usa este mismo camino (`volverComoElNavegador`). */
   useNivelAtras({
     profundidad: 2,
-    puede: () => abierto !== null || paginaViva > 0,
-    volver: () => (abierto ? setAbierto(null) : irAPagina(paginaViva - 1)),
+    puede: () => abierto !== null || digiAbierta || paginaViva > 0,
+    volver: () =>
+      digiAbierta ? setDigiAbierta(false) : abierto ? setAbierto(null) : irAPagina(paginaViva - 1),
   });
   useMarcarPaso("3");
 
   /* LA HOJA DE LA PRENDA OCUPA EL PASO: el catálogo no se ve detrás (medido
    * en producción: con la hoja encima, la rejilla de atrás competía con las
    * tallas). Se vuelve al catálogo con la misma búsqueda y la misma página. */
+  if (digiAbierta) {
+    return (
+      <div className="mx-auto w-full max-w-6xl min-[1600px]:max-w-[1720px]">
+        <HojaDigitalizacion
+          onCerrar={() => setDigiAbierta(false)}
+          onListo={() => setDigiAbierta(false)}
+        />
+      </div>
+    );
+  }
   if (abierto) {
     return (
       <div className="mx-auto w-full max-w-6xl min-[1600px]:max-w-[1720px]">
@@ -516,7 +540,7 @@ export function Paso2Prendas({
             </ul>
             <span aria-hidden className="prendas-flecha" />
           </div>
-        ) : resultados.length === 0 ? (
+        ) : resultados.length === 0 && !conDigi ? (
           <div className="grid place-items-center" style={{ minHeight: medida.alto }}>
             <EstadoVacio
               icono={SearchX}
@@ -546,6 +570,11 @@ export function Paso2Prendas({
                 } as React.CSSProperties
               }
             >
+              {conDigi && paginaViva === 0 && (
+                <li key="digitalizacion">
+                  <TarjetaDigitalizacion lista={lista} onAbrir={() => setDigiAbierta(true)} />
+                </li>
+              )}
               {visibles.map((m, i) => {
                 const foto = fotoDe(m.foto);
                 const rango = rangoPrenda(m.sku, lista);
@@ -684,7 +713,7 @@ export function Paso2Prendas({
         <button
           type="button"
           onClick={() => (onVerCarrito ? onVerCarrito() : onContinuar())}
-          disabled={partidas.length === 0}
+          disabled={partidas.length === 0 && digitalizaciones.length === 0}
           data-avanza="si"
           className="tela-boton-hilo ml-auto"
         >

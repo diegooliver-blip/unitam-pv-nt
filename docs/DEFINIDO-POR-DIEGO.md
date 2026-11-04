@@ -2073,3 +2073,19 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
     4 listas), calculada en el servidor. Si una suelta en modo logo coincide (arte + técnica +
     escalón cobrado) con un logo de una prenda del mismo pedido, no se cobra dos veces. Un pedido con
     SÓLO digitalizaciones es válido; las sueltas sobreviven a la recarga y entran en lo firmado.
+  - **Pantallas** (`src/components/flujo/DigitalizacionDelCatalogo.tsx`): en el catálogo, la tarjeta
+    «DIGITALIZACIÓN» va primera en la página 1 (sin familia ni vitrina, búsqueda vacía o «digit»),
+    con el papel de las fichas y un ícono en vez de foto; el precio sale del motor
+    (`cargosDeDigitalizacion`), «+ IVA» y con IVA. Al tocarla: «¿Quieres digitalizar un logotipo o
+    sólo pagar la digitalización y dejar pendiente el logotipo?». «Digitalizar un logotipo» abre el
+    mismo `DeDondeSale` (base de UNITAM, QR del celular, laptop) y, con arte nuevo, el mismo
+    `ArregloDelLogotipo` (fondo, recortar/girar, medida); no se aplica a ninguna prenda. Al final,
+    técnica (las que tienen artículo de digitalización), tamaño Chico/Mediano/Grande (la medida del
+    arreglo, si la hay, manda el escalón) y posición planeada (catálogo de posiciones del ERP,
+    vigentes, una por nombre; «Sin decidir todavía» se permite). «Sólo pagar» pide lo mismo sin
+    logotipo y deja «Subir el logotipo ahora» para cambiar de modo.
+  - En el carrito y en «¿Así va tu pedido?» cada suelta es una ficha «DIGITALIZACIÓN» con el
+    logotipo o la placa «LOGOTIPO PENDIENTE», lo planeado y su precio; «Editar» reabre la hoja y
+    «Quitar» pregunta antes. La hoja del pedido, el desglose, el comprobante y el PDF reciben las
+    sueltas en su partida de digitalizaciones. Con sólo digitalizaciones el carrito deja «Pagar
+    ahora» y el catálogo «Ver carrito y continuar». Los 6 taps del bordado no se tocan.

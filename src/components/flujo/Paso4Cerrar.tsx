@@ -48,6 +48,7 @@ import { useCobro } from "./cierre/useCobro";
 import { useEvidenciaFirma } from "./cierre/useEvidenciaFirma";
 import { ComprobanteLevantado } from "./cierre/ComprobanteLevantado";
 import { HojaDelPedido } from "./cierre/HojaDelPedido";
+import { FichasDeDigitalizacion } from "./DigitalizacionDelCatalogo";
 import { SeccionTotales } from "./cierre/SeccionTotales";
 import { PartidaDigitalizaciones } from "./cierre/PartidaDigitalizaciones";
 import { ResumenCostos } from "./cierre/ResumenCostos";
@@ -97,6 +98,7 @@ export function Paso4Cerrar({
   const {
     encabezado: e,
     partidas,
+    digitalizaciones,
     totales: t,
     opciones,
     entrega,
@@ -138,14 +140,17 @@ export function Paso4Cerrar({
   /* R24 · Sin la linea de digitalizacion el pedido no recibe seguimiento y
    * nadie se entera. En el sistema actual eso es un punto de falla silencioso;
    * aqui es una validacion dura: el pedido no se puede levantar. */
-  const servicios = serviciosDe(partidas);
+  const servicios = serviciosDe(partidas, digitalizaciones);
   const faltaDigi = faltanDigitalizaciones(
     partidas,
     servicios.map((x) => x.detalle),
   );
   /* TODOS los cargos del motor, también los que no suman: la partida del
    * cierre y el PDF los enseñan marcados. */
-  const cargosDigi = useMemo(() => cargosDeDigitalizacion(partidas), [partidas]);
+  const cargosDigi = useMemo(
+    () => cargosDeDigitalizacion(partidas, undefined, digitalizaciones),
+    [partidas, digitalizaciones],
+  );
 
   /* R1 y R2 · Existencia, traducidas de ValidarInventario.cs del ERP.
    * La regla está completa y muerde en cuanto haya feed de inventario. Hoy no
@@ -202,6 +207,7 @@ export function Paso4Cerrar({
       incluirLogo: opciones.incluirLogo,
       pagos,
       aCobrar: aCobrarHoy,
+      sueltas: digitalizaciones,
     }),
     /* «Solicitud de logotipo» SE FUE (Diego, 2026-10-24: «eso NO va, fue error,
      * elimínalo»): ya no bloquea levantar. La lógica queda en
@@ -655,6 +661,9 @@ export function Paso4Cerrar({
                 {/* LA HOJA DEL PEDIDO (Diego, 2026-10-19): formato de la hoja digital
                  * de Antonio; sustituye el carrusel de partidas. */}
                 <HojaDelPedido />
+                {/* La digitalización como producto (Diego, 2026-11-04): su ficha
+                 * con el logotipo o «LOGOTIPO PENDIENTE», editable y quitable. */}
+                <FichasDeDigitalizacion />
                 {/* v40 · La partida propia de digitalizaciones: las que cobran y las
                  * que solo se avisan, con el motivo del motor. */}
                 <PartidaDigitalizaciones cargos={cargosDigi} />

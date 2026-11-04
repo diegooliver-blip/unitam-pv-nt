@@ -1,3 +1,4 @@
+import type { DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
 import { recodificacionesDelPedido, textoDelCargo } from "@/lib/erp/recodificacion";
 import { formatoMXN, SUCURSALES } from "@/lib/datos-reales";
 import { nombreDeLogo } from "@/lib/logos-norte-url";
@@ -53,7 +54,11 @@ export function DocumentoPedido({
   observaciones,
   firma,
   pagos = [],
+  sueltas = [],
 }: {
+  /** La digitalización como producto (Diego, 2026-11-04): entra a la partida
+   *  de digitalizaciones de la hoja. */
+  sueltas?: readonly DigitalizacionSuelta[];
   folio: string;
   encabezado: Encabezado;
   partidas: Partida[];
@@ -66,7 +71,11 @@ export function DocumentoPedido({
   pagos?: readonly Pago[];
 }) {
   const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
-  const digi = partidaDeDigitalizaciones(cargosDeDigitalizacion(partidas), partidas, t.tasaIva);
+  const digi = partidaDeDigitalizaciones(
+    cargosDeDigitalizacion(partidas, undefined, sueltas),
+    partidas,
+    t.tasaIva,
+  );
   const sinStock = sinVerificar(partidas);
   const saldo = Math.max(0, t.total - (e.montoApartado || 0));
 

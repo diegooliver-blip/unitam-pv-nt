@@ -61,6 +61,12 @@ const REGLAS = (reglasJson as { reglas: Regla[] }).reglas;
 const TECNICAS = (reglasJson as { tecnicas: TecnicaJson[] }).tecnicas;
 const regla = (d: Regla["disparador"]): Regla => REGLAS.find((r) => r.disparador === d)!;
 
+/** Las técnicas que tienen artículo de digitalización en la lista (las que
+ *  se ofrecen al vender la digitalización sola, `DigitalizacionDelCatalogo`). */
+export const TECNICAS_CON_DIGITALIZACION: readonly string[] = TECNICAS.filter((t) => t.sku).map(
+  (t) => t.tecnica,
+);
+
 /** La técnica con su artículo de digitalización y su familia. */
 export function tecnicaDeDigitalizacion(tipo: string): TecnicaJson {
   return TECNICAS.find((t) => t.tecnica === tipo) ?? { tecnica: tipo, sku: null, familia: "otra" };

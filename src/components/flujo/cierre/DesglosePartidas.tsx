@@ -58,7 +58,15 @@ function Contenedor({
 /* Editar el bordado vive SÓLO en el carrito (Diego, 2026-10-16): el cierre
  * ya no recibe a dónde ir a bordar. */
 export function DesglosePartidas() {
-  const { partidas, folio, encabezado, opciones, totales, eliminarPartida } = usePedido();
+  const {
+    partidas,
+    digitalizaciones: sueltas,
+    folio,
+    encabezado,
+    opciones,
+    totales,
+    eliminarPartida,
+  } = usePedido();
   /** La partida cuyas 4 vistas están abiertas (función premium, 2026-10-13). */
   const [vistasDe, setVistasDe] = useState<string | null>(null);
   const abierta = partidas.find((x) => x.id === vistasDe) ?? null;
@@ -71,9 +79,9 @@ export function DesglosePartidas() {
         partidas,
         opciones,
         totales,
-        digitalizaciones: cargosDeDigitalizacion(partidas),
+        digitalizaciones: cargosDeDigitalizacion(partidas, undefined, sueltas),
       }),
-    [partidas, opciones, totales],
+    [partidas, opciones, totales, sueltas],
   );
   /* EL CARRUSEL (Diego, 2026-10-16): una partida a la vez, con flechas,
    * deslizando con el dedo (scroll-snap nativo) y su indicador. Todas las

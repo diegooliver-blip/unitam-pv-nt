@@ -46,6 +46,8 @@ export type ContextoDeReglas = {
   /** Estado de la conexión con el ERP: `true` vivo, `false` sin respuesta,
    *  `null` el piloto no usa ERP. */
   erpConectado: boolean | null;
+  /** Cuántas digitalizaciones sueltas lleva (Diego, 2026-11-04). */
+  sueltas?: number | undefined;
 };
 
 export type Regla = {
@@ -109,6 +111,7 @@ export const REGLAS: readonly Regla[] = [
         c.firma,
         c.opciones.incluirLogo,
         c.pagos,
+        c.sueltas ?? 0,
       )
         /* «pedido» junta lo de cada línea; aquí va desglosado por línea (abajo). */
         .filter((p) => p.estado !== "listo" && p.id !== "pedido")

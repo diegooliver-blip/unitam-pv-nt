@@ -69,17 +69,25 @@ function vistaFrontal(foto: FotoModelo | null): string[] {
 }
 
 export function HojaDelPedido() {
-  const { partidas, folio, encabezado, opciones, totales, eliminarPartida, actualizarRenglon } =
-    usePedido();
+  const {
+    partidas,
+    digitalizaciones: sueltas,
+    folio,
+    encabezado,
+    opciones,
+    totales,
+    eliminarPartida,
+    actualizarRenglon,
+  } = usePedido();
   const nota = useMemo(
     () =>
       presentacionDeCobro({
         partidas,
         opciones,
         totales,
-        digitalizaciones: cargosDeDigitalizacion(partidas),
+        digitalizaciones: cargosDeDigitalizacion(partidas, undefined, sueltas),
       }),
-    [partidas, opciones, totales],
+    [partidas, opciones, totales, sueltas],
   );
   const { productos, resumen } = useMemo(() => hojaDelPedido(partidas, nota), [partidas, nota]);
   /* Las PERSONALIZACIONES del pedido (Diego, 2026-10-23). */

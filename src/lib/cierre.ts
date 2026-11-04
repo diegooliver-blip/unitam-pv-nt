@@ -140,6 +140,9 @@ export function revisarCierre(
   /* Con qué se está pagando. Opcional porque el checklist también corre antes
    * de que exista un solo peso capturado. */
   pagos: readonly Pago[] = [],
+  /* Cuántas digitalizaciones sueltas lleva (Diego, 2026-11-04): un pedido con
+   * SÓLO digitalizaciones no está vacío (`digitalizacion-suelta.ts`). */
+  sueltas = 0,
 ): PuntoDeCierre[] {
   const puntos: PuntoDeCierre[] = [];
 
@@ -191,11 +194,13 @@ export function revisarCierre(
   puntos.push({
     id: "prendas",
     titulo: "Prendas",
-    estado: piezas > 0 ? "listo" : "bloquea",
+    estado: piezas > 0 || sueltas > 0 ? "listo" : "bloquea",
     detalle:
       piezas > 0
         ? `${piezas} ${piezas === 1 ? "pieza" : "piezas"} en ${partidas.length} ${partidas.length === 1 ? "partida" : "partidas"}`
-        : "El pedido está vacío.",
+        : sueltas > 0
+          ? `Sin prendas: ${sueltas} ${sueltas === 1 ? "digitalización" : "digitalizaciones"}`
+          : "El pedido está vacío.",
     paso: 1,
   });
 
