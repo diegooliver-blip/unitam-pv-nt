@@ -11,6 +11,7 @@ import {
   digitalizacionesDe,
 } from "@/lib/digitalizacion";
 import { CLAVE_ARTE_DEL_CLIENTE } from "@/lib/logos-norte-url";
+import { llaveDeLogo } from "@/lib/erp/pedido-nt/armar";
 
 /* v40 · El motor de cobro de digitalización, regla por regla.
  *
@@ -216,6 +217,44 @@ console.log("\nLa clave del origen se reinicia al cambiar de logotipo");
   );
   const aArte = conOrigenDeLaClave(e, { ...e, logo: CLAVE_ARTE_DEL_CLIENTE, arteDelCliente: true });
   comprobar("el arte del cliente no lleva origen", aArte.origenDeLaClave === undefined);
+}
+
+console.log("\nLa clave cuenta el tamaño COBRADO (la medida), no la tarjeta (2026-11-04)");
+{
+  /* El mismo arte con su medida real: el escalón sale de `escalonCobrado`
+   * (≤13 Chico, ≤20 Mediano, >20 Grande), igual que el precio y el alta. */
+  const medido = (tamano: Eleccion["tamano"], anchoCm: number, altoCm: number): Eleccion => ({
+    ...arte("data:A", "Bordado", tamano),
+    arte: { anchoCm, altoCm } as Eleccion["arte"],
+  });
+  const c1 = medido("mediano", 9, 6);
+  const c2 = medido("mediano", 25, 20);
+  const casoC = [partida({ U4: c1, NX: c2 })];
+  const digC = digitalizacionesDe(casoC);
+  const montoC = serviciosDe(casoC).reduce((t, x) => t + x.monto, 0);
+  comprobar(
+    "C · tarjeta Mediano/Mediano a 9 y 25 cm → 2 digitalizaciones ($275.86)",
+    digC.length === 2 && Math.abs(montoC - 275.86) < 0.01,
+    `${digC.length} · $${montoC.toFixed(2)}`,
+  );
+  comprobar(
+    "C · el alta y el kit ven dos llaves (dos ref_logo)",
+    llaveDeLogo(c1) !== llaveDeLogo(c2),
+  );
+  const d1 = medido("chico", 9, 6);
+  const d2 = medido("grande", 9, 6);
+  const digD = digitalizacionesDe([partida({ U4: d1, NX: d2 })]);
+  comprobar(
+    "D · tarjetas Chico/Grande, las dos a 9 cm → 1 digitalización",
+    digD.length === 1,
+    `${digD.length}`,
+  );
+  comprobar("D · una sola llave (un ref_logo)", llaveDeLogo(d1) === llaveDeLogo(d2));
+  comprobar(
+    "la llave del servidor (`medidaCm`) es la misma que la de la tablet (`arte`)",
+    llaveDeLogo({ ...c1, arte: undefined, medidaCm: { anchoCm: 9, altoCm: 6 } }) ===
+      llaveDeLogo(c1),
+  );
 }
 
 console.log(fallas ? `\n${fallas} FALLA(S)` : "\nDigitalización v40: todas pasan.");

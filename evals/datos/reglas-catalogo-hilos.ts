@@ -70,11 +70,16 @@ comprobar(
 );
 
 console.log("\nBuscar y asignar a mano: corre sobre el catálogo REAL");
-comprobar("hay 298 hilos buscables", CUANTOS_HILOS_REALES === 298, String(CUANTOS_HILOS_REALES));
-comprobar("y 294 disponibles", CUANTOS_DISPONIBLES === 294, String(CUANTOS_DISPONIBLES));
+/* Desde el 2026-11-04 (orden de Diego) sólo los dados de alta en pvcatcolor: 111 activos. */
 comprobar(
-  "los 4 tachados a mano en la carta siguen listados, pero marcados",
-  CUANTOS_HILOS_REALES - CUANTOS_DISPONIBLES === 4,
+  "hay 111 hilos buscables (los de pvcatcolor)",
+  CUANTOS_HILOS_REALES === 111,
+  String(CUANTOS_HILOS_REALES),
+);
+comprobar("y 110 disponibles", CUANTOS_DISPONIBLES === 110, String(CUANTOS_DISPONIBLES));
+comprobar(
+  "el tachado a mano en la carta sigue listado, pero marcado",
+  CUANTOS_HILOS_REALES - CUANTOS_DISPONIBLES === 1,
 );
 comprobar(
   "ninguna clave dudosa se puede pedir",
@@ -146,7 +151,11 @@ comprobar(
   `${conColor.length} de ${CATALOGO_PARA_BUSCAR.length}`,
 );
 const estimados = CATALOGO_PARA_BUSCAR.filter((h) => h.colorEstimado);
-comprobar("185 pedibles con color estimado", estimados.length === 185, String(estimados.length));
+comprobar(
+  "ninguno con color estimado: todos traen el de pvcatcolor",
+  estimados.length === 0,
+  String(estimados.length),
+);
 comprobar(
   "113 conservan el rgb real del ERP (ninguno se pisó)",
   filasColor.filter((c) => c.valorColor && !c.colorEstimado).length === 113,

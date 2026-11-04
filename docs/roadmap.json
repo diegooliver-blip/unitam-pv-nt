@@ -74,6 +74,13 @@
           "id": "menos-de-3s",
           "titulo": "4.1 entrega la imagen tratada en menos de 3 s",
           "detalle": "1.2–1.7 s (antes 4.7–5.9): la imagen se pinta tras el ajuste del ERP; el vector se traza en segundo plano y quien lo necesita lo espera. Spec tiempo-4-1-menos-de-3s."
+        },
+        {
+          "id": "hilos-solo-pvcatcolor",
+          "titulo": "Estudio de hilos: sólo los hilos de pvcatcolor",
+          "estado": "hecho",
+          "fecha": "2026-11-04",
+          "detalle": "111 hilos IRIS activos en pvcatcolor (antes 298 con 185 de color estimado)."
         }
       ]
     },
@@ -292,9 +299,16 @@
         {
           "id": "gorra-tecnica",
           "titulo": "La gorra nace en técnica «Gorra» (LG014A)",
-          "estado": "en-curso",
+          "estado": "bloqueado",
           "fecha": "2026-11-04",
-          "detalle": "Hecho: técnica por omisión y kit LG014A. Falta (decide Diego): tabla posición de gorra del ERP (Espalda, Espalda Visera) → tamaño de pvcatborimp_codigo (Frente, Costado sin/con Ojillo); hoy el alta sale con tamaño pendiente. Mediano cobra LG007B y Grande no tiene artículo de gorra; LG014A/LG007B sin precio PLATINO."
+          "detalle": "APAGADA (GORRA_NACE_EN_TECNICA_GORRA=false): encendida dejaba el tamaño de gorra pendiente y el pedido no se mandaba al PV. Hecho: técnica por omisión y kit LG014A. Falta (decide Diego): tabla posición de gorra del ERP (Espalda, Espalda Visera) → tamaño de pvcatborimp_codigo (Frente, Costado sin/con Ojillo); hoy el alta sale con tamaño pendiente. Mediano cobra LG007B y Grande no tiene artículo de gorra; LG014A/LG007B sin precio PLATINO."
+        },
+        {
+          "id": "digit-por-tamano",
+          "titulo": "Mismo logotipo a dos tamaños = dos digitalizaciones",
+          "estado": "hecho",
+          "fecha": "2026-11-04",
+          "detalle": "Digitalización, llaveDeLogo/ref_logo y kit usan escalonCobrado, igual que precio y alta. Antes el kit llevaba la clave de la tarjeta y el precio de la medida."
         }
       ]
     },

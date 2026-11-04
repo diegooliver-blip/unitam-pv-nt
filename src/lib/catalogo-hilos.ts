@@ -133,8 +133,11 @@ const clavePedible = (c: string): boolean => c.trim() !== "" && !c.includes("?")
 
 /** El catálogo para BUSCAR y ASIGNAR A MANO. Real, 301 renglones menos los que
  *  la carta dejó sin clave legible. */
-export const CATALOGO_PARA_BUSCAR: readonly HiloDelCatalogo[] = FILAS.filter((f) =>
-  clavePedible(f.clave),
+export const CATALOGO_PARA_BUSCAR: readonly HiloDelCatalogo[] = FILAS.filter(
+  /* SÓLO LOS DADOS DE ALTA EN pvcatcolor (orden de Diego, 2026-11-04): un hilo
+   * IRIS sin renglón activo en el ERP no se ofrece. Reemplaza la del 07-oct
+   * (mostrar los 188 con color estimado). */
+  (f) => clavePedible(f.clave) && !!f.erp && f.erp.activo !== false,
 ).map((f) => ({
   clave: f.clave,
   nombre: f.nombre === "?" ? `(nombre ilegible en la carta) ${f.clave}` : f.nombre,

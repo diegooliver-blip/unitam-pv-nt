@@ -109,8 +109,15 @@ export const TECNICA_DE_GORRA = "Gorra";
  *  quien atiende la cambia en un toque, y un logotipo recodificado conserva la
  *  técnica de su original (`recodificacion.ts`), que llega explícita. */
 export function tecnicaPorOmision(p: Partida): string {
-  return esGorra(p) ? TECNICA_DE_GORRA : ELECCION_INICIAL.tipo;
+  return GORRA_NACE_EN_TECNICA_GORRA && esGorra(p) ? TECNICA_DE_GORRA : ELECCION_INICIAL.tipo;
 }
+
+/** APAGADO (2026-11-04): con técnica «Gorra», el alta exige el tamaño de gorra
+ *  (= posición: Frente / Costado sin Ojillo / Costado con Ojillo), y la tabla
+ *  posición del ERP → tamaño de pvcatborimp_codigo no existe todavía (la da
+ *  Diego). Sin ella el alta queda con un pendiente de captura y el pedido NO
+ *  se manda al punto de venta. Se enciende cuando llegue la tabla. */
+export const GORRA_NACE_EN_TECNICA_GORRA = false;
 
 /** `ELECCION_INICIAL` con la técnica por omisión de la partida. */
 export function eleccionInicialDe(p: Partida): Eleccion {

@@ -61,15 +61,19 @@ const c = CATALOGO_PARA_BUSCAR as readonly {
   rgb?: string | null;
 }[];
 const conFamilia = c.filter((h) => familiaDeHilo(h.nombre) !== null);
-comprobar("el catalogo trae 298 hilos buscables", c.length === 298, String(c.length));
 comprobar(
-  "171 tienen familia por su nombre",
-  conFamilia.length === 171,
+  "el catalogo trae 111 hilos buscables (los de pvcatcolor, 2026-11-04)",
+  c.length === 111,
+  String(c.length),
+);
+comprobar(
+  "67 tienen familia por su nombre",
+  conFamilia.length === 67,
   `${conFamilia.length} de ${c.length}`,
 );
 comprobar(
-  "y los otros 127 se quedan sin ella a proposito",
-  c.length - conFamilia.length === 127,
+  "y los otros 44 se quedan sin ella a proposito",
+  c.length - conFamilia.length === 44,
   String(c.length - conFamilia.length),
 );
 comprobar(
@@ -92,10 +96,10 @@ type HiloConOrigen = { rgb?: string | null; erp?: unknown; colorEstimado?: boole
 const hilos = c as readonly HiloConOrigen[];
 const delErp = hilos.filter((h) => h.rgb && !h.colorEstimado);
 const estimados = hilos.filter((h) => h.rgb && h.colorEstimado);
-comprobar("113 hilos traen RGB del ERP", delErp.length === 113, String(delErp.length));
+comprobar("los 111 hilos traen RGB del ERP", delErp.length === 111, String(delErp.length));
 comprobar(
-  "los otros 185 buscables llevan RGB estimado y marcado",
-  estimados.length === 185,
+  "ninguno lleva RGB estimado (sólo pvcatcolor)",
+  estimados.length === 0,
   String(estimados.length),
 );
 comprobar(

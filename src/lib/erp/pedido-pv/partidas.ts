@@ -13,6 +13,7 @@ import { digitalizacionesDe } from "@/lib/digitalizacion";
 import { recodificacionesConPrecio } from "@/lib/calculo";
 import { partidasDelServidor } from "@/server/pedidos/calcular";
 import { PRENDAS } from "@/lib/catalogo-oficial";
+import { escalonCobrado } from "@/lib/escalon-cobrado";
 import { clavePosicion, POSICIONES, type PosicionDelCatalogo } from "@/lib/ajuste-logo";
 import { genericoDeSku } from "@/lib/posiciones-de-la-prenda";
 import { encuadreDe, enMostrador, POSICIONES_PREVIA } from "@/lib/bordado";
@@ -503,9 +504,13 @@ export function seccionPartidas(
           textoAlKit(rc, par, b.posicion, b.texto.texto, delServidor?.precioUnitario);
         continue;
       }
-      const tamanio = claveLgDelBordado(b.tipo, b.tamano);
+      /* La clave del kit con el escalón COBRADO (la medida con la regla del NT,
+       * `escalonCobrado`), el mismo que puso el precio en el servidor y el
+       * que lleva el alta: si no, IV00108 no cuadra y el bridge lo rechaza. */
+      const cobrado = escalonCobrado({ ...b, arte: b.medidaCm ?? null });
+      const tamanio = claveLgDelBordado(b.tipo, cobrado);
       if (!tamanio)
-        falta("pvPedKitLog.cve_logotipo", `sin clave LG00xx única para ${b.tipo} ${b.tamano}`);
+        falta("pvPedKitLog.cve_logotipo", `sin clave LG00xx única para ${b.tipo} ${cobrado}`);
       const pos = posicionCompletaDe(b.posicion, rc.modelo, b.tipo);
       const partes = "motivo" in pos ? null : pos;
       if ("motivo" in pos) falta("pvPedKitLog.cve_posic", pos.motivo, pos.tipo);

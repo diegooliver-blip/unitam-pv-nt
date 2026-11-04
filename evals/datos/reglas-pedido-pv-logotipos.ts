@@ -6,6 +6,7 @@ import {
   avisoDeTecnicaEnGorra,
   eleccionInicialDe,
   esGorra,
+  GORRA_NACE_EN_TECNICA_GORRA,
   tecnicaPorOmision,
 } from "@/lib/bordado-para-todas";
 import { claveLogotipo, precioBordado } from "@/lib/bordado";
@@ -190,9 +191,12 @@ const partidaPlayera = {
   descripcion: "PLAYERA POLO",
 } as unknown as Partida;
 comprobar("la partida GOCS322D03 es gorra", esGorra(partidaGorra));
+/* Apagado hasta la tabla posición → tamaño de gorra: sin ella el pedido no se manda. */
+const tecnicaGorraEsperada = GORRA_NACE_EN_TECNICA_GORRA ? "Gorra" : "Bordado dry action";
 comprobar(
-  "gorra nueva → técnica «Gorra»",
-  tecnicaPorOmision(partidaGorra) === "Gorra" && eleccionInicialDe(partidaGorra).tipo === "Gorra",
+  `gorra nueva → técnica «${tecnicaGorraEsperada}»`,
+  tecnicaPorOmision(partidaGorra) === tecnicaGorraEsperada &&
+    eleccionInicialDe(partidaGorra).tipo === tecnicaGorraEsperada,
   eleccionInicialDe(partidaGorra).tipo,
 );
 comprobar(

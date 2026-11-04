@@ -2,6 +2,7 @@ import type { RegistroDePedido } from "@/server/pedidos/repositorio";
 import { AGENTE_FIJO, SUCURSAL_DEL_ENVIO, USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
 import { ID_DE_LISTA_EN_ERP, listaValida } from "@/lib/precios";
 import { claveDeTamano } from "@/lib/clave-tamano";
+import { escalonCobrado } from "@/lib/escalon-cobrado";
 import type { IdTamano } from "@/lib/logo-compilador";
 import {
   conValor,
@@ -68,9 +69,29 @@ export function llaveDeLogo(b: {
   logoNombre: string;
   tamano: string;
   tipo: string;
+  modo?: string | undefined;
+  /** La medida real: la elección de la tablet la trae en `arte`, el bordado
+   *  del servidor en `medidaCm`. Con ella el tamaño de la llave es el COBRADO. */
+  arte?: { anchoCm?: number | null; altoCm?: number | null } | null | undefined;
+  medidaCm?: { anchoCm: number; altoCm: number } | null | undefined;
 }): string {
   const referencia = b.arteDelCliente || !b.logo ? b.logoNombre : b.logo;
-  return `${referencia}::${b.tamano}::${b.tipo}`;
+  return `${referencia}::${tamanoDeLaLlave(b)}::${b.tipo}`;
+}
+
+/** El tamaño de la llave = el escalón COBRADO (`escalonCobrado`, regla del NT
+ *  sobre la medida; Diego, 2026-11-04), la MISMA fuente que el precio del
+ *  bordado, el alta (`tamanoCobrado`), el kit y la digitalización. Así el alta
+ *  y su renglón de pvPedKitLog dan el mismo `ref_logo`, y el mismo arte a 9 y
+ *  a 25 cm son dos claves aunque la tarjeta diga lo mismo. */
+function tamanoDeLaLlave(b: Parameters<typeof llaveDeLogo>[0]): string {
+  if (b.tamano !== "chico" && b.tamano !== "mediano" && b.tamano !== "grande") return b.tamano;
+  return escalonCobrado({
+    ...(b.modo === undefined ? {} : { modo: b.modo }),
+    tipo: b.tipo,
+    tamano: b.tamano,
+    arte: b.arte ?? b.medidaCm ?? null,
+  });
 }
 
 const sn = (b: boolean): "S" | "N" => (b ? "S" : "N");
@@ -295,7 +316,7 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
           logos.push({ referencia: llave, cveLogotipo: cve });
         if (cve == null)
           faltaLogos.add(
-            `el logotipo «${b.logoNombre || llave}» (${b.tamano}, ${b.tipo}) no tiene clave en el NT: primero el alta del logotipo, luego el pedido`,
+            `el logotipo «${b.logoNombre || llave}» (${tamanoDeLaLlave(b)}, ${b.tipo}) no tiene clave en el NT: primero el alta del logotipo, luego el pedido`,
           );
       }
       const partes = POSICION.exec(b.posicion);
@@ -307,8 +328,10 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
        * linea(2)+sublinea(2)+posición(2); el SP lee Posicion varchar(2), Linea
        * y Sublinea aparte (spu_Pedidos_Ins_Upd.sql:651-687). */
       const cveKit = claves[llave] ?? (b.arteDelCliente ? null : b.logo || null);
-      const tamanio = claveLgDelBordado(b.tipo, b.tamano);
-      if (!tamanio) faltaLogos.add(`sin clave de tamaño LGxxxx única para ${b.tipo} ${b.tamano}`);
+      /* El escalón COBRADO, el mismo de la llave y del precio del servidor. */
+      const cobrado = tamanoDeLaLlave(b);
+      const tamanio = claveLgDelBordado(b.tipo, cobrado);
+      if (!tamanio) faltaLogos.add(`sin clave de tamaño LGxxxx única para ${b.tipo} ${cobrado}`);
       const ren0 = sol.partidas[rc.partidaOrdinal - 1];
       const listaKit = listaDelErp(ren0?.listaBordado ?? rc.lista);
       /* Precio del servidor para ESTE bordado (misma posición del renglón). */

@@ -3,6 +3,7 @@ import { nombreDeLogo } from "@/lib/logos-norte-url";
 import { articuloPorSku, precioDe, type Lista } from "@/lib/precios";
 import type { Eleccion, Partida, RenglonTalla } from "@/lib/calculo";
 import type { TamanoBordado } from "@/lib/bordado";
+import { escalonCobrado } from "@/lib/escalon-cobrado";
 
 /* EL MOTOR DE COBRO DE DIGITALIZACIÓN (v40) · determinista y explicable.
  *
@@ -121,7 +122,12 @@ export function conOrigenDeLaClave(previa: Eleccion | undefined, siguiente: Elec
   if (mismoLogo && previa.origenDeLaClave) {
     return { ...siguiente, origenDeLaClave: previa.origenDeLaClave };
   }
-  return { ...siguiente, origenDeLaClave: { tipo: siguiente.tipo, tamano: siguiente.tamano } };
+  /* El tamaño de origen se anota COBRADO, igual que se compara en `cargoDe`
+   * (`escalonCobrado`): tarjeta y medida no se mezclan en la misma regla. */
+  return {
+    ...siguiente,
+    origenDeLaClave: { tipo: siguiente.tipo, tamano: escalonCobrado(siguiente) },
+  };
 }
 
 /* ── EL MOTOR ────────────────────────────────────────────────────────────── */
@@ -154,14 +160,18 @@ function cargoDe(e: Eleccion, lista: Lista): Omit<Digitalizacion, "donde" | "pre
    * arte viaja en `logoNombre` (data URL en la tablet, `arte:<huella>` en el
    * servidor): se usa su huella corta. */
   const quien = e.arteDelCliente ? `arte:${huella(e.logoNombre)}` : e.logo;
-  const id = `${quien}::${e.tipo}::${e.tamano}`;
+  /* El tamaño de la clave es el COBRADO (medida con la regla del NT,
+   * `escalonCobrado`; Diego, 2026-11-04), no la tarjeta: el mismo arte a 9 y
+   * a 25 cm son dos claves del ERP aunque la tarjeta diga Mediano en las dos. */
+  const tamano = escalonCobrado(e);
+  const id = `${quien}::${e.tipo}::${tamano}`;
   const base = {
     id,
     logo: e.arteDelCliente ? "" : e.logo,
     logoNombre: e.logoNombre,
     arteDelCliente: e.arteDelCliente,
     tecnica: e.tipo,
-    tamano: e.tamano,
+    tamano,
     sku: tec.sku,
   };
 
@@ -178,12 +188,12 @@ function cargoDe(e: Eleccion, lista: Lista): Omit<Digitalizacion, "donde" | "pre
        * como lo dice el mostrador: «bordado → estampado». */
       r = regla("cambio-de-tecnica");
       motivo = plantilla(r.motivo, o.tipo, e.tipo);
-    } else if (o && o.tamano !== e.tamano && !e.recodificar?.porCambio) {
+    } else if (o && o.tamano !== tamano && !e.recodificar?.porCambio) {
       /* Desde el 2026-10-23 (Diego) el cambio de tamaño de un logotipo
        * existente es una NUEVA RECODIFICACIÓN con su cargo
        * (`erp/recodificacion-por-cambio.ts`): D3 sólo queda sin ella. */
       r = regla("cambio-de-tamano");
-      motivo = plantilla(r.motivo, NOMBRE_TAMANO[o.tamano], NOMBRE_TAMANO[e.tamano]);
+      motivo = plantilla(r.motivo, NOMBRE_TAMANO[o.tamano], NOMBRE_TAMANO[tamano]);
     }
   }
   if (!r) return null;

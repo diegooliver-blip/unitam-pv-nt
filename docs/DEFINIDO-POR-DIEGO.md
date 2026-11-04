@@ -2048,3 +2048,14 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
     monto con la misma regla.
   - No cambian: la gorra (su tamaño es la posición), el texto (no tiene tamaño) y la recodificación
     (conserva el escalón del original).
+- **2026-11-04 · Hilos: sólo los dados de alta en `pvcatcolor`.** El catálogo del estudio de hilos
+  (buscar, asignar y emparejar) ofrece únicamente los hilos IRIS con renglón ACTIVO en `pvcatcolor`
+  del ERP: 111 de los 301 de la carta (`CATALOGO_PARA_BUSCAR`, `catalogo-hilos.ts`). REEMPLAZA la del
+  2026-10-07 (mostrar los 188 sin color en el ERP con RGB estimado): esos ya no se ofrecen.
+- **2026-11-04 · Gorra en técnica «Gorra»: APAGADA hasta la tabla posición → tamaño.** Encendida
+  dejaba el alta con el tamaño de gorra pendiente (de captura) y el pedido no se mandaba al punto de
+  venta. `GORRA_NACE_EN_TECNICA_GORRA = false` en `bordado-para-todas.ts`; se enciende cuando Diego
+  dé qué posición de gorra del ERP es Frente / Costado sin Ojillo / Costado con Ojillo.
+- **2026-11-04 · Digitalización por tamaño cobrado.** Mismo logotipo a dos tamaños = dos
+  digitalizaciones; el tamaño es el escalón medido con la regla del NT (`escalonCobrado`), igual en
+  el precio, la digitalización, `llaveDeLogo`/`ref_logo` y el kit.
