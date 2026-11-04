@@ -48,6 +48,7 @@ export function useAlertasDelPedido(): Alerta[] {
       evaluarPedido({
         encabezado: p.encabezado,
         partidas: p.partidas,
+        sueltas: p.digitalizaciones.length,
         totales: p.totales,
         entrega: p.entrega,
         firma: p.firma,
@@ -55,7 +56,17 @@ export function useAlertasDelPedido(): Alerta[] {
         pagos: p.pagos,
         erpConectado,
       }),
-    [p.encabezado, p.partidas, p.totales, p.entrega, p.firma, p.opciones, p.pagos, erpConectado],
+    [
+      p.encabezado,
+      p.partidas,
+      p.digitalizaciones.length,
+      p.totales,
+      p.entrega,
+      p.firma,
+      p.opciones,
+      p.pagos,
+      erpConectado,
+    ],
   );
 }
 

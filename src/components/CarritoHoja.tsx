@@ -1,3 +1,4 @@
+import { FichasDeDigitalizacion } from "@/components/flujo/DigitalizacionDelCatalogo";
 import { recodificacionesDelPedido, textoDelCargo } from "@/lib/erp/recodificacion";
 import { marcadasSinBordado } from "@/lib/bordado-para-todas";
 import { MarcaDemo } from "@/components/MarcaDemo";
@@ -74,7 +75,7 @@ export function CarritoHoja({
   onPagar?: (() => void) | undefined;
   onPersonalizar?: ((partidaId?: string) => void) | undefined;
 }) {
-  const { partidas, totales, opciones, eliminarPartida, folio } = usePedido();
+  const { partidas, digitalizaciones, totales, opciones, eliminarPartida, folio } = usePedido();
   const faltanBordado = marcadasSinBordado(partidas).length;
   /* La hoja vive lo que dura su animación de salida, igual que la ficha de
    * producto: sin esto, cerrar es un corte seco. */
@@ -138,7 +139,7 @@ export function CarritoHoja({
           </header>
 
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-            {partidas.length === 0 ? (
+            {partidas.length === 0 && digitalizaciones.length === 0 ? (
               /* VACÍO QUE DICE QUÉ HACER. Un carrito en blanco con "no hay
                * nada" deja a quien atiende preguntándose si se le borró algo. */
               <EstadoVacio
@@ -317,6 +318,8 @@ export function CarritoHoja({
              * lista, un solo botón. Sólo sin bordados pendientes; con
              * pendientes el pie manda «Personalizar el bordado (N faltan)» y
              * no hay dos azules que hagan lo mismo. */}
+            {/* La digitalización como producto (Diego, 2026-11-04). */}
+            <FichasDeDigitalizacion />
             {partidas.length > 0 && !folio && onPersonalizar && faltanBordado === 0 && (
               <div className="mt-3 flex justify-center">
                 <BotonEditarLogotipoNuevo
@@ -345,7 +348,7 @@ export function CarritoHoja({
             )}
           </div>
 
-          {partidas.length > 0 && (
+          {(partidas.length > 0 || digitalizaciones.length > 0) && (
             <footer className="shrink-0 border-t border-dashed border-[var(--tela-papel-borde)] bg-[var(--tela-papel)] px-5 py-3">
               {/* «Personalizar el bordado» fuera del scroll, arriba de los
                * totales: a 1920 quedaba debajo de la lista y había que

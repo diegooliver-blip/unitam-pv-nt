@@ -28,6 +28,7 @@ export function ComprobanteLevantado({
   const {
     encabezado: e,
     partidas,
+    digitalizaciones,
     totales: t,
     entrega,
     observaciones,
@@ -64,6 +65,7 @@ export function ComprobanteLevantado({
         observaciones={observaciones}
         firma={firma}
         pagos={pagos}
+        sueltas={digitalizaciones}
       />
       {/* SIN AURORA (auditoría C20): el degradado del folio se animaba en
        * bucle infinito detrás del comprobante, gastando la tablet y
