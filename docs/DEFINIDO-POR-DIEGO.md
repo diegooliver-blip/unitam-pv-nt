@@ -2015,3 +2015,11 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   - Abajo a la izquierda del escenario: «−», el porcentaje (regresa a la prenda completa) y «+», hasta
     400 %; acercada, se arrastra la vista. La rueda del ratón y el pellizco también acercan. Los puntos
     conservan su tamaño de toque y la lupa del cursor se apaga mientras la vista está acercada.
+
+- **2026-11-04 · Espalda centrada sin equivalente centrado: «para revisar», no a un lado.** En «aplicar
+  logotipo a todas las familias», cuando el origen es un logotipo CENTRADO de espalda y la prenda destino no
+  tiene en el ERP ninguna subposición de espalda centrada (los pantalones de chef sólo tienen «parte trasera
+  izquierda / derecha»), esa prenda no se coloca: queda «para revisar» con el motivo «Esta prenda no tiene
+  espalda centrada en el ERP: elige la posición», y la colaboradora la elige a mano. Antes caía a la más
+  usada, de un lado. Un origen lateral sigue igual: su mismo lado, luego centrada, nunca el contrario
+  (`replicar-por-equivalencia.ts`, `SIN_ESPALDA_CENTRADA`; eval `reglas-aplicar-a-todas-las-familias.ts` (g)).

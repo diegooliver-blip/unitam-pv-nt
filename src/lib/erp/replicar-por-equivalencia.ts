@@ -144,7 +144,13 @@ export function tamanoQueCabe(
   return p;
 }
 
-const TAMANO_DE_ID = { 4: "chico", 3: "mediano", 2: "grande", 1: "grande" } as const;
+/** Motivo de «para revisar» cuando el origen es una espalda centrada y el
+ *  destino sólo tiene espaldas laterales en el ERP (Diego, 2026-11-04). */
+export const SIN_ESPALDA_CENTRADA =
+  "Esta prenda no tiene espalda centrada en el ERP: elige la posición";
+const esEspalda = (fila: string) => /espalda|atr[aá]s/i.test(fila);
+
+const TAMANO_DE_ID ={ 4: "chico", 3: "mediano", 2: "grande", 1: "grande" } as const;
 
 /** Traduce el juego de bordados del origen a UNA prenda de otra familia. */
 export function traducirBordadoAPrenda(
@@ -237,6 +243,12 @@ export function traducirBordadoAPrenda(
       return revisar(
         `${nombre} no tiene en el ERP ${esTexto ? "una posición de texto" : "una posición de logotipo"} en ${eq.regiones.join(" / ") || eq.claves.join(" / ")} (equivale a «${fila}»).`,
       );
+    /* 2026-11-04 (Diego) · Un logotipo CENTRADO de espalda no se manda a un
+     * lado: si el destino no tiene en el ERP ninguna subposición de espalda
+     * centrada (los pantalones de chef sólo tienen «parte trasera izquierda /
+     * derecha»), la prenda queda para revisar y la colaboradora elige. */
+    if (esEspalda(fila) && ladoO === "centro" && !candidatas.some((p) => rango(p) === 0))
+      return revisar(SIN_ESPALDA_CENTRADA);
     const logo = medidaDe(e);
     let elegida = candidatas[0]!;
     let copia: Eleccion = { ...e };

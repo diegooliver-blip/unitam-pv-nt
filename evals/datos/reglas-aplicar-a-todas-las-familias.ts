@@ -2,7 +2,10 @@ import { PRENDAS } from "@/lib/catalogo-oficial";
 import { ELECCION_INICIAL, type Eleccion } from "@/lib/calculo";
 import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import { esPosicionDeTexto, posicionDeClave } from "@/lib/mapa-de-posiciones";
-import { traducirBordadoAPrenda } from "@/lib/erp/replicar-por-equivalencia";
+import {
+  SIN_ESPALDA_CENTRADA,
+  traducirBordadoAPrenda,
+} from "@/lib/erp/replicar-por-equivalencia";
 import { usosDePosicionEnLaPrenda } from "@/lib/erp/uso-reciente";
 import { posicionesParaDibujar } from "@/lib/calibracion-de-dibujo";
 import { medidasDeLaVista, modeloDeLaFoto } from "@/lib/calibracion-por-modelo";
@@ -257,6 +260,50 @@ caso(
   }
 }
 
+/* (g) CASO DEL 2026-11-04 (Diego) · espalda centrada → prenda sin espalda
+ * centrada en el ERP (pantalones de chef: «parte trasera izquierda/derecha»):
+ * queda «para revisar» con su motivo, no cae a un lado. Y un origen lateral
+ * nunca recibe ese motivo. */
+let sinEspaldaCentrada = 0;
+{
+  const camisa =
+    deFamilia("PT_CAMISA").find((p) => modeloDeLaFoto(p.sku)) ?? deFamilia("PT_CAMISA")[0];
+  if (!camisa) caso(false, "(g) sin camisa de origen");
+  else
+    for (const d of deFamilia("PT_RESTAUR")) {
+      const espaldas = catalogo(d.sku).posiciones.filter(
+        (p) => !esPosicionDeTexto(p.descripcion) && zona(filaDe(claveDe(p), d.sku)) === "espalda",
+      );
+      const conCentrada = espaldas.some(
+        (p) => lado(`${filaDe(claveDe(p), d.sku)} ${p.descripcion}`) === "centro",
+      );
+      const r = traducirBordadoAPrenda({ "0803R0": logo }, camisa.sku, {
+        id: d.sku,
+        modelo: d.sku,
+        tallas: [],
+      });
+      const motivo = r.estado === "revisar" ? r.motivo : "";
+      if (espaldas.length && !conCentrada) {
+        sinEspaldaCentrada += 1;
+        caso(
+          motivo === SIN_ESPALDA_CENTRADA,
+          `(g) ${d.sku} sin espalda centrada: ${r.estado === "aplica" ? `se colocó en ${Object.keys(r.elecciones)[0]}` : motivo}`,
+        );
+      } else
+        caso(motivo !== SIN_ESPALDA_CENTRADA, `(g) ${d.sku} tiene espalda centrada y se mandó a revisar`);
+      const lat = traducirBordadoAPrenda({ "0803Q3": logo }, camisa.sku, {
+        id: d.sku,
+        modelo: d.sku,
+        tallas: [],
+      });
+      caso(
+        lat.estado !== "revisar" || lat.motivo !== SIN_ESPALDA_CENTRADA,
+        `(g) ${d.sku}: un origen lateral recibió el motivo de espalda centrada`,
+      );
+    }
+  caso(sinEspaldaCentrada > 0, "(g) no se encontró ninguna prenda sin espalda centrada");
+}
+
 /* (d) alineación dentro de cada familia + la matriz resumida */
 console.log("\nMATRIZ origen → destino (clave · descripción del ERP · prendas · dibujo)");
 for (const [llave, celdas] of matriz) {
@@ -287,6 +334,6 @@ for (const [k, m] of sinPosicion)
   for (const [motivo, n] of m) console.log(`   ${k}: ${motivo} ×${n}`);
 
 console.log(
-  `\n${fallas ? " FALLA" : "  ok  "}  ${traducciones} traducciones revisadas (a–f), ${fallas} fallas ${JSON.stringify([...porTipo])} · ${avisadas} (c) sin subposición que quepa, con aviso`,
+  `\n${fallas ? " FALLA" : "  ok  "}  ${traducciones} traducciones revisadas (a–f), ${fallas} fallas ${JSON.stringify([...porTipo])} · ${avisadas} (c) sin subposición que quepa, con aviso · ${sinEspaldaCentrada} (g) sin espalda centrada, para revisar`,
 );
 process.exitCode = fallas ? 1 : 0;
