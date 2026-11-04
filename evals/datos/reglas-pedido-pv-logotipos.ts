@@ -2,6 +2,14 @@ import type { EntradaDelAlta } from "@/lib/alta-nt/armar";
 import { refLogoDe, seccionLogotipos } from "@/lib/erp/pedido-pv/logotipos";
 import type { EntradaPedidoPv } from "@/lib/erp/pedido-pv/tipos";
 import { llaveDeLogo } from "@/lib/erp/pedido-nt/armar";
+import {
+  avisoDeTecnicaEnGorra,
+  eleccionInicialDe,
+  esGorra,
+  tecnicaPorOmision,
+} from "@/lib/bordado-para-todas";
+import { claveLogotipo, precioBordado } from "@/lib/bordado";
+import { ELECCION_INICIAL, type Partida } from "@/lib/calculo";
 
 /* USP_INSPEDIDOPV · sección de logotipos (general + pvcatlogotipos).
  * Caso de oro: la forma de PB368 (PRUEBAS, 2026-10-08) CORREGIDA según la
@@ -165,6 +173,66 @@ comprobar(
     gorraFrente.cve_tamano === "LG014A" &&
     gorraFrente.codigo_digit === "N",
   JSON.stringify(gorraFrente),
+);
+
+/* 3b. LA GORRA NACE EN TÉCNICA «GORRA» (Diego, 2026-11-04): kit LG014A, alta
+ *  con tamaño = posición y la MISMA clave que el kit. */
+const partidaGorra = {
+  id: "g",
+  modelo: "GOCS322D03",
+  descripcion: "GORRA DEPORTIVA",
+  mangaBase: "",
+  renglones: [],
+} as unknown as Partida;
+const partidaPlayera = {
+  ...partidaGorra,
+  modelo: "NO-ES-GORRA",
+  descripcion: "PLAYERA POLO",
+} as unknown as Partida;
+comprobar("la partida GOCS322D03 es gorra", esGorra(partidaGorra));
+comprobar(
+  "gorra nueva → técnica «Gorra»",
+  tecnicaPorOmision(partidaGorra) === "Gorra" && eleccionInicialDe(partidaGorra).tipo === "Gorra",
+  eleccionInicialDe(partidaGorra).tipo,
+);
+comprobar(
+  "prenda que no es gorra → sigue «Bordado dry action»",
+  eleccionInicialDe(partidaPlayera).tipo === ELECCION_INICIAL.tipo &&
+    ELECCION_INICIAL.tipo === "Bordado dry action",
+  eleccionInicialDe(partidaPlayera).tipo,
+);
+const tamGorra = eleccionInicialDe(partidaGorra).tamano;
+comprobar(
+  "kit de la gorra nueva cobra LG014A a $38.79 menudeo",
+  claveLogotipo("Gorra", tamGorra) === "LG014A" && precioBordado("Gorra", tamGorra) === 38.79,
+  `${claveLogotipo("Gorra", tamGorra)} · ${precioBordado("Gorra", tamGorra)}`,
+);
+for (const pos of ["Frente", "Costado sin Ojillo", "Costado con Ojillo"]) {
+  const alta = seccionLogotipos(
+    entrada([
+      { ...oro, tecnica: "Gorra", tipo: 5, posicionGorra: pos, tamanoCobrado: tamGorra },
+    ]),
+  ).datos.pvcatlogotipos[0]!;
+  comprobar(
+    `alta de gorra «${pos}»: tamaño = posición, técnica Gorra, misma clave que el kit`,
+    alta.tamano === pos &&
+      alta.tipo_logo === "Gorra" &&
+      alta.cve_tamano === claveLogotipo("Gorra", tamGorra),
+    JSON.stringify({ t: alta.tamano, c: alta.cve_tamano, tl: alta.tipo_logo }),
+  );
+}
+const recodDry = {
+  ...ELECCION_INICIAL,
+  logo: "PB10609",
+  tipo: "Bordado dry action",
+  recodificar: { cveLogo: "PB10609" },
+} as unknown as Parameters<typeof avisoDeTecnicaEnGorra>[1];
+comprobar(
+  "recodificado dry action en gorra: conserva su técnica y AVISA",
+  /recodificado/.test(avisoDeTecnicaEnGorra(partidaGorra, recodDry) ?? "") &&
+    avisoDeTecnicaEnGorra(partidaPlayera, recodDry) === null &&
+    avisoDeTecnicaEnGorra(partidaGorra, { ...recodDry, tipo: "Gorra" }) === null,
+  String(avisoDeTecnicaEnGorra(partidaGorra, recodDry)),
 );
 
 /* 4. Autorización vacía → un elemento [{0, ""}] sin pendiente */

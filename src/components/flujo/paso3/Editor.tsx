@@ -77,7 +77,8 @@ import {
   precioBordado,
   claveLogotipo,
 } from "@/lib/bordado";
-import { ELECCION_INICIAL, usePedido, type Eleccion, type Partida } from "@/lib/pedido-erp";
+import { usePedido, type Eleccion, type Partida } from "@/lib/pedido-erp";
+import { eleccionInicialDe } from "@/lib/bordado-para-todas";
 import { bancoDelPedido, MAX_LOGOTIPOS_POR_PEDIDO } from "@/lib/banco-de-logotipos";
 import { urlArteLogo, nombreDeLogo } from "@/lib/logos-norte-url";
 import { ImagenConRespaldo, LogotipoSinImagen } from "@/components/ImagenConRespaldo";
@@ -751,7 +752,7 @@ export function Editor({
       : renglon;
   useEffect(() => {
     if (!renglon || marcadas.length > 0) return;
-    setEleccion(partida.id, renglon.sku, enfocada, { ...ELECCION_INICIAL, sinPosicion: true });
+    setEleccion(partida.id, renglon.sku, enfocada, { ...eleccionInicialDe(partida), sinPosicion: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [renglon?.sku, marcadas.length]);
   useEffect(() => {
@@ -1570,7 +1571,7 @@ export function Editor({
       partida.id,
       renglon.sku,
       clave,
-      g ? { ...g.e, sinPosicion: undefined } : { ...ELECCION_INICIAL, sinPosicion: undefined },
+      g ? { ...g.e, sinPosicion: undefined } : { ...eleccionInicialDe(partida), sinPosicion: undefined },
     );
     if (g) setAlTamano((m) => ({ ...m, [clave]: true }));
     setEnfocada(clave);
@@ -1876,7 +1877,7 @@ export function Editor({
       setAvisoMismoLogo(true);
     }
     antesDeOtro.current = { clave: libre, enfocada };
-    setEleccion(partida.id, renglon.sku, libre, { ...ELECCION_INICIAL, sinPosicion: true });
+    setEleccion(partida.id, renglon.sku, libre, { ...eleccionInicialDe(partida), sinPosicion: true });
     setVistaAMano(null);
     setLogoSel(null);
     abrirLogotipoEn(libre);
@@ -2261,7 +2262,7 @@ export function Editor({
         if (subidosQueSePierden([k]).length > 0) {
           siNoSePierde([k], () => {
             quitarPosicion(partida.id, renglon.sku, k);
-            setEleccion(partida.id, renglon.sku, k, { ...ELECCION_INICIAL });
+            setEleccion(partida.id, renglon.sku, k, { ...eleccionInicialDe(partida) });
             setVistaAMano(null);
             abrirLogotipoEn(k);
             setSelector(null);
@@ -2277,7 +2278,7 @@ export function Editor({
        * trabajo del 4.1 (o copia el tocado en 4.2), y aquí eso movía el
        * logo 1 a la posición elegida para el logo 2 sin abrir su origen. */
       if (!fila.k || fila.ocupada) {
-        setEleccion(partida.id, renglon.sku, clave, { ...ELECCION_INICIAL });
+        setEleccion(partida.id, renglon.sku, clave, { ...eleccionInicialDe(partida) });
         setVistaAMano(null);
       }
       abrirLogotipoEn(clave);

@@ -28,6 +28,7 @@ import { levantarPedido } from "@/server/pedidos/levantar";
 import { leerSucursal, guardarSucursal, type TamanoBordado } from "@/lib/bordado";
 import { AGENTE_FIJO } from "@/lib/erp/hardcodes";
 import {
+  eleccionInicialDe,
   marcarBordadoEn,
   replicarBordado,
   restriccionesPorPrenda,
@@ -485,7 +486,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
               if (r.cantidad === 0) return r;
               const base = soloEsta || r.sku === sku ? r.elecciones[posicion] : undefined;
               const espejo = p.renglones.find((x) => x.sku === sku)?.elecciones[posicion];
-              const previa = base ?? espejo ?? r.elecciones[posicion] ?? ELECCION_INICIAL;
+              const previa = base ?? espejo ?? r.elecciones[posicion] ?? eleccionInicialDe(p);
               /* v40: anota con qué técnica y tamaño se eligió una clave del
                * catálogo (la referencia del cobro por cambio de técnica). */
               /* 2026-10-23 · cambiar tamaño o hilos de un logotipo existente

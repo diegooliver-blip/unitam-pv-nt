@@ -2015,3 +2015,12 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   - Abajo a la izquierda del escenario: «−», el porcentaje (regresa a la prenda completa) y «+», hasta
     400 %; acercada, se arrastra la vista. La rueda del ratón y el pellizco también acercan. Los puntos
     conservan su tamaño de toque y la lupa del cursor se apaga mientras la vista está acercada.
+- **2026-11-04 · La gorra nace en técnica «Gorra».** Como el NT de escritorio, un logotipo bordado
+  en una partida gorra (`esGorra`, clase PT_GORRA) nace con técnica «Gorra», no «Bordado dry
+  action»: el kit cobra LG014A «1 LOGOTIPO BORDADO GORRA CHICA» ($38.79 menudeo, `precios.ts`) en
+  vez de LG001A, y el alta al NT va con técnica Gorra y tamaño = la posición de gorra (Frente,
+  Costado sin Ojillo, Costado con Ojillo), con la misma clave LG014A que el kit
+  (`eleccionInicialDe` / `tecnicaPorOmision` en `bordado-para-todas.ts`). Sólo el nacimiento: quien
+  atiende la cambia en un toque. Un logotipo recodificado conserva la técnica de su original
+  (`recodificacion.ts` no se toca); si choca con la gorra se avisa (`avisoDeTecnicaEnGorra`), no
+  se corrige.
