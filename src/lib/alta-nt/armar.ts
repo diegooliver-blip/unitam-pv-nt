@@ -1,5 +1,6 @@
 import type { ArteAjustado, Eleccion } from "@/lib/calculo";
 import { claveDeTamano, opcionTamano as opcionDelMediano } from "@/lib/clave-tamano";
+import { escalonCobrado } from "@/lib/escalon-cobrado";
 import { SE_PUEDE_EMPAREJAR, cveColorDelErp } from "@/lib/catalogo-hilos";
 import {
   derivarTamano,
@@ -485,8 +486,9 @@ export function entradaDesdeEleccion(
     hilosDeCatalogoDemo: e.mapaHilos?.catalogoDemo ?? !SE_PUEDE_EMPAREJAR,
     claveTamano: a.claveTamano || null,
     /* El escalón COBRADO: el envío al NT lo usa para que el alta y el kit
-     * digan lo mismo (`pedido-pv/logotipos.ts`). */
-    tamanoCobrado: e.tamano ?? null,
+     * digan lo mismo (`pedido-pv/logotipos.ts`). Sale de la medida con la
+     * regla del NT, no de la tarjeta (Diego, 2026-11-04): `escalonCobrado`. */
+    tamanoCobrado: e.tamano ? escalonCobrado(e) : null,
     ...conImagen(c),
     /* La tela de muestra que quien atiende eligió en el paso del logo. */
     ...(a.telaMuestra ? { tela: { ...a.telaMuestra } } : {}),

@@ -34,6 +34,7 @@ import { arteALaMedida, type ArteVectorial, type DecisionDeFondo } from "@/lib/a
 import type { EleccionDelArte } from "@/lib/eleccion-del-arte";
 import type { SalidaDelPortal } from "@/components/erp/bordado/portal/PortalDelLogotipo";
 import { claveLogotipo, medidaServicio } from "@/lib/bordado";
+import { escalonCobrado } from "@/lib/escalon-cobrado";
 import { posicionDeClave } from "@/lib/mapa-de-posiciones";
 import type { ArteAjustado, Eleccion, Partida, RenglonTalla } from "@/lib/calculo";
 import { digitalizacionesDe } from "@/lib/digitalizacion";
@@ -535,11 +536,12 @@ export function entradaDeFicha(
       recibida: logo.usos.map((u) => u.eleccion.arte?.proceso?.recibida).find(Boolean) ?? null,
       tolerancia: null,
     },
+    /* El escalón COBRADO (regla del NT sobre la medida; Diego, 2026-11-04). */
     tamano: {
-      nombre: e.tamano,
+      nombre: escalonCobrado(e),
       ancho: servicio?.ancho ?? null,
       alto: servicio?.alto ?? null,
-      clave: claveLogotipo(e.tipo, e.tamano) || null,
+      clave: claveLogotipo(e.tipo, escalonCobrado(e)) || null,
     },
     posiciones,
     /* En mostrador no se pregunta sobre qué tela se borda la muestra, y el

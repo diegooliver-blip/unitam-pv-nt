@@ -8,6 +8,7 @@ import { validarCon } from "@/server/plataforma/errores";
 import { PRENDAS, precioPrenda, rangoPrenda, type Lista } from "@/lib/catalogo-oficial";
 import { buscarPrendas, extraer } from "@/lib/reno";
 import { cmDeTamano, enMostrador, precioBordado } from "@/lib/bordado";
+import { escalonCobrado } from "@/lib/escalon-cobrado";
 import { nombreDePosicion, posicionDeClave, posicionesDelMapa } from "@/lib/mapa-de-posiciones";
 import { AVISO_SIN_POSICIONES } from "@/lib/posiciones-de-la-prenda";
 
@@ -224,8 +225,8 @@ function resumenPedido(ctx: Contexto) {
                 logoNombre: e.logoNombre,
                 texto: e.texto.texto,
                 tipo: e.tipo,
-                tamano: e.tamano,
-                precioUnitario: precioBordado(e.tipo, e.tamano, lista),
+                tamano: escalonCobrado(e),
+                precioUnitario: precioBordado(e.tipo, escalonCobrado(e), lista),
               };
             }),
         })),
