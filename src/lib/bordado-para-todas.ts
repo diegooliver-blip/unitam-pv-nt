@@ -1,6 +1,6 @@
 import { PRENDAS } from "@/lib/catalogo-oficial";
 import { traducirBordadoAPrenda } from "@/lib/erp/replicar-por-equivalencia";
-import { bordadosDeRenglon, type Eleccion, type Partida } from "@/lib/calculo";
+import { bordadosDeRenglon, ELECCION_INICIAL, type Eleccion, type Partida } from "@/lib/calculo";
 import { nombreDeFamilia, normalizarClase } from "@/lib/erp/familia";
 import { nombreDePosicion } from "@/lib/mapa-de-posiciones";
 import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
@@ -95,6 +95,37 @@ export function esGorra(p: Partida): boolean {
   if (familiaDeBordado(p).clase === "PT_GORRA") return true;
   const prenda = PRENDAS.find((x) => x.sku.trim().toUpperCase() === p.modelo.trim().toUpperCase());
   return /\bGORRA\b/i.test(prenda?.descripcion ?? p.descripcion ?? "");
+}
+
+/** 2026-11-04 · LA GORRA NACE EN TÉCNICA «GORRA» (Diego). El NT de escritorio
+ *  da de alta los logotipos de gorra con técnica «Gorra»: el kit cobra LG014A
+ *  «1 LOGOTIPO BORDADO GORRA CHICA» ($38.79 menudeo, `precios.ts`) y el alta
+ *  lleva como tamaño la posición de gorra (Frente, Costado…), con cve_tamano
+ *  LG014A de pvcatborimp_codigo. Antes nacía en «Bordado dry action» / LG001A
+ *  (mismo precio, otra técnica y otra clave). */
+export const TECNICA_DE_GORRA = "Gorra";
+
+/** La técnica con que NACE un bordado en esta partida. Sólo el nacimiento:
+ *  quien atiende la cambia en un toque, y un logotipo recodificado conserva la
+ *  técnica de su original (`recodificacion.ts`), que llega explícita. */
+export function tecnicaPorOmision(p: Partida): string {
+  return esGorra(p) ? TECNICA_DE_GORRA : ELECCION_INICIAL.tipo;
+}
+
+/** `ELECCION_INICIAL` con la técnica por omisión de la partida. */
+export function eleccionInicialDe(p: Partida): Eleccion {
+  return { ...ELECCION_INICIAL, tipo: tecnicaPorOmision(p) };
+}
+
+/** Aviso (no corrige) cuando un logotipo de gorra NO va en técnica «Gorra»:
+ *  un recodificado que trae la técnica de su original, o uno que quien atiende
+ *  cambió a mano. La recodificación conserva la técnica del original y aquí no
+ *  se toca; se dice para que se decida a la vista. `null` si no hay choque. */
+export function avisoDeTecnicaEnGorra(p: Partida, e: Eleccion): string | null {
+  if (!esGorra(p) || e.modo !== "imagen" || !e.logo) return null;
+  if (e.tipo.trim().toLowerCase() === TECNICA_DE_GORRA.toLowerCase()) return null;
+  const origen = e.recodificar ? " (recodificado: conserva la técnica de su original)" : "";
+  return `Logotipo en gorra con técnica «${e.tipo}»${origen}: el NT da de alta la gorra en técnica «Gorra» (LG014A).`;
 }
 
 /** Marcadas con bordado que todavía no tienen ninguno definido. */

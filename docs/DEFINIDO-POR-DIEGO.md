@@ -2023,3 +2023,12 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   espalda centrada en el ERP: elige la posición», y la colaboradora la elige a mano. Antes caía a la más
   usada, de un lado. Un origen lateral sigue igual: su mismo lado, luego centrada, nunca el contrario
   (`replicar-por-equivalencia.ts`, `SIN_ESPALDA_CENTRADA`; eval `reglas-aplicar-a-todas-las-familias.ts` (g)).
+- **2026-11-04 · La gorra nace en técnica «Gorra».** Como el NT de escritorio, un logotipo bordado
+  en una partida gorra (`esGorra`, clase PT_GORRA) nace con técnica «Gorra», no «Bordado dry
+  action»: el kit cobra LG014A «1 LOGOTIPO BORDADO GORRA CHICA» ($38.79 menudeo, `precios.ts`) en
+  vez de LG001A, y el alta al NT va con técnica Gorra y tamaño = la posición de gorra (Frente,
+  Costado sin Ojillo, Costado con Ojillo), con la misma clave LG014A que el kit
+  (`eleccionInicialDe` / `tecnicaPorOmision` en `bordado-para-todas.ts`). Sólo el nacimiento: quien
+  atiende la cambia en un toque. Un logotipo recodificado conserva la técnica de su original
+  (`recodificacion.ts` no se toca); si choca con la gorra se avisa (`avisoDeTecnicaEnGorra`), no
+  se corrige.
