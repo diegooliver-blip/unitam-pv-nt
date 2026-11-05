@@ -47,8 +47,14 @@ test("con logotipo de la laptop: arreglo del arte y resumen con la imagen", asyn
     '[data-testid="de-donde-sale"] input[type="file"]',
     "e2e/fixtures/formatos/logo.png",
   );
+  /* El MISMO camino que al subir un logotipo a una prenda: el automático
+   * (quitado de fondo, recorte, medida con trazo) y luego el estudio. */
+  const resultado = page.getByTestId("resultado-del-logotipo");
+  await expect(resultado).toBeVisible({ timeout: 120_000 });
+  await resultado.getByTestId("resultado-corregir").click();
   await expect(page.getByTestId("estudio-de-arreglo")).toBeVisible();
   await page.getByTestId("arreglo-guardar").click();
+  await expect(page.getByTestId("hoja-digitalizacion")).toHaveAttribute("data-paso", "planeado");
   await page.getByTestId("digitalizacion-agregar").click();
 
   await page.getByRole("button", { name: /Ver carrito y continuar/ }).click();
