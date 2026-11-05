@@ -1,10 +1,9 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, FileClock, Pencil, ScanLine, Trash2, Upload } from "lucide-react";
-import { DeDondeSale } from "@/components/erp/bordado/DeDondeSale";
-import { LlegaDelCelular } from "@/components/erp/bordado/LlegaDelCelular";
+import type { SalidaDelPortal } from "@/components/erp/bordado/portal/PortalDelLogotipo";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
-import { ArregloDelLogotipo, type FondoDelArreglo } from "./paso3/ArregloDelLogotipo";
-import { ELECCION_INICIAL, type ArteAjustado, type Eleccion } from "@/lib/calculo";
+import { Logo } from "./paso3/Logo";
+import { ELECCION_INICIAL, type Eleccion } from "@/lib/calculo";
 import type { TamanoBordado } from "@/lib/bordado";
 import { cargosDeDigitalizacion, TECNICAS_CON_DIGITALIZACION } from "@/lib/digitalizacion";
 import {
@@ -266,39 +265,70 @@ export function FichasDeDigitalizacion({ editable = true }: { editable?: boolean
 
 /* ── La hoja: la pregunta, el logotipo y lo planeado ─────────────────────── */
 
-type Paso = "pregunta" | "origen" | "qr" | "arreglo" | "planeado";
+type Paso = "pregunta" | "logo" | "planeado";
 
-type ArteRecibido = { dataUrl: string; nombre: string };
-
-function leerArchivo(f: File): Promise<string> {
-  return new Promise((ok, mal) => {
-    const r = new FileReader();
-    r.onload = () => ok(String(r.result));
-    r.onerror = () => mal(r.error);
-    r.readAsDataURL(f);
-  });
-}
-
-/** La medida del arreglo, como el arte que el motor ya sabe leer. Sin trazo:
- *  el vector lo hace Diseño (no se finge un contorno). */
-function arteConMedida(
-  anchoCm: number | null,
-  altoCm: number | null,
-  fondo: FondoDelArreglo,
-): ArteAjustado | undefined {
-  if (anchoCm == null || altoCm == null) return undefined;
-  return {
-    aro: null,
-    anchoCm,
-    altoCm,
-    vertices: [],
-    segmentos: [],
-    claveTamano: "",
-    confianza: 0,
-    anchoPx: 0,
-    altoPx: 0,
-    fondoFinal: fondo,
-  } as ArteAjustado;
+/** El mismo `Logo` del paso 3 —DeDondeSale, QR, camino automático (quitado de
+ *  fondo, recorte, medida con trazo), «Usar la imagen del cliente», el editor en
+ *  vivo y la recodificación de la base de UNITAM—, pero SIN PRENDA: sin SKU, sin
+ *  talla y sin lugar al cual mudarse. Lo que escribe cae en la `eleccion` de la
+ *  suelta, con el mismo `arte` que tendría en una prenda (Diego, 2026-11-05). */
+function LogoSinPrenda({
+  el,
+  lugar,
+  parchar,
+  onListo,
+  onSinLogotipo,
+}: {
+  el: Eleccion;
+  lugar: string;
+  parchar: (p: Partial<Eleccion>) => void;
+  onListo: () => void;
+  onSinLogotipo: () => void;
+}) {
+  const { encabezado } = usePedido();
+  const saludados = useRef(new Set<string>());
+  const [salida, setSalida] = useState<SalidaDelPortal | null>(null);
+  return (
+    <Logo
+      el={el}
+      sku=""
+      talla=""
+      cliente={encabezado.cliente}
+      cmDestino={null}
+      saludados={saludados}
+      mapaLeido={el.mapaHilos ?? null}
+      setMapaLeido={(m) => parchar({ mapaHilos: m })}
+      fondoDelArte={el.fondo ?? null}
+      setFondoDelArte={(f) => parchar({ fondo: f })}
+      setArteVectorial={() => {}}
+      salidaDelPortal={salida}
+      setSalidaDelPortal={(s) => setSalida(s ?? null)}
+      setEleccionDelArte={() => {}}
+      onAjusteDelBordado={parchar}
+      onMoverLugar={() => false}
+      onSinLogotipo={onSinLogotipo}
+      fotoDeLaPrenda={null}
+      lugarElegido={lugar}
+      onRetener={() => {}}
+      onEstado={() => {}}
+      onAlTamano={onListo}
+      onElegir={(logo, logoNombre, arteDelCliente, arte, recodificar, delOriginal) => {
+        parchar({
+          logo,
+          logoNombre,
+          arteDelCliente,
+          ...(delOriginal?.tipo ? { tipo: delOriginal.tipo } : {}),
+          ...(delOriginal?.tamano ? { tamano: delOriginal.tamano } : {}),
+          recodificar: recodificar ?? null,
+          ...(arte ? { arte } : {}),
+        });
+        /* De la base de UNITAM no hay arreglo que hacer: como en la prenda, se
+         * elige y se sigue. El arte del cliente se queda en el estudio hasta
+         * su «Guardar» / «Salir» (`onAlTamano`). */
+        if (!arteDelCliente) onListo();
+      }}
+    />
+  );
 }
 
 export function HojaDigitalizacion({
@@ -316,8 +346,6 @@ export function HojaDigitalizacion({
   const [paso, setPaso] = useState<Paso>(existente ? "planeado" : "pregunta");
   const [modo, setModo] = useState<ModoDigitalizacionSuelta>(existente?.modo ?? "pendiente");
   const [eleccion, setEleccion] = useState<Eleccion | undefined>(existente?.eleccion);
-  const [arte, setArte] = useState<ArteRecibido | null>(null);
-  const [noSeLeyo, setNoSeLeyo] = useState<string | null>(null);
   const [tecnica, setTecnica] = useState(existente?.tecnica ?? TECNICA_POR_OMISION);
   const [tamano, setTamano] = useState<TamanoBordado>(existente?.tamanoPlaneado ?? "chico");
   const [posicion, setPosicion] = useState<DigitalizacionSuelta["posicionPlaneada"]>(
@@ -349,17 +377,15 @@ export function HojaDigitalizacion({
     onListo();
   };
 
-  const alRecibir = (dataUrl: string, nombre: string) => {
-    setArte({ dataUrl, nombre });
-    setPaso("arreglo");
-  };
+  /* Lo que escribe el estudio, sobre lo que la suelta ya tiene. */
+  const parchar = (p: Partial<Eleccion>) =>
+    setEleccion((e) => ({ ...(e ?? { ...ELECCION_INICIAL, modo: "imagen" }), ...p }));
 
   const atras = () => {
     if (paso === "pregunta") return onCerrar();
-    if (paso === "origen") return existente ? setPaso("planeado") : setPaso("pregunta");
-    if (paso === "qr" || paso === "arreglo") return setPaso("origen");
+    if (paso === "logo") return existente ? setPaso("planeado") : setPaso("pregunta");
     if (existente) return onCerrar();
-    return setPaso(modo === "logo" ? "origen" : "pregunta");
+    return setPaso(modo === "logo" ? "logo" : "pregunta");
   };
 
   return (
@@ -392,7 +418,7 @@ export function HojaDigitalizacion({
               className="tela-tarjeta press flex min-h-28 flex-col items-start gap-1 text-left"
               onClick={() => {
                 setModo("logo");
-                setPaso("origen");
+                setPaso("logo");
               }}
             >
               <Upload className="size-6 text-[var(--tela-navy)]" aria-hidden />
@@ -423,70 +449,16 @@ export function HojaDigitalizacion({
         </>
       )}
 
-      {paso === "origen" && (
-        <DeDondeSale
-          cliente={encabezado.cliente}
-          sucursal={encabezado.sucursal}
-          noSePudoLeer={noSeLeyo}
-          onDelCatalogo={(clave, nombre) => {
-            setEleccion({
-              ...ELECCION_INICIAL,
-              modo: "imagen",
-              logo: clave,
-              logoNombre: nombre,
-              arteDelCliente: false,
-            });
-            setModo("logo");
-            setPaso("planeado");
-          }}
-          onDelCelular={() => setPaso("qr")}
-          onDeLaTablet={(f) => {
-            if (!f) return;
-            if (!f.type.startsWith("image/")) {
-              setNoSeLeyo("Ese archivo no es una imagen. Elige un PNG o JPG.");
-              return;
-            }
-            setNoSeLeyo(null);
-            leerArchivo(f)
-              .then((u) => alRecibir(u, f.name))
-              .catch(() => setNoSeLeyo("No se pudo leer ese archivo. Intenta con otro."));
-          }}
-        />
-      )}
-
-      {paso === "qr" && (
-        <LlegaDelCelular enLinea onCerrar={() => setPaso("origen")} onRecibido={alRecibir} />
-      )}
-
-      {paso === "arreglo" && arte && (
-        <ArregloDelLogotipo
-          base={arte.dataUrl}
-          original={arte.dataUrl}
-          nombre={arte.nombre}
+      {paso === "logo" && (
+        <LogoSinPrenda
+          el={eleccion ?? { ...ELECCION_INICIAL, modo: "imagen" }}
           lugar={posicion?.descripcion ?? "Sin prenda (sólo digitalización)"}
-          fondoInicial={
-            (eleccion?.arte?.fondoFinal as FondoDelArreglo | undefined) ?? "transparente"
-          }
-          anchoCm={eleccion?.arte?.anchoCm ?? null}
-          altoCm={eleccion?.arte?.altoCm ?? null}
-          mapa={null}
-          guardando={false}
-          onGuardar={(a) => {
-            const medida = arteConMedida(a.anchoCm, a.altoCm, a.fondo);
-            setEleccion({
-              ...ELECCION_INICIAL,
-              modo: "imagen",
-              logo: CLAVE_ARTE_DEL_CLIENTE,
-              logoNombre: a.arte ?? arte.dataUrl,
-              arteDelCliente: true,
-              descripcion: arte.nombre.replace(/\.[a-z0-9]+$/i, "").toUpperCase(),
-              ...(medida ? { arte: medida } : {}),
-            });
+          parchar={parchar}
+          onListo={() => {
             setModo("logo");
             setPaso("planeado");
           }}
-          onSubirOtro={() => setPaso("origen")}
-          onSalir={() => setPaso("origen")}
+          onSinLogotipo={() => setPaso(existente ? "planeado" : "pregunta")}
         />
       )}
 
@@ -499,7 +471,7 @@ export function HojaDigitalizacion({
                 type="button"
                 className="tela-boton-hilo"
                 data-variante="suave"
-                onClick={() => setPaso("origen")}
+                onClick={() => setPaso("logo")}
               >
                 Cambiar logotipo
               </button>
@@ -511,7 +483,7 @@ export function HojaDigitalizacion({
                 data-testid="digitalizacion-subir-ahora"
                 onClick={() => {
                   setModo("logo");
-                  setPaso("origen");
+                  setPaso("logo");
                 }}
               >
                 Subir el logotipo ahora
