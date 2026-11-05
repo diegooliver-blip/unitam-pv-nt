@@ -1,4 +1,4 @@
-import type { Eleccion } from "@/lib/calculo";
+import type { Eleccion, Partida } from "@/lib/calculo";
 import type { TamanoBordado } from "@/lib/bordado";
 import type { Lista } from "@/lib/precios";
 
@@ -77,4 +77,46 @@ export function observacionesConPendienteDeLogo(
   if (!sueltas.some((s) => s.modo === "pendiente")) return [...notas];
   if (notas.includes(OBSERVACION_PENDIENTE_DE_LOGO)) return [...notas];
   return [...notas, OBSERVACION_PENDIENTE_DE_LOGO];
+}
+
+/** LA DIGITALIZACIÓN CON LOGOTIPO EN EL CAMINO DEL ARTE (2026-11-05). El cierre
+ *  arma las fichas, los JPG y las altas del NT recorriendo las partidas
+ *  (`fichasConArte`). Una suelta no tiene prenda, así que aquí se vuelve una
+ *  partida SÓLO PARA ESE CAMINO: un renglón de 1 pieza con su logotipo en la
+ *  posición planeada. No entra al cobro, al carrito ni al envío de partidas:
+ *  ésos leen `digitalizaciones` aparte. Sin esto el JPG del logotipo no llega
+ *  al NT y el alta sale sin imagen. */
+export function partidasDelArteDeSueltas(sueltas: readonly DigitalizacionSuelta[]): Partida[] {
+  const out: Partida[] = [];
+  for (const s of sueltas) {
+    const e = eleccionDeSuelta(s);
+    if (!e) continue;
+    const posicion = s.posicionPlaneada?.clave.trim() || "DIGITALIZACION";
+    out.push({
+      id: `digitalizacion-${s.id}`,
+      grupo: "DIGITALIZACION",
+      modelo: "",
+      descripcion: "Digitalización sin prenda",
+      color: "",
+      genero: "",
+      material: "",
+      mangaBase: "",
+      lista: s.lista,
+      mc: false,
+      express: false,
+      costoCintas: 0,
+      renglones: [
+        {
+          sku: "",
+          talla: "",
+          cantidad: 1,
+          precio: 0,
+          manga: "Original",
+          recorte: false,
+          elecciones: { [posicion]: e },
+        } as Partida["renglones"][number],
+      ],
+    });
+  }
+  return out;
 }

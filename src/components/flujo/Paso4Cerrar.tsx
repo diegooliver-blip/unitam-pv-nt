@@ -1,3 +1,4 @@
+import { partidasDelArteDeSueltas } from "@/lib/digitalizacion-suelta";
 import {
   imagenesDelPedido,
   publicarImagenesDelPedido,
@@ -234,8 +235,12 @@ export function Paso4Cerrar({
    * pero no se lee dentro del cuerpo. Sin esta dependencia, volver a armar,
    * decidir el fondo y regresar dejaba la ficha calculada de antes, porque las
    * partidas no cambian al decidir un fondo. */
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const conArte = useMemo(() => fichasConArte(partidas), [partidas, decididoDelArte]);
+  /* Las digitalizaciones con logotipo también arman su JPG y su alta (2026-11-05). */
+  const conArte = useMemo(
+    () => fichasConArte([...partidas, ...partidasDelArteDeSueltas(digitalizaciones)]),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [partidas, digitalizaciones, decididoDelArte],
+  );
 
   /* ── EL VECTOR QUE SE PERDIÓ, SE VUELVE A TRAZAR ─────────────────────────
    *

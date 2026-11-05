@@ -111,7 +111,8 @@ export function PlanAlPuntoDeVenta() {
  *  Lo comparten la simulación y el envío real (`EnvioAlPuntoDeVenta`): el
  *  MISMO JSON en los dos. */
 export function usePlanDelEnvio(cveEntrega?: string | null) {
-  const { encabezado, partidas, opciones, entrega, observaciones, pagos } = usePedido();
+  const { encabezado, partidas, opciones, entrega, observaciones, pagos, digitalizaciones } =
+    usePedido();
   /* cant_tienda / cant_almpt: la existencia de tienda y ALM PT la lee el SERVIDOR
    * del ERP; mientras no llega (o si el ERP no responde) queda pendiente, nunca
    * un 0 supuesto. */
@@ -146,12 +147,33 @@ export function usePlanDelEnvio(cveEntrega?: string | null) {
   const plan = useMemo(
     () =>
       planDelEnvio({
-        estado: { encabezado, partidas, opciones, entrega, observaciones, pagos, totalMostrado: 0 },
-        altas: altasDeLasPartidas(encabezado, partidas, tecnicaDelCompilador),
+        /* Las digitalizaciones del catálogo viajan también (PB 10644, 2026-11-05: sin
+         * ellas el plan daba total 0 y el bridge rechazaba el apartado). */
+        estado: {
+          encabezado,
+          partidas,
+          opciones,
+          entrega,
+          observaciones,
+          pagos,
+          digitalizaciones,
+          totalMostrado: 0,
+        },
+        altas: altasDeLasPartidas(encabezado, partidas, tecnicaDelCompilador, digitalizaciones),
         existencias,
         ...(cveEntrega !== undefined ? { cveEntrega } : {}),
       }),
-    [encabezado, partidas, opciones, entrega, observaciones, pagos, existencias, cveEntrega],
+    [
+      encabezado,
+      partidas,
+      opciones,
+      entrega,
+      observaciones,
+      pagos,
+      digitalizaciones,
+      existencias,
+      cveEntrega,
+    ],
   );
   return plan;
 }
