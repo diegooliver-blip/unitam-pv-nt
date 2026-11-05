@@ -3,6 +3,8 @@ import { ArrowLeft, Check, FileClock, Pencil, ScanLine, Trash2, Upload } from "l
 import type { SalidaDelPortal } from "@/components/erp/bordado/portal/PortalDelLogotipo";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { Logo } from "./paso3/Logo";
+import { DatosDelAltaNt } from "./paso3/DatosDelAltaNt";
+import { tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
 import { ELECCION_INICIAL, type Eleccion } from "@/lib/calculo";
 import type { TamanoBordado } from "@/lib/bordado";
 import { cargosDeDigitalizacion, TECNICAS_CON_DIGITALIZACION } from "@/lib/digitalizacion";
@@ -367,7 +369,14 @@ export function HojaDigitalizacion({
     }),
     [modo, eleccion, tecnica, tamano, posicion, existente?.lista, lista],
   );
-  const faltas = faltasDeSuelta({ ...borrador, id: existente?.id ?? "nueva" });
+  /* La descripción la exige el alta del NT (PB p34, 2026-11-05): sin prenda no hay
+   * estudio donde se escriba, así que se pide aquí antes de agregar. */
+  const faltas = [
+    ...faltasDeSuelta({ ...borrador, id: existente?.id ?? "nueva" }),
+    ...(modo === "logo" && eleccion && !(eleccion.descripcion ?? "").trim()
+      ? ["Falta la descripción del logotipo (como la quiere el cliente)."]
+      : []),
+  ];
 
   const guardar = () => {
     if (faltas.length > 0) return;
@@ -498,6 +507,17 @@ export function HojaDigitalizacion({
             <p className="text-[13px] text-muted-foreground">
               Lo planeado es contexto para Diseño: no se aplica a ninguna prenda.
             </p>
+            {/* Lo que el NT exige para dar de alta el logotipo (descripción y tela
+             * de muestra): en una prenda se escribe en el estudio; aquí no hay. */}
+            {modo === "logo" && eleccion && (
+              <DatosDelAltaNt
+                eleccion={eleccion}
+                tipoLogo={tecnicaDelCompilador(tecnica)}
+                prenda={{ sku: "" }}
+                nombreSugerido={eleccion.logoNombre}
+                onCambio={(parche) => setEleccion((x) => (x ? { ...x, ...parche } : x))}
+              />
+            )}
             <fieldset>
               <legend className="mb-1 text-[13px] font-semibold text-foreground">Técnica</legend>
               <div className="flex flex-wrap gap-2">
