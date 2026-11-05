@@ -1,5 +1,6 @@
 import type { Eleccion, Partida } from "@/lib/calculo";
 import type { TamanoBordado } from "@/lib/bordado";
+import { escalonCobrado } from "@/lib/escalon-cobrado";
 import type { Lista } from "@/lib/precios";
 
 /* LA DIGITALIZACIÓN COMO PRODUCTO DEL CATÁLOGO (Diego, 2026-11-04).
@@ -56,7 +57,22 @@ export function eleccionDeSuelta(s: DigitalizacionSuelta): Eleccion | null {
   if (s.modo !== "logo" || !s.eleccion) return null;
   const e = s.eleccion;
   if (!e.logo && !e.arteDelCliente) return null;
-  return { ...e, modo: "imagen", tipo: s.tecnica, tamano: s.tamanoPlaneado, sinPosicion: false };
+  return { ...e, modo: "imagen", tipo: s.tecnica, tamano: tamanoDeSuelta(s), sinPosicion: false };
+}
+
+/** EL TAMAÑO QUE VALE (2026-11-05, PB p33: 28 × 25.5 cm salía «Chico»): con
+ *  logotipo medido manda la medida con la regla del NT (`escalonCobrado`);
+ *  sin medida, el que se eligió. */
+export function tamanoDeSuelta(
+  s: Pick<DigitalizacionSuelta, "modo" | "eleccion" | "tecnica" | "tamanoPlaneado">,
+): TamanoBordado {
+  if (s.modo !== "logo" || !s.eleccion) return s.tamanoPlaneado;
+  return escalonCobrado({
+    ...s.eleccion,
+    modo: "imagen",
+    tipo: s.tecnica,
+    tamano: s.tamanoPlaneado,
+  }) as TamanoBordado;
 }
 
 /** Lo que falta para que la suelta se pueda cobrar y mandar. Vacío = lista. */
@@ -86,6 +102,9 @@ export function observacionesConPendienteDeLogo(
  *  posición planeada. No entra al cobro, al carrito ni al envío de partidas:
  *  ésos leen `digitalizaciones` aparte. Sin esto el JPG del logotipo no llega
  *  al NT y el alta sale sin imagen. */
+/** Prefijo del id de esas partidas:  lo reconoce. */
+export const ID_DEL_ARTE_DE_SUELTA = "digitalizacion-";
+
 export function partidasDelArteDeSueltas(sueltas: readonly DigitalizacionSuelta[]): Partida[] {
   const out: Partida[] = [];
   for (const s of sueltas) {
@@ -93,7 +112,7 @@ export function partidasDelArteDeSueltas(sueltas: readonly DigitalizacionSuelta[
     if (!e) continue;
     const posicion = s.posicionPlaneada?.clave.trim() || "DIGITALIZACION";
     out.push({
-      id: `digitalizacion-${s.id}`,
+      id: `${ID_DEL_ARTE_DE_SUELTA}${s.id}`,
       grupo: "DIGITALIZACION",
       modelo: "",
       descripcion: "Digitalización sin prenda",

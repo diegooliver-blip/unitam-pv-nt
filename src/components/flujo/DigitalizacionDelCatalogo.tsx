@@ -8,6 +8,7 @@ import type { TamanoBordado } from "@/lib/bordado";
 import { cargosDeDigitalizacion, TECNICAS_CON_DIGITALIZACION } from "@/lib/digitalizacion";
 import {
   faltasDeSuelta,
+  tamanoDeSuelta,
   type DigitalizacionSuelta,
   type ModoDigitalizacionSuelta,
 } from "@/lib/digitalizacion-suelta";
@@ -162,7 +163,7 @@ function lineaPlaneada(s: DigitalizacionSuelta): string {
       : "";
   return [
     s.tecnica,
-    `Tamaño ${nombreDeTamano(s.tamanoPlaneado)}${medida}`,
+    `Tamaño ${nombreDeTamano(tamanoDeSuelta(s))}${medida}`,
     s.posicionPlaneada
       ? `Posición planeada: ${s.posicionPlaneada.descripcion}`
       : "Posición sin decidir",
@@ -357,7 +358,10 @@ export function HojaDigitalizacion({
       modo,
       ...(modo === "logo" && eleccion ? { eleccion } : {}),
       tecnica,
-      tamanoPlaneado: tamano,
+      tamanoPlaneado:
+        modo === "logo" && eleccion
+          ? tamanoDeSuelta({ modo, eleccion, tecnica, tamanoPlaneado: tamano })
+          : tamano,
       ...(posicion ? { posicionPlaneada: posicion } : {}),
       lista: existente?.lista ?? lista,
     }),

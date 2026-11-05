@@ -38,7 +38,7 @@ const mismaTela = (a: Tela | null | undefined, b: Tela | null | undefined) =>
 
 /** Guarda la tela en TODOS los usos de un logotipo nuevo (cada uso con su arte). */
 function useGuardarTela() {
-  const { partidas, setEleccion } = usePedido();
+  const { partidasDelArte: partidas, setEleccion } = usePedido();
   return (llave: string, tela: Tela) => {
     for (const p of partidas)
       for (const r of p.renglones)
@@ -118,7 +118,7 @@ export function TarjetaDeTela({
    *  propio de confirmar; el único es «CONFIRMAR TELA DE MUESTRA» abajo. */
   enLista?: boolean;
 }) {
-  const { partidas } = usePedido();
+  const { partidasDelArte: partidas } = usePedido();
   const guardar = useGuardarTela();
   const [cambiando, setCambiando] = useState(false);
   const [busca, setBusca] = useState("");
@@ -361,7 +361,7 @@ function EstadoChip({ estado, enLista = false }: { estado: Estado; enLista?: boo
 /** LA SECCIÓN DEL RESUMEN: todas las telas de muestra del pedido, en una lista
  *  de sólo lectura, y UN botón «CONFIRMAR TELA DE MUESTRA» (Diego, 2026-10-14). */
 export function TelasDeMuestra() {
-  const { partidas, encabezado, setEncabezado } = usePedido();
+  const { partidasDelArte: partidas, encabezado, setEncabezado } = usePedido();
   const guardar = useGuardarTela();
   const logos = useMemo(() => logosQuePidenTela(partidas), [partidas]);
 

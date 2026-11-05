@@ -1,4 +1,8 @@
-import type { DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
+import {
+  ID_DEL_ARTE_DE_SUELTA,
+  partidasDelArteDeSueltas,
+  type DigitalizacionSuelta,
+} from "@/lib/digitalizacion-suelta";
 import {
   createContext,
   useCallback,
@@ -121,6 +125,10 @@ type Ctx = {
    * (`totales`), a lo firmado (huellas + cobro), al borrador y al pedido
    * levantado. Un pedido con sólo sueltas es válido. */
   digitalizaciones: DigitalizacionSuelta[];
+  /** Las partidas MÁS las digitalizaciones con logotipo vueltas partida (sólo
+   *  para el camino del arte: datos del alta, tela de muestra, solicitud).
+   *  `setEleccion` sobre una de ellas escribe en la suelta. */
+  partidasDelArte: Partida[];
   /** Agrega una suelta y devuelve su id. Tira la firma (cambia el cobro). */
   agregarDigitalizacion: (d: Omit<DigitalizacionSuelta, "id">) => string;
   /** Parche a una suelta (modo, logotipo, técnica, tamaño, posición…). */
@@ -438,6 +446,10 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setDigitalizaciones((ds) => [...ds, { ...d, id }]);
     return id;
   }, []);
+  const partidasDelArte = useMemo(
+    () => [...partidas, ...partidasDelArteDeSueltas(digitalizaciones)],
+    [partidas, digitalizaciones],
+  );
   const actualizarDigitalizacion = useCallback(
     (id: string, parche: Partial<Omit<DigitalizacionSuelta, "id">>) =>
       setDigitalizaciones((ds) => ds.map((d) => (d.id === id ? { ...d, ...parche } : d))),
@@ -504,6 +516,17 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
    * tira aquí: la vigila `firmadoSobre`, más abajo. */
   const setEleccion = useCallback(
     (id: string, sku: string, posicion: string, parche: Partial<Eleccion>, soloEsta = false) => {
+      /* Una digitalización del catálogo (2026-11-05): lo que el cierre captura
+       * para su alta (descripción, tela de muestra…) se guarda en la suelta. */
+      if (id.startsWith(ID_DEL_ARTE_DE_SUELTA)) {
+        const sid = id.slice(ID_DEL_ARTE_DE_SUELTA.length);
+        setDigitalizaciones((ds) =>
+          ds.map((d) =>
+            d.id === sid && d.eleccion ? { ...d, eleccion: { ...d.eleccion, ...parche } } : d,
+          ),
+        );
+        return;
+      }
       setPartidas((ps) =>
         ps.map((p) => {
           if (p.id !== id) return p;
@@ -1133,6 +1156,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     opciones,
     toggle,
     partidas,
+    partidasDelArte,
     digitalizaciones,
     agregarDigitalizacion,
     actualizarDigitalizacion,

@@ -80,7 +80,7 @@ export function DatosDelAltaEnElCierre({
    *  «Telas de muestra» (2026-10-13). */
   tela?: "tarjeta" | "aviso";
 }) {
-  const { encabezado, partidas, setEleccion } = usePedido();
+  const { encabezado, partidasDelArte: partidas, setEleccion } = usePedido();
   const { partida, eleccion: e, llave } = logo;
   const src = e.logoNombre.startsWith("data:") ? e.logoNombre : "";
   const guardar = (parche: Partial<Eleccion>) => {
@@ -140,7 +140,7 @@ export function DatosDelAltaEnElCierre({
  *  prenda a los que les falta descripción o tela. Una vez mostrados se quedan
  *  hasta salir (para no desaparecer a media captura) con «Listo». */
 export function DatosDelAltaDeLaPartida({ partida }: { partida: Partida }) {
-  const { partidas } = usePedido();
+  const { partidasDelArte: partidas } = usePedido();
   const logos = useMemo(() => logosNuevosDelPedido(partidas), [partidas]);
   const mostrados = useRef(new Set<string>());
   const deEsta = logos
@@ -185,7 +185,7 @@ export function DatosDelAltaDeLaPartida({ partida }: { partida: Partida }) {
  * La captura del alta (descripción, tela) sigue siendo la de arriba; aquí
  * sólo el resumen y el botón. Lógica en `lib/solicitud-de-logotipo.ts`. */
 export function SolicitudesDeLogotipo() {
-  const { partidas, setEleccion } = usePedido();
+  const { partidasDelArte: partidas, setEleccion } = usePedido();
   const logos = useMemo(() => logosNuevosDelPedido(partidas), [partidas]);
   const [porReabrir, setPorReabrir] = useState<string | null>(null);
   if (logos.length === 0) return null;

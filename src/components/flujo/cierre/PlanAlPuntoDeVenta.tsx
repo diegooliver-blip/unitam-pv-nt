@@ -310,7 +310,7 @@ export function PlanDelPedido() {
  *  recalcula al guardar y el pendiente se va. El texto técnico
  *  (`logotipos[i].campo — motivo`) queda plegado para Sistemas. */
 function FaltaCapturar({ captura }: { captura: readonly string[] }) {
-  const { partidas } = usePedido();
+  const { partidasDelArte: partidas } = usePedido();
   const logos = useMemo(() => logosNuevosDelPedido(partidas), [partidas]);
   const { porLogo, resto } = faltasDelAlta(captura);
   return (
