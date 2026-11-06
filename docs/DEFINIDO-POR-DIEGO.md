@@ -2133,3 +2133,13 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   (`catalogo-oficial.ts`): las 251 prendas sin foto se ofrecen en catálogo, buscador, RENO y
   cambio de color con «Foto pendiente», precio y tallas reales; con foto siguen primero. Cuando
   lleguen sus fotos a Drive, `npm run fotos:generar` las pone solas. E2E `v73-catalogo-sin-foto`.
+
+- **2026-11-06 · Con IVA / Sin IVA en la hoja.** Diego: «en la hoja final del resumen del pedido, me
+  des una opcion para poder aplicar IVA y, sin aplicar, cuanto quedaria total». En el «Resumen del
+  pedido» de `HojaDelPedido.tsx`, un segmentado «Con IVA / Sin IVA» (`aria-pressed`; por defecto Con
+  IVA, como siempre). Sin IVA: se oculta el renglón del IVA y el total muestra el subtotal que la hoja
+  ya trae, con la leyenda «Total sin IVA»; anticipo y saldo sólo con IVA (se calculan sobre ese total).
+  No se duplica ninguna cifra (el total y el IVA siguen una sola vez, regla del 2026-10-05) ni se
+  recalcula nada en el cliente. Nota bajo el interruptor: «Sólo para consulta; el pedido se registra
+  con IVA». No cambia lo guardado, el JSON al NT ni el PDF del cliente (IVA 16 % fijo). e2e
+  `v72-iva-en-la-hoja`.

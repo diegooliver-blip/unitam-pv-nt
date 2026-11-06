@@ -625,6 +625,43 @@
   color: var(--hoja-tenue);
   font-size: 0.72rem;
 }
+/* Con IVA / Sin IVA (Diego, 2026-11-06): sólo consulta. */
+.hoja-resumen__iva {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 0 0 12px;
+}
+.hoja-resumen__iva .hoja-resumen__nota {
+  margin: 0;
+}
+.hoja-resumen__iva-opciones {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--hoja-linea-fuerte);
+  border-radius: 6px;
+}
+.hoja-resumen__iva-opciones button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  background: var(--tela-fondo);
+  color: var(--tela-navy);
+  font: 600 0.9rem var(--tela-letra-trabajo);
+  cursor: pointer;
+}
+.hoja-resumen__iva-opciones button + button {
+  border-left: 1px solid var(--hoja-linea-fuerte);
+}
+.hoja-resumen__iva-opciones button[aria-pressed="true"] {
+  background: var(--tela-navy);
+  color: var(--tela-fondo);
+}
+.hoja-resumen__iva-opciones button:focus-visible {
+  outline: 2px solid var(--tela-navy);
+  outline-offset: -4px;
+}
 .hoja-resumen__descuadre {
   margin: 10px 0 0;
   color: var(--color-danger-500);

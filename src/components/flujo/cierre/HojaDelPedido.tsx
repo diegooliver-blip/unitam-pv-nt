@@ -97,6 +97,10 @@ export function HojaDelPedido() {
   const { productos, resumen } = useMemo(() => hojaDelPedido(partidas, nota), [partidas, nota]);
   /* Las PERSONALIZACIONES del pedido (Diego, 2026-10-23). */
   const personalizaciones = useMemo(() => personalizacionesDelPedido(partidas), [partidas]);
+  /* «Con IVA / Sin IVA» (Diego, 2026-11-06): SÓLO consulta en la hoja. No toca
+   * el pedido: lo guardado y lo que viaja al ERP siguen con IVA 16 % fijo.
+   * Sin IVA el total mostrado es el subtotal que ya calcula la hoja. */
+  const [conIva, setConIva] = useState(true);
   const [vistasDe, setVistasDe] = useState<string | null>(null);
   /* La prenda abierta en la ventana del estudio (Diego, 2026-10-23). */
   const [estudioDe, setEstudioDe] = useState<string | null>(null);
@@ -401,6 +405,27 @@ export function HojaDelPedido() {
         data-testid="hoja-resumen"
       >
         <h4 id="hoja-resumen-titulo">Resumen del pedido</h4>
+        <div className="hoja-resumen__iva">
+          <div className="hoja-resumen__iva-opciones" role="group" aria-label="Ver el total">
+            <button
+              type="button"
+              aria-pressed={conIva}
+              data-testid="hoja-con-iva"
+              onClick={() => setConIva(true)}
+            >
+              Con IVA
+            </button>
+            <button
+              type="button"
+              aria-pressed={!conIva}
+              data-testid="hoja-sin-iva"
+              onClick={() => setConIva(false)}
+            >
+              Sin IVA
+            </button>
+          </div>
+          <p className="hoja-resumen__nota">Sólo para consulta; el pedido se registra con IVA.</p>
+        </div>
         <table className="hoja-tabla hoja-tabla--resumen">
           <thead>
             <tr>
@@ -471,19 +496,24 @@ export function HojaDelPedido() {
             <tr className="hoja-resumen__subtotal">
               <th>Subtotal</th>
               <td />
-              <td>{formatoMXN(resumen.subtotal)}</td>
+              <td data-testid="hoja-subtotal">{formatoMXN(resumen.subtotal)}</td>
             </tr>
-            <tr>
-              <th>{resumen.etiquetaIva}</th>
-              <td />
-              <td>{formatoMXN(resumen.iva)}</td>
-            </tr>
+            {conIva && (
+              <tr>
+                <th>{resumen.etiquetaIva}</th>
+                <td />
+                <td>{formatoMXN(resumen.iva)}</td>
+              </tr>
+            )}
             <tr className="hoja-resumen__total">
-              <th>Total</th>
+              <th>{conIva ? "Total" : "Total sin IVA"}</th>
               <td />
-              <td data-testid="hoja-total">{formatoMXN(resumen.total)}</td>
+              <td data-testid="hoja-total">
+                {formatoMXN(conIva ? resumen.total : resumen.subtotal)}
+              </td>
             </tr>
-            {resumen.anticipo && (
+            {/* Anticipo y saldo se calculan sobre el total con IVA: sólo ahí. */}
+            {conIva && resumen.anticipo && (
               <>
                 <tr>
                   <th>Anticipo hoy</th>
