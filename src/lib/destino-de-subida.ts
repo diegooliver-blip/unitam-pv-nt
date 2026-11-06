@@ -322,6 +322,21 @@ export const MENSAJE_COLA_LLENA =
   `Ya hay ${MAX_EN_COLA} logotipos esperando en la sucursal. ` +
   "Espera a que la tablet los reciba y vuelve a intentar con este.";
 
+/* ── LO QUE EL CLIENTE PIDIÓ PARA SU IMAGEN (Diego, 2026-11-06) ──────────
+ *
+ * Tras subir cada imagen, el celular le pregunta al cliente si UNITAM la limpia
+ * y recorta (`automatico`) o si se usa así, como la subió (`tal-cual`). La
+ * respuesta viaja con la imagen por el relevo. Retrocompatible: un celular con
+ * el código anterior no manda nada, y lo que no se entiende tampoco cuenta —
+ * en los dos casos es `automatico`, el comportamiento de siempre. */
+export const TRATAMIENTOS = ["automatico", "tal-cual"] as const;
+export type TratamientoDelCliente = (typeof TRATAMIENTOS)[number];
+export const TRATAMIENTO_POR_OMISION: TratamientoDelCliente = "automatico";
+
+export function tratamientoDelRelevo(x: unknown): TratamientoDelCliente {
+  return x === "tal-cual" ? "tal-cual" : TRATAMIENTO_POR_OMISION;
+}
+
 export function idDeImagenValido(id: unknown): id is string {
   return typeof id === "string" && PATRON_ID_DE_IMAGEN.test(id);
 }

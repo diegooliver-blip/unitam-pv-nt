@@ -13,7 +13,9 @@ import {
   llaveDeCola,
   masVieja,
   sesionValida,
+  tratamientoDelRelevo,
   type EntradaDeCola,
+  type TratamientoDelCliente,
 } from "./destino-de-subida";
 import { FORMATOS_QUE_VIAJAN } from "./formato-para-el-erp";
 
@@ -121,6 +123,10 @@ type Guardado = {
   en: number;
   /** El lote del celular (una selección de varias imágenes), si lo mandó. */
   lote?: string | null;
+  /** Lo que pidió el cliente para esta imagen (Diego, 2026-11-06). Viaja
+   *  dentro del JSON en Redis, Blob y memoria; sin él, `automatico`. La tabla
+   *  de Supabase (sin uso por orden) no tiene columna: ahí cae a `automatico`. */
+  tratamiento?: TratamientoDelCliente;
 };
 
 /** Lo que el servidor sabe de su propio almacén. Viaja en CADA respuesta.
@@ -670,6 +676,8 @@ const EntradaDePublicar = z.object({
   nombre: z.string().max(255),
   id: z.string().max(64).optional(),
   lote: z.string().max(64).optional(),
+  /* Lo que pidió el cliente; lo que no se entiende es `automatico`. */
+  tratamiento: z.string().max(16).optional(),
 });
 
 const EntradaDeConsultar = z.object({ sesion: z.string().max(64) });
@@ -708,6 +716,7 @@ export const publicarLogo = createServerFn({ method: "POST" })
       en: Date.now(),
       /* Un lote mal formado no tumba la subida: sólo agrupa, y se descarta. */
       lote: idDeImagenValido(data.lote) ? data.lote : null,
+      tratamiento: tratamientoDelRelevo(data.tratamiento),
     });
     const estado = paraLaPantalla(guardado.estado);
     if (guardado.rechazo) return { ok: false, error: guardado.rechazo, almacen: estado, id };
@@ -740,6 +749,8 @@ export const consultarLogo = createServerFn({ method: "GET" })
       dataUrl: guardado.dataUrl,
       nombre: guardado.nombre,
       lote: guardado.lote ?? null,
+      /* Una imagen guardada antes de este campo no lo trae: `automatico`. */
+      tratamiento: tratamientoDelRelevo(guardado.tratamiento),
       pendientes: recogido.pendientes,
       almacen: estado,
     };
@@ -776,7 +787,10 @@ export {
   PATRON_SESION,
   relevoEsCompartido,
   sesionValida,
+  TRATAMIENTO_POR_OMISION,
+  tratamientoDelRelevo,
   type Alcance,
+  type TratamientoDelCliente,
   type DestinoDeSubida,
   type RelevoCompartido,
 } from "./destino-de-subida";
