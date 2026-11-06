@@ -44,17 +44,36 @@ async function leerImagen(src: string, ladoMax = 1024) {
   img.decoding = "async";
   img.src = src;
   await img.decode();
-  const k = Math.min(1, ladoMax / Math.max(img.naturalWidth, img.naturalHeight));
-  const ancho = Math.max(1, Math.round(img.naturalWidth * k));
-  const alto = Math.max(1, Math.round(img.naturalHeight * k));
+  /* MARGEN TRANSPARENTE (2026-11-06): el arte del pedido llega recortado al
+   * ras. Sin aire, el render estira la última fila del mapa al muestrear la
+   * sombra y el relieve borrosos, y pinta rayas y un marco sobre la tela. */
+  const ladoArte = Math.max(img.naturalWidth, img.naturalHeight);
+  const k = Math.min(1, (ladoMax * (1 - 2 * MARGEN)) / ladoArte);
+  const dibujoAncho = Math.max(1, Math.round(img.naturalWidth * k));
+  const dibujoAlto = Math.max(1, Math.round(img.naturalHeight * k));
+  const aire = Math.max(16, Math.round(Math.max(dibujoAncho, dibujoAlto) * MARGEN));
+  const ancho = dibujoAncho + 2 * aire;
+  const alto = dibujoAlto + 2 * aire;
   const c = document.createElement("canvas");
   c.width = ancho;
   c.height = alto;
   const g = c.getContext("2d");
   if (!g) throw new Error("sin 2d");
-  g.drawImage(img, 0, 0, ancho, alto);
-  return { ancho, alto, rgba: g.getImageData(0, 0, ancho, alto).data };
+  g.drawImage(img, aire, aire, dibujoAncho, dibujoAlto);
+  return {
+    ancho,
+    alto,
+    rgba: g.getImageData(0, 0, ancho, alto).data,
+    /* Cuánto crece la medida con el aire (la escala en cm no cambia). */
+    factorAncho: ancho / dibujoAncho,
+    factorAlto: alto / dibujoAlto,
+    dibujoAncho,
+    dibujoAlto,
+  };
 }
+
+/** Aire alrededor del arte, como fracción del lado mayor. */
+const MARGEN = 0.08;
 
 export function ProbadorDeTelas({
   arteSrc,
@@ -117,8 +136,11 @@ export function ProbadorDeTelas({
         ]);
         if (!vivo || !lienzo.current) return;
         const ancho = anchoCm ?? ANCHO_POR_OMISION_CM;
-        const alto = altoCm ?? (ancho * img.alto) / img.ancho;
-        const m = mapasDelBordado(img, { anchoCm: ancho, altoCm: alto });
+        const alto = altoCm ?? (ancho * img.dibujoAlto) / img.dibujoAncho;
+        const m = mapasDelBordado(img, {
+          anchoCm: ancho * img.factorAncho,
+          altoCm: alto * img.factorAlto,
+        });
         setHiloDominante(hiloQueMasCubre(m));
         const p = crearProbador(lienzo.current);
         if (!p.soportado) {
@@ -127,6 +149,16 @@ export function ProbadorDeTelas({
           return;
         }
         p.cargarMapas(m);
+        /* Diagnóstico para las pruebas: qué arte y qué escala recibió. */
+        const raiz = lienzo.current.closest<HTMLElement>("[data-testid=probador-de-telas]");
+        if (raiz) {
+          const n = [0, 0, 0, 0];
+          for (const t of m.tipo) n[t] = (n[t] ?? 0) + 1;
+          raiz.dataset["medida"] = `${ancho.toFixed(2)}x${alto.toFixed(2)}`;
+          raiz.dataset["arte"] = `${img.ancho}x${img.alto}`;
+          raiz.dataset["hilos"] = String(new Set(m.hilos.map((h) => h.hex)).size);
+          raiz.dataset["puntadas"] = n.join(",");
+        }
         probador.current = p;
         mapas.current = m;
         setEstado("listo");

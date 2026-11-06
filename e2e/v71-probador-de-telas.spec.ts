@@ -48,6 +48,30 @@ for (const vp of [
     await expect(probador).toBeVisible();
     await expect(probador.getByLabel("Preparando la vista")).toHaveCount(0, { timeout: 30_000 });
 
+    if (CAPTURAS) {
+      const d = await probador.evaluate((el: HTMLElement) => ({ ...el.dataset }));
+      const src = await page
+        .getByAltText(/^Logotipo /)
+        .first()
+        .getAttribute("src");
+      console.log("[probador]", JSON.stringify(d), "arte:", (src ?? "").slice(0, 40));
+      const lienzo = await probador.locator("canvas").evaluate((c: HTMLCanvasElement) => ({
+        w: c.width,
+        h: c.height,
+        cw: c.clientWidth,
+        ch: c.clientHeight,
+        dpr: devicePixelRatio,
+      }));
+      console.log("[lienzo]", JSON.stringify(lienzo));
+      if (src?.startsWith("data:")) {
+        const { writeFileSync } = await import("node:fs");
+        writeFileSync(
+          `${CAPTURAS}/arte-${vp.width}.png`,
+          Buffer.from(src.split(",")[1]!, "base64"),
+        );
+      }
+    }
+
     const tejidos = probador.getByRole("radiogroup", { name: "Tejido" }).getByRole("radio");
     expect(await tejidos.count()).toBeGreaterThan(3);
     const colores = probador

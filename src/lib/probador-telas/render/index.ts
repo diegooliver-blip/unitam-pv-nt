@@ -215,8 +215,8 @@ export function crearProbador(canvas: HTMLCanvasElement): Probador {
     gl!.uniform2f(U.lienzo, cw, ch);
     gl!.uniform2f(U.mapa, m.ancho, m.alto);
     gl!.uniform1f(U.mmPorPx, m.cmPorPx * 10);
-    // zoom 1: el logotipo completo cabe con aire (78 % del lado que manda)
-    const escala = Math.min(cw / m.ancho, ch / m.alto) * 0.78 * Math.max(0.05, escena.zoom);
+    // zoom 1: el mapa (con el aire que le pone la pantalla) ocupa el 92 % del lado que manda
+    const escala = Math.min(cw / m.ancho, ch / m.alto) * 0.92 * Math.max(0.05, escena.zoom);
     gl!.uniform1f(U.escala, escala);
     gl!.uniform2f(U.centro, escena.centro.x * m.ancho, escena.centro.y * m.alto);
     const { azimut, elevacion } = escena.luz;
