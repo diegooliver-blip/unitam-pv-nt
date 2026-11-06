@@ -2122,3 +2122,13 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   color; arrastrar mueve la luz, pellizco/rueda acerca, doble toque vuelve, «Ver de cerca». Leyenda
   «Vista ilustrativa del bordado; no cambia tu pedido»: no toca pedido, precio ni lo que va al NT.
   Sin WebGL2, el logotipo sobre el color plano con aviso.
+
+- **2026-11-06 · Con IVA / Sin IVA en la hoja.** Diego: «en la hoja final del resumen del pedido, me
+  des una opcion para poder aplicar IVA y, sin aplicar, cuanto quedaria total». En el «Resumen del
+  pedido» de `HojaDelPedido.tsx`, un segmentado «Con IVA / Sin IVA» (`aria-pressed`; por defecto Con
+  IVA, como siempre). Sin IVA: se oculta el renglón del IVA y el total muestra el subtotal que la hoja
+  ya trae, con la leyenda «Total sin IVA»; anticipo y saldo sólo con IVA (se calculan sobre ese total).
+  No se duplica ninguna cifra (el total y el IVA siguen una sola vez, regla del 2026-10-05) ni se
+  recalcula nada en el cliente. Nota bajo el interruptor: «Sólo para consulta; el pedido se registra
+  con IVA». No cambia lo guardado, el JSON al NT ni el PDF del cliente (IVA 16 % fijo). e2e
+  `v72-iva-en-la-hoja`.
