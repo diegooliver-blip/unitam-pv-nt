@@ -93,7 +93,7 @@ const partida = {
 } as unknown as Partida;
 
 console.log("\nEn el cobro");
-const conceptos = serviciosDe([partida], "MENUDEO").map((s) => s.concepto);
+const conceptos = serviciosDe([partida]).map((s) => s.concepto);
 comprobar(
   "ningún concepto del cobro trae la imagen",
   conceptos.every(limpio),

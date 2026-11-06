@@ -626,7 +626,7 @@ comprobar(
 );
 comprobar(
   "el cobro sigue sumando el precio SIN IVA, para no cobrarlo dos veces",
-  serviciosDe([partidaDigitalizacion], "MENUDEO").some((x) => x.monto === CARGO_DIGITALIZACION),
+  serviciosDe([partidaDigitalizacion]).some((x) => x.monto === CARGO_DIGITALIZACION),
 );
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);

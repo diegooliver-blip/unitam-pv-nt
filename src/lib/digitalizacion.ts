@@ -286,7 +286,7 @@ export const LLAVE_SUELTA_PENDIENTE = "pendiente:";
 
 /** El cargo de UNA digitalización suelta, antes de deduplicar. */
 function cargoDeSuelta(s: DigitalizacionSuelta): Omit<Digitalizacion, "donde" | "prendas"> | null {
-  if (!s.tecnica.trim()) return null;
+  if (!(s.tecnica ?? "").trim()) return null;
   const tec = tecnicaDeDigitalizacion(s.tecnica);
   const r = regla("logo-nuevo");
   const e = eleccionDeSuelta(s);

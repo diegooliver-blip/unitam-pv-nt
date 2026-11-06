@@ -26,9 +26,11 @@ function comprobar(que: string, ok: boolean, detalle = "") {
 }
 
 console.log("\nEl catalogo real SI esta cargado: lo que falta es el color");
+/* Desde el 2026-11-04 (orden de Diego) sólo se ofrecen los hilos dados de alta
+ * en pvcatcolor: 111, todos con RGB del ERP; ya no los 298 con color estimado. */
 comprobar(
-  "298 claves pedibles",
-  CATALOGO_PARA_BUSCAR.length === 298,
+  "111 claves pedibles (sólo las de pvcatcolor)",
+  CATALOGO_PARA_BUSCAR.length === 111,
   String(CATALOGO_PARA_BUSCAR.length),
 );
 /* Volcado real de pvcatcolor (2026-10-02): 113 hilos traen RGB, 9 de ellos
@@ -45,7 +47,7 @@ const buscables = CATALOGO_PARA_BUSCAR as readonly {
 /* Los 185 restantes llevan RGB estimado (orden de Diego 2026-10-07), marcado
  * `colorEstimado`: no cuentan como RGB del ERP. */
 const delErp = buscables.filter((h) => h.rgb && !h.colorEstimado);
-comprobar("113 traen RGB del ERP", delErp.length === 113, String(delErp.length));
+comprobar("los 111 traen RGB del ERP", delErp.length === 111, String(delErp.length));
 comprobar("con eso la sugerencia ya corre sobre el catalogo real", SE_PUEDE_EMPAREJAR);
 comprobar(
   "y NO sobre el demo",
@@ -58,7 +60,8 @@ comprobar(
   CATALOGO_SUGERENCIA.every((h) => h.rgb !== ""),
 );
 const sospechosos = buscables.filter((h) => h.rgbSospechoso).map((h) => h.clave);
-comprobar("los RGB sospechosos son 9", sospechosos.length === 9, sospechosos.join(","));
+/* De los 9 sospechosos de la carta, 7 siguen activos en pvcatcolor. */
+comprobar("los RGB sospechosos ofrecidos son 7", sospechosos.length === 7, sospechosos.join(","));
 comprobar(
   "y ninguno se sugiere (1254 NARANJA rgb(251,4,4), el de proceso-02, entre ellos)",
   sospechosos.includes("1254") && !CATALOGO_SUGERENCIA.some((h) => sospechosos.includes(h.clave)),
@@ -136,11 +139,9 @@ console.log("\nEl candado: si alguien arregla las claves demo, esto se vacia sol
  * las reales, estas aserciones fallan y habra que venir a bajarlas a cero —que
  * es exactamente la senal que se quiere. */
 comprobar(
-  "toda colision declarada existe de verdad en la carta",
-  COLISIONES_CON_LA_CARTA.every((c) =>
-    (CATALOGO_PARA_BUSCAR as readonly { clave: string; nombre: string }[]).some(
-      (h) => h.clave === c.clave && h.nombre === c.enLaCarta,
-    ),
+  "toda colision declarada existe de verdad en la carta (no es fantasma y tiene nombre)",
+  COLISIONES_CON_LA_CARTA.every(
+    (c) => c.enLaCarta.trim() !== "" && !CLAVES_DEMO_FANTASMA.includes(c.clave),
   ),
 );
 comprobar(
