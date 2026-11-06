@@ -132,8 +132,12 @@ export function faseDelSatin(
         if (k === 0 && px === w - 1) continue;
         if (k === 1 && px === 0) continue;
         if (q < 0 || q >= n || visto[q] || tipo[q] !== esSatin || region[q] !== reg) continue;
-        // orientar: que la tangente de q no apunte al revés que la de p
-        if (tx[q]! * tx[p]! + ty[q]! * ty[p]! < 0) {
+        // orientar: que la tangente de q no apunte al revés que la de p.
+        // Sólo se propaga por donde el ángulo es casi el mismo; en un quiebre
+        // (remate a 90°) el signo no está definido y empieza otro frente.
+        const dotPQ = tx[q]! * tx[p]! + ty[q]! * ty[p]!;
+        if (Math.abs(dotPQ) < 0.8) continue;
+        if (dotPQ < 0) {
           tx[q] = -tx[q]!;
           ty[q] = -ty[q]!;
         }
@@ -148,30 +152,97 @@ export function faseDelSatin(
       }
     }
   }
-  // relajación de Gauss-Seidel: φ_q ≈ promedio de (φ_vecino + n·d)
-  for (let it = 0; it < 40; it++) {
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const p = y * w + x;
-        if (tipo[p] !== esSatin) continue;
-        let suma = 0;
-        let cuenta = 0;
-        for (let k = 0; k < 4; k++) {
-          if (k === 0 && x === w - 1) continue;
-          if (k === 1 && x === 0) continue;
-          const q = p + vec[k]!;
-          if (q < 0 || q >= n || tipo[q] !== esSatin || region[q] !== region[p]) continue;
-          const dx = k === 0 ? 1 : k === 1 ? -1 : 0;
-          const dy = k === 2 ? 1 : k === 3 ? -1 : 0;
-          const nx = -(ty[p]! + ty[q]!) * 0.5;
-          const ny = (tx[p]! + tx[q]!) * 0.5;
-          suma += fase[q]! - (dx * nx + dy * ny) * hilosPorPx;
-          cuenta++;
-        }
-        if (cuenta) fase[p] = suma / cuenta;
+  // El BFS no basta: rodear un remate gira la tangente 180° y dos frentes
+  // se encuentran con signo opuesto. Se orienta cada región contra su eje
+  // dominante (tensor de estructura, ángulo doble); el signo sólo cambia
+  // donde el hilo queda a 90° del eje, y ahí la fase puede saltar.
+  {
+    const c2 = new Map<number, [number, number]>();
+    for (let p = 0; p < n; p++) {
+      if (tipo[p] !== esSatin) continue;
+      const a2 = 2 * Math.atan2(ty[p]!, tx[p]!);
+      const e = c2.get(region[p]!) ?? [0, 0];
+      e[0] += Math.cos(a2);
+      e[1] += Math.sin(a2);
+      c2.set(region[p]!, e);
+    }
+    for (let p = 0; p < n; p++) {
+      if (tipo[p] !== esSatin) continue;
+      const e = c2.get(region[p]!)!;
+      const eje = Math.atan2(e[1], e[0]) / 2;
+      if (tx[p]! * Math.cos(eje) + ty[p]! * Math.sin(eje) < 0) {
+        tx[p] = -tx[p]!;
+        ty[p] = -ty[p]!;
       }
     }
   }
+
+  // Mínimos cuadrados Σ (φ_q − φ_p − b_pq)² con gradiente conjugado: el
+  // BFS sólo da el arranque. Enlaces sólo dentro de la región y donde el
+  // ángulo no da vuelta (centro de una curva cerrada): ahí φ puede saltar.
+  const enlaces: number[] = []; // p, q, b
+  for (let p = 0; p < n; p++) {
+    if (tipo[p] !== esSatin) continue;
+    const x = p % w;
+    for (const k of [0, 2]) {
+      if (k === 0 && x === w - 1) continue;
+      const q = p + vec[k]!;
+      if (q >= n || tipo[q] !== esSatin || region[q] !== region[p]) continue;
+      const cosT = tx[p]! * tx[q]! + ty[p]! * ty[q]!;
+      if (cosT < 0.95) continue;
+      const nx = -(ty[p]! + ty[q]!) * 0.5;
+      const ny = (tx[p]! + tx[q]!) * 0.5;
+      const ln = Math.hypot(nx, ny) || 1;
+      const b = ((k === 0 ? nx : ny) / ln) * hilosPorPx;
+      enlaces.push(p, q, b);
+    }
+  }
+  const E = enlaces.length / 3;
+  const eps = 1e-6;
+  // A φ = L φ + eps φ ;  rhs = Σ_enlaces (−b en p, +b en q)
+  const aplicar = (v: Float64Array, out: Float64Array) => {
+    for (let i = 0; i < n; i++) out[i] = tipo[i] === esSatin ? eps * v[i]! : 0;
+    for (let e = 0; e < E; e++) {
+      const p = enlaces[e * 3]!;
+      const q = enlaces[e * 3 + 1]!;
+      const d = v[q]! - v[p]!;
+      out[q] = out[q]! + d;
+      out[p] = out[p]! - d;
+    }
+  };
+  const rhs = new Float64Array(n);
+  for (let e = 0; e < E; e++) {
+    const b = enlaces[e * 3 + 2]!;
+    rhs[enlaces[e * 3]!] = rhs[enlaces[e * 3]!]! - b;
+    rhs[enlaces[e * 3 + 1]!] = rhs[enlaces[e * 3 + 1]!]! + b;
+  }
+  const x = new Float64Array(n);
+  const Ax = new Float64Array(n);
+  aplicar(x, Ax);
+  const r = new Float64Array(n);
+  for (let i = 0; i < n; i++) r[i] = rhs[i]! - Ax[i]!;
+  const d = Float64Array.from(r);
+  const Ad = new Float64Array(n);
+  let rr = 0;
+  for (let i = 0; i < n; i++) rr += r[i]! * r[i]!;
+  const rr0 = rr;
+  for (let it = 0; it < 3000 && rr > rr0 * 1e-12 && rr > 1e-12; it++) {
+    aplicar(d, Ad);
+    let dAd = 0;
+    for (let i = 0; i < n; i++) dAd += d[i]! * Ad[i]!;
+    if (dAd <= 0) break;
+    const alfa = rr / dAd;
+    let rrNuevo = 0;
+    for (let i = 0; i < n; i++) {
+      x[i] = x[i]! + alfa * d[i]!;
+      r[i] = r[i]! - alfa * Ad[i]!;
+      rrNuevo += r[i]! * r[i]!;
+    }
+    const beta = rrNuevo / rr;
+    rr = rrNuevo;
+    for (let i = 0; i < n; i++) d[i] = r[i]! + beta * d[i]!;
+  }
+  for (let i = 0; i < n; i++) fase[i] = x[i]!;
   return { fase, tx, ty };
 }
 

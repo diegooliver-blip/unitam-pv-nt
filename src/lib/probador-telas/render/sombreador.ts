@@ -233,7 +233,9 @@ Tela tela(vec2 p, float detalle) {
     }
   }
 
-  float tono = 1.0 + 0.09 * (hash11(id + 0.5) - 0.5) * 2.0;
+  // tono por hilo; en el punto (piqué, jersey) cada columna es un hilo y su
+  // variación se lee como rayas: más sutil
+  float tono = 1.0 + (uTejido <= 1 ? 0.03 : 0.09) * (hash11(id + 0.5) - 0.5) * 2.0;
   float fib = uTejido == 9 ? 0.96 + 0.08 * fbm(p * 3.0) : fibras(largo, ancho, id);
   // de lejos se ve el promedio urdimbre/trama, no el hilo que cae en el píxel
   float fracTra = uTejido == 4 ? 0.25 : (uTejido == 3 ? 0.33 : 0.5);
@@ -276,6 +278,8 @@ Pnt puntada(vec2 pmm, vec2 ta, float tipo, float region, float fase) {
     // el hoyito de la aguja: el hilo baja en ~0.1 mm, nada más
     float bajada = 0.1 / (lenUds * GROSOR_HILO);
     P.aguja = smoothstep(0.0, bajada, sa) * smoothstep(1.0, 1.0 - bajada, sa);
+    // el hoyito es un PUNTO al centro del renglón, no una línea de lado a lado
+    P.aguja = 1.0 - (1.0 - P.aguja) * smoothstep(0.42, 0.12, abs(fa - 0.5));
     // cada puntada es un hilo corto que sale y entra: redondeado a lo largo
     P.micro *= mix(0.8, 1.0, pow(sin(PI * sa), 0.35)) * mix(0.85, 1.0, P.aguja);
     fila += floor((along + off) / lenUds) * 31.0;
@@ -427,9 +431,13 @@ void main() {
   // ── la tela (fruncida hacia el bordado: los hilos se jalan)
   vec2 pt = pmm - gFrun * 0.35;
   // paso real de cada tejido (mm): al alejar, el detalle se funde a su promedio
-  const float PASOS[10] = float[10](0.3, 0.5, 0.34, 0.16, 0.26, 0.11, 0.42, 0.09, 0.16, 0.14);
+  const float PASOS[10] = float[10](0.6, 0.62, 0.34, 0.16, 0.26, 0.11, 0.42, 0.09, 0.16, 0.14);
   float pasoRef = PASOS[clamp(uTejido, 0, 9)];
-  float detT = 1.0 - smoothstep(0.35 * pasoRef, 0.9 * pasoRef, pxMm);
+  // filtrado analítico: el hilo de la tela se funde a su promedio antes de
+  // bajar de ~3 px en pantalla (sin moiré ni código de barras a zoom 1)
+  // el punto (piqué, jersey) tiene armónicos finos (piernas del bucle):
+  // se funde antes, con ≥ ~8 px por columna
+  float detT = 1.0 - smoothstep(0.1 * pasoRef, 0.35 * pasoRef, pxMm);
   float d = max(pxMm * 0.5, 0.004);
   Tela t0 = tela(pt, detT);
   float hx = tela(pt + vec2(d, 0.0), detT).h;
@@ -452,7 +460,7 @@ void main() {
     vec2 ta = normalize(dato.rg + 1e-5);
     vec2 na = vec2(-ta.y, ta.x);
     float pasoE = tipo < 1.5 ? 0.22 : GROSOR_HILO;
-    float detE = 1.0 - smoothstep(0.3 * pasoE, 0.85 * pasoE, pxMm);
+    float detE = 1.0 - smoothstep(0.2 * pasoE, 0.6 * pasoE, pxMm);
     float a = altEmb(m);
     float e = 1.0;
     vec2 gA = vec2(altEmb(m + vec2(e, 0)) - altEmb(m - vec2(e, 0)),
@@ -461,7 +469,7 @@ void main() {
     float faseAqui = tipo < 1.5 ? faseReg(m, dato.a) : 0.0;
     Pnt P = puntada(pmm, ta, tipo, dato.a, faseAqui);
     // donde los hilos se aprietan más que el píxel, se funden (sin vetas de moiré)
-    if (tipo < 1.5) detE *= 1.0 - smoothstep(0.25, 0.5, fwFase);
+    if (tipo < 1.5) detE *= 1.0 - smoothstep(0.12, 0.35, fwFase);
     // cada puntada con su tono, ángulo y tensión
     float hp = P.tono;
     float giro = (hash11(hp * 91.7) - 0.5) * 0.12;
@@ -529,8 +537,8 @@ void main() {
     // brillo POR HILO: brillan las crestas, los valles entre hilos se apagan
     float cresta = crestaE;
     // poliéster: sheen anisotrópico ANCHO y suave; el lóbulo nítido, apenas
-    float s1 = kk(T1, H, 60.0) * 0.12 * cresta;
-    float s2 = kk(T2, H, 10.0) * 0.22 * cresta;
+    float s1 = kk(T1, H, 60.0) * 0.08 * cresta;
+    float s2 = kk(T2, H, 10.0) * 0.12 * cresta;
     // el poliéster refleja blanco, pero algo teñido por su propio color
     vec3 espec = (s1 * mix(vec3(1.0), sqrt(hilo), 0.35) + s2 * sqrt(hilo)) * smoothstep(0.0, 0.25, nl);
     vec3 hiloCol = (hilo * (0.36 + 0.85 * max(difE, 0.0) * sombra) * aoE + espec * sombra * aoE) * sombraCostura;

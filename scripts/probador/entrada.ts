@@ -6,7 +6,7 @@ const c = document.getElementById("c") as HTMLCanvasElement;
 const p = crearProbador(c);
 let mapas: MapasDelBordado = mapasDeEjemplo();
 const w = window as unknown as Record<string, unknown>;
-w.pintar = (tejido: Tejido, colorHex: string, zoom: number, cx = 0.5, cy = 0.5, az = -2.3, el = 0.75) => {
+w.pintar = (tejido: Tejido, colorHex: string, zoom: number, cx = 0.5, cy = 0.5, az = -Math.PI / 4, el = Math.PI / 4) => {
   p.dibujar({ mapas, tela: { tejido, colorHex }, luz: { azimut: az, elevacion: el }, zoom, centro: { x: cx, y: cy } });
 };
 w.fps = (n: number) => {

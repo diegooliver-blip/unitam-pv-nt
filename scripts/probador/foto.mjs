@@ -6,7 +6,7 @@ const casos = casosJson.startsWith("todos:")
   ? casosJson.slice(6).split(";").flatMap((g) => { const [c, z, x, y] = g.split(","); return TODOS.map((t) => [t, c, +z, +x, +y]); })
   : JSON.parse(casosJson);
 const b = await chromium.launch({ args: ["--use-angle=d3d11", "--enable-gpu", "--ignore-gpu-blocklist"] });
-const pg = await b.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+const pg = await b.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: Number(process.env.DSF ?? 1) });
 pg.on("console", (m) => console.log("consola:", m.text().slice(0, 3000)));
 pg.on("pageerror", (e) => console.log("error:", e.message));
 await pg.goto(pathToFileURL(html).href);
