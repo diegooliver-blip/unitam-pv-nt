@@ -14,6 +14,9 @@ import {
   PATRON_ID_DE_IMAGEN,
   relevoEsCompartido,
   tituloDeEnviados,
+  TRATAMIENTO_POR_OMISION,
+  TRATAMIENTOS,
+  tratamientoDelRelevo,
 } from "@/lib/destino-de-subida";
 
 /* EL RELEVO COMPARTIDO · que el logotipo que sube el celular llegue a la
@@ -583,6 +586,56 @@ comprobar(
   tituloDeEnviados(1) === "Enviamos tu logotipo a la tablet" &&
     tituloDeEnviados(3) === "Enviamos 3 logotipos a la tablet" &&
     !/ya llegó/.test(celular),
+);
+
+console.log("\n¿La limpiamos o así? La elección del cliente viaja con la imagen (2026-11-06)");
+comprobar("son dos, y nada más", TRATAMIENTOS.length === 2);
+comprobar("«tal-cual» viaja como «tal-cual»", tratamientoDelRelevo("tal-cual") === "tal-cual");
+comprobar(
+  "«automatico» viaja como «automatico»",
+  tratamientoDelRelevo("automatico") === "automatico",
+);
+comprobar(
+  "sin elección (celular anterior, imagen ya guardada) = automático, el de hoy",
+  TRATAMIENTO_POR_OMISION === "automatico" &&
+    tratamientoDelRelevo(undefined) === "automatico" &&
+    tratamientoDelRelevo(null) === "automatico",
+);
+comprobar(
+  "lo que no se entiende no cuenta como «así»",
+  ["TAL-CUAL", "tal cual", "", 1, {}, "<script>"].every(
+    (x) => tratamientoDelRelevo(x) === "automatico",
+  ),
+);
+{
+  /* Redis, Blob y memoria guardan el `Guardado` en JSON: un viaje de ida y
+   * vuelta conserva la elección, y uno viejo (sin el campo) da automático. */
+  const ida = JSON.parse(JSON.stringify({ id: "a", tratamiento: "tal-cual" })) as {
+    tratamiento?: unknown;
+  };
+  const vieja = JSON.parse(JSON.stringify({ id: "b" })) as { tratamiento?: unknown };
+  comprobar(
+    "el JSON del almacén conserva la elección y lo viejo cae en automático",
+    tratamientoDelRelevo(ida.tratamiento) === "tal-cual" &&
+      tratamientoDelRelevo(vieja.tratamiento) === "automatico",
+  );
+}
+comprobar(
+  "el servidor la acepta opcional, la normaliza al guardar y al entregar",
+  /tratamiento: z\.string\(\)\.max\(16\)\.optional\(\)/.test(relay) &&
+    /tratamiento: tratamientoDelRelevo\(data\.tratamiento\)/.test(relay) &&
+    /tratamiento: tratamientoDelRelevo\(guardado\.tratamiento\)/.test(relay),
+);
+comprobar(
+  "el celular pregunta antes de subir y manda la respuesta",
+  /"eligiendo"/.test(celular) &&
+    /tratamiento: a\.tratamiento/.test(celular) &&
+    /Que UNITAM la limpie y recorte/.test(celular) &&
+    /Usarla así, como la subí/.test(celular),
+);
+comprobar(
+  "ninguna opción va preseleccionada: el foco va a la ventanita, no a un botón",
+  !/autoFocus/.test(celular) && /tratamiento: null/.test(celular),
 );
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
