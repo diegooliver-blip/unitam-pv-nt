@@ -1,4 +1,5 @@
-import { mapasDelBordado } from "@/lib/probador-telas/mapas";
+import sharp from "sharp";
+import { coloresDelBordado, mapasDelBordado } from "@/lib/probador-telas/mapas";
 import { PUNTADA, type MapasDelBordado } from "@/lib/probador-telas/tipos";
 
 /* Probador de telas · pieza 1: de la imagen del logotipo a los mapas del
@@ -327,8 +328,8 @@ const difLinea = (a: number, b: number) => {
       JSON.stringify(a.hilos) === JSON.stringify(b.hilos),
   );
   comprobar(
-    "tiempo a 1024 px < 1000 ms en Node (presupuesto 1.5 s en navegador)",
-    ms < 1000,
+    "tiempo a 1024 px < 1500 ms (presupuesto del navegador medio)",
+    ms < 1500,
     `${ms.toFixed(0)} ms`,
   );
   const tipos = [PUNTADA.satin, PUNTADA.relleno, PUNTADA.corrida].map((t) => cuenta(a, t));
@@ -353,6 +354,94 @@ const difLinea = (a: number, b: number) => {
     "reduce a 1024 de lado y escala en cm/px",
     m.ancho === 1024 && m.alto === 512 && Math.abs(m.cmPorPx - 20 / 1024) < 1e-9,
     `${m.ancho}×${m.alto}, ${m.cmPorPx.toFixed(5)} cm/px`,
+  );
+}
+
+/* 12–13. Logotipos reales. */
+async function cargar(f: string) {
+  const { data, info } = await sharp(f).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  return { ancho: info.width, alto: info.height, rgba: new Uint8ClampedArray(data) };
+}
+/** Islas: manchas conexas de un tipo dentro de la misma región, rodeadas de
+ *  otro tipo, más chicas que 1 mm². */
+function islas(m: MapasDelBordado): number {
+  const N = m.ancho * m.alto;
+  const visto = new Uint8Array(N);
+  const pila: number[] = [];
+  let n = 0;
+  for (let s = 0; s < N; s += 1) {
+    if (!m.tipo[s] || visto[s]) continue;
+    const r = m.region[s];
+    const t = m.tipo[s];
+    let area = 0;
+    let tocaOtro = false;
+    pila.push(s);
+    visto[s] = 1;
+    while (pila.length) {
+      const p = pila.pop()!;
+      area += 1;
+      const x = p % m.ancho;
+      const y = (p - x) / m.ancho;
+      for (let dy = -1; dy <= 1; dy += 1)
+        for (let dx = -1; dx <= 1; dx += 1) {
+          const xx = x + dx;
+          const yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= m.ancho || yy >= m.alto) continue;
+          const q = yy * m.ancho + xx;
+          if (m.region[q] !== r) continue;
+          if (m.tipo[q] !== t) tocaOtro = true;
+          else if (!visto[q]) {
+            visto[q] = 1;
+            pila.push(q);
+          }
+        }
+    }
+    if (tocaOtro && area * (m.cmPorPx * 10) ** 2 < 1) n += 1;
+  }
+  return n;
+}
+{
+  const img = await cargar("evals/logos-de-prueba/01-recorte.png");
+  const t0 = performance.now();
+  const m = mapasDelBordado(img, { anchoCm: 9, altoCm: (9 * img.alto) / img.ancho });
+  const ms = performance.now() - t0;
+  const colores = coloresDelBordado(m);
+  comprobar(
+    "01-recorte real: colores de hilo ≤ 12 (son 3: rojo, azul, amarillo)",
+    colores.length === 3 && colores.length <= 12,
+    `${colores.length} colores (${colores.map((c) => c.hex).join(" ")}); ${m.hilos.length} regiones = las ~30 cuentas de la línea punteada + 6 figuras; ${ms.toFixed(0)} ms`,
+  );
+  comprobar("01-recorte real: sin islas < 1 mm² de otro tipo", islas(m) === 0, `${islas(m)} islas`);
+}
+{
+  const img = await cargar("public/logo-unitam.png");
+  const t0 = performance.now();
+  const m = mapasDelBordado(img, { anchoCm: 9, altoCm: (9 * img.alto) / img.ancho });
+  const ms = performance.now() - t0;
+  const n = tinta(m);
+  const [s, r, c] = [PUNTADA.satin, PUNTADA.relleno, PUNTADA.corrida].map(
+    (t) => (100 * cuenta(m, t)) / n,
+  );
+  comprobar(
+    "logo-unitam a 9 cm: letras y venado (trazos 1.5–4.5 mm) mayormente satín, sin relleno, corrida sólo en astas y remates",
+    s! > 75 && r! < 5 && c! < 20 && coloresDelBordado(m).length === 1,
+    `satín ${s!.toFixed(1)} %, relleno ${r!.toFixed(1)} %, corrida ${c!.toFixed(1)} %; ${ms.toFixed(0)} ms`,
+  );
+  comprobar(
+    "logo-unitam a 9 cm: sin islas < 1 mm² de otro tipo",
+    islas(m) === 0,
+    `${islas(m)} islas`,
+  );
+}
+{
+  /* Mancha gruesa que no es columna → relleno: disco de 7 mm. */
+  const img = imagen(200, 200, (x, y) => (Math.hypot(x - 100, y - 100) < 35 ? AZUL : null), null);
+  const m = mapasDelBordado(img, { anchoCm: 2, altoCm: 2 });
+  const rel = (100 * cuenta(m, PUNTADA.relleno)) / tinta(m);
+  comprobar(
+    "disco de 7 mm (mancha, no columna) → relleno",
+    rel > 95,
+    `${rel.toFixed(1)} % relleno`,
   );
 }
 

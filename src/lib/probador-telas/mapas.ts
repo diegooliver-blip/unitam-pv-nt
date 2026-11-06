@@ -79,6 +79,26 @@ export const SUAVE_MM = 0.5;
  *  por esto (px): absorbe el escalón discreto a lo largo del eje medio. */
 const SUBIDA_MINIMA_PX = 0.5;
 
+/** Una mancha de un tipo de puntada rodeada de otro tipo, más chica que
+ *  esto, no se borda aparte: toma el tipo de su alrededor. 1 mm² es el piso
+ *  de forma bordable de `bordabilidad.json` (B3 del informe 03). */
+export const ISLA_MM2 = 1;
+/** El rincón que deja la apertura en la esquina de un relleno: (4 − π)·R²
+ *  por esquina, con R = 4 mm ≈ 13.7 mm². Hasta (8 mm / 2)² = 16 mm² un satín
+ *  pegado a un relleno es su rincón y se borda con él. */
+export const RINCON_MM2 = (ANCHO_SATIN_MAX_MM / 2) ** 2;
+/** Desde este ancho una zona de satín que NO es columna (mancha) va en
+ *  relleno. Wilcom parte el satín en 7 mm (Auto Split, informe 03 §2.1) y el
+ *  hilo jala 0.25–0.30 mm por orilla en 5–6 mm (mismo informe): 6 mm deja el
+ *  satín sano en columnas y saca las manchas. PROPUESTA, no dato de UNITAM.
+ *  Medido: en `public/logo-unitam.png` a 9 cm el torso del venado es de
+ *  ≈ 4 mm × 8.6 mm, columna de satín por la regla de A&E; esta regla no lo
+ *  toca. */
+export const MANCHA_MM = 6;
+/** Una columna es al menos 2.5 veces más larga que su ancho (área ≥ 2.5 ·
+ *  ancho²); un disco da 0.79, un cuadrado 1. */
+export const ALARGAMIENTO_COLUMNA = 2.5;
+
 /** Relieve. Satín: perfil circular (el hilo de satín se abomba). Relleno:
  *  casi plano, con bisel corto en la orilla. Corrida: un hilo, bajo. */
 export const ALTURA_RELLENO = 0.62;
@@ -160,12 +180,8 @@ function edt(f: Float64Array, w: number, h: number): void {
   const v = new Int32Array(n);
   const z = new Float64Array(n + 1);
   const g = new Float64Array(n);
-  const pasada = (
-    len: number,
-    leer: (i: number) => number,
-    escribir: (i: number, x: number) => void,
-  ) => {
-    for (let i = 0; i < len; i += 1) g[i] = leer(i);
+  const pasada = (ini: number, paso: number, len: number) => {
+    for (let i = 0; i < len; i += 1) g[i] = f[ini + i * paso]!;
     let k = 0;
     v[0] = 0;
     z[0] = -Infinity;
@@ -192,20 +208,10 @@ function edt(f: Float64Array, w: number, h: number): void {
       const p = v[k]!;
       d[q] = g[p] === Infinity ? Infinity : (q - p) * (q - p) + g[p]!;
     }
-    for (let i = 0; i < len; i += 1) escribir(i, d[i]!);
+    for (let i = 0; i < len; i += 1) f[ini + i * paso] = d[i]!;
   };
-  for (let x = 0; x < w; x += 1)
-    pasada(
-      h,
-      (i) => f[i * w + x]!,
-      (i, val) => (f[i * w + x] = val),
-    );
-  for (let y = 0; y < h; y += 1)
-    pasada(
-      w,
-      (i) => f[y * w + i]!,
-      (i, val) => (f[y * w + i] = val),
-    );
+  for (let x = 0; x < w; x += 1) pasada(x, w, h);
+  for (let y = 0; y < h; y += 1) pasada(y * w, 1, w);
 }
 
 /** Suma en ventana (2r+1) separable, sin cruzar de una región a otra: cada
@@ -253,6 +259,18 @@ function caja(c: Float64Array, w: number, h: number, r: number) {
 }
 
 /* ── La función ─────────────────────────────────────────────────────────── */
+
+/** Los colores de hilo distintos del bordado (≤ 12, tope del ERP). `hilos`
+ *  trae uno por región y repite el color de dos manchas del mismo hilo. */
+export function coloresDelBordado(m: Pick<MapasDelBordado, "hilos">): MapasDelBordado["hilos"] {
+  const vistos = new Set<string>();
+  return m.hilos.filter((h) => {
+    const k = `${h.hex}|${h.clave ?? ""}`;
+    if (vistos.has(k)) return false;
+    vistos.add(k);
+    return true;
+  });
+}
 
 export function mapasDelBordado(
   img: { ancho: number; alto: number; rgba: Uint8ClampedArray },
@@ -561,18 +579,159 @@ export function mapasDelBordado(
     cresta[p] = q < 0 ? d[p]! : cresta[q]!;
   }
 
+  /* Tipo de puntada por APERTURA morfológica, no por el máximo puntual.
+   *
+   * Un píxel es de una zona de ancho ≥ A si cabe dentro de algún disco de
+   * diámetro A metido en su región: eso es la apertura de la región por un
+   * disco de radio A/2 = erosión (d ≥ A/2) seguida de dilatación (distancia a
+   * lo erosionado ≤ A/2). Mide el ancho en el eje medio y lo extiende a toda
+   * la sección, sin depender de un píxel suelto de la cresta (la versión
+   * anterior seguía la cresta discreta y se detenía en mesetas falsas: en el
+   * logotipo de UNITAM el cuerpo del venado salía en satín y la orilla de las
+   * letras en corrida). */
+  const apertura = (radioPx: number): Uint8Array => {
+    const f = new Float64Array(N).fill(Infinity);
+    let alguno = false;
+    for (let p = 0; p < N; p += 1)
+      if (region[p] && d[p]! >= radioPx) {
+        f[p] = 0;
+        alguno = true;
+      }
+    const dentro = new Uint8Array(N);
+    if (!alguno) return dentro;
+    edt(f, w, h);
+    const r2 = radioPx * radioPx;
+    for (let p = 0; p < N; p += 1) if (region[p] && f[p]! <= r2) dentro[p] = 1;
+    return dentro;
+  };
+  const anchoDeSatin = apertura(ANCHO_CORRIDA_MM / 2 / mmPorPx);
+  const anchoDeRelleno = apertura(ANCHO_SATIN_MAX_MM / 2 / mmPorPx);
   const tipo = new Uint8Array(N);
+  for (let p = 0; p < N; p += 1) {
+    if (!region[p]) continue;
+    tipo[p] = anchoDeRelleno[p]
+      ? PUNTADA.relleno
+      : anchoDeSatin[p]
+        ? PUNTADA.satin
+        : PUNTADA.corrida;
+  }
+
+  /* Mancha gruesa que no es columna → relleno. Una zona de satín de ancho ≥
+   * `MANCHA_MM` que no se alarga (área < `ALARGAMIENTO_COLUMNA` × ancho²) es
+   * un bloque —el cuerpo del venado de UNITAM—, no una columna: ahí el
+   * satín no tiene dirección coherente y el digitalizador mete tatami. */
+  const gruesa = apertura(MANCHA_MM / 2 / mmPorPx);
+  const vistoG = new Uint8Array(N);
+  const miembros: number[] = [];
+  for (let s = 0; s < N; s += 1) {
+    if (!gruesa[s] || tipo[s] !== PUNTADA.satin || vistoG[s]) continue;
+    const r = region[s]!;
+    miembros.length = 0;
+    let top = 0;
+    pila[top++] = s;
+    vistoG[s] = 1;
+    let dmax = 0;
+    while (top > 0) {
+      const p = pila[--top]!;
+      miembros.push(p);
+      if (d[p]! > dmax) dmax = d[p]!;
+      const px = p % w;
+      const py = (p - px) / w;
+      for (let dy = -1; dy <= 1; dy += 1) {
+        const yy = py + dy;
+        if (yy < 0 || yy >= h) continue;
+        for (let dx = -1; dx <= 1; dx += 1) {
+          const xx = px + dx;
+          if (xx < 0 || xx >= w) continue;
+          const q = yy * w + xx;
+          if (!vistoG[q] && gruesa[q] && region[q] === r && tipo[q] === PUNTADA.satin) {
+            vistoG[q] = 1;
+            pila[top++] = q;
+          }
+        }
+      }
+    }
+    if (miembros.length < ALARGAMIENTO_COLUMNA * (2 * dmax) ** 2)
+      for (const p of miembros) tipo[p] = PUNTADA.relleno;
+  }
+
+  /* Sin islas: una mancha de un tipo de puntada dentro de otro, más chica
+   * que `ISLA_MM2`, toma el tipo de su alrededor (misma región). Y el rincón
+   * que la apertura deja en la esquina de un relleno (≈ 0.86·R² por esquina)
+   * no es una columna de satín: un satín pegado a un relleno con área menor
+   * que `RINCON_MM2` se borda con el relleno, como lo hace el digitalizador
+   * con el objeto completo. */
+  const mm2PorPx = mmPorPx * mmPorPx;
+  const compTipo = new Int32Array(N);
+  for (let vuelta = 0; vuelta < 2; vuelta += 1) {
+    compTipo.fill(0);
+    const areasT: number[] = [0];
+    const vecinoT: Map<number, number>[] = [new Map()];
+    let nc = 0;
+    for (let s = 0; s < N; s += 1) {
+      if (!region[s] || compTipo[s] !== 0) continue;
+      nc += 1;
+      const r = region[s]!;
+      const t = tipo[s]!;
+      const vec = new Map<number, number>();
+      let top = 0;
+      pila[top++] = s;
+      compTipo[s] = nc;
+      let area = 0;
+      while (top > 0) {
+        const p = pila[--top]!;
+        area += 1;
+        const px = p % w;
+        const py = (p - px) / w;
+        for (let dy = -1; dy <= 1; dy += 1) {
+          const yy = py + dy;
+          if (yy < 0 || yy >= h) continue;
+          for (let dx = -1; dx <= 1; dx += 1) {
+            const xx = px + dx;
+            if (xx < 0 || xx >= w) continue;
+            const q = yy * w + xx;
+            if (region[q] !== r) continue;
+            if (tipo[q] === t) {
+              if (compTipo[q] === 0) {
+                compTipo[q] = nc;
+                pila[top++] = q;
+              }
+            } else vec.set(tipo[q]!, (vec.get(tipo[q]!) ?? 0) + 1);
+          }
+        }
+      }
+      areasT.push(area);
+      vecinoT.push(vec);
+    }
+    const nuevoTipo = new Uint8Array(nc + 1);
+    let cambios = 0;
+    for (let c = 1; c <= nc; c += 1) {
+      const vec = vecinoT[c]!;
+      if (vec.size === 0) continue;
+      const areaMm2 = areasT[c]! * mm2PorPx;
+      let mejor = 0;
+      let mn = -1;
+      for (const [t, n] of vec)
+        if (n > mn || (n === mn && t < mejor)) {
+          mn = n;
+          mejor = t;
+        }
+      if (areaMm2 < ISLA_MM2) nuevoTipo[c] = mejor;
+      else if (vec.has(PUNTADA.relleno) && areaMm2 < RINCON_MM2) {
+        /* sólo si es satín o corrida pegada a relleno */
+        nuevoTipo[c] = PUNTADA.relleno;
+      }
+      if (nuevoTipo[c]) cambios += 1;
+    }
+    if (cambios === 0) break;
+    for (let p = 0; p < N; p += 1) {
+      const nt = nuevoTipo[compTipo[p]!];
+      if (nt) tipo[p] = nt;
+    }
+  }
   let hayCorrida = false;
   let haySatin = false;
   for (let p = 0; p < N; p += 1) {
-    if (!region[p]) continue;
-    const anchoMm = 2 * cresta[p]! * mmPorPx;
-    tipo[p] =
-      anchoMm < ANCHO_CORRIDA_MM
-        ? PUNTADA.corrida
-        : anchoMm <= ANCHO_SATIN_MAX_MM
-          ? PUNTADA.satin
-          : PUNTADA.relleno;
     if (tipo[p] === PUNTADA.corrida) hayCorrida = true;
     if (tipo[p] === PUNTADA.satin) haySatin = true;
   }
