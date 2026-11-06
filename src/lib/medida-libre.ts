@@ -385,3 +385,134 @@ export function medidaSugerida(
   const { m, rev } = revisar(lo);
   return { ...m, tamano: rev.tamano };
 }
+
+/* ── 2026-11-06 · AJUSTE AUTOMÁTICO AL ARO (orden de Diego) ─────────────────
+ * «Cuando yo le mueva algo a esas medidas, que solo se vaya ajustando la
+ * medida del logotipo al aro de esa posición… con la ruedita del mouse el
+ * logotipo se va haciendo más grande o chico pero SIEMPRE dentro del ARO de
+ * ESA posición, ESA talla y ESE modelo.»
+ *
+ * NO HAY REGLA NUEVA DEL ERP: es la búsqueda del tamaño más grande que, con la
+ * proporción FIJA del arte, pasa `cabeEnLaPosicion` (`ValidaMedidaPosicionTalla`,
+ * `ManualMedidasEditor.cs:2797-2869`, comparación de `ValidaMedida` `:599-683`,
+ * estricta) en TODAS las tallas de la fila; manda la talla más restrictiva.
+ * Talla sin medida del ERP: no acota (se permite y se marca, como el 2026-10-07).
+ * Sustituye «la proporción sólo rellena el campo vacío» del 2026-10-15. */
+
+/** Paso de la rueda sobre el lado mayor, en cm (pasos finos). */
+export const PASO_RUEDA_CM = 0.2;
+
+/** La medida con lado mayor `d` décimas de cm y la proporción `p` (ancho/alto). */
+export function medidaPorLadoMayor(d: number, p: number): { anchoCm: number; altoCm: number } {
+  const r1 = (v: number) => Math.round(v * 10) / 10;
+  const mayor = d / 10;
+  return p >= 1
+    ? { anchoCm: mayor, altoCm: Math.max(0.1, r1(mayor / p)) }
+    : { anchoCm: Math.max(0.1, r1(mayor * p)), altoCm: mayor };
+}
+
+/** Proporción válida (ancho/alto) o 1 si no hay. */
+const proporcionValida = (p: number | null | undefined) =>
+  p && Number.isFinite(p) && p > 0 ? p : 1;
+
+export type MaximoEnElAro = {
+  anchoCm: number;
+  altoCm: number;
+  /** La talla más restrictiva (la de menor máximo) y su medida. */
+  talla: string;
+  medida: MedidaDeTalla;
+  /** El máximo de esa talla en palabras («13 cm de diámetro»). */
+  maximo: string;
+};
+
+/** El tamaño más grande, con la proporción del arte, que cabe en el aro de la
+ *  posición en TODAS las tallas; null si ninguna talla trae medida (no hay
+ *  tope que inventar) o si ni 0.1 cm cabe. */
+export function maximoEnElAro(
+  proporcion: number | null | undefined,
+  tallas: readonly string[],
+  medidaEnTalla: (talla: string) => MedidaDeTalla | null,
+): MaximoEnElAro | null {
+  const p = proporcionValida(proporcion);
+  let mejor: { d: number; talla: string; medida: MedidaDeTalla } | null = null;
+  for (const t of [...new Set(tallas.map((x) => x.trim().toUpperCase()).filter(Boolean))]) {
+    const m = medidaEnTalla(t);
+    if (!m) continue;
+    const cabe = (d: number) => cabeEnLaPosicion(medidaPorLadoMayor(d, p), [t], () => m).cabe;
+    /* Sin el lado que compara (null) o sin tope razonable: esta talla no acota. */
+    if (cabe(TOPE_DECIMOS)) continue;
+    if (!cabe(1)) return null;
+    let lo = 1;
+    let hi = TOPE_DECIMOS;
+    while (hi - lo > 1) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (cabe(mid)) lo = mid;
+      else hi = mid;
+    }
+    if (!mejor || lo < mejor.d) mejor = { d: lo, talla: t, medida: m };
+  }
+  if (!mejor) return null;
+  return {
+    ...medidaPorLadoMayor(mejor.d, p),
+    talla: mejor.talla,
+    medida: mejor.medida,
+    maximo: maximoEnTexto(mejor.medida),
+  };
+}
+
+export type AjusteAlAro = {
+  anchoCm: number;
+  altoCm: number;
+  /** true si lo pedido no cabía y se bajó al máximo del aro. */
+  ajustado: boolean;
+  /** El tope del aro (talla más restrictiva), o null si no hay tope. */
+  tope: MaximoEnElAro | null;
+};
+
+/** Lo pedido, acotado al aro: si cabe en todas las tallas se queda; si no, se
+ *  baja al máximo con la MISMA proporción. Sin tope (tallas sin medida), se
+ *  queda como lo pidieron. */
+export function ajustarAlAro(
+  pedido: { anchoCm: number; altoCm: number },
+  proporcion: number | null | undefined,
+  tallas: readonly string[],
+  medidaEnTalla: (talla: string) => MedidaDeTalla | null,
+): AjusteAlAro {
+  const p = proporcion && proporcion > 0 ? proporcion : pedido.anchoCm / pedido.altoCm;
+  const tope = maximoEnElAro(p, tallas, medidaEnTalla);
+  if (!tope || cabeEnLaPosicion(pedido, tallas, medidaEnTalla).cabe)
+    return { ...pedido, ajustado: false, tope };
+  return { anchoCm: tope.anchoCm, altoCm: tope.altoCm, ajustado: true, tope };
+}
+
+/** La medida con la proporción fija cuando se escribe UN lado. */
+export function conProporcion(
+  campo: "alto" | "ancho",
+  valor: number,
+  proporcion: number,
+): { anchoCm: number; altoCm: number } {
+  const r1 = (v: number) => Math.max(0.1, Math.round(v * 10) / 10);
+  return campo === "alto"
+    ? { altoCm: valor, anchoCm: r1(valor * proporcion) }
+    : { anchoCm: valor, altoCm: r1(valor / proporcion) };
+}
+
+/** Un paso de la rueda: `pasos` > 0 agranda, < 0 achica; siempre dentro del
+ *  aro y nunca debajo de 0.5 cm de lado mayor. */
+export function medidaConRueda(
+  actual: { anchoCm: number; altoCm: number },
+  pasos: number,
+  proporcion: number | null | undefined,
+  tallas: readonly string[],
+  medidaEnTalla: (talla: string) => MedidaDeTalla | null,
+): AjusteAlAro {
+  const p = proporcion && proporcion > 0 ? proporcion : actual.anchoCm / actual.altoCm;
+  const mayor = Math.max(actual.anchoCm, actual.altoCm);
+  const nuevo = Math.max(0.5, Math.round((mayor + pasos * PASO_RUEDA_CM) * 10) / 10);
+  return ajustarAlAro(medidaPorLadoMayor(Math.round(nuevo * 10), p), p, tallas, medidaEnTalla);
+}
+
+/** El aviso discreto cuando se ajustó al aro. */
+export function avisoAjustadoAlAro(posicion: string, tope: MaximoEnElAro): string {
+  return `Ajustado al aro de ${posicion.toLowerCase()} talla ${tope.talla}: máx ${tope.maximo} (${tope.anchoCm} × ${tope.altoCm} cm con la proporción del logotipo).`;
+}

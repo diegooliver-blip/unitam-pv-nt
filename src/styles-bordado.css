@@ -1221,6 +1221,24 @@
     0 0 0 2px rgba(255, 255, 255, 0.9),
     0 0 0 4px var(--success);
 }
+/* EL ARO DE LA POSICIÓN EN 4.3 (Diego, 2026-11-06): el máximo de esa posición
+ * en la talla más restrictiva, punteado sobre la prenda; se aviva mientras la
+ * rueda ajusta el logotipo. Colores de tokens. No toma el puntero. */
+.prenda-aro {
+  position: absolute;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  border: 1.5px dashed color-mix(in oklab, var(--azure) 70%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--background) 60%, transparent);
+  transition:
+    border-color 200ms ease,
+    background-color 200ms ease;
+}
+.prenda-aro[data-activo] {
+  border-style: solid;
+  border-color: var(--azure);
+  background-color: color-mix(in oklab, var(--azure) 8%, transparent);
+}
 /* La señal conserva su tamaño aunque la lente acerque la foto. */
 .prenda-marca__senal {
   position: relative;

@@ -78,6 +78,17 @@ export function anchoDelBordadoPct(
   return anchoPreviaPct(pos, e.tamano, vistaMostrada);
 }
 
+/** % del ancho de la caja de coordenadas (cqw) por cm, con la MISMA escala de
+ *  `anchoDelBordadoPct`; null si la posición no trae maxCm. Lo usa el contorno
+ *  del aro de 4.3 (Diego, 2026-11-06). */
+export function pctPorCm(pos: PosicionPrevia, vistaMostrada: string): number | null {
+  if (pos.maxCm == null || pos.maxCm <= 0) return null;
+  const deFamilia = (pos as { calibradaPara?: string }).calibradaPara != null;
+  if (!deFamilia && (vistaMostrada === "Frente" || vistaMostrada === "Espalda"))
+    return PCT_POR_CM_FRENTE;
+  return encuadreEnVista(pos, vistaMostrada).anchoMaxPct / pos.maxCm;
+}
+
 /** Ancho real del bordado en mm, para el grosor del hilo de la vista bordada:
  *  la medida del ajuste si existe, luego el cm del tamaño en la posición, y
  *  al último lo que mide en la foto (1.15 %/cm del frente). Sólo visual. */

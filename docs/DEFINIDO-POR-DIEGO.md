@@ -2122,3 +2122,31 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   color; arrastrar mueve la luz, pellizco/rueda acerca, doble toque vuelve, «Ver de cerca». Leyenda
   «Vista ilustrativa del bordado; no cambia tu pedido»: no toca pedido, precio ni lo que va al NT.
   Sin WebGL2, el logotipo sobre el color plano con aviso.
+
+## 2026-11-06 · Ajuste automático del logotipo al aro de la posición
+
+- **2026-11-06 · Medida libre con proporción fija y ajuste automático al aro** (orden de Diego:
+  «cuando yo le mueva algo a esas medidas, que solo se vaya ajustando la medida del logotipo al aro
+  de esa posición… si con la ruedita del mouse le hago scroll, el logotipo se va haciendo más
+  grande o chico pero SIEMPRE dentro del ARO de ESA posición, ESA talla y ESE modelo»). En el
+  inspector de 4.3 (`MenuDeTamano`):
+  - **Proporción bloqueada al arte**: escribir Ancho recalcula Alto (y viceversa) con la proporción
+    del logotipo (`conProporcion`). **Sustituye** «la proporción del arte sólo rellena el campo
+    vacío» del 2026-10-15.
+  - **Ajuste automático al aro**: la medida se acota al máximo que, con esa proporción, pasa
+    `cabeEnLaPosicion` (`ValidaMedida`, `ManualMedidasEditor.cs:599-683`, estricto) en TODAS las
+    tallas de la fila; manda la más restrictiva; misma fuente (ERP vivo si contestó, si no catálogo
+    local) (`maximoEnElAro`, `ajustarAlAro`, `lib/medida-libre.ts`). Si se escribe algo más grande,
+    se baja al máximo y se avisa en texto discreto «Ajustado al aro de {posición} talla {talla}: máx
+    …». **Sustituye** que el menú dejara escribir una medida fuera del bastidor y sólo avisara: el
+    aviso rojo y el «Medida fuera del bastidor» del cierre se quedan como red de seguridad (p. ej.
+    medida viva que llega después). Talla sin medida del ERP: no acota (se permite y se marca).
+    Clasificación Chico/Mediano/Grande y precio, como ya se derivaban.
+  - **Rueda del mouse sobre el logotipo enfocado en la prenda** (`data-rueda-medida`, `Editor.tsx`):
+    agranda/achica en pasos de 0.2 cm del lado mayor (`medidaConRueda`), proporción fija, nunca fuera
+    del aro y sin desplazar la página. Fuera del logotipo la rueda sigue acercando la cámara.
+  - **El contorno del aro** (círculo por diámetro, o rectángulo ancho × alto en «W»/«H»/«N») se
+    dibuja punteado en azure sobre el logotipo enfocado a la escala de la foto (`pctPorCm`,
+    `.prenda-aro`) y se aviva mientras la rueda ajusta.
+  Eval `reglas-medida-libre.ts`; e2e `v44-medida-libre`. Sigue sin revisión punto por punto del
+  contorno dentro del aro (`HolguraAro`), igual que el 2026-10-08.

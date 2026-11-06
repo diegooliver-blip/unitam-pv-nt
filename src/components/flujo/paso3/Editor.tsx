@@ -115,7 +115,7 @@ import {
   varianteAmbigua,
 } from "@/lib/variantes-logo";
 import { NOMBRE_TAMANO } from "@/lib/variantes-logo";
-import { arteDeEleccion, queLlevaDe, medidaEnTexto, anchoDelBordadoPct } from "./vistas";
+import { arteDeEleccion, queLlevaDe, medidaEnTexto, anchoDelBordadoPct, pctPorCm } from "./vistas";
 import { BordadoCompuesto } from "./BordadoCompuesto";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
@@ -124,7 +124,7 @@ import { ARTE_SIN_CONTORNO, arteConMedidaDeTamano } from "./camino-automatico";
 import { Logo } from "./Logo";
 import { TextoCompleto } from "./TextoCompleto";
 import { AvisoDigitalizacion, PuntoDeCargo } from "./AvisoDigitalizacion";
-import { MenuDeTamano } from "./MenuDeTamano";
+import { MenuDeTamano, type AroDeLaFila } from "./MenuDeTamano";
 import {
   LogotiposParaAsignar,
   RADIO_IMAN,
@@ -859,6 +859,20 @@ export function Editor({
     w: number;
     h: number;
   } | null>(null);
+  /* LA RUEDA SOBRE EL LOGOTIPO (Diego, 2026-11-06): en 4.3, con el puntero
+   * sobre el logotipo enfocado (`data-rueda-medida`), la rueda lo agranda o
+   * achica en pasos finos SIEMPRE dentro del aro de esa posición, talla y
+   * modelo (`MenuDeTamano` deja la función en `ruedaMedidaRef`). Fuera del
+   * logotipo, la rueda sigue acercando la cámara. `aroFila`: el contorno del
+   * aro que se dibuja sobre el logotipo; `aroActivo`: resaltado al ajustar. */
+  const ruedaMedidaRef = useRef<((pasos: number) => void) | null>(null);
+  const [aroFila, setAroFila] = useState<AroDeLaFila | null>(null);
+  const [aroActivo, setAroActivo] = useState(0);
+  useEffect(() => {
+    if (!aroActivo) return;
+    const t = window.setTimeout(() => setAroActivo(0), 1200);
+    return () => window.clearTimeout(t);
+  }, [aroActivo]);
   /* La rueda del ratón acerca y aleja; `passive: false` para que no desplace la página. */
   const quitarRueda = useRef<(() => void) | null>(null);
   const refCamara = useCallback((el: HTMLDivElement | null) => {
@@ -867,6 +881,12 @@ export function Editor({
     if (!el) return;
     const rueda = (ev: WheelEvent) => {
       ev.preventDefault();
+      const sobreLogo = (ev.target as Element | null)?.closest?.('[data-rueda-medida="si"]');
+      if (sobreLogo && ruedaMedidaRef.current) {
+        if (ev.deltaY !== 0) ruedaMedidaRef.current(ev.deltaY < 0 ? 1 : -1);
+        setAroActivo(Date.now());
+        return;
+      }
       const f = Math.exp(-ev.deltaY * 0.0015);
       setCamara((c) => conEscala(c, c.s * f));
     };
@@ -3337,6 +3357,8 @@ export function Editor({
                     arteConMedidaDeTamano={arteConMedidaDeTamano}
                     medidaEnTalla={delErp.medidaEnTalla}
                     medidaViva={delErp.medidaViva}
+                    ruedaRef={ruedaMedidaRef}
+                    onAro={setAroFila}
                     express={{
                       activo: partida.express,
                       onCambiar: () => actualizarPartida(partida.id, { express: !partida.express }),
@@ -3664,6 +3686,11 @@ export function Editor({
                           data-posicion={p.nombre}
                           data-enfocada={foco ? "si" : undefined}
                           data-vacia={vacio ? "si" : undefined}
+                          data-rueda-medida={
+                            foco && !vacio && subpaso === "tamano" && aroFila?.clave === p.clave
+                              ? "si"
+                              : undefined
+                          }
                           /* En las dos pestañas (antes sólo en «Posición»). */
                           data-soltar-parte={filaDeClave(p.clave)?.nombre}
                           className="prenda-marca"
@@ -3724,6 +3751,44 @@ export function Editor({
                             <TextoEnLaPrenda texto={e.texto} relieve="fuerte" />
                           )}
                         </button>
+                        {/* EL ARO DE ESTA POSICIÓN (Diego, 2026-11-06), como en el NT:
+                         * el máximo de la talla más restrictiva, a la escala de la
+                         * foto. Círculo si el aro es por diámetro; si no, el
+                         * rectángulo ancho × alto que compara `ValidaMedida`. */}
+                        {foco &&
+                          !vacio &&
+                          subpaso === "tamano" &&
+                          aroFila?.clave === p.clave &&
+                          (() => {
+                            const k = pctPorCm(pt, vistaMostrada);
+                            const m = aroFila.medida;
+                            const c = (m.cDiametro ?? "").trim().toUpperCase();
+                            const v = (m.vDiametro ?? "").trim().toUpperCase();
+                            const circulo = c === "S" && v === "" && m.diametro != null;
+                            const w = circulo ? m.diametro : m.ancho;
+                            const h = circulo ? m.diametro : m.alto;
+                            if (k == null || w == null || h == null) return null;
+                            return (
+                              <span
+                                aria-hidden
+                                className="prenda-aro"
+                                data-testid="aro-de-la-posicion"
+                                data-forma={circulo ? "circulo" : "rectangulo"}
+                                data-talla={aroFila.talla}
+                                data-activo={aroActivo ? "si" : undefined}
+                                style={{
+                                  left: `${enc.xPct}%`,
+                                  top: `${enc.yPct}%`,
+                                  width: `${w * k}cqw`,
+                                  height: `${h * k}cqw`,
+                                  borderRadius: circulo ? "50%" : undefined,
+                                  transform: enc.giroGrados
+                                    ? `translate(-50%, -50%) rotate(${enc.giroGrados}deg)`
+                                    : undefined,
+                                }}
+                              />
+                            );
+                          })()}
                       </Fragment>
                     );
                   })}

@@ -1,4 +1,9 @@
 import {
+  ajustarAlAro,
+  avisoAjustadoAlAro,
+  conProporcion,
+  maximoEnElAro,
+  medidaConRueda,
   leerCm,
   AVISO_PUEDE_CONTINUAR,
   avisoFueraDeLimite,
@@ -318,6 +323,74 @@ comprobar(
   "medida nueva sin veredicto: no se usa el viejo (10 × 6 cabe)",
   medidasFueraDelBastidor([pC]).length === 0,
 );
+
+console.log("\nAjuste automático al aro (Diego, 2026-11-06): proporción fija, siempre en el aro");
+{
+  const aro13 = enPolo("0803A0"); // CH: aro 13 de diámetro
+  const p = 2; // logotipo el doble de ancho que de alto
+  comprobar(
+    "escribir Ancho 10 recalcula Alto 5 (proporción fija)",
+    JSON.stringify(conProporcion("ancho", 10, p)) === JSON.stringify({ anchoCm: 10, altoCm: 5 }),
+  );
+  comprobar(
+    "escribir Alto 4 recalcula Ancho 8",
+    JSON.stringify(conProporcion("alto", 4, p)) === JSON.stringify({ altoCm: 4, anchoCm: 8 }),
+  );
+  const tope = maximoEnElAro(p, ["CH"], aro13);
+  comprobar(
+    "máximo en aro 13 con proporción 2: 13 × 6.5",
+    tope?.anchoCm === 13 && tope.altoCm === 6.5 && tope.talla === "CH",
+    JSON.stringify(tope),
+  );
+  const aj = ajustarAlAro({ anchoCm: 20, altoCm: 10 }, p, ["CH"], aro13);
+  comprobar(
+    "pedir 20 × 10 se AJUSTA a 13 × 6.5 (no se bloquea)",
+    aj.ajustado && aj.anchoCm === 13 && aj.altoCm === 6.5,
+    JSON.stringify(aj),
+  );
+  comprobar(
+    "lo ajustado cabe con la regla estricta del ERP",
+    revisarMedidaLibre(aj.anchoCm, aj.altoCm, "Bordado", ["CH"], aro13).cabe,
+  );
+  const dentro = ajustarAlAro({ anchoCm: 10, altoCm: 5 }, p, ["CH"], aro13);
+  comprobar("10 × 5 cabe: se queda igual", !dentro.ajustado && dentro.anchoCm === 10);
+  const aviso = tope ? avisoAjustadoAlAro("Pecho izquierdo", tope) : "";
+  comprobar(
+    "aviso discreto con posición, talla y máximo",
+    aviso.startsWith("Ajustado al aro de pecho izquierdo talla CH: máx 13 cm de diámetro"),
+    aviso,
+  );
+  /* La talla más restrictiva manda (aros vivos distintos por talla). */
+  const porTalla = (t: string): MedidaDeTalla => ({
+    cDiametro: "S",
+    vDiametro: "",
+    ancho: null,
+    alto: null,
+    diametro: t === "XL" ? 15 : 11,
+  });
+  const t2 = maximoEnElAro(1, ["XL", "CH"], porTalla);
+  comprobar("CH (aro 11) acota a XL (aro 15)", t2?.talla === "CH" && t2.anchoCm === 11);
+  /* Rectángulo «N»: ancho ≤ A y alto ≤ H. */
+  const rect = (): MedidaDeTalla => ({
+    cDiametro: "N",
+    vDiametro: "",
+    ancho: 10,
+    alto: 4,
+    diametro: null,
+  });
+  const t3 = maximoEnElAro(1, ["M"], rect);
+  comprobar("rectángulo 10 × 4 con logo cuadrado: 4 × 4", t3?.anchoCm === 4 && t3.altoCm === 4);
+  /* Talla sin medida del ERP: no se inventa tope. */
+  const sin = ajustarAlAro({ anchoCm: 30, altoCm: 15 }, p, ["XS"], aro13);
+  comprobar("talla sin medida (XS): no acota", !sin.ajustado && sin.tope == null);
+  /* La rueda: pasos finos, nunca fuera del aro. */
+  const r1 = medidaConRueda({ anchoCm: 10, altoCm: 5 }, 1, p, ["CH"], aro13);
+  comprobar("rueda +1: 10 → 10.2 (paso fino)", r1.anchoCm === 10.2 && r1.altoCm === 5.1);
+  const r2 = medidaConRueda({ anchoCm: 10, altoCm: 5 }, -1, p, ["CH"], aro13);
+  comprobar("rueda −1: 10 → 9.8", r2.anchoCm === 9.8 && r2.altoCm === 4.9);
+  const r3 = medidaConRueda({ anchoCm: 13, altoCm: 6.5 }, 5, p, ["CH"], aro13);
+  comprobar("rueda en el tope: se queda en el aro", r3.anchoCm === 13 && r3.ajustado);
+}
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
 process.exit(fallas === 0 ? 0 : 1);

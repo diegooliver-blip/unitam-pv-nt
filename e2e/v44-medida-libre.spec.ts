@@ -16,6 +16,9 @@ import {
  *     «Puedes continuar, pero Bordados deberá revisarlo») y «Generar mi
  *     bordado personalizado» SIGUE habilitado (ya no bloquea);
  *   · al corregirla, el aviso se va.
+ *   · (2026-11-06) proporción fija y AJUSTE AUTOMÁTICO AL ARO: lo que se pasa
+ *     se baja al máximo del aro (aviso discreto), el aro se dibuja sobre el
+ *     logotipo y la rueda lo agranda/achica siempre dentro del aro.
  * Lógica: `src/lib/medida-libre.ts`; eval `reglas-medida-libre.ts`. */
 
 test.beforeEach(() => {
@@ -117,45 +120,65 @@ test("medida libre: sugerida llena, avisa fuera del bastidor sin bloquear y se c
     description: `${antes} → ${await alto.inputValue()}x${await ancho.inputValue()}`,
   });
 
-  /* Válida: 5 × 3 cm → Chico, sin rojo, deja generar. */
-  await alto.fill("3");
+  /* 2026-11-06 · PROPORCIÓN FIJA: escribir Ancho 5 recalcula Alto con la
+   * proporción del logotipo → Chico, sin rojo, deja generar. */
   await ancho.fill("5");
   await expect(page.getByTestId("medida-libre-clase")).toHaveText(/Entra en Chico/);
+  await expect
+    .poll(async () => Number(await alto.inputValue()))
+    .toBeCloseTo(Math.round((5 / real) * 10) / 10, 1);
   await expect(
     page.locator('[data-testid="tamano-segmento"][data-tamano="chico"]'),
   ).toHaveAttribute("aria-pressed", "true");
   await expect(error).toHaveCount(0);
-  await expect(page.getByTestId("medida-del-tamano")).toContainText("5.0 × 3.0 cm");
   await expect(generar).toBeEnabled();
 
-  /* Fuera del bastidor: 60 × 60 cm. */
-  await alto.fill("60");
+  /* 2026-11-06 · AJUSTE AUTOMÁTICO AL ARO: 60 cm de ancho no bloquea, se baja
+   * al máximo que cabe en el aro de la posición (talla más restrictiva), con
+   * la misma proporción, y se avisa en texto discreto. */
   await ancho.fill("60");
-  await expect(error).toBeVisible();
-  await expect(error).toContainText(
-    /No se puede poner 60×60 cm en este bastidor: el máximo en .+ talla .+ es /,
-  );
-  const color = await error.evaluate((el) => getComputedStyle(el).color);
-  const [r, g, b] = (color.match(/\d+(\.\d+)?/g) ?? []).map(Number);
-  expect(r).toBeGreaterThan(150);
-  expect(g).toBeLessThan(110);
-  expect(b).toBeLessThan(110);
-  await expect(error).toContainText("Puedes continuar, pero Bordados deberá revisarlo");
-  await expect(alto).toHaveAttribute("aria-invalid", "true");
-  /* 2026-10-16: YA NO BLOQUEA. «Generar» habilitado y el aviso junto a él. */
-  await expect(generar).toBeEnabled();
-  await expect(page.getByTestId("medida-avisa-generar")).toBeVisible();
-  /* Persistente: sigue ahí un momento después. */
-  await page.waitForTimeout(1500);
-  await expect(error).toBeVisible();
-  /* «Para levantar · N/M» se quitó del menú (Diego, 2026-10-16). */
-  await expect(page.getByTestId("para-levantar")).toHaveCount(0);
-  await page.screenshot({ path: info.outputPath(`medida-libre-rojo-${info.project.name}.png`) });
-
-  /* Corregida: 10 × 6 → se habilita. */
-  await alto.fill("6");
-  await ancho.fill("10");
+  const ajustado = page.getByTestId("medida-ajustada-al-aro");
+  await expect(ajustado).toBeVisible();
+  await expect(ajustado).toContainText(/Ajustado al aro de .+ talla .+: máx /);
   await expect(error).toHaveCount(0);
   await expect(generar).toBeEnabled();
-  await expect(page.getByTestId("medida-avisa-generar")).toHaveCount(0);
+  const maxAncho = Number(await ancho.inputValue());
+  const maxAlto = Number(await alto.inputValue());
+  expect(maxAncho).toBeLessThan(60);
+  expect(Math.abs(maxAncho / maxAlto - real) / real).toBeLessThan(0.05);
+  info.annotations.push({
+    type: "ajustado-al-aro",
+    description: `${maxAncho}x${maxAlto} · ${await ajustado.innerText()}`,
+  });
+
+  /* El contorno del aro sobre el logotipo enfocado de la prenda. */
+  const aro = page.getByTestId("aro-de-la-posicion");
+  await expect(aro).toBeVisible();
+  const logo = page.locator('[data-rueda-medida="si"]');
+  await expect(logo).toHaveCount(1);
+  const cajaAro = (await aro.boundingBox())!;
+  const cajaLogo = (await page.getByTestId("logo-sobre-la-prenda").boundingBox())!;
+  /* Al máximo, el logotipo queda DENTRO del aro (1 px de holgura de dibujo). */
+  expect(cajaLogo.width).toBeLessThanOrEqual(cajaAro.width + 1);
+  expect(cajaLogo.height).toBeLessThanOrEqual(cajaAro.height + 1);
+
+  /* RUEDA SOBRE EL LOGOTIPO: no desplaza la página; arriba en el tope no pasa
+   * del aro; abajo achica en pasos finos con la proporción fija. */
+  const caja = (await logo.boundingBox())!;
+  await page.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2);
+  const scroll0 = await page.evaluate(() => window.scrollY);
+  await page.mouse.wheel(0, -100);
+  await page.waitForTimeout(200);
+  expect(Number(await ancho.inputValue())).toBe(maxAncho);
+  await expect(aro).toHaveAttribute("data-activo", "si");
+  for (let i = 0; i < 3; i++) {
+    await page.mouse.wheel(0, 100);
+    await page.waitForTimeout(120);
+  }
+  await expect
+    .poll(async () => Math.max(Number(await ancho.inputValue()), Number(await alto.inputValue())))
+    .toBeCloseTo(Math.max(maxAncho, maxAlto) - 0.6, 1);
+  expect(await page.evaluate(() => window.scrollY)).toBe(scroll0);
+  await expect(ajustado).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath(`medida-aro-${info.project.name}.png`) });
 });
