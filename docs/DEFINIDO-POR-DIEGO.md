@@ -2122,3 +2122,14 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   color; arrastrar mueve la luz, pellizco/rueda acerca, doble toque vuelve, «Ver de cerca». Leyenda
   «Vista ilustrativa del bordado; no cambia tu pedido»: no toca pedido, precio ni lo que va al NT.
   Sin WebGL2, el logotipo sobre el color plano con aviso.
+
+- **2026-11-06 · Lo que no tiene foto vuelve al catálogo** (Diego, tras probar en sucursal: «no sale
+  nada en el catalogo si busco DRY o FORTLAUDER … son 2 de los modelos que MAS se venden … no me
+  salen blusas tipo PLCSCCHD ni las fort lauder»; eligió «Mostrar todo»). **Sustituye** la entrada
+  del 2026-10-13 «deja esos SKUs sin foto como escondidos». Causa: la carpeta de Drive del
+  2026-10-10 no trae ninguna foto de DRY, Fort Lauder, Prime ni Comfort; con la regla del 13-oct,
+  113 de 242 modelos quedaban sin un solo color en el catálogo, el 45 % de los bordados de los
+  últimos 6 meses (191 892 de 423 118; DRY caballero y dama 79 219). `ESCONDER_SIN_FOTO = false`
+  (`catalogo-oficial.ts`): las 251 prendas sin foto se ofrecen en catálogo, buscador, RENO y
+  cambio de color con «Foto pendiente», precio y tallas reales; con foto siguen primero. Cuando
+  lleguen sus fotos a Drive, `npm run fotos:generar` las pone solas. E2E `v73-catalogo-sin-foto`.

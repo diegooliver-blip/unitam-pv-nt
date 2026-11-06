@@ -300,7 +300,14 @@ export const PRENDAS: readonly Prenda[] = (() => {
   return out.sort((x, y) => grupo(x) - grupo(y) || x.descripcion.localeCompare(y.descripcion));
 })();
 
-/** SIN FOTO, ESCONDIDA (Diego, 2026-10-13: «deja esos SKUs sin foto como
+/** SIN FOTO, YA NO SE ESCONDE (Diego, 2026-11-06: «no sale nada en el catálogo
+ *  si busco DRY o FORTLAUDER … son de lo que MÁS se vende»). La copia de Drive
+ *  del 2026-10-10 no trae ninguna foto de DRY, Fort Lauder, Prime ni Comfort: 113
+ *  de 242 modelos quedaban sin un solo color a la venta, el 45 % de los bordados
+ *  de los últimos 6 meses. Se ofrecen con «Foto pendiente» (placeholder honesto)
+ *  y la foto entra sola cuando llegue (`npm run fotos:generar`).
+ *
+ *  Antes — SIN FOTO, ESCONDIDA (Diego, 2026-10-13: «deja esos SKUs sin foto como
  *  escondidos; ya que tenga las otras fotos ya los integramos»).
  *
  *  Sólo se esconde lo que se OFRECE —catálogo de Prendas, buscador, sugerencias
@@ -310,7 +317,7 @@ export const PRENDAS: readonly Prenda[] = (() => {
  *  igual. Cuando lleguen las fotos (`npm run fotos:generar` llena `FOTOS`), el
  *  modelo reaparece solo; para volver a enseñarlas todas, `false` aquí.
  *  Al 2026-10-13: 251 de 593 modelos sin foto, los 251 con precio (nada que borrar). */
-export const ESCONDER_SIN_FOTO = true;
+export const ESCONDER_SIN_FOTO = false;
 export const seOfrece = (p: Pick<Prenda, "foto">): boolean => !ESCONDER_SIN_FOTO || Boolean(p.foto);
 
 /** TALLA SIN PRECIO DEL ERP, ESCONDIDA (2026-10-21). Desde el 2026-10-15 se

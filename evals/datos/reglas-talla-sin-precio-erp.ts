@@ -63,7 +63,7 @@ comprobar(
 comprobar("tallaSeOfrece no distingue mayúsculas", tallaSeOfrece("plcstpcj6316c", "ch"));
 console.log(
   `\n  Combinaciones prenda×talla escondidas: ${escondidas} en todo PRENDAS, ` +
-    `${escondidasOfrecidas} en prendas que se ofrecen (con foto).`,
+    `${escondidasOfrecidas} en prendas que se ofrecen.`,
 );
 
 if (fallas > 0) {
