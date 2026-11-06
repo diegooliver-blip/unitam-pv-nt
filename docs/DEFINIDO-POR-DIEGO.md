@@ -87,6 +87,15 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
 
 - 2026-10-05 · La subida por QR **no muestra avisos de Supabase** ni de «almacén no
   compartido» a la colaboradora ni al cliente.
+- 2026-11-06 · **¿La limpiamos o así?** El celular pregunta por cada imagen «Que UNITAM la limpie y
+  recorte» (`automatico`) o «Usarla así, como la subí» (`tal-cual`), sin opción marcada; con varias,
+  una por una. La respuesta viaja con la imagen por el relevo (`tratamiento`); sin respuesta o
+  ilegible = `automatico`. En la tablet la marca sigue a la imagen en la cola del pedido. Con
+  `tal-cual`, «¿Así está bien?» avisa «El cliente pidió usarla tal cual» con «Limpiarla y recortarla
+  de todos modos» (sólo quita la marca). El estudio corre igual (de él salen la medida y el
+  contorno) y al terminar se aplica una vez «Usar la imagen del cliente»; si sale «volver a tomar»
+  no se fuerza nada. En /logotipo, «Así lo dejamos» queda en la imagen del cliente. Con
+  `automatico`, el flujo de siempre (incluido «Marca tu logotipo»).
 
 ## Quién atiende
 
