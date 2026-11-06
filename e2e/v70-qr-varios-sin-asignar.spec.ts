@@ -45,6 +45,14 @@ async function mandarDesdeElCelular(page: Page, colores: string[]) {
   await cel.goto(ruta);
   await expect(cel.getByRole("heading", { name: /sube tu logotipo/i })).toBeVisible();
   await cel.locator("input[type=file]").setInputFiles(archivos);
+  /* La ventanita del celular (Diego, 2026-11-06): una pregunta por imagen. */
+  const ventanita = cel.getByTestId("ventanita-de-tratamiento");
+  for (let i = 0; i < archivos.length; i++) {
+    await expect(
+      ventanita.getByRole("img", { name: `Tu imagen: ${archivos[i]!.name}` }),
+    ).toBeVisible();
+    await ventanita.getByTestId("tratamiento-automatico").click();
+  }
   await expect(
     cel.locator('[data-testid="logotipo-del-cliente"][data-estado="enviado"]'),
   ).toHaveCount(colores.length, { timeout: 60_000 });

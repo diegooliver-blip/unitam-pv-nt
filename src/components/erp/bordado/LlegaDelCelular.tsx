@@ -3,7 +3,7 @@ import { renovarSesionDelRelevo, sesionDelRelevo, VIVE_MS } from "@/lib/relevo-d
 import { Camera, Check, ImageUp, RefreshCw, Smartphone, TriangleAlert, X } from "lucide-react";
 import QRCode from "qrcode";
 import { consultarLogo, destinoDeSubida, type EstadoDelAlmacen } from "@/lib/relay-logo";
-import { esperaDelSondeo } from "@/lib/destino-de-subida";
+import { esperaDelSondeo, type TratamientoDelCliente } from "@/lib/destino-de-subida";
 import "./portal/logotipo-tela.css";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 import { precargarDetector } from "@/lib/vector/detector-logotipo-navegador";
@@ -91,7 +91,7 @@ export function LlegaDelCelular({
   onCerrar: () => void;
   /** El arte, ya como data URL. El nombre del archivo viaja aparte porque es
    *  lo que se le enseña al cliente como acuse: reconoce su archivo. */
-  onRecibido: (dataUrl: string, nombre: string) => void;
+  onRecibido: (dataUrl: string, nombre: string, tratamiento: TratamientoDelCliente) => void;
 }) {
   /* La sesión se renueva al vencer, así que es estado y no un inicializador de
    * una sola vez. `intento` es la llave que rehace todo lo de abajo. */
@@ -123,7 +123,12 @@ export function LlegaDelCelular({
   const [restan, setRestan] = useState(() =>
     Math.max(1, Math.round((VIVE_MS - (Date.now() - inicial.desde)) / 1000)),
   );
-  const [recibido, setRecibido] = useState<{ dataUrl: string; nombre: string } | null>(null);
+  const [recibido, setRecibido] = useState<{
+    dataUrl: string;
+    nombre: string;
+    /** Lo que pidió el cliente en el celular (Diego, 2026-11-06). */
+    tratamiento: TratamientoDelCliente;
+  } | null>(null);
   /* Las imágenes ya entregadas (por `id`) y cuántas quedan en la cola. */
   const vistos = useRef(new Set<string>());
   const quedan = useRef(0);
@@ -229,7 +234,7 @@ export function LlegaDelCelular({
           if (vistos.current.has(r.id)) return;
           vistos.current.add(r.id);
           quedan.current = r.pendientes;
-          setRecibido({ dataUrl: r.dataUrl, nombre: r.nombre });
+          setRecibido({ dataUrl: r.dataUrl, nombre: r.nombre, tratamiento: r.tratamiento });
           setEstado("llegando");
         })
         .catch((err: unknown) => {
@@ -292,7 +297,7 @@ export function LlegaDelCelular({
     const id = window.setTimeout(() => {
       void normalizado.then((dataUrl) => {
         if (!vivo) return;
-        relevo.current(dataUrl, recibido.nombre);
+        relevo.current(dataUrl, recibido.nombre, recibido.tratamiento);
         /* Una llamada a `onRecibido` POR IMAGEN: si quedan, a esperar la otra. */
         /* EL QR SIGUE ESCUCHANDO (Diego, 2026-10-26): haya o no más en la
          * cola, se vuelve a esperar. El celular sube en serie, así que al

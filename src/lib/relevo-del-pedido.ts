@@ -18,7 +18,7 @@
  *     «¿Así está bien?». Subir NO es asignar: cada una espera su turno en el
  *     4.1 y, una vez tratada, entra a la bandeja «sin posición».
  */
-import { nuevaSesion } from "@/lib/destino-de-subida";
+import { nuevaSesion, type TratamientoDelCliente } from "@/lib/destino-de-subida";
 
 export const VIVE_MS = 10 * 60 * 1000;
 /** Con menos de esto de vida no se reusa: el cliente no alcanzaría a subir. */
@@ -55,7 +55,13 @@ export function hayRelevoVivo(ahora = Date.now()): boolean {
   return actual !== null && ahora - actual.desde < VIVE_MS - MARGEN_MS;
 }
 
-export type LlegadaDelCelular = { dataUrl: string; nombre: string };
+export type LlegadaDelCelular = {
+  dataUrl: string;
+  nombre: string;
+  /** «Usarla así, como la subí» (Diego, 2026-11-06): la marca sigue a la
+   *  imagen en la cola. Sin ella, `automatico`. */
+  tratamiento?: TratamientoDelCliente;
+};
 
 const cola: LlegadaDelCelular[] = [];
 

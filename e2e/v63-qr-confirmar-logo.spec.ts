@@ -29,7 +29,11 @@ async function hastaElCodigo(page: Page) {
 }
 
 /** Sube un PNG desde «el celular» (otra pestaña) a la sesión del QR que se ve. */
-async function subirDesdeElCelular(page: Page, color: string) {
+async function subirDesdeElCelular(
+  page: Page,
+  color: string,
+  tratamiento: "automatico" | "tal-cual" = "automatico",
+) {
   const codigo = page.getByRole("img", { name: /código para subir el logotipo/i });
   await expect(codigo).toBeVisible();
   const alt = (await codigo.getAttribute("alt"))!;
@@ -54,6 +58,8 @@ async function subirDesdeElCelular(page: Page, color: string) {
     mimeType: "image/png",
     buffer: Buffer.from(png.split(",")[1]!, "base64"),
   });
+  /* La ventanita del celular (Diego, 2026-11-06): se contesta por imagen. */
+  await cel.getByTestId(`tratamiento-${tratamiento}`).click();
   await expect(
     cel.getByRole("heading", { name: /enviamos tu logotipo a la tablet/i }),
   ).toBeVisible();
@@ -70,8 +76,9 @@ test("el logo del QR pregunta «¿Así está bien?»; «Subir otro» vuelve al c
   await expect(confirmar).toBeVisible({ timeout: 30_000 });
   await expect(confirmar.getByRole("heading", { name: "¿Así está bien?" })).toBeVisible();
   await expect(confirmar.getByTestId("logo-del-celular")).toBeVisible();
-  /* No se fue solo al estudio. */
-  await expect(page.getByTestId("llega-del-celular")).toHaveCount(0);
+  /* No se fue solo al estudio. El código sigue montado, oculto, escuchando
+   * (Diego, 2026-10-26): no se ve, pero existe. */
+  await expect(page.getByTestId("llega-del-celular")).toBeHidden();
   if (CAPTURAS)
     await page.screenshot({ path: `${CAPTURAS}/v63-qr-confirmar-${info.project.name}.png` });
 
@@ -87,4 +94,41 @@ test("el logo del QR pregunta «¿Así está bien?»; «Subir otro» vuelve al c
   await expect(page.getByTestId("de-donde-sale")).toHaveCount(0);
   if (CAPTURAS)
     await page.screenshot({ path: `${CAPTURAS}/v63-qr-continuar-${info.project.name}.png` });
+});
+
+/* «USARLA ASÍ, COMO LA SUBÍ» (Diego, 2026-11-06): la tablet lo avisa en
+ * «¿Así está bien?» y, tras el estudio (que sí corre), el arte es la imagen
+ * del cliente tal como llegó (300 × 150), no el recorte. */
+test("el logo «tal cual» lo avisa y el resultado usa la imagen del cliente", async ({
+  page,
+}, info) => {
+  await hastaElCodigo(page);
+  await subirDesdeElCelular(page, "#c41e2a", "tal-cual");
+
+  const confirmar = page.getByTestId("confirmar-logo-del-celular");
+  await expect(confirmar).toBeVisible({ timeout: 30_000 });
+  await expect(confirmar.getByTestId("aviso-tal-cual")).toContainText(
+    "El cliente pidió usarla tal cual",
+  );
+  await expect(confirmar.getByTestId("limpiar-de-todos-modos")).toBeVisible();
+  if (CAPTURAS)
+    await page.screenshot({ path: `${CAPTURAS}/v63-qr-tal-cual-${info.project.name}.png` });
+  await confirmar.getByRole("button", { name: "Sí, continuar al estudio" }).click();
+
+  const resultado = page.getByTestId("resultado-del-logotipo");
+  await expect(resultado).toBeVisible({ timeout: 120_000 });
+  const arte = resultado.getByRole("img", { name: "Tu logotipo" });
+  await expect
+    .poll(
+      () =>
+        arte.evaluate((i: HTMLImageElement) =>
+          i.complete ? `${i.naturalWidth}x${i.naturalHeight}` : "",
+        ),
+      { timeout: 30_000 },
+    )
+    .toBe("300x150");
+  if (CAPTURAS)
+    await page.screenshot({
+      path: `${CAPTURAS}/v63-qr-tal-cual-resultado-${info.project.name}.png`,
+    });
 });

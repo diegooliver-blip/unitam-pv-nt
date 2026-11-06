@@ -21,6 +21,7 @@ import {
   hayRelevoVivo,
   ponerEnLaCola,
   tomarDeLaCola,
+  type LlegadaDelCelular,
 } from "@/lib/relevo-del-pedido";
 import { LlegaDelCelular } from "@/components/erp/bordado/LlegaDelCelular";
 /* EL CAMINO AUTOMÁTICO · la estación que se ve mientras el sistema trabaja y
@@ -414,9 +415,24 @@ export function Logo({
   /* 2026-10-23 · El logo que llegó por el QR espera aquí a que la persona diga
    * «¿Así está bien?» antes de ir al estudio (Diego). No es un toque de la
    * cadena legal: es sólo mirar lo que llegó y, si no, pedir otro. */
-  const [delCelular, setDelCelular] = useState<string | null>(() =>
-    !el.logo && hayRelevoVivo() ? (tomarDeLaCola()?.dataUrl ?? null) : null,
+  const primeraDeLaCola = useRef<LlegadaDelCelular | null | undefined>(undefined);
+  if (primeraDeLaCola.current === undefined)
+    primeraDeLaCola.current = !el.logo && hayRelevoVivo() ? tomarDeLaCola() : null;
+  const [delCelular, setDelCelular] = useState<string | null>(
+    () => primeraDeLaCola.current?.dataUrl ?? null,
   );
+  /* «USARLA ASÍ, COMO LA SUBÍ» (Diego, 2026-11-06): el cliente lo eligió en el
+   * celular. La marca sigue a la imagen en revisión; quitarla es un toque
+   * («Limpiarla y recortarla de todos modos») que no pierde la imagen. */
+  const [talCual, setTalCual] = useState(() => primeraDeLaCola.current?.tratamiento === "tal-cual");
+  const siguienteDeLaCola = () => {
+    const x = tomarDeLaCola();
+    setTalCual(x?.tratamiento === "tal-cual");
+    return x?.dataUrl ?? null;
+  };
+  /* La foto que entró al estudio pidiendo «tal cual»: al terminar, se usa la
+   * imagen del cliente UNA vez (lo mismo que su botón). */
+  const fotoTalCual = useRef<string | null>(null);
   /* Lo que llega mientras se revisa otra no se pierde ni se asigna: espera
    * en la cola del pedido su propio «¿Así está bien?». */
   const enRevision = useRef<string | null>(delCelular);
@@ -896,6 +912,24 @@ export function Logo({
       }
     })();
   }
+
+  /* «TAL CUAL» (Diego, 2026-11-06): el estudio SÍ corre (de él salen la
+   * medida y el contorno); al terminar se aplica UNA vez lo mismo que «Usar la
+   * imagen del cliente». Si salió «volver a tomar» o hay reconstrucción
+   * propuesta, no se fuerza nada. */
+  useEffect(() => {
+    const f = fotoTalCual.current;
+    if (!f || !auto || auto.foto !== f) return;
+    if (!auto.terminado || !auto.resultado || auto.reconstruyendo) return;
+    if (auto.propuesta || auto.resultado.estado === "volver-a-tomar") {
+      fotoTalCual.current = null;
+      return;
+    }
+    if (!el.logo || !el.arteDelCliente) return;
+    fotoTalCual.current = null;
+    void cambiarArteEnVivo(f);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto, el.logo, el.arteDelCliente]);
 
   /* El arte que llegó por otro camino —un borrador retomado, un arte puesto
    * desde fuera— y nadie saludó pasa por el mismo camino automático. */
@@ -1611,15 +1645,16 @@ export function Logo({
           soltar();
           if (enRevision.current === null) onSinLogotipo?.();
         }}
-        onRecibido={(dataUrl, nombre) => {
+        onRecibido={(dataUrl, nombre, tratamiento) => {
           /* La reja ya está cerrada desde que se abrió el código: lo que pasa
            * aquí es el relevo, no la apertura. SUBIR NO ES ASIGNAR: la imagen
            * sólo se enseña para revisarla; ninguna posición se toca aquí. */
           if (enRevision.current === null) {
             enRevision.current = dataUrl;
             setDelCelular(dataUrl);
+            setTalCual(tratamiento === "tal-cual");
           } else {
-            ponerEnLaCola({ dataUrl, nombre });
+            ponerEnLaCola({ dataUrl, nombre, tratamiento });
             setEnCola(cuantasEnLaCola());
           }
         }}
@@ -1654,13 +1689,29 @@ export function Logo({
               data-testid="logo-del-celular"
             />
           </div>
+          {talCual && (
+            <p
+              className="flex flex-wrap items-center justify-center gap-x-2 text-[13px] text-muted-foreground"
+              data-testid="aviso-tal-cual"
+            >
+              El cliente pidió usarla tal cual.
+              <button
+                type="button"
+                className="font-semibold text-primary underline underline-offset-2"
+                data-testid="limpiar-de-todos-modos"
+                onClick={() => setTalCual(false)}
+              >
+                Limpiarla y recortarla de todos modos
+              </button>
+            </p>
+          )}
           <div className="grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
             <button
               type="button"
               className="press min-h-12 rounded-xl border-2 border-border bg-card px-4 text-[15px] font-semibold text-foreground"
               onClick={() => {
                 /* La siguiente que ya llegó, o el MISMO código escuchando. */
-                setDelCelular(tomarDeLaCola()?.dataUrl ?? null);
+                setDelCelular(siguienteDeLaCola());
                 setQr(true);
               }}
             >
@@ -1671,6 +1722,8 @@ export function Logo({
               className="press min-h-12 rounded-xl bg-primary px-4 text-[15px] font-semibold text-primary-foreground"
               onClick={() => {
                 const foto = delCelular;
+                fotoTalCual.current = talCual ? foto : null;
+                setTalCual(false);
                 setDelCelular(null);
                 setQr(false);
                 trabajarLaFoto(foto, "celular");
