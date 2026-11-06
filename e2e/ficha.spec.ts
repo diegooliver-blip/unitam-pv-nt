@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar } from "./entrar";
+import { entrar, escribirCorreo } from "./entrar";
 
 /* LA FICHA VIVA · que el pedido diga lo que le falta MIENTRAS se captura.
  *
@@ -83,6 +83,7 @@ test("el pedido dice qué le falta desde el primer momento, no al cerrar", async
    * que decirle las prendas. Nadie tuvo que llegar al cierre para enterarse. */
   await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
   await page.getByPlaceholder("833 123 4567").fill("8331234567");
+  await escribirCorreo(page);
   await page.getByRole("button", { name: /venta de mostrador/i }).click();
 
   const ficha = page.locator("article").first();
@@ -117,6 +118,9 @@ test("lo que falta se va llenando renglón por renglón, conforme se captura", a
   // siguiente pregunta. Un hueco menos que antes, no uno más.
   await page.getByPlaceholder("833 123 4567").fill("8331234567");
   await expect(page.getByText("833 123 4567").first()).toBeVisible();
+  // Correo: obligatorio desde el 2026-11-06; sin él «Seguir» está apagado.
+  await expect(page.getByText(/falta el correo del cliente/i).first()).toBeVisible();
+  await escribirCorreo(page);
   await expect(page.getByText(/falta decir si va a facturar/i).first()).toBeVisible();
 
   // Comprobante: contestado, los tres renglones del cliente quedan escritos y
@@ -156,6 +160,7 @@ test("una clave que el ERP rechazaría no deja cerrar el alta", async ({ page })
    * reglas que el ERP aplica al insertar. */
   await page.getByPlaceholder(/nombre, empresa/i).fill("??");
   await page.getByPlaceholder("833 123 4567").fill("8331234567");
+  await escribirCorreo(page);
   await page.getByRole("button", { name: /venta de mostrador/i }).click();
 
   const clave = page.getByLabel("Clave del cliente");

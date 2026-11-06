@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { entrar } from "./entrar";
+import { entrar, escribirCorreo } from "./entrar";
 
 /* El camino completo, en un iPad.
  *
@@ -99,7 +99,8 @@ test("del cliente al catálogo, con RENO acompañando", async ({ page }) => {
    * `Armar.tsx`, `registradoConfirmado`). Lo de arriba describía el avance
    * solo de antes: ahora el resumen «¿Son sus datos?» se queda (paso 2) hasta
    * el toque de «Sí, son sus datos», y ese toque abre el catálogo. */
-  await expect(page.getByRole("heading", { name: "¿Son sus datos?" })).toBeVisible();
+  /* Desde el 2026-11-06 la tarjeta del cliente sale bajo la búsqueda. */
+  await expect(page.getByTestId("tarjeta-del-cliente")).toBeVisible();
   await expect(page.getByRole("heading", { name: /qué (prendas )?lleva/i })).toHaveCount(0);
   await page.getByRole("button", { name: /sí, son sus datos/i }).click();
   await expect(page.getByRole("heading", { name: /qué (prendas )?lleva/i })).toBeVisible();
@@ -151,5 +152,6 @@ async function altaRapida(page: Page, nombre: string) {
   await page.getByRole("button", { name: /es la primera vez/i }).click();
   await page.getByPlaceholder(/nombre, empresa/i).fill(nombre);
   await page.getByPlaceholder("833 123 4567").fill("8331234567");
+  await escribirCorreo(page);
   await page.getByRole("button", { name: /venta de mostrador/i }).click();
 }

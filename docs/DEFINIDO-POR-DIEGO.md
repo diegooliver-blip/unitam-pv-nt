@@ -2122,3 +2122,30 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   color; arrastrar mueve la luz, pellizco/rueda acerca, doble toque vuelve, «Ver de cerca». Leyenda
   «Vista ilustrativa del bordado; no cambia tu pedido»: no toca pedido, precio ni lo que va al NT.
   Sin WebGL2, el logotipo sobre el color plano con aviso.
+
+## 2026-11-06 · Cliente nuevo con correo obligatorio; búsqueda y datos en una pantalla
+
+- **2026-11-06 · Cliente nuevo: nombre, teléfono y correo obligatorios.** «Cuando es cliente nuevo
+  necesito que NO lo deje continuar si no agrega un correo electrónico, telefono de contacto y
+  nombre del cliente nuevo.» En el alta (`BloqueCliente.tsx`) el correo es un turno propio, justo
+  después del WhatsApp (nombre → WhatsApp → correo → ¿lleva factura?): vacío, sin forma de correo
+  o de UNITAM no avanza (`correoCompleto` en `src/lib/sat.ts`). «Seguir» queda apagado y abajo
+  dice en texto qué falta («Falta el nombre completo del cliente», «Falta el correo del cliente:
+  sin él no se puede continuar»); el teléfono sigue en 10 dígitos. En la búsqueda de «Ya es
+  cliente» se quitó «Seguir solo con el nombre»: quien no está en la base se da de alta.
+  *(Sustituye el correo opcional del alta; el alta al NT del 2026-10-25 —`spu_GuardaCliente`,
+  RFC/régimen/uso por omisión— no cambia.)*
+- **2026-11-06 · Buscar y ver al cliente en la misma pantalla.** «La ficha que muestra al
+  identificar al cliente, primero me gustaria que ese paso y el de buscar el cliente, se hicieran
+  en un solo paso o pantalla, que cuando yo busque a un cliente y lo seleccione, ya con eso que
+  ahi mismo abajo, se despliegue en UN NUEVO FORMATO, el correo electronico, numero de telefono y
+  nombre completo, SOLO ESO y con un formato bonito.» `Paso1Cliente.tsx`: al tocar una
+  coincidencia, bajo la búsqueda sale la tarjeta del cliente (`TarjetaDelCliente`) con nombre
+  completo, correo y teléfono, nada más; lo que el ERP no trae dice «Sin correo registrado» /
+  «Sin teléfono registrado» («Consultando el ERP…» mientras llega su ficha). «Sí, son sus datos ·
+  Elegir prendas» va en esa misma pantalla, apagado con su motivo mientras no hay cliente
+  elegido; la «X» del campo borra y busca otro. La fuente no cambia (ERP vía bridge; RFC,
+  régimen, uso y listas se siguen cargando al pedido aunque ya no se pinten aquí). Atrás con la
+  tarjeta puesta la quita y vuelve a las coincidencias. *(Sustituye la credencial «¿Son sus
+  datos?» del 2026-10-28 y el sub-paso separado del 2026-10-09 «tocar al cliente abre su
+  resumen».)* e2e `v46-cliente-y-ficha`.

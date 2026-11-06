@@ -81,17 +81,28 @@ export async function confirmarBorrado(page: Page): Promise<void> {
   await expect(caja).toHaveCount(0);
 }
 
+/** El turno del correo del alta (obligatorio desde el 2026-11-06): lo escribe
+ *  y sale con Enter. Espera a que aparezca. */
+export async function escribirCorreo(page: Page, correo = "prueba@ejemplo.com"): Promise<void> {
+  const campo = page.getByPlaceholder("correo@delcliente.com");
+  await expect(campo).toBeVisible();
+  await campo.fill(correo);
+  await campo.press("Enter");
+}
+
 /**
  * EL ALTA RÁPIDA · desde la bienvenida hasta el catálogo, venta de mostrador.
  * El alta es un turno por escena (`momentos/BloqueCliente.tsx`): nombre →
- * WhatsApp → «¿Lleva factura?». El nombre sale con Enter (también con
- * «Seguir» o 1.4 s sin teclear); el WhatsApp avanza solo al décimo dígito; la
- * burbuja «Venta de mostrador» abre el catálogo.
+ * WhatsApp → correo → «¿Lleva factura?». El nombre sale con Enter (también con
+ * «Seguir» o 1.4 s sin teclear); el WhatsApp avanza solo al décimo dígito; el
+ * correo (obligatorio desde el 2026-11-06) sale con Enter; la burbuja «Venta
+ * de mostrador» abre el catálogo.
  */
 export async function altaRapida(
   page: Page,
   nombre = "CLIENTE DE PRUEBA",
   telefono = "8331234567",
+  correo = "prueba@ejemplo.com",
 ): Promise<void> {
   await elegirCamino(page, "nuevo");
   const campoNombre = page.getByPlaceholder(/nombre, empresa/i);
@@ -100,6 +111,7 @@ export async function altaRapida(
   const tel = page.getByPlaceholder("833 123 4567");
   await expect(tel).toBeVisible();
   await tel.fill(telefono);
+  await escribirCorreo(page, correo);
   const mostrador = page.getByRole("button", { name: /venta de mostrador/i });
   await expect(async () => {
     if ((await mostrador.count()) > 0) await mostrador.click({ timeout: 2000 });

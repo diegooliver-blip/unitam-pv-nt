@@ -102,7 +102,8 @@ test("cliente registrado: 3 → 2 → 1 → bienvenida, y las capas se cierran d
 
   await atras(page);
   await esperarPaso(page, "2");
-  await titulo(page, /¿Son sus datos\?/);
+  /* Búsqueda y datos en una pantalla (2026-11-06): el 2 es la tarjeta. */
+  await expect(page.getByTestId("tarjeta-del-cliente")).toBeVisible();
   await atras(page);
   await esperarPaso(page, "1");
   await titulo(page, /¿A nombre de quién\?/);
