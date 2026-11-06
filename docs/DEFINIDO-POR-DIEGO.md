@@ -2103,3 +2103,13 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
 - **Mandato: el 100 % de los recortes automáticos debe servir para bordar.** Las cifras del
   laboratorio («útil para bordar», precisión de «listo») se le reportan a Diego en cuanto se
   miden, sin esperar a que pregunte.
+
+- **2026-11-06 · Probador de telas.** En «¿Así va tu pedido?», la ventana del logotipo (`VerLogotipo`
+  de `HojaDelPedido.tsx`) gana «Verlo en otras telas»: abre `ProbadorDeTelas`
+  (`src/components/probador/`) con ESE logotipo bordado sobre telas reales de UNITAM, la tela de la
+  prenda de esa fila primero. Telas: tejido de la tela que el ERP da al SKU (viTelasArticulo) y color
+  MEDIDO en la foto real de la prenda (`scripts/probador/generar-telas.ts` →
+  `datos-reales/derivados/probador-telas.json`, ΔE00 < 4 se funde). Chips de tejido y muestras de
+  color; arrastrar mueve la luz, pellizco/rueda acerca, doble toque vuelve, «Ver de cerca». Leyenda
+  «Vista ilustrativa del bordado; no cambia tu pedido»: no toca pedido, precio ni lo que va al NT.
+  Sin WebGL2, el logotipo sobre el color plano con aviso.

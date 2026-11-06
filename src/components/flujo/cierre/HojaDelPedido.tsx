@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ImageOff, Minus, Pencil, Plus, X } from "lucide-react";
 import { EditorDePartida } from "@/components/EditorDePartida";
 import { ZoomAlCursor } from "@/components/ZoomAlCursor";
@@ -30,6 +30,11 @@ import { PersonalizacionesDeLaPrenda } from "./PersonalizacionesDeLaPrenda";
 import { personalizacionesDelPedido } from "@/lib/personalizaciones-del-pedido";
 import { arteConHilos, useArtesConHilos } from "@/lib/arte-con-hilos";
 import "./hoja-del-pedido.css";
+
+/* Probador de telas (Diego, 2026-11-06): su código sólo baja al abrirlo. */
+const ProbadorDeTelas = lazy(() =>
+  import("@/components/probador/ProbadorDeTelas").then((m) => ({ default: m.ProbadorDeTelas })),
+);
 
 /* LA HOJA DEL PEDIDO (Diego, 2026-10-19).
  *
@@ -98,6 +103,7 @@ export function HojaDelPedido() {
   const [logoAbierto, setLogoAbierto] = useState<{
     logo: LogoDeLaHoja;
     posicion: string | null;
+    sku?: string | null;
   } | null>(null);
   const abierta = partidas.find((x) => x.id === vistasDe) ?? null;
   const fotoAbierta = abierta ? fotoDe(abierta.modelo) : null;
@@ -125,6 +131,7 @@ export function HojaDelPedido() {
         <VerLogotipo
           logo={logoAbierto.logo}
           posicion={logoAbierto.posicion}
+          sku={logoAbierto.sku ?? null}
           onCerrar={() => setLogoAbierto(null)}
         />
       )}
@@ -303,7 +310,13 @@ export function HojaDelPedido() {
                             <FilaPersonalizacion
                               key={f.id}
                               f={f}
-                              onVerLogo={(logo) => setLogoAbierto({ logo, posicion: f.posicion })}
+                              onVerLogo={(logo) =>
+                                setLogoAbierto({
+                                  logo,
+                                  posicion: f.posicion,
+                                  sku: v.partida.modelo,
+                                })
+                              }
                             />
                           ))}
                         </tbody>
@@ -580,21 +593,25 @@ function FilaPersonalizacion({
 function VerLogotipo({
   logo,
   posicion,
+  sku,
   onCerrar,
 }: {
   logo: LogoDeLaHoja;
   posicion: string | null;
+  /** SKU de la prenda de esa fila: su tela abre primero en el probador. */
+  sku: string | null;
   onCerrar: () => void;
 }) {
   const cerrar = useRef<HTMLButtonElement>(null);
+  const [probando, setProbando] = useState(false);
   useArtesConHilos();
   const grande = arteConHilos(logo.arteSrc, logo.mapa);
   useEffect(() => {
     cerrar.current?.focus();
-    const tecla = (e: KeyboardEvent) => e.key === "Escape" && onCerrar();
+    const tecla = (e: KeyboardEvent) => e.key === "Escape" && !probando && onCerrar();
     document.addEventListener("keydown", tecla);
     return () => document.removeEventListener("keydown", tecla);
-  }, [onCerrar]);
+  }, [onCerrar, probando]);
   return (
     <div
       className="hoja-dialogo"
@@ -622,6 +639,28 @@ function VerLogotipo({
         <div className="hoja-dialogo__imagen">
           {grande ? <img src={grande} alt={`Logotipo ${logo.nombre}`} /> : <ImageOff aria-hidden />}
         </div>
+        {grande && (
+          <button
+            type="button"
+            className="press hoja-dialogo__probar"
+            onClick={() => setProbando(true)}
+            data-testid="ver-en-otras-telas"
+          >
+            Verlo en otras telas
+          </button>
+        )}
+        {probando && grande && (
+          <Suspense fallback={null}>
+            <ProbadorDeTelas
+              arteSrc={grande}
+              nombre={logo.nombre}
+              anchoCm={logo.anchoCm}
+              altoCm={logo.altoCm}
+              skuPrenda={sku}
+              onCerrar={() => setProbando(false)}
+            />
+          </Suspense>
+        )}
         <dl className="hoja-dialogo__datos">
           <div>
             <dt>Estado</dt>
