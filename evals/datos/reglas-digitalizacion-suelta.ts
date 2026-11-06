@@ -401,5 +401,25 @@ const bloqueantes = (r: ReturnType<typeof caso>) =>
   ok("y vuelve completo tras la recarga", vuelta[0]?.eleccion?.logoNombre === ARTE);
 }
 
+/* ── 6 · «¿Algo más específico?» (Diego, 2026-11-06): pvlogoobserv es la caja
+ *     de especificaciones; pendiente de logotipo, va a pvpedobserv. ────────── */
+{
+  const NOTA = "RESPETAR EL AZUL DEL LOGOTIPO";
+  const conLogo = caso([], [{ ...suelta("d1", "logo"), nota: NOTA }]);
+  ok("6 · Zod admite la nota", conLogo.zod.success, conLogo.zod.error?.message);
+  const obs = conLogo.altas[0]?.entrada.observacion ?? "";
+  ok("6 · con logo la nota abre la observación del alta (pvlogoobserv)", obs.startsWith(NOTA), obs);
+  ok("6 · y lo planeado sigue ahí", obs.includes("Digitalización sin prenda"), obs);
+  const pend = caso([], [{ ...suelta("d1", "pendiente"), nota: NOTA }]);
+  const po = pend.envio.json.PedidoObserv.observaciones ?? "";
+  ok("6 · pendiente: la nota va a pvpedobserv", po.includes(`Digitalización: ${NOTA}`), po);
+  ok("6 · y conserva PENDIENTE DE SUBIR LOGOTIPO", po.includes(OBSERVACION_PENDIENTE_DE_LOGO), po);
+  const sinNota = caso([], [suelta("d1", "pendiente")]);
+  ok(
+    "6 · sin nota no agrega renglón vacío",
+    !(sinNota.envio.json.PedidoObserv.observaciones ?? "").includes("Digitalización:"),
+  );
+}
+
 console.log(`reglas-digitalizacion-suelta: ${pasan} pasan, ${fallas} fallan`);
 if (fallas > 0) process.exit(1);

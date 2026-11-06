@@ -92,6 +92,7 @@ export function sueltaSolicitada(d: DigitalizacionSuelta): DigitalizacionSueltaS
           },
         }
       : {}),
+    ...(d.nota?.trim() ? { nota: d.nota.trim().slice(0, 240) } : {}),
     lista: d.lista,
   };
 }

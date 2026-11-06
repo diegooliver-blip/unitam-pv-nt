@@ -46,6 +46,11 @@ export type DigitalizacionSuelta = {
   tamanoPlaneado: TamanoBordado;
   /** Dónde se piensa bordar. Sólo contexto: no se aplica a ninguna prenda. */
   posicionPlaneada?: { clave: string; descripcion: string } | undefined;
+  /** «¿Algo más específico?» (Diego, 2026-11-06): las especificaciones que
+   *  escribe quien atiende. Con logotipo van en la observación del alta
+   *  (pvlogoobserv, el mismo destino que la nota del estudio de bordado);
+   *  pendiente de logotipo, en las observaciones del pedido (pvpedobserv). */
+  nota?: string | undefined;
   /** Lista de precios del cobro (la del encabezado al agregarla). */
   lista: Lista;
 };
@@ -88,11 +93,19 @@ export function faltasDeSuelta(s: DigitalizacionSuelta): string[] {
  *  si el pedido lleva alguna suelta en modo pendiente. */
 export function observacionesConPendienteDeLogo(
   notas: readonly string[],
-  sueltas: readonly Pick<DigitalizacionSuelta, "modo">[],
+  sueltas: readonly (Pick<DigitalizacionSuelta, "modo"> & { nota?: string | undefined })[],
 ): string[] {
-  if (!sueltas.some((s) => s.modo === "pendiente")) return [...notas];
-  if (notas.includes(OBSERVACION_PENDIENTE_DE_LOGO)) return [...notas];
-  return [...notas, OBSERVACION_PENDIENTE_DE_LOGO];
+  const out = [...notas];
+  const pendientes = sueltas.filter((s) => s.modo === "pendiente");
+  if (pendientes.length === 0) return out;
+  if (!out.includes(OBSERVACION_PENDIENTE_DE_LOGO)) out.push(OBSERVACION_PENDIENTE_DE_LOGO);
+  /* Sin logotipo no hay alta ni pvlogoobserv: la especificación va aquí. */
+  for (const s of pendientes) {
+    const n = (s.nota ?? "").trim();
+    const linea = n ? `Digitalización: ${n}` : "";
+    if (linea && !out.includes(linea)) out.push(linea);
+  }
+  return out;
 }
 
 /** LA DIGITALIZACIÓN CON LOGOTIPO EN EL CAMINO DEL ARTE (2026-11-05). El cierre

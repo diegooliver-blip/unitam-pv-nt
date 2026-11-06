@@ -8,8 +8,8 @@
           "id": "logo-objetivo-10h",
           "titulo": "OBJETIVO PRINCIPAL (10 h): cualquier imagen → render útil para bordado",
           "estado": "en-curso",
-          "fecha": "2026-11-02",
-          "detalle": "Fase 1: 5 investigaciones (modelos de IA, procesamiento clásico, requisitos de bordado, evaluación y robustez, auditoría del pipeline). Fase 2: integrar por iteraciones con banco de 330 casos + juez. Medida de main el 2-nov (muestra de 30, evals/laboratorio/resultados/base0211): útil para bordar 14.3 %, precisión de «listo» 42.3 %, IoU de máscara media 0.719, determinismo 100 %; estabilidad del recorte sobre las 7 fotos reales 35.7 % (meta 99 %). En producción la salida segura es «Usar la imagen del cliente» y el editor en vivo. Sigue abierto: no se marca hecho con esos números."
+          "fecha": "2026-11-06",
+          "detalle": "2026-11-06 · MANDATO DE DIEGO: el 100 % de los recortes debe servir para bordar. Fase 1: 5 investigaciones (modelos de IA, procesamiento clásico, requisitos de bordado, evaluación y robustez, auditoría del pipeline). Fase 2: integrar por iteraciones con banco de 330 casos + juez. Medida de main el 2-nov (muestra de 30, evals/laboratorio/resultados/base0211): útil para bordar 14.3 %, precisión de «listo» 42.3 %, IoU de máscara media 0.719, determinismo 100 %; estabilidad del recorte sobre las 7 fotos reales 35.7 % (meta 99 %). En producción la salida segura es «Usar la imagen del cliente» y el editor en vivo. Sigue abierto: no se marca hecho con esos números."
         },
         {
           "id": "logo-qr",
@@ -81,6 +81,20 @@
           "estado": "hecho",
           "fecha": "2026-11-04",
           "detalle": "111 hilos IRIS activos en pvcatcolor (antes 298 con 185 de color estimado)."
+        },
+        {
+          "id": "qr-elige-tratamiento",
+          "titulo": "QR: el cliente elige si su imagen se limpia y recorta sola o va tal cual",
+          "estado": "en-curso",
+          "fecha": "2026-11-06",
+          "detalle": "Pedido de Diego del 6-nov. Ventanita en el celular tras cada imagen; la elección viaja por el relevo y la tablet la respeta."
+        },
+        {
+          "id": "probador-de-telas",
+          "titulo": "Probador de telas: el logotipo bordado sobre otras telas y colores",
+          "estado": "en-curso",
+          "fecha": "2026-11-06",
+          "detalle": "Pedido de Diego del 6-nov. En «¿Así va tu pedido?», dentro de cada logotipo: render WebGL2 hiperrealista (tejido real del ERP, color medido en la foto real de la prenda, puntada satín/relleno/corrida con relieve y brillo de hilo). Es vista, no cambia el pedido."
         }
       ]
     },
@@ -124,7 +138,7 @@
           "titulo": "Recodificación con la dueña real: buscador de las 108 sucursales y digitalizaciones por sucursal",
           "estado": "hecho",
           "fecha": "2026-10-18",
-          "detalle": "pvcatlogotipos.cve_sucursal en vivo (671 494 logotipos): buscador = Spu_solLogObtieneLogos acción 3 (200 propios + 100 ajenos) con dueña y veredicto por renglón (propio / recodificación / Cancelado / En Diseño / LogosNoRecod); tabla por sucursal vivo o copia (npm run datos:logotipos-por-sucursal); regla del ERP «recodificación de otra tienda sólo cambia color» (Usp_VerificaModRecos) como aviso. Bridge /erp/logotipos/* para el modo directo. Falta: escritura del SP (Sistemas)."
+          "detalle": "pvcatlogotipos.cve_sucursal en vivo (671 494 logotipos): buscador = Spu_solLogObtieneLogos acción 3 (200 propios + 100 ajenos) con dueña y veredicto por renglón (propio / recodificación / Cancelado / En Diseño / LogosNoRecod); tabla por sucursal vivo o copia (npm run datos:logotipos-por-sucursal); regla del ERP «recodificación de otra tienda sólo cambia color» (Usp_VerificaModRecos) como aviso. Bridge /erp/logotipos/* para el modo directo. 2026-11-06 (Diego): no falta nada de Sistemas; la recodificación ya se escribe y va a la sucursal específica."
         }
       ]
     },
@@ -314,8 +328,8 @@
           "id": "digitalizacion-producto",
           "titulo": "DIGITALIZACIÓN como producto del catálogo (con logotipo o pendiente)",
           "estado": "hecho",
-          "fecha": "2026-11-04",
-          "detalle": "Verificado en el NT el 5-nov: PB 10644 (pendiente: DIGITALIZACIO ×1, $160.00, observación) y PB 10646 (con logotipo: alta PB535 Grande LG001B con imagen, pvpeddigit). Pide descripción y tela en su pantalla; tamaño por medida. Regresión: PB 10642 (polo, 2 digitalizaciones por tamaño) y PB 10643 (gorra). Falta confirmar dónde queda lo planeado (pvlogoobserv); posición planeada sólo texto (Sistemas)."
+          "fecha": "2026-11-06",
+          "detalle": "Verificado en el NT el 5-nov: PB 10644 (pendiente: DIGITALIZACIO ×1, $160.00, observación) y PB 10646 (con logotipo: alta PB535 Grande LG001B con imagen, pvpeddigit). Pide descripción y tela en su pantalla; tamaño por medida. Regresión: PB 10642 (polo, 2 digitalizaciones por tamaño) y PB 10643 (gorra). 2026-11-06: pvlogoobserv es la caja «¿Algo más específico?» (Diego); la digitalización ya la tiene: con logotipo va a pvlogoobserv antes de lo planeado, pendiente va a pvpedobserv."
         }
       ]
     },

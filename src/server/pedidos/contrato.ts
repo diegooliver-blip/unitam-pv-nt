@@ -138,6 +138,7 @@ export const EsquemaDigitalizacionSuelta = z
       })
       .optional(),
     posicionPlaneada: z.strictObject({ clave: texto(40), descripcion: texto(120) }).optional(),
+    nota: texto(240).optional(),
     lista,
   })
   .refine(

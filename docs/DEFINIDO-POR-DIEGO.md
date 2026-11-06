@@ -2089,3 +2089,17 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
     «Quitar» pregunta antes. La hoja del pedido, el desglose, el comprobante y el PDF reciben las
     sueltas en su partida de digitalizaciones. Con sólo digitalizaciones el carrito deja «Pagar
     ahora» y el catálogo «Ver carrito y continuar». Los 6 taps del bordado no se tocan.
+
+## 2026-11-06 · Correcciones de Diego y mandato del logotipo
+
+- **La recodificación no depende de Sistemas.** Ya se escribe y va a la sucursal específica; nada
+  queda pendiente de habilitar. No volver a listarla como «falta escritura del SP».
+- **`pvlogoobserv` es la caja de especificaciones del estudio de bordado** («¿Algo más
+  específico?», `MenuDeTamano.tsx`): ahí se anotan las observaciones del logotipo. La
+  digitalización del catálogo tiene la misma caja (`DigitalizacionDelCatalogo.tsx`,
+  `DigitalizacionSuelta.nota`): con logotipo, la nota abre la observación del alta (pvlogoobserv)
+  y después va lo planeado; pendiente de logotipo, va a `pvpedobserv` como «Digitalización: …»,
+  junto a «PENDIENTE DE SUBIR LOGOTIPO». Eval `reglas-digitalizacion-suelta` (caso 6).
+- **Mandato: el 100 % de los recortes automáticos debe servir para bordar.** Las cifras del
+  laboratorio («útil para bordar», precisión de «listo») se le reportan a Diego en cuanto se
+  miden, sin esperar a que pregunte.

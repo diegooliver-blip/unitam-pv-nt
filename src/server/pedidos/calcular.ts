@@ -149,6 +149,7 @@ export function sueltasDelServidor(
     tecnica: d.tecnica,
     tamanoPlaneado: d.tamano,
     ...(d.posicionPlaneada ? { posicionPlaneada: d.posicionPlaneada } : {}),
+    ...(d.nota?.trim() ? { nota: d.nota.trim() } : {}),
     lista: d.lista,
   }));
 }

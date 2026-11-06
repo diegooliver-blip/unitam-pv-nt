@@ -354,6 +354,7 @@ export function HojaDigitalizacion({
   const [posicion, setPosicion] = useState<DigitalizacionSuelta["posicionPlaneada"]>(
     existente?.posicionPlaneada,
   );
+  const [nota, setNota] = useState(existente?.nota ?? "");
 
   const borrador: Omit<DigitalizacionSuelta, "id"> = useMemo(
     () => ({
@@ -365,9 +366,10 @@ export function HojaDigitalizacion({
           ? tamanoDeSuelta({ modo, eleccion, tecnica, tamanoPlaneado: tamano })
           : tamano,
       ...(posicion ? { posicionPlaneada: posicion } : {}),
+      ...(nota.trim() ? { nota: nota.trim() } : {}),
       lista: existente?.lista ?? lista,
     }),
-    [modo, eleccion, tecnica, tamano, posicion, existente?.lista, lista],
+    [modo, eleccion, tecnica, tamano, posicion, nota, existente?.lista, lista],
   );
   /* La descripción la exige el alta del NT (PB p34, 2026-11-05): sin prenda no hay
    * estudio donde se escriba, así que se pide aquí antes de agregar. */
@@ -385,6 +387,7 @@ export function HojaDigitalizacion({
         ...borrador,
         eleccion: modo === "logo" ? eleccion : undefined,
         posicionPlaneada: posicion,
+        nota: nota.trim() || undefined,
       });
     } else agregarDigitalizacion(borrador);
     onListo();
@@ -580,6 +583,29 @@ export function HojaDigitalizacion({
                   </option>
                 ))}
               </select>
+            </label>
+            {/* La misma caja del estudio de bordado (MenuDeTamano «¿Algo más
+             * específico?»): con logotipo viaja a pvlogoobserv; pendiente, a
+             * las observaciones del pedido (Diego, 2026-11-06). */}
+            <label className="flex flex-col gap-1">
+              <span className="text-[13px] font-semibold text-foreground">
+                ¿Algo más específico?
+              </span>
+              <textarea
+                data-testid="digitalizacion-nota"
+                className="rounded-xl border-2 border-border bg-card px-3 py-2 text-[15px]"
+                value={nota}
+                onChange={(ev) => setNota(ev.target.value)}
+                rows={2}
+                maxLength={240}
+                placeholder="Ej: respetar el azul del logotipo; las letras de abajo más gruesas."
+              />
+              <small className="text-xs text-muted-foreground">
+                {modo === "logo"
+                  ? "Viaja con el logotipo a Diseño (observaciones del logotipo)."
+                  : "Viaja en las observaciones del pedido."}{" "}
+                {nota.length}/240
+              </small>
             </label>
             {faltas.map((f) => (
               <p key={f} className="text-xs text-destructive">

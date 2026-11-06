@@ -194,6 +194,8 @@ export function altasDeLasPartidas(
     planeado.set(
       llave,
       [
+        /* La especificación de quien atiende va primero: es lo que Diseño lee. */
+        (s.nota ?? "").trim(),
         "Digitalización sin prenda",
         `planeado: ${s.tecnica}, ${s.tamanoPlaneado}`,
         s.posicionPlaneada?.descripcion.trim()
