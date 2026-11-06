@@ -6,7 +6,11 @@ import { alCarrito, alTamanoEnLaPrenda, clienteNuevo, cruzarElMarcado } from "./
  * ventana del logotipo abre «Verlo en otras telas»: el logotipo bordado sobre
  * telas reales. El camino de Diego: catálogo → carrito → bordado → hoja. */
 
-test.beforeEach(({ page }) => cruzarElMarcado(page));
+test.beforeEach(async ({ page }) => {
+  /* El probador está apagado para el mostrador hasta que el acercamiento pase. */
+  await page.addInitScript(() => localStorage.setItem("unitam:probador", "1"));
+  await cruzarElMarcado(page);
+});
 
 const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
 const CAPTURAS = process.env.CAPTURAS_PROBADOR ?? "";
@@ -92,6 +96,12 @@ for (const vp of [
     await page.waitForTimeout(800);
     if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/probador-${vp.width}-b.png` });
     void desborda;
+
+    /* De cerca, sobre la tela de la prenda (gabardina clara): ahí se juzga la puntada. */
+    await tejidos.first().click();
+    await probador.getByRole("button", { name: /Ver de cerca/i }).click();
+    await page.waitForTimeout(800);
+    if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/probador-${vp.width}-cerca.png` });
 
     await page.keyboard.press("Escape");
     await expect(probador).toHaveCount(0);

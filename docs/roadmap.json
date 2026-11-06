@@ -85,16 +85,16 @@
         {
           "id": "qr-elige-tratamiento",
           "titulo": "QR: el cliente elige si su imagen se limpia y recorta sola o va tal cual",
-          "estado": "en-curso",
+          "estado": "hecho",
           "fecha": "2026-11-06",
-          "detalle": "Pedido de Diego del 6-nov. Ventanita en el celular tras cada imagen; la elección viaja por el relevo y la tablet la respeta."
+          "detalle": "Pedido de Diego del 6-nov. El celular pregunta por cada imagen «Que UNITAM la limpie y recorte» / «Usarla así, como la subí»; la elección viaja por el relevo (`tratamiento`) y la tablet la respeta (aviso «El cliente pidió usarla tal cual», con opción de limpiarla de todos modos). e2e v36, v63 (caso tal cual), v70."
         },
         {
           "id": "probador-de-telas",
           "titulo": "Probador de telas: el logotipo bordado sobre otras telas y colores",
           "estado": "en-curso",
           "fecha": "2026-11-06",
-          "detalle": "Pedido de Diego del 6-nov. En «¿Así va tu pedido?», dentro de cada logotipo: render WebGL2 hiperrealista (tejido real del ERP, color medido en la foto real de la prenda, puntada satín/relleno/corrida con relieve y brillo de hilo). Es vista, no cambia el pedido."
+          "detalle": "Pedido de Diego del 6-nov. Hecho: 128 colores reales medidos en las fotos de 274 prendas, tejido del ERP (la tela de la prenda abre primero), mapas de puntada (satín/relleno/corrida, ≤ 12 hilos), render WebGL2 con luz, zoom y aviso de contraste; vista completa sin moiré. APAGADO para el mostrador (localStorage «unitam:probador»=1 lo enciende): el acercamiento todavía no se ve como foto (piqué de cerca, escalones en remates de satín, punto de la «i»). e2e v71."
         }
       ]
     },

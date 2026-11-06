@@ -590,6 +590,18 @@ function FilaPersonalizacion({
 }
 
 /* EL LOGOTIPO EN GRANDE (la hoja abre un diálogo al tocar la miniatura). */
+/* PROBADOR DE TELAS APAGADO PARA EL MOSTRADOR (2026-11-06). La vista completa
+ * ya pasa; el acercamiento todavía no se ve como foto y no se presenta así.
+ * Se enciende sólo para revisión interna: localStorage «unitam:probador» = "1"
+ * (lo pone la e2e v71). Al darlo por bueno, esto regresa `true`. */
+function probadorEncendido(): boolean {
+  try {
+    return globalThis.localStorage?.getItem("unitam:probador") === "1";
+  } catch {
+    return false;
+  }
+}
+
 function VerLogotipo({
   logo,
   posicion,
@@ -606,6 +618,7 @@ function VerLogotipo({
   const [probando, setProbando] = useState(false);
   useArtesConHilos();
   const grande = arteConHilos(logo.arteSrc, logo.mapa);
+  const probadorVisible = useMemo(probadorEncendido, []);
   useEffect(() => {
     cerrar.current?.focus();
     const tecla = (e: KeyboardEvent) => e.key === "Escape" && !probando && onCerrar();
@@ -639,7 +652,7 @@ function VerLogotipo({
         <div className="hoja-dialogo__imagen">
           {grande ? <img src={grande} alt={`Logotipo ${logo.nombre}`} /> : <ImageOff aria-hidden />}
         </div>
-        {grande && (
+        {grande && probadorVisible && (
           <button
             type="button"
             className="press hoja-dialogo__probar"
