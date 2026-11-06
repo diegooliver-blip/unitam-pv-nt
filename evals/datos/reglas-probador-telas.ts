@@ -67,6 +67,23 @@ comprobar(
   telaDeLaPrenda(null) === null && telaDeLaPrenda("ZZZZZZZZZZZZZ") === null,
 );
 
+/* La tela de la prenda manda (Diego vio una camisa abrir en «Piqué de polo»). */
+import { telaInicialDeLaPrenda } from "@/lib/probador-telas/catalogo";
+for (const [sku, tejido] of [
+  ["CACSML0A2203C", "gabardina"], // camisa casual: Borus (gabardina) en 162 de 184 artículos
+  ["PLCSMLCJ6302C", "pique"], // playera polo
+  ["BLCSML0A2414D", "mezclilla"], // blusa de mezclilla
+  ["BAISTCBA6830U", "gabardina"], // bata industrial de gabardina
+] as const) {
+  const t = telaInicialDeLaPrenda(sku);
+  comprobar(
+    `${sku} abre en ${tejido} con SU color medido`,
+    t?.tela.tejido === tejido && t.como === "exacta" && t.tela.skus.includes(sku),
+    t ? `${t.tela.id} ${t.como}` : "null",
+  );
+}
+comprobar("una camisa no abre en piqué", telaDeLaPrenda("CACSML0A2203C")?.tejido !== "pique");
+
 /* Determinismo: correr el generador otra vez deja el JSON idéntico. */
 const antes = fs.readFileSync(JSON_TELAS, "utf8");
 execFileSync(

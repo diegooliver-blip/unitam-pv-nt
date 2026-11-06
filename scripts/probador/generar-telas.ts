@@ -21,6 +21,7 @@ import path from "node:path";
 import sharp from "sharp";
 import { PRENDAS } from "@/lib/catalogo-oficial";
 import type { Tejido } from "@/lib/probador-telas/tipos";
+import { deltaE00 } from "@/lib/probador-telas/color";
 
 const RAIZ = process.cwd();
 const ERP = JSON.parse(
@@ -150,63 +151,6 @@ const ORDEN_TEJIDO: Tejido[] = [
   "foamy",
 ];
 
-/* ── color: sRGB → Lab → ΔE00 ───────────────────────────────────────────── */
-function lab([r, g, b]: number[]) {
-  const lin = (c: number) => ((c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-  const [R, G, B] = [lin(r), lin(g), lin(b)];
-  const X = (R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047;
-  const Y = R * 0.2126 + G * 0.7152 + B * 0.0722;
-  const Z = (R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883;
-  const f = (t: number) => (t > 216 / 24389 ? Math.cbrt(t) : ((24389 / 27) * t + 16) / 116);
-  return [116 * f(Y) - 16, 500 * (f(X) - f(Y)), 200 * (f(Y) - f(Z))];
-}
-export function deltaE00(a: number[], b: number[]) {
-  const [L1, a1, b1] = lab(a);
-  const [L2, a2, b2] = lab(b);
-  const rad = Math.PI / 180;
-  const C1 = Math.hypot(a1, b1),
-    C2 = Math.hypot(a2, b2),
-    Cm = (C1 + C2) / 2;
-  const G = 0.5 * (1 - Math.sqrt(Cm ** 7 / (Cm ** 7 + 25 ** 7)));
-  const a1p = a1 * (1 + G),
-    a2p = a2 * (1 + G);
-  const C1p = Math.hypot(a1p, b1),
-    C2p = Math.hypot(a2p, b2);
-  const h = (x: number, y: number) =>
-    x === 0 && y === 0 ? 0 : (Math.atan2(y, x) / rad + 360) % 360;
-  const h1 = h(a1p, b1),
-    h2 = h(a2p, b2);
-  const dL = L2 - L1,
-    dC = C2p - C1p;
-  let dh = 0;
-  if (C1p * C2p !== 0)
-    dh = Math.abs(h2 - h1) <= 180 ? h2 - h1 : h2 - h1 > 180 ? h2 - h1 - 360 : h2 - h1 + 360;
-  const dH = 2 * Math.sqrt(C1p * C2p) * Math.sin((dh / 2) * rad);
-  const Lm = (L1 + L2) / 2,
-    Cmp = (C1p + C2p) / 2;
-  let hm = h1 + h2;
-  if (C1p * C2p !== 0)
-    hm =
-      Math.abs(h1 - h2) <= 180
-        ? (h1 + h2) / 2
-        : h1 + h2 < 360
-          ? (h1 + h2 + 360) / 2
-          : (h1 + h2 - 360) / 2;
-  const T =
-    1 -
-    0.17 * Math.cos((hm - 30) * rad) +
-    0.24 * Math.cos(2 * hm * rad) +
-    0.32 * Math.cos((3 * hm + 6) * rad) -
-    0.2 * Math.cos((4 * hm - 63) * rad);
-  const SL = 1 + (0.015 * (Lm - 50) ** 2) / Math.sqrt(20 + (Lm - 50) ** 2);
-  const SC = 1 + 0.045 * Cmp,
-    SH = 1 + 0.015 * Cmp * T;
-  const RT =
-    -2 *
-    Math.sqrt(Cmp ** 7 / (Cmp ** 7 + 25 ** 7)) *
-    Math.sin(60 * Math.exp(-(((hm - 275) / 25) ** 2)) * rad);
-  return Math.sqrt((dL / SL) ** 2 + (dC / SC) ** 2 + (dH / SH) ** 2 + RT * (dC / SC) * (dH / SH));
-}
 const hex = (c: number[]) =>
   "#" +
   c
@@ -301,6 +245,15 @@ async function main() {
       const tipo = tipoDe(padre);
       const desc = tipo ? `${tipo[1]} ${tipo[2]}`.toUpperCase() : "";
       const porTipo = desc ? REGLAS_TIPO_PRENDA.find((r) => r.patron.test(desc))?.tejido : null;
+      /* Si no, manda el tejido que usa la gran mayoría de los artículos de
+       * ese SKU padre (tercer dato de viTelasArticulo, ≥ 2/3). */
+      const peso = new Map<Tejido, number>();
+      for (const [, nombre, n] of telas) {
+        const t = REGLAS_TELA.find((r) => r.patron.test(nombre))?.tejido;
+        if (t) peso.set(t, (peso.get(t) ?? 0) + n);
+      }
+      const totalPeso = [...peso.values()].reduce((x, y) => x + y, 0);
+      const [mayor, pesoMayor] = [...peso.entries()].sort((x, y) => y[1] - x[1])[0] ?? [null, 0];
       if (porTipo && tejidos.includes(porTipo)) {
         const deEse = cuerpo.filter((c) => c.regla.tejido === porTipo);
         tejido = porTipo;
@@ -309,6 +262,11 @@ async function main() {
           .sort()
           .join(" | ");
         origenTejido = `viTelasArticulo del SKU padre ${padre} trae ${tejidos.join(" y ")}; el tipo de prenda del ERP «${desc}» decide ${porTipo}`;
+      } else if (mayor && pesoMayor >= (totalPeso * 2) / 3) {
+        const deEse = cuerpo.filter((c) => c.regla.tejido === mayor);
+        tejido = mayor;
+        tipoTelaErp = [...new Set(deEse.map((c) => c.nombre))].sort().join(" | ");
+        origenTejido = `viTelasArticulo del SKU padre ${padre} trae ${tejidos.join(" y ")}; ${mayor} lo usan ${pesoMayor} de ${totalPeso} artículos (≥ 2/3)`;
       } else {
         excluidos.push({
           sku: p.sku,
@@ -433,6 +391,13 @@ async function main() {
       .map(([nombre, u]) => ({ nombre, razon: u.razon, skusPadre: u.skus }))
       .sort((a, b) => a.nombre.localeCompare(b.nombre)),
     tejidosSinColor: vacios,
+    /* SKU padre → tejido, para la prenda de un color sin foto: el probador abre
+     * en su tejido con el color medido más parecido y lo dice. */
+    tejidoPorPadre: Object.fromEntries(
+      [...new Map(filas.map((f) => [f.sku.slice(0, 10), f.tejido])).entries()].sort((x, y) =>
+        x[0].localeCompare(y[0]),
+      ),
+    ),
     excluidos,
     telas,
   };

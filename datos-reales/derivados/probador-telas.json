@@ -13,9 +13,9 @@
  },
  "conteo": {
   "prendasConFoto": 342,
-  "conTejido": 180,
-  "excluidas": 162,
-  "colores": 86,
+  "conTejido": 274,
+  "excluidas": 68,
+  "colores": 128,
   "porTejido": {
    "pique": {
     "colores": 17,
@@ -26,20 +26,20 @@
     "skus": 26
    },
    "oxford": {
-    "colores": 2,
-    "skus": 4
+    "colores": 24,
+    "skus": 43
    },
    "gabardina": {
-    "colores": 20,
-    "skus": 47
+    "colores": 25,
+    "skus": 75
    },
    "mezclilla": {
     "colores": 3,
     "skus": 4
    },
    "popelina": {
-    "colores": 25,
-    "skus": 62
+    "colores": 40,
+    "skus": 89
    },
    "lino": {
     "colores": 3,
@@ -888,6 +888,101 @@
   "malla": "ninguna prenda de malla tiene foto real con tejido en el ERP: las gorras no están en pvuTiposPrendaDetalle o viTelasArticulo no les da tela",
   "foamy": "ninguna gorra foamy tiene foto real con tipo de prenda en el ERP (pvuTiposPrendaDetalle no la trae)"
  },
+ "tejidoPorPadre": {
+  "BACSCC0D03": "popelina",
+  "BAHSCCFC42": "popelina",
+  "BAHSECCD06": "popelina",
+  "BAHSMCCC42": "popelina",
+  "BAISMC0C42": "popelina",
+  "BAISMCMD08": "popelina",
+  "BAISML0A20": "gabardina",
+  "BAISML0A38": "gabardina",
+  "BAISTC0A38": "gabardina",
+  "BAISTCBA30": "gabardina",
+  "BAISTCBA68": "gabardina",
+  "BLCSMC0A29": "oxford",
+  "BLCSML0A20": "gabardina",
+  "BLCSML0A22": "gabardina",
+  "BLCSML0A24": "mezclilla",
+  "BLCSML0B55": "gabardina",
+  "BLCSML0K10": "oxford",
+  "BLCSMLIE66": "oxford",
+  "BLCSMLPB55": "popelina",
+  "BLCSMLPK16": "oxford",
+  "BLCSMMCA29": "oxford",
+  "BLCSMMLA22": "gabardina",
+  "BLCSMMLA29": "oxford",
+  "BLCSMMLE07": "popelina",
+  "BLCSPMLB55": "popelina",
+  "BLEJSMLB55": "popelina",
+  "BLEJSMLE07": "popelina",
+  "BLEJSMLJ65": "oxford",
+  "BLEJSMLJ66": "popelina",
+  "BLEJSMLJ67": "popelina",
+  "BLEJSMLJ68": "popelina",
+  "BLVSML0E04": "popelina",
+  "BLVSML0F43": "popelina",
+  "BLVSTC0F43": "popelina",
+  "CACSML0A20": "gabardina",
+  "CACSML0A22": "gabardina",
+  "CACSML0A24": "mezclilla",
+  "CACSML0A29": "oxford",
+  "CACSML0B55": "gabardina",
+  "CACSML0K10": "oxford",
+  "CACSMLIE66": "oxford",
+  "CACSMLPB55": "popelina",
+  "CACSMLPK16": "oxford",
+  "CACSPMLB55": "popelina",
+  "CACSPMLE07": "popelina",
+  "CAEJSMCO01": "lino",
+  "CAEJSMLB55": "popelina",
+  "CAEJSMLE07": "popelina",
+  "CAEJSMLJ65": "oxford",
+  "CAEJSMLJ66": "popelina",
+  "CAEJSMLJ67": "popelina",
+  "CAEJSMLJ68": "popelina",
+  "CAIS1BTA23": "mezclilla",
+  "CAIS2BTA35": "mezclilla",
+  "CAISML0A30": "gabardina",
+  "CAISML0A38": "gabardina",
+  "CAISML0B53": "popelina",
+  "CAISMLBE08": "popelina",
+  "CAVSML0F43": "popelina",
+  "CHISCAZI65": "popelina",
+  "CHISR00G45": "nylon",
+  "CLISRG0J64": "popelina",
+  "CSCS000C42": "popelina",
+  "FICBU00L28": "popelina",
+  "FICSCV0L28": "popelina",
+  "FICSCVUL28": "popelina",
+  "FICSLF0B55": "gabardina",
+  "GOCSTP0A28": "pique",
+  "JCCSCC0D03": "popelina",
+  "JCCSCV0D06": "popelina",
+  "JQCSDCPB55": "gabardina",
+  "JQHSCBAB55": "gabardina",
+  "JQHSCODB55": "gabardina",
+  "JQHSDBAB55": "gabardina",
+  "OVIMLRCA27": "gabardina",
+  "OVIMLRSA27": "gabardina",
+  "OVISMLCA20": "gabardina",
+  "OVISMLCA30": "gabardina",
+  "OVISMLCA38": "gabardina",
+  "OVISMLCA68": "gabardina",
+  "OVISMLSA20": "gabardina",
+  "OVISMLSA30": "gabardina",
+  "OVISMLSA38": "gabardina",
+  "OVISMLSA68": "gabardina",
+  "OVISMLSB17": "popelina",
+  "OVISSNPA38": "gabardina",
+  "PLCCRMLA37": "jersey",
+  "PLCSCR0A37": "jersey",
+  "PLCSCTPD03": "jersey",
+  "PLCSDTPD03": "jersey",
+  "PLCSMLCJ63": "pique",
+  "PLCSTPCJ63": "pique",
+  "PLCSTPDJ63": "pique"
+ },
  "excluidos": [
   {
    "sku": "BAHSDD0I6502D",
@@ -902,32 +997,8 @@
    "motivo": "el SKU padre BLCSMC0A22 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
   },
   {
-   "sku": "BLCSMC0A2979D",
-   "motivo": "el SKU padre BLCSMC0A29 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "BLCSML0A2003D",
-   "motivo": "el SKU padre BLCSML0A20 trae telas de tejidos distintos (popelina, gabardina); no se elige una"
-  },
-  {
    "sku": "BLCSML0A2138D",
    "motivo": "el SKU padre BLCSML0A21 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "BLCSML0A2203D",
-   "motivo": "el SKU padre BLCSML0A22 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "BLCSML0A2238D",
-   "motivo": "el SKU padre BLCSML0A22 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "BLCSML0A2245D",
-   "motivo": "el SKU padre BLCSML0A22 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "BLCSML0A2284D",
-   "motivo": "el SKU padre BLCSML0A22 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
   },
   {
    "sku": "BLCSML0A2978D",
@@ -938,116 +1009,12 @@
    "motivo": "el SKU padre BLCSML0A29 trae telas de tejidos distintos (oxford, popelina); no se elige una"
   },
   {
-   "sku": "BLCSML0B5501D",
-   "motivo": "el SKU padre BLCSML0B55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "BLCSML0B5510D",
-   "motivo": "el SKU padre BLCSML0B55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "BLCSML0B5545D",
-   "motivo": "el SKU padre BLCSML0B55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "BLCSML0B55H5D",
-   "motivo": "el SKU padre BLCSML0B55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "BLCSML0B55H6D",
-   "motivo": "el SKU padre BLCSML0B55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "BLCSML0B55H7D",
-   "motivo": "el SKU padre BLCSML0B55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "BLCSMLIE6618D",
-   "motivo": "el SKU padre BLCSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "BLCSMLIE6622D",
-   "motivo": "el SKU padre BLCSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "BLCSMLIE6644D",
-   "motivo": "el SKU padre BLCSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "BLCSMLIE6678D",
-   "motivo": "el SKU padre BLCSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "BLCSMLIE6679D",
-   "motivo": "el SKU padre BLCSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "BLCSMLIE6687D",
-   "motivo": "el SKU padre BLCSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "BLCSMLIE66K5D",
-   "motivo": "el SKU padre BLCSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
    "sku": "BLCSMLIE6786D",
    "motivo": "telas del ERP sin tejido del render: TERMOFLEX SU60410 BLANCO | TELA USA BLUE 8X8  (MIL RAYAS)"
   },
   {
-   "sku": "BLCSMLPK1643D",
-   "motivo": "el SKU padre BLCSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "BLCSMLPK1678D",
-   "motivo": "el SKU padre BLCSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "BLCSMLPK1679D",
-   "motivo": "el SKU padre BLCSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "BLCSMLPK1687D",
-   "motivo": "el SKU padre BLCSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "BLCSMLPK1690D",
-   "motivo": "el SKU padre BLCSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "BLCSMLPK1691D",
-   "motivo": "el SKU padre BLCSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "BLCSMLPK16K5D",
-   "motivo": "el SKU padre BLCSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "BLCSMLPK16L8D",
-   "motivo": "el SKU padre BLCSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
    "sku": "BLCSMMCA2284D",
    "motivo": "el SKU padre BLCSMMCA22 no está en pvuTiposPrendaDetalle"
-  },
-  {
-   "sku": "BLCSMMLA2238D",
-   "motivo": "el SKU padre BLCSMMLA22 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "BLCSMMLA2284D",
-   "motivo": "el SKU padre BLCSMMLA22 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "BLCSPMLB5501D",
-   "motivo": "el SKU padre BLCSPMLB55 trae telas de tejidos distintos (popelina, gabardina); no se elige una"
-  },
-  {
-   "sku": "BLCSPMLB5502D",
-   "motivo": "el SKU padre BLCSPMLB55 trae telas de tejidos distintos (popelina, gabardina); no se elige una"
-  },
-  {
-   "sku": "BLCSPMLB5546D",
-   "motivo": "el SKU padre BLCSPMLB55 trae telas de tejidos distintos (popelina, gabardina); no se elige una"
   },
   {
    "sku": "BLEJSCBS67S4D",
@@ -1106,30 +1073,6 @@
    "motivo": "telas del ERP sin tejido del render: TELA RAYAS 60/40 ALG/POL MARINO / BLANCO HFD600563-1 | TERMOFLEX SU60410 BLANCO"
   },
   {
-   "sku": "BLEJSMLJ6519D",
-   "motivo": "el SKU padre BLEJSMLJ65 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "BLEJSMLJ65L6D",
-   "motivo": "el SKU padre BLEJSMLJ65 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "BLEJSMLJ65O4D",
-   "motivo": "el SKU padre BLEJSMLJ65 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "BLEJSMLJ66L4D",
-   "motivo": "el SKU padre BLEJSMLJ66 trae telas de tejidos distintos (popelina, oxford); no se elige una"
-  },
-  {
-   "sku": "BLEJSMLJ66L5D",
-   "motivo": "el SKU padre BLEJSMLJ66 trae telas de tejidos distintos (popelina, oxford); no se elige una"
-  },
-  {
-   "sku": "BLEJSMLJ66N6D",
-   "motivo": "el SKU padre BLEJSMLJ66 trae telas de tejidos distintos (popelina, oxford); no se elige una"
-  },
-  {
    "sku": "BLEJSRBS68V1D",
    "motivo": "telas del ERP sin tejido del render: TELA RAYA BAMBOO AZUL CLARO  #08 T0999 - 60% POL, 37.8% VIS- BAM, 2.2% SPAN. | TERMOFLEX SU60410 BLANCO"
   },
@@ -1142,136 +1085,12 @@
    "motivo": "el SKU padre CACSMC0A29 trae telas de tejidos distintos (oxford, popelina); no se elige una"
   },
   {
-   "sku": "CACSML0A2003C",
-   "motivo": "el SKU padre CACSML0A20 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
    "sku": "CACSML0A2138C",
    "motivo": "el SKU padre CACSML0A21 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
   },
   {
-   "sku": "CACSML0A2203C",
-   "motivo": "el SKU padre CACSML0A22 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSML0A2238C",
-   "motivo": "el SKU padre CACSML0A22 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSML0A2245C",
-   "motivo": "el SKU padre CACSML0A22 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSML0A2284C",
-   "motivo": "el SKU padre CACSML0A22 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSML0A2978C",
-   "motivo": "el SKU padre CACSML0A29 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSML0A2979C",
-   "motivo": "el SKU padre CACSML0A29 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSML0B5501C",
-   "motivo": "el SKU padre CACSML0B55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSML0B5510C",
-   "motivo": "el SKU padre CACSML0B55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSML0B55H5C",
-   "motivo": "el SKU padre CACSML0B55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSML0B55H6C",
-   "motivo": "el SKU padre CACSML0B55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSML0B55H7C",
-   "motivo": "el SKU padre CACSML0B55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSMLIE6618C",
-   "motivo": "el SKU padre CACSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSMLIE6622C",
-   "motivo": "el SKU padre CACSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSMLIE6644C",
-   "motivo": "el SKU padre CACSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSMLIE6678C",
-   "motivo": "el SKU padre CACSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSMLIE6679C",
-   "motivo": "el SKU padre CACSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSMLIE6687C",
-   "motivo": "el SKU padre CACSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSMLIE66K5C",
-   "motivo": "el SKU padre CACSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
    "sku": "CACSMLIE6786C",
    "motivo": "telas del ERP sin tejido del render: TERMOFLEX SU60410 BLANCO | TELA USA BLUE 8X8  (MIL RAYAS)"
-  },
-  {
-   "sku": "CACSMLPK1643C",
-   "motivo": "el SKU padre CACSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSMLPK1678C",
-   "motivo": "el SKU padre CACSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSMLPK1679C",
-   "motivo": "el SKU padre CACSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSMLPK1687C",
-   "motivo": "el SKU padre CACSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSMLPK1690C",
-   "motivo": "el SKU padre CACSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSMLPK1691C",
-   "motivo": "el SKU padre CACSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSMLPK16K5C",
-   "motivo": "el SKU padre CACSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSMLPK16L8C",
-   "motivo": "el SKU padre CACSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSPMLB5501C",
-   "motivo": "el SKU padre CACSPMLB55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSPMLB5502C",
-   "motivo": "el SKU padre CACSPMLB55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSPMLB5510C",
-   "motivo": "el SKU padre CACSPMLB55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "CACSPMLB5546C",
-   "motivo": "el SKU padre CACSPMLB55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
   },
   {
    "sku": "CAEJSCBS67S4C",
@@ -1326,44 +1145,8 @@
    "motivo": "telas del ERP sin tejido del render: TERMOFLEX SU60410 BLANCO | TELA RAYAS 60/40 ALG/POL MARINO / BLANCO HFD600563-1"
   },
   {
-   "sku": "CAEJSMLJ6519C",
-   "motivo": "el SKU padre CAEJSMLJ65 trae telas de tejidos distintos (popelina, oxford); no se elige una"
-  },
-  {
-   "sku": "CAEJSMLJ65L6C",
-   "motivo": "el SKU padre CAEJSMLJ65 trae telas de tejidos distintos (popelina, oxford); no se elige una"
-  },
-  {
-   "sku": "CAEJSMLJ65O4C",
-   "motivo": "el SKU padre CAEJSMLJ65 trae telas de tejidos distintos (popelina, oxford); no se elige una"
-  },
-  {
-   "sku": "CAEJSMLJ66L4C",
-   "motivo": "el SKU padre CAEJSMLJ66 trae telas de tejidos distintos (popelina, oxford); no se elige una"
-  },
-  {
-   "sku": "CAEJSMLJ66L5C",
-   "motivo": "el SKU padre CAEJSMLJ66 trae telas de tejidos distintos (popelina, oxford); no se elige una"
-  },
-  {
-   "sku": "CAEJSMLJ66N6C",
-   "motivo": "el SKU padre CAEJSMLJ66 trae telas de tejidos distintos (popelina, oxford); no se elige una"
-  },
-  {
    "sku": "CAEJSRBS68V1C",
    "motivo": "telas del ERP sin tejido del render: TERMOFLEX SU60410 BLANCO | TELA RAYA BAMBOO AZUL CLARO  #08 T0999 - 60% POL, 37.8% VIS- BAM, 2.2% SPAN."
-  },
-  {
-   "sku": "CAISML0B5310C",
-   "motivo": "el SKU padre CAISML0B53 trae telas de tejidos distintos (popelina, oxford); no se elige una"
-  },
-  {
-   "sku": "CAISML0B5330C",
-   "motivo": "el SKU padre CAISML0B53 trae telas de tejidos distintos (popelina, oxford); no se elige una"
-  },
-  {
-   "sku": "CHISCAZI6510U",
-   "motivo": "el SKU padre CHISCAZI65 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
   },
   {
    "sku": "CHISFC0B1201U",
@@ -1374,24 +1157,8 @@
    "motivo": "el SKU padre CHISFC0B12 trae telas de tejidos distintos (popelina, gabardina, pique); no se elige una"
   },
   {
-   "sku": "CLISRG0J6411U",
-   "motivo": "el SKU padre CLISRG0J64 trae telas de tejidos distintos (popelina, gabardina); no se elige una"
-  },
-  {
-   "sku": "CLISRG0J6445U",
-   "motivo": "el SKU padre CLISRG0J64 trae telas de tejidos distintos (popelina, gabardina); no se elige una"
-  },
-  {
    "sku": "FICB000L2802U",
    "motivo": "el SKU padre FICB000L28 trae telas de tejidos distintos (popelina, pique); no se elige una"
-  },
-  {
-   "sku": "FICBU00L2801U",
-   "motivo": "el SKU padre FICBU00L28 trae telas de tejidos distintos (popelina, pique); no se elige una"
-  },
-  {
-   "sku": "FICBU00L2845U",
-   "motivo": "el SKU padre FICBU00L28 trae telas de tejidos distintos (popelina, pique); no se elige una"
   },
   {
    "sku": "FICS000B5502U",
@@ -1450,18 +1217,6 @@
    "motivo": "el SKU padre GOCSTPSA28 no está en pvuTiposPrendaDetalle"
   },
   {
-   "sku": "JCCSCV0D0619D",
-   "motivo": "el SKU padre JCCSCV0D06 trae telas de tejidos distintos (popelina, oxford); no se elige una"
-  },
-  {
-   "sku": "JCCSCV0D06L2D",
-   "motivo": "el SKU padre JCCSCV0D06 trae telas de tejidos distintos (popelina, oxford); no se elige una"
-  },
-  {
-   "sku": "JCCSCV0D06L3D",
-   "motivo": "el SKU padre JCCSCV0D06 trae telas de tejidos distintos (popelina, oxford); no se elige una"
-  },
-  {
    "sku": "JQCSCODB6411D",
    "motivo": "el SKU padre JQCSCODB64 no está en pvuTiposPrendaDetalle"
   },
@@ -1486,44 +1241,8 @@
    "motivo": "el SKU padre JQCSDBAB64 no está en pvuTiposPrendaDetalle"
   },
   {
-   "sku": "JQCSDCPB5501D",
-   "motivo": "el SKU padre JQCSDCPB55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "JQCSDCPB5502D",
-   "motivo": "el SKU padre JQCSDCPB55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "JQCSDCPB5510D",
-   "motivo": "el SKU padre JQCSDCPB55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "JQCSDCPB5546D",
-   "motivo": "el SKU padre JQCSDCPB55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
-   "sku": "JQCSDCPB55M2D",
-   "motivo": "el SKU padre JQCSDCPB55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
-  },
-  {
    "sku": "JQHSBLCB5501C",
    "motivo": "el SKU padre JQHSBLCB55 trae telas de tejidos distintos (popelina, gabardina); no se elige una"
-  },
-  {
-   "sku": "OVISMLSB1710C",
-   "motivo": "el SKU padre OVISMLSB17 trae telas de tejidos distintos (popelina, oxford); no se elige una"
-  },
-  {
-   "sku": "OVISMLSB1740C",
-   "motivo": "el SKU padre OVISMLSB17 trae telas de tejidos distintos (popelina, oxford); no se elige una"
-  },
-  {
-   "sku": "OVISMLSB1743C",
-   "motivo": "el SKU padre OVISMLSB17 trae telas de tejidos distintos (popelina, oxford); no se elige una"
-  },
-  {
-   "sku": "OVISMLSB17R4C",
-   "motivo": "el SKU padre OVISMLSB17 trae telas de tejidos distintos (popelina, oxford); no se elige una"
   },
   {
    "sku": "SUCS702J4801U",
@@ -2226,6 +1945,32 @@
    "mismoColorEn": []
   },
   {
+   "id": "oxford-BLCSMC0A2979D",
+   "tejido": "oxford",
+   "colorHex": "#9E9FB6",
+   "colorNombre": null,
+   "prenda": "BLUSA CASUAL MC OXFORD1 100% ALG",
+   "procedencia": {
+    "sku": "BLCSMC0A2979D",
+    "tipoTelaErp": "TELA POLO 100% ALG. AZUL CELESTE",
+    "foto": "/prendas/BLCSMC0A2979D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSMC0A29 trae oxford y popelina; oxford lo usan 23 de 34 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "BLCSMLIE6679D",
+    "BLCSMMCA2983D",
+    "BLCSMMLA2983D",
+    "CACSML0A2979C",
+    "CACSMLIE6679C"
+   ]
+  },
+  {
    "id": "oxford-BLCSML0K1089D",
    "tejido": "oxford",
    "colorHex": "#C79694",
@@ -2248,16 +1993,16 @@
    ]
   },
   {
-   "id": "oxford-BLCSMMCA2983D",
+   "id": "oxford-BLCSMLIE6618D",
    "tejido": "oxford",
-   "colorHex": "#989AB0",
+   "colorHex": "#BEA3B1",
    "colorNombre": null,
-   "prenda": "BLCSMMCA2983D",
+   "prenda": "BLCSMLIE6618D",
    "procedencia": {
-    "sku": "BLCSMMCA2983D",
-    "tipoTelaErp": "TELA POLO 100% ALG. AZUL CELESTE | TELA POLO 100% ALG. ROSA | TELA POLO 100% ALG. VERDE MUSGO",
-    "foto": "/prendas/BLCSMMCA2983D-frente.webp",
-    "tejidoPorque": "viTelasArticulo del SKU padre BLCSMMCA29: oxford de camisa (pvcattiptela 01 POLO OXFORD, 02 POLYOXFORD, 06 SUPEROXFORD)",
+    "sku": "BLCSMLIE6618D",
+    "tipoTelaErp": "TELA OXFORD 55% POL 45% ALG LISO 2 NEGRO | TELA USA HOBART ORANGE (OXF NARANJA) | TELA USA HOBART PICO MOSS GREEN  (OXF VERDE MUSGO) | TELA USA HOBART/46 BLUE (OXF CELESTE) | TELA USA HOBART/46 GREEN (OXF VDE MANZANA)) | TELA USA HOBART/46 PINK  (OXF ROSA) | TELA USA HOBART/46 PURPLE  (OXF LILA) | TELA USA HOBART/46 TURQUOISE (OXF-TURQUESA) | TELA USA HOBART/46 YELLOW (OXF AMARILLA) | TELA USA HOBART/50 WHITE (OXF BLANCA) Color 0056 | TELA USA OXF WHITE BLUE (T24 RAY BCO/CEL)",
+    "foto": "/prendas/BLCSMLIE6618D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSMLIE66 trae oxford y popelina; oxford lo usan 151 de 159 artículos (≥ 2/3)",
     "zonaMedida": {
      "x0": 0.56,
      "x1": 0.72,
@@ -2266,8 +2011,450 @@
     }
    },
    "mismoColorEn": [
-    "BLCSMMLA2983D"
+    "CACSMLIE6618C"
    ]
+  },
+  {
+   "id": "oxford-BLCSMLIE6622D",
+   "tejido": "oxford",
+   "colorHex": "#A9B493",
+   "colorNombre": null,
+   "prenda": "BLCSMLIE6622D",
+   "procedencia": {
+    "sku": "BLCSMLIE6622D",
+    "tipoTelaErp": "TELA OXFORD 55% POL 45% ALG LISO 2 NEGRO | TELA USA HOBART ORANGE (OXF NARANJA) | TELA USA HOBART PICO MOSS GREEN  (OXF VERDE MUSGO) | TELA USA HOBART/46 BLUE (OXF CELESTE) | TELA USA HOBART/46 GREEN (OXF VDE MANZANA)) | TELA USA HOBART/46 PINK  (OXF ROSA) | TELA USA HOBART/46 PURPLE  (OXF LILA) | TELA USA HOBART/46 TURQUOISE (OXF-TURQUESA) | TELA USA HOBART/46 YELLOW (OXF AMARILLA) | TELA USA HOBART/50 WHITE (OXF BLANCA) Color 0056 | TELA USA OXF WHITE BLUE (T24 RAY BCO/CEL)",
+    "foto": "/prendas/BLCSMLIE6622D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSMLIE66 trae oxford y popelina; oxford lo usan 151 de 159 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CACSMLIE6622C",
+    "CACSMLPK1690C"
+   ]
+  },
+  {
+   "id": "oxford-BLCSMLIE6644D",
+   "tejido": "oxford",
+   "colorHex": "#E9AF82",
+   "colorNombre": null,
+   "prenda": "BLCSMLIE6644D",
+   "procedencia": {
+    "sku": "BLCSMLIE6644D",
+    "tipoTelaErp": "TELA OXFORD 55% POL 45% ALG LISO 2 NEGRO | TELA USA HOBART ORANGE (OXF NARANJA) | TELA USA HOBART PICO MOSS GREEN  (OXF VERDE MUSGO) | TELA USA HOBART/46 BLUE (OXF CELESTE) | TELA USA HOBART/46 GREEN (OXF VDE MANZANA)) | TELA USA HOBART/46 PINK  (OXF ROSA) | TELA USA HOBART/46 PURPLE  (OXF LILA) | TELA USA HOBART/46 TURQUOISE (OXF-TURQUESA) | TELA USA HOBART/46 YELLOW (OXF AMARILLA) | TELA USA HOBART/50 WHITE (OXF BLANCA) Color 0056 | TELA USA OXF WHITE BLUE (T24 RAY BCO/CEL)",
+    "foto": "/prendas/BLCSMLIE6644D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSMLIE66 trae oxford y popelina; oxford lo usan 151 de 159 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CACSMLIE6644C"
+   ]
+  },
+  {
+   "id": "oxford-BLCSMLIE6678D",
+   "tejido": "oxford",
+   "colorHex": "#E1DAD1",
+   "colorNombre": null,
+   "prenda": "BLCSMLIE6678D",
+   "procedencia": {
+    "sku": "BLCSMLIE6678D",
+    "tipoTelaErp": "TELA OXFORD 55% POL 45% ALG LISO 2 NEGRO | TELA USA HOBART ORANGE (OXF NARANJA) | TELA USA HOBART PICO MOSS GREEN  (OXF VERDE MUSGO) | TELA USA HOBART/46 BLUE (OXF CELESTE) | TELA USA HOBART/46 GREEN (OXF VDE MANZANA)) | TELA USA HOBART/46 PINK  (OXF ROSA) | TELA USA HOBART/46 PURPLE  (OXF LILA) | TELA USA HOBART/46 TURQUOISE (OXF-TURQUESA) | TELA USA HOBART/46 YELLOW (OXF AMARILLA) | TELA USA HOBART/50 WHITE (OXF BLANCA) Color 0056 | TELA USA OXF WHITE BLUE (T24 RAY BCO/CEL)",
+    "foto": "/prendas/BLCSMLIE6678D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSMLIE66 trae oxford y popelina; oxford lo usan 151 de 159 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CACSMLIE6678C"
+   ]
+  },
+  {
+   "id": "oxford-BLCSMLIE6687D",
+   "tejido": "oxford",
+   "colorHex": "#E4B1B5",
+   "colorNombre": null,
+   "prenda": "BLCSMLIE6687D",
+   "procedencia": {
+    "sku": "BLCSMLIE6687D",
+    "tipoTelaErp": "TELA OXFORD 55% POL 45% ALG LISO 2 NEGRO | TELA USA HOBART ORANGE (OXF NARANJA) | TELA USA HOBART PICO MOSS GREEN  (OXF VERDE MUSGO) | TELA USA HOBART/46 BLUE (OXF CELESTE) | TELA USA HOBART/46 GREEN (OXF VDE MANZANA)) | TELA USA HOBART/46 PINK  (OXF ROSA) | TELA USA HOBART/46 PURPLE  (OXF LILA) | TELA USA HOBART/46 TURQUOISE (OXF-TURQUESA) | TELA USA HOBART/46 YELLOW (OXF AMARILLA) | TELA USA HOBART/50 WHITE (OXF BLANCA) Color 0056 | TELA USA OXF WHITE BLUE (T24 RAY BCO/CEL)",
+    "foto": "/prendas/BLCSMLIE6687D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSMLIE66 trae oxford y popelina; oxford lo usan 151 de 159 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CACSMLIE6687C"
+   ]
+  },
+  {
+   "id": "oxford-BLCSMLIE66K5D",
+   "tejido": "oxford",
+   "colorHex": "#A8C2B9",
+   "colorNombre": null,
+   "prenda": "BLCSMLIE66K5D",
+   "procedencia": {
+    "sku": "BLCSMLIE66K5D",
+    "tipoTelaErp": "TELA OXFORD 55% POL 45% ALG LISO 2 NEGRO | TELA USA HOBART ORANGE (OXF NARANJA) | TELA USA HOBART PICO MOSS GREEN  (OXF VERDE MUSGO) | TELA USA HOBART/46 BLUE (OXF CELESTE) | TELA USA HOBART/46 GREEN (OXF VDE MANZANA)) | TELA USA HOBART/46 PINK  (OXF ROSA) | TELA USA HOBART/46 PURPLE  (OXF LILA) | TELA USA HOBART/46 TURQUOISE (OXF-TURQUESA) | TELA USA HOBART/46 YELLOW (OXF AMARILLA) | TELA USA HOBART/50 WHITE (OXF BLANCA) Color 0056 | TELA USA OXF WHITE BLUE (T24 RAY BCO/CEL)",
+    "foto": "/prendas/BLCSMLIE66K5D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSMLIE66 trae oxford y popelina; oxford lo usan 151 de 159 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CACSMLIE66K5C"
+   ]
+  },
+  {
+   "id": "oxford-BLCSMLPK1643D",
+   "tejido": "oxford",
+   "colorHex": "#F3CA9B",
+   "colorNombre": null,
+   "prenda": "BLUSA CASUAL ML POLY OXFORD",
+   "procedencia": {
+    "sku": "BLCSMLPK1643D",
+    "tipoTelaErp": "TELA OXFORD 75 ALG 25 POL  AMARILLO | TELA OXFORD 75 ALG 25 POL  AQUA | TELA OXFORD 75 ALG 25 POL NARANJA | TELA OXFORD 75 ALG 25 POL ROSA | TELA OXFORD 75 ALG 25 POL VERDE MANZANA | TELA POLIOXF 50/50 ALG/POL GRIS | TELA POLIOXF 75/25 ALG/POL BLANCO | TELA POLIOXF 75/25 ALG/POL CELESTE",
+    "foto": "/prendas/BLCSMLPK1643D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSMLPK16 trae oxford y popelina; oxford lo usan 81 de 92 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "oxford-BLCSMLPK1678D",
+   "tejido": "oxford",
+   "colorHex": "#E9E9E9",
+   "colorNombre": null,
+   "prenda": "BLUSA CASUAL ML POLY OXFORD",
+   "procedencia": {
+    "sku": "BLCSMLPK1678D",
+    "tipoTelaErp": "TELA OXFORD 75 ALG 25 POL  AMARILLO | TELA OXFORD 75 ALG 25 POL  AQUA | TELA OXFORD 75 ALG 25 POL NARANJA | TELA OXFORD 75 ALG 25 POL ROSA | TELA OXFORD 75 ALG 25 POL VERDE MANZANA | TELA POLIOXF 50/50 ALG/POL GRIS | TELA POLIOXF 75/25 ALG/POL BLANCO | TELA POLIOXF 75/25 ALG/POL CELESTE",
+    "foto": "/prendas/BLCSMLPK1678D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSMLPK16 trae oxford y popelina; oxford lo usan 81 de 92 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CACSML0A2978C",
+    "CACSMLPK1678C"
+   ]
+  },
+  {
+   "id": "oxford-BLCSMLPK1679D",
+   "tejido": "oxford",
+   "colorHex": "#C1C0D5",
+   "colorNombre": null,
+   "prenda": "BLUSA CASUAL ML POLY OXFORD",
+   "procedencia": {
+    "sku": "BLCSMLPK1679D",
+    "tipoTelaErp": "TELA OXFORD 75 ALG 25 POL  AMARILLO | TELA OXFORD 75 ALG 25 POL  AQUA | TELA OXFORD 75 ALG 25 POL NARANJA | TELA OXFORD 75 ALG 25 POL ROSA | TELA OXFORD 75 ALG 25 POL VERDE MANZANA | TELA POLIOXF 50/50 ALG/POL GRIS | TELA POLIOXF 75/25 ALG/POL BLANCO | TELA POLIOXF 75/25 ALG/POL CELESTE",
+    "foto": "/prendas/BLCSMLPK1679D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSMLPK16 trae oxford y popelina; oxford lo usan 81 de 92 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CACSMLPK1679C"
+   ]
+  },
+  {
+   "id": "oxford-BLCSMLPK1687D",
+   "tejido": "oxford",
+   "colorHex": "#F4CAD7",
+   "colorNombre": null,
+   "prenda": "BLUSA CASUAL ML POLY OXFORD",
+   "procedencia": {
+    "sku": "BLCSMLPK1687D",
+    "tipoTelaErp": "TELA OXFORD 75 ALG 25 POL  AMARILLO | TELA OXFORD 75 ALG 25 POL  AQUA | TELA OXFORD 75 ALG 25 POL NARANJA | TELA OXFORD 75 ALG 25 POL ROSA | TELA OXFORD 75 ALG 25 POL VERDE MANZANA | TELA POLIOXF 50/50 ALG/POL GRIS | TELA POLIOXF 75/25 ALG/POL BLANCO | TELA POLIOXF 75/25 ALG/POL CELESTE",
+    "foto": "/prendas/BLCSMLPK1687D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSMLPK16 trae oxford y popelina; oxford lo usan 81 de 92 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CACSMLPK1687C"
+   ]
+  },
+  {
+   "id": "oxford-BLCSMLPK1690D",
+   "tejido": "oxford",
+   "colorHex": "#BFDDC1",
+   "colorNombre": null,
+   "prenda": "BLUSA CASUAL ML POLY OXFORD",
+   "procedencia": {
+    "sku": "BLCSMLPK1690D",
+    "tipoTelaErp": "TELA OXFORD 75 ALG 25 POL  AMARILLO | TELA OXFORD 75 ALG 25 POL  AQUA | TELA OXFORD 75 ALG 25 POL NARANJA | TELA OXFORD 75 ALG 25 POL ROSA | TELA OXFORD 75 ALG 25 POL VERDE MANZANA | TELA POLIOXF 50/50 ALG/POL GRIS | TELA POLIOXF 75/25 ALG/POL BLANCO | TELA POLIOXF 75/25 ALG/POL CELESTE",
+    "foto": "/prendas/BLCSMLPK1690D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSMLPK16 trae oxford y popelina; oxford lo usan 81 de 92 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "oxford-BLCSMLPK1691D",
+   "tejido": "oxford",
+   "colorHex": "#F1E8BC",
+   "colorNombre": null,
+   "prenda": "BLUSA CASUAL ML POLY OXFORD",
+   "procedencia": {
+    "sku": "BLCSMLPK1691D",
+    "tipoTelaErp": "TELA OXFORD 75 ALG 25 POL  AMARILLO | TELA OXFORD 75 ALG 25 POL  AQUA | TELA OXFORD 75 ALG 25 POL NARANJA | TELA OXFORD 75 ALG 25 POL ROSA | TELA OXFORD 75 ALG 25 POL VERDE MANZANA | TELA POLIOXF 50/50 ALG/POL GRIS | TELA POLIOXF 75/25 ALG/POL BLANCO | TELA POLIOXF 75/25 ALG/POL CELESTE",
+    "foto": "/prendas/BLCSMLPK1691D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSMLPK16 trae oxford y popelina; oxford lo usan 81 de 92 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "oxford-BLCSMLPK16K5D",
+   "tejido": "oxford",
+   "colorHex": "#C3D9D2",
+   "colorNombre": null,
+   "prenda": "BLUSA CASUAL ML POLY OXFORD",
+   "procedencia": {
+    "sku": "BLCSMLPK16K5D",
+    "tipoTelaErp": "TELA OXFORD 75 ALG 25 POL  AMARILLO | TELA OXFORD 75 ALG 25 POL  AQUA | TELA OXFORD 75 ALG 25 POL NARANJA | TELA OXFORD 75 ALG 25 POL ROSA | TELA OXFORD 75 ALG 25 POL VERDE MANZANA | TELA POLIOXF 50/50 ALG/POL GRIS | TELA POLIOXF 75/25 ALG/POL BLANCO | TELA POLIOXF 75/25 ALG/POL CELESTE",
+    "foto": "/prendas/BLCSMLPK16K5D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSMLPK16 trae oxford y popelina; oxford lo usan 81 de 92 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "oxford-BLCSMLPK16L8D",
+   "tejido": "oxford",
+   "colorHex": "#838383",
+   "colorNombre": null,
+   "prenda": "BLUSA CASUAL ML POLY OXFORD",
+   "procedencia": {
+    "sku": "BLCSMLPK16L8D",
+    "tipoTelaErp": "TELA OXFORD 75 ALG 25 POL  AMARILLO | TELA OXFORD 75 ALG 25 POL  AQUA | TELA OXFORD 75 ALG 25 POL NARANJA | TELA OXFORD 75 ALG 25 POL ROSA | TELA OXFORD 75 ALG 25 POL VERDE MANZANA | TELA POLIOXF 50/50 ALG/POL GRIS | TELA POLIOXF 75/25 ALG/POL BLANCO | TELA POLIOXF 75/25 ALG/POL CELESTE",
+    "foto": "/prendas/BLCSMLPK16L8D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSMLPK16 trae oxford y popelina; oxford lo usan 81 de 92 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "oxford-BLEJSMLJ6519D",
+   "tejido": "oxford",
+   "colorHex": "#9793A9",
+   "colorNombre": null,
+   "prenda": "BLUSA LINEA EJEC ML CUADRO MANHATTAN 50A/50P",
+   "procedencia": {
+    "sku": "BLEJSMLJ6519D",
+    "tipoTelaErp": "TELA GALILEO 72 50/50 POL-ALG 43-4450 ESMERALDA OXFORD | TELA GALILEO 72 50/50 POL-ALG 43-4450 OXFORD BLANCO",
+    "foto": "/prendas/BLEJSMLJ6519D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLEJSMLJ65 trae oxford y popelina; oxford lo usan 22 de 33 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "oxford-BLEJSMLJ65L6D",
+   "tejido": "oxford",
+   "colorHex": "#6C6A69",
+   "colorNombre": null,
+   "prenda": "BLUSA LINEA EJEC ML CUADRO MANHATTAN 50A/50P",
+   "procedencia": {
+    "sku": "BLEJSMLJ65L6D",
+    "tipoTelaErp": "TELA GALILEO 72 50/50 POL-ALG 43-4450 ESMERALDA OXFORD | TELA GALILEO 72 50/50 POL-ALG 43-4450 OXFORD BLANCO",
+    "foto": "/prendas/BLEJSMLJ65L6D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLEJSMLJ65 trae oxford y popelina; oxford lo usan 22 de 33 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CAEJSMLJ65L6C"
+   ]
+  },
+  {
+   "id": "oxford-BLEJSMLJ65O4D",
+   "tejido": "oxford",
+   "colorHex": "#659896",
+   "colorNombre": null,
+   "prenda": "BLUSA LINEA EJEC ML CUADRO MANHATTAN 50A/50P",
+   "procedencia": {
+    "sku": "BLEJSMLJ65O4D",
+    "tipoTelaErp": "TELA GALILEO 72 50/50 POL-ALG 43-4450 ESMERALDA OXFORD | TELA GALILEO 72 50/50 POL-ALG 43-4450 OXFORD BLANCO",
+    "foto": "/prendas/BLEJSMLJ65O4D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLEJSMLJ65 trae oxford y popelina; oxford lo usan 22 de 33 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CAEJSMLJ65O4C"
+   ]
+  },
+  {
+   "id": "oxford-CACSMLPK1643C",
+   "tejido": "oxford",
+   "colorHex": "#FDC596",
+   "colorNombre": null,
+   "prenda": "CAMISA CASUAL ML POLY OXFORD",
+   "procedencia": {
+    "sku": "CACSMLPK1643C",
+    "tipoTelaErp": "TELA OXFORD 75 ALG 25 POL  AMARILLO | TELA OXFORD 75 ALG 25 POL  AQUA | TELA OXFORD 75 ALG 25 POL NARANJA | TELA OXFORD 75 ALG 25 POL ROSA | TELA OXFORD 75 ALG 25 POL VERDE MANZANA | TELA POLIOXF 50/50 ALG/POL GRIS | TELA POLIOXF 75/25 ALG/POL BLANCO | TELA POLIOXF 75/25 ALG/POL CELESTE",
+    "foto": "/prendas/CACSMLPK1643C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre CACSMLPK16 trae oxford y popelina; oxford lo usan 115 de 126 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "oxford-CACSMLPK1691C",
+   "tejido": "oxford",
+   "colorHex": "#FBE29E",
+   "colorNombre": null,
+   "prenda": "CAMISA CASUAL ML POLY OXFORD",
+   "procedencia": {
+    "sku": "CACSMLPK1691C",
+    "tipoTelaErp": "TELA OXFORD 75 ALG 25 POL  AMARILLO | TELA OXFORD 75 ALG 25 POL  AQUA | TELA OXFORD 75 ALG 25 POL NARANJA | TELA OXFORD 75 ALG 25 POL ROSA | TELA OXFORD 75 ALG 25 POL VERDE MANZANA | TELA POLIOXF 50/50 ALG/POL GRIS | TELA POLIOXF 75/25 ALG/POL BLANCO | TELA POLIOXF 75/25 ALG/POL CELESTE",
+    "foto": "/prendas/CACSMLPK1691C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre CACSMLPK16 trae oxford y popelina; oxford lo usan 115 de 126 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "oxford-CACSMLPK16K5C",
+   "tejido": "oxford",
+   "colorHex": "#BCE0D4",
+   "colorNombre": null,
+   "prenda": "CAMISA CASUAL ML POLY OXFORD",
+   "procedencia": {
+    "sku": "CACSMLPK16K5C",
+    "tipoTelaErp": "TELA OXFORD 75 ALG 25 POL  AMARILLO | TELA OXFORD 75 ALG 25 POL  AQUA | TELA OXFORD 75 ALG 25 POL NARANJA | TELA OXFORD 75 ALG 25 POL ROSA | TELA OXFORD 75 ALG 25 POL VERDE MANZANA | TELA POLIOXF 50/50 ALG/POL GRIS | TELA POLIOXF 75/25 ALG/POL BLANCO | TELA POLIOXF 75/25 ALG/POL CELESTE",
+    "foto": "/prendas/CACSMLPK16K5C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre CACSMLPK16 trae oxford y popelina; oxford lo usan 115 de 126 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "oxford-CACSMLPK16L8C",
+   "tejido": "oxford",
+   "colorHex": "#888992",
+   "colorNombre": null,
+   "prenda": "CAMISA CASUAL ML POLY OXFORD",
+   "procedencia": {
+    "sku": "CACSMLPK16L8C",
+    "tipoTelaErp": "TELA OXFORD 75 ALG 25 POL  AMARILLO | TELA OXFORD 75 ALG 25 POL  AQUA | TELA OXFORD 75 ALG 25 POL NARANJA | TELA OXFORD 75 ALG 25 POL ROSA | TELA OXFORD 75 ALG 25 POL VERDE MANZANA | TELA POLIOXF 50/50 ALG/POL GRIS | TELA POLIOXF 75/25 ALG/POL BLANCO | TELA POLIOXF 75/25 ALG/POL CELESTE",
+    "foto": "/prendas/CACSMLPK16L8C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre CACSMLPK16 trae oxford y popelina; oxford lo usan 115 de 126 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "oxford-CAEJSMLJ6519C",
+   "tejido": "oxford",
+   "colorHex": "#7F7D93",
+   "colorNombre": null,
+   "prenda": "CAMISA LINEA EJEC ML CUADRO MANHATTAN 50A/50P",
+   "procedencia": {
+    "sku": "CAEJSMLJ6519C",
+    "tipoTelaErp": "TELA GALILEO 72 50/50 POL-ALG 43-4450 ESMERALDA OXFORD | TELA GALILEO 72 50/50 POL-ALG 43-4450 OXFORD BLANCO",
+    "foto": "/prendas/CAEJSMLJ6519C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre CAEJSMLJ65 trae popelina y oxford; oxford lo usan 54 de 81 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
   },
   {
    "id": "gabardina-BAISML0A2002U",
@@ -2288,6 +2475,13 @@
     }
    },
    "mismoColorEn": [
+    "BLCSML0A2003D",
+    "BLCSML0A2238D",
+    "BLCSMMLA2284D",
+    "CACSML0A2003C",
+    "CACSML0A2238C",
+    "CACSML0A2284C",
+    "JQCSDCPB5502D",
     "JQHSCBAB5502C"
    ]
   },
@@ -2335,7 +2529,10 @@
     }
    },
    "mismoColorEn": [
+    "BLCSML0B5510D",
+    "CACSML0B5510C",
     "CAISML0A3810C",
+    "JQCSDCPB5510D",
     "JQHSCBAB5510C",
     "JQHSDBAB5510D",
     "OVISMLCA3810C",
@@ -2363,7 +2560,9 @@
     }
    },
    "mismoColorEn": [
+    "CACSML0B5501C",
     "CAISML0A3021C",
+    "JQCSDCPB5501D",
     "JQHSDBAB5501D",
     "OVISMLCA3021C"
    ]
@@ -2415,6 +2614,205 @@
    ]
   },
   {
+   "id": "gabardina-BLCSML0A2203D",
+   "tejido": "gabardina",
+   "colorHex": "#E8E8E8",
+   "colorNombre": null,
+   "prenda": "BLUSA CASUAL ML GAB LIGERA BR 100% ALG",
+   "procedencia": {
+    "sku": "BLCSML0A2203D",
+    "tipoTelaErp": "TELA BORUS 100% ALGODON NEGRO #6100 | TELA BORUS 100% ALGODÓN ARENA 0059 | TELA BORUS 100% ALGODÓN BLANCO 0001 | TELA BORUS 100% ALGODÓN MARINO 0009 | TELA BORUS 100% ALGODÓN ROJO 1402 | TELA LIVERPOOL 100% ALG. ARENA 059",
+    "foto": "/prendas/BLCSML0A2203D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSML0A22 trae gabardina y popelina; gabardina lo usan 74 de 96 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "BLCSML0A2284D",
+    "CACSML0A2203C"
+   ]
+  },
+  {
+   "id": "gabardina-BLCSML0A2245D",
+   "tejido": "gabardina",
+   "colorHex": "#BA212B",
+   "colorNombre": null,
+   "prenda": "BLUSA CASUAL ML GAB LIGERA BR 100% ALG",
+   "procedencia": {
+    "sku": "BLCSML0A2245D",
+    "tipoTelaErp": "TELA BORUS 100% ALGODON NEGRO #6100 | TELA BORUS 100% ALGODÓN ARENA 0059 | TELA BORUS 100% ALGODÓN BLANCO 0001 | TELA BORUS 100% ALGODÓN MARINO 0009 | TELA BORUS 100% ALGODÓN ROJO 1402 | TELA LIVERPOOL 100% ALG. ARENA 059",
+    "foto": "/prendas/BLCSML0A2245D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSML0A22 trae gabardina y popelina; gabardina lo usan 74 de 96 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "gabardina-BLCSML0B5501D",
+   "tejido": "gabardina",
+   "colorHex": "#1D1D1F",
+   "colorNombre": null,
+   "prenda": "BLUSA CASUAL ML GAB LIGERA PAL",
+   "procedencia": {
+    "sku": "BLCSML0B5501D",
+    "tipoTelaErp": "TELA BORUS 239 65%POL 35%ALG MARINO | TELA BORUS 239 65%POL 35%ALG NEGRO | TELA BORUS 239 65%POL 35%ALG REY | TELA BORUS 239 65%POL 35%ALG VINO",
+    "foto": "/prendas/BLCSML0B5501D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSML0B55 trae gabardina y popelina; gabardina lo usan 47 de 55 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "gabardina-BLCSML0B5545D",
+   "tejido": "gabardina",
+   "colorHex": "#DE333C",
+   "colorNombre": null,
+   "prenda": "BLUSA CASUAL ML GAB LIGERA PAL",
+   "procedencia": {
+    "sku": "BLCSML0B5545D",
+    "tipoTelaErp": "TELA BORUS 239 65%POL 35%ALG MARINO | TELA BORUS 239 65%POL 35%ALG NEGRO | TELA BORUS 239 65%POL 35%ALG REY | TELA BORUS 239 65%POL 35%ALG VINO",
+    "foto": "/prendas/BLCSML0B5545D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSML0B55 trae gabardina y popelina; gabardina lo usan 47 de 55 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CACSML0A2245C",
+    "OVISMLCA3845C"
+   ]
+  },
+  {
+   "id": "gabardina-BLCSML0B55H5D",
+   "tejido": "gabardina",
+   "colorHex": "#25377E",
+   "colorNombre": null,
+   "prenda": "BLUSA CASUAL ML GAB LIGERA PAL",
+   "procedencia": {
+    "sku": "BLCSML0B55H5D",
+    "tipoTelaErp": "TELA BORUS 239 65%POL 35%ALG MARINO | TELA BORUS 239 65%POL 35%ALG NEGRO | TELA BORUS 239 65%POL 35%ALG REY | TELA BORUS 239 65%POL 35%ALG VINO",
+    "foto": "/prendas/BLCSML0B55H5D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSML0B55 trae gabardina y popelina; gabardina lo usan 47 de 55 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "JQHSCBAB5511C",
+    "JQHSDBAB5511D"
+   ]
+  },
+  {
+   "id": "gabardina-BLCSML0B55H6D",
+   "tejido": "gabardina",
+   "colorHex": "#114E24",
+   "colorNombre": null,
+   "prenda": "BLUSA CASUAL ML GAB LIGERA PAL",
+   "procedencia": {
+    "sku": "BLCSML0B55H6D",
+    "tipoTelaErp": "TELA BORUS 239 65%POL 35%ALG MARINO | TELA BORUS 239 65%POL 35%ALG NEGRO | TELA BORUS 239 65%POL 35%ALG REY | TELA BORUS 239 65%POL 35%ALG VINO",
+    "foto": "/prendas/BLCSML0B55H6D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSML0B55 trae gabardina y popelina; gabardina lo usan 47 de 55 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CACSML0B55H6C"
+   ]
+  },
+  {
+   "id": "gabardina-BLCSML0B55H7D",
+   "tejido": "gabardina",
+   "colorHex": "#43151C",
+   "colorNombre": null,
+   "prenda": "BLUSA CASUAL ML GAB LIGERA PAL",
+   "procedencia": {
+    "sku": "BLCSML0B55H7D",
+    "tipoTelaErp": "TELA BORUS 239 65%POL 35%ALG MARINO | TELA BORUS 239 65%POL 35%ALG NEGRO | TELA BORUS 239 65%POL 35%ALG REY | TELA BORUS 239 65%POL 35%ALG VINO",
+    "foto": "/prendas/BLCSML0B55H7D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSML0B55 trae gabardina y popelina; gabardina lo usan 47 de 55 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CACSML0B55H7C",
+    "JQCSDCPB5546D",
+    "JQHSCBAB5546C"
+   ]
+  },
+  {
+   "id": "gabardina-BLCSMMLA2238D",
+   "tejido": "gabardina",
+   "colorHex": "#C7B095",
+   "colorNombre": null,
+   "prenda": "BLCSMMLA2238D",
+   "procedencia": {
+    "sku": "BLCSMMLA2238D",
+    "tipoTelaErp": "TELA BORUS 100% ALGODÓN ARENA 0059 | TELA BORUS 100% ALGODÓN BLANCO 0001",
+    "foto": "/prendas/BLCSMMLA2238D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSMMLA22 trae gabardina y popelina; gabardina lo usan 16 de 23 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "OVISMLCA2030C"
+   ]
+  },
+  {
+   "id": "gabardina-CACSML0B55H5C",
+   "tejido": "gabardina",
+   "colorHex": "#314A9A",
+   "colorNombre": null,
+   "prenda": "CAMISA CASUAL ML GAB LIGERA PAL",
+   "procedencia": {
+    "sku": "CACSML0B55H5C",
+    "tipoTelaErp": "TELA BORUS 239 65%POL 35%ALG MARINO | TELA BORUS 239 65%POL 35%ALG NEGRO | TELA BORUS 239 65%POL 35%ALG REY | TELA BORUS 239 65%POL 35%ALG VERDE | TELA BORUS 239 65%POL 35%ALG VINO",
+    "foto": "/prendas/CACSML0B55H5C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre CACSML0B55 trae gabardina y popelina; gabardina lo usan 68 de 79 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "OVISMLCA3811C"
+   ]
+  },
+  {
    "id": "gabardina-CAISML0A3843C",
    "tejido": "gabardina",
    "colorHex": "#EB5A25",
@@ -2462,38 +2860,16 @@
    ]
   },
   {
-   "id": "gabardina-JQHSCBAB5511C",
+   "id": "gabardina-JQCSDCPB55M2D",
    "tejido": "gabardina",
-   "colorHex": "#23367A",
+   "colorHex": "#5376AB",
    "colorNombre": null,
-   "prenda": "JQHSCBAB5511C",
+   "prenda": "JUEGO QUIRURGICO VENUS DAMA",
    "procedencia": {
-    "sku": "JQHSCBAB5511C",
-    "tipoTelaErp": "TELA BORUS 239 65%POL 35%ALG BLANCO | TELA BORUS 239 65%POL 35%ALG GRIS OSCURO | TELA BORUS 239 65%POL 35%ALG MARINO | TELA BORUS 239 65%POL 35%ALG NEGRO | TELA BORUS 239 65%POL 35%ALG REY | TELA BORUS 239 65%POL 35%ALG TURQUESA | TELA BORUS 239 65%POL 35%ALG VINO",
-    "foto": "/prendas/JQHSCBAB5511C-frente.webp",
-    "tejidoPorque": "viTelasArticulo del SKU padre JQHSCBAB55: gabardina / sarga (Borus y Liverpool son gabardinas en pvcattiptela 04 y 05)",
-    "zonaMedida": {
-     "x0": 0.56,
-     "x1": 0.72,
-     "y0": 0.36,
-     "y1": 0.56
-    }
-   },
-   "mismoColorEn": [
-    "JQHSDBAB5511D"
-   ]
-  },
-  {
-   "id": "gabardina-JQHSCBAB5546C",
-   "tejido": "gabardina",
-   "colorHex": "#46161D",
-   "colorNombre": null,
-   "prenda": "JQHSCBAB5546C",
-   "procedencia": {
-    "sku": "JQHSCBAB5546C",
-    "tipoTelaErp": "TELA BORUS 239 65%POL 35%ALG BLANCO | TELA BORUS 239 65%POL 35%ALG GRIS OSCURO | TELA BORUS 239 65%POL 35%ALG MARINO | TELA BORUS 239 65%POL 35%ALG NEGRO | TELA BORUS 239 65%POL 35%ALG REY | TELA BORUS 239 65%POL 35%ALG TURQUESA | TELA BORUS 239 65%POL 35%ALG VINO",
-    "foto": "/prendas/JQHSCBAB5546C-frente.webp",
-    "tejidoPorque": "viTelasArticulo del SKU padre JQHSCBAB55: gabardina / sarga (Borus y Liverpool son gabardinas en pvcattiptela 04 y 05)",
+    "sku": "JQCSDCPB55M2D",
+    "tipoTelaErp": "TELA BORUS 239 65%POL 35%ALG AZUL ZAFIRO | TELA BORUS 239 65%POL 35%ALG MARINO | TELA BORUS 239 65%POL 35%ALG ROJO | TELA BORUS 239 65%POL 35%ALG VERDE LIMA | TELA BORUS 239 65%POL 35%ALG VINO",
+    "foto": "/prendas/JQCSDCPB55M2D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre JQCSDCPB55 trae gabardina y popelina; gabardina lo usan 40 de 56 artículos (≥ 2/3)",
     "zonaMedida": {
      "x0": 0.56,
      "x1": 0.72,
@@ -2606,66 +2982,6 @@
    "mismoColorEn": [
     "OVISMLCA3843C"
    ]
-  },
-  {
-   "id": "gabardina-OVISMLCA2030C",
-   "tejido": "gabardina",
-   "colorHex": "#C0AB92",
-   "colorNombre": null,
-   "prenda": "OVEROL IND ML GAB QUERETARO 100% ALG C/CINT REF",
-   "procedencia": {
-    "sku": "OVISMLCA2030C",
-    "tipoTelaErp": "TELA CONQUERER 100% ALG. BEIGE 0037 | TELA CONQUERER 100% ALG. CANELA 8399",
-    "foto": "/prendas/OVISMLCA2030C-frente.webp",
-    "tejidoPorque": "viTelasArticulo del SKU padre OVISMLCA20: gabardina / sarga (Borus y Liverpool son gabardinas en pvcattiptela 04 y 05)",
-    "zonaMedida": {
-     "x0": 0.56,
-     "x1": 0.72,
-     "y0": 0.36,
-     "y1": 0.56
-    }
-   },
-   "mismoColorEn": []
-  },
-  {
-   "id": "gabardina-OVISMLCA3811C",
-   "tejido": "gabardina",
-   "colorHex": "#27419C",
-   "colorNombre": null,
-   "prenda": "OVEROL IND ML GAB TEXAS 100%ALG C/CINT REF",
-   "procedencia": {
-    "sku": "OVISMLCA3811C",
-    "tipoTelaErp": "TELA GABARDINA EVERTON 100% ALG  ROJO | TELA GABARDINA EVERTON 100% ALG AZUL REY | TELA GABARDINA EVERTON 100% ALG NARANJA | TELA GABARDINA ORLEANS 100% ALG AZUL MNO | TELA LINCOLN 100% ALGODON CUBAS GRIS OXF",
-    "foto": "/prendas/OVISMLCA3811C-frente.webp",
-    "tejidoPorque": "viTelasArticulo del SKU padre OVISMLCA38: gabardina / sarga (Borus y Liverpool son gabardinas en pvcattiptela 04 y 05)",
-    "zonaMedida": {
-     "x0": 0.56,
-     "x1": 0.72,
-     "y0": 0.36,
-     "y1": 0.56
-    }
-   },
-   "mismoColorEn": []
-  },
-  {
-   "id": "gabardina-OVISMLCA3845C",
-   "tejido": "gabardina",
-   "colorHex": "#DA2B38",
-   "colorNombre": null,
-   "prenda": "OVEROL IND ML GAB TEXAS 100%ALG C/CINT REF",
-   "procedencia": {
-    "sku": "OVISMLCA3845C",
-    "tipoTelaErp": "TELA GABARDINA EVERTON 100% ALG  ROJO | TELA GABARDINA EVERTON 100% ALG AZUL REY | TELA GABARDINA EVERTON 100% ALG NARANJA | TELA GABARDINA ORLEANS 100% ALG AZUL MNO | TELA LINCOLN 100% ALGODON CUBAS GRIS OXF",
-    "foto": "/prendas/OVISMLCA3845C-frente.webp",
-    "tejidoPorque": "viTelasArticulo del SKU padre OVISMLCA38: gabardina / sarga (Borus y Liverpool son gabardinas en pvcattiptela 04 y 05)",
-    "zonaMedida": {
-     "x0": 0.56,
-     "x1": 0.72,
-     "y0": 0.36,
-     "y1": 0.56
-    }
-   },
-   "mismoColorEn": []
   },
   {
    "id": "gabardina-OVISMLSA3021C",
@@ -2860,9 +3176,12 @@
     "BAISMC0C4240U",
     "BAISMCMD0810U",
     "BLVSML0F4301D",
+    "CAISML0B5310C",
     "CAVSML0F4301C",
+    "CHISCAZI6510U",
     "CSCS000C4210D",
-    "JCCSCC0D0319D"
+    "JCCSCC0D0319D",
+    "JCCSCV0D0619D"
    ]
   },
   {
@@ -2966,10 +3285,12 @@
     }
    },
    "mismoColorEn": [
+    "BLCSPMLB5502D",
     "BLEJSMLB5502D",
     "BLVSML0F4302D",
     "BLVSTC0F4302D",
     "CACSMLPB55H8C",
+    "CACSPMLB5502C",
     "CAEJSMLB5502C",
     "CAVSML0F4302C"
    ]
@@ -2994,6 +3315,51 @@
    },
    "mismoColorEn": [
     "BLEJSMLE07E9D"
+   ]
+  },
+  {
+   "id": "popelina-BLCSPMLB5501D",
+   "tejido": "popelina",
+   "colorHex": "#333333",
+   "colorNombre": null,
+   "prenda": "BLUSA CASUAL ML PESCADOR",
+   "procedencia": {
+    "sku": "BLCSPMLB5501D",
+    "tipoTelaErp": "TELA 6035 100% POLIESTER THERMODOND BLANCO | TELA CALADO 100% POLIESTER BLANCO | TELA CALADO 100% POLIESTER NEGRO | TELA CALI 50/50 POL/ALG BLANCO",
+    "foto": "/prendas/BLCSPMLB5501D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSPMLB55 trae popelina y gabardina; popelina lo usan 69 de 85 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CACSPMLB5501C",
+    "JCCSCV0D06L2D"
+   ]
+  },
+  {
+   "id": "popelina-BLCSPMLB5546D",
+   "tejido": "popelina",
+   "colorHex": "#7D3850",
+   "colorNombre": null,
+   "prenda": "BLUSA CASUAL ML PESCADOR",
+   "procedencia": {
+    "sku": "BLCSPMLB5546D",
+    "tipoTelaErp": "TELA 6035 100% POLIESTER THERMODOND BLANCO | TELA CALADO 100% POLIESTER BLANCO | TELA CALADO 100% POLIESTER NEGRO | TELA CALI 50/50 POL/ALG BLANCO",
+    "foto": "/prendas/BLCSPMLB5546D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSPMLB55 trae popelina y gabardina; popelina lo usan 69 de 85 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CACSPMLB5546C"
    ]
   },
   {
@@ -3102,6 +3468,72 @@
    },
    "mismoColorEn": [
     "CAEJSMLE07P7C"
+   ]
+  },
+  {
+   "id": "popelina-BLEJSMLJ66L4D",
+   "tejido": "popelina",
+   "colorHex": "#B29EAF",
+   "colorNombre": null,
+   "prenda": "BLUSA LINEA EJEC ML CUADRO CALIFORNIA 50A/50P",
+   "procedencia": {
+    "sku": "BLEJSMLJ66L4D",
+    "tipoTelaErp": "TELA GALILEO 72 50/50 POL-ALG 43-0088 MARINO FRESA | TELA GALILEO 72 50/50 POL-ALG 43-4490 MARINOK REY",
+    "foto": "/prendas/BLEJSMLJ66L4D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLEJSMLJ66 trae popelina y oxford; popelina lo usan 22 de 33 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CAEJSMLJ66L4C"
+   ]
+  },
+  {
+   "id": "popelina-BLEJSMLJ66L5D",
+   "tejido": "popelina",
+   "colorHex": "#878D8F",
+   "colorNombre": null,
+   "prenda": "BLUSA LINEA EJEC ML CUADRO CALIFORNIA 50A/50P",
+   "procedencia": {
+    "sku": "BLEJSMLJ66L5D",
+    "tipoTelaErp": "TELA GALILEO 72 50/50 POL-ALG 43-0088 MARINO FRESA | TELA GALILEO 72 50/50 POL-ALG 43-4490 MARINOK REY",
+    "foto": "/prendas/BLEJSMLJ66L5D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLEJSMLJ66 trae popelina y oxford; popelina lo usan 22 de 33 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CAEJSMLJ66L5C"
+   ]
+  },
+  {
+   "id": "popelina-BLEJSMLJ66N6D",
+   "tejido": "popelina",
+   "colorHex": "#9899B4",
+   "colorNombre": null,
+   "prenda": "BLUSA LINEA EJEC ML CUADRO CALIFORNIA 50A/50P",
+   "procedencia": {
+    "sku": "BLEJSMLJ66N6D",
+    "tipoTelaErp": "TELA GALILEO 72 50/50 POL-ALG 43-0088 MARINO FRESA | TELA GALILEO 72 50/50 POL-ALG 43-4490 MARINOK REY",
+    "foto": "/prendas/BLEJSMLJ66N6D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLEJSMLJ66 trae popelina y oxford; popelina lo usan 22 de 33 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CAEJSMLJ66N6C"
    ]
   },
   {
@@ -3261,6 +3693,26 @@
    ]
   },
   {
+   "id": "popelina-CACSPMLB5510C",
+   "tejido": "popelina",
+   "colorHex": "#414165",
+   "colorNombre": null,
+   "prenda": "CAMISA CASUAL ML PESCADOR",
+   "procedencia": {
+    "sku": "CACSPMLB5510C",
+    "tipoTelaErp": "TELA CALADO 100% POLIESTER BLANCO | TELA CALADO 100% POLIESTER NEGRO | TELA CALI 50/50 POL/ALG BLANCO",
+    "foto": "/prendas/CACSPMLB5510C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre CACSPMLB55 trae gabardina y popelina; popelina lo usan 72 de 105 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
    "id": "popelina-CAEJSMLE0732C",
    "tejido": "popelina",
    "colorHex": "#9F9F9F",
@@ -3271,6 +3723,26 @@
     "tipoTelaErp": "TELA MINI MASCOTA 54/46 ALG/POL AMARILLO | TELA MINI MASCOTA 54/46 ALG/POL AQUA | TELA MINI MASCOTA 54/46 ALG/POL ARENA | TELA MINI MASCOTA 54/46 ALG/POL AZUL 8 | TELA MINI MASCOTA 54/46 ALG/POL LILA | TELA MINI MASCOTA 54/46 ALG/POL NEGRO 1012 | TELA MINI MASCOTA 54/46 ALG/POL VERDE",
     "foto": "/prendas/CAEJSMLE0732C-frente.webp",
     "tejidoPorque": "viTelasArticulo del SKU padre CAEJSMLE07: tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "popelina-CAISML0B5330C",
+   "tejido": "popelina",
+   "colorHex": "#8C7C64",
+   "colorNombre": null,
+   "prenda": "CAMISA IND ML GAB 65P/35A",
+   "procedencia": {
+    "sku": "CAISML0B5330C",
+    "tipoTelaErp": "TELA LANCASTER 65/35 POL/ALG KAKHI 0005 | TELA LANCASTER 65/35 POL/ALG REY 008 | TELA LANCASTER 65/35 POL/ALG. MARINO 0009",
+    "foto": "/prendas/CAISML0B5330C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre CAISML0B53 trae popelina y oxford; popelina lo usan 40 de 51 artículos (≥ 2/3)",
     "zonaMedida": {
      "x0": 0.56,
      "x1": 0.72,
@@ -3301,16 +3773,178 @@
    "mismoColorEn": []
   },
   {
-   "id": "popelina-FICSCVUL28C9U",
+   "id": "popelina-CLISRG0J6411U",
    "tejido": "popelina",
-   "colorHex": "#B5242A",
+   "colorHex": "#2D4CC3",
    "colorNombre": null,
-   "prenda": "FICSCVUL28C9U",
+   "prenda": "CHALECO RESCATISTA GAB",
    "procedencia": {
-    "sku": "FICSCVUL28C9U",
-    "tipoTelaErp": "TELA CAMBRIDGE 60/40 ALG/ POL ROJO 0012",
-    "foto": "/prendas/FICSCVUL28C9U-frente.webp",
-    "tejidoPorque": "viTelasArticulo del SKU padre FICSCVUL28: tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)",
+    "sku": "CLISRG0J6411U",
+    "tipoTelaErp": "TELA CAMBRIDGE 60/40 ALG/ POL ROJO 0012 | TELA CAMBRIDGE 60/40 ALG/ POL VINO | TELA LANCASTER 65/35 POL/ALG KAKHI 0005 | TELA LANCASTER 65/35 POL/ALG NARANJA | TELA LANCASTER 65/35 POL/ALG REY 008 | TELA LANCASTER 65/35 POL/ALG. MARINO 0009",
+    "foto": "/prendas/CLISRG0J6411U-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre CLISRG0J64 trae popelina y gabardina; popelina lo usan 6 de 7 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "popelina-CLISRG0J6445U",
+   "tejido": "popelina",
+   "colorHex": "#C4302E",
+   "colorNombre": null,
+   "prenda": "CHALECO RESCATISTA GAB",
+   "procedencia": {
+    "sku": "CLISRG0J6445U",
+    "tipoTelaErp": "TELA CAMBRIDGE 60/40 ALG/ POL ROJO 0012 | TELA CAMBRIDGE 60/40 ALG/ POL VINO | TELA LANCASTER 65/35 POL/ALG KAKHI 0005 | TELA LANCASTER 65/35 POL/ALG NARANJA | TELA LANCASTER 65/35 POL/ALG REY 008 | TELA LANCASTER 65/35 POL/ALG. MARINO 0009",
+    "foto": "/prendas/CLISRG0J6445U-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre CLISRG0J64 trae popelina y gabardina; popelina lo usan 6 de 7 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "popelina-FICBU00L2801U",
+   "tejido": "popelina",
+   "colorHex": "#161616",
+   "colorNombre": null,
+   "prenda": "FILIPINA BASICA UNISEX MANGA LARGA",
+   "procedencia": {
+    "sku": "FICBU00L2801U",
+    "tipoTelaErp": "TELA CALADO 100% POLIESTER ROJO | TELA CAMBRIDGE 60/40 ALG/ POL NEGRO | TELA CAMBRIDGE 60/40 ALG/ POL ROJO 0012",
+    "foto": "/prendas/FICBU00L2801U-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre FICBU00L28 trae popelina y pique; popelina lo usan 24 de 34 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "popelina-FICBU00L2845U",
+   "tejido": "popelina",
+   "colorHex": "#B32328",
+   "colorNombre": null,
+   "prenda": "FILIPINA BASICA UNISEX MANGA LARGA",
+   "procedencia": {
+    "sku": "FICBU00L2845U",
+    "tipoTelaErp": "TELA CALADO 100% POLIESTER ROJO | TELA CAMBRIDGE 60/40 ALG/ POL NEGRO | TELA CAMBRIDGE 60/40 ALG/ POL ROJO 0012",
+    "foto": "/prendas/FICBU00L2845U-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre FICBU00L28 trae popelina y pique; popelina lo usan 24 de 34 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "FICSCVUL28C9U"
+   ]
+  },
+  {
+   "id": "popelina-JCCSCV0D06L3D",
+   "tejido": "popelina",
+   "colorHex": "#3C1219",
+   "colorNombre": null,
+   "prenda": "JUEGO CAMARISTA C/VIVOS",
+   "procedencia": {
+    "sku": "JCCSCV0D06L3D",
+    "tipoTelaErp": "TELA TERGAL CATALAN 100% POL BLANCO 0001 | TELA TERGAL CATALAN 100% POL MARINO 0009 | TELA TERGAL EXCELENT  100% POL VINO",
+    "foto": "/prendas/JCCSCV0D06L3D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre JCCSCV0D06 trae popelina y oxford; popelina lo usan 47 de 57 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "popelina-OVISMLSB1710C",
+   "tejido": "popelina",
+   "colorHex": "#232330",
+   "colorNombre": null,
+   "prenda": "OVEROL IND ML GAB 65P/35A S/CINT REF",
+   "procedencia": {
+    "sku": "OVISMLSB1710C",
+    "tipoTelaErp": "TELA LANCASTER 65/35 POL/ALG NARANJA | TELA LANCASTER 65/35 POL/ALG. MARINO 0009",
+    "foto": "/prendas/OVISMLSB1710C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre OVISMLSB17 trae popelina y oxford; popelina lo usan 36 de 46 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "popelina-OVISMLSB1740C",
+   "tejido": "popelina",
+   "colorHex": "#4F4948",
+   "colorNombre": null,
+   "prenda": "OVEROL IND ML GAB 65P/35A S/CINT REF",
+   "procedencia": {
+    "sku": "OVISMLSB1740C",
+    "tipoTelaErp": "TELA LANCASTER 65/35 POL/ALG NARANJA | TELA LANCASTER 65/35 POL/ALG. MARINO 0009",
+    "foto": "/prendas/OVISMLSB1740C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre OVISMLSB17 trae popelina y oxford; popelina lo usan 36 de 46 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "popelina-OVISMLSB1743C",
+   "tejido": "popelina",
+   "colorHex": "#EE6520",
+   "colorNombre": null,
+   "prenda": "OVEROL IND ML GAB 65P/35A S/CINT REF",
+   "procedencia": {
+    "sku": "OVISMLSB1743C",
+    "tipoTelaErp": "TELA LANCASTER 65/35 POL/ALG NARANJA | TELA LANCASTER 65/35 POL/ALG. MARINO 0009",
+    "foto": "/prendas/OVISMLSB1743C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre OVISMLSB17 trae popelina y oxford; popelina lo usan 36 de 46 artículos (≥ 2/3)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "popelina-OVISMLSB17R4C",
+   "tejido": "popelina",
+   "colorHex": "#DDFF62",
+   "colorNombre": null,
+   "prenda": "OVEROL IND ML GAB 65P/35A S/CINT REF",
+   "procedencia": {
+    "sku": "OVISMLSB17R4C",
+    "tipoTelaErp": "TELA LANCASTER 65/35 POL/ALG NARANJA | TELA LANCASTER 65/35 POL/ALG. MARINO 0009",
+    "foto": "/prendas/OVISMLSB17R4C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre OVISMLSB17 trae popelina y oxford; popelina lo usan 36 de 46 artículos (≥ 2/3)",
     "zonaMedida": {
      "x0": 0.56,
      "x1": 0.72,

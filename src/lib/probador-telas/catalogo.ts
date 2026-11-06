@@ -91,14 +91,30 @@ export function tejidosConColores(): Tejido[] {
 /** Por qué un tejido quedó sin colores (declarado en el JSON). */
 export const TEJIDOS_SIN_COLOR = archivo.tejidosSinColor as Partial<Record<Tejido, string>>;
 
-/** La tela de la prenda donde va el logotipo, para abrir el probador con ella
- *  primero. Busca el modelo de 13 (con color) y, si no está, su SKU padre de 10.
- *  null = la prenda no tiene tela medida (el probador abre en la primera). */
-export function telaDeLaPrenda(sku: string | null | undefined): TelaConDetalle | null {
+const TEJIDO_POR_PADRE = archivo.tejidoPorPadre as Record<string, Tejido>;
+
+/** La tela con la que abre el probador para la prenda donde va el logotipo.
+ *  - «exacta»: el modelo de 13 (con color) está medido: su tejido y SU color.
+ *  - «parecida»: ese color no tiene foto medida, pero su SKU padre sí tiene
+ *    tejido: se abre en ese tejido con un color medido de ese modelo (o del
+ *    tejido), y la pantalla lo dice.
+ *  null = la prenda no tiene tejido en el catálogo (abre en la primera tela). */
+export function telaInicialDeLaPrenda(
+  sku: string | null | undefined,
+): { tela: TelaConDetalle; como: "exacta" | "parecida" } | null {
   if (!sku) return null;
   const modelo = sku.slice(0, 13);
   const exacta = TELAS.find((t) => t.skus.includes(modelo));
-  if (exacta) return exacta;
+  if (exacta) return { tela: exacta, como: "exacta" };
   const padre = sku.slice(0, 10);
-  return TELAS.find((t) => t.skus.some((s) => s.startsWith(padre))) ?? null;
+  const delModelo = TELAS.find((t) => t.skus.some((s) => s.startsWith(padre)));
+  if (delModelo) return { tela: delModelo, como: "parecida" };
+  const tejido = TEJIDO_POR_PADRE[padre];
+  const delTejido = tejido ? TELAS.find((t) => t.tejido === tejido) : undefined;
+  return delTejido ? { tela: delTejido, como: "parecida" } : null;
+}
+
+/** Sólo la tela de `telaInicialDeLaPrenda`. */
+export function telaDeLaPrenda(sku: string | null | undefined): TelaConDetalle | null {
+  return telaInicialDeLaPrenda(sku)?.tela ?? null;
 }

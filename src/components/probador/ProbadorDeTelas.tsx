@@ -2,12 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { X, ZoomIn, RotateCcw } from "lucide-react";
 import {
   NOMBRE_TEJIDO,
-  telaDeLaPrenda,
+  telaInicialDeLaPrenda,
   tejidosConColores,
   telasDelProbador,
   type TelaConDetalle,
 } from "@/lib/probador-telas/catalogo";
 import type { EscenaDelProbador, MapasDelBordado, Tejido } from "@/lib/probador-telas/tipos";
+import { deltaE00, rgbDeHex } from "@/lib/probador-telas/color";
 import "./probador-de-telas.css";
 
 /* PROBADOR DE TELAS (Diego, 2026-11-06). El cliente ve SU logotipo bordado
@@ -29,6 +30,14 @@ type Probador = {
   cargarMapas(m: MapasDelBordado): void;
   destruir(): void;
 };
+
+/** El hilo cuyo bloque cubre más píxeles (región i → hilos[i-1]). */
+function hiloQueMasCubre(m: MapasDelBordado): string | null {
+  const cuenta = new Map<number, number>();
+  for (const r of m.region) if (r) cuenta.set(r, (cuenta.get(r) ?? 0) + 1);
+  const [mayor] = [...cuenta.entries()].sort((a, b) => b[1] - a[1])[0] ?? [0];
+  return m.hilos[mayor - 1]?.hex ?? null;
+}
 
 async function leerImagen(src: string, ladoMax = 1024) {
   const img = new Image();
@@ -65,7 +74,10 @@ export function ProbadorDeTelas({
 }) {
   const telas = useMemo(() => telasDelProbador(), []);
   const tejidos = useMemo(() => tejidosConColores(), []);
-  const deLaPrenda = useMemo(() => telaDeLaPrenda(skuPrenda), [skuPrenda]);
+  const inicial = useMemo(() => telaInicialDeLaPrenda(skuPrenda), [skuPrenda]);
+  const deLaPrenda = inicial?.tela ?? null;
+  /* Hex del hilo que más área cubre: sirve para avisar si casi no contrasta. */
+  const [hiloDominante, setHiloDominante] = useState<string | null>(null);
   const [tela, setTela] = useState<TelaConDetalle | null>(deLaPrenda ?? telas[0] ?? null);
   const [tejido, setTejido] = useState<Tejido | null>(tela?.tejido ?? null);
   const [luz, setLuz] = useState(LUZ_INICIAL);
@@ -106,13 +118,14 @@ export function ProbadorDeTelas({
         if (!vivo || !lienzo.current) return;
         const ancho = anchoCm ?? ANCHO_POR_OMISION_CM;
         const alto = altoCm ?? (ancho * img.alto) / img.ancho;
+        const m = mapasDelBordado(img, { anchoCm: ancho, altoCm: alto });
+        setHiloDominante(hiloQueMasCubre(m));
         const p = crearProbador(lienzo.current);
         if (!p.soportado) {
           p.destruir();
           setEstado("sin-webgl");
           return;
         }
-        const m = mapasDelBordado(img, { anchoCm: ancho, altoCm: alto });
         p.cargarMapas(m);
         probador.current = p;
         mapas.current = m;
@@ -295,9 +308,19 @@ export function ProbadorDeTelas({
             ))}
           </div>
           <p className="probador__tela" aria-live="polite">
-            {tela?.nombre}
-            {tela && tela.id === deLaPrenda?.id ? " · la de tu prenda" : ""}
+            {tela && tela.id === deLaPrenda?.id
+              ? inicial?.como === "exacta"
+                ? `${NOMBRE_TEJIDO[tela.tejido]} · el color de tu prenda`
+                : `${tela.nombre} · la más parecida a tu prenda`
+              : tela?.nombre}
           </p>
+          {tela &&
+            hiloDominante &&
+            deltaE00(rgbDeHex(hiloDominante), rgbDeHex(tela.colorHex)) < 15 && (
+              <p className="probador__aviso" role="note" data-testid="probador-poco-contraste">
+                Tu logotipo casi no contrasta con esta tela
+              </p>
+            )}
 
           <div className="probador__acciones">
             <button
