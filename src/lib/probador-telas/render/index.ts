@@ -95,6 +95,7 @@ export function crearProbador(canvas: HTMLCanvasElement): Probador {
     tela: u("uTela"),
     tejido: u("uTejido"),
     hayMapa: u("uHayMapa"),
+    filtro: u("uFiltro"),
   };
 
   const texColor = gl.createTexture()!;
@@ -230,6 +231,7 @@ export function crearProbador(canvas: HTMLCanvasElement): Probador {
     gl!.uniform3fv(U.tela, hexALineal(escena.tela.colorHex));
     gl!.uniform1i(U.tejido, Math.max(0, TEJIDOS.indexOf(escena.tela.tejido)));
     gl!.uniform1i(U.hayMapa, m.ancho > 0 && m.alto > 0 ? 1 : 0);
+    gl!.uniform1f(U.filtro, ss);
     gl!.drawArrays(gl!.TRIANGLES, 0, 3);
   }
 

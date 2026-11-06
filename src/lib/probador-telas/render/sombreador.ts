@@ -30,6 +30,7 @@ uniform vec3 uLuz;          // dirección hacia la luz (espacio del mapa)
 uniform vec3 uTela;         // color de la tela, lineal
 uniform int uTejido;
 uniform int uHayMapa;
+uniform float uFiltro;     // px de respaldo por px que ve el ojo (supermuestreo)
 
 out vec4 salida;
 
@@ -246,6 +247,9 @@ Tela tela(vec2 p, float detalle) {
   t.alb = col;
   t.h = alto * h * detalle;
   t.ao = mix(0.86, ao, detalle);
+  // el brillo de hilo depende de hacia dónde va cada pierna del bucle: de
+  // lejos se alterna por media columna y se leía como código de barras
+  t.brillo *= detalle;
   return t;
 }
 
@@ -291,8 +295,11 @@ Pnt puntada(vec2 pmm, vec2 ta, float tipo, float region, float fase) {
   P.tono = hash11(fila * 1.31);
   return P;
 }
-float altEmb(vec2 m) { return texture(uAlt, m / uMapa).r; }
-float distOrilla(vec2 m) { return texture(uAlt, m / uMapa).g; }
+bool dentroMapa(vec2 m) { return m.x >= 0.0 && m.y >= 0.0 && m.x <= uMapa.x && m.y <= uMapa.y; }
+// fuera del mapa no hay bordado ni sombra (no se depende de CLAMP_TO_EDGE)
+float alfaEn(vec2 m, float lod) { return dentroMapa(m) ? textureLod(uColor, m / uMapa, lod).a : 0.0; }
+float altEmb(vec2 m) { return dentroMapa(m) ? texture(uAlt, m / uMapa).r : 0.0; }
+float distOrilla(vec2 m) { return dentroMapa(m) ? texture(uAlt, m / uMapa).g : -50.0; }
 // fase sólo de los texeles de la región dada: en la costura no se mezclan
 // las fases (sin relación) de dos bloques vecinos
 float faseReg(vec2 m, float reg) {
@@ -351,7 +358,10 @@ void main() {
   vec2 sp = vec2(gl_FragCoord.x, uLienzo.y - gl_FragCoord.y);
   vec2 m = uCentro + (sp - uLienzo * 0.5) / uEscala;   // px del mapa
   vec2 pmm = m * uMmPorPx;                               // mm
-  float pxMm = uMmPorPx / uEscala;                       // mm por px de pantalla
+  float pxMm = uMmPorPx / uEscala;                       // mm por px de respaldo
+  // el filtrado decide con el píxel que se VE: con supermuestreo, el
+  // navegador promedia uFiltro² píxeles de respaldo en uno
+  float pxVis = pxMm * uFiltro;
   vec3 L = normalize(uLuz);
   vec3 V = vec3(0.0, 0.0, 1.0);
   vec3 H = normalize(L + V);
@@ -421,11 +431,11 @@ void main() {
     }
     float lodC = log2(max(0.9 / uMmPorPx, 1.0));
     float lodF = log2(max(2.2 / uMmPorPx, 1.0));
-    aCont = textureLod(uColor, uv, lodC).a;
-    aFrun = textureLod(uColor, uv, lodF).a;
+    aCont = alfaEn(m, lodC);
+    aFrun = alfaEn(m, lodF);
     float e = 1.5 / uMmPorPx;
-    gFrun = vec2(textureLod(uColor, (m + vec2(e, 0)) / uMapa, lodF).a - textureLod(uColor, (m - vec2(e, 0)) / uMapa, lodF).a,
-                 textureLod(uColor, (m + vec2(0, e)) / uMapa, lodF).a - textureLod(uColor, (m - vec2(0, e)) / uMapa, lodF).a);
+    gFrun = vec2(alfaEn(m + vec2(e, 0), lodF) - alfaEn(m - vec2(e, 0), lodF),
+                 alfaEn(m + vec2(0, e), lodF) - alfaEn(m - vec2(0, e), lodF));
   }
 
   // ── la tela (fruncida hacia el bordado: los hilos se jalan)
@@ -437,7 +447,9 @@ void main() {
   // bajar de ~3 px en pantalla (sin moiré ni código de barras a zoom 1)
   // el punto (piqué, jersey) tiene armónicos finos (piernas del bucle):
   // se funde antes, con ≥ ~8 px por columna
-  float detT = 1.0 - smoothstep(0.1 * pasoRef, 0.35 * pasoRef, pxMm);
+  float detT = uTejido <= 1
+    ? 1.0 - smoothstep(0.06 * pasoRef, 0.17 * pasoRef, pxVis)   // punto: fuera antes de 6 px por columna
+    : 1.0 - smoothstep(0.1 * pasoRef, 0.35 * pasoRef, pxVis);
   float d = max(pxMm * 0.5, 0.004);
   Tela t0 = tela(pt, detT);
   float hx = tela(pt + vec2(d, 0.0), detT).h;
@@ -460,7 +472,7 @@ void main() {
     vec2 ta = normalize(dato.rg + 1e-5);
     vec2 na = vec2(-ta.y, ta.x);
     float pasoE = tipo < 1.5 ? 0.22 : GROSOR_HILO;
-    float detE = 1.0 - smoothstep(0.2 * pasoE, 0.6 * pasoE, pxMm);
+    float detE = 1.0 - smoothstep(0.12 * pasoE, 0.4 * pasoE, pxVis);
     float a = altEmb(m);
     float e = 1.0;
     vec2 gA = vec2(altEmb(m + vec2(e, 0)) - altEmb(m - vec2(e, 0)),
@@ -485,7 +497,8 @@ void main() {
     nE = normalize(vec3(-g, 1.0));
     TE = normalize(vec3(tj, 0.0));
     TE = normalize(TE - nE * dot(TE, nE));
-    aoE = mix(tipo > 1.5 ? 0.85 : 0.62, 1.0, micro) * mix(0.9, 1.0, aguja) * (0.92 + 0.08 * fib);
+    // mismo hilo, mismo tono medio: el relleno no se aclara frente al satín
+    aoE = mix(tipo > 1.5 ? 0.7 : 0.62, 1.0, micro) * mix(0.9, 1.0, aguja) * (0.92 + 0.08 * fib);
     // los hilos van sobre la tela: aseguramos que no se hunda en ella
     hEmb = max(hEmb, hTela + 0.05);
     hilo *= (0.94 + 0.12 * fib * detE + 0.05 * (tor - 0.5) * detE) * (1.0 + 0.1 * (P.tono - 0.5) * detE);
@@ -537,8 +550,11 @@ void main() {
     // brillo POR HILO: brillan las crestas, los valles entre hilos se apagan
     float cresta = crestaE;
     // poliéster: sheen anisotrópico ANCHO y suave; el lóbulo nítido, apenas
-    float s1 = kk(T1, H, 60.0) * 0.08 * cresta;
-    float s2 = kk(T2, H, 10.0) * 0.12 * cresta;
+    // el tatami es una sola dirección en todo el bloque: su sheen ancho se
+    // suma parejo y lo deslava; va a la mitad
+    float fSheen = tipo > 1.5 ? 0.45 : 1.0;
+    float s1 = kk(T1, H, 60.0) * 0.08 * cresta * fSheen;
+    float s2 = kk(T2, H, 10.0) * 0.12 * cresta * fSheen;
     // el poliéster refleja blanco, pero algo teñido por su propio color
     vec3 espec = (s1 * mix(vec3(1.0), sqrt(hilo), 0.35) + s2 * sqrt(hilo)) * smoothstep(0.0, 0.25, nl);
     vec3 hiloCol = (hilo * (0.36 + 0.85 * max(difE, 0.0) * sombra) * aoE + espec * sombra * aoE) * sombraCostura;
