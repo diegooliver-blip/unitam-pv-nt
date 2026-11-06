@@ -6,13 +6,16 @@
  * Texturas:
  *  - uColor  RGBA8   · hilo + cobertura, con mipmaps (sombra de contacto y
  *                      fruncido salen de sus niveles borrosos).
- *  - uAlt    R16F    · relieve, lineal (normales y sombra por diferencias).
+ *  - uAlt    RG16F   · relieve + distancia firmada a la orilla (lineal).
+ *  - uFase   R32F    · fase continua del satín (`preparar.ts`), bilineal a mano.
  *  - uDato   RGBA16F · cos(ángulo), sin(ángulo), tipo, región (nearest).
  *
  * Supermuestreo 2× cuando la pantalla es de densidad baja (dpr < 1.5); si
  * el cuadro tarda más de ~20 ms en promedio, se apaga solo.
  */
 import type { EscenaDelProbador, MapasDelBordado, Tejido } from "../tipos";
+import { PUNTADA } from "../tipos";
+import { distanciaFirmada, faseDelSatin } from "./preparar";
 import { FRAGMENTO, VERTICE } from "./sombreador";
 
 export type Probador = {
@@ -81,6 +84,7 @@ export function crearProbador(canvas: HTMLCanvasElement): Probador {
   const U = {
     color: u("uColor"),
     alt: u("uAlt"),
+    fase: u("uFase"),
     dato: u("uDato"),
     lienzo: u("uLienzo"),
     mapa: u("uMapa"),
@@ -96,6 +100,7 @@ export function crearProbador(canvas: HTMLCanvasElement): Probador {
   const texColor = gl.createTexture()!;
   const texAlt = gl.createTexture()!;
   const texDato = gl.createTexture()!;
+  const texFase = gl.createTexture()!;
   let cargados: MapasDelBordado | null = null;
 
   function parametros(t: WebGLTexture, filtroMin: number, filtroMag: number) {
@@ -125,15 +130,35 @@ export function crearProbador(canvas: HTMLCanvasElement): Probador {
     gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RGBA8, w, h, 0, gl!.RGBA, gl!.UNSIGNED_BYTE, col);
     gl!.generateMipmap(gl!.TEXTURE_2D);
 
-    // relieve: R16F, lineal (siempre filtrable en WebGL2)
+    // relieve + distancia firmada a la orilla: RG16F, lineal (siempre
+    // filtrable en WebGL2). La orilla suave y subpíxel sale de aquí.
+    const sdf = distanciaFirmada(m.color, w, h);
+    const rg = new Float32Array(n * 2);
+    for (let i = 0; i < n; i++) {
+      rg[i * 2] = m.altura[i] ?? 0;
+      rg[i * 2 + 1] = Math.max(-2000, Math.min(2000, sdf[i] ?? 0));
+    }
     parametros(texAlt, gl!.LINEAR, gl!.LINEAR);
-    gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.R16F, w, h, 0, gl!.RED, gl!.FLOAT, m.altura);
+    gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.RG16F, w, h, 0, gl!.RG, gl!.FLOAT, rg);
+
+    // satín: fase continua en hilos (0.22 mm de paso ≈ 4.5 hilos/mm)
+    const sat = faseDelSatin(
+      m.tipo,
+      m.region,
+      m.angulo,
+      w,
+      h,
+      (m.cmPorPx * 10) / 0.22,
+      PUNTADA.satin,
+    );
+    parametros(texFase, gl!.NEAREST, gl!.NEAREST);
+    gl!.texImage2D(gl!.TEXTURE_2D, 0, gl!.R32F, w, h, 0, gl!.RED, gl!.FLOAT, sat.fase);
 
     const dato = new Float32Array(n * 4);
     for (let i = 0; i < n; i++) {
-      const a = m.angulo[i] || 0;
-      dato[i * 4] = Math.cos(a);
-      dato[i * 4 + 1] = Math.sin(a);
+      // tangente ORIENTADA (la del satín ya no se voltea entre vecinos)
+      dato[i * 4] = sat.tx[i] ?? 1;
+      dato[i * 4 + 1] = sat.ty[i] ?? 0;
       dato[i * 4 + 2] = m.tipo[i] ?? 0;
       dato[i * 4 + 3] = (m.region[i] ?? 0) % 2048;
     }
@@ -179,6 +204,9 @@ export function crearProbador(canvas: HTMLCanvasElement): Probador {
     gl!.bindTexture(gl!.TEXTURE_2D, texAlt);
     gl!.activeTexture(gl!.TEXTURE2);
     gl!.bindTexture(gl!.TEXTURE_2D, texDato);
+    gl!.activeTexture(gl!.TEXTURE3);
+    gl!.bindTexture(gl!.TEXTURE_2D, texFase);
+    gl!.uniform1i(U.fase, 3);
     gl!.uniform1i(U.color, 0);
     gl!.uniform1i(U.alt, 1);
     gl!.uniform1i(U.dato, 2);
@@ -207,6 +235,7 @@ export function crearProbador(canvas: HTMLCanvasElement): Probador {
     gl!.deleteTexture(texColor);
     gl!.deleteTexture(texAlt);
     gl!.deleteTexture(texDato);
+    gl!.deleteTexture(texFase);
     gl!.deleteProgram(prog);
     gl!.deleteVertexArray(vao);
     cargados = null;
