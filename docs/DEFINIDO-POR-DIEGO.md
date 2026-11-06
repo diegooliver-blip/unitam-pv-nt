@@ -2089,3 +2089,12 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
     «Quitar» pregunta antes. La hoja del pedido, el desglose, el comprobante y el PDF reciben las
     sueltas en su partida de digitalizaciones. Con sólo digitalizaciones el carrito deja «Pagar
     ahora» y el catálogo «Ver carrito y continuar». Los 6 taps del bordado no se tocan.
+- **2026-11-06 · Probador de telas.** En «¿Así va tu pedido?», la ventana del logotipo (`VerLogotipo`
+  de `HojaDelPedido.tsx`) gana «Verlo en otras telas»: abre `ProbadorDeTelas`
+  (`src/components/probador/`) con ESE logotipo bordado sobre telas reales de UNITAM, la tela de la
+  prenda de esa fila primero. Telas: tejido de la tela que el ERP da al SKU (viTelasArticulo) y color
+  MEDIDO en la foto real de la prenda (`scripts/probador/generar-telas.ts` →
+  `datos-reales/derivados/probador-telas.json`, ΔE00 < 4 se funde). Chips de tejido y muestras de
+  color; arrastrar mueve la luz, pellizco/rueda acerca, doble toque vuelve, «Ver de cerca». Leyenda
+  «Vista ilustrativa del bordado; no cambia tu pedido»: no toca pedido, precio ni lo que va al NT.
+  Sin WebGL2, el logotipo sobre el color plano con aviso.

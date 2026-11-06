@@ -863,3 +863,13 @@
   font-size: 0.7rem;
   font-weight: 700;
 }
+/* Probador de telas (Diego, 2026-11-06). */
+.hoja-dialogo__probar {
+  margin-top: 10px;
+  padding: 8px 14px;
+  border: 1px solid var(--tela-navy);
+  border-radius: 10px;
+  background: var(--tela-fondo);
+  color: var(--tela-navy);
+  font-weight: 600;
+}

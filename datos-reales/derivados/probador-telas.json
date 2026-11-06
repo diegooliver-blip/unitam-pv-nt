@@ -1,0 +1,3404 @@
+{
+ "estado": "REAL",
+ "fuente": {
+  "tejido": "datos-reales/derivados/erp-tela-por-sku.json (viTelasArticulo por SKU padre; pvuTiposPrenda si no hay tela)",
+  "color": "medido con sharp en public/prendas/<SKU13>-frente.webp (fotos reales de catálogo, src/lib/fotos.ts)",
+  "prendas": "src/lib/catalogo-oficial.ts PRENDAS con foto",
+  "generador": "scripts/probador/generar-telas.ts"
+ },
+ "regla": {
+  "color": "mediana RGB de la ventana x 0.56–0.72, y 0.36–0.56 de la foto de frente reducida a 180×240; fuera fondo casi blanco (min canal > 238) salvo prenda blanca; sólo píxeles entre el percentil 25 y 75 de luminancia",
+  "dedup": "por tejido, ΔE00 < 4 se funde con el primero en orden de SKU; los fundidos quedan en mismoColorEn",
+  "nombre": "colorNombre es el color del catálogo; vacío en el ERP = null (hueco declarado), la pantalla nombra la tela por la prenda"
+ },
+ "conteo": {
+  "prendasConFoto": 342,
+  "conTejido": 180,
+  "excluidas": 162,
+  "colores": 86,
+  "porTejido": {
+   "pique": {
+    "colores": 17,
+    "skus": 33
+   },
+   "jersey": {
+    "colores": 15,
+    "skus": 26
+   },
+   "oxford": {
+    "colores": 2,
+    "skus": 4
+   },
+   "gabardina": {
+    "colores": 20,
+    "skus": 47
+   },
+   "mezclilla": {
+    "colores": 3,
+    "skus": 4
+   },
+   "popelina": {
+    "colores": 25,
+    "skus": 62
+   },
+   "lino": {
+    "colores": 3,
+    "skus": 3
+   },
+   "nylon": {
+    "colores": 1,
+    "skus": 1
+   },
+   "malla": {
+    "colores": 0,
+    "skus": 0
+   },
+   "foamy": {
+    "colores": 0,
+    "skus": 0
+   }
+  }
+ },
+ "tablaPvcattiptela": [
+  {
+   "clave": "01",
+   "tipoTela": "POLO OXFORD",
+   "tejido": "oxford",
+   "razon": "oxford"
+  },
+  {
+   "clave": "02",
+   "tipoTela": "POLYOXFORD",
+   "tejido": "oxford",
+   "razon": "oxford poliéster/algodón"
+  },
+  {
+   "clave": "03",
+   "tipoTela": "MEZCLILLA",
+   "tejido": "mezclilla",
+   "razon": "mezclilla"
+  },
+  {
+   "clave": "04",
+   "tipoTela": "GABARDINA BORUS",
+   "tejido": "gabardina",
+   "razon": "gabardina"
+  },
+  {
+   "clave": "05",
+   "tipoTela": "GABARDINA LIVERPOOL",
+   "tejido": "gabardina",
+   "razon": "gabardina"
+  },
+  {
+   "clave": "06",
+   "tipoTela": "LINEA DE ORO SUPEROXFORD",
+   "tejido": "oxford",
+   "razon": "superoxford"
+  },
+  {
+   "clave": "07",
+   "tipoTela": "TERGAL CATALAN",
+   "tejido": "popelina",
+   "razon": "tergal: tafetán liso de poliéster"
+  },
+  {
+   "clave": "08",
+   "tipoTela": "LINO TAMPA",
+   "tejido": "lino",
+   "razon": "lino"
+  },
+  {
+   "clave": "09",
+   "tipoTela": "TIBURON",
+   "tejido": null,
+   "razon": "el ERP no dice qué tejido es «Tiburón»; no se adivina"
+  },
+  {
+   "clave": "10",
+   "tipoTela": "GABARDINAS",
+   "tejido": "gabardina",
+   "razon": "gabardina"
+  },
+  {
+   "clave": "11",
+   "tipoTela": "GABARDINA IGNIFUGA",
+   "tejido": "gabardina",
+   "razon": "gabardina"
+  },
+  {
+   "clave": "12",
+   "tipoTela": "DIAMANTE 80/20",
+   "tejido": "popelina",
+   "razon": "tafetán 80/20"
+  },
+  {
+   "clave": "13",
+   "tipoTela": "POLIESTER",
+   "tejido": "popelina",
+   "razon": "tafetán de poliéster"
+  },
+  {
+   "clave": "14",
+   "tipoTela": "100 % NYLON",
+   "tejido": "nylon",
+   "razon": "nylon"
+  },
+  {
+   "clave": "15",
+   "tipoTela": "INDOLINO",
+   "tejido": "lino",
+   "razon": "lino"
+  },
+  {
+   "clave": "16",
+   "tipoTela": "PLAYERA TIPO POLO",
+   "tejido": "pique",
+   "razon": "piqué de polo"
+  },
+  {
+   "clave": "17",
+   "tipoTela": "PLAYERA CUELLO REDONDO",
+   "tejido": "jersey",
+   "razon": "punto liso"
+  },
+  {
+   "clave": "18",
+   "tipoTela": "GORRAS TIPO POLO",
+   "tejido": "pique",
+   "razon": "gorra de piqué"
+  },
+  {
+   "clave": "19",
+   "tipoTela": "GORRAS TIPO SANWICH",
+   "tejido": null,
+   "razon": "el sándwich es la visera, no la tela del frente; no se adivina"
+  },
+  {
+   "clave": "20",
+   "tipoTela": "GORRA ALGODON PEINADO SIN REF.",
+   "tejido": null,
+   "razon": "algodón peinado de gorra: ningún tejido del render lo representa"
+  },
+  {
+   "clave": "21",
+   "tipoTela": "GORRA ALGODON PEINADO COMBINADA",
+   "tejido": null,
+   "razon": "algodón peinado de gorra: ningún tejido del render lo representa"
+  },
+  {
+   "clave": "22",
+   "tipoTela": "GORRA ALGODON PEINADO COMBINADA",
+   "tejido": null,
+   "razon": "algodón peinado de gorra: ningún tejido del render lo representa"
+  }
+ ],
+ "reglasTela": [
+  {
+   "patron": "TERMOFLEX|INTERPLUS|PELLON|PRETINA|ENTRETELA",
+   "tejido": null,
+   "razon": "avío (entretela/pretina), no es la cara de la prenda"
+  },
+  {
+   "patron": "CARDIGAN",
+   "tejido": null,
+   "razon": "cuello/puño tejido de la playera, no el cuerpo"
+  },
+  {
+   "patron": "PIQUE|POQUETIN",
+   "tejido": "pique",
+   "razon": "piqué de playera polo"
+  },
+  {
+   "patron": "DEPORTIVO|DRY",
+   "tejido": "jersey",
+   "razon": "poliéster deportivo = dry action, punto liso"
+  },
+  {
+   "patron": "INTERLOCK|JERSEY",
+   "tejido": "jersey",
+   "razon": "punto liso de playera"
+  },
+  {
+   "patron": "MEZCLILLA|DENIM",
+   "tejido": "mezclilla",
+   "razon": "sarga de algodón índigo"
+  },
+  {
+   "patron": "GABARDINA|GAB[ .]|BORUS|LIVERPOOL|TWILL|LINCOLN|LONDON|CONQUERER|DALLAS|ORLEANS|EVERTON|MISSOURI",
+   "tejido": "gabardina",
+   "razon": "gabardina / sarga (Borus y Liverpool son gabardinas en pvcattiptela 04 y 05)"
+  },
+  {
+   "patron": "OXF|OXFORD|HOBART|PIN POINT|POLIOXF|POLO 100%",
+   "tejido": "oxford",
+   "razon": "oxford de camisa (pvcattiptela 01 POLO OXFORD, 02 POLYOXFORD, 06 SUPEROXFORD)"
+  },
+  {
+   "patron": "LINO",
+   "tejido": "lino",
+   "razon": "lino (pvcattiptela 08 LINO TAMPA, 15 INDOLINO)"
+  },
+  {
+   "patron": "NYLON|PVC|PLASTIF",
+   "tejido": "nylon",
+   "razon": "nylon / plastificado (pvcattiptela 14)"
+  },
+  {
+   "patron": "MALLA",
+   "tejido": "malla",
+   "razon": "malla"
+  },
+  {
+   "patron": "FOAMY",
+   "tejido": "foamy",
+   "razon": "foamy de gorra"
+  },
+  {
+   "patron": "TERGAL|POLIESTER|POLYESTER|DIAMANTE|TAFETAN|POPELINA|MINI MASCOTA|MASCOTA|LANCASTER|ATENAS|APOLO|GRECIA|ROYAL|AMBASS|CAMBRIDGE|SENEGAL|GALILEO|CALI |CENTURY|MANCHESTER|MONTEVIDEO|JAGGER|MACK",
+   "tejido": "popelina",
+   "razon": "tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)"
+  }
+ ],
+ "reglasTipoPrenda": [
+  {
+   "patron": "FOAMY",
+   "tejido": "foamy",
+   "razon": "GORRA Foamy con Malla: el frente donde va el logotipo es foamy"
+  },
+  {
+   "patron": "CHALECO DE MALLA",
+   "tejido": "malla",
+   "razon": "chaleco de malla"
+  },
+  {
+   "patron": "PLASTIFICADO|ROMPEVIENTOS|RAIN",
+   "tejido": "nylon",
+   "razon": "chamarra plastificada / rompevientos"
+  },
+  {
+   "patron": "DRY ACTION|CUELLO REDONDO",
+   "tejido": "jersey",
+   "razon": "playera de punto liso"
+  },
+  {
+   "patron": "POLO",
+   "tejido": "pique",
+   "razon": "playera / gorra tipo polo (pvcattiptela 16 y 18)"
+  }
+ ],
+ "telasDelErpSinTejido": [
+  {
+   "nombre": "TELA BAMBOO BLANCO  T1000 - 60% POL, 37.8% VIS- BAM, 2.2% SPAN",
+   "razon": "ninguna regla la reconoce: no se adivina",
+   "skusPadre": 2
+  },
+  {
+   "nombre": "TELA CARDIGAN 100% POLIESTER AZUL MARINO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 2
+  },
+  {
+   "nombre": "TELA CARDIGAN 100% POLIESTER NEGRO",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 2
+  },
+  {
+   "nombre": "TELA CARDIGAN CHAMARRA 100% POL. KAKI",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 2
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG /POL JASPE 16 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 32
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL AMARILLO 15 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 27
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL AMARILLO 16 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 27
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL AMARILLO 17 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 27
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL BLANCO 15 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 32
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL BLANCO 16 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 32
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL BLANCO 17 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 27
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL CELESTE 15 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 27
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL CELESTE 16 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 27
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL CELESTE 17 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 27
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL CORAL 15 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 27
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL CORAL 16 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 27
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL CORAL 17 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 27
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL JASPE 15 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 32
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL JASPE 17 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 32
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL LILA 15 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 27
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL LILA 16 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 27
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL LILA 17 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 27
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL MNO 15 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 32
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL MNO 16 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 32
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL MNO 17 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 32
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL NARANJ 15 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 27
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL NARANJA 16 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 27
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL NARANJA 17 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 27
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL NEGRO 15 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 32
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL NEGRO 16 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 32
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL NEGRO 17 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 32
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL REY 15 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 32
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL REY 16 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 32
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL REY 17 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 32
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL ROJO 15 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 32
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL ROJO 16 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 32
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL ROJO 17 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 27
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL ROSA 15 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 27
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL ROSA 16 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 27
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL ROSA 17 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 27
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL VERDE 15 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 27
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL VERDE 16 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 27
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL VERDE 17 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 27
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL VINO 15 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 27
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL VINO 16 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 27
+  },
+  {
+   "nombre": "TELA CARDIGAN P/CUELLO 50/50 ALG/POL VINO 17 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 27
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO  50/50 ALG/POL ROSA 14",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL AMARILLO 12",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL AMARILLO 13",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL AMARILLO 14",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL BLANCO 12",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL BLANCO 13",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL BLANCO 14",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL BLANCO 7\" 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 5
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL BLANCO 8\" 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 5
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL CELESTE 12",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL CELESTE 13",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL CELESTE 14",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL CORAL 12",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL CORAL 13",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL CORAL 14",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL JASPE  8\" 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 5
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL JASPE 12",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL JASPE 13",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL JASPE 14",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL JASPE 7\" 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 5
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL LILA 12",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL LILA 13",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL LILA 14",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL MARINO 7\" 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 5
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL MARINO 8\" 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 5
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL MNO 12",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL MNO 14",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL NARANJA 12",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL NARANJA 13",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL NARANJA 14",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL NEGRO 12",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL NEGRO 13",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL NEGRO 14",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL NEGRO 7\" 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 5
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL NEGRO 8\" 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 5
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL REY  7\" 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 5
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL REY  8\" 1/2",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 5
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL REY 12",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL REY 13",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL REY 14",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL ROJO 12",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL ROJO 13",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL ROJO 14",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL ROSA 12",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL ROSA 13",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL VERDE 12",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL VERDE 13",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL VERDE 14",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL VINO 12",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL VINO 13",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/50 ALG/POL VINO 14",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CARDIGAN P/PUÑO 50/502 ALG/POL MNO 13",
+   "razon": "cuello/puño tejido de la playera, no el cuerpo",
+   "skusPadre": 13
+  },
+  {
+   "nombre": "TELA CUADRO BAMBOO AZUL CLARO #05  T1000 - 60% POL, 37.8% VIS-BAM, 2.2% SPAN",
+   "razon": "ninguna regla la reconoce: no se adivina",
+   "skusPadre": 2
+  },
+  {
+   "nombre": "TELA MANTA 100% ALG. CRUDO",
+   "razon": "ninguna regla la reconoce: no se adivina",
+   "skusPadre": 22
+  },
+  {
+   "nombre": "TELA MASTER CUADRO 54/46 ALG/POL AZUL/LINEA BCA",
+   "razon": "ninguna regla la reconoce: no se adivina",
+   "skusPadre": 11
+  },
+  {
+   "nombre": "TELA MASTER CUADRO 54/46 ALG/POL BCO LINEA REY",
+   "razon": "ninguna regla la reconoce: no se adivina",
+   "skusPadre": 11
+  },
+  {
+   "nombre": "TELA MASTER CUADRO 54/46 ALG/POL BLANCO/LINEA AZUL",
+   "razon": "ninguna regla la reconoce: no se adivina",
+   "skusPadre": 11
+  },
+  {
+   "nombre": "TELA MASTER CUADRO 54/46 ALG/POL GRIS/ LINEA BLANCA",
+   "razon": "ninguna regla la reconoce: no se adivina",
+   "skusPadre": 11
+  },
+  {
+   "nombre": "TELA MASTER CUADRO 54/46 ALG/POL MNO/LINEA BCA",
+   "razon": "ninguna regla la reconoce: no se adivina",
+   "skusPadre": 11
+  },
+  {
+   "nombre": "TELA MASTER CUADRO 54/46 ALG/POL ROJO/ LINEA BLANCA",
+   "razon": "ninguna regla la reconoce: no se adivina",
+   "skusPadre": 11
+  },
+  {
+   "nombre": "TELA PATA DE GALLO 100% ALG. BCO./NGO.",
+   "razon": "ninguna regla la reconoce: no se adivina",
+   "skusPadre": 1
+  },
+  {
+   "nombre": "TELA RAYA 50-50 ALG-POL IMPORT MARINO",
+   "razon": "ninguna regla la reconoce: no se adivina",
+   "skusPadre": 11
+  },
+  {
+   "nombre": "TELA RAYA BAMBOO AZUL CLARO  #08 T0999 - 60% POL, 37.8% VIS- BAM, 2.2% SPAN.",
+   "razon": "ninguna regla la reconoce: no se adivina",
+   "skusPadre": 2
+  },
+  {
+   "nombre": "TELA RAYAS 54/46 ALG/POL CELESTE",
+   "razon": "ninguna regla la reconoce: no se adivina",
+   "skusPadre": 33
+  },
+  {
+   "nombre": "TELA RAYAS 54/46 ALG/POL LILA",
+   "razon": "ninguna regla la reconoce: no se adivina",
+   "skusPadre": 10
+  },
+  {
+   "nombre": "TELA RAYAS 54/46 ALG/POL MARINO",
+   "razon": "ninguna regla la reconoce: no se adivina",
+   "skusPadre": 10
+  },
+  {
+   "nombre": "TELA RAYAS 54/46 ALG/POL NARANJA",
+   "razon": "ninguna regla la reconoce: no se adivina",
+   "skusPadre": 10
+  },
+  {
+   "nombre": "TELA RAYAS 54/46 ALG/POL VERDE",
+   "razon": "ninguna regla la reconoce: no se adivina",
+   "skusPadre": 10
+  },
+  {
+   "nombre": "TELA RAYAS 60/40 ALG/POL MARINO / BLANCO HFD600563-1",
+   "razon": "ninguna regla la reconoce: no se adivina",
+   "skusPadre": 2
+  },
+  {
+   "nombre": "TELA SANTA FE 70/30 POL/ALG CUADROS MARINO",
+   "razon": "ninguna regla la reconoce: no se adivina",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA SANTA FE 70/30 POL/ALG RAYAS ROSA CLARO",
+   "razon": "ninguna regla la reconoce: no se adivina",
+   "skusPadre": 6
+  },
+  {
+   "nombre": "TELA USA BLUE 8X8  (MIL RAYAS)",
+   "razon": "ninguna regla la reconoce: no se adivina",
+   "skusPadre": 2
+  },
+  {
+   "nombre": "TERMOFLEX SU60410 BLANCO",
+   "razon": "avío (entretela/pretina), no es la cara de la prenda",
+   "skusPadre": 206
+  }
+ ],
+ "tejidosSinColor": {
+  "malla": "ninguna prenda de malla tiene foto real con tejido en el ERP: las gorras no están en pvuTiposPrendaDetalle o viTelasArticulo no les da tela",
+  "foamy": "ninguna gorra foamy tiene foto real con tipo de prenda en el ERP (pvuTiposPrendaDetalle no la trae)"
+ },
+ "excluidos": [
+  {
+   "sku": "BAHSDD0I6502D",
+   "motivo": "el SKU padre BAHSDD0I65 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "BAHSLD0I6502C",
+   "motivo": "el SKU padre BAHSLD0I65 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSMC0A2203D",
+   "motivo": "el SKU padre BLCSMC0A22 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSMC0A2979D",
+   "motivo": "el SKU padre BLCSMC0A29 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSML0A2003D",
+   "motivo": "el SKU padre BLCSML0A20 trae telas de tejidos distintos (popelina, gabardina); no se elige una"
+  },
+  {
+   "sku": "BLCSML0A2138D",
+   "motivo": "el SKU padre BLCSML0A21 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSML0A2203D",
+   "motivo": "el SKU padre BLCSML0A22 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSML0A2238D",
+   "motivo": "el SKU padre BLCSML0A22 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSML0A2245D",
+   "motivo": "el SKU padre BLCSML0A22 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSML0A2284D",
+   "motivo": "el SKU padre BLCSML0A22 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSML0A2978D",
+   "motivo": "el SKU padre BLCSML0A29 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSML0A2979D",
+   "motivo": "el SKU padre BLCSML0A29 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSML0B5501D",
+   "motivo": "el SKU padre BLCSML0B55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSML0B5510D",
+   "motivo": "el SKU padre BLCSML0B55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSML0B5545D",
+   "motivo": "el SKU padre BLCSML0B55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSML0B55H5D",
+   "motivo": "el SKU padre BLCSML0B55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSML0B55H6D",
+   "motivo": "el SKU padre BLCSML0B55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSML0B55H7D",
+   "motivo": "el SKU padre BLCSML0B55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSMLIE6618D",
+   "motivo": "el SKU padre BLCSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSMLIE6622D",
+   "motivo": "el SKU padre BLCSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSMLIE6644D",
+   "motivo": "el SKU padre BLCSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSMLIE6678D",
+   "motivo": "el SKU padre BLCSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSMLIE6679D",
+   "motivo": "el SKU padre BLCSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSMLIE6687D",
+   "motivo": "el SKU padre BLCSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSMLIE66K5D",
+   "motivo": "el SKU padre BLCSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSMLIE6786D",
+   "motivo": "telas del ERP sin tejido del render: TERMOFLEX SU60410 BLANCO | TELA USA BLUE 8X8  (MIL RAYAS)"
+  },
+  {
+   "sku": "BLCSMLPK1643D",
+   "motivo": "el SKU padre BLCSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSMLPK1678D",
+   "motivo": "el SKU padre BLCSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSMLPK1679D",
+   "motivo": "el SKU padre BLCSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSMLPK1687D",
+   "motivo": "el SKU padre BLCSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSMLPK1690D",
+   "motivo": "el SKU padre BLCSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSMLPK1691D",
+   "motivo": "el SKU padre BLCSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSMLPK16K5D",
+   "motivo": "el SKU padre BLCSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSMLPK16L8D",
+   "motivo": "el SKU padre BLCSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSMMCA2284D",
+   "motivo": "el SKU padre BLCSMMCA22 no está en pvuTiposPrendaDetalle"
+  },
+  {
+   "sku": "BLCSMMLA2238D",
+   "motivo": "el SKU padre BLCSMMLA22 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSMMLA2284D",
+   "motivo": "el SKU padre BLCSMMLA22 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "BLCSPMLB5501D",
+   "motivo": "el SKU padre BLCSPMLB55 trae telas de tejidos distintos (popelina, gabardina); no se elige una"
+  },
+  {
+   "sku": "BLCSPMLB5502D",
+   "motivo": "el SKU padre BLCSPMLB55 trae telas de tejidos distintos (popelina, gabardina); no se elige una"
+  },
+  {
+   "sku": "BLCSPMLB5546D",
+   "motivo": "el SKU padre BLCSPMLB55 trae telas de tejidos distintos (popelina, gabardina); no se elige una"
+  },
+  {
+   "sku": "BLEJSCBS67S4D",
+   "motivo": "telas del ERP sin tejido del render: TELA CUADRO BAMBOO AZUL CLARO #05  T1000 - 60% POL, 37.8% VIS-BAM, 2.2% SPAN | TERMOFLEX SU60410 BLANCO"
+  },
+  {
+   "sku": "BLEJSLBS6602D",
+   "motivo": "telas del ERP sin tejido del render: TERMOFLEX SU60410 BLANCO | TELA BAMBOO BLANCO  T1000 - 60% POL, 37.8% VIS- BAM, 2.2% SPAN"
+  },
+  {
+   "sku": "BLEJSMLE05F9D",
+   "motivo": "telas del ERP sin tejido del render: TELA MASTER CUADRO 54/46 ALG/POL MNO/LINEA BCA | TELA MASTER CUADRO 54/46 ALG/POL BLANCO/LINEA AZUL | TERMOFLEX SU60410 BLANCO | TELA MASTER CUADRO 54/46 ALG/POL GRIS/ LINEA BLANCA | TELA MASTER CUADRO 54/46 ALG/POL BCO LINEA REY | TELA MASTER CUADRO 54/46 ALG/POL ROJO/ LINEA BLANCA | TELA MASTER CUADRO 54/46 ALG/POL AZUL/LINEA BCA"
+  },
+  {
+   "sku": "BLEJSMLE05G1D",
+   "motivo": "telas del ERP sin tejido del render: TELA MASTER CUADRO 54/46 ALG/POL MNO/LINEA BCA | TELA MASTER CUADRO 54/46 ALG/POL BLANCO/LINEA AZUL | TERMOFLEX SU60410 BLANCO | TELA MASTER CUADRO 54/46 ALG/POL GRIS/ LINEA BLANCA | TELA MASTER CUADRO 54/46 ALG/POL BCO LINEA REY | TELA MASTER CUADRO 54/46 ALG/POL ROJO/ LINEA BLANCA | TELA MASTER CUADRO 54/46 ALG/POL AZUL/LINEA BCA"
+  },
+  {
+   "sku": "BLEJSMLE05J5D",
+   "motivo": "telas del ERP sin tejido del render: TELA MASTER CUADRO 54/46 ALG/POL MNO/LINEA BCA | TELA MASTER CUADRO 54/46 ALG/POL BLANCO/LINEA AZUL | TERMOFLEX SU60410 BLANCO | TELA MASTER CUADRO 54/46 ALG/POL GRIS/ LINEA BLANCA | TELA MASTER CUADRO 54/46 ALG/POL BCO LINEA REY | TELA MASTER CUADRO 54/46 ALG/POL ROJO/ LINEA BLANCA | TELA MASTER CUADRO 54/46 ALG/POL AZUL/LINEA BCA"
+  },
+  {
+   "sku": "BLEJSMLE05J7D",
+   "motivo": "telas del ERP sin tejido del render: TELA MASTER CUADRO 54/46 ALG/POL MNO/LINEA BCA | TELA MASTER CUADRO 54/46 ALG/POL BLANCO/LINEA AZUL | TERMOFLEX SU60410 BLANCO | TELA MASTER CUADRO 54/46 ALG/POL GRIS/ LINEA BLANCA | TELA MASTER CUADRO 54/46 ALG/POL BCO LINEA REY | TELA MASTER CUADRO 54/46 ALG/POL ROJO/ LINEA BLANCA | TELA MASTER CUADRO 54/46 ALG/POL AZUL/LINEA BCA"
+  },
+  {
+   "sku": "BLEJSMLE05M1D",
+   "motivo": "telas del ERP sin tejido del render: TELA MASTER CUADRO 54/46 ALG/POL MNO/LINEA BCA | TELA MASTER CUADRO 54/46 ALG/POL BLANCO/LINEA AZUL | TERMOFLEX SU60410 BLANCO | TELA MASTER CUADRO 54/46 ALG/POL GRIS/ LINEA BLANCA | TELA MASTER CUADRO 54/46 ALG/POL BCO LINEA REY | TELA MASTER CUADRO 54/46 ALG/POL ROJO/ LINEA BLANCA | TELA MASTER CUADRO 54/46 ALG/POL AZUL/LINEA BCA"
+  },
+  {
+   "sku": "BLEJSMLE05P8D",
+   "motivo": "telas del ERP sin tejido del render: TELA MASTER CUADRO 54/46 ALG/POL MNO/LINEA BCA | TELA MASTER CUADRO 54/46 ALG/POL BLANCO/LINEA AZUL | TERMOFLEX SU60410 BLANCO | TELA MASTER CUADRO 54/46 ALG/POL GRIS/ LINEA BLANCA | TELA MASTER CUADRO 54/46 ALG/POL BCO LINEA REY | TELA MASTER CUADRO 54/46 ALG/POL ROJO/ LINEA BLANCA | TELA MASTER CUADRO 54/46 ALG/POL AZUL/LINEA BCA"
+  },
+  {
+   "sku": "BLEJSMLE0686D",
+   "motivo": "telas del ERP sin tejido del render: TELA RAYAS 54/46 ALG/POL CELESTE | TELA RAYAS 54/46 ALG/POL MARINO | TELA RAYAS 54/46 ALG/POL VERDE | TELA RAYAS 54/46 ALG/POL LILA | TELA RAYAS 54/46 ALG/POL NARANJA | TERMOFLEX SU60410 BLANCO"
+  },
+  {
+   "sku": "BLEJSMLE06F2D",
+   "motivo": "telas del ERP sin tejido del render: TELA RAYAS 54/46 ALG/POL CELESTE | TELA RAYAS 54/46 ALG/POL MARINO | TELA RAYAS 54/46 ALG/POL VERDE | TELA RAYAS 54/46 ALG/POL LILA | TELA RAYAS 54/46 ALG/POL NARANJA | TERMOFLEX SU60410 BLANCO"
+  },
+  {
+   "sku": "BLEJSMLE06F6D",
+   "motivo": "telas del ERP sin tejido del render: TELA RAYAS 54/46 ALG/POL CELESTE | TELA RAYAS 54/46 ALG/POL MARINO | TELA RAYAS 54/46 ALG/POL VERDE | TELA RAYAS 54/46 ALG/POL LILA | TELA RAYAS 54/46 ALG/POL NARANJA | TERMOFLEX SU60410 BLANCO"
+  },
+  {
+   "sku": "BLEJSMLE06F7D",
+   "motivo": "telas del ERP sin tejido del render: TELA RAYAS 54/46 ALG/POL CELESTE | TELA RAYAS 54/46 ALG/POL MARINO | TELA RAYAS 54/46 ALG/POL VERDE | TELA RAYAS 54/46 ALG/POL LILA | TELA RAYAS 54/46 ALG/POL NARANJA | TERMOFLEX SU60410 BLANCO"
+  },
+  {
+   "sku": "BLEJSMLE06F8D",
+   "motivo": "telas del ERP sin tejido del render: TELA RAYAS 54/46 ALG/POL CELESTE | TELA RAYAS 54/46 ALG/POL MARINO | TELA RAYAS 54/46 ALG/POL VERDE | TELA RAYAS 54/46 ALG/POL LILA | TELA RAYAS 54/46 ALG/POL NARANJA | TERMOFLEX SU60410 BLANCO"
+  },
+  {
+   "sku": "BLEJSMLE6292D",
+   "motivo": "telas del ERP sin tejido del render: TELA RAYAS 60/40 ALG/POL MARINO / BLANCO HFD600563-1 | TERMOFLEX SU60410 BLANCO"
+  },
+  {
+   "sku": "BLEJSMLJ6519D",
+   "motivo": "el SKU padre BLEJSMLJ65 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "BLEJSMLJ65L6D",
+   "motivo": "el SKU padre BLEJSMLJ65 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "BLEJSMLJ65O4D",
+   "motivo": "el SKU padre BLEJSMLJ65 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "BLEJSMLJ66L4D",
+   "motivo": "el SKU padre BLEJSMLJ66 trae telas de tejidos distintos (popelina, oxford); no se elige una"
+  },
+  {
+   "sku": "BLEJSMLJ66L5D",
+   "motivo": "el SKU padre BLEJSMLJ66 trae telas de tejidos distintos (popelina, oxford); no se elige una"
+  },
+  {
+   "sku": "BLEJSMLJ66N6D",
+   "motivo": "el SKU padre BLEJSMLJ66 trae telas de tejidos distintos (popelina, oxford); no se elige una"
+  },
+  {
+   "sku": "BLEJSRBS68V1D",
+   "motivo": "telas del ERP sin tejido del render: TELA RAYA BAMBOO AZUL CLARO  #08 T0999 - 60% POL, 37.8% VIS- BAM, 2.2% SPAN. | TERMOFLEX SU60410 BLANCO"
+  },
+  {
+   "sku": "CACSMC0A2203C",
+   "motivo": "el SKU padre CACSMC0A22 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSMC0A2979C",
+   "motivo": "el SKU padre CACSMC0A29 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSML0A2003C",
+   "motivo": "el SKU padre CACSML0A20 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSML0A2138C",
+   "motivo": "el SKU padre CACSML0A21 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSML0A2203C",
+   "motivo": "el SKU padre CACSML0A22 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSML0A2238C",
+   "motivo": "el SKU padre CACSML0A22 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSML0A2245C",
+   "motivo": "el SKU padre CACSML0A22 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSML0A2284C",
+   "motivo": "el SKU padre CACSML0A22 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSML0A2978C",
+   "motivo": "el SKU padre CACSML0A29 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSML0A2979C",
+   "motivo": "el SKU padre CACSML0A29 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSML0B5501C",
+   "motivo": "el SKU padre CACSML0B55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSML0B5510C",
+   "motivo": "el SKU padre CACSML0B55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSML0B55H5C",
+   "motivo": "el SKU padre CACSML0B55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSML0B55H6C",
+   "motivo": "el SKU padre CACSML0B55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSML0B55H7C",
+   "motivo": "el SKU padre CACSML0B55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSMLIE6618C",
+   "motivo": "el SKU padre CACSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSMLIE6622C",
+   "motivo": "el SKU padre CACSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSMLIE6644C",
+   "motivo": "el SKU padre CACSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSMLIE6678C",
+   "motivo": "el SKU padre CACSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSMLIE6679C",
+   "motivo": "el SKU padre CACSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSMLIE6687C",
+   "motivo": "el SKU padre CACSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSMLIE66K5C",
+   "motivo": "el SKU padre CACSMLIE66 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSMLIE6786C",
+   "motivo": "telas del ERP sin tejido del render: TERMOFLEX SU60410 BLANCO | TELA USA BLUE 8X8  (MIL RAYAS)"
+  },
+  {
+   "sku": "CACSMLPK1643C",
+   "motivo": "el SKU padre CACSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSMLPK1678C",
+   "motivo": "el SKU padre CACSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSMLPK1679C",
+   "motivo": "el SKU padre CACSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSMLPK1687C",
+   "motivo": "el SKU padre CACSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSMLPK1690C",
+   "motivo": "el SKU padre CACSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSMLPK1691C",
+   "motivo": "el SKU padre CACSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSMLPK16K5C",
+   "motivo": "el SKU padre CACSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSMLPK16L8C",
+   "motivo": "el SKU padre CACSMLPK16 trae telas de tejidos distintos (oxford, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSPMLB5501C",
+   "motivo": "el SKU padre CACSPMLB55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSPMLB5502C",
+   "motivo": "el SKU padre CACSPMLB55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSPMLB5510C",
+   "motivo": "el SKU padre CACSPMLB55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "CACSPMLB5546C",
+   "motivo": "el SKU padre CACSPMLB55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "CAEJSCBS67S4C",
+   "motivo": "telas del ERP sin tejido del render: TERMOFLEX SU60410 BLANCO | TELA CUADRO BAMBOO AZUL CLARO #05  T1000 - 60% POL, 37.8% VIS-BAM, 2.2% SPAN"
+  },
+  {
+   "sku": "CAEJSLBS6602C",
+   "motivo": "telas del ERP sin tejido del render: TELA BAMBOO BLANCO  T1000 - 60% POL, 37.8% VIS- BAM, 2.2% SPAN | TERMOFLEX SU60410 BLANCO"
+  },
+  {
+   "sku": "CAEJSMLE05F9C",
+   "motivo": "telas del ERP sin tejido del render: TELA MASTER CUADRO 54/46 ALG/POL BLANCO/LINEA AZUL | TERMOFLEX SU60410 BLANCO | TELA MASTER CUADRO 54/46 ALG/POL MNO/LINEA BCA | TELA MASTER CUADRO 54/46 ALG/POL ROJO/ LINEA BLANCA | TELA MASTER CUADRO 54/46 ALG/POL GRIS/ LINEA BLANCA | TELA MASTER CUADRO 54/46 ALG/POL AZUL/LINEA BCA | TELA MASTER CUADRO 54/46 ALG/POL BCO LINEA REY"
+  },
+  {
+   "sku": "CAEJSMLE05J5C",
+   "motivo": "telas del ERP sin tejido del render: TELA MASTER CUADRO 54/46 ALG/POL BLANCO/LINEA AZUL | TERMOFLEX SU60410 BLANCO | TELA MASTER CUADRO 54/46 ALG/POL MNO/LINEA BCA | TELA MASTER CUADRO 54/46 ALG/POL ROJO/ LINEA BLANCA | TELA MASTER CUADRO 54/46 ALG/POL GRIS/ LINEA BLANCA | TELA MASTER CUADRO 54/46 ALG/POL AZUL/LINEA BCA | TELA MASTER CUADRO 54/46 ALG/POL BCO LINEA REY"
+  },
+  {
+   "sku": "CAEJSMLE05J7C",
+   "motivo": "telas del ERP sin tejido del render: TELA MASTER CUADRO 54/46 ALG/POL BLANCO/LINEA AZUL | TERMOFLEX SU60410 BLANCO | TELA MASTER CUADRO 54/46 ALG/POL MNO/LINEA BCA | TELA MASTER CUADRO 54/46 ALG/POL ROJO/ LINEA BLANCA | TELA MASTER CUADRO 54/46 ALG/POL GRIS/ LINEA BLANCA | TELA MASTER CUADRO 54/46 ALG/POL AZUL/LINEA BCA | TELA MASTER CUADRO 54/46 ALG/POL BCO LINEA REY"
+  },
+  {
+   "sku": "CAEJSMLE05M1C",
+   "motivo": "telas del ERP sin tejido del render: TELA MASTER CUADRO 54/46 ALG/POL BLANCO/LINEA AZUL | TERMOFLEX SU60410 BLANCO | TELA MASTER CUADRO 54/46 ALG/POL MNO/LINEA BCA | TELA MASTER CUADRO 54/46 ALG/POL ROJO/ LINEA BLANCA | TELA MASTER CUADRO 54/46 ALG/POL GRIS/ LINEA BLANCA | TELA MASTER CUADRO 54/46 ALG/POL AZUL/LINEA BCA | TELA MASTER CUADRO 54/46 ALG/POL BCO LINEA REY"
+  },
+  {
+   "sku": "CAEJSMLE05P8C",
+   "motivo": "telas del ERP sin tejido del render: TELA MASTER CUADRO 54/46 ALG/POL BLANCO/LINEA AZUL | TERMOFLEX SU60410 BLANCO | TELA MASTER CUADRO 54/46 ALG/POL MNO/LINEA BCA | TELA MASTER CUADRO 54/46 ALG/POL ROJO/ LINEA BLANCA | TELA MASTER CUADRO 54/46 ALG/POL GRIS/ LINEA BLANCA | TELA MASTER CUADRO 54/46 ALG/POL AZUL/LINEA BCA | TELA MASTER CUADRO 54/46 ALG/POL BCO LINEA REY"
+  },
+  {
+   "sku": "CAEJSMLE0686C",
+   "motivo": "telas del ERP sin tejido del render: TELA RAYAS 54/46 ALG/POL LILA | TERMOFLEX SU60410 BLANCO | TELA RAYAS 54/46 ALG/POL MARINO | TELA RAYAS 54/46 ALG/POL NARANJA | TELA RAYAS 54/46 ALG/POL CELESTE | TELA RAYAS 54/46 ALG/POL VERDE"
+  },
+  {
+   "sku": "CAEJSMLE06F2C",
+   "motivo": "telas del ERP sin tejido del render: TELA RAYAS 54/46 ALG/POL LILA | TERMOFLEX SU60410 BLANCO | TELA RAYAS 54/46 ALG/POL MARINO | TELA RAYAS 54/46 ALG/POL NARANJA | TELA RAYAS 54/46 ALG/POL CELESTE | TELA RAYAS 54/46 ALG/POL VERDE"
+  },
+  {
+   "sku": "CAEJSMLE06F6C",
+   "motivo": "telas del ERP sin tejido del render: TELA RAYAS 54/46 ALG/POL LILA | TERMOFLEX SU60410 BLANCO | TELA RAYAS 54/46 ALG/POL MARINO | TELA RAYAS 54/46 ALG/POL NARANJA | TELA RAYAS 54/46 ALG/POL CELESTE | TELA RAYAS 54/46 ALG/POL VERDE"
+  },
+  {
+   "sku": "CAEJSMLE06F7C",
+   "motivo": "telas del ERP sin tejido del render: TELA RAYAS 54/46 ALG/POL LILA | TERMOFLEX SU60410 BLANCO | TELA RAYAS 54/46 ALG/POL MARINO | TELA RAYAS 54/46 ALG/POL NARANJA | TELA RAYAS 54/46 ALG/POL CELESTE | TELA RAYAS 54/46 ALG/POL VERDE"
+  },
+  {
+   "sku": "CAEJSMLE06F8C",
+   "motivo": "telas del ERP sin tejido del render: TELA RAYAS 54/46 ALG/POL LILA | TERMOFLEX SU60410 BLANCO | TELA RAYAS 54/46 ALG/POL MARINO | TELA RAYAS 54/46 ALG/POL NARANJA | TELA RAYAS 54/46 ALG/POL CELESTE | TELA RAYAS 54/46 ALG/POL VERDE"
+  },
+  {
+   "sku": "CAEJSMLE6292C",
+   "motivo": "telas del ERP sin tejido del render: TERMOFLEX SU60410 BLANCO | TELA RAYAS 60/40 ALG/POL MARINO / BLANCO HFD600563-1"
+  },
+  {
+   "sku": "CAEJSMLJ6519C",
+   "motivo": "el SKU padre CAEJSMLJ65 trae telas de tejidos distintos (popelina, oxford); no se elige una"
+  },
+  {
+   "sku": "CAEJSMLJ65L6C",
+   "motivo": "el SKU padre CAEJSMLJ65 trae telas de tejidos distintos (popelina, oxford); no se elige una"
+  },
+  {
+   "sku": "CAEJSMLJ65O4C",
+   "motivo": "el SKU padre CAEJSMLJ65 trae telas de tejidos distintos (popelina, oxford); no se elige una"
+  },
+  {
+   "sku": "CAEJSMLJ66L4C",
+   "motivo": "el SKU padre CAEJSMLJ66 trae telas de tejidos distintos (popelina, oxford); no se elige una"
+  },
+  {
+   "sku": "CAEJSMLJ66L5C",
+   "motivo": "el SKU padre CAEJSMLJ66 trae telas de tejidos distintos (popelina, oxford); no se elige una"
+  },
+  {
+   "sku": "CAEJSMLJ66N6C",
+   "motivo": "el SKU padre CAEJSMLJ66 trae telas de tejidos distintos (popelina, oxford); no se elige una"
+  },
+  {
+   "sku": "CAEJSRBS68V1C",
+   "motivo": "telas del ERP sin tejido del render: TERMOFLEX SU60410 BLANCO | TELA RAYA BAMBOO AZUL CLARO  #08 T0999 - 60% POL, 37.8% VIS- BAM, 2.2% SPAN."
+  },
+  {
+   "sku": "CAISML0B5310C",
+   "motivo": "el SKU padre CAISML0B53 trae telas de tejidos distintos (popelina, oxford); no se elige una"
+  },
+  {
+   "sku": "CAISML0B5330C",
+   "motivo": "el SKU padre CAISML0B53 trae telas de tejidos distintos (popelina, oxford); no se elige una"
+  },
+  {
+   "sku": "CHISCAZI6510U",
+   "motivo": "el SKU padre CHISCAZI65 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "CHISFC0B1201U",
+   "motivo": "el SKU padre CHISFC0B12 trae telas de tejidos distintos (popelina, gabardina, pique); no se elige una"
+  },
+  {
+   "sku": "CHISFC0B1210U",
+   "motivo": "el SKU padre CHISFC0B12 trae telas de tejidos distintos (popelina, gabardina, pique); no se elige una"
+  },
+  {
+   "sku": "CLISRG0J6411U",
+   "motivo": "el SKU padre CLISRG0J64 trae telas de tejidos distintos (popelina, gabardina); no se elige una"
+  },
+  {
+   "sku": "CLISRG0J6445U",
+   "motivo": "el SKU padre CLISRG0J64 trae telas de tejidos distintos (popelina, gabardina); no se elige una"
+  },
+  {
+   "sku": "FICB000L2802U",
+   "motivo": "el SKU padre FICB000L28 trae telas de tejidos distintos (popelina, pique); no se elige una"
+  },
+  {
+   "sku": "FICBU00L2801U",
+   "motivo": "el SKU padre FICBU00L28 trae telas de tejidos distintos (popelina, pique); no se elige una"
+  },
+  {
+   "sku": "FICBU00L2845U",
+   "motivo": "el SKU padre FICBU00L28 trae telas de tejidos distintos (popelina, pique); no se elige una"
+  },
+  {
+   "sku": "FICS000B5502U",
+   "motivo": "el SKU padre FICS000B55 trae telas de tejidos distintos (gabardina, pique, popelina); no se elige una"
+  },
+  {
+   "sku": "FICS000B5546U",
+   "motivo": "el SKU padre FICS000B55 trae telas de tejidos distintos (gabardina, pique, popelina); no se elige una"
+  },
+  {
+   "sku": "FICS000B55L8U",
+   "motivo": "el SKU padre FICS000B55 trae telas de tejidos distintos (gabardina, pique, popelina); no se elige una"
+  },
+  {
+   "sku": "FICSAIRB55M2U",
+   "motivo": "el SKU padre FICSAIRB55 trae telas de tejidos distintos (jersey, gabardina, popelina, pique); no se elige una"
+  },
+  {
+   "sku": "FICSAIRB55P9U",
+   "motivo": "el SKU padre FICSAIRB55 trae telas de tejidos distintos (jersey, gabardina, popelina, pique); no se elige una"
+  },
+  {
+   "sku": "FICSCC0L2808U",
+   "motivo": "el SKU padre FICSCC0L28 trae telas de tejidos distintos (mezclilla, jersey, popelina); no se elige una"
+  },
+  {
+   "sku": "FICSMCUB5501U",
+   "motivo": "el SKU padre FICSMCUB55 trae telas de tejidos distintos (pique, gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "FICSMCUB5502U",
+   "motivo": "el SKU padre FICSMCUB55 trae telas de tejidos distintos (pique, gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "FICSMCUB55L8U",
+   "motivo": "el SKU padre FICSMCUB55 trae telas de tejidos distintos (pique, gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "FICSMCVE0808U",
+   "motivo": "el SKU padre FICSMCVE08 trae telas de tejidos distintos (pique, popelina); no se elige una"
+  },
+  {
+   "sku": "FICSMCVE0832U",
+   "motivo": "el SKU padre FICSMCVE08 trae telas de tejidos distintos (pique, popelina); no se elige una"
+  },
+  {
+   "sku": "GOCSSR0A2845U",
+   "motivo": "el SKU padre GOCSSR0A28 no está en pvuTiposPrendaDetalle"
+  },
+  {
+   "sku": "GOCSSR0A2850U",
+   "motivo": "el SKU padre GOCSSR0A28 no está en pvuTiposPrendaDetalle"
+  },
+  {
+   "sku": "GOCSTPSA2808U",
+   "motivo": "el SKU padre GOCSTPSA28 no está en pvuTiposPrendaDetalle"
+  },
+  {
+   "sku": "JCCSCV0D0619D",
+   "motivo": "el SKU padre JCCSCV0D06 trae telas de tejidos distintos (popelina, oxford); no se elige una"
+  },
+  {
+   "sku": "JCCSCV0D06L2D",
+   "motivo": "el SKU padre JCCSCV0D06 trae telas de tejidos distintos (popelina, oxford); no se elige una"
+  },
+  {
+   "sku": "JCCSCV0D06L3D",
+   "motivo": "el SKU padre JCCSCV0D06 trae telas de tejidos distintos (popelina, oxford); no se elige una"
+  },
+  {
+   "sku": "JQCSCODB6411D",
+   "motivo": "el SKU padre JQCSCODB64 no está en pvuTiposPrendaDetalle"
+  },
+  {
+   "sku": "JQCSCODB64J9D",
+   "motivo": "el SKU padre JQCSCODB64 no está en pvuTiposPrendaDetalle"
+  },
+  {
+   "sku": "JQCSCODB64K1D",
+   "motivo": "el SKU padre JQCSCODB64 no está en pvuTiposPrendaDetalle"
+  },
+  {
+   "sku": "JQCSDBAB6402D",
+   "motivo": "el SKU padre JQCSDBAB64 no está en pvuTiposPrendaDetalle"
+  },
+  {
+   "sku": "JQCSDBAB6407D",
+   "motivo": "el SKU padre JQCSDBAB64 no está en pvuTiposPrendaDetalle"
+  },
+  {
+   "sku": "JQCSDBAB6446D",
+   "motivo": "el SKU padre JQCSDBAB64 no está en pvuTiposPrendaDetalle"
+  },
+  {
+   "sku": "JQCSDCPB5501D",
+   "motivo": "el SKU padre JQCSDCPB55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "JQCSDCPB5502D",
+   "motivo": "el SKU padre JQCSDCPB55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "JQCSDCPB5510D",
+   "motivo": "el SKU padre JQCSDCPB55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "JQCSDCPB5546D",
+   "motivo": "el SKU padre JQCSDCPB55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "JQCSDCPB55M2D",
+   "motivo": "el SKU padre JQCSDCPB55 trae telas de tejidos distintos (gabardina, popelina); no se elige una"
+  },
+  {
+   "sku": "JQHSBLCB5501C",
+   "motivo": "el SKU padre JQHSBLCB55 trae telas de tejidos distintos (popelina, gabardina); no se elige una"
+  },
+  {
+   "sku": "OVISMLSB1710C",
+   "motivo": "el SKU padre OVISMLSB17 trae telas de tejidos distintos (popelina, oxford); no se elige una"
+  },
+  {
+   "sku": "OVISMLSB1740C",
+   "motivo": "el SKU padre OVISMLSB17 trae telas de tejidos distintos (popelina, oxford); no se elige una"
+  },
+  {
+   "sku": "OVISMLSB1743C",
+   "motivo": "el SKU padre OVISMLSB17 trae telas de tejidos distintos (popelina, oxford); no se elige una"
+  },
+  {
+   "sku": "OVISMLSB17R4C",
+   "motivo": "el SKU padre OVISMLSB17 trae telas de tejidos distintos (popelina, oxford); no se elige una"
+  },
+  {
+   "sku": "SUCS702J4801U",
+   "motivo": "sin tela en el ERP y el tipo «CHAMARRA SUDADERA» no dice el tejido"
+  },
+  {
+   "sku": "SUCS702J4810U",
+   "motivo": "sin tela en el ERP y el tipo «CHAMARRA SUDADERA» no dice el tejido"
+  },
+  {
+   "sku": "SUCS702J4841U",
+   "motivo": "sin tela en el ERP y el tipo «CHAMARRA SUDADERA» no dice el tejido"
+  }
+ ],
+ "telas": [
+  {
+   "id": "pique-GOCSTP0A2801U",
+   "tejido": "pique",
+   "colorHex": "#1B1C1B",
+   "colorNombre": null,
+   "prenda": "GORRA TIPO POLO",
+   "procedencia": {
+    "sku": "GOCSTP0A2801U",
+    "tipoTelaErp": null,
+    "foto": "/prendas/GOCSTP0A2801U-frente.webp",
+    "tejidoPorque": "tipo de prenda del ERP «GORRA POLO» (sin tela en viTelasArticulo): playera / gorra tipo polo (pvcattiptela 16 y 18)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "PLCSMLCJ6301C",
+    "PLCSTPCJ6301C",
+    "PLCSTPDJ6301D"
+   ]
+  },
+  {
+   "id": "pique-PLCSMLCJ6302C",
+   "tejido": "pique",
+   "colorHex": "#E1DBD2",
+   "colorNombre": "Blanco",
+   "prenda": "PLAYERA TIPO POLO ML UNITAM 50P/50A CAB-BLANCO-CH",
+   "procedencia": {
+    "sku": "PLCSMLCJ6302C",
+    "tipoTelaErp": "TELA PIQUE NAPOLES 50/50 ALG/POL GRIS JASPE | TELA PIQUE NAPOLES 50/50 ALG/POL MARINO | TELA PIQUE NAPOLES 50/50 ALG/POL NEGRO | TELA PIQUE NAPOLES 50/50 ALG/POL REY | TELA PIQUE NAPOLES 50/50 ALG/POL ROJO | TELA PIQUE NAPOLES P/PLAYERA 50/50 ALG/POL BLANCO",
+    "foto": "/prendas/PLCSMLCJ6302C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSMLCJ63: piqué de playera polo",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "pique-PLCSMLCJ6310C",
+   "tejido": "pique",
+   "colorHex": "#151A25",
+   "colorNombre": null,
+   "prenda": "PLAYERA TIPO POLO ML UNITAM 50P/50A CAB",
+   "procedencia": {
+    "sku": "PLCSMLCJ6310C",
+    "tipoTelaErp": "TELA PIQUE NAPOLES 50/50 ALG/POL GRIS JASPE | TELA PIQUE NAPOLES 50/50 ALG/POL MARINO | TELA PIQUE NAPOLES 50/50 ALG/POL NEGRO | TELA PIQUE NAPOLES 50/50 ALG/POL REY | TELA PIQUE NAPOLES 50/50 ALG/POL ROJO | TELA PIQUE NAPOLES P/PLAYERA 50/50 ALG/POL BLANCO",
+    "foto": "/prendas/PLCSMLCJ6310C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSMLCJ63: piqué de playera polo",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "PLCSTPCJ6310C",
+    "PLCSTPDJ6310D"
+   ]
+  },
+  {
+   "id": "pique-PLCSMLCJ6311C",
+   "tejido": "pique",
+   "colorHex": "#21356E",
+   "colorNombre": "Azul Rey",
+   "prenda": "PLAYERA TIPO POLO ML UNITAM 50P/50A CAB-AZUL REY-CH",
+   "procedencia": {
+    "sku": "PLCSMLCJ6311C",
+    "tipoTelaErp": "TELA PIQUE NAPOLES 50/50 ALG/POL GRIS JASPE | TELA PIQUE NAPOLES 50/50 ALG/POL MARINO | TELA PIQUE NAPOLES 50/50 ALG/POL NEGRO | TELA PIQUE NAPOLES 50/50 ALG/POL REY | TELA PIQUE NAPOLES 50/50 ALG/POL ROJO | TELA PIQUE NAPOLES P/PLAYERA 50/50 ALG/POL BLANCO",
+    "foto": "/prendas/PLCSMLCJ6311C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSMLCJ63: piqué de playera polo",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "PLCSTPCJ6311C",
+    "PLCSTPDJ6311D"
+   ]
+  },
+  {
+   "id": "pique-PLCSMLCJ6341C",
+   "tejido": "pique",
+   "colorHex": "#B3B0AD",
+   "colorNombre": null,
+   "prenda": "PLAYERA TIPO POLO ML UNITAM 50P/50A CAB",
+   "procedencia": {
+    "sku": "PLCSMLCJ6341C",
+    "tipoTelaErp": "TELA PIQUE NAPOLES 50/50 ALG/POL GRIS JASPE | TELA PIQUE NAPOLES 50/50 ALG/POL MARINO | TELA PIQUE NAPOLES 50/50 ALG/POL NEGRO | TELA PIQUE NAPOLES 50/50 ALG/POL REY | TELA PIQUE NAPOLES 50/50 ALG/POL ROJO | TELA PIQUE NAPOLES P/PLAYERA 50/50 ALG/POL BLANCO",
+    "foto": "/prendas/PLCSMLCJ6341C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSMLCJ63: piqué de playera polo",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "PLCSTPDJ6341D"
+   ]
+  },
+  {
+   "id": "pique-PLCSTPCJ6316C",
+   "tejido": "pique",
+   "colorHex": "#368325",
+   "colorNombre": null,
+   "prenda": "PLAYERA TIPO POLO UNITAM 50P/50A CAB",
+   "procedencia": {
+    "sku": "PLCSTPCJ6316C",
+    "tipoTelaErp": "TELA PIQUE NAPOLES 50/50 ALG/POL AMARILLO | TELA PIQUE NAPOLES 50/50 ALG/POL CELESTE | TELA PIQUE NAPOLES 50/50 ALG/POL CORAL | TELA PIQUE NAPOLES 50/50 ALG/POL GRIS JASPE | TELA PIQUE NAPOLES 50/50 ALG/POL LILA | TELA PIQUE NAPOLES 50/50 ALG/POL MARINO | TELA PIQUE NAPOLES 50/50 ALG/POL NARANJA | TELA PIQUE NAPOLES 50/50 ALG/POL NEGRO | TELA PIQUE NAPOLES 50/50 ALG/POL REY | TELA PIQUE NAPOLES 50/50 ALG/POL ROJO | TELA PIQUE NAPOLES 50/50 ALG/POL ROSA | TELA PIQUE NAPOLES 50/50 ALG/POL VERDE | TELA PIQUE NAPOLES 50/50 ALG/POL VINO | TELA PIQUE NAPOLES P/PLAYERA 50/50 ALG/POL BLANCO",
+    "foto": "/prendas/PLCSTPCJ6316C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSTPCJ63: piqué de playera polo",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "PLCSTPDJ6316D"
+   ]
+  },
+  {
+   "id": "pique-PLCSTPCJ6318C",
+   "tejido": "pique",
+   "colorHex": "#5C528E",
+   "colorNombre": null,
+   "prenda": "PLAYERA TIPO POLO UNITAM 50P/50A CAB",
+   "procedencia": {
+    "sku": "PLCSTPCJ6318C",
+    "tipoTelaErp": "TELA PIQUE NAPOLES 50/50 ALG/POL AMARILLO | TELA PIQUE NAPOLES 50/50 ALG/POL CELESTE | TELA PIQUE NAPOLES 50/50 ALG/POL CORAL | TELA PIQUE NAPOLES 50/50 ALG/POL GRIS JASPE | TELA PIQUE NAPOLES 50/50 ALG/POL LILA | TELA PIQUE NAPOLES 50/50 ALG/POL MARINO | TELA PIQUE NAPOLES 50/50 ALG/POL NARANJA | TELA PIQUE NAPOLES 50/50 ALG/POL NEGRO | TELA PIQUE NAPOLES 50/50 ALG/POL REY | TELA PIQUE NAPOLES 50/50 ALG/POL ROJO | TELA PIQUE NAPOLES 50/50 ALG/POL ROSA | TELA PIQUE NAPOLES 50/50 ALG/POL VERDE | TELA PIQUE NAPOLES 50/50 ALG/POL VINO | TELA PIQUE NAPOLES P/PLAYERA 50/50 ALG/POL BLANCO",
+    "foto": "/prendas/PLCSTPCJ6318C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSTPCJ63: piqué de playera polo",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "PLCSTPDJ6318D"
+   ]
+  },
+  {
+   "id": "pique-PLCSTPCJ6341C",
+   "tejido": "pique",
+   "colorHex": "#A19F9B",
+   "colorNombre": "Gris Heather",
+   "prenda": "PLAYERA TIPO POLO UNITAM 50P/50A CAB GRIS HEATHER CH",
+   "procedencia": {
+    "sku": "PLCSTPCJ6341C",
+    "tipoTelaErp": "TELA PIQUE NAPOLES 50/50 ALG/POL AMARILLO | TELA PIQUE NAPOLES 50/50 ALG/POL CELESTE | TELA PIQUE NAPOLES 50/50 ALG/POL CORAL | TELA PIQUE NAPOLES 50/50 ALG/POL GRIS JASPE | TELA PIQUE NAPOLES 50/50 ALG/POL LILA | TELA PIQUE NAPOLES 50/50 ALG/POL MARINO | TELA PIQUE NAPOLES 50/50 ALG/POL NARANJA | TELA PIQUE NAPOLES 50/50 ALG/POL NEGRO | TELA PIQUE NAPOLES 50/50 ALG/POL REY | TELA PIQUE NAPOLES 50/50 ALG/POL ROJO | TELA PIQUE NAPOLES 50/50 ALG/POL ROSA | TELA PIQUE NAPOLES 50/50 ALG/POL VERDE | TELA PIQUE NAPOLES 50/50 ALG/POL VINO | TELA PIQUE NAPOLES P/PLAYERA 50/50 ALG/POL BLANCO",
+    "foto": "/prendas/PLCSTPCJ6341C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSTPCJ63: piqué de playera polo",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "pique-PLCSTPCJ6343C",
+   "tejido": "pique",
+   "colorHex": "#EA6C2E",
+   "colorNombre": null,
+   "prenda": "PLAYERA TIPO POLO UNITAM 50P/50A CAB",
+   "procedencia": {
+    "sku": "PLCSTPCJ6343C",
+    "tipoTelaErp": "TELA PIQUE NAPOLES 50/50 ALG/POL AMARILLO | TELA PIQUE NAPOLES 50/50 ALG/POL CELESTE | TELA PIQUE NAPOLES 50/50 ALG/POL CORAL | TELA PIQUE NAPOLES 50/50 ALG/POL GRIS JASPE | TELA PIQUE NAPOLES 50/50 ALG/POL LILA | TELA PIQUE NAPOLES 50/50 ALG/POL MARINO | TELA PIQUE NAPOLES 50/50 ALG/POL NARANJA | TELA PIQUE NAPOLES 50/50 ALG/POL NEGRO | TELA PIQUE NAPOLES 50/50 ALG/POL REY | TELA PIQUE NAPOLES 50/50 ALG/POL ROJO | TELA PIQUE NAPOLES 50/50 ALG/POL ROSA | TELA PIQUE NAPOLES 50/50 ALG/POL VERDE | TELA PIQUE NAPOLES 50/50 ALG/POL VINO | TELA PIQUE NAPOLES P/PLAYERA 50/50 ALG/POL BLANCO",
+    "foto": "/prendas/PLCSTPCJ6343C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSTPCJ63: piqué de playera polo",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "PLCSTPDJ6343D"
+   ]
+  },
+  {
+   "id": "pique-PLCSTPCJ6345C",
+   "tejido": "pique",
+   "colorHex": "#B2212D",
+   "colorNombre": "Rojo",
+   "prenda": "PLAYERA TIPO POLO UNITAM 50P/50A CAB ROJO CH",
+   "procedencia": {
+    "sku": "PLCSTPCJ6345C",
+    "tipoTelaErp": "TELA PIQUE NAPOLES 50/50 ALG/POL AMARILLO | TELA PIQUE NAPOLES 50/50 ALG/POL CELESTE | TELA PIQUE NAPOLES 50/50 ALG/POL CORAL | TELA PIQUE NAPOLES 50/50 ALG/POL GRIS JASPE | TELA PIQUE NAPOLES 50/50 ALG/POL LILA | TELA PIQUE NAPOLES 50/50 ALG/POL MARINO | TELA PIQUE NAPOLES 50/50 ALG/POL NARANJA | TELA PIQUE NAPOLES 50/50 ALG/POL NEGRO | TELA PIQUE NAPOLES 50/50 ALG/POL REY | TELA PIQUE NAPOLES 50/50 ALG/POL ROJO | TELA PIQUE NAPOLES 50/50 ALG/POL ROSA | TELA PIQUE NAPOLES 50/50 ALG/POL VERDE | TELA PIQUE NAPOLES 50/50 ALG/POL VINO | TELA PIQUE NAPOLES P/PLAYERA 50/50 ALG/POL BLANCO",
+    "foto": "/prendas/PLCSTPCJ6345C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSTPCJ63: piqué de playera polo",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "PLCSTPDJ6345D"
+   ]
+  },
+  {
+   "id": "pique-PLCSTPCJ6346C",
+   "tejido": "pique",
+   "colorHex": "#491A21",
+   "colorNombre": "Vino",
+   "prenda": "PLAYERA TIPO POLO UNITAM 50P/50A CAB-VINO-CH",
+   "procedencia": {
+    "sku": "PLCSTPCJ6346C",
+    "tipoTelaErp": "TELA PIQUE NAPOLES 50/50 ALG/POL AMARILLO | TELA PIQUE NAPOLES 50/50 ALG/POL CELESTE | TELA PIQUE NAPOLES 50/50 ALG/POL CORAL | TELA PIQUE NAPOLES 50/50 ALG/POL GRIS JASPE | TELA PIQUE NAPOLES 50/50 ALG/POL LILA | TELA PIQUE NAPOLES 50/50 ALG/POL MARINO | TELA PIQUE NAPOLES 50/50 ALG/POL NARANJA | TELA PIQUE NAPOLES 50/50 ALG/POL NEGRO | TELA PIQUE NAPOLES 50/50 ALG/POL REY | TELA PIQUE NAPOLES 50/50 ALG/POL ROJO | TELA PIQUE NAPOLES 50/50 ALG/POL ROSA | TELA PIQUE NAPOLES 50/50 ALG/POL VERDE | TELA PIQUE NAPOLES 50/50 ALG/POL VINO | TELA PIQUE NAPOLES P/PLAYERA 50/50 ALG/POL BLANCO",
+    "foto": "/prendas/PLCSTPCJ6346C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSTPCJ63: piqué de playera polo",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "PLCSTPDJ6346D"
+   ]
+  },
+  {
+   "id": "pique-PLCSTPCJ6347C",
+   "tejido": "pique",
+   "colorHex": "#F0CE41",
+   "colorNombre": null,
+   "prenda": "PLAYERA TIPO POLO UNITAM 50P/50A CAB",
+   "procedencia": {
+    "sku": "PLCSTPCJ6347C",
+    "tipoTelaErp": "TELA PIQUE NAPOLES 50/50 ALG/POL AMARILLO | TELA PIQUE NAPOLES 50/50 ALG/POL CELESTE | TELA PIQUE NAPOLES 50/50 ALG/POL CORAL | TELA PIQUE NAPOLES 50/50 ALG/POL GRIS JASPE | TELA PIQUE NAPOLES 50/50 ALG/POL LILA | TELA PIQUE NAPOLES 50/50 ALG/POL MARINO | TELA PIQUE NAPOLES 50/50 ALG/POL NARANJA | TELA PIQUE NAPOLES 50/50 ALG/POL NEGRO | TELA PIQUE NAPOLES 50/50 ALG/POL REY | TELA PIQUE NAPOLES 50/50 ALG/POL ROJO | TELA PIQUE NAPOLES 50/50 ALG/POL ROSA | TELA PIQUE NAPOLES 50/50 ALG/POL VERDE | TELA PIQUE NAPOLES 50/50 ALG/POL VINO | TELA PIQUE NAPOLES P/PLAYERA 50/50 ALG/POL BLANCO",
+    "foto": "/prendas/PLCSTPCJ6347C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSTPCJ63: piqué de playera polo",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "PLCSTPDJ6347D"
+   ]
+  },
+  {
+   "id": "pique-PLCSTPCJ6352C",
+   "tejido": "pique",
+   "colorHex": "#F0B4BF",
+   "colorNombre": "Rosa Claro",
+   "prenda": "PLAYERA TIPO POLO UNITAM 50P/50A CAB-ROSA CLARO-CH",
+   "procedencia": {
+    "sku": "PLCSTPCJ6352C",
+    "tipoTelaErp": "TELA PIQUE NAPOLES 50/50 ALG/POL AMARILLO | TELA PIQUE NAPOLES 50/50 ALG/POL CELESTE | TELA PIQUE NAPOLES 50/50 ALG/POL CORAL | TELA PIQUE NAPOLES 50/50 ALG/POL GRIS JASPE | TELA PIQUE NAPOLES 50/50 ALG/POL LILA | TELA PIQUE NAPOLES 50/50 ALG/POL MARINO | TELA PIQUE NAPOLES 50/50 ALG/POL NARANJA | TELA PIQUE NAPOLES 50/50 ALG/POL NEGRO | TELA PIQUE NAPOLES 50/50 ALG/POL REY | TELA PIQUE NAPOLES 50/50 ALG/POL ROJO | TELA PIQUE NAPOLES 50/50 ALG/POL ROSA | TELA PIQUE NAPOLES 50/50 ALG/POL VERDE | TELA PIQUE NAPOLES 50/50 ALG/POL VINO | TELA PIQUE NAPOLES P/PLAYERA 50/50 ALG/POL BLANCO",
+    "foto": "/prendas/PLCSTPCJ6352C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSTPCJ63: piqué de playera polo",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "PLCSTPDJ6352D"
+   ]
+  },
+  {
+   "id": "pique-PLCSTPCJ63J4C",
+   "tejido": "pique",
+   "colorHex": "#DE503F",
+   "colorNombre": null,
+   "prenda": "PLAYERA TIPO POLO UNITAM 50P/50A CAB",
+   "procedencia": {
+    "sku": "PLCSTPCJ63J4C",
+    "tipoTelaErp": "TELA PIQUE NAPOLES 50/50 ALG/POL AMARILLO | TELA PIQUE NAPOLES 50/50 ALG/POL CELESTE | TELA PIQUE NAPOLES 50/50 ALG/POL CORAL | TELA PIQUE NAPOLES 50/50 ALG/POL GRIS JASPE | TELA PIQUE NAPOLES 50/50 ALG/POL LILA | TELA PIQUE NAPOLES 50/50 ALG/POL MARINO | TELA PIQUE NAPOLES 50/50 ALG/POL NARANJA | TELA PIQUE NAPOLES 50/50 ALG/POL NEGRO | TELA PIQUE NAPOLES 50/50 ALG/POL REY | TELA PIQUE NAPOLES 50/50 ALG/POL ROJO | TELA PIQUE NAPOLES 50/50 ALG/POL ROSA | TELA PIQUE NAPOLES 50/50 ALG/POL VERDE | TELA PIQUE NAPOLES 50/50 ALG/POL VINO | TELA PIQUE NAPOLES P/PLAYERA 50/50 ALG/POL BLANCO",
+    "foto": "/prendas/PLCSTPCJ63J4C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSTPCJ63: piqué de playera polo",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "PLCSTPDJ63J4D"
+   ]
+  },
+  {
+   "id": "pique-PLCSTPCJ63L7C",
+   "tejido": "pique",
+   "colorHex": "#669BC2",
+   "colorNombre": "Azul Sky",
+   "prenda": "PLAYERA TIPO POLO UNITAM 50P/50A CAB AZUL SKY CH",
+   "procedencia": {
+    "sku": "PLCSTPCJ63L7C",
+    "tipoTelaErp": "TELA PIQUE NAPOLES 50/50 ALG/POL AMARILLO | TELA PIQUE NAPOLES 50/50 ALG/POL CELESTE | TELA PIQUE NAPOLES 50/50 ALG/POL CORAL | TELA PIQUE NAPOLES 50/50 ALG/POL GRIS JASPE | TELA PIQUE NAPOLES 50/50 ALG/POL LILA | TELA PIQUE NAPOLES 50/50 ALG/POL MARINO | TELA PIQUE NAPOLES 50/50 ALG/POL NARANJA | TELA PIQUE NAPOLES 50/50 ALG/POL NEGRO | TELA PIQUE NAPOLES 50/50 ALG/POL REY | TELA PIQUE NAPOLES 50/50 ALG/POL ROJO | TELA PIQUE NAPOLES 50/50 ALG/POL ROSA | TELA PIQUE NAPOLES 50/50 ALG/POL VERDE | TELA PIQUE NAPOLES 50/50 ALG/POL VINO | TELA PIQUE NAPOLES P/PLAYERA 50/50 ALG/POL BLANCO",
+    "foto": "/prendas/PLCSTPCJ63L7C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSTPCJ63: piqué de playera polo",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "pique-PLCSTPDJ6302D",
+   "tejido": "pique",
+   "colorHex": "#DBDBDB",
+   "colorNombre": "Blanco",
+   "prenda": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA BLANCO CH",
+   "procedencia": {
+    "sku": "PLCSTPDJ6302D",
+    "tipoTelaErp": "TELA PIQUE NAPOLES 50/50 ALG/POL AMARILLO | TELA PIQUE NAPOLES 50/50 ALG/POL CELESTE | TELA PIQUE NAPOLES 50/50 ALG/POL CORAL | TELA PIQUE NAPOLES 50/50 ALG/POL GRIS JASPE | TELA PIQUE NAPOLES 50/50 ALG/POL LILA | TELA PIQUE NAPOLES 50/50 ALG/POL MARINO | TELA PIQUE NAPOLES 50/50 ALG/POL NARANJA | TELA PIQUE NAPOLES 50/50 ALG/POL NEGRO | TELA PIQUE NAPOLES 50/50 ALG/POL REY | TELA PIQUE NAPOLES 50/50 ALG/POL ROJO | TELA PIQUE NAPOLES 50/50 ALG/POL ROSA | TELA PIQUE NAPOLES 50/50 ALG/POL VERDE | TELA PIQUE NAPOLES 50/50 ALG/POL VINO | TELA PIQUE NAPOLES P/PLAYERA 50/50 ALG/POL BLANCO",
+    "foto": "/prendas/PLCSTPDJ6302D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSTPDJ63: piqué de playera polo",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "pique-PLCSTPDJ63L7D",
+   "tejido": "pique",
+   "colorHex": "#65A7D9",
+   "colorNombre": "Azul Sky",
+   "prenda": "PLAYERA TIPO POLO UNITAM 50P/50A DAMA AZUL SKY CH",
+   "procedencia": {
+    "sku": "PLCSTPDJ63L7D",
+    "tipoTelaErp": "TELA PIQUE NAPOLES 50/50 ALG/POL AMARILLO | TELA PIQUE NAPOLES 50/50 ALG/POL CELESTE | TELA PIQUE NAPOLES 50/50 ALG/POL CORAL | TELA PIQUE NAPOLES 50/50 ALG/POL GRIS JASPE | TELA PIQUE NAPOLES 50/50 ALG/POL LILA | TELA PIQUE NAPOLES 50/50 ALG/POL MARINO | TELA PIQUE NAPOLES 50/50 ALG/POL NARANJA | TELA PIQUE NAPOLES 50/50 ALG/POL NEGRO | TELA PIQUE NAPOLES 50/50 ALG/POL REY | TELA PIQUE NAPOLES 50/50 ALG/POL ROJO | TELA PIQUE NAPOLES 50/50 ALG/POL ROSA | TELA PIQUE NAPOLES 50/50 ALG/POL VERDE | TELA PIQUE NAPOLES 50/50 ALG/POL VINO | TELA PIQUE NAPOLES P/PLAYERA 50/50 ALG/POL BLANCO",
+    "foto": "/prendas/PLCSTPDJ63L7D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSTPDJ63: piqué de playera polo",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "jersey-PLCCRMLA3710U",
+   "tejido": "jersey",
+   "colorHex": "#14171F",
+   "colorNombre": "Azul Marino",
+   "prenda": "PLAY C/RED ML YAZBEK 100% ALG S/LOG AZUL MARINO CH",
+   "procedencia": {
+    "sku": "PLCCRMLA3710U",
+    "tipoTelaErp": null,
+    "foto": "/prendas/PLCCRMLA3710U-frente.webp",
+    "tejidoPorque": "tipo de prenda del ERP «PLAYERA CUELLO REDONDO MANGA LARGA» (sin tela en viTelasArticulo): playera de punto liso",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "PLCSCR0A3710U"
+   ]
+  },
+  {
+   "id": "jersey-PLCCRMLA3741U",
+   "tejido": "jersey",
+   "colorHex": "#B8B4B0",
+   "colorNombre": "Gris Heather",
+   "prenda": "PLAY C/RED ML YAZBEK 90% ALG/10%POL S/LOG GRIS HEATHER CH",
+   "procedencia": {
+    "sku": "PLCCRMLA3741U",
+    "tipoTelaErp": null,
+    "foto": "/prendas/PLCCRMLA3741U-frente.webp",
+    "tejidoPorque": "tipo de prenda del ERP «PLAYERA CUELLO REDONDO MANGA LARGA» (sin tela en viTelasArticulo): playera de punto liso",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "jersey-PLCSCR0A3701U",
+   "tejido": "jersey",
+   "colorHex": "#161616",
+   "colorNombre": "Negro",
+   "prenda": "PLAY C/RED MC YAZBEK 100% ALG S/LOG NEGRO CH",
+   "procedencia": {
+    "sku": "PLCSCR0A3701U",
+    "tipoTelaErp": null,
+    "foto": "/prendas/PLCSCR0A3701U-frente.webp",
+    "tejidoPorque": "tipo de prenda del ERP «PLAYERA CUELLO REDONDO» (sin tela en viTelasArticulo): playera de punto liso",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "PLCSCTPD0301C",
+    "PLCSDTPD0301D"
+   ]
+  },
+  {
+   "id": "jersey-PLCSCR0A3702U",
+   "tejido": "jersey",
+   "colorHex": "#E4DED4",
+   "colorNombre": "Blanco",
+   "prenda": "PLAY C/RED MC YAZBEK 100% ALG S/LOG BLANCO CH",
+   "procedencia": {
+    "sku": "PLCSCR0A3702U",
+    "tipoTelaErp": null,
+    "foto": "/prendas/PLCSCR0A3702U-frente.webp",
+    "tejidoPorque": "tipo de prenda del ERP «PLAYERA CUELLO REDONDO» (sin tela en viTelasArticulo): playera de punto liso",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "PLCSCTPD0304C",
+    "PLCSDTPD0304D"
+   ]
+  },
+  {
+   "id": "jersey-PLCSCR0A3711U",
+   "tejido": "jersey",
+   "colorHex": "#1F3286",
+   "colorNombre": "Azul Rey",
+   "prenda": "PLAY C/RED MC YAZBEK 100% ALG S/LOG AZUL REY CH",
+   "procedencia": {
+    "sku": "PLCSCR0A3711U",
+    "tipoTelaErp": null,
+    "foto": "/prendas/PLCSCR0A3711U-frente.webp",
+    "tejidoPorque": "tipo de prenda del ERP «PLAYERA CUELLO REDONDO» (sin tela en viTelasArticulo): playera de punto liso",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "PLCSCTPD0311C",
+    "PLCSDTPD0311D"
+   ]
+  },
+  {
+   "id": "jersey-PLCSCR0A3715U",
+   "tejido": "jersey",
+   "colorHex": "#6083C3",
+   "colorNombre": null,
+   "prenda": "PLAY C/RED MC YAZBEK 100% ALG S/LOG",
+   "procedencia": {
+    "sku": "PLCSCR0A3715U",
+    "tipoTelaErp": null,
+    "foto": "/prendas/PLCSCR0A3715U-frente.webp",
+    "tejidoPorque": "tipo de prenda del ERP «PLAYERA CUELLO REDONDO» (sin tela en viTelasArticulo): playera de punto liso",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "jersey-PLCSCR0A3741U",
+   "tejido": "jersey",
+   "colorHex": "#A7A49E",
+   "colorNombre": "Gris Heather",
+   "prenda": "PLAY C/RED MC YAZBEK 90% ALG/10%POL S/LOG GRIS HEATHER CH",
+   "procedencia": {
+    "sku": "PLCSCR0A3741U",
+    "tipoTelaErp": null,
+    "foto": "/prendas/PLCSCR0A3741U-frente.webp",
+    "tejidoPorque": "tipo de prenda del ERP «PLAYERA CUELLO REDONDO» (sin tela en viTelasArticulo): playera de punto liso",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "jersey-PLCSCR0A3743U",
+   "tejido": "jersey",
+   "colorHex": "#E4531A",
+   "colorNombre": null,
+   "prenda": "PLAY C/RED MC YAZBEK 100% ALG S/LOG",
+   "procedencia": {
+    "sku": "PLCSCR0A3743U",
+    "tipoTelaErp": null,
+    "foto": "/prendas/PLCSCR0A3743U-frente.webp",
+    "tejidoPorque": "tipo de prenda del ERP «PLAYERA CUELLO REDONDO» (sin tela en viTelasArticulo): playera de punto liso",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "jersey-PLCSCR0A3745U",
+   "tejido": "jersey",
+   "colorHex": "#A81528",
+   "colorNombre": null,
+   "prenda": "PLAY C/RED MC YAZBEK 100% ALG S/LOG",
+   "procedencia": {
+    "sku": "PLCSCR0A3745U",
+    "tipoTelaErp": null,
+    "foto": "/prendas/PLCSCR0A3745U-frente.webp",
+    "tejidoPorque": "tipo de prenda del ERP «PLAYERA CUELLO REDONDO» (sin tela en viTelasArticulo): playera de punto liso",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "PLCSCTPD0375C",
+    "PLCSDTPD0375D"
+   ]
+  },
+  {
+   "id": "jersey-PLCSCR0A3747U",
+   "tejido": "jersey",
+   "colorHex": "#EFAB07",
+   "colorNombre": null,
+   "prenda": "PLAY C/RED MC YAZBEK 100% ALG S/LOG",
+   "procedencia": {
+    "sku": "PLCSCR0A3747U",
+    "tipoTelaErp": null,
+    "foto": "/prendas/PLCSCR0A3747U-frente.webp",
+    "tejidoPorque": "tipo de prenda del ERP «PLAYERA CUELLO REDONDO» (sin tela en viTelasArticulo): playera de punto liso",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "jersey-PLCSCTPD0310C",
+   "tejido": "jersey",
+   "colorHex": "#2A2D43",
+   "colorNombre": null,
+   "prenda": "PLCSCTPD0310C",
+   "procedencia": {
+    "sku": "PLCSCTPD0310C",
+    "tipoTelaErp": "TELA POLIESTER DEPORTIVO 100%POL DRYTEL BLANCO | TELA POLIESTER DEPORTIVO 100%POL DRYTEL GRIS | TELA POLIESTER DEPORTIVO 100%POL DRYTEL MARINO | TELA POLIESTER DEPORTIVO 100%POL DRYTEL NEGRO | TELA POLIESTER DEPORTIVO 100%POL DRYTEL REY | TELA POLIESTER DEPORTIVO 100%POL DRYTEL ROJO | TELA POLIESTER DEPORTIVO 100%POL DRYTEL TURQUESA | TELA POLIESTER DEPORTIVO 100%POL DRYTEL VERDE NEON",
+    "foto": "/prendas/PLCSCTPD0310C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSCTPD03 trae jersey y pique y popelina; el tipo de prenda del ERP «PLAYERA DRY ACTION CABALLERO» decide jersey",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "PLCSDTPD0310D"
+   ]
+  },
+  {
+   "id": "jersey-PLCSCTPD03L8C",
+   "tejido": "jersey",
+   "colorHex": "#6F6665",
+   "colorNombre": null,
+   "prenda": "PLCSCTPD03L8C",
+   "procedencia": {
+    "sku": "PLCSCTPD03L8C",
+    "tipoTelaErp": "TELA POLIESTER DEPORTIVO 100%POL DRYTEL BLANCO | TELA POLIESTER DEPORTIVO 100%POL DRYTEL GRIS | TELA POLIESTER DEPORTIVO 100%POL DRYTEL MARINO | TELA POLIESTER DEPORTIVO 100%POL DRYTEL NEGRO | TELA POLIESTER DEPORTIVO 100%POL DRYTEL REY | TELA POLIESTER DEPORTIVO 100%POL DRYTEL ROJO | TELA POLIESTER DEPORTIVO 100%POL DRYTEL TURQUESA | TELA POLIESTER DEPORTIVO 100%POL DRYTEL VERDE NEON",
+    "foto": "/prendas/PLCSCTPD03L8C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSCTPD03 trae jersey y pique y popelina; el tipo de prenda del ERP «PLAYERA DRY ACTION CABALLERO» decide jersey",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "jersey-PLCSCTPD03O7C",
+   "tejido": "jersey",
+   "colorHex": "#2C7CB1",
+   "colorNombre": null,
+   "prenda": "PLCSCTPD03O7C",
+   "procedencia": {
+    "sku": "PLCSCTPD03O7C",
+    "tipoTelaErp": "TELA POLIESTER DEPORTIVO 100%POL DRYTEL BLANCO | TELA POLIESTER DEPORTIVO 100%POL DRYTEL GRIS | TELA POLIESTER DEPORTIVO 100%POL DRYTEL MARINO | TELA POLIESTER DEPORTIVO 100%POL DRYTEL NEGRO | TELA POLIESTER DEPORTIVO 100%POL DRYTEL REY | TELA POLIESTER DEPORTIVO 100%POL DRYTEL ROJO | TELA POLIESTER DEPORTIVO 100%POL DRYTEL TURQUESA | TELA POLIESTER DEPORTIVO 100%POL DRYTEL VERDE NEON",
+    "foto": "/prendas/PLCSCTPD03O7C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSCTPD03 trae jersey y pique y popelina; el tipo de prenda del ERP «PLAYERA DRY ACTION CABALLERO» decide jersey",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "PLCSDTPD03O7D"
+   ]
+  },
+  {
+   "id": "jersey-PLCSDTPD03L8D",
+   "tejido": "jersey",
+   "colorHex": "#625959",
+   "colorNombre": null,
+   "prenda": "PLCSDTPD03L8D",
+   "procedencia": {
+    "sku": "PLCSDTPD03L8D",
+    "tipoTelaErp": "TELA POLIESTER DEPORTIVO 100%POL DRYTEL BLANCO | TELA POLIESTER DEPORTIVO 100%POL DRYTEL GRIS | TELA POLIESTER DEPORTIVO 100%POL DRYTEL MARINO | TELA POLIESTER DEPORTIVO 100%POL DRYTEL NEGRO | TELA POLIESTER DEPORTIVO 100%POL DRYTEL REY | TELA POLIESTER DEPORTIVO 100%POL DRYTEL ROJO | TELA POLIESTER DEPORTIVO 100%POL DRYTEL TURQUESA | TELA POLIESTER DEPORTIVO 100%POL DRYTEL VERDE NEON",
+    "foto": "/prendas/PLCSDTPD03L8D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSDTPD03 trae pique y jersey y popelina; el tipo de prenda del ERP «PLAYERA DRY ACTION DAMA» decide jersey",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "jersey-PLCSDTPD03O9D",
+   "tejido": "jersey",
+   "colorHex": "#A6E36A",
+   "colorNombre": null,
+   "prenda": "PLCSDTPD03O9D",
+   "procedencia": {
+    "sku": "PLCSDTPD03O9D",
+    "tipoTelaErp": "TELA POLIESTER DEPORTIVO 100%POL DRYTEL BLANCO | TELA POLIESTER DEPORTIVO 100%POL DRYTEL GRIS | TELA POLIESTER DEPORTIVO 100%POL DRYTEL MARINO | TELA POLIESTER DEPORTIVO 100%POL DRYTEL NEGRO | TELA POLIESTER DEPORTIVO 100%POL DRYTEL REY | TELA POLIESTER DEPORTIVO 100%POL DRYTEL ROJO | TELA POLIESTER DEPORTIVO 100%POL DRYTEL TURQUESA | TELA POLIESTER DEPORTIVO 100%POL DRYTEL VERDE NEON",
+    "foto": "/prendas/PLCSDTPD03O9D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre PLCSDTPD03 trae pique y jersey y popelina; el tipo de prenda del ERP «PLAYERA DRY ACTION DAMA» decide jersey",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "oxford-BLCSML0K1089D",
+   "tejido": "oxford",
+   "colorHex": "#C79694",
+   "colorNombre": null,
+   "prenda": "BLCSML0K1089D",
+   "procedencia": {
+    "sku": "BLCSML0K1089D",
+    "tipoTelaErp": "TELA OXF RAYAS 79/21 ALG/POL ROJO | TELA OXFORD RAYAS 79/21 ALG/POL CELESTE",
+    "foto": "/prendas/BLCSML0K1089D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSML0K10: oxford de camisa (pvcattiptela 01 POLO OXFORD, 02 POLYOXFORD, 06 SUPEROXFORD)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CACSML0K1089C"
+   ]
+  },
+  {
+   "id": "oxford-BLCSMMCA2983D",
+   "tejido": "oxford",
+   "colorHex": "#989AB0",
+   "colorNombre": null,
+   "prenda": "BLCSMMCA2983D",
+   "procedencia": {
+    "sku": "BLCSMMCA2983D",
+    "tipoTelaErp": "TELA POLO 100% ALG. AZUL CELESTE | TELA POLO 100% ALG. ROSA | TELA POLO 100% ALG. VERDE MUSGO",
+    "foto": "/prendas/BLCSMMCA2983D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSMMCA29: oxford de camisa (pvcattiptela 01 POLO OXFORD, 02 POLYOXFORD, 06 SUPEROXFORD)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "BLCSMMLA2983D"
+   ]
+  },
+  {
+   "id": "gabardina-BAISML0A2002U",
+   "tejido": "gabardina",
+   "colorHex": "#DCD7CB",
+   "colorNombre": null,
+   "prenda": "BATA LAB ML GAB QUERETARO 100% ALG",
+   "procedencia": {
+    "sku": "BAISML0A2002U",
+    "tipoTelaErp": "TELA LINCOLN 100% ALGODON BLANCO",
+    "foto": "/prendas/BAISML0A2002U-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BAISML0A20: gabardina / sarga (Borus y Liverpool son gabardinas en pvcattiptela 04 y 05)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "JQHSCBAB5502C"
+   ]
+  },
+  {
+   "id": "gabardina-BAISML0A3811U",
+   "tejido": "gabardina",
+   "colorHex": "#202B63",
+   "colorNombre": null,
+   "prenda": "BATA LAB ML GAB TEXAS 100% ALG",
+   "procedencia": {
+    "sku": "BAISML0A3811U",
+    "tipoTelaErp": "TELA LINCOLN 100% ALGODON AZUL REY 0008",
+    "foto": "/prendas/BAISML0A3811U-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BAISML0A38: gabardina / sarga (Borus y Liverpool son gabardinas en pvcattiptela 04 y 05)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CAISML0A3811C",
+    "OVIMLRCA2711C",
+    "OVISMLCA6811C",
+    "OVISMLSA3811C"
+   ]
+  },
+  {
+   "id": "gabardina-BAISTC0A3810U",
+   "tejido": "gabardina",
+   "colorHex": "#211E28",
+   "colorNombre": null,
+   "prenda": "BATA 3/4 IND ML GAB TEXAS 100% ALG",
+   "procedencia": {
+    "sku": "BAISTC0A3810U",
+    "tipoTelaErp": "TELA LINCOLN 100% ALGODON CUBAS MNO 0009",
+    "foto": "/prendas/BAISTC0A3810U-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BAISTC0A38: gabardina / sarga (Borus y Liverpool son gabardinas en pvcattiptela 04 y 05)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CAISML0A3810C",
+    "JQHSCBAB5510C",
+    "JQHSDBAB5510D",
+    "OVISMLCA3810C",
+    "OVISMLCA6810C",
+    "OVISMLSA3810C",
+    "OVISMLSA6810C"
+   ]
+  },
+  {
+   "id": "gabardina-BAISTCBA3021U",
+   "tejido": "gabardina",
+   "colorHex": "#1C1B17",
+   "colorNombre": null,
+   "prenda": "BAISTCBA3021U",
+   "procedencia": {
+    "sku": "BAISTCBA3021U",
+    "tipoTelaErp": "TELA LINCOLN 100% ALGODON CUBAS OLIVO",
+    "foto": "/prendas/BAISTCBA3021U-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BAISTCBA30: gabardina / sarga (Borus y Liverpool son gabardinas en pvcattiptela 04 y 05)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CAISML0A3021C",
+    "JQHSDBAB5501D",
+    "OVISMLCA3021C"
+   ]
+  },
+  {
+   "id": "gabardina-BAISTCBA6830U",
+   "tejido": "gabardina",
+   "colorHex": "#9B876C",
+   "colorNombre": null,
+   "prenda": "BATA 3/4 IND ML GAB CONTRATISTA 100%ALG BOT OCULT",
+   "procedencia": {
+    "sku": "BAISTCBA6830U",
+    "tipoTelaErp": "TELA LINCOLN 100% ALGODON CUBAS GRIS OXF | TELA LINCOLN 100% ALGODON CUBAS OLIVO | TELA LINCOLN 100% ALGODON KAKHI",
+    "foto": "/prendas/BAISTCBA6830U-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BAISTCBA68: gabardina / sarga (Borus y Liverpool son gabardinas en pvcattiptela 04 y 05)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "OVISMLCA6830C",
+    "OVISMLSA2030C",
+    "OVISMLSA6830C"
+   ]
+  },
+  {
+   "id": "gabardina-BAISTCBA6840U",
+   "tejido": "gabardina",
+   "colorHex": "#373536",
+   "colorNombre": null,
+   "prenda": "BATA 3/4 IND ML GAB CONTRATISTA 100%ALG BOT OCULT",
+   "procedencia": {
+    "sku": "BAISTCBA6840U",
+    "tipoTelaErp": "TELA LINCOLN 100% ALGODON CUBAS GRIS OXF | TELA LINCOLN 100% ALGODON CUBAS OLIVO | TELA LINCOLN 100% ALGODON KAKHI",
+    "foto": "/prendas/BAISTCBA6840U-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BAISTCBA68: gabardina / sarga (Borus y Liverpool son gabardinas en pvcattiptela 04 y 05)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CAISML0A3840C"
+   ]
+  },
+  {
+   "id": "gabardina-CAISML0A3843C",
+   "tejido": "gabardina",
+   "colorHex": "#EB5A25",
+   "colorNombre": null,
+   "prenda": "CAMISA IND ML GAB TEXAS 100% ALG",
+   "procedencia": {
+    "sku": "CAISML0A3843C",
+    "tipoTelaErp": "TELA LINCOLN 100% ALG CUBAS GRIS CLARO | TELA LINCOLN 100% ALGODON AZUL REY 0008 | TELA LINCOLN 100% ALGODON CUBAS GRIS OXF | TELA LINCOLN 100% ALGODON CUBAS MNO 0009 | TELA LINCOLN 100% ALGODON NARANJA",
+    "foto": "/prendas/CAISML0A3843C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre CAISML0A38: gabardina / sarga (Borus y Liverpool son gabardinas en pvcattiptela 04 y 05)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "OVIMLRSA2743C",
+    "OVISMLSA3843C",
+    "OVISMLSA6843C",
+    "OVISSNPA3843C"
+   ]
+  },
+  {
+   "id": "gabardina-FICSLF0B55M3D",
+   "tejido": "gabardina",
+   "colorHex": "#C64568",
+   "colorNombre": null,
+   "prenda": "FICSLF0B55M3D",
+   "procedencia": {
+    "sku": "FICSLF0B55M3D",
+    "tipoTelaErp": "TELA BORUS 239 65%POL 35%ALG ROSA FRAMBUESA",
+    "foto": "/prendas/FICSLF0B55M3D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre FICSLF0B55: gabardina / sarga (Borus y Liverpool son gabardinas en pvcattiptela 04 y 05)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "JQHSDBAB55K1D"
+   ]
+  },
+  {
+   "id": "gabardina-JQHSCBAB5511C",
+   "tejido": "gabardina",
+   "colorHex": "#23367A",
+   "colorNombre": null,
+   "prenda": "JQHSCBAB5511C",
+   "procedencia": {
+    "sku": "JQHSCBAB5511C",
+    "tipoTelaErp": "TELA BORUS 239 65%POL 35%ALG BLANCO | TELA BORUS 239 65%POL 35%ALG GRIS OSCURO | TELA BORUS 239 65%POL 35%ALG MARINO | TELA BORUS 239 65%POL 35%ALG NEGRO | TELA BORUS 239 65%POL 35%ALG REY | TELA BORUS 239 65%POL 35%ALG TURQUESA | TELA BORUS 239 65%POL 35%ALG VINO",
+    "foto": "/prendas/JQHSCBAB5511C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre JQHSCBAB55: gabardina / sarga (Borus y Liverpool son gabardinas en pvcattiptela 04 y 05)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "JQHSDBAB5511D"
+   ]
+  },
+  {
+   "id": "gabardina-JQHSCBAB5546C",
+   "tejido": "gabardina",
+   "colorHex": "#46161D",
+   "colorNombre": null,
+   "prenda": "JQHSCBAB5546C",
+   "procedencia": {
+    "sku": "JQHSCBAB5546C",
+    "tipoTelaErp": "TELA BORUS 239 65%POL 35%ALG BLANCO | TELA BORUS 239 65%POL 35%ALG GRIS OSCURO | TELA BORUS 239 65%POL 35%ALG MARINO | TELA BORUS 239 65%POL 35%ALG NEGRO | TELA BORUS 239 65%POL 35%ALG REY | TELA BORUS 239 65%POL 35%ALG TURQUESA | TELA BORUS 239 65%POL 35%ALG VINO",
+    "foto": "/prendas/JQHSCBAB5546C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre JQHSCBAB55: gabardina / sarga (Borus y Liverpool son gabardinas en pvcattiptela 04 y 05)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "gabardina-JQHSCBAB55J9C",
+   "tejido": "gabardina",
+   "colorHex": "#166677",
+   "colorNombre": null,
+   "prenda": "JQHSCBAB55J9C",
+   "procedencia": {
+    "sku": "JQHSCBAB55J9C",
+    "tipoTelaErp": "TELA BORUS 239 65%POL 35%ALG BLANCO | TELA BORUS 239 65%POL 35%ALG GRIS OSCURO | TELA BORUS 239 65%POL 35%ALG MARINO | TELA BORUS 239 65%POL 35%ALG NEGRO | TELA BORUS 239 65%POL 35%ALG REY | TELA BORUS 239 65%POL 35%ALG TURQUESA | TELA BORUS 239 65%POL 35%ALG VINO",
+    "foto": "/prendas/JQHSCBAB55J9C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre JQHSCBAB55: gabardina / sarga (Borus y Liverpool son gabardinas en pvcattiptela 04 y 05)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "gabardina-JQHSCBAB55L8C",
+   "tejido": "gabardina",
+   "colorHex": "#59504F",
+   "colorNombre": null,
+   "prenda": "JQHSCBAB55L8C",
+   "procedencia": {
+    "sku": "JQHSCBAB55L8C",
+    "tipoTelaErp": "TELA BORUS 239 65%POL 35%ALG BLANCO | TELA BORUS 239 65%POL 35%ALG GRIS OSCURO | TELA BORUS 239 65%POL 35%ALG MARINO | TELA BORUS 239 65%POL 35%ALG NEGRO | TELA BORUS 239 65%POL 35%ALG REY | TELA BORUS 239 65%POL 35%ALG TURQUESA | TELA BORUS 239 65%POL 35%ALG VINO",
+    "foto": "/prendas/JQHSCBAB55L8C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre JQHSCBAB55: gabardina / sarga (Borus y Liverpool son gabardinas en pvcattiptela 04 y 05)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "OVISMLCA3840C"
+   ]
+  },
+  {
+   "id": "gabardina-JQHSCODB55J3D",
+   "tejido": "gabardina",
+   "colorHex": "#4A3474",
+   "colorNombre": null,
+   "prenda": "JUEGO QUIRURGICO COSMO DAMA 65P/35A",
+   "procedencia": {
+    "sku": "JQHSCODB55J3D",
+    "tipoTelaErp": "TELA BORUS 239 65%POL 35%ALG GRIS OSCURO | TELA BORUS 239 65%POL 35%ALG REY | TELA BORUS 239 65%POL 35%ALG ROJO | TELA BORUS 239 65%POL 35%ALG ROSA FRAMBUESA | TELA BORUS 239 65%POL 35%ALG TURQUESA | TELA BORUS 239 65%POL 35%ALG VIOLETA",
+    "foto": "/prendas/JQHSCODB55J3D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre JQHSCODB55: gabardina / sarga (Borus y Liverpool son gabardinas en pvcattiptela 04 y 05)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "gabardina-OVIMLRCA2730C",
+   "tejido": "gabardina",
+   "colorHex": "#BCA881",
+   "colorNombre": null,
+   "prenda": "OVEROL IND ML GAB IGNIFUGA 100% ALG C/CINT REF",
+   "procedencia": {
+    "sku": "OVIMLRCA2730C",
+    "tipoTelaErp": "TELA GABARDINA IGNIFUGA P15 300 GRS | TELA GABARDINA IGNIFUGA P15 300 GRS 919-506 AZUL MARINO | TELA GABARDINA IGNIFUGA P15 300 GRS AMBAR | TELA GABARDINA IGNIFUGA P15 300 GRS AZUL REY | TELA GABARDINA IGNIFUGA P15 300 GRS GRIS | TELA GABARDINA IGNIFUGA P15 300 GRS NARANJA",
+    "foto": "/prendas/OVIMLRCA2730C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre OVIMLRCA27: gabardina / sarga (Borus y Liverpool son gabardinas en pvcattiptela 04 y 05)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "gabardina-OVIMLRCA2743C",
+   "tejido": "gabardina",
+   "colorHex": "#FF783A",
+   "colorNombre": null,
+   "prenda": "OVEROL IND ML GAB IGNIFUGA 100% ALG C/CINT REF",
+   "procedencia": {
+    "sku": "OVIMLRCA2743C",
+    "tipoTelaErp": "TELA GABARDINA IGNIFUGA P15 300 GRS | TELA GABARDINA IGNIFUGA P15 300 GRS 919-506 AZUL MARINO | TELA GABARDINA IGNIFUGA P15 300 GRS AMBAR | TELA GABARDINA IGNIFUGA P15 300 GRS AZUL REY | TELA GABARDINA IGNIFUGA P15 300 GRS GRIS | TELA GABARDINA IGNIFUGA P15 300 GRS NARANJA",
+    "foto": "/prendas/OVIMLRCA2743C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre OVIMLRCA27: gabardina / sarga (Borus y Liverpool son gabardinas en pvcattiptela 04 y 05)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "OVISMLCA3843C"
+   ]
+  },
+  {
+   "id": "gabardina-OVISMLCA2030C",
+   "tejido": "gabardina",
+   "colorHex": "#C0AB92",
+   "colorNombre": null,
+   "prenda": "OVEROL IND ML GAB QUERETARO 100% ALG C/CINT REF",
+   "procedencia": {
+    "sku": "OVISMLCA2030C",
+    "tipoTelaErp": "TELA CONQUERER 100% ALG. BEIGE 0037 | TELA CONQUERER 100% ALG. CANELA 8399",
+    "foto": "/prendas/OVISMLCA2030C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre OVISMLCA20: gabardina / sarga (Borus y Liverpool son gabardinas en pvcattiptela 04 y 05)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "gabardina-OVISMLCA3811C",
+   "tejido": "gabardina",
+   "colorHex": "#27419C",
+   "colorNombre": null,
+   "prenda": "OVEROL IND ML GAB TEXAS 100%ALG C/CINT REF",
+   "procedencia": {
+    "sku": "OVISMLCA3811C",
+    "tipoTelaErp": "TELA GABARDINA EVERTON 100% ALG  ROJO | TELA GABARDINA EVERTON 100% ALG AZUL REY | TELA GABARDINA EVERTON 100% ALG NARANJA | TELA GABARDINA ORLEANS 100% ALG AZUL MNO | TELA LINCOLN 100% ALGODON CUBAS GRIS OXF",
+    "foto": "/prendas/OVISMLCA3811C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre OVISMLCA38: gabardina / sarga (Borus y Liverpool son gabardinas en pvcattiptela 04 y 05)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "gabardina-OVISMLCA3845C",
+   "tejido": "gabardina",
+   "colorHex": "#DA2B38",
+   "colorNombre": null,
+   "prenda": "OVEROL IND ML GAB TEXAS 100%ALG C/CINT REF",
+   "procedencia": {
+    "sku": "OVISMLCA3845C",
+    "tipoTelaErp": "TELA GABARDINA EVERTON 100% ALG  ROJO | TELA GABARDINA EVERTON 100% ALG AZUL REY | TELA GABARDINA EVERTON 100% ALG NARANJA | TELA GABARDINA ORLEANS 100% ALG AZUL MNO | TELA LINCOLN 100% ALGODON CUBAS GRIS OXF",
+    "foto": "/prendas/OVISMLCA3845C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre OVISMLCA38: gabardina / sarga (Borus y Liverpool son gabardinas en pvcattiptela 04 y 05)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "gabardina-OVISMLSA3021C",
+   "tejido": "gabardina",
+   "colorHex": "#31302B",
+   "colorNombre": null,
+   "prenda": "OVEROL IND ML GAB EUROPA 100%ALG S/CINT REF",
+   "procedencia": {
+    "sku": "OVISMLSA3021C",
+    "tipoTelaErp": "TELA LINCOLN 100% ALG CUBAS GRIS CLARO | TELA LINCOLN 100% ALGODON CUBAS OLIVO",
+    "foto": "/prendas/OVISMLSA3021C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre OVISMLSA30: gabardina / sarga (Borus y Liverpool son gabardinas en pvcattiptela 04 y 05)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "gabardina-OVISMLSA3845C",
+   "tejido": "gabardina",
+   "colorHex": "#A51522",
+   "colorNombre": null,
+   "prenda": "OVEROL IND ML GAB TEXAS 100% ALG S/CINT REF",
+   "procedencia": {
+    "sku": "OVISMLSA3845C",
+    "tipoTelaErp": "TELA GABARDINA DALLAS 100% ALG. AZUL REY | TELA GABARDINA ORLEANS 100% ALG AZUL MNO | TELA GABARDINA ORLEANS 100% ALG NARANJA | TELA GABARDINA ORLEANS 100% ALG ROJO | TELA LINCOLN 100% ALGODON CUBAS GRIS OXF",
+    "foto": "/prendas/OVISMLSA3845C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre OVISMLSA38: gabardina / sarga (Borus y Liverpool son gabardinas en pvcattiptela 04 y 05)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "mezclilla-BLCSML0A2414D",
+   "tejido": "mezclilla",
+   "colorHex": "#2E3549",
+   "colorNombre": null,
+   "prenda": "BLUSA CASUAL ML MEZCLILLA 7.5",
+   "procedencia": {
+    "sku": "BLCSML0A2414D",
+    "tipoTelaErp": "TELA MEZCLILLA KINGSTON 7.5 OZ AZUL MARINO",
+    "foto": "/prendas/BLCSML0A2414D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSML0A24: sarga de algodón índigo",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CACSML0A2414C"
+   ]
+  },
+  {
+   "id": "mezclilla-CAIS1BTA2333C",
+   "tejido": "mezclilla",
+   "colorHex": "#242936",
+   "colorNombre": null,
+   "prenda": "CAMISA IND ML MEZCLILLA 12.OZ 1BOL C/TAP",
+   "procedencia": {
+    "sku": "CAIS1BTA2333C",
+    "tipoTelaErp": "TELA MEZCLILLA VENTURA 12 OZ AZUL MARINO",
+    "foto": "/prendas/CAIS1BTA2333C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre CAIS1BTA23: sarga de algodón índigo",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "mezclilla-CAIS2BTA3533C",
+   "tejido": "mezclilla",
+   "colorHex": "#161E30",
+   "colorNombre": null,
+   "prenda": "CAMISA IND ML MEZCLILLA 13.75 OZ 2BOL C/TAP C/BOT OCULT",
+   "procedencia": {
+    "sku": "CAIS2BTA3533C",
+    "tipoTelaErp": "TELA MEZCLILLA FRESNO 13.75 OZ AZUL MARINO",
+    "foto": "/prendas/CAIS2BTA3533C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre CAIS2BTA35: sarga de algodón índigo",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "popelina-BACSCC0D0304D",
+   "tejido": "popelina",
+   "colorHex": "#DDD7D0",
+   "colorNombre": null,
+   "prenda": "BATA CAMARISTA C/CIERRE",
+   "procedencia": {
+    "sku": "BACSCC0D0304D",
+    "tipoTelaErp": "TELA TERGAL CATALAN 100% POL BLANCO 0001 | TELA TERGAL CATALAN 100% POL TURQUESA | TELA TERGAL EXCELENT  100% POL AMARILO",
+    "foto": "/prendas/BACSCC0D0304D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BACSCC0D03: tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "BAHSCCFC4202C",
+    "BAHSECCD0602D",
+    "BAHSMCCC4202D",
+    "BAISMC0C4202U",
+    "BAISMCMD0802U",
+    "BLVSML0E0402D",
+    "CSCS000C4202D",
+    "FICSCV0L2808C"
+   ]
+  },
+  {
+   "id": "popelina-BACSCC0D03R6D",
+   "tejido": "popelina",
+   "colorHex": "#E9C665",
+   "colorNombre": null,
+   "prenda": "BATA CAMARISTA C/CIERRE",
+   "procedencia": {
+    "sku": "BACSCC0D03R6D",
+    "tipoTelaErp": "TELA TERGAL CATALAN 100% POL BLANCO 0001 | TELA TERGAL CATALAN 100% POL TURQUESA | TELA TERGAL EXCELENT  100% POL AMARILO",
+    "foto": "/prendas/BACSCC0D03R6D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BACSCC0D03: tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "popelina-BACSCC0D03R7D",
+   "tejido": "popelina",
+   "colorHex": "#4F96A9",
+   "colorNombre": null,
+   "prenda": "BATA CAMARISTA C/CIERRE",
+   "procedencia": {
+    "sku": "BACSCC0D03R7D",
+    "tipoTelaErp": "TELA TERGAL CATALAN 100% POL BLANCO 0001 | TELA TERGAL CATALAN 100% POL TURQUESA | TELA TERGAL EXCELENT  100% POL AMARILO",
+    "foto": "/prendas/BACSCC0D03R7D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BACSCC0D03: tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "popelina-BAISMC0C4210U",
+   "tejido": "popelina",
+   "colorHex": "#1B1B20",
+   "colorNombre": null,
+   "prenda": "BATA CORTA MC GAB 80/20 POL/ALG NIBCO",
+   "procedencia": {
+    "sku": "BAISMC0C4210U",
+    "tipoTelaErp": "TELA ATENAS 80/20 POL/ALG BLANCO 0001 | TELA ATENAS 80/20 POL/ALG MARINO 0009 | TELA GRECIA 80/20 POL/ALG AZUL REY | TELA GRECIA 80/20 POL/ALG GRIS CARBON",
+    "foto": "/prendas/BAISMC0C4210U-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BAISMC0C42: tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "BAISMC0C4240U",
+    "BAISMCMD0810U",
+    "BLVSML0F4301D",
+    "CAVSML0F4301C",
+    "CSCS000C4210D",
+    "JCCSCC0D0319D"
+   ]
+  },
+  {
+   "id": "popelina-BAISMC0C4211U",
+   "tejido": "popelina",
+   "colorHex": "#1A2658",
+   "colorNombre": null,
+   "prenda": "BATA CORTA MC GAB 80/20 POL/ALG NIBCO",
+   "procedencia": {
+    "sku": "BAISMC0C4211U",
+    "tipoTelaErp": "TELA ATENAS 80/20 POL/ALG BLANCO 0001 | TELA ATENAS 80/20 POL/ALG MARINO 0009 | TELA GRECIA 80/20 POL/ALG AZUL REY | TELA GRECIA 80/20 POL/ALG GRIS CARBON",
+    "foto": "/prendas/BAISMC0C4211U-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BAISMC0C42: tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CSCS000C4211D"
+   ]
+  },
+  {
+   "id": "popelina-BAISMCMD0811U",
+   "tejido": "popelina",
+   "colorHex": "#2B3E7F",
+   "colorNombre": null,
+   "prenda": "BATA CORTA MC MAQUILADORA 100% POL",
+   "procedencia": {
+    "sku": "BAISMCMD0811U",
+    "tipoTelaErp": "TELA TAFETAN 100POLIESTER  BLANCO | TELA TAFETAN 100POLIESTER AZUL MARINO | TELA TAFETAN 100POLIESTER GRIS | TELA TAFETAN 100POLIESTER REY | TELA TAFETAN 100POLIESTER UVA | TELA TAFETAN 100POLIESTER VERDE MILITAR",
+    "foto": "/prendas/BAISMCMD0811U-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BAISMCMD08: tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "popelina-BLCSMLPB55H5D",
+   "tejido": "popelina",
+   "colorHex": "#34499D",
+   "colorNombre": null,
+   "prenda": "BLUSA CASUAL ML GAB LIGERA PAL 65P/35A C/PUÑO INT",
+   "procedencia": {
+    "sku": "BLCSMLPB55H5D",
+    "tipoTelaErp": "TELA MINI MASCOTA 54/46 ALG/POL AZUL 8 | TELA SENEGAL  65% / 35%   ALG BLANCO",
+    "foto": "/prendas/BLCSMLPB55H5D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSMLPB55: tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "popelina-BLCSMLPB55H7D",
+   "tejido": "popelina",
+   "colorHex": "#581C27",
+   "colorNombre": null,
+   "prenda": "BLUSA CASUAL ML GAB LIGERA PAL 65P/35A C/PUÑO INT",
+   "procedencia": {
+    "sku": "BLCSMLPB55H7D",
+    "tipoTelaErp": "TELA MINI MASCOTA 54/46 ALG/POL AZUL 8 | TELA SENEGAL  65% / 35%   ALG BLANCO",
+    "foto": "/prendas/BLCSMLPB55H7D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSMLPB55: tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "popelina-BLCSMLPB55H8D",
+   "tejido": "popelina",
+   "colorHex": "#E8E8E8",
+   "colorNombre": null,
+   "prenda": "BLUSA CASUAL ML GAB LIGERA PAL 65P/35A C/PUÑO INT",
+   "procedencia": {
+    "sku": "BLCSMLPB55H8D",
+    "tipoTelaErp": "TELA MINI MASCOTA 54/46 ALG/POL AZUL 8 | TELA SENEGAL  65% / 35%   ALG BLANCO",
+    "foto": "/prendas/BLCSMLPB55H8D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSMLPB55: tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "BLEJSMLB5502D",
+    "BLVSML0F4302D",
+    "BLVSTC0F4302D",
+    "CACSMLPB55H8C",
+    "CAEJSMLB5502C",
+    "CAVSML0F4302C"
+   ]
+  },
+  {
+   "id": "popelina-BLCSMMLE07E9D",
+   "tejido": "popelina",
+   "colorHex": "#A3A7B7",
+   "colorNombre": null,
+   "prenda": "BLCSMMLE07E9D",
+   "procedencia": {
+    "sku": "BLCSMMLE07E9D",
+    "tipoTelaErp": "TELA MINI MASCOTA 54/46 ALG/POL AZUL 8",
+    "foto": "/prendas/BLCSMMLE07E9D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLCSMMLE07: tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "BLEJSMLE07E9D"
+   ]
+  },
+  {
+   "id": "popelina-BLEJSMLE0732D",
+   "tejido": "popelina",
+   "colorHex": "#B0ABAA",
+   "colorNombre": null,
+   "prenda": "BLUSA LINEA EJEC ML CHEKERS 60A/40P",
+   "procedencia": {
+    "sku": "BLEJSMLE0732D",
+    "tipoTelaErp": "TELA MINI MASCOTA 54/46 ALG/POL AMARILLO | TELA MINI MASCOTA 54/46 ALG/POL AQUA | TELA MINI MASCOTA 54/46 ALG/POL ARENA | TELA MINI MASCOTA 54/46 ALG/POL AZUL 8 | TELA MINI MASCOTA 54/46 ALG/POL LILA | TELA MINI MASCOTA 54/46 ALG/POL NEGRO 1012 | TELA MINI MASCOTA 54/46 ALG/POL VERDE",
+    "foto": "/prendas/BLEJSMLE0732D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLEJSMLE07: tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "popelina-BLEJSMLE07F3D",
+   "tejido": "popelina",
+   "colorHex": "#C2B4A3",
+   "colorNombre": null,
+   "prenda": "BLUSA LINEA EJEC ML CHEKERS 60A/40P",
+   "procedencia": {
+    "sku": "BLEJSMLE07F3D",
+    "tipoTelaErp": "TELA MINI MASCOTA 54/46 ALG/POL AMARILLO | TELA MINI MASCOTA 54/46 ALG/POL AQUA | TELA MINI MASCOTA 54/46 ALG/POL ARENA | TELA MINI MASCOTA 54/46 ALG/POL AZUL 8 | TELA MINI MASCOTA 54/46 ALG/POL LILA | TELA MINI MASCOTA 54/46 ALG/POL NEGRO 1012 | TELA MINI MASCOTA 54/46 ALG/POL VERDE",
+    "foto": "/prendas/BLEJSMLE07F3D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLEJSMLE07: tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CAEJSMLE07F3C"
+   ]
+  },
+  {
+   "id": "popelina-BLEJSMLE07F5D",
+   "tejido": "popelina",
+   "colorHex": "#E8D395",
+   "colorNombre": null,
+   "prenda": "BLUSA LINEA EJEC ML CHEKERS 60A/40P",
+   "procedencia": {
+    "sku": "BLEJSMLE07F5D",
+    "tipoTelaErp": "TELA MINI MASCOTA 54/46 ALG/POL AMARILLO | TELA MINI MASCOTA 54/46 ALG/POL AQUA | TELA MINI MASCOTA 54/46 ALG/POL ARENA | TELA MINI MASCOTA 54/46 ALG/POL AZUL 8 | TELA MINI MASCOTA 54/46 ALG/POL LILA | TELA MINI MASCOTA 54/46 ALG/POL NEGRO 1012 | TELA MINI MASCOTA 54/46 ALG/POL VERDE",
+    "foto": "/prendas/BLEJSMLE07F5D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLEJSMLE07: tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CAEJSMLE07F5C"
+   ]
+  },
+  {
+   "id": "popelina-BLEJSMLE07H4D",
+   "tejido": "popelina",
+   "colorHex": "#DBC5D8",
+   "colorNombre": null,
+   "prenda": "BLUSA LINEA EJEC ML CHEKERS 60A/40P",
+   "procedencia": {
+    "sku": "BLEJSMLE07H4D",
+    "tipoTelaErp": "TELA MINI MASCOTA 54/46 ALG/POL AMARILLO | TELA MINI MASCOTA 54/46 ALG/POL AQUA | TELA MINI MASCOTA 54/46 ALG/POL ARENA | TELA MINI MASCOTA 54/46 ALG/POL AZUL 8 | TELA MINI MASCOTA 54/46 ALG/POL LILA | TELA MINI MASCOTA 54/46 ALG/POL NEGRO 1012 | TELA MINI MASCOTA 54/46 ALG/POL VERDE",
+    "foto": "/prendas/BLEJSMLE07H4D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLEJSMLE07: tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CAEJSMLE07H4C"
+   ]
+  },
+  {
+   "id": "popelina-BLEJSMLE07P7D",
+   "tejido": "popelina",
+   "colorHex": "#D0E2D7",
+   "colorNombre": null,
+   "prenda": "BLUSA LINEA EJEC ML CHEKERS 60A/40P",
+   "procedencia": {
+    "sku": "BLEJSMLE07P7D",
+    "tipoTelaErp": "TELA MINI MASCOTA 54/46 ALG/POL AMARILLO | TELA MINI MASCOTA 54/46 ALG/POL AQUA | TELA MINI MASCOTA 54/46 ALG/POL ARENA | TELA MINI MASCOTA 54/46 ALG/POL AZUL 8 | TELA MINI MASCOTA 54/46 ALG/POL LILA | TELA MINI MASCOTA 54/46 ALG/POL NEGRO 1012 | TELA MINI MASCOTA 54/46 ALG/POL VERDE",
+    "foto": "/prendas/BLEJSMLE07P7D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLEJSMLE07: tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CAEJSMLE07P7C"
+   ]
+  },
+  {
+   "id": "popelina-BLEJSMLJ67S4D",
+   "tejido": "popelina",
+   "colorHex": "#CACEDE",
+   "colorNombre": null,
+   "prenda": "BLUSA LINEA EJEC ML CUADROS TAMPICO 50A/50P",
+   "procedencia": {
+    "sku": "BLEJSMLJ67S4D",
+    "tipoTelaErp": "TELA GALILEO 72 50/50 POL-ALG 43-4567 REY",
+    "foto": "/prendas/BLEJSMLJ67S4D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLEJSMLJ67: tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "BLVSTC0F4328D",
+    "CACSPMLE07E9C",
+    "CAEJSMLE07E9C",
+    "CAEJSMLJ67S4C",
+    "CAVSML0F4328C"
+   ]
+  },
+  {
+   "id": "popelina-BLEJSMLJ68E9D",
+   "tejido": "popelina",
+   "colorHex": "#BFD0E5",
+   "colorNombre": null,
+   "prenda": "BLUSA LINEA EJEC ML CUADROS GINGHAM 50A/50P",
+   "procedencia": {
+    "sku": "BLEJSMLJ68E9D",
+    "tipoTelaErp": "TELA GALILEO 72 50/50 POL-ALG 43-4580 TURQUESA  BLANCO",
+    "foto": "/prendas/BLEJSMLJ68E9D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLEJSMLJ68: tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CAEJSMLJ68E9C"
+   ]
+  },
+  {
+   "id": "popelina-BLVSML0E04N5D",
+   "tejido": "popelina",
+   "colorHex": "#A2AECD",
+   "colorNombre": null,
+   "prenda": "BLVSML0E04N5D",
+   "procedencia": {
+    "sku": "BLVSML0E04N5D",
+    "tipoTelaErp": "TELA MONTEVIDEO 55/45 ALG/POL BLANCO | TELA MONTEVIDEO 55/45 ALG/POL CELESTE",
+    "foto": "/prendas/BLVSML0E04N5D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLVSML0E04: tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "popelina-BLVSML0F4307D",
+   "tejido": "popelina",
+   "colorHex": "#305A9B",
+   "colorNombre": null,
+   "prenda": "BLUSA DE VESTIR LINEA DE ORO",
+   "procedencia": {
+    "sku": "BLVSML0F4307D",
+    "tipoTelaErp": "TELA AMBASS 70/30 POL/ALG LUXEMBURGO | TELA AMBASS 70/30 POL/ALG MANZANA | TELA AMBASS 70/30 POL/ALG. BLANCO | TELA AMBASS 70/30 POL/ALG. HUESO | TELA AMBASS 70/30 POL/ALG. LILA | TELA AMBASS 70/30 POL/ALG. PERLA | TELA AMBASS 70/30 POL/ALG. ROSA | TELA ROYAL 70%POL 30%ALG AZUL FRANCIA | TELA ROYAL 70%POL 30%ALG CIELO | TELA ROYAL 70%POL 30%ALG NEGRO",
+    "foto": "/prendas/BLVSML0F4307D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLVSML0F43: tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "CAVSML0F4307C"
+   ]
+  },
+  {
+   "id": "popelina-BLVSML0F4318D",
+   "tejido": "popelina",
+   "colorHex": "#B4A9B2",
+   "colorNombre": null,
+   "prenda": "BLUSA DE VESTIR LINEA DE ORO",
+   "procedencia": {
+    "sku": "BLVSML0F4318D",
+    "tipoTelaErp": "TELA AMBASS 70/30 POL/ALG LUXEMBURGO | TELA AMBASS 70/30 POL/ALG MANZANA | TELA AMBASS 70/30 POL/ALG. BLANCO | TELA AMBASS 70/30 POL/ALG. HUESO | TELA AMBASS 70/30 POL/ALG. LILA | TELA AMBASS 70/30 POL/ALG. PERLA | TELA AMBASS 70/30 POL/ALG. ROSA | TELA ROYAL 70%POL 30%ALG AZUL FRANCIA | TELA ROYAL 70%POL 30%ALG CIELO | TELA ROYAL 70%POL 30%ALG NEGRO",
+    "foto": "/prendas/BLVSML0F4318D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLVSML0F43: tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "BLVSTC0F4318D",
+    "CAVSML0F4318C"
+   ]
+  },
+  {
+   "id": "popelina-BLVSML0F4328D",
+   "tejido": "popelina",
+   "colorHex": "#D4DAE3",
+   "colorNombre": null,
+   "prenda": "BLUSA DE VESTIR LINEA DE ORO",
+   "procedencia": {
+    "sku": "BLVSML0F4328D",
+    "tipoTelaErp": "TELA AMBASS 70/30 POL/ALG LUXEMBURGO | TELA AMBASS 70/30 POL/ALG MANZANA | TELA AMBASS 70/30 POL/ALG. BLANCO | TELA AMBASS 70/30 POL/ALG. HUESO | TELA AMBASS 70/30 POL/ALG. LILA | TELA AMBASS 70/30 POL/ALG. PERLA | TELA AMBASS 70/30 POL/ALG. ROSA | TELA ROYAL 70%POL 30%ALG AZUL FRANCIA | TELA ROYAL 70%POL 30%ALG CIELO | TELA ROYAL 70%POL 30%ALG NEGRO",
+    "foto": "/prendas/BLVSML0F4328D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLVSML0F43: tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "popelina-BLVSML0F4352D",
+   "tejido": "popelina",
+   "colorHex": "#E4D4CE",
+   "colorNombre": null,
+   "prenda": "BLUSA DE VESTIR LINEA DE ORO",
+   "procedencia": {
+    "sku": "BLVSML0F4352D",
+    "tipoTelaErp": "TELA AMBASS 70/30 POL/ALG LUXEMBURGO | TELA AMBASS 70/30 POL/ALG MANZANA | TELA AMBASS 70/30 POL/ALG. BLANCO | TELA AMBASS 70/30 POL/ALG. HUESO | TELA AMBASS 70/30 POL/ALG. LILA | TELA AMBASS 70/30 POL/ALG. PERLA | TELA AMBASS 70/30 POL/ALG. ROSA | TELA ROYAL 70%POL 30%ALG AZUL FRANCIA | TELA ROYAL 70%POL 30%ALG CIELO | TELA ROYAL 70%POL 30%ALG NEGRO",
+    "foto": "/prendas/BLVSML0F4352D-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre BLVSML0F43: tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": [
+    "BLVSTC0F4352D",
+    "CAVSML0F4352C"
+   ]
+  },
+  {
+   "id": "popelina-CAEJSMLE0732C",
+   "tejido": "popelina",
+   "colorHex": "#9F9F9F",
+   "colorNombre": null,
+   "prenda": "CAMISA LINEA EJEC ML CHEKERS 60A/40P",
+   "procedencia": {
+    "sku": "CAEJSMLE0732C",
+    "tipoTelaErp": "TELA MINI MASCOTA 54/46 ALG/POL AMARILLO | TELA MINI MASCOTA 54/46 ALG/POL AQUA | TELA MINI MASCOTA 54/46 ALG/POL ARENA | TELA MINI MASCOTA 54/46 ALG/POL AZUL 8 | TELA MINI MASCOTA 54/46 ALG/POL LILA | TELA MINI MASCOTA 54/46 ALG/POL NEGRO 1012 | TELA MINI MASCOTA 54/46 ALG/POL VERDE",
+    "foto": "/prendas/CAEJSMLE0732C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre CAEJSMLE07: tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "popelina-CAISMLBE0812C",
+   "tejido": "popelina",
+   "colorHex": "#344769",
+   "colorNombre": null,
+   "prenda": "CAISMLBE0812C",
+   "procedencia": {
+    "sku": "CAISMLBE0812C",
+    "tipoTelaErp": "TELA CAMBRIDGE 60/40 ALG/POL ACERO",
+    "foto": "/prendas/CAISMLBE0812C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre CAISMLBE08: tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "popelina-FICSCVUL28C9U",
+   "tejido": "popelina",
+   "colorHex": "#B5242A",
+   "colorNombre": null,
+   "prenda": "FICSCVUL28C9U",
+   "procedencia": {
+    "sku": "FICSCVUL28C9U",
+    "tipoTelaErp": "TELA CAMBRIDGE 60/40 ALG/ POL ROJO 0012",
+    "foto": "/prendas/FICSCVUL28C9U-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre FICSCVUL28: tafetán liso de poliéster o mezcla (pvcattiptela 07 TERGAL, 12 DIAMANTE, 13 POLIESTER)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "lino-CAEJSMCO0101C",
+   "tejido": "lino",
+   "colorHex": "#141414",
+   "colorNombre": null,
+   "prenda": "CAEJSMCO0101C",
+   "procedencia": {
+    "sku": "CAEJSMCO0101C",
+    "tipoTelaErp": "TELA UNGARO 88/12 ALG LINO ARENA | TELA UNGARO 88/12 ALG LINO BEIGE | TELA UNGARO 88/12 ALG LINO BLANCO | TELA UNGARO 88/12 ALG LINO NEGRO",
+    "foto": "/prendas/CAEJSMCO0101C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre CAEJSMCO01: lino (pvcattiptela 08 LINO TAMPA, 15 INDOLINO)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "lino-CAEJSMCO0102C",
+   "tejido": "lino",
+   "colorHex": "#E1D9C8",
+   "colorNombre": null,
+   "prenda": "CAEJSMCO0102C",
+   "procedencia": {
+    "sku": "CAEJSMCO0102C",
+    "tipoTelaErp": "TELA UNGARO 88/12 ALG LINO ARENA | TELA UNGARO 88/12 ALG LINO BEIGE | TELA UNGARO 88/12 ALG LINO BLANCO | TELA UNGARO 88/12 ALG LINO NEGRO",
+    "foto": "/prendas/CAEJSMCO0102C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre CAEJSMCO01: lino (pvcattiptela 08 LINO TAMPA, 15 INDOLINO)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "lino-CAEJSMCO0136C",
+   "tejido": "lino",
+   "colorHex": "#C5B28D",
+   "colorNombre": null,
+   "prenda": "CAEJSMCO0136C",
+   "procedencia": {
+    "sku": "CAEJSMCO0136C",
+    "tipoTelaErp": "TELA UNGARO 88/12 ALG LINO ARENA | TELA UNGARO 88/12 ALG LINO BEIGE | TELA UNGARO 88/12 ALG LINO BLANCO | TELA UNGARO 88/12 ALG LINO NEGRO",
+    "foto": "/prendas/CAEJSMCO0136C-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre CAEJSMCO01: lino (pvcattiptela 08 LINO TAMPA, 15 INDOLINO)",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  },
+  {
+   "id": "nylon-CHISR00G4510U",
+   "tejido": "nylon",
+   "colorHex": "#2F2E33",
+   "colorNombre": null,
+   "prenda": "CHAMARRA TELA ROMPEVIENTOS NYLON C/FORRO",
+   "procedencia": {
+    "sku": "CHISR00G4510U",
+    "tipoTelaErp": "TELA POLYESTER PVC ROMPEVIENTOS",
+    "foto": "/prendas/CHISR00G4510U-frente.webp",
+    "tejidoPorque": "viTelasArticulo del SKU padre CHISR00G45 trae nylon y jersey; el tipo de prenda del ERP «CHAMARRA ROMPEVIENTOS» decide nylon",
+    "zonaMedida": {
+     "x0": 0.56,
+     "x1": 0.72,
+     "y0": 0.36,
+     "y1": 0.56
+    }
+   },
+   "mismoColorEn": []
+  }
+ ]
+}
