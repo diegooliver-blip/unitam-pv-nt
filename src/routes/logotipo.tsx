@@ -428,11 +428,32 @@ function Logotipo() {
           nombre: img.nombre,
           origen: "celular",
           original: img.dataUrl,
+          talCual: img.tratamiento === "tal-cual",
         },
       ]);
     },
     [agregar],
   );
+  /* «USARLA ASÍ, COMO LA SUBÍ» (Diego, 2026-11-06): el pipeline SÍ corre (de
+   * él salen la medida y el contorno) y, al terminar él y su HD, «Así lo
+   * dejamos» es la imagen del cliente, UNA vez. Sin arte limpio («volver a
+   * tomar», reconstrucción propuesta, fallo) no se fuerza nada. */
+  useEffect(() => {
+    for (const x of trabajos) {
+      if (!x.talCual || !x.terminado || x.reconstruyendo) continue;
+      if (x.fallo || x.propuesta || !x.resultado?.lista?.png) {
+        actualizar(x.id, { talCual: false });
+        continue;
+      }
+      if (!x.hd || x.hd.estado.fase === "corriendo") continue;
+      actualizar(x.id, {
+        talCual: false,
+        imagenAlNt: "dejamos",
+        hd: VISTA_HD_INACTIVA,
+        resultado: { ...x.resultado, lista: { ...x.resultado.lista, png: x.original } },
+      });
+    }
+  }, [trabajos, actualizar]);
   const sobranDelCelular = useCallback(() => setAvisoDeTope(AVISO_DE_TOPE), []);
 
   /** «Continuar» desde el resultado o la corrección: abre los hilos si hay un

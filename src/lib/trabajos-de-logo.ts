@@ -86,6 +86,9 @@ export type TrabajoDeLogo = {
   /** LA HD DE ESTE LOGO (`logo-hd.ts`): corre después de su pipeline, en cola
    *  de una a la vez (`siguienteHD`). null = todavía no arranca. */
   hd: VistaHD | null;
+  /** «Usarla así, como la subí» (Diego, 2026-11-06): pendiente de aplicar al
+   *  terminar el pipeline (de él salen la medida y el contorno). */
+  talCual: boolean;
 };
 
 export type EstadoDeTrabajos = {
@@ -94,7 +97,7 @@ export type EstadoDeTrabajos = {
 };
 
 export type EntradaDeTrabajo = Pick<TrabajoDeLogo, "id" | "nombre" | "origen" | "original"> &
-  Partial<Pick<TrabajoDeLogo, "lote" | "avisos" | "marcado">>;
+  Partial<Pick<TrabajoDeLogo, "lote" | "avisos" | "marcado" | "talCual">>;
 
 export type AccionDeTrabajos =
   | { tipo: "agregar"; entradas: EntradaDeTrabajo[]; etapas: () => EtapaAutomatica[] }
@@ -147,6 +150,7 @@ export function nuevoTrabajo(e: EntradaDeTrabajo, etapas: EtapaAutomatica[]): Tr
     original: e.original,
     completa: e.original,
     marcado: e.marcado ?? false,
+    talCual: e.talCual ?? false,
     cajaDelUsuario: null,
     tamDeLaCompleta: null,
     avisos: e.avisos ?? [],

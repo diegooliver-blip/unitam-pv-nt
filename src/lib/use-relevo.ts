@@ -19,10 +19,17 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { consultarLogo, type EstadoDelAlmacen } from "@/lib/relay-logo";
-import { esperaDelSondeo } from "@/lib/destino-de-subida";
+import { esperaDelSondeo, type TratamientoDelCliente } from "@/lib/destino-de-subida";
 import { MAX_IMAGENES } from "@/lib/trabajos-de-logo";
 
-export type ImagenDelRelevo = { id: string; dataUrl: string; nombre: string; lote: string | null };
+export type ImagenDelRelevo = {
+  id: string;
+  dataUrl: string;
+  nombre: string;
+  lote: string | null;
+  /** Lo que pidió el cliente en el celular (Diego, 2026-11-06). */
+  tratamiento: TratamientoDelCliente;
+};
 
 export type OpcionesDelRelevo = {
   onImagen: (img: ImagenDelRelevo) => void;
@@ -93,7 +100,13 @@ export function useRelevo(sesion: string, opciones: OpcionesDelRelevo) {
           if (r.listo && !vistos.current.has(r.id)) {
             vistos.current.add(r.id);
             if (vistos.current.size <= max) {
-              tanda.push({ id: r.id, dataUrl: r.dataUrl, nombre: r.nombre, lote: r.lote });
+              tanda.push({
+                id: r.id,
+                dataUrl: r.dataUrl,
+                nombre: r.nombre,
+                lote: r.lote,
+                tratamiento: r.tratamiento,
+              });
               setRecibidas((x) => x + 1);
             } else sobran += 1;
           }
