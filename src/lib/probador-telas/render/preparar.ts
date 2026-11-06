@@ -78,33 +78,13 @@ export function distanciaFirmada(alfa: Uint8ClampedArray, w: number, h: number):
   }
   const aFuera = edt2d(fuera, w, h); // distancia² al píxel de fondo más cercano
   const aDentro = edt2d(dentro, w, h);
-  let s = new Float32Array(n);
+  let s: Float32Array = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     s[i] = dentro[i] ? Math.sqrt(aFuera[i]!) - 0.5 : 0.5 - Math.sqrt(aDentro[i]!);
   }
   // La distancia de una máscara binaria conserva su escalera; tres pasadas
   // de caja 3×3 (≈ gaussiana de 1 px) la vuelven una curva suave.
-  let t = new Float32Array(n);
-  for (let pasada = 0; pasada < 3; pasada++) {
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        let suma = 0;
-        let c = 0;
-        for (let dy = -1; dy <= 1; dy++) {
-          const yy = y + dy;
-          if (yy < 0 || yy >= h) continue;
-          for (let dx = -1; dx <= 1; dx++) {
-            const xx = x + dx;
-            if (xx < 0 || xx >= w) continue;
-            suma += s[yy * w + xx]!;
-            c++;
-          }
-        }
-        t[y * w + x] = suma / c;
-      }
-    }
-    [s, t] = [t, s];
-  }
+  s = suavizar(s, w, h, 3);
   return s;
 }
 
@@ -193,4 +173,31 @@ export function faseDelSatin(
     }
   }
   return { fase, tx, ty };
+}
+
+/** Caja 3×3 repetida (≈ gaussiana): quita la escalera del píxel del mapa. */
+export function suavizar(src: Float32Array, w: number, h: number, pasadas: number): Float32Array {
+  let s = Float32Array.from(src);
+  let t = new Float32Array(s.length);
+  for (let pasada = 0; pasada < pasadas; pasada++) {
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        let suma = 0;
+        let c = 0;
+        for (let dy = -1; dy <= 1; dy++) {
+          const yy = y + dy;
+          if (yy < 0 || yy >= h) continue;
+          for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx;
+            if (xx < 0 || xx >= w) continue;
+            suma += s[yy * w + xx]!;
+            c++;
+          }
+        }
+        t[y * w + x] = suma / c;
+      }
+    }
+    [s, t] = [t, s];
+  }
+  return s;
 }

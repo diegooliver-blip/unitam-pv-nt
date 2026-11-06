@@ -15,7 +15,7 @@
  */
 import type { EscenaDelProbador, MapasDelBordado, Tejido } from "../tipos";
 import { PUNTADA } from "../tipos";
-import { distanciaFirmada, faseDelSatin } from "./preparar";
+import { distanciaFirmada, faseDelSatin, suavizar } from "./preparar";
 import { FRAGMENTO, VERTICE } from "./sombreador";
 
 export type Probador = {
@@ -133,9 +133,11 @@ export function crearProbador(canvas: HTMLCanvasElement): Probador {
     // relieve + distancia firmada a la orilla: RG16F, lineal (siempre
     // filtrable en WebGL2). La orilla suave y subpíxel sale de aquí.
     const sdf = distanciaFirmada(m.color, w, h);
+    // el relieve de la pieza 1 es por píxel: suavizado, su orilla no escalona
+    const alturaSuave = suavizar(m.altura, w, h, 4);
     const rg = new Float32Array(n * 2);
     for (let i = 0; i < n; i++) {
-      rg[i * 2] = m.altura[i] ?? 0;
+      rg[i * 2] = alturaSuave[i] ?? 0;
       rg[i * 2 + 1] = Math.max(-2000, Math.min(2000, sdf[i] ?? 0));
     }
     parametros(texAlt, gl!.LINEAR, gl!.LINEAR);
