@@ -435,7 +435,9 @@ void main() {
   float pasoRef = PASOS[clamp(uTejido, 0, 9)];
   // filtrado analítico: el hilo de la tela se funde a su promedio antes de
   // bajar de ~3 px en pantalla (sin moiré ni código de barras a zoom 1)
-  float detT = 1.0 - smoothstep(0.2 * pasoRef, 0.6 * pasoRef, pxMm);
+  // el punto (piqué, jersey) tiene armónicos finos (piernas del bucle):
+  // se funde antes, con ≥ ~8 px por columna
+  float detT = 1.0 - smoothstep(0.1 * pasoRef, 0.35 * pasoRef, pxMm);
   float d = max(pxMm * 0.5, 0.004);
   Tela t0 = tela(pt, detT);
   float hx = tela(pt + vec2(d, 0.0), detT).h;
@@ -458,7 +460,7 @@ void main() {
     vec2 ta = normalize(dato.rg + 1e-5);
     vec2 na = vec2(-ta.y, ta.x);
     float pasoE = tipo < 1.5 ? 0.22 : GROSOR_HILO;
-    float detE = 1.0 - smoothstep(0.3 * pasoE, 0.85 * pasoE, pxMm);
+    float detE = 1.0 - smoothstep(0.2 * pasoE, 0.6 * pasoE, pxMm);
     float a = altEmb(m);
     float e = 1.0;
     vec2 gA = vec2(altEmb(m + vec2(e, 0)) - altEmb(m - vec2(e, 0)),
@@ -467,7 +469,7 @@ void main() {
     float faseAqui = tipo < 1.5 ? faseReg(m, dato.a) : 0.0;
     Pnt P = puntada(pmm, ta, tipo, dato.a, faseAqui);
     // donde los hilos se aprietan más que el píxel, se funden (sin vetas de moiré)
-    if (tipo < 1.5) detE *= 1.0 - smoothstep(0.25, 0.5, fwFase);
+    if (tipo < 1.5) detE *= 1.0 - smoothstep(0.12, 0.35, fwFase);
     // cada puntada con su tono, ángulo y tensión
     float hp = P.tono;
     float giro = (hash11(hp * 91.7) - 0.5) * 0.12;
