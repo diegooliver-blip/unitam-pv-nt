@@ -46,7 +46,9 @@ test("desde el catálogo, atrás abre el último turno del alta y no la bienveni
   await expect(pregunta(page, /lleva factura/i)).toBeVisible();
   await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0);
 
-  /* Varias veces seguidas: factura → WhatsApp → nombre. */
+  /* Varias veces seguidas: factura → correo → WhatsApp → nombre. */
+  await flecha(page).click();
+  await expect(pregunta(page, /cuál es su correo/i)).toBeVisible();
   await flecha(page).click();
   await expect(pregunta(page, /whatsapp/i)).toBeVisible();
   await flecha(page).click();
@@ -71,6 +73,8 @@ test("el atrás del navegador es la flecha y no sale de la app", async ({ page }
   await page.goBack();
   await expect(pregunta(page, /lleva factura/i)).toBeVisible();
   expect(new URL(page.url()).pathname).toBe("/");
+  await page.goBack();
+  await expect(pregunta(page, /cuál es su correo/i)).toBeVisible();
   await page.goBack();
   await expect(pregunta(page, /whatsapp/i)).toBeVisible();
   expect(await partidasGuardadas(page)).toBe(1);

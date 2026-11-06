@@ -29,7 +29,9 @@ const botonAtras = (page: Page) => page.getByRole("button", { name: "Atrás", ex
 const navegador = async (page: Page) => {
   await page.evaluate(() => window.history.back());
 };
-const datos = (page: Page) => page.getByRole("heading", { name: "¿Son sus datos?" });
+/* Desde el 2026-11-06 la búsqueda y los datos del cliente son UNA pantalla:
+ * el «2» es la tarjeta del cliente bajo la búsqueda. */
+const datos = (page: Page) => page.getByTestId("tarjeta-del-cliente");
 
 async function capturar(page: Page, nombre: string) {
   const dir = process.env["CAPTURAS_DIR"];
@@ -44,24 +46,29 @@ test("los tres atrás regresan exactamente un nivel por el camino de Diego", asy
   /* 1 → 2 · y atrás (flecha) regresa a 1, no a la bienvenida. */
   const campo = page.getByPlaceholder(/nombre, empresa/i);
   await campo.fill("cartagena");
-  await page
-    .getByRole("button", { name: /DIEGO CARTAGENA/i })
-    .first()
-    .click();
+  /* Dentro del formulario: el hilo del encabezado también dice su nombre. */
+  const elegirlo = () =>
+    page
+      .locator("main form")
+      .getByRole("button", { name: /DIEGO CARTAGENA/i })
+      .first()
+      .click();
+  await elegirlo();
   await expect(datos(page)).toBeVisible();
   await esperarPaso(page, "2");
   await capturar(page, "01-datos");
   await flecha(page).click();
   await esperarPaso(page, "1");
   await expect(campo).toBeVisible();
+  await expect(datos(page)).toHaveCount(0);
   await expect(page.getByRole("button", { name: /ya es cliente/i })).toHaveCount(0);
 
   /* Avanza otra vez: 1 → 2 → 3. Y el navegador desde 2 regresa a 1. */
-  await campo.press("Enter");
+  await elegirlo();
   await esperarPaso(page, "2");
   await navegador(page);
   await esperarPaso(page, "1");
-  await campo.press("Enter");
+  await elegirlo();
   await esperarPaso(page, "2");
   await page.getByRole("button", { name: /sí, son sus datos/i }).click();
   await esperarPaso(page, "3");

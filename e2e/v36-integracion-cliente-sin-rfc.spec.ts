@@ -54,18 +54,14 @@ test("reconocer al cliente no inventa su RFC, y dice por qué está vacío", asy
 
   await sugerencia.click();
 
-  /* El expediente ya está abierto: el cliente quedó reconocido. La insignia
-   * «Cliente UNITAM» se quitó en la limpieza del 2026-10-15; lo que lo dice
-   * ahora es el paso 2 «¿Son sus datos?» con su nombre. */
-  await expect(page.getByRole("heading", { name: /son sus datos/i })).toBeVisible();
-  await expect(page.getByRole("heading", { name: SIN_CLAVE, exact: true })).toBeVisible();
-
-  /* EL RFC ESTÁ VACÍO Y LO DICE. Si alguien vuelve a llenarlo con la clave
-   * —que es exactamente lo que hacía `rfc: c[1] || e.rfc`— esta línea cae:
-   * "por capturar" desaparecería y en su lugar habría un dato que nadie
-   * tecleó. */
-  await expect(page.getByText("por capturar").first()).toBeVisible();
-  await expect(page.getByText(/el rfc no se guarda en esta plataforma/i)).toBeVisible();
+  /* El cliente quedó reconocido: desde el 2026-11-06 su tarjeta sale bajo la
+   * búsqueda, SOLO con nombre, correo y teléfono (Diego). El RFC ya no se
+   * pinta aquí, así que tampoco puede inventarse aquí. Lo que falta se dice. */
+  const tarjeta = page.getByTestId("tarjeta-del-cliente");
+  await expect(tarjeta).toBeVisible();
+  await expect(page.getByTestId("tarjeta-nombre")).toHaveText(SIN_CLAVE);
+  await expect(tarjeta).not.toContainText("RFC");
+  await expect(tarjeta).toContainText(/sin correo registrado|@|consultando/i);
 
   await page.screenshot({
     path: "test-results/capturas/cliente-registrado-sin-rfc.png",
@@ -83,15 +79,14 @@ test("la clave del cliente no se escribe en el renglón del RFC", async ({ page 
   await expect(page.getByText(SU_CLAVE, { exact: false }).first()).toBeVisible();
 
   await sugerencia.click();
-  await expect(page.getByRole("heading", { name: /son sus datos/i })).toBeVisible();
-  await expect(page.getByRole("heading", { name: CON_CLAVE, exact: true })).toBeVisible();
+  const tarjeta = page.getByTestId("tarjeta-del-cliente");
+  await expect(tarjeta).toBeVisible();
+  await expect(page.getByTestId("tarjeta-nombre")).toHaveText(CON_CLAVE);
 
-  /* EL RENGLÓN DEL RFC NO PUEDE CONTENER LA CLAVE. Esta es la línea que tsc no
-   * podía escribir: `c[1]` es un `string` en las dos lecturas, así que el
-   * compilador aceptaba la de más y la pantalla enseñaba un RFC que no existía. */
-  const renglonRfc = page.locator("div", { has: page.locator("dt", { hasText: /^RFC$/ }) }).last();
-  await expect(renglonRfc).not.toContainText(SU_CLAVE);
-  await expect(page.getByText(/el rfc no se guarda en esta plataforma/i)).toBeVisible();
+  /* LA TARJETA NO PUEDE CONTENER LA CLAVE como si fuera otro dato: sólo
+   * nombre, correo y teléfono (Diego, 2026-11-06). */
+  await expect(tarjeta).not.toContainText(SU_CLAVE);
+  await expect(tarjeta).not.toContainText("RFC");
 });
 
 test("la clave propuesta avisa que el directorio ya no está completo", async ({ page }) => {

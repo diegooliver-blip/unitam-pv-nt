@@ -123,3 +123,8 @@ export const telefonoCompleto = (v: string): boolean => soloDigitos(v).length ==
  * evidente. El correo es opcional: vacío también es válido. */
 export const correoValido = (v: string): boolean =>
   v.trim() === "" || (/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v.trim()) && !correoInterno(v));
+
+/** El correo OBLIGATORIO del cliente nuevo (Diego, 2026-11-06: «NO lo deje
+ * continuar si no agrega un correo electrónico, teléfono de contacto y
+ * nombre»): escrito, con forma de correo y que no sea de UNITAM. */
+export const correoCompleto = (v: string): boolean => v.trim() !== "" && correoValido(v);

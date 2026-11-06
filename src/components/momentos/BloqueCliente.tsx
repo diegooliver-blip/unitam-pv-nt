@@ -13,8 +13,8 @@ import { MAX_CLAVE, motivoClave, revisarClave } from "@/lib/clave-cliente";
 import { revisarClaveEnDirectorio } from "@/server/clientes/directorio";
 import { CLIENTES_SIN_CLAVE_POR_EL_RFC } from "@/lib/rfc-de-cliente";
 import {
+  correoCompleto,
   correoInterno,
-  correoValido,
   CP_VALIDO,
   etiqueta,
   nombrePersona,
@@ -66,11 +66,11 @@ type Paso = "nombre" | "tel" | "factura" | "rfc" | "cp" | "regimen" | "correo" |
 const ORDEN: (Paso | "cierre")[] = [
   "nombre",
   "tel",
+  "correo",
   "factura",
   "rfc",
   "cp",
   "regimen",
-  "correo",
   "clave",
   "cierre",
 ];
@@ -96,6 +96,7 @@ const FALTA = {
   tel: "Falta el WhatsApp, diez dígitos.",
   factura: "Falta decir si va a facturar.",
   fiscal: "Para facturar faltan RFC, código postal, régimen y uso de CFDI.",
+  correo: "Falta el correo del cliente.",
 } as const;
 
 /* "Te faltan 2" se lee como un contador; "te faltan dos" se lee como alguien
@@ -161,7 +162,12 @@ export function BloqueCliente({
   const nombre = e.cliente.trim();
   const nombreOk = nombre.length > 1;
   const telOk = telefonoCompleto(e.telefono);
-  const correoOk = correoValido(e.correo);
+  /* Obligatorio desde el 2026-11-06 (Diego: «NO lo deje continuar si no
+   * agrega un correo electrónico, teléfono de contacto y nombre»). */
+  const correoOk = correoCompleto(e.correo);
+  /* El correo no tiene largo correcto: «x@gmail.co» ya es válido a media
+   * escritura. Su turno sólo se cierra con «Seguir» o Enter. */
+  const [correoDicho, setCorreoDicho] = useState(() => correoOk);
   const rfcOk = rfcValido(e.rfc);
   const cpOk = CP_VALIDO(entrega.codigoPostal);
   const persona = personaDeRfc(e.rfc);
@@ -199,24 +205,24 @@ export function BloqueCliente({
 
   /* El turno se deduce del avance: nadie tiene que decidir dónde escribir.
    * La clave va al final porque se propone sola y solo interrumpe si choca
-   * con una de las 4 329 que ya existen; el correo solo aparece si trae algo
-   * que no sirve —vacío es válido y no se pregunta—. */
+   * con una de las 4 329 que ya existen. El correo va justo después del
+   * WhatsApp: desde el 2026-11-06 es obligatorio (nombre, teléfono y correo). */
   const paso: Paso | "cierre" =
     editando ??
     (!nombreOk
       ? "nombre"
       : !telOk
         ? "tel"
-        : factura === null
-          ? "factura"
-          : factura && !rfcOk
-            ? "rfc"
-            : factura && !cpOk
-              ? "cp"
-              : factura && !e.regimenFiscal
-                ? "regimen"
-                : !correoOk
-                  ? "correo"
+        : !correoOk || !correoDicho
+          ? "correo"
+          : factura === null
+            ? "factura"
+            : factura && !rfcOk
+              ? "rfc"
+              : factura && !cpOk
+                ? "cp"
+                : factura && !e.regimenFiscal
+                  ? "regimen"
                   : estadoClave !== "ok" && directorio !== null
                     ? "clave"
                     : "cierre");
@@ -349,6 +355,7 @@ export function BloqueCliente({
    * pasa solo; si no, aparece el aviso y el cursor se queda donde está. */
   function salir(p: Paso, sirve: boolean) {
     if (sirve) {
+      if (p === "correo") setCorreoDicho(true);
       setEditando(null);
       setIntento(null);
     } else {
@@ -437,27 +444,18 @@ export function BloqueCliente({
     });
   }
 
-  /* El correo NO se pregunta: es opcional y vacío es válido, así que pedirlo
-   * sería justo el control de más que este archivo vino a quitar. Solo se
-   * pinta cuando ya trae algo que el ERP va a rechazar —un cliente traído de
-   * la base con el correo de la tienda, por ejemplo—, porque entonces sí hay
-   * un dato que arreglar y `listo` no avanza sin él. */
-  if (e.correo.trim() !== "" || !correoOk) {
-    renglones.push({
-      ...base,
-      id: "cliente.correo",
-      titulo: "Correo",
-      estado: correoOk ? "confirmado" : "aviso",
-      valor: correoOk ? e.correo.trim() : undefined,
-      detalle: correoOk
-        ? undefined
-        : correoInterno(e.correo)
-          ? "Ese es un correo de UNITAM. Aquí va el del cliente: por ahí se le manda la autorización del logotipo."
-          : "Ese correo no se ve completo. Déjalo en blanco si no lo tienes.",
-      patron: "P3.texto",
-      motivo: MOTIVO.correo,
-    });
-  }
+  /* El correo SÍ se pregunta desde el 2026-11-06: Diego lo pidió obligatorio
+   * para el cliente nuevo, junto con el nombre y el teléfono. */
+  renglones.push({
+    ...base,
+    id: "cliente.correo",
+    titulo: "Correo",
+    estado: correoOk ? "confirmado" : e.correo.trim() === "" ? "pendiente" : "aviso",
+    valor: correoOk ? e.correo.trim() : undefined,
+    detalle: correoOk ? undefined : avisoCorreo(e.correo),
+    patron: "P3.texto",
+    motivo: MOTIVO.correo,
+  });
 
   const idDePaso: Record<Paso, string> = {
     nombre: "cliente.nombre",
@@ -524,7 +522,13 @@ export function BloqueCliente({
         detalle: FALTA.fiscal,
       };
     if (p === "correo")
-      return { ...comun, titulo: "Correo", patron: "P3.texto", motivo: MOTIVO.correo };
+      return {
+        ...comun,
+        titulo: "Correo",
+        patron: "P3.texto",
+        motivo: MOTIVO.correo,
+        detalle: FALTA.correo,
+      };
     return {
       ...comun,
       titulo: "Régimen fiscal",
@@ -554,11 +558,12 @@ export function BloqueCliente({
    * —nombre, WhatsApp, factura y sus datos fiscales— y no registraba nivel:
    * atrás desde el WhatsApp caía al fondo y salía del pedido. Ahora reabre el
    * turno anterior con `editando`, que es el mismo gesto de tocar su renglón
-   * (P7): lo capturado no se borra. El correo y la clave no son destino de
-   * atrás —solo aparecen cuando algo falla—, así que se saltan. */
+   * (P7): lo capturado no se borra. La clave no es destino de atrás —solo
+   * aparece cuando algo falla—, así que se salta. */
   const TURNOS_ATRAS: Paso[] = [
     "nombre",
     "tel",
+    "correo",
     "factura",
     ...(factura ? (["rfc", "cp", "regimen"] as const) : []),
   ];
@@ -635,6 +640,7 @@ export function BloqueCliente({
               <Control
                 onSeguir={salirDelNombre}
                 puede={nombreOk}
+                falta="Falta el nombre completo del cliente."
                 aviso={
                   revisando("nombre") && !nombreOk
                     ? "Con una letra no alcanza para imprimirlo en el pedido — escribe el nombre completo."
@@ -864,11 +870,14 @@ export function BloqueCliente({
                 onSeguir={() => salir("correo", correoOk)}
                 puede={correoOk}
                 aviso={
-                  correoOk
-                    ? null
-                    : correoInterno(e.correo)
-                      ? "Ese es un correo de UNITAM. Aquí va el del cliente: por ahí se le manda la autorización del logotipo."
-                      : "Ese correo no se ve completo. Déjalo en blanco si no lo tienes."
+                  !correoOk && (revisando("correo") || correoInterno(e.correo))
+                    ? avisoCorreo(e.correo)
+                    : null
+                }
+                falta={
+                  e.correo.trim() === ""
+                    ? "Falta el correo del cliente: sin él no se puede continuar."
+                    : "Ese correo todavía no tiene forma de correo (nombre@dominio.com)."
                 }
               >
                 <input
@@ -989,11 +998,15 @@ function Control({
   puede,
   aviso,
   sinSeguir = false,
+  falta,
 }: {
   children: React.ReactNode;
   onSeguir: () => void;
   puede: boolean;
   aviso: string | null;
+  /** Por qué «Seguir» está apagado, dicho en texto (Diego, 2026-11-06: el
+   * cliente nuevo no continúa sin nombre, teléfono y correo). */
+  falta?: string;
   /** El control sabe solo cuándo terminó y avanza sin que nadie lo empuje. */
   sinSeguir?: boolean;
 }) {
@@ -1015,11 +1028,20 @@ function Control({
             data-avanza="si"
             className="tela-boton-hilo min-w-[12rem]"
             data-variante={puede ? undefined : "suave"}
+            disabled={!puede && !!falta}
           >
             Seguir
             <ArrowRight className="size-5" strokeWidth={2.5} aria-hidden />
           </button>
         </div>
+      )}
+      {!sinSeguir && !puede && falta && !aviso && (
+        <p
+          data-testid="motivo-no-sigue"
+          className="mt-2 text-center text-sm text-[var(--tela-texto-2)]"
+        >
+          {falta}
+        </p>
       )}
     </div>
   );
@@ -1064,6 +1086,15 @@ function ResueltoDeUnToque({
       )}
     </section>
   );
+}
+
+/** Lo que se le dice a un correo que no sirve. Vacío ya no es válido
+ * (2026-11-06). */
+function avisoCorreo(v: string): string {
+  if (v.trim() === "") return FALTA.correo;
+  return correoInterno(v)
+    ? "Ese es un correo de UNITAM. Aquí va el del cliente: por ahí se le manda la autorización del logotipo."
+    : "Ese correo no se ve completo: va como nombre@dominio.com.";
 }
 
 /** Miles con espacio, como los escribe este proyecto: «1 604», no «1,604».
