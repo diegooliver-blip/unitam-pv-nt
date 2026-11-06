@@ -18,7 +18,8 @@ precision highp float;
 precision highp int;
 
 uniform sampler2D uColor;   // RGBA8 · hilo + cobertura (con mipmaps)
-uniform sampler2D uAlt;     // R16F  · relieve 0..1 (lineal, con mipmaps)
+uniform sampler2D uAlt;     // RG16F · relieve 0..1, distancia firmada a la orilla (px)
+uniform highp sampler2D uFase; // R32F · fase continua del satín, en hilos
 uniform sampler2D uDato;    // RGBA16F · cos, sin, tipo, región (nearest)
 uniform vec2 uLienzo;       // px del lienzo
 uniform vec2 uMapa;         // px del mapa
@@ -188,7 +189,7 @@ Tela tela(vec2 p, float detalle) {
       // mezclilla: urdimbre índigo moteada (teñido en anillo)
       float mot = fbm(vec2(float(int(id)) * 0.37, largo * 0.06));
       float anillo = smoothstep(0.35, 0.75, mot);
-      colUrd = mix(base, mix(base, vec3(0.75), 0.35), anillo * 0.55);
+      colUrd = mix(base, base * 1.35 + 0.015, anillo * 0.35);
     }
     if (uTejido == 7) {
       // ripstop: cada 5 mm un hilo doble, más grueso
@@ -221,9 +222,10 @@ Tela tela(vec2 p, float detalle) {
         vec2 pt = o + vec2(hash12(ci + o), hash12(ci + o + 17.0));
         dmin = min(dmin, length(cq - ci - pt));
       }
-      float poro = smoothstep(0.22, 0.05, dmin) * step(0.55, hash12(floor(cq * 0.5)));
-      h = 0.5 + 0.25 * fbm(p * 0.6) - 0.5 * poro;
-      ao = 1.0 - 0.45 * poro;
+      // poro cerrado, chico y somero: la espuma se ve mate y pareja, no sucia
+      float poro = smoothstep(0.3, 0.1, dmin);
+      h = 0.5 + 0.35 * fbm(p * 0.6) + 0.1 * fbm(p * 4.0) - 0.12 * poro;
+      ao = 1.0 - 0.06 * poro;
       id = 0.0; largo = 0.0; ancho = 0.5;
       alto = 0.12;
       t.brillo = 0.0;
@@ -248,28 +250,34 @@ Tela tela(vec2 p, float detalle) {
 // ───────────────────────────── bordado
 
 struct Pnt { float micro; float dperf; float aguja; float tor; float fib; float tono; };
-const float GROSOR_HILO = 0.38;  // mm: hilo de bordado 40 wt
+const float GROSOR_HILO = 0.4;   // mm: renglón de relleno / corrida (hilo 40 wt)
 // Un hilo de bordado en p (mm) con dirección ta: perfil de cilindro, aguja,
 // torsión y fibras.
-Pnt puntada(vec2 pmm, vec2 ta, float tipo, float region) {
+Pnt puntada(vec2 pmm, vec2 ta, float tipo, float region, float fase) {
   Pnt P;
   vec2 na = vec2(-ta.y, ta.x);
-  float across = dot(pmm, na) / GROSOR_HILO;
+  // satín: fase continua (CPU) a 0.22 mm; relleno y corrida: renglones de 0.4 mm
+  float across = tipo < 1.5 ? fase : dot(pmm, na) / GROSOR_HILO;
   float along = dot(pmm, ta) / GROSOR_HILO;
   float fa = fract(across);
   float fila = floor(across);
   // cada hilo es un cilindro: su normal gira de orilla a orilla
-  P.micro = pow(perfil(fa), 0.8);
+  P.micro = pow(perfil(fa), 0.7);
+  // relleno: los renglones se apretan y casi no dejan valle
+  if (tipo > 1.5) P.micro = mix(0.72, 1.0, pow(perfil(fa), 0.5));
   P.dperf = -(2.0 * fa - 1.0) / max(perfil(fa), 0.3);
   P.aguja = 1.0;
   if (tipo > 1.5) {
     // relleno tatami / corrida: puntadas cortas escalonadas
     float lenUds = tipo > 2.5 ? 2.4 / GROSOR_HILO : 3.6 / GROSOR_HILO;
-    float off = tipo > 2.5 ? 0.0 : fract(fila * 0.3333 + region * 0.137) * lenUds;
+    // escalonado 1/4: las penetraciones forman las diagonales finas del tatami
+    float off = tipo > 2.5 ? 0.0 : fract(fila * 0.25 + region * 0.137) * lenUds;
     float sa = fract((along + off) / lenUds);
-    P.aguja = smoothstep(0.0, 0.012, sa) * smoothstep(1.0, 0.988, sa);
-    // cada puntada se tensa distinto: su cresta sube y baja hacia la aguja
-    P.micro *= mix(0.6, 1.0, P.aguja) * (0.75 + 0.25 * sin(PI * sa));
+    // el hoyito de la aguja: el hilo baja en ~0.1 mm, nada más
+    float bajada = 0.1 / (lenUds * GROSOR_HILO);
+    P.aguja = smoothstep(0.0, bajada, sa) * smoothstep(1.0, 1.0 - bajada, sa);
+    // cada puntada es un hilo corto que sale y entra: redondeado a lo largo
+    P.micro *= mix(0.8, 1.0, pow(sin(PI * sa), 0.35)) * mix(0.85, 1.0, P.aguja);
     fila += floor((along + off) / lenUds) * 31.0;
   }
   // torsión del hilo: rayado helicoidal fino
@@ -280,6 +288,35 @@ Pnt puntada(vec2 pmm, vec2 ta, float tipo, float region) {
   return P;
 }
 float altEmb(vec2 m) { return texture(uAlt, m / uMapa).r; }
+float distOrilla(vec2 m) { return texture(uAlt, m / uMapa).g; }
+// fase sólo de los texeles de la región dada: en la costura no se mezclan
+// las fases (sin relación) de dos bloques vecinos
+float faseReg(vec2 m, float reg) {
+  vec2 q = m - 0.5;
+  ivec2 i = ivec2(floor(q));
+  vec2 f = fract(q);
+  ivec2 M = ivec2(uMapa) - 1;
+  float suma = 0.0, pesos = 0.0;
+  for (int k = 0; k < 4; k++) {
+    ivec2 o = ivec2(k & 1, k >> 1);
+    ivec2 t = clamp(i + o, ivec2(0), M);
+    float w = (o.x == 1 ? f.x : 1.0 - f.x) * (o.y == 1 ? f.y : 1.0 - f.y);
+    if (texelFetch(uDato, t, 0).a == reg) { suma += texelFetch(uFase, t, 0).r * w; pesos += w; }
+  }
+  return pesos > 1e-4 ? suma / pesos : texelFetch(uFase, clamp(ivec2(floor(m)), ivec2(0), M), 0).r;
+}
+// fase del satín con interpolación bilineal a mano (R32F no se filtra)
+float faseEn(vec2 m) {
+  vec2 q = m - 0.5;
+  ivec2 i = ivec2(floor(q));
+  vec2 f = fract(q);
+  ivec2 M = ivec2(uMapa) - 1;
+  float a = texelFetch(uFase, clamp(i, ivec2(0), M), 0).r;
+  float b = texelFetch(uFase, clamp(i + ivec2(1, 0), ivec2(0), M), 0).r;
+  float c = texelFetch(uFase, clamp(i + ivec2(0, 1), ivec2(0), M), 0).r;
+  float d = texelFetch(uFase, clamp(i + ivec2(1, 1), ivec2(0), M), 0).r;
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
 
 vec3 tonemap(vec3 c) { // neutro (Khronos PBR Neutral): respeta el color de la tela
   float x = min(c.r, min(c.g, c.b));
@@ -304,7 +341,7 @@ float kk(vec3 T, vec3 H, float e) {
   return pow(sqrt(max(0.0, 1.0 - th * th)), e);
 }
 
-const float RELIEVE = 0.75;      // mm de alto del satín en la cresta
+const float RELIEVE = 0.55;      // mm: el satín real sobresale ~1 mm con todo y tela
 
 void main() {
   vec2 sp = vec2(gl_FragCoord.x, uLienzo.y - gl_FragCoord.y);
@@ -320,18 +357,65 @@ void main() {
   vec3 hilo = vec3(0.0);
   vec4 dato = vec4(1.0, 0.0, 0.0, 0.0);
   vec2 gFrun = vec2(0.0);
+  float sombraCostura = 1.0;
   if (uHayMapa == 1) {
     vec2 uv = m / uMapa;
     vec4 c = textureLod(uColor, uv, 0.0);
     // de cerca, la orilla sale de un nivel más suave: sin escalones de píxel
-    float aSuave = mix(c.a, textureLod(uColor, uv, 1.0).a, smoothstep(1.5, 4.0, uEscala));
-    float bordeAA = max(fwidth(aSuave), 0.02);
-    cob = smoothstep(0.5 - bordeAA, 0.5 + bordeAA, aSuave);
+    // orilla subpíxel por distancia firmada, con la irregularidad orgánica de
+    // las penetraciones de aguja (±0.05 mm), nunca la escalera del píxel
+    float dmm = distOrilla(m) * uMmPorPx;
+    dmm += (ruido(pmm * 5.0) - 0.5) * 0.1 + (ruido(pmm * 17.0) - 0.5) * 0.04;
+    float aa = max(pxMm * 0.75, 0.01);
+    cob = smoothstep(-aa, aa, dmm);
     if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) cob = 0.0;
     hilo = pow(c.rgb / max(c.a, 1e-3), vec3(2.2));
     ivec2 ti = clamp(ivec2(floor(m)), ivec2(0), ivec2(uMapa) - 1);
     dato = texelFetch(uDato, ti, 0);
-    float lodC = log2(max(0.6 / uMmPorPx, 1.0));
+    // COSTURA ENTRE COLORES: indicador suave (B-spline cúbica 4×4) de la
+    // región de este punto; su curva de 0.5 es la costura, subpíxel y sin
+    // escalones. El bloque de id mayor se monta ~0.3 mm sobre el otro.
+    ivec2 M = ivec2(uMapa) - 1;
+    vec2 q = m - 0.5;
+    ivec2 b0 = ivec2(floor(q));
+    float rOtra = 0.0;
+    ivec2 tOtra = ti;
+    vec2 f = fract(q);
+    vec4 wx = vec4(pow(1.0 - f.x, 3.0), 3.0 * f.x * f.x * f.x - 6.0 * f.x * f.x + 4.0,
+                   -3.0 * f.x * f.x * f.x + 3.0 * f.x * f.x + 3.0 * f.x + 1.0, f.x * f.x * f.x) / 6.0;
+    vec4 wy = vec4(pow(1.0 - f.y, 3.0), 3.0 * f.y * f.y * f.y - 6.0 * f.y * f.y + 4.0,
+                   -3.0 * f.y * f.y * f.y + 3.0 * f.y * f.y + 3.0 * f.y + 1.0, f.y * f.y * f.y) / 6.0;
+    float ind = 0.0;
+    float dOtra = 9.0;
+    for (int j = 0; j < 4; j++) for (int i = 0; i < 4; i++) {
+      ivec2 tk = clamp(b0 + ivec2(i - 1, j - 1), ivec2(0), M);
+      float rk = texelFetch(uDato, tk, 0).a;
+      ind += (rk == dato.a ? 1.0 : 0.0) * wx[i] * wy[j];
+      if (rk != dato.a && rk != 0.0) {
+        float dk = length(vec2(tk) + 0.5 - m);
+        if (dk < dOtra) { dOtra = dk; rOtra = rk; tOtra = tk; }
+      }
+    }
+    if (rOtra != 0.0 && dato.a != 0.0) {
+      float monta = clamp(0.3 / uMmPorPx * 0.22, 0.0, 0.3) * (dato.a > rOtra ? 1.0 : -1.0);
+      // la pendiente del indicador es ~0.5 por píxel del mapa
+      float aaR = clamp(0.4 / uEscala, 0.01, 0.5);
+      float mio = smoothstep(0.5 - monta - aaR, 0.5 - monta + aaR, ind);
+      vec4 cO = texelFetch(uColor, tOtra, 0);
+      vec3 hiloO = pow(cO.rgb / max(cO.a, 1e-3), vec3(2.2));
+      vec4 datoO = texelFetch(uDato, tOtra, 0);
+      float rMio = dato.a;
+      // color plano de cada bloque (el filtrado lineal mezclaría la costura)
+      vec4 cM = texelFetch(uColor, ti, 0);
+      vec3 hiloM = pow(cM.rgb / max(cM.a, 1e-3), vec3(2.2));
+      hilo = mix(hiloO, hiloM, mio);
+      float visible = mio < 0.5 ? rOtra : rMio;
+      float encima = mio < 0.5 ? rMio : rOtra;
+      if (mio < 0.5) dato = datoO;
+      // el bloque de abajo queda en la sombra del que se le monta
+      if (visible < encima) sombraCostura = 1.0 - 0.3 * smoothstep(0.0, 0.5, 1.0 - abs(2.0 * mio - 1.0));
+    }
+    float lodC = log2(max(0.9 / uMmPorPx, 1.0));
     float lodF = log2(max(2.2 / uMmPorPx, 1.0));
     aCont = textureLod(uColor, uv, lodC).a;
     aFrun = textureLod(uColor, uv, lodF).a;
@@ -359,48 +443,41 @@ void main() {
   vec3 nE = vec3(0.0, 0.0, 1.0);
   vec3 TE = vec3(1.0, 0.0, 0.0);
   float aoE = 1.0;
+  float crestaE = 1.0;
+  // la fase y su derivada, fuera de toda rama (fwidth exige flujo uniforme)
+  float faseG = uHayMapa == 1 ? faseEn(m) : 0.0;
+  float fwFase = fwidth(faseG);
   float tipo = floor(dato.b + 0.5);
   if (cob > 0.0) {
     vec2 ta = normalize(dato.rg + 1e-5);
     vec2 na = vec2(-ta.y, ta.x);
-    float detE = 1.0 - smoothstep(0.3 * GROSOR_HILO, 0.85 * GROSOR_HILO, pxMm);
+    float pasoE = tipo < 1.5 ? 0.22 : GROSOR_HILO;
+    float detE = 1.0 - smoothstep(0.3 * pasoE, 0.85 * pasoE, pxMm);
     float a = altEmb(m);
     float e = 1.0;
     vec2 gA = vec2(altEmb(m + vec2(e, 0)) - altEmb(m - vec2(e, 0)),
                    altEmb(m + vec2(0, e)) - altEmb(m - vec2(0, e))) / (2.0 * e * uMmPorPx);
-    // Satín curvo: el ángulo cambia de un píxel del mapa al otro. Con un solo
-    // origen la fase del hilo salta en cada píxel (granulado). Se toma el
-    // ángulo en el centro de bloques de 2 mm y se mezclan los 4 vecinos:
-    // dentro de cada bloque los hilos son continuos; la costura es angosta.
-    Pnt P;
-    float B = 2.0;
-    vec2 qb = pmm / B - 0.5;
-    vec2 bi = floor(qb);
-    vec2 fb = fract(qb);
-    vec2 wb = smoothstep(0.4, 0.6, fb);
-    P.micro = 0.0; P.dperf = 0.0; P.aguja = 0.0; P.tor = 0.0; P.fib = 0.0; P.tono = 0.0;
-    vec2 gMicro = vec2(0.0);
-    for (int k = 0; k < 4; k++) {
-      vec2 o = (bi + vec2(k & 1, k >> 1) + 0.5) * B;
-      vec4 dk = texelFetch(uDato, clamp(ivec2(o / uMmPorPx), ivec2(0), ivec2(uMapa) - 1), 0);
-      vec2 tk = (floor(dk.b + 0.5) == tipo && tipo > 0.5) ? normalize(dk.rg + 1e-5) : ta;
-      if (dot(tk, ta) < 0.0) tk = -tk;
-      float w = (k & 1) == 1 ? wb.x : 1.0 - wb.x;
-      w *= (k >> 1) == 1 ? wb.y : 1.0 - wb.y;
-      Pnt q = puntada(pmm, tk, tipo, dato.a);
-      P.micro += q.micro * w; P.aguja += q.aguja * w; P.tor += q.tor * w;
-      P.fib += q.fib * w; P.tono += q.tono * w;
-      gMicro += vec2(-tk.y, tk.x) * q.dperf * w;
-    }
+    // satín: fase continua integrada en el CPU a lo largo de la columna
+    float faseAqui = tipo < 1.5 ? faseReg(m, dato.a) : 0.0;
+    Pnt P = puntada(pmm, ta, tipo, dato.a, faseAqui);
+    // donde los hilos se aprietan más que el píxel, se funden (sin vetas de moiré)
+    if (tipo < 1.5) detE *= 1.0 - smoothstep(0.25, 0.5, fwFase);
+    // cada puntada con su tono, ángulo y tensión
+    float hp = P.tono;
+    float giro = (hash11(hp * 91.7) - 0.5) * 0.12;
+    vec2 tj = vec2(ta.x * cos(giro) - ta.y * sin(giro), ta.x * sin(giro) + ta.y * cos(giro));
+    vec2 gMicro = na * P.dperf * (0.8 + 0.4 * hash11(hp * 13.3));
     float micro = P.micro, aguja = P.aguja, tor = P.tor, fib = P.fib;
-    float relieve = tipo > 2.5 ? 0.5 : (tipo > 1.5 ? 0.55 : 1.0);
+    // de lejos, el brillo es el promedio de crestas y valles: nunca vidrio
+    crestaE = mix(0.3, micro * micro, detE);
+    float relieve = tipo > 2.5 ? 0.45 : (tipo > 1.5 ? 0.3 : 1.0);
     hEmb = (0.1 + a * RELIEVE * relieve) + 0.09 * micro * detE + 0.012 * tor * detE;
-    gMicro *= (2.0 * 0.09 / GROSOR_HILO) * detE;
-    vec2 g = gA * RELIEVE * relieve + gMicro * 1.6;
+    gMicro *= 0.9 * detE;
+    vec2 g = gA * RELIEVE * relieve * (tipo < 1.5 ? 0.18 : 0.25) + gMicro * (tipo > 1.5 ? 0.6 : 1.0);
     nE = normalize(vec3(-g, 1.0));
-    TE = normalize(vec3(ta, 0.0));
+    TE = normalize(vec3(tj, 0.0));
     TE = normalize(TE - nE * dot(TE, nE));
-    aoE = mix(0.62, 1.0, micro) * mix(0.8, 1.0, aguja) * (0.92 + 0.08 * fib);
+    aoE = mix(tipo > 1.5 ? 0.85 : 0.62, 1.0, micro) * mix(0.9, 1.0, aguja) * (0.92 + 0.08 * fib);
     // los hilos van sobre la tela: aseguramos que no se hunda en ella
     hEmb = max(hEmb, hTela + 0.05);
     hilo *= (0.94 + 0.12 * fib * detE + 0.05 * (tor - 0.5) * detE) * (1.0 + 0.1 * (P.tono - 0.5) * detE);
@@ -418,13 +495,13 @@ void main() {
       float s = alcance * float(k) / 12.0;
       vec2 mm = m + l2 * (s / uMmPorPx);
       vec4 cc = textureLod(uColor, mm / uMapa, 0.0);
-      float hs = cc.a > 0.5 ? 0.1 + altEmb(mm) * RELIEVE : 0.0;
+      float hs = distOrilla(mm) > 0.0 ? 0.1 + altEmb(mm) * RELIEVE : 0.0;
       float rayo = hAqui + s * tanE;
-      occl = max(occl, smoothstep(0.0, 0.12, hs - rayo) * (1.0 - 0.5 * float(k) / 12.0));
+      occl = max(occl, smoothstep(0.0, 0.3, hs - rayo) * (1.0 - 0.5 * float(k) / 12.0));
     }
     sombra = 1.0 - 0.85 * occl;
   }
-  float aoCont = 1.0 - 0.6 * smoothstep(0.0, 0.6, aCont) * (1.0 - cob);
+  float aoCont = 1.0 - 0.45 * smoothstep(0.0, 0.8, aCont) * (1.0 - cob);
 
   // ── luz de la tela: difuso con wrap + sheen (Charlie) + brillo de hilo
   float wrap = 0.35;
@@ -449,10 +526,14 @@ void main() {
     float difE = (dot(nE, L) + 0.25) / 1.25;
     vec3 T1 = normalize(TE + nE * 0.08);
     vec3 T2 = normalize(TE - nE * 0.12);
-    float s1 = kk(T1, H, 90.0) * 0.55;
-    float s2 = kk(T2, H, 22.0) * 0.35;
-    vec3 espec = (vec3(s1) + s2 * sqrt(hilo)) * smoothstep(0.0, 0.25, nl);
-    vec3 hiloCol = hilo * (0.26 + 0.95 * max(difE, 0.0) * sombra) * aoE + espec * sombra * aoE;
+    // brillo POR HILO: brillan las crestas, los valles entre hilos se apagan
+    float cresta = crestaE;
+    // poliéster: sheen anisotrópico ANCHO y suave; el lóbulo nítido, apenas
+    float s1 = kk(T1, H, 60.0) * 0.12 * cresta;
+    float s2 = kk(T2, H, 10.0) * 0.22 * cresta;
+    // el poliéster refleja blanco, pero algo teñido por su propio color
+    vec3 espec = (s1 * mix(vec3(1.0), sqrt(hilo), 0.35) + s2 * sqrt(hilo)) * smoothstep(0.0, 0.25, nl);
+    vec3 hiloCol = (hilo * (0.36 + 0.85 * max(difE, 0.0) * sombra) * aoE + espec * sombra * aoE) * sombraCostura;
     col = mix(telaCol, hiloCol, cob);
   }
 
