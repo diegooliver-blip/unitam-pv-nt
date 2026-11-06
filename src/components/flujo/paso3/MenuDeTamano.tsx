@@ -37,7 +37,15 @@
  * (`panel-del-tamano`, `medida-del-tamano`, `tamano-segmento`,
  * `precio-de-la-posicion`, `nota-del-bordado`), para que las e2e sigan.
  * Nada de datos nuevos: medida, precio y tamaños salen de las mismas funciones. */
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MutableRefObject,
+  type ReactNode,
+} from "react";
 import { ChevronDown, ChevronRight, PenLine, Zap } from "lucide-react";
 import type { ArteAjustado, Eleccion, Partida } from "@/lib/calculo";
 import type { PosicionPrevia, TamanoBordado } from "@/lib/bordado";
@@ -72,8 +80,13 @@ import { cmDeTamano } from "@/lib/bordado";
 import { arteDeEleccion } from "./vistas";
 import {
   AVISO_PUEDE_CONTINUAR,
+  ajustarAlAro,
+  avisoAjustadoAlAro,
   avisoFueraDeLimite,
+  conProporcion,
   leerCm,
+  maximoEnElAro,
+  medidaConRueda,
   medidaEscrita,
   medidaSugerida,
   tamanoPorTarjetas,
@@ -118,6 +131,22 @@ export type PropsMenuDeTamano = {
   medidaEnTalla?: (clave: string, talla: string) => MedidaDeTalla | null;
   /** true si `medidaEnTalla` viene del ERP vivo (origen del veredicto). */
   medidaViva?: boolean;
+  /** RUEDA SOBRE LA PRENDA (Diego, 2026-11-06): el menú deja aquí la función
+   *  que agranda (pasos > 0) o achica el logotipo de la fila seleccionada,
+   *  siempre dentro del aro. La prenda la llama desde su rueda. */
+  ruedaRef?: MutableRefObject<((pasos: number) => void) | null>;
+  /** El aro (talla más restrictiva) de la fila seleccionada, para dibujarlo. */
+  onAro?: (aro: AroDeLaFila | null) => void;
+};
+
+/** El aro que se dibuja sobre la prenda (`maximoEnElAro`). */
+export type AroDeLaFila = {
+  clave: string;
+  talla: string;
+  medida: MedidaDeTalla;
+  /** El logotipo al máximo con su proporción (cm). */
+  anchoCm: number;
+  altoCm: number;
 };
 
 const CORTO: Record<string, string> = { chico: "Ch", mediano: "Med", grande: "Gde" };
@@ -137,6 +166,8 @@ export function MenuDeTamano({
   mismoLogo,
   medidaEnTalla,
   medidaViva = false,
+  ruedaRef,
+  onAro,
 }: PropsMenuDeTamano) {
   /* MEDIDA LIBRE (Diego, 2026-10-15): lo que se está escribiendo en «Alto» y
    * «Ancho». Vale mientras la elección siga con la medida que dejó (`de`). */
@@ -307,6 +338,101 @@ export function MenuDeTamano({
     else if (arriba + f.offsetHeight > l.scrollTop + l.clientHeight)
       l.scrollTop = arriba + f.offsetHeight - l.clientHeight;
   }, [filaId]);
+
+  /* AJUSTE AUTOMÁTICO AL ARO (Diego, 2026-11-06). La proporción del arte
+   * queda FIJA: mover Alto recalcula Ancho y viceversa, y la medida se acota
+   * al máximo que cabe en el aro de la posición en TODAS las tallas de la fila
+   * (`ajustarAlAro`, `lib/medida-libre.ts`). La rueda sobre la prenda usa lo
+   * mismo (`medidaConRueda`). Sustituye «la proporción sólo rellena el campo
+   * vacío» del 2026-10-15. */
+  const propFija: number | null =
+    typeof proporcion === "number" && proporcion > 0
+      ? proporcion
+      : el?.arte?.anchoPx && el.arte.altoPx
+        ? el.arte.anchoPx / el.arte.altoPx
+        : el?.arte?.anchoCm && el.arte.altoCm
+          ? el.arte.anchoCm / el.arte.altoCm
+          : null;
+  const [ajusteAviso, setAjusteAviso] = useState<{ id: string; texto: string } | null>(null);
+  /** Escribe la medida en la fila: arte, veredicto y tamaño en que entra. */
+  const aplicarMedida = (m: { anchoCm: number; altoCm: number }) => {
+    if (!fila || !el) return;
+    const medidaDe = (t: string) => medidaDeFila(fila, t);
+    const r = revisarMedidaLibre(m.anchoCm, m.altoCm, el.tipo, fila.tallas, medidaDe);
+    const clase = conTarjetas ? tamanoPorTarjetas(m.anchoCm, m.altoCm, tarjetas) : r.tamano;
+    const medida = { anchoCm: m.anchoCm, altoCm: m.altoCm };
+    const bastidor = veredictoDelBastidor(
+      medida,
+      el.tipo,
+      fila.tallas,
+      medidaDe,
+      origenMedida,
+      nombreDe(fila),
+    );
+    const base = el.arte ?? ARTE_SIN_CONTORNO;
+    onCambiar(fila, {
+      arte: {
+        ...base,
+        ...medida,
+        medidaFijada: true,
+        medidaSugerida: false,
+        posicionAjuste: base.posicionAjuste ?? fila.clave,
+      },
+      bastidor,
+      medidaFueraDeLimite: avisoFueraDeLimite(bastidor),
+      ...(clase ? { tamano: clase } : {}),
+    });
+  };
+  const topeAro =
+    fila && propFija != null
+      ? maximoEnElAro(propFija, fila.tallas, (t) => medidaDeFila(fila, t))
+      : null;
+  const firmaAro =
+    fila && topeAro
+      ? `${fila.clave}|${topeAro.talla}|${topeAro.anchoCm}|${topeAro.altoCm}|${topeAro.medida.cDiametro}|${topeAro.medida.vDiametro}|${topeAro.medida.ancho}|${topeAro.medida.alto}|${topeAro.medida.diametro}`
+      : "";
+  useEffect(() => {
+    onAro?.(
+      fila && topeAro
+        ? {
+            clave: fila.clave,
+            talla: topeAro.talla,
+            medida: topeAro.medida,
+            anchoCm: topeAro.anchoCm,
+            altoCm: topeAro.altoCm,
+          }
+        : null,
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firmaAro]);
+  useEffect(() => () => onAro?.(null), [onAro]);
+  /* La rueda: un paso fino (0.2 cm del lado mayor) por muesca, en el aro. */
+  useEffect(() => {
+    if (!ruedaRef) return;
+    ruedaRef.current =
+      fila && el && edicion.tamano
+        ? (pasos: number) => {
+            const actual = medidaEscrita(el) ?? medidaDelAjuste(el);
+            if (!actual) return;
+            const aj = medidaConRueda(actual, pasos, propFija, fila.tallas, (t) =>
+              medidaDeFila(fila, t),
+            );
+            setAjusteAviso(
+              aj.ajustado && aj.tope
+                ? { id: fila.id, texto: avisoAjustadoAlAro(nombreDe(fila), aj.tope) }
+                : null,
+            );
+            if (aj.anchoCm === actual.anchoCm && aj.altoCm === actual.altoCm) return;
+            aplicarMedida(aj);
+          }
+        : null;
+  });
+  useEffect(
+    () => () => {
+      if (ruedaRef) ruedaRef.current = null;
+    },
+    [ruedaRef],
+  );
 
   const elegir = (f: FilaDelMenu) => {
     onSeleccion(seleccionDeFila(f));
@@ -575,51 +701,39 @@ export function MenuDeTamano({
              * sugerida; si dice otra cosa, se avisa abajo. */
             const claseTxt = rev && alto != null && ancho != null ? rev.tamano : null;
             const tarjetaDistinta = claseTxt != null && claseTxt !== el.tamano;
-            /* La proporción del arte es sólo sugerencia para el campo vacío. */
-            const prop =
-              el.arte?.anchoCm && el.arte?.altoCm
-                ? el.arte.anchoCm / el.arte.altoCm
-                : el.arte?.anchoPx && el.arte?.altoPx
-                  ? el.arte.anchoPx / el.arte.altoPx
-                  : null;
+            /* PROPORCIÓN FIJA Y AJUSTE AL ARO (Diego, 2026-11-06): escribir un
+             * lado recalcula el otro con la proporción del arte y la medida se
+             * acota al aro de la posición en todas las tallas (`ajustarAlAro`).
+             * Sin proporción conocida, como antes: hacen falta los dos lados. */
+            const prop = propFija;
             const r1 = (v: number) => String(Math.round(v * 10) / 10);
             const escribir = (campo: "alto" | "ancho", txt: string) => {
               let a = campo === "alto" ? txt : altoTxt;
               let w = campo === "ancho" ? txt : anchoTxt;
               const v = leerCm(txt);
+              let pedido: { anchoCm: number; altoCm: number } | null = null;
               if (v != null && prop) {
-                if (campo === "alto" && leerCm(w) == null) w = r1(v * prop);
-                if (campo === "ancho" && leerCm(a) == null) a = r1(v / prop);
+                pedido = conProporcion(campo, v, prop);
+                if (campo === "alto") w = String(pedido.anchoCm);
+                else a = String(pedido.altoCm);
+              } else if (v != null) {
+                const h0 = leerCm(a);
+                const w0 = leerCm(w);
+                pedido = h0 != null && w0 != null ? { anchoCm: w0, altoCm: h0 } : null;
               }
-              const h = leerCm(a);
-              const wv = leerCm(w);
               let de = deAhora;
-              if (h != null && wv != null) {
-                const r = revisarMedidaLibre(wv, h, el.tipo, fila.tallas, medidaDe);
-                const clase = conTarjetas ? tamanoPorTarjetas(wv, h, tarjetas) : r.tamano;
-                const bastidor = veredictoDelBastidor(
-                  { anchoCm: wv, altoCm: h },
-                  el.tipo,
-                  fila.tallas,
-                  medidaDe,
-                  origenMedida,
-                  nombreDe(fila),
-                );
-                const base = el.arte ?? ARTE_SIN_CONTORNO;
-                onCambiar(fila, {
-                  arte: {
-                    ...base,
-                    anchoCm: wv,
-                    altoCm: h,
-                    medidaFijada: true,
-                    medidaSugerida: false,
-                    posicionAjuste: base.posicionAjuste ?? fila.clave,
-                  },
-                  bastidor,
-                  medidaFueraDeLimite: avisoFueraDeLimite(bastidor),
-                  ...(clase ? { tamano: clase } : {}),
-                });
-                de = firmaDe(wv, h);
+              if (pedido) {
+                const aj = ajustarAlAro(pedido, prop, fila.tallas, medidaDe);
+                if (aj.ajustado && aj.tope) {
+                  a = String(aj.altoCm);
+                  w = String(aj.anchoCm);
+                  setAjusteAviso({
+                    id: fila.id,
+                    texto: avisoAjustadoAlAro(nombreDe(fila), aj.tope),
+                  });
+                } else setAjusteAviso(null);
+                aplicarMedida(aj);
+                de = firmaDe(aj.anchoCm, aj.altoCm);
               }
               setEscrito({ id: fila.id, alto: a, ancho: w, de });
             };
@@ -679,6 +793,11 @@ export function MenuDeTamano({
                     A {Math.max(alto, ancho)} cm se cobra <b>{NOMBRE_TAMANO[claseTxt!]}</b>, no{" "}
                     {NOMBRE_TAMANO[el.tamano]}: el NT clasifica por la medida (hasta 13 cm Chico,
                     hasta 20 Mediano, más Grande).
+                  </p>
+                )}
+                {ajusteAviso && ajusteAviso.id === fila.id && (
+                  <p className="menu-tam__aviso" role="status" data-testid="medida-ajustada-al-aro">
+                    {ajusteAviso.texto}
                   </p>
                 )}
                 {fuera && (
