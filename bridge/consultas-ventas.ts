@@ -65,3 +65,68 @@ export async function ventasPorModelo(mesesTexto: string | null) {
     aviso: null,
   };
 }
+
+/* RESUMEN DE VENTAS DESDE 2024 · sólo lectura (2026-11-09, pedido de Diego: el
+ * reporte anual de 3 años). Las mismas tablas que `ventasPorModelo`; importe =
+ * cantidad × preciou − descto del ticket. Cada sección es un agregado chico.
+ *
+ *   GET /erp/ventas-resumen?seccion=mensual|sucursal|clase|modelo|modelo-mes|cliente|dia */
+
+const BASE_VENTAS = `FROM UNITAM.dbo.pvventasdet d
+INNER JOIN (SELECT x.cve_sucursal, x.ticket, MIN(x.fecha) AS fecha FROM UNITAM.dbo.pvVentaxDia x
+            WHERE x.fecha >= '20240101' GROUP BY x.cve_sucursal, x.ticket) t
+  ON t.cve_sucursal = d.cve_sucursal AND t.ticket = d.ticket
+LEFT JOIN UNITAM.dbo.pvventas p ON p.cve_sucursal = d.cve_sucursal AND p.ticket = d.ticket
+INNER JOIN UNITA.dbo.IV00101 iv ON iv.ITEMNMBR = d.codigo
+WHERE iv.ITMCLSCD LIKE 'PT_%' AND LEN(RTRIM(d.codigo)) > 10`;
+const IMPORTE = `SUM(ISNULL(d.cantidad, 0) * ISNULL(d.preciou, 0) - ISNULL(d.descto, 0))`;
+const TICKETS = `COUNT(DISTINCT CAST(d.cve_sucursal AS varchar(10)) + '|' + CAST(d.ticket AS varchar(30)))`;
+
+const SECCIONES: Record<string, string> = {
+  mensual: `SELECT TOP 100 YEAR(t.fecha) AS anio, MONTH(t.fecha) AS mes, SUM(d.cantidad) AS piezas,
+  ${IMPORTE} AS importe, ${TICKETS} AS tickets, COUNT(DISTINCT p.id_cte) AS clientes
+${BASE_VENTAS} GROUP BY YEAR(t.fecha), MONTH(t.fecha) ORDER BY 1, 2`,
+  sucursal: `SELECT TOP 2000 YEAR(t.fecha) AS anio, RTRIM(d.cve_sucursal) AS sucursal, SUM(d.cantidad) AS piezas,
+  ${IMPORTE} AS importe, ${TICKETS} AS tickets, COUNT(DISTINCT p.id_cte) AS clientes
+${BASE_VENTAS} GROUP BY YEAR(t.fecha), RTRIM(d.cve_sucursal) ORDER BY 1, 4 DESC`,
+  clase: `SELECT TOP 500 YEAR(t.fecha) AS anio, MONTH(t.fecha) AS mes, RTRIM(iv.ITMCLSCD) AS clase,
+  SUM(d.cantidad) AS piezas, ${IMPORTE} AS importe
+${BASE_VENTAS} GROUP BY YEAR(t.fecha), MONTH(t.fecha), RTRIM(iv.ITMCLSCD) ORDER BY 1, 2`,
+  modelo: `SELECT TOP 6000 YEAR(t.fecha) AS anio, SUBSTRING(d.codigo, 1, 13) AS sku13, MAX(RTRIM(iv.ITMCLSCD)) AS clase,
+  MAX(RTRIM(iv.ITEMDESC)) AS descripcion, SUM(d.cantidad) AS piezas, ${IMPORTE} AS importe, ${TICKETS} AS tickets,
+  COUNT(DISTINCT p.id_cte) AS clientes
+${BASE_VENTAS} GROUP BY YEAR(t.fecha), SUBSTRING(d.codigo, 1, 13) HAVING SUM(d.cantidad) > 0 ORDER BY 1, 6 DESC`,
+  "modelo-mes": `WITH top_ AS (SELECT TOP 40 SUBSTRING(d.codigo, 1, 13) AS sku13
+${BASE_VENTAS} GROUP BY SUBSTRING(d.codigo, 1, 13) ORDER BY ${IMPORTE} DESC)
+SELECT TOP 3000 YEAR(t.fecha) AS anio, MONTH(t.fecha) AS mes, SUBSTRING(d.codigo, 1, 13) AS sku13,
+  SUM(d.cantidad) AS piezas, ${IMPORTE} AS importe
+${BASE_VENTAS} AND SUBSTRING(d.codigo, 1, 13) IN (SELECT sku13 FROM top_)
+GROUP BY YEAR(t.fecha), MONTH(t.fecha), SUBSTRING(d.codigo, 1, 13) ORDER BY 1, 2`,
+  cliente: `WITH c AS (SELECT YEAR(t.fecha) AS anio, RTRIM(p.id_cte) AS cliente, MAX(RTRIM(r.CUSTNAME)) AS nombre,
+  MAX(RTRIM(r.CUSTCLAS)) AS clase_cliente, SUM(d.cantidad) AS piezas, ${IMPORTE} AS importe, ${TICKETS} AS tickets,
+  ROW_NUMBER() OVER (PARTITION BY YEAR(t.fecha) ORDER BY ${IMPORTE} DESC) AS lugar
+${BASE_VENTAS.replace("INNER JOIN UNITA.dbo.IV00101", "LEFT JOIN UNITA.dbo.RM00101 r ON r.CUSTNMBR = p.id_cte INNER JOIN UNITA.dbo.IV00101")}
+GROUP BY YEAR(t.fecha), RTRIM(p.id_cte))
+SELECT TOP 1500 anio, cliente, nombre, clase_cliente, piezas, importe, tickets FROM c WHERE lugar <= 500 ORDER BY anio, importe DESC`,
+  dia: `SELECT TOP 100 YEAR(t.fecha) AS anio, DATEPART(weekday, t.fecha) AS dia, SUM(d.cantidad) AS piezas,
+  ${IMPORTE} AS importe, ${TICKETS} AS tickets
+${BASE_VENTAS} GROUP BY YEAR(t.fecha), DATEPART(weekday, t.fecha) ORDER BY 1, 2`,
+};
+
+export async function ventasResumen(seccion: string | null) {
+  const texto = seccion ? SECCIONES[seccion] : undefined;
+  if (!texto)
+    return {
+      status: 400,
+      cuerpo: { error: `seccion: ${Object.keys(SECCIONES).join(" | ")}` },
+      aviso: null,
+    };
+  const c: ConsultaSql = {
+    nombre: `ventas-resumen-${seccion}`,
+    texto,
+    parametros: [],
+    timeoutMs: 600_000,
+  };
+  const filas = await (await consultorCatalogo())(c);
+  return { status: 200, cuerpo: { datos: filas, seccion, desde: "2024-01-01" }, aviso: null };
+}

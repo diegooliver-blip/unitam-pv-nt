@@ -92,3 +92,4 @@ scripts/puntadas/salida/
 # Excel de trabajo (no se versionan): mapeo al NT y reportes de fotos con ventas
 datos-reales/excel/Mapeo columnas1.xlsx
 datos-reales/excel/Fotos *.xlsx
+datos-reales/excel/Informe de Negocio*.xlsx
