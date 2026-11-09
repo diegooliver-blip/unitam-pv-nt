@@ -1,4 +1,5 @@
 import { createServer, type Server } from "node:http";
+import { ventasPorModelo } from "./consultas-ventas";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { randomUUID } from "node:crypto";
@@ -506,6 +507,8 @@ export function crearServidor(
         salida = await servicio.logotiposDelCliente(Object.fromEntries(url.searchParams));
       else if (ruta === "/erp/cliente-logotipos-uso")
         salida = await servicio.usoDeLogotiposDelCliente(Object.fromEntries(url.searchParams));
+      else if (ruta === "/erp/ventas-por-modelo")
+        salida = await ventasPorModelo(url.searchParams.get("meses"));
       else if (ruta === "/erp/reglas/mangas")
         salida = await servicio.reglasMangas(url.searchParams.get("sku") ?? "");
       else salida = { status: 404, cuerpo: { error: "Ruta desconocida" }, aviso: null };
