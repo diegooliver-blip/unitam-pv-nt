@@ -897,3 +897,27 @@ distinto que el banco. Sin efecto, no se corrió la compuerta. Código revertido
 
 Veredicto: RECHAZADA. Señal para la siguiente: «sombra dura» marca 6 de los 15 «listo» malos y ninguno de los 11 buenos;
 medirla en el banco completo convirtiendo «listo» en aviso, sin tirar el arte (lección de I2).
+
+## 2026-11-09 · Sombra dura no es «listo» (lógica v20) — ACEPTADA (compuerta `regresion.ts` sin cerrar)
+
+Problema: precisión de «listo» 42.3 % en `base0211`; la marca `sombra-dura` del pre-análisis (`diag.sombraDura > 0.18`)
+estaba en 6 de los 15 «listo» malos y en ninguno de los 11 buenos.
+
+Hipótesis: con `sombra-dura`, `pipeline-logotipo.ts:prepararDesdeLaLocalizacion` no da «listo»: sale `sin-vector` con
+aviso en `motivoSinVector` y CONSERVA recorte, vector y medida (lección de I2: no tirar el arte, convertirlo en aviso).
+Un solo cambio en el `return` final; el pre-análisis no se toca.
+
+Medición: el banco completo (330 × 2 repeticiones) no cabía en 30 min; muestra estratificada de 58 casos (semilla 7:
+los 14 de tela oscura, los 6 «listo» malos nombrados en la entrada anterior, 13 sintéticos, 6 baja resolución, 6 sin
+logo, 5 varios, 5 digital a sangre, 6 variantes), 56 medidos en ambos lados; base = HEAD 669371fe en copia aparte.
+Base → nueva: «listo» 41 → 30, buenos 11 → 11, precisión de «listo» 26.8 → 36.7 %, útil para bordar 9/50 → 9/50
+(18.0 %), determinismo 56/56 → 56/56. Los 11 que dejan de ser «listo» son malos: tela-oscura 00, 01, 02, 04, 05, 07, 08,
+11, 12, 13 y `var-05-noche-0`. Validación (7 fotos reales, sólo medir): idéntica (4 «listo», 3 buenos).
+Evals: `reglas-logica-de-fotos` (doc v20 = código v20), `reglas-vector-fotos-malas`, `reglas-vector-estres-pipeline` en
+verde. `regresion.ts` base/candidato quedó corriendo al cierre (sin falla hasta `logos-uniformes`): falta comparar.
+
+Veredicto: ACEPTADA — sube la precisión 9.9 pp sin perder ningún «listo» bueno ni «útil». Pendiente: cerrar la
+compuerta y confirmar en el banco completo. Lo que queda malo en «listo» es caja/máscara sin sombra (la otra mitad de
+tela oscura y las cajas equivocadas). Rama `worktree-agent-a89b5d100a25b900d`, commit 5dbc58b1.
+
+Compuerta cerrada por el orquestador (9-nov): `regresion.ts --base sombra-base --candidato sombra-nueva` → SIN REGRESIÓN.
