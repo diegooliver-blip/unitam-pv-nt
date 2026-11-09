@@ -35,6 +35,17 @@ test.afterEach(({ page }) => {
 
 const SKUS = ["CAVSML0F4301C", "BAHSMCCC4202D", "GOCSTP0A2801U"] as const;
 
+/** «Regresar un paso» y, si sale la confirmación de salir del estudio, la acepta. */
+async function regresarUnPaso(page: Page): Promise<boolean> {
+  const atras = page.getByTitle("Regresar un paso").first();
+  if ((await atras.count()) === 0 || !(await atras.isEnabled().catch(() => false))) return false;
+  await atras.click();
+  const salir = page.getByRole("button", { name: /Salir del estudio/i });
+  if (await salir.isVisible({ timeout: 1500 }).catch(() => false)) await salir.click();
+  await page.waitForTimeout(400);
+  return true;
+}
+
 type Borrador = {
   encabezado: { cliente: string };
   partidas: { renglones: { sku: string; talla: string; elecciones: Record<string, unknown> }[] }[];
@@ -54,7 +65,9 @@ const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pe
 async function alCierreSinBordado(page: Page) {
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
   await expect(carrito(page)).toBeVisible();
-  await carrito(page).getByRole("button", { name: /Pagar ahora/i }).click();
+  await carrito(page)
+    .getByRole("button", { name: /Pagar ahora/i })
+    .click();
   await expect(encabezadoDelCierre(page)).toBeVisible({ timeout: 20_000 });
 }
 
@@ -159,7 +172,9 @@ test("4 · recargar en el catálogo con carrito: se retoma cliente y partidas", 
   await alCarrito(page, SKUS[1], 1);
   await expect.poll(async () => (await borrador(page))?.partidas.length).toBe(2);
   await recargar(page);
-  await expect(page.getByRole("heading", { name: /qué prendas lleva CLIENTE RECARGA/i })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /qué prendas lleva CLIENTE RECARGA/i }),
+  ).toBeVisible();
   await expect(page.getByTestId("ticket-del-pedido")).toContainText("2 modelos · 3 pzas");
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click({ timeout: 20_000 });
   await expect(carrito(page)).toBeVisible();
@@ -213,11 +228,8 @@ test("7 · con el logotipo puesto: recargar en el estudio y atrás/adelante no l
     .toBe(true);
   /* Atrás hasta el catálogo y vuelta por el carrito. */
   for (let i = 0; i < 4; i++) {
-    const atras = page.getByTitle("Regresar un paso");
     if ((await page.getByPlaceholder(/Buscar: playera, polo/i).count()) > 0) break;
-    if ((await atras.count()) === 0) break;
-    await atras.click();
-    await page.waitForTimeout(400);
+    if (!(await regresarUnPaso(page))) break;
   }
   expect((await clavesDelLogo(page)).some((c) => PECHO_IZQ.includes(c))).toBe(true);
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
@@ -273,8 +285,7 @@ test("9 · cambiar la cantidad después de bordar recalcula el total", async ({ 
   /* Más piezas de la misma prenda por el catálogo. */
   for (let i = 0; i < 5; i++) {
     if ((await page.getByPlaceholder(/Buscar: playera, polo/i).count()) > 0) break;
-    await page.getByTitle("Regresar un paso").click();
-    await page.waitForTimeout(400);
+    if (!(await regresarUnPaso(page))) break;
   }
   await alCarrito(page, "CAVSML0F4301C", 5);
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
@@ -296,15 +307,24 @@ test("10 · pedido grande (3 familias × 4 tallas) llega al folio en tiempo razo
   for (const sku of SKUS) {
     await page.getByPlaceholder(/Buscar: playera, polo/i).fill(sku);
     await page.waitForTimeout(900);
-    const tarjeta = page.getByTestId("tarjeta-prenda").first();
-    if ((await page.getByTestId("chip-talla").count()) === 0) await tarjeta.click();
+    /* Buscar el SKU exacto puede abrir la ficha sola (la gorra no trae chips de talla). */
+    const fichaAbierta = page.getByRole("button", { name: "Al carrito" });
+    if (!(await fichaAbierta.isVisible({ timeout: 2000 }).catch(() => false)))
+      await page.getByTestId("tarjeta-prenda").first().click();
     const chips = page.getByTestId("chip-talla");
     await expect(chips.first().or(page.getByLabel(/Cantidad exacta talla/i).first())).toBeVisible();
     const n = Math.min(4, await chips.count());
-    if (n === 0) await page.getByLabel(/Cantidad exacta talla/i).first().fill("12");
+    if (n === 0)
+      await page
+        .getByLabel(/Cantidad exacta talla/i)
+        .first()
+        .fill("12");
     for (let i = 0; i < n; i++) {
       await chips.nth(i).click();
-      await page.getByLabel(/Cantidad exacta talla/i).last().fill(String(10 + i));
+      await page
+        .getByLabel(/Cantidad exacta talla/i)
+        .last()
+        .fill(String(10 + i));
     }
     await page.getByRole("button", { name: "Al carrito" }).click();
     await expect(page.getByTestId("catalogo-agregado")).toContainText("Agregado al carrito");
