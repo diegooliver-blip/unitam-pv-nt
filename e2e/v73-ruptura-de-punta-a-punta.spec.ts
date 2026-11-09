@@ -82,7 +82,10 @@ async function alEstudioConLogo(page: Page) {
   await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });
   await aceptarRecodificacionSiAparece(page);
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
-  await expect.poll(() => clavesDelLogo(page)).toContain("Pecho izquierdo");
+  /* Las elecciones se guardan por clave del ERP: 0803A0 = pecho izquierdo del Polo. */
+  await expect
+    .poll(async () => (await clavesDelLogo(page)).some((c) => PECHO_IZQ.includes(c)))
+    .toBe(true);
 }
 
 /** Recarga: la app retoma SOLA el paso donde iba (no pasa por la bienvenida). */
@@ -293,7 +296,7 @@ test("10 · pedido grande (3 familias × 4 tallas) llega al folio en tiempo razo
   for (const sku of SKUS) {
     await page.getByPlaceholder(/Buscar: playera, polo/i).fill(sku);
     await page.waitForTimeout(900);
-    const tarjeta = page.locator("ul.grid > li button").first();
+    const tarjeta = page.getByTestId("tarjeta-prenda").first();
     if ((await page.getByTestId("chip-talla").count()) === 0) await tarjeta.click();
     const chips = page.getByTestId("chip-talla");
     await expect(chips.first().or(page.getByLabel(/Cantidad exacta talla/i).first())).toBeVisible();
