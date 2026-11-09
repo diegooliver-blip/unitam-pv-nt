@@ -115,6 +115,9 @@ const MIN = 60_000;
  *  - catálogos (familias, sucursales, tipos de prenda): 10 min.
  *  - geometría (vistas, posiciones, tamaños de logo): 60 min; casi no cambia y
  *    Spu_RegionesPrendaPosic_Sel es la consulta más pesada del bridge. */
+/** Máximo de coincidencias de `/erp/clientes?q=`; la tablet muestra 8. */
+export const TOPE_CLIENTES = 50;
+
 export const TTL = {
   catalogo: 10 * MIN,
   productos: 5 * MIN,
@@ -363,7 +366,10 @@ export function crearServicio(op: Opciones) {
             pTextoBusqueda: t,
             pSucursal: SUCURSAL_DE_CONSULTA,
           });
-          return tablaCon(rs, "CUSTNMBR").map(adaptarCliente);
+          // El SP no tiene tope: «garcia» devuelve 22,576 filas (3.1 MB). La
+          // tablet sólo pinta 8 (Paso1Cliente.tsx); se cortan aquí, en el
+          // orden del SP, para no mandar ni validar lo que nadie ve.
+          return tablaCon(rs, "CUSTNMBR").slice(0, TOPE_CLIENTES).map(adaptarCliente);
         },
       );
     },
