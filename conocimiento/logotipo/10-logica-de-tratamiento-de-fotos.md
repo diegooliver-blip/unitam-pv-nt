@@ -1,6 +1,8 @@
 # Lógica de tratamiento de fotos — de la foto al logotipo listo para bordar
 
-**Versión:** v19 · **Fecha:** 2026-10-26
+**Versión:** v20 · **Fecha:** 2026-11-09
+
+> **Qué cambió en v20** («con sombra dura no es listo», 2026-11-09): si el pre-análisis marca `sombra-dura` (`diag.sombraDura > 0.18`), `pipeline-logotipo.ts:prepararDesdeLaLocalizacion` ya no da el resultado por `listo`: sale `sin-vector` con el aviso «La foto tiene una sombra dura…» en `motivoSinVector`, y el arte (recorte, vector, medida) se CONSERVA para el camino seguro (usar la imagen del cliente / editor en vivo). Es la lección de I2: no tirar el arte, convertirlo en aviso. Laboratorio (58 casos del banco, 7 familias): precisión de «listo» 27.5 → 37.9 %, 11 «listo» malos dejan de ofrecerse (10 tela oscura + `var-05-noche-0`) y ningún bueno.
 
 > **Qué cambió en v19** («dentro del logotipo no se recorta nada», Diego, 2026-10-26): al final de `quitar-fondo`, `interior-lleno.ts:conInteriorLleno` inunda lo transparente desde la orilla del lienzo (vecindad 4) y todo transparente que no se alcanza —contraformas, letras blancas, anillos, la mitad del dominó del color del fondo— vuelve a tinta con sus píxeles ORIGINALES (no los del repintado de reflejo). Sustituye la regla de «contraformas abiertas» (`abrirContraformas` sigue corriendo, pero lo que abre adentro se vuelve a cerrar). Lo que se conecta con el fondo de afuera (logotipo abierto) sigue siendo fondo; la orilla exterior y la caja no cambian. Si el archivo del cliente ya traía alfa, un hueco transparente del archivo se queda hueco. Palabras de Diego: «la marcación de los puntos sólo son para los bordes; dentro del logo no debe tomar en cuenta nada».
 >
@@ -381,7 +383,8 @@ El polígono de puntos que el ERP guarda (`01-marcado-de-puntos.md`: un `<Partid
   `TOLERANCIA_RDP_MM` = 0.15 (0.1–0.2) · `META_DE_NODOS` = 300 · `AREA_DE_MOTA_MM2` = 0.2 ·
   `DECIMALES_MM` = 3 · `LADO_DEL_ARCHIVO_DEL_ERP` = 350 · `MIME_DEL_ERP` = image/jpeg ·
   `CALIDAD_JPEG` = 0.92 · `FONDO_AL_APLANAR` = #FFFFFF.
-- **Si falla:** `sin-vector`: el PNG recortado viaja marcado; el vector no se finge.
+- **Si falla:** `sin-vector`: el PNG recortado viaja marcado; el vector no se finge. Con
+  `sombra-dura` en el pre-análisis también sale `sin-vector` (v20), pero el vector viaja con el aviso.
 - **Mostrador:** «Vector listo: N colores.» / «No se pudo trazar: se entrega el PNG, marcado.»
 - **Estado:** parcial — `logo.eps` no se genera (`MOTIVO_SIN_EPS`). El arte real del ERP es PNG
   de mediana 1 440 px, no JPG de 350 (`07-formato-del-arte.md`): contradicción abierta.

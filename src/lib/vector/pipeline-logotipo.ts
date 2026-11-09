@@ -615,15 +615,23 @@ export function* etapasDelPipeline(
     r ? { svg: r.svg } : {},
   );
 
+  /* SOMBRA DURA NO ES «LISTO» (2026-11-09). La marca del pre-análisis estuvo en
+   * 6 de los 15 «listo» malos de la muestra y en ninguno de los 11 buenos. El
+   * arte se CONSERVA (lección de I2: no tirarlo): el vector viaja, pero el
+   * estado es `sin-vector` con un aviso, y el mostrador va al camino seguro. */
+  const conSombraDura = preAnalisis.problemas.some((p) => p.id === "sombra-dura");
   return {
     ...base,
-    estado: r ? "listo" : "sin-vector",
+    estado: r && !conSombraDura ? "listo" : "sin-vector",
     alContorno,
     compilado,
     svg: r?.svg ?? null,
     anchoMm: r?.anchoMm ?? null,
     altoMm: r?.altoMm ?? null,
-    motivoSinVector,
+    motivoSinVector:
+      r && conSombraDura
+        ? "La foto tiene una sombra dura: el recorte puede haberse comido o agregado orilla. Revísalo contra la imagen del cliente antes de usarlo."
+        : motivoSinVector,
     etapas,
   };
 }
