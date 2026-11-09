@@ -175,7 +175,9 @@ export const EsquemaPartida = z.strictObject({
 });
 
 export const EsquemaCliente = z.strictObject({
-  nombre: texto(200).min(2),
+  /* Recortado: un espacio a los lados del nombre llegaba tal cual al pedido
+   * (v73, caso 6). El alta al ERP ya lo recortaba (`alta-cliente.ts:49`). */
+  nombre: texto(200).trim().min(2),
   clave: texto(20),
   registrado: z.boolean(),
   rfc: texto(13),

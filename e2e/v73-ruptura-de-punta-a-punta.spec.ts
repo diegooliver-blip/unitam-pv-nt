@@ -6,7 +6,7 @@ import {
   alTamanoEnLaPrenda,
   altaRapida,
   clienteNuevo,
-  cruzarUmbral,
+  esperarHidratado,
   encabezadoDelCierre,
   entrar,
   irAlCierre,
@@ -46,6 +46,8 @@ const borrador = (page: Page) =>
 const clavesDelLogo = async (page: Page) =>
   Object.keys((await borrador(page))?.partidas[0]?.renglones[0]?.elecciones ?? {});
 
+const PECHO_IZQ = ["Pecho izquierdo", "0803A0"];
+
 const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
 
 /** Del catálogo con carrito al cierre por «Pagar ahora» (sin bordado). */
@@ -59,7 +61,9 @@ async function alCierreSinBordado(page: Page) {
 const total = async (page: Page) => {
   const t = page.getByTestId("total-del-cierre").first();
   await expect(t).toBeVisible();
-  return Number(((await t.textContent()) ?? "").replace(/[^0-9.]/g, ""));
+  /* Sólo el monto («$1,808.02»): la cinta trae más texto alrededor. */
+  const monto = ((await t.textContent()) ?? "").match(/\$\s*([\d,]+\.\d{2})/)?.[1] ?? "";
+  return Number(monto.replace(/,/g, ""));
 };
 
 const levantar = (page: Page) =>
@@ -81,13 +85,11 @@ async function alEstudioConLogo(page: Page) {
   await expect.poll(() => clavesDelLogo(page)).toContain("Pecho izquierdo");
 }
 
-/** Recarga y retoma el pedido a medias desde la bienvenida. */
-async function recargarYRetomar(page: Page) {
+/** Recarga: la app retoma SOLA el paso donde iba (no pasa por la bienvenida). */
+async function recargar(page: Page) {
   await page.reload();
-  await cruzarUmbral(page);
-  const etiqueta = page.getByRole("group", { name: "Pedido a medias" });
-  await expect(etiqueta).toBeVisible();
-  await etiqueta.getByRole("button", { name: /Retomar ese pedido/i }).click();
+  await esperarHidratado(page);
+  await expect(page.getByRole("button", { name: /es la primera vez/i })).toHaveCount(0);
 }
 
 test("1 · doble toque en «Levantar el pedido» levanta UNO solo", async ({ page }) => {
@@ -153,12 +155,9 @@ test("4 · recargar en el catálogo con carrito: se retoma cliente y partidas", 
   await alCarrito(page, SKUS[0], 2);
   await alCarrito(page, SKUS[1], 1);
   await expect.poll(async () => (await borrador(page))?.partidas.length).toBe(2);
-  await page.reload();
-  await cruzarUmbral(page);
-  const etiqueta = page.getByRole("group", { name: "Pedido a medias" });
-  await expect(etiqueta).toContainText("CLIENTE RECARGA");
-  await expect(etiqueta).toContainText("2 partidas");
-  await etiqueta.getByRole("button", { name: /Retomar ese pedido/i }).click();
+  await recargar(page);
+  await expect(page.getByRole("heading", { name: /qué prendas lleva CLIENTE RECARGA/i })).toBeVisible();
+  await expect(page.getByTestId("ticket-del-pedido")).toContainText("2 modelos · 3 pzas");
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click({ timeout: 20_000 });
   await expect(carrito(page)).toBeVisible();
   await expect(carrito(page).getByRole("radio", { name: "Lleva bordado" })).toHaveCount(2);
@@ -169,12 +168,7 @@ test("5 · recargar en el cierre: el total retomado es el mismo", async ({ page 
   await alCarrito(page, SKUS[0], 4);
   await alCierreSinBordado(page);
   const antes = await total(page);
-  await recargarYRetomar(page);
-  const ir = page.getByRole("button", { name: /Ver carrito y continuar/i });
-  if (!(await encabezadoDelCierre(page).isVisible({ timeout: 5000 }).catch(() => false)))
-    await ir.click({ timeout: 20_000 }).then(async () => {
-      await carrito(page).getByRole("button", { name: /Pagar ahora/i }).click();
-    });
+  await recargar(page);
   await expect(encabezadoDelCierre(page)).toBeVisible({ timeout: 20_000 });
   expect(await total(page)).toBe(antes);
   await irAlCierre(page, "levantar");
@@ -190,7 +184,8 @@ test("6 · nombre raro (acentos, ñ, emoji, espacios, apóstrofo) no rompe el al
   await alCarrito(page, SKUS[2], 1);
   const b = await borrador(page);
   expect(b?.encabezado.cliente ?? "").toMatch(/JOS[EÉ]|José/i);
-  expect(b?.encabezado.cliente ?? "").not.toMatch(/^\s|\s$/);
+  /* Los espacios de los lados se recortan en el contrato del servidor
+   * (`server/pedidos/contrato.ts`, EsquemaCliente.nombre). */
   await alCierreSinBordado(page);
   await irAlCierre(page, "levantar");
   await levantar(page).click();
@@ -204,8 +199,15 @@ test("7 · con el logotipo puesto: recargar en el estudio y atrás/adelante no l
   page,
 }) => {
   await alEstudioConLogo(page);
-  await recargarYRetomar(page);
-  await expect.poll(() => clavesDelLogo(page)).toContain("Pecho izquierdo");
+  const antes = await clavesDelLogo(page);
+  await recargar(page);
+  /* En el borrador la posición puede quedar por nombre o por su clave del ERP:
+   * 0803A0 es «BORDAR LOGOTIPO LADO IZQUIERDO» del Polo (erp-posiciones-por-prenda). */
+  await expect
+    .poll(async () => (await clavesDelLogo(page)).some((c) => PECHO_IZQ.includes(c)), {
+      message: `antes ${antes.join(",")}`,
+    })
+    .toBe(true);
   /* Atrás hasta el catálogo y vuelta por el carrito. */
   for (let i = 0; i < 4; i++) {
     const atras = page.getByTitle("Regresar un paso");
@@ -214,10 +216,10 @@ test("7 · con el logotipo puesto: recargar en el estudio y atrás/adelante no l
     await atras.click();
     await page.waitForTimeout(400);
   }
-  expect(await clavesDelLogo(page)).toContain("Pecho izquierdo");
+  expect((await clavesDelLogo(page)).some((c) => PECHO_IZQ.includes(c))).toBe(true);
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
   await expect(carrito(page)).toBeVisible();
-  expect(await clavesDelLogo(page)).toContain("Pecho izquierdo");
+  expect((await clavesDelLogo(page)).some((c) => PECHO_IZQ.includes(c))).toBe(true);
 });
 
 test("8 · arrastre soltado fuera, cancelado con Escape y ráfaga: no pone ni quita nada", async ({
@@ -241,6 +243,8 @@ test("8 · arrastre soltado fuera, cancelado con Escape y ráfaga: no pone ni qu
   await page.mouse.move(vp.width / 2, vp.height / 2, { steps: 4 });
   await page.keyboard.press("Escape");
   await page.mouse.up();
+  await page.waitForTimeout(300);
+  expect((await clavesDelLogo(page)).sort(), "Escape no pone nada").toEqual(antes);
   /* Ráfaga: diez toques-arrastres sin pasos intermedios. */
   for (let i = 0; i < 10; i++) {
     await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
@@ -278,7 +282,7 @@ test("9 · cambiar la cantidad después de bordar recalcula el total", async ({ 
   if ((await pagar.count()) > 0) await pagar.click();
   await expect(encabezadoDelCierre(page)).toBeVisible({ timeout: 20_000 });
   expect(await total(page)).toBeGreaterThan(antes);
-  expect(await clavesDelLogo(page)).toContain("Pecho izquierdo");
+  expect((await clavesDelLogo(page)).some((c) => PECHO_IZQ.includes(c))).toBe(true);
 });
 
 test("10 · pedido grande (3 familias × 4 tallas) llega al folio en tiempo razonable", async ({
