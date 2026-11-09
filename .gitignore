@@ -88,3 +88,7 @@ docs/entrenamiento-pedidos/capturas/
 
 # Salida del motor de puntadas (DST, PNG, HTML de la demo)
 scripts/puntadas/salida/
+
+# Excel de trabajo (no se versionan): mapeo al NT y reportes de fotos con ventas
+datos-reales/excel/Mapeo columnas1.xlsx
+datos-reales/excel/Fotos *.xlsx
