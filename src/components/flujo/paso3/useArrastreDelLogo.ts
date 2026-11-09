@@ -137,6 +137,22 @@ export function useArrastreDelLogo<Id>(o: {
     return () => window.removeEventListener("scroll", remedir, true);
   }, [activo !== null]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /* ESCAPE CANCELA EL GESTO (v73, caso 8): antes se ignoraba y al soltar el
+   * logotipo caía donde estuviera el dedo. Cancelar limpia luz y fantasma; el
+   * `pointerup` que sigue ya no encuentra gesto y no pone nada. El clic que
+   * cierra el gesto tampoco cuenta como toque. */
+  useEffect(() => {
+    if (!activo) return;
+    const alTeclear = (ev: KeyboardEvent) => {
+      if (ev.key !== "Escape" || !gesto.current?.arrastra) return;
+      ev.preventDefault();
+      terminar();
+      recienArrastro.current = true;
+    };
+    window.addEventListener("keydown", alTeclear, true);
+    return () => window.removeEventListener("keydown", alTeclear, true);
+  }, [activo !== null]); // eslint-disable-line react-hooks/exhaustive-deps
+
   /* Sin fugas: desmontar a media arrastrada limpia la luz y el cuadro. */
   useEffect(() => () => void terminar(), []); // eslint-disable-line react-hooks/exhaustive-deps
 
