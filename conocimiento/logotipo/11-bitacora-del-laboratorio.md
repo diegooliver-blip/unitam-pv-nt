@@ -921,3 +921,71 @@ compuerta y confirmar en el banco completo. Lo que queda malo en «listo» es ca
 tela oscura y las cajas equivocadas). Rama `worktree-agent-a89b5d100a25b900d`, commit 5dbc58b1.
 
 Compuerta cerrada por el orquestador (9-nov): `regresion.ts --base sombra-base --candidato sombra-nueva` → SIN REGRESIÓN.
+
+## 2026-11-09 · Mezcla con más holgura para el tono CHICO (`MEZCLA_CHICA`, 3 % / ΔE00 6) — RECHAZADA en la calibración del banco
+
+Problema: la estabilidad está en 35.7 % (50/140). En 57 de las 90 fallas, el número de hilos cambia entre variantes de la misma foto.
+Diagnóstico: se volcaron los tonos finales de `leerColoresDeDatos` sobre los limpios cacheados de
+`reglas-vector-entrenamiento-recorte.ts`, y la réplica da exactamente la base de 50/140. Lo que entra y sale en 06 y 07 es la franja
+entre dos colores, no un color del logotipo:
+- 06: un rosa entre el rojo y el blanco (≈ 2 % de la tinta);
+- 07: un oliva entre el amarillo y el negro (0.5–1.2 %), que entra como «acento».
+
+Con JPEG y cambios de brillo, esa franja queda a más de ΔE00 3 de la mezcla exacta. En 03 y 05 manda la máscara (IoU < 0.9).
+
+Hipótesis: histéresis por área en `fundirMezclas`. Un tono de menos del 3 % de la tinta se juzga como mezcla con ΔE00 6 en vez
+de 3. Las demás condiciones no cambian: tiene que caer en el segmento entre dos tonos que lo doblan en población. Es una
+constante con nombre, `MEZCLA_CHICA`, que sólo pasa `leer-colores.ts`.
+
+### Números
+
+**Las 7 fotos** (`reglas-vector-entrenamiento-recorte.ts` real, 140 variaciones):
+- estabilidad 50/140 = 35.7 % → 60/140 = 42.9 %;
+- mismo número de hilos 83 → 94 de 140 (réplica);
+- por foto: 01 6→6 · 02 7→7 · 03 0→0 · 04 8→11 · 05 0→1 · 06 13→15 · 07 16→20;
+- la foto sin variar conserva su número de hilos en las 7.
+
+**Acento sintético** (`reglas-vector-acento-chico.ts`, nuevo, no entra): verde oscuro, blanco y rojo con un lema amarillo de 3
+renglones de 4 px (≈ 1.8 %) y una hoja verde claro (≈ 1.8 %), en la imagen limpia y 9 variantes de desenfoque, brillo y ruido.
+- El lema amarillo sale en 10/10.
+- Con y sin el cambio, los hilos son IDÉNTICOS en las 10.
+- Hallazgo aparte, anterior al cambio: la hoja verde claro NO sale en 3 de las 10 (0, 3 y 9), ni siquiera en la imagen limpia.
+
+**Calibración en el banco** (154 casos `var-*` y `tela-oscura-*`, `leerColoresDeDatos` sobre la caja verdadera + 8 %; estabilidad =
+variantes con la moda de su grupo `var-NN`):
+
+| ajuste | estabilidad (moda) | n exacto | cambian | bajan |
+|---|---|---|---|---|
+| sin cambio | 82/140 | 62/140 | — | — |
+| 2 % / ΔE 4 | 81 | 60 | 2 | 0 |
+| 2 % / ΔE 6 | 80 | 61 | 5 | 3 |
+| 2 % / ΔE 8 | 81 | 62 | 6 | 4 |
+| 3 % / ΔE 4 | 81 | 60 | 3 | 1 |
+| **3 % / ΔE 6** | **79** | **59** | 13 | 9 |
+| 3 % / ΔE 8 | 77 | 59 | 19 | 16 |
+| 5 % / ΔE 4 | 79 | 60 | 6 | 3 |
+| 5 % / ΔE 6 | 79 | 57 | 19 | 13 |
+| 5 % / ΔE 8 | 77 | 57 | 23 | 19 |
+
+Ningún ajuste mejora la base. Con 3 % / ΔE 6:
+- var-04-noche-0 y var-04-sobreexpuesta-0 pasan de 6 a 5 hilos con verdad 6: **se funde un color real**;
+- también bajan tela-oscura-01, -05, -07 y -11, y var-02-perspectiva-1;
+- suben var-02-rotada-1, var-03-whatsapp-1, var-04-reflejo-0 y var-04-orilla-1.
+
+**Las demás evals**:
+- Con el cambio, código de salida 0 y «Todo en orden» en `reglas-ficha-de-hilos`, `reglas-hilos-del-alta`, `reglas-colorthief`,
+  `reglas-catalogo-hilos`, `reglas-familia-de-hilo` y `reglas-logica-de-fotos`. La línea final que antes se leyó «vacía» era
+  una línea en blanco.
+- `regresion.ts` quedó interrumpida: se cortó al ver el veredicto. Hasta `nombre-logo`, todos los evals pasan con el cambio.
+  La base de main ya trae en rojo `relevo-compartido`, `vector-calidad` y `vector-confianza`, sin relación con este cambio.
+- El juez de 36 casos tampoco se terminó.
+
+### Veredicto
+
+RECHAZADA. La subida en las 7 fotos (35.7 → 42.9 %) no se reproduce en las variantes sintéticas del banco: ahí ningún umbral
+mejora, y el elegido funde un hilo real en dos variantes de 04 (verdad 6). La holgura chica sí quita franjas, pero con la misma
+vara alcanza pasos reales de un degradado de menos del 3 %. La fusión por ΔE no separa franja de color fino. Siguiente señal
+sin probar: la forma, porque la franja es un anillo de 1–2 px pegado a la frontera de sus dos padres y un acento tiene su propio
+interior; se mide con la erosión que ya hace `encogida`.
+
+Parche (constante con nombre, eval del acento, script de calibración): `scratchpad/mezcla-chica-v2.patch` de la sesión.
