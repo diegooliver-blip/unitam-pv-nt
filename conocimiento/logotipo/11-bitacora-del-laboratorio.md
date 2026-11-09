@@ -849,3 +849,51 @@ de validación y depende de la escala; no se usa.
 fino de una mancha de fondo en estas fotos. Lo que queda por probar exige otra señal (p. ej. textura/borde de trazo de
 letra, o que la colaboradora marque la zona con el editor). Mientras tanto la salida en pantalla es «Usar la imagen
 del cliente» (29-oct) o el editor en vivo, que no pierden el lema.
+
+
+## 2026-11-09 · Estabilidad: la inundación decide a una ESCALA FIJA (lado 512) — RECHAZADA
+
+Problema: estabilidad del limpio sobre las 7 fotos (`reglas-vector-entrenamiento-recorte.ts`, 20 variaciones: reescala
+50–150 %, brillo ±25 %, desenfoque, JPEG q40–85; estable = IoU de máscara ≥ 0.9 Y mismo número de hilos) en 35.7 %
+(50/140) con el código de main de hoy. Diagnóstico por etapa (instrumento temporal en `pipeline-logotipo.ts`, no
+subido; máscara en px llevados a la escala de la base): los interruptores NO se mueven —`fondoEsLiso`, pasadas de
+mediana y recorte a la tinta salen iguales en 139 de 140 (sólo 03 v9, a 0.52×, pasa de textura a liso)—. La
+divergencia nace YA en la separación (`separarDelFondoRobusto` → inundación con `TOLERANCIA_POR_PASO` = 12) y la
+arrastran el halo y el interior lleno: 05 base sep 95 k / fin 113 k contra 77–88 k / 68–76 k en las agrandadas;
+06 sep 45.6 k contra 35–39 k agrandada y 51–53 k achicada; 02 sep 441 k contra 348–363 k agrandada. De las 90 fallas,
+64 son de máscara (IoU < 0.9) y 57 de hilos (lectura de `leer-colores.ts`, fuera de este frente).
+
+Hipótesis: el tope de la inundación es POR PASO, así que depende de la escala (una orilla suave agrandada reparte su
+salto en más pasos y se cruza). Decidir sobre una copia a lado mayor 512 (promedio de caja al achicar, bilineal al
+agrandar; la máscara vuelve bilineal con corte en ½; con alfa no se toca) la haría invariante a la reescala.
+
+Números (mismo árbol, mismas variaciones; estables por foto, base → nueva; IoU ≥ 0.9 total 76 → 72, hilos iguales
+83 → 79): 01 6 → 2 · 02 7 → 17 · 03 0 → 0 · 04 8 → 7 · 05 0 → 3 · 06 13 → 2 · 07 16 → 17. **Total 50/140 (35.7 %) →
+48/140 (34.3 %).** La separación de 01 sí se aquieta (sep 39–40 k en 7 de 8 contra 28–44 k), pero el interior lleno
+sigue moviéndose (fin 30–39 k); 06 (303 px, se AGRANDA a 512) empeora: agrandar suaviza las orillas y la inundación
+pasa a depender del brillo.
+
+Veredicto: RECHAZADA por la eval de estabilidad, antes del banco (no se corrió juez ni `regresion.ts`); no se sube
+código. Lección: la escala es una causa real en las fotos grandes (02, 05) pero no la única; la otra mitad es el
+brillo contra un tope ABSOLUTO de 12 por paso. Siguiente idea sin probar —calibrarla en el banco (`var-*`,
+`tela-oscura-*`), no en estas 7, que ya se miraron aquí—: sólo ACHICAR a la escala de decisión (nunca agrandar) y un
+tope por paso relativo al contraste del marco. La mitad de las fallas son de hilos (`src/lib/leer-colores.ts`), fuera
+del dominio del compilador de arte.
+
+## 2026-11-09 · Rectángulo sin caja no es «listo» — RECHAZADA (sin efecto)
+
+Problema: precisión de «listo» 42.3 % (11 buenos de 26 en la muestra `base0211`, 30 casos; re-medida hoy con el código
+actual: idéntica al dígito; útil para bordar 14.3 %, determinismo 30/30). Matriz de los 15 «listo» malos: 8 tela oscura
+(máscara 0.38–0.84; 5 con «sombra dura» en el pre-análisis), 4 caja equivocada (`var-05-lejos-0` 0.12, `var-05-noche-0`
+0.50, `baja-128-ob-disco` 0.05, `var-02-reflejo-1` 0.71), 1 máscara (`sin-bordado-sans-tarjeta` 0.67), 1 colores de más
+(`val-01`, 4 vs 2), 1 sin logotipo (`nada-00`, rectángulo de 4 nodos).
+
+Hipótesis: un caso sin caja de logotipo cuyo trazo es un rectángulo de ≤ 4 nodos trazó la foto entera; debe salir «volver
+a tomar · logo no encontrado», no «listo» (`pipeline-logotipo.ts`). Distinta de I2 (caja en duda).
+
+Números: «listo» 26 → 26, buenos 11 → 11, precisión 42.3 % → 42.3 %; útil 14.3 % → 14.3 %; `nada-00` siguió «listo».
+Causa probable sin verificar: el pre-análisis sí declara caja en `nada-00`, o `ruidoDeNodos` (`confianza.ts`) cuenta
+distinto que el banco. Sin efecto, no se corrió la compuerta. Código revertido.
+
+Veredicto: RECHAZADA. Señal para la siguiente: «sombra dura» marca 6 de los 15 «listo» malos y ninguno de los 11 buenos;
+medirla en el banco completo convirtiendo «listo» en aviso, sin tirar el arte (lección de I2).
