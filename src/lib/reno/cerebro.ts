@@ -11,6 +11,13 @@ import { cmDeTamano, enMostrador, precioBordado } from "@/lib/bordado";
 import { escalonCobrado } from "@/lib/escalon-cobrado";
 import { nombreDePosicion, posicionDeClave, posicionesDelMapa } from "@/lib/mapa-de-posiciones";
 import { AVISO_SIN_POSICIONES } from "@/lib/posiciones-de-la-prenda";
+import { principalDeLaFila } from "@/lib/posicion-principal";
+import {
+  marcasPrincipalesDeLaPrenda,
+  type PosicionesPorPrenda,
+} from "@/lib/erp/posiciones-por-prenda";
+import posicionesPorPrenda from "@/../datos-reales/derivados/erp-posiciones-por-prenda.json";
+import { usosDePosicionEnLaPrenda } from "@/lib/erp/uso-reciente";
 
 /* SÓLO POSICIONES DEL ERP (Diego, 2026-10-08): RENO propone y entiende las
  * posiciones reales de la prenda de la partida, no las cinco claves cortas de
@@ -296,24 +303,41 @@ function cotizarEscenarios(a: Json, ctx: Contexto) {
 const clavePos = (
   nombreOClave: string,
   filas: ReturnType<typeof posicionesDeLaPartida>,
+  sku?: string | null,
 ): string | null => {
   const t = nombreOClave.toLowerCase();
   const nombresDe = (f: (typeof filas)[number]) => [f.nombre, enMostrador(f.nombre)];
-  return (
-    filas.find((f) => f.claves.includes(nombreOClave))?.clave ??
-    filas.find((f) => nombresDe(f).some((n) => n.toLowerCase() === t))?.clave ??
-    filas.find((f) => nombresDe(f).some((n) => t.includes(n.toLowerCase().split(" ")[0] ?? "")))
-      ?.clave ??
-    null
-  );
+  /* Una clave exacta se respeta (se escogió a propósito). Una ZONA nombrada
+   * («en el pecho derecho») cae en su PRINCIPAL, la misma que al arrastrar
+   * (v44, C35 · R3; `lib/posicion-principal.ts`). */
+  const exacta = filas.find((f) => f.claves.includes(nombreOClave));
+  if (exacta) return nombreOClave;
+  const fila =
+    filas.find((f) => nombresDe(f).some((n) => n.toLowerCase() === t)) ??
+    filas.find((f) => nombresDe(f).some((n) => t.includes(n.toLowerCase().split(" ")[0] ?? "")));
+  return fila ? principalDeFila(fila, sku) : null;
 };
+/** La principal de una fila para RENO y la voz (marcas `EnListado` del ERP y
+ *  uso real de la prenda); sin SKU, la clave de la fila como antes. */
+const principalDeFila = (
+  fila: ReturnType<typeof posicionesDeLaPartida>[number],
+  sku?: string | null,
+): string | null =>
+  sku
+    ? (principalDeLaFila(
+        fila,
+        sku,
+        marcasPrincipalesDeLaPrenda(posicionesPorPrenda as unknown as PosicionesPorPrenda, sku),
+        usosDePosicionEnLaPrenda(sku).usos,
+      ) ?? null)
+    : fila.clave;
 
 function aAccion(nombre: string, a: Json, ctx: Contexto): AccionPropuesta | null {
   const partidaId = String(a["partidaId"] ?? ctx.partidas[ctx.partidas.length - 1]?.id ?? "");
   const partida = ctx.partidas.find((p) => p.id === partidaId);
   const filas = posicionesDeLaPartida(partida?.modelo);
   const posiciones = (Array.isArray(a["posiciones"]) ? (a["posiciones"] as unknown[]) : [])
-    .map((x) => clavePos(String(x), filas))
+    .map((x) => clavePos(String(x), filas, partida?.modelo))
     .filter((c): c is string => c != null);
 
   switch (nombre) {
@@ -333,7 +357,13 @@ function aAccion(nombre: string, a: Json, ctx: Contexto): AccionPropuesta | null
         tipo: "aplicar",
         logo: { clave, nombre: nombreDeLogo(clave, String(a["logoNombre"] ?? "")), arte: 1 },
         /* Sin posición dicha: la primera real de la prenda; sin catálogo, ninguna. */
-        posiciones: posiciones.length > 0 ? posiciones : filas.slice(0, 1).map((f) => f.clave),
+        posiciones:
+          posiciones.length > 0
+            ? posiciones
+            : filas
+                .slice(0, 1)
+                .map((f) => principalDeFila(f, partida?.modelo))
+                .filter((c): c is string => c != null),
         tamano: tam === "grande" ? "grande" : tam === "mediano" ? "mediano" : "chico",
         tipoLogo: String(a["tipo"] ?? "Bordado") || "Bordado",
       };

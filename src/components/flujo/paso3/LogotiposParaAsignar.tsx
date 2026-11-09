@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useArrastreDelLogo } from "./useArrastreDelLogo";
 import { createPortal } from "react-dom";
 import { Check, Hand, X } from "lucide-react";
 
@@ -30,31 +31,8 @@ export type LogotipoParaAsignar = {
   miniatura: ReactNode;
 };
 
-/** Distancia (px) antes de que apretar se vuelva arrastre y no toque. */
-const UMBRAL = 8;
-
-/** EL IMÁN (Diego, 2026-10-23: «no me está dejando jugar y arrastrarlos
- *  bien»). Soltar a ≤ 60 px de pantalla de un punto verde cae en él; el punto
- *  se ilumina desde que se entra a su radio. */
-export const RADIO_IMAN = 60;
-
-/** El punto verde libre más cercano a (x, y), dentro del imán. */
-export function puntoCercano(
-  x: number,
-  y: number,
-): { parte: string; cx: number; cy: number } | null {
-  let mejor: { parte: string; cx: number; cy: number; d: number } | null = null;
-  document.querySelectorAll<HTMLElement>("[data-punto-parte][data-soltar-parte]").forEach((n) => {
-    const r = n.getBoundingClientRect();
-    if (r.width === 0 && r.height === 0) return;
-    const cx = r.left + r.width / 2;
-    const cy = r.top + r.height / 2;
-    const d = Math.hypot(cx - x, cy - y);
-    if (d <= RADIO_IMAN && (!mejor || d < mejor.d))
-      mejor = { parte: n.dataset["soltarParte"]!, cx, cy, d };
-  });
-  return mejor;
-}
+/* El imán (60 px) y la zona bajo el dedo viven en `lib/arrastre-destino.ts`;
+ * el gesto, en `useArrastreDelLogo` (v44: una sola implementación). */
 
 /** Vuela del dedo al centro del punto y se encoge: cayó. */
 export const cuadrosDeAterrizaje = (dx: number, dy: number): Keyframe[] => [
@@ -100,15 +78,28 @@ export function LogotiposParaAsignar({
    *  fantasma va a esa escala (Diego, 2026-10-23). */
   anchoAlSoltar?: (huella: string, parte: string | null) => number | null;
 }) {
-  const [arrastre, setArrastre] = useState<{
-    huella: string;
-    x: number;
-    y: number;
-    sobre: string | null;
-    ancho: number | null;
-  } | null>(null);
-  const inicio = useRef<{ huella: string; x: number; y: number; id: number } | null>(null);
-  const arrastrando = useRef(false);
+  const arrastre = useArrastreDelLogo<string>({
+    /* Arrastrar toma el logotipo; nunca lo suelta (tocar sí). */
+    alTomar: (h) => {
+      if (tomado !== h) onTomar(h);
+    },
+    alSoltar: (huella, destino, x, y, origen) => {
+      /* R4: la zona sin principal disponible regresa el logotipo y el Editor
+       * dice por qué (`avisarSinPrincipal`). R5: lejos de todo, regresa. */
+      const r = origen.getBoundingClientRect();
+      const vuelve = !destino || !destino.disponible;
+      setAterriza({
+        huella,
+        x,
+        y,
+        hx: vuelve ? r.left + r.width / 2 : destino.cx,
+        hy: vuelve ? r.top + r.height / 2 : destino.cy,
+        n: Date.now(),
+        vuelve,
+      });
+      if (destino) onSoltarEn(huella, destino.parte);
+    },
+  });
   /** El logotipo que «aterriza» en el punto al soltar (vuela del dedo al centro
    *  del destino y se encoge). */
   const [aterriza, setAterriza] = useState<{
@@ -139,41 +130,6 @@ export function LogotiposParaAsignar({
     a.onfinish = () => setAterriza(null);
     return () => a.cancel();
   }, [aterriza]);
-
-  /* Mientras se arrastra, el destino bajo el dedo se ilumina
-   * (`data-soltar-sobre`), para que se vea dónde va a caer. */
-  useEffect(() => {
-    const marcados = document.querySelectorAll("[data-soltar-sobre]");
-    marcados.forEach((n) => n.removeAttribute("data-soltar-sobre"));
-    if (!arrastre?.sobre) return;
-    document
-      .querySelectorAll(`[data-soltar-parte="${CSS.escape(arrastre.sobre)}"]`)
-      .forEach((n) => n.setAttribute("data-soltar-sobre", "si"));
-  }, [arrastre?.sobre]);
-  useEffect(
-    () => () => {
-      document
-        .querySelectorAll("[data-soltar-sobre]")
-        .forEach((n) => n.removeAttribute("data-soltar-sobre"));
-    },
-    [],
-  );
-
-  /** El destino: lo que está justo bajo el dedo (una fila de la lista o un
-   *  punto); si no hay nada, el punto verde más cercano dentro del imán. */
-  const destinoBajo = (x: number, y: number): { parte: string; cx: number; cy: number } | null => {
-    const el = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-soltar-parte]");
-    if (el && !el.closest(".logos-mini")) {
-      const r = el.getBoundingClientRect();
-      return {
-        parte: el.dataset["soltarParte"]!,
-        cx: r.left + r.width / 2,
-        cy: r.top + r.height / 2,
-      };
-    }
-    return puntoCercano(x, y);
-  };
-  const parteBajo = (x: number, y: number) => destinoBajo(x, y)?.parte ?? null;
 
   const elTomado = logotipos.find((g) => g.huella === tomado) ?? null;
 
@@ -212,82 +168,15 @@ export function LogotiposParaAsignar({
               data-testid="logotipo-para-asignar"
               data-seleccionado={sel ? "si" : undefined}
               data-sin-posicion={g.sinPosicion ? "si" : undefined}
-              data-arrastrando={arrastre?.huella === g.huella ? "si" : undefined}
+              data-arrastrando={arrastre.activo?.id === g.huella ? "si" : undefined}
               className="logo-mini press"
               onClick={() => {
                 /* El clic que cierra un arrastre no es un toque. */
-                if (arrastrando.current) {
-                  arrastrando.current = false;
-                  return;
-                }
+                if (arrastre.fueArrastre()) return;
                 onTomar(g.huella);
               }}
               /* Sin el arrastre nativo de la <img>: con ratón cancelaría el gesto. */
-              onDragStart={(ev) => ev.preventDefault()}
-              onPointerDown={(ev) => {
-                if (ev.button !== 0) return;
-                inicio.current = {
-                  huella: g.huella,
-                  x: ev.clientX,
-                  y: ev.clientY,
-                  id: ev.pointerId,
-                };
-                arrastrando.current = false;
-              }}
-              onPointerMove={(ev) => {
-                const i = inicio.current;
-                if (!i || i.id !== ev.pointerId) return;
-                if (!arrastrando.current) {
-                  if (Math.hypot(ev.clientX - i.x, ev.clientY - i.y) < UMBRAL) return;
-                  arrastrando.current = true;
-                  ev.currentTarget.setPointerCapture(ev.pointerId);
-                  /* Arrastrar toma el logotipo; nunca lo suelta (tocar sí). */
-                  if (tomado !== i.huella) onTomar(i.huella);
-                }
-                const sobre = parteBajo(ev.clientX, ev.clientY);
-                setArrastre({
-                  huella: i.huella,
-                  x: ev.clientX,
-                  y: ev.clientY,
-                  sobre,
-                  ancho: anchoAlSoltar?.(i.huella, sobre) ?? null,
-                });
-              }}
-              onPointerUp={(ev) => {
-                const i = inicio.current;
-                inicio.current = null;
-                if (!i || !arrastrando.current) return;
-                const destino = destinoBajo(ev.clientX, ev.clientY);
-                setArrastre(null);
-                if (destino) {
-                  setAterriza({
-                    huella: i.huella,
-                    x: ev.clientX,
-                    y: ev.clientY,
-                    hx: destino.cx,
-                    hy: destino.cy,
-                    n: Date.now(),
-                  });
-                  onSoltarEn(i.huella, destino.parte);
-                } else {
-                  /* Lejos de todo punto: vuelve a la tira con animación. */
-                  const r = ev.currentTarget.getBoundingClientRect();
-                  setAterriza({
-                    huella: i.huella,
-                    x: ev.clientX,
-                    y: ev.clientY,
-                    hx: r.left + r.width / 2,
-                    hy: r.top + r.height / 2,
-                    n: Date.now(),
-                    vuelve: true,
-                  });
-                }
-              }}
-              onPointerCancel={() => {
-                inicio.current = null;
-                arrastrando.current = false;
-                setArrastre(null);
-              }}
+              {...arrastre.manejadores(g.huella)}
             >
               <span className="logo-mini__arte">{g.miniatura}</span>
               <span className="logo-mini__texto">
@@ -308,24 +197,35 @@ export function LogotiposParaAsignar({
        * `transform`: un `position: fixed` dentro de un ancestro transformado
        * se mide contra ESE ancestro, no contra la pantalla, y el logotipo
        * corría desplazado fuera de la vista. */}
-      {arrastre &&
-        createPortal(
-          <span
-            className="logo-mini__fantasma"
-            data-testid="logotipo-arrastrado"
-            data-sobre={arrastre.sobre ? "si" : undefined}
-            data-a-escala={arrastre.ancho ? "si" : undefined}
-            style={{
-              left: arrastre.x,
-              top: arrastre.y,
-              ["--fantasma" as string]: arrastre.ancho ? `${arrastre.ancho}px` : undefined,
-            }}
-            aria-hidden
-          >
-            {logotipos.find((g) => g.huella === arrastre.huella)?.miniatura}
-          </span>,
-          document.body,
-        )}
+      {arrastre.activo &&
+        (() => {
+          const { id, sobre } = arrastre.activo;
+          const ancho = anchoAlSoltar?.(id, sobre?.parte ?? null) ?? null;
+          return createPortal(
+            <span
+              ref={arrastre.refFantasma}
+              className="logo-mini__fantasma"
+              data-testid="logotipo-arrastrado"
+              data-sobre={sobre ? (sobre.disponible ? "si" : "no-disponible") : undefined}
+              data-a-escala={ancho ? "si" : undefined}
+              style={{
+                left: 0,
+                top: 0,
+                ["--fantasma" as string]: ancho ? `${ancho}px` : undefined,
+              }}
+              aria-hidden
+            >
+              {logotipos.find((g) => g.huella === id)?.miniatura}
+              {/* R7: el nombre limpio de la zona, ARRIBA del dedo. */}
+              {sobre && (
+                <span className="logo-mini__zona" data-testid="zona-bajo-el-dedo">
+                  {sobre.disponible ? sobre.nombre : `${sobre.nombre} · no disponible`}
+                </span>
+              )}
+            </span>,
+            document.body,
+          );
+        })()}
       {aterriza &&
         createPortal(
           <span

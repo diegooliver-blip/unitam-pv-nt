@@ -2020,6 +2020,8 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
     (pvPedKitLog 6 meses, la misma de «Más posiciones»), de su región, que quepa el logotipo y libre
     (`claveDeOmision`). Antes salía la del orden del grid de la clase del ERP. Camisa: pecho derecho
     0803O2 (360 usos), manga derecha 0801YZ (339).
+    *(Sustituida el 2026-11-09 por «Arrastrar cae en la posición principal», abajo: el filtro «que quepa
+    el logotipo» mandaba el logotipo grande a una subposición.)*
   - Soltar en manga o puño ya no deja la cámara fija en la zona ni en la vista lateral: se acerca y, a
     los 1.6 s, regresa a la prenda completa y a la vista en que se soltó (como las demás posiciones).
     «Acercar a …» sigue a la mano, también desde otra vista.
@@ -2198,3 +2200,30 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
     `.prenda-aro`) y se aviva mientras la rueda ajusta.
   Eval `reglas-medida-libre.ts`; e2e `v44-medida-libre`. Sigue sin revisión punto por punto del
   contorno dentro del aro (`HolguraAro`), igual que el 2026-10-08.
+
+## 2026-11-09 · Arrastrar cae en la posición principal de la zona (v44, C35)
+
+- **2026-11-09 · Soltar = la PRINCIPAL de la zona, nunca una subposición sin pedirla.** Orden de Diego
+  (en uso en sucursal): «soltar el logo en el lado derecho del pecho → Pecho derecho, posición número 1»;
+  una subposición puesta sin querer traía restricciones que no dejaban editar el logotipo frente al
+  cliente. Arrastrar escoge una ZONA; la posición la decide UNA regla, `posicionPrincipal`
+  (`src/lib/posicion-principal.ts`), para arrastrar, tocar el punto, encender la fila, mover un logotipo
+  puesto, RENO y la voz:
+  1. del tipo de bordado (un logotipo nunca en «TEXTO»); 2. sin variantes (3D, girada); 3. si la región
+  tiene marca `EnListado` del ERP, sólo ésas; 4. la de más uso real en esta prenda (6 meses), luego en
+  todas las prendas, luego `num_usos` del catálogo, luego la clave más baja. Mismo resultado con los datos
+  en cualquier orden. **Sustituye** «la subposición más usada que quepa» del 2026-10-30.
+  - Las subposiciones se escogen sólo a propósito: «+ posiciones», «Más subposiciones» y el menú del punto
+    siguen igual.
+  - Zona sin principal disponible (se recorta, ocupada, sin posición de logotipo): al arrastrar se ve
+    apagada; al soltar, el logotipo regresa y una línea dice por qué, con «Ver las posiciones de …».
+  - Un logotipo que ya está en una subposición no cambia solo: el inspector del tamaño dice «Está en una
+    subposición: …» con su medida máxima (ManualMedidasEditor.cs:599-683) y el botón «Pasar a [Zona] 1».
+  - Espalda: cada punto es UNA región de atrás con SU principal. **Sustituye** el relleno hasta 3 puntos
+    con subposiciones sueltas del 2026-10-23 (soltar ahí ponía una subposición).
+  - Mientras se arrastra, el nombre de la zona va en una etiqueta ARRIBA del dedo, sólo durante el gesto
+    (las etiquetas fijas sobre la foto siguen fuera, regla del 2026-10-23).
+  - El gesto es uno solo para la tira y para el logotipo puesto (`useArrastreDelLogo.ts`): medidas al
+    empezar, fantasma con `translate` en requestAnimationFrame, sin re-render por movimiento.
+  Evals `reglas-posicion-principal.ts`, `reglas-arrastre-destino.ts`; e2e `v72-arrastre-a-la-principal`;
+  inventario `docs/v44-principales-por-zona.md`.

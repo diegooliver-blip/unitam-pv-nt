@@ -118,6 +118,9 @@ export type PropsMenuDeTamano = {
   express?: { activo: boolean; onCambiar: () => void };
   /** Aviso de digitalización y acciones del logotipo de la fila seleccionada. */
   accionesDelInspector?: ReactNode;
+  /** Lo que restringe la posición de la fila y cómo salir (v44, R6): siempre
+   *  a la vista, no dentro del plegable. */
+  avisoDelInspector?: ReactNode;
   /** Lo secundario (aviso de digitalización): va plegado con la nota. */
   plegadoDelInspector?: ReactNode;
   /** Cabecera del panel: «N posiciones · talla X». */
@@ -161,6 +164,7 @@ export function MenuDeTamano({
   arteConMedidaDeTamano,
   express,
   accionesDelInspector,
+  avisoDelInspector,
   plegadoDelInspector,
   resumen,
   mismoLogo,
@@ -563,6 +567,7 @@ export function MenuDeTamano({
             </summary>
             {accionesDelInspector}
           </details>
+          {avisoDelInspector}
           <div className="menu-tam__cabeza">
             <span className="menu-tam__etiqueta">Tamaño</span>
             <span className="menu-tam__medida" data-testid="medida-del-tamano">

@@ -2725,3 +2725,75 @@ body .prenda-libre[data-soltar-sobre] .prenda-libre__punto {
 .prenda-libre--ocupada:not([data-soltar-sobre]) {
   opacity: 0;
 }
+
+/* ═══ v44 · ARRASTRE A LA POSICIÓN PRINCIPAL (Diego, 2026-11-09) ═══════════
+ *
+ * El fantasma se mueve con la propiedad `translate` (useArrastreDelLogo.ts),
+ * que se compone ANTES del `transform` de arriba: sin re-render ni layout por
+ * movimiento. `will-change` lo sube a su capa desde el primer cuadro. */
+.logo-mini__fantasma {
+  will-change: translate;
+}
+/* R7: el nombre limpio de la zona, arriba del dedo (que no lo tape). */
+.logo-mini__zona {
+  position: absolute;
+  bottom: calc(100% + 18px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: var(--shadow-soft);
+}
+.logo-mini__fantasma[data-sobre="no-disponible"] .logo-mini__zona {
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+.logo-mini__fantasma[data-sobre="no-disponible"] > :first-child {
+  transform: none;
+  opacity: 0.6;
+}
+/* R4: la zona sin principal disponible se ve apagada al pasar encima. */
+[data-soltar-sobre="no-disponible"] {
+  outline: 3px dashed var(--muted-foreground);
+}
+body .prenda-libre[data-soltar-sobre="no-disponible"] .prenda-libre__punto {
+  background: var(--muted-foreground);
+  transform: none;
+  animation: none;
+}
+/* R4 / R6: la línea que dice por qué y el botón de un toque. */
+.estudio-subposicion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in oklab, var(--warning) 45%, transparent);
+  background: color-mix(in oklab, var(--warning) 12%, var(--card));
+  color: var(--foreground);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.estudio-subposicion > span {
+  flex: 1 1 14rem;
+}
+.estudio-subposicion__cerrar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  color: var(--muted-foreground);
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-mini__fantasma {
+    animation: none;
+  }
+}

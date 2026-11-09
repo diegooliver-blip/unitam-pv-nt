@@ -40,7 +40,13 @@ import {
   logoMedido,
   queCaben,
 } from "@/lib/erp/medida-de-la-posicion";
-import { useEspaldaDeLaPrenda } from "@/lib/erp/posiciones-por-prenda";
+import { marcasPrincipalesCargadas, useEspaldaDeLaPrenda } from "@/lib/erp/posiciones-por-prenda";
+import {
+  candidataDe,
+  posicionPrincipal,
+  posicionesDeLaZona,
+  type PrincipalDeLaZona,
+} from "@/lib/posicion-principal";
 import { ajustarALaMaxima, AVISO_FIJO_REBASA } from "@/lib/ajuste-a-la-maxima";
 import { notificar } from "@/lib/notificaciones";
 import { avisoFueraDeLimite, revisarMedidaLibre, veredictoDelBastidor } from "@/lib/medida-libre";
@@ -127,11 +133,11 @@ import { AvisoDigitalizacion, PuntoDeCargo } from "./AvisoDigitalizacion";
 import { MenuDeTamano, type AroDeLaFila } from "./MenuDeTamano";
 import {
   LogotiposParaAsignar,
-  RADIO_IMAN,
   cuadrosDeAterrizaje,
   cuadrosDeRegreso,
 } from "./LogotiposParaAsignar";
 import { LupaQueSigue } from "./LupaQueSigue";
+import { useArrastreDelLogo } from "./useArrastreDelLogo";
 import {
   aplicarEnFila,
   medidaEnTextoDelTamano,
@@ -954,20 +960,17 @@ export function Editor({
   const puntosDeEspalda = (() => {
     if (!filaEspalda || !espalda || espalda.regiones.length === 0) return null;
     if (!libresEnEstaVista.some((p) => p.nombre === "Espalda")) return null;
-    const pop = (c: string) => popularidad.usos(c) ?? 0;
-    const masUsada = <T extends { clave: string }>(xs: readonly T[]) =>
-      [...xs].sort((a, b) => pop(b.clave) - pop(a.clave))[0];
+    /* v44 (C35): cada punto es UNA región de atrás y lleva SU principal
+     * (`posicionPrincipal`). Ya no se rellena hasta 3 con subposiciones sueltas:
+     * soltar en un punto así dejaba el logotipo en una subposición sin pedirla.
+     * Las subposiciones siguen en «+ posiciones» y en el menú del punto. */
+    const marcas = marcasPrincipalesCargadas(sku);
     const elegidas: { clave: string; nombre: string }[] = [];
     for (const r of espalda.regiones) {
-      const x = masUsada(r.posiciones);
-      if (x && elegidas.length < 3) elegidas.push({ clave: x.clave, nombre: r.nombre });
-    }
-    for (const x of [...espalda.regiones.flatMap((r) => r.posiciones)].sort(
-      (a, b) => pop(b.clave) - pop(a.clave),
-    )) {
-      if (elegidas.length >= 3) break;
-      if (!elegidas.some((e) => e.clave === x.clave))
-        elegidas.push({ clave: x.clave, nombre: x.descripcion });
+      const x = posicionPrincipal(
+        r.posiciones.map((y) => candidataDe(y, sku, marcas, popularidad.usos)),
+      );
+      if (x.clave && elegidas.length < 3) elegidas.push({ clave: x.clave, nombre: r.nombre });
     }
     const vistos = new Set<string>();
     const puntos: { clave: string; nombre: string; xPct: number; yPct: number }[] = [];
@@ -998,8 +1001,12 @@ export function Editor({
           if (!/^Manga (derecha|izquierda)$/.test(fila.nombre)) return [];
           const grupo = fila.grupos?.find((g) => /^Pu.o/i.test(g.nombre));
           if (!grupo) return [];
-          const pop = (c: string) => popularidad.usos(c) ?? 0;
-          const x = [...grupo.especificas].sort((a, b) => pop(b.clave) - pop(a.clave))[0];
+          /* v44 (C35): la PRINCIPAL del puño, la misma regla que todo punto. */
+          const marcas = marcasPrincipalesCargadas(sku);
+          const clave = posicionPrincipal(
+            grupo.especificas.map((y) => candidataDe(y, sku, marcas, popularidad.usos)),
+          ).clave;
+          const x = clave ? { clave } : null;
           /* Con el puño ya puesto el punto SE QUEDA, ocupado (Diego, 2026-10-23:
            * «que no se escondan»); el estado lo pinta `puestaEnParte`. */
           if (!x) return [];
@@ -1248,22 +1255,37 @@ export function Editor({
       notificar({ tipo: "restriccion", texto: `${colocadosSolos.split(";")[0]}.` });
   }, [colocadosSolos]);
   /* MOVER UN LOGOTIPO YA PUESTO (Diego, 2026-10-23: «quisiera poderlo agarrar
-   * y arrastrar hacia la nueva posición»). `moviendo` es el bordado que va con
-   * el dedo; `aterrizaMov` es el vuelo del dedo al punto destino al soltar
-   * (el mismo que el de la tira, `LogotiposParaAsignar`). */
-  const [moviendo, setMoviendo] = useState<{
-    clave: string;
-    src: string;
-    x: number;
-    y: number;
-    sobre: string | null;
-    /** Ancho en px con que caería en la prenda (cm → px de la foto). */
-    ancho: number | null;
+   * y arrastrar hacia la nueva posición»). El gesto es el MISMO de la tira
+   * (`useArrastreDelLogo`, v44); `aterrizaMov` es el vuelo del dedo al punto
+   * destino al soltar. Aquí no se decide la posición: `moverAlPunto` →
+   * `principalDeLaZona`. */
+  const movimiento = useArrastreDelLogo<string>({
+    /* R5: su propia zona no cuenta; soltar ahí lo regresa sin cambiar nada. */
+    excluir: (clave) => (parte) => Boolean(puntoDeParte(parte)?.claves.includes(clave)),
+    alSoltar: (clave, destino, x, y, origen) => {
+      const src = arteDeEleccion(renglon!.elecciones[clave]!) ?? "";
+      const r = origen.getBoundingClientRect();
+      const vuelve = !destino || !destino.disponible;
+      setAterrizaMov({
+        src,
+        x,
+        y,
+        hx: vuelve ? r.left + r.width / 2 : destino.cx,
+        hy: vuelve ? r.top + r.height / 2 : destino.cy,
+        n: Date.now(),
+        vuelve,
+      });
+      if (destino) moverAlPunto(clave, destino.parte);
+    },
+  });
+  /** R4 (v44): la zona donde se soltó no tiene principal disponible. */
+  const [sinPrincipal, setSinPrincipal] = useState<{
+    parte: string;
+    zona: string;
+    motivo: string;
   } | null>(null);
   /** La caja 3:4 de coordenadas de la foto: mide los `cqw` del bordado. */
   const cajaCoordRef = useRef<HTMLDivElement>(null);
-  const inicioMov = useRef<{ clave: string; x: number; y: number; id: number } | null>(null);
-  const moverRef = useRef(false);
   const [aterrizaMov, setAterrizaMov] = useState<{
     src: string;
     x: number;
@@ -1291,16 +1313,6 @@ export function Editor({
     a.onfinish = () => setAterrizaMov(null);
     return () => a.cancel();
   }, [aterrizaMov]);
-  /* El punto bajo el dedo se ilumina (`data-soltar-sobre`, mismo estilo que la tira). */
-  useEffect(() => {
-    document
-      .querySelectorAll("[data-punto-parte][data-soltar-sobre]")
-      .forEach((n) => n.removeAttribute("data-soltar-sobre"));
-    if (!moviendo?.sobre) return;
-    document
-      .querySelectorAll(`[data-punto-parte="${CSS.escape(moviendo.sobre)}"]`)
-      .forEach((n) => n.setAttribute("data-soltar-sobre", "si"));
-  }, [moviendo?.sobre]);
 
   if (!renglon) return null;
 
@@ -1477,42 +1489,68 @@ export function Editor({
     const grupos = (p.grupos ?? []).map((g) => deUna(g.especificas)).filter((g) => g.length > 0);
     return (grupos.length > 1 ? grupos.flat() : deUna(p.especificas)).map(norm);
   };
-  /** LA SUBPOSICIÓN DE OMISIÓN (Diego, 2026-10-30: «cuando yo arrastro hacia
-   *  una posición quiero que me seleccione por DEFAULT la sub posición más
-   *  utilizada… luego me pone la sub posición número 8 o 7»). La fila traía la
-   *  clave en el orden del grid de la clase (`filasDelErp`), no el de ESTA
-   *  prenda. Ahora es la más usada de la prenda (pvPedKitLog 6 meses,
-   *  `popularidad`, la misma que «Más posiciones»), de SU región (sin el puño,
-   *  que tiene su punto), que quepa el logotipo si alguna cabe y que no esté
-   *  ocupada. Sin uso registrado se queda la de la fila. */
-  const claveDeOmision = (p0: PosicionDelMapa, e?: Eleccion | null): string => {
+  /** LA POSICIÓN PRINCIPAL DE LA ZONA (v44, Diego 2026-11-09: «soltar el logo
+   *  en el lado derecho del pecho → Pecho derecho, la 1»). Sustituye a la
+   *  «subposición más usada que quepa» del 2026-10-30, que con un logotipo
+   *  grande caía en una subposición de otra altura (polo pecho izquierdo
+   *  14 × 10 → «parte inferior izquierda»). UNA regla para soltar, tocar el
+   *  punto, encender la fila, RENO y voz: `posicionPrincipal`
+   *  (`lib/posicion-principal.ts`). `exacta`: el punto de puño o de espalda,
+   *  que es UNA región del ERP. */
+  const principalDeLaZona = (
+    p0: PosicionDelMapa,
+    exacta?: string | null,
+    modo?: "imagen" | "texto" | null,
+  ): PrincipalDeLaZona => {
     const p = deLaFila(p0);
-    const grupoPropio = p.grupos?.[0] && !/^Pu.o/i.test(p.grupos[0].nombre) ? p.grupos[0] : null;
-    const delPuno = new Set(
-      p.grupos?.find((g) => /^Pu.o/i.test(g.nombre))?.especificas.map((x) => x.clave) ?? [],
+    const extra =
+      exacta && p0.nombre === "Espalda" && espalda
+        ? espalda.regiones.flatMap((r) => r.posiciones)
+        : [];
+    const marcas = marcasPrincipalesCargadas(sku);
+    return posicionPrincipal(
+      posicionesDeLaZona(p, sku, exacta, extra).map((x) =>
+        candidataDe(x, sku, marcas, popularidad.usos),
+      ),
+      {
+        modo: modo ?? "imagen",
+        /* R4: «se recorta» u «ocupada» no se esquiva con una variante. */
+        noDisponible: (c) => bloqueoDeParte({ ...p, clave: c })?.motivo ?? null,
+      },
     );
-    const propias = new Set(grupoPropio?.especificas.map((x) => x.clave) ?? []);
-    const todas = subsDeLaFila(p0).filter(
-      (x) => !delPuno.has(x.clave) && !bloqueoDeParte({ ...p, clave: x.clave }),
-    );
-    const deLaRegion = todas.filter((x) => propias.has(x.clave));
-    let cand = deLaRegion.length > 0 ? deLaRegion : todas;
-    const logo = logoMedido(e?.arte?.anchoCm, e?.arte?.altoCm);
-    if (logo) {
-      const tallas = renglones.map((r) => r.talla);
-      const caben = cand.filter(
-        (x) => queCaben([x], logo, tallas, delErp.medidaEnTalla).length > 0,
-      );
-      if (caben.length > 0) cand = caben;
-    }
-    const uso = (c: string) => popularidad.usos(c) ?? 0;
-    const mejor = cand
-      .map((x, i) => ({ x, i }))
-      .sort(
-        (a, b) =>
-          uso(b.x.clave) - uso(a.x.clave) || (b.x.usos ?? -1) - (a.x.usos ?? -1) || a.i - b.i,
-      )[0]?.x;
-    return mejor && (uso(mejor.clave) > 0 || (mejor.usos ?? 0) > 0) ? mejor.clave : p.clave;
+  };
+  const claveDeOmision = (p0: PosicionDelMapa, e?: Eleccion | null): string | null =>
+    principalDeLaZona(p0, null, e?.modo).clave;
+  /** La principal de la zona de un punto por su nombre de fila (o `null` si
+   *  no es fila del mapa). */
+  const principalDeLaZonaDe = (parte: string): PrincipalDeLaZona | null => {
+    const p0 = mapa.find((x) => x.nombre === parte);
+    return p0 ? principalDeLaZona(p0, null, logoActivo?.e?.modo) : null;
+  };
+  /** R6 (v44): el bordado enfocado está en una SUBposición de su región (la
+   *  escogió alguien en el menú, o la dejó el error en un pedido abierto). No
+   *  se cambia sola: se dice y se ofrece pasarlo a la principal en un toque. */
+  const subposicionDe = (clave: string) => {
+    const e = renglon.elecciones[clave];
+    const p0 = filaDeClave(clave);
+    if (!e || !p0 || estacionadas.has(clave)) return null;
+    const r = principalDeLaZona(p0, clave, e.modo);
+    if (!r.clave || r.clave === clave) return null;
+    const zona = p0.grupos?.find((g) => g.especificas.some((x) => x.clave === clave))?.nombre;
+    const nombreZona = zona && /^Pu.o/i.test(zona) ? zona : p0.nombre;
+    return {
+      principal: r.clave,
+      zona: nombreZona,
+      descripcion: posicionDeClave(clave, sku)?.descripcion ?? clave,
+      maxCm: maxCmDeLaMedida(delErp.medidaDe(clave)),
+      maxPrincipal: maxCmDeLaMedida(delErp.medidaDe(r.clave)),
+    };
+  };
+  /** R4: la zona no tiene principal disponible. El logotipo no se mueve y una
+   *  línea dice por qué, con el botón para ver las posiciones que sí hay. */
+  const avisarSinPrincipal = (parte: string, zona: string, r: PrincipalDeLaZona) => {
+    if (r.clave !== null) return;
+    setSinPrincipal({ parte, zona, motivo: r.motivo });
   };
 
   /** EL CAJÓN NO ES UN LUGAR OCUPADO (Diego, 2026-10-26). Si `clave` guarda a
@@ -1544,8 +1582,11 @@ export function Editor({
     claveExacta?: string,
     tomado: (typeof logotipos)[number] | null = logoActivo,
   ) => {
-    /* Sin posición exacta, la subposición más usada de la prenda (2026-10-30). */
-    const clave = claveExacta ?? claveDeOmision(p, tomado?.e);
+    /* Sin posición exacta, la PRINCIPAL de la zona (v44, C35). */
+    const principal = claveExacta ? null : principalDeLaZona(p, null, tomado?.e?.modo);
+    const clave = claveExacta ?? principal?.clave ?? null;
+    if (!clave) return principal && avisarSinPrincipal(p.nombre, p.nombre, principal);
+    setSinPrincipal(null);
     /* ASIGNAR NUNCA PISA (2026-10-16): si la clave ya lleva un logotipo o un
      * texto colocado, encender es enfocarla, nunca escribir encima. */
     if (!estacionadas.has(clave) && conContenido(renglon.elecciones[clave])) {
@@ -1797,9 +1838,14 @@ export function Editor({
           : { ...p1, claves: p1.claves.filter((c) => !delPuno.has(c)) };
     const k = encendidaElegida(p);
     if (!k) {
-      const destino = exacta ?? claveDeOmision(p0, g0?.e);
-      if (bloqueoDeParte({ ...p1, clave: destino })) return;
-      return activar(p1, destino, g0);
+      /* El punto de puño o de espalda ya trae SU principal (`Fila#clave`). */
+      if (exacta) {
+        if (bloqueoDeParte({ ...p1, clave: exacta })) return;
+        return activar(p1, exacta, g0);
+      }
+      const r = principalDeLaZona(p0, null, g0?.e?.modo);
+      if (!r.clave) return avisarSinPrincipal(parte, nombre, r);
+      return activar(p1, r.clave, g0);
     }
     /* MARCADA PERO VACÍA (Diego, 2026-10-24: «no me deja arrastrar un logotipo
      * hacia pecho izquierdo»): la parte estaba encendida sin logotipo y sólo se
@@ -2076,7 +2122,16 @@ export function Editor({
     const q = puntoDeParte(parte);
     if (!q || q.claves.includes(desde)) return;
     const otra = puestaEnParte(parte);
-    if (!otra) return moverA(desde, q.destino);
+    if (!otra) {
+      /* Mover también cae en la PRINCIPAL de la zona (v44, R3). */
+      const [nombre, exacta] = parte.split("#") as [string, string | undefined];
+      if (exacta) return moverA(desde, exacta);
+      const p0 = mapa.find((x) => x.nombre === nombre);
+      if (!p0) return;
+      const r = principalDeLaZona(p0, null, renglon.elecciones[desde]?.modo);
+      if (!r.clave) return avisarSinPrincipal(parte, nombre, r);
+      return moverA(desde, r.clave);
+    }
     const eA = renglon.elecciones[desde];
     const eB = renglon.elecciones[otra];
     if (!eA || !eB) return;
@@ -2093,10 +2148,6 @@ export function Editor({
     setEnfocada(otra);
     setVistaAMano(null);
   };
-  /** El punto verde (libre u ocupado) más cercano al dedo, a ≤ 60 px (el IMÁN,
-   *  Diego 2026-10-23: el punto absorbe el logotipo). Por
-   *  geometría y no por `elementFromPoint`: el ocupado queda debajo de su
-   *  propio logotipo. */
   /** EL FANTASMA A ESCALA (Diego, 2026-10-23: «arrastrando el logotipo se ve
    *  muy mal escalado»). Ancho en px de pantalla que tendría el bordado `e` en
    *  la posición `clave`: la misma cuenta que pinta `.prenda-marca` (`--arte`,
@@ -2112,19 +2163,6 @@ export function Editor({
       anchoDelBordadoPct(pt, e, vistaMostrada);
     const w = (pct / 100) * caja.getBoundingClientRect().width;
     return Number.isFinite(w) && w > 0 ? w : null;
-  };
-  const puntoBajo = (x: number, y: number, sinClave: string) => {
-    let mejor: { parte: string; d: number; cx: number; cy: number } | null = null;
-    document.querySelectorAll<HTMLElement>("[data-punto-parte]").forEach((n) => {
-      const parte = n.dataset["puntoParte"]!;
-      if (puntoDeParte(parte)?.claves.includes(sinClave)) return;
-      const r = n.getBoundingClientRect();
-      const cx = r.left + r.width / 2;
-      const cy = r.top + r.height / 2;
-      const d = Math.hypot(cx - x, cy - y);
-      if (d <= RADIO_IMAN && (!mejor || d < mejor.d)) mejor = { parte, d, cx, cy };
-    });
-    return mejor as { parte: string; d: number; cx: number; cy: number } | null;
   };
   /* «SUBIR NUEVO BORDADO» DESDE EL ESTUDIO (Diego, 2026-10-21). El mismo camino
    * que «Agregar otro logotipo» (cajón libre del ERP, `sinPosicion`), pero con
@@ -3369,6 +3407,36 @@ export function Editor({
                       );
                       return g ? accionesDelLogotipo(g, "tamano") : null;
                     })()}
+                    avisoDelInspector={(() => {
+                      const sub = subposicionDe(enfocada);
+                      return sub ? (
+                        <p
+                          className="estudio-subposicion"
+                          role="status"
+                          data-testid="aviso-subposicion"
+                          data-principal={sub.principal}
+                        >
+                          <span>
+                            Está en una subposición: <b>{sub.descripcion}</b>.
+                            {sub.maxCm != null &&
+                              ` Su medida máxima es la de esa subposición (${sub.maxCm} cm${
+                                sub.maxPrincipal != null && sub.maxPrincipal !== sub.maxCm
+                                  ? `; en ${sub.zona} 1, ${sub.maxPrincipal} cm`
+                                  : ""
+                              }), como la valida el ERP (ManualMedidasEditor.cs:599-683).`}
+                          </span>
+                          <button
+                            type="button"
+                            className="tela-boton-hilo"
+                            data-variante="suave"
+                            data-testid="pasar-a-la-principal"
+                            onClick={() => moverA(enfocada, sub.principal)}
+                          >
+                            Pasar a {sub.zona} 1
+                          </button>
+                        </p>
+                      ) : null;
+                    })()}
                     plegadoDelInspector={
                       <div className="empty:hidden">
                         <AvisoDigitalizacion
@@ -3577,96 +3645,13 @@ export function Editor({
                           type="button"
                           onClick={() => {
                             /* El clic que cierra un arrastre no es un toque. */
-                            if (moverRef.current) {
-                              moverRef.current = false;
-                              return;
-                            }
+                            if (movimiento.fueArrastre()) return;
                             enfocar(p.clave);
                           }}
-                          /* AGARRAR Y ARRASTRAR a otro punto de la vista (2026-10-23). */
+                          /* AGARRAR Y ARRASTRAR a otro punto de la vista (2026-10-23),
+                           * con el gesto único de v44 (`useArrastreDelLogo`). */
                           data-se-mueve={!vacio ? "si" : undefined}
-                          /* Sin el arrastre nativo de la <img>: cancelaría el del dedo. */
-                          onDragStart={(ev) => ev.preventDefault()}
-                          onPointerDown={
-                            vacio
-                              ? undefined
-                              : (ev) => {
-                                  if (ev.button !== 0) return;
-                                  inicioMov.current = {
-                                    clave: p.clave,
-                                    x: ev.clientX,
-                                    y: ev.clientY,
-                                    id: ev.pointerId,
-                                  };
-                                  moverRef.current = false;
-                                }
-                          }
-                          onPointerMove={
-                            vacio
-                              ? undefined
-                              : (ev) => {
-                                  const i = inicioMov.current;
-                                  if (!i || i.id !== ev.pointerId) return;
-                                  if (!moverRef.current) {
-                                    if (Math.hypot(ev.clientX - i.x, ev.clientY - i.y) < 8) return;
-                                    moverRef.current = true;
-                                    ev.currentTarget.setPointerCapture(ev.pointerId);
-                                  }
-                                  const sobre =
-                                    puntoBajo(ev.clientX, ev.clientY, i.clave)?.parte ?? null;
-                                  setMoviendo({
-                                    clave: i.clave,
-                                    src: src ?? "",
-                                    x: ev.clientX,
-                                    y: ev.clientY,
-                                    sobre,
-                                    ancho: anchoEnPantallaPx(
-                                      sobre ? (puntoDeParte(sobre)?.destino ?? i.clave) : i.clave,
-                                      renglon.elecciones[i.clave],
-                                    ),
-                                  });
-                                }
-                          }
-                          onPointerUp={
-                            vacio
-                              ? undefined
-                              : (ev) => {
-                                  const i = inicioMov.current;
-                                  inicioMov.current = null;
-                                  if (!i || !moverRef.current) return;
-                                  setMoviendo(null);
-                                  const b = puntoBajo(ev.clientX, ev.clientY, i.clave);
-                                  /* Lejos de todo punto: el logotipo VUELVE a su lugar
-                                   * con animación (Diego, 2026-10-23). */
-                                  if (!b) {
-                                    const r = ev.currentTarget.getBoundingClientRect();
-                                    setAterrizaMov({
-                                      src: src ?? "",
-                                      x: ev.clientX,
-                                      y: ev.clientY,
-                                      hx: r.left + r.width / 2,
-                                      hy: r.top + r.height / 2,
-                                      n: Date.now(),
-                                      vuelve: true,
-                                    });
-                                    return;
-                                  }
-                                  setAterrizaMov({
-                                    src: src ?? "",
-                                    x: ev.clientX,
-                                    y: ev.clientY,
-                                    hx: b.cx,
-                                    hy: b.cy,
-                                    n: Date.now(),
-                                  });
-                                  moverAlPunto(i.clave, b.parte);
-                                }
-                          }
-                          onPointerCancel={() => {
-                            inicioMov.current = null;
-                            moverRef.current = false;
-                            setMoviendo(null);
-                          }}
+                          {...(vacio ? {} : movimiento.manejadores(p.clave))}
                           /* CLIC DERECHO (o mantener presionado en la tablet): el mini menú de
                            * este bordado (Diego, 2026-10-20). */
                           onContextMenu={
@@ -3818,12 +3803,24 @@ export function Editor({
                   {[
                     ...libresEnEstaVista
                       .filter((p) => !(puntosDeEspalda && p.nombre === "Espalda"))
-                      .map((p) => ({
-                        parte: p.nombre,
-                        nombre: p.nombre,
-                        enc: encuadreEnVista(p, vistaMostrada),
-                        clave: undefined as string | undefined,
-                      })),
+                      .map((p) => {
+                        /* v44: el punto va donde CAE la principal de la zona (no en la
+                         * posición de muestra de la fila), para que soltar ahí la deje
+                         * justo debajo del dedo. */
+                        const k = claveDeOmision(p);
+                        const q = k && k !== p.clave ? posicionDeClave(k, sku) : null;
+                        const dq = q ? dibujarEnSuFamilia(q, sku) : null;
+                        const enc =
+                          dq && !dq.sinLugarEnElModelo && vistaDe(dq) === vistaMostrada
+                            ? encuadreEnVista(dq, vistaMostrada)
+                            : encuadreEnVista(p, vistaMostrada);
+                        return {
+                          parte: p.nombre,
+                          nombre: p.nombre,
+                          enc,
+                          clave: undefined as string | undefined,
+                        };
+                      }),
                     ...puntosDePuno,
                     ...(puntosDeEspalda?.puntos ?? []).map((x) => ({
                       parte: `Espalda#${x.clave}`,
@@ -3920,6 +3917,13 @@ export function Editor({
                         /* ARRASTRAR (Diego, 2026-10-23): todo punto verde recibe el
                          * logotipo arrastrado desde la tira, en cualquier sección. */
                         data-soltar-parte={p.parte}
+                        /* R4 (v44): sin principal disponible, la zona se ve no
+                         * disponible al arrastrar y soltar ahí regresa el logotipo. */
+                        data-soltar-no-disponible={
+                          !p.clave && principalDeLaZonaDe(p.parte)?.clave === null
+                            ? "si"
+                            : undefined
+                        }
                         data-clave={p.clave}
                         aria-label={
                           seccion === "donde"
@@ -3943,26 +3947,42 @@ export function Editor({
             </div>
             {/* El logotipo que se mueve va con el dedo, en el <body> (un
              * `position: fixed` dentro de la lente transformada se desplaza). */}
-            {moviendo &&
-              createPortal(
-                <span
-                  className="logo-mini__fantasma"
-                  data-testid="logotipo-moviendose"
-                  data-sobre={moviendo.sobre ? "si" : undefined}
-                  data-a-escala={moviendo.ancho ? "si" : undefined}
-                  style={{
-                    left: moviendo.x,
-                    top: moviendo.y,
-                    ["--fantasma" as string]: moviendo.ancho ? `${moviendo.ancho}px` : undefined,
-                  }}
-                  aria-hidden
-                >
-                  <span className="grid place-items-center overflow-hidden p-1">
-                    {moviendo.src ? <img src={moviendo.src} alt="" className="max-h-full" /> : null}
-                  </span>
-                </span>,
-                document.body,
-              )}
+            {movimiento.activo &&
+              (() => {
+                const { id: clave, sobre } = movimiento.activo;
+                const e = renglon.elecciones[clave];
+                const src = e ? arteDeEleccion(e) : null;
+                const ancho = anchoEnPantallaPx(
+                  sobre ? (puntoDeParte(sobre.parte)?.destino ?? clave) : clave,
+                  e,
+                );
+                return createPortal(
+                  <span
+                    ref={movimiento.refFantasma}
+                    className="logo-mini__fantasma"
+                    data-testid="logotipo-moviendose"
+                    data-sobre={sobre ? (sobre.disponible ? "si" : "no-disponible") : undefined}
+                    data-a-escala={ancho ? "si" : undefined}
+                    style={{
+                      left: 0,
+                      top: 0,
+                      ["--fantasma" as string]: ancho ? `${ancho}px` : undefined,
+                    }}
+                    aria-hidden
+                  >
+                    <span className="grid place-items-center overflow-hidden p-1">
+                      {src ? <img src={src} alt="" className="max-h-full" /> : null}
+                    </span>
+                    {/* R7: el nombre de la zona arriba del dedo. */}
+                    {sobre && (
+                      <span className="logo-mini__zona" data-testid="zona-bajo-el-dedo">
+                        {sobre.disponible ? sobre.nombre : `${sobre.nombre} · no disponible`}
+                      </span>
+                    )}
+                  </span>,
+                  document.body,
+                );
+              })()}
             {aterrizaMov &&
               createPortal(
                 <span
@@ -4076,6 +4096,36 @@ export function Editor({
               </span>
             )}
           </div>
+        )}
+        {/* R4 (v44): se soltó en una zona sin posición principal disponible. El
+         * logotipo regresó; aquí dice por qué y deja ver las que sí hay. */}
+        {sinPrincipal && (
+          <p className="estudio-subposicion" role="status" data-testid="zona-sin-principal">
+            <span>
+              <b>{sinPrincipal.zona}</b>: {sinPrincipal.motivo} El logotipo se quedó donde estaba.
+            </span>
+            <button
+              type="button"
+              className="tela-boton-hilo"
+              data-variante="suave"
+              data-testid="ver-posiciones-de-la-zona"
+              onClick={(ev) => {
+                const r = ev.currentTarget.getBoundingClientRect();
+                abrirMenuDelPunto(sinPrincipal.parte, sinPrincipal.zona, r.left, r.top);
+                setSinPrincipal(null);
+              }}
+            >
+              Ver las posiciones de {sinPrincipal.zona}
+            </button>
+            <button
+              type="button"
+              className="estudio-subposicion__cerrar"
+              aria-label="Cerrar aviso"
+              onClick={() => setSinPrincipal(null)}
+            >
+              <X className="size-4" aria-hidden />
+            </button>
+          </p>
         )}
         {(seccion === "donde" || subpaso === "tamano") &&
           logotipos.length + bancoAjeno.length > 0 && (

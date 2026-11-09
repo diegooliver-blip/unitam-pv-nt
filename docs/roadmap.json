@@ -193,6 +193,14 @@
           "estado": "hecho",
           "fecha": "2026-11-04",
           "detalle": "Decisión de Diego. 7 pantalones de chef sólo tienen espalda lateral en el ERP: ya no caen a un lado, quedan para revisar con motivo (SIN_ESPALDA_CENTRADA). Aplicar a todas las familias: de 18 a 9 fallas; las 9 son la malla de FICS000B5502U."
+        },
+        {
+          "id": "arrastre-a-la-principal",
+          "titulo": "Arrastrar el logo cae en la posición principal de la zona (v44)",
+          "estado": "hecho",
+          "fecha": "2026-11-09",
+          "commit": "",
+          "detalle": "Causa: claveDeOmision escogía entre todas las subposiciones filtrando «que quepa el logotipo» y por uso, sin la marca EnListado del ERP (polo pecho izq 14×10 → 0801RP «parte inferior»). Ahora una sola regla pura (posicionPrincipal) para arrastre, punto, fila, mover, RENO y voz; R4 zona no disponible, R6 «Pasar a [Zona] 1». Gesto único useArrastreDelLogo (layouts durante el arrastre 183 → 31). Pendiente en iPad real."
         }
       ]
     },

@@ -228,6 +228,31 @@ export function espaldaDeLaPrenda(
   return { idTipoPrenda: tipo.id, regiones, otrasDeAtras };
 }
 
+/** LAS MARCAS «PRINCIPAL» DEL ERP DE ESTA PRENDA (v44): clave completa →
+ *  `EnListado` (> 0), de todas sus vistas y regiones (rs1 de
+ *  `spu_RegionesPrendaPosic_Sel`). Las entiende `posicionPrincipal`. */
+export function marcasPrincipalesDeLaPrenda(
+  datos: PosicionesPorPrenda,
+  sku: string,
+): Map<string, number> {
+  const m = new Map<string, number>();
+  const tipo = tipoDePrenda(datos, sku);
+  for (const v of tipo?.vistas ?? [])
+    for (const r of v.regiones)
+      for (const p of r.posiciones)
+        if (p.enListado != null && p.enListado > 0)
+          m.set(p.claveCompleta, Math.max(m.get(p.claveCompleta) ?? 0, p.enListado));
+  return m;
+}
+const marcasPorSku = new Map<string, Map<string, number>>();
+/** Las marcas, si el JSON ya cargó (lo pide `useEspaldaDeLaPrenda`); si no, `null`. */
+export function marcasPrincipalesCargadas(sku: string): Map<string, number> | null {
+  if (!cargados) return null;
+  let m = marcasPorSku.get(sku);
+  if (!m) marcasPorSku.set(sku, (m = marcasPrincipalesDeLaPrenda(cargados, sku)));
+  return m;
+}
+
 /* ── CARGA PEREZOSA (una vez, en chunk aparte) ───────────────────────────── */
 
 let promesa: Promise<PosicionesPorPrenda> | null = null;
