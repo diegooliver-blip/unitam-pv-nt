@@ -199,7 +199,7 @@
           "titulo": "Arrastrar el logo cae en la posición principal de la zona (v44)",
           "estado": "hecho",
           "fecha": "2026-11-09",
-          "commit": "",
+          "commit": "c1b4a471",
           "detalle": "Causa: claveDeOmision escogía entre todas las subposiciones filtrando «que quepa el logotipo» y por uso, sin la marca EnListado del ERP (polo pecho izq 14×10 → 0801RP «parte inferior»). Ahora una sola regla pura (posicionPrincipal) para arrastre, punto, fila, mover, RENO y voz; R4 zona no disponible, R6 «Pasar a [Zona] 1». Gesto único useArrastreDelLogo (layouts durante el arrastre 183 → 31). Pendiente en iPad real."
         }
       ]
