@@ -93,3 +93,11 @@ scripts/puntadas/salida/
 datos-reales/excel/Mapeo columnas1.xlsx
 datos-reales/excel/Fotos *.xlsx
 datos-reales/excel/Informe de Negocio*.xlsx
+
+# Archivos locales sueltos de la raíz (12-nov): la hoja exportada trae datos reales de cliente
+Hoja_Pedido_Digital_*.html
+/_leer-nt.ts
+/playwright.local-*.config.ts
+/INV. WILCOM/
+.serena/
+.impeccable/build/
