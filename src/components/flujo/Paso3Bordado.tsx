@@ -218,6 +218,12 @@ export function Paso3Bordado({
     toggle("incluirLogo");
   }
   const listos = conBordado.length > 0 && bordadosDe(partida ?? partidas[0]!).length > 0;
+  /* AVISO CONGRUENTE (2026-11-14): con un logotipo ya subido o un texto ya
+   * escrito que todavía no tiene lugar en la prenda, el pie no pide «elige un
+   * logotipo»: pide lo que de verdad falta, la posición. */
+  const conAlgoSinLugar = (partida ?? partidas[0])?.renglones.some((r) =>
+    Object.values(r.elecciones).some((e) => !!e && (!!e.logo || !!e.texto.texto.trim())),
+  );
   /* Un texto que el NT rechazaría no se genera (reglas del ERP, textos-bordados.ts). */
   const bloqueosTexto = partida
     ? [
@@ -581,7 +587,9 @@ export function Paso3Bordado({
                 role="status"
                 className="estudio-acciones__ayuda mt-2 text-center text-xs font-semibold text-muted-foreground"
               >
-                Elige al menos un logotipo o escribe un texto para continuar.
+                {conAlgoSinLugar
+                  ? "Elige en qué lugar de la prenda va para continuar."
+                  : "Elige al menos un logotipo o escribe un texto para continuar."}
               </p>
             )}
             {/* Sin leyendas en el estudio (Diego, 2026-10-20): el botón dice lo que hace. */}

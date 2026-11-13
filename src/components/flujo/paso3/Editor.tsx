@@ -1622,7 +1622,10 @@ export function Editor({
         const marcas0 = marcasPrincipalesCargadas(sku);
         const r = posicionPrincipal(
           cuerpo.map((x) => candidataDe(x, sku, marcas0, popularidad.usos)),
-          { modo: "imagen", noDisponible: (c) => bloqueoDeParte({ ...p, clave: c })?.motivo ?? null },
+          {
+            modo: "imagen",
+            noDisponible: (c) => bloqueoDeParte({ ...p, clave: c })?.motivo ?? null,
+          },
         );
         const centrada = (c: string | null) =>
           c != null && cuerpo.some((x) => x.clave === c && esEspaldaCentrado(x.descripcion));
@@ -2068,9 +2071,16 @@ export function Editor({
     const destino = q ? (puestaEnParte(parte) ?? q.destino) : null;
     if (destino) window.setTimeout(() => setEnfocada(destino), 0);
   };
+  /** «AGREGAR OTRO» / «SUBIR NUEVO BORDADO» YA CONTESTAN LA COMPUERTA (2026-11-14):
+   *  el botón dice «logotipo», así que la posición nueva entra como Logotipo y
+   *  el QR que sigue escuchando (DEFINIDO 2026-10-26) no queda tapado por
+   *  «Logotipo · Texto». Es la misma elección del tap 3, hecha con ese botón. */
+  const marcarComoLogotipo = (clave: string) =>
+    setQueVaElegido((m) => ({ ...m, [`${partida.id}:${renglon?.sku ?? ""}:${clave}`]: true }));
   const agregarOtroLogotipo = () => {
     const libre = mapa.flatMap((x) => clavesDe(x)).find((c) => !renglon.elecciones[c]);
     if (!libre) return;
+    marcarComoLogotipo(libre);
     if (mismoLogo) {
       setMismoLogo(false);
       setAvisoMismoLogo(true);
@@ -2184,6 +2194,7 @@ export function Editor({
       detalle: "Para reemplazar el archivo se quita el arte actual y se sube otro.",
       accion: () => {
         setMenuCtx(null);
+        marcarComoLogotipo(clave);
         abrirLogotipoEn(clave);
         setReemplazo((r) => ({ clave, n: (r?.n ?? 0) + 1 }));
         /* En el estudio, el 4.1 se abre en su ventana (2026-10-20). */
@@ -2196,6 +2207,7 @@ export function Editor({
    *  guardada, el panel dice por qué en vez de desaparecer el botón. */
   const editarLogotipoEn = (clave: string) => {
     setMenuCtx(null);
+    marcarComoLogotipo(clave);
     abrirLogotipoEn(clave);
     setEditarEn((r) => ({ clave, n: (r?.n ?? 0) + 1 }));
     if (enEstudio) setVentanaLogo(clave);
@@ -2495,6 +2507,7 @@ export function Editor({
             quitarPosicion(partida.id, renglon.sku, k);
             setEleccion(partida.id, renglon.sku, k, { ...eleccionInicialDe(partida) });
             setVistaAMano(null);
+            marcarComoLogotipo(k);
             abrirLogotipoEn(k);
             setSelector(null);
             setPorReemplazar(null);
@@ -2512,6 +2525,7 @@ export function Editor({
         setEleccion(partida.id, renglon.sku, clave, { ...eleccionInicialDe(partida) });
         setVistaAMano(null);
       }
+      marcarComoLogotipo(clave);
       abrirLogotipoEn(clave);
     } else {
       /* Mover: lo mismo que `onMoverLugar` del ajuste, sólo a una posición libre. */
@@ -3207,7 +3221,11 @@ export function Editor({
                   titulo={
                     el.modo === "imagen" && el.arteDelCliente && !!el.logo
                       ? "Arreglo del logotipo"
-                      : "¿Qué logotipo lleva?"
+                      : pendienteQueVa
+                        ? "¿Qué lleva esta posición?"
+                        : el.modo === "texto"
+                          ? "¿Qué texto lleva?"
+                          : "¿Qué logotipo lleva?"
                   }
                   corto="Qué va"
                   ayuda={

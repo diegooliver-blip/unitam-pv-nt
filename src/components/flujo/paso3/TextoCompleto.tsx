@@ -15,7 +15,22 @@ import {
   type FuenteDeTexto,
   type TextoBordadoPartida,
 } from "@/lib/texto-bordado";
-import { LARGO_MAX_TEXTO, anchoDelErpCm, caracteresNoValidos } from "@/lib/erp/textos-bordados";
+import {
+  LARGO_MAX_TEXTO,
+  anchoDelErpCm,
+  caracteresNoValidos,
+  convertirTexto,
+  letrasQueAdmiten,
+  type ConversionDeTexto,
+} from "@/lib/erp/textos-bordados";
+
+/* M3 · Las cuatro herramientas de captura del ERP (UscNombresDeptos.cs:165-190). */
+const CONVERSIONES: readonly [ConversionDeTexto, string][] = [
+  ["mayusculas", "MAYÚSCULAS"],
+  ["minusculas", "minúsculas"],
+  ["capitalizar", "Capitalizar"],
+  ["oracion", "Oración"],
+];
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 
 /* EL TEXTO BORDADO COMPLETO · camino «Un texto» de 4.1 (Diego, 2026-10-16).
@@ -254,6 +269,45 @@ export function TextoCompleto({
               />
             )}
 
+            {!(i === 0 && porPieza) && linea.trim() && (
+              <div
+                role="group"
+                aria-label={`Mayúsculas y minúsculas del renglón ${n}`}
+                className="mt-1.5 flex flex-wrap gap-1.5"
+                data-testid={`conversiones-${n}`}
+              >
+                {CONVERSIONES.map(([modo, etiqueta]) => (
+                  <button
+                    key={modo}
+                    type="button"
+                    data-testid={`convertir-${n}-${modo}`}
+                    onClick={() => {
+                      const nuevas = [...lineas];
+                      nuevas[i] = convertirTexto(linea, modo);
+                      escribe(nuevas);
+                    }}
+                    className="press tc-tap min-h-9 rounded-lg border border-border bg-card px-2.5 text-[12px] font-semibold text-foreground"
+                  >
+                    {etiqueta}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* LO QUE SE VE = LO QUE SE BORDA (C2, 2026-11-14): si la letra no
+             * trae un carácter (acento, ñ), se avisa aquí y se dicen las letras
+             * que sí lo escriben; nunca se cambia en silencio. */}
+            {malos.length > 0 && (
+              <p className="mt-1 text-sm text-destructive" data-testid={`aviso-letra-${n}`}>
+                La letra {fuente?.nombre} no trae «{malos.join(" ")}».{" "}
+                {(() => {
+                  const si = letrasQueAdmiten(muestra).slice(0, 3);
+                  return si.length > 0
+                    ? `Éstas sí: ${si.map((l) => l.nombre).join(", ")}.`
+                    : "Ninguna letra del ERP lo escribe: quítalo del texto.";
+                })()}
+              </p>
+            )}
             {malos.length > 0 && (
               <p className="mt-1 text-sm" data-testid={`caracteres-malos-${n}`}>
                 {[...muestra].map((c, k) => (
