@@ -122,6 +122,7 @@
     "datos:probar:bridge": "tsx evals/datos/reglas-bridge-erp.ts",
     "datos:probar:clase-de-arte": "tsx evals/datos/reglas-clase-de-arte.ts",
     "datos:probar:motor-bordado-hd": "tsx evals/datos/reglas-motor-bordado-hd.ts",
+    "lab:motor-hd": "vite --config evals/motor-bordado-hd/vite.config.ts",
     "datos:probar:historial-de-logotipos": "tsx evals/datos/reglas-historial-de-logotipos.ts",
     "erp:bridge": "tsx bridge/servidor.ts",
     "erp:keys": "tsx scripts/erp-llaves.ts",

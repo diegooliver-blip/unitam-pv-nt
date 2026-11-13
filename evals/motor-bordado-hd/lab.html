@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Laboratorio motor HD</title>
+    <style>
+      body { margin: 0; font: 13px system-ui, sans-serif; background: #ddd; }
+      #rejilla { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 6px; }
+      figure { margin: 0; background: #efeeea; aspect-ratio: 1; display: grid; place-items: center; position: relative; }
+      figure img { max-width: 92%; max-height: 86%; }
+      figcaption { position: absolute; bottom: 2px; left: 4px; font-size: 11px; color: #333; }
+    </style>
+  </head>
+  <body>
+    <div id="rejilla"></div>
+    <script type="module" src="./lab.ts"></script>
+  </body>
+</html>
