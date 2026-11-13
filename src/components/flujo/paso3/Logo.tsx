@@ -54,7 +54,7 @@ import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 import type { ArteVectorial, DecisionDeFondo } from "@/lib/arte-vectorial";
 import type { ArteAjustado } from "@/lib/calculo";
 import type { EleccionDelOriginal, Recodificar } from "@/lib/erp/recodificacion";
-import { edicionDelLogo } from "@/lib/erp/recodificacion-por-cambio";
+import { edicionDelLogo, esDeCompra } from "@/lib/erp/recodificacion-por-cambio";
 import type { ArteHD } from "@/lib/logo-hd";
 import { useNivelAtras } from "@/lib/atras";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
@@ -1574,7 +1574,20 @@ export function Logo({
               {enQueVa}
             </p>
           </div>
-          {el.arteDelCliente ? (
+          {el.arteDelCliente && esDeCompra(el.recodificar) && onQuitarDeLaPosicion ? (
+            /* EL ARTE DEL CLIENTE COPIADO de «Comprar otra vez» se quita de la
+             * posición igual que un logotipo copiado (Diego, 2026-11-13): su
+             * medida sigue fija y no se cambia el arte, sólo se quita. */
+            <button
+              type="button"
+              onClick={onQuitarDeLaPosicion}
+              data-testid="quitar-de-la-posicion"
+              className="touch press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-[13px] font-bold text-destructive"
+            >
+              <X className="size-4" aria-hidden />
+              Quitar de esta posición
+            </button>
+          ) : el.arteDelCliente ? (
             <button
               type="button"
               onClick={pedirQuitarArte}
