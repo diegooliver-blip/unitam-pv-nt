@@ -1070,17 +1070,31 @@ export function Editor({
     const centrada = (c: string) => esEspaldaCentrado(posicionDeClave(c, sku)?.descripcion);
     elegidas.sort((a, b) => Number(centrada(b.clave)) - Number(centrada(a.clave)));
     const vistos = new Set<string>();
-    const puntos: { clave: string; nombre: string; xPct: number; yPct: number }[] = [];
+    /* `encimadas`: las claves de los puntos que caen en el MISMO lugar que éste
+     * (Diego, 2026-11-14): al asignar, se apaga este punto y los encimados con
+     * él; los demás puntos vacíos de atrás siguen (un punto libre agrega). */
+    const puntos: {
+      clave: string;
+      nombre: string;
+      xPct: number;
+      yPct: number;
+      encimadas: string[];
+    }[] = [];
     const pendientes: { clave: string; nombre: string }[] = [];
+    const porLlave = new Map<string, (typeof puntos)[number]>();
     for (const e of elegidas) {
       const pos = posicionDeClave(e.clave, sku);
       const dib = pos ? dibujarEnSuFamilia(pos, sku) : null;
       const enc = dib ? encuadreEnVista(dib, vistaMostrada) : null;
       const llave = enc ? `${Math.round(enc.xPct)}:${Math.round(enc.yPct)}` : "";
-      if (!enc || vistos.has(llave)) pendientes.push(e);
-      else {
+      if (!enc || vistos.has(llave)) {
+        pendientes.push(e);
+        porLlave.get(llave)?.encimadas.push(e.clave);
+      } else {
         vistos.add(llave);
-        puntos.push({ ...e, xPct: enc.xPct, yPct: enc.yPct });
+        const punto = { ...e, xPct: enc.xPct, yPct: enc.yPct, encimadas: [] as string[] };
+        porLlave.set(llave, punto);
+        puntos.push(punto);
       }
     }
     return { puntos, pendientes };
@@ -1622,7 +1636,10 @@ export function Editor({
         const marcas0 = marcasPrincipalesCargadas(sku);
         const r = posicionPrincipal(
           cuerpo.map((x) => candidataDe(x, sku, marcas0, popularidad.usos)),
-          { modo: "imagen", noDisponible: (c) => bloqueoDeParte({ ...p, clave: c })?.motivo ?? null },
+          {
+            modo: "imagen",
+            noDisponible: (c) => bloqueoDeParte({ ...p, clave: c })?.motivo ?? null,
+          },
         );
         const centrada = (c: string | null) =>
           c != null && cuerpo.some((x) => x.clave === c && esEspaldaCentrado(x.descripcion));
@@ -1942,7 +1959,12 @@ export function Editor({
   /** TOCAR O SOLTAR SOBRE UNA PARTE CON UN LOGOTIPO (2026-10-19): la misma
    *  regla que el interruptor de su fila. `g0` es el logotipo arrastrado (el
    *  estado de «tomado» todavía no llegó cuando se suelta). */
-  const ponerEnParte = (parte: string, g0: (typeof logotipos)[number] | null = logoActivo) => {
+  const ponerEnParte = (
+    parte: string,
+    g0: (typeof logotipos)[number] | null = logoActivo,
+    /** Una subposición escogida a propósito (menú del punto) no se redirige. */
+    literal = false,
+  ) => {
     /* «Espalda#<clave>»: uno de los 3 puntos de espalda (2026-10-23) lleva
      * su posición exacta del ERP. */
     const [nombre, exacta] = parte.split("#") as [string, string | undefined];
@@ -1967,7 +1989,7 @@ export function Editor({
       /* El punto de puño o de espalda ya trae SU principal (`Fila#clave`). */
       if (exacta) {
         /* Espalda: el destino del punto (la centrada, si la prenda la trae). */
-        const destino = puntoDeParte(parte)?.destino ?? exacta;
+        const destino = literal ? exacta : (puntoDeParte(parte)?.destino ?? exacta);
         if (bloqueoDeParte({ ...p1, clave: destino })) return;
         return activar(p1, destino, g0);
       }
@@ -2030,7 +2052,7 @@ export function Editor({
     /* Un punto de UNA región (espalda, puño) lo resuelve `ponerEnParte`, que ya
      * separa manga y puño; la parte encendida muda su bordado. */
     if (!exacta && encendidaElegida(deLaFila(p0))) return elegirEspecifica(deLaFila(p0), clave);
-    ponerEnParte(`${nombre}#${clave}`);
+    ponerEnParte(`${nombre}#${clave}`, logoActivo, true);
     setSeccion("donde");
   };
   const soltarLogotipoEn = (huella: string, parte: string) => {
@@ -2061,7 +2083,10 @@ export function Editor({
     const p0 = exacta && q ? mapa.find((x) => x.nombre === nombre) : undefined;
     if (p0 && exacta) {
       const p1 = deLaFila(p0);
-      if (!bloqueoDeParte({ ...p1, clave: exacta })) return activar(p1, exacta, g);
+      /* El destino del punto, no su clave (Diego, 2026-11-14): en la espalda el
+       * fantasma ya mostraba la centrada y el logotipo caía en la del punto. */
+      const destino = q?.destino ?? exacta;
+      if (!bloqueoDeParte({ ...p1, clave: destino })) return activar(p1, destino, g);
     }
     ponerEnParte(parte, g);
     /* El foco (y con él la vista y el acercamiento) se queda donde se soltó. */
@@ -2246,13 +2271,32 @@ export function Editor({
        * cualquiera de sus puntos cae en la centrada (`principalDeLaZona`), así
        * que con un logotipo puesto en cualquier posición del cuerpo de atrás
        * TODOS sus puntos verdes se apagan; el del cuello sigue siendo suyo. */
+      /* v2 (Diego, 2026-11-14): ya no se apagan TODOS los puntos del cuerpo
+       * (la camisa tiene un segundo logotipo legítimo de espalda, 0801XB, y un
+       * punto libre AGREGA, regla del 23-oct). El punto cubre SU clave, las de
+       * los puntos encimados con él (`encimadas`) y lo puesto en esas mismas
+       * regiones. Su destino es la centrada mientras esté libre; ya puesta, el
+       * punto agrega en su propia posición. */
       const cuerpo = posicionesDelCuerpoDeAtras();
       if (cuerpo?.some((x) => x.clave === exacta)) {
-        const delCuerpo = new Set(cuerpo.map((x) => x.clave));
+        const aqui = [
+          exacta,
+          ...(puntosDeEspalda?.puntos.find((x) => x.clave === exacta)?.encimadas ?? []),
+        ];
+        const regiones = new Set(
+          aqui.map((c) => regionDeLaClave(c, sku)).filter((r): r is number => r != null),
+        );
+        const misma = clavesElegidas.filter((c) => {
+          if (aqui.includes(c)) return false;
+          const r = regionDeLaClave(c, sku);
+          return r != null && regiones.has(r);
+        });
         return {
-          claves: [exacta, ...clavesElegidas.filter((c) => c !== exacta && delCuerpo.has(c))],
+          claves: [...aqui, ...misma],
           get destino() {
-            return principalDeLaZona(p0, exacta).clave ?? exacta;
+            const c = principalDeLaZona(p0, exacta).clave;
+            const puesta = c != null && !estacionadas.has(c) && conContenido(renglon.elecciones[c]);
+            return c && !puesta ? c : exacta;
           },
         };
       }

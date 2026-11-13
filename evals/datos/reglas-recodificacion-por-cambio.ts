@@ -4,6 +4,7 @@ import {
   cambiosDelLogo,
   conRecodificacionPorCambio,
   edicionDelLogo,
+  medidaCongelada,
 } from "../../src/lib/erp/recodificacion-por-cambio";
 import { cargosDeRecodificacion, textoDelCargo } from "../../src/lib/erp/recodificacion";
 import { admiteCambioDeMedida } from "../../src/lib/erp/logotipos-por-sucursal";
@@ -137,6 +138,24 @@ const edP = edicionDelLogo(escalado);
 comprobar("por cambio no bloquea", edP.tamano && edP.tecnica && edP.hilos);
 comprobar("por cambio sí admite medida", admiteCambioDeMedida(escalado.recodificar));
 
+/* Medida congelada (Diego, 2026-11-14): LN14787B de NORTE ya medido 8.4×2.5 no
+ * se re-sugiere al pasarlo a la espalda; sin medida aún, sí se lee una vez. */
+const deNorte = {
+  ...base,
+  tamano: "chico",
+  recodificar: { cveLogo: "LN14787B", deSucursal: "NORTE", impreso: false },
+  arte: { anchoCm: 8.4, altoCm: 2.5, medidaFijada: true, medidaSugerida: true },
+} as unknown as Eleccion;
+comprobar("otra sucursal con medida: congelada", medidaCongelada(deNorte));
+comprobar(
+  "otra sucursal sin medida todavía: no congelada (se lee una vez)",
+  !medidaCongelada({ ...deNorte, arte: undefined }),
+);
+comprobar(
+  "compra anterior con medida: congelada",
+  medidaCongelada({ ...copia, arte: deNorte.arte }),
+);
+comprobar("por cambio: nunca congelada", !medidaCongelada({ ...escalado, arte: deNorte.arte }));
 if (fallas) {
   console.log(`\n${fallas} FALLA(S)`);
   process.exit(1);

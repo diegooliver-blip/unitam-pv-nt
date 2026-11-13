@@ -102,6 +102,7 @@ import {
   avisoDeNuevaRecodificacion,
   edicionDelLogo,
   esDeCompra,
+  medidaCongelada,
   medidaEnTexto,
 } from "@/lib/erp/recodificacion-por-cambio";
 import "./menu-de-tamano.css";
@@ -286,7 +287,13 @@ export function MenuDeTamano({
    * rellena. Un logotipo de otra sucursal sí la lee de su arte (como antes
    * del candado): sin ella caía con una medida de respaldo. */
   const llaveSug =
-    fila && el && !esDeCompra(el.recodificar) && enSugerida && proporcion !== undefined
+    fila &&
+    el &&
+    !esDeCompra(el.recodificar) &&
+    /* Medida congelada: no se re-sugiere al cambiar de posición (2026-11-14). */
+    !medidaCongelada(el) &&
+    enSugerida &&
+    proporcion !== undefined
       ? `${fila.id}|${el.tamano}|${el.tipo}|${fila.tallas.join(",")}|${origenMedida}|${proporcion?.toFixed(3)}|${tarjetas.chico}|${tarjetas.mediano}|${tarjetas.grande}`
       : null;
   const sugeridaHecha = useRef<string | null>(null);
