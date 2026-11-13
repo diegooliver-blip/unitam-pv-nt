@@ -10,6 +10,7 @@ import {
   type Partida,
 } from "@/lib/pedido-erp";
 import {
+  partidasConBordado,
   recodificacionesConPrecio,
   type Encabezado,
   type Entrega,
@@ -55,6 +56,7 @@ export function DocumentoPedido({
   firma,
   pagos = [],
   sueltas = [],
+  incluirLogo = true,
 }: {
   /** La digitalización como producto (Diego, 2026-11-04): entra a la partida
    *  de digitalizaciones de la hoja. */
@@ -69,10 +71,14 @@ export function DocumentoPedido({
   /* Con qué se pagó. En el ERP esto va en el ticket: el cliente tiene que poder
    * ver que su tarjeta se cobró por lo que dijo, y con qué referencia. */
   pagos?: readonly Pago[];
+  /** Con el bordado apagado, sus digitalizaciones y recodificaciones no se
+   *  cobran (`partidasConBordado`, igual que el total). */
+  incluirLogo?: boolean;
 }) {
   const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
+  const conLogos = partidasConBordado(partidas, incluirLogo);
   const digi = partidaDeDigitalizaciones(
-    cargosDeDigitalizacion(partidas, undefined, sueltas),
+    cargosDeDigitalizacion(conLogos, undefined, sueltas),
     partidas,
     t.tasaIva,
   );
@@ -199,10 +205,10 @@ export function DocumentoPedido({
       {/* v40 · LA PARTIDA «DIGITALIZACIONES», la misma del cierre y del PDF:
        * una fila por logotipo + técnica + tamaño, con el motivo del motor.
        * Lo que no suma va marcado y sin monto. */}
-      {recodificacionesDelPedido(partidas).length > 0 && (
+      {recodificacionesDelPedido(conLogos).length > 0 && (
         <section className="hoja-servicios" data-testid="hoja-recodificaciones">
           <p className="hoja-rotulo">Recodificaciones (logotipo de otra sucursal)</p>
-          {recodificacionesConPrecio(partidas).map((c) => (
+          {recodificacionesConPrecio(conLogos).map((c) => (
             <p key={c.cveLogo}>
               {textoDelCargo(c)} — {formatoMXN(c.monto ?? 0)} + IVA
             </p>

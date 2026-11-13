@@ -13,6 +13,7 @@ import {
 } from "@/lib/digitalizacion";
 import { CLAVE_ARTE_DEL_CLIENTE } from "@/lib/logos-norte-url";
 import { llaveDeLogo } from "@/lib/erp/pedido-nt/armar";
+import { presentacionDeCobro } from "@/lib/presentacion-de-cobro";
 
 /* v40 · El motor de cobro de digitalización, regla por regla.
  *
@@ -215,6 +216,21 @@ console.log("\nEl total suma solo lo que cobra");
     `${apagado}`,
   );
   comprobar("con el bordado prendido las partidas no cambian", partidasConBordado(ps, true) === ps);
+  /* La NOTA (hoja del cierre, desglose, comprobante, PDF) usa las mismas
+   * partidas que el total: con el bordado apagado no enseña la digitalización
+   * ni le pone «Otros cargos» negativos a la diferencia (revisión, 2026-11-13). */
+  const opcionesApagado = { incluirLogo: false };
+  const nota = presentacionDeCobro({
+    partidas: ps,
+    opciones: opcionesApagado,
+    totales: calcularTotales(ps, opcionesApagado as never, "PRUEBAS"),
+    digitalizaciones: cargosDeDigitalizacion(partidasConBordado(ps, false)),
+  });
+  comprobar(
+    "con el bordado apagado la nota no enseña digitalización ni otros cargos",
+    nota.digitalizaciones.length === 0 && nota.otros.length === 0,
+    `${nota.digitalizaciones.length} digitalizaciones, otros ${JSON.stringify(nota.otros)}`,
+  );
 }
 
 console.log("\nLa clave del origen se reinicia al cambiar de logotipo");

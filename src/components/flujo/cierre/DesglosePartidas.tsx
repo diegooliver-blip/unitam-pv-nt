@@ -27,6 +27,7 @@ import { nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
 import { arteAlNtDe } from "@/lib/imagen-al-nt";
 import { formatoMXN } from "@/lib/datos-reales";
 import { usePedido } from "@/lib/pedido-erp";
+import { partidasConBordado } from "@/lib/calculo";
 import { cargosDeDigitalizacion } from "@/lib/digitalizacion";
 import { presentacionDeCobro } from "@/lib/presentacion-de-cobro";
 import { RenglonesDePrenda } from "./NotaDeCobro";
@@ -79,7 +80,13 @@ export function DesglosePartidas() {
         partidas,
         opciones,
         totales,
-        digitalizaciones: cargosDeDigitalizacion(partidas, undefined, sueltas),
+        /* Con el bordado apagado no se cobran sus digitalizaciones: la nota
+         * usa las mismas partidas que el total (`partidasConBordado`). */
+        digitalizaciones: cargosDeDigitalizacion(
+          partidasConBordado(partidas, opciones.incluirLogo),
+          undefined,
+          sueltas,
+        ),
       }),
     [partidas, opciones, totales, sueltas],
   );
