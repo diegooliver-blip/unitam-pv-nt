@@ -11,7 +11,7 @@ import {
  *
  * Con las prendas reales del caso de producción (camisa CACSML0A2414C, polo
  * PLCSTPCJ6301C): soltar desde la tira en CADA punto del cuerpo de atrás (no el
- * cuello) deja el logotipo en la centrada (0803R2 / 080198). Tras asignar, el
+ * cuello) deja el logotipo en la centrada (0803R2 / 0803B8: la descripción EXACTA «LOGOTIPO ESPALDA CENTRADO»). Tras asignar, el
  * punto de esa posición y los encimados con él ya no se ven como libres; los
  * demás vacíos siguen (un punto libre agrega, regla del 23-oct). Un logotipo de
  * otra sucursal no cambia de medida al pasar a la espalda.
@@ -23,7 +23,7 @@ test.beforeEach(() => test.slow());
 
 const CASOS = [
   { prenda: "CACSML0A2414C", centrada: "0803R2" },
-  { prenda: "PLCSTPCJ6301C", centrada: "080198" },
+  { prenda: "PLCSTPCJ6301C", centrada: "0803B8" },
 ] as const;
 
 type Borrador = {
@@ -88,6 +88,31 @@ async function alEstudio(page: Page, prenda: string) {
 const delCuerpo = (page: Page) =>
   page.locator('[data-testid="posicion-libre-en-la-prenda"][data-punto-parte^="Espalda#"]');
 
+type Caja = { parte: string; x: number; y: number; w: number };
+/** Puntos libres de atrás que de verdad se ven (caja, visibilidad y opacidad). */
+const cajas = (page: Page) =>
+  page
+    .locator('[data-testid="posicion-libre-en-la-prenda"][data-punto-parte^="Espalda#"]')
+    .evaluateAll((ns) =>
+      ns
+        .map((n) => {
+          const e = n as HTMLElement;
+          const r = e.getBoundingClientRect();
+          const cs = getComputedStyle(e);
+          const visible =
+            r.width > 0 && cs.visibility !== "hidden" && cs.display !== "none" && +cs.opacity > 0;
+          return {
+            parte: e.dataset["puntoParte"]!,
+            x: r.x + r.width / 2,
+            y: r.y + r.height / 2,
+            w: r.width,
+            visible,
+          };
+        })
+        .filter((c) => c.visible)
+        .map(({ visible: _v, ...c }) => c),
+    ) as Promise<Caja[]>;
+
 async function arrastrar(page: Page, destino: { x: number; y: number }) {
   const logo = page.getByTestId("logotipo-para-asignar").first();
   const a = (await logo.boundingBox())!;
@@ -143,6 +168,7 @@ for (const caso of CASOS) {
       }
       const p = page.locator(`[data-punto-parte="${partes[i]}"]`);
       const r = (await p.boundingBox())!;
+      const posAntes = await cajas(page);
       await arrastrar(page, { x: r.x + r.width / 2, y: r.y + r.height / 2 });
       await expect.poll(async () => Object.keys(await elecciones(page))).toContain(caso.centrada);
       await page.locator('[data-testid="vistas-de-la-prenda"] button[title="Espalda"]').click();
@@ -152,16 +178,39 @@ for (const caso of CASOS) {
           `[data-testid="posicion-libre-en-la-prenda"][data-punto-parte="Espalda#${caso.centrada}"]`,
         ),
       ).toHaveCount(0);
-      await expect(
-        page.locator(
+      /* Ningún punto LIBRE visible queda en el sitio de la centrada ni encimado
+       * con ella (el marcador ocupado es invisible pero «visible» para
+       * Playwright: por eso se mide la geometría, no `toBeHidden`). */
+      const libresDespues = await cajas(page);
+      /* El sitio de la centrada se mide DESPUÉS (la vista cambia de encuadre al
+       * asignar): es la caja de su marcador ocupado. */
+      const oc = (await page
+        .locator(
           `[data-testid="posicion-ocupada-en-la-prenda"][data-punto-parte="Espalda#${caso.centrada}"]`,
-        ),
-      ).toBeHidden();
-      const libresDespues = (await page
-        .locator('[data-testid="posicion-libre-en-la-prenda"][data-punto-parte^="Espalda#"]')
-        .evaluateAll((ns) => ns.map((n) => (n as HTMLElement).dataset["puntoParte"]!))) as string[];
-      for (const otra of partes.filter((x) => x !== `Espalda#${caso.centrada}`))
-        expect(libresDespues, `${otra} sigue libre`).toContain(otra);
+        )
+        .first()
+        .boundingBox())!;
+      expect(oc, "la centrada tiene su marcador ocupado").toBeTruthy();
+      const centro: Caja = {
+        parte: caso.centrada,
+        x: oc.x + oc.width / 2,
+        y: oc.y + oc.height / 2,
+        w: oc.width,
+      };
+      const encima = (c: Caja) => Math.hypot(c.x - centro.x, c.y - centro.y) < (c.w + centro.w) / 2;
+      const encimados = libresDespues.filter(encima).map((c) => c.parte);
+      expect(encimados, "libres encima de la centrada").toEqual([]);
+      /* Los demás vacíos (no encimados con la centrada) siguen libres. */
+      for (const otra of partes.filter((x) => x !== `Espalda#${caso.centrada}`)) {
+        /* Encimada ANTES (mismo encuadre que el punto de la centrada): se apaga con ella. */
+        const b = posAntes.find((c) => c.parte === otra);
+        const ca = posAntes.find((c) => c.parte === `Espalda#${caso.centrada}`);
+        if (b && ca && Math.hypot(b.x - ca.x, b.y - ca.y) < (b.w + ca.w) / 2) continue;
+        expect(
+          libresDespues.map((c) => c.parte),
+          `${otra} sigue libre`,
+        ).toContain(otra);
+      }
       /* (6) Medida congelada: el mismo logotipo, la misma medida y escalón. */
       const el = await elecciones(page);
       const pecho = Object.entries(el).find(([k]) => k !== caso.centrada)?.[1] ?? pecho0;

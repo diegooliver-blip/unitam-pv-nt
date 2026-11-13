@@ -1493,12 +1493,16 @@ body:has([data-testid="estudio-de-arreglo"]) .agregar-otro {
 }
 .estudio-ctx__lista {
   display: grid;
+  /* Cada renglón mide lo que su texto (2026-11-14: en el iPad los renglones de
+   * dos líneas quedaban de 44 px y la clave se encimaba con el siguiente). */
+  grid-auto-rows: max-content;
   align-content: start;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 .estudio-ctx__lista > button {
   display: block;
+  height: auto;
   min-height: 44px;
   padding: 6px 10px;
   border: 0;

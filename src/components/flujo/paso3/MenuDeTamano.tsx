@@ -104,6 +104,7 @@ import {
   esDeCompra,
   medidaCongelada,
   medidaEnTexto,
+  numeroDeLaTarjeta,
 } from "@/lib/erp/recodificacion-por-cambio";
 import "./menu-de-tamano.css";
 
@@ -667,7 +668,12 @@ export function MenuDeTamano({
           <div className="menu-tam__segmentos">
             {opcionesTamanoDe(el.tipo).map((t) => {
               const pp = precioPorPieza(el.tipo, t.valor, lista);
-              const cm = medidaEnTextoDelTamano({ tamano: t.valor }, pos);
+              /* Medida congelada: la tarjeta dice la medida que se borda, no la del escalón. */
+              const cm = numeroDeLaTarjeta(
+                el,
+                t.valor,
+                medidaEnTextoDelTamano({ tamano: t.valor }, pos),
+              );
               return (
                 <button
                   key={t.valor}
