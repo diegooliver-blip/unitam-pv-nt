@@ -198,11 +198,14 @@ export const REGLAS: readonly Regla[] = [
       return elegidas.map((l) => ({
         id: `listas.solo-prenda.${l}`,
         regla: "listas-solo-prenda",
-        nivel: "info" as const,
-        paso: "cliente" as const,
+        /* El servidor rechaza ese pedido al levantarlo (levantar.ts,
+         * listasFueraDelPedido): es un aviso que pide actuar, en el paso del
+         * bordado, no una nota informativa. */
+        nivel: "aviso" as const,
+        paso: "bordado" as const,
         que: `${l} sólo para prendas`,
         porque: `Se eligió ${l} para cobrar, pero ${MOTIVO_SIN_PRECIO_DE_BORDADO(l)}.`,
-        como: "El bordado se cobra en otra lista del cliente.",
+        como: "Elige otra lista para cobrar el bordado (por ejemplo MENUDEO) en el carrito.",
       }));
     },
   },

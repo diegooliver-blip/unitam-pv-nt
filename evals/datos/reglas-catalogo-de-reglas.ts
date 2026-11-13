@@ -101,8 +101,11 @@ for (const registrado of [true, false]) {
   const quien = registrado ? "registrado" : "nuevo";
   const pega = soloPrenda(conLista("APROMOCION", true, registrado));
   comprobar(
-    `cliente ${quien}: APROMOCION elegida + bordado → «APROMOCION sólo para prendas» (info)`,
-    pega.length === 1 && pega[0]!.nivel === "info" && /APROMOCION/.test(pega[0]!.que),
+    `cliente ${quien}: APROMOCION elegida + bordado → «APROMOCION sólo para prendas» (aviso, pide elegir otra lista)`,
+    pega.length === 1 &&
+      pega[0]!.nivel === "aviso" &&
+      /APROMOCION/.test(pega[0]!.que) &&
+      /Elige otra lista/.test(pega[0]!.como ?? ""),
   );
   comprobar(
     `cliente ${quien}: APROMOCION elegida SIN bordado → sin aviso`,

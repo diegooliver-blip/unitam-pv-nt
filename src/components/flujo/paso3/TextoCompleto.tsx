@@ -232,9 +232,15 @@ export function TextoCompleto({
         const e = efectivo(i);
         const fuente = fuenteDeTexto(e.tipoLetra);
         const n = (i + 1) as 1 | 2 | 3;
+        /* Con un nombre por pieza, la muestra es el PRIMER nombre que la letra
+         * no puede escribir (si lo hay): el aviso de carácter revisa todos,
+         * no sólo el primero (revisor del cierre, 2026-11-14). */
+        const nombres = (t.nombresPorPieza ?? []).map((x) => x.textos[0] ?? "").filter(Boolean);
         const muestra =
           i === 0 && porPieza
-            ? (t.nombresPorPieza?.find((x) => x.textos[0])?.textos[0] ?? "")
+            ? ((fuente && nombres.find((x) => caracteresNoValidos(x.trim(), fuente.cve).length)) ??
+              nombres[0] ??
+              "")
             : linea;
         /* C1 ya lo dice `aviso-letra` con el carácter y las letras que sí lo traen:
          * un solo aviso, no tres (Diego, 2026-11-14). */
@@ -306,21 +312,23 @@ export function TextoCompleto({
                 className="mt-1.5 flex flex-wrap gap-1.5"
                 data-testid={`conversiones-${n}`}
               >
-                {CONVERSIONES.filter(([m]) => opciones.conversiones.includes(m)).map(([modo, etiqueta]) => (
-                  <button
-                    key={modo}
-                    type="button"
-                    data-testid={`convertir-${n}-${modo}`}
-                    onClick={() => {
-                      const nuevas = [...lineas];
-                      nuevas[i] = convertirTexto(linea, modo);
-                      escribe(nuevas);
-                    }}
-                    className="press tc-tap min-h-9 rounded-lg border border-border bg-card px-2.5 text-[12px] font-semibold text-foreground"
-                  >
-                    {etiqueta}
-                  </button>
-                ))}
+                {CONVERSIONES.filter(([m]) => opciones.conversiones.includes(m)).map(
+                  ([modo, etiqueta]) => (
+                    <button
+                      key={modo}
+                      type="button"
+                      data-testid={`convertir-${n}-${modo}`}
+                      onClick={() => {
+                        const nuevas = [...lineas];
+                        nuevas[i] = convertirTexto(linea, modo);
+                        escribe(nuevas);
+                      }}
+                      className="press tc-tap min-h-9 rounded-lg border border-border bg-card px-2.5 text-[12px] font-semibold text-foreground"
+                    >
+                      {etiqueta}
+                    </button>
+                  ),
+                )}
               </div>
             )}
 

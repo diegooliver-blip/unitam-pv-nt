@@ -205,6 +205,17 @@ export function EstudioDeLaPrenda({
                 Personalizar esta prenda
               </p>
               <p className="prenda-ventana__titulo">{titulo}</p>
+              {/* En tablet no hay cursor: el motivo de un «Generar» apagado se
+               * lee, no sólo vive en el title. */}
+              {generarBloqueado && (
+                <p
+                  role="status"
+                  data-testid="motivo-generar-bloqueado"
+                  className="mt-0.5 text-xs font-semibold text-destructive"
+                >
+                  {motivoParaRevisar(partida, true, BOTON_GENERAR_VENTANA)}
+                </p>
+              )}
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <button
@@ -219,7 +230,7 @@ export function EstudioDeLaPrenda({
                     : undefined
                 }
                 onClick={() => {
-                  if (motivoParaRevisar(partida, true, BOTON_GENERAR_VENTANA)) return;
+                  if (generarBloqueado) return;
                   generarEstaPrenda("cerrar");
                 }}
                 className="tela-boton-hilo"
