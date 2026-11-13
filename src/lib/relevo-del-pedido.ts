@@ -64,9 +64,11 @@ export type LlegadaDelCelular = {
 };
 
 const cola: LlegadaDelCelular[] = [];
+const oyentesDeLaCola = new Set<() => void>();
 
 export function ponerEnLaCola(x: LlegadaDelCelular): void {
   cola.push(x);
+  oyentesDeLaCola.forEach((f) => f());
 }
 export function tomarDeLaCola(): LlegadaDelCelular | null {
   return cola.shift() ?? null;
@@ -74,9 +76,83 @@ export function tomarDeLaCola(): LlegadaDelCelular | null {
 export function cuantasEnLaCola(): number {
   return cola.length;
 }
+/** Avisa cada vez que entra algo a la cola (para el aviso en el estudio). */
+export function alLlegarALaCola(f: () => void): () => void {
+  oyentesDeLaCola.add(f);
+  return () => {
+    oyentesDeLaCola.delete(f);
+  };
+}
+
+/* ── EL ACUSE DE RECIBO (auditoría 2026-11-12) ─────────────────────────────
+ * El servidor ya no borra la imagen al entregarla: la borra cuando la tablet
+ * dice que la tiene (`acuse` en `consultarLogo`). Aquí se apunta qué ids ya
+ * están a salvo en la tablet —enseñados o en la cola— para mandarlos en la
+ * siguiente pregunta, y cuáles ya se vieron, para no tomar dos veces la misma
+ * si el acuse se perdió en la red. */
+const vistas = new Set<string>();
+let porAcusar: { sesion: string; ids: string[] } | null = null;
+
+/** `true` si es la primera vez que la tablet ve esta imagen. */
+export function primeraVezQueLlega(sesion: string, id: string): boolean {
+  const llave = `${sesion}/${id}`;
+  if (!porAcusar || porAcusar.sesion !== sesion) porAcusar = { sesion, ids: [] };
+  if (!porAcusar.ids.includes(id)) porAcusar.ids.push(id);
+  if (vistas.has(llave)) return false;
+  vistas.add(llave);
+  return true;
+}
+/** Lo que hay que acusar en la próxima pregunta de esa sesión. */
+export function acusesPendientes(sesion: string): string[] {
+  return porAcusar && porAcusar.sesion === sesion ? [...porAcusar.ids] : [];
+}
+/** El servidor contestó: esos ids ya se borraron allá. */
+export function acusesEntregados(sesion: string, ids: readonly string[]): void {
+  if (!porAcusar || porAcusar.sesion !== sesion) return;
+  porAcusar.ids = porAcusar.ids.filter((id) => !ids.includes(id));
+}
+
+/* ── QUIÉN ESCUCHA ─────────────────────────────────────────────────────────
+ * Mientras el código está en pantalla escucha `LlegaDelCelular`. Cuando se
+ * cierra («Sí, continuar al estudio», otra prenda), escucha el oyente de
+ * fondo del pedido (`use-oyente-del-relevo.ts`) mientras la sesión viva: lo
+ * que el cliente sigue mandando entra a la cola en vez de caducar callado.
+ * Nunca los dos a la vez. */
+let enPantalla = 0;
+export function escuchaEnPantalla(): () => void {
+  enPantalla += 1;
+  let suelto = false;
+  return () => {
+    if (suelto) return;
+    suelto = true;
+    enPantalla -= 1;
+  };
+}
+/** La sesión que debe sondear el oyente de fondo, o `null` si no le toca. */
+export function sesionParaElFondo(ahora = Date.now()): string | null {
+  if (enPantalla > 0 || !actual) return null;
+  return ahora - actual.desde < VIVE_MS ? actual.sesion : null;
+}
+
+/** PEDIDO NUEVO, RELEVO NUEVO (auditoría 2026-11-12). Inicio, descartar o
+ *  «Siguiente cliente» olvidan el código y la cola: lo que mandó el cliente
+ *  anterior nunca aparece en el pedido del siguiente. Dentro del MISMO
+ *  pedido el código se reusa (Diego, 2026-10-26). */
+export function olvidarRelevoDelPedido(): void {
+  actual = null;
+  cola.length = 0;
+  vistas.clear();
+  porAcusar = null;
+  oyentesDeLaCola.forEach((f) => f());
+}
 
 /** Sólo para pruebas. */
 export function _reiniciarRelevoDelPedido(): void {
-  actual = null;
-  cola.length = 0;
+  olvidarRelevoDelPedido();
+  enPantalla = 0;
+}
+
+/** La sesión vigente sin tocarla (para saber si una respuesta es de ésta). */
+export function sesionActualDelRelevo(): string | null {
+  return actual?.sesion ?? null;
 }

@@ -26,6 +26,7 @@ import { Escena, HiloDelPedido, TelaViva, type PasoDelHilo } from "@/components/
 import { useDireccion } from "@/components/tela/useDireccion";
 import { AvisoDelErp } from "@/components/AvisoDelErp";
 import { AtencionEnElPie } from "@/components/AtencionDeLaTablet";
+import { OyenteDelRelevo } from "@/components/erp/bordado/OyenteDelRelevo";
 import { ProveedorPaso, type MarcaPaso } from "@/components/flujo/navegacion";
 import { limpiarNotificaciones } from "@/lib/notificaciones";
 import { BarraResolviendo } from "@/components/flujo/BarraResolviendo";
@@ -582,6 +583,7 @@ function Flujo() {
              * y se corrigen aquí mismo: sucursal y quién atiende abren su
              * selector (auditoría UX, punto 2). */}
             <AtencionEnElPie />
+            <OyenteDelRelevo />
           </footer>
         </div>
       </ProveedorAtras>
