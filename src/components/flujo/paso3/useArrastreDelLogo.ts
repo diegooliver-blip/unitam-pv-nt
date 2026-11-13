@@ -160,6 +160,10 @@ export function useArrastreDelLogo<Id>(o: {
     onDragStart: (ev: { preventDefault: () => void }) => ev.preventDefault(),
     onPointerDown: (ev: PointerEvent<HTMLElement>) => {
       if (ev.button !== 0) return;
+      /* Un segundo dedo o la palma a media arrastrada no pisan el gesto vivo:
+       * si lo pisaran, el fantasma y la zona iluminada se quedaban pegados. */
+      const vivo = gesto.current;
+      if (vivo?.arrastra && vivo.pid !== ev.pointerId) return;
       recienArrastro.current = false;
       gesto.current = {
         id,
@@ -196,13 +200,15 @@ export function useArrastreDelLogo<Id>(o: {
       if (!g.raf) g.raf = requestAnimationFrame(pintar);
     },
     onPointerUp: (ev: PointerEvent<HTMLElement>) => {
+      if (gesto.current && gesto.current.pid !== ev.pointerId) return;
       const g = terminar();
       if (!g?.arrastra) return;
       recienArrastro.current = true;
       const d = destinoEn(ev.clientX, ev.clientY, g.medidos!.destinos, g.sobre?.parte ?? null);
       opciones.current.alSoltar(id, d, ev.clientX, ev.clientY, ev.currentTarget);
     },
-    onPointerCancel: () => {
+    onPointerCancel: (ev: PointerEvent<HTMLElement>) => {
+      if (gesto.current && gesto.current.pid !== ev.pointerId) return;
       terminar();
     },
   });

@@ -148,6 +148,11 @@ export function tamanoQueCabe(
  *  destino sólo tiene espaldas laterales en el ERP (Diego, 2026-11-04). */
 export const SIN_ESPALDA_CENTRADA =
   "Esta prenda no tiene espalda centrada en el ERP: elige la posición";
+/** 2026-11-13 · La prenda sí tiene espalda centrada en el ERP, pero en su foto
+ *  ninguna cabe (la filipina de restaurante FICS000B5502U lleva una ventila a
+ *  lo largo de la espalda): no se pone donde no se ve; la colaboradora elige. */
+export const ESPALDA_CENTRADA_NO_CABE =
+  "En la espalda de esta prenda no cabe el logotipo centrado: elige la posición";
 const esEspalda = (fila: string) => /espalda|atr[aá]s/i.test(fila);
 
 const TAMANO_DE_ID = { 4: "chico", 3: "mediano", 2: "grande", 1: "grande" } as const;
@@ -249,6 +254,12 @@ export function traducirBordadoAPrenda(
      * derecha»), la prenda queda para revisar y la colaboradora elige. */
     if (esEspalda(fila) && ladoO === "centro" && !candidatas.some((p) => rango(p) === 0))
       return revisar(SIN_ESPALDA_CENTRADA);
+    if (
+      esEspalda(fila) &&
+      ladoO === "centro" &&
+      !candidatas.some((p) => rango(p) === 0 && lugar.get(claveDe(p))!.cabe)
+    )
+      return revisar(ESPALDA_CENTRADA_NO_CABE);
     const logo = medidaDe(e);
     let elegida = candidatas[0]!;
     let copia: Eleccion = { ...e };

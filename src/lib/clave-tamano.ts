@@ -426,7 +426,7 @@ export function combinacionesDelCatalogo(): CombinacionClave[] {
   for (const f of FILAS) {
     const idTamano = ID_POR_NOMBRE[f["Tamaño"]];
     if (idTamano === undefined) continue;
-    const llave = `${f.Tipo} ${f["Tamaño"]}`;
+    const llave = `${f.Tipo}\u0000${f["Tamaño"]}`;
     if (vistas.has(llave)) continue;
     vistas.add(llave);
     const candidatas = candidatasDeTamano(f.Tipo, idTamano);
