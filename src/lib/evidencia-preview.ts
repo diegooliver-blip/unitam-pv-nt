@@ -909,7 +909,7 @@ export function huellasDelPedido(partidas: readonly PartidaVista[]): HuellasDelP
 }
 
 /** LA DIGITALIZACIÓN COMO PRODUCTO ENTRA EN LO FIRMADO (Diego, 2026-11-04).
- *  Una huella por suelta, con llave `suelta   <id>`: cambiar su modo, su
+ *  Una huella por suelta, con llave `suelta \u0000 <id>`: cambiar su modo, su
  *  logotipo, su técnica, su tamaño o su posición planeada tira la firma igual
  *  que un bordado. Sin dependencias en tiempo de carga (`digitalizacion-suelta`
  *  sólo como tipo). */

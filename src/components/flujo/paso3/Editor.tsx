@@ -547,14 +547,14 @@ export function Editor({
     .flatMap((r) =>
       Object.entries(r.elecciones)
         .filter(([, e]) => e.arteDelCliente && e.modo === "imagen" && e.descripcion === undefined)
-        .map(([clave]) => `${r.sku} ${clave}`),
+        .map(([clave]) => `${r.sku}\u0000${clave}`),
     )
     .join("|");
   useEffect(() => {
     const d = descripcionSugerida(encabezado.cliente);
     if (!d || !sinDescripcion) return;
     for (const k of sinDescripcion.split("|")) {
-      const [sku, clave] = k.split(" ");
+      const [sku, clave] = k.split("\u0000");
       if (sku && clave) setEleccion(partida.id, sku, clave, { descripcion: d }, true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
