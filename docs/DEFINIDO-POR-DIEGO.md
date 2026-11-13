@@ -2231,8 +2231,9 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
 ## 2026-11-12 · Comprar otra vez: medida fija
 
 - **2026-11-12 · Comprar otra vez: los logotipos de la compra anterior entran como recodificación con su
-  medida fija; tamaño, medida y técnica no se cambian; hilos y textos sí.** La copia lleva
-  `recodificar.deCompra` (`src/lib/erp/recodificacion.ts`) y `edicionDelLogo`
+  medida fija; tamaño, medida y técnica no se cambian; hilos y textos sí.** La copia
+  (`comprarOtraVez`, `src/lib/comprar-otra-vez.ts`) marca cada logotipo con `recodificar.deCompra`
+  (serie y folio; tipo en `src/lib/erp/recodificacion.ts`) y `edicionDelLogo`
   (`src/lib/erp/recodificacion-por-cambio.ts`) devuelve `tamano:false`, `tecnica:false`, `hilos:true`
   con el motivo «Viene de la compra …». Quedan bloqueados los segmentos Chico/Mediano/Grande, Alto y
   Ancho, la técnica, la medida sugerida automática, «Ajustar logotipo» y la rueda; el chip dice
