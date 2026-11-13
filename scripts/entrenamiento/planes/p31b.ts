@@ -6,4 +6,7 @@ if (!(await desglose.isVisible().catch(() => false))) await page.mouse.click(149
 await page.waitForTimeout(600);
 await desglose.click();
 await page.waitForTimeout(3000);
-log("FOLIO", await p.cerrar(page, foto, log, { n: 31, cliente: { busqueda: "", clave: "" }, prendas: [] }));
+log(
+  "FOLIO",
+  await p.cerrar(page, foto, log, { n: 31, cliente: { busqueda: "", clave: "" }, prendas: [] }),
+);

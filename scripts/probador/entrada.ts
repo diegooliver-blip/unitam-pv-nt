@@ -6,8 +6,22 @@ const c = document.getElementById("c") as HTMLCanvasElement;
 const p = crearProbador(c);
 let mapas: MapasDelBordado = mapasDeEjemplo();
 const w = window as unknown as Record<string, unknown>;
-w.pintar = (tejido: Tejido, colorHex: string, zoom: number, cx = 0.5, cy = 0.5, az = -Math.PI / 4, el = Math.PI / 4) => {
-  p.dibujar({ mapas, tela: { tejido, colorHex }, luz: { azimut: az, elevacion: el }, zoom, centro: { x: cx, y: cy } });
+w.pintar = (
+  tejido: Tejido,
+  colorHex: string,
+  zoom: number,
+  cx = 0.5,
+  cy = 0.5,
+  az = -Math.PI / 4,
+  el = Math.PI / 4,
+) => {
+  p.dibujar({
+    mapas,
+    tela: { tejido, colorHex },
+    luz: { azimut: az, elevacion: el },
+    zoom,
+    centro: { x: cx, y: cy },
+  });
 };
 w.fps = (n: number) => {
   const g = c.getContext("webgl2") as WebGL2RenderingContext;
@@ -36,5 +50,10 @@ w.cargarLogo = async (dataUrl: string, anchoCm: number) => {
     { ancho: cv.width, alto: cv.height, rgba: d.data },
     { anchoCm, altoCm: (anchoCm * cv.height) / cv.width },
   );
-  return { ms: performance.now() - t0, ancho: mapas.ancho, alto: mapas.alto, hilos: mapas.hilos.length };
+  return {
+    ms: performance.now() - t0,
+    ancho: mapas.ancho,
+    alto: mapas.alto,
+    hilos: mapas.hilos.length,
+  };
 };

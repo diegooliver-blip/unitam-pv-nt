@@ -1,10 +1,6 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import {
-  alCarrito,
-  clienteNuevo,
-  marcarDesdeElCarrito,
-  aceptarRecodificacionSiAparece,
-} from "./entrar";
+import { alCarrito, clienteNuevo, marcarDesdeElCarrito } from "./entrar";
 
 /* v44 · MEDIDA LIBRE DEL LOGOTIPO CON LÍMITE DEL BASTIDOR (Diego, 2026-10-15).
  *
@@ -33,20 +29,18 @@ test("medida libre: sugerida llena, avisa fuera del bastidor sin bloquear y se c
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
   await marcarDesdeElCarrito(page, /POLO/i);
 
-  /* 4.1 Logotipo del índice. */
-  await page.getByTestId("ver-indice").click();
-  await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
-  await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });
-  await aceptarRecodificacionSiAparece(page);
-  const siguiente = page.getByTestId("siguiente-al-tamano");
-  const seguir = page.getByTestId("resultado-seguir");
+  /* 4.1 Logotipo SUBIDO: el del índice de otra sucursal tiene el tamaño fijo
+   * desde el 2026-10-23, y aquí se prueba la medida libre. */
+  await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {
+    name: "logo-unitam.png",
+    mimeType: "image/png",
+    buffer: readFileSync("public/logo-unitam.png"),
+  });
+  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+  await page.getByTestId("resultado-seguir").click();
   const hilos = page.getByTestId("hilos-continuar");
-  await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
-  if (await seguir.isVisible()) await seguir.click();
-  if (await hilos.isVisible()) {
-    await expect(hilos).toBeEnabled({ timeout: 15_000 });
-    await hilos.click();
-  } else await siguiente.click();
+  await expect(hilos).toBeEnabled({ timeout: 15_000 });
+  await hilos.click();
 
   /* 4.2 Dónde va. */
   await page.getByTestId("logotipo-para-asignar").first().click();

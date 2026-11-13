@@ -59,7 +59,7 @@ function claveDeOmisionVieja(sku: string, filaNombre: string, w: number, h: numb
     )[0]?.x;
   return mejor && (uso(mejor.clave) > 0 || (mejor.usos ?? 0) > 0) ? mejor.clave : fila.clave;
 }
-const principalDe = (sku: string, filaNombre: string, orden?: (xs: any[]) => any[]) => {
+const principalDe = (sku: string, filaNombre: string, orden?: <T>(xs: T[]) => T[]) => {
   const fila = posicionesDelMapa(sku).find((f) => f.nombre === filaNombre)!;
   const pop = usosDePosicionEnLaPrenda(sku, "0M");
   const marcas = marcasPrincipalesDeLaPrenda(datos, sku);
@@ -103,7 +103,7 @@ comprobar(
 /* (3) Datos del SP en orden revuelto → el mismo resultado. */
 let igual = true;
 let semilla = 7;
-const revolver = (xs: any[]) =>
+const revolver = <T>(xs: T[]): T[] =>
   [...xs].sort(() => (semilla = (semilla * 9301 + 49297) % 233280) / 233280 - 0.5);
 for (let i = 0; i < 25; i++)
   if (principalDe(CAMISA, "Pecho derecho", revolver).clave !== principal.clave) igual = false;

@@ -27,4 +27,7 @@ await page.waitForTimeout(1500);
 await foto("p30-03-carrito");
 await page.getByRole("button", { name: "Pagar ahora" }).click();
 await page.waitForTimeout(2000);
-log("FOLIO", await p.cerrar(page, foto, log, { n: 30, cliente: { busqueda: "", clave: "" }, prendas: [] }));
+log(
+  "FOLIO",
+  await p.cerrar(page, foto, log, { n: 30, cliente: { busqueda: "", clave: "" }, prendas: [] }),
+);

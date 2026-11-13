@@ -19,7 +19,10 @@ await tarjeta.scrollIntoViewIfNeeded();
 log("tarjeta", (await tarjeta.innerText()).replace(/\s+/g, " "));
 await tarjeta.click();
 await page.getByTestId("digitalizacion-con-logo").click();
-await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', "e2e/fixtures/formatos/logo.png");
+await page.setInputFiles(
+  '[data-testid="de-donde-sale"] input[type="file"]',
+  "e2e/fixtures/formatos/logo.png",
+);
 const resultado = page.getByTestId("resultado-del-logotipo");
 await expect(resultado).toBeVisible({ timeout: 120_000 });
 await foto("p35-01-resultado");
@@ -27,12 +30,18 @@ await resultado.getByTestId("resultado-corregir").click();
 await expect(page.getByTestId("estudio-de-arreglo")).toBeVisible();
 await page.getByTestId("arreglo-guardar").click();
 await expect(page.getByTestId("hoja-digitalizacion")).toHaveAttribute("data-paso", "planeado");
-log("planeado", (await page.getByTestId("hoja-digitalizacion").innerText()).replace(/\s+/g, " ").slice(0, 300));
+log(
+  "planeado",
+  (await page.getByTestId("hoja-digitalizacion").innerText()).replace(/\s+/g, " ").slice(0, 300),
+);
 const desc = page.getByTestId("descripcion-del-logotipo");
 await expect(desc).toBeVisible({ timeout: 15_000 });
 await desc.fill("PRUEBA DIGIT");
 await page.waitForTimeout(800);
-log("hoja", (await page.getByTestId("hoja-digitalizacion").innerText()).replace(/\s+/g, " ").slice(0, 900));
+log(
+  "hoja",
+  (await page.getByTestId("hoja-digitalizacion").innerText()).replace(/\s+/g, " ").slice(0, 900),
+);
 await foto("p35-02-planeado");
 await page.getByTestId("digitalizacion-agregar").click();
 await page.getByRole("button", { name: /Ver carrito y continuar/ }).click();
@@ -41,4 +50,7 @@ await foto("p35-03-carrito");
 await page.getByRole("button", { name: "Pagar ahora" }).click();
 await page.waitForTimeout(2000);
 await e.confirmarTelaDeMuestra(page);
-log("FOLIO", await p.cerrar(page, foto, log, { n: 35, cliente: { busqueda: "", clave: "" }, prendas: [] }));
+log(
+  "FOLIO",
+  await p.cerrar(page, foto, log, { n: 35, cliente: { busqueda: "", clave: "" }, prendas: [] }),
+);
