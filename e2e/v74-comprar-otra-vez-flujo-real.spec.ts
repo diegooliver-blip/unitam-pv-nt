@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { clienteNuevo, irAlCierre } from "./entrar";
+import { clienteNuevo } from "./entrar";
 
 /* v74 · «COMPRAR OTRA VEZ» POR EL FLUJO REAL (Diego, 2026-11-13).
  *
@@ -157,7 +157,7 @@ test("comprar otra vez por el botón: el copiado se quita, el que queda conserva
     .getByRole("button", { name: /Pagar ahora|Continuar|Revisar/i })
     .first()
     .click();
-  await irAlCierre(page, "pedido").catch(() => {});
+  /* Con bordado copiado, «Continuar» abre el estudio (4.x), no el cierre. */
   await expect.poll(() => paso(page), { timeout: 20_000 }).toMatch(/^(4\.\d|5\.\d)$/);
   for (let i = 0; i < 4 && !/^4\.1$/.test(await paso(page)); i++) {
     await page.getByTitle("Regresar un paso").click();
@@ -173,11 +173,23 @@ test("comprar otra vez por el botón: el copiado se quita, el que queda conserva
     .toBe(1);
   if (dir) await page.screenshot({ path: `${dir}/v74-quitado.png` });
 
-  /* 4 · El que queda sigue de compra y sin generar. PENDIENTE (2026-11-13):
-   * comprobar en pantalla el tamaño bloqueado en «Tamaño y ajustes»; desde 4.1
-   * la pestaña no está a la vista y hay que avanzar con «Siguiente». */
+  /* 4 · El que queda sigue de compra y sin generar. */
   const resto = Object.values((await partidas(page))[0]!.renglones[0]!.elecciones);
   expect(resto[0]!.recodificar?.deCompra).toBeTruthy();
   expect(resto[0]!.generado).toBe(false);
-  await expect(page.getByText("Agrega otro logotipo")).toBeVisible();
+
+  /* 5 · EN PANTALLA, en «Tamaño y ajustes»: medida fija y tamaño bloqueado. */
+  const siguiente = page.getByTestId("siguiente-al-tamano");
+  if (await siguiente.isVisible()) await siguiente.click();
+  await page.getByTestId("continuar-posiciones").click();
+  await expect(page.getByTestId("chip-medida-fija").first()).toBeVisible({ timeout: 10_000 });
+  const segmentos = page.getByTestId("tamano-segmento");
+  expect(await segmentos.count()).toBeGreaterThan(0);
+  for (const s of await segmentos.all()) await expect(s).toBeDisabled();
+  if (dir) await page.screenshot({ path: `${dir}/v74-tamano-bloqueado.png` });
+
+  /* PENDIENTE (2026-11-13): quitar desde el menú del logotipo sobre la prenda
+   * (clic derecho → «Quitar de…») dejó 1 elección en el borrador; falta ver si
+   * `posicion-enfocada-en-la-prenda` es la del copiado. Agregar un logo nuevo,
+   * cambiar talla/cantidad y quitar la partida tampoco están aquí aún. */
 });

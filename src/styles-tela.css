@@ -410,6 +410,10 @@
   align-items: stretch;
 }
 .tela-hilo .tela-etiqueta__papel {
+  /* Sin esto la columna del grid medía lo que el texto y un cliente largo
+   * («CLIENTE COMPRA OTRA VEZ») se encimaba con PRENDAS en 1536×730. */
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
   min-width: 150px;
   max-width: 260px;
   min-height: 0;
