@@ -1,4 +1,5 @@
-import matriz from "@/../datos-reales/derivados/matriz-posiciones.json";
+import matriz from "@/../datos-reales/derivados/matriz-posiciones.compacta.json";
+import { expandirMatriz, type MatrizCompacta } from "@/lib/matriz-compacta";
 import { derivarTamano, NOMBRE_ID_TAMANO, type IdTamano } from "@/lib/logo-compilador";
 import { precioLogo, servicioLogo } from "@/lib/catalogo-oficial";
 import { AROS } from "@/lib/limites-bordado";
@@ -69,8 +70,11 @@ export type PosicionDelCatalogo = {
   estatus?: number | null;
 };
 
-export const POSICIONES: readonly PosicionDelCatalogo[] =
-  matriz.posiciones as PosicionDelCatalogo[];
+/* Se baja empacada (`matriz-posiciones.compacta.json`, 0.9 MB en vez de 3.1 MB
+ * en la carga inicial) y se arma aquí una sola vez, idéntica a la original. */
+export const POSICIONES: readonly PosicionDelCatalogo[] = expandirMatriz(
+  matriz as unknown as MatrizCompacta,
+) as unknown as PosicionDelCatalogo[];
 
 export const clavePosicion = (p: { linea: string; sublinea: string; clave: string }): string =>
   `${p.linea}${p.sublinea}${p.clave}`;
