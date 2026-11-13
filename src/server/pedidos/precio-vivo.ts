@@ -135,6 +135,89 @@ export function tablaDeLaRespuesta(
   return new Map([[llave, preciosDeFilas(r.data.precios, respuesta.al)]]);
 }
 
+/** Varias respuestas de `/precios` (una por modelo × lista) en UNA tabla. Lo
+ *  que no contestó o llegó de la copia local no entra: esa llave queda sin
+ *  precio vivo y el renglón conserva el que tenía. */
+export function tablaDeLasRespuestas(
+  respuestas: ReadonlyArray<{
+    modelo: string;
+    lista: string;
+    respuesta: { datos: unknown; al: string; copiaLocal?: boolean } | null | undefined;
+  }>,
+): TablaDePreciosVivos {
+  const tabla = new Map<string, PreciosDeModeloLista | null>();
+  for (const x of respuestas) {
+    const una = tablaDeLaRespuesta(x.modelo, x.lista, x.respuesta);
+    if (una) for (const [k, v] of una) tabla.set(k, v);
+  }
+  return tabla;
+}
+
+/** Los modelo × lista de un pedido, sin repetir (lo que hay que pedir al ERP). */
+export function paresDePrecio(
+  partidas: ReadonlyArray<{ modelo: string; lista: string }>,
+): Array<{ modelo: string; lista: string }> {
+  const unicos = new Map<string, { modelo: string; lista: string }>();
+  for (const p of partidas)
+    if (p.modelo.trim())
+      unicos.set(llaveDePrecio(p.modelo, p.lista), { modelo: p.modelo, lista: p.lista });
+  return [...unicos.values()];
+}
+
+/* ── UN SOLO PRECIO EN LA TABLET (auditoría 2026-11-12) ───────────────────
+ * Las ediciones del carrito y del cierre («Agregar talla», cambiar modelo o
+ * color, la lista de la prenda o del pedido, «Comprar otra vez») cotizan con
+ * la copia (`precioOficialDe`). El servidor cobra con el precio vivo y
+ * rechaza lo firmado si no cuadra, y volver a firmar no lo arreglaba porque
+ * la tablet seguía con la copia. Esta función vuelve a cotizar con la MISMA
+ * tabla del cobro cada renglón cuyo modelo × lista sí contestó el ERP; lo
+ * demás no se toca. Si nada cambió, regresa el MISMO arreglo (sin render). */
+export function conPreciosVivos<
+  P extends {
+    modelo: string;
+    lista: string;
+    renglones: ReadonlyArray<{ talla: string; precio: number }>;
+  },
+>(
+  partidas: readonly P[],
+  tabla: TablaDePreciosVivos | null | undefined,
+): { partidas: P[]; cambiados: number } {
+  let cambiados = 0;
+  const nuevas = partidas.map((p) => {
+    if (!tabla?.get(llaveDePrecio(p.modelo, p.lista))) return p;
+    let tocada = false;
+    const renglones = p.renglones.map((r) => {
+      const precio = precioDelRenglon(tabla, p.modelo, r.talla, p.lista).precio;
+      if (Math.abs(precio - r.precio) < 0.005) return r;
+      tocada = true;
+      cambiados += 1;
+      return { ...r, precio };
+    });
+    return tocada ? { ...p, renglones } : p;
+  });
+  return { partidas: cambiados ? nuevas : (partidas as P[]), cambiados };
+}
+
+/** El precio de cada renglón como quedó en la tablet (lo firmado), en forma de
+ *  tabla. Respaldo del envío al NT mientras la tabla viva no llega. */
+export function tablaDeLasPartidas(
+  partidas: ReadonlyArray<{
+    modelo: string;
+    lista: string;
+    renglones: ReadonlyArray<{ talla: string; precio: number }>;
+  }>,
+  al: string,
+): TablaDePreciosVivos {
+  const filas = new Map<string, FilaDePrecioVivo[]>();
+  for (const p of partidas) {
+    const k = llaveDePrecio(p.modelo, p.lista);
+    const f = filas.get(k) ?? [];
+    for (const r of p.renglones) f.push({ talla: r.talla, precio: r.precio });
+    filas.set(k, f);
+  }
+  return new Map([...filas].map(([k, f]) => [k, preciosDeFilas(f, al)]));
+}
+
 /* ── Carga con caché corta ─────────────────────────────────────────────── */
 
 /** Consulta al ERP de un modelo × lista (ID del ERP). `null` o excepción =

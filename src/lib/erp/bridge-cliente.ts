@@ -24,6 +24,11 @@ import { fuenteDeServerFns, type FuenteDelErp, type RecursoDelErp } from "@/lib/
 import { modoDeConexion, type ModoDeConexion } from "@/lib/erp/modo-de-conexion";
 import { TEXTO_DEL_MOTIVO, type MotivoSinErp } from "@/lib/erp/puente-remoto";
 import {
+  listaErp,
+  tablaDeLasRespuestas,
+  type TablaDePreciosVivos,
+} from "@/server/pedidos/precio-vivo";
+import {
   crearRutaAlBridge,
   ErrorDeRuta,
   rutaAlBridge,
@@ -843,6 +848,38 @@ export function usePreciosDelModelo(modelo: string | null, lista: string | null)
   const r = useConsulta(base && vuelta ? `${base}#${vuelta}` : base, () => bridge.precios(m, l));
   const actualizar = useCallback(() => setVuelta((v) => v + 1), []);
   return { ...r, actualizar };
+}
+
+/** El precio vivo de TODO el pedido: una lectura de `/precios` por modelo ×
+ *  lista, con las MISMAS llaves de caché que `usePreciosDelModelo` (Paso 2) y
+ *  la misma ruta con que cobra el servidor. `null` mientras no llega o sin
+ *  bridge; lo que no contestó no entra en la tabla (se queda la copia). */
+export function usePreciosVivosDelPedido(
+  pares: ReadonlyArray<{ modelo: string; lista: string }>,
+): TablaDePreciosVivos | null {
+  const pedir = pares
+    .map((p) => ({ ...p, m: p.modelo.trim().toUpperCase(), l: listaErp(p.lista) }))
+    .filter((p) => p.m);
+  const llave = [...new Set(pedir.map((p) => `${p.m}:${p.l}|${p.lista}`))].sort().join(",");
+  const epocaVista = useEpoca(true);
+  const [estado, setEstado] = useState<{ llave: string; tabla: TablaDePreciosVivos } | null>(null);
+  useEffect(() => {
+    if (!llave || !bridge.activo) return;
+    let vivo = true;
+    void Promise.all(
+      pedir.map((p) =>
+        consultar(`precios:${p.m}:${p.l}`, () => bridge.precios(p.m, p.l), EDAD_MAXIMA_VOLATIL_MS)
+          .catch(() => null)
+          .then((respuesta) => ({ modelo: p.modelo, lista: p.lista, respuesta })),
+      ),
+    ).then((rs) => vivo && setEstado({ llave, tabla: tablaDeLasRespuestas(rs) }));
+    return () => {
+      vivo = false;
+    };
+    // `pedir` cambia en cada render; la llave ya lo identifica.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [llave, epocaVista]);
+  return estado && estado.llave === llave ? estado.tabla : null;
 }
 
 /** Modelos de una clase (familia) del catálogo. */

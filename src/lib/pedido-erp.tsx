@@ -27,6 +27,8 @@ import {
   type ParamsDeFirma,
 } from "@/lib/evidencia-preview";
 import { conLista } from "@/lib/precio-de-partida";
+import { usePreciosVivosDelPedido } from "@/lib/erp/bridge-cliente";
+import { conPreciosVivos, paresDePrecio } from "@/server/pedidos/precio-vivo";
 import { armarSolicitud, falloDeLlamada } from "@/lib/pedido-solicitud";
 import { leerError } from "@/server/plataforma/errores";
 import type { ErrorLevantar, PedidoLevantado } from "@/server/pedidos/contrato";
@@ -379,6 +381,25 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   const [pagos, setPagos] = useState<Pago[]>([]);
   const [folio, setFolio] = useState<string | null>(null);
   const [folioProvisional, setFolioProvisional] = useState(() => folioSugerido("EV"));
+  /* UN SOLO PRECIO: EL QUE COBRA EL SERVIDOR (auditoría 2026-11-12). Las
+   * ediciones del carrito y del cierre cotizan con la copia; aquí se vuelve a
+   * cotizar todo el pedido con el precio vivo de IV00108 en cuanto llega y
+   * tras cada edición (la misma tabla que Paso 2 y que el cobro). Si el precio cambia ya firmado, la
+   * huella del cobro tira la firma con su aviso y se firma con el precio
+   * bueno. Con folio ya no se toca: lo levantado es lo que se cobró. */
+  const paresDelPedido = useMemo(() => paresDePrecio(partidas), [partidas]);
+  const preciosVivos = usePreciosVivosDelPedido(paresDelPedido);
+  useEffect(() => {
+    if (!preciosVivos || folio !== null) return;
+    const { partidas: nuevas, cambiados } = conPreciosVivos(partidas, preciosVivos);
+    if (cambiados === 0) return;
+    setPartidas(nuevas);
+    notificar({
+      tipo: "restriccion",
+      texto: `Se actualizó el precio de ${cambiados} ${cambiados === 1 ? "talla" : "tallas"} con la lista vigente del sistema.`,
+    });
+  }, [preciosVivos, folio, partidas]);
+
   /* Respaldo de una sola jugada. Es lo que hace reversible cada edición que
    * RENO hace por voz: se guarda el estado ANTES de escribir y "Deshacer" lo
    * regresa sin pasar por el asistente. Uno solo, a propósito: un historial
