@@ -425,6 +425,22 @@ export function tituloDeEnviados(n: number): string {
 /** Tope de la espera entre sondeos cuando el relevo lleva rato fallando. */
 export const ESPERA_MAX_DEL_SONDEO_MS = 5_000;
 
+/** UNA PREGUNTA COLGADA NO APAGA EL QR (2026-11-13). La siguiente pregunta
+ *  sale cuando contesta la anterior; si una se quedaba colgada en la red (en
+ *  producción se midieron respuestas de 11 a 17 s y una que nunca volvió), la
+ *  tablet dejaba de escuchar para siempre: el cliente subía su logotipo desde
+ *  el celular y en pantalla no pasaba nada. Con este tope se suelta y se
+ *  vuelve a preguntar; con el acuse de recibo la imagen no se pierde. */
+export const TOPE_DEL_SONDEO_MS = 8_000;
+
+export function conTopeDelSondeo<T>(p: Promise<T>, ms: number = TOPE_DEL_SONDEO_MS): Promise<T> {
+  let id: ReturnType<typeof setTimeout> | undefined;
+  const tope = new Promise<never>((_, rechazar) => {
+    id = setTimeout(() => rechazar(new Error("El sistema tardó en contestar.")), ms);
+  });
+  return Promise.race([p, tope]).finally(() => clearTimeout(id));
+}
+
 /** Cuánto esperar antes del siguiente sondeo de la tablet.
  *
  *  Mientras los fallos seguidos no llegan a `umbral` se sondea al ritmo de

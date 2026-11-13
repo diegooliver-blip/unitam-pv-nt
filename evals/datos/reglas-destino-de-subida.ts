@@ -1,6 +1,7 @@
 import {
   destinoDeSubida,
   ESPERA_MAX_DEL_SONDEO_MS,
+  conTopeDelSondeo,
   esperaDelSondeo,
   nuevaSesion,
   PATRON_SESION,
@@ -160,6 +161,18 @@ comprobar(
   esperaDelSondeo(800, 500, 8) === ESPERA_MAX_DEL_SONDEO_MS,
 );
 comprobar("un intervalo mayor que el tope no se acorta", esperaDelSondeo(9000, 50, 3) === 9000);
+
+/* Una pregunta colgada no apaga el QR (2026-11-13). */
+await (async () => {
+  const colgada = new Promise<string>(() => {});
+  const r = await conTopeDelSondeo(colgada, 30).then(
+    () => "contestó",
+    (e: unknown) => (e instanceof Error ? e.message : "otro"),
+  );
+  comprobar("una pregunta colgada se suelta al tope", r === "El sistema tardó en contestar.");
+  const buena = await conTopeDelSondeo(Promise.resolve("ok"), 30);
+  comprobar("una respuesta a tiempo pasa igual", buena === "ok");
+})();
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
 process.exit(fallas === 0 ? 0 : 1);

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { consultarLogo } from "@/lib/relay-logo";
+import { conTopeDelSondeo } from "@/lib/destino-de-subida";
 import {
   acusesEntregados,
   acusesPendientes,
@@ -32,7 +33,7 @@ export function OyenteDelRelevo() {
       if (sesion) {
         const acuse = acusesPendientes(sesion);
         try {
-          const r = await consultarLogo({ data: { sesion, acuse } });
+          const r = await conTopeDelSondeo(consultarLogo({ data: { sesion, acuse } }));
           acusesEntregados(sesion, acuse);
           /* La respuesta es de un pedido que ya se olvidó: no entra a éste. */
           if (r.listo && sesionActualDelRelevo() === sesion && primeraVezQueLlega(sesion, r.id)) {

@@ -13,7 +13,11 @@ import {
 import { Camera, Check, ImageUp, RefreshCw, Smartphone, TriangleAlert, X } from "lucide-react";
 import QRCode from "qrcode";
 import { consultarLogo, destinoDeSubida, type EstadoDelAlmacen } from "@/lib/relay-logo";
-import { esperaDelSondeo, type TratamientoDelCliente } from "@/lib/destino-de-subida";
+import {
+  conTopeDelSondeo,
+  esperaDelSondeo,
+  type TratamientoDelCliente,
+} from "@/lib/destino-de-subida";
 import "./portal/logotipo-tela.css";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 import { precargarDetector } from "@/lib/vector/detector-logotipo-navegador";
@@ -238,7 +242,7 @@ export function LlegaDelCelular({
     let enPausa = false;
     const preguntar = () => {
       const acuse = acusesPendientes(sesion);
-      consultarLogo({ data: { sesion, acuse } })
+      conTopeDelSondeo(consultarLogo({ data: { sesion, acuse } }))
         .then((r) => {
           acusesEntregados(sesion, acuse);
           /* LO QUE LLEGA CON LA PANTALLA YA CERRADA NO SE TIRA (auditoría
