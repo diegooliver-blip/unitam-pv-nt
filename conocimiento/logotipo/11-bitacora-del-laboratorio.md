@@ -1012,3 +1012,16 @@ o toda tinta (si Diego quiere la banda blanca bordada, coherente con «dentro de
 (y entonces los cuartos de puerta angosta que la tocan también se van). Necesita la decisión de producto de Diego y
 pasar la compuerta (`regresion.ts`) contra el banco; el 10-04 el cierre morfológico global ya se rechazó (máscara
 55.6 → 22.2 %), por eso la regla tiene que ser local a la banda y sólo con `fondoEsLiso`.
+
+- **2026-11-13 · Fondo emparedado (Burger King digital) · GANADA PARCIAL, compuerta sin cerrar.**
+  Regla: sólo con `fondoEsLiso`, un cuarto que `PUERTA_CERRADA` cerraba pero que toca la orilla
+  por una rendija, y cuyo NÚCLEO (≥ 4 px de la tinta) es ≥ 90 % color del fondo del marco (tol. 45),
+  se decide fondo entero (`predicadoColorDelFondo` + `esColorDelFondo` en `interior-lleno.ts`).
+  Lo encerrado del todo (contraformas de B, R, G) se llena como dicta el 26-oct.
+  `reglas-vector-burger-digital` (c), antes → después: clasico-png 51.7 → 2.6 %, clasico-jpg
+  48.9 → 4.3 %, plano-png 43.5 → 2.2 %, plano-crema-jpg 39.8 → 11.1 % (ROJO), clasico-transparente
+  57.3 → 57.3 % (ROJO: es el contorno blanco OPACO del archivo con alfa; no se toca). (c) 3/5 con
+  `BURGER_EXIGIR=1`; (a) y (b) 5/5. Tope de regresión `TOPE_C` en la eval.
+  Sin cambio: entrenamiento-recorte, contraformas, fidelidad-forma, entrada-de-imagen (61 ok) en verde.
+  Compuerta `regresion.ts --base base-burger --candidato cand-burger`: NO terminó dentro del tope de
+  30 min; correrla antes de integrar. Si algún eval que pasaba cae, se RECHAZA.

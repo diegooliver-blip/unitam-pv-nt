@@ -36,6 +36,52 @@ export type InteriorLleno = {
  *  de Chili's, el espacio entre palabras) sigue siendo fondo. Diego, 2026-10-26. */
 export const PUERTA_CERRADA = 0.01;
 
+/** Fracción de píxeles con el color del fondo a partir de la cual un cuarto
+ *  cerrado sólo por una puerta se decide FONDO entero (ver `esColorDelFondo`). */
+export const FRACCION_FONDO_EMPAREDADO = 0.9;
+
+/** Color del fondo de un arte de fondo liso: la media de lo que no es tinta en
+ *  el marco del lienzo (2 px). Devuelve el predicado «tiene ese color» (suma de
+ *  diferencias por canal < `tol`); lo transparente cuenta como fondo. `null`
+ *  si el marco no deja muestra. */
+export function predicadoColorDelFondo(
+  img: { data: Uint8ClampedArray; width: number; height: number },
+  mascara: Mascara,
+  tol = 45,
+): ((i: number) => boolean) | null {
+  const { width: w, height: h, data } = img;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  let k = 0;
+  const tomar = (i: number) => {
+    if (mascara[i] || data[i * 4 + 3]! < 128) return;
+    r += data[i * 4]!;
+    g += data[i * 4 + 1]!;
+    b += data[i * 4 + 2]!;
+    k++;
+  };
+  for (let d = 0; d < 2; d++) {
+    for (let x = 0; x < w; x++) {
+      tomar(d * w + x);
+      tomar((h - 1 - d) * w + x);
+    }
+    for (let y = 0; y < h; y++) {
+      tomar(y * w + d);
+      tomar(y * w + w - 1 - d);
+    }
+  }
+  const transparente = (i: number) => data[i * 4 + 3]! < 128;
+  if (k < 20) return transparente;
+  const R = r / k;
+  const G = g / k;
+  const B = b / k;
+  return (i) =>
+    transparente(i) ||
+    Math.abs(data[i * 4]! - R) + Math.abs(data[i * 4 + 1]! - G) + Math.abs(data[i * 4 + 2]! - B) <
+      tol;
+}
+
 /** Llena todo lo transparente que no se alcanza desde la orilla del lienzo
  *  por un paso más ancho que la puerta (`PUERTA_CERRADA`). Una máscara sin
  *  tinta se devuelve igual (no hay logotipo que encierre nada). */
@@ -49,6 +95,12 @@ export function conInteriorLleno(
   /** `false` en una foto con fondo de textura (tela): ahí un pasillo angosto
    *  sí es fondo, y sólo se llena lo encerrado del todo. */
   conPuertas = true,
+  /** Sólo con fondo LISO (Diego, 2026-11-13, Burger King): ¿el píxel tiene el
+   *  color del fondo del archivo? Un cuarto que sólo cierra una puerta y es
+   *  casi todo color de fondo es FONDO emparedado por el logotipo (la franja
+   *  blanca entre los panes), y se va ENTERO. Lo encerrado del todo (la
+   *  contraforma de la B, la R, la G) no pasa por aquí: se llena siempre. */
+  esColorDelFondo?: (i: number) => boolean,
 ): InteriorLleno {
   const n = ancho * alto;
   const r = Math.max(2, Math.round(puerta * Math.max(ancho, alto)));
@@ -216,6 +268,18 @@ export function conInteriorLleno(
         }
     }
     if (!encerrada && !(conPuertas && esCuarto)) continue;
+    if (!encerrada && esColorDelFondo) {
+      /* Se mide en el NÚCLEO de la pieza (a ≥ 4 px de la tinta): el halo del
+       * JPEG y el antialias pegados a las letras no son del fondo ni del logo. */
+      let deFondo = 0;
+      let medidos = 0;
+      for (const i of pieza)
+        if (dist[i]! >= 4) {
+          medidos++;
+          if (esColorDelFondo(i)) deFondo++;
+        }
+      if (medidos > 0 && deFondo >= FRACCION_FONDO_EMPAREDADO * medidos) continue;
+    }
     for (const i of pieza)
       if (!sePuedeLlenar || sePuedeLlenar(i)) {
         salida[i] = true;

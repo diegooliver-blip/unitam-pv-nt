@@ -11,11 +11,10 @@
  * pipeline REAL (`localizarYPreAnalizar` → `prepararDesdeLaLocalizacion`).
  * Deja PNG en `salida-burger/` (no se sube). */
 
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { existsSync } from "node:fs";
 import { localizarYPreAnalizar } from "@/lib/vector/localizar-logotipo";
 import {
   CONTRATO_DEL_DETECTOR,

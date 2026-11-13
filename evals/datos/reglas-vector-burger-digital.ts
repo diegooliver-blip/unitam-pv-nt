@@ -20,9 +20,10 @@
  *      blanco pegadas a unas letras sí y a otras no— es lo que Diego vio
  *      como «no lo recortó correctamente».
  *
- * ESTADO 2026-11-13: (a) y (b) en verde; (c) en ROJO en las 5 variantes
- * (cifra mala conocida, ver `11-bitacora-del-laboratorio.md` del 13-nov). Con
- * `BURGER_EXIGIR=1` la (c) cuenta como falla; sin él se reporta. */
+ * ESTADO 2026-11-13 (tras el fondo emparedado de `interior-lleno.ts`): (a) y
+ * (b) en verde; (c) en verde en 3 de 5 (2.2–4.3 %); en ROJO + AVISO
+ * clasico-transparente (57.3 %) y plano-crema-jpg (11.1 %), con tope de
+ * regresión (`TOPE_C`). Con `BURGER_EXIGIR=1` la (c) cuenta como falla. */
 
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -42,6 +43,15 @@ import { variantesBurger } from "./sinteticos-burger";
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const MODELO = join(AQUI, "..", "..", "public", "modelos", "detector-logotipo.onnx");
 const EXIGIR = process.env.BURGER_EXIGIR === "1";
+/** Tope de INCOHERENCIA de la banda por variante (2026-11-13, tras la regla
+ *  del fondo emparedado de `interior-lleno.ts`). 5 % = la meta, alcanzada; un
+ *  tope mayor es una cifra mala conocida: sale en ROJO + AVISO y falla si se
+ *  aleja más. Transparente: lo que queda es el CONTORNO BLANCO OPACO del
+ *  archivo (alfa = tinta del cliente), no el fondo. Crema JPEG: halo del JPEG. */
+const TOPE_C: Record<string, number> = {
+  "clasico-transparente": 0.45,
+  "plano-crema-jpg": 0.13,
+};
 
 let fallas = 0;
 let conocidas = 0;
@@ -167,12 +177,28 @@ for (const v of await variantesBurger()) {
       if (tinta(x, y)) blancoOk++;
     }
   const f = blancoOk / Math.max(1, blanco);
+  /* Incoherencia: lo lejos que está la banda de «entera» (0 % o 100 %). */
+  const inc = Math.min(f, 1 - f);
+  const coherente = inc <= 0.05;
+  const tope = TOPE_C[v.id] ?? 0.05;
   comprobar(
     "(c) la banda entre los panes se queda o se va ENTERA",
-    v.transparente ? f >= 0.95 || f <= 0.05 : f <= 0.05 || f >= 0.95,
+    coherente,
     `${(100 * f).toFixed(1)} % de ${blanco} px de blanco de la banda conservado`,
-    true,
+    tope > 0.05,
   );
+  /* Regresión: aunque siga en ROJO, no se aleja del valor alcanzado. */
+  if (tope > 0.05) {
+    comprobar(
+      "(c') no empeora respecto a lo alcanzado",
+      inc <= tope,
+      `incoherencia ${(100 * inc).toFixed(1)} %, tope ${(100 * tope).toFixed(0)} %`,
+    );
+    if (!coherente)
+      console.log(
+        `  AVISO  burger ${v.id}: banda ${(100 * f).toFixed(1)} % conservada (meta ≤ 5 % o ≥ 95 %)`,
+      );
+  }
 }
 
 console.log(
