@@ -88,6 +88,19 @@ export function edicionDelLogo(e: Pick<Eleccion, "recodificar" | "arte">): Edici
   return { tamano: true, tecnica: true, hilos: true, motivo: null };
 }
 
+/** MEDIDA CONGELADA (Diego, 2026-11-14): un logotipo cuyo tamaño no se cambia
+ *  (A2 otra sucursal, A3 «Comprar otra vez») y que YA tiene medida NUNCA cambia
+ *  de medida ni de escalón al moverlo de posición. La sugerida de la posición
+ *  nueva lo llevaba de 8.4×2.5 a 18.3×5.5 cm al pasar LN14787B a la espalda, y
+ *  la hoja decía a la vez «no se cambia tamaño» y «Se cobra una digitalización
+ *  · Cambio de tamaño chico→mediano». */
+export const medidaCongelada = (e: Pick<Eleccion, "recodificar" | "arte">): boolean =>
+  !edicionDelLogo(e).tamano &&
+  e.arte?.anchoCm != null &&
+  e.arte.altoCm != null &&
+  e.arte.anchoCm > 0 &&
+  e.arte.altoCm > 0;
+
 /** Qué se le cambió a un logotipo existente respecto de como se eligió (A1).
  *  Escala: otro tamaño que el de la clave (`origenDeLaClave`) o una medida
  *  fijada a mano. Hilos: algún área con hilo puesto a mano o agregada (lo

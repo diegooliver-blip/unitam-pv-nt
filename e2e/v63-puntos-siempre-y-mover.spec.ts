@@ -9,7 +9,11 @@ import {
 /* v63 · LOS PUNTOS NO SE ESCONDEN Y EL LOGOTIPO PUESTO SE MUEVE (Diego,
  * 2026-10-23). Con un logotipo en espalda siguen los 3 puntos de atrás (uno
  * ocupado, dos libres) y arrastrar ese logotipo a otro punto lo muda a la
- * posición exacta del ERP de ese punto. */
+ * posición exacta del ERP de ese punto.
+ * Regla v2 (Diego, 2026-11-14): el primer punto de atrás es la centrada
+ * («LOGOTIPO ESPALDA CENTRADO»); al asignarla se apaga ese punto y los encimados
+ * con él, los demás vacíos siguen. Mover el logotipo ya puesto a otro punto
+ * libre lo muda a ESA posición (la centrada ya no está libre: es la que se va). */
 
 test.beforeEach(() => test.slow());
 

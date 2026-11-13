@@ -154,7 +154,14 @@ export function posicionPrincipal(
         ? "El ERP no tiene posición de texto en esta zona para esta prenda."
         : "El ERP no tiene una posición de logotipo en esta zona para esta prenda.",
     };
-  const centrado = texto ? [] : base.filter((c) => esEspaldaCentrado(c.descripcion));
+  const centrado0 = texto ? [] : base.filter((c) => esEspaldaCentrado(c.descripcion));
+  /* Desempate (Diego, 2026-11-14): si varias casan (0803R2 «LOGOTIPO ESPALDA
+   * CENTRADO» y 0803WI «SM: LOGOTIPO ESPALDA CENTRADO A 8.5CM…»), gana la
+   * descripción EXACTA; el uso decide sólo entre las que empatan en eso. */
+  const exactas = centrado0.filter(
+    (c) => normal(c.descripcion).replace(/\s+/g, " ").trim() === DESCRIPCION_ESPALDA_CENTRADO,
+  );
+  const centrado = exactas.length > 0 ? exactas : centrado0;
   const marcadas = base.filter((c) => numero(c.enListado) > 0);
   const grupo = centrado.length > 0 ? centrado : marcadas.length > 0 ? marcadas : base;
   const criterio =
