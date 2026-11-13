@@ -98,26 +98,48 @@ de hileras del tatami, largo de puntada y ángulo exacto de la luz. Falta la med
 **(i) Mostrar el render tal cual (cuando hay `wilcom` + tela clara):** `quitarTela` deja el
 bordado intacto con alfa 255, el canto des-mezclado de la tela (antialias) y la sombra como
 negro semitransparente; así se compone sobre cualquier color de prenda sin el cuadro blanco.
-Probado en 10 renders reales (eval). Límite: hilo blanco sobre tela blanca se recupera sólo
-por su sombra (LN21407A sale con el relieve pero tenue).
+Eval: 9 renders reales de tela clara separables y enteros. Hilo blanco sobre tela blanca
+**no se separa** (LN21407A, XR909A: dicen «no» y caen al plan B).
 
 **(ii) Bordado sobre tela de color (56 %):** `quitarTela` ya sirve con el mismo contrato:
 el umbral sube con el **ruido de color de la orilla** (p95 de la distancia de la orilla a su
 mediana, `ruido`) para que el tejido no cuente como hilo, y el resultado trae
-`separable` + `motivo`. Dice «no» cuando (1) más del 1 % de la orilla quedó como bordado,
-(2) la figura es < 0,5 % o > 70 % de la imagen, (3) más del 25 % del bordado queda en duda
-(hilo poco contrastado dentro del recuadro, p. ej. café sobre vino) o (4) el contraste es
-< 1,4 × umbral. Con `separable = false` la integración usa el plan B: el escaneo en su
-recuadro tal cual. Probado a ojo en 14 de tela de color (de oscuro a claro): 10 separables,
-8 bien (MO2182, XJ929, XI817, LC12550A, XQ356, TA2334, DL6909A, VM224), **1 mal marcado
-como separable (MO2570: el arco azul marino sobre tela casi negra se pierde)**; 4 rechazados
-(UL3191, SL7561, LN20282A, LN12240) y XT3520 rechazado con razón (cuerpo del oso café
-sobre vino). No se separa por textura del tejido: sólo por color + ruido de la orilla.
+`separable` + `motivo` + `diagnostico`. `separable` es **seguro**: ante la duda dice «no» y
+la integración usa el plan B (el escaneo en su recuadro tal cual). Dice «no» cuando
+(1) más del 1 % de la orilla quedó como bordado; (2) la figura es < 0,5 % o > 70 % de la
+imagen; (3) más del 25 % del bordado queda en duda (café sobre vino); (4) el contraste es
+< 1,4 × umbral; (5) una fila o columna tiene alfa en los dos márgenes opuestos (8 %) a la
+vez: raya recta que cruza la imagen; (6) el corte pierde > 15 % de la **figura estimada**
+(núcleo cerrado a ~1 % del lado menor, huecos rellenos; perdido = lo que no quedó opaco y se
+aparta de la tela o tiene puntada); (7) tela clara (luz > 170) y > 5 % de hilo más claro y
+más neutro que ella; (8) tela oscura (luz < 80) y > 2 % del núcleo hondo al filo del umbral
+(< 1,5 × umbral alto); (9) tela clara (luz > 200), hilo típico apenas más oscuro que la tela
+(caída < 110) y > 20 % del núcleo en trazo delgado: sólo queda el sombreado. Las mismas
+salvaguardas valen para tela clara.
+
+**Corrección (3.ª ola, 13-nov):** la cuenta anterior (« 8 bien ») contaba como buenos a
+VM224 y LC12550A, y no lo son: VM224 pierde la H blanca sobre amarillo claro y LC12550A
+arrastra la raya del escáner. Con las 9 salvaguardas, de los 14 de tela de color: **6 separables, los 6 bien** (MO2182, XJ929,
+XI817, XQ356, TA2334, DL6909A) y **8 dicen «no»**, todos con razón: VM224 por (6) (pierde
+17 %), LC12550A por (5), MO2570 por (8) (3,0 %), y UL3191, SL7561, LN20282A, LN12240 y
+XT3520 por (1)–(4). En tela clara, de los 10 del primer censo 9 siguen separables y
+enteros; LN21407A ahora dice «no» por (9). Sobre los 309 renders del censo que `claseDeArte` llama `wilcom` (a 900 px
+de lado mayor): **166 separables** (67 de 130 en tela clara, 99 de 179 en tela de color).
+Vistos a ojo 20 de los 166, repartidos parejo (hojas `v3-hoja1..4`): **15 bien**, 2 bien con
+una raya chica de escáner en la esquina que no cruza la imagen (OL6617, VA1085), 1 dudoso
+(LN9962: se va el fondo gris del parche) y **2 mal** (EL3691 y XF1695: hilo blanco *dentro*
+de una figura de color sobre tela blanca se pierde: las letras de Coppel, el ave del
+escudo). Pendiente: reconocer ese hilo blanco interior por su puntada antes de decir «sí».
+Ojo: las reglas (5)–(9) se ajustaron sobre los mismos 24 casos del eval.
 
 `quitarTela` también: descarta objetos sueltos lejos del bordado (grupos con < 3 % del
-bordado tras agrupar a 2,5 % del lado menor: la grapa de XQ1168), rescata el hilo gris
-claro/plateado sobre blanco por su puntada (textura 5×5 ≥ max(5, 2,2·grano) y ≤ 0,8 × lo que
-oscurece) y des-mezcla el canto de todo color (hilo negro y gris incluidos: sin halo claro
+bordado tras agrupar a 2,5 % del lado menor: la grapa de XQ1168) **sólo si son lisos**: un
+grupo chico con puntada (mediana de la desviación 3×3 en su interior ≥ 0,6 × textura de
+hilo: ®, punto, leyenda) se queda; rescata el hilo gris
+claro/plateado sobre blanco por su puntada (textura 3×3 ≥ max(5, 2,2·grano), ≤ 0,8 × lo que
+oscurece y sin tocar tela en el 3×3: con 5×5 el borde exterior de una sombra de canto duro
+se colaba como hilo gris de alfa 0,35; ahora 581 de 598 parciales de la sombra sintética son
+negros, 97 %) y des-mezcla el canto de todo color (hilo negro y gris incluidos: sin halo claro
 sobre prenda oscura).
 
 **(iii) Arte plano (14 %, y la mayoría de las altas nuevas):** imitar el render: satín con
