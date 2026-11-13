@@ -354,6 +354,15 @@ function hash2(a: number, b: number) {
 
 /* ---------- Render ---------- */
 
+/** Ganancia de luz por omisión del hilo de color (2026-11-13: «se ve muy oscuro»). */
+const BRILLO_HILO = 1.45;
+/** Luminancia media del hilo ÷ la del arte que se busca (≥ 0.97). */
+const BRILLO_META = 1.02;
+/** Tope de luz del hilo de color; arriba de 1 es lustre hacia blanco. */
+const BRILLO_TOPE = 1.6;
+/** Cuánto aclara hacia blanco cada unidad de luz arriba de 1 (cresta). */
+const LUSTRE_CRESTA = 0.55;
+
 export function renderBordadoHDNucleo(
   arteEntrada: ImagenRGBA,
   op: OpcionesBordadoHD = {},
@@ -804,6 +813,9 @@ export function renderBordadoHDNucleo(
   const out = new Uint8ClampedArray(N * 4);
   const tipo = new Uint8Array(N);
   const angulo = new Float32Array(N);
+  const kRaw = new Float32Array(N),
+    espec = new Float32Array(N),
+    fino = new Uint8Array(N);
   const alcanceSombraPx = conSombra ? Math.hypot(dsx, dsy) + 2 * rs + 2 : 1;
 
   for (let y = 0; y < H; y++)
@@ -817,7 +829,7 @@ export function renderBordadoHDNucleo(
           out[o] = 0;
           out[o + 1] = 0;
           out[o + 2] = 0;
-          out[o + 3] = Math.round(255 * (0.32 + 0.18 * fChico) * sm);
+          out[o + 3] = Math.round(255 * (0.26 + 0.16 * fChico) * sm);
         }
         continue;
       }
@@ -913,21 +925,67 @@ export function renderBordadoHDNucleo(
         const surco = 1 - (0.45 + 0.2 * fChico) * acf * acf * acf;
         kk += (0.3 + 0.8 * lamb) * surco * pen * (1 + ruido);
       }
-      const c = pal[l - 1]!;
-      // hilos claros: tope de luz más bajo para que el relieve no se queme a blanco plano
-      const lum = (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) / 255;
-      // hilos claros: rango comprimido — el valle se ve gris de hilo, no negro
-      const k0 = (kk / 4) * borde * bri;
-      // trazo fino (línea punteada, 1–3 px): piso de luz para que conserve su
-      // color y no se vuelva un punto negro/gris
-      const piso = medioAncho[p]! < 3 ? 0.7 : 0.3;
-      const k = Math.max(piso, lum > 0.8 ? Math.min(0.97, 0.42 + 0.68 * k0) : Math.min(1.2, k0));
-      const blanco = (ss / 4) * (lum > 0.8 ? 0.15 : 0.4);
-      out[o] = c[0] * k + (255 - c[0] * k) * blanco;
-      out[o + 1] = c[1] * k + (255 - c[1] * k) * blanco;
-      out[o + 2] = c[2] * k + (255 - c[2] * k) * blanco;
+      kRaw[p] = (kk / 4) * borde * bri;
+      espec[p] = ss / 4;
+      if (medioAncho[p]! < 3) fino[p] = 1;
       out[o + 3] = Math.round(255 * Math.min(1, Math.max(0, (alfaSuave[p]! - 0.5) * 4 + 0.5)));
     }
+
+  // MÁS BRILLO AL HILO (Diego, 2026-11-13: «se ve muy oscuro»): misma puntada
+  // y mismo relieve, sólo más luz. Por hilo se busca la ganancia que deja el
+  // color medio ≈ al del arte (nunca más oscuro); la cresta pasa del color
+  // del arte hacia el lustre del hilo en vez de recortarse.
+  const Yl = (r: number, g: number, b: number) => 0.299 * r + 0.587 * g + 0.114 * b;
+  const tonear = (c: readonly number[], p: number, G: number, rgb: number[]) => {
+    const lum = (0.3 * c[0]! + 0.59 * c[1]! + 0.11 * c[2]!) / 255;
+    const k0 = kRaw[p]!;
+    // trazo fino (línea punteada, 1–3 px): piso de luz para que conserve su
+    // color y no se vuelva un punto negro/gris
+    const piso = fino[p] ? 0.75 : 0.4;
+    // hilos claros: rango comprimido y tope bajo — el relieve no se quema a
+    // blanco plano y el valle se ve gris de hilo, no negro
+    const k = Math.max(
+      piso,
+      lum > 0.8 ? Math.min(0.97, 0.46 + 0.68 * k0) : Math.min(BRILLO_TOPE, k0 * G),
+    );
+    const kc = Math.min(1, k);
+    const blanco = Math.min(
+      1,
+      Math.max(0, k - 1) * LUSTRE_CRESTA + espec[p]! * (lum > 0.8 ? 0.15 : 0.5),
+    );
+    for (let i = 0; i < 3; i++) rgb[i] = c[i]! * kc + (255 - c[i]! * kc) * blanco;
+  };
+  const rgb = [0, 0, 0];
+  const ganancia = pal.map((c, t) => {
+    const meta = Yl(c[0]!, c[1]!, c[2]!);
+    if (meta < 1) return 1;
+    let lo = 1,
+      hi = 2.4;
+    for (let it = 0; it < 7; it++) {
+      const G = (lo + hi) / 2;
+      let s = 0,
+        n = 0;
+      for (let p = 0; p < N; p += 3) {
+        if (lab[p] !== t + 1) continue;
+        tonear(c, p, G, rgb);
+        s += Yl(rgb[0]!, rgb[1]!, rgb[2]!);
+        n++;
+      }
+      if (!n) return BRILLO_HILO;
+      if (s / n < meta * BRILLO_META) lo = G;
+      else hi = G;
+    }
+    return hi;
+  });
+  for (let p = 0; p < N; p++) {
+    const l = lab[p]!;
+    if (!l) continue;
+    tonear(pal[l - 1]!, p, ganancia[l - 1]!, rgb);
+    const o = p * 4;
+    out[o] = rgb[0]!;
+    out[o + 1] = rgb[1]!;
+    out[o + 2] = rgb[2]!;
+  }
 
   return {
     imagen: { width: W, height: H, data: out },
