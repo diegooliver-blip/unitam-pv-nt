@@ -5,6 +5,9 @@ import sql from "mssql";
 import { z } from "zod";
 import { IVA_FIJO } from "@/lib/erp/hardcodes";
 import { TOPE_DE_PUNTOS_DEL_NT } from "@/lib/erp/contorno-nt";
+import { listasFueraDelPedido, type PrioridadDeCliente } from "@/lib/erp/listas-del-cliente";
+import { ID_DE_LISTA_EN_ERP, listaValida } from "@/lib/precios";
+import { SQL_CLASIFICACION } from "./consultas-clientes";
 import { sanearMensaje, type ConfigSql } from "./config";
 import { configDelPool } from "./sql";
 import {
@@ -350,6 +353,37 @@ export function diferenciasDeMontos(
   return out;
 }
 
+/* ── Las listas del cliente (auditoría 2026-11-12) ──────────────────────────
+ * `diferenciasDeMontos` sólo compara el precio con IV00108 para la lista que
+ * llega; un cuerpo armado a mano (por el buzón, que no revisa nada) podía mandar
+ * DISTRIBUIDOR o MAYOREO para un cliente de mostrador. Aquí se aplica la MISMA
+ * regla que `levantarPedido` (`listasFueraDelPedido`, prioridad del ERP), y una
+ * lista que la plataforma no conoce no pasa (listaValida la volvería MENUDEO). */
+export type ClasificacionDelCliente = {
+  prioridad: PrioridadDeCliente;
+  distribuidorAutorizado: boolean;
+};
+const listaConocida = (x: string): boolean => {
+  const t = x.trim().toUpperCase();
+  return t === "MENUDEO" || listaValida(t) !== "MENUDEO";
+};
+export function listasNoPermitidas(j: JsonPedidoPv, cliente: ClasificacionDelCliente): string[] {
+  const prenda = [j.pedidoEnc.cve_lp, ...j.PedidoPartidas.map((p) => p.cve_lp)];
+  const bordado = j.Pedlogos.map((k) => k.cve_lp);
+  const out: string[] = [];
+  for (const l of new Set([...prenda, ...bordado].map((x) => x.trim().toUpperCase())))
+    if (!listaConocida(l)) out.push(`La lista ${l} no es una lista de precios de la plataforma`);
+  if (out.length) return out;
+  return listasFueraDelPedido(
+    { prenda, bordado },
+    cliente.prioridad,
+    cliente.distribuidorAutorizado,
+  ).map(
+    (f) =>
+      `Lista ${ID_DE_LISTA_EN_ERP[listaValida(f.lista)]} en ${f.elemento === "bordado" ? "el bordado" : "la prenda"}: ${f.motivo}`,
+  );
+}
+
 /* ── Posiciones (Diego, 2026-10-20) ────────────────────────────────────────
  * «Las posiciones que se mandan hacia el NT no son las correctas.» PB 10572
  * llevó claves de camisa a una bata, una gorra y un overol: `Usp_InsPedidoPv`
@@ -385,6 +419,9 @@ export interface AccesoPedidoPv {
   /** Las posiciones de bordado que el ERP NO tiene para la clase de su prenda
    *  (vacío = todas valen). Opcional para los accesos de prueba. */
   posicionesInvalidas?(items: PosicionDeBordado[]): Promise<string[]>;
+  /** Prioridad del cliente en el ERP (RM00101.CUSTPRIORITY) y si su RFC es
+   *  distribuidor autorizado. Sin ficha (cliente nuevo) → prioridad null. */
+  clasificacion?(clave: string): Promise<ClasificacionDelCliente>;
   ejecutar(json: string): Promise<ResultadoSp>;
 }
 
@@ -424,6 +461,24 @@ export class AccesoPedidoPvSql implements AccesoPedidoPv {
     );
     for (const f of r.recordset) m.set(llavePrecio(f.i, f.l), Number(f.p));
     return m;
+  }
+
+  /** La misma lectura que la API v1 usa para las listas del cliente. */
+  async clasificacion(clave: string): Promise<ClasificacionDelCliente> {
+    const r = await (
+      await this.conectar()
+    )
+      .request()
+      .input("clave", sql.VarChar(15), clave.trim())
+      .input("suc", sql.VarChar(20), SUCURSAL_DE_ENVIO)
+      .query<{ prioridadGp: number | null; rfcAutorizados: number | null }>(SQL_CLASIFICACION);
+    const f = r.recordset[0];
+    if (!f) return { prioridad: null, distribuidorAutorizado: false };
+    const p = f.prioridadGp == null ? null : Number(f.prioridadGp);
+    return {
+      prioridad: p != null && Number.isFinite(p) ? p : null,
+      distribuidorAutorizado: Number(f.rfcAutorizados ?? 0) > 0,
+    };
   }
 
   /** Cada (modelo, posición) contra pvuPosicionPrenda de la clase del modelo
@@ -548,6 +603,17 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
     const j = c.json;
     const suc = validarSucursal(j);
     if (suc) return suc;
+
+    if (op.acceso.clasificacion) {
+      const fuera = listasNoPermitidas(j, await op.acceso.clasificacion(j.general.cve_cte));
+      if (fuera.length)
+        return falla(
+          422,
+          "montos",
+          "El pedido usa una lista de precios que este cliente no tiene; no se mandó nada.",
+          fuera,
+        );
+    }
 
     const precios = await op.acceso.precios(preciosQueHacenFalta(j));
     const dif = diferenciasDeMontos(j, precios);

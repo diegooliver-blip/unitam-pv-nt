@@ -69,6 +69,10 @@ export function caminoDelPuentePermitido(metodo: string, camino: string): boolea
    * pasa: una clave de cliente puede traer «/» codificada. */
   if (/\.\.|\/\/|\\|%2e%2e|%5c/i.test(camino)) return false;
   if (camino.startsWith("/erp/puente/")) return false;
+  /* Las ventas son del informe de negocio, no de la tablet: agregados de años
+   * con nombres e importes de clientes (auditoría 2026-11-12). Sólo en la PC
+   * del ERP y con llave `ventas:leer` (bridge/servidor.ts). */
+  if (/^\/erp\/ventas-/i.test(camino)) return false;
   const m = metodo.toUpperCase();
   if (m === "GET" || m === "HEAD") return !/^\/erp\/(pedido-pv|autorizar-flete)\/?$/.test(camino);
   if (m === "POST") return /^\/erp\/autorizar-flete\/?$/.test(camino);

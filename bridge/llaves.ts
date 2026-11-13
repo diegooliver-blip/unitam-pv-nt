@@ -38,7 +38,9 @@ export type Scope =
   | "logotipos:imagen"
   | "sucursales:leer"
   | "hilos:leer"
-  | "flete:autorizar";
+  | "flete:autorizar"
+  /** /erp/ventas-resumen y /erp/ventas-por-modelo: el informe de negocio, no la tablet. */
+  | "ventas:leer";
 
 export const SCOPES: readonly Scope[] = [
   "salud:leer",
@@ -55,6 +57,7 @@ export const SCOPES: readonly Scope[] = [
   "sucursales:leer",
   "hilos:leer",
   "flete:autorizar",
+  "ventas:leer",
 ];
 
 export type RegistroDeLlave = {
