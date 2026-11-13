@@ -743,7 +743,7 @@ console.log(
   /* §5 observación del logo */
   comprobar(
     "logotipos[].observacion = la del alta + la nota para el taller de su bordado",
-    sp["logotipos"][0].observacion === "Logo subido por QR · Un dedo arriba de la bolsa",
+    sp["logotipos"][0].observacion === "Logo subido por QR\r\nUn dedo arriba de la bolsa",
     sp["logotipos"][0].observacion,
   );
   comprobar("logo nuevo por QR: tieneImagen 1", sp["logotipos"][0].tieneImagen === 1);
