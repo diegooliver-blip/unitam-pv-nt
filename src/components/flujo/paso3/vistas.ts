@@ -49,8 +49,10 @@ export function medidaEnTexto(pos: PosicionPrevia, e: Eleccion): string {
 }
 
 /** El ancho en cm que da el TAMAÑO elegido cuando no hay medida del ajuste.
- *  El cm del tamaño es el lado mayor del bordado: un arte más alto que ancho
- *  (proporción conocida) lo ocupa con el alto, nunca lo rebasa. */
+ *  El cm del tamaño es el LADO MAYOR del bordado: el NT clasifica el tamaño
+ *  con `tamanoMayor = max(Ancho, Alto)` (`ManualMedidasEditor.cs:1831`,
+ *  `conocimiento/logotipo/03-dimensiones-y-clave.md` §2.2). Un arte más alto
+ *  que ancho (proporción conocida) lo ocupa con el alto, nunca lo rebasa. */
 function delTamano(pos: PosicionPrevia, e: Eleccion): number | null {
   const cm = cmDeTamano(pos, e.tamano);
   if (cm == null) return null;
@@ -61,12 +63,15 @@ function delTamano(pos: PosicionPrevia, e: Eleccion): number | null {
   return cm;
 }
 
-/** ¿La posición trae su propia escala de familia (gorra, pantalón, manga,
- *  cuello…)? Las zonas del torso de las familias con el encuadre de la polo
- *  NO: ahí manda el cm real (`escalaDelTorso`, 2026-11-13). */
-function conEscalaDeFamilia(pos: PosicionPrevia): boolean {
-  const p = pos as { calibradaPara?: string; escalaDelTorso?: boolean };
-  return p.calibradaPara != null && !p.escalaDelTorso;
+/** %/cm con que se pinta la posición en frente/espalda, o `null` si trae su
+ *  propia escala de familia (gorra, pantalón, manga, cuello, familias sin
+ *  medir). Sin calibración de familia es la polo (`PCT_POR_CM_FRENTE`); las
+ *  zonas del torso de familias MEDIDAS llevan su factor (`escalaDelTorso`). */
+function escalaDelCm(pos: PosicionPrevia, vistaMostrada: string): number | null {
+  if (vistaMostrada !== "Frente" && vistaMostrada !== "Espalda") return null;
+  const p = pos as { calibradaPara?: string; escalaDelTorso?: number | null };
+  if (p.calibradaPara == null) return PCT_POR_CM_FRENTE;
+  return p.escalaDelTorso != null ? PCT_POR_CM_FRENTE * p.escalaDelTorso : null;
 }
 
 /** Qué tanto del encuadre de la posición ocupa el bordado sobre la foto.
@@ -97,10 +102,8 @@ export function anchoDelBordadoPct(
      * torso de la polo, 59 % del ancho ≈ 52 cm). Un 23 cm salía a 21 % y no a
      * 26.5 %. En frente y espalda de las prendas medidas sobre la polo (sin
      * calibración de familia: gorra, pantalón… traen la suya) manda el cm. */
-    const deFamilia = conEscalaDeFamilia(pos);
-    if (!deFamilia && (vistaMostrada === "Frente" || vistaMostrada === "Espalda")) {
-      return Math.min(cm, pos.maxCm) * PCT_POR_CM_FRENTE;
-    }
+    const k = escalaDelCm(pos, vistaMostrada);
+    if (k != null) return Math.min(cm, pos.maxCm) * k;
     return encuadreEnVista(pos, vistaMostrada).anchoMaxPct * Math.min(1, cm / pos.maxCm);
   }
   return anchoPreviaPct(pos, e.tamano, vistaMostrada);
@@ -111,9 +114,8 @@ export function anchoDelBordadoPct(
  *  del aro de 4.3 (Diego, 2026-11-06). */
 export function pctPorCm(pos: PosicionPrevia, vistaMostrada: string): number | null {
   if (pos.maxCm == null || pos.maxCm <= 0) return null;
-  const deFamilia = conEscalaDeFamilia(pos);
-  if (!deFamilia && (vistaMostrada === "Frente" || vistaMostrada === "Espalda"))
-    return PCT_POR_CM_FRENTE;
+  const k = escalaDelCm(pos, vistaMostrada);
+  if (k != null) return k;
   return encuadreEnVista(pos, vistaMostrada).anchoMaxPct / pos.maxCm;
 }
 

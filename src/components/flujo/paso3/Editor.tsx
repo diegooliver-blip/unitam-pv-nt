@@ -2152,34 +2152,6 @@ export function Editor({
    *  muy mal escalado»). Ancho en px de pantalla que tendría el bordado `e` en
    *  la posición `clave`: la misma cuenta que pinta `.prenda-marca` (`--arte`,
    *  en cqw de la caja de coordenadas), medida con la caja tal como se ve. */
-  /** SIN PUNTO VERDE ENCIMA DE UN LOGOTIPO (Diego, 2026-11-13: «cuando se asigne
-   *  un logotipo a una posición, quita el punto verde del centro de esa
-   *  posición, porque tapa mucho el logo»). Además de la regla del 24-oct (el
-   *  punto de SU parte se apaga), cualquier punto libre que caiga DENTRO de la
-   *  caja de un logotipo puesto —el principal de otra zona, la espalda alta
-   *  bajo un logo de espalda— también se apaga. Cajas en % de la caja de
-   *  coordenadas 3:4 (alto = ancho × proporción × 3/4). */
-  const cajasPuestas = renglon
-    ? enLaPrenda.flatMap((p) => {
-        const e = renglon.elecciones[p.clave];
-        if (!e || !conContenido(e)) return [];
-        const pt = enTalla(p);
-        const enc = encuadreEnVista(p, vistaMostrada);
-        const w =
-          (e.modo === "texto" ? anchoTextoPct(pt, e.texto, vistaMostrada) : null) ??
-          anchoDelBordadoPct(pt, e, vistaMostrada);
-        const prop =
-          e.modo === "texto"
-            ? 0.35
-            : e.arte?.anchoCm && e.arte.altoCm
-              ? e.arte.altoCm / e.arte.anchoCm
-              : 1;
-        const h = w * prop * (3 / 4);
-        return [{ x: enc.xPct, y: enc.yPct, w: w / 2, h: h / 2 }];
-      })
-    : [];
-  const tapadoPorLogo = (xPct: number, yPct: number) =>
-    cajasPuestas.some((c) => Math.abs(xPct - c.x) <= c.w && Math.abs(yPct - c.y) <= c.h);
   const anchoEnPantallaPx = (clave: string | null, e: Eleccion | undefined): number | null => {
     const caja = cajaCoordRef.current;
     if (!caja || !e || !clave) return null;
@@ -3860,9 +3832,7 @@ export function Editor({
                     const enc = p.enc;
                     /* OCUPADO: el punto se queda (anillo, sin latir) y no tapa el
                      * logotipo, que es el que se agarra para moverlo. */
-                    const puesta =
-                      puestaEnParte(p.parte) ??
-                      (tapadoPorLogo(enc.xPct, enc.yPct) ? "tapada" : null);
+                    const puesta = puestaEnParte(p.parte);
                     if (puesta)
                       return (
                         <span
