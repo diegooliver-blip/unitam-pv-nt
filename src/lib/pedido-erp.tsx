@@ -43,7 +43,13 @@ import {
 import { aplicarPersonalizacionEn } from "@/lib/personalizaciones-del-pedido";
 import { conOrigenDeLaClave, tecnicaDeDigitalizacion } from "@/lib/digitalizacion";
 import { conRecodificacionPorCambio } from "@/lib/erp/recodificacion-por-cambio";
-import { guardarBorrador, leerBorrador, olvidarBorrador, type Borrador } from "@/lib/borrador";
+import {
+  borradorVigente,
+  guardarBorrador,
+  leerBorrador,
+  olvidarBorrador,
+  type Borrador,
+} from "@/lib/borrador";
 import { guardarPorEnviar, leerPorEnviar, olvidarPorEnviar } from "@/lib/pedido-levantado";
 import { avisoDelCobro, huellaDelCobro } from "@/lib/cierre";
 import { conCorteDeManga } from "@/lib/manga-del-renglon";
@@ -191,6 +197,10 @@ type Ctx = {
   /** El pedido levantado se retomó del disco tras una recarga (o un deploy
    *  que obligó a recargar): `pedido-levantado.ts`. El comprobante lo dice. */
   recuperadoTrasRecarga: boolean;
+  /** El pedido levantado NO quedó copiado en la tablet (sin cuota): una
+   *  recarga antes del folio del punto de venta lo perdería. El comprobante
+   *  lo avisa. */
+  sinCopiaEnTablet: boolean;
   totales: Totales;
   agregarPartida: (p: Omit<Partida, "id" | "grupo" | "express">) => string;
   /** v45 · «Comprar otra vez»: agrega TODAS estas partidas de un jalón, con
@@ -237,7 +247,8 @@ type Ctx = {
   respaldo: { partidas: Partida[]; que: string; en: number } | null;
   /** Pedido a medias que quedó guardado en esta tablet, si hay uno vigente. */
   borrador: Borrador | null;
-  retomarBorrador: () => void;
+  /** `false` si el borrador ya había caducado: no se retomó nada. */
+  retomarBorrador: () => boolean;
   descartarBorrador: () => void;
   cambiarListaGlobal: (lista: string) => void;
   reiniciar: () => void;
@@ -322,6 +333,9 @@ const ENTREGA_INICIAL: Entrega = {
   fechaEntrega: "",
   fechaAceptada: false,
 };
+
+/** Cuánto se espera sin cambios antes de guardar el borrador. */
+const ESPERA_DEL_BORRADOR_MS = 400;
 
 export function PedidoProvider({ children }: { children: ReactNode }) {
   /* El borrador se lee una sola vez, al montar. No se restaura solo: se ofrece
@@ -534,7 +548,10 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
             ...p,
             renglones: p.renglones.map((r) => {
               if (soloEsta && r.sku !== sku) return r;
-              if (r.cantidad === 0) return r;
+              /* UN RENGLÓN EN 0 TAMBIÉN RECIBE EL CAMBIO (auditoría 2026-11):
+               * no cobra, pero sigue en la partida y «+» lo revive en un toque.
+               * Saltárselo dejaba esa talla con el logotipo o el tamaño viejo
+               * al volver a subirla. */
               const base = soloEsta || r.sku === sku ? r.elecciones[posicion] : undefined;
               const espejo = p.renglones.find((x) => x.sku === sku)?.elecciones[posicion];
               const previa = base ?? espejo ?? r.elecciones[posicion] ?? eleccionInicialDe(p);
@@ -814,19 +831,53 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
    * primera vuelta es lo que hace que el orden de los efectos deje de
    * importar. */
   const montado = useRef(false);
+  /* SE GUARDA AL DEJAR DE ESCRIBIR, NO EN CADA TECLA (auditoría 2026-11): el
+   * guardado recorre el pedido entero con sus PNG y escribe síncrono en
+   * localStorage. Se espera `ESPERA_DEL_BORRADOR_MS` sin cambios; al ocultar
+   * la pestaña o salir de la página se guarda lo pendiente de inmediato, para
+   * no perder la red de seguridad. */
+  const borradorPendiente = useRef<Parameters<typeof guardarBorrador>[0] | null>(null);
+  const relojDelBorrador = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelarBorradorPendiente = useCallback(() => {
+    if (relojDelBorrador.current) clearTimeout(relojDelBorrador.current);
+    relojDelBorrador.current = null;
+    borradorPendiente.current = null;
+  }, []);
+  const guardarBorradorPendiente = useCallback(() => {
+    const b = borradorPendiente.current;
+    cancelarBorradorPendiente();
+    if (b) guardarBorrador(b);
+  }, [cancelarBorradorPendiente]);
+  useEffect(() => {
+    const alOcultar = () => {
+      if (document.visibilityState === "hidden") guardarBorradorPendiente();
+    };
+    window.addEventListener("pagehide", guardarBorradorPendiente);
+    document.addEventListener("visibilitychange", alOcultar);
+    return () => {
+      window.removeEventListener("pagehide", guardarBorradorPendiente);
+      document.removeEventListener("visibilitychange", alOcultar);
+    };
+  }, [guardarBorradorPendiente]);
   useEffect(() => {
     if (!montado.current) {
       montado.current = true;
       return;
     }
-    if (folio) return; // ya no es un borrador
+    if (folio) {
+      cancelarBorradorPendiente();
+      return; // ya no es un borrador
+    }
     /* Mientras hay un borrador OFRECIDO en pantalla no se guarda nada: al
      * montar, el pedido está vacío, y guardar ese vacío borraba del disco el
      * mismo borrador que se le estaba ofreciendo al usuario. El resultado era
      * el peor posible: la tarjeta decía "retomar" y al tocarla no restauraba
      * nada. Lo encontró la prueba de interfaz, no el mostrador. */
-    if (borrador) return;
-    guardarBorrador({
+    if (borrador) {
+      cancelarBorradorPendiente();
+      return;
+    }
+    borradorPendiente.current = {
       encabezado,
       opciones,
       partidas,
@@ -834,7 +885,9 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
       observaciones,
       pagos,
       ...(digitalizaciones.length > 0 ? { digitalizaciones } : {}),
-    });
+    };
+    if (relojDelBorrador.current) clearTimeout(relojDelBorrador.current);
+    relojDelBorrador.current = setTimeout(guardarBorradorPendiente, ESPERA_DEL_BORRADOR_MS);
   }, [
     encabezado,
     opciones,
@@ -845,6 +898,8 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     pagos,
     folio,
     borrador,
+    cancelarBorradorPendiente,
+    guardarBorradorPendiente,
   ]);
 
   /* ═══ LEVANTAR EL PEDIDO · lo decide el servidor ══════════════════════════
@@ -907,6 +962,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   const [levantado, setLevantado] = useState<PedidoLevantado | null>(null);
   const [llaveLevantada, setLlaveLevantada] = useState<string | null>(null);
   const [recuperadoTrasRecarga, setRecuperado] = useState(false);
+  const [sinCopiaEnTablet, setSinCopiaEnTablet] = useState(false);
   const vuelo = useRef<Promise<ResultadoDeConfirmar> | null>(null);
 
   const confirmar = useCallback((): Promise<ResultadoDeConfirmar> => {
@@ -964,7 +1020,13 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
             setLevantado(null);
             setLlaveLevantada(it.llave);
             setFolio(folioEv);
-            guardarPorEnviar({
+            /* EL BORRADOR SE BORRA ANTES de copiar el pedido levantado: los dos
+             * llevan los mismos PNG y, juntos, la copia podía no caber en la
+             * cuota. Y si aun así no cabe, el comprobante lo dice. */
+            cancelarBorradorPendiente();
+            olvidarBorrador();
+            setBorrador(null);
+            const copiado = guardarPorEnviar({
               llave: it.llave,
               folio: folioEv,
               levantado: null,
@@ -980,11 +1042,10 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
               },
               envio: { estado: "pendiente" },
             });
+            setSinCopiaEnTablet(!copiado);
             setCronometro((c) =>
               c.inicio !== null && c.fin === null ? { ...c, fin: Date.now() } : c,
             );
-            olvidarBorrador();
-            setBorrador(null);
             return { ok: true, folio: folioEv };
           }
           const error = falloDeLlamada(e);
@@ -998,7 +1059,12 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
         setLevantado(r);
         setLlaveLevantada(it.llave);
         setFolio(r.folio);
-        guardarPorEnviar({
+        // Pedido levantado: el borrador ya cumplió y no debe aparecerle al
+        // siguiente cliente de esta tablet. Se borra ANTES de la copia (cuota).
+        cancelarBorradorPendiente();
+        olvidarBorrador();
+        setBorrador(null);
+        const copiado = guardarPorEnviar({
           llave: it.llave,
           folio: r.folio,
           levantado: r,
@@ -1014,11 +1080,8 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
           },
           envio: { estado: "pendiente" },
         });
+        setSinCopiaEnTablet(!copiado);
         setCronometro((c) => (c.inicio !== null && c.fin === null ? { ...c, fin: Date.now() } : c));
-        // Pedido levantado: el borrador ya cumplió y no debe aparecerle al
-        // siguiente cliente de esta tablet.
-        olvidarBorrador();
-        setBorrador(null);
         return { ok: true, folio: r.folio };
       } finally {
         setLevantando(false);
@@ -1040,6 +1103,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     totales.total,
     cronometro.inicio,
     digitalizaciones,
+    cancelarBorradorPendiente,
   ]);
 
   /* LO QUE LA FIRMA NO SE LLEVA SOLA. El efecto de arriba tira params,
@@ -1061,10 +1125,14 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     // Se retoma el que ya está en memoria, no se vuelve a leer el disco: el
     // disco puede haber cambiado desde que se ofreció.
     const b = borrador ?? leerBorrador();
-    if (!b) {
+    /* La caducidad de ocho horas también vale para el que está en memoria:
+     * la tablet pudo quedarse toda la noche en la bienvenida. */
+    if (!b || !borradorVigente(b)) {
+      olvidarBorrador();
       setBorrador(null);
-      return;
+      return false;
     }
+    cancelarBorradorPendiente();
     setEnc({ ...b.encabezado, agente: AGENTE_FIJO });
     setOpciones(b.opciones);
     setPartidas(b.partidas);
@@ -1081,14 +1149,33 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
      * dio. */
     olvidarLoFirmado();
     setBorrador(null);
-  }, [borrador, olvidarLoFirmado]);
+    return true;
+  }, [borrador, olvidarLoFirmado, cancelarBorradorPendiente]);
+
+  /* EL OFRECIDO TAMBIÉN CADUCA en pantalla: se revisa cada minuto y al
+   * volver a la pestaña, y el de ayer deja de ofrecerse. */
+  useEffect(() => {
+    if (!borrador) return;
+    const revisar = () => {
+      if (borradorVigente(borrador)) return;
+      olvidarBorrador();
+      setBorrador(null);
+    };
+    const reloj = setInterval(revisar, 60_000);
+    document.addEventListener("visibilitychange", revisar);
+    return () => {
+      clearInterval(reloj);
+      document.removeEventListener("visibilitychange", revisar);
+    };
+  }, [borrador]);
 
   const descartarBorrador = useCallback(() => {
+    cancelarBorradorPendiente();
     olvidarBorrador();
     setBorrador(null);
     /* El borrador era otro pedido: su reloj no es el del que empieza. */
     setCronometro(CRONOMETRO_VACIO);
-  }, []);
+  }, [cancelarBorradorPendiente]);
 
   const respaldar = useCallback(
     (que: string) => setRespaldo({ partidas, que, en: Date.now() }),
@@ -1132,6 +1219,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setPartidas([]);
     setDigitalizaciones([]);
     setRespaldo(null);
+    cancelarBorradorPendiente();
     olvidarBorrador();
     setBorrador(null);
     setEnt(ENTREGA_INICIAL);
@@ -1145,10 +1233,11 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setLlaveLevantada(null);
     olvidarPorEnviar();
     setRecuperado(false);
+    setSinCopiaEnTablet(false);
     setErrorAlLevantar(null);
     intento.current = null;
     setCronometro(CRONOMETRO_VACIO);
-  }, [olvidarLoFirmado]);
+  }, [olvidarLoFirmado, cancelarBorradorPendiente]);
 
   const valor: Ctx = {
     encabezado,
@@ -1188,6 +1277,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     levantado,
     llaveLevantada,
     recuperadoTrasRecarga,
+    sinCopiaEnTablet,
     totales,
     agregarPartida,
     agregarPartidas,

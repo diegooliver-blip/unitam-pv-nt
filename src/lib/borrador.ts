@@ -126,6 +126,11 @@ function sinReferencias(valor: unknown, artes: Record<string, string>): unknown 
 export function partidasADisco(
   partidas: readonly Partida[],
   sueltas: readonly DigitalizacionSuelta[] = [],
+  /** El pedido LEVANTADO conserva la vista con puntada de los logotipos que
+   *  eligieron «Así se va a bordar»: es la imagen que se firmó y la que debe
+   *  viajar al NT si se reenvía tras una recarga. El borrador no la guarda
+   *  (retomarlo pide firmar otra vez). */
+  conservarPuntada = false,
 ): {
   partidas: Partida[];
   digitalizaciones?: DigitalizacionSuelta[];
@@ -133,7 +138,7 @@ export function partidasADisco(
 } {
   const artes: Record<string, string> = {};
   const ids = new Map<string, string>();
-  const fuera = conReferencias(sinProceso(partidas), artes, ids) as Partida[];
+  const fuera = conReferencias(sinProceso(partidas, conservarPuntada), artes, ids) as Partida[];
   /* El arte de una suelta en modo logo comparte la tabla con el de las
    * prendas: el mismo logotipo se guarda una sola vez. */
   const ds =
@@ -199,7 +204,7 @@ export function guardarBorrador(b: Omit<Borrador, "v" | "en">): void {
 
 /** Las partidas sin `arte.proceso` en ninguna elección: ver arriba por qué no
  *  se guarda. No toca el pedido vivo; devuelve una copia. */
-function sinProceso(partidas: readonly Partida[]): Partida[] {
+function sinProceso(partidas: readonly Partida[], conservarPuntada = false): Partida[] {
   return partidas.map((p) => ({
     ...p,
     renglones: p.renglones.map((r) => ({
@@ -207,12 +212,23 @@ function sinProceso(partidas: readonly Partida[]): Partida[] {
       elecciones: Object.fromEntries(
         Object.entries(r.elecciones).map(([pos, e]) => {
           if (!e.arte?.proceso) return [pos, e];
+          /* El proceso va entero (sus campos son obligatorios y el PDF y la
+           * ficha lo leen completo); la tabla `artes` guarda cada PNG una vez. */
+          if (conservarPuntada && e.arte.imagenAlNt === "bordar" && e.arte.proceso.conPuntada)
+            return [pos, e];
           const { proceso: _fuera, ...arte } = e.arte;
           return [pos, { ...e, arte }];
         }),
       ),
     })),
   }));
+}
+
+/** ¿Sigue vigente? La caducidad de ocho horas se revisa también con el
+ *  borrador ya en memoria: una tablet que se queda toda la noche en la
+ *  bienvenida no debe ofrecer (ni retomar) el pedido de ayer. */
+export function borradorVigente(b: Pick<Borrador, "en">, ahora = Date.now()): boolean {
+  return ahora - b.en <= HORAS_DE_VIDA * 3_600_000;
 }
 
 export function leerBorrador(): Borrador | null {
@@ -241,7 +257,7 @@ export function leerBorrador(): Borrador | null {
       localStorage.removeItem(LLAVE);
       return null;
     }
-    if (Date.now() - b.en > HORAS_DE_VIDA * 3_600_000) {
+    if (!borradorVigente(b)) {
       localStorage.removeItem(LLAVE);
       return null;
     }

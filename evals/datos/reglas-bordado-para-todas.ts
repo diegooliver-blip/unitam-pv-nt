@@ -135,6 +135,30 @@ console.log("\nEl mismo bordado para todas");
 
   const { partidas: nuevas, reparto } = replicarBordado(todas, origen.id);
   const [, h, o, l] = nuevas;
+  {
+    /* Auditoría 2026-11: una talla bajada a 0 también recibe el bordado
+     * nuevo; «+» la revive y no debe quedarse con el anterior. */
+    const conCero: Partida = {
+      ...hermana,
+      renglones: [
+        ...hermana.renglones,
+        {
+          ...hermana.renglones[0]!,
+          sku: `${hermana.modelo}-CERO`,
+          cantidad: 0,
+          elecciones: { [pecho]: { ...logo, logo: "VIEJO", logoNombre: "VIEJO" } },
+        },
+      ],
+    };
+    const { partidas: conCeroNuevas } = replicarBordado([origen, conCero], origen.id);
+    const cero = conCeroNuevas[1]!.renglones[1]!;
+    comprobar(
+      "el renglón en 0 piezas recibe el bordado nuevo (no se queda con el viejo)",
+      cero.elecciones[pecho]?.logo === "IMSS" &&
+        Object.keys(cero.elecciones).sort().join() === [pecho, espalda].sort().join(),
+      cero.elecciones[pecho]?.logo,
+    );
+  }
   comprobar(
     "la hermana de familia recibe las mismas posiciones",
     Object.keys(h!.renglones[0]!.elecciones).sort().join() === [pecho, espalda].sort().join(),

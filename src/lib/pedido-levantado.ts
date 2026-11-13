@@ -13,7 +13,9 @@ import type { DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
  * y obliga a recargar— lo tiraba antes de que el NT contestara el folio PB.
  *
  * Aquí se guarda, en localStorage, lo que el comprobante necesita para
- * retomarlo: el pedido (sin `arte.proceso`, con la tabla de artes del
+ * retomarlo: el pedido (sin `arte.proceso`, salvo el de un logotipo que eligió
+ * «Así se va a bordar»: su vista con puntada es la imagen que se firmó y la
+ * que el reenvío manda al NT; con la tabla de artes del
  * borrador), la firma ya confirmada, la llave de idempotencia con la que se
  * levantó y EL ESTADO DEL ENVÍO. La llave es la misma que viaja al bridge y al
  * buzón: reenviar con ella no levanta otro pedido en el NT. Y si ya hay folio
@@ -104,10 +106,23 @@ export function guardarPorEnviar(
   ahora = Date.now(),
 ): boolean {
   if (!almacen) return false;
+  /* Primero con la vista con puntada de «Así se va a bordar» (lo que se
+   * firmó); si no cabe, sin ella: mejor el pedido con la otra imagen que
+   * ningún pedido. */
+  return escribirPorEnviar(r, almacen, ahora, true) || escribirPorEnviar(r, almacen, ahora, false);
+}
+
+function escribirPorEnviar(
+  r: Omit<PedidoPorEnviar, "v" | "en">,
+  almacen: Almacen,
+  ahora: number,
+  conservarPuntada: boolean,
+): boolean {
   try {
     const { partidas, digitalizaciones, artes } = partidasADisco(
       r.pedido.partidas,
       r.pedido.digitalizaciones ?? [],
+      conservarPuntada,
     );
     const { digitalizaciones: _d, ...pedido } = r.pedido;
     void _d;
@@ -123,6 +138,7 @@ export function guardarPorEnviar(
   } catch (e) {
     /* Sin cuota: el pedido sigue en memoria y el envío sigue su curso, pero
      * una recarga ya no lo retoma. Se dice en la consola, no se calla. */
+    if (conservarPuntada) return false;
     console.warn(
       `[pedido-levantado] no se pudo guardar ${r.llave}: ${e instanceof Error ? e.message : String(e)}`,
     );

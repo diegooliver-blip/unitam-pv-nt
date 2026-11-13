@@ -9,6 +9,7 @@ import {
   type Almacen,
   type PedidoPorEnviar,
 } from "@/lib/pedido-levantado";
+import { borradorVigente } from "@/lib/borrador";
 import {
   debeRecargar,
   esFallaDeChunk,
@@ -142,6 +143,75 @@ comprobar(
   "pasado el minuto, otro deploy sí recarga",
   debeRecargar(10_000, 10_000 + VENTANA_SIN_SEGUNDA_RECARGA_MS + 1),
 );
+
+console.log("\n«Así se va a bordar» sobrevive a la recarga (auditoría 2026-11)");
+{
+  const PUNTADA = `data:image/png;base64,${"P".repeat(200)}`;
+  const FOTO = `data:image/png;base64,${"F".repeat(200)}`;
+  const conBordar = {
+    id: "p2",
+    renglones: [
+      {
+        elecciones: {
+          pecho: {
+            arte: {
+              png: PNG,
+              imagenAlNt: "bordar",
+              proceso: { recibida: FOTO, recortada: PNG, conPuntada: PUNTADA },
+            },
+          },
+          espalda: {
+            arte: { png: PNG, proceso: { recibida: FOTO, recortada: PNG, conPuntada: PUNTADA } },
+          },
+        },
+      },
+    ],
+  } as unknown as Partida;
+  const pedido = { ...base, pedido: { ...base.pedido, partidas: [conBordar] } };
+  const m = almacenEnMemoria();
+  comprobar("se guarda", guardarPorEnviar(pedido, m, 1_000));
+  const leido = leerPorEnviar(m, 2_000);
+  const el = leido?.pedido.partidas[0]?.renglones[0]?.elecciones as unknown as Record<
+    string,
+    { arte?: { proceso?: { conPuntada?: string } } }
+  >;
+  comprobar(
+    "el logotipo «bordar» conserva su vista con puntada (la imagen que se firmó)",
+    el?.pecho?.arte?.proceso?.conPuntada === PUNTADA,
+  );
+  comprobar("el que no eligió «bordar» sigue sin proceso", !el?.espalda?.arte?.proceso);
+
+  /* Sin cuota para la copia con puntada: se guarda sin ella, no se pierde. */
+  let intentos = 0;
+  const chica: Almacen = {
+    getItem: (k) => m.getItem(k),
+    removeItem: (k) => m.removeItem(k),
+    setItem: (k, v) => {
+      intentos += 1;
+      if (v.includes(PUNTADA)) throw new Error("QuotaExceededError");
+      m.setItem(k, v);
+    },
+  };
+  comprobar(
+    "sin cuota para la puntada, se guarda sin ella",
+    guardarPorEnviar(pedido, chica, 1_000),
+  );
+  comprobar("fueron dos intentos", intentos === 2, String(intentos));
+  const sinCupo: Almacen = {
+    ...chica,
+    setItem: () => {
+      throw new Error("QuotaExceededError");
+    },
+  };
+  comprobar(
+    "sin cuota en absoluto, devuelve false (el comprobante avisa)",
+    !guardarPorEnviar(pedido, sinCupo, 1_000),
+  );
+}
+
+console.log("\nEl borrador ofrecido caduca aunque esté en memoria (auditoría 2026-11)");
+comprobar("a las 7 h sigue vigente", borradorVigente({ en: 0 }, 7 * 3_600_000));
+comprobar("a las 8 h y un segundo ya no", !borradorVigente({ en: 0 }, 8 * 3_600_000 + 1_000));
 
 console.log(
   fallas === 0 ? "\nPedido levantado tras recarga: todas pasan.\n" : `\n${fallas} fallas.\n`,
