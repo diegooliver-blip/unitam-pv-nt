@@ -41,6 +41,9 @@ import { usosRecientesDePosicion } from "@/lib/erp/uso-reciente";
  * que Diego llama «Pecho derecho 1» y el número 1 de «Más posiciones». La
  * clave más baja queda sólo como desempate final.
  *
+ * 0. (Diego, 2026-11-13) En la espalda, «LOGOTIPO ESPALDA CENTRADO» gana
+ *    sobre todo lo demás cuando la zona la trae (`esEspaldaCentrado`).
+ *
  * R4: si la principal no está disponible (se recorta, técnica), NO se cae a
  * una variante por descarte: regresa `clave: null` con el motivo.
  *
@@ -71,7 +74,7 @@ export type PrincipalDeLaZona =
   | {
       clave: string;
       /** Por qué ésta: la marca del ERP o, sin marca, la que no es variante. */
-      criterio: "marcada-en-el-erp" | "no-variante";
+      criterio: "espalda-centrado" | "marcada-en-el-erp" | "no-variante";
       /** Qué la separó de las demás candidatas de su grupo. */
       desempate:
         "unica" | "uso-de-la-prenda" | "uso-general" | "uso-del-catalogo" | "clave-mas-baja";
@@ -89,6 +92,15 @@ export function varianteDe(c: CandidataPrincipal): Variante | null {
   if (c.girado === true || /GIRAD/.test(t)) return "girada";
   return null;
 }
+
+/** ESPALDA → «LOGOTIPO ESPALDA CENTRADO» (Diego, 2026-11-13: «cuando arrastre
+ *  hacia ESPALDA un logo, que automáticamente se ponga en LOGOTIPO ESPALDA
+ *  CENTRADO, no en el número 1»). Se busca por DESCRIPCIÓN, no por clave ni
+ *  número: si la zona la trae (y no es variante), es la principal de un
+ *  logotipo; si no, manda el criterio de siempre. */
+export const DESCRIPCION_ESPALDA_CENTRADO = "LOGOTIPO ESPALDA CENTRADO";
+export const esEspaldaCentrado = (descripcion: string | null | undefined) =>
+  normal(descripcion).replace(/\s+/g, " ").trim() === DESCRIPCION_ESPALDA_CENTRADO;
 
 const numero = (n: number | null | undefined) => (n != null && Number.isFinite(n) ? n : -1);
 
@@ -132,9 +144,15 @@ export function posicionPrincipal(
         ? "El ERP no tiene posición de texto en esta zona para esta prenda."
         : "El ERP no tiene una posición de logotipo en esta zona para esta prenda.",
     };
+  const centrado = texto ? [] : base.filter((c) => esEspaldaCentrado(c.descripcion));
   const marcadas = base.filter((c) => numero(c.enListado) > 0);
-  const grupo = marcadas.length > 0 ? marcadas : base;
-  const criterio = marcadas.length > 0 ? "marcada-en-el-erp" : "no-variante";
+  const grupo = centrado.length > 0 ? centrado : marcadas.length > 0 ? marcadas : base;
+  const criterio =
+    centrado.length > 0
+      ? "espalda-centrado"
+      : marcadas.length > 0
+        ? "marcada-en-el-erp"
+        : "no-variante";
   const orden = [...grupo].sort(
     (a, b) =>
       numero(b.usos) - numero(a.usos) ||
