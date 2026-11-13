@@ -17,6 +17,7 @@ const esperarPaso = (page: Page, p: string) =>
 const atras = (page: Page) => page.evaluate(() => window.history.back());
 const eleccion = (page: Page) =>
   page.evaluate(() => {
+    window.dispatchEvent(new Event("pagehide")); // guarda ya lo pendiente (400 ms)
     const b = JSON.parse(localStorage.getItem("unitam:borrador")!);
     const e = Object.values(b.partidas[0].renglones[0].elecciones)[0] as {
       logoNombre: string;
@@ -43,6 +44,7 @@ async function a41(page: Page) {
     g.fillStyle = "#c8102e";
     g.fillRect(55, 55, 50, 50);
     const arte = c.toDataURL("image/png");
+    window.dispatchEvent(new Event("pagehide")); // guarda ya lo pendiente (400 ms)
     const b = JSON.parse(localStorage.getItem("unitam:borrador")!);
     const e = {
       modo: "imagen",

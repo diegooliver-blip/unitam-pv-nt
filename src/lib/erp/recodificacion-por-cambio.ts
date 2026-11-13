@@ -73,16 +73,18 @@ export const motivoBloqueoOtraSucursal = (r: Pick<Recodificar, "cveLogo" | "deSu
 
 export type EdicionDelLogo =
   | { tamano: true; tecnica: true; hilos: true; motivo: null }
-  | { tamano: false; tecnica: false; hilos: boolean; motivo: string };
+  | { tamano: false; tecnica: boolean; hilos: boolean; motivo: string };
 
 /** ¿Se pueden editar tamaño (y medida), técnica e hilos de esta elección?
- *  A2 · otra sucursal: nada. A3 · «Comprar otra vez»: sólo hilos (y textos). */
+ *  A2 · otra sucursal: sólo la técnica (DEFINIDO 2026-10-23: «sin tamaño ni
+ *  hilos»; cambiarla se cobra como digitalización). A3 · «Comprar otra vez»:
+ *  sólo hilos (y textos). */
 export function edicionDelLogo(e: Pick<Eleccion, "recodificar" | "arte">): EdicionDelLogo {
   const r = e.recodificar;
   if (r && esDeCompra(r))
     return { tamano: false, tecnica: false, hilos: true, motivo: motivoBloqueoDeCompra(r, e.arte) };
   if (r && esDeOtraSucursal(r))
-    return { tamano: false, tecnica: false, hilos: false, motivo: motivoBloqueoOtraSucursal(r) };
+    return { tamano: false, tecnica: true, hilos: false, motivo: motivoBloqueoOtraSucursal(r) };
   return { tamano: true, tecnica: true, hilos: true, motivo: null };
 }
 

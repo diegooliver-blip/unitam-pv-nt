@@ -145,6 +145,17 @@ export async function alCarrito(page: Page, sku: string, piezas = 2): Promise<vo
    * avisa lo que entró. `cerrarFicha` no falla si ya se cerró. */
   await expect(page.getByTestId("catalogo-agregado")).toContainText("Agregado al carrito");
   await cerrarFicha(page);
+  await borradorGuardado(page, sku);
+}
+
+/** El borrador se guarda al dejar de escribir (`ESPERA_DEL_BORRADOR_MS`, 400 ms):
+ *  las pruebas que lo siembran esperan a que la prenda ya esté en el disco. */
+export async function borradorGuardado(page: Page, sku: string): Promise<void> {
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("unitam:borrador") ?? ""), {
+      timeout: 5_000,
+    })
+    .toContain(sku);
 }
 
 /** Cierra la ficha de la prenda con su botón «Cerrar» y espera el catálogo. */

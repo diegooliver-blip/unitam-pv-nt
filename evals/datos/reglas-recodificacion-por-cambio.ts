@@ -83,7 +83,10 @@ comprobar(
   conRecodificacionPorCambio({ ...otra, tamano: "grande" }, false).recodificar === otra.recodificar,
 );
 comprobar("misma sucursal: editable", edicionDelLogo(base).tamano);
-comprobar("otra sucursal: técnica bloqueada", !ed.tecnica);
+comprobar(
+  "otra sucursal: la técnica sí se cambia (DEFINIDO 2026-10-23: sólo tamaño e hilos)",
+  ed.tecnica,
+);
 
 /* «Comprar otra vez» (Diego, 2026-11-12): recodificación con la medida de la
  * compra; tamaño, medida y técnica fijos, hilos sí. */

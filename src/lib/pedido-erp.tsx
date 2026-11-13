@@ -558,24 +558,33 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   const actualizarRenglon = useCallback(
     (id: string, sku: string, parche: Partial<RenglonTalla>) => {
       setPartidas((ps) =>
-        ps.map((p) =>
-          p.id === id
-            ? {
-                ...p,
-                renglones: p.renglones.map((r) =>
-                  r.sku === sku
-                    ? {
-                        ...r,
-                        ...parche,
-                        ...(parche.cantidad != null
-                          ? { cantidad: Math.max(0, Math.min(999, parche.cantidad)) }
-                          : {}),
-                      }
-                    : r,
-                ),
-              }
-            : p,
-        ),
+        ps.map((p) => {
+          if (p.id !== id) return p;
+          /* UNA TALLA QUE REVIVE (de 0 a más piezas) toma el bordado vigente de
+           * una hermana viva: mientras estuvo en 0 no recibió los cambios, y
+           * si no, regresaba con el logotipo o el tamaño viejo (auditoría
+           * 2026-11). Nunca se marca `generado` de más: se copia tal cual. */
+          const viva = p.renglones.find((x) => x.sku !== sku && x.cantidad > 0);
+          return {
+            ...p,
+            renglones: p.renglones.map((r) => {
+              if (r.sku !== sku) return r;
+              const revive =
+                r.cantidad === 0 &&
+                (parche.cantidad ?? 0) > 0 &&
+                parche.elecciones === undefined &&
+                viva !== undefined;
+              return {
+                ...r,
+                ...(revive ? { elecciones: structuredClone(viva.elecciones) } : {}),
+                ...parche,
+                ...(parche.cantidad != null
+                  ? { cantidad: Math.max(0, Math.min(999, parche.cantidad)) }
+                  : {}),
+              };
+            }),
+          };
+        }),
       );
     },
     [],
@@ -620,10 +629,11 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
             ...p,
             renglones: p.renglones.map((r) => {
               if (soloEsta && r.sku !== sku) return r;
-              /* UN RENGLÓN EN 0 TAMBIÉN RECIBE EL CAMBIO (auditoría 2026-11):
-               * no cobra, pero sigue en la partida y «+» lo revive en un toque.
-               * Saltárselo dejaba esa talla con el logotipo o el tamaño viejo
-               * al volver a subirla. */
+              /* Un renglón en 0 NO recibe el cambio: el estudio y las pruebas
+               * leen la primera talla con bordado, y una talla en 0 (con otro
+               * tope de tamaño) se colaba ahí. Cuando «+» la revive, toma el
+               * bordado de una hermana viva (`actualizarRenglon`). */
+              if (r.cantidad === 0) return r;
               const base = soloEsta || r.sku === sku ? r.elecciones[posicion] : undefined;
               const espejo = p.renglones.find((x) => x.sku === sku)?.elecciones[posicion];
               const previa = base ?? espejo ?? r.elecciones[posicion] ?? eleccionInicialDe(p);

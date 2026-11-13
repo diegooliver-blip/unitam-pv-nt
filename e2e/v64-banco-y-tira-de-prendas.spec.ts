@@ -51,6 +51,7 @@ async function terminarElLogo(page: Page) {
 const puestos = (page: Page) =>
   page.evaluate(() => {
     type E = { modo?: string; logo?: unknown; logoNombre?: unknown; sinPosicion?: boolean };
+    window.dispatchEvent(new Event("pagehide")); // guarda ya lo pendiente (400 ms)
     const g = JSON.parse(localStorage.getItem("unitam:borrador") ?? "null") as {
       partidas: { renglones: { elecciones: Record<string, E | null> }[] }[];
     } | null;

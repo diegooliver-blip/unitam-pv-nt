@@ -78,6 +78,9 @@ test("descartar el borrador lo borra de la tablet", async ({ page }) => {
 
 test("la firma no se restaura con el borrador", async ({ page }) => {
   await entrar(page);
+  /* El borrador se guarda 400 ms después del último cambio (y al salir de la
+   * página): se deja pasar ese guardado para que no pise lo que se siembra. */
+  await page.waitForTimeout(600);
   const guardado = await page.evaluate(() => {
     localStorage.setItem(
       "unitam:borrador",

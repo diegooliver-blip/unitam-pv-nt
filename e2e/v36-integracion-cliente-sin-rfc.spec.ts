@@ -54,14 +54,14 @@ test("reconocer al cliente no inventa su RFC, y dice por qué está vacío", asy
 
   await sugerencia.click();
 
-  /* El cliente quedó reconocido: desde el 2026-11-06 su tarjeta sale bajo la
-   * búsqueda, SOLO con nombre, correo y teléfono (Diego). El RFC ya no se
-   * pinta aquí, así que tampoco puede inventarse aquí. Lo que falta se dice. */
-  const tarjeta = page.getByTestId("tarjeta-del-cliente");
-  await expect(tarjeta).toBeVisible();
-  await expect(page.getByTestId("tarjeta-nombre")).toHaveText(SIN_CLAVE);
-  await expect(tarjeta).not.toContainText("RFC");
-  await expect(tarjeta).toContainText(/sin correo registrado|@|consultando/i);
+  /* SIN CLAVE NO SE ELIGE (auditoría 2026-11-12): el NT rechazaría el pedido
+   * sin `cve_cliente`, así que la tablet no lo da por bueno: dice por qué y
+   * deja el botón apagado hasta que el sistema de UNITAM lo encuentre. Y ni
+   * aquí ni en ningún lado se pinta un RFC inventado. */
+  await expect(page.getByText(/no tiene clave en la copia de la base/i)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Sí, son sus datos/i })).toBeDisabled();
+  await expect(page.getByTestId("tarjeta-del-cliente")).toHaveCount(0);
+  await expect(page.locator("main")).not.toContainText("RFC");
 
   await page.screenshot({
     path: "test-results/capturas/cliente-registrado-sin-rfc.png",

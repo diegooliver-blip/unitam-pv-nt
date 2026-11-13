@@ -53,9 +53,10 @@ type Borrador = {
   partidas: { renglones: { sku: string; talla: string; elecciones: Record<string, unknown> }[] }[];
 };
 const borrador = (page: Page) =>
-  page.evaluate(
-    () => JSON.parse(localStorage.getItem("unitam:borrador") ?? "null") as Borrador | null,
-  );
+  page.evaluate(() => {
+    window.dispatchEvent(new Event("pagehide")); // guarda ya lo pendiente (400 ms)
+    return JSON.parse(localStorage.getItem("unitam:borrador") ?? "null") as Borrador | null;
+  });
 const claves = async (page: Page) =>
   Object.keys((await borrador(page))?.partidas[0]?.renglones[0]?.elecciones ?? {});
 

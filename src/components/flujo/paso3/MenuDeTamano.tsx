@@ -101,6 +101,7 @@ import { SOLO_COLOR_NO_MEDIDAS } from "@/lib/erp/logotipos-por-sucursal";
 import {
   avisoDeNuevaRecodificacion,
   edicionDelLogo,
+  esDeCompra,
   medidaEnTexto,
 } from "@/lib/erp/recodificacion-por-cambio";
 import "./menu-de-tamano.css";
@@ -280,10 +281,12 @@ export function MenuDeTamano({
     grande: cmDeTamano(pos, "grande"),
   };
   const conTarjetas = tarjetas.chico != null && tarjetas.mediano != null && tarjetas.grande != null;
-  /* Con la medida bloqueada la sugerida NO corre: la medida es la del
-   * original; si no se conoce, se declara pendiente (chip), no se rellena. */
+  /* En la copia de «Comprar otra vez» la sugerida NO corre: la medida es la
+   * de la compra; si no se conoce, se declara pendiente (chip), no se
+   * rellena. Un logotipo de otra sucursal sí la lee de su arte (como antes
+   * del candado): sin ella caía con una medida de respaldo. */
   const llaveSug =
-    fila && el && edicion.tamano && enSugerida && proporcion !== undefined
+    fila && el && !esDeCompra(el.recodificar) && enSugerida && proporcion !== undefined
       ? `${fila.id}|${el.tamano}|${el.tipo}|${fila.tallas.join(",")}|${origenMedida}|${proporcion?.toFixed(3)}|${tarjetas.chico}|${tarjetas.mediano}|${tarjetas.grande}`
       : null;
   const sugeridaHecha = useRef<string | null>(null);
@@ -780,7 +783,7 @@ export function MenuDeTamano({
                 className="menu-tam__libre"
                 data-testid="medida-libre"
                 data-proporcion={proporcion != null ? proporcion.toFixed(3) : undefined}
-                data-arte-src={srcArte ?? undefined}
+                data-arte-src={(el && arteDeEleccion(el)) || undefined}
                 data-tope-cm={conTarjetas ? (tarjetas[el.tamano] ?? undefined) : undefined}
               >
                 <div className="menu-tam__libre-campos">

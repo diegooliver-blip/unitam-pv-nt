@@ -56,7 +56,7 @@ import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 import type { ArteVectorial, DecisionDeFondo } from "@/lib/arte-vectorial";
 import type { ArteAjustado } from "@/lib/calculo";
 import type { EleccionDelOriginal, Recodificar } from "@/lib/erp/recodificacion";
-import { edicionDelLogo } from "@/lib/erp/recodificacion-por-cambio";
+import { edicionDelLogo, esDeCompra } from "@/lib/erp/recodificacion-por-cambio";
 import type { ArteHD } from "@/lib/logo-hd";
 import { useNivelAtras } from "@/lib/atras";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
@@ -1601,7 +1601,11 @@ export function Logo({
                 onResuelto={(r, aro) => {
                   /* Sólo si cambió algo: cada escritura repinta el pedido. */
                   const a = arteDelBordado;
-                  const fija = !edicionDelLogo(el).tamano;
+                  /* Sólo la copia de «Comprar otra vez» conserva la medida de su
+                   * compra. Un logotipo de otra sucursal sí toma la medida que
+                   * lee el ajuste (es su arte, no un cambio; sin ella caía
+                   * dibujado con una medida de respaldo). */
+                  const fija = esDeCompra(el.recodificar);
                   const resuelto = parcheDelAjuste(r, aro, posEstudio);
                   /* Con la medida fija, el ajuste no cambia medida ni tamaño. */
                   const parche = fija

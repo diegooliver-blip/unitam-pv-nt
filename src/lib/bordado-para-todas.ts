@@ -532,12 +532,16 @@ export function replicarBordado(
       ...sinAviso,
       llevaBordado: true,
       ...(noAplicado.length > 0 ? { noAplicado } : {}),
-      /* También los renglones en 0 (auditoría 2026-11): no cobran, pero «+»
-       * los revive y se quedaban con el bordado anterior. */
-      renglones: p.renglones.map((r) => ({
-        ...r,
-        elecciones: Object.fromEntries(puestas.map(([k, v]) => [k, { ...v, generado }])),
-      })),
+      /* Los renglones en 0 no se tocan: al revivir con «+» toman el bordado
+       * de una hermana viva (`actualizarRenglon` en pedido-erp.tsx). */
+      renglones: p.renglones.map((r) =>
+        r.cantidad > 0
+          ? {
+              ...r,
+              elecciones: Object.fromEntries(puestas.map(([k, v]) => [k, { ...v, generado }])),
+            }
+          : r,
+      ),
     };
     /* 2026-10-23 · La copia queda marcada como HEREDADA de su origen, con la
      * huella de lo que se le puso: así la hoja sabe que no es una

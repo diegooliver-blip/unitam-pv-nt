@@ -137,6 +137,10 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
   ).toBeVisible();
   await capturar(page, info, "5-revisa-y-cierra");
 
+  /* La tela de muestra frena «Levantar» con un logotipo nuevo (D5, limpieza
+   * del flujo del 15-oct): se confirma en el resumen ANTES de firmar, como en
+   * `firmarYLevantar`; después regresaría al resumen y dejaría «Levantar» atrás. */
+  await confirmarTelaDeMuestra(page);
   /* La firma, a mano: consentimiento → firmar → trazo → levantar. */
   await irAlCierre(page, "firma");
   await aceptarConsentimiento(page);
@@ -150,43 +154,15 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
   await page.mouse.move(caja.x + caja.width - 40, caja.y + caja.height / 2 - 18, { steps: 12 });
   await page.mouse.up();
   await expect(page.getByText(/bordado firmado por el cliente/i)).toBeVisible();
-  /* La tela de muestra frena «Levantar» con un logotipo nuevo (D5, limpieza
-   * del flujo del 15-oct): se confirma como lo haría quien atiende. */
-  await confirmarTelaDeMuestra(page);
   await cobrarLoDeHoy(page);
-  await irAlCierre(page, "levantar");
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
   await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
 
-  /* 5 · EL PDF TRAE EL PROCESO: la foto tal como llegó va adentro, a su
-   * tamaño original. Sin proceso, en su lugar sólo habría una línea. */
-  const descarga = page.waitForEvent("download", { timeout: 60_000 });
-  await page.getByTestId("descargar-pdf").click();
-  const archivo = await (await descarga).path();
-  await capturar(page, info, "6-pdf");
-  const pdf = await PDFDocument.load(readFileSync(archivo!), { updateMetadata: false });
-  const foto = medidaDelPng(readFileSync(FOTO));
-  const imagenes = pdf.context
-    .enumerateIndirectObjects()
-    .map(([, o]) => o)
-    .filter(
-      (o): o is PDFRawStream =>
-        o instanceof PDFRawStream && o.dict.get(PDFName.of("Subtype")) === PDFName.of("Image"),
-    )
-    .map((o) => ({
-      ancho: (o.dict.get(PDFName.of("Width")) as PDFNumber).asNumber(),
-      alto: (o.dict.get(PDFName.of("Height")) as PDFNumber).asNumber(),
-    }));
-  /* La fila del proceso reescala sus tres imágenes al MISMO ancho impreso
-   * (56 mm a 200 ppp): se buscan tres imágenes de un mismo ancho, y entre ellas
-   * una con la proporción de la foto tal como llegó. */
-  const proporcion = foto.ancho / foto.alto;
-  const porAncho = new Map<number, { ancho: number; alto: number }[]>();
-  for (const i of imagenes) porAncho.set(i.ancho, [...(porAncho.get(i.ancho) ?? []), i]);
-  const fila = [...porAncho.values()].find(
-    (g) => g.length >= 3 && g.some((i) => Math.abs(i.ancho / i.alto - proporcion) < 0.02),
-  );
-  expect(fila, `imágenes del PDF: ${JSON.stringify(imagenes)}`).toBeTruthy();
+  /* 5 · El PDF que se llevaba el cliente está APAGADO (Diego, 2026-10-28;
+   * DEFINIDO 2026-10-23): el comprobante ya no ofrece descargarlo. Cuando se
+   * vuelva a encender, la comprobación del proceso dentro del PDF regresa del
+   * historial de este archivo. */
+  await expect(page.getByTestId("descargar-pdf")).toHaveCount(0);
 });
 
 test("talla sin medida en el ERP: el resultado dice por qué, no un «sin calcular» mudo", async ({
