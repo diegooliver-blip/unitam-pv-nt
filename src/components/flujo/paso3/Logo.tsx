@@ -1482,7 +1482,7 @@ export function Logo({
                   : null
               }
               etiquetaContinuar={onAlTamano ? "Siguiente: dónde va" : "Continuar"}
-              bloqueo={edicionDelLogo(el).motivo}
+              bloqueo={edicionDelLogo(el).hilos ? null : edicionDelLogo(el).motivo}
               onContinuar={() => {
                 setSeccionHilos(false);
                 soltar();
@@ -1560,12 +1560,34 @@ export function Logo({
                 fondo={fondoDelArte}
                 onFondo={setFondoDelArte}
                 onArteVectorial={setArteVectorial}
-                onMedida={(a, b) => escribirArte({ anchoCm: a, altoCm: b, medidaFijada: true })}
-                medidaFijada={medidaAMano != null}
+                /* MEDIDA FIJA (Diego, 2026-11-12): otra sucursal o «Comprar otra
+                 * vez» no se reescalan desde el ajuste. Escrita a mano deja de
+                 * ser la sugerida, para que sí cuente como cambio (A1). */
+                onMedida={(a, b) => {
+                  if (!edicionDelLogo(el).tamano) return;
+                  escribirArte({
+                    anchoCm: a,
+                    altoCm: b,
+                    medidaFijada: true,
+                    medidaSugerida: false,
+                  });
+                }}
+                medidaFijada={medidaAMano != null || !edicionDelLogo(el).tamano}
                 onResuelto={(r, aro) => {
                   /* Sólo si cambió algo: cada escritura repinta el pedido. */
                   const a = arteDelBordado;
-                  const { arte: parche, tamano } = parcheDelAjuste(r, aro, posEstudio);
+                  const fija = !edicionDelLogo(el).tamano;
+                  const resuelto = parcheDelAjuste(r, aro, posEstudio);
+                  /* Con la medida fija, el ajuste no cambia medida ni tamaño. */
+                  const parche = fija
+                    ? {
+                        ...resuelto.arte,
+                        anchoCm: a?.anchoCm ?? null,
+                        altoCm: a?.altoCm ?? null,
+                        claveTamano: a?.claveTamano || resuelto.arte.claveTamano || "",
+                      }
+                    : resuelto.arte;
+                  const tamano = fija ? undefined : resuelto.tamano;
                   if (
                     a &&
                     a.anchoCm === parche.anchoCm &&

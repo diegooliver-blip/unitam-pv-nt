@@ -17,6 +17,9 @@
  *  · B9 · Una recodificación de otra tienda sólo admite cambio de color, no de
  *    medidas (`Usp_VerificaModRecos:33-35`, recodificacion.md §b). Diego va más
  *    lejos (A2): tampoco hilos, porque cambiarlos sería una digitalización nueva.
+ *  A3 · (Diego, 2026-11-12) Un logotipo que entra por «Comprar otra vez» es
+ *       RECODIFICACIÓN con la medida de la compra anterior (`deCompra`):
+ *       tamaño, medida y técnica NO se cambian; hilos y textos sí.
  *  · Cambiar la TÉCNICA es otra regla (D2 de `digitalizacion.ts`): cobra
  *    digitalización y no se marca además como recodificación, para no cobrar
  *    dos veces el mismo arte.
@@ -36,22 +39,51 @@ export const esLogoExistente = (e: Pick<Eleccion, "modo" | "arteDelCliente" | "l
   e.modo === "imagen" && !e.arteDelCliente && Boolean(e.logo.trim());
 
 /** El logotipo es de otra sucursal y se recodifica de allá (AvisoDeRecodificacion).
- *  La recodificación POR CAMBIO no cuenta: ésa nace en esta sucursal. */
+ *  La recodificación POR CAMBIO no cuenta: ésa nace en esta sucursal. La de
+ *  «Comprar otra vez» tampoco: tiene su propia regla (A3, `esDeCompra`). */
 export const esDeOtraSucursal = (recodificar: Recodificar | null | undefined): boolean =>
-  Boolean(recodificar && !recodificar.porCambio && norm(recodificar.deSucursal));
+  Boolean(
+    recodificar && !recodificar.porCambio && !recodificar.deCompra && norm(recodificar.deSucursal),
+  );
+
+/** El logotipo entró por «Comprar otra vez» como recodificación con su medida (A3). */
+export const esDeCompra = (recodificar: Recodificar | null | undefined): boolean =>
+  Boolean(recodificar && !recodificar.porCambio && recodificar.deCompra);
+
+const cm = (n: number) => String(Math.round(n * 10) / 10);
+/** «A × H cm» de la medida guardada, o null si no se conoce. */
+export const medidaEnTexto = (arte: Eleccion["arte"] | null | undefined): string | null =>
+  arte?.anchoCm != null && arte.altoCm != null && arte.anchoCm > 0 && arte.altoCm > 0
+    ? `${cm(arte.anchoCm)} × ${cm(arte.altoCm)} cm`
+    : null;
+
+/** Texto del bloqueo de «Comprar otra vez» (A3). */
+export const motivoBloqueoDeCompra = (
+  r: Recodificar,
+  arte: Eleccion["arte"] | null | undefined,
+) => {
+  const c = r.deCompra!;
+  const m = medidaEnTexto(arte);
+  return `Viene de la compra ${String(c.serie).trim()}-${String(c.folio).trim()}: es recodificación de ${r.cveLogo.trim()} con su medida original (${m ?? "medida del original pendiente"}); la medida no se cambia.`;
+};
 
 /** Texto corto del bloqueo (A2), igual en tamaño e hilos. */
 export const motivoBloqueoOtraSucursal = (r: Pick<Recodificar, "cveLogo" | "deSucursal">) =>
   `${r.cveLogo.trim()} es de la sucursal ${norm(r.deSucursal)}: no se cambia tamaño ni hilos. Si se cambiaran, tendría que cobrarse como una digitalización nueva.`;
 
 export type EdicionDelLogo =
-  { tamano: true; hilos: true; motivo: null } | { tamano: false; hilos: false; motivo: string };
+  | { tamano: true; tecnica: true; hilos: true; motivo: null }
+  | { tamano: false; tecnica: false; hilos: boolean; motivo: string };
 
-/** ¿Se pueden editar tamaño e hilos de esta elección? (A2) */
-export function edicionDelLogo(e: Pick<Eleccion, "recodificar">): EdicionDelLogo {
-  if (esDeOtraSucursal(e.recodificar))
-    return { tamano: false, hilos: false, motivo: motivoBloqueoOtraSucursal(e.recodificar!) };
-  return { tamano: true, hilos: true, motivo: null };
+/** ¿Se pueden editar tamaño (y medida), técnica e hilos de esta elección?
+ *  A2 · otra sucursal: nada. A3 · «Comprar otra vez»: sólo hilos (y textos). */
+export function edicionDelLogo(e: Pick<Eleccion, "recodificar" | "arte">): EdicionDelLogo {
+  const r = e.recodificar;
+  if (r && esDeCompra(r))
+    return { tamano: false, tecnica: false, hilos: true, motivo: motivoBloqueoDeCompra(r, e.arte) };
+  if (r && esDeOtraSucursal(r))
+    return { tamano: false, tecnica: false, hilos: false, motivo: motivoBloqueoOtraSucursal(r) };
+  return { tamano: true, tecnica: true, hilos: true, motivo: null };
 }
 
 /** Qué se le cambió a un logotipo existente respecto de como se eligió (A1).
@@ -81,7 +113,8 @@ export const observacionPorCambio = (cveLogo: string, c: CambiosDelLogo) =>
 /** Marca (o desmarca) la recodificación por cambio. Se llama en cada
  *  `setEleccion`: si el cambio se deshace, la recodificación se va con él. */
 export function conRecodificacionPorCambio(e: Eleccion, impreso: boolean): Eleccion {
-  if (esDeOtraSucursal(e.recodificar)) return e;
+  /* Otra sucursal o «Comprar otra vez»: ya es recodificación, nunca «por cambio». */
+  if (esDeOtraSucursal(e.recodificar) || esDeCompra(e.recodificar)) return e;
   const c = cambiosDelLogo(e);
   const cambioDeTecnica = Boolean(e.origenDeLaClave && e.origenDeLaClave.tipo !== e.tipo);
   const toca = (c.escala || c.hilos) && !cambioDeTecnica;
