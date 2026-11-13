@@ -44,6 +44,7 @@ import {
 import { marcasPrincipalesCargadas, useEspaldaDeLaPrenda } from "@/lib/erp/posiciones-por-prenda";
 import {
   candidataDe,
+  esEspaldaCentrado,
   posicionPrincipal,
   posicionesDeLaZona,
   type PrincipalDeLaZona,
@@ -986,6 +987,10 @@ export function Editor({
       );
       if (x.clave && elegidas.length < 3) elegidas.push({ clave: x.clave, nombre: r.nombre });
     }
+    /* Si dos puntos caen en el mismo lugar, se queda el de la centrada (Diego,
+     * 2026-11-14: en la camisa el de «Bajo de la Bata» quedaba escondido). */
+    const centrada = (c: string) => esEspaldaCentrado(posicionDeClave(c, sku)?.descripcion);
+    elegidas.sort((a, b) => Number(centrada(b.clave)) - Number(centrada(a.clave)));
     const vistos = new Set<string>();
     const puntos: { clave: string; nombre: string; xPct: number; yPct: number }[] = [];
     const pendientes: { clave: string; nombre: string }[] = [];
@@ -1511,12 +1516,41 @@ export function Editor({
    *  punto, encender la fila, RENO y voz: `posicionPrincipal`
    *  (`lib/posicion-principal.ts`). `exacta`: el punto de puño o de espalda,
    *  que es UNA región del ERP. */
+  /** Las posiciones de atrás SIN el cuello (el cuerpo de la espalda, una sola
+   *  zona para quien atiende), o null si el ERP no dio regiones de atrás. */
+  const posicionesDelCuerpoDeAtras = () => {
+    if (!espalda) return null;
+    const cuerpo = espalda.regiones
+      .filter((r) => !/cuello/i.test(`${r.nombre} ${r.nombreErp}`))
+      .flatMap((r) => r.posiciones);
+    return cuerpo.length > 0 ? cuerpo : null;
+  };
   const principalDeLaZona = (
     p0: PosicionDelMapa,
     exacta?: string | null,
     modo?: "imagen" | "texto" | null,
   ): PrincipalDeLaZona => {
     const p = deLaFila(p0);
+    /* ESPALDA = «LOGOTIPO ESPALDA CENTRADO» (Diego, 2026-11-14, tercera vez).
+     * Reproducido en producción con el ERP vivo: en la camisa la centrada
+     * (0803R2) vive en la región «Bajo de la Bata», cuyo punto cae encima del
+     * de «Bata» y no se pinta; soltar en la espalda caía en el punto de la Bata
+     * y su principal (0803R1), nunca en la centrada. La espalda (sin el cuello)
+     * es UNA zona: cualquier punto de atrás que no sea el cuello cae en la
+     * centrada si la prenda la trae. */
+    if (p0.nombre === "Espalda" && (modo ?? "imagen") !== "texto" && espalda) {
+      const cuerpo = posicionesDelCuerpoDeAtras();
+      if (cuerpo && (!exacta || cuerpo.some((x) => x.clave === exacta))) {
+        const marcas0 = marcasPrincipalesCargadas(sku);
+        const r = posicionPrincipal(
+          cuerpo.map((x) => candidataDe(x, sku, marcas0, popularidad.usos)),
+          { modo: "imagen", noDisponible: (c) => bloqueoDeParte({ ...p, clave: c })?.motivo ?? null },
+        );
+        const centrada = (c: string | null) =>
+          c != null && cuerpo.some((x) => x.clave === c && esEspaldaCentrado(x.descripcion));
+        if (r.clave != null ? r.criterio === "espalda-centrado" : centrada(r.principal)) return r;
+      }
+    }
     const extra =
       exacta && p0.nombre === "Espalda" && espalda
         ? espalda.regiones.flatMap((r) => r.posiciones)
@@ -1854,8 +1888,10 @@ export function Editor({
     if (!k) {
       /* El punto de puño o de espalda ya trae SU principal (`Fila#clave`). */
       if (exacta) {
-        if (bloqueoDeParte({ ...p1, clave: exacta })) return;
-        return activar(p1, exacta, g0);
+        /* Espalda: el destino del punto (la centrada, si la prenda la trae). */
+        const destino = puntoDeParte(parte)?.destino ?? exacta;
+        if (bloqueoDeParte({ ...p1, clave: destino })) return;
+        return activar(p1, destino, g0);
       }
       const r = principalDeLaZona(p0, null, g0?.e?.modo);
       if (!r.clave) return avisarSinPrincipal(parte, nombre, r);
@@ -2128,6 +2164,20 @@ export function Editor({
      * punto), el punto seguía libre. Cuenta como ocupado con cualquier clave
      * puesta de su región, como el puño con su grupo. */
     if (exacta && nombre === "Espalda" && !delPuno.has(exacta)) {
+      /* EL CUERPO DE LA ESPALDA ES UNA ZONA (Diego, 2026-11-14): soltar en
+       * cualquiera de sus puntos cae en la centrada (`principalDeLaZona`), así
+       * que con un logotipo puesto en cualquier posición del cuerpo de atrás
+       * TODOS sus puntos verdes se apagan; el del cuello sigue siendo suyo. */
+      const cuerpo = posicionesDelCuerpoDeAtras();
+      if (cuerpo?.some((x) => x.clave === exacta)) {
+        const delCuerpo = new Set(cuerpo.map((x) => x.clave));
+        return {
+          claves: [exacta, ...clavesElegidas.filter((c) => c !== exacta && delCuerpo.has(c))],
+          get destino() {
+            return principalDeLaZona(p0, exacta).clave ?? exacta;
+          },
+        };
+      }
       const region = regionDeLaClave(exacta, sku);
       const misma =
         region == null
@@ -2162,7 +2212,7 @@ export function Editor({
     if (!otra) {
       /* Mover también cae en la PRINCIPAL de la zona (v44, R3). */
       const [nombre, exacta] = parte.split("#") as [string, string | undefined];
-      if (exacta) return moverA(desde, exacta);
+      if (exacta) return moverA(desde, q.destino ?? exacta);
       const p0 = mapa.find((x) => x.nombre === nombre);
       if (!p0) return;
       const r = principalDeLaZona(p0, null, renglon.elecciones[desde]?.modo);
