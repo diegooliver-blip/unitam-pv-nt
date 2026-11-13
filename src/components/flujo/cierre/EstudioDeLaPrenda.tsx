@@ -3,10 +3,60 @@ import { Sparkles, X } from "lucide-react";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { Editor } from "@/components/flujo/paso3/Editor";
+import { Modelado } from "@/components/flujo/paso3/Modelado";
 import { useNivelAtras } from "@/lib/atras";
 import { bordadosDe, usePedido } from "@/lib/pedido-erp";
-import { abrirEnGenerar } from "@/lib/resolver-alarma";
+import {
+  abrirEnGenerar,
+  abrirEnLogotipo,
+  PASOS_DE_PERSONALIZAR,
+  type PasoDePersonalizar,
+} from "@/lib/resolver-alarma";
 import type { Partida } from "@/lib/calculo";
+
+/** Las tres paradas de «Personalizar esta prenda»: elección al tocar el botón
+ *  azul de la hoja y pestañas dentro de la ventana (Diego, 2026-11-13). */
+export function PasosDePersonalizar({
+  actual,
+  conBordado,
+  onElegir,
+  eleccion = false,
+}: {
+  actual?: PasoDePersonalizar | null;
+  conBordado: boolean;
+  onElegir: (p: PasoDePersonalizar) => void;
+  /** Tarjetas grandes (la elección en la hoja) en vez de pestañas. */
+  eleccion?: boolean;
+}) {
+  return (
+    <div
+      className={eleccion ? "prenda-pasos prenda-pasos--eleccion" : "prenda-pasos"}
+      role="group"
+      aria-label="¿A qué paso quiere ir?"
+    >
+      {PASOS_DE_PERSONALIZAR.map((x) => (
+        <button
+          key={x.id}
+          type="button"
+          className="prenda-pasos__paso touch press"
+          aria-pressed={actual === x.id}
+          data-testid={`personalizar-paso-${x.id}`}
+          /* Sin bordado no hay vista bordada que revisar. */
+          disabled={x.id === "revisar" && !conBordado}
+          onClick={() => onElegir(x.id)}
+        >
+          <span className="inline-flex items-center gap-2">
+            <span className="prenda-pasos__n" aria-hidden>
+              {x.n}
+            </span>
+            {x.titulo}
+          </span>
+          {eleccion && <span className="prenda-pasos__que">{x.que}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /* EL ESTUDIO DE UNA SOLA PRENDA, EN VENTANA (Diego, 2026-10-23): «en la hoja
  * del resumen del pedido, jala el botón azul que sale en el carrito y pon uno
@@ -41,21 +91,56 @@ function huella(p: Partida | undefined): string {
   );
 }
 
+/** Prepara el montaje del estudio en el paso pedido (marcas de un solo uso). */
+function prepararPaso(p: Partida | undefined, paso: PasoDePersonalizar) {
+  if (!p) return;
+  /* Cada paso arma SÓLO su marca y apaga la de los otros: «Revisar y
+   * confirmar» no monta el Editor, y una marca suya viva se la comería el
+   * siguiente estudio que se abriera (revisor, 2026-11-13). */
+  abrirEnLogotipo(null);
+  abrirEnGenerar(null);
+  if (paso === "logotipo") abrirEnLogotipo(p.id);
+  /* Con bordado ya puesto, «Estudio de bordado» entra directo a la prenda
+   * (posiciones y tamaño), no a la recepción del logotipo. */ else if (
+    paso === "estudio" &&
+    bordadosDe(p).length > 0
+  )
+    abrirEnGenerar(p.id);
+}
+
 export function EstudioDeLaPrenda({
   partidaId,
+  paso: pasoInicial = "estudio",
   onCerrar,
 }: {
   partidaId: string;
+  /** A qué paso lleva «Personalizar esta prenda» (Diego, 2026-11-13). */
+  paso?: PasoDePersonalizar;
   onCerrar: () => void;
 }) {
   const { partidas, actualizarPartida, marcarGenerado } = usePedido();
   const partida = partidas.find((p) => p.id === partidaId);
+  /* «Revisar y confirmar» sin bordado no tiene qué enseñar: va al estudio. */
+  const [paso, setPasoCrudo] = useState<PasoDePersonalizar>(() => {
+    const p = partidas.find((x) => x.id === partidaId);
+    return pasoInicial === "revisar" && (!p || bordadosDe(p).length === 0)
+      ? "estudio"
+      : pasoInicial;
+  });
+  /* Cada cambio de paso vuelve a montar el estudio en ese paso. */
+  const [montaje, setMontaje] = useState(0);
+  const irAlPaso = (nuevo: PasoDePersonalizar) => {
+    prepararPaso(partida, nuevo);
+    setPasoCrudo(nuevo);
+    setMontaje((m) => m + 1);
+  };
   /* Cómo estaba al abrir: para saber si hubo cambios y para «Descartar». */
   const [alAbrir] = useState<Partida | undefined>(() => {
     const p = partidas.find((x) => x.id === partidaId);
-    /* Con bordado ya puesto, se entra directo a la prenda (posiciones y
-     * tamaño), no a la recepción del logotipo. */
-    if (p && bordadosDe(p).length > 0) abrirEnGenerar(p.id);
+    prepararPaso(
+      p,
+      pasoInicial === "revisar" && (!p || bordadosDe(p).length === 0) ? "estudio" : pasoInicial,
+    );
     return p;
   });
   const [preguntando, setPreguntando] = useState(false);
@@ -110,6 +195,10 @@ export function EstudioDeLaPrenda({
         aria-label={`Personalizar el bordado de ${titulo}`}
         data-testid="estudio-de-la-prenda"
         data-partida={partida.id}
+        /* Para las pruebas: «Editar logotipo» tiene que tirar lo generado. */
+        data-generado={String(
+          partida.renglones.some((r) => Object.values(r.elecciones).some((e) => e?.generado)),
+        )}
       >
         <div className="prenda-ventana__caja">
           <header className="prenda-ventana__barra">
@@ -154,8 +243,29 @@ export function EstudioDeLaPrenda({
               </button>
             </div>
           </header>
-          <div className="prenda-ventana__cuerpo estudio-editor-y-acciones">
-            <Editor key={partida.id} partida={partida} />
+          <div className="prenda-ventana__barra" data-testid="estudio-de-la-prenda-pasos">
+            <PasosDePersonalizar
+              actual={paso}
+              conBordado={bordadosDe(partida).length > 0}
+              onElegir={irAlPaso}
+            />
+          </div>
+          <div
+            className="prenda-ventana__cuerpo estudio-editor-y-acciones"
+            data-paso={paso}
+            data-testid="estudio-de-la-prenda-cuerpo"
+          >
+            {paso === "revisar" ? (
+              <Modelado
+                key={`${partida.id}-${montaje}`}
+                soloPartida={partida.id}
+                onVolver={() => irAlPaso("estudio")}
+                /* Como la «X»: si hubo cambios, pregunta antes de cerrar. */
+                onContinuar={pedirCerrar}
+              />
+            ) : (
+              <Editor key={`${partida.id}-${montaje}`} partida={partida} />
+            )}
           </div>
         </div>
         {preguntando && (

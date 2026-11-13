@@ -15,6 +15,7 @@ import {
   Check,
   Image as IconoImagen,
   ImageOff,
+  Crop,
   MapPin,
   Maximize2,
   Minus,
@@ -148,7 +149,11 @@ import { ClaveDeLogo } from "./ClaveDeLogo";
 import { GuiasDeLaPrenda } from "./GuiasDeLaPrenda";
 import { descripcionSugerida } from "@/lib/erp/sugerir-tela-de-muestra";
 import { cargoEnLaPosicion } from "@/lib/digitalizacion";
-import { tomarAbrirEnDonde, tomarAbrirEnGenerar } from "@/lib/resolver-alarma";
+import {
+  tomarAbrirEnDonde,
+  tomarAbrirEnGenerar,
+  tomarAbrirEnLogotipo,
+} from "@/lib/resolver-alarma";
 
 /* ── Editor ──────────────────────────────────────────────────────────────── */
 
@@ -578,6 +583,9 @@ export function Editor({
    * `Logo` de esa posición que quite su arte (`quitarElArte`); «Eliminar» espera
    * la confirmación que nombra el logotipo, la prenda y la posición. */
   const [reemplazo, setReemplazo] = useState<{ clave: string; n: number } | null>(null);
+  /* «Editar logotipo» desde el menú del logo (2026-11-13): abre su `Logo` con
+   * el panel de edición sobre la foto original. */
+  const [editarEn, setEditarEn] = useState<{ clave: string; n: number } | null>(null);
   /** La llave del `Logo` sigue al logotipo cuando el estudio le cambia el lugar
    *  (`onMoverLugar`): sin esto el estudio se desmontaba al elegir el lugar y
    *  la pantalla regresaba sola al 4.1 («elegir el lugar no avanza solo»). */
@@ -712,6 +720,8 @@ export function Editor({
    * sólo falta decidir a qué puntos de ESTA prenda van. */
   const [seccion, setSeccion] = useState<"donde" | "que">(() => {
     const b = bancoDelPedido(partidasDelPedido);
+    /* «Personalizar esta prenda» → LOGOTIPO (Diego, 2026-11-13): siempre 4.1. */
+    if (tomarAbrirEnLogotipo(partida.id)) return "que";
     /* Llegó desde la tira de prendas del estudio (`abrirEnDonde`). */
     if (tomarAbrirEnDonde(partida.id) && b.length > 0) return "donde";
     return b.length > 0 && !b.some((x) => x.partidas.includes(partida.id)) ? "donde" : "que";
@@ -2063,6 +2073,15 @@ export function Editor({
       },
     });
   };
+  /** «Editar logotipo»: su `Logo` (en la ventana, en el estudio) con el panel
+   *  de edición sobre la foto original del cliente (2026-11-13). Sin foto
+   *  guardada, el panel dice por qué en vez de desaparecer el botón. */
+  const editarLogotipoEn = (clave: string) => {
+    setMenuCtx(null);
+    abrirLogotipoEn(clave);
+    setEditarEn((r) => ({ clave, n: (r?.n ?? 0) + 1 }));
+    if (enEstudio) setVentanaLogo(clave);
+  };
   /** «Cambiar posición»: la ventana del estudio con las posiciones libres. */
   const moverLogotipoDesde = (clave: string) => {
     setMenuCtx(null);
@@ -3084,6 +3103,8 @@ export function Editor({
                           llaveDelLogo[`${renglon.sku}:${enfocada}`] ?? `${renglon.sku}:${enfocada}`
                         }
                         pedirReemplazo={reemplazo?.clave === enfocada ? reemplazo.n : 0}
+                        pedirEditar={editarEn?.clave === enfocada ? editarEn.n : 0}
+                        onEditarAtendido={() => setEditarEn(null)}
                         {...(el?.logo && caben
                           ? {
                               onAgregarOtro: () => {
@@ -4313,6 +4334,17 @@ export function Editor({
                   <MapPin className="size-4" aria-hidden />
                   Cambiar posición
                 </button>
+                {e.arteDelCliente && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    data-testid="ctx-editar-logotipo"
+                    onClick={() => editarLogotipoEn(menuCtx.clave)}
+                  >
+                    <Crop className="size-4" aria-hidden />
+                    Editar logotipo
+                  </button>
+                )}
                 {e.arteDelCliente && (
                   <button
                     type="button"

@@ -847,6 +847,66 @@
   padding: 16px 20px;
 }
 
+/* «PERSONALIZAR ESTA PRENDA» ELIGE EL PASO (Diego, 2026-11-13). Las mismas
+ * tres tarjetas sirven de elección al tocar el botón azul y de pestañas
+ * dentro de la ventana, para cambiar de paso sin cerrarla. */
+.prenda-pasos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.prenda-pasos__paso {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border: 1px solid var(--tela-navy-suave);
+  border-radius: var(--tela-radio-s);
+  background: var(--tela-fondo);
+  color: var(--tela-tinta);
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-align: left;
+}
+.prenda-pasos__paso[aria-pressed="true"] {
+  border-color: var(--tela-azure);
+  background: var(--tela-azure);
+  color: var(--tela-fondo);
+}
+.prenda-pasos__paso:disabled {
+  opacity: 0.45;
+}
+.prenda-pasos__n {
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--tela-navy-suave);
+  color: var(--tela-navy);
+  font-size: 0.75rem;
+}
+.prenda-pasos--eleccion {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.prenda-pasos--eleccion .prenda-pasos__paso {
+  min-height: 4.5rem;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px 14px;
+}
+.prenda-pasos__que {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--tela-navy);
+}
+
 /* 2026-10-23 · «Aplicar personalización 1 / 2…» en la ficha de cada prenda. */
 .hoja-perso {
   margin-top: 10px;

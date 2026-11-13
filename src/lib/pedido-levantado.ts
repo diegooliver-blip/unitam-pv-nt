@@ -1,7 +1,12 @@
 import type { Encabezado, Entrega, Opciones, Partida } from "@/lib/calculo";
 import type { Pago } from "@/lib/pago";
 import type { PedidoLevantado } from "@/server/pedidos/contrato";
-import { partidasADisco, partidasDeDisco, sueltasDeDisco } from "@/lib/borrador";
+import {
+  partidasADisco,
+  partidasDeDisco,
+  sinRecibidaDelCliente,
+  sueltasDeDisco,
+} from "@/lib/borrador";
 import type { DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
 
 /* EL PEDIDO LEVANTADO QUE FALTA MANDAR AL PUNTO DE VENTA (bitácora de
@@ -119,8 +124,11 @@ function escribirPorEnviar(
   conservarPuntada: boolean,
 ): boolean {
   try {
+    /* La foto ORIGINAL del cliente («Editar logotipo», 2026-11-13) NO viaja
+     * al pedido levantado: ya se levantó, no se edita, y puede pesar megas.
+     * Con ella el pedido podía no caber y perderse en una recarga. */
     const { partidas, digitalizaciones, artes } = partidasADisco(
-      r.pedido.partidas,
+      sinRecibidaDelCliente(r.pedido.partidas),
       r.pedido.digitalizaciones ?? [],
       conservarPuntada,
     );
