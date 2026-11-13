@@ -94,6 +94,24 @@ export function ordenarPorUltimoUso<T extends { clave: string }>(
   }));
 }
 
+/** EL ÚNICO LOGOTIPO A LA VISTA en «¿Cómo nos pasa su logotipo?» (4.1, Diego
+ *  2026-10-16: sólo el último). Primero el último de los suyos (índice por
+ *  nombre); si el índice no trae ninguno, el último que ha usado según el ERP
+ *  y sus pedidos. Antes la pantalla decía «todavía no tiene logotipos» con
+ *  16 usados plegados debajo (auditoría 2026-11-12). `null` = ninguna fuente
+ *  trajo uno, y sólo entonces se dice que no tiene. */
+export function ultimoALaVista<A extends { clave: string }, B extends { clave: string }>(
+  suyos: readonly A[],
+  usados: readonly B[],
+): { logo: A | B; de: "suyos" | "usados"; cuantos: number } | null {
+  const claves = new Set(
+    [...suyos, ...usados].map((l) => l.clave.trim().toUpperCase()).filter(Boolean),
+  );
+  if (suyos.length > 0) return { logo: suyos[0]!, de: "suyos", cuantos: claves.size };
+  if (usados.length > 0) return { logo: usados[0]!, de: "usados", cuantos: claves.size };
+  return null;
+}
+
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
 /** dd/mmm/aaaa. `fechagen` es hora local del ERP sin zona: el driver la entrega
