@@ -498,6 +498,14 @@
           "fecha": "2026-11-13",
           "commit": "4e800fe4",
           "detalle": "94 hallazgos confirmados; 13 paquetes (cliente, candado de Comprar otra vez, precios vivos, cierre, buzón, envío, resiliencia, relevo, catálogo, rendimiento, seguridad del puente, estudio). «Repetir último pedido». e2e: 548 pasan; las 157 fallas restantes ya fallaban en main o son pruebas viejas. Pendiente con Diego: cobro LG012A y clave nueva en logos copiados."
+        },
+        {
+          "id": "ola-13nov-estudio",
+          "titulo": "Estudio de hilos con fondos, logos a escala, Personalizar elige paso, Editar logotipo, FAST y notas verificados",
+          "estado": "hecho",
+          "fecha": "2026-11-13",
+          "commit": "7aad9eb0",
+          "detalle": "Editor en vivo fuera; fondos en el estudio de hilos; logotipos sin ajuste a su cm real; foco sin verde; «Personalizar esta prenda» elige Logotipo/Estudio/Revisar; «Editar logotipo» sobre la foto original; FAST y pvlogoobserv verificados con PB 10651. Pendiente: recorte de Burger King digital (regla sin cablear) y agrandar la prenda en 1536×730 (decisión de Diego)."
         }
       ]
     }
@@ -754,6 +762,10 @@
     {
       "fecha": "2026-11-13T20:00:00-06:00",
       "texto": "Integración del lanzamiento a mostrador (13 paquetes) en main y producción. La batería e2e encontró 4 regresiones reales al juntar las olas (técnica bloqueada en otra sucursal, medida del arte perdida, tallas en 0 con bordado, borrador con espera) y se corrigieron."
+    },
+    {
+      "fecha": "2026-11-13T18:00:00-06:00",
+      "texto": "Tres olas de agentes sobre la orden del 13-nov: estudio de hilos, escala, punto verde, personalizar, editar logotipo, FAST y observaciones; el recorte de Burger King queda diagnosticado sin cablear."
     }
   ]
 }
