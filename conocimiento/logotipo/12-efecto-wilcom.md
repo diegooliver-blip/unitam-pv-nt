@@ -146,3 +146,28 @@ sobre prenda oscura).
 franjas perpendiculares al eje del trazo en lo angosto, tatami en hileras a 45° en lo ancho,
 luz de arriba-izquierda (brillo en el canto superior, sombra suave abajo-derecha de ~2 % del
 lado menor), sin cambiar la silueta (IoU = 1, regla ya vigente de `bordado-realista`).
+
+## Integración en las pantallas (2026-11-13, noche)
+
+`BordadoCompuesto` —que pintan el estudio, la lente, «Revisar y confirmar», las
+4 vistas, la hoja del pedido y su carrusel— monta `LogoBordadoHD`
+(`src/components/flujo/paso3/LogoBordadoHD.tsx`) sobre el adaptador
+`src/lib/bordado/vista-bordada.ts`:
+
+- worker `vista-bordada.worker.ts`: `claseDeArte` en ≤ 640 px; Wilcom sobre tela
+  clara → `quitarTela`; Wilcom sobre tela de color → **nada** (se queda la vista
+  de hoy: no hay quitarTela de color confiable); plano/foto → arte con alfa
+  (fondo liso de esquinas quitado si no traía alfa) → `renderBordadoHD` con los
+  hilos del mapa y la medida real.
+- Lado de la capa: 2 × devicePixelRatio × ancho en pantalla, en escalones
+  512/1024/1536/2048; la lente pinta más grande y recibe la versión grande.
+- Caché sólo en memoria (tope 60); nunca en el borrador ni en localStorage.
+- 2 trabajos a la vez para toda la página. Mientras llega: la vista de hoy
+  (`BordadoRealista`), marcada `data-bordado-hd="calculando"`; si no aplica o
+  falla: `data-bordado-hd="no"`. Listo: `img[data-bordado-hd="si"]`.
+
+**La firma no depende de esta capa.** `huellaDeBordado`/`paramsDeLaFirma`
+salen del arte y sus parámetros, y `capturarPosicion` dibuja el arte, no el
+HD. Un bitmap asíncrono que depende del navegador dentro de la huella daría
+hashes distintos para la misma firma y la invalidaría sola. Fijado por
+`e2e/v75-vista-bordada-hd.spec.ts`.

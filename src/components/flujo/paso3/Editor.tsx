@@ -121,7 +121,16 @@ import {
   varianteAmbigua,
 } from "@/lib/variantes-logo";
 import { NOMBRE_TAMANO } from "@/lib/variantes-logo";
-import { arteDeEleccion, queLlevaDe, medidaEnTexto, anchoDelBordadoPct, pctPorCm } from "./vistas";
+import {
+  arteDeEleccion,
+  queLlevaDe,
+  medidaEnTexto,
+  anchoDelBordadoPct,
+  anchoRealMm,
+  pctPorCm,
+} from "./vistas";
+import { LogoBordadoHD } from "./LogoBordadoHD";
+import { tecnicaDelTipo } from "@/components/erp/bordado/portal/realista/bordado-realista";
 import { BordadoCompuesto } from "./BordadoCompuesto";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
@@ -3706,22 +3715,58 @@ export function Editor({
                                 />
                               }
                             >
-                              <img
-                                key={src}
-                                src={src}
-                                alt=""
-                                data-testid={foco ? "logo-sobre-la-prenda" : undefined}
-                                data-medida={
-                                  e.arte?.anchoCm != null && e.arte.altoCm != null
-                                    ? `${e.arte.anchoCm}x${e.arte.altoCm}`
-                                    : ""
-                                }
-                                onError={(ev) => {
-                                  (ev.currentTarget as HTMLImageElement).style.visibility =
-                                    "hidden";
-                                }}
-                                className="pop-in w-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
-                              />
+                              {tecnicaDelTipo(e.tipo) === "bordado" ? (
+                                /* EL ESTUDIO EN HD (Diego, 2026-11-13): la marca sobre la foto
+                                 * es lo que más se ve. El HD va encima del arte de siempre, que
+                                 * se queda debajo invisible (caja, medidas y data-testid). Mientras
+                                 * se arrastra no se piden renders nuevos. */
+                                <LogoBordadoHD
+                                  encima
+                                  src={src}
+                                  pausa={movimiento.activo !== null}
+                                  anchoMm={anchoRealMm(pt, e, vistaMostrada)}
+                                  paleta={
+                                    e.mapaHilos?.areas.length
+                                      ? e.mapaHilos.areas.map((a) => a.color)
+                                      : undefined
+                                  }
+                                  alterno={
+                                    <img
+                                      key={src}
+                                      src={src}
+                                      alt=""
+                                      data-testid={foco ? "logo-sobre-la-prenda" : undefined}
+                                      data-medida={
+                                        e.arte?.anchoCm != null && e.arte.altoCm != null
+                                          ? `${e.arte.anchoCm}x${e.arte.altoCm}`
+                                          : ""
+                                      }
+                                      onError={(ev) => {
+                                        (ev.currentTarget as HTMLImageElement).style.visibility =
+                                          "hidden";
+                                      }}
+                                      className="pop-in w-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
+                                    />
+                                  }
+                                />
+                              ) : (
+                                <img
+                                  key={src}
+                                  src={src}
+                                  alt=""
+                                  data-testid={foco ? "logo-sobre-la-prenda" : undefined}
+                                  data-medida={
+                                    e.arte?.anchoCm != null && e.arte.altoCm != null
+                                      ? `${e.arte.anchoCm}x${e.arte.altoCm}`
+                                      : ""
+                                  }
+                                  onError={(ev) => {
+                                    (ev.currentTarget as HTMLImageElement).style.visibility =
+                                      "hidden";
+                                  }}
+                                  className="pop-in w-full drop-shadow-[0_2px_6px_rgba(0,0,0,0.35)]"
+                                />
+                              )}
                             </ImagenConRespaldo>
                           ) : (
                             <TextoEnLaPrenda texto={e.texto} relieve="fuerte" />

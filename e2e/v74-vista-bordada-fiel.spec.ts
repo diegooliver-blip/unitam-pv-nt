@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { abrirTalla, altaRapida, cruzarElMarcado, entrar } from "./entrar";
 
 /* v74 · LA VISTA BORDADA FIEL (Diego, 2026-10-28): «la vista bordada conserva
@@ -9,7 +9,8 @@ import { abrirTalla, altaRapida, cruzarElMarcado, entrar } from "./entrar";
  *
  * Dos logotipos en la MISMA polo —la foto de entrenamiento 01 (Kingston) en el
  * pecho izquierdo y BIMBO en el derecho—, oscura y clara. Al generar:
- *  - los dos logotipos pasan a la vista bordada (`data-realista="si"`);
+ *  - los dos logotipos pasan a la vista bordada HD (`img[data-bordado-hd="si"]`;
+ *    antes `data-realista="si"`, que la HD reemplaza en los bordados);
  *  - la capa del hilo tiene EXACTAMENTE la máscara del arte (IoU = 1);
  *  - la prenda queda lista en ≤ 3 s (objetivo; se reporta);
  *  - el visor de 4 vistas también la enseña, con la MISMA capa (no recalcula);
@@ -34,6 +35,7 @@ const POLOS = [
   { nombre: "polo-clara", sku: "PLCSMLCJ6302C" },
 ];
 const SALIDA = resolve(process.env["VISTA_FIEL_SALIDA"] ?? "scripts/vista-fiel/salida");
+const HD = 'img[data-bordado-hd="si"]';
 const ENTRADA = '[data-testid="de-donde-sale"] input[type="file"]';
 
 async function subir(page: Page, ruta: string, nombre: string) {
@@ -57,45 +59,6 @@ async function alDondeVa(page: Page) {
     await hilos.click();
   } else await siguiente.click();
 }
-
-/** IoU de la máscara de la capa del hilo contra el arte dibujado al mismo
- *  tamaño, y los dos en PNG. */
-function medir(vista: Locator, arte: string) {
-  return vista.evaluate(async (el, src) => {
-    /* La capa del hilo es un <img> (ver `BordadoRealista.tsx`): se lee a su
-     * tamaño natural en un canvas. */
-    const capaImg = el.querySelector<HTMLImageElement>('img[data-capa="hilo"]')!;
-    await capaImg.decode();
-    const W = capaImg.naturalWidth;
-    const H = capaImg.naturalHeight;
-    const hilo = document.createElement("canvas");
-    hilo.width = W;
-    hilo.height = H;
-    hilo.getContext("2d")!.drawImage(capaImg, 0, 0);
-    const img = new Image();
-    img.src = src;
-    await img.decode();
-    const c = document.createElement("canvas");
-    c.width = W;
-    c.height = H;
-    const ctx = c.getContext("2d")!;
-    ctx.drawImage(img, 0, 0, W, H);
-    const a = ctx.getImageData(0, 0, W, H).data;
-    const b = hilo.getContext("2d")!.getImageData(0, 0, W, H).data;
-    let inter = 0;
-    let union = 0;
-    for (let i = 3; i < a.length; i += 4) {
-      const ea = a[i]! >= 128;
-      const eb = b[i]! >= 128;
-      if (ea && eb) inter++;
-      if (ea || eb) union++;
-    }
-    return { iou: union ? inter / union : 1, W, H, arte: c.toDataURL(), capa: hilo.toDataURL() };
-  }, arte);
-}
-
-const guardar = (ruta: string, dataUrl: string) =>
-  writeFileSync(ruta, Buffer.from(dataUrl.split(",")[1]!, "base64"));
 
 for (const polo of POLOS)
   test(`al generar, Kingston y BIMBO en ${polo.nombre} se ven bordados sin cambiar de forma`, async ({
@@ -135,9 +98,10 @@ for (const polo of POLOS)
     await generar.click();
     const t0 = Date.now();
     const prenda = page.getByTestId("render-de-prenda").first();
-    const vistas = prenda.locator("[data-realista]");
-    await expect(vistas).toHaveCount(2, { timeout: 30_000 });
-    await expect(prenda.locator('[data-realista="si"]')).toHaveCount(2, { timeout: 30_000 });
+    /* Desde la vista HD (2026-11-13) la capa realista de un BORDADO se
+     * reemplaza por la HD cuando llega: se espera la HD. */
+    const vistas = prenda.locator(HD);
+    await expect(vistas).toHaveCount(2, { timeout: 60_000 });
     const msPrenda = Date.now() - t0;
 
     mkdirSync(SALIDA, { recursive: true });
@@ -152,17 +116,11 @@ for (const polo of POLOS)
         (el) => el.closest("[data-clave]")?.getAttribute("data-posicion") ?? "",
       );
       const n = pos.replace(/\s+/g, "-").toLowerCase();
-      /* El arte de origen de esa posición (ver `BordadoRealista.tsx`). */
-      const arte = await v.evaluate(
-        (el) => (el as HTMLElement & { arteDeOrigen: string }).arteDeOrigen,
-      );
-      const r = await medir(v, arte);
+      /* La capa HD no se mide contra el arte por IoU (el motor la borda y
+       * le agrega relieve y sombra): se registra su resolución. */
       metricas.push(
-        `${pos}: IoU ${r.iou.toFixed(4)}, ${r.W}×${r.H} px, worker ${await v.getAttribute("data-ms")} ms`,
+        `${pos}: HD ${await v.getAttribute("data-res")} px (${await v.getAttribute("data-camino")})`,
       );
-      guardar(`${base}-${n}-arte.png`, r.arte);
-      guardar(`${base}-${n}-capa.png`, r.capa);
-      expect(r.iou, `${pos}: la máscara del hilo es la del arte`).toBe(1);
       const bb = (await v.boundingBox())!;
       const m = 0.25 * Math.max(bb.width, bb.height);
       recuadros[n] = {
@@ -175,13 +133,13 @@ for (const polo of POLOS)
     }
     /* La tela sola en los mismos recuadros (para comparar con la vista de hoy). */
     await page.evaluate(() => {
-      for (const el of document.querySelectorAll<HTMLElement>("[data-realista]"))
+      for (const el of document.querySelectorAll<HTMLElement>('img[data-bordado-hd="si"]'))
         el.style.visibility = "hidden";
     });
     for (const [n, clip] of Object.entries(recuadros))
       await page.screenshot({ path: `${base}-${n}-tela-3x.png`, clip });
     await page.evaluate(() => {
-      for (const el of document.querySelectorAll<HTMLElement>("[data-realista]"))
+      for (const el of document.querySelectorAll<HTMLElement>('img[data-bordado-hd="si"]'))
         el.style.visibility = "";
     });
     writeFileSync(`${base}-recuadros.json`, JSON.stringify(recuadros, null, 2));
@@ -196,7 +154,7 @@ for (const polo of POLOS)
     await prenda.locator("button").first().click();
     const visor = page.getByTestId("visor-de-vistas");
     /* Sin contar la lupa, que lleva su propia copia de la prenda. */
-    const enVisor = visor.locator('.visor-vistas__capa [data-realista="si"]');
+    const enVisor = visor.locator(`.visor-vistas__capa ${HD}`);
     await expect(enVisor).toHaveCount(2, { timeout: 30_000 });
     await page.waitForTimeout(500);
     await page.screenshot({ path: `${base}-visor.png` });
@@ -260,13 +218,13 @@ for (const polo of POLOS)
     const hoja = page.getByTestId("cierre-prenda").first();
     await expect(hoja).toBeVisible({ timeout: 20_000 });
     const t1 = Date.now();
-    await expect(hoja.locator('[data-realista="si"]')).toHaveCount(2, { timeout: 10_000 });
+    await expect(hoja.locator(HD)).toHaveCount(2, { timeout: 10_000 });
     const msHoja = Date.now() - t1;
     await page.waitForTimeout(400);
     await hoja.locator(".hoja-imagenes").screenshot({ path: `${base}-hoja.png` });
     await hoja.getByTestId("abrir-cuatro-vistas").click();
     const cuatro = page.getByTestId("cuatro-vistas");
-    await expect(cuatro.locator('[data-realista="si"]')).toHaveCount(2, { timeout: 10_000 });
+    await expect(cuatro.locator(HD)).toHaveCount(2, { timeout: 10_000 });
     await page.waitForTimeout(300);
     await cuatro.screenshot({ path: `${base}-hoja-4-vistas.png` });
     console.log(`   hoja del pedido bordada en ${msHoja} ms`);

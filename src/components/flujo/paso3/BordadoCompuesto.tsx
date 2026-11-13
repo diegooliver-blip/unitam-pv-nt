@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from "react";
 import { encuadreEnVista } from "@/lib/bordado";
 import { vistaDeLaPosicion } from "@/lib/mapa-de-posiciones";
 import { posicionesParaDibujar } from "@/lib/calibracion-de-dibujo";
@@ -9,6 +10,7 @@ import type { PosicionPrevia } from "@/lib/bordado";
 import { anchoTextoPct, TextoEnLaPrenda } from "@/components/erp/TextoEnLaPrenda";
 import { anchoDelBordadoPct, anchoRealMm } from "./vistas";
 import { BordadoRealista } from "@/components/erp/bordado/portal/realista/BordadoRealista";
+import { LogoBordadoHD } from "./LogoBordadoHD";
 import { tecnicaDelTipo } from "@/components/erp/bordado/portal/realista/bordado-realista";
 
 /** El bordado realista, en TODAS las composiciones (Diego, 2026-10-29: «debes
@@ -26,6 +28,7 @@ export function BordadoCompuesto({
   completa = false,
   ajustar = (p) => p,
   realista = REALISTA,
+  aumento = 1,
 }: {
   foto: { principal: string; vistas: ReadonlyArray<readonly [string, string]> } | null;
   vista: string;
@@ -42,7 +45,25 @@ export function BordadoCompuesto({
    *  relieve. Sólo visual: el arte que viaja al NT no cambia. Siempre activo
    *  (`REALISTA`); `original` enseña el arte tal cual. */
   realista?: { luz: number; original: boolean } | undefined;
+  /** Escala con la que se pinta esta composición (la lente): el bordado HD
+   *  se pide a ese tamaño para que de cerca se vean los hilos. */
+  aumento?: number;
 }) {
+  /* MINIATURAS (≤ 64 px) SIN HD: a ese tamaño no se ven hilos y la tablet
+   * no tiene por qué calcular megas por cada cuadrito de la tira. */
+  const marco = useRef<HTMLDivElement>(null);
+  const [anchoMarco, setAnchoMarco] = useState(0);
+  useLayoutEffect(() => {
+    const el = marco.current;
+    if (!el) return;
+    const medir = () => setAnchoMarco(el.offsetWidth || 0);
+    medir();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const conHD = anchoMarco * Math.max(1, aumento) > 64;
   /* Los hilos cambiados en la hoja (5.1) se ven también en la prenda. */
   useArtesConHilos();
   const propia = foto?.vistas.find((v) => v[0] === vista)?.[1];
@@ -61,6 +82,7 @@ export function BordadoCompuesto({
 
   return (
     <div
+      ref={marco}
       data-bordados={enEstaVista.length}
       className={`relative ${completa ? "aspect-[2/3]" : "aspect-[3/4]"} w-full overflow-hidden bg-secondary ${
         mini ? "" : "reveal-y rounded-xl border border-border"
@@ -134,7 +156,44 @@ export function BordadoCompuesto({
                     />
                   }
                 >
-                  {arte && !realista.original ? (
+                  {arte && !realista.original && conHD && tecnicaDelTipo(e.tipo) === "bordado" ? (
+                    /* VISTA BORDADA HD (Diego, 2026-11-13): el render de
+                     * Wilcom sin su tela, o el arte plano bordado por el
+                     * motor HD. Mientras llega, lo de hoy. SÓLO la técnica
+                     * «bordado»: DTF/impreso, vinil y parche siguen con su
+                     * capa realista de siempre. */
+                    <LogoBordadoHD
+                      src={arte}
+                      aumento={aumento}
+                      anchoMm={anchoRealMm(pos, e, vistaMostrada)}
+                      paleta={
+                        e.mapaHilos?.areas.length
+                          ? e.mapaHilos.areas.map((a) => a.color)
+                          : undefined
+                      }
+                      alterno={
+                        <BordadoRealista
+                          src={arte}
+                          tecnica={tecnicaDelTipo(e.tipo)}
+                          luzGrados={realista.luz}
+                          anchoMm={anchoRealMm(pos, e, vistaMostrada)}
+                          {...(e.mapaHilos?.areas.length
+                            ? { paleta: e.mapaHilos.areas.map((a) => a.color) }
+                            : {})}
+                          alterno={
+                            <img
+                              src={arte}
+                              alt=""
+                              className="w-full"
+                              onError={(ev) => {
+                                ev.currentTarget.style.visibility = "hidden";
+                              }}
+                            />
+                          }
+                        />
+                      }
+                    />
+                  ) : arte && !realista.original ? (
                     <BordadoRealista
                       src={arte}
                       tecnica={tecnicaDelTipo(e.tipo)}
