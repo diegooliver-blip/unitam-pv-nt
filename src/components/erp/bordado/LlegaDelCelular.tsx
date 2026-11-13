@@ -138,6 +138,9 @@ export function LlegaDelCelular({
     nombre: string;
     /** Lo que pidió el cliente en el celular (Diego, 2026-11-06). */
     tratamiento: TratamientoDelCliente;
+    /** La sesión del QR por la que llegó: si se cierra antes de enseñarla,
+     *  sólo se encola si esa sesión sigue siendo la del relevo. */
+    sesion: string;
   } | null>(null);
   /* Las imágenes ya entregadas (por `id`) y cuántas quedan en la cola. */
   const vistos = useRef(new Set<string>());
@@ -252,10 +255,18 @@ export function LlegaDelCelular({
           if (!r.listo) return;
           /* VARIAS IMÁGENES: se deduplica por `id`, se toman hasta 3, y si
            * quedan en la cola se vuelve a esperar tras el relevo de ésta. */
-          if (vistos.current.has(r.id) || !primeraVezQueLlega(sesion, r.id)) return;
+          /* Sin `vistos` aquí: un id ya visto que vuelve tiene que pasar por
+           * `primeraVezQueLlega`, que es la que lo vuelve a acusar; si no, se
+           * atora a la cabeza de la cola y tapa a las que vienen detrás. */
+          if (!primeraVezQueLlega(sesion, r.id)) return;
           vistos.current.add(r.id);
           quedan.current = r.pendientes;
-          setRecibido({ dataUrl: r.dataUrl, nombre: r.nombre, tratamiento: r.tratamiento });
+          setRecibido({
+            dataUrl: r.dataUrl,
+            nombre: r.nombre,
+            tratamiento: r.tratamiento,
+            sesion,
+          });
           setEstado("llegando");
         })
         .catch((err: unknown) => {
@@ -336,7 +347,7 @@ export function LlegaDelCelular({
       window.clearTimeout(id);
       /* Se cerró antes de enseñarla: la imagen ya se acusó, así que no se
        * pierde; espera en la cola del pedido. */
-      if (!entregado && sesionActualDelRelevo() === sesion)
+      if (!entregado && sesionActualDelRelevo() === recibido.sesion)
         ponerEnLaCola({
           dataUrl: recibido.dataUrl,
           nombre: recibido.nombre,

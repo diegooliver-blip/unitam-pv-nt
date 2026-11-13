@@ -62,7 +62,22 @@ comprobar("la misma otra vez (acuse perdido) no", !primeraVezQueLlega(c.sesion, 
 comprobar("queda pendiente de acusar", acusesPendientes(c.sesion).join() === "img1");
 acusesEntregados(c.sesion, ["img1"]);
 comprobar("acusada, ya no se manda", acusesPendientes(c.sesion).length === 0);
-comprobar("los acuses de otra sesión no se mezclan", acusesPendientes("otra-sesion-xyz").length === 0);
+comprobar(
+  "si la acusada vuelve a llegar, se vuelve a acusar",
+  !primeraVezQueLlega(c.sesion, "img1"),
+);
+comprobar("…y queda otra vez pendiente", acusesPendientes(c.sesion).join() === "img1");
+acusesEntregados(c.sesion, ["img1"]);
+comprobar(
+  "la tablet no corta antes de volver a acusar (no se atora la cola)",
+  !/vistos\.current\.has\(r\.id\)\s*\|\|/.test(
+    readFileSync("src/components/erp/bordado/LlegaDelCelular.tsx", "utf8"),
+  ),
+);
+comprobar(
+  "los acuses de otra sesión no se mezclan",
+  acusesPendientes("otra-sesion-xyz").length === 0,
+);
 
 const relay = readFileSync("src/lib/relay-logo.ts", "utf8");
 comprobar(

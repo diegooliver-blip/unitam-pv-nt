@@ -239,6 +239,7 @@ type Consulta<T> = PromiseLike<RespuestaPg<T>> & {
   eq(columna: string, valor: string): Consulta<T>;
   gte(columna: string, valor: string): Consulta<T>;
   lt(columna: string, valor: string): Consulta<T>;
+  in(columna: string, valores: string[]): Consulta<T>;
   limit(n: number): Consulta<T>;
   maybeSingle(): PromiseLike<RespuestaPg<T extends (infer F)[] ? F : T>>;
 };
@@ -387,7 +388,11 @@ async function acusar(sesion: string, ids: readonly string[]): Promise<void> {
   const cliente = await abrirCliente();
   if (cliente) {
     try {
-      await cliente.from(TABLA).delete().eq("sesion", sesion).in("id", [...ids]);
+      await cliente
+        .from(TABLA)
+        .delete()
+        .eq("sesion", sesion)
+        .in("id", [...ids]);
     } catch (e) {
       console.warn("[relevo] no se pudo acusar en la tabla:", detalleDe(e));
     }
