@@ -106,10 +106,13 @@ export function TarjetaDigitalizacion({ lista, onAbrir }: { lista: Lista; onAbri
         </span>
       </span>
       <span className="prendas-tarjeta__info">
+        {/* Dos renglones partidos por sílaba («DIGITALI-/ZACIÓN») a la letra de
+         * las demás tarjetas: ajustada al ancho quedaba en ~9 px (cierre
+         * 2026-11-14). El guion suave no se ve si la palabra cabe entera. */}
         <span className="prendas-tarjeta__nombre prendas-tarjeta__nombre--palabra">
-          DIGITALIZACIÓN
+          {"DIGITALI­ZACIÓN"}
         </span>
-        <span className="prendas-familia">Servicio · sin prenda</span>
+        <span className="prendas-familia prendas-familia--entera">Servicio · sin prenda</span>
         <span className="prendas-tarjeta__precio" data-testid="precio-digitalizacion">
           <Precio monto={monto} />
         </span>

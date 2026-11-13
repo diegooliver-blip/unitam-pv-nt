@@ -345,15 +345,17 @@ export function Paso1Cliente({
       }}
       className="mx-auto w-full max-w-3xl px-4 min-[1600px]:max-w-6xl"
     >
-      {/* PANTALLA BAJA (1536×730, auditoría 2026-11-14): con el cliente ya
-       * elegido, la ayuda de búsqueda sobra y los blancos se cierran, para que
-       * «Repetir último pedido» y «Sí, son sus datos» queden a la vista. */}
-      <div className="flex flex-col items-center gap-6 pt-2 [@media(max-height:780px)]:gap-3 [@media(max-height:780px)]:pt-0">
+      {/* PANTALLA BAJA (1536×730, auditoría 2026-11-14): los blancos se
+       * cierran y la pregunta baja un escalón, para que «Repetir último
+       * pedido» y «Sí, son sus datos» queden a la vista (`.cliente-quien`,
+       * styles-tela.css). La ayuda de búsqueda se queda siempre (DEFINIDO
+       * 2026-10-09). */}
+      <div className="flex flex-col items-center gap-6 pt-2 [@media(max-height:780px)]:gap-3 [@media(max-height:780px)]:pt-0 cliente-quien">
         <Pregunta
           id="pregunta-quien"
           texto="¿A nombre de quién?"
           /* Sin el número de clientes de la base (Diego, 2026-10-09). */
-          ayuda={reconocido ? undefined : AYUDA_BUSQUEDA}
+          ayuda={AYUDA_BUSQUEDA}
         />
         <span className="relative block w-full max-w-xl min-[1600px]:max-w-3xl">
           <Search
