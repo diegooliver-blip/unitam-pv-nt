@@ -48,6 +48,32 @@ export function medidaEnTexto(pos: PosicionPrevia, e: Eleccion): string {
   return cm != null ? `${cm} cm` : "sin medida";
 }
 
+/** El ancho en cm que da el TAMAÑO elegido cuando no hay medida del ajuste.
+ *  El cm del tamaño es el LADO MAYOR del bordado: el NT clasifica el tamaño
+ *  con `tamanoMayor = max(Ancho, Alto)` (`ManualMedidasEditor.cs:1831`,
+ *  `conocimiento/logotipo/03-dimensiones-y-clave.md` §2.2). Un arte más alto
+ *  que ancho (proporción conocida) lo ocupa con el alto, nunca lo rebasa. */
+function delTamano(pos: PosicionPrevia, e: Eleccion): number | null {
+  const cm = cmDeTamano(pos, e.tamano);
+  if (cm == null) return null;
+  const a = e.arte;
+  if (a?.anchoCm != null && a.altoCm != null && a.altoCm > a.anchoCm && a.anchoCm > 0) {
+    return cm * (a.anchoCm / a.altoCm);
+  }
+  return cm;
+}
+
+/** %/cm con que se pinta la posición en frente/espalda, o `null` si trae su
+ *  propia escala de familia (gorra, pantalón, manga, cuello, familias sin
+ *  medir). Sin calibración de familia es la polo (`PCT_POR_CM_FRENTE`); las
+ *  zonas del torso de familias MEDIDAS llevan su factor (`escalaDelTorso`). */
+function escalaDelCm(pos: PosicionPrevia, vistaMostrada: string): number | null {
+  if (vistaMostrada !== "Frente" && vistaMostrada !== "Espalda") return null;
+  const p = pos as { calibradaPara?: string; escalaDelTorso?: number | null };
+  if (p.calibradaPara == null) return PCT_POR_CM_FRENTE;
+  return p.escalaDelTorso != null ? PCT_POR_CM_FRENTE * p.escalaDelTorso : null;
+}
+
 /** Qué tanto del encuadre de la posición ocupa el bordado sobre la foto.
  *
  *  LA MEDIDA DEL AJUSTE MANDA cuando existe: el encuadre mide el máximo de la
@@ -61,7 +87,14 @@ export function anchoDelBordadoPct(
   /* Sin posición del catálogo el ajuste no resuelve, pero la medida que una
    * persona fijó sí se dibuja: sin validar, y el ajuste lo dice. */
   const a = arteConAjuste(e);
-  const cm = medidaDelAjuste(e)?.anchoCm ?? (a?.medidaFijada ? a.anchoCm : null);
+  /* SIN AJUSTE, EL CM DEL TAMAÑO (Diego, 2026-11-13: «se ven excesivamente
+   * chiquitos»). Antes, sin medida del ajuste, se pintaba el ENCUADRE × factor
+   * del tamaño, y el encuadre del frente está topado a la tela: pecho chico
+   * 8.5 cm salía a 6.1 cm (−28 %) y frente centrado chico 17.6 cm a 10.1 cm
+   * (−43 %). El tamaño ya trae su cm real (`cmDeTamano`): ése se pinta, a la
+   * misma escala de la foto. Fijado en `reglas-escala-del-bordado.ts`. */
+  const cm =
+    medidaDelAjuste(e)?.anchoCm ?? (a?.medidaFijada ? a.anchoCm : null) ?? delTamano(pos, e);
   if (cm != null && pos.maxCm != null && pos.maxCm > 0) {
     /* A ESCALA DE LA FOTO (2026-10-27). El encuadre NO es una regla: la
      * espalda pone 28 cm en 26 % (0.93 %/cm) y el pecho, topado a la tela del
@@ -69,10 +102,8 @@ export function anchoDelBordadoPct(
      * torso de la polo, 59 % del ancho ≈ 52 cm). Un 23 cm salía a 21 % y no a
      * 26.5 %. En frente y espalda de las prendas medidas sobre la polo (sin
      * calibración de familia: gorra, pantalón… traen la suya) manda el cm. */
-    const deFamilia = (pos as { calibradaPara?: string }).calibradaPara != null;
-    if (!deFamilia && (vistaMostrada === "Frente" || vistaMostrada === "Espalda")) {
-      return Math.min(cm, pos.maxCm) * PCT_POR_CM_FRENTE;
-    }
+    const k = escalaDelCm(pos, vistaMostrada);
+    if (k != null) return Math.min(cm, pos.maxCm) * k;
     return encuadreEnVista(pos, vistaMostrada).anchoMaxPct * Math.min(1, cm / pos.maxCm);
   }
   return anchoPreviaPct(pos, e.tamano, vistaMostrada);
@@ -83,9 +114,8 @@ export function anchoDelBordadoPct(
  *  del aro de 4.3 (Diego, 2026-11-06). */
 export function pctPorCm(pos: PosicionPrevia, vistaMostrada: string): number | null {
   if (pos.maxCm == null || pos.maxCm <= 0) return null;
-  const deFamilia = (pos as { calibradaPara?: string }).calibradaPara != null;
-  if (!deFamilia && (vistaMostrada === "Frente" || vistaMostrada === "Espalda"))
-    return PCT_POR_CM_FRENTE;
+  const k = escalaDelCm(pos, vistaMostrada);
+  if (k != null) return k;
   return encuadreEnVista(pos, vistaMostrada).anchoMaxPct / pos.maxCm;
 }
 

@@ -892,9 +892,36 @@ export function dibujarEnSuFamilia<P extends PosicionDelMapa>(
       anchoMaxPct: punto.anchoMaxPct,
       giroGrados: 0,
       calibradaPara: punto.zona,
+      escalaDelTorso: escalaDelTorso(punto.zona, sku),
     } as unknown as P,
     sku,
   );
+}
+
+/** ESCALA DEL TORSO MEDIDA SOBRE LA FOTO, POR FAMILIA (2026-11-13). Ancho de la
+ *  silueta bajo las axilas (filas 45–55 % de la foto de frente 800×1200),
+ *  medido con `sharp` sobre `public/prendas/*-frente.webp`:
+ *  - PL (polo PLCSTPCJ6310C): 59.3 % del ancho → la escala de referencia
+ *    `PCT_POR_CM_FRENTE` (15/13 %/cm ≈ 51.4 cm de torso). Factor 1.
+ *  - CA (camisa manga corta CACSMC0A2203C / CACSMC0A2979C): 52.3–53.3 % →
+ *    factor 52.8 / 59.3 ≈ 0.89, SUPONIENDO el mismo torso real que la polo
+ *    (no hay medida de prenda en cm en `datos-reales/`: hueco declarado).
+ *  Chaqueta, filipina, casaca, JC, blusa y las de manga larga NO se midieron
+ *  contra un cm real: conservan su escala de familia (el encuadre) hasta que
+ *  alguien las mida. Manga larga (CACSML…, PLCCRML…) mide 85–94 % en esas
+ *  filas porque cuenta los brazos: tampoco entra. */
+const ESCALA_DEL_TORSO: [RegExp, number][] = [
+  [/^PLCS/, 1],
+  [/^CACSMC/, 52.8 / 59.3],
+];
+/** Factor sobre `PCT_POR_CM_FRENTE` con que se pinta una zona del torso (no
+ *  manga, cuello ni puño) de una familia MEDIDA; `null` si la familia no se ha
+ *  medido y manda su escala de familia (el encuadre es un TOPE de espacio, no
+ *  una escala: pecho de camisa 13 cm en 9 % salía 30 % chico; Diego, 2026-11-13). */
+export function escalaDelTorso(zona: string, sku: string | undefined): number | null {
+  if (!sku || !/^(pecho|espalda|frente|bolsa|bajo|parte|lado)/i.test(zona.trim())) return null;
+  const s = sku.trim().toUpperCase();
+  return ESCALA_DEL_TORSO.find(([re]) => re.test(s))?.[1] ?? null;
 }
 
 /** Las claves de `elecciones` que el mapa (medido sobre la polo) no supo
