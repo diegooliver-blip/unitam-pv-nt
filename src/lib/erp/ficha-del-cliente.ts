@@ -63,3 +63,47 @@ export function encabezadoDesdeFicha(
   if (f.plazo) p.condicionPago = f.plazo;
   return p;
 }
+
+/* CAMBIAR DE CLIENTE EMPIEZA EN BLANCO (auditoría, 2026-11-12).
+ *
+ * `setEncabezado` FUSIONA: lo que el parche no trae se queda. Al elegir otro
+ * cliente, al borrar con la X o al pasar a «Darlo de alta», se ponía encima lo
+ * del nuevo y se quedaban el RFC, correo, teléfono, régimen, uso CFDI, plazo y
+ * hasta la CLAVE del anterior cuando el nuevo no los traía: el pedido se
+ * facturaba o avisaba a otra persona. Este parche vacía TODO lo que depende
+ * del cliente; encima se aplica lo que traen la búsqueda y la ficha. El
+ * nombre, la sucursal, el agente y la orden de compra no se tocan. */
+export type ParcheSinCliente = {
+  clienteClave: string;
+  rfc: string;
+  correo: string;
+  telefono: string;
+  regimenFiscal: string;
+  usoCfdi: string;
+  tipoPersona: string;
+  condicionPago: string;
+  lista: Lista;
+  registrado: boolean;
+  factura: null;
+  listasHabilitadas: undefined;
+  prioridad: undefined;
+};
+
+export function encabezadoSinCliente(): ParcheSinCliente {
+  return {
+    clienteClave: "",
+    rfc: "",
+    correo: "",
+    telefono: "",
+    regimenFiscal: "",
+    usoCfdi: "",
+    tipoPersona: "",
+    /* Lo mismo con que nace el pedido (`ENCABEZADO_INICIAL`, pedido-erp.tsx). */
+    condicionPago: "CONTADO",
+    lista: "MENUDEO",
+    registrado: false,
+    factura: null,
+    listasHabilitadas: undefined,
+    prioridad: undefined,
+  };
+}
