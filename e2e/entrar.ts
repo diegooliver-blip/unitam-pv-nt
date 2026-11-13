@@ -149,13 +149,16 @@ export async function alCarrito(page: Page, sku: string, piezas = 2): Promise<vo
 }
 
 /** El borrador se guarda al dejar de escribir (`ESPERA_DEL_BORRADOR_MS`, 400 ms):
- *  las pruebas que lo siembran esperan a que la prenda ya esté en el disco. */
+ *  las pruebas que lo siembran esperan a que la prenda ya esté en el disco.
+ *  `sku` puede ser un término de búsqueda («polo»): se compara sin mayúsculas. */
 export async function borradorGuardado(page: Page, sku: string): Promise<void> {
   await expect
-    .poll(() => page.evaluate(() => localStorage.getItem("unitam:borrador") ?? ""), {
-      timeout: 5_000,
-    })
-    .toContain(sku);
+    .poll(
+      async () =>
+        (await page.evaluate(() => localStorage.getItem("unitam:borrador") ?? "")).toUpperCase(),
+      { timeout: 5_000 },
+    )
+    .toContain(sku.toUpperCase());
 }
 
 /** Cierra la ficha de la prenda con su botón «Cerrar» y espera el catálogo. */
