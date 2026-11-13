@@ -2121,6 +2121,20 @@ export function Editor({
     const delPuno = new Set(
       p1.grupos?.find((g) => /^Pu.o/i.test(g.nombre))?.especificas.map((x) => x.clave) ?? [],
     );
+    /* PUNTO DE ESPALDA = UNA REGIÓN DEL ERP (Diego, 2026-11-13: «le asigné a la
+     * espalda un logotipo y NO se quitó el punto verde»). El punto cubría sólo
+     * SU clave; si el logotipo quedaba en otra posición de la misma región
+     * (otra principal, la de siempre antes de «ESPALDA CENTRADO», o el menú del
+     * punto), el punto seguía libre. Cuenta como ocupado con cualquier clave
+     * puesta de su región, como el puño con su grupo. */
+    if (exacta && nombre === "Espalda" && !delPuno.has(exacta)) {
+      const region = regionDeLaClave(exacta, sku);
+      const misma =
+        region == null
+          ? []
+          : clavesElegidas.filter((c) => c !== exacta && regionDeLaClave(c, sku) === region);
+      return { claves: [exacta, ...misma], destino: exacta };
+    }
     if (exacta) return { claves: delPuno.has(exacta) ? [...delPuno] : [exacta], destino: exacta };
     /* El destino se calcula sólo al pedirlo: los puntos piden `claves` en cada render. */
     return {

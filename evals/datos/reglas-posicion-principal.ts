@@ -9,6 +9,7 @@ import {
 import { genericoDeSku } from "@/lib/posiciones-de-la-prenda";
 import {
   candidataDe,
+  esEspaldaCentrado,
   posicionPrincipal,
   posicionesDeLaZona,
   varianteDe,
@@ -175,6 +176,47 @@ comprobar(
   posicionPrincipal([c("0801WJ"), c("0801WJ", { enListado: 1 }), c("0801YZ", { usos: 50 })])
     .clave === "0801WJ",
 );
+
+/* Diego, 2026-11-13: soltar en ESPALDA → «LOGOTIPO ESPALDA CENTRADO», no la 1. */
+const espaldaCentrado = posicionPrincipal([
+  c("0803AA", { descripcion: "LOGOTIPO ESPALDA PARTE SUPERIOR", enListado: 1, usos: 400 }),
+  c("0803B8", { descripcion: "LOGOTIPO ESPALDA CENTRADO", usos: 3 }),
+  c("0803ZZ", { descripcion: "LOGOTIPO ESPALDA CENTRADO 3D" }),
+]);
+comprobar(
+  "espalda: «LOGOTIPO ESPALDA CENTRADO» gana a la marcada y a la más usada",
+  espaldaCentrado.clave === "0803B8" &&
+    "criterio" in espaldaCentrado &&
+    espaldaCentrado.criterio === "espalda-centrado",
+  JSON.stringify(espaldaCentrado),
+);
+comprobar(
+  "espalda sin «LOGOTIPO ESPALDA CENTRADO» → la regla de siempre",
+  posicionPrincipal([
+    c("0803AA", { descripcion: "LOGOTIPO ESPALDA PARTE SUPERIOR", enListado: 1 }),
+    c("0803B9", { descripcion: "LOGOTIPO ESPALDA INFERIOR", usos: 90 }),
+  ]).clave === "0803AA",
+);
+comprobar(
+  "un TEXTO en espalda no cae en «LOGOTIPO ESPALDA CENTRADO»",
+  posicionPrincipal(
+    [
+      c("0803B8", { descripcion: "LOGOTIPO ESPALDA CENTRADO" }),
+      c("0803TX", { descripcion: "TEXTO ESPALDA" }),
+    ],
+    { modo: "texto" },
+  ).clave === "0803TX",
+);
+for (const sku of [POLO, CAMISA]) {
+  /* Con los datos reales: si la zona Espalda trae CENTRADO, es la principal. */
+  const fila = posicionesDelMapa(sku).find((f) => f.nombre === "Espalda");
+  const zona = fila ? posicionesDeLaZona(fila, sku) : [];
+  const hay = zona.some((x) => esEspaldaCentrado(x.descripcion));
+  const r = fila ? principalDe(sku, "Espalda") : null;
+  const d = zona.find((x) => x.clave === r?.clave)?.descripcion;
+  console.log(`     ${sku} espalda → ${r?.clave ?? "—"} «${d ?? "—"}» (centrado: ${hay})`);
+  comprobar(`datos reales ${sku}: espalda con CENTRADO cae en él`, !hay || esEspaldaCentrado(d));
+}
 
 console.log(fallas === 0 ? "\nTODO OK" : `\n${fallas} FALLA(S)`);
 process.exit(fallas === 0 ? 0 : 1);
