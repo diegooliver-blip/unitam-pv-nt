@@ -87,11 +87,14 @@ self.onmessage = async (ev: MessageEvent<PedidoVista>) => {
     const bmp = await createImageBitmap(arte);
     const chica = pixeles(bmp, 640);
     const v = claseDeArte(chica);
+    /* Arte que YA trae alfa (el del cliente, recortado): no hay tela que
+     * quitar ni tela de color que respetar; va al motor HD. */
+    const conAlfa = traeAlfa(chica.data);
     if (v.clase === "vacia") {
       responder({ id, ok: true, clase: v.clase, motivo: v.motivo, camino: "ninguno" });
       return;
     }
-    if (v.clase === "wilcom") {
+    if (v.clase === "wilcom" && !conAlfa) {
       if (!telaClara(v.rasgos)) {
         responder({ id, ok: true, clase: v.clase, motivo: v.motivo, camino: "ninguno" });
         return;

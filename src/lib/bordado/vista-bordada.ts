@@ -128,6 +128,18 @@ export function vistaBordadaLista(llave: string): VistaBordadaHD | null | undefi
   return LISTAS.get(llave);
 }
 
+function blobDeDataUrl(u: string): Blob {
+  const coma = u.indexOf(",");
+  const cabeza = u.slice(5, coma);
+  const tipo = cabeza.split(";")[0] || "image/png";
+  const cuerpo = u.slice(coma + 1);
+  if (!cabeza.includes(";base64")) return new Blob([decodeURIComponent(cuerpo)], { type: tipo });
+  const bin = atob(cuerpo);
+  const b = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+  return new Blob([b], { type: tipo });
+}
+
 async function medir(url: string): Promise<{ w: number; h: number }> {
   const img = new Image();
   img.src = url;
@@ -145,7 +157,8 @@ export function vistaBordada(
   if (hay) return hay;
   const p = turno(async (): Promise<VistaBordadaHD | null> => {
     try {
-      const arte = await (await fetch(src)).blob();
+      /* La CSP no deja `fetch` a un data: URL (connect-src): se decodifica aquí. */
+      const arte = src.startsWith("data:") ? blobDeDataUrl(src) : await (await fetch(src)).blob();
       const r = await preparar(arte, op.lado);
       if (!r || !r.ok || r.camino === "ninguno" || !r.png) return null;
       let png = r.png;
