@@ -348,7 +348,7 @@ export function TextoCompleto({
                     }`}
                   >
                     <span
-                      className="block truncate leading-none text-foreground"
+                      className="block truncate py-0.5 leading-tight text-foreground"
                       style={{
                         fontFamily: familiaAprox(f),
                         fontSize: `${Math.min(24, 8 + f.altoMm * 0.9)}px`,
@@ -406,7 +406,7 @@ export function TextoCompleto({
                     }}
                   />
                   <span
-                    className="absolute top-1/2 left-1 -translate-y-1/2 truncate whitespace-nowrap leading-none"
+                    className="absolute top-1/2 left-1 -translate-y-1/2 truncate whitespace-nowrap py-0.5 leading-tight"
                     style={{
                       fontFamily: familiaAprox(fuente),
                       fontSize: `${Math.max(10, fuente.altoMm * 1.6)}px`,
