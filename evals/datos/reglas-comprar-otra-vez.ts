@@ -8,6 +8,9 @@ import {
 import { PRENDAS, precioPrenda } from "@/lib/catalogo-oficial";
 import { PedidoDelErp, type ArticuloDelErp, type TallaDelErp } from "@/lib/erp/contrato-bridge";
 import { precioOficialDe } from "@/lib/precio-de-partida";
+import { edicionDelLogo, conRecodificacionPorCambio } from "@/lib/erp/recodificacion-por-cambio";
+import { recodificacionesDelPedido } from "@/lib/erp/recodificacion";
+import { EsquemaBordado } from "@/server/pedidos/contrato";
 import { partidasDelServidor } from "@/server/pedidos/calcular";
 import type { PartidaSolicitada } from "@/server/pedidos/contrato";
 import { adaptarPedido, resumirPedido } from "../../bridge/historial";
@@ -375,8 +378,8 @@ const copiaNombres = comprarOtraVez(conNombres, "MENUDEO", articulos);
 const rens = copiaNombres.partidas.flatMap((p) => p.renglones);
 const eLn = rens[0]?.elecciones["08074M"];
 comprobar(
-  "el logotipo se copia por su LN… sin recodificación (§2026-10-06: los servicios no se copian)",
-  eLn?.logo === "LN900" && eLn.recodificar === undefined,
+  "el logotipo se copia por su LN… con la marca de la compra (medida fija)",
+  eLn?.logo === "LN900" && eLn.recodificar?.deCompra?.folio === "510",
 );
 comprobar("…sin medida inventada ni fijada", eLn?.arte === undefined);
 comprobar(
@@ -453,6 +456,69 @@ comprobar(
     dos?.partidas[0]?.textos[0]?.mangaCorta === true &&
     dos?.partidas[0]?.piezasMangaCorta === 1 &&
     dos?.partidas[1]?.piezasMangaCorta === 0,
+);
+/* Diego, 2026-11-12: el logotipo copiado entra como RECODIFICACIÓN de la
+ * compra anterior, con tamaño, medida y técnica fijos (hallazgos 4 y 16: la
+ * copia no lo marcaba y el candado nunca se activaba en el flujo real). */
+console.log("\nLogotipo copiado = recodificación con medida fija (2026-11-12)");
+const conLogo: PedidoDelErp = {
+  ...sintetico,
+  serie: "PB",
+  folio: "10626",
+  sucursal: "NORTE",
+  partidas: [
+    {
+      ...partidaDe(vigente, "36", 1),
+      logos: [
+        {
+          logo: "LN04512",
+          descripcion: "LOGO DE PRUEBA",
+          posicion: "4M",
+          linea: "08",
+          sublinea: "07",
+          descripcionPosicion: "LADO IZQUIERDO",
+          claveTamano: "LG001A",
+          cantidad: 1,
+          conNombre: false,
+        },
+      ],
+      textos: [],
+    },
+  ],
+};
+const copiaLogo = comprarOtraVez(conLogo, "MENUDEO", articulos);
+const eLogo = copiaLogo.partidas[0]?.renglones[0]?.elecciones["08074M"];
+comprobar("el logotipo entra con su clave", eLogo?.logo === "LN04512");
+comprobar(
+  "la copia marca recodificar.deCompra con serie y folio de la compra",
+  eLogo?.recodificar?.deCompra?.serie === "PB" &&
+    String(eLogo.recodificar.deCompra.folio) === "10626" &&
+    eLogo.recodificar.cveLogo === "LN04512" &&
+    eLogo.recodificar.deSucursal === "NORTE" &&
+    eLogo.recodificar.impreso === false,
+);
+const ed = eLogo ? edicionDelLogo(eLogo) : null;
+comprobar(
+  "tamaño y técnica fijos, hilos sí, con el motivo «Viene de la compra PB-10626»",
+  ed?.tamano === false &&
+    ed.tecnica === false &&
+    ed.hilos === true &&
+    ed.motivo.includes("PB-10626") &&
+    ed.motivo.includes("medida del original pendiente"),
+);
+comprobar("sin medida inventada (el ERP no la trae)", eLogo?.arte === undefined);
+comprobar("el logotipo copiado tampoco se marca generado", eLogo?.generado === false);
+comprobar(
+  "nunca se vuelve «recodificación por cambio»",
+  eLogo ? conRecodificacionPorCambio(eLogo, false).recodificar?.porCambio === undefined : false,
+);
+comprobar(
+  "no se cobra recodificación por copiar (§2026-10-06): sólo fija la medida",
+  recodificacionesDelPedido(copiaLogo.partidas).length === 0,
+);
+comprobar(
+  "el contrato del servidor acepta recodificar.deCompra",
+  EsquemaBordado.shape.recodificar.safeParse(eLogo?.recodificar).success,
 );
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);

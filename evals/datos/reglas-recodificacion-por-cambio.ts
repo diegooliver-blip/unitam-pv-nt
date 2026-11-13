@@ -83,6 +83,55 @@ comprobar(
   conRecodificacionPorCambio({ ...otra, tamano: "grande" }, false).recodificar === otra.recodificar,
 );
 comprobar("misma sucursal: editable", edicionDelLogo(base).tamano);
+comprobar("otra sucursal: técnica bloqueada", !ed.tecnica);
+
+/* «Comprar otra vez» (Diego, 2026-11-12): recodificación con la medida de la
+ * compra; tamaño, medida y técnica fijos, hilos sí. */
+const copia = {
+  ...base,
+  arte: { anchoCm: 9, altoCm: 6.5, medidaFijada: true, medidaSugerida: false },
+  recodificar: {
+    deSucursal: "PRUEBAS",
+    cveLogo: "LN123",
+    impreso: false,
+    deCompra: { serie: "PB", folio: 10626 },
+  },
+} as unknown as Eleccion;
+const edC = edicionDelLogo(copia);
+comprobar("compra anterior: tamaño bloqueado", !edC.tamano);
+comprobar("compra anterior: técnica bloqueada", !edC.tecnica);
+comprobar("compra anterior: hilos editables", edC.hilos);
+comprobar(
+  "compra anterior: motivo dice compra, clave y medida",
+  /PB-10626/.test(edC.motivo ?? "") &&
+    /LN123/.test(edC.motivo ?? "") &&
+    /9 × 6\.5 cm/.test(edC.motivo ?? ""),
+);
+comprobar(
+  "compra anterior sin medida: pendiente, no inventada",
+  /pendiente/.test(
+    edicionDelLogo({ ...copia, arte: undefined } as unknown as Eleccion).motivo ?? "",
+  ),
+);
+comprobar(
+  "compra anterior con hilos a mano no se vuelve «por cambio»",
+  conRecodificacionPorCambio(
+    {
+      ...copia,
+      tamano: "grande",
+      mapaHilos: { areas: [{ origen: "manual" }], confirmado: true, catalogoDemo: true },
+    } as unknown as Eleccion,
+    false,
+  ).recodificar === copia.recodificar,
+);
+comprobar("compra anterior no se confunde con otra sucursal", edC.hilos && !ed.hilos);
+comprobar(
+  "compra anterior: sin cargo de recodificación (sólo fija la medida)",
+  cargosDeRecodificacion([copia, copia]).length === 0,
+);
+comprobar("compra anterior no admite cambio de medida", !admiteCambioDeMedida(copia.recodificar));
+const edP = edicionDelLogo(escalado);
+comprobar("por cambio no bloquea", edP.tamano && edP.tecnica && edP.hilos);
 comprobar("por cambio sí admite medida", admiteCambioDeMedida(escalado.recodificar));
 
 if (fallas) {

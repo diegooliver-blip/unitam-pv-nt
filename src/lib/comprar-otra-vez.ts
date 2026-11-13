@@ -9,6 +9,8 @@ import { precioOficialDe } from "@/lib/precio-de-partida";
 import { mangaDeDescripcion } from "@/lib/erp/catalogo-vivo";
 import { topeDelNt } from "@/lib/erp/estado-de-talla";
 import { recorteDeMangaPara } from "@/lib/manga-de-la-prenda";
+import { tecnicaDeDigitalizacion } from "@/lib/digitalizacion";
+import type { Recodificar } from "@/lib/erp/recodificacion";
 import type {
   ArticuloDelErp,
   PartidaDelPedidoErp,
@@ -30,6 +32,12 @@ import type {
  *    en la matriz de variantes (`variantes-matriz.ts`).
  *  - Los textos (`pvPedNombre`) van al logotipo de nombre (`ValidarNombres`),
  *    con letra y color por renglón.
+ *  - Cada logotipo con clave entra como RECODIFICACIÓN de la compra anterior
+ *    (Diego, 2026-11-12): `recodificar.deCompra` con serie y folio. Tamaño,
+ *    medida y técnica quedan fijos (`edicionDelLogo`); hilos y textos no. El
+ *    pedido del ERP no trae la medida en cm (`pvPedKitLog` sólo da la clave
+ *    LG…): `arte` no se rellena y la pantalla dice «medida del original
+ *    pendiente».
  *  - NUNCA `generado: true`: los 6 toques intocables. El cliente vuelve a
  *    generar y a firmar.
  *  - Lo que no se puede copiar no se inventa: queda como aviso por renglón.
@@ -189,6 +197,22 @@ const textoDe = (t: TextoDelErp) => ({
   })),
 });
 
+/** De qué compra viene la copia: marca la recodificación (A3, 2026-11-12). */
+type Compra = Pick<PedidoDelErp, "serie" | "folio" | "sucursal">;
+
+/** La recodificación con que entra un logotipo copiado (Diego, 2026-11-12). */
+export function recodificarDeCompra(compra: Compra, cveLogo: string, tipo: string): Recodificar {
+  const serie = compra.serie.trim();
+  const folio = compra.folio.trim();
+  return {
+    deSucursal: compra.sucursal.trim(),
+    cveLogo: cveLogo.trim(),
+    impreso: tecnicaDeDigitalizacion(tipo).sku === "LG013A",
+    observacion: `Recodificación de ${cveLogo.trim()} con la medida de la compra ${serie}-${folio}`,
+    deCompra: { serie, folio },
+  };
+}
+
 function eleccionesDe(
   p: PartidaDelPedidoErp,
   modelo: string,
@@ -196,6 +220,7 @@ function eleccionesDe(
   avisos: AvisoDeCopia[],
   /** El texto de ESTAS piezas (nombres por pieza); `null` = sin texto. */
   t: TextoDelErp | null,
+  compra: Compra,
 ): Record<string, Eleccion> {
   const out: Record<string, Eleccion> = {};
   for (const l of p.logos) {
@@ -259,6 +284,7 @@ function eleccionesDe(
       tipo: tam.tipo,
       tamano: tam.tamano,
       ...(texto ? { texto: textoDe(texto) } : {}),
+      recodificar: recodificarDeCompra(compra, l.logo, tam.tipo),
       generado: false,
     };
   }
@@ -404,7 +430,7 @@ export function comprarOtraVez(
             etiqueta,
             avisos,
           ),
-          elecciones: eleccionesDe(p, modelo, etiqueta, avisos, g.texto),
+          elecciones: eleccionesDe(p, modelo, etiqueta, avisos, g.texto, pedido),
         });
       continue;
     }
@@ -445,7 +471,7 @@ export function comprarOtraVez(
         cantidad: g.cantidad,
         precio,
         ...mangaDe(g.mangaCorta, prenda, etiqueta, avisos),
-        elecciones: eleccionesDe(p, prenda.sku, etiqueta, avisos, g.texto),
+        elecciones: eleccionesDe(p, prenda.sku, etiqueta, avisos, g.texto, pedido),
       });
   }
   /* Lo que la lectura del ERP no trae no se inventa: se dice. */

@@ -170,6 +170,16 @@
   font-size: var(--font-size-xs);
   line-height: 1.35;
 }
+.menu-tam__chip-fija {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border: 1px solid var(--tela-borde);
+  border-radius: var(--tela-radio-s);
+  background: var(--tela-navy-suave);
+  color: var(--tela-texto-2);
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+}
 .menu-tam__precio {
   display: flex;
   flex-wrap: wrap;

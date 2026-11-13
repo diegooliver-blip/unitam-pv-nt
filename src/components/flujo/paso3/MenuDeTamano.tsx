@@ -98,7 +98,11 @@ import {
 } from "@/lib/medida-libre";
 import { ARTE_SIN_CONTORNO } from "./camino-automatico";
 import { SOLO_COLOR_NO_MEDIDAS } from "@/lib/erp/logotipos-por-sucursal";
-import { avisoDeNuevaRecodificacion, edicionDelLogo } from "@/lib/erp/recodificacion-por-cambio";
+import {
+  avisoDeNuevaRecodificacion,
+  edicionDelLogo,
+  medidaEnTexto,
+} from "@/lib/erp/recodificacion-por-cambio";
 import "./menu-de-tamano.css";
 
 const RANGO_TAMANO: Record<TamanoBordado, number> = { chico: 0, mediano: 1, grande: 2 };
@@ -193,7 +197,8 @@ export function MenuDeTamano({
     resolverPosicion ? resolverPosicion(f) : posicionDeClave(f.clave, f.skus[0]);
   const pos = fila ? posDe(fila) : null;
   const el = fila?.eleccion;
-  /* 2026-10-23 · logotipo de otra sucursal: tamaño y medida bloqueados. */
+  /* 2026-10-23 · logotipo de otra sucursal: tamaño y medida bloqueados.
+   * 2026-11-12 · «Comprar otra vez»: también, con la medida de la compra. */
   const edicion = edicionDelLogo(el ?? {});
 
   /* VEREDICTO DEL BASTIDOR, UNA SOLA FUENTE (Diego, 2026-10-15). Con la mejor
@@ -275,8 +280,10 @@ export function MenuDeTamano({
     grande: cmDeTamano(pos, "grande"),
   };
   const conTarjetas = tarjetas.chico != null && tarjetas.mediano != null && tarjetas.grande != null;
+  /* Con la medida bloqueada la sugerida NO corre: la medida es la del
+   * original; si no se conoce, se declara pendiente (chip), no se rellena. */
   const llaveSug =
-    fila && el && enSugerida && proporcion !== undefined
+    fila && el && edicion.tamano && enSugerida && proporcion !== undefined
       ? `${fila.id}|${el.tamano}|${el.tipo}|${fila.tallas.join(",")}|${origenMedida}|${proporcion?.toFixed(3)}|${tarjetas.chico}|${tarjetas.mediano}|${tarjetas.grande}`
       : null;
   const sugeridaHecha = useRef<string | null>(null);
@@ -287,6 +294,12 @@ export function MenuDeTamano({
   const [pedidoTam, setPedidoTam] = useState<{ filaId: string; pedido: TamanoBordado } | null>(
     null,
   );
+  /* POSICIÓN SIN MEDIDA DEL ERP + MEDIDA ESCRITA: los botones no pueden mover
+   * la medida (`cmDeTamano` da null), así que se marca el escalón que se cobra
+   * (`escalonCobrado`) y tocar otro lo explica en vez de cambiar sólo la etiqueta. */
+  const medidaManda =
+    !!el && !enSugerida && cmDeTamano(pos, el.tamano) == null && medidaDelAjuste(el) != null;
+  const [medidaMandaEn, setMedidaMandaEn] = useState<string | null>(null);
   useEffect(() => {
     if (!fila || !el || !llaveSug || sugeridaHecha.current === llaveSug) return;
     sugeridaHecha.current = llaveSug;
@@ -588,6 +601,12 @@ export function MenuDeTamano({
               {edicion.motivo}
             </p>
           )}
+          {!edicion.tamano && (
+            <span className="menu-tam__chip-fija" data-testid="chip-medida-fija">
+              Recodificación · medida fija{" "}
+              {medidaEnTexto(el.arte) ?? "(medida del original pendiente)"}
+            </span>
+          )}
           {el.recodificar && avisoDeNuevaRecodificacion(el.recodificar) && (
             <p className="menu-tam__aviso" role="status" data-testid="aviso-nueva-recodificacion">
               {avisoDeNuevaRecodificacion(el.recodificar)}
@@ -629,6 +648,12 @@ export function MenuDeTamano({
                 otra posición en «Más posiciones».
               </p>
             )}
+          {medidaManda && medidaMandaEn === fila.id && (
+            <p className="menu-tam__aviso" role="status" data-testid="medida-escrita-manda">
+              La medida escrita manda: se cobra {NOMBRE_TAMANO[escalonCobrado(el)]}. Para otro
+              tamaño cambia Alto y Ancho.
+            </p>
+          )}
           <div className="menu-tam__segmentos">
             {opcionesTamanoDe(el.tipo).map((t) => {
               const pp = precioPorPieza(el.tipo, t.valor, lista);
@@ -639,11 +664,19 @@ export function MenuDeTamano({
                   type="button"
                   data-testid="tamano-segmento"
                   data-tamano={t.valor}
-                  aria-pressed={el.tamano === t.valor}
+                  aria-pressed={
+                    medidaManda ? escalonCobrado(el) === t.valor : el.tamano === t.valor
+                  }
                   disabled={!edicion.tamano}
                   title={edicion.motivo ?? undefined}
                   className="menu-tam__seg"
                   onClick={() => {
+                    /* Sin medida del ERP en la posición el botón no puede mover
+                     * la medida escrita: manda ella, y se dice (hallazgo 27). */
+                    if (medidaManda) {
+                      setMedidaMandaEn(fila.id);
+                      return;
+                    }
                     setPedidoTam({ filaId: fila.id, pedido: t.valor });
                     /* Con la medida sugerida, el tamaño nuevo la recalcula. */
                     onCambiar(
@@ -870,6 +903,8 @@ export function MenuDeTamano({
                   key={t}
                   type="button"
                   aria-pressed={el.tipo === t}
+                  disabled={!edicion.tecnica}
+                  title={edicion.motivo ?? undefined}
                   className="menu-tam__chip"
                   onClick={() => onCambiar(fila, { tipo: t })}
                 >

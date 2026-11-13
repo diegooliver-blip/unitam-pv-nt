@@ -106,6 +106,10 @@ export const EsquemaBordado = z.strictObject({
       porCambio: z.strictObject({ escala: z.boolean(), hilos: z.boolean() }).optional(),
       /** Opción B (2026-10-23): contorno re-recortado del original (`Recodificar.contorno`). */
       contorno: ContornoZ.optional(),
+      /** Viene de «Comprar otra vez» (Diego, 2026-11-12, `Recodificar.deCompra`). */
+      deCompra: z
+        .strictObject({ serie: texto(10).min(1), folio: z.union([z.number(), texto(20).min(1)]) })
+        .optional(),
     })
     .nullable()
     .optional(),

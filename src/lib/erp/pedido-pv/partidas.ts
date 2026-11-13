@@ -310,6 +310,8 @@ export function seccionPartidas(
             cveLogo: string;
             claveExistente?: string | null | undefined;
             contorno?: SegmentoNt[] | undefined;
+            deCompra?: unknown;
+            porCambio?: unknown;
           }
         | null
         | undefined;
@@ -319,7 +321,12 @@ export function seccionPartidas(
     /* Recodificación (recodificacion.ts): si la sucursal ya tiene su copia
      * (`claveExistente`) se usa ésa y no se recodifica; si no, viaja el
      * original con la marca y el SP v4 llama Spu_SolLogGeneraRecodificacion. */
-    const rec = !b.arteDelCliente && b.recodificar ? b.recodificar : null;
+    /* La marca de Comprar otra vez (deCompra) sólo fija la medida: viaja el
+     * mismo LN… sin pedir recodificación al SP (2026-11-12). */
+    const rec =
+      !b.arteDelCliente && b.recodificar && !(b.recodificar.deCompra && !b.recodificar.porCambio)
+        ? b.recodificar
+        : null;
     const existente = rec?.claveExistente?.trim() || null;
     const clave =
       claves[llave] ??

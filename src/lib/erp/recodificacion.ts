@@ -85,6 +85,8 @@ export type Recodificar = {
    *  malo (`contornoQueViaja`); viaja en `pedidoLogos[].contorno` y el SP v4.5
    *  lo escribe en la clave recodificada. Ausente = el SP copia el del original. */
   contorno?: { LinIniX: number; LinIniY: number; LinFinX: number; LinFinY: number; Aro: number }[];
+  /** La recodificación nace de Comprar otra vez (Diego, 2026-11-12). */
+  deCompra?: { serie: string; folio: number | string };
 };
 
 export type LogoParaRecodificar = {
@@ -156,6 +158,9 @@ export function cargosDeRecodificacion(
   for (const e of elecciones) {
     const r = e.recodificar;
     if (!r || !r.cveLogo.trim() || r.claveExistente) continue;
+    /* Comprar otra vez (2026-11-12): la marca sólo fija la medida; el logotipo
+     * se reusa por su LN… y no se cobra ni se recodifica (§2026-10-06). */
+    if (r.deCompra && !r.porCambio) continue;
     const k = norm(r.cveLogo);
     if (!vistos.has(k))
       vistos.set(k, {
