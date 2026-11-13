@@ -2291,3 +2291,58 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   lectura y sin columnas de domicilio. Evals `reglas-fast-y-observaciones`, `reglas-pedido-pv`,
   `reglas-comprar-otra-vez`. Complementa las del 2026-10-06 (SuperFast) y 2026-11-06
   (`pvlogoobserv` es la caja de especificaciones).
+
+## 2026-11-13 · Estudio de hilos, logotipos a escala, «Personalizar esta prenda» y «Editar logotipo»
+
+Orden de Diego: «quita el EDITOR EN VIVO y las opciones de transparente, claro y oscuro, ponlas en la
+seccion del estudio de los hilos. En el estudio de los hilos, haz mas grande la parte de la imagen
+[…] Ayudame a dimensionar correctamente los logotipos sobre la previsualizacion de la prenda porque
+[…] se ven excesivamente chiquitos […] Cuando se asigne un logotipo a una posicion, quita el punto
+verde del centro de esa posicion […] si estoy ya en la hoja del resumen del pedido, y selecciono
+PERSONALIZAR ESTA PRENDA, quiero que me permita seleccionar a que paso del proceso quiero ir, si a
+LOGOTIPO, ESTUDIO DE BORDADO O REVISAR Y CONFIRMAR, quiero poder revisar, editar y configurar el
+logotipo […] no tengo una manera, en la plataforma, de editar el logotipo que subí.»
+
+- **Sin editor en vivo; los fondos van en el estudio de los hilos.** «¿Así está bien?» y el
+  arreglo ya no traen el editor en vivo ni los tres fondos. En el pedido, el estudio de los hilos
+  trae Transparente · Claro · Oscuro y el elegido es el arte que continúa (`SeccionDeHilos`
+  `onFondoFinal` → `Logo.elegirFondoFinal`). El arreglo abre los hilos con «Hilos y fondo» y
+  «Volver» regresa ahí; «Convertir en una imagen nueva» queda como botón. El mapa de hilos se lee
+  del arte sin fondo. La HD que llega con Claro/Oscuro ya elegido se vuelve a componer sobre ese
+  fondo. La imagen crece hasta `clamp(185px, 100dvh − 580px, 47vh)` y el estudio, de su borde
+  superior a «Siguiente: dónde va», cabe a la vista en 1536×730, 1920×1080 e iPad (v76, eval
+  `reglas-fondos-en-hilos`). *(Sustituye el editor en vivo «en el arreglo y en ¿Así está bien?»
+  del 2026-10-29, los fondos «arriba» del resultado del 2026-10-20 y el alto de 23vh del logotipo
+  del estudio de hilos del 2026-10-24.)*
+- **Logotipos a su cm real y sin verde encima.** Sin medida del ajuste, el bordado se pinta con el
+  cm de su tamaño, tomado como lado mayor como hace el NT (`ManualMedidasEditor.cs:1831`), ya no
+  con el ancho de tela × factor (antes el pecho chico de la polo salía 6.1 cm en vez de 8.5). En
+  el torso de la polo (`PLCS`, medido 59.3 % de la foto) y de la camisa de manga corta (`CACSMC`,
+  factor 0.89 medido sobre la foto) manda esa escala; las familias sin medir conservan la suya.
+  El logotipo puesto y enfocado ya no lleva el aro verde de 4 px: su foco es una línea fina
+  `--azure` de 1.5 px por fuera, sin pisar la tinta. Los puntos de las posiciones vacías se siguen
+  viendo (regla del 2026-10-23). Medido en la app (v73): el logotipo ya va a su proporción real; a
+  1536×730 lo que se ve chico es la prenda entera (≈215 px de ancho). Agrandarla exige mover la
+  bandeja de logotipos o plegar la tira de sub-pasos: pendiente de decisión de Diego.
+- **«Personalizar esta prenda» elige el paso.** El botón azul de cada ficha de la hoja pregunta
+  primero a qué paso ir (1 Logotipo · 2 Estudio de bordado · 3 Revisar y confirmar, este último
+  sólo con bordado) y lleva ahí con esa prenda; dentro de la ventana los tres pasos quedan como
+  pestañas. «Revisar y confirmar» muestra sólo esa prenda y su botón dice «Listo, volver al
+  resumen». *(Sustituye en parte la del 2026-10-23: la ventana ya no se abre directo.)*
+- **«Editar logotipo».** En el paso Logotipo y desde el menú del logo del Estudio de bordado,
+  «Editar logotipo» reabre el arte sobre la imagen ORIGINAL del cliente (tablet o QR): recortar a
+  mano (entra sólo lo marcado), volver a pasar el recorte automático o usar la imagen tal cual. La
+  foto original se guarda en el arte y el borrador (reducida sólo si pasa de 2000 px); el pedido
+  levantado nunca la lleva. Si cualquier prenda con ese logo ya está generada, se avisa una vez
+  con la caja de la app y cuántas prendas se volverán a generar; al guardar, el logo nuevo
+  sustituye al viejo en todas las posiciones y prendas, se apaga el «generado» y cae la firma: hay
+  que volver a generar y firmar. Sin foto original, el panel lo dice («No guardamos la foto
+  original de este logotipo: vuelve a subirla»). *(La del 2026-10-19 «quita la opción de
+  recortarla» sigue vigente en la recepción: el recorte a mano sólo aparece dentro de «Editar
+  logotipo».)* e2e v72, eval `reglas-personalizar-elige-paso`.
+- **Recorte de Burger King (pendiente).** El logo digital sobre fondo liso deja a medias la franja
+  de fondo entre los panes (35 %, 28 %, 31 %, 18 % en las variantes sintéticas). La regla que la
+  quita entera (`esFranjaPasante`, `interior-lleno.ts`) está escrita pero NO cableada: borraba
+  contraformas con dos rendijas (O, aros), contra la regla del 2026-10-26. Lo vigila
+  `reglas-vector-burger-digital` como cifra mala conocida. Mientras tanto, «Editar logotipo» es la
+  salida.

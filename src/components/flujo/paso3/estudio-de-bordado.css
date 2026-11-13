@@ -1594,33 +1594,3 @@ body:has([data-testid="estudio-de-arreglo"]) .agregar-otro {
     display: none;
   }
 }
-
-/* ═══ 2026-11-13 · LA PRENDA DEL ESTUDIO, TAN ALTA COMO EL ESCENARIO (Diego) ═══
- * «Los logotipos se ven excesivamente chiquitos». El logotipo ya iba a su cm
- * real respecto a la prenda; lo diminuto era la prenda: a 1536×730 la foto
- * medía 215 px de ancho porque el escenario reservaba 72 px abajo para la
- * bandeja de logotipos. Desde 1 200 px de ancho la bandeja se va a la esquina
- * de abajo a la derecha, en la orilla libre junto a la prenda (nunca encima de
- * la foto: su ancho se topa a esa orilla), y la foto 2:3 toma todo el alto del
- * escenario. El iPad (< 1 200 px) no cambia: su orilla no cabe la bandeja. */
-@media (min-width: 1200px) {
-  .estudio-editor[data-estudio="si"][data-subpaso][data-con-prenda="si"]
-    > .estudio-prenda-grande:has(> .logos-mini) {
-    padding-top: 8px;
-    padding-bottom: 8px;
-  }
-  .estudio-editor[data-estudio="si"] .estudio-prenda-grande > .logos-mini {
-    left: auto;
-    right: 10px;
-    bottom: 8px;
-    max-width: calc((100% - (var(--alto-estudio) - 16px) * 2 / 3) / 2 - 24px);
-    transform: none;
-    animation-name: estudio-muelle-orilla;
-  }
-}
-@keyframes estudio-muelle-orilla {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 30px, 0) scale(0.9);
-  }
-}

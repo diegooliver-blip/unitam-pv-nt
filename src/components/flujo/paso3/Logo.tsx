@@ -1155,7 +1155,11 @@ export function Logo({
         });
       };
       if (fondo === "transparente") aplicar(base);
-      else void componerSobreFondo(base, fondo).then(aplicar);
+      else
+        void componerSobreFondo(base, fondo)
+          .then(aplicar)
+          /* Si no se pudo componer, la HD entra sin fondo: mejor que quedarse con la rápida. */
+          .catch(() => aplicar(base));
       /* El paquete de Diseño sin vector toma el PNG de la elección del arte. */
       const e = eleccionDelPipeline.current;
       if (e?.png) setEleccionDelArte({ ...e, png: hd.png });
