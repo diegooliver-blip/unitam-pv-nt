@@ -156,6 +156,8 @@ import {
 import { useDigitalizaciones } from "./digitalizaciones-del-pedido";
 import { ClaveDeLogo } from "./ClaveDeLogo";
 import { GuiasDeLaPrenda } from "./GuiasDeLaPrenda";
+import { QueVaEnLaPosicion, type QueVa } from "./QueVaEnLaPosicion";
+import { ANCHO_POR_OMISION_CM } from "@/lib/erp/textos-bordados";
 import { descripcionSugerida } from "@/lib/erp/sugerir-tela-de-muestra";
 import { cargoEnLaPosicion } from "@/lib/digitalizacion";
 import {
@@ -482,6 +484,13 @@ export function Editor({
     [posDeLaCopia, maxCmDelErp, sku],
   );
   const el = renglon?.elecciones[enfocada];
+  /* COMPUERTA «¿QUÉ LLEVA?» (Diego, 2026-10-28 / 2026-11-14): una posición en
+   * la que todavía no se tocó Logotipo · Texto sólo enseña esas dos opciones.
+   * Una posición que ya trae logotipo, arte o el modo texto ya se contestó. */
+  const [queVaElegido, setQueVaElegido] = useState<Record<string, true>>({});
+  const llaveQueVa = `${partida.id}:${renglon?.sku ?? ""}:${enfocada}`;
+  const pendienteQueVa =
+    !!el && !queVaElegido[llaveQueVa] && el.modo === "imagen" && !el.logo && !el.arteDelCliente;
   const foto = fotoDe(partida.modelo);
   /* LO QUE ESTE PEDIDO DIGITALIZA (v40, 6-B): el motor se recalcula con cada
    * cambio; aquí solo se pregunta cuál toca a cada posición. */
@@ -3224,148 +3233,157 @@ export function Editor({
                   detalleTestId="estado-logo"
                 >
                   {!(el.modo === "imagen" && el.arteDelCliente && !!el.logo) && (
-                    <div className="estudio-que-va">
-                      {(
-                        [
-                          ["imagen", "Un logotipo", IconoImagen],
-                          ["texto", "Un texto", Type],
-                        ] as const
-                      ).map(([modo, etiqueta, Icono]) => (
-                        <button
-                          key={modo}
-                          type="button"
-                          onClick={() =>
-                            modo === "texto" && el.modo === "imagen"
-                              ? siNoSePierde(
-                                  [enfocada],
-                                  () => setEleccion(partida.id, renglon.sku, enfocada, { modo }),
-                                  "Al cambiar a «Un texto» esta posición deja el logotipo.",
-                                )
-                              : setEleccion(partida.id, renglon.sku, enfocada, { modo })
-                          }
-                          aria-pressed={el.modo === modo}
-                          className="press estudio-que-va__burbuja"
-                        >
-                          <Icono className="size-5" aria-hidden />
-                          {etiqueta}
-                        </button>
-                      ))}
-                    </div>
+                    /* «¿QUÉ LLEVA?» ESTRICTA (Diego, 2026-10-28 y 2026-11-14):
+                     * Logotipo · Texto, grandes y animadas; nada elegido por
+                     * omisión. Al pasar de logotipo a texto se sigue pidiendo
+                     * confirmación de pérdida. */
+                    <QueVaEnLaPosicion
+                      valor={pendienteQueVa ? null : el.modo}
+                      onElegir={(q: QueVa) => {
+                        setQueVaElegido((m) => ({ ...m, [llaveQueVa]: true }));
+                        if (q === el.modo) return;
+                        if (q === "texto" && el.modo === "imagen")
+                          siNoSePierde(
+                            [enfocada],
+                            () => setEleccion(partida.id, renglon.sku, enfocada, { modo: q }),
+                            "Al cambiar a «Texto» esta posición deja el logotipo.",
+                          );
+                        else setEleccion(partida.id, renglon.sku, enfocada, { modo: q });
+                      }}
+                    />
                   )}
-                  <div className="mt-3">
-                    {el.modo === "imagen" ? (
-                      <Logo
-                        /* Un `Logo` por posición: con varios logotipos en la
-                         * prenda, su estado interno (camino automático, mapa
-                         * leído) no se cruza de uno a otro. */
-                        key={`${renglon.sku}:${enfocada}`}
-                        pedirReemplazo={reemplazo?.clave === enfocada ? reemplazo.n : 0}
-                        pedirEditar={editarEn?.clave === enfocada ? editarEn.n : 0}
-                        onEditarAtendido={() => setEditarEn(null)}
-                        /* Quitar de esta posición (Diego, 2026-11-13): la misma
-                         * regla que la «×» sobre la prenda, también para un
-                         * logotipo copiado de «Comprar otra vez». */
-                        onQuitarDeLaPosicion={() => quitarDeLaPrenda(enfocada)}
-                        {...(el?.logo && caben
-                          ? {
-                              onAgregarOtro: () => {
-                                setPorReemplazar(null);
-                                setSelector(null);
-                                agregarOtroLogotipo();
-                              },
-                            }
-                          : {})}
-                        onReemplazoAtendido={() => setReemplazo(null)}
-                        el={el}
-                        sku={renglon.sku}
-                        talla={renglon.talla}
-                        cliente={encabezado.cliente}
-                        onRetener={setReteniendo}
-                        onAlTamano={alTerminarElLogo}
-                        onAvanceEnPantalla={setLogoConBotonPropio}
-                        saludados={saludados}
-                        /* La elección es la fuente; el registro de la pantalla, respaldo. */
-                        mapaLeido={el.mapaHilos ?? mapas[enfocada] ?? null}
-                        /* Y SE ANOTA CONTRA EL ARTE, no sólo en esta pantalla: al
-                         * pasar a cerrar, este componente se desmonta y con él se
-                         * iban los hilos leídos y la decisión del fondo. Son de la
-                         * Ficha de Logotipo —lo que recibe Diseño—, así que tienen
-                         * que llegar al cierre. Ver `ficha-del-pedido.ts`. */
-                        setMapaLeido={(m) => {
-                          setMapas((p) => ({ ...p, [enfocada]: m }));
-                          recordarMapa(partida.id, enfocada, m);
-                          /* Y EN LA ELECCIÓN, que es el pedido: sobrevive a una
-                           * recarga y la leen la ficha y el PDF. */
-                          setEleccion(partida.id, renglon.sku, enfocada, { mapaHilos: m });
-                        }}
-                        fondoDelArte={el.fondo ?? fondos[enfocada] ?? null}
-                        setFondoDelArte={(f) => {
-                          setFondos((p) => ({ ...p, [enfocada]: f }));
-                          recordarFondo(partida.id, enfocada, f);
-                          setEleccion(partida.id, renglon.sku, enfocada, { fondo: f });
-                        }}
-                        setSalidaDelPortal={(s) => recordarSalidaDelPortal(partida.id, enfocada, s)}
-                        setEleccionDelArte={(x) => recordarEleccionDelArte(partida.id, enfocada, x)}
-                        onAjusteDelBordado={(parche) =>
-                          setEleccion(partida.id, renglon.sku, enfocada, parche)
-                        }
-                        lugarElegido={pos.nombre}
-                        onSinLogotipo={cancelarOtroLogotipo}
-                        /* EL VECTOR TAMBIÉN SE ANOTA CONTRA EL ARTE. Es lo que va
-                         * dentro de la carpeta de Diseño, y sin esto se quedaba en
-                         * el estudio: se trazaba, se enseñaba y se perdía al
-                         * cerrar. No vive en el estado de este componente porque
-                         * nadie de esta pantalla lo pinta —lo pinta el cierre—. */
-                        setArteVectorial={(a) => recordarArteVectorial(partida.id, enfocada, a)}
-                        onEstado={(texto) => setEnQueVa(texto ? { pos: enfocada, texto } : null)}
-                        cmDestino={cmDeTamano(pos, el.tamano)}
-                        onElegir={(
-                          logo,
-                          logoNombre,
-                          arteDelCliente,
-                          arte,
-                          recodificar,
-                          delOriginal,
-                        ) =>
-                          setEleccion(partida.id, renglon.sku, enfocada, {
+                  {/* Mientras la compuerta esté cerrada no se enseña nada más.
+                   * SIN `key` en la envoltura: el `<Logo>` no se desmonta al
+                   * contestar y su flujo (QR en curso, camino, mapa) sigue vivo. */}
+                  {!pendienteQueVa && (
+                    <div className="que-va__panel mt-3" data-que={el.modo}>
+                      {el.modo === "imagen" ? (
+                        <Logo
+                          /* Un `Logo` por posición: con varios logotipos en la
+                           * prenda, su estado interno (camino automático, mapa
+                           * leído) no se cruza de uno a otro. */
+                          key={`${renglon.sku}:${enfocada}`}
+                          pedirReemplazo={reemplazo?.clave === enfocada ? reemplazo.n : 0}
+                          pedirEditar={editarEn?.clave === enfocada ? editarEn.n : 0}
+                          onEditarAtendido={() => setEditarEn(null)}
+                          /* Quitar de esta posición (Diego, 2026-11-13): la misma
+                           * regla que la «×» sobre la prenda, también para un
+                           * logotipo copiado de «Comprar otra vez». */
+                          onQuitarDeLaPosicion={() => quitarDeLaPrenda(enfocada)}
+                          {...(el?.logo && caben
+                            ? {
+                                onAgregarOtro: () => {
+                                  setPorReemplazar(null);
+                                  setSelector(null);
+                                  agregarOtroLogotipo();
+                                },
+                              }
+                            : {})}
+                          onReemplazoAtendido={() => setReemplazo(null)}
+                          el={el}
+                          sku={renglon.sku}
+                          talla={renglon.talla}
+                          cliente={encabezado.cliente}
+                          onRetener={setReteniendo}
+                          onAlTamano={alTerminarElLogo}
+                          onAvanceEnPantalla={setLogoConBotonPropio}
+                          saludados={saludados}
+                          /* La elección es la fuente; el registro de la pantalla, respaldo. */
+                          mapaLeido={el.mapaHilos ?? mapas[enfocada] ?? null}
+                          /* Y SE ANOTA CONTRA EL ARTE, no sólo en esta pantalla: al
+                           * pasar a cerrar, este componente se desmonta y con él se
+                           * iban los hilos leídos y la decisión del fondo. Son de la
+                           * Ficha de Logotipo —lo que recibe Diseño—, así que tienen
+                           * que llegar al cierre. Ver `ficha-del-pedido.ts`. */
+                          setMapaLeido={(m) => {
+                            setMapas((p) => ({ ...p, [enfocada]: m }));
+                            recordarMapa(partida.id, enfocada, m);
+                            /* Y EN LA ELECCIÓN, que es el pedido: sobrevive a una
+                             * recarga y la leen la ficha y el PDF. */
+                            setEleccion(partida.id, renglon.sku, enfocada, { mapaHilos: m });
+                          }}
+                          fondoDelArte={el.fondo ?? fondos[enfocada] ?? null}
+                          setFondoDelArte={(f) => {
+                            setFondos((p) => ({ ...p, [enfocada]: f }));
+                            recordarFondo(partida.id, enfocada, f);
+                            setEleccion(partida.id, renglon.sku, enfocada, { fondo: f });
+                          }}
+                          setSalidaDelPortal={(s) =>
+                            recordarSalidaDelPortal(partida.id, enfocada, s)
+                          }
+                          setEleccionDelArte={(x) =>
+                            recordarEleccionDelArte(partida.id, enfocada, x)
+                          }
+                          onAjusteDelBordado={(parche) =>
+                            setEleccion(partida.id, renglon.sku, enfocada, parche)
+                          }
+                          lugarElegido={pos.nombre}
+                          onSinLogotipo={cancelarOtroLogotipo}
+                          /* EL VECTOR TAMBIÉN SE ANOTA CONTRA EL ARTE. Es lo que va
+                           * dentro de la carpeta de Diseño, y sin esto se quedaba en
+                           * el estudio: se trazaba, se enseñaba y se perdía al
+                           * cerrar. No vive en el estado de este componente porque
+                           * nadie de esta pantalla lo pinta —lo pinta el cierre—. */
+                          setArteVectorial={(a) => recordarArteVectorial(partida.id, enfocada, a)}
+                          onEstado={(texto) => setEnQueVa(texto ? { pos: enfocada, texto } : null)}
+                          cmDestino={cmDeTamano(pos, el.tamano)}
+                          onElegir={(
                             logo,
                             logoNombre,
                             arteDelCliente,
-                            /* Recodificado de otra tienda (PB 10609, 2026-10-27): la
-                             * técnica y el escalón del original; la medida viene en `arte`. */
-                            ...(delOriginal?.tipo ? { tipo: delOriginal.tipo } : {}),
-                            ...(delOriginal?.tamano ? { tamano: delOriginal.tamano } : {}),
-                            /* Recodificación de otra sucursal (2026-10-16); otro logo la quita. */
-                            recodificar: recodificar ?? null,
-                            /* El contorno solo se escribe cuando de verdad hubo uno.
-                             * Un logotipo del catálogo no lo trae, y sobrescribir
-                             * con `undefined` borraría el del arte anterior. */
-                            ...(arte ? { arte } : {}),
-                          })
-                        }
-                      />
-                    ) : (
-                      <TextoCompleto
-                        el={el}
-                        pos={pos}
-                        lista={lista}
-                        piezasPorTalla={Object.fromEntries(
-                          renglones.map((r) => [r.talla, r.cantidad]),
-                        )}
-                        anchoPorTallaCm={Object.fromEntries(
-                          renglones.map((r) => {
-                            const m = delErp.origen
-                              ? delErp.medidaEnTalla(enfocada, r.talla)
-                              : null;
-                            return [r.talla, m?.ancho ?? m?.diametro ?? pos.maxCm ?? null];
-                          }),
-                        )}
-                        onCambiar={(texto) =>
-                          setEleccion(partida.id, renglon.sku, enfocada, { texto })
-                        }
-                      />
-                    )}
-                  </div>
+                            arte,
+                            recodificar,
+                            delOriginal,
+                          ) =>
+                            setEleccion(partida.id, renglon.sku, enfocada, {
+                              logo,
+                              logoNombre,
+                              arteDelCliente,
+                              /* Recodificado de otra tienda (PB 10609, 2026-10-27): la
+                               * técnica y el escalón del original; la medida viene en `arte`. */
+                              ...(delOriginal?.tipo ? { tipo: delOriginal.tipo } : {}),
+                              ...(delOriginal?.tamano ? { tamano: delOriginal.tamano } : {}),
+                              /* Recodificación de otra sucursal (2026-10-16); otro logo la quita. */
+                              recodificar: recodificar ?? null,
+                              /* El contorno solo se escribe cuando de verdad hubo uno.
+                               * Un logotipo del catálogo no lo trae, y sobrescribir
+                               * con `undefined` borraría el del arte anterior. */
+                              ...(arte ? { arte } : {}),
+                            })
+                          }
+                        />
+                      ) : (
+                        <TextoCompleto
+                          el={el}
+                          pos={pos}
+                          lista={lista}
+                          piezasPorTalla={Object.fromEntries(
+                            renglones.map((r) => [r.talla, r.cantidad]),
+                          )}
+                          anchoPorTallaCm={Object.fromEntries(
+                            renglones.map((r) => {
+                              const m = delErp.origen
+                                ? delErp.medidaEnTalla(enfocada, r.talla)
+                                : null;
+                              /* W3 (Usp_ObtieneCaracteresTextosPrendas:37): con la
+                               * posición del ERP, sin ancho ni diámetro en la talla
+                               * el SP mide contra 13 cm, no contra el tope del
+                               * logotipo. Sin datos del ERP, el de siempre. */
+                              return [
+                                r.talla,
+                                delErp.origen
+                                  ? (m?.ancho ?? m?.diametro ?? ANCHO_POR_OMISION_CM)
+                                  : (pos.maxCm ?? null),
+                              ];
+                            }),
+                          )}
+                          onCambiar={(texto) =>
+                            setEleccion(partida.id, renglon.sku, enfocada, { texto })
+                          }
+                        />
+                      )}
+                    </div>
+                  )}
                 </Bloque>
               )}
 
