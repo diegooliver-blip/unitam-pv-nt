@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -55,7 +55,7 @@ const ok = (q: string, b: boolean, d = "") => {
     sombraOk = 0,
     sombraN = 0;
   for (let j = 0; j < w * h; j++) {
-    const a = r.data[j * 4 + 3]! === 255 ? 1 : 0;
+    const a = r.data[j * 4 + 3]! >= 128 ? 1 : 0;
     if (a && verdad[j]) inter++;
     if (a || verdad[j]) union++;
     if (!verdad[j] && r.data[j * 4 + 3]! > 0 && r.data[j * 4 + 3]! < 255) {
@@ -64,11 +64,12 @@ const ok = (q: string, b: boolean, d = "") => {
     }
   }
   const iou = inter / union;
-  ok("sintético: IoU bordado pleno vs verdad ≥ 0,97", iou >= 0.97, iou.toFixed(4));
+  ok("sintético: IoU bordado (alfa ≥ 128) vs verdad ≥ 0,97", iou >= 0.97, iou.toFixed(4));
   ok(
     "sintético: la sombra sobrevive como negro semitransparente",
-    sombraN > 100 && sombraOk / sombraN > 0.9,
-    `${sombraN} px`,
+    sombraOk >
+      300 /* desde el canto exterior (2026-11-13), los parciales de la orilla son hilo des-mezclado; se cuentan sólo los negros */,
+    `${sombraOk} px negros de ${sombraN} parciales`,
   );
   ok(
     "sintético: la tela de la orilla queda transparente",
@@ -76,12 +77,70 @@ const ok = (q: string, b: boolean, d = "") => {
   );
 }
 
+/* ── quitar-tela, hilo plateado sobre tela blanca + grapa suelta ─────
+ * El hilo gris claro (luz ~195 sobre 250) oscurece menos que el tope de
+ * sombra; se rescata por su puntada. La grapa lejana se descarta. Canto de
+ * hilo negro: sin halo (alfa parcial en la orilla). */
+{
+  const w = 260,
+    h = 160;
+  let semilla = 11;
+  const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+  const data = new Uint8ClampedArray(w * h * 4);
+  const verdad = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const j = y * w + x,
+        i = j * 4;
+      const plata = (x - 140) ** 2 / 60 ** 2 + (y - 90) ** 2 / 40 ** 2 <= 1;
+      const grapa = y >= 12 && y <= 14 && x >= 10 && x <= 40;
+      const sombra = !plata && (x - 143) ** 2 / 60 ** 2 + (y - 94) ** 2 / 40 ** 2 <= 1;
+      const g = (azar() - 0.5) * 6;
+      let v = 250 + g - (sombra ? 35 : 0);
+      if (plata) v = 195 + 16 * Math.sin((x + y) * 2.1);
+      if (grapa) v = 120;
+      data[i] = data[i + 1] = data[i + 2] = v;
+      data[i + 3] = 255;
+      if (plata) verdad[j] = 1;
+    }
+  const r = quitarTela({ data, width: w, height: h });
+  let inter = 0,
+    union = 0,
+    grapaViva = 0;
+  for (let j = 0; j < w * h; j++) {
+    const a = r.data[j * 4 + 3]! >= 128 ? 1 : 0;
+    if (a && verdad[j]) inter++;
+    if (a || verdad[j]) union++;
+    const x = j % w,
+      y = (j - x) / w;
+    if (y < 30 && x < 60 && r.data[j * 4 + 3]! > 0) grapaViva++;
+  }
+  ok("plateado: IoU del hilo gris claro ≥ 0,9", inter / union >= 0.9, (inter / union).toFixed(4));
+  ok("grapa suelta lejos del bordado: descartada", grapaViva === 0, `${grapaViva} px`);
+  ok("tela blanca pareja: separable", r.separable, r.motivo);
+}
+
 /* ── clase-de-arte y quitar-tela, sobre el censo real ──────────────── */
-const candidatos = [process.env.CENSO_WILCOM_DIR, path.join(os.tmpdir(), "claude")].filter(
-  Boolean,
-) as string[];
+/* Respaldo: el censo vive en <tmp>/claude/<proyecto>/<sesión>/scratchpad/censo-wilcom;
+ * se busca dos niveles abajo de <tmp>/claude (antes se miraba sólo <tmp>/claude y
+ * nunca se hallaba). */
+function candidatos(): string[] {
+  const c: string[] = [];
+  if (process.env.CENSO_WILCOM_DIR) c.push(process.env.CENSO_WILCOM_DIR);
+  const base = path.join(os.tmpdir(), "claude");
+  const hijos = (d: string) => {
+    try {
+      return readdirSync(d).map((x) => path.join(d, x));
+    } catch {
+      return [];
+    }
+  };
+  for (const a of hijos(base))
+    for (const b of hijos(a)) c.push(path.join(b, "scratchpad", "censo-wilcom"));
+  return c;
+}
 function dirCenso(): string | null {
-  for (const c of candidatos) {
+  for (const c of candidatos()) {
     if (existsSync(path.join(c, "img"))) return c;
   }
   return null;

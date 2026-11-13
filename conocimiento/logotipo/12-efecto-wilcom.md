@@ -34,10 +34,11 @@ En PRUEBAS (las altas hechas desde esta plataforma) es al revés: **24 de 37 son
 
 Dos fuentes producen el efecto y para la plataforma valen igual:
 1. **Render de Wilcom (TrueView)**: fondo liso o con grano sintético, puntada regular, sombra
-   suave abajo-derecha. Ej.: PB534, LA9761, LZ19464, LP21695, XQ1168, ZC3656, OL6539.
+   suave abajo-derecha. Ej.: PB534, LA9761, LZ19464, LP21695, ZC3656, OL6539.
 2. **Escaneo de la muestra cosida**: tela real con tejido (piqué, gabardina, mezclilla,
    rayas), color de la prenda, a veces con la leyenda «EL TAMAÑO DE SU LOGOTIPO EN
-   PANTALLA…». Ej.: FL3901B, CA6622, LN25097, LN16507, LN17708. El clasificador no
+   PANTALLA…». Ej.: XQ1168 (escaneo de muestra cosida sobre tela blanca, con una grapa
+   suelta arriba a la izquierda; antes se listó como render por error), FL3901B, CA6622, LN25097, LN16507, LN17708. El clasificador no
    separa estas dos (y no hace falta): ambas tienen puntada visible.
 
 ## 3. Parámetros medidos
@@ -51,7 +52,44 @@ Dos fuentes producen el efecto y para la plataforma valen igual:
 | sombra proyectada | 0,6–4,9 % de la imagen; negro con alfa ≤ 0,28 de la luz de la tela; ~2–3 % del lado menor de alcance; abajo-derecha | `quitarTela` |
 | superficie de bordado | 4–28 % de la imagen en los 10 renders | `quitarTela` |
 
-**Pendiente (no medido con número, sólo a ojo en PB534):** ancho de satín en px/mm, paso
+### 3.1 Medición con número (2026-11-13, 12 imágenes, `quitarTela` + autocorrelación)
+
+Sobre la máscara de `quitarTela` (alfa 255 = bordado, negro parcial = sombra). Medida en px de
+la imagen del NT; **no hay mm**: ninguna de estas 12 fichas trajo anchoCm a mano en esta
+pasada, así que el paso a mm queda pendiente.
+
+| clave | px | grosor medio del trazo (2·área/perímetro) | sombra: largo diagonal p50 / p90 | sombra: alfa p50 / p90 | período de puntada (lag de autocorrelación, px) |
+|---|---|---|---|---|---|
+| PB534 | 910×1225 | 39,9 | 2 / 4 | 0,04 / 0,05 | 3 (horiz.) · 14 (vert.) |
+| LA9761 | 1753×1657 | 40,6 | 2 / 6 | 0,05 / 0,14 | 3 (vert.) · 13 (horiz.) |
+| LZ19464 | 1555×799 | 23,2 | 4 / 8 | 0,06 / 0,12 | 3–4 |
+| LP21695 | 1555×636 | 51,3 | 3 / 9 | 0,04 / 0,07 | sin pico |
+| XQ1168 (escaneo) | 1458×918 | 28,8 | 3 / 7 | 0,04 / 0,06 | 6 |
+| ZC3656 | 526×334 | 11,0 | 1 / 2 | 0,11 / 0,16 | 10 (débil) |
+| VE482 | 1778×1806 | 34,1 | 5 / 9 | 0,05 / 0,11 | 3 (vert.) · 14 (horiz.) |
+| OL6539 | 475×476 | 42,2 | 3 / 7 | 0,04 / 0,06 | 4–6 (débil) |
+| XD1895 | 1212×625 | 12,5 | 4 / 9 | 0,19 / 0,27 | 6–7 |
+| LN21407A | 920×353 | 7,9 | 3 / 6 | 0,04 / 0,06 | 5 |
+| TA2334 (tela de color) | 388×349 | 7,3 | 2 / 3 | 0,38 / 0,53 | 5 |
+| XI817 (tela de color) | 1588×1153 | 33,3 | 2 / 3 | 0,42 / 0,60 | 8–9 |
+
+Lectura para el motor (`motor-hd`):
+- **Sombra**: corta y muy tenue en render sobre tela clara: **2–5 px (p50), ≤ 9 px (p90)**
+  en imágenes de ~1 000–1 800 px, es decir **≈ 0,3–0,5 % del lado menor**, con alfa
+  **0,04–0,06** típico (0,14 de p90). La cifra anterior («~2–3 % del lado menor») era el
+  alcance de búsqueda, no la sombra real. Sobre tela de color el «alfa» medido (0,4–0,6) es
+  el oscurecimiento del tejido, no comparable.
+- **Período de puntada**: el pico más fuerte cae en **3 px** a lo ancho de las hileras
+  (separación hilo-hilo del satín) y **13–14 px** en la otra dirección (largo de puntada /
+  paso del tatami) en los renders de 900–1 800 px. En renders chicos (< 600 px) el pico es
+  débil o no aparece.
+- **Dirección de la luz**: el centroide de la sombra contra el del bordado da ángulos de
+  26° a 97° (abajo-derecha a abajo) pero depende de la forma; **no es confiable** como
+  medida. A ojo sigue siendo abajo-derecha.
+- **Ancho de satín**: el grosor medio del trazo va de **7 a 51 px**; separar satín de
+  tatami por región no se hizo.
+
+**Pendiente (no medido):** ancho de satín en px/mm, paso
 de hileras del tatami, largo de puntada y ángulo exacto de la luz. Falta la medida en mm
 (anchoCm de la ficha de recodificación × px) para pasarlos a mm.
 
@@ -63,9 +101,24 @@ negro semitransparente; así se compone sobre cualquier color de prenda sin el c
 Probado en 10 renders reales (eval). Límite: hilo blanco sobre tela blanca se recupera sólo
 por su sombra (LN21407A sale con el relieve pero tenue).
 
-**(ii) Bordado sobre tela de color (56 %):** no se puede quitar la tela por color; hace
-falta separar figura/tejido por textura (pendiente). Mientras, mostrar el escaneo en su
-recuadro tal cual es fiel.
+**(ii) Bordado sobre tela de color (56 %):** `quitarTela` ya sirve con el mismo contrato:
+el umbral sube con el **ruido de color de la orilla** (p95 de la distancia de la orilla a su
+mediana, `ruido`) para que el tejido no cuente como hilo, y el resultado trae
+`separable` + `motivo`. Dice «no» cuando (1) más del 1 % de la orilla quedó como bordado,
+(2) la figura es < 0,5 % o > 70 % de la imagen, (3) más del 25 % del bordado queda en duda
+(hilo poco contrastado dentro del recuadro, p. ej. café sobre vino) o (4) el contraste es
+< 1,4 × umbral. Con `separable = false` la integración usa el plan B: el escaneo en su
+recuadro tal cual. Probado a ojo en 14 de tela de color (de oscuro a claro): 10 separables,
+8 bien (MO2182, XJ929, XI817, LC12550A, XQ356, TA2334, DL6909A, VM224), **1 mal marcado
+como separable (MO2570: el arco azul marino sobre tela casi negra se pierde)**; 4 rechazados
+(UL3191, SL7561, LN20282A, LN12240) y XT3520 rechazado con razón (cuerpo del oso café
+sobre vino). No se separa por textura del tejido: sólo por color + ruido de la orilla.
+
+`quitarTela` también: descarta objetos sueltos lejos del bordado (grupos con < 3 % del
+bordado tras agrupar a 2,5 % del lado menor: la grapa de XQ1168), rescata el hilo gris
+claro/plateado sobre blanco por su puntada (textura 5×5 ≥ max(5, 2,2·grano) y ≤ 0,8 × lo que
+oscurece) y des-mezcla el canto de todo color (hilo negro y gris incluidos: sin halo claro
+sobre prenda oscura).
 
 **(iii) Arte plano (14 %, y la mayoría de las altas nuevas):** imitar el render: satín con
 franjas perpendiculares al eje del trazo en lo angosto, tatami en hileras a 45° en lo ancho,
