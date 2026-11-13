@@ -170,6 +170,11 @@ export const REGLAS: readonly Regla[] = [
     cita: "erp-precios-logotipo.json (IV00108); Diego 2026-10-14",
     evaluar: (c) => {
       if (!c.encabezado.cliente.trim() || c.encabezado.buscandoCliente) return [];
+      /* CLIENTE NUEVO, SIN AVISO (auditoría 2026-11-14): recién capturado no
+       * tiene listas propias del ERP —le tocan las de todos— y decirle «este
+       * cliente tiene APROMOCION» a alguien que se acaba de dar de alta es
+       * ruido falso. Sólo un cliente registrado trae listas que avisar. */
+      if (!c.encabezado.registrado) return [];
       const bordado = listasDeBordadoDelEncabezado(c.encabezado);
       return listasDelEncabezado(c.encabezado)
         .filter((l) => !bordado.includes(l))

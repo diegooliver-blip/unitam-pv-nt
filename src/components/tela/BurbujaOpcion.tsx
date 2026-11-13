@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type PointerEvent } from "react";
-import type { LucideIcon } from "lucide-react";
+import { Loader2, type LucideIcon } from "lucide-react";
 
 /* BurbujaOpcion · la opción que flota.
  *
@@ -87,7 +87,18 @@ export function BurbujaOpcion({
       <span ref={cuerpo} className="tela-burbuja__cuerpo">
         {Icono && (
           <span className="tela-burbuja__icono" aria-hidden="true">
-            <Icono size={tamano === "grande" ? 30 : 22} strokeWidth={1.8} />
+            {/* OCUPADA: el círculo va DENTRO del ícono. El genérico de
+             * `aria-busy` (un ::before) caía como hijo suelto de la burbuja y
+             * salía flotando encima de la tarjeta (auditoría 2026-11-14). */}
+            {resto["aria-busy"] === true || resto["aria-busy"] === "true" ? (
+              <Loader2
+                className="animate-spin"
+                size={tamano === "grande" ? 30 : 22}
+                strokeWidth={1.8}
+              />
+            ) : (
+              <Icono size={tamano === "grande" ? 30 : 22} strokeWidth={1.8} />
+            )}
           </span>
         )}
         <span className="tela-burbuja__texto">

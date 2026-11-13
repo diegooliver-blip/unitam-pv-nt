@@ -6,7 +6,7 @@ import { usePedido } from "@/lib/pedido-erp";
 import { buscarClientesDelERP, type FilaCliente } from "@/server/clientes/directorio";
 import { correoValido, formatoTelefono, telefonoCompleto } from "@/lib/sat";
 import { leerContacto } from "@/lib/contacto-de-cliente";
-import { bridge, useClientesDelErp } from "@/lib/erp/bridge-cliente";
+import { bridge, useClientesDelErp, useEstadoDelBridge } from "@/lib/erp/bridge-cliente";
 import { encabezadoDesdeFicha, encabezadoSinCliente } from "@/lib/erp/ficha-del-cliente";
 import { listasDelCliente as FormaListasDelCliente } from "@/lib/erp/api-v1/clientes";
 import type { ClienteDelErp } from "@/lib/erp/contrato-bridge";
@@ -14,6 +14,11 @@ import { listaInicialDelCliente, listasDelCliente } from "@/lib/erp/listas-del-c
 import { useNivelAtras } from "@/lib/atras";
 import { useMarcarPaso } from "./navegacion";
 import { RepetirUltimoPedido } from "./ComprasAnteriores";
+
+/** Lo más que el esqueleto espera al ERP antes de soltar lo que ya hay. */
+const ESPERA_DEL_ERP_MS = 3000;
+/** Lo más que se espera al directorio del servidor. */
+const TOPE_DEL_DIRECTORIO_MS = 8000;
 
 /** Una coincidencia como la pinta la pantalla, venga del ERP o del índice. */
 type Coincidencia = { nombre: string; clave: string; etiqueta: string | null; elegir: () => void };
@@ -111,7 +116,20 @@ export function Paso1Cliente({
         etiqueta: null,
         elegir: () => elegir(c),
       }));
-  const ocupado = buscando || delErp.cargando;
+  /* EL ESQUELETO TIENE TOPE (auditoría 2026-11-14): con el bridge colgado,
+   * «Buscando en la base de UNITAM…» se quedaba hasta el corte de 7,5 s y,
+   * al caer, decía «no está en la base» —falso: no se pudo revisar—. Ahora a
+   * los `ESPERA_DEL_ERP_MS` el esqueleto suelta lo que ya dio el índice y
+   * dice que el ERP sigue en camino; si el ERP cae, lo dice con su nombre. */
+  const [erpTarda, setErpTarda] = useState(false);
+  useEffect(() => {
+    setErpTarda(false);
+    if (!delErp.cargando) return;
+    const id = setTimeout(() => setErpTarda(true), ESPERA_DEL_ERP_MS);
+    return () => clearTimeout(id);
+  }, [delErp.cargando, e.cliente]);
+  const estadoDelErp = useEstadoDelBridge();
+  const ocupado = buscando || (delErp.cargando && !erpTarda);
   /* Las coincidencias del ERP abren la lista igual que las del índice. */
   useEffect(() => {
     if (clientesErp) setAbierto(true);
@@ -125,8 +143,16 @@ export function Paso1Cliente({
    * alta otra vez a un cliente que sí existe. Sólo cuenta si el ERP tampoco
    * dio coincidencias (sin él, la lista sale del índice que falló). */
   const fallaLaBusqueda = errorBusqueda && !clientesErp && !ocupado && intentoBusqueda;
-  const sinResultados =
-    abierto && !ocupado && intentoBusqueda && coincidencias.length === 0 && !fallaLaBusqueda;
+  const sinCoincidencias =
+    !ocupado && intentoBusqueda && coincidencias.length === 0 && !fallaLaBusqueda;
+  /* El ERP no contestó (o sigue sin contestar): «no está» no se puede decir. */
+  const erpEnCamino = sinCoincidencias && delErp.cargando;
+  const erpSinConexion =
+    sinCoincidencias &&
+    !delErp.cargando &&
+    !clientesErp &&
+    (estadoDelErp.modo === "caido" || estadoDelErp.modo === "copia");
+  const sinResultados = abierto && sinCoincidencias && !erpEnCamino && !erpSinConexion;
   const esUnico = coincidencias.length === 1;
 
   /* La base de clientes real se consulta EN EL SERVIDOR mientras se escribe
@@ -142,7 +168,18 @@ export function Paso1Cliente({
     setBuscando(true);
     setErrorBusqueda(false);
     const id = setTimeout(() => {
-      buscarClientesDelERP({ data: { q } })
+      /* Con tope: un servidor que no contesta no deja el esqueleto colgado. */
+      let tope = 0;
+      Promise.race([
+        buscarClientesDelERP({ data: { q } }),
+        new Promise<never>((_, rechazar) => {
+          tope = window.setTimeout(
+            () => rechazar(new Error("tiempo agotado")),
+            TOPE_DEL_DIRECTORIO_MS,
+          );
+        }),
+      ])
+        .finally(() => window.clearTimeout(tope))
         .then((r) => {
           if (!vivo) return;
           setSugerencias(r.filas);
@@ -447,6 +484,63 @@ export function Paso1Cliente({
                   <UserPlus className="size-5" aria-hidden />
                   Darlo de alta como cliente nuevo
                 </button>
+              )}
+            </div>
+          )}
+
+          {/* El ERP tarda o no contestó: se dice tal cual, sin «no está en la
+           * base» (podría estar) y con el alta a la mano por si es nuevo. */}
+          {(erpEnCamino || erpSinConexion) && (
+            <div
+              data-testid={erpEnCamino ? "busqueda-erp-tarda" : "busqueda-erp-sin-conexion"}
+              className="flex flex-col items-center gap-3 text-center"
+            >
+              <p className="text-base leading-relaxed text-[var(--tela-texto-2)]">
+                {erpEnCamino ? (
+                  <>
+                    El ERP está tardando en contestar; sigo buscando{" "}
+                    <strong className="font-semibold text-[var(--tela-tinta)]">
+                      «{e.cliente.trim()}»
+                    </strong>
+                    …
+                  </>
+                ) : (
+                  <>
+                    ERP sin conexión: no pude revisar si{" "}
+                    <strong className="font-semibold text-[var(--tela-tinta)]">
+                      «{e.cliente.trim()}»
+                    </strong>{" "}
+                    ya es cliente.
+                  </>
+                )}
+              </p>
+              {erpSinConexion && (
+                <div className="flex flex-wrap justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void bridge.salud().catch(() => undefined);
+                      setReintento((n) => n + 1);
+                    }}
+                    className="tela-boton-hilo"
+                  >
+                    <RotateCcw className="size-5" aria-hidden />
+                    Buscar otra vez
+                  </button>
+                  {onClienteNuevo && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soltarCliente(e.cliente);
+                        onClienteNuevo();
+                      }}
+                      className="press inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--tela-borde)] bg-[var(--tela-fondo)] px-4 text-sm font-semibold text-[var(--tela-navy)]"
+                    >
+                      <UserPlus className="size-4" aria-hidden />
+                      Es nuevo: darlo de alta
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           )}

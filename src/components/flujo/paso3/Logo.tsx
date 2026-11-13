@@ -1335,29 +1335,34 @@ export function Logo({
    * pesado tardan segundos en la tablet; mientras, la burbuja lo dice y no se
    * deja elegir otro. Si en `TOPE_DE_ARCHIVO_MS` no abrió, se dice por qué. */
   const [leyendoArchivo, setLeyendoArchivo] = useState(false);
+  const aperturaDeArchivo = useRef(0);
   async function desdeArchivo(f: File | undefined) {
     if (!f || leyendoArchivo) return;
     marca41("archivo");
     setNoSeLeyoArchivo(null);
     setLeyendoArchivo(true);
     let tope = 0;
+    const mia = ++aperturaDeArchivo.current;
     try {
-      const { normalizarImagen, ImagenQueNoEntra } = await import("@/lib/entrada-de-imagen");
+      /* EL TOPE CUBRE TODO EL ABRIR (auditoría 2026-11-14): antes empezaba
+       * DESPUÉS del `import()` del lector, así que un chunk que no llegaba
+       * (red lenta, deploy nuevo) dejaba «Abriendo el archivo…» para siempre
+       * sin que el reloj corriera. Ahora corre desde el primer instante. */
       const n = await Promise.race([
-        normalizarImagen(f),
+        import("@/lib/entrada-de-imagen").then((m) => m.normalizarImagen(f)),
         new Promise<never>((_, rechazar) => {
-          tope = window.setTimeout(
-            () =>
-              rechazar(
-                new ImagenQueNoEntra(
-                  "El archivo tardó demasiado en abrirse. Prueba guardarlo como PNG o JPG y súbelo otra vez.",
-                ),
-              ),
-            TOPE_DE_ARCHIVO_MS,
-          );
+          tope = window.setTimeout(() => {
+            const e = new Error(
+              "El archivo tardó demasiado en abrirse. Prueba guardarlo como PNG o JPG y súbelo otra vez.",
+            );
+            e.name = "ImagenQueNoEntra";
+            rechazar(e);
+          }, TOPE_DE_ARCHIVO_MS);
         }),
       ]);
       window.clearTimeout(tope);
+      /* Si ya se rindió por tope y llega tarde, no se trabaja una foto vieja. */
+      if (aperturaDeArchivo.current !== mia) return;
       setLeyendoArchivo(false);
       /* PRIMERO SE RETIENE, DESPUÉS SE CONTESTA. Al revés, `onElegir` cierra el
        * paso 3 y desmonta esta pantalla antes de que el arte se enseñe. La foto
@@ -1367,6 +1372,8 @@ export function Logo({
       trabajarLaFoto(n.dataUrl, "archivo");
     } catch (e) {
       window.clearTimeout(tope);
+      if (aperturaDeArchivo.current !== mia) return;
+      aperturaDeArchivo.current += 1;
       setLeyendoArchivo(false);
       setNoSeLeyoArchivo(
         e instanceof Error && e.name === "ImagenQueNoEntra"

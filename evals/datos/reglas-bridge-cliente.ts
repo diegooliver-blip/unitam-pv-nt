@@ -6,6 +6,7 @@ import {
   haceCuanto,
   modeloAgotado,
   textoDelAviso,
+  tonoDelAviso,
   vaciarCacheDelBridge,
 } from "@/lib/erp/bridge-cliente";
 import { estadoDeTalla } from "@/lib/erp/contrato-bridge";
@@ -322,6 +323,20 @@ async function main() {
     "pastilla: «ERP en vivo · hace 12 s»",
     textoDelAviso({ modo: "vivo", al: "2026-10-05T10:42:00Z" }, t0 + 12_000) ===
       "ERP en vivo · hace 12 s",
+  );
+  comprobar(
+    "pastilla: pasados 2 min ya no dice «en vivo» (auditoría 2026-11-14)",
+    textoDelAviso({ modo: "vivo", al: "2026-10-05T10:42:00Z" }, t0 + 11 * 60_000) ===
+      "ERP conectado · último dato hace 11 min",
+  );
+  comprobar(
+    "pastilla: reciente no va en tono de advertencia; viejo, copia o caído sí",
+    tonoDelAviso({ modo: "vivo", al: "2026-10-05T10:42:00Z" }, t0) === "ok" &&
+      tonoDelAviso({ modo: "vivo", al: "2026-10-05T10:42:00Z" }, t0 + 5 * 60_000) === "ok" &&
+      tonoDelAviso({ modo: "vivo", al: "2026-10-05T10:42:00Z" }, t0 + 11 * 60_000) === "aviso" &&
+      tonoDelAviso({ modo: "copia", al: "2026-10-05T10:42:00Z" }) === "aviso" &&
+      tonoDelAviso({ modo: "caido" }) === "aviso" &&
+      tonoDelAviso({ modo: "sin-erp" }) === null,
   );
   comprobar(
     "pastilla: edad en minutos",
