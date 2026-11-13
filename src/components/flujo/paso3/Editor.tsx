@@ -4402,26 +4402,34 @@ export function Editor({
              * flota sobre la prenda tapándola: tras soltar en manga o puño la
              * vista regresa a la prenda completa y aquí queda el atajo para ver
              * de cerca lo recién puesto (auditoría 2026-11-14, pcA-20). */}
-            {Boolean(el) && zonaChica && (
-              <button
-                type="button"
-                data-testid={acercar ? "ver-prenda-completa" : "acercar-a-la-zona"}
-                data-zona={pos.nombre}
-                onClick={() => {
-                  if (acercar) return setVerCompleta(enfocada);
-                  setVerCompleta(null);
-                  setVistaAMano(null);
-                }}
-                className="estudio-camara__zona press"
-              >
-                {acercar ? "Ver prenda completa" : `Ver ${pos.nombre.toLowerCase()}`}
-              </button>
-            )}
-            {camara.s > 1 && (
-              <span className="estudio-camara__ayuda">
-                <Move className="size-3.5" aria-hidden />
-                Arrastra para mover
-              </span>
+            {/* ENCIMA DE LA BARRA, NO A SU LADO (auditoría 2026-11-14): a 1536×730
+             * la barra crecía a la derecha y «Acercar a …» quedaba bajo el chip
+             * «Arte del cliente». La columna sale hacia arriba, a la izquierda de
+             * la prenda, y no toca el muelle ni la foto. */}
+            {((Boolean(el) && zonaChica) || camara.s > 1) && (
+              <div className="estudio-camara__extra">
+                {Boolean(el) && zonaChica && (
+                  <button
+                    type="button"
+                    data-testid={acercar ? "ver-prenda-completa" : "acercar-a-la-zona"}
+                    data-zona={pos.nombre}
+                    onClick={() => {
+                      if (acercar) return setVerCompleta(enfocada);
+                      setVerCompleta(null);
+                      setVistaAMano(null);
+                    }}
+                    className="estudio-camara__zona press"
+                  >
+                    {acercar ? "Ver prenda completa" : `Acercar a ${pos.nombre.toLowerCase()}`}
+                  </button>
+                )}
+                {camara.s > 1 && (
+                  <span className="estudio-camara__ayuda">
+                    <Move className="size-3.5" aria-hidden />
+                    Arrastra para mover
+                  </span>
+                )}
+              </div>
             )}
           </div>
         )}
@@ -4534,14 +4542,32 @@ export function Editor({
           <div className="mt-2 flex justify-center gap-1.5" data-testid="vistas-de-la-prenda">
             {foto.vistas.map(([nombre]) => {
               const act = nombre === vistaMostrada;
+              /* LO PUESTO EN OTRA VISTA SE NOTA DESDE AQUÍ (auditoría 2026-11-14):
+               * en la miniatura de 56 px el logotipo de la manga casi no se veía,
+               * y desde el frente no había señal de que ahí iba algo. */
+              const puestasAqui = marcadas.filter((p) => {
+                const e = renglon?.elecciones[p.clave];
+                return (
+                  vistaDe(p) === nombre &&
+                  !p.sinLugarEnElModelo &&
+                  !estacionadas.has(p.clave) &&
+                  !!e &&
+                  (!!e.logo || !!e.texto.texto.trim())
+                );
+              });
               return (
                 <button
                   key={nombre}
                   type="button"
                   onClick={() => setVistaAMano(nombre)}
                   aria-pressed={act}
-                  title={nombre}
-                  className={`press overflow-hidden rounded-xl border-2 bg-secondary ${
+                  title={
+                    puestasAqui.length > 0
+                      ? `${nombre}: ${puestasAqui.map((p) => p.nombre.toLowerCase()).join(", ")}`
+                      : nombre
+                  }
+                  data-con-bordado={puestasAqui.length > 0 ? "si" : undefined}
+                  className={`press relative overflow-hidden rounded-xl border-2 bg-secondary ${
                     act ? "border-primary" : "border-transparent opacity-65"
                   }`}
                 >
@@ -4560,7 +4586,21 @@ export function Editor({
                       ajustar={enTalla}
                     />
                   </span>
-                  <span className="sr-only">{nombre}</span>
+                  {puestasAqui.length > 0 && !act && (
+                    <span
+                      className="absolute top-1 right-1 grid size-[18px] place-items-center rounded-full bg-success text-[10px] font-bold text-white shadow-sm ring-2 ring-white"
+                      data-testid={`marca-vista-${nombre.replace(/\s+/g, "-")}`}
+                      aria-hidden
+                    >
+                      {puestasAqui.length}
+                    </span>
+                  )}
+                  <span className="sr-only">
+                    {nombre}
+                    {puestasAqui.length > 0
+                      ? ` (lleva ${puestasAqui.map((p) => p.nombre.toLowerCase()).join(", ")})`
+                      : ""}
+                  </span>
                 </button>
               );
             })}

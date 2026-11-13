@@ -18,6 +18,7 @@ import {
   type SubpasoDelEstudio,
 } from "./paso3/Editor";
 import { Celebracion } from "@/components/tela";
+import { ProveedorArteEnCurso, useArteEnCursoDelPaso } from "./paso3/arte-en-curso";
 import { fotoDe } from "@/lib/fotos";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { PosicionSinLogotipo } from "./paso3/PosicionSinLogotipo";
@@ -81,6 +82,7 @@ export function Paso3Bordado({
   });
   /* En qué sub-paso del estudio va: GENERAR solo sale en «Tamaño en la prenda». */
   const [subpaso, setSubpaso] = useState<SubpasoDelEstudio>("logotipo");
+  const { reportar: reportarArte, arteEnCurso, enHilos } = useArteEnCursoDelPaso();
   const partida = partidas.find((p) => p.id === activa) ?? partidas[0];
   /* LA PRENDA QUE SE PREVISUALIZA (Diego, 2026-10-28): la tira ofrece TODAS
    * las prendas del carrito, no sólo las que ya llevan bordado, y la talla de
@@ -244,6 +246,21 @@ export function Paso3Bordado({
    * ajustes». Un logotipo que todavía espera su posición no se genera: el
    * cierre ya lo bloquea (`logo-sin-posicion.ts`) y aquí se apaga antes. */
   const enEstudio = subpaso !== "logotipo";
+  /* «ELIGE AL MENOS UN LOGOTIPO…» SÓLO CUANDO DE VERDAD NO HAY NADA (auditoría
+   * 2026-11-14): con un arte en curso (arreglo, «¿Así está bien?», hilos) o un
+   * logotipo/texto ya en la prenda, la ayuda contradecía la pantalla. Con algo
+   * sin lugar pide la posición; con un arte en curso no pide nada. */
+  const ayudaVacia: false | "lugar" | "nada" = listos
+    ? false
+    : conAlgoSinLugar
+      ? enHilos
+        ? false
+        : "lugar"
+      : arteEnCurso
+        ? false
+        : "nada";
+  const barraConAlgo =
+    enCorte.length > 0 || (listos && enEstudio) || ayudaVacia === "lugar";
   const esperandoPosicion = partida
     ? partida.renglones.some((r) => Object.values(r.elecciones).some((e) => e?.sinPosicion))
     : false;
@@ -504,6 +521,7 @@ export function Paso3Bordado({
               onConfirmar={() => irAPrenda(porCambiar, true)}
             />
           )}
+          <ProveedorArteEnCurso value={reportarArte}>
           <Editor
             key={partida.id}
             partida={partida}
@@ -521,10 +539,16 @@ export function Paso3Bordado({
               generar();
             }}
           />
+          </ProveedorArteEnCurso>
 
           {/* LA ACCIÓN VIVE PEGADA AL PIE del momento: con «Más opciones» abierto
            * o el índice de logos desplegado, «Atrás» y «Generar» siguen a la
            * vista sin que la colaboradora tenga que buscarlos. */}
+          {/* UN SOLO REGRESO EN EL ESTUDIO DE HILOS (auditoría 2026-11-14): ahí
+           * manda su «Volver» (a «¿Así está bien?»); el «Atrás» de esta barra
+           * salía del bordado entero. Si la barra se queda sin nada que decir
+           * (sin «Generar», sin avisos), no se pinta. */}
+          {(!enHilos || barraConAlgo) && (
           <div className="estudio-acciones mt-4">
             {enCorte.length > 0 && (
               <p
@@ -540,6 +564,7 @@ export function Paso3Bordado({
               </p>
             )}
             <div className="flex flex-wrap items-center gap-3">
+              {!enHilos && (
               <button
                 type="button"
                 onClick={() => volverComoElNavegador(onAtras)}
@@ -549,6 +574,7 @@ export function Paso3Bordado({
                 <ArrowLeft className="size-4" />
                 Atrás
               </button>
+              )}
               {/* «Generar» aparece solo cuando ya hay qué generar (rediseño). */}
               {listos && enEstudio && (
                 <button
@@ -589,19 +615,20 @@ export function Paso3Bordado({
                 {fueraDelBastidor[0]!.que} {AVISO_PUEDE_CONTINUAR}
               </p>
             )}
-            {!listos && (
+            {ayudaVacia && (
               <p
                 role="status"
                 data-testid="ayuda-elige-algo"
                 className="estudio-acciones__ayuda estudio-acciones__ayuda--vacio mt-2 text-center text-xs font-semibold text-muted-foreground"
               >
-                {conAlgoSinLugar
+                {ayudaVacia === "lugar"
                   ? "Elige en qué lugar de la prenda va para continuar."
                   : "Elige al menos un logotipo o escribe un texto para continuar."}
               </p>
             )}
             {/* Sin leyendas en el estudio (Diego, 2026-10-20): el botón dice lo que hace. */}
           </div>
+          )}
         </>
       )}
     </div>

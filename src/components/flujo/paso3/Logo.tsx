@@ -3,6 +3,7 @@ import { Image as IconoImagen, TriangleAlert, X } from "lucide-react";
 import { motivoNoSePudoLeer } from "@/lib/formato-para-el-erp";
 import { genericoDeSku, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import { PRENDAS } from "@/lib/catalogo-oficial";
+import { useReportarArteEnCurso } from "./arte-en-curso";
 import { SeccionDeHilos } from "@/components/erp/bordado/portal/hilos/SeccionDeHilos";
 import { formatoMXN, listaValida } from "@/lib/precios";
 import { cargoDigitalizacionConIva, POSICION_DEFAULT, encuadreDe } from "@/lib/bordado";
@@ -498,6 +499,12 @@ export function Logo({
    * a `trabajarLaFoto` y sus animaciones. `MarcaTuLogotipo` sigue vivo en la
    * ruta /logotipo, que no es este paso. */
   const [auto, setAuto] = useState<VistaAutomatica | null>(null);
+  /* La barra del paso pregunta aquí si hay un arte en curso y si el estudio de
+   * hilos está abierto (`arte-en-curso.ts`). */
+  useReportarArteEnCurso(
+    recepcion || auto !== null || seccionHilos || !!el.arteDelCliente || !!el.logo,
+    seccionHilos,
+  );
   /** La elección del arte que dejó el pipeline: la HD aceptada sólo le cambia el PNG. */
   const eleccionDelPipeline = useRef<EleccionDelArte | null>(null);
   /* De dónde llegó la foto que se está trabajando: lo dice la tira del proceso. */

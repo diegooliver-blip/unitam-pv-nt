@@ -1565,12 +1565,33 @@ body:has([data-testid="estudio-de-arreglo"]) .agregar-otro {
 .estudio-camara__nivel:hover {
   background: color-mix(in oklab, var(--color-neutral-0) 14%, transparent);
 }
-/* El atajo a la zona chica (manga, puño, cuello) vive en esta barra. */
+/* El atajo a la zona chica (manga, puño, cuello) y «Arrastra para mover»
+ * salen ENCIMA de la barra, en columna: al lado, la barra crecía hasta debajo
+ * del chip del logotipo (auditoría 2026-11-14). */
+.estudio-camara__extra {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 200px;
+  pointer-events: none;
+}
+.estudio-camara__extra > * {
+  pointer-events: auto;
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--tela-tinta) 72%, transparent);
+}
+.estudio-camara__extra > .estudio-camara__ayuda {
+  min-height: 28px;
+  padding-inline: 10px;
+}
 .estudio-camara__zona {
   min-height: 40px;
   padding-inline: 12px;
   border-radius: var(--radius-pill);
-  border-left: 1px solid color-mix(in oklab, var(--color-neutral-0) 22%, transparent);
   font: 700 0.75rem/1 var(--tela-letra-trabajo);
   white-space: nowrap;
   color: inherit;
