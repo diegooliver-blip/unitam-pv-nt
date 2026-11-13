@@ -117,6 +117,7 @@ export function Logo({
   pedirReemplazo = 0,
   pedirEditar = 0,
   onEditarAtendido,
+  onQuitarDeLaPosicion,
   onReemplazoAtendido,
   onAgregarOtro,
 }: {
@@ -134,6 +135,9 @@ export function Logo({
   pedirEditar?: number;
   onEditarAtendido?: () => void;
   onReemplazoAtendido?: () => void;
+  /** Quitar el logotipo de esta posición (Diego, 2026-11-13). Sustituye a
+   *  «Ajustar logotipo»; vale también para el copiado de «Comprar otra vez». */
+  onQuitarDeLaPosicion?: () => void;
   /** El lugar que ya se confirmó en «¿en qué parte va?». */
   lugarElegido: string;
   /** Se cerró el código sin que llegara nada (Diego, 2026-10-26): quien abrió
@@ -1581,12 +1585,25 @@ export function Logo({
               <X className="size-4" aria-hidden />
               Quitar este arte
             </button>
-          ) : null}
-          {/* «AJUSTAR LOGOTIPO» SE FUE (Diego, 2026-11-13): «borra este botón
-           * de ajustar logotipo y todo eso que está ahí dentro de ajuste del
-           * bordado, eso es de las primeras versiones». La medida, el lugar,
-           * los hilos y el arte se cambian en el estudio («Tamaño y ajustes»,
-           * el estudio de hilos y «Editar logotipo»). */}
+          ) : (
+            onQuitarDeLaPosicion && (
+              /* «AJUSTAR LOGOTIPO» SE FUE (Diego, 2026-11-13): «borra este botón
+               * y todo lo que está ahí dentro de Ajuste del bordado, eso es de
+               * las primeras versiones». En su lugar, quitar el logotipo de
+               * ESTA posición, también el que llegó por «Comprar otra vez» o
+               * al repetir el último pedido: su medida sigue fija, pero
+               * quitarlo siempre se puede. */
+              <button
+                type="button"
+                onClick={onQuitarDeLaPosicion}
+                data-testid="quitar-de-la-posicion"
+                className="touch press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-[13px] font-bold text-destructive"
+              >
+                <X className="size-4" aria-hidden />
+                Quitar de esta posición
+              </button>
+            )
+          )}
         </div>
 
         {noSePudoPreparar && (

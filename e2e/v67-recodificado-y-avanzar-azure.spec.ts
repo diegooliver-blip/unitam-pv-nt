@@ -40,10 +40,12 @@ test("4.1 del logotipo de la base: vista grande, sin Ajustar logotipo, + flotant
   await expect(vista).toBeVisible();
   expect((await vista.boundingBox())!.height).toBeGreaterThanOrEqual(150);
   await expect(page.getByText("Cambiar logotipo")).toHaveCount(0);
-  /* «Ajustar logotipo» se retiró con su «Ajuste del bordado» (Diego, 2026-11-13). */
+  /* «Ajustar logotipo» se retiró con su «Ajuste del bordado» (Diego, 2026-11-13);
+   * en su lugar, quitarlo de esta posición. */
   await expect(page.getByTestId("abrir-hilos")).toHaveCount(0);
   await expect(page.getByText("Ajustar logotipo", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Ajuste del bordado")).toHaveCount(0);
+  await expect(page.getByTestId("quitar-de-la-posicion")).toHaveCount(1);
   const otro = page.getByTestId("agregar-otro-logotipo");
   await expect(otro).toHaveAccessibleName("Agregar otro logotipo");
   await expect(otro.locator(".agregar-otro__leyenda")).toHaveText("Agrega otro logotipo");
