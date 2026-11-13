@@ -106,7 +106,9 @@ export function TarjetaDigitalizacion({ lista, onAbrir }: { lista: Lista; onAbri
         </span>
       </span>
       <span className="prendas-tarjeta__info">
-        <span className="prendas-tarjeta__nombre">DIGITALIZACIÓN</span>
+        <span className="prendas-tarjeta__nombre prendas-tarjeta__nombre--palabra">
+          DIGITALIZACIÓN
+        </span>
         <span className="prendas-familia">Servicio · sin prenda</span>
         <span className="prendas-tarjeta__precio" data-testid="precio-digitalizacion">
           <Precio monto={monto} />

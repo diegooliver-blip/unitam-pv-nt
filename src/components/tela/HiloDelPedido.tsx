@@ -235,7 +235,7 @@ export function HiloDelPedidoVista({
                         <span className="punto-que-falta" title={e.falta.join(" ")} aria-hidden />
                       ) : null}
                     </span>
-                    <span className="tela-etiqueta__valor">
+                    <span className="tela-etiqueta__valor" title={e.valor}>
                       {e.paso === "total" ? (
                         <CifraQueCambia valor={e.valor}>{e.valor}</CifraQueCambia>
                       ) : (

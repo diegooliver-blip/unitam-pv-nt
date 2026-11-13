@@ -49,6 +49,10 @@ type Coincidencia = { nombre: string; clave: string; etiqueta: string | null; el
  *  se tiraba como «de otro cliente» (entrenamiento de pedidos, 2026-10-27). */
 const fichaPedida: { current: string | null } = { current: null };
 
+/** La ayuda de «¿A nombre de quién?» mientras se busca. */
+const AYUDA_BUSQUEDA =
+  "Escribe el nombre, apellido o razón social del cliente. Con tres letras ya aparecen sus coincidencias: toca la suya y aquí abajo salen sus datos.";
+
 export function Paso1Cliente({
   onContinuar,
   onClienteNuevo,
@@ -304,12 +308,15 @@ export function Paso1Cliente({
       }}
       className="mx-auto w-full max-w-3xl px-4 min-[1600px]:max-w-6xl"
     >
-      <div className="flex flex-col items-center gap-6 pt-2">
+      {/* PANTALLA BAJA (1536×730, auditoría 2026-11-14): con el cliente ya
+       * elegido, la ayuda de búsqueda sobra y los blancos se cierran, para que
+       * «Repetir último pedido» y «Sí, son sus datos» queden a la vista. */}
+      <div className="flex flex-col items-center gap-6 pt-2 [@media(max-height:780px)]:gap-3 [@media(max-height:780px)]:pt-0">
         <Pregunta
           id="pregunta-quien"
           texto="¿A nombre de quién?"
           /* Sin el número de clientes de la base (Diego, 2026-10-09). */
-          ayuda="Escribe el nombre, apellido o razón social del cliente. Con tres letras ya aparecen sus coincidencias: toca la suya y aquí abajo salen sus datos."
+          ayuda={reconocido ? undefined : AYUDA_BUSQUEDA}
         />
         <span className="relative block w-full max-w-xl min-[1600px]:max-w-3xl">
           <Search
@@ -582,7 +589,7 @@ function TarjetaDelCliente({
       aria-label="Datos del cliente"
       className="mx-auto mt-2 w-full max-w-xl overflow-hidden rounded-[var(--tela-radio-l)] border border-[var(--tela-papel-borde)] bg-[var(--tela-papel)] shadow-[var(--tela-sombra-2)]"
     >
-      <div className="flex items-center gap-4 px-6 pt-6 pb-5">
+      <div className="flex items-center gap-4 px-6 pt-6 pb-5 [@media(max-height:780px)]:pt-3 [@media(max-height:780px)]:pb-3">
         <span
           aria-hidden
           className="grid size-14 shrink-0 place-items-center rounded-full bg-[var(--tela-navy)] font-[family-name:var(--tela-letra-pregunta)] text-xl font-semibold text-white"
@@ -605,7 +612,7 @@ function TarjetaDelCliente({
         {renglones.map(({ Icono, rotulo, valor, falta }, i) => (
           <div
             key={rotulo}
-            className={`flex items-start gap-3 px-6 py-4 ${
+            className={`flex items-start gap-3 px-6 py-4 [@media(max-height:780px)]:py-2.5 ${
               i > 0
                 ? "border-t border-dashed border-[var(--tela-borde)] sm:border-t-0 sm:border-l"
                 : ""
@@ -614,14 +621,15 @@ function TarjetaDelCliente({
             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--tela-azure-suave)] text-[var(--tela-navy)]">
               <Icono className="size-4" aria-hidden />
             </span>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <dt className="text-xs font-semibold text-[var(--tela-texto-2)]">{rotulo}</dt>
               <dd
                 className={
                   valor
-                    ? "text-base font-semibold break-all text-[var(--tela-tinta)]"
+                    ? "truncate text-base font-semibold text-[var(--tela-tinta)]"
                     : "text-sm text-[var(--tela-texto-2)] italic"
                 }
+                title={valor ?? undefined}
               >
                 {valor ?? falta}
               </dd>
