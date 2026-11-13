@@ -2399,3 +2399,16 @@ DALE MAS BRILLO AL HILO».
   más oscuro), las crestas brillan más claras que el arte, los valles son menos oscuros y la sombra
   sobre la tela es más suave; el hilo blanco no se quema. El HD queda centrado sobre el arte (misma
   caja, centro de tinta ±1 px). Eval `reglas-motor-bordado-hd` (casos 19 y 20).
+
+## 2026-11-14 · Generar el bordado ya no es obligatorio
+
+- **2026-11-14 · Sin «a huevo» ver el bordado generado.** «quita la restriccion de que el cliente
+  a huevo tiene que ver el bordado generado, NO ES DE AHUEVO ESO». Un bordado sin generar ya no
+  detiene la firma ni el pedido: `revisarCierre` (`src/lib/cierre.ts`) ya no pone la falta «Hay un
+  bordado sin generar», `listoParaCerrar` (`momentos.ts`) ya no la exige y la lista para levantar
+  (`menu-de-tamano.ts`) la marca «(opcional)». «GENERAR MI BORDADO» sigue disponible y `generado`
+  nunca nace true; los demás taps (consentimiento, activar bordado, elegir, firmar, confirmar)
+  siguen intocables. La firma se amarra al arte y sus parámetros. Se retira la alarma «bordado sin
+  generar / por verificar» del cierre (e2e v43 y v62 que la tocaban, retirados; v43 nuevo «sin
+  generar: se puede firmar»). *(Sustituye el tap 4 obligatorio de `docs/AUDITORIA GENERAL.md` y la
+  alarma del 2026-10-15.)*

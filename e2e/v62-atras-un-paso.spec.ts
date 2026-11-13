@@ -224,7 +224,8 @@ test("flecha y botón Atrás: un paso en cada pantalla, también tras generar", 
  * desde CUALQUIER sub-paso el atrás saltaba directo al resumen; ahora regresa
  * por los sub-pasos que de verdad se recorrieron y sólo desde el de entrada
  * vuelve al resumen. */
-test("entrar a resolver desde el resumen: desde el paso de entrada, atrás vuelve al resumen en un paso", async ({
+/* RETIRADA (Diego, 2026-11-14): generar ya no es obligatorio, así que no hay alarma «sin generar» que tocar. */
+test.skip("entrar a resolver desde el resumen: desde el paso de entrada, atrás vuelve al resumen en un paso", async ({
   page,
 }) => {
   const flecha = () => page.getByTitle("Regresar un paso").click();

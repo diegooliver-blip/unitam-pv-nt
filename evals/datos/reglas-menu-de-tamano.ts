@@ -209,7 +209,12 @@ comprobar(
   ["posicion", "precio", "posible", "generar"].every((i) => ids.includes(i as never)),
   ids.join(),
 );
-comprobar("sin generar: «generar» falta", lv.find((l) => l.id === "generar")?.listo === false);
+/* Generar es opcional desde el 2026-11-14 (Diego): se informa, no detiene. */
+comprobar(
+  "sin generar: «generar» no detiene y lo dice",
+  lv.find((l) => l.id === "generar")?.listo === true &&
+    /sin generar/.test(lv.find((l) => l.id === "generar")?.detalle ?? ""),
+);
 comprobar("con posición: «posición» lista", lv.find((l) => l.id === "posicion")?.listo === true);
 comprobar(
   "la autorización del logotipo NO es obligatoria (no está)",

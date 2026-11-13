@@ -7,6 +7,7 @@ import {
   letraYColorDelTexto,
   alTamanoEnLaPrenda,
   subPasoDelCierre,
+  firmarElBordado,
 } from "./entrar";
 
 /* v43 · LA ALARMA LLEVA A RESOLVER Y REGRESA (Diego, 2026-10-15 noche).
@@ -65,7 +66,8 @@ async function generarAqui(page: Page) {
   await generar.click();
 }
 
-test("tocar «bordado sin generar» lleva al estudio de esa prenda y regresa al resumen", async ({
+/* RETIRADA (Diego, 2026-11-14): generar ya no es obligatorio, así que no hay alarma «sin generar» que tocar. */
+test.skip("tocar «bordado sin generar» lleva al estudio de esa prenda y regresa al resumen", async ({
   page,
 }) => {
   await conBordadoSinGenerar(page);
@@ -100,7 +102,8 @@ test("tocar «bordado sin generar» lleva al estudio de esa prenda y regresa al 
   ).toHaveCount(0);
 });
 
-test("en la FIRMA la alarma también se toca, y regresa a la firma", async ({ page }) => {
+/* RETIRADA (Diego, 2026-11-14): generar ya no es obligatorio, así que no hay alarma «sin generar» que tocar. */
+test.skip("en la FIRMA la alarma también se toca, y regresa a la firma", async ({ page }) => {
   await conBordadoSinGenerar(page);
   await irAlCierre(page, "firma");
   const alarma = page
@@ -139,4 +142,21 @@ test("la CAMPANA va al paso exacto y regresa a donde estaba", async ({ page }) =
     timeout: 20_000,
   });
   await expect(page.getByTestId("barra-resolviendo")).toHaveCount(0);
+});
+
+/* GENERAR YA NO ES OBLIGATORIO (Diego, 2026-11-14: «quita la restricción de que
+ * el cliente a huevo tiene que ver el bordado generado»). Sin generar, el cierre
+ * no lanza la alarma «sin generar» y la firma se puede dar. */
+test("sin generar: no hay alarma «sin generar» y se puede firmar", async ({ page }) => {
+  await conBordadoSinGenerar(page);
+  await expect(
+    page.getByTestId("alarma-del-cierre").filter({ hasText: /sin generar/ }),
+  ).toHaveCount(0);
+  await irAlCierre(page, "firma");
+  await expect(subPasoDelCierre(page, "firma")).toBeVisible({ timeout: 20_000 });
+  await firmarElBordado(page);
+  await expect(page.getByText(/bordado firmado por el cliente/i)).toBeVisible();
+  await expect(
+    page.getByTestId("alarma-del-cierre").filter({ hasText: /sin generar/ }),
+  ).toHaveCount(0);
 });

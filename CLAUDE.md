@@ -70,6 +70,10 @@ negocio ya verificadas en producción, pero **no su código**.
 - **Los 6 taps intocables** del flujo con bordado no se fusionan, preseleccionan ni vuelven
   implícitos: consentimiento → activar bordado → elegir logo/texto → generar → firmar →
   confirmar. Es la cadena de evidencia legal, no deuda de interacción.
+  **Desde el 2026-11-14 «generar» es OPCIONAL** (Diego: «quita la restricción de que el
+  cliente a huevo tiene que ver el bordado generado, NO ES DE AHUEVO ESO»): sigue disponible y
+   nunca nace true, pero un bordado sin generar ya no detiene la firma ni el pedido.
+  Los demás taps siguen intocables.
 - **IVA: 16 % fijo para todas las sucursales desde el 2026-10-06** (orden de Diego,
   `IVA_FIJO` en `src/lib/erp/hardcodes.ts`). El ERP tiene dos tasas (16 % y 8 % en 11
   sucursales fronterizas, `tasaIvaDelErp`); se conservan como dato, pero ya no deciden el cobro.

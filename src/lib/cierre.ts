@@ -509,8 +509,10 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
    * el pedido saldría con una firma que no se puede cotejar contra nada. */
   if (conBordado && c.firma && c.evidencia === null)
     falta("firma", "Falta la evidencia de la firma: vuelve a firmar para que quede registrada.");
-  /* Tap 4 · cada bordado se genera y se ve antes de firmarse. */
-  if (conBordado && bordadosSinGenerar(c.partidas) > 0) falta("firma", MOTIVO_SIN_GENERAR);
+  /* GENERAR YA NO ES OBLIGATORIO (Diego, 2026-11-14: «quita la restricción de
+   * que el cliente a huevo tiene que ver el bordado generado, NO ES DE AHUEVO
+   * ESO»). Generar sigue disponible y se recomienda, pero no detiene la firma
+   * ni el pedido. La firma se amarra al arte y sus parámetros (evidencia). */
 
   /* R24 · Sin la línea de digitalización el pedido no recibe seguimiento. */
   const conLogos = partidasConBordado(c.partidas, c.incluirLogo);

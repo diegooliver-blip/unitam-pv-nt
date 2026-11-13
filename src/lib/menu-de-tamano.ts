@@ -321,10 +321,11 @@ export function paraLevantarDelEstudio(partidas: Partida[]): LineaParaLevantar[]
   out.push({
     id: "generar",
     titulo: "Generar y ver el bordado",
-    listo: sinGenerar === 0,
+    /* Opcional desde el 2026-11-14 (Diego): se informa, no detiene. */
+    listo: true,
     detalle:
       sinGenerar > 0
-        ? `${sinGenerar} ${sinGenerar === 1 ? "bordado" : "bordados"} sin generar: el cliente aún no lo ve.`
+        ? `${sinGenerar} ${sinGenerar === 1 ? "bordado" : "bordados"} sin generar (opcional).`
         : "",
   });
   return out;

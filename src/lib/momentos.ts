@@ -338,11 +338,7 @@ export function avanceDe(huecos: Hueco[]): number {
 /** ¿Ya se puede pasar a cerrar? El gesto es explícito —nadie debe sentir que
  * el sistema cerró el pedido por él—, así que esto solo habilita el botón. */
 export function listoParaCerrar(p: EstadoDelPedido): boolean {
-  return (
-    p.encabezado.cliente.trim().length > 1 &&
-    p.partidas.length > 0 &&
-    (!tieneBordado(p.partidas, p.opciones) || bordadosSinGenerar(p.partidas) === 0)
-  );
+  return p.encabezado.cliente.trim().length > 1 && p.partidas.length > 0;
 }
 
 /* ── Utilidades ──────────────────────────────────────────────────────────── */
