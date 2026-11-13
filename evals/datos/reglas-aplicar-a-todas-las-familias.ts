@@ -2,7 +2,11 @@ import { PRENDAS } from "@/lib/catalogo-oficial";
 import { ELECCION_INICIAL, type Eleccion } from "@/lib/calculo";
 import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import { esPosicionDeTexto, posicionDeClave } from "@/lib/mapa-de-posiciones";
-import { SIN_ESPALDA_CENTRADA, traducirBordadoAPrenda } from "@/lib/erp/replicar-por-equivalencia";
+import {
+  ESPALDA_CENTRADA_NO_CABE,
+  SIN_ESPALDA_CENTRADA,
+  traducirBordadoAPrenda,
+} from "@/lib/erp/replicar-por-equivalencia";
 import { usosDePosicionEnLaPrenda } from "@/lib/erp/uso-reciente";
 import { posicionesParaDibujar } from "@/lib/calibracion-de-dibujo";
 import { medidasDeLaVista, modeloDeLaFoto } from "@/lib/calibracion-por-modelo";
@@ -217,10 +221,11 @@ caso(
 );
 {
   /* Camisa · espalda centrada (0803R0) → filipina FICSCC0L2808U: antes
-   * 0801ZY, que no se dibuja en su foto. */
+   * 0801ZY, que no se dibuja en su foto. FICS000B5502U (ventila en la
+   * espalda, ninguna centrada cabe) pasó a «para revisar» el 2026-11-13: (h). */
   const camisa =
     deFamilia("PT_CAMISA").find((p) => modeloDeLaFoto(p.sku)) ?? deFamilia("PT_CAMISA")[0];
-  for (const sku of ["FICSCC0L2808U", "FICS000B5502U"]) {
+  for (const sku of ["FICSCC0L2808U"]) {
     if (
       !camisa ||
       !conCatalogo(sku) ||
@@ -302,6 +307,20 @@ let sinEspaldaCentrada = 0;
       );
     }
   caso(sinEspaldaCentrada > 0, "(g) no se encontró ninguna prenda sin espalda centrada");
+  /* (h) 2026-11-13 · Espalda centrada que existe en el ERP pero no cabe en la
+   * foto (ventila de la filipina FICS000B5502U): queda para revisar, no se
+   * coloca donde no se ve. */
+  if (camisa) {
+    const ventila = traducirBordadoAPrenda({ "0803R0": logo }, camisa.sku, {
+      id: "FICS000B5502U",
+      modelo: "FICS000B5502U",
+      tallas: [],
+    });
+    caso(
+      ventila.estado === "revisar" && ventila.motivo === ESPALDA_CENTRADA_NO_CABE,
+      `(h) FICS000B5502U espalda centrada sin lugar en la foto: ${ventila.estado === "aplica" ? `se colocó en ${Object.keys(ventila.elecciones)[0]}` : ventila.motivo}`,
+    );
+  }
 }
 
 /* (d) alineación dentro de cada familia + la matriz resumida */
