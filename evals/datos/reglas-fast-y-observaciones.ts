@@ -327,10 +327,93 @@ console.log("\n— 2. Fast + notas, de la tablet al EXEC del SP —");
   );
   comprobar(
     "EXEC: la nota del logo EXISTENTE va a pvpedobserv con modelo, posición y logo",
-    obs.includes(`Taller ${MODELO} ${POS} (LG-PRUEBA): ${NOTA_EXISTENTE.replace(/\n/g, "\r\n")}`),
+    obs.includes(
+      `Taller ${MODELO} ${POS} (LG-PRUEBA): Centrado en la espalda,\r\n    sin tapar la costura.`,
+    ),
     JSON.stringify(obs),
   );
   comprobar("EXEC: la nota del logo NUEVO no se duplica en pvpedobserv", !obs.includes("piñón"));
+}
+
+console.log("\n— 2b. Nota de varios renglones en pvpedobserv: sangría, nada suelto —");
+{
+  const { reg } = await registroCon(
+    [partida("p1", false, "existente"), partida("p2", false, "existente")],
+    "CLIENPRUEBPLATA",
+  );
+  /* Tres renglones, el de en medio con espacios a la orilla. */
+  reg.solicitud.partidas[1]!.renglones[0]!.bordados[0]!.nota =
+    "Arriba de la bolsa\n  hilo dorado  \nsin brillo";
+  const r = armarPedidoPv(
+    { registro: reg, altas: [] },
+    { existencias: null, hoy: new Date("2026-11-13T18:00:00Z") },
+  );
+  const obs = r.json.PedidoObserv?.observaciones ?? "";
+  const renglones = obs.split("\r\n");
+  const i = renglones.indexOf(`Taller ${MODELO} ${POS} (LG-PRUEBA): Arriba de la bolsa`);
+  comprobar(
+    "el primer renglón lleva el encabezado «Taller <modelo> <posición> (<logo>): »",
+    i >= 0,
+    JSON.stringify(obs),
+  );
+  comprobar(
+    "los renglones siguientes van con sangría de 4 espacios, recortados",
+    renglones[i + 1] === "    hilo dorado" && renglones[i + 2] === "    sin brillo",
+    JSON.stringify(renglones.slice(i, i + 3)),
+  );
+  comprobar(
+    "ningún renglón de nota de taller queda pegado al margen sin encabezado",
+    renglones
+      .slice(renglones.findIndex((x) => x.startsWith("Taller ")))
+      .every((x) => x.startsWith("Taller ") || x.startsWith("    ")),
+    JSON.stringify(renglones),
+  );
+}
+
+console.log("\n— 2c. El mismo logo NUEVO en dos posiciones con notas distintas —");
+{
+  const POS2 = "0803Y0";
+  const p = partida("p1", false, "nuevo");
+  const r0 = p.renglones[0]!;
+  const e0 = r0.elecciones[POS]!;
+  r0.elecciones = {
+    [POS]: { ...e0, nota: "Pecho: 2 cm arriba de la bolsa" },
+    [POS2]: { ...e0, nota: "Manga: centrado\nhilo en dorado" },
+  };
+  const { reg } = await registroCon([p], "CLIENPRUEBPLATA");
+  const posiciones = reg.solicitud.partidas[0]!.renglones[0]!.bordados.map((b) => b.posicion);
+  comprobar(
+    "la solicitud lleva las dos posiciones",
+    posiciones.includes(POS) && posiciones.includes(POS2),
+    posiciones.join(),
+  );
+  const r = armarPedidoPv(
+    { registro: reg, altas: [altaPara(reg, "CLIENPRUEBPLATA")] },
+    { existencias: null, hoy: new Date("2026-11-13T18:00:00Z") },
+  );
+  const o = r.json.logotipos[0]?.observacion ?? "";
+  const lineas = o.split("\r\n");
+  comprobar(
+    "cada nota abre con «<modelo> <posición>: », en su propio renglón, sin « · »",
+    lineas.includes(`${MODELO} ${POS}: Pecho: 2 cm arriba de la bolsa`) &&
+      lineas.includes(`${MODELO} ${POS2}: Manga: centrado`) &&
+      !o.includes(" · "),
+    JSON.stringify(o),
+  );
+  comprobar(
+    "el segundo renglón de la nota de manga va con sangría bajo su encabezado",
+    o.includes(`${MODELO} ${POS2}: Manga: centrado\r\n    hilo en dorado`),
+    JSON.stringify(o),
+  );
+  const sp = await porElBridge(r.json as unknown as JsonDelBridge);
+  comprobar(
+    "EXEC: logotipos[0].observacion llega igual al SP (→ pvlogoobserv)",
+    sp.logotipos?.[0]?.observacion === o,
+  );
+  comprobar(
+    "las notas del logo nuevo no se duplican en pvpedobserv",
+    !String(sp.pedidoObserv?.observaciones ?? "").includes("Pecho:"),
+  );
 }
 
 console.log("\n— 3. Sin la casilla, el pedido viaja 'N' —");
