@@ -137,6 +137,21 @@
 .lt-burbujas {
   justify-content: center;
 }
+/* LAS TRES OPCIONES SIEMPRE EN SU LUGAR (auditoría 2026-11-14): con `flex-wrap`
+ * la 3 («Desde esta tablet») bajaba a una segunda fila escondida tras la barra
+ * del pie y sólo subía al quedar ocupada. Tres columnas fijas desde 900 px. */
+@media (min-width: 900px) {
+  .lt-burbujas {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .lt-burbujas > .tela-burbuja,
+  .lt-burbujas > .tela-burbuja .tela-burbuja__cuerpo {
+    min-width: 0;
+    width: 100%;
+  }
+}
 
 /* ── El QR, etiqueta colgante: la costura es la cuenta regresiva ───────── */
 .lt-etiqueta-qr {
