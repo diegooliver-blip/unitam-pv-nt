@@ -109,6 +109,10 @@ const ERROR_DEL_SERVIDOR =
   "Tu imagen está bien: es el sistema de la sucursal el que no está recibiendo la " +
   "subida. Enséñale esta pantalla a quien te atiende.";
 
+/** Lo más que se espera a que termine una subida antes de ofrecer reintentar. */
+const TOPE_DE_SUBIDA_MS = 45_000;
+const SE_TARDO_EN_SUBIR = "No terminó de subir. Revisa tu señal y toca «Reintentar».";
+
 function Subir() {
   const { sesion } = Route.useParams();
   const [archivos, setArchivos] = useState<ArchivoDelCliente[]>([]);
@@ -188,17 +192,32 @@ function Subir() {
     actualizar(a.id, { estado: "subiendo", dataUrl });
 
     /* DESPUÉS EL SERVIDOR, Y SU ERROR ES DEL SERVIDOR. */
+    /* NUNCA «SUBIENDO…» PARA SIEMPRE (auditoría 2026-11-12): con mala señal
+     * la petición puede quedarse colgada minutos. A los `TOPE_DE_SUBIDA_MS`
+     * se suelta y se ofrece «Reintentar»; el reintento lleva el mismo `id`,
+     * así que si la primera sí llegó, la segunda la reemplaza y no duplica. */
+    let tope = 0;
     try {
-      const r = await publicarLogo({
-        data: {
-          sesion,
-          dataUrl,
-          nombre: a.file.name,
-          id: a.id,
-          lote: lote.current,
-          tratamiento: a.tratamiento,
-        },
-      });
+      const r = await Promise.race([
+        publicarLogo({
+          data: {
+            sesion,
+            dataUrl,
+            nombre: a.file.name,
+            id: a.id,
+            lote: lote.current,
+            tratamiento: a.tratamiento,
+          },
+        }),
+        new Promise<"tope">((resolver) => {
+          tope = window.setTimeout(() => resolver("tope"), TOPE_DE_SUBIDA_MS);
+        }),
+      ]);
+      window.clearTimeout(tope);
+      if (r === "tope") {
+        actualizar(a.id, { estado: "error", error: SE_TARDO_EN_SUBIR });
+        return;
+      }
       setServidor("vivo");
       if (!r.ok) {
         actualizar(a.id, { estado: "error", error: r.error ?? "No se pudo subir." });
@@ -206,6 +225,7 @@ function Subir() {
       }
       actualizar(a.id, { estado: "enviado" });
     } catch {
+      window.clearTimeout(tope);
       setServidor("no-responde");
       actualizar(a.id, { estado: "error", error: ERROR_DEL_SERVIDOR });
     }

@@ -52,6 +52,7 @@ import {
   olvidarBorrador,
   type Borrador,
 } from "@/lib/borrador";
+import { olvidarRelevoDelPedido } from "@/lib/relevo-del-pedido";
 import { guardarPorEnviar, leerPorEnviar, olvidarPorEnviar } from "@/lib/pedido-levantado";
 import { avisoDelCobro, huellaDelCobro } from "@/lib/cierre";
 import { conCorteDeManga } from "@/lib/manga-del-renglon";
@@ -1250,6 +1251,9 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setPagos([]);
     setFolio(null);
     setFolioProvisional(folioSugerido("EV"));
+    /* Pedido nuevo, código del celular nuevo: lo que mandó el cliente
+     * anterior no cae en éste (auditoría 2026-11-12). */
+    olvidarRelevoDelPedido();
     setLevantado(null);
     setLlaveLevantada(null);
     olvidarPorEnviar();

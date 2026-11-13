@@ -207,13 +207,17 @@ function guardarEnMemoria(sesion: string, g: Guardado): string | null {
   return null;
 }
 
-function recogerDeMemoria(sesion: string): Recogido {
+function recogerDeMemoria(sesion: string, conservar = false): Recogido {
   limpiar();
   const cola = colaEnMemoria(sesion);
   const g = masVieja(cola, Date.now(), TTL_MS);
   if (!g) return NADA;
-  almacen.delete(llaveDeCola(sesion, g.id));
+  if (!conservar) almacen.delete(llaveDeCola(sesion, g.id));
   return { guardado: g, pendientes: cola.length - 1 };
+}
+
+function acusarEnMemoria(sesion: string, ids: readonly string[]): void {
+  for (const id of ids) almacen.delete(llaveDeCola(sesion, id));
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -235,6 +239,7 @@ type Consulta<T> = PromiseLike<RespuestaPg<T>> & {
   eq(columna: string, valor: string): Consulta<T>;
   gte(columna: string, valor: string): Consulta<T>;
   lt(columna: string, valor: string): Consulta<T>;
+  in(columna: string, valores: string[]): Consulta<T>;
   limit(n: number): Consulta<T>;
   maybeSingle(): PromiseLike<RespuestaPg<T extends (infer F)[] ? F : T>>;
 };
@@ -327,9 +332,12 @@ async function guardar(sesion: string, g: Guardado): Promise<ResultadoDeGuardar>
 
 /** Busca la imagen MÁS VIEJA de esa sesión y, si estaba, LA BORRA: la
  *  recogida es de un solo uso. Lo vencido no existe. */
-async function recoger(sesion: string): Promise<Recogido & { estado: EstadoDelAlmacen }> {
+async function recoger(
+  sesion: string,
+  conservar = false,
+): Promise<Recogido & { estado: EstadoDelAlmacen }> {
   const cliente = await abrirCliente();
-  if (!cliente) return recogerSinSupabase(sesion);
+  if (!cliente) return recogerSinSupabase(sesion, conservar);
   try {
     const cola = await colaEnTabla(cliente, sesion);
     const primera = masVieja(cola, Date.now(), TTL_MS);
@@ -344,9 +352,11 @@ async function recoger(sesion: string): Promise<Recogido & { estado: EstadoDelAl
     if (error) throw new Error(error.message);
     const pendientes = Math.max(0, cola.length - 1);
     if (!data) return { guardado: null, pendientes, estado: COMPARTIDO };
+    const borrado = conservar
+      ? { error: null }
+      : await cliente.from(TABLA).delete().eq("sesion", sesion).eq("id", primera.id);
     /* Si el borrado falla, el arte se entrega igual (la tablet no tiene la
      * culpa) y lo barre el TTL; se deja constancia en el log. */
-    const borrado = await cliente.from(TABLA).delete().eq("sesion", sesion).eq("id", primera.id);
     if (borrado.error)
       console.error("[relevo] no se pudo borrar tras recoger:", borrado.error.message);
     return {
@@ -362,7 +372,50 @@ async function recoger(sesion: string): Promise<Recogido & { estado: EstadoDelAl
     };
   } catch (e) {
     console.warn(`[relevo] ${motivoSinTabla(detalleDe(e))}`);
-    return recogerSinSupabase(sesion);
+    return recogerSinSupabase(sesion, conservar);
+  }
+}
+
+/** EL ACUSE DE RECIBO (auditoría 2026-11-12). La tablet que pregunta con
+ *  `acuse` recoge SIN borrar y, en su siguiente pregunta, dice qué ids ya
+ *  tiene: sólo entonces se borran. Así una respuesta perdida en la red, o que
+ *  llega con la pantalla ya cerrada, no se lleva el logotipo: la imagen se
+ *  vuelve a entregar y la tablet la descarta por `id` si ya la tenía. Se
+ *  borra en todos los almacenes posibles: borrar lo que no está no cuesta. */
+async function acusar(sesion: string, ids: readonly string[]): Promise<void> {
+  if (ids.length === 0) return;
+  acusarEnMemoria(sesion, ids);
+  const cliente = await abrirCliente();
+  if (cliente) {
+    try {
+      await cliente
+        .from(TABLA)
+        .delete()
+        .eq("sesion", sesion)
+        .in("id", [...ids]);
+    } catch (e) {
+      console.warn("[relevo] no se pudo acusar en la tabla:", detalleDe(e));
+    }
+  }
+  if (hayRedis()) {
+    try {
+      const r = await abrirRedis();
+      const p = r.pipeline();
+      p.hdel(llavesRedis(sesion).indice, ...ids);
+      for (const id of ids) p.del(llavesRedis(sesion, id).imagen);
+      await conTope(p.exec(), "pipeline");
+    } catch (e) {
+      console.warn("[relevo] no se pudo acusar en Redis:", detalleDe(e));
+    }
+  }
+  if (hayBlob()) {
+    try {
+      const { del } = await import("@vercel/blob");
+      const urls = (await colaEnBlob(sesion)).filter((c) => ids.includes(c.id)).map((c) => c.url);
+      if (urls.length) await del(urls);
+    } catch (e) {
+      console.warn("[relevo] no se pudo acusar en Blob:", e);
+    }
   }
 }
 
@@ -439,7 +492,7 @@ async function guardarEnBlob(sesion: string, g: Guardado): Promise<string | null
   return null;
 }
 
-async function recogerDeBlob(sesion: string): Promise<Recogido> {
+async function recogerDeBlob(sesion: string, conservar = false): Promise<Recogido> {
   const { get, del } = await import("@vercel/blob");
   const cola = await colaEnBlob(sesion);
   const vivas = entradasVivas(cola, Date.now(), TTL_MS);
@@ -452,7 +505,7 @@ async function recogerDeBlob(sesion: string): Promise<Recogido> {
   /* Un solo uso: se borra al recoger. Si el borrado falla se entrega igual
    * (la tablet no tiene la culpa) y lo barre el TTL. */
   try {
-    await del(r.blob.url);
+    if (!conservar) await del(r.blob.url);
   } catch (e) {
     console.warn("[relevo] no se pudo borrar de Blob tras recoger:", e);
   }
@@ -528,7 +581,7 @@ async function guardarEnRedis(sesion: string, g: Guardado): Promise<string | nul
   return null;
 }
 
-async function recogerDeRedis(sesion: string): Promise<Recogido> {
+async function recogerDeRedis(sesion: string, conservar = false): Promise<Recogido> {
   const r = await abrirRedis();
   const cola = await colaEnRedis(r, sesion);
   if (cola.length === 0) return NADA;
@@ -542,11 +595,15 @@ async function recogerDeRedis(sesion: string): Promise<Recogido> {
   }
   const { imagen } = llavesRedis(sesion, primera.id);
   const texto = await conTope(r.get<string>(imagen), "get");
-  /* Un solo uso: se borra al recoger. */
-  const p = r.pipeline();
-  p.hdel(indice, primera.id, ...vencidas);
-  p.del(imagen);
-  await conTope(p.exec(), "pipeline");
+  /* Un solo uso: se borra al recoger (o, con acuse, cuando la tablet avise). */
+  if (!conservar) {
+    const p = r.pipeline();
+    p.hdel(indice, primera.id, ...vencidas);
+    p.del(imagen);
+    await conTope(p.exec(), "pipeline");
+  } else if (vencidas.length) {
+    await conTope(r.hdel(indice, ...vencidas), "hdel");
+  }
   const pendientes = vivas.length - 1;
   if (!texto) return { guardado: null, pendientes };
   const g = JSON.parse(texto) as Guardado;
@@ -585,22 +642,23 @@ async function guardarSinSupabase(sesion: string, g: Guardado): Promise<Resultad
 
 async function recogerSinSupabase(
   sesion: string,
+  conservar = false,
 ): Promise<Recogido & { estado: EstadoDelAlmacen }> {
   if (hayRedis()) {
     try {
-      return { ...(await recogerDeRedis(sesion)), estado: COMPARTIDO };
+      return { ...(await recogerDeRedis(sesion, conservar)), estado: COMPARTIDO };
     } catch (e) {
-      return { ...recogerDeMemoria(sesion), estado: sinRedis(detalleDe(e)) };
+      return { ...recogerDeMemoria(sesion, conservar), estado: sinRedis(detalleDe(e)) };
     }
   }
   if (hayBlob()) {
     try {
-      return { ...(await recogerDeBlob(sesion)), estado: COMPARTIDO };
+      return { ...(await recogerDeBlob(sesion, conservar)), estado: COMPARTIDO };
     } catch (e) {
-      return { ...recogerDeMemoria(sesion), estado: sinBlob(detalleDe(e)) };
+      return { ...recogerDeMemoria(sesion, conservar), estado: sinBlob(detalleDe(e)) };
     }
   }
-  return { ...recogerDeMemoria(sesion), estado: SIN_ENTORNO };
+  return { ...recogerDeMemoria(sesion, conservar), estado: SIN_ENTORNO };
 }
 
 /** LO QUE SE LE DICE A LA PANTALLA. Los motivos del almacén son asunto de
@@ -680,7 +738,13 @@ const EntradaDePublicar = z.object({
   tratamiento: z.string().max(16).optional(),
 });
 
-const EntradaDeConsultar = z.object({ sesion: z.string().max(64) });
+/* `acuse` presente (aunque vacío) = recogida en dos fases: no se borra al
+ * leer, se borra lo que la tablet ya confirmó. Sin `acuse` (/logotipo, una
+ * tablet con el código anterior) sigue el borrado al leer de siempre. */
+const EntradaDeConsultar = z.object({
+  sesion: z.string().max(64),
+  acuse: z.array(z.string().max(64)).max(16).optional(),
+});
 
 const enVercel = () => typeof process !== "undefined" && Boolean(process.env?.["VERCEL"]);
 
@@ -738,7 +802,12 @@ export const consultarLogo = createServerFn({ method: "GET" })
     }
     /* UNA imagen por respuesta —la más vieja de la cola— y cuántas quedan
      * detrás. Quien sondea vuelve a preguntar para la siguiente. */
-    const recogido = await recoger(data.sesion);
+    const conAcuse = data.acuse !== undefined;
+    if (conAcuse) {
+      const ids = (data.acuse ?? []).filter((id) => idParaGuardar(id) === id);
+      await acusar(data.sesion, ids);
+    }
+    const recogido = await recoger(data.sesion, conAcuse);
     const guardado = recogido.guardado;
     const estado = paraLaPantalla(recogido.estado);
     if (!guardado)

@@ -417,7 +417,9 @@ export function Logo({
    * cadena legal: es sólo mirar lo que llegó y, si no, pedir otro. */
   const primeraDeLaCola = useRef<LlegadaDelCelular | null | undefined>(undefined);
   if (primeraDeLaCola.current === undefined)
-    primeraDeLaCola.current = !el.logo && hayRelevoVivo() ? tomarDeLaCola() : null;
+    /* La cola es del pedido (se vacía con cada cliente nuevo), así que lo que
+     * llegó se enseña aunque el código ya haya vencido. */
+    primeraDeLaCola.current = !el.logo ? tomarDeLaCola() : null;
   const [delCelular, setDelCelular] = useState<string | null>(
     () => primeraDeLaCola.current?.dataUrl ?? null,
   );
@@ -1281,13 +1283,34 @@ export function Logo({
    * PDF, SVG, TIFF y la rotación EXIF llegan al camino automático como el
    * mismo PNG. Lo que no abre se dice en «De dónde sale», con su motivo. */
   const [noSeLeyoArchivo, setNoSeLeyoArchivo] = useState<string | null>(null);
+  /* «ABRIENDO EL ARCHIVO…» CON TOPE (auditoría 2026-11-12): un HEIC o un PDF
+   * pesado tardan segundos en la tablet; mientras, la burbuja lo dice y no se
+   * deja elegir otro. Si en `TOPE_DE_ARCHIVO_MS` no abrió, se dice por qué. */
+  const [leyendoArchivo, setLeyendoArchivo] = useState(false);
   async function desdeArchivo(f: File | undefined) {
-    if (!f) return;
+    if (!f || leyendoArchivo) return;
     marca41("archivo");
     setNoSeLeyoArchivo(null);
+    setLeyendoArchivo(true);
+    let tope = 0;
     try {
-      const { normalizarImagen } = await import("@/lib/entrada-de-imagen");
-      const n = await normalizarImagen(f);
+      const { normalizarImagen, ImagenQueNoEntra } = await import("@/lib/entrada-de-imagen");
+      const n = await Promise.race([
+        normalizarImagen(f),
+        new Promise<never>((_, rechazar) => {
+          tope = window.setTimeout(
+            () =>
+              rechazar(
+                new ImagenQueNoEntra(
+                  "El archivo tardó demasiado en abrirse. Prueba guardarlo como PNG o JPG y súbelo otra vez.",
+                ),
+              ),
+            TOPE_DE_ARCHIVO_MS,
+          );
+        }),
+      ]);
+      window.clearTimeout(tope);
+      setLeyendoArchivo(false);
       /* PRIMERO SE RETIENE, DESPUÉS SE CONTESTA. Al revés, `onElegir` cierra el
        * paso 3 y desmonta esta pantalla antes de que el arte se enseñe. La foto
        * no se elige cruda: la trabaja el camino automático y elige el recorte.
@@ -1295,6 +1318,8 @@ export function Logo({
       retener();
       trabajarLaFoto(n.dataUrl, "archivo");
     } catch (e) {
+      window.clearTimeout(tope);
+      setLeyendoArchivo(false);
       setNoSeLeyoArchivo(
         e instanceof Error && e.name === "ImagenQueNoEntra"
           ? e.message
@@ -1758,9 +1783,13 @@ export function Logo({
       }}
       onDeLaTablet={(f) => void desdeArchivo(f)}
       noSePudoLeer={noSeLeyoArchivo}
+      leyendoArchivo={leyendoArchivo}
     />
   );
 }
+
+/** Lo más que se espera a que un archivo de la tablet abra. */
+const TOPE_DE_ARCHIVO_MS = 20_000;
 
 /** Compone el logotipo sin fondo sobre blanco o sobre el navy de la marca
  *  (tokens de `packages/design-system/tokens.css`, leídos en vivo). */

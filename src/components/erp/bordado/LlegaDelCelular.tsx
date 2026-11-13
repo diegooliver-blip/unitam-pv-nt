@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { renovarSesionDelRelevo, sesionDelRelevo, VIVE_MS } from "@/lib/relevo-del-pedido";
+import {
+  acusesEntregados,
+  acusesPendientes,
+  escuchaEnPantalla,
+  ponerEnLaCola,
+  primeraVezQueLlega,
+  renovarSesionDelRelevo,
+  sesionActualDelRelevo,
+  sesionDelRelevo,
+  VIVE_MS,
+} from "@/lib/relevo-del-pedido";
 import { Camera, Check, ImageUp, RefreshCw, Smartphone, TriangleAlert, X } from "lucide-react";
 import QRCode from "qrcode";
 import { consultarLogo, destinoDeSubida, type EstadoDelAlmacen } from "@/lib/relay-logo";
@@ -128,6 +138,9 @@ export function LlegaDelCelular({
     nombre: string;
     /** Lo que pidió el cliente en el celular (Diego, 2026-11-06). */
     tratamiento: TratamientoDelCliente;
+    /** La sesión del QR por la que llegó: si se cierra antes de enseñarla,
+     *  sólo se encola si esa sesión sigue siendo la del relevo. */
+    sesion: string;
   } | null>(null);
   /* Las imágenes ya entregadas (por `id`) y cuántas quedan en la cola. */
   const vistos = useRef(new Set<string>());
@@ -147,6 +160,9 @@ export function LlegaDelCelular({
   useEffect(() => {
     precargarDetector();
   }, []);
+  /* Mientras este código esté montado escucha él; al cerrarse, el oyente de
+   * fondo del pedido (`OyenteDelRelevo`) sigue recogiendo lo que llegue. */
+  useEffect(() => escuchaEnPantalla(), []);
 
   const otroCodigo = useCallback(() => {
     setSesion(renovarSesionDelRelevo().sesion);
@@ -221,9 +237,17 @@ export function LlegaDelCelular({
      * se pregunta de inmediato. */
     let enPausa = false;
     const preguntar = () => {
-      consultarLogo({ data: { sesion } })
+      const acuse = acusesPendientes(sesion);
+      consultarLogo({ data: { sesion, acuse } })
         .then((r) => {
-          if (!vivo) return;
+          acusesEntregados(sesion, acuse);
+          /* LO QUE LLEGA CON LA PANTALLA YA CERRADA NO SE TIRA (auditoría
+           * 2026-11-12): va a la cola del pedido, si sigue siendo el mismo. */
+          if (!vivo) {
+            if (r.listo && sesionActualDelRelevo() === sesion && primeraVezQueLlega(sesion, r.id))
+              ponerEnLaCola({ dataUrl: r.dataUrl, nombre: r.nombre, tratamiento: r.tratamiento });
+            return;
+          }
           /* CONTESTÓ: se limpia la cuenta y se cree lo que dice del almacén. */
           fallosSeguidos.current = 0;
           setSondeoRoto(null);
@@ -231,10 +255,18 @@ export function LlegaDelCelular({
           if (!r.listo) return;
           /* VARIAS IMÁGENES: se deduplica por `id`, se toman hasta 3, y si
            * quedan en la cola se vuelve a esperar tras el relevo de ésta. */
-          if (vistos.current.has(r.id)) return;
+          /* Sin `vistos` aquí: un id ya visto que vuelve tiene que pasar por
+           * `primeraVezQueLlega`, que es la que lo vuelve a acusar; si no, se
+           * atora a la cabeza de la cola y tapa a las que vienen detrás. */
+          if (!primeraVezQueLlega(sesion, r.id)) return;
           vistos.current.add(r.id);
           quedan.current = r.pendientes;
-          setRecibido({ dataUrl: r.dataUrl, nombre: r.nombre, tratamiento: r.tratamiento });
+          setRecibido({
+            dataUrl: r.dataUrl,
+            nombre: r.nombre,
+            tratamiento: r.tratamiento,
+            sesion,
+          });
           setEstado("llegando");
         })
         .catch((err: unknown) => {
@@ -290,6 +322,7 @@ export function LlegaDelCelular({
      * se vuelve al PNG de trabajo, para que el pipeline reciba lo mismo venga
      * de donde venga. Si por algo no se puede, se pasa tal cual llegó. */
     let vivo = true;
+    let entregado = false;
     const normalizado = import("@/lib/entrada-de-imagen")
       .then(({ normalizarImagen }) => normalizarImagen(recibido.dataUrl, recibido.nombre))
       .then((n) => n.dataUrl)
@@ -297,6 +330,7 @@ export function LlegaDelCelular({
     const id = window.setTimeout(() => {
       void normalizado.then((dataUrl) => {
         if (!vivo) return;
+        entregado = true;
         relevo.current(dataUrl, recibido.nombre, recibido.tratamiento);
         /* Una llamada a `onRecibido` POR IMAGEN: si quedan, a esperar la otra. */
         /* EL QR SIGUE ESCUCHANDO (Diego, 2026-10-26): haya o no más en la
@@ -311,6 +345,14 @@ export function LlegaDelCelular({
     return () => {
       vivo = false;
       window.clearTimeout(id);
+      /* Se cerró antes de enseñarla: la imagen ya se acusó, así que no se
+       * pierde; espera en la cola del pedido. */
+      if (!entregado && sesionActualDelRelevo() === recibido.sesion)
+        ponerEnLaCola({
+          dataUrl: recibido.dataUrl,
+          nombre: recibido.nombre,
+          tratamiento: recibido.tratamiento,
+        });
     };
   }, [estado, recibido]);
 

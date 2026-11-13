@@ -521,7 +521,7 @@ comprobar(
   /console\.warn\(`\[relevo\] \$\{motivoSinTabla\(detalleDe\(e\)\)\}`\);\s*return guardarSinSupabase\(sesion, g\)/.test(
     sinComentarios,
   ) &&
-    /console\.warn\(`\[relevo\] \$\{motivoSinTabla\(detalleDe\(e\)\)\}`\);\s*return recogerSinSupabase\(sesion\)/.test(
+    /console\.warn\(`\[relevo\] \$\{motivoSinTabla\(detalleDe\(e\)\)\}`\);\s*return recogerSinSupabase\(sesion(, conservar)?\)/.test(
       sinComentarios,
     ),
 );

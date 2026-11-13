@@ -92,6 +92,7 @@ export function DeDondeSale({
   onDelCelular,
   onDeLaTablet,
   noSePudoLeer = null,
+  leyendoArchivo = false,
 }: {
   /** El nombre con el que se buscan los logotipos que ya son suyos. */
   cliente: string;
@@ -108,6 +109,8 @@ export function DeDondeSale({
   onDeLaTablet: (f: File | undefined) => void;
   /** Por qué no se pudo abrir el último archivo elegido, si no se pudo. */
   noSePudoLeer?: string | null;
+  /** El archivo elegido se está abriendo (un HEIC o un PDF tardan). */
+  leyendoArchivo?: boolean;
 }) {
   /* EL DETECTOR SE PRECARGA AL ABRIR «DE DÓNDE SALE»: el modelo y el wasm
    * tardan en llegar, y cuando la foto entre ya tienen que estar cargando.
@@ -293,7 +296,13 @@ export function DeDondeSale({
             data-testid="abrir-archivo"
             icono={Upload}
             etiqueta="3 · Desde esta tablet"
-            subtitulo="Subir el archivo de esta computadora o tablet"
+            subtitulo={
+              leyendoArchivo
+                ? "Abriendo el archivo…"
+                : "Subir el archivo de esta computadora o tablet"
+            }
+            disabled={leyendoArchivo}
+            aria-busy={leyendoArchivo}
             desfase={2}
             onElegir={() => archivo.current?.click()}
           />
