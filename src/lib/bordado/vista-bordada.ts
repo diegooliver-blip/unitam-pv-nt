@@ -9,7 +9,9 @@
  *
  * - Sólo VISUAL. El arte que viaja al NT, los montos y la evidencia de la
  *   firma no cambian (ver «La firma» abajo).
- * - Caché en MEMORIA por (arte, hilos, medida, lado). Nunca se guarda en el
+ * - Caché en MEMORIA por (arte, hilos, medida, lado), con referencias: la
+ *   poda nunca revoca la URL de un logotipo que sigue en pantalla.
+ * - Nunca se guarda en el
  *   borrador ni en localStorage: un PNG HD pesa megas.
  * - Hasta 2 trabajos a la vez para toda la página (la tablet no se traba).
  * - Si el motor o el worker fallan (o no compilan), devuelve null y la
@@ -140,6 +142,24 @@ function blobDeDataUrl(u: string): Blob {
   return new Blob([b], { type: tipo });
 }
 
+async function blobPorImagen(url: string): Promise<Blob | null> {
+  const img = new Image();
+  if (!url.startsWith("blob:")) img.crossOrigin = "anonymous";
+  img.src = url;
+  try {
+    await img.decode();
+  } catch {
+    return null;
+  }
+  const c = document.createElement("canvas");
+  c.width = img.naturalWidth;
+  c.height = img.naturalHeight;
+  const g = c.getContext("2d");
+  if (!g || !c.width || !c.height) return null;
+  g.drawImage(img, 0, 0);
+  return new Promise((ok) => c.toBlob((b) => ok(b), "image/png"));
+}
+
 async function medir(url: string): Promise<{ w: number; h: number }> {
   const img = new Image();
   img.src = url;
@@ -157,8 +177,11 @@ export function vistaBordada(
   if (hay) return hay;
   const p = turno(async (): Promise<VistaBordadaHD | null> => {
     try {
-      /* La CSP no deja `fetch` a un data: URL (connect-src): se decodifica aquí. */
-      const arte = src.startsWith("data:") ? blobDeDataUrl(src) : await (await fetch(src)).blob();
+      /* La CSP (connect-src 'self') no deja `fetch` ni a un data: URL ni al
+       * blob de logotipos del NT: el data: se decodifica aquí y lo demás se
+       * lee como IMAGEN (img-src sí lo permite), igual que BordadoRealista. */
+      const arte = src.startsWith("data:") ? blobDeDataUrl(src) : await blobPorImagen(src);
+      if (!arte) return null;
       const r = await preparar(arte, op.lado);
       if (!r || !r.ok || r.camino === "ninguno" || !r.png) return null;
       let png = r.png;
@@ -183,16 +206,40 @@ export function vistaBordada(
   EN_CURSO.set(llave, p);
   void p.then((v) => {
     EN_CURSO.delete(llave);
-    if (LISTAS.size >= TOPE) {
-      const [vieja, valor] = LISTAS.entries().next().value ?? [];
-      if (vieja !== undefined) {
-        LISTAS.delete(vieja);
-        if (valor) URL.revokeObjectURL(valor.url);
-      }
-    }
     LISTAS.set(llave, v);
+    podar();
   });
   return p;
+}
+
+/* ── Referencias: una URL que un componente montado sigue mostrando no se
+ * revoca. Cada <LogoBordadoHD> retiene su llave mientras está montado; la
+ * poda sólo saca (y revoca) entradas sin nadie que las muestre. ─────────── */
+const REFS = new Map<string, number>();
+export function retenerVista(llave: string): () => void {
+  REFS.set(llave, (REFS.get(llave) ?? 0) + 1);
+  let suelto = false;
+  return () => {
+    if (suelto) return;
+    suelto = true;
+    const n = (REFS.get(llave) ?? 1) - 1;
+    if (n > 0) REFS.set(llave, n);
+    else REFS.delete(llave);
+    podar();
+  };
+}
+/** Cuántos componentes muestran esa llave (para pruebas). */
+export function referenciasDeVista(llave: string): number {
+  return REFS.get(llave) ?? 0;
+}
+function podar(): void {
+  if (LISTAS.size <= TOPE) return;
+  for (const [k, v] of LISTAS) {
+    if (LISTAS.size <= TOPE) break;
+    if (REFS.get(k)) continue;
+    LISTAS.delete(k);
+    if (v) URL.revokeObjectURL(v.url);
+  }
 }
 
 /** De la paleta del mapa de hilos ({r,g,b}) a #rrggbb para el motor. */

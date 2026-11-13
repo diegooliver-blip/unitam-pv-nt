@@ -4,7 +4,8 @@
  *   · render de Wilcom / escaneo sobre tela clara → `quitarTela` al lado pedido;
  *   · Wilcom sobre tela de color → nada (no hay quitarTela de color confiable:
  *     la pantalla se queda con lo de hoy, no se inventa);
- *   · plano / foto → el arte con alfa (si llegó sin alfa, se quita el fondo
+ *   · foto → nada (se queda como hoy);
+ *   · plano → el arte con alfa (si llegó sin alfa, se quita el fondo
  *     liso de las esquinas) para que el motor HD lo borde.
  *
  * Todo con OffscreenCanvas: la pantalla no se traba al arrastrar. */
@@ -90,17 +91,33 @@ self.onmessage = async (ev: MessageEvent<PedidoVista>) => {
     /* Arte que YA trae alfa (el del cliente, recortado): no hay tela que
      * quitar ni tela de color que respetar; va al motor HD. */
     const conAlfa = traeAlfa(chica.data);
-    if (v.clase === "vacia") {
+    /* VACÍA y FOTO no pasan por el motor: una foto de un bordado ya es lo
+     * que es, y bordar una foto la ensucia. Se quedan como hoy. */
+    if (v.clase === "vacia" || v.clase === "foto") {
       responder({ id, ok: true, clase: v.clase, motivo: v.motivo, camino: "ninguno" });
       return;
     }
     if (v.clase === "wilcom" && !conAlfa) {
-      if (!telaClara(v.rasgos)) {
+      /* SÓLO si la tela se separa con confianza (`separable`, del censo de
+       * Wilcom). Mientras ese campo no exista, la tela clara es la regla de
+       * antes. Wilcom sobre tela de color que no se separa: como hoy. */
+      const sepV = (v as { separable?: boolean }).separable;
+      if (sepV === false) {
         responder({ id, ok: true, clase: v.clase, motivo: v.motivo, camino: "ninguno" });
         return;
       }
       const grande = pixeles(bmp, lado);
       const t = quitarTela(grande);
+      const sepT = (t as { separable?: boolean }).separable;
+      const separa =
+        sepT !== false &&
+        (sepV === true ||
+          sepT === true ||
+          (sepV === undefined && sepT === undefined && telaClara(v.rasgos)));
+      if (!separa) {
+        responder({ id, ok: true, clase: v.clase, motivo: v.motivo, camino: "ninguno" });
+        return;
+      }
       responder({
         id,
         ok: true,
@@ -111,7 +128,7 @@ self.onmessage = async (ev: MessageEvent<PedidoVista>) => {
       });
       return;
     }
-    /* Plano o foto: al motor, con la figura recortada. El motor escala él
+    /* Plano: al motor, con la figura recortada. El motor escala él
      * mismo; aquí basta el arte a ≤ 1024 px. */
     const base = pixeles(bmp, Math.min(1024, lado));
     if (!traeAlfa(base.data)) quitarFondoLiso(base);

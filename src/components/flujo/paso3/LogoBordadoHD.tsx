@@ -3,6 +3,7 @@ import {
   hilosHex,
   ladoParaPantalla,
   llaveVistaBordada,
+  retenerVista,
   vistaBordada,
   vistaBordadaLista,
   type VistaBordadaHD,
@@ -20,20 +21,47 @@ export function LogoBordadoHD({
   anchoMm,
   paleta,
   alterno,
+  aumento = 1,
+  pausa = false,
+  encima = false,
+  className,
 }: {
   src: string;
   anchoMm?: number | undefined;
   paleta?: ReadonlyArray<{ r: number; g: number; b: number }> | undefined;
   alterno: ReactNode;
+  /** Escala con la que se pinta (la lente): el lado se pide a ese tamaño. */
+  aumento?: number;
+  /** Mientras se arrastra no se piden renders nuevos (se ve lo que ya hay). */
+  pausa?: boolean;
+  /** El HD va ENCIMA de `alterno`, que se queda invisible debajo (conserva
+   *  su caja, sus `data-testid` y sus medidas). Para las marcas del estudio. */
+  encima?: boolean;
+  className?: string;
 }) {
   const caja = useRef<HTMLDivElement>(null);
-  const [lado, setLado] = useState<number | null>(null);
+  const [anchoCss, setAnchoCss] = useState(0);
+  /* El ancho SIN transformaciones (offsetWidth): la lente escala con
+   * `transform`, que ni ResizeObserver ni el layout ven; por eso el aumento
+   * llega como dato y se multiplica aquí. */
   useLayoutEffect(() => {
     const el = caja.current;
     if (!el) return;
-    const ancho = el.getBoundingClientRect().width;
-    setLado(ladoParaPantalla(ancho || 200, window.devicePixelRatio || 1));
+    const medir = () => setAnchoCss(el.offsetWidth || 0);
+    medir();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
   }, []);
+  const ladoPedido = ladoParaPantalla(
+    (anchoCss || 200) * Math.max(1, aumento),
+    typeof window === "undefined" ? 1 : window.devicePixelRatio || 1,
+  );
+  /* Durante el arrastre se congela el lado (no se piden renders nuevos). */
+  const ladoFijo = useRef<number | null>(null);
+  if (!pausa || ladoFijo.current == null) ladoFijo.current = anchoCss ? ladoPedido : null;
+  const lado = ladoFijo.current;
 
   const hilos = hilosHex(paleta);
   const llave = lado ? llaveVistaBordada(src, { hilos, anchoMm, lado }) : "";
@@ -43,7 +71,7 @@ export function LogoBordadoHD({
   });
 
   useEffect(() => {
-    if (!lado) return;
+    if (!lado || pausa) return;
     if (vistaBordadaLista(llave) !== undefined) return;
     let vivo = true;
     void vistaBordada(src, { hilos, anchoMm, lado }).then((v) => {
@@ -54,32 +82,68 @@ export function LogoBordadoHD({
     };
     // La llave resume src, hilos, medida y lado.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [llave]);
+  }, [llave, pausa]);
 
-  const v = llave
+  const nueva = llave
     ? (vistaBordadaLista(llave) ?? (estado.llave === llave ? estado.v : undefined))
     : undefined;
+  /* Mientras llega la versión de otro tamaño, se sigue viendo la anterior
+   * (no se regresa a lo de hoy a medio acercamiento). */
+  const ultima = useRef<{ llave: string; v: VistaBordadaHD } | null>(null);
+  const sinLado = (k: string) => k.slice(0, k.lastIndexOf("|"));
+  if (nueva) ultima.current = { llave, v: nueva };
+  else if (nueva === null || (ultima.current && sinLado(ultima.current.llave) !== sinLado(llave)))
+    ultima.current = null;
+  const v = nueva === null ? null : (nueva ?? ultima.current?.v);
+  const llaveMostrada = nueva ? llave : ultima.current?.llave;
+
+  /* La URL que se muestra se retiene: la caché no la revoca mientras esté
+   * montada (cuenta referencias). */
+  useEffect(() => {
+    if (!llaveMostrada) return;
+    return retenerVista(llaveMostrada);
+  }, [llaveMostrada]);
 
   if (!v)
     return (
-      <div ref={caja} data-bordado-hd={v === null ? "no" : "calculando"} className="relative">
+      <div
+        ref={caja}
+        data-bordado-hd={v === null ? "no" : "calculando"}
+        className={`relative ${className ?? ""}`}
+      >
         {alterno}
       </div>
     );
+  const img = (
+    <img
+      src={v.url}
+      alt=""
+      draggable={false}
+      data-bordado-hd="si"
+      data-clase-arte={v.clase}
+      data-camino={v.camino}
+      data-res={Math.max(v.ancho, v.alto)}
+      width={v.ancho}
+      height={v.alto}
+      className={
+        encima
+          ? "pointer-events-none absolute inset-0 block size-full object-contain"
+          : "pointer-events-none relative block h-auto w-full"
+      }
+    />
+  );
   return (
-    <div ref={caja} className="relative">
-      <img
-        src={v.url}
-        alt=""
-        draggable={false}
-        data-bordado-hd="si"
-        data-clase-arte={v.clase}
-        data-camino={v.camino}
-        data-res={Math.max(v.ancho, v.alto)}
-        width={v.ancho}
-        height={v.alto}
-        className="pointer-events-none relative block h-auto w-full"
-      />
+    <div ref={caja} className={`relative ${className ?? ""}`} data-bordado-hd-caja="si">
+      {encima ? (
+        <>
+          <div className="opacity-0" aria-hidden>
+            {alterno}
+          </div>
+          {img}
+        </>
+      ) : (
+        img
+      )}
     </div>
   );
 }

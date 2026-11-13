@@ -88,7 +88,7 @@ export function LupaDelBordado({
               transition: arrastre.current ? "none" : "transform 200ms var(--ease-out-expo)",
             }}
           >
-            <BordadoCompuesto foto={foto} vista={vista} renglon={renglon} />
+            <BordadoCompuesto foto={foto} vista={vista} renglon={renglon} aumento={lupa} />
           </div>
         </div>
 
