@@ -1583,6 +1583,17 @@ button.estudio-subpasos__paso[aria-current="step"] {
   width: 100%;
   margin-top: 14px;
 }
+/* «SIGUIENTE: DÓNDE VA» SIEMPRE A LA VISTA (Diego, 2026-11-14): con el editor
+ * de texto abierto el botón quedaba debajo de la barra inferior en 1536×730.
+ * Se pega encima de `.estudio-acciones` (también sticky, al pie del mismo
+ * momento que hace scroll). */
+.estudio-subpasos__acciones:has([data-testid="siguiente-al-tamano"]) {
+  position: sticky;
+  bottom: 58px;
+  z-index: 5;
+  padding-block: 8px;
+  background: var(--tela-fondo);
+}
 
 /* «¿Qué va?» · las partes encendidas como pestañas, arriba de todo */
 .estudio-entrevista > .estudio-que__posiciones {

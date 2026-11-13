@@ -596,7 +596,10 @@ export function Paso3Bordado({
                 className="estudio-acciones__ayuda estudio-acciones__ayuda--vacio mt-2 text-center text-xs font-semibold text-muted-foreground"
               >
                 {conAlgoSinLugar
-                  ? "Elige en qué lugar de la prenda va para continuar."
+                  ? subpaso === "logotipo"
+                    ? /* La pastilla ya dice el lugar: falta tocar «Siguiente». */
+                      "Toca «Siguiente: dónde va» para continuar."
+                    : "Elige en qué lugar de la prenda va para continuar."
                   : "Elige al menos un logotipo o escribe un texto para continuar."}
               </p>
             )}

@@ -55,8 +55,8 @@ test("polo + gorra: «aplicar a todas» no le pone bordado a la gorra y lo dice 
     .getByTestId("no-se-aplico")
     .filter({ hasText: "En esta prenda no se aplicó la personalización: es gorra" });
   await expect(leyenda).toHaveCount(1);
-  /* La gorra queda sin bordado: «Bordado 1 de 2 con bordado». */
-  await expect(page.getByRole("button", { name: /Bordado: 1 de 2 con bordado/i })).toBeVisible();
+  /* La gorra queda sin bordado: «Bordado: 1 de 2» (forma corta, 2026-11-14). */
+  await expect(page.getByRole("button", { name: /Bordado: 1 de 2(\.|$)/i })).toBeVisible();
   if (CAPTURAS) {
     await leyenda.scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${CAPTURAS}/v43-gorra-fuera-${info.project.name}.png` });

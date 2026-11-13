@@ -72,7 +72,9 @@ export function etiquetasDelPedido(p: Pedido): EtiquetaHilo[] {
       out.push({
         paso: "bordado",
         titulo: "Bordado",
-        valor: conBordado > 0 ? `${conBordado} de ${prendas} con bordado` : "Sin bordado",
+        /* Forma corta (Diego, 2026-11-14): «Bordado: 1 de 1» cabe en iPad sin
+         * cortarse ni repetir «bordado». */
+        valor: conBordado > 0 ? `${conBordado} de ${prendas}` : "Sin bordado",
       });
     }
   }
