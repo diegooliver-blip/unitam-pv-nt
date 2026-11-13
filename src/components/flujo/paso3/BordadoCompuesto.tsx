@@ -9,6 +9,7 @@ import type { PosicionPrevia } from "@/lib/bordado";
 import { anchoTextoPct, TextoEnLaPrenda } from "@/components/erp/TextoEnLaPrenda";
 import { anchoDelBordadoPct, anchoRealMm } from "./vistas";
 import { BordadoRealista } from "@/components/erp/bordado/portal/realista/BordadoRealista";
+import { LogoBordadoHD } from "./LogoBordadoHD";
 import { tecnicaDelTipo } from "@/components/erp/bordado/portal/realista/bordado-realista";
 
 /** El bordado realista, en TODAS las composiciones (Diego, 2026-10-29: «debes
@@ -135,22 +136,36 @@ export function BordadoCompuesto({
                   }
                 >
                   {arte && !realista.original ? (
-                    <BordadoRealista
+                    /* VISTA BORDADA HD (Diego, 2026-11-13): el render de
+                     * Wilcom sin su tela, o el arte plano bordado por el
+                     * motor HD. Mientras llega, lo de hoy. */
+                    <LogoBordadoHD
                       src={arte}
-                      tecnica={tecnicaDelTipo(e.tipo)}
-                      luzGrados={realista.luz}
                       anchoMm={anchoRealMm(pos, e, vistaMostrada)}
-                      {...(e.mapaHilos?.areas.length
-                        ? { paleta: e.mapaHilos.areas.map((a) => a.color) }
-                        : {})}
+                      paleta={
+                        e.mapaHilos?.areas.length
+                          ? e.mapaHilos.areas.map((a) => a.color)
+                          : undefined
+                      }
                       alterno={
-                        <img
+                        <BordadoRealista
                           src={arte}
-                          alt=""
-                          className="w-full"
-                          onError={(ev) => {
-                            ev.currentTarget.style.visibility = "hidden";
-                          }}
+                          tecnica={tecnicaDelTipo(e.tipo)}
+                          luzGrados={realista.luz}
+                          anchoMm={anchoRealMm(pos, e, vistaMostrada)}
+                          {...(e.mapaHilos?.areas.length
+                            ? { paleta: e.mapaHilos.areas.map((a) => a.color) }
+                            : {})}
+                          alterno={
+                            <img
+                              src={arte}
+                              alt=""
+                              className="w-full"
+                              onError={(ev) => {
+                                ev.currentTarget.style.visibility = "hidden";
+                              }}
+                            />
+                          }
                         />
                       }
                     />

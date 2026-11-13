@@ -1,0 +1,195 @@
+/* LA VISTA BORDADA HD (Diego, 2026-11-13: «extremadamente HD su resolución de
+ * bordado, viéndose los hilos del bordado del logotipo, y como el 3D»).
+ *
+ * Adaptador entre las pantallas y las piezas de `src/lib/bordado/`:
+ *
+ *   arte ─► worker (clasifica) ─┬─ Wilcom / escaneo sobre tela clara ─► quitarTela ─► <img>
+ *                               ├─ Wilcom sobre tela de COLOR ─► null (lo de hoy; no se inventa)
+ *                               └─ plano / foto ─► renderBordadoHD(arte, hilos, medida) ─► <img>
+ *
+ * - Sólo VISUAL. El arte que viaja al NT, los montos y la evidencia de la
+ *   firma no cambian (ver «La firma» abajo).
+ * - Caché en MEMORIA por (arte, hilos, medida, lado). Nunca se guarda en el
+ *   borrador ni en localStorage: un PNG HD pesa megas.
+ * - Hasta 2 trabajos a la vez para toda la página (la tablet no se traba).
+ * - Si el motor o el worker fallan (o no compilan), devuelve null y la
+ *   pantalla se queda con lo de hoy: degrada, no rompe.
+ *
+ * LA FIRMA: la huella de lo que firma el cliente (`huellaDeBordado`,
+ * `paramsDeLaFirma`) sale del arte y de sus parámetros (logo, medida, hilos,
+ * fondo), y la captura de evidencia (`capturarPosicion`) dibuja el ARTE, no
+ * esta capa. La vista HD llega tarde y en un bitmap que depende del
+ * navegador; si entrara en la huella, la misma firma daría hashes distintos
+ * y se invalidaría sola. Por eso esta capa queda fuera de la evidencia. */
+
+export type CaminoBordado = "tela" | "motor";
+export type VistaBordadaHD = {
+  url: string;
+  clase: string;
+  camino: CaminoBordado;
+  ancho: number;
+  alto: number;
+};
+
+/** Lados posibles de la capa: pocos escalones para que la caché pegue. */
+const ESCALONES = [512, 1024, 1536, 2048] as const;
+export function ladoParaPantalla(pxEnPantalla: number, dpr = 1): number {
+  const pedido = Math.max(1, pxEnPantalla) * Math.max(1, dpr) * 2;
+  return ESCALONES.find((e) => e >= pedido) ?? 2048;
+}
+
+/* ── Semáforo: 2 trabajos a la vez ──────────────────────────────────── */
+const MAX_A_LA_VEZ = 2;
+let activos = 0;
+const cola: Array<() => void> = [];
+async function turno<T>(f: () => Promise<T>): Promise<T> {
+  if (activos >= MAX_A_LA_VEZ) await new Promise<void>((ok) => cola.push(ok));
+  activos++;
+  try {
+    return await f();
+  } finally {
+    activos--;
+    cola.shift()?.();
+  }
+}
+
+/* ── El worker que clasifica y quita la tela ────────────────────────── */
+type Respuesta = import("./vista-bordada.worker").RespuestaVista;
+let worker: Worker | null | undefined;
+let sigId = 1;
+const esperando = new Map<number, (r: Respuesta) => void>();
+function elWorker(): Worker | null {
+  if (worker !== undefined) return worker;
+  try {
+    if (typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined") {
+      worker = null;
+      return null;
+    }
+    worker = new Worker(new URL("./vista-bordada.worker.ts", import.meta.url), { type: "module" });
+    worker.onmessage = (ev: MessageEvent<Respuesta>) => {
+      const f = esperando.get(ev.data.id);
+      esperando.delete(ev.data.id);
+      f?.(ev.data);
+    };
+    worker.onerror = (ev) => {
+      ev.preventDefault();
+      worker?.terminate();
+      worker = null;
+      for (const [id, f] of [...esperando]) f({ id, ok: false, motivo: "worker caído" });
+      esperando.clear();
+    };
+  } catch {
+    worker = null;
+  }
+  return worker;
+}
+
+function preparar(arte: Blob, lado: number): Promise<Respuesta | null> {
+  const w = elWorker();
+  if (!w) return Promise.resolve(null);
+  return new Promise((ok) => {
+    const id = sigId++;
+    esperando.set(id, ok);
+    w.postMessage({ id, arte, lado });
+  });
+}
+
+/* ── Caché en memoria ───────────────────────────────────────────────── */
+const HUELLAS = new Map<string, string>();
+function huella(src: string): string {
+  const hay = HUELLAS.get(src);
+  if (hay) return hay;
+  let a = 0x811c9dc5;
+  let b = 0x01000193 ^ src.length;
+  for (let i = 0; i < src.length; i++) {
+    const c = src.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193);
+    b = Math.imul(b ^ c, 0x5bd1e995) ^ (b >>> 15);
+  }
+  const h = `${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`;
+  if (HUELLAS.size > 200) HUELLAS.clear();
+  HUELLAS.set(src, h);
+  return h;
+}
+
+const LISTAS = new Map<string, VistaBordadaHD | null>();
+const EN_CURSO = new Map<string, Promise<VistaBordadaHD | null>>();
+const TOPE = 60;
+
+export function llaveVistaBordada(
+  src: string,
+  op: { hilos?: readonly string[] | undefined; anchoMm?: number | undefined; lado: number },
+): string {
+  return [huella(src), (op.hilos ?? []).join(","), op.anchoMm?.toFixed(1) ?? "", op.lado].join("|");
+}
+
+/** Lo ya calculado (para pintar sin parpadeo). `undefined` = no se ha pedido. */
+export function vistaBordadaLista(llave: string): VistaBordadaHD | null | undefined {
+  return LISTAS.get(llave);
+}
+
+async function medir(url: string): Promise<{ w: number; h: number }> {
+  const img = new Image();
+  img.src = url;
+  await img.decode().catch(() => undefined);
+  return { w: img.naturalWidth || 1, h: img.naturalHeight || 1 };
+}
+
+export function vistaBordada(
+  src: string,
+  op: { hilos?: readonly string[] | undefined; anchoMm?: number | undefined; lado: number },
+): Promise<VistaBordadaHD | null> {
+  const llave = llaveVistaBordada(src, op);
+  if (LISTAS.has(llave)) return Promise.resolve(LISTAS.get(llave) ?? null);
+  const hay = EN_CURSO.get(llave);
+  if (hay) return hay;
+  const p = turno(async (): Promise<VistaBordadaHD | null> => {
+    try {
+      const arte = await (await fetch(src)).blob();
+      const r = await preparar(arte, op.lado);
+      if (!r || !r.ok || r.camino === "ninguno" || !r.png) return null;
+      let png = r.png;
+      if (r.camino === "motor") {
+        const motor = await import("./motor-hd").catch(() => null);
+        if (!motor) return null;
+        png = (
+          await motor.renderBordadoHD(r.png, {
+            ladoMayor: op.lado,
+            ...(op.anchoMm ? { anchoMm: op.anchoMm } : {}),
+            ...(op.hilos?.length ? { hilos: [...op.hilos] } : {}),
+          })
+        ).blob;
+      }
+      const url = URL.createObjectURL(png);
+      const { w, h } = await medir(url);
+      return { url, clase: r.clase, camino: r.camino, ancho: w, alto: h };
+    } catch {
+      return null;
+    }
+  });
+  EN_CURSO.set(llave, p);
+  void p.then((v) => {
+    EN_CURSO.delete(llave);
+    if (LISTAS.size >= TOPE) {
+      const [vieja, valor] = LISTAS.entries().next().value ?? [];
+      if (vieja !== undefined) {
+        LISTAS.delete(vieja);
+        if (valor) URL.revokeObjectURL(valor.url);
+      }
+    }
+    LISTAS.set(llave, v);
+  });
+  return p;
+}
+
+/** De la paleta del mapa de hilos ({r,g,b}) a #rrggbb para el motor. */
+export function hilosHex(
+  paleta: ReadonlyArray<{ r: number; g: number; b: number }> | undefined,
+): string[] | undefined {
+  if (!paleta?.length) return undefined;
+  const h = (v: number) =>
+    Math.max(0, Math.min(255, Math.round(v)))
+      .toString(16)
+      .padStart(2, "0");
+  return paleta.map((c) => `#${h(c.r)}${h(c.g)}${h(c.b)}`);
+}
