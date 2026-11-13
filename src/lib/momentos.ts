@@ -1,7 +1,7 @@
 import type { Encabezado, Entrega, Opciones, Partida, Totales } from "@/lib/calculo";
 import { bordadosDeRenglon, piezasDe } from "@/lib/calculo";
 import { bordadosSinGenerar, hayBordado, revisarCierre, type PuntoDeCierre } from "@/lib/cierre";
-import { facturaDe } from "@/lib/sat";
+import { correoCompleto, facturaDe } from "@/lib/sat";
 import type { Pago } from "@/lib/pago";
 import { SUCURSALES } from "@/lib/datos-reales";
 
@@ -140,18 +140,27 @@ function huecosDeArmar(p: EstadoDelPedido): Hueco[] {
    * autorización del logotipo, así que su motivo cambia según el pedido. */
   const hayBordado = tieneBordado(partidas, opciones);
   const telOk = e.telefono.replace(/\D/g, "").length === 10;
+  /* Sin WhatsApp pero con correo, el contacto ya está (Diego, 2026-11-13). */
+  const soloCorreo = e.telefono.replace(/\D/g, "").length === 0 && correoCompleto(e.correo);
   out.push({
     id: "cliente.telefono",
     bloque: "Cliente",
     momento: "armar",
     titulo: "WhatsApp",
-    estado: propuesto("cliente.telefono") ? "propuesto" : telOk ? "confirmado" : "pendiente",
-    valor: prop["cliente.telefono"] ?? (telOk ? formatoTelefono(e.telefono) : undefined),
-    detalle: telOk
-      ? undefined
-      : e.telefono.trim()
-        ? `Ese teléfono va con 10 dígitos — te faltan ${10 - e.telefono.replace(/\D/g, "").length}.`
-        : "Falta el WhatsApp, diez dígitos.",
+    estado: propuesto("cliente.telefono")
+      ? "propuesto"
+      : telOk || soloCorreo
+        ? "confirmado"
+        : "pendiente",
+    valor:
+      prop["cliente.telefono"] ??
+      (telOk ? formatoTelefono(e.telefono) : soloCorreo ? "Sin WhatsApp · por correo" : undefined),
+    detalle:
+      telOk || soloCorreo
+        ? undefined
+        : e.telefono.trim()
+          ? `Ese teléfono va con 10 dígitos — te faltan ${10 - e.telefono.replace(/\D/g, "").length}.`
+          : "Falta el WhatsApp, diez dígitos.",
     patron: "P3.telefono",
     motivo: hayBordado
       ? "Es para mandarle el logo a autorizar antes de bordarlo."

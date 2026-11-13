@@ -100,6 +100,26 @@ comprobar(
   "con factura sin CP → pendiente de captura",
   facturaSinCp.pendientes.some((p) => p.campo === "clienteNuevo.cp" && p.tipo === "captura"),
 );
+/* Teléfono o correo, uno de los dos (Diego, 2026-11-13). */
+const soloCorreo = altaDelClienteNuevo(
+  { ...nuevo, telefono: "", correo: "cliente@ejemplo.com" },
+  "",
+);
+comprobar(
+  "sin WhatsApp pero con correo: el alta sale con tel1 vacío",
+  !soloCorreo.pendientes.some((p) => p.campo === "clienteNuevo.tel1") &&
+    soloCorreo.datos?.tel1 === "",
+);
+const soloTel = altaDelClienteNuevo({ ...nuevo, correo: "" }, "");
+comprobar(
+  "con WhatsApp y sin correo: no falta contacto",
+  !soloTel.pendientes.some((p) => p.campo === "clienteNuevo.tel1"),
+);
+const ninguno = altaDelClienteNuevo({ ...nuevo, telefono: "", correo: "" }, "");
+comprobar(
+  "sin WhatsApp ni correo: falta un contacto",
+  ninguno.pendientes.some((p) => p.campo === "clienteNuevo.tel1" && /correo/.test(p.motivo)),
+);
 const sinTel = altaDelClienteNuevo({ ...nuevo, telefono: "833" }, "");
 comprobar(
   "sin WhatsApp → pendiente",

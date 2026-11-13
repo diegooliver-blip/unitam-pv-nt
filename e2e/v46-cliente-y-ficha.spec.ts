@@ -73,7 +73,9 @@ test("cliente registrado: búsqueda y tarjeta en una pantalla antes del catálog
   await page.screenshot({ path: "test-results/v46-hoja-de-prenda.png" });
 });
 
-test("cliente nuevo: sin nombre, teléfono y correo no continúa", async ({ page }) => {
+/* TELÉFONO O CORREO, UNO DE LOS DOS (Diego, 2026-11-13). Sustituye el correo
+ * obligatorio del 2026-11-06. */
+test("cliente nuevo: con WhatsApp el correo se puede dejar vacío", async ({ page }) => {
   await entrar(page);
   await elegirCamino(page, "nuevo");
 
@@ -86,17 +88,33 @@ test("cliente nuevo: sin nombre, teléfono y correo no continúa", async ({ page
   await expect(seguir).toBeEnabled();
   await nombre.press("Enter");
 
-  /* Teléfono: diez dígitos. */
   await page.getByPlaceholder("833 123 4567").fill("8331234567");
 
-  /* Correo: obligatorio. Vacío o mal escrito, «Seguir» apagado y el motivo. */
+  /* Correo vacío: ya puede seguir. Mal escrito, no. */
   const correo = page.getByPlaceholder("correo@delcliente.com");
   await expect(correo).toBeVisible();
-  await expect(seguir).toBeDisabled();
-  await expect(page.getByTestId("motivo-no-sigue")).toContainText(/falta el correo/i);
   await correo.fill("cliente@");
   await expect(seguir).toBeDisabled();
   await expect(page.getByTestId("motivo-no-sigue")).toContainText(/forma de correo/i);
+  await correo.fill("");
+  await expect(seguir).toBeEnabled();
+  await seguir.click();
+  await expect(page.getByRole("button", { name: /venta de mostrador/i })).toBeVisible();
+});
+
+test("cliente nuevo: sin WhatsApp el correo es obligatorio", async ({ page }) => {
+  await entrar(page);
+  await elegirCamino(page, "nuevo");
+  const nombre = page.getByPlaceholder(/nombre, empresa/i);
+  await nombre.fill("CLIENTE SIN WHATSAPP");
+  await nombre.press("Enter");
+
+  await page.getByTestId("sin-whatsapp").click();
+  const seguir = page.getByRole("button", { name: "Seguir" });
+  const correo = page.getByPlaceholder("correo@delcliente.com");
+  await expect(correo).toBeVisible();
+  await expect(seguir).toBeDisabled();
+  await expect(page.getByTestId("motivo-no-sigue")).toContainText(/único contacto/i);
   await expect(page.getByRole("button", { name: /venta de mostrador/i })).toHaveCount(0);
 
   await escribirCorreo(page, "cliente@ejemplo.com");

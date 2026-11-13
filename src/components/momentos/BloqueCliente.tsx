@@ -143,7 +143,9 @@ export function BloqueCliente({
    * un alta completa se daba por lista otra vez en el primer render y
    * `onListo` rebotaba a prendas: atrás no hacía nada visible. */
   const [editando, setEditando] = useState<Paso | null>(() =>
-    desdeAtras && e.cliente.trim().length > 1 && telefonoCompleto(e.telefono)
+    desdeAtras &&
+    e.cliente.trim().length > 1 &&
+    (telefonoCompleto(e.telefono) || correoCompleto(e.correo))
       ? e.rfc && e.rfc !== RFC_MOSTRADOR
         ? "regimen"
         : "factura"
@@ -162,12 +164,22 @@ export function BloqueCliente({
   const nombre = e.cliente.trim();
   const nombreOk = nombre.length > 1;
   const telOk = telefonoCompleto(e.telefono);
-  /* Obligatorio desde el 2026-11-06 (Diego: «NO lo deje continuar si no
-   * agrega un correo electrónico, teléfono de contacto y nombre»). */
   const correoOk = correoCompleto(e.correo);
+  /* TELÉFONO O CORREO, UNO DE LOS DOS (Diego, 2026-11-13: «con que ponga
+   * telefono o correo, uno de los dos, ya permitele continuar»). Sustituye
+   * el correo obligatorio del 2026-11-06. El WhatsApp se puede saltar con
+   * «No tiene WhatsApp» y entonces el correo es obligatorio; con WhatsApp,
+   * el correo se puede dejar vacío. Lo que se escribe a medias no sirve. */
+  const telVacio = e.telefono.replace(/\D/g, "").length === 0;
+  const [sinWhatsApp, setSinWhatsApp] = useState(() => telVacio && correoOk);
+  const telResuelto = telOk || (sinWhatsApp && telVacio);
+  const correoVacio = e.correo.trim() === "";
+  const correoSirve = correoOk || (telOk && correoVacio);
   /* El correo no tiene largo correcto: «x@gmail.co» ya es válido a media
    * escritura. Su turno sólo se cierra con «Seguir» o Enter. */
-  const [correoDicho, setCorreoDicho] = useState(() => correoOk);
+  const [correoDicho, setCorreoDicho] = useState(
+    () => correoOk || (desdeAtras && telOk && correoVacio),
+  );
   const rfcOk = rfcValido(e.rfc);
   const cpOk = CP_VALIDO(entrega.codigoPostal);
   const persona = personaDeRfc(e.rfc);
@@ -182,8 +194,8 @@ export function BloqueCliente({
    * que una pantalla acepta y la otra no. */
   const listo =
     nombreOk &&
-    telOk &&
-    correoOk &&
+    telResuelto &&
+    correoSirve &&
     estadoClave === "ok" &&
     (factura === false || (factura === true && fiscalOk));
 
@@ -211,9 +223,9 @@ export function BloqueCliente({
     editando ??
     (!nombreOk
       ? "nombre"
-      : !telOk
+      : !telResuelto
         ? "tel"
-        : !correoOk || !correoDicho
+        : !correoSirve || !correoDicho
           ? "correo"
           : factura === null
             ? "factura"
@@ -413,9 +425,9 @@ export function BloqueCliente({
     ...base,
     id: "cliente.telefono",
     titulo: "WhatsApp",
-    estado: telOk ? "confirmado" : "pendiente",
-    valor: telOk ? formatoTelefono(e.telefono) : undefined,
-    detalle: telOk ? undefined : FALTA.tel,
+    estado: telResuelto ? "confirmado" : "pendiente",
+    valor: telOk ? formatoTelefono(e.telefono) : telResuelto ? "No tiene WhatsApp" : undefined,
+    detalle: telResuelto ? undefined : FALTA.tel,
     patron: "P3.telefono",
     motivo: MOTIVO.tel,
   });
@@ -450,9 +462,10 @@ export function BloqueCliente({
     ...base,
     id: "cliente.correo",
     titulo: "Correo",
-    estado: correoOk ? "confirmado" : e.correo.trim() === "" ? "pendiente" : "aviso",
-    valor: correoOk ? e.correo.trim() : undefined,
-    detalle: correoOk ? undefined : avisoCorreo(e.correo),
+    estado:
+      correoOk || (correoSirve && correoDicho) ? "confirmado" : correoVacio ? "pendiente" : "aviso",
+    valor: correoOk ? e.correo.trim() : correoSirve && correoDicho ? "Sin correo" : undefined,
+    detalle: correoSirve ? undefined : avisoCorreo(e.correo),
     patron: "P3.texto",
     motivo: MOTIVO.correo,
   });
@@ -720,7 +733,7 @@ export function BloqueCliente({
                 aviso={
                   revisando("tel") && !telOk
                     ? e.telefono.replace(/\D/g, "").length === 0
-                      ? "Sin el WhatsApp no hay por dónde mandarle el logo — van diez dígitos."
+                      ? "Van diez dígitos. Si no tiene WhatsApp, toca «No tiene WhatsApp» y pon su correo."
                       : `Ese teléfono va con 10 dígitos — te faltan ${enLetras(10 - e.telefono.replace(/\D/g, "").length)}.`
                     : null
                 }
@@ -730,10 +743,30 @@ export function BloqueCliente({
               >
                 <TecladoNumerico
                   valor={e.telefono}
-                  onCambio={(v) => setEncabezado({ telefono: v })}
+                  onCambio={(v) => {
+                    setSinWhatsApp(false);
+                    setEncabezado({ telefono: v });
+                  }}
                   onCompleto={() => salir("tel", true)}
                   etiqueta="WhatsApp del cliente"
                 />
+                {/* Uno de los dos basta (Diego, 2026-11-13): sin WhatsApp, el
+                 * correo pasa a ser obligatorio en el turno siguiente. */}
+                <div className="mt-3 flex justify-center">
+                  <button
+                    type="button"
+                    data-testid="sin-whatsapp"
+                    className="tela-boton-hilo min-w-[12rem]"
+                    data-variante="suave"
+                    onClick={() => {
+                      setEncabezado({ telefono: "" });
+                      setSinWhatsApp(true);
+                      salir("tel", true);
+                    }}
+                  >
+                    No tiene WhatsApp · usar su correo
+                  </button>
+                </div>
               </Control>
             )}
 
@@ -867,16 +900,16 @@ export function BloqueCliente({
 
             {visible === "correo" && (
               <Control
-                onSeguir={() => salir("correo", correoOk)}
-                puede={correoOk}
+                onSeguir={() => salir("correo", correoSirve)}
+                puede={correoSirve}
                 aviso={
-                  !correoOk && (revisando("correo") || correoInterno(e.correo))
+                  !correoSirve && (revisando("correo") || correoInterno(e.correo))
                     ? avisoCorreo(e.correo)
                     : null
                 }
                 falta={
-                  e.correo.trim() === ""
-                    ? "Falta el correo del cliente: sin él no se puede continuar."
+                  correoVacio
+                    ? "Sin WhatsApp, el correo es su único contacto: sin él no se puede continuar."
                     : "Ese correo todavía no tiene forma de correo (nombre@dominio.com)."
                 }
               >
@@ -892,7 +925,7 @@ export function BloqueCliente({
                   onKeyDown={(ev) => {
                     if (ev.key !== "Enter") return;
                     ev.preventDefault();
-                    salir("correo", correoOk);
+                    salir("correo", correoSirve);
                   }}
                   className="tela-campo"
                 />

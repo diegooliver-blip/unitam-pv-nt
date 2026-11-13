@@ -2148,7 +2148,7 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
 
 ## 2026-11-06 · Cliente nuevo con correo obligatorio; búsqueda y datos en una pantalla
 
-- **2026-11-06 · Cliente nuevo: nombre, teléfono y correo obligatorios.** «Cuando es cliente nuevo
+- **2026-11-06 · Cliente nuevo: nombre, teléfono y correo obligatorios.** *(Sustituido el 2026-11-13: teléfono o correo, uno de los dos.)* «Cuando es cliente nuevo
   necesito que NO lo deje continuar si no agrega un correo electrónico, telefono de contacto y
   nombre del cliente nuevo.» En el alta (`BloqueCliente.tsx`) el correo es un turno propio, justo
   después del WhatsApp (nombre → WhatsApp → correo → ¿lleva factura?): vacío, sin forma de correo
@@ -2260,3 +2260,17 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   «Copiado de PB123 · N cosas por revisar» del momento Armar hasta cerrarla a mano. ERP caído o 404:
   mensaje en español y «Reintentar». La copia fiel (`comprar-otra-vez.ts`, medida fija) no cambia;
   `generado` sigue naciendo en false. Eval `reglas-repetir-ultimo-pedido.ts`.
+
+## 2026-11-13 · Cliente nuevo: teléfono o correo, uno de los dos
+
+- **2026-11-13 · Basta con el WhatsApp o el correo.** «Cuando sea un cliente nuevo, permite que
+  pueda continuar SIN poner forzosamente el correo electronico, con que ponga telefono o correo,
+  uno de los dos, ya permitele continuar.» En el alta (`BloqueCliente.tsx`) el turno del WhatsApp
+  tiene «No tiene WhatsApp · usar su correo»; sin WhatsApp el correo es obligatorio («Sin
+  WhatsApp, el correo es su único contacto»). Con WhatsApp el correo puede quedar vacío («Sin
+  correo» en la hoja). Lo escrito a medias (teléfono de menos de 10 dígitos, correo sin forma o de
+  UNITAM) sigue sin servir. El alta al NT (`alta-cliente.ts`) manda `tel1` vacío cuando sólo hay
+  correo; es la regla del propio ERP para prospectos, «Capture por lo menos un teléfono o un
+  correo» (`UscProspectosEdit.cs:272-277`). *(Sustituye «nombre, teléfono y correo obligatorios»
+  del 2026-11-06; el nombre sigue obligatorio.)* e2e `v46-cliente-y-ficha`, eval
+  `reglas-alta-cliente-nt.ts`.

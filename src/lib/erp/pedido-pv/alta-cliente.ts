@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { claveValida } from "@/lib/clave-cliente";
 import { AGENTE_FIJO, SUCURSAL_DEL_ENVIO, USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
-import { CP_VALIDO, RFC_MOSTRADOR } from "@/lib/sat";
+import { correoCompleto, CP_VALIDO, RFC_MOSTRADOR } from "@/lib/sat";
 import type { Pendiente, TipoDePendiente } from "@/lib/erp/pedido-pv/tipos";
 
 /* EL CLIENTE NUEVO, DADO DE ALTA EN EL NT ANTES DE SU PEDIDO.
@@ -59,7 +59,7 @@ export const AltaClienteNtZ = z.strictObject({
   estado: z.string().max(29),
   /** Vacío sólo con RFC genérico: el bridge pone el CP de la sucursal. */
   cp: z.string().regex(/^(\d{5})?$/, "código postal de cinco dígitos"),
-  tel1: z.string().regex(/^\d{10}$/, "teléfono de diez dígitos"),
+  tel1: z.string().regex(/^(\d{10})?$/, "teléfono de diez dígitos o vacío"),
   tel2: z.string().max(21),
   fax: z.string().max(21),
   agente: z.string().trim().min(1).max(15),
@@ -163,8 +163,16 @@ export function altaDelClienteNuevo(
     );
   const nombre = c.nombre.trim().toUpperCase();
   if (!nombre) falta("nombre", "Falta el nombre del cliente.");
+  /* TELÉFONO O CORREO, UNO DE LOS DOS (Diego, 2026-11-13). Es la regla del
+   * propio ERP para los prospectos: «Capture por lo menos un teléfono o un
+   * correo» (UscProspectosEdit.cs:272-277). Un teléfono a medias sigue sin
+   * servir; vacío, si hay correo, va vacío. */
   const tel1 = telefonoDelAlta(c.telefono);
-  if (tel1.length !== 10) falta("tel1", "Falta el WhatsApp del cliente a diez dígitos.");
+  const conCorreo = correoCompleto(c.correo);
+  if (tel1.length > 0 && tel1.length !== 10)
+    falta("tel1", "El WhatsApp del cliente va con diez dígitos.");
+  else if (tel1.length === 0 && !conCorreo)
+    falta("tel1", "Falta un contacto del cliente: su WhatsApp o su correo.");
 
   const rfc = c.rfc.trim().toUpperCase() || RFC_MOSTRADOR;
   const mostrador = rfc === RFC_MOSTRADOR;
