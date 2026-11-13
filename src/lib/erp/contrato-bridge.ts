@@ -439,6 +439,11 @@ export type LogoDePartidaDelErp = z.infer<typeof LogoDePartidaDelErp>;
 export const TextoDePartidaDelErp = z.object({
   /** Renglones de pvPedNombre: nombre, depto y texto3, con letra y color. */
   renglones: z.array(z.object({ texto: z.string(), letra: z.string(), color: z.string() })),
+  /** `pvPedNomMod.Cantidad`: piezas de ESTA partida que llevan este nombre
+   *  (textos-bordados.md N3). Ausente = el ERP no lo dijo. */
+  cantidad: z.number().optional(),
+  /** `pvPedNomMod.mc`: esas piezas iban de manga corta (recortada). */
+  mangaCorta: z.boolean().optional(),
 });
 
 export const PartidaDelPedidoErp = z.object({
@@ -454,6 +459,9 @@ export const PartidaDelPedidoErp = z.object({
   clase: z.string(),
   logos: z.array(LogoDePartidaDelErp),
   textos: z.array(TextoDePartidaDelErp),
+  /** Piezas de la partida que iban de manga corta (`pvPedNomMod.mc` o el `mc`
+   *  del encabezado, que marca todo el pedido). 0/ausente = ninguna. */
+  piezasMangaCorta: z.number().optional(),
 });
 export type PartidaDelPedidoErp = z.infer<typeof PartidaDelPedidoErp>;
 

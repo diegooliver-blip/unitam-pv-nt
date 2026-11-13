@@ -26,6 +26,8 @@ const n = (v: unknown): number => {
   const x = Number(v);
   return Number.isFinite(x) ? x : 0;
 };
+/** Bandera del ERP: bit, 1/0 o 'S'/'N'. */
+const si = (v: unknown): boolean => v === true || v === 1 || /^(S|SI|1|TRUE)$/i.test(t(v));
 const iso = (v: unknown): string => {
   if (v instanceof Date) return v.toISOString();
   const d = new Date(String(v ?? ""));
@@ -73,8 +75,17 @@ export function adaptarPedido(rs: Fila[][]): PedidoDelErp | null {
   const partidas = rs[2] ?? [];
   const nomMod = rs[3] ?? [];
   const kitLog = rs[4] ?? [];
-  const kitDe = new Map<string, string>();
-  for (const f of nomMod) kitDe.set(t(f["num_part"]), t(f["kit"]));
+  /* Un mismo consecutivo de nombre puede colgar de varias partidas (el SP
+   * agrupa por partida, nombre, SKU y MC: textos-bordados.md N3), así que se
+   * guardan TODAS sus filas, no la última. */
+  const filasDeKit = new Map<string, Fila[]>();
+  for (const f of nomMod) {
+    const k = t(f["kit"]);
+    filasDeKit.set(k, [...(filasDeKit.get(k) ?? []), f]);
+  }
+  const nombrePorNum = new Map<string, Fila>();
+  for (const x of nombres) nombrePorNum.set(t(x["num_part"]), x);
+  const todoMc = si(enc["mc"]);
   return {
     serie: t(enc["serie"]),
     folio: t(enc["folio"]),
@@ -107,9 +118,19 @@ export function adaptarPedido(rs: Fila[][]): PedidoDelErp | null {
             cantidad: n(l["cantidad"]),
             conNombre: l["ValidarNombres"] === true || l["ValidarNombres"] === 1,
           })),
-        textos: nombres
-          .filter((x) => kitDe.get(t(x["num_part"])) === numPart)
-          .map((x) => ({
+        piezasMangaCorta: todoMc
+          ? n(p["cantidad"])
+          : (filasDeKit.get(numPart) ?? [])
+              .filter((f) => si(f["mc"]))
+              .reduce((a, f) => a + n(f["Cantidad"] ?? f["cantidad"]), 0),
+        textos: (filasDeKit.get(numPart) ?? [])
+          .map((f) => ({ f, x: nombrePorNum.get(t(f["num_part"])) }))
+          .filter((y): y is { f: Fila; x: Fila } => !!y.x)
+          .map(({ f, x }) => ({
+            ...(f["Cantidad"] != null || f["cantidad"] != null
+              ? { cantidad: n(f["Cantidad"] ?? f["cantidad"]) }
+              : {}),
+            mangaCorta: todoMc || si(f["mc"]),
             renglones: [
               { texto: t(x["nombre"]), letra: t(x["cve_letran"]), color: t(x["cve_colorn"]) },
               { texto: t(x["depto"]), letra: t(x["cve_letrad"]), color: t(x["cve_colord"]) },

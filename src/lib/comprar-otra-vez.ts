@@ -8,6 +8,7 @@ import { formatoMXN, listaValida, type Lista } from "@/lib/precios";
 import { precioOficialDe } from "@/lib/precio-de-partida";
 import { mangaDeDescripcion } from "@/lib/erp/catalogo-vivo";
 import { topeDelNt } from "@/lib/erp/estado-de-talla";
+import { recorteDeMangaPara } from "@/lib/manga-de-la-prenda";
 import type {
   ArticuloDelErp,
   PartidaDelPedidoErp,
@@ -57,7 +58,6 @@ import type {
 export type AvisoDeCopia = { renglon: string; motivo: string; nivel?: "info" | "fuera" };
 export type PartidaNueva = Omit<Partida, "id" | "grupo" | "express">;
 export type ResultadoDeCopia = { partidas: PartidaNueva[]; avisos: AvisoDeCopia[] };
-
 const TAMANOS: Record<string, TamanoBordado> = {
   Chico: "chico",
   Mediano: "mediano",
@@ -194,6 +194,8 @@ function eleccionesDe(
   modelo: string,
   etiqueta: string,
   avisos: AvisoDeCopia[],
+  /** El texto de ESTAS piezas (nombres por pieza); `null` = sin texto. */
+  t: TextoDelErp | null,
 ): Record<string, Eleccion> {
   const out: Record<string, Eleccion> = {};
   for (const l of p.logos) {
@@ -210,7 +212,6 @@ function eleccionesDe(
     if (esTextoBordado(l)) {
       /* Texto bordado (pvpednombre): modo texto con sus renglones, letra y
        * color. Sin logotipo ni tamaño; NUNCA generado. */
-      const t = p.textos[0];
       if (!t) {
         avisos.push({
           renglon: etiqueta,
@@ -227,12 +228,6 @@ function eleccionesDe(
         texto: textoDe(t),
         generado: false,
       };
-      if (p.textos.length > 1)
-        avisos.push({
-          renglon: etiqueta,
-          motivo: `${p.textos.length} nombres distintos: sólo se copió el primero`,
-          nivel: "info",
-        });
       continue;
     }
     const tam = tamanoDeClave(l.claveTamano);
@@ -249,14 +244,13 @@ function eleccionesDe(
         motivo: `${l.logo}: confirma la técnica (${l.claveTamano} sirve a varias; quedó «${tam.tipo}»)`,
         nivel: "info",
       });
-    const textos = l.conNombre ? p.textos : [];
-    if (l.conNombre && textos.length === 0)
+    if (l.conNombre && !t)
       avisos.push({
         renglon: etiqueta,
         motivo: `${l.logo}: era de nombre y el pedido no trae el texto; captúralo`,
         nivel: "info",
       });
-    const texto = textos[0];
+    const texto = l.conNombre ? t : null;
     out[clave] = {
       ...ELECCION_INICIAL,
       logo: l.logo,
@@ -267,12 +261,6 @@ function eleccionesDe(
       ...(texto ? { texto: textoDe(texto) } : {}),
       generado: false,
     };
-    if (textos.length > 1)
-      avisos.push({
-        renglon: etiqueta,
-        motivo: `${textos.length} nombres distintos: sólo se copió el primero`,
-        nivel: "info",
-      });
   }
   if (p.textos.length > 0 && !p.logos.some((l) => l.conNombre || esTextoBordado(l)))
     avisos.push({
@@ -280,6 +268,86 @@ function eleccionesDe(
       motivo: "trae textos sin logotipo de nombre: vuelve a capturarlos",
     });
   return out;
+}
+
+/** NOMBRES POR PIEZA Y MANGA CORTA (Diego, 2026-11-12: «que jale EXACTAMENTE
+ *  la última compra»). La partida se parte en grupos de piezas: uno por nombre
+ *  con su `pvPedNomMod.Cantidad` y su `mc`, y el resto sin nombre. Si el ERP no
+ *  dice cuántas piezas lleva cada nombre y no es uno por pieza, los nombres NO
+ *  se copian (repetir el primero bordaría N veces el mismo) y se avisa. */
+export type GrupoDePiezas = { cantidad: number; texto: TextoDelErp | null; mangaCorta: boolean };
+export function gruposDePiezas(
+  p: PartidaDelPedidoErp,
+  cantidad: number,
+  etiqueta: string,
+  avisos: AvisoDeCopia[],
+): GrupoDePiezas[] {
+  const mcTotal = Math.min(cantidad, Math.max(0, Math.round(p.piezasMangaCorta ?? 0)));
+  const sinTexto = (n: number, mc: number): GrupoDePiezas[] =>
+    [
+      { cantidad: Math.min(mc, n), texto: null, mangaCorta: true },
+      { cantidad: n - Math.min(mc, n), texto: null, mangaCorta: false },
+    ].filter((g) => g.cantidad > 0);
+  const textos = p.textos;
+  if (textos.length === 0) return sinTexto(cantidad, mcTotal);
+  if (textos.length === 1 && textos[0]!.cantidad == null)
+    return sinTexto(cantidad, mcTotal).map((g) => ({ ...g, texto: textos[0]! }));
+  const conCantidad = textos.every((x) => (x.cantidad ?? 0) > 0);
+  const porPieza = !conCantidad && textos.length === cantidad;
+  const suma = conCantidad ? textos.reduce((a, x) => a + Math.round(x.cantidad!), 0) : cantidad;
+  if ((!conCantidad && !porPieza) || suma > cantidad) {
+    avisos.push({
+      renglon: etiqueta,
+      motivo: `${textos.length} nombres distintos y el ERP no dice cuántas piezas lleva cada uno: los nombres NO se copiaron; captúralos`,
+      nivel: "fuera",
+    });
+    return sinTexto(cantidad, mcTotal);
+  }
+  const grupos: GrupoDePiezas[] = textos.map((x) => ({
+    cantidad: conCantidad ? Math.round(x.cantidad!) : 1,
+    texto: x,
+    mangaCorta: !!x.mangaCorta,
+  }));
+  const mcConNombre = grupos.reduce((a, g) => a + (g.mangaCorta ? g.cantidad : 0), 0);
+  return [...grupos, ...sinTexto(cantidad - suma, Math.max(0, mcTotal - mcConNombre))];
+}
+
+/** Manga del renglón: «Corta» + recorte si la compra iba recortada y la prenda
+ *  se puede cortar hoy; si no, se copia como viene y se avisa. */
+function mangaDe(
+  mangaCorta: boolean,
+  prenda: { sku: string; clase: string; descripcion: string; manga: string },
+  etiqueta: string,
+  avisos: AvisoDeCopia[],
+): Pick<RenglonTalla, "manga" | "recorte"> {
+  if (!mangaCorta) return { manga: "Original", recorte: false };
+  const v = recorteDeMangaPara(prenda);
+  if (!v) {
+    /* No es de manga larga de fábrica: nada que recortar. Si ni la ficha dice
+     * la manga, se avisa en vez de callarlo. */
+    if (!/corta/i.test(prenda.manga))
+      avisos.push({
+        renglon: etiqueta,
+        motivo: "iba de manga corta y no se sabe la manga de este modelo: confírmala",
+        nivel: "info",
+      });
+    return { manga: "Original", recorte: false };
+  }
+  if (v.sePuedeCortar) {
+    if (v.pideConfirmacion)
+      avisos.push({
+        renglon: etiqueta,
+        motivo: `manga recortada a corta: ${v.motivo}`,
+        nivel: "info",
+      });
+    return { manga: "Corta", recorte: true };
+  }
+  avisos.push({
+    renglon: etiqueta,
+    motivo: `iba recortada a manga corta y hoy no se puede: ${v.motivo}`,
+    nivel: "fuera",
+  });
+  return { manga: "Original", recorte: false };
 }
 
 /** El pedido del ERP como partidas nuevas del carrito, con la lista de hoy.
@@ -315,27 +383,29 @@ export function comprarOtraVez(
         continue;
       }
       for (const m of r.avisos) avisos.push({ renglon: etiqueta, motivo: m, nivel: "info" });
-      agregar(
-        porModelo,
-        {
-          modelo,
-          descripcion: r.descripcion,
-          color: "",
-          genero: "NA",
-          material: "",
-          mangaBase: mangaDeDescripcion(r.descripcion),
-          lista,
-        },
-        {
+      const cabeza = {
+        modelo,
+        descripcion: r.descripcion,
+        color: "",
+        genero: "NA",
+        material: "",
+        mangaBase: mangaDeDescripcion(r.descripcion),
+        lista,
+      };
+      for (const g of gruposDePiezas(p, r.cantidad, etiqueta, avisos))
+        agregar(porModelo, cabeza, {
           sku: `${modelo}-${talla}`,
           talla,
-          cantidad: r.cantidad,
+          cantidad: g.cantidad,
           precio: r.precio,
-          manga: "Original",
-          recorte: false,
-          elecciones: eleccionesDe(p, modelo, etiqueta, avisos),
-        },
-      );
+          ...mangaDe(
+            g.mangaCorta,
+            { sku: modelo, clase: p.clase, descripcion: r.descripcion, manga: cabeza.mangaBase },
+            etiqueta,
+            avisos,
+          ),
+          elecciones: eleccionesDe(p, modelo, etiqueta, avisos, g.texto),
+        });
       continue;
     }
     if (!prenda.cotizable) {
@@ -359,31 +429,41 @@ export function comprarOtraVez(
     }
     const cantidad = Math.round(p.cantidad);
     if (cantidad <= 0) continue;
-    const renglon: RenglonTalla = {
-      sku: `${prenda.sku}-${talla}`,
-      talla,
-      cantidad,
-      precio,
-      manga: "Original",
-      recorte: false,
-      elecciones: eleccionesDe(p, prenda.sku, etiqueta, avisos),
+    const cabeza = {
+      modelo: prenda.sku,
+      descripcion: prenda.descripcion,
+      color: prenda.color,
+      genero: prenda.genero || "NA",
+      material: prenda.material,
+      mangaBase: prenda.manga,
+      lista,
     };
-    agregar(
-      porModelo,
-      {
-        modelo: prenda.sku,
-        descripcion: prenda.descripcion,
-        color: prenda.color,
-        genero: prenda.genero || "NA",
-        material: prenda.material,
-        mangaBase: prenda.manga,
-        lista,
-      },
-      renglon,
-    );
+    for (const g of gruposDePiezas(p, cantidad, etiqueta, avisos))
+      agregar(porModelo, cabeza, {
+        sku: `${prenda.sku}-${talla}`,
+        talla,
+        cantidad: g.cantidad,
+        precio,
+        ...mangaDe(g.mangaCorta, prenda, etiqueta, avisos),
+        elecciones: eleccionesDe(p, prenda.sku, etiqueta, avisos, g.texto),
+      });
   }
+  /* Lo que la lectura del ERP no trae no se inventa: se dice. */
+  avisos.push({
+    renglon: `Compra ${pedido.serie}-${pedido.folio}`,
+    motivo:
+      "las observaciones del pedido y de cada logotipo no vienen en la consulta del ERP: si hacían falta, escríbelas otra vez",
+    nivel: "info",
+  });
   const partidas = [...porModelo.values()].flat();
   for (const p of partidas)
     if (p.renglones.some((r) => Object.keys(r.elecciones).length > 0)) p.llevaBordado = true;
-  return { partidas, avisos };
+  const vistos = new Set<string>();
+  return {
+    partidas,
+    avisos: avisos.filter((a) => {
+      const k = `${a.renglon}|${a.motivo}`;
+      return vistos.has(k) ? false : (vistos.add(k), true);
+    }),
+  };
 }
