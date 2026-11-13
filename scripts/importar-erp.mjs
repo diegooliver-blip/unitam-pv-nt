@@ -1,5 +1,6 @@
 import { readFileSync, existsSync, writeFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { escribirCompacta } from "./compactar-matriz.mjs";
 
 /* Carga los volcados del ERP sin que nadie toque código.
  *
@@ -687,6 +688,8 @@ function importarPosiciones() {
       `${JSON.stringify(doc, null, 1)}\n`,
       "utf8",
     );
+  // La que baja el navegador (hallazgo 49): se rehace siempre con la original.
+  if (!soloVer) escribirCompacta();
   informe.push([
     "posiciones.csv",
     `${lista.length} posiciones, ${doc.cobertura.combinacionesPosicionTalla} combinaciones, ${doc.cobertura.tiposDePrenda.length} tipos de prenda`,

@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { usePedido } from "@/lib/pedido-erp";
 import { huecosDe, huecoVivo, type Hueco } from "@/lib/momentos";
 import { BloqueCliente } from "@/components/momentos/BloqueCliente";
 import { Paso1Cliente } from "@/components/flujo/Paso1Cliente";
 import { Paso2Prendas } from "@/components/flujo/Paso2Prendas";
-import { Paso3Bordado } from "@/components/flujo/Paso3Bordado";
+import { cargarEnReposo } from "@/lib/cargar-en-reposo";
 import { precargarCatalogo } from "@/lib/erp/precarga-catalogo";
 import { useNivelAtras } from "@/lib/atras";
 import { useNivelDelCarrito } from "@/components/flujo/navegacion";
@@ -32,6 +32,12 @@ import { useDireccion } from "@/components/tela/useDireccion";
  */
 
 type Bloque = "cliente" | "prendas" | "bordado";
+
+/* EL ESTUDIO DE BORDADO SE BAJA APARTE (rendimiento, 2026-11-13): no entra a la
+ * carga de la portada; se pide en reposo en cuanto se abre este momento, así
+ * que al llegar a bordar ya está listo. */
+const cargarEstudio = () => import("@/components/flujo/Paso3Bordado");
+const Paso3Bordado = lazy(() => cargarEstudio().then((m) => ({ default: m.Paso3Bordado })));
 
 const BLOQUE_DE: Record<Hueco["bloque"], Bloque> = {
   Cliente: "cliente",
@@ -78,6 +84,7 @@ export function Armar({
   onBloque?: (b: "cliente" | "prendas" | "bordado") => void;
 }) {
   const { encabezado, partidas, totales, entrega, opciones, firma, pagos } = usePedido();
+  useEffect(() => cargarEnReposo(cargarEstudio), []);
 
   /* El bloque abierto a mano gana sobre el que sugiere la ficha: si alguien
    * toca "WhatsApp" cuando ya está en bordado, se edita el WhatsApp. */
@@ -212,13 +219,15 @@ export function Armar({
   ) : (
     /* «Bordados del pedido» ya no va bajo el estudio (limpieza 2026-10-15):
      * el desglose por prenda vive sólo en el cierre. */
-    <Paso3Bordado
-      key={`${partidaABordar ?? "primera"}:${enRevision ? (abrir?.n ?? 0) : 0}`}
-      partidaInicial={partidaABordar}
-      enRevision={enRevision}
-      onContinuar={onCerrar}
-      onAtras={() => setAbiertoAMano("prendas")}
-    />
+    <Suspense fallback={null}>
+      <Paso3Bordado
+        key={`${partidaABordar ?? "primera"}:${enRevision ? (abrir?.n ?? 0) : 0}`}
+        partidaInicial={partidaABordar}
+        enRevision={enRevision}
+        onContinuar={onCerrar}
+        onAtras={() => setAbiertoAMano("prendas")}
+      />
+    </Suspense>
   );
 
   return (

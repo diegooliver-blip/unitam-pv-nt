@@ -9,7 +9,7 @@ import type { ImagenDelAlta } from "@/lib/alta-nt/contrato";
 import { imagenParaElNTDesde } from "@/lib/alta-nt/imagen";
 import type { Fidelidad } from "@/lib/arte-vectorial";
 import { simularAlta, fueRechazado, veredicto, type BaseSimulada } from "@/lib/nt-simulacro";
-import { TECNICAS } from "@/components/erp/AjustarLogotipo";
+import { TECNICAS } from "@/lib/tecnica-del-compilador";
 import { ListoParaElNT } from "@/components/erp/ListoParaElNT";
 import type { Resultado } from "@/lib/logo-imagen";
 import type { MapaDeHilos } from "@/lib/hilos-mapa";

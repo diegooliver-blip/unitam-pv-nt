@@ -160,9 +160,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
          *
          * Se carga solo el peso 600: es para titulos y para enfasis, no para
          * leer parrafos, y cada peso extra es red que la tablet gasta en el
-         * mostrador. */
+         * mostrador.
+         *
+         * GEIST MONO 600 Y 700 (2026-11-13): las cifras de cantidades y precios
+         * usan `font-mono font-bold` (y `hoja-del-pedido.css`, 600); sin esos
+         * pesos el navegador inventaba un negrito falso, borroso en la tablet. */
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Playfair+Display:wght@600&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600;700&family=Playfair+Display:wght@600&display=swap",
       },
       {
         rel: "stylesheet",
