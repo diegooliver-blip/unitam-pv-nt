@@ -1,0 +1,67 @@
+/* «¿Qué lleva?» · Logotipo · Texto (2026-10-28 / 2026-11-14). Colores y letras
+ * de los tokens de la tela (`.estudio-que-va__burbuja`); sólo se agrega el
+ * movimiento y el subtítulo. */
+.que-va__opcion {
+  min-height: 84px;
+  justify-content: flex-start;
+  padding: 12px 22px;
+  text-align: left;
+  animation: que-va-entra 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+  transition:
+    transform 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease;
+}
+.que-va__opcion:hover {
+  transform: translateY(-2px);
+}
+.que-va__opcion[aria-pressed="true"] {
+  transform: scale(1.02);
+}
+.que-va__textos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.que-va__etiqueta {
+  font-size: 1.15rem;
+}
+.que-va__sub {
+  font-size: 0.8rem;
+  font-weight: 500;
+  opacity: 0.75;
+  line-height: 1.2;
+}
+.que-va__panel {
+  animation: que-va-panel 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes que-va-entra {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes que-va-panel {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .que-va__opcion,
+  .que-va__panel {
+    animation: none;
+  }
+}

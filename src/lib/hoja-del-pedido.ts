@@ -19,6 +19,7 @@
 
 import { redondear, sumar } from "@/lib/centavos";
 import type { Eleccion, Partida } from "@/lib/calculo";
+import type { TextoBordado } from "@/lib/bordado";
 import { nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
 import {
   posicionParaCliente,
@@ -61,6 +62,8 @@ export type FilaDePersonalizacion = {
   importe: number;
   sinPrecio: boolean;
   logo: LogoDeLaHoja | null;
+  /** 2026-11-14 · El texto bordado, para su miniatura (`MiniDeTexto`). */
+  texto?: TextoBordado | null;
   /** Etiqueta para Diseño: clave de posición, logo y lista. */
   claveInterna: string;
 };
@@ -159,6 +162,7 @@ function filaDeBordado(b: LineaDeBordado, modelo: string): FilaDePersonalizacion
     importe: b.importe,
     sinPrecio: b.sinPrecio,
     logo: e && !esTexto ? logoDe(e) : null,
+    texto: e && esTexto ? e.texto : null,
     claveInterna: b.claveInterna,
   };
 }

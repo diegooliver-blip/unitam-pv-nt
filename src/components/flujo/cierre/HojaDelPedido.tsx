@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { ImageOff, Minus, Pencil, Plus, X } from "lucide-react";
+import { MiniDeTexto } from "@/components/flujo/cierre/MiniDePersonalizacion";
 import { EditorDePartida } from "@/components/EditorDePartida";
 import { ZoomAlCursor } from "@/components/ZoomAlCursor";
 import { BordadoCompuesto } from "@/components/flujo/paso3/BordadoCompuesto";
@@ -639,6 +640,10 @@ function FilaPersonalizacion({
               <ImageOff aria-hidden className="size-4" />
             )}
           </button>
+        ) : f.texto && f.texto.texto.trim() ? (
+          /* MINI DEL TEXTO (Diego, 2026-10-28 / 2026-11-14), al nivel de la
+           * del logotipo: el texto dibujado con su letra, renglones y hilo. */
+          <MiniDeTexto texto={f.texto} posicion={f.posicion} />
         ) : (
           <>
             {f.titulo}

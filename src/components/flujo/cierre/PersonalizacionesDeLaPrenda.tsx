@@ -1,3 +1,4 @@
+import { TextoEnLaPrenda } from "@/components/erp/TextoEnLaPrenda";
 import type { Partida } from "@/lib/calculo";
 import { logoDe } from "@/lib/hoja-del-pedido";
 import { usePedido } from "@/lib/pedido-erp";
@@ -29,7 +30,12 @@ function Miniatura({ per }: { per: Personalizacion }) {
           <img key={i} src={l.arteSrc} alt="" className="hoja-perso__mini" />
         ) : (
           <span key={i} className="hoja-perso__mini hoja-perso__mini--texto">
-            {e.texto.texto.trim().slice(0, 4) || "Aa"}
+            {e.modo === "texto" && e.texto.texto.trim() ? (
+              /* El texto dibujado con su letra y su hilo (2026-11-14). */
+              <TextoEnLaPrenda texto={e.texto} relieve="suave" />
+            ) : (
+              e.texto.texto.trim().slice(0, 4) || "Aa"
+            )}
           </span>
         );
       })}
