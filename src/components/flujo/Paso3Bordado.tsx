@@ -18,6 +18,7 @@ import {
   type SubpasoDelEstudio,
 } from "./paso3/Editor";
 import { Celebracion } from "@/components/tela";
+import { ProveedorArteEnCurso, useArteEnCursoDelPaso } from "./paso3/arte-en-curso";
 import { fotoDe } from "@/lib/fotos";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { PosicionSinLogotipo } from "./paso3/PosicionSinLogotipo";
@@ -81,6 +82,7 @@ export function Paso3Bordado({
   });
   /* En qué sub-paso del estudio va: GENERAR solo sale en «Tamaño en la prenda». */
   const [subpaso, setSubpaso] = useState<SubpasoDelEstudio>("logotipo");
+  const { reportar: reportarArte, arteEnCurso, enHilos } = useArteEnCursoDelPaso();
   const partida = partidas.find((p) => p.id === activa) ?? partidas[0];
   /* LA PRENDA QUE SE PREVISUALIZA (Diego, 2026-10-28): la tira ofrece TODAS
    * las prendas del carrito, no sólo las que ya llevan bordado, y la talla de
@@ -244,6 +246,15 @@ export function Paso3Bordado({
    * ajustes». Un logotipo que todavía espera su posición no se genera: el
    * cierre ya lo bloquea (`logo-sin-posicion.ts`) y aquí se apaga antes. */
   const enEstudio = subpaso !== "logotipo";
+  /* «ELIGE AL MENOS UN LOGOTIPO…» SÓLO CUANDO DE VERDAD NO HAY NADA (auditoría
+   * 2026-11-14): con un arte en curso (arreglo, «¿Así está bien?», hilos) o un
+   * logotipo/texto ya en la prenda, la ayuda contradecía la pantalla. Con algo
+   * sin lugar pide la posición; con un arte en curso no pide nada. */
+  /* Con un arte en curso (recepción, arreglo, hilos) no se pide nada: la
+   * pantalla de enfrente ya dice qué sigue (revisor del cierre, 2026-11-14). */
+  const ayudaVacia: false | "lugar" | "nada" =
+    listos || arteEnCurso || enHilos ? false : conAlgoSinLugar ? "lugar" : "nada";
+  const barraConAlgo = enCorte.length > 0 || (listos && enEstudio) || ayudaVacia === "lugar";
   const esperandoPosicion = partida
     ? partida.renglones.some((r) => Object.values(r.elecciones).some((e) => e?.sinPosicion))
     : false;
@@ -504,107 +515,117 @@ export function Paso3Bordado({
               onConfirmar={() => irAPrenda(porCambiar, true)}
             />
           )}
-          <Editor
-            key={partida.id}
-            partida={partida}
-            onSubpaso={setSubpaso}
-            skuVisto={skuVisto}
-            onSkuVisto={setSkuVisto}
-            /* «3 Revisar y confirmar» de la tira. Generar es opcional
-             * (2026-11-14): si falta, este toque hace lo mismo que «Generar mi
-             * bordado personalizado» (pregunta por las posiciones vacías igual). */
-            onRevisar={() => {
-              if (motivoParaRevisar(partida)) return;
-              if (todoGenerado(partida)) return setVista("modelado");
-              const vacias = posicionesVacias(partida);
-              if (vacias.length > 0) return setPorPreguntar(vacias);
-              generar();
-            }}
-          />
+          <ProveedorArteEnCurso value={reportarArte}>
+            <Editor
+              key={partida.id}
+              partida={partida}
+              onSubpaso={setSubpaso}
+              skuVisto={skuVisto}
+              onSkuVisto={setSkuVisto}
+              /* «3 Revisar y confirmar» de la tira. Generar es opcional
+               * (2026-11-14): si falta, este toque hace lo mismo que «Generar mi
+               * bordado personalizado» (pregunta por las posiciones vacías igual). */
+              onRevisar={() => {
+                if (motivoParaRevisar(partida)) return;
+                if (todoGenerado(partida)) return setVista("modelado");
+                const vacias = posicionesVacias(partida);
+                if (vacias.length > 0) return setPorPreguntar(vacias);
+                generar();
+              }}
+            />
+          </ProveedorArteEnCurso>
 
           {/* LA ACCIÓN VIVE PEGADA AL PIE del momento: con «Más opciones» abierto
            * o el índice de logos desplegado, «Atrás» y «Generar» siguen a la
            * vista sin que la colaboradora tenga que buscarlos. */}
-          <div className="estudio-acciones mt-4">
-            {enCorte.length > 0 && (
-              <p
-                role="alert"
-                data-testid="aviso-corte-de-manga"
-                className="mb-3 flex items-start gap-2 rounded-xl border border-dashed border-[var(--tela-aviso)] bg-warning/10 px-3 py-2.5 text-[12px] leading-relaxed font-medium text-warning-foreground"
-              >
-                <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-                <span>
-                  {AVISO_CORTE_EN_POSICION} (
-                  {enCorte.map((x) => `${x.modelo} talla ${x.talla}`).join(", ")})
-                </span>
-              </p>
-            )}
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => volverComoElNavegador(onAtras)}
-                data-variante="suave"
-                className="tela-boton-hilo"
-              >
-                <ArrowLeft className="size-4" />
-                Atrás
-              </button>
-              {/* «Generar» aparece solo cuando ya hay qué generar (rediseño). */}
-              {listos && enEstudio && (
-                <button
-                  type="button"
-                  /* Un logotipo que espera posición ya no apaga «Generar»
-                   * (Diego, 2026-10-23): el sistema lo coloca solo antes. */
-                  disabled={!listos || bloqueosTexto.length > 0}
-                  data-testid="generar-bordado"
-                  onClick={() => {
-                    /* Primero se pregunta por cada posición marcada sin logotipo. */
-                    const vacias = posicionesVacias(partida);
-                    if (vacias.length > 0) return setPorPreguntar(vacias);
-                    generar();
-                  }}
-                  data-avanza="si"
-                  className="tela-boton-hilo estudio-generar flex-1"
+          {/* UN SOLO REGRESO EN EL ESTUDIO DE HILOS (auditoría 2026-11-14): ahí
+           * manda su «Volver» (a «¿Así está bien?»); el «Atrás» de esta barra
+           * salía del bordado entero. Si la barra se queda sin nada que decir
+           * (sin «Generar», sin avisos), no se pinta. */}
+          {(!enHilos || barraConAlgo) && (
+            <div className="estudio-acciones mt-4">
+              {enCorte.length > 0 && (
+                <p
+                  role="alert"
+                  data-testid="aviso-corte-de-manga"
+                  className="mb-3 flex items-start gap-2 rounded-xl border border-dashed border-[var(--tela-aviso)] bg-warning/10 px-3 py-2.5 text-[12px] leading-relaxed font-medium text-warning-foreground"
                 >
-                  Generar mi bordado personalizado
-                </button>
+                  <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  <span>
+                    {AVISO_CORTE_EN_POSICION} (
+                    {enCorte.map((x) => `${x.modelo} talla ${x.talla}`).join(", ")})
+                  </span>
+                </p>
               )}
+              <div className="flex flex-wrap items-center gap-3">
+                {!enHilos && (
+                  <button
+                    type="button"
+                    onClick={() => volverComoElNavegador(onAtras)}
+                    data-variante="suave"
+                    className="tela-boton-hilo"
+                  >
+                    <ArrowLeft className="size-4" />
+                    Atrás
+                  </button>
+                )}
+                {/* «Generar» aparece solo cuando ya hay qué generar (rediseño). */}
+                {listos && enEstudio && (
+                  <button
+                    type="button"
+                    /* Un logotipo que espera posición ya no apaga «Generar»
+                     * (Diego, 2026-10-23): el sistema lo coloca solo antes. */
+                    disabled={!listos || bloqueosTexto.length > 0}
+                    data-testid="generar-bordado"
+                    onClick={() => {
+                      /* Primero se pregunta por cada posición marcada sin logotipo. */
+                      const vacias = posicionesVacias(partida);
+                      if (vacias.length > 0) return setPorPreguntar(vacias);
+                      generar();
+                    }}
+                    data-avanza="si"
+                    className="tela-boton-hilo estudio-generar flex-1"
+                  >
+                    Generar mi bordado personalizado
+                  </button>
+                )}
+              </div>
+              {listos && enEstudio && bloqueosTexto.length > 0 && (
+                <p
+                  role="status"
+                  data-testid="texto-bloquea-generar"
+                  className="estudio-acciones__ayuda mt-2 text-center text-xs font-semibold text-destructive"
+                >
+                  Antes de generar, corrige el texto: {bloqueosTexto[0]}
+                  {bloqueosTexto.length > 1 ? ` (y ${bloqueosTexto.length - 1} más)` : ""}
+                </p>
+              )}
+              {listos && enEstudio && fueraDelBastidor.length > 0 && (
+                <p
+                  role="status"
+                  data-testid="medida-avisa-generar"
+                  className="estudio-acciones__ayuda mt-2 text-center text-xs font-semibold text-destructive"
+                >
+                  {fueraDelBastidor[0]!.que} {AVISO_PUEDE_CONTINUAR}
+                </p>
+              )}
+              {ayudaVacia && (
+                <p
+                  role="status"
+                  data-testid="ayuda-elige-algo"
+                  className="estudio-acciones__ayuda estudio-acciones__ayuda--vacio mt-2 text-center text-xs font-semibold text-muted-foreground"
+                >
+                  {ayudaVacia === "lugar"
+                    ? subpaso === "logotipo"
+                      ? /* La pastilla ya dice el lugar: falta tocar «Siguiente». */
+                        "Toca «Siguiente: dónde va» para continuar."
+                      : "Elige en qué lugar de la prenda va para continuar."
+                    : "Elige al menos un logotipo o escribe un texto para continuar."}
+                </p>
+              )}
+              {/* Sin leyendas en el estudio (Diego, 2026-10-20): el botón dice lo que hace. */}
             </div>
-            {listos && enEstudio && bloqueosTexto.length > 0 && (
-              <p
-                role="status"
-                data-testid="texto-bloquea-generar"
-                className="estudio-acciones__ayuda mt-2 text-center text-xs font-semibold text-destructive"
-              >
-                Antes de generar, corrige el texto: {bloqueosTexto[0]}
-                {bloqueosTexto.length > 1 ? ` (y ${bloqueosTexto.length - 1} más)` : ""}
-              </p>
-            )}
-            {listos && enEstudio && fueraDelBastidor.length > 0 && (
-              <p
-                role="status"
-                data-testid="medida-avisa-generar"
-                className="estudio-acciones__ayuda mt-2 text-center text-xs font-semibold text-destructive"
-              >
-                {fueraDelBastidor[0]!.que} {AVISO_PUEDE_CONTINUAR}
-              </p>
-            )}
-            {!listos && (
-              <p
-                role="status"
-                data-testid="ayuda-elige-algo"
-                className="estudio-acciones__ayuda estudio-acciones__ayuda--vacio mt-2 text-center text-xs font-semibold text-muted-foreground"
-              >
-                {conAlgoSinLugar
-                  ? subpaso === "logotipo"
-                    ? /* La pastilla ya dice el lugar: falta tocar «Siguiente». */
-                      "Toca «Siguiente: dónde va» para continuar."
-                    : "Elige en qué lugar de la prenda va para continuar."
-                  : "Elige al menos un logotipo o escribe un texto para continuar."}
-              </p>
-            )}
-            {/* Sin leyendas en el estudio (Diego, 2026-10-20): el botón dice lo que hace. */}
-          </div>
+          )}
         </>
       )}
     </div>
