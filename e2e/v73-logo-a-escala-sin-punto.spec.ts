@@ -104,7 +104,7 @@ async function medir(page: Page, posicion: string) {
     /* Puntos verdes visibles dentro del rectángulo del logotipo. */
     const verdes: string[] = [];
     for (const el of Array.from(document.querySelectorAll<HTMLElement>("body *"))) {
-      if (el === img) continue;
+      /* El img del logotipo TAMBIÉN se revisa: su aro de foco era el verde. */
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.width > Math.max(60, ri.width * 1.5)) continue;
       const cx = r.left + r.width / 2;
@@ -131,6 +131,7 @@ async function medir(page: Page, posicion: string) {
         verde(cs.backgroundColor) ||
         verde(cs.borderTopColor) ||
         verde(cs.boxShadow) ||
+        (cs.outlineStyle !== "none" && verde(cs.outlineColor)) ||
         (antes.content !== "none" && antes.opacity !== "0" && verde(antes.borderTopColor))
       )
         verdes.push(
@@ -143,6 +144,7 @@ async function medir(page: Page, posicion: string) {
       tintaFrac: tintaPx / ri.width,
       torsoPx,
       fotoPx: rf.width,
+      fotoNatural: foto.naturalWidth,
       medida: img.getAttribute("data-medida"),
       arte: marca.style.getPropertyValue("--arte"),
       aria: marca.getAttribute("aria-label"),
@@ -151,11 +153,8 @@ async function medir(page: Page, posicion: string) {
   }, posicion);
 }
 
-test("logotipo de cliente: tinta a su cm real y sin punto verde encima (1536×730)", async ({
-  page,
-}) => {
+test("logotipo de cliente: tinta a su cm real y sin punto verde encima", async ({ page }) => {
   test.setTimeout(420_000);
-  await page.setViewportSize({ width: 1536, height: 730 });
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   await alCarrito(page, "polo", 2);
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
@@ -195,11 +194,19 @@ test("logotipo de cliente: tinta a su cm real y sin punto verde encima (1536×73
   expect(m.error).toBeUndefined();
   /* Sin punto verde dentro del logotipo de esa posición. */
   expect(m.verdes).toEqual([]);
-  /* La tinta pintada ≈ la medida que dice (±10 %): torso de la polo 52 cm
-   * (PCT_POR_CM_FRENTE, src/lib/calibracion-de-dibujo.ts). */
+  /* SIN CIRCULARIDAD: dos proporciones medidas por separado.
+   *  - En pantalla: px de la tinta pintada / px del ancho de la foto pintada.
+   *  - Declarada: cm que dice el bordado / cm que abarca la foto entera, con
+   *    la referencia de la foto (torso 51.4 cm = 59.3 % de su ancho, medido
+   *    sobre el archivo 800×1200; ver TORSO_FRAC/TORSO_CM arriba).
+   * Ninguna sale de la fórmula del estudio; deben coincidir ±10 %. */
   const cm = Number((m.medida ?? "").split("x")[0]);
-  const tintaCm = (m.tintaPx! / (m.fotoPx! * TORSO_FRAC)) * TORSO_CM;
-  console.log(`tinta ${tintaCm.toFixed(2)} cm · dice ${cm} cm`);
+  const FOTO_CM = TORSO_CM / TORSO_FRAC;
+  const enPantalla = m.tintaPx! / m.fotoPx!;
+  const declarada = cm / FOTO_CM;
+  console.log(
+    `logo ${m.tintaPx!.toFixed(1)} px / foto ${m.fotoPx!.toFixed(1)} px = ${enPantalla.toFixed(4)} · ${cm} cm / ${FOTO_CM.toFixed(1)} cm = ${declarada.toFixed(4)}`,
+  );
   expect(cm).toBeGreaterThan(0);
-  expect(Math.abs(tintaCm / cm - 1)).toBeLessThanOrEqual(0.1);
+  expect(Math.abs(enPantalla / declarada - 1)).toBeLessThanOrEqual(0.1);
 });

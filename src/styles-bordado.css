@@ -1216,10 +1216,14 @@
   outline-offset: 2px;
   border-radius: 10px;
 }
+/* EL FOCO DE UN LOGOTIPO PUESTO, SIN VERDE ENCIMA (Diego, 2026-11-13: «quita el
+ * punto verde del centro de esa posición, porque tapa mucho el logo»). El aro
+ * verde de 4 px sobre un logotipo de 25 px se leía como un punto verde: ahora
+ * es una línea fina azure POR FUERA del logotipo, que no pisa la tinta. */
 .prenda-marca[data-enfocada]:not([data-vacia]) > * {
-  box-shadow:
-    0 0 0 2px rgba(255, 255, 255, 0.9),
-    0 0 0 4px var(--success);
+  box-shadow: none;
+  outline: 1.5px solid var(--azure);
+  outline-offset: 3px;
 }
 /* EL ARO DE LA POSICIÓN EN 4.3 (Diego, 2026-11-06): el máximo de esa posición
  * en la talla más restrictiva, punteado sobre la prenda; se aviva mientras la
