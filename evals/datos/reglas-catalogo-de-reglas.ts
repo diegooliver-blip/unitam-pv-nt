@@ -85,10 +85,22 @@ comprobar(
   lista?.porque,
 );
 
-const solo = evaluarPedido(base).find((a) => a.regla === "listas-solo-prenda");
+const registrado: ContextoDeReglas = {
+  ...base,
+  encabezado: { ...base.encabezado, registrado: true } as never,
+};
+const solo = evaluarPedido(registrado).find((a) => a.regla === "listas-solo-prenda");
 comprobar(
-  "APROMOCION del cliente se avisa como «sólo para prendas» (info)",
+  "APROMOCION del cliente registrado se avisa como «sólo para prendas» (info)",
   solo?.nivel === "info" && /APROMOCION/.test(solo.que),
+);
+const nuevo: ContextoDeReglas = {
+  ...base,
+  encabezado: { ...base.encabezado, registrado: false } as never,
+};
+comprobar(
+  "cliente NUEVO: sin aviso de APROMOCION (auditoría 2026-11-14)",
+  !evaluarPedido(nuevo).some((a) => a.regla === "listas-solo-prenda"),
 );
 
 const cuenta = pendientesPorPaso(vacio);

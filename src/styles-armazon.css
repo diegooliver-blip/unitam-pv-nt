@@ -242,6 +242,12 @@ html:has(.armazon) {
   background: var(--color-estimado-bg);
   font-weight: 600;
 }
+/* En vivo y reciente: es lo normal, no se pinta como advertencia. */
+.armazon__pie-aviso[data-tono="ok"] {
+  border: 1px solid color-mix(in oklab, var(--tela-azure) 45%, var(--tela-fondo));
+  color: var(--tela-texto-2);
+  background: transparent;
+}
 .armazon__pie > :last-child {
   margin-left: auto;
 }

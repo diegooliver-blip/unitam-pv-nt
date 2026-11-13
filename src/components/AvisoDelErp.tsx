@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import { textoDelAviso, useEstadoDelBridge } from "@/lib/erp/bridge-cliente";
+import {
+  bridge,
+  textoDelAviso,
+  tonoDelAviso,
+  useEstadoDelBridge,
+  VIVO_RECIENTE_MS,
+} from "@/lib/erp/bridge-cliente";
 
 /* LA PASTILLA DEL ERP (v41) · vive en el pie del armazón, nunca en el header.
  *
@@ -42,7 +48,22 @@ export function AvisoDelErp() {
     const id = setInterval(() => setAhora(Date.now()), 10_000);
     return () => clearInterval(id);
   }, [vivo, estado]);
+  /* Si nadie consulta el ERP en un rato, la edad crece sola: pasado el umbral
+   * de «en vivo» se pregunta la salud (barata) para que la pastilla diga la
+   * verdad —en vivo otra vez, o sin conexión— en vez de envejecer. */
+  const al = estado.modo === "vivo" ? estado.al : null;
+  useEffect(() => {
+    if (!al) return;
+    const t = new Date(al).getTime();
+    if (!Number.isFinite(t)) return;
+    const id = setTimeout(
+      () => void bridge.salud().catch(() => undefined),
+      Math.max(15_000, t + VIVO_RECIENTE_MS - Date.now()),
+    );
+    return () => clearTimeout(id);
+  }, [al]);
   const texto = textoDelAviso(estado, ahora);
+  const tono = tonoDelAviso(estado, ahora);
   if (!texto) return null;
   return (
     <span
@@ -50,6 +71,7 @@ export function AvisoDelErp() {
       role="status"
       data-testid="aviso-erp"
       data-modo={estado.modo}
+      data-tono={tono ?? undefined}
     >
       {texto}
     </span>

@@ -777,9 +777,35 @@ export function haceCuanto(alIso: string, ahora: number = Date.now()): string {
   return `hace ${Math.floor(s / 3600)} h`;
 }
 
+/** «EN VIVO» SÓLO SI ES RECIENTE (auditoría 2026-11-14): la pastilla decía
+ *  «ERP en vivo · hace 11 min» —y en naranja aun con «hace 0 s»—. La edad es
+ *  la de la última respuesta buena; pasado `VIVO_RECIENTE_MS` ya no se llama
+ *  «en vivo» (la pastilla vuelve a preguntar la salud para refrescarla), y el
+ *  tono de advertencia queda para lo que de verdad está viejo o caído. */
+export const VIVO_RECIENTE_MS = 2 * 60_000;
+export const DATO_VIEJO_MS = 10 * 60_000;
+
+function edadMs(alIso: string, ahora: number): number {
+  const t = new Date(alIso).getTime();
+  return Number.isFinite(t) ? Math.max(0, ahora - t) : Number.POSITIVE_INFINITY;
+}
+
+/** «ok» = conectado y sin pasar de `DATO_VIEJO_MS`; «aviso» = viejo, copia o caído. */
+export function tonoDelAviso(
+  e: EstadoDelBridge,
+  ahora: number = Date.now(),
+): "ok" | "aviso" | null {
+  if (e.modo === "vivo") return edadMs(e.al, ahora) > DATO_VIEJO_MS ? "aviso" : "ok";
+  if (e.modo === "copia" || e.modo === "caido") return "aviso";
+  return null;
+}
+
 /** El texto de la pastilla del pie según el estado del bridge; `null` = no se pinta. */
 export function textoDelAviso(e: EstadoDelBridge, ahora: number = Date.now()): string | null {
-  if (e.modo === "vivo") return `ERP en vivo · ${haceCuanto(e.al, ahora)}`;
+  if (e.modo === "vivo")
+    return edadMs(e.al, ahora) <= VIVO_RECIENTE_MS
+      ? `ERP en vivo · ${haceCuanto(e.al, ahora)}`
+      : `ERP conectado · último dato ${haceCuanto(e.al, ahora)}`;
   if (e.modo === "copia")
     return `ERP sin conexión · copia de las ${new Date(e.al).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}`;
   /* Con el puente remoto se sabe por qué: se dice, sin culpar a quien atiende. */
