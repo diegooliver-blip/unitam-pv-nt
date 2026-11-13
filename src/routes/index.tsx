@@ -280,6 +280,7 @@ function Flujo() {
    * nueva no hay lugar guardado y el borrador se OFRECE, como siempre: el
    * cliente de enfrente puede ser otro. */
   const lugarPendiente = useRef<LugarDelFlujo | null | undefined>(undefined);
+  const [pedidoNoGuardado, setPedidoNoGuardado] = useState(false);
   useEffect(() => {
     const lugar = leerLugar();
     if (!lugar || lugar.momento === null) {
@@ -293,6 +294,14 @@ function Flujo() {
       return;
     }
     lugarPendiente.current = null;
+    /* SIN BORRADOR NO SE ABRE UN PASO QUE LO NECESITA (auditoría 2026-11):
+     * el último guardado pudo fallar por cuota o caducar. El cierre o las
+     * prendas abrían un pedido vacío sin explicar nada; se queda en la
+     * bienvenida y lo dice. */
+    if (lugar.momento === "cerrar" || (lugar.momento === "armar" && lugar.bloque !== "cliente")) {
+      setPedidoNoGuardado(true);
+      return;
+    }
     abrirLugar(lugar);
     // Solo al montar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -468,7 +477,14 @@ function Flujo() {
           <Header
             puedeVolver={momento !== null}
             onAtras={atras.volver}
-            onInicio={() => (hayCaptura && !folio ? setConfirmando(true) : volverAlInicio())}
+            onInicio={() => {
+              /* En la bienvenida con un pedido a medias OFRECIDO ya se está en
+               * el inicio: la casita no hace nada. Volver al inicio lo borraba
+               * sin preguntar (Diego, 2026-10-16: nada se borra sin confirmar). */
+              if (momento === null && borrador && !folio) return;
+              if ((hayCaptura || borrador) && !folio) setConfirmando(true);
+              else volverAlInicio();
+            }}
             carritoAbierto={carritoAbierto}
             onCarrito={setCarritoAbierto}
             onPagar={momento === "cerrar" ? undefined : pagar}
@@ -504,6 +520,7 @@ function Flujo() {
                 <Cerrar onAtras={() => irA("armar")} onSiguienteCliente={siguienteCliente} />
               ) : momento === null ? (
                 <Paso0Bienvenida
+                  pedidoNoGuardado={pedidoNoGuardado}
                   onElegir={(m) => {
                     /* Elegir camino es no retomar. Mientras el borrador sigue
                      * OFRECIDO el pedido no se guarda (ver `pedido-erp.tsx`), así

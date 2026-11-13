@@ -25,12 +25,16 @@ import { BurbujaOpcion, Pregunta } from "@/components/tela";
 export function Paso0Bienvenida({
   onElegir,
   onRetomar,
+  pedidoNoGuardado = false,
 }: {
   onElegir: (modo: "registrado" | "nuevo") => void;
   /* Se avisa si ese borrador traía un cliente YA REGISTRADO: sin ese dato el
    * flujo lo trataba como alta nueva y el bloque de cliente rebotaba hacia
    * adelante al regresar con la flecha. */
   onRetomar: (registrado: boolean) => void;
+  /** Se recargó a media captura y el pedido no estaba guardado en la tablet:
+   *  se vuelve aquí y se dice por qué, en vez de abrir un resumen vacío. */
+  pedidoNoGuardado?: boolean;
   /* Sin orbe (C3). Las dos props se siguen aceptando mientras
    * `routes/index.tsx` las pase. */
   refOrbe?: React.Ref<HTMLSpanElement>;
@@ -60,6 +64,15 @@ export function Paso0Bienvenida({
        * como una etiqueta que se ofrece, no como una caja que interrumpe.
        * Retomarlo pide firmar otra vez: la firma aprueba un diseño que se
        * vio, no uno que salió del disco. */}
+      {!borrador && pedidoNoGuardado && (
+        <p
+          role="status"
+          data-testid="pedido-no-guardado"
+          className="mt-1 max-w-md text-sm font-semibold text-destructive"
+        >
+          El pedido que estabas capturando no quedó guardado en la tablet. Empieza uno nuevo.
+        </p>
+      )}
       {borrador && (
         <div className="tela-etiqueta mt-1 cursor-default" style={{ ["--i" as string]: 0 }}>
           <span className="tela-etiqueta__cordon" aria-hidden="true" />
@@ -87,8 +100,8 @@ export function Paso0Bienvenida({
               <button
                 type="button"
                 onClick={() => {
-                  retomarBorrador();
-                  onRetomar(borrador.encabezado.registrado);
+                  /* Si ya caducó (más de ocho horas) no se retoma nada. */
+                  if (retomarBorrador()) onRetomar(borrador.encabezado.registrado);
                 }}
                 className="tela-chip"
                 aria-pressed="true"

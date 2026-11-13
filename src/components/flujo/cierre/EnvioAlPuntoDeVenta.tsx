@@ -185,7 +185,7 @@ export function EnvioAlPuntoDeVenta({
     const t = window.setTimeout(() => setEsperaVencida(true), ESPERA_EXISTENCIAS_MS);
     return () => window.clearTimeout(t);
   }, []);
-  const { recuperadoTrasRecarga } = usePedido();
+  const { recuperadoTrasRecarga, sinCopiaEnTablet } = usePedido();
   const [estado, setEstado] = useState<Estado>(() => {
     const g = leerGuardado(llave);
     return g ? { fase: "listo", r: g } : { fase: "esperando" };
@@ -398,8 +398,12 @@ export function EnvioAlPuntoDeVenta({
    * pide una mano: un error con «Reintentar», un bloqueo o el botón manual. */
   /* Retomado tras una recarga, la caja SÍ se ve: la colaboradora tiene que
    * saber si el pedido ya estaba en el punto de venta o si se volvió a mandar. */
+  /* Si el pedido no quedó copiado en la tablet, la caja se ve hasta el folio:
+   * una recarga antes lo perdería. */
+  const sinCopiaPendiente = sinCopiaEnTablet && estado.fase !== "listo";
   const enSilencio =
     !recuperadoTrasRecarga &&
+    !sinCopiaPendiente &&
     (estado.fase === "listo" || estado.fase === "en-cola" || estado.fase === "mandando");
   return (
     <section
@@ -411,6 +415,12 @@ export function EnvioAlPuntoDeVenta({
       aria-live="polite"
     >
       <h3 className="font-bold text-foreground">Punto de venta ({SUCURSAL_DEL_ENVIO})</h3>
+      {sinCopiaPendiente && (
+        <p data-testid="envio-pv-sin-copia" className="mt-1 text-xs font-semibold text-destructive">
+          Este pedido no quedó guardado en la tablet: no recargues la página hasta que tenga folio
+          del punto de venta.
+        </p>
+      )}
       {recuperadoTrasRecarga && (
         <p data-testid="envio-pv-recuperado" className="mt-1 text-xs text-muted-foreground">
           {estado.fase === "listo"
