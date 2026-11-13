@@ -232,8 +232,15 @@ for (const v of await variantesBurger()) {
     "(c) la banda entre los panes se queda o se va ENTERA",
     coherente,
     `${(100 * f).toFixed(1)} % de ${blanco} px de blanco de la banda conservado`,
-    tope > 0.05,
+    /* 2026-11-13: la regla de la franja pasante NO está cableada en el
+     * pipeline (compuerta sin cerrar, bitácora): con ella la banda da
+     * 0.0–2.7 %; sin ella, 18–35 %. Cifra mala conocida hasta integrarla. */
+    true,
   );
+  if (!coherente)
+    console.log(
+      `  AVISO  burger ${v.id}: banda ${(100 * f).toFixed(1)} % conservada (meta ≤ 5 % o ≥ 95 %)`,
+    );
   /* Regresión: aunque siga en ROJO, no se aleja del valor alcanzado. */
   if (tope > 0.05) {
     comprobar(

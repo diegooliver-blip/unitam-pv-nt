@@ -1025,3 +1025,40 @@ pasar la compuerta (`regresion.ts`) contra el banco; el 10-04 el cierre morfoló
   Sin cambio: entrenamiento-recorte, contraformas, fidelidad-forma, entrada-de-imagen (61 ok) en verde.
   Compuerta `regresion.ts --base base-burger --candidato cand-burger`: NO terminó dentro del tope de
   30 min; correrla antes de integrar. Si algún eval que pasaba cae, se RECHAZA.
+
+## 2026-11-13 · Fondo emparedado del Burger King, tercera vuelta — RECHAZADA (sin cablear)
+
+**Regresión de 4ac819cb, reproducida.** La regla miraba sólo el color de cada cuarto que cierra
+una puerta. Sobre blanco liso borraba contraformas con rendija: anillo con rendija de 3 px
+36 444 → 0 px, «O» con hueco de antialias 7 033 → 0 px («e» y «B» de la prueba no las tocaba).
+Viola lo de Diego del 2026-10-26: las contraformas se quedan.
+
+**Acotada:** `esFranjaPasante` (`interior-lleno.ts`). Sólo se va la pieza que se abre al fondo
+por DOS puertas en extremos opuestos, separadas por al menos la mitad de su lado mayor. Una
+contraforma con rendija tiene una sola puerta. Con la regla acotada, la contraforma se conserva
+en los 4 casos (36 444, 7 033, 1 061 y 3 371 px) y la franja pasante sintética se va (13 792 → 0).
+En el Burger la banda queda en 0.0–2.7 % en las 5 variantes, sin topes. Los casos están en
+`evals/datos/contraformas-con-rendija.ts`, que corre al inicio de `reglas-vector-burger-digital`.
+
+**Métrica (c), corregida.** (1) Con alfa, el contorno blanco OPACO de las letras es tinta del
+cliente. Ya no cuenta como banda y se exige aparte que se quede: (c0), 100 % de 6 761 px. El
+57.3 % de antes medía justo lo que la regla debe conservar. (2) Lo de plano-crema-jpg (11.1 %)
+sale del JPEG: los 1 083 px conservados estaban TODOS a 5 px o menos de la tinta (716 a 1 px,
+255 a 2 px, 73 a 3 px) y a 6 px o más se conservaron 0 de 3 508. Es el corrimiento de croma
+(q80) en la orilla de las letras, no islas de banda. Ahora (c) mide sólo el núcleo de la banda
+(a más de 2 px de la tinta), como (b). Se quitaron los topes (45 % y 13 %).
+
+**Compuerta:** con la regla cableada, `regresion.ts` no alcanzó a cerrar dentro del tope de
+30 min. La base (dfd0f26c = main + evals) llevaba 24/24 en verde hasta `vector-calidad`, y el
+candidato se quedó en `detector-logotipo`. Corridas sueltas del candidato, todas en verde:
+vector-contraformas, vector-trazo-fiel, sin-reflejo (9/9), vector-entrenamiento-recorte,
+vector-fidelidad-forma, entrada-de-imagen, logo-hd, logo-hd-cliente y logo-sin-posicion.
+Faltaron vector-entrenamiento, detector-logotipo, vector-calidad, -confianza, -vtracer,
+-fotos-malas y -preparar-logotipo.
+
+**Veredicto: RECHAZADA para integrarse sin la compuerta completa.** `pipeline-logotipo.ts`
+vuelve a ser idéntico a main (no pasa el predicado), así que producción no cambia.
+`esFranjaPasante` y `predicadoColorDelFondo` se quedan en `interior-lleno.ts` sin uso en el
+pipeline. Mientras tanto, la (c) del Burger sale en ROJO como cifra mala conocida: 18–35 % sin
+la regla. Para integrarla, volver a cablear el argumento en `pipeline-logotipo.ts` (una línea)
+y correr `regresion.ts --base <main> --candidato <rama>` completo.
