@@ -61,7 +61,6 @@ test("la ventana abre la prenda 2, le pone un logotipo y la prenda 1 no cambia",
   const id2 = await fichas.nth(1).getAttribute("data-partida");
 
   await botones.nth(1).click();
-  await page.getByTestId("personalizar-paso-estudio").click();
   const ventana = page.getByTestId("estudio-de-la-prenda");
   await expect(ventana).toBeVisible();
   await expect(ventana).toHaveAttribute("data-partida", id2!);
@@ -72,7 +71,6 @@ test("la ventana abre la prenda 2, le pone un logotipo y la prenda 1 no cambia",
   await expect(page.getByTestId("hoja-del-pedido")).toBeVisible();
 
   await botones.nth(1).click();
-  await page.getByTestId("personalizar-paso-estudio").click();
   await expect(ventana).toHaveAttribute("data-partida", id2!);
   /* Con la bandeja compartida (banco de logotipos, 23-oct) el logo de la
    * prenda 1 ya está a la mano: se toma de la bandeja y se pone en el pecho. */

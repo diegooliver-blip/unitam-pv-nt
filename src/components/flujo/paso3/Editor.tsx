@@ -84,7 +84,7 @@ import {
   precioBordado,
   claveLogotipo,
 } from "@/lib/bordado";
-import { usePedido, type Eleccion, type Partida } from "@/lib/pedido-erp";
+import { bordadosDe, usePedido, type Eleccion, type Partida } from "@/lib/pedido-erp";
 import { eleccionInicialDe } from "@/lib/bordado-para-todas";
 import { bancoDelPedido, MAX_LOGOTIPOS_POR_PEDIDO } from "@/lib/banco-de-logotipos";
 import { urlArteLogo, nombreDeLogo } from "@/lib/logos-norte-url";
@@ -266,32 +266,97 @@ export const SUBPASOS_DEL_ESTUDIO = [
   { id: "revisar", n: 3, titulo: "Revisar y confirmar" },
 ] as const;
 
-/** La tira de sub-pasos: solo indica, no salta. Cada sub-paso se deja con
- *  «Siguiente» / «Atrás» o con la flecha de atrás del armazón. */
-export function TiraDeSubpasos({ actual }: { actual: SubpasoDelEstudio | "revisar" }) {
+export type IdDelSubpaso = (typeof SUBPASOS_DEL_ESTUDIO)[number]["id"];
+
+/** La tira de sub-pasos. SE PUEDE TOCAR (Diego, 2026-11-14: «sólo quería que
+ *  los botones de esas 3 partes se puedan dar clic»): con `onIr`, cada número
+ *  lleva a su sub-paso si ya está disponible. El que no lo está se ve apagado
+ *  y, al tocarlo, dice por qué en texto (`motivos`); nunca se salta un toque
+ *  de los 6 intocables: «Revisar y confirmar» sólo abre lo ya GENERADO. Sin
+ *  `onIr`, sólo indica. */
+export function TiraDeSubpasos({
+  actual,
+  onIr,
+  motivos = {},
+}: {
+  actual: SubpasoDelEstudio | "revisar";
+  onIr?: (id: IdDelSubpaso) => void;
+  /** Por qué no se puede ir a ese sub-paso todavía (null/ausente = sí se puede). */
+  motivos?: Partial<Record<IdDelSubpaso, string | null>>;
+}) {
   const id = actual === "donde" || actual === "tamano" ? "estudio" : actual;
   const i = SUBPASOS_DEL_ESTUDIO.findIndex((x) => x.id === id);
+  const [motivo, setMotivo] = useState<string | null>(null);
+  useEffect(() => setMotivo(null), [id]);
   return (
     <ol
       className="estudio-subpasos"
       data-testid="subpasos-del-estudio"
+      data-navegable={onIr ? "si" : undefined}
       aria-label="Pasos del bordado"
     >
-      {SUBPASOS_DEL_ESTUDIO.map((x, k) => (
-        <li
-          key={x.id}
-          className="estudio-subpasos__paso"
-          data-estado={k < i ? "hecho" : k === i ? "actual" : "pendiente"}
-          aria-current={k === i ? "step" : undefined}
-        >
-          <span className="estudio-subpasos__n" aria-hidden>
-            {x.n}
-          </span>
-          <span className="estudio-subpasos__titulo">{x.titulo}</span>
+      {SUBPASOS_DEL_ESTUDIO.map((x, k) => {
+        const estado = k < i ? "hecho" : k === i ? "actual" : "pendiente";
+        const dentro = (
+          <>
+            <span className="estudio-subpasos__n" aria-hidden>
+              {x.n}
+            </span>
+            <span className="estudio-subpasos__titulo">{x.titulo}</span>
+          </>
+        );
+        if (!onIr)
+          return (
+            <li
+              key={x.id}
+              className="estudio-subpasos__paso"
+              data-estado={estado}
+              aria-current={k === i ? "step" : undefined}
+            >
+              {dentro}
+            </li>
+          );
+        const porQue = k === i ? null : (motivos[x.id] ?? null);
+        return (
+          <li key={x.id} className="estudio-subpasos__item">
+            <button
+              type="button"
+              className="estudio-subpasos__paso touch press"
+              data-estado={estado}
+              data-testid={`subpaso-ir-${x.id}`}
+              aria-current={k === i ? "step" : undefined}
+              aria-disabled={porQue ? true : undefined}
+              title={porQue ?? undefined}
+              onClick={() => {
+                if (k === i) return;
+                if (porQue) return setMotivo(porQue);
+                setMotivo(null);
+                onIr(x.id);
+              }}
+            >
+              {dentro}
+            </button>
+          </li>
+        );
+      })}
+      {motivo && (
+        <li className="estudio-subpasos__motivo" role="status" data-testid="subpaso-motivo">
+          {motivo}
         </li>
-      ))}
+      )}
     </ol>
   );
+}
+
+/** Por qué «3 Revisar y confirmar» todavía no abre (null = sí abre). Revisar
+ *  es ver lo GENERADO: tocar el número nunca genera por su cuenta (6 toques). */
+export function motivoParaRevisar(partida: Partida | undefined, hayAdonde = true): string | null {
+  if (!hayAdonde) return "Aquí no hay vista bordada que revisar.";
+  const b = partida ? bordadosDe(partida) : [];
+  if (b.length === 0) return "Primero ponga un logotipo o texto en una posición.";
+  if (b.some((e) => e.sinPosicion)) return "Hay un logotipo esperando su posición.";
+  if (!b.every((e) => e.generado)) return "Primero toque «Generar el bordado».";
+  return null;
 }
 
 /** Ver `saludados` en `Editor`. */
@@ -302,8 +367,12 @@ export function Editor({
   onSubpaso,
   skuVisto,
   onSkuVisto,
+  onRevisar,
 }: {
   partida: Partida;
+  /** «3 Revisar y confirmar» de la tira: abre la vista bordada YA GENERADA.
+   *  Sin él, ese número no lleva a ningún lado (Diego, 2026-11-14). */
+  onRevisar?: (() => void) | undefined;
   /** La talla (SKU del renglón) que se previsualiza, elegida en la tira del
    *  estudio (Diego, 2026-10-28). Sin ella, la primera talla de la partida. */
   skuVisto?: string | undefined;
@@ -2519,7 +2588,29 @@ export function Editor({
        * se hizo. */}
       <DireccionDelEstudio.Provider value={direccion}>
         <div className="estudio-entrevista">
-          <TiraDeSubpasos actual={subpaso} />
+          <TiraDeSubpasos
+            actual={subpaso}
+            onIr={(id) => {
+              if (id === "logotipo") {
+                /* Lo mismo que el «Atrás» del estudio: vuelve a 4.1 sin borrar. */
+                if (ventanaLogo) cerrarVentanaLogo();
+                setAMano(null);
+                setAlTamano((m) => ({ ...m, [enfocada]: false }));
+                setSeccion("que");
+              } else if (id === "estudio") irAlTamano();
+              else onRevisar?.();
+            }}
+            motivos={{
+              /* Lo mismo que pide «Siguiente: dónde va». */
+              estudio:
+                subpaso === "logotipo" && !ventanaLogo && (!contestado3 || logoConBotonPropio)
+                  ? logoConBotonPropio
+                    ? "Termine el logotipo con su botón «Siguiente»."
+                    : "Primero elija o suba el logotipo."
+                  : null,
+              revisar: motivoParaRevisar(partida, Boolean(onRevisar)),
+            }}
+          />
           {enEstudio && (
             <div
               className="estudio-pestanas"

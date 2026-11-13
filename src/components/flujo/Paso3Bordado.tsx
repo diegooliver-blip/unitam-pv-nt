@@ -6,12 +6,13 @@ import { llevaBordado } from "@/lib/bordado-para-todas";
 import { bloqueosDeTextos } from "@/lib/erp/textos-bordados";
 import { AVISO_PUEDE_CONTINUAR, medidasFueraDelBastidor } from "@/lib/medida-libre";
 import { useNivelAtras } from "@/lib/atras";
-import { abrirEnDonde, abrirEnGenerar } from "@/lib/resolver-alarma";
+import { abrirEnDonde, abrirEnGenerar, abrirEnLogotipo } from "@/lib/resolver-alarma";
 import { PASOS_DEL_FLUJO, useMarcarPaso, volverComoElNavegador } from "./navegacion";
 import { Modelado } from "./paso3/Modelado";
 import {
   COLOCAR_LOS_QUE_ESPERAN,
   Editor,
+  motivoParaRevisar,
   TiraDeSubpasos,
   type SubpasoDelEstudio,
 } from "./paso3/Editor";
@@ -292,7 +293,16 @@ export function Paso3Bordado({
         {festejo}
         {alarmaDeSalida}
         <div className="mx-auto w-full max-w-5xl">
-          <TiraDeSubpasos actual="revisar" />
+          <TiraDeSubpasos
+            actual="revisar"
+            onIr={(id) => {
+              if (id === "estudio") return alEstudio();
+              /* «1 Logotipo»: el estudio vuelve a abrir en 4.1 con lo puesto. */
+              abrirEnGenerar(null);
+              abrirEnLogotipo(partida.id);
+              setVista("editor");
+            }}
+          />
         </div>
         <Modelado onVolver={alEstudio} onContinuar={onContinuar} />
       </>
@@ -493,6 +503,10 @@ export function Paso3Bordado({
             onSubpaso={setSubpaso}
             skuVisto={skuVisto}
             onSkuVisto={setSkuVisto}
+            /* «3 Revisar y confirmar» de la tira: lo ya generado, sin generar. */
+            onRevisar={() => {
+              if (!motivoParaRevisar(partida)) setVista("modelado");
+            }}
           />
 
           {/* LA ACCIÓN VIVE PEGADA AL PIE del momento: con «Más opciones» abierto

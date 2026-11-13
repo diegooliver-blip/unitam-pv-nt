@@ -1530,6 +1530,35 @@
     display: none;
   }
 }
+/* LA TIRA SE PUEDE TOCAR (Diego, 2026-11-14). Cada número es un botón; el
+ * que todavía no está disponible se ve apagado y, al tocarlo, dice por qué. */
+.estudio-subpasos__item {
+  display: flex;
+  min-width: 0;
+}
+button.estudio-subpasos__paso {
+  width: 100%;
+  min-height: 2.25rem;
+  cursor: pointer;
+  text-align: left;
+}
+button.estudio-subpasos__paso[data-estado="pendiente"]:not([aria-disabled="true"]),
+button.estudio-subpasos__paso[data-estado="hecho"] {
+  border-color: var(--primary);
+}
+button.estudio-subpasos__paso[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+button.estudio-subpasos__paso[aria-current="step"] {
+  cursor: default;
+}
+.estudio-subpasos__motivo {
+  grid-column: 1 / -1;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
 .estudio-subpasos__acciones {
   display: flex;
   flex-wrap: wrap;
