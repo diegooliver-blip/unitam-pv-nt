@@ -157,7 +157,7 @@ import { useDigitalizaciones } from "./digitalizaciones-del-pedido";
 import { ClaveDeLogo } from "./ClaveDeLogo";
 import { GuiasDeLaPrenda } from "./GuiasDeLaPrenda";
 import { QueVaEnLaPosicion, type QueVa } from "./QueVaEnLaPosicion";
-import { ANCHO_POR_OMISION_CM } from "@/lib/erp/textos-bordados";
+import { ANCHO_POR_OMISION_CM, bloqueosDeTextos } from "@/lib/erp/textos-bordados";
 import { descripcionSugerida } from "@/lib/erp/sugerir-tela-de-muestra";
 import { cargoEnLaPosicion } from "@/lib/digitalizacion";
 import {
@@ -275,15 +275,19 @@ export type IdDelSubpaso = (typeof SUBPASOS_DEL_ESTUDIO)[number]["id"];
  *  los botones de esas 3 partes se puedan dar clic»): con `onIr`, cada número
  *  lleva a su sub-paso si ya está disponible. El que no lo está se ve apagado
  *  y, al tocarlo, dice por qué en texto (`motivos`); nunca se salta un toque
- *  de los 6 intocables: «Revisar y confirmar» sólo abre lo ya GENERADO. Sin
+ *  de los 6 intocables: si falta generar, «Revisar y confirmar» es el mismo
+ *  toque explícito que «Generar mi bordado personalizado» (2026-11-14). Sin
  *  `onIr`, sólo indica. */
 export function TiraDeSubpasos({
   actual,
   onIr,
   motivos = {},
+  pistas = {},
 }: {
   actual: SubpasoDelEstudio | "revisar";
   onIr?: (id: IdDelSubpaso) => void;
+  /** Qué hace tocarlo, cuando no es sólo «ir» (texto del `title`). */
+  pistas?: Partial<Record<IdDelSubpaso, string | null>>;
   /** Por qué no se puede ir a ese sub-paso todavía (null/ausente = sí se puede). */
   motivos?: Partial<Record<IdDelSubpaso, string | null>>;
 }) {
@@ -329,7 +333,7 @@ export function TiraDeSubpasos({
               data-testid={`subpaso-ir-${x.id}`}
               aria-current={k === i ? "step" : undefined}
               aria-disabled={porQue ? true : undefined}
-              title={porQue ?? undefined}
+              title={porQue ?? (k === i ? undefined : (pistas[x.id] ?? undefined))}
               onClick={() => {
                 if (k === i) return;
                 if (porQue) return setMotivo(porQue);
@@ -351,16 +355,47 @@ export function TiraDeSubpasos({
   );
 }
 
-/** Por qué «3 Revisar y confirmar» todavía no abre (null = sí abre). Revisar
- *  es ver lo GENERADO: tocar el número nunca genera por su cuenta (6 toques). */
+/** Lo que impide GENERAR esta prenda: un texto que el NT rechazaría (reglas
+ *  del ERP, `textos-bordados.ts`, y lo que `revisarTextoBordado` encontró con
+ *  la medida viva). Es lo mismo que apaga «Generar mi bordado personalizado». */
+export function bloqueosParaGenerar(partida: Partida | undefined): string[] {
+  if (!partida) return [];
+  const b = bordadosDe(partida);
+  return [
+    ...new Set([
+      ...bloqueosDeTextos(b),
+      ...b.flatMap((e) => (e.modo === "texto" ? (e.texto.fallosDelErp ?? []) : [])),
+    ]),
+  ];
+}
+
+/** ¿Todo el bordado de la prenda ya está generado? */
+export function todoGenerado(partida: Partida | undefined): boolean {
+  const b = partida ? bordadosDe(partida) : [];
+  return b.length > 0 && b.every((e) => e.generado);
+}
+
+/** Por qué «3 Revisar y confirmar» todavía no abre (null = sí abre).
+ *  GENERAR ES OPCIONAL (Diego, 2026-11-14): si el bordado no está generado,
+ *  tocar «3» hace LO MISMO que el botón «Generar mi bordado personalizado»
+ *  —un toque explícito de quien atiende, nunca uno solo— y abre la revisión.
+ *  Sólo no abre si no hay qué generar o si generar está bloqueado. */
 export function motivoParaRevisar(partida: Partida | undefined, hayAdonde = true): string | null {
   if (!hayAdonde) return "Aquí no hay vista bordada que revisar.";
   const b = partida ? bordadosDe(partida) : [];
   if (b.length === 0) return "Primero ponga un logotipo o texto en una posición.";
   if (b.some((e) => e.sinPosicion)) return "Hay un logotipo esperando su posición.";
-  if (!b.every((e) => e.generado)) return "Primero toque «Generar el bordado».";
+  if (!todoGenerado(partida)) {
+    const bloqueo = bloqueosParaGenerar(partida)[0];
+    if (bloqueo)
+      return `«Generar mi bordado personalizado» está detenido: corrija el texto (${bloqueo}).`;
+  }
   return null;
 }
+
+/** Lo que dice «3» cuando abre generando (texto del `title`). */
+export const PISTA_REVISAR_GENERA =
+  "Tocar «3» genera el bordado (igual que «Generar mi bordado personalizado») y abre la revisión.";
 
 /** Ver `saludados` en `Editor`. */
 const SALUDADOS_DE_LA_SESION = new Set<string>();
@@ -373,8 +408,9 @@ export function Editor({
   onRevisar,
 }: {
   partida: Partida;
-  /** «3 Revisar y confirmar» de la tira: abre la vista bordada YA GENERADA.
-   *  Sin él, ese número no lleva a ningún lado (Diego, 2026-11-14). */
+  /** «3 Revisar y confirmar» de la tira: abre la vista bordada; si falta
+   *  generar, genera primero (mismo toque que el botón). Sin él, ese número no
+   *  lleva a ningún lado (Diego, 2026-11-14). */
   onRevisar?: (() => void) | undefined;
   /** La talla (SKU del renglón) que se previsualiza, elegida en la tira del
    *  estudio (Diego, 2026-10-28). Sin ella, la primera talla de la partida. */
@@ -1622,7 +1658,10 @@ export function Editor({
         const marcas0 = marcasPrincipalesCargadas(sku);
         const r = posicionPrincipal(
           cuerpo.map((x) => candidataDe(x, sku, marcas0, popularidad.usos)),
-          { modo: "imagen", noDisponible: (c) => bloqueoDeParte({ ...p, clave: c })?.motivo ?? null },
+          {
+            modo: "imagen",
+            noDisponible: (c) => bloqueoDeParte({ ...p, clave: c })?.motivo ?? null,
+          },
         );
         const centrada = (c: string | null) =>
           c != null && cuerpo.some((x) => x.clave === c && esEspaldaCentrado(x.descripcion));
@@ -2669,6 +2708,7 @@ export function Editor({
                   : null,
               revisar: motivoParaRevisar(partida, Boolean(onRevisar)),
             }}
+            pistas={{ revisar: todoGenerado(partida) ? null : PISTA_REVISAR_GENERA }}
           />
           {enEstudio && (
             <div

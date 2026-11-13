@@ -2,7 +2,12 @@
 import { Sparkles, X } from "lucide-react";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
-import { Editor, motivoParaRevisar, TiraDeSubpasos } from "@/components/flujo/paso3/Editor";
+import {
+  Editor,
+  motivoParaRevisar,
+  TiraDeSubpasos,
+  todoGenerado,
+} from "@/components/flujo/paso3/Editor";
 import { Modelado } from "@/components/flujo/paso3/Modelado";
 import { useNivelAtras } from "@/lib/atras";
 import { bordadosDe, usePedido } from "@/lib/pedido-erp";
@@ -72,10 +77,11 @@ export function EstudioDeLaPrenda({
 }) {
   const { partidas, actualizarPartida, marcarGenerado } = usePedido();
   const partida = partidas.find((p) => p.id === partidaId);
-  /* «Revisar y confirmar» sin bordado generado no tiene qué enseñar: va al estudio. */
+  /* Abrir DIRECTO en «Revisar y confirmar» sin bordado generado no genera
+   * solo (nadie tocó nada): va al estudio. */
   const [paso, setPasoCrudo] = useState<PasoDePersonalizar>(() => {
     const p = partidas.find((x) => x.id === partidaId);
-    return pasoInicial === "revisar" && motivoParaRevisar(p) !== null ? "estudio" : pasoInicial;
+    return pasoInicial === "revisar" && !todoGenerado(p) ? "estudio" : pasoInicial;
   });
   /* Cada cambio de paso vuelve a montar el estudio en ese paso. */
   const [montaje, setMontaje] = useState(0);
@@ -87,10 +93,7 @@ export function EstudioDeLaPrenda({
   /* Cómo estaba al abrir: para saber si hubo cambios y para «Descartar». */
   const [alAbrir] = useState<Partida | undefined>(() => {
     const p = partidas.find((x) => x.id === partidaId);
-    prepararPaso(
-      p,
-      pasoInicial === "revisar" && motivoParaRevisar(p) !== null ? "estudio" : pasoInicial,
-    );
+    prepararPaso(p, pasoInicial === "revisar" && !todoGenerado(p) ? "estudio" : pasoInicial);
     return p;
   });
   const [preguntando, setPreguntando] = useState(false);
@@ -220,8 +223,12 @@ export function EstudioDeLaPrenda({
               <Editor
                 key={`${partida.id}-${montaje}`}
                 partida={partida}
+                /* Generar es opcional (2026-11-14): si falta, tocar «3» es el
+                 * mismo toque que «Generar el bordado» y abre la revisión. */
                 onRevisar={() => {
-                  if (!motivoParaRevisar(partida)) irAlPaso("revisar");
+                  if (motivoParaRevisar(partida)) return;
+                  if (!todoGenerado(partida)) marcarGenerado();
+                  irAlPaso("revisar");
                 }}
               />
             )}
