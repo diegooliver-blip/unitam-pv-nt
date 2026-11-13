@@ -575,8 +575,13 @@
 /* En el iPad la tira comparte renglón con «lleva bordado»: letra más chica
  * para que «Estudio de bordado» se lea entero. */
 @media (max-width: 1199px) {
-  .estudio-editor[data-estudio="si"] .estudio-subpasos__titulo {
+  .estudio-editor[data-estudio="si"] .estudio-subpasos__titulo,
+  .prenda-ventana .estudio-subpasos__titulo {
     font-size: 0.75rem;
+    /* Nada cortado en el iPad (revisor, 2026-11-14: «Estudio de bord…»,
+     * «Revisar y confir…»): el título baja a un segundo renglón. */
+    white-space: normal;
+    line-height: 1.15;
   }
   .estudio-editor[data-estudio="si"] .estudio-subpasos__paso {
     padding-inline: 6px;

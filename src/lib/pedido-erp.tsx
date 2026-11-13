@@ -274,6 +274,9 @@ type Ctx = {
    *  leyendas de esa prenda van a la campana. `personalizaciones-del-pedido.ts`. */
   aplicarPersonalizacion: (partidaId: string, origenId: string | null) => void;
   marcarGenerado: () => void;
+  /** Lo mismo que `marcarGenerado`, pero SÓLO para una prenda (la ventana de
+   *  la hoja final genera la prenda que tiene abierta, no todo el pedido). */
+  marcarGeneradoPartida: (partidaId: string) => void;
   /** Guarda el estado antes de una escritura, para poder deshacerla. */
   respaldar: (que: string) => void;
   deshacer: () => void;
@@ -799,19 +802,28 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
 
   /** «Generar mi bordado»: produce la vista previa que el cliente ve ANTES de
    * firmar. Es un paso propio y no se fusiona con confirmar. */
-  const marcarGenerado = useCallback(() => {
+  const marcarGeneradoDe = useCallback((soloId: string | null) => {
     setPartidas((ps) =>
-      ps.map((p) => ({
-        ...p,
-        renglones: p.renglones.map((r) => ({
-          ...r,
-          elecciones: Object.fromEntries(
-            Object.entries(r.elecciones).map(([k, v]) => [k, { ...v, generado: true }]),
-          ),
-        })),
-      })),
+      ps.map((p) =>
+        soloId !== null && p.id !== soloId
+          ? p
+          : {
+              ...p,
+              renglones: p.renglones.map((r) => ({
+                ...r,
+                elecciones: Object.fromEntries(
+                  Object.entries(r.elecciones).map(([k, v]) => [k, { ...v, generado: true }]),
+                ),
+              })),
+            },
+      ),
     );
   }, []);
+  const marcarGenerado = useCallback(() => marcarGeneradoDe(null), [marcarGeneradoDe]);
+  const marcarGeneradoPartida = useCallback(
+    (id: string) => marcarGeneradoDe(id),
+    [marcarGeneradoDe],
+  );
 
   /* Se conserva por quien la importe; es el mismo camino que el encabezado. */
   const cambiarListaGlobal = useCallback(
@@ -1383,6 +1395,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     aplicarBordadoATodas,
     aplicarPersonalizacion,
     marcarGenerado,
+    marcarGeneradoPartida,
     cambiarListaGlobal,
     reiniciar,
     respaldar,
