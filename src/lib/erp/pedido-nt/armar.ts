@@ -16,9 +16,14 @@ import {
 import { MOTIVO_LOGOS_CON_SUPER_FAST, superFastDelPedido } from "@/lib/erp/marca-super-fast";
 import {
   armarNombresXml,
+  articuloDeRuta,
   nombresConMangaCorta,
+  rutaDeRenglones,
+  textosDeLaPosicion,
   type NombreParaElNt,
 } from "@/lib/erp/textos-bordados";
+import { renglonesConPosicion } from "@/lib/erp/pedido-pv/textos-entrega";
+import { POSICIONES_BORDADO } from "@/lib/datos-reales";
 import { renglonEfectivo } from "@/lib/bordado";
 import { renglonesDeTexto } from "@/lib/texto-bordado";
 import {
@@ -322,7 +327,49 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
       const partes = POSICION.exec(b.posicion);
       if (!partes)
         faltaLogos.add(`la posición «${b.posicion}» no se parte en linea+sublinea+clave`);
-      if (b.modo !== "imagen") continue; // el texto va por pNombres
+      if (b.modo === "texto") {
+        /* TEXTO: el texto va por pNombres; su COBRO es un <Item/> de
+         * pLogotipos con Clave = Tamanio = LG006A/LG007A y Texto = la ruta
+         * ("1","12"…), igual que el NT (PedidosCRUDRepository.cs:362-392,
+         * UscEstilos.cs:259-330; conocimiento/negocio/textos-bordados.md $1/$3).
+         * Hasta el 2026-11-13 se saltaba: CostoLogo lo sumaba y pvPedKitLog no. */
+        if (b.texto.texto.trim() === "") continue;
+        const ruta = rutaDeRenglones(renglonesConPosicion(b.texto.texto).renglones);
+        const desc = POSICIONES_BORDADO.find((x) => x.clave === b.posicion)?.descripcion ?? "";
+        const { articulo, hueco } = articuloDeRuta(ruta, textosDeLaPosicion(desc) === 2);
+        if (hueco) faltaLogos.add(hueco);
+        const ren0t = sol.partidas[rc.partidaOrdinal - 1];
+        const listaTexto = listaDelErp(ren0t?.listaBordado ?? rc.lista);
+        const delServidorT = preciosDelServidor?.find((x) => x.posicion === b.posicion);
+        const precioT = delServidorT ? r2(delServidorT.precioUnitario) : null;
+        if (precioT == null && preciosDelServidor)
+          faltaLogos.add(`el servidor no guardó precio para el texto en ${b.posicion}`);
+        const importeT =
+          precioT == null
+            ? null
+            : ivaDesglosado
+              ? r2(precioT * cant)
+              : r2(precioT * cant * (1 + tasa));
+        kitlog.push(
+          `<Item ${attrs({
+            POS: rc.partidaOrdinal,
+            SKU: sku ?? SIN_DATO,
+            Clasificacion: clasificacion ?? SIN_DATO,
+            Cantidad: cant,
+            ListaPrecios: listaTexto,
+            PrecioUnitario: precioT ?? SIN_DATO,
+            Importe: importeT ?? SIN_DATO,
+            Clave: articulo ?? SIN_DATO,
+            Tamanio: articulo ?? SIN_DATO,
+            Posicion: partes ? partes[3]! : SIN_DATO,
+            Linea: partes ? partes[1]! : SIN_DATO,
+            Sublinea: partes ? partes[2]! : SIN_DATO,
+            Texto: ruta,
+          })} />`,
+        );
+        continue;
+      }
+      if (b.modo !== "imagen") continue;
       /* pvPedKitLog: un Item por bordado de CADA renglón (talla), con la
        * cantidad de ese renglón. La llave de la posición es
        * linea(2)+sublinea(2)+posición(2); el SP lee Posicion varchar(2), Linea
