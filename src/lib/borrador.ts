@@ -192,7 +192,20 @@ export function guardarBorrador(b: Omit<Borrador, "v" | "en">): void {
       en: Date.now(),
     };
     if (artes) disco.artes = artes;
-    localStorage.setItem(LLAVE, JSON.stringify(disco));
+    try {
+      localStorage.setItem(LLAVE, JSON.stringify(disco));
+    } catch (e) {
+      /* «Editar logotipo» (2026-11-13): la foto original del cliente es lo
+       * más pesado del borrador. Si no cabe, se guarda sin ella antes que
+       * perder el borrador entero. */
+      const sinFoto = partidasADisco(sinRecibidaDelCliente(b.partidas), b.digitalizaciones ?? []);
+      void e;
+      const ligero: BorradorEnDisco = { ...disco, partidas: sinFoto.partidas };
+      if (sinFoto.artes) ligero.artes = sinFoto.artes;
+      else delete ligero.artes;
+      if (sinFoto.digitalizaciones) ligero.digitalizaciones = sinFoto.digitalizaciones;
+      localStorage.setItem(LLAVE, JSON.stringify(ligero));
+    }
   } catch {
     /* Sin almacenamiento (modo privado, cuota llena) el pedido sigue vivo en
      * memoria: se pierde la red de seguridad, no la captura. Pero el borrador
@@ -200,6 +213,24 @@ export function guardarBorrador(b: Omit<Borrador, "v" | "en">): void {
      * recargar se retoma algo más viejo sin avisar. Se borra. */
     olvidarBorrador();
   }
+}
+
+/** Las partidas sin la foto original del cliente (`arte.recibidaDelCliente`):
+ *  el segundo intento de `guardarBorrador` cuando la cuota no alcanza. */
+export function sinRecibidaDelCliente(partidas: readonly Partida[]): Partida[] {
+  return partidas.map((p) => ({
+    ...p,
+    renglones: p.renglones.map((r) => ({
+      ...r,
+      elecciones: Object.fromEntries(
+        Object.entries(r.elecciones).map(([pos, e]) => {
+          if (!e.arte?.recibidaDelCliente) return [pos, e];
+          const { recibidaDelCliente: _fuera, ...arte } = e.arte;
+          return [pos, { ...e, arte }];
+        }),
+      ),
+    })),
+  }));
 }
 
 /** Las partidas sin `arte.proceso` en ninguna elección: ver arriba por qué no

@@ -168,3 +168,28 @@ export function tomarAbrirEnDonde(partida: string): boolean {
   dondeAlAbrir = null;
   return true;
 }
+
+/* «PERSONALIZAR ESTA PRENDA» ELIGE EL PASO (Diego, 2026-11-13: «si estoy ya en
+ * la hoja del resumen del pedido y selecciono PERSONALIZAR ESTA PRENDA, quiero
+ * que me permita seleccionar a qué paso del proceso quiero ir»). LOGOTIPO abre
+ * el estudio en 4.1 aunque la prenda ya traiga bordado (antes abría siempre en
+ * el tamaño, `abrirEnGenerar`, y no había cómo volver a revisar el recorte).
+ * Mismo patrón de un solo uso. */
+let logotipoAlAbrir: string | null = null;
+export const abrirEnLogotipo = (partida: string | null) => {
+  logotipoAlAbrir = partida;
+};
+/** Lo lee el estudio de `partida` al montarse, una sola vez. */
+export function tomarAbrirEnLogotipo(partida: string): boolean {
+  if (logotipoAlAbrir !== partida) return false;
+  logotipoAlAbrir = null;
+  return true;
+}
+
+/** Los pasos a los que «Personalizar esta prenda» puede llevar, en orden. */
+export const PASOS_DE_PERSONALIZAR = [
+  { id: "logotipo", n: 1, titulo: "Logotipo", que: "Revisar, editar o cambiar el logotipo" },
+  { id: "estudio", n: 2, titulo: "Estudio de bordado", que: "Posición, tamaño y ajustes" },
+  { id: "revisar", n: 3, titulo: "Revisar y confirmar", que: "Cómo queda bordada la prenda" },
+] as const;
+export type PasoDePersonalizar = (typeof PASOS_DE_PERSONALIZAR)[number]["id"];

@@ -142,6 +142,12 @@ export type ArteAjustado = {
    *  la foto entró al pipeline y la caja de partida de «Volver a marcar».
    *  Ausente = arte de antes de esta etapa, o sin foto del cliente. */
   cajaDelUsuario?: import("@/lib/recorte-manual").Caja;
+  /** LA FOTO ORIGINAL DEL CLIENTE, PARA «EDITAR LOGOTIPO» (Diego, 2026-11-13:
+   *  «no tengo una manera en la plataforma de editar el logotipo que subí»).
+   *  Data URL tal como llegó (tablet o QR). A diferencia de `proceso`, SÍ va
+   *  al borrador (una sola vez en la tabla `artes`); si no cabe en la cuota,
+   *  `guardarBorrador` reintenta sin ella antes de rendirse. */
+  recibidaDelCliente?: string;
   /** LA VÍA HD (Diego, 2026-10-07, `src/lib/logo-hd.ts`): quién la hizo, a qué
    *  resolución, cuánto tardó cada paso y qué dijo la compuerta. Sólo números
    *  y textos: SÍ sobrevive al borrador. La imagen no viaja aquí: si pasó la
