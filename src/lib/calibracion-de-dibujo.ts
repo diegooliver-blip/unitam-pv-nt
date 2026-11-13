@@ -892,9 +892,24 @@ export function dibujarEnSuFamilia<P extends PosicionDelMapa>(
       anchoMaxPct: punto.anchoMaxPct,
       giroGrados: 0,
       calibradaPara: punto.zona,
+      escalaDelTorso: escalaDelTorso(punto.zona, sku),
     } as unknown as P,
     sku,
   );
+}
+
+/** FAMILIAS FOTOGRAFIADAS CON EL ENCUADRE DE LA POLO (torso 52–59 % del ancho
+ *  de la foto 800×1200, medido píxel por píxel el 2026-11-13): playera/polo,
+ *  camisa, blusa, chaqueta, casaca, filipina. Overol, bata larga, pantalón y
+ *  gorra se fotografían con otro encuadre y conservan su escala de familia. */
+const FAMILIAS_CON_ENCUADRE_DE_POLO = /^(PL|CA|BL|JQ|CS|FI|JC)/;
+/** Zona del torso (no manga, cuello ni puño) de una familia con el encuadre de
+ *  la polo: ahí el bordado se pinta con el cm real × `PCT_POR_CM_FRENTE`, no
+ *  con el ancho de tela del encuadre (que es un TOPE de espacio, no una
+ *  escala: pecho de camisa 13 cm en 9 % salía 30 % chico; Diego, 2026-11-13). */
+export function escalaDelTorso(zona: string, sku: string | undefined): boolean {
+  if (!sku || !FAMILIAS_CON_ENCUADRE_DE_POLO.test(sku.trim().toUpperCase())) return false;
+  return /^(pecho|espalda|frente|bolsa|bajo|parte|lado)/i.test(zona.trim());
 }
 
 /** Las claves de `elecciones` que el mapa (medido sobre la polo) no supo

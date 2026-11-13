@@ -48,6 +48,27 @@ export function medidaEnTexto(pos: PosicionPrevia, e: Eleccion): string {
   return cm != null ? `${cm} cm` : "sin medida";
 }
 
+/** El ancho en cm que da el TAMAÑO elegido cuando no hay medida del ajuste.
+ *  El cm del tamaño es el lado mayor del bordado: un arte más alto que ancho
+ *  (proporción conocida) lo ocupa con el alto, nunca lo rebasa. */
+function delTamano(pos: PosicionPrevia, e: Eleccion): number | null {
+  const cm = cmDeTamano(pos, e.tamano);
+  if (cm == null) return null;
+  const a = e.arte;
+  if (a?.anchoCm != null && a.altoCm != null && a.altoCm > a.anchoCm && a.anchoCm > 0) {
+    return cm * (a.anchoCm / a.altoCm);
+  }
+  return cm;
+}
+
+/** ¿La posición trae su propia escala de familia (gorra, pantalón, manga,
+ *  cuello…)? Las zonas del torso de las familias con el encuadre de la polo
+ *  NO: ahí manda el cm real (`escalaDelTorso`, 2026-11-13). */
+function conEscalaDeFamilia(pos: PosicionPrevia): boolean {
+  const p = pos as { calibradaPara?: string; escalaDelTorso?: boolean };
+  return p.calibradaPara != null && !p.escalaDelTorso;
+}
+
 /** Qué tanto del encuadre de la posición ocupa el bordado sobre la foto.
  *
  *  LA MEDIDA DEL AJUSTE MANDA cuando existe: el encuadre mide el máximo de la
@@ -61,7 +82,14 @@ export function anchoDelBordadoPct(
   /* Sin posición del catálogo el ajuste no resuelve, pero la medida que una
    * persona fijó sí se dibuja: sin validar, y el ajuste lo dice. */
   const a = arteConAjuste(e);
-  const cm = medidaDelAjuste(e)?.anchoCm ?? (a?.medidaFijada ? a.anchoCm : null);
+  /* SIN AJUSTE, EL CM DEL TAMAÑO (Diego, 2026-11-13: «se ven excesivamente
+   * chiquitos»). Antes, sin medida del ajuste, se pintaba el ENCUADRE × factor
+   * del tamaño, y el encuadre del frente está topado a la tela: pecho chico
+   * 8.5 cm salía a 6.1 cm (−28 %) y frente centrado chico 17.6 cm a 10.1 cm
+   * (−43 %). El tamaño ya trae su cm real (`cmDeTamano`): ése se pinta, a la
+   * misma escala de la foto. Fijado en `reglas-escala-del-bordado.ts`. */
+  const cm =
+    medidaDelAjuste(e)?.anchoCm ?? (a?.medidaFijada ? a.anchoCm : null) ?? delTamano(pos, e);
   if (cm != null && pos.maxCm != null && pos.maxCm > 0) {
     /* A ESCALA DE LA FOTO (2026-10-27). El encuadre NO es una regla: la
      * espalda pone 28 cm en 26 % (0.93 %/cm) y el pecho, topado a la tela del
@@ -69,7 +97,7 @@ export function anchoDelBordadoPct(
      * torso de la polo, 59 % del ancho ≈ 52 cm). Un 23 cm salía a 21 % y no a
      * 26.5 %. En frente y espalda de las prendas medidas sobre la polo (sin
      * calibración de familia: gorra, pantalón… traen la suya) manda el cm. */
-    const deFamilia = (pos as { calibradaPara?: string }).calibradaPara != null;
+    const deFamilia = conEscalaDeFamilia(pos);
     if (!deFamilia && (vistaMostrada === "Frente" || vistaMostrada === "Espalda")) {
       return Math.min(cm, pos.maxCm) * PCT_POR_CM_FRENTE;
     }
@@ -83,7 +111,7 @@ export function anchoDelBordadoPct(
  *  del aro de 4.3 (Diego, 2026-11-06). */
 export function pctPorCm(pos: PosicionPrevia, vistaMostrada: string): number | null {
   if (pos.maxCm == null || pos.maxCm <= 0) return null;
-  const deFamilia = (pos as { calibradaPara?: string }).calibradaPara != null;
+  const deFamilia = conEscalaDeFamilia(pos);
   if (!deFamilia && (vistaMostrada === "Frente" || vistaMostrada === "Espalda"))
     return PCT_POR_CM_FRENTE;
   return encuadreEnVista(pos, vistaMostrada).anchoMaxPct / pos.maxCm;
