@@ -3231,7 +3231,9 @@ export function Editor({
                   ayuda={
                     el.modo === "imagen" && el.arteDelCliente && !!el.logo
                       ? "Cambia el fondo, la medida o el recorte; se guarda hasta el cierre."
-                      : "Un logotipo —del catálogo o el que traiga el cliente— o un texto bordado."
+                      : !pendienteQueVa && el.modo === "texto"
+                        ? "Escribe el texto; la letra y el hilo salen del catálogo del ERP."
+                        : "Un logotipo —del catálogo o el que traiga el cliente— o un texto bordado."
                   }
                   abierto={paso === 3}
                   hecho={contestado3}
