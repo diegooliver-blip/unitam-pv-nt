@@ -398,3 +398,341 @@ export function bloqueosDeTextos(
   }
   return [...out];
 }
+
+/* ══ PAQUETE C2 · LAS REGLAS QUE FALTABAN (2026-11-13) ══════════════════════
+ * Orden de Diego (2026-11-14): «YA implementes todo lo de textos». Fuente de
+ * cada regla: conocimiento/negocio/textos-bordados.md (código NT-ventas y SP
+ * vivos, sólo SELECT). Lo que no está en esa fuente queda como HUECO declarado.
+ * Puro: sin red, sin React, sin importar texto-bordado.ts (que importa este). */
+
+/* ── M3 · Las cuatro herramientas de captura ────────────────────────────────
+ * UscNombresDeptos.cs:165-190: ToUpper / ToLower / Capitalizar / TipoOracion
+ * sobre toda la lista. El cuerpo de las extensiones Capitalizar y TipoOracion
+ * no está leído: se toma su nombre literal (inicial de cada palabra / del
+ * texto). Ñ y acentos se respetan (toLocale*, es-MX). */
+export type ConversionDeTexto = "mayusculas" | "minusculas" | "capitalizar" | "oracion";
+export function convertirTexto(texto: string, modo: ConversionDeTexto): string {
+  if (modo === "mayusculas") return texto.toLocaleUpperCase("es-MX");
+  const min = texto.toLocaleLowerCase("es-MX");
+  if (modo === "minusculas") return min;
+  if (modo === "capitalizar")
+    return min.replace(
+      /(^|[^\p{L}\p{N}])(\p{L})/gu,
+      (_m, a: string, l: string) => a + l.toLocaleUpperCase("es-MX"),
+    );
+  return min.replace(
+    /^(\P{L}*)(\p{L})/u,
+    (_m, a: string, l: string) => a + l.toLocaleUpperCase("es-MX"),
+  );
+}
+
+/* ── M2 · minMay ────────────────────────────────────────────────────────────
+ * UscGridPedidosAdv.cs:851-858: `if (item.Nombre.Any(c=> char.IsLower(c)))
+ * t1.Minmay = 1; else 0;` — viaja a Usp_ObtieneCaracteresTextosPrendas. */
+export const minMayDe = (texto: string): 0 | 1 =>
+  [...texto].some((c) => c !== c.toLocaleUpperCase("es-MX")) ? 1 : 0;
+
+/* ── C2 · Qué caracteres trae cada letra ────────────────────────────────────
+ * pvletrasTamanio (vivo): A-Z, a-z, Á É Í Ó Ú, Ñ, dígitos, espacio y signos;
+ * las minúsculas acentuadas y la ñ DEPENDEN de la letra. La pantalla las usa
+ * para decir «esta letra no trae “é”; éstas sí: …» sin inventar sustitutos. */
+export const caracteresDeLetra = (cveLetra: string): string[] => [
+  ...(PERMITIDOS.get(cveLetra.trim())?.keys() ?? []),
+];
+/** Letras bordables (L1+L3) que sí escriben TODO el texto (C1 pasa). */
+export const letrasQueAdmiten = (texto: string): Letra[] =>
+  LETRAS_PARA_TEXTO.filter((l) => caracteresNoValidos(texto.trim(), l.cve).length === 0);
+
+/* ── L2 · La letra ES el tamaño ─────────────────────────────────────────────
+ * pvpednombre no tiene campo de alto: el alto viene en el nombre del tipo de
+ * letra de pvcatletras («Normal Chica 7mm», «Cursiva Grande 13mm»…). Sin «mm»
+ * en el nombre (letras viejas 01-13), null: no se inventa. */
+export function altoDeLetraMm(cve: string | null | undefined): number | null {
+  const m = /(\d+(?:\.\d+)?)\s*mm/i.exec(letraDelErp(cve)?.nombre ?? "");
+  return m ? Number(m[1]) : null;
+}
+/** Las alturas que existen: las de las letras bordables, sin repetir. Es la
+ *  única «altura de letra» que viaja al ERP (por la cve_letra). */
+export const ALTURAS_DE_LETRA_MM: readonly number[] = [
+  ...new Set(
+    LETRAS_PARA_TEXTO.map((l) => altoDeLetraMm(l.cve)).filter((n): n is number => n != null),
+  ),
+].sort((a, b) => a - b);
+
+/* ── W4 · El mensaje literal del SP al rechazar por ancho ───────────────────
+ * Usp_ObtieneCaracteresTextosPrendas (vivo). */
+export const mensajeSobrepasaDelSp = (r: {
+  numTexto: number;
+  texto: string;
+  sku10: string;
+  talla: string;
+  posicion: string;
+  descPosicion: string;
+}): string =>
+  `El texto ${r.numTexto}(${r.texto.trim()}) del articulo ${r.sku10}${r.talla} en la posición (${r.posicion}) ${r.descPosicion.trim()} sobrepasan el número de caracteres permitidos, cualquier aclaración favor de comunicarse con el Dpto de Bordados.`;
+
+/* ── V1 / $3 · La ruta de cobro y lo que cubre ──────────────────────────────
+ * UscEstilos.cs:259-330: el estilo marca "1","2","3","12","13","23","123";
+ * viaja en pLogotipos/@Texto varchar(5) (PedidosCRUDRepository.cs:383) y en
+ * pvPedKitLog.ruta. UscGridPedidosAdv.cs:803-833: el texto N no se captura si
+ * la ruta cobrada no contiene N («Primero debes hacer el cobro para el texto N»). */
+export const RUTAS_DE_TEXTO = ["1", "2", "3", "12", "13", "23", "123"] as const;
+export type RutaDeTexto = (typeof RUTAS_DE_TEXTO)[number];
+/** La ruta de un texto con sus renglones EN SU POSICIÓN (vacío = no cuenta). */
+export const rutaDeRenglones = (renglones: readonly string[]): string =>
+  renglones
+    .slice(0, RENGLONES_DEL_ERP.length)
+    .map((t, i) => (t.trim() === "" ? "" : String(i + 1)))
+    .join("");
+export const mensajeSinCobroDeTexto = (n: NumeroDeRenglon): string =>
+  `Primero debes hacer el cobro para el texto ${n}`;
+export function renglonesSinCobro(
+  rutaCobrada: string,
+  renglones: readonly string[],
+): NumeroDeRenglon[] {
+  return renglones
+    .slice(0, 3)
+    .flatMap((t, i) =>
+      t.trim() !== "" && !rutaCobrada.includes(String(i + 1)) ? [(i + 1) as NumeroDeRenglon] : [],
+    );
+}
+
+/* ── $1 / $4 / $5 · Los artículos del cobro ─────────────────────────────────
+ * pvPedKitLog vivo: LG006A «1 BORDADO TEXTO» (334 568 renglones) y LG007A
+ * «2 BORDADO TEXTO 1 Y TEXTO 2» (55 662), logo = cve_logotipo = artículo. Los
+ * MONTOS no salen de aquí: los pone el servidor con IV00108 (precioTexto). */
+export const ARTICULO_TEXTO_1 = "LG006A";
+export const ARTICULO_TEXTO_2 = "LG007A";
+/** $4: artículos de texto muertos en IV00101 («NO USAR…»): nunca se ofrecen. */
+export const ARTICULOS_DE_TEXTO_MUERTOS: readonly string[] = ["LG008B", "LG009B", "LG018B"];
+/** $5: pvLogosNombre (vivo, 14 claves): lo que el ERP trata como «logotipo de nombre». */
+export const LOGOS_DE_NOMBRE: readonly string[] = [
+  "LG003A",
+  "LG003B",
+  "LG003C",
+  "LG006A",
+  "LG007A",
+  "LG008B",
+  "LG009B",
+  "LG015A",
+  "LG016A",
+  "LG018B",
+  "LGFN0C",
+  "LGFN0E",
+  "LGFN0G",
+  "LGFN0M",
+];
+/** El artículo que cobra una ruta: "1" → LG006A; dos renglones, o una
+ *  posición «TEXTO 1 Y TEXTO 2» (P2) → LG007A. Con texto 3 no hay artículo de
+ *  tres textos en IV00101: null + hueco declarado (como HUECO_TEXTO_3 de
+ *  texto-bordado.ts); nunca se inventa. */
+export function articuloDeRuta(
+  ruta: string,
+  posicionDeDosTextos = false,
+): { articulo: string | null; hueco: string | null } {
+  if (ruta === "") return { articulo: null, hueco: null };
+  if (ruta.includes("3"))
+    return {
+      articulo: null,
+      hueco:
+        "Texto 3: no hay artículo de tres textos en IV00101; Sistemas debe confirmar con qué se cobra.",
+    };
+  return {
+    articulo: ruta.length >= 2 || posicionDeDosTextos ? ARTICULO_TEXTO_2 : ARTICULO_TEXTO_1,
+    hueco: null,
+  };
+}
+
+/* ── P1 / P2 · Dónde se permite texto ───────────────────────────────────────
+ * UscImagenPrendaPosicion.cs:297-310, :355: el texto sólo va en posiciones
+ * cuya descripción dice «TEXTO»; el logotipo nunca en ésas. «BORDAR TEXTO 1 Y
+ * TEXTO 2 …» es otra posición, con su artículo (catalogo_posiciones.csv). */
+export const posicionAdmiteTexto = (descripcion: string): boolean => /TEXTO/i.test(descripcion);
+export const textosDeLaPosicion = (descripcion: string): 0 | 1 | 2 =>
+  !posicionAdmiteTexto(descripcion) ? 0 : /TEXTO\s*1\s*Y\s*TEXTO\s*2/i.test(descripcion) ? 2 : 1;
+
+/* ── N4 / N5 · La lista de nombres ──────────────────────────────────────────
+ * BordadoNombre.cs:66-154: pegar una lista = un nombre por línea; cada uno
+ * hereda letra y color del último capturado; el texto va recortado.
+ * :205-269: «copiar letra/color a todos» por columna (sólo a los que tienen texto). */
+export function nombresDeLista(
+  pegado: string,
+  heredado: { cveLetra: string | null; hiloIris: string | null },
+): RenglonParaNombre[] {
+  return pegado
+    .split(/\r?\n|\r/)
+    .map((l) => l.trim())
+    .filter((l) => l !== "")
+    .map((texto) => ({ texto, cveLetra: heredado.cveLetra, hiloIris: heredado.hiloIris }));
+}
+export function copiarLetraYColorATodos(
+  nombres: readonly NombreParaElNt[],
+  renglon: NumeroDeRenglon,
+  de: { cveLetra: string | null; hiloIris: string | null },
+): NombreParaElNt[] {
+  return nombres.map((n) => {
+    const r = [...n.renglones] as NombreParaElNt["renglones"];
+    const i = renglon - 1;
+    if (r[i]!.texto.trim() !== "")
+      r[i] = { ...r[i]!, cveLetra: de.cveLetra, hiloIris: de.hiloIris };
+    return { ...n, renglones: r };
+  });
+}
+
+/* ── V2 · MATRIZ ────────────────────────────────────────────────────────────
+ * UscGridPedidosAdv.cs:789-792: MATRIZ se salta las validaciones de texto.
+ * `validarTexto` NO lo replica (la plataforma envía como PRUEBAS, hardcodes.ts):
+ * valida siempre. Se declara para que nadie lo «arregle» a ciegas. */
+export const SUCURSAL_QUE_EL_ERP_NO_VALIDA = "MATRIZ";
+
+/* ── El doble chequeo: XML de Usp_ObtieneCaracteresTextosPrendas ────────────
+ * UscGridPedidosAdv.cs:993-1025, un nodo por texto. tamanio = Σ TamanioX en
+ * mm, decimal(5,1). El SP sólo LEE (tabla temporal); para llamarlo por el
+ * bridge falta darlo de alta en su lista blanca (HUECO: hoy no está). */
+export function xmlDeValidacionDeTextos(
+  textos: readonly {
+    numTexto: NumeroDeRenglon;
+    texto: string;
+    cveLetra: string;
+    posicion: string;
+    descPosicion: string;
+    clase: string;
+    sku15: string;
+  }[],
+): string | null {
+  const nodos = textos.flatMap((t) => {
+    const s = t.texto.trim();
+    if (s === "" || caracteresNoValidos(s, t.cveLetra).length > 0) return [];
+    const tabla = PERMITIDOS.get(t.cveLetra)!;
+    const tamanio = Math.round([...s].reduce((a, c) => a + tabla.get(c)![1], 0) * 10) / 10;
+    const at: [string, string | number][] = [
+      ["numCaracteres", s.length],
+      ["cveletra", t.cveLetra],
+      ["posicion", t.posicion],
+      ["clase", t.clase],
+      ["talla", t.sku15.slice(13, 15)],
+      ["minMay", minMayDe(s)],
+      ["respuesta", 0],
+      ["numTexto", t.numTexto],
+      ["sku10", t.sku15.slice(0, 10)],
+      ["texto", s],
+      ["descposc", t.descPosicion],
+      ["sku", t.sku15],
+      ["tamanio", tamanio.toFixed(1)],
+      ["espaciosImaginario", espaciosImaginarios(s)],
+    ];
+    return [`<textoposicion ${at.map(([k, v]) => `${k}="${esc(String(v))}"`).join(" ")}/>`];
+  });
+  return nodos.length ? `<textosposiciones>${nodos.join("")}</textosposiciones>` : null;
+}
+
+/* ══ API PARA EL PAQUETE DE PANTALLA ════════════════════════════════════════
+ *
+ *   opcionesDeTexto(descripcionPosicion, anchoCm?)   qué se puede elegir ahí
+ *   validarTexto({ renglones, descripcionPosicion, anchoCm?, rutaCobrada? })
+ *        → { ok, bloqueos[], avisos[], ruta, articulo, porRenglon[] }
+ *   convertirTexto(t, "mayusculas" | "minusculas" | "capitalizar" | "oracion")
+ *   letrasQueAdmiten(texto)       letras que sí escriben ese texto (acentos, ñ)
+ *   caracteresDeLetra(cve)        lo que trae una letra
+ *   nombresDeLista(pegado, heredado) / copiarLetraYColorATodos(...)
+ *   xmlDeValidacionDeTextos(...)  para Usp_ObtieneCaracteresTextosPrendas
+ * Los MONTOS nunca salen de aquí: `articulo` es la clave del cargo; el precio
+ * lo pone el servidor (texto-bordado.ts `precioTexto`, IV00108). */
+export type OpcionesDeTexto = {
+  permitido: boolean;
+  motivo: string | null;
+  /** Cuántos textos cobra la posición (0 = no admite texto). */
+  textosQueCobra: 0 | 1 | 2;
+  renglonesMax: number;
+  largoMax: number;
+  anchoDisponibleCm: number;
+  letras: {
+    cve: string;
+    nombre: string;
+    altoMm: number | null;
+    longitud: number;
+    soloInicialMayuscula: boolean;
+  }[];
+  alturasMm: readonly number[];
+  conversiones: readonly ConversionDeTexto[];
+};
+export function opcionesDeTexto(
+  descripcionPosicion: string,
+  anchoCm?: number | null,
+): OpcionesDeTexto {
+  const n = textosDeLaPosicion(descripcionPosicion);
+  return {
+    permitido: n > 0,
+    motivo:
+      n > 0
+        ? null
+        : `«${descripcionPosicion}» es posición de logotipo; el texto va en una que diga «TEXTO».`,
+    textosQueCobra: n,
+    renglonesMax: RENGLONES_DEL_ERP.length,
+    largoMax: LARGO_MAX_TEXTO,
+    anchoDisponibleCm: anchoCm ?? ANCHO_POR_OMISION_CM,
+    letras: LETRAS_PARA_TEXTO.map((l) => ({
+      cve: l.cve,
+      nombre: l.nombre,
+      altoMm: altoDeLetraMm(l.cve),
+      longitud: l.longitud,
+      soloInicialMayuscula: soloAdmiteInicial(l.cve),
+    })),
+    alturasMm: ALTURAS_DE_LETRA_MM,
+    conversiones: ["mayusculas", "minusculas", "capitalizar", "oracion"],
+  };
+}
+
+export type ValidacionDeTexto = {
+  ok: boolean;
+  bloqueos: string[];
+  avisos: string[];
+  ruta: string;
+  articulo: string | null;
+  porRenglon: RevisionDeRenglon[];
+};
+export function validarTexto(e: {
+  /** Los renglones EN SU POSICIÓN: [nombre, depto, texto3]. */
+  renglones: readonly { texto: string; cveLetra: string | null; hiloIris: string | null }[];
+  descripcionPosicion: string;
+  anchoCm?: number | null;
+  /** La ruta ya cobrada en la partida; sin ella se cobra lo que se escribió. */
+  rutaCobrada?: string | null;
+}): ValidacionDeTexto {
+  const bloqueos: string[] = [];
+  const avisos: string[] = [];
+  if (e.renglones.length > RENGLONES_DEL_ERP.length)
+    bloqueos.push(
+      `Van ${e.renglones.length} renglones; el ERP guarda ${RENGLONES_DEL_ERP.length} (nombre, departamento y texto 3).`,
+    );
+  const textos = e.renglones.slice(0, 3).map((r) => r.texto);
+  const ruta = rutaDeRenglones(textos);
+  if (ruta === "") bloqueos.push("Falta escribir el texto.");
+  const op = opcionesDeTexto(e.descripcionPosicion, e.anchoCm);
+  if (!op.permitido) bloqueos.push(op.motivo!);
+  for (const n of renglonesSinCobro(e.rutaCobrada ?? ruta, textos))
+    bloqueos.push(mensajeSinCobroDeTexto(n));
+  const porRenglon = e.renglones.slice(0, 3).map((r, i) =>
+    revisarRenglon({
+      renglon: (i + 1) as NumeroDeRenglon,
+      texto: r.texto,
+      cveLetra: r.cveLetra,
+      hiloIris: r.hiloIris,
+      anchoDisponibleCm: op.anchoDisponibleCm,
+    }),
+  );
+  for (const r of porRenglon) {
+    bloqueos.push(...r.bloqueos);
+    avisos.push(...r.avisos);
+  }
+  const { articulo, hueco } = articuloDeRuta(ruta, op.textosQueCobra === 2);
+  if (hueco) avisos.push(hueco);
+  return {
+    ok: bloqueos.length === 0,
+    bloqueos: [...new Set(bloqueos)],
+    avisos,
+    ruta,
+    articulo,
+    porRenglon,
+  };
+}

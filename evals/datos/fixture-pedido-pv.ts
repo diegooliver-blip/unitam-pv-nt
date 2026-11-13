@@ -53,7 +53,15 @@ const ENTREGA: Entrega = {
   fechaAceptada: true,
 };
 
-function renglon(talla: string, cantidad: number, arteNuevo: boolean): RenglonTalla {
+/** Un texto bordado opcional junto al logo (reglas-textos-erp). */
+export type TextoDeFixture = { pos: string; texto: string; hiloClave: string; tipoLetra: string };
+
+function renglon(
+  talla: string,
+  cantidad: number,
+  arteNuevo: boolean,
+  texto?: TextoDeFixture,
+): RenglonTalla {
   return {
     sku: `${MODELO}-${talla}`,
     talla,
@@ -72,11 +80,26 @@ function renglon(talla: string, cantidad: number, arteNuevo: boolean): RenglonTa
         texto: { ...TEXTO_INICIAL },
         generado: true,
       },
+      ...(texto
+        ? {
+            [texto.pos]: {
+              ...ELECCION_INICIAL,
+              modo: "texto" as const,
+              texto: {
+                ...TEXTO_INICIAL,
+                texto: texto.texto,
+                hiloClave: texto.hiloClave,
+                tipoLetra: texto.tipoLetra,
+              },
+              generado: true,
+            },
+          }
+        : {}),
     },
   };
 }
 
-export function partida(arteNuevo: boolean, express = false): Partida {
+export function partida(arteNuevo: boolean, express = false, texto?: TextoDeFixture): Partida {
   return {
     id: "par1",
     grupo: "par1",
@@ -91,14 +114,14 @@ export function partida(arteNuevo: boolean, express = false): Partida {
     express,
     costoCintas: 0,
     renglones: [
-      renglon("40", 16, arteNuevo),
-      renglon("44", 3, arteNuevo),
-      renglon("46", 10, arteNuevo),
+      renglon("40", 16, arteNuevo, texto),
+      renglon("44", 3, arteNuevo, texto),
+      renglon("46", 10, arteNuevo, texto),
     ],
   };
 }
 
-export async function registroDe(arteNuevo: boolean, express = false) {
+export async function registroDe(arteNuevo: boolean, express = false, texto?: TextoDeFixture) {
   const enc = {
     cliente: "CLIENTE DE PRUEBA",
     clienteClave: "C000123",
@@ -118,7 +141,7 @@ export async function registroDe(arteNuevo: boolean, express = false) {
     usoCfdi: "",
     tipoPersona: "",
   };
-  const partidas = [partida(arteNuevo, express)];
+  const partidas = [partida(arteNuevo, express, texto)];
   const tablet = calcularTotales(partidas, OPCIONES, enc.sucursal);
   const HEX = (c: string) => c.repeat(64);
   const sol = SolicitudLevantarPedido.parse(
