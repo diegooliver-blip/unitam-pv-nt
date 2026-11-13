@@ -1,3 +1,6 @@
+/* SIN «AJUSTE DEL BORDADO» (Diego, 2026-11-13): se retiró la pantalla
+ * («Ajustar logotipo» y su ajuste de las primeras versiones). Las pruebas que
+ * la recorrían se quitaron: «la decisión por omisión llega a donde llega la del estudio». */
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -134,38 +137,4 @@ test("el camino corto es un toque y el fondo se decide por omisión", async ({ p
   await (await abrirAccionesDelLogotipo(page)).getByTestId("editar-logotipo").click();
   await expect(page.getByTestId("estado-logo-detalle")).toContainText(/fondo quitado/i);
   await capturar(page, info, "2-un-toque-y-el-resultado");
-});
-
-test("la decisión por omisión llega a donde llega la del estudio", async ({ page }, info) => {
-  await hastaElArte(page);
-
-  const png = await artePng(page);
-  await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {
-    name: "arte.png",
-    mimeType: "image/png",
-    buffer: Buffer.from(png.split(",")[1]!, "base64"),
-  });
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
-
-  /* «CORREGIR ALGO» ABRE EL ESTUDIO DE SIEMPRE, y el portal toma la decisión
-   * del camino automático como hecha: la enseña, no la vuelve a pedir. */
-  await page.getByTestId("resultado-corregir").click();
-  await expect(page.getByTestId("estudio-de-bordado")).toBeVisible();
-  await page.getByTestId("portal-del-logotipo").waitFor({ timeout: 30_000 });
-  await page.getByTestId("confirmar-recorte").click();
-  await expect(page.getByTestId("fondo-ya-decidido")).toHaveAttribute("data-decision", "quitado");
-
-  /* Y CORREGIRLA ES UN «CAMBIAR» EXPLÍCITO: cuando el portal corre, manda la
-   * persona, en el mismo campo. */
-  await page.getByTestId("cambiar-fondo").click();
-  await page.getByTestId("elegir-fondo-quitado").click();
-  await expect(page.getByTestId("parada-vector")).toBeVisible({ timeout: 45_000 });
-  const confirmar = page.getByTestId("confirmar-vector");
-  const seguir = page.getByTestId("seguir-sin-vectorizar");
-  await confirmar.or(seguir).first().click();
-
-  await page.getByTestId("pestana-resumen").click();
-  await expect(page.getByTestId("arte-del-portal")).toContainText(/fondo/i);
-  await expect(page.getByTestId("arte-del-portal")).toContainText(/quitado/i);
-  await capturar(page, info, "3-la-ficha-del-arte-en-el-estudio");
 });

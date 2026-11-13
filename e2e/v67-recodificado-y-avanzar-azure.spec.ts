@@ -3,7 +3,7 @@ import { abrirTalla, aceptarRecodificacionSiAparece, clienteNuevo } from "./entr
 
 /* v67 · EL 4.1 DEL LOGOTIPO DE LA BASE Y AVANZAR EN AZURE (Diego, 2026-10-24).
  *  - Logotipo de la base (recodificado): vista grande; sin «Cambiar logotipo»;
- *    «Ajustar logotipo» azure en su lugar; «+ Agrega otro logotipo» flotante;
+ *    «Ajustar logotipo» ya no (2026-11-13); «+ Agrega otro logotipo» flotante;
  *    «Siguiente: dónde va» grande y azure.
  *  - Todo botón de avanzar es azure (`data-avanza`).
  *  - Arrastrar a una posición OCUPADA (pecho izquierdo) la reemplaza, también
@@ -32,7 +32,7 @@ async function logoDeLaBase(page: Page) {
   await aceptarRecodificacionSiAparece(page);
 }
 
-test("4.1 del logotipo de la base: vista grande, Ajustar azure, + flotante y Siguiente azure", async ({
+test("4.1 del logotipo de la base: vista grande, sin Ajustar logotipo, + flotante y Siguiente azure", async ({
   page,
 }) => {
   await logoDeLaBase(page);
@@ -40,8 +40,10 @@ test("4.1 del logotipo de la base: vista grande, Ajustar azure, + flotante y Sig
   await expect(vista).toBeVisible();
   expect((await vista.boundingBox())!.height).toBeGreaterThanOrEqual(150);
   await expect(page.getByText("Cambiar logotipo")).toHaveCount(0);
-  await expect(page.getByTestId("abrir-hilos")).toHaveCount(1);
-  expect(await fondo(page, '[data-testid="abrir-hilos"]')).toBe(AZURE);
+  /* «Ajustar logotipo» se retiró con su «Ajuste del bordado» (Diego, 2026-11-13). */
+  await expect(page.getByTestId("abrir-hilos")).toHaveCount(0);
+  await expect(page.getByText("Ajustar logotipo", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Ajuste del bordado")).toHaveCount(0);
   const otro = page.getByTestId("agregar-otro-logotipo");
   await expect(otro).toHaveAccessibleName("Agregar otro logotipo");
   await expect(otro.locator(".agregar-otro__leyenda")).toHaveText("Agrega otro logotipo");

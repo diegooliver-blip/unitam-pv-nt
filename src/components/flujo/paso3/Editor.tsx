@@ -99,7 +99,6 @@ import {
   topeDeLaPosicion,
 } from "@/components/erp/bordado/posiciones-del-bordado";
 import {
-  decisionesDe,
   medidaDelAjuste,
   moverDecisiones,
   recordarArteVectorial,
@@ -586,10 +585,6 @@ export function Editor({
   /* «Editar logotipo» desde el menú del logo (2026-11-13): abre su `Logo` con
    * el panel de edición sobre la foto original. */
   const [editarEn, setEditarEn] = useState<{ clave: string; n: number } | null>(null);
-  /** La llave del `Logo` sigue al logotipo cuando el estudio le cambia el lugar
-   *  (`onMoverLugar`): sin esto el estudio se desmontaba al elegir el lugar y
-   *  la pantalla regresaba sola al 4.1 («elegir el lugar no avanza solo»). */
-  const [llaveDelLogo, setLlaveDelLogo] = useState<Record<string, string>>({});
   const [porQuitar, setPorQuitar] = useState<{
     texto: string;
     logo: string;
@@ -3099,9 +3094,7 @@ export function Editor({
                         /* Un `Logo` por posición: con varios logotipos en la
                          * prenda, su estado interno (camino automático, mapa
                          * leído) no se cruza de uno a otro. */
-                        key={
-                          llaveDelLogo[`${renglon.sku}:${enfocada}`] ?? `${renglon.sku}:${enfocada}`
-                        }
+                        key={`${renglon.sku}:${enfocada}`}
                         pedirReemplazo={reemplazo?.clave === enfocada ? reemplazo.n : 0}
                         pedirEditar={editarEn?.clave === enfocada ? editarEn.n : 0}
                         onEditarAtendido={() => setEditarEn(null)}
@@ -3143,40 +3136,13 @@ export function Editor({
                           recordarFondo(partida.id, enfocada, f);
                           setEleccion(partida.id, renglon.sku, enfocada, { fondo: f });
                         }}
-                        salidaDelPortal={decisionesDe(partida.id, enfocada).salida ?? null}
                         setSalidaDelPortal={(s) => recordarSalidaDelPortal(partida.id, enfocada, s)}
                         setEleccionDelArte={(x) => recordarEleccionDelArte(partida.id, enfocada, x)}
                         onAjusteDelBordado={(parche) =>
                           setEleccion(partida.id, renglon.sku, enfocada, parche)
                         }
-                        /* EL LUGAR QUE SE ELIGE EN EL AJUSTE MUEVE EL BORDADO EN LA
-                         * PRENDA. Antes el ajuste medía contra el pecho derecho y
-                         * el pedido seguía dibujándolo, cobrándolo e imprimiéndolo
-                         * en el izquierdo. Si el lugar de destino ya tiene su
-                         * propio bordado no se pisa: se queda donde está. */
-                        fotoDeLaPrenda={foto ?? null}
                         lugarElegido={pos.nombre}
                         onSinLogotipo={cancelarOtroLogotipo}
-                        onMoverLugar={(hacia, parche) => {
-                          if (hacia === enfocada || renglon.elecciones[hacia]) return false;
-                          setEleccion(partida.id, renglon.sku, hacia, {
-                            ...el,
-                            ...parche,
-                            sinPosicion: undefined,
-                          });
-                          quitarPosicion(partida.id, renglon.sku, enfocada);
-                          moverDecisiones(partida.id, enfocada, hacia);
-                          const desde = enfocada;
-                          setLlaveDelLogo((m) => ({
-                            ...m,
-                            [`${renglon.sku}:${hacia}`]:
-                              m[`${renglon.sku}:${desde}`] ?? `${renglon.sku}:${desde}`,
-                          }));
-                          setMapas((p) => ({ ...p, [hacia]: p[desde] ?? null }));
-                          setFondos((p) => ({ ...p, [hacia]: p[desde] ?? null }));
-                          setEnfocada(hacia);
-                          return true;
-                        }}
                         /* EL VECTOR TAMBIÉN SE ANOTA CONTRA EL ARTE. Es lo que va
                          * dentro de la carpeta de Diseño, y sin esto se quedaba en
                          * el estudio: se trazaba, se enseñaba y se perdía al

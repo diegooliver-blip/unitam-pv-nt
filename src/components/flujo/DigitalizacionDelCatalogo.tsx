@@ -294,7 +294,7 @@ function LogoSinPrenda({
 }) {
   const { encabezado } = usePedido();
   const saludados = useRef(new Set<string>());
-  const [salida, setSalida] = useState<SalidaDelPortal | null>(null);
+  const [, setSalida] = useState<SalidaDelPortal | null>(null);
   return (
     <Suspense fallback={null}>
       <Logo
@@ -309,13 +309,10 @@ function LogoSinPrenda({
         fondoDelArte={el.fondo ?? null}
         setFondoDelArte={(f) => parchar({ fondo: f })}
         setArteVectorial={() => {}}
-        salidaDelPortal={salida}
         setSalidaDelPortal={(s) => setSalida(s ?? null)}
         setEleccionDelArte={() => {}}
         onAjusteDelBordado={parchar}
-        onMoverLugar={() => false}
         onSinLogotipo={onSinLogotipo}
-        fotoDeLaPrenda={null}
         lugarElegido={lugar}
         onRetener={() => {}}
         onEstado={() => {}}
