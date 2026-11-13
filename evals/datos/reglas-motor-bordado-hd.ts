@@ -488,5 +488,91 @@ comprobar(
   blancoRas / blancoRasTot >= 0.98,
 );
 
+// 19. MÁS BRILLO AL HILO (Diego, 2026-11-13: «se ve muy oscuro»): el color
+// medio del hilo queda ≈ al del arte (≥ 97 % de su luminancia), las crestas
+// más claras que el arte, y el hilo blanco no se quema (tope 0.97).
+const Yl = (r: number, g: number, b: number) => 0.299 * r + 0.587 * g + 0.114 * b;
+const elipse = (col: [number, number, number]) =>
+  lienzo(400, 300, (x, y) => {
+    const dx = x - 230,
+      dy = y - 140;
+    return (dx * dx) / (140 * 140) + (dy * dy) / (90 * 90) < 1 ? col : null;
+  });
+for (const col of [
+  [200, 30, 40],
+  [20, 60, 160],
+  [30, 140, 60],
+  [240, 200, 30],
+] as [number, number, number][])
+  for (const lado of [160, 1000]) {
+    const r = renderBordadoHDNucleo(elipse(col), { ladoMayor: lado, anchoMm: 80 });
+    const d = r.imagen.data,
+      ys: number[] = [];
+    for (let p = 0; p < d.length / 4; p++)
+      if (r.diag.tipo[p] && d[p * 4 + 3]! >= 250)
+        ys.push(Yl(d[p * 4]!, d[p * 4 + 1]!, d[p * 4 + 2]!));
+    ys.sort((a, b) => a - b);
+    const media = ys.reduce((a, b) => a + b, 0) / ys.length / Yl(...col);
+    const p90 = ys[Math.floor(ys.length * 0.9)]! / Yl(...col);
+    comprobar(
+      `hilo ${col.join(",")} a ${lado} px: luminancia media ${(100 * media).toFixed(1)} % del arte (≥97 %, ≤110 %), cresta ${(100 * p90).toFixed(0)} % (>105 %)`,
+      media >= 0.97 && media <= 1.1 && p90 > 1.05,
+    );
+  }
+{
+  const r = renderBordadoHDNucleo(elipse([250, 250, 250]), { ladoMayor: 400, anchoMm: 80 });
+  const d = r.imagen.data;
+  let quemado = 0,
+    n = 0;
+  for (let p = 0; p < d.length / 4; p++)
+    if (r.diag.tipo[p] && d[p * 4 + 3]! >= 250) {
+      n++;
+      if (d[p * 4]! >= 254 && d[p * 4 + 1]! >= 254 && d[p * 4 + 2]! >= 254) quemado++;
+    }
+  comprobar(
+    `hilo blanco no se quema: ${((100 * quemado) / n).toFixed(1)} % a blanco puro (≤5 %)`,
+    quemado / n <= 0.05,
+  );
+}
+
+// 20. CENTRADO: la caja del render = la caja del arte (el HD se monta con
+// object-contain sobre el arte de siempre) y el centro de la tinta del HD
+// coincide con el del arte (±1 px). La sombra no cuenta como tinta.
+for (const lado of [160, 400, 1000]) {
+  const arte = elipse([20, 60, 160]);
+  const r = renderBordadoHDNucleo(arte, { ladoMayor: lado, anchoMm: 80 });
+  const { width: w, height: h, data: d } = r.imagen;
+  const esc = w / arte.width;
+  let ax = 0,
+    ay = 0,
+    an = 0,
+    bx = 0,
+    by = 0,
+    bn = 0;
+  for (let y = 0; y < arte.height; y++)
+    for (let x = 0; x < arte.width; x++)
+      if (arte.data[(y * arte.width + x) * 4 + 3]) {
+        ax += x + 0.5;
+        ay += y + 0.5;
+        an++;
+      }
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const p = y * w + x;
+      if (!r.diag.tipo[p]) continue;
+      const a = d[p * 4 + 3]! / 255;
+      bx += (x + 0.5) * a;
+      by += (y + 0.5) * a;
+      bn += a;
+    }
+  const dx = bx / bn - (ax / an) * esc,
+    dy = by / bn - (ay / an) * esc;
+  const mismaCaja = Math.abs(w / h - arte.width / arte.height) < 1 / Math.min(w, h) + 1e-9;
+  comprobar(
+    `a ${lado} px el HD queda centrado: caja ${w}×${h} (proporción del arte), centro de tinta corrido (${dx.toFixed(2)}, ${dy.toFixed(2)}) px (±1)`,
+    mismaCaja && Math.abs(dx) <= 1 && Math.abs(dy) <= 1,
+  );
+}
+
 console.log(fallas ? `\n${fallas} FALLA(S)` : "\nmotor de bordado HD: todo ok");
 process.exit(fallas ? 1 : 0);
