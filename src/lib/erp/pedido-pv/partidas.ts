@@ -10,7 +10,7 @@ import { precioDeLogotipoEnErp } from "@/lib/erp/precios-de-logotipo";
 import { SKUS_DIGIT } from "@/lib/erp/digitalizacion-xml";
 import type { SegmentoNt } from "@/lib/erp/contorno-nt";
 import { digitalizacionesDe } from "@/lib/digitalizacion";
-import { recodificacionesConPrecio } from "@/lib/calculo";
+import { partidasConBordado, recodificacionesConPrecio } from "@/lib/calculo";
 import { partidasDelServidor, sueltasDelServidor } from "@/server/pedidos/calcular";
 import { PRENDAS } from "@/lib/catalogo-oficial";
 import { escalonCobrado } from "@/lib/escalon-cobrado";
@@ -600,7 +600,7 @@ export function seccionPartidas(
   /* + la digitalización como producto (Diego, 2026-11-04): misma partida
    * DIGITALIZACIO; la pendiente no lleva pvpeddigit (no hay logotipo). */
   const digitales = digitalizacionesDe(
-    partidasDelServidor(sol.partidas),
+    partidasConBordado(partidasDelServidor(sol.partidas), sol.opciones.incluirLogo),
     "MENUDEO",
     sueltasDelServidor(sol.digitalizaciones),
   );
@@ -696,7 +696,10 @@ export function seccionPartidas(
    *    2026-10-16; `recodificacionesConPrecio`, calculo.ts), una vez por logo.
    *    Suma a la MISMA partida DIGITALIZACIO (si es de la misma lista y precio) y su pvpeddigit lleva el logo
    *    ORIGINAL: el SP v4 lo cambia por la clave nueva (contrato v4 §4 y §6). */
-  for (const c of recodificacionesConPrecio(partidasDelServidor(sol.partidas), "MENUDEO")) {
+  for (const c of recodificacionesConPrecio(
+    partidasConBordado(partidasDelServidor(sol.partidas), sol.opciones.incluirLogo),
+    "MENUDEO",
+  )) {
     const lista = "MENUDEO";
     const iv = precioDigit(lista);
     /* Impreso (LG013A) y bordado (LG012A) viajan igual como DIGITALIZACION

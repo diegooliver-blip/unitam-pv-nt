@@ -1,6 +1,7 @@
 import {
   ELECCION_INICIAL,
   calcularTotales,
+  partidasConBordado,
   serviciosDe,
   type Eleccion,
   type Partida,
@@ -205,6 +206,15 @@ console.log("\nEl total suma solo lo que cobra");
     Math.abs(conCargo - sinCargo - 137.93) < 0.01,
     `${conCargo} vs ${sinCargo}`,
   );
+  /* «Quitar el bordado» (incluirLogo en false): el logo no se borda, así que
+   * su digitalización tampoco se cobra (hallazgo de auditoría, 2026-11-12). */
+  const apagado = calcularTotales(ps, { incluirLogo: false } as never, "PRUEBAS").cargos;
+  comprobar(
+    "con el bordado apagado no se cobra la digitalización",
+    Math.abs(apagado) < 0.01 && serviciosDe(partidasConBordado(ps, false)).length === 0,
+    `${apagado}`,
+  );
+  comprobar("con el bordado prendido las partidas no cambian", partidasConBordado(ps, true) === ps);
 }
 
 console.log("\nLa clave del origen se reinicia al cambiar de logotipo");
