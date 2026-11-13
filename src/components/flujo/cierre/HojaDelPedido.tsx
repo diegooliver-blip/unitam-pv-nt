@@ -3,7 +3,7 @@ import { ImageOff, Minus, Pencil, Plus, X } from "lucide-react";
 import { EditorDePartida } from "@/components/EditorDePartida";
 import { ZoomAlCursor } from "@/components/ZoomAlCursor";
 import { BordadoCompuesto } from "@/components/flujo/paso3/BordadoCompuesto";
-import { bordadosDeRenglon } from "@/lib/calculo";
+import { bordadosDeRenglon, partidasConBordado } from "@/lib/calculo";
 import { formatoMXN } from "@/lib/datos-reales";
 import { cargosDeDigitalizacion } from "@/lib/digitalizacion";
 import { AGENTE_FIJO } from "@/lib/erp/hardcodes";
@@ -90,7 +90,13 @@ export function HojaDelPedido() {
         partidas,
         opciones,
         totales,
-        digitalizaciones: cargosDeDigitalizacion(partidas, undefined, sueltas),
+        /* Con el bordado apagado no se cobran sus digitalizaciones: la nota
+         * usa las mismas partidas que el total (`partidasConBordado`). */
+        digitalizaciones: cargosDeDigitalizacion(
+          partidasConBordado(partidas, opciones.incluirLogo),
+          undefined,
+          sueltas,
+        ),
       }),
     [partidas, opciones, totales, sueltas],
   );

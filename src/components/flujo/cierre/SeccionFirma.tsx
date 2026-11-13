@@ -112,8 +112,9 @@ export function SeccionFirma({
               <div aria-hidden className="h-11" />
             </div>
           ) : (
-            /* `FirmaCliente` NO SE TOCA: sigue entregando el PNG del trazo.
-             * Se anota CON QUÉ parámetros se firmó. */
+            /* `FirmaCliente` entrega el PNG del trazo, y sólo si hubo trazo
+             * de verdad (un toque no es firma, `esTrazoDeFirma`). Se anota
+             * CON QUÉ parámetros se firmó. */
             <FirmaCliente
               onFirma={(png) => {
                 setFirma(png);

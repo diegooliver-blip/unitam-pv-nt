@@ -1,6 +1,6 @@
 import { faltasDeSuelta, type DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
 import type { Encabezado, Entrega, Partida, Totales } from "@/lib/calculo";
-import { serviciosDe } from "@/lib/calculo";
+import { partidasConBordado, serviciosDe } from "@/lib/calculo";
 import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizacion";
 import { faltaExistencia, motivoExistencia, sinVerificar, sucursalEsLibre } from "@/lib/existencia";
 import { estadoEntrega, motivoEntrega } from "@/lib/entrega-plazo";
@@ -224,9 +224,10 @@ export function revisarCierre(
     });
 
   /* ── Digitalización · R24 ────────────────────────────────────────────── */
-  const servicios = serviciosDe(partidas);
+  const conLogos = partidasConBordado(partidas, incluirLogo);
+  const servicios = serviciosDe(conLogos);
   const faltaDigi = faltanDigitalizaciones(
-    partidas,
+    conLogos,
     servicios.map((x) => x.detalle),
   );
   if (servicios.length > 0 || faltaDigi.length > 0) {
@@ -512,10 +513,11 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
   if (conBordado && bordadosSinGenerar(c.partidas) > 0) falta("firma", MOTIVO_SIN_GENERAR);
 
   /* R24 · Sin la línea de digitalización el pedido no recibe seguimiento. */
-  const servicios = serviciosDe(c.partidas, sueltas);
+  const conLogos = partidasConBordado(c.partidas, c.incluirLogo);
+  const servicios = serviciosDe(conLogos, sueltas);
   if (
     faltanDigitalizaciones(
-      c.partidas,
+      conLogos,
       servicios.map((x) => x.detalle),
     ).length > 0
   )

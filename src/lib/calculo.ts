@@ -521,6 +521,22 @@ export function serviciosDe(
   }));
 }
 
+/** Las partidas como cuentan para la digitalización y la recodificación: con
+ *  el bordado apagado («Quitar el bordado», `opciones.incluirLogo` en false)
+ *  sus logotipos no se bordan, así que tampoco se cobran ni viajan al PV. Las
+ *  digitalizaciones sueltas no dependen de esto (son un producto aparte). */
+export function partidasConBordado<T extends Pick<Partida, "renglones">>(
+  partidas: T[],
+  incluirLogo: boolean,
+): T[] {
+  return incluirLogo
+    ? partidas
+    : partidas.map((p) => ({
+        ...p,
+        renglones: p.renglones.map((r) => ({ ...r, elecciones: {} })),
+      }));
+}
+
 /** Cargos de recodificación del pedido con su precio: la misma lista que la
  *  digitalización de `serviciosDe` (MENUDEO; LG012A/LG013A valen igual en las
  *  4 listas, `digitalizacion.md` regla 12). */
@@ -585,11 +601,13 @@ export function calcularTotales(
   }
 
   // R25: una digitalizacion por tamano de logotipo en TODO el pedido.
-  const servicios = serviciosDe(partidas, sueltas).reduce((a, x) => a + x.monto, 0);
+  // Con el bordado apagado no se cobra la digitalización de logos que no se bordan.
+  const conBordado = partidasConBordado(partidas, opciones.incluirLogo);
+  const servicios = serviciosDe(conBordado, sueltas).reduce((a, x) => a + x.monto, 0);
   cargos += servicios;
   /* RECODIFICACIÓN DE OTRA SUCURSAL (Diego, 2026-10-16): digitalización
    * LG012A/LG013A, una vez por logotipo recodificado (recodificacion.ts). */
-  cargos += recodificacionesConPrecio(partidas).reduce((a, c) => a + (c.monto ?? 0), 0);
+  cargos += recodificacionesConPrecio(conBordado).reduce((a, c) => a + (c.monto ?? 0), 0);
 
   /* A CENTAVOS, CADA RENGLÓN DEL DESGLOSE. Antes nada se redondeaba: el IVA
    * salía con doce decimales, el total los heredaba y la comparación contra lo

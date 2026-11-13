@@ -6,7 +6,9 @@ import { posicionDeClave } from "@/lib/mapa-de-posiciones";
 import {
   armarEvidencia,
   capturarPosicion,
+  evidenciaVencida,
   paramsDeLaFirma,
+  type ParamsDeFirma,
   revisarFirma,
   type EntradaDeBordado,
   type EntradaDeCaptura,
@@ -33,6 +35,8 @@ export function useEvidenciaFirma() {
     folioProvisional,
   } = usePedido();
   const [firmando, setFirmando] = useState(false);
+  /* Con qué parámetros se armó la evidencia que espera el trazo. */
+  const [armadaCon, setArmadaCon] = useState<ParamsDeFirma | null>(null);
   const cajaFirma = useRef<HTMLElement | null>(null);
   const llaveFirma = useLlaveDeCambio(Boolean(firma));
 
@@ -202,6 +206,20 @@ export function useEvidenciaFirma() {
   }, [hayQueVolverAFirmar, avisoDeLaRevision, setFirma]);
   const firmaVigente = hayQueVolverAFirmar ? null : firma;
 
+  /* SE TOCÓ «FIRMAR EL PEDIDO», SE REGRESÓ Y SE CAMBIÓ EL PEDIDO ANTES DEL
+   * TRAZO: la captura y las huellas ya armadas son del pedido viejo. Se tiran
+   * y el recuadro se cierra para volver a pedir «Firmar el pedido». */
+  const vencida =
+    firmando && evidenciaVencida({ armadaCon, ahora: paramsAhora, hayTrazo: firma !== null });
+  useLayoutEffect(() => {
+    if (!vencida) return;
+    setEvidencia(null);
+    setCapturaFirmada(null);
+    setArmadaCon(null);
+    setFirmando(false);
+    setAvisoDeFirma("El pedido cambió antes de la firma: vuelve a tocar «Firmar el pedido».");
+  }, [vencida, setEvidencia, setCapturaFirmada]);
+
   /* El folio con el que se sella la evidencia mientras el pedido todavía no
    * tiene el suyo viene del PEDIDO (`folioProvisional`), no de este hook: es
    * el mismo código que enseña el resumen del cierre (Diego, 2026-10-15). */
@@ -222,6 +240,7 @@ export function useEvidenciaFirma() {
       const armada = await armarEvidencia({ folioProvisional, captura, params: paramsAhora });
       setCapturaFirmada(captura);
       setEvidencia(armada);
+      setArmadaCon(paramsAhora);
       setFirmando(true);
       requestAnimationFrame(() =>
         cajaFirma.current?.scrollIntoView({ behavior: "smooth", block: "center" }),

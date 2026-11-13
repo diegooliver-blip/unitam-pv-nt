@@ -22,7 +22,13 @@
  */
 import { rotuloSuperFast } from "@/lib/erp/marca-super-fast";
 import { SECCIONES_DEL_PDF, type SeccionDelPdf } from "@/lib/pedido-pdf";
-import { bordadosDeRenglon, cargosDe, cuentaComoBordado, type Partida } from "@/lib/calculo";
+import {
+  bordadosDeRenglon,
+  cargosDe,
+  cuentaComoBordado,
+  partidasConBordado,
+  type Partida,
+} from "@/lib/calculo";
 import { cargosDeDigitalizacion } from "@/lib/digitalizacion";
 import {
   ETIQUETA_ESTADO,
@@ -1014,8 +1020,11 @@ function cargos(e: EntradaDelPdf): Seccion {
    * por logotipo + técnica + tamaño, con el motivo del motor. Si la entrada
    * no trae los cargos, se recalculan con la MISMA función sobre las mismas
    * partidas: el papel no decide ninguno. */
+  /* Con el bordado apagado, sus digitalizaciones y recodificaciones no se
+   * cobran: las mismas partidas que el total (`partidasConBordado`). */
+  const conLogos = partidasConBordado(e.partidas as Partida[], e.opciones.incluirLogo);
   const digi = partidaDeDigitalizaciones(
-    e.digitalizaciones ?? cargosDeDigitalizacion(e.partidas as Partida[]),
+    e.digitalizaciones ?? cargosDeDigitalizacion(conLogos),
     e.partidas,
     t.tasaIva,
   );
@@ -1027,12 +1036,12 @@ function cargos(e: EntradaDelPdf): Seccion {
     partidas: e.partidas as Partida[],
     opciones: e.opciones,
     totales: t,
-    digitalizaciones: e.digitalizaciones ?? cargosDeDigitalizacion(e.partidas as Partida[]),
+    digitalizaciones: e.digitalizaciones ?? cargosDeDigitalizacion(conLogos),
     anticipo: e.encabezado.montoApartado,
   });
   /* RECODIFICACIONES (Diego, 2026-10-06): logotipo de otra sucursal. El
    * cargo no tiene artículo ni precio en el ERP: se imprime PENDIENTE. */
-  for (const c of recodificacionesDelPedido(e.partidas as Partida[]))
+  for (const c of recodificacionesDelPedido(conLogos))
     bloques.push({
       tipo: "renglones",
       renglones: [{ etiqueta: textoDelCargo(c), valor: "PENDIENTE (dato demo)" }],

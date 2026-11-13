@@ -296,11 +296,11 @@ export function presentacionDeCobro(args: {
   const prendas = args.partidas
     .filter((p) => p.renglones.some((r) => r.cantidad > 0))
     .map((p) => prendaDe(p, args.opciones.incluirLogo));
-  const digitalizaciones = digitalizacionesDeLaNota(
-    args.digitalizaciones,
-    args.partidas,
-    t.tasaIva,
-  );
+  /* Con el bordado apagado ningún logotipo se borda: ni su digitalización
+   * «sin costo» ni su recodificación se nombran (el total tampoco las cobra,
+   * `partidasConBordado`). */
+  const conLogos = args.opciones.incluirLogo ? args.partidas : [];
+  const digitalizaciones = digitalizacionesDeLaNota(args.digitalizaciones, conLogos, t.tasaIva);
 
   const mostrado = sumarLineas(prendas, digitalizaciones);
   const diferencia = redondear(t.subtotal - mostrado);
@@ -308,7 +308,7 @@ export function presentacionDeCobro(args: {
    * la nota: su monto quedaba como «Otros cargos (cintas y servicios)» y la
    * hoja lo enseñaba como «Total de cintas» (entrenamiento de pedidos,
    * 2026-10-27). Con recodificaciones, la diferencia lleva su nombre. */
-  const recods = recodificacionesDelPedido(args.partidas);
+  const recods = recodificacionesDelPedido(conLogos);
   const otros =
     Math.abs(diferencia) > 0.004
       ? [

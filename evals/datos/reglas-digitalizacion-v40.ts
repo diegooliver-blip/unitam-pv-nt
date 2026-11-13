@@ -1,6 +1,7 @@
 import {
   ELECCION_INICIAL,
   calcularTotales,
+  partidasConBordado,
   serviciosDe,
   type Eleccion,
   type Partida,
@@ -12,6 +13,7 @@ import {
 } from "@/lib/digitalizacion";
 import { CLAVE_ARTE_DEL_CLIENTE } from "@/lib/logos-norte-url";
 import { llaveDeLogo } from "@/lib/erp/pedido-nt/armar";
+import { presentacionDeCobro } from "@/lib/presentacion-de-cobro";
 
 /* v40 · El motor de cobro de digitalización, regla por regla.
  *
@@ -204,6 +206,30 @@ console.log("\nEl total suma solo lo que cobra");
     "la diferencia es exactamente una digitalización ($137.93)",
     Math.abs(conCargo - sinCargo - 137.93) < 0.01,
     `${conCargo} vs ${sinCargo}`,
+  );
+  /* «Quitar el bordado» (incluirLogo en false): el logo no se borda, así que
+   * su digitalización tampoco se cobra (hallazgo de auditoría, 2026-11-12). */
+  const apagado = calcularTotales(ps, { incluirLogo: false } as never, "PRUEBAS").cargos;
+  comprobar(
+    "con el bordado apagado no se cobra la digitalización",
+    Math.abs(apagado) < 0.01 && serviciosDe(partidasConBordado(ps, false)).length === 0,
+    `${apagado}`,
+  );
+  comprobar("con el bordado prendido las partidas no cambian", partidasConBordado(ps, true) === ps);
+  /* La NOTA (hoja del cierre, desglose, comprobante, PDF) usa las mismas
+   * partidas que el total: con el bordado apagado no enseña la digitalización
+   * ni le pone «Otros cargos» negativos a la diferencia (revisión, 2026-11-13). */
+  const opcionesApagado = { incluirLogo: false };
+  const nota = presentacionDeCobro({
+    partidas: ps,
+    opciones: opcionesApagado,
+    totales: calcularTotales(ps, opcionesApagado as never, "PRUEBAS"),
+    digitalizaciones: cargosDeDigitalizacion(partidasConBordado(ps, false)),
+  });
+  comprobar(
+    "con el bordado apagado la nota no enseña digitalización ni otros cargos",
+    nota.digitalizaciones.length === 0 && nota.otros.length === 0,
+    `${nota.digitalizaciones.length} digitalizaciones, otros ${JSON.stringify(nota.otros)}`,
   );
 }
 

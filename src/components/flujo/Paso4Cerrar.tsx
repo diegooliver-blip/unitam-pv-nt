@@ -22,14 +22,13 @@ import {
   useDecisionesDelArte,
   type ArteParaDiseno,
 } from "@/components/flujo/ficha-del-pedido";
-import type { EntradaDelPdf } from "@/lib/pdf/entrada";
 import { armarAltaDelLogotipo, entradaDesdeEleccion } from "@/lib/alta-nt/armar";
 import { notaDeReconstruccion } from "@/lib/vector/reconstruir-logotipo";
 import type { AltaDeLogotipoNT, ImagenDelAlta } from "@/lib/alta-nt/contrato";
 import { imagenParaElNTDesde } from "@/lib/alta-nt/imagen";
 import { tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
-import { cargosDe, costoBordadoDe, usePedido } from "@/lib/pedido-erp";
-import { importeDe, piezasDe, serviciosDe, subtotalPrendasDe, type Eleccion } from "@/lib/calculo";
+import { usePedido } from "@/lib/pedido-erp";
+import { partidasConBordado, serviciosDe, type Eleccion } from "@/lib/calculo";
 import { cargosDeDigitalizacion, faltanDigitalizaciones } from "@/lib/digitalizacion";
 import { faltaExistencia, sucursalEsLibre } from "@/lib/existencia";
 import { faltaParaCotizar, faltaParaPedido, PROSPECTO_VACIO } from "@/lib/cotizacion";
@@ -141,16 +140,21 @@ export function Paso4Cerrar({
   /* R24 · Sin la linea de digitalizacion el pedido no recibe seguimiento y
    * nadie se entera. En el sistema actual eso es un punto de falla silencioso;
    * aqui es una validacion dura: el pedido no se puede levantar. */
-  const servicios = serviciosDe(partidas, digitalizaciones);
+  /* Con el bordado apagado no se cobra la digitalización de sus logos. */
+  const conLogos = useMemo(
+    () => partidasConBordado(partidas, opciones.incluirLogo),
+    [partidas, opciones.incluirLogo],
+  );
+  const servicios = serviciosDe(conLogos, digitalizaciones);
   const faltaDigi = faltanDigitalizaciones(
-    partidas,
+    conLogos,
     servicios.map((x) => x.detalle),
   );
   /* TODOS los cargos del motor, también los que no suman: la partida del
    * cierre y el PDF los enseñan marcados. */
   const cargosDigi = useMemo(
-    () => cargosDeDigitalizacion(partidas, undefined, digitalizaciones),
-    [partidas, digitalizaciones],
+    () => cargosDeDigitalizacion(conLogos, undefined, digitalizaciones),
+    [conLogos, digitalizaciones],
   );
 
   /* R1 y R2 · Existencia, traducidas de ValidarInventario.cs del ERP.
@@ -296,8 +300,8 @@ export function Paso4Cerrar({
    * los dos lados. Se arma DESPUÉS de que el vector se vuelve a trazar: un
    * logotipo que todavía está «preparando» no se da por listo a medias.
    *
-   * Viaja con el pedido (`entradaDelPdf.logotipos[].altaNT`) para mandarse el
-   * día que el endpoint exista; hoy no se manda a ningún lado. */
+   * Viaja por `altasNT` al comprobante: `EnvioAlPuntoDeVenta` y `EnvioAlNT`
+   * la mandan con el pedido. */
   const [jpgs, setJpgs] = useState<Record<string, { img: ImagenDelAlta | null; fallo?: string }>>(
     {},
   );
@@ -387,82 +391,9 @@ export function Paso4Cerrar({
     publicarImagenesDelPedido(imagenesDelPedido(altasNT, conArte));
   }, [altasNT, conArte]);
 
-  /* ── EL DOCUMENTO QUE SE LLEVA EL CLIENTE ────────────────────────────────
-   *
-   * LO QUE NO EXISTE VA EN `null` Y EL PDF LO IMPRIME COMO PENDIENTE. El
-   * `ArteVectorial` se queda hoy dentro del portal del logotipo y no llega al
-   * pedido; el trazo en vectores no existe porque `FirmaCliente` guarda un
-   * PNG. Los dos se declaran, no se rellenan a ojo.
-   *
-   * LOS MONTOS LOS CALCULA LA TABLET, y el documento lo dice: `params` lleva
-   * `origen: "calculado-en-la-tablet"`. Cuando haya servidor de cotización,
-   * aquí entra su respuesta y la marca cambia sola. */
-  const entradaDelPdf = useMemo<EntradaDelPdf | null>(() => {
-    if (!folio) return null;
-    return {
-      folio,
-      emitidoEn: new Date().toISOString(),
-      encabezado: e,
-      partidas,
-      opciones,
-      entrega,
-      observaciones,
-      cotizacion: {
-        etiqueta: "Pedido levantado en mostrador",
-        totales: t,
-        partidas: partidas.map((p) => ({
-          modelo: p.modelo,
-          descripcion: p.descripcion,
-          piezas: piezasDe(p),
-          prendas: subtotalPrendasDe(p),
-          bordados: opciones.incluirLogo ? costoBordadoDe(p) : 0,
-          cargos: cargosDe(p).map((c) => ({ concepto: c.concepto, monto: c.monto })),
-          importe: importeDe(p, opciones),
-        })),
-        fallas: [],
-        preciosCorregidos: false,
-      },
-      /* v40 · La partida «Digitalizaciones» del PDF: los mismos cargos que
-       * enseña el cierre, con su motivo. */
-      digitalizaciones: cargosDigi,
-      params: paramsFirmados,
-      /* TODAS las fichas, no la primera: el PDF repite la sección de la
-       * transformación por cada logotipo. Y EL ARTE YA VIAJA CON ELLAS: el
-       * vector del portal llega al cierre, así que la sección se imprime con
-       * lo que de verdad se trazó. Sigue en `null` cuando no hubo vector —ruta
-       * de escape, o un arte que no pasó por el portal—, y ahí el documento lo
-       * imprime como pendiente en vez de callarlo. */
-      logotipos: conArte.map(({ ficha, arte, proceso }, i) => ({
-        ficha,
-        /* El alta para el NT, lista para mandarse cuando haya endpoint. */
-        altaNT: typeof altasNT[i] === "object" ? altasNT[i] : null,
-        arte: arte.estado === "vector" ? arte.arte : null,
-        /* Lo que llegó, cómo quedó y cómo se va a bordar: la sección de la
-         * transformación lo imprime; sin proceso, lo dice con una línea. */
-        proceso,
-      })),
-      evidencia,
-      consentimiento,
-      firmaPng: firma,
-      trazoSvg: null,
-      simulacion: null,
-    };
-  }, [
-    folio,
-    e,
-    partidas,
-    cargosDigi,
-    opciones,
-    entrega,
-    observaciones,
-    t,
-    paramsFirmados,
-    evidencia,
-    consentimiento,
-    firma,
-    conArte,
-    altasNT,
-  ]);
+  /* EL PDF QUE SE LLEVABA EL CLIENTE se apagó (Diego, 2026-10-28): el
+   * generador sigue en `src/lib/pdf/` y `DescargaPdf.tsx`, sin montar
+   * (DEFINIDO 2026-10-23). Su entrada ya no se arma en el cierre. */
 
   /* SIN PANTALLA DE COBRO (Diego, 2026-10-28): «¿Cuánto deja hoy?» salió
    * completa (anticipo, pago total, tarjeta, factura). El cobro se sigue
@@ -512,7 +443,6 @@ export function Paso4Cerrar({
         folio={folio}
         conArte={conArte}
         altasNT={altasNT}
-        entradaDelPdf={entradaDelPdf}
         onSiguienteCliente={onSiguienteCliente}
       />
     );
@@ -531,12 +461,17 @@ export function Paso4Cerrar({
         <button
           type="button"
           onClick={() => setVerObs((v) => !v)}
+          aria-expanded={verObs}
+          aria-controls="observaciones-del-pedido"
           className="touch text-sm font-bold text-primary"
         >
           {verObs ? "Ocultar" : "Ver"} observaciones y aviso legal
         </button>
         {verObs && (
           <textarea
+            id="observaciones-del-pedido"
+            aria-label="Observaciones del pedido"
+            autoFocus
             rows={4}
             value={observaciones}
             onChange={(ev) => setObservaciones(ev.target.value)}
@@ -574,7 +509,7 @@ export function Paso4Cerrar({
               <p className="mt-3 rounded-xl border border-success/40 bg-success/10 px-3 py-2 text-xs font-bold text-success">
                 {/* LO QUE HACE DE VERDAD (auditoría A6): el folio se anota
                  * aquí y nada más; todavía no hay dónde guardarla. */}
-                Cotización {folioCotizacion} generada. Imprímesela al cliente con este folio.{" "}
+                Cotización {folioCotizacion} generada. Dale este folio al cliente para que lo anote.{" "}
                 <span className="font-semibold text-warning-foreground">
                   Todavía no se guarda en el sistema: si regresa, el pedido se vuelve a capturar.
                 </span>

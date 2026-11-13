@@ -605,6 +605,29 @@ export function revisarFirma(entrada: {
   return { ...r, hayQueVolverAFirmar: r.invalida, vigente: !r.invalida };
 }
 
+/** ¿LA EVIDENCIA YA ARMADA SIGUE SIENDO DE ESTE PEDIDO? Se arma al tocar
+ *  «Firmar el pedido», ANTES del trazo. Si entre ese toque y el trazo el pedido
+ *  cambia (se regresa a 5.1 y se edita), la captura y las huellas describen el
+ *  pedido viejo: hay que tirarlas y volver a pedir «Firmar el pedido». Con
+ *  trazo ya hecho no se mira aquí: eso lo resuelve `revisarFirma`. */
+export function evidenciaVencida(entrada: {
+  armadaCon: ParamsDeFirma | null;
+  ahora: ParamsDeFirma;
+  hayTrazo: boolean;
+}): boolean {
+  if (entrada.hayTrazo || !entrada.armadaCon) return false;
+  return compararParams(entrada.armadaCon, entrada.ahora).invalida;
+}
+
+/** UN TOQUE NO ES FIRMA. Un roce del recuadro (dedo que baja y sube sin
+ *  moverse) dejaba un PNG en blanco que contaba como firma. Para valer, el
+ *  trazo necesita al menos `TRAZO_MINIMO.puntos` movimientos y
+ *  `TRAZO_MINIMO.recorridoPx` píxeles de recorrido acumulado. */
+export const TRAZO_MINIMO = { puntos: 3, recorridoPx: 20 } as const;
+export function esTrazoDeFirma(puntos: number, recorridoPx: number): boolean {
+  return puntos >= TRAZO_MINIMO.puntos && recorridoPx >= TRAZO_MINIMO.recorridoPx;
+}
+
 /* ── El texto legal, que es dato y no cadena suelta ────────────────────────
  *
  * Vive en `datos-reales/negocio/textos-legales.json` con su procedencia. Aquí

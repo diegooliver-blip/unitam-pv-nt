@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { useLlaveDeCambio } from "@/lib/motion";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
+import { esTrazoDeFirma } from "@/lib/evidencia-preview";
 
 type Props = {
   onFirma: (dataUrl: string | null) => void;
@@ -10,6 +11,9 @@ type Props = {
 export function FirmaCliente({ onFirma }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dibujando = useRef(false);
+  /* Cuánto se ha trazado desde el último borrado: un toque sin moverse no
+   * es firma (`esTrazoDeFirma`). */
+  const trazo = useRef({ puntos: 0, recorridoPx: 0, ultimo: { x: 0, y: 0 } });
   const [tieneTrazo, setTieneTrazo] = useState(false);
   /* Firmada != tieneTrazo: tieneTrazo se prende con el primer trazo, firmada
    * solo al soltar el dedo, que es cuando el pedido de verdad queda firmado. */
@@ -49,6 +53,7 @@ export function FirmaCliente({ onFirma }: Props) {
     const { x, y } = punto(e);
     ctx.beginPath();
     ctx.moveTo(x, y);
+    trazo.current.ultimo = { x, y };
     dibujando.current = true;
     // La línea guía ya cumplió su trabajo en cuanto el dedo toca: se retira
     // de inmediato, no hasta que se suelte el trazo.
@@ -62,6 +67,10 @@ export function FirmaCliente({ onFirma }: Props) {
     const { x, y } = punto(e);
     ctx.lineTo(x, y);
     ctx.stroke();
+    const t = trazo.current;
+    t.recorridoPx += Math.hypot(x - t.ultimo.x, y - t.ultimo.y);
+    t.puntos += 1;
+    t.ultimo = { x, y };
   };
 
   const terminar = () => {
@@ -69,6 +78,12 @@ export function FirmaCliente({ onFirma }: Props) {
     dibujando.current = false;
     const canvas = canvasRef.current;
     if (!canvas) return;
+    /* Un roce sin trazo no firma: si todavía no hay firma, el recuadro vuelve
+     * a pedirla; si ya la había, se queda como estaba. */
+    if (!esTrazoDeFirma(trazo.current.puntos, trazo.current.recorridoPx)) {
+      if (!firmada) setTieneTrazo(false);
+      return;
+    }
     setFirmada(true);
     onFirma(canvas.toDataURL("image/png"));
   };
@@ -78,6 +93,7 @@ export function FirmaCliente({ onFirma }: Props) {
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    trazo.current = { puntos: 0, recorridoPx: 0, ultimo: { x: 0, y: 0 } };
     setTieneTrazo(false);
     setFirmada(false);
     onFirma(null);
@@ -94,6 +110,7 @@ export function FirmaCliente({ onFirma }: Props) {
           onPointerMove={mover}
           onPointerUp={terminar}
           onPointerLeave={terminar}
+          onPointerCancel={terminar}
         />
         {!tieneTrazo && (
           <>
