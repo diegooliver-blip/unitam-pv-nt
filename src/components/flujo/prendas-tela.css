@@ -29,9 +29,11 @@
 /* PANTALLA BAJA (1536×730, auditoría 2026-11-14): con la pregunta en dos
  * renglones de 51 px el pie «Atrás · 1 de 63 · Ver carrito y continuar»
  * quedaba bajo el pie de estado. Aquí va en un renglón, más chica, y un
- * nombre largo se corta con elipsis (el `title` lo trae completo). */
+ * nombre largo se corta con elipsis (el `title` lo trae completo).
+ * Solo la del catálogo (--catalogo): la de la digitalización es una
+ * pregunta larga que tiene que leerse entera. */
 @media (max-height: 780px) {
-  .prendas-pregunta {
+  .prendas-pregunta--catalogo {
     max-width: 100%;
     font-size: clamp(1.6rem, 0.8rem + 1.6vw, 2.3rem);
     min-height: 0;
@@ -272,12 +274,19 @@
 .prendas-tarjeta__info {
   container-type: inline-size;
 }
-/* «DIGITALIZACIÓN» es una sola palabra más ancha que la tarjeta: se ajusta
- * la letra al ancho en vez de partirla. */
+/* «DIGITALIZACIÓN» es una sola palabra más ancha que la tarjeta: se parte
+ * por su guion suave («DIGITALI-/ZACIÓN») a la letra de las demás. Ajustarla
+ * al ancho la dejaba en ~9 px, ilegible (cierre 2026-11-14). */
 .prendas-tarjeta__nombre--palabra {
-  font-size: min(0.8rem, 10.5cqi);
-  letter-spacing: -0.01em;
+  hyphens: manual;
+  -webkit-hyphens: manual;
   overflow-wrap: normal;
+}
+/* «Servicio · sin prenda» completo: salta a un segundo renglón antes que
+ * cortarse en «SERVICIO · SI…». */
+.prendas-familia.prendas-familia--entera {
+  white-space: normal;
+  text-overflow: clip;
 }
 .prendas-tarjeta__precio {
   font-size: 0.9rem;

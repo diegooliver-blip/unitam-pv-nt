@@ -155,6 +155,15 @@ export function CentroDeAlertas({ onIr }: { onIr?: ((alerta: Alerta) => void) | 
     ]
       .filter((e): e is Element => !!e)
       .map((e) => e.getBoundingClientRect().bottom);
+    /* NI LA PREGUNTA DEL PASO (cierre 2026-11-14): un APROMOCION colgado bajo
+     * el carrito tapaba el final de «¿Qué prendas lleva …?» y de «¿A nombre de
+     * quién?». Si la pregunta llega a la columna del aviso, el aviso baja a
+     * debajo de ella. */
+    const izquierdaDelAviso = window.innerWidth - 16 - Math.min(360, window.innerWidth - 32);
+    for (const p of document.querySelectorAll(".prendas-pregunta--catalogo, #pregunta-quien")) {
+      const r = p.getBoundingClientRect();
+      if (r.height > 0 && r.right > izquierdaDelAviso) cajas.push(r.bottom);
+    }
     if (cajas.length) setTopDelAviso(Math.round(Math.max(...cajas) + 8));
   }, [toast, restriccion]);
 

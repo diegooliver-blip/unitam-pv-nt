@@ -191,6 +191,24 @@
   animation: tela-aparece 600ms var(--tela-ease) both;
   animation-delay: calc(var(--palabras, 4) * 55ms + 260ms);
 }
+/* «¿A nombre de quién?» en PANTALLA BAJA (1536×730, cierre 2026-11-14): la
+ * pregunta baja un escalón y la ayuda va más ancha y apretada, para que
+ * «Repetir último pedido» quepa sin desplazarse con la ayuda a la vista
+ * (DEFINIDO 2026-10-09: la ayuda no se quita). Fuera de @layer, como esto. */
+@media (max-height: 780px) {
+  .cliente-quien .tela-pregunta {
+    gap: 4px;
+  }
+  .cliente-quien .tela-pregunta__texto {
+    max-width: none;
+    font-size: 2.6rem;
+  }
+  .cliente-quien .tela-pregunta__ayuda {
+    max-width: 64ch;
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+}
 @keyframes tela-aparece {
   from {
     opacity: 0;
@@ -466,6 +484,20 @@
   .tela-hilo .tela-etiqueta__valor,
   .tela-hilo .tela-etiqueta[data-paso="total"] .tela-etiqueta__valor {
     font-size: 0.85rem;
+  }
+  /* TABLET (cierre 2026-11-14): sin ratón no hay `title`, así que la elipsis
+   * («CLIENTE COMPRA O…», «Falta: elegir pr…») escondía el dato. Aquí el
+   * valor salta por palabra a un segundo renglón; nunca a media palabra. */
+  .tela-hilo .tela-etiqueta__valor {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: normal;
+    word-break: normal;
+    text-overflow: clip;
+    line-height: 1.2;
   }
 }
 .tela-hilo .tela-etiqueta[data-actual] .tela-etiqueta__papel {

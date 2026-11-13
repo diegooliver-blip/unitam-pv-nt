@@ -227,7 +227,8 @@ export function Paso2Prendas({
     for (const m of resultadosSinFamilia) n.set(m.clase, (n.get(m.clase) ?? 0) + 1);
     return clasesDelCatalogo.map((c) => ({ ...c, n: n.get(c.clase) ?? 0 }));
   }, [conTexto, resultadosSinFamilia, clasesDelCatalogo]);
-  const totalDeTodas = conTexto && resultadosSinFamilia ? resultadosSinFamilia.length : catalogo.length;
+  const totalDeTodas =
+    conTexto && resultadosSinFamilia ? resultadosSinFamilia.length : catalogo.length;
 
   /* Al montar no: la página que se recuerda no se pisa con la primera. */
   const filtrosMontados = useRef(false);
@@ -420,7 +421,7 @@ export function Paso2Prendas({
       {/* El nombre completo (B31): la primera palabra de «CLIENTE DE PRUEBA»
        * o de «UNIFORMES DEL GOLFO» no nombra a nadie. */}
       <h2
-        className="prendas-pregunta"
+        className="prendas-pregunta prendas-pregunta--catalogo"
         title={`¿Qué prendas lleva ${encabezado.cliente.trim() || "el cliente"}?`}
       >
         ¿Qué prendas lleva {encabezado.cliente.trim() || "el cliente"}?
@@ -953,8 +954,7 @@ function FichaPrenda({
       /* Contra el fondo de `.armazon__momento`, no de la ventana: el pie de
        * estado (IVA · ERP · reloj) tapaba «Al carrito», «Bordar» y el total
        * en 1536×730 y en iPad (auditoría 2026-11-14). */
-      const fondo =
-        mo?.getBoundingClientRect().bottom ?? window.innerHeight;
+      const fondo = mo?.getBoundingClientRect().bottom ?? window.innerHeight;
       setAlto(Math.max(360, Math.floor(fondo - el.getBoundingClientRect().top - 14)));
     };
     medir();
@@ -1020,7 +1020,11 @@ function FichaPrenda({
             </div>
 
             <div className="flex min-h-0 flex-col p-5 sm:overflow-y-auto">
-              <div className="flex items-start justify-between gap-3">
+              {/* NOMBRE, CLAVE Y «X» SIEMPRE A LA VISTA (cierre 2026-11-14): en
+               * 1536×730 tocar una talla enfoca su cantidad y la columna se
+               * recorría hasta esconder el encabezado. Pegado arriba de la
+               * columna, la ficha sigue diciendo qué prenda es y cómo se cierra. */}
+              <div className="sticky -top-5 z-10 -mx-5 -mt-5 flex items-start justify-between gap-3 bg-[var(--tela-fondo)] px-5 pt-5 pb-2">
                 <div className="min-w-0">
                   <h3 className="prendas-hoja__titulo line-clamp-2 text-xl leading-snug">
                     {modelo.descripcion}
