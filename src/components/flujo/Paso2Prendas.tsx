@@ -27,9 +27,13 @@ import {
   type Prenda,
 } from "@/lib/catalogo-oficial";
 import { formatoMXN, listaValida } from "@/lib/precios";
-import { SemaforoExistencia } from "@/components/SemaforoExistencia";
-import { estadoDeCantidad, SIN_VERIFICAR } from "@/lib/existencia";
-import { avisoMultiplicador, leerConsulta } from "@/lib/busqueda-rapida";
+import { SIN_VERIFICAR } from "@/lib/existencia";
+import {
+  avisoMultiplicador,
+  leerConsulta,
+  paraComparar,
+  partirSkuConTalla,
+} from "@/lib/busqueda-rapida";
 import { useContador, useSalida, volarAlCarrito } from "@/lib/motion";
 import "./prendas-tela.css";
 import { listaErp, precioDelRenglon, tablaDeLaRespuesta } from "@/server/pedidos/precio-vivo";
@@ -51,7 +55,7 @@ import {
   pasaGenero,
   type Genero,
 } from "@/lib/erp/restricciones-catalogo";
-import { nombreDeFamilia } from "@/lib/descripcion-breve";
+import { nombreDeFamilia, nombresParaTarjetas } from "@/lib/descripcion-breve";
 import { fichaDeLaPrenda } from "@/lib/ficha-de-la-prenda";
 import { useCarretes } from "./useCarretes";
 import { SIN_COSTO } from "@/lib/calculo";
@@ -169,7 +173,12 @@ export function Paso2Prendas({
   const vitrinaViva = vitrinas.find((v) => v.id === vitrina) ?? null;
 
   const resultados = useMemo(() => {
-    const t = consulta.texto.trim().toLowerCase();
+    /* SKU de 15 (modelo + talla), como en el ERP o en la etiqueta: se busca
+     * por su modelo de 13. Y sin acentos: «bambu» encuentra «BAMBÚ». */
+    const skuConTalla = partirSkuConTalla(consulta.texto, (modelo) =>
+      catalogo.some((m) => m.sku.toUpperCase() === modelo),
+    );
+    const t = paraComparar(skuConTalla ? skuConTalla.modelo : consulta.texto.trim());
     return catalogo
       .filter((m) => {
         if (clase !== "Todas" && m.clase !== clase) return false;
@@ -181,9 +190,7 @@ export function Paso2Prendas({
          * no existe. Se ve, se declara y no se puede pedir. */
         if (m.cotizable && !rangoPrenda(m.sku, lista)) return false;
         if (!t) return true;
-        const campos = [m.sku, m.descripcion, m.color, m.material, m.manga].map((x) =>
-          x.toLowerCase(),
-        );
+        const campos = [m.sku, m.descripcion, m.color, m.material, m.manga].map(paraComparar);
         /* PALABRA POR PALABRA (entrenamiento de pedidos, 2026-10-27): «polo vino»
          * no encontraba nada porque el ERP escribe «…CAB-VINO-CH»; cada palabra
          * basta con que esté en algún campo. La frase completa sigue primero. */
@@ -191,11 +198,7 @@ export function Paso2Prendas({
         if (palabras.length > 1 && palabras.every((w) => campos.some((c) => c.includes(w))))
           return true;
         return (
-          m.sku.toLowerCase().includes(t) ||
-          m.descripcion.toLowerCase().includes(t) ||
-          m.color.toLowerCase().includes(t) ||
-          m.material.toLowerCase().includes(t) ||
-          m.manga.toLowerCase().includes(t) ||
+          campos.some((c) => c.includes(t)) ||
           // El ERP escribe la manga como ML o MC dentro de la descripción, y el
           // vendedor la pide como "manga larga". Se aceptan las dos formas.
           (/manga\s*larga|^ml$/.test(t) &&
@@ -315,6 +318,8 @@ export function Paso2Prendas({
   const paginaViva = Math.min(pagina, paginas - 1);
   const inicio = Math.max(0, paginaViva * porPagina - extra);
   const visibles = resultados.slice(inicio, paginaViva * porPagina + porPagina - extra);
+  /* Lo que distingue a cada prenda de sus vecinas va primero (CAB, DAMA, ML). */
+  const nombresEnTarjeta = nombresParaTarjetas(visibles.map((m) => m.descripcion));
   /* v41 · 7-D. La prenda que el ERP da por agotada en todas sus tallas se
    * queda en la rejilla, deshabilitada y diciendo por qué. */
   const agotados = useAgotadosDelErp(visibles.map((m) => m.sku));
@@ -626,7 +631,9 @@ export function Paso2Prendas({
                         )}
                       </span>
                       <span className="prendas-tarjeta__info">
-                        <span className="prendas-tarjeta__nombre">{m.descripcion}</span>
+                        <span className="prendas-tarjeta__nombre" title={m.descripcion}>
+                          {nombresEnTarjeta[i] ?? m.descripcion}
+                        </span>
                         <span className="prendas-familia" data-testid="familia-prenda">
                           {/* La familia solo cuando el filtro es «Todas»: con
                            * una familia elegida arriba, repetirla aquí truncaba
@@ -915,6 +922,12 @@ function FichaPrenda({
   const hojaRef = useRef<HTMLElement | null>(null);
   const [alto, setAlto] = useState<number | null>(null);
   useLayoutEffect(() => {
+    /* LA FICHA ABRE DESDE ARRIBA (1536×730): el paso desplaza dentro de
+     * `.armazon__momento` y la ficha heredaba el scroll del catálogo, con el
+     * nombre, el SKU y «Cerrar» fuera de la vista. Se sube antes de medir; el
+     * scroll del catálogo ya quedó guardado y vuelve al cerrar. */
+    const mo = document.querySelector(".armazon__momento");
+    if (mo) mo.scrollTop = 0;
     const medir = () => {
       const el = hojaRef.current;
       if (!el) return;
@@ -1182,11 +1195,9 @@ function FichaPrenda({
                             aria-label={`Cantidad exacta talla ${s.talla}`}
                             className="tela-campo !min-h-12 !w-24 !px-2 text-center !text-lg font-bold tabular-nums"
                           />
-                          {/* R1 · La existencia se ve MIENTRAS se captura. Sin
-                           * conexión al inventario el semáforo no dibuja nada. */}
-                          {estadoDeCantidad(n, undefined, null) !== "sin-verificar" && (
-                            <SemaforoExistencia estado={estadoDeCantidad(n, undefined, null)} />
-                          )}
+                          {/* La existencia de la talla la dicen los avisos R12
+                           * (`estado-de-talla.ts`); el semáforo que vivía aquí
+                           * nunca recibía existencia y se quitó (2026-11-12). */}
                           {/* EL MULTIPLICADOR SIGUE VIVO («12*polo»). */}
                           {porAsignar != null && !usado && n === 0 && (
                             <button
