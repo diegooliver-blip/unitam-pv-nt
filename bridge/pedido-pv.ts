@@ -237,7 +237,15 @@ export type RespuestaPedidoPv =
   | {
       ok: false;
       error: {
-        tipo: "validacion" | "sucursal" | "montos" | "posiciones" | "sql" | "imagen" | "cliente";
+        tipo:
+          | "validacion"
+          | "sucursal"
+          | "montos"
+          | "posiciones"
+          | "sql"
+          | "imagen"
+          | "cliente"
+          | "dudoso";
         mensaje: string;
         detalles?: string[];
       };
@@ -486,6 +494,23 @@ export class AccesoPedidoPvSql implements AccesoPedidoPv {
 
 /* ── El envío ───────────────────────────────────────────────────────────── */
 
+/** ¿El error del EXEC deja seguro que el pedido NO quedó en el ERP?
+ *  Sí: no hubo conexión (ConnectionError) o el SQL Server rechazó la petición
+ *  (RequestError EREQUEST: RAISERROR/validación, la transacción se revierte).
+ *  No (dudoso): corte de red o tope de tiempo a media ejecución, o un SP que
+ *  no regresó folio. Usp_InsPedidoPv hace COMMIT ANTES de mandar serie y
+ *  folio, y no guarda la llave de idempotencia en ninguna tabla, así que el
+ *  bridge no puede preguntarle al ERP si el pedido ya existe. */
+export function errorDelSpEsSeguro(e: unknown): boolean {
+  const x = e as { name?: unknown; code?: unknown } | null;
+  if (!x || typeof x !== "object") return false;
+  if (x.name === "ConnectionError") return true;
+  return x.name === "RequestError" && x.code === "EREQUEST";
+}
+
+export const MENSAJE_PEDIDO_DUDOSO =
+  "Se cortó la comunicación con el ERP mientras guardaba este pedido y no sabemos si quedó. Búscalo en el punto de venta antes de volver a mandarlo; si no aparece, avisa a Sistemas.";
+
 export const rutaRegistroPedidosPv = () =>
   join(
     process.env["ProgramData"]?.trim() || process.env["PROGRAMDATA"]?.trim() || "C:\\ProgramData",
@@ -516,6 +541,9 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
   const enVuelo = new Map<string, Promise<SalidaPedidoPv>>();
   /* Clientes ya dados de alta por llave: un reintento no los duplica. */
   const altasHechas = new Map<string, string>();
+  /* Llaves cuyo EXEC empezó y no se sabe cómo terminó (corte a media
+   * ejecución o bridge caído): NO se vuelven a ejecutar. */
+  const dudosos = new Set<string>();
 
   /* Lo ya levantado sobrevive a un reinicio del bridge. */
   if (registro && existsSync(registro))
@@ -525,9 +553,15 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
           idempotencia?: string;
           resultado?: unknown;
           alta?: { clave?: string };
+          enCurso?: boolean;
+          dudoso?: string;
+          error?: string;
         };
         const r = e.resultado as Extract<RespuestaPedidoPv, { ok: true }> | undefined;
         if (e.idempotencia && r?.ok) hechos.set(e.idempotencia, r);
+        /* Un «en curso» sin cierre posterior = el bridge se cayó a media ejecución. */
+        if (e.idempotencia && (e.enCurso || e.dudoso)) dudosos.add(e.idempotencia);
+        if (e.idempotencia && (r?.ok || e.error !== undefined)) dudosos.delete(e.idempotencia);
         if (e.idempotencia && e.alta?.clave) altasHechas.set(e.idempotencia, e.alta.clave);
       } catch {
         /* línea vacía o rota: se ignora */
@@ -606,11 +640,19 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
     };
 
     let r: ResultadoSp;
+    /* Antes del EXEC: si el bridge muere en medio, al volver sabe que es dudoso. */
+    if (!op.ensayo) anotar({ idempotencia: c.idempotencia, enCurso: true });
     try {
       /* Las llaves del SP vivo (camelCase, Sistemas 2026-10-13): aquí y sólo aquí. */
       r = await op.acceso.ejecutar(JSON.stringify(aLlavesDelSp(json)));
     } catch (e) {
       const msg = sanearMensaje(e instanceof Error ? e.message : String(e), op.sql ?? null);
+      if (!errorDelSpEsSeguro(e)) {
+        dudosos.add(c.idempotencia);
+        anotar({ idempotencia: c.idempotencia, dudoso: msg });
+        console.error(`[pedido-pv] ${c.idempotencia}: EXEC dudoso (${msg}); no se reintenta solo`);
+        return falla(502, "dudoso", MENSAJE_PEDIDO_DUDOSO);
+      }
       anotar({ idempotencia: c.idempotencia, error: msg });
       return falla(502, "sql", `El ERP no aceptó el pedido: ${msg}`);
     }
@@ -705,6 +747,7 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
       const c = f.datos;
       const ya = hechos.get(c.idempotencia);
       if (ya) return { status: 200, cuerpo: { ...ya, repetido: true } };
+      if (dudosos.has(c.idempotencia)) return falla(409, "dudoso", MENSAJE_PEDIDO_DUDOSO);
       const vuelo = enVuelo.get(c.idempotencia);
       if (vuelo) return vuelo;
       const p = enviar(c).finally(() => enVuelo.delete(c.idempotencia));

@@ -1,6 +1,10 @@
 import { errorDePhp } from "../../bridge/logotipos-imagen";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   crearEnvioPedidoPv,
+  errorDelSpEsSeguro,
   diferenciasDeMontos,
   llavePrecio,
   preciosQueHacenFalta,
@@ -240,6 +244,74 @@ comprobar(
   String(errorDePhp(avisoReal)),
 );
 comprobar("imagen: cuerpo vacío no es fallo", errorDePhp("") === null);
+
+/* Error ambiguo del EXEC (corte tras el COMMIT del SP): no se reintenta solo. */
+{
+  comprobar(
+    "SQL rechazó la petición (EREQUEST): seguro reintentar",
+    errorDelSpEsSeguro({ name: "RequestError", code: "EREQUEST" }),
+  );
+  comprobar("sin conexión: seguro reintentar", errorDelSpEsSeguro({ name: "ConnectionError" }));
+  comprobar(
+    "corte o tope a media ejecución: dudoso",
+    !errorDelSpEsSeguro({ name: "RequestError", code: "ECONNRESET" }) &&
+      !errorDelSpEsSeguro({ name: "RequestError", code: "ETIMEOUT" }) &&
+      !errorDelSpEsSeguro(new Error("Usp_InsPedidoPv no regresó serie y folio")),
+  );
+  const dir = mkdtempSync(join(tmpdir(), "pedidos-pv-"));
+  const registro = join(dir, "pedidos-pv.jsonl");
+  let execs = 0;
+  let modo: "corte" | "rechazo" = "corte";
+  const cortado: AccesoPedidoPv = {
+    precios: async () => PRECIOS,
+    ejecutar: async () => {
+      execs++;
+      if (modo === "corte")
+        throw Object.assign(new Error("Connection lost"), {
+          name: "RequestError",
+          code: "ECONNRESET",
+        });
+      throw Object.assign(new Error("RAISERROR"), { name: "RequestError", code: "EREQUEST" });
+    },
+  };
+  const img = () => ({ url: "http://no-se-usa", simular: true });
+  const e1 = crearEnvioPedidoPv({ acceso: cortado, imagen: img, registro });
+  const c1 = { ...cuerpo, idempotencia: "prueba-dudosa-01" };
+  const x1 = await e1.manejar(c1);
+  comprobar(
+    "corte a media ejecución: 502 «dudoso»",
+    x1.status === 502 && !x1.cuerpo.ok && x1.cuerpo.error.tipo === "dudoso",
+    JSON.stringify(x1.cuerpo),
+  );
+  const x2 = await e1.manejar(c1);
+  comprobar(
+    "reintento de un dudoso: 409 sin otro EXEC",
+    x2.status === 409 && execs === 1,
+    `${x2.status} ${execs}`,
+  );
+  const e2 = crearEnvioPedidoPv({ acceso: cortado, imagen: img, registro });
+  const x3 = await e2.manejar(c1);
+  comprobar(
+    "tras reiniciar el bridge sigue dudoso: sin otro EXEC",
+    x3.status === 409 && execs === 1,
+  );
+  comprobar(
+    "el registro anota «en curso» antes del EXEC",
+    readFileSync(registro, "utf8").includes('"enCurso":true'),
+  );
+  modo = "rechazo";
+  const c2 = { ...cuerpo, idempotencia: "prueba-rechazo-01" };
+  await e2.manejar(c2);
+  const x4 = await e2.manejar(c2);
+  comprobar(
+    "rechazo del SQL: se puede reintentar (dos EXEC)",
+    x4.status === 502 && !x4.cuerpo.ok && x4.cuerpo.error.tipo === "sql" && execs === 3,
+  );
+  const e3 = crearEnvioPedidoPv({ acceso: cortado, imagen: img, registro });
+  await e3.manejar(c2);
+  comprobar("rechazo del SQL tras reiniciar: no queda bloqueado", execs === 4);
+  rmSync(dir, { recursive: true, force: true });
+}
 
 console.log(fallas ? `\n${fallas} falla(s)` : "\nTodo en orden.");
 if (fallas) process.exit(1);
