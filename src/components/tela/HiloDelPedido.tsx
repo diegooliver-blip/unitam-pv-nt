@@ -72,7 +72,7 @@ export function etiquetasDelPedido(p: Pedido): EtiquetaHilo[] {
       out.push({
         paso: "bordado",
         titulo: "Bordado",
-        valor: conBordado > 0 ? `${conBordado} de ${prendas} con logo` : "Sin bordado",
+        valor: conBordado > 0 ? `${conBordado} de ${prendas} con bordado` : "Sin bordado",
       });
     }
   }

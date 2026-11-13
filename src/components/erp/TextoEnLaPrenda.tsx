@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { encuadreEnVista, type PosicionPrevia, type TextoBordado } from "@/lib/bordado";
 import {
   fontSizeParaAlto,
@@ -64,6 +65,7 @@ export function TextoEnLaPrenda({
   texto: TextoBordado;
   relieve?: "suave" | "fuerte";
 }) {
+  const id = `hilo-${useId().replace(/:/g, "")}`;
   const renglones = renglonesDeTexto(texto.texto);
   if (renglones.length === 0) return null;
 
@@ -74,42 +76,96 @@ export function TextoEnLaPrenda({
    * mismo número con el que `medirTexto` calculó el alto total, así que el
    * último renglón termina justo en el borde del viewBox. */
   const paso = texto.altoLetraCm * (1 + INTERLINEADO_ESTIMADO);
+  /* LOS ACENTOS NO SE CORTAN (2026-11-14): el renglón medía justo la altura de
+   * la mayúscula y la «É» de «PÉREZ» quedaba fuera del viewBox: la miniatura
+   * decía «PEREZ» mientras su nombre accesible decía «PÉREZ». Arriba se deja el
+   * aire del acento y abajo el de la ñ/coma; lo que se ve = lo que se borda. */
+  const arriba = texto.altoLetraCm * 0.45;
+  const abajo = texto.altoLetraCm * 0.3;
+  /* BORDADO, NO TIPOGRAFÍA (2026-11-14): el texto pasa por el mismo efecto
+   * de hilo que los logotipos —puntada de satín, luz rasante y relieve— sobre
+   * el color del hilo elegido (`colorHex`), sin inventar tonos. El viewBox está
+   * en cm: ~16 puntadas por cm. */
+  const sombra = relieve === "fuerte" ? 0.05 : 0.025;
 
   return (
     <svg
-      /* El viewBox está EN CENTÍMETROS. Por eso todo lo de dentro se escribe
-       * en cm y no hay una segunda unidad que mantener sincronizada. */
-      viewBox={`0 0 ${m.anchoCm} ${m.altoCm}`}
+      /* El viewBox está EN CENTÍMETROS. */
+      viewBox={`0 ${-arriba} ${m.anchoCm} ${m.altoCm + arriba + abajo}`}
       className="block w-full"
-      style={{
-        filter:
-          relieve === "fuerte"
-            ? "drop-shadow(0 1px 3px rgba(0,0,0,0.55))"
-            : "drop-shadow(0 0.5px 0 rgba(255,255,255,0.45)) drop-shadow(0 -0.5px 0 rgba(0,0,0,0.35))",
-      }}
+      overflow="visible"
+      data-bordado="satin"
       aria-hidden
     >
-      {renglones.map((linea, i) => (
-        <text
-          key={`${i}-${linea}`}
-          x={m.anchoCm / 2}
-          /* La línea de base va un alto de letra por debajo del borde
-           * superior de su renglón: las mayúsculas se apoyan en ella. */
-          y={i * paso + texto.altoLetraCm}
-          textAnchor="middle"
-          /* LO QUE ATA EL DIBUJO A LA MEDIDA. Sin esto el navegador dibuja el
-           * ancho que le dé su fuente y el número de al lado deja de ser
-           * cierto. */
-          textLength={m.anchoPorRenglonCm[i]}
-          lengthAdjust="spacingAndGlyphs"
-          fontSize={fontSizeParaAlto(texto.altoLetraCm)}
-          fontWeight={700}
-          fontFamily={texto.fuente === "Cursiva" ? "cursive" : "inherit"}
-          fill={texto.colorHex}
+      <defs>
+        <filter
+          id={id}
+          x="-10%"
+          y="-20%"
+          width="120%"
+          height="140%"
+          primitiveUnits="userSpaceOnUse"
+          colorInterpolationFilters="sRGB"
         >
-          {linea}
-        </text>
-      ))}
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="16 1.2"
+            numOctaves={2}
+            seed={7}
+            result="puntada"
+          />
+          <feComposite in="puntada" in2="SourceAlpha" operator="in" result="relieve" />
+          <feDiffuseLighting
+            in="relieve"
+            surfaceScale={2.2}
+            diffuseConstant={1.25}
+            lightingColor="#ffffff"
+            result="luz"
+          >
+            <feDistantLight azimuth={235} elevation={58} />
+          </feDiffuseLighting>
+          <feComposite
+            in="SourceGraphic"
+            in2="luz"
+            operator="arithmetic"
+            k1={1.05}
+            k2={0.12}
+            result="hilo"
+          />
+          <feComposite in="hilo" in2="SourceAlpha" operator="in" result="bordado" />
+          <feDropShadow
+            in="bordado"
+            dx={0}
+            dy={sombra}
+            stdDeviation={sombra}
+            floodColor="#000000"
+            floodOpacity={relieve === "fuerte" ? 0.55 : 0.35}
+          />
+        </filter>
+      </defs>
+      <g filter={`url(#${id})`}>
+        {renglones.map((linea, i) => (
+          <text
+            key={`${i}-${linea}`}
+            x={m.anchoCm / 2}
+            /* La línea de base va un alto de letra por debajo del borde
+             * superior de su renglón: las mayúsculas se apoyan en ella. */
+            y={i * paso + texto.altoLetraCm}
+            textAnchor="middle"
+            /* LO QUE ATA EL DIBUJO A LA MEDIDA. Sin esto el navegador dibuja el
+             * ancho que le dé su fuente y el número de al lado deja de ser
+             * cierto. */
+            textLength={m.anchoPorRenglonCm[i]}
+            lengthAdjust="spacingAndGlyphs"
+            fontSize={fontSizeParaAlto(texto.altoLetraCm)}
+            fontWeight={700}
+            fontFamily={texto.fuente === "Cursiva" ? "cursive" : "inherit"}
+            fill={texto.colorHex}
+          >
+            {linea}
+          </text>
+        ))}
+      </g>
     </svg>
   );
 }
