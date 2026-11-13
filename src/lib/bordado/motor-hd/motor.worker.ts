@@ -9,12 +9,18 @@ self.onmessage = async (ev: MessageEvent<Pedido>) => {
   try {
     const bmp = await createImageBitmap(arte);
     const c = new OffscreenCanvas(bmp.width, bmp.height);
-    const g = c.getContext("2d")!;
+    const g = c.getContext("2d");
+    if (!g) throw new Error("sin contexto 2d en el worker");
     g.drawImage(bmp, 0, 0);
     const src = g.getImageData(0, 0, bmp.width, bmp.height);
-    const { imagen } = renderBordadoHDNucleo({ width: src.width, height: src.height, data: src.data }, opciones);
+    const { imagen } = renderBordadoHDNucleo(
+      { width: src.width, height: src.height, data: src.data },
+      opciones,
+    );
     const o = new OffscreenCanvas(imagen.width, imagen.height);
-    o.getContext("2d")!.putImageData(new ImageData(imagen.data, imagen.width, imagen.height), 0, 0);
+    const go = o.getContext("2d");
+    if (!go) throw new Error("sin contexto 2d en el worker");
+    go.putImageData(new ImageData(imagen.data, imagen.width, imagen.height), 0, 0);
     const png = await o.convertToBlob({ type: "image/png" });
     (self as unknown as Worker).postMessage({ id, png });
   } catch (e) {
