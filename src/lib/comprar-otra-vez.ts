@@ -8,9 +8,7 @@ import { formatoMXN, listaValida, type Lista } from "@/lib/precios";
 import { precioOficialDe } from "@/lib/precio-de-partida";
 import { mangaDeDescripcion } from "@/lib/erp/catalogo-vivo";
 import { topeDelNt } from "@/lib/erp/estado-de-talla";
-import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
 import { recorteDeMangaPara } from "@/lib/manga-de-la-prenda";
-import type { Recodificar } from "@/lib/erp/recodificacion";
 import type {
   ArticuloDelErp,
   PartidaDelPedidoErp,
@@ -60,26 +58,6 @@ import type {
 export type AvisoDeCopia = { renglon: string; motivo: string; nivel?: "info" | "fuera" };
 export type PartidaNueva = Omit<Partida, "id" | "grupo" | "express">;
 export type ResultadoDeCopia = { partidas: PartidaNueva[]; avisos: AvisoDeCopia[] };
-/** Lo que el ERP sabe del logotipo (`/erp/cliente-logotipos`): su sucursal
- *  dueña y la medida con que se digitalizó. Ausente = no se sabe. */
-export type DatosDelLogotipo = {
-  sucursal?: string;
-  anchoCm?: number | null;
-  altoCm?: number | null;
-};
-
-/* RECODIFICACIÓN CON LA MEDIDA DE LA COMPRA (Diego, 2026-11-12). Todo logotipo
- * que entra por «Comprar otra vez» es una RECODIFICACIÓN de su LN… con la
- * medida de la compra anterior (`recodificar.deCompra`); la medida, el tamaño
- * y la técnica no se cambian (lo decide `recodificacion-por-cambio.ts`); los
- * hilos y los textos sí. Se cobra con la misma regla que la recodificación de
- * otra sucursal (`cargosDeRecodificacion`): una digitalización LG012A
- * (bordado) o LG013A (impreso) a precio de lista, una vez por logotipo. */
-type Contexto = {
-  compra: { serie: string; folio: string };
-  logos: ReadonlyMap<string, DatosDelLogotipo>;
-};
-
 const TAMANOS: Record<string, TamanoBordado> = {
   Chico: "chico",
   Mediano: "mediano",
@@ -218,7 +196,6 @@ function eleccionesDe(
   avisos: AvisoDeCopia[],
   /** El texto de ESTAS piezas (nombres por pieza); `null` = sin texto. */
   t: TextoDelErp | null,
-  ctx: Contexto,
 ): Record<string, Eleccion> {
   const out: Record<string, Eleccion> = {};
   for (const l of p.logos) {
@@ -274,23 +251,6 @@ function eleccionesDe(
         nivel: "info",
       });
     const texto = l.conNombre ? t : null;
-    const datos = ctx.logos.get(l.logo.trim().toUpperCase());
-    const ancho = datos?.anchoCm ?? null;
-    const alto = datos?.altoCm ?? null;
-    const conMedida = ancho != null && alto != null && ancho > 0 && alto > 0;
-    if (!conMedida)
-      avisos.push({
-        renglon: etiqueta,
-        motivo: `${l.logo}: el ERP no trae su medida en cm; se respeta su tamaño ${tam.tamano} (${l.claveTamano})`,
-        nivel: "info",
-      });
-    const recodificar: Recodificar = {
-      cveLogo: l.logo.trim(),
-      deSucursal: (datos?.sucursal || SUCURSAL_DEL_ENVIO).trim().toUpperCase(),
-      impreso: /impres/i.test(tam.tipo),
-      observacion: `Comprar otra vez: ${ctx.compra.serie}-${ctx.compra.folio}`,
-      deCompra: { serie: ctx.compra.serie, folio: ctx.compra.folio },
-    };
     out[clave] = {
       ...ELECCION_INICIAL,
       logo: l.logo,
@@ -298,25 +258,6 @@ function eleccionesDe(
       arteDelCliente: false,
       tipo: tam.tipo,
       tamano: tam.tamano,
-      origenDeLaClave: { tipo: tam.tipo, tamano: tam.tamano },
-      recodificar,
-      ...(conMedida
-        ? {
-            arte: {
-              aro: null,
-              anchoCm: ancho,
-              altoCm: alto,
-              vertices: [],
-              segmentos: [],
-              claveTamano: l.claveTamano.trim().toUpperCase(),
-              confianza: 0,
-              anchoPx: 0,
-              altoPx: 0,
-              medidaFijada: true,
-              medidaSugerida: false,
-            },
-          }
-        : {}),
       ...(texto ? { texto: textoDe(texto) } : {}),
       generado: false,
     };
@@ -416,12 +357,9 @@ export function comprarOtraVez(
   pedido: PedidoDelErp,
   listaDeHoy: string,
   articulos: ReadonlyMap<string, ArticuloDelErp | null> = new Map(),
-  /** `/erp/cliente-logotipos` por LN… (mayúsculas): sucursal y medida. */
-  logos: ReadonlyMap<string, DatosDelLogotipo> = new Map(),
 ): ResultadoDeCopia {
   const lista = listaValida(listaDeHoy);
   const avisos: AvisoDeCopia[] = [];
-  const ctx: Contexto = { compra: { serie: pedido.serie, folio: pedido.folio }, logos };
   const porModelo = new Map<string, PartidaNueva[]>();
   for (const p of pedido.partidas) {
     if (!esPrenda(p.clase)) continue; // servicios (digitalización, flete): los vuelve a calcular el pedido
@@ -466,7 +404,7 @@ export function comprarOtraVez(
             etiqueta,
             avisos,
           ),
-          elecciones: eleccionesDe(p, modelo, etiqueta, avisos, g.texto, ctx),
+          elecciones: eleccionesDe(p, modelo, etiqueta, avisos, g.texto),
         });
       continue;
     }
@@ -507,7 +445,7 @@ export function comprarOtraVez(
         cantidad: g.cantidad,
         precio,
         ...mangaDe(g.mangaCorta, prenda, etiqueta, avisos),
-        elecciones: eleccionesDe(p, prenda.sku, etiqueta, avisos, g.texto, ctx),
+        elecciones: eleccionesDe(p, prenda.sku, etiqueta, avisos, g.texto),
       });
   }
   /* Lo que la lectura del ERP no trae no se inventa: se dice. */

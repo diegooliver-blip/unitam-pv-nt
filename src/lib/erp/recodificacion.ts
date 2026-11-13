@@ -84,8 +84,7 @@ export type Recodificar = {
   /** OPCIÓN B (2026-10-23): contorno re-recortado del original cuando el suyo es
    *  malo (`contornoQueViaja`); viaja en `pedidoLogos[].contorno` y el SP v4.5
    *  lo escribe en la clave recodificada. Ausente = el SP copia el del original. */
-  contorno?: { LinIniX: number; LinIniY: number; LinFinX: number; LinFinY: number; Aro: number }[];  /** la recodificación nace de Comprar otra vez (Diego, 2026-11-12) */
-  deCompra?: { serie: string; folio: number | string };
+  contorno?: { LinIniX: number; LinIniY: number; LinFinX: number; LinFinY: number; Aro: number }[];
 };
 
 export type LogoParaRecodificar = {

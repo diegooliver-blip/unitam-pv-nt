@@ -342,7 +342,7 @@ comprobar(
   !copiaTexto.avisos.some((a) => a.motivo.includes("LG006A")),
 );
 
-console.log("\nRecodificación con la medida de la compra (Diego, 2026-11-12)");
+console.log("\nLogotipo por su LN… sin servicios copiados, nombres por pieza y manga corta");
 const logoLn = {
   logo: "LN900",
   descripcion: "LOGO EMPRESA",
@@ -371,30 +371,14 @@ const conNombres: PedidoDelErp = {
     },
   ],
 };
-const copiaNombres = comprarOtraVez(
-  conNombres,
-  "MENUDEO",
-  articulos,
-  new Map([["LN900", { sucursal: "SUC9", anchoCm: 8.5, altoCm: 4.2 }]]),
-);
+const copiaNombres = comprarOtraVez(conNombres, "MENUDEO", articulos);
 const rens = copiaNombres.partidas.flatMap((p) => p.renglones);
 const eLn = rens[0]?.elecciones["08074M"];
 comprobar(
-  "el logotipo copiado es recodificación con deCompra",
-  eLn?.recodificar?.deCompra?.serie === "PB" && String(eLn.recodificar.deCompra.folio) === "510",
+  "el logotipo se copia por su LN… sin recodificación (§2026-10-06: los servicios no se copian)",
+  eLn?.logo === "LN900" && eLn.recodificar === undefined,
 );
-comprobar("…de su sucursal real (la del ERP)", eLn?.recodificar?.deSucursal === "SUC9");
-comprobar(
-  "…con origenDeLaClave",
-  eLn?.origenDeLaClave?.tamano === eLn?.tamano && !!eLn?.origenDeLaClave?.tipo,
-);
-comprobar(
-  "…con la medida de la compra fijada (no sugerida)",
-  eLn?.arte?.anchoCm === 8.5 &&
-    eLn.arte.altoCm === 4.2 &&
-    eLn.arte.medidaFijada === true &&
-    eLn.arte.medidaSugerida === false,
-);
+comprobar("…sin medida inventada ni fijada", eLn?.arte === undefined);
 comprobar(
   "…y nunca generado",
   rens.every((r) => Object.values(r.elecciones).every((e) => e.generado === false)),
@@ -433,11 +417,6 @@ comprobar(
     .flatMap((p) => p.renglones)
     .every((r) => !r.elecciones["08074M"]?.texto.texto) &&
     sinCuenta.avisos.some((a) => a.nivel === "fuera" && a.motivo.includes("captúralos")),
-);
-comprobar(
-  "sin medida del ERP: aviso visible, sin inventar cm",
-  sinCuenta.avisos.some((a) => a.motivo.includes("no trae su medida")) &&
-    sinCuenta.partidas[0]?.renglones[0]?.elecciones["08074M"]?.arte === undefined,
 );
 
 console.log("\nUn nombre en dos partidas (pvPedNomMod agrupa por partida)");
