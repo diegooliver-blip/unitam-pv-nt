@@ -120,6 +120,7 @@
     "datos:probar:reconstruccion": "tsx evals/datos/reglas-reconstruccion-ia.ts",
     "datos:probar:sinreflejo": "tsx evals/datos/reglas-sin-reflejo.ts",
     "datos:probar:bridge": "tsx evals/datos/reglas-bridge-erp.ts",
+    "datos:probar:clase-de-arte": "tsx evals/datos/reglas-clase-de-arte.ts",
     "datos:probar:historial-de-logotipos": "tsx evals/datos/reglas-historial-de-logotipos.ts",
     "erp:bridge": "tsx bridge/servidor.ts",
     "erp:keys": "tsx scripts/erp-llaves.ts",
