@@ -2,7 +2,12 @@ import { CodigoDelPedido } from "@/components/flujo/cierre/CodigoDelPedido";
 import { useEffect, useRef, useState } from "react";
 import { DocumentoPedido } from "@/components/DocumentoPedido";
 import { Home } from "lucide-react";
-import { EnvioAlPuntoDeVenta } from "@/components/flujo/cierre/EnvioAlPuntoDeVenta";
+import {
+  EnvioAlPuntoDeVenta,
+  type FaseDelEnvio,
+} from "@/components/flujo/cierre/EnvioAlPuntoDeVenta";
+import { ConfirmarAccion } from "@/components/ConfirmarAccion";
+import { useEnCapaQueSale } from "@/components/tela/Escena";
 import { fichasConArte } from "@/components/flujo/ficha-del-pedido";
 import type { EntradaDelPdf } from "@/lib/pdf/entrada";
 import type { AltaDeLogotipoNT } from "@/lib/alta-nt/contrato";
@@ -42,6 +47,18 @@ export function ComprobanteLevantado({
    * falso»). */
   const [folioPv, setFolioPv] = useState<string | null>(null);
   const folioVisible = folioPv ?? "Asignando folio…";
+  /* «SIGUIENTE CLIENTE» NO TIRA UN PEDIDO QUE NO LLEGÓ (auditoría,
+   * 2026-11-12). Sin folio del punto de venta, la tablet es la única copia del
+   * pedido (o, en cola, la única que verá su folio o su rechazo): antes de
+   * empezar de cero se pregunta, diciendo qué se pierde. Con folio, sale
+   * directo como siempre. */
+  const [faseEnvio, setFaseEnvio] = useState<FaseDelEnvio>("esperando");
+  const [confirmarSalida, setConfirmarSalida] = useState(false);
+  const saliendo = useEnCapaQueSale();
+  const pedirSiguienteCliente = () => {
+    if (faseEnvio === "listo" || folioPv) onSiguienteCliente();
+    else setConfirmarSalida(true);
+  };
   const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
   const inicial = ESTATUS.find((s) => s.codigo === "A1");
 
@@ -95,7 +112,7 @@ export function ComprobanteLevantado({
           </span>
           {/* El festejo de hilo: una vez por folio. Los montos no se animan. */}
           <Celebracion
-            disparo={1}
+            disparo={saliendo ? null : 1}
             motivo="pedido"
             mensaje={`Pedido levantado${folioPv ? `, folio ${folioPv}` : ""}`}
           />
@@ -172,6 +189,7 @@ export function ComprobanteLevantado({
             conArte={conArte}
             altasNT={altasNT}
             onFolio={setFolioPv}
+            onFase={setFaseEnvio}
           />
         </div>
 
@@ -179,11 +197,44 @@ export function ComprobanteLevantado({
          * 2026-10-28). Sólo queda «Siguiente cliente». */}
         <div className="comprobante-tela__acciones">
           <div className="entra-escena flex flex-wrap gap-2" style={{ ["--i" as string]: "3" }}>
-            <button type="button" onClick={onSiguienteCliente} className="tela-boton-hilo w-full">
+            <button
+              type="button"
+              data-testid="siguiente-cliente"
+              onClick={pedirSiguienteCliente}
+              className="tela-boton-hilo w-full"
+            >
               <Home className="size-5" />
               Siguiente cliente
             </button>
           </div>
+          {confirmarSalida && (
+            <ConfirmarAccion
+              testId="confirmar-siguiente-cliente"
+              titulo={
+                faseEnvio === "en-cola"
+                  ? "¿Salir sin el folio del punto de venta?"
+                  : "¿Salir? Este pedido todavía no llega al punto de venta"
+              }
+              detalle={
+                faseEnvio === "en-cola"
+                  ? "El pedido ya está en la cola y se enviará solo, pero si sales ya no verás su folio PB ni te enterarás si el punto de venta lo rechaza. Mejor espera el folio aquí."
+                  : faseEnvio === "fallo"
+                    ? "Si sales, este pedido se pierde: no llegó al punto de venta y habría que levantarlo otra vez. Toca «Seguir aquí» y luego «Reintentar»."
+                    : faseEnvio === "mandando"
+                      ? "Se está mandando en este momento. Si sales ahora, puede no llegar y habría que levantarlo otra vez. Espera unos segundos a que aparezca el folio."
+                      : "Todavía no sale al punto de venta. Si sales, este pedido se pierde y habría que levantarlo otra vez. Toca «Seguir aquí» y espera el folio."
+              }
+              seguro="Seguir aquí"
+              destruir={faseEnvio === "en-cola" ? "Salir sin el folio" : "Salir y perder el pedido"}
+              seguroTestId="siguiente-cliente-quedarse"
+              destruirTestId="siguiente-cliente-salir"
+              onCancelar={() => setConfirmarSalida(false)}
+              onConfirmar={() => {
+                setConfirmarSalida(false);
+                onSiguienteCliente();
+              }}
+            />
+          )}
 
           <p
             className="entra-escena mt-2 text-[11px] leading-snug text-warning-foreground"

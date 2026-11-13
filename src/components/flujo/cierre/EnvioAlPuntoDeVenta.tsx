@@ -13,11 +13,19 @@ import { CVE_ENTREGA_DE_PRUEBAS, plazosDeSucursal } from "@/lib/erp/plazos-de-en
 import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
 import { nombreParaElServidor } from "@/lib/pedido-solicitud";
 import type { fichasConArte } from "@/components/flujo/ficha-del-pedido";
-import { usePlanDelEnvio } from "@/components/flujo/cierre/PlanAlPuntoDeVenta";
+import { usePlanYExistencias } from "@/components/flujo/cierre/PlanAlPuntoDeVenta";
+import { useEnCapaQueSale } from "@/components/tela/Escena";
 import { CargandoEnLinea } from "@/components/estados/Cargando";
 import { encolarPedidoPv, estadoPedidoPv } from "@/server/pedidos/buzon-pv";
 import { leerError } from "@/server/plataforma/errores";
-import { ESPERA_TABLET_MS, SONDEO_TABLET_MS, textoDelEstado } from "@/lib/erp/pedido-pv/buzon";
+import {
+  detallesEnClaro,
+  ESPERA_TABLET_MS,
+  MENSAJE_SIN_CONEXION,
+  queHacerConElRechazo,
+  SONDEO_TABLET_MS,
+  textoDelEstado,
+} from "@/lib/erp/pedido-pv/buzon";
 import { leerPorEnviar, marcarEnviado } from "@/lib/pedido-levantado";
 import { usePedido } from "@/lib/pedido-erp";
 
@@ -81,7 +89,38 @@ type Estado =
   | { fase: "mandando" }
   | { fase: "en-cola"; texto: string }
   | { fase: "listo"; r: Exito }
-  | { fase: "fallo"; mensaje: string };
+  | { fase: "fallo"; mensaje: string; tipo?: string | undefined; detalles?: string[] | undefined };
+
+/** La fase del envío, para que el comprobante sepa si el pedido ya llegó. */
+export type FaseDelEnvio = Estado["fase"];
+
+/** El rechazo del punto de venta con su tipo y sus detalles (qué artículo,
+ *  qué posición): la caja dice qué corregir, no sólo «Reintentar». */
+class RechazoDelPuntoDeVenta extends Error {
+  constructor(
+    mensaje: string,
+    readonly tipo: string | undefined,
+    readonly detalles: string[],
+  ) {
+    super(mensaje);
+  }
+}
+
+/** La red caída del navegador: «Failed to fetch» (Chrome), «Load failed»
+ *  (Safari), «NetworkError…» (Firefox). Nunca se enseña tal cual. */
+const esFallaDeRed = (e: unknown) =>
+  e instanceof TypeError ||
+  (e instanceof Error && /failed to fetch|load failed|networkerror/i.test(e.message));
+
+/* UNA LLAVE, UN ENVÍO A LA VEZ en toda la página (auditoría, 2026-11-12): si
+ * dos comprobantes quedan montados a la vez, no mandan dos veces. */
+const LLAVES_EN_VUELO = new Set<string>();
+
+/* La existencia de tienda viene en camino al llegar al comprobante: el envío
+ * automático la espera, con tope, para que lo que se lleva de mostrador no
+ * viaje como pedido a ALM PT. Si el ERP no contesta a tiempo, sale como antes
+ * (todo a ALM PT, declarado en los pendientes «erp»). */
+const ESPERA_EXISTENCIAS_MS = 6_000;
 
 const TIEMPO_LIMITE_MS = 90_000;
 const PREFIJO = "unitam:envio-pv:";
@@ -127,16 +166,25 @@ export function EnvioAlPuntoDeVenta({
   conArte,
   altasNT,
   onFolio,
+  onFase,
 }: {
   llave: string | null;
   conArte: ReturnType<typeof fichasConArte>;
   altasNT: (AltaDeLogotipoNT | null | "catalogo")[];
   /** El folio real del punto de venta (serie + número) cuando el ERP contesta. */
   onFolio?: ((folio: string) => void) | undefined;
+  /** En qué va el envío: «Siguiente cliente» pregunta si aún no llegó. */
+  onFase?: ((fase: FaseDelEnvio) => void) | undefined;
 }) {
   const plazos = useMemo(() => plazosDeSucursal(SUCURSAL_DEL_ENVIO), []);
   const [cveEntrega, setCveEntrega] = useState<string>(CVE_ENTREGA_DE_PRUEBAS);
-  const plan = usePlanDelEnvio(cveEntrega);
+  const { plan, consultandoExistencias } = usePlanYExistencias(cveEntrega);
+  const saliendo = useEnCapaQueSale();
+  const [esperaVencida, setEsperaVencida] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setEsperaVencida(true), ESPERA_EXISTENCIAS_MS);
+    return () => window.clearTimeout(t);
+  }, []);
   const { recuperadoTrasRecarga } = usePedido();
   const [estado, setEstado] = useState<Estado>(() => {
     const g = leerGuardado(llave);
@@ -150,6 +198,9 @@ export function EnvioAlPuntoDeVenta({
   useEffect(() => {
     if (folioPv) onFolio?.(folioPv);
   }, [folioPv, onFolio]);
+  useEffect(() => {
+    if (!saliendo) onFase?.(estado.fase);
+  }, [estado.fase, onFase, saliendo]);
   /* El sondeo del buzón se corta si la pantalla se va («Siguiente cliente»). */
   const montado = useRef(true);
   useEffect(() => {
@@ -204,7 +255,10 @@ export function EnvioAlPuntoDeVenta({
       await new Promise((ok) =>
         setTimeout(ok, esperado > ESPERA_TABLET_MS ? SONDEO_TABLET_MS * 4 : SONDEO_TABLET_MS),
       );
-      if (!montado.current) return new Promise<Exito>(() => {});
+      if (!montado.current) {
+        LLAVES_EN_VUELO.delete(id);
+        return new Promise<Exito>(() => {});
+      }
       let r;
       try {
         r = await estadoPedidoPv({ data: { id } });
@@ -234,7 +288,11 @@ export function EnvioAlPuntoDeVenta({
         };
       }
       if (r.estado === "error")
-        throw new Error(textoDelEstado({ estado: "error", resultado: res }, 0));
+        throw new RechazoDelPuntoDeVenta(
+          textoDelEstado({ estado: "error", resultado: res }, 0),
+          res && !res.ok ? res.tipo : undefined,
+          res && !res.ok ? detallesEnClaro(res.detalles) : [],
+        );
       setEstado({
         fase: "en-cola",
         texto: textoDelEstado(
@@ -246,8 +304,9 @@ export function EnvioAlPuntoDeVenta({
   }, []);
 
   const mandar = useCallback(async () => {
-    if (!llave || enVuelo.current) return;
+    if (!llave || enVuelo.current || LLAVES_EN_VUELO.has(llave)) return;
     enVuelo.current = true;
+    LLAVES_EN_VUELO.add(llave);
     setEstado({ fase: "mandando" });
     const ctl = new AbortController();
     const reloj = setTimeout(() => ctl.abort(), TIEMPO_LIMITE_MS);
@@ -286,24 +345,36 @@ export function EnvioAlPuntoDeVenta({
       const r = RespuestaZ.safeParse(cuerpo);
       if (!r.success)
         throw new Error(`El ERP contestó algo que no se entiende (HTTP ${res.status}).`);
-      if (!r.data.ok) throw new Error(r.data.error.mensaje);
+      if (!r.data.ok)
+        throw new RechazoDelPuntoDeVenta(
+          r.data.error.mensaje,
+          r.data.error.tipo,
+          detallesEnClaro(r.data.error.detalles),
+        );
       recordar(llave, r.data);
       setEstado({ fase: "listo", r: r.data });
     } catch (e) {
+      if (esFallaDeRed(e)) console.warn(`[envio-pv] ${e instanceof Error ? e.message : String(e)}`);
       setEstado({
         fase: "fallo",
         mensaje:
           e instanceof DOMException && e.name === "AbortError"
             ? "El ERP tardó demasiado en contestar. Reintenta: no se duplica el pedido."
-            : leerError(e)
-              ? `${leerError(e)!.mensaje.trim()} El pedido sigue en esta tablet: reintenta, no se duplica.`
-              : e instanceof Error
-                ? e.message
-                : "No se pudo hablar con el ERP.",
+            : e instanceof RechazoDelPuntoDeVenta
+              ? e.message
+              : leerError(e)
+                ? `${leerError(e)!.mensaje.trim()} El pedido sigue en esta tablet: reintenta, no se duplica.`
+                : esFallaDeRed(e)
+                  ? MENSAJE_SIN_CONEXION
+                  : e instanceof Error
+                    ? e.message
+                    : "No se pudo hablar con el ERP.",
+        ...(e instanceof RechazoDelPuntoDeVenta ? { tipo: e.tipo, detalles: e.detalles } : {}),
       });
     } finally {
       clearTimeout(reloj);
       enVuelo.current = false;
+      LLAVES_EN_VUELO.delete(llave);
     }
   }, [llave, json, imagenes, clienteNuevo, porElBuzon]);
 
@@ -312,10 +383,13 @@ export function EnvioAlPuntoDeVenta({
    * cada corrida levantaría pedidos reales en PRUEBAS. Ahí queda el botón. */
   useEffect(() => {
     if (estado.fase !== "esperando" || bloqueo || autoIntentado.current) return;
+    /* La capa que sale de la Escena no manda: el comprobante vivo ya lo hace. */
+    if (saliendo) return;
+    if (consultandoExistencias && !esperaVencida) return;
     if (typeof navigator !== "undefined" && navigator.webdriver) return;
     autoIntentado.current = true;
     void mandar();
-  }, [estado.fase, bloqueo, mandar]);
+  }, [estado.fase, bloqueo, mandar, saliendo, consultandoExistencias, esperaVencida]);
 
   /* EN SILENCIO CUANDO TODO SALE BIEN (Diego, 2026-10-26: «en la pantalla del
    * pedido levantado no muestres […] Punto de venta (PRUEBAS) Pedido PB…
@@ -380,6 +454,21 @@ export function EnvioAlPuntoDeVenta({
             <p role="alert" className="mt-2 flex items-start gap-2 text-destructive">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               {estado.mensaje}
+            </p>
+          )}
+          {estado.fase === "fallo" && estado.detalles && estado.detalles.length > 0 && (
+            <ul
+              data-testid="envio-pv-detalles"
+              className="mt-1 list-disc space-y-1 pl-4 text-xs text-foreground"
+            >
+              {estado.detalles.map((d) => (
+                <li key={d}>{d}</li>
+              ))}
+            </ul>
+          )}
+          {estado.fase === "fallo" && queHacerConElRechazo(estado.tipo) && (
+            <p data-testid="envio-pv-que-hacer" className="mt-2 font-semibold text-foreground">
+              {queHacerConElRechazo(estado.tipo)}
             </p>
           )}
           {bloqueo && <p className="mt-2 text-muted-foreground">{bloqueo}</p>}

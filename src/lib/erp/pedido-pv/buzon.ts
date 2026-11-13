@@ -64,7 +64,7 @@ export type ResultadoDelEnvio =
       repetido?: boolean;
       logos: LogoDelResultado[];
     }
-  | { ok: false; tipo: string; mensaje: string };
+  | { ok: false; tipo: string; mensaje: string; detalles?: string[] };
 
 export type RegistroDelBuzon = {
   id: string;
@@ -129,7 +129,7 @@ export function resultadoDeSalida(s: { status: number; cuerpo: unknown }): Resul
     folioLargo?: unknown;
     repetido?: unknown;
     logos?: unknown;
-    error?: { tipo?: unknown; mensaje?: unknown };
+    error?: { tipo?: unknown; mensaje?: unknown; detalles?: unknown };
   };
   if (c.ok === true && typeof c.serie === "string" && c.folio != null) {
     return {
@@ -148,8 +148,54 @@ export function resultadoDeSalida(s: { status: number; cuerpo: unknown }): Resul
       typeof c.error?.mensaje === "string"
         ? c.error.mensaje
         : `El bridge contestó HTTP ${s.status} sin explicación.`,
+    ...(detallesEnClaro(c.error?.detalles).length
+      ? { detalles: detallesEnClaro(c.error?.detalles) }
+      : {}),
   };
 }
+
+/* LO QUE REINTENTAR NO ARREGLA (auditoría, 2026-11-12). El bridge rechaza con
+ * un `tipo`: la red, el SQL o la subida de una imagen pueden salir bien al
+ * segundo intento; montos, posiciones, cliente, forma y sucursal no, porque el
+ * mismo JSON con la misma llave choca igual cada vez. En esos casos la caja
+ * dice qué está mal (los `detalles` del bridge: qué artículo, qué posición) y
+ * a quién avisar, en vez de sólo «Reintentar». */
+const NO_SE_ARREGLA_REINTENTANDO: Record<string, string> = {
+  montos:
+    "Reintentar no lo arregla: los precios del pedido no coinciden con los del ERP. Avisa a Sistemas y enséñales esta lista; no vuelvas a levantar el pedido.",
+  posiciones:
+    "Reintentar no lo arregla: hay un bordado en una posición que el ERP no acepta para esa prenda. Avisa a Sistemas y enséñales esta lista.",
+  cliente:
+    "Reintentar no lo arregla: el punto de venta no aceptó los datos del cliente. Revísalos con Sistemas (RFC, nombre, régimen fiscal) y enséñales este mensaje.",
+  validacion:
+    "Reintentar no lo arregla: el pedido salió incompleto hacia el punto de venta. Avisa a Sistemas y enséñales esta lista.",
+  sucursal:
+    "Reintentar no lo arregla: la sucursal del pedido no es la que acepta el punto de venta. Avisa a Sistemas.",
+};
+
+/** ¿Vale la pena «Reintentar» con el mismo pedido? */
+export function seArreglaReintentando(tipo: string | null | undefined): boolean {
+  return !tipo || !(tipo in NO_SE_ARREGLA_REINTENTANDO);
+}
+
+/** Qué hacer cuando reintentar no sirve; null si reintentar sí sirve. */
+export function queHacerConElRechazo(tipo: string | null | undefined): string | null {
+  return tipo && tipo in NO_SE_ARREGLA_REINTENTANDO ? NO_SE_ARREGLA_REINTENTANDO[tipo]! : null;
+}
+
+/** Los detalles del bridge (lista de textos) sanos para pantalla: sólo
+ *  textos no vacíos, a lo más 12. Lo que no es lista, nada. */
+export function detallesEnClaro(detalles: unknown): string[] {
+  if (!Array.isArray(detalles)) return [];
+  return detalles
+    .filter((d): d is string => typeof d === "string" && d.trim().length > 0)
+    .slice(0, 12)
+    .map((d) => d.trim());
+}
+
+/** La red caída nunca se enseña como «Failed to fetch» / «Load failed». */
+export const MENSAJE_SIN_CONEXION =
+  "Sin conexión con el servidor. Revisa el internet de la tablet y toca Reintentar: no se duplica el pedido.";
 
 /** Lo que dice la pantalla. Nunca culpa a quien captura. */
 export function textoDelEstado(

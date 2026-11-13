@@ -45,6 +45,8 @@ test("tras levantar el pedido, «siguiente cliente» devuelve la tablet al princ
   await pedidoLevantado(page);
 
   await page.getByRole("button", { name: /siguiente cliente/i }).click();
+  /* Sin folio PB (en pruebas no sale solo al punto de venta) pregunta antes. */
+  await page.getByTestId("siguiente-cliente-salir").click();
 
   /* LO QUE SE AFIRMA ES EL DESTINO, no el camino. La tablet queda como recién
    * encendida: en reposo, esperando el toque que abre la atención. */
@@ -61,6 +63,8 @@ test("tras levantar el pedido, «siguiente cliente» devuelve la tablet al princ
 test("y el pedido siguiente arranca en blanco, sin nada del anterior", async ({ page }) => {
   await pedidoLevantado(page);
   await page.getByRole("button", { name: /siguiente cliente/i }).click();
+  /* Sin folio PB (en pruebas no sale solo al punto de venta) pregunta antes. */
+  await page.getByTestId("siguiente-cliente-salir").click();
 
   /* Se vuelve a entrar: el cliente de antes no puede seguir escrito en ningún
    * lado. Un nombre que sobrevive al cierre es el pedido del cliente anterior

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 /* Escena · el paso que sale y el que llega.
  *
@@ -19,6 +19,14 @@ type Capa = { clave: string; hijos: ReactNode; fase: "entra" | "sale" | "quieto"
 
 const DURACION_MS = 620;
 
+/* LA CAPA QUE SALE NO ACTÚA (auditoría, 2026-11-12). Durante los 620 ms la
+ * capa vieja sigue montada y re-renderiza con el contexto: al levantar, la
+ * capa «cerrar» se vuelve a pintar como comprobante y su envío al punto de
+ * venta salía solo, dos veces. `inert` no detiene efectos; esto sí: lo que
+ * manda o festeja pregunta `useEnCapaQueSale()` y se queda quieto. */
+const CapaQueSale = createContext(false);
+export const useEnCapaQueSale = () => useContext(CapaQueSale);
+
 export function Escena({
   clave,
   direccion = "adelante",
@@ -33,6 +41,8 @@ export function Escena({
   const [capas, setCapas] = useState<Capa[]>([
     { clave, hijos: children, fase: "quieto", dir: direccion },
   ]);
+  /* Una Escena dentro de una capa que sale también sale toda. */
+  const padreSale = useEnCapaQueSale();
   const anterior = useRef(clave);
   // Lo último que mostró el paso vivo: es lo que se congela cuando se va.
   const ultimos = useRef<ReactNode>(children);
@@ -88,7 +98,11 @@ export function Escena({
             aria-hidden={viva ? undefined : true}
             inert={viva ? undefined : true}
           >
-            {viva ? children : c.hijos}
+            {/* Siempre el mismo Provider (sólo cambia el valor): la capa no se
+             * desmonta al pasar de viva a la que sale. */}
+            <CapaQueSale.Provider value={!viva || padreSale}>
+              {viva ? children : c.hijos}
+            </CapaQueSale.Provider>
           </div>
         );
       })}
