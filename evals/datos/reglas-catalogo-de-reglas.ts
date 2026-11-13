@@ -85,22 +85,43 @@ comprobar(
   lista?.porque,
 );
 
-const registrado: ContextoDeReglas = {
+/* «SÓLO PARA PRENDAS» SÓLO CUANDO PEGA (cierre 2026-11-14): la lista ELEGIDA
+ * para cobrar no tiene precio de bordado Y la prenda lleva bordado. Tener
+ * APROMOCION disponible no avisa. Igual para nuevo y registrado. */
+const soloPrenda = (c: ContextoDeReglas) =>
+  evaluarPedido(c).filter((a) => a.regla === "listas-solo-prenda");
+const conLista = (l: string, lleva: boolean, registrado: boolean): ContextoDeReglas => ({
   ...base,
-  encabezado: { ...base.encabezado, registrado: true } as never,
-};
-const solo = evaluarPedido(registrado).find((a) => a.regla === "listas-solo-prenda");
+  encabezado: { ...base.encabezado, registrado, lista: l } as never,
+  partidas: partidas.map(
+    (p) => ({ ...p, lista: l, listaBordado: undefined, llevaBordado: lleva }) as Partida,
+  ),
+});
+for (const registrado of [true, false]) {
+  const quien = registrado ? "registrado" : "nuevo";
+  const pega = soloPrenda(conLista("APROMOCION", true, registrado));
+  comprobar(
+    `cliente ${quien}: APROMOCION elegida + bordado → «APROMOCION sólo para prendas» (info)`,
+    pega.length === 1 && pega[0]!.nivel === "info" && /APROMOCION/.test(pega[0]!.que),
+  );
+  comprobar(
+    `cliente ${quien}: APROMOCION elegida SIN bordado → sin aviso`,
+    soloPrenda(conLista("APROMOCION", false, registrado)).length === 0,
+  );
+  comprobar(
+    `cliente ${quien}: MENUDEO elegida con bordado (APROMOCION sólo disponible) → sin aviso`,
+    soloPrenda(conLista("MENUDEO", true, registrado)).length === 0,
+  );
+}
 comprobar(
-  "APROMOCION del cliente registrado se avisa como «sólo para prendas» (info)",
-  solo?.nivel === "info" && /APROMOCION/.test(solo.que),
-);
-const nuevo: ContextoDeReglas = {
-  ...base,
-  encabezado: { ...base.encabezado, registrado: false } as never,
-};
-comprobar(
-  "cliente NUEVO: sin aviso de APROMOCION (auditoría 2026-11-14)",
-  !evaluarPedido(nuevo).some((a) => a.regla === "listas-solo-prenda"),
+  "prenda en APROMOCION pero bordado cobrado en MENUDEO (listaBordado) → sin aviso",
+  soloPrenda({
+    ...base,
+    partidas: partidas.map(
+      (p) =>
+        ({ ...p, lista: "APROMOCION", listaBordado: "MENUDEO", llevaBordado: true }) as Partida,
+    ),
+  }).length === 0,
 );
 
 const cuenta = pendientesPorPaso(vacio);
