@@ -36,6 +36,133 @@ export type InteriorLleno = {
  *  de Chili's, el espacio entre palabras) sigue siendo fondo. Diego, 2026-10-26. */
 export const PUERTA_CERRADA = 0.01;
 
+/** Fracción de píxeles con el color del fondo a partir de la cual un cuarto
+ *  cerrado sólo por una puerta se decide FONDO entero (ver `esColorDelFondo`). */
+export const FRACCION_FONDO_EMPAREDADO = 0.9;
+
+/** Color del fondo de un arte de fondo liso: la media de lo que no es tinta en
+ *  el marco del lienzo (2 px). Devuelve el predicado «tiene ese color» (suma de
+ *  diferencias por canal < `tol`); lo transparente cuenta como fondo. `null`
+ *  si el marco no deja muestra. */
+export function predicadoColorDelFondo(
+  img: { data: Uint8ClampedArray; width: number; height: number },
+  mascara: Mascara,
+  tol = 45,
+): ((i: number) => boolean) | null {
+  const { width: w, height: h, data } = img;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  let k = 0;
+  const tomar = (i: number) => {
+    if (mascara[i] || data[i * 4 + 3]! < 128) return;
+    r += data[i * 4]!;
+    g += data[i * 4 + 1]!;
+    b += data[i * 4 + 2]!;
+    k++;
+  };
+  for (let d = 0; d < 2; d++) {
+    for (let x = 0; x < w; x++) {
+      tomar(d * w + x);
+      tomar((h - 1 - d) * w + x);
+    }
+    for (let y = 0; y < h; y++) {
+      tomar(y * w + d);
+      tomar(y * w + w - 1 - d);
+    }
+  }
+  const transparente = (i: number) => data[i * 4 + 3]! < 128;
+  if (k < 20) return transparente;
+  const R = r / k;
+  const G = g / k;
+  const B = b / k;
+  return (i) =>
+    transparente(i) ||
+    Math.abs(data[i * 4]! - R) + Math.abs(data[i * 4 + 1]! - G) + Math.abs(data[i * 4 + 2]! - B) <
+      tol;
+}
+
+/** ¿La pieza es una FRANJA PASANTE? (2026-11-13, tercera vuelta del Burger
+ *  King). La franja de fondo emparedada entre dos masas de tinta (los panes)
+ *  se abre al fondo por DOS puertas en extremos opuestos: entra por un lado y
+ *  sale por el otro. Una contraforma con rendija (la O con un hueco de
+ *  antialias, un anillo con una rendija de 3 px) tiene UNA sola puerta: ésa
+ *  no es fondo emparedado y se llena (Diego, 2026-10-26: contraformas quedan).
+ *  Puertas = grupos (vecindad 8, con 2 px de holgura) de píxeles de la pieza
+ *  que tocan el fondo alcanzado; pasante = hay dos grupos separados por al
+ *  menos la mitad del lado mayor de la pieza. */
+export const SEPARACION_DE_PUERTAS = 0.5;
+export function esFranjaPasante(
+  pieza: readonly number[],
+  ancho: number,
+  afuera: Uint8Array,
+  mascara: Mascara,
+): boolean {
+  const n = afuera.length;
+  const borde: number[] = [];
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -1;
+  let y1 = -1;
+  for (const i of pieza) {
+    const x = i % ancho;
+    const y = (i - x) / ancho;
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+    const toca = (j: number) => j >= 0 && j < n && afuera[j] && !mascara[j];
+    if (
+      (x > 0 && toca(i - 1)) ||
+      (x < ancho - 1 && toca(i + 1)) ||
+      toca(i - ancho) ||
+      toca(i + ancho)
+    )
+      borde.push(i);
+  }
+  if (borde.length < 2) return false;
+  /* Agrupa los píxeles de puerta (distancia de tablero ≤ 2 = un grupo). */
+  const grupo = new Int32Array(borde.length).fill(-1);
+  const centros: { x: number; y: number }[] = [];
+  for (let s = 0; s < borde.length; s++) {
+    if (grupo[s]! >= 0) continue;
+    const g = centros.length;
+    grupo[s] = g;
+    const pila = [s];
+    let sx = 0;
+    let sy = 0;
+    let k = 0;
+    while (pila.length) {
+      const a = pila.pop()!;
+      const ax = borde[a]! % ancho;
+      const ay = (borde[a]! - ax) / ancho;
+      sx += ax;
+      sy += ay;
+      k++;
+      for (let b = 0; b < borde.length; b++) {
+        if (grupo[b]! >= 0) continue;
+        const bx = borde[b]! % ancho;
+        const by = (borde[b]! - bx) / ancho;
+        if (Math.abs(bx - ax) <= 2 && Math.abs(by - ay) <= 2) {
+          grupo[b] = g;
+          pila.push(b);
+        }
+      }
+    }
+    centros.push({ x: sx / k, y: sy / k });
+  }
+  const lado = Math.max(x1 - x0 + 1, y1 - y0 + 1);
+  for (let a = 0; a < centros.length; a++)
+    for (let b = a + 1; b < centros.length; b++) {
+      const d = Math.max(
+        Math.abs(centros[a]!.x - centros[b]!.x),
+        Math.abs(centros[a]!.y - centros[b]!.y),
+      );
+      if (d >= SEPARACION_DE_PUERTAS * lado) return true;
+    }
+  return false;
+}
+
 /** Llena todo lo transparente que no se alcanza desde la orilla del lienzo
  *  por un paso más ancho que la puerta (`PUERTA_CERRADA`). Una máscara sin
  *  tinta se devuelve igual (no hay logotipo que encierre nada). */
@@ -49,6 +176,12 @@ export function conInteriorLleno(
   /** `false` en una foto con fondo de textura (tela): ahí un pasillo angosto
    *  sí es fondo, y sólo se llena lo encerrado del todo. */
   conPuertas = true,
+  /** Sólo con fondo LISO (Diego, 2026-11-13, Burger King): ¿el píxel tiene el
+   *  color del fondo del archivo? Un cuarto que sólo cierra una puerta y es
+   *  casi todo color de fondo es FONDO emparedado por el logotipo (la franja
+   *  blanca entre los panes), y se va ENTERO. Lo encerrado del todo (la
+   *  contraforma de la B, la R, la G) no pasa por aquí: se llena siempre. */
+  esColorDelFondo?: (i: number) => boolean,
 ): InteriorLleno {
   const n = ancho * alto;
   const r = Math.max(2, Math.round(puerta * Math.max(ancho, alto)));
@@ -216,6 +349,23 @@ export function conInteriorLleno(
         }
     }
     if (!encerrada && !(conPuertas && esCuarto)) continue;
+    if (!encerrada && esColorDelFondo) {
+      /* Se mide en el NÚCLEO de la pieza (a ≥ 4 px de la tinta): el halo del
+       * JPEG y el antialias pegados a las letras no son del fondo ni del logo. */
+      let deFondo = 0;
+      let medidos = 0;
+      for (const i of pieza)
+        if (dist[i]! >= 4) {
+          medidos++;
+          if (esColorDelFondo(i)) deFondo++;
+        }
+      if (
+        medidos > 0 &&
+        deFondo >= FRACCION_FONDO_EMPAREDADO * medidos &&
+        esFranjaPasante(pieza, ancho, afuera, mascara)
+      )
+        continue;
+    }
     for (const i of pieza)
       if (!sePuedeLlenar || sePuedeLlenar(i)) {
         salida[i] = true;

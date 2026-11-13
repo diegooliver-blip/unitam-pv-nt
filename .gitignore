@@ -101,3 +101,6 @@ Hoja_Pedido_Digital_*.html
 /INV. WILCOM/
 .serena/
 .impeccable/build/
+
+# Diagnóstico del Burger digital (PNG generados, no se suben)
+evals/logos-de-prueba/salida-burger/

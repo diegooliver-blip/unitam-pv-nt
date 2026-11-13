@@ -989,3 +989,76 @@ sin probar: la forma, porque la franja es un anillo de 1–2 px pegado a la fron
 interior; se mide con la erosión que ya hace `encogida`.
 
 Parche (constante con nombre, eval del acento, script de calibración): `scratchpad/mezcla-chica-v2.patch` de la sesión.
+
+## 2026-11-13 · Burger King subido como ARTE DIGITAL: la banda blanca sale a medias — DIAGNÓSTICO (sin cambio en `src/`)
+
+Queja de Diego (13-nov): «con el logo de BURGER KING no lo recortó correctamente». **No es regresión de la foto 06**:
+en main `reglas-vector-entrenamiento-recorte` da 06 a/b/c/d/f en verde (orillas −1, −1, 5, 0 px; hilo claro 25.5 %) y
+`reglas-vector-entrenamiento` 06 = 20/20 (IoU 0.95). Lo que no había en el banco era el arte DIGITAL sobre fondo liso.
+Sintéticos propios (`evals/datos/sinteticos-burger.ts`, no la marca: 5 variantes PNG/JPG/transparente/crema) por el
+pipeline de la tablet con el detector ONNX (red 0.60–0.80, todos «listo»):
+- Caja: exacta (0 px por orilla) con arco y ™. Pan claro y brillo: 100 %. Eso SÍ quedó resuelto.
+- **Lo malo: la banda blanca entre las dos mitades del pan** (donde van las letras) sale MEDIO recortada: se conserva
+  el 40–57 % del blanco, en islas pegadas a unas letras sí y a otras no. Mecanismo: `conInteriorLleno` (lógica v19,
+  `PUERTA_CERRADA` = 1 % del lado) llena los «cuartos» que sólo cierra una puerta angosta; entre letras y entre letra y
+  pan la rendija mide < 2r, así que cada hueco cuenta como cuarto y se llena, pero la banda en sí está abierta al fondo
+  por los lados y se va. Resultado: letras con manchones blancos irregulares, que a ojo se lee como «recorte mal».
+- Eval nueva `evals/datos/reglas-vector-burger-digital.ts`: (a) caja, (b) pan, (c) banda coherente (≤ 5 % o ≥ 95 %).
+  Hoy (a) 5/5, (b) 5/5, **(c) 0/5 = cifra mala conocida** (ROJO, `BURGER_EXIGIR=1` la vuelve falla).
+
+**Propuesta (no probada, 30 min no alcanzan para el banco):** en fondo liso, una pieza de fondo «abierto» que está
+emparedada por tinta en ≥ 2 lados opuestos a lo largo de ≥ 80 % de su extensión (bahía, no fondo) se decide ENTERA:
+o toda tinta (si Diego quiere la banda blanca bordada, coherente con «dentro del logo no se toca nada») o toda fondo
+(y entonces los cuartos de puerta angosta que la tocan también se van). Necesita la decisión de producto de Diego y
+pasar la compuerta (`regresion.ts`) contra el banco; el 10-04 el cierre morfológico global ya se rechazó (máscara
+55.6 → 22.2 %), por eso la regla tiene que ser local a la banda y sólo con `fondoEsLiso`.
+
+- **2026-11-13 · Fondo emparedado (Burger King digital) · GANADA PARCIAL, compuerta sin cerrar.**
+  Regla: sólo con `fondoEsLiso`, un cuarto que `PUERTA_CERRADA` cerraba pero que toca la orilla
+  por una rendija, y cuyo NÚCLEO (≥ 4 px de la tinta) es ≥ 90 % color del fondo del marco (tol. 45),
+  se decide fondo entero (`predicadoColorDelFondo` + `esColorDelFondo` en `interior-lleno.ts`).
+  Lo encerrado del todo (contraformas de B, R, G) se llena como dicta el 26-oct.
+  `reglas-vector-burger-digital` (c), antes → después: clasico-png 51.7 → 2.6 %, clasico-jpg
+  48.9 → 4.3 %, plano-png 43.5 → 2.2 %, plano-crema-jpg 39.8 → 11.1 % (ROJO), clasico-transparente
+  57.3 → 57.3 % (ROJO: es el contorno blanco OPACO del archivo con alfa; no se toca). (c) 3/5 con
+  `BURGER_EXIGIR=1`; (a) y (b) 5/5. Tope de regresión `TOPE_C` en la eval.
+  Sin cambio: entrenamiento-recorte, contraformas, fidelidad-forma, entrada-de-imagen (61 ok) en verde.
+  Compuerta `regresion.ts --base base-burger --candidato cand-burger`: NO terminó dentro del tope de
+  30 min; correrla antes de integrar. Si algún eval que pasaba cae, se RECHAZA.
+
+## 2026-11-13 · Fondo emparedado del Burger King, tercera vuelta — RECHAZADA (sin cablear)
+
+**Regresión de 4ac819cb, reproducida.** La regla miraba sólo el color de cada cuarto que cierra
+una puerta. Sobre blanco liso borraba contraformas con rendija: anillo con rendija de 3 px
+36 444 → 0 px, «O» con hueco de antialias 7 033 → 0 px («e» y «B» de la prueba no las tocaba).
+Viola lo de Diego del 2026-10-26: las contraformas se quedan.
+
+**Acotada:** `esFranjaPasante` (`interior-lleno.ts`). Sólo se va la pieza que se abre al fondo
+por DOS puertas en extremos opuestos, separadas por al menos la mitad de su lado mayor. Una
+contraforma con rendija tiene una sola puerta. Con la regla acotada, la contraforma se conserva
+en los 4 casos (36 444, 7 033, 1 061 y 3 371 px) y la franja pasante sintética se va (13 792 → 0).
+En el Burger la banda queda en 0.0–2.7 % en las 5 variantes, sin topes. Los casos están en
+`evals/datos/contraformas-con-rendija.ts`, que corre al inicio de `reglas-vector-burger-digital`.
+
+**Métrica (c), corregida.** (1) Con alfa, el contorno blanco OPACO de las letras es tinta del
+cliente. Ya no cuenta como banda y se exige aparte que se quede: (c0), 100 % de 6 761 px. El
+57.3 % de antes medía justo lo que la regla debe conservar. (2) Lo de plano-crema-jpg (11.1 %)
+sale del JPEG: los 1 083 px conservados estaban TODOS a 5 px o menos de la tinta (716 a 1 px,
+255 a 2 px, 73 a 3 px) y a 6 px o más se conservaron 0 de 3 508. Es el corrimiento de croma
+(q80) en la orilla de las letras, no islas de banda. Ahora (c) mide sólo el núcleo de la banda
+(a más de 2 px de la tinta), como (b). Se quitaron los topes (45 % y 13 %).
+
+**Compuerta:** con la regla cableada, `regresion.ts` no alcanzó a cerrar dentro del tope de
+30 min. La base (dfd0f26c = main + evals) llevaba 24/24 en verde hasta `vector-calidad`, y el
+candidato se quedó en `detector-logotipo`. Corridas sueltas del candidato, todas en verde:
+vector-contraformas, vector-trazo-fiel, sin-reflejo (9/9), vector-entrenamiento-recorte,
+vector-fidelidad-forma, entrada-de-imagen, logo-hd, logo-hd-cliente y logo-sin-posicion.
+Faltaron vector-entrenamiento, detector-logotipo, vector-calidad, -confianza, -vtracer,
+-fotos-malas y -preparar-logotipo.
+
+**Veredicto: RECHAZADA para integrarse sin la compuerta completa.** `pipeline-logotipo.ts`
+vuelve a ser idéntico a main (no pasa el predicado), así que producción no cambia.
+`esFranjaPasante` y `predicadoColorDelFondo` se quedan en `interior-lleno.ts` sin uso en el
+pipeline. Mientras tanto, la (c) del Burger sale en ROJO como cifra mala conocida: 18–35 % sin
+la regla. Para integrarla, volver a cablear el argumento en `pipeline-logotipo.ts` (una línea)
+y correr `regresion.ts --base <main> --candidato <rama>` completo.
