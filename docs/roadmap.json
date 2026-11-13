@@ -490,6 +490,14 @@
           "estado": "hecho",
           "fecha": "2026-10-31",
           "detalle": "Prioridad del ERP con huellas de clave (0 RFC en src/); esGorra reconoce gorras por descripción (regex con retrocesos); v31, logos-uniformes, calibración por familia y por modelo de vuelta en verde; Redis con tope de 5 s y 1 reintento, sondeo del QR pausado con la pestaña oculta y con espera creciente, workers del bordado que ya no se cuelgan; ~2.6 MB menos de JS en la pantalla del pedido; aviso de cliente sólo con cliente elegido; botones del editor que envuelven y 44 px en tablet; lint de 9 035 errores a 0. 2-nov: aplicar-a-todas-las-familias de 821 a 18 de 28 905 traducciones: cuellos de camisa button-down y filipinas medidos sobre la hoja del cuello, espalda de polos fuera de la costura, espaldas blancas y lisas con medida propia, generar.ts fusiona las medidas por foto, y la equivalencia elige la más usada que cabe en la foto respetando centro o lado (lugar-en-la-foto.ts). Quedan 9 avisos reales (FICS000B5502U: malla de ventilación en la espalda) y 9 pantalones de chef sin espalda centrada en el ERP (decide Diego: ¿a «para revisar» o a un lado?)."
+        },
+        {
+          "id": "lanzamiento-13nov",
+          "titulo": "Lanzamiento a mostrador: 13 paquetes de la auditoría UX/estabilidad integrados",
+          "estado": "hecho",
+          "fecha": "2026-11-13",
+          "commit": "4e800fe4",
+          "detalle": "94 hallazgos confirmados; 13 paquetes (cliente, candado de Comprar otra vez, precios vivos, cierre, buzón, envío, resiliencia, relevo, catálogo, rendimiento, seguridad del puente, estudio). «Repetir último pedido». e2e: 548 pasan; las 157 fallas restantes ya fallaban en main o son pruebas viejas. Pendiente con Diego: cobro LG012A y clave nueva en logos copiados."
         }
       ]
     }
@@ -742,6 +750,10 @@
     {
       "fecha": "2026-10-31T20:00:00-06:00",
       "texto": "Auditoría general del proyecto: datos personales fuera del repo, 6 de 7 reglas rojas en verde, conexiones con tope y sondeo eficiente, carga inicial más ligera, bugs de pantalla en el editor y en el buscador de cliente, lint en 0."
+    },
+    {
+      "fecha": "2026-11-13T20:00:00-06:00",
+      "texto": "Integración del lanzamiento a mostrador (13 paquetes) en main y producción. La batería e2e encontró 4 regresiones reales al juntar las olas (técnica bloqueada en otra sucursal, medida del arte perdida, tallas en 0 con bordado, borrador con espera) y se corrigieron."
     }
   ]
 }
