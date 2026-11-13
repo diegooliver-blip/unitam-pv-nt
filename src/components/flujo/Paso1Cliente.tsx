@@ -1,33 +1,27 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Mail, Phone, Search, UserPlus, X } from "lucide-react";
+import { ArrowRight, Mail, Phone, RotateCcw, Search, UserPlus, X } from "lucide-react";
 import { Espera, Pregunta } from "@/components/tela";
 import { listaValida } from "@/lib/precios";
 import { usePedido } from "@/lib/pedido-erp";
 import { buscarClientesDelERP, type FilaCliente } from "@/server/clientes/directorio";
-import { buscarDemo, fichaDemo } from "@/lib/clientes-demo";
 import { correoValido, formatoTelefono, telefonoCompleto } from "@/lib/sat";
 import { leerContacto } from "@/lib/contacto-de-cliente";
 import { bridge, useClientesDelErp } from "@/lib/erp/bridge-cliente";
-import { encabezadoDesdeFicha } from "@/lib/erp/ficha-del-cliente";
+import { encabezadoDesdeFicha, encabezadoSinCliente } from "@/lib/erp/ficha-del-cliente";
+import { listasDelCliente as FormaListasDelCliente } from "@/lib/erp/api-v1/clientes";
 import type { ClienteDelErp } from "@/lib/erp/contrato-bridge";
 import { listaInicialDelCliente, listasDelCliente } from "@/lib/erp/listas-del-cliente";
 import { useNivelAtras } from "@/lib/atras";
 import { useMarcarPaso } from "./navegacion";
-import { listasDelCliente as leerListasDelCliente } from "@/server/erp/clientes";
 
 /** Una coincidencia como la pinta la pantalla, venga del ERP o del índice. */
 type Coincidencia = { nombre: string; clave: string; etiqueta: string | null; elegir: () => void };
 
-/** El índice real (`indice.server.ts`) no trae lista de precios por cliente: solo
- * los expedientes de demo la tienen. Nunca se inventa una lista para los
- * 4 329 restantes —se dice que está por confirmar, que es la verdad—.
- * Y sólo se enseña si el cliente la tiene habilitada por su prioridad del ERP
- * (2026-10-14): un menudeo no «es» DISTRIBUIDOR aunque su expediente lo diga. */
-function listaDe(nombre: string, prioridad: number | null): string | null {
-  const l = fichaDemo(nombre)?.lista ?? null;
-  if (!l) return null;
-  return listasDelCliente(prioridad).includes(listaValida(l)) ? l : null;
-}
+/* El índice real (`indice.server.ts`) no trae lista de precios por cliente:
+ * nunca se inventa una —se dice que está por confirmar, que es la verdad—.
+ * El expediente FICTICIO de demo (`clientes-demo.ts`) ya no sale en la
+ * búsqueda (auditoría, 2026-11-12): llegaba primero, con el RFC en el lugar de
+ * la clave y sin marca de demo, y un pedido real podía salir con sus datos. */
 
 /* PASO 1 · CLIENTE YA REGISTRADO · «El pedido se cose».
  *
@@ -69,6 +63,14 @@ export function Paso1Cliente({
   const [abierto, setAbierto] = useState(false);
   /* Mientras la ficha del ERP (correo, teléfono) viene en camino. */
   const [fichaEnCamino, setFichaEnCamino] = useState(false);
+  /* La ficha no se pudo leer: la tarjeta dice «no pude consultar», no «sin
+   * correo registrado» (eso afirmaría que el ERP no lo tiene). */
+  const [fichaFallo, setFichaFallo] = useState<ClienteDelErp | null>(null);
+  /* La búsqueda en el servidor falló: no es «no está en la base». */
+  const [errorBusqueda, setErrorBusqueda] = useState(false);
+  const [reintento, setReintento] = useState(0);
+  /* El renglón del índice que no trae clave: no se elige a ciegas. */
+  const [avisoSinClave, setAvisoSinClave] = useState<string | null>(null);
   const campoNombre = useRef<HTMLInputElement | null>(null);
   /* Atrás con un cliente ya elegido: se quita la tarjeta y vuelven sus
    * coincidencias, con el nombre puesto (Diego, 2026-10-15: no a la
@@ -105,7 +107,7 @@ export function Paso1Cliente({
     : sugerencias.map((c) => ({
         nombre: c[0],
         clave: c[1],
-        etiqueta: listaDe(c[0], c[2] ?? null),
+        etiqueta: null,
         elegir: () => elegir(c),
       }));
   const ocupado = buscando || delErp.cargando;
@@ -118,7 +120,12 @@ export function Paso1Cliente({
   const intentoBusqueda = !reconocido && e.cliente.trim().length >= 3;
   const mostrandoEsqueleto = ocupado && intentoBusqueda;
   const mostrandoResultados = abierto && !ocupado && coincidencias.length > 0;
-  const sinResultados = abierto && !ocupado && intentoBusqueda && coincidencias.length === 0;
+  /* Un error del servidor NO es «no está en la base»: eso empujaba a dar de
+   * alta otra vez a un cliente que sí existe. Sólo cuenta si el ERP tampoco
+   * dio coincidencias (sin él, la lista sale del índice que falló). */
+  const fallaLaBusqueda = errorBusqueda && !clientesErp && !ocupado && intentoBusqueda;
+  const sinResultados =
+    abierto && !ocupado && intentoBusqueda && coincidencias.length === 0 && !fallaLaBusqueda;
   const esUnico = coincidencias.length === 1;
 
   /* La base de clientes real se consulta EN EL SERVIDOR mientras se escribe
@@ -132,36 +139,44 @@ export function Paso1Cliente({
     }
     let vivo = true;
     setBuscando(true);
+    setErrorBusqueda(false);
     const id = setTimeout(() => {
       buscarClientesDelERP({ data: { q } })
         .then((r) => {
           if (!vivo) return;
-          // Los clientes con expediente completo salen primero.
-          setSugerencias([...buscarDemo(q), ...r.filas] as FilaCliente[]);
+          setSugerencias(r.filas);
           setAbierto(true);
         })
-        /* Sin servidor no hay directorio: se queda sin sugerencias. La
-         * captura a mano sigue. */
-        .catch(() => undefined)
+        /* Sin servidor no hay directorio: se borran las sugerencias de la
+         * búsqueda anterior (ya no son de lo tecleado) y se dice que falló. */
+        .catch(() => {
+          if (!vivo) return;
+          setSugerencias([]);
+          setErrorBusqueda(true);
+        })
         .finally(() => vivo && setBuscando(false));
     }, 200);
     return () => {
       vivo = false;
       clearTimeout(id);
     };
-  }, [e.cliente, reconocido]);
+  }, [e.cliente, reconocido, reintento]);
 
   /* v44 · Las listas que el SQL le habilita a ESTE cliente (2, 3, 4 o 5),
    * su preferida y el porqué de cada una que no. Si el ERP no contesta, se
    * queda la regla local ya aplicada: nada se inventa. */
   async function cargarListasDelErp(clave: string, preferidaFicha: string | null) {
     try {
-      const r = await leerListasDelCliente({ data: { clave } });
-      /* La server fn ya validó con `listasDelCliente` (api-v1/clientes.ts):
-       * `r.datos` llega tipado; `null` = el cliente no existe en el ERP. */
-      const datos = r?.datos;
-      if (!datos) return;
-      const v = { data: datos };
+      /* Por el bridge (alias `/erp/v1/*` en directo), igual que la ficha. La
+       * server fn de la API v1 daba 503 SERVICIO_NO_CONFIGURADO en cada
+       * cliente: en producción no hay ERP_API_URL porque el túnel del modo
+       * `servidor` no existe todavía (docs/erp/puente-remoto.md). Sin bridge,
+       * `bridge` devuelve null callado y se queda la regla local. */
+      const r = await bridge.listasDelCliente(clave);
+      const v = FormaListasDelCliente.safeParse(r?.datos);
+      if (!v.success) return;
+      /* La colaboradora ya eligió a otro: la respuesta vieja se tira. */
+      if (fichaPedida.current !== clave) return;
       const habilitadas = [...new Set(v.data.habilitadas.map((l) => listaValida(l)))];
       if (habilitadas.length === 0) return;
       setEncabezado({
@@ -174,15 +189,41 @@ export function Paso1Cliente({
     }
   }
 
+  /** Lee la ficha del `_Sel` (+ su fila del `_Lkp`): prioridad exacta,
+   *  régimen, uso CFDI y contacto. Si ya se eligió a otro cuando llega, se
+   *  tira. Si no se pudo leer, la tarjeta lo dice y ofrece reintentar. */
+  function pedirFicha(c: ClienteDelErp) {
+    fichaPedida.current = c.clave;
+    const sucursal = e.sucursal;
+    setFichaFallo(null);
+    setFichaEnCamino(true);
+    void bridge
+      .cliente(c.clave)
+      .then((r) => {
+        if (fichaPedida.current !== c.clave) return;
+        if (!r?.datos) {
+          setFichaFallo(c);
+          return;
+        }
+        setEncabezado({ ...encabezadoDesdeFicha(r.datos, sucursal), buscandoCliente: false });
+      })
+      .catch(() => {
+        if (fichaPedida.current === c.clave) setFichaFallo(c);
+      })
+      .finally(() => fichaPedida.current === c.clave && setFichaEnCamino(false));
+  }
+
   /* v41 · Cliente del ERP: sus listas habilitadas (candado de
    * `spu_Pedidos_Ins_Upd`) y su lista preferida si está entre ellas. */
   function elegirDelErp(c: ClienteDelErp) {
     const habilitadas = listasDelCliente(c.prioridad);
     const contacto = leerContacto(c.nombre);
+    /* Primero en blanco todo lo del cliente anterior; encima, lo de éste. */
     setEncabezado({
+      ...encabezadoSinCliente(),
       cliente: c.nombre,
       clienteClave: c.clave,
-      rfc: c.rfc ?? e.rfc,
+      rfc: c.rfc ?? "",
       registrado: true,
       buscandoCliente: false,
       /* Estar en el ERP no dice si HOY factura: se pregunta en el cobro. */
@@ -196,100 +237,59 @@ export function Paso1Cliente({
     setReconocido(true);
     setAbierto(false);
     setSugerencias([]);
+    setAvisoSinClave(null);
+    /* v42 · La ficha recalcula listas y prellena; las listas del SQL, aparte.
+     * Las dos se descartan si para entonces ya es otro cliente. */
+    pedirFicha(c);
     void cargarListasDelErp(c.clave, c.listaPreferida);
-    /* v42 · La ficha del `_Sel` (+ su fila del `_Lkp`) trae la prioridad
-     * exacta, régimen, uso CFDI y contacto: recalcula listas y prellena. Si
-     * la colaboradora ya eligió otro cliente cuando llega, se descarta. */
-    fichaPedida.current = c.clave;
-    const sucursal = e.sucursal;
-    setFichaEnCamino(true);
-    void bridge
-      .cliente(c.clave)
-      .then((r) => {
-        if (!r || fichaPedida.current !== c.clave) return;
-        setEncabezado({ ...encabezadoDesdeFicha(r.datos, sucursal), buscandoCliente: false });
-      })
-      .catch(() => undefined)
-      .finally(() => fichaPedida.current === c.clave && setFichaEnCamino(false));
   }
 
+  /** Renglón del índice local (el ERP no contestó). */
   function elegir(c: FilaCliente) {
     fichaPedida.current = null;
-    const exp = fichaDemo(c[0]);
-    if (exp) {
-      // Cliente ya identificado por UNITAM: su expediente llena el pedido
-      // completo, incluida la dirección de envío.
-      setEncabezado({
-        cliente: exp.nombre,
-        clienteClave: exp.clave,
-        rfc: exp.rfc,
-        telefono: exp.whatsapp,
-        correo: exp.correo,
-        /* Sin ficha del ERP no hay prioridad: la lista del expediente solo
-         * se aplica si la prioridad 0 la permite (`spu_Pedidos_Ins_Upd:439-451`). */
-        lista: listaInicialDelCliente(exp.lista, listasDelCliente(c[2] ?? null)),
-        condicionPago: exp.condicionPago,
-        agente: exp.agente,
-        regimenFiscal: exp.regimenFiscal,
-        usoCfdi: exp.usoCfdi,
-        tipoPersona: exp.tipoPersona,
-        registrado: true,
-        buscandoCliente: false,
-        /* Estar en el ERP no dice si HOY factura: se pregunta en el cobro. */
-        factura: null,
-        listasHabilitadas: undefined,
-        /* La prioridad del ERP decide sus listas (copia de RM00101, 2026-10-14). */
-        prioridad: c[2] ?? null,
-      });
-      setEntrega({
-        calle: exp.calle,
-        numExt: exp.numExt,
-        colonia: exp.colonia,
-        codigoPostal: exp.codigoPostal,
-        municipio: exp.municipio,
-        estado: exp.estado,
-        atencionA: exp.nombre,
-        telefono: exp.whatsapp,
-        celular: exp.whatsapp,
-      });
-    } else {
-      const contacto = leerContacto(c[0]);
-      setEncabezado({
-        cliente: c[0],
-        rfc: e.rfc,
-        clienteClave: c[1] || e.clienteClave,
-        registrado: true,
-        buscandoCliente: false,
-        /* Estar en el ERP no dice si HOY factura: se pregunta en el cobro. */
-        factura: null,
-        listasHabilitadas: undefined,
-        /* La prioridad del ERP decide sus listas (copia de RM00101, 2026-10-14). */
-        prioridad: c[2] ?? null,
-        /* La lista que traía el pedido sólo se queda si este cliente la tiene. */
-        lista: listaInicialDelCliente(e.lista, listasDelCliente(c[2] ?? null)),
-        ...(contacto.telefono ? { telefono: contacto.telefono } : {}),
-        ...(contacto.correo ? { correo: contacto.correo } : {}),
-      });
+    setFichaFallo(null);
+    /* Sin clave en la copia local no se puede colgar el pedido de nadie:
+     * antes se quedaba la clave del cliente anterior (o vacía, y el envío
+     * quedaba pendiente hasta el final). */
+    if (!c[1]) {
+      setAvisoSinClave(c[0]);
+      return;
     }
+    setAvisoSinClave(null);
+    const contacto = leerContacto(c[0]);
+    setEncabezado({
+      ...encabezadoSinCliente(),
+      cliente: c[0],
+      clienteClave: c[1],
+      registrado: true,
+      buscandoCliente: false,
+      /* Estar en el ERP no dice si HOY factura: se pregunta en el cobro. */
+      factura: null,
+      /* La prioridad del ERP decide sus listas (copia de RM00101, 2026-10-14). */
+      prioridad: c[2] ?? null,
+      /* La lista que traía el pedido sólo se queda si este cliente la tiene. */
+      lista: listaInicialDelCliente(e.lista, listasDelCliente(c[2] ?? null)),
+      ...(contacto.telefono ? { telefono: contacto.telefono } : {}),
+      ...(contacto.correo ? { correo: contacto.correo } : {}),
+    });
     setFichaEnCamino(false);
     setReconocido(true);
     setAbierto(false);
     setSugerencias([]);
   }
 
-  function limpiarCliente() {
-    setReconocido(false);
-    setEncabezado({
-      cliente: "",
-      rfc: "",
-      clienteClave: "",
-      registrado: false,
-      buscandoCliente: false,
-      listasHabilitadas: undefined,
-      prioridad: undefined,
-    });
+  /** Suelta al cliente elegido. Conserva sólo el nombre que se indique. */
+  function soltarCliente(cliente: string) {
+    setEncabezado({ ...encabezadoSinCliente(), cliente, buscandoCliente: cliente !== "" });
     fichaPedida.current = null;
     setFichaEnCamino(false);
+    setFichaFallo(null);
+  }
+
+  function limpiarCliente() {
+    setReconocido(false);
+    setAvisoSinClave(null);
+    soltarCliente("");
     window.setTimeout(() => campoNombre.current?.focus(), 50);
   }
 
@@ -323,9 +323,15 @@ export function Paso1Cliente({
             value={e.cliente}
             onChange={(ev) => {
               setReconocido(false);
-              fichaPedida.current = null;
-              setFichaEnCamino(false);
-              setEncabezado({ cliente: ev.target.value, buscandoCliente: true });
+              setAvisoSinClave(null);
+              /* Reescribir el nombre de un cliente ya elegido lo suelta
+               * completo: su clave, RFC y contacto no se quedan para otro. */
+              if (e.registrado || e.clienteClave) soltarCliente(ev.target.value);
+              else {
+                fichaPedida.current = null;
+                setFichaEnCamino(false);
+                setEncabezado({ cliente: ev.target.value, buscandoCliente: true });
+              }
             }}
             onFocus={() =>
               (coincidencias.length > 0 || intentoBusqueda) && !ocupado && setAbierto(true)
@@ -426,12 +432,54 @@ export function Paso1Cliente({
                 no está en la base de clientes de UNITAM.
               </p>
               {onClienteNuevo && (
-                <button type="button" onClick={onClienteNuevo} className="tela-boton-hilo">
+                <button
+                  type="button"
+                  onClick={() => {
+                    /* El alta empieza en blanco: sólo se queda el nombre
+                     * tecleado (antes seguía «registrado» con la clave y los
+                     * datos del cliente anterior y el alta no se mandaba). */
+                    soltarCliente(e.cliente);
+                    onClienteNuevo();
+                  }}
+                  className="tela-boton-hilo"
+                >
                   <UserPlus className="size-5" aria-hidden />
                   Darlo de alta como cliente nuevo
                 </button>
               )}
             </div>
+          )}
+
+          {/* La búsqueda falló: se dice que no se pudo buscar y se ofrece
+           * reintentar. No se ofrece el alta: el cliente puede existir. */}
+          {fallaLaBusqueda && (
+            <div
+              data-testid="busqueda-fallo"
+              className="flex flex-col items-center gap-3 text-center"
+            >
+              <p className="text-base leading-relaxed text-[var(--tela-texto-2)]">
+                No pude buscar en la base de clientes. Revisa la conexión e intenta de nuevo.
+              </p>
+              <button
+                type="button"
+                onClick={() => setReintento((n) => n + 1)}
+                className="tela-boton-hilo"
+              >
+                <RotateCcw className="size-5" aria-hidden />
+                Buscar otra vez
+              </button>
+            </div>
+          )}
+
+          {avisoSinClave && (
+            <p
+              data-testid="aviso-sin-clave"
+              className="mt-3 text-center text-base leading-relaxed text-[var(--tela-texto-2)]"
+            >
+              <strong className="font-semibold text-[var(--tela-tinta)]">«{avisoSinClave}»</strong>{" "}
+              no tiene clave en la copia de la base que hay en esta tablet. Espera a que conteste el
+              sistema de UNITAM y búscalo otra vez.
+            </p>
           )}
 
           {/* LA TARJETA DEL CLIENTE (Diego, 2026-11-06): nombre completo,
@@ -442,7 +490,21 @@ export function Paso1Cliente({
               correo={e.correo}
               telefono={e.telefono}
               enCamino={fichaEnCamino}
+              sinConsultar={fichaFallo !== null}
             />
+          )}
+          {reconocido && fichaFallo && (
+            <div className="mt-3 flex justify-center">
+              <button
+                type="button"
+                data-testid="reintentar-ficha"
+                onClick={() => pedirFicha(fichaFallo)}
+                className="press inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--tela-borde)] bg-[var(--tela-fondo)] px-4 text-sm font-semibold text-[var(--tela-navy)]"
+              >
+                <RotateCcw className="size-4" aria-hidden />
+                Consultar sus datos otra vez
+              </button>
+            </div>
           )}
         </div>
 
@@ -473,11 +535,14 @@ function TarjetaDelCliente({
   correo,
   telefono,
   enCamino,
+  sinConsultar = false,
 }: {
   nombre: string;
   correo: string;
   telefono: string;
   enCamino: boolean;
+  /** La ficha del ERP no se pudo leer: lo que falta no es «sin registrar». */
+  sinConsultar?: boolean;
 }) {
   const iniciales = nombre
     .trim()
@@ -489,7 +554,8 @@ function TarjetaDelCliente({
   const correoLimpio = correo.trim();
   const correoOk = correoLimpio !== "" && correoValido(correoLimpio);
   const telOk = telefonoCompleto(telefono);
-  const faltante = (texto: string) => (enCamino ? "Consultando el ERP…" : texto);
+  const faltante = (texto: string) =>
+    enCamino ? "Consultando el ERP…" : sinConsultar ? "No pude consultar el ERP" : texto;
   const renglones = [
     {
       Icono: Mail,
