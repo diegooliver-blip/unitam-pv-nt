@@ -79,7 +79,12 @@ import {
 import { useMedidaDelArte } from "./useMedidaDelArte";
 import { ArregloDelLogotipo, type ArregloGuardado } from "./ArregloDelLogotipo";
 import { EditarLogotipo } from "./EditarLogotipo";
-import { reducirFotoOriginal, sustitucionDelArte, type Edicion } from "@/lib/editar-logotipo";
+import {
+  generadasConElArte,
+  reducirFotoOriginal,
+  sustitucionDelArte,
+  type Edicion,
+} from "@/lib/editar-logotipo";
 
 /* ── Logotipo: dos caminos, IGUALES PARA TODO EL MUNDO ─────────────────────
  * 1. Los logotipos que ya existen a nombre de ese cliente: se listan.
@@ -235,7 +240,7 @@ export function Logo({
 }) {
   /* La sucursal decide la tasa de IVA, y la tasa decide lo que se le dice al
    * cliente que cuesta la digitalización. 16 % nacional, 8 % en frontera. */
-  const { encabezado, quitarArteDelPedido } = usePedido();
+  const { encabezado, partidas, quitarArteDelPedido } = usePedido();
   const sucursalDelPedido = encabezado.sucursal;
   /* La lista del pedido, no una constante: el estudio cotizaba siempre en
    * MENUDEO y enseñaba el monto sin decir de cuál de las cuatro listas reales
@@ -526,6 +531,11 @@ export function Logo({
     onEditarAtendido?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pedirEditar]);
+  /* Un logo que deja de ser del cliente (otro de la biblioteca, quitado) no
+   * deja el panel armado. */
+  useEffect(() => {
+    if (!el.logo || !el.arteDelCliente) setEditando(false);
+  }, [el.logo, el.arteDelCliente]);
   const fotoDelCliente =
     /* La foto del cliente del arte vigente; sobrevive al borrador. */
     el.arte?.recibidaDelCliente ?? auto?.foto ?? el.arte?.proceso?.recibida ?? null;
@@ -1389,6 +1399,69 @@ export function Logo({
     }
   }
 
+  /* «EDITAR LOGOTIPO»: el panel, en una sola pieza para que el menú del logo
+   * en el estudio lo abra SIEMPRE, esté o no el arreglo a la vista (revisor,
+   * 2026-11-13: antes el clic no enseñaba nada fuera del arreglo y `editando`
+   * se quedaba en true). Sin foto original, dice por qué y se cierra. */
+  const panelEditar = !editando ? null : fotoDelCliente ? (
+    <EditarLogotipo
+      original={fotoDelCliente}
+      nombre={el.descripcion?.trim() || "Arte del cliente"}
+      cajaGuardada={el.arte?.cajaDelUsuario ?? null}
+      generadas={generadasConElArte(partidas, el.logoNombre)}
+      onCerrar={() => setEditando(false)}
+      onRecortar={(recortada, caja) => {
+        setEditando(false);
+        retener();
+        trabajarLaFoto(recortada, origenDeLaFoto, {
+          original: fotoDelCliente,
+          caja,
+          edicion: { anterior: el.logoNombre },
+        });
+      }}
+      onAutomatico={() => {
+        setEditando(false);
+        retener();
+        trabajarLaFoto(fotoDelCliente, origenDeLaFoto, {
+          original: fotoDelCliente,
+          edicion: { anterior: el.logoNombre },
+        });
+      }}
+      onTalCual={() => {
+        setEditando(false);
+        void guardarArreglo(
+          {
+            fondo: fondoFinal,
+            anchoCm: anchoDelArte,
+            altoCm: altoDelArte,
+            arte: fotoDelCliente,
+          },
+          { anterior: el.logoNombre },
+        );
+      }}
+    />
+  ) : (
+    <section
+      className="pop-in mb-3 rounded-2xl border border-border bg-card p-3"
+      data-testid="editar-logotipo-panel"
+      aria-label="Editar el logotipo"
+    >
+      <p data-testid="editar-logotipo-sin-foto" className="text-[13px] text-muted-foreground">
+        No guardamos la foto original de este logotipo: vuelve a subirla.
+      </p>
+      <div className="mt-2 flex justify-end">
+        <button
+          type="button"
+          data-testid="editar-logotipo-cerrar"
+          className="touch press inline-flex min-h-11 items-center rounded-xl border border-border px-3 text-[13px] font-bold"
+          onClick={() => setEditando(false)}
+        >
+          Cerrar
+        </button>
+      </div>
+    </section>
+  );
+
   if (el.logo) {
     const src = el.arteDelCliente
       ? el.logoNombre.startsWith("data:")
@@ -1400,6 +1473,15 @@ export function Logo({
      * y el enlace «Corregir algo»; la recepción, los hilos del primer paso, el
      * retoque y el recorte siguen abriéndose encima como antes. */
     const enArreglo = !!src && el.arteDelCliente && !(recepcion && auto) && !seccionHilos && !hilos;
+    /* Fuera del arreglo (recepción, hilos), el panel pedido desde el menú se
+     * pinta igual en vez de quedarse oculto. */
+    if (editando && el.arteDelCliente && !enArreglo)
+      return (
+        <div>
+          {dialogoQuitar}
+          {panelEditar}
+        </div>
+      );
     if (enArreglo)
       return (
         <div>
@@ -1407,43 +1489,8 @@ export function Logo({
           {/* «EDITAR LOGOTIPO» (Diego, 2026-11-13): sobre la foto ORIGINAL del
            * cliente. Vive fuera de `ArregloDelLogotipo` a propósito: no depende
            * del editor en vivo. */}
-          {editando && fotoDelCliente ? (
-            <EditarLogotipo
-              original={fotoDelCliente}
-              nombre={el.descripcion?.trim() || "Arte del cliente"}
-              cajaGuardada={el.arte?.cajaDelUsuario ?? null}
-              generado={el.generado}
-              onCerrar={() => setEditando(false)}
-              onRecortar={(recortada, caja) => {
-                setEditando(false);
-                retener();
-                trabajarLaFoto(recortada, origenDeLaFoto, {
-                  original: fotoDelCliente,
-                  caja,
-                  edicion: { anterior: el.logoNombre },
-                });
-              }}
-              onAutomatico={() => {
-                setEditando(false);
-                retener();
-                trabajarLaFoto(fotoDelCliente, origenDeLaFoto, {
-                  original: fotoDelCliente,
-                  edicion: { anterior: el.logoNombre },
-                });
-              }}
-              onTalCual={() => {
-                setEditando(false);
-                void guardarArreglo(
-                  {
-                    fondo: fondoFinal,
-                    anchoCm: anchoDelArte,
-                    altoCm: altoDelArte,
-                    arte: fotoDelCliente,
-                  },
-                  { anterior: el.logoNombre },
-                );
-              }}
-            />
+          {editando ? (
+            panelEditar
           ) : (
             <div className="mb-2 flex flex-col items-end gap-1">
               <button

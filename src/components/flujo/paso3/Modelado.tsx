@@ -281,7 +281,9 @@ export function Modelado({
           data-avanza="si"
           className="tela-boton-hilo flex-1"
         >
-          Ver desglose y firmar
+          {/* En la ventana de una prenda el botón sólo cierra: no promete la
+           * firma que no abre (revisor, 2026-11-13). */}
+          {soloPartida ? "Listo, volver al resumen" : "Ver desglose y firmar"}
           <ArrowRight className="flecha size-5" strokeWidth={2.5} />
         </button>
       </div>

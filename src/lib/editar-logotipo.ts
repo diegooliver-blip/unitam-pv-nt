@@ -30,6 +30,30 @@ export function sustitucionDelArte(
   return { aplica: (e) => !e.generado && e.logoNombre === anterior, parche: { logoNombre: nueva } };
 }
 
+/** Lo que ya está generado con ese arte en TODO el pedido (no sólo la
+ *  posición abierta): `sustitucionDelArte` les apaga el generado a todas, así
+ *  que el aviso cuenta todas (revisor, 2026-11-13). `prendas` = partidas
+ *  distintas; `posiciones` = elecciones (talla × posición). */
+export function generadasConElArte(
+  partidas: readonly {
+    id: string;
+    renglones: readonly { elecciones: Readonly<Record<string, ConArte>> }[];
+  }[],
+  arte: string,
+): { prendas: number; posiciones: number } {
+  let prendas = 0;
+  let posiciones = 0;
+  if (!arte) return { prendas, posiciones };
+  for (const p of partidas) {
+    let aqui = 0;
+    for (const r of p.renglones)
+      for (const e of Object.values(r.elecciones)) if (e.generado && e.logoNombre === arte) aqui++;
+    if (aqui > 0) prendas++;
+    posiciones += aqui;
+  }
+  return { prendas, posiciones };
+}
+
 /** Lado mayor con el que se guarda la foto original del cliente: suficiente
  *  para volver a marcar el recuadro, y cabe en el almacenamiento local. */
 export const LADO_MAYOR_DE_LA_ORIGINAL = 2000;
@@ -47,7 +71,7 @@ export function medidaReducida(
 }
 
 /** La foto original del cliente, reducida a ≤ 2000 px por lado y en WEBP
- *  calidad alta (si el navegador no hace WEBP: JPEG para una foto JPEG, PNG
+ *  calidad alta, SÓLO si su lado mayor pasa de 2000 px (si el navegador no hace WEBP: JPEG para una foto JPEG, PNG
  *  para lo demás, para no perder la transparencia). `escala` convierte px de
  *  la foto recibida a px de la guardada. Si no ahorra nada, o falla, devuelve
  *  la foto tal cual. */
@@ -63,6 +87,9 @@ export async function reducirFotoOriginal(src: string): Promise<{ src: string; e
       img.src = src;
     });
     const m = medidaReducida(img.naturalWidth, img.naturalHeight);
+    /* Sólo cuando hace falta: un PNG chico no se recodifica a WEBP con
+     * pérdida (revisor, 2026-11-13). */
+    if (m.ancho === img.naturalWidth && m.alto === img.naturalHeight) return igual;
     const lienzo = document.createElement("canvas");
     lienzo.width = m.ancho;
     lienzo.height = m.alto;

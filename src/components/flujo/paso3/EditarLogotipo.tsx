@@ -40,7 +40,7 @@ export function EditarLogotipo({
   original,
   nombre,
   cajaGuardada,
-  generado,
+  generadas,
   onRecortar,
   onAutomatico,
   onTalCual,
@@ -50,8 +50,9 @@ export function EditarLogotipo({
   original: string;
   nombre: string;
   cajaGuardada?: Caja | null | undefined;
-  /** El bordado ya se generó: guardar tira el generado y la firma. */
-  generado: boolean;
+  /** Lo ya generado con este arte en TODO el pedido (`generadasConElArte`):
+   *  guardar les tira el generado a todas, no sólo a la posición abierta. */
+  generadas: { prendas: number; posiciones: number };
   onRecortar: (recortada: string, caja: Caja) => void;
   onAutomatico: () => void;
   onTalCual: () => void;
@@ -63,6 +64,8 @@ export function EditarLogotipo({
    * la app, no `window.confirm`, y una vez por edición. `guardarArreglo` ya
    * no vuelve a preguntar cuando el guardado viene de aquí. */
   const [pendiente, setPendiente] = useState<(() => void) | null>(null);
+  const generado = generadas.posiciones > 0;
+  const cuantas = generadas.prendas === 1 ? "1 prenda" : `${generadas.prendas} prendas`;
   const confirmar = (accion: () => void) => {
     if (!generado) accion();
     else setPendiente(() => accion);
@@ -153,15 +156,15 @@ export function EditarLogotipo({
             </button>
             <p className="text-[12px] leading-relaxed text-muted-foreground">
               El logotipo nuevo sustituye al de antes en todas las posiciones y prendas que lo usan.
-              {generado && " Como ya se generó, habrá que generarlo y firmarlo otra vez."}
+              {generado && ` Ya está generado en ${cuantas}: habrá que generar y firmar otra vez.`}
             </p>
           </div>
         </div>
       )}
       {pendiente && (
         <ConfirmarAccion
-          titulo="¿Editar el logotipo? Habrá que generar y firmar el bordado otra vez."
-          detalle="Este bordado ya se generó. El logotipo nuevo sustituye al de antes en todas las posiciones y prendas."
+          titulo={`¿Editar el logotipo? Se volverá${generadas.prendas === 1 ? "" : "n"} a generar ${cuantas}.`}
+          detalle={`Este logotipo ya está generado en ${cuantas} del pedido (${generadas.posiciones} ${generadas.posiciones === 1 ? "posición" : "posiciones"}). El nuevo sustituye al de antes en todas las posiciones y prendas, y habrá que generar y firmar otra vez.`}
           seguro="No editar"
           destruir="Editar logotipo"
           testId="editar-logotipo-confirmar"
