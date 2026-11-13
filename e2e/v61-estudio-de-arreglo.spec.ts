@@ -3,8 +3,9 @@ import { alCarrito, clienteNuevo, irAlCierre } from "./entrar";
 
 /* ESTUDIO DE ARREGLO DE BORDADO (Diego, 2026-10-23). Con el logotipo ya
  * subido, regresar a 4.1 ya no cae en «¿Qué logotipo lleva?» con una
- * miniatura chica: cae en el estudio de arreglo, con el FONDO primero. Lo que
- * se guarda ahí se queda en la elección (y de ahí al cierre). El arte se
+ * miniatura chica: cae en el estudio de arreglo. Desde el 2026-11-13 el FONDO
+ * se elige en el estudio de los hilos («Hilos y fondo»), no en el arreglo. Lo
+ * que se guarda se queda en la elección (y de ahí al cierre). El arte se
  * inyecta al borrador como en v60 para no recorrer el pipeline. */
 
 test.use({ viewport: { width: 1920, height: 1080 } });
@@ -85,7 +86,9 @@ async function a41(page: Page) {
   await esperarPaso(page, "4.1");
 }
 
-test("regresar a 4.1 abre el estudio de arreglo y el fondo guardado se queda", async ({ page }) => {
+test("regresar a 4.1 abre el arreglo; el fondo se elige en los hilos y se queda", async ({
+  page,
+}) => {
   const dir = process.env["CAPTURAS_DIR"];
   await a41(page);
   if (process.env["SOLO_ANTES"]) {
@@ -101,31 +104,53 @@ test("regresar a 4.1 abre el estudio de arreglo y el fondo guardado se queda", a
   if (await corregir.isVisible()) await corregir.click();
   await expect(arreglo).toBeVisible();
   await expect(page.getByText("¿Qué logotipo lleva?")).toHaveCount(0);
-  /* El fondo es la primera herramienta (el arreglo nuevo del 2026-10-29,
-   * `ArregloDelLogotipo`, lo sigue poniendo primero en el panel). */
-  await expect(arreglo.locator(".arreglo__etiqueta").first()).toHaveText("Fondo");
+  /* SIN FONDOS NI EDITOR EN VIVO (Diego, 2026-11-13): el fondo se elige en el
+   * estudio de los hilos; «Hilos y fondo» lo abre desde aquí. */
+  await expect(arreglo.locator('[data-testid^="arreglo-fondo-"]')).toHaveCount(0);
+  await expect(arreglo.getByTestId("editor-en-vivo")).toHaveCount(0);
+  await expect(arreglo.locator(".arreglo__etiqueta").first()).not.toHaveText("Fondo");
   if (dir) await page.screenshot({ path: `${dir}/arreglo-despues.png` });
 
-  /* Con fondo blanco y guardar: vuelve al estudio (4.2) y queda en la elección. */
-  await page.getByTestId("arreglo-fondo-claro").click();
-  await expect(page.getByTestId("arreglo-vista")).toHaveAttribute("data-fondo", "claro");
-  await page.getByTestId("arreglo-guardar").click();
+  /* Fondo blanco en los hilos y «Siguiente»: 4.2, y queda en la elección. */
+  await arreglo.getByTestId("arreglo-hilos-y-fondo").click();
+  const hilos = page.getByTestId("seccion-de-hilos-paso3");
+  await expect(hilos).toBeVisible();
+  await hilos.getByTestId("hilos-fondo-claro").click();
+  await expect(hilos.getByTestId("hilos-fondos")).toHaveAttribute("data-fondo-final", "claro");
+  await expect(hilos.getByTestId("hilos-fondo-claro")).toHaveAttribute("aria-pressed", "true");
+  await hilos.getByTestId("hilos-continuar").click();
   await esperarPaso(page, "4.2");
   const conFondo = await eleccion(page);
   expect(conFondo.fondo).toBe("claro");
-  /* El contorno se volvió a trazar: entre 3 y 8 puntos (tope del NT). */
-  expect(conFondo.seg).toBeGreaterThanOrEqual(3);
-  expect(conFondo.seg).toBeLessThanOrEqual(50); // opción B: 3 a 50 segmentos (23-oct);
 
-  /* Se arrepiente: atrás, sin fondo. Salir con cambios pregunta. */
+  /* De regreso, el arreglo enseña el fondo guardado. Cambiar la medida y
+   * salir pregunta; guardar vuelve a trazar el contorno y no toca el fondo. */
   await atras(page);
   await esperarPaso(page, "4.1");
   await expect(page.getByTestId("arreglo-vista")).toHaveAttribute("data-fondo", "claro");
-  await page.getByTestId("arreglo-fondo-transparente").click();
+  await page.getByTestId("arreglo-ancho").fill("9");
+  await expect(page.getByTestId("arreglo-hilos-y-fondo")).toBeDisabled();
   await page.getByTestId("arreglo-salir").click();
   await expect(page.getByTestId("confirmar-salir-arreglo")).toBeVisible();
   await page.getByTestId("seguir-arreglando").click();
   await page.getByTestId("arreglo-guardar").click();
+  await esperarPaso(page, "4.2");
+  const guardado = await eleccion(page);
+  expect(guardado.fondo).toBe("claro");
+  /* El contorno se volvió a trazar: entre 3 y 50 segmentos (opción B, 23-oct). */
+  expect(guardado.seg).toBeGreaterThanOrEqual(3);
+  expect(guardado.seg).toBeLessThanOrEqual(50);
+
+  /* Se arrepiente: otra vez a los hilos, sin fondo. */
+  await atras(page);
+  await esperarPaso(page, "4.1");
+  await page.getByTestId("arreglo-hilos-y-fondo").click();
+  await hilos.getByTestId("hilos-fondo-cuadros").click();
+  await expect(hilos.getByTestId("hilos-fondos")).toHaveAttribute(
+    "data-fondo-final",
+    "transparente",
+  );
+  await hilos.getByTestId("hilos-continuar").click();
   await esperarPaso(page, "4.2");
   const sinFondo = await eleccion(page);
   expect(sinFondo.fondo).toBe("transparente");

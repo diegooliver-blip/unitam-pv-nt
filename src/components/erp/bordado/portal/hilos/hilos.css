@@ -1318,3 +1318,30 @@
       background-color var(--duration-base) var(--tela-ease);
   }
 }
+
+/* ── LA IMAGEN MÁS GRANDE (Diego, 2026-11-13: «en el estudio de los hilos, haz
+ * más grande la parte de la imagen, aprovecha más el espacio de la pantalla»)
+ * ────────────────────────────────────────────────────────────────────────────
+ * Sólo en el pedido. El estudio usa más ancho (hasta 1 520 px), la columna del
+ * logotipo gana ancho frente a ficha y catálogo, y el logotipo sube de 23vh al
+ * alto de la ficha técnica (38vh): la columna izquierda iguala a la derecha y
+ * el estudio no crece, así que «Siguiente: dónde va» sigue a la vista sin
+ * desplazar la página (1536×730, 1920×1080, iPad horizontal). Aquí también
+ * viven los tres fondos que continúan (Transparente · Claro · Oscuro). */
+[data-testid="seccion-de-hilos-paso3"] .hl-seccion {
+  max-width: min(1520px, 100%);
+}
+[data-testid="seccion-de-hilos-paso3"] .hl-cuerpo {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.5fr);
+}
+[data-testid="seccion-de-hilos-paso3"] .hl-escenario {
+  max-height: calc(38vh - 8px);
+}
+[data-testid="seccion-de-hilos-paso3"] .hl-img {
+  max-height: calc(38vh - 20px);
+}
+@media (max-width: 900px) {
+  [data-testid="seccion-de-hilos-paso3"] .hl-cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

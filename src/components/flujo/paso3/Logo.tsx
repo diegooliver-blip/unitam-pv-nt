@@ -1111,29 +1111,20 @@ export function Logo({
             hd={hd}
             {...(el.logo && auto.resultado.estado !== "volver-a-tomar"
               ? {
-                  /* UNA SOLA IMAGEN Y SU FONDO (Diego, 2026-10-20): en el
-                   * pedido ya no se elige entre «Así lo dejamos» y «Así se va
-                   * a bordar»; se elige el fondo con el que continúa. */
+                  /* UNA SOLA IMAGEN (Diego, 2026-10-20): en el pedido ya no
+                   * se elige entre «Así lo dejamos» y «Así se va a bordar».
+                   * El fondo con el que continúa se elige en el ESTUDIO DE
+                   * LOS HILOS (Diego, 2026-11-13), no aquí. */
+                  unaSola: true,
                   fondoFinal,
-                  onFondoFinal: (f: "transparente" | "claro" | "oscuro") =>
-                    void elegirFondoFinal(f),
                 }
               : {})}
             onOtraFoto={otraFoto}
             onQuitar={pedirQuitarArte}
             {...(el.logo && auto.resultado.estado !== "volver-a-tomar" && el.arteDelCliente
               ? {
-                  editor: {
-                    base:
-                      el.arte?.fondoBase ??
-                      (el.logoNombre.startsWith("data:") ? el.logoNombre : auto.foto),
-                    original: fotoDelCliente,
-                    onAplicar: (png: string) => void cambiarArteEnVivo(png),
-                    onEspecial: (e: "reconstruir" | "imagen-del-cliente") => {
-                      if (e === "imagen-del-cliente") void cambiarArteEnVivo(auto.foto);
-                      else trabajarLaFoto(auto.foto, origenDeLaFoto, { reconstruir: true });
-                    },
-                  },
+                  /* Sin EDITOR EN VIVO (Diego, 2026-11-13: «quita el EDITOR
+                   * EN VIVO»). Se queda «Continuar con la imagen del cliente». */
                   onImagenDelCliente: () => void cambiarArteEnVivo(auto.foto),
                 }
               : {})}
@@ -1369,6 +1360,12 @@ export function Logo({
               : {})}
             onSubirOtro={pedirQuitarArte}
             onAgregarOtro={onAgregarOtro}
+            /* El fondo ya no se elige en el arreglo (Diego, 2026-11-13): se
+             * abre el estudio de los hilos, que lo trae. */
+            onHilosYFondo={() => {
+              retener();
+              setSeccionHilos(true);
+            }}
             onSalir={() => {
               soltar();
               onAlTamano?.();
@@ -1489,9 +1486,17 @@ export function Logo({
             data-testid="seccion-de-hilos-paso3"
           >
             <SeccionDeHilos
-              key={src}
+              /* La llave es el arte SIN fondo: cambiar el fondo aquí mismo
+               * no vuelve a montar el estudio (ni pierde el acercamiento). */
+              key={el.arte?.fondoBase ?? src}
               srcVista={alNt.png ?? src}
-              srcLimpio={src}
+              srcLimpio={el.arte?.fondoBase ?? src}
+              /* LOS TRES FONDOS VIVEN AQUÍ (Diego, 2026-11-13): «las opciones
+               * de transparente, claro y oscuro, ponlas en la sección del
+               * estudio de los hilos». Hacen lo mismo que hacían en «¿Así está
+               * bien?»: el elegido es el arte que continúa. */
+              fondoFinal={fondoFinal}
+              onFondoFinal={(f) => void elegirFondoFinal(f)}
               inicial={mapaLeido}
               contexto={{
                 /* El tipo de logotipo del ERP no está en la elección: hueco

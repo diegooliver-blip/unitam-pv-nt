@@ -8,8 +8,9 @@ import { abrirTalla, asignarPosicion, clienteNuevo } from "./entrar";
 /* EL FONDO DEL LOGOTIPO QUE CONTINÚA, EN EL 4.1 DEL PEDIDO (Diego, 2026-10-20;
  * sustituye los circulitos «Así lo dejamos / Así se va a bordar» del 07-oct).
  *
- * El resultado enseña UNA imagen, sin fondo por omisión, con los fondos del
- * estudio de hilos arriba: Transparente · Claro · Oscuro. Elegir uno NO vuelve
+ * El resultado enseña UNA imagen, sin fondo por omisión. Desde el 2026-11-13
+ * los fondos (Transparente · Claro · Oscuro) se eligen en el estudio de los
+ * hilos, no en «¿Así está bien?». Elegir uno NO vuelve
  * a correr la foto, y el elegido es el arte que llega a los hilos y a la
  * prenda (`arte.fondoFinal`, `Logo.tsx`). */
 
@@ -38,23 +39,26 @@ test("4.1: una sola imagen; el fondo elegido es el que continúa, sin volver a c
 
   await expect(resultado).toHaveAttribute("data-fondo", "transparente");
   await expect(page.getByTestId("elegir-imagen-bordar")).toHaveCount(0);
-  await expect(page.getByTestId("fondo-transparente")).toHaveAttribute("aria-checked", "true");
-  const img = resultado.locator(".br-una__marco img");
-  const srcSinFondo = await img.getAttribute("src");
+  /* Los fondos ya NO están aquí (Diego, 2026-11-13): viven en el estudio de
+   * los hilos, igual que el editor en vivo ya no se ofrece. */
+  await expect(resultado.locator('[data-testid^="fondo-"]')).toHaveCount(0);
+  await expect(resultado.getByTestId("editor-en-vivo")).toHaveCount(0);
+  await page.getByTestId("resultado-seguir").click();
+  const estudio = page.getByTestId("seccion-de-hilos-paso3");
+  const hilos = estudio.locator(".hl-img");
+  await expect(hilos).toBeVisible({ timeout: 30_000 });
+  await expect(estudio.getByTestId("hilos-fondos")).toHaveAttribute(
+    "data-fondo-final",
+    "transparente",
+  );
+  const srcSinFondo = await hilos.getAttribute("src");
 
   /* Oscuro: otra imagen (el logotipo sobre navy), sin volver a correr la foto. */
-  await page.getByTestId("fondo-oscuro").click();
-  await expect(resultado).toHaveAttribute("data-fondo", "oscuro");
+  await estudio.getByTestId("hilos-fondo-marino").click();
+  await expect(estudio.getByTestId("hilos-fondos")).toHaveAttribute("data-fondo-final", "oscuro");
   await expect(page.getByTestId("estacion-de-bordado")).toHaveCount(0);
-  await expect.poll(async () => img.getAttribute("src")).not.toBe(srcSinFondo);
-  const srcOscuro = await img.getAttribute("src");
-
-  /* El elegido es el que continúa: llega a los hilos y a la prenda. */
-  await page.getByTestId("resultado-seguir").click();
-  const hilos = page.getByTestId("seccion-de-hilos-paso3").locator(".hl-img");
-  await expect(hilos).toBeVisible({ timeout: 30_000 });
-  const srcHilos = await hilos.getAttribute("src");
-  expect(srcHilos).toBe(srcOscuro);
+  await expect.poll(async () => hilos.getAttribute("src")).not.toBe(srcSinFondo);
+  const srcOscuro = await hilos.getAttribute("src");
   await page.getByTestId("hilos-continuar").click();
   /* LOGOTIPO PRIMERO (2026-10-15): tras los hilos viene 4.2 «Dónde va»; el
    * logotipo se pinta en la prenda en cuanto tiene posición. */
