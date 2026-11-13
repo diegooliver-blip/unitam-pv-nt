@@ -2346,3 +2346,34 @@ logotipo […] no tengo una manera, en la plataforma, de editar el logotipo que 
   contraformas con dos rendijas (O, aros), contra la regla del 2026-10-26. Lo vigila
   `reglas-vector-burger-digital` como cifra mala conocida. Mientras tanto, «Editar logotipo» es la
   salida.
+
+## 2026-11-13 (noche) · Sin «Ajuste del bordado», logos que se quitan y bordado HD
+
+Orden de Diego: «BORRA ESTE BOTON DE AJUSTAR LOGOTIPO Y TODO ESO QUE ESTA AHI DENTRO DE AJUSTE DEL
+BORDADO, eso es de las primeras versiones […] permite que se puedan borrar los logos que ya se
+asignaron a una posicion […] [los copiados de comprar otra vez] se tienen que deshabilitar para que
+[no] se pueda editar el tamaño y dimensiones […] pero necesito que si se pueda editar la prenda y
+quitar y agregar logos […] mira el bordado del logotipo de IMSS BIENESTAR [PB534, pedido de prueba PB
+10645], ese efecto de bordado es el que necesito que todos los bordados tengan […] extremadamente HD
+su resolucion de bordado, viendose los hilos del bordado del logotipo, y como que el 3D del logotipo».
+
+- **Sin «Ajustar logotipo» ni «Ajuste del bordado».** El 4.1 del logotipo (también el que llega con
+  «Comprar otra vez» o al repetir el último pedido) ya no tiene el botón azure ni su panel. La
+  medida, la posición, los hilos, el fondo y el arte se cambian en «Tamaño y ajustes», el estudio de
+  hilos y «Editar logotipo». Se fueron con él el tamaño con la rueda del mouse, el antes/después del
+  bastidor y el portal del vector dentro del pedido; `/logotipo` conserva su propio ajuste.
+  *(Sustituye la parte de «Ajustar logotipo» en azure del 2026-10-24 y la mención a la rueda.)*
+- **«Quitar de esta posición».** Todo logotipo asignado se puede quitar de su posición, incluidos los
+  copiados de «Comprar otra vez» / «Repetir último pedido»; ofrece «Deshacer». De los copiados el
+  tamaño y las dimensiones siguen bloqueados (medida fija), nunca nacen generados, y la prenda se
+  sigue editando. e2e v67, v73-comprar-otra-vez-editable, v74-comprar-otra-vez-flujo-real.
+- **Bordado HD como Wilcom.** Todo logotipo con técnica «bordado» de arte plano o subido por el
+  cliente se pinta con el motor HD (`src/lib/bordado/motor-hd`): satín con dirección en lo angosto,
+  tatami en hileras a 174° (medido sobre PB534) en lo ancho, huecos encerrados en tatami, relieve con
+  sombra corta, hilos visibles al acercar (hasta 2048 px), sin inventar colores. Se ve en el estudio
+  (marcas sobre la foto), la lente, «Revisar y confirmar», las 4 vistas y la hoja. DTF/impreso, vinil
+  y parche conservan su vista. Los logos del NT que ya traen el efecto de Diseño (85.6 % del censo de
+  `conocimiento/logotipo/12-efecto-wilcom.md`) se ven como hoy: quitarles la tela queda APAGADO hasta
+  que `separable` sea seguro (3 de cada 10 salían con defectos). Es sólo visual: el arte que viaja al
+  NT, los montos y la huella de la firma no dependen de la capa HD. e2e v75, eval
+  `reglas-motor-bordado-hd`, `reglas-clase-de-arte`.

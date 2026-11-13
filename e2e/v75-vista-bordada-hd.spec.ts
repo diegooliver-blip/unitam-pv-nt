@@ -122,21 +122,24 @@ for (const origen of ["cliente", "nt"] as const)
     await expect(hoja).toBeVisible({ timeout: 20_000 });
     await expect(hoja.locator(HD).first()).toBeVisible({ timeout: 30_000 });
 
-    await firmarElBordado(page);
-    const firmado = page.getByText(/bordado firmado por el cliente/i);
-    await expect(firmado).toBeVisible();
-
-    /* Después de firmar, la capa HD se vuelve a montar (4 vistas) y se espera:
-     * la firma tiene que seguir. */
+    /* LAS 4 VISTAS, en la hoja (su botón vive ahí, no en la firma). */
     await page.getByTestId("abrir-cuatro-vistas").first().click();
     const cuatro = page.getByTestId("cuatro-vistas");
     await expect(cuatro.locator(HD).first()).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(500);
     await cuatro.screenshot({ path: `${base}-3-cuatro-vistas.png` });
     await page.keyboard.press("Escape");
-    await page.waitForTimeout(2_000);
+    await page.keyboard.press("Escape");
+    await expect(cuatro).toHaveCount(0);
+
+    /* LA FIRMA NO SE CAE SOLA: firmada, la capa HD sigue pintando y se espera. */
+    await firmarElBordado(page);
+    const firmado = page.getByText(/bordado firmado por el cliente/i);
     await expect(firmado).toBeVisible();
-    await hoja.screenshot({ path: `${base}-4-hoja.png` });
+    await page.waitForTimeout(3_000);
+    await expect(firmado).toBeVisible();
+    await expect(page.getByText(/firma registrada/i)).toBeVisible();
+    await page.screenshot({ path: `${base}-4-firmado.png` });
   });
 
 /* LA CAPTURA PARA JUZGAR CON LOS OJOS (densidad 2): el estudio y la lente con

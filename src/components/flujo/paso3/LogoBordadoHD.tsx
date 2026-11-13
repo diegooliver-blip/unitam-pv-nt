@@ -104,17 +104,7 @@ export function LogoBordadoHD({
     return retenerVista(llaveMostrada);
   }, [llaveMostrada]);
 
-  if (!v)
-    return (
-      <div
-        ref={caja}
-        data-bordado-hd={v === null ? "no" : "calculando"}
-        className={`relative ${className ?? ""}`}
-      >
-        {alterno}
-      </div>
-    );
-  const img = (
+  const img = v && (
     <img
       src={v.url}
       alt=""
@@ -132,18 +122,23 @@ export function LogoBordadoHD({
       }
     />
   );
+  /* UN SOLO ÁRBOL (2026-11-13): el arte de siempre nunca se desmonta al llegar
+   * el HD —sólo se oculta—, para que su <img> (y quien lo esté tocando o
+   * arrastrando) no pierda el nodo. */
   return (
-    <div ref={caja} className={`relative ${className ?? ""}`} data-bordado-hd-caja="si">
-      {encima ? (
-        <>
-          <div className="opacity-0" aria-hidden>
-            {alterno}
-          </div>
-          {img}
-        </>
-      ) : (
-        img
-      )}
+    <div
+      ref={caja}
+      className={`relative ${className ?? ""}`}
+      data-bordado-hd-caja="si"
+      {...(!v ? { "data-bordado-hd": v === null ? "no" : "calculando" } : {})}
+    >
+      <div
+        className={v ? (encima ? "opacity-0" : "hidden") : "contents"}
+        aria-hidden={v ? true : undefined}
+      >
+        {alterno}
+      </div>
+      {img}
     </div>
   );
 }
