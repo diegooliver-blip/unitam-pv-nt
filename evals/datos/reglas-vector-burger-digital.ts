@@ -20,10 +20,12 @@
  *      blanco pegadas a unas letras sí y a otras no— es lo que Diego vio
  *      como «no lo recortó correctamente».
  *
- * ESTADO 2026-11-13 (tras el fondo emparedado de `interior-lleno.ts`): (a) y
- * (b) en verde; (c) en verde en 3 de 5 (2.2–4.3 %); en ROJO + AVISO
- * clasico-transparente (57.3 %) y plano-crema-jpg (11.1 %), con tope de
- * regresión (`TOPE_C`). Con `BURGER_EXIGIR=1` la (c) cuenta como falla. */
+ * ESTADO 2026-11-13, tercera vuelta: (a), (b) y (c) en verde en las 5
+ * variantes (banda 0.0–2.7 %). La (c) mide sólo el NÚCLEO de la banda (a > 2 px
+ * de la tinta del archivo) y, con alfa, sólo lo transparente: el contorno
+ * blanco opaco es tinta del cliente y se exige aparte que se quede (c0).
+ * Antes de las variantes: contraformas con rendija sobre blanco (se
+ * conservan) y una franja pasante (se va). */
 
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -39,6 +41,7 @@ import {
 } from "@/lib/vector/detector-logotipo";
 import type { ImagenRgba } from "@/lib/vector/pre-analisis";
 import { variantesBurger } from "./sinteticos-burger";
+import { CASOS_RENDIJA, medirRendija } from "./contraformas-con-rendija";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const MODELO = join(AQUI, "..", "..", "public", "modelos", "detector-logotipo.onnx");
@@ -48,10 +51,7 @@ const EXIGIR = process.env.BURGER_EXIGIR === "1";
  *  tope mayor es una cifra mala conocida: sale en ROJO + AVISO y falla si se
  *  aleja más. Transparente: lo que queda es el CONTORNO BLANCO OPACO del
  *  archivo (alfa = tinta del cliente), no el fondo. Crema JPEG: halo del JPEG. */
-const TOPE_C: Record<string, number> = {
-  "clasico-transparente": 0.45,
-  "plano-crema-jpg": 0.13,
-};
+const TOPE_C: Record<string, number> = {};
 
 let fallas = 0;
 let conocidas = 0;
@@ -85,6 +85,19 @@ const esBlanco = (d: Uint8ClampedArray, k: number) =>
 /** Pan: amarillo/naranja (rojo alto, verde medio, azul bajo) o su brillo crema. */
 const esPan = (d: Uint8ClampedArray, k: number) =>
   d[k]! > 225 && d[k + 1]! > 110 && d[k + 2]! < 210 && d[k]! - d[k + 2]! > 40;
+
+console.log("\nCONTRAFORMA CON RENDIJA vs FRANJA EMPAREDADA (fondo blanco liso)\n");
+/* La regla del fondo emparedado tal como entró en 4ac819cb borraba estas
+ * contraformas (anillo 36 444 → 0 px, O 7 033 → 0 px). Sólo se va la franja
+ * PASANTE (dos puertas en extremos opuestos, `esFranjaPasante`). */
+for (const c of CASOS_RENDIJA) {
+  const { sinRegla, conRegla } = await medirRendija(c);
+  comprobar(
+    c.seConserva ? `${c.id}: la contraforma SE CONSERVA` : `${c.id}: la franja SE VA entera`,
+    sinRegla > 0 && (c.seConserva ? conRegla === sinRegla : conRegla === 0),
+    `${conRegla} de ${sinRegla} px encerrados llenados`,
+  );
+}
 
 console.log("\nBURGER DIGITAL · el recorte del arte sobre fondo liso\n");
 for (const v of await variantesBurger()) {
@@ -165,17 +178,51 @@ for (const v of await variantesBurger()) {
       Math.abs(foto.data[k + 1]! - f0[1]!) +
       Math.abs(foto.data[k + 2]! - f0[2]!) <
     30;
+  /* En el archivo con alfa, el alfa ES la decisión del cliente: el contorno
+   * blanco OPACO de las letras es tinta (se mide aparte, debe quedarse) y la
+   * banda es sólo lo transparente. Antes se contaban juntos y la (c) daba
+   * 57 % «incoherente» midiendo justo lo que la regla debe conservar. */
   let blanco = 0;
   let blancoOk = 0;
+  let contorno = 0;
+  let contornoOk = 0;
   for (let y = by0; y <= by1; y++)
     for (let x = bx0; x <= bx1; x++) {
       const k = (y * foto.width + x) * 4;
-      const fondoDelArchivo = v.transparente ? foto.data[k + 3]! < 128 : esFondoLiso(k);
-      const blancoDeDiseno = v.transparente && esBlanco(foto.data, k) && foto.data[k + 3]! >= 128;
-      if (!fondoDelArchivo && !blancoDeDiseno) continue;
+      if (v.transparente && esBlanco(foto.data, k) && foto.data[k + 3]! >= 128) {
+        contorno++;
+        if (tinta(x, y)) contornoOk++;
+        continue;
+      }
+      const esFondoDelArchivo = (j: number) =>
+        v.transparente ? foto.data[j + 3]! < 128 : esFondoLiso(j);
+      if (!esFondoDelArchivo(k)) continue;
+      /* Sólo el NÚCLEO de la banda (a > 2 px de la tinta del archivo), como en
+       * (b). Diagnóstico 2026-11-13 de plano-crema-jpg: los 1 083 px «conservados»
+       * (11.1 %) estaban TODOS a ≤ 5 px de la tinta, 716 a 1 px y 255 a 2 px: es
+       * el corrimiento de color del JPEG (submuestreo de croma, q80) en la orilla
+       * de las letras, no islas de banda; a ≥ 6 px se conservaron 0 de 3 508. */
+      let nucleo = true;
+      for (let dy = -2; dy <= 2 && nucleo; dy += 2)
+        for (let dx = -2; dx <= 2; dx += 2) {
+          const X = x + dx;
+          const Y = y + dy;
+          if (X < 0 || Y < 0 || X >= foto.width || Y >= foto.height) continue;
+          if (!esFondoDelArchivo((Y * foto.width + X) * 4)) {
+            nucleo = false;
+            break;
+          }
+        }
+      if (!nucleo) continue;
       blanco++;
       if (tinta(x, y)) blancoOk++;
     }
+  if (v.transparente)
+    comprobar(
+      "(c0) el contorno blanco OPACO del archivo (tinta del cliente) se queda",
+      contorno > 0 && contornoOk / contorno >= 0.98,
+      `${((100 * contornoOk) / Math.max(1, contorno)).toFixed(1)} % de ${contorno} px`,
+    );
   const f = blancoOk / Math.max(1, blanco);
   /* Incoherencia: lo lejos que está la banda de «entera» (0 % o 100 %). */
   const inc = Math.min(f, 1 - f);
