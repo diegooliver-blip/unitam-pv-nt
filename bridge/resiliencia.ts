@@ -214,3 +214,51 @@ export class LimiteDePeticiones {
     for (const [ip, c] of this.cuentas) if (t - c.desde >= this.ventanaMs) this.cuentas.delete(ip);
   }
 }
+
+/** LOS INTENTOS DE LA CONTRASEÑA DEL FLETE (auditoría 2026-11-12). Por el
+ *  puente, `POST /erp/autorizar-flete` llega sin llave y contesta sí/no: sin
+ *  esto se podían probar 240 contraseñas por minuto. Se cuentan los FALLOS en
+ *  una ventana fija, por quien llama (IP) y por sucursal; pasado el tope, no se
+ *  consulta el ERP hasta que la ventana venza. Un acierto limpia a esa IP. */
+export class FallosDeFlete {
+  private readonly cuentas = new Map<string, { desde: number; n: number }>();
+  constructor(
+    private readonly maximoPorIp = 5,
+    private readonly maximoPorSucursal = 20,
+    private readonly ventanaMs = 15 * 60_000,
+    private readonly reloj: () => number = Date.now,
+  ) {}
+  private vigente(k: string, t: number): number {
+    const c = this.cuentas.get(k);
+    if (!c) return 0;
+    if (t - c.desde >= this.ventanaMs) {
+      this.cuentas.delete(k);
+      return 0;
+    }
+    return c.n;
+  }
+  private sumar(k: string, t: number) {
+    const c = this.vigente(k, t) > 0 ? this.cuentas.get(k) : undefined;
+    if (c) c.n += 1;
+    else this.cuentas.set(k, { desde: t, n: 1 });
+  }
+  /** false = bloqueado: no se consulta el ERP. */
+  permitir(ip: string, sucursal: string): boolean {
+    const t = this.reloj();
+    return (
+      this.vigente(`ip:${ip}`, t) < this.maximoPorIp &&
+      this.vigente(`suc:${sucursal.trim().toUpperCase()}`, t) < this.maximoPorSucursal
+    );
+  }
+  anotar(ip: string, sucursal: string, autorizado: boolean): void {
+    const t = this.reloj();
+    if (autorizado) {
+      this.cuentas.delete(`ip:${ip}`);
+      return;
+    }
+    this.sumar(`ip:${ip}`, t);
+    this.sumar(`suc:${sucursal.trim().toUpperCase()}`, t);
+    if (this.cuentas.size > 2000)
+      for (const [k, c] of this.cuentas) if (t - c.desde >= this.ventanaMs) this.cuentas.delete(k);
+  }
+}

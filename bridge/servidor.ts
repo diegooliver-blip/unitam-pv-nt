@@ -5,7 +5,7 @@ import { gzipSync } from "node:zlib";
 import { randomUUID } from "node:crypto";
 import { crearApiV1, PREFIJO_V1, type ApiV1 } from "./api-v1";
 import { extraerLlave, SCOPES, verificarLlave, type RegistroDeLlave } from "./llaves";
-import { LimiteDePeticiones } from "./resiliencia";
+import { FallosDeFlete, LimiteDePeticiones } from "./resiliencia";
 import { cargarEnvLocal, leerConfig, sanearMensaje, type ConfigBridge } from "./config";
 import { crearServicio, type Salida, type Servicio } from "./servicio";
 import { EjecutorSimulado } from "./simulado";
@@ -61,7 +61,9 @@ import {
 export const LLAVE_DEL_ALIAS: RegistroDeLlave = {
   id: "alias-erp-v1",
   nombre: "Alias /erp/v1 sin llave (temporal, como /erp/*)",
-  scopes: SCOPES.filter((s) => s !== "logotipos:imagen" && s !== "flete:autorizar"),
+  scopes: SCOPES.filter(
+    (s) => s !== "logotipos:imagen" && s !== "flete:autorizar" && s !== "ventas:leer",
+  ),
   sucursales: [],
   creada: "2026-10-27",
   expira: "2099-12-31",
@@ -97,7 +99,21 @@ export interface OpcionesServidor {
   pedidoPv?: EnvioPedidoPv | null;
   /** Puerto del puente remoto: TODA petición exige esta llave (x-puente-llave). */
   llaveDelPuente?: string | null;
+  /** Fallos de la contraseña del flete; por omisión el del proceso (lo
+   *  comparten el puerto local y el del puente). */
+  fallosDeFlete?: FallosDeFlete;
 }
+
+/** Compartido por los dos puertos: probar en uno no reinicia la cuenta del otro. */
+const FALLOS_DE_FLETE = new FallosDeFlete();
+
+/** El informe de negocio (bridge/consultas-ventas.ts): agregados de años sobre el
+ *  SQL que atiende a las sucursales. Siempre con llave `ventas:leer`, aunque
+ *  `/erp/*` siga sin llave, y nunca por el puente remoto. */
+export const RUTAS_DE_VENTAS: ReadonlySet<string> = new Set([
+  "/erp/ventas-resumen",
+  "/erp/ventas-por-modelo",
+]);
 
 /** `https://unitam-pv-*-equipo.vercel.app` acepta `https://unitam-pv-abc123-equipo.vercel.app`
  *  pero no `https://unitam-pv-x.otro.equipo.vercel.app`: el `*` no cruza puntos ni `/`. */
@@ -339,6 +355,25 @@ export function crearServidor(
         return;
       }
     }
+    /* LAS VENTAS (auditoría 2026-11-12): llave propia siempre; por el puente,
+     * nunca (Vercel no reenvía la llave de quien llama: siempre 401 ahí). */
+    if (RUTAS_DE_VENTAS.has((req.url ?? "").split("?")[0]!.replace(/\/+$/, ""))) {
+      const deVentas = op.llaveDelPuente ? null : (llave ?? verificar(extraerLlave(req.headers)));
+      if (!deVentas?.scopes.includes("ventas:leer")) {
+        enviar({
+          status: 401,
+          cuerpo: {
+            error: {
+              codigo: "no_autorizado",
+              mensaje: "Las ventas piden una llave con el permiso ventas:leer",
+              ref: randomUUID().slice(0, 8),
+            },
+          },
+          aviso: null,
+        });
+        return;
+      }
+    }
     /* EL PEDIDO AL PUNTO DE VENTA: la única escritura (bridge/pedido-pv.ts). */
     if (req.method === "POST" && (req.url ?? "").replace(/\/+$/, "") === "/erp/pedido-pv") {
       const envio = op.pedidoPv;
@@ -429,11 +464,32 @@ export function crearServidor(
         } catch {
           /* cuerpo inválido → 400 abajo */
         }
-        servicio
-          .autorizarFlete(String(d.sucursal ?? ""), String(d.contrasena ?? ""))
-          .then(enviar, () =>
-            enviar({ status: 500, cuerpo: { error: "Error interno del bridge" }, aviso: null }),
-          );
+        const suc = String(d.sucursal ?? "").slice(0, 32);
+        const fallos = op.fallosDeFlete ?? FALLOS_DE_FLETE;
+        if (!fallos.permitir(ip, suc)) {
+          console.warn(`[bridge] POST /erp/autorizar-flete 429 (demasiados intentos) ${ip}`);
+          res.setHeader("Retry-After", "900");
+          enviar({
+            status: 429,
+            cuerpo: {
+              error:
+                "Demasiados intentos con contraseña equivocada. Espera 15 minutos o pide al encargado que la teclee.",
+            },
+            aviso: null,
+          });
+          return;
+        }
+        servicio.autorizarFlete(suc, String(d.contrasena ?? "")).then(
+          (s) => {
+            const sb = s.cuerpo as { autorizado?: unknown } | null;
+            if (s.status === 200 && typeof sb?.autorizado === "boolean") {
+              fallos.anotar(ip, suc, sb.autorizado);
+              if (!sb.autorizado) console.warn(`[bridge] autorizar-flete: fallo desde ${ip}`);
+            }
+            enviar(s);
+          },
+          () => enviar({ status: 500, cuerpo: { error: "Error interno del bridge" }, aviso: null }),
+        );
         console.log("[bridge] POST /erp/autorizar-flete");
       });
       return;

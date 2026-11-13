@@ -11,7 +11,19 @@ import { crearServicio, explicarZod } from "../../bridge/servicio";
 import { crearServidor } from "../../bridge/servidor";
 import { EjecutorSimulado } from "../../bridge/simulado";
 import { ErrorDeRed, validarValores, type Ejecutor } from "../../bridge/sql";
-import { Circuito, LimiteDePeticiones, Metricas, percentil } from "../../bridge/resiliencia";
+import {
+  Circuito,
+  FallosDeFlete,
+  LimiteDePeticiones,
+  Metricas,
+  percentil,
+} from "../../bridge/resiliencia";
+import {
+  configurarConsultorCatalogo,
+  crearConsultorSimulado,
+} from "../../bridge/consultar-catalogo";
+import { TOPE_VENTAS_MS, unaALaVez } from "../../bridge/consultas-ventas";
+import type { RegistroDeLlave, Scope } from "../../bridge/llaves";
 import { rutaParaLog } from "../../bridge/servidor";
 import { gunzipSync } from "node:zlib";
 import { request as pedirHttp } from "node:http";
@@ -665,6 +677,120 @@ try {
   comprobar("rate limit: otra IP no se ve afectada", lim.permitir("5.6.7.8"));
   reloj = 1000;
   comprobar("rate limit: la ventana se reinicia", lim.permitir("1.2.3.4"));
+}
+
+/* ── Ventas y flete con /erp/* sin llave (auditoría 2026-11-12) ─────────────── */
+{
+  configurarConsultorCatalogo(crearConsultorSimulado({}));
+  const llaveCon = (scopes: Scope[]): RegistroDeLlave => ({
+    id: "p",
+    nombre: "p",
+    scopes,
+    sucursales: [],
+    creada: "2026-11-12T00:00:00Z",
+    expira: "2099-01-01T00:00:00Z",
+    revocada: false,
+    rpm: 1000,
+  });
+  const verificarV = (c: string | undefined) =>
+    c === "Bearer ventas"
+      ? llaveCon(["ventas:leer"])
+      : c === "Bearer otra"
+        ? llaveCon(["salud:leer"])
+        : null;
+  let rel = 0;
+  const fallos = new FallosDeFlete(3, 100, 1000, () => rel);
+  const svcV = crearServicio({
+    ejecutor: new EjecutorSimulado(),
+    simulado: true,
+    dirSnapshot: mkdtempSync(join(tmpdir(), "bridge-v-")),
+  });
+  const abrir = async (op: Parameters<typeof crearServidor>[3]) => {
+    const s = crearServidor(svcV, { origenes: [], sql: null }, undefined, {
+      bitacora: null,
+      verificar: verificarV,
+      fallosDeFlete: fallos,
+      ...op,
+    });
+    await new Promise<void>((r) => s.listen(0, "127.0.0.1", r));
+    return { s, url: `http://127.0.0.1:${(s.address() as AddressInfo).port}` };
+  };
+  const local = await abrir({ legadoSinLlave: true });
+  const remoto = await abrir({ legadoSinLlave: true, llaveDelPuente: "secreto-del-puente" });
+  try {
+    const st = async (u: string, h: Record<string, string> = {}) =>
+      (await fetch(u, { headers: h })).status;
+    comprobar(
+      "ventas sin llave (aunque /erp/* vaya sin llave): 401",
+      (await st(`${local.url}/erp/ventas-resumen?seccion=mensual`)) === 401,
+    );
+    comprobar(
+      "ventas con llave sin ventas:leer: 401",
+      (await st(`${local.url}/erp/ventas-por-modelo`, { Authorization: "Bearer otra" })) === 401,
+    );
+    comprobar(
+      "ventas con llave ventas:leer en la PC del ERP: 200",
+      (await st(`${local.url}/erp/ventas-resumen?seccion=mensual`, {
+        Authorization: "Bearer ventas",
+      })) === 200,
+    );
+    comprobar(
+      "ventas por el puerto del puente: 401 aun con llave ventas:leer",
+      (await st(`${remoto.url}/erp/ventas-resumen?seccion=mensual`, {
+        "x-puente-llave": "secreto-del-puente",
+        Authorization: "Bearer ventas",
+      })) === 401,
+    );
+    comprobar(
+      "/erp/* de siempre sigue sin llave en modo legado",
+      (await st(`${local.url}/erp/health`)) === 200,
+    );
+    const flete = async (ip: string) =>
+      (
+        await fetch(`${remoto.url}/erp/autorizar-flete`, {
+          method: "POST",
+          headers: {
+            "x-puente-llave": "secreto-del-puente",
+            "x-puente-cliente": ip,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({ sucursal: "PRUEBAS", contrasena: "mala" }),
+        })
+      ).status;
+    const intentos = [];
+    for (let i = 0; i < 4; i++) intentos.push(await flete("9.9.9.9"));
+    comprobar(
+      "flete: tras 3 fallos de la misma IP, 429 sin preguntar al ERP",
+      intentos.join() === "200,200,200,429",
+      intentos.join(),
+    );
+    comprobar("flete: otra IP sigue pudiendo", (await flete("8.8.8.8")) === 200);
+    rel = 1000;
+    comprobar("flete: vencida la ventana, se vuelve a poder", (await flete("9.9.9.9")) === 200);
+  } finally {
+    local.s.close();
+    remoto.s.close();
+  }
+  const porSuc = new FallosDeFlete(100, 2, 1000, () => 0);
+  porSuc.anotar("a", "pruebas", false);
+  porSuc.anotar("b", "PRUEBAS", false);
+  comprobar("flete: el tope por sucursal junta a todas las IP", !porSuc.permitir("c", "Pruebas"));
+  const acierto = new FallosDeFlete(2, 100, 1000, () => 0);
+  acierto.anotar("a", "X", false);
+  acierto.anotar("a", "X", true);
+  acierto.anotar("a", "X", false);
+  comprobar("flete: un acierto limpia la cuenta de esa IP", acierto.permitir("a", "X"));
+
+  let soltar: () => void = () => {};
+  const primera = unaALaVez(() => new Promise<string>((r) => (soltar = () => r("hecho"))));
+  const segunda = await unaALaVez(async () => "no debió correr");
+  soltar();
+  comprobar(
+    "ventas: una sola consulta a la vez (la segunda, 429)",
+    typeof segunda === "object" && segunda.status === 429 && (await primera) === "hecho",
+  );
+  comprobar("ventas: el tope de tiempo es el del pool (60 s)", TOPE_VENTAS_MS === 60_000);
+  configurarConsultorCatalogo(null);
 }
 
 console.log(fallas ? `\n${fallas} FALLA(S)` : "\nBridge del ERP (simulado): todas pasan.");

@@ -16,6 +16,29 @@ import { consultorCatalogo, type ConsultaSql } from "./consultar-catalogo";
 
 const MAX_MESES = 36;
 
+/* UNA SOLA CONSULTA DE VENTAS A LA VEZ (auditoría 2026-11-12). Comparten el pool
+ * de 3 conexiones con precios, clientes y logotipos de las tablets: con el
+ * candado, el informe ocupa como mucho una. El tope es el del pool
+ * (`requestTimeout` 60 s en consultar-catalogo.ts): pedir más no lo alarga. */
+export const TOPE_VENTAS_MS = 60_000;
+let enCurso = false;
+const OCUPADO = {
+  status: 429,
+  cuerpo: { error: "Ya hay una consulta de ventas en curso; espera a que termine" },
+  aviso: null,
+} as const;
+
+/** Corre `f` si no hay otra consulta de ventas; si la hay, contesta 429. */
+export async function unaALaVez<T>(f: () => Promise<T>): Promise<T | typeof OCUPADO> {
+  if (enCurso) return OCUPADO;
+  enCurso = true;
+  try {
+    return await f();
+  } finally {
+    enCurso = false;
+  }
+}
+
 export const SQL_VENTAS_POR_MODELO = `SELECT TOP 5000 SUBSTRING(d.codigo, 1, 13) AS sku13,
   SUM(CASE WHEN t.fecha >= DATEADD(month, -@meses, GETDATE()) THEN d.cantidad ELSE 0 END) AS piezas,
   SUM(CASE WHEN t.fecha >= DATEADD(month, -@meses, GETDATE())
@@ -37,13 +60,16 @@ WHERE iv.ITMCLSCD LIKE 'PT_%' AND LEN(RTRIM(d.codigo)) > 10
 GROUP BY SUBSTRING(d.codigo, 1, 13)
 ORDER BY 2 DESC`;
 
-export async function ventasPorModelo(mesesTexto: string | null) {
+export const ventasPorModelo = (mesesTexto: string | null) =>
+  unaALaVez(() => ventasPorModeloSinCandado(mesesTexto));
+
+async function ventasPorModeloSinCandado(mesesTexto: string | null) {
   const meses = Math.min(MAX_MESES, Math.max(1, Math.trunc(Number(mesesTexto ?? 12)) || 12));
   const c: ConsultaSql = {
     nombre: "ventas-por-modelo",
     texto: SQL_VENTAS_POR_MODELO,
     parametros: [{ nombre: "meses", tipo: "int", valor: meses }],
-    timeoutMs: 180_000,
+    timeoutMs: TOPE_VENTAS_MS,
   };
   const filas = await (await consultorCatalogo())(c);
   const n = (v: unknown) => Number(v ?? 0) || 0;
@@ -113,7 +139,10 @@ SELECT TOP 1500 anio, cliente, nombre, clase_cliente, piezas, importe, tickets F
 ${BASE_VENTAS} GROUP BY YEAR(t.fecha), DATEPART(weekday, t.fecha) ORDER BY 1, 2`,
 };
 
-export async function ventasResumen(seccion: string | null) {
+export const ventasResumen = (seccion: string | null) =>
+  unaALaVez(() => ventasResumenSinCandado(seccion));
+
+async function ventasResumenSinCandado(seccion: string | null) {
   const texto = seccion ? SECCIONES[seccion] : undefined;
   if (!texto)
     return {
@@ -125,7 +154,7 @@ export async function ventasResumen(seccion: string | null) {
     nombre: `ventas-resumen-${seccion}`,
     texto,
     parametros: [],
-    timeoutMs: 600_000,
+    timeoutMs: TOPE_VENTAS_MS,
   };
   const filas = await (await consultorCatalogo())(c);
   return { status: 200, cuerpo: { datos: filas, seccion, desde: "2024-01-01" }, aviso: null };

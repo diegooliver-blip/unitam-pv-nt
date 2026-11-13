@@ -45,6 +45,9 @@ ok(!caminoDelPuentePermitido("GET", "/api/v1/precios"), "la v1 con llave no se r
 ok(!caminoDelPuentePermitido("GET", "/erp/../x"), "sin ..");
 ok(!caminoDelPuentePermitido("GET", "/erp/puente/red"), "las rutas internas del puente no");
 ok(!caminoDelPuentePermitido("DELETE", "/erp/clientes"), "otros métodos no");
+ok(!caminoDelPuentePermitido("GET", "/erp/ventas-resumen"), "las ventas no van por el puente");
+ok(!caminoDelPuentePermitido("GET", "/erp/ventas-por-modelo/"), "ventas por modelo tampoco");
+ok(!caminoDelPuentePermitido("GET", "/erp/VENTAS-resumen"), "ni en mayúsculas");
 
 /* ── Registro ── */
 const t0 = Date.parse("2026-10-28T10:00:00Z");

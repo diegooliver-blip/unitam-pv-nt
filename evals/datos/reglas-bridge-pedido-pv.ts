@@ -10,6 +10,7 @@ import {
   preciosQueHacenFalta,
   validarSucursal,
   JsonPedidoPvZ,
+  listasNoPermitidas,
   type AccesoPedidoPv,
   type JsonPedidoPv,
 } from "../../bridge/pedido-pv";
@@ -311,6 +312,67 @@ comprobar("imagen: cuerpo vacío no es fallo", errorDePhp("") === null);
   await e3.manejar(c2);
   comprobar("rechazo del SQL tras reiniciar: no queda bloqueado", execs === 4);
   rmSync(dir, { recursive: true, force: true });
+}
+/* Las listas del cliente también se revisan en el bridge (auditoría 2026-11-12):
+ * el buzón no revisa nada y antes un cuerpo a mano cobraba DISTRIBUIDOR a un
+ * cliente de mostrador con el precio correcto de esa lista. */
+{
+  const mostrador = { prioridad: 0, distribuidorAutorizado: false };
+  const distribuidor = { prioridad: 20, distribuidorAutorizado: true };
+  comprobar(
+    "listas: MENUDEO a un cliente de mostrador pasa",
+    listasNoPermitidas(base(), mostrador).length === 0,
+  );
+  const dist = base();
+  dist.PedidoPartidas[0]!.cve_lp = "DISTRIBUID";
+  comprobar(
+    "listas: DISTRIBUIDOR en la prenda de un cliente de mostrador no pasa",
+    listasNoPermitidas(dist, mostrador).some((m) => m.includes("DISTRIBUID")),
+  );
+  comprobar(
+    "listas: DISTRIBUIDOR a un cliente de prioridad 20 pasa",
+    listasNoPermitidas(dist, distribuidor).length === 0,
+  );
+  const may = base();
+  may.Pedlogos[0]!.cve_lp = "MAYOREO";
+  comprobar(
+    "listas: MAYOREO en el bordado de un cliente de mostrador no pasa",
+    listasNoPermitidas(may, mostrador).some((m) => m.includes("bordado")),
+  );
+  const rara = base();
+  rara.pedidoEnc.cve_lp = "EMPLEADO";
+  comprobar(
+    "listas: una lista que la plataforma no conoce no pasa (no cae a MENUDEO)",
+    listasNoPermitidas(rara, distribuidor).some((m) => m.includes("EMPLEADO")),
+  );
+  let exec = 0;
+  const conListas = crearEnvioPedidoPv({
+    acceso: {
+      precios: async () =>
+        new Map([...PRECIOS].map(([k, v]) => [k.replace("|MENUDEO", "|DISTRIBUID"), v])),
+      clasificacion: async () => mostrador,
+      ejecutar: async () => {
+        exec++;
+        return { serie: "PB", folio: 1, mapa: new Map() };
+      },
+    },
+    imagen: () => ({ url: "http://no-se-usa", simular: true }),
+    registro: null,
+  });
+  const todoDist = base();
+  todoDist.pedidoEnc.cve_lp = "DISTRIBUID";
+  todoDist.PedidoPartidas.forEach((x) => (x.cve_lp = "DISTRIBUID"));
+  todoDist.Pedlogos.forEach((x) => (x.cve_lp = "DISTRIBUID"));
+  const rL = await conListas.manejar({
+    idempotencia: "prueba-listas",
+    json: todoDist,
+    imagenes: [],
+  });
+  comprobar(
+    "envío: lista no permitida → 422 y ningún EXEC",
+    rL.status === 422 && !rL.cuerpo.ok && rL.cuerpo.error.tipo === "montos" && exec === 0,
+    JSON.stringify(rL.cuerpo),
+  );
 }
 
 console.log(fallas ? `\n${fallas} falla(s)` : "\nTodo en orden.");
