@@ -99,8 +99,18 @@ export function varianteDe(c: CandidataPrincipal): Variante | null {
  *  número: si la zona la trae (y no es variante), es la principal de un
  *  logotipo; si no, manda el criterio de siempre. */
 export const DESCRIPCION_ESPALDA_CENTRADO = "LOGOTIPO ESPALDA CENTRADO";
-export const esEspaldaCentrado = (descripcion: string | null | undefined) =>
-  normal(descripcion).replace(/\s+/g, " ").trim() === DESCRIPCION_ESPALDA_CENTRADO;
+export const esEspaldaCentrado = (descripcion: string | null | undefined) => {
+  const d = normal(descripcion).replace(/\s+/g, " ").trim();
+  if (d === DESCRIPCION_ESPALDA_CENTRADO) return true;
+  /* La polo la nombra distinto («BORDAR LOGOTIPO CENTRADO EN ESPALDA A 4 CM…»):
+   * logotipo + espalda + centrado, sin variante 3D ni girada. */
+  return (
+    d.includes("LOGOTIPO") &&
+    d.includes("ESPALDA") &&
+    /CENTRAD[OA]/.test(d) &&
+    !/3D|GIRAD|TEXTO/.test(d)
+  );
+};
 
 const numero = (n: number | null | undefined) => (n != null && Number.isFinite(n) ? n : -1);
 
