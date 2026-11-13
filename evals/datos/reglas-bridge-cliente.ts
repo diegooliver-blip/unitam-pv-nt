@@ -176,6 +176,49 @@ async function main() {
   const salud = await vivo.salud();
   comprobar("HTTP 500 sin copia: null", salud === null);
 
+  /* ── Se recupera solo (2026-11-13): la VPN vuelve y la barra deja de decir
+   *    «ERP sin conexión» sin que quien atiende haga nada. ── */
+  let vpn = false;
+  let sql = false;
+  let preguntas = 0;
+  const solo = crearClienteDelBridge({
+    base: "http://bridge.local",
+    almacen: almacenEnMemoria(),
+    timeoutMs: 50,
+    revisarCaidoMs: 20,
+    fetch: fetchFalso((url) => {
+      if (url.endsWith("/erp/health")) preguntas += 1;
+      if (!vpn) return "error";
+      return url.endsWith("/erp/health")
+        ? {
+            status: 200,
+            cuerpo: envolver({
+              ok: true,
+              sql,
+              version: "SQL",
+              latenciaMs: 100,
+              desdeSnapshot: false,
+              revisado: AL,
+              aviso: null,
+            }),
+          }
+        : "error";
+    }),
+  });
+  await solo.clientes("demo");
+  comprobar("VPN caída: estado «caido»", solo.estado().modo === "caido");
+  await new Promise((r) => setTimeout(r, 70));
+  comprobar("caído: vuelve a preguntar la salud solo", preguntas >= 2, `${preguntas} preguntas`);
+  vpn = true;
+  await new Promise((r) => setTimeout(r, 70));
+  comprobar("bridge sin SQL: sigue «caido», no «en vivo»", solo.estado().modo === "caido");
+  sql = true;
+  await new Promise((r) => setTimeout(r, 70));
+  comprobar("la VPN vuelve: estado «vivo» sin otra consulta", solo.estado().modo === "vivo");
+  const despues = preguntas;
+  await new Promise((r) => setTimeout(r, 70));
+  comprobar("en vivo deja de preguntar", preguntas === despues);
+
   /* ── Listas habilitadas aplicadas al cliente del ERP ── */
   const [distr, menudeo] = CLIENTES;
   const hDistr = listasHabilitadas({ prioridad: distr!.prioridad, sucursal: "NORTE" });

@@ -196,7 +196,14 @@ export type OpcionesDelCliente = {
   almacen?: Almacen | null;
   /** Fuerza un timeout único para todo (pruebas); por omisión, por recurso. */
   timeoutMs?: number;
+  /** Cada cuánto se vuelve a preguntar la salud mientras el ERP está caído o
+   *  en copia. Por omisión 15 s en el navegador y nunca fuera de él; `null`
+   *  lo apaga. */
+  revisarCaidoMs?: number | null;
 };
+
+/** Mientras el ERP está caído, la barra se vuelve a revisar sola cada 15 s. */
+export const REVISAR_CAIDO_MS = 15_000;
 
 function almacenPorOmision(): Almacen | null {
   try {
@@ -254,8 +261,43 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
         );
       }));
   const oyentes = new Set<() => void>();
+  /* EL AVISO SE RECUPERA SOLO (2026-11-13). La VPN se cayó de 8:23 a 8:25;
+   * el supervisor la levantó y el bridge quedó sano, pero la barra siguió en
+   * «ERP sin conexión» porque el estado sólo cambiaba con la siguiente
+   * consulta de quien atiende. Ahora, caído o en copia, se pregunta la salud
+   * cada `REVISAR_CAIDO_MS` y en cuanto la tablet vuelve a tener red o la
+   * pestaña vuelve al frente; con la primera respuesta buena vuelve a «en vivo». */
+  const revisarCaidoMs =
+    op.revisarCaidoMs !== undefined
+      ? op.revisarCaidoMs
+      : typeof window === "undefined"
+        ? null
+        : REVISAR_CAIDO_MS;
+  let vigia: ReturnType<typeof setTimeout> | null = null;
+  const caido = () => estado.modo === "caido" || estado.modo === "copia";
+  const revisarYa = () => {
+    if (vigia) clearTimeout(vigia);
+    vigia = null;
+    void pedir("/erp/health", SaludDelErp, "salud");
+  };
+  const vigilarRegreso = () => {
+    if (vigia || revisarCaidoMs == null || !activo) return;
+    vigia = setTimeout(revisarYa, revisarCaidoMs);
+  };
+  if (revisarCaidoMs != null && typeof window !== "undefined") {
+    window.addEventListener("online", () => caido() && revisarYa());
+    document.addEventListener(
+      "visibilitychange",
+      () => document.visibilityState === "visible" && caido() && revisarYa(),
+    );
+  }
   const fijarEstado = (e: EstadoDelBridge) => {
     estado = e;
+    if (caido()) vigilarRegreso();
+    else if (vigia) {
+      clearTimeout(vigia);
+      vigia = null;
+    }
     oyentes.forEach((f) => f());
   };
 
@@ -346,8 +388,14 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
         al: d.al,
         copiaLocal: false,
       };
+      /* El bridge contesta pero sin SQL (la VPN sigue caída): no es «en vivo». */
+      const sinSql = recurso === "salud" && (d.datos as { sql?: unknown } | null)?.sql === false;
       fijarEstado(
-        d.origen === "snapshot" ? { modo: "copia", al: d.al } : { modo: "vivo", al: d.al },
+        sinSql
+          ? { modo: "caido" }
+          : d.origen === "snapshot"
+            ? { modo: "copia", al: d.al }
+            : { modo: "vivo", al: d.al },
       );
       return salida;
     } catch (err) {
