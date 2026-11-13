@@ -13,6 +13,7 @@ import {
   COLOCAR_LOS_QUE_ESPERAN,
   Editor,
   motivoParaRevisar,
+  todoGenerado,
   TiraDeSubpasos,
   type SubpasoDelEstudio,
 } from "./paso3/Editor";
@@ -503,9 +504,15 @@ export function Paso3Bordado({
             onSubpaso={setSubpaso}
             skuVisto={skuVisto}
             onSkuVisto={setSkuVisto}
-            /* «3 Revisar y confirmar» de la tira: lo ya generado, sin generar. */
+            /* «3 Revisar y confirmar» de la tira. Generar es opcional
+             * (2026-11-14): si falta, este toque hace lo mismo que «Generar mi
+             * bordado personalizado» (pregunta por las posiciones vacías igual). */
             onRevisar={() => {
-              if (!motivoParaRevisar(partida)) setVista("modelado");
+              if (motivoParaRevisar(partida)) return;
+              if (todoGenerado(partida)) return setVista("modelado");
+              const vacias = posicionesVacias(partida);
+              if (vacias.length > 0) return setPorPreguntar(vacias);
+              generar();
             }}
           />
 

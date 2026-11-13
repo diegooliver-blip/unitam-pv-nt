@@ -59,6 +59,9 @@ test("resumen → LOGOTIPO → editar logotipo → recorte a mano invalida lo ge
   await expect(ventana.getByTestId("subpasos-del-estudio")).toHaveCount(1);
   await expect(ventana.getByTestId("subpaso-ir-estudio")).toHaveAttribute("aria-current", "step");
   await expect(ventana).toHaveAttribute("data-generado", "true");
+  await page.screenshot({
+    path: `test-results/v72-ventana-estudio-${test.info().project.name}.png`,
+  });
 
   /* «3 Revisar y confirmar» se toca: ya está generado. Sólo esta prenda. */
   await ventana.getByTestId("subpaso-ir-revisar").click();
@@ -74,6 +77,9 @@ test("resumen → LOGOTIPO → editar logotipo → recorte a mano invalida lo ge
   await ventana.getByTestId("subpaso-ir-logotipo").click();
   await expect(ventana.getByTestId("subpaso-ir-logotipo")).toHaveAttribute("aria-current", "step");
   await expect(ventana.getByTestId("subpasos-del-estudio")).toHaveCount(1);
+  await page.screenshot({
+    path: `test-results/v72-ventana-logotipo-${test.info().project.name}.png`,
+  });
   const antes = await ventana.getByTestId("arreglo-vista").locator("img").getAttribute("src");
 
   /* Editar logotipo, sobre la imagen original. */
@@ -120,22 +126,33 @@ test("resumen → LOGOTIPO → editar logotipo → recorte a mano invalida lo ge
     await hilos.click();
   }
 
-  /* «2 Estudio de bordado» se toca; «3» ya no: hay que volver a GENERAR, y
-   * tocarlo lo dice en texto (no se salta el toque de generar). */
+  /* «2 Estudio de bordado» se toca. Generar es OPCIONAL (2026-11-14): «3»
+   * sin generar NO está apagado; su toque es el mismo que el botón de
+   * generar (un toque explícito) y abre la revisión ya generada. */
   await ventana.getByTestId("subpaso-ir-estudio").click();
   await expect(ventana.getByTestId("subpaso-ir-estudio")).toHaveAttribute("aria-current", "step");
-  await expect(ventana.getByTestId("subpaso-ir-revisar")).toHaveAttribute("aria-disabled", "true");
-  /* aria-disabled: Playwright no «toca» lo apagado; el toque real sí llega. */
-  await ventana.getByTestId("subpaso-ir-revisar").dispatchEvent("click");
-  await expect(ventana.getByTestId("subpaso-motivo")).toHaveText(/Generar el bordado/);
-  await expect(ventana.getByTestId("estudio-de-la-prenda-cuerpo")).not.toHaveAttribute(
+  await expect(ventana).toHaveAttribute("data-generado", "false");
+  await expect(ventana.getByTestId("subpaso-ir-revisar")).not.toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
+  await expect(ventana.getByTestId("subpaso-ir-revisar")).toHaveAttribute(
+    "title",
+    /Generar mi bordado personalizado/,
+  );
+  await ventana.getByTestId("subpaso-ir-revisar").click();
+  await expect(ventana.getByTestId("estudio-de-la-prenda-cuerpo")).toHaveAttribute(
     "data-paso",
     "revisar",
   );
+  await expect(ventana).toHaveAttribute("data-generado", "true");
+  await page.screenshot({
+    path: `test-results/v72-ventana-revisar-${test.info().project.name}.png`,
+  });
   await ventana.getByTestId("estudio-de-la-prenda-listo").click();
   await expect(ventana).toHaveCount(0);
   await page.getByTestId("hoja-personalizar-prenda").first().click();
-  await expect(page.getByTestId("estudio-de-la-prenda")).toHaveAttribute("data-generado", "false");
+  await expect(page.getByTestId("estudio-de-la-prenda")).toHaveAttribute("data-generado", "true");
 });
 
 /** Sube el arte de prueba en la prenda marcada y la genera en pecho izquierdo. */
@@ -243,24 +260,42 @@ test("dos prendas con el mismo logo, sólo la OTRA generada: el aviso sale y amb
     await expect(page.getByTestId("estudio-de-la-prenda")).toHaveCount(0);
   }
   /* «Aplicar a todas» copia también lo generado: se deja SIN generar la
-   * segunda en el borrador y se retoma (lo que pasa cuando una se movió). */
+   * segunda en el borrador y se retoma.
+   *
+   * CON OTRO HILO, no sólo sin generar. Causa raíz de la falla del 2026-11-14
+   * (ambas salían generadas): el borrador NO se reescribe; es la regla de
+   * Diego del 2026-10-16/19 (`useCopiasYaVistas`, `copias-ya-vistas.ts`):
+   * en el resumen, una copia cuyo DISEÑO (arte, fondo, hilos; sin posición ni
+   * medida) ya está generado en otra prenda se marca generada sola. Una copia
+   * idéntica sin generar no sobrevive al resumen: así está definido. Lo que
+   * sí queda «sin generar» es el mismo logotipo con otro hilo. */
   if (!estado.includes("false")) {
-    /* El estudio escribe su posición de trabajo al montarse: se espera a que
-     * el borrador termine de guardarse antes de tocarlo a mano. */
     await page.waitForTimeout(2500);
     const tocadas = await page.evaluate(() => {
       const b = JSON.parse(localStorage.getItem("unitam:borrador")!);
-      let n = 0;
+      let generadas = 0;
+      let hilos = 0;
+      type Area = { color?: string; hiloClave?: string };
       for (const r of b.partidas[1].renglones)
-        for (const e of Object.values(r.elecciones) as { generado?: boolean }[])
+        for (const e of Object.values(r.elecciones) as {
+          generado?: boolean;
+          mapaHilos?: { areas?: Area[] };
+        }[]) {
           if (e.generado) {
             e.generado = false;
-            n++;
+            generadas++;
           }
+          const area = e.mapaHilos?.areas?.[0];
+          if (area) {
+            area.color = area.color === "#123456" ? "#654321" : "#123456";
+            hilos++;
+          }
+        }
       localStorage.setItem("unitam:borrador", JSON.stringify(b));
-      return n;
+      return { generadas, hilos };
     });
-    expect(tocadas).toBeGreaterThan(0);
+    expect(tocadas.generadas).toBeGreaterThan(0);
+    expect(tocadas.hilos).toBeGreaterThan(0);
     await retomarAlResumen(page);
     for (let i = 0; i < 2; i++) {
       await botones.nth(i).click();

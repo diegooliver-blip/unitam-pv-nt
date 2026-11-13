@@ -161,9 +161,41 @@ comprobar(
   !/PasosDePersonalizar|estudio-de-la-prenda-pasos/.test(estudio),
 );
 comprobar(
-  "la tira del estudio se toca (onIr) y «Revisar» pide lo generado",
-  editor.includes("onIr?: (id: IdDelSubpaso) => void") &&
-    editor.includes("if (!b.every((e) => e.generado))"),
+  "la tira del estudio se toca (onIr)",
+  editor.includes("onIr?: (id: IdDelSubpaso) => void"),
+);
+
+/* 7 · 2026-11-14 · GENERAR ES OPCIONAL: «3 Revisar y confirmar» sin generar
+ * ya no se apaga; su toque es el mismo que el botón de generar (explícito,
+ * nunca solo) y abre la revisión. Lo único que lo detiene es no tener qué
+ * generar, un logotipo sin posición o un texto que el NT rechazaría. */
+const paso3 = readFileSync("src/components/flujo/Paso3Bordado.tsx", "utf8");
+const motivo = editor.slice(
+  editor.indexOf("export function motivoParaRevisar"),
+  editor.indexOf("export const PISTA_REVISAR_GENERA"),
+);
+comprobar(
+  "motivoParaRevisar ya no exige lo generado",
+  motivo.length > 0 && !motivo.includes("Primero toque «Generar el bordado»"),
+);
+comprobar(
+  "su motivo de bloqueo nombra el botón real",
+  motivo.includes("«Generar mi bordado personalizado»") &&
+    paso3.includes("Generar mi bordado personalizado"),
+);
+comprobar(
+  "la ventana: tocar «3» sin generar genera (mismo toque) y abre la revisión",
+  /if \(!todoGenerado\(partida\)\) marcarGenerado\(\);\s*irAlPaso\("revisar"\)/.test(estudio),
+);
+comprobar(
+  "el paso 4: tocar «3» sin generar pasa por las posiciones vacías y generar()",
+  /todoGenerado\(partida\)\) return setVista\("modelado"\);[\s\S]{0,200}setPorPreguntar\(vacias\);\s*generar\(\);/.test(
+    paso3,
+  ),
+);
+comprobar(
+  "abrir directo en «Revisar» sin generar no genera solo (va al estudio)",
+  estudio.includes(`pasoInicial === "revisar" && !todoGenerado(p) ? "estudio" : pasoInicial`),
 );
 
 console.log(fallas === 0 ? "\nTodo en orden." : `\n${fallas} falla(s).`);
