@@ -304,7 +304,7 @@ function TarjetaUltimo({
 }) {
   return (
     <div
-      className="flex flex-col gap-2 rounded-[var(--tela-radio-l)] border border-[var(--tela-papel-borde)] bg-[var(--tela-papel)] p-4 shadow-[var(--tela-sombra-1)]"
+      className="flex flex-col gap-2 rounded-[var(--tela-radio-l)] border border-[var(--tela-papel-borde)] bg-[var(--tela-papel)] p-4 shadow-[var(--tela-sombra-1)] [@media(max-height:780px)]:gap-1.5 [@media(max-height:780px)]:p-3"
       data-testid="repetir-ultimo"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm text-[var(--tela-tinta)]">
