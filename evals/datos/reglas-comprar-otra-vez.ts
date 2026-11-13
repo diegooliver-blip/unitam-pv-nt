@@ -16,6 +16,14 @@ import type { PartidaSolicitada } from "@/server/pedidos/contrato";
 import { adaptarPedido, resumirPedido } from "../../bridge/historial";
 import { validarValores } from "../../bridge/sql";
 import { revisarSoloLectura } from "../../bridge/guarda";
+import {
+  crearServicio,
+  folioDelErp,
+  SQL_PAQUETE_Y_OBSERVACIONES,
+  sqlObservacionesDeLogos,
+} from "../../bridge/servicio";
+import { EjecutorSimulado } from "../../bridge/simulado";
+import { crearConsultorSimulado, revisarConsulta } from "../../bridge/consultar-catalogo";
 import type { Fila } from "../../bridge/adaptadores";
 
 /* «COMPRAR OTRA VEZ» (Diego, 2026-10-06) · reglas de la copia de un pedido
@@ -520,6 +528,101 @@ comprobar(
   "el contrato del servidor acepta recodificar.deCompra",
   EsquemaBordado.shape.recodificar.safeParse(eLogo?.recodificar).success,
 );
+
+console.log("\nEl detalle del bridge trae FAST y observaciones (2026-11-13, PB 10651)");
+{
+  comprobar("folio corto «12» → «000000000000012»", folioDelErp("12") === "000000000000012");
+  comprobar("folio ya completo queda igual", folioDelErp("000000000010651") === "000000000010651");
+  comprobar("folio con letras queda igual", folioDelErp("A12") === "A12");
+  comprobar(
+    "las dos lecturas pasan la guarda del consultor (SELECT con TOP, sin escritura)",
+    (() => {
+      try {
+        revisarConsulta({
+          nombre: "a",
+          texto: SQL_PAQUETE_Y_OBSERVACIONES,
+          parametros: [],
+          timeoutMs: 1,
+        });
+        revisarConsulta({
+          nombre: "b",
+          texto: sqlObservacionesDeLogos(3),
+          parametros: [],
+          timeoutMs: 1,
+        });
+        return true;
+      } catch {
+        return false;
+      }
+    })(),
+  );
+  comprobar(
+    "de pvpedobserv sólo se lee la columna observaciones (nada de domicilio)",
+    !/dir_entrega|codigo_postal|DDireccion|tel/i.test(SQL_PAQUETE_Y_OBSERVACIONES) &&
+      sqlObservacionesDeLogos(2).includes("@l0, @l1"),
+  );
+  const OBS =
+    "Una vez facturado…\r\n\r\nTaller BAISTCBA6830U 0803Y1 (AC148): centrado\r\n    hilo dorado";
+  const consultor = crearConsultorSimulado({
+    pedido_paquete_observaciones: [
+      {
+        paquete: "S ",
+        observaciones: OBS,
+        dir_entrega: "CALLE DE EJEMPLO",
+        _param: { suc: "PRUEBAS", serie: "PB", folio: "000000000000012" },
+      },
+    ],
+    pedido_logo_observaciones: [
+      {
+        logo: "AC148 ",
+        observaciones: "--#-- Pecho: arriba de la bolsa CAPTURADO: PVIA ",
+        _param: { l0: "AC148" },
+      },
+    ],
+  });
+  const svc = crearServicio({
+    ejecutor: new EjecutorSimulado(),
+    simulado: true,
+    dirSnapshot: "",
+    consultor,
+  });
+  const r = await svc.pedido("pb", "12");
+  const d = (r.cuerpo as { datos?: PedidoDelErp }).datos;
+  comprobar(
+    "folio corto: 200 con el pedido de folio de 15",
+    r.status === 200 && d?.folio === "000000000000012",
+  );
+  comprobar("trae paquete = 'S' (pvpedidos.paquete, FAST)", d?.paquete === "S");
+  comprobar("trae las observaciones del pedido (pvpedobserv)", d?.observaciones === OBS);
+  comprobar(
+    "trae la observación del logotipo (pvlogoobserv)",
+    d?.observacionesDeLogos?.length === 1 &&
+      d.observacionesDeLogos[0]!.logo === "AC148" &&
+      d.observacionesDeLogos[0]!.observaciones.includes("Pecho"),
+  );
+  comprobar(
+    "no copia el domicilio de pvpedobserv",
+    !JSON.stringify(r.cuerpo).includes("CALLE DE EJEMPLO"),
+  );
+  comprobar(
+    "el contrato acepta el detalle con los campos nuevos",
+    PedidoDelErp.safeParse(d).success,
+  );
+  const sinLectura = crearServicio({
+    ejecutor: new EjecutorSimulado(),
+    simulado: true,
+    dirSnapshot: "",
+    consultor: async () => {
+      throw new Error("sin red");
+    },
+  });
+  const r2 = await sinLectura.pedido("PB", "000000000000012");
+  const d2 = (r2.cuerpo as { datos?: PedidoDelErp }).datos;
+  comprobar(
+    "si la lectura falla, el detalle sale sin paquete (no se supone 'N')",
+    r2.status === 200 && d2 !== undefined && !("paquete" in d2),
+  );
+}
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
 process.exit(fallas === 0 ? 0 : 1);
