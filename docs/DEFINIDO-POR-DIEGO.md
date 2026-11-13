@@ -2274,3 +2274,20 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   correo» (`UscProspectosEdit.cs:272-277`). *(Sustituye «nombre, teléfono y correo obligatorios»
   del 2026-11-06; el nombre sigue obligatorio.)* e2e `v46-cliente-y-ficha`, eval
   `reglas-alta-cliente-nt.ts`.
+
+## 2026-11-13 · Pedido FAST y «¿Algo más específico?» verificados hasta sus stores
+
+- **2026-11-13 · FAST y notas del taller.** «Verifica que la casilla de PEDIDO FAST y la caja de
+  texto de ALGO MAS ESPECIFICO? lleguen correctamente ambos a sus stores del punto de venta, que se
+  marque correctamente el pedido fast y que se guarde correctamente los apuntes que hayan hecho
+  las colaboradoras.» Verificado con un pedido real en PRUEBAS (PB 10651, logotipo PB537): una
+  partida FAST → `pedidoEnc.superFast='S'` → `pvpedidos.paquete`. La nota de un logotipo nuevo →
+  `pvlogoobserv`, completa, con acentos y saltos de línea CRLF como el NT. Si el logo va en más de
+  un lugar o trae más de una nota, cada nota abre con «<modelo> <posición>: » en su propio renglón
+  (ya no « · »). La nota de un logotipo existente o de un texto va a `pvpedobserv` como «Taller
+  <modelo> <posición> (<logo>): …» (el SP sólo escribe `pvlogoobserv` de logotipos nuevos); los
+  renglones siguientes llevan 4 espacios de sangría. El bridge, en `/erp/pedido/:serie/:folio`,
+  acepta el folio corto y devuelve `paquete`, `observaciones` y `observacionesDeLogos`, sólo
+  lectura y sin columnas de domicilio. Evals `reglas-fast-y-observaciones`, `reglas-pedido-pv`,
+  `reglas-comprar-otra-vez`. Complementa las del 2026-10-06 (SuperFast) y 2026-11-06
+  (`pvlogoobserv` es la caja de especificaciones).
