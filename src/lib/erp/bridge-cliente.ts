@@ -585,7 +585,16 @@ export const bridge: ClienteDelBridge = crearClienteDelBridge({
  * bridge los guarda 10-60 min y casi no cambian. */
 
 export const EDAD_MAXIMA_VOLATIL_MS = 30_000;
-const VOLATILES = ["articulo:", "productos", "precios:", "existencias:", "modelo:"];
+/* «cliente-pedidos:» (2026-11-12): el historial se revalida; si no, el pedido
+ * recién levantado no salía como la última compra en toda la sesión. */
+const VOLATILES = [
+  "articulo:",
+  "productos",
+  "precios:",
+  "existencias:",
+  "modelo:",
+  "cliente-pedidos:",
+];
 export const esVolatil = (llave: string) => VOLATILES.some((p) => llave.startsWith(p));
 
 const cache = new Map<string, { p: Promise<DelErp<unknown> | null>; t: number }>();

@@ -55,12 +55,12 @@ export function ComprasAnteriores() {
     setResultado(null);
     try {
       const d = await bridge.pedido(serie, folio);
-      if (!d) {
+      if (!d || !d.datos) {
         setResultado({
           folio: id,
           agregadas: 0,
           avisos: [],
-          error: "No se pudo leer la compra del ERP.",
+          error: "No se pudo leer esta compra del ERP. Inténtalo de nuevo o captúrala a mano.",
         });
         return;
       }
@@ -78,6 +78,13 @@ export function ComprasAnteriores() {
       const { partidas, avisos } = comprarOtraVez(d.datos, encabezado.lista, articulos);
       agregarPartidas(partidas, `Comprar otra vez ${id}`);
       setResultado({ folio: id, agregadas: partidas.length, avisos });
+    } catch {
+      setResultado({
+        folio: id,
+        agregadas: 0,
+        avisos: [],
+        error: "No se pudo copiar esta compra. Inténtalo de nuevo o captúrala a mano.",
+      });
     } finally {
       setCopiando(null);
     }
@@ -146,7 +153,10 @@ export function ComprasAnteriores() {
         })}
       </ul>
       {resultado && (
-        <div className="mt-2 rounded-xl border border-border bg-card p-3 text-sm" role="status">
+        <div
+          className="mt-2 rounded-xl border border-border bg-card p-3 text-sm"
+          role={resultado.error ? "alert" : "status"}
+        >
           {resultado.error ? (
             <p>{resultado.error}</p>
           ) : (

@@ -342,5 +342,139 @@ comprobar(
   !copiaTexto.avisos.some((a) => a.motivo.includes("LG006A")),
 );
 
+console.log("\nRecodificación con la medida de la compra (Diego, 2026-11-12)");
+const logoLn = {
+  logo: "LN900",
+  descripcion: "LOGO EMPRESA",
+  posicion: "4M",
+  linea: "08",
+  sublinea: "07",
+  descripcionPosicion: "PECHO IZQUIERDO",
+  claveTamano: "LG001A",
+  cantidad: 3,
+  conNombre: true,
+};
+const conNombres: PedidoDelErp = {
+  ...sintetico,
+  serie: "PB",
+  folio: "510",
+  partidas: [
+    {
+      ...partidaDe(vigente, "36", 3),
+      descripcion: "CAMISA MANGA LARGA",
+      logos: [logoLn],
+      piezasMangaCorta: 1,
+      textos: [
+        { cantidad: 1, mangaCorta: true, renglones: [{ texto: "ANA", letra: "14", color: "05" }] },
+        { cantidad: 2, renglones: [{ texto: "LUIS", letra: "14", color: "05" }] },
+      ],
+    },
+  ],
+};
+const copiaNombres = comprarOtraVez(
+  conNombres,
+  "MENUDEO",
+  articulos,
+  new Map([["LN900", { sucursal: "SUC9", anchoCm: 8.5, altoCm: 4.2 }]]),
+);
+const rens = copiaNombres.partidas.flatMap((p) => p.renglones);
+const eLn = rens[0]?.elecciones["08074M"];
+comprobar(
+  "el logotipo copiado es recodificación con deCompra",
+  eLn?.recodificar?.deCompra?.serie === "PB" && String(eLn.recodificar.deCompra.folio) === "510",
+);
+comprobar("…de su sucursal real (la del ERP)", eLn?.recodificar?.deSucursal === "SUC9");
+comprobar(
+  "…con origenDeLaClave",
+  eLn?.origenDeLaClave?.tamano === eLn?.tamano && !!eLn?.origenDeLaClave?.tipo,
+);
+comprobar(
+  "…con la medida de la compra fijada (no sugerida)",
+  eLn?.arte?.anchoCm === 8.5 &&
+    eLn.arte.altoCm === 4.2 &&
+    eLn.arte.medidaFijada === true &&
+    eLn.arte.medidaSugerida === false,
+);
+comprobar(
+  "…y nunca generado",
+  rens.every((r) => Object.values(r.elecciones).every((e) => e.generado === false)),
+);
+comprobar(
+  "nombres por pieza: un renglón por nombre con su cantidad (no repite el primero)",
+  rens.length === 2 &&
+    rens.some((r) => r.cantidad === 1 && r.elecciones["08074M"]?.texto.texto === "ANA") &&
+    rens.some((r) => r.cantidad === 2 && r.elecciones["08074M"]?.texto.texto === "LUIS"),
+);
+comprobar(
+  "manga corta: la pieza de ANA va «Corta» con recorte; las de LUIS no",
+  rens.find((r) => r.elecciones["08074M"]?.texto.texto === "ANA")?.recorte === true &&
+    rens.find((r) => r.elecciones["08074M"]?.texto.texto === "LUIS")?.recorte === false,
+);
+const sinCuenta = comprarOtraVez(
+  {
+    ...conNombres,
+    partidas: [
+      {
+        ...conNombres.partidas[0]!,
+        cantidad: 5,
+        textos: [
+          { renglones: [{ texto: "ANA", letra: "14", color: "05" }] },
+          { renglones: [{ texto: "LUIS", letra: "14", color: "05" }] },
+        ],
+      },
+    ],
+  },
+  "MENUDEO",
+  articulos,
+);
+comprobar(
+  "nombres sin cantidad por pieza: no se copian y se avisa como «no se pudo copiar»",
+  sinCuenta.partidas
+    .flatMap((p) => p.renglones)
+    .every((r) => !r.elecciones["08074M"]?.texto.texto) &&
+    sinCuenta.avisos.some((a) => a.nivel === "fuera" && a.motivo.includes("captúralos")),
+);
+comprobar(
+  "sin medida del ERP: aviso visible, sin inventar cm",
+  sinCuenta.avisos.some((a) => a.motivo.includes("no trae su medida")) &&
+    sinCuenta.partidas[0]?.renglones[0]?.elecciones["08074M"]?.arte === undefined,
+);
+
+console.log("\nUn nombre en dos partidas (pvPedNomMod agrupa por partida)");
+const dos = adaptarPedido([
+  [
+    {
+      serie: "PB",
+      folio: "1",
+      cve_sucursal: "S",
+      fechagen: "2026-01-01",
+      total: 1,
+      status: "A",
+      Estatus: "",
+    },
+  ],
+  [{ num_part: "0001", nombre: "JUAN PEREZ", cve_letran: "14", cve_colorn: "05" }],
+  [
+    { num_part: "001", clave: "A", talla: "M", cantidad: 1, clase: "PT_CAMISA" },
+    { num_part: "002", clave: "B", talla: "M", cantidad: 1, clase: "PT_CHAMARRA" },
+  ],
+  [
+    { num_part: "0001", kit: "001", Cantidad: 1, mc: "S" },
+    { num_part: "0001", kit: "002", Cantidad: 1, mc: "N" },
+  ],
+  [],
+] as Fila[][]);
+comprobar(
+  "el nombre llega a las DOS partidas, no sólo a la última",
+  dos?.partidas[0]?.textos.length === 1 && dos?.partidas[1]?.textos.length === 1,
+);
+comprobar(
+  "con su cantidad y su manga corta por partida",
+  dos?.partidas[0]?.textos[0]?.cantidad === 1 &&
+    dos?.partidas[0]?.textos[0]?.mangaCorta === true &&
+    dos?.partidas[0]?.piezasMangaCorta === 1 &&
+    dos?.partidas[1]?.piezasMangaCorta === 0,
+);
+
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);
 process.exit(fallas === 0 ? 0 : 1);
