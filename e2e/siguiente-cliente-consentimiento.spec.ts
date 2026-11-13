@@ -119,6 +119,10 @@ test("el siguiente cliente no hereda el consentimiento del anterior", async ({ p
 
   /* ── Siguiente cliente: vuelve a la portada con todo nuevo (2026-10-28) ── */
   await page.getByRole("button", { name: /siguiente cliente/i }).click();
+  /* En el navegador de pruebas el pedido no sale solo al punto de venta
+   * (navigator.webdriver): sin folio PB, «Siguiente cliente» pregunta antes de
+   * tirarlo (auditoría, 2026-11-12). Aquí se confirma la salida. */
+  await page.getByTestId("siguiente-cliente-salir").click();
   await expect(page.locator("#burbuja-registrado")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId("ticket-del-pedido")).not.toContainText(/CLIENTE/);
   await cruzarUmbral(page);

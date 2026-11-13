@@ -113,6 +113,14 @@ export function PlanAlPuntoDeVenta() {
  *  Lo comparten la simulación y el envío real (`EnvioAlPuntoDeVenta`): el
  *  MISMO JSON en los dos. */
 export function usePlanDelEnvio(cveEntrega?: string | null) {
+  return usePlanYExistencias(cveEntrega).plan;
+}
+
+const CONSULTANDO_EXISTENCIAS = "consultando la existencia de tienda y ALM PT en el ERP…";
+
+/** El plan y si la existencia sigue en camino: el envío automático la espera
+ *  unos segundos antes de salir (`EnvioAlPuntoDeVenta`). */
+export function usePlanYExistencias(cveEntrega?: string | null) {
   const { encabezado, partidas, opciones, entrega, observaciones, pagos, digitalizaciones } =
     usePedido();
   /* cant_tienda / cant_almpt: la existencia de tienda y ALM PT la lee el SERVIDOR
@@ -124,7 +132,7 @@ export function usePlanDelEnvio(cveEntrega?: string | null) {
   );
   const llaveModelos = modelos.join(",");
   const [existencias, setExistencias] = useState<ExtrasPedidoPv>({
-    motivoSinExistencias: "consultando la existencia de tienda y ALM PT en el ERP…",
+    motivoSinExistencias: CONSULTANDO_EXISTENCIAS,
   });
   useEffect(() => {
     if (modelos.length === 0) return;
@@ -188,7 +196,9 @@ export function usePlanDelEnvio(cveEntrega?: string | null) {
       precios,
     ],
   );
-  return plan;
+  const consultandoExistencias =
+    modelos.length > 0 && existencias.motivoSinExistencias === CONSULTANDO_EXISTENCIAS;
+  return { plan, consultandoExistencias };
 }
 
 /** El plan en sí (también lo usa `/datos`): SIEMPRE en JSON, que es lo que

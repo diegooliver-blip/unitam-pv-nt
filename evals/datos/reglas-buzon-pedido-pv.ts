@@ -4,7 +4,11 @@
 import {
   debeProcesar,
   destinoDelRescate,
+  detallesEnClaro,
   ESPERA_TABLET_MS,
+  MENSAJE_SIN_CONEXION,
+  queHacerConElRechazo,
+  seArreglaReintentando,
   idDeEnvioValido,
   leerRegistro,
   LLAVE_COLA,
@@ -114,6 +118,39 @@ const malo = resultadoDeSalida({
 });
 ok(!malo.ok && malo.tipo === "montos" && malo.mensaje === "no cuadran", "422 → causa real");
 ok(!resultadoDeSalida({ status: 502, cuerpo: null }).ok, "sin cuerpo → error con HTTP");
+const conDetalles = resultadoDeSalida({
+  status: 422,
+  cuerpo: {
+    ok: false,
+    error: {
+      tipo: "montos",
+      mensaje: "no cuadran",
+      detalles: ["CAEJ… talla 44: 350 ≠ 380", 7, ""],
+    },
+  },
+});
+ok(
+  !conDetalles.ok &&
+    conDetalles.detalles?.length === 1 &&
+    conDetalles.detalles[0]!.includes("CAEJ"),
+  "422 con detalles → viajan al resultado (sólo textos)",
+);
+ok(!("detalles" in malo), "sin detalles → no inventa la lista");
+ok(
+  detallesEnClaro("x").length === 0 && detallesEnClaro(Array(20).fill("a")).length === 12,
+  "detalles: lista sana, tope 12",
+);
+for (const t of ["montos", "posiciones", "cliente", "validacion", "sucursal"])
+  ok(
+    !seArreglaReintentando(t) && (queHacerConElRechazo(t) ?? "").includes("Sistemas"),
+    `${t}: reintentar no lo arregla y dice a quién avisar`,
+  );
+for (const t of ["sql", "imagen", "http-502", null])
+  ok(seArreglaReintentando(t) && queHacerConElRechazo(t) === null, `${t}: se puede reintentar`);
+ok(
+  !/fetch|failed|load/i.test(MENSAJE_SIN_CONEXION) && MENSAJE_SIN_CONEXION.includes("Reintentar"),
+  "sin red: en español, dice que basta reintentar",
+);
 
 /* ── Lo que dice la pantalla ── */
 ok(textoDelEstado(null, 0).includes("esperando folio"), "recién encolado: esperando folio");
