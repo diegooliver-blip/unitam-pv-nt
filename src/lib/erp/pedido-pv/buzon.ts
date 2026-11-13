@@ -16,7 +16,10 @@
  * script `npm run pedido:buzon`. Su espejo: `evals/datos/reglas-buzon-pedido-pv.ts`.
  *
  * LLAVES EN REDIS
- *   pvbuzon:cola            lista  ids en-cola (LPUSH tablet, RPOP bridge)
+ *   pvbuzon:cola            lista  ids en-cola (LPUSH tablet, LMOVE bridge)
+ *   pvbuzon:procesando      lista  ids que el bridge sacó y aún no termina; sólo
+ *                                  se quitan (LREM) tras guardar el resultado, y
+ *                                  el rescate devuelve a la cola lo que se quedó
  *   pvbuzon:recientes       lista  últimos ids (para el script), recortada
  *   pvbuzon:envio:<id>      texto  el registro completo en JSON, TTL 7 días
  * El id ES la llave de idempotencia del pedido: un reintento de la tablet
@@ -24,6 +27,7 @@
 
 export const LLAVE_COLA = "pvbuzon:cola";
 export const LLAVE_RECIENTES = "pvbuzon:recientes";
+export const LLAVE_PROCESO = "pvbuzon:procesando";
 export const llaveDeEnvio = (id: string) => `pvbuzon:envio:${id}`;
 export const TTL_ENVIO_S = 7 * 24 * 60 * 60;
 export const MAX_RECIENTES = 200;
@@ -45,6 +49,8 @@ export const SONDEO_TABLET_MS = 2_500;
 export const ESPERA_TABLET_MS = 60_000;
 /** Un envío tomado por el bridge que no terminó en 10 min se reintenta. */
 export const TOMADO_VENCE_MS = 10 * 60 * 1000;
+/** Cada cuánto el bridge revisa `pvbuzon:procesando` (además de al arrancar). */
+export const RESCATE_BRIDGE_MS = 60_000;
 
 export type EstadoDelEnvio = "en-cola" | "tomado" | "enviado" | "ensayo" | "error";
 
@@ -106,10 +112,26 @@ export function nuevoRegistro(id: string, cuerpo: unknown, ahora: Date): Registr
   };
 }
 
-/** ¿Encolar otra vez la misma llave? Sólo si nunca llegó o si terminó en
- *  error (la tablet reintenta tras corregir). Lo enviado no se repite. */
-export function puedeEncolar(previo: Pick<RegistroDelBuzon, "estado"> | null): boolean {
-  return previo === null || previo.estado === "error";
+/** ¿Encolar otra vez la misma llave? Si nunca llegó o si terminó en error
+ *  (la tablet reintenta tras corregir). Lo enviado no se repite. Con el reloj
+ *  (`ahora`), también un «tomado» o un «en-cola» de más de TOMADO_VENCE_MS:
+ *  el id pudo perderse entre listas, y meterlo dos veces a la cola no duplica
+ *  el pedido (el bridge salta lo terminado y recuerda lo que ya mandó). */
+export function puedeEncolar(
+  previo: Pick<RegistroDelBuzon, "estado" | "creadoEn" | "tomadoEn"> | null,
+  ahora?: number,
+): boolean {
+  if (previo === null || previo.estado === "error") return true;
+  if (ahora === undefined) return false;
+  const desde =
+    previo.estado === "tomado"
+      ? previo.tomadoEn
+      : previo.estado === "en-cola"
+        ? previo.creadoEn
+        : null;
+  if (!desde) return false;
+  const t = new Date(desde).getTime();
+  return Number.isFinite(t) && ahora - t > TOMADO_VENCE_MS;
 }
 
 /** ¿El bridge lo toma? En cola siempre; tomado sólo si se quedó colgado. */
@@ -118,6 +140,20 @@ export function debeProcesar(r: Pick<RegistroDelBuzon, "estado" | "tomadoEn">, a
   if (r.estado === "tomado" && r.tomadoEn)
     return ahora - new Date(r.tomadoEn).getTime() > TOMADO_VENCE_MS;
   return false;
+}
+
+/** El rescate de `pvbuzon:procesando`: qué hacer con un id que el bridge
+ *  sacó de la cola y no terminó (se cayó, o Redis/el relevo fallaron a media
+ *  vuelta). Terminado o vencido sin registro → se quita; en cola o tomado y
+ *  vencido → vuelve a la cola; tomado reciente → se espera. */
+export function destinoDelRescate(
+  r: Pick<RegistroDelBuzon, "estado" | "tomadoEn"> | null,
+  ahora: number,
+): "quitar" | "reencolar" | "esperar" {
+  if (!r) return "quitar";
+  if (debeProcesar(r, ahora)) return "reencolar";
+  if (r.estado === "tomado") return r.tomadoEn ? "esperar" : "reencolar";
+  return "quitar";
 }
 
 /** Del `{status, cuerpo}` de `crearEnvioPedidoPv().manejar` al resultado. */

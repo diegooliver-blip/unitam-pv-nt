@@ -65,16 +65,20 @@ export const encolarPedidoPv = createServerFn({ method: "POST" })
     const r = await abrirRedis();
     const llave = llaveDeEnvio(id);
     const previo = leerRegistro(await conTope(r.get<string>(llave), "get"));
-    /* Un reintento de la misma llave no crea otro envío. */
-    if (!puedeEncolar(previo)) return { ok: true, id, estado: previo!.estado };
-    const reg = nuevoRegistro(id, data.cuerpo, new Date());
-    await conTope(r.set(llave, JSON.stringify(reg), { ex: TTL_ENVIO_S }), "set");
-    const p = r.pipeline();
+    /* Un reintento de la misma llave no crea otro envío; sí vuelve a meter a
+     * la cola uno que lleva >10 min «en cola»/«tomado» (pudo perderse). */
+    const ahora = new Date();
+    if (!puedeEncolar(previo, ahora.getTime())) return { ok: true, id, estado: previo!.estado };
+    const reg = nuevoRegistro(id, data.cuerpo, ahora);
+    /* SET y LPUSH en UNA transacción (MULTI/EXEC): nunca queda un registro
+     * «en-cola» sin su id en la cola. */
+    const p = r.multi();
+    p.set(llave, JSON.stringify(reg), { ex: TTL_ENVIO_S });
     p.lpush(LLAVE_COLA, id);
     p.lrem(LLAVE_RECIENTES, 0, id);
     p.lpush(LLAVE_RECIENTES, id);
     p.ltrim(LLAVE_RECIENTES, 0, MAX_RECIENTES - 1);
-    await conTope(p.exec(), "pipeline");
+    await conTope(p.exec(), "multi");
     return { ok: true, id, estado: "en-cola" };
   });
 
