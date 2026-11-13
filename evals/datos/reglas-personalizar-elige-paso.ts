@@ -180,12 +180,27 @@ comprobar(
 );
 comprobar(
   "su motivo de bloqueo nombra el botón real",
-  motivo.includes("«Generar mi bordado personalizado»") &&
-    paso3.includes("Generar mi bordado personalizado"),
+  motivo.includes("«${boton}»") &&
+    editor.includes('BOTON_GENERAR_FLUJO = "Generar mi bordado personalizado"') &&
+    editor.includes('BOTON_GENERAR_VENTANA = "Generar el bordado"') &&
+    paso3.includes("Generar mi bordado personalizado") &&
+    estudio.includes("{BOTON_GENERAR_VENTANA}") &&
+    estudio.includes("nombreGenerar={BOTON_GENERAR_VENTANA}"),
 );
 comprobar(
-  "la ventana: tocar «3» sin generar genera (mismo toque) y abre la revisión",
-  /if \(!todoGenerado\(partida\)\) marcarGenerado\(\);\s*irAlPaso\("revisar"\)/.test(estudio),
+  "la ventana: tocar «3» sin generar pregunta las vacías y genera SÓLO esta prenda",
+  /generarEstaPrenda\("revisar"\)/.test(estudio) &&
+    /posicionesVacias\(partida\)[\s\S]{0,120}setPorPreguntar\(vacias\)/.test(estudio) &&
+    estudio.includes("marcarGeneradoPartida(partida.id)") &&
+    !/marcarGenerado\(\)/.test(estudio),
+);
+comprobar(
+  "la ventana: «Generar el bordado» se apaga con un texto bloqueado, igual que «3»",
+  /disabled=\{sinQueGenerar \|\| generarBloqueado\}/.test(estudio),
+);
+comprobar(
+  "el aviso de que «3» genera se ve en texto (no sólo en title)",
+  editor.includes('data-testid="subpaso-pista"'),
 );
 comprobar(
   "el paso 4: tocar «3» sin generar pasa por las posiciones vacías y generar()",

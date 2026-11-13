@@ -351,6 +351,13 @@ export function TiraDeSubpasos({
           {motivo}
         </li>
       )}
+      {/* EN TABLET NO HAY CURSOR (revisor, 2026-11-14): lo que hace «3» sin
+       * generar se dice en texto visible junto a la tira, no sólo en `title`. */}
+      {!motivo && onIr && id !== "revisar" && pistas.revisar && !motivos.revisar && (
+        <li className="estudio-subpasos__motivo" data-testid="subpaso-pista">
+          {pistas.revisar}
+        </li>
+      )}
     </ol>
   );
 }
@@ -375,27 +382,37 @@ export function todoGenerado(partida: Partida | undefined): boolean {
   return b.length > 0 && b.every((e) => e.generado);
 }
 
+/** Nombre del botón de generar en el flujo (Paso3Bordado). */
+export const BOTON_GENERAR_FLUJO = "Generar mi bordado personalizado";
+/** Nombre del botón de generar en la ventana de la hoja (EstudioDeLaPrenda). */
+export const BOTON_GENERAR_VENTANA = "Generar el bordado";
+
 /** Por qué «3 Revisar y confirmar» todavía no abre (null = sí abre).
  *  GENERAR ES OPCIONAL (Diego, 2026-11-14): si el bordado no está generado,
  *  tocar «3» hace LO MISMO que el botón «Generar mi bordado personalizado»
  *  —un toque explícito de quien atiende, nunca uno solo— y abre la revisión.
  *  Sólo no abre si no hay qué generar o si generar está bloqueado. */
-export function motivoParaRevisar(partida: Partida | undefined, hayAdonde = true): string | null {
+export function motivoParaRevisar(
+  partida: Partida | undefined,
+  hayAdonde = true,
+  /** El nombre del botón de generar EN ESTE CONTEXTO: «Generar mi bordado
+   *  personalizado» en el flujo, «Generar el bordado» en la ventana. */
+  boton: string = BOTON_GENERAR_FLUJO,
+): string | null {
   if (!hayAdonde) return "Aquí no hay vista bordada que revisar.";
   const b = partida ? bordadosDe(partida) : [];
   if (b.length === 0) return "Primero ponga un logotipo o texto en una posición.";
   if (b.some((e) => e.sinPosicion)) return "Hay un logotipo esperando su posición.";
   if (!todoGenerado(partida)) {
     const bloqueo = bloqueosParaGenerar(partida)[0];
-    if (bloqueo)
-      return `«Generar mi bordado personalizado» está detenido: corrija el texto (${bloqueo}).`;
+    if (bloqueo) return `«${boton}» está detenido: corrija el texto (${bloqueo}).`;
   }
   return null;
 }
 
-/** Lo que dice «3» cuando abre generando (texto del `title`). */
-export const PISTA_REVISAR_GENERA =
-  "Tocar «3» genera el bordado (igual que «Generar mi bordado personalizado») y abre la revisión.";
+/** Lo que dice «3» cuando abre generando (texto visible junto a la tira). */
+export const PISTA_REVISAR_GENERA = (boton: string = BOTON_GENERAR_FLUJO) =>
+  `Tocar «3» genera el bordado (igual que «${boton}») y abre la revisión.`;
 
 /** Ver `saludados` en `Editor`. */
 const SALUDADOS_DE_LA_SESION = new Set<string>();
@@ -406,8 +423,11 @@ export function Editor({
   skuVisto,
   onSkuVisto,
   onRevisar,
+  nombreGenerar = BOTON_GENERAR_FLUJO,
 }: {
   partida: Partida;
+  /** Cómo se llama el botón de generar donde está montado el estudio. */
+  nombreGenerar?: string | undefined;
   /** «3 Revisar y confirmar» de la tira: abre la vista bordada; si falta
    *  generar, genera primero (mismo toque que el botón). Sin él, ese número no
    *  lleva a ningún lado (Diego, 2026-11-14). */
@@ -2758,9 +2778,9 @@ export function Editor({
                     ? "Termine el logotipo con su botón «Siguiente»."
                     : "Primero elija o suba el logotipo."
                   : null,
-              revisar: motivoParaRevisar(partida, Boolean(onRevisar)),
+              revisar: motivoParaRevisar(partida, Boolean(onRevisar), nombreGenerar),
             }}
-            pistas={{ revisar: todoGenerado(partida) ? null : PISTA_REVISAR_GENERA }}
+            pistas={{ revisar: todoGenerado(partida) ? null : PISTA_REVISAR_GENERA(nombreGenerar) }}
           />
           {enEstudio && (
             <div
