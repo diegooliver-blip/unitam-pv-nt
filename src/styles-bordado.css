@@ -977,6 +977,23 @@
   .estudio-acciones__ayuda {
   display: none;
 }
+/* UN LOGOTIPO EN CURSO NO ES «NADA ELEGIDO» (auditoría 2026-11-14): con el arte
+ * ya subido («Arreglo del logotipo», «¿Así está bien?», estudio de hilos) la
+ * ayuda «Elige al menos un logotipo…» contradecía la pantalla. */
+.estudio-editor-y-acciones:has(
+    [data-testid="quitar-arte"],
+    [data-testid="resultado-quitar-arte"],
+    [data-testid="seccion-hilos"]
+  )
+  .estudio-acciones__ayuda--vacio {
+  display: none;
+}
+/* UN SOLO REGRESO EN EL ESTUDIO DE HILOS: su «Volver» (a «¿Así está bien?»).
+ * El «Atrás» de la barra salía del bordado entero y quedaba a 40 px del otro. */
+.estudio-editor-y-acciones:has([data-testid="seccion-hilos"])
+  .estudio-acciones:not(:has(.estudio-generar)) {
+  display: none;
+}
 /* Barra de una sola línea mientras no hay «Generar»: Atrás + la ayuda al lado. */
 .estudio-acciones:not(:has(.estudio-generar)) {
   display: flex;

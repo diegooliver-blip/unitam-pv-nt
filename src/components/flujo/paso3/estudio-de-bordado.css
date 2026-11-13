@@ -1565,6 +1565,24 @@ body:has([data-testid="estudio-de-arreglo"]) .agregar-otro {
 .estudio-camara__nivel:hover {
   background: color-mix(in oklab, var(--color-neutral-0) 14%, transparent);
 }
+/* El atajo a la zona chica (manga, puño, cuello) vive en esta barra. */
+.estudio-camara__zona {
+  min-height: 40px;
+  padding-inline: 12px;
+  border-radius: var(--radius-pill);
+  border-left: 1px solid color-mix(in oklab, var(--color-neutral-0) 22%, transparent);
+  font: 700 0.75rem/1 var(--tela-letra-trabajo);
+  white-space: nowrap;
+  color: inherit;
+}
+.estudio-camara__zona:hover {
+  background: color-mix(in oklab, var(--color-neutral-0) 14%, transparent);
+}
+@media (pointer: coarse) {
+  .estudio-camara__zona {
+    min-height: 44px;
+  }
+}
 .estudio-camara__boton:disabled {
   opacity: 0.4;
 }

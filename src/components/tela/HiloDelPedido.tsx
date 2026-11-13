@@ -162,7 +162,14 @@ export function HiloDelPedido({
           const real = reales.find((e) => e.paso === paso);
           if (real) return real;
           const motivo = falta(paso);
-          return { paso, titulo, valor: motivo ? `Falta: ${motivo}` : "Sin empezar" };
+          /* El paso en el que se está trabajando no está «Sin empezar»
+           * (auditoría 2026-11-14: con el arte ya subido el encabezado lo decía). */
+          const enCaptura = etiquetaActual(paso, pasoActual);
+          return {
+            paso,
+            titulo,
+            valor: motivo ? `Falta: ${motivo}` : enCaptura ? "En captura" : "Sin empezar",
+          };
         })
   ).map((e) => ({
     ...e,

@@ -4316,7 +4316,9 @@ export function Editor({
             {/* También desde otra vista (2026-10-30): tras soltar en manga o puño
              * la prenda regresa a la vista en que se soltó, y «Acercar a …» lleva
              * a la de la zona y se acerca. */}
-            {Boolean(el) && zonaChica && (
+            {/* En el estudio vive en la barra de la cámara (abajo a la
+             * izquierda), no flotando sobre la prenda (auditoría 2026-11-14). */}
+            {Boolean(el) && zonaChica && !(enEstudio && foto) && (
               <button
                 type="button"
                 data-testid={acercar ? "ver-prenda-completa" : "acercar-a-la-zona"}
@@ -4396,6 +4398,25 @@ export function Editor({
             >
               <Plus className="size-4" aria-hidden />
             </button>
+            {/* «ACERCAR A …» SIGUE A LA MANO (DEFINIDO 2026-10-30), pero ya no
+             * flota sobre la prenda tapándola: tras soltar en manga o puño la
+             * vista regresa a la prenda completa y aquí queda el atajo para ver
+             * de cerca lo recién puesto (auditoría 2026-11-14, pcA-20). */}
+            {Boolean(el) && zonaChica && (
+              <button
+                type="button"
+                data-testid={acercar ? "ver-prenda-completa" : "acercar-a-la-zona"}
+                data-zona={pos.nombre}
+                onClick={() => {
+                  if (acercar) return setVerCompleta(enfocada);
+                  setVerCompleta(null);
+                  setVistaAMano(null);
+                }}
+                className="estudio-camara__zona press"
+              >
+                {acercar ? "Ver prenda completa" : `Ver ${pos.nombre.toLowerCase()}`}
+              </button>
+            )}
             {camara.s > 1 && (
               <span className="estudio-camara__ayuda">
                 <Move className="size-3.5" aria-hidden />

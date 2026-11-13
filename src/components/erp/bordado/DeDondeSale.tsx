@@ -303,7 +303,7 @@ export function DeDondeSale({
             subtitulo={
               leyendoArchivo
                 ? "Abriendo el archivo…"
-                : "Subir el archivo de esta computadora o tablet"
+                : "Archivo de esta computadora o tablet"
             }
             disabled={leyendoArchivo}
             aria-busy={leyendoArchivo}

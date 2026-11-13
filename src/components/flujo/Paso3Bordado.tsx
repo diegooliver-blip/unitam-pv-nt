@@ -592,7 +592,8 @@ export function Paso3Bordado({
             {!listos && (
               <p
                 role="status"
-                className="estudio-acciones__ayuda mt-2 text-center text-xs font-semibold text-muted-foreground"
+                data-testid="ayuda-elige-algo"
+                className="estudio-acciones__ayuda estudio-acciones__ayuda--vacio mt-2 text-center text-xs font-semibold text-muted-foreground"
               >
                 {conAlgoSinLugar
                   ? "Elige en qué lugar de la prenda va para continuar."
