@@ -275,8 +275,8 @@ export function FichasDeDigitalizacion({ editable = true }: { editable?: boolean
 type Paso = "pregunta" | "logo" | "planeado";
 
 /** El mismo `Logo` del paso 3 —DeDondeSale, QR, camino automático (quitado de
- *  fondo, recorte, medida con trazo), «Usar la imagen del cliente», el editor en
- *  vivo y la recodificación de la base de UNITAM—, pero SIN PRENDA: sin SKU, sin
+ *  fondo, recorte, medida con trazo), «Usar la imagen del cliente», los fondos
+ *  del estudio de hilos y la recodificación de la base de UNITAM—, pero SIN PRENDA: sin SKU, sin
  *  talla y sin lugar al cual mudarse. Lo que escribe cae en la `eleccion` de la
  *  suelta, con el mismo `arte` que tendría en una prenda (Diego, 2026-11-05). */
 function LogoSinPrenda({

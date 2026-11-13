@@ -448,6 +448,9 @@ export function Logo({
   /* LA SECCIÓN DE HILOS (pedido de Diego): se abre con «Continuar» del
    * resultado, encima y reteniendo la entrevista; su «Continuar» suelta. */
   const [seccionHilos, setSeccionHilos] = useState(false);
+  /* DE DÓNDE SE ABRIERON LOS HILOS (2026-11-13): desde el arreglo («Hilos y
+   * fondo») «Volver» regresa al arreglo, no a «¿Así está bien?». */
+  const hilosDesdeArreglo = useRef(false);
   /* EL ESTUDIO DE HILOS ENTRA COMPLETO A LA VISTA (Diego, 2026-10-24): con la
    * ventana baja (1920×950, 1536×730) el título y la franja del arte lo
    * empujaban y «Siguiente» quedaba bajo la barra. Al abrirse, la escena se
@@ -1057,19 +1060,31 @@ export function Logo({
     const arte: ArteAjustado = { ...(arteDelBordado ?? ARTE_SIN_CONTORNO), hd: meta };
     if (vistaHD.aceptada && hd.png) {
       const anterior = el.logoNombre;
-      const nueva = hd.png;
+      const base = hd.png;
+      /* LA HD TAMBIÉN ES EL ARTE SIN FONDO (2026-11-13). Si ya se eligió Claro
+       * u Oscuro, la HD (sin fondo) pasa a ser `fondoBase` y se le vuelve a
+       * poner el fondo elegido: así el estudio de hilos lee la HD y no el
+       * `fondoBase` de la versión rápida, y el arte que continúa conserva su
+       * fondo. */
+      const fondo = arte.fondoFinal ?? "transparente";
+      const arteHD: ArteAjustado = { ...arte, fondoBase: base };
       /* La HD es el MISMO logotipo ya trabajado, no arte nuevo del cliente:
        * sin anotarla, `arteSrc` cambiaba y `trabajarLaFoto` corría el
        * pipeline OTRA VEZ sobre el PNG ×4 (la «segunda verificación», lenta),
        * y su nuevo recorte relanzaba la HD: un bucle en reposo (2026-10-15). */
-      saludados.current.add(nueva);
-      onAjusteDelBordado({ logoNombre: nueva, arte });
-      /* «APLICAR A TODAS»: las demás posiciones y prendas que llevan el MISMO
-       * arte anterior (misma huella: el mismo dataURL) pasan a la HD. Otro
-       * logotipo no se toca, y lo ya generado tampoco (tiraría su firma). */
-      quitarArteDelPedido((e) => !e.generado && !!anterior && e.logoNombre === anterior, {
-        logoNombre: nueva,
-      });
+      saludados.current.add(base);
+      const aplicar = (nueva: string) => {
+        saludados.current.add(nueva);
+        onAjusteDelBordado({ logoNombre: nueva, arte: arteHD });
+        /* «APLICAR A TODAS»: las demás posiciones y prendas que llevan el MISMO
+         * arte anterior (misma huella: el mismo dataURL) pasan a la HD. Otro
+         * logotipo no se toca, y lo ya generado tampoco (tiraría su firma). */
+        quitarArteDelPedido((e) => !e.generado && !!anterior && e.logoNombre === anterior, {
+          logoNombre: nueva,
+        });
+      };
+      if (fondo === "transparente") aplicar(base);
+      else void componerSobreFondo(base, fondo).then(aplicar);
       /* El paquete de Diseño sin vector toma el PNG de la elección del arte. */
       const e = eleccionDelPipeline.current;
       if (e?.png) setEleccionDelArte({ ...e, png: hd.png });
@@ -1111,29 +1126,20 @@ export function Logo({
             hd={hd}
             {...(el.logo && auto.resultado.estado !== "volver-a-tomar"
               ? {
-                  /* UNA SOLA IMAGEN Y SU FONDO (Diego, 2026-10-20): en el
-                   * pedido ya no se elige entre «Así lo dejamos» y «Así se va
-                   * a bordar»; se elige el fondo con el que continúa. */
+                  /* UNA SOLA IMAGEN (Diego, 2026-10-20): en el pedido ya no
+                   * se elige entre «Así lo dejamos» y «Así se va a bordar».
+                   * El fondo con el que continúa se elige en el ESTUDIO DE
+                   * LOS HILOS (Diego, 2026-11-13), no aquí. */
+                  unaSola: true,
                   fondoFinal,
-                  onFondoFinal: (f: "transparente" | "claro" | "oscuro") =>
-                    void elegirFondoFinal(f),
                 }
               : {})}
             onOtraFoto={otraFoto}
             onQuitar={pedirQuitarArte}
             {...(el.logo && auto.resultado.estado !== "volver-a-tomar" && el.arteDelCliente
               ? {
-                  editor: {
-                    base:
-                      el.arte?.fondoBase ??
-                      (el.logoNombre.startsWith("data:") ? el.logoNombre : auto.foto),
-                    original: fotoDelCliente,
-                    onAplicar: (png: string) => void cambiarArteEnVivo(png),
-                    onEspecial: (e: "reconstruir" | "imagen-del-cliente") => {
-                      if (e === "imagen-del-cliente") void cambiarArteEnVivo(auto.foto);
-                      else trabajarLaFoto(auto.foto, origenDeLaFoto, { reconstruir: true });
-                    },
-                  },
+                  /* Sin EDITOR EN VIVO (Diego, 2026-11-13: «quita el EDITOR
+                   * EN VIVO»). Se queda «Continuar con la imagen del cliente». */
                   onImagenDelCliente: () => void cambiarArteEnVivo(auto.foto),
                 }
               : {})}
@@ -1153,6 +1159,7 @@ export function Logo({
                    * reteniendo, y es su «Continuar» el que suelta. */
                   onSeguir: () => {
                     setRecepcion(false);
+                    hilosDesdeArreglo.current = false;
                     setSeccionHilos(true);
                   },
                 }
@@ -1257,7 +1264,8 @@ export function Logo({
     volver: () => {
       if (seccionHilos) {
         setSeccionHilos(false);
-        setRecepcion(true);
+        if (hilosDesdeArreglo.current) hilosDesdeArreglo.current = false;
+        else setRecepcion(true);
       } else if (hilos) setHilos(false);
       else if (recepcion && auto) setRecepcion(false);
       else if (delCelular) {
@@ -1369,6 +1377,13 @@ export function Logo({
               : {})}
             onSubirOtro={pedirQuitarArte}
             onAgregarOtro={onAgregarOtro}
+            /* El fondo ya no se elige en el arreglo (Diego, 2026-11-13): se
+             * abre el estudio de los hilos, que lo trae. */
+            onHilosYFondo={() => {
+              retener();
+              hilosDesdeArreglo.current = true;
+              setSeccionHilos(true);
+            }}
             onSalir={() => {
               soltar();
               onAlTamano?.();
@@ -1489,9 +1504,23 @@ export function Logo({
             data-testid="seccion-de-hilos-paso3"
           >
             <SeccionDeHilos
-              key={src}
+              /* LA LLAVE Y EL MAPA SON DEL ARTE SIN FONDO (2026-11-13). El
+               * fondo no es un hilo: Claro/Oscuro componen el PNG sin fondo
+               * (`fondoBase`) sobre un color, así que el mapa se lee siempre
+               * de ese PNG y cambiar el fondo aquí mismo no vuelve a montar el
+               * estudio ni pierde el mapa ni el acercamiento. Con
+               * Transparente, el arte vigente ES el PNG sin fondo: se usa
+               * `src` y no un `fondoBase` que pudiera haber quedado de un arte
+               * anterior (otra foto, la vía HD). */
+              key={fondoFinal === "transparente" ? src : (el.arte?.fondoBase ?? src)}
               srcVista={alNt.png ?? src}
-              srcLimpio={src}
+              srcLimpio={fondoFinal === "transparente" ? src : (el.arte?.fondoBase ?? src)}
+              /* LOS TRES FONDOS VIVEN AQUÍ (Diego, 2026-11-13): «las opciones
+               * de transparente, claro y oscuro, ponlas en la sección del
+               * estudio de los hilos». Hacen lo mismo que hacían en «¿Así está
+               * bien?»: el elegido es el arte que continúa. */
+              fondoFinal={fondoFinal}
+              onFondoFinal={(f) => void elegirFondoFinal(f)}
               inicial={mapaLeido}
               contexto={{
                 /* El tipo de logotipo del ERP no está en la elección: hueco
@@ -1509,6 +1538,7 @@ export function Logo({
               etiquetaContinuar={onAlTamano ? "Siguiente: dónde va" : "Continuar"}
               bloqueo={edicionDelLogo(el).hilos ? null : edicionDelLogo(el).motivo}
               onContinuar={() => {
+                hilosDesdeArreglo.current = false;
                 setSeccionHilos(false);
                 soltar();
                 /* Directo al tamaño: ya no hay un segundo «Siguiente» que tocar. */
@@ -1516,7 +1546,8 @@ export function Logo({
               }}
               onVolver={() => {
                 setSeccionHilos(false);
-                setRecepcion(true);
+                if (hilosDesdeArreglo.current) hilosDesdeArreglo.current = false;
+                else setRecepcion(true);
               }}
             />
           </div>

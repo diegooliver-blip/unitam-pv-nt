@@ -27,7 +27,6 @@ import type { EtapaAutomatica, IdEtapaAutomatica } from "./tipos";
 import { AsiLoHice } from "../AsiLoHice";
 import type { PasoDeLaCorrida } from "../asi-lo-hice";
 import type { OrigenDeLaFoto } from "./ProcesoDelLogotipo";
-import { EditorEnVivo, type EspecialDelEditor } from "@/components/flujo/paso3/editor/EditorEnVivo";
 import type { HdEnPantalla } from "@/lib/logo-hd";
 import { MENSAJE_HD_NO_DISPONIBLE } from "@/lib/logo-hd-mensajes";
 import { TEXTO_DEL_AVISO, type AvisoDelRecuadro } from "@/lib/recorte-manual";
@@ -116,20 +115,14 @@ export type PropsResultadoDelLogotipo = {
   /** LA VÍA HD (Diego, 2026-10-07, `src/lib/logo-hd.ts`): si pasó la
    *  compuerta, su PNG ES «Así lo dejamos»; si no, se ofrece aparte. */
   hd?: HdEnPantalla | null;
-  /** UNA SOLA IMAGEN Y SU FONDO (Diego, 2026-10-20, paso 4.1 del pedido). Con
-   *  `onFondoFinal` el resultado enseña sólo el logotipo, sin fondo, y arriba
-   *  los tres fondos del estudio de hilos: el elegido es el que continúa. */
+  /** UNA SOLA IMAGEN (Diego, 2026-10-20, paso 4.1 del pedido): con `unaSola`
+   *  el resultado enseña sólo el logotipo, sobre el fondo con el que continúa
+   *  (`fondoFinal`). LOS TRES FONDOS YA NO SE ELIGEN AQUÍ (Diego, 2026-11-13:
+   *  «quita el EDITOR EN VIVO y las opciones de transparente, claro y oscuro,
+   *  ponlas en la sección del estudio de los hilos»): viven en
+   *  `SeccionDeHilos` (`onFondoFinal`). */
+  unaSola?: boolean;
   fondoFinal?: FondoFinal;
-  onFondoFinal?: (f: FondoFinal) => void;
-  /** EL EDITOR EN VIVO en «¿Así está bien?» (Diego, 2026-10-29): ajustes
-   *  rápidos y chat sobre el arte sin fondo (`base`). Cada cambio llega con
-   *  `onAplicar` y el pedido lo toma como el arte. */
-  editor?: {
-    base: string;
-    original: string | null;
-    onAplicar: (png: string) => void;
-    onEspecial: (e: EspecialDelEditor) => void;
-  };
   /** «Continuar con la imagen del cliente», por si no se detectó bien. */
   onImagenDelCliente?: () => void;
   /** «Agregar otro logotipo», aquí mismo. */
@@ -137,11 +130,6 @@ export type PropsResultadoDelLogotipo = {
 };
 
 export type FondoFinal = "transparente" | "claro" | "oscuro";
-const FONDOS: { id: FondoFinal; que: string }[] = [
-  { id: "transparente", que: "Transparente" },
-  { id: "claro", que: "Claro" },
-  { id: "oscuro", que: "Oscuro" },
-];
 
 export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
   /* La lupa no es un paso: se abre y se cierra sin tocar el pedido. */
@@ -334,35 +322,19 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
   ) : null;
 
   /* ── UNA SOLA IMAGEN (pedido, 2026-10-20) ──────────────────────────────── */
-  if (p.onFondoFinal && !p.reconstruccion) {
+  if (p.unaSola && !p.reconstruccion) {
     const fondo = p.fondoFinal ?? "transparente";
     /* La imagen sin fondo: la base guardada o, al llegar, el arte del pedido. */
     const una = p.alNt ?? p.recortada ?? arte;
     return (
       <section
-        className={`br-resultado br-resultado--una${p.editor ? " vidrio br-una--con-editor" : ""}`}
+        className="br-resultado br-resultado--una"
         data-testid="resultado-del-logotipo"
         data-estado={p.estado}
         data-fondo={fondo}
       >
         <header className="br-una__cabeza">
           <h2 className="br-titulo">¿Así está bien?</h2>
-          <div className="br-una__fondos" role="radiogroup" aria-label="Fondo del logotipo">
-            {FONDOS.map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                role="radio"
-                aria-checked={fondo === f.id}
-                data-testid={`fondo-${f.id}`}
-                className="br-una__fondo"
-                onClick={() => p.onFondoFinal?.(f.id)}
-              >
-                <span className="br-una__muestra" data-fondo={f.id} aria-hidden="true" />
-                {f.que}
-              </button>
-            ))}
-          </div>
         </header>
         <div className="br-una__cuerpo">
           <figure className="br-una__marco" data-fondo={fondo}>
@@ -384,26 +356,6 @@ export function ResultadoDelLogotipo(p: PropsResultadoDelLogotipo) {
               </button>
             )}
           </figure>
-          {p.editor && (
-            <EditorEnVivo
-              className="br-una__editor"
-              src={p.editor.base}
-              original={p.editor.original}
-              onAplicar={p.editor.onAplicar}
-              onEspecial={p.editor.onEspecial}
-              rapidas={[
-                "mejorar-luz",
-                "recortar-orillas",
-                "mas-nitidez",
-                "quitar-fondo-entre-secciones",
-                "reescanear-limite",
-                "quitar-manchas",
-                "mas-contraste",
-                "colores-vivos",
-                "girar-derecha",
-              ]}
-            />
-          )}
         </div>
         {deCerca && (
           <ZoomExtremo vectorUrl={borrador} raster={una} onCerrar={() => setDeCerca(false)} />

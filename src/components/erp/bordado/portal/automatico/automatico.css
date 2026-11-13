@@ -1394,54 +1394,6 @@
   justify-content: space-between;
   gap: 12px;
 }
-.br-una__fondos {
-  display: inline-flex;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid var(--tela-borde);
-  border-radius: var(--radius-pill);
-  background: var(--tela-fondo);
-}
-.br-una__fondo {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--tela-texto-2);
-  font: 600 0.875rem/1 var(--tela-letra-trabajo);
-  cursor: pointer;
-  transition:
-    background-color var(--duration-base) var(--ease-out-expo),
-    color var(--duration-base) var(--ease-out-expo);
-}
-.br-una__fondo[aria-checked="true"] {
-  background: var(--tela-navy);
-  color: var(--color-neutral-0);
-}
-.br-una__fondo:focus-visible {
-  outline: 3px solid var(--tela-azure);
-  outline-offset: 2px;
-}
-.br-una__muestra {
-  width: 14px;
-  height: 14px;
-  border-radius: var(--radius-pill);
-  box-shadow: inset 0 0 0 1px var(--tela-borde);
-}
-.br-una__muestra[data-fondo="transparente"] {
-  background: repeating-conic-gradient(var(--tela-borde) 0 25%, var(--tela-fondo) 0 50%) 0 0 / 8px
-    8px;
-}
-.br-una__muestra[data-fondo="claro"] {
-  background: var(--color-neutral-0);
-}
-.br-una__muestra[data-fondo="oscuro"] {
-  background: var(--tela-navy);
-}
 .br-una__marco {
   position: relative;
   display: grid;
@@ -1491,45 +1443,9 @@
   justify-content: flex-end;
   gap: 10px;
 }
-/* CON EL EDITOR EN VIVO (Diego, 2026-10-29): lámina de vidrio, el logotipo a
- * la izquierda y el editor a la derecha, del mismo alto. */
-.br-una--con-editor {
-  padding: 20px;
-  border-radius: var(--radius-panel);
-}
 .br-una__cuerpo {
   display: grid;
   gap: 14px;
-}
-.br-una--con-editor {
-  gap: 12px;
-}
-.br-una--con-editor .br-una__cuerpo {
-  grid-template-columns: minmax(0, 1fr) minmax(360px, 1fr);
-  align-items: stretch;
-}
-/* Cabe con sus acciones sobre la barra de «Atrás» en 1920×1080. */
-.br-una--con-editor .br-una__marco {
-  height: clamp(260px, calc(100dvh - 780px), 520px);
-  padding: 32px;
-}
-.br-una--con-editor .editor-vivo__chip {
-  min-height: 32px;
-  padding: 0 11px;
-  font-size: 0.76rem;
-}
-/* Los ajustes envuelven a la fila siguiente: en una rejilla que se desplazaba
- * de lado, su ancho mínimo empujaba al editor fuera del cuerpo y la fila
- * quedaba cortada (1536×730: hasta x=1621; 1180×820: x=1443). */
-.br-una--con-editor .editor-vivo {
-  min-width: 0;
-}
-.br-una--con-editor .editor-vivo__chip {
-  white-space: nowrap;
-}
-.br-una--con-editor .editor-vivo__mensajes {
-  min-height: 40px;
-  max-height: 90px;
 }
 /* «Agregar otro logotipo» a la izquierda de las acciones, en píldora. */
 .br-una__otro {
@@ -1552,14 +1468,6 @@
 .br-una__agregar:hover {
   background: var(--color-neutral-0);
 }
-.br-una__editor {
-  min-height: 0;
-}
-@media (max-width: 900px) {
-  .br-una--con-editor .br-una__cuerpo {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 @keyframes br-una-entra {
   from {
     opacity: 0;
@@ -1570,7 +1478,6 @@
   .br-una__marco > img {
     animation: none;
   }
-  .br-una__fondo,
   .br-una__marco {
     transition: none;
   }

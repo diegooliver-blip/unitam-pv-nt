@@ -5,14 +5,16 @@ import { abrirTalla, altaRapida, cruzarElMarcado, entrar } from "./entrar";
 /* v75 · EL ARREGLO DEL LOGOTIPO NUEVO Y EL EDITOR EN VIVO (Diego, 2026-10-29).
  *
  * Cada pedido de esa tanda, con su comprobación:
- *  1. «¿Así está bien?» trae el editor en vivo: un chip cambia el logotipo,
- *     «Deshacer» lo regresa idéntico y una frase escrita también lo cambia.
+ *  1. (2026-11-13) «¿Así está bien?» YA NO trae el editor en vivo ni los
+ *     fondos: Diego pidió quitarlo y llevar Transparente · Claro · Oscuro al
+ *     estudio de los hilos. Antes: un chip cambiaba el logotipo.
  *  2. El pop-up «Estudio de logotipos» ya no existe en ningún momento.
  *  3. «Agregar otro logotipo» funciona desde «¿Así está bien?» y desde el
  *     arreglo, y TODOS los botones de las dos pantallas reciben el toque (no
  *     los tapa nada: así fallaba el «+» en la tablet, bajo la barra fija).
- *  4. El arreglo enseña el logotipo COMPLETO y alejado, con el panel alto, el
- *     editor, «Antes / Ahora» y «Continuar con la imagen del cliente».
+ *  4. El arreglo enseña el logotipo COMPLETO y alejado, con el panel alto,
+ *     «Hilos y fondo» y «Continuar con la imagen del cliente» (sin editor
+ *     desde el 2026-11-13).
  * Corre en 1920×1080 y en iPad. La foto vive fuera de git: sin ella, se salta. */
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
@@ -63,16 +65,17 @@ async function tapados(zona: Locator): Promise<string[]> {
   return malos;
 }
 
-const srcDe = (img: Locator) => img.evaluate((i) => (i as HTMLImageElement).src);
-
-test("«¿Así está bien?» con editor en vivo y sin el pop-up viejo", async ({ page }) => {
+test("«¿Así está bien?» sin editor en vivo ni fondos, y sin el pop-up viejo", async ({ page }) => {
   test.skip(!BIMBO, "falta la foto de prueba (fuera de git)");
   test.setTimeout(300_000);
   const resultado = await alResultado(page);
-  const editor = resultado.getByTestId("editor-en-vivo");
-  await expect(editor).toBeVisible();
+  /* Diego, 2026-11-13: «quita el EDITOR EN VIVO y las opciones de
+   * transparente, claro y oscuro, ponlas en la sección del estudio de los
+   * hilos». */
+  await expect(resultado.getByTestId("editor-en-vivo")).toHaveCount(0);
+  await expect(resultado.locator('[data-testid^="fondo-"]')).toHaveCount(0);
 
-  /* En 1920×1080, la pantalla con su editor cabe sobre la barra de «Atrás». */
+  /* En 1920×1080, la pantalla cabe sobre la barra de «Atrás». */
   const vista = page.viewportSize()!;
   if (vista.height >= 1000) {
     await resultado.scrollIntoViewIfNeeded();
@@ -81,20 +84,6 @@ test("«¿Así está bien?» con editor en vivo y sin el pop-up viejo", async ({
     expect(R.y + R.height).toBeLessThanOrEqual(barra.y + 2);
   }
   if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/asi-esta-bien.png` });
-  const img = resultado.locator(".br-una__marco img");
-  const s0 = await srcDe(img);
-  /* Un ajuste que siempre cambia algo; «Mejorar luz» deja igual un logotipo
-   * que ya está bien de luz (y lo dice). */
-  await editor.getByTestId("editor-girar-derecha").click();
-  await expect.poll(() => srcDe(img), { timeout: 15_000 }).not.toBe(s0);
-  await editor.getByTestId("editor-deshacer").click();
-  await expect.poll(() => srcDe(img), { timeout: 15_000 }).toBe(s0);
-  await editor.getByTestId("editor-texto").fill("gíralo");
-  await editor.getByTestId("editor-texto").press("Enter");
-  await expect.poll(() => srcDe(img), { timeout: 15_000 }).not.toBe(s0);
-  if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/asi-esta-bien-editado.png` });
-  await editor.getByTestId("editor-original").click();
-  await expect.poll(() => srcDe(img), { timeout: 15_000 }).toBe(s0);
 
   expect(await tapados(resultado), "botones tapados en «¿Así está bien?»").toEqual([]);
   await expect(page.getByText("Estudio de logotipos")).toHaveCount(0);
@@ -137,15 +126,11 @@ test("el arreglo nuevo: logotipo completo, panel alto, editor y sus acciones", a
   await arreglo.getByTestId("arreglo-alejar").click();
   await expect(lienzo).toHaveAttribute("data-escala", "0.65");
 
-  /* El editor cambia el arte en la vista y aparece «Antes / Ahora». */
-  const s0 = await srcDe(lienzo.locator("img"));
-  await arreglo.getByTestId("editor-girar-derecha").click();
-  await expect.poll(() => srcDe(lienzo.locator("img")), { timeout: 15_000 }).not.toBe(s0);
-  await expect(arreglo.getByTestId("arreglo-antes")).toBeVisible();
-  await expect(arreglo.getByTestId("arreglo-guardar")).toHaveText(/Guardar cambios/);
-  await arreglo.getByTestId("arreglo-antes").click();
-  await expect.poll(() => srcDe(lienzo.locator("img"))).toBe(s0);
-  await arreglo.getByTestId("arreglo-ahora").click();
+  /* Sin editor en vivo ni fondos (2026-11-13): «Hilos y fondo» abre el
+   * estudio de los hilos, que es donde se elige el fondo. */
+  await expect(arreglo.getByTestId("editor-en-vivo")).toHaveCount(0);
+  await expect(arreglo.locator('[data-testid^="arreglo-fondo-"]')).toHaveCount(0);
+  await expect(arreglo.getByTestId("arreglo-hilos-y-fondo")).toBeEnabled();
   if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/arreglo.png` });
 
   await expect(arreglo.getByTestId("arreglo-imagen-del-cliente")).toBeVisible();

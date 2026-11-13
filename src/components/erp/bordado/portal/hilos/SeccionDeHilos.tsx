@@ -59,6 +59,26 @@ type Props = {
   /** Logotipo de otra sucursal (Diego, 2026-10-23): los hilos no se cambian;
    *  el texto dice por qué (`edicionDelLogo`). */
   bloqueo?: string | null;
+  /** EL FONDO CON EL QUE CONTINÚA EL LOGOTIPO (Diego, 2026-11-13: «quita…
+   *  las opciones de transparente, claro y oscuro, ponlas en la sección del
+   *  estudio de los hilos»). Con `onFondoFinal`, los tres fondos de la barra
+   *  ya no son sólo vista: el elegido es el arte del pedido (`Logo.tsx`,
+   *  `elegirFondoFinal`), igual que antes en «¿Así está bien?». Sin él
+   *  (/logotipo, el ajuste) siguen siendo sólo vista. */
+  fondoFinal?: FondoFinal;
+  onFondoFinal?: (f: FondoFinal) => void;
+};
+
+export type FondoFinal = "transparente" | "claro" | "oscuro";
+const A_FINAL: Record<"cuadros" | "claro" | "marino", FondoFinal> = {
+  cuadros: "transparente",
+  claro: "claro",
+  marino: "oscuro",
+};
+const DE_FINAL: Record<FondoFinal, "cuadros" | "claro" | "marino"> = {
+  transparente: "cuadros",
+  claro: "claro",
+  oscuro: "marino",
 };
 
 /* Color estimado por nombre (Diego, 2026-10-07): se pinta como cualquier otro
@@ -116,6 +136,8 @@ export function SeccionDeHilos({
   etiquetaContinuar = "Continuar",
   medidaCm = null,
   bloqueo = null,
+  fondoFinal,
+  onFondoFinal,
 }: Props) {
   const [mapa, setMapa] = useState<MapaDeHilos>(() => inicial ?? mapaVacio());
   const [activo, setActivo] = useState<HiloActivo | null>(null);
@@ -124,7 +146,12 @@ export function SeccionDeHilos({
   const [motivo, setMotivo] = useState<string | null>(null);
   /* Herramientas del escenario: sólo vista, nada viaja al pedido. */
   const [zoom, setZoom] = useState<number>(1);
-  const [fondo, setFondo] = useState<Fondo>("cuadros");
+  const [fondoVista, setFondoVista] = useState<Fondo>("cuadros");
+  const fondo: Fondo = onFondoFinal ? DE_FINAL[fondoFinal ?? "transparente"] : fondoVista;
+  const setFondo = (f: Fondo) => {
+    if (onFondoFinal) onFondoFinal(A_FINAL[f]);
+    else setFondoVista(f);
+  };
   /* El hilo bajo el dedo o el puntero: se asoma en la imagen sin activarlo. */
   const [asomado, setAsomado] = useState<string | null>(null);
 
@@ -318,7 +345,13 @@ export function SeccionDeHilos({
                   +
                 </button>
               </div>
-              <div className="hl-barra__grupo" role="group" aria-label="Fondo de la vista">
+              <div
+                className="hl-barra__grupo"
+                role="group"
+                aria-label={onFondoFinal ? "Fondo del logotipo" : "Fondo de la vista"}
+                data-fondo-final={onFondoFinal ? (fondoFinal ?? "transparente") : undefined}
+                data-testid="hilos-fondos"
+              >
                 {FONDOS.map((f) => (
                   <button
                     key={f.id}
@@ -327,6 +360,7 @@ export function SeccionDeHilos({
                     aria-pressed={fondo === f.id}
                     onClick={() => setFondo(f.id)}
                     data-testid={`hilos-fondo-${f.id}`}
+                    data-fondo-final={onFondoFinal ? A_FINAL[f.id] : undefined}
                   >
                     <span className="hl-barra__muestra" data-fondo={f.id} aria-hidden="true" />
                     {f.que}

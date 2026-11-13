@@ -1,9 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, ImagePlus, ImageUp, Minus, Plus, Save, Scan, X } from "lucide-react";
+import {
+  Check,
+  ImagePlus,
+  ImageUp,
+  Minus,
+  Palette,
+  Plus,
+  Save,
+  Scan,
+  Wand2,
+  X,
+} from "lucide-react";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import type { MapaDeHilos } from "@/lib/hilos-mapa";
-import { EditorEnVivo, type EspecialDelEditor } from "./editor/EditorEnVivo";
-import "./editor/editor-en-vivo.css";
 import "./arreglo-del-logotipo.css";
 
 /* EL ARREGLO DEL LOGOTIPO (Diego, 2026-10-29: «TODA esta sección de ARREGLO
@@ -18,14 +27,19 @@ import "./arreglo-del-logotipo.css";
  *   IZQUIERDA  el logotipo COMPLETO, alejado («se ve muy enfocado, que se le
  *              haga un poco de zoom out»), sobre el fondo elegido, con su
  *              acercar/alejar y «Antes / Ahora».
- *   DERECHA    el panel alto: fondo, medida, hilos, el EDITOR EN VIVO (chips
- *              de ajuste y chat) y las acciones, entre ellas «Continuar con la
- *              imagen del cliente» por si el sistema no lo detectó bien.
+ *   DERECHA    el panel alto: medida, hilos y las acciones, entre ellas
+ *              «Continuar con la imagen del cliente» por si el sistema no lo
+ *              detectó bien.
  *
- * Nada se escribe en el pedido hasta «Guardar cambios»: el editor trabaja
- * sobre una copia (`arte`), y salir con cambios sin guardar se pregunta. Al
- * guardar, `Logo.guardarArreglo` compone el fondo, vuelve a trazar el contorno
- * y escribe una sola vez. */
+ * SIN EDITOR EN VIVO NI FONDOS (Diego, 2026-11-13: «quita el EDITOR EN VIVO y
+ * las opciones de transparente, claro y oscuro, ponlas en la sección del
+ * estudio de los hilos»). El fondo se elige en el estudio de los hilos
+ * («Hilos y fondo» lo abre); aquí se ve el que ya tiene y se guarda igual.
+ * «Convertir en una imagen nueva», que vivía en el editor, queda como botón.
+ *
+ * Nada se escribe en el pedido hasta «Guardar cambios»; salir con cambios sin
+ * guardar se pregunta. Al guardar, `Logo.guardarArreglo` compone el fondo,
+ * vuelve a trazar el contorno y escribe una sola vez. */
 
 export type FondoDelArreglo = "transparente" | "claro" | "oscuro";
 
@@ -33,15 +47,9 @@ export type ArregloGuardado = {
   fondo: FondoDelArreglo;
   anchoCm: number | null;
   altoCm: number | null;
-  /** El arte nuevo SIN fondo, si el editor lo cambió (o la foto del cliente). */
+  /** El arte nuevo SIN fondo: la foto del cliente, si se eligió. */
   arte?: string | undefined;
 };
-
-const FONDOS: readonly { id: FondoDelArreglo; titulo: string }[] = [
-  { id: "transparente", titulo: "Sin fondo" },
-  { id: "claro", titulo: "Blanco" },
-  { id: "oscuro", titulo: "Marino" },
-];
 
 const aNumero = (s: string): number | null => {
   const n = Number(s.replace(",", "."));
@@ -66,6 +74,7 @@ export function ArregloDelLogotipo({
   onReconstruir,
   onSubirOtro,
   onAgregarOtro,
+  onHilosYFondo,
   onSalir,
 }: {
   /** El PNG sin fondo: la vista le pone el fondo elegido por CSS. */
@@ -85,15 +94,19 @@ export function ArregloDelLogotipo({
   onReconstruir?: (() => void) | undefined;
   onSubirOtro: () => void;
   onAgregarOtro?: (() => void) | undefined;
+  /** Abre el estudio de los hilos, donde se elige el fondo. */
+  onHilosYFondo?: (() => void) | undefined;
   /** Sale sin escribir nada (ya se preguntó si había cambios). */
   onSalir: () => void;
 }) {
-  const [fondo, setFondo] = useState<FondoDelArreglo>(fondoInicial);
+  /* El fondo ya no se cambia aquí: se ve y se guarda el que trae. */
+  const fondo = fondoInicial;
   const [ancho, setAncho] = useState(anchoCm != null ? String(anchoCm) : "");
   const [alto, setAlto] = useState(altoCm != null ? String(altoCm) : "");
   const [arte, setArte] = useState(base);
-  /* El arte cambió por fuera (la vía HD, otro guardado): sin ediciones
-   * pendientes se toma el nuevo; con ediciones, se respetan. */
+  /* Sin editor, el arte sólo cambia por fuera (la vía HD, otro guardado) o
+   * con «Continuar con la imagen del cliente»: sin ediciones pendientes se
+   * toma el nuevo; con ediciones, se respetan. */
   const baseAnterior = useRef(base);
   useEffect(() => {
     const antes = baseAnterior.current;
@@ -110,7 +123,6 @@ export function ArregloDelLogotipo({
   const cambiaArte = arte !== base;
   const hayCambios =
     cambiaArte ||
-    fondo !== fondoInicial ||
     (anchoNuevo != null && anchoNuevo !== anchoCm) ||
     (altoNuevo != null && altoNuevo !== altoCm);
 
@@ -133,11 +145,6 @@ export function ArregloDelLogotipo({
       altoCm: altoNuevo ?? altoCm,
       ...(conArte !== base ? { arte: conArte } : {}),
     });
-
-  const especial = (e: EspecialDelEditor) => {
-    if (e === "imagen-del-cliente" && original) guardar(original);
-    else if (e === "reconstruir") onReconstruir?.();
-  };
 
   const paso = (d: 1 | -1) => {
     const i = ESCALAS.findIndex((s) => s >= escala - 1e-6);
@@ -245,25 +252,6 @@ export function ArregloDelLogotipo({
 
       {/* ── El panel ─────────────────────────────────────────────────── */}
       <aside className="arreglo__panel">
-        <div className="arreglo__bloque">
-          <p className="arreglo__etiqueta">Fondo</p>
-          <div className="arreglo__segmentos" role="radiogroup" aria-label="Fondo del logotipo">
-            {FONDOS.map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                role="radio"
-                aria-checked={fondo === f.id}
-                data-testid={`arreglo-fondo-${f.id}`}
-                onClick={() => setFondo(f.id)}
-              >
-                <span className="arreglo__muestra" data-fondo={f.id} aria-hidden />
-                {f.titulo}
-              </button>
-            ))}
-          </div>
-        </div>
-
         <div className="arreglo__fila">
           <div className="arreglo__bloque">
             <p className="arreglo__etiqueta">Medida en la prenda</p>
@@ -308,14 +296,6 @@ export function ArregloDelLogotipo({
           )}
         </div>
 
-        <EditorEnVivo
-          className="arreglo__editor"
-          src={arte}
-          original={original}
-          onAplicar={setArte}
-          onEspecial={especial}
-        />
-
         <div className="arreglo__acciones">
           <button
             type="button"
@@ -328,6 +308,33 @@ export function ArregloDelLogotipo({
             {guardando ? "Guardando…" : hayCambios ? "Guardar cambios" : "Así está bien, seguir"}
           </button>
           <div className="arreglo__trio">
+            {onHilosYFondo && (
+              <button
+                type="button"
+                className="arreglo__secundario"
+                data-testid="arreglo-hilos-y-fondo"
+                /* Guardar sale al tamaño: con la medida cambiada, primero se
+                 * guarda; si no, el cambio se perdería al abrir los hilos. */
+                disabled={guardando || hayCambios}
+                title={hayCambios ? "Guarda primero la medida" : undefined}
+                onClick={onHilosYFondo}
+              >
+                <Palette className="size-4" />
+                Hilos y fondo
+              </button>
+            )}
+            {onReconstruir && (
+              <button
+                type="button"
+                className="arreglo__secundario"
+                data-testid="arreglo-reconstruir"
+                disabled={guardando}
+                onClick={onReconstruir}
+              >
+                <Wand2 className="size-4" />
+                Convertir en una imagen nueva
+              </button>
+            )}
             {original && (
               <button
                 type="button"
