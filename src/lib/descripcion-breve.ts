@@ -70,3 +70,35 @@ function recortar(t: string): string {
     ? t
     : `${t.slice(0, LARGO_MAXIMO_DESCRIPCION - 1).trimEnd()}…`;
 }
+
+/* LO QUE DISTINGUE VA PRIMERO EN LA TARJETA (auditoría 2026-11-12). La
+ * tarjeta del catálogo corta el nombre a 2 renglones, y en el ERP lo que
+ * separa una polo de otra («CAB», «DAMA», «ML», el color) viene después del
+ * carácter 30: siete tarjetas decían «PLAYERA TIPO POLO UNITA…». Si el
+ * nombre comparte un arranque de 2 palabras o más con otra tarjeta de la
+ * misma página, ese arranque pasa al final: «CAB NEGRO 0L · PLAYERA TIPO
+ * POLO UNITAM 50P/50A». Sólo se reordena el texto real; el nombre completo
+ * sigue en la ficha y en el `title` de la tarjeta. */
+const MIN_PALABRAS_COMUNES = 2;
+
+function palabrasComunes(a: readonly string[], b: readonly string[]): number {
+  let n = 0;
+  while (n < a.length && n < b.length && a[n] === b[n]) n += 1;
+  return n;
+}
+
+/** Para cada descripción de la página, el nombre que se pinta en la tarjeta. */
+export function nombresParaTarjetas(descripciones: readonly string[]): string[] {
+  const palabras = descripciones.map((d) => d.trim().split(/\s+/).filter(Boolean));
+  return descripciones.map((d, i) => {
+    const mias = palabras[i]!;
+    let comun = 0;
+    palabras.forEach((otras, j) => {
+      if (j !== i && descripciones[j]!.trim() !== d.trim())
+        comun = Math.max(comun, palabrasComunes(mias, otras));
+    });
+    /* Que quede algo que distinga; si todo es común, el nombre tal cual. */
+    if (comun < MIN_PALABRAS_COMUNES || comun >= mias.length) return d;
+    return `${mias.slice(comun).join(" ")} · ${mias.slice(0, comun).join(" ")}`;
+  });
+}

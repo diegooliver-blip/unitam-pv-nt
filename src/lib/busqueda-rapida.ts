@@ -49,3 +49,32 @@ export function avisoMultiplicador(cantidad: number | null): string {
   if (cantidad == null) return "";
   return `${cantidad} ${cantidad === 1 ? "pieza lista" : "piezas listas"} para asignar: toca la talla.`;
 }
+
+/** Texto listo para comparar: minúsculas y sin acentos. «bambu» encuentra
+ *  «BAMBÚ» y «puno» encuentra «PUÑO» (en mostrador se teclea sin acento). */
+export function paraComparar(s: string): string {
+  return s
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
+}
+
+/** Largo del modelo en el ERP; el SKU completo de la etiqueta trae 2 más de
+ *  talla (`PLCSCTPD0310C` + `0M` = `PLCSCTPD0310C0M`, IV00108). */
+export const LARGO_MODELO = 13;
+export const LARGO_SKU_CON_TALLA = 15;
+
+/** SKU DE 15 (modelo + talla), como se teclea en el ERP o se lee en la
+ *  etiqueta. Si el texto mide 15, no lleva espacios y sus primeros 13 son un
+ *  modelo del catálogo, devuelve el modelo y la talla; si no, null y la
+ *  búsqueda sigue con el texto tal cual. */
+export function partirSkuConTalla(
+  texto: string,
+  esModelo: (modelo: string) => boolean,
+): { modelo: string; talla: string } | null {
+  const t = texto.trim().toUpperCase();
+  if (t.length !== LARGO_SKU_CON_TALLA || /\s/.test(t)) return null;
+  const modelo = t.slice(0, LARGO_MODELO);
+  if (!esModelo(modelo)) return null;
+  return { modelo, talla: t.slice(LARGO_MODELO) };
+}

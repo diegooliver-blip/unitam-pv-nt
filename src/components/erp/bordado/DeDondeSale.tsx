@@ -28,7 +28,7 @@ import {
   useLogotiposEnSucursales,
   useUsoDeLogotiposDelCliente,
 } from "@/lib/erp/bridge-cliente";
-import { ordenarPorUltimoUso, textoDeUso } from "@/lib/erp/historial-de-logotipos";
+import { ordenarPorUltimoUso, textoDeUso, ultimoALaVista } from "@/lib/erp/historial-de-logotipos";
 import {
   SUCURSAL_DEL_INDICE,
   type EleccionDelOriginal,
@@ -228,7 +228,6 @@ export function DeDondeSale({
   const claveCliente = encabezado.registrado ? encabezado.clienteClave.trim() : "";
   const usos = useUsoDeLogotiposDelCliente(claveCliente || null).r?.datos ?? null;
   const suyosPorUso = useMemo(() => (suyos ? ordenarPorUltimoUso(suyos, usos) : []), [suyos, usos]);
-  const ultimoSuyo = suyosPorUso.slice(0, 1);
   /* LOGOTIPOS QUE HA USADO (Diego, 2026-10-19: «no lo muestres en el
    * catálogo, muéstralo en la sección de logotipos»). Vivía en
    * `ComprasAnteriores` (2026-10-15). Aquí respeta el «solamente el último»
@@ -250,7 +249,12 @@ export function DeDondeSale({
     return ordenarPorUltimoUso(base, usos);
   }, [usos, logosDelErp]);
 
-  const yaTiene = suyos !== null && suyos.length > 0;
+  /* Uno solo a la vista: el último de los suyos o, si el índice por nombre no
+   * trae ninguno, el último que ha usado. «Todavía no tiene» sólo cuando
+   * ninguna de las dos fuentes trajo uno (`ultimoALaVista`). */
+  const aLaVista = ultimoALaVista(suyosPorUso, usados);
+  const ultimoSuyo = aLaVista ? [aLaVista.logo] : [];
+  const yaTiene = aLaVista !== null;
   const pregunta = "¿Cómo nos pasa su logotipo?";
 
   return (
@@ -337,7 +341,7 @@ export function DeDondeSale({
        * digitalizado, sin cargo nuevo y con la puntada idéntica a la del
        * pedido anterior. Desde el 2026-10-15 va debajo de las tres burbujas,
        * que siguen el orden de Diego. */}
-      {suyos !== null && (
+      {(suyos !== null || yaTiene) && (
         <section className="mt-5">
           <p className="flex items-center gap-1.5 text-[13px] font-semibold">
             <BadgeCheck
@@ -358,7 +362,9 @@ export function DeDondeSale({
               <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
                 Ya está digitalizado: un toque y queda igualito al pedido anterior,{" "}
                 <b className="text-foreground">sin volver a cobrar la digitalización</b>.
-                {suyos.length > 1 && " ¿Otro suyo? Búsquelo en «De los que ya existen»."}
+                {aLaVista &&
+                  aLaVista.cuantos > 1 &&
+                  " ¿Otro suyo? Búsquelo en «De los que ya existen»."}
               </p>
               <ul className="mt-2.5 grid w-40 grid-cols-1 gap-2.5" data-testid="ultimo-logotipo">
                 {ultimoSuyo.map((f, i) => (
@@ -373,7 +379,7 @@ export function DeDondeSale({
                       title={`${f.clave} · ${f.descripcion}`}
                       className="tarjeta-invita press w-full overflow-hidden rounded-2xl border-2 border-border bg-card p-1.5 text-left active:border-azure"
                     >
-                      {f.arte || hayImagenesDelNt ? (
+                      {("arte" in f && f.arte) || hayImagenesDelNt ? (
                         <img
                           src={urlArteLogo(f.clave)}
                           alt={f.descripcion}

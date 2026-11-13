@@ -12,6 +12,7 @@ import {
   fechaDeUso,
   ordenarPorUltimoUso,
   textoDeUso,
+  ultimoALaVista,
 } from "../../src/lib/erp/historial-de-logotipos";
 
 let fallas = 0;
@@ -137,6 +138,27 @@ ok(
   (otro.cuerpo as { datos: unknown[] }).datos.length === 0,
   "otro cliente: lista vacía, sin inventar",
 );
+
+// El único a la vista en 4.1: nunca «todavía no tiene» con usados en la lista.
+{
+  const usadosSinte = [
+    { clave: "ZZ010", descripcion: "" },
+    { clave: "ZZ011", descripcion: "" },
+  ];
+  const v = ultimoALaVista([] as { clave: string }[], usadosSinte);
+  ok(
+    v !== null && v.logo.clave === "ZZ010" && v.de === "usados" && v.cuantos === 2,
+    "a la vista: índice vacío y usados → el último usado, no «todavía no tiene»",
+  );
+  const s = ultimoALaVista([{ clave: "ZZ001" }], usadosSinte);
+  ok(
+    s?.logo.clave === "ZZ001" && s.de === "suyos" && s.cuantos === 3,
+    "a la vista: los suyos ganan",
+  );
+  const rep = ultimoALaVista([{ clave: "ZZ010" }], [{ clave: "zz010 " }]);
+  ok(rep?.cuantos === 1, "a la vista: la misma clave en las dos fuentes cuenta una vez");
+  ok(ultimoALaVista([], []) === null, "a la vista: ninguna fuente trae uno → null");
+}
 
 console.log(fallas ? `\n${fallas} falla(s)` : "\nTodo OK");
 process.exit(fallas ? 1 : 0);
