@@ -4,7 +4,6 @@ import { DocumentoPedido } from "@/components/DocumentoPedido";
 import { Home } from "lucide-react";
 import { EnvioAlPuntoDeVenta } from "@/components/flujo/cierre/EnvioAlPuntoDeVenta";
 import { fichasConArte } from "@/components/flujo/ficha-del-pedido";
-import type { EntradaDelPdf } from "@/lib/pdf/entrada";
 import type { AltaDeLogotipoNT } from "@/lib/alta-nt/contrato";
 import { ESTATUS, SUCURSALES, formatoMXN } from "@/lib/datos-reales";
 import { usePedido } from "@/lib/pedido-erp";
@@ -21,8 +20,6 @@ export function ComprobanteLevantado({
   folio: string;
   conArte: ReturnType<typeof fichasConArte>;
   altasNT: (AltaDeLogotipoNT | null | "catalogo")[];
-  /** Ya no se usa aquí (sin «Los documentos del pedido», 2026-10-28). */
-  entradaDelPdf?: EntradaDelPdf | null;
   onSiguienteCliente: () => void;
 }) {
   const {
@@ -106,7 +103,7 @@ export function ComprobanteLevantado({
             Pedido levantado
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Entrégale el comprobante al cliente y despáchalo.
+            Dale al cliente el folio del pedido para su seguimiento y despáchalo.
           </p>
 
           {/* Ya estamos sobre la hoja de papel: el comprobante no necesita

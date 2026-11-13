@@ -25,6 +25,8 @@ import {
   huellasDelPedido,
   llaveDeEleccion,
   revisarLoFirmado,
+  esTrazoDeFirma,
+  evidenciaVencida,
 } from "@/lib/evidencia-preview";
 import { ELECCION_INICIAL, type Eleccion } from "@/lib/calculo";
 import { avisoDelCobro, huellaDelCobro } from "@/lib/cierre";
@@ -589,6 +591,35 @@ console.log("\nCantidades, lista y total tambien son lo firmado (A9)");
   comprobar(
     "un renglon en cero no cuenta: no entra a la firma",
     avisoDelCobro(firmado, huella([conTallaEnCero])) === null,
+  );
+}
+
+console.log("\nUn toque no es firma (auditoría, 2026-11-12)");
+comprobar("dedo que baja y sube sin moverse: no firma", !esTrazoDeFirma(0, 0));
+comprobar("un roce corto: no firma", !esTrazoDeFirma(2, 6));
+comprobar("un trazo de verdad: sí firma", esTrazoDeFirma(12, 180));
+
+console.log("\nLa evidencia armada antes del trazo se tira si el pedido cambia");
+{
+  const otro = paramsDeLaFirma({
+    ...PEDIDO,
+    cantidades: PEDIDO.cantidades.map((c, i) => (i === 0 ? { ...c, cantidad: c.cantidad + 2 } : c)),
+  });
+  comprobar(
+    "se tocó «Firmar», se cambió el pedido y aún no hay trazo: vencida",
+    evidenciaVencida({ armadaCon: base, ahora: otro, hayTrazo: false }),
+  );
+  comprobar(
+    "sin cambios: sigue valiendo",
+    !evidenciaVencida({ armadaCon: base, ahora: paramsDeLaFirma(PEDIDO), hayTrazo: false }),
+  );
+  comprobar(
+    "con trazo no decide esto (lo decide revisarFirma)",
+    !evidenciaVencida({ armadaCon: base, ahora: otro, hayTrazo: true }),
+  );
+  comprobar(
+    "sin evidencia armada no hay nada que tirar",
+    !evidenciaVencida({ armadaCon: null, ahora: otro, hayTrazo: false }),
   );
 }
 
