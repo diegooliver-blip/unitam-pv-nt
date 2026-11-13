@@ -255,22 +255,27 @@ export function armarPedidoPv(
    * La de un logotipo NUEVO va en su observación (pvlogoobserv); la de un
    * logotipo existente o de un texto no tiene columna propia en el NT: va en
    * las observaciones del pedido, con la posición para que el taller la ubique. */
-  const notasDeAlta = new Map<string, string[]>();
+  const notasDeAlta = new Map<string, { donde: string; nota: string }[]>();
+  /** Dónde va cada logo nuevo (modelo + posición), con nota o sin ella. */
+  const usosDeAlta = new Map<string, Set<string>>();
   const notasDelPedido: string[] = [];
   const llavesConAlta = new Set((entrada.altas ?? []).map((a) => a.llaveDeLogo ?? ""));
   for (const p of sol.partidas)
     for (const ren of p.renglones)
       for (const b of ren.bordados) {
         const nota = (b.nota ?? "").trim();
-        if (!nota) continue;
         const llave = b.modo === "imagen" ? llaveDeLogo(b) : "";
-        if (llave && llavesConAlta.has(llave)) {
+        const donde = `${p.modelo} ${b.posicion}`;
+        const esAlta = llave !== "" && llavesConAlta.has(llave);
+        if (esAlta) usosDeAlta.set(llave, (usosDeAlta.get(llave) ?? new Set()).add(donde));
+        if (!nota) continue;
+        if (esAlta) {
           const l = notasDeAlta.get(llave) ?? [];
-          if (!l.includes(nota)) l.push(nota);
+          if (!l.some((x) => x.donde === donde && x.nota === nota)) l.push({ donde, nota });
           notasDeAlta.set(llave, l);
         } else {
           const quien = b.modo === "imagen" ? b.logo || b.logoNombre : "texto";
-          const linea = `Taller ${p.modelo} ${b.posicion} (${quien}): ${nota}`;
+          const linea = conSangria(`Taller ${donde} (${quien}): `, nota);
           if (!notasDelPedido.includes(linea)) notasDelPedido.push(linea);
         }
       }
@@ -286,12 +291,17 @@ export function armarPedidoPv(
     logotipos: json.pvcatlogotipos.map(
       ({ pvlogoautorizacion, pvcatlogohil, tieneImagen, ...l }, i) => {
         const alta = entrada.altas?.[i];
+        /* pvlogoobserv es `text` y el NT la pinta en un TextBox de Windows: un
+         * salto de la caja «¿Algo más específico?» viaja como CRLF, igual que
+         * pvpedobserv (`observacionesComoElNt`); con LF solo se ve pegado. */
+        const llave = alta?.llaveDeLogo ?? "";
         const observacion = [
           (alta?.observacion ?? "").trim(),
-          ...(notasDeAlta.get(alta?.llaveDeLogo ?? "") ?? []),
+          ...notasDelLogoNuevo(notasDeAlta.get(llave) ?? [], usosDeAlta.get(llave)?.size ?? 0),
         ]
           .filter((x) => x !== "")
-          .join(" · ");
+          .join("\n")
+          .replace(/\r?\n/g, "\r\n");
         return {
           ...l,
           autorizacion: pvlogoautorizacion[0],
@@ -423,6 +433,31 @@ export function armarPedidoPv(
     pendientes: finalesRenombrados,
     listoParaEnviar: z.success && !finalesRenombrados.some(bloqueaElEnvio),
   };
+}
+
+/** SANGRÍA DE UNA NOTA DE VARIOS RENGLONES (2026-11-13, PB 10651). En el
+ *  TextBox del NT el renglón que sigue a un salto queda pegado al margen y se
+ *  lee como otra nota suelta: los renglones 2..n llevan sangría, para que se
+ *  vea que son de la nota cuyo encabezado (modelo y posición) está arriba. */
+export const SANGRIA_DE_NOTA = "    ";
+export function conSangria(encabezado: string, nota: string): string {
+  const [primero = "", ...resto] = nota.trim().split(/\r?\n/);
+  return [encabezado + primero.trim(), ...resto.map((r) => SANGRIA_DE_NOTA + r.trim())].join("\n");
+}
+
+/** Las notas de UN logotipo nuevo para su pvlogoobserv (2026-11-13, PB537).
+ *  Antes se juntaban con « · » y Diseño no sabía de qué posición era cada una.
+ *  Logo en un solo lugar con una sola nota: viaja tal cual (así quedó PB537).
+ *  Logo en más de un lugar o con más de una nota: cada nota abre con
+ *  «<modelo> <posición>: », en su propio renglón, y sus renglones siguientes
+ *  van con sangría. */
+export function notasDelLogoNuevo(
+  notas: readonly { donde: string; nota: string }[],
+  lugares: number,
+): string[] {
+  if (notas.length === 0) return [];
+  if (notas.length === 1 && lugares <= 1) return [notas[0]!.nota];
+  return notas.map((x) => conSangria(`${x.donde}: `, x.nota));
 }
 
 /** pvpedobserv.observaciones COMO LA GUARDA EL NT (2026-10-23).

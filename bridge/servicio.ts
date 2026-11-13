@@ -174,10 +174,83 @@ WHERE p.cve_cte = @cte AND k.logo IS NOT NULL AND RTRIM(k.logo) <> ''
 GROUP BY RTRIM(k.logo)
 ORDER BY MAX(p.fechagen) DESC`;
 
+/** 2026-11-13 · FAST y observaciones de un pedido (solo lectura).
+ *  spu_Pedidos_Sel no trae `pvpedidos.paquete` ni `pvpedobserv`: se leen aquí.
+ *  De pvpedobserv sólo `observaciones` (sus otras columnas son el domicilio). */
+export const SQL_PAQUETE_Y_OBSERVACIONES = `SELECT TOP 1 RTRIM(p.paquete) AS paquete,
+  CAST(o.observaciones AS varchar(max)) AS observaciones
+FROM pvpedidos p
+LEFT JOIN pvpedobserv o ON o.cve_sucursal = p.cve_sucursal AND o.serie = p.serie AND o.folio = p.folio
+WHERE p.cve_sucursal = @suc AND p.serie = @serie AND p.folio = @folio`;
+
+/** pvlogoobserv (`text`) de los logotipos del pedido, ≤ 20 claves como
+ *  parámetros @l0..@lN (nunca concatenadas). */
+export const sqlObservacionesDeLogos = (n: number): string =>
+  `SELECT TOP 50 RTRIM(cve_logotipo) AS logo, CAST(observaciones AS varchar(max)) AS observaciones
+FROM pvlogoobserv
+WHERE cve_logotipo IN (${Array.from({ length: n }, (_, i) => `@l${i}`).join(", ")})`;
+
+/** Folio del pedido como lo guarda el ERP: 15 caracteres con ceros a la
+ *  izquierda («10651» → «000000000010651»). Uno con letras queda igual. */
+export const folioDelErp = (folio: string): string =>
+  /^\d{1,15}$/.test(folio) ? folio.padStart(15, "0") : folio;
+
 export function crearServicio(op: Opciones) {
   const ahora = op.ahora ?? (() => new Date());
   const cache = new Map<string, { vence: number; valor: unknown }>();
   const origen = op.simulado ? "simulado" : "vivo";
+
+  /** FAST y observaciones del pedido (2026-11-13). Si la lectura falla, el
+   *  detalle sale sin estos campos (ausente = «no se leyó»), nunca con 'N'. */
+  const fastYObservaciones = async (
+    suc: string,
+    serie: string,
+    folio: string,
+    det: PedidoDelErp,
+  ): Promise<Pick<PedidoDelErp, "paquete" | "observaciones" | "observacionesDeLogos">> => {
+    try {
+      const consultar = op.consultor ?? (await consultorCatalogo());
+      const txt = (v: unknown) => (v == null ? null : String(v));
+      const [enc] = await consultar({
+        nombre: "pedido_paquete_observaciones",
+        texto: SQL_PAQUETE_Y_OBSERVACIONES,
+        parametros: [
+          { nombre: "suc", tipo: "varchar", largo: 15, valor: suc },
+          { nombre: "serie", tipo: "varchar", largo: 2, valor: serie },
+          { nombre: "folio", tipo: "varchar", largo: 15, valor: folio },
+        ],
+        timeoutMs: 15_000,
+      });
+      const logos = [
+        ...new Set(det.partidas.flatMap((p) => p.logos.map((l) => l.logo)).filter(Boolean)),
+      ].slice(0, 20);
+      const filas = logos.length
+        ? await consultar({
+            nombre: "pedido_logo_observaciones",
+            texto: sqlObservacionesDeLogos(logos.length),
+            parametros: logos.map((l, i) => ({
+              nombre: `l${i}`,
+              tipo: "varchar" as const,
+              largo: 15,
+              valor: l,
+            })),
+            timeoutMs: 15_000,
+          })
+        : [];
+      return {
+        paquete: txt(enc?.["paquete"])?.trim() || null,
+        observaciones: txt(enc?.["observaciones"]),
+        observacionesDeLogos: filas
+          .map((f) => ({
+            logo: (txt(f["logo"]) ?? "").trim(),
+            observaciones: txt(f["observaciones"]) ?? "",
+          }))
+          .filter((x) => x.logo !== "" && x.observaciones.trim() !== ""),
+      };
+    } catch {
+      return {};
+    }
+  };
   const circuito = op.circuito ?? new Circuito();
   const metricas = op.metricas ?? new Metricas(ahora);
   const ejecutor = ejecutorResiliente(op.ejecutor, metricas, circuito);
@@ -716,7 +789,7 @@ export function crearServicio(op: Opciones) {
     /** v45 · El detalle de una compra para «Comprar otra vez». */
     async pedido(serieCruda: string, folioCrudo: string): Promise<Salida> {
       const serie = serieCruda.trim().toUpperCase();
-      const folio = folioCrudo.trim().toUpperCase();
+      const folio = folioDelErp(folioCrudo.trim().toUpperCase());
       if (serie.length !== 2 || !folio || folio.length > 15)
         return malo(new ErrorDeParametro("Serie (2) y folio (≤ 15) inválidos"));
       let noExiste = false;
@@ -736,11 +809,11 @@ export function crearServicio(op: Opciones) {
                 }),
               )
             : null;
-          if (!det) {
+          if (!det || !sucursal) {
             noExiste = true;
             throw new Error("sin pedido");
           }
-          return det;
+          return { ...det, ...(await fastYObservaciones(sucursal, serie, folio, det)) };
         },
       );
       if (noExiste)

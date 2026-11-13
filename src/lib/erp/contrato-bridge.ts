@@ -474,6 +474,18 @@ export const PedidoDelErp = z.object({
   status: z.string(),
   estatus: z.string(),
   partidas: z.array(PartidaDelPedidoErp),
+  /** 2026-11-13 · `pvpedidos.paquete`: 'S' = pedido FAST (casilla «Pedido
+   *  Fast» → `superFast` del SP). `null` = el ERP no lo trae; ausente = un
+   *  bridge viejo o la lectura falló (no se supone 'N'). */
+  paquete: z.string().nullable().optional(),
+  /** `pvpedobserv.observaciones` (sólo esa columna: la dirección, el CP y los
+   *  teléfonos de esa tabla NO se copian). Ausente = no se leyó. */
+  observaciones: z.string().nullable().optional(),
+  /** `pvlogoobserv.observaciones` de los logotipos del pedido
+   *  (`pvPedKitLog.logo`), la nota «¿Algo más específico?» del alta. */
+  observacionesDeLogos: z
+    .array(z.object({ logo: z.string(), observaciones: z.string() }))
+    .optional(),
 });
 export type PedidoDelErp = z.infer<typeof PedidoDelErp>;
 
