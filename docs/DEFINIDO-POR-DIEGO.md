@@ -2244,3 +2244,19 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   **Cobro (2026-11-13, pendiente de confirmar con Diego):** la marca sólo fija la medida. El logotipo
   se reusa por su LN… sin cargo LG012A/LG013A y sin pedir recodificación al SP (`cargosDeRecodificacion`
   y `partidas.ts` saltan `deCompra`), como en §2026-10-06 (los servicios no se copian).
+
+## 2026-11-12 · Repetir último pedido
+
+- **2026-11-12 · «Repetir último pedido» a la mano, y sobre la copia sólo ajustes mínimos.** Con
+  cliente registrado y ERP conectado, bajo la tarjeta del cliente (`Paso1Cliente.tsx`, FUERA de la
+  tarjeta, que sigue con nombre, correo y teléfono nada más) y arriba de «Compras anteriores»
+  (`ComprasAnteriores.tsx`) va la última compra no cancelada (folio, fecha, piezas, total) con el
+  botón «Repetir último pedido»; las demás siguen debajo con «Comprar otra vez». Un toque lee la
+  compra y pregunta (`ConfirmarAccion`, foco en «Cancelar»): cuántas prendas entran, cuáles no y por
+  qué; con carrito lleno, «Agregar a lo que hay» o «Reemplazar» (dice cuántas prendas y piezas se
+  pierden). Doble toque no duplica: el botón se apaga mientras lee y el folio copiado queda «Ya
+  copiada · Deshacer»; «Deshacer» quita todo lo que agregó esa copia (si reemplazó, regresa lo de
+  antes). Los avisos viven en el pedido (`copiaDeCompra` en `pedido-erp.tsx`) y se ven en la franja
+  «Copiado de PB123 · N cosas por revisar» del momento Armar hasta cerrarla a mano. ERP caído o 404:
+  mensaje en español y «Reintentar». La copia fiel (`comprar-otra-vez.ts`, medida fija) no cambia;
+  `generado` sigue naciendo en false. Eval `reglas-repetir-ultimo-pedido.ts`.

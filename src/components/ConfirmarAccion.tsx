@@ -29,6 +29,8 @@ export function ConfirmarAccion({
   testId,
   seguroTestId,
   destruirTestId,
+  alterna,
+  destruye = true,
 }: {
   titulo: string;
   detalle?: ReactNode;
@@ -42,6 +44,10 @@ export function ConfirmarAccion({
   testId?: string;
   seguroTestId?: string;
   destruirTestId?: string;
+  /** Una tercera salida que no destruye (p. ej. «Agregar a lo que hay»). */
+  alterna?: { texto: string; onClick: () => void; testId?: string };
+  /** `false`: la acción principal no destruye y no va en rojo. */
+  destruye?: boolean;
 }) {
   const id = useId();
   const caja = useRef<HTMLDivElement>(null);
@@ -106,9 +112,9 @@ export function ConfirmarAccion({
             {titulo}
           </h2>
           {detalle && (
-            <p id={`${id}-detalle`} className="armazon-modal__texto">
+            <div id={`${id}-detalle`} className="armazon-modal__texto">
               {detalle}
-            </p>
+            </div>
           )}
           <div className="armazon-modal__botones">
             <button
@@ -122,11 +128,21 @@ export function ConfirmarAccion({
             >
               {seguro}
             </button>
+            {alterna && (
+              <button
+                type="button"
+                onClick={alterna.onClick}
+                data-testid={alterna.testId}
+                className="tela-boton-hilo"
+              >
+                {alterna.texto}
+              </button>
+            )}
             <button
               type="button"
               onClick={onConfirmar}
               data-testid={destruirTestId}
-              className="tela-boton-hilo armazon-modal__perder"
+              className={`tela-boton-hilo${destruye ? " armazon-modal__perder" : ""}`}
             >
               {destruir}
             </button>

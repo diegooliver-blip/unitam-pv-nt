@@ -173,10 +173,17 @@ export function crearClienteApi(dep: Partial<DependenciasDelCliente> = {}) {
     /* Un solo reintento, y sólo por fallo de RED (conexión rechazada,
      * reinicio del túnel), y sólo en GET (idempotente). Un tiempo agotado NO se
      * reintenta: duplicaría la espera de la colaboradora. */
+    /* El reintento cabe DENTRO del mismo tope (hallazgo 41): antes cada
+     * intento tenía el suyo y la llamada podía durar 2 × tope, más de lo que
+     * espera el navegador (`TIMEOUT_POR_RECURSO_MS` = tope + 1,5 s), que
+     * cortaba y daba por caída una respuesta que sí iba a llegar. */
+    const limite = t0 + op.timeoutMs;
     while (intentos < (esPost ? 1 : 2)) {
+      const resta = limite - Date.now();
+      if (intentos > 0 && resta < Math.min(500, op.timeoutMs / 4)) break;
       intentos += 1;
       const control = new AbortController();
-      const reloj = setTimeout(() => control.abort(), op.timeoutMs);
+      const reloj = setTimeout(() => control.abort(), Math.max(1, resta));
       try {
         respuesta = await f(destino, {
           method: esPost ? "POST" : "GET",

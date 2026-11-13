@@ -56,6 +56,23 @@ import { olvidarRelevoDelPedido } from "@/lib/relevo-del-pedido";
 import { guardarPorEnviar, leerPorEnviar, olvidarPorEnviar } from "@/lib/pedido-levantado";
 import { avisoDelCobro, huellaDelCobro } from "@/lib/cierre";
 import { conCorteDeManga } from "@/lib/manga-del-renglon";
+import { deshacerCopia } from "@/lib/repetir-ultimo-pedido";
+import type { AvisoDeCopia } from "@/lib/comprar-otra-vez";
+
+/** La última compra del ERP copiada a este pedido («Repetir último pedido»). */
+export type CopiaDeCompra = {
+  /** Folio visible (PB123). */
+  folio: string;
+  /** Llave serie+folio crudo: para no copiar dos veces la misma. */
+  llave: string;
+  /** Las partidas que agregó esta copia: «Deshacer» quita exactamente éstas. */
+  ids: string[];
+  /** Si reemplazó, lo que había antes (vuelve con «Deshacer»). */
+  antes: Partida[] | null;
+  avisos: AvisoDeCopia[];
+  /** La colaboradora cerró la franja a mano. */
+  avisosCerrados: boolean;
+};
 
 /* Estado único del pedido. Los cuatro pasos leen y escriben aquí.
  *
@@ -208,7 +225,20 @@ type Ctx = {
   agregarPartida: (p: Omit<Partida, "id" | "grupo" | "express">) => string;
   /** v45 · «Comprar otra vez»: agrega TODAS estas partidas de un jalón, con
    *  respaldo para «Deshacer», y tira la firma. Nunca marca `generado`. */
-  agregarPartidas: (ps: Omit<Partida, "id" | "grupo" | "express">[], que: string) => void;
+  agregarPartidas: (
+    ps: Omit<Partida, "id" | "grupo" | "express">[],
+    que: string,
+    opciones?: { reemplazar?: boolean },
+  ) => string[];
+  /** «Repetir último pedido» (2026-11-12): la última copia de una compra del
+   *  ERP en ESTE pedido. Vive aquí, no en la pantalla, para que sus avisos no
+   *  se pierdan al abrir una prenda o cambiar de paso (hallazgo 68) y para no
+   *  copiar dos veces el mismo folio (hallazgo 56). */
+  copiaDeCompra: CopiaDeCompra | null;
+  registrarCopia: (c: Omit<CopiaDeCompra, "avisosCerrados">) => void;
+  cerrarAvisosDeCopia: () => void;
+  /** Quita TODO lo que agregó la copia (y si reemplazó, regresa lo de antes). */
+  deshacerCopia: () => void;
   eliminarPartida: (id: string) => void;
   actualizarPartida: (id: string, p: Partial<Partida>) => void;
   actualizarRenglon: (id: string, sku: string, p: Partial<RenglonTalla>) => void;
@@ -462,20 +492,40 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const agregarPartidas = useCallback(
-    (nuevas: Omit<Partida, "id" | "grupo" | "express">[], que: string) => {
-      if (nuevas.length === 0) return;
+    (
+      nuevas: Omit<Partida, "id" | "grupo" | "express">[],
+      que: string,
+      opciones?: { reemplazar?: boolean },
+    ) => {
+      if (nuevas.length === 0) return [];
       setRespaldo({ partidas, que, en: Date.now() });
-      setPartidas((ps) => [
-        ...ps,
-        ...nuevas.map((p) => {
-          const id = nuevoId("par");
-          return { ...p, id, grupo: id, express: false };
-        }),
-      ]);
+      const conId = nuevas.map((p) => {
+        const id = nuevoId("par");
+        return { ...p, id, grupo: id, express: false };
+      });
+      setPartidas((ps) => (opciones?.reemplazar ? conId : [...ps, ...conId]));
       setFirma(null);
+      return conId.map((p) => p.id);
     },
     [partidas],
   );
+
+  const [copiaDeCompra, setCopiaDeCompra] = useState<CopiaDeCompra | null>(null);
+  const registrarCopia = useCallback(
+    (c: Omit<CopiaDeCompra, "avisosCerrados">) => setCopiaDeCompra({ ...c, avisosCerrados: false }),
+    [],
+  );
+  const cerrarAvisosDeCopia = useCallback(
+    () => setCopiaDeCompra((c) => (c ? { ...c, avisosCerrados: true } : c)),
+    [],
+  );
+  const deshacerLaCopia = useCallback(() => {
+    if (!copiaDeCompra) return;
+    setPartidas((ps) => deshacerCopia(ps, copiaDeCompra));
+    setFirma(null);
+    setRespaldo(null);
+    setCopiaDeCompra(null);
+  }, [copiaDeCompra]);
 
   const agregarDigitalizacion = useCallback((d: Omit<DigitalizacionSuelta, "id">) => {
     const id = nuevoId("dig");
@@ -1241,6 +1291,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setPartidas([]);
     setDigitalizaciones([]);
     setRespaldo(null);
+    setCopiaDeCompra(null);
     cancelarBorradorPendiente();
     olvidarBorrador();
     setBorrador(null);
@@ -1306,6 +1357,10 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     totales,
     agregarPartida,
     agregarPartidas,
+    copiaDeCompra,
+    registrarCopia,
+    cerrarAvisosDeCopia,
+    deshacerCopia: deshacerLaCopia,
     eliminarPartida,
     actualizarPartida,
     actualizarRenglon,

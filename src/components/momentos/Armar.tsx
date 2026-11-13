@@ -4,6 +4,7 @@ import { huecosDe, huecoVivo, type Hueco } from "@/lib/momentos";
 import { BloqueCliente } from "@/components/momentos/BloqueCliente";
 import { Paso1Cliente } from "@/components/flujo/Paso1Cliente";
 import { Paso2Prendas } from "@/components/flujo/Paso2Prendas";
+import { FranjaDeCopia } from "@/components/flujo/ComprasAnteriores";
 import { cargarEnReposo } from "@/lib/cargar-en-reposo";
 import { precargarCatalogo } from "@/lib/erp/precarga-catalogo";
 import { useNivelAtras } from "@/lib/atras";
@@ -235,6 +236,9 @@ export function Armar({
      * usan el ancho desde 1600 px. Dentro del estudio, su propio tope
      * (`styles-bordado.css`) decide cuánto de ese ancho toma. */
     <div className="mx-auto w-full max-w-[1180px] min-w-0 min-[1600px]:max-w-[1720px]">
+      {/* Los avisos de «Repetir último pedido» siguen aquí al abrir una
+       * prenda o cambiar de paso (hallazgo 68); se van con la ✕. */}
+      <FranjaDeCopia />
       <Escena clave={bloque} direccion={direccion}>
         <div className="w-full min-w-0">{taller}</div>
       </Escena>

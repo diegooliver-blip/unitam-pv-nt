@@ -825,7 +825,15 @@ export function useUsoDeLogotiposDelCliente(cliente: string | null) {
 /** v45 · Las últimas compras del cliente registrado; `null` = no consultar. */
 export function usePedidosDelCliente(cliente: string | null, n = 5) {
   const c = (cliente ?? "").trim().toUpperCase();
-  return useConsulta(c ? `cliente-pedidos:${c}:${n}` : null, () => bridge.pedidosDelCliente(c, n));
+  /* «Reintentar» (hallazgo 93): una vuelta nueva es otra llave, no la caída
+   * que quedó en memoria. */
+  const [vuelta, setVuelta] = useState(0);
+  const base = c ? `cliente-pedidos:${c}:${n}` : null;
+  const r = useConsulta(base && vuelta ? `${base}#${vuelta}` : base, () =>
+    bridge.pedidosDelCliente(c, n),
+  );
+  const reintentar = useCallback(() => setVuelta((v) => v + 1), []);
+  return { ...r, reintentar };
 }
 
 /** Las claves de tamaño que el ERP acepta; `null` = no consultar. */

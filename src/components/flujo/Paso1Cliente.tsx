@@ -13,6 +13,7 @@ import type { ClienteDelErp } from "@/lib/erp/contrato-bridge";
 import { listaInicialDelCliente, listasDelCliente } from "@/lib/erp/listas-del-cliente";
 import { useNivelAtras } from "@/lib/atras";
 import { useMarcarPaso } from "./navegacion";
+import { RepetirUltimoPedido } from "./ComprasAnteriores";
 
 /** Una coincidencia como la pinta la pantalla, venga del ERP o del índice. */
 type Coincidencia = { nombre: string; clave: string; etiqueta: string | null; elegir: () => void };
@@ -493,6 +494,9 @@ export function Paso1Cliente({
               sinConsultar={fichaFallo !== null}
             />
           )}
+          {/* «Repetir último pedido» (Diego, 2026-11-12): FUERA de la tarjeta,
+           * que sigue con nombre, correo y teléfono nada más. */}
+          {reconocido && <RepetirUltimoPedido />}
           {reconocido && fichaFallo && (
             <div className="mt-3 flex justify-center">
               <button
