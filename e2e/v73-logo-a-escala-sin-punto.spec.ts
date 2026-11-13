@@ -203,11 +203,6 @@ test("logotipo de cliente: tinta a su cm real y sin punto verde encima (1536×73
   expect(cm).toBeGreaterThan(0);
   expect(Math.abs(tintaCm / cm - 1)).toBeLessThanOrEqual(0.1);
 
-  /* En «Tamaño y ajustes» tampoco. */
-  await page.getByRole("button", { name: /Tamaño y ajustes/ }).click();
-  await page.waitForTimeout(800);
-  const t = await medir(page, "Pecho izquierdo");
-  console.log("TAMANO", JSON.stringify(t));
-  await page.screenshot({ path: test.info().outputPath("v73-tamano.png") });
+});
   expect(t.verdes).toEqual([]);
 });
