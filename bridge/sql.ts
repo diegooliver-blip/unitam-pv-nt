@@ -188,7 +188,7 @@ const CODIGOS_DE_RED = new Set([
   "EINSTLOOKUP",
 ]);
 
-function esDeRed(e: unknown): boolean {
+export function esDeRed(e: unknown): boolean {
   const c = (e as { code?: string } | null)?.code;
   return (c !== undefined && CODIGOS_DE_RED.has(c)) || e instanceof sql.ConnectionError;
 }

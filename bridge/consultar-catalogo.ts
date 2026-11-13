@@ -1,6 +1,6 @@
 import sql from "mssql";
 import { leerConfig, sanearMensaje, type ConfigSql } from "./config";
-import { ErrorDeRed } from "./sql";
+import { ErrorDeRed, esDeRed } from "./sql";
 
 /* CONSULTOR DEL CATÁLOGO (API v1) · SELECT parametrizados, solo lectura.
  *
@@ -88,7 +88,12 @@ export function crearConsultorSql(cfg: ConfigSql): Consultor {
     } catch (e) {
       if (e instanceof ErrorDeRed) throw e;
       const msg = sanearMensaje(e instanceof Error ? e.message : String(e), cfg);
-      throw new ErrorDeRed(`${c.nombre}: ${msg}`);
+      /* Sólo lo que de verdad es de red se reporta como red. Un error del SQL
+       * (columna renombrada, permiso, sintaxis) sale como error interno y al
+       * log: no debe apuntar a la VPN ni abrir el circuito. */
+      if (esDeRed(e)) throw new ErrorDeRed(`${c.nombre}: ${msg}`);
+      console.error(`[erp] ${c.nombre} falló en el SQL: ${msg}`);
+      throw new Error(`${c.nombre}: ${msg}`);
     } finally {
       if (reloj) clearTimeout(reloj);
     }
