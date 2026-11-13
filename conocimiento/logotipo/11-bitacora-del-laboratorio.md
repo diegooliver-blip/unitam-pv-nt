@@ -989,3 +989,26 @@ sin probar: la forma, porque la franja es un anillo de 1–2 px pegado a la fron
 interior; se mide con la erosión que ya hace `encogida`.
 
 Parche (constante con nombre, eval del acento, script de calibración): `scratchpad/mezcla-chica-v2.patch` de la sesión.
+
+## 2026-11-13 · Burger King subido como ARTE DIGITAL: la banda blanca sale a medias — DIAGNÓSTICO (sin cambio en `src/`)
+
+Queja de Diego (13-nov): «con el logo de BURGER KING no lo recortó correctamente». **No es regresión de la foto 06**:
+en main `reglas-vector-entrenamiento-recorte` da 06 a/b/c/d/f en verde (orillas −1, −1, 5, 0 px; hilo claro 25.5 %) y
+`reglas-vector-entrenamiento` 06 = 20/20 (IoU 0.95). Lo que no había en el banco era el arte DIGITAL sobre fondo liso.
+Sintéticos propios (`evals/datos/sinteticos-burger.ts`, no la marca: 5 variantes PNG/JPG/transparente/crema) por el
+pipeline de la tablet con el detector ONNX (red 0.60–0.80, todos «listo»):
+- Caja: exacta (0 px por orilla) con arco y ™. Pan claro y brillo: 100 %. Eso SÍ quedó resuelto.
+- **Lo malo: la banda blanca entre las dos mitades del pan** (donde van las letras) sale MEDIO recortada: se conserva
+  el 40–57 % del blanco, en islas pegadas a unas letras sí y a otras no. Mecanismo: `conInteriorLleno` (lógica v19,
+  `PUERTA_CERRADA` = 1 % del lado) llena los «cuartos» que sólo cierra una puerta angosta; entre letras y entre letra y
+  pan la rendija mide < 2r, así que cada hueco cuenta como cuarto y se llena, pero la banda en sí está abierta al fondo
+  por los lados y se va. Resultado: letras con manchones blancos irregulares, que a ojo se lee como «recorte mal».
+- Eval nueva `evals/datos/reglas-vector-burger-digital.ts`: (a) caja, (b) pan, (c) banda coherente (≤ 5 % o ≥ 95 %).
+  Hoy (a) 5/5, (b) 5/5, **(c) 0/5 = cifra mala conocida** (ROJO, `BURGER_EXIGIR=1` la vuelve falla).
+
+**Propuesta (no probada, 30 min no alcanzan para el banco):** en fondo liso, una pieza de fondo «abierto» que está
+emparedada por tinta en ≥ 2 lados opuestos a lo largo de ≥ 80 % de su extensión (bahía, no fondo) se decide ENTERA:
+o toda tinta (si Diego quiere la banda blanca bordada, coherente con «dentro del logo no se toca nada») o toda fondo
+(y entonces los cuartos de puerta angosta que la tocan también se van). Necesita la decisión de producto de Diego y
+pasar la compuerta (`regresion.ts`) contra el banco; el 10-04 el cierre morfológico global ya se rechazó (máscara
+55.6 → 22.2 %), por eso la regla tiene que ser local a la banda y sólo con `fondoEsLiso`.

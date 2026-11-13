@@ -1,0 +1,183 @@
+/* REGRESIÓN · el «Burger King» SUBIDO COMO ARTE DIGITAL (Diego, 2026-11-13:
+ * «con el logo de BURGER KING no lo recortó correctamente»).
+ *
+ *   npx tsx evals/datos/reglas-vector-burger-digital.ts
+ *
+ * La foto 06 (impreso fotografiado) pasa `reglas-vector-entrenamiento-recorte`
+ * y `reglas-vector-entrenamiento` 20/20; lo que no había en el banco era el
+ * ARTE DIGITAL sobre blanco liso. Sintéticos propios (`sinteticos-burger.ts`,
+ * no la marca) con las dificultades del caso: pan claro con brillo casi
+ * blanco, letras rojas con contorno blanco, arco azul abierto, ™ suelto, y la
+ * BANDA blanca entre las dos mitades del pan, abierta al fondo por los lados.
+ *
+ * Corre el pipeline de la tablet (detector ONNX si está → localizar →
+ * `prepararDesdeLaLocalizacion`) y mide sobre el LIMPIO (`alContorno`):
+ *  (a) completo: la caja del limpio coincide con la verdadera (±3 % del lado
+ *      mayor) — incluye arco y ™;
+ *  (b) el pan claro y su brillo siguen: ≥ 98 % de los píxeles de pan;
+ *  (c) BANDA COHERENTE: el blanco de la banda entre los panes se queda
+ *      entero o se va entero (≤ 5 % o ≥ 95 %). Medio recortado —islas de
+ *      blanco pegadas a unas letras sí y a otras no— es lo que Diego vio
+ *      como «no lo recortó correctamente».
+ *
+ * ESTADO 2026-11-13: (a) y (b) en verde; (c) en ROJO en las 5 variantes
+ * (cifra mala conocida, ver `11-bitacora-del-laboratorio.md` del 13-nov). Con
+ * `BURGER_EXIGIR=1` la (c) cuenta como falla; sin él se reporta. */
+
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import sharp from "sharp";
+import { localizarYPreAnalizar } from "@/lib/vector/localizar-logotipo";
+import { prepararDesdeLaLocalizacion } from "@/lib/vector/pipeline-logotipo";
+import {
+  CONTRATO_DEL_DETECTOR,
+  detectarLogotipos,
+  type Ejecutor,
+  type SalidaCruda,
+} from "@/lib/vector/detector-logotipo";
+import type { ImagenRgba } from "@/lib/vector/pre-analisis";
+import { variantesBurger } from "./sinteticos-burger";
+
+const AQUI = dirname(fileURLToPath(import.meta.url));
+const MODELO = join(AQUI, "..", "..", "public", "modelos", "detector-logotipo.onnx");
+const EXIGIR = process.env.BURGER_EXIGIR === "1";
+
+let fallas = 0;
+let conocidas = 0;
+function comprobar(que: string, ok: boolean, detalle: string, conocida = false) {
+  const marca = ok ? "  ok  " : conocida && !EXIGIR ? " ROJO " : " FALLA";
+  console.log(`${marca}  ${que} — ${detalle}`);
+  if (!ok) {
+    if (conocida && !EXIGIR) conocidas += 1;
+    else fallas += 1;
+  }
+}
+
+async function aRgba(buf: Buffer): Promise<ImagenRgba> {
+  const { data, info } = await sharp(buf).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  return { data: new Uint8ClampedArray(data), width: info.width, height: info.height };
+}
+
+let ejecutar: Ejecutor | null = null;
+if (existsSync(MODELO)) {
+  const ort = await import("onnxruntime-node");
+  const sesion = await ort.InferenceSession.create(MODELO);
+  const nombre = CONTRATO_DEL_DETECTOR.entrada ?? sesion.inputNames[0]!;
+  ejecutar = async (entrada, forma) =>
+    (await sesion.run({
+      [nombre]: new ort.Tensor("float32", entrada, forma as number[]),
+    })) as unknown as SalidaCruda;
+} else console.log("  AVISO  sin modelo: sólo el localizador clásico.");
+
+const esBlanco = (d: Uint8ClampedArray, k: number) =>
+  d[k]! > 235 && d[k + 1]! > 235 && d[k + 2]! > 235;
+/** Pan: amarillo/naranja (rojo alto, verde medio, azul bajo) o su brillo crema. */
+const esPan = (d: Uint8ClampedArray, k: number) =>
+  d[k]! > 225 && d[k + 1]! > 110 && d[k + 2]! < 210 && d[k]! - d[k + 2]! > 40;
+
+console.log("\nBURGER DIGITAL · el recorte del arte sobre fondo liso\n");
+for (const v of await variantesBurger()) {
+  const foto = await aRgba(v.buffer);
+  const dets = ejecutar ? await detectarLogotipos(foto, ejecutar) : null;
+  const loc = localizarYPreAnalizar(foto, dets, dets ? null : "sin-modelo");
+  const r = prepararDesdeLaLocalizacion(loc);
+  console.log(`${v.id}  (${r.estado})`);
+  const lim = r.alContorno;
+  if (!lim || r.recorte.width !== foto.width || r.recorte.height !== foto.height) {
+    comprobar(
+      "hay limpio en coordenadas de la foto",
+      false,
+      "sin limpio o el recorte cambió de tamaño",
+    );
+    continue;
+  }
+  const ce = lim.cajaEnEntrada;
+  const cs = lim.cajaEnSalida;
+  const tol = 0.03 * Math.max(foto.width, foto.height);
+  const [x0, y0, x1, y1] = v.caja;
+  const dif = [ce.x - x0, ce.y - y0, ce.x + ce.ancho - x1, ce.y + ce.alto - y1];
+  comprobar(
+    "(a) completo: caja del limpio = caja verdadera",
+    dif.every((d) => Math.abs(d) <= tol),
+    `orillas ${dif.map((d) => Math.round(d)).join(", ")} px, tol ±${Math.round(tol)}`,
+  );
+  /* ¿El píxel (x, y) de la foto es tinta en el limpio? */
+  const W = lim.imagen.width;
+  const tinta = (x: number, y: number) => {
+    const X = x - ce.x + cs.x;
+    const Y = y - ce.y + cs.y;
+    if (X < 0 || Y < 0 || X >= W || Y >= lim.imagen.height) return false;
+    return lim.imagen.data[(Y * W + X) * 4 + 3]! >= 128;
+  };
+  /* El fondo: transparente en el archivo o blanco/crema liso fuera de la caja. */
+  let pan = 0;
+  let panOk = 0;
+  for (let y = y0; y < y1; y++)
+    for (let x = x0; x < x1; x++) {
+      const k = (y * foto.width + x) * 4;
+      if (foto.data[k + 3]! < 128 || !esPan(foto.data, k)) continue;
+      /* Sólo el NÚCLEO del pan (a 3 px también es pan): la orilla del JPEG no cuenta. */
+      const w4 = foto.width * 4;
+      if (![k - 12, k + 12, k - 3 * w4, k + 3 * w4].every((j) => j >= 0 && esPan(foto.data, j)))
+        continue;
+      pan++;
+      if (tinta(x, y)) panOk++;
+    }
+  comprobar(
+    "(b) el pan claro sigue",
+    pan > 0 && panOk / pan >= 0.98,
+    `${((100 * panOk) / Math.max(1, pan)).toFixed(1)} % de ${pan} px`,
+  );
+  /* La banda: filas donde ni el pan de arriba ni el de abajo están, entre la
+   * columna más a la izquierda y más a la derecha de las letras rojas. */
+  const esRojo = (k: number) =>
+    foto.data[k + 3]! >= 128 &&
+    foto.data[k]! > 150 &&
+    foto.data[k + 1]! < 90 &&
+    foto.data[k + 2]! < 90;
+  let bx0 = foto.width;
+  let bx1 = -1;
+  let by0 = foto.height;
+  let by1 = -1;
+  for (let y = y0; y < y1; y++)
+    for (let x = x0; x < x1; x++)
+      if (esRojo((y * foto.width + x) * 4)) {
+        bx0 = Math.min(bx0, x);
+        bx1 = Math.max(bx1, x);
+        by0 = Math.min(by0, y);
+        by1 = Math.max(by1, y);
+      }
+  /* El color del fondo del archivo: la esquina (blanco o crema). */
+  const f0 = [foto.data[0]!, foto.data[1]!, foto.data[2]!];
+  const esFondoLiso = (k: number) =>
+    Math.abs(foto.data[k]! - f0[0]!) +
+      Math.abs(foto.data[k + 1]! - f0[1]!) +
+      Math.abs(foto.data[k + 2]! - f0[2]!) <
+    30;
+  let blanco = 0;
+  let blancoOk = 0;
+  for (let y = by0; y <= by1; y++)
+    for (let x = bx0; x <= bx1; x++) {
+      const k = (y * foto.width + x) * 4;
+      const fondoDelArchivo = v.transparente ? foto.data[k + 3]! < 128 : esFondoLiso(k);
+      const blancoDeDiseno = v.transparente && esBlanco(foto.data, k) && foto.data[k + 3]! >= 128;
+      if (!fondoDelArchivo && !blancoDeDiseno) continue;
+      blanco++;
+      if (tinta(x, y)) blancoOk++;
+    }
+  const f = blancoOk / Math.max(1, blanco);
+  comprobar(
+    "(c) la banda entre los panes se queda o se va ENTERA",
+    v.transparente ? f >= 0.95 || f <= 0.05 : f <= 0.05 || f >= 0.95,
+    `${(100 * f).toFixed(1)} % de ${blanco} px de blanco de la banda conservado`,
+    true,
+  );
+}
+
+console.log(
+  fallas === 0
+    ? `\nTodo en orden${conocidas ? ` (${conocidas} cifra(s) mala(s) conocida(s) en ROJO, ver cabecera)` : ""}.`
+    : `\n${fallas} comprobación(es) fallaron.`,
+);
+process.exit(fallas === 0 ? 0 : 1);
