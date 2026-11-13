@@ -36,6 +36,7 @@ import {
   type EstadoParaLevantar,
 } from "@/lib/pedido-solicitud";
 import { calculadoDelRegistro, calcularPedido } from "@/server/pedidos/calcular";
+import type { TablaDePreciosVivos } from "@/server/pedidos/precio-vivo";
 import type { RegistroDePedido } from "@/server/pedidos/repositorio";
 
 /* EL PLAN AL NT, EN JSON · UN SOLO PLAN (Diego, 2026-10-06).
@@ -123,6 +124,10 @@ export type EntradaDelPlan = {
    *  del plazo). Sin él, ahora: el registro del plan no tiene `levantadoEn` y
    *  sin fecha capturada el pedido se quedaba sin `fechaent` (2026-10-25). */
   hoy?: Date;
+  /** EL PRECIO CON QUE COBRÓ EL SERVIDOR (auditoría 2026-11-12). Sin él, el
+   *  plan cotizaba con la copia y el bridge, que compara contra IV00108 vivo,
+   *  rechazaba el pedido ya firmado («los montos no cuadran»). */
+  precios?: TablaDePreciosVivos | null;
 };
 
 /** Las altas de los logotipos nuevos del pedido, con el MISMO armador del
@@ -264,7 +269,7 @@ function valorJson(c: Campo<unknown>): ValorJson {
 /** El registro como lo guardaría el servidor, desde el estado de la tablet. */
 function registroDelPlan(e: EntradaDelPlan): RegistroDePedido {
   const sol = solicitudSinFirma(e.estado, LLAVE_SIMULADA);
-  const calc = calcularPedido(sol);
+  const calc = calcularPedido(sol, e.precios ?? undefined);
   const registro: RegistroDePedido = {
     folio: "SIMULACION",
     serie: "",

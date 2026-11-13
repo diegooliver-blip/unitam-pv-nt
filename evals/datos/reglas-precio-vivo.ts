@@ -6,6 +6,10 @@ import { partidasDelServidor } from "@/server/pedidos/calcular";
 import {
   AVISO_PRECIO_DE_COPIA,
   cargarPreciosVivos,
+  conPreciosVivos,
+  paresDePrecio,
+  tablaDeLasPartidas,
+  tablaDeLasRespuestas,
   llaveDePrecio,
   listaErp,
   ORIGEN_COPIA,
@@ -193,6 +197,82 @@ console.log("\nMismo precio en pantalla (Paso 2) y en cobro (servidor)");
   comprobar(
     "ambos leen la ruta /precios de la API v1",
     /llamarApi\("\/precios"/.test(cobro) && /\/api\/v1\/precios\?/.test(cliente),
+  );
+}
+
+console.log("\nUn solo precio en la tablet (carrito, cierre y JSON al NT)");
+{
+  const al = "2026-11-12T12:00:00Z";
+  /* Una partida editada en el carrito con la copia: M en 0 (la copia no la
+   * vende en APROMOCION) y otra de MENUDEO sin respuesta del ERP. */
+  const editadas = [
+    {
+      modelo: MODELO,
+      lista: "APROMOCION",
+      renglones: [
+        { talla: "M", precio: 0 },
+        { talla: "2L", precio: 386.21 },
+      ],
+    },
+    { modelo: "OTROMODELO", lista: "MENUDEO", renglones: [{ talla: "M", precio: 123.45 }] },
+  ];
+  const tabla = tablaDeLasRespuestas([
+    {
+      modelo: MODELO,
+      lista: "APROMOCION",
+      respuesta: { datos: { precios: FILAS_APROMOCION }, al, copiaLocal: false },
+    },
+    { modelo: "OTROMODELO", lista: "MENUDEO", respuesta: null },
+  ]);
+  comprobar(
+    "la tabla del pedido junta lo que contestó el ERP y deja fuera lo que no",
+    tabla.size === 1 && !!tabla.get(llaveDePrecio(MODELO, "APROMOCION")),
+  );
+  const r = conPreciosVivos(editadas, tabla);
+  comprobar(
+    "re-cotizar cambia sólo el renglón que difiere del precio vivo (M → 369.83)",
+    r.cambiados === 1 &&
+      r.partidas[0].renglones[0].precio === 369.83 &&
+      r.partidas[0].renglones[1] === editadas[0].renglones[1],
+  );
+  comprobar(
+    "un modelo × lista sin respuesta del ERP conserva su precio (misma partida)",
+    r.partidas[1] === editadas[1],
+  );
+  const otra = conPreciosVivos(r.partidas, tabla);
+  comprobar(
+    "ya cotizado: cero cambios y el MISMO arreglo (no re-render en bucle)",
+    otra.cambiados === 0 && otra.partidas === r.partidas,
+  );
+  comprobar(
+    "re-cotizado con la tabla viva = lo que cobra el servidor, renglón por renglón",
+    r.partidas[0].renglones.every(
+      (x) => x.precio === precioDelRenglon(tabla, MODELO, x.talla, "APROMOCION").precio,
+    ),
+  );
+  comprobar(
+    "paresDePrecio no repite modelo × lista",
+    paresDePrecio([...editadas, editadas[0]]).length === 2,
+  );
+  const firmados = tablaDeLasPartidas(r.partidas, al);
+  comprobar(
+    "respaldo del JSON al NT: el precio firmado del renglón, no la copia",
+    precioDelRenglon(firmados, MODELO, "M", "APROMOCION").precio === 369.83 &&
+      precioDelRenglon(firmados, "OTROMODELO", "M", "MENUDEO").precio === 123.45,
+  );
+  const plan = readFileSync("src/lib/erp/plan-json.ts", "utf8");
+  const planUi = readFileSync("src/components/flujo/cierre/PlanAlPuntoDeVenta.tsx", "utf8");
+  const pedidoUi = readFileSync("src/lib/pedido-erp.tsx", "utf8");
+  comprobar(
+    "el plan al NT cotiza con la tabla que recibe, no sólo con la copia",
+    /calcularPedido\(sol, e\.precios/.test(plan) &&
+      /precios,\n/.test(planUi) &&
+      /usePreciosVivosDelPedido\(pares\)/.test(planUi),
+  );
+  comprobar(
+    "el pedido de la tablet se re-cotiza con el precio vivo tras cada edición",
+    /usePreciosVivosDelPedido\(paresDelPedido\)/.test(pedidoUi) &&
+      /conPreciosVivos\(partidas, preciosVivos\)/.test(pedidoUi),
   );
 }
 

@@ -13,6 +13,8 @@ import { tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
 import type { ExtrasPedidoPv } from "@/lib/erp/pedido-pv/armar";
 import type { TipoDePendiente } from "@/lib/erp/pedido-pv/tipos";
 import { existenciasAlmPt } from "@/server/pedidos/existencia-almpt";
+import { usePreciosVivosDelPedido } from "@/lib/erp/bridge-cliente";
+import { paresDePrecio, tablaDeLasPartidas } from "@/server/pedidos/precio-vivo";
 
 /* LO QUE SE ENVIARÍA AL PUNTO DE VENTA · SIMULACIÓN, NO ENVÍA NADA.
  *
@@ -144,6 +146,15 @@ export function usePlanDelEnvio(cveEntrega?: string | null) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [llaveModelos]);
+  /* EL PRECIO DEL JSON ES EL QUE COBRÓ EL SERVIDOR: el vivo de IV00108 (el
+   * mismo contra el que compara el bridge). Mientras no llega, el de los
+   * renglones firmados, que el servidor ya aceptó; nunca la copia vieja. */
+  const pares = useMemo(() => paresDePrecio(partidas), [partidas]);
+  const vivos = usePreciosVivosDelPedido(pares);
+  const precios = useMemo(
+    () => vivos ?? tablaDeLasPartidas(partidas, new Date().toISOString()),
+    [vivos, partidas],
+  );
   const plan = useMemo(
     () =>
       planDelEnvio({
@@ -161,6 +172,7 @@ export function usePlanDelEnvio(cveEntrega?: string | null) {
         },
         altas: altasDeLasPartidas(encabezado, partidas, tecnicaDelCompilador, digitalizaciones),
         existencias,
+        precios,
         ...(cveEntrega !== undefined ? { cveEntrega } : {}),
       }),
     [
@@ -173,6 +185,7 @@ export function usePlanDelEnvio(cveEntrega?: string | null) {
       digitalizaciones,
       existencias,
       cveEntrega,
+      precios,
     ],
   );
   return plan;
