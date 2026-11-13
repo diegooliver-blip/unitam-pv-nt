@@ -15,10 +15,13 @@ la misma conexión del relevo del QR).
    (`{ idempotencia, json, imagenes[].jpg }`). Con bridge a la mano (`VITE_ERP_BRIDGE_URL`) lo
    manda directo, como siempre; sin él, lo deja en el buzón con `encolarPedidoPv`
    (`src/server/pedidos/buzon-pv.ts`) y pregunta `estadoPedidoPv` cada 2.5 s.
-3. **Bridge** (`bridge/buzon.ts`, arranca solo con `npm run erp:bridge`): cada 3 s hace `RPOP`
-   de la cola, marca `tomado`, pasa el cuerpo por el MISMO `crearEnvioPedidoPv().manejar`
+3. **Bridge** (`bridge/buzon.ts`, arranca solo con `npm run erp:bridge`): cada 3 s hace `LMOVE`
+   de la cola a `pvbuzon:procesando` (2026-11-13: con `RPOP` un fallo a media vuelta perdía
+   el id), marca `tomado`, pasa el cuerpo por el MISMO `crearEnvioPedidoPv().manejar`
    (Zod, sólo PRUEBAS, montos contra IV00108, posiciones, `Usp_InsPedidoPv`, JPG,
-   idempotencia) y escribe `enviado` (serie/folio/claves) o `error` (causa real).
+   idempotencia) y escribe `enviado` (serie/folio/claves) o `error` (causa real); sólo
+   entonces lo quita de `procesando`. Al arrancar y cada minuto, el rescate devuelve a la cola
+   lo que se quedó en `procesando` (en cola, o `tomado` de más de 10 min).
 4. **Tablet**: «Pedido enviado al punto de venta · esperando folio…» → «Pedido PB #####», o el
    error. A los 60 s sin respuesta: «quedó en cola: se enviará en cuanto el enlace con el ERP
    esté encendido» y sigue preguntando cada 10 s.
@@ -31,12 +34,17 @@ Tope: 4 000 000 caracteres por envío. Límite: 20 envíos/min y 120 consultas/m
 
 | llave | tipo | qué |
 |---|---|---|
-| `pvbuzon:cola` | lista | ids en cola (LPUSH tablet, RPOP bridge) |
+| `pvbuzon:cola` | lista | ids en cola (LPUSH tablet en MULTI con el registro, LMOVE bridge) |
+| `pvbuzon:procesando` | lista | ids que el bridge sacó y no ha terminado; el rescate los devuelve |
 | `pvbuzon:recientes` | lista | últimos 200 ids, para el script |
 | `pvbuzon:envio:<llave>` | texto | registro (estado, cuerpo, resultado), TTL 7 días |
 
 Estados: `en-cola` → `tomado` → `enviado` \| `ensayo` \| `error`. Un `tomado` colgado más de
-10 min se reintenta; un `error` se puede volver a encolar con la misma llave; un `enviado` no.
+10 min se reintenta (por el rescate, o porque el reintento de la tablet lo vuelve a encolar,
+igual que un `en-cola` de más de 10 min); un `error` se puede volver a encolar con la misma
+llave; un `enviado` no. Si el EXEC del SP se corta a media ejecución (el SP hace COMMIT antes
+de devolver el folio y no guarda la llave), el bridge anota la llave como **dudosa** y no la
+vuelve a ejecutar: pide buscar el pedido en el punto de venta (`tipo: "dudoso"`).
 
 ## Variables
 
@@ -46,7 +54,10 @@ Estados: `en-cola` → `tomado` → `enviado` \| `ensayo` \| `error`. Un `tomado
   de Redis están marcadas como sensibles en Vercel y no se pueden bajar, así que el bridge NO
   las usa: pregunta a `POST https://unitam-pv-nt.vercel.app/api/buzon-pv` con
   `Authorization: Bearer <llave>` (`src/server/pedidos/relevo-buzon.ts`, enganchado en
-  `src/server.ts`). Esa puerta sólo hace `rpop pvbuzon:cola` y `get`/`set pvbuzon:envio:<id>`.
+  `src/server.ts`). Esa puerta sólo hace `lmove`/`rpush`/`rpop` en `pvbuzon:cola`, `lrange`/`lrem` en
+  `pvbuzon:procesando` y `get`/`set pvbuzon:envio:<id>`. **Orden de despliegue:** primero la
+  plataforma (el relevo con `lmove`), después reiniciar el bridge; al revés, la bitácora dice
+  «el relevo no conoce lmove».
   `BUZON_PV_URL` cambia la dirección (por omisión, producción). Si algún día el bridge tiene
   `KV_REST_API_URL`/`TOKEN`, va directo a Redis. Sin ninguna de las dos cosas, la bitácora
   dice `[buzon] APAGADO`.

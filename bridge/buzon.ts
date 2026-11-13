@@ -1,8 +1,11 @@
 import {
   debeProcesar,
+  destinoDelRescate,
   leerRegistro,
   LLAVE_COLA,
+  LLAVE_PROCESO,
   llaveDeEnvio,
+  RESCATE_BRIDGE_MS,
   resultadoDeSalida,
   SONDEO_BRIDGE_MS,
   TTL_ENVIO_S,
@@ -21,9 +24,12 @@ import type { AccesoAltaCliente } from "./alta-cliente";
 
 /* EL SONDEO DEL BUZÓN (Diego, 2026-10-24) · ver docs/erp/buzon-pedido-pv.md.
  *
- * Cada ~3 s saca un id de `pvbuzon:cola` (RPOP), lo marca `tomado`, lo pasa por
- * el MISMO `EnvioPedidoPv.manejar` que `POST /erp/pedido-pv` y escribe el
- * resultado (`enviado` / `error`, o `ensayo` con ERP_BUZON_ENSAYO=1).
+ * Cada ~3 s mueve un id de `pvbuzon:cola` a `pvbuzon:procesando` (LMOVE, no
+ * RPOP: si algo falla a media vuelta el id no se pierde), lo marca `tomado`,
+ * lo pasa por el MISMO `EnvioPedidoPv.manejar` que `POST /erp/pedido-pv`,
+ * escribe el resultado (`enviado` / `error`, o `ensayo` con ERP_BUZON_ENSAYO=1)
+ * y sólo entonces lo quita de `procesando`. Al arrancar y cada minuto, el
+ * rescate devuelve a la cola lo que se quedó ahí (en cola, o tomado >10 min).
  *
  * Sin KV_REST_API_URL/TOKEN (o UPSTASH_REDIS_REST_*) en el entorno del bridge,
  * no arranca y lo dice en la bitácora. Uno a la vez: el SP no corre en paralelo. */
@@ -31,7 +37,15 @@ import type { AccesoAltaCliente } from "./alta-cliente";
 /** Lo único que el sondeo le pide a Redis. Lo cumple el cliente de Upstash
  *  (con credenciales) o el relevo de la plataforma (con BUZON_PV_LLAVE). */
 export interface RedisDelBuzon {
-  rpop<T = string>(llave: string): Promise<T | null>;
+  lmove<T = string>(
+    origen: string,
+    destino: string,
+    desde: "left" | "right",
+    hacia: "left" | "right",
+  ): Promise<T | null>;
+  lrange<T = string>(llave: string, inicio: number, fin: number): Promise<T[]>;
+  lrem(llave: string, cuantos: number, valor: string): Promise<unknown>;
+  rpush(llave: string, valor: string): Promise<unknown>;
   get<T = string>(llave: string): Promise<T | null>;
   set(llave: string, valor: string, op: { ex: number }): Promise<unknown>;
 }
@@ -53,11 +67,18 @@ export function relevoPorLaPlataforma(
       body: JSON.stringify(cuerpo),
       signal: AbortSignal.timeout(20_000),
     });
+    if (r.status === 400 && cuerpo["op"] !== "get" && cuerpo["op"] !== "set")
+      throw new Error(
+        `el relevo no conoce «${String(cuerpo["op"])}»: falta desplegar la plataforma con el buzón nuevo`,
+      );
     if (!r.ok) throw new Error(`el relevo contestó HTTP ${r.status}`);
     return ((await r.json()) as { valor?: unknown }).valor ?? null;
   };
   return {
-    rpop: async <T>(l: string) => (await pedir({ op: "rpop", llave: l })) as T | null,
+    lmove: async <T>(origen: string) => (await pedir({ op: "lmove", llave: origen })) as T | null,
+    lrange: async <T>(l: string) => ((await pedir({ op: "lrange", llave: l })) ?? []) as T[],
+    lrem: (l, _n, valor) => pedir({ op: "lrem", llave: l, valor }),
+    rpush: (l, valor) => pedir({ op: "rpush", llave: l, valor }),
     get: async <T>(l: string) => (await pedir({ op: "get", llave: l })) as T | null,
     set: (l, valor) => pedir({ op: "set", llave: l, valor }),
   };
@@ -122,15 +143,22 @@ export interface OpcionesDelBuzon {
 /** Procesa UN envío de la cola. Devuelve el id procesado, o null si no había. */
 export async function procesarUno(op: OpcionesDelBuzon): Promise<string | null> {
   const log = op.log ?? ((m) => console.log(m));
-  const id = await op.redis.rpop<string>(LLAVE_COLA);
+  /* LMOVE, no RPOP: el id queda en `procesando` hasta guardar el resultado. */
+  const id = await op.redis.lmove<string>(LLAVE_COLA, LLAVE_PROCESO, "right", "left");
   if (!id) return null;
+  const soltar = () => op.redis.lrem(LLAVE_PROCESO, 0, String(id));
   const llave = llaveDeEnvio(String(id));
   const reg = leerRegistro(await op.redis.get<string>(llave));
   if (!reg) {
     log(`[buzon] ${id}: el registro venció o no existe; se descarta`);
+    await soltar();
     return String(id);
   }
-  if (!debeProcesar(reg, Date.now())) return reg.id;
+  if (!debeProcesar(reg, Date.now())) {
+    /* Terminado → fuera. Tomado reciente → se queda para el rescate. */
+    if (destinoDelRescate(reg, Date.now()) !== "esperar") await soltar();
+    return reg.id;
+  }
 
   const guardar = (r: RegistroDelBuzon) =>
     op.redis.set(llave, JSON.stringify(r), { ex: TTL_ENVIO_S });
@@ -189,12 +217,35 @@ export async function procesarUno(op: OpcionesDelBuzon): Promise<string | null> 
     };
   }
   await guardar(final);
+  await soltar();
   const r = final.resultado;
   log(
     `[buzon] ${reg.id}: ${final.estado}` +
       (r?.ok ? ` · ${r.serie} ${r.folio}` : r ? ` · ${r.tipo}: ${r.mensaje}` : ""),
   );
   return reg.id;
+}
+
+/** El rescate de `pvbuzon:procesando`: devuelve a la cola lo que el bridge
+ *  sacó y no terminó. Sólo corre cuando no hay un envío a medias (el sondeo
+ *  es de uno en uno). Primero RPUSH y luego LREM: si se corta en medio, el id
+ *  queda dos veces y la segunda se salta (ya terminado). */
+export async function rescatar(op: OpcionesDelBuzon, ahora = Date.now()): Promise<number> {
+  const log = op.log ?? ((m) => console.log(m));
+  const ids = [...new Set((await op.redis.lrange<string>(LLAVE_PROCESO, 0, 199)).map(String))];
+  let devueltos = 0;
+  for (const id of ids) {
+    const reg = leerRegistro(await op.redis.get<string>(llaveDeEnvio(id)));
+    const d = destinoDelRescate(reg, ahora);
+    if (d === "esperar") continue;
+    if (d === "reencolar") {
+      await op.redis.rpush(LLAVE_COLA, id);
+      devueltos++;
+      log(`[buzon] ${id}: se quedó a medias (${reg?.estado}); vuelve a la cola`);
+    }
+    await op.redis.lrem(LLAVE_PROCESO, 0, id);
+  }
+  return devueltos;
 }
 
 /** Arranca el sondeo. Devuelve con qué detenerlo, o null si no hay Redis. */
@@ -236,11 +287,17 @@ export async function arrancarSondeoDelBuzon(
   );
   let ocupado = false;
   let ultimoError = "";
+  let ultimoRescate = 0;
   const reloj = setInterval(() => {
     if (ocupado) return;
     ocupado = true;
     void (async () => {
       try {
+        /* Al arrancar y cada minuto: lo que se quedó en `procesando`. */
+        if (Date.now() - ultimoRescate >= RESCATE_BRIDGE_MS) {
+          await rescatar(op);
+          ultimoRescate = Date.now();
+        }
         /* Vacía la cola de uno en uno antes de dormir otra vez. */
         while (await procesarUno(op)) {
           /* sigue */

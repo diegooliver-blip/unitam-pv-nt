@@ -3,10 +3,12 @@
  * (`bridge/buzon.ts › procesarUno`) contra un Redis de mentira: sin red, sin ERP. */
 import {
   debeProcesar,
+  destinoDelRescate,
   ESPERA_TABLET_MS,
   idDeEnvioValido,
   leerRegistro,
   LLAVE_COLA,
+  LLAVE_PROCESO,
   llaveDeEnvio,
   nuevoRegistro,
   puedeEncolar,
@@ -17,6 +19,7 @@ import {
 } from "@/lib/erp/pedido-pv/buzon";
 import {
   procesarUno,
+  rescatar,
   credencialesDelBuzon,
   esEnsayo,
   relevoPorLaPlataforma,
@@ -40,6 +43,35 @@ ok(puedeEncolar({ estado: "error" }), "terminó en error → se puede reintentar
 ok(!puedeEncolar({ estado: "enviado" }), "enviado → no se vuelve a encolar");
 ok(!puedeEncolar({ estado: "en-cola" }), "en cola → un reintento no duplica");
 const ahora = Date.now();
+const hace = (ms: number) => new Date(ahora - ms).toISOString();
+ok(
+  !puedeEncolar({ estado: "en-cola", creadoEn: hace(1000) }, ahora),
+  "en cola hace 1 s → el reintento no lo vuelve a meter",
+);
+ok(
+  puedeEncolar({ estado: "en-cola", creadoEn: hace(TOMADO_VENCE_MS + 1) }, ahora),
+  "en cola >10 min (pudo perderse) → el reintento lo vuelve a meter",
+);
+ok(
+  puedeEncolar({ estado: "tomado", creadoEn: hace(0), tomadoEn: hace(TOMADO_VENCE_MS + 1) }, ahora),
+  "tomado y colgado >10 min → el reintento lo vuelve a meter",
+);
+ok(
+  !puedeEncolar({ estado: "enviado", creadoEn: hace(TOMADO_VENCE_MS * 9) }, ahora),
+  "enviado viejo → nunca se vuelve a encolar",
+);
+ok(destinoDelRescate(null, ahora) === "quitar", "rescate: sin registro → se quita");
+ok(destinoDelRescate({ estado: "en-cola" }, ahora) === "reencolar", "rescate: en cola → vuelve");
+ok(
+  destinoDelRescate({ estado: "tomado", tomadoEn: hace(1000) }, ahora) === "esperar",
+  "rescate: tomado reciente → se espera",
+);
+ok(
+  destinoDelRescate({ estado: "tomado", tomadoEn: hace(TOMADO_VENCE_MS + 1) }, ahora) ===
+    "reencolar",
+  "rescate: tomado >10 min → vuelve a la cola (TOMADO_VENCE_MS ya no es código muerto)",
+);
+ok(destinoDelRescate({ estado: "enviado" }, ahora) === "quitar", "rescate: enviado → se quita");
 ok(debeProcesar({ estado: "en-cola" }, ahora), "en cola → el bridge lo toma");
 ok(
   !debeProcesar({ estado: "tomado", tomadoEn: new Date(ahora - 1000).toISOString() }, ahora),
@@ -115,13 +147,46 @@ ok(esEnsayo({ ERP_BUZON_ENSAYO: "1" }) && !esEnsayo({}), "ERP_BUZON_ENSAYO=1 act
 class RedisFalso {
   datos = new Map<string, string>();
   listas = new Map<string, string[]>();
+  /** Falla a propósito la siguiente operación con ese nombre. */
+  romper = new Set<string>();
+  private lista(k: string) {
+    if (!this.listas.has(k)) this.listas.set(k, []);
+    return this.listas.get(k)!;
+  }
+  private quizaRomper(op: string) {
+    if (this.romper.delete(op)) throw new Error(`${op}: Redis no contestó (prueba)`);
+  }
   async rpop<T>(k: string) {
     return ((this.listas.get(k) ?? []).pop() ?? null) as T | null;
   }
+  async lmove<T>(o: string, d: string) {
+    this.quizaRomper("lmove");
+    const v = this.lista(o).pop();
+    if (v === undefined) return null;
+    this.lista(d).unshift(v);
+    return v as T;
+  }
+  async lrange<T>(k: string) {
+    return [...this.lista(k)] as T[];
+  }
+  async lrem(k: string, _n: number, v: string) {
+    this.quizaRomper("lrem");
+    this.listas.set(
+      k,
+      this.lista(k).filter((x) => x !== v),
+    );
+    return 1;
+  }
+  async rpush(k: string, v: string) {
+    this.lista(k).push(v);
+    return 1;
+  }
   async get<T>(k: string) {
+    this.quizaRomper("get");
     return (this.datos.get(k) ?? null) as T | null;
   }
   async set(k: string, v: string) {
+    this.quizaRomper("set");
     this.datos.set(k, v);
     return "OK";
   }
@@ -179,6 +244,52 @@ async function ciclo() {
   await procesarUno({ ...base, envio: null });
   const fin3 = leerRegistro(r.datos.get(llaveDeEnvio(id3)));
   ok(fin3?.estado === "error", "bridge simulado sin ensayo → error declarado");
+  ok((r.listas.get(LLAVE_PROCESO) ?? []).length === 0, "lo terminado sale de «procesando»");
+
+  /* Redis falla justo después de sacar el id: NO se pierde (hallazgo del RPOP). */
+  const id5 = "llave-de-prueba-0005";
+  r.datos.set(llaveDeEnvio(id5), JSON.stringify(nuevoRegistro(id5, cuerpo, new Date())));
+  r.listas.set(LLAVE_COLA, [id5]);
+  r.romper.add("set");
+  let lanzo = false;
+  try {
+    await procesarUno(base);
+  } catch {
+    lanzo = true;
+  }
+  ok(
+    lanzo && (r.listas.get(LLAVE_PROCESO) ?? []).includes(id5),
+    "falla tras sacarlo → sigue en «procesando»",
+  );
+  ok(
+    (await rescatar(base)) === 1 && r.listas.get(LLAVE_COLA)?.[0] === id5,
+    "el rescate lo devuelve a la cola",
+  );
+  ok((r.listas.get(LLAVE_PROCESO) ?? []).length === 0, "y lo quita de «procesando»");
+  recibidos.length = 0;
+  await procesarUno(base);
+  ok(
+    recibidos.length === 1 && leerRegistro(r.datos.get(llaveDeEnvio(id5)))?.estado === "enviado",
+    "al siguiente sondeo llega al ERP",
+  );
+
+  /* El bridge se cae con el pedido «tomado»: a los 10 min el rescate lo reintenta. */
+  const id6 = "llave-de-prueba-0006";
+  const tomado6 = { ...nuevoRegistro(id6, cuerpo, new Date()), estado: "tomado" as const };
+  r.datos.set(
+    llaveDeEnvio(id6),
+    JSON.stringify({ ...tomado6, tomadoEn: new Date().toISOString() }),
+  );
+  r.listas.set(LLAVE_PROCESO, [id6]);
+  ok(
+    (await rescatar(base)) === 0 && r.listas.get(LLAVE_PROCESO)?.[0] === id6,
+    "tomado reciente: se espera",
+  );
+  ok(
+    (await rescatar(base, Date.now() + TOMADO_VENCE_MS + 1)) === 1 &&
+      r.listas.get(LLAVE_COLA)?.[0] === id6,
+    "tomado >10 min: vuelve a la cola",
+  );
 }
 
 await ciclo();
@@ -214,7 +325,20 @@ async function relevo() {
   );
   ok(
     (await pedir(buena, { op: "del", llave: LLAVE_COLA })).status === 400,
-    "relevo sólo rpop/get/set",
+    "relevo sólo las operaciones del sondeo",
+  );
+  ok(
+    (await pedir(buena, { op: "lmove", llave: "pvbuzon:recientes" })).status === 400,
+    "relevo: lmove sólo desde la cola",
+  );
+  ok(
+    (await pedir(buena, { op: "lrem", llave: LLAVE_PROCESO, valor: "a:b" })).status === 400,
+    "relevo: lrem sólo con un id válido",
+  );
+  ok(
+    (await pedir(buena, { op: "rpush", llave: "pvbuzon:otra", valor: "llave-de-prueba-0009" }))
+      .status === 400,
+    "relevo: rpush sólo a la cola",
   );
   delete process.env["KV_REST_API_URL"];
   delete process.env["KV_REST_API_TOKEN"];
@@ -226,14 +350,17 @@ async function relevo() {
   r.listas.set(LLAVE_COLA, [id]);
   const fetchFalso = (async (_u: unknown, init?: RequestInit) => {
     const b = JSON.parse(String(init?.body)) as { op: string; llave: string; valor?: string };
-    const rr = r as unknown as {
-      rpop(l: string): Promise<unknown>;
-      get(l: string): Promise<unknown>;
-      set(l: string, v: string, o: { ex: number }): Promise<unknown>;
-    };
     const valor =
-      b.op === "rpop" ? await rr.rpop(b.llave) : b.op === "get" ? await rr.get(b.llave) : null;
-    if (b.op === "set") await rr.set(b.llave, b.valor!, { ex: 1 });
+      b.op === "lmove"
+        ? await r.lmove(b.llave, LLAVE_PROCESO)
+        : b.op === "lrange"
+          ? await r.lrange(b.llave)
+          : b.op === "get"
+            ? await r.get(b.llave)
+            : null;
+    if (b.op === "set") await r.set(b.llave, b.valor!);
+    if (b.op === "lrem") await r.lrem(b.llave, 0, b.valor!);
+    if (b.op === "rpush") await r.rpush(b.llave, b.valor!);
     return new Response(JSON.stringify({ ok: true, valor }));
   }) as typeof fetch;
   await procesarUno({
@@ -252,6 +379,10 @@ async function relevo() {
   ok(
     fin?.estado === "enviado" && fin.resultado?.ok,
     "por el relevo también queda «enviado» con folio",
+  );
+  ok(
+    (r.listas.get(LLAVE_PROCESO) ?? []).length === 0,
+    "por el relevo también sale de «procesando»",
   );
 }
 await relevo();
