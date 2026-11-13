@@ -128,7 +128,7 @@ for (const origen of ["cliente", "nt"] as const)
 
     /* Después de firmar, la capa HD se vuelve a montar (4 vistas) y se espera:
      * la firma tiene que seguir. */
-    await hoja.getByTestId("abrir-cuatro-vistas").click();
+    await page.getByTestId("abrir-cuatro-vistas").first().click();
     const cuatro = page.getByTestId("cuatro-vistas");
     await expect(cuatro.locator(HD).first()).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(500);
