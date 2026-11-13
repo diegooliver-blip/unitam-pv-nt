@@ -12,6 +12,9 @@
 import { claseDeArte, telaClara } from "./clase-de-arte";
 import { quitarTela } from "./quitar-tela";
 
+/** Quitar la tela al render de Diseño: apagado hasta que `separable` sea seguro. */
+const QUITAR_TELA_ENCENDIDO = false;
+
 export type PedidoVista = { id: number; arte: Blob; lado: number };
 export type RespuestaVista =
   | {
@@ -102,7 +105,11 @@ self.onmessage = async (ev: MessageEvent<PedidoVista>) => {
        * Wilcom). Mientras ese campo no exista, la tela clara es la regla de
        * antes. Wilcom sobre tela de color que no se separa: como hoy. */
       const sepV = (v as { separable?: boolean }).separable;
-      if (sepV === false) {
+      /* APAGADO (2026-11-13): de los `separable = true` revisados a ojo, 3 de
+       * cada 10 salían con hilo perdido o rayas del escáner (EL3691, XF1695,
+       * LN9962). Hasta cerrar eso, el render de Diseño se ve como hoy —ya trae
+       * su efecto de bordado—, nunca un recorte dudoso. */
+      if (!QUITAR_TELA_ENCENDIDO || sepV === false) {
         responder({ id, ok: true, clase: v.clase, motivo: v.motivo, camino: "ninguno" });
         return;
       }

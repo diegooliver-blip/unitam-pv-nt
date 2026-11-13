@@ -48,7 +48,7 @@ Dos fuentes producen el efecto y para la plataforma valen igual:
 | tela del render (RGB) | 249–255 neutro; tela gris perla 226–238 en XD1895/ZC3656 | mediana del anillo del 3 % |
 | grano de la tela | 0 (fondo liso: XQ1168, OL6539) · 1,5–4,5 (render típico, PB534 = 4,45) · 12–21 (escaneo/tela con tejido) | desviación robusta de la luz |
 | energía de puntada dentro del bordado | plano ≤ 0,6 · bordado 1–15 (mediana \|L−blur\|) | `rasgosDeArte` |
-| coherencia direccional (bloques 12 px con hilos paralelos) | bordado 0,15–1,0; PB534 a ojo: satín perpendicular al trazo, tatami en hileras ~45° | tensor de estructura |
+| coherencia direccional (bloques 12 px con hilos paralelos) | bordado 0,15–1,0; PB534 a ojo: satín perpendicular al trazo, tatami en hileras 174° (medido sobre PB534) | tensor de estructura |
 | sombra proyectada | 0,6–4,9 % de la imagen; negro con alfa ≤ 0,28 de la luz de la tela; ~2–3 % del lado menor de alcance; abajo-derecha | `quitarTela` |
 | superficie de bordado | 4–28 % de la imagen en los 10 renders | `quitarTela` |
 
@@ -143,7 +143,7 @@ negros, 97 %) y des-mezcla el canto de todo color (hilo negro y gris incluidos: 
 sobre prenda oscura).
 
 **(iii) Arte plano (14 %, y la mayoría de las altas nuevas):** imitar el render: satín con
-franjas perpendiculares al eje del trazo en lo angosto, tatami en hileras a 45° en lo ancho,
+franjas perpendiculares al eje del trazo en lo angosto, tatami en hileras a 174° (medido sobre PB534) en lo ancho,
 luz de arriba-izquierda (brillo en el canto superior, sombra suave abajo-derecha de ~2 % del
 lado menor), sin cambiar la silueta (IoU = 1, regla ya vigente de `bordado-realista`).
 
