@@ -234,12 +234,13 @@ type Fuente = CanvasImageSource & { width: number; height: number };
 export async function normalizarImagen(
   entrada: File | Blob | string,
   nombreDado?: string,
+  lado: number = LADO_MAXIMO,
 ): Promise<ImagenNormalizada> {
   const a = await abrirFuente(entrada, nombreDado);
   try {
-    const { lienzo, ancho, alto } = dibujarA(a, LADO_MAXIMO);
+    const { lienzo, ancho, alto } = dibujarA(a, lado);
     return {
-      dataUrl: lienzo.toDataURL("image/png"),
+      dataUrl: await pngSinBloquear(lienzo),
       ancho,
       alto,
       formatoOriginal: a.formato,
@@ -249,6 +250,29 @@ export async function normalizarImagen(
   } finally {
     a.soltar();
   }
+}
+
+/** EL PNG SIN CONGELAR LA PANTALLA (cierre 2026-11-14). `toDataURL` codifica
+ *  en el hilo principal: con una foto de 12 MP eran segundos de pantalla
+ *  muerta —ni el círculo de «Abriendo el archivo…» giraba ni el tope de 20 s
+ *  podía disparar—. `toBlob` codifica fuera del hilo y `FileReader` arma el
+ *  data URL de forma asíncrona. Sin `toBlob` (entorno raro), lo de antes. */
+function pngSinBloquear(lienzo: HTMLCanvasElement): Promise<string> {
+  if (typeof lienzo.toBlob !== "function" || typeof FileReader === "undefined") {
+    return Promise.resolve(lienzo.toDataURL("image/png"));
+  }
+  return new Promise((bien, mal) => {
+    lienzo.toBlob((b) => {
+      if (!b) {
+        bien(lienzo.toDataURL("image/png"));
+        return;
+      }
+      const lector = new FileReader();
+      lector.onload = () => bien(String(lector.result));
+      lector.onerror = () => mal(lector.error ?? new Error("No se pudo leer la imagen."));
+      lector.readAsDataURL(b);
+    }, "image/png");
+  });
 }
 
 type FuenteAbierta = {
