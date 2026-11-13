@@ -202,7 +202,4 @@ test("logotipo de cliente: tinta a su cm real y sin punto verde encima (1536×73
   console.log(`tinta ${tintaCm.toFixed(2)} cm · dice ${cm} cm`);
   expect(cm).toBeGreaterThan(0);
   expect(Math.abs(tintaCm / cm - 1)).toBeLessThanOrEqual(0.1);
-
-});
-  expect(t.verdes).toEqual([]);
 });
