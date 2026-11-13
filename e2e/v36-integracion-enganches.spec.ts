@@ -1,3 +1,6 @@
+/* SIN «AJUSTE DEL BORDADO» (Diego, 2026-11-13): se retiró la pantalla
+ * («Ajustar logotipo» y su ajuste de las primeras versiones). Las pruebas que
+ * la recorrían se quitaron: «el ajuste del bordado abre en el portal y no en el acto 1». */
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -122,91 +125,6 @@ test.beforeEach(() => {
 /* ═══════════════════════════════════════════════════════════════════════════
  * 1 · EL PORTAL, ANTES DEL ACTO 1
  * ═══════════════════════════════════════════════════════════════════════════ */
-
-test("el ajuste del bordado abre en el portal y no en el acto 1", async ({ page }, info) => {
-  await pedidoConBordado(page, "1");
-
-  /* «TAMAÑO EN UN SOLO MENÚ» (Diego, 2026-10-15): ya no hay `paso-3`; desde
-   * 4.3 se vuelve al logotipo con el «Editar» del inspector y de ahí se abre
-   * el estudio, igual que en recepcion-logo. */
-  await (await abrirAccionesDelLogotipo(page)).getByTestId("editar-logotipo").click();
-  await page.getByTestId("abrir-hilos").first().click();
-
-  /* PARADA OBLIGATORIA, NO PUERTA. Esto fue una tarjeta que decía «el recorte y
-   * el fondo se aplicaron solos, toca aquí para revisar», y no alcanzaba: con
-   * una puerta lo automático sigue siendo el camino por omisión y el único que
-   * no cuesta un toque. Lo que se pidió es que la PERSONA decida si el fondo se
-   * quita o se deja. Así que el estudio ABRE en el portal, sin tocar nada. */
-  const estudio = page.getByTestId("estudio-de-bordado");
-  await expect(estudio).toBeVisible();
-  await expect(estudio).toHaveAttribute("data-portal", "abierto");
-  await expect(page.getByTestId("portal-del-logotipo")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByTestId("parada-del-arte")).toContainText(/antes de medir/i);
-
-  /* Y NO HAY ATAJO: los tres actos se ven —hace falta saber que vienen— pero
-   * ninguno responde hasta que el arte esté revisado. Si «De qué color» se
-   * pudiera tocar, la parada sería otra vez una puerta. */
-  await expect(page.getByTestId("pestana-hilos")).toBeDisabled();
-  await expect(page.getByTestId("pestana-resumen")).toBeDisabled();
-
-  /* Y MIENTRAS EL PORTAL DECIDE, EL BASTIDOR NO ESTORBA: dos comparadores a la
-   * vez son dos respuestas a la misma pregunta. */
-  await expect(page.getByTestId("previa-del-aro")).toBeHidden();
-  await capturar(page, info, "1-portal-antes-del-acto-1");
-
-  const portal = page.getByTestId("portal-del-logotipo");
-  const toques = async () => Number(await portal.getAttribute("data-taps"));
-
-  /* NADA PRESELECCIONADO: se entra con cero toques dados. */
-  await expect(page.getByTestId("caja-del-recorte")).toBeVisible({ timeout: 30_000 });
-  expect(await toques()).toBe(0);
-
-  await page.getByTestId("confirmar-recorte").click();
-  expect(await toques()).toBe(1);
-
-  /* EL FONDO YA VIENE DECIDIDO: el camino automático aplicó la propuesta y
-   * la anotó por omisión. El portal la enseña con su «Cambiar» y NO la cuenta
-   * como un toque de la persona, porque no lo fue. */
-  await expect(page.getByTestId("fondo-ya-decidido")).toHaveAttribute("data-decision", "quitado");
-  expect(await toques()).toBe(1);
-
-  await expect(page.getByTestId("parada-vector")).toBeVisible({ timeout: 45_000 });
-  expect(await toques()).toBe(1);
-
-  /* TOQUE 3 · y este cierra el portal, así que el contador se va con él: lo
-   * que queda en pantalla ya no es el portal, es su resultado. */
-  await page.getByTestId("confirmar-vector").click();
-
-  /* CONFIRMADO EL ARTE, APARECEN LOS TRES ACTOS DE SIEMPRE. */
-  await expect(estudio).toHaveAttribute("data-portal", "confirmado");
-  await expect(page.getByTestId("pestana-hilos")).toBeEnabled();
-  /* Y LA PARADA DEJA CONSTANCIA de lo que decidió una persona, con la puerta de
-   * vuelta: el cliente cambia de opinión sobre el fondo más de lo que parece. */
-  await expect(page.getByTestId("revisar-el-arte")).toContainText(/el arte, revisado/i);
-  await expect(page.getByTestId("abrir-portal")).toBeVisible();
-  await expect(page.getByTestId("en-la-prenda")).toBeVisible();
-  await capturar(page, info, "2-actos-con-el-arte-del-portal");
-
-  /* «ASÍ SE VE EN TU PRENDA» ES LA QUE YA EXISTÍA, y lo que dibuja ahora es el
-   * VECTOR del portal, no el PNG con puntada. Si se hubiera construido una
-   * segunda parada, esta afirmación seguiría pasando sobre la vieja: por eso
-   * se comprueba la fuente de la imagen y no sólo que la parada esté. */
-  const arte = page.getByTestId("logo-en-la-prenda");
-  await expect(arte).toBeVisible();
-  /* Desde el 2026-10-04 (Diego: «el vector no es el producto») el portal entrega
-   * el RECORTE LIMPIO en PNG; el vector sólo es borrador si pasa fidelidad. */
-  expect(await arte.getAttribute("src")).toMatch(/^data:image\/(png|svg\+xml)/);
-
-  /* Y LA MEDIDA SALE DEL VECTOR, EN MILÍMETROS, NO DE PÍXELES. El acto 3 la
-   * imprime con la marca del portal al lado: si el trazo no hubiera salido,
-   * ahí diría `sin-vectorizar` en vez de una medida. */
-  await page.getByTestId("pestana-resumen").click();
-  const delPortal = page.getByTestId("arte-del-portal");
-  await expect(delPortal).toBeVisible();
-  await expect(delPortal).toContainText(/\d+\.\d\s×\s\d+\.\d\scm/);
-  await expect(delPortal).toHaveAttribute("data-marca", "");
-  await capturar(page, info, "3-acto-3-con-la-medida-del-vector");
-});
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * 2 · EL CONSENTIMIENTO Y LA EVIDENCIA DE LA FIRMA
