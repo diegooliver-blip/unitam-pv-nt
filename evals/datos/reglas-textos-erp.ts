@@ -30,6 +30,10 @@ import { armarPedidoPv } from "@/lib/erp/pedido-pv/armar";
 import { JsonPedidoPvZ } from "@/lib/erp/pedido-pv/tipos";
 import { armarPedidoNT, llaveDeLogo } from "@/lib/erp/pedido-nt/armar";
 import { registroDe } from "./fixture-pedido-pv";
+import { cobroDeTexto, precioTexto, rutaDelTexto } from "@/lib/texto-bordado";
+import { irisDeCveColor } from "@/lib/catalogo-hilos";
+import { textoDelPedidoDelErp } from "@/lib/comprar-otra-vez";
+import { adaptarPedido } from "../../bridge/historial";
 
 let fallas = 0;
 function comprobar(que: string, ok: boolean, detalle = "") {
@@ -89,9 +93,34 @@ comprobar(
 comprobar("ruta 1 → LG006A", articuloDeRuta("1").articulo === "LG006A");
 comprobar("ruta 12 → LG007A", articuloDeRuta("12").articulo === "LG007A");
 comprobar("posición TEXTO 1 Y TEXTO 2 → LG007A", articuloDeRuta("1", true).articulo === "LG007A");
+/* Lo que el ERP cobra de verdad (pvpedkitlog vivo, 2026-11-14): «3» LG006A
+ * (1 256 filas), «13» LG007A (120), «23» LG007A (468); «123» nunca (0 filas). */
+comprobar("ruta 2 → LG006A", articuloDeRuta("2").articulo === "LG006A");
 comprobar(
-  "ruta con 3 → sin artículo + hueco (no se inventa)",
-  articuloDeRuta("123").articulo === null && !!articuloDeRuta("123").hueco,
+  "ruta 3 → LG006A, sin hueco",
+  articuloDeRuta("3").articulo === "LG006A" && articuloDeRuta("3").hueco === null,
+);
+comprobar(
+  "ruta 13 → LG007A, sin hueco",
+  articuloDeRuta("13").articulo === "LG007A" && articuloDeRuta("13").hueco === null,
+);
+comprobar(
+  "ruta 23 → LG007A, sin hueco",
+  articuloDeRuta("23").articulo === "LG007A" && articuloDeRuta("23").hueco === null,
+);
+comprobar(
+  "ruta 123 → LG007A por dos + hueco declarado del tercero (el ERP nunca la cobró)",
+  articuloDeRuta("123").articulo === "LG007A" && !!articuloDeRuta("123").hueco,
+);
+comprobar(
+  "cobroDeTexto usa la MISMA regla (13 → LG007A, 3 → LG006A)",
+  cobroDeTexto("13", 2, "MENUDEO").partidas[0]!.sku === "LG007A" &&
+    cobroDeTexto("13", 2, "MENUDEO").huecos.length === 0 &&
+    cobroDeTexto("3", 2, "MENUDEO").partidas[0]!.sku === "LG006A",
+);
+comprobar(
+  "rutaDelTexto conserva la posición (A, vacío, C → 13; vacío, B → 2)",
+  rutaDelTexto("A\n\nC") === "13" && rutaDelTexto("\nB") === "2" && rutaDelTexto("A\n") === "1",
 );
 comprobar("$4 · LG008B muerto", ARTICULOS_DE_TEXTO_MUERTOS.includes("LG008B"));
 comprobar("$5 · pvLogosNombre con 14 claves", LOGOS_DE_NOMBRE.length === 14);
@@ -295,6 +324,114 @@ comprobar(
     ),
   itemsTexto.join("\n"),
 );
+
+console.log("— COBRO DEL TEXTO · una sola regla en servidor, PV y NT —");
+const CASOS: { texto: string; ruta: string; art: string; hueco: boolean }[] = [
+  { texto: "JUAN", ruta: "1", art: "LG006A", hueco: false },
+  { texto: "JUAN\nVENTAS", ruta: "12", art: "LG007A", hueco: false },
+  { texto: "JUAN\n\nTURNO A", ruta: "13", art: "LG007A", hueco: false },
+  { texto: "JUAN\nVENTAS\nTURNO A", ruta: "123", art: "LG007A", hueco: true },
+];
+const pLogotiposDe = (n: ReturnType<typeof armarPedidoNT>) =>
+  JSON.stringify((n.parametros as Record<string, unknown>)["pLogotipos"]);
+for (const c of CASOS) {
+  const r = await registroDe(false, false, { ...TEXTO, texto: c.texto });
+  const ll = llaveDeLogo(r.solicitud.partidas[0]!.renglones[0]!.bordados[0]!);
+  const precioServidor = r.calculado.renglones[0]!.bordados?.find(
+    (b) => b.posicion === TEXTO.pos,
+  )?.precioUnitario;
+  const iv = precioTexto(c.art === "LG007A" ? 2 : 1, "MENUDEO");
+  comprobar(
+    `ruta ${c.ruta} · el servidor (calculo.ts) cobra ${c.art} (${iv})`,
+    precioServidor === iv,
+    String(precioServidor),
+  );
+  const p = armarPedidoPv({ registro: r, claves: { [ll]: "LN0042" } });
+  const kit = p.json.Pedlogos.filter((k) => k.ruta === c.ruta);
+  comprobar(
+    `ruta ${c.ruta} · PV Pedlogos con ${c.art}`,
+    kit.length > 0 && kit.every((k) => k.logo === c.art && k.preciou === iv),
+    JSON.stringify(kit.map((k) => [k.logo, k.ruta, k.preciou])),
+  );
+  const precioMal = p.pendientes.filter((x) => /precio del texto/.test(x.motivo));
+  comprobar(`ruta ${c.ruta} · PV sin aviso de precio`, precioMal.length === 0);
+  const pl = pLogotiposDe(armarPedidoNT(r, { [ll]: "LN0042" }));
+  if (c.hueco)
+    comprobar(
+      `ruta ${c.ruta} · NT: el tercero queda como hueco declarado`,
+      pl.includes("tres textos"),
+      pl.slice(0, 300),
+    );
+  else
+    comprobar(
+      `ruta ${c.ruta} · NT pLogotipos: Clave=Tamanio=${c.art}, Texto=${c.ruta}, sin pendiente`,
+      pl.includes(`Clave=\\"${c.art}\\"`) &&
+        pl.includes(`Tamanio=\\"${c.art}\\"`) &&
+        pl.includes(`Texto=\\"${c.ruta}\\"`) &&
+        !/sin artículo|tres textos|precio del texto|pendiente/i.test(pl),
+      pl.slice(0, 400),
+    );
+}
+
+console.log("— NT · el precio del texto se cruza contra IV00108 antes de mandar —");
+{
+  const r = await registroDe(false, false, TEXTO);
+  const ll = llaveDeLogo(r.solicitud.partidas[0]!.renglones[0]!.bordados[0]!);
+  for (const ren of r.calculado.renglones)
+    for (const b of ren.bordados ?? []) if (b.posicion === TEXTO.pos) b.precioUnitario = 99;
+  const pl = pLogotiposDe(armarPedidoNT(r, { [ll]: "LN0042" }));
+  comprobar(
+    "precio del servidor 99 ≠ LG006A 31.9 → pendiente que lo dice",
+    pl.includes("precio del texto del servidor (99) no es el de IV00108 para LG006A"),
+    pl.slice(0, 300),
+  );
+}
+
+console.log("— LECTURA · acento y color de un pedido del ERP (PB 10653) —");
+{
+  /* Bytes REALES de pvpednombre (SELECT CAST(nombre AS VARBINARY(50)),
+   * 2026-11-14): 0x4A55414E2050C952455A = «JUAN PÉREZ» en CP1252, guardado
+   * bien. spu_Pedidos_Sel por el bridge y GET /erp/pedido lo entregan en UTF-8
+   * (C3 89); el «�» fue de la consola que lo mostró. */
+  const crudo = Buffer.from("4A55414E2050C952455A", "hex").toString("latin1");
+  comprobar("0xC9 en CP1252 es «É»", crudo === "JUAN PÉREZ");
+  const det = adaptarPedido([
+    [{ serie: "PB", folio: "000000000010653", mc: "N" }],
+    [
+      {
+        num_part: "0001",
+        nombre: crudo,
+        cve_colorn: "76",
+        cve_letran: "14",
+        depto: "",
+        texto3: "",
+      },
+    ],
+    [],
+    [],
+    [],
+  ]);
+  const json = Buffer.from(JSON.stringify(det), "utf8");
+  comprobar(
+    "el detalle viaja en UTF-8 sin carácter de reemplazo (EF BF BD)",
+    !json.includes(Buffer.from("EFBFBD", "hex")),
+  );
+  comprobar("cve_color 76 ↔ IRIS 1000", irisDeCveColor("76") === "1000");
+  comprobar(
+    "cveColorDelErp acepta el cve_color que ya viene del ERP (sin aviso falso)",
+    cveColorDelErp("76") === "76",
+  );
+  const t = textoDelPedidoDelErp({
+    cantidad: 1,
+    mangaCorta: false,
+    renglones: [{ texto: crudo, letra: "14", color: "76" }],
+  });
+  comprobar(
+    "«Comprar otra vez» elige el hilo por IRIS (1000), no por el cve_color",
+    t.hiloClave === "1000" && t.porRenglon[0]!.hiloClave === "1000" && t.texto === "JUAN PÉREZ",
+    JSON.stringify(t),
+  );
+}
 
 console.log(fallas ? `\n${fallas} FALLA(S)` : "\nTextos del ERP: todas las reglas pasan.");
 process.exit(fallas ? 1 : 0);

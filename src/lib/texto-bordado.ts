@@ -19,6 +19,9 @@ import {
   initCapRechaza,
   mensajeTextoLargo,
   soloAdmiteInicial,
+  articuloDeRuta,
+  textosQueCobraLaRuta,
+  HUECO_RUTA_123,
 } from "@/lib/erp/textos-bordados";
 
 /* EL TEXTO BORDADO, CON LAS REGLAS DEL ERP.
@@ -115,6 +118,30 @@ export function cuantosTextosDe(descripcionDeLaPosicion: string): CuantosTextos 
 export function cuantosTextosDeClave(clave: string): CuantosTextos {
   const pos = POSICIONES_BORDADO.find((p) => p.clave === clave);
   return pos ? cuantosTextosDe(pos.descripcion) : 1;
+}
+
+/** Cuántos textos cobra un texto en su posición: la ruta de sus renglones
+ *  con la regla única (`articuloDeRuta`) más lo que dicta la posición. Es lo
+ *  que usan calculo.ts, pedido-pv/partidas.ts y pedido-nt/armar.ts, para que
+ *  el precio de la pantalla, el del PV y el del NT sean el mismo. */
+export function cuantosTextosDeRuta(ruta: string, clavePosicion: string): CuantosTextos {
+  return textosQueCobraLaRuta(ruta, cuantosTextosDeClave(clavePosicion) === 2) === 2 ? 2 : 1;
+}
+export { HUECO_RUTA_123 };
+
+/** La ruta del ERP de un texto de la elección (`"1"`, `"13"`, …): los
+ *  renglones CONSERVANDO SU POSICIÓN (un renglón 2 vacío deja al 3 como texto
+ *  3, igual que pvpednombre) y, con nombres por pieza, cualquiera que use
+ *  algún nombre. Es la entrada de `cuantosTextosDeRuta` en los tres cobros. */
+export function rutaDelTexto(
+  texto: string,
+  nombresPorPieza?: readonly { textos: readonly string[] }[] | null,
+): CodigoTextos {
+  const base = texto.split(/\r?\n/).map((r) => r.trim());
+  const usa = (i: number) =>
+    (base[i] ?? "") !== "" ||
+    (nombresPorPieza ?? []).some((n) => (n.textos[i] ?? "").trim() !== "");
+  return [1, 2, 3].filter((n) => usa(n - 1)).join("") as CodigoTextos;
 }
 
 /** El texto NO se digitaliza. En la lista oficial solo hay digitalización de
@@ -425,7 +452,7 @@ export const fontSizeParaAlto = (altoLetraCm: number): number => altoLetraCm / A
  *   fuenteDeTexto(cve): FuenteDeTexto | null
  *   anchoDePosicionCm(fila?): number                    W3: Ancho ?? Diametro ?? 13
  *   corregirInitCap(texto): string                      M1: «Corregir» de un toque
- *   codigoDeTextos(t): CodigoTextos                     "1" | "12" | "123" | ""
+ *   codigoDeTextos(t): CodigoTextos                     "1" | "12" | "13" | "123" | ""
  *   revisarTextoBordado(t, ctx): RevisionTextoBordado   todas las validaciones
  *   cobroDeTexto(codigo, piezas, lista): CobroDeTexto   LG006A / LG007A
  *   armarTextosNt(partidas): { pNombres, pNombresPartidas, faltas }
@@ -550,7 +577,8 @@ export type MedidaDeRenglon = {
   altoMm: number;
 };
 
-export type CodigoTextos = "1" | "12" | "123" | "";
+/** La ruta del ERP (UscEstilos.cs:259-330): qué renglones cubre el cobro. */
+export type CodigoTextos = "" | "1" | "2" | "3" | "12" | "13" | "23" | "123";
 
 export type RevisionTextoBordado = {
   ok: boolean;
@@ -565,14 +593,14 @@ export type RevisionTextoBordado = {
 const NUM: readonly (1 | 2 | 3)[] = [1, 2, 3];
 
 /** Qué renglones lleva el texto (con nombres por pieza cuenta cualquiera de la
- *  lista). Un texto 3 sin texto 2 cobra «123»: los artículos son acumulativos. */
+ *  lista), como la ruta del ERP: un texto 3 sin texto 2 es «13» (LG007A,
+ *  120 filas reales en pvpedkitlog), no «123» —esa ruta el ERP nunca la cobró—. */
 export function codigoDeTextos(t: TextoBordadoPartida): CodigoTextos {
   const usa = (i: number) =>
     (t.renglones[i]?.texto.trim() ?? "") !== "" ||
     (t.nombresPorPieza ?? []).some((n) => (n.textos[i] ?? "").trim() !== "");
   if (!usa(0)) return "";
-  if (usa(2)) return "123";
-  return usa(1) ? "12" : "1";
+  return `1${usa(1) ? "2" : ""}${usa(2) ? "3" : ""}` as CodigoTextos;
 }
 
 /** Los textos efectivos (texto + fuente + color) de cada nombre: la lista por
@@ -785,10 +813,16 @@ function precioDeArticuloTexto(sku: string, lista: Lista): number | null {
   return art ? precioDe(art, "", lista) : null;
 }
 
-/** LG006A (código "1") o LG007A (código "12") × piezas, con la lista del
- *  cliente. Con "123" se cobra LG007A por los textos 1 y 2 y el texto 3 queda
- *  SIN PRECIO, declarado (HUECO_TEXTO_3): nunca se inventa. */
-export function cobroDeTexto(codigo: CodigoTextos, piezas: number, lista: Lista): CobroDeTexto {
+/** El artículo sale de `articuloDeRuta` (textos-bordados.ts), la ÚNICA regla:
+ *  un renglón LG006A, dos o más (o posición «TEXTO 1 Y TEXTO 2») LG007A, ×
+ *  piezas, con la lista del cliente. Sólo con "123" —que el ERP nunca cobró— el
+ *  texto 3 queda SIN PRECIO, declarado (HUECO_TEXTO_3): nunca se inventa. */
+export function cobroDeTexto(
+  codigo: CodigoTextos,
+  piezas: number,
+  lista: Lista,
+  posicionDeDosTextos = false,
+): CobroDeTexto {
   const partidas: PartidaDeCobroTexto[] = [];
   const huecos: string[] = [];
   const linea = (sku: string, codigoTexto: string): PartidaDeCobroTexto => {
@@ -804,9 +838,9 @@ export function cobroDeTexto(codigo: CodigoTextos, piezas: number, lista: Lista)
         precio == null ? `${sku} no tiene precio en la lista ${lista} (IV00108).` : "",
     };
   };
-  if (codigo === "1") partidas.push(linea(SKU_TEXTO_1, "1"));
-  if (codigo === "12" || codigo === "123") partidas.push(linea(SKU_TEXTO_2, codigo));
-  if (codigo === "123") {
+  const { articulo, hueco } = articuloDeRuta(codigo, posicionDeDosTextos);
+  if (articulo) partidas.push(linea(articulo, codigo));
+  if (hueco) {
     huecos.push(HUECO_TEXTO_3);
     partidas.push({
       sku: "",

@@ -1,3 +1,4 @@
+import { irisDeCveColor } from "@/lib/catalogo-hilos";
 import { readFileSync } from "node:fs";
 import {
   comprarOtraVez,
@@ -340,12 +341,12 @@ comprobar(
   eTexto?.modo === "texto" && eTexto.logo === "",
 );
 comprobar(
-  "con sus renglones, letra y color por renglón",
+  "con sus renglones, letra y color por renglón (cve_color del ERP → IRIS: 05 = 1152)",
   eTexto?.texto.texto === "RENGLON UNO\nRENGLON DOS" &&
     eTexto.texto.tipoLetra === "14" &&
-    eTexto.texto.hiloClave === "05" &&
+    eTexto.texto.hiloClave === "1152" &&
     eTexto.texto.porRenglon?.[1]?.tipoLetra === "12" &&
-    eTexto.texto.porRenglon?.[1]?.hiloClave === "07",
+    eTexto.texto.porRenglon?.[1]?.hiloClave === (irisDeCveColor("07") ?? "07"),
 );
 comprobar("el texto tampoco se marca generado", eTexto?.generado === false);
 comprobar(

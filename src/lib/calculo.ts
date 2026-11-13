@@ -32,7 +32,7 @@ import {
   recodificacionesDelPedido,
   type CargoDeRecodificacion,
 } from "@/lib/erp/recodificacion";
-import { cuantosTextosDeClave, precioTexto } from "@/lib/texto-bordado";
+import { cuantosTextosDeRuta, precioTexto, rutaDelTexto } from "@/lib/texto-bordado";
 import { escalonCobrado } from "@/lib/escalon-cobrado";
 import {
   CARGO_DIGITALIZACION,
@@ -432,15 +432,6 @@ export function bordadosDe(p: Partida): Eleccion[] {
  *
  * El precio se multiplica por las piezas de ESE renglón, no por las de toda la
  * partida. */
-/** Cuántos renglones trae el texto: los del texto base o, con nombre por
- *  pieza, el mayor de cualquier pieza. */
-function renglonesUsados(t: TextoBordado): number {
-  const llenos = (rs: readonly string[]) => rs.filter((r) => r.trim() !== "").length;
-  const base = llenos(t.texto.split("\n"));
-  const porPieza = (t.nombresPorPieza ?? []).map((n) => llenos(n.textos));
-  return Math.max(base, ...porPieza);
-}
-
 export function precioDeUnBordado(e: Eleccion, clavePosicion: string, lista: string): number {
   if (e.modo === "texto") {
     /* `null` significa que el artículo NO SE VENDE en esa lista —no que valga
@@ -448,12 +439,15 @@ export function precioDeUnBordado(e: Eleccion, clavePosicion: string, lista: str
      * pantalla lo dice con todas sus letras («sin precio en esta lista»),
      * igual que ya hace con los logotipos sin precio. Nunca se cierra en
      * silencio un texto regalado. */
-    /* El artículo lo deciden la posición Y los renglones capturados (2026-10-16):
-     * dos renglones cobran LG007A aunque la posición sea de «un texto», igual
-     * que lo enseña la pantalla del texto (`cobroDeTexto`). El Texto 3 no tiene
-     * artículo en el ERP y no suma aquí (hueco declarado `HUECO_TEXTO_3`). */
-    const cuantos: 1 | 2 =
-      cuantosTextosDeClave(clavePosicion) === 2 || renglonesUsados(e.texto) >= 2 ? 2 : 1;
+    /* El artículo lo deciden la posición Y la ruta de renglones con la regla
+     * ÚNICA (`articuloDeRuta` vía `cuantosTextosDeRuta`), la misma del PV
+     * (pedido-pv/partidas.ts), del NT (pedido-nt/armar.ts) y de la pantalla
+     * (`cobroDeTexto`): un renglón LG006A, dos o más LG007A («13» y «23»
+     * incluidos). Sólo «123» deja el tercero como hueco (`HUECO_RUTA_123`). */
+    const cuantos = cuantosTextosDeRuta(
+      rutaDelTexto(e.texto.texto, e.texto.nombresPorPieza),
+      clavePosicion,
+    );
     return precioTexto(cuantos, listaValida(lista)) ?? 0;
   }
   /* El escalón cobrado sale de la medida con la regla del NT (Diego,

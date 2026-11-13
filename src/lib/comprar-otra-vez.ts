@@ -4,6 +4,7 @@ import { FILAS } from "@/lib/variantes-matriz";
 import { posicionDeClave } from "@/lib/mapa-de-posiciones";
 import { TEXTO_INICIAL, type TamanoBordado } from "@/lib/bordado";
 import { SKU_TEXTO_1, SKU_TEXTO_2 } from "@/lib/texto-bordado";
+import { irisDeCveColor } from "@/lib/catalogo-hilos";
 import { formatoMXN, listaValida, type Lista } from "@/lib/precios";
 import { precioOficialDe } from "@/lib/precio-de-partida";
 import { mangaDeDescripcion } from "@/lib/erp/catalogo-vivo";
@@ -186,16 +187,22 @@ export const esTextoBordado = (l: { logo: string; claveTamano: string }) =>
   SKUS_DE_TEXTO.has(l.logo.trim().toUpperCase());
 
 type TextoDelErp = PartidaDelPedidoErp["textos"][number];
+/** El ERP guarda el cve_color de pvcatcolor («76»); la pantalla elige por
+ *  IRIS («1000»). Sin cruce se conserva lo que vino, no se inventa. */
+const hiloDelErp = (cve: string | undefined): string | null =>
+  !cve || cve.trim() === "" ? null : (irisDeCveColor(cve) ?? cve.trim());
 const textoDe = (t: TextoDelErp) => ({
   ...TEXTO_INICIAL,
   texto: t.renglones.map((r) => r.texto).join("\n"),
-  hiloClave: t.renglones[0]?.color || null,
+  hiloClave: hiloDelErp(t.renglones[0]?.color),
   tipoLetra: t.renglones[0]?.letra || null,
   porRenglon: t.renglones.map((r) => ({
-    hiloClave: r.color || null,
+    hiloClave: hiloDelErp(r.color),
     tipoLetra: r.letra || null,
   })),
 });
+/** Para las evals: el texto de un pedido del ERP como lo recibe la pantalla. */
+export const textoDelPedidoDelErp = textoDe;
 
 /** De qué compra viene la copia: marca la recodificación (A3, 2026-11-12). */
 type Compra = Pick<PedidoDelErp, "serie" | "folio" | "sucursal">;

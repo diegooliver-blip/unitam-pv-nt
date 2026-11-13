@@ -9,6 +9,7 @@ import {
   FUENTE_POR_OMISION,
   MAX_RENGLONES_TEXTO,
   cobroDeTexto,
+  cuantosTextosDe,
   corregirInitCap,
   fuenteDeTexto,
   revisarTextoBordado,
@@ -178,7 +179,12 @@ export function TextoCompleto({
   };
 
   /* ── El cobro ─────────────────────────────────────────────────────────── */
-  const cobro = cobroDeTexto(revision.codigo, totalPiezas, lista);
+  const cobro = cobroDeTexto(
+    revision.codigo,
+    totalPiezas,
+    lista,
+    cuantosTextosDe(pos.descripcion) === 2,
+  );
   const tallas = Object.keys(piezasPorTalla);
   const anchoDe = (talla: string | null) => (talla != null ? anchoPorTallaCm[talla] : null) ?? 13;
   const maxDisponible = Math.max(13, ...tallas.map((k) => anchoDe(k)));

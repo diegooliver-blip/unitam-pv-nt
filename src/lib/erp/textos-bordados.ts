@@ -522,24 +522,28 @@ export const LOGOS_DE_NOMBRE: readonly string[] = [
   "LGFN0G",
   "LGFN0M",
 ];
-/** El artículo que cobra una ruta: "1" → LG006A; dos renglones, o una
- *  posición «TEXTO 1 Y TEXTO 2» (P2) → LG007A. Con texto 3 no hay artículo de
- *  tres textos en IV00101: null + hueco declarado (como HUECO_TEXTO_3 de
- *  texto-bordado.ts); nunca se inventa. */
+/** LA ÚNICA REGLA DEL ARTÍCULO DEL COBRO DE TEXTO (la usan cobroDeTexto,
+ *  calculo.ts, pedido-pv/partidas.ts y pedido-nt/armar.ts).
+ *  Un renglón → LG006A; dos o más, o una posición «TEXTO 1 Y TEXTO 2» (P2) →
+ *  LG007A. Lo que el ERP cobra de verdad (pvpedkitlog vivo, SELECT del
+ *  2026-11-14): ruta «1» y «2» y «3» → LG006A (190 107 / 3 168 / 1 256 filas),
+ *  «12», «13» y «23» → LG007A (30 724 / 120 / 468). La ruta «123» NO aparece
+ *  nunca (0 filas): no hay artículo de tres textos en IV00101, así que se
+ *  cobra LG007A por dos y el tercero queda como hueco declarado
+ *  (HUECO_RUTA_123); nunca se inventa. */
+export const HUECO_RUTA_123 =
+  "Texto 3: con los tres renglones (ruta «123») no hay artículo de tres textos en IV00101 y el ERP nunca lo ha cobrado (0 filas en pvpedkitlog); Sistemas debe confirmar con qué se cobra el tercero.";
+export const textosQueCobraLaRuta = (ruta: string, posicionDeDosTextos = false): 0 | 1 | 2 =>
+  ruta === "" ? 0 : ruta.length >= 2 || posicionDeDosTextos ? 2 : 1;
 export function articuloDeRuta(
   ruta: string,
   posicionDeDosTextos = false,
 ): { articulo: string | null; hueco: string | null } {
-  if (ruta === "") return { articulo: null, hueco: null };
-  if (ruta.includes("3"))
-    return {
-      articulo: null,
-      hueco:
-        "Texto 3: no hay artículo de tres textos en IV00101; Sistemas debe confirmar con qué se cobra.",
-    };
+  const n = textosQueCobraLaRuta(ruta, posicionDeDosTextos);
+  if (n === 0) return { articulo: null, hueco: null };
   return {
-    articulo: ruta.length >= 2 || posicionDeDosTextos ? ARTICULO_TEXTO_2 : ARTICULO_TEXTO_1,
-    hueco: null,
+    articulo: n === 2 ? ARTICULO_TEXTO_2 : ARTICULO_TEXTO_1,
+    hueco: ruta.length >= 3 ? HUECO_RUTA_123 : null,
   };
 }
 

@@ -19,10 +19,10 @@ import { genericoDeSku } from "@/lib/posiciones-de-la-prenda";
 import { encuadreDe, enMostrador, POSICIONES_PREVIA } from "@/lib/bordado";
 import { usosDeClave } from "@/lib/mapa-de-posiciones";
 import { refLogoDe } from "./logotipos";
-import { renglonesConPosicion } from "./textos-entrega";
 import {
-  cuantosTextosDeClave,
-  HUECO_TEXTO_3,
+  cuantosTextosDeRuta,
+  HUECO_RUTA_123,
+  rutaDelTexto,
   precioTexto,
   SKU_TEXTO_1,
   SKU_TEXTO_2,
@@ -448,12 +448,12 @@ export function seccionPartidas(
     texto: string,
     precioServidor: number | undefined,
   ) => {
-    const ruta = renglonesConPosicion(texto)
-      .renglones.map((t, i) => (t === "" ? "" : String(i + 1)))
-      .join("");
-    const cuantos: CuantosTextos = cuantosTextosDeClave(posicion) === 2 || ruta.length >= 2 ? 2 : 1;
+    /* La regla ÚNICA del cobro (texto-bordado.ts `cuantosTextosDeRuta` →
+     * textos-bordados.ts `articuloDeRuta`), la misma de calculo.ts y del NT. */
+    const ruta = rutaDelTexto(texto);
+    const cuantos: CuantosTextos = cuantosTextosDeRuta(ruta, posicion);
     const tamanio = cuantos === 2 ? SKU_TEXTO_2 : SKU_TEXTO_1;
-    if (ruta.length > 2) falta("pvPedKitLog.ruta", HUECO_TEXTO_3, "sistemas");
+    if (ruta.length > 2) falta("pvPedKitLog.ruta", HUECO_RUTA_123, "sistemas");
     const pos = posicionCompletaDe(posicion, rc.modelo, "Bordado");
     const partes = "motivo" in pos ? null : pos;
     if ("motivo" in pos) falta("pvPedKitLog.cve_posic", pos.motivo, pos.tipo);
