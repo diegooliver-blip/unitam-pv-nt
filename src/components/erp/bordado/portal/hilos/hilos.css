@@ -1337,12 +1337,12 @@
  * superior, ceja del arte, encabezado del estudio, barra de zoom y fondos,
  * renglón del hilo activo, «Siguiente» y la barra de «Atrás»: ≈ 580 px medidos
  * en 1536×730 e iPad, `v76-hilos-fondos-sin-scroll`). Así crece todo lo que
- * cabe sin desplazar: ≈ 185 px en 730 de alto, ≈ 230 en iPad, ≈ 475 en 1080. */
+ * cabe sin desplazar: ≈ 185 px en 730 de alto, ≈ 230 en iPad, ≈ 500 en 1080 (tope 47vh: deja ≈ 14 px sobre la barra de «Atrás»). */
 [data-testid="seccion-de-hilos-paso3"] .hl-escenario {
-  max-height: clamp(185px, calc(100dvh - 580px), 44vh);
+  max-height: clamp(185px, calc(100dvh - 580px), 47vh);
 }
 [data-testid="seccion-de-hilos-paso3"] .hl-img {
-  max-height: calc(clamp(185px, calc(100dvh - 580px), 44vh) - 12px);
+  max-height: calc(clamp(185px, calc(100dvh - 580px), 47vh) - 12px);
 }
 @media (max-width: 900px) {
   [data-testid="seccion-de-hilos-paso3"] .hl-cuerpo {

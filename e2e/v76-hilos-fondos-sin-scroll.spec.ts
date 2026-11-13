@@ -57,10 +57,25 @@ for (const [w, h] of [
       const rej = document.querySelector(".hl-rejilla") as HTMLElement | null;
       const opciones = [...document.querySelectorAll<HTMLElement>(".hl-opcion")];
       const tope = rej?.getBoundingClientRect();
+      /* QUIEN SE DESPLAZA ES `.armazon__momento`, no la página: `html` va con
+       * overflow hidden, así que `documentElement.scrollHeight` nunca pasa
+       * del alto de la ventana y no mide nada. */
+      const mom = document.querySelector<HTMLElement>(".armazon__momento");
+      const est = r('[data-testid="seccion-de-hilos-paso3"]');
+      const sig = r('[data-testid="hilos-continuar"]');
+      const imgEl = r('[data-testid="hilos-escenario"] img') ?? r(".hl-img");
       return {
-        doc: document.documentElement.scrollHeight,
+        momScroll: mom?.scrollHeight ?? -1,
+        momCliente: mom?.clientHeight ?? -1,
+        momTop: mom?.scrollTop ?? -1,
+        momArriba: mom?.getBoundingClientRect().top ?? -1,
+        momAbajo: mom?.getBoundingClientRect().bottom ?? -1,
         vh: window.innerHeight,
+        estudioArriba: est?.top ?? -1,
+        siguienteAbajo: sig?.bottom ?? -1,
         img: r('[data-testid="hilos-escenario"]')?.height ?? 0,
+        imgW: imgEl?.width ?? 0,
+        imgH: imgEl?.height ?? 0,
         rejillaDesborda: rej ? rej.scrollWidth > rej.clientWidth + 1 : false,
         opcionesCortadas: opciones
           .filter(
@@ -76,7 +91,24 @@ for (const [w, h] of [
       };
     });
     console.log(`[v76 ${w}×${h}]`, JSON.stringify(m));
-    expect(m.doc, "el estudio cabe sin desplazar la página").toBeLessThanOrEqual(m.vh);
+    await page.screenshot({ path: `test-results/v76-${w}x${h}.png` });
+    expect(m.momCliente, "existe el momento que se desplaza").toBeGreaterThan(0);
+    /* Encima del estudio viven el encabezado, los sub-pasos, la tira de
+     * posiciones y la pregunta del paso (≈ 297 px en 1536×730), todo de lo
+     * definido: el momento SÍ se desplaza para traer el estudio a la vista
+     * (`scrollIntoView` al abrirlo). Lo que se exige es que, ya ahí, el
+     * estudio entero —de su borde superior a «Siguiente: dónde va»— quepa en
+     * el alto visible del momento, sin que haga falta desplazar más. */
+    expect(m.estudioArriba, "el borde superior del estudio está a la vista").toBeGreaterThanOrEqual(
+      m.momArriba - 1,
+    );
+    expect(m.siguienteAbajo, "«Siguiente: dónde va» está a la vista").toBeLessThanOrEqual(
+      m.momAbajo + 1,
+    );
+    expect(
+      m.siguienteAbajo - m.estudioArriba,
+      "el estudio cabe en el alto visible del momento",
+    ).toBeLessThanOrEqual(m.momCliente);
     expect(m.rejillaDesborda).toBe(false);
     expect(m.opcionesCortadas).toEqual([]);
     expect(m.fichaDesborda).toBe(false);

@@ -35,7 +35,9 @@ ok("el arreglo no ofrece los fondos", !/arreglo-fondo-/.test(arreglo));
 ok("el arreglo abre los hilos («Hilos y fondo»)", /arreglo-hilos-y-fondo/.test(arreglo));
 ok(
   "Logo.tsx: «Hilos y fondo» del arreglo abre la sección de hilos",
-  /onHilosYFondo=\{\(\) => \{[\s\S]{0,80}setSeccionHilos\(true\)/.test(logo),
+  /* Se lee el cuerpo entero del manejador (hasta su «}}» de cierre), no una
+   * ventana de N caracteres: así no se rompe al sumarle otra instrucción. */
+  /setSeccionHilos\(true\)/.test(/onHilosYFondo=\{\(\) => \{([^}]*)\}\}/.exec(logo)?.[1] ?? ""),
 );
 ok(
   "los hilos ofrecen Transparente · Claro · Oscuro",
@@ -49,6 +51,13 @@ ok(
 ok(
   "Logo.tsx ya no pasa el editor ni los fondos a «¿Así está bien?»",
   !/editor: \{\s*base:/.test(logo) && !/onFondoFinal: \(f/.test(logo),
+);
+
+/* La vía HD es el nuevo arte sin fondo: con Claro/Oscuro elegidos, el estudio
+ * no debe leer el `fondoBase` de la versión rápida. */
+ok(
+  "la llegada de la HD actualiza fondoBase y reaplica el fondo elegido",
+  /fondoBase: base \}/.test(logo) && /componerSobreFondo\(base, fondo\)/.test(logo),
 );
 
 /* La imagen del estudio en el pedido: la última regla de `.hl-img` gana. */

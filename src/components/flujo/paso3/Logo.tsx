@@ -1060,19 +1060,31 @@ export function Logo({
     const arte: ArteAjustado = { ...(arteDelBordado ?? ARTE_SIN_CONTORNO), hd: meta };
     if (vistaHD.aceptada && hd.png) {
       const anterior = el.logoNombre;
-      const nueva = hd.png;
+      const base = hd.png;
+      /* LA HD TAMBIÉN ES EL ARTE SIN FONDO (2026-11-13). Si ya se eligió Claro
+       * u Oscuro, la HD (sin fondo) pasa a ser `fondoBase` y se le vuelve a
+       * poner el fondo elegido: así el estudio de hilos lee la HD y no el
+       * `fondoBase` de la versión rápida, y el arte que continúa conserva su
+       * fondo. */
+      const fondo = arte.fondoFinal ?? "transparente";
+      const arteHD: ArteAjustado = { ...arte, fondoBase: base };
       /* La HD es el MISMO logotipo ya trabajado, no arte nuevo del cliente:
        * sin anotarla, `arteSrc` cambiaba y `trabajarLaFoto` corría el
        * pipeline OTRA VEZ sobre el PNG ×4 (la «segunda verificación», lenta),
        * y su nuevo recorte relanzaba la HD: un bucle en reposo (2026-10-15). */
-      saludados.current.add(nueva);
-      onAjusteDelBordado({ logoNombre: nueva, arte });
-      /* «APLICAR A TODAS»: las demás posiciones y prendas que llevan el MISMO
-       * arte anterior (misma huella: el mismo dataURL) pasan a la HD. Otro
-       * logotipo no se toca, y lo ya generado tampoco (tiraría su firma). */
-      quitarArteDelPedido((e) => !e.generado && !!anterior && e.logoNombre === anterior, {
-        logoNombre: nueva,
-      });
+      saludados.current.add(base);
+      const aplicar = (nueva: string) => {
+        saludados.current.add(nueva);
+        onAjusteDelBordado({ logoNombre: nueva, arte: arteHD });
+        /* «APLICAR A TODAS»: las demás posiciones y prendas que llevan el MISMO
+         * arte anterior (misma huella: el mismo dataURL) pasan a la HD. Otro
+         * logotipo no se toca, y lo ya generado tampoco (tiraría su firma). */
+        quitarArteDelPedido((e) => !e.generado && !!anterior && e.logoNombre === anterior, {
+          logoNombre: nueva,
+        });
+      };
+      if (fondo === "transparente") aplicar(base);
+      else void componerSobreFondo(base, fondo).then(aplicar);
       /* El paquete de Diseño sin vector toma el PNG de la elección del arte. */
       const e = eleccionDelPipeline.current;
       if (e?.png) setEleccionDelArte({ ...e, png: hd.png });
