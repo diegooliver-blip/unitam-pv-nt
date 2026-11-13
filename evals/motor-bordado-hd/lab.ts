@@ -45,6 +45,18 @@ async function correr() {
   ];
   const rejilla = document.getElementById("rejilla");
   const filas: Fila[] = [];
+  // Referencia Wilcom (PB534) en la primera celda, al MISMO tamaño que los renders.
+  const pb534 = new URLSearchParams(location.search).get("pb534");
+  if (pb534) {
+    const fig = document.createElement("figure");
+    const img = new Image();
+    img.src = pb534;
+    await img.decode().catch(() => undefined);
+    const cap = document.createElement("figcaption");
+    cap.textContent = "PB534 · referencia Wilcom";
+    fig.append(img, cap);
+    rejilla?.append(fig);
+  }
   for (const [nombre, url] of casos) {
     const fig = document.createElement("figure");
     const cap = document.createElement("figcaption");
@@ -69,6 +81,23 @@ async function correr() {
       filas.push({ nombre, ms: -1, msCache: -1, ancho: 0, alto: 0, error: (e as Error).message });
     }
   }
-  (window as unknown as { __lab: unknown }).__lab = { filas, cache: estadoCacheBordadoHD() };
+  // Cola: 4 trabajos de fondo y luego uno VISIBLE; el visible debe salir antes
+  // que los de fondo que aún esperan (sólo el que ya corría le gana).
+  const orden: string[] = [];
+  const base = await aPng(escudo);
+  const variantes = [0, 1, 2, 3].map((i) =>
+    renderBordadoHD(base, { ladoMayor: 900 + i, anchoMm: 90 }, { visible: false }).then(() =>
+      orden.push(`fondo${i}`),
+    ),
+  );
+  const vis = renderBordadoHD(base, { ladoMayor: 950, anchoMm: 90 }, { visible: true }).then(() =>
+    orden.push("visible"),
+  );
+  await Promise.allSettled([...variantes, vis]);
+  (window as unknown as { __lab: unknown }).__lab = {
+    filas,
+    orden,
+    cache: estadoCacheBordadoHD(),
+  };
 }
 void correr();

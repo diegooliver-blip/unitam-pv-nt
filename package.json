@@ -121,6 +121,7 @@
     "datos:probar:sinreflejo": "tsx evals/datos/reglas-sin-reflejo.ts",
     "datos:probar:bridge": "tsx evals/datos/reglas-bridge-erp.ts",
     "datos:probar:motor-bordado-hd": "tsx evals/datos/reglas-motor-bordado-hd.ts",
+    "lab:motor-hd": "vite --config evals/motor-bordado-hd/vite.config.ts",
     "datos:probar:historial-de-logotipos": "tsx evals/datos/reglas-historial-de-logotipos.ts",
     "erp:bridge": "tsx bridge/servidor.ts",
     "erp:keys": "tsx scripts/erp-llaves.ts",

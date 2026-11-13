@@ -7,10 +7,23 @@
  * - `opciones.anchoMm`: medida real del logo en la posición (escala de puntadas).
  * - Salida: PNG con alfa SIN tela (incluye la sombra corta sobre la tela).
  *
- * Corre en un Web Worker (OffscreenCanvas); si el navegador no lo tiene, si el
- * worker falla (onerror) o si no responde en TIEMPO_LIMITE_MS, cae al hilo
- * principal (y si también falla, rechaza con el motivo). Caché LRU por
- * (arte, opciones) con tope de MAX_ENTRADAS y MAX_BYTES.
+ * Corre en un Web Worker (OffscreenCanvas), UN trabajo a la vez. Cola con
+ * prioridad: lo visible primero y, entre iguales, lo más reciente (el logo que
+ * la vendedora acaba de tocar no espera a los viejos). TIEMPO_LIMITE_MS cuenta
+ * desde que el worker EMPIEZA el trabajo; al vencer se hace terminate(), se
+ * rechaza ese trabajo con motivo y el siguiente corre en un worker nuevo.
+ * Sin worker (o si falla) sólo un logo chico (ladoMayor ≤ LADO_MAX_HILO_PRINCIPAL)
+ * corre en el hilo principal; uno grande se RECHAZA con motivo y la vista sigue
+ * con lo de hoy (nunca se congela la pantalla). Caché LRU por (arte, opciones)
+ * con tope de MAX_ENTRADAS y MAX_BYTES.
+ *
+ * CONTRATO DE ENTRADA: el motor es SÓLO para arte plano / arte del cliente
+ * (vector, PNG recortado, JPEG sobre blanco). NUNCA para un render Wilcom
+ * (PB534 y similares ya traen puntada): eso lo filtra clase-de-arte antes de
+ * llamar aquí. Con fondo:"auto", si el arte YA trae alfa (algún píxel
+ * transparente) no se quita nada: el blanco que toca la orilla de un arte
+ * recortado al ras es diseño. Sólo un arte opaco (JPEG sobre blanco) pierde el
+ * claro conectado al marco.
  *
  * Paleta: si vienen `opciones.hilos` se usan tal cual (los hilos del alta). Para
  * ajustar al catálogo de hilos sin inventar colores, agrupar antes los tonos del
@@ -53,61 +66,108 @@ function sacar(clave: string) {
   bytesEnCache -= e.bytes;
 }
 
-let worker: Worker | null = null;
-let workerRoto = false;
-let siguiente = 1;
-const pendientes = new Map<number, { ok: (b: Blob) => void; mal: (e: Error) => void }>();
+/* ---------- Worker: un trabajo a la vez, cola con prioridad ---------- */
 
-function fallarPendientes(motivo: string) {
-  for (const p of pendientes.values()) p.mal(new Error(motivo));
-  pendientes.clear();
+/** Lado mayor hasta el que se permite correr en el hilo principal (sin worker). */
+export const LADO_MAX_HILO_PRINCIPAL = 400;
+/** Fallas seguidas del worker antes de darlo por roto. */
+const FALLAS_MAX = 3;
+
+type Trabajo = {
+  id: number;
+  arte: Blob;
+  opciones: OpcionesBordadoHD;
+  /** Mayor = antes. Visible > no visible; entre iguales, el más reciente. */
+  prioridad: number;
+  ok: (b: Blob) => void;
+  mal: (e: Error) => void;
+};
+
+let worker: Worker | null = null;
+let fallasSeguidas = 0;
+let siguiente = 1;
+let enCurso: (Trabajo & { reloj: ReturnType<typeof setTimeout> }) | null = null;
+const cola: Trabajo[] = [];
+
+function workerDisponible(): boolean {
+  return (
+    fallasSeguidas < FALLAS_MAX &&
+    typeof Worker !== "undefined" &&
+    typeof OffscreenCanvas !== "undefined"
+  );
 }
 
-function obtenerWorker(): Worker | null {
+function matarWorker() {
+  worker?.terminate();
+  worker = null;
+}
+
+function crearWorker(): Worker | null {
   if (worker) return worker;
-  if (workerRoto || typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined")
-    return null;
+  if (!workerDisponible()) return null;
   try {
     worker = new Worker(new URL("./motor.worker.ts", import.meta.url), { type: "module" });
   } catch {
-    workerRoto = true;
+    fallasSeguidas = FALLAS_MAX;
     return null;
   }
   worker.onmessage = (ev: MessageEvent<{ id: number; png?: Blob; error?: string }>) => {
-    const p = pendientes.get(ev.data.id);
-    if (!p) return;
-    pendientes.delete(ev.data.id);
-    if (ev.data.png) p.ok(ev.data.png);
-    else p.mal(new Error(ev.data.error ?? "motor de bordado HD sin respuesta"));
+    const t = enCurso;
+    if (!t || t.id !== ev.data.id) return;
+    clearTimeout(t.reloj);
+    enCurso = null;
+    if (ev.data.png) {
+      fallasSeguidas = 0;
+      t.ok(ev.data.png);
+    } else t.mal(new Error(ev.data.error ?? "motor de bordado HD sin respuesta"));
+    despachar();
   };
   worker.onerror = (ev) => {
     ev.preventDefault();
-    workerRoto = true;
-    worker?.terminate();
-    worker = null;
-    fallarPendientes(`worker del motor HD falló: ${ev.message || "sin mensaje"}`);
+    fallasSeguidas++;
+    matarWorker();
+    const t = enCurso;
+    enCurso = null;
+    if (t) {
+      clearTimeout(t.reloj);
+      t.mal(new Error(`worker del motor HD falló: ${ev.message || "sin mensaje"}`));
+    }
+    despachar();
   };
   return worker;
 }
 
-function enWorker(w: Worker, arte: Blob, opciones: OpcionesBordadoHD): Promise<Blob> {
+/** Toma de la cola el trabajo de mayor prioridad y lo manda al worker. El
+ * tiempo límite empieza a contar AQUÍ (cuando el worker empieza), no al
+ * encolar. Al vencer: terminate(), se rechaza ese trabajo y el siguiente
+ * corre en un worker nuevo. */
+function despachar() {
+  if (enCurso || !cola.length) return;
+  const w = crearWorker();
+  if (!w) {
+    for (const t of cola.splice(0)) t.mal(new Error("worker del motor HD no disponible"));
+    return;
+  }
+  let k = 0;
+  for (let i = 1; i < cola.length; i++) if (cola[i]!.prioridad > cola[k]!.prioridad) k = i;
+  const t = cola.splice(k, 1)[0]!;
+  const reloj = setTimeout(() => {
+    if (enCurso?.id !== t.id) return;
+    enCurso = null;
+    fallasSeguidas++;
+    matarWorker();
+    t.mal(new Error(`motor HD sin respuesta en ${TIEMPO_LIMITE_MS} ms (worker reiniciado)`));
+    despachar();
+  }, TIEMPO_LIMITE_MS);
+  enCurso = { ...t, reloj };
+  w.postMessage({ id: t.id, arte: t.arte, opciones: t.opciones });
+}
+
+function enWorker(arte: Blob, opciones: OpcionesBordadoHD, visible: boolean): Promise<Blob> {
   return new Promise<Blob>((ok, mal) => {
     const id = siguiente++;
-    const reloj = setTimeout(() => {
-      if (!pendientes.delete(id)) return;
-      mal(new Error(`motor HD sin respuesta en ${TIEMPO_LIMITE_MS} ms`));
-    }, TIEMPO_LIMITE_MS);
-    pendientes.set(id, {
-      ok: (b) => {
-        clearTimeout(reloj);
-        ok(b);
-      },
-      mal: (e) => {
-        clearTimeout(reloj);
-        mal(e);
-      },
-    });
-    w.postMessage({ id, arte, opciones });
+    cola.push({ id, arte, opciones, prioridad: (visible ? 1e9 : 0) + id, ok, mal });
+    despachar();
   });
 }
 
@@ -155,6 +215,7 @@ async function enHiloPrincipal(arte: Blob, op: OpcionesBordadoHD): Promise<Blob>
 export async function renderBordadoHD(
   arte: Blob | string,
   opciones: OpcionesBordadoHD = {},
+  prio: { visible?: boolean } = {},
 ): Promise<ResultadoBordadoHD> {
   const blob = await aBlob(arte);
   const clave = await huella(blob, opciones);
@@ -165,16 +226,23 @@ export async function renderBordadoHD(
     return enCache.trabajo;
   }
   const trabajo = (async () => {
-    const w = obtenerWorker();
+    const lado = opciones.ladoMayor ?? 1024;
+    const chico = lado <= LADO_MAX_HILO_PRINCIPAL;
     let png: Blob;
-    if (w) {
+    if (workerDisponible()) {
       try {
-        png = await enWorker(w, blob, opciones);
+        png = await enWorker(blob, opciones, prio.visible !== false);
       } catch (e) {
-        console.warn("[motor-hd] cae al hilo principal:", (e as Error).message);
+        // Logo grande: NO se bloquea la UI; se rechaza y la vista usa lo de hoy.
+        if (!chico) throw e;
+        console.warn("[motor-hd] logo chico al hilo principal:", (e as Error).message);
         png = await enHiloPrincipal(blob, opciones);
       }
-    } else png = await enHiloPrincipal(blob, opciones);
+    } else if (chico) png = await enHiloPrincipal(blob, opciones);
+    else
+      throw new Error(
+        `motor HD sin worker y lado ${lado} px > ${LADO_MAX_HILO_PRINCIPAL}: se usa la vista de hoy`,
+      );
     const dataURL = await leerDataURL(png);
     const e = cache.get(clave);
     if (e) {
@@ -191,5 +259,11 @@ export async function renderBordadoHD(
 
 /** Estado de la caché (pruebas y diagnóstico). */
 export function estadoCacheBordadoHD() {
-  return { entradas: cache.size, bytes: bytesEnCache };
+  return {
+    entradas: cache.size,
+    bytes: bytesEnCache,
+    enCola: cola.length,
+    ocupado: enCurso !== null,
+    fallasSeguidas,
+  };
 }

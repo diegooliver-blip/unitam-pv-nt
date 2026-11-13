@@ -48,7 +48,8 @@ export type OpcionesBordadoHD = {
   satinMaxMm?: number;
   /** Proyectar sombra sobre la tela (dentro del alfa). Omisión true. */
   sombra?: boolean;
-  /** «auto» (omisión): fondo = transparente + claro conectado a la orilla. «alfa»: sólo transparente. */
+  /** «auto» (omisión): si el arte trae alfa, sólo lo transparente; si es opaco
+   * (JPEG sobre blanco), además lo claro conectado a la orilla. «alfa»: sólo transparente. */
   fondo?: "auto" | "alfa";
   /** Ángulo de las hileras del tatami en grados (eje x, y hacia abajo). Omisión 174. */
   anguloTatami?: number;
@@ -67,6 +68,8 @@ export type DiagnosticoBordadoHD = {
   alcanceSombraPx: number;
   /** Distancia a la orilla ignorando huecos chicos (px). */
   anchoGrueso: Float32Array;
+  /** Hilo por píxel (índice en `hilos` + 1; 0 fuera) a la resolución de salida. */
+  region: Uint8Array;
   /** Píxeles del arte original tomados como fondo. */
   pxFondo: number;
 };
@@ -78,8 +81,13 @@ const INF = 1e20;
 /** Copia del arte con alfa 0 en lo transparente y en lo claro conectado al marco. */
 export function quitarFondoConectado(arte: ImagenRGBA): { arte: ImagenRGBA; pxFondo: number } {
   const { width: w, height: h } = arte;
-  const d = new Uint8ClampedArray(arte.data);
   const n = w * h;
+  // Arte que YA trae alfa (recortado): no se quita nada. El blanco que toca la
+  // orilla de un arte recortado al ras es diseño, no tela.
+  let transparentes = 0;
+  for (let p = 0; p < n; p++) if (arte.data[p * 4 + 3]! < 128) transparentes++;
+  if (transparentes > 0) return { arte, pxFondo: transparentes };
+  const d = new Uint8ClampedArray(arte.data);
   const claro = (p: number) => {
     const i = p * 4;
     const r = d[i]!,
@@ -399,9 +407,30 @@ export function renderBordadoHDNucleo(
         (sd[i00 + 2]! * w00 + sd[i01 + 2]! * w01 + sd[i10 + 2]! * w10 + sd[i11 + 2]! * w11) / ws;
       let mejor = 0,
         md = Infinity;
+      // Junto a la tela (alfa < 1 tras quitar el fondo) el píxel es hilo
+      // mezclado con blanco por el antialias/JPEG: se compara también contra
+      // el hilo aclarado (t ≤ 0.6) para que una línea fina roja no salga gris.
+      const mezcla = a < 0.999;
       for (let k = 0; k < pal.length; k++) {
         const c = pal[k]!;
-        const d = 2 * (c[0] - r) ** 2 + 4 * (c[1] - g) ** 2 + 3 * (c[2] - b) ** 2;
+        let d = 2 * (c[0] - r) ** 2 + 4 * (c[1] - g) ** 2 + 3 * (c[2] - b) ** 2;
+        if (mezcla) {
+          const e0 = 255 - c[0],
+            e1 = 255 - c[1],
+            e2 = 255 - c[2];
+          const den = 2 * e0 * e0 + 4 * e1 * e1 + 3 * e2 * e2;
+          if (den > 1) {
+            const t = Math.min(
+              0.6,
+              Math.max(0, (2 * e0 * (r - c[0]) + 4 * e1 * (g - c[1]) + 3 * e2 * (b - c[2])) / den),
+            );
+            const dt2 =
+              2 * (c[0] + t * e0 - r) ** 2 +
+              4 * (c[1] + t * e1 - g) ** 2 +
+              3 * (c[2] + t * e2 - b) ** 2;
+            if (dt2 < d) d = dt2;
+          }
+        }
         if (d < md) {
           md = d;
           mejor = k;
@@ -469,7 +498,8 @@ export function renderBordadoHDNucleo(
     // estrella) no se respeta; uno extremo (la estrella misma) sí.
     const lumPal = pal.map((c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]);
     const minV = new Float64Array(area.length).fill(1e9),
-      maxV = new Float64Array(area.length).fill(-1e9);
+      maxV = new Float64Array(area.length).fill(-1e9),
+      minDc = new Float64Array(area.length).fill(1e9);
     for (let p = 0; p < N; p++) {
       if (!lab[p] || !orilla0[p]) continue;
       const x = p % W,
@@ -489,6 +519,10 @@ export function renderBordadoHDNucleo(
                 : p + W;
         if (q < 0 || q >= N || !lab[q] || lab[q] === lab[p]) continue;
         const v = lumPal[lab[q]! - 1]!;
+        const ca = pal[lab[p]! - 1]!,
+          cb = pal[lab[q]! - 1]!;
+        const dc = Math.hypot(ca[0] - cb[0], ca[1] - cb[1], ca[2] - cb[2]);
+        if (dc < minDc[c]!) minDc[c] = dc;
         if (v < minV[c]!) minV[c] = v;
         if (v > maxV[c]!) maxV[c] = v;
       }
@@ -499,7 +533,9 @@ export function renderBordadoHDNucleo(
       if (!lab[p] || respetar[c] === 2) continue;
       respetar[c] = 2;
       const v = lumPal[lab[p]! - 1]!;
-      const intermedio = minV[c]! < v - 12 && maxV[c]! > v + 12;
+      // halo JPEG: tono intermedio entre vecinos, o casi igual a un vecino
+      // (anillo azul oscuro alrededor de una estrella sobre azul)
+      const intermedio = (minV[c]! < v - 12 && maxV[c]! > v + 12) || minDc[c]! < 70;
       if (!intermedio && (perim[c]! * perim[c]!) / area[c]! < 40 && area[c]! >= 6) respetar[c] = 3;
     }
     for (let c = 0; c < area.length; c++) respetar[c] = respetar[c] === 3 ? 1 : 0;
@@ -530,6 +566,20 @@ export function renderBordadoHDNucleo(
       }
       if (!quedan || !cambios) break;
     }
+  }
+
+  // 2c. Gotitas sueltas: islas de hilo de < 3 px rodeadas de tela se quitan.
+  {
+    const { id, area } = componentes(lab, W, H);
+    const minIsla = Math.max(3, Math.round(0.08 * esc * esc));
+    for (let p = 0; p < N; p++)
+      if (lab[p] && area[id[p]!]! < minIsla) {
+        const x = p % W;
+        let vecino = 0;
+        for (const q of [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, p - W, p + W])
+          if (q >= 0 && q < N && lab[q] && id[q] !== id[p]) vecino = lab[q]!;
+        lab[p] = vecino;
+      }
   }
 
   // 3. Distancia a la orilla de región (incluye la orilla con la tela).
@@ -630,19 +680,99 @@ export function renderBordadoHDNucleo(
     if (!esTatami[p] && coherencia[p]! < 0.7 && medioAncho[p]! > 0.3 * satinMaxPx) esTatami[p] = 1;
   }
 
+  // 4b. Huecos chicos ENCERRADOS (interior de la A, entre letra y swoosh):
+  // tatami a la dirección de la región vecina (el tatami del logo, 174°), no
+  // satín revuelto. Los puntos/estrellas diminutos (< ~1 mm) siguen en satín.
+  const nComp = carea.length;
+  const tocaTela = new Uint8Array(nComp);
+  const nSat = new Float64Array(nComp),
+    nTat = new Float64Array(nComp);
+  for (let p = 0; p < N; p++) {
+    if (!lab[p]) continue;
+    const c = cid[p]!;
+    if (esTatami[p]) nTat[c]!++;
+    else nSat[c]!++;
+    const x = p % W;
+    if (
+      x === 0 ||
+      x === W - 1 ||
+      p < W ||
+      p >= N - W ||
+      !lab[p - 1] ||
+      !lab[p + 1] ||
+      !lab[p - W] ||
+      !lab[p + W]
+    )
+      tocaTela[c] = 1;
+  }
+  const huecoMin = Math.PI * pxPorMm * pxPorMm;
+  // 4c. Satín ancho que ya tiene parte en tatami (el swoosh): una sola
+  // puntada por componente — si domina el satín, todo va en satín PARTIDO
+  // (penetraciones escalonadas), sin costura satín/tatami.
+  // Hilo cuyo cuerpo grande va en tatami (el fondo azul): sus huecos chicos
+  // encerrados también; los pedazos de un hilo de satín (swoosh cortado por
+  // las letras) siguen en satín.
+  const tatHilo = new Float64Array(pal.length + 1),
+    satHilo = new Float64Array(pal.length + 1),
+    labComp = new Uint8Array(nComp);
+  for (let p = 0; p < N; p++) if (lab[p]) labComp[cid[p]!] = lab[p]!;
+  for (let c = 0; c < nComp; c++)
+    if (carea[c]! >= huecoChico) {
+      tatHilo[labComp[c]!]! += nTat[c]!;
+      satHilo[labComp[c]!]! += nSat[c]!;
+    }
+  const modo = new Uint8Array(nComp); // 0 normal, 1 todo tatami, 2 todo satín partido
+  for (let c = 0; c < nComp; c++) {
+    if (nSat[c]! + nTat[c]! === 0) continue;
+    const l = labComp[c]!;
+    if (
+      !tocaTela[c] &&
+      carea[c]! < huecoChico &&
+      carea[c]! >= huecoMin &&
+      tatHilo[l]! > satHilo[l]!
+    )
+      modo[c] = 1;
+    else if (nTat[c]! > 0 && nSat[c]! >= 0.4 * (nSat[c]! + nTat[c]!)) modo[c] = 2;
+  }
+  for (let p = 0; p < N; p++) {
+    if (!lab[p]) continue;
+    const m = modo[cid[p]!]!;
+    if (m === 1) esTatami[p] = 1;
+    else if (m === 2) esTatami[p] = 0;
+  }
+  // Dirección del satín ancho: promedio amplio SÓLO sobre satín (el tatami
+  // no tuerce), así el swoosh no hace chevrones en su eje.
+  const rAncho = Math.max(rb + 1, Math.round(satinMaxPx * 0.9));
+  const c2s = new Float32Array(N),
+    s2s = new Float32Array(N);
+  for (let p = 0; p < N; p++)
+    if (lab[p] && !esTatami[p]) {
+      c2s[p] = c2[p]!;
+      s2s[p] = s2[p]!;
+    }
+  const c2a = desenfoqueCaja(desenfoqueCaja(c2s, W, H, rAncho), W, H, rAncho);
+  const s2a = desenfoqueCaja(desenfoqueCaja(s2s, W, H, rAncho), W, H, rAncho);
+  const satinAncho = (p: number) =>
+    Math.min(1, Math.max(0, (medioAncho[p]! - 0.3 * satinMaxPx) / (0.3 * satinMaxPx)));
+
   // Relieve: altura por región, sube en ~0.6 mm desde la orilla.
+  // Salida chica (logo de 70–200 px en pantalla): puntada y relieve más
+  // marcados para que se noten, sin ensuciar (fChico 0 a ≥500 px, 1 a ≤150 px).
+  const fChico = Math.min(1, Math.max(0, (500 - lado) / 350));
   const subida = Math.max(1.5, 0.6 * pxPorMm);
   const altura = new Float32Array(N);
   for (let p = 0; p < N; p++) {
     if (!lab[p]) continue;
-    const t = Math.min(1, dt[p]! / subida);
+    // un trazo fino (línea punteada) alcanza su altura: no se apaga a gris
+    const sub = Math.max(1, Math.min(subida, medioAncho[p]! * 0.9));
+    const t = Math.min(1, dt[p]! / sub);
     altura[p] = Math.sqrt(t * (2 - t));
   }
 
   // Sombra proyectada sobre la tela.
   const conSombra = op.sombra !== false;
-  const dsx = Math.round(0.35 * pxPorMm),
-    dsy = Math.round(0.5 * pxPorMm);
+  const dsx = Math.max(1, Math.round(0.35 * pxPorMm)),
+    dsy = Math.max(1, Math.round(0.5 * pxPorMm));
   const rs = Math.max(1, Math.round(0.4 * pxPorMm));
   let sombra: Float32Array | null = null;
   if (conSombra) {
@@ -687,13 +817,16 @@ export function renderBordadoHDNucleo(
           out[o] = 0;
           out[o + 1] = 0;
           out[o + 2] = 0;
-          out[o + 3] = Math.round(255 * 0.32 * sm);
+          out[o + 3] = Math.round(255 * (0.32 + 0.18 * fChico) * sm);
         }
         continue;
       }
       const satin = !esTatami[p];
       // tatami: misma inclinación en todo el logo, desfase leve por región
-      const th = satin ? 0.5 * Math.atan2(s2b[p]!, c2b[p]!) : thTat + (l % 2 ? 0 : 0.05);
+      const wA = satin ? satinAncho(p) : 0;
+      const th = satin
+        ? 0.5 * Math.atan2(s2b[p]! * (1 - wA) + s2a[p]! * wA, c2b[p]! * (1 - wA) + c2a[p]! * wA)
+        : thTat + (l % 2 ? 0 : 0.05);
       tipo[p] = satin ? 1 : 2;
       angulo[p] = th;
       const ct = Math.cos(th),
@@ -738,6 +871,12 @@ export function renderBordadoHDNucleo(
         if (satin) {
           const u = fase0 + ((xs - x) * qx + (ys - y) * qy) / pasoSatin + 8;
           fase = u - Math.floor(u);
+          if (wA > 0) {
+            // satín partido: puntada larga cortada en ladrillo
+            const along = (xs * ct + ys * st) / (largoTat * 1.3) + (Math.floor(u) % 2) * 0.5;
+            const a = along - Math.floor(along);
+            pen = 1 - 0.3 * wA * Math.exp(-((Math.min(a, 1 - a) * largoTat * 1.3) ** 2) / 3);
+          }
           ruido =
             (hash2(
               Math.floor(u) + Math.floor(x / pasoSatin) * 13,
@@ -771,7 +910,7 @@ export function renderBordadoHDNucleo(
         ss += e10 * e10; // especular^20 sin Math.pow
         // valle entre hilos: oscurece (también el blanco muestra sus hilos)
         const acf = Math.abs(cf);
-        const surco = 1 - 0.45 * acf * acf * acf;
+        const surco = 1 - (0.45 + 0.2 * fChico) * acf * acf * acf;
         kk += (0.3 + 0.8 * lamb) * surco * pen * (1 + ruido);
       }
       const c = pal[l - 1]!;
@@ -779,19 +918,29 @@ export function renderBordadoHDNucleo(
       const lum = (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) / 255;
       // hilos claros: rango comprimido — el valle se ve gris de hilo, no negro
       const k0 = (kk / 4) * borde * bri;
-      const k = lum > 0.8 ? Math.min(0.97, 0.42 + 0.68 * k0) : Math.min(1.2, k0);
+      // trazo fino (línea punteada, 1–3 px): piso de luz para que conserve su
+      // color y no se vuelva un punto negro/gris
+      const piso = medioAncho[p]! < 3 ? 0.7 : 0.3;
+      const k = Math.max(piso, lum > 0.8 ? Math.min(0.97, 0.42 + 0.68 * k0) : Math.min(1.2, k0));
       const blanco = (ss / 4) * (lum > 0.8 ? 0.15 : 0.4);
       out[o] = c[0] * k + (255 - c[0] * k) * blanco;
       out[o + 1] = c[1] * k + (255 - c[1] * k) * blanco;
       out[o + 2] = c[2] * k + (255 - c[2] * k) * blanco;
-      const den = dt[p]! < 1.5 ? 0.85 + 0.15 * hash2(x, y) : 1;
-      out[o + 3] = Math.round(
-        255 * Math.min(1, Math.max(0, (alfaSuave[p]! - 0.5) * 4 + 0.5)) * den,
-      );
+      out[o + 3] = Math.round(255 * Math.min(1, Math.max(0, (alfaSuave[p]! - 0.5) * 4 + 0.5)));
     }
 
   return {
     imagen: { width: W, height: H, data: out },
-    diag: { hilos, tipo, angulo, coherencia, pxPorMm, alcanceSombraPx, pxFondo, anchoGrueso: dtG },
+    diag: {
+      hilos,
+      tipo,
+      angulo,
+      coherencia,
+      pxPorMm,
+      alcanceSombraPx,
+      pxFondo,
+      anchoGrueso: dtG,
+      region: lab,
+    },
   };
 }
