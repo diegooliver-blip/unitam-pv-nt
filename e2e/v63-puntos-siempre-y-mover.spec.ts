@@ -54,7 +54,10 @@ test("espalda con logo sigue mostrando sus 3 puntos y el logo se arrastra de un 
   await expect(libres).toHaveCount(3);
   /* Pone el logotipo en el primer punto de espalda (desde la tira). */
   const p1 = libres.first();
-  const clave1 = (await p1.getAttribute("data-clave"))!;
+  /* Cualquier punto del cuerpo de atrás cae en «LOGOTIPO ESPALDA CENTRADO»
+   * (0803B8 en la polo, descripción exacta; decisión 2026-11-14), no en la
+   * clave del punto que se tocó. */
+  const clave1 = "0803B8";
   const logo = page.getByTestId("logotipo-para-asignar").first();
   let a = (await logo.boundingBox())!;
   let b = (await p1.boundingBox())!;
