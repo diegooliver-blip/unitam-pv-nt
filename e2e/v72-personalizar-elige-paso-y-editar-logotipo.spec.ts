@@ -62,6 +62,8 @@ test("resumen → LOGOTIPO → editar logotipo → recorte a mano invalida lo ge
   /* Editar logotipo, sobre la imagen original. */
   await ventana.getByTestId("editar-logotipo-foto").click();
   await expect(ventana.getByTestId("editar-logotipo-original")).toBeVisible();
+  /* `cruzarElMarcado` toca solo «Usar toda la imagen»: aquí se marca a mano. */
+  await page.removeLocatorHandler(page.getByTestId("recorte-toda"));
   await ventana.getByTestId("editar-logotipo-recortar").click();
   await expect(ventana.getByTestId("editar-logotipo-recorte")).toBeVisible();
   /* El recuadro SE MUEVE antes de procesar: el recorte cambia de verdad. */
