@@ -3105,6 +3105,10 @@ export function Editor({
                         pedirReemplazo={reemplazo?.clave === enfocada ? reemplazo.n : 0}
                         pedirEditar={editarEn?.clave === enfocada ? editarEn.n : 0}
                         onEditarAtendido={() => setEditarEn(null)}
+                        /* Quitar de esta posición (Diego, 2026-11-13): la misma
+                         * regla que la «×» sobre la prenda, también para un
+                         * logotipo copiado de «Comprar otra vez». */
+                        onQuitarDeLaPosicion={() => quitarDeLaPrenda(enfocada)}
                         {...(el?.logo && caben
                           ? {
                               onAgregarOtro: () => {

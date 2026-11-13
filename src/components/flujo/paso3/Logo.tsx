@@ -40,7 +40,6 @@ import {
   type CajaNormalizada,
   type EtapaAutomatica,
 } from "@/components/erp/bordado/portal/automatico/tipos";
-import { AjusteDelBordado } from "@/components/erp/bordado/AjusteDelBordado";
 import { arteConAjuste, claveDeArte } from "@/components/flujo/ficha-del-pedido";
 import type { SalidaDelPortal } from "@/components/erp/bordado/portal/PortalDelLogotipo";
 import type { EleccionDelArte } from "@/lib/eleccion-del-arte";
@@ -56,7 +55,7 @@ import type { MapaDeHilos as Mapa } from "@/lib/hilos-mapa";
 import type { ArteVectorial, DecisionDeFondo } from "@/lib/arte-vectorial";
 import type { ArteAjustado } from "@/lib/calculo";
 import type { EleccionDelOriginal, Recodificar } from "@/lib/erp/recodificacion";
-import { edicionDelLogo, esDeCompra } from "@/lib/erp/recodificacion-por-cambio";
+import { edicionDelLogo } from "@/lib/erp/recodificacion-por-cambio";
 import type { ArteHD } from "@/lib/logo-hd";
 import { useNivelAtras } from "@/lib/atras";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
@@ -66,7 +65,6 @@ import {
   type ArteRecibido,
   type PropuestaReconstruida,
   prepararElArte,
-  parcheDelAjuste,
   medidaAlMaximo,
   porQueSinMedida,
   resultadoDelLogotipo,
@@ -123,6 +121,7 @@ export function Logo({
   pedirReemplazo = 0,
   pedirEditar = 0,
   onEditarAtendido,
+  onQuitarDeLaPosicion,
   onReemplazoAtendido,
   onAgregarOtro,
 }: {
@@ -140,6 +139,9 @@ export function Logo({
   pedirEditar?: number;
   onEditarAtendido?: () => void;
   onReemplazoAtendido?: () => void;
+  /** Quitar el logotipo de esta posición (Diego, 2026-11-13). Sustituye a
+   *  «Ajustar logotipo»; vale también para el copiado de «Comprar otra vez». */
+  onQuitarDeLaPosicion?: () => void;
   /** El lugar que ya se confirmó en «¿en qué parte va?». */
   lugarElegido: string;
   /** La foto real de la prenda de la partida. */
@@ -460,10 +462,6 @@ export function Logo({
   enRevision.current = delCelular;
   /* La cola vive fuera de React: esto repinta la cuenta al llegar otra. */
   const [, setEnCola] = useState(0);
-  /* El mapa de hilos por área. Se abre desde aquí porque es donde ya está el
-   * arte del cliente: mandarla a otra pantalla a decir de qué color va el
-   * bordado sería partir en dos una sola decisión. */
-  const [hilos, setHilos] = useState(false);
   /* LA SECCIÓN DE HILOS (pedido de Diego): se abre con «Continuar» del
    * resultado, encima y reteniendo la entrevista; su «Continuar» suelta. */
   const [seccionHilos, setSeccionHilos] = useState(false);
@@ -634,23 +632,8 @@ export function Logo({
       ? posicionGuardada
       : posicionPropuesta;
   }, [posicionGuardada, sku, posicionPropuesta]);
-  const setPosEstudio = (clave: string) => {
-    const arte: ArteAjustado = { ...(arteDelBordado ?? ARTE_SIN_CONTORNO), posicionAjuste: clave };
-    /* La elección se mueve a la posición EXACTA del ERP que se eligió en el
-     * estudio, no a la clave corta de su encuadre (`POSICIONES_PREVIA`): lo
-     * que la colaboradora ve es lo que viaja al NT (Diego, 2026-10-08). */
-    const destino = posicionesDelMapa(sku).some((f) => f.claves.includes(clave))
-      ? clave
-      : undefined;
-    if (destino && onMoverLugar(destino, { arte })) return;
-    onAjusteDelBordado({ arte });
-  };
-  /* LA TALLA VENDIDA, no una de ejemplo. El estudio deja MIRAR otra talla sin
-   * cambiar el pedido; esa mirada se olvida en cuanto cambia la talla vendida,
-   * en vez de quedarse pegada como copia. */
-  const [tallaVista, setTallaVista] = useState<{ de: string; talla: string } | null>(null);
-  const tallaEstudio = tallaVista && tallaVista.de === talla ? tallaVista.talla : talla;
-  const setTallaEstudio = (t: string) => setTallaVista({ de: talla, talla: t });
+  /* LA TALLA VENDIDA, no una de ejemplo. */
+  const tallaEstudio = talla;
 
   /* ═══ LA FOTO DEL CLIENTE, DE PUNTA A PUNTA, SOLA ═══════════════════════
    *
@@ -700,7 +683,6 @@ export function Logo({
     /* `undefined` y no `null`: «todavía no hay vector», no «se siguió sin
      * vectorizar». El cierre las dice con palabras distintas. */
     setArteVectorial(undefined);
-    setHilos(false);
 
     const etapas = ETAPAS_AL_ARRANCAR();
     let caja: CajaNormalizada | undefined;
@@ -1081,7 +1063,6 @@ export function Logo({
     if (el.logoNombre) saludados.current.delete(el.logoNombre);
     setAuto(null);
     setRecepcion(false);
-    setHilos(false);
     setSeccionHilos(false);
     setArteComoLlego("");
     setPreparado(null);
@@ -1278,7 +1259,7 @@ export function Logo({
     if (qr) retener();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sólo al montar
   }, []);
-  const hayAlgoEncima = recepcion || seccionHilos || hilos || qr || !!delCelular;
+  const hayAlgoEncima = recepcion || seccionHilos || qr || !!delCelular;
   /* Y por si acaso: al desmontarse se suelta. Un cambio de talla o de posición
    * con una pantalla abierta dejaría la entrevista clavada en el paso 3. */
   const avisar = useRef(onRetener);
@@ -1335,14 +1316,13 @@ export function Logo({
      * volvió de 4.2), y entonces no hay nada encima: el atrás se lo comía en
      * silencio y en 4.1 había que tocar dos veces para que saliera la alarma de
      * salida del estudio. Una recepción sin `auto` no cuenta como capa. */
-    puede: () => seccionHilos || hilos || qr || !!delCelular || (recepcion && !!auto),
+    puede: () => seccionHilos || qr || !!delCelular || (recepcion && !!auto),
     volver: () => {
       if (seccionHilos) {
         setSeccionHilos(false);
         if (hilosDesdeArreglo.current) hilosDesdeArreglo.current = false;
         else setRecepcion(true);
-      } else if (hilos) setHilos(false);
-      else if (recepcion && auto) setRecepcion(false);
+      } else if (recepcion && auto) setRecepcion(false);
       else if (delCelular) {
         setDelCelular(null);
         setQr(true);
@@ -1484,7 +1464,7 @@ export function Logo({
      * arreglo (Diego, 2026-10-23). Reemplaza la tarjeta con miniatura de 44 px
      * y el enlace «Corregir algo»; la recepción, los hilos del primer paso, el
      * retoque y el recorte siguen abriéndose encima como antes. */
-    const enArreglo = !!src && el.arteDelCliente && !(recepcion && auto) && !seccionHilos && !hilos;
+    const enArreglo = !!src && el.arteDelCliente && !(recepcion && auto) && !seccionHilos;
     /* Fuera del arreglo (recepción, hilos), el panel pedido desde el menú se
      * pinta igual en vez de quedarse oculto. */
     if (editando && el.arteDelCliente && !enArreglo)
@@ -1621,46 +1601,25 @@ export function Logo({
               Quitar este arte
             </button>
           ) : (
-            src && (
-              /* «CAMBIAR LOGOTIPO» SE FUE (Diego, 2026-10-24): en su lugar va
-               * «Ajustar logotipo», en azure; antes vivía abajo, a lo ancho. */
+            onQuitarDeLaPosicion && (
+              /* «AJUSTAR LOGOTIPO» SE FUE (Diego, 2026-11-13): «borra este botón
+               * y todo lo que está ahí dentro de Ajuste del bordado, eso es de
+               * las primeras versiones». En su lugar, quitar el logotipo de
+               * ESTA posición, también el que llegó por «Comprar otra vez» o
+               * al repetir el último pedido: su medida sigue fija, pero
+               * quitarlo siempre se puede. */
               <button
                 type="button"
-                onClick={() => {
-                  retener();
-                  setHilos(true);
-                }}
-                data-testid="abrir-hilos"
-                data-tono="azure"
-                className="tela-boton-hilo shrink-0"
+                onClick={onQuitarDeLaPosicion}
+                data-testid="quitar-de-la-posicion"
+                className="touch press inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-card px-3 text-[13px] font-bold text-destructive"
               >
-                Ajustar logotipo
+                <X className="size-4" aria-hidden />
+                Quitar de esta posición
               </button>
             )
           )}
         </div>
-
-        {/* UN SOLO BOTÓN. Eran tres, luego dos, y las tres pantallas hablaban
-         * del mismo logotipo. Ahora hay una: dentro está la medida a mano, el
-         * retoque del arte, el lugar, el bastidor y los hilos. */}
-        {/* EL ARTE DEL CLIENTE YA NO SE «AJUSTA» PARA SEGUIR: el sistema lo
-         * dejó listo. Lo que queda es un enlace discreto para corregir, el
-         * mismo «Corregir algo» del resultado, y se esconde mientras el
-         * resultado está a la vista (que trae el suyo). Un logotipo del
-         * catálogo conserva su botón: ahí no corrió nada automático. */}
-        {src && el.arteDelCliente && !recepcion && !seccionHilos && !hilos && (
-          <button
-            type="button"
-            onClick={() => {
-              retener();
-              setHilos(true);
-            }}
-            data-testid="abrir-hilos"
-            className="touch press mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl py-2 text-[13px] font-semibold text-primary underline underline-offset-4"
-          >
-            Corregir algo
-          </button>
-        )}
 
         {noSePudoPreparar && (
           <p
@@ -1729,134 +1688,6 @@ export function Logo({
               }}
             />
           </div>
-        )}
-
-        {hilos && src && (
-          <section
-            className="entra-escena mt-3 rounded-2xl border-2 border-azure/45 bg-card p-4 shadow-[var(--shadow-soft)]"
-            data-testid="hilos-pantalla-completa"
-            data-en-linea="true"
-          >
-            <header className="flex shrink-0 items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-[13px] font-semibold text-azure">Ajuste del bordado</p>
-                <p className="truncate text-[13px] font-semibold text-foreground">
-                  {nombreDeLogo(el.logo, el.logoNombre, "Arte del cliente")}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setHilos(false);
-                  soltar();
-                }}
-                className="touch press inline-flex shrink-0 items-center gap-2 rounded-xl border border-border bg-card px-4 text-[13px] font-bold text-foreground"
-              >
-                <X className="size-4" />
-                Listo
-              </button>
-            </header>
-            <div className="mt-3">
-              <AjusteDelBordado
-                enLinea
-                fotoDeLaPrenda={fotoDeLaPrenda}
-                lugarElegido={lugarElegido}
-                src={src}
-                srcOriginal={arteComoLlego}
-                /* LA ELEGIDA (Diego, 2026-10-07): la vista con puntada sólo
-                 * si se eligió «Así se va a bordar». Antes viajaba siempre la
-                 * del pipeline (`preparado.bordado`), y con «Así lo dejamos»
-                 * los hilos y el aro enseñaban la puntada. */
-                srcBordado={alNt.imagen === "bordar" ? alNt.png : null}
-                modelo={genericoDeSku(sku)}
-                tecnica={el.tipo}
-                lista={listaDelPedido}
-                anchoCm={anchoDelArte}
-                altoCm={altoDelArte}
-                /* Sin medida escrita a mano, el arte arranca encuadrado en
-                 * el bastidor. En cuanto alguien fija una medida, manda esa. */
-                alMaximo={medidaAMano == null}
-                preparacion={preparado}
-                /* Para el renglón que se le mandaría al sistema: sucursal,
-                 * agente y cliente del pedido, no valores de relleno. */
-                sucursal={encabezado.sucursal}
-                agente={encabezado.agente}
-                cliente={encabezado.clienteClave || encabezado.cliente}
-                posicion={posEstudio}
-                talla={tallaEstudio}
-                onPosicion={setPosEstudio}
-                onTalla={setTallaEstudio}
-                mapa={mapaLeido}
-                onMapa={setMapaLeido}
-                /* El portal del estudio escribe en el MISMO campo que la parada
-                 * de la recepción, y lo que ya se decidió se enseña aunque el
-                 * portal no haya corrido en esta visita. */
-                fondo={fondoDelArte}
-                onFondo={setFondoDelArte}
-                onArteVectorial={setArteVectorial}
-                /* MEDIDA FIJA (Diego, 2026-11-12): otra sucursal o «Comprar otra
-                 * vez» no se reescalan desde el ajuste. Escrita a mano deja de
-                 * ser la sugerida, para que sí cuente como cambio (A1). */
-                onMedida={(a, b) => {
-                  if (!edicionDelLogo(el).tamano) return;
-                  escribirArte({
-                    anchoCm: a,
-                    altoCm: b,
-                    medidaFijada: true,
-                    medidaSugerida: false,
-                  });
-                }}
-                medidaFijada={medidaAMano != null || !edicionDelLogo(el).tamano}
-                onResuelto={(r, aro) => {
-                  /* Sólo si cambió algo: cada escritura repinta el pedido. */
-                  const a = arteDelBordado;
-                  /* Sólo la copia de «Comprar otra vez» conserva la medida de su
-                   * compra. Un logotipo de otra sucursal sí toma la medida que
-                   * lee el ajuste (es su arte, no un cambio; sin ella caía
-                   * dibujado con una medida de respaldo). */
-                  const fija = esDeCompra(el.recodificar);
-                  const resuelto = parcheDelAjuste(r, aro, posEstudio);
-                  /* Con la medida fija, el ajuste no cambia medida ni tamaño. */
-                  const parche = fija
-                    ? {
-                        ...resuelto.arte,
-                        anchoCm: a?.anchoCm ?? null,
-                        altoCm: a?.altoCm ?? null,
-                        claveTamano: a?.claveTamano || resuelto.arte.claveTamano || "",
-                      }
-                    : resuelto.arte;
-                  const tamano = fija ? undefined : resuelto.tamano;
-                  if (
-                    a &&
-                    a.anchoCm === parche.anchoCm &&
-                    a.altoCm === parche.altoCm &&
-                    a.aro === parche.aro &&
-                    a.claveTamano === parche.claveTamano &&
-                    a.posicionAjuste === parche.posicionAjuste &&
-                    (!tamano || tamano === el.tamano)
-                  ) {
-                    return;
-                  }
-                  escribirArte(parche, tamano && tamano !== el.tamano ? { tamano } : {});
-                }}
-                salidaPrevia={salidaDelPortal}
-                onSalidaDelPortal={setSalidaDelPortal}
-                onEleccionDelArte={setEleccionDelArte}
-                /* El original sigue siendo el del cliente aunque se retoque:
-                 * es el «antes» del bastidor. El ajuste avisa que el vector
-                 * quedó del arte de antes. */
-                onArte={(d) => {
-                  saludados.current.add(d);
-                  onElegir("ARTE-CLIENTE", d, true);
-                  volverAlRecorte();
-                }}
-                onFinalizar={() => {
-                  setHilos(false);
-                  soltar();
-                }}
-              />
-            </div>
-          </section>
         )}
       </div>
     );
