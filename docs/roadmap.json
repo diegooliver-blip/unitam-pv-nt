@@ -95,6 +95,21 @@
           "estado": "en-curso",
           "fecha": "2026-11-06",
           "detalle": "Pedido de Diego del 6-nov. Hecho: 128 colores reales medidos en las fotos de 274 prendas, tejido del ERP (la tela de la prenda abre primero), mapas de puntada (satín/relleno/corrida, ≤ 12 hilos), render WebGL2 con luz, zoom y aviso de contraste; vista completa sin moiré. APAGADO para el mostrador (localStorage «unitam:probador»=1 lo enciende): el acercamiento todavía no se ve como foto (piqué de cerca, escalones en remates de satín, punto de la «i»). e2e v71."
+        },
+        {
+          "id": "bordado-hd-wilcom",
+          "titulo": "Bordado HD tipo Wilcom en todas las vistas",
+          "estado": "en-curso",
+          "fecha": "2026-11-13",
+          "commit": "ad378cd6",
+          "detalle": "Motor HD (satín, tatami 174°, relieve) para arte plano y del cliente en estudio, lente, revisar, 4 vistas y hoja. Censo: 85.6 % de 360 logos del NT ya traen el efecto de Diseño; quitarles la tela queda apagado (3 de 10 separables con defectos). Falta: brillo/volumen como PB534, huecos alargados, tela de color."
+        },
+        {
+          "id": "sin-ajuste-del-bordado",
+          "titulo": "Sin «Ajustar logotipo»; «Quitar de esta posición» también en copias",
+          "estado": "hecho",
+          "fecha": "2026-11-13",
+          "commit": "ad378cd6"
         }
       ]
     },
@@ -766,6 +781,10 @@
     {
       "fecha": "2026-11-13T18:00:00-06:00",
       "texto": "Tres olas de agentes sobre la orden del 13-nov: estudio de hilos, escala, punto verde, personalizar, editar logotipo, FAST y observaciones; el recorte de Burger King queda diagnosticado sin cablear."
+    },
+    {
+      "fecha": "2026-11-13T23:00:00-06:00",
+      "texto": "Ola del bordado HD: quitar Ajuste del bordado, logos que se quitan, censo Wilcom y motor HD conectado a las vistas."
     }
   ]
 }
