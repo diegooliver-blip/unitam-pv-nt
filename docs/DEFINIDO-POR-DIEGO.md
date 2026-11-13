@@ -2377,3 +2377,25 @@ su resolucion de bordado, viendose los hilos del bordado del logotipo, y como qu
   que `separable` sea seguro (3 de cada 10 salían con defectos). Es sólo visual: el arte que viaja al
   NT, los montos y la huella de la firma no dependen de la capa HD. e2e v75, eval
   `reglas-motor-bordado-hd`, `reglas-clase-de-arte`.
+
+## 2026-11-13 (noche) · Espalda centrada, punto verde de la espalda y más brillo al hilo
+
+Orden de Diego: «Cuando arrastre hacia ESPALDA un logo, que automaticamente se ponga en "LOGOTIPO
+ESPALDA CENTRADO" no en el numero 1 […] le asigne a la parte de la espalda un logotipo y NO se quito
+el punto verde […] cuando asigno un logotipo y le da el efecto de bordado, SE VE MUY OSCURO, deberia
+de verse MUCHO mas brilloso y REAL, asegurate porfavor de SIEMPRE CENTRAR BIEN los logotipos, OJO: EL
+EFECTO QUE LE DISTE DE BORDADO, ES EL MEJOR QUE LE HAZ DADO EN TODO EL PROYECTO, DEJA ESTO IGUAL SOLO
+DALE MAS BRILLO AL HILO».
+
+- **Soltar en la ESPALDA cae en «LOGOTIPO ESPALDA CENTRADO».** Se busca por descripción, no por
+  número: «LOGOTIPO ESPALDA CENTRADO» (camisa, R2) o, como la nombra la polo, logotipo + espalda +
+  centrado («Bordar logotipo centrado en espalda a 4 cm…»), nunca la variante 3D, girada ni de texto.
+  Si la prenda no la tiene, rige la posición principal del 2026-11-09. Un texto nunca cae ahí.
+  (`posicionPrincipal` / `esEspaldaCentrado`, eval `reglas-posicion-principal`.)
+- **El punto verde de la espalda se apaga** en cuanto su región lleva un logotipo, igual que en
+  pecho izquierdo (`puntoDeParte`, Editor.tsx).
+- **Más brillo al hilo, mismo efecto.** El bordado HD conserva satín, tatami a 174°, ángulos y
+  relieve; el color medio de cada hilo queda ≈ al color del arte (98–103 % de su luminancia, nunca
+  más oscuro), las crestas brillan más claras que el arte, los valles son menos oscuros y la sombra
+  sobre la tela es más suave; el hilo blanco no se quema. El HD queda centrado sobre el arte (misma
+  caja, centro de tinta ±1 px). Eval `reglas-motor-bordado-hd` (casos 19 y 20).
