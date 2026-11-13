@@ -286,12 +286,16 @@ export function armarPedidoPv(
     logotipos: json.pvcatlogotipos.map(
       ({ pvlogoautorizacion, pvcatlogohil, tieneImagen, ...l }, i) => {
         const alta = entrada.altas?.[i];
+        /* pvlogoobserv es `text` y el NT la pinta en un TextBox de Windows: un
+         * salto de la caja «¿Algo más específico?» viaja como CRLF, igual que
+         * pvpedobserv (`observacionesComoElNt`); con LF solo se ve pegado. */
         const observacion = [
           (alta?.observacion ?? "").trim(),
           ...(notasDeAlta.get(alta?.llaveDeLogo ?? "") ?? []),
         ]
           .filter((x) => x !== "")
-          .join(" · ");
+          .join(" · ")
+          .replace(/\r?\n/g, "\r\n");
         return {
           ...l,
           autorizacion: pvlogoautorizacion[0],
