@@ -9,7 +9,7 @@ import {
   textoJsonDelPlan,
 } from "@/lib/erp/plan-json";
 import { DatosDelAltaEnElCierre, faltasDelAlta } from "./DatosDelAltaEnElCierre";
-import { tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
+import { tecnicaDelCompilador } from "@/lib/tecnica-del-compilador";
 import type { ExtrasPedidoPv } from "@/lib/erp/pedido-pv/armar";
 import type { TipoDePendiente } from "@/lib/erp/pedido-pv/tipos";
 import { existenciasAlmPt } from "@/server/pedidos/existencia-almpt";

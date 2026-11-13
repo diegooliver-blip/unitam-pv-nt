@@ -7,7 +7,7 @@ import {
 } from "@/lib/solicitud-de-logotipo";
 import type { Eleccion, Partida } from "@/lib/calculo";
 import { usePedido } from "@/lib/pedido-erp";
-import { tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
+import { tecnicaDelCompilador } from "@/lib/tecnica-del-compilador";
 import {
   esLogoNuevo,
   llaveDelLogoNuevo,

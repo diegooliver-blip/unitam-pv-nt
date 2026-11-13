@@ -4,12 +4,12 @@ import {
   CentroDeAlertas,
   useAlertasDelPedido,
 } from "@/components/alertas/CentroDeAlertas";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { SUCURSALES } from "@/lib/datos-reales";
 import { PedidoProvider, usePedido } from "@/lib/pedido-erp";
 import { Header } from "@/components/Header";
 import { Armar } from "@/components/momentos/Armar";
-import { Cerrar } from "@/components/momentos/Cerrar";
+import { cargarEnReposo } from "@/lib/cargar-en-reposo";
 import { tieneBordado, type Momento } from "@/lib/momentos";
 import {
   llevaBordado,
@@ -69,7 +69,14 @@ export const Route = createFileRoute("/")({
   ),
 });
 
+/* EL CIERRE SE BAJA APARTE (rendimiento, 2026-11-13): no entra a la carga de la
+ * portada; se pide en reposo al montarse el flujo (`cargarEnReposo`), así que
+ * al llegar a cobrar ya está listo. */
+const cargarCerrar = () => import("@/components/momentos/Cerrar");
+const Cerrar = lazy(() => cargarCerrar().then((m) => ({ default: m.Cerrar })));
+
 function Flujo() {
+  useEffect(() => cargarEnReposo(cargarCerrar), []);
   /* Dos momentos, no cuatro pasos. "armar" es quien es el cliente, que lleva y
    * como va bordado, todo en un solo lienzo; "cerrar" es el resumen, la
    * entrega, los cargos, la firma y la confirmacion.
@@ -501,7 +508,9 @@ function Flujo() {
           <main ref={lienzo} className="armazon__momento">
             <Escena clave={claveMomento} direccion={direccion} className="armazon__escena">
               {folio ? (
-                <Cerrar onAtras={() => irA("armar")} onSiguienteCliente={siguienteCliente} />
+                <Suspense fallback={null}>
+                  <Cerrar onAtras={() => irA("armar")} onSiguienteCliente={siguienteCliente} />
+                </Suspense>
               ) : momento === null ? (
                 <Paso0Bienvenida
                   onElegir={(m) => {
@@ -538,11 +547,13 @@ function Flujo() {
                   onBloque={setBloque}
                 />
               ) : (
-                <Cerrar
-                  onAtras={volverDelCierre}
-                  onSiguienteCliente={siguienteCliente}
-                  onVerCarrito={() => setCarritoAbierto(true)}
-                />
+                <Suspense fallback={null}>
+                  <Cerrar
+                    onAtras={volverDelCierre}
+                    onSiguienteCliente={siguienteCliente}
+                    onVerCarrito={() => setCarritoAbierto(true)}
+                  />
+                </Suspense>
               )}
             </Escena>
           </main>

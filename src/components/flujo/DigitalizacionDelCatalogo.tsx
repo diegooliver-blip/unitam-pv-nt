@@ -1,10 +1,14 @@
-import { useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, FileClock, Pencil, ScanLine, Trash2, Upload } from "lucide-react";
 import type { SalidaDelPortal } from "@/components/erp/bordado/portal/PortalDelLogotipo";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
-import { Logo } from "./paso3/Logo";
 import { DatosDelAltaNt } from "./paso3/DatosDelAltaNt";
-import { tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
+import { tecnicaDelCompilador } from "@/lib/tecnica-del-compilador";
+
+/* EL ESTUDIO DEL LOGOTIPO SE BAJA APARTE (rendimiento, 2026-11-13): esta hoja
+ * vive en el catálogo y el carrito, que se abren sin bordado; el estudio sólo
+ * se baja al subir un logotipo suelto. */
+const Logo = lazy(() => import("./paso3/Logo").then((m) => ({ default: m.Logo })));
 import { ELECCION_INICIAL, type Eleccion } from "@/lib/calculo";
 import type { TamanoBordado } from "@/lib/bordado";
 import { cargosDeDigitalizacion, TECNICAS_CON_DIGITALIZACION } from "@/lib/digitalizacion";
@@ -292,45 +296,47 @@ function LogoSinPrenda({
   const saludados = useRef(new Set<string>());
   const [salida, setSalida] = useState<SalidaDelPortal | null>(null);
   return (
-    <Logo
-      el={el}
-      sku=""
-      talla=""
-      cliente={encabezado.cliente}
-      cmDestino={null}
-      saludados={saludados}
-      mapaLeido={el.mapaHilos ?? null}
-      setMapaLeido={(m) => parchar({ mapaHilos: m })}
-      fondoDelArte={el.fondo ?? null}
-      setFondoDelArte={(f) => parchar({ fondo: f })}
-      setArteVectorial={() => {}}
-      salidaDelPortal={salida}
-      setSalidaDelPortal={(s) => setSalida(s ?? null)}
-      setEleccionDelArte={() => {}}
-      onAjusteDelBordado={parchar}
-      onMoverLugar={() => false}
-      onSinLogotipo={onSinLogotipo}
-      fotoDeLaPrenda={null}
-      lugarElegido={lugar}
-      onRetener={() => {}}
-      onEstado={() => {}}
-      onAlTamano={onListo}
-      onElegir={(logo, logoNombre, arteDelCliente, arte, recodificar, delOriginal) => {
-        parchar({
-          logo,
-          logoNombre,
-          arteDelCliente,
-          ...(delOriginal?.tipo ? { tipo: delOriginal.tipo } : {}),
-          ...(delOriginal?.tamano ? { tamano: delOriginal.tamano } : {}),
-          recodificar: recodificar ?? null,
-          ...(arte ? { arte } : {}),
-        });
-        /* De la base de UNITAM no hay arreglo que hacer: como en la prenda, se
-         * elige y se sigue. El arte del cliente se queda en el estudio hasta
-         * su «Guardar» / «Salir» (`onAlTamano`). */
-        if (!arteDelCliente) onListo();
-      }}
-    />
+    <Suspense fallback={null}>
+      <Logo
+        el={el}
+        sku=""
+        talla=""
+        cliente={encabezado.cliente}
+        cmDestino={null}
+        saludados={saludados}
+        mapaLeido={el.mapaHilos ?? null}
+        setMapaLeido={(m) => parchar({ mapaHilos: m })}
+        fondoDelArte={el.fondo ?? null}
+        setFondoDelArte={(f) => parchar({ fondo: f })}
+        setArteVectorial={() => {}}
+        salidaDelPortal={salida}
+        setSalidaDelPortal={(s) => setSalida(s ?? null)}
+        setEleccionDelArte={() => {}}
+        onAjusteDelBordado={parchar}
+        onMoverLugar={() => false}
+        onSinLogotipo={onSinLogotipo}
+        fotoDeLaPrenda={null}
+        lugarElegido={lugar}
+        onRetener={() => {}}
+        onEstado={() => {}}
+        onAlTamano={onListo}
+        onElegir={(logo, logoNombre, arteDelCliente, arte, recodificar, delOriginal) => {
+          parchar({
+            logo,
+            logoNombre,
+            arteDelCliente,
+            ...(delOriginal?.tipo ? { tipo: delOriginal.tipo } : {}),
+            ...(delOriginal?.tamano ? { tamano: delOriginal.tamano } : {}),
+            recodificar: recodificar ?? null,
+            ...(arte ? { arte } : {}),
+          });
+          /* De la base de UNITAM no hay arreglo que hacer: como en la prenda, se
+           * elige y se sigue. El arte del cliente se queda en el estudio hasta
+           * su «Guardar» / «Salir» (`onAlTamano`). */
+          if (!arteDelCliente) onListo();
+        }}
+      />
+    </Suspense>
   );
 }
 

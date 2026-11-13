@@ -27,7 +27,7 @@ import { armarAltaDelLogotipo, entradaDesdeEleccion } from "@/lib/alta-nt/armar"
 import { notaDeReconstruccion } from "@/lib/vector/reconstruir-logotipo";
 import type { AltaDeLogotipoNT, ImagenDelAlta } from "@/lib/alta-nt/contrato";
 import { imagenParaElNTDesde } from "@/lib/alta-nt/imagen";
-import { tecnicaDelCompilador } from "@/components/erp/AjustarLogotipo";
+import { tecnicaDelCompilador } from "@/lib/tecnica-del-compilador";
 import { cargosDe, costoBordadoDe, usePedido } from "@/lib/pedido-erp";
 import { importeDe, piezasDe, serviciosDe, subtotalPrendasDe, type Eleccion } from "@/lib/calculo";
 import { cargosDeDigitalizacion, faltanDigitalizaciones } from "@/lib/digitalizacion";
