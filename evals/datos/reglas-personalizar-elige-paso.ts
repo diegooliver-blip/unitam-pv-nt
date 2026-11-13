@@ -10,8 +10,9 @@ import { readFileSync } from "node:fs";
 import { guardarPorEnviar, LLAVE_POR_ENVIAR, type Almacen } from "@/lib/pedido-levantado";
 import { medidaReducida, sustitucionDelArte } from "@/lib/editar-logotipo";
 
-/* «PERSONALIZAR ESTA PRENDA» ELIGE EL PASO + «EDITAR LOGOTIPO» (Diego,
- * 2026-11-13). Fija: los tres pasos en orden, la marca de un solo uso que abre
+/* «PERSONALIZAR ESTA PRENDA» + «EDITAR LOGOTIPO» (Diego, 2026-11-13). Desde el
+ * 2026-11-14 sin menú de «¿a qué paso?» ni pestañas repetidas: el paso se
+ * cambia tocando la tira del estudio (abajo se fija). Fija: los tres pasos en orden, la marca de un solo uso que abre
  * el estudio en 4.1 y que la foto original del cliente se pueda soltar del
  * borrador cuando no cabe (sin tocar nada más). */
 
@@ -145,6 +146,24 @@ const estudio = readFileSync("src/components/flujo/cierre/EstudioDeLaPrenda.tsx"
 comprobar(
   "Revisar: sólo la prenda elegida y su Continuar pasa por pedirCerrar",
   estudio.includes("soloPartida={partida.id}") && estudio.includes("onContinuar={pedirCerrar}"),
+);
+
+/* 6 · 2026-11-14 · Sin duplicados: la hoja no pregunta el paso, la ventana no
+ * repite pestañas y la tira del estudio es la que se toca. */
+const hoja = readFileSync("src/components/flujo/cierre/HojaDelPedido.tsx", "utf8");
+const editor = readFileSync("src/components/flujo/paso3/Editor.tsx", "utf8");
+comprobar(
+  "la hoja abre directo la ventana (sin «¿A qué paso?»)",
+  !/hoja-elegir-paso|PasosDePersonalizar/.test(hoja),
+);
+comprobar(
+  "la ventana no repite los pasos arriba",
+  !/PasosDePersonalizar|estudio-de-la-prenda-pasos/.test(estudio),
+);
+comprobar(
+  "la tira del estudio se toca (onIr) y «Revisar» pide lo generado",
+  editor.includes("onIr?: (id: IdDelSubpaso) => void") &&
+    editor.includes("if (!b.every((e) => e.generado))"),
 );
 
 console.log(fallas === 0 ? "\nTodo en orden." : `\n${fallas} falla(s).`);

@@ -2,61 +2,12 @@
 import { Sparkles, X } from "lucide-react";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
-import { Editor } from "@/components/flujo/paso3/Editor";
+import { Editor, motivoParaRevisar, TiraDeSubpasos } from "@/components/flujo/paso3/Editor";
 import { Modelado } from "@/components/flujo/paso3/Modelado";
 import { useNivelAtras } from "@/lib/atras";
 import { bordadosDe, usePedido } from "@/lib/pedido-erp";
-import {
-  abrirEnGenerar,
-  abrirEnLogotipo,
-  PASOS_DE_PERSONALIZAR,
-  type PasoDePersonalizar,
-} from "@/lib/resolver-alarma";
+import { abrirEnGenerar, abrirEnLogotipo, type PasoDePersonalizar } from "@/lib/resolver-alarma";
 import type { Partida } from "@/lib/calculo";
-
-/** Las tres paradas de «Personalizar esta prenda»: elección al tocar el botón
- *  azul de la hoja y pestañas dentro de la ventana (Diego, 2026-11-13). */
-export function PasosDePersonalizar({
-  actual,
-  conBordado,
-  onElegir,
-  eleccion = false,
-}: {
-  actual?: PasoDePersonalizar | null;
-  conBordado: boolean;
-  onElegir: (p: PasoDePersonalizar) => void;
-  /** Tarjetas grandes (la elección en la hoja) en vez de pestañas. */
-  eleccion?: boolean;
-}) {
-  return (
-    <div
-      className={eleccion ? "prenda-pasos prenda-pasos--eleccion" : "prenda-pasos"}
-      role="group"
-      aria-label="¿A qué paso quiere ir?"
-    >
-      {PASOS_DE_PERSONALIZAR.map((x) => (
-        <button
-          key={x.id}
-          type="button"
-          className="prenda-pasos__paso touch press"
-          aria-pressed={actual === x.id}
-          data-testid={`personalizar-paso-${x.id}`}
-          /* Sin bordado no hay vista bordada que revisar. */
-          disabled={x.id === "revisar" && !conBordado}
-          onClick={() => onElegir(x.id)}
-        >
-          <span className="inline-flex items-center gap-2">
-            <span className="prenda-pasos__n" aria-hidden>
-              {x.n}
-            </span>
-            {x.titulo}
-          </span>
-          {eleccion && <span className="prenda-pasos__que">{x.que}</span>}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /* EL ESTUDIO DE UNA SOLA PRENDA, EN VENTANA (Diego, 2026-10-23): «en la hoja
  * del resumen del pedido, jala el botón azul que sale en el carrito y pon uno
@@ -114,18 +65,17 @@ export function EstudioDeLaPrenda({
   onCerrar,
 }: {
   partidaId: string;
-  /** A qué paso lleva «Personalizar esta prenda» (Diego, 2026-11-13). */
+  /** En qué paso abre (por omisión el estudio, como el 2026-10-23). Desde la
+   *  hoja ya no se elige con un menú: se cambia con la tira del estudio. */
   paso?: PasoDePersonalizar;
   onCerrar: () => void;
 }) {
   const { partidas, actualizarPartida, marcarGenerado } = usePedido();
   const partida = partidas.find((p) => p.id === partidaId);
-  /* «Revisar y confirmar» sin bordado no tiene qué enseñar: va al estudio. */
+  /* «Revisar y confirmar» sin bordado generado no tiene qué enseñar: va al estudio. */
   const [paso, setPasoCrudo] = useState<PasoDePersonalizar>(() => {
     const p = partidas.find((x) => x.id === partidaId);
-    return pasoInicial === "revisar" && (!p || bordadosDe(p).length === 0)
-      ? "estudio"
-      : pasoInicial;
+    return pasoInicial === "revisar" && motivoParaRevisar(p) !== null ? "estudio" : pasoInicial;
   });
   /* Cada cambio de paso vuelve a montar el estudio en ese paso. */
   const [montaje, setMontaje] = useState(0);
@@ -139,7 +89,7 @@ export function EstudioDeLaPrenda({
     const p = partidas.find((x) => x.id === partidaId);
     prepararPaso(
       p,
-      pasoInicial === "revisar" && (!p || bordadosDe(p).length === 0) ? "estudio" : pasoInicial,
+      pasoInicial === "revisar" && motivoParaRevisar(p) !== null ? "estudio" : pasoInicial,
     );
     return p;
   });
@@ -243,28 +193,37 @@ export function EstudioDeLaPrenda({
               </button>
             </div>
           </header>
-          <div className="prenda-ventana__barra" data-testid="estudio-de-la-prenda-pasos">
-            <PasosDePersonalizar
-              actual={paso}
-              conBordado={bordadosDe(partida).length > 0}
-              onElegir={irAlPaso}
-            />
-          </div>
+          {/* SIN PESTAÑAS REPETIDAS (Diego, 2026-11-14: «salen esas 3 opciones
+           * del estudio de bordado y salen las mismas 3 opciones arriba,
+           * repetidas, se ve mal»). Los pasos se cambian con la MISMA tira del
+           * estudio, que ahora se puede tocar (`TiraDeSubpasos`). */}
           <div
             className="prenda-ventana__cuerpo estudio-editor-y-acciones"
             data-paso={paso}
             data-testid="estudio-de-la-prenda-cuerpo"
           >
             {paso === "revisar" ? (
-              <Modelado
-                key={`${partida.id}-${montaje}`}
-                soloPartida={partida.id}
-                onVolver={() => irAlPaso("estudio")}
-                /* Como la «X»: si hubo cambios, pregunta antes de cerrar. */
-                onContinuar={pedirCerrar}
-              />
+              <>
+                <TiraDeSubpasos
+                  actual="revisar"
+                  onIr={(id) => irAlPaso(id === "logotipo" ? "logotipo" : "estudio")}
+                />
+                <Modelado
+                  key={`${partida.id}-${montaje}`}
+                  soloPartida={partida.id}
+                  onVolver={() => irAlPaso("estudio")}
+                  /* Como la «X»: si hubo cambios, pregunta antes de cerrar. */
+                  onContinuar={pedirCerrar}
+                />
+              </>
             ) : (
-              <Editor key={`${partida.id}-${montaje}`} partida={partida} />
+              <Editor
+                key={`${partida.id}-${montaje}`}
+                partida={partida}
+                onRevisar={() => {
+                  if (!motivoParaRevisar(partida)) irAlPaso("revisar");
+                }}
+              />
             )}
           </div>
         </div>

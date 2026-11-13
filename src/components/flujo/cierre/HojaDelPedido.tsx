@@ -21,8 +21,7 @@ import { usePedido } from "@/lib/pedido-erp";
 import { presentacionDeCobro } from "@/lib/presentacion-de-cobro";
 import { vistaDe } from "@/lib/regiones-de-bordado";
 import { CuatroVistasDeLaPrenda } from "./CuatroVistasDeLaPrenda";
-import { EstudioDeLaPrenda, PasosDePersonalizar } from "./EstudioDeLaPrenda";
-import type { PasoDePersonalizar } from "@/lib/resolver-alarma";
+import { EstudioDeLaPrenda } from "./EstudioDeLaPrenda";
 import { BotonPersonalizarPartida } from "@/components/SeleccionBordado";
 import { CortarManga, QuitarPrenda } from "./DesglosePartidas";
 import { LogotiposPorPrenda } from "./LogotiposPorPrenda";
@@ -110,11 +109,10 @@ export function HojaDelPedido() {
   const [conIva, setConIva] = useState(true);
   const [vistasDe, setVistasDe] = useState<string | null>(null);
   /* La prenda abierta en la ventana del estudio (Diego, 2026-10-23). */
-  const [estudioDe, setEstudioDe] = useState<{ id: string; paso: PasoDePersonalizar } | null>(null);
-  /* «PERSONALIZAR ESTA PRENDA» PREGUNTA A QUÉ PASO (Diego, 2026-11-13):
-   * Logotipo, Estudio de bordado o Revisar y confirmar. La prenda cuya
-   * elección está abierta. */
-  const [eligiendoPaso, setEligiendoPaso] = useState<string | null>(null);
+  /* «Personalizar esta prenda» abre DIRECTO la ventana del estudio, sin menú
+   * de «¿a qué paso?» (Diego, 2026-11-14: «eso no lo quiero ahí»). Los pasos
+   * se cambian tocando la tira del estudio (`TiraDeSubpasos`). */
+  const [estudioDe, setEstudioDe] = useState<string | null>(null);
   const [logoAbierto, setLogoAbierto] = useState<{
     logo: LogoDeLaHoja;
     posicion: string | null;
@@ -132,11 +130,7 @@ export function HojaDelPedido() {
   return (
     <article className="hoja-pedido" aria-label="Hoja del pedido" data-testid="hoja-del-pedido">
       {estudioDe && editable && (
-        <EstudioDeLaPrenda
-          partidaId={estudioDe.id}
-          paso={estudioDe.paso}
-          onCerrar={() => setEstudioDe(null)}
-        />
+        <EstudioDeLaPrenda partidaId={estudioDe} onCerrar={() => setEstudioDe(null)} />
       )}
       {abierta && fotoAbierta && (
         <CuatroVistasDeLaPrenda
@@ -375,26 +369,7 @@ export function HojaDelPedido() {
                         <BotonPersonalizarPartida
                           texto="Personalizar esta prenda"
                           testId="hoja-personalizar-prenda"
-                          onClick={() =>
-                            setEligiendoPaso((x) => (x === v.partida.id ? null : v.partida.id))
-                          }
-                        />
-                      </div>
-                    )}
-                    {editable && eligiendoPaso === v.partida.id && (
-                      <div data-testid="hoja-elegir-paso" className="mt-2">
-                        <p className="text-[13px] font-bold text-foreground">
-                          ¿A qué paso quiere ir con esta prenda?
-                        </p>
-                        <PasosDePersonalizar
-                          eleccion
-                          conBordado={v.partida.renglones.some(
-                            (r) => r.cantidad > 0 && bordadosDeRenglon(r).length > 0,
-                          )}
-                          onElegir={(paso) => {
-                            setEligiendoPaso(null);
-                            setEstudioDe({ id: v.partida.id, paso });
-                          }}
+                          onClick={() => setEstudioDe(v.partida.id)}
                         />
                       </div>
                     )}
