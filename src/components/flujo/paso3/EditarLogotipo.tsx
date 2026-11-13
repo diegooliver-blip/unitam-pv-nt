@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Crop, RefreshCw, Scan, X } from "lucide-react";
 import { MarcaTuLogotipo } from "@/components/erp/bordado/portal/recorte/MarcaTuLogotipo";
 import type { Caja } from "@/lib/recorte-manual";
+import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 
 /* «EDITAR LOGOTIPO» (Diego, 2026-11-13: «con el logo de BURGER KING no lo
  * recortó correctamente y cuando lo vi hasta el final y quise editarlo, me di
@@ -58,11 +59,14 @@ export function EditarLogotipo({
 }) {
   const [marcando, setMarcando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const confirmar = () =>
-    !generado ||
-    window.confirm(
-      "Este bordado ya se generó. Si editas el logotipo habrá que generarlo y firmarlo otra vez. ¿Seguir?",
-    );
+  /* UN SOLO AVISO de «ya se generó» (revisor, 2026-11-13): la caja propia de
+   * la app, no `window.confirm`, y una vez por edición. `guardarArreglo` ya
+   * no vuelve a preguntar cuando el guardado viene de aquí. */
+  const [pendiente, setPendiente] = useState<(() => void) | null>(null);
+  const confirmar = (accion: () => void) => {
+    if (!generado) accion();
+    else setPendiente(() => accion);
+  };
 
   return (
     <section
@@ -94,13 +98,14 @@ export function EditarLogotipo({
             src={original}
             nombre={nombre}
             cajaGuardada={cajaGuardada ?? null}
-            onProcesar={(caja) => {
-              if (!confirmar()) return;
-              setError(null);
-              void recortarAlRecuadro(original, caja)
-                .then((r) => onRecortar(r, caja))
-                .catch(() => setError("No se pudo recortar la imagen. Intente otra vez."));
-            }}
+            onProcesar={(caja) =>
+              confirmar(() => {
+                setError(null);
+                void recortarAlRecuadro(original, caja)
+                  .then((r) => onRecortar(r, caja))
+                  .catch(() => setError("No se pudo recortar la imagen. Intente otra vez."));
+              })
+            }
           />
         </div>
       ) : (
@@ -129,7 +134,7 @@ export function EditarLogotipo({
             <button
               type="button"
               data-testid="editar-logotipo-automatico"
-              onClick={() => confirmar() && onAutomatico()}
+              onClick={() => confirmar(onAutomatico)}
               className="tela-boton-hilo"
               data-variante="suave"
             >
@@ -139,8 +144,7 @@ export function EditarLogotipo({
             <button
               type="button"
               data-testid="editar-logotipo-tal-cual"
-              /* `guardarArreglo` ya pregunta si estaba generado. */
-              onClick={onTalCual}
+              onClick={() => confirmar(onTalCual)}
               className="tela-boton-hilo"
               data-variante="suave"
             >
@@ -153,6 +157,23 @@ export function EditarLogotipo({
             </p>
           </div>
         </div>
+      )}
+      {pendiente && (
+        <ConfirmarAccion
+          titulo="¿Editar el logotipo? Habrá que generar y firmar el bordado otra vez."
+          detalle="Este bordado ya se generó. El logotipo nuevo sustituye al de antes en todas las posiciones y prendas."
+          seguro="No editar"
+          destruir="Editar logotipo"
+          testId="editar-logotipo-confirmar"
+          destruirTestId="editar-logotipo-confirmar-si"
+          seguroTestId="editar-logotipo-confirmar-no"
+          onCancelar={() => setPendiente(null)}
+          onConfirmar={() => {
+            const a = pendiente;
+            setPendiente(null);
+            a();
+          }}
+        />
       )}
       {error && (
         <p role="alert" className="mt-2 text-[13px] text-destructive">

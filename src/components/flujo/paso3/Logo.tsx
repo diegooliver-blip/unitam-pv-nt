@@ -79,6 +79,7 @@ import {
 import { useMedidaDelArte } from "./useMedidaDelArte";
 import { ArregloDelLogotipo, type ArregloGuardado } from "./ArregloDelLogotipo";
 import { EditarLogotipo } from "./EditarLogotipo";
+import { reducirFotoOriginal, sustitucionDelArte, type Edicion } from "@/lib/editar-logotipo";
 
 /* ── Logotipo: dos caminos, IGUALES PARA TODO EL MUNDO ─────────────────────
  * 1. Los logotipos que ya existen a nombre de ese cliente: se listan.
@@ -115,6 +116,8 @@ export function Logo({
   fotoDeLaPrenda,
   lugarElegido,
   pedirReemplazo = 0,
+  pedirEditar = 0,
+  onEditarAtendido,
   onReemplazoAtendido,
   onAgregarOtro,
 }: {
@@ -127,6 +130,10 @@ export function Logo({
    *  `quitarElArte` —con su aviso si ya se generó— y se vuelve a preguntar de
    *  dónde sale la foto. 0 = nada pendiente. */
   pedirReemplazo?: number;
+  /** «Editar logotipo» desde el menú del logo en el Estudio de bordado
+   *  (2026-11-13): cada número nuevo abre el panel de edición. */
+  pedirEditar?: number;
+  onEditarAtendido?: () => void;
   onReemplazoAtendido?: () => void;
   /** El lugar que ya se confirmó en «¿en qué parte va?». */
   lugarElegido: string;
@@ -337,7 +344,11 @@ export function Logo({
    * (`fondoBase`): la tinta es la misma con cualquier fondo, y trazarlo sobre
    * el recuadro blanco envolvería el recuadro y no el logotipo. */
   const [guardandoArreglo, setGuardandoArreglo] = useState(false);
-  const guardarArreglo = async (a: ArregloGuardado) => {
+  const guardarArreglo = async (
+    a: ArregloGuardado,
+    /** «Editar logotipo»: ya se preguntó una vez en su panel; no se repite. */
+    edicion: Edicion | null = null,
+  ) => {
     const anterior = el.logoNombre;
     const previa = el.arte?.fondoBase ?? (anterior.startsWith("data:") ? anterior : "");
     /* El editor en vivo (o «Continuar con la imagen del cliente») trae el
@@ -353,6 +364,7 @@ export function Logo({
     if (
       (cambiaFondo || cambiaMedida) &&
       el.generado &&
+      !edicion &&
       !window.confirm(
         "Este bordado ya se generó. Si guardas estos cambios habrá que generarlo y firmarlo otra vez. ¿Guardarlos?",
       )
@@ -392,13 +404,8 @@ export function Logo({
       /* «Editar logotipo» (2026-11-13): el arte nuevo llega a TODAS las
        * posiciones y prendas con el viejo, generadas o no, y les apaga el
        * «generado» (hay que volver a generar y firmar). */
-      const deEdicion = edicion.current !== null;
-      edicion.current = null;
-      if (nueva !== anterior)
-        quitarArteDelPedido(
-          (e) => (deEdicion || !e.generado) && !!anterior && e.logoNombre === anterior,
-          { logoNombre: nueva, ...(deEdicion ? { generado: false } : {}) },
-        );
+      const sust = sustitucionDelArte(edicion, anterior, nueva);
+      if (sust) quitarArteDelPedido(sust.aplica, sust.parche);
     } finally {
       setGuardandoArreglo(false);
     }
@@ -506,19 +513,22 @@ export function Logo({
   const [origenDeLaFoto, setOrigenDeLaFoto] = useState<"celular" | "archivo">("archivo");
   /** La foto tal como la subió el cliente: la de esta corrida o, si ya se
    *  cerró, la que guardó el proceso del arte. */
-  /* «EDITAR LOGOTIPO» (Diego, 2026-11-13). `edicion` guarda el arte que se
-   * está sustituyendo (para cambiarlo en todo el pedido) y la foto ORIGINAL:
-   * un recorte a mano corre la foto recortada, pero «Así llegó» sigue siendo
-   * la del cliente, para poder volver a editar. */
-  const edicion = useRef<{ anterior: string; original: string } | null>(null);
+  /* «EDITAR LOGOTIPO» (Diego, 2026-11-13). La edición (qué arte se sustituye)
+   * viaja como ARGUMENTO de `trabajarLaFoto`/`guardarArreglo`, no en un ref:
+   * cancelar, «otra foto» o cerrar no dejan nada armado
+   * (`src/lib/editar-logotipo.ts`). El menú del logo en el Estudio de bordado
+   * abre este panel directo (`pedirEditar`). */
   const [editando, setEditando] = useState(false);
+  useEffect(() => {
+    if (pedirEditar <= 0) return;
+    setEditando(true);
+    /* Atendido: un `Logo` que se vuelva a montar no reabre el panel. */
+    onEditarAtendido?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pedirEditar]);
   const fotoDelCliente =
-    edicion.current?.original ??
     /* La foto del cliente del arte vigente; sobrevive al borrador. */
-    el.arte?.recibidaDelCliente ??
-    auto?.foto ??
-    el.arte?.proceso?.recibida ??
-    null;
+    el.arte?.recibidaDelCliente ?? auto?.foto ?? el.arte?.proceso?.recibida ?? null;
   /* Cada foto es una corrida; una más nueva (u «otra foto», o quitar el
    * logotipo) deja a la anterior sin permiso de escribir en el pedido. */
   const corrida = useRef(0);
@@ -655,6 +665,8 @@ export function Logo({
       original?: string;
       /** El recuadro que marcó quien atiende, en px de `original`. */
       caja?: import("@/lib/recorte-manual").Caja;
+      /** «Editar logotipo»: el arte que se sustituye en todo el pedido. */
+      edicion?: Edicion;
     } = {},
   ) {
     const mia = ++corrida.current;
@@ -746,6 +758,21 @@ export function Logo({
         etapasDe()
           .filter((e) => e.que && e.estado !== "empieza")
           .map((e) => e.que);
+      /* La foto ORIGINAL que se guarda para «Editar logotipo», reducida
+       * (<= 2000 px por lado): una foto de celular de 5 MB no cabe en el
+       * almacenamiento local (2026-11-13). El recuadro se lleva a su escala. */
+      const originalCruda = opciones.original ?? (desdeIA ? src : l.imagenes.original);
+      const original = originalCruda ? await reducirFotoOriginal(originalCruda) : null;
+      const k = original?.escala ?? 1;
+      const cajaGuardable = opciones.caja
+        ? {
+            ...opciones.caja,
+            x: opciones.caja.x * k,
+            y: opciones.caja.y * k,
+            ancho: opciones.caja.ancho * k,
+            alto: opciones.caja.alto * k,
+          }
+        : null;
       if (!vigente()) return;
       if (png) {
         const proceso =
@@ -782,23 +809,15 @@ export function Logo({
           ...(medida?.arte ?? {}),
           ...(proceso ? { proceso } : {}),
           ...(desdeIA ? { reconstruccion: desdeIA.procedencia } : {}),
-          ...(opciones.caja ? { cajaDelUsuario: opciones.caja } : {}),
-          ...(proceso?.recibida
-            ? { recibidaDelCliente: proceso.recibida }
-            : opciones.original
-              ? { recibidaDelCliente: opciones.original }
-              : {}),
+          ...(cajaGuardable ? { cajaDelUsuario: cajaGuardable } : {}),
+          ...(original ? { recibidaDelCliente: original.src } : {}),
         });
         /* «Editar logotipo»: el arte nuevo sustituye al viejo en TODO el
-         * pedido, generado o no, y apaga su «generado» (2026-11-13). */
-        const ed = edicion.current;
-        if (ed) {
-          edicion.current = null;
-          if (ed.anterior && ed.anterior !== png)
-            quitarArteDelPedido((e) => e.logoNombre === ed.anterior, {
-              logoNombre: png,
-              generado: false,
-            });
+         * pedido, generado o no, y apaga su «generado» (2026-11-13). Sin
+         * edición en el argumento no se toca nada más. */
+        if (opciones.edicion) {
+          const sust = sustitucionDelArte(opciones.edicion, opciones.edicion.anterior, png);
+          if (sust) quitarArteDelPedido(sust.aplica, sust.parche);
         }
         if (medida?.tamano && medida.tamano !== el.tamano) {
           onAjusteDelBordado({ tamano: medida.tamano });
@@ -1388,50 +1407,69 @@ export function Logo({
           {/* «EDITAR LOGOTIPO» (Diego, 2026-11-13): sobre la foto ORIGINAL del
            * cliente. Vive fuera de `ArregloDelLogotipo` a propósito: no depende
            * del editor en vivo. */}
-          {fotoDelCliente &&
-            (editando ? (
-              <EditarLogotipo
-                original={fotoDelCliente}
-                nombre={el.descripcion?.trim() || "Arte del cliente"}
-                cajaGuardada={el.arte?.cajaDelUsuario ?? null}
-                generado={el.generado}
-                onCerrar={() => setEditando(false)}
-                onRecortar={(recortada, caja) => {
-                  edicion.current = { anterior: el.logoNombre, original: fotoDelCliente };
-                  setEditando(false);
-                  retener();
-                  trabajarLaFoto(recortada, origenDeLaFoto, { original: fotoDelCliente, caja });
-                }}
-                onAutomatico={() => {
-                  edicion.current = { anterior: el.logoNombre, original: fotoDelCliente };
-                  setEditando(false);
-                  retener();
-                  trabajarLaFoto(fotoDelCliente, origenDeLaFoto, { original: fotoDelCliente });
-                }}
-                onTalCual={() => {
-                  edicion.current = { anterior: el.logoNombre, original: fotoDelCliente };
-                  setEditando(false);
-                  void guardarArreglo({
+          {editando && fotoDelCliente ? (
+            <EditarLogotipo
+              original={fotoDelCliente}
+              nombre={el.descripcion?.trim() || "Arte del cliente"}
+              cajaGuardada={el.arte?.cajaDelUsuario ?? null}
+              generado={el.generado}
+              onCerrar={() => setEditando(false)}
+              onRecortar={(recortada, caja) => {
+                setEditando(false);
+                retener();
+                trabajarLaFoto(recortada, origenDeLaFoto, {
+                  original: fotoDelCliente,
+                  caja,
+                  edicion: { anterior: el.logoNombre },
+                });
+              }}
+              onAutomatico={() => {
+                setEditando(false);
+                retener();
+                trabajarLaFoto(fotoDelCliente, origenDeLaFoto, {
+                  original: fotoDelCliente,
+                  edicion: { anterior: el.logoNombre },
+                });
+              }}
+              onTalCual={() => {
+                setEditando(false);
+                void guardarArreglo(
+                  {
                     fondo: fondoFinal,
                     anchoCm: anchoDelArte,
                     altoCm: altoDelArte,
                     arte: fotoDelCliente,
-                  });
-                }}
-              />
-            ) : (
-              <div className="mb-2 flex justify-end">
-                <button
-                  type="button"
-                  data-testid="editar-logotipo"
-                  data-tono="azure"
-                  className="tela-boton-hilo"
-                  onClick={() => setEditando(true)}
+                  },
+                  { anterior: el.logoNombre },
+                );
+              }}
+            />
+          ) : (
+            <div className="mb-2 flex flex-col items-end gap-1">
+              <button
+                type="button"
+                data-testid="editar-logotipo-foto"
+                data-tono="azure"
+                className="tela-boton-hilo"
+                disabled={!fotoDelCliente}
+                aria-describedby={fotoDelCliente ? undefined : "editar-logotipo-sin-foto"}
+                onClick={() => setEditando(true)}
+              >
+                Editar logotipo
+              </button>
+              {/* Logos de antes del 13-nov, o un borrador que se guardó sin la
+               * foto porque no cabía: se dice, no se esconde el botón. */}
+              {!fotoDelCliente && (
+                <p
+                  id="editar-logotipo-sin-foto"
+                  data-testid="editar-logotipo-sin-foto"
+                  className="text-right text-[12px] text-muted-foreground"
                 >
-                  Editar logotipo
-                </button>
-              </div>
-            ))}
+                  No guardamos la foto original de este logotipo: vuelve a subirla.
+                </p>
+              )}
+            </div>
+          )}
           <ArregloDelLogotipo
             /* Sin `key` por arte: si el arte cambia por fuera (la vía HD llega
              * tarde) el arreglo no se vuelve a montar ni pierde lo editado;

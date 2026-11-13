@@ -94,9 +94,17 @@ function huella(p: Partida | undefined): string {
 /** Prepara el montaje del estudio en el paso pedido (marcas de un solo uso). */
 function prepararPaso(p: Partida | undefined, paso: PasoDePersonalizar) {
   if (!p) return;
+  /* Cada paso arma SÓLO su marca y apaga la de los otros: «Revisar y
+   * confirmar» no monta el Editor, y una marca suya viva se la comería el
+   * siguiente estudio que se abriera (revisor, 2026-11-13). */
+  abrirEnLogotipo(null);
+  abrirEnGenerar(null);
   if (paso === "logotipo") abrirEnLogotipo(p.id);
   /* Con bordado ya puesto, «Estudio de bordado» entra directo a la prenda
-   * (posiciones y tamaño), no a la recepción del logotipo. */ else if (bordadosDe(p).length > 0)
+   * (posiciones y tamaño), no a la recepción del logotipo. */ else if (
+    paso === "estudio" &&
+    bordadosDe(p).length > 0
+  )
     abrirEnGenerar(p.id);
 }
 
@@ -187,6 +195,10 @@ export function EstudioDeLaPrenda({
         aria-label={`Personalizar el bordado de ${titulo}`}
         data-testid="estudio-de-la-prenda"
         data-partida={partida.id}
+        /* Para las pruebas: «Editar logotipo» tiene que tirar lo generado. */
+        data-generado={String(
+          partida.renglones.some((r) => Object.values(r.elecciones).some((e) => e?.generado)),
+        )}
       >
         <div className="prenda-ventana__caja">
           <header className="prenda-ventana__barra">
@@ -246,8 +258,10 @@ export function EstudioDeLaPrenda({
             {paso === "revisar" ? (
               <Modelado
                 key={`${partida.id}-${montaje}`}
+                soloPartida={partida.id}
                 onVolver={() => irAlPaso("estudio")}
-                onContinuar={onCerrar}
+                /* Como la «X»: si hubo cambios, pregunta antes de cerrar. */
+                onContinuar={pedirCerrar}
               />
             ) : (
               <Editor key={`${partida.id}-${montaje}`} partida={partida} />

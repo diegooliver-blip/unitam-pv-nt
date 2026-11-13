@@ -9,7 +9,6 @@ import { pngDeLogo } from "./logo-de-prueba";
  * mano → el arte cambia y el bordado ya generado queda sin generar (la firma
  * se cae y hay que volver a generar). */
 
-test.use({ viewport: { width: 1536, height: 730 } });
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
 const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
@@ -57,25 +56,52 @@ test("resumen → LOGOTIPO → editar logotipo → recorte a mano invalida lo ge
     "data-paso",
     "logotipo",
   );
+  await expect(ventana).toHaveAttribute("data-generado", "true");
   const antes = await ventana.getByTestId("arreglo-vista").locator("img").getAttribute("src");
 
   /* Editar logotipo, sobre la imagen original. */
-  await ventana.getByTestId("editar-logotipo").click();
+  await ventana.getByTestId("editar-logotipo-foto").click();
   await expect(ventana.getByTestId("editar-logotipo-original")).toBeVisible();
-  page.once("dialog", (d) => void d.accept());
   await ventana.getByTestId("editar-logotipo-recortar").click();
   await expect(ventana.getByTestId("editar-logotipo-recorte")).toBeVisible();
-  await ventana.getByRole("button", { name: /Procesar este logotipo/i }).click();
+  /* El recuadro SE MUEVE antes de procesar: el recorte cambia de verdad. */
+  const caja = ventana.getByTestId("recorte-caja");
+  await expect(caja).toBeVisible();
+  const cajaAntes = await caja.boundingBox();
+  await caja.focus();
+  for (let i = 0; i < 12; i++) await page.keyboard.press("Shift+ArrowLeft");
+  for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowRight");
+  const cajaDespues = await caja.boundingBox();
+  expect(cajaDespues!.width).toBeLessThan(cajaAntes!.width - 5);
+
+  /* Ya generado: UN solo aviso, con la caja de la app (no window.confirm). */
+  let dialogosDelNavegador = 0;
+  page.on("dialog", (d) => {
+    dialogosDelNavegador++;
+    void d.dismiss();
+  });
+  await ventana.getByTestId("recorte-procesar").click();
+  await expect(page.getByTestId("editar-logotipo-confirmar")).toBeVisible();
+  await page.getByTestId("editar-logotipo-confirmar-si").click();
   await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
   await page.getByTestId("resultado-seguir").click();
+  expect(dialogosDelNavegador).toBe(0);
+  await expect(page.getByTestId("editar-logotipo-confirmar")).toHaveCount(0);
 
-  /* Pestañas dentro de la ventana: Revisar y confirmar enseña el arte nuevo. */
+  /* El arte cambió y lo generado cayó (la firma ya no vale). */
   await ventana.getByTestId("personalizar-paso-logotipo").click();
   await expect
     .poll(async () => ventana.getByTestId("arreglo-vista").locator("img").getAttribute("src"))
     .not.toBe(antes);
+  await expect(ventana).toHaveAttribute("data-generado", "false");
+
+  /* «Revisar y confirmar»: sólo esta prenda. */
+  await ventana.getByTestId("personalizar-paso-revisar").click();
+  await expect(ventana.getByTestId("estudio-de-la-prenda-cuerpo")).toHaveAttribute(
+    "data-paso",
+    "revisar",
+  );
 
   await ventana.getByTestId("estudio-de-la-prenda-listo").click();
-  /* Lo generado se cayó: el cierre vuelve a pedir GENERAR. */
   await expect(page.getByText(/sin generar|Generar/i).first()).toBeVisible();
 });

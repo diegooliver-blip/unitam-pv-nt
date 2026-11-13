@@ -126,11 +126,19 @@ function clavesDe(r: RenglonTalla): { claves: string[]; arteDelCliente: boolean 
 export function Modelado({
   onVolver,
   onContinuar,
+  soloPartida,
 }: {
   onVolver: () => void;
   onContinuar: () => void;
+  /** «Revisar y confirmar» de UNA prenda (ventana de «Personalizar esta
+   *  prenda», 2026-11-13): sólo esa partida, no el pedido entero. */
+  soloPartida?: string;
 }) {
-  const { partidas } = usePedido();
+  const { partidas: todas } = usePedido();
+  const partidas = useMemo(
+    () => (soloPartida ? todas.filter((p) => p.id === soloPartida) : todas),
+    [todas, soloPartida],
+  );
   const grupos = useMemo(
     () => agrupar(partidas.filter((p) => bordadosDe(p).length > 0)),
     [partidas],
