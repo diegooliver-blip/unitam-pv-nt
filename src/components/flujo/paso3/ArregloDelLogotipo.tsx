@@ -104,9 +104,9 @@ export function ArregloDelLogotipo({
   const [ancho, setAncho] = useState(anchoCm != null ? String(anchoCm) : "");
   const [alto, setAlto] = useState(altoCm != null ? String(altoCm) : "");
   const [arte, setArte] = useState(base);
-  /* Sin editor, el arte sólo cambia por fuera (la vía HD, otro guardado). */
-  /* El arte cambió por fuera (la vía HD, otro guardado): sin ediciones
-   * pendientes se toma el nuevo; con ediciones, se respetan. */
+  /* Sin editor, el arte sólo cambia por fuera (la vía HD, otro guardado) o
+   * con «Continuar con la imagen del cliente»: sin ediciones pendientes se
+   * toma el nuevo; con ediciones, se respetan. */
   const baseAnterior = useRef(base);
   useEffect(() => {
     const antes = baseAnterior.current;

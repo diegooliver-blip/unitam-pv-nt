@@ -88,12 +88,12 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
   const resultado = page.getByTestId("resultado-del-logotipo");
   await expect(resultado).toBeVisible({ timeout: 120_000 });
   await expect(resultado).not.toHaveAttribute("data-estado", "volver-a-tomar");
-  /* Diego, 2026-10-20: 4.1 enseña UNA sola imagen, sin fondo, y arriba los
-   * fondos Transparente · Claro · Oscuro (sustituye las tres imágenes). */
+  /* Diego, 2026-10-20: 4.1 enseña UNA sola imagen, sin fondo. Diego,
+   * 2026-11-13: los fondos Transparente · Claro · Oscuro ya no viven aquí,
+   * sino en el estudio de los hilos (`hilos-fondos`, se mide más abajo). */
   await expect(resultado.locator(".br-una__marco img")).toHaveCount(1);
-  await expect(
-    resultado.getByRole("radiogroup", { name: "Fondo del logotipo" }).getByRole("radio"),
-  ).toHaveCount(3);
+  await expect(resultado.getByRole("radiogroup", { name: "Fondo del logotipo" })).toHaveCount(0);
+  await expect(resultado.getByRole("group", { name: "Fondo del logotipo" })).toHaveCount(0);
   /* Diego, 2026-10-16: el resultado enseña sólo las tres imágenes; «Qué hizo el
    * sistema» ya no está en esta pantalla. */
   await expect(resultado.getByText("Qué hizo el sistema")).toHaveCount(0);
@@ -114,6 +114,10 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
   await expect(page.getByTestId("chip-medida")).toHaveCount(0);
   /* «Siguiente» suelta el resultado y avanza (antes había que tocar
    * «Listo, seguir»; corregido en Editor.tsx). */
+  /* Los tres fondos que continúan viven en el estudio de los hilos (Diego,
+   * 2026-11-13). */
+  await page.getByTestId("resultado-seguir").click();
+  await expect(page.getByTestId("hilos-fondos").getByRole("button")).toHaveCount(3);
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   const enLaPrenda = page.getByTestId("logo-sobre-la-prenda");
   await expect(enLaPrenda).toBeVisible();

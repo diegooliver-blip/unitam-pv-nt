@@ -448,6 +448,9 @@ export function Logo({
   /* LA SECCIÓN DE HILOS (pedido de Diego): se abre con «Continuar» del
    * resultado, encima y reteniendo la entrevista; su «Continuar» suelta. */
   const [seccionHilos, setSeccionHilos] = useState(false);
+  /* DE DÓNDE SE ABRIERON LOS HILOS (2026-11-13): desde el arreglo («Hilos y
+   * fondo») «Volver» regresa al arreglo, no a «¿Así está bien?». */
+  const hilosDesdeArreglo = useRef(false);
   /* EL ESTUDIO DE HILOS ENTRA COMPLETO A LA VISTA (Diego, 2026-10-24): con la
    * ventana baja (1920×950, 1536×730) el título y la franja del arte lo
    * empujaban y «Siguiente» quedaba bajo la barra. Al abrirse, la escena se
@@ -1144,6 +1147,7 @@ export function Logo({
                    * reteniendo, y es su «Continuar» el que suelta. */
                   onSeguir: () => {
                     setRecepcion(false);
+                    hilosDesdeArreglo.current = false;
                     setSeccionHilos(true);
                   },
                 }
@@ -1248,7 +1252,8 @@ export function Logo({
     volver: () => {
       if (seccionHilos) {
         setSeccionHilos(false);
-        setRecepcion(true);
+        if (hilosDesdeArreglo.current) hilosDesdeArreglo.current = false;
+        else setRecepcion(true);
       } else if (hilos) setHilos(false);
       else if (recepcion && auto) setRecepcion(false);
       else if (delCelular) {
@@ -1364,6 +1369,7 @@ export function Logo({
              * abre el estudio de los hilos, que lo trae. */
             onHilosYFondo={() => {
               retener();
+              hilosDesdeArreglo.current = true;
               setSeccionHilos(true);
             }}
             onSalir={() => {
@@ -1486,11 +1492,17 @@ export function Logo({
             data-testid="seccion-de-hilos-paso3"
           >
             <SeccionDeHilos
-              /* La llave es el arte SIN fondo: cambiar el fondo aquí mismo
-               * no vuelve a montar el estudio (ni pierde el acercamiento). */
-              key={el.arte?.fondoBase ?? src}
+              /* LA LLAVE Y EL MAPA SON DEL ARTE SIN FONDO (2026-11-13). El
+               * fondo no es un hilo: Claro/Oscuro componen el PNG sin fondo
+               * (`fondoBase`) sobre un color, así que el mapa se lee siempre
+               * de ese PNG y cambiar el fondo aquí mismo no vuelve a montar el
+               * estudio ni pierde el mapa ni el acercamiento. Con
+               * Transparente, el arte vigente ES el PNG sin fondo: se usa
+               * `src` y no un `fondoBase` que pudiera haber quedado de un arte
+               * anterior (otra foto, la vía HD). */
+              key={fondoFinal === "transparente" ? src : (el.arte?.fondoBase ?? src)}
               srcVista={alNt.png ?? src}
-              srcLimpio={el.arte?.fondoBase ?? src}
+              srcLimpio={fondoFinal === "transparente" ? src : (el.arte?.fondoBase ?? src)}
               /* LOS TRES FONDOS VIVEN AQUÍ (Diego, 2026-11-13): «las opciones
                * de transparente, claro y oscuro, ponlas en la sección del
                * estudio de los hilos». Hacen lo mismo que hacían en «¿Así está
@@ -1514,6 +1526,7 @@ export function Logo({
               etiquetaContinuar={onAlTamano ? "Siguiente: dónde va" : "Continuar"}
               bloqueo={edicionDelLogo(el).hilos ? null : edicionDelLogo(el).motivo}
               onContinuar={() => {
+                hilosDesdeArreglo.current = false;
                 setSeccionHilos(false);
                 soltar();
                 /* Directo al tamaño: ya no hay un segundo «Siguiente» que tocar. */
@@ -1521,7 +1534,8 @@ export function Logo({
               }}
               onVolver={() => {
                 setSeccionHilos(false);
-                setRecepcion(true);
+                if (hilosDesdeArreglo.current) hilosDesdeArreglo.current = false;
+                else setRecepcion(true);
               }}
             />
           </div>
