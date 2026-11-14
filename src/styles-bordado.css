@@ -1539,6 +1539,11 @@
   display: flex;
   min-width: 0;
 }
+/* Los pasos como botón miden ~4 px más que el rótulo de antes; el margen de la
+ * tira lo devuelve para que la bandeja no quede detrás de «Generar» (v65). */
+.estudio-subpasos:has(> .estudio-subpasos__item > button.estudio-subpasos__paso) {
+  margin-bottom: 10px;
+}
 button.estudio-subpasos__paso {
   width: 100%;
   min-height: 2.25rem;
@@ -1561,6 +1566,22 @@ button.estudio-subpasos__paso[aria-current="step"] {
   color: var(--muted-foreground);
   font-size: 12px;
   font-weight: 600;
+}
+/* En tablet horizontal y escritorio el aviso ocupa la 4.ª columna de la tira
+ * (con 3 pasos está vacía): sin renglón extra, el estudio no se recorre hacia
+ * abajo ni la bandeja queda bajo la barra de «Generar» (2026-11-14). */
+@media (min-width: 768px) {
+  .estudio-subpasos > .estudio-subpasos__motivo[data-testid="subpaso-pista"] {
+    grid-column: 4;
+    grid-row: 1;
+    /* Alto 0: el aviso no decide el alto del renglón (ni 1 px más); su texto
+     * se centra sobre la tira aunque ocupe dos líneas. */
+    display: flex;
+    align-items: center;
+    align-self: center;
+    height: 0;
+    line-height: 1.2;
+  }
 }
 .estudio-subpasos__acciones {
   display: flex;

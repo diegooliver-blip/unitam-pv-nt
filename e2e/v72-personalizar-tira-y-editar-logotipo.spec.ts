@@ -138,7 +138,7 @@ test("resumen → LOGOTIPO → editar logotipo → recorte a mano invalida lo ge
   );
   await expect(ventana.getByTestId("subpaso-ir-revisar")).toHaveAttribute(
     "title",
-    /Generar mi bordado personalizado/,
+    /Generar el bordado/,
   );
   await ventana.getByTestId("subpaso-ir-revisar").click();
   await expect(ventana.getByTestId("estudio-de-la-prenda-cuerpo")).toHaveAttribute(

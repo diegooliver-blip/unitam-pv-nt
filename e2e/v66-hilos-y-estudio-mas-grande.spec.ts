@@ -66,10 +66,13 @@ test("hilos del pedido: sin cuenta ni tira, botones navy lisos y «Siguiente» g
   await page.getByTestId("hilos-buscador").getByRole("option").first().click();
   expect((await sinDegradado(page, "hilos-agregar")).imagen).toBe("none");
 
-  /* «Siguiente» se ve entero, arriba de la barra de «Atrás», sin desplazar. */
+  /* «Siguiente» se ve entero. Desde el 2026-11-14 el estudio de hilos tiene UN
+   * solo regreso (su «Volver»): la barra de «Atrás» del pie ya no se pinta ahí. */
   const c = (await page.getByTestId("hilos-continuar").boundingBox())!;
-  const barra = (await page.getByRole("button", { name: "Atrás" }).last().boundingBox())!;
-  expect(c.y + c.height, "Siguiente arriba de la barra de Atrás").toBeLessThanOrEqual(barra.y);
+  await expect(page.getByRole("button", { name: "Atrás", exact: true })).toHaveCount(0);
+  expect(c.y + c.height, "Siguiente entero en pantalla").toBeLessThanOrEqual(
+    page.viewportSize()!.height,
+  );
   if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/v66-hilos-abajo.png` });
 });
 
@@ -163,8 +166,8 @@ for (const [w, h] of [
       "rgb(25, 121, 195)",
     );
     const c = (await seguir.boundingBox())!;
-    const barra = (await page.getByRole("button", { name: "Atrás" }).last().boundingBox())!;
-    expect(c.y + c.height).toBeLessThanOrEqual(barra.y);
+    /* Un solo regreso en hilos (2026-11-14): sin barra de «Atrás» en el pie. */
+    expect(c.y + c.height).toBeLessThanOrEqual(page.viewportSize()!.height);
 
     /* Zoom: botones y rueda; acercado, arrastrar mueve la vista. */
     const escenario = page.getByTestId("hilos-escenario");

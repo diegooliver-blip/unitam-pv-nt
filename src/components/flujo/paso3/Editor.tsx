@@ -355,7 +355,7 @@ export function TiraDeSubpasos({
        * generar se dice en texto visible junto a la tira, no sólo en `title`. */}
       {!motivo && onIr && id !== "revisar" && pistas.revisar && !motivos.revisar && (
         <li className="estudio-subpasos__motivo" data-testid="subpaso-pista">
-          {pistas.revisar}
+          {PISTA_REVISAR_CORTA}
         </li>
       )}
     </ol>
@@ -413,6 +413,12 @@ export function motivoParaRevisar(
 /** Lo que dice «3» cuando abre generando (texto visible junto a la tira). */
 export const PISTA_REVISAR_GENERA = (boton: string = BOTON_GENERAR_FLUJO) =>
   `Tocar «3» genera el bordado (igual que «${boton}») y abre la revisión.`;
+
+/** La misma pista, corta, para el texto visible: vive en la 4.ª columna de la
+ *  tira (vacía con 3 pasos) y NO agrega renglón. Como renglón propio empujaba
+ *  el estudio ~20 px y la bandeja de logotipos quedaba bajo la barra de
+ *  «Generar»: soltar en el cuello dejó de asignar (v72, 2026-11-14). */
+export const PISTA_REVISAR_CORTA = "«3» genera el bordado y abre la revisión.";
 
 /** Ver `saludados` en `Editor`. */
 const SALUDADOS_DE_LA_SESION = new Set<string>();
@@ -4581,7 +4587,8 @@ export function Editor({
                   type="button"
                   onClick={() => setVistaAMano(nombre)}
                   aria-pressed={act}
-                  title={
+                  title={nombre}
+                  aria-label={
                     puestasAqui.length > 0
                       ? `${nombre}: ${puestasAqui.map((p) => p.nombre.toLowerCase()).join(", ")}`
                       : nombre
