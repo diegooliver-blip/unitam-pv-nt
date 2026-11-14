@@ -169,7 +169,7 @@ export function tomarAbrirEnDonde(partida: string): boolean {
   return true;
 }
 
-/* «PERSONALIZAR ESTA PRENDA» ELIGE EL PASO (Diego, 2026-11-13: «si estoy ya en
+/* LOGOTIPO AL ABRIR (Diego, 2026-11-13; desde el 2026-11-14 lo usa la tira del estudio: «si estoy ya en
  * la hoja del resumen del pedido y selecciono PERSONALIZAR ESTA PRENDA, quiero
  * que me permita seleccionar a qué paso del proceso quiero ir»). LOGOTIPO abre
  * el estudio en 4.1 aunque la prenda ya traiga bordado (antes abría siempre en
@@ -186,7 +186,7 @@ export function tomarAbrirEnLogotipo(partida: string): boolean {
   return true;
 }
 
-/** Los pasos a los que «Personalizar esta prenda» puede llevar, en orden. */
+/** Los pasos del estudio en la ventana de «Personalizar esta prenda», en orden. */
 export const PASOS_DE_PERSONALIZAR = [
   { id: "logotipo", n: 1, titulo: "Logotipo", que: "Revisar, editar o cambiar el logotipo" },
   { id: "estudio", n: 2, titulo: "Estudio de bordado", que: "Posición, tamaño y ajustes" },

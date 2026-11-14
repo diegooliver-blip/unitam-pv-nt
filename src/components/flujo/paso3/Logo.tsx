@@ -3,6 +3,7 @@ import { Image as IconoImagen, TriangleAlert, X } from "lucide-react";
 import { motivoNoSePudoLeer } from "@/lib/formato-para-el-erp";
 import { genericoDeSku, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import { PRENDAS } from "@/lib/catalogo-oficial";
+import { useReportarArteEnCurso } from "./arte-en-curso";
 import { SeccionDeHilos } from "@/components/erp/bordado/portal/hilos/SeccionDeHilos";
 import { formatoMXN, listaValida } from "@/lib/precios";
 import { cargoDigitalizacionConIva, POSICION_DEFAULT, encuadreDe } from "@/lib/bordado";
@@ -498,6 +499,12 @@ export function Logo({
    * a `trabajarLaFoto` y sus animaciones. `MarcaTuLogotipo` sigue vivo en la
    * ruta /logotipo, que no es este paso. */
   const [auto, setAuto] = useState<VistaAutomatica | null>(null);
+  /* La barra del paso pregunta aquí si hay un arte en curso y si el estudio de
+   * hilos está abierto (`arte-en-curso.ts`). */
+  useReportarArteEnCurso(
+    recepcion || auto !== null || seccionHilos || !!el.arteDelCliente || !!el.logo,
+    seccionHilos,
+  );
   /** La elección del arte que dejó el pipeline: la HD aceptada sólo le cambia el PNG. */
   const eleccionDelPipeline = useRef<EleccionDelArte | null>(null);
   /* De dónde llegó la foto que se está trabajando: lo dice la tira del proceso. */
@@ -1342,21 +1349,29 @@ export function Logo({
     setLeyendoArchivo(true);
     let tope = 0;
     try {
-      const { normalizarImagen, ImagenQueNoEntra } = await import("@/lib/entrada-de-imagen");
+      /* EL TOPE CUBRE TODO EL ABRIR (auditoría 2026-11-14): antes empezaba
+       * DESPUÉS del `import()` del lector, así que un chunk que no llegaba
+       * (red lenta, deploy nuevo) dejaba «Abriendo el archivo…» para siempre
+       * sin que el reloj corriera. Ahora corre desde el primer instante. */
       const n = await Promise.race([
-        normalizarImagen(f),
+        /* A 2 400 px, el lado que lee el pipeline (`LADO_DEL_RELEVO`): una foto
+         * de 12 MP no se re-codifica entera para que la tire el pre-análisis. */
+        import("@/lib/entrada-de-imagen").then((m) =>
+          m.normalizarImagen(f, undefined, m.LADO_DEL_RELEVO),
+        ),
         new Promise<never>((_, rechazar) => {
-          tope = window.setTimeout(
-            () =>
-              rechazar(
-                new ImagenQueNoEntra(
-                  "El archivo tardó demasiado en abrirse. Prueba guardarlo como PNG o JPG y súbelo otra vez.",
-                ),
-              ),
-            TOPE_DE_ARCHIVO_MS,
-          );
+          tope = window.setTimeout(() => {
+            const e = new Error(
+              "El archivo tardó demasiado en abrirse. Prueba guardarlo como PNG o JPG y súbelo otra vez.",
+            );
+            e.name = "ImagenQueNoEntra";
+            rechazar(e);
+          }, TOPE_DE_ARCHIVO_MS);
         }),
       ]);
+      /* `Promise.race` se asienta UNA vez: si el tope ganó, lo que abre tarde
+       * nunca llega aquí (antes había una guarda por contador que no podía
+       * dispararse). */
       window.clearTimeout(tope);
       setLeyendoArchivo(false);
       /* PRIMERO SE RETIENE, DESPUÉS SE CONTESTA. Al revés, `onElegir` cierra el

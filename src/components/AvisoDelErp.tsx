@@ -1,5 +1,24 @@
 import { useEffect, useState } from "react";
-import { textoDelAviso, useEstadoDelBridge } from "@/lib/erp/bridge-cliente";
+import {
+  bridge,
+  textoDelAviso,
+  tonoDelAviso,
+  useEstadoDelBridge,
+  VIVO_RECIENTE_MS,
+} from "@/lib/erp/bridge-cliente";
+
+/** En reposo (nadie tocó la pantalla desde el último dato), la salud del ERP
+ *  se pregunta a lo más una vez cada 5 min. */
+export const SALUD_EN_REPOSO_MS = 5 * 60_000;
+/** Cuándo tocó o tecleó alguien por última vez (0 = nunca). */
+let ultimaInteraccion = 0;
+if (typeof window !== "undefined") {
+  const marcar = () => {
+    ultimaInteraccion = Date.now();
+  };
+  window.addEventListener("pointerdown", marcar, { capture: true, passive: true });
+  window.addEventListener("keydown", marcar, { capture: true, passive: true });
+}
 
 /* LA PASTILLA DEL ERP (v41) · vive en el pie del armazón, nunca en el header.
  *
@@ -42,7 +61,29 @@ export function AvisoDelErp() {
     const id = setInterval(() => setAhora(Date.now()), 10_000);
     return () => clearInterval(id);
   }, [vivo, estado]);
+  /* Si nadie consulta el ERP en un rato, la edad crece sola: pasado el umbral
+   * de «en vivo» se pregunta la salud (barata) para que la pastilla diga la
+   * verdad —en vivo otra vez, o sin conexión— en vez de envejecer. */
+  const al = estado.modo === "vivo" ? estado.al : null;
+  useEffect(() => {
+    if (!al) return;
+    const t = new Date(al).getTime();
+    if (!Number.isFinite(t)) return;
+    /* EN REPOSO, UNA CADA 5 MIN (cierre 2026-11-14): si nadie tocó la
+     * pantalla desde el último dato, la salud no se pregunta a los 2 min
+     * sino a los 5; la pastilla dice «conectado · último dato hace N»
+     * mientras tanto, que es verdad. Con alguien atendiendo, a los 2 min. */
+    const enReposo = ultimaInteraccion < t;
+    const id = setTimeout(
+      () => void bridge.salud().catch(() => undefined),
+      enReposo
+        ? Math.max(SALUD_EN_REPOSO_MS, t + SALUD_EN_REPOSO_MS - Date.now())
+        : Math.max(15_000, t + VIVO_RECIENTE_MS - Date.now()),
+    );
+    return () => clearTimeout(id);
+  }, [al]);
   const texto = textoDelAviso(estado, ahora);
+  const tono = tonoDelAviso(estado, ahora);
   if (!texto) return null;
   return (
     <span
@@ -50,6 +91,7 @@ export function AvisoDelErp() {
       role="status"
       data-testid="aviso-erp"
       data-modo={estado.modo}
+      data-tono={tono ?? undefined}
     >
       {texto}
     </span>

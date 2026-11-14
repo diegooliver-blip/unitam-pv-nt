@@ -408,7 +408,10 @@ comprobar(
   "código de textos según renglones",
   codigoDeTextos({ renglones: [R("A")], posicion: POS_TEXTO }) === "1" &&
     codigoDeTextos({ renglones: [R("A"), R("B")], posicion: POS_TEXTO }) === "12" &&
-    codigoDeTextos({ renglones: [R("A"), R(""), R("C")], posicion: POS_TEXTO }) === "123",
+    /* La ruta real del ERP: texto 3 sin texto 2 es «13» (LG007A, 120 filas
+     * en pvpedkitlog); «123» el ERP nunca la cobró. */
+    codigoDeTextos({ renglones: [R("A"), R(""), R("C")], posicion: POS_TEXTO }) === "13" &&
+    codigoDeTextos({ renglones: [R("A"), R("B"), R("C")], posicion: POS_TEXTO }) === "123",
 );
 
 console.log("\nEnvío al NT");

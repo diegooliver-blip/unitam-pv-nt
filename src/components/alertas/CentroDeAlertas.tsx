@@ -155,7 +155,25 @@ export function CentroDeAlertas({ onIr }: { onIr?: ((alerta: Alerta) => void) | 
     ]
       .filter((e): e is Element => !!e)
       .map((e) => e.getBoundingClientRect().bottom);
-    if (cajas.length) setTopDelAviso(Math.round(Math.max(...cajas) + 8));
+    /* NI LA PREGUNTA DEL PASO NI UN TÍTULO (cierre 2026-11-14): un APROMOCION
+     * colgado tapaba «¿Qué prendas lleva …?» y «¿A nombre de quién?». Si la
+     * pregunta o un título caen en la franja del aviso, el aviso baja a 8 px
+     * debajo de ellos. Alto estimado del aviso: 96 px. */
+    const ancho = Math.min(360, window.innerWidth - 32);
+    const izquierda = window.innerWidth - 16 - ancho;
+    for (const p of document.querySelectorAll(".prendas-pregunta--catalogo, #pregunta-quien")) {
+      const r = p.getBoundingClientRect();
+      if (r.height > 0 && r.right > izquierda) cajas.push(r.bottom);
+    }
+    let top = cajas.length ? Math.round(Math.max(...cajas) + 8) : 104;
+    const titulos = Array.from(document.querySelectorAll("main h1, main h2, h1, h2, h3"))
+      .map((e) => e.getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.height > 0)
+      .sort((a, b) => a.top - b.top);
+    for (const r of titulos) {
+      if (r.right > izquierda && r.bottom > top && r.top < top + 96) top = Math.round(r.bottom + 8);
+    }
+    setTopDelAviso(top);
   }, [toast, restriccion]);
 
   return (

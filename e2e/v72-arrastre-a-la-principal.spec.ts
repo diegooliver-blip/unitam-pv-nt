@@ -71,6 +71,9 @@ async function arrastrar(page: Page, destino: { x: number; y: number }) {
   await page.mouse.up();
 }
 
+/** «LOGOTIPO ESPALDA CENTRADO» exacta de la polo (erp-posiciones-por-prenda.json). */
+const CENTRADA_POLO = "0803B8";
+
 const DESPLAZAMIENTOS: [number, number][] = [
   [0, 0],
   [22, 0],
@@ -136,9 +139,17 @@ test("espalda: cada región de atrás cae en SU principal", async ({ page }, inf
       .first();
     if (!(await p.count())) break;
     const clave = (await p.getAttribute("data-clave"))!;
+    const zona = (await p.getAttribute("data-posicion")) ?? "";
+    /* Decisión 2026-11-14: mientras «LOGOTIPO ESPALDA CENTRADO» (0803B8 en la
+     * polo) esté libre, cualquier punto del cuerpo de atrás cae en ella; ya
+     * puesta, un punto libre agrega en su propia posición. */
+    const destino =
+      !/cuello/i.test(zona) && !(await claves(page)).includes(CENTRADA_POLO)
+        ? CENTRADA_POLO
+        : clave;
     const r = (await p.boundingBox())!;
     await arrastrar(page, { x: r.x + r.width / 2 + 10, y: r.y + r.height / 2 - 10 });
-    await expect.poll(() => claves(page)).toContain(clave);
+    await expect.poll(() => claves(page)).toContain(destino);
   }
   await page.screenshot({ path: info.outputPath("espalda.png") });
 });

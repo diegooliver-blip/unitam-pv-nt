@@ -575,8 +575,13 @@
 /* En el iPad la tira comparte renglón con «lleva bordado»: letra más chica
  * para que «Estudio de bordado» se lea entero. */
 @media (max-width: 1199px) {
-  .estudio-editor[data-estudio="si"] .estudio-subpasos__titulo {
+  .estudio-editor[data-estudio="si"] .estudio-subpasos__titulo,
+  .prenda-ventana .estudio-subpasos__titulo {
     font-size: 0.75rem;
+    /* Nada cortado en el iPad (revisor, 2026-11-14: «Estudio de bord…»,
+     * «Revisar y confir…»): el título baja a un segundo renglón. */
+    white-space: normal;
+    line-height: 1.15;
   }
   .estudio-editor[data-estudio="si"] .estudio-subpasos__paso {
     padding-inline: 6px;
@@ -1493,12 +1498,16 @@ body:has([data-testid="estudio-de-arreglo"]) .agregar-otro {
 }
 .estudio-ctx__lista {
   display: grid;
+  /* Cada renglón mide lo que su texto (2026-11-14: en el iPad los renglones de
+   * dos líneas quedaban de 44 px y la clave se encimaba con el siguiente). */
+  grid-auto-rows: max-content;
   align-content: start;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 .estudio-ctx__lista > button {
   display: block;
+  height: auto;
   min-height: 44px;
   padding: 6px 10px;
   border: 0;
@@ -1564,6 +1573,45 @@ body:has([data-testid="estudio-de-arreglo"]) .agregar-otro {
 .estudio-camara__boton:hover:not(:disabled),
 .estudio-camara__nivel:hover {
   background: color-mix(in oklab, var(--color-neutral-0) 14%, transparent);
+}
+/* El atajo a la zona chica (manga, puño, cuello) y «Arrastra para mover»
+ * salen ENCIMA de la barra, en columna: al lado, la barra crecía hasta debajo
+ * del chip del logotipo (auditoría 2026-11-14). */
+.estudio-camara__extra {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 200px;
+  pointer-events: none;
+}
+.estudio-camara__extra > * {
+  pointer-events: auto;
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--tela-tinta) 72%, transparent);
+}
+.estudio-camara__extra > .estudio-camara__ayuda {
+  min-height: 28px;
+  padding-inline: 10px;
+}
+.estudio-camara__zona {
+  min-height: 40px;
+  padding-inline: 12px;
+  border-radius: var(--radius-pill);
+  font: 700 0.75rem/1 var(--tela-letra-trabajo);
+  white-space: nowrap;
+  color: inherit;
+}
+.estudio-camara__zona:hover {
+  background: color-mix(in oklab, var(--color-neutral-0) 14%, transparent);
+}
+@media (pointer: coarse) {
+  .estudio-camara__zona {
+    min-height: 44px;
+  }
 }
 .estudio-camara__boton:disabled {
   opacity: 0.4;

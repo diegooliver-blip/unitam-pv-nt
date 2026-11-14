@@ -81,7 +81,6 @@ test("la prenda 3 prende la Personalización 2, cambia a la 1 y la apaga", async
    * bandeja compartida ya puso A, su juego es A+B: otro juego, otra
    * personalización). */
   await f2.getByTestId("hoja-personalizar-prenda").click();
-  await f2.getByTestId("personalizar-paso-estudio").click();
   const ventana = page.getByTestId("estudio-de-la-prenda");
   await expect(ventana).toBeVisible();
   const nuevo = ventana.getByTestId("subir-nuevo-bordado");

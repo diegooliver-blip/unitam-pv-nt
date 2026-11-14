@@ -44,6 +44,7 @@ import {
 import { marcasPrincipalesCargadas, useEspaldaDeLaPrenda } from "@/lib/erp/posiciones-por-prenda";
 import {
   candidataDe,
+  esEspaldaCentrado,
   posicionPrincipal,
   posicionesDeLaZona,
   type PrincipalDeLaZona,
@@ -84,7 +85,7 @@ import {
   precioBordado,
   claveLogotipo,
 } from "@/lib/bordado";
-import { usePedido, type Eleccion, type Partida } from "@/lib/pedido-erp";
+import { bordadosDe, usePedido, type Eleccion, type Partida } from "@/lib/pedido-erp";
 import { eleccionInicialDe } from "@/lib/bordado-para-todas";
 import { bancoDelPedido, MAX_LOGOTIPOS_POR_PEDIDO } from "@/lib/banco-de-logotipos";
 import { urlArteLogo, nombreDeLogo } from "@/lib/logos-norte-url";
@@ -155,6 +156,8 @@ import {
 import { useDigitalizaciones } from "./digitalizaciones-del-pedido";
 import { ClaveDeLogo } from "./ClaveDeLogo";
 import { GuiasDeLaPrenda } from "./GuiasDeLaPrenda";
+import { QueVaEnLaPosicion, type QueVa } from "./QueVaEnLaPosicion";
+import { ANCHO_POR_OMISION_CM, bloqueosDeTextos } from "@/lib/erp/textos-bordados";
 import { descripcionSugerida } from "@/lib/erp/sugerir-tela-de-muestra";
 import { cargoEnLaPosicion } from "@/lib/digitalizacion";
 import {
@@ -266,33 +269,156 @@ export const SUBPASOS_DEL_ESTUDIO = [
   { id: "revisar", n: 3, titulo: "Revisar y confirmar" },
 ] as const;
 
-/** La tira de sub-pasos: solo indica, no salta. Cada sub-paso se deja con
- *  «Siguiente» / «Atrás» o con la flecha de atrás del armazón. */
-export function TiraDeSubpasos({ actual }: { actual: SubpasoDelEstudio | "revisar" }) {
+export type IdDelSubpaso = (typeof SUBPASOS_DEL_ESTUDIO)[number]["id"];
+
+/** La tira de sub-pasos. SE PUEDE TOCAR (Diego, 2026-11-14: «sólo quería que
+ *  los botones de esas 3 partes se puedan dar clic»): con `onIr`, cada número
+ *  lleva a su sub-paso si ya está disponible. El que no lo está se ve apagado
+ *  y, al tocarlo, dice por qué en texto (`motivos`); nunca se salta un toque
+ *  de los 6 intocables: si falta generar, «Revisar y confirmar» es el mismo
+ *  toque explícito que «Generar mi bordado personalizado» (2026-11-14). Sin
+ *  `onIr`, sólo indica. */
+export function TiraDeSubpasos({
+  actual,
+  onIr,
+  motivos = {},
+  pistas = {},
+}: {
+  actual: SubpasoDelEstudio | "revisar";
+  onIr?: (id: IdDelSubpaso) => void;
+  /** Qué hace tocarlo, cuando no es sólo «ir» (texto del `title`). */
+  pistas?: Partial<Record<IdDelSubpaso, string | null>>;
+  /** Por qué no se puede ir a ese sub-paso todavía (null/ausente = sí se puede). */
+  motivos?: Partial<Record<IdDelSubpaso, string | null>>;
+}) {
   const id = actual === "donde" || actual === "tamano" ? "estudio" : actual;
   const i = SUBPASOS_DEL_ESTUDIO.findIndex((x) => x.id === id);
+  const [motivo, setMotivo] = useState<string | null>(null);
+  useEffect(() => setMotivo(null), [id]);
   return (
     <ol
       className="estudio-subpasos"
       data-testid="subpasos-del-estudio"
+      data-navegable={onIr ? "si" : undefined}
       aria-label="Pasos del bordado"
     >
-      {SUBPASOS_DEL_ESTUDIO.map((x, k) => (
-        <li
-          key={x.id}
-          className="estudio-subpasos__paso"
-          data-estado={k < i ? "hecho" : k === i ? "actual" : "pendiente"}
-          aria-current={k === i ? "step" : undefined}
-        >
-          <span className="estudio-subpasos__n" aria-hidden>
-            {x.n}
-          </span>
-          <span className="estudio-subpasos__titulo">{x.titulo}</span>
+      {SUBPASOS_DEL_ESTUDIO.map((x, k) => {
+        const estado = k < i ? "hecho" : k === i ? "actual" : "pendiente";
+        const dentro = (
+          <>
+            <span className="estudio-subpasos__n" aria-hidden>
+              {x.n}
+            </span>
+            <span className="estudio-subpasos__titulo">{x.titulo}</span>
+          </>
+        );
+        if (!onIr)
+          return (
+            <li
+              key={x.id}
+              className="estudio-subpasos__paso"
+              data-estado={estado}
+              aria-current={k === i ? "step" : undefined}
+            >
+              {dentro}
+            </li>
+          );
+        const porQue = k === i ? null : (motivos[x.id] ?? null);
+        return (
+          <li key={x.id} className="estudio-subpasos__item">
+            <button
+              type="button"
+              className="estudio-subpasos__paso touch press"
+              data-estado={estado}
+              data-testid={`subpaso-ir-${x.id}`}
+              aria-current={k === i ? "step" : undefined}
+              aria-disabled={porQue ? true : undefined}
+              title={porQue ?? (k === i ? undefined : (pistas[x.id] ?? undefined))}
+              onClick={() => {
+                if (k === i) return;
+                if (porQue) return setMotivo(porQue);
+                setMotivo(null);
+                onIr(x.id);
+              }}
+            >
+              {dentro}
+            </button>
+          </li>
+        );
+      })}
+      {motivo && (
+        <li className="estudio-subpasos__motivo" role="status" data-testid="subpaso-motivo">
+          {motivo}
         </li>
-      ))}
+      )}
+      {/* EN TABLET NO HAY CURSOR (revisor, 2026-11-14): lo que hace «3» sin
+       * generar se dice en texto visible junto a la tira, no sólo en `title`. */}
+      {!motivo && onIr && id !== "revisar" && pistas.revisar && !motivos.revisar && (
+        <li className="estudio-subpasos__motivo" data-testid="subpaso-pista">
+          {PISTA_REVISAR_CORTA}
+        </li>
+      )}
     </ol>
   );
 }
+
+/** Lo que impide GENERAR esta prenda: un texto que el NT rechazaría (reglas
+ *  del ERP, `textos-bordados.ts`, y lo que `revisarTextoBordado` encontró con
+ *  la medida viva). Es lo mismo que apaga «Generar mi bordado personalizado». */
+export function bloqueosParaGenerar(partida: Partida | undefined): string[] {
+  if (!partida) return [];
+  const b = bordadosDe(partida);
+  return [
+    ...new Set([
+      ...bloqueosDeTextos(b),
+      ...b.flatMap((e) => (e.modo === "texto" ? (e.texto.fallosDelErp ?? []) : [])),
+    ]),
+  ];
+}
+
+/** ¿Todo el bordado de la prenda ya está generado? */
+export function todoGenerado(partida: Partida | undefined): boolean {
+  const b = partida ? bordadosDe(partida) : [];
+  return b.length > 0 && b.every((e) => e.generado);
+}
+
+/** Nombre del botón de generar en el flujo (Paso3Bordado). */
+export const BOTON_GENERAR_FLUJO = "Generar mi bordado personalizado";
+/** Nombre del botón de generar en la ventana de la hoja (EstudioDeLaPrenda). */
+export const BOTON_GENERAR_VENTANA = "Generar el bordado";
+
+/** Por qué «3 Revisar y confirmar» todavía no abre (null = sí abre).
+ *  GENERAR ES OPCIONAL (Diego, 2026-11-14): si el bordado no está generado,
+ *  tocar «3» hace LO MISMO que el botón «Generar mi bordado personalizado»
+ *  —un toque explícito de quien atiende, nunca uno solo— y abre la revisión.
+ *  Sólo no abre si no hay qué generar o si generar está bloqueado. */
+export function motivoParaRevisar(
+  partida: Partida | undefined,
+  hayAdonde = true,
+  /** El nombre del botón de generar EN ESTE CONTEXTO: «Generar mi bordado
+   *  personalizado» en el flujo, «Generar el bordado» en la ventana. */
+  boton: string = BOTON_GENERAR_FLUJO,
+): string | null {
+  if (!hayAdonde) return "Aquí no hay vista bordada que revisar.";
+  const b = partida ? bordadosDe(partida) : [];
+  if (b.length === 0) return "Primero ponga un logotipo o texto en una posición.";
+  if (b.some((e) => e.sinPosicion)) return "Hay un logotipo esperando su posición.";
+  if (!todoGenerado(partida)) {
+    const bloqueo = bloqueosParaGenerar(partida)[0];
+    if (bloqueo) return `«${boton}» está detenido: corrija el texto (${bloqueo}).`;
+  }
+  return null;
+}
+
+/** Lo que dice «3» cuando abre generando (texto visible junto a la tira). */
+export const PISTA_REVISAR_GENERA = (boton: string = BOTON_GENERAR_FLUJO) =>
+  `Tocar «3» genera el bordado (igual que «${boton}») y abre la revisión.`;
+
+/** La misma pista, corta, para el texto visible: vive en la 4.ª columna de la
+ *  tira (vacía con 3 pasos) y NO agrega renglón. Como renglón propio empujaba
+ *  el estudio ~20 px y la bandeja de logotipos quedaba bajo la barra de
+ *  «Generar»: soltar en el cuello dejó de asignar (v72, 2026-11-14). */
+export const PISTA_REVISAR_CORTA = "«3» genera el bordado y abre la revisión.";
 
 /** Ver `saludados` en `Editor`. */
 const SALUDADOS_DE_LA_SESION = new Set<string>();
@@ -302,8 +428,16 @@ export function Editor({
   onSubpaso,
   skuVisto,
   onSkuVisto,
+  onRevisar,
+  nombreGenerar = BOTON_GENERAR_FLUJO,
 }: {
   partida: Partida;
+  /** Cómo se llama el botón de generar donde está montado el estudio. */
+  nombreGenerar?: string | undefined;
+  /** «3 Revisar y confirmar» de la tira: abre la vista bordada; si falta
+   *  generar, genera primero (mismo toque que el botón). Sin él, ese número no
+   *  lleva a ningún lado (Diego, 2026-11-14). */
+  onRevisar?: (() => void) | undefined;
   /** La talla (SKU del renglón) que se previsualiza, elegida en la tira del
    *  estudio (Diego, 2026-10-28). Sin ella, la primera talla de la partida. */
   skuVisto?: string | undefined;
@@ -412,6 +546,13 @@ export function Editor({
     [posDeLaCopia, maxCmDelErp, sku],
   );
   const el = renglon?.elecciones[enfocada];
+  /* COMPUERTA «¿QUÉ LLEVA?» (Diego, 2026-10-28 / 2026-11-14): una posición en
+   * la que todavía no se tocó Logotipo · Texto sólo enseña esas dos opciones.
+   * Una posición que ya trae logotipo, arte o el modo texto ya se contestó. */
+  const [queVaElegido, setQueVaElegido] = useState<Record<string, true>>({});
+  const llaveQueVa = `${partida.id}:${renglon?.sku ?? ""}:${enfocada}`;
+  const pendienteQueVa =
+    !!el && !queVaElegido[llaveQueVa] && el.modo === "imagen" && !el.logo && !el.arteDelCliente;
   const foto = fotoDe(partida.modelo);
   /* LO QUE ESTE PEDIDO DIGITALIZA (v40, 6-B): el motor se recalcula con cada
    * cambio; aquí solo se pregunta cuál toca a cada posición. */
@@ -986,18 +1127,36 @@ export function Editor({
       );
       if (x.clave && elegidas.length < 3) elegidas.push({ clave: x.clave, nombre: r.nombre });
     }
+    /* Si dos puntos caen en el mismo lugar, se queda el de la centrada (Diego,
+     * 2026-11-14: en la camisa el de «Bajo de la Bata» quedaba escondido). */
+    const centrada = (c: string) => esEspaldaCentrado(posicionDeClave(c, sku)?.descripcion);
+    elegidas.sort((a, b) => Number(centrada(b.clave)) - Number(centrada(a.clave)));
     const vistos = new Set<string>();
-    const puntos: { clave: string; nombre: string; xPct: number; yPct: number }[] = [];
+    /* `encimadas`: las claves de los puntos que caen en el MISMO lugar que éste
+     * (Diego, 2026-11-14): al asignar, se apaga este punto y los encimados con
+     * él; los demás puntos vacíos de atrás siguen (un punto libre agrega). */
+    const puntos: {
+      clave: string;
+      nombre: string;
+      xPct: number;
+      yPct: number;
+      encimadas: string[];
+    }[] = [];
     const pendientes: { clave: string; nombre: string }[] = [];
+    const porLlave = new Map<string, (typeof puntos)[number]>();
     for (const e of elegidas) {
       const pos = posicionDeClave(e.clave, sku);
       const dib = pos ? dibujarEnSuFamilia(pos, sku) : null;
       const enc = dib ? encuadreEnVista(dib, vistaMostrada) : null;
       const llave = enc ? `${Math.round(enc.xPct)}:${Math.round(enc.yPct)}` : "";
-      if (!enc || vistos.has(llave)) pendientes.push(e);
-      else {
+      if (!enc || vistos.has(llave)) {
+        pendientes.push(e);
+        porLlave.get(llave)?.encimadas.push(e.clave);
+      } else {
         vistos.add(llave);
-        puntos.push({ ...e, xPct: enc.xPct, yPct: enc.yPct });
+        const punto = { ...e, xPct: enc.xPct, yPct: enc.yPct, encimadas: [] as string[] };
+        porLlave.set(llave, punto);
+        puntos.push(punto);
       }
     }
     return { puntos, pendientes };
@@ -1511,12 +1670,44 @@ export function Editor({
    *  punto, encender la fila, RENO y voz: `posicionPrincipal`
    *  (`lib/posicion-principal.ts`). `exacta`: el punto de puño o de espalda,
    *  que es UNA región del ERP. */
+  /** Las posiciones de atrás SIN el cuello (el cuerpo de la espalda, una sola
+   *  zona para quien atiende), o null si el ERP no dio regiones de atrás. */
+  const posicionesDelCuerpoDeAtras = () => {
+    if (!espalda) return null;
+    const cuerpo = espalda.regiones
+      .filter((r) => !/cuello/i.test(`${r.nombre} ${r.nombreErp}`))
+      .flatMap((r) => r.posiciones);
+    return cuerpo.length > 0 ? cuerpo : null;
+  };
   const principalDeLaZona = (
     p0: PosicionDelMapa,
     exacta?: string | null,
     modo?: "imagen" | "texto" | null,
   ): PrincipalDeLaZona => {
     const p = deLaFila(p0);
+    /* ESPALDA = «LOGOTIPO ESPALDA CENTRADO» (Diego, 2026-11-14, tercera vez).
+     * Reproducido en producción con el ERP vivo: en la camisa la centrada
+     * (0803R2) vive en la región «Bajo de la Bata», cuyo punto cae encima del
+     * de «Bata» y no se pinta; soltar en la espalda caía en el punto de la Bata
+     * y su principal (0803R1), nunca en la centrada. La espalda (sin el cuello)
+     * es UNA zona: cualquier punto de atrás que no sea el cuello cae en la
+     * centrada si la prenda la trae. */
+    if (p0.nombre === "Espalda" && (modo ?? "imagen") !== "texto" && espalda) {
+      const cuerpo = posicionesDelCuerpoDeAtras();
+      if (cuerpo && (!exacta || cuerpo.some((x) => x.clave === exacta))) {
+        const marcas0 = marcasPrincipalesCargadas(sku);
+        const r = posicionPrincipal(
+          cuerpo.map((x) => candidataDe(x, sku, marcas0, popularidad.usos)),
+          {
+            modo: "imagen",
+            noDisponible: (c) => bloqueoDeParte({ ...p, clave: c })?.motivo ?? null,
+          },
+        );
+        const centrada = (c: string | null) =>
+          c != null && cuerpo.some((x) => x.clave === c && esEspaldaCentrado(x.descripcion));
+        if (r.clave != null ? r.criterio === "espalda-centrado" : centrada(r.principal)) return r;
+      }
+    }
     const extra =
       exacta && p0.nombre === "Espalda" && espalda
         ? espalda.regiones.flatMap((r) => r.posiciones)
@@ -1830,7 +2021,12 @@ export function Editor({
   /** TOCAR O SOLTAR SOBRE UNA PARTE CON UN LOGOTIPO (2026-10-19): la misma
    *  regla que el interruptor de su fila. `g0` es el logotipo arrastrado (el
    *  estado de «tomado» todavía no llegó cuando se suelta). */
-  const ponerEnParte = (parte: string, g0: (typeof logotipos)[number] | null = logoActivo) => {
+  const ponerEnParte = (
+    parte: string,
+    g0: (typeof logotipos)[number] | null = logoActivo,
+    /** Una subposición escogida a propósito (menú del punto) no se redirige. */
+    literal = false,
+  ) => {
     /* «Espalda#<clave>»: uno de los 3 puntos de espalda (2026-10-23) lleva
      * su posición exacta del ERP. */
     const [nombre, exacta] = parte.split("#") as [string, string | undefined];
@@ -1854,8 +2050,10 @@ export function Editor({
     if (!k) {
       /* El punto de puño o de espalda ya trae SU principal (`Fila#clave`). */
       if (exacta) {
-        if (bloqueoDeParte({ ...p1, clave: exacta })) return;
-        return activar(p1, exacta, g0);
+        /* Espalda: el destino del punto (la centrada, si la prenda la trae). */
+        const destino = literal ? exacta : (puntoDeParte(parte)?.destino ?? exacta);
+        if (bloqueoDeParte({ ...p1, clave: destino })) return;
+        return activar(p1, destino, g0);
       }
       const r = principalDeLaZona(p0, null, g0?.e?.modo);
       if (!r.clave) return avisarSinPrincipal(parte, nombre, r);
@@ -1916,7 +2114,7 @@ export function Editor({
     /* Un punto de UNA región (espalda, puño) lo resuelve `ponerEnParte`, que ya
      * separa manga y puño; la parte encendida muda su bordado. */
     if (!exacta && encendidaElegida(deLaFila(p0))) return elegirEspecifica(deLaFila(p0), clave);
-    ponerEnParte(`${nombre}#${clave}`);
+    ponerEnParte(`${nombre}#${clave}`, logoActivo, true);
     setSeccion("donde");
   };
   const soltarLogotipoEn = (huella: string, parte: string) => {
@@ -1947,16 +2145,26 @@ export function Editor({
     const p0 = exacta && q ? mapa.find((x) => x.nombre === nombre) : undefined;
     if (p0 && exacta) {
       const p1 = deLaFila(p0);
-      if (!bloqueoDeParte({ ...p1, clave: exacta })) return activar(p1, exacta, g);
+      /* El destino del punto, no su clave (Diego, 2026-11-14): en la espalda el
+       * fantasma ya mostraba la centrada y el logotipo caía en la del punto. */
+      const destino = q?.destino ?? exacta;
+      if (!bloqueoDeParte({ ...p1, clave: destino })) return activar(p1, destino, g);
     }
     ponerEnParte(parte, g);
     /* El foco (y con él la vista y el acercamiento) se queda donde se soltó. */
     const destino = q ? (puestaEnParte(parte) ?? q.destino) : null;
     if (destino) window.setTimeout(() => setEnfocada(destino), 0);
   };
+  /** «AGREGAR OTRO» / «SUBIR NUEVO BORDADO» YA CONTESTAN LA COMPUERTA (2026-11-14):
+   *  el botón dice «logotipo», así que la posición nueva entra como Logotipo y
+   *  el QR que sigue escuchando (DEFINIDO 2026-10-26) no queda tapado por
+   *  «Logotipo · Texto». Es la misma elección del tap 3, hecha con ese botón. */
+  const marcarComoLogotipo = (clave: string) =>
+    setQueVaElegido((m) => ({ ...m, [`${partida.id}:${renglon?.sku ?? ""}:${clave}`]: true }));
   const agregarOtroLogotipo = () => {
     const libre = mapa.flatMap((x) => clavesDe(x)).find((c) => !renglon.elecciones[c]);
     if (!libre) return;
+    marcarComoLogotipo(libre);
     if (mismoLogo) {
       setMismoLogo(false);
       setAvisoMismoLogo(true);
@@ -2070,6 +2278,7 @@ export function Editor({
       detalle: "Para reemplazar el archivo se quita el arte actual y se sube otro.",
       accion: () => {
         setMenuCtx(null);
+        marcarComoLogotipo(clave);
         abrirLogotipoEn(clave);
         setReemplazo((r) => ({ clave, n: (r?.n ?? 0) + 1 }));
         /* En el estudio, el 4.1 se abre en su ventana (2026-10-20). */
@@ -2082,6 +2291,7 @@ export function Editor({
    *  guardada, el panel dice por qué en vez de desaparecer el botón. */
   const editarLogotipoEn = (clave: string) => {
     setMenuCtx(null);
+    marcarComoLogotipo(clave);
     abrirLogotipoEn(clave);
     setEditarEn((r) => ({ clave, n: (r?.n ?? 0) + 1 }));
     if (enEstudio) setVentanaLogo(clave);
@@ -2128,6 +2338,39 @@ export function Editor({
      * punto), el punto seguía libre. Cuenta como ocupado con cualquier clave
      * puesta de su región, como el puño con su grupo. */
     if (exacta && nombre === "Espalda" && !delPuno.has(exacta)) {
+      /* EL CUERPO DE LA ESPALDA ES UNA ZONA (Diego, 2026-11-14): soltar en
+       * cualquiera de sus puntos cae en la centrada (`principalDeLaZona`), así
+       * que con un logotipo puesto en cualquier posición del cuerpo de atrás
+       * TODOS sus puntos verdes se apagan; el del cuello sigue siendo suyo. */
+      /* v2 (Diego, 2026-11-14): ya no se apagan TODOS los puntos del cuerpo
+       * (la camisa tiene un segundo logotipo legítimo de espalda, 0801XB, y un
+       * punto libre AGREGA, regla del 23-oct). El punto cubre SU clave, las de
+       * los puntos encimados con él (`encimadas`) y lo puesto en esas mismas
+       * regiones. Su destino es la centrada mientras esté libre; ya puesta, el
+       * punto agrega en su propia posición. */
+      const cuerpo = posicionesDelCuerpoDeAtras();
+      if (cuerpo?.some((x) => x.clave === exacta)) {
+        const aqui = [
+          exacta,
+          ...(puntosDeEspalda?.puntos.find((x) => x.clave === exacta)?.encimadas ?? []),
+        ];
+        const regiones = new Set(
+          aqui.map((c) => regionDeLaClave(c, sku)).filter((r): r is number => r != null),
+        );
+        const misma = clavesElegidas.filter((c) => {
+          if (aqui.includes(c)) return false;
+          const r = regionDeLaClave(c, sku);
+          return r != null && regiones.has(r);
+        });
+        return {
+          claves: [...aqui, ...misma],
+          get destino() {
+            const c = principalDeLaZona(p0, exacta).clave;
+            const puesta = c != null && !estacionadas.has(c) && conContenido(renglon.elecciones[c]);
+            return c && !puesta ? c : exacta;
+          },
+        };
+      }
       const region = regionDeLaClave(exacta, sku);
       const misma =
         region == null
@@ -2162,7 +2405,7 @@ export function Editor({
     if (!otra) {
       /* Mover también cae en la PRINCIPAL de la zona (v44, R3). */
       const [nombre, exacta] = parte.split("#") as [string, string | undefined];
-      if (exacta) return moverA(desde, exacta);
+      if (exacta) return moverA(desde, q.destino ?? exacta);
       const p0 = mapa.find((x) => x.nombre === nombre);
       if (!p0) return;
       const r = principalDeLaZona(p0, null, renglon.elecciones[desde]?.modo);
@@ -2367,6 +2610,7 @@ export function Editor({
             quitarPosicion(partida.id, renglon.sku, k);
             setEleccion(partida.id, renglon.sku, k, { ...eleccionInicialDe(partida) });
             setVistaAMano(null);
+            marcarComoLogotipo(k);
             abrirLogotipoEn(k);
             setSelector(null);
             setPorReemplazar(null);
@@ -2384,6 +2628,7 @@ export function Editor({
         setEleccion(partida.id, renglon.sku, clave, { ...eleccionInicialDe(partida) });
         setVistaAMano(null);
       }
+      marcarComoLogotipo(clave);
       abrirLogotipoEn(clave);
     } else {
       /* Mover: lo mismo que `onMoverLugar` del ajuste, sólo a una posición libre. */
@@ -2519,7 +2764,30 @@ export function Editor({
        * se hizo. */}
       <DireccionDelEstudio.Provider value={direccion}>
         <div className="estudio-entrevista">
-          <TiraDeSubpasos actual={subpaso} />
+          <TiraDeSubpasos
+            actual={subpaso}
+            onIr={(id) => {
+              if (id === "logotipo") {
+                /* Lo mismo que el «Atrás» del estudio: vuelve a 4.1 sin borrar. */
+                if (ventanaLogo) cerrarVentanaLogo();
+                setAMano(null);
+                setAlTamano((m) => ({ ...m, [enfocada]: false }));
+                setSeccion("que");
+              } else if (id === "estudio") irAlTamano();
+              else onRevisar?.();
+            }}
+            motivos={{
+              /* Lo mismo que pide «Siguiente: dónde va». */
+              estudio:
+                subpaso === "logotipo" && !ventanaLogo && (!contestado3 || logoConBotonPropio)
+                  ? logoConBotonPropio
+                    ? "Termine el logotipo con su botón «Siguiente»."
+                    : "Primero elija o suba el logotipo."
+                  : null,
+              revisar: motivoParaRevisar(partida, Boolean(onRevisar), nombreGenerar),
+            }}
+            pistas={{ revisar: todoGenerado(partida) ? null : PISTA_REVISAR_GENERA(nombreGenerar) }}
+          />
           {enEstudio && (
             <div
               className="estudio-pestanas"
@@ -3057,13 +3325,19 @@ export function Editor({
                   titulo={
                     el.modo === "imagen" && el.arteDelCliente && !!el.logo
                       ? "Arreglo del logotipo"
-                      : "¿Qué logotipo lleva?"
+                      : pendienteQueVa
+                        ? "¿Qué lleva esta posición?"
+                        : el.modo === "texto"
+                          ? "¿Qué texto lleva?"
+                          : "¿Qué logotipo lleva?"
                   }
                   corto="Qué va"
                   ayuda={
                     el.modo === "imagen" && el.arteDelCliente && !!el.logo
                       ? "Cambia el fondo, la medida o el recorte; se guarda hasta el cierre."
-                      : "Un logotipo —del catálogo o el que traiga el cliente— o un texto bordado."
+                      : !pendienteQueVa && el.modo === "texto"
+                        ? "Escribe el texto; la letra y el hilo salen del catálogo del ERP."
+                        : "Un logotipo —del catálogo o el que traiga el cliente— o un texto bordado."
                   }
                   abierto={paso === 3}
                   hecho={contestado3}
@@ -3083,148 +3357,157 @@ export function Editor({
                   detalleTestId="estado-logo"
                 >
                   {!(el.modo === "imagen" && el.arteDelCliente && !!el.logo) && (
-                    <div className="estudio-que-va">
-                      {(
-                        [
-                          ["imagen", "Un logotipo", IconoImagen],
-                          ["texto", "Un texto", Type],
-                        ] as const
-                      ).map(([modo, etiqueta, Icono]) => (
-                        <button
-                          key={modo}
-                          type="button"
-                          onClick={() =>
-                            modo === "texto" && el.modo === "imagen"
-                              ? siNoSePierde(
-                                  [enfocada],
-                                  () => setEleccion(partida.id, renglon.sku, enfocada, { modo }),
-                                  "Al cambiar a «Un texto» esta posición deja el logotipo.",
-                                )
-                              : setEleccion(partida.id, renglon.sku, enfocada, { modo })
-                          }
-                          aria-pressed={el.modo === modo}
-                          className="press estudio-que-va__burbuja"
-                        >
-                          <Icono className="size-5" aria-hidden />
-                          {etiqueta}
-                        </button>
-                      ))}
-                    </div>
+                    /* «¿QUÉ LLEVA?» ESTRICTA (Diego, 2026-10-28 y 2026-11-14):
+                     * Logotipo · Texto, grandes y animadas; nada elegido por
+                     * omisión. Al pasar de logotipo a texto se sigue pidiendo
+                     * confirmación de pérdida. */
+                    <QueVaEnLaPosicion
+                      valor={pendienteQueVa ? null : el.modo}
+                      onElegir={(q: QueVa) => {
+                        setQueVaElegido((m) => ({ ...m, [llaveQueVa]: true }));
+                        if (q === el.modo) return;
+                        if (q === "texto" && el.modo === "imagen")
+                          siNoSePierde(
+                            [enfocada],
+                            () => setEleccion(partida.id, renglon.sku, enfocada, { modo: q }),
+                            "Al cambiar a «Texto» esta posición deja el logotipo.",
+                          );
+                        else setEleccion(partida.id, renglon.sku, enfocada, { modo: q });
+                      }}
+                    />
                   )}
-                  <div className="mt-3">
-                    {el.modo === "imagen" ? (
-                      <Logo
-                        /* Un `Logo` por posición: con varios logotipos en la
-                         * prenda, su estado interno (camino automático, mapa
-                         * leído) no se cruza de uno a otro. */
-                        key={`${renglon.sku}:${enfocada}`}
-                        pedirReemplazo={reemplazo?.clave === enfocada ? reemplazo.n : 0}
-                        pedirEditar={editarEn?.clave === enfocada ? editarEn.n : 0}
-                        onEditarAtendido={() => setEditarEn(null)}
-                        /* Quitar de esta posición (Diego, 2026-11-13): la misma
-                         * regla que la «×» sobre la prenda, también para un
-                         * logotipo copiado de «Comprar otra vez». */
-                        onQuitarDeLaPosicion={() => quitarDeLaPrenda(enfocada)}
-                        {...(el?.logo && caben
-                          ? {
-                              onAgregarOtro: () => {
-                                setPorReemplazar(null);
-                                setSelector(null);
-                                agregarOtroLogotipo();
-                              },
-                            }
-                          : {})}
-                        onReemplazoAtendido={() => setReemplazo(null)}
-                        el={el}
-                        sku={renglon.sku}
-                        talla={renglon.talla}
-                        cliente={encabezado.cliente}
-                        onRetener={setReteniendo}
-                        onAlTamano={alTerminarElLogo}
-                        onAvanceEnPantalla={setLogoConBotonPropio}
-                        saludados={saludados}
-                        /* La elección es la fuente; el registro de la pantalla, respaldo. */
-                        mapaLeido={el.mapaHilos ?? mapas[enfocada] ?? null}
-                        /* Y SE ANOTA CONTRA EL ARTE, no sólo en esta pantalla: al
-                         * pasar a cerrar, este componente se desmonta y con él se
-                         * iban los hilos leídos y la decisión del fondo. Son de la
-                         * Ficha de Logotipo —lo que recibe Diseño—, así que tienen
-                         * que llegar al cierre. Ver `ficha-del-pedido.ts`. */
-                        setMapaLeido={(m) => {
-                          setMapas((p) => ({ ...p, [enfocada]: m }));
-                          recordarMapa(partida.id, enfocada, m);
-                          /* Y EN LA ELECCIÓN, que es el pedido: sobrevive a una
-                           * recarga y la leen la ficha y el PDF. */
-                          setEleccion(partida.id, renglon.sku, enfocada, { mapaHilos: m });
-                        }}
-                        fondoDelArte={el.fondo ?? fondos[enfocada] ?? null}
-                        setFondoDelArte={(f) => {
-                          setFondos((p) => ({ ...p, [enfocada]: f }));
-                          recordarFondo(partida.id, enfocada, f);
-                          setEleccion(partida.id, renglon.sku, enfocada, { fondo: f });
-                        }}
-                        setSalidaDelPortal={(s) => recordarSalidaDelPortal(partida.id, enfocada, s)}
-                        setEleccionDelArte={(x) => recordarEleccionDelArte(partida.id, enfocada, x)}
-                        onAjusteDelBordado={(parche) =>
-                          setEleccion(partida.id, renglon.sku, enfocada, parche)
-                        }
-                        lugarElegido={pos.nombre}
-                        onSinLogotipo={cancelarOtroLogotipo}
-                        /* EL VECTOR TAMBIÉN SE ANOTA CONTRA EL ARTE. Es lo que va
-                         * dentro de la carpeta de Diseño, y sin esto se quedaba en
-                         * el estudio: se trazaba, se enseñaba y se perdía al
-                         * cerrar. No vive en el estado de este componente porque
-                         * nadie de esta pantalla lo pinta —lo pinta el cierre—. */
-                        setArteVectorial={(a) => recordarArteVectorial(partida.id, enfocada, a)}
-                        onEstado={(texto) => setEnQueVa(texto ? { pos: enfocada, texto } : null)}
-                        cmDestino={cmDeTamano(pos, el.tamano)}
-                        onElegir={(
-                          logo,
-                          logoNombre,
-                          arteDelCliente,
-                          arte,
-                          recodificar,
-                          delOriginal,
-                        ) =>
-                          setEleccion(partida.id, renglon.sku, enfocada, {
+                  {/* Mientras la compuerta esté cerrada no se enseña nada más.
+                   * SIN `key` en la envoltura: el `<Logo>` no se desmonta al
+                   * contestar y su flujo (QR en curso, camino, mapa) sigue vivo. */}
+                  {!pendienteQueVa && (
+                    <div className="que-va__panel mt-3" data-que={el.modo}>
+                      {el.modo === "imagen" ? (
+                        <Logo
+                          /* Un `Logo` por posición: con varios logotipos en la
+                           * prenda, su estado interno (camino automático, mapa
+                           * leído) no se cruza de uno a otro. */
+                          key={`${renglon.sku}:${enfocada}`}
+                          pedirReemplazo={reemplazo?.clave === enfocada ? reemplazo.n : 0}
+                          pedirEditar={editarEn?.clave === enfocada ? editarEn.n : 0}
+                          onEditarAtendido={() => setEditarEn(null)}
+                          /* Quitar de esta posición (Diego, 2026-11-13): la misma
+                           * regla que la «×» sobre la prenda, también para un
+                           * logotipo copiado de «Comprar otra vez». */
+                          onQuitarDeLaPosicion={() => quitarDeLaPrenda(enfocada)}
+                          {...(el?.logo && caben
+                            ? {
+                                onAgregarOtro: () => {
+                                  setPorReemplazar(null);
+                                  setSelector(null);
+                                  agregarOtroLogotipo();
+                                },
+                              }
+                            : {})}
+                          onReemplazoAtendido={() => setReemplazo(null)}
+                          el={el}
+                          sku={renglon.sku}
+                          talla={renglon.talla}
+                          cliente={encabezado.cliente}
+                          onRetener={setReteniendo}
+                          onAlTamano={alTerminarElLogo}
+                          onAvanceEnPantalla={setLogoConBotonPropio}
+                          saludados={saludados}
+                          /* La elección es la fuente; el registro de la pantalla, respaldo. */
+                          mapaLeido={el.mapaHilos ?? mapas[enfocada] ?? null}
+                          /* Y SE ANOTA CONTRA EL ARTE, no sólo en esta pantalla: al
+                           * pasar a cerrar, este componente se desmonta y con él se
+                           * iban los hilos leídos y la decisión del fondo. Son de la
+                           * Ficha de Logotipo —lo que recibe Diseño—, así que tienen
+                           * que llegar al cierre. Ver `ficha-del-pedido.ts`. */
+                          setMapaLeido={(m) => {
+                            setMapas((p) => ({ ...p, [enfocada]: m }));
+                            recordarMapa(partida.id, enfocada, m);
+                            /* Y EN LA ELECCIÓN, que es el pedido: sobrevive a una
+                             * recarga y la leen la ficha y el PDF. */
+                            setEleccion(partida.id, renglon.sku, enfocada, { mapaHilos: m });
+                          }}
+                          fondoDelArte={el.fondo ?? fondos[enfocada] ?? null}
+                          setFondoDelArte={(f) => {
+                            setFondos((p) => ({ ...p, [enfocada]: f }));
+                            recordarFondo(partida.id, enfocada, f);
+                            setEleccion(partida.id, renglon.sku, enfocada, { fondo: f });
+                          }}
+                          setSalidaDelPortal={(s) =>
+                            recordarSalidaDelPortal(partida.id, enfocada, s)
+                          }
+                          setEleccionDelArte={(x) =>
+                            recordarEleccionDelArte(partida.id, enfocada, x)
+                          }
+                          onAjusteDelBordado={(parche) =>
+                            setEleccion(partida.id, renglon.sku, enfocada, parche)
+                          }
+                          lugarElegido={pos.nombre}
+                          onSinLogotipo={cancelarOtroLogotipo}
+                          /* EL VECTOR TAMBIÉN SE ANOTA CONTRA EL ARTE. Es lo que va
+                           * dentro de la carpeta de Diseño, y sin esto se quedaba en
+                           * el estudio: se trazaba, se enseñaba y se perdía al
+                           * cerrar. No vive en el estado de este componente porque
+                           * nadie de esta pantalla lo pinta —lo pinta el cierre—. */
+                          setArteVectorial={(a) => recordarArteVectorial(partida.id, enfocada, a)}
+                          onEstado={(texto) => setEnQueVa(texto ? { pos: enfocada, texto } : null)}
+                          cmDestino={cmDeTamano(pos, el.tamano)}
+                          onElegir={(
                             logo,
                             logoNombre,
                             arteDelCliente,
-                            /* Recodificado de otra tienda (PB 10609, 2026-10-27): la
-                             * técnica y el escalón del original; la medida viene en `arte`. */
-                            ...(delOriginal?.tipo ? { tipo: delOriginal.tipo } : {}),
-                            ...(delOriginal?.tamano ? { tamano: delOriginal.tamano } : {}),
-                            /* Recodificación de otra sucursal (2026-10-16); otro logo la quita. */
-                            recodificar: recodificar ?? null,
-                            /* El contorno solo se escribe cuando de verdad hubo uno.
-                             * Un logotipo del catálogo no lo trae, y sobrescribir
-                             * con `undefined` borraría el del arte anterior. */
-                            ...(arte ? { arte } : {}),
-                          })
-                        }
-                      />
-                    ) : (
-                      <TextoCompleto
-                        el={el}
-                        pos={pos}
-                        lista={lista}
-                        piezasPorTalla={Object.fromEntries(
-                          renglones.map((r) => [r.talla, r.cantidad]),
-                        )}
-                        anchoPorTallaCm={Object.fromEntries(
-                          renglones.map((r) => {
-                            const m = delErp.origen
-                              ? delErp.medidaEnTalla(enfocada, r.talla)
-                              : null;
-                            return [r.talla, m?.ancho ?? m?.diametro ?? pos.maxCm ?? null];
-                          }),
-                        )}
-                        onCambiar={(texto) =>
-                          setEleccion(partida.id, renglon.sku, enfocada, { texto })
-                        }
-                      />
-                    )}
-                  </div>
+                            arte,
+                            recodificar,
+                            delOriginal,
+                          ) =>
+                            setEleccion(partida.id, renglon.sku, enfocada, {
+                              logo,
+                              logoNombre,
+                              arteDelCliente,
+                              /* Recodificado de otra tienda (PB 10609, 2026-10-27): la
+                               * técnica y el escalón del original; la medida viene en `arte`. */
+                              ...(delOriginal?.tipo ? { tipo: delOriginal.tipo } : {}),
+                              ...(delOriginal?.tamano ? { tamano: delOriginal.tamano } : {}),
+                              /* Recodificación de otra sucursal (2026-10-16); otro logo la quita. */
+                              recodificar: recodificar ?? null,
+                              /* El contorno solo se escribe cuando de verdad hubo uno.
+                               * Un logotipo del catálogo no lo trae, y sobrescribir
+                               * con `undefined` borraría el del arte anterior. */
+                              ...(arte ? { arte } : {}),
+                            })
+                          }
+                        />
+                      ) : (
+                        <TextoCompleto
+                          el={el}
+                          pos={pos}
+                          lista={lista}
+                          piezasPorTalla={Object.fromEntries(
+                            renglones.map((r) => [r.talla, r.cantidad]),
+                          )}
+                          anchoPorTallaCm={Object.fromEntries(
+                            renglones.map((r) => {
+                              const m = delErp.origen
+                                ? delErp.medidaEnTalla(enfocada, r.talla)
+                                : null;
+                              /* W3 (Usp_ObtieneCaracteresTextosPrendas:37): con la
+                               * posición del ERP, sin ancho ni diámetro en la talla
+                               * el SP mide contra 13 cm, no contra el tope del
+                               * logotipo. Sin datos del ERP, el de siempre. */
+                              return [
+                                r.talla,
+                                delErp.origen
+                                  ? (m?.ancho ?? m?.diametro ?? ANCHO_POR_OMISION_CM)
+                                  : (pos.maxCm ?? null),
+                              ];
+                            }),
+                          )}
+                          onCambiar={(texto) =>
+                            setEleccion(partida.id, renglon.sku, enfocada, { texto })
+                          }
+                        />
+                      )}
+                    </div>
+                  )}
                 </Bloque>
               )}
 
@@ -4059,7 +4342,9 @@ export function Editor({
             {/* También desde otra vista (2026-10-30): tras soltar en manga o puño
              * la prenda regresa a la vista en que se soltó, y «Acercar a …» lleva
              * a la de la zona y se acerca. */}
-            {Boolean(el) && zonaChica && (
+            {/* En el estudio vive en la barra de la cámara (abajo a la
+             * izquierda), no flotando sobre la prenda (auditoría 2026-11-14). */}
+            {Boolean(el) && zonaChica && !(enEstudio && foto) && (
               <button
                 type="button"
                 data-testid={acercar ? "ver-prenda-completa" : "acercar-a-la-zona"}
@@ -4139,11 +4424,38 @@ export function Editor({
             >
               <Plus className="size-4" aria-hidden />
             </button>
-            {camara.s > 1 && (
-              <span className="estudio-camara__ayuda">
-                <Move className="size-3.5" aria-hidden />
-                Arrastra para mover
-              </span>
+            {/* «ACERCAR A …» SIGUE A LA MANO (DEFINIDO 2026-10-30), pero ya no
+             * flota sobre la prenda tapándola: tras soltar en manga o puño la
+             * vista regresa a la prenda completa y aquí queda el atajo para ver
+             * de cerca lo recién puesto (auditoría 2026-11-14, pcA-20). */}
+            {/* ENCIMA DE LA BARRA, NO A SU LADO (auditoría 2026-11-14): a 1536×730
+             * la barra crecía a la derecha y «Acercar a …» quedaba bajo el chip
+             * «Arte del cliente». La columna sale hacia arriba, a la izquierda de
+             * la prenda, y no toca el muelle ni la foto. */}
+            {((Boolean(el) && zonaChica) || camara.s > 1) && (
+              <div className="estudio-camara__extra">
+                {Boolean(el) && zonaChica && (
+                  <button
+                    type="button"
+                    data-testid={acercar ? "ver-prenda-completa" : "acercar-a-la-zona"}
+                    data-zona={pos.nombre}
+                    onClick={() => {
+                      if (acercar) return setVerCompleta(enfocada);
+                      setVerCompleta(null);
+                      setVistaAMano(null);
+                    }}
+                    className="estudio-camara__zona press"
+                  >
+                    {acercar ? "Ver prenda completa" : `Acercar a ${pos.nombre.toLowerCase()}`}
+                  </button>
+                )}
+                {camara.s > 1 && (
+                  <span className="estudio-camara__ayuda">
+                    <Move className="size-3.5" aria-hidden />
+                    Arrastra para mover
+                  </span>
+                )}
+              </div>
             )}
           </div>
         )}
@@ -4256,6 +4568,19 @@ export function Editor({
           <div className="mt-2 flex justify-center gap-1.5" data-testid="vistas-de-la-prenda">
             {foto.vistas.map(([nombre]) => {
               const act = nombre === vistaMostrada;
+              /* LO PUESTO EN OTRA VISTA SE NOTA DESDE AQUÍ (auditoría 2026-11-14):
+               * en la miniatura de 56 px el logotipo de la manga casi no se veía,
+               * y desde el frente no había señal de que ahí iba algo. */
+              const puestasAqui = marcadas.filter((p) => {
+                const e = renglon?.elecciones[p.clave];
+                return (
+                  vistaDe(p) === nombre &&
+                  !p.sinLugarEnElModelo &&
+                  !estacionadas.has(p.clave) &&
+                  !!e &&
+                  (!!e.logo || !!e.texto.texto.trim())
+                );
+              });
               return (
                 <button
                   key={nombre}
@@ -4263,7 +4588,13 @@ export function Editor({
                   onClick={() => setVistaAMano(nombre)}
                   aria-pressed={act}
                   title={nombre}
-                  className={`press overflow-hidden rounded-xl border-2 bg-secondary ${
+                  aria-label={
+                    puestasAqui.length > 0
+                      ? `${nombre}: ${puestasAqui.map((p) => p.nombre.toLowerCase()).join(", ")}`
+                      : nombre
+                  }
+                  data-con-bordado={puestasAqui.length > 0 ? "si" : undefined}
+                  className={`press relative overflow-hidden rounded-xl border-2 bg-secondary ${
                     act ? "border-primary" : "border-transparent opacity-65"
                   }`}
                 >
@@ -4282,7 +4613,21 @@ export function Editor({
                       ajustar={enTalla}
                     />
                   </span>
-                  <span className="sr-only">{nombre}</span>
+                  {puestasAqui.length > 0 && !act && (
+                    <span
+                      className="absolute top-1 right-1 grid size-[18px] place-items-center rounded-full bg-success text-[10px] font-bold text-white shadow-sm ring-2 ring-white"
+                      data-testid={`marca-vista-${nombre.replace(/\s+/g, "-")}`}
+                      aria-hidden
+                    >
+                      {puestasAqui.length}
+                    </span>
+                  )}
+                  <span className="sr-only">
+                    {nombre}
+                    {puestasAqui.length > 0
+                      ? ` (lleva ${puestasAqui.map((p) => p.nombre.toLowerCase()).join(", ")})`
+                      : ""}
+                  </span>
                 </button>
               );
             })}

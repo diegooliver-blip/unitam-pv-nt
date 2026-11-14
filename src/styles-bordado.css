@@ -977,6 +977,9 @@
   .estudio-acciones__ayuda {
   display: none;
 }
+/* «Elige al menos un logotipo…» con un arte en curso y el regreso único del
+ * estudio de hilos los decide `Paso3Bordado` con `arte-en-curso.ts` (lógica del
+ * componente, no selectores sobre la página). */
 /* Barra de una sola línea mientras no hay «Generar»: Atrás + la ayuda al lado. */
 .estudio-acciones:not(:has(.estudio-generar)) {
   display: flex;
@@ -1530,12 +1533,73 @@
     display: none;
   }
 }
+/* LA TIRA SE PUEDE TOCAR (Diego, 2026-11-14). Cada número es un botón; el
+ * que todavía no está disponible se ve apagado y, al tocarlo, dice por qué. */
+.estudio-subpasos__item {
+  display: flex;
+  min-width: 0;
+}
+/* Los pasos como botón miden ~4 px más que el rótulo de antes; el margen de la
+ * tira lo devuelve para que la bandeja no quede detrás de «Generar» (v65). */
+.estudio-subpasos:has(> .estudio-subpasos__item > button.estudio-subpasos__paso) {
+  margin-bottom: 10px;
+}
+button.estudio-subpasos__paso {
+  width: 100%;
+  min-height: 2.25rem;
+  cursor: pointer;
+  text-align: left;
+}
+button.estudio-subpasos__paso[data-estado="pendiente"]:not([aria-disabled="true"]),
+button.estudio-subpasos__paso[data-estado="hecho"] {
+  border-color: var(--primary);
+}
+button.estudio-subpasos__paso[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+button.estudio-subpasos__paso[aria-current="step"] {
+  cursor: default;
+}
+.estudio-subpasos__motivo {
+  grid-column: 1 / -1;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+/* En tablet horizontal y escritorio el aviso ocupa la 4.ª columna de la tira
+ * (con 3 pasos está vacía): sin renglón extra, el estudio no se recorre hacia
+ * abajo ni la bandeja queda bajo la barra de «Generar» (2026-11-14). */
+@media (min-width: 768px) {
+  .estudio-subpasos > .estudio-subpasos__motivo[data-testid="subpaso-pista"] {
+    grid-column: 4;
+    grid-row: 1;
+    /* Alto 0: el aviso no decide el alto del renglón (ni 1 px más); su texto
+     * se centra sobre la tira aunque ocupe dos líneas. */
+    display: flex;
+    align-items: center;
+    align-self: center;
+    height: 0;
+    line-height: 1.2;
+  }
+}
 .estudio-subpasos__acciones {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   width: 100%;
   margin-top: 14px;
+}
+/* «SIGUIENTE: DÓNDE VA» SIEMPRE A LA VISTA (Diego, 2026-11-14): con el editor
+ * de texto abierto el botón quedaba debajo de la barra inferior en 1536×730.
+ * Se pega encima de `.estudio-acciones` (también sticky, al pie del mismo
+ * momento que hace scroll). */
+.estudio-subpasos__acciones:has([data-testid="siguiente-al-tamano"]) {
+  position: sticky;
+  bottom: 58px;
+  z-index: 5;
+  padding-block: 8px;
+  background: var(--tela-fondo);
 }
 
 /* «¿Qué va?» · las partes encendidas como pestañas, arriba de todo */

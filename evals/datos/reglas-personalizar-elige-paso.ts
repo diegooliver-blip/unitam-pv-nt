@@ -10,8 +10,9 @@ import { readFileSync } from "node:fs";
 import { guardarPorEnviar, LLAVE_POR_ENVIAR, type Almacen } from "@/lib/pedido-levantado";
 import { medidaReducida, sustitucionDelArte } from "@/lib/editar-logotipo";
 
-/* «PERSONALIZAR ESTA PRENDA» ELIGE EL PASO + «EDITAR LOGOTIPO» (Diego,
- * 2026-11-13). Fija: los tres pasos en orden, la marca de un solo uso que abre
+/* «PERSONALIZAR ESTA PRENDA» + «EDITAR LOGOTIPO» (Diego, 2026-11-13). Desde el
+ * 2026-11-14 sin menú de «¿a qué paso?» ni pestañas repetidas: el paso se
+ * cambia tocando la tira del estudio (abajo se fija). Fija: los tres pasos en orden, la marca de un solo uso que abre
  * el estudio en 4.1 y que la foto original del cliente se pueda soltar del
  * borrador cuando no cabe (sin tocar nada más). */
 
@@ -145,6 +146,71 @@ const estudio = readFileSync("src/components/flujo/cierre/EstudioDeLaPrenda.tsx"
 comprobar(
   "Revisar: sólo la prenda elegida y su Continuar pasa por pedirCerrar",
   estudio.includes("soloPartida={partida.id}") && estudio.includes("onContinuar={pedirCerrar}"),
+);
+
+/* 6 · 2026-11-14 · Sin duplicados: la hoja no pregunta el paso, la ventana no
+ * repite pestañas y la tira del estudio es la que se toca. */
+const hoja = readFileSync("src/components/flujo/cierre/HojaDelPedido.tsx", "utf8");
+const editor = readFileSync("src/components/flujo/paso3/Editor.tsx", "utf8");
+comprobar(
+  "la hoja abre directo la ventana (sin «¿A qué paso?»)",
+  !/hoja-elegir-paso|PasosDePersonalizar/.test(hoja),
+);
+comprobar(
+  "la ventana no repite los pasos arriba",
+  !/PasosDePersonalizar|estudio-de-la-prenda-pasos/.test(estudio),
+);
+comprobar(
+  "la tira del estudio se toca (onIr)",
+  editor.includes("onIr?: (id: IdDelSubpaso) => void"),
+);
+
+/* 7 · 2026-11-14 · GENERAR ES OPCIONAL: «3 Revisar y confirmar» sin generar
+ * ya no se apaga; su toque es el mismo que el botón de generar (explícito,
+ * nunca solo) y abre la revisión. Lo único que lo detiene es no tener qué
+ * generar, un logotipo sin posición o un texto que el NT rechazaría. */
+const paso3 = readFileSync("src/components/flujo/Paso3Bordado.tsx", "utf8");
+const motivo = editor.slice(
+  editor.indexOf("export function motivoParaRevisar"),
+  editor.indexOf("export const PISTA_REVISAR_GENERA"),
+);
+comprobar(
+  "motivoParaRevisar ya no exige lo generado",
+  motivo.length > 0 && !motivo.includes("Primero toque «Generar el bordado»"),
+);
+comprobar(
+  "su motivo de bloqueo nombra el botón real",
+  motivo.includes("«${boton}»") &&
+    editor.includes('BOTON_GENERAR_FLUJO = "Generar mi bordado personalizado"') &&
+    editor.includes('BOTON_GENERAR_VENTANA = "Generar el bordado"') &&
+    paso3.includes("Generar mi bordado personalizado") &&
+    estudio.includes("{BOTON_GENERAR_VENTANA}") &&
+    estudio.includes("nombreGenerar={BOTON_GENERAR_VENTANA}"),
+);
+comprobar(
+  "la ventana: tocar «3» sin generar pregunta las vacías y genera SÓLO esta prenda",
+  /generarEstaPrenda\("revisar"\)/.test(estudio) &&
+    /posicionesVacias\(partida\)[\s\S]{0,120}setPorPreguntar\(vacias\)/.test(estudio) &&
+    estudio.includes("marcarGeneradoPartida(partida.id)") &&
+    !/marcarGenerado\(\)/.test(estudio),
+);
+comprobar(
+  "la ventana: «Generar el bordado» se apaga con un texto bloqueado, igual que «3»",
+  /disabled=\{sinQueGenerar \|\| generarBloqueado\}/.test(estudio),
+);
+comprobar(
+  "el aviso de que «3» genera se ve en texto (no sólo en title)",
+  editor.includes('data-testid="subpaso-pista"'),
+);
+comprobar(
+  "el paso 4: tocar «3» sin generar pasa por las posiciones vacías y generar()",
+  /todoGenerado\(partida\)\) return setVista\("modelado"\);[\s\S]{0,200}setPorPreguntar\(vacias\);\s*generar\(\);/.test(
+    paso3,
+  ),
+);
+comprobar(
+  "abrir directo en «Revisar» sin generar no genera solo (va al estudio)",
+  estudio.includes(`pasoInicial === "revisar" && !todoGenerado(p) ? "estudio" : pasoInicial`),
 );
 
 console.log(fallas === 0 ? "\nTodo en orden." : `\n${fallas} falla(s).`);

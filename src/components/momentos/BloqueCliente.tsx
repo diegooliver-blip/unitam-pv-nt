@@ -983,13 +983,14 @@ export function BloqueCliente({
                       setIntento(null);
                     }
                   }}
-                  className="tela-chip max-w-[22rem] text-sm"
+                  className="tela-chip max-w-[30rem] text-sm"
                   data-estado={h.estado}
+                  title={h.valor ? `${h.titulo}: ${h.valor}` : h.titulo}
                 >
-                  <span className="text-[11px] font-semibold tracking-wide text-[var(--tela-azure)] uppercase">
+                  <span className="shrink-0 text-[11px] font-semibold tracking-wide whitespace-nowrap text-[var(--tela-azure)] uppercase">
                     {h.titulo}
                   </span>
-                  <span className="truncate font-semibold">{h.valor}</span>
+                  <span className="min-w-0 truncate font-semibold">{h.valor}</span>
                 </button>
               </li>
             ))}

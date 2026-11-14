@@ -24,8 +24,47 @@ const puertaAbierta = (page: Page) => page.getByRole("button", { name: /es la pr
 
 const buscador = (page: Page) => page.getByPlaceholder(/Buscar: playera, polo/i);
 
+/** La compuerta «¿Qué lleva?» todavía sin contestar (2026-11-14). */
+export const compuertaPendiente = (page: Page) =>
+  page.locator('[data-testid="que-va-en-la-posicion"][data-pendiente="si"]');
+
+const conCompuertaPorOmision = new WeakSet<Page>();
+/** COMPUERTA ESTRICTA «LOGOTIPO · TEXTO» (Diego, 2026-11-14). La pantalla ya
+ *  no elige nada por omisión; casi toda la batería prueba el camino del
+ *  logotipo, así que aquí, como lo haría quien atiende, se contesta
+ *  «Logotipo» cada vez que la compuerta aparece cerrada. Las pruebas de la
+ *  compuerta o de textos lo quitan con `sinCompuertaPorOmision` y eligen
+ *  ellas (`elegirLogotipo` / `elegirTexto`). Que «Un texto» se toque después
+ *  sigue funcionando: sin logotipo puesto, cambiar a texto no pierde nada. */
+export async function compuertaPorOmision(page: Page): Promise<void> {
+  if (conCompuertaPorOmision.has(page)) return;
+  conCompuertaPorOmision.add(page);
+  await page.addLocatorHandler(
+    compuertaPendiente(page),
+    async () => {
+      await page.getByTestId("que-va-logotipo").click();
+    },
+    { noWaitAfter: true },
+  );
+}
+export async function sinCompuertaPorOmision(page: Page): Promise<void> {
+  conCompuertaPorOmision.add(page);
+  await page.removeLocatorHandler(compuertaPendiente(page));
+}
+/** Contesta la compuerta con «Logotipo». */
+export async function elegirLogotipo(page: Page): Promise<void> {
+  await page.getByTestId("que-va-logotipo").click();
+  await expect(page.getByTestId("que-va-logotipo")).toHaveAttribute("aria-pressed", "true");
+}
+/** Contesta la compuerta con «Texto» y espera el editor del texto. */
+export async function elegirTexto(page: Page): Promise<void> {
+  await page.getByTestId("que-va-texto").click();
+  await expect(page.getByTestId("texto-completo")).toBeVisible();
+}
+
 /** Espera a que React haya hidratado la página (ver `__root.tsx`). */
 export async function esperarHidratado(page: Page): Promise<void> {
+  await compuertaPorOmision(page);
   await page.waitForFunction(() => document.documentElement.hasAttribute("data-hidratado"), null, {
     timeout: 30_000,
   });

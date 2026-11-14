@@ -20,7 +20,14 @@ import {
   type NombreParaElNt,
 } from "@/lib/erp/textos-bordados";
 import { renglonEfectivo } from "@/lib/bordado";
-import { renglonesDeTexto } from "@/lib/texto-bordado";
+import {
+  atributosDeCobroNt,
+  cobroDeTexto,
+  cuantosTextosDeClave,
+  renglonesDeTexto,
+  rutaDelTexto,
+} from "@/lib/texto-bordado";
+import type { Lista } from "@/lib/precios";
 import {
   direccionDelErp,
   estadoDelErp,
@@ -322,7 +329,72 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
       const partes = POSICION.exec(b.posicion);
       if (!partes)
         faltaLogos.add(`la posición «${b.posicion}» no se parte en linea+sublinea+clave`);
-      if (b.modo !== "imagen") continue; // el texto va por pNombres
+      if (b.modo === "texto") {
+        /* TEXTO: el texto va por pNombres; su COBRO es un <Item/> de
+         * pLogotipos con Clave = Tamanio = LG006A/LG007A y Texto = la ruta
+         * ("1","12"…), igual que el NT (PedidosCRUDRepository.cs:362-392,
+         * UscEstilos.cs:259-330; conocimiento/negocio/textos-bordados.md $1/$3).
+         * Hasta el 2026-11-13 se saltaba: CostoLogo lo sumaba y pvPedKitLog no. */
+        if (b.texto.texto.trim() === "") continue;
+        /* Regla ÚNICA del cobro (texto-bordado.ts `cobroDeTexto` →
+         * textos-bordados.ts `articuloDeRuta`), la misma de calculo.ts y del
+         * PV: un renglón LG006A, dos o más LG007A («13», «23» incluidos). Sólo
+         * «123» —que el ERP nunca cobró— deja el tercero como hueco. */
+        const ruta = rutaDelTexto(b.texto.texto);
+        const ren0t = sol.partidas[rc.partidaOrdinal - 1];
+        const listaPlataformaT = (ren0t?.listaBordado ?? rc.lista) as Lista;
+        const listaTexto = listaDelErp(listaPlataformaT);
+        const cobroT = cobroDeTexto(
+          ruta,
+          cant,
+          listaPlataformaT,
+          cuantosTextosDeClave(b.posicion) === 2,
+        );
+        for (const h of cobroT.huecos) faltaLogos.add(h);
+        const atributosT = cobroT.partidas[0] ? atributosDeCobroNt(cobroT.partidas[0]) : null;
+        const articulo = atributosT?.["Clave"] ?? null;
+        const delServidorT = preciosDelServidor?.find((x) => x.posicion === b.posicion);
+        const precioT = delServidorT ? r2(delServidorT.precioUnitario) : null;
+        if (precioT == null && preciosDelServidor)
+          faltaLogos.add(`el servidor no guardó precio para el texto en ${b.posicion}`);
+        /* Como el logotipo y el PV: el SP cruza PrecioUnitario contra IV00108
+         * (ITEMNMBR = Tamanio, PRCLEVEL = ListaPrecios). Si no cuadra se avisa
+         * ANTES de mandar, no lo rechaza el NT después. */
+        const ivT = cobroT.partidas[0]?.precioUnitario ?? null;
+        if (precioT != null && articulo) {
+          if (ivT == null)
+            faltaLogos.add(`${articulo} no tiene precio en IV00108 para la lista ${listaTexto}`);
+          else if (Math.abs(ivT - precioT) > 0.005)
+            faltaLogos.add(
+              `el precio del texto del servidor (${precioT}) no es el de IV00108 para ${articulo} en ${listaTexto} (${ivT})`,
+            );
+        }
+        const importeT =
+          precioT == null
+            ? null
+            : ivaDesglosado
+              ? r2(precioT * cant)
+              : r2(precioT * cant * (1 + tasa));
+        kitlog.push(
+          `<Item ${attrs({
+            POS: rc.partidaOrdinal,
+            SKU: sku ?? SIN_DATO,
+            Clasificacion: clasificacion ?? SIN_DATO,
+            Cantidad: cant,
+            ListaPrecios: listaTexto,
+            PrecioUnitario: precioT ?? SIN_DATO,
+            Importe: importeT ?? SIN_DATO,
+            Clave: articulo ?? SIN_DATO,
+            Tamanio: articulo ?? SIN_DATO,
+            Posicion: partes ? partes[3]! : SIN_DATO,
+            Linea: partes ? partes[1]! : SIN_DATO,
+            Sublinea: partes ? partes[2]! : SIN_DATO,
+            Texto: atributosT?.["Texto"] ?? ruta,
+          })} />`,
+        );
+        continue;
+      }
+      if (b.modo !== "imagen") continue;
       /* pvPedKitLog: un Item por bordado de CADA renglón (talla), con la
        * cantidad de ese renglón. La llave de la posición es
        * linea(2)+sublinea(2)+posición(2); el SP lee Posicion varchar(2), Linea

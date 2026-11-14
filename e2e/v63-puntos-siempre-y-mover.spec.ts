@@ -9,7 +9,11 @@ import {
 /* v63 · LOS PUNTOS NO SE ESCONDEN Y EL LOGOTIPO PUESTO SE MUEVE (Diego,
  * 2026-10-23). Con un logotipo en espalda siguen los 3 puntos de atrás (uno
  * ocupado, dos libres) y arrastrar ese logotipo a otro punto lo muda a la
- * posición exacta del ERP de ese punto. */
+ * posición exacta del ERP de ese punto.
+ * Regla v2 (Diego, 2026-11-14): el primer punto de atrás es la centrada
+ * («LOGOTIPO ESPALDA CENTRADO»); al asignarla se apaga ese punto y los encimados
+ * con él, los demás vacíos siguen. Mover el logotipo ya puesto a otro punto
+ * libre lo muda a ESA posición (la centrada ya no está libre: es la que se va). */
 
 test.beforeEach(() => test.slow());
 
@@ -50,7 +54,10 @@ test("espalda con logo sigue mostrando sus 3 puntos y el logo se arrastra de un 
   await expect(libres).toHaveCount(3);
   /* Pone el logotipo en el primer punto de espalda (desde la tira). */
   const p1 = libres.first();
-  const clave1 = (await p1.getAttribute("data-clave"))!;
+  /* Cualquier punto del cuerpo de atrás cae en «LOGOTIPO ESPALDA CENTRADO»
+   * (0803B8 en la polo, descripción exacta; decisión 2026-11-14), no en la
+   * clave del punto que se tocó. */
+  const clave1 = "0803B8";
   const logo = page.getByTestId("logotipo-para-asignar").first();
   let a = (await logo.boundingBox())!;
   let b = (await p1.boundingBox())!;

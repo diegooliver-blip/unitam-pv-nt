@@ -72,7 +72,9 @@ export function etiquetasDelPedido(p: Pedido): EtiquetaHilo[] {
       out.push({
         paso: "bordado",
         titulo: "Bordado",
-        valor: conBordado > 0 ? `${conBordado} de ${prendas} con logo` : "Sin bordado",
+        /* Forma corta (Diego, 2026-11-14): «Bordado: 1 de 1» cabe en iPad sin
+         * cortarse ni repetir «bordado». */
+        valor: conBordado > 0 ? `${conBordado} de ${prendas}` : "Sin bordado",
       });
     }
   }
@@ -162,7 +164,14 @@ export function HiloDelPedido({
           const real = reales.find((e) => e.paso === paso);
           if (real) return real;
           const motivo = falta(paso);
-          return { paso, titulo, valor: motivo ? `Falta: ${motivo}` : "Sin empezar" };
+          /* El paso en el que se está trabajando no está «Sin empezar»
+           * (auditoría 2026-11-14: con el arte ya subido el encabezado lo decía). */
+          const enCaptura = etiquetaActual(paso, pasoActual);
+          return {
+            paso,
+            titulo,
+            valor: motivo ? `Falta: ${motivo}` : enCaptura ? "En captura" : "Sin empezar",
+          };
         })
   ).map((e) => ({
     ...e,
@@ -235,7 +244,7 @@ export function HiloDelPedidoVista({
                         <span className="punto-que-falta" title={e.falta.join(" ")} aria-hidden />
                       ) : null}
                     </span>
-                    <span className="tela-etiqueta__valor">
+                    <span className="tela-etiqueta__valor" title={e.valor}>
                       {e.paso === "total" ? (
                         <CifraQueCambia valor={e.valor}>{e.valor}</CifraQueCambia>
                       ) : (

@@ -207,6 +207,15 @@ comprobar(
     { modo: "texto" },
   ).clave === "0803TX",
 );
+/* Diego, 2026-11-14: si varias casan, gana la descripción EXACTA (0803R2 vs
+ * 0803WI «SM: LOGOTIPO ESPALDA CENTRADO A 8.5CM…»), aunque la otra se use más. */
+comprobar(
+  "espalda: la EXACTA «LOGOTIPO ESPALDA CENTRADO» gana a «SM: … CENTRADO A 8.5CM»",
+  posicionPrincipal([
+    c("0803WI", { descripcion: "SM: LOGOTIPO ESPALDA CENTRADO A 8.5CM DEL CUELLO", usos: 90 }),
+    c("0803R2", { descripcion: "LOGOTIPO ESPALDA CENTRADO", usos: 1 }),
+  ]).clave === "0803R2",
+);
 for (const sku of [POLO, CAMISA]) {
   /* Con los datos reales: si la zona Espalda trae CENTRADO, es la principal. */
   const fila = posicionesDelMapa(sku).find((f) => f.nombre === "Espalda");

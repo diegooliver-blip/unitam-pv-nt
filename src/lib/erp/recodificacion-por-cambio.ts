@@ -88,6 +88,31 @@ export function edicionDelLogo(e: Pick<Eleccion, "recodificar" | "arte">): Edici
   return { tamano: true, tecnica: true, hilos: true, motivo: null };
 }
 
+/** MEDIDA CONGELADA (Diego, 2026-11-14): un logotipo cuyo tamaño no se cambia
+ *  (A2 otra sucursal, A3 «Comprar otra vez») y que YA tiene medida NUNCA cambia
+ *  de medida ni de escalón al moverlo de posición. La sugerida de la posición
+ *  nueva lo llevaba de 8.4×2.5 a 18.3×5.5 cm al pasar LN14787B a la espalda, y
+ *  la hoja decía a la vez «no se cambia tamaño» y «Se cobra una digitalización
+ *  · Cambio de tamaño chico→mediano». */
+export const medidaCongelada = (e: Pick<Eleccion, "recodificar" | "arte">): boolean =>
+  !edicionDelLogo(e).tamano &&
+  e.arte?.anchoCm != null &&
+  e.arte.altoCm != null &&
+  e.arte.anchoCm > 0 &&
+  e.arte.altoCm > 0;
+
+/** El número de una tarjeta Chico/Mediano/Grande. Con la medida congelada, la
+ *  tarjeta del escalón que se cobra dice la medida CONGELADA («8.5 × 2.6 cm») y
+ *  las demás ningún número: «Chico 18.3 cm» junto a un logotipo de 8.5 × 2.6
+ *  que no se puede cambiar era una medida que no se va a bordar (2026-11-14).
+ *  Sin congelar, la del escalón (`delEscalon`). */
+export const numeroDeLaTarjeta = (
+  e: Pick<Eleccion, "recodificar" | "arte" | "tamano">,
+  tamanoDeLaTarjeta: Eleccion["tamano"],
+  delEscalon: string | null,
+): string | null =>
+  medidaCongelada(e) ? (e.tamano === tamanoDeLaTarjeta ? medidaEnTexto(e.arte) : null) : delEscalon;
+
 /** Qué se le cambió a un logotipo existente respecto de como se eligió (A1).
  *  Escala: otro tamaño que el de la clave (`origenDeLaClave`) o una medida
  *  fijada a mano. Hilos: algún área con hilo puesto a mano o agregada (lo

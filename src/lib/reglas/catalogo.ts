@@ -1,10 +1,18 @@
-import type { Encabezado, Entrega, Opciones, Partida, Totales } from "@/lib/calculo";
+import {
+  bordadosDeRenglon,
+  type Encabezado,
+  type Entrega,
+  type Opciones,
+  type Partida,
+  type Totales,
+} from "@/lib/calculo";
 import type { Pago } from "@/lib/pago";
 import { revisarCierre, type PuntoDeCierre } from "@/lib/cierre";
 import { problemasDeLaPartida, type ProblemaDeLaPartida } from "@/lib/edicion-pedido";
 import {
   listasDeBordadoDelEncabezado,
   listasDelEncabezado,
+  LISTAS_CON_PRECIO_DE_BORDADO,
   MOTIVO_SIN_PRECIO_DE_BORDADO,
 } from "@/lib/erp/listas-del-cliente";
 
@@ -170,18 +178,35 @@ export const REGLAS: readonly Regla[] = [
     cita: "erp-precios-logotipo.json (IV00108); Diego 2026-10-14",
     evaluar: (c) => {
       if (!c.encabezado.cliente.trim() || c.encabezado.buscandoCliente) return [];
-      const bordado = listasDeBordadoDelEncabezado(c.encabezado);
-      return listasDelEncabezado(c.encabezado)
-        .filter((l) => !bordado.includes(l))
-        .map((l) => ({
-          id: `listas.solo-prenda.${l}`,
-          regla: "listas-solo-prenda",
-          nivel: "info" as const,
-          paso: "cliente" as const,
-          que: `${l} sólo para prendas`,
-          porque: `Este cliente tiene ${l}, pero ${MOTIVO_SIN_PRECIO_DE_BORDADO(l)}.`,
-          como: "Si lleva bordado, el bordado se cobra en otra de sus listas.",
-        }));
+      /* SÓLO CUANDO DE VERDAD PEGA (cierre 2026-11-14). Antes avisaba por
+       * TENER la lista disponible (APROMOCION la tienen todos), y salía a
+       * cualquier cliente aunque cobrara en MENUDEO y no llevara bordado.
+       * Ahora: la lista ELEGIDA para cobrar el bordado de alguna prenda que
+       * LO LLEVA no tiene precio de bordado. Igual para nuevo y registrado. */
+      const conBordado = c.partidas.filter((p) =>
+        p.llevaBordado !== undefined
+          ? p.llevaBordado
+          : p.renglones.some((r) => r.cantidad > 0 && bordadosDeRenglon(r).length > 0),
+      );
+      const elegidas = [
+        ...new Set(
+          conBordado.map((p) =>
+            (p.listaBordado || p.lista || c.encabezado.lista).trim().toUpperCase(),
+          ),
+        ),
+      ].filter((l) => l && !(LISTAS_CON_PRECIO_DE_BORDADO as readonly string[]).includes(l));
+      return elegidas.map((l) => ({
+        id: `listas.solo-prenda.${l}`,
+        regla: "listas-solo-prenda",
+        /* El servidor rechaza ese pedido al levantarlo (levantar.ts,
+         * listasFueraDelPedido): es un aviso que pide actuar, en el paso del
+         * bordado, no una nota informativa. */
+        nivel: "aviso" as const,
+        paso: "bordado" as const,
+        que: `${l} sólo para prendas`,
+        porque: `Se eligió ${l} para cobrar, pero ${MOTIVO_SIN_PRECIO_DE_BORDADO(l)}.`,
+        como: "Elige otra lista para cobrar el bordado (por ejemplo MENUDEO) en el carrito.",
+      }));
     },
   },
 ];

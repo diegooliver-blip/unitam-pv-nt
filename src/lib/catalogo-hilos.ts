@@ -250,8 +250,20 @@ export function avisoDeClaveDemo(clave: string): string | null {
 const CVE_COLOR_POR_IRIS = new Map(
   FILAS.filter((f) => f.erp?.cveColor).map((f) => [f.clave.trim(), f.erp!.cveColor.trim()]),
 );
-export const cveColorDelErp = (claveIris: string): string | null =>
-  CVE_COLOR_POR_IRIS.get(claveIris.trim()) ?? null;
+/** La vuelta: cve_color de pvcatcolor → IRIS. Un pedido leído del ERP
+ *  («Comprar otra vez», bridge/historial.ts) trae el color como cve_color
+ *  («76» = IRIS 1000 ROSA en PB 10653), no como IRIS. El cruce es 1 a 1 (113
+ *  cve_color sin repetir y ninguno choca con una clave IRIS). */
+const IRIS_POR_CVE_COLOR = new Map([...CVE_COLOR_POR_IRIS].map(([iris, cve]) => [cve, iris]));
+export const irisDeCveColor = (cveColor: string): string | null =>
+  IRIS_POR_CVE_COLOR.get(cveColor.trim()) ?? null;
+/** IRIS → cve_color. Si la clave YA es un cve_color de pvcatcolor (viene del
+ *  ERP), se devuelve tal cual: el hilo SÍ tiene cve_color y decir «sin
+ *  cve_color» sería un aviso falso (hilo 76, PB 10653, 2026-11-14). */
+export const cveColorDelErp = (claveIris: string): string | null => {
+  const k = claveIris.trim();
+  return CVE_COLOR_POR_IRIS.get(k) ?? (IRIS_POR_CVE_COLOR.has(k) ? k : null);
+};
 
 export const CUANTOS_HILOS_REALES = CATALOGO_PARA_BUSCAR.length;
 export const CUANTOS_DISPONIBLES = HILOS_DISPONIBLES.length;

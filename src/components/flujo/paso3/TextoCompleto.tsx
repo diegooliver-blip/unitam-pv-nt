@@ -9,13 +9,30 @@ import {
   FUENTE_POR_OMISION,
   MAX_RENGLONES_TEXTO,
   cobroDeTexto,
+  cuantosTextosDe,
   corregirInitCap,
   fuenteDeTexto,
   revisarTextoBordado,
   type FuenteDeTexto,
   type TextoBordadoPartida,
 } from "@/lib/texto-bordado";
-import { LARGO_MAX_TEXTO, anchoDelErpCm, caracteresNoValidos } from "@/lib/erp/textos-bordados";
+import {
+  anchoDelErpCm,
+  caracteresNoValidos,
+  convertirTexto,
+  letrasQueAdmiten,
+  opcionesDeTexto,
+  validarTexto,
+  type ConversionDeTexto,
+} from "@/lib/erp/textos-bordados";
+
+/* M3 · Las cuatro herramientas de captura del ERP (UscNombresDeptos.cs:165-190). */
+const CONVERSIONES: readonly [ConversionDeTexto, string][] = [
+  ["mayusculas", "MAYÚSCULAS"],
+  ["minusculas", "minúsculas"],
+  ["capitalizar", "Capitalizar"],
+  ["oracion", "Oración"],
+];
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 
 /* EL TEXTO BORDADO COMPLETO · camino «Un texto» de 4.1 (Diego, 2026-10-16).
@@ -102,6 +119,20 @@ export function TextoCompleto({
         }
       : {}),
   };
+  /* LAS REGLAS DEL ERP EN UN SOLO LUGAR (textos-bordados.ts): `opcionesDeTexto`
+   * da el largo y las herramientas M3; `validarTexto` sólo SUMA lo que
+   * `revisarTextoBordado` no dice (el hueco de la ruta de cobro), para no
+   * duplicar avisos. */
+  const opciones = opcionesDeTexto(pos.descripcion);
+  const largoMax = opciones.largoMax;
+  const validacion = validarTexto({
+    renglones: partidaTexto.renglones.map((r, i) => ({
+      texto: r.texto,
+      cveLetra: r.cveLetra,
+      hiloIris: efectivo(i).hiloClave,
+    })),
+    descripcionPosicion: pos.descripcion,
+  });
   const revision = revisarTextoBordado(partidaTexto, {
     sucursal: "",
     piezasPorTalla,
@@ -117,6 +148,7 @@ export function TextoCompleto({
   const avisos = [
     ...revision.fallos.filter((f) => f.regla === "P1").map((f) => `Pendiente: ${f.mensaje}`),
     ...revision.avisos,
+    ...validacion.avisos.filter((a) => !revision.avisos.includes(a) && /ruta|LG00/i.test(a)),
   ];
   const fallos = [
     ...revision.fallos.filter((f) => f.regla !== "P1").map((f) => f.mensaje),
@@ -127,6 +159,12 @@ export function TextoCompleto({
       : []),
   ];
   const clave = JSON.stringify(fallos);
+  /* Si lo único que falla es un carácter que la letra no trae, ese aviso ya
+   * está junto al renglón: el resumen no lo repite. */
+  const soloC1 =
+    revision.fallos.length > 0 &&
+    revision.fallos.every((f) => f.regla === "C1" || f.regla === "P1") &&
+    sinNombre === 0;
 
   /* Los fallos viajan con la elección para que «Generar» los respete. */
   useEffect(() => {
@@ -178,7 +216,12 @@ export function TextoCompleto({
   };
 
   /* ── El cobro ─────────────────────────────────────────────────────────── */
-  const cobro = cobroDeTexto(revision.codigo, totalPiezas, lista);
+  const cobro = cobroDeTexto(
+    revision.codigo,
+    totalPiezas,
+    lista,
+    cuantosTextosDe(pos.descripcion) === 2,
+  );
   const tallas = Object.keys(piezasPorTalla);
   const anchoDe = (talla: string | null) => (talla != null ? anchoPorTallaCm[talla] : null) ?? 13;
   const maxDisponible = Math.max(13, ...tallas.map((k) => anchoDe(k)));
@@ -189,11 +232,19 @@ export function TextoCompleto({
         const e = efectivo(i);
         const fuente = fuenteDeTexto(e.tipoLetra);
         const n = (i + 1) as 1 | 2 | 3;
+        /* Con un nombre por pieza, la muestra es el PRIMER nombre que la letra
+         * no puede escribir (si lo hay): el aviso de carácter revisa todos,
+         * no sólo el primero (revisor del cierre, 2026-11-14). */
+        const nombres = (t.nombresPorPieza ?? []).map((x) => x.textos[0] ?? "").filter(Boolean);
         const muestra =
           i === 0 && porPieza
-            ? (t.nombresPorPieza?.find((x) => x.textos[0])?.textos[0] ?? "")
+            ? ((fuente && nombres.find((x) => caracteresNoValidos(x.trim(), fuente.cve).length)) ??
+              nombres[0] ??
+              "")
             : linea;
-        const fallosR = revision.fallos.filter((f) => f.renglon === n);
+        /* C1 ya lo dice `aviso-letra` con el carácter y las letras que sí lo traen:
+         * un solo aviso, no tres (Diego, 2026-11-14). */
+        const fallosR = revision.fallos.filter((f) => f.renglon === n && f.regla !== "C1");
         const malos = fuente ? caracteresNoValidos(muestra.trim(), fuente.cve) : [];
         const ancho = fuente && muestra.trim() ? anchoDelErpCm(muestra, fuente.cve) : null;
         const hilo = e.hiloClave ? HILOS_DISPONIBLES.find((h) => h.clave === e.hiloClave) : null;
@@ -211,10 +262,10 @@ export function TextoCompleto({
                 <span
                   data-testid={`contador-${n}`}
                   className={`text-[11px] font-semibold tabular-nums ${
-                    linea.length > LARGO_MAX_TEXTO ? "text-destructive" : "text-muted-foreground"
+                    linea.length > largoMax ? "text-destructive" : "text-muted-foreground"
                   }`}
                 >
-                  {linea.length}/{LARGO_MAX_TEXTO}
+                  {linea.length}/{largoMax}
                 </span>
                 {lineas.length > 1 && (
                   <button
@@ -237,7 +288,7 @@ export function TextoCompleto({
             ) : (
               <input
                 value={linea}
-                maxLength={LARGO_MAX_TEXTO + 10}
+                maxLength={largoMax + 10}
                 onChange={(ev) => {
                   const nuevas = [...lineas];
                   nuevas[i] = ev.target.value.replace(/\n/g, " ");
@@ -254,20 +305,63 @@ export function TextoCompleto({
               />
             )}
 
+            {!(i === 0 && porPieza) && linea.trim() && (
+              <div
+                role="group"
+                aria-label={`Mayúsculas y minúsculas del renglón ${n}`}
+                className="mt-1.5 flex flex-wrap gap-1.5"
+                data-testid={`conversiones-${n}`}
+              >
+                {CONVERSIONES.filter(([m]) => opciones.conversiones.includes(m)).map(
+                  ([modo, etiqueta]) => (
+                    <button
+                      key={modo}
+                      type="button"
+                      data-testid={`convertir-${n}-${modo}`}
+                      onClick={() => {
+                        const nuevas = [...lineas];
+                        nuevas[i] = convertirTexto(linea, modo);
+                        escribe(nuevas);
+                      }}
+                      className="press tc-tap min-h-9 rounded-lg border border-border bg-card px-2.5 text-[12px] font-semibold text-foreground"
+                    >
+                      {etiqueta}
+                    </button>
+                  ),
+                )}
+              </div>
+            )}
+
+            {/* LO QUE SE VE = LO QUE SE BORDA (C2, 2026-11-14): si la letra no
+             * trae un carácter (acento, ñ), se avisa aquí y se dicen las letras
+             * que sí lo escriben; nunca se cambia en silencio. */}
             {malos.length > 0 && (
-              <p className="mt-1 text-sm" data-testid={`caracteres-malos-${n}`}>
-                {[...muestra].map((c, k) => (
-                  <span
-                    key={k}
-                    className={
-                      malos.includes(c)
-                        ? "rounded bg-destructive/15 px-0.5 font-bold text-destructive underline"
-                        : ""
-                    }
-                  >
-                    {c}
-                  </span>
-                ))}
+              <p
+                role="alert"
+                className="mt-1 text-sm font-semibold text-destructive"
+                data-testid={`aviso-letra-${n}`}
+              >
+                <span data-testid={`caracteres-malos-${n}`} className="font-normal text-foreground">
+                  {[...muestra].map((c, k) => (
+                    <span
+                      key={k}
+                      className={
+                        malos.includes(c)
+                          ? "rounded bg-destructive/15 px-0.5 font-bold text-destructive underline"
+                          : ""
+                      }
+                    >
+                      {c}
+                    </span>
+                  ))}
+                </span>
+                {" · "}La letra {fuente?.nombre} no trae «{malos.join(" ")}».{" "}
+                {(() => {
+                  const si = letrasQueAdmiten(muestra).slice(0, 3);
+                  return si.length > 0
+                    ? `Éstas sí: ${si.map((l) => l.nombre).join(", ")}.`
+                    : "Ninguna letra del ERP lo escribe: quítalo del texto.";
+                })()}
               </p>
             )}
 
@@ -294,7 +388,7 @@ export function TextoCompleto({
                     }`}
                   >
                     <span
-                      className="block truncate leading-none text-foreground"
+                      className="block truncate py-0.5 leading-tight text-foreground"
                       style={{
                         fontFamily: familiaAprox(f),
                         fontSize: `${Math.min(24, 8 + f.altoMm * 0.9)}px`,
@@ -352,7 +446,7 @@ export function TextoCompleto({
                     }}
                   />
                   <span
-                    className="absolute top-1/2 left-1 -translate-y-1/2 truncate whitespace-nowrap leading-none"
+                    className="absolute top-1/2 left-1 -translate-y-1/2 truncate whitespace-nowrap py-0.5 leading-tight"
                     style={{
                       fontFamily: familiaAprox(fuente),
                       fontSize: `${Math.max(10, fuente.altoMm * 1.6)}px`,
@@ -587,7 +681,9 @@ export function TextoCompleto({
       >
         {fallos.length === 0
           ? "El NT acepta este texto."
-          : `Corrige ${fallos.length} ${fallos.length === 1 ? "cosa" : "cosas"} para continuar: ${fallos[0]}`}
+          : `Corrige ${fallos.length} ${fallos.length === 1 ? "cosa" : "cosas"} para continuar${
+              soloC1 ? " (marcado en rojo arriba)." : `: ${fallos[0]}`
+            }`}
       </p>
 
       {quitando != null && (

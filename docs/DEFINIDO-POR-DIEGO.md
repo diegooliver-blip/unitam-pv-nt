@@ -2412,3 +2412,39 @@ DALE MAS BRILLO AL HILO».
   generar / por verificar» del cierre (e2e v43 y v62 que la tocaban, retirados; v43 nuevo «sin
   generar: se puede firmar»). *(Sustituye el tap 4 obligatorio de `docs/AUDITORIA GENERAL.md` y la
   alarma del 2026-10-15.)*
+
+## 2026-11-14 · «Personalizar esta prenda» sin menú repetido, espalda centrada (3.ª vez), punto verde y textos
+
+Orden de Diego: «en la hoja final del resumen del pedido, si le doy click a personalizar esta
+prenda, se me despluega 1 LOGOTIPO, 2 ESTUDIDO DE BORDADO Y 3 REVISAR Y CONFIRMAR, eso no lo quiero
+ahi, solo queria que los botones de esas 3 partes, se puedan dar click […] Si lo arrastro hacia
+espalda, SIGUE PONIENDOSE MAL LA POSICION, ENTIENDE PORFAVOR ES LA QUE DICE LOGOTIPO ESPALDA
+CENTRADO, ES EL NUMERO 3 DENTRO DE LA LISTA DE SUB POSICIONES, porfavor ya es la tercera vez que te
+lo pido y SIGUE SIN ELIMINAR EL PUNTO VERDE […] Otra cosa necesito que YA implementes todo lo de
+textos […] ya deberia de estar impecable todo el ux ui».
+
+- **«Personalizar esta prenda» sin menú de paso ni pestañas repetidas.** La ventana abre directo y
+  la tira «1 Logotipo · 2 Estudio de bordado · 3 Revisar y confirmar» es la que se toca. «3» sin
+  generar es el mismo toque explícito que «Generar el bordado» (generar es opcional, ver arriba):
+  pregunta por las posiciones vacías y genera SÓLO esa prenda (`marcarGeneradoPartida`). Junto a
+  la tira se lee ««3» genera el bordado y abre la revisión.», en su 4.ª columna, sin agregar
+  renglón. El botón de generar se llama «Generar mi bordado personalizado» en el flujo y «Generar
+  el bordado» en la ventana; con un texto que el NT rechazaría se apaga y dice por qué.
+- **Soltar en la ESPALDA = «LOGOTIPO ESPALDA CENTRADO».** El cuerpo de atrás (sin el cuello) es
+  una zona: cualquiera de sus puntos cae en la posición cuya descripción es EXACTAMENTE «LOGOTIPO
+  ESPALDA CENTRADO» (camisa 0803R2); si la prenda no la tiene, la que casa logotipo + espalda +
+  centrado (polo 0803B8). *Pendiente de Diego:* en las listas capturadas del ERP el n.º 3 no es esa
+  posición (camisa «Espalda baja» #1 es R2; polo «Espalda alta» #3 es 0801G9); se le preguntó de
+  qué prenda habla.
+- **Al asignar, se apaga el punto verde de ESA posición** y el de los puntos encimados con ella;
+  los demás puntos libres siguen (un punto libre agrega, regla del 2026-10-23).
+- **Medida congelada.** Un logotipo cuyo tamaño no se cambia (otra sucursal, «Comprar otra vez»)
+  conserva su medida al moverlo de posición; la tarjeta de su escalón muestra esa medida y las
+  demás ningún número (`medidaCongelada`, `numeroDeLaTarjeta`).
+- **Textos.** Cada posición nueva pregunta «Logotipo · Texto» (`QueVaEnLaPosicion`); «Agregar
+  otro», «Subir nuevo bordado», «Reemplazar» y «Editar logotipo» ya contestan Logotipo. El texto
+  se cobra con la misma regla de ruta que el ERP (`articuloDeRuta`; rutas 3, 13 y 23; la 123 es
+  hueco declarado), acentos visibles y aviso de letra que revisa todos los nombres. Las cintas
+  siguen en pausa.
+- **Un solo regreso en el estudio de hilos.** Ahí manda su «Volver»; la barra de «Atrás» del pie
+  ya no se pinta en hilos.

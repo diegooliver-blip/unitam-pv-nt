@@ -158,7 +158,7 @@ export function Paso2Prendas({
   );
   /* Las familias se cuentan sobre el catálogo VIVO: con el ERP, sus modelos
    * entran a su clase real (`ITMCLSCD`) y el chip los encuentra. */
-  const clases = useMemo(
+  const clasesDelCatalogo = useMemo(
     () => clasesConPrendas(catalogo, nombresVivos(productosErp)),
     [catalogo, productosErp],
   );
@@ -172,7 +172,7 @@ export function Paso2Prendas({
   );
   const vitrinaViva = vitrinas.find((v) => v.id === vitrina) ?? null;
 
-  const resultados = useMemo(() => {
+  const resultadosDeTodas = useMemo(() => {
     /* SKU de 15 (modelo + talla), como en el ERP o en la etiqueta: se busca
      * por su modelo de 13. Y sin acentos: «bambu» encuentra «BAMBÚ». */
     const skuConTalla = partirSkuConTalla(consulta.texto, (modelo) =>
@@ -181,7 +181,6 @@ export function Paso2Prendas({
     const t = paraComparar(skuConTalla ? skuConTalla.modelo : consulta.texto.trim());
     return catalogo
       .filter((m) => {
-        if (clase !== "Todas" && m.clase !== clase) return false;
         if (!pasaGenero(m, genero)) return false;
         if (vitrinaViva && !vitrinaViva.pasa(m)) return false;
         /* Lo que la lista del pedido no cotiza no se ofrece. Pero la prenda que
@@ -211,7 +210,25 @@ export function Paso2Prendas({
          * Con ranking real del ERP, lo más vendido primero (`compararPrendas`). */
       })
       .sort(compararPrendas());
-  }, [consulta.texto, clase, genero, vitrinaViva, lista, catalogo]);
+  }, [consulta.texto, genero, vitrinaViva, lista, catalogo]);
+  const resultados = useMemo(
+    () =>
+      clase === "Todas" ? resultadosDeTodas : resultadosDeTodas.filter((m) => m.clase === clase),
+    [clase, resultadosDeTodas],
+  );
+  /* LOS CONTADORES DICEN LO QUE HAY CON LA BÚSQUEDA (auditoría 2026-11-14):
+   * con «zzzxx» los chips seguían diciendo «Todas 498 · Camisas 115». Con
+   * texto se cuenta lo que esa búsqueda encuentra en cada familia. */
+  const conTexto = consulta.texto.trim() !== "";
+  const resultadosSinFamilia = conTexto ? resultadosDeTodas : null;
+  const clases = useMemo(() => {
+    if (!conTexto || !resultadosSinFamilia) return clasesDelCatalogo;
+    const n = new Map<string, number>();
+    for (const m of resultadosSinFamilia) n.set(m.clase, (n.get(m.clase) ?? 0) + 1);
+    return clasesDelCatalogo.map((c) => ({ ...c, n: n.get(c.clase) ?? 0 }));
+  }, [conTexto, resultadosSinFamilia, clasesDelCatalogo]);
+  const totalDeTodas =
+    conTexto && resultadosSinFamilia ? resultadosSinFamilia.length : catalogo.length;
 
   /* Al montar no: la página que se recuerda no se pisa con la primera. */
   const filtrosMontados = useRef(false);
@@ -403,7 +420,10 @@ export function Paso2Prendas({
     <div className="mx-auto flex w-full max-w-6xl min-[1600px]:max-w-[1720px] flex-col">
       {/* El nombre completo (B31): la primera palabra de «CLIENTE DE PRUEBA»
        * o de «UNIFORMES DEL GOLFO» no nombra a nadie. */}
-      <h2 className="prendas-pregunta">
+      <h2
+        className="prendas-pregunta prendas-pregunta--catalogo"
+        title={`¿Qué prendas lleva ${encabezado.cliente.trim() || "el cliente"}?`}
+      >
         ¿Qué prendas lleva {encabezado.cliente.trim() || "el cliente"}?
       </h2>
       {/* 2026-10-06 · Historial de compras + «Comprar otra vez» (DEFINIDO-POR-DIEGO). */}
@@ -449,7 +469,7 @@ export function Paso2Prendas({
           data-testid="prendas-carretes"
         >
           {[
-            { clase: "Todas", nombre: "Todas", n: catalogo.length },
+            { clase: "Todas", nombre: "Todas", n: totalDeTodas },
             ...(esperandoCatalogo ? [] : clases),
           ].map((c, i) => (
             <button
@@ -931,7 +951,11 @@ function FichaPrenda({
     const medir = () => {
       const el = hojaRef.current;
       if (!el) return;
-      setAlto(Math.max(420, Math.floor(window.innerHeight - el.getBoundingClientRect().top - 20)));
+      /* Contra el fondo de `.armazon__momento`, no de la ventana: el pie de
+       * estado (IVA · ERP · reloj) tapaba «Al carrito», «Bordar» y el total
+       * en 1536×730 y en iPad (auditoría 2026-11-14). */
+      const fondo = mo?.getBoundingClientRect().bottom ?? window.innerHeight;
+      setAlto(Math.max(360, Math.floor(fondo - el.getBoundingClientRect().top - 14)));
     };
     medir();
     window.addEventListener("resize", medir);
@@ -996,7 +1020,11 @@ function FichaPrenda({
             </div>
 
             <div className="flex min-h-0 flex-col p-5 sm:overflow-y-auto">
-              <div className="flex items-start justify-between gap-3">
+              {/* NOMBRE, CLAVE Y «X» SIEMPRE A LA VISTA (cierre 2026-11-14): en
+               * 1536×730 tocar una talla enfoca su cantidad y la columna se
+               * recorría hasta esconder el encabezado. Pegado arriba de la
+               * columna, la ficha sigue diciendo qué prenda es y cómo se cierra. */}
+              <div className="sticky -top-5 z-10 -mx-5 -mt-5 flex items-start justify-between gap-3 bg-[var(--tela-fondo)] px-5 pt-5 pb-2">
                 <div className="min-w-0">
                   <h3 className="prendas-hoja__titulo line-clamp-2 text-xl leading-snug">
                     {modelo.descripcion}

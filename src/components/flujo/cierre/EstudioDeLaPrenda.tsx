@@ -2,61 +2,21 @@
 import { Sparkles, X } from "lucide-react";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
-import { Editor } from "@/components/flujo/paso3/Editor";
+import {
+  bloqueosParaGenerar,
+  BOTON_GENERAR_VENTANA,
+  Editor,
+  motivoParaRevisar,
+  TiraDeSubpasos,
+  todoGenerado,
+} from "@/components/flujo/paso3/Editor";
 import { Modelado } from "@/components/flujo/paso3/Modelado";
 import { useNivelAtras } from "@/lib/atras";
 import { bordadosDe, usePedido } from "@/lib/pedido-erp";
-import {
-  abrirEnGenerar,
-  abrirEnLogotipo,
-  PASOS_DE_PERSONALIZAR,
-  type PasoDePersonalizar,
-} from "@/lib/resolver-alarma";
+import { abrirEnGenerar, abrirEnLogotipo, type PasoDePersonalizar } from "@/lib/resolver-alarma";
 import type { Partida } from "@/lib/calculo";
-
-/** Las tres paradas de «Personalizar esta prenda»: elección al tocar el botón
- *  azul de la hoja y pestañas dentro de la ventana (Diego, 2026-11-13). */
-export function PasosDePersonalizar({
-  actual,
-  conBordado,
-  onElegir,
-  eleccion = false,
-}: {
-  actual?: PasoDePersonalizar | null;
-  conBordado: boolean;
-  onElegir: (p: PasoDePersonalizar) => void;
-  /** Tarjetas grandes (la elección en la hoja) en vez de pestañas. */
-  eleccion?: boolean;
-}) {
-  return (
-    <div
-      className={eleccion ? "prenda-pasos prenda-pasos--eleccion" : "prenda-pasos"}
-      role="group"
-      aria-label="¿A qué paso quiere ir?"
-    >
-      {PASOS_DE_PERSONALIZAR.map((x) => (
-        <button
-          key={x.id}
-          type="button"
-          className="prenda-pasos__paso touch press"
-          aria-pressed={actual === x.id}
-          data-testid={`personalizar-paso-${x.id}`}
-          /* Sin bordado no hay vista bordada que revisar. */
-          disabled={x.id === "revisar" && !conBordado}
-          onClick={() => onElegir(x.id)}
-        >
-          <span className="inline-flex items-center gap-2">
-            <span className="prenda-pasos__n" aria-hidden>
-              {x.n}
-            </span>
-            {x.titulo}
-          </span>
-          {eleccion && <span className="prenda-pasos__que">{x.que}</span>}
-        </button>
-      ))}
-    </div>
-  );
-}
+import { PosicionSinLogotipo } from "@/components/flujo/paso3/PosicionSinLogotipo";
+import { logotipoParaAsignar, posicionesVacias, type PosicionVacia } from "@/lib/posiciones-vacias";
 
 /* EL ESTUDIO DE UNA SOLA PRENDA, EN VENTANA (Diego, 2026-10-23): «en la hoja
  * del resumen del pedido, jala el botón azul que sale en el carrito y pon uno
@@ -114,18 +74,24 @@ export function EstudioDeLaPrenda({
   onCerrar,
 }: {
   partidaId: string;
-  /** A qué paso lleva «Personalizar esta prenda» (Diego, 2026-11-13). */
+  /** En qué paso abre (por omisión el estudio, como el 2026-10-23). Desde la
+   *  hoja ya no se elige con un menú: se cambia con la tira del estudio. */
   paso?: PasoDePersonalizar;
   onCerrar: () => void;
 }) {
-  const { partidas, actualizarPartida, marcarGenerado } = usePedido();
+  const { partidas, actualizarPartida, marcarGeneradoPartida, setEleccion, quitarPosicion } =
+    usePedido();
+  /* Las posiciones marcadas sin logotipo se preguntan antes de generar, igual
+   * que en el flujo (`Paso3Bordado`): «3» y «Generar el bordado» son el mismo
+   * toque y generan SÓLO esta prenda (revisor, 2026-11-14). */
+  const [porPreguntar, setPorPreguntar] = useState<PosicionVacia[]>([]);
+  const [alGenerar, setAlGenerar] = useState<"revisar" | "cerrar">("revisar");
   const partida = partidas.find((p) => p.id === partidaId);
-  /* «Revisar y confirmar» sin bordado no tiene qué enseñar: va al estudio. */
+  /* Abrir DIRECTO en «Revisar y confirmar» sin bordado generado no genera
+   * solo (nadie tocó nada): va al estudio. */
   const [paso, setPasoCrudo] = useState<PasoDePersonalizar>(() => {
     const p = partidas.find((x) => x.id === partidaId);
-    return pasoInicial === "revisar" && (!p || bordadosDe(p).length === 0)
-      ? "estudio"
-      : pasoInicial;
+    return pasoInicial === "revisar" && !todoGenerado(p) ? "estudio" : pasoInicial;
   });
   /* Cada cambio de paso vuelve a montar el estudio en ese paso. */
   const [montaje, setMontaje] = useState(0);
@@ -137,10 +103,7 @@ export function EstudioDeLaPrenda({
   /* Cómo estaba al abrir: para saber si hubo cambios y para «Descartar». */
   const [alAbrir] = useState<Partida | undefined>(() => {
     const p = partidas.find((x) => x.id === partidaId);
-    prepararPaso(
-      p,
-      pasoInicial === "revisar" && (!p || bordadosDe(p).length === 0) ? "estudio" : pasoInicial,
-    );
+    prepararPaso(p, pasoInicial === "revisar" && !todoGenerado(p) ? "estudio" : pasoInicial);
     return p;
   });
   const [preguntando, setPreguntando] = useState(false);
@@ -184,6 +147,40 @@ export function EstudioDeLaPrenda({
   }, []);
 
   if (!partida) return null;
+  const sinQueGenerar = bordadosDe(partida).length === 0;
+  const generarBloqueado = !todoGenerado(partida) && bloqueosParaGenerar(partida).length > 0;
+
+  function generarEstaPrenda(despues: "revisar" | "cerrar") {
+    if (!partida) return;
+    const vacias = posicionesVacias(partida);
+    if (vacias.length > 0) {
+      setAlGenerar(despues);
+      return setPorPreguntar(vacias);
+    }
+    terminarDeGenerar(despues);
+  }
+  function terminarDeGenerar(despues: "revisar" | "cerrar") {
+    if (!partida) return;
+    marcarGeneradoPartida(partida.id);
+    if (despues === "cerrar") onCerrar();
+    else irAlPaso("revisar");
+  }
+  /** Contesta la posición en turno; al terminar, genera esta prenda. */
+  function contestar(asignar: boolean) {
+    const [v, ...resto] = porPreguntar;
+    if (!v || !partida) return;
+    const fuente = asignar ? logotipoParaAsignar(partida, v.sku) : null;
+    if (fuente) {
+      const actual = partida.renglones.find((r) => r.sku === v.sku)?.elecciones[v.clave];
+      setEleccion(partida.id, v.sku, v.clave, {
+        ...fuente,
+        tamano: actual?.tamano ?? fuente.tamano,
+        sinPosicion: undefined,
+      });
+    } else quitarPosicion(partida.id, v.sku, v.clave, true);
+    setPorPreguntar(resto);
+    if (resto.length === 0) terminarDeGenerar(alGenerar);
+  }
   const titulo = `${partida.descripcion} · ${partida.modelo}`;
 
   return (
@@ -208,20 +205,38 @@ export function EstudioDeLaPrenda({
                 Personalizar esta prenda
               </p>
               <p className="prenda-ventana__titulo">{titulo}</p>
+              {/* En tablet no hay cursor: el motivo de un «Generar» apagado se
+               * lee, no sólo vive en el title. */}
+              {generarBloqueado && (
+                <p
+                  role="status"
+                  data-testid="motivo-generar-bloqueado"
+                  className="mt-0.5 text-xs font-semibold text-destructive"
+                >
+                  {motivoParaRevisar(partida, true, BOTON_GENERAR_VENTANA)}
+                </p>
+              )}
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
                 data-testid="estudio-de-la-prenda-generar"
-                disabled={bordadosDe(partida).length === 0}
+                /* Se apaga con lo mismo que apaga «3»: nada que generar o un
+                 * texto que el NT rechazaría. */
+                disabled={sinQueGenerar || generarBloqueado}
+                title={
+                  generarBloqueado
+                    ? (motivoParaRevisar(partida, true, BOTON_GENERAR_VENTANA) ?? undefined)
+                    : undefined
+                }
                 onClick={() => {
-                  marcarGenerado();
-                  onCerrar();
+                  if (generarBloqueado) return;
+                  generarEstaPrenda("cerrar");
                 }}
                 className="tela-boton-hilo"
                 data-variante="suave"
               >
-                Generar el bordado
+                {BOTON_GENERAR_VENTANA}
               </button>
               <button
                 type="button"
@@ -243,31 +258,55 @@ export function EstudioDeLaPrenda({
               </button>
             </div>
           </header>
-          <div className="prenda-ventana__barra" data-testid="estudio-de-la-prenda-pasos">
-            <PasosDePersonalizar
-              actual={paso}
-              conBordado={bordadosDe(partida).length > 0}
-              onElegir={irAlPaso}
-            />
-          </div>
+          {/* SIN PESTAÑAS REPETIDAS (Diego, 2026-11-14: «salen esas 3 opciones
+           * del estudio de bordado y salen las mismas 3 opciones arriba,
+           * repetidas, se ve mal»). Los pasos se cambian con la MISMA tira del
+           * estudio, que ahora se puede tocar (`TiraDeSubpasos`). */}
           <div
             className="prenda-ventana__cuerpo estudio-editor-y-acciones"
             data-paso={paso}
             data-testid="estudio-de-la-prenda-cuerpo"
           >
             {paso === "revisar" ? (
-              <Modelado
-                key={`${partida.id}-${montaje}`}
-                soloPartida={partida.id}
-                onVolver={() => irAlPaso("estudio")}
-                /* Como la «X»: si hubo cambios, pregunta antes de cerrar. */
-                onContinuar={pedirCerrar}
-              />
+              <>
+                <TiraDeSubpasos
+                  actual="revisar"
+                  onIr={(id) => irAlPaso(id === "logotipo" ? "logotipo" : "estudio")}
+                />
+                <Modelado
+                  key={`${partida.id}-${montaje}`}
+                  soloPartida={partida.id}
+                  onVolver={() => irAlPaso("estudio")}
+                  /* Como la «X»: si hubo cambios, pregunta antes de cerrar. */
+                  onContinuar={pedirCerrar}
+                />
+              </>
             ) : (
-              <Editor key={`${partida.id}-${montaje}`} partida={partida} />
+              <Editor
+                key={`${partida.id}-${montaje}`}
+                partida={partida}
+                nombreGenerar={BOTON_GENERAR_VENTANA}
+                /* Generar es opcional (2026-11-14): si falta, tocar «3» es el
+                 * mismo toque que «Generar el bordado» (pregunta por las
+                 * posiciones vacías y genera SÓLO esta prenda) y abre la revisión. */
+                onRevisar={() => {
+                  if (motivoParaRevisar(partida, true, BOTON_GENERAR_VENTANA)) return;
+                  if (todoGenerado(partida)) return irAlPaso("revisar");
+                  generarEstaPrenda("revisar");
+                }}
+              />
             )}
           </div>
         </div>
+        {porPreguntar[0] && (
+          <PosicionSinLogotipo
+            partida={partida}
+            vacia={porPreguntar[0]}
+            hayLogotipo={Boolean(logotipoParaAsignar(partida, porPreguntar[0].sku))}
+            onSi={() => contestar(true)}
+            onNo={() => contestar(false)}
+          />
+        )}
         {preguntando && (
           <ConfirmarAccion
             titulo="¿Cerrar sin guardar los cambios del bordado?"

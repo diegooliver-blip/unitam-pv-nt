@@ -4,6 +4,8 @@ import {
   cambiosDelLogo,
   conRecodificacionPorCambio,
   edicionDelLogo,
+  medidaCongelada,
+  numeroDeLaTarjeta,
 } from "../../src/lib/erp/recodificacion-por-cambio";
 import { cargosDeRecodificacion, textoDelCargo } from "../../src/lib/erp/recodificacion";
 import { admiteCambioDeMedida } from "../../src/lib/erp/logotipos-por-sucursal";
@@ -137,6 +139,53 @@ const edP = edicionDelLogo(escalado);
 comprobar("por cambio no bloquea", edP.tamano && edP.tecnica && edP.hilos);
 comprobar("por cambio sí admite medida", admiteCambioDeMedida(escalado.recodificar));
 
+/* Medida congelada (Diego, 2026-11-14): LN14787B de NORTE ya medido 8.4×2.5 no
+ * se re-sugiere al pasarlo a la espalda; sin medida aún, sí se lee una vez. */
+const deNorte = {
+  ...base,
+  tamano: "chico",
+  recodificar: { cveLogo: "LN14787B", deSucursal: "NORTE", impreso: false },
+  arte: { anchoCm: 8.4, altoCm: 2.5, medidaFijada: true, medidaSugerida: true },
+} as unknown as Eleccion;
+comprobar("otra sucursal con medida: congelada", medidaCongelada(deNorte));
+comprobar(
+  "otra sucursal sin medida todavía: no congelada (se lee una vez)",
+  !medidaCongelada({ ...deNorte, arte: undefined }),
+);
+comprobar(
+  "compra anterior con medida: congelada",
+  medidaCongelada({ ...copia, arte: deNorte.arte }),
+);
+comprobar("por cambio: nunca congelada", !medidaCongelada({ ...escalado, arte: deNorte.arte }));
+
+/* La tarjeta del escalón con medida congelada (2026-11-14): «Chico 18.3 cm»
+ * junto a un logotipo de 8.5 × 2.6 que no cambia era falso. Dice la congelada
+ * en la seleccionada y ningún número en las demás. */
+const congeladaEspalda = {
+  ...deNorte,
+  arte: { anchoCm: 8.5, altoCm: 2.6, medidaFijada: true },
+} as unknown as Eleccion;
+comprobar(
+  "congelada: la tarjeta seleccionada dice 8.5 × 2.6, no 18.3",
+  numeroDeLaTarjeta(congeladaEspalda, "chico", "18.3 cm") === "8.5 × 2.6 cm",
+);
+comprobar(
+  "congelada: las otras tarjetas sin número",
+  numeroDeLaTarjeta(congeladaEspalda, "mediano", "22 cm") === null &&
+    numeroDeLaTarjeta(congeladaEspalda, "grande", "28 cm") === null,
+);
+comprobar(
+  "compra anterior congelada: igual",
+  numeroDeLaTarjeta(
+    { ...copia, tamano: "chico", arte: congeladaEspalda.arte },
+    "chico",
+    "18.3 cm",
+  ) === "8.5 × 2.6 cm",
+);
+comprobar(
+  "sin congelar: el número del escalón",
+  numeroDeLaTarjeta(escalado, "chico", "18.3 cm") === "18.3 cm",
+);
 if (fallas) {
   console.log(`\n${fallas} FALLA(S)`);
   process.exit(1);

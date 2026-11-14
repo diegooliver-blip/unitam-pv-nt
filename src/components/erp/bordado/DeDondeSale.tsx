@@ -301,9 +301,7 @@ export function DeDondeSale({
             icono={Upload}
             etiqueta="3 · Desde esta tablet"
             subtitulo={
-              leyendoArchivo
-                ? "Abriendo el archivo…"
-                : "Subir el archivo de esta computadora o tablet"
+              leyendoArchivo ? "Abriendo el archivo…" : "Archivo de esta computadora o tablet"
             }
             disabled={leyendoArchivo}
             aria-busy={leyendoArchivo}

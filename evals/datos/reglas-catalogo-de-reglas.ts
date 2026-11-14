@@ -85,10 +85,46 @@ comprobar(
   lista?.porque,
 );
 
-const solo = evaluarPedido(base).find((a) => a.regla === "listas-solo-prenda");
+/* «SÓLO PARA PRENDAS» SÓLO CUANDO PEGA (cierre 2026-11-14): la lista ELEGIDA
+ * para cobrar no tiene precio de bordado Y la prenda lleva bordado. Tener
+ * APROMOCION disponible no avisa. Igual para nuevo y registrado. */
+const soloPrenda = (c: ContextoDeReglas) =>
+  evaluarPedido(c).filter((a) => a.regla === "listas-solo-prenda");
+const conLista = (l: string, lleva: boolean, registrado: boolean): ContextoDeReglas => ({
+  ...base,
+  encabezado: { ...base.encabezado, registrado, lista: l } as never,
+  partidas: partidas.map(
+    (p) => ({ ...p, lista: l, listaBordado: undefined, llevaBordado: lleva }) as Partida,
+  ),
+});
+for (const registrado of [true, false]) {
+  const quien = registrado ? "registrado" : "nuevo";
+  const pega = soloPrenda(conLista("APROMOCION", true, registrado));
+  comprobar(
+    `cliente ${quien}: APROMOCION elegida + bordado → «APROMOCION sólo para prendas» (aviso, pide elegir otra lista)`,
+    pega.length === 1 &&
+      pega[0]!.nivel === "aviso" &&
+      /APROMOCION/.test(pega[0]!.que) &&
+      /Elige otra lista/.test(pega[0]!.como ?? ""),
+  );
+  comprobar(
+    `cliente ${quien}: APROMOCION elegida SIN bordado → sin aviso`,
+    soloPrenda(conLista("APROMOCION", false, registrado)).length === 0,
+  );
+  comprobar(
+    `cliente ${quien}: MENUDEO elegida con bordado (APROMOCION sólo disponible) → sin aviso`,
+    soloPrenda(conLista("MENUDEO", true, registrado)).length === 0,
+  );
+}
 comprobar(
-  "APROMOCION del cliente se avisa como «sólo para prendas» (info)",
-  solo?.nivel === "info" && /APROMOCION/.test(solo.que),
+  "prenda en APROMOCION pero bordado cobrado en MENUDEO (listaBordado) → sin aviso",
+  soloPrenda({
+    ...base,
+    partidas: partidas.map(
+      (p) =>
+        ({ ...p, lista: "APROMOCION", listaBordado: "MENUDEO", llevaBordado: true }) as Partida,
+    ),
+  }).length === 0,
 );
 
 const cuenta = pendientesPorPaso(vacio);

@@ -6,7 +6,7 @@ import { usePedido } from "@/lib/pedido-erp";
 import { buscarClientesDelERP, type FilaCliente } from "@/server/clientes/directorio";
 import { correoValido, formatoTelefono, telefonoCompleto } from "@/lib/sat";
 import { leerContacto } from "@/lib/contacto-de-cliente";
-import { bridge, useClientesDelErp } from "@/lib/erp/bridge-cliente";
+import { bridge, useClientesDelErp, useEstadoDelBridge } from "@/lib/erp/bridge-cliente";
 import { encabezadoDesdeFicha, encabezadoSinCliente } from "@/lib/erp/ficha-del-cliente";
 import { listasDelCliente as FormaListasDelCliente } from "@/lib/erp/api-v1/clientes";
 import type { ClienteDelErp } from "@/lib/erp/contrato-bridge";
@@ -14,6 +14,11 @@ import { listaInicialDelCliente, listasDelCliente } from "@/lib/erp/listas-del-c
 import { useNivelAtras } from "@/lib/atras";
 import { useMarcarPaso } from "./navegacion";
 import { RepetirUltimoPedido } from "./ComprasAnteriores";
+
+/** Lo más que el esqueleto espera al ERP antes de soltar lo que ya hay. */
+const ESPERA_DEL_ERP_MS = 3000;
+/** Lo más que se espera al directorio del servidor. */
+const TOPE_DEL_DIRECTORIO_MS = 8000;
 
 /** Una coincidencia como la pinta la pantalla, venga del ERP o del índice. */
 type Coincidencia = { nombre: string; clave: string; etiqueta: string | null; elegir: () => void };
@@ -48,6 +53,10 @@ type Coincidencia = { nombre: string; clave: string; etiqueta: string | null; el
  *  montar, el ref nacía en null y la ficha (régimen, uso CFDI, correo) llegaba y
  *  se tiraba como «de otro cliente» (entrenamiento de pedidos, 2026-10-27). */
 const fichaPedida: { current: string | null } = { current: null };
+
+/** La ayuda de «¿A nombre de quién?» mientras se busca. */
+const AYUDA_BUSQUEDA =
+  "Escribe el nombre, apellido o razón social del cliente. Con tres letras ya aparecen sus coincidencias: toca la suya y aquí abajo salen sus datos.";
 
 export function Paso1Cliente({
   onContinuar,
@@ -111,7 +120,20 @@ export function Paso1Cliente({
         etiqueta: null,
         elegir: () => elegir(c),
       }));
-  const ocupado = buscando || delErp.cargando;
+  /* EL ESQUELETO TIENE TOPE (auditoría 2026-11-14): con el bridge colgado,
+   * «Buscando en la base de UNITAM…» se quedaba hasta el corte de 7,5 s y,
+   * al caer, decía «no está en la base» —falso: no se pudo revisar—. Ahora a
+   * los `ESPERA_DEL_ERP_MS` el esqueleto suelta lo que ya dio el índice y
+   * dice que el ERP sigue en camino; si el ERP cae, lo dice con su nombre. */
+  const [erpTarda, setErpTarda] = useState(false);
+  useEffect(() => {
+    setErpTarda(false);
+    if (!delErp.cargando) return;
+    const id = setTimeout(() => setErpTarda(true), ESPERA_DEL_ERP_MS);
+    return () => clearTimeout(id);
+  }, [delErp.cargando, e.cliente]);
+  const estadoDelErp = useEstadoDelBridge();
+  const ocupado = buscando || (delErp.cargando && !erpTarda);
   /* Las coincidencias del ERP abren la lista igual que las del índice. */
   useEffect(() => {
     if (clientesErp) setAbierto(true);
@@ -125,8 +147,16 @@ export function Paso1Cliente({
    * alta otra vez a un cliente que sí existe. Sólo cuenta si el ERP tampoco
    * dio coincidencias (sin él, la lista sale del índice que falló). */
   const fallaLaBusqueda = errorBusqueda && !clientesErp && !ocupado && intentoBusqueda;
-  const sinResultados =
-    abierto && !ocupado && intentoBusqueda && coincidencias.length === 0 && !fallaLaBusqueda;
+  const sinCoincidencias =
+    !ocupado && intentoBusqueda && coincidencias.length === 0 && !fallaLaBusqueda;
+  /* El ERP no contestó (o sigue sin contestar): «no está» no se puede decir. */
+  const erpEnCamino = sinCoincidencias && delErp.cargando;
+  const erpSinConexion =
+    sinCoincidencias &&
+    !delErp.cargando &&
+    !clientesErp &&
+    (estadoDelErp.modo === "caido" || estadoDelErp.modo === "copia");
+  const sinResultados = abierto && sinCoincidencias && !erpEnCamino && !erpSinConexion;
   const esUnico = coincidencias.length === 1;
 
   /* La base de clientes real se consulta EN EL SERVIDOR mientras se escribe
@@ -142,7 +172,18 @@ export function Paso1Cliente({
     setBuscando(true);
     setErrorBusqueda(false);
     const id = setTimeout(() => {
-      buscarClientesDelERP({ data: { q } })
+      /* Con tope: un servidor que no contesta no deja el esqueleto colgado. */
+      let tope = 0;
+      Promise.race([
+        buscarClientesDelERP({ data: { q } }),
+        new Promise<never>((_, rechazar) => {
+          tope = window.setTimeout(
+            () => rechazar(new Error("tiempo agotado")),
+            TOPE_DEL_DIRECTORIO_MS,
+          );
+        }),
+      ])
+        .finally(() => window.clearTimeout(tope))
         .then((r) => {
           if (!vivo) return;
           setSugerencias(r.filas);
@@ -304,12 +345,17 @@ export function Paso1Cliente({
       }}
       className="mx-auto w-full max-w-3xl px-4 min-[1600px]:max-w-6xl"
     >
-      <div className="flex flex-col items-center gap-6 pt-2">
+      {/* PANTALLA BAJA (1536×730, auditoría 2026-11-14): los blancos se
+       * cierran y la pregunta baja un escalón, para que «Repetir último
+       * pedido» y «Sí, son sus datos» queden a la vista (`.cliente-quien`,
+       * styles-tela.css). La ayuda de búsqueda se queda siempre (DEFINIDO
+       * 2026-10-09). */}
+      <div className="flex flex-col items-center gap-6 pt-2 [@media(max-height:780px)]:gap-3 [@media(max-height:780px)]:pt-0 cliente-quien">
         <Pregunta
           id="pregunta-quien"
           texto="¿A nombre de quién?"
           /* Sin el número de clientes de la base (Diego, 2026-10-09). */
-          ayuda="Escribe el nombre, apellido o razón social del cliente. Con tres letras ya aparecen sus coincidencias: toca la suya y aquí abajo salen sus datos."
+          ayuda={AYUDA_BUSQUEDA}
         />
         <span className="relative block w-full max-w-xl min-[1600px]:max-w-3xl">
           <Search
@@ -451,6 +497,63 @@ export function Paso1Cliente({
             </div>
           )}
 
+          {/* El ERP tarda o no contestó: se dice tal cual, sin «no está en la
+           * base» (podría estar) y con el alta a la mano por si es nuevo. */}
+          {(erpEnCamino || erpSinConexion) && (
+            <div
+              data-testid={erpEnCamino ? "busqueda-erp-tarda" : "busqueda-erp-sin-conexion"}
+              className="flex flex-col items-center gap-3 text-center"
+            >
+              <p className="text-base leading-relaxed text-[var(--tela-texto-2)]">
+                {erpEnCamino ? (
+                  <>
+                    El ERP está tardando en contestar; sigo buscando{" "}
+                    <strong className="font-semibold text-[var(--tela-tinta)]">
+                      «{e.cliente.trim()}»
+                    </strong>
+                    …
+                  </>
+                ) : (
+                  <>
+                    ERP sin conexión: no pude revisar si{" "}
+                    <strong className="font-semibold text-[var(--tela-tinta)]">
+                      «{e.cliente.trim()}»
+                    </strong>{" "}
+                    ya es cliente.
+                  </>
+                )}
+              </p>
+              {erpSinConexion && (
+                <div className="flex flex-wrap justify-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void bridge.salud().catch(() => undefined);
+                      setReintento((n) => n + 1);
+                    }}
+                    className="tela-boton-hilo"
+                  >
+                    <RotateCcw className="size-5" aria-hidden />
+                    Buscar otra vez
+                  </button>
+                  {onClienteNuevo && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soltarCliente(e.cliente);
+                        onClienteNuevo();
+                      }}
+                      className="press inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--tela-borde)] bg-[var(--tela-fondo)] px-4 text-sm font-semibold text-[var(--tela-navy)]"
+                    >
+                      <UserPlus className="size-4" aria-hidden />
+                      Es nuevo: darlo de alta
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* La búsqueda falló: se dice que no se pudo buscar y se ofrece
            * reintentar. No se ofrece el alta: el cliente puede existir. */}
           {fallaLaBusqueda && (
@@ -582,7 +685,7 @@ function TarjetaDelCliente({
       aria-label="Datos del cliente"
       className="mx-auto mt-2 w-full max-w-xl overflow-hidden rounded-[var(--tela-radio-l)] border border-[var(--tela-papel-borde)] bg-[var(--tela-papel)] shadow-[var(--tela-sombra-2)]"
     >
-      <div className="flex items-center gap-4 px-6 pt-6 pb-5">
+      <div className="flex items-center gap-4 px-6 pt-6 pb-5 [@media(max-height:780px)]:pt-3 [@media(max-height:780px)]:pb-3">
         <span
           aria-hidden
           className="grid size-14 shrink-0 place-items-center rounded-full bg-[var(--tela-navy)] font-[family-name:var(--tela-letra-pregunta)] text-xl font-semibold text-white"
@@ -605,7 +708,7 @@ function TarjetaDelCliente({
         {renglones.map(({ Icono, rotulo, valor, falta }, i) => (
           <div
             key={rotulo}
-            className={`flex items-start gap-3 px-6 py-4 ${
+            className={`flex items-start gap-3 px-6 py-4 [@media(max-height:780px)]:py-2.5 ${
               i > 0
                 ? "border-t border-dashed border-[var(--tela-borde)] sm:border-t-0 sm:border-l"
                 : ""
@@ -614,14 +717,15 @@ function TarjetaDelCliente({
             <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--tela-azure-suave)] text-[var(--tela-navy)]">
               <Icono className="size-4" aria-hidden />
             </span>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <dt className="text-xs font-semibold text-[var(--tela-texto-2)]">{rotulo}</dt>
               <dd
                 className={
                   valor
-                    ? "text-base font-semibold break-all text-[var(--tela-tinta)]"
+                    ? "truncate text-base font-semibold text-[var(--tela-tinta)]"
                     : "text-sm text-[var(--tela-texto-2)] italic"
                 }
+                title={valor ?? undefined}
               >
                 {valor ?? falta}
               </dd>
