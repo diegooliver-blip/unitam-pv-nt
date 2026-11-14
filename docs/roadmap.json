@@ -161,6 +161,20 @@
       "nombre": "Estudio de bordado",
       "funciones": [
         {
+          "id": "estudio-14nov",
+          "titulo": "14-nov: Personalizar con la tira, espalda centrada exacta, punto verde por posición, textos",
+          "estado": "hecho",
+          "fecha": "2026-11-14",
+          "detalle": "En producción (deploy unitam-pv-5gdhl0do9, main c63ae0e6). Verificado en producción con ERP vivo a 1536×730: polo, soltar en la espalda → 0803B8 y su punto verde se apaga; el de pecho izquierdo también. Regresión hallada y corregida antes de publicar: la pista de «3» como renglón empujaba el estudio y soltar en el cuello no asignaba (bisect 98a5bb8b)."
+        },
+        {
+          "id": "medida-recodificado",
+          "titulo": "Medida real del logotipo de otra sucursal (recodificación)",
+          "estado": "pendiente",
+          "fecha": "2026-11-14",
+          "detalle": "En producción, LN14787B (NORTE) entra sin medida propia (la ficha del NT no trae ancho/alto) y toma la «Chico» de cada posición: 8.5×2.6 en pecho, 18.2×5.5 en espalda, con la hoja diciendo «no se cambia tamaño» y «Cambio de tamaño chico→mediano» a la vez. Su contorno del NT mide 11×6.1 cm. Fijarla cambia escalón y cobro: decisión de Diego."
+        },
+        {
           "id": "bordado-subpasos",
           "titulo": "Estudio en sub-pasos (Dónde va, Logotipo, Tamaño, Revisar)",
           "estado": "hecho",
