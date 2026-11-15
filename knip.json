@@ -1,0 +1,28 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "src/server.ts",
+    "src/start.ts",
+    "src/router.tsx",
+    "src/routes/**/*.tsx",
+    "src/server/erp/*.ts",
+    "evals/**/*.ts",
+    "scripts/**/*.{ts,mjs,cjs,js}",
+    "e2e/**/*.ts",
+    "bridge/servidor.ts",
+    "panel/servidor.ts",
+    "vite.config.ts",
+    "playwright.config.ts",
+    "eslint.config.js"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx}",
+    "evals/**/*.ts",
+    "scripts/**/*.{ts,mjs,cjs,js}",
+    "e2e/**/*.ts",
+    "bridge/**/*.ts",
+    "panel/**/*.ts",
+    "packages/**/*.{ts,tsx}"
+  ],
+  "ignore": ["src/routeTree.gen.ts", "graphify-out/**", "test-results/**"]
+}
