@@ -45,8 +45,8 @@
   font: 500 0.875rem/1 var(--tela-letra-trabajo);
   cursor: pointer;
   transition:
-    color 200ms var(--tela-ease),
-    border-color 200ms var(--tela-ease);
+    color var(--duration-base) var(--tela-ease),
+    border-color var(--duration-base) var(--tela-ease);
 }
 .cierre-tela__etiqueta::after {
   /* La puntada: aparece bajo la etiqueta viva. */
@@ -59,8 +59,8 @@
   opacity: 0;
   transform: scaleX(0.4);
   transition:
-    opacity 200ms var(--tela-ease),
-    transform 240ms var(--tela-ease);
+    opacity var(--duration-base) var(--tela-ease),
+    transform var(--duration-base) var(--tela-ease);
 }
 .cierre-tela__etiqueta[aria-current="step"] {
   border-color: var(--tela-navy);
@@ -391,17 +391,17 @@
   transform: translateY(12px);
   visibility: hidden;
   transition:
-    opacity 200ms ease,
-    transform 260ms cubic-bezier(0.2, 0.7, 0.2, 1),
-    visibility 0s linear 260ms;
+    opacity var(--duration-base) ease,
+    transform var(--duration-base) cubic-bezier(0.2, 0.7, 0.2, 1),
+    visibility 0s linear var(--duration-base);
 }
 .resumen-costos[data-abierta] .resumen-costos__hoja {
   opacity: 1;
   transform: none;
   visibility: visible;
   transition:
-    opacity 200ms ease,
-    transform 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    opacity var(--duration-base) ease,
+    transform var(--duration-base) cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .resumen-costos__total {
   display: flex;
@@ -521,7 +521,7 @@
   display: inline-block;
 }
 .resumen-cifra__valor[data-cambio] {
-  animation: cifra-entra 320ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation: cifra-entra var(--duration-base) cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 @keyframes cifra-entra {
   from {
@@ -603,8 +603,8 @@
   color: var(--tela-azure);
   cursor: pointer;
   transition:
-    background 200ms var(--tela-ease),
-    color 200ms var(--tela-ease);
+    background var(--duration-base) var(--tela-ease),
+    color var(--duration-base) var(--tela-ease);
 }
 .sel-partida__flecha:not(:disabled):active {
   background: var(--sel-azul);
@@ -628,13 +628,13 @@
     0 10px 24px color-mix(in oklab, var(--tela-azure) 30%, transparent),
     0 2px 6px color-mix(in oklab, var(--tela-navy) 12%, transparent);
   animation:
-    sel-partida-entra-der 420ms var(--tela-ease) both,
-    sel-partida-flota 3.6s ease-in-out 420ms infinite;
+    sel-partida-entra-der var(--duration-slow) var(--tela-ease) both,
+    sel-partida-flota 3.6s ease-in-out var(--duration-slow) infinite;
 }
 .sel-partida__pastilla[data-desde="izq"] {
   animation:
-    sel-partida-entra-izq 420ms var(--tela-ease) both,
-    sel-partida-flota 3.6s ease-in-out 420ms infinite;
+    sel-partida-entra-izq var(--duration-slow) var(--tela-ease) both,
+    sel-partida-flota 3.6s ease-in-out var(--duration-slow) infinite;
 }
 .sel-partida__num {
   display: inline-grid;
@@ -748,7 +748,7 @@
 
 .resumen-costos__chevron {
   color: var(--tela-texto-2);
-  transition: transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: transform var(--duration-base) cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .resumen-costos[data-abierta] .resumen-costos__chevron {
   transform: rotate(180deg);
@@ -806,9 +806,9 @@
   min-width: 0;
   transform-origin: left center;
   transition:
-    flex-grow 600ms var(--tela-ease),
-    opacity 180ms ease;
-  animation: tramo-entra 700ms var(--tela-ease) both;
+    flex-grow var(--duration-slower) var(--tela-ease),
+    opacity var(--duration-base) ease;
+  animation: tramo-entra var(--duration-slower) var(--tela-ease) both;
 }
 @keyframes tramo-entra {
   from {
@@ -847,7 +847,7 @@
   display: flex;
   align-items: baseline;
   gap: 6px;
-  transition: opacity 180ms ease;
+  transition: opacity var(--duration-base) ease;
 }
 .cinta-cobro__leyenda > div::before {
   content: "";

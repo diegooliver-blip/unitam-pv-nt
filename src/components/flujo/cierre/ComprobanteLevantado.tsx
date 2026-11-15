@@ -1,5 +1,6 @@
 import { CodigoDelPedido } from "@/components/flujo/cierre/CodigoDelPedido";
 import { useEffect, useRef, useState } from "react";
+import { reducido } from "@/lib/motion";
 import { DocumentoPedido } from "@/components/DocumentoPedido";
 import { Home } from "lucide-react";
 import {
@@ -66,7 +67,10 @@ export function ComprobanteLevantado({
   const avisoLevantado = useRef<HTMLHeadingElement | null>(null);
   useEffect(() => {
     if (!folio) return;
-    avisoLevantado.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    avisoLevantado.current?.scrollIntoView({
+      behavior: reducido() ? "auto" : "smooth",
+      block: "start",
+    });
   }, [folio]);
 
   return (

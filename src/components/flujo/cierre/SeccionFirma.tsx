@@ -33,6 +33,7 @@ export function SeccionFirma({
     capturando,
     errorFirma,
     firmarElPedido,
+    evidenciasArmadas,
   } = evidenciaFirma;
   /* 5.2 EN UNA SOLA COLUMNA (Diego, 21-oct): la casilla, debajo la firma y al final «Continuar» (el pie del cierre).
    * Sin tarjetas anidadas. NADA SE MUEVE AL FIRMAR: el recuadro de la firma
@@ -46,6 +47,7 @@ export function SeccionFirma({
       className="cierre-tela__firma mx-auto flex w-full max-w-5xl flex-col gap-3"
       data-testid="firma-columna"
       data-firmando={firmando || firma ? "" : undefined}
+      data-evidencias-armadas={evidenciasArmadas}
     >
       {/* ── EL TAP QUE FALTABA ────────────────────────────────────────
        * El consentimiento es un acto propio: se acepta ANTES de firmar,
@@ -103,7 +105,7 @@ export function SeccionFirma({
                   </button>
                   {consentimiento === null && (
                     <p className="text-xs text-muted-foreground">
-                      Primero el cliente acepta la casilla de arriba. Es un toque propio.
+                      Primero el cliente marca la casilla de arriba.
                     </p>
                   )}
                 </div>
@@ -121,6 +123,12 @@ export function SeccionFirma({
                 if (png !== null) {
                   setParamsFirmados(paramsAhora);
                   setAvisoDeFirma(null);
+                  /* Firmado: «Levantar el pedido» a la vista (v44 · R1). */
+                  requestAnimationFrame(() =>
+                    document
+                      .querySelector("[data-levantar]")
+                      ?.scrollIntoView({ block: "nearest", behavior: "auto" }),
+                  );
                 }
               }}
             />
