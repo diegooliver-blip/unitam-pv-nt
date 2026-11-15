@@ -584,7 +584,44 @@
     line-height: 1.15;
   }
   .estudio-editor[data-estudio="si"] .estudio-subpasos__paso {
-    padding-inline: 6px;
+    padding-inline: 4px;
+  }
+  /* SIN «Logoti…» NI «Estudio de borda…» (v44 CAP-01): en el mismo renglón,
+   * cada paso mide lo que pide su palabra más larga y el título parte entre
+   * palabras, nunca a media palabra con puntos suspensivos. */
+  .estudio-editor[data-estudio="si"] .estudio-subpasos {
+    grid-template-columns: auto auto auto minmax(4.5rem, 1fr);
+    gap: 4px;
+  }
+  .estudio-editor[data-estudio="si"] .estudio-subpasos__titulo,
+  .prenda-ventana .estudio-subpasos__titulo {
+    overflow: visible;
+    text-overflow: clip;
+  }
+  /* «Subir nuevo bordado» en un solo renglón y en su propio renglón del
+   * escenario, centrado bajo la prenda (v44 CAP-03): en el iPad la rejilla
+   * lo metía en la columna de 56 px junto a la prenda y salía encimado. */
+  .estudio-subir-nuevo .tela-boton-hilo {
+    white-space: nowrap;
+  }
+  .estudio-editor[data-estudio="si"][data-subpaso][data-con-prenda="si"]
+    > .estudio-prenda-grande:has(> .estudio-subir-nuevo) {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .estudio-editor[data-estudio="si"][data-con-prenda="si"]
+    > .estudio-prenda-grande
+    > .estudio-subir-nuevo {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+    z-index: 1;
+  }
+  /* La barra «Siguiente: dónde va» no tapa las tarjetas de origen (v44 T-H6). */
+  .estudio-editor[data-estudio="si"] [data-testid="de-donde-sale"] {
+    padding-bottom: 5.5rem;
+  }
+  .estudio-editor[data-estudio="si"] [data-testid="de-donde-sale"] .tela-burbujas {
+    align-items: stretch;
   }
 }
 
