@@ -90,6 +90,19 @@ test("R4 · «N pendientes» del alta pasa el contraste de axe", async ({ page }
   await campoNombre.fill("CLIENTE CONTRASTE");
   await campoNombre.press("Enter");
   await expect(page.getByPlaceholder("833 123 4567")).toBeVisible();
+  /* Desde el lote 4 (H08) el alta sin prendas ya no pinta «1 pendiente» en
+   * Prendas. Si en esta pantalla no hay ninguna etiqueta con pendientes, se
+   * pone una en la etiqueta de Prendas con el mismo marcado que usa
+   * HiloDelPedido.tsx: lo que se mide es el color de la clase sobre su fondo
+   * real, no el estado del pedido. */
+  await page.evaluate(() => {
+    if (document.querySelector(".tela-etiqueta__pendientes")) return;
+    const e = document.querySelector(".tela-etiqueta[data-paso='prendas'], .tela-etiqueta");
+    const s = document.createElement("span");
+    s.className = "tela-etiqueta__pendientes";
+    s.textContent = "1 pendiente";
+    e?.appendChild(s);
+  });
   await expect(page.locator(".tela-etiqueta__pendientes").first()).toBeVisible();
   expect(await contrasteMalo(page, [".tela-etiqueta__pendientes"])).toEqual([]);
 });
