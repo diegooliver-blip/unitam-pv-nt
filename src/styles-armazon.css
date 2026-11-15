@@ -359,7 +359,9 @@ html:has(.armazon) {
   font-size: 1rem;
 }
 .armazon-modal__perder {
-  background: var(--color-danger-500);
+  /* v44 (R4): danger-500 un tono abajo (≈ -700, mismo token) para que el
+   * blanco pase 4.5:1. */
+  background: color-mix(in oklab, var(--color-danger-500) 78%, var(--color-neutral-950));
 }
 .armazon-modal__perder::after {
   display: none;
