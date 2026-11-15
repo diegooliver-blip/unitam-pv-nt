@@ -12,7 +12,7 @@
 .lt-estacion .ba-lienzo {
   outline: 2px dashed var(--tela-azure);
   outline-offset: 6px;
-  animation: lt-descose 1.6s linear infinite;
+  animation: lt-descose calc(var(--duration-slower) * 2) linear infinite;
 }
 .lt-estacion .ba-f-listo .ba-lienzo {
   outline-style: solid;
@@ -157,7 +157,7 @@
 .lt-etiqueta-qr {
   position: relative;
   padding-top: 28px;
-  animation: lt-mece 5.5s var(--tela-ease) infinite;
+  animation: lt-mece var(--duration-celebration) var(--tela-ease) 1;
   transform-origin: 50% 0;
 }
 .lt-etiqueta-qr__cordon {
@@ -208,7 +208,7 @@
 .lt-costura-hilo {
   stroke: var(--tela-azure);
   stroke-width: 2.5;
-  transition: stroke 300ms var(--tela-ease);
+  transition: stroke var(--duration-instant) var(--tela-ease);
 }
 .lt-etiqueta-qr[data-apremia="true"] .lt-costura-hilo {
   stroke: var(--tela-aviso);
@@ -317,7 +317,7 @@
   text-align: start;
   cursor: pointer;
   border-radius: var(--tela-radio-l);
-  transition: transform 160ms var(--tela-ease);
+  transition: transform var(--duration-fast) var(--tela-ease);
 }
 @media (hover: hover) {
   .lt-subir:hover {

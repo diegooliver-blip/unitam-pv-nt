@@ -59,8 +59,9 @@ negocio ya verificadas en producción, pero **no su código**.
   pantalla. Desde el 2026-10-15 se cobra con el precio por talla de IV00108 aunque no esté
   en la Lista OFICIAL, así que de las 593 prendas reales hoy **0 quedan sin precio** (antes
   68, todas con precio en IV00108); la regla sigue viva para la que llegue sin ninguno. Los 251 modelos sin foto dejan el campo
-  **vacío**, nunca una imagen de relleno, y desde el 2026-10-13 **no se ofrecen** (`seOfrece` /
-  `ESCONDER_SIN_FOTO` en `catalogo-oficial.ts`); siguen en `PRENDAS` para cobrar y para el historial. Lo inventado va con `<MarcaDemo>` (cargo express,
+  **vacío**, nunca una imagen de relleno. Del 2026-10-13 al 2026-11-06 no se ofrecían; desde el
+  2026-11-06 **vuelven al catálogo** con «Foto pendiente» (`ESCONDER_SIN_FOTO = false`, `seOfrece` en
+  `catalogo-oficial.ts`; DEFINIDO 2026-11-06). Con foto siguen primero. Lo inventado va con `<MarcaDemo>` (cargo express,
   recorte de manga) y todo dato de negocio está censado en `procedencia.ts`.
   `reglas-placeholder-honesto.ts` fija el invariante.
   *Ojo con los nombres viejos:* `fotoEsGenerica` (17) y `esPrecioEstimado` (20) son de

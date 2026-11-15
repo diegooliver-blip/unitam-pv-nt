@@ -51,8 +51,8 @@
 
 .revision-bordado__prenda {
   min-width: 0;
-  animation: revision-entra 420ms var(--tela-ease) both;
-  animation-delay: calc(var(--i, 0) * 70ms);
+  animation: revision-entra var(--duration-slow) var(--tela-ease) both;
+  animation-delay: calc(var(--i, 0) * var(--duration-instant) * 0.7);
 }
 
 /* La foto: grande, con marco de la marca y una elevación suave al tocarla. */
@@ -62,7 +62,7 @@
   width: 100%;
   border-radius: var(--tela-radio-l);
   box-shadow: var(--tela-sombra-2);
-  transition: transform 220ms var(--tela-ease);
+  transition: transform var(--duration-base) var(--tela-ease);
 }
 .revision-bordado__foto:hover {
   transform: translateY(-3px);

@@ -175,7 +175,6 @@ async function main() {
   for (const archivo of [
     "src/components/flujo/paso3/BordadoCompuesto.tsx",
     "src/lib/pdf/render-prenda.ts",
-    "src/components/flujo/paso3/LupaDelBordado.tsx",
     "src/components/flujo/paso3/VisorDeVistas.tsx",
     "src/components/flujo/paso3/Modelado.tsx",
   ]) {
