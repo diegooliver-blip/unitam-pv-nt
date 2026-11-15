@@ -449,6 +449,7 @@ export function Paso2Prendas({
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Buscar: playera, polo, filipina, color, modelo…"
+            enterKeyHint="search"
             className="tela-campo"
           />
         </label>
@@ -476,6 +477,9 @@ export function Paso2Prendas({
               key={c.clase}
               type="button"
               aria-pressed={clase === c.clase}
+              /* Sin resultados con esta búsqueda: tono bajo, sin quitarlo ni
+               * moverlo (v44 S-H5). */
+              aria-disabled={conTexto && c.n === 0 && clase !== c.clase ? true : undefined}
               onClick={(ev) => {
                 setClase(c.clase);
                 centrarChip(ev.currentTarget);
@@ -684,8 +688,8 @@ export function Paso2Prendas({
                             ? null
                             : rango
                               ? rango.max > rango.min
-                                ? `desde ${formatoMXN(rango.min)}`
-                                : formatoMXN(rango.min)
+                                ? `desde ${formatoMXN(rango.min)} + IVA`
+                                : `${formatoMXN(rango.min)} + IVA`
                               : "sin precio en esta lista"}
                         </span>
                       </span>
@@ -1216,7 +1220,11 @@ function FichaPrenda({
                             onFocus={(e) => e.currentTarget.select()}
                             ref={(el) => {
                               if (el && recienAbierta === s.sku) {
-                                el.focus();
+                                /* El renglón entero sobre la barra «Al carrito»
+                                 * (v44 T-H7, 1080×810): sin esto la fila quedaba
+                                 * cortada bajo el pie de la ficha. */
+                                el.focus({ preventScroll: true });
+                                el.closest("li")?.scrollIntoView({ block: "nearest" });
                                 setRecienAbierta(null);
                               }
                             }}
@@ -1387,7 +1395,13 @@ function FichaPrenda({
                   {marcadas.length === 1 ? "talla" : "tallas"}
                 </p>
                 {/* El monto NO se anima (04-camino-rapido): se lee tal cual. */}
-                <p className="prendas-hoja__titulo text-2xl tabular-nums">{formatoMXN(prendas)}</p>
+                <p
+                  className="prendas-hoja__titulo text-2xl tabular-nums"
+                  data-testid="subtotal-ficha"
+                >
+                  {formatoMXN(prendas)} {/* La misma marca que el precio por pieza (v44 H11). */}
+                  <span className="text-xs font-semibold text-[var(--tela-texto-2)]">+ IVA</span>
+                </p>
               </div>
             )}
             <button
@@ -1413,6 +1427,7 @@ function FichaPrenda({
               disabled={piezas === 0}
               onClick={() => onAgregar(renglones(), true)}
               className="tela-boton-hilo"
+              data-bordar=""
             >
               Bordar
             </button>

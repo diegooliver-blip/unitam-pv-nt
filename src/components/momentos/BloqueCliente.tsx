@@ -392,7 +392,7 @@ export function BloqueCliente({
    * donde se decide. Bajo el nombre basta con decir que falta confirmarla. */
   const avisoClaveSinDirectorio =
     e.clienteClave && directorio !== null
-      ? "Clave sin comprobar contra todo el ERP: confírmala ahí."
+      ? "Revisa en el ERP que el cliente no exista ya."
       : undefined;
 
   /* ── Los renglones ya escritos del bloque Cliente ──────────────────────── */
@@ -667,6 +667,7 @@ export function BloqueCliente({
                   autoCapitalize="words"
                   aria-label="Nombre del cliente"
                   placeholder="Nombre, empresa o escuela"
+                  enterKeyHint="next"
                   value={e.cliente}
                   onChange={(ev) => teclearNombre(ev.target.value)}
                   onKeyDown={(ev) => {
@@ -698,6 +699,7 @@ export function BloqueCliente({
                   autoComplete="off"
                   aria-label="Clave del cliente"
                   placeholder="Clave en el ERP"
+                  enterKeyHint="next"
                   value={e.clienteClave}
                   onChange={(ev) => {
                     setTocoClave(true);
@@ -777,8 +779,8 @@ export function BloqueCliente({
                 <BurbujaOpcion
                   desfase={0}
                   icono={Store}
-                  etiqueta="Venta de mostrador"
-                  subtitulo="Sin datos fiscales."
+                  etiqueta="Sin factura"
+                  subtitulo="Venta de mostrador · sin datos fiscales"
                   id="factura-mostrador"
                   onElegir={() => responder(false)}
                 />
