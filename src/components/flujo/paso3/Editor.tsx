@@ -813,6 +813,26 @@ export function Editor({
    * Hilos a la vista, ellos traen su botón; el «Siguiente» de la barra se
    * esconde para que no haya dos que digan lo mismo. */
   const [logoConBotonPropio, setLogoConBotonPropio] = useState(false);
+  /* «LISTO, SEGUIR» A LA VISTA (v44 R3): al terminar de procesar, el botón del
+   * resultado quedaba bajo el pie en el iPad horizontal. Se trae a la vista
+   * sólo si está fuera; con movimiento reducido, sin animar. */
+  useEffect(() => {
+    if (!logoConBotonPropio) return;
+    let vueltas = 0;
+    const t = window.setInterval(() => {
+      const b = document.querySelector<HTMLElement>('[data-testid="resultado-seguir"]');
+      if (!b) {
+        if (++vueltas > 20) window.clearInterval(t);
+        return;
+      }
+      window.clearInterval(t);
+      const r = b.getBoundingClientRect();
+      if (r.top >= 0 && r.bottom <= window.innerHeight) return;
+      const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      b.scrollIntoView({ block: "center", behavior: quieto ? "auto" : "smooth" });
+    }, 200);
+    return () => window.clearInterval(t);
+  }, [logoConBotonPropio]);
   /* EN QUÉ VA EL LOGOTIPO, subido desde `Logo`. Con la posición a la que
    * pertenece, porque la misma prenda lleva varias y el renglón de una no dice
    * nada de la otra. */
@@ -3202,49 +3222,53 @@ export function Editor({
            * trabajarla. «← Posiciones» se quitó (Diego, 2026-10-15 noche): el
            * «Atrás» de la barra ya regresa un sub-paso exacto. En 4.3 la tira
            * no se pinta: la lista logotipo × posición del menú la cubre. */}
-          {seccion === "que" && paso !== 4 && (
-            <nav
-              className="estudio-que__posiciones"
-              aria-label="Posiciones del bordado"
-              data-testid="tira-de-posiciones"
-            >
-              {marcadas.map((x) => {
-                const e = renglon.elecciones[x.clave]!;
-                return (
-                  <button
-                    key={x.clave}
-                    type="button"
-                    onClick={() => enfocar(x.clave)}
-                    aria-pressed={x.clave === enfocada}
-                    aria-label={`Editar ${x.nombre}`}
-                    data-listo={conContenido(e) ? "si" : undefined}
-                    className="press estudio-que__chip"
-                  >
-                    <span className="estudio-que__nombre">
-                      {x.nombre}
-                      <PuntoDeCargo cargo={cargoDe(x.clave)} />
-                    </span>
-                    <span className="estudio-que__estado">{queLlevaDe(e)}</span>
-                    {/* Puño en manga corta: la prenda no tiene dónde llevarlo
-                     * (`calibracion-por-modelo.ts`); no se pinta y se dice. */}
-                    {x.sinLugarEnElModelo && (
-                      <span className="estudio-que__estado" data-testid="sin-lugar-en-la-prenda">
-                        {x.sinLugarEnElModelo}
+          {/* En 4.1 sin ningún logotipo todavía no se pinta (v44 H15): la
+           * posición se decide en 4.2 y «Todavía sin logotipo» adelantaba un paso. */}
+          {seccion === "que" &&
+            paso !== 4 &&
+            !(paso === 3 && !marcadas.some((x) => conContenido(renglon.elecciones[x.clave]))) && (
+              <nav
+                className="estudio-que__posiciones"
+                aria-label="Posiciones del bordado"
+                data-testid="tira-de-posiciones"
+              >
+                {marcadas.map((x) => {
+                  const e = renglon.elecciones[x.clave]!;
+                  return (
+                    <button
+                      key={x.clave}
+                      type="button"
+                      onClick={() => enfocar(x.clave)}
+                      aria-pressed={x.clave === enfocada}
+                      aria-label={`Editar ${x.nombre}`}
+                      data-listo={conContenido(e) ? "si" : undefined}
+                      className="press estudio-que__chip"
+                    >
+                      <span className="estudio-que__nombre">
+                        {x.nombre}
+                        <PuntoDeCargo cargo={cargoDe(x.clave)} />
                       </span>
-                    )}
-                    {/* LA CLAVE DEL LOGOTIPO EN LA PESTAÑA (v40, 6-D). */}
-                    {e.modo === "imagen" && (e.logo || e.arteDelCliente) && (
-                      <ClaveDeLogo
-                        clave={e.arteDelCliente ? null : e.logo}
-                        arteDelCliente={e.arteDelCliente}
-                        className="estudio-que__clave"
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
-          )}
+                      <span className="estudio-que__estado">{queLlevaDe(e)}</span>
+                      {/* Puño en manga corta: la prenda no tiene dónde llevarlo
+                       * (`calibracion-por-modelo.ts`); no se pinta y se dice. */}
+                      {x.sinLugarEnElModelo && (
+                        <span className="estudio-que__estado" data-testid="sin-lugar-en-la-prenda">
+                          {x.sinLugarEnElModelo}
+                        </span>
+                      )}
+                      {/* LA CLAVE DEL LOGOTIPO EN LA PESTAÑA (v40, 6-D). */}
+                      {e.modo === "imagen" && (e.logo || e.arteDelCliente) && (
+                        <ClaveDeLogo
+                          clave={e.arteDelCliente ? null : e.logo}
+                          arteDelCliente={e.arteDelCliente}
+                          className="estudio-que__clave"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+            )}
 
           {porQuitar && (
             <ConfirmarAccion
@@ -4541,7 +4565,7 @@ export function Editor({
         {/* «SUBIR NUEVO BORDADO» (Diego, 2026-10-21): junto a la tira, abre el 4.1
          * en su ventana y el logotipo nuevo se suma a los del pedido. */}
         {enEstudio && !ventanaLogo && (
-          <div className="mt-2 flex justify-center">
+          <div className="estudio-subir-nuevo mt-2 flex justify-center">
             {caben && mapa.flatMap((x) => clavesDe(x)).some((c) => !renglon.elecciones[c]) ? (
               <button
                 type="button"
