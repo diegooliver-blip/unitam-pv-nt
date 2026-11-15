@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useLlaveDeCambio } from "@/lib/motion";
+import { reducido, useLlaveDeCambio } from "@/lib/motion";
 import { fotoDe } from "@/lib/fotos";
 import { arteConAjuste, decisionesDe } from "@/components/flujo/ficha-del-pedido";
 import { posicionDeClave } from "@/lib/mapa-de-posiciones";
@@ -232,7 +232,13 @@ export function useEvidenciaFirma() {
    * abría la firma pasara lo que pasara: el cliente firmaba y no quedaba qué
    * fue lo firmado. Ahora el fallo se dice y el botón queda para reintentar. */
   const [errorFirma, setErrorFirma] = useState<string | null>(null);
+  /* Dos toques dentro del mismo cuadro llamaban dos veces antes de que
+   * `capturando` apagara el botón (v44 · M02): la guarda va por ref. */
+  const enVuelo = useRef(false);
+  const [evidenciasArmadas, setEvidenciasArmadas] = useState(0);
   async function firmarElPedido() {
+    if (enVuelo.current) return;
+    enVuelo.current = true;
     setCapturando(true);
     setErrorFirma(null);
     try {
@@ -241,9 +247,13 @@ export function useEvidenciaFirma() {
       setCapturaFirmada(captura);
       setEvidencia(armada);
       setArmadaCon(paramsAhora);
+      setEvidenciasArmadas((n) => n + 1);
       setFirmando(true);
       requestAnimationFrame(() =>
-        cajaFirma.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
+        cajaFirma.current?.scrollIntoView({
+          behavior: reducido() ? "auto" : "smooth",
+          block: "center",
+        }),
       );
     } catch (err) {
       console.error(err);
@@ -251,6 +261,7 @@ export function useEvidenciaFirma() {
         "No se pudo preparar la vista que va a firmar el cliente, así que todavía no se abre la firma. Vuelve a tocar el botón; si se repite, avisa a sistemas.",
       );
     } finally {
+      enVuelo.current = false;
       setCapturando(false);
     }
   }
@@ -270,5 +281,6 @@ export function useEvidenciaFirma() {
     capturando,
     errorFirma,
     firmarElPedido,
+    evidenciasArmadas,
   };
 }

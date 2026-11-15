@@ -426,6 +426,24 @@ export function Paso4Cerrar({
     return () => window.removeEventListener(IR_AL_SUBPASO, oir);
   }, []);
 
+  /* LO QUE SE TOCA DESPUÉS, A LA VISTA (v44 · R1). Al entrar a cada sub-paso,
+   * su siguiente toque se trae a la pantalla sin desplazar a mano: «Sí, así
+   * va» en el pedido, la casilla en la firma, «Levantar» sin bordado. Sin
+   * sticky (DEFINIDO): solo `block: "nearest"`, que no mueve lo que ya se ve. */
+  useEffect(() => {
+    if (folio) return;
+    const destino =
+      vivo.id === "pedido"
+        ? '[data-testid="cierre-subpaso"] [data-testid="cierre-continuar"]'
+        : vivo.id === "firma"
+          ? '[data-orden="consentimiento"] label'
+          : "[data-levantar]";
+    const raf = requestAnimationFrame(() =>
+      document.querySelector(destino)?.scrollIntoView({ block: "nearest", behavior: "auto" }),
+    );
+    return () => cancelAnimationFrame(raf);
+  }, [vivo.id, folio]);
+
   /* Atrás del header: dentro del cierre, primero regresa de sub-paso. */
   useNivelAtras({
     profundidad: 5,
@@ -460,7 +478,16 @@ export function Paso4Cerrar({
       <div className="mt-3">
         <button
           type="button"
-          onClick={() => setVerObs((v) => !v)}
+          onClick={() => {
+            setVerObs((v) => !v);
+            /* Sin foco automático (v44 · M01): el teclado tapaba «Levantar».
+             * Al abrir, «Levantar» sigue a la vista. */
+            requestAnimationFrame(() =>
+              document
+                .querySelector("[data-levantar]")
+                ?.scrollIntoView({ block: "nearest", behavior: "auto" }),
+            );
+          }}
           aria-expanded={verObs}
           aria-controls="observaciones-del-pedido"
           className="touch text-sm font-bold text-primary"
@@ -471,7 +498,6 @@ export function Paso4Cerrar({
           <textarea
             id="observaciones-del-pedido"
             aria-label="Observaciones del pedido"
-            autoFocus
             rows={4}
             value={observaciones}
             onChange={(ev) => setObservaciones(ev.target.value)}
