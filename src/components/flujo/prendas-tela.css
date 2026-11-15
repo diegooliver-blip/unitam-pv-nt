@@ -262,7 +262,8 @@
    * (una clave como «BLCSML0A2138D») se parte. */
   overflow-wrap: break-word;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  /* Tres renglones (v44 H18): con dos, el color quedaba fuera. */
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
   font-size: 0.8rem;
@@ -676,4 +677,25 @@
 .prendas-genero:focus-visible > span {
   outline: 2px solid var(--tela-navy);
   outline-offset: 2px;
+}
+
+/* v44 S-H5: la familia sin resultados con la búsqueda pesa menos (se queda
+ * y se puede tocar; sólo baja el tono). */
+.prendas-carretes > .prendas-carrete[aria-disabled="true"] {
+  background: transparent;
+  color: var(--tela-texto-2);
+  box-shadow: none;
+}
+
+/* v44 T-H7: el renglón de la talla no se esconde bajo la barra del pie. */
+.prendas-hoja .prendas-renglon {
+  scroll-margin-block: 12px;
+}
+
+/* v44 S-H12: con 0 piezas «Bordar» se distingue de «Al carrito»: conserva
+ * su relleno, atenuado, en vez de volverse gris como el otro. */
+.prendas-hoja .tela-boton-hilo[data-bordar]:disabled {
+  background: var(--tela-navy);
+  color: var(--color-neutral-0);
+  opacity: 0.45;
 }

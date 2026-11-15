@@ -170,12 +170,21 @@ export function HiloDelPedido({
           return {
             paso,
             titulo,
-            valor: motivo ? `Falta: ${motivo}` : enCaptura ? "En captura" : "Sin empezar",
+            valor: motivo
+              ? `Falta: ${motivo}`
+              : paso === "prendas" && datos.partidas === 0
+                ? "Sin prendas"
+                : enCaptura
+                  ? "En captura"
+                  : "Sin empezar",
           };
         })
   ).map((e) => ({
     ...e,
-    pendientes: deLaEtiqueta[e.paso] ?? 0,
+    /* Sin prendas todavía no hay nada que corregir en Prendas (v44 H08): el
+     * «1 pendiente» en rojo era ruido de error en un estado normal. El aviso
+     * sigue en la campana. */
+    pendientes: e.paso === "prendas" && datos.partidas === 0 ? 0 : (deLaEtiqueta[e.paso] ?? 0),
     actual: etiquetaActual(e.paso, pasoActual),
   }));
   return (
