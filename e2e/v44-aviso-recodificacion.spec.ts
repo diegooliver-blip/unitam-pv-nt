@@ -1,0 +1,95 @@
+import { expect, test, type Page } from "@playwright/test";
+import { abrirTalla, clienteNuevo, elegirCamino, entrar } from "./entrar";
+
+/* v44 · AVISO DE RECODIFICACIÓN Y CONTRASTE (lote 5).
+ *
+ * H02: el aviso que ve el cliente no trae jerga del NT ni del ERP en el texto
+ * visible: título, cargo y restricción en una línea; el estado «sin confirmar
+ * en el ERP» sigue a la vista en una línea (placeholder honesto) y el detalle
+ * técnico (contorno del NT, quién autoriza) va plegado. El botón «Usar y
+ * recodificar» queda en el viewport sin desplazar.
+ *
+ * R4 (+T-H10): axe no marca `color-contrast` en `.tela-etiqueta__pendientes`
+ * (alta) ni en `.armazon-modal__perder` (aviso). `.boton-logotipo-nuevo` queda
+ * fuera: su color lo fijó Diego (DEFINIDO 2026-10-16, «azure con 15 % de
+ * blanco, contraste ≥ 3:1»). */
+
+const AXE = "https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.2/axe.min.js";
+
+async function contrasteMalo(page: Page, selectores: string[]): Promise<string[]> {
+  if (!(await page.evaluate(() => "axe" in window))) await page.addScriptTag({ url: AXE });
+  return page.evaluate(async (sel) => {
+    const w = window as unknown as {
+      axe: {
+        run: (
+          ctx: Document,
+          o: object,
+        ) => Promise<{ violations: { id: string; nodes: { target: string[] }[] }[] }>;
+      };
+    };
+    const r = await w.axe.run(document, { runOnly: ["color-contrast"] });
+    return r.violations
+      .flatMap((v) => v.nodes.map((n) => n.target.join(" ")))
+      .filter((t) => sel.some((s) => t.includes(s)));
+  }, selectores);
+}
+
+async function abrirAviso(page: Page) {
+  await clienteNuevo(page, "CLIENTE AVISO V44");
+  await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
+  await page.locator("img[src*='/prendas/']").first().click();
+  await (await abrirTalla(page)).fill("1");
+  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await page.getByTestId("ver-indice").click();
+  await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
+  const vivo = page.locator('[data-testid="logotipo-en-vivo"][data-estado="recodificacion"]');
+  const estatico = page.getByTestId("etiqueta-otra-sucursal");
+  await expect(vivo.first().or(estatico.first())).toBeVisible({ timeout: 20_000 });
+  const primero =
+    (await vivo.count()) > 0
+      ? vivo.first()
+      : page.locator('[data-testid="de-donde-sale"] ul button').first();
+  await primero.click();
+  const aviso = page.getByTestId("aviso-recodificacion");
+  await expect(aviso).toBeVisible({ timeout: 15_000 });
+  /* Que termine de leer el contorno (con o sin NT). */
+  await page.waitForTimeout(1500);
+  return aviso;
+}
+
+test("H02 · el aviso de recodificación va sin jerga y con el botón a la vista", async ({
+  page,
+}) => {
+  test.slow();
+  const aviso = await abrirAviso(page);
+  const visible = await aviso.innerText();
+  expect(visible).not.toMatch(/contorno/i);
+  expect(visible).not.toMatch(/El ERP decide/i);
+  await expect(aviso).toContainText(/RECODIFICACIÓN/);
+  await expect(aviso).toContainText(/LG01[23]A \$/);
+  await expect(aviso).toContainText(/color/i);
+  /* El placeholder honesto sigue a la vista (sin ERP en el preview). */
+  await expect(page.getByTestId("recod-sin-confirmar")).toBeVisible();
+  await expect(page.getByTestId("recod-observacion")).toBeVisible();
+  await expect(page.getByTestId("recod-usar")).toBeInViewport({ ratio: 1 });
+  /* El detalle técnico sigue en la página, plegado. */
+  await expect(page.getByTestId("recod-detalles")).toHaveCount(1);
+});
+
+test("R4 · el botón rojo del aviso pasa el contraste de axe", async ({ page }) => {
+  test.slow();
+  await abrirAviso(page);
+  expect(await contrasteMalo(page, [".armazon-modal__perder"])).toEqual([]);
+});
+
+test("R4 · «N pendientes» del alta pasa el contraste de axe", async ({ page }) => {
+  test.slow();
+  await entrar(page);
+  await elegirCamino(page, "nuevo");
+  const campoNombre = page.getByPlaceholder(/nombre, empresa/i);
+  await campoNombre.fill("CLIENTE CONTRASTE");
+  await campoNombre.press("Enter");
+  await expect(page.getByPlaceholder("833 123 4567")).toBeVisible();
+  await expect(page.locator(".tela-etiqueta__pendientes").first()).toBeVisible();
+  expect(await contrasteMalo(page, [".tela-etiqueta__pendientes"])).toEqual([]);
+});

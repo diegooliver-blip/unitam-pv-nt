@@ -141,9 +141,7 @@ export function AvisoDeRecodificacion({
       />
     );
 
-  const sinConfirmar = confirmado
-    ? null
-    : " (dato del índice de logotipos; no se pudo confirmar en el ERP)";
+  const sinConfirmar = !confirmado;
   const autoriza =
     e.autorizaAlInstante === true
       ? "Saldrá autorizado al momento."
@@ -164,20 +162,21 @@ export function AvisoDeRecodificacion({
             <span className="block">{e.motivo}</span>
           ) : (
             <>
+              {/* v44 (H02): cargo y restricción en una línea; quién autoriza
+               *  va aquí sólo si se sabe. Lo técnico (contorno del NT, texto
+               *  literal del ERP) queda plegado en «Detalles». */}
               <span className="block">
                 Se tomará como <b>RECODIFICACIÓN</b> y se cobrará la digitalización (
-                {e.cargo?.articulo} {formatoMXN(e.cargo?.precio ?? 0)} + IVA).{sinConfirmar}
+                {e.cargo?.articulo} {formatoMXN(e.cargo?.precio ?? 0)} + IVA). Sólo se le podrá
+                cambiar el color, no las medidas.
+                {typeof e.autorizaAlInstante === "boolean" && <b> {autoriza}</b>}
               </span>
-              <span className="block font-semibold">{autoriza}</span>
-              {/* Los puntos que el SP v4.4 le copia al recodificado. */}
-              <ContornoDelOriginalNt
-                clave={clave}
-                sucursal={dueña}
-                onContorno={(n) => setContornoNuevo(n ? n.segmentos : undefined)}
-              />
-              <span className="block text-xs" data-testid="recod-solo-color">
-                Sólo se le podrá cambiar el color, no las medidas: «{SOLO_COLOR_NO_MEDIDAS}» (ERP).
-              </span>
+              {/* Placeholder honesto: sin la ficha del ERP, se dice en una línea. */}
+              {sinConfirmar && (
+                <span className="block text-xs" data-testid="recod-sin-confirmar">
+                  Sin confirmar en el ERP: la sucursal sale del índice de logotipos.
+                </span>
+              )}
               <label className="block text-xs">
                 Observación (obligatoria)
                 <input
@@ -187,6 +186,25 @@ export function AvisoDeRecodificacion({
                   className="mt-1 block min-h-11 w-full rounded-lg border border-border bg-card px-2"
                 />
               </label>
+              <details className="block text-xs" data-testid="recod-detalles">
+                <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
+                  Detalles
+                </summary>
+                <span className="block space-y-2">
+                  {typeof e.autorizaAlInstante !== "boolean" && (
+                    <span className="block">{autoriza}</span>
+                  )}
+                  {/* Los puntos que el SP v4.4 le copia al recodificado. */}
+                  <ContornoDelOriginalNt
+                    clave={clave}
+                    sucursal={dueña}
+                    onContorno={(n) => setContornoNuevo(n ? n.segmentos : undefined)}
+                  />
+                  <span className="block" data-testid="recod-solo-color">
+                    «{SOLO_COLOR_NO_MEDIDAS}» (ERP).
+                  </span>
+                </span>
+              </details>
             </>
           )}
         </span>
