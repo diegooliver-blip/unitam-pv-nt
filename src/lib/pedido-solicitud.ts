@@ -232,12 +232,31 @@ export function solicitudSinFirma(
   };
 }
 
+/** ¿El fetch NO llegó al servidor? `fetch` lanza `TypeError` cuando la red
+ *  falla («Failed to fetch», «Load failed», «NetworkError…») y `DOMException`
+ *  al abortar o vencer el tiempo. Una respuesta del servidor —aunque sea un
+ *  500 sin cuerpo— llega como `Error` común (`new Error(await res.text())` en
+ *  el cliente de funciones de servidor) y NO es falta de conexión. */
+function noLlegoAlServidor(e: unknown): boolean {
+  if (e instanceof TypeError) return true;
+  return (
+    typeof DOMException !== "undefined" &&
+    e instanceof DOMException &&
+    (e.name === "AbortError" || e.name === "TimeoutError" || e.name === "NetworkError")
+  );
+}
+
 /** Lo que llegó cuando la llamada LANZÓ en vez de contestar. Los errores de
- *  plataforma traen su código en el mensaje (`leerError`); lo que no trae
- *  código es que no se llegó al servidor. */
+ *  plataforma traen su código en el mensaje (`leerError`). Sin código hay dos
+ *  casos: el fetch no llegó al servidor (SIN_CONEXION) o el servidor contestó
+ *  un 5xx sin la forma de plataforma (INTERNO, nunca «cuando regrese la red»:
+ *  la red sí funciona). */
 export function falloDeLlamada(e: unknown): ErrorLevantar {
   const t = leerError(e);
-  if (!t) return { codigo: "SIN_CONEXION", mensaje: QUE_HACER.SIN_CONEXION };
+  if (!t) {
+    if (noLlegoAlServidor(e)) return { codigo: "SIN_CONEXION", mensaje: QUE_HACER.SIN_CONEXION };
+    return { codigo: "INTERNO", mensaje: QUE_HACER.INTERNO, referencia: null };
+  }
   if (t.codigo === "ENTRADA_INVALIDA")
     return {
       codigo: "ENTRADA_INVALIDA",
