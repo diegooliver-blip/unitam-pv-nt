@@ -470,7 +470,12 @@ export function* etapasDelPipeline(
 
   yield { tipo: "empieza", id: "centrar" };
   t = ahora();
-  const alContorno = ajustarAlContorno(recorte, mascara, opciones.margen ?? MARGEN_PAREJO);
+  /* La orilla suave (antialias des-mezclado del fondo) sólo cuando se quitó
+   * un fondo de verdad: es la imagen que se ENSEÑA y se exporta como PNG; la
+   * binaria sigue para trazar, medir y bordar (`ajuste-al-contorno.ts`). */
+  const alContorno = ajustarAlContorno(recorte, mascara, opciones.margen ?? MARGEN_PAREJO, {
+    orillaSuave: limpiar,
+  });
   /* La caja «en la entrada» se declara sobre `recorte` (el del pre-análisis,
    * ya con la luz normalizada), no sobre la caja de limpieza de v18. */
   if (alContorno && recortadoALaTinta)
@@ -493,7 +498,7 @@ export function* etapasDelPipeline(
         : "Sin el fondo no quedó tinta: no hay logotipo que recortar.",
       ms: msCentrar,
     },
-    alContorno ? { imagen: alContorno.imagen } : {},
+    alContorno ? { imagen: alContorno.imagenConOrilla ?? alContorno.imagen } : {},
   );
 
   if (!alContorno) {
