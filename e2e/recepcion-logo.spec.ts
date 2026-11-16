@@ -161,10 +161,20 @@ test("el fondo y los hilos quedan decididos por omisión, y así se dice", async
    * enseña como ya decidido, con su «Cambiar». */
   await expect(page.getByTestId("elegir-fondo-quitado")).toHaveCount(0);
   await expect(page.getByTestId("estado-logo-detalle")).toContainText(/fondo/);
+  /* EL PORTAL YA NO SE ABRE DESDE EL FLUJO: «Corregir algo» abre el ARREGLO
+   * DEL LOGOTIPO (Diego, 2026-10-23; `onCorregir` en paso3/Logo.tsx), y el
+   * fondo ya no se elige ahí: vive en el estudio de los hilos, que abre «Hilos
+   * y fondo» (Diego, 2026-11-13). Ahí es donde tiene que verse decidido: el
+   * fondo final ya trae valor y uno de los tres fondos está elegido, y los
+   * hilos dejan seguir sin una parada de «sí, son esos hilos». */
   await page.getByTestId("resultado-corregir").click();
-  await page.getByTestId("portal-del-logotipo").waitFor({ timeout: 30_000 });
-  await page.getByTestId("confirmar-recorte").click();
-  await expect(page.getByTestId("fondo-ya-decidido")).toBeVisible();
+  await expect(page.getByTestId("estudio-de-arreglo")).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId("arreglo-hilos-y-fondo").click();
+  await expect(page.getByTestId("seccion-hilos")).toBeVisible();
+  const fondos = page.getByRole("group", { name: "Fondo del logotipo" });
+  await expect(fondos).toHaveAttribute("data-fondo-final", /^(transparente|claro|oscuro)$/);
+  await expect(fondos.locator('[aria-pressed="true"]')).toHaveCount(1);
+  await expect(page.getByTestId("hilos-continuar")).toBeEnabled();
 });
 
 test("el paso 3 dice en qué va el logotipo sin abrir nada", async ({ page }) => {
@@ -241,6 +251,15 @@ test("una prenda sin posiciones en el catálogo lo dice antes de que nadie firme
   await (await abrirTalla(page)).fill("1");
   await page.getByRole("button", { name: "Bordar", exact: true }).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
+  /* DESDE LOS SUB-PASOS DEL ESTUDIO (2026-10-20) «¿Dónde va el bordado?» vive
+   * en «2 Estudio de bordado», que no abre sin un logotipo o texto (1
+   * Logotipo: «Elige al menos un logotipo o escribe un texto para
+   * continuar»). Se sube el arte y se sigue hasta la pestaña «Posición». Y
+   * desde el 2026-11-06 lo sin foto se ofrece otra vez (`ESCONDER_SIN_FOTO =
+   * false`), así que esta bota vuelve a tener camino en mostrador. */
+  await subirArte(page);
+  await seguirDesdeElResultado(page);
+  await expect(page.getByTestId("paso-2")).toBeVisible();
 
   /* SE COMPRUEBA ANTES DE ELEGIR LA PARTE, y no después, por dos razones: al
    * elegirla el bloque se contrae —el aviso sigue en el DOM pero deja de
@@ -268,7 +287,8 @@ test.beforeEach(({ page }) => cruzarElMarcado(page));
 test("escribir ancho y alto dice solo en qué tamaño entra el logotipo", async ({ page }, info) => {
   /* «MEDIDA LIBRE DEL LOGOTIPO» (Diego, 2026-10-15): las cajas de ancho y alto
    * viven ahora en el inspector de 4.3, y lo que rebasa la posición ya no se
-   * topa en silencio (`medida-topada`): sale en ROJO y no deja generar. */
+   * topa en silencio (`medida-topada`). Desde el 2026-11-06 se ajusta al aro
+   * y lo dice (ver abajo). */
   await hastaElPaso3(page);
   await subirArte(page);
   await seguirDesdeElResultado(page);
@@ -279,23 +299,27 @@ test("escribir ancho y alto dice solo en qué tamaño entra el logotipo", async 
   const alto = page.getByTestId("medida-libre-alto");
   const ancho = page.getByTestId("medida-libre-ancho");
   const error = page.getByTestId("medida-libre-error");
-  /* Pecho izquierdo topa en 13 cm: lo que se escriba de más se dice. */
+  /* «MEDIDA LIBRE CON PROPORCIÓN FIJA Y AJUSTE AUTOMÁTICO AL ARO» (Diego,
+   * 2026-11-06, DEFINIDO-POR-DIEGO.md): lo que se escribe de más ya no se
+   * deja en ROJO; se baja al máximo del aro con la proporción del logotipo y se
+   * dice en una línea («Ajustado al aro de…»). El aviso rojo queda sólo como
+   * red de seguridad (medida viva que llega después), así que escribiendo no
+   * debe salir. Pecho izquierdo talla CH topa en 13 cm; el arte es 3:1. */
   await alto.fill("8");
   await ancho.fill("16");
-  await expect(error).toBeVisible();
-  await expect(error).toContainText(/el máximo en .+ talla .+ es /);
-  const color = await error.evaluate((el) => getComputedStyle(el).color);
-  const [r, g, b] = (color.match(/\d+(\.\d+)?/g) ?? []).map(Number);
-  expect(r).toBeGreaterThan(150);
-  expect(g).toBeLessThan(110);
-  expect(b).toBeLessThan(110);
-  /* Desde el 16-oct (Diego) fuera de límite avisa y deja continuar. */
-  await expect(error).toContainText(/Puedes continuar/);
+  const ajustada = page.getByTestId("medida-ajustada-al-aro");
+  await expect(ajustada).toBeVisible();
+  await expect(ajustada).toContainText(/Ajustado al aro de pecho izquierdo talla .+: máx /);
+  await expect(error).toHaveCount(0);
+  const cm = async (l: typeof alto) => Number((await l.inputValue()).replace(",", "."));
+  await expect.poll(() => cm(ancho)).toBeLessThanOrEqual(13);
+  expect(await cm(ancho)).toBeGreaterThan(8);
+  expect((await cm(ancho)) / (await cm(alto))).toBeCloseTo(3, 0);
   await expect(page.getByTestId("generar-bordado")).toBeEnabled();
   await cajas.screenshot({ path: info.outputPath("cajas-topada.png") });
-  /* Dentro del máximo: 8 cm es Chico y ya no hay aviso. */
-  await alto.fill("4");
+  /* Dentro del máximo: 8 cm es Chico, la proporción se respeta y no hay aviso. */
   await ancho.fill("8");
+  await expect.poll(async () => 8 / (await cm(alto))).toBeCloseTo(3, 0);
   await expect(tamano).toHaveText(/Entra en Chico/);
   await expect(error).toHaveCount(0);
 });
