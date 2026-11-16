@@ -1,4 +1,5 @@
 import { PRENDAS } from "@/lib/catalogo-oficial";
+import { TORSO_MEDIDO_PCT } from "@/lib/torso-medido.generado";
 import { fotoDe } from "@/lib/fotos";
 import { normalizarClase } from "@/lib/erp/familia";
 import { genericoDeSku, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
@@ -906,10 +907,8 @@ export function dibujarEnSuFamilia<P extends PosicionDelMapa>(
  *  - CA (camisa manga corta CACSMC0A2203C / CACSMC0A2979C): 52.3–53.3 % →
  *    factor 52.8 / 59.3 ≈ 0.89, SUPONIENDO el mismo torso real que la polo
  *    (no hay medida de prenda en cm en `datos-reales/`: hueco declarado).
- *  Chaqueta, filipina, casaca, JC, blusa y las de manga larga NO se midieron
- *  contra un cm real: conservan su escala de familia (el encuadre) hasta que
- *  alguien las mida. Manga larga (CACSML…, PLCCRML…) mide 85–94 % en esas
- *  filas porque cuenta los brazos: tampoco entra. */
+ *  Las demás familias (manga larga incluida) usan su torso medido en la foto
+ *  desde el 2026-11-16: ver `escalaDelTorso`. */
 const ESCALA_DEL_TORSO: [RegExp, number][] = [
   [/^PLCS/, 1],
   [/^CACSMC/, 52.8 / 59.3],
@@ -921,8 +920,39 @@ const ESCALA_DEL_TORSO: [RegExp, number][] = [
 export function escalaDelTorso(zona: string, sku: string | undefined): number | null {
   if (!sku || !/^(pecho|espalda|frente|bolsa|bajo|parte|lado)/i.test(zona.trim())) return null;
   const s = sku.trim().toUpperCase();
-  return ESCALA_DEL_TORSO.find(([re]) => re.test(s))?.[1] ?? null;
+  const fija = ESCALA_DEL_TORSO.find(([re]) => re.test(s))?.[1];
+  if (fija != null) return fija;
+  /* TODAS LAS DEMÁS FAMILIAS (2026-11-16, Diego: «en la camisa se ve más
+   * chico el logotipo»). Con el encuadre de su posición, el pecho izquierdo de
+   * camisa ejecutiva, bata, filipina, chamarra o sudadera salía 28–35 % chico
+   * contra su torso. Ahora usan el torso medido en SU foto
+   * (`torso-medido.generado.ts`), o la mediana de su familia si la foto no se
+   * leyó, o la de todas las medidas. SUPUESTO declarado: el torso real es el
+   * de la polo de referencia (no hay medida de prenda en cm en
+   * `datos-reales/`); en prendas de dama el bordado puede verse hasta ~10 %
+   * más grande de lo que mide. */
+  const pct = TORSO_MEDIDO_PCT[s] ?? torsoDeLaFamilia(s) ?? TORSO_MEDIANO;
+  return pct / TORSO_DE_LA_POLO;
 }
+
+/** Torso de la polo de referencia (PLCSTPCJ6310C), % del ancho de su foto. */
+const TORSO_DE_LA_POLO = 59.3;
+const medianaDe = (xs: number[]): number => {
+  const v = [...xs].sort((a, b) => a - b);
+  return v[Math.floor(v.length / 2)]!;
+};
+const TORSO_MEDIANO = medianaDe(Object.values(TORSO_MEDIDO_PCT));
+const TORSO_POR_FAMILIA = new Map<string, number>();
+{
+  const grupos = new Map<string, number[]>();
+  for (const [k, v] of Object.entries(TORSO_MEDIDO_PCT)) {
+    const f = k.slice(0, 6);
+    grupos.set(f, [...(grupos.get(f) ?? []), v]);
+  }
+  for (const [f, vs] of grupos) TORSO_POR_FAMILIA.set(f, medianaDe(vs));
+}
+const torsoDeLaFamilia = (sku: string): number | null =>
+  TORSO_POR_FAMILIA.get(sku.slice(0, 6)) ?? null;
 
 /** Las claves de `elecciones` que el mapa (medido sobre la polo) no supo
  *  resolver pero que SU familia sí tiene calibradas —p. ej. 0803EW «TEXTO LADO
