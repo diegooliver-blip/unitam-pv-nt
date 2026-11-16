@@ -332,6 +332,11 @@ export function AjustarLogotipo({
   }, [r, trazado]);
 
   const bloqueantes = r?.reparos.filter((x) => x.bloquea) ?? [];
+  /* «PASA LIMPIO» SOLO CUANDO HUBO LOGOTIPO QUE REVISAR. Una imagen sin arte
+   * (toda blanca, sin silueta) deja los reparos del ERP vacíos porque no hubo
+   * nada que medir, no porque el arte esté bien: celebrarlo junto a «No se
+   * pudo preparar» le dice a quien atiende dos cosas que se desmienten. */
+  const hayLogotipoEvaluado = r !== null && r.lista != null && contorno !== null;
 
   /* EL BASTIDOR, AQUÍ MISMO, SOLO CUANDO NADIE MÁS LO ENSEÑA.
    *
@@ -837,10 +842,18 @@ export function AjustarLogotipo({
                 ))}
               </ul>
             </div>
-          ) : (
+          ) : hayLogotipoEvaluado ? (
             <p className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-success">
               <Check className="size-3.5 shrink-0" strokeWidth={3} />
               El logotipo pasa limpio: nada de esto lo rechazaría el sistema.
+            </p>
+          ) : (
+            <p
+              data-testid="sin-logotipo-que-revisar"
+              className="mt-4 text-xs font-semibold text-muted-foreground"
+            >
+              No hubo un logotipo que revisar contra el sistema: sin arte preparado no se puede
+              decir si lo aceptaría.
             </p>
           )}
 
