@@ -1,5 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { abrirTalla, aceptarRecodificacionSiAparece, clienteNuevo } from "./entrar";
+import {
+  abrirTalla,
+  aceptarRecodificacionSiAparece,
+  clienteNuevo,
+  sinCompuertaPorOmision,
+} from "./entrar";
 
 /* v67 · EL 4.1 DEL LOGOTIPO DE LA BASE Y AVANZAR EN AZURE (Diego, 2026-10-24).
  *  - Logotipo de la base (recodificado): vista grande; sin «Cambiar logotipo»;
@@ -108,14 +113,38 @@ test("posición marcada sin logotipo: pregunta y «Sí» se la asigna", async ({
    * prenda o un pedido anterior): se escribe en el borrador y se recarga. */
   await page.locator(".estudio-pestana", { hasText: "Tamaño y ajustes" }).click();
   await page.waitForTimeout(400);
-  const libre = page.locator('[data-punto-parte="Pecho izquierdo"]').first();
-  const a = (await page.getByTestId("logotipo-para-asignar").first().boundingBox())!;
-  const b = (await libre.boundingBox())!;
-  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(a.x + a.width / 2 + 15, a.y + a.height / 2 - 15, { steps: 3 });
-  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 14 });
-  await page.mouse.up();
+  /* SUBIR NO ES ASIGNAR (Diego, 2026-10-26): el logotipo de la base ya no
+   * llega puesto en ninguna parte, así que para tener DOS posiciones se
+   * arrastra a dos puntos libres (antes bastaba uno: el otro venía solo). */
+  const soltarEn = async (libre: ReturnType<Page["locator"]>) => {
+    const a = (await page.getByTestId("logotipo-para-asignar").first().boundingBox())!;
+    const b = (await libre.boundingBox())!;
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(a.x + a.width / 2 + 15, a.y + a.height / 2 - 15, { steps: 3 });
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 14 });
+    await page.mouse.up();
+  };
+  const elecciones = () =>
+    page.evaluate(
+      () =>
+        Object.keys(
+          JSON.parse(localStorage.getItem("unitam:borrador") ?? "null")?.partidas[0]?.renglones[0]
+            ?.elecciones ?? {},
+        ).length,
+    );
+  await soltarEn(page.locator('button[data-punto-parte="Pecho izquierdo"]').first());
+  await expect.poll(elecciones).toBe(1);
+  await expect(page.locator(".prenda-lente[data-al-soltar='si']")).toHaveCount(0, {
+    timeout: 5_000,
+  });
+  await soltarEn(
+    page
+      .locator(
+        'button[data-punto-parte]:not([data-testid="posicion-ocupada-en-la-prenda"]):not([data-punto-parte="Pecho izquierdo"])',
+      )
+      .first(),
+  );
   await expect
     .poll(() =>
       page.evaluate(
@@ -141,20 +170,34 @@ test("posición marcada sin logotipo: pregunta y «Sí» se la asigna", async ({
     };
     localStorage.setItem("unitam:borrador", JSON.stringify(g));
   });
+  /* La compuerta «Logotipo · Texto» de la posición vacía queda DETRÁS de la
+   * pregunta: el contestador automático de la batería tocaría «Logotipo» bajo
+   * el velo y colgaría la prueba. Aquí la contesta la pregunta. */
+  await sinCompuertaPorOmision(page);
   await page.reload();
-  /* Al volver, el 4.1 se abre para la posición vacía y pregunta. */
+  /* Al volver, el 4.1 enfoca la primera posición (ya con logotipo); tocar la
+   * vacía en «Posiciones del bordado» —«Todavía sin logotipo»— abre su 4.1 y
+   * pregunta. */
+  await page
+    .getByRole("navigation", { name: "Posiciones del bordado" })
+    .getByRole("button")
+    .filter({ hasText: "Todavía sin logotipo" })
+    .click();
   const pregunta = page.getByTestId("posicion-sin-logotipo");
   await expect(pregunta).toBeVisible();
   await expect(pregunta).toContainText("¿Se lo quieres asignar?");
   await page.screenshot({ path: test.info().outputPath("v67-pregunta.png") });
   await page.getByTestId("posicion-sin-logotipo-si").click();
   await expect(pregunta).toHaveCount(0);
-  const llevan = await page.evaluate(() => {
-    const g = JSON.parse(localStorage.getItem("unitam:borrador") ?? "null") as {
-      partidas: { renglones: { elecciones: Record<string, { logo?: string } | undefined> }[] }[];
-    } | null;
-    return Object.values(g?.partidas[0]?.renglones[0]?.elecciones ?? {}).filter((e) => e?.logo)
-      .length;
-  });
-  expect(llevan).toBeGreaterThanOrEqual(2);
+  /* El borrador se guarda al dejar de tocar (400 ms, `borradorGuardado`): se
+   * espera al hecho en vez de leerlo en el mismo instante del «Sí». */
+  const llevan = () =>
+    page.evaluate(() => {
+      const g = JSON.parse(localStorage.getItem("unitam:borrador") ?? "null") as {
+        partidas: { renglones: { elecciones: Record<string, { logo?: string } | undefined> }[] }[];
+      } | null;
+      return Object.values(g?.partidas[0]?.renglones[0]?.elecciones ?? {}).filter((e) => e?.logo)
+        .length;
+    });
+  await expect.poll(llevan).toBeGreaterThanOrEqual(2);
 });

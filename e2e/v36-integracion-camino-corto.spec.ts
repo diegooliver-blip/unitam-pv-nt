@@ -134,7 +134,12 @@ test("el camino corto es un toque y el fondo se decide por omisión", async ({ p
   /* «TAMAÑO EN UN SOLO MENÚ» (Diego, 2026-10-15): el renglón `estado-logo`
    * ya no se pinta en 4.3; el «Editar» del inspector devuelve a la tarjeta del
    * logotipo, que dice lo mismo. */
+  /* EL ARREGLO DEL LOGOTIPO (Diego, 2026-10-23) sustituye a la tarjeta que
+   * tenía `estado-logo-detalle` para el arte del cliente, y desde el
+   * 2026-11-13 el fondo se elige en el estudio de los hilos (Transparente ·
+   * Claro · Oscuro): el arreglo enseña el que ya trae. La propuesta por
+   * omisión —quitar el fondo— llega ahí como «transparente», ya decidida. */
   await (await abrirAccionesDelLogotipo(page)).getByTestId("editar-logotipo").click();
-  await expect(page.getByTestId("estado-logo-detalle")).toContainText(/fondo quitado/i);
+  await expect(page.getByTestId("arreglo-vista")).toHaveAttribute("data-fondo", "transparente");
   await capturar(page, info, "2-un-toque-y-el-resultado");
 });
