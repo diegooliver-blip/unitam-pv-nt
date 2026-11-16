@@ -113,9 +113,15 @@ for (const [w, h] of [
     expect(m.opcionesCortadas).toEqual([]);
     expect(m.fichaDesborda).toBe(false);
     const c = (await page.getByTestId("hilos-continuar").boundingBox())!;
-    const barra = (await page.getByRole("button", { name: "Atrás" }).last().boundingBox())!;
-    console.log(`[v76 ${w}×${h}] holgura`, barra.y - (c.y + c.height));
-    expect(c.y + c.height, "Siguiente arriba de la barra de Atrás").toBeLessThanOrEqual(barra.y);
+    /* UN SOLO REGRESO EN HILOS (DEFINIDO-POR-DIEGO.md:2449, 14-nov): la barra
+     * de «Atrás» del pie ya no se pinta aquí; manda el «Volver» del estudio,
+     * que va en el mismo renglón que «Siguiente: dónde va». Lo que se protege
+     * es lo mismo: «Siguiente» queda a la vista, dentro de la ventana. */
+    await expect(page.getByRole("button", { name: "Atrás", exact: true })).toHaveCount(0);
+    const volver = (await page.getByTestId("hilos-volver").boundingBox())!;
+    expect(volver.y + volver.height, "«Volver» a la vista").toBeLessThanOrEqual(m.vh);
+    console.log(`[v76 ${w}×${h}] holgura`, m.vh - (c.y + c.height));
+    expect(c.y + c.height, "Siguiente dentro de la ventana").toBeLessThanOrEqual(m.vh);
 
     /* El fondo cambia el arte que continúa, no el mapa de hilos. */
     const fondos = page.getByTestId("hilos-fondos");
