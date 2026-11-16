@@ -1086,6 +1086,22 @@ export function Editor({
     }, PULSO_DE_LENTE_MS);
     return () => window.clearTimeout(t);
   }, [pulsoDeLente]);
+  /* «TAMAÑO Y AJUSTES» ENSEÑA LA POSICIÓN QUE SE AJUSTA (barrido v44,
+   * 2026-11-16). Elegir la espalda desde «Más posiciones» con la prenda de
+   * frente gira a la espalda y, pasado el pulso, regresa al frente (regla del
+   * 2026-10-30, sigue igual en 4.2). Al entrar a 4.3 con esa posición enfocada
+   * la prenda se quedaba de frente: el logotipo que se medía no se veía y el
+   * aro de la posición (2026-11-06) no se dibujaba. Al entrar a 4.3 la vista
+   * vuelve a la de la posición enfocada; si el pulso seguía corriendo, se cierra
+   * aquí (prenda completa) sin regresar a la vista de antes. */
+  useEffect(() => {
+    if (subpaso !== "tamano") return;
+    setVistaAMano(null);
+    if (!pulsoDeLente) return;
+    if (pulsoRef.current.zonaChica) setVerCompleta(pulsoRef.current.enfocada);
+    setPulsoDeLente(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sólo al entrar a 4.3
+  }, [subpaso]);
   /* 5b · LAS POSICIONES LIBRES DE ESTA VISTA, como puntos discretos sobre la
    * prenda en «Tamaño en la prenda» (Diego, 2026-10-14). Sólo las del ERP de
    * esta prenda (`mapa`); tocar una lleva a «Dónde va» para encenderla. */

@@ -192,9 +192,16 @@ test("el paso 3 dice en qué va el logotipo sin abrir nada", async ({ page }) =>
    * renglón contestado `estado-logo`; el logotipo vive en el inspector y su
    * «Editar» devuelve a la tarjeta del logotipo, que dice lo mismo. */
   await expect(page.getByTestId("posicion-del-inspector")).toBeVisible();
+  /* EL ARREGLO DEL LOGOTIPO (Diego, 2026-10-23) sustituye, para el arte del
+   * cliente, a la tarjeta que traía `estado-logo-detalle` (igual que en
+   * v36-integracion-camino-corto). Lo que se protege sigue: sin abrir nada, el
+   * inspector de 4.3 dice cuánto cuesta la digitalización, y «Editar» lleva al
+   * arreglo, que dice cuántos hilos trae. */
+  await expect(page.getByTestId("aviso-digitalizacion")).toContainText(/digitalización/i);
+  await expect(page.getByTestId("aviso-digitalizacion")).toContainText(/\$\d/);
   await (await abrirAccionesDelLogotipo(page)).getByTestId("editar-logotipo").click();
-  await expect(page.getByTestId("estado-logo-detalle")).toContainText(/hilos/);
-  await expect(page.getByTestId("estado-logo-detalle")).toContainText(/digitalización \$/);
+  await expect(page.getByTestId("estudio-de-arreglo")).toBeVisible();
+  await expect(page.getByTestId("arreglo-hilos")).toContainText(/Hilos\s*\d+/);
 });
 
 /* Limpieza del 2026-10-15: «Bordados del pedido» ya no va bajo el estudio; el
