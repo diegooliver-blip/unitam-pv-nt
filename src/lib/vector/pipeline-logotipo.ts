@@ -23,7 +23,11 @@
 
 import { separarDelFondoRobusto, sinEmpaqueEnElMarco } from "@/lib/vector/contraformas";
 import { sinRayaDeLaOrilla } from "@/lib/vector/sin-reflejo";
-import { conInteriorLleno, fondoEsLiso } from "@/lib/vector/interior-lleno";
+import {
+  conContraformasDeLetrasAbiertas,
+  conInteriorLleno,
+  fondoEsLiso,
+} from "@/lib/vector/interior-lleno";
 import { compilarVector, sinHalo, type Compilado } from "@/lib/vector/compilar";
 import { colorDelFondoQuitado } from "@/lib/vector/trazar";
 import type { Localizacion } from "@/lib/vector/localizar-logotipo";
@@ -403,7 +407,10 @@ export function* etapasDelPipeline(
   /* Diego, 2026-10-26: dentro del logotipo no se recorta nada. Fondo es sólo
    * lo que se conecta con la orilla; lo encerrado vuelve a tinta con sus
    * píxeles ORIGINALES (no los del repintado de reflejo). Ver interior-lleno.ts. */
-  const interior = quitar
+  /* Diego, 2026-11-16: el hueco de una LETRA (A, R, O, 8…) del color del
+   * fondo es fondo; el blanco de diseño de un escudo o una flama se queda.
+   * Ver `conContraformasDeLetrasAbiertas` en interior-lleno.ts. */
+  const lleno = quitar
     ? conInteriorLleno(
         mascaraDelBorde,
         recorteOriginal.width,
@@ -417,6 +424,9 @@ export function* etapasDelPipeline(
         undefined,
         fondoLiso,
       )
+    : null;
+  const interior = lleno
+    ? conContraformasDeLetrasAbiertas(mascaraDelBorde, lleno, recorteOriginal)
     : null;
   const mascara = interior ? interior.mascara : mascaraDelBorde;
   let recorte = recorteDelBorde;

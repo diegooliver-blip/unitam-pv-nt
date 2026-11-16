@@ -460,3 +460,209 @@ export function fondoEsLiso(
   const aspereza = suma / k;
   return aspereza < ASPEREZA_DE_FONDO_LISO;
 }
+
+/** Contraformas de LETRAS: el hueco de una letra es fondo (Diego, 2026-11-16).
+ *
+ * «Lo de los huecos de la A y R, resuélvelo, aunque yo lo haya dicho, tal vez
+ * tú lo entendiste mal o yo me expliqué mal, pero no tiene sentido dejar eso;
+ * déjalo de tal manera que recorte todo perfecto y mantenga el logotipo
+ * completo y con calidad HD.» SUSTITUYE la parte de contraformas de la regla
+ * del 2026-10-26: `conInteriorLleno` volvía tinta (blanca) el hueco de la A,
+ * la R, la O, el 8…, y sobre tela oscura se bordaba un parche blanco.
+ *
+ * Se abre (vuelve a transparente) una pieza que `conInteriorLleno` llenó si:
+ *   · su letra —el componente de tinta (vecindad 8, antes de llenar) que más
+ *     la rodea— está en un RENGLÓN: ≥ `LETRAS_POR_RENGLON` componentes de
+ *     altura parecida, centrados en la misma fila y seguidos (hueco entre cajas
+ *     ≤ la altura de la letra), cada uno compacto (ancho ≤ 2.5 × alto);
+ *   · la letra toca el fondo de afuera (no está dentro de un disco blanco que
+ *     sí es diseño, p. ej. el texto dentro de un sello);
+ *   · el hueco es chico frente a su letra (≤ `HUECO_MAXIMO_DE_LETRA` de su caja);
+ *   · el hueco es del color del fondo (≥ `FRACCION_FONDO_DEL_HUECO`).
+ * Lo que NO cambia: el blanco interior de un componente grande y único (el
+ * relleno de un escudo, el rociador dentro de la flama, un anillo, letras
+ * blancas caladas en una placa: la placa es UN componente sin renglón). */
+export const LETRAS_POR_RENGLON = 3;
+export const HUECO_MAXIMO_DE_LETRA = 0.5;
+export const FRACCION_FONDO_DEL_HUECO = 0.8;
+export function conContraformasDeLetrasAbiertas(
+  antes: Mascara,
+  interior: InteriorLleno,
+  img: { data: Uint8ClampedArray; width: number; height: number },
+): InteriorLleno & { abiertos: number } {
+  const { width: w, height: h, data } = img;
+  const n = w * h;
+  if (interior.llenados === 0) return { ...interior, abiertos: 0 };
+  /* El color del fondo: la media de lo que no es tinta en el marco (2 px). */
+  let fr = 0;
+  let fg = 0;
+  let fb = 0;
+  let fk = 0;
+  for (let i = 0; i < n; i++) {
+    const x = i % w;
+    const y = (i - x) / w;
+    if (x >= 2 && y >= 2 && x < w - 2 && y < h - 2) continue;
+    if (antes[i] || data[i * 4 + 3]! < 128) continue;
+    fr += data[i * 4]!;
+    fg += data[i * 4 + 1]!;
+    fb += data[i * 4 + 2]!;
+    fk++;
+  }
+  if (fk < 20) return { ...interior, abiertos: 0 };
+  fr /= fk;
+  fg /= fk;
+  fb /= fk;
+  /* 1 · Componentes de tinta (vecindad 8) de la máscara antes de llenar. */
+  const etiqueta = new Int32Array(n).fill(-1);
+  const cajas: {
+    x0: number;
+    y0: number;
+    x1: number;
+    y1: number;
+    r: number;
+    g: number;
+    b: number;
+    k: number;
+  }[] = [];
+  const cola = new Int32Array(n);
+  for (let s = 0; s < n; s++) {
+    if (!antes[s] || etiqueta[s]! >= 0) continue;
+    const id = cajas.length;
+    const c = { x0: w, y0: h, x1: -1, y1: -1, r: 0, g: 0, b: 0, k: 0 };
+    let cab = 0;
+    let fin = 0;
+    etiqueta[s] = id;
+    cola[fin++] = s;
+    while (cab < fin) {
+      const i = cola[cab++]!;
+      const x = i % w;
+      const y = (i - x) / w;
+      c.r += data[i * 4]!;
+      c.g += data[i * 4 + 1]!;
+      c.b += data[i * 4 + 2]!;
+      c.k++;
+      if (x < c.x0) c.x0 = x;
+      if (x > c.x1) c.x1 = x;
+      if (y < c.y0) c.y0 = y;
+      if (y > c.y1) c.y1 = y;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const X = x + dx;
+          const Y = y + dy;
+          if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
+          const j = Y * w + X;
+          if (antes[j] && etiqueta[j]! < 0) {
+            etiqueta[j] = id;
+            cola[fin++] = j;
+          }
+        }
+    }
+    cajas.push(c);
+  }
+  /* 2 · Renglones: unión de componentes vecinos de altura parecida. */
+  const alto = (k: number) => cajas[k]!.y1 - cajas[k]!.y0 + 1;
+  const ancho = (k: number) => cajas[k]!.x1 - cajas[k]!.x0 + 1;
+  const compacto = (k: number) => alto(k) >= 6 && ancho(k) <= 2.5 * alto(k);
+  const padre = cajas.map((_, k) => k);
+  const raiz = (k: number): number => (padre[k] === k ? k : (padre[k] = raiz(padre[k]!)));
+  const orden = cajas.map((_, k) => k).filter(compacto);
+  orden.sort((a, b) => cajas[a]!.x0 - cajas[b]!.x0);
+  for (let p = 0; p < orden.length; p++) {
+    const a = orden[p]!;
+    const A = cajas[a]!;
+    const ha = alto(a);
+    for (let q = p + 1; q < orden.length; q++) {
+      const b = orden[q]!;
+      const B = cajas[b]!;
+      const hb = alto(b);
+      if (B.x0 - A.x1 > 0.6 * Math.min(ha, hb)) continue;
+      /* Las letras de un renglón van UNA TRAS OTRA: cajas que se enciman de
+       * lado (las dos alas del contorno de un escudo y la flama que va entre
+       * ellas) no son renglón. La cursiva se encima poco: ≤ 25 %. */
+      if (A.x1 - B.x0 > 0.25 * Math.min(ancho(a), ancho(b))) continue;
+      const razon = hb / ha;
+      if (razon < 0.65 || razon > 1 / 0.65) continue;
+      /* Misma línea de base o misma línea de altura (la «p» baja, la «b»
+       * sube, pero comparten una de las dos): la flama entre las alas de un
+       * escudo no comparte ninguna. */
+      const m = 0.15 * Math.min(ha, hb);
+      if (Math.abs(A.y0 - B.y0) > m && Math.abs(A.y1 - B.y1) > m) continue;
+      padre[raiz(a)] = raiz(b);
+    }
+  }
+  const tamRenglon = new Map<number, number>();
+  for (const k of orden) tamRenglon.set(raiz(k), (tamRenglon.get(raiz(k)) ?? 0) + 1);
+  const esLetra = (k: number) =>
+    compacto(k) && (tamRenglon.get(raiz(k)) ?? 0) >= LETRAS_POR_RENGLON;
+
+  /* 3 · Lo transparente al final, para saber si la letra toca el fondo de afuera. */
+  const lleno = new Uint8Array(n);
+  for (const i of interior.indices) lleno[i] = 1;
+  const tocaAfuera = new Uint8Array(cajas.length);
+  for (let i = 0; i < n; i++) {
+    if (antes[i] || lleno[i]) continue;
+    const x = i % w;
+    const vec = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w];
+    for (const j of vec) if (j >= 0 && j < n && antes[j]) tocaAfuera[etiqueta[j]!] = 1;
+  }
+
+  /* 4 · Piezas llenadas (vecindad 4) y su letra. */
+  const salida: Mascara = interior.mascara.slice();
+  const visto = new Uint8Array(n);
+  let abiertos = 0;
+  for (const s of interior.indices) {
+    if (visto[s]) continue;
+    const pieza: number[] = [];
+    const votos = new Map<number, number>();
+    let cab = 0;
+    let fin = 0;
+    visto[s] = 1;
+    cola[fin++] = s;
+    while (cab < fin) {
+      const i = cola[cab++]!;
+      pieza.push(i);
+      const x = i % w;
+      const vec = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w];
+      for (const j of vec) {
+        if (j < 0 || j >= n) continue;
+        if (antes[j]) votos.set(etiqueta[j]!, (votos.get(etiqueta[j]!) ?? 0) + 1);
+        else if (lleno[j] && !visto[j]) {
+          visto[j] = 1;
+          cola[fin++] = j;
+        }
+      }
+    }
+    let letra = -1;
+    let mejor = 0;
+    for (const [k, v] of votos)
+      if (v > mejor) {
+        mejor = v;
+        letra = k;
+      }
+    if (letra < 0 || !esLetra(letra) || !tocaAfuera[letra]) continue;
+    if (pieza.length > HUECO_MAXIMO_DE_LETRA * alto(letra) * ancho(letra)) continue;
+    /* Del color del fondo: cada píxel más cerca del fondo que de su letra
+     * (el antialias de un hueco angosto, a medio camino, cuenta del lado
+     * que le toca), y casi el fondo en el núcleo. */
+    const L = cajas[letra]!;
+    const lr = L.r / L.k;
+    const lg = L.g / L.k;
+    const lb = L.b / L.k;
+    if (Math.abs(lr - fr) + Math.abs(lg - fg) + Math.abs(lb - fb) < 90) continue;
+    let deFondo = 0;
+    for (const i of pieza) {
+      const r = data[i * 4]!;
+      const g = data[i * 4 + 1]!;
+      const b = data[i * 4 + 2]!;
+      const aFondo = Math.abs(r - fr) + Math.abs(g - fg) + Math.abs(b - fb);
+      const aLetra = Math.abs(r - lr) + Math.abs(g - lg) + Math.abs(b - lb);
+      if (aFondo < aLetra) deFondo++;
+    }
+    if (deFondo < FRACCION_FONDO_DEL_HUECO * pieza.length) continue;
+    for (const i of pieza) salida[i] = false;
+    abiertos += pieza.length;
+  }
+  if (!abiertos) return { ...interior, abiertos: 0 };
+  const indices = Int32Array.from(Array.from(interior.indices).filter((i) => salida[i]));
+  return { mascara: salida, llenados: indices.length, indices, abiertos };
+}
