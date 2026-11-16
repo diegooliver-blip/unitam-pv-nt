@@ -177,6 +177,16 @@ export function useArrastreDelLogo<Id>(o: {
         sobre: null,
         raf: 0,
       };
+      /* CAPTURA DESDE QUE SE APRIETA (v44, 1920×1080 con ratón). El dedo ya
+       * viene capturado por el navegador; el ratón no: si el primer movimiento
+       * salía del botón antes de pasar el umbral (un jalón rápido desde la
+       * tira), los `pointermove` iban a otro elemento, el gesto nunca empezaba
+       * y soltar sobre el punto no asignaba nada. */
+      try {
+        ev.currentTarget.setPointerCapture(ev.pointerId);
+      } catch {
+        /* Puntero ya liberado: el gesto sigue sin captura. */
+      }
     },
     onPointerMove: (ev: PointerEvent<HTMLElement>) => {
       const g = gesto.current;
