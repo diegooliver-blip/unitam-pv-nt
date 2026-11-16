@@ -1,5 +1,6 @@
 import {
   Fragment,
+  startTransition,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -1318,13 +1319,19 @@ export function Editor({
      * coloca solos los logotipos que esperan en la bandeja; sustituye la
      * colocación automática del 2026-10-23. */
     const prim = marcadas.find((x) => x.clave === enfocada) ?? marcadas[0];
-    if (prim) {
-      setEnfocada(prim.clave);
-      setAlTamano((m) => ({ ...m, [prim.clave]: true }));
-    }
-    setAMano(null);
-    setDesplegada(null);
-    setSeccion("que");
+    /* EL TOQUE RESPONDE PRIMERO (v44 R9): abrir «Tamaño y ajustes» era la
+     * interacción más lenta del estudio (≈160–208 ms). Como transición, React
+     * pinta el toque de inmediato y arma el menú en trozos; se muestra y se
+     * calcula exactamente lo mismo. */
+    startTransition(() => {
+      if (prim) {
+        setEnfocada(prim.clave);
+        setAlTamano((m) => ({ ...m, [prim.clave]: true }));
+      }
+      setAMano(null);
+      setDesplegada(null);
+      setSeccion("que");
+    });
   };
   /** Pestaña «Posición»: lo que hacía «Atrás» desde el tamaño. */
   const aPosiciones = () => {

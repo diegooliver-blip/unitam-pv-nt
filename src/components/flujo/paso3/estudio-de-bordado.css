@@ -1679,3 +1679,21 @@ body:has([data-testid="estudio-de-arreglo"]) .agregar-otro {
     display: none;
   }
 }
+
+/* LAS TARJETAS DE ORIGEN A LO ANCHO DEL SELECTOR (v44 S-H11). En el iPad
+ * vertical (810 px) «Logotipo · Texto» ocupa todo el panel y las tres
+ * tarjetas (QR · Logotipos que ya existen · Desde esta tablet) quedaban en
+ * una columna angosta al centro: la retícula se rompía. Las mismas tres
+ * columnas que ya tienen desde 900 px; ninguna opción cambia de lugar. */
+@media (min-width: 600px) and (max-width: 899px) {
+  .estudio-editor .que-va__panel .lt-burbujas {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .estudio-editor .que-va__panel .lt-burbujas > .tela-burbuja,
+  .estudio-editor .que-va__panel .lt-burbujas > .tela-burbuja .tela-burbuja__cuerpo {
+    min-width: 0;
+    width: 100%;
+  }
+}
