@@ -14,15 +14,10 @@ test("en /logotipo el detector se baja una vez y la segunda carga no vuelve a pe
   page,
 }) => {
   test.slow();
-  /* PENDIENTE CONOCIDO (v44 ola 2): con el build del 15-nov el modelo SIGUE
-   * bajándose dos veces. Precalentar sólo el worker del pipeline no basta:
-   * `sembrarFoto` y `prepararFoto` (pre-analisis-navegador.ts:104 y :131),
-   * llamados en el hilo principal desde preparar-logotipo.ts:574 y
-   * logo-imagen.ts:648, esperan su propio detector (`esperarDetector`) además
-   * del que anida el worker. Arreglarlo toca la arquitectura del pipeline; va
-   * como pendiente. `test.fail` marca el defecto vivo: el día que se arregle,
-   * esta prueba avisa y se quita la marca. */
-  test.fail(true, "el detector todavía se pide dos veces (R7 pendiente)");
+  /* Ola 3: precalentar sólo el worker del pipeline no bastaba. La siembra del
+   * ajuste del ERP (`sembrarFoto`, y `prepararFoto` al leerla) esperaba un
+   * detector propio en el hilo principal sólo para armar la llave de la caché.
+   * Ahora lo sembrado se busca por huella antes de tocar el detector. */
   const modelo: string[] = [];
   const fallidas: string[] = [];
   const avisos: string[] = [];

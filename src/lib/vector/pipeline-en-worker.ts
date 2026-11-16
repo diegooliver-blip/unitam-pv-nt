@@ -31,6 +31,10 @@ export type MensajeAlPipeline =
     }
   /** Arranca el worker y carga detector y trazador SIN foto (al entrar a 4.1). */
   | { tipo: "precalentar" }
+  /** La caja del logotipo que propone el pre-análisis, para sugerir el recuadro
+   *  de «Marca tu logotipo» (v44, R7: así no nace otro detector en la pantalla,
+   *  y la corrida queda en la caché del worker para el pipeline). */
+  | { tipo: "caja-del-logo"; id: number; src: string }
   | {
       tipo: "rasterizado";
       idRaster: number;
@@ -46,6 +50,7 @@ export type MensajeDelPipeline =
   | { tipo: "rasterizar"; id: number; idRaster: number; svg: string; ancho: number; alto: number }
   | { tipo: "antes-del-vector"; id: number; resultado: LogotipoPreparado }
   | { tipo: "listo"; id: number; resultado: LogotipoPreparado }
+  | { tipo: "caja-del-logo"; id: number; caja: CajaDelLogo | null }
   | { tipo: "error"; id: number; mensaje: string; nombre: string };
 
 /** Hay Worker de módulo y OffscreenCanvas: la ruta del worker. Si no, el
@@ -116,10 +121,20 @@ type Pendiente = {
 };
 const pendientes = new Map<number, Pendiente>();
 
+/** Caja en píxeles de la foto ya escalada por el pre-análisis. */
+export type CajaDelLogo = { x: number; y: number; ancho: number; alto: number };
+const cajasPendientes = new Map<
+  number,
+  { listo: (c: CajaDelLogo | null) => void; falla: (e: Error) => void }
+>();
+
 function fallarTodo(e: Error): void {
   const todos = [...pendientes.values()];
   pendientes.clear();
   for (const p of todos) p.falla(e);
+  const cajas = [...cajasPendientes.values()];
+  cajasPendientes.clear();
+  for (const c of cajas) c.falla(e);
 }
 
 /** Termina el worker y lo olvida: el siguiente pedido arranca otro. */
@@ -173,6 +188,13 @@ function elWorker(): Worker {
       );
       return;
     }
+    const c = cajasPendientes.get(m.id);
+    if (c) {
+      cajasPendientes.delete(m.id);
+      if (m.tipo === "caja-del-logo") c.listo(m.caja);
+      else if (m.tipo === "error") c.falla(new Error(m.mensaje));
+      return;
+    }
     const p = pendientes.get(m.id);
     if (!p) return;
     if (m.tipo === "etapa") {
@@ -183,6 +205,7 @@ function elWorker(): Worker {
       }
       return;
     }
+    if (m.tipo === "caja-del-logo") return;
     if (m.tipo === "antes-del-vector") {
       try {
         p.onAntesDelVector?.(m.resultado);
@@ -215,6 +238,24 @@ export function precalentarWorker(): void {
   } catch {
     /* sin worker, el pipeline cae al hilo principal como siempre */
   }
+}
+
+/** La caja del logotipo según el pre-análisis, calculada EN EL WORKER. Lanza
+ *  si no hay worker o si el worker falla; quien llama decide el respaldo. */
+export function cajaDelLogoEnWorker(src: string): Promise<CajaDelLogo | null> {
+  if (!pipelineEnWorkerDisponible()) return Promise.reject(new Error("sin worker"));
+  return new Promise((listo, falla) => {
+    siguiente += 1;
+    const id = siguiente;
+    cajasPendientes.set(id, { listo, falla });
+    try {
+      const m: MensajeAlPipeline = { tipo: "caja-del-logo", id, src };
+      elWorker().postMessage(m);
+    } catch (e) {
+      cajasPendientes.delete(id);
+      falla(e instanceof Error ? e : new Error(String(e)));
+    }
+  });
 }
 
 export function prepararEnWorker(

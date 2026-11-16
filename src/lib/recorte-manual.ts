@@ -88,8 +88,13 @@ export function arrastrar(
 export async function sugerirCaja(src: string, ancho: number, alto: number): Promise<Caja | null> {
   const { prepararFoto, LADO_MAXIMO_DE_ENTRADA } =
     await import("@/lib/vector/pre-analisis-navegador");
-  const f = await prepararFoto(src);
-  const c = f.preAnalisis.diagnostico.logo.caja;
+  /* v44, R7: en el worker del pipeline cuando lo hay. En la pantalla nacía un
+   * segundo detector (el modelo se bajaba dos veces) y la corrida no quedaba
+   * en la caché que luego usa el pipeline, que vive en el worker. */
+  const { cajaDelLogoEnWorker } = await import("@/lib/vector/pipeline-en-worker");
+  const c = await cajaDelLogoEnWorker(src).catch(
+    async () => (await prepararFoto(src)).preAnalisis.diagnostico.logo.caja,
+  );
   if (!c) return null;
   const escala = Math.min(1, LADO_MAXIMO_DE_ENTRADA / Math.max(ancho, alto));
   const r = 1 / escala;

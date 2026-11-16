@@ -57,6 +57,23 @@ self.onmessage = (e: MessageEvent<MensajeAlPipeline>) => {
     else p.falla(new Error(m.error));
     return;
   }
+  if (m.tipo === "caja-del-logo") {
+    const { id, src } = m;
+    void import("@/lib/vector/pre-analisis-navegador")
+      .then((p) => p.prepararFoto(src))
+      .then(
+        (f) =>
+          enviar({ tipo: "caja-del-logo", id, caja: f.preAnalisis.diagnostico.logo.caja ?? null }),
+        (e: unknown) =>
+          enviar({
+            tipo: "error",
+            id,
+            mensaje: e instanceof Error ? e.message : String(e),
+            nombre: e instanceof Error ? e.name : "Error",
+          }),
+      );
+    return;
+  }
   if (m.tipo === "precalentar") {
     precargarDetector();
     void ENTORNO_DEL_NAVEGADOR.prepararTrazador().catch(() => undefined);
