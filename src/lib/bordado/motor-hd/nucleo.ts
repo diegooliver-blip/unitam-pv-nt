@@ -861,7 +861,14 @@ export function renderBordadoHDNucleo(
   const ladoVista = Math.max(16, Math.min(lado, op.ladoPantalla ?? lado));
   const ev = lado / ladoVista;
   const fChico = Math.min(1, Math.max(0, (500 - ladoVista) / 350));
-  const subida = Math.max(1.5, 0.6 * pxPorMm, ev > 1.5 ? 2 * ev : 0);
+  const subida0 = Math.max(1.5, 0.6 * pxPorMm);
+  const subida = Math.max(subida0, ev > 1.5 ? Math.max(2 * ev, 1.0 * pxPorMm) : 0);
+  // RELIEVE 3D A TAMAÑO DE PRENDA (2026-11-16, «como el 3D» de PB534): con la
+  // subida ancha la pendiente por px de capa se aplanaba y el bisel no se
+  // iluminaba. La pendiente se mide por px de PANTALLA (`gBisel`), como el
+  // relieve en mm de BordadoRealista, y la orilla se hunde en la tela con
+  // oclusión a esa escala (`HUNDE_ORILLA`, su 0.55 → 1 en ~0.9 mm).
+  const gBisel = ev > 1.5 ? subida / subida0 : 1;
   const altura = new Float32Array(N);
   for (let p = 0; p < N; p++) {
     if (!lab[p]) continue;
@@ -909,6 +916,7 @@ export function renderBordadoHDNucleo(
   const out = new Uint8ClampedArray(N * 4);
   const tipo = new Uint8Array(N);
   const angulo = new Float32Array(N);
+  const bordeVista = ev > 1.5 ? new Float32Array(N) : null;
   const kRaw = new Float32Array(N),
     espec = new Float32Array(N),
     fino = new Uint8Array(N);
@@ -944,8 +952,8 @@ export function renderBordadoHDNucleo(
       const bri = satin
         ? 0.8 + 0.25 * Math.sqrt(Math.min(1, dt[p]! / Math.max(1, medioAncho[p]!)))
         : 1;
-      const hx = (x > 0 && x < W - 1 ? altura[p + 1]! - altura[p - 1]! : 0) * 0.8;
-      const hy = (y > 0 && y < H - 1 ? altura[p + W]! - altura[p - W]! : 0) * 0.8;
+      const hx = (x > 0 && x < W - 1 ? altura[p + 1]! - altura[p - 1]! : 0) * 0.8 * gBisel;
+      const hy = (y > 0 && y < H - 1 ? altura[p + W]! - altura[p - W]! : 0) * 0.8 * gBisel;
       const borde = 0.55 + 0.45 * altura[p]!;
       let fase0 = 0;
       if (satin) {
@@ -1022,6 +1030,7 @@ export function renderBordadoHDNucleo(
         kk += (0.3 + 0.8 * lamb) * surco * pen * (1 + ruido);
       }
       kRaw[p] = (kk / 4) * borde * bri;
+      if (bordeVista) bordeVista[p] = borde;
       espec[p] = ss / 4;
       if (medioAncho[p]! < 3) fino[p] = 1;
       out[o + 3] = Math.round(255 * Math.min(1, Math.max(0, (alfaSuave[p]! - 0.5) * 4 + 0.5)));
@@ -1040,9 +1049,16 @@ export function renderBordadoHDNucleo(
     const piso = fino[p] ? 0.75 : 0.4;
     // hilos claros: rango comprimido y tope bajo — el relieve no se quema a
     // blanco plano y el valle se ve gris de hilo, no negro
+    // A tamaño de prenda la orilla del hilo claro se hunde FUERA del rango
+    // comprimido (si no, el blanco se veía plano a 60 y 300 px).
+    const bo = bordeVista ? bordeVista[p]! : 1;
     const k = Math.max(
       piso,
-      lum > 0.8 ? Math.min(0.97, 0.46 + 0.68 * k0) : Math.min(BRILLO_TOPE, k0 * G),
+      lum > 0.8
+        ? bordeVista
+          ? Math.min(0.97, 0.36 + (0.8 * k0) / bo) * bo * bo
+          : Math.min(0.97, 0.46 + 0.68 * k0)
+        : Math.min(BRILLO_TOPE, k0 * G),
     );
     const kc = Math.min(1, k);
     const blanco = Math.min(
