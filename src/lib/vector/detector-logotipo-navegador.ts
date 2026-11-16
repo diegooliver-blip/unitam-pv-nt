@@ -90,11 +90,31 @@ const sinNavegador = () =>
 
 export function precargarDetector(): void {
   if (sinNavegador()) return;
+  if (typeof Worker === "undefined") return;
+  /* UNA SOLA CARGA DEL MODELO (v44, R7). En la pantalla, si el pipeline corre
+   * en su worker, el detector que de verdad se usa es el que ESE worker anida.
+   * Arrancar otro aquí bajaba `detector-logotipo.onnx` y su wasm dos veces a la
+   * vez (una salía ERR_CACHE_WRITE_FAILURE y la otra ERR_ABORTED). Ahora la
+   * pantalla sólo precalienta el worker del pipeline; el detector propio de la
+   * pantalla nace únicamente si alguien lo espera aquí (`esperarDetector`, la
+   * ruta de respaldo o la sugerencia del recorte manual). */
+  if (typeof window !== "undefined") {
+    void import("@/lib/vector/pipeline-en-worker")
+      .then((m) => {
+        if (m.pipelineEnWorkerDisponible()) m.precalentarWorker();
+        else precargarAqui();
+      })
+      .catch(() => precargarAqui());
+    return;
+  }
+  precargarAqui();
+}
+
+function precargarAqui(): void {
   /* El trazador (vtracer, WASM) también se precarga: el trazo lo espera antes
    * de trazar (v2), y así la espera casi nunca se nota. Import diferido: no
    * entra a la carga inicial. */
   void import("@/lib/vector/vtracer-motor").then((m) => m.prepararVtracer()).catch(() => undefined);
-  if (typeof Worker === "undefined") return;
   void arrancar();
 }
 

@@ -781,6 +781,28 @@ export const selloHD = (t: TipoProcesamientoHD, ancho?: number, recorteAncho?: n
 /* ── NAVEGADOR ────────────────────────────────────────────────────────── */
 
 let gpu: Promise<boolean> | null = null;
+/** SIN ADAPTADOR, SE RECUERDA (v44, R7). Cada `requestAdapter()` que vuelve
+ *  vacío deja en consola «No available adapters.». La tablet que no tiene
+ *  adaptador no lo gana de una carga a otra: se anota y no se vuelve a pedir
+ *  en un día (el wasm/servidor siguen igual). Sólo es una comodidad del
+ *  equipo: si el almacenamiento falla, se pregunta como antes. */
+const LLAVE_SIN_ADAPTADOR = "unitam:webgpu-sin-adaptador";
+const VIGENCIA_SIN_ADAPTADOR_MS = 24 * 60 * 60 * 1000;
+function sinAdaptadorRecordado(): boolean {
+  try {
+    const t = Number(localStorage.getItem(LLAVE_SIN_ADAPTADOR));
+    return t > 0 && Date.now() - t < VIGENCIA_SIN_ADAPTADOR_MS;
+  } catch {
+    return false;
+  }
+}
+function recordarSinAdaptador(): void {
+  try {
+    localStorage.setItem(LLAVE_SIN_ADAPTADOR, String(Date.now()));
+  } catch {
+    /* sin almacenamiento: se volverá a preguntar */
+  }
+}
 /** WebGPU de verdad: `navigator.gpu` Y un adaptador que responda. */
 export function hayWebGPU(): Promise<boolean> {
   if (gpu) return gpu;
@@ -789,7 +811,10 @@ export function hayWebGPU(): Promise<boolean> {
       const n = (typeof navigator !== "undefined" ? navigator : null) as
         (Navigator & { gpu?: { requestAdapter: () => Promise<unknown> } }) | null;
       if (!n?.gpu) return false;
-      return (await n.gpu.requestAdapter()) != null;
+      if (sinAdaptadorRecordado()) return false;
+      const si = (await n.gpu.requestAdapter()) != null;
+      if (!si) recordarSinAdaptador();
+      return si;
     } catch {
       return false;
     }
