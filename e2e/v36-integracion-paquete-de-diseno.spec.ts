@@ -90,9 +90,19 @@ test.beforeEach(() => {
  *
  * Un arte que no pasó por el portal no tiene vector, y el cierre lo dice con
  * esas palabras —y con el arreglo— en vez de ofrecer una carpeta que iría sin
- * el arte dentro. */
+ * el arte dentro.
+ *
+ * SALTADA: LO QUE PROTEGÍA YA NO EXISTE POR ORDEN DE DIEGO. Desde el
+ * 2026-10-26 «Pedido levantado» no muestra la entrega a Diseño (fichas,
+ * carpeta, alta para el NT, nombre del logotipo): DEFINIDO-POR-DIEGO.md,
+ * «2026-10-26 · Estudio de bordado: arrastre, posiciones y pedido levantado»,
+ * último punto; commit ae45ea03 la desmontó de `ComprobanteLevantado` y
+ * 659003b2 (2026-11-15) borró `EntregaADiseno.tsx`, ya sin montar. Diseño
+ * recibe el pedido en el NT. Ni `descargar-paquete`, ni `sin-paquete`, ni
+ * `ficha-para-diseno` existen ya en `src/`. Vuelve el día que Diego pida otra
+ * vez la carpeta en pantalla. */
 
-test("sin pasar por el portal, el camino automático ya deja arte para la carpeta", async ({
+test.skip("sin pasar por el portal, el camino automático ya deja arte para la carpeta", async ({
   page,
 }, info) => {
   await clienteYPrenda(page);

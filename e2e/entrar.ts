@@ -441,7 +441,14 @@ export async function asignarPosicion(page: Page, parte?: string): Promise<void>
         .getByTestId(`parte-${parte.replace(/\s+/g, "-")}`)
         .getAttribute("data-puesta")) !== "si"
     : false;
-  if (sinPoner || (await listo.isDisabled())) {
+  /* SUBIR NO ES ASIGNAR (Diego, 2026-10-26; `alAjustes` en paso3/Editor.tsx):
+   * abrir «Tamaño y ajustes» ya no coloca solo al logotipo que espera en la
+   * bandeja, y la pestaña sigue encendida con él «Sin posición». Si alguno
+   * espera, la prueba lo pone como lo haría quien atiende. */
+  const esperando =
+    (await page.locator('[data-testid="logotipo-para-asignar"][data-sin-posicion="si"]').count()) >
+    0;
+  if (sinPoner || esperando || (await listo.isDisabled())) {
     const logos = page.getByTestId("logotipo-para-asignar");
     if ((await logos.count()) > 1) await logos.first().click();
     if (parte) await page.getByTestId(`parte-${parte.replace(/\s+/g, "-")}`).click();
