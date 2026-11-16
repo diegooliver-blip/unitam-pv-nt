@@ -53,6 +53,12 @@ export type OpcionesBordadoHD = {
   fondo?: "auto" | "alfa";
   /** Ángulo de las hileras del tatami en grados (eje x, y hacia abajo). Omisión 174. */
   anguloTatami?: number;
+  /** Lado mayor con el que el logo se VE en pantalla (px de dispositivo). Si
+   * es mucho menor que `ladoMayor` (logo de 40–120 px pintado desde una capa
+   * de 512), el hilo, el relieve y la sombra se engruesan a esa escala para
+   * que se sigan leyendo como bordado (lo que hacía BordadoRealista con su
+   * hilo de vista de 3.5 mm). Omisión: `ladoMayor`. */
+  ladoPantalla?: number;
 };
 
 export type DiagnosticoBordadoHD = {
@@ -189,6 +195,49 @@ export function medirPaleta(img: ImagenRGBA, maxHilos = 8): string[] {
     .sort((a, b) => b.n - a.n)
     .slice(0, maxHilos)
     .map((g) => rgbAHex(g.rgb));
+}
+
+/** Distancia RGB de `c` al segmento a→b (la mezcla antialias/JPEG de dos tonos). */
+function distASegmento(c: number[], a: number[], b: number[]): number {
+  const ab = [b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!];
+  const l2 = ab[0]! ** 2 + ab[1]! ** 2 + ab[2]! ** 2;
+  const t =
+    l2 < 1
+      ? 0
+      : Math.min(
+          1,
+          Math.max(
+            0,
+            ((c[0]! - a[0]!) * ab[0]! + (c[1]! - a[1]!) * ab[1]! + (c[2]! - a[2]!) * ab[2]!) / l2,
+          ),
+        );
+  return Math.hypot(
+    c[0]! - a[0]! - t * ab[0]!,
+    c[1]! - a[1]! - t * ab[1]!,
+    c[2]! - a[2]! - t * ab[2]!,
+  );
+}
+
+/** Un color del arte que no está en la paleta que llegó (caso real 2026-11-16:
+ * las gotas AZULES de un rociador salían rojas porque el mapa de hilos sólo
+ * traía rojo, negro y blanco). Un tono medido del arte que no es ningún hilo
+ * ni la mezcla de dos (ni de un hilo con el blanco del papel) es un hilo más,
+ * con el color del ARTE: nunca se cambia por el hilo más cercano de otro tono. */
+export const MEZCLA_MAX_RGB = 36;
+export function completarHilos(arte: ImagenRGBA, hilos: string[]): string[] {
+  const extremos = [...hilos.map(hexARgb), [255, 255, 255] as [number, number, number]];
+  const salida = [...hilos];
+  for (const hex of medirPaleta(arte, 12)) {
+    const c = hexARgb(hex);
+    let lejos = true;
+    for (let i = 0; i < extremos.length && lejos; i++)
+      for (let j = i; j < extremos.length && lejos; j++)
+        if (distASegmento(c, extremos[i]!, extremos[j]!) <= MEZCLA_MAX_RGB) lejos = false;
+    if (!lejos) continue;
+    salida.push(hex);
+    extremos.push(c);
+  }
+  return salida;
 }
 
 /* ---------- 3. Transformada de distancia (Felzenszwalb–Huttenlocher) ---------- */
@@ -376,7 +425,9 @@ export function renderBordadoHDNucleo(
   const N = W * H;
   const pxPorMm = W / (op.anchoMm ?? 90);
   const hilos = (
-    op.hilos && op.hilos.length ? op.hilos : medirPaleta(arte, op.maxHilos ?? 8)
+    op.hilos && op.hilos.length
+      ? completarHilos(arte, op.hilos)
+      : medirPaleta(arte, op.maxHilos ?? 8)
   ).slice(0, 254);
   const pal = hilos.map(hexARgb);
 
@@ -591,6 +642,41 @@ export function renderBordadoHDNucleo(
       }
   }
 
+  // 2d. Manchas de papel (caso real 2026-11-16): blanco opaco que el recorte
+  // dejó en el rincón de una letra (S, A). Una isla CLARA chica (< ~20 mm²)
+  // metida en el rincón de otro hilo y con boca a la tela (la rendija por
+  // donde el recorte no entró) es papel, no diseño: vuelve a ser tela. El blanco ENCERRADO por el diseño
+  // (relleno del escudo, rociador) no toca la tela y no se toca; un elemento
+  // blanco suelto sobre la tela (no pegado a otro hilo) tampoco.
+  {
+    const claroHilo = pal.map((c) => Math.min(c[0], c[1], c[2]) > 200);
+    if (claroHilo.some(Boolean)) {
+      const { id, area } = componentes(lab, W, H);
+      const maxMancha = Math.PI * (2.5 * pxPorMm) ** 2;
+      const nTela = new Float64Array(area.length),
+        nOtro = new Float64Array(area.length),
+        nOrilla = new Float64Array(area.length);
+      for (let p = 0; p < N; p++) {
+        const l = lab[p]!;
+        if (!l || !claroHilo[l - 1] || area[id[p]!]! >= maxMancha) continue;
+        const x = p % W;
+        let tela = false,
+          otro = false;
+        for (const q of [x > 0 ? p - 1 : -1, x < W - 1 ? p + 1 : -1, p - W, p + W]) {
+          if (q < 0 || q >= N || !lab[q]) tela = true;
+          else if (lab[q] !== l) otro = true;
+        }
+        if (tela || otro) nOrilla[id[p]!]!++;
+        if (tela) nTela[id[p]!]!++;
+        if (otro) nOtro[id[p]!]!++;
+      }
+      for (let p = 0; p < N; p++) {
+        const c = id[p]!;
+        if (lab[p] && nOtro[c]! > 0 && nTela[c]! >= Math.max(2, 0.04 * nOrilla[c]!)) lab[p] = 0;
+      }
+    }
+  }
+
   // 3. Distancia a la orilla de región (incluye la orilla con la tela).
   const orilla = new Uint8Array(N);
   for (let y = 0; y < H; y++)
@@ -767,8 +853,15 @@ export function renderBordadoHDNucleo(
   // Relieve: altura por región, sube en ~0.6 mm desde la orilla.
   // Salida chica (logo de 70–200 px en pantalla): puntada y relieve más
   // marcados para que se noten, sin ensuciar (fChico 0 a ≥500 px, 1 a ≤150 px).
-  const fChico = Math.min(1, Math.max(0, (500 - lado) / 350));
-  const subida = Math.max(1.5, 0.6 * pxPorMm);
+  // A TAMAÑO DE PRENDA (2026-11-16): la capa de 512 px se ve a 40–120 px; el
+  // navegador promedia ~8 px de capa en uno de pantalla y la puntada de 2 px se
+  // borra (se veía plano). `ev` = px de capa por px de pantalla: el relieve, la
+  // sombra y el hilo se engruesan a esa escala (como el hilo de vista de
+  // BordadoRealista), así se leen a 60 px sin cambiar nada a 1:1.
+  const ladoVista = Math.max(16, Math.min(lado, op.ladoPantalla ?? lado));
+  const ev = lado / ladoVista;
+  const fChico = Math.min(1, Math.max(0, (500 - ladoVista) / 350));
+  const subida = Math.max(1.5, 0.6 * pxPorMm, ev > 1.5 ? 2 * ev : 0);
   const altura = new Float32Array(N);
   for (let p = 0; p < N; p++) {
     if (!lab[p]) continue;
@@ -780,9 +873,10 @@ export function renderBordadoHDNucleo(
 
   // Sombra proyectada sobre la tela.
   const conSombra = op.sombra !== false;
-  const dsx = Math.max(1, Math.round(0.35 * pxPorMm)),
-    dsy = Math.max(1, Math.round(0.5 * pxPorMm));
-  const rs = Math.max(1, Math.round(0.4 * pxPorMm));
+  const evS = ev > 1.5 ? ev : 0;
+  const dsx = Math.max(1, Math.round(0.35 * pxPorMm), Math.round(0.8 * evS)),
+    dsy = Math.max(1, Math.round(0.5 * pxPorMm), Math.round(1.1 * evS));
+  const rs = Math.max(1, Math.round(0.4 * pxPorMm), Math.round(0.7 * evS));
   let sombra: Float32Array | null = null;
   if (conSombra) {
     const m = new Float32Array(N);
@@ -796,9 +890,11 @@ export function renderBordadoHDNucleo(
   }
 
   // Escala de puntada.
-  const pasoSatin = Math.max(3, 0.38 * pxPorMm);
-  const pasoFila = Math.max(3, 0.42 * pxPorMm);
-  const largoTat = Math.max(8, 2.6 * pxPorMm);
+  // hilo de vista: al menos ~2 px de pantalla por hilo (con menos, el
+  // navegador lo promedia y se ve plano)
+  const pasoSatin = Math.max(3, 0.38 * pxPorMm, 2.2 * evS);
+  const pasoFila = Math.max(3, 0.42 * pxPorMm, 2.4 * evS);
+  const largoTat = Math.max(8, 2.6 * pxPorMm, 8 * evS);
   const thTat = ((op.anguloTatami ?? 174) * Math.PI) / 180;
   const L = [-0.55, -0.62, 0.56] as const; // luz arriba-izquierda
   const Ln = Math.hypot(L[0], L[1], L[2]);
