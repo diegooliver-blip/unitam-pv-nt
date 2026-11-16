@@ -92,9 +92,12 @@ export async function sugerirCaja(src: string, ancho: number, alto: number): Pro
    * segundo detector (el modelo se bajaba dos veces) y la corrida no quedaba
    * en la caché que luego usa el pipeline, que vive en el worker. */
   const { cajaDelLogoEnWorker } = await import("@/lib/vector/pipeline-en-worker");
-  const c = await cajaDelLogoEnWorker(src).catch(
-    async () => (await prepararFoto(src)).preAnalisis.diagnostico.logo.caja,
-  );
+  /* C36 (FIRESA): sobre fondo liso la sugerencia crece a toda la tinta vecina
+   * (emblema + texto), `cajaSugeridaDe`. El recorte del pipeline no cambia. */
+  const c = await cajaDelLogoEnWorker(src).catch(async () => {
+    const { cajaSugeridaDe } = await import("@/lib/vector/caja-sugerida");
+    return cajaSugeridaDe((await prepararFoto(src)).preAnalisis);
+  });
   if (!c) return null;
   const escala = Math.min(1, LADO_MAXIMO_DE_ENTRADA / Math.max(ancho, alto));
   const r = 1 / escala;

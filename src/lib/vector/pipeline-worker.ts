@@ -59,19 +59,19 @@ self.onmessage = (e: MessageEvent<MensajeAlPipeline>) => {
   }
   if (m.tipo === "caja-del-logo") {
     const { id, src } = m;
-    void import("@/lib/vector/pre-analisis-navegador")
-      .then((p) => p.prepararFoto(src))
-      .then(
-        (f) =>
-          enviar({ tipo: "caja-del-logo", id, caja: f.preAnalisis.diagnostico.logo.caja ?? null }),
-        (e: unknown) =>
-          enviar({
-            tipo: "error",
-            id,
-            mensaje: e instanceof Error ? e.message : String(e),
-            nombre: e instanceof Error ? e.name : "Error",
-          }),
-      );
+    void Promise.all([
+      import("@/lib/vector/pre-analisis-navegador").then((p) => p.prepararFoto(src)),
+      import("@/lib/vector/caja-sugerida"),
+    ]).then(
+      ([f, s]) => enviar({ tipo: "caja-del-logo", id, caja: s.cajaSugeridaDe(f.preAnalisis) }),
+      (e: unknown) =>
+        enviar({
+          tipo: "error",
+          id,
+          mensaje: e instanceof Error ? e.message : String(e),
+          nombre: e instanceof Error ? e.name : "Error",
+        }),
+    );
     return;
   }
   if (m.tipo === "precalentar") {
