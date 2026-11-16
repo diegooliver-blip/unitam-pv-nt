@@ -16,6 +16,10 @@ import { abrirTalla, clienteNuevo, elegirCamino, entrar } from "./entrar";
 
 const AXE = "https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.2/axe.min.js";
 
+/* La CSP de la app no deja cargar scripts de cdnjs; axe se inyecta solo en la
+ * prueba, así que aquí se omite la CSP (la app no cambia). */
+test.use({ bypassCSP: true });
+
 async function contrasteMalo(page: Page, selectores: string[]): Promise<string[]> {
   if (!(await page.evaluate(() => "axe" in window))) await page.addScriptTag({ url: AXE });
   return page.evaluate(async (sel) => {
