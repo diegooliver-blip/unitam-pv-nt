@@ -259,7 +259,9 @@
 .prendas-tarjeta__nombre {
   /* Se salta por palabra, nunca a media palabra (auditoría 2026-11-14:
    * «DIGITALIZACIÓ/N»). Sólo una palabra que no cabe sola en el renglón
-   * (una clave como «BLCSML0A2138D») se parte. */
+   * (una clave como «BLCSML0A2138D») se parte.
+   * Hasta 3 renglones (v44, H18): a 1536×730 con 2 se cortaba antes del
+   * color/modelo. El nombre no se reordena; la foto cede el alto. */
   overflow-wrap: break-word;
   display: -webkit-box;
   /* Tres renglones (v44 H18): con dos, el color quedaba fuera. */

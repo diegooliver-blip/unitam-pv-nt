@@ -972,6 +972,24 @@
 .cierre-tela__paso:has(.cierre-tela__firma) .cierre-tela__lista {
   overflow: visible;
 }
+/* EL TEXTO NO SE CORTA A MEDIA LÍNEA BAJO EL RESUMEN (v44, S-H3). La firma
+ * se recorre con el scroll del momento; a 810×1080 el texto legal quedaba
+ * rebanado en el borde, justo bajo el resumen de arriba. Un desvanecido de
+ * 16 px cuelga de la banda (no es sticky ni sigue al scroll: es parte de la
+ * banda) y lo que se enfoca o se lleva a la vista se detiene debajo de él.
+ * No hay máscara en el momento: le crearía un contexto de apilamiento y
+ * recortaría el modal de «Borrar firma». */
+.armazon:has(.cierre-tela__firma) .armazon-cabeza::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 16px;
+  background: linear-gradient(to bottom, var(--background), transparent);
+  pointer-events: none;
+}
+.armazon__momento:has(.cierre-tela__firma) {
+  scroll-padding-top: 16px;
+}
 
 /* «¿CUÁNTO DEJA HOY?» MÁS CHICO (Diego, 2026-10-23): en «Cobro y levantar» la
  * pregunta baja al tamaño de la de la firma y el cuerpo se aprieta. */
