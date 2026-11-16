@@ -163,6 +163,53 @@ export function esFranjaPasante(
   return false;
 }
 
+/** ¿La puerta es ANCHA PARA SU CUARTO? (2026-11-16, escudo con flama y
+ *  rociador). La puerta se mide contra el lienzo (`PUERTA_CERRADA`), pero un
+ *  cuarto chico con una puerta casi de su tamaño no es un cuarto: es la
+ *  muesca de una letra abierta (las dos bocas de la «S» de un rótulo grueso,
+ *  ~60 px con puerta de ~15) y llenarla pinta de blanco lo que en el arte es
+ *  fondo. Un interior de verdad tiene la puerta chica frente a su tamaño: el
+ *  relleno de un escudo que la flama rompe (~400 px, puerta ≤ 18), el oso de
+ *  Bimbo, la O con una rendija de antialias. Puerta = píxeles de la pieza que
+ *  tocan el fondo alcanzado; lado = lado mayor de la caja de la pieza. */
+export const PUERTA_RELATIVA_MAXIMA = 0.15;
+export const CUARTO_CHICO = 0.12;
+export function puertaAnchaParaElCuarto(
+  pieza: readonly number[],
+  ancho: number,
+  afuera: Uint8Array,
+  mascara: Mascara,
+): boolean {
+  const n = afuera.length;
+  let puerta = 0;
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -1;
+  let y1 = -1;
+  const toca = (j: number) => j >= 0 && j < n && afuera[j] === 1 && !mascara[j];
+  for (const i of pieza) {
+    const x = i % ancho;
+    const y = (i - x) / ancho;
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+    if (
+      (x > 0 && toca(i - 1)) ||
+      (x < ancho - 1 && toca(i + 1)) ||
+      toca(i - ancho) ||
+      toca(i + ancho)
+    )
+      puerta++;
+  }
+  const lado = Math.max(x1 - x0 + 1, y1 - y0 + 1);
+  /* Sólo un cuarto CHICO frente al lienzo: en uno grande la puerta se
+   * sobremide (el fondo alcanzado bordea pasillos largos, como la franja
+   * blanca entre los dos contornos del escudo) y el relleno se perdía. */
+  const lienzo = Math.max(ancho, n / ancho);
+  return lado < CUARTO_CHICO * lienzo && puerta > PUERTA_RELATIVA_MAXIMA * lado;
+}
+
 /** Llena todo lo transparente que no se alcanza desde la orilla del lienzo
  *  por un paso más ancho que la puerta (`PUERTA_CERRADA`). Una máscara sin
  *  tinta se devuelve igual (no hay logotipo que encierre nada). */
@@ -349,6 +396,7 @@ export function conInteriorLleno(
         }
     }
     if (!encerrada && !(conPuertas && esCuarto)) continue;
+    if (!encerrada && puertaAnchaParaElCuarto(pieza, ancho, afuera, mascara)) continue;
     if (!encerrada && esColorDelFondo) {
       /* Se mide en el NÚCLEO de la pieza (a ≥ 4 px de la tinta): el halo del
        * JPEG y el antialias pegados a las letras no son del fondo ni del logo. */
