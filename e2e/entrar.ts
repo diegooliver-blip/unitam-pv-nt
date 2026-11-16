@@ -436,11 +436,14 @@ export async function asignarPosicion(page: Page, parte?: string): Promise<void>
   await expect(listo).toBeVisible();
   /* Desde el 2026-10-23 la pestaña ya no se apaga (el sistema coloca solo lo
    * que espera); con `parte`, la prueba la pone ella misma. */
+  /* SUBIR NO ES ASIGNAR (Diego, 2026-10-26): ya nada se coloca solo al abrir
+   * «Tamaño y ajustes». Sin `parte`, si ninguna parte lleva logotipo todavía,
+   * la prueba pone uno ella misma (la más usada), como lo haría quien atiende. */
   const sinPoner = parte
     ? (await page
         .getByTestId(`parte-${parte.replace(/\s+/g, "-")}`)
         .getAttribute("data-puesta")) !== "si"
-    : false;
+    : (await page.locator('[data-testid^="parte-"][data-puesta="si"]').count()) === 0;
   if (sinPoner || (await listo.isDisabled())) {
     const logos = page.getByTestId("logotipo-para-asignar");
     if ((await logos.count()) > 1) await logos.first().click();
@@ -498,7 +501,11 @@ export async function alTamanoEnLaPrenda(page: Page, parte?: string): Promise<vo
     await siguiente.click();
   }
   await expect(generar.or(listo).first()).toBeVisible();
-  if (await listo.isVisible()) await asignarPosicion(page, parte);
+  /* Si «Tamaño y ajustes» ya es la pestaña abierta (la posición se asignó
+   * antes, p. ej. con `asignarPosicion`), no se vuelve a «Posición»: los
+   * `parte-*` sólo existen ahí y esperarlos colgaba la prueba. */
+  if ((await listo.isVisible()) && (await listo.getAttribute("aria-selected")) !== "true")
+    await asignarPosicion(page, parte);
   await expect(generar).toBeVisible();
 }
 

@@ -102,8 +102,12 @@ test("la clave propuesta avisa que el directorio ya no está completo", async ({
 
   /* La propuesta de clave llega con el catálogo de claves, que se trae en
    * diferido: se espera al hecho —la clave escrita en el renglón—, no a un
-   * reloj. */
-  await expect(page.getByText(/conf[ií]rmala/i)).toBeVisible({ timeout: 20000 });
+   * reloj. Desde el lote 4 de v44 (8fbd3d88, «alta sin leyenda interna») el
+   * aviso bajo el nombre ya no dice «Clave sin comprobar contra todo el ERP:
+   * confírmala ahí» sino lo que la vendedora tiene que hacer. */
+  await expect(page.getByText(/revisa en el erp que el cliente no exista ya/i)).toBeVisible({
+    timeout: 20000,
+  });
 
   /* Y el aviso es una NOTA, no un freno: el alta sigue su curso. Si algún día
    * esto bloquea, la vendedora se queda sin poder dar de alta a nadie por un

@@ -218,9 +218,12 @@ test("el pedido levantado ya no ofrece documentos, imprimir ni enviar", async ({
   /* La tela de muestra frena «Levantar» con un logotipo nuevo (D5, limpieza
    * del flujo del 15-oct): se confirma como lo haría quien atiende. */
   await confirmarTelaDeMuestra(page);
-  await irAlCierre(page, "levantar");
   await cobrarLoDeHoy(page);
-  await irAlCierre(page, "levantar");
+  /* Con bordado no hay sub-paso «levantar»: «Levantar el pedido» vive bajo la
+   * firma (Diego, 2026-10-28). Revisar la tela de muestra regresa a
+   * «pedido», así que se vuelve a la firma, que sigue firmada. */
+  await irAlCierre(page, "firma");
+  await expect(page.getByTestId("huellas-de-la-firma")).toBeVisible();
   await page.getByRole("button", { name: "Levantar el pedido", exact: true }).click();
   await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
 
