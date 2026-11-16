@@ -17,7 +17,11 @@ import sharp from "sharp";
 import { separarDelFondoRobusto } from "@/lib/vector/contraformas";
 import { sinHalo } from "@/lib/vector/compilar";
 import { sinRayaDeLaOrilla } from "@/lib/vector/sin-reflejo";
-import { conInteriorLleno, fondoEsLiso } from "@/lib/vector/interior-lleno";
+import {
+  conContraformasDeLetrasAbiertas,
+  conInteriorLleno,
+  fondoEsLiso,
+} from "@/lib/vector/interior-lleno";
 
 const { data, info } = await sharp("evals/logos-de-prueba/escudo-flama-rociador.jpeg")
   .ensureAlpha()
@@ -26,13 +30,10 @@ const { data, info } = await sharp("evals/logos-de-prueba/escudo-flama-rociador.
 const img = { width: info.width, height: info.height, data: new Uint8ClampedArray(data) };
 const sep = separarDelFondoRobusto(img);
 const borde = sinRayaDeLaOrilla(img.width, img.height, sinHalo(img, sep.mascara)).mascara;
-const { mascara } = conInteriorLleno(
+const { mascara } = conContraformasDeLetrasAbiertas(
   borde,
-  img.width,
-  img.height,
-  () => true,
-  undefined,
-  fondoEsLiso(img, borde),
+  conInteriorLleno(borde, img.width, img.height, () => true, undefined, fondoEsLiso(img, borde)),
+  img,
 );
 
 /** Fracción de los píxeles BLANCOS de la caja que quedaron en la máscara. */
@@ -62,6 +63,14 @@ comprobar("relleno del escudo, lado izquierdo", izq >= 0.97, `${(izq * 100).toFi
 comprobar("relleno del escudo, lado derecho", der >= 0.97, `${(der * 100).toFixed(1)} %`);
 const s = blancosEnLaMascara(585, 548, 715, 708);
 comprobar("bocas de la «S» como fondo", s < 0.03, `${(s * 100).toFixed(1)} %`);
+/* Diego, 2026-11-16: el hueco de una letra es fondo (sustituye la parte de
+ * contraformas del 2026-10-26); el blanco del diseño se queda. */
+const huecoR = blancosEnLaMascara(330, 572, 372, 598);
+const huecoA = blancosEnLaMascara(798, 595, 822, 635);
+comprobar("hueco de la «R» transparente", huecoR <= 0.05, `${(huecoR * 100).toFixed(1)} % opaco`);
+comprobar("hueco de la «A» transparente", huecoA <= 0.05, `${(huecoA * 100).toFixed(1)} % opaco`);
+const rociador = blancosEnLaMascara(400, 200, 530, 370);
+comprobar("blanco del rociador opaco", rociador >= 0.95, `${(rociador * 100).toFixed(1)} %`);
 if (fallas) {
   console.log(`\n${fallas} falla(s).`);
   process.exit(1);

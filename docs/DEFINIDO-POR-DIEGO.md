@@ -2462,3 +2462,23 @@ camisa de manga larga, en la camisa se ve más chico […] sí, ponlo igual que 
   28–43 % chicas (pecho izquierdo de camisa CACSML: 12.5–14.5 % del torso contra 20.8 % en la polo).
   Supuesto declarado: el torso real es el de la polo de referencia (no hay medida de prenda en cm).
   Sólo visual: la medida que viaja al NT y el cobro no cambian. Eval `reglas-escala-del-bordado`.
+
+## 2026-11-16 · Los huecos de las letras son fondo
+
+Orden de Diego: «lo de los huecos de la A y R, resuélvelo, aunque yo lo haya dicho, tal vez tú lo
+entendiste mal o yo me expliqué mal, pero no tiene sentido dejar eso; déjalo de tal manera que
+recorte todo perfecto y mantenga el logotipo completo y con calidad HD».
+
+- **SUSTITUYE la parte de contraformas de la regla del 2026-10-26** («lo encerrado —letras blancas,
+  contraformas, anillos— queda con sus píxeles originales»). El resto de esa regla sigue: el blanco
+  que ES diseño se queda.
+- **El hueco de una LETRA del color del fondo es transparente** (A, R, O, D, P, B, a, e, 8…): sobre
+  tela oscura se ve la tela, no un parche blanco. Es letra el componente que va en un renglón (≥ 3
+  piezas de altura parecida, una tras otra, con la misma línea de base o de altura), toca el fondo
+  de afuera y su hueco es ≤ la mitad de su caja (`conContraformasDeLetrasAbiertas` en
+  `interior-lleno.ts`, llamado en `pipeline-logotipo.ts`).
+- **Se queda opaco** el blanco interior de un componente grande y único: el relleno del escudo, el
+  rociador dentro de la flama, el anillo de Target, el globo de Pepsi, las letras dentro de un sello.
+- Carpeta de 50 logotipos: cambian 11 (The North Face, National Geographic, Corona, Bacardí,
+  Target, Guinness, Pepsi, «COMPANY NAME», New Balance, ANGELA, FIRESA) y en todos sólo se abren
+  huecos de letras; ningún blanco de diseño se pierde. Eval C36 `reglas-vector-cuarto-con-puerta`.
