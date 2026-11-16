@@ -2448,3 +2448,17 @@ textos […] ya deberia de estar impecable todo el ux ui».
   siguen en pausa.
 - **Un solo regreso en el estudio de hilos.** Ahí manda su «Volver»; la barra de «Atrás» del pie
   ya no se pinta en hilos.
+
+## 2026-11-16 · El logotipo se ve del mismo tamaño en todas las prendas
+
+Orden de Diego: «en polos, un logotipo pecho izquierdo mediano se ve de un tamaño diferente sobre una
+camisa de manga larga, en la camisa se ve más chico […] sí, ponlo igual que en la polo, no como el ERP».
+
+- **A escala del torso de SU foto.** El bordado se pinta con el cm de su tamaño (pecho izquierdo
+  «Mediano» = 10.7 cm en polo y en camisa) y la escala de la foto de cada prenda: el torso medido
+  en su foto de frente (`scripts/calibrar-modelos/medir-torso.mjs` → `torso-medido.generado.ts`;
+  sin medida, la mediana de su familia). Antes, camisas de manga larga, camisa ejecutiva, blusas,
+  batas, chalecos, filipinas y sudaderas se pintaban con el encuadre de su posición y salían
+  28–43 % chicas (pecho izquierdo de camisa CACSML: 12.5–14.5 % del torso contra 20.8 % en la polo).
+  Supuesto declarado: el torso real es el de la polo de referencia (no hay medida de prenda en cm).
+  Sólo visual: la medida que viaja al NT y el cobro no cambian. Eval `reglas-escala-del-bordado`.
