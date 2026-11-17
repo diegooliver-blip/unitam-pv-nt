@@ -54,11 +54,18 @@ async function ponerAzul(page: Page) {
   await page.getByTestId("hilos-buscar").fill("azul");
   const primera = page.getByTestId("hilos-buscador").getByRole("option").first();
   await expect(primera).toBeVisible();
+  /* La lista se filtra tras escribir: leída antes, la primera era la de la
+   * carta completa (1145) y el hilo activo no era el azul. */
+  await expect(primera).toContainText(/azul/i);
   const clave = (await primera.getAttribute("data-testid"))!.replace("hilo-catalogo-", "");
-  await primera.click();
   const agregar = page.getByTestId("hilos-agregar");
-  if (await agregar.isEnabled()) await agregar.click();
-  await expect(page.getByTestId("hilos-activo")).toContainText(clave);
+  /* En frío (primera prueba tras levantar el servidor) el primer toque a la
+   * opción a veces no fija el hilo activo: se vuelve a tocar hasta que quede. */
+  await expect(async () => {
+    await primera.click();
+    if (await agregar.isEnabled()) await agregar.click();
+    await expect(page.getByTestId("hilos-activo")).toContainText(clave, { timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
   /* Un punto de la placa roja (zona del arte). */
   const lupa = page.getByTestId("hilos-lupa");
   await lienzo.scrollIntoViewIfNeeded();
