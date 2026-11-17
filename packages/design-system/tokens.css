@@ -159,7 +159,27 @@
   --vidrio-fondo-fuerte: color-mix(in oklab, var(--color-neutral-0) 88%, var(--color-brand-50) 4%);
   --vidrio-borde-luz: color-mix(in oklab, var(--color-neutral-0) 60%, transparent);
   --vidrio-borde-sombra: color-mix(in oklab, var(--color-unitam-navy) 8%, transparent);
-  --vidrio-desenfoque: blur(18px) saturate(1.5);
+  --vidrio-desenfoque: blur(20px) saturate(1.8);
+
+  /* Luz de aparador (ola 2): la tela recibe luz para que el vidrio tenga algo
+     que esmerilar. Pozos de brand-100 y azure, viñeta navy en las orillas. */
+  --luz-pozo-1: color-mix(in oklab, var(--color-brand-100) 92%, transparent);
+  --luz-pozo-2: color-mix(in oklab, var(--color-unitam-azure) 19%, transparent);
+  --luz-pozo-3: color-mix(in oklab, var(--color-brand-200) 65%, transparent);
+  --luz-vineta: color-mix(in oklab, var(--color-unitam-navy) 11%, transparent);
+  --luz-deriva: 54s;
+
+  /* Superficie de sastrería: la tarjeta de trabajo. Hilo de 1 px por fuera,
+     luz por dentro y un pespunte azure fino a 6 px de la orilla. */
+  --superficie-fondo: linear-gradient(
+    180deg,
+    var(--color-neutral-0),
+    color-mix(in oklab, var(--color-neutral-0) 93%, var(--color-brand-50))
+  );
+  --superficie-hilo: color-mix(in oklab, var(--color-unitam-navy) 13%, transparent);
+  --superficie-luz: color-mix(in oklab, var(--color-neutral-0) 95%, transparent);
+  --superficie-pespunte: color-mix(in oklab, var(--color-unitam-azure) 32%, transparent);
+  --separador-pespunte: color-mix(in oklab, var(--color-unitam-azure) 30%, transparent);
 
   /* Elevación de cuatro escalones, dos capas con desplazamiento teñidas de
      navy: 1 apoyado · 2 flotando · 3 levantado · 4 modal. */

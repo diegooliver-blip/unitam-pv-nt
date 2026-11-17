@@ -313,6 +313,13 @@ export function TelaViva({ intensidad = 1 }: { intensidad?: number }) {
     <div className="tela-viva" aria-hidden="true">
       {/* El clima de cada paso: cuatro lavados quietos que el armazón enciende
        * por opacidad (`data-clima`, src/styles-acabado.css). */}
+      {/* Luz de aparador (alta costura, ola 2): tres pozos de luz que derivan
+       * muy lento y una viñeta navy en las orillas. Gradientes quietos que
+       * sólo se mueven por transform (src/styles-alta-costura.css). */}
+      <span className="tela-luz" data-pozo="1" />
+      <span className="tela-luz" data-pozo="2" />
+      <span className="tela-luz" data-pozo="3" />
+      <span className="tela-vineta" />
       <span className="tela-clima" data-tono="cliente" />
       <span className="tela-clima" data-tono="prendas" />
       <span className="tela-clima" data-tono="bordado" />

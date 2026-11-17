@@ -296,8 +296,34 @@ export function TiraDeSubpasos({
   const i = SUBPASOS_DEL_ESTUDIO.findIndex((x) => x.id === id);
   const [motivo, setMotivo] = useState<string | null>(null);
   useEffect(() => setMotivo(null), [id]);
+  /* LA PÍLDORA QUE SE DESLIZA (alta costura, ola 2): se mide el paso actual y
+   * la píldora de vidrio (`::before`, styles-alta-costura.css) viaja hasta él
+   * por transform. Las columnas no miden lo mismo en el iPad: se mide, no se
+   * calcula. Sólo escribe variables CSS; la píldora no recibe toques. */
+  const tira = useRef<HTMLOListElement>(null);
+  useLayoutEffect(() => {
+    const ol = tira.current;
+    if (!ol) return;
+    const medir = () => {
+      const el = ol.querySelector<HTMLElement>('.estudio-subpasos__paso[aria-current="step"]');
+      if (!el) return ol.removeAttribute("data-pildora");
+      const a = ol.getBoundingClientRect();
+      const b = el.getBoundingClientRect();
+      ol.style.setProperty("--pildora-x", `${b.left - a.left}px`);
+      ol.style.setProperty("--pildora-y", `${b.top - a.top}px`);
+      ol.style.setProperty("--pildora-w", `${b.width}px`);
+      ol.style.setProperty("--pildora-h", `${b.height}px`);
+      /* La primera medida aparece en su lugar; desde la segunda, se desliza. */
+      ol.setAttribute("data-pildora", ol.hasAttribute("data-pildora") ? "viaja" : "puesta");
+    };
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(ol);
+    return () => ro.disconnect();
+  }, [id]);
   return (
     <ol
+      ref={tira}
       className="estudio-subpasos"
       data-testid="subpasos-del-estudio"
       data-navegable={onIr ? "si" : undefined}
