@@ -388,3 +388,264 @@ textarea,
     transform: none;
   }
 }
+
+/* ══ ALTA COSTURA · ola 2 · D — ambiente y superficies globales ═══════════
+ * Diagnóstico de la ola 1: vidrio blanco sobre tela blanca no se ve. La tela
+ * ahora recibe LUZ de aparador (1), las tarjetas de trabajo llevan acabado de
+ * sastrería (2), la navegación de pasos tiene una píldora que se desliza (3) y
+ * las etiquetas y cifras se ordenan (4). Sin DOM nuevo salvo cuatro <span>
+ * decorativos en TelaViva; sin textos, testids ni procesos tocados. */
+
+/* ── 1 · LUZ DE APARADOR ─────────────────────────────────────────────────
+ * Tres pozos de luz (brand-100, azure, brand-200) en capas propias que sólo
+ * se trasladan: el degradado se pinta una vez y el compositor lo mueve. Una
+ * viñeta navy cierra las orillas. Con movimiento reducido, quietos. */
+.tela-viva {
+  overflow: hidden;
+}
+.tela-luz,
+.tela-vineta {
+  position: absolute;
+  pointer-events: none;
+}
+.tela-luz {
+  width: 78vmax;
+  height: 78vmax;
+  border-radius: 50%;
+  animation: tela-luz-deriva var(--luz-deriva) ease-in-out infinite alternate;
+}
+.tela-luz[data-pozo="1"] {
+  top: -34vmax;
+  left: -22vmax;
+  background: radial-gradient(closest-side, var(--luz-pozo-1), transparent);
+}
+.tela-luz[data-pozo="2"] {
+  top: 6vmax;
+  right: -36vmax;
+  background: radial-gradient(closest-side, var(--luz-pozo-2), transparent);
+  animation-duration: calc(var(--luz-deriva) * 1.3);
+  animation-direction: alternate-reverse;
+}
+.tela-luz[data-pozo="3"] {
+  bottom: -46vmax;
+  left: 18vw;
+  background: radial-gradient(closest-side, var(--luz-pozo-3), transparent);
+  animation-duration: calc(var(--luz-deriva) * 0.85);
+}
+@keyframes tela-luz-deriva {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(6vmax, 4vmax, 0) scale(1.08);
+  }
+}
+.tela-vineta {
+  inset: 0;
+  background: radial-gradient(ellipse 85% 80% at 50% 45%, transparent 58%, var(--luz-vineta));
+}
+
+/* El vidrio, ahora con algo detrás: la luz cenital se vuelve un filo. */
+.armazon-cabeza::before {
+  box-shadow:
+    inset 0 1px 0 var(--vidrio-borde-luz),
+    inset 0 -1px 0 color-mix(in oklab, var(--color-neutral-0) 70%, transparent),
+    var(--elevacion-2);
+}
+
+/* ── 2 · SUPERFICIES DE SASTRERÍA ────────────────────────────────────────
+ * Borde doble (hilo navy de 1 px + luz interior), elevación teñida, pespunte
+ * azure a 7 px de la orilla. `outline` no ocupa lugar: ninguna medida cambia. */
+.superficie-sastre,
+.tela-tarjeta,
+.estudio-editor.estudio-editor[data-estudio="si"] [data-testid="paso-2"],
+.estudio-editor.estudio-editor[data-estudio="si"][data-subpaso]
+  > .estudio-entrevista
+  > [data-testid="paso-4"] {
+  background: var(--superficie-fondo);
+  border: 1px solid var(--superficie-hilo);
+  border-radius: var(--radius-card);
+  box-shadow:
+    inset 0 1px 0 var(--superficie-luz),
+    inset 0 0 0 1px color-mix(in oklab, var(--color-neutral-0) 70%, transparent),
+    var(--elevacion-2);
+  outline: 1px dashed var(--superficie-pespunte);
+  outline-offset: -7px;
+}
+.tela-tarjeta:focus-visible {
+  outline: 3px solid var(--tela-azure);
+  outline-offset: 3px;
+}
+/* Los paneles del estudio flotan un escalón más: son el inspector. */
+.estudio-editor.estudio-editor[data-estudio="si"][data-subpaso]
+  > .estudio-entrevista
+  > [data-testid="paso-4"],
+.estudio-editor.estudio-editor[data-estudio="si"] [data-testid="paso-2"] {
+  box-shadow:
+    inset 0 1px 0 var(--superficie-luz),
+    inset 0 0 0 1px color-mix(in oklab, var(--color-neutral-0) 70%, transparent),
+    var(--elevacion-3);
+}
+/* El escenario navy: filo de luz y elevación de la escala nueva. */
+.estudio-editor.estudio-editor[data-estudio="si"][data-con-prenda="si"] > .estudio-prenda-grande {
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--color-neutral-0) 14%, transparent),
+    inset 0 0 0 1px color-mix(in oklab, var(--color-neutral-0) 6%, transparent),
+    var(--elevacion-3);
+}
+/* La ventana de confirmación, sobre la luz: el mismo pespunte. */
+.armazon-modal__hoja.tela-tarjeta {
+  outline: 1px dashed var(--superficie-pespunte);
+  outline-offset: -8px;
+  box-shadow:
+    inset 0 1px 0 var(--vidrio-borde-luz),
+    var(--elevacion-4);
+}
+
+/* Separadores de pespunte fino dentro de las superficies, en vez de la línea
+ * gris. Mismo grosor (1 px): nada se recorre. */
+:is(
+    .superficie-sastre,
+    .tela-tarjeta,
+    .estudio-editor[data-estudio="si"] [data-testid="paso-2"],
+    .estudio-editor[data-estudio="si"] [data-testid="paso-4"],
+    .hoja-dialogo__caja,
+    .prendas-hoja
+  )
+  :is(hr, .divide-y > :not(:last-child), .border-t, .border-b) {
+  border-style: dashed;
+  border-color: var(--separador-pespunte);
+}
+
+/* ── 3 · NAVEGACIÓN DE PASOS ─────────────────────────────────────────────
+ * La tira «1 Logotipo · 2 Estudio · 3 Revisar»: una píldora de vidrio que se
+ * desliza al paso actual. `TiraDeSubpasos` (paso3/Editor.tsx) mide el paso y
+ * escribe `--pildora-*`; aquí sólo se traslada (transform + ancho). Número
+ * cosido (anillo de puntada), palomita en los hechos. La píldora no recibe
+ * toques y no ocupa celda: es absoluta. */
+.estudio-subpasos.estudio-subpasos {
+  position: relative;
+  isolation: isolate;
+}
+.estudio-subpasos[data-pildora]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--pildora-w);
+  height: var(--pildora-h);
+  z-index: -1;
+  pointer-events: none;
+  border-radius: var(--radius-pill);
+  background: var(--vidrio-fondo-fuerte);
+  border: 1px solid color-mix(in oklab, var(--color-unitam-azure) 50%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--vidrio-borde-luz),
+    var(--elevacion-2);
+  transform: translate3d(var(--pildora-x), var(--pildora-y), 0);
+}
+.estudio-subpasos[data-pildora="viaja"]::before {
+  transition:
+    transform var(--duration-slow) var(--ease-spring-press),
+    width var(--duration-slow) var(--ease-out-expo);
+}
+.estudio-subpasos .estudio-subpasos__paso.estudio-subpasos__paso[data-estado] {
+  border-color: transparent;
+  background: color-mix(in oklab, var(--color-unitam-navy) 5%, transparent);
+  color: var(--tela-texto-2);
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  transition:
+    background-color var(--duration-base) var(--ease-out-expo),
+    color var(--duration-base) var(--ease-out-expo);
+}
+.estudio-subpasos .estudio-subpasos__paso.estudio-subpasos__paso[data-estado="actual"] {
+  background: transparent;
+  color: var(--tela-navy);
+  font-weight: 700;
+}
+.estudio-subpasos .estudio-subpasos__paso.estudio-subpasos__paso[data-estado="hecho"] {
+  background: color-mix(in oklab, var(--color-unitam-azure) 8%, transparent);
+  color: var(--tela-navy);
+}
+/* Número cosido: anillo de puntada; el actual, relleno navy. */
+.estudio-subpasos .estudio-subpasos__n {
+  position: relative;
+  border: 1.5px dashed currentColor;
+  font-variant-numeric: tabular-nums;
+}
+.estudio-subpasos [data-estado="actual"] .estudio-subpasos__n {
+  border: 0;
+  background: var(--tela-navy);
+  color: var(--color-neutral-0);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-unitam-azure) 22%, transparent);
+}
+/* Hecho: la palomita en azure (avanzar) sobre el número, que sigue en el DOM. */
+.estudio-subpasos [data-estado="hecho"] .estudio-subpasos__n {
+  border: 0;
+  background: var(--tela-azure);
+  color: transparent;
+}
+.estudio-subpasos [data-estado="hecho"] .estudio-subpasos__n::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 5px;
+  height: 9px;
+  border: solid var(--color-neutral-0);
+  border-width: 0 2px 2px 0;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+button.estudio-subpasos__paso[aria-disabled="true"] {
+  opacity: 0.55;
+}
+
+/* Las pestañas «Posición | Tamaño y ajustes»: riel hundido y la marca (que ya
+ * se desliza) como píldora de vidrio blanca; el texto activo, navy. */
+.estudio-pestanas.estudio-pestanas {
+  background: color-mix(in oklab, var(--color-unitam-navy) 8%, var(--color-neutral-0));
+  box-shadow:
+    inset 0 1px 2px color-mix(in oklab, var(--color-unitam-navy) 12%, transparent),
+    inset 0 0 0 1px color-mix(in oklab, var(--color-unitam-navy) 8%, transparent);
+}
+.estudio-pestanas.estudio-pestanas > .estudio-pestanas__marca {
+  background: var(--color-neutral-0);
+  border: 1px solid color-mix(in oklab, var(--color-unitam-azure) 40%, transparent);
+  box-shadow:
+    inset 0 1px 0 var(--vidrio-borde-luz),
+    var(--elevacion-2);
+}
+.estudio-pestanas.estudio-pestanas > .estudio-pestana {
+  letter-spacing: 0.005em;
+}
+.estudio-pestanas.estudio-pestanas > .estudio-pestana[aria-selected="true"] {
+  color: var(--tela-navy);
+  font-weight: 700;
+}
+.estudio-pestanas.estudio-pestanas > .estudio-pestana[aria-selected="true"] svg {
+  color: var(--tela-azure);
+}
+
+/* ── 4 · TIPOGRAFÍA Y DETALLE ────────────────────────────────────────────
+ * Etiquetas de campo con el mismo peso y tracking; las versalitas con aire;
+ * toda cifra de los paneles, tabular. */
+:is(.tela-tarjeta, .superficie-sastre, .estudio-editor[data-estudio="si"]) :is(label, legend) {
+  letter-spacing: 0.01em;
+}
+:is(.tela-tarjeta, .superficie-sastre, .estudio-editor[data-estudio="si"]) .uppercase {
+  letter-spacing: 0.08em;
+}
+:is(.tela-tarjeta, .superficie-sastre, .estudio-editor[data-estudio="si"], .armazon__pie)
+  :is(input, output, td, .font-mono) {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tela-luz {
+    animation: none;
+  }
+  .estudio-subpasos[data-pildora]::before {
+    transition: none;
+  }
+}
