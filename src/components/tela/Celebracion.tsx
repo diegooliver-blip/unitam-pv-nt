@@ -27,7 +27,9 @@ import { dibujarBoton, leerPaleta, prefiereQuieto } from "./dibujo";
 
 export type MotivoCelebracion = "pedido" | "logotipo" | "firma";
 
-const HILOS: Record<MotivoCelebracion, number> = { pedido: 18, logotipo: 12, firma: 9 };
+/* Pocos hilos y cortos (2026-11-16): con 18 y alcance de 340 px cruzaban el
+ * título y el texto del comprobante; se leía desordenado, no de sastrería. */
+const HILOS: Record<MotivoCelebracion, number> = { pedido: 10, logotipo: 9, firma: 7 };
 const BOTONES: Record<MotivoCelebracion, number> = { pedido: 9, logotipo: 6, firma: 4 };
 const DURA_MS = 2400;
 
@@ -86,7 +88,7 @@ export function Celebracion({
     const colores = [p.navy, p.azure, p.navy, p.azure, p.tinta];
     const ox = origen?.x ?? (rf && tope ? rf.left + rf.width / 2 : w / 2);
     const oy = origen?.y ?? (tope ? h - 2 : h * 0.45);
-    const alcance = Math.min(tope ? h - 16 : h * 0.42, 340);
+    const alcance = Math.min(tope ? h - 16 : h * 0.3, 210);
 
     const cuantos = HILOS[motivo];
     const hilos: Hilo[] = Array.from({ length: cuantos }, (_, i) => {
@@ -163,7 +165,7 @@ export function Celebracion({
           ];
         };
         c.save();
-        c.globalAlpha = final * (q < 1 ? 1 : 0.9);
+        c.globalAlpha = final * (q < 1 ? 0.7 : 0.6);
         c.strokeStyle = hi.color;
         c.lineWidth = hi.ancho;
         c.setLineDash([7, 5]);
