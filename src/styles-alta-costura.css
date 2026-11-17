@@ -1,0 +1,390 @@
+/* ALTA COSTURA · ola 1 (2026-11-16) — docs/rediseno/09-alta-costura.md.
+ *
+ * La fundación del upgrade visual: el vidrio de aparador para lo que FLOTA y
+ * la jerarquía de cinco niveles para los botones. No agrega DOM ni cambia
+ * textos, testids ni procesos: mapea las clases que ya existen a su nivel.
+ * Sólo tokens (`--vidrio-*`, `--elevacion-*`, `--duration-*`, `--ease-*`).
+ *
+ * El apagador global de desenfoques (styles-acabado.css, auditoría 07 M4) se
+ * queda para todo lo demás; aquí sólo se reabre, con `!important`, en lo que
+ * flota.
+ *
+ * Por qué el vidrio va en un pseudo-elemento y no en el elemento: `backdrop-filter`
+ * vuelve al elemento el bloque contenedor de sus hijos `position: fixed`. El
+ * encabezado lleva dentro la hoja del carrito (fija, a pantalla completa) y
+ * las barras del pie pueden llevar ventanas: con el filtro en el elemento, la
+ * hoja quedaría encerrada en la banda. En un pseudo-elemento no encierra nada.
+ *
+ * Capas de desenfoque a la vez: encabezado (1) + barra del pie (2) + hoja,
+ * modal o menú (3). Los velos no desenfocan: la hoja ya lo hace. */
+
+/* ── Utilidades ─────────────────────────────────────────────────────────── */
+
+/* `.vidrio` ya existe como utilidad de la escena (styles-escena.css) y la usa
+ * el arreglo del logotipo (DEFINIDO 2026-10): no se pisa. El vidrio de aparador
+ * se llama por su nombre. */
+.vidrio-aparador,
+.vidrio-aparador-fuerte {
+  background-color: var(--vidrio-fondo);
+  border: 1px solid var(--vidrio-borde-luz);
+  border-bottom-color: var(--vidrio-borde-sombra);
+  box-shadow:
+    inset 0 1px 0 var(--vidrio-borde-luz),
+    var(--elevacion-2);
+  backdrop-filter: var(--vidrio-desenfoque) !important;
+  -webkit-backdrop-filter: var(--vidrio-desenfoque) !important;
+}
+.vidrio-aparador-fuerte {
+  background-color: var(--vidrio-fondo-fuerte);
+  box-shadow:
+    inset 0 1px 0 var(--vidrio-borde-luz),
+    var(--elevacion-3);
+}
+
+/* La misma receta, en el pseudo-elemento (ver arriba). */
+.armazon-cabeza::before,
+.estudio-acciones.estudio-acciones::after,
+.comprobante-tela__acciones.comprobante-tela__acciones::after,
+.revision-bordado__barra.revision-bordado__barra::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--vidrio-fondo);
+  backdrop-filter: var(--vidrio-desenfoque) !important;
+  -webkit-backdrop-filter: var(--vidrio-desenfoque) !important;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --vidrio-fondo: color-mix(in oklab, var(--color-neutral-0) 94%, var(--color-brand-50));
+    --vidrio-fondo-fuerte: color-mix(in oklab, var(--color-neutral-0) 97%, var(--color-brand-50));
+  }
+}
+
+/* ── Superficies que flotan ─────────────────────────────────────────────── */
+
+/* EL ENCABEZADO: la vitrina del mostrador. Luz cenital (borde blanco arriba,
+ * navy 8 % abajo) y una sombra corta que lo despega de la tela. */
+.armazon-cabeza {
+  isolation: isolate;
+  padding-bottom: 8px;
+}
+.armazon-cabeza::before {
+  border-bottom: 1px solid var(--vidrio-borde-sombra);
+  box-shadow:
+    inset 0 1px 0 var(--vidrio-borde-luz),
+    var(--elevacion-1);
+}
+
+/* LAS BARRAS DE ACCIÓN AL PIE: vidrio sobre lo que se desplaza detrás. La
+ * puntada azure de arriba se queda: es el dobladillo. */
+.estudio-acciones.estudio-acciones,
+.comprobante-tela__acciones.comprobante-tela__acciones,
+.revision-bordado__barra.revision-bordado__barra {
+  background: transparent;
+  isolation: isolate;
+}
+.revision-bordado__barra.revision-bordado__barra {
+  padding-inline: 10px;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+}
+.estudio-acciones.estudio-acciones::after,
+.comprobante-tela__acciones.comprobante-tela__acciones::after {
+  box-shadow: 0 -10px 24px -18px color-mix(in oklab, var(--color-unitam-navy) 30%, transparent);
+}
+
+/* MODALES Y HOJAS: vidrio fuerte (el texto manda; 88 % de blanco). */
+.armazon-modal__hoja.tela-tarjeta,
+.prendas-hoja.prendas-hoja,
+.hoja-dialogo__caja.hoja-dialogo__caja,
+.estudio-ventana.estudio-ventana,
+.estudio-ctx.estudio-ctx {
+  background-color: var(--vidrio-fondo-fuerte);
+  border: 1px solid var(--vidrio-borde-luz);
+  border-bottom-color: var(--vidrio-borde-sombra);
+  box-shadow:
+    inset 0 1px 0 var(--vidrio-borde-luz),
+    var(--elevacion-4);
+}
+/* La hoja y la ventana del estudio llevan dentro hijos `position: fixed`
+ * (la confirmación del carrito, los visores): un filtro las volvería su bloque
+ * contenedor. Van casi opacas, sin filtro. */
+.prendas-hoja.prendas-hoja,
+.estudio-ventana.estudio-ventana {
+  background-color: color-mix(in oklab, var(--color-neutral-0) 97%, var(--color-brand-50));
+}
+/* Las que no tienen hijos fijos desenfocan lo de atrás: sin filtro, el texto
+ * de abajo se transparentaba en el 88 % de blanco y ensuciaba la pregunta. */
+.armazon-modal__hoja.tela-tarjeta,
+.hoja-dialogo__caja.hoja-dialogo__caja,
+.estudio-ctx.estudio-ctx {
+  backdrop-filter: var(--vidrio-desenfoque) !important;
+  -webkit-backdrop-filter: var(--vidrio-desenfoque) !important;
+}
+.armazon-modal__hoja.tela-tarjeta {
+  /* En la captura de iPad el desenfoque no alcanzó a tapar el texto de atrás:
+   * la pregunta de una confirmación no puede ensuciarse, va casi opaca. */
+  background-color: color-mix(in oklab, var(--color-neutral-0) 97%, var(--color-brand-50));
+  border-radius: var(--radius-panel);
+  padding: 30px 28px 24px;
+}
+
+/* ── Jerarquía de botones ───────────────────────────────────────────────── */
+
+/* Base común: presión con resorte, foco azure de 3 px, 44 px mínimo. */
+.tela-boton-hilo,
+.boton-personalizar,
+.boton-logotipo-nuevo,
+.armazon-boton,
+.armazon-carrete,
+.tela-chip {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--duration-base) var(--ease-spring-press),
+    box-shadow var(--duration-base) var(--ease-out-expo),
+    background-color var(--duration-base) var(--ease-out-expo),
+    border-color var(--duration-base) var(--ease-out-expo),
+    color var(--duration-base) var(--ease-out-expo);
+}
+.tela-boton-hilo:not(:disabled):active,
+.boton-personalizar:active,
+.boton-logotipo-nuevo:active,
+.armazon-carrete:active,
+.tela-chip:active {
+  transform: scale(0.97);
+  transition-duration: var(--duration-instant);
+}
+.tela-boton-hilo:focus-visible,
+.boton-personalizar:focus-visible,
+.boton-logotipo-nuevo:focus-visible,
+.armazon-boton:focus-visible,
+.armazon-carrete:focus-visible,
+.tela-chip:focus-visible {
+  outline: 3px solid var(--tela-azure);
+  outline-offset: 3px;
+}
+
+/* 2 · PRINCIPAL / DECIDIDO — navy liso (DEFINIDO: sin degradado). Sube un
+ * nivel al pasar el dedo y se asienta al tocar. */
+.tela-boton-hilo {
+  box-shadow: var(--elevacion-2);
+}
+@media (hover: hover) {
+  .tela-boton-hilo:not(:disabled):hover {
+    box-shadow: var(--elevacion-3);
+    transform: translateY(-1px);
+  }
+}
+.tela-boton-hilo:not(:disabled):active {
+  box-shadow: var(--elevacion-1);
+}
+
+/* 1 · AVANZAR — azure de marca. La puntada bajo el texto se dibuja al
+ * presionar, y un brillo cruza UNA vez cuando el botón se habilita (la regla
+ * empieza a aplicar en ese momento y la animación corre una sola vez). */
+.tela-boton-hilo[data-avanza="si"],
+.tela-boton-hilo[data-tono="azure"],
+.boton-personalizar {
+  min-height: 56px;
+}
+.tela-boton-hilo[data-avanza="si"]:not(:disabled),
+.tela-boton-hilo[data-tono="azure"]:not(:disabled),
+.boton-personalizar {
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--color-neutral-0) 22%, transparent),
+    0 2px 4px color-mix(in oklab, var(--color-unitam-azure) 22%, transparent),
+    0 12px 26px -8px color-mix(in oklab, var(--color-unitam-azure) 45%, transparent);
+}
+.tela-boton-hilo[data-avanza="si"]:not(:disabled)::before,
+.tela-boton-hilo[data-tono="azure"]:not(:disabled)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+      105deg,
+      transparent 35%,
+      color-mix(in oklab, var(--color-neutral-0) 38%, transparent) 50%,
+      transparent 65%
+    )
+    no-repeat;
+  background-size: 260% 100%;
+  background-position: 130% 0;
+  animation: alta-brillo var(--duration-slower) var(--ease-out-expo) var(--duration-fast) 1 both;
+}
+@keyframes alta-brillo {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -30% 0;
+  }
+}
+.tela-boton-hilo[data-avanza="si"]:not(:disabled):active::after,
+.tela-boton-hilo[data-tono="azure"]:not(:disabled):active::after {
+  transform-origin: left center;
+  animation: alta-puntada var(--duration-base) var(--ease-out-expo) both;
+  opacity: 1;
+}
+@keyframes alta-puntada {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* 3 · SECUNDARIO — vidrio claro con borde de tela, texto navy. */
+.tela-boton-hilo[data-variante="suave"]:not(:disabled),
+.armazon-boton:not(:disabled),
+.armazon-carrete,
+.tela-chip:not([aria-pressed="true"]):not([aria-checked="true"]) {
+  background-color: var(--vidrio-fondo-fuerte);
+  border-color: color-mix(in oklab, var(--color-unitam-navy) 14%, var(--color-neutral-0));
+  color: var(--tela-navy);
+  box-shadow:
+    inset 0 1px 0 var(--vidrio-borde-luz),
+    var(--elevacion-1);
+}
+@media (hover: hover) {
+  .tela-boton-hilo[data-variante="suave"]:not(:disabled):hover,
+  .armazon-carrete:hover,
+  .tela-chip:not([aria-pressed="true"]):not([aria-checked="true"]):hover {
+    background-color: var(--color-neutral-0);
+    border-color: color-mix(in oklab, var(--color-unitam-azure) 55%, var(--color-neutral-0));
+    box-shadow:
+      inset 0 1px 0 var(--vidrio-borde-luz),
+      var(--elevacion-2);
+  }
+}
+/* Elegido = decidido: navy liso, como el principal. */
+.tela-chip[aria-pressed="true"],
+.tela-chip[aria-checked="true"] {
+  box-shadow: var(--elevacion-1);
+}
+
+/* 4 · TERCIARIO — sólo texto navy; la puntada azure aparece al pasar o
+ * enfocar. Utilidad para lo nuevo y mapeo de los enlaces punteados. */
+.boton-terciario,
+button.underline.decoration-dotted {
+  background: transparent;
+  border: 0;
+  color: var(--tela-navy);
+  font-weight: 600;
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-decoration-color: color-mix(in oklab, var(--color-unitam-azure) 40%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
+  transition: text-decoration-color var(--duration-fast) var(--ease-out-expo);
+}
+.boton-terciario:hover,
+.boton-terciario:focus-visible,
+button.underline.decoration-dotted:hover,
+button.underline.decoration-dotted:focus-visible {
+  text-decoration-color: var(--tela-azure);
+}
+.boton-terciario:focus-visible,
+button.underline.decoration-dotted:focus-visible {
+  outline: 3px solid var(--tela-azure);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* 5 · DESTRUCTIVO — texto y borde danger; relleno sólo en la confirmación
+ * (`.armazon-modal__perder`, que ya lo trae). */
+.boton-destructivo,
+.estudio-ctx.estudio-ctx > .estudio-ctx__quitar {
+  color: color-mix(in oklab, var(--color-danger-500) 78%, var(--color-neutral-950));
+}
+.boton-destructivo {
+  background: transparent;
+  border: 1.5px solid currentColor;
+}
+.tela-boton-hilo.armazon-modal__perder:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, var(--color-neutral-0) 18%, transparent),
+    0 10px 22px -10px color-mix(in oklab, var(--color-danger-500) 55%, transparent);
+}
+
+/* ESTADOS. Deshabilitado: plano, sin sombra ni brillo. Cargando: `aria-busy`
+ * respira apenas. Hecho: `data-hecho` se asienta con un pulso del resorte. */
+.tela-boton-hilo:disabled,
+.armazon-boton:disabled {
+  box-shadow: none;
+  transform: none;
+}
+.tela-boton-hilo[aria-busy="true"],
+.boton-personalizar[aria-busy="true"] {
+  cursor: progress;
+  animation: alta-cargando 1.4s var(--ease-in-out-quart) infinite;
+}
+@keyframes alta-cargando {
+  50% {
+    opacity: 0.78;
+  }
+}
+.tela-boton-hilo[data-hecho="si"] {
+  animation: alta-hecho var(--duration-slow) var(--ease-spring-press) 1;
+}
+@keyframes alta-hecho {
+  40% {
+    transform: scale(1.03);
+  }
+}
+
+/* ── Theming del navegador ──────────────────────────────────────────────── */
+::selection {
+  background: color-mix(in oklab, var(--color-unitam-azure) 24%, var(--color-neutral-0));
+  color: var(--color-unitam-navy-ink);
+}
+input,
+textarea,
+[contenteditable="true"] {
+  caret-color: var(--color-unitam-azure);
+}
+:root {
+  scrollbar-color: color-mix(in oklab, var(--color-unitam-navy) 28%, transparent) transparent;
+  accent-color: var(--color-unitam-azure);
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-unitam-navy) 26%, transparent) padding-box;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+:focus-visible {
+  outline-color: var(--color-unitam-azure);
+}
+/* Cifras: los montos y cantidades no bailan al cambiar. */
+[data-testid*="total"],
+[data-testid*="monto"],
+[data-testid*="precio"],
+.armazon-carrete__cuenta,
+.cifra-que-cambia {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Movimiento reducido: sin brillo, sin dibujar, sin respirar ─────────── */
+@media (prefers-reduced-motion: reduce) {
+  .tela-boton-hilo::before,
+  .tela-boton-hilo::after,
+  .tela-boton-hilo[aria-busy="true"],
+  .tela-boton-hilo[data-hecho="si"],
+  .boton-personalizar[aria-busy="true"] {
+    animation: none !important;
+  }
+  .tela-boton-hilo:not(:disabled):hover {
+    transform: none;
+  }
+}
