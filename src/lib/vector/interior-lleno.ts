@@ -479,6 +479,10 @@ export function fondoEsLiso(
  *     sí es diseño, p. ej. el texto dentro de un sello);
  *   · el hueco es chico frente a su letra (≤ `HUECO_MAXIMO_DE_LETRA` de su caja);
  *   · el hueco es del color del fondo (≥ `FRACCION_FONDO_DEL_HUECO`).
+ * 2026-11-17: también es letra un componente ancho de letras que se tocan
+ * pegado a un renglón de su misma altura; la basura encerrada del color del
+ * fondo (marca de agua) se va con el hueco; y un hueco con boca angosta al
+ * exterior (`BOCA_MAXIMA`) se juzga igual que uno tragado.
  * Lo que NO cambia: el blanco interior de un componente grande y único (el
  * relleno de un escudo, el rociador dentro de la flama, un anillo, letras
  * blancas caladas en una placa: la placa es UN componente sin renglón). */
@@ -490,6 +494,15 @@ export const FRACCION_FONDO_DEL_HUECO = 0.8;
 export const TOLERANCIA_COLOR_DEL_FONDO = 45;
 /** Fracción del perímetro de un hueco tragado que debe tocar su letra. */
 export const RODEO_DE_LA_LETRA = 0.85;
+/** Boca angosta (2026-11-17, «e» de pepsi): una pieza del color del fondo que
+ *  la separación dejó como tinta y que toca el fondo de afuera por ≤ esta
+ *  fracción de su borde se juzga como hueco de letra. Un contorno blanco toca
+ *  el fondo por media orilla (~0.5) y no entra. */
+export const BOCA_MAXIMA = 0.12;
+/** Letras pegadas (2026-11-17, «CO» de logoejemplo): un componente hasta este
+ *  múltiplo de su alto de ancho cuenta como letra si se pega a un renglón de
+ *  su misma altura. */
+export const ANCHO_DE_LETRAS_PEGADAS = 8;
 export function conContraformasDeLetrasAbiertas(
   antesDeLlenar: Mascara,
   llenoDelInterior: InteriorLleno,
@@ -540,6 +553,8 @@ export function conContraformasDeLetrasAbiertas(
       if (!antes[s] || marca[s] || !delColorDelFondo(s)) continue;
       const pieza: number[] = [];
       let tocaTransparente = false;
+      let contactoAfuera = 0;
+      let contactoTotal = 0;
       let tope = 0;
       marca[s] = 1;
       pila[tope++] = s;
@@ -548,18 +563,28 @@ export function conContraformasDeLetrasAbiertas(
         pieza.push(i);
         const x = i % w;
         const y = (i - x) / w;
-        if (x === 0 || y === 0 || x === w - 1 || y === h - 1) tocaTransparente = true;
         const vec = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w];
         for (const j of vec) {
-          if (j < 0 || j >= n) continue;
-          if (!antes[j]) tocaTransparente = true;
-          else if (!marca[j] && delColorDelFondo(j)) {
+          if (j < 0 || j >= n) {
+            tocaTransparente = true;
+            contactoAfuera++;
+            contactoTotal++;
+          } else if (!antes[j]) {
+            tocaTransparente = true;
+            contactoAfuera++;
+            contactoTotal++;
+          } else if (!delColorDelFondo(j)) contactoTotal++;
+          else if (!marca[j]) {
             marca[j] = 1;
             pila[tope++] = j;
           }
         }
       }
+      /* Boca angosta: el ojo de la «e» que sale al exterior por una rendija
+       * que la separación cerró a medias está conectado al fondo de afuera;
+       * se juzga como hueco de letra (y si no lo es, se queda como estaba). */
       if (!tocaTransparente) for (const i of pieza) tragado[i] = 1;
+      else if (contactoAfuera <= BOCA_MAXIMA * contactoTotal) for (const i of pieza) tragado[i] = 2;
     }
   }
   let hayTragados = false;
@@ -656,8 +681,29 @@ export function conContraformasDeLetrasAbiertas(
   }
   const tamRenglon = new Map<number, number>();
   for (const k of orden) tamRenglon.set(raiz(k), (tamRenglon.get(raiz(k)) ?? 0) + 1);
+  /* Letras pegadas (la C y la O que se tocan): un componente ancho cuenta
+   * como letra si va pegado, uno tras otro, a una letra de un renglón y tiene
+   * su MISMA altura (línea de base y de altura): un renglón de altura pareja. */
+  const pegadas = new Set<number>();
+  for (let k = 0; k < cajas.length; k++) {
+    if (compacto(k) || alto(k) < 6 || ancho(k) > ANCHO_DE_LETRAS_PEGADAS * alto(k)) continue;
+    const K = cajas[k]!;
+    const hk = alto(k);
+    for (const b of orden) {
+      if ((tamRenglon.get(raiz(b)) ?? 0) < LETRAS_POR_RENGLON) continue;
+      const B = cajas[b]!;
+      const hb = alto(b);
+      const hueco = Math.max(B.x0 - K.x1, K.x0 - B.x1);
+      if (hueco > 0.6 * Math.min(hk, hb)) continue;
+      if (hueco < -0.25 * ancho(b)) continue;
+      const m = 0.15 * Math.min(hk, hb);
+      if (Math.abs(K.y0 - B.y0) > m || Math.abs(K.y1 - B.y1) > m) continue;
+      pegadas.add(k);
+      break;
+    }
+  }
   const esLetra = (k: number) =>
-    compacto(k) && (tamRenglon.get(raiz(k)) ?? 0) >= LETRAS_POR_RENGLON;
+    pegadas.has(k) || (compacto(k) && (tamRenglon.get(raiz(k)) ?? 0) >= LETRAS_POR_RENGLON);
 
   /* 3 · Lo transparente al final, para saber si la letra toca el fondo de afuera. */
   const lleno = new Uint8Array(n);
@@ -704,22 +750,55 @@ export function conContraformasDeLetrasAbiertas(
         letra = k;
       }
     if (letra < 0 || !esLetra(letra) || !tocaAfuera[letra]) continue;
+    const L = cajas[letra]!;
+    const lr = L.r / L.k;
+    const lg = L.g / L.k;
+    const lb = L.b / L.k;
+    /* Basura dentro del hueco (la marca de agua que cruza la «A» de NAME):
+     * componentes que no son la letra, no tocan el fondo de afuera, caben en
+     * la caja de la letra, no son más grandes que un hueco y son más del
+     * color del fondo que de la letra. No votan contra el rodeo y se van con
+     * el hueco. Un punto del color de la letra sí es diseño y se queda. */
+    const basura = new Set<number>();
+    for (const k of votos.keys()) {
+      if (k === letra || tocaAfuera[k]) continue;
+      const K = cajas[k]!;
+      if (K.x0 < L.x0 || K.x1 > L.x1 || K.y0 < L.y0 || K.y1 > L.y1) continue;
+      if (K.k > HUECO_MAXIMO_DE_LETRA * alto(letra) * ancho(letra)) continue;
+      const kr = K.r / K.k;
+      const kg = K.g / K.k;
+      const kb = K.b / K.k;
+      const aFondo = Math.abs(kr - fr) + Math.abs(kg - fg) + Math.abs(kb - fb);
+      const aLetra = Math.abs(kr - lr) + Math.abs(kg - lg) + Math.abs(kb - lb);
+      if (aFondo < aLetra) basura.add(k);
+    }
     /* Un hueco tragado por la separación se abre sólo si su letra lo rodea
      * casi toda: la ola blanca entre el rojo y el azul de un globo, o el
      * blanco entre dos piezas de un escudo, no es el hueco de UNA letra. */
+    /* Con boca angosta, además, cabe en la caja de su letra: el contorno
+     * blanco de unas letras sobre el cocodrilo de Lacoste rodea varias y sale
+     * de la caja de cualquiera; el ojo de la «e» no. */
+    let conBoca = false;
+    for (const i of pieza) if (tragado[i] === 2) conBoca = true;
+    if (conBoca)
+      for (const i of pieza) {
+        const x = i % w;
+        const y = (i - x) / w;
+        if (x < L.x0 || x > L.x1 || y < L.y0 || y > L.y1) {
+          conBoca = false;
+          break;
+        }
+      }
+    if (conBoca === false && pieza.some((i) => tragado[i] === 2)) continue;
     if (tragado[pieza[0]!]) {
       let total = 0;
-      for (const v of votos.values()) total += v;
+      for (const [k, v] of votos) if (!basura.has(k)) total += v;
       if (mejor < RODEO_DE_LA_LETRA * total) continue;
     }
     if (pieza.length > HUECO_MAXIMO_DE_LETRA * alto(letra) * ancho(letra)) continue;
     /* Del color del fondo: cada píxel más cerca del fondo que de su letra
      * (el antialias de un hueco angosto, a medio camino, cuenta del lado
      * que le toca), y casi el fondo en el núcleo. */
-    const L = cajas[letra]!;
-    const lr = L.r / L.k;
-    const lg = L.g / L.k;
-    const lb = L.b / L.k;
     if (Math.abs(lr - fr) + Math.abs(lg - fg) + Math.abs(lb - fb) < 90) continue;
     let deFondo = 0;
     for (const i of pieza) {
@@ -733,6 +812,17 @@ export function conContraformasDeLetrasAbiertas(
     if (deFondo < FRACCION_FONDO_DEL_HUECO * pieza.length) continue;
     for (const i of pieza) salida[i] = false;
     abiertos += pieza.length;
+    for (const k of basura) {
+      const K = cajas[k]!;
+      for (let y = K.y0; y <= K.y1; y++)
+        for (let x = K.x0; x <= K.x1; x++) {
+          const i = y * w + x;
+          if (etiqueta[i] === k && salida[i]) {
+            salida[i] = false;
+            abiertos++;
+          }
+        }
+    }
   }
   if (!abiertos) return { ...interior, abiertos: 0 };
   const indices = Int32Array.from(Array.from(interior.indices).filter((i) => salida[i]));
