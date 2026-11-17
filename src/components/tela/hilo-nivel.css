@@ -1,0 +1,185 @@
+/* SUBIR DE NIVEL · cada paso cerrado se cose (alta costura, idea 3; 2026-11-16).
+ *
+ * Vive encima de la tabla del hilo (styles-tela.css, DEFINIDO 2026-10-23: la
+ * tabla con líneas, sin cuerda, ojales ni balanceo). Aquí sólo se agregan:
+ *  - el sello del paso cerrado (anillo de puntadas que se dibuja y se cierra,
+ *    disco navy, palomita) en la esquina de su celda;
+ *  - ocho hebras cortas que salen del sello y se apagan, una sola vez;
+ *  - el tramo de avance: un hilo cosido en el dobladillo de la tabla que se
+ *    llena con los pasos cerrados.
+ * Ninguna capa recibe toques. Con movimiento reducido todo llega en seco. */
+
+.tela-hilo .tela-etiqueta {
+  position: relative;
+}
+
+/* ---- El sello ---- */
+.hilo-nivel__sello {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 22px;
+  height: 22px;
+  pointer-events: none;
+}
+.hilo-nivel__sello svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.hilo-nivel__puntada {
+  fill: none;
+  stroke: var(--tela-azure);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-dasharray: 2.4 2.1;
+}
+.hilo-nivel__trazo {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  /* La puntada arranca arriba, como entra la aguja. */
+  transform: rotate(-90deg);
+  transform-origin: 12px 12px;
+}
+.hilo-nivel__disco {
+  fill: var(--tela-navy);
+  transform-origin: 12px 12px;
+}
+.hilo-nivel__palomita {
+  fill: none;
+  stroke: var(--tela-fondo);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+/* En la celda navy del total, el sello se invierte. */
+.tela-etiqueta[data-paso="total"] .hilo-nivel__puntada {
+  stroke: color-mix(in oklab, var(--tela-fondo) 70%, var(--tela-azure));
+}
+.tela-etiqueta[data-paso="total"] .hilo-nivel__disco {
+  fill: var(--tela-fondo);
+}
+.tela-etiqueta[data-paso="total"] .hilo-nivel__palomita {
+  stroke: var(--tela-navy);
+}
+/* El rótulo no corre debajo del sello. */
+.tela-hilo .tela-etiqueta[data-completo] .tela-etiqueta__titulo {
+  padding-right: 18px;
+}
+
+/* ---- La costura: anillo 0–340 ms, sello 200–460, palomita 320–520 ---- */
+.hilo-nivel__sello[data-cosiendo] .hilo-nivel__trazo {
+  animation: hilo-nivel-traza 340ms var(--ease-out-expo) both;
+}
+.hilo-nivel__sello[data-cosiendo] .hilo-nivel__disco {
+  animation: hilo-nivel-sella 260ms var(--ease-spring) 200ms both;
+}
+.hilo-nivel__sello[data-cosiendo] .hilo-nivel__palomita {
+  animation: hilo-nivel-traza 200ms ease-out 320ms both;
+}
+@keyframes hilo-nivel-traza {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes hilo-nivel-sella {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* ---- Las hebras: salen cuando el anillo se cierra, 300–700 ms ---- */
+.hilo-nivel__estallido {
+  position: absolute;
+  inset: 0;
+}
+.hilo-nivel__estallido > i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 1.6px;
+  margin: -0.8px 0 0 -3px;
+  border-radius: 1px;
+  background: var(--tela-azure);
+  opacity: 0;
+  /* Sólo `forwards`: antes de su turno la hebra no existe (con `both` el
+   * primer cuadro ya las pintaba encendidas). */
+  animation: hilo-nivel-hebra 400ms var(--ease-out-expo) 300ms forwards;
+}
+.hilo-nivel__estallido > i:nth-child(even) {
+  width: 4px;
+  background: var(--tela-navy);
+}
+.tela-etiqueta[data-paso="total"] .hilo-nivel__estallido > i:nth-child(even) {
+  background: var(--tela-fondo);
+}
+@keyframes hilo-nivel-hebra {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--g)) translateX(10px) scaleX(0.4);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--g)) translateX(15px) scaleX(1);
+  }
+}
+
+/* ---- El tramo de avance: el dobladillo de la tabla ---- */
+.tela-hilo__etiquetas[data-avance]::before,
+.tela-hilo__etiquetas[data-avance]::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 3px;
+  height: 1.5px;
+  pointer-events: none;
+}
+/* Lo que falta: los agujeros de la puntada, apenas marcados. */
+.tela-hilo__etiquetas[data-avance]::before {
+  background: repeating-linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--tela-navy) 14%, transparent) 0 5px,
+    transparent 5px 9px
+  );
+}
+/* Lo cosido: el hilo azure que avanza con cada paso cerrado. */
+.tela-hilo__etiquetas[data-avance]::after {
+  background: repeating-linear-gradient(90deg, var(--tela-azure) 0 5px, transparent 5px 9px);
+  /* Recorte, no escala: escalar encogía las puntadas del tramo cosido. */
+  clip-path: inset(0 calc((1 - var(--avance, 0)) * 100%) 0 0);
+  transition: clip-path var(--duration-scene) var(--ease-out-expo) 240ms;
+}
+
+/* ---- Movimiento reducido: el sello confirma en seco, sin hebras ---- */
+@media (prefers-reduced-motion: reduce) {
+  .hilo-nivel__sello[data-cosiendo] .hilo-nivel__trazo,
+  .hilo-nivel__sello[data-cosiendo] .hilo-nivel__disco,
+  .hilo-nivel__sello[data-cosiendo] .hilo-nivel__palomita {
+    animation: none;
+  }
+  .hilo-nivel__estallido {
+    display: none;
+  }
+  .tela-hilo__etiquetas[data-avance]::after {
+    transition: none;
+  }
+}
