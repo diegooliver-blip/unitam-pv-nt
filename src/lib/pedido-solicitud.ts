@@ -148,6 +148,19 @@ function partidaSolicitada(p: Partida): PartidaSolicitada {
               ...(e.texto.porRenglon
                 ? { porRenglon: e.texto.porRenglon.map((r) => ({ ...r })) }
                 : {}),
+              /* Nombre por pieza: sólo los de ESTA talla (la pantalla guarda la
+               * lista entera en cada talla de la partida). */
+              ...(e.modo === "texto" && (e.texto.nombresPorPieza?.length ?? 0) > 0
+                ? {
+                    nombresPorPieza: e.texto
+                      .nombresPorPieza!.filter((n) => n.talla === r.talla)
+                      .map((n) => ({
+                        talla: n.talla,
+                        cantidad: n.cantidad,
+                        textos: [...n.textos],
+                      })),
+                  }
+                : {}),
             },
             generado: e.generado,
             ...(e.nota ? { nota: e.nota.slice(0, 500) } : {}),

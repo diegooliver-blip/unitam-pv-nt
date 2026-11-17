@@ -2517,3 +2517,18 @@ código … guárdalo como código-función-recorte».
   entrenamiento (`huella-del-banco.json`) y los comandos para verificar y restaurar. La etiqueta de
   git `recorte-funciona-2026-11-17` marca esa versión. Una mejora entra sólo con prueba que falla
   primero, compuerta sin regresión y huella revisada; luego se guarda la nueva versión.
+
+## 2026-11-17 · Un nombre distinto por pieza y por talla llega al ERP
+
+Orden de Diego (2026-11-17): «en ese modelo vienen 4 tallas diferentes, y necesito que cada uniforme
+tenga el nombre bordado de una persona diferente».
+
+- **Camino único, el del POS:** el texto viaja como DATOS por `Usp_InsPedidoPv` v4.5 (sin cambiar el
+  SP): un `pvpednombre` por persona, `pvpednommod` con la cantidad de piezas de cada (persona, talla),
+  y el cobro LG006A/LG007A por la partida entera en `pvPedKitLog`. Igual que el NT
+  (`PedidoItemTalla.cs:130-137`, `EditorPedido.cs:2130-2210`) y el pedido real VR-6695.
+- **`TextoBordado.nombresPorPieza`** (`{ talla, cantidad, textos[] }`) viaja en la solicitud sólo con
+  las piezas de su talla (`pedido-solicitud.ts`, `contrato.ts`) y `textos-entrega.ts` lo convierte en
+  nombres y ligas con cantidad. Depto y texto3 son los del texto base, comunes a todas.
+- Una pieza sin nombre o una lista que no cuadra con las piezas es pendiente de captura: nunca viaja
+  con el nombre de otra persona. Eval `reglas-textos-erp` («NOMBRE POR PIEZA»).

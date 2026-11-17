@@ -88,6 +88,18 @@ export const EsquemaBordado = z.strictObject({
       .array(z.strictObject({ hiloClave: texto(40).nullable(), tipoLetra: texto(4).nullable() }))
       .max(3)
       .optional(),
+    /* Un nombre distinto por pieza (bordado.ts; Diego, 2026-11-17): sólo los
+     * de la talla del renglón. textos[i] = renglón i+1 de pvpednombre. */
+    nombresPorPieza: z
+      .array(
+        z.strictObject({
+          talla: texto(10),
+          cantidad: z.number().int().positive().max(100000),
+          textos: z.array(texto(200)).min(1).max(3),
+        }),
+      )
+      .max(5000)
+      .optional(),
   }),
   /** Tap 4 de los seis intocables: el cliente ya vio este bordado. */
   generado: z.boolean(),
