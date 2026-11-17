@@ -151,6 +151,31 @@
     0 18px 36px color-mix(in oklab, var(--color-unitam-navy) 14%, transparent),
     0 40px 80px -20px color-mix(in oklab, var(--color-unitam-navy) 22%, transparent);
 
+  /* ---- Alta costura (2026-11-16, docs/rediseno/09-alta-costura.md) ----
+     Vidrio de aparador: sólo para lo que FLOTA (encabezado, hojas, menús,
+     modales, barras del pie). Derivado de blanco, brand-50 y navy: ningún
+     color nuevo. Luz cenital: borde blanco arriba, navy 8 % abajo. */
+  --vidrio-fondo: color-mix(in oklab, var(--color-neutral-0) 68%, var(--color-brand-50) 4%);
+  --vidrio-fondo-fuerte: color-mix(in oklab, var(--color-neutral-0) 88%, var(--color-brand-50) 4%);
+  --vidrio-borde-luz: color-mix(in oklab, var(--color-neutral-0) 60%, transparent);
+  --vidrio-borde-sombra: color-mix(in oklab, var(--color-unitam-navy) 8%, transparent);
+  --vidrio-desenfoque: blur(18px) saturate(1.5);
+
+  /* Elevación de cuatro escalones, dos capas con desplazamiento teñidas de
+     navy: 1 apoyado · 2 flotando · 3 levantado · 4 modal. */
+  --elevacion-1:
+    0 1px 2px color-mix(in oklab, var(--color-unitam-navy) 10%, transparent),
+    0 3px 8px -2px color-mix(in oklab, var(--color-unitam-navy) 8%, transparent);
+  --elevacion-2:
+    0 2px 4px color-mix(in oklab, var(--color-unitam-navy) 8%, transparent),
+    0 12px 24px -8px color-mix(in oklab, var(--color-unitam-navy) 16%, transparent);
+  --elevacion-3:
+    0 4px 8px color-mix(in oklab, var(--color-unitam-navy) 10%, transparent),
+    0 22px 44px -14px color-mix(in oklab, var(--color-unitam-navy) 24%, transparent);
+  --elevacion-4:
+    0 8px 16px color-mix(in oklab, var(--color-unitam-navy) 12%, transparent),
+    0 40px 80px -24px color-mix(in oklab, var(--color-unitam-navy) 34%, transparent);
+
   /* ---- Radios con jerarquía ---- */
   --radius-control: 10px;
   --radius-card: 18px;

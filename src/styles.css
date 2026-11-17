@@ -19,6 +19,7 @@
 @import "./styles-armazon.css";
 @import "./styles-estados.css";
 @import "./styles-acabado.css";
+@import "./styles-alta-costura.css";
 
 @custom-variant dark (&:is(.dark *));
 
