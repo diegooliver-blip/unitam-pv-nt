@@ -85,11 +85,30 @@ export function cambiosQueSePintan(
   if (!mapa) return [];
   const out: { de: Rgb; a: Rgb; area: AreaDelLogo }[] = [];
   for (const area of mapa.areas) {
-    if (!area.cambioEnHoja || area.poblacion <= 0 || !area.hiloRgb) continue;
+    if (!hiloElegido(area) || area.poblacion <= 0 || !area.hiloRgb) continue;
     const a = leerRgb(area.hiloRgb);
     if (a) out.push({ de: area.color, a, area });
   }
   return out;
+}
+
+/** EL HILO QUE ESCOGIÓ UNA PERSONA MANDA SOBRE EL COLOR DEL ARTE (Diego,
+ *  2026-11-16: «el color del hilo no se actualiza en la previsualización»).
+ *  Dos caminos lo eligen: la hoja 5.1 (`cambioEnHoja`) y el estudio de hilos
+ *  «Hilos y fondo» (`asignarHilo` → origen "manual"). Antes sólo contaba la
+ *  hoja, y el hilo puesto en el estudio no se veía en la prenda. El sugerido
+ *  por el sistema no recolorea: el arte se ve como se subió. */
+export function hiloElegido(area: AreaDelLogo): boolean {
+  return Boolean(area.cambioEnHoja) || area.origen === "manual";
+}
+
+/** Los colores con los que se VE cada área (la paleta del motor HD y del
+ *  bordado realista): el del hilo elegido si se pinta, si no el del arte.
+ *  Ningún color nuevo: sólo arte o RGB del catálogo de hilos. */
+export function coloresQueSeVen(mapa: MapaDeHilos | null | undefined): Rgb[] | undefined {
+  if (!mapa?.areas.length) return undefined;
+  const pintadas = new Map(cambiosQueSePintan(mapa).map((c) => [c.area.id, c.a]));
+  return mapa.areas.map((a) => pintadas.get(a.id) ?? a.color);
 }
 
 /** Huella corta de los cambios: llave de caché y data-atributo de la imagen. */
