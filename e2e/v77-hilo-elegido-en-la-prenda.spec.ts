@@ -131,9 +131,15 @@ test("el hilo azul elegido en «Hilos y fondo» se ve en la marca del estudio y 
   /* EL ESTUDIO: la marca HD sobre la foto. */
   const marcaHD = page.locator(MARCAS).locator(HD).first();
   await expect(marcaHD).toBeAttached({ timeout: 60_000 });
-  await page.waitForTimeout(1_500);
+  /* La capa HD se pinta en un worker: se espera a que tenga tinta en vez de
+   * leerla una sola vez (leída a los 1.5 s salía vacía una de cada dos). */
+  let enEstudio: Awaited<ReturnType<typeof tinta>> = null;
+  await expect
+    .poll(async () => (enEstudio = await tinta(page.locator(MARCAS).locator(HD).first())), {
+      timeout: 30_000,
+    })
+    .not.toBeNull();
   await page.screenshot({ path: `${SALIDA}/2-estudio.png` });
-  const enEstudio = await tinta(page.locator(MARCAS).locator(HD).first());
   console.log(`estudio: ${JSON.stringify(enEstudio)}`);
   expect(enEstudio, "la marca del estudio tiene tinta").not.toBeNull();
   expect(enEstudio!.b, "la marca del estudio sale con el hilo azul, no roja").toBeGreaterThan(
@@ -145,9 +151,11 @@ test("el hilo azul elegido en «Hilos y fondo» se ve en la marca del estudio y 
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
   const prenda = page.getByTestId("render-de-prenda").first();
   await expect(prenda.locator(HD).first()).toBeVisible({ timeout: 60_000 });
-  await page.waitForTimeout(1_500);
+  let enRevisar: Awaited<ReturnType<typeof tinta>> = null;
+  await expect
+    .poll(async () => (enRevisar = await tinta(prenda.locator(HD).first())), { timeout: 30_000 })
+    .not.toBeNull();
   await page.screenshot({ path: `${SALIDA}/3-revisar.png` });
-  const enRevisar = await tinta(prenda.locator(HD).first());
   console.log(`revisar: ${JSON.stringify(enRevisar)}`);
   expect(enRevisar, "revisar tiene tinta").not.toBeNull();
   expect(enRevisar!.b, "revisar sale con el hilo azul, no roja").toBeGreaterThan(enRevisar!.r);
