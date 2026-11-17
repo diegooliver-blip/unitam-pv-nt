@@ -1,9 +1,10 @@
-import { useState } from "react";
-import { RotateCcw, Trash2, UserPlus, UserRoundCheck } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ArrowRight, RotateCcw, Trash2 } from "lucide-react";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { usePedido } from "@/lib/pedido-erp";
 import { haceCuanto } from "@/lib/borrador";
-import { BurbujaOpcion, Pregunta } from "@/components/tela";
+import { Pregunta } from "@/components/tela";
+import "./bienvenida-mostradores.css";
 
 /* Bienvenida · el primer viewport de «El pedido se cose».
  *
@@ -13,14 +14,25 @@ import { BurbujaOpcion, Pregunta } from "@/components/tela";
  * Preguntarlo aquí ahorra entrar a una pantalla y descubrir después cuál de
  * los dos caminos tocaba.
  *
- * UNA PREGUNTA, DOS BURBUJAS (contrato `.impeccable/surfaces/src-routes-
- * index-tsx.md`, FIRST VIEWPORT). La pregunta en Playfair al centro y las dos
- * respuestas flotando como burbujas grandes (≥ 216 px; `flujo:27` pide > 200).
- * Al tocar, la burbuja «vuela» y SOLO ENTONCES se avanza (`BurbujaOpcion`).
- * Nada más es tocable salvo el pedido a medias, que cuelga como etiqueta.
+ * UNA PREGUNTA, DOS MOSTRADORES (docs/rediseno/09-alta-costura.md, idea 4).
+ * La pregunta en Playfair y las dos respuestas como mostradores de vidrio de
+ * aparador, cada uno ENTERO tocable y con su escena viva en SVG: el carrete
+ * ya cosido con su etiqueta que se mece (ya es cliente) y la etiqueta en
+ * blanco con la aguja de la primera puntada (es la primera vez).
+ * Al tocar, ESE mostrador crece hasta cubrir la pantalla (velo con
+ * `clip-path` animado por WAAPI), el otro se retira y se avanza al paso 1 a
+ * los `AVANCE_MS`, sin esperar a que la animación termine ni a que exista:
+ * sin `Element.animate` o con movimiento reducido se avanza en el mismo toque.
+ * Mismo contrato que tenía `BurbujaOpcion`: un toque, un solo `onElegir`.
  *
  * Aquí no se monta `TelaViva`: el fondo vivo lo pone el armazón.
  */
+
+type Modo = "registrado" | "nuevo";
+/* El velo crece en CRECE_MS y el paso 1 entra a los AVANCE_MS: dentro de los
+ * 600 ms del brief contando el primer cuadro del paso nuevo. */
+const CRECE_MS = 440;
+const AVANCE_MS = 470;
 
 export function Paso0Bienvenida({
   onElegir,
@@ -51,8 +63,90 @@ export function Paso0Bienvenida({
     null | { tipo: "descartar" } | { tipo: "elegir"; modo: "registrado" | "nuevo" }
   >(null);
   const [vuelta, setVuelta] = useState(0);
-  const elegir = (modo: "registrado" | "nuevo") =>
-    borrador ? setPorDescartar({ tipo: "elegir", modo }) : onElegir(modo);
+  /* El mostrador tocado, y el rectángulo desde el que crece el velo. Un ref
+   * aparte cierra el segundo toque antes de que React vuelva a pintar. */
+  const [elegido, setElegido] = useState<null | Modo>(null);
+  const [cubre, setCubre] = useState<null | DOMRect>(null);
+  const tomado = useRef(false);
+  const reloj = useRef(0);
+  const velo = useRef<HTMLDivElement>(null);
+  const grupo = useRef<HTMLDivElement>(null);
+  useEffect(() => () => window.clearTimeout(reloj.current), []);
+  /* `vuelta` (cancelar la caja) deja los dos mostradores tocables otra vez. */
+  useEffect(() => {
+    tomado.current = false;
+    setElegido(null);
+    setCubre(null);
+  }, [vuelta]);
+
+  /* Las escenas respiran sólo a la vista: fuera de pantalla o con la pestaña
+   * oculta se congelan (09-alta-costura, «los bucles se pausan»). */
+  useEffect(() => {
+    const el = grupo.current;
+    if (!el) return;
+    let visible = true;
+    const pintar = () => el.toggleAttribute("data-quieto", !visible || document.hidden);
+    const io =
+      typeof IntersectionObserver === "function"
+        ? new IntersectionObserver(([e]) => {
+            visible = e?.isIntersecting ?? true;
+            pintar();
+          })
+        : null;
+    io?.observe(el);
+    document.addEventListener("visibilitychange", pintar);
+    return () => {
+      io?.disconnect();
+      document.removeEventListener("visibilitychange", pintar);
+    };
+  }, []);
+
+  /* El velo nace con el rectángulo del mostrador y crece hasta la pantalla.
+   * Si `animate` no existe o falla, el avance ya está agendado igual. */
+  useLayoutEffect(() => {
+    const el = velo.current;
+    if (!cubre || !el || typeof el.animate !== "function") return;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const desde = `inset(${cubre.top}px ${w - cubre.right}px ${h - cubre.bottom}px ${cubre.left}px round 28px)`;
+    try {
+      el.animate(
+        [
+          { clipPath: desde, opacity: 0.94 },
+          { clipPath: "inset(0px 0px 0px 0px round 0px)", opacity: 1 },
+        ],
+        { duration: CRECE_MS, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "forwards" },
+      );
+    } catch {
+      /* sin clip-path animable: el velo aparece entero y se avanza igual */
+    }
+  }, [cubre]);
+
+  const avanzar = (modo: Modo, boton: HTMLElement) => {
+    tomado.current = true;
+    setElegido(modo);
+    const reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducido || typeof boton.animate !== "function") {
+      onElegir(modo);
+      return;
+    }
+    setCubre(boton.getBoundingClientRect());
+    reloj.current = window.setTimeout(() => onElegir(modo), AVANCE_MS);
+  };
+
+  const elegir = (modo: Modo, boton: HTMLElement) => {
+    if (tomado.current) return;
+    if (borrador) {
+      /* Con un pedido a medias primero se pregunta; no se anima nada que la
+       * caja pueda cancelar. */
+      tomado.current = true;
+      setPorDescartar({ tipo: "elegir", modo });
+      return;
+    }
+    avanzar(modo, boton);
+  };
+  const estado = (modo: Modo) =>
+    elegido === null ? undefined : elegido === modo ? "elegido" : "retira";
 
   return (
     <div className="relative mx-auto flex w-full max-w-4xl min-[1600px]:max-w-6xl flex-col items-center px-4 pt-2 pb-6 text-center">
@@ -124,36 +218,37 @@ export function Paso0Bienvenida({
 
       {/* Sin logo grande aquí (Diego, 2026-10-28): la marca ya va en el
        * encabezado; la pregunta abre la portada. */}
-      <div className={borrador ? "mt-5" : "mt-[clamp(1.5rem,8vh,4.5rem)]"}>
+      <div className={borrador ? "mt-5" : "mt-[clamp(0.75rem,4vh,3rem)]"}>
         <Pregunta id="pregunta-bienvenida" texto="¿Ya es cliente o es la primera vez?" />
       </div>
 
       <div
+        ref={grupo}
         role="group"
         aria-labelledby="pregunta-bienvenida"
-        className="tela-burbujas mt-[clamp(1.75rem,6vh,3.5rem)]"
+        className="mostradores mt-[clamp(1.25rem,4.5vh,3rem)]"
       >
-        <BurbujaOpcion
-          tamano="grande"
-          desfase={0}
-          icono={UserRoundCheck}
-          etiqueta="Ya es cliente"
-          subtitulo="Tres letras de su nombre y trae su lista y sus logotipos."
+        <Mostrador
           key={`registrado-${vuelta}`}
           id="burbuja-registrado"
-          onElegir={() => elegir("registrado")}
+          etiqueta="Ya es cliente"
+          subtitulo="Tres letras de su nombre y trae su lista y sus logotipos."
+          escena={<EscenaYaCosido />}
+          estado={estado("registrado")}
+          onToca={(b) => elegir("registrado", b)}
         />
-        <BurbujaOpcion
-          tamano="grande"
-          desfase={1}
-          icono={UserPlus}
-          etiqueta="Es la primera vez"
-          subtitulo="Cliente nuevo: sus datos, una sola vez."
+        <Mostrador
           key={`nuevo-${vuelta}`}
           id="burbuja-nuevo"
-          onElegir={() => elegir("nuevo")}
+          etiqueta="Es la primera vez"
+          subtitulo="Cliente nuevo: sus datos, una sola vez."
+          escena={<EscenaPrimeraPuntada />}
+          estado={estado("nuevo")}
+          onToca={(b) => elegir("nuevo", b)}
         />
       </div>
+
+      {cubre && <div ref={velo} className="mostrador-cubre" aria-hidden="true" />}
 
       {porDescartar && borrador && (
         <ConfirmarAccion
@@ -177,6 +272,7 @@ export function Paso0Bienvenida({
           }
           onCancelar={() => {
             setPorDescartar(null);
+            tomado.current = false;
             setVuelta((v) => v + 1);
           }}
           onConfirmar={() => {
@@ -188,5 +284,124 @@ export function Paso0Bienvenida({
         />
       )}
     </div>
+  );
+}
+
+/** Un mostrador de vidrio: la escena arriba, la respuesta abajo. Todo él es
+ *  el botón (área de toque entera). */
+function Mostrador({
+  id,
+  etiqueta,
+  subtitulo,
+  escena,
+  estado,
+  onToca,
+}: {
+  id: string;
+  etiqueta: string;
+  subtitulo: string;
+  escena: React.ReactNode;
+  estado: "elegido" | "retira" | undefined;
+  onToca: (boton: HTMLButtonElement) => void;
+}) {
+  return (
+    <button
+      type="button"
+      id={id}
+      className="mostrador"
+      data-estado={estado}
+      aria-describedby={`${id}-sub`}
+      onClick={(e) => onToca(e.currentTarget)}
+    >
+      <span className="mostrador__vitrina" aria-hidden="true">
+        {escena}
+      </span>
+      <span className="mostrador__pie">
+        <span>
+          <span className="mostrador__etiqueta">{etiqueta}</span>
+          <span id={`${id}-sub`} className="mostrador__sub">
+            {subtitulo}
+          </span>
+        </span>
+        <span className="mostrador__ir" aria-hidden="true">
+          <ArrowRight size={24} strokeWidth={2} />
+        </span>
+      </span>
+    </button>
+  );
+}
+
+/* El retazo de tela sobre el que se cose: orilla de arriba ondulada. */
+const TELA =
+  "M22 140 Q 60 133 102 139 T 182 137 T 238 140 V156 a3 3 0 0 1 -3 3 H25 a3 3 0 0 1 -3 -3 Z";
+
+/** «Ya es cliente»: el carrete ya cosido, la tela con su pespunte hecho y la
+ *  etiqueta con ojal —ya lleva su palomita— que se mece colgada del alfiler. */
+function EscenaYaCosido() {
+  const vueltas = Array.from({ length: 15 }, (_, i) => 39 + i * 5.4);
+  return (
+    <svg className="mostrador__escena" viewBox="0 0 260 170" focusable="false">
+      <path className="mo-tela" d={TELA} />
+      <path className="mo-tela__doblez" d="M30 152 Q 90 148 150 152 T 232 151" />
+      <path className="mo-puntadas mo-corre" d="M36 147 H224" />
+      <g className="mo-respira">
+        <rect className="mo-carrete__alma" x="62" y="36" width="52" height="80" rx="4" />
+        {vueltas.map((y) => (
+          <line key={y} className="mo-carrete__vuelta" x1="63" x2="113" y1={y} y2={y + 1.5} />
+        ))}
+        <rect className="mo-carrete__brillo" x="70" y="36" width="8" height="80" />
+        <rect className="mo-carrete__ceja" x="54" y="26" width="68" height="11" rx="3" />
+        <rect className="mo-carrete__ceja" x="54" y="115" width="68" height="11" rx="3" />
+      </g>
+      <path className="mo-hilo" d="M114 70 C 138 66, 150 32, 178 34" />
+      <g className="mo-mece">
+        <line className="mo-hilo" x1="178" y1="34" x2="178" y2="58" />
+        <path
+          className="mo-etiqueta"
+          d="M160 66 L178 53 L196 66 V122 a4 4 0 0 1 -4 4 H164 a4 4 0 0 1 -4 -4 Z"
+        />
+        <circle className="mo-ojal" cx="178" cy="66" r="4.5" />
+        <rect className="mo-renglon" x="166" y="80" width="24" height="3" rx="1.5" />
+        <rect className="mo-renglon" x="166" y="88" width="16" height="3" rx="1.5" />
+        <polyline className="mo-palomita" points="168,106 175,113 189,99" />
+      </g>
+      <circle className="mo-alfiler" cx="178" cy="34" r="3.6" />
+    </svg>
+  );
+}
+
+/** «Es la primera vez»: la etiqueta todavía en blanco y la aguja que baja,
+ *  atraviesa la tela y deja la primera puntada. */
+function EscenaPrimeraPuntada() {
+  return (
+    <svg className="mostrador__escena" viewBox="0 0 260 170" focusable="false">
+      <path className="mo-tela" d={TELA} />
+      <path className="mo-tela__doblez" d="M30 152 Q 90 148 150 152 T 232 151" />
+      <g transform="rotate(-7 100 92)">
+        <path
+          className="mo-etiqueta"
+          d="M68 62 L100 40 L132 62 V130 a5 5 0 0 1 -5 5 H73 a5 5 0 0 1 -5 -5 Z"
+        />
+        <path className="mo-orilla" d="M75 66 L100 49 L125 66 V128 H75 Z" />
+        <circle className="mo-ojal" cx="100" cy="60" r="5" />
+      </g>
+      <path className="mo-primera" d="M150 147 H174" />
+      <g className="mo-cose">
+        <path className="mo-hilo" d="M204.2 80.8 C 228 70, 238 112, 252 98" />
+        <polygon
+          className="mo-aguja"
+          points="164,128 172.2,121.8 211.1,76.1 207.7,73.3 168.8,119"
+        />
+        <circle className="mo-aguja" cx="209.4" cy="74.7" r="2.2" />
+        <ellipse
+          className="mo-aguja__ojo"
+          cx="204.2"
+          cy="80.8"
+          rx="0.9"
+          ry="3.2"
+          transform="rotate(40.4 204.2 80.8)"
+        />
+      </g>
+    </svg>
   );
 }
