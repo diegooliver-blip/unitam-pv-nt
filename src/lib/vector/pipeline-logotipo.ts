@@ -21,7 +21,7 @@
  * que volver a tomar y NINGÚN arte. Si el trazo falla, sale `sin-vector` con
  * el motivo y el PNG recortado, marcado: el vector no se finge. */
 
-import { separarDelFondoRobusto, sinEmpaqueEnElMarco } from "@/lib/vector/contraformas";
+import { separarDelFondoAunChica, sinEmpaqueEnElMarco } from "@/lib/vector/contraformas";
 import { sinRayaDeLaOrilla } from "@/lib/vector/sin-reflejo";
 import {
   conContraformasDeLetrasAbiertas,
@@ -356,7 +356,7 @@ export function* etapasDelPipeline(
   /* Con ruido en la foto, la inundación decide sobre una copia con mediana
    * (los colores trazados siguen siendo los originales). Ver
    * `separarDelFondoRobusto` en contraformas.ts. */
-  let separacion = separarDelFondoRobusto(recorteOriginal);
+  let separacion = separarDelFondoAunChica(recorteOriginal);
   /* v18 · A LA TINTA ANTES DE LIMPIAR: si la tinta ocupa una parte chica de
    * una foto grande (el logotipo en una esquina de 4 000 px), lo que sigue
    * —halo, raya, empaque, reflejo— corre sobre la caja de la tinta con aire
