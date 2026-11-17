@@ -26,6 +26,7 @@ import {
   urlArteLogo,
 } from "@/lib/logos-norte-url";
 import { useSalida } from "@/lib/motion";
+import "./flujo/catalogo-alta-costura.css";
 import { usePedido } from "@/lib/pedido-erp";
 import { formatoMXN } from "@/lib/precios";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
@@ -195,7 +196,7 @@ export function CarritoHoja({
                             src={foto.mini}
                             alt=""
                             loading="lazy"
-                            className="size-12 shrink-0 rounded-lg border border-border object-contain"
+                            className="carrito-renglon__foto size-12 shrink-0 rounded-lg border border-border object-contain"
                           />
                         ) : (
                           <span className="grid size-12 shrink-0 place-items-center rounded-lg border border-border bg-secondary">
@@ -204,7 +205,9 @@ export function CarritoHoja({
                         )}
 
                         <div className="min-w-0 flex-1">
-                          <p className="font-mono text-[10px] font-bold text-primary">{p.modelo}</p>
+                          <p className="carrito-renglon__clave font-mono text-[10px] font-bold text-primary">
+                            {p.modelo}
+                          </p>
                           <p className="line-clamp-2 text-sm leading-snug font-bold text-foreground">
                             {p.descripcion}
                           </p>
@@ -272,7 +275,7 @@ export function CarritoHoja({
                         </div>
 
                         <div className="shrink-0 text-right">
-                          <p className="text-base font-bold tabular-nums text-[var(--tela-tinta)]">
+                          <p className="carrito-renglon__importe text-base font-bold tabular-nums text-[var(--tela-tinta)]">
                             {formatoMXN(importeDe(p, opciones))}
                           </p>
                           <p className="text-[10px] text-muted-foreground tabular-nums">
