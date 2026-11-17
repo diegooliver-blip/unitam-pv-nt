@@ -135,6 +135,32 @@ test("el hilo azul elegido en «Hilos y fondo» se ve en la marca del estudio y 
     await expect(parte).toHaveAttribute("data-puesta", "si");
   }
 
+  /* EL MISMO ARTE SIEMPRE (2026-11-17): el arte que recibe la vista HD es la
+   * HD con alfa en TODAS las corridas, aunque la HD llegue después de salir de
+   * «Hilos» (antes, ~1 de cada 4 se quedaba el PNG al ras de 299 × 199 opaco). */
+  await expect
+    .poll(
+      () =>
+        page
+          .getByTestId("logo-sobre-la-prenda")
+          .first()
+          .evaluate(async (el: HTMLImageElement) => {
+            await el.decode().catch(() => undefined);
+            const c = document.createElement("canvas");
+            c.width = el.naturalWidth;
+            c.height = el.naturalHeight;
+            const ctx = c.getContext("2d")!;
+            ctx.drawImage(el, 0, 0);
+            const d = ctx.getImageData(0, 0, c.width, c.height).data;
+            let t = 0;
+            for (let i = 3; i < d.length; i += 4) if (d[i]! < 128) t++;
+            return t > 0;
+          })
+          .catch(() => false),
+      { timeout: 30_000, message: "el arte del estudio trae alfa (fondo exterior quitado)" },
+    )
+    .toBe(true);
+
   /* EL ESTUDIO: la marca HD sobre la foto. */
   const marcaHD = page.locator(MARCAS).locator(HD).first();
   await expect(marcaHD).toBeAttached({ timeout: 60_000 });
