@@ -5,6 +5,7 @@ import { posicionesParaDibujar } from "@/lib/calibracion-de-dibujo";
 import { type Eleccion } from "@/lib/pedido-erp";
 import { urlArteLogo } from "@/lib/logos-norte-url";
 import { arteConHilos, useArtesConHilos } from "@/lib/arte-con-hilos";
+import { coloresQueSeVen } from "@/lib/hilo-por-prenda";
 import { ImagenConRespaldo, LogotipoSinImagen } from "@/components/ImagenConRespaldo";
 import type { PosicionPrevia } from "@/lib/bordado";
 import { anchoTextoPct, TextoEnLaPrenda } from "@/components/erp/TextoEnLaPrenda";
@@ -166,11 +167,7 @@ export function BordadoCompuesto({
                       src={arte}
                       aumento={aumento}
                       anchoMm={anchoRealMm(pos, e, vistaMostrada)}
-                      paleta={
-                        e.mapaHilos?.areas.length
-                          ? e.mapaHilos.areas.map((a) => a.color)
-                          : undefined
-                      }
+                      paleta={coloresQueSeVen(e.mapaHilos)}
                       alterno={
                         <BordadoRealista
                           src={arte}
@@ -178,7 +175,7 @@ export function BordadoCompuesto({
                           luzGrados={realista.luz}
                           anchoMm={anchoRealMm(pos, e, vistaMostrada)}
                           {...(e.mapaHilos?.areas.length
-                            ? { paleta: e.mapaHilos.areas.map((a) => a.color) }
+                            ? { paleta: coloresQueSeVen(e.mapaHilos)! }
                             : {})}
                           alterno={
                             <img
@@ -200,7 +197,7 @@ export function BordadoCompuesto({
                       luzGrados={realista.luz}
                       anchoMm={anchoRealMm(pos, e, vistaMostrada)}
                       {...(e.mapaHilos?.areas.length
-                        ? { paleta: e.mapaHilos.areas.map((a) => a.color) }
+                        ? { paleta: coloresQueSeVen(e.mapaHilos)! }
                         : {})}
                       alterno={
                         <img

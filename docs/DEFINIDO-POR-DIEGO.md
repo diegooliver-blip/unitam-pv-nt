@@ -2482,3 +2482,12 @@ recorte todo perfecto y mantenga el logotipo completo y con calidad HD».
 - Carpeta de 50 logotipos: cambian 11 (The North Face, National Geographic, Corona, Bacardí,
   Target, Guinness, Pepsi, «COMPANY NAME», New Balance, ANGELA, FIRESA) y en todos sólo se abren
   huecos de letras; ningún blanco de diseño se pierde. Eval C36 `reglas-vector-cuarto-con-puerta`.
+
+## 2026-11-16 · El hilo elegido en «Hilos y fondo» se ve en la prenda
+
+- **2026-11-16 · «El color del hilo no se actualiza en la previsualización».** El hilo que una persona
+  pone en el estudio de hilos (origen «a mano») manda sobre el color del arte en la marca del
+  estudio, en «Revisar y confirmar», en la lente, las 4 vistas y la hoja, igual que el cambio de la
+  hoja 5.1. Lo sugerido por el sistema no recolorea; un hilo sin RGB en el catálogo no se pinta.
+  `hiloElegido` / `coloresQueSeVen` en `src/lib/hilo-por-prenda.ts`; e2e `v77-hilo-elegido-en-la-prenda`,
+  eval `reglas-hilo-elegido-en-la-vista`.
