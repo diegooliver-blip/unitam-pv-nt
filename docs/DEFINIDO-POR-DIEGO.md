@@ -2501,3 +2501,19 @@ recorte todo perfecto y mantenga el logotipo completo y con calidad HD».
   hoja 5.1. Lo sugerido por el sistema no recolorea; un hilo sin RGB en el catálogo no se pinta.
   `hiloElegido` / `coloresQueSeVen` en `src/lib/hilo-por-prenda.ts`; e2e `v77-hilo-elegido-en-la-prenda`,
   eval `reglas-hilo-elegido-en-la-vista`.
+
+## 2026-11-17 · El recorte de logotipos es una habilidad guardada
+
+Orden de Diego (2026-11-16): «estandariza ya lo de los logotipos … identificar los bordes del logotipo
+y sólo recortar lo que está afuera del borde, lo de adentro no … guarda en una carpeta aparte el
+código … guárdalo como código-función-recorte».
+
+- **Regla del recorte:** fondo es sólo lo conectado al exterior del logotipo; lo de adentro conserva
+  sus píxeles. Única excepción: el hueco de una letra del color del fondo se vuelve transparente
+  (entrada del 2026-11-16). El mismo logotipo da siempre el mismo arte (`arte-vigente.ts`, reintento
+  de la HD con servidor ocupado).
+- **La copia:** `habilidades/codigo-funcion-recorte/` guarda el código exacto que funciona (`fuente/`,
+  `MANIFIESTO.json` con commit y sha256), la huella de cómo recorta los 52 logotipos de la carpeta de
+  entrenamiento (`huella-del-banco.json`) y los comandos para verificar y restaurar. La etiqueta de
+  git `recorte-funciona-2026-11-17` marca esa versión. Una mejora entra sólo con prueba que falla
+  primero, compuerta sin regresión y huella revisada; luego se guarda la nueva versión.

@@ -53,6 +53,15 @@ export const EVALS_DEL_LOGOTIPO = [
   "vector-preparar-logotipo",
   "vector-trazo-fiel",
   "vector-vtracer",
+  /* El recorte estándar (Diego, 2026-11-16: «que SIEMPRE funcione»). */
+  "vector-cuarto-con-puerta",
+  "recorte-hueco-de-letra",
+  "recorte-letras-pegadas",
+  "recorte-imagen-chica",
+  "recorte-orilla-suave",
+  "caja-sugerida",
+  "arte-vigente",
+  "vista-bordada-fondo-liso",
 ] as const;
 
 /** Un eval colgado no puede tumbar la compuerta: pasado este tiempo, cuenta como fallo. */
