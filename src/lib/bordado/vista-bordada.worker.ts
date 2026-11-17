@@ -6,10 +6,11 @@
  *     la pantalla se queda con lo de hoy, no se inventa);
  *   · foto → nada (se queda como hoy);
  *   · plano → el arte con alfa (si llegó sin alfa, se quita el fondo
- *     liso de las esquinas) para que el motor HD lo borde.
+ *     liso CLARO de las esquinas; `fondo-liso.ts`) para que el motor HD lo borde.
  *
  * Todo con OffscreenCanvas: la pantalla no se traba al arrastrar. */
 import { claseDeArte, telaClara } from "./clase-de-arte";
+import { quitarFondoLiso, traeAlfa } from "./fondo-liso";
 import { quitarTela } from "./quitar-tela";
 
 /** Quitar la tela al render de Diseño: apagado hasta que `separable` sea seguro. */
@@ -43,45 +44,6 @@ async function aPng(data: Uint8ClampedArray, w: number, h: number): Promise<Blob
   const c = new OffscreenCanvas(w, h);
   c.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(data), w, h), 0, 0);
   return c.convertToBlob({ type: "image/png" });
-}
-
-/** ¿Trae alfa de verdad? (más del 2 % de píxeles transparentes). */
-function traeAlfa(d: Uint8ClampedArray): boolean {
-  let t = 0;
-  for (let i = 3; i < d.length; i += 16) if (d[i]! < 250) t++;
-  return t / (d.length / 16) > 0.02;
-}
-
-/** Fondo liso → alfa: color mediano de las esquinas, borde suave entre 24 y 64
- *  de distancia. Sólo para arte plano sin alfa (el motor necesita la figura). */
-function quitarFondoLiso(img: ImageData): void {
-  const { data: d, width: w, height: h } = img;
-  const k = Math.max(2, Math.round(Math.min(w, h) * 0.04));
-  const R: number[] = [],
-    G: number[] = [],
-    B: number[] = [];
-  for (const [x0, y0] of [
-    [0, 0],
-    [w - k, 0],
-    [0, h - k],
-    [w - k, h - k],
-  ] as const)
-    for (let y = y0; y < y0 + k; y++)
-      for (let x = x0; x < x0 + k; x++) {
-        const i = (y * w + x) * 4;
-        R.push(d[i]!);
-        G.push(d[i + 1]!);
-        B.push(d[i + 2]!);
-      }
-  const med = (a: number[]) => a.sort((p, q) => p - q)[a.length >> 1] ?? 255;
-  const r0 = med(R),
-    g0 = med(G),
-    b0 = med(B);
-  for (let i = 0; i < d.length; i += 4) {
-    const dist = Math.hypot(d[i]! - r0, d[i + 1]! - g0, d[i + 2]! - b0);
-    const a = Math.max(0, Math.min(1, (dist - 24) / 40));
-    d[i + 3] = Math.round(d[i + 3]! * a);
-  }
 }
 
 self.onmessage = async (ev: MessageEvent<PedidoVista>) => {
