@@ -27,6 +27,12 @@ import {
   type ParamsDeFirma,
 } from "@/lib/evidencia-preview";
 import { conLista } from "@/lib/precio-de-partida";
+import {
+  conArteVigente,
+  registrarSustitucion,
+  type ParcheDeArte,
+  type Sustituciones,
+} from "@/lib/arte-vigente";
 import { usePreciosVivosDelPedido } from "@/lib/erp/bridge-cliente";
 import { conPreciosVivos, paresDePrecio } from "@/server/pedidos/precio-vivo";
 import { armarSolicitud, falloDeLlamada } from "@/lib/pedido-solicitud";
@@ -257,6 +263,10 @@ type Ctx = {
    *  lleve ese arte (`esEste`), en cualquier prenda, talla y posición. Las
    *  posiciones se quedan; el arte se va de todas. Tira la firma. */
   quitarArteDelPedido: (esEste: (e: Eleccion) => boolean, parche: Partial<Eleccion>) => void;
+  /** EL ARTE VIGENTE (2026-11-17, `arte-vigente.ts`): `anterior` ya es
+   *  `parche.logoNombre` en todo el pedido. Toda elección sin generar con ese
+   *  arte —la que existe y la que se cree DESPUÉS— lleva el nuevo. Tira la firma. */
+  sustituirArteEnElPedido: (anterior: string, parche: ParcheDeArte) => void;
   /** Copia el juego de bordados de una talla al resto de la partida. */
   copiarBordadosA: (id: string, desdeSku: string, haciaSkus: string[]) => void;
   /** Marca si una partida lleva bordado. Desmarcar quita sus bordados. */
@@ -707,6 +717,21 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     },
     [],
   );
+  /* EL ARTE VIGENTE (2026-11-17): la sustitución es una regla, no un evento.
+   * Tras cualquier cambio de partidas, una elección que todavía lleve un arte
+   * ya sustituido (creada después, copiada de un render viejo, un borrador) se
+   * pone al día. Sin esto, el arte del pedido dependía del reloj (v77). */
+  const sustituciones = useRef<Sustituciones>(new Map());
+  const sustituirArteEnElPedido = useCallback((anterior: string, parche: ParcheDeArte) => {
+    registrarSustitucion(sustituciones.current, anterior, parche);
+    setPartidas((ps) => conArteVigente(ps, sustituciones.current));
+    setFirma(null);
+  }, []);
+  useEffect(() => {
+    if (conArteVigente(partidas, sustituciones.current) === partidas) return;
+    setPartidas((ps) => conArteVigente(ps, sustituciones.current));
+    setFirma(null);
+  }, [partidas]);
 
   const copiarBordadosA = useCallback((id: string, desdeSku: string, haciaSkus: string[]) => {
     setPartidas((ps) =>
@@ -1311,6 +1336,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setEnc((e) => ({ ...ENCABEZADO_INICIAL, sucursal: e.sucursal, agente: AGENTE_FIJO }));
     setOpciones(OPCIONES_INICIALES);
     setPartidas([]);
+    sustituciones.current.clear();
     setDigitalizaciones([]);
     setRespaldo(null);
     setCopiaDeCompra(null);
@@ -1390,6 +1416,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setEleccion,
     quitarPosicion,
     quitarArteDelPedido,
+    sustituirArteEnElPedido,
     copiarBordadosA,
     marcarBordado,
     aplicarBordadoATodas,
