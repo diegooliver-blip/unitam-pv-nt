@@ -483,16 +483,22 @@ export function fondoEsLiso(
  * relleno de un escudo, el rociador dentro de la flama, un anillo, letras
  * blancas caladas en una placa: la placa es UN componente sin renglón). */
 export const LETRAS_POR_RENGLON = 3;
-export const HUECO_MAXIMO_DE_LETRA = 0.5;
+export const HUECO_MAXIMO_DE_LETRA = 0.6;
 export const FRACCION_FONDO_DEL_HUECO = 0.8;
+/** Tolerancia (suma por canal) para «del color del fondo» al buscar huecos
+ *  que la separación se tragó; la misma de `predicadoColorDelFondo`. */
+export const TOLERANCIA_COLOR_DEL_FONDO = 45;
+/** Fracción del perímetro de un hueco tragado que debe tocar su letra. */
+export const RODEO_DE_LA_LETRA = 0.85;
 export function conContraformasDeLetrasAbiertas(
-  antes: Mascara,
-  interior: InteriorLleno,
+  antesDeLlenar: Mascara,
+  llenoDelInterior: InteriorLleno,
   img: { data: Uint8ClampedArray; width: number; height: number },
 ): InteriorLleno & { abiertos: number } {
   const { width: w, height: h, data } = img;
   const n = w * h;
-  if (interior.llenados === 0) return { ...interior, abiertos: 0 };
+  let antes = antesDeLlenar;
+  let interior = llenoDelInterior;
   /* El color del fondo: la media de lo que no es tinta en el marco (2 px). */
   let fr = 0;
   let fg = 0;
@@ -512,6 +518,64 @@ export function conContraformasDeLetrasAbiertas(
   fr /= fk;
   fg /= fk;
   fb /= fk;
+  /* 0 · Huecos que la SEPARACIÓN ya se tragó (2026-11-16, barrido de los 50
+   * logotipos de la carpeta de entrenamiento). La inundación desde la orilla
+   * marca tinta todo lo que no alcanza, así que el hueco de una «o» delgada o
+   * el aire entre dos letras que se tocan (arte chico, JPG) llega como tinta y
+   * `conInteriorLleno` nunca lo ve: quedaba una mancha blanca opaca dentro de
+   * «your» o entre la A y la N. Una pieza de tinta (vecindad 4) del color del
+   * fondo que no toca nada transparente se trata como llenada: se le aplican
+   * las mismas pruebas de hueco de letra (y una más: su letra la rodea casi
+   * toda), y si no las pasa se queda opaca, igual que antes. */
+  const delColorDelFondo = (i: number) =>
+    Math.abs(data[i * 4]! - fr) +
+      Math.abs(data[i * 4 + 1]! - fg) +
+      Math.abs(data[i * 4 + 2]! - fb) <
+    TOLERANCIA_COLOR_DEL_FONDO;
+  const tragado = new Uint8Array(n);
+  {
+    const marca = new Uint8Array(n);
+    const pila = new Int32Array(n);
+    for (let s = 0; s < n; s++) {
+      if (!antes[s] || marca[s] || !delColorDelFondo(s)) continue;
+      const pieza: number[] = [];
+      let tocaTransparente = false;
+      let tope = 0;
+      marca[s] = 1;
+      pila[tope++] = s;
+      while (tope) {
+        const i = pila[--tope]!;
+        pieza.push(i);
+        const x = i % w;
+        const y = (i - x) / w;
+        if (x === 0 || y === 0 || x === w - 1 || y === h - 1) tocaTransparente = true;
+        const vec = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w];
+        for (const j of vec) {
+          if (j < 0 || j >= n) continue;
+          if (!antes[j]) tocaTransparente = true;
+          else if (!marca[j] && delColorDelFondo(j)) {
+            marca[j] = 1;
+            pila[tope++] = j;
+          }
+        }
+      }
+      if (!tocaTransparente) for (const i of pieza) tragado[i] = 1;
+    }
+  }
+  let hayTragados = false;
+  for (let i = 0; i < n && !hayTragados; i++) if (tragado[i]) hayTragados = true;
+  if (hayTragados) {
+    const sinTragados: Mascara = antes.slice();
+    const indices: number[] = Array.from(interior.indices);
+    for (let i = 0; i < n; i++)
+      if (tragado[i]) {
+        sinTragados[i] = false;
+        indices.push(i);
+      }
+    antes = sinTragados;
+    interior = { ...interior, indices: Int32Array.from(indices), llenados: indices.length };
+  }
+  if (interior.llenados === 0) return { ...interior, abiertos: 0 };
   /* 1 · Componentes de tinta (vecindad 8) de la máscara antes de llenar. */
   const etiqueta = new Int32Array(n).fill(-1);
   const cajas: {
@@ -640,6 +704,14 @@ export function conContraformasDeLetrasAbiertas(
         letra = k;
       }
     if (letra < 0 || !esLetra(letra) || !tocaAfuera[letra]) continue;
+    /* Un hueco tragado por la separación se abre sólo si su letra lo rodea
+     * casi toda: la ola blanca entre el rojo y el azul de un globo, o el
+     * blanco entre dos piezas de un escudo, no es el hueco de UNA letra. */
+    if (tragado[pieza[0]!]) {
+      let total = 0;
+      for (const v of votos.values()) total += v;
+      if (mejor < RODEO_DE_LA_LETRA * total) continue;
+    }
     if (pieza.length > HUECO_MAXIMO_DE_LETRA * alto(letra) * ancho(letra)) continue;
     /* Del color del fondo: cada píxel más cerca del fondo que de su letra
      * (el antialias de un hueco angosto, a medio camino, cuenta del lado
