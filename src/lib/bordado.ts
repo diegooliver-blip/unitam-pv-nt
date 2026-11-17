@@ -112,12 +112,27 @@ export type TextoBordado = {
   /** 2026-10-16 · Un nombre distinto por pieza (pvPedNomMod del NT). Debe
    *  cuadrar con las piezas por talla (`revisarTextoBordado`, regla N). */
   nombresPorPieza?: readonly { textos: string[]; talla: string; cantidad: number }[] | undefined;
+  /** 2026-11-17 · Sólo para la previa: el índice (en `nombresPorPieza`) de la
+   *  pieza que la trabajadora tiene enfocada. No viaja al ERP ni entra en la
+   *  huella de lo firmado (`huellaDeBordado`). */
+  piezaEnVista?: number | undefined;
   /** Fallos que el NT rechazaría, calculados por la pantalla del texto con la
    *  medida viva de la posición (`revisarTextoBordado`). Bloquean «Generar». */
   fallosDelErp?: readonly string[] | undefined;
 };
 
 export type RenglonDeTexto = { hiloClave: string | null; tipoLetra: string | null };
+
+/** El texto que se DIBUJA en la previa: con un nombre por pieza, el renglón 1
+ *  es el nombre de la pieza enfocada (`piezaEnVista`); si no hay, `t` igual. */
+export function textoDeVista(t: TextoBordado): TextoBordado {
+  const k = t.piezaEnVista;
+  const nombre = k == null ? "" : (t.nombresPorPieza?.[k]?.textos[0] ?? "").trim();
+  if (!nombre) return t;
+  const lineas = t.texto.split("\n");
+  lineas[0] = nombre;
+  return { ...t, texto: lineas.join("\n") };
+}
 
 /** El hilo y la letra efectivos del renglón `i` (0-based). */
 export function renglonEfectivo(t: TextoBordado, i: number): RenglonDeTexto {

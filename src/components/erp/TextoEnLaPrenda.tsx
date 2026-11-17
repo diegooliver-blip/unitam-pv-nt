@@ -1,5 +1,10 @@
 import { useId } from "react";
-import { encuadreEnVista, type PosicionPrevia, type TextoBordado } from "@/lib/bordado";
+import {
+  encuadreEnVista,
+  textoDeVista,
+  type PosicionPrevia,
+  type TextoBordado,
+} from "@/lib/bordado";
 import {
   fontSizeParaAlto,
   INTERLINEADO_ESTIMADO,
@@ -50,7 +55,7 @@ export function anchoTextoPct(
   vistaMostrada: string,
 ): number | null {
   if (pos.maxCm == null || !(pos.maxCm > 0)) return null;
-  const renglones = renglonesDeTexto(texto.texto);
+  const renglones = renglonesDeTexto(textoDeVista(texto).texto);
   if (renglones.length === 0) return null;
   const m = medirTexto(renglones, texto.altoLetraCm, texto.tipoLetra ?? "");
   if (!(m.anchoCm > 0)) return null;
@@ -66,7 +71,7 @@ export function TextoEnLaPrenda({
   relieve?: "suave" | "fuerte";
 }) {
   const id = `hilo-${useId().replace(/:/g, "")}`;
-  const renglones = renglonesDeTexto(texto.texto);
+  const renglones = renglonesDeTexto(textoDeVista(texto).texto);
   if (renglones.length === 0) return null;
 
   const m = medirTexto(renglones, texto.altoLetraCm, texto.tipoLetra ?? "");

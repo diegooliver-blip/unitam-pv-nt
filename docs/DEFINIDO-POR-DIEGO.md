@@ -2532,3 +2532,10 @@ tenga el nombre bordado de una persona diferente».
   nombres y ligas con cantidad. Depto y texto3 son los del texto base, comunes a todas.
 - Una pieza sin nombre o una lista que no cuadra con las piezas es pendiente de captura: nunca viaja
   con el nombre de otra persona. Eval `reglas-textos-erp` («NOMBRE POR PIEZA»).
+- **En pantalla, sutil (2026-11-17):** el interruptor «Un nombre distinto por pieza · N piezas» vive
+  dentro de «1 · Nombre», debajo del campo; apagado (lo de siempre) la pantalla queda igual: un texto
+  para todas. Prendido, el campo se cambia por la lista agrupada por talla (`Talla 42 · 5 piezas ·
+  3/5`), con «Cabe ✓» por pieza, Enter a la siguiente, «Pegar lista», «Usar «nombre» en las vacías»
+  y «Ajustar a N piezas» si cambian las cantidades. Una pieza vacía queda vacía (marcador, no valor).
+  La prenda dibuja el nombre de la pieza enfocada (`piezaEnVista` + `textoDeVista`, sólo previa: no
+  viaja al ERP ni tira la firma). Sin colores ni letras nuevas. e2e `c37-nombre-por-pieza`.

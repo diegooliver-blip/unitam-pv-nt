@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Check, ClipboardList, Plus, Trash2, Wand2, X } from "lucide-react";
 import { formatoMXN, type Lista } from "@/lib/precios";
 import { renglonEfectivo, type PosicionPrevia, type RenglonDeTexto } from "@/lib/bordado";
@@ -197,11 +197,37 @@ export function TextoCompleto({
       Array.from({ length: n }, () => ({ talla, cantidad: 1, textos: [""] })),
     );
   const alternarPorPieza = () =>
-    onCambiar({ ...t, nombresPorPieza: porPieza ? undefined : filasPorPieza() });
+    onCambiar({
+      ...t,
+      nombresPorPieza: porPieza ? undefined : filasPorPieza(),
+      piezaEnVista: undefined,
+    });
+  /* El renglón 1 de `t.texto` guarda el primer nombre capturado (la tira, el
+   * cajón y «Generar» lo leen); si aún no hay ninguno, se queda el que había. */
   const ponNombres = (filas: { talla: string; cantidad: number; textos: string[] }[]) => {
-    const primero = filas.find((f) => (f.textos[0] ?? "").trim() !== "")?.textos[0] ?? "";
+    const primero =
+      filas.find((f) => (f.textos[0] ?? "").trim() !== "")?.textos[0] ?? lineas[0] ?? "";
     onCambiar({ ...t, nombresPorPieza: filas, texto: [primero, ...lineas.slice(1)].join("\n") });
   };
+  /* Si cambian las piezas del paso 2, la lista se ajusta conservando en orden
+   * los nombres capturados de cada talla (los que sobran se quitan del final). */
+  const descuadradas = porPieza
+    ? Object.entries(piezasPorTalla).filter(
+        ([talla, n]) => (t.nombresPorPieza ?? []).filter((x) => x.talla === talla).length !== n,
+      ).length + (t.nombresPorPieza ?? []).filter((x) => !(x.talla in piezasPorTalla)).length
+    : 0;
+  const ajustar = () =>
+    ponNombres(
+      Object.entries(piezasPorTalla).flatMap(([talla, n]) => {
+        const ya = (t.nombresPorPieza ?? []).filter((x) => x.talla === talla);
+        return Array.from({ length: n }, (_, k) => ({
+          talla,
+          cantidad: 1,
+          textos: [...(ya[k]?.textos ?? [""])],
+        }));
+      }),
+    );
+  const base = (lineas[0] ?? "").trim();
   const repartir = (bloque: string) => {
     const nombres = bloque
       .split(/\r?\n/)
@@ -225,6 +251,194 @@ export function TextoCompleto({
   const tallas = Object.keys(piezasPorTalla);
   const anchoDe = (talla: string | null) => (talla != null ? anchoPorTallaCm[talla] : null) ?? 13;
   const maxDisponible = Math.max(13, ...tallas.map((k) => anchoDe(k)));
+
+  /* ── Nombre por pieza (pvPedNomMod): vive DENTRO de «1 · Nombre» ────── */
+  const interruptor = (
+    <label className="mt-1.5 flex min-h-9 flex-wrap items-center gap-2 text-[12px] font-semibold text-muted-foreground">
+      <input
+        type="checkbox"
+        role="switch"
+        checked={porPieza}
+        onChange={alternarPorPieza}
+        data-testid="nombre-por-pieza"
+        className="size-5 accent-[var(--primary)]"
+      />
+      Un nombre distinto por pieza · {totalPiezas} {totalPiezas === 1 ? "pieza" : "piezas"}
+      {porPieza && (
+        <span
+          className={`ml-auto tabular-nums ${sinNombre > 0 ? "text-warning-foreground" : "text-success"}`}
+          data-testid="cuenta-nombres"
+        >
+          {(t.nombresPorPieza?.length ?? 0) - sinNombre} de {totalPiezas} piezas con nombre
+        </span>
+      )}
+    </label>
+  );
+  const filasLista = t.nombresPorPieza ?? [];
+  const vista = t.piezaEnVista != null ? filasLista[t.piezaEnVista] : undefined;
+  const listaPorPieza = (
+    <div data-testid="lista-por-pieza">
+      <div className="mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-border">
+        <table className="w-full text-sm">
+          <tbody>
+            {filasLista.map((fila, k) => {
+              const f = fuenteDeTexto(efectivo(0).tipoLetra);
+              const nom = fila.textos[0] ?? "";
+              const a = f && nom.trim() ? anchoDelErpCm(nom, f.cve) : null;
+              const disp = anchoDe(fila.talla);
+              const enVista = t.piezaEnVista === k;
+              const nuevaTalla = k === 0 || filasLista[k - 1]?.talla !== fila.talla;
+              const deLaTalla = filasLista.filter((x) => x.talla === fila.talla);
+              const conNombre = deLaTalla.filter((x) => (x.textos[0] ?? "").trim()).length;
+              const piezas = piezasPorTalla[fila.talla] ?? 0;
+              const cuadra = conNombre === piezas && deLaTalla.length === piezas;
+              return (
+                <Fragment key={k}>
+                  {nuevaTalla && (
+                    <tr className="bg-muted" data-testid={`talla-por-pieza-${fila.talla}`}>
+                      <td
+                        colSpan={3}
+                        className="px-2 py-1 text-[11px] font-bold text-muted-foreground tabular-nums"
+                      >
+                        Talla {fila.talla} · {piezas} {piezas === 1 ? "pieza" : "piezas"}
+                        <span
+                          className={`ml-2 ${cuadra ? "text-success" : "text-warning-foreground"}`}
+                        >
+                          {conNombre}/{piezas}
+                          {cuadra ? " ✓" : ""}
+                        </span>
+                      </td>
+                    </tr>
+                  )}
+                  <tr className="border-b border-border last:border-0">
+                    <td className="w-8 px-2 text-xs font-bold text-muted-foreground tabular-nums">
+                      {k + 1}
+                    </td>
+                    <td className="py-1">
+                      <input
+                        value={nom}
+                        placeholder="Nombre de la pieza…"
+                        data-testid={`nombre-pieza-${k + 1}`}
+                        aria-label={`Nombre de la pieza ${k + 1}, talla ${fila.talla}`}
+                        aria-current={enVista ? "true" : undefined}
+                        onFocus={() => {
+                          if (!enVista) onCambiar({ ...t, piezaEnVista: k });
+                        }}
+                        onKeyDown={(ev) => {
+                          if (ev.key !== "Enter") return;
+                          ev.preventDefault();
+                          ev.currentTarget
+                            .closest("table")
+                            ?.querySelector<HTMLInputElement>(
+                              `[data-testid="nombre-pieza-${k + 2}"]`,
+                            )
+                            ?.focus();
+                        }}
+                        onChange={(ev) =>
+                          ponNombres(
+                            filasLista.map((x, j) =>
+                              j === k ? { ...x, textos: [ev.target.value] } : { ...x },
+                            ),
+                          )
+                        }
+                        className={`h-10 w-full rounded-lg border bg-card px-2 outline-none focus:border-primary focus:ring-4 focus:ring-ring/20 ${enVista ? "border-primary" : "border-input"}`}
+                      />
+                    </td>
+                    <td className="w-36 px-2 text-[11px] font-semibold tabular-nums">
+                      {nom.trim() === "" ? (
+                        <span className="text-muted-foreground">Sin nombre</span>
+                      ) : a == null ? (
+                        <span className="text-destructive">Letra no disponible</span>
+                      ) : a <= disp ? (
+                        <span className="text-success">
+                          Cabe ✓ {a.toFixed(1)} de {disp.toFixed(1)}
+                        </span>
+                      ) : (
+                        <span className="text-destructive">No cabe: {a.toFixed(1)} cm</span>
+                      )}
+                    </td>
+                  </tr>
+                </Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {vista && t.piezaEnVista != null && (
+        <p className="mt-1 text-[11px] font-semibold text-primary" data-testid="pieza-en-vista">
+          En la prenda: pieza {t.piezaEnVista + 1} de {filasLista.length} · talla {vista.talla}
+          {(vista.textos[0] ?? "").trim() ? ` · ${(vista.textos[0] ?? "").trim()}` : ""}
+        </p>
+      )}
+      <div className="mt-2 flex flex-wrap gap-2">
+        {descuadradas > 0 && (
+          <button
+            type="button"
+            onClick={ajustar}
+            data-testid="ajustar-por-pieza"
+            className="press tc-tap inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-primary bg-brand-50 px-3 text-sm font-bold text-primary"
+          >
+            Ajustar a {totalPiezas} {totalPiezas === 1 ? "pieza" : "piezas"}
+          </button>
+        )}
+        {pegar == null && (
+          <button
+            type="button"
+            onClick={() => setPegar("")}
+            data-testid="pegar-lista"
+            className="press tc-tap inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border px-3 text-sm font-semibold text-foreground"
+          >
+            <ClipboardList className="size-4" /> Pegar lista
+          </button>
+        )}
+        {base && sinNombre > 0 && (
+          <button
+            type="button"
+            data-testid="usar-base-en-vacias"
+            onClick={() =>
+              ponNombres(
+                filasLista.map((x) =>
+                  (x.textos[0] ?? "").trim() ? { ...x } : { ...x, textos: [base] },
+                ),
+              )
+            }
+            className="press tc-tap inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-primary"
+          >
+            Usar «{base}» en las vacías
+          </button>
+        )}
+      </div>
+      {pegar != null && (
+        <div className="mt-2">
+          <textarea
+            value={pegar}
+            onChange={(ev) => setPegar(ev.target.value)}
+            rows={4}
+            data-testid="lista-de-nombres"
+            placeholder="Un nombre por renglón; se reparten en orden"
+            className="w-full rounded-xl border border-input bg-card px-3 py-2 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
+          />
+          <div className="mt-1 flex gap-2">
+            <button
+              type="button"
+              data-testid="repartir-lista"
+              onClick={() => repartir(pegar)}
+              className="press tc-tap inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-primary px-3 text-sm font-bold text-primary-foreground"
+            >
+              <Check className="size-4" /> Repartir
+            </button>
+            <button
+              type="button"
+              onClick={() => setPegar(null)}
+              className="press tc-tap inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border px-3 text-sm font-semibold"
+            >
+              <X className="size-4" /> Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <div className="texto-completo min-w-0 space-y-2.5" data-testid="texto-completo">
@@ -282,9 +496,7 @@ export function TextoCompleto({
             </header>
 
             {i === 0 && porPieza ? (
-              <p className="mt-1.5 rounded-xl bg-muted px-3 py-2 text-xs text-muted-foreground">
-                Un nombre por pieza: se escriben en la tabla de abajo.
-              </p>
+              listaPorPieza
             ) : (
               <input
                 value={linea}
@@ -304,6 +516,8 @@ export function TextoCompleto({
                 className="mt-1.5 h-12 w-full rounded-xl border border-input bg-card px-3 text-base font-semibold outline-none transition-[border-color,box-shadow] focus:border-primary focus:ring-4 focus:ring-ring/20"
               />
             )}
+
+            {i === 0 && interruptor}
 
             {!(i === 0 && porPieza) && linea.trim() && (
               <div
@@ -520,118 +734,6 @@ export function TextoCompleto({
           <Plus className="size-4" /> Agregar renglón ({NOMBRE_DEL_RENGLON[lineas.length]})
         </button>
       )}
-
-      {/* ── Nombre por pieza (pvPedNomMod) ─────────────────────────────── */}
-      <section className="rounded-2xl border border-border bg-card p-3">
-        <label className="flex min-h-11 items-center justify-between gap-2">
-          <span className="text-[13px] font-bold text-foreground">
-            Un nombre distinto por pieza
-          </span>
-          <input
-            type="checkbox"
-            role="switch"
-            checked={porPieza}
-            onChange={alternarPorPieza}
-            data-testid="nombre-por-pieza"
-            className="size-6 accent-[var(--primary)]"
-          />
-        </label>
-        {porPieza && (
-          <>
-            <p
-              className={`mt-1 text-xs font-semibold tabular-nums ${sinNombre > 0 ? "text-warning-foreground" : "text-success"}`}
-              data-testid="cuenta-nombres"
-            >
-              {(t.nombresPorPieza?.length ?? 0) - sinNombre} de {totalPiezas} piezas con nombre
-            </p>
-            <div className="mt-1.5 max-h-56 overflow-y-auto rounded-xl border border-border">
-              <table className="w-full text-sm">
-                <tbody>
-                  {(t.nombresPorPieza ?? []).map((fila, k) => {
-                    const f = fuenteDeTexto(efectivo(0).tipoLetra);
-                    const nom = fila.textos[0] ?? "";
-                    const a = f && nom.trim() ? anchoDelErpCm(nom, f.cve) : null;
-                    const disp = anchoDe(fila.talla);
-                    return (
-                      <tr key={k} className="border-b border-border last:border-0">
-                        <td className="w-14 px-2 text-xs font-bold text-muted-foreground">
-                          {fila.talla}
-                        </td>
-                        <td className="py-1">
-                          <input
-                            value={nom}
-                            data-testid={`nombre-pieza-${k + 1}`}
-                            aria-label={`Nombre de la pieza ${k + 1}, talla ${fila.talla}`}
-                            onChange={(ev) =>
-                              ponNombres(
-                                (t.nombresPorPieza ?? []).map((x, j) =>
-                                  j === k ? { ...x, textos: [ev.target.value] } : { ...x },
-                                ),
-                              )
-                            }
-                            className="h-10 w-full rounded-lg border border-input bg-card px-2 outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
-                          />
-                        </td>
-                        <td className="w-40 px-2 text-[11px] font-semibold tabular-nums">
-                          {nom.trim() === "" ? (
-                            <span className="text-muted-foreground">Sin nombre</span>
-                          ) : a == null ? (
-                            <span className="text-destructive">Letra no disponible</span>
-                          ) : a <= disp ? (
-                            <span className="text-success">
-                              Cabe ✓ {a.toFixed(1)} de {disp.toFixed(1)}
-                            </span>
-                          ) : (
-                            <span className="text-destructive">No cabe: {a.toFixed(1)} cm</span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            {pegar == null ? (
-              <button
-                type="button"
-                onClick={() => setPegar("")}
-                data-testid="pegar-lista"
-                className="press tc-tap mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border px-3 text-sm font-semibold text-foreground"
-              >
-                <ClipboardList className="size-4" /> Pegar lista
-              </button>
-            ) : (
-              <div className="mt-2">
-                <textarea
-                  value={pegar}
-                  onChange={(ev) => setPegar(ev.target.value)}
-                  rows={4}
-                  data-testid="lista-de-nombres"
-                  placeholder="Un nombre por renglón; se reparten en orden"
-                  className="w-full rounded-xl border border-input bg-card px-3 py-2 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
-                />
-                <div className="mt-1 flex gap-2">
-                  <button
-                    type="button"
-                    data-testid="repartir-lista"
-                    onClick={() => repartir(pegar)}
-                    className="press tc-tap inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-primary px-3 text-sm font-bold text-primary-foreground"
-                  >
-                    <Check className="size-4" /> Repartir
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPegar(null)}
-                    className="press tc-tap inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border px-3 text-sm font-semibold"
-                  >
-                    <X className="size-4" /> Cancelar
-                  </button>
-                </div>
-              </div>
-            )}
-          </>
-        )}
-      </section>
 
       {/* ── El cobro (LG006A / LG007A; texto 3 sin artículo en el ERP) ──── */}
       {cobro.partidas.length > 0 && (
