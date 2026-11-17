@@ -233,7 +233,7 @@ export function Logo({
 }) {
   /* La sucursal decide la tasa de IVA, y la tasa decide lo que se le dice al
    * cliente que cuesta la digitalización. 16 % nacional, 8 % en frontera. */
-  const { encabezado, partidas, quitarArteDelPedido } = usePedido();
+  const { encabezado, partidas, quitarArteDelPedido, sustituirArteEnElPedido } = usePedido();
   const sucursalDelPedido = encabezado.sucursal;
   /* La lista del pedido, no una constante: el estudio cotizaba siempre en
    * MENUDEO y enseñaba el monto sin decir de cuál de las cuatro listas reales
@@ -1123,9 +1123,9 @@ export function Logo({
         /* «APLICAR A TODAS»: las demás posiciones y prendas que llevan el MISMO
          * arte anterior (misma huella: el mismo dataURL) pasan a la HD. Otro
          * logotipo no se toca, y lo ya generado tampoco (tiraría su firma). */
-        quitarArteDelPedido((e) => !e.generado && !!anterior && e.logoNombre === anterior, {
-          logoNombre: nueva,
-        });
+        /* Como REGLA (`arte-vigente.ts`): también la posición que se cree
+         * después con el arte anterior toma la HD (v77, 2026-11-17). */
+        if (anterior) sustituirArteEnElPedido(anterior, { logoNombre: nueva });
       };
       if (fondo === "transparente") aplicar(base);
       else
@@ -1145,7 +1145,7 @@ export function Logo({
     el.logoNombre,
     arteDelBordado,
     onAjusteDelBordado,
-    quitarArteDelPedido,
+    sustituirArteEnElPedido,
     setEleccionDelArte,
     saludados,
   ]);
@@ -1172,10 +1172,8 @@ export function Logo({
       if (!v.arte || !v.aceptada || !png) return;
       const nueva =
         fondo === "transparente" ? png : await componerSobreFondo(png, fondo).catch(() => png);
-      quitarArteDelPedido((e) => !e.generado && !!anterior && e.logoNombre === anterior, {
-        logoNombre: nueva,
-        arte: { ...arteBase, hd: v.arte, fondoBase: png },
-      });
+      if (anterior)
+        sustituirArteEnElPedido(anterior, { logoNombre: nueva, hd: v.arte, fondoBase: png });
     });
   };
   useEffect(() => () => hdAlSalir.current(), []);
