@@ -485,6 +485,8 @@ textarea,
     inset 0 1px 0 var(--superficie-luz),
     inset 0 0 0 1px color-mix(in oklab, var(--color-neutral-0) 70%, transparent),
     var(--elevacion-3);
+  /* Sin pespunte: adentro va otra tarjeta y en el iPad se leían dos bordes. */
+  outline: 0;
 }
 /* El escenario navy: filo de luz y elevación de la escala nueva. */
 .estudio-editor.estudio-editor[data-estudio="si"][data-con-prenda="si"] > .estudio-prenda-grande {
@@ -537,10 +539,12 @@ textarea,
   z-index: -1;
   pointer-events: none;
   border-radius: var(--radius-pill);
-  background: var(--vidrio-fondo-fuerte);
-  border: 1px solid color-mix(in oklab, var(--color-unitam-azure) 50%, transparent);
+  /* Navy: «aquí estás» es una decisión (DESIGN.md, la regla del hilo y la
+   * decisión). Blanca, la píldora perdía la jerarquía del paso actual. */
+  background: var(--tela-navy);
+  border: 1px solid color-mix(in oklab, var(--color-unitam-navy-ink) 60%, transparent);
   box-shadow:
-    inset 0 1px 0 var(--vidrio-borde-luz),
+    inset 0 1px 0 color-mix(in oklab, var(--color-neutral-0) 18%, transparent),
     var(--elevacion-2);
   transform: translate3d(var(--pildora-x), var(--pildora-y), 0);
 }
@@ -561,7 +565,7 @@ textarea,
 }
 .estudio-subpasos .estudio-subpasos__paso.estudio-subpasos__paso[data-estado="actual"] {
   background: transparent;
-  color: var(--tela-navy);
+  color: var(--color-neutral-0);
   font-weight: 700;
 }
 .estudio-subpasos .estudio-subpasos__paso.estudio-subpasos__paso[data-estado="hecho"] {
@@ -576,9 +580,9 @@ textarea,
 }
 .estudio-subpasos [data-estado="actual"] .estudio-subpasos__n {
   border: 0;
-  background: var(--tela-navy);
-  color: var(--color-neutral-0);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-unitam-azure) 22%, transparent);
+  background: var(--color-neutral-0);
+  color: var(--tela-navy);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-unitam-azure) 45%, transparent);
 }
 /* Hecho: la palomita en azure (avanzar) sobre el número, que sigue en el DOM. */
 .estudio-subpasos [data-estado="hecho"] .estudio-subpasos__n {
@@ -610,21 +614,21 @@ button.estudio-subpasos__paso[aria-disabled="true"] {
     inset 0 0 0 1px color-mix(in oklab, var(--color-unitam-navy) 8%, transparent);
 }
 .estudio-pestanas.estudio-pestanas > .estudio-pestanas__marca {
-  background: var(--color-neutral-0);
-  border: 1px solid color-mix(in oklab, var(--color-unitam-azure) 40%, transparent);
+  background: var(--tela-navy);
+  border: 1px solid color-mix(in oklab, var(--color-unitam-navy-ink) 60%, transparent);
   box-shadow:
-    inset 0 1px 0 var(--vidrio-borde-luz),
+    inset 0 1px 0 color-mix(in oklab, var(--color-neutral-0) 18%, transparent),
     var(--elevacion-2);
 }
 .estudio-pestanas.estudio-pestanas > .estudio-pestana {
   letter-spacing: 0.005em;
 }
 .estudio-pestanas.estudio-pestanas > .estudio-pestana[aria-selected="true"] {
-  color: var(--tela-navy);
+  color: var(--color-neutral-0);
   font-weight: 700;
 }
 .estudio-pestanas.estudio-pestanas > .estudio-pestana[aria-selected="true"] svg {
-  color: var(--tela-azure);
+  color: color-mix(in oklab, var(--color-unitam-azure) 45%, var(--color-neutral-0));
 }
 
 /* ── 4 · TIPOGRAFÍA Y DETALLE ────────────────────────────────────────────
