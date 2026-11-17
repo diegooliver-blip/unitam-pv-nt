@@ -1,0 +1,184 @@
+/* El cierre de alta costura (docs/rediseno/09-alta-costura.md, idea 3: «al
+ * firmar y levantar, el momento grande»).
+ *
+ * Al levantar el pedido pasan tres cosas, una sola vez y sin bloquear nada:
+ *   1. el hilo del pedido llega al recibo y se REMATA (tres puntadas de
+ *      regreso y un nudo), que es como se cierra una costura de verdad;
+ *   2. del nudo cuelga el folio, que cae ESTAMPADO (golpe de sello que se
+ *      asienta en su giro de etiqueta) y su orilla se COSE puntada a puntada;
+ *   3. `Celebracion` suelta hilos que suben desde el folio (Celebracion.tsx).
+ * Los montos no se animan (DEFINIDO D1). Todo es transform/opacity/clip-path
+ * y trazo SVG: nada tapa «Siguiente cliente» ni retrasa un toque.
+ * Sin colores nuevos: tokens y mezclas oklab de ellos. */
+
+/* ── 1 · El remate del hilo ─────────────────────────────────────────────── */
+/* El folio cuelga del hilo: el hilo entra desde la orilla del recibo y
+ * termina en el ojal de la etiqueta, donde se remata. */
+.cierre-alta__colgado {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+.cierre-alta__remate {
+  position: absolute;
+  top: 2px;
+  left: -1.5rem;
+  width: calc(50% + 1.5rem);
+  height: 22px;
+  overflow: visible;
+  pointer-events: none;
+  /* El hilo se tiende de izquierda a derecha, hasta el ojal. */
+  animation: alta-remate-tiende 600ms var(--ease-out-expo) 60ms both;
+}
+@keyframes alta-remate-tiende {
+  from {
+    clip-path: inset(-4px 100% -4px 0);
+  }
+  to {
+    clip-path: inset(-4px 0 -4px 0);
+  }
+}
+.cierre-alta__remate-hilo {
+  fill: none;
+  stroke: color-mix(in oklab, var(--color-unitam-navy) 86%, var(--color-unitam-azure));
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-dasharray: 6 4;
+}
+.cierre-alta__nudo {
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+/* Las puntadas de regreso: azure de puntada, entran una tras otra. */
+.cierre-alta__remate-puntada {
+  fill: none;
+  stroke: var(--color-unitam-azure);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: alta-remate-puntada 240ms var(--ease-spring) forwards;
+}
+.cierre-alta__remate-puntada:nth-of-type(1) {
+  animation-delay: 520ms;
+}
+.cierre-alta__remate-puntada:nth-of-type(2) {
+  animation-delay: 580ms;
+}
+.cierre-alta__remate-puntada:nth-of-type(3) {
+  animation-delay: 640ms;
+}
+@keyframes alta-remate-puntada {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.cierre-alta__remate-nudo {
+  fill: var(--color-unitam-navy);
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0);
+  animation: alta-remate-nudo 320ms var(--ease-spring) 700ms forwards;
+}
+@keyframes alta-remate-nudo {
+  to {
+    transform: scale(1);
+  }
+}
+
+/* ── 2 · El folio estampado y cosido ────────────────────────────────────── */
+.cierre-alta__folio {
+  transform-origin: 50% 0;
+  animation: alta-folio-estampa 560ms var(--ease-spring) 380ms both;
+}
+@keyframes alta-folio-estampa {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) rotate(-6deg) scale(1.1);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(0) rotate(0.6deg) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-1.5deg) scale(1);
+  }
+}
+/* La orilla punteada (`.cierre-tela__folio::after`) se cose a saltos de
+ * puntada, de izquierda a derecha, cuando el folio ya se asentó. */
+.cierre-alta__folio::after {
+  animation: alta-folio-orilla 700ms steps(14, end) 820ms both;
+}
+@keyframes alta-folio-orilla {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+/* Luz de sello: un barrido diagonal que cruza el papel UNA vez. */
+.cierre-alta__folio > .cierre-alta__lustre {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+      110deg,
+      transparent 38%,
+      color-mix(in oklab, var(--color-neutral-0) 70%, transparent) 50%,
+      transparent 62%
+    )
+    no-repeat;
+  background-size: 260% 100%;
+  background-position: 140% 0;
+  animation: alta-folio-lustre 900ms var(--ease-out-expo) 1000ms both;
+}
+@keyframes alta-folio-lustre {
+  to {
+    background-position: -40% 0;
+  }
+}
+
+/* ── El cierre antes de levantar: la firma y los dos avances ──────────── */
+/* «Sí, así va» y «Levantar el pedido» son los avances del cierre (azure por
+ * `data-avanza`, DEFINIDO 2026-10-24); aquí sólo se les da presencia de
+ * botón final: el mismo alto de 56 px y el texto con aire. */
+.cierre-tela__continuar[data-avanza="si"],
+.tela-boton-hilo[data-levantar] {
+  min-height: 56px;
+  font-size: 1.0625rem;
+  letter-spacing: 0.005em;
+}
+
+/* ── Movimiento reducido: todo en su estado final, sin desplazamientos ─── */
+@media (prefers-reduced-motion: reduce) {
+  .cierre-alta__remate {
+    animation: none;
+  }
+  .cierre-alta__remate-puntada,
+  .cierre-alta__remate-nudo {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .cierre-alta__folio,
+  .cierre-alta__folio::after,
+  .cierre-alta__folio > .cierre-alta__lustre {
+    animation: none;
+  }
+}

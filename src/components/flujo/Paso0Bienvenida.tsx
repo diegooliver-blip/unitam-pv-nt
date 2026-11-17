@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ArrowRight, RotateCcw, Trash2 } from "lucide-react";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { usePedido } from "@/lib/pedido-erp";
@@ -19,8 +19,11 @@ import "./bienvenida-mostradores.css";
  * aparador, cada uno ENTERO tocable y con su escena viva en SVG: el carrete
  * ya cosido con su etiqueta que se mece (ya es cliente) y la etiqueta en
  * blanco con la aguja de la primera puntada (es la primera vez).
- * Al tocar, ESE mostrador crece hasta cubrir la pantalla (velo con
- * `clip-path` animado por WAAPI), el otro se retira y se avanza al paso 1 a
+ * Al tocar, ESE mostrador crece hasta cubrir la pantalla: el velo nace con
+ * su rectángulo y su misma materia (`clip-path` por WAAPI) y lleva SU escena,
+ * que viaja del hueco de la vitrina al centro creciendo (portada v2: se lee
+ * como el mismo mostrador, no como otro color que entra). El otro se retira
+ * y se avanza al paso 1 a
  * los `AVANCE_MS`, sin esperar a que la animación termine ni a que exista:
  * sin `Element.animate` o con movimiento reducido se avanza en el mismo toque.
  * Mismo contrato que tenía `BurbujaOpcion`: un toque, un solo `onElegir`.
@@ -33,6 +36,7 @@ type Modo = "registrado" | "nuevo";
  * 600 ms del brief contando el primer cuadro del paso nuevo. */
 const CRECE_MS = 440;
 const AVANCE_MS = 470;
+type Cubre = { boton: DOMRect; vitrina: DOMRect; modo: Modo };
 
 export function Paso0Bienvenida({
   onElegir,
@@ -66,10 +70,11 @@ export function Paso0Bienvenida({
   /* El mostrador tocado, y el rectángulo desde el que crece el velo. Un ref
    * aparte cierra el segundo toque antes de que React vuelva a pintar. */
   const [elegido, setElegido] = useState<null | Modo>(null);
-  const [cubre, setCubre] = useState<null | DOMRect>(null);
+  const [cubre, setCubre] = useState<null | Cubre>(null);
   const tomado = useRef(false);
   const reloj = useRef(0);
   const velo = useRef<HTMLDivElement>(null);
+  const veloEscena = useRef<HTMLDivElement>(null);
   const grupo = useRef<HTMLDivElement>(null);
   useEffect(() => () => window.clearTimeout(reloj.current), []);
   /* `vuelta` (cancelar la caja) deja los dos mostradores tocables otra vez. */
@@ -108,14 +113,30 @@ export function Paso0Bienvenida({
     if (!cubre || !el || typeof el.animate !== "function") return;
     const w = window.innerWidth;
     const h = window.innerHeight;
-    const desde = `inset(${cubre.top}px ${w - cubre.right}px ${h - cubre.bottom}px ${cubre.left}px round 28px)`;
+    const b = cubre.boton;
+    const v = cubre.vitrina;
+    const desde = `inset(${b.top}px ${w - b.right}px ${h - b.bottom}px ${b.left}px round 28px)`;
+    const curva = "cubic-bezier(0.16, 1, 0.3, 1)";
     try {
       el.animate(
         [
-          { clipPath: desde, opacity: 0.94 },
+          { clipPath: desde, opacity: 1 },
           { clipPath: "inset(0px 0px 0px 0px round 0px)", opacity: 1 },
         ],
-        { duration: CRECE_MS, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "forwards" },
+        { duration: CRECE_MS, easing: curva, fill: "forwards" },
+      );
+      /* La escena viaja del hueco de su vitrina al centro de la pantalla y
+       * crece; al final se desvanece para que el paso 1 entre en blanco. */
+      const dx = w / 2 - (v.left + v.width / 2);
+      const dy = h * 0.44 - (v.top + v.height / 2);
+      const k = Math.min(1.9, (w * 0.62) / Math.max(1, v.width));
+      veloEscena.current?.animate(
+        [
+          { transform: "translate(0, 0) scale(1)", opacity: 1 },
+          { transform: `translate(${dx}px, ${dy}px) scale(${k})`, opacity: 1, offset: 0.72 },
+          { transform: `translate(${dx}px, ${dy - 8}px) scale(${k * 1.03})`, opacity: 0 },
+        ],
+        { duration: CRECE_MS, easing: curva, fill: "forwards" },
       );
     } catch {
       /* sin clip-path animable: el velo aparece entero y se avanza igual */
@@ -130,7 +151,9 @@ export function Paso0Bienvenida({
       onElegir(modo);
       return;
     }
-    setCubre(boton.getBoundingClientRect());
+    const rb = boton.getBoundingClientRect();
+    const rv = boton.querySelector(".mostrador__vitrina")?.getBoundingClientRect() ?? rb;
+    setCubre({ boton: rb, vitrina: rv, modo });
     reloj.current = window.setTimeout(() => onElegir(modo), AVANCE_MS);
   };
 
@@ -248,7 +271,22 @@ export function Paso0Bienvenida({
         />
       </div>
 
-      {cubre && <div ref={velo} className="mostrador-cubre" aria-hidden="true" />}
+      {cubre && (
+        <div ref={velo} className="mostrador-cubre" aria-hidden="true">
+          <div
+            ref={veloEscena}
+            className="mostrador-cubre__escena"
+            style={{
+              left: cubre.vitrina.left,
+              top: cubre.vitrina.top,
+              width: cubre.vitrina.width,
+              height: cubre.vitrina.height,
+            }}
+          >
+            {cubre.modo === "registrado" ? <EscenaYaCosido /> : <EscenaPrimeraPuntada />}
+          </div>
+        </div>
+      )}
 
       {porDescartar && borrador && (
         <ConfirmarAccion
@@ -331,75 +369,183 @@ function Mostrador({
   );
 }
 
-/* El retazo de tela sobre el que se cose: orilla de arriba ondulada. */
+/* El retazo de tela sobre el que se cose: lino con su orilla de arriba
+ * apenas ondulada y la de abajo recta, como un corte sobre la mesa. */
 const TELA =
-  "M22 140 Q 60 133 102 139 T 182 137 T 238 140 V156 a3 3 0 0 1 -3 3 H25 a3 3 0 0 1 -3 -3 Z";
+  "M20 138 Q 64 133 108 138 T 196 136 T 240 138 V153 a2.5 2.5 0 0 1 -2.5 2.5 H22.5 a2.5 2.5 0 0 1 -2.5 -2.5 Z";
 
-/** «Ya es cliente»: el carrete ya cosido, la tela con su pespunte hecho y la
- *  etiqueta con ojal —ya lleva su palomita— que se mece colgada del alfiler. */
+/** Las definiciones de materia de una escena: sombra de contacto difusa,
+ *  trama de sarga para la tela, cilindro de hilo y acero de la aguja. Los
+ *  ids llevan el `useId` de la escena: la misma escena vive dos veces (en el
+ *  mostrador y en el velo que crece) sin pisarse. */
+function Materia({ id }: { id: string }) {
+  return (
+    <defs>
+      <filter id={`${id}-difusa`} x="-30%" y="-200%" width="160%" height="500%">
+        <feGaussianBlur stdDeviation="2.4" />
+      </filter>
+      <pattern id={`${id}-sarga`} width="4" height="4" patternUnits="userSpaceOnUse">
+        <rect width="4" height="4" className="mo-sarga__fondo" />
+        <path d="M-1 1 L1 -1 M0 4 L4 0 M3 5 L5 3" className="mo-sarga__hilo" />
+      </pattern>
+      <linearGradient id={`${id}-cilindro`} x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0" className="mo-cil--sombra" />
+        <stop offset="0.22" className="mo-cil--luz" />
+        <stop offset="0.38" className="mo-cil--brillo" />
+        <stop offset="0.62" className="mo-cil--luz" />
+        <stop offset="1" className="mo-cil--sombra" />
+      </linearGradient>
+      <linearGradient id={`${id}-madera`} x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" className="mo-ceja--luz" />
+        <stop offset="1" className="mo-ceja--sombra" />
+      </linearGradient>
+      <linearGradient id={`${id}-papel`} x1="0" x2="1" y1="0" y2="1">
+        <stop offset="0" className="mo-papel--luz" />
+        <stop offset="1" className="mo-papel--sombra" />
+      </linearGradient>
+      <linearGradient id={`${id}-acero`} x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" className="mo-acero--luz" />
+        <stop offset="0.5" className="mo-acero--medio" />
+        <stop offset="1" className="mo-acero--sombra" />
+      </linearGradient>
+    </defs>
+  );
+}
+
+/** «Ya es cliente»: el carrete ya cosido sobre su retazo con el pespunte
+ *  hecho, y la etiqueta con ojal —ya lleva su palomita— que se mece colgada
+ *  del alfiler. Proporciones de objeto real y sombras de contacto. */
 function EscenaYaCosido() {
-  const vueltas = Array.from({ length: 15 }, (_, i) => 39 + i * 5.4);
+  const id = useId().replace(/:/g, "");
+  const vueltas = Array.from({ length: 26 }, (_, i) => 40.5 + i * 2.9);
   return (
     <svg className="mostrador__escena" viewBox="0 0 260 170" focusable="false">
-      <path className="mo-tela" d={TELA} />
-      <path className="mo-tela__doblez" d="M30 152 Q 90 148 150 152 T 232 151" />
-      <path className="mo-puntadas mo-corre" d="M36 147 H224" />
+      <Materia id={id} />
+      <ellipse
+        className="mo-contacto"
+        cx="130"
+        cy="157"
+        rx="112"
+        ry="3.2"
+        filter={`url(#${id}-difusa)`}
+      />
+      <path className="mo-tela" d={TELA} fill={`url(#${id}-sarga)`} />
+      <path className="mo-tela__luz" d="M22 139 Q 64 134 108 139 T 196 137 T 238 139" />
+      <path className="mo-puntadas mo-corre" d="M34 148 H226" />
+      <ellipse
+        className="mo-contacto"
+        cx="90"
+        cy="134"
+        rx="40"
+        ry="3"
+        filter={`url(#${id}-difusa)`}
+      />
       <g className="mo-respira">
-        <rect className="mo-carrete__alma" x="62" y="36" width="52" height="80" rx="4" />
+        <rect
+          className="mo-carrete__alma"
+          x="64"
+          y="38"
+          width="52"
+          height="88"
+          rx="1.5"
+          fill={`url(#${id}-cilindro)`}
+        />
         {vueltas.map((y) => (
-          <line key={y} className="mo-carrete__vuelta" x1="63" x2="113" y1={y} y2={y + 1.5} />
+          <line key={y} className="mo-carrete__vuelta" x1="64.5" x2="115.5" y1={y} y2={y + 1.1} />
         ))}
-        <rect className="mo-carrete__brillo" x="70" y="36" width="8" height="80" />
-        <rect className="mo-carrete__ceja" x="54" y="26" width="68" height="11" rx="3" />
-        <rect className="mo-carrete__ceja" x="54" y="115" width="68" height="11" rx="3" />
+        <rect
+          className="mo-carrete__ceja"
+          x="56"
+          y="30"
+          width="68"
+          height="8.5"
+          rx="2"
+          fill={`url(#${id}-madera)`}
+        />
+        <rect
+          className="mo-carrete__ceja"
+          x="56"
+          y="125.5"
+          width="68"
+          height="8.5"
+          rx="2"
+          fill={`url(#${id}-madera)`}
+        />
+        <rect className="mo-carrete__canto" x="57" y="30.6" width="66" height="1.2" rx="0.6" />
+        <rect className="mo-carrete__canto" x="57" y="126.1" width="66" height="1.2" rx="0.6" />
       </g>
-      <path className="mo-hilo" d="M114 70 C 138 66, 150 32, 178 34" />
+      <path className="mo-hilo" d="M116 72 C 140 68, 152 34, 180 34" />
       <g className="mo-mece">
-        <line className="mo-hilo" x1="178" y1="34" x2="178" y2="58" />
+        <line className="mo-hilo" x1="180" y1="34" x2="180" y2="57" />
         <path
           className="mo-etiqueta"
-          d="M160 66 L178 53 L196 66 V122 a4 4 0 0 1 -4 4 H164 a4 4 0 0 1 -4 -4 Z"
+          fill={`url(#${id}-papel)`}
+          d="M163 66 L180 54 L197 66 V121 a3 3 0 0 1 -3 3 H166 a3 3 0 0 1 -3 -3 Z"
         />
-        <circle className="mo-ojal" cx="178" cy="66" r="4.5" />
-        <rect className="mo-renglon" x="166" y="80" width="24" height="3" rx="1.5" />
-        <rect className="mo-renglon" x="166" y="88" width="16" height="3" rx="1.5" />
-        <polyline className="mo-palomita" points="168,106 175,113 189,99" />
+        <path className="mo-orilla" d="M167.5 68 L180 59 L192.5 68 V119.5 H167.5 Z" />
+        <circle className="mo-ojal" cx="180" cy="66" r="3.6" />
+        <rect className="mo-renglon" x="169" y="80" width="22" height="1.6" rx="0.8" />
+        <rect className="mo-renglon" x="169" y="86" width="14" height="1.6" rx="0.8" />
+        <polyline className="mo-palomita" points="171,104 177,110 189,97" />
       </g>
-      <circle className="mo-alfiler" cx="178" cy="34" r="3.6" />
+      <circle className="mo-alfiler" cx="180" cy="34" r="3" />
+      <circle className="mo-alfiler__brillo" cx="179" cy="33" r="0.9" />
     </svg>
   );
 }
 
-/** «Es la primera vez»: la etiqueta todavía en blanco y la aguja que baja,
- *  atraviesa la tela y deja la primera puntada. */
+/** «Es la primera vez»: la etiqueta todavía en blanco recargada sobre el
+ *  retazo y la aguja de acero que baja, atraviesa la tela y deja la primera
+ *  puntada. */
 function EscenaPrimeraPuntada() {
+  const id = useId().replace(/:/g, "");
   return (
     <svg className="mostrador__escena" viewBox="0 0 260 170" focusable="false">
-      <path className="mo-tela" d={TELA} />
-      <path className="mo-tela__doblez" d="M30 152 Q 90 148 150 152 T 232 151" />
-      <g transform="rotate(-7 100 92)">
+      <Materia id={id} />
+      <ellipse
+        className="mo-contacto"
+        cx="130"
+        cy="157"
+        rx="112"
+        ry="3.2"
+        filter={`url(#${id}-difusa)`}
+      />
+      <path className="mo-tela" d={TELA} fill={`url(#${id}-sarga)`} />
+      <path className="mo-tela__luz" d="M22 139 Q 64 134 108 139 T 196 137 T 238 139" />
+      <ellipse
+        className="mo-contacto"
+        cx="104"
+        cy="137"
+        rx="34"
+        ry="2.6"
+        filter={`url(#${id}-difusa)`}
+      />
+      <g transform="rotate(-6 100 92)">
         <path
           className="mo-etiqueta"
-          d="M68 62 L100 40 L132 62 V130 a5 5 0 0 1 -5 5 H73 a5 5 0 0 1 -5 -5 Z"
+          fill={`url(#${id}-papel)`}
+          d="M70 62 L100 41 L130 62 V130 a4 4 0 0 1 -4 4 H74 a4 4 0 0 1 -4 -4 Z"
         />
-        <path className="mo-orilla" d="M75 66 L100 49 L125 66 V128 H75 Z" />
-        <circle className="mo-ojal" cx="100" cy="60" r="5" />
+        <path className="mo-orilla" d="M76 65 L100 48 L124 65 V128 H76 Z" />
+        <circle className="mo-ojal" cx="100" cy="60" r="4.2" />
       </g>
       <path className="mo-primera" d="M150 147 H174" />
       <g className="mo-cose">
         <path className="mo-hilo" d="M204.2 80.8 C 228 70, 238 112, 252 98" />
         <polygon
           className="mo-aguja"
-          points="164,128 172.2,121.8 211.1,76.1 207.7,73.3 168.8,119"
+          fill={`url(#${id}-acero)`}
+          points="165,127 171.4,122.3 210.6,76.6 208.1,74.5 168.9,120.2"
         />
-        <circle className="mo-aguja" cx="209.4" cy="74.7" r="2.2" />
+        <circle className="mo-aguja" fill={`url(#${id}-acero)`} cx="209.4" cy="75.5" r="1.7" />
+        <line className="mo-aguja__brillo" x1="172" y1="119" x2="205" y2="80.5" />
         <ellipse
           className="mo-aguja__ojo"
-          cx="204.2"
-          cy="80.8"
-          rx="0.9"
-          ry="3.2"
-          transform="rotate(40.4 204.2 80.8)"
+          cx="205.4"
+          cy="79.6"
+          rx="0.6"
+          ry="2.6"
+          transform="rotate(40.4 205.4 79.6)"
         />
       </g>
     </svg>

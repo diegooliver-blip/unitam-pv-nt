@@ -26,6 +26,7 @@
   --mo-borde: color-mix(in oklab, var(--color-unitam-navy) 11%, transparent);
   --mo-vitrina: color-mix(in oklab, var(--color-brand-100) 55%, var(--color-neutral-0));
   --mo-radio: var(--radius-panel);
+  --mo-costura: color-mix(in oklab, var(--color-unitam-navy) 16%, transparent);
 
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -139,6 +140,7 @@
   line-height: 1.4;
   color: var(--mo-texto-2);
   text-wrap: pretty;
+  min-height: calc(1.4em * 2);
 }
 .mostrador__ir {
   flex: none;
@@ -174,8 +176,22 @@
   z-index: 60;
   pointer-events: none;
   background:
+    var(--mo-lino-trama),
     radial-gradient(90% 70% at 50% 30%, var(--color-neutral-0) 0%, transparent 85%),
-    color-mix(in oklab, var(--color-unitam-azure) 14%, var(--color-neutral-0));
+    linear-gradient(
+      180deg,
+      var(--color-neutral-0),
+      color-mix(in oklab, var(--color-brand-100) 55%, var(--color-neutral-0))
+    );
+}
+.mostrador-cubre__escena {
+  position: fixed;
+  display: grid;
+  place-items: center;
+  transform-origin: 50% 50%;
+}
+.mostrador-cubre__escena .mostrador__escena {
+  width: min(100%, 22rem);
 }
 /* Al final del crecimiento el velo se aclara hacia la tela de la página:
  * el paso 1 entra sobre el mismo blanco, sin parpadeo de color. */
@@ -186,6 +202,7 @@
   background: var(--color-neutral-0);
   opacity: 0;
   animation: mo-blanquea 170ms 300ms var(--ease-out-expo) forwards;
+  z-index: 1;
 }
 @keyframes mo-blanquea {
   to {
@@ -194,16 +211,10 @@
 }
 
 /* ── Escena «Ya es cliente»: carrete cosido y etiqueta que se mece ────────── */
-.mo-carrete__ceja {
-  fill: var(--mo-navy);
-}
-.mo-carrete__alma {
-  fill: var(--mo-azure);
-}
 .mo-carrete__vuelta {
   stroke: var(--mo-navy);
-  stroke-width: 1.1;
-  opacity: 0.32;
+  stroke-width: 0.55;
+  opacity: 0.3;
 }
 .mo-carrete__brillo {
   fill: var(--mo-blanco);
@@ -212,18 +223,19 @@
 .mo-hilo {
   fill: none;
   stroke: var(--mo-hilo);
-  stroke-width: 1.6;
+  stroke-width: 1.05;
   stroke-linecap: round;
 }
 .mo-puntadas {
   fill: none;
   stroke: var(--mo-azure);
-  stroke-width: 2.4;
+  stroke-width: 1.5;
   stroke-linecap: round;
-  stroke-dasharray: 6 5;
+  stroke-dasharray: 4.5 3.5;
 }
 .mo-tela {
-  fill: color-mix(in oklab, var(--color-brand-100) 70%, var(--color-neutral-0));
+  stroke: color-mix(in oklab, var(--color-unitam-navy) 10%, transparent);
+  stroke-width: 0.6;
 }
 .mo-tela__doblez {
   fill: none;
@@ -234,14 +246,13 @@
   fill: var(--mo-navy);
 }
 .mo-etiqueta {
-  fill: var(--mo-papel);
   stroke: var(--mo-papel-borde);
-  stroke-width: 1.2;
+  stroke-width: 0.8;
 }
 .mo-ojal {
   fill: var(--mo-blanco);
-  stroke: var(--mo-navy);
-  stroke-width: 1.6;
+  stroke: var(--mo-acero);
+  stroke-width: 1.3;
 }
 .mo-renglon {
   fill: var(--mo-hilo-claro);
@@ -250,15 +261,15 @@
 .mo-palomita {
   fill: none;
   stroke: var(--mo-azure);
-  stroke-width: 2.6;
+  stroke-width: 1.9;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .mo-orilla {
   fill: none;
-  stroke: var(--mo-papel-borde);
-  stroke-width: 1;
-  stroke-dasharray: 3 3;
+  stroke: color-mix(in oklab, var(--color-unitam-navy) 22%, transparent);
+  stroke-width: 0.6;
+  stroke-dasharray: 2 1.8;
 }
 
 .mo-mece {
@@ -294,9 +305,6 @@
 }
 
 /* ── Escena «Es la primera vez»: etiqueta en blanco y la primera puntada ─── */
-.mo-aguja {
-  fill: var(--mo-acero);
-}
 .mo-aguja__ojo {
   fill: var(--mo-blanco);
 }
@@ -326,7 +334,7 @@
 .mo-primera {
   fill: none;
   stroke: var(--mo-azure);
-  stroke-width: 3;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-dasharray: 24;
   stroke-dashoffset: 24;
@@ -391,4 +399,150 @@
     flex-direction: column;
     align-items: flex-start;
   }
+}
+
+/* ── Portada v2 · vitrina de sastrería (2026-11-16) ──────────────────────
+ * De ilustración a aparador: el fondo de la vitrina es LINO en sarga (dos
+ * tramas finas cruzadas) con luz rasante que entra por la izquierda; el
+ * mostrador lleva su costura de borde (pespunte a 7 px del canto) y una
+ * lámina de vidrio cuyo reflejo diagonal se desliza muy lento. */
+:root {
+  --mo-lino-trama:
+    repeating-linear-gradient(
+      135deg,
+      color-mix(in oklab, var(--color-unitam-navy) 3.2%, transparent) 0 1px,
+      transparent 1px 4px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      color-mix(in oklab, var(--color-unitam-navy) 2.2%, transparent) 0 1px,
+      transparent 1px 3px
+    );
+}
+.mostrador {
+  isolation: isolate;
+  overflow: hidden;
+}
+/* La costura de borde: el mostrador está cosido, no impreso. */
+.mostrador::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1px dashed var(--mo-costura);
+  border-radius: calc(var(--mo-radio) - 7px);
+  pointer-events: none;
+  z-index: 2;
+}
+.mostrador__vitrina {
+  background:
+    var(--mo-lino-trama),
+    linear-gradient(
+      100deg,
+      color-mix(in oklab, var(--color-neutral-0) 85%, transparent) 0%,
+      transparent 46%
+    ),
+    radial-gradient(120% 90% at 30% 0%, var(--mo-blanco) 0%, transparent 70%),
+    linear-gradient(180deg, var(--mo-blanco), var(--mo-vitrina));
+  box-shadow:
+    inset 0 -1px 0 var(--mo-borde),
+    inset 0 1px 0 var(--mo-blanco),
+    inset 0 8px 18px -10px color-mix(in oklab, var(--color-unitam-navy) 18%, transparent);
+}
+/* La lámina de vidrio: un reflejo diagonal que cruza despacio. */
+.mostrador__vitrina::before {
+  content: "";
+  position: absolute;
+  inset: -20% -60%;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    112deg,
+    transparent 42%,
+    color-mix(in oklab, var(--color-neutral-0) 55%, transparent) 47%,
+    color-mix(in oklab, var(--color-neutral-0) 18%, transparent) 50%,
+    transparent 53%,
+    transparent 58%,
+    color-mix(in oklab, var(--color-neutral-0) 30%, transparent) 60%,
+    transparent 62%
+  );
+  transform: translateX(-22%);
+  animation: mo-reflejo 16s var(--ease-in-out-quart, ease-in-out) infinite alternate;
+}
+@keyframes mo-reflejo {
+  to {
+    transform: translateX(22%);
+  }
+}
+
+/* Materia de los objetos: sólo tokens y sus mezclas. */
+.mo-contacto {
+  fill: var(--mo-navy);
+  opacity: 0.2;
+}
+.mo-tela__luz {
+  fill: none;
+  stroke: color-mix(in oklab, var(--color-neutral-0) 90%, transparent);
+  stroke-width: 0.9;
+}
+.mo-sarga__fondo {
+  fill: color-mix(in oklab, var(--color-brand-100) 62%, var(--color-neutral-0));
+}
+.mo-sarga__hilo {
+  stroke: color-mix(in oklab, var(--color-unitam-navy) 9%, transparent);
+  stroke-width: 0.6;
+}
+.mo-cil--sombra {
+  stop-color: color-mix(in oklab, var(--color-unitam-azure) 62%, var(--color-unitam-navy));
+}
+.mo-cil--luz {
+  stop-color: var(--color-unitam-azure);
+}
+.mo-cil--brillo {
+  stop-color: color-mix(in oklab, var(--color-unitam-azure) 62%, var(--color-neutral-0));
+}
+.mo-ceja--luz {
+  stop-color: color-mix(in oklab, var(--color-unitam-navy) 78%, var(--color-neutral-0));
+}
+.mo-ceja--sombra {
+  stop-color: var(--color-unitam-navy-ink);
+}
+.mo-carrete__canto {
+  fill: color-mix(in oklab, var(--color-neutral-0) 35%, transparent);
+}
+.mo-papel--luz {
+  stop-color: var(--color-neutral-0);
+}
+.mo-papel--sombra {
+  stop-color: color-mix(in oklab, var(--color-brand-100) 70%, var(--color-neutral-0));
+}
+.mo-acero--luz {
+  stop-color: color-mix(in oklab, var(--color-neutral-500) 30%, var(--color-neutral-0));
+}
+.mo-acero--medio {
+  stop-color: var(--mo-acero);
+}
+.mo-acero--sombra {
+  stop-color: color-mix(in oklab, var(--mo-acero) 70%, var(--color-unitam-navy-ink));
+}
+.mo-aguja__brillo {
+  stroke: var(--mo-blanco);
+  stroke-width: 0.5;
+  opacity: 0.7;
+  stroke-linecap: round;
+}
+.mo-alfiler__brillo {
+  fill: var(--mo-blanco);
+  opacity: 0.7;
+}
+.mo-etiqueta {
+  filter: drop-shadow(0 2px 2px color-mix(in oklab, var(--color-unitam-navy) 14%, transparent));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mostrador__vitrina::before {
+    animation: none;
+  }
+}
+.mostradores[data-quieto] .mostrador__vitrina::before {
+  animation-play-state: paused;
 }

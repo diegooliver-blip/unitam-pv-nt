@@ -654,6 +654,7 @@ export function Paso4Cerrar({
                   <button
                     type="button"
                     data-testid="cierre-continuar"
+                    data-avanza="si"
                     className="tela-boton-hilo cierre-tela__continuar"
                     onClick={() => ir(siguiente.id)}
                   >
