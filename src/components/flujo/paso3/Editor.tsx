@@ -132,6 +132,8 @@ import {
   pctPorCm,
 } from "./vistas";
 import { LogoBordadoHD } from "./LogoBordadoHD";
+import { arteConHilos, useArtesConHilos } from "@/lib/arte-con-hilos";
+import { coloresQueSeVen } from "@/lib/hilo-por-prenda";
 import { tecnicaDelTipo } from "@/components/erp/bordado/portal/realista/bordado-realista";
 import { BordadoCompuesto } from "./BordadoCompuesto";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
@@ -455,6 +457,8 @@ export function Editor({
     actualizarPartida,
     copiarBordadosA,
   } = usePedido();
+  /* El hilo elegido en «Hilos y fondo» se ve en la marca HD (2026-11-16). */
+  useArtesConHilos();
   const lista = listaValida(encabezado.lista);
   const renglones = partida.renglones.filter((r) => r.cantidad > 0);
   const [skuPropio, setSkuPropio] = useState(renglones[0]?.sku ?? "");
@@ -4066,14 +4070,10 @@ export function Editor({
                                  * se arrastra no se piden renders nuevos. */
                                 <LogoBordadoHD
                                   encima
-                                  src={src}
+                                  src={arteConHilos(src, e.mapaHilos) ?? src}
                                   pausa={movimiento.activo !== null}
                                   anchoMm={anchoRealMm(pt, e, vistaMostrada)}
-                                  paleta={
-                                    e.mapaHilos?.areas.length
-                                      ? e.mapaHilos.areas.map((a) => a.color)
-                                      : undefined
-                                  }
+                                  paleta={coloresQueSeVen(e.mapaHilos)}
                                   alterno={
                                     <img
                                       key={src}
