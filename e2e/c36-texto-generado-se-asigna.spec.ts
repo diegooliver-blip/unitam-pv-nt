@@ -1,0 +1,64 @@
+import { expect, test, type Page } from "@playwright/test";
+import { alCarrito, clienteNuevo, letraYColorDelTexto, sinCompuertaPorOmision } from "./entrar";
+
+/* C36 · EL TEXTO RECIÉN ESCRITO SE VE Y SE ASIGNA (Diego, 2026-11-16: «no me
+ * deja asignar el texto que acabo de generar, no puedo arrastrarlo ni verlo»).
+ * Hoja del pedido → «Personalizar esta prenda» → Texto → «Siguiente: dónde
+ * va». El texto nace en el cajón «sin posición» (como un logotipo nuevo), y el
+ * estudio no lo pintaba en la prenda ni lo ponía en la tira: no había nada que
+ * tocar ni arrastrar, y «Generar el bordado» quedaba apagado sin salida. */
+
+const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+
+test("texto desde «Personalizar esta prenda»: sale en la tira y se arrastra a un punto", async ({
+  page,
+}, info) => {
+  test.slow();
+  const errores: string[] = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await clienteNuevo(page, "CLIENTE TEXTO C36");
+  await sinCompuertaPorOmision(page);
+  await alCarrito(page, "CACSML0A2203C");
+  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
+  await page.getByTestId("hoja-personalizar-prenda").first().click();
+  const ventana = page.getByTestId("estudio-de-la-prenda");
+  await expect(ventana).toBeVisible();
+
+  await ventana.getByTestId("que-va-texto").click();
+  await expect(ventana.getByTestId("texto-completo")).toBeVisible();
+  await ventana.getByLabel("Texto que va bordado").fill("JUAN PÉREZ");
+  await letraYColorDelTexto(page);
+  await ventana.getByRole("button", { name: /Siguiente: d[oó]nde va/i }).click();
+
+  /* El texto espera en la tira, con su nombre, como un logotipo. */
+  const texto = ventana.getByTestId("logotipo-para-asignar").filter({ hasText: "JUAN PÉREZ" });
+  await expect(texto).toBeVisible();
+  await expect(texto).toHaveAttribute("data-sin-posicion", "si");
+  await page.screenshot({ path: info.outputPath("tira-con-texto.png") });
+
+  /* Se arrastra al punto de Pecho izquierdo y queda pintado ahí. */
+  const destino = ventana
+    .getByTestId("posicion-libre-en-la-prenda")
+    .and(page.locator('[data-posicion="Pecho izquierdo"]'))
+    .first();
+  await expect(destino).toBeVisible();
+  const a = (await texto.boundingBox())!;
+  const b = (await destino.boundingBox())!;
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a.x + a.width / 2 + 20, a.y + a.height / 2 - 20, { steps: 4 });
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 });
+  await page.mouse.up();
+
+  const puesto = ventana
+    .locator('[data-testid="bordado-en-la-prenda"], [data-testid="posicion-enfocada-en-la-prenda"]')
+    .and(page.locator('[data-posicion="Pecho izquierdo"]'));
+  await expect(puesto).toBeVisible();
+  await expect(puesto).toHaveAttribute("aria-label", /JUAN PÉREZ/);
+  /* Ya no espera: sale de la tira y se puede generar. */
+  await expect(texto).toHaveCount(0);
+  await expect(ventana.getByTestId("estudio-de-la-prenda-generar")).toBeEnabled();
+  await page.screenshot({ path: info.outputPath("texto-puesto.png") });
+  expect(errores).toEqual([]);
+});
