@@ -2074,11 +2074,23 @@ export function Editor({
       e: { ...b.e, sinPosicion: undefined } as Eleccion,
       posiciones: [] as { clave: string; nombre: string }[],
     }));
+  /* EL TEXTO QUE ESPERA POSICIÓN TAMBIÉN VA EN LA TIRA (Diego, 2026-11-16: «no
+   * me deja asignar el texto que acabo de generar, no puedo arrastrarlo ni
+   * verlo»). El texto nace en el cajón «sin posición», igual que un logotipo
+   * nuevo; estacionado no se pinta en la prenda, y la tira sólo juntaba
+   * logotipos: no quedaba nada que tocar ni arrastrar. Se toma y se suelta con
+   * la misma regla que un logotipo (`ponerEnParte`); puesto, sale de aquí. */
+  const textosEsperando = Object.entries(renglon.elecciones).flatMap(([clave, e]) =>
+    e && estacionadas.has(clave) && e.modo === "texto" && e.texto.texto.trim()
+      ? [{ huella: `texto:${clave}`, e, posiciones: [{ clave, nombre: "" }] }]
+      : [],
+  );
   const caben = banco.length < MAX_LOGOTIPOS_POR_PEDIDO;
   /** El logotipo listo para asignar en 4.2: el tocado, o el único que hay. */
   const logoActivo =
     logotipos.find((g) => g.huella === logoSel) ??
     bancoAjeno.find((g) => g.huella === logoSel) ??
+    textosEsperando.find((g) => g.huella === logoSel) ??
     (logotipos.length === 1
       ? logotipos[0]!
       : (logotipos.find((g) => g.posiciones.some((x) => estacionadas.has(x.clave))) ?? null));
@@ -2194,6 +2206,7 @@ export function Editor({
     const g =
       logotipos.find((x) => x.huella === huella) ??
       bancoAjeno.find((x) => x.huella === huella) ??
+      textosEsperando.find((x) => x.huella === huella) ??
       null;
     setLogoSel(huella);
     /* LA REGLA DEL ARRASTRE DESDE LA BANDEJA (Diego, 2026-10-23):
@@ -4563,36 +4576,57 @@ export function Editor({
           </p>
         )}
         {(seccion === "donde" || subpaso === "tamano") &&
-          logotipos.length + bancoAjeno.length > 0 && (
+          logotipos.length + bancoAjeno.length + textosEsperando.length > 0 && (
             <LogotiposParaAsignar
-              logotipos={[...logotipos, ...bancoAjeno].map((g, i) => {
-                const sinPos = g.posiciones.some((x) => estacionadas.has(x.clave));
-                const src = srcDeMiniatura(g.e);
-                const puestas = g.posiciones.filter((x) => !estacionadas.has(x.clave));
-                return {
-                  huella: g.huella,
-                  nombre: g.e.arteDelCliente
-                    ? `Arte del cliente${logotipos.length > 1 ? ` · ${i + 1}` : ""}`
-                    : g.e.logoNombre || g.e.logo,
-                  detalle:
-                    i >= logotipos.length
-                      ? "De otra prenda · no va en ésta"
-                      : puestas.length === 0
-                        ? "Sin posición"
-                        : `${puestas.length === 1 ? "En" : `En ${puestas.length}:`} ${puestas
-                            .map((x) => x.nombre)
-                            .join(" · ")}`,
-                  sinPosicion: sinPos,
-                  miniatura: src ? (
-                    <MiniaturaSiCarga
-                      key={src}
-                      src={src}
-                      testId="miniatura-logotipo-para-asignar"
-                      className="size-full rounded-md bg-white object-contain p-0.5"
-                    />
-                  ) : null,
-                };
-              })}
+              logotipos={[...logotipos, ...bancoAjeno]
+                .map((g, i) => {
+                  const sinPos = g.posiciones.some((x) => estacionadas.has(x.clave));
+                  const src = srcDeMiniatura(g.e);
+                  const puestas = g.posiciones.filter((x) => !estacionadas.has(x.clave));
+                  return {
+                    huella: g.huella,
+                    nombre: g.e.arteDelCliente
+                      ? `Arte del cliente${logotipos.length > 1 ? ` · ${i + 1}` : ""}`
+                      : g.e.logoNombre || g.e.logo,
+                    detalle:
+                      i >= logotipos.length
+                        ? "De otra prenda · no va en ésta"
+                        : puestas.length === 0
+                          ? "Sin posición"
+                          : `${puestas.length === 1 ? "En" : `En ${puestas.length}:`} ${puestas
+                              .map((x) => x.nombre)
+                              .join(" · ")}`,
+                    sinPosicion: sinPos,
+                    miniatura: src ? (
+                      <MiniaturaSiCarga
+                        key={src}
+                        src={src}
+                        testId="miniatura-logotipo-para-asignar"
+                        className="size-full rounded-md bg-white object-contain p-0.5"
+                      />
+                    ) : null,
+                  };
+                })
+                .concat(
+                  /* El texto que espera posición, con su propio texto por miniatura. */
+                  textosEsperando.map((g) => {
+                    const t = g.e.texto.texto.trim();
+                    return {
+                      huella: g.huella,
+                      nombre: `Texto «${t}»`,
+                      detalle: "Sin posición",
+                      sinPosicion: true,
+                      miniatura: (
+                        <span
+                          className="flex size-full items-center justify-center overflow-hidden rounded-md bg-white px-0.5 text-center text-[9px] leading-tight font-bold break-words text-foreground"
+                          aria-hidden
+                        >
+                          {t}
+                        </span>
+                      ),
+                    };
+                  }),
+                )}
               /* Se ve tomado sólo el que se tocó (o arrastró): el que la pantalla
                * sugiere sola —uno solo, o el que espera posición— no se marca, para
                * que soltarlo se vea y tocar una parte encendida la apague (2026-10-19). */
@@ -4603,7 +4637,9 @@ export function Editor({
               onSoltarEn={soltarLogotipoEn}
               /* El fantasma a la escala con que caerá (Diego, 2026-10-23). */
               anchoAlSoltar={(huella, parte) => {
-                const g = [...logotipos, ...bancoAjeno].find((x) => x.huella === huella);
+                const g = [...logotipos, ...bancoAjeno, ...textosEsperando].find(
+                  (x) => x.huella === huella,
+                );
                 if (!g) return null;
                 const puesta = g.posiciones.find((x) => !estacionadas.has(x.clave))?.clave;
                 const clave = parte ? (puntoDeParte(parte)?.destino ?? null) : (puesta ?? enfocada);
