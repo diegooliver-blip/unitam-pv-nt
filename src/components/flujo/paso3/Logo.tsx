@@ -34,7 +34,7 @@ import {
   type ImagenParaElNT,
 } from "@/components/erp/bordado/portal/automatico/ResultadoDelLogotipo";
 import { arteAlNtDe } from "@/lib/imagen-al-nt";
-import { hdEnPantalla, prepararCapacidadHD, useLogoHD } from "@/lib/logo-hd";
+import { corridaHD, hdEnPantalla, prepararCapacidadHD, useLogoHD } from "@/lib/logo-hd";
 import { esArteIncrustado } from "@/lib/logos-norte-url";
 import {
   type CajaNormalizada,
@@ -233,7 +233,7 @@ export function Logo({
 }) {
   /* La sucursal decide la tasa de IVA, y la tasa decide lo que se le dice al
    * cliente que cuesta la digitalización. 16 % nacional, 8 % en frontera. */
-  const { encabezado, partidas, quitarArteDelPedido } = usePedido();
+  const { encabezado, partidas, quitarArteDelPedido, sustituirArteEnElPedido } = usePedido();
   const sucursalDelPedido = encabezado.sucursal;
   /* La lista del pedido, no una constante: el estudio cotizaba siempre en
    * MENUDEO y enseñaba el monto sin decir de cuál de las cuatro listas reales
@@ -1123,9 +1123,9 @@ export function Logo({
         /* «APLICAR A TODAS»: las demás posiciones y prendas que llevan el MISMO
          * arte anterior (misma huella: el mismo dataURL) pasan a la HD. Otro
          * logotipo no se toca, y lo ya generado tampoco (tiraría su firma). */
-        quitarArteDelPedido((e) => !e.generado && !!anterior && e.logoNombre === anterior, {
-          logoNombre: nueva,
-        });
+        /* Como REGLA (`arte-vigente.ts`): también la posición que se cree
+         * después con el arte anterior toma la HD (v77, 2026-11-17). */
+        if (anterior) sustituirArteEnElPedido(anterior, { logoNombre: nueva });
       };
       if (fondo === "transparente") aplicar(base);
       else
@@ -1145,10 +1145,38 @@ export function Logo({
     el.logoNombre,
     arteDelBordado,
     onAjusteDelBordado,
-    quitarArteDelPedido,
+    sustituirArteEnElPedido,
     setEleccionDelArte,
     saludados,
   ]);
+  /* LA HD QUE LLEGA DESPUÉS DE SALIR (2026-11-17). Con «Continuar» de Hilos el
+   * paso 3 se desmonta; si la HD todavía corría, nadie la aplicaba y el arte se
+   * quedaba con la versión del ajuste (al ras, sin alfa): el mismo logotipo
+   * salía distinto según el reloj. Al desmontarse se espera la MISMA corrida
+   * (`corridaHD`) y, si pasa la compuerta, se aplica al pedido con la misma
+   * regla del efecto de arriba: sólo donde sigue el arte anterior y nada
+   * generado. */
+  const hdAlSalir = useRef<() => void>(() => {});
+  hdAlSalir.current = () => {
+    const recorte = auto?.foto;
+    const limpio = auto?.resultado?.recortada;
+    if (!recorte || !limpio || vistaHD.arte || el.generado || editadoEnVivo.current) return;
+    if (!esArteIncrustado(el.logoNombre)) return;
+    const corrida = corridaHD(recorte, limpio);
+    if (!corrida) return;
+    const anterior = el.logoNombre;
+    const arteBase = arteDelBordado ?? ARTE_SIN_CONTORNO;
+    const fondo = arteBase.fondoFinal ?? "transparente";
+    void corrida.then(async (v) => {
+      const png = hdEnPantalla(v).png;
+      if (!v.arte || !v.aceptada || !png) return;
+      const nueva =
+        fondo === "transparente" ? png : await componerSobreFondo(png, fondo).catch(() => png);
+      if (anterior)
+        sustituirArteEnElPedido(anterior, { logoNombre: nueva, hd: v.arte, fondoBase: png });
+    });
+  };
+  useEffect(() => () => hdAlSalir.current(), []);
   /** La vista del camino automático: la estación y, al terminar, el resultado. */
   const vistaAutomatica =
     auto && recepcion ? (

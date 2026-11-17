@@ -2482,6 +2482,16 @@ recorte todo perfecto y mantenga el logotipo completo y con calidad HD».
 - Carpeta de 50 logotipos: cambian 11 (The North Face, National Geographic, Corona, Bacardí,
   Target, Guinness, Pepsi, «COMPANY NAME», New Balance, ANGELA, FIRESA) y en todos sólo se abren
   huecos de letras; ningún blanco de diseño se pierde. Eval C36 `reglas-vector-cuarto-con-puerta`.
+- **2026-11-17 · «Que SIEMPRE funcione y recorte correctamente todos los logotipos: sólo recortar lo
+  que está afuera del borde».** Tres huecos de letra que seguían blancos: (1) letras que se TOCAN
+  («CO» de COMPANY) cuentan como letra si van pegadas a un renglón de su misma altura (hasta 8 ×
+  su alto de ancho); (2) la marca de agua que cruza un hueco (la «A» de NAME) ya no lo bloquea: los
+  componentes encerrados en la caja de la letra, más del color del fondo que de la letra, se van con
+  el hueco (un punto del color de la letra se queda); (3) un hueco que sale al exterior por una
+  boca angosta que la separación cerró a medias (la «e» de pepsi; ≤ 12 % de su borde toca el fondo
+  de afuera y cabe en la caja de su letra) es fondo. Carpeta de 50: cambian 6 (logoejemplo, Pepsi,
+  Nestlé, Lacoste, FIRESA, ANGELA), en todos sólo píxeles opacos → transparentes dentro de letras.
+  Eval C36 `reglas-recorte-letras-pegadas`.
 
 ## 2026-11-16 · El hilo elegido en «Hilos y fondo» se ve en la prenda
 
@@ -2491,3 +2501,19 @@ recorte todo perfecto y mantenga el logotipo completo y con calidad HD».
   hoja 5.1. Lo sugerido por el sistema no recolorea; un hilo sin RGB en el catálogo no se pinta.
   `hiloElegido` / `coloresQueSeVen` en `src/lib/hilo-por-prenda.ts`; e2e `v77-hilo-elegido-en-la-prenda`,
   eval `reglas-hilo-elegido-en-la-vista`.
+
+## 2026-11-17 · El recorte de logotipos es una habilidad guardada
+
+Orden de Diego (2026-11-16): «estandariza ya lo de los logotipos … identificar los bordes del logotipo
+y sólo recortar lo que está afuera del borde, lo de adentro no … guarda en una carpeta aparte el
+código … guárdalo como código-función-recorte».
+
+- **Regla del recorte:** fondo es sólo lo conectado al exterior del logotipo; lo de adentro conserva
+  sus píxeles. Única excepción: el hueco de una letra del color del fondo se vuelve transparente
+  (entrada del 2026-11-16). El mismo logotipo da siempre el mismo arte (`arte-vigente.ts`, reintento
+  de la HD con servidor ocupado).
+- **La copia:** `habilidades/codigo-funcion-recorte/` guarda el código exacto que funciona (`fuente/`,
+  `MANIFIESTO.json` con commit y sha256), la huella de cómo recorta los 52 logotipos de la carpeta de
+  entrenamiento (`huella-del-banco.json`) y los comandos para verificar y restaurar. La etiqueta de
+  git `recorte-funciona-2026-11-17` marca esa versión. Una mejora entra sólo con prueba que falla
+  primero, compuerta sin regresión y huella revisada; luego se guarda la nueva versión.

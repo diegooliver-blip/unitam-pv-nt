@@ -37,6 +37,7 @@
  *  blanca es lo mismo, y en tela de color la compuerta de fidelidad lo ve. */
 
 import { aLab } from "@/lib/hilos-mapa";
+import { escalarLanczosPorPasos } from "@/lib/paquete-arte/escalado";
 import { separarDelFondo, TOLERANCIA_FONDO, type Mascara, type Separacion } from "@/lib/mascara";
 
 /** Pared pareja: p90 contra p10 del grosor. MEDIDO: las contraformas de Arial
@@ -539,6 +540,68 @@ export function mediana3x3(imagen: Imagen): Imagen {
  *  sin grano cuando el marco trae ruido. El color que se traza sigue siendo el
  *  original: esto sólo devuelve la separación (máscara, método, dudas). Sin
  *  ruido es exactamente `separarDelFondo(imagen)`. */
+export function separarDelFondoAunChica(imagen: Imagen): Separacion & { pasadasDeMediana: number } {
+  const directa = separarDelFondoRobusto(imagen);
+  /* IMAGEN CHICA (2026-11-17). A 104 × 113 px (ANGELA) el hueco entre dos
+   * letras mide uno o dos píxeles y TODOS tocan tinta: la inundación no pisa
+   * un píxel sobre un filo (`estaEnUnBorde` en mascara.ts), así que ese fondo,
+   * conectado al exterior, salía como tinta. Se separa también sobre la imagen
+   * ×SUPERMUESTREO (Lanczos): ahí el hueco tiene centro sin filo y la
+   * inundación pasa. De esa separación sólo se toma lo que ABRE fondo; nunca
+   * agrega tinta, y si la separación grande cambia de método (alfa, «sin
+   * fondo que quitar»), no se usa. Sólo cambia imágenes de lado mayor menor
+   * que LADO_DE_IMAGEN_CHICA: en los 50 logotipos de la carpeta, sólo ANGELA;
+   * los otros 49 y las 7 fotos de validación salen idénticos. Medido: ×4 ya
+   * abría el ala de ANGELA; ×3 no. Eval: reglas-recorte-imagen-chica.
+   * SÓLO el recorte del pipeline (quitar-fondo) la usa. `compilar.ts` sigue
+   * con `separarDelFondoRobusto` tal cual: ahí la máscara alimenta la
+   * apertura de contraformas del vector, y con esta el «bordado-serif
+   * (degradado)» de reglas-vector-trazo-fiel bajaba de 0.531 a 0.489. */
+  const { width: W, height: H } = imagen;
+  if (
+    directa.metodo !== "inundacion-desde-el-borde" ||
+    Math.max(W, H) >= LADO_DE_IMAGEN_CHICA ||
+    Math.min(W, H) < 8
+  )
+    return directa;
+  const k = SUPERMUESTREO;
+  const escalada = escalarLanczosPorPasos(imagen, W * k, H * k);
+  const grande = separarDelFondoRobusto(escalada);
+  if (grande.metodo !== directa.metodo) return directa;
+  /* Un píxel pasa a fondo si la inundación grande llegó a algún subpíxel de
+   * su bloque Y su propio color está a menos de un filo (TOLERANCIA_FONDO) de
+   * ese subpíxel: el centro de un hueco de 1–2 px cae entre subpíxeles (el
+   * Lanczos lo afila), y el píxel de antialias de la letra, que sí es mezcla,
+   * se queda tinta. */
+  const g = escalada.data;
+  const o = imagen.data;
+  const mascara = directa.mascara.slice();
+  for (let y = 0; y < H; y += 1)
+    for (let x = 0; x < W; x += 1) {
+      const i = y * W + x;
+      if (!mascara[i]) continue;
+      buscar: for (let dy = 0; dy < k; dy += 1)
+        for (let dx = 0; dx < k; dx += 1) {
+          const j = (y * k + dy) * W * k + x * k + dx;
+          if (grande.mascara[j]) continue;
+          const d = Math.hypot(
+            o[i * 4]! - g[j * 4]!,
+            o[i * 4 + 1]! - g[j * 4 + 1]!,
+            o[i * 4 + 2]! - g[j * 4 + 2]!,
+          );
+          if (d <= TOLERANCIA_FONDO) {
+            mascara[i] = false;
+            break buscar;
+          }
+        }
+    }
+  return { ...directa, mascara };
+}
+
+/** Lado mayor por debajo del cual la separación se decide también ×3. */
+export const LADO_DE_IMAGEN_CHICA = 160;
+const SUPERMUESTREO = 3;
+
 export function separarDelFondoRobusto(imagen: Imagen): Separacion & { pasadasDeMediana: number } {
   let img = imagen;
   let pasadas = 0;
