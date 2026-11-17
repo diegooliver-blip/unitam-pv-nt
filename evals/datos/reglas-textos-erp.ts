@@ -516,5 +516,81 @@ comprobar(
   JSON.stringify(pvFalta.pendientes),
 );
 
+/* NT · el mismo nombre por pieza que el PV (revisión 2026-11-17): sin esto el
+ * NT mandaba el texto base en las 29 piezas. */
+const campoNt = (n: ReturnType<typeof armarPedidoNT>, k: string) =>
+  (n.parametros as Record<string, unknown>)[k] as
+    { valor?: unknown; pendiente?: true; motivo?: string; candidato?: string } | undefined;
+const ntPP = armarPedidoNT(regPP, { [llave]: "LN0042" });
+const nomNt = String(campoNt(ntPP, "pNombres")?.valor ?? "");
+const parNt = String(campoNt(ntPP, "pNombresPartidas")?.valor ?? "");
+const consecDe = (nombre: string) =>
+  [...nomNt.matchAll(/<Nombre [^>]*\/>/g)]
+    .map((m) => m[0])
+    .filter((x) => x.includes(`Nombre="${nombre}"`))
+    .map((x) => /Consecutivo="(\d+)"/.exec(x)![1]!);
+const itemsDe = (nombre: string) =>
+  consecDe(nombre).reduce(
+    (a, c) => a + (parNt.match(new RegExp(`Consecutivo="${c}"`, "g")) ?? []).length,
+    0,
+  );
+comprobar(
+  "NT · pNombres lleva a cada persona (no el texto base en todas)",
+  ["ANA RUIZ", "LUIS SOTO", "MARÍA LÓPEZ", "PEDRO DÍAZ", "JOSÉ MEJÍA"].every(
+    (n) => consecDe(n).length > 0,
+  ),
+  nomNt,
+);
+comprobar(
+  "NT · pNombresPartidas: 29 piezas, LUIS 15, JOSÉ 10, ANA 2",
+  (parNt.match(/<Item /g) ?? []).length === 29 &&
+    itemsDe("LUIS SOTO") === 15 &&
+    itemsDe("JOSÉ MEJÍA") === 10 &&
+    itemsDe("ANA RUIZ") === 2,
+  parNt,
+);
+const ntFalta = armarPedidoNT(regFalta, { [llave]: "LN0042" });
+comprobar(
+  "NT · una pieza sin nombre → pNombresPartidas Pendiente (no sale en silencio)",
+  campoNt(ntFalta, "pNombresPartidas")?.pendiente === true &&
+    /sin nombre/i.test(campoNt(ntFalta, "pNombresPartidas")?.motivo ?? ""),
+  JSON.stringify(campoNt(ntFalta, "pNombresPartidas")),
+);
+
+/* Pantalla · el interruptor y la pieza enfocada (revisión 2026-11-17). */
+{
+  const { alternarNombrePorPieza, conNombresPorPieza } = await import("@/lib/bordado");
+  const filas = [
+    { talla: "40", cantidad: 1, textos: [""] },
+    { talla: "40", cantidad: 1, textos: [""] },
+  ];
+  const prendido = alternarNombrePorPieza(
+    { ...TEXTO, texto: "BASE\nVENTAS", porRenglon: undefined },
+    filas,
+  );
+  const tecleado = conNombresPorPieza(prendido, [
+    { ...filas[0]!, textos: ["ANA"] },
+    { ...filas[1]!, textos: ["LUIS"] },
+  ]);
+  const apagado = alternarNombrePorPieza({ ...tecleado, piezaEnVista: 1 }, filas);
+  comprobar(
+    "Pantalla · apagar «nombre por pieza» devuelve el texto base de antes (no «ANA»)",
+    tecleado.texto === "ANA\nVENTAS" &&
+      apagado.texto === "BASE\nVENTAS" &&
+      apagado.nombresPorPieza === undefined &&
+      apagado.piezaEnVista === undefined,
+    JSON.stringify({ tecleado: tecleado.texto, apagado: apagado.texto }),
+  );
+  const enfocada = { ...tecleado, piezaEnVista: 1 };
+  const menos = conNombresPorPieza(enfocada, [{ ...filas[0]!, textos: ["ANA"] }], true);
+  comprobar(
+    "Pantalla · «Ajustar»/«Repartir» reinician la pieza enfocada (no queda fuera de rango)",
+    menos.piezaEnVista === undefined &&
+      conNombresPorPieza(enfocada, [filas[0]!]).piezaEnVista === undefined &&
+      conNombresPorPieza(enfocada, [...filas, filas[0]!]).piezaEnVista === 1,
+    JSON.stringify(menos.piezaEnVista),
+  );
+}
+
 console.log(fallas ? `\n${fallas} FALLA(S)` : "\nTextos del ERP: todas las reglas pasan.");
 process.exit(fallas ? 1 : 0);

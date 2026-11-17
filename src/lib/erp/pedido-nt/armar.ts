@@ -132,6 +132,43 @@ export function claveLgDelBordado(tipo: string, tamano: string): string | null {
  *  pendiente del parámetro). */
 const SIN_DATO = "PENDIENTE";
 
+type BordadoDeRenglon = RegistroDePedido["solicitud"]["partidas"][number]["renglones"][number];
+type TextoDeRenglon = BordadoDeRenglon["bordados"][number]["texto"];
+
+/** Los <Nombre/> que salen de UN bordado de texto en UN renglón (una talla):
+ *  sin lista por pieza, el texto común para todas (`cantidad` null); con
+ *  `nombresPorPieza`, uno por persona de esa talla con sus piezas, como el PV
+ *  (`textos-entrega.ts`, PedidoItemTalla.cs:130-137, VR-6695). Renglón 1 = el
+ *  nombre de la pieza; depto y texto3 los del texto base. Pieza sin nombre o
+ *  lista que no cuadra con las piezas = falta (nunca el nombre de otra). */
+function nombresDelTexto(
+  ren: BordadoDeRenglon,
+  t: TextoDeRenglon,
+): { textos: { texto: string; cantidad: number | null }[]; faltas: string[] } {
+  const lista = t.nombresPorPieza;
+  if (!lista) return { textos: [{ texto: t.texto, cantidad: null }], faltas: [] };
+  const base = renglonesDeTexto(t.texto);
+  const textos: { texto: string; cantidad: number }[] = [];
+  const faltas: string[] = [];
+  let vacias = 0;
+  for (const pieza of lista) {
+    if (pieza.talla !== ren.talla) continue;
+    const nombre = (pieza.textos[0] ?? "").trim();
+    if (nombre === "") {
+      vacias += pieza.cantidad;
+      continue;
+    }
+    const r2 = (pieza.textos[1] ?? "").trim() || (base[1] ?? "");
+    const r3 = (pieza.textos[2] ?? "").trim() || (base[2] ?? "");
+    textos.push({ texto: [nombre, r2, r3].join("\n"), cantidad: pieza.cantidad });
+  }
+  const suma = textos.reduce((a, x) => a + x.cantidad, 0) + vacias;
+  if (vacias > 0) faltas.push(`talla ${ren.talla}: ${vacias} pieza(s) sin nombre`);
+  if (suma !== ren.cantidad)
+    faltas.push(`talla ${ren.talla}: ${ren.cantidad} pieza(s) y ${suma} en la lista de nombres`);
+  return { textos, faltas };
+}
+
 /* La clave de posición del PV-NT es `linea+sublinea+clave`
  * (server/pedidos/contrato.ts, EsquemaBordado.posicion); el NT la pide en
  * tres campos de 2 (spu_Pedidos_Ins_Upd.sql:624-626). */
@@ -168,14 +205,15 @@ export function nombresDelPedido(
     for (const ren of p.renglones) {
       const textos = ren.bordados.filter((b) => b.modo === "texto" && b.texto.texto.trim() !== "");
       if ((ren.manga === "Corta" || ren.recorte) && textos.length === 0) mangaCortaSinNombre = true;
-      for (const b of textos) {
-        const lineas = renglonesDeTexto(b.texto.texto);
-        const r = (i: number) => {
-          const ef = renglonEfectivo(b.texto, i);
-          return { texto: lineas[i] ?? "", cveLetra: ef.tipoLetra, hiloIris: ef.hiloClave };
-        };
-        nombres.push({ consecutivo: nombres.length + 1, renglones: [r(0), r(1), r(2)] });
-      }
+      for (const b of textos)
+        for (const { texto } of nombresDelTexto(ren, b.texto).textos) {
+          const lineas = renglonesDeTexto(texto);
+          const r = (i: number) => {
+            const ef = renglonEfectivo(b.texto, i);
+            return { texto: lineas[i] ?? "", cveLetra: ef.tipoLetra, hiloIris: ef.hiloClave };
+          };
+          nombres.push({ consecutivo: nombres.length + 1, renglones: [r(0), r(1), r(2)] });
+        }
     }
   const { xml, faltas } = armarNombresXml(nombresConMangaCorta(nombres, mangaCortaSinNombre));
   if (faltas.length > 0) return pendiente(`Nombres: ${faltas.join("; ")}.`, xml ?? undefined);
@@ -186,9 +224,8 @@ export function nombresDelPedido(
  * <Item POS Consecutivo SKU MC/> POR PIEZA (EditorPedido.cs:2180-2210,
  * PedidosCRUDRepository.cs:335-353); el SP agrupa y guarda la cantidad en
  * pvPedNomMod. Los consecutivos siguen el MISMO orden que `nombresDelPedido`.
- * Hoy cada bordado de texto lleva un solo nombre para todas las piezas del
- * renglón; la lista por pieza vive en `armarTextosNt` (texto-bordado.ts §9)
- * y entra aquí cuando la pantalla la capture. MANGA CORTA (MC="S") queda
+ * Con `nombresPorPieza`, cada persona lleva sólo sus piezas
+ * (`nombresDelTexto`). MANGA CORTA (MC="S") queda
  * PENDIENTE: la tablet no marca qué pieza va sin nombre. */
 export function nombresPartidasDelPedido(registro: RegistroDePedido): Campo<ValorSql> {
   const sol = registro.solicitud;
@@ -203,15 +240,19 @@ export function nombresPartidasDelPedido(registro: RegistroDePedido): Campo<Valo
       const rc = registro.calculado.renglones.find(
         (r) => r.partidaOrdinal === pi + 1 && r.renglonOrdinal === ri + 1,
       );
-      for (const _b of textos) {
-        consecutivo += 1;
-        const sku = rc ? skuDelNt(rc.modelo, rc.sku, rc.talla) : null;
-        if (!rc || !sku) {
-          faltas.push(`texto ${consecutivo}: el renglón ${pi + 1}.${ri + 1} no tiene SKU de 15`);
-          continue;
+      for (const b of textos) {
+        const porPieza = nombresDelTexto(ren, b.texto);
+        for (const f of porPieza.faltas) faltas.push(`renglón ${pi + 1}.${ri + 1}, ${f}`);
+        for (const { cantidad } of porPieza.textos) {
+          consecutivo += 1;
+          const sku = rc ? skuDelNt(rc.modelo, rc.sku, rc.talla) : null;
+          if (!rc || !sku) {
+            faltas.push(`texto ${consecutivo}: el renglón ${pi + 1}.${ri + 1} no tiene SKU de 15`);
+            continue;
+          }
+          for (let k = 0; k < (cantidad ?? rc.cantidad); k++)
+            items.push(`<Item POS="${pi + 1}" Consecutivo="${consecutivo}" SKU="${sku}" MC="N" />`);
         }
-        for (let k = 0; k < rc.cantidad; k++)
-          items.push(`<Item POS="${pi + 1}" Consecutivo="${consecutivo}" SKU="${sku}" MC="N" />`);
       }
     }),
   );

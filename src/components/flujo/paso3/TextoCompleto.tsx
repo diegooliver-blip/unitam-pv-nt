@@ -1,7 +1,13 @@
 import { Fragment, useEffect, useState } from "react";
 import { Check, ClipboardList, Plus, Trash2, Wand2, X } from "lucide-react";
 import { formatoMXN, type Lista } from "@/lib/precios";
-import { renglonEfectivo, type PosicionPrevia, type RenglonDeTexto } from "@/lib/bordado";
+import {
+  alternarNombrePorPieza,
+  conNombresPorPieza,
+  renglonEfectivo,
+  type PosicionPrevia,
+  type RenglonDeTexto,
+} from "@/lib/bordado";
 import { type Eleccion } from "@/lib/pedido-erp";
 import { HILOS_DISPONIBLES, cveColorDelErp } from "@/lib/catalogo-hilos";
 import {
@@ -196,19 +202,13 @@ export function TextoCompleto({
     Object.entries(piezasPorTalla).flatMap(([talla, n]) =>
       Array.from({ length: n }, () => ({ talla, cantidad: 1, textos: [""] })),
     );
-  const alternarPorPieza = () =>
-    onCambiar({
-      ...t,
-      nombresPorPieza: porPieza ? undefined : filasPorPieza(),
-      piezaEnVista: undefined,
-    });
-  /* El renglón 1 de `t.texto` guarda el primer nombre capturado (la tira, el
-   * cajón y «Generar» lo leen); si aún no hay ninguno, se queda el que había. */
-  const ponNombres = (filas: { talla: string; cantidad: number; textos: string[] }[]) => {
-    const primero =
-      filas.find((f) => (f.textos[0] ?? "").trim() !== "")?.textos[0] ?? lineas[0] ?? "";
-    onCambiar({ ...t, nombresPorPieza: filas, texto: [primero, ...lineas.slice(1)].join("\n") });
-  };
+  /* Al apagar, el renglón 1 vuelve al texto base de antes (bordado.ts). */
+  const alternarPorPieza = () => onCambiar(alternarNombrePorPieza(t, filasPorPieza()));
+  /* `reiniciar`: Ajustar/Repartir mueven las filas y sueltan la pieza enfocada. */
+  const ponNombres = (
+    filas: { talla: string; cantidad: number; textos: string[] }[],
+    reiniciar = false,
+  ) => onCambiar(conNombresPorPieza(t, filas, reiniciar));
   /* Si cambian las piezas del paso 2, la lista se ajusta conservando en orden
    * los nombres capturados de cada talla (los que sobran se quitan del final). */
   const descuadradas = porPieza
@@ -226,6 +226,7 @@ export function TextoCompleto({
           textos: [...(ya[k]?.textos ?? [""])],
         }));
       }),
+      true,
     );
   const base = (lineas[0] ?? "").trim();
   const repartir = (bloque: string) => {
@@ -237,7 +238,7 @@ export function TextoCompleto({
       ...f,
       textos: [nombres[k] ?? f.textos[0] ?? ""],
     }));
-    ponNombres(filas);
+    ponNombres(filas, true);
     setPegar(null);
   };
 
