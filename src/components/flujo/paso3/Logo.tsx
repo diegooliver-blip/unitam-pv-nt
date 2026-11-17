@@ -34,7 +34,7 @@ import {
   type ImagenParaElNT,
 } from "@/components/erp/bordado/portal/automatico/ResultadoDelLogotipo";
 import { arteAlNtDe } from "@/lib/imagen-al-nt";
-import { hdEnPantalla, prepararCapacidadHD, useLogoHD } from "@/lib/logo-hd";
+import { corridaHD, hdEnPantalla, prepararCapacidadHD, useLogoHD } from "@/lib/logo-hd";
 import { esArteIncrustado } from "@/lib/logos-norte-url";
 import {
   type CajaNormalizada,
@@ -1149,6 +1149,36 @@ export function Logo({
     setEleccionDelArte,
     saludados,
   ]);
+  /* LA HD QUE LLEGA DESPUÉS DE SALIR (2026-11-17). Con «Continuar» de Hilos el
+   * paso 3 se desmonta; si la HD todavía corría, nadie la aplicaba y el arte se
+   * quedaba con la versión del ajuste (al ras, sin alfa): el mismo logotipo
+   * salía distinto según el reloj. Al desmontarse se espera la MISMA corrida
+   * (`corridaHD`) y, si pasa la compuerta, se aplica al pedido con la misma
+   * regla del efecto de arriba: sólo donde sigue el arte anterior y nada
+   * generado. */
+  const hdAlSalir = useRef<() => void>(() => {});
+  hdAlSalir.current = () => {
+    const recorte = auto?.foto;
+    const limpio = auto?.resultado?.recortada;
+    if (!recorte || !limpio || vistaHD.arte || el.generado || editadoEnVivo.current) return;
+    if (!esArteIncrustado(el.logoNombre)) return;
+    const corrida = corridaHD(recorte, limpio);
+    if (!corrida) return;
+    const anterior = el.logoNombre;
+    const arteBase = arteDelBordado ?? ARTE_SIN_CONTORNO;
+    const fondo = arteBase.fondoFinal ?? "transparente";
+    void corrida.then(async (v) => {
+      const png = hdEnPantalla(v).png;
+      if (!v.arte || !v.aceptada || !png) return;
+      const nueva =
+        fondo === "transparente" ? png : await componerSobreFondo(png, fondo).catch(() => png);
+      quitarArteDelPedido((e) => !e.generado && !!anterior && e.logoNombre === anterior, {
+        logoNombre: nueva,
+        arte: { ...arteBase, hd: v.arte, fondoBase: png },
+      });
+    });
+  };
+  useEffect(() => () => hdAlSalir.current(), []);
   /** La vista del camino automático: la estación y, al terminar, el resultado. */
   const vistaAutomatica =
     auto && recepcion ? (

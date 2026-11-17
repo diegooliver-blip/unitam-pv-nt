@@ -1004,6 +1004,19 @@ export async function correrHDCompleta(
   return vistaHD(estado, c);
 }
 
+/* LA CORRIDA HD SOBREVIVE A LA PANTALLA (2026-11-17). Si quien atiende sale de
+ * «Hilos» antes de que la HD llegue, el paso 3 se desmonta y el arte se quedaba
+ * con la versión del ajuste del ERP (299 × 199, al ras): el MISMO logotipo
+ * salía con o sin la HD según el reloj (v77, ~1 de cada 4). La pantalla toma
+ * de aquí la corrida en curso para aplicarla al pedido aunque ya no esté. */
+const HD_EN_CURSO = new Map<string, Promise<VistaHD>>();
+const llaveHD = (recorte: string, limpio: string) => `${recorte.length}:${limpio}\u0000${recorte}`;
+
+/** La corrida HD en curso (o ya terminada) de `recorte` + `limpio`, o `null`. */
+export function corridaHD(recorte: string, limpio: string): Promise<VistaHD> | null {
+  return HD_EN_CURSO.get(llaveHD(recorte, limpio)) ?? null;
+}
+
 /**
  * La HD de UN logo (paso 3 del pedido). Arranca cuando hay recorte Y arte
  * limpio del pipeline (la versión rápida y la compuerta lo necesitan); el
@@ -1017,9 +1030,10 @@ export function useLogoHD(recorte: string | null | undefined, limpio: string | n
       return;
     }
     let vivo = true;
-    void correrHDCompleta(recorte, limpio, (e) => vivo && setVista(vistaHD(e, null))).then(
-      (v) => vivo && setVista(v),
-    );
+    const corrida = correrHDCompleta(recorte, limpio, (e) => vivo && setVista(vistaHD(e, null)));
+    HD_EN_CURSO.set(llaveHD(recorte, limpio), corrida);
+    while (HD_EN_CURSO.size > 4) HD_EN_CURSO.delete(HD_EN_CURSO.keys().next().value!);
+    void corrida.then((v) => vivo && setVista(v));
     return () => {
       vivo = false;
     };
