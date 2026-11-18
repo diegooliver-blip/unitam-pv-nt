@@ -1,0 +1,680 @@
+{
+  "CACSML0A2238C-espalda": {
+    "zonas": {
+      "espalda-alta": {
+        "x": 50,
+        "y": 24,
+        "ancho": 20
+      },
+      "espalda": {
+        "x": 50,
+        "y": 38,
+        "ancho": 26
+      },
+      "espalda-baja": {
+        "x": 50,
+        "y": 80,
+        "ancho": 20
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 22,
+        "y0": 12.5,
+        "x1": 78,
+        "y1": 14.5
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 47,
+        "y0": 14,
+        "x1": 54,
+        "y1": 16.5
+      },
+      {
+        "tipo": "costura",
+        "x0": 46,
+        "y0": 15,
+        "x1": 54,
+        "y1": 17
+      }
+    ],
+    "nota": "costura = canesú y remate del pliegue central; etiqueta = gancho"
+  },
+  "CACSML0A2284C-espalda": {
+    "zonas": {
+      "espalda-alta": {
+        "x": 50,
+        "y": 23.5,
+        "ancho": 20
+      },
+      "espalda": {
+        "x": 50,
+        "y": 38,
+        "ancho": 26
+      },
+      "espalda-baja": {
+        "x": 50,
+        "y": 80,
+        "ancho": 20
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 24,
+        "y0": 12.5,
+        "x1": 76,
+        "y1": 14
+      },
+      {
+        "tipo": "costura",
+        "x0": 48,
+        "y0": 13.5,
+        "x1": 56,
+        "y1": 16
+      }
+    ],
+    "nota": "canesú y remate del pliegue"
+  },
+  "CACSML0A2414C-espalda": {
+    "zonas": {
+      "espalda-alta": {
+        "x": 50,
+        "y": 26,
+        "ancho": 20
+      },
+      "espalda": {
+        "x": 50,
+        "y": 38,
+        "ancho": 26
+      },
+      "espalda-baja": {
+        "x": 50,
+        "y": 80,
+        "ancho": 20
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 20,
+        "y0": 14,
+        "x1": 80,
+        "y1": 17
+      },
+      {
+        "tipo": "costura",
+        "x0": 46,
+        "y0": 16,
+        "x1": 52,
+        "y1": 19
+      }
+    ],
+    "nota": "canesú curvo de mezclilla y remate del pliegue"
+  },
+  "CACSML0A2978C-espalda": {
+    "zonas": {
+      "espalda-alta": {
+        "x": 50,
+        "y": 24.5,
+        "ancho": 20
+      },
+      "espalda": {
+        "x": 50,
+        "y": 38,
+        "ancho": 26
+      },
+      "espalda-baja": {
+        "x": 50,
+        "y": 80,
+        "ancho": 20
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 25,
+        "y0": 13.5,
+        "x1": 75,
+        "y1": 15
+      },
+      {
+        "tipo": "costura",
+        "x0": 47,
+        "y0": 14.5,
+        "x1": 55,
+        "y1": 17
+      }
+    ],
+    "nota": "canesú y remate del pliegue"
+  },
+  "CACSMLIE6644C-espalda": {
+    "zonas": {
+      "espalda-alta": {
+        "x": 50,
+        "y": 22.5,
+        "ancho": 20
+      },
+      "espalda": {
+        "x": 50,
+        "y": 38,
+        "ancho": 26
+      },
+      "espalda-baja": {
+        "x": 50,
+        "y": 82,
+        "ancho": 20
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 17,
+        "y0": 11,
+        "x1": 83,
+        "y1": 13
+      },
+      {
+        "tipo": "costura",
+        "x0": 47,
+        "y0": 12,
+        "x1": 53,
+        "y1": 15
+      }
+    ],
+    "nota": "canesú y remate del pliegue"
+  },
+  "CACSMLPK1678C-espalda": {
+    "zonas": {
+      "espalda-alta": {
+        "x": 50,
+        "y": 24.5,
+        "ancho": 20
+      },
+      "espalda": {
+        "x": 50,
+        "y": 38,
+        "ancho": 26
+      },
+      "espalda-baja": {
+        "x": 50,
+        "y": 80,
+        "ancho": 20
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 22,
+        "y0": 13,
+        "x1": 78,
+        "y1": 15
+      },
+      {
+        "tipo": "costura",
+        "x0": 47,
+        "y0": 15,
+        "x1": 55,
+        "y1": 17
+      }
+    ],
+    "nota": "canesú y remate del pliegue"
+  },
+  "CACSPMLB5501C-espalda": {
+    "zonas": {
+      "espalda-alta": {
+        "x": 50,
+        "y": 22,
+        "ancho": 20
+      },
+      "espalda": {
+        "x": 50,
+        "y": 32,
+        "ancho": 26
+      },
+      "espalda-baja": {
+        "x": 50,
+        "y": 78,
+        "ancho": 20
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 38,
+        "y0": 8.5,
+        "x1": 62,
+        "y1": 10.5
+      },
+      {
+        "tipo": "costura",
+        "x0": 24,
+        "y0": 44.5,
+        "x1": 74,
+        "y1": 46.5
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 46,
+        "y0": 44.5,
+        "x1": 50.5,
+        "y1": 47.5
+      }
+    ],
+    "nota": "camisa de pesca con capa ventilada: la espalda sube a y32 para no tocar la orilla de la capa (y≈45)"
+  },
+  "CACSPMLB5502C-espalda": {
+    "zonas": {
+      "espalda-alta": {
+        "x": 50,
+        "y": 21,
+        "ancho": 20
+      },
+      "espalda": {
+        "x": 50,
+        "y": 30.5,
+        "ancho": 26
+      },
+      "espalda-baja": {
+        "x": 50,
+        "y": 78,
+        "ancho": 20
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 24,
+        "y0": 39.5,
+        "x1": 74,
+        "y1": 44.5
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 47,
+        "y0": 43.5,
+        "x1": 51,
+        "y1": 45.5
+      }
+    ],
+    "nota": "capa ventilada: espalda arriba de la orilla de la capa"
+  },
+  "CACSPMLB5546C-espalda": {
+    "zonas": {
+      "espalda-alta": {
+        "x": 50,
+        "y": 22,
+        "ancho": 20
+      },
+      "espalda": {
+        "x": 50,
+        "y": 31,
+        "ancho": 26
+      },
+      "espalda-baja": {
+        "x": 50,
+        "y": 78,
+        "ancho": 20
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 24,
+        "y0": 40,
+        "x1": 77,
+        "y1": 45
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 47,
+        "y0": 43.5,
+        "x1": 51,
+        "y1": 45.5
+      }
+    ],
+    "nota": "capa ventilada: espalda arriba de la orilla de la capa"
+  },
+  "CACSPMLE07E9C-espalda": {
+    "zonas": {
+      "espalda-alta": {
+        "x": 50,
+        "y": 21,
+        "ancho": 20
+      },
+      "espalda": {
+        "x": 50,
+        "y": 30,
+        "ancho": 26
+      },
+      "espalda-baja": {
+        "x": 50,
+        "y": 76,
+        "ancho": 20
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 24,
+        "y0": 39.5,
+        "x1": 75,
+        "y1": 43.5
+      },
+      {
+        "tipo": "etiqueta",
+        "x0": 47,
+        "y0": 43,
+        "x1": 50.5,
+        "y1": 45
+      }
+    ],
+    "nota": "capa ventilada: espalda arriba de la orilla de la capa"
+  },
+  "CAEJSCBS67S4C-espalda": {
+    "zonas": {
+      "espalda-alta": {
+        "x": 50,
+        "y": 23,
+        "ancho": 20
+      },
+      "espalda": {
+        "x": 50,
+        "y": 38,
+        "ancho": 26
+      },
+      "espalda-baja": {
+        "x": 50,
+        "y": 80,
+        "ancho": 20
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 24,
+        "y0": 14,
+        "x1": 76,
+        "y1": 16
+      }
+    ],
+    "nota": "canesú"
+  },
+  "CAEJSLBS6602C-espalda": {
+    "zonas": {
+      "espalda-alta": {
+        "x": 50,
+        "y": 26,
+        "ancho": 20
+      },
+      "espalda": {
+        "x": 50,
+        "y": 40,
+        "ancho": 26
+      },
+      "espalda-baja": {
+        "x": 50,
+        "y": 80,
+        "ancho": 20
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 24,
+        "y0": 17.5,
+        "x1": 76,
+        "y1": 19
+      }
+    ],
+    "nota": "canesú poco visible en tela blanca"
+  },
+  "CAEJSMCO0101C-espalda": {
+    "zonas": {
+      "espalda-alta": {
+        "x": 50,
+        "y": 27,
+        "ancho": 20
+      },
+      "espalda": {
+        "x": 50,
+        "y": 42,
+        "ancho": 26
+      },
+      "espalda-baja": {
+        "x": 50,
+        "y": 80,
+        "ancho": 20
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 22,
+        "y0": 17.5,
+        "x1": 78,
+        "y1": 19.5
+      }
+    ],
+    "nota": "manga corta; canesú y≈18.5"
+  },
+  "CAEJSMCO0102C-espalda": {
+    "zonas": {
+      "espalda-alta": {
+        "x": 50,
+        "y": 28,
+        "ancho": 20
+      },
+      "espalda": {
+        "x": 50,
+        "y": 43,
+        "ancho": 26
+      },
+      "espalda-baja": {
+        "x": 50,
+        "y": 80,
+        "ancho": 20
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 20,
+        "y0": 18.5,
+        "x1": 80,
+        "y1": 20.5
+      },
+      {
+        "tipo": "costura",
+        "x0": 24,
+        "y0": 20,
+        "x1": 27,
+        "y1": 26
+      },
+      {
+        "tipo": "costura",
+        "x0": 72,
+        "y0": 20,
+        "x1": 75,
+        "y1": 26
+      }
+    ],
+    "nota": "manga corta; pinzas a los lados bajo el canesú"
+  },
+  "CAEJSMLE0686C-espalda": {
+    "zonas": {
+      "espalda-alta": {
+        "x": 50,
+        "y": 23,
+        "ancho": 20
+      },
+      "espalda": {
+        "x": 50,
+        "y": 38,
+        "ancho": 26
+      },
+      "espalda-baja": {
+        "x": 50,
+        "y": 80,
+        "ancho": 20
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 22,
+        "y0": 13.5,
+        "x1": 78,
+        "y1": 15.5
+      }
+    ],
+    "nota": "canesú"
+  },
+  "CAEJSMLE06F6C-espalda": {
+    "zonas": {
+      "espalda-alta": {
+        "x": 50,
+        "y": 23.5,
+        "ancho": 20
+      },
+      "espalda": {
+        "x": 50,
+        "y": 38,
+        "ancho": 26
+      },
+      "espalda-baja": {
+        "x": 50,
+        "y": 80,
+        "ancho": 20
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 22,
+        "y0": 14,
+        "x1": 78,
+        "y1": 16
+      }
+    ],
+    "nota": "canesú"
+  },
+  "CAEJSMLE6292C-espalda": {
+    "zonas": {
+      "espalda-alta": {
+        "x": 50,
+        "y": 21,
+        "ancho": 20
+      },
+      "espalda": {
+        "x": 50,
+        "y": 38,
+        "ancho": 26
+      },
+      "espalda-baja": {
+        "x": 50,
+        "y": 80,
+        "ancho": 20
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 24,
+        "y0": 12,
+        "x1": 76,
+        "y1": 14
+      }
+    ],
+    "nota": "canesú"
+  },
+  "CAEJSMLJ66L4C-espalda": {
+    "zonas": {
+      "espalda-alta": {
+        "x": 50,
+        "y": 23,
+        "ancho": 20
+      },
+      "espalda": {
+        "x": 50,
+        "y": 38,
+        "ancho": 26
+      },
+      "espalda-baja": {
+        "x": 50,
+        "y": 80,
+        "ancho": 20
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 24,
+        "y0": 13.5,
+        "x1": 76,
+        "y1": 15.5
+      }
+    ],
+    "nota": "canesú"
+  },
+  "CAEJSMLJ67S4C-espalda": {
+    "zonas": {
+      "espalda-alta": {
+        "x": 50,
+        "y": 24,
+        "ancho": 20
+      },
+      "espalda": {
+        "x": 50,
+        "y": 38,
+        "ancho": 26
+      },
+      "espalda-baja": {
+        "x": 50,
+        "y": 80,
+        "ancho": 20
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 26,
+        "y0": 14.5,
+        "x1": 75,
+        "y1": 16.5
+      }
+    ],
+    "nota": "canesú"
+  },
+  "CAEJSRBS68V1C-espalda": {
+    "zonas": {
+      "espalda-alta": {
+        "x": 50,
+        "y": 24,
+        "ancho": 20
+      },
+      "espalda": {
+        "x": 50,
+        "y": 38,
+        "ancho": 26
+      },
+      "espalda-baja": {
+        "x": 50,
+        "y": 80,
+        "ancho": 20
+      }
+    },
+    "obstaculos": [
+      {
+        "tipo": "costura",
+        "x0": 26,
+        "y0": 15,
+        "x1": 75,
+        "y1": 17
+      }
+    ],
+    "nota": "canesú"
+  }
+}
