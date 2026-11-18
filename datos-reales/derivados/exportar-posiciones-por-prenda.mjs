@@ -70,6 +70,13 @@ const telas =
   COUNT(*) AS Articulos FROM viTelasArticulo v
   WHERE LEFT(v.Articulo,10) IN (SELECT SKU FROM pvuTiposPrendaDetalle)
   GROUP BY LEFT(v.Articulo,10), RTRIM(v.Tela), RTRIM(v.NombreTela)`);
+// 8. Catálogo completo de posiciones (TODAS, cualquier estatus y sublínea) con
+//    el Estatus vivo y la descripción de pvcatloxlin, con la MISMA liga que el
+//    SP (lin + sblin + posc + cve_gpo_gp = Id_Clase). Sirve para aplicar el
+//    filtro del NT a la matriz (scripts/compactar-matriz.mjs → enriquecerConCatalogoNt).
+const catalogoNt = await q(`SELECT pt.Id_PosicionPrenda, pt.Estatus, lin.descr
+  FROM pvuPosicionPrenda pt
+  LEFT JOIN pvcatloxlin lin ON pt.Lin = lin.lin AND pt.SubLin = lin.sblin AND pt.ClavePosic = lin.posc AND pt.Id_Clase = lin.cve_gpo_gp`);
 await pool.close();
 
 // ---------- armado ----------
@@ -171,6 +178,8 @@ for (const tp of tipos.sort((a, b) => a.Id_TipoPrenda - b.Id_TipoPrenda)) {
                 esTexto: /TEXTO/i.test(obs),
                 enListado: p.EnListado == null ? null : Number(p.EnListado),
                 mide: mideDiam ? "diametro" : "anchoAlto",
+                cDiametro: t(p.C_Diametro),
+                vDiametro: t(p.V_Diametro),
                 medidas: idxSerie.get(k),
               };
             });
@@ -286,3 +295,26 @@ out.conteo = {
 const destino = path.join("datos-reales", "derivados", "erp-posiciones-por-prenda.json");
 fs.writeFileSync(destino, JSON.stringify(out));
 console.log(destino, fs.statSync(destino).size, JSON.stringify(out.conteo));
+
+// Catálogo para el filtro del NT: [Id_PosicionPrenda, Estatus, descr | null].
+// null = la clave no existe en pvcatloxlin para la clase (el NT no la muestra).
+const destinoCat = path.join("datos-reales", "derivados", "erp-catalogo-posiciones-nt.json");
+const vistos = new Map();
+for (const r of catalogoNt)
+  if (!vistos.has(r.Id_PosicionPrenda) || r.descr != null) vistos.set(r.Id_PosicionPrenda, r);
+fs.writeFileSync(
+  destinoCat,
+  `${JSON.stringify({
+    estado: "REAL",
+    fuente:
+      "pvuPosicionPrenda LEFT JOIN pvcatloxlin (lin, sblin, posc, cve_gpo_gp = Id_Clase), base viva, solo SELECT, exportar-posiciones-por-prenda.mjs",
+    fecha: out.fecha,
+    esquema:
+      "filas: [Id_PosicionPrenda, Estatus, pvcatloxlin.descr recortada | null si no existe en pvcatloxlin]",
+    filas: [...vistos.values()]
+      .sort((a, b) => a.Id_PosicionPrenda - b.Id_PosicionPrenda)
+      .map((r) => [r.Id_PosicionPrenda, r.Estatus, r.descr == null ? null : t(r.descr)]),
+  })}
+`,
+);
+console.log(destinoCat, vistos.size);

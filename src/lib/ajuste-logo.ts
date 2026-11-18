@@ -68,6 +68,9 @@ export type PosicionDelCatalogo = {
   vDiametro?: string | null;
   /** 1 vigente, 2 dada de baja (`UscPosicionesEdit.cs:462`). */
   estatus?: number | null;
+  /** Motivo por el que el NT NO la muestra (filtro de §3.3 del plan de
+   *  calibración v2), o null si pasa. Lo escribe `scripts/compactar-matriz.mjs`. */
+  filtroNt?: string | null;
 };
 
 /* Se baja empacada (`matriz-posiciones.compacta.json`, 0.9 MB en vez de 3.1 MB

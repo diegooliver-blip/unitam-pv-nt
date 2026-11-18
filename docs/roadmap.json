@@ -154,6 +154,14 @@
           "estado": "hecho",
           "fecha": "2026-10-18",
           "detalle": "pvcatlogotipos.cve_sucursal en vivo (671 494 logotipos): buscador = Spu_solLogObtieneLogos acción 3 (200 propios + 100 ajenos) con dueña y veredicto por renglón (propio / recodificación / Cancelado / En Diseño / LogosNoRecod); tabla por sucursal vivo o copia (npm run datos:logotipos-por-sucursal); regla del ERP «recodificación de otra tienda sólo cambia color» (Usp_VerificaModRecos) como aviso. Bridge /erp/logotipos/* para el modo directo. 2026-11-06 (Diego): no falta nada de Sistemas; la recodificación ya se escribe y va a la sucursal específica."
+        },
+        {
+          "id": "calibracion-por-clave-18nov",
+          "titulo": "Cada logotipo en el lugar de SU clave: dibujos del NT traducidos a nuestras fotos (modelo × vista × clave)",
+          "estado": "hecho",
+          "fecha": "2026-11-18",
+          "commit": "PENDIENTE",
+          "detalle": "Traductor NT→foto con referencias de silueta en 1 346 fotos; Aplicar a todas respeta parte/lado/nivel del origen (D1–D5). Espalda mal al aplicar a todas: 41–69 % → 1 %; colapsos de regiones distintas 12.7 % → 0.16 %. Ronda 3: blusas 80/88 en 0803WK → 0, manga corta PL, solapa pescador, 080186, FICS000B5502U, laterales CAEJ/BLEJ. Pendiente: I1b (37 claves no vigentes del tipo), JQCSDCPB 0801JJ en y≈45."
         }
       ]
     },

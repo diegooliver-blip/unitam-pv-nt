@@ -6,7 +6,19 @@ import { genericoDeSku, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-pren
 import type { PosicionDelMapa, VistaDeLaPrenda } from "@/lib/mapa-de-posiciones";
 import type { PosicionPrevia } from "@/lib/bordado";
 import { posicionesMarcadas } from "@/lib/mapa-de-posiciones";
-import { alinearAlModelo, type AlineadaAlModelo } from "@/lib/calibracion-por-modelo";
+import {
+  alinearAlModelo,
+  medidasDeLaVista,
+  modeloDeLaFoto,
+  type AlineadaAlModelo,
+} from "@/lib/calibracion-por-modelo";
+import {
+  ESPALDA_BAJO_EL_CUELLO,
+  parteDeModelo,
+  parteDeTorso,
+  puntoPorClave,
+  yDelCentro,
+} from "@/lib/calibracion/punto-por-clave";
 
 /* CALIBRACIÓN DEL DIBUJO POR FAMILIA · dato de PRESENTACIÓN, no de negocio.
  *
@@ -878,6 +890,112 @@ export function tieneVista(sku: string, vista: VistaDeLaPrenda): boolean {
  *  (`calibracion-por-modelo.ts`, 2026-10-21). Sin ninguna de las dos, la
  *  devuelve igual. */
 export function dibujarEnSuFamilia<P extends PosicionDelMapa>(
+  pos: P,
+  sku: string | undefined,
+): P & AlineadaAlModelo {
+  return enSuClave(dibujarSinClave(pos, sku), sku);
+}
+
+const ARCHIVO_DE_VISTA: Record<VistaDeLaPrenda, string> = {
+  Frente: "frente",
+  Espalda: "espalda",
+  "Lateral derecho": "lado-der",
+  "Lateral izquierdo": "lado-izq",
+};
+
+/** PUNTO POR CLAVE (ola 5 del plan v2, 2026-11-18): el punto modelo × vista × clave
+ *  traducido del dibujo del NT manda sobre el de la familia y el de la región
+ *  (las regiones 609 / 56 / 285 ya no deciden la altura de una clave que tiene su punto).
+ *  Reglas en `calibracion/punto-por-clave.ts`. */
+function enSuClave<P extends PosicionPrevia & AlineadaAlModelo>(
+  pos: P,
+  sku: string | undefined,
+): P & { puntoPorClave?: string } {
+  if (pos.sinLugarEnElModelo) return pos;
+  const modelo = modeloDeLaFoto(sku);
+  const q = pos as P & { vista?: VistaDeLaPrenda };
+  const pk = puntoPorClave(modelo, pos.clave, q.vista);
+  if (!pk) return pos;
+  const deModelo = parteDeModelo(pk.parte);
+  if (!deModelo && !parteDeTorso(pk.parte)) return pos;
+  /* Manga, puño y hoja del cuello medidos a mano en la foto del modelo: gana la medida. */
+  if (deModelo && pos.medidaEnLaFoto) return pos;
+  if (!pk.hay) {
+    /* Hueco honesto: sin punto del NT y sin medida del modelo no se pinta en el punto
+     * genérico de la fila. Con la zona medida a mano del modelo, se queda esa. */
+    // Una posición de PANTALÓN no tiene lugar en la foto de la camisola (JQ/FI), aunque la
+    // zona medida a mano del modelo exista: esa zona es de la camisola.
+    if (/posición de pantalón/.test(pk.motivo)) return { ...pos, sinLugarEnElModelo: pk.motivo };
+    /* Espalda sin traducción (el dibujo del NT de esa clase no deja leer su marco: BACSCC,
+     * JCCS…): se queda en la medida a mano del modelo, pero en la zona de SU NIVEL, no en la de
+     * la región de la familia. 0801QZ «ESPALDA CENTRADO» caía en «Espalda baja» 50/80 porque la
+     * región «Bajo de la Bata Espalda» de esa clase está calibrada como espalda baja. Lado
+     * izquierdo/derecho: a la distancia del pecho medido de frente, en espejo (de espaldas la
+     * derecha de quien la usa queda a la derecha de la imagen). */
+    const zm = zonaDeNivelEnLaMedida(pk, sku);
+    if (zm)
+      return {
+        ...pos,
+        vista: "Espalda",
+        xPct: zm.x,
+        yPct: zm.y,
+        giroGrados: 0,
+        medidaEnLaFoto: `${modelo}-espalda`,
+        calibradaPara: zm.zona,
+      };
+    /* Manga, puño y hoja del cuello sin punto (la foto no deja leer hombro o punta de esa
+     * manga) y sin medida del modelo: se queda en la calibración de SU FAMILIA, que es medida
+     * (no el genérico de la fila). BLEJSLBS6602D: la manga izquierda desaparecía. */
+    if (deModelo && (pos as P & { calibradaPara?: string }).calibradaPara) return pos;
+    return pos.medidaEnLaFoto ? pos : { ...pos, sinLugarEnElModelo: pk.motivo };
+  }
+  let yc = yDelCentro(pk.y, pk.borde, pos.anchoMaxPct);
+  /* Espalda que no es del cuello (canesú, centro, baja) cuyo centro sube a menos de 4 % del
+   * cuello de atrás medido a mano: el logo se montaría en el cuello. Pasa en canesús cortos de
+   * blusa (la región «Bata» del NT es el centro del canesú: 16.6 con cuello en 12.8) y en batas
+   * con el cuello cortado por la caja (BAISML0A2002U 0801FH en y 9.6). Se baja a cuello + 4 %:
+   * es tope físico, no punto de relleno (I4). */
+  if (pk.vista === "Espalda" && pk.parte === "espalda" && pk.nivel !== "cuello" && sku) {
+    const c = medidasDeLaVista(sku, "Espalda")?.cuelloAtras?.y;
+    if (c != null && yc < c + ESPALDA_BAJO_EL_CUELLO)
+      yc = Math.ceil((c + ESPALDA_BAJO_EL_CUELLO) * 10) / 10;
+  }
+  return {
+    ...pos,
+    vista: pk.vista,
+    xPct: r1(pk.x),
+    yPct: r1(Math.min(97, Math.max(3, yc))),
+    giroGrados: pk.giro,
+    medidaEnLaFoto: `${modelo}-${ARCHIVO_DE_VISTA[pk.vista]}`,
+    puntoPorClave: pk.origen,
+  };
+}
+const r1 = (n: number) => Math.round(n * 10) / 10;
+
+const ZONA_DE_NIVEL: Record<string, string> = {
+  canesu: "espalda-alta",
+  centro: "espalda",
+  baja: "espalda-baja",
+};
+function zonaDeNivelEnLaMedida(
+  pk: { parte: string; nivel?: string | undefined; lado?: string | undefined },
+  sku: string | undefined,
+): { x: number; y: number; zona: string } | null {
+  if (pk.parte !== "espalda" || !pk.nivel || !sku) return null;
+  const zona = ZONA_DE_NIVEL[pk.nivel];
+  const z = zona ? medidasDeLaVista(sku, "Espalda")?.zonas?.[zona] : null;
+  if (!zona || !z) return null;
+  let x = z.x;
+  if (pk.lado === "izq" || pk.lado === "der") {
+    const zonaPecho = pk.lado === "der" ? "pecho-derecho" : "pecho-izquierdo";
+    const pecho = medidasDeLaVista(sku, "Frente")?.zonas?.[zonaPecho];
+    if (!pecho) return null;
+    x = r1(100 - pecho.x);
+  }
+  return { x, y: z.y, zona };
+}
+
+function dibujarSinClave<P extends PosicionDelMapa>(
   pos: P,
   sku: string | undefined,
 ): P & AlineadaAlModelo {

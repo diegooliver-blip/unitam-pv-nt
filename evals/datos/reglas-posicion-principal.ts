@@ -7,9 +7,13 @@ import {
   type PosicionesPorPrenda,
 } from "@/lib/erp/posiciones-por-prenda";
 import { genericoDeSku } from "@/lib/posiciones-de-la-prenda";
+import { PRENDAS } from "@/lib/catalogo-oficial";
+import { PRINCIPALES_POR_TIPO, type ZonaPrincipal } from "@/lib/erp/principales-por-tipo.generado";
 import {
   candidataDe,
+  clavesPrincipalesDelTipo,
   esEspaldaCentrado,
+  principalesDelTipoDeSku,
   posicionPrincipal,
   posicionesDeLaZona,
   varianteDe,
@@ -96,8 +100,8 @@ comprobar(
 const CAMISA = "CACSML0B5501C";
 const principal = principalDe(CAMISA, "Pecho derecho");
 comprobar(
-  "camisa casual pecho derecho → 0803O2 «LOGOTIPO LADO DERECHO» (marcada en el ERP)",
-  principal.clave === "0803O2" && principal.criterio === "marcada-en-el-erp",
+  "camisa casual pecho derecho → 0803O2 «LOGOTIPO LADO DERECHO» (principal del tipo)",
+  principal.clave === "0803O2" && principal.criterio === "principal-del-tipo",
   JSON.stringify(principal),
 );
 
@@ -126,10 +130,40 @@ comprobar(
     c("08039D", { enListado: 1, usos: 0 }),
   ]).clave === "0803O2",
 );
+/* D2 (Diego, 2026-11-18): `EnListado` ya NO filtra (admite hasta 5 por
+ * lista y el NT no decide nada con ella); sólo desempata. */
 comprobar(
-  "la marca del ERP gana al uso de una sin marca",
-  posicionPrincipal([c("0803ZZ", { usos: 999 }), c("0803O2", { enListado: 1, usos: 5 })]).clave ===
-    "0803O2",
+  "D2: la más usada gana a la marcada EnListado",
+  posicionPrincipal([c("0803ZZ", { usos: 999 }), c("08034F", { enListado: 1, usos: 5 })]).clave ===
+    "0803ZZ",
+);
+const empate = posicionPrincipal([
+  c("0803AA", { usos: 7, usosGenerales: 7 }),
+  c("0803ZZ", { usos: 7, usosGenerales: 7, enListado: 1 }),
+]);
+comprobar(
+  "D2: con el uso empatado, EnListado desempata antes que la clave más baja",
+  empate.clave === "0803ZZ" && "desempate" in empate && empate.desempate === "en-listado",
+  JSON.stringify(empate),
+);
+const delTipo = posicionPrincipal([
+  c("08034F", { enListado: 1, usos: 900 }),
+  c("0803O2", { usos: 3, principalDelTipo: true }),
+]);
+comprobar(
+  "D2: la principal del tipo de prenda gana a la más usada en el modelo y a la marcada",
+  delTipo.clave === "0803O2" && "criterio" in delTipo && delTipo.criterio === "principal-del-tipo",
+  JSON.stringify(delTipo),
+);
+comprobar(
+  "D2: un TEXTO no usa la tabla de principales (es de logotipo)",
+  posicionPrincipal(
+    [
+      c("0803O2", { principalDelTipo: true }),
+      c("080702", { descripcion: "TEXTO LADO DERECHO", usos: 4 }),
+    ],
+    { modo: "texto" },
+  ).clave === "080702",
 );
 const variantes = [
   c("0801AA", { descripcion: "BORDAR TEXTO LADO DERECHO", enListado: 1, usos: 900 }),
@@ -173,8 +207,11 @@ comprobar(
 );
 comprobar(
   "clave repetida (dos Id_PosicionPrenda) cuenta una vez y junta su marca",
-  posicionPrincipal([c("0801WJ"), c("0801WJ", { enListado: 1 }), c("0801YZ", { usos: 50 })])
-    .clave === "0801WJ",
+  posicionPrincipal([
+    c("0801WJ", { usos: 50 }),
+    c("0801WJ", { enListado: 1 }),
+    c("0801YZ", { usos: 50 }),
+  ]).clave === "0801WJ",
 );
 
 /* Diego, 2026-11-13: soltar en ESPALDA → «LOGOTIPO ESPALDA CENTRADO», no la 1. */
@@ -191,11 +228,11 @@ comprobar(
   JSON.stringify(espaldaCentrado),
 );
 comprobar(
-  "espalda sin «LOGOTIPO ESPALDA CENTRADO» → la regla de siempre",
+  "espalda sin «LOGOTIPO ESPALDA CENTRADO» → la regla de siempre (la más usada)",
   posicionPrincipal([
     c("0803AA", { descripcion: "LOGOTIPO ESPALDA PARTE SUPERIOR", enListado: 1 }),
     c("0803B9", { descripcion: "LOGOTIPO ESPALDA INFERIOR", usos: 90 }),
-  ]).clave === "0803AA",
+  ]).clave === "0803B9",
 );
 comprobar(
   "un TEXTO en espalda no cae en «LOGOTIPO ESPALDA CENTRADO»",
@@ -226,6 +263,91 @@ for (const sku of [POLO, CAMISA]) {
   console.log(`     ${sku} espalda → ${r?.clave ?? "—"} «${d ?? "—"}» (centrado: ${hay})`);
   comprobar(`datos reales ${sku}: espalda con CENTRADO cae en él`, !hay || esEspaldaCentrado(d));
 }
+
+/* 2026-11-18: el «centrado» de un PECHO no es la espalda centrada (0801I2 de
+ * la polo manga larga: soltar en pecho izquierdo caía en él). */
+comprobar(
+  "«LOGOTIPO LADO IZQUIERDO CENTRADO … ABARCANDO LA ESPALDA» no es la espalda centrada",
+  !esEspaldaCentrado(
+    "Bordar logotípo lado izquierdo centrado enla costura del costado abarcando la espalda",
+  ) && esEspaldaCentrado("Bordar logotipo centrado en espalda a 4 cm. del cuello"),
+);
+
+/* ── (c) CAUSA 8 del plan de calibración v2: la tabla por tipo con el ERP vivo
+ * (`principales-por-tipo.generado.ts`) da la MÁS USADA, no la marcada
+ * EnListado. [tipo, zona, principal, la que daba EnListado]. Pechos y mangas
+ * coinciden con `principales-por-tipo.json` del plan; en espalda la centrada
+ * gana (DEFINIDO 13/14-nov) sobre todo el cuerpo de atrás. */
+const CAUSA_8: [number, ZonaPrincipal, string, string][] = [
+  [1, "pechoDer", "0803O2", "08034F"],
+  [1, "mangaDer", "0803P5", "0801WP"],
+  [1, "espalda", "0801K4", "0803R1"],
+  [2, "pechoDer", "0803O2", "08034F"],
+  [2, "mangaDer", "0803P5", "0801WP"],
+  [3, "pechoDer", "0803O2", "08034F"],
+  [3, "mangaDer", "0803P5", "0801WP"],
+  [5, "espalda", "0803B8", "0801G9"],
+  [8, "espalda", "08017T", "0801JJ"],
+  [13, "espalda", "0803R2", "0803R1"],
+  [14, "espalda", "0803R2", "0803Q9"],
+  [16, "espalda", "0803R2", "0803BP"],
+  [19, "pechoIzq", "08013R", "08013Q"],
+  [19, "espalda", "0801XQ", "08013U"],
+  [34, "espalda", "0801BJ", "0801QY"],
+  [36, "pechoIzq", "0803X4", "0803XI"],
+  [93, "espalda", "0803R2", "0803R1"],
+  [97, "espalda", "0801VS", "0803B7"],
+];
+for (const [tipo, zona, esperada, vieja] of CAUSA_8) {
+  const z = PRINCIPALES_POR_TIPO[tipo]?.zonas[zona];
+  comprobar(
+    `causa 8 · tipo ${tipo} ${PRINCIPALES_POR_TIPO[tipo]?.descripcion} ${zona} → ${esperada} (no ${vieja})`,
+    z?.clave === esperada && z.clave !== vieja,
+    JSON.stringify(z),
+  );
+}
+const blusa = PRENDAS.find((p) => principalesDelTipoDeSku(p.sku) === PRINCIPALES_POR_TIPO[1]);
+if (blusa) {
+  const r = principalDe(blusa.sku, "Pecho derecho");
+  comprobar(
+    `blusa casual ${blusa.sku}: soltar en pecho derecho → 0803O2, no 08034F`,
+    r.clave === "0803O2",
+    JSON.stringify(r),
+  );
+} else comprobar("hay una blusa casual en el catálogo para probar", false);
+
+/* ── (d) I10: en TODO el catálogo, soltar en cada zona principal (pechos y
+ * mangas, filas del mapa) da la clave de la tabla del tipo de prenda. La
+ * espalda pasa por `posicionesDelCuerpoDeAtras` del Editor (centrada). */
+const FILA_DE_ZONA: [ZonaPrincipal, string][] = [
+  ["pechoIzq", "Pecho izquierdo"],
+  ["pechoDer", "Pecho derecho"],
+  ["mangaDer", "Manga derecha"],
+  ["mangaIzq", "Manga izquierda"],
+];
+let soltadas = 0;
+const distintas: string[] = [];
+for (const p of PRENDAS) {
+  const t = principalesDelTipoDeSku(p.sku);
+  if (!t) continue;
+  const filas = posicionesDelMapa(p.sku);
+  for (const [zona, nombre] of FILA_DE_ZONA) {
+    const esperada = t.zonas[zona].clave;
+    if (!esperada || !filas.some((f) => f.nombre === nombre)) continue;
+    soltadas++;
+    const r = principalDe(p.sku, nombre);
+    if (r.clave !== esperada) distintas.push(`${p.sku} ${nombre}: ${r.clave} != ${esperada}`);
+  }
+}
+comprobar(
+  `I10: ${soltadas} soltadas en pecho/manga del catálogo → la clave de la tabla del tipo`,
+  soltadas > 1000 && distintas.length === 0,
+  distintas.slice(0, 5).join("; "),
+);
+comprobar(
+  "las claves principales del tipo se leen por SKU (camisa casual)",
+  clavesPrincipalesDelTipo(CAMISA).has("0803O2") && clavesPrincipalesDelTipo(CAMISA).has("0803O0"),
+);
 
 console.log(fallas === 0 ? "\nTODO OK" : `\n${fallas} FALLA(S)`);
 process.exit(fallas === 0 ? 0 : 1);

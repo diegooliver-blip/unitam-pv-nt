@@ -31,6 +31,11 @@ const TOLERANCIA_POR_FOTO: Readonly<Record<string, number>> = {
   "BLEJSLBS6602D-frente": 20,
   "CACSML0A2203C-espalda": 20,
   "CAEJSLBS6602C-espalda": 20,
+  /* Laterales blanco sobre blanco (2026-11-18): con 40 la manga se funde con el fondo. */
+  "CAEJSLBS6602C-lado-der": 8,
+  "CAEJSLBS6602C-lado-izq": 8,
+  "BLEJSLBS6602D-lado-der": 8,
+  "BLEJSLBS6602D-lado-izq": 8,
 };
 
 export async function telaDe(foto: string): Promise<Tela> {

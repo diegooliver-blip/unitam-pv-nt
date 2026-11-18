@@ -1,6 +1,13 @@
 import { esPosicionDeTexto } from "@/lib/mapa-de-posiciones";
 import { posicionDelCatalogo, regionDeLaClave } from "@/lib/menu-del-punto";
 import { usosRecientesDePosicion } from "@/lib/erp/uso-reciente";
+import {
+  PRINCIPALES_POR_TIPO,
+  TIPO_DE_SKU_PADRE,
+  ZONAS_PRINCIPALES,
+  type PrincipalesDeUnTipo,
+} from "@/lib/erp/principales-por-tipo.generado";
+import { genericoDeSku } from "@/lib/posiciones-de-la-prenda";
 
 /* LA POSICIÓN PRINCIPAL DE UNA ZONA · una sola regla (v44, C35 · R2 · R3).
  *
@@ -24,14 +31,20 @@ import { usosRecientesDePosicion } from "@/lib/erp/uso-reciente";
  *  2. Fuera las VARIANTES: 3D (`obs LIKE '%3D%'`, el filtro `@pBordado3D` de
  *     `spu_RegionesPrendaPosic_Sel`) y girada (`Girado` del rs1 del SP, o
  *     «GIRAD» en su descripción).
- *  3. Si la región tiene posiciones con la marca `EnListado` (las
- *     «principales» que el alta de posiciones del NT deja marcar, hasta 5 por
- *     región: `UscPosicionesEdit.cs:72, 1165-1175`; `docs/erp/mapa-erp.md`
- *     R11), sólo ésas.
- *  4. De ésas, la de más uso real en ESTA prenda (pvPedKitLog 6 meses,
+ *  3. (D2, Diego 2026-11-18; sustituye al filtro por `EnListado` del
+ *     2026-11-09) Si la zona trae la PRINCIPAL DEL TIPO DE PRENDA del modelo
+ *     (`principales-por-tipo.generado.ts`: la posición de logotipo más usada
+ *     del tipo en 6 meses, calculada con el ERP vivo por
+ *     `scripts/generar-principales-por-tipo.ts`), ésa. `EnListado` ya NO
+ *     filtra: admite hasta 5 por lista (`UscPosicionesEdit.cs:72,
+ *     1165-1175`), el NT no decide nada con ella, y como filtro mandaba a una
+ *     subposición rara en 15 zonas (blusa pecho derecho → 08034F, 192 usos,
+ *     en vez de 0803O2, 2 975). Queda sólo como desempate.
+ *  4. Si no, la de más uso real en ESTA prenda (pvPedKitLog 6 meses,
  *     `uso-por-prenda-6m.json`); luego el uso real en todas las prendas (la
- *     prenda que no se bordó en la ventana); luego `num_usos` del catálogo;
- *     luego la clave completa más baja. Orden total: mismo resultado con los datos revueltos.
+ *     prenda que no se bordó en la ventana); luego `EnListado`; luego
+ *     `num_usos` del catálogo; luego la clave completa más baja. Orden total:
+ *     mismo resultado con los datos revueltos.
  *
  * Por qué no «la ClavePosic más baja» a secas (el default del prompt v44): el
  * ERP no numera sus posiciones y la marca `EnListado` no es única (pecho
@@ -66,6 +79,9 @@ export type CandidataPrincipal = {
   usosGenerales?: number | null;
   /** `num_usos` del catálogo; null = sin dato. */
   usosCatalogo?: number | null;
+  /** Es la principal de alguna zona del TIPO de prenda del modelo
+   *  (`principalesDelTipoDeSku`, D2 2026-11-18). */
+  principalDelTipo?: boolean | null;
 };
 
 export type Variante = "texto" | "3D" | "girada";
@@ -73,11 +89,17 @@ export type Variante = "texto" | "3D" | "girada";
 export type PrincipalDeLaZona =
   | {
       clave: string;
-      /** Por qué ésta: la marca del ERP o, sin marca, la que no es variante. */
-      criterio: "espalda-centrado" | "marcada-en-el-erp" | "no-variante";
+      /** Por qué ésta: la centrada de espalda, la principal del tipo de
+       *  prenda (uso real del ERP) o, sin ella, la no variante más usada. */
+      criterio: "espalda-centrado" | "principal-del-tipo" | "no-variante";
       /** Qué la separó de las demás candidatas de su grupo. */
       desempate:
-        "unica" | "uso-de-la-prenda" | "uso-general" | "uso-del-catalogo" | "clave-mas-baja";
+        | "unica"
+        | "uso-de-la-prenda"
+        | "uso-general"
+        | "en-listado"
+        | "uso-del-catalogo"
+        | "clave-mas-baja";
     }
   | { clave: null; motivo: string; principal: string | null };
 
@@ -108,7 +130,10 @@ export const esEspaldaCentrado = (descripcion: string | null | undefined) => {
     d.includes("LOGOTIPO") &&
     d.includes("ESPALDA") &&
     /CENTRAD[OA]/.test(d) &&
-    !/3D|GIRAD|TEXTO/.test(d)
+    !/3D|GIRAD|TEXTO/.test(d) &&
+    /* 2026-11-18: «LOGOTIPO LADO IZQUIERDO CENTRADO EN LA COSTURA DEL COSTADO
+     * ABARCANDO LA ESPALDA» (0801I2, polo manga larga) es de PECHO: no cuenta. */
+    !/LADO|COSTAD|IZQ|DER/.test(d)
   );
 };
 
@@ -135,6 +160,7 @@ export function posicionPrincipal(
             ...ya,
             enListado: Math.max(numero(ya.enListado), numero(c.enListado)),
             girado: ya.girado === true || c.girado === true,
+            principalDelTipo: ya.principalDelTipo === true || c.principalDelTipo === true,
             usos: Math.max(numero(ya.usos), numero(c.usos)),
             usosGenerales: Math.max(numero(ya.usosGenerales), numero(c.usosGenerales)),
             usosCatalogo: Math.max(numero(ya.usosCatalogo), numero(c.usosCatalogo)),
@@ -162,18 +188,23 @@ export function posicionPrincipal(
     (c) => normal(c.descripcion).replace(/\s+/g, " ").trim() === DESCRIPCION_ESPALDA_CENTRADO,
   );
   const centrado = exactas.length > 0 ? exactas : centrado0;
-  const marcadas = base.filter((c) => numero(c.enListado) > 0);
-  const grupo = centrado.length > 0 ? centrado : marcadas.length > 0 ? marcadas : base;
+  /* D2 (2026-11-18): la principal del tipo de prenda; un texto no la usa
+   * (la tabla es de posiciones de logotipo). */
+  const delTipoDePrenda = texto ? [] : base.filter((c) => c.principalDelTipo === true);
+  const grupo =
+    centrado.length > 0 ? centrado : delTipoDePrenda.length > 0 ? delTipoDePrenda : base;
   const criterio =
     centrado.length > 0
       ? "espalda-centrado"
-      : marcadas.length > 0
-        ? "marcada-en-el-erp"
+      : delTipoDePrenda.length > 0
+        ? "principal-del-tipo"
         : "no-variante";
+  const marca = (c: CandidataPrincipal) => (numero(c.enListado) > 0 ? 1 : 0);
   const orden = [...grupo].sort(
     (a, b) =>
       numero(b.usos) - numero(a.usos) ||
       numero(b.usosGenerales) - numero(a.usosGenerales) ||
+      marca(b) - marca(a) ||
       numero(b.usosCatalogo) - numero(a.usosCatalogo) ||
       (a.clave < b.clave ? -1 : a.clave > b.clave ? 1 : 0),
   );
@@ -184,12 +215,36 @@ export function posicionPrincipal(
       ? "uso-de-la-prenda"
       : numero(p.usosGenerales) !== numero(s.usosGenerales)
         ? "uso-general"
-        : numero(p.usosCatalogo) !== numero(s.usosCatalogo)
-          ? "uso-del-catalogo"
-          : "clave-mas-baja";
+        : marca(p) !== marca(s)
+          ? "en-listado"
+          : numero(p.usosCatalogo) !== numero(s.usosCatalogo)
+            ? "uso-del-catalogo"
+            : "clave-mas-baja";
   const motivo = opciones.noDisponible?.(p.clave) ?? null;
   if (motivo) return { clave: null, principal: p.clave, motivo };
   return { clave: p.clave, criterio, desempate };
+}
+
+/* ── LA PRINCIPAL POR TIPO DE PRENDA (D2, plan de calibración v2 §3.1) ───── */
+
+/** La tabla de principales del tipo de prenda del modelo, o `null` si el SKU
+ *  padre no está en `pvuTiposPrendaDetalle` (hueco: manda el criterio 4). */
+export function principalesDelTipoDeSku(sku: string): PrincipalesDeUnTipo | null {
+  const tipo = TIPO_DE_SKU_PADRE[genericoDeSku(sku)];
+  return tipo == null ? null : (PRINCIPALES_POR_TIPO[tipo] ?? null);
+}
+const clavesPrincipalesPorSku = new Map<string, ReadonlySet<string>>();
+/** Las claves principales (una por zona, sin huecos) del tipo de prenda del SKU. */
+export function clavesPrincipalesDelTipo(sku: string): ReadonlySet<string> {
+  let s = clavesPrincipalesPorSku.get(sku);
+  if (!s) {
+    const t = principalesDelTipoDeSku(sku);
+    s = new Set(
+      t ? ZONAS_PRINCIPALES.flatMap((z) => (t.zonas[z].clave ? [t.zonas[z].clave] : [])) : [],
+    );
+    clavesPrincipalesPorSku.set(sku, s);
+  }
+  return s;
 }
 
 /* ── DE LA FILA DEL ESTUDIO A LAS CANDIDATAS (lo único que la pantalla arma) ── */
@@ -245,6 +300,7 @@ export function candidataDe(
     usos: usos(x.clave) ?? null,
     usosGenerales: general,
     usosCatalogo: x.usos ?? null,
+    principalDelTipo: clavesPrincipalesDelTipo(sku).has(x.clave),
   };
 }
 

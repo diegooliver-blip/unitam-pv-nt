@@ -496,7 +496,21 @@ const seBorda = (p: PosicionDelCatalogo) =>
 
 /** ¿La descripción del ERP es de una posición de TEXTO? (`:299`, `:305`) */
 export const esPosicionDeTexto = (descripcion: string): boolean =>
-  normal(descripcion).includes("TEXTO");
+  /NOM|CARGO|TEXTO/.test(normal(descripcion));
+
+/** FILTRO DEL NT (plan de calibración v2 §3.3): una posición con `filtroNt`
+ *  (Estatus vivo ≠ 1, sin pvcatloxlin, «NO USAR», «.») no se dibuja ni se
+ *  ofrece; el motivo viaja en la matriz (`scripts/compactar-matriz.mjs`). */
+export const pasaFiltroDelNt = (p: { filtroNt?: string | null }): boolean => !p.filtroNt;
+
+/** PRENDA SIN BOLSA: el ERP no tiene atributo «tiene bolsa»; la única señal es
+ *  ITEMDESC con «S/BOL» o «SIN BOLSA» (plan v2 §3.3). Entonces se ocultan SÓLO
+ *  las claves que van SOBRE la bolsa; las que la usan de referencia de altura
+ *  («arriba de la bolsa», «a 2 cm de la bolsa») se conservan. */
+export const esPrendaSinBolsa = (itemDesc: string | null | undefined): boolean =>
+  /S\/ ?BOL|SIN BOLSA/.test(normal(itemDesc ?? ""));
+export const vaSobreLaBolsa = (descripcion: string): boolean =>
+  /EN LA BOLSA|SELLAND|BASTILLA (DE LA )?BOLSA/.test(normal(descripcion).replace(/\s+/g, " "));
 
 /** Las posiciones exactas que el ERP ofrece para ESTE tipo de bordado: el
  *  logotipo, sin las de «TEXTO»; el texto, sólo ésas. Puro. */
@@ -663,8 +677,12 @@ export function posicionesDelMapa(sku: string, tecnica?: string | null): Posicio
   const porFila = new Map<string, PosicionDelCatalogo[]>();
   /** Fila → miembro de la familia → sus posiciones (para los grupos). */
   const porMiembro = new Map<string, Map<string, PosicionDelCatalogo[]>>();
-  for (const p of posicionesDeLaPrenda(sku).posiciones) {
+  const prenda = posicionesDeLaPrenda(sku);
+  const sinBolsa = esPrendaSinBolsa(prenda.descripcion);
+  for (const p of prenda.posiciones) {
     if (deLaTecnica && !deLaTecnica(p.sublinea)) continue;
+    if (!pasaFiltroDelNt(p)) continue;
+    if (sinBolsa && vaSobreLaBolsa(p.descripcion)) continue;
     const miembro = filaDe(p);
     if (!miembro) continue;
     const f = filaDeLaFamilia(miembro);
@@ -705,6 +723,41 @@ export function posicionesDelMapa(sku: string, tecnica?: string | null): Posicio
   }
   cache.set(llave, filas);
   return filas;
+}
+
+/** HUECO DECLARADO · por qué una prenda llega al mapa SIN posiciones.
+ *
+ *  La única liga SKU → tipo de prenda del ERP es `pvuTiposPrendaDetalle`
+ *  (`Spu_Tipos_Productos_Pedidos_Grd`); sin fila ahí el NT contesta «No se
+ *  encuentra el tipo de producto.» (`UscImagenPrendaPosicion.cs:518`, `:633-637`)
+ *  y no lista ninguna posición. Leído en el ERP vivo el 2026-11-18: los 17
+ *  modelos del catálogo sin posiciones (BLCSMMCA2284D, 3 gorras GOCS…,
+ *  6 hospitalarias JQCS…, 7 de calzado ZA…) no tienen esa fila; los demás
+ *  tipos tienen todos posiciones (`conteo.tiposConPosiciones` =
+ *  `conteo.tiposPrenda` en `erp-posiciones-por-prenda.json`). La matriz indexa
+ *  por esos mismos SKU padre (`genericos`), así que «ningún genérico» ⇔ «sin
+ *  tipo en el ERP». La app NO le asigna tipo por su cuenta (plan v2, decisión
+ *  de los 10 modelos sin tipo): lo da de alta Bordados en el ERP. */
+export const MOTIVO_SIN_TIPO_EN_EL_ERP =
+  "El ERP no liga este modelo a ningún tipo de prenda (sin fila en pvuTiposPrendaDetalle): " +
+  "en el NT sale «No se encuentra el tipo de producto.» y no hay posiciones que ofrecer. " +
+  "Pendiente: que Bordados dé de alta el tipo de prenda en el ERP.";
+export const MOTIVO_TODAS_FUERA_DEL_NT =
+  "El tipo de prenda tiene posiciones en el ERP, pero ninguna pasa el filtro del NT " +
+  "(dadas de baja, sin pvcatloxlin, «NO USAR» o «.»).";
+export const MOTIVO_REGION_SIN_FILA =
+  "El ERP sí tiene posiciones para esta prenda, pero en regiones que el mapa no dibuja " +
+  "(p. ej. la servilleta, región 822): se piden por clave, no sobre la foto.";
+let genericosConTipo: Set<string> | null = null;
+/** `null` si el mapa ofrece posiciones; si no, el motivo (placeholder honesto). */
+export function motivoSinPosiciones(sku: string): string | null {
+  if (posicionesDelMapa(sku).length > 0) return null;
+  const prenda = posicionesDeLaPrenda(sku);
+  if (prenda.posiciones.some(pasaFiltroDelNt)) return MOTIVO_REGION_SIN_FILA;
+  genericosConTipo ??= new Set(POSICIONES.flatMap((p) => p.genericos));
+  return genericosConTipo.has(prenda.generico)
+    ? MOTIVO_TODAS_FUERA_DEL_NT
+    : MOTIVO_SIN_TIPO_EN_EL_ERP;
 }
 
 /** ¿La clave es una de las cortas de `POSICIONES_PREVIA` («98», «NX»…)? Sólo

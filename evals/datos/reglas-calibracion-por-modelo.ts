@@ -105,7 +105,14 @@ async function main() {
           (/^Pu|^Manga/.test(sinLugar.nombre) && tipoDeMangaDelModelo(prenda.sku) !== "larga") ||
             /* 2026-10-26: la medición por modelo declara `null` la zona que esa
              * prenda no tiene (blusa sin bolsa, bata con cierre al centro). */
-            /Este modelo no tiene/.test(sinLugar.motivo),
+            /Este modelo no tiene/.test(sinLugar.motivo) ||
+            /* 2026-11-18 (D5, candado I7b): una posición de PANTALÓN no se pinta sobre la
+             * foto de la prenda de arriba (JQ/FI/BA/JC); el tipo del ERP agrupa las dos. */
+            /posición de pantalón: la foto es de la prenda de arriba/.test(sinLugar.motivo) ||
+            /* 2026-11-18 (D5, hueco honesto del punto por clave): el modelo no tiene foto de esa
+             * vista (BACSCC0D03R6D sin espalda: 7 claves). En HEAD se pintaban en la familia sobre
+             * una vista que el visor no tiene; ahora se dicen «sin lugar» con su motivo. */
+            /el modelo no tiene foto de/.test(sinLugar.motivo),
           `${sinLugar.nombre} · ${sinLugar.motivo}`,
         );
         continue;

@@ -2036,6 +2036,7 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   espalda centrada en el ERP: elige la posición», y la colaboradora la elige a mano. Antes caía a la más
   usada, de un lado. Un origen lateral sigue igual: su mismo lado, luego centrada, nunca el contrario
   (`replicar-por-equivalencia.ts`, `SIN_ESPALDA_CENTRADA`; eval `reglas-aplicar-a-todas-las-familias.ts` (g)).
+  *(Modificada el 2026-11-18, D3: sólo esa espalda queda «para revisar»; el resto de la prenda se aplica.)*
 - **2026-11-04 · La gorra nace en técnica «Gorra».** Como el NT de escritorio, un logotipo bordado
   en una partida gorra (`esGorra`, clase PT_GORRA) nace con técnica «Gorra», no «Bordado dry
   action»: el kit cobra LG014A «1 LOGOTIPO BORDADO GORRA CHICA» ($38.79 menudeo, `precios.ts`) en
@@ -2213,6 +2214,7 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   tiene marca `EnListado` del ERP, sólo ésas; 4. la de más uso real en esta prenda (6 meses), luego en
   todas las prendas, luego `num_usos` del catálogo, luego la clave más baja. Mismo resultado con los datos
   en cualquier orden. **Sustituye** «la subposición más usada que quepa» del 2026-10-30.
+  *(Criterio 3 sustituido el 2026-11-18, D2: `EnListado` sólo desempata; manda el uso del tipo de prenda.)*
   - Las subposiciones se escogen sólo a propósito: «+ posiciones», «Más subposiciones» y el menú del punto
     siguen igual.
   - Zona sin principal disponible (se recorta, ocupada, sin posición de logotipo): al arrastrar se ve
@@ -2539,3 +2541,34 @@ tenga el nombre bordado de una persona diferente».
   y «Ajustar a N piezas» si cambian las cantidades. Una pieza vacía queda vacía (marcador, no valor).
   La prenda dibuja el nombre de la pieza enfocada (`piezaEnVista` + `textoDeVista`, sólo previa: no
   viaja al ERP ni tira la firma). Sin colores ni letras nuevas. e2e `c37-nombre-por-pieza`.
+
+## 2026-11-18 · Cada logotipo en el lugar de SU clave, traducido del dibujo del NT
+
+Orden de Diego (2026-11-18): «cuando aplico la misma personalización a todas las prendas … pone MUY MAL
+las posiciones de la espalda o de los pechos … calibra la posición que cada modelo tiene disponible»;
+«existen en el dibujo del NT, necesito que desarrolles un sistema de traducción entre esas coordenadas
+y las asignes completa y correctamente en las posiciones de nuestras fotos».
+
+- **D1 · «Aplicar a todas» respeta el nivel del origen.** La equivalencia busca primero la misma
+  parte, lado y nivel (cuello, canesú, centro, baja) en el destino, aunque ahí sea una clave menos
+  usada; nunca cambia de parte (un pecho no cae en la pierna ni en el cuello). Si no hay esa celda,
+  la principal de la zona. **Modifica** el criterio «la más usada» de la equivalencia.
+- **D2 · Principal = la más usada del tipo de prenda.** Nadie valida a mano: primero las principales
+  (pecho izquierdo, pecho derecho, espalda, manga derecha, manga izquierda), luego las secundarias. La
+  principal de cada zona es la clave de logotipo más usada del tipo en 6 meses (sin TEXTO, 3D, girada
+  ni «NO USAR»; en la espalda gana la «ESPALDA CENTRADO»). `EnListado` del ERP sólo desempata.
+  **Sustituye** el criterio 3 («sólo las EnListado») de la entrada del 2026-11-09.
+- **D3 · Sólo la espalda centrada queda «para revisar».** Si la espalda centrada del origen no tiene
+  equivalente centrado en la prenda destino, sólo esa posición va a «para revisar» con su motivo;
+  pecho y mangas sí se aplican. **Modifica** la entrada del 2026-11-04, que mandaba la prenda entera.
+- **D4 · 080607 se ofrece.** «BORDAR TEXTO 1 Y TEXTO2 LADO DERECHO» (blusas) entra en el menú de
+  texto de «Pecho derecho»: «¿por qué no se ofrecería?».
+- **D5 · El punto sale del dibujo del NT.** Cada clave cae donde la pinta el NT sobre su dibujo
+  (`pvuRegionPrenda` PoscTop/PoscLeft sobre `GruposSolicitud/{Clase}/{vista}.jpg`), traducida a cada
+  foto por cuello, hombros, axilas, bastilla y mangas medidos en la foto, y separada con los cm de su
+  descripción. La talla no mueve el punto (el ERP no tiene medidas de prenda por talla; sólo cambia el
+  tamaño máximo). Lo que no se puede leer con confianza queda como hueco con su motivo, nunca en un
+  punto genérico.
+- Toda duda se contesta en el ERP (SQL Server), no se le pregunta a Diego.
+- **La copia:** el código que calibra queda guardado aparte en `habilidades/codigo-calibracion-posiciones/`
+  con su manifiesto, como el recorte.

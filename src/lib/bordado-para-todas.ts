@@ -367,6 +367,65 @@ export function replicarBordado(
     { revisar: { partidaId: string; motivo: string }[]; ajustes: number }
   >();
 
+  /** Traduce el juego del origen a UNA partida (`traducirBordadoAPrenda`) y deja
+   *  el resultado en `juegoPorPartida`. Devuelve el motivo si la prenda entera
+   *  queda para revisar, o cuántos ajustes de tamaño llevó si se aplicó. */
+  const traducirPartida = (m: Partida): string | number => {
+    const r = traducirBordadoAPrenda(juego, origen.modelo, {
+      id: m.id,
+      modelo: m.modelo,
+      tallas: m.renglones.filter((x) => x.cantidad > 0).map((x) => x.talla),
+    });
+    if (r.estado === "aplica") {
+      /* Si alguna posición cambió de clave, el cliente no la ha visto:
+       * la copia no hereda «generado». */
+      const mismas =
+        r.traducciones.every((t) => t.de === t.a) &&
+        r.ajustes.length === 0 &&
+        r.fueraDeLaFoto.length === 0 &&
+        r.paraRevisar.length === 0;
+      /* Un puño del origen no se traduce a otra parte de una prenda de
+       * manga corta o sin manga: no tiene esa parte, y se dice. */
+      const sinParte = r.traducciones
+        .map((t) => ({
+          t,
+          nombre: nombreDeParte(t.de, origen.modelo),
+        }))
+        .map((x) => ({ ...x, motivo: motivoPorManga(x.nombre, m.modelo) }))
+        .filter((x) => x.motivo);
+      const elecciones = Object.fromEntries(
+        Object.entries(r.elecciones).filter(([k]) => !sinParte.some((x) => x.t.a === k)),
+      );
+      juegoPorPartida.set(m.id, {
+        elecciones,
+        generado: mismas,
+        ajustes: [
+          ...sinParte.map((x) => ({ posicion: x.nombre, motivo: x.motivo! })),
+          ...r.ajustes.map((a) => ({
+            posicion: nombreDeParte(a.clave, m.modelo),
+            motivo: `se redujo a ${a.propuesto.anchoCm} × ${a.propuesto.altoCm} cm para caber en todas sus tallas`,
+            ajuste: true as const,
+          })),
+          /* 2026-11-02 · Ninguna subposición del destino quedaba en su
+           * foto sin tapar nada: va la más usada y se dice. */
+          /* D3 (2026-11-18): la espalda centrada sin equivalente se dice en la
+           * ficha por posición (DEFINIDO 23-oct); lo demás sí se puso. */
+          ...r.paraRevisar.map((x) => ({
+            posicion: nombreDeParte(x.de, origen.modelo),
+            motivo: x.motivo,
+          })),
+          ...r.fueraDeLaFoto.map((f) => ({
+            posicion: nombreDeParte(f.clave, m.modelo),
+            motivo: f.motivo,
+            ajuste: true as const,
+          })),
+        ],
+      });
+      return r.ajustes.length;
+    }
+    return r.motivo;
+  };
+
   for (const g of agruparPorFamilia(partidas)) {
     /* 2026-10-23 · Una gorra no recibe nada de «aplicar a todas». */
     const marcadas = g.partidas.filter(
@@ -381,6 +440,83 @@ export function replicarBordado(
     if (g.familia.clave === famOrigen) {
       como = "del-origen";
       destino = juego;
+      /* 2026-11-18 · Misma familia no es mismo catálogo: la bata BACSCC0D0304D
+       * (PT_RESTAUR, como la filipina) no tiene la 0803QQ de la filipina y la
+       * recibía tal cual, sin dibujo ni alta en el NT. La prenda a la que le
+       * falta en su catálogo del ERP alguna clave del catálogo del origen se
+       * traduce como otra familia; las demás reciben el juego tal cual. */
+      const catalogoDe = (modelo: string) =>
+        new Set(
+          posicionesDeLaPrenda(modelo, { soloBordado: true })
+            .posiciones.filter((x) => !x.filtroNt)
+            .map((x) => `${x.linea}${x.sublinea}${x.clave}`),
+        );
+      /* Sólo cuentan las claves que el ERP sí da de alta en la prenda origen. */
+      const delOrigen = catalogoDe(origen.modelo);
+      const claves = Object.keys(juego).filter((k) => delOrigen.has(k));
+      const ajenas = marcadas.filter((m) => {
+        if (m.id === origenId || claves.length === 0) return false;
+        const suyas = catalogoDe(m.modelo);
+        return claves.some((k) => !suyas.has(k));
+      });
+      if (ajenas.length) {
+        let ajustes = 0;
+        for (const m of marcadas) {
+          if (!ajenas.includes(m)) {
+            juegoPorPartida.set(m.id, { elecciones: juego, generado: true, ajustes: [] });
+            continue;
+          }
+          /* Lo que la hermana sí tiene se queda igual; cada clave que le falta se
+           * traduce SOLA (una casaca sin manga no pierde por eso el pecho), y la
+           * que no tiene equivalente se dice en su ficha, como antes. */
+          const suyas = catalogoDe(m.modelo);
+          const elecciones: Record<string, Eleccion> = {};
+          const avisos: NoAplicado[] = [];
+          let mismas = true;
+          for (const [k, e] of Object.entries(juego))
+            if (!delOrigen.has(k) || suyas.has(k)) elecciones[k] ??= e;
+          for (const [k, e] of Object.entries(juego)) {
+            if (!delOrigen.has(k) || suyas.has(k)) continue;
+            const nombre = nombreDeParte(k, origen.modelo);
+            const r = traducirBordadoAPrenda({ [k]: e }, origen.modelo, {
+              id: m.id,
+              modelo: m.modelo,
+              tallas: m.renglones.filter((x) => x.cantidad > 0).map((x) => x.talla),
+            });
+            if (r.estado !== "aplica") {
+              avisos.push({ posicion: nombre, motivo: r.motivo });
+              continue;
+            }
+            mismas = false;
+            for (const t of r.traducciones) {
+              const porManga = motivoPorManga(nombre, m.modelo);
+              if (porManga) avisos.push({ posicion: nombre, motivo: porManga });
+              else if (elecciones[t.a])
+                avisos.push({
+                  posicion: nombre,
+                  motivo: `cae en el mismo lugar que otra posición (${t.a})`,
+                });
+              else elecciones[t.a] = r.elecciones[t.a]!;
+            }
+            ajustes += r.ajustes.length;
+            avisos.push(
+              ...r.ajustes.map((a) => ({
+                posicion: nombreDeParte(a.clave, m.modelo),
+                motivo: `se redujo a ${a.propuesto.anchoCm} × ${a.propuesto.altoCm} cm para caber en todas sus tallas`,
+                ajuste: true as const,
+              })),
+              ...r.paraRevisar.map((x) => ({ posicion: nombre, motivo: x.motivo })),
+              ...r.fueraDeLaFoto.map((f) => ({
+                posicion: nombreDeParte(f.clave, m.modelo),
+                motivo: f.motivo,
+                ajuste: true as const,
+              })),
+            );
+          }
+          juegoPorPartida.set(m.id, { elecciones, generado: mismas, ajustes: avisos });
+        }
+        revisarPorFamilia.set(g.familia.clave, { revisar: [], ajustes });
+      }
     } else {
       const propio = marcadas.map(juegoDe).find((j) => j !== null) ?? null;
       if (propio) {
@@ -404,51 +540,9 @@ export function replicarBordado(
         const revisar: { partidaId: string; motivo: string }[] = [];
         let ajustes = 0;
         for (const m of marcadas) {
-          const r = traducirBordadoAPrenda(juego, origen.modelo, {
-            id: m.id,
-            modelo: m.modelo,
-            tallas: m.renglones.filter((x) => x.cantidad > 0).map((x) => x.talla),
-          });
-          if (r.estado === "aplica") {
-            /* Si alguna posición cambió de clave, el cliente no la ha visto:
-             * la copia no hereda «generado». */
-            const mismas =
-              r.traducciones.every((t) => t.de === t.a) &&
-              r.ajustes.length === 0 &&
-              r.fueraDeLaFoto.length === 0;
-            /* Un puño del origen no se traduce a otra parte de una prenda de
-             * manga corta o sin manga: no tiene esa parte, y se dice. */
-            const sinParte = r.traducciones
-              .map((t) => ({
-                t,
-                nombre: nombreDeParte(t.de, origen.modelo),
-              }))
-              .map((x) => ({ ...x, motivo: motivoPorManga(x.nombre, m.modelo) }))
-              .filter((x) => x.motivo);
-            const elecciones = Object.fromEntries(
-              Object.entries(r.elecciones).filter(([k]) => !sinParte.some((x) => x.t.a === k)),
-            );
-            juegoPorPartida.set(m.id, {
-              elecciones,
-              generado: mismas,
-              ajustes: [
-                ...sinParte.map((x) => ({ posicion: x.nombre, motivo: x.motivo! })),
-                ...r.ajustes.map((a) => ({
-                  posicion: nombreDeParte(a.clave, m.modelo),
-                  motivo: `se redujo a ${a.propuesto.anchoCm} × ${a.propuesto.altoCm} cm para caber en todas sus tallas`,
-                  ajuste: true as const,
-                })),
-                /* 2026-11-02 · Ninguna subposición del destino quedaba en su
-                 * foto sin tapar nada: va la más usada y se dice. */
-                ...r.fueraDeLaFoto.map((f) => ({
-                  posicion: nombreDeParte(f.clave, m.modelo),
-                  motivo: f.motivo,
-                  ajuste: true as const,
-                })),
-              ],
-            });
-            ajustes += r.ajustes.length;
-          } else revisar.push({ partidaId: m.id, motivo: r.motivo });
+          const x = traducirPartida(m);
+          if (typeof x === "string") revisar.push({ partidaId: m.id, motivo: x });
+          else ajustes += x;
         }
         revisarPorFamilia.set(g.familia.clave, { revisar, ajustes });
       }
