@@ -1,5 +1,6 @@
 import {
   Fragment,
+  startTransition,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -131,6 +132,8 @@ import {
   pctPorCm,
 } from "./vistas";
 import { LogoBordadoHD } from "./LogoBordadoHD";
+import { arteConHilos, useArtesConHilos } from "@/lib/arte-con-hilos";
+import { coloresQueSeVen } from "@/lib/hilo-por-prenda";
 import { tecnicaDelTipo } from "@/components/erp/bordado/portal/realista/bordado-realista";
 import { BordadoCompuesto } from "./BordadoCompuesto";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
@@ -295,8 +298,34 @@ export function TiraDeSubpasos({
   const i = SUBPASOS_DEL_ESTUDIO.findIndex((x) => x.id === id);
   const [motivo, setMotivo] = useState<string | null>(null);
   useEffect(() => setMotivo(null), [id]);
+  /* LA PÍLDORA QUE SE DESLIZA (alta costura, ola 2): se mide el paso actual y
+   * la píldora de vidrio (`::before`, styles-alta-costura.css) viaja hasta él
+   * por transform. Las columnas no miden lo mismo en el iPad: se mide, no se
+   * calcula. Sólo escribe variables CSS; la píldora no recibe toques. */
+  const tira = useRef<HTMLOListElement>(null);
+  useLayoutEffect(() => {
+    const ol = tira.current;
+    if (!ol) return;
+    const medir = () => {
+      const el = ol.querySelector<HTMLElement>('.estudio-subpasos__paso[aria-current="step"]');
+      if (!el) return ol.removeAttribute("data-pildora");
+      const a = ol.getBoundingClientRect();
+      const b = el.getBoundingClientRect();
+      ol.style.setProperty("--pildora-x", `${b.left - a.left}px`);
+      ol.style.setProperty("--pildora-y", `${b.top - a.top}px`);
+      ol.style.setProperty("--pildora-w", `${b.width}px`);
+      ol.style.setProperty("--pildora-h", `${b.height}px`);
+      /* La primera medida aparece en su lugar; desde la segunda, se desliza. */
+      ol.setAttribute("data-pildora", ol.hasAttribute("data-pildora") ? "viaja" : "puesta");
+    };
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(ol);
+    return () => ro.disconnect();
+  }, [id]);
   return (
     <ol
+      ref={tira}
       className="estudio-subpasos"
       data-testid="subpasos-del-estudio"
       data-navegable={onIr ? "si" : undefined}
@@ -454,6 +483,8 @@ export function Editor({
     actualizarPartida,
     copiarBordadosA,
   } = usePedido();
+  /* El hilo elegido en «Hilos y fondo» se ve en la marca HD (2026-11-16). */
+  useArtesConHilos();
   const lista = listaValida(encabezado.lista);
   const renglones = partida.renglones.filter((r) => r.cantidad > 0);
   const [skuPropio, setSkuPropio] = useState(renglones[0]?.sku ?? "");
@@ -813,6 +844,26 @@ export function Editor({
    * Hilos a la vista, ellos traen su botón; el «Siguiente» de la barra se
    * esconde para que no haya dos que digan lo mismo. */
   const [logoConBotonPropio, setLogoConBotonPropio] = useState(false);
+  /* «LISTO, SEGUIR» A LA VISTA (v44 R3): al terminar de procesar, el botón del
+   * resultado quedaba bajo el pie en el iPad horizontal. Se trae a la vista
+   * sólo si está fuera; con movimiento reducido, sin animar. */
+  useEffect(() => {
+    if (!logoConBotonPropio) return;
+    let vueltas = 0;
+    const t = window.setInterval(() => {
+      const b = document.querySelector<HTMLElement>('[data-testid="resultado-seguir"]');
+      if (!b) {
+        if (++vueltas > 20) window.clearInterval(t);
+        return;
+      }
+      window.clearInterval(t);
+      const r = b.getBoundingClientRect();
+      if (r.top >= 0 && r.bottom <= window.innerHeight) return;
+      const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      b.scrollIntoView({ block: "center", behavior: quieto ? "auto" : "smooth" });
+    }, 200);
+    return () => window.clearInterval(t);
+  }, [logoConBotonPropio]);
   /* EN QUÉ VA EL LOGOTIPO, subido desde `Logo`. Con la posición a la que
    * pertenece, porque la misma prenda lleva varias y el renglón de una no dice
    * nada de la otra. */
@@ -1065,6 +1116,22 @@ export function Editor({
     }, PULSO_DE_LENTE_MS);
     return () => window.clearTimeout(t);
   }, [pulsoDeLente]);
+  /* «TAMAÑO Y AJUSTES» ENSEÑA LA POSICIÓN QUE SE AJUSTA (barrido v44,
+   * 2026-11-16). Elegir la espalda desde «Más posiciones» con la prenda de
+   * frente gira a la espalda y, pasado el pulso, regresa al frente (regla del
+   * 2026-10-30, sigue igual en 4.2). Al entrar a 4.3 con esa posición enfocada
+   * la prenda se quedaba de frente: el logotipo que se medía no se veía y el
+   * aro de la posición (2026-11-06) no se dibujaba. Al entrar a 4.3 la vista
+   * vuelve a la de la posición enfocada; si el pulso seguía corriendo, se cierra
+   * aquí (prenda completa) sin regresar a la vista de antes. */
+  useEffect(() => {
+    if (subpaso !== "tamano") return;
+    setVistaAMano(null);
+    if (!pulsoDeLente) return;
+    if (pulsoRef.current.zonaChica) setVerCompleta(pulsoRef.current.enfocada);
+    setPulsoDeLente(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sólo al entrar a 4.3
+  }, [subpaso]);
   /* 5b · LAS POSICIONES LIBRES DE ESTA VISTA, como puntos discretos sobre la
    * prenda en «Tamaño en la prenda» (Diego, 2026-10-14). Sólo las del ERP de
    * esta prenda (`mapa`); tocar una lleva a «Dónde va» para encenderla. */
@@ -1298,13 +1365,19 @@ export function Editor({
      * coloca solos los logotipos que esperan en la bandeja; sustituye la
      * colocación automática del 2026-10-23. */
     const prim = marcadas.find((x) => x.clave === enfocada) ?? marcadas[0];
-    if (prim) {
-      setEnfocada(prim.clave);
-      setAlTamano((m) => ({ ...m, [prim.clave]: true }));
-    }
-    setAMano(null);
-    setDesplegada(null);
-    setSeccion("que");
+    /* EL TOQUE RESPONDE PRIMERO (v44 R9): abrir «Tamaño y ajustes» era la
+     * interacción más lenta del estudio (≈160–208 ms). Como transición, React
+     * pinta el toque de inmediato y arma el menú en trozos; se muestra y se
+     * calcula exactamente lo mismo. */
+    startTransition(() => {
+      if (prim) {
+        setEnfocada(prim.clave);
+        setAlTamano((m) => ({ ...m, [prim.clave]: true }));
+      }
+      setAMano(null);
+      setDesplegada(null);
+      setSeccion("que");
+    });
   };
   /** Pestaña «Posición»: lo que hacía «Atrás» desde el tamaño. */
   const aPosiciones = () => {
@@ -2001,11 +2074,23 @@ export function Editor({
       e: { ...b.e, sinPosicion: undefined } as Eleccion,
       posiciones: [] as { clave: string; nombre: string }[],
     }));
+  /* EL TEXTO QUE ESPERA POSICIÓN TAMBIÉN VA EN LA TIRA (Diego, 2026-11-16: «no
+   * me deja asignar el texto que acabo de generar, no puedo arrastrarlo ni
+   * verlo»). El texto nace en el cajón «sin posición», igual que un logotipo
+   * nuevo; estacionado no se pinta en la prenda, y la tira sólo juntaba
+   * logotipos: no quedaba nada que tocar ni arrastrar. Se toma y se suelta con
+   * la misma regla que un logotipo (`ponerEnParte`); puesto, sale de aquí. */
+  const textosEsperando = Object.entries(renglon.elecciones).flatMap(([clave, e]) =>
+    e && estacionadas.has(clave) && e.modo === "texto" && e.texto.texto.trim()
+      ? [{ huella: `texto:${clave}`, e, posiciones: [{ clave, nombre: "" }] }]
+      : [],
+  );
   const caben = banco.length < MAX_LOGOTIPOS_POR_PEDIDO;
   /** El logotipo listo para asignar en 4.2: el tocado, o el único que hay. */
   const logoActivo =
     logotipos.find((g) => g.huella === logoSel) ??
     bancoAjeno.find((g) => g.huella === logoSel) ??
+    textosEsperando.find((g) => g.huella === logoSel) ??
     (logotipos.length === 1
       ? logotipos[0]!
       : (logotipos.find((g) => g.posiciones.some((x) => estacionadas.has(x.clave))) ?? null));
@@ -2121,6 +2206,7 @@ export function Editor({
     const g =
       logotipos.find((x) => x.huella === huella) ??
       bancoAjeno.find((x) => x.huella === huella) ??
+      textosEsperando.find((x) => x.huella === huella) ??
       null;
     setLogoSel(huella);
     /* LA REGLA DEL ARRASTRE DESDE LA BANDEJA (Diego, 2026-10-23):
@@ -3202,49 +3288,53 @@ export function Editor({
            * trabajarla. «← Posiciones» se quitó (Diego, 2026-10-15 noche): el
            * «Atrás» de la barra ya regresa un sub-paso exacto. En 4.3 la tira
            * no se pinta: la lista logotipo × posición del menú la cubre. */}
-          {seccion === "que" && paso !== 4 && (
-            <nav
-              className="estudio-que__posiciones"
-              aria-label="Posiciones del bordado"
-              data-testid="tira-de-posiciones"
-            >
-              {marcadas.map((x) => {
-                const e = renglon.elecciones[x.clave]!;
-                return (
-                  <button
-                    key={x.clave}
-                    type="button"
-                    onClick={() => enfocar(x.clave)}
-                    aria-pressed={x.clave === enfocada}
-                    aria-label={`Editar ${x.nombre}`}
-                    data-listo={conContenido(e) ? "si" : undefined}
-                    className="press estudio-que__chip"
-                  >
-                    <span className="estudio-que__nombre">
-                      {x.nombre}
-                      <PuntoDeCargo cargo={cargoDe(x.clave)} />
-                    </span>
-                    <span className="estudio-que__estado">{queLlevaDe(e)}</span>
-                    {/* Puño en manga corta: la prenda no tiene dónde llevarlo
-                     * (`calibracion-por-modelo.ts`); no se pinta y se dice. */}
-                    {x.sinLugarEnElModelo && (
-                      <span className="estudio-que__estado" data-testid="sin-lugar-en-la-prenda">
-                        {x.sinLugarEnElModelo}
+          {/* En 4.1 sin ningún logotipo todavía no se pinta (v44 H15): la
+           * posición se decide en 4.2 y «Todavía sin logotipo» adelantaba un paso. */}
+          {seccion === "que" &&
+            paso !== 4 &&
+            !(paso === 3 && !marcadas.some((x) => conContenido(renglon.elecciones[x.clave]))) && (
+              <nav
+                className="estudio-que__posiciones"
+                aria-label="Posiciones del bordado"
+                data-testid="tira-de-posiciones"
+              >
+                {marcadas.map((x) => {
+                  const e = renglon.elecciones[x.clave]!;
+                  return (
+                    <button
+                      key={x.clave}
+                      type="button"
+                      onClick={() => enfocar(x.clave)}
+                      aria-pressed={x.clave === enfocada}
+                      aria-label={`Editar ${x.nombre}`}
+                      data-listo={conContenido(e) ? "si" : undefined}
+                      className="press estudio-que__chip"
+                    >
+                      <span className="estudio-que__nombre">
+                        {x.nombre}
+                        <PuntoDeCargo cargo={cargoDe(x.clave)} />
                       </span>
-                    )}
-                    {/* LA CLAVE DEL LOGOTIPO EN LA PESTAÑA (v40, 6-D). */}
-                    {e.modo === "imagen" && (e.logo || e.arteDelCliente) && (
-                      <ClaveDeLogo
-                        clave={e.arteDelCliente ? null : e.logo}
-                        arteDelCliente={e.arteDelCliente}
-                        className="estudio-que__clave"
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
-          )}
+                      <span className="estudio-que__estado">{queLlevaDe(e)}</span>
+                      {/* Puño en manga corta: la prenda no tiene dónde llevarlo
+                       * (`calibracion-por-modelo.ts`); no se pinta y se dice. */}
+                      {x.sinLugarEnElModelo && (
+                        <span className="estudio-que__estado" data-testid="sin-lugar-en-la-prenda">
+                          {x.sinLugarEnElModelo}
+                        </span>
+                      )}
+                      {/* LA CLAVE DEL LOGOTIPO EN LA PESTAÑA (v40, 6-D). */}
+                      {e.modo === "imagen" && (e.logo || e.arteDelCliente) && (
+                        <ClaveDeLogo
+                          clave={e.arteDelCliente ? null : e.logo}
+                          arteDelCliente={e.arteDelCliente}
+                          className="estudio-que__clave"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+            )}
 
           {porQuitar && (
             <ConfirmarAccion
@@ -4019,14 +4109,10 @@ export function Editor({
                                  * se arrastra no se piden renders nuevos. */
                                 <LogoBordadoHD
                                   encima
-                                  src={src}
+                                  src={arteConHilos(src, e.mapaHilos) ?? src}
                                   pausa={movimiento.activo !== null}
                                   anchoMm={anchoRealMm(pt, e, vistaMostrada)}
-                                  paleta={
-                                    e.mapaHilos?.areas.length
-                                      ? e.mapaHilos.areas.map((a) => a.color)
-                                      : undefined
-                                  }
+                                  paleta={coloresQueSeVen(e.mapaHilos)}
                                   alterno={
                                     <img
                                       key={src}
@@ -4490,36 +4576,57 @@ export function Editor({
           </p>
         )}
         {(seccion === "donde" || subpaso === "tamano") &&
-          logotipos.length + bancoAjeno.length > 0 && (
+          logotipos.length + bancoAjeno.length + textosEsperando.length > 0 && (
             <LogotiposParaAsignar
-              logotipos={[...logotipos, ...bancoAjeno].map((g, i) => {
-                const sinPos = g.posiciones.some((x) => estacionadas.has(x.clave));
-                const src = srcDeMiniatura(g.e);
-                const puestas = g.posiciones.filter((x) => !estacionadas.has(x.clave));
-                return {
-                  huella: g.huella,
-                  nombre: g.e.arteDelCliente
-                    ? `Arte del cliente${logotipos.length > 1 ? ` · ${i + 1}` : ""}`
-                    : g.e.logoNombre || g.e.logo,
-                  detalle:
-                    i >= logotipos.length
-                      ? "De otra prenda · no va en ésta"
-                      : puestas.length === 0
-                        ? "Sin posición"
-                        : `${puestas.length === 1 ? "En" : `En ${puestas.length}:`} ${puestas
-                            .map((x) => x.nombre)
-                            .join(" · ")}`,
-                  sinPosicion: sinPos,
-                  miniatura: src ? (
-                    <MiniaturaSiCarga
-                      key={src}
-                      src={src}
-                      testId="miniatura-logotipo-para-asignar"
-                      className="size-full rounded-md bg-white object-contain p-0.5"
-                    />
-                  ) : null,
-                };
-              })}
+              logotipos={[...logotipos, ...bancoAjeno]
+                .map((g, i) => {
+                  const sinPos = g.posiciones.some((x) => estacionadas.has(x.clave));
+                  const src = srcDeMiniatura(g.e);
+                  const puestas = g.posiciones.filter((x) => !estacionadas.has(x.clave));
+                  return {
+                    huella: g.huella,
+                    nombre: g.e.arteDelCliente
+                      ? `Arte del cliente${logotipos.length > 1 ? ` · ${i + 1}` : ""}`
+                      : g.e.logoNombre || g.e.logo,
+                    detalle:
+                      i >= logotipos.length
+                        ? "De otra prenda · no va en ésta"
+                        : puestas.length === 0
+                          ? "Sin posición"
+                          : `${puestas.length === 1 ? "En" : `En ${puestas.length}:`} ${puestas
+                              .map((x) => x.nombre)
+                              .join(" · ")}`,
+                    sinPosicion: sinPos,
+                    miniatura: src ? (
+                      <MiniaturaSiCarga
+                        key={src}
+                        src={src}
+                        testId="miniatura-logotipo-para-asignar"
+                        className="size-full rounded-md bg-white object-contain p-0.5"
+                      />
+                    ) : null,
+                  };
+                })
+                .concat(
+                  /* El texto que espera posición, con su propio texto por miniatura. */
+                  textosEsperando.map((g) => {
+                    const t = g.e.texto.texto.trim();
+                    return {
+                      huella: g.huella,
+                      nombre: `Texto «${t}»`,
+                      detalle: "Sin posición",
+                      sinPosicion: true,
+                      miniatura: (
+                        <span
+                          className="flex size-full items-center justify-center overflow-hidden rounded-md bg-white px-0.5 text-center text-[9px] leading-tight font-bold break-words text-foreground"
+                          aria-hidden
+                        >
+                          {t}
+                        </span>
+                      ),
+                    };
+                  }),
+                )}
               /* Se ve tomado sólo el que se tocó (o arrastró): el que la pantalla
                * sugiere sola —uno solo, o el que espera posición— no se marca, para
                * que soltarlo se vea y tocar una parte encendida la apague (2026-10-19). */
@@ -4530,7 +4637,9 @@ export function Editor({
               onSoltarEn={soltarLogotipoEn}
               /* El fantasma a la escala con que caerá (Diego, 2026-10-23). */
               anchoAlSoltar={(huella, parte) => {
-                const g = [...logotipos, ...bancoAjeno].find((x) => x.huella === huella);
+                const g = [...logotipos, ...bancoAjeno, ...textosEsperando].find(
+                  (x) => x.huella === huella,
+                );
                 if (!g) return null;
                 const puesta = g.posiciones.find((x) => !estacionadas.has(x.clave))?.clave;
                 const clave = parte ? (puntoDeParte(parte)?.destino ?? null) : (puesta ?? enfocada);
@@ -4541,7 +4650,7 @@ export function Editor({
         {/* «SUBIR NUEVO BORDADO» (Diego, 2026-10-21): junto a la tira, abre el 4.1
          * en su ventana y el logotipo nuevo se suma a los del pedido. */}
         {enEstudio && !ventanaLogo && (
-          <div className="mt-2 flex justify-center">
+          <div className="estudio-subir-nuevo mt-2 flex justify-center">
             {caben && mapa.flatMap((x) => clavesDe(x)).some((c) => !renglon.elecciones[c]) ? (
               <button
                 type="button"

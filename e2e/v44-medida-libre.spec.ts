@@ -46,13 +46,24 @@ test("medida libre: sugerida llena, avisa fuera del bastidor sin bloquear y se c
   await page.getByTestId("logotipo-para-asignar").first().click();
   /* «+ posiciones» va plegado (15-oct): se abre antes de elegir una de las más usadas. */
   await page.locator('[data-testid^="mas-posiciones-"]').first().click();
-  await page.getByTestId("posicion-top").and(page.locator(":enabled")).first().click();
+  const elegida = page.getByTestId("posicion-top").and(page.locator(":enabled")).first();
+  const nombreElegida = await elegida.innerText();
+  await elegida.click();
   await page.getByTestId("continuar-posiciones").click();
 
   /* 4.3 Tamaño: los dos campos. */
   const alto = page.getByTestId("medida-libre-alto");
   const ancho = page.getByTestId("medida-libre-ancho");
   await expect(alto).toBeVisible();
+  /* 4.3 ENSEÑA LA POSICIÓN QUE SE AJUSTA (barrido v44, 2026-11-16). La
+   * primera de «Más posiciones» hoy es de la espalda: elegirla con la prenda de
+   * frente gira y, pasado el pulso (1.6 s), regresaba al frente; en 4.3 el
+   * logotipo medido no se veía ni se dibujaba su aro. Pasado el pulso, la
+   * prenda sigue en la vista de la posición. */
+  if (/espalda/i.test(nombreElegida)) {
+    await page.waitForTimeout(2000);
+    await expect(page.locator('button[title="Espalda"][aria-pressed="true"]')).toBeVisible();
+  }
   await expect(alto).toHaveAttribute("inputmode", "decimal");
   const generar = page.getByTestId("generar-bordado");
   const error = page.getByTestId("medida-libre-error");
@@ -85,7 +96,31 @@ test("medida libre: sugerida llena, avisa fuera del bastidor sin bloquear y se c
     (u) =>
       new Promise<number>((ok) => {
         const i = new Image();
-        i.onload = () => ok(i.naturalWidth / i.naturalHeight);
+        /* EL LOGOTIPO, NO EL LIENZO (barrido v44, 2026-11-16): la imagen que
+         * se pinta en la prenda puede traer margen transparente alrededor
+         * (el arte final pasó de 4.9:1 a un lienzo de 3.75:1) y la medida es la
+         * del logotipo. Se mide la caja de lo que no es transparente. */
+        i.onload = () => {
+          const c = document.createElement("canvas");
+          c.width = i.naturalWidth;
+          c.height = i.naturalHeight;
+          const x = c.getContext("2d")!;
+          x.drawImage(i, 0, 0);
+          const d = x.getImageData(0, 0, c.width, c.height).data;
+          let x0 = c.width,
+            y0 = c.height,
+            x1 = -1,
+            y1 = -1;
+          for (let y = 0; y < c.height; y++)
+            for (let xx = 0; xx < c.width; xx++)
+              if (d[(y * c.width + xx) * 4 + 3]! > 16) {
+                if (xx < x0) x0 = xx;
+                if (xx > x1) x1 = xx;
+                if (y < y0) y0 = y;
+                if (y > y1) y1 = y;
+              }
+          ok(x1 < 0 ? i.naturalWidth / i.naturalHeight : (x1 - x0 + 1) / (y1 - y0 + 1));
+        };
         i.onerror = () => ok(0);
         i.src = u;
       }),

@@ -44,26 +44,33 @@ comprobar(
   nombres(POLO) === "Cuello espalda, Espalda alta, Espalda baja",
   nombres(POLO),
 );
-for (const t of ["CH", "0M", "0L", "XL", "2L"])
+/* 2026-11-18 · el ERP vivo dio de alta en la 226 (0803B6, «Cuello Espalda» del
+ * polo) las tallas 0S, XS y 3L; sólo 4L sigue sin medida en el cuello. Consulta:
+ *   SELECT p.Id_PosicionPrenda, p.Lin+p.SubLin+p.ClavePosic, d.Talla
+ *   FROM pvuPosicionPrenda p JOIN pvuPosicionPrendaDetalle d ON d.Id_PosicionPrenda = p.Id_PosicionPrenda
+ *   JOIN pvuRegionPrenda r ON r.Id_Region = p.Id_Region
+ *   WHERE p.Id_TipoPrenda = 7 AND p.Estatus = 1 AND r.NombreRegion LIKE 'Cuello Espalda%'
+ * → 226: 0L 0M 0S 2L 3L CH XL XS (antes CH–2L). */
+for (const t of ["CH", "0M", "0L", "XL", "2L", "XS", "0S", "3L"])
   comprobar(
     `polo ${t}: 3 regiones con medida`,
     conMedida(POLO, t) === 3,
     String(conMedida(POLO, t)),
   );
-for (const t of ["XS", "0S", "3L", "4L"])
+for (const t of ["4L"])
   comprobar(
     `polo ${t}: 2 regiones con medida`,
     conMedida(POLO, t) === 2,
     String(conMedida(POLO, t)),
   );
 comprobar(
-  "polo XS: las 3 regiones se ofrecen igual (sin medida no bloquea, como el NT)",
-  espaldaDeLaPrenda(D, POLO, "XS").regiones.length === 3,
+  "polo 4L: las 3 regiones se ofrecen igual (sin medida no bloquea, como el NT)",
+  espaldaDeLaPrenda(D, POLO, "4L").regiones.length === 3,
 );
-const cuelloXs = espaldaDeLaPrenda(D, POLO, "XS").regiones[0]!;
+const cuelloXs = espaldaDeLaPrenda(D, POLO, "4L").regiones[0]!;
 comprobar(
-  "polo XS: el cuello espalda va con nota honesta y elegible",
-  cuelloXs.posiciones.every((p) => p.nota === "sin medida del ERP en talla XS" && p.maxCm == null),
+  "polo 4L: el cuello espalda va con nota honesta y elegible",
+  cuelloXs.posiciones.every((p) => p.nota === "sin medida del ERP en talla 4L" && p.maxCm == null),
   JSON.stringify(cuelloXs.posiciones.map((p) => p.nota)),
 );
 comprobar(
@@ -78,7 +85,7 @@ comprobar(
 );
 comprobar(
   "polo: sin talla, rango de tallas en cada sub-posición",
-  espaldaDeLaPrenda(D, POLO).regiones[0]!.posiciones[0]!.rango === "CH–2L",
+  espaldaDeLaPrenda(D, POLO).regiones[0]!.posiciones[0]!.rango === "0S–3L",
   espaldaDeLaPrenda(D, POLO).regiones[0]!.posiciones[0]!.rango,
 );
 

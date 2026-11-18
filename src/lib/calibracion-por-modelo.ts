@@ -109,8 +109,27 @@ export function medidasDeLaVista(
   return MEDIDAS_POR_FOTO[`${modelo}-${ARCHIVO[vista]}`] ?? null;
 }
 
-/** Larga, corta o sin manga, según la foto medida del modelo (frente primero). */
+/** La manga que declara el SKU: «MC/ML» en el código del modelo (CACSML…, FICSMC…), el campo
+ *  `manga` del catálogo o « MC / ML » en su descripción. `null` si el SKU no lo dice. */
+export function mangaDelSku(sku: string | undefined): "corta" | "larga" | null {
+  if (!sku) return null;
+  const s = sku.trim().toUpperCase();
+  const c = /^..[A-Z]{2}(MC|ML)/.exec(s)?.[1];
+  if (c) return c === "MC" ? "corta" : "larga";
+  const prenda =
+    PRENDAS.find((p) => p.sku.trim().toUpperCase() === s) ??
+    PRENDAS.find((p) => s.startsWith(p.sku.trim().toUpperCase()));
+  if (/^corta$/i.test(prenda?.manga ?? "")) return "corta";
+  if (/^larga$/i.test(prenda?.manga ?? "")) return "larga";
+  const d = /(MC|ML)/.exec((prenda?.descripcion ?? "").toUpperCase())?.[1];
+  return d ? (d === "MC" ? "corta" : "larga") : null;
+}
+
+/** Larga, corta o sin manga: la del SKU manda (2026-11-18: la detección de la lateral marcaba
+ *  «larga» polos de manga corta, PLCSTPCJ6316C); sin ella, la foto medida (frente primero). */
 export function tipoDeMangaDelModelo(sku: string | undefined): TipoDeManga | null {
+  const delSku = mangaDelSku(sku);
+  if (delSku) return delSku;
   for (const v of ["Frente", "Lateral derecho", "Lateral izquierdo"] as const) {
     const m = medidasDeLaVista(sku, v)?.manga;
     if (m) return m;
@@ -131,10 +150,10 @@ export function zonaDeLaPosicion(
   if (/^Cuello derecho/i.test(n)) return "cuelloDer";
   if (/^Cuello izquierdo/i.test(n)) return "cuelloIzq";
   if (/^Atr[aá]s del cuello/i.test(n)) return "cuelloAtras";
-  /* «A X CM DEL CUELLO» no es el cuello cuando su familia ya midió esa región
-   * en la foto (`calibradaPara`, p. ej. «Espalda alta», 2026-10-23). */
-  if (!pos.calibradaPara && pos.vista === "Espalda" && /CUELLO/i.test(pos.descripcion ?? ""))
-    return "cuelloAtras";
+  /* 2026-11-18 (plan v2, ola 5): se quitó «CUELLO en la descripción de una espalda =
+   * atrás del cuello». «A 10 CM DEL CUELLO» es una espalda de canesú o centro, no el cuello:
+   * mandaba 21–36 claves de alturas distintas al mismo punto. Su altura sale ahora del punto
+   * por clave (`calibracion/punto-por-clave.ts`) con los cm del ERP. */
   return null;
 }
 
@@ -171,7 +190,9 @@ export function lugarEnElModelo(
   const vistaLado: VistaDeLaPrenda = der ? "Lateral derecho" : "Lateral izquierdo";
   const lado = medidasDeLaVista(sku, vistaLado);
   const esPuno = zona === "punoDer" || zona === "punoIzq";
-  const deLado = esPuno ? lado?.puno : lado?.manga_pt;
+  const deLado = esPuno
+    ? lado?.puno
+    : (mangaCortaEnLaLateral(sku, vistaLado, lado) ?? mangaSinMedirEnLaLateral(sku, vistaLado, lado));
   const deFrente = frente?.[zona];
   /* Puño que la foto lateral corta por abajo (blusas: sólo se ve su orilla de
    * arriba): si el frente lo trae entero, gana el frente. */
@@ -190,6 +211,84 @@ export function lugarEnElModelo(
 }
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
+
+/* MANGA CORTA MEDIDA COMO LARGA EN LA LATERAL (2026-11-18). `generar.ts` trasladó a algunas
+ * laterales el punto de una silueta de manga LARGA (y≈26, media manga): en una manga corta eso
+ * es la boca/dobladillo (PLCSCR0A37xx, PLCSTPCJ63xx, PLCSDTPD0311D, FICSMCUB55xx). Cuando el
+ * modelo es de manga corta y la lateral dice «larga», la altura sale de una lateral medida como
+ * manga corta: la del otro lado del mismo modelo, o la mediana de las laterales de manga corta
+ * de su familia (medidas, no supuestas). La x se queda: es el eje de la manga en esa foto. */
+const MANGA_CORTA_LATERAL = (() => {
+  const ps = new Map<string, PuntoMedido[]>();
+  for (const [k, m] of Object.entries(MEDIDAS_POR_FOTO)) {
+    const l = /-lado-(der|izq)$/.exec(k)?.[1];
+    if (!l || m.manga !== "corta" || !m.manga_pt) continue;
+    const fr = MEDIDAS_POR_FOTO[k.replace(/-lado-(der|izq)$/, "-frente")]?.manga;
+    if (fr && fr !== "corta") continue;
+    const c = `${k.slice(0, 2)}|${l}`;
+    ps.set(c, [...(ps.get(c) ?? []), m.manga_pt]);
+  }
+  const med = new Map<string, PuntoMedido>();
+  const mediana = (v: number[]) => v.sort((a, b) => a - b)[Math.floor(v.length / 2)]!;
+  for (const [c, l] of ps)
+    med.set(c, {
+      x: mediana(l.map((p) => p.x)),
+      y: mediana(l.map((p) => p.y)),
+      ancho: mediana(l.map((p) => p.ancho ?? 20)),
+    });
+  return med;
+})();
+/* La x también sale de la manga corta medida: la de la silueta larga cae en la orilla de la
+ * manga corta (PLCSTPCJ6316C lado-der x 44 contra el eje de la manga en 50). */
+function mangaCortaEnLaLateral(
+  sku: string | undefined,
+  vista: VistaDeLaPrenda,
+  lado: MedidasDeLaFoto | null,
+): PuntoMedido | null | undefined {
+  const p = lado?.manga_pt;
+  if (!p || lado?.manga !== "larga" || tipoDeMangaDelModelo(sku) !== "corta") return p;
+  const fam = (modeloDeLaFoto(sku) ?? "").slice(0, 2);
+  const m = MANGA_CORTA_LATERAL.get(`${fam}|${vista === "Lateral derecho" ? "der" : "izq"}`);
+  return m ? { ...p, ...m } : p;
+}
+
+/* LATERAL CON FOTO PERO SIN MANGA MEDIDA (2026-11-18). En camisas blancas sobre fondo blanco
+ * (CAEJSLBS6602C, BLEJSLBS6602D) `generar.ts` no pudo trazar la manga en la lateral y la dejó sin
+ * `manga_pt`; la manga caía entonces al punto del FRENTE traducido del NT, y la izquierda quedaba
+ * fuera de la tela (x 94). Si la lateral existe y su manga no se midió, va a la mediana de las
+ * laterales MEDIDAS de su familia, del mismo lado y con la misma manga (medidas, no supuestas). */
+const MANGA_LATERAL_DE_FAMILIA = (() => {
+  const ps = new Map<string, PuntoMedido[]>();
+  for (const [k, m] of Object.entries(MEDIDAS_POR_FOTO)) {
+    const l = /-lado-(der|izq)$/.exec(k)?.[1];
+    if (!l || !m.manga_pt || (m.manga !== "corta" && m.manga !== "larga")) continue;
+    const c = `${k.slice(0, 2)}|${l}|${m.manga}`;
+    ps.set(c, [...(ps.get(c) ?? []), m.manga_pt]);
+  }
+  const med = new Map<string, PuntoMedido>();
+  const mediana = (v: number[]) => v.sort((a, b) => a - b)[Math.floor(v.length / 2)]!;
+  for (const [c, l] of ps)
+    med.set(c, {
+      x: mediana(l.map((p) => p.x)),
+      y: mediana(l.map((p) => p.y)),
+      ancho: mediana(l.map((p) => p.ancho ?? 20)),
+    });
+  return med;
+})();
+function mangaSinMedirEnLaLateral(
+  sku: string | undefined,
+  vista: VistaDeLaPrenda,
+  lado: MedidasDeLaFoto | null,
+): PuntoMedido | null {
+  if (!lado || lado.manga_pt) return null;
+  const manga = tipoDeMangaDelModelo(sku);
+  if (manga !== "corta" && manga !== "larga") return null;
+  const fam = (modeloDeLaFoto(sku) ?? "").slice(0, 2);
+  return (
+    MANGA_LATERAL_DE_FAMILIA.get(`${fam}|${vista === "Lateral derecho" ? "der" : "izq"}|${manga}`) ??
+    null
+  );
+}
 
 export type AlineadaAlModelo = {
   /** La foto en la que se midió el punto (`CACSMC0A2203C-lado-der`). */
@@ -273,7 +372,24 @@ export function zonaEnElModelo(
     const z = medidasDeLaVista(sku, vista)?.zonas;
     if (!z || !(clave in z)) continue;
     const p = z[clave];
-    if (p === null) return { hay: false, motivo: `Este modelo no tiene ${zona.toLowerCase()}.` };
+    if (p === null) {
+      /* 2026-11-18: con foto de esa vista, `null` no es «no tiene la parte» sino «no hay tela
+       * libre ahí»: FICS000B5502U tiene espalda, pero su malla de ventilación (y 22–71, medida
+       * como obstáculo) tapa la espalda centrada. El motivo dice qué la tapa. */
+      const tapa = [
+        ...new Set(
+          (medidasDeLaVista(sku, vista)?.obstaculos ?? [])
+            .filter((o) => o.x0 < 55 && o.x1 > 45 && o.y1 - o.y0 > 10)
+            .map((o) => o.tipo),
+        ),
+      ];
+      return {
+        hay: false,
+        motivo: tapa.length
+          ? `Este modelo no tiene tela libre para «${zona}» al centro: lo tapa ${tapa.join(" y ")} (medido en la foto de ${ARCHIVO[vista]}).`
+          : `Este modelo no tiene ${zona.toLowerCase()}.`,
+      };
+    }
     if (p) return { hay: true, vista, punto: p, foto: foto(sku, vista) };
   }
   return null;

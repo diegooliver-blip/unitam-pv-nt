@@ -24,7 +24,10 @@ assert.ok(
 );
 assert.ok(!JSON.stringify(d).includes("\uFFFD"), "sin acentos rotos");
 
-// Polo Caballero (7): 3 regiones de espalda; Cuello Espalda sólo trae CH a 2L (en XS quedan 2 espaldas).
+// Polo Caballero (7): 3 regiones de espalda. Cuello Espalda (posición 226, B6) trajo CH a 2L hasta el
+// volcado del 2026-10-07; el ERP vivo la amplió: el 2026-11-18 pvuPosicionPrendaDetalle tiene 8 tallas
+// 0S, XS, CH, 0M, 0L, XL, 2L, 3L (13 × 2.5 cm en todas), leído con SELECT directo. Dato del ERP, no del
+// exportador: la regla sigue la cifra viva y fija que 4L sigue fuera.
 const polo = tipo(7);
 assert.equal(polo.genero, "hombre");
 assert.equal(espalda(polo).length, 3);
@@ -32,7 +35,7 @@ const bata = espalda(polo).find((r: any) => r.nombre === "Cuello Espalda");
 const tallasBata = new Set(
   bata.posiciones.flatMap((p: any) => d.series[p.medidas].map((m: any[]) => m[0])),
 );
-assert.ok(tallasBata.has("CH") && !tallasBata.has("XS"));
+assert.deepEqual([...tallasBata], ["0S", "XS", "CH", "0M", "0L", "XL", "2L", "3L"]);
 
 // Camisa Casual (13): clase PT_CAMISA, con SKU padre CACSMC0A22.
 const camisa = tipo(13);

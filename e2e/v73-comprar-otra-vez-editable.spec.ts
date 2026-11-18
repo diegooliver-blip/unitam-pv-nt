@@ -12,7 +12,14 @@ import { alCarrito, clienteNuevo, irAlCierre } from "./entrar";
  *
  * La copia se inyecta al borrador tal como la deja `comprar-otra-vez.ts`
  * (`recodificar.deCompra`, NUNCA generado): no se toca el ERP. Claves de
- * logotipo ficticias (LN00001/LN00002): sin datos de clientes. */
+ * logotipo ficticias (LN00001/LN00002): sin datos de clientes.
+ *
+ * POR QUÉ SIGUE INYECTADA (v44, V44-M08). El botón «Comprar otra vez» sólo
+ * existe para un cliente REGISTRADO con historial del ERP
+ * (ComprasAnteriores.tsx); el modo sin ERP de la suite no lo ofrece. El
+ * recorrido por el botón real ya lo hace `v74-comprar-otra-vez-flujo-real`
+ * con el bridge simulado (necesita su build propio). Esta prueba se queda con
+ * la copia sembrada para correr en la suite normal. */
 
 test.beforeEach(() => test.slow());
 

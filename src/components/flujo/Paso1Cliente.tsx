@@ -384,6 +384,7 @@ export function Paso1Cliente({
               (coincidencias.length > 0 || intentoBusqueda) && !ocupado && setAbierto(true)
             }
             placeholder="Nombre, empresa o escuela"
+            enterKeyHint="search"
             className={`tela-campo tela-campo--con-icono ${e.cliente ? "pr-14" : ""}`}
           />
           {e.cliente && (

@@ -1,11 +1,24 @@
 import { PRENDAS } from "@/lib/catalogo-oficial";
+import { TORSO_MEDIDO_PCT } from "@/lib/torso-medido.generado";
 import { fotoDe } from "@/lib/fotos";
 import { normalizarClase } from "@/lib/erp/familia";
 import { genericoDeSku, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import type { PosicionDelMapa, VistaDeLaPrenda } from "@/lib/mapa-de-posiciones";
 import type { PosicionPrevia } from "@/lib/bordado";
 import { posicionesMarcadas } from "@/lib/mapa-de-posiciones";
-import { alinearAlModelo, type AlineadaAlModelo } from "@/lib/calibracion-por-modelo";
+import {
+  alinearAlModelo,
+  medidasDeLaVista,
+  modeloDeLaFoto,
+  type AlineadaAlModelo,
+} from "@/lib/calibracion-por-modelo";
+import {
+  ESPALDA_BAJO_EL_CUELLO,
+  parteDeModelo,
+  parteDeTorso,
+  puntoPorClave,
+  yDelCentro,
+} from "@/lib/calibracion/punto-por-clave";
 
 /* CALIBRACIÓN DEL DIBUJO POR FAMILIA · dato de PRESENTACIÓN, no de negocio.
  *
@@ -880,6 +893,112 @@ export function dibujarEnSuFamilia<P extends PosicionDelMapa>(
   pos: P,
   sku: string | undefined,
 ): P & AlineadaAlModelo {
+  return enSuClave(dibujarSinClave(pos, sku), sku);
+}
+
+const ARCHIVO_DE_VISTA: Record<VistaDeLaPrenda, string> = {
+  Frente: "frente",
+  Espalda: "espalda",
+  "Lateral derecho": "lado-der",
+  "Lateral izquierdo": "lado-izq",
+};
+
+/** PUNTO POR CLAVE (ola 5 del plan v2, 2026-11-18): el punto modelo × vista × clave
+ *  traducido del dibujo del NT manda sobre el de la familia y el de la región
+ *  (las regiones 609 / 56 / 285 ya no deciden la altura de una clave que tiene su punto).
+ *  Reglas en `calibracion/punto-por-clave.ts`. */
+function enSuClave<P extends PosicionPrevia & AlineadaAlModelo>(
+  pos: P,
+  sku: string | undefined,
+): P & { puntoPorClave?: string } {
+  if (pos.sinLugarEnElModelo) return pos;
+  const modelo = modeloDeLaFoto(sku);
+  const q = pos as P & { vista?: VistaDeLaPrenda };
+  const pk = puntoPorClave(modelo, pos.clave, q.vista);
+  if (!pk) return pos;
+  const deModelo = parteDeModelo(pk.parte);
+  if (!deModelo && !parteDeTorso(pk.parte)) return pos;
+  /* Manga, puño y hoja del cuello medidos a mano en la foto del modelo: gana la medida. */
+  if (deModelo && pos.medidaEnLaFoto) return pos;
+  if (!pk.hay) {
+    /* Hueco honesto: sin punto del NT y sin medida del modelo no se pinta en el punto
+     * genérico de la fila. Con la zona medida a mano del modelo, se queda esa. */
+    // Una posición de PANTALÓN no tiene lugar en la foto de la camisola (JQ/FI), aunque la
+    // zona medida a mano del modelo exista: esa zona es de la camisola.
+    if (/posición de pantalón/.test(pk.motivo)) return { ...pos, sinLugarEnElModelo: pk.motivo };
+    /* Espalda sin traducción (el dibujo del NT de esa clase no deja leer su marco: BACSCC,
+     * JCCS…): se queda en la medida a mano del modelo, pero en la zona de SU NIVEL, no en la de
+     * la región de la familia. 0801QZ «ESPALDA CENTRADO» caía en «Espalda baja» 50/80 porque la
+     * región «Bajo de la Bata Espalda» de esa clase está calibrada como espalda baja. Lado
+     * izquierdo/derecho: a la distancia del pecho medido de frente, en espejo (de espaldas la
+     * derecha de quien la usa queda a la derecha de la imagen). */
+    const zm = zonaDeNivelEnLaMedida(pk, sku);
+    if (zm)
+      return {
+        ...pos,
+        vista: "Espalda",
+        xPct: zm.x,
+        yPct: zm.y,
+        giroGrados: 0,
+        medidaEnLaFoto: `${modelo}-espalda`,
+        calibradaPara: zm.zona,
+      };
+    /* Manga, puño y hoja del cuello sin punto (la foto no deja leer hombro o punta de esa
+     * manga) y sin medida del modelo: se queda en la calibración de SU FAMILIA, que es medida
+     * (no el genérico de la fila). BLEJSLBS6602D: la manga izquierda desaparecía. */
+    if (deModelo && (pos as P & { calibradaPara?: string }).calibradaPara) return pos;
+    return pos.medidaEnLaFoto ? pos : { ...pos, sinLugarEnElModelo: pk.motivo };
+  }
+  let yc = yDelCentro(pk.y, pk.borde, pos.anchoMaxPct);
+  /* Espalda que no es del cuello (canesú, centro, baja) cuyo centro sube a menos de 4 % del
+   * cuello de atrás medido a mano: el logo se montaría en el cuello. Pasa en canesús cortos de
+   * blusa (la región «Bata» del NT es el centro del canesú: 16.6 con cuello en 12.8) y en batas
+   * con el cuello cortado por la caja (BAISML0A2002U 0801FH en y 9.6). Se baja a cuello + 4 %:
+   * es tope físico, no punto de relleno (I4). */
+  if (pk.vista === "Espalda" && pk.parte === "espalda" && pk.nivel !== "cuello" && sku) {
+    const c = medidasDeLaVista(sku, "Espalda")?.cuelloAtras?.y;
+    if (c != null && yc < c + ESPALDA_BAJO_EL_CUELLO)
+      yc = Math.ceil((c + ESPALDA_BAJO_EL_CUELLO) * 10) / 10;
+  }
+  return {
+    ...pos,
+    vista: pk.vista,
+    xPct: r1(pk.x),
+    yPct: r1(Math.min(97, Math.max(3, yc))),
+    giroGrados: pk.giro,
+    medidaEnLaFoto: `${modelo}-${ARCHIVO_DE_VISTA[pk.vista]}`,
+    puntoPorClave: pk.origen,
+  };
+}
+const r1 = (n: number) => Math.round(n * 10) / 10;
+
+const ZONA_DE_NIVEL: Record<string, string> = {
+  canesu: "espalda-alta",
+  centro: "espalda",
+  baja: "espalda-baja",
+};
+function zonaDeNivelEnLaMedida(
+  pk: { parte: string; nivel?: string | undefined; lado?: string | undefined },
+  sku: string | undefined,
+): { x: number; y: number; zona: string } | null {
+  if (pk.parte !== "espalda" || !pk.nivel || !sku) return null;
+  const zona = ZONA_DE_NIVEL[pk.nivel];
+  const z = zona ? medidasDeLaVista(sku, "Espalda")?.zonas?.[zona] : null;
+  if (!zona || !z) return null;
+  let x = z.x;
+  if (pk.lado === "izq" || pk.lado === "der") {
+    const zonaPecho = pk.lado === "der" ? "pecho-derecho" : "pecho-izquierdo";
+    const pecho = medidasDeLaVista(sku, "Frente")?.zonas?.[zonaPecho];
+    if (!pecho) return null;
+    x = r1(100 - pecho.x);
+  }
+  return { x, y: z.y, zona };
+}
+
+function dibujarSinClave<P extends PosicionDelMapa>(
+  pos: P,
+  sku: string | undefined,
+): P & AlineadaAlModelo {
   const punto = puntoCalibrado(pos.clave, sku);
   if (!punto) return alinearAlModelo(pos, sku);
   const { enLateral: _sinLateral, ...resto } = pos;
@@ -906,10 +1025,8 @@ export function dibujarEnSuFamilia<P extends PosicionDelMapa>(
  *  - CA (camisa manga corta CACSMC0A2203C / CACSMC0A2979C): 52.3–53.3 % →
  *    factor 52.8 / 59.3 ≈ 0.89, SUPONIENDO el mismo torso real que la polo
  *    (no hay medida de prenda en cm en `datos-reales/`: hueco declarado).
- *  Chaqueta, filipina, casaca, JC, blusa y las de manga larga NO se midieron
- *  contra un cm real: conservan su escala de familia (el encuadre) hasta que
- *  alguien las mida. Manga larga (CACSML…, PLCCRML…) mide 85–94 % en esas
- *  filas porque cuenta los brazos: tampoco entra. */
+ *  Las demás familias (manga larga incluida) usan su torso medido en la foto
+ *  desde el 2026-11-16: ver `escalaDelTorso`. */
 const ESCALA_DEL_TORSO: [RegExp, number][] = [
   [/^PLCS/, 1],
   [/^CACSMC/, 52.8 / 59.3],
@@ -921,8 +1038,39 @@ const ESCALA_DEL_TORSO: [RegExp, number][] = [
 export function escalaDelTorso(zona: string, sku: string | undefined): number | null {
   if (!sku || !/^(pecho|espalda|frente|bolsa|bajo|parte|lado)/i.test(zona.trim())) return null;
   const s = sku.trim().toUpperCase();
-  return ESCALA_DEL_TORSO.find(([re]) => re.test(s))?.[1] ?? null;
+  const fija = ESCALA_DEL_TORSO.find(([re]) => re.test(s))?.[1];
+  if (fija != null) return fija;
+  /* TODAS LAS DEMÁS FAMILIAS (2026-11-16, Diego: «en la camisa se ve más
+   * chico el logotipo»). Con el encuadre de su posición, el pecho izquierdo de
+   * camisa ejecutiva, bata, filipina, chamarra o sudadera salía 28–35 % chico
+   * contra su torso. Ahora usan el torso medido en SU foto
+   * (`torso-medido.generado.ts`), o la mediana de su familia si la foto no se
+   * leyó, o la de todas las medidas. SUPUESTO declarado: el torso real es el
+   * de la polo de referencia (no hay medida de prenda en cm en
+   * `datos-reales/`); en prendas de dama el bordado puede verse hasta ~10 %
+   * más grande de lo que mide. */
+  const pct = TORSO_MEDIDO_PCT[s] ?? torsoDeLaFamilia(s) ?? TORSO_MEDIANO;
+  return pct / TORSO_DE_LA_POLO;
 }
+
+/** Torso de la polo de referencia (PLCSTPCJ6310C), % del ancho de su foto. */
+const TORSO_DE_LA_POLO = 59.3;
+const medianaDe = (xs: number[]): number => {
+  const v = [...xs].sort((a, b) => a - b);
+  return v[Math.floor(v.length / 2)]!;
+};
+const TORSO_MEDIANO = medianaDe(Object.values(TORSO_MEDIDO_PCT));
+const TORSO_POR_FAMILIA = new Map<string, number>();
+{
+  const grupos = new Map<string, number[]>();
+  for (const [k, v] of Object.entries(TORSO_MEDIDO_PCT)) {
+    const f = k.slice(0, 6);
+    grupos.set(f, [...(grupos.get(f) ?? []), v]);
+  }
+  for (const [f, vs] of grupos) TORSO_POR_FAMILIA.set(f, medianaDe(vs));
+}
+const torsoDeLaFamilia = (sku: string): number | null =>
+  TORSO_POR_FAMILIA.get(sku.slice(0, 6)) ?? null;
 
 /** Las claves de `elecciones` que el mapa (medido sobre la polo) no supo
  *  resolver pero que SU familia sí tiene calibradas —p. ej. 0803EW «TEXTO LADO

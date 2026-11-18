@@ -1,0 +1,227 @@
+{
+  "PLCCRMLA3710U-frente": {
+    "zonas": {
+      "pecho-derecho": { "x": 37, "y": 26, "ancho": 12 },
+      "pecho-izquierdo": { "x": 63, "y": 26, "ancho": 12 },
+      "frente-centrado": { "x": 50, "y": 28, "ancho": 24 },
+      "parte-baja-derecha": { "x": 36, "y": 82, "ancho": 12 },
+      "parte-baja-izquierda": { "x": 64, "y": 82, "ancho": 12 }
+    },
+    "obstaculos": [
+      { "tipo": "etiqueta", "x0": 47, "y0": 12, "x1": 52, "y1": 14 }
+    ],
+    "nota": "cuello redondo, sin bolsa; bastilla y≈91"
+  },
+  "PLCCRMLA3741U-frente": {
+    "zonas": {
+      "pecho-derecho": { "x": 36, "y": 27, "ancho": 12 },
+      "pecho-izquierdo": { "x": 62, "y": 27, "ancho": 12 },
+      "frente-centrado": { "x": 49, "y": 29, "ancho": 22 },
+      "parte-baja-derecha": { "x": 35, "y": 82, "ancho": 12 },
+      "parte-baja-izquierda": { "x": 63, "y": 82, "ancho": 12 }
+    },
+    "obstaculos": [
+      { "tipo": "etiqueta", "x0": 46.5, "y0": 10.5, "x1": 51.5, "y1": 14 }
+    ],
+    "nota": "cuello redondo, sin bolsa; cuerpo centrado en x≈49"
+  },
+  "PLCSCR0A3701U-frente": {
+    "zonas": {
+      "pecho-derecho": { "x": 37, "y": 25, "ancho": 12 },
+      "pecho-izquierdo": { "x": 63, "y": 25, "ancho": 12 },
+      "frente-centrado": { "x": 50, "y": 28, "ancho": 24 },
+      "parte-baja-derecha": { "x": 36, "y": 82, "ancho": 12 },
+      "parte-baja-izquierda": { "x": 64, "y": 82, "ancho": 12 }
+    },
+    "obstaculos": [
+      { "tipo": "etiqueta", "x0": 47, "y0": 9.5, "x1": 51, "y1": 12 }
+    ],
+    "nota": "cuello redondo, sin bolsa"
+  },
+  "PLCSCTPD0301C-frente": {
+    "zonas": {
+      "pecho-derecho": { "x": 35, "y": 30, "ancho": 12 },
+      "pecho-izquierdo": { "x": 64, "y": 30, "ancho": 12 },
+      "frente-centrado": { "x": 50, "y": 44, "ancho": 20 },
+      "parte-baja-derecha": { "x": 36, "y": 82, "ancho": 12 },
+      "parte-baja-izquierda": { "x": 64, "y": 82, "ancho": 12 }
+    },
+    "obstaculos": [
+      { "tipo": "botones", "x0": 46.5, "y0": 18, "x1": 52, "y1": 35 }
+    ],
+    "nota": "polo sin bolsa; frente centrado bajo la tapeta"
+  },
+  "PLCSCTPD0375C-frente": {
+    "zonas": {
+      "pecho-derecho": { "x": 35, "y": 29, "ancho": 12 },
+      "pecho-izquierdo": { "x": 64, "y": 29, "ancho": 12 },
+      "frente-centrado": { "x": 50, "y": 45, "ancho": 20 },
+      "parte-baja-derecha": { "x": 36, "y": 84, "ancho": 12 },
+      "parte-baja-izquierda": { "x": 64, "y": 84, "ancho": 12 }
+    },
+    "obstaculos": [
+      { "tipo": "botones", "x0": 46.5, "y0": 14, "x1": 52.5, "y1": 35 }
+    ],
+    "nota": "polo sin bolsa; frente centrado bajo la tapeta"
+  },
+  "PLCSDTPD0301D-frente": {
+    "zonas": {
+      "pecho-derecho": { "x": 35, "y": 27, "ancho": 11 },
+      "pecho-izquierdo": { "x": 66, "y": 27, "ancho": 11 },
+      "frente-centrado": { "x": 50.5, "y": 41, "ancho": 18 },
+      "parte-baja-derecha": { "x": 35, "y": 82, "ancho": 12 },
+      "parte-baja-izquierda": { "x": 66, "y": 82, "ancho": 12 }
+    },
+    "obstaculos": [
+      { "tipo": "botones", "x0": 48, "y0": 12, "x1": 53, "y1": 31 }
+    ],
+    "nota": "polo dama sin bolsa; tapeta en x≈50.5"
+  },
+  "PLCSMLCJ6301C-frente": {
+    "zonas": {
+      "pecho-derecho": { "x": 36, "y": 27, "ancho": 12 },
+      "pecho-izquierdo": { "x": 64, "y": 27, "ancho": 12 },
+      "frente-centrado": { "x": 50, "y": 39, "ancho": 20 },
+      "parte-baja-derecha": { "x": 36, "y": 84, "ancho": 12 },
+      "parte-baja-izquierda": { "x": 64, "y": 84, "ancho": 12 }
+    },
+    "obstaculos": [
+      { "tipo": "botones", "x0": 47.5, "y0": 11, "x1": 52.5, "y1": 29 },
+      { "tipo": "etiqueta", "x0": 48, "y0": 6.5, "x1": 54, "y1": 11 }
+    ],
+    "nota": "polo manga larga sin bolsa"
+  },
+  "PLCSTPCJ6301C-frente": {
+    "zonas": {
+      "pecho-derecho": { "x": 35, "y": 26, "ancho": 12 },
+      "pecho-izquierdo": { "x": 63, "y": 26, "ancho": 12 },
+      "frente-centrado": { "x": 49, "y": 37, "ancho": 20 },
+      "parte-baja-derecha": { "x": 35, "y": 86, "ancho": 12 },
+      "parte-baja-izquierda": { "x": 64, "y": 86, "ancho": 12 }
+    },
+    "obstaculos": [
+      { "tipo": "botones", "x0": 46.5, "y0": 10, "x1": 51.5, "y1": 27 },
+      { "tipo": "etiqueta", "x0": 46, "y0": 5.5, "x1": 53, "y1": 9.5 }
+    ],
+    "nota": "polo sin bolsa; la bastilla queda casi al borde de la caja (y≈99)"
+  },
+  "PLCSTPDJ6302D-frente": {
+    "zonas": {
+      "pecho-derecho": { "x": 35, "y": 26, "ancho": 11 },
+      "pecho-izquierdo": { "x": 64, "y": 26, "ancho": 11 },
+      "frente-centrado": { "x": 50, "y": 40, "ancho": 18 },
+      "parte-baja-derecha": { "x": 34, "y": 84, "ancho": 12 },
+      "parte-baja-izquierda": { "x": 65, "y": 84, "ancho": 12 }
+    },
+    "obstaculos": [
+      { "tipo": "botones", "x0": 47, "y0": 11, "x1": 53, "y1": 32 }
+    ],
+    "nota": "polo dama sin bolsa"
+  },
+  "PLCSTPDJ6311D-frente": {
+    "zonas": {
+      "pecho-derecho": { "x": 36, "y": 28, "ancho": 11 },
+      "pecho-izquierdo": { "x": 65, "y": 28, "ancho": 11 },
+      "frente-centrado": { "x": 50.5, "y": 42, "ancho": 18 },
+      "parte-baja-derecha": { "x": 34, "y": 84, "ancho": 12 },
+      "parte-baja-izquierda": { "x": 66, "y": 84, "ancho": 12 }
+    },
+    "obstaculos": [
+      { "tipo": "botones", "x0": 47.5, "y0": 14, "x1": 54, "y1": 33 },
+      { "tipo": "etiqueta", "x0": 48, "y0": 10.5, "x1": 53.5, "y1": 15.5 }
+    ],
+    "nota": "polo dama sin bolsa"
+  },
+  "PLCSTPDJ6316D-frente": {
+    "zonas": {
+      "pecho-derecho": { "x": 35, "y": 25, "ancho": 11 },
+      "pecho-izquierdo": { "x": 65, "y": 25, "ancho": 11 },
+      "frente-centrado": { "x": 50.5, "y": 39, "ancho": 18 },
+      "parte-baja-derecha": { "x": 33, "y": 86, "ancho": 12 },
+      "parte-baja-izquierda": { "x": 67, "y": 86, "ancho": 12 }
+    },
+    "obstaculos": [
+      { "tipo": "botones", "x0": 47.5, "y0": 8.5, "x1": 54, "y1": 30 }
+    ],
+    "nota": "polo dama sin bolsa"
+  },
+  "PLCCRMLA3710U-espalda": {
+    "zonas": { "espalda-alta": { "x": 50, "y": 18, "ancho": 26 } },
+    "obstaculos": [],
+    "nota": "cuello redondo, costura del cuello y≈7"
+  },
+  "PLCSCR0A3701U-espalda": {
+    "zonas": { "espalda-alta": { "x": 50, "y": 19, "ancho": 28 } },
+    "obstaculos": [],
+    "nota": "cuello redondo, costura del cuello y≈8"
+  },
+  "PLCSCR0A3745U-espalda": {
+    "zonas": { "espalda-alta": { "x": 50, "y": 20, "ancho": 26 } },
+    "obstaculos": [],
+    "nota": "cuello redondo, costura del cuello y≈9.5"
+  },
+  "PLCSCTPD0301C-espalda": {
+    "zonas": { "espalda-alta": { "x": 50, "y": 24, "ancho": 26 } },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 35, "y0": 12.5, "x1": 65, "y1": 14.5 }
+    ],
+    "nota": "costura = pegue del cuello"
+  },
+  "PLCSCTPD03L8C-espalda": {
+    "zonas": { "espalda-alta": { "x": 50, "y": 22, "ancho": 26 } },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 36, "y0": 9.5, "x1": 64, "y1": 11.5 }
+    ],
+    "nota": "costura = pegue del cuello"
+  },
+  "PLCSDTPD0304D-espalda": {
+    "zonas": { "espalda-alta": { "x": 50, "y": 24, "ancho": 24 } },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 35, "y0": 12, "x1": 65, "y1": 14 }
+    ],
+    "nota": "se transparenta la etiqueta estampada interior (x47-53, y16-24); va por dentro, no se marca"
+  },
+  "PLCSDTPD03O7D-espalda": {
+    "zonas": { "espalda-alta": { "x": 50, "y": 22, "ancho": 24 } },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 36, "y0": 10, "x1": 64, "y1": 12 }
+    ],
+    "nota": "costura = pegue del cuello"
+  },
+  "PLCSDTPD03O9D-espalda": {
+    "zonas": { "espalda-alta": { "x": 50, "y": 24, "ancho": 24 } },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 35, "y0": 13, "x1": 66, "y1": 15 }
+    ],
+    "nota": "costura = pegue del cuello"
+  },
+  "PLCSMLCJ6301C-espalda": {
+    "cuelloAtras": { "x": 50, "y": 11.8, "ancho": 12 },
+    "zonas": { "espalda-alta": { "x": 50, "y": 18, "ancho": 28 } },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 36, "y0": 5.5, "x1": 64, "y1": 7.5 }
+    ],
+    "nota": "costura = pegue del cuello"
+  },
+  "PLCSTPCJ6301C-espalda": {
+    "zonas": { "espalda-alta": { "x": 50, "y": 17, "ancho": 28 } },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 35, "y0": 4.5, "x1": 65, "y1": 6.5 }
+    ],
+    "nota": "costura = pegue del cuello"
+  },
+  "PLCSTPDJ6302D-espalda": {
+    "zonas": { "espalda-alta": { "x": 50, "y": 22, "ancho": 24 } },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 37, "y0": 10.5, "x1": 63, "y1": 12.5 }
+    ],
+    "nota": "costura = pegue del cuello"
+  },
+  "PLCSTPDJ6316D-espalda": {
+    "zonas": { "espalda-alta": { "x": 50, "y": 19, "ancho": 26 } },
+    "obstaculos": [
+      { "tipo": "costura", "x0": 33, "y0": 7, "x1": 67, "y1": 9 }
+    ],
+    "nota": "costura = pegue del cuello"
+  }
+}

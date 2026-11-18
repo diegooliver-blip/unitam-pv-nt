@@ -47,8 +47,8 @@
   background: transparent;
   text-align: left;
   transition:
-    background-color 160ms var(--tela-ease),
-    border-color 160ms var(--tela-ease);
+    background-color var(--duration-instant) var(--tela-ease),
+    border-color var(--duration-instant) var(--tela-ease);
 }
 .menu-tam__prenda {
   font-weight: 700;
@@ -130,8 +130,8 @@
   background: var(--tela-fondo);
   text-align: center;
   transition:
-    background-color 160ms var(--tela-ease),
-    border-color 160ms var(--tela-ease);
+    background-color var(--duration-instant) var(--tela-ease),
+    border-color var(--duration-instant) var(--tela-ease);
 }
 .menu-tam__seg-nombre {
   font-size: var(--font-size-xs);
@@ -329,7 +329,7 @@
   height: 20px;
   border-radius: 999px;
   background: color-mix(in oklab, var(--tela-tinta) 18%, transparent);
-  transition: background-color 160ms var(--tela-ease);
+  transition: background-color var(--duration-instant) var(--tela-ease);
 }
 .menu-tam__switch::after {
   content: "";
@@ -341,7 +341,7 @@
   border-radius: 999px;
   background: #fff;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-  transition: transform 160ms var(--tela-ease);
+  transition: transform var(--duration-fast) var(--tela-ease);
 }
 .menu-tam__mismo[aria-checked="true"] .menu-tam__switch {
   background: var(--tela-azure);
@@ -412,7 +412,7 @@
  * tocable, foco visible, y el precio que entra suave al cambiar. Todo el
  * movimiento se apaga con prefers-reduced-motion (al final). */
 .menu-tam {
-  transition: box-shadow 220ms var(--tela-ease);
+  transition: box-shadow var(--duration-base) var(--tela-ease);
 }
 .menu-tam:focus-within {
   box-shadow: var(--tela-sombra-2);
@@ -425,11 +425,11 @@
 .menu-tam__mismo {
   cursor: pointer;
   transition:
-    background-color 180ms var(--tela-ease),
-    border-color 180ms var(--tela-ease),
-    color 180ms var(--tela-ease),
-    box-shadow 180ms var(--tela-ease),
-    transform 120ms var(--tela-ease);
+    background-color var(--duration-instant) var(--tela-ease),
+    border-color var(--duration-instant) var(--tela-ease),
+    color var(--duration-instant) var(--tela-ease),
+    box-shadow var(--duration-fast) var(--tela-ease),
+    transform var(--duration-fast) var(--tela-ease);
 }
 @media (hover: hover) {
   .menu-tam__fila:hover:not([aria-selected="true"]),
@@ -482,7 +482,7 @@
   height: 3px;
   background: var(--tela-azure);
   transform: scaleX(0);
-  transition: transform 220ms var(--tela-ease);
+  transition: transform var(--duration-base) var(--tela-ease);
 }
 .menu-tam__seg[aria-pressed="true"] {
   box-shadow: var(--tela-sombra-1);
@@ -503,8 +503,8 @@
   width: 96px;
   min-height: 40px;
   transition:
-    border-color 180ms var(--tela-ease),
-    box-shadow 180ms var(--tela-ease);
+    border-color var(--duration-instant) var(--tela-ease),
+    box-shadow var(--duration-fast) var(--tela-ease);
 }
 .menu-tam__libre-campo input:focus {
   border-color: var(--tela-azure);
@@ -517,7 +517,7 @@
   outline: 1px solid var(--color-danger-500);
 }
 .menu-tam__libre-error {
-  animation: menu-tam-entra 200ms var(--tela-ease);
+  animation: menu-tam-entra var(--duration-base) var(--tela-ease);
 }
 /* Precio por pieza: la cifra entra suave cada vez que cambia (key en el JSX). */
 .menu-tam__precio {
@@ -527,10 +527,10 @@
 .menu-tam__monto {
   display: inline-block;
   font-size: var(--font-size-base);
-  animation: menu-tam-entra 240ms var(--tela-ease);
+  animation: menu-tam-entra var(--duration-base) var(--tela-ease);
 }
 .menu-tam__mas > summary {
-  transition: color 180ms var(--tela-ease);
+  transition: color var(--duration-instant) var(--tela-ease);
 }
 @keyframes menu-tam-entra {
   from {

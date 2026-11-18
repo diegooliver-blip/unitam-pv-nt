@@ -4,6 +4,8 @@ import { faltaEnCliente } from "@/lib/cierre";
 import { pendientesPorPaso, type Alerta } from "@/lib/reglas/catalogo";
 import { useAlertasDelPedido } from "@/components/alertas/CentroDeAlertas";
 import { CifraQueCambia } from "./CifraQueCambia";
+import { useEffect, useId, useRef, useState } from "react";
+import "./hilo-nivel.css";
 
 /* HiloDelPedido · el resumen de arriba que va tejiendo el pedido.
  *
@@ -34,6 +36,9 @@ export type EtiquetaHilo = {
   /** Es la etiqueta del paso donde se está: lleva su puntada y un brillo
    *  (sólo presentación, upgrade estético 2026-10-20). */
   actual?: boolean;
+  /** El paso quedó cerrado (subir de nivel, 2026-11-16): lleva su sello y
+   *  cuenta en el tramo de avance. Sin él (la vista de muestra) no hay sello. */
+  completo?: boolean;
 };
 
 /** La etiqueta del paso en curso («4.2» → bordado). */
@@ -132,6 +137,19 @@ const PASOS_DEL_HILO: { paso: PasoDelHilo; titulo: string }[] = [
   { paso: "total", titulo: "Total" },
 ];
 
+/** Un paso está cerrado cuando su etiqueta es real (no la que cuelga «Sin
+ * empezar» / «Falta: …»), no le falta nada y ninguna regla lo frena. El
+ * bordado, además, con todas las prendas decididas («N de N» o «Sin bordado»). */
+function pasoCerrado(e: EtiquetaHilo, reales: readonly EtiquetaHilo[]): boolean {
+  if (!reales.some((r) => r.paso === e.paso)) return false;
+  if (e.falta?.length || e.pendientes) return false;
+  if (e.paso === "bordado") {
+    const m = /^(\d+) de (\d+)$/.exec(e.valor);
+    return e.valor === "Sin bordado" || Boolean(m && m[1] === m[2]);
+  }
+  return true;
+}
+
 export function HiloDelPedido({
   onIrA,
   pasoActual,
@@ -170,14 +188,25 @@ export function HiloDelPedido({
           return {
             paso,
             titulo,
-            valor: motivo ? `Falta: ${motivo}` : enCaptura ? "En captura" : "Sin empezar",
+            valor: motivo
+              ? `Falta: ${motivo}`
+              : paso === "prendas" && datos.partidas === 0
+                ? "Sin prendas"
+                : enCaptura
+                  ? "En captura"
+                  : "Sin empezar",
           };
         })
-  ).map((e) => ({
-    ...e,
-    pendientes: deLaEtiqueta[e.paso] ?? 0,
-    actual: etiquetaActual(e.paso, pasoActual),
-  }));
+  )
+    .map((e) => ({
+      ...e,
+      /* Sin prendas todavía no hay nada que corregir en Prendas (v44 H08): el
+       * «1 pendiente» en rojo era ruido de error en un estado normal. El aviso
+       * sigue en la campana. */
+      pendientes: e.paso === "prendas" && datos.partidas === 0 ? 0 : (deLaEtiqueta[e.paso] ?? 0),
+      actual: etiquetaActual(e.paso, pasoActual),
+    }))
+    .map((e) => ({ ...e, completo: pasoCerrado(e, reales) }));
   return (
     <HiloDelPedidoVista
       /* Sin el recuadro «Aquí se irá cosiendo el pedido» en la portada (Diego,
@@ -206,6 +235,9 @@ export function HiloDelPedidoVista({
   motivoDeApagada?: ((paso: PasoDelHilo) => string | null) | undefined;
   vacio?: string;
 }) {
+  const cosiendo = useCosido(etiquetas);
+  const vivo = etiquetas.some((e) => e.completo !== undefined);
+  const cerrados = etiquetas.filter((e) => e.completo).length;
   return (
     <nav className="tela-hilo" aria-label="Lo que lleva el pedido" data-testid="ticket-del-pedido">
       {etiquetas.length === 0 ? (
@@ -213,7 +245,11 @@ export function HiloDelPedidoVista({
           <p className="tela-hilo__vacio">{vacio}</p>
         ) : null
       ) : (
-        <ul className="tela-hilo__etiquetas">
+        <ul
+          className="tela-hilo__etiquetas"
+          data-avance={vivo ? "" : undefined}
+          style={vivo ? { ["--avance" as string]: cerrados / etiquetas.length } : undefined}
+        >
           {etiquetas.map((e, i) => {
             const tocable = Boolean(onIrA) && (puedeIrA?.(e.paso) ?? true);
             const motivo = tocable ? null : (motivoDeApagada?.(e.paso) ?? null);
@@ -231,6 +267,7 @@ export function HiloDelPedidoVista({
                   style={{ ["--i" as string]: i }}
                   onClick={tocable ? () => onIrA?.(e.paso) : undefined}
                   data-falta={e.falta?.length ? "" : undefined}
+                  data-completo={e.completo ? "" : undefined}
                   aria-label={`${e.titulo}: ${e.valor}${e.ejemplo ? " (ejemplo)" : ""}${
                     e.falta?.length ? `. Falta: ${e.falta.join(" ")}` : ""
                   }${tocable ? ". Ir a este paso" : ""}${
@@ -261,12 +298,112 @@ export function HiloDelPedidoVista({
                     ) : null}
                     {e.ejemplo && <span className="tela-etiqueta__ejemplo">ejemplo</span>}
                   </span>
+                  {e.completo ? (
+                    <SelloCosido key={cosiendo.get(e.paso) ?? 0} cosiendo={cosiendo.has(e.paso)} />
+                  ) : null}
                 </button>
               </li>
             );
           })}
         </ul>
       )}
+      {vivo && etiquetas.length > 0 ? (
+        <span className="sr-only" role="status" aria-live="polite">
+          {cerrados} de {etiquetas.length} pasos cerrados
+        </span>
+      ) : null}
     </nav>
+  );
+}
+
+/* SUBIR DE NIVEL (alta costura, idea 3; 2026-11-16). Cuando una etiqueta pasa
+ * de pendiente a cerrada, se «cose»: una puntada en anillo se dibuja y se
+ * cierra, cae el sello con palomita y salen ocho hebras cortas que se apagan.
+ * Todo en ≤ 700 ms, sobre una capa sin toques (pointer-events: none), y sólo
+ * en la TRANSICIÓN: lo que ya estaba cerrado al montar (borrador recargado)
+ * lleva su sello quieto. Con movimiento reducido el sello aparece en seco. */
+const GRACIA_AL_MONTAR_MS = 600;
+const COSE_MS = 720;
+
+/** Pasos que se están cosiendo ahora, con una llave por puntada. */
+function useCosido(etiquetas: readonly EtiquetaHilo[]): Map<PasoDelHilo, number> {
+  const [cosiendo, setCosiendo] = useState<Map<PasoDelHilo, number>>(() => new Map());
+  const antes = useRef<Map<PasoDelHilo, boolean> | null>(null);
+  const montado = useRef(0);
+  const ya = useRef(new Set<PasoDelHilo>());
+  const relojes = useRef<number[]>([]);
+  useEffect(() => {
+    const r = relojes.current;
+    return () => r.forEach((id) => window.clearTimeout(id));
+  }, []);
+  const firma = etiquetas.map((e) => `${e.paso}:${e.completo ? 1 : 0}`).join(",");
+  useEffect(() => {
+    const ahora = new Map(etiquetas.map((e) => [e.paso, Boolean(e.completo)] as const));
+    const previo = antes.current;
+    antes.current = ahora;
+    if (!previo) {
+      montado.current = performance.now();
+      return;
+    }
+    /* Pedido nuevo: el hilo se vacía y cada paso puede volver a coserse. */
+    if (etiquetas.length === 0) ya.current.clear();
+    /* Al montar el borrador puede llegar en dos pinturas: no es un logro. */
+    if (performance.now() - montado.current < GRACIA_AL_MONTAR_MS) {
+      for (const [paso, c] of ahora) if (c) ya.current.add(paso);
+      return;
+    }
+    const nuevos = [...ahora]
+      .filter(([paso, c]) => c && !previo.get(paso) && !ya.current.has(paso))
+      .map(([paso]) => paso);
+    if (nuevos.length === 0) return;
+    for (const paso of nuevos) ya.current.add(paso);
+    const llave = performance.now();
+    setCosiendo((m) => {
+      const n = new Map(m);
+      for (const paso of nuevos) n.set(paso, llave);
+      return n;
+    });
+    /* El reloj no se cancela si el pedido vuelve a cambiar a media puntada:
+     * sólo al desmontar, para que ningún sello se quede cosiéndose. */
+    relojes.current.push(
+      window.setTimeout(() => {
+        setCosiendo((m) => {
+          const n = new Map(m);
+          for (const paso of nuevos) if (n.get(paso) === llave) n.delete(paso);
+          return n;
+        });
+      }, COSE_MS),
+    );
+    // `firma` resume lo único que importa de `etiquetas`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firma]);
+  return cosiendo;
+}
+
+const HEBRAS = [0, 45, 90, 135, 180, 225, 270, 315];
+
+/** El sello del paso cerrado: anillo de puntadas, disco y palomita. */
+function SelloCosido({ cosiendo }: { cosiendo: boolean }) {
+  const mascara = `hilo-nivel-${useId().replace(/:/g, "")}`;
+  return (
+    <span className="hilo-nivel__sello" data-cosiendo={cosiendo ? "" : undefined} aria-hidden>
+      <svg viewBox="0 0 24 24" width="24" height="24" focusable="false">
+        <defs>
+          <mask id={mascara}>
+            <circle className="hilo-nivel__trazo" cx="12" cy="12" r="10" pathLength="1" />
+          </mask>
+        </defs>
+        <circle className="hilo-nivel__puntada" cx="12" cy="12" r="10" mask={`url(#${mascara})`} />
+        <circle className="hilo-nivel__disco" cx="12" cy="12" r="6.6" />
+        <path className="hilo-nivel__palomita" d="M8.9 12.2l2.1 2.1 4.2-4.4" pathLength="1" />
+      </svg>
+      {cosiendo ? (
+        <span className="hilo-nivel__estallido">
+          {HEBRAS.map((g) => (
+            <i key={g} style={{ ["--g" as string]: `${g}deg` }} />
+          ))}
+        </span>
+      ) : null}
+    </span>
   );
 }

@@ -133,7 +133,7 @@ export function EditorDePartida({ partida: p }: { partida: Partida }) {
                 </button>
               </div>
               <span className="flex-1 text-right font-mono tabular-nums text-muted-foreground">
-                {formatoMXN(r.precio)} c/u
+                {formatoMXN(r.precio)} c/u + IVA
                 {r.recorte ? " · manga corta" : ""}
                 {tope != null && (
                   <span
@@ -365,14 +365,16 @@ export function ContadoresEnVivo() {
     >
       {celdas.map((c) => (
         <div key={c.prueba} data-testid={`contador-${c.prueba}`} className="min-w-0">
-          <dt className="truncate text-muted-foreground">{c.etiqueta}</dt>
+          <dt className="line-clamp-2 leading-tight break-words text-muted-foreground">
+            {c.etiqueta}
+          </dt>
           <dd className="text-sm text-foreground">
             <CifraViva valor={c.valor} />
           </dd>
         </div>
       ))}
       <div data-testid="contador-superfast" className="min-w-0">
-        <dt className="truncate text-muted-foreground">SuperFast</dt>
+        <dt className="line-clamp-2 leading-tight break-words text-muted-foreground">SuperFast</dt>
         {/* Sólo la marca (Diego, 2026-10-06): basta una partida marcada para que
          * el pedido viaje con @pSuperFast='S' (marca-super-fast.ts). */}
         <dd className="text-sm font-bold text-foreground">
@@ -380,7 +382,9 @@ export function ContadoresEnVivo() {
         </dd>
       </div>
       <div data-testid="contador-total" className="min-w-0">
-        <dt className="truncate text-muted-foreground">Total</dt>
+        <dt className="line-clamp-2 leading-tight break-words text-muted-foreground">
+          Total con IVA
+        </dt>
         <dd className="text-sm text-foreground">
           <CifraViva valor={formatoMXN(totales.total)} />
         </dd>

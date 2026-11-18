@@ -8,7 +8,6 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { SUCURSALES } from "@/lib/datos-reales";
 import { PedidoProvider, usePedido } from "@/lib/pedido-erp";
 import { Header } from "@/components/Header";
-import { Armar } from "@/components/momentos/Armar";
 import { cargarEnReposo } from "@/lib/cargar-en-reposo";
 import { tieneBordado, type Momento } from "@/lib/momentos";
 import {
@@ -75,8 +74,15 @@ export const Route = createFileRoute("/")({
  * al llegar a cobrar ya está listo. */
 const cargarCerrar = () => import("@/components/momentos/Cerrar");
 const Cerrar = lazy(() => cargarCerrar().then((m) => ({ default: m.Cerrar })));
+/* ARMAR TAMBIÉN SE BAJA APARTE (v44, L-06): la portada es la bienvenida; armar
+ * llega después de elegir camino. Se pide en reposo antes que el cierre, así
+ * que al tocar «registrado» o «nuevo» ya está en el navegador. Sólo cambia
+ * cuándo se descarga; el componente es el mismo. */
+const cargarArmar = () => import("@/components/momentos/Armar");
+const Armar = lazy(() => cargarArmar().then((m) => ({ default: m.Armar })));
 
 function Flujo() {
+  useEffect(() => cargarEnReposo(cargarArmar), []);
   useEffect(() => cargarEnReposo(cargarCerrar), []);
   /* Dos momentos, no cuatro pasos. "armar" es quien es el cliente, que lleva y
    * como va bordado, todo en un solo lienzo; "cerrar" es el resumen, la
@@ -553,17 +559,19 @@ function Flujo() {
                   }}
                 />
               ) : momento === "armar" ? (
-                <Armar
-                  modo={modo ?? "nuevo"}
-                  onCerrar={pagar}
-                  abrir={abrirEnArmar}
-                  onVerCarrito={() => setCarritoAbierto(true)}
-                  /* Buscar y no encontrar es un desenlace legitimo, no un error: se
-                   * cambia de camino sin volver a la bienvenida y sin perder lo que
-                   * ya se hubiera tecleado. */
-                  onClienteNuevo={() => setModo("nuevo")}
-                  onBloque={setBloque}
-                />
+                <Suspense fallback={null}>
+                  <Armar
+                    modo={modo ?? "nuevo"}
+                    onCerrar={pagar}
+                    abrir={abrirEnArmar}
+                    onVerCarrito={() => setCarritoAbierto(true)}
+                    /* Buscar y no encontrar es un desenlace legitimo, no un error: se
+                     * cambia de camino sin volver a la bienvenida y sin perder lo que
+                     * ya se hubiera tecleado. */
+                    onClienteNuevo={() => setModo("nuevo")}
+                    onBloque={setBloque}
+                  />
+                </Suspense>
               ) : (
                 <Suspense fallback={null}>
                   <Cerrar

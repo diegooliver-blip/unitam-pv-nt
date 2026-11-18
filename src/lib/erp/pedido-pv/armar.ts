@@ -215,14 +215,16 @@ export function armarPedidoPv(
         x.clave === mod.clave &&
         x.talla === mod.talla,
     );
-    if (ya) ya.cantidad += mod.cantidad;
+    /* Nombre por pieza: la liga trae sus piezas; sin ella, el renglón entero. */
+    const piezas = l.cantidad ?? mod.cantidad;
+    if (ya) ya.cantidad += piezas;
     else
       nombresPartidas.push({
         num_part: numNombre(l.nombre),
         kit: mod.num_part,
         clave: mod.clave,
         talla: mod.talla,
-        cantidad: mod.cantidad,
+        cantidad: piezas,
         mc: "N",
       });
   }

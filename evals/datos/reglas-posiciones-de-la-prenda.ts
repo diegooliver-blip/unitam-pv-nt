@@ -139,14 +139,17 @@ comprobar(
   c.prendasConPosiciones === 576,
   String(c.prendasConPosiciones),
 );
+/* 2026-11-18 · + 48 posiciones vivas del ERP (Estatus 1, 396 posición × talla,
+ * mismo SELECT que reglas-v33-ajuste.ts) → 5 830, y un tipo nuevo: «Quirúrgico
+ * cuello MAO» → 114. */
 comprobar(
-  "5 782 posiciones cargadas",
-  c.posicionesEnElCatalogo === 5782,
+  "5 830 posiciones cargadas",
+  c.posicionesEnElCatalogo === 5830,
   String(c.posicionesEnElCatalogo),
 );
 comprobar(
-  "de 113 tipos de prenda, Polo Caballero entre ellos",
-  c.tiposDePrendaCubiertos.length === 113 && c.tiposDePrendaCubiertos.includes("Polo Caballero"),
+  "de 114 tipos de prenda, Polo Caballero entre ellos",
+  c.tiposDePrendaCubiertos.length === 114 && c.tiposDePrendaCubiertos.includes("Polo Caballero"),
   String(c.tiposDePrendaCubiertos.length),
 );
 comprobar(

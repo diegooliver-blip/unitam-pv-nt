@@ -425,5 +425,32 @@ console.log("\nEl vector del cierre se busca por el arte, no por el lugar");
   );
 }
 
+console.log("\nMisma familia no es mismo catálogo (2026-11-18)");
+{
+  /* La bata BACSCC0D0304D es PT_RESTAUR, como la filipina FICSCC0L2808U, pero su
+   * catálogo del ERP no trae la 0803QQ (pecho izquierdo de la filipina): antes la
+   * recibía tal cual («del-origen») y no se dibujaba ni la aceptaba el NT. Ahora
+   * se traduce a una posición de SU catálogo. */
+  const fili = PRENDAS.find((p) => p.sku === "FICSCC0L2808U");
+  const bataR = PRENDAS.find((p) => p.sku === "BACSCC0D0304D");
+  if (!fili || !bataR) comprobar("existen FICSCC0L2808U y BACSCC0D0304D", false);
+  else {
+    const o = partida(fili, { "0803QQ": { ...logo } });
+    const h = marcarBordadoEn(partida(bataR), true);
+    comprobar(
+      "son de la misma familia de bordado",
+      familiaDeBordado(o).clave === familiaDeBordado(h).clave,
+    );
+    comprobar("la bata no trae la 0803QQ en su catálogo", !delCatalogo(bataR.sku, "0803QQ"));
+    const [, hb] = replicarBordado([o, h], o.id).partidas;
+    const puestas = Object.keys(hb!.renglones[0]!.elecciones);
+    comprobar(
+      "la hermana recibe una posición de SU catálogo, no la del origen",
+      puestas.length === 1 && puestas[0] !== "0803QQ" && delCatalogo(bataR.sku, puestas[0]!),
+      puestas.join(),
+    );
+  }
+}
+
 console.log(fallas === 0 ? "\nBordado para todas: todas pasan.\n" : `\n${fallas} fallas.\n`);
 process.exit(fallas === 0 ? 0 : 1);

@@ -114,15 +114,32 @@ function huella(src: string): string {
   return h;
 }
 
+/** `pantalla`: lado con el que el logo se VE (px de dispositivo, escalón de
+ *  `pantallaParaVista`); el motor engruesa hilo, relieve y sombra a esa escala. */
+export type OpcionesVista = {
+  hilos?: readonly string[] | undefined;
+  anchoMm?: number | undefined;
+  lado: number;
+  pantalla?: number | undefined;
+};
+/** Escalón (potencia de 2, 32–2048) del lado en pantalla: pocos valores para que la caché pegue. */
+export function pantallaParaVista(pxEnPantalla: number, dpr = 1): number {
+  const px = Math.max(1, pxEnPantalla) * Math.max(1, dpr);
+  return Math.min(2048, Math.max(32, 2 ** Math.round(Math.log2(px))));
+}
+
 const LISTAS = new Map<string, VistaBordadaHD | null>();
 const EN_CURSO = new Map<string, Promise<VistaBordadaHD | null>>();
 const TOPE = 60;
 
-export function llaveVistaBordada(
-  src: string,
-  op: { hilos?: readonly string[] | undefined; anchoMm?: number | undefined; lado: number },
-): string {
-  return [huella(src), (op.hilos ?? []).join(","), op.anchoMm?.toFixed(1) ?? "", op.lado].join("|");
+export function llaveVistaBordada(src: string, op: OpcionesVista): string {
+  return [
+    huella(src),
+    (op.hilos ?? []).join(","),
+    op.anchoMm?.toFixed(1) ?? "",
+    op.pantalla ?? "",
+    op.lado,
+  ].join("|");
 }
 
 /** Lo ya calculado (para pintar sin parpadeo). `undefined` = no se ha pedido. */
@@ -167,10 +184,7 @@ async function medir(url: string): Promise<{ w: number; h: number }> {
   return { w: img.naturalWidth || 1, h: img.naturalHeight || 1 };
 }
 
-export function vistaBordada(
-  src: string,
-  op: { hilos?: readonly string[] | undefined; anchoMm?: number | undefined; lado: number },
-): Promise<VistaBordadaHD | null> {
+export function vistaBordada(src: string, op: OpcionesVista): Promise<VistaBordadaHD | null> {
   const llave = llaveVistaBordada(src, op);
   if (LISTAS.has(llave)) return Promise.resolve(LISTAS.get(llave) ?? null);
   const hay = EN_CURSO.get(llave);
@@ -193,6 +207,7 @@ export function vistaBordada(
             ladoMayor: op.lado,
             ...(op.anchoMm ? { anchoMm: op.anchoMm } : {}),
             ...(op.hilos?.length ? { hilos: [...op.hilos] } : {}),
+            ...(op.pantalla ? { ladoPantalla: op.pantalla } : {}),
           })
         ).blob;
       }

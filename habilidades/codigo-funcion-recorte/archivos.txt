@@ -1,0 +1,36 @@
+# El código del recorte de logotipos (rutas relativas a la raíz del repo).
+# Una carpeta entra completa. Lo que no está aquí no se guarda ni se restaura.
+
+# El pipeline foto → logotipo recortado (detector, localizar, quitar fondo,
+# interior lleno y huecos de letra, orilla suave, contorno, vector).
+src/lib/vector
+
+# Recuadro sugerido de «Marca tu logotipo» y el corte a mano.
+src/lib/recorte-manual.ts
+# Máscara binaria que usan el trazo y el contorno al NT.
+src/lib/mascara.ts
+src/lib/logo-trazo.ts
+# El ajuste del ERP sobre el logotipo recortado y la vía HD que lo reemplaza.
+src/lib/logo-imagen.ts
+src/lib/logo-hd.ts
+# Que el arte del pedido sea siempre el mismo (la HD sustituye en todas las elecciones).
+src/lib/arte-vigente.ts
+# Qué fondo pierde el arte en la vista bordada HD (sólo el claro).
+src/lib/bordado/fondo-liso.ts
+
+# La lógica escrita (va junto con src/lib/vector/logica-de-fotos.ts).
+conocimiento/logotipo/10-logica-de-tratamiento-de-fotos.md
+
+# Las pruebas que fijan cómo debe recortar (también están en la compuerta
+# evals/laboratorio/regresion.ts).
+evals/laboratorio/regresion.ts
+evals/datos/reglas-vector-cuarto-con-puerta.ts
+evals/datos/reglas-recorte-hueco-de-letra.ts
+evals/datos/reglas-recorte-letras-pegadas.ts
+evals/datos/reglas-recorte-imagen-chica.ts
+evals/datos/reglas-arte-vigente.ts
+evals/datos/reglas-recorte-orilla-suave.ts
+evals/datos/reglas-caja-sugerida.ts
+evals/datos/reglas-vector-contraformas.ts
+evals/datos/reglas-vista-bordada-fondo-liso.ts
+evals/logos-de-prueba/escudo-flama-rociador.jpeg

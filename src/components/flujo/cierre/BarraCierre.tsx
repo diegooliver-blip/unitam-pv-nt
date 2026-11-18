@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { reducido } from "@/lib/motion";
 import { ArrowLeft, Check } from "lucide-react";
 import { usePedido } from "@/lib/pedido-erp";
 import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizacion";
@@ -38,7 +39,10 @@ export function BarraCierre({
   const avisoRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (errorAlLevantar && !levantando)
-      avisoRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      avisoRef.current?.scrollIntoView({
+        block: "nearest",
+        behavior: reducido() ? "auto" : "smooth",
+      });
   }, [errorAlLevantar, levantando]);
   return (
     <>
@@ -54,6 +58,7 @@ export function BarraCierre({
           aria-busy={levantando}
           aria-describedby={impedimentos.length > 0 ? "falta-para-levantar" : undefined}
           data-avanza="si"
+          data-levantar
           className="tela-boton-hilo flex-1"
         >
           {!levantando && <Check className="size-5" strokeWidth={3} />}
@@ -69,9 +74,9 @@ export function BarraCierre({
           role="alert"
           data-testid="error-al-levantar"
           data-codigo={errorAlLevantar.codigo}
-          className="mt-2 rounded-xl border border-destructive bg-destructive/10 px-3 py-2 text-xs text-destructive"
+          className="mt-2 rounded-xl border border-destructive bg-destructive/10 px-3 py-2 text-sm text-destructive"
         >
-          <p className="font-bold">{textoDelError(errorAlLevantar).titulo}</p>
+          <p className="text-base font-bold">{textoDelError(errorAlLevantar).titulo}</p>
           {textoDelError(errorAlLevantar).detalle.length > 0 && (
             <ul className="mt-1 list-disc space-y-0.5 pl-4 font-semibold">
               {textoDelError(errorAlLevantar).detalle.map((m) => (
@@ -140,6 +145,12 @@ export function BarraCierre({
   );
 }
 
+/** «Falta la firma…» → «La firma…»: dentro de «Falta en X:» no se repite. */
+function sinFaltaInicial(que: string): string {
+  const resto = que.replace(/^Falta\s+/, "");
+  return resto === que ? que : resto.charAt(0).toUpperCase() + resto.slice(1);
+}
+
 /** Cada motivo, tocable: lleva al paso que lo resuelve y regresa al sub-paso
  *  del cierre desde donde se tocó (`resolver-alarma.ts`, la ruta escucha). */
 function AlarmasTocables({
@@ -158,9 +169,10 @@ function AlarmasTocables({
           data-testid="alarma-del-cierre"
           data-paso={m.paso}
           onClick={() => pedirResolver({ ...m, desde })}
-          className="press mx-0.5 inline rounded underline decoration-dotted underline-offset-2"
+          className="press mx-0.5 inline-flex min-h-11 items-center rounded underline decoration-dotted underline-offset-2"
         >
-          {m.que}
+          {/* «Falta en Firma:» ya dice «Falta»: el motivo no lo repite (v44 · H05). */}
+          {sinFaltaInicial(m.que)}
         </button>
       ))}
     </>
@@ -203,7 +215,7 @@ export function FaltaPorGenerar({
           data-testid="alarma-del-cierre"
           data-paso={m.paso}
           onClick={() => pedirResolver({ ...m, desde: "pedido" })}
-          className="press mx-0.5 inline rounded underline decoration-dotted underline-offset-2"
+          className="press mx-0.5 inline-flex min-h-11 items-center rounded underline decoration-dotted underline-offset-2"
         >
           hay {n} {n === 1 ? "bordado" : "bordados"} sin generar / por verificar: el cliente todavía
           no {n === 1 ? "lo" : "los"} ha visto. Tócalo para generarlo.

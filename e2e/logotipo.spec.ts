@@ -247,9 +247,20 @@ test("una imagen sin logotipo se frena y se ofrece hacerlo a mano", async ({ pag
 
   await expect(page.getByText(/hace falta revisarlo/i)).toBeVisible({ timeout: 15000 });
   await expect(page.getByText(/no se encontró la silueta/i)).toBeVisible();
-  await expect(page.getByRole("button", { name: /ajustar a mano/i })).toBeVisible();
-  // Y nunca se ofrece usar algo que no se pudo resolver.
+  /* «Ajustar a mano» abría el pop-up «Estudio de logotipos», que se retiró por
+   * orden de Diego (2026-10-29, DEFINIDO-POR-DIEGO.md:2008, commit 2b1dc896).
+   * La salida que queda es la marcada como dudosa, en tono de aviso. */
+  await expect(page.getByRole("button", { name: /ajustar a mano/i })).toHaveCount(0);
+  await expect(page.getByTestId("usar-aunque-dudoso")).toBeVisible();
+  await expect(page.getByTestId("usar-aunque-dudoso")).toHaveText(/ya lo revisé/i);
+  // Y nunca se ofrece usar algo que no se pudo resolver como si estuviera limpio.
   await expect(page.getByRole("button", { name: /usar logotipo/i })).toHaveCount(0);
+  /* Sin silueta no hay logotipo que evaluar: el panel no puede decir a la vez
+   * «No se pudo preparar» y «El logotipo pasa limpio». Que los reparos del ERP
+   * salgan vacíos no es un visto bueno cuando no hubo arte que revisar. */
+  await expect(page.getByText(/no se pudo preparar/i)).toBeVisible();
+  await expect(page.getByText(/pasa limpio/i)).toHaveCount(0);
+  await expect(page.getByTestId("sin-logotipo-que-revisar")).toBeVisible();
 });
 
 /* LA COMPUERTA «¿HAY LOGO?» (`porQueNoEsLogo`, `localizar-logotipo.ts`; §3.3 de

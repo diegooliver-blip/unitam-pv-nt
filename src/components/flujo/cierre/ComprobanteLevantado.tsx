@@ -1,5 +1,6 @@
 import { CodigoDelPedido } from "@/components/flujo/cierre/CodigoDelPedido";
 import { useEffect, useRef, useState } from "react";
+import { reducido } from "@/lib/motion";
 import { DocumentoPedido } from "@/components/DocumentoPedido";
 import { Home } from "lucide-react";
 import {
@@ -14,6 +15,7 @@ import { ESTATUS, SUCURSALES, formatoMXN } from "@/lib/datos-reales";
 import { usePedido } from "@/lib/pedido-erp";
 import { Celebracion } from "@/components/tela";
 import "./cierre-tela.css";
+import "./cierre-alta-costura.css";
 import { MarcaUnitam } from "@/components/MarcaUnitam";
 
 export function ComprobanteLevantado({
@@ -57,6 +59,15 @@ export function ComprobanteLevantado({
     if (faseEnvio === "listo" || folioPv) onSiguienteCliente();
     else setConfirmarSalida(true);
   };
+  /* EL MOMENTO GRANDE, EN SU ORDEN (alta costura, 2026-11-16): el hilo se
+   * remata, el folio cae estampado y, cuando ya asentó, suben los hilos de
+   * `Celebracion`. Es sólo un retraso del festejo: «Siguiente cliente» se
+   * puede tocar desde el primer cuadro. */
+  const [festeja, setFesteja] = useState(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => setFesteja(true), reducido() ? 0 : 620);
+    return () => window.clearTimeout(id);
+  }, []);
   const suc = SUCURSALES.find((s) => s.clave === e.sucursal);
   const inicial = ESTATUS.find((s) => s.codigo === "A1");
 
@@ -66,7 +77,10 @@ export function ComprobanteLevantado({
   const avisoLevantado = useRef<HTMLHeadingElement | null>(null);
   useEffect(() => {
     if (!folio) return;
-    avisoLevantado.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    avisoLevantado.current?.scrollIntoView({
+      behavior: reducido() ? "auto" : "smooth",
+      block: "start",
+    });
   }, [folio]);
 
   return (
@@ -111,7 +125,7 @@ export function ComprobanteLevantado({
           </span>
           {/* El festejo de hilo: una vez por folio. Los montos no se animan. */}
           <Celebracion
-            disparo={saliendo ? null : 1}
+            disparo={saliendo || !festeja ? null : 1}
             motivo="pedido"
             mensaje={`Pedido levantado${folioPv ? `, folio ${folioPv}` : ""}`}
           />
@@ -133,13 +147,37 @@ export function ComprobanteLevantado({
             style={{ ["--i" as string]: "1" }}
           >
             <p className="text-[12px] font-semibold text-muted-foreground">Folio</p>
-            {/* EL FOLIO COSIDO: la etiqueta grande que se lee en voz alta. */}
-            <p
-              data-testid="folio-cosido"
-              className="cierre-tela__folio font-mono text-3xl font-bold break-all text-foreground"
-            >
-              {folioVisible}
-            </p>
+            {/* EL FOLIO COSIDO: la etiqueta grande que se lee en voz alta. Cuelga
+             * del hilo del pedido, que llega aquí y se REMATA (tres puntadas de
+             * regreso y un nudo); el folio cae estampado y su orilla se cose
+             * (`cierre-alta-costura.css`). */}
+            <span className="cierre-alta__colgado">
+              <svg
+                className="cierre-alta__remate"
+                viewBox="0 0 100 24"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path
+                  className="cierre-alta__remate-hilo"
+                  vectorEffect="non-scaling-stroke"
+                  d="M0 3 C 38 1, 62 24, 100 19"
+                />
+              </svg>
+              <svg className="cierre-alta__nudo" viewBox="0 0 28 28" aria-hidden="true">
+                <path className="cierre-alta__remate-puntada" d="M7 11 L10 14" />
+                <path className="cierre-alta__remate-puntada" d="M10 8 L13 11" />
+                <path className="cierre-alta__remate-puntada" d="M13 5 L16 8" />
+                <circle className="cierre-alta__remate-nudo" cx="14" cy="17" r="3.2" />
+              </svg>
+              <p
+                data-testid="folio-cosido"
+                className="cierre-tela__folio cierre-alta__folio font-mono text-3xl font-bold break-all text-foreground"
+              >
+                {folioVisible}
+                <span className="cierre-alta__lustre" aria-hidden="true" />
+              </p>
+            </span>
             <dl className="mt-3 space-y-1 border-t border-border pt-3 text-sm">
               {(
                 [

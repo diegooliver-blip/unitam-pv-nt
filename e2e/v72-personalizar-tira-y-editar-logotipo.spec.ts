@@ -253,6 +253,7 @@ test("dos prendas con el mismo logo, sólo la OTRA generada: el aviso sale y amb
   await expect(botones).toHaveCount(2);
   /* Cuál está generada y cuál no, por su ventana. */
   const estado: string[] = [];
+  let retomado = false;
   for (let i = 0; i < 2; i++) {
     await botones.nth(i).click();
     estado.push((await page.getByTestId("estudio-de-la-prenda").getAttribute("data-generado"))!);
@@ -297,6 +298,7 @@ test("dos prendas con el mismo logo, sólo la OTRA generada: el aviso sale y amb
     expect(tocadas.generadas).toBeGreaterThan(0);
     expect(tocadas.hilos).toBeGreaterThan(0);
     await retomarAlResumen(page);
+    retomado = true;
     for (let i = 0; i < 2; i++) {
       await botones.nth(i).click();
       estado[i] = (await page.getByTestId("estudio-de-la-prenda").getAttribute("data-generado"))!;
@@ -313,6 +315,15 @@ test("dos prendas con el mismo logo, sólo la OTRA generada: el aviso sale y amb
   const ventana = page.getByTestId("estudio-de-la-prenda");
   await ventana.getByTestId("subpaso-ir-logotipo").click();
   await expect(ventana).toHaveAttribute("data-generado", "false");
+  /* RETOMADO DEL BORRADOR, EL ARTE VUELVE A PASAR POR EL CAMINO AUTOMÁTICO:
+   * nadie lo saludó en esta sesión (`saludados`, «El arte que llegó por otro
+   * camino —un borrador retomado—», `paso3/Logo.tsx`), así que el subpaso del
+   * logotipo enseña su resultado y no el arreglo. «Editar logotipo» vive en el
+   * arreglo, que se abre con «Corregir algo» (Diego, 2026-10-23). */
+  if (retomado) {
+    await expect(ventana.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+    await ventana.getByTestId("resultado-corregir").click();
+  }
   await ventana.getByTestId("editar-logotipo-foto").click();
   await expect(ventana.getByTestId("editar-logotipo-panel")).toContainText(
     /Ya está generado en 1 prenda/,

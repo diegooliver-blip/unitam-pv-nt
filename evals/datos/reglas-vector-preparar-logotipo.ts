@@ -258,7 +258,9 @@ for (const caso of CASOS) {
     comprobar(
       `${id}: «centrar» avisa la misma imagen que imagenes.final`,
       cierres.find((a) => a.id === "centrar")?.imagen === r.imagenes.final &&
-        pngs.get(r.imagenes.final!) === r.alContorno.imagen,
+        /* 2026-11-16: el PNG que se enseña es el de orilla suave cuando lo
+         * hay (`imagenConOrilla`); se traza y se borda la binaria. */
+        pngs.get(r.imagenes.final!) === (r.alContorno.imagenConOrilla ?? r.alContorno.imagen),
     );
   } else {
     comprobar(

@@ -1,5 +1,6 @@
 import { POSICIONES, posicionesDelModelo, type PosicionDelCatalogo } from "@/lib/ajuste-logo";
 import { PRENDAS } from "@/lib/catalogo-oficial";
+import { motivoSinPosiciones } from "@/lib/mapa-de-posiciones";
 
 /* QUÉ POSICIONES ADMITE ESTA PRENDA · la puerta única.
  *
@@ -84,6 +85,7 @@ export const AVISO_SIN_POSICIONES = "Esta prenda no tiene posiciones dadas de al
  *
  *  `sku` es el SKU real de la partida, no un genérico ni un modelo de
  *  ejemplo. Si llega vacío se contesta «sin datos», que es la verdad. */
+let calculandoMotivo = false;
 export function posicionesDeLaPrenda(
   sku: string,
   opciones: { soloBordado?: boolean } = {},
@@ -101,6 +103,18 @@ export function posicionesDeLaPrenda(
     : base;
 
   if (posiciones.length === 0) {
+    /* El MOTIVO real (2026-11-18): sin tipo en el ERP, todas fuera del filtro
+     * del NT… (`motivoSinPosiciones`, mapa-de-posiciones.ts), no sólo el aviso
+     * genérico. Guarda de reentrada: el motivo vuelve a preguntar por la prenda. */
+    let motivo: string | null = null;
+    if (!calculandoMotivo) {
+      calculandoMotivo = true;
+      try {
+        motivo = motivoSinPosiciones(sku);
+      } finally {
+        calculandoMotivo = false;
+      }
+    }
     return {
       posiciones: [],
       origen: "sin-datos",
@@ -112,6 +126,7 @@ export function posicionesDeLaPrenda(
        * 2026-10-08): el estudio ya no ofrece genéricas en su lugar. */
       aviso:
         `${AVISO_SIN_POSICIONES} ` +
+        (motivo ? `${motivo} ` : "") +
         `El catálogo de posiciones del ERP no tiene posiciones para ${descripcion ?? `el modelo ${generico || "(sin SKU)"}`}` +
         ` (volcado de pvuPosicionPrenda, 2026-10-02: ${coberturaDePosiciones().prendasConPosiciones} de ` +
         `${coberturaDePosiciones().prendasTotales} prendas cubiertas). ` +

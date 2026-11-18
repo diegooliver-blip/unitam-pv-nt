@@ -717,7 +717,7 @@
   animation: estudio-flota 5.5s ease-in-out infinite;
   animation-delay: calc(var(--i, 0) * -1.3s);
   transition:
-    border-color 160ms var(--tela-ease),
+    border-color var(--duration-instant) var(--tela-ease),
     transform 160ms var(--tela-ease);
 }
 .estudio-prenda[aria-pressed="true"] {
@@ -1029,7 +1029,7 @@
   box-shadow: inset 0 0 0 1.5px var(--tela-borde);
   transition:
     box-shadow 180ms var(--tela-ease),
-    background-color 180ms var(--tela-ease);
+    background-color var(--duration-instant) var(--tela-ease);
 }
 .estudio-interruptor[data-encendida] {
   box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--success) 55%, transparent);
@@ -1091,7 +1091,7 @@
   height: 31px;
   border-radius: 999px;
   background: color-mix(in oklab, var(--tela-tinta) 18%, transparent);
-  transition: background-color 180ms var(--tela-ease);
+  transition: background-color var(--duration-instant) var(--tela-ease);
 }
 .estudio-switch__perilla {
   position: absolute;
@@ -1238,8 +1238,8 @@
   border: 1.5px dashed color-mix(in oklab, var(--azure) 70%, transparent);
   box-shadow: 0 0 0 1px color-mix(in oklab, var(--background) 60%, transparent);
   transition:
-    border-color 200ms ease,
-    background-color 200ms ease;
+    border-color var(--duration-instant) ease,
+    background-color var(--duration-instant) ease;
 }
 .prenda-aro[data-activo] {
   border-style: solid;
@@ -1636,9 +1636,11 @@ button.estudio-subpasos__paso[aria-current="step"] {
   padding: 6px 14px;
   text-align: left;
 }
+/* La posición elegida en tono bajo (v44 S-H11): borde y texto navy, sin
+ * relleno. Rellena se leía como el botón principal de la pantalla. */
 .estudio-que__chip[aria-pressed="true"] {
-  background: var(--tela-navy);
-  box-shadow: none;
+  background: var(--tela-fondo);
+  box-shadow: inset 0 0 0 2px var(--tela-navy);
 }
 .estudio-que__nombre {
   font-size: 14px;
@@ -1657,8 +1659,8 @@ button.estudio-subpasos__paso[aria-current="step"] {
   color: var(--success);
 }
 .estudio-que__chip[aria-pressed="true"] .estudio-que__nombre,
-.estudio-que__chip[aria-pressed="true"] .estudio-que__estado {
-  color: #fff;
+.estudio-que__chip[aria-pressed="true"]:not([data-listo]) .estudio-que__estado {
+  color: var(--tela-navy);
 }
 .estudio-que__volver:focus-visible,
 .estudio-que__chip:focus-visible {
@@ -1694,10 +1696,6 @@ button.estudio-subpasos__paso[aria-current="step"] {
 .clave-de-logo[data-pendiente] {
   background: color-mix(in oklab, var(--warning) 16%, transparent);
   color: var(--warning-foreground);
-}
-.estudio-que__chip[aria-pressed="true"] .clave-de-logo {
-  background: color-mix(in oklab, var(--tela-fondo) 18%, transparent);
-  color: var(--tela-fondo);
 }
 .estudio-que__clave {
   margin-top: 3px;
@@ -1905,7 +1903,7 @@ button.estudio-subpasos__paso[aria-current="step"] {
   border-radius: 999px;
   color: #fff;
   background: transparent;
-  transition: background-color 150ms var(--ease-out-expo);
+  transition: background-color var(--duration-instant) var(--ease-out-expo);
 }
 .visor-vistas__boton:hover:not(:disabled) {
   background: rgb(255 255 255 / 0.14);
@@ -2139,7 +2137,7 @@ button.estudio-subpasos__paso[aria-current="step"] {
   font-weight: 700;
   color: var(--tela-tinta);
   font-variant-numeric: tabular-nums;
-  transition: color 200ms var(--tela-ease);
+  transition: color var(--duration-instant) var(--tela-ease);
 }
 .tamano-panel__segmentos {
   display: grid;
@@ -2149,8 +2147,8 @@ button.estudio-subpasos__paso[aria-current="step"] {
 .tamano-panel__segmentos > button {
   min-height: 64px;
   transition:
-    background-color 200ms var(--tela-ease),
-    border-color 200ms var(--tela-ease),
+    background-color var(--duration-instant) var(--tela-ease),
+    border-color var(--duration-instant) var(--tela-ease),
     transform 200ms var(--tela-ease);
 }
 .tamano-panel__precio {
@@ -2347,7 +2345,7 @@ button.estudio-subpasos__paso[aria-current="step"] {
   touch-action: none;
   cursor: grab;
   transition:
-    border-color 160ms ease,
+    border-color var(--duration-instant) ease,
     box-shadow 160ms ease,
     transform 160ms ease;
 }
@@ -2697,9 +2695,9 @@ body .prenda-libre[data-soltar-sobre] .prenda-libre__punto {
 .texto-completo .tc-fuente {
   transition:
     transform 160ms ease,
-    border-color 160ms ease,
+    border-color var(--duration-instant) ease,
     box-shadow 160ms ease,
-    background-color 160ms ease;
+    background-color var(--duration-instant) ease;
   scroll-snap-align: start;
 }
 .texto-completo .tc-fuentes {

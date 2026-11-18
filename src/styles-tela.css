@@ -959,7 +959,9 @@
   margin-top: 2px;
   font-size: 11px;
   font-weight: 700;
-  color: var(--color-destructive);
+  /* v44 (R4): el rojo de la marca un tono abajo (≈ -700, mismo token): sobre
+   * el papel pasa 4.5:1; danger-500 solo no llegaba. */
+  color: color-mix(in oklab, var(--color-destructive) 78%, var(--color-neutral-950));
 }
 
 /* AVANZAR ES AZURE (Diego, 2026-10-24: «quiero que TODOS los botones para

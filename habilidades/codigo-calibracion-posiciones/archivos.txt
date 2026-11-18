@@ -1,0 +1,51 @@
+# El código que calibra dónde cae cada logotipo en cada modelo (rutas relativas a la raíz del repo).
+# Una carpeta entra completa. Lo que no está aquí no se guarda ni se restaura.
+
+# 1. Del ERP: regiones del NT y sus dibujos, nivel de cada clave, principales, catálogo.
+scripts/calibrar-modelos/nt
+datos-reales/derivados/nt-regiones.json
+src/lib/calibracion/nt-dibujo.ts
+src/lib/erp/nivel-de-la-posicion.ts
+datos-reales/derivados/exportar-nivel-de-la-posicion.ts
+datos-reales/derivados/nivel-de-la-posicion.json
+scripts/generar-principales-por-tipo.ts
+src/lib/erp/principales-por-tipo.generado.ts
+src/lib/posicion-principal.ts
+datos-reales/derivados/exportar-posiciones-por-prenda.mjs
+datos-reales/derivados/erp-posiciones-por-prenda.json
+datos-reales/derivados/erp-catalogo-posiciones-nt.json
+src/lib/erp/medidas-dudosas.generado.ts
+
+# 2. Siluetas: referencias (cuello, hombros, axilas, bastilla, mangas) del dibujo y de cada foto.
+src/lib/calibracion/silueta-prenda.ts
+scripts/calibrar-modelos/landmarks-fotos.ts
+datos-reales/derivados/fotos-landmarks.json
+
+# 3. El traductor NT → foto y la tabla modelo × clave × vista que genera.
+src/lib/calibracion/traducir-nt-a-foto.ts
+src/lib/calibracion/punto-por-clave.ts
+scripts/calibrar-modelos/generar-por-clave.ts
+src/lib/calibracion-por-clave.generado.ts
+
+# 4. Dónde se usa: dibujo en la foto, medida a mano, «Aplicar a todas».
+src/lib/calibracion-de-dibujo.ts
+src/lib/calibracion-por-modelo.ts
+src/lib/mapa-de-posiciones.ts
+src/lib/erp/replicar-por-equivalencia.ts
+src/lib/bordado-para-todas.ts
+scripts/calibrar-modelos/medidas
+scripts/calibrar-modelos/INSTRUCCIONES.md
+src/lib/torso-medido.generado.ts
+
+# 5. Las pruebas que fijan cómo debe calibrar.
+evals/datos/reglas-calibracion-por-clave.ts
+evals/datos/reglas-nt-dibujo.ts
+evals/datos/reglas-silueta-prenda.ts
+evals/datos/reglas-nivel-de-la-posicion.ts
+evals/datos/reglas-catalogo-posiciones-nt.ts
+evals/datos/reglas-posicion-principal.ts
+evals/datos/reglas-calibracion-por-modelo.ts
+evals/datos/reglas-calibracion-por-familia.ts
+evals/datos/reglas-aplicar-a-todas-las-familias.ts
+evals/datos/reglas-bordado-para-todas.ts
+datos-reales/derivados/nt-dibujos/landmarks.json

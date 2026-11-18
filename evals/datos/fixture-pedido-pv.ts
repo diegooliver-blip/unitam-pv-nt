@@ -54,7 +54,15 @@ const ENTREGA: Entrega = {
 };
 
 /** Un texto bordado opcional junto al logo (reglas-textos-erp). */
-export type TextoDeFixture = { pos: string; texto: string; hiloClave: string; tipoLetra: string };
+export type TextoDeFixture = {
+  pos: string;
+  texto: string;
+  hiloClave: string;
+  tipoLetra: string;
+  /** Un nombre distinto por pieza (bordado.ts `nombresPorPieza`): la lista
+   *  completa, como la guarda la pantalla en cada talla de la partida. */
+  nombresPorPieza?: { textos: string[]; talla: string; cantidad: number }[];
+};
 
 function renglon(
   talla: string,
@@ -90,6 +98,7 @@ function renglon(
                 texto: texto.texto,
                 hiloClave: texto.hiloClave,
                 tipoLetra: texto.tipoLetra,
+                ...(texto.nombresPorPieza ? { nombresPorPieza: texto.nombresPorPieza } : {}),
               },
               generado: true,
             },

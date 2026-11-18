@@ -3,6 +3,7 @@ import {
   hilosHex,
   ladoParaPantalla,
   llaveVistaBordada,
+  pantallaParaVista,
   retenerVista,
   vistaBordada,
   vistaBordadaLista,
@@ -54,17 +55,18 @@ export function LogoBordadoHD({
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const ladoPedido = ladoParaPantalla(
-    (anchoCss || 200) * Math.max(1, aumento),
-    typeof window === "undefined" ? 1 : window.devicePixelRatio || 1,
-  );
+  const dpr = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
+  const ladoPedido = ladoParaPantalla((anchoCss || 200) * Math.max(1, aumento), dpr);
+  /* A tamaño de prenda (40–120 px) el motor engruesa hilo y relieve para
+   * que se lea bordado (2026-11-16). */
+  const pantalla = pantallaParaVista((anchoCss || 200) * Math.max(1, aumento), dpr);
   /* Durante el arrastre se congela el lado (no se piden renders nuevos). */
   const ladoFijo = useRef<number | null>(null);
   if (!pausa || ladoFijo.current == null) ladoFijo.current = anchoCss ? ladoPedido : null;
   const lado = ladoFijo.current;
 
   const hilos = hilosHex(paleta);
-  const llave = lado ? llaveVistaBordada(src, { hilos, anchoMm, lado }) : "";
+  const llave = lado ? llaveVistaBordada(src, { hilos, anchoMm, lado, pantalla }) : "";
   const [estado, setEstado] = useState<{ llave: string; v: VistaBordadaHD | null | undefined }>({
     llave: "",
     v: undefined,
@@ -74,7 +76,7 @@ export function LogoBordadoHD({
     if (!lado || pausa) return;
     if (vistaBordadaLista(llave) !== undefined) return;
     let vivo = true;
-    void vistaBordada(src, { hilos, anchoMm, lado }).then((v) => {
+    void vistaBordada(src, { hilos, anchoMm, lado, pantalla }).then((v) => {
       if (vivo) setEstado({ llave, v });
     });
     return () => {

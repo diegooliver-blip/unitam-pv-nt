@@ -76,7 +76,14 @@ export type ObservPv = {
 
 /** Qué renglón del pedido (partida + talla de la solicitud) lleva qué nombre
  *  de `pvpednombre` (1 = el primero): la materia de pvpednommod (SP v4.3). */
-export type LigaNombre = { partidaOrdinal: number; renglonOrdinal: number; nombre: number };
+export type LigaNombre = {
+  partidaOrdinal: number;
+  renglonOrdinal: number;
+  nombre: number;
+  /** Piezas del renglón que llevan ESTE nombre (nombre por pieza). Sin él,
+   *  el nombre cubre todas las piezas del renglón (un texto para todos). */
+  cantidad?: number;
+};
 
 export type TextosEntrega = {
   pvpednombre: NombrePv[];
@@ -137,69 +144,123 @@ function seccionNombres(entrada: EntradaPedidoPv): Seccion<NombrePv[]> & { ligas
       const textos = ren.bordados.filter((b) => b.modo === "texto" && b.texto.texto.trim() !== "");
       if ((ren.manga === "Corta" || ren.recorte) && textos.length === 0) mangaCortaSinNombre = true;
       for (const b of textos) {
-        const n = datos.length + 1;
-        const pendientesDeAntes = pendientes.length;
-        const fila = nombreVacio();
-        const { renglones, extra } = renglonesConPosicion(b.texto.texto);
-        if (extra > 0)
-          pendientes.push({
-            tipo: "captura",
-            campo: `pvpednombre[${n}]`,
-            motivo: `El texto ${n} trae ${extra} renglón(es) después del 3; pvpednombre sólo tiene nombre, depto y texto3.`,
-          });
-        /* El hilo y la letra de la pantalla van por renglón CON TEXTO
-         * (porRenglon se indexa como renglonesDeTexto): k cuenta sólo esos. */
-        let k = 0;
-        renglones.forEach((t, i) => {
-          if (t === "") return; // renglón vacío → su color y letra vacíos
-          const ef = renglonEfectivo(b.texto, k++);
-          const col = COLS[i]!;
-          const campo = `pvpednombre[${n}].${col.texto}`;
-          const rev = revisarRenglon({
-            renglon: (i + 1) as NumeroDeRenglon,
-            texto: t,
-            cveLetra: ef.tipoLetra,
-            hiloIris: ef.hiloClave,
-          });
-          /* El tope de 50 va explícito (pvpednombre varchar(50)); el mismo
-           * aviso que ya trae `rev.bloqueos` no se repite. */
-          const largo =
-            t.length > LARGO_MAX_TEXTO ? mensajeTextoLargo(rev.renglon, t.length) : null;
-          if (largo) pendientes.push({ campo, motivo: largo, tipo: "captura" });
-          for (const motivo of rev.bloqueos)
-            if (motivo !== largo) pendientes.push({ campo, motivo, tipo: "captura" });
-          /* Sin recorte y sin forzar mayúsculas (las cursivas van InitCap). */
-          fila[col.texto] = t;
-          const color = colorDelErp(ef.hiloClave);
-          const letra = letraDelErp(ef.tipoLetra)?.cve ?? null;
-          if (!color || color.length > LARGO_CVE)
-            pendientes.push({
-              tipo: "plataforma",
-              campo: `pvpednombre[${n}].${col.color}`,
-              motivo: `El hilo ${ef.hiloClave ?? "(sin hilo)"} no tiene cve_color en pvcatcolor.`,
-            });
-          else fila[col.color] = color;
-          if (!letra || letra.length > LARGO_CVE)
-            pendientes.push({
-              tipo: "plataforma",
-              campo: `pvpednombre[${n}].${col.letra}`,
-              motivo: `La letra ${ef.tipoLetra ?? "(sin letra)"} no está en pvcatletras.`,
-            });
-          else fila[col.letra] = letra;
-        });
-        const llave = JSON.stringify(fila);
-        const ya = indice.get(llave);
-        if (ya != null) {
-          /* El mismo nombre ya está: sus pendientes ya se dijeron. */
-          pendientes.length = pendientesDeAntes;
-          ligas.push({ partidaOrdinal: ip + 1, renglonOrdinal: ir + 1, nombre: ya });
+        const lista = b.texto.nombresPorPieza;
+        if (!lista) {
+          agregar(b.texto.texto, b.texto, ip + 1, ir + 1);
           continue;
         }
-        datos.push(fila);
-        indice.set(llave, n);
-        ligas.push({ partidaOrdinal: ip + 1, renglonOrdinal: ir + 1, nombre: n });
+        /* NOMBRE POR PIEZA (Diego, 2026-11-17): como el NT (PedidoItemTalla.cs:130-137,
+         * EditorPedido.cs:2130-2210; real VR-6695), un pvpednombre por persona y
+         * su liga con las piezas que la llevan. El renglón 1 es el de la pieza;
+         * depto y texto3 son los del texto base, comunes a todas. */
+        const base = renglonesConPosicion(b.texto.texto).renglones;
+        const campo = `pvpednommod[partida ${ip + 1}, talla ${ren.talla}]`;
+        let conNombre = 0;
+        let vacias = 0;
+        for (const pieza of lista) {
+          if (pieza.talla !== ren.talla) continue;
+          const nombre = (pieza.textos[0] ?? "").trim();
+          if (nombre === "") {
+            vacias += pieza.cantidad;
+            continue;
+          }
+          const r2 = (pieza.textos[1] ?? "").trim() || base[1];
+          const r3 = (pieza.textos[2] ?? "").trim() || base[2];
+          agregar([nombre, r2, r3].join("\n"), b.texto, ip + 1, ir + 1, pieza.cantidad);
+          conNombre += pieza.cantidad;
+        }
+        if (vacias > 0)
+          pendientes.push({
+            tipo: "captura",
+            campo,
+            motivo: `Talla ${ren.talla}: ${vacias} pieza(s) sin nombre. Escribe el nombre de cada pieza o apaga «Un nombre distinto por pieza».`,
+          });
+        if (conNombre + vacias !== ren.cantidad)
+          pendientes.push({
+            tipo: "captura",
+            campo,
+            motivo: `Talla ${ren.talla}: ${ren.cantidad} pieza(s) y ${conNombre + vacias} en la lista de nombres. Ajusta la lista a las piezas.`,
+          });
       }
     }
+  function agregar(
+    texto: string,
+    bt: (typeof entrada.registro.solicitud.partidas)[number]["renglones"][number]["bordados"][number]["texto"],
+    partidaOrdinal: number,
+    renglonOrdinal: number,
+    cantidad?: number,
+  ) {
+    const n = datos.length + 1;
+    const pendientesDeAntes = pendientes.length;
+    const fila = nombreVacio();
+    const { renglones, extra } = renglonesConPosicion(texto);
+    if (extra > 0)
+      pendientes.push({
+        tipo: "captura",
+        campo: `pvpednombre[${n}]`,
+        motivo: `El texto ${n} trae ${extra} renglón(es) después del 3; pvpednombre sólo tiene nombre, depto y texto3.`,
+      });
+    /* El hilo y la letra de la pantalla van por renglón CON TEXTO
+     * (porRenglon se indexa como renglonesDeTexto): k cuenta sólo esos. */
+    let k = 0;
+    renglones.forEach((t, i) => {
+      if (t === "") return; // renglón vacío → su color y letra vacíos
+      const ef = renglonEfectivo(bt, k++);
+      const col = COLS[i]!;
+      const campo = `pvpednombre[${n}].${col.texto}`;
+      const rev = revisarRenglon({
+        renglon: (i + 1) as NumeroDeRenglon,
+        texto: t,
+        cveLetra: ef.tipoLetra,
+        hiloIris: ef.hiloClave,
+      });
+      /* El tope de 50 va explícito (pvpednombre varchar(50)); el mismo
+       * aviso que ya trae `rev.bloqueos` no se repite. */
+      const largo = t.length > LARGO_MAX_TEXTO ? mensajeTextoLargo(rev.renglon, t.length) : null;
+      if (largo) pendientes.push({ campo, motivo: largo, tipo: "captura" });
+      for (const motivo of rev.bloqueos)
+        if (motivo !== largo) pendientes.push({ campo, motivo, tipo: "captura" });
+      /* Sin recorte y sin forzar mayúsculas (las cursivas van InitCap). */
+      fila[col.texto] = t;
+      const color = colorDelErp(ef.hiloClave);
+      const letra = letraDelErp(ef.tipoLetra)?.cve ?? null;
+      if (!color || color.length > LARGO_CVE)
+        pendientes.push({
+          tipo: "plataforma",
+          campo: `pvpednombre[${n}].${col.color}`,
+          motivo: `El hilo ${ef.hiloClave ?? "(sin hilo)"} no tiene cve_color en pvcatcolor.`,
+        });
+      else fila[col.color] = color;
+      if (!letra || letra.length > LARGO_CVE)
+        pendientes.push({
+          tipo: "plataforma",
+          campo: `pvpednombre[${n}].${col.letra}`,
+          motivo: `La letra ${ef.tipoLetra ?? "(sin letra)"} no está en pvcatletras.`,
+        });
+      else fila[col.letra] = letra;
+    });
+    const llave = JSON.stringify(fila);
+    const ya = indice.get(llave);
+    if (ya != null) {
+      /* El mismo nombre ya está: sus pendientes ya se dijeron. */
+      pendientes.length = pendientesDeAntes;
+      ligas.push({
+        partidaOrdinal,
+        renglonOrdinal,
+        nombre: ya,
+        ...(cantidad != null ? { cantidad } : {}),
+      });
+      return;
+    }
+    datos.push(fila);
+    indice.set(llave, n);
+    ligas.push({
+      partidaOrdinal,
+      renglonOrdinal,
+      nombre: n,
+      ...(cantidad != null ? { cantidad } : {}),
+    });
+  }
   /* R11 (textos-bordados.ts, EditorPedido.cs:2150-2178): manga corta sin
    * nombre → un renglón «MANGA CORTA» sin color ni letra. */
   if (mangaCortaSinNombre) datos.push({ ...nombreVacio(), nombre: NOMBRE_MANGA_CORTA });

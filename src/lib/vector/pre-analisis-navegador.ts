@@ -84,6 +84,13 @@ const CORRIDAS_GUARDADAS = 2;
  * el mismo `src` comparten la misma promesa. */
 const EN_CURSO = new Map<string, Promise<FotoPreparada>>();
 
+/* LO SEMBRADO NO ESPERA AL DETECTOR (v44, R7). `sembrarFoto` guarda por huella
+ * + versión, sin la ruta: un logotipo que ya salió recortado del pipeline (en su
+ * worker) no se vuelve a analizar, así que la pantalla no tiene por qué cargar
+ * otro detector sólo para armar la llave. Antes, esa espera bajaba el modelo
+ * por segunda vez en el hilo principal. */
+const SEMBRADAS = new Map<string, FotoPreparada>();
+
 const llaveDe = (huella: string, ruta: RutaDelDetector | string) =>
   `${huella}|${LOGICA_DE_FOTOS_VERSION}|${ruta}`;
 
@@ -100,8 +107,11 @@ export function prepararFoto(src: string): Promise<FotoPreparada> {
   const corrida = (async () => {
     if (/^data:application\/pdf/i.test(src)) throw new Error(MOTIVO_PDF);
     /* La red empieza a bajar YA, mientras se hashea y se decodifica la foto. */
+    const huella = await sha256Hex(src);
+    const sembrada = SEMBRADAS.get(`${huella.hex}|${LOGICA_DE_FOTOS_VERSION}`);
+    if (sembrada) return sembrada;
     precargarDetector();
-    const [huella, ruta] = await Promise.all([sha256Hex(src), esperarDetector()]);
+    const ruta = await esperarDetector();
     const llave = llaveDe(huella.hex, ruta);
     const guardada = CORRIDAS.get(llave);
     if (guardada) return guardada;
@@ -125,11 +135,14 @@ export function prepararFoto(src: string): Promise<FotoPreparada> {
  *  el PNG final de `prepararLogotipo` ya salió del pre-análisis de la foto
  *  original, y volver a analizarlo sería correr el detector dos veces y, peor,
  *  arriesgar un segundo recorte del recorte. Se siembra con la misma llave que
- *  usará `prepararFoto` (sha256 + versión + ruta de carga del detector, que ya
- *  está resuelta), y conserva el sello de la foto de la que salió. */
+ *  que consulta `prepararFoto` ANTES de esperar al detector (sha256 + versión),
+ *  y conserva el sello de la foto de la que salió. */
 export async function sembrarFoto(src: string, foto: FotoPreparada): Promise<void> {
-  const [huella, ruta] = await Promise.all([sha256Hex(src), esperarDetector()]);
-  guardar(llaveDe(huella.hex, ruta), Promise.resolve(foto));
+  const huella = await sha256Hex(src);
+  const llave = `${huella.hex}|${LOGICA_DE_FOTOS_VERSION}`;
+  SEMBRADAS.delete(llave);
+  SEMBRADAS.set(llave, foto);
+  while (SEMBRADAS.size > CORRIDAS_GUARDADAS) SEMBRADAS.delete(SEMBRADAS.keys().next().value!);
 }
 
 async function correrPrepararFoto(src: string, logica: SelloDeLaLogica): Promise<FotoPreparada> {

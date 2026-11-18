@@ -2036,6 +2036,7 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   espalda centrada en el ERP: elige la posición», y la colaboradora la elige a mano. Antes caía a la más
   usada, de un lado. Un origen lateral sigue igual: su mismo lado, luego centrada, nunca el contrario
   (`replicar-por-equivalencia.ts`, `SIN_ESPALDA_CENTRADA`; eval `reglas-aplicar-a-todas-las-familias.ts` (g)).
+  *(Modificada el 2026-11-18, D3: sólo esa espalda queda «para revisar»; el resto de la prenda se aplica.)*
 - **2026-11-04 · La gorra nace en técnica «Gorra».** Como el NT de escritorio, un logotipo bordado
   en una partida gorra (`esGorra`, clase PT_GORRA) nace con técnica «Gorra», no «Bordado dry
   action»: el kit cobra LG014A «1 LOGOTIPO BORDADO GORRA CHICA» ($38.79 menudeo, `precios.ts`) en
@@ -2213,6 +2214,7 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   tiene marca `EnListado` del ERP, sólo ésas; 4. la de más uso real en esta prenda (6 meses), luego en
   todas las prendas, luego `num_usos` del catálogo, luego la clave más baja. Mismo resultado con los datos
   en cualquier orden. **Sustituye** «la subposición más usada que quepa» del 2026-10-30.
+  *(Criterio 3 sustituido el 2026-11-18, D2: `EnListado` sólo desempata; manda el uso del tipo de prenda.)*
   - Las subposiciones se escogen sólo a propósito: «+ posiciones», «Más subposiciones» y el menú del punto
     siguen igual.
   - Zona sin principal disponible (se recorta, ocupada, sin posición de logotipo): al arrastrar se ve
@@ -2448,3 +2450,125 @@ textos […] ya deberia de estar impecable todo el ux ui».
   siguen en pausa.
 - **Un solo regreso en el estudio de hilos.** Ahí manda su «Volver»; la barra de «Atrás» del pie
   ya no se pinta en hilos.
+
+## 2026-11-16 · El logotipo se ve del mismo tamaño en todas las prendas
+
+Orden de Diego: «en polos, un logotipo pecho izquierdo mediano se ve de un tamaño diferente sobre una
+camisa de manga larga, en la camisa se ve más chico […] sí, ponlo igual que en la polo, no como el ERP».
+
+- **A escala del torso de SU foto.** El bordado se pinta con el cm de su tamaño (pecho izquierdo
+  «Mediano» = 10.7 cm en polo y en camisa) y la escala de la foto de cada prenda: el torso medido
+  en su foto de frente (`scripts/calibrar-modelos/medir-torso.mjs` → `torso-medido.generado.ts`;
+  sin medida, la mediana de su familia). Antes, camisas de manga larga, camisa ejecutiva, blusas,
+  batas, chalecos, filipinas y sudaderas se pintaban con el encuadre de su posición y salían
+  28–43 % chicas (pecho izquierdo de camisa CACSML: 12.5–14.5 % del torso contra 20.8 % en la polo).
+  Supuesto declarado: el torso real es el de la polo de referencia (no hay medida de prenda en cm).
+  Sólo visual: la medida que viaja al NT y el cobro no cambian. Eval `reglas-escala-del-bordado`.
+
+## 2026-11-16 · Los huecos de las letras son fondo
+
+Orden de Diego: «lo de los huecos de la A y R, resuélvelo, aunque yo lo haya dicho, tal vez tú lo
+entendiste mal o yo me expliqué mal, pero no tiene sentido dejar eso; déjalo de tal manera que
+recorte todo perfecto y mantenga el logotipo completo y con calidad HD».
+
+- **SUSTITUYE la parte de contraformas de la regla del 2026-10-26** («lo encerrado —letras blancas,
+  contraformas, anillos— queda con sus píxeles originales»). El resto de esa regla sigue: el blanco
+  que ES diseño se queda.
+- **El hueco de una LETRA del color del fondo es transparente** (A, R, O, D, P, B, a, e, 8…): sobre
+  tela oscura se ve la tela, no un parche blanco. Es letra el componente que va en un renglón (≥ 3
+  piezas de altura parecida, una tras otra, con la misma línea de base o de altura), toca el fondo
+  de afuera y su hueco es ≤ la mitad de su caja (`conContraformasDeLetrasAbiertas` en
+  `interior-lleno.ts`, llamado en `pipeline-logotipo.ts`).
+- **Se queda opaco** el blanco interior de un componente grande y único: el relleno del escudo, el
+  rociador dentro de la flama, el anillo de Target, el globo de Pepsi, las letras dentro de un sello.
+- Carpeta de 50 logotipos: cambian 11 (The North Face, National Geographic, Corona, Bacardí,
+  Target, Guinness, Pepsi, «COMPANY NAME», New Balance, ANGELA, FIRESA) y en todos sólo se abren
+  huecos de letras; ningún blanco de diseño se pierde. Eval C36 `reglas-vector-cuarto-con-puerta`.
+- **2026-11-17 · «Que SIEMPRE funcione y recorte correctamente todos los logotipos: sólo recortar lo
+  que está afuera del borde».** Tres huecos de letra que seguían blancos: (1) letras que se TOCAN
+  («CO» de COMPANY) cuentan como letra si van pegadas a un renglón de su misma altura (hasta 8 ×
+  su alto de ancho); (2) la marca de agua que cruza un hueco (la «A» de NAME) ya no lo bloquea: los
+  componentes encerrados en la caja de la letra, más del color del fondo que de la letra, se van con
+  el hueco (un punto del color de la letra se queda); (3) un hueco que sale al exterior por una
+  boca angosta que la separación cerró a medias (la «e» de pepsi; ≤ 12 % de su borde toca el fondo
+  de afuera y cabe en la caja de su letra) es fondo. Carpeta de 50: cambian 6 (logoejemplo, Pepsi,
+  Nestlé, Lacoste, FIRESA, ANGELA), en todos sólo píxeles opacos → transparentes dentro de letras.
+  Eval C36 `reglas-recorte-letras-pegadas`.
+
+## 2026-11-16 · El hilo elegido en «Hilos y fondo» se ve en la prenda
+
+- **2026-11-16 · «El color del hilo no se actualiza en la previsualización».** El hilo que una persona
+  pone en el estudio de hilos (origen «a mano») manda sobre el color del arte en la marca del
+  estudio, en «Revisar y confirmar», en la lente, las 4 vistas y la hoja, igual que el cambio de la
+  hoja 5.1. Lo sugerido por el sistema no recolorea; un hilo sin RGB en el catálogo no se pinta.
+  `hiloElegido` / `coloresQueSeVen` en `src/lib/hilo-por-prenda.ts`; e2e `v77-hilo-elegido-en-la-prenda`,
+  eval `reglas-hilo-elegido-en-la-vista`.
+
+## 2026-11-17 · El recorte de logotipos es una habilidad guardada
+
+Orden de Diego (2026-11-16): «estandariza ya lo de los logotipos … identificar los bordes del logotipo
+y sólo recortar lo que está afuera del borde, lo de adentro no … guarda en una carpeta aparte el
+código … guárdalo como código-función-recorte».
+
+- **Regla del recorte:** fondo es sólo lo conectado al exterior del logotipo; lo de adentro conserva
+  sus píxeles. Única excepción: el hueco de una letra del color del fondo se vuelve transparente
+  (entrada del 2026-11-16). El mismo logotipo da siempre el mismo arte (`arte-vigente.ts`, reintento
+  de la HD con servidor ocupado).
+- **La copia:** `habilidades/codigo-funcion-recorte/` guarda el código exacto que funciona (`fuente/`,
+  `MANIFIESTO.json` con commit y sha256), la huella de cómo recorta los 52 logotipos de la carpeta de
+  entrenamiento (`huella-del-banco.json`) y los comandos para verificar y restaurar. La etiqueta de
+  git `recorte-funciona-2026-11-17` marca esa versión. Una mejora entra sólo con prueba que falla
+  primero, compuerta sin regresión y huella revisada; luego se guarda la nueva versión.
+
+## 2026-11-17 · Un nombre distinto por pieza y por talla llega al ERP
+
+Orden de Diego (2026-11-17): «en ese modelo vienen 4 tallas diferentes, y necesito que cada uniforme
+tenga el nombre bordado de una persona diferente».
+
+- **Camino único, el del POS:** el texto viaja como DATOS por `Usp_InsPedidoPv` v4.5 (sin cambiar el
+  SP): un `pvpednombre` por persona, `pvpednommod` con la cantidad de piezas de cada (persona, talla),
+  y el cobro LG006A/LG007A por la partida entera en `pvPedKitLog`. Igual que el NT
+  (`PedidoItemTalla.cs:130-137`, `EditorPedido.cs:2130-2210`) y el pedido real VR-6695.
+- **`TextoBordado.nombresPorPieza`** (`{ talla, cantidad, textos[] }`) viaja en la solicitud sólo con
+  las piezas de su talla (`pedido-solicitud.ts`, `contrato.ts`) y `textos-entrega.ts` lo convierte en
+  nombres y ligas con cantidad. Depto y texto3 son los del texto base, comunes a todas.
+- Una pieza sin nombre o una lista que no cuadra con las piezas es pendiente de captura: nunca viaja
+  con el nombre de otra persona. Eval `reglas-textos-erp` («NOMBRE POR PIEZA»).
+- **En pantalla, sutil (2026-11-17):** el interruptor «Un nombre distinto por pieza · N piezas» vive
+  dentro de «1 · Nombre», debajo del campo; apagado (lo de siempre) la pantalla queda igual: un texto
+  para todas. Prendido, el campo se cambia por la lista agrupada por talla (`Talla 42 · 5 piezas ·
+  3/5`), con «Cabe ✓» por pieza, Enter a la siguiente, «Pegar lista», «Usar «nombre» en las vacías»
+  y «Ajustar a N piezas» si cambian las cantidades. Una pieza vacía queda vacía (marcador, no valor).
+  La prenda dibuja el nombre de la pieza enfocada (`piezaEnVista` + `textoDeVista`, sólo previa: no
+  viaja al ERP ni tira la firma). Sin colores ni letras nuevas. e2e `c37-nombre-por-pieza`.
+
+## 2026-11-18 · Cada logotipo en el lugar de SU clave, traducido del dibujo del NT
+
+Orden de Diego (2026-11-18): «cuando aplico la misma personalización a todas las prendas … pone MUY MAL
+las posiciones de la espalda o de los pechos … calibra la posición que cada modelo tiene disponible»;
+«existen en el dibujo del NT, necesito que desarrolles un sistema de traducción entre esas coordenadas
+y las asignes completa y correctamente en las posiciones de nuestras fotos».
+
+- **D1 · «Aplicar a todas» respeta el nivel del origen.** La equivalencia busca primero la misma
+  parte, lado y nivel (cuello, canesú, centro, baja) en el destino, aunque ahí sea una clave menos
+  usada; nunca cambia de parte (un pecho no cae en la pierna ni en el cuello). Si no hay esa celda,
+  la principal de la zona. **Modifica** el criterio «la más usada» de la equivalencia.
+- **D2 · Principal = la más usada del tipo de prenda.** Nadie valida a mano: primero las principales
+  (pecho izquierdo, pecho derecho, espalda, manga derecha, manga izquierda), luego las secundarias. La
+  principal de cada zona es la clave de logotipo más usada del tipo en 6 meses (sin TEXTO, 3D, girada
+  ni «NO USAR»; en la espalda gana la «ESPALDA CENTRADO»). `EnListado` del ERP sólo desempata.
+  **Sustituye** el criterio 3 («sólo las EnListado») de la entrada del 2026-11-09.
+- **D3 · Sólo la espalda centrada queda «para revisar».** Si la espalda centrada del origen no tiene
+  equivalente centrado en la prenda destino, sólo esa posición va a «para revisar» con su motivo;
+  pecho y mangas sí se aplican. **Modifica** la entrada del 2026-11-04, que mandaba la prenda entera.
+- **D4 · 080607 se ofrece.** «BORDAR TEXTO 1 Y TEXTO2 LADO DERECHO» (blusas) entra en el menú de
+  texto de «Pecho derecho»: «¿por qué no se ofrecería?».
+- **D5 · El punto sale del dibujo del NT.** Cada clave cae donde la pinta el NT sobre su dibujo
+  (`pvuRegionPrenda` PoscTop/PoscLeft sobre `GruposSolicitud/{Clase}/{vista}.jpg`), traducida a cada
+  foto por cuello, hombros, axilas, bastilla y mangas medidos en la foto, y separada con los cm de su
+  descripción. La talla no mueve el punto (el ERP no tiene medidas de prenda por talla; sólo cambia el
+  tamaño máximo). Lo que no se puede leer con confianza queda como hueco con su motivo, nunca en un
+  punto genérico.
+- Toda duda se contesta en el ERP (SQL Server), no se le pregunta a Diego.
+- **La copia:** el código que calibra queda guardado aparte en `habilidades/codigo-calibracion-posiciones/`
+  con su manifiesto, como el recorte.

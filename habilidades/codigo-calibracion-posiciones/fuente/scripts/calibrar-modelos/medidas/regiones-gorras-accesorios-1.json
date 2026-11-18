@@ -1,0 +1,63 @@
+{
+  "GOCSSR0A2850U-frente": {
+    "zonas": {
+      "frente-lado-derecho": { "x": 42, "y": 46, "ancho": 12 },
+      "frente-lado-izquierdo": { "x": 64, "y": 46, "ancho": 8 },
+      "frente-centrado": { "x": 55, "y": 44, "ancho": 14 },
+      "lado-derecho": { "x": 15, "y": 48, "ancho": 12 }
+    },
+    "obstaculos": [
+      { "tipo": "botones", "x0": 33, "y0": 25, "x1": 37, "y1": 28 },
+      { "tipo": "costura", "x0": 17, "y0": 34.5, "x1": 21, "y1": 37.5 },
+      { "tipo": "costura", "x0": 39, "y0": 33.5, "x1": 43, "y1": 36.5 },
+      { "tipo": "costura", "x0": 58, "y0": 32, "x1": 62, "y1": 34.5 },
+      { "tipo": "costura", "x0": 26, "y0": 30, "x1": 30, "y1": 57 },
+      { "tipo": "visera", "x0": 24, "y0": 57.5, "x1": 96, "y1": 75 }
+    ],
+    "nota": "ojillos como costura; visera desde y≈57"
+  },
+  "GOCSTP0A2801U-espalda": {
+    "zonas": {
+      "lado-izquierdo": { "x": 16, "y": 50, "ancho": 10 },
+      "parte-de-atras": { "x": 50, "y": 40, "ancho": 20 }
+    },
+    "obstaculos": [
+      { "tipo": "botones", "x0": 46, "y0": 21, "x1": 54, "y1": 25 },
+      { "tipo": "costura", "x0": 29, "y0": 38.5, "x1": 33, "y1": 41.5 },
+      { "tipo": "costura", "x0": 70, "y0": 38.5, "x1": 74, "y1": 41.5 },
+      { "tipo": "cierre", "x0": 30, "y0": 56, "x1": 70, "y1": 80 }
+    ],
+    "nota": "cierre = abertura y ajustador"
+  },
+  "GOCSSR0A2845U-frente": {
+    "zonas": {
+      "frente-lado-derecho": { "x": 42, "y": 46, "ancho": 12 },
+      "frente-lado-izquierdo": { "x": 64, "y": 46, "ancho": 8 },
+      "frente-centrado": { "x": 55, "y": 44, "ancho": 14 },
+      "lado-derecho": { "x": 15, "y": 48, "ancho": 12 }
+    },
+    "obstaculos": [
+      { "tipo": "botones", "x0": 31, "y0": 26.5, "x1": 36, "y1": 29.5 },
+      { "tipo": "costura", "x0": 16.5, "y0": 37.5, "x1": 20.5, "y1": 40.5 },
+      { "tipo": "costura", "x0": 40, "y0": 34.5, "x1": 44, "y1": 37.5 },
+      { "tipo": "costura", "x0": 57.5, "y0": 32.5, "x1": 61.5, "y1": 35.5 },
+      { "tipo": "costura", "x0": 28, "y0": 29.5, "x1": 32, "y1": 57 },
+      { "tipo": "visera", "x0": 22, "y0": 57.5, "x1": 97, "y1": 73.5 }
+    ],
+    "nota": "misma horma que GOCSSR0A2850U; ojillos como costura; visera desde y≈57.5"
+  },
+  "GOCSTPSA2808U-espalda": {
+    "zonas": {
+      "lado-izquierdo": { "x": 16, "y": 50, "ancho": 10 },
+      "parte-de-atras": { "x": 50, "y": 40, "ancho": 20 }
+    },
+    "obstaculos": [
+      { "tipo": "botones", "x0": 45, "y0": 21, "x1": 52, "y1": 24 },
+      { "tipo": "costura", "x0": 29, "y0": 38, "x1": 33, "y1": 41 },
+      { "tipo": "costura", "x0": 67, "y0": 37.5, "x1": 71, "y1": 40.5 },
+      { "tipo": "cierre", "x0": 26, "y0": 53, "x1": 72, "y1": 79.5 },
+      { "tipo": "cierre", "x0": 70, "y0": 64, "x1": 86, "y1": 77 }
+    ],
+    "nota": "cierre = abertura, correa y hebilla del ajustador"
+  }
+}

@@ -102,7 +102,12 @@ async function componer(
     const e = renglon.elecciones[pos.clave];
     if (!e) continue;
     const enc = encuadreEnVista(pos, vistaMostrada);
-    const anchoTexto = e.modo === "texto" ? anchoTextoPct(pos, e.texto, vistaMostrada) : null;
+    /* El PDF dibuja el texto base (abajo), así que se mide el texto base: sin
+     * `piezaEnVista`, que sólo enfoca la previa de la pantalla. */
+    const anchoTexto =
+      e.modo === "texto"
+        ? anchoTextoPct(pos, { ...e.texto, piezaEnVista: undefined }, vistaMostrada)
+        : null;
     const w = ((anchoTexto ?? anchoDelBordadoPct(pos, e, vistaMostrada)) / 100) * ANCHO;
     ctx.save();
     ctx.translate((enc.xPct / 100) * ANCHO, (enc.yPct / 100) * ALTO);

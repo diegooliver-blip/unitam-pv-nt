@@ -433,5 +433,164 @@ console.log("— LECTURA · acento y color de un pedido del ERP (PB 10653) —")
   );
 }
 
+console.log("— NOMBRE POR PIEZA · un nombre distinto por pieza y por talla (Diego, 2026-11-17) —");
+/* Como el NT (PedidoItemTalla.cs:130-137, EditorPedido.cs:2130-2210) y el real
+ * VR-6695: N pvpednombre, pvpednommod por (nombre, talla) con su cantidad, y el
+ * cobro LG006A por la partida entera. 40×16, 44×3, 46×10 = 29 piezas. */
+const POR_PIEZA = [
+  { talla: "40", cantidad: 1, textos: ["ANA RUIZ"] },
+  { talla: "40", cantidad: 15, textos: ["LUIS SOTO"] },
+  { talla: "44", cantidad: 1, textos: ["MARÍA LÓPEZ"] },
+  { talla: "44", cantidad: 1, textos: ["PEDRO DÍAZ"] },
+  { talla: "44", cantidad: 1, textos: ["ANA RUIZ"] },
+  { talla: "46", cantidad: 10, textos: ["JOSÉ MEJÍA"] },
+];
+const regPP = await registroDe(false, false, {
+  ...TEXTO,
+  texto: "ANA RUIZ\nVENTAS",
+  nombresPorPieza: POR_PIEZA,
+});
+const solTexto = regPP.solicitud.partidas[0]!.renglones[0]!.bordados.find(
+  (b) => b.modo === "texto",
+);
+comprobar(
+  "solicitud · nombresPorPieza pasa el contrato y llega al servidor",
+  ((solTexto?.texto as { nombresPorPieza?: unknown[] } | undefined)?.nombresPorPieza?.length ?? 0) >
+    0,
+  JSON.stringify(solTexto?.texto),
+);
+const pvPP = armarPedidoPv({ registro: regPP, claves: { [llave]: "LN0042" } });
+const nomPP = pvPP.json.PedidoNombres;
+comprobar(
+  "PV · PedidoNombres: un renglón por persona distinta (5), depto común «VENTAS»",
+  nomPP.length === 5 &&
+    ["ANA RUIZ", "LUIS SOTO", "MARÍA LÓPEZ", "PEDRO DÍAZ", "JOSÉ MEJÍA"].every((n) =>
+      nomPP.some((x) => x.nombre === n),
+    ) &&
+    nomPP.every((x) => x.depto === "VENTAS" && x.cve_letran === "14" && x.cve_colorn === cveColor),
+  JSON.stringify(nomPP),
+);
+const ligPP = pvPP.json.PedidoNombresPartidas;
+const piezasDe = (t: string) =>
+  ligPP.filter((l) => l.talla === t).reduce((a, l) => a + l.cantidad, 0);
+comprobar(
+  "PV · PedidoNombresPartidas: Σ cantidad por talla = piezas (16/3/10), sin duplicar",
+  piezasDe("40") === 16 && piezasDe("44") === 3 && piezasDe("46") === 10 && ligPP.length === 6,
+  JSON.stringify(ligPP),
+);
+const numAna = String(nomPP.findIndex((x) => x.nombre === "ANA RUIZ") + 1).padStart(4, "0");
+comprobar(
+  "PV · el mismo nombre en dos tallas es UN pvpednombre ligado a las dos",
+  ligPP
+    .filter((l) => l.num_part === numAna)
+    .map((l) => `${l.talla}×${l.cantidad}`)
+    .sort()
+    .join(",") === "40×1,44×1",
+  JSON.stringify(ligPP),
+);
+comprobar(
+  "PV · el cobro del texto (LG007A, 2 renglones) sigue por la partida entera (29 piezas)",
+  pvPP.json.Pedlogos.filter((k) => /^LG00[67]A$/.test(k.logo)).reduce(
+    (a, k) => a + k.cantidad,
+    0,
+  ) === 29,
+);
+comprobar(
+  "PV · sin pendientes de texto con la lista completa",
+  pvPP.pendientes.filter((p) => /texto|nombre/i.test(p.campo + p.motivo)).length === 0,
+  JSON.stringify(pvPP.pendientes),
+);
+const regFalta = await registroDe(false, false, {
+  ...TEXTO,
+  nombresPorPieza: [
+    { talla: "40", cantidad: 16, textos: ["ANA"] },
+    { talla: "44", cantidad: 2, textos: ["LUIS"] },
+    { talla: "44", cantidad: 1, textos: [""] },
+    { talla: "46", cantidad: 10, textos: ["JOSÉ"] },
+  ],
+});
+const pvFalta = armarPedidoPv({ registro: regFalta, claves: { [llave]: "LN0042" } });
+comprobar(
+  "PV · una pieza sin nombre → Pendiente de captura (no viaja con el nombre de otra)",
+  pvFalta.pendientes.some((p) => p.tipo === "captura" && /sin nombre/i.test(p.motivo)),
+  JSON.stringify(pvFalta.pendientes),
+);
+
+/* NT · el mismo nombre por pieza que el PV (revisión 2026-11-17): sin esto el
+ * NT mandaba el texto base en las 29 piezas. */
+const campoNt = (n: ReturnType<typeof armarPedidoNT>, k: string) =>
+  (n.parametros as Record<string, unknown>)[k] as
+    { valor?: unknown; pendiente?: true; motivo?: string; candidato?: string } | undefined;
+const ntPP = armarPedidoNT(regPP, { [llave]: "LN0042" });
+const nomNt = String(campoNt(ntPP, "pNombres")?.valor ?? "");
+const parNt = String(campoNt(ntPP, "pNombresPartidas")?.valor ?? "");
+const consecDe = (nombre: string) =>
+  [...nomNt.matchAll(/<Nombre [^>]*\/>/g)]
+    .map((m) => m[0])
+    .filter((x) => x.includes(`Nombre="${nombre}"`))
+    .map((x) => /Consecutivo="(\d+)"/.exec(x)![1]!);
+const itemsDe = (nombre: string) =>
+  consecDe(nombre).reduce(
+    (a, c) => a + (parNt.match(new RegExp(`Consecutivo="${c}"`, "g")) ?? []).length,
+    0,
+  );
+comprobar(
+  "NT · pNombres lleva a cada persona (no el texto base en todas)",
+  ["ANA RUIZ", "LUIS SOTO", "MARÍA LÓPEZ", "PEDRO DÍAZ", "JOSÉ MEJÍA"].every(
+    (n) => consecDe(n).length > 0,
+  ),
+  nomNt,
+);
+comprobar(
+  "NT · pNombresPartidas: 29 piezas, LUIS 15, JOSÉ 10, ANA 2",
+  (parNt.match(/<Item /g) ?? []).length === 29 &&
+    itemsDe("LUIS SOTO") === 15 &&
+    itemsDe("JOSÉ MEJÍA") === 10 &&
+    itemsDe("ANA RUIZ") === 2,
+  parNt,
+);
+const ntFalta = armarPedidoNT(regFalta, { [llave]: "LN0042" });
+comprobar(
+  "NT · una pieza sin nombre → pNombresPartidas Pendiente (no sale en silencio)",
+  campoNt(ntFalta, "pNombresPartidas")?.pendiente === true &&
+    /sin nombre/i.test(campoNt(ntFalta, "pNombresPartidas")?.motivo ?? ""),
+  JSON.stringify(campoNt(ntFalta, "pNombresPartidas")),
+);
+
+/* Pantalla · el interruptor y la pieza enfocada (revisión 2026-11-17). */
+{
+  const { alternarNombrePorPieza, conNombresPorPieza } = await import("@/lib/bordado");
+  const filas = [
+    { talla: "40", cantidad: 1, textos: [""] },
+    { talla: "40", cantidad: 1, textos: [""] },
+  ];
+  const prendido = alternarNombrePorPieza(
+    { ...TEXTO, texto: "BASE\nVENTAS", porRenglon: undefined },
+    filas,
+  );
+  const tecleado = conNombresPorPieza(prendido, [
+    { ...filas[0]!, textos: ["ANA"] },
+    { ...filas[1]!, textos: ["LUIS"] },
+  ]);
+  const apagado = alternarNombrePorPieza({ ...tecleado, piezaEnVista: 1 }, filas);
+  comprobar(
+    "Pantalla · apagar «nombre por pieza» devuelve el texto base de antes (no «ANA»)",
+    tecleado.texto === "ANA\nVENTAS" &&
+      apagado.texto === "BASE\nVENTAS" &&
+      apagado.nombresPorPieza === undefined &&
+      apagado.piezaEnVista === undefined,
+    JSON.stringify({ tecleado: tecleado.texto, apagado: apagado.texto }),
+  );
+  const enfocada = { ...tecleado, piezaEnVista: 1 };
+  const menos = conNombresPorPieza(enfocada, [{ ...filas[0]!, textos: ["ANA"] }], true);
+  comprobar(
+    "Pantalla · «Ajustar»/«Repartir» reinician la pieza enfocada (no queda fuera de rango)",
+    menos.piezaEnVista === undefined &&
+      conNombresPorPieza(enfocada, [filas[0]!]).piezaEnVista === undefined &&
+      conNombresPorPieza(enfocada, [...filas, filas[0]!]).piezaEnVista === 1,
+    JSON.stringify(menos.piezaEnVista),
+  );
+}
+
 console.log(fallas ? `\n${fallas} FALLA(S)` : "\nTextos del ERP: todas las reglas pasan.");
 process.exit(fallas ? 1 : 0);

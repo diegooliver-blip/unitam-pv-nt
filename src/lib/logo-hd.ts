@@ -109,6 +109,14 @@ const desdeServidor = (
 });
 
 /** La cascada (a)→(b)→(c). Pura: todo lo de afuera entra por `deps`. */
+/** Segundos que pide esperar un «DEMASIADAS_PETICIONES» del servidor (≤ 60),
+ *  o `null` si el fallo es otro. Pura. */
+export function esperaPorSaturacion(motivo: string): number | null {
+  if (!/DEMASIADAS_PETICIONES/.test(motivo)) return null;
+  const n = Number(/Espera (\d+) s/.exec(motivo)?.[1] ?? 30);
+  return Math.min(60, Math.max(1, n));
+}
+
 export async function correrCascadaHD(
   recorte: string,
   deps: DepsCascadaHD,
@@ -155,12 +163,22 @@ export async function correrCascadaHD(
       return { ok: false, motivo: e instanceof Error ? e.message : String(e), rastro };
     }
   };
-  let r: RespuestaDeLogotipoHD;
-  try {
-    r = await deps.servidor({ imagenBase64 });
-  } catch (e) {
-    rastro.push("servidor:excepcion");
-    return { ok: false, motivo: e instanceof Error ? e.message : String(e), rastro };
+  let r: RespuestaDeLogotipoHD | null = null;
+  /* EL MISMO ARTE SIEMPRE (2026-11-17). Con el servidor ocupado
+   * (DEMASIADAS_PETICIONES, «Espera N s») la HD fallaba y el pedido se
+   * quedaba con el arte rápido al ras: el mismo logotipo salía distinto según
+   * cuántas consultas iban (v77, ~1 de cada 5). Se espera lo que pide el
+   * servidor (≤ 60 s) y se reintenta, hasta 3 veces. */
+  for (let intento = 0; !r; intento++) {
+    try {
+      r = await deps.servidor({ imagenBase64 });
+    } catch (e) {
+      const motivo = e instanceof Error ? e.message : String(e);
+      const espera = esperaPorSaturacion(motivo);
+      rastro.push(espera === null ? "servidor:excepcion" : `servidor:ocupado:${espera}s`);
+      if (espera === null || intento >= 2) return { ok: false, motivo, rastro };
+      await new Promise((ok) => setTimeout(ok, espera * 1000));
+    }
   }
   rastro.push(`servidor:${r.estado}`);
   if (r.estado === "listo") return desdeServidor(r, rastro);
@@ -781,6 +799,28 @@ export const selloHD = (t: TipoProcesamientoHD, ancho?: number, recorteAncho?: n
 /* ── NAVEGADOR ────────────────────────────────────────────────────────── */
 
 let gpu: Promise<boolean> | null = null;
+/** SIN ADAPTADOR, SE RECUERDA (v44, R7). Cada `requestAdapter()` que vuelve
+ *  vacío deja en consola «No available adapters.». La tablet que no tiene
+ *  adaptador no lo gana de una carga a otra: se anota y no se vuelve a pedir
+ *  en un día (el wasm/servidor siguen igual). Sólo es una comodidad del
+ *  equipo: si el almacenamiento falla, se pregunta como antes. */
+const LLAVE_SIN_ADAPTADOR = "unitam:webgpu-sin-adaptador";
+const VIGENCIA_SIN_ADAPTADOR_MS = 24 * 60 * 60 * 1000;
+function sinAdaptadorRecordado(): boolean {
+  try {
+    const t = Number(localStorage.getItem(LLAVE_SIN_ADAPTADOR));
+    return t > 0 && Date.now() - t < VIGENCIA_SIN_ADAPTADOR_MS;
+  } catch {
+    return false;
+  }
+}
+function recordarSinAdaptador(): void {
+  try {
+    localStorage.setItem(LLAVE_SIN_ADAPTADOR, String(Date.now()));
+  } catch {
+    /* sin almacenamiento: se volverá a preguntar */
+  }
+}
 /** WebGPU de verdad: `navigator.gpu` Y un adaptador que responda. */
 export function hayWebGPU(): Promise<boolean> {
   if (gpu) return gpu;
@@ -789,7 +829,10 @@ export function hayWebGPU(): Promise<boolean> {
       const n = (typeof navigator !== "undefined" ? navigator : null) as
         (Navigator & { gpu?: { requestAdapter: () => Promise<unknown> } }) | null;
       if (!n?.gpu) return false;
-      return (await n.gpu.requestAdapter()) != null;
+      if (sinAdaptadorRecordado()) return false;
+      const si = (await n.gpu.requestAdapter()) != null;
+      if (!si) recordarSinAdaptador();
+      return si;
     } catch {
       return false;
     }
@@ -979,6 +1022,19 @@ export async function correrHDCompleta(
   return vistaHD(estado, c);
 }
 
+/* LA CORRIDA HD SOBREVIVE A LA PANTALLA (2026-11-17). Si quien atiende sale de
+ * «Hilos» antes de que la HD llegue, el paso 3 se desmonta y el arte se quedaba
+ * con la versión del ajuste del ERP (299 × 199, al ras): el MISMO logotipo
+ * salía con o sin la HD según el reloj (v77, ~1 de cada 4). La pantalla toma
+ * de aquí la corrida en curso para aplicarla al pedido aunque ya no esté. */
+const HD_EN_CURSO = new Map<string, Promise<VistaHD>>();
+const llaveHD = (recorte: string, limpio: string) => `${recorte.length}:${limpio}\u0000${recorte}`;
+
+/** La corrida HD en curso (o ya terminada) de `recorte` + `limpio`, o `null`. */
+export function corridaHD(recorte: string, limpio: string): Promise<VistaHD> | null {
+  return HD_EN_CURSO.get(llaveHD(recorte, limpio)) ?? null;
+}
+
 /**
  * La HD de UN logo (paso 3 del pedido). Arranca cuando hay recorte Y arte
  * limpio del pipeline (la versión rápida y la compuerta lo necesitan); el
@@ -992,9 +1048,10 @@ export function useLogoHD(recorte: string | null | undefined, limpio: string | n
       return;
     }
     let vivo = true;
-    void correrHDCompleta(recorte, limpio, (e) => vivo && setVista(vistaHD(e, null))).then(
-      (v) => vivo && setVista(v),
-    );
+    const corrida = correrHDCompleta(recorte, limpio, (e) => vivo && setVista(vistaHD(e, null)));
+    HD_EN_CURSO.set(llaveHD(recorte, limpio), corrida);
+    while (HD_EN_CURSO.size > 4) HD_EN_CURSO.delete(HD_EN_CURSO.keys().next().value!);
+    void corrida.then((v) => vivo && setVista(v));
     return () => {
       vivo = false;
     };

@@ -112,12 +112,76 @@ export type TextoBordado = {
   /** 2026-10-16 · Un nombre distinto por pieza (pvPedNomMod del NT). Debe
    *  cuadrar con las piezas por talla (`revisarTextoBordado`, regla N). */
   nombresPorPieza?: readonly { textos: string[]; talla: string; cantidad: number }[] | undefined;
+  /** 2026-11-17 · Sólo para la previa: el índice (en `nombresPorPieza`) de la
+   *  pieza que la trabajadora tiene enfocada. No viaja al ERP ni entra en la
+   *  huella de lo firmado (`huellaDeBordado`). */
+  piezaEnVista?: number | undefined;
+  /** 2026-11-17 · Sólo para la pantalla: el renglón 1 que había ANTES de
+   *  prender «un nombre por pieza», para devolverlo al apagarlo. No viaja al
+   *  ERP (pedido-solicitud copia campo por campo) ni entra en la huella. */
+  textoAntesDePorPieza?: string | undefined;
   /** Fallos que el NT rechazaría, calculados por la pantalla del texto con la
    *  medida viva de la posición (`revisarTextoBordado`). Bloquean «Generar». */
   fallosDelErp?: readonly string[] | undefined;
 };
 
 export type RenglonDeTexto = { hiloClave: string | null; tipoLetra: string | null };
+
+/** El texto que se DIBUJA en la previa: con un nombre por pieza, el renglón 1
+ *  es el nombre de la pieza enfocada (`piezaEnVista`); si no hay, `t` igual. */
+export function textoDeVista(t: TextoBordado): TextoBordado {
+  const k = t.piezaEnVista;
+  const nombre = k == null ? "" : (t.nombresPorPieza?.[k]?.textos[0] ?? "").trim();
+  if (!nombre) return t;
+  const lineas = t.texto.split("\n");
+  lineas[0] = nombre;
+  return { ...t, texto: lineas.join("\n") };
+}
+
+type NombreDePieza = { textos: string[]; talla: string; cantidad: number };
+
+/** Prende (con `filas`) o apaga «un nombre por pieza». Al prender guarda el
+ *  renglón 1 de entonces; al apagar lo devuelve, para que el texto común no se
+ *  quede con el nombre de la primera pieza. */
+export function alternarNombrePorPieza(t: TextoBordado, filas: NombreDePieza[]): TextoBordado {
+  const lineas = t.texto.split("\n");
+  if ((t.nombresPorPieza?.length ?? 0) === 0)
+    return {
+      ...t,
+      nombresPorPieza: filas,
+      piezaEnVista: undefined,
+      textoAntesDePorPieza: lineas[0] ?? "",
+    };
+  if (t.textoAntesDePorPieza != null) lineas[0] = t.textoAntesDePorPieza;
+  return {
+    ...t,
+    texto: lineas.join("\n"),
+    nombresPorPieza: undefined,
+    piezaEnVista: undefined,
+    textoAntesDePorPieza: undefined,
+  };
+}
+
+/** Pone la lista por pieza. El renglón 1 de `t.texto` guarda el primer nombre
+ *  capturado (la tira, el cajón y «Generar» lo leen); si no hay ninguno, se
+ *  queda el que había. `reiniciar` (Ajustar/Repartir: las filas cambian de
+ *  lugar) suelta la pieza enfocada; si no, se suelta sólo si quedó fuera. */
+export function conNombresPorPieza(
+  t: TextoBordado,
+  filas: NombreDePieza[],
+  reiniciar = false,
+): TextoBordado {
+  const lineas = t.texto.split("\n");
+  const primero = filas.find((f) => (f.textos[0] ?? "").trim() !== "")?.textos[0];
+  if (primero != null) lineas[0] = primero;
+  const k = t.piezaEnVista;
+  return {
+    ...t,
+    nombresPorPieza: filas,
+    texto: lineas.join("\n"),
+    piezaEnVista: reiniciar || k == null || k >= filas.length ? undefined : k,
+  };
+}
 
 /** El hilo y la letra efectivos del renglón `i` (0-based). */
 export function renglonEfectivo(t: TextoBordado, i: number): RenglonDeTexto {

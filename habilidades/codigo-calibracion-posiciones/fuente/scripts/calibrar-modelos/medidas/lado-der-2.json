@@ -1,0 +1,502 @@
+{
+ "CACSML0A2203C-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 46,
+   "y": 27,
+   "ancho": 20
+  },
+  "puno": {
+   "x": 57,
+   "y": 93,
+   "ancho": 10
+  }
+ },
+ "CACSML0A2978C-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 45,
+   "y": 27,
+   "ancho": 22
+  },
+  "puno": {
+   "x": 55.5,
+   "y": 95,
+   "ancho": 9
+  }
+ },
+ "CACSMLPK1678C-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 47,
+   "y": 26,
+   "ancho": 22
+  },
+  "puno": {
+   "x": 57.5,
+   "y": 95,
+   "ancho": 9
+  }
+ },
+ "CACSPMLB5501C-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 46,
+   "y": 29,
+   "ancho": 20
+  },
+  "puno": {
+   "x": 61,
+   "y": 96,
+   "ancho": 10
+  }
+ },
+ "CACSPMLB5502C-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 46,
+   "y": 26,
+   "ancho": 20
+  },
+  "puno": {
+   "x": 60,
+   "y": 97,
+   "ancho": 10
+  }
+ },
+ "CAEJSCBS67S4C-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 41,
+   "y": 26,
+   "ancho": 22
+  },
+  "puno": {
+   "x": 56,
+   "y": 96,
+   "ancho": 10
+  }
+ },
+ "CAEJSLBS6602C-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 41,
+   "y": 24,
+   "ancho": 22
+  },
+  "puno": null,
+  "nota": "puño cortado por el encuadre (la manga sigue bajo el borde inferior)"
+ },
+ "CAEJSMCO0101C-lado-der": {
+  "manga": "corta",
+  "manga_pt": {
+   "x": 48,
+   "y": 26,
+   "ancho": 18
+  },
+  "puno": null,
+  "nota": "negra sin contraste; bastilla de la manga estimada ~y45"
+ },
+ "CAEJSMLE06F6C-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 48,
+   "y": 27,
+   "ancho": 20
+  },
+  "puno": {
+   "x": 57,
+   "y": 95,
+   "ancho": 10
+  }
+ },
+ "CAEJSMLE6292C-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 44,
+   "y": 27,
+   "ancho": 20
+  },
+  "puno": {
+   "x": 55,
+   "y": 97,
+   "ancho": 10
+  }
+ },
+ "CAEJSMLJ67S4C-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 43,
+   "y": 27,
+   "ancho": 20
+  },
+  "puno": {
+   "x": 54,
+   "y": 96,
+   "ancho": 9
+  }
+ },
+ "CAEJSMLJ68E9C-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 44,
+   "y": 27,
+   "ancho": 20
+  },
+  "puno": {
+   "x": 55,
+   "y": 96,
+   "ancho": 10
+  }
+ },
+ "CAEJSRBS68V1C-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 43,
+   "y": 27,
+   "ancho": 20
+  },
+  "puno": {
+   "x": 57,
+   "y": 96,
+   "ancho": 10
+  }
+ },
+ "CAISML0A3021C-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 49,
+   "y": 27,
+   "ancho": 20
+  },
+  "puno": {
+   "x": 60,
+   "y": 94,
+   "ancho": 10
+  }
+ },
+ "CAVSML0F4302C-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 48,
+   "y": 27,
+   "ancho": 22
+  },
+  "puno": {
+   "x": 63,
+   "y": 93,
+   "ancho": 11
+  }
+ },
+ "CHISCAZI6510U-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 47,
+   "y": 27,
+   "ancho": 24
+  },
+  "puno": {
+   "x": 58,
+   "y": 97,
+   "ancho": 11
+  },
+  "nota": "chamarra; puño apenas entra en el borde inferior"
+ },
+ "CHISFC0B1201U-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 47,
+   "y": 30,
+   "ancho": 20
+  },
+  "puno": {
+   "x": 55,
+   "y": 97.5,
+   "ancho": 12
+  },
+  "nota": "chamarra con puño de resorte; cortado parcialmente por el encuadre"
+ },
+ "CHISFC0B1210U-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 46,
+   "y": 30,
+   "ancho": 20
+  },
+  "puno": {
+   "x": 54,
+   "y": 97.5,
+   "ancho": 12
+  },
+  "nota": "chamarra con puño de resorte; cortado parcialmente por el encuadre"
+ },
+ "CHISR00G4510U-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 46,
+   "y": 28,
+   "ancho": 22
+  },
+  "puno": {
+   "x": 67,
+   "y": 98,
+   "ancho": 10
+  },
+  "nota": "rompevientos; puño elástico cortado parcialmente por el encuadre"
+ },
+ "FICB000L2802U-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 46,
+   "y": 26,
+   "ancho": 22
+  },
+  "puno": {
+   "x": 57.5,
+   "y": 83,
+   "ancho": 12
+  },
+  "nota": "filipina con puño doblado (banda x50-65, y76-89)"
+ },
+ "FICSCVUL28C9U-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 47,
+   "y": 25,
+   "ancho": 22
+  },
+  "puno": {
+   "x": 59,
+   "y": 80,
+   "ancho": 12
+  },
+  "nota": "filipina con puño doblado con vivo (x51-68, y73-88)"
+ },
+ "FICSLF0B55M3D-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 42,
+   "y": 25,
+   "ancho": 22
+  },
+  "puno": {
+   "x": 51,
+   "y": 84,
+   "ancho": 14
+  },
+  "nota": "filipina dama con puño doblado (x40-62, y79-89)"
+ },
+ "FICSMCVE0832U-lado-der": {
+  "manga": "corta",
+  "manga_pt": {
+   "x": 43,
+   "y": 27,
+   "ancho": 20
+  },
+  "puno": null
+ },
+ "JCCSCC0D0319D-lado-der": {
+  "manga": "corta",
+  "manga_pt": {
+   "x": 43,
+   "y": 19,
+   "ancho": 20
+  },
+  "puno": null
+ },
+ "JCCSCV0D0619D-lado-der": {
+  "manga": "corta",
+  "manga_pt": {
+   "x": 44,
+   "y": 17,
+   "ancho": 20
+  },
+  "puno": null
+ },
+ "JCCSCV0D06L2D-lado-der": {
+  "manga": "corta",
+  "manga_pt": {
+   "x": 45,
+   "y": 17,
+   "ancho": 20
+  },
+  "puno": null
+ },
+ "JQCSCODB6411D-lado-der": {
+  "manga": "corta",
+  "manga_pt": {
+   "x": 47,
+   "y": 17,
+   "ancho": 20
+  },
+  "puno": null
+ },
+ "JQCSDCPB5501D-lado-der": {
+  "manga": "corta",
+  "manga_pt": {
+   "x": 47,
+   "y": 15,
+   "ancho": 20
+  },
+  "puno": null
+ },
+ "JQCSDCPB5510D-lado-der": {
+  "manga": "corta",
+  "manga_pt": {
+   "x": 43,
+   "y": 15,
+   "ancho": 20
+  },
+  "puno": null
+ },
+ "JQHSBLCB5501C-lado-der": {
+  "manga": "corta",
+  "manga_pt": {
+   "x": 45,
+   "y": 12,
+   "ancho": 18
+  },
+  "puno": null,
+  "nota": "negra sin contraste; manga muy corta, bastilla ~y22-37"
+ },
+ "OVIMLRCA2711C-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 43,
+   "y": 23,
+   "ancho": 20
+  },
+  "puno": {
+   "x": 53,
+   "y": 89,
+   "ancho": 12
+  },
+  "nota": "overol; cinta reflejante en la manga a y31-39, el punto queda arriba"
+ },
+ "OVIMLRSA2743C-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 44,
+   "y": 21,
+   "ancho": 20
+  },
+  "puno": {
+   "x": 53,
+   "y": 73,
+   "ancho": 12
+  },
+  "nota": "overol; brazo doblado, puño a la cintura"
+ },
+ "OVISMLCA3843C-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 45,
+   "y": 21,
+   "ancho": 20
+  },
+  "puno": {
+   "x": 53,
+   "y": 78.5,
+   "ancho": 12
+  },
+  "nota": "overol; cinta reflejante a y28-35, el punto queda arriba"
+ },
+ "OVISMLCA6810C-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 43,
+   "y": 24,
+   "ancho": 20
+  },
+  "puno": {
+   "x": 52,
+   "y": 87,
+   "ancho": 12
+  },
+  "nota": "overol marino; cinta reflejante a y33-40; puño dudoso (sin contraste, estimado por el gemelo 3843)"
+ },
+ "OVISMLSB1743C-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 45,
+   "y": 24,
+   "ancho": 22
+  },
+  "puno": {
+   "x": 50,
+   "y": 85,
+   "ancho": 14
+  },
+  "nota": "overol; brazo doblado, puño a la cadera"
+ },
+ "PLCCRMLA3710U-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 44,
+   "y": 26,
+   "ancho": 20
+  },
+  "puno": {
+   "x": 57,
+   "y": 97,
+   "ancho": 10
+  },
+  "nota": "playera marino sin contraste; puño dudoso y casi cortado por el encuadre"
+ },
+ "PLCSCR0A3701U-lado-der": {
+  "manga": "corta",
+  "manga_pt": {
+   "x": 50,
+   "y": 18,
+   "ancho": 20
+  },
+  "puno": null
+ },
+ "PLCSCTPD03O7C-lado-der": {
+  "manga": "corta",
+  "manga_pt": {
+   "x": 51,
+   "y": 26,
+   "ancho": 20
+  },
+  "puno": null
+ },
+ "PLCSDTPD0304D-lado-der": {
+  "manga": "corta",
+  "manga_pt": {
+   "x": 44,
+   "y": 21,
+   "ancho": 20
+  },
+  "puno": null
+ },
+ "PLCSTPDJ6301D-lado-der": {
+  "manga": "corta",
+  "manga_pt": {
+   "x": 46,
+   "y": 19,
+   "ancho": 18
+  },
+  "puno": null
+ },
+ "SUCS702J4801U-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 46,
+   "y": 29,
+   "ancho": 22
+  },
+  "puno": null,
+  "nota": "sudadera; el puño queda fuera del encuadre (la manga sigue bajo el borde inferior)"
+ },
+ "SUCS702J4841U-lado-der": {
+  "manga": "larga",
+  "manga_pt": {
+   "x": 44,
+   "y": 29,
+   "ancho": 22
+  },
+  "puno": null,
+  "nota": "sudadera; el puño queda fuera del encuadre (la manga sigue bajo el borde inferior)"
+ }
+}

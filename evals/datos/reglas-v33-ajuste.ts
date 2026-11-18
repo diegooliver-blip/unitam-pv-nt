@@ -46,9 +46,15 @@ console.log("\nLa matriz está completa y es real");
  * llave Id_PosicionPrenda) y pvuPosicionPrendaDetalle (53 466 posición × talla).
  * La prueba amarra el archivo a sí mismo Y a esas cifras: si un reimportado
  * pierde filas, truena. */
+/* 2026-11-18 · 5 830 = las 5 782 del volcado + 48 que el ERP vivo dio de alta
+ * después (Estatus 1, con SKU ligado; `scripts/compactar-matriz.mjs`), con 396
+ * combinaciones posición × talla: 53 466 + 396 = 53 862. Consulta sobre las 48:
+ *   SELECT COUNT(DISTINCT Id_PosicionPrenda), SUM(CASE WHEN Estatus = 1 THEN 1 ELSE 0 END), (SELECT COUNT(*) FROM
+ *   (SELECT DISTINCT Id_PosicionPrenda, Talla FROM pvuPosicionPrendaDetalle WHERE Id IN (…48)))
+ *   → 48 · 48 · 396. */
 comprobar(
-  "5782 posiciones cargadas (volcado completo)",
-  POSICIONES.length === 5782,
+  "5830 posiciones cargadas (volcado completo + 48 vivas)",
+  POSICIONES.length === 5830,
   String(POSICIONES.length),
 );
 comprobar(
@@ -57,8 +63,8 @@ comprobar(
 );
 const combinaciones = POSICIONES.reduce((n, p) => n + Object.keys(p.medidas).length, 0);
 comprobar(
-  "53466 combinaciones posición × talla, y son las que hay cargadas",
-  COBERTURA.combinacionesPosicionTalla === 53466 && combinaciones === 53466,
+  "53862 combinaciones posición × talla, y son las que hay cargadas",
+  COBERTURA.combinacionesPosicionTalla === 53862 && combinaciones === 53862,
   String(combinaciones),
 );
 comprobar(

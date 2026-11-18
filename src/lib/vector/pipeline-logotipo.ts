@@ -21,9 +21,13 @@
  * que volver a tomar y NINGÚN arte. Si el trazo falla, sale `sin-vector` con
  * el motivo y el PNG recortado, marcado: el vector no se finge. */
 
-import { separarDelFondoRobusto, sinEmpaqueEnElMarco } from "@/lib/vector/contraformas";
+import { separarDelFondoAunChica, sinEmpaqueEnElMarco } from "@/lib/vector/contraformas";
 import { sinRayaDeLaOrilla } from "@/lib/vector/sin-reflejo";
-import { conInteriorLleno, fondoEsLiso } from "@/lib/vector/interior-lleno";
+import {
+  conContraformasDeLetrasAbiertas,
+  conInteriorLleno,
+  fondoEsLiso,
+} from "@/lib/vector/interior-lleno";
 import { compilarVector, sinHalo, type Compilado } from "@/lib/vector/compilar";
 import { colorDelFondoQuitado } from "@/lib/vector/trazar";
 import type { Localizacion } from "@/lib/vector/localizar-logotipo";
@@ -352,7 +356,7 @@ export function* etapasDelPipeline(
   /* Con ruido en la foto, la inundación decide sobre una copia con mediana
    * (los colores trazados siguen siendo los originales). Ver
    * `separarDelFondoRobusto` en contraformas.ts. */
-  let separacion = separarDelFondoRobusto(recorteOriginal);
+  let separacion = separarDelFondoAunChica(recorteOriginal);
   /* v18 · A LA TINTA ANTES DE LIMPIAR: si la tinta ocupa una parte chica de
    * una foto grande (el logotipo en una esquina de 4 000 px), lo que sigue
    * —halo, raya, empaque, reflejo— corre sobre la caja de la tinta con aire
@@ -403,7 +407,10 @@ export function* etapasDelPipeline(
   /* Diego, 2026-10-26: dentro del logotipo no se recorta nada. Fondo es sólo
    * lo que se conecta con la orilla; lo encerrado vuelve a tinta con sus
    * píxeles ORIGINALES (no los del repintado de reflejo). Ver interior-lleno.ts. */
-  const interior = quitar
+  /* Diego, 2026-11-16: el hueco de una LETRA (A, R, O, 8…) del color del
+   * fondo es fondo; el blanco de diseño de un escudo o una flama se queda.
+   * Ver `conContraformasDeLetrasAbiertas` en interior-lleno.ts. */
+  const lleno = quitar
     ? conInteriorLleno(
         mascaraDelBorde,
         recorteOriginal.width,
@@ -417,6 +424,9 @@ export function* etapasDelPipeline(
         undefined,
         fondoLiso,
       )
+    : null;
+  const interior = lleno
+    ? conContraformasDeLetrasAbiertas(mascaraDelBorde, lleno, recorteOriginal)
     : null;
   const mascara = interior ? interior.mascara : mascaraDelBorde;
   let recorte = recorteDelBorde;
@@ -470,7 +480,12 @@ export function* etapasDelPipeline(
 
   yield { tipo: "empieza", id: "centrar" };
   t = ahora();
-  const alContorno = ajustarAlContorno(recorte, mascara, opciones.margen ?? MARGEN_PAREJO);
+  /* La orilla suave (antialias des-mezclado del fondo) sólo cuando se quitó
+   * un fondo de verdad: es la imagen que se ENSEÑA y se exporta como PNG; la
+   * binaria sigue para trazar, medir y bordar (`ajuste-al-contorno.ts`). */
+  const alContorno = ajustarAlContorno(recorte, mascara, opciones.margen ?? MARGEN_PAREJO, {
+    orillaSuave: limpiar,
+  });
   /* La caja «en la entrada» se declara sobre `recorte` (el del pre-análisis,
    * ya con la luz normalizada), no sobre la caja de limpieza de v18. */
   if (alContorno && recortadoALaTinta)
@@ -493,7 +508,7 @@ export function* etapasDelPipeline(
         : "Sin el fondo no quedó tinta: no hay logotipo que recortar.",
       ms: msCentrar,
     },
-    alContorno ? { imagen: alContorno.imagen } : {},
+    alContorno ? { imagen: alContorno.imagenConOrilla ?? alContorno.imagen } : {},
   );
 
   if (!alContorno) {

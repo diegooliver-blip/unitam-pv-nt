@@ -34,8 +34,10 @@ import {
   paraComparar,
   partirSkuConTalla,
 } from "@/lib/busqueda-rapida";
-import { useContador, useSalida, volarAlCarrito } from "@/lib/motion";
+import { useContador, useSalida } from "@/lib/motion";
 import "./prendas-tela.css";
+import "./catalogo-alta-costura.css";
+import { abrirFotoDesdeLaTarjeta, recordarFotoDeLaTarjeta, volarConHilo } from "./vuelo-al-carrito";
 import { listaErp, precioDelRenglon, tablaDeLaRespuesta } from "@/server/pedidos/precio-vivo";
 import { ComprasAnteriores } from "./ComprasAnteriores";
 import {
@@ -449,6 +451,7 @@ export function Paso2Prendas({
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Buscar: playera, polo, filipina, color, modelo…"
+            enterKeyHint="search"
             className="tela-campo"
           />
         </label>
@@ -476,6 +479,9 @@ export function Paso2Prendas({
               key={c.clase}
               type="button"
               aria-pressed={clase === c.clase}
+              /* Sin resultados con esta búsqueda: tono bajo, sin quitarlo ni
+               * moverlo (v44 S-H5). */
+              aria-disabled={conTexto && c.n === 0 && clase !== c.clase ? true : undefined}
               onClick={(ev) => {
                 setClase(c.clase);
                 centrarChip(ev.currentTarget);
@@ -605,11 +611,14 @@ export function Paso2Prendas({
                 const rango = rangoPrenda(m.sku, lista);
                 const agotada = agotados.has(m.sku.toUpperCase());
                 return (
-                  <li key={m.sku}>
+                  <li key={m.sku} style={{ "--i": i } as React.CSSProperties}>
                     <button
                       type="button"
                       data-testid="tarjeta-prenda"
-                      onClick={() => abrirFicha(m)}
+                      onClick={(ev) => {
+                        recordarFotoDeLaTarjeta(ev.currentTarget);
+                        abrirFicha(m);
+                      }}
                       disabled={agotada}
                       aria-disabled={agotada}
                       className={`prendas-tarjeta ${agotada ? "opacity-60" : ""}`}
@@ -632,7 +641,7 @@ export function Paso2Prendas({
                             className="foto-lazy"
                           />
                         ) : (
-                          <span className="grid size-full place-items-center px-3 text-center">
+                          <span className="prendas-tarjeta__pendiente">
                             <span>
                               <ImageOff
                                 className="mx-auto size-7 text-[var(--tela-texto-2)] opacity-50"
@@ -680,13 +689,17 @@ export function Paso2Prendas({
                           </span>
                         )}
                         <span className="prendas-tarjeta__precio">
-                          {!m.cotizable
-                            ? null
-                            : rango
-                              ? rango.max > rango.min
-                                ? `desde ${formatoMXN(rango.min)}`
-                                : formatoMXN(rango.min)
-                              : "sin precio en esta lista"}
+                          {!m.cotizable ? null : rango ? (
+                            <>
+                              {/* Etiqueta de papel: el monto manda, «desde» y
+                               * «+ IVA» bajan de voz (mismo texto). */}
+                              {rango.max > rango.min && <small>desde </small>}
+                              <b>{formatoMXN(rango.min)}</b>
+                              <small> + IVA</small>
+                            </>
+                          ) : (
+                            "sin precio en esta lista"
+                          )}
                         </span>
                       </span>
                     </button>
@@ -958,8 +971,14 @@ function FichaPrenda({
       setAlto(Math.max(360, Math.floor(fondo - el.getBoundingClientRect().top - 14)));
     };
     medir();
+    /* La foto de la tarjeta llega a su lugar (FLIP): se mide ya con el alto
+     * puesto, en el cuadro siguiente. */
+    const cuadro = requestAnimationFrame(() => abrirFotoDesdeLaTarjeta(fotoRef.current));
     window.addEventListener("resize", medir);
-    return () => window.removeEventListener("resize", medir);
+    return () => {
+      cancelAnimationFrame(cuadro);
+      window.removeEventListener("resize", medir);
+    };
   }, []);
 
   return (
@@ -979,7 +998,7 @@ function FichaPrenda({
             <div className="flex min-h-0 flex-col gap-2 bg-[var(--tela-navy-suave)] p-4 sm:overflow-y-auto">
               <div
                 ref={fotoRef}
-                className="relative aspect-[3/4] w-full overflow-hidden rounded-[18px] bg-[var(--tela-fondo)] sm:aspect-auto sm:min-h-0 sm:flex-1"
+                className="hoja-foto-tela relative aspect-[3/4] w-full overflow-hidden rounded-[18px] sm:aspect-auto sm:min-h-0 sm:flex-1"
               >
                 {galeria.length > 0 ? (
                   <img
@@ -1148,7 +1167,11 @@ function FichaPrenda({
                               {pocas.replace(" en stock", "")}
                             </span>
                           )}
-                          {n > 0 && <span className="prendas-talla__piezas">{n}</span>}
+                          {n > 0 && (
+                            <span key={n} className="prendas-talla__piezas">
+                              {n}
+                            </span>
+                          )}
                         </button>
                       );
                     })}
@@ -1216,7 +1239,11 @@ function FichaPrenda({
                             onFocus={(e) => e.currentTarget.select()}
                             ref={(el) => {
                               if (el && recienAbierta === s.sku) {
-                                el.focus();
+                                /* El renglón entero sobre la barra «Al carrito»
+                                 * (v44 T-H7, 1080×810): sin esto la fila quedaba
+                                 * cortada bajo el pie de la ficha. */
+                                el.focus({ preventScroll: true });
+                                el.closest("li")?.scrollIntoView({ block: "nearest" });
                                 setRecienAbierta(null);
                               }
                             }}
@@ -1387,14 +1414,20 @@ function FichaPrenda({
                   {marcadas.length === 1 ? "talla" : "tallas"}
                 </p>
                 {/* El monto NO se anima (04-camino-rapido): se lee tal cual. */}
-                <p className="prendas-hoja__titulo text-2xl tabular-nums">{formatoMXN(prendas)}</p>
+                <p
+                  className="prendas-hoja__titulo text-2xl tabular-nums"
+                  data-testid="subtotal-ficha"
+                >
+                  {formatoMXN(prendas)} {/* La misma marca que el precio por pieza (v44 H11). */}
+                  <span className="text-xs font-semibold text-[var(--tela-texto-2)]">+ IVA</span>
+                </p>
               </div>
             )}
             <button
               type="button"
               disabled={piezas === 0}
               onClick={() => {
-                volarAlCarrito(fotoRef.current);
+                volarConHilo(fotoRef.current);
                 onAgregar(renglones(), false);
                 /* Se limpia lo capturado (un segundo toque no duplica) y la
                  * ficha se cierra sola (Diego, 2026-10-19). */
@@ -1403,7 +1436,6 @@ function FichaPrenda({
                 cerrar();
               }}
               className="tela-boton-hilo"
-              data-variante="suave"
             >
               <ShoppingCart className="size-5" />
               Al carrito
@@ -1413,6 +1445,8 @@ function FichaPrenda({
               disabled={piezas === 0}
               onClick={() => onAgregar(renglones(), true)}
               className="tela-boton-hilo"
+              data-avanza="si"
+              data-bordar=""
             >
               Bordar
             </button>

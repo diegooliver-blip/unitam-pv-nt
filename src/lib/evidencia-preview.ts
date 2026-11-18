@@ -871,7 +871,11 @@ export function huellaDeBordado(el: EleccionVista, posicion: string): HuellaDeBo
       modo: el.modo,
       logo: el.logo,
       imagen,
-      texto: el.modo === "texto" ? el.texto : null,
+      /* La pieza enfocada sólo mueve la previa: no tira la firma. */
+      texto:
+        el.modo === "texto"
+          ? { ...el.texto, piezaEnVista: undefined, textoAntesDePorPieza: undefined }
+          : null,
       ...medida,
       fondo,
       hilos,
