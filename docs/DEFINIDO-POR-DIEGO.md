@@ -2572,3 +2572,13 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
 - Toda duda se contesta en el ERP (SQL Server), no se le pregunta a Diego.
 - **La copia:** el código que calibra queda guardado aparte en `habilidades/codigo-calibracion-posiciones/`
   con su manifiesto, como el recorte.
+
+## 2026-11-19 · Catálogo sin nombre en la tarjeta
+
+- **La tarjeta del catálogo no lleva el nombre de la prenda** (Diego: «que no se vean los nombres
+  de las camisas, que se vean solamente las previsualizaciones de las prendas más grande y ya
+  cuando le pican, que salga el nombre así como está»). La foto ocupa el alto que dejaba el
+  nombre; la familia/color y el precio se quedan. Al picarle, la ficha muestra el nombre igual
+  que antes. Sustituye el nombre de hasta 3 renglones de v44 H18 (`Paso2Prendas.tsx`).
+  Excepción por placeholder honesto: la prenda **sin foto** («Foto pendiente») conserva su
+  nombre, porque sin foto ni nombre la tarjeta no diría qué prenda es.

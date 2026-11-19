@@ -375,6 +375,14 @@
           "estado": "hecho",
           "fecha": "2026-11-06",
           "detalle": "Verificado en el NT el 5-nov: PB 10644 (pendiente: DIGITALIZACIO ×1, $160.00, observación) y PB 10646 (con logotipo: alta PB535 Grande LG001B con imagen, pvpeddigit). Pide descripción y tela en su pantalla; tamaño por medida. Regresión: PB 10642 (polo, 2 digitalizaciones por tamaño) y PB 10643 (gorra). 2026-11-06: pvlogoobserv es la caja «¿Algo más específico?» (Diego); la digitalización ya la tiene: con logotipo va a pvlogoobserv antes de lo planeado, pendiente va a pvpedobserv."
+        },
+        {
+          "id": "catalogo-sin-nombre-19nov",
+          "titulo": "Catálogo sin nombre en la tarjeta: la foto manda, el nombre sale al picarle",
+          "estado": "hecho",
+          "fecha": "2026-11-19",
+          "commit": "PENDIENTE",
+          "detalle": "Tarjeta con foto sin nombre (la foto gana el alto: 73→124 px a 1536×730); la prenda sin foto conserva su nombre (placeholder honesto). e2e v44 H18 al día."
         }
       ]
     },

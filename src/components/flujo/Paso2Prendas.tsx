@@ -553,13 +553,10 @@ export function Paso2Prendas({
                 <li key={i}>
                   <span aria-hidden className="prendas-tarjeta">
                     <span className="prendas-tarjeta__foto" />
-                    {/* Las mismas tres líneas que la tarjeta real (nombre de 2
-                     * renglones, familia, precio): la rejilla no cambia de
-                     * medida al llegar el catálogo. */}
+                    {/* Las mismas líneas que la tarjeta real con foto (familia y
+                     * precio; sin nombre desde el 2026-11-19): la rejilla no
+                     * cambia de medida al llegar el catálogo. */}
                     <span className="prendas-tarjeta__info">
-                      <span className="prendas-tarjeta__nombre">
-                        <span className="esqueleto__renglon" style={{ width: "80%" }} />
-                      </span>
                       <span className="prendas-familia">{" "}</span>
                       <span className="prendas-tarjeta__precio">
                         <span className="esqueleto__renglon" style={{ width: "40%" }} />
@@ -660,9 +657,15 @@ export function Paso2Prendas({
                         )}
                       </span>
                       <span className="prendas-tarjeta__info">
-                        <span className="prendas-tarjeta__nombre" title={m.descripcion}>
-                          {nombresEnTarjeta[i] ?? m.descripcion}
-                        </span>
+                        {/* SIN NOMBRE EN LA TARJETA (Diego, 2026-11-19): la foto
+                         * manda y el nombre sale al picarle, en la ficha. Sólo
+                         * la prenda SIN foto lo conserva: sin foto ni nombre
+                         * la tarjeta no diría qué es (placeholder honesto). */}
+                        {!foto && (
+                          <span className="prendas-tarjeta__nombre" title={m.descripcion}>
+                            {nombresEnTarjeta[i] ?? m.descripcion}
+                          </span>
+                        )}
                         <span className="prendas-familia" data-testid="familia-prenda">
                           {/* La familia solo cuando el filtro es «Todas»: con
                            * una familia elegida arriba, repetirla aquí truncaba

@@ -99,15 +99,21 @@ test.describe("S-H3 · firma en 810×1080", () => {
 test.describe("H18 · catálogo en 1536×730", () => {
   test.use({ viewport: { width: 1536, height: 730 } });
 
-  test("el nombre de la tarjeta llega a 3 renglones sin encimarse", async ({ page }) => {
+  /* 2026-11-19 (Diego): la tarjeta con foto ya no lleva nombre; sale al picarle. */
+  test("la tarjeta con foto no lleva nombre y no se enciman", async ({ page }) => {
     await entrar(page);
     await altaRapida(page, "CLIENTE CATALOGO");
-    const nombres = page.locator(".prendas-tarjeta__nombre");
-    await expect(nombres.first()).toBeVisible({ timeout: 20_000 });
+    const fotos = page.locator('[data-testid="tarjeta-prenda"] .prendas-tarjeta__foto > img');
+    await expect(fotos.first()).toBeVisible({ timeout: 20_000 });
 
     const datos = await page.evaluate(() => {
-      const nombre = document.querySelector<HTMLElement>(".prendas-tarjeta__nombre")!;
-      const estilo = getComputedStyle(nombre);
+      const conFotoYNombre = [
+        ...document.querySelectorAll<HTMLElement>('[data-testid="tarjeta-prenda"]'),
+      ].filter(
+        (t) =>
+          t.querySelector(".prendas-tarjeta__foto > img") &&
+          t.querySelector(".prendas-tarjeta__nombre"),
+      ).length;
       const tarjetas = [...document.querySelectorAll<HTMLElement>(".prendas-tarjeta")]
         .map((t) => t.getBoundingClientRect())
         .filter((r) => r.width > 0 && r.height > 0);
@@ -128,13 +134,13 @@ test.describe("H18 · catálogo en 1536×730", () => {
         },
       ).length;
       return {
-        clamp: estilo.getPropertyValue("-webkit-line-clamp"),
+        conFotoYNombre,
         encimadas,
         infoFuera,
       };
     });
 
-    expect(datos.clamp).toBe("3");
+    expect(datos.conFotoYNombre).toBe(0);
     expect(datos.encimadas).toBe(0);
     expect(datos.infoFuera).toBe(0);
   });
