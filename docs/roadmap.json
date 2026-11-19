@@ -381,7 +381,7 @@
           "titulo": "Catálogo sin nombre en la tarjeta: la foto manda, el nombre sale al picarle",
           "estado": "hecho",
           "fecha": "2026-11-19",
-          "commit": "PENDIENTE",
+          "commit": "d8622b7c",
           "detalle": "Tarjeta con foto sin nombre (la foto gana el alto: 73→124 px a 1536×730); la prenda sin foto conserva su nombre (placeholder honesto). e2e v44 H18 al día."
         }
       ]
