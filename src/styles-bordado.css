@@ -2891,8 +2891,15 @@ body .prenda-libre[data-soltar-sobre="no-disponible"] .prenda-libre__punto {
 .prenda-marca[data-texto] {
   pointer-events: none;
   z-index: 3;
+  /* Previa 2026-11-23 (defecto 3): el botón del texto ya está en SU caja real
+   * (escena); sin el blanco de 44 px ni el aro de foco que tapaban el texto. */
+  min-height: 0;
+  outline: none;
 }
-.prenda-marca[data-texto] > svg {
+.prenda-marca[data-texto]:focus-visible {
+  outline: none;
+}
+.prenda-marca[data-texto] > * {
   pointer-events: auto;
   box-sizing: content-box;
   padding: 4px 0;

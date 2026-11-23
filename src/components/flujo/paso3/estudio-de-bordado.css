@@ -1702,3 +1702,70 @@ body:has([data-testid="estudio-de-arreglo"]) .agregar-otro {
     width: 100%;
   }
 }
+
+/* ── PREVIA 2026-11-23 (D4/D5/D6) ─────────────────────────────────────────
+ * Escenario más alto en pantallas bajas (1536×730): la prenda crece con el
+ * panel. La mini-barra del bordado seleccionado flota encima de su grupo
+ * (logotipo + texto de la zona), contra-escalada contra la lente. */
+@media (min-width: 1200px) and (max-height: 899px) {
+  .estudio-editor[data-estudio="si"][data-subpaso] {
+    --alto-estudio: max(440px, calc(100dvh - 190px));
+  }
+  .estudio-editor[data-estudio="si"][data-subpaso][data-con-prenda="si"] > .estudio-prenda-grande {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+}
+.estudio-minibarra {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--tela-navy) 92%, transparent);
+  color: var(--color-neutral-0);
+  box-shadow: var(--elevation-3);
+  flex-wrap: wrap;
+  justify-content: center;
+  width: max-content;
+  max-width: 290px;
+  border-radius: 20px;
+  transform-origin: 0 0;
+  transform: scale(var(--contra, 1)) translate(-50%, calc(-100% - 10px));
+  pointer-events: auto;
+}
+.estudio-minibarra > button {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: inherit;
+  background: color-mix(in oklab, var(--color-neutral-0) 12%, transparent);
+}
+.estudio-minibarra > button[aria-pressed="true"] {
+  background: var(--tela-azure);
+}
+.estudio-minibarra > button[data-destruye] {
+  background: color-mix(in oklab, var(--color-neutral-0) 92%, transparent);
+  color: var(--tela-navy);
+}
+.estudio-minibarra > button:disabled {
+  opacity: 0.4;
+}
+.estudio-minibarra > span {
+  font-size: 13px;
+  font-weight: 700;
+  min-width: 3.2em;
+  text-align: center;
+}
+/* El texto seleccionado: contorno fino pegado a su caja, no un aro. */
+.prenda-marca[data-texto][data-enfocada] > * {
+  outline: 1px solid var(--azure);
+  outline-offset: 1px;
+  border-radius: 2px;
+  box-shadow: none;
+}
