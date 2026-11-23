@@ -33,7 +33,7 @@ const cierre = (page: Page) =>
  *  abre el carrito para aplicarlo a todas las familias. */
 async function bordarGenerarYAplicar(page: Page, parte: string) {
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await expect(estudio(page)).toBeVisible();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();
@@ -63,7 +63,7 @@ test("misma familia: se genera una vez, se aplica a todas y se paga sin volver a
 
   await bordarGenerarYAplicar(page, "Pecho-izquierdo");
   const hoja = carrito(page);
-  await expect(hoja.getByRole("radio", { name: "Lleva bordado", checked: true })).toHaveCount(3);
+  await expect(hoja.getByText(/^(Bordado definido|Falta definir el bordado)$/)).toHaveCount(3);
   await expect(hoja.getByText(/lista, misma vista previa/)).toBeVisible();
   /* Ninguna de la misma familia pide verificarse. */
   await expect(hoja.getByTestId("verifica-este-bordado")).toHaveCount(0);
@@ -91,7 +91,7 @@ test("otra familia: recibe el bordado en su posición equivalente; el resumen ge
    * EQUIVALENTE de su catálogo (`reglas/posiciones-por-familia.md`). Como la
    * clave cambió, el cliente no ha visto esa vista previa: no hereda
    * «generado» y se pide verificar antes de cobrar. */
-  await expect(hoja.getByRole("radio", { name: "Lleva bordado", checked: true })).toHaveCount(3);
+  await expect(hoja.getByText(/^(Bordado definido|Falta definir el bordado)$/)).toHaveCount(3);
   await expect(hoja.getByText("Falta definir el bordado")).toHaveCount(0);
   await expect(hoja.getByTestId("verifica-este-bordado")).toHaveCount(1);
 

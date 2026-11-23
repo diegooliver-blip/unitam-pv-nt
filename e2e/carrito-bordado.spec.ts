@@ -86,10 +86,11 @@ test("Al carrito agrega varias prendas, y el carrito lleva a pagar", async ({ pa
   /* Sin bordado marcado, pagar lleva directo al cierre. */
   await hoja.getByRole("button", { name: "Pagar ahora" }).click();
   await expect(page.getByRole("heading", { name: /revisa y cierra/i })).toBeVisible();
-  /* Y desde el cierre se puede decidir lo mismo: su «Pedido» es de sólo
-   * lectura y «Editar» abre el carrito, donde vive Lleva / Sin bordado. */
+  /* Y desde el cierre se puede bordar cualquiera: su «Pedido» es de sólo
+   * lectura y «Editar» abre el carrito, donde cada prenda trae su botón al
+   * estudio (sin «Lleva / Sin bordado» desde el 2026-11-23). */
   await page.getByTestId("cierre-editar-pedido").click();
-  await expect(carrito(page).getByRole("radio", { name: "Lleva bordado" })).toHaveCount(
+  await expect(carrito(page).getByTestId("personalizar-bordado-partida")).toHaveCount(
     PEDIDO.length,
   );
 });
@@ -119,9 +120,8 @@ test("se marca qué lleva bordado, se copia a todas y se paga", async ({ page })
 
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
   const hoja = carrito(page);
-  const radios = hoja.getByRole("radio", { name: "Lleva bordado" });
-  /* Prender la primera prenda manda directo a personalizarla. */
-  await radios.nth(0).click();
+  /* «Personalizar bordado» de la primera prenda manda directo a personalizarla. */
+  await hoja.getByTestId("personalizar-bordado-partida").nth(0).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
   /* Con varias prendas, la primera pregunta es cuáles llevan bordado. */
   await pasarPrendas(page);
@@ -134,16 +134,21 @@ test("se marca qué lleva bordado, se copia a todas y se paga", async ({ page })
   await page.getByTestId("siguiente-al-tamano").click();
   await asignarPosicion(page, "Pecho izquierdo");
 
-  /* Con un bordado ya definido, prender otra prenda se queda en el carrito. */
+  /* Con un bordado ya definido, la primera lleva bordado y las demás siguen
+   * lisas, cada una con su botón al estudio (sin «Lleva / Sin bordado»
+   * desde el 2026-11-23). */
   await page.getByTitle("Ver lo que llevas en el carrito").click();
-  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(1).click();
   await expect(carrito(page)).toBeVisible();
-  await expect(carrito(page).getByText("Falta definir el bordado")).toHaveCount(1);
+  const llevan = carrito(page).getByText(/^(Bordado definido|Falta definir el bordado)$/);
+  await expect(llevan).toHaveCount(1);
+  await expect(carrito(page).getByText("Falta definir el bordado")).toHaveCount(0);
+  await expect(carrito(page).getByTestId("personalizar-bordado-partida")).toHaveCount(
+    PEDIDO.length,
+  );
 
-  /* UN solo botón (Diego, 2026-10-15): con marcadas sin definir «Pagar ahora»
-   * no aparece; el bordado se copia a todas con el de todas las familias. */
-  await expect(carrito(page).getByRole("button", { name: "Pagar ahora" })).toHaveCount(0);
+  /* El bordado se copia a todas con el de todas las familias. */
   await carrito(page).getByTestId("aplicar-a-todas-las-familias").click();
+  await expect(llevan).toHaveCount(PEDIDO.length);
   /* «Pagar ahora» va SIEMPRE al resumen (2026-10-15, 32b414b): las copias que el
    * cliente aún no ha visto generadas se resuelven desde la alarma del cierre
    * (resolver y volver; ver e2e/v43-alarma-lleva-y-regresa.spec.ts). */
@@ -158,7 +163,7 @@ test("un bordado se aplica a todas las familias desde Revisa y cierra", async ({
 
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
   /* Solo la primera lleva bordado: se define y se va al cierre. */
-  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();
@@ -166,7 +171,13 @@ test("un bordado se aplica a todas las familias desde Revisa y cierra", async ({
   await letraYColorDelTexto(page);
 
   await page.getByTitle("Ver lo que llevas en el carrito").click();
-  /* Falta definirlo: el único botón es «Personalizar el bordado (1 falta)». */
+  /* EMPEZADO SIN POSICIÓN = PENDIENTE (2026-11-23): sin «Lleva bordado» en el
+   * carrito, el texto ya escrito basta para que la prenda diga «Falta definir
+   * el bordado» y «Pagar ahora» se frene; las otras, lisas, no cuentan. El
+   * único botón es «Personalizar el bordado (1 falta)». */
+  await expect(carrito(page).getByText("Falta definir el bordado")).toHaveCount(1);
+  await expect(carrito(page).getByRole("button", { name: "Pagar ahora" })).toHaveCount(0);
+  await expect(carrito(page).getByTestId("personalizar-el-bordado")).toContainText("1 falta");
   await carrito(page).getByTestId("personalizar-el-bordado").click();
   // Sub-pasos del estudio: «Listo» y «Siguiente» hasta el tamaño (ahí sale GENERAR).
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
@@ -179,7 +190,7 @@ test("un bordado se aplica a todas las familias desde Revisa y cierra", async ({
    * «Lleva bordado» marcados. */
   await page.getByTestId("cierre-editar-pedido").click();
   const hoja = carrito(page);
-  const marcadas = hoja.getByRole("radio", { name: "Lleva bordado", checked: true });
+  const marcadas = hoja.getByText(/^(Bordado definido|Falta definir el bordado)$/);
   await expect(marcadas).toHaveCount(1);
 
   await hoja.getByTestId("aplicar-a-todas-las-familias").click();

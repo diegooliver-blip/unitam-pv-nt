@@ -115,7 +115,7 @@ test("los tres atrás regresan exactamente un nivel por el camino de Diego", asy
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
   /* UN solo botón (Diego, 2026-10-15): sin prendas marcadas no hay
    * «Personalizar el bordado»; marcar «Lleva bordado» abre el estudio. */
-  await hoja.getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+  await hoja.getByTestId("personalizar-bordado-partida").nth(0).click();
   await esperarPaso(page, /^4/);
   await capturar(page, "05-estudio");
   for (let i = 0; i < 6 && (await paso(page)) !== "3"; i++) {
@@ -134,11 +134,12 @@ test("los tres atrás regresan exactamente un nivel por el camino de Diego", asy
 
   /* Otra vez al estudio; sin bordado, «Revisar y cerrar» → 5. */
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  /* La prenda sigue marcada y sin bordado definido: el botón único del
-   * carrito ahora es «Personalizar el bordado (1 falta)», no «Pagar ahora». */
-  await expect(hoja.getByRole("radio", { name: "Lleva bordado", checked: true })).toHaveCount(1);
-  await expect(hoja.getByRole("button", { name: "Pagar ahora" })).toHaveCount(0);
-  await hoja.getByTestId("personalizar-el-bordado").click();
+  /* Salir del estudio sin definir nada deja la prenda lisa (sin «Lleva / Sin
+   * bordado» desde el 2026-11-23): no queda «Falta definir», «Pagar ahora»
+   * sigue a mano y el botón grande del carrito vuelve al estudio. */
+  await expect(hoja.getByText(/^(Bordado definido|Falta definir el bordado)$/)).toHaveCount(0);
+  await expect(hoja.getByRole("button", { name: "Pagar ahora" })).toBeVisible();
+  await hoja.getByTestId("editar-logotipo-nuevo").click();
   await esperarPaso(page, /^4/);
   await page.getByText("Este pedido lleva bordado").click();
   await esperarPaso(page, "4");

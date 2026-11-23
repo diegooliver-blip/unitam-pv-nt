@@ -362,12 +362,8 @@ export async function pasarPrendas(page: Page): Promise<void> {
 }
 
 /**
- * MARCAR UNA PRENDA DESDE EL CARRITO Y BORDARLA. Sin el paso 1, la forma de
- * decir «esta también lleva bordado» es el radio «Lleva bordado» de su
- * renglón. Prenderlo manda al estudio en ESA prenda mientras ninguna otra
- * tenga su bordado; si ya hay uno, el carrito se queda abierto y el botón del
- * renglón («Personalizar bordado» / «Editar bordado») es el que lleva.
- * `irAlEstudio: false` solo la marca y deja el carrito abierto.
+ * ABRIR EL ESTUDIO DE UNA PRENDA DESDE EL CARRITO: el botón del renglón
+ * («Personalizar bordado» / «Editar bordado») lleva al estudio en ESA prenda.
  */
 export async function marcarDesdeElCarrito(
   page: Page,
@@ -381,25 +377,17 @@ export async function marcarDesdeElCarrito(
   await hoja.waitFor({ state: "visible", timeout: 1500 }).catch(() => {});
   if (!(await hoja.isVisible())) await page.getByTitle("Ver lo que llevas en el carrito").click();
   await expect(hoja).toBeVisible();
-  const grupo = hoja.getByRole("radiogroup", { name: nombre });
-  await grupo.getByRole("radio", { name: "Lleva bordado" }).click();
-  /* El toque o abre el estudio (y cierra la hoja) o deja la hoja; el estudio
-   * puede estar ya detrás, así que no hay un elemento que esperar: se da al
-   * render un respiro antes de leer cuál fue. */
-  await page.waitForTimeout(400);
-  if (!(await hoja.isVisible())) {
-    if (!irAlEstudio) throw new Error("marcar la prenda abrió el estudio");
-  } else if (irAlEstudio) {
-    await grupo
-      .locator("..")
-      .getByRole("button", { name: /^(Personalizar|Editar) bordado$/ })
-      .click();
-  }
-  if (irAlEstudio) {
-    /* LOGOTIPO PRIMERO (2026-10-15): el estudio abre en 4.1, no en «Dónde va». */
-    await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
-    await expect(page.getByTestId("prenda-activa")).toHaveAttribute("data-descripcion", nombre);
-  }
+  /* Sin «Lleva / Sin bordado» desde el 2026-11-23 (Diego): el renglón trae su
+   * botón azul al estudio y la prenda lleva bordado cuando el estudio le
+   * define uno. `irAlEstudio: false` ya no marca nada: sólo deja el carrito
+   * abierto con la prenda a la vista. */
+  const renglon = hoja.getByTestId("carrito-partida").filter({ hasText: nombre }).first();
+  await expect(renglon).toBeVisible();
+  if (!irAlEstudio) return;
+  await renglon.getByRole("button", { name: /^(Personalizar|Editar) bordado$/ }).click();
+  /* LOGOTIPO PRIMERO (2026-10-15): el estudio abre en 4.1, no en «Dónde va». */
+  await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
+  await expect(page.getByTestId("prenda-activa")).toHaveAttribute("data-descripcion", nombre);
 }
 
 /** LAS TALLAS SE ELIGEN ANTES DE ESCRIBIR. La hoja de la prenda enseña una

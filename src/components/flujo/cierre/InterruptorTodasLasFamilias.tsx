@@ -6,6 +6,7 @@ import {
   llevaBordado,
   origenDelBordado,
   personalizadaAMano,
+  tieneBordadoDefinido,
 } from "@/lib/bordado-para-todas";
 import { personalizacionesDelPedido } from "@/lib/personalizaciones-del-pedido";
 
@@ -132,11 +133,18 @@ export function InterruptorTodasLasFamilias() {
       if (!p) continue;
       /* Tira la firma y limpia; luego se devuelve el juego que tenía. */
       marcarBordado(id, false);
+      const renglones = p.renglones.map((r) => ({
+        ...r,
+        elecciones: foto.elecciones[r.sku] ?? {},
+      }));
       actualizarPartida(id, {
-        llevaBordado: foto.llevaBordado ?? true,
+        /* Sin marca guardada, lleva bordado si lo que se le devuelve lo trae:
+         * desde el 2026-11-23 el carrito no marca prendas, así que una lisa
+         * vuelve lisa y no «Falta definir el bordado». */
+        llevaBordado: foto.llevaBordado ?? tieneBordadoDefinido({ ...p, renglones }),
         ...(foto.aplicada ? { aplicada: foto.aplicada } : {}),
         ...(foto.noAplicado ? { noAplicado: foto.noAplicado } : {}),
-        renglones: p.renglones.map((r) => ({ ...r, elecciones: foto.elecciones[r.sku] ?? {} })),
+        renglones,
       });
     }
     setMemoria(null);

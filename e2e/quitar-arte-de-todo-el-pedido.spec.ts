@@ -40,7 +40,7 @@ test("quitar el arte lo quita de las dos prendas y no vuelve al pagar", async ({
   /* Arte del cliente en la primera. El estudio ya no pregunta qué prendas
    * (v39): abre directo en la que se marcó. */
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   const arte = await png(page);
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {
     name: "arte.png",
@@ -58,15 +58,12 @@ test("quitar el arte lo quita de las dos prendas y no vuelve al pagar", async ({
     timeout: 30_000,
   });
 
-  /* La segunda se marca en el carrito y «Pagar ahora» la llena con el mismo
-   * arte (`pagar` copia a las marcadas vacías): el arte pasa también a la
-   * segunda camisa. */
+  /* La segunda va lisa (sin «Lleva / Sin bordado» desde el 2026-11-23) y
+   * recibe el mismo arte con el de todas las familias: el arte pasa también a
+   * la segunda camisa. */
   await page.getByTitle("Ver lo que llevas en el carrito").click();
-  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(1).click();
   await expect(carrito(page)).toBeVisible();
-  /* UN solo botón (Diego, 2026-10-15): con marcadas sin definir «Pagar ahora»
-   * no aparece; el bordado se copia a todas con el de todas las familias. */
-  await expect(carrito(page).getByRole("button", { name: "Pagar ahora" })).toHaveCount(0);
+  await expect(carrito(page).getByText("Falta definir el bordado")).toHaveCount(0);
   await carrito(page).getByTestId("aplicar-a-todas-las-familias").click();
   await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
   await expect(page.getByRole("heading", { name: "Revisa tu bordado y cierra" })).toBeVisible();

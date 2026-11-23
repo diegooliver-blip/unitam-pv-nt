@@ -48,7 +48,7 @@ for (const caso of CASOS) {
     for (const sku of [POLO, caso.sku]) await alCarrito(page, sku);
 
     await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-    await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+    await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
     await pasarPrendas(page);
     await page.getByRole("button", { name: "Un texto" }).click();
     await page.getByLabel("Texto que va bordado").fill("UNITAM");

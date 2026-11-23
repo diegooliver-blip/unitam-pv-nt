@@ -49,7 +49,7 @@ test("cambiar el hilo de un color en la hoja: ficha con clave nueva e imagen rec
   await alCarrito(page, "CACSML0A2203C");
 
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   /* Placa roja con figura al centro (`logo-de-prueba.ts`). */
   const arte = await pngDeLogo(page, {
     ancho: 600,

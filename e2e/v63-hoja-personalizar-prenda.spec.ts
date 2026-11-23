@@ -46,7 +46,7 @@ test("la ventana abre la prenda 2, le pone un logotipo y la prenda 1 no cambia",
   await alCarrito(page, "CACSML0A2203C");
   await alCarrito(page, "CACSMC0A2979C");
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await subirLogo(page);
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();

@@ -16,7 +16,8 @@ import {
  *
  * Dos partes, porque se montan en sitios distintos de cada pantalla:
  *
- *   · `InterruptorBordado` va DENTRO de cada partida: «lleva / no lleva».
+ *   · `BordadoDeLaPartida` va DENTRO de cada partida: su estado y su botón al
+ *     estudio (sin «Lleva / Sin bordado» desde el 2026-11-23).
  *   · `BordadoParaTodas` va una vez, debajo de la lista: copiar un solo
  *     diseño a todas las marcadas, con la posición adaptada por familia, y el
  *     camino al estudio para las que todavía no tienen bordado.
@@ -30,13 +31,21 @@ import {
  * La lógica vive en `bordado-para-todas.ts`; aquí solo se pinta.
  */
 
-/** La última prenda que se marcó «Lleva bordado» (Diego, 2026-10-15): el botón
- *  grande del carrito abre ESA si sigue sin bordado. Vive en el módulo y no en
- *  la hoja porque marcar una prenda puede cerrar el carrito y abrir el estudio;
- *  al volver, la colaboradora sigue esperando la prenda que acaba de marcar. */
+/** La última prenda cuyo estudio se abrió desde su renglón del carrito: el
+ *  botón grande del carrito abre ESA si sigue sin bordado (Diego, 2026-10-15).
+ *  Vive en el módulo y no en la hoja porque abrir el estudio cierra el
+ *  carrito; al volver, la colaboradora sigue esperando esa prenda. */
 let ultimaMarcada: string | null = null;
 
-export function InterruptorBordado({
+/** EL BORDADO DE CADA PRENDA DEL CARRITO.
+ *
+ *  Sin interruptor (Diego, 2026-11-23: «elimina los botones de LLEVA BORDADO
+ *  y SIN BORDADO, que ya no salgan»). El bordado se decide en el estudio: una
+ *  prenda lleva bordado cuando tiene uno definido (`llevaBordado` lo deriva
+ *  de sus renglones si nadie lo marcó), así que una prenda recién agregada va
+ *  lisa y el pedido sin bordado se cierra sin firma. Cada prenda conserva su
+ *  botón azul al estudio, para que ninguna se quede sin poder bordarse. */
+export function BordadoDeLaPartida({
   partida,
   onPersonalizar,
 }: {
@@ -44,52 +53,16 @@ export function InterruptorBordado({
   /** Lleva a personalizar el bordado de ESTA partida. */
   onPersonalizar?: ((partidaId: string) => void) | undefined;
 }) {
-  const { marcarBordado, folio, partidas } = usePedido();
+  const { folio } = usePedido();
   const lleva = llevaBordado(partida);
   const definido = tieneBordadoDefinido(partida);
   const bloqueado = Boolean(folio);
 
+  if (!lleva && (!onPersonalizar || bloqueado)) return null;
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2">
-      <div
-        role="radiogroup"
-        aria-label={`¿${partida.descripcion} lleva bordado?`}
-        /* Rediseño: dos chips de tela, el elegido en navy (`.tela-chip`). */
-        className="inline-flex gap-1.5"
-      >
-        {(
-          [
-            [true, "Lleva bordado"],
-            [false, "Sin bordado"],
-          ] as const
-        ).map(([valor, texto]) => (
-          <button
-            key={texto}
-            type="button"
-            role="radio"
-            aria-checked={lleva === valor}
-            disabled={bloqueado}
-            onClick={() => {
-              marcarBordado(partida.id, valor);
-              if (valor) ultimaMarcada = partida.id;
-              else if (ultimaMarcada === partida.id) ultimaMarcada = null;
-              /* Prenderlo manda a personalizar esa prenda. Si otra prenda ya
-               * tiene su bordado, se queda aquí: lo natural es «aplicar el
-               * mismo bordado a todas», y el botón de la línea sigue a mano. */
-              const hayOtroDefinido = partidas.some(
-                (o) => o.id !== partida.id && tieneBordadoDefinido(o),
-              );
-              if (valor && !lleva && !definido && !hayOtroDefinido) onPersonalizar?.(partida.id);
-            }}
-            className="press tela-chip text-[13px] font-semibold disabled:opacity-60"
-          >
-            {texto}
-          </button>
-        ))}
-      </div>
-      {/* El detalle del bordado ya lo enseña cada pantalla en su renglón;
-       * aquí solo se dice en qué estado va. Lisa no lleva leyenda (B31): «Va
-       * lisa» repetía el «Sin bordado» que ya está marcado al lado. */}
+      {/* El detalle del bordado ya lo enseña el renglón; aquí solo se dice en
+       * qué estado va. Lisa no lleva leyenda (B31). */}
       {lleva && (
         <span
           className={`text-[11px] leading-snug ${definido ? "text-primary" : "text-warning-foreground"}`}
@@ -97,10 +70,13 @@ export function InterruptorBordado({
           {definido ? "Bordado definido" : "Falta definir el bordado"}
         </span>
       )}
-      {lleva && onPersonalizar && !bloqueado && (
+      {onPersonalizar && !bloqueado && (
         <BotonPersonalizarPartida
           texto={definido ? "Editar bordado" : "Personalizar bordado"}
-          onClick={() => onPersonalizar(partida.id)}
+          onClick={() => {
+            ultimaMarcada = partida.id;
+            onPersonalizar(partida.id);
+          }}
         />
       )}
     </div>
@@ -145,8 +121,8 @@ const COMO: Record<RepartoPorFamilia["como"], string> = {
  *  grande, centrado y en el azure de la marca. Vive pegado arriba de los
  *  totales del carrito (`CarritoHoja`), fuera del scroll: siempre a la vista.
  *
- *  QUÉ PRENDA ABRE (Diego, 2026-10-15): la ÚLTIMA que la colaboradora marcó
- *  «Lleva bordado» y que sigue sin bordado (p. ej. la bata); si no hay tal, la
+ *  QUÉ PRENDA ABRE (Diego, 2026-10-15): la ÚLTIMA cuyo estudio se abrió desde
+ *  su renglón y que sigue sin bordado (p. ej. la bata); si no hay tal, la
  *  primera pendiente. El botón de cada partida sigue abriendo la suya. */
 export function BotonPersonalizarElBordado({
   onPersonalizar,

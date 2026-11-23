@@ -30,7 +30,7 @@ test("aplicar a todas las familias: el resumen enseña la copia y no pide re-gen
   await clienteNuevo(page, "CLIENTE SIN ALARMA");
   for (const sku of ["CACSML0A2203C", "PLCSTPCJ6316C"]) await alCarrito(page, sku);
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
@@ -45,7 +45,6 @@ test("aplicar a todas las familias: el resumen enseña la copia y no pide re-gen
   await expect(page.getByRole("heading", { name: "Revisa tu bordado y cierra" })).toBeVisible();
 
   await page.getByTestId("cierre-editar-pedido").click();
-  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(1).click();
   await carrito(page).getByRole("button", { name: "Cerrar el carrito" }).click();
   await page.getByRole("switch", { name: /Aplicar logotipo a todas las familias/ }).click();
   /* Sin confirmación: un toque aplica (orden de Diego, 2026-10-20, «quita la doble verificación»). */

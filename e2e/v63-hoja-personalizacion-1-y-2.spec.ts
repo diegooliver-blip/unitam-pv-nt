@@ -59,7 +59,7 @@ test("la prenda 3 prende la Personalización 2, cambia a la 1 y la apaga", async
   await alCarrito(page, "CACSMC0A2979C");
   await alCarrito(page, "CACSML0A2238C");
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await subir(page, "#c0392b", "logo-a.png");
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();

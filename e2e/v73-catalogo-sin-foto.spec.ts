@@ -31,7 +31,7 @@ test("una DRY sin foto se borda y llega a la hoja", async ({ page }) => {
   await clienteNuevo(page, "CLIENTE DRY");
   await alCarrito(page, "PLCSCCHD1010C");
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {
     name: "logo-unitam.png",
     mimeType: "image/png",

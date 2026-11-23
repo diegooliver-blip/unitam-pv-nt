@@ -16,7 +16,7 @@ async function alTexto(page: Page, nombre: string) {
   await clienteNuevo(page, nombre);
   await alCarrito(page, "CACSML0A2203C");
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();
   await expect(page.getByTestId("texto-completo")).toBeVisible();

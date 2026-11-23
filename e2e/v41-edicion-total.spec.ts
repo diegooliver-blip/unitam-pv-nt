@@ -33,7 +33,7 @@ test("carrito: subir cantidad recalcula el total y cambiar color conserva el bor
 
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
   await expect(carrito(page)).toBeVisible();
-  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).first().click();
+  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();
@@ -74,5 +74,5 @@ test("carrito: subir cantidad recalcula el total y cambiar color conserva el bor
   /* El bordado sigue: el texto, el contador de logotipos y las piezas. */
   await expect(hoja.getByLabel("Bordados de la prenda")).toContainText("UNITAM");
   await expect(hoja.getByTestId("contador-prendas")).toContainText("3");
-  await expect(hoja.getByRole("radio", { name: "Lleva bordado", checked: true })).toHaveCount(1);
+  await expect(hoja.getByText(/^(Bordado definido|Falta definir el bordado)$/)).toHaveCount(1);
 });
