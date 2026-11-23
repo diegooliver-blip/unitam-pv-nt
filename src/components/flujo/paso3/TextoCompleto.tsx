@@ -13,6 +13,7 @@ import {
   separacionValida,
 } from "@/lib/texto-separacion";
 import { BordadoCompuesto, bordadosDeEscena } from "./BordadoCompuesto";
+import { PrendaDelTexto, type ZonaDeTexto } from "./texto/PrendaDelTexto";
 import { escenaDePrenda } from "@/lib/escena-de-prenda";
 import type { VistaDeLaPrenda } from "@/lib/mapa-de-posiciones";
 import { formatoMXN, type Lista } from "@/lib/precios";
@@ -237,7 +238,12 @@ export function TextoCompleto({
   anchoPorTallaCm,
   asignacion = null,
   usadosEnLaPrenda = null,
+  zonas,
+  onMover,
 }: {
+  /** Las posiciones de texto válidas para la clave: zonas tocables en la prenda. */
+  zonas?: readonly ZonaDeTexto[];
+  onMover?: (clave: string) => void;
   el: Eleccion;
   pos: PosicionPrevia;
   lista: Lista;
@@ -615,9 +621,23 @@ export function TextoCompleto({
   );
 
   return (
-    <div className="texto-completo tc-con-vivo min-w-0" data-testid="texto-completo">
+    <div
+      className={`texto-completo tc-con-vivo min-w-0 ${zonas && lugar ? "tc-con-prenda" : ""}`}
+      data-testid="texto-completo"
+    >
       <div className="tc-rejilla">
-        <VistaEnVivo el={el} pos={pos} etiqueta={etiquetaVivo} />
+        {zonas && onMover && lugar ? (
+          <PrendaDelTexto
+            el={el}
+            pos={pos}
+            lugar={lugar}
+            zonas={zonas}
+            onMover={onMover}
+            onCambiar={onCambiar}
+          />
+        ) : (
+          <VistaEnVivo el={el} pos={pos} etiqueta={etiquetaVivo} />
+        )}
         <div className="tc-campos min-w-0 space-y-2.5">
           {lineas.map((linea, i) => {
             const e = efectivo(i);
@@ -1013,7 +1033,13 @@ export function TextoCompleto({
           {conLogo && (
             <section
               data-testid="texto-respecto-al-logo"
-              className="tc-renglon rounded-2xl border border-border bg-card p-3"
+              /* Con la prenda tocable, el arrastre manda; esto queda sólo como
+               * respaldo para lector de pantalla y teclado (no visible). */
+              className={
+                zonas && lugar
+                  ? "sr-only"
+                  : "tc-renglon rounded-2xl border border-border bg-card p-3"
+              }
             >
               <p className="text-[13px] font-bold text-foreground">
                 ¿Dónde va respecto al logotipo?

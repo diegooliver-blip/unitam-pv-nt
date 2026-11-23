@@ -74,11 +74,14 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
   await expect(clave).toHaveAttribute("data-pendiente", "si");
   await expect(page.getByTestId("clave-texto-LG006A")).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByTestId("clave-texto-LG007A")).toHaveAttribute("aria-pressed", "false");
-  await expect(page.getByTestId("clave-texto-LG006A")).toContainText("1 renglón · LG006A");
-  await expect(page.getByTestId("clave-texto-LG007A")).toContainText("2 renglones · LG007A");
+  /* Clave visual (23-nov tarde): camisa + renglones; la clave, dato secundario. */
+  await expect(page.getByTestId("clave-texto-LG006A")).toContainText("1 renglón");
+  await expect(page.getByTestId("clave-texto-LG006A")).toContainText("LG006A");
+  await expect(page.getByTestId("clave-texto-LG007A")).toContainText("2 renglones");
+  await expect(page.getByTestId("clave-texto-LG007A").locator("svg")).toBeVisible();
   await expect(page.getByTestId("texto-completo")).toHaveCount(0);
   await clave.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: `${CAPTURAS}/pantalla-clave.png` });
+  await page.screenshot({ path: `${CAPTURAS}/texto-visual-clave.png` });
 
   /* 2 · LG007A → exactamente 2 renglones, Texto 1 y Texto 2. */
   await page.getByTestId("clave-texto-LG007A").click();
@@ -90,20 +93,39 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
   await page.getByTestId("texto-renglon-2").fill("VENTAS");
   await letraYColorDelTexto(page);
 
-  /* 3 · Posición: sólo del pecho, «Pecho izquierdo · arriba del logotipo». */
-  const posiciones = page.getByTestId("posicion-del-texto");
-  await expect(posiciones.first()).toBeVisible();
-  for (const lado of await posiciones.evaluateAll((xs) =>
-    xs.map((x) => x.getAttribute("data-lado")),
-  ))
+  /* 3 · Posición TOCANDO LA PRENDA (23-nov tarde): zonas que laten con el
+   * fantasma del texto, sólo del pecho; el toque coloca el texto. */
+  await expect(page.getByTestId("prenda-del-texto")).toBeVisible();
+  const zonas = page.getByTestId("zona-del-texto");
+  for (const lado of await zonas.evaluateAll((xs) => xs.map((x) => x.getAttribute("data-lado"))))
     expect(["izquierdo", "derecho"]).toContain(lado);
-  const arriba = page.locator(
-    '[data-testid="posicion-del-texto"][data-lado="izquierdo"][data-relacion="arriba"]:enabled',
+  await page.screenshot({ path: `${CAPTURAS}/texto-visual-zonas.png` });
+  const zonaArriba = page.locator(
+    '[data-testid="zona-del-texto"][data-lado="izquierdo"][data-relacion="arriba"]:enabled',
   );
-  await arriba.first().click();
-  await expect(
-    page.locator('[data-testid="posicion-del-texto"][aria-pressed="true"]'),
-  ).toContainText("arriba del logotipo");
+  if (await zonaArriba.count()) await zonaArriba.first().click();
+  await expect(page.getByTestId("prenda-del-texto")).toHaveAttribute("data-en-su-lugar", "si");
+  /* 3a · Arrastre: sube el texto sobre el logo hasta 5 cm (imán a 0.5). */
+  const colocado = page.getByTestId("texto-colocado");
+  const c0 = (await colocado.boundingBox())!;
+  await page.mouse.move(c0.x + c0.width / 2, c0.y + c0.height / 2);
+  await page.mouse.down();
+  for (let k = 1; k <= 8; k++)
+    await page.mouse.move(c0.x + c0.width / 2, c0.y + c0.height / 2 - k * 6);
+  await page.screenshot({ path: `${CAPTURAS}/texto-visual-arrastre.png` });
+  await page.mouse.up();
+  await expect(colocado).toHaveAttribute("data-lado", "arriba");
+  /* Respaldo de teclado hasta 5 cm exactos. */
+  await colocado.focus();
+  for (let k = 0; k < 25; k++) {
+    const s = Number(await colocado.getAttribute("data-separacion"));
+    if (s === 5) break;
+    await page.keyboard.press(s < 5 ? "ArrowUp" : "ArrowDown");
+  }
+  await expect(colocado).toHaveAttribute("data-separacion", "5");
+  await expect(page.getByTestId("etiqueta-cm")).toContainText("5 cm");
+  await page.getByTestId("texto-renglon-1").fill("JUAN PEREZ");
+  await page.screenshot({ path: `${CAPTURAS}/texto-visual-escribiendo.png` });
   await expect(page.getByTestId("cobro-clave")).toHaveAttribute("data-ruta", "12");
   await expect(page.getByTestId("renglones-de-la-prenda")).toContainText("2 de 3 renglones");
   /* El logotipo sigue puesto en el pecho izquierdo. */
@@ -168,10 +190,7 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
   await page.getByTestId("clave-texto-LG006A").click();
   await page.getByTestId("texto-renglon-1").fill("GERENTE");
   await letraYColorDelTexto(page);
-  await page
-    .locator('[data-testid="posicion-del-texto"][data-lado="derecho"]:enabled')
-    .first()
-    .click();
+  await page.locator('[data-testid="zona-del-texto"][data-lado="derecho"]:enabled').first().click();
   await expect(page.getByTestId("renglon-1")).toContainText("Texto 3");
   await expect(page.getByTestId("cobro-clave")).toHaveAttribute("data-clave", "LG006A");
   await expect(page.getByTestId("cobro-clave")).toHaveAttribute("data-ruta", "3");
@@ -284,10 +303,9 @@ test("polo: texto arriba a 5 cm y abajo a 2 cm del logotipo desde la mini-barra"
   await page.getByTestId("texto-renglon-1").fill("JUAN PEREZ");
   await page.getByTestId("texto-renglon-2").fill("VENTAS");
   await letraYColorDelTexto(page);
-  await page
-    .locator('[data-testid="posicion-del-texto"][data-lado="izquierdo"]:enabled')
-    .first()
-    .click();
+  const zonaIzq = page.locator('[data-testid="zona-del-texto"][data-lado="izquierdo"]:enabled');
+  if ((await page.getByTestId("prenda-del-texto").getAttribute("data-en-su-lugar")) !== "si")
+    await zonaIzq.first().click();
   await page.getByRole("button", { name: /Siguiente: dónde va/i }).click();
   const lente = page.locator('.prenda-lente[data-acercada="si"]:visible');
   await expect(lente.first()).toBeVisible({ timeout: 5_000 });

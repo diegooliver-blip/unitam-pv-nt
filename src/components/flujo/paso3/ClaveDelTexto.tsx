@@ -1,4 +1,5 @@
 import type { ClaveDeTexto, OpcionDeClaveDeTexto } from "@/lib/texto-reparto";
+import "./texto/prenda-del-texto.css";
 
 /* LA CLAVE DEL TEXTO (Diego, 2026-11-23): «la primera petición en la parte de
  * textos sería la clave del texto». Tras tocar «Texto» en la compuerta, lo
@@ -6,7 +7,44 @@ import type { ClaveDeTexto, OpcionDeClaveDeTexto } from "@/lib/texto-reparto";
  * la lista de la partida (`opcionesDeClaveDeTexto`). ESTRICTA: nada viene
  * elegido; sigue siendo el tap 3 de la cadena (elegir logo/texto), no se fusiona
  * con otro. La que no cabe en la prenda (tope de 3 renglones, `clavesQueCaben`)
- * sale deshabilitada con su motivo. Sin precio en la lista: lo dice, nunca $0. */
+ * sale deshabilitada con su motivo. Sin precio en la lista: lo dice, nunca $0.
+ * VISUAL (Diego, tarde del 23-nov: «MUCHO más visual»): cada tarjeta es una
+ * camisa donde se cosen 1 o 2 renglones; clave y precio como dato secundario.
+ * Elegida, la tarjeta se encoge a una tira para dejarle el sitio a la prenda. */
+
+/** Camisa propia, sencilla: el bordado del pecho se «cose» con 1 o 2 hilos. */
+function CamisaConRenglones({ renglones }: { renglones: 1 | 2 }) {
+  return (
+    <svg className="cvt-camisa" viewBox="0 0 120 110" aria-hidden>
+      <path
+        d="M42 8 L22 16 L4 40 L18 52 L28 42 L28 104 L92 104 L92 42 L102 52 L116 40 L98 16 L78 8 Q60 22 42 8 Z"
+        fill="currentColor"
+        opacity="0.16"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <path d="M42 8 Q60 22 78 8" fill="none" stroke="currentColor" strokeWidth="2" />
+      <line
+        x1="60"
+        y1="20"
+        x2="60"
+        y2="104"
+        stroke="currentColor"
+        strokeWidth="1.2"
+        opacity="0.5"
+      />
+      {renglones === 1 ? (
+        <line className="cvt-hilo" x1="68" y1="40" x2="86" y2="40" pathLength={34} />
+      ) : (
+        <>
+          <line className="cvt-hilo" x1="68" y1="36" x2="86" y2="36" pathLength={34} />
+          <line className="cvt-hilo" x1="68" y1="44" x2="86" y2="44" pathLength={34} />
+        </>
+      )}
+    </svg>
+  );
+}
 
 export function ClaveDelTexto({
   opciones,
@@ -29,18 +67,21 @@ export function ClaveDelTexto({
     libres <= 0
       ? `Ya van ${usados} de 3 renglones en esta prenda: no cabe otro texto.`
       : `Ya van ${usados} de 3 renglones en esta prenda: sólo cabe ${libres} ${libres === 1 ? "renglón" : "renglones"} más.`;
+  const abierta = valor === null;
   return (
     <div
       role="group"
       aria-label="¿Qué clave de texto lleva?"
       data-testid="clave-del-texto"
-      data-pendiente={valor === null ? "si" : "no"}
+      data-pendiente={abierta ? "si" : "no"}
       className="space-y-2"
     >
-      <p className="text-[14px] font-bold text-foreground">
-        {valor === null ? "Primero, ¿cuántos renglones lleva este texto?" : "Clave del texto"}
-      </p>
-      <div className="grid gap-2 sm:grid-cols-2">
+      {abierta && (
+        <p className="text-center text-[17px] font-extrabold text-foreground">
+          ¿Cuántos renglones?
+        </p>
+      )}
+      <div className="grid grid-cols-2 gap-3">
         {opciones.map((o) => {
           const cabe = caben.includes(o.clave) || valor === o.clave;
           return (
@@ -49,16 +90,23 @@ export function ClaveDelTexto({
               type="button"
               data-testid={`clave-texto-${o.clave}`}
               aria-pressed={valor === o.clave}
+              aria-label={o.etiqueta}
               disabled={!cabe}
-              title={cabe ? undefined : motivo}
+              title={cabe ? o.descripcionErp : motivo}
               onClick={() => onElegir(o.clave)}
-              className="press touch flex min-h-16 flex-col items-start justify-center rounded-2xl border-2 border-border bg-card px-4 py-3 text-left aria-pressed:border-primary aria-pressed:bg-primary/10 disabled:opacity-50"
+              className={`cvt-tarjeta touch ${abierta ? "" : "cvt-tarjeta--tira"}`}
             >
-              <span className="text-[17px] font-extrabold text-foreground">{o.etiqueta}</span>
-              <span className="text-[11px] text-muted-foreground">{o.descripcionErp}</span>
+              {abierta && <CamisaConRenglones renglones={o.renglones} />}
+              <span className="cvt-renglones">
+                {o.renglones} {o.renglones === 1 ? "renglón" : "renglones"}
+              </span>
+              <span className="cvt-dato">
+                {o.clave} ·{" "}
+                {o.precio == null ? "sin precio en esta lista" : `$${o.precio.toFixed(2)}`}
+              </span>
               {!cabe && (
                 <span
-                  className="mt-1 text-[11px] font-semibold text-warning-foreground"
+                  className="text-[11px] font-semibold text-warning-foreground"
                   data-testid={`clave-texto-${o.clave}-motivo`}
                 >
                   {motivo}

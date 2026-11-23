@@ -2959,6 +2959,10 @@ body .prenda-libre[data-soltar-sobre="no-disponible"] .prenda-libre__punto {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     align-items: start;
   }
+  /* La prenda tocable protagoniza: más ancha que los campos. */
+  .texto-completo.tc-con-prenda .tc-rejilla {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .texto-completo .tc-vivo-marco {
     max-height: none;
   }
