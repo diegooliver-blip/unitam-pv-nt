@@ -2620,3 +2620,22 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
 - **La previa del texto es a escala física real**, pegada arriba o abajo del logotipo de su
   pecho sin encimarse, cada renglón con su letra y su hilo; el estudio se acerca solo al pecho
   para que se lea. No se agranda el texto: la previa es lo que el cliente firma.
+
+## 2026-11-23 (tarde) · Previsualización: un solo motor, logo + texto juntos
+
+- **Una sola fuente de verdad para dibujar** (Diego: «la previsualización es la herramienta
+  fundamental… que se sienta extremadamente REAL»): estudio, revisar, 4 vistas, hoja y PDF piden
+  sus cajas a `src/lib/escena-de-prenda.ts`. Escala física real siempre (no se agranda: es lo que
+  se firma); el texto hereda la escala del logotipo de su pecho.
+- **Logotipo y texto conviven en el mismo pecho**: soltar o mover un logotipo a un pecho que sólo
+  tiene texto lo agrega en la clave de logotipo de esa zona, no reemplaza ni intercambia el texto.
+  Logotipo sobre logotipo sigue igual (2026-10-23).
+- **Arriba / Abajo del logotipo y separación en cm la elige la colaboradora** (0.5 a 10 cm, paso
+  0.5). La clave ERP no cambia («5 CM» no existe en el ERP); la separación viaja a Bordados como
+  observación («Texto 1 y 2 arriba del logotipo, a 5 cm»). `src/lib/texto-separacion.ts`.
+- **El texto se borda en satín real** con el mismo motor que el logotipo (puntada de columna,
+  relieve, luz), cada renglón con su letra y el color real de su hilo.
+- **Puntos verdes de 10 px**, un solo tamaño; área de toque de 44 px intacta.
+- **Estudio interactivo**: tocar un bordado lo selecciona (logo y texto con áreas distintas) con
+  mini-barra Acercar · Arriba/Abajo · −/+ cm · Quitar; el acercamiento encuadra logo + texto
+  juntos; mientras se escribe el texto, la prenda se ve en vivo.

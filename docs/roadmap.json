@@ -1,820 +1,845 @@
 {
-  "_que_es": "Roadmap vivo de UNITAM PV-NT. Lo lee el panel interno local (npm run panel). Se actualiza en el mismo commit de cada entrega. estado: hecho | en-curso | pendiente | bloqueado.",
-  "areas": [
-    {
-      "nombre": "Logotipo del cliente",
-      "funciones": [
-        {
-          "id": "logo-objetivo-10h",
-          "titulo": "OBJETIVO PRINCIPAL (10 h): cualquier imagen → render útil para bordado",
-          "estado": "en-curso",
-          "fecha": "2026-11-06",
-          "detalle": "2026-11-06 · MANDATO DE DIEGO: el 100 % de los recortes debe servir para bordar. Fase 1: 5 investigaciones (modelos de IA, procesamiento clásico, requisitos de bordado, evaluación y robustez, auditoría del pipeline). Fase 2: integrar por iteraciones con banco de 330 casos + juez. Medida de main el 2-nov (muestra de 30, evals/laboratorio/resultados/base0211): útil para bordar 14.3 %, precisión de «listo» 42.3 %, IoU de máscara media 0.719, determinismo 100 %; estabilidad del recorte sobre las 7 fotos reales 35.7 % (meta 99 %). En producción la salida segura es «Usar la imagen del cliente» y el editor en vivo. Sigue abierto: no se marca hecho con esos números."
-        },
-        {
-          "id": "logo-qr",
-          "titulo": "Subida del logo desde el celular (QR)",
-          "estado": "hecho",
-          "fecha": "2026-10-05",
-          "commit": "f2a1714",
-          "detalle": "Viaja por un almacén privado de Vercel compartido entre servidores; sin avisos de Supabase en pantalla."
-        },
-        {
-          "id": "logo-pipeline",
-          "titulo": "Ajuste automático del logo (v18)",
-          "estado": "hecho",
-          "fecha": "2026-10-05",
-          "commit": "2a8e9de",
-          "detalle": "Recibir → analizar → identificar → recortar → editar (luz, fondo, centrado) → recortar bordes → PNG del contrato del NT."
-        },
-        {
-          "id": "logo-recorte",
-          "titulo": "El producto es el recorte limpio; el vector sólo como borrador fiel",
-          "estado": "hecho",
-          "fecha": "2026-10-04"
-        },
-        {
-          "id": "logo-multi",
-          "titulo": "Varias imágenes desde el celular y «Personalizar todo»",
-          "estado": "hecho",
-          "fecha": "2026-10-21",
-          "detalle": "F1-F2 hechas (822782a): cola de hasta 8 imágenes por sesión y el celular sube varias. Siguen F3 bandeja, F4 borrador, F5 «Personalizar todo». 2026-10-21: F3 ya existía (hasta 3 imágenes por logotipo, cola en trabajos-de-logo.ts); F5 sustituido por «Aplicar logotipo a todas las familias» en un toque (20-oct); F4 hecho: el borrador guarda cada arte una vez (tabla artes) y con la cuota llena se borra en vez de retomar uno viejo."
-        },
-        {
-          "id": "logo-colores",
-          "titulo": "Colores finos que hoy se pierden (lema amarillo, verde claro)",
-          "estado": "pendiente",
-          "fecha": "2026-11-02",
-          "detalle": "v18 «islas de color» rechazada: salvaba el amarillo pero rompía el hilo claro de la foto 02. 2-nov: cinco intentos más, todos RECHAZADOS por la compuerta (núcleo erosionado, renglón por forma, anillo de fondo local…). Diagnóstico por etapa: el lema de 02 llega entero (13 letras) y lo borra sinIslasDeFondo porque sólo conoce una tinta; ningún umbral de color separa sus letras (136–160) de las manchas de fondo de val-01 (130–137). Necesita otra señal (trazo de letra o marca de la colaboradora). Bitácora del laboratorio, 2-nov."
-        },
-        {
-          "id": "logo-bk",
-          "titulo": "Blanco del disco de Burger King: ¿logotipo o fondo?",
-          "estado": "hecho",
-          "fecha": "2026-11-02",
-          "detalle": "Resuelto desde hace tiempo (Diego, 2-nov); el roadmap no se había actualizado."
-        },
-        {
-          "id": "logo-por-prenda-recod",
-          "titulo": "Logotipos por prenda y posición en el resumen, con recodificación",
-          "estado": "hecho",
-          "fecha": "2026-10-06",
-          "detalle": "× por bordado abre «Logotipos del cliente» / «Buscar en todos los digitalizados» y aplica a prendas y posiciones marcadas. Logo de otra sucursal: aviso y «Recodificar y usar» (Spu_SolLogGeneraRecodificacion, MismaTienda=0). Cargo PENDIENTE: el ERP no tiene artículo de recodificación. 2026-10-16: se cobra como LG012A/LG013A. 2026-10-18: dueña real del ERP (ver logotipos-por-sucursal)."
-        },
-        {
-          "estado": "hecho",
-          "fecha": "2026-10-21",
-          "id": "buscador-grande",
-          "titulo": "Buscador de logotipos con miniaturas grandes",
-          "detalle": "112×80 px, dos columnas a 1920, lista de hasta 56vh y barra cómoda."
-        },
-        {
-          "estado": "hecho",
-          "fecha": "2026-10-21",
-          "id": "menos-de-3s",
-          "titulo": "4.1 entrega la imagen tratada en menos de 3 s",
-          "detalle": "1.2–1.7 s (antes 4.7–5.9): la imagen se pinta tras el ajuste del ERP; el vector se traza en segundo plano y quien lo necesita lo espera. Spec tiempo-4-1-menos-de-3s."
-        },
-        {
-          "id": "hilos-solo-pvcatcolor",
-          "titulo": "Estudio de hilos: sólo los hilos de pvcatcolor",
-          "estado": "hecho",
-          "fecha": "2026-11-04",
-          "detalle": "111 hilos IRIS activos en pvcatcolor (antes 298 con 185 de color estimado)."
-        },
-        {
-          "id": "qr-elige-tratamiento",
-          "titulo": "QR: el cliente elige si su imagen se limpia y recorta sola o va tal cual",
-          "estado": "hecho",
-          "fecha": "2026-11-06",
-          "detalle": "Pedido de Diego del 6-nov. El celular pregunta por cada imagen «Que UNITAM la limpie y recorte» / «Usarla así, como la subí»; la elección viaja por el relevo (`tratamiento`) y la tablet la respeta (aviso «El cliente pidió usarla tal cual», con opción de limpiarla de todos modos). e2e v36, v63 (caso tal cual), v70."
-        },
-        {
-          "id": "probador-de-telas",
-          "titulo": "Probador de telas: el logotipo bordado sobre otras telas y colores",
-          "estado": "en-curso",
-          "fecha": "2026-11-06",
-          "detalle": "Pedido de Diego del 6-nov. Hecho: 128 colores reales medidos en las fotos de 274 prendas, tejido del ERP (la tela de la prenda abre primero), mapas de puntada (satín/relleno/corrida, ≤ 12 hilos), render WebGL2 con luz, zoom y aviso de contraste; vista completa sin moiré. APAGADO para el mostrador (localStorage «unitam:probador»=1 lo enciende): el acercamiento todavía no se ve como foto (piqué de cerca, escalones en remates de satín, punto de la «i»). e2e v71."
-        },
-        {
-          "id": "bordado-hd-wilcom",
-          "titulo": "Bordado HD tipo Wilcom en todas las vistas",
-          "estado": "en-curso",
-          "fecha": "2026-11-13",
-          "commit": "ad378cd6",
-          "detalle": "Motor HD (satín, tatami 174°, relieve) para arte plano y del cliente en estudio, lente, revisar, 4 vistas y hoja. Censo: 85.6 % de 360 logos del NT ya traen el efecto de Diseño; quitarles la tela queda apagado (3 de 10 separables con defectos). Falta: brillo/volumen como PB534, huecos alargados, tela de color."
-        },
-        {
-          "id": "sin-ajuste-del-bordado",
-          "titulo": "Sin «Ajustar logotipo»; «Quitar de esta posición» también en copias",
-          "estado": "hecho",
-          "fecha": "2026-11-13",
-          "commit": "ad378cd6"
-        }
-      ]
-    },
-    {
-      "nombre": "Reglas del ERP · logotipos",
-      "funciones": [
-        {
-          "id": "reglas-nuevos",
-          "titulo": "Logotipos nuevos (alta en el NT)",
-          "estado": "hecho",
-          "fecha": "2026-10-06",
-          "commit": "8ace8c3",
-          "detalle": "10 reglas implementadas, 4 huecos declarados."
-        },
-        {
-          "id": "reglas-solicitudes",
-          "titulo": "Nuevas solicitudes (digitalización)",
-          "estado": "hecho",
-          "fecha": "2026-10-06",
-          "commit": "8ace8c3",
-          "detalle": "9 reglas, 4 huecos declarados."
-        },
-        {
-          "id": "reglas-existentes",
-          "titulo": "Logotipos existentes del cliente",
-          "estado": "hecho",
-          "fecha": "2026-10-06",
-          "commit": "8ace8c3",
-          "detalle": "12 reglas, 4 huecos declarados."
-        },
-        {
-          "id": "reglas-superfast",
-          "titulo": "SuperFast: sólo marcarlo",
-          "estado": "hecho",
-          "fecha": "2026-10-06",
-          "commit": "87649ee",
-          "detalle": "Viaja @pSuperFast S/N; contador Sí/No y renglón en el PDF, sin monto."
-        },
-        {
-          "id": "logotipos-por-sucursal",
-          "titulo": "Recodificación con la dueña real: buscador de las 108 sucursales y digitalizaciones por sucursal",
-          "estado": "hecho",
-          "fecha": "2026-10-18",
-          "detalle": "pvcatlogotipos.cve_sucursal en vivo (671 494 logotipos): buscador = Spu_solLogObtieneLogos acción 3 (200 propios + 100 ajenos) con dueña y veredicto por renglón (propio / recodificación / Cancelado / En Diseño / LogosNoRecod); tabla por sucursal vivo o copia (npm run datos:logotipos-por-sucursal); regla del ERP «recodificación de otra tienda sólo cambia color» (Usp_VerificaModRecos) como aviso. Bridge /erp/logotipos/* para el modo directo. 2026-11-06 (Diego): no falta nada de Sistemas; la recodificación ya se escribe y va a la sucursal específica."
-        },
-        {
-          "id": "calibracion-por-clave-18nov",
-          "titulo": "Cada logotipo en el lugar de SU clave: dibujos del NT traducidos a nuestras fotos (modelo × vista × clave)",
-          "estado": "hecho",
-          "fecha": "2026-11-18",
-          "commit": "4e1a30e1",
-          "detalle": "Traductor NT→foto con referencias de silueta en 1 346 fotos; Aplicar a todas respeta parte/lado/nivel del origen (D1–D5). Espalda mal al aplicar a todas: 41–69 % → 1 %; colapsos de regiones distintas 12.7 % → 0.16 %. Ronda 3: blusas 80/88 en 0803WK → 0, manga corta PL, solapa pescador, 080186, FICS000B5502U, laterales CAEJ/BLEJ. Pendiente: I1b (37 claves no vigentes del tipo), JQCSDCPB 0801JJ en y≈45."
-        }
-      ]
-    },
-    {
-      "nombre": "Estudio de bordado",
-      "funciones": [
-        {
-          "id": "estudio-14nov",
-          "titulo": "14-nov: Personalizar con la tira, espalda centrada exacta, punto verde por posición, textos",
-          "estado": "hecho",
-          "fecha": "2026-11-14",
-          "detalle": "En producción (deploy unitam-pv-5gdhl0do9, main c63ae0e6). Verificado en producción con ERP vivo a 1536×730: polo, soltar en la espalda → 0803B8 y su punto verde se apaga; el de pecho izquierdo también. Regresión hallada y corregida antes de publicar: la pista de «3» como renglón empujaba el estudio y soltar en el cuello no asignaba (bisect 98a5bb8b)."
-        },
-        {
-          "id": "medida-recodificado",
-          "titulo": "Medida real del logotipo de otra sucursal (recodificación)",
-          "estado": "pendiente",
-          "fecha": "2026-11-14",
-          "detalle": "En producción, LN14787B (NORTE) entra sin medida propia (la ficha del NT no trae ancho/alto) y toma la «Chico» de cada posición: 8.5×2.6 en pecho, 18.2×5.5 en espalda, con la hoja diciendo «no se cambia tamaño» y «Cambio de tamaño chico→mediano» a la vez. Su contorno del NT mide 11×6.1 cm. Fijarla cambia escalón y cobro: decisión de Diego."
-        },
-        {
-          "id": "bordado-subpasos",
-          "titulo": "Estudio en sub-pasos (Dónde va, Logotipo, Tamaño, Revisar)",
-          "estado": "hecho",
-          "fecha": "2026-10-05",
-          "commit": "af102ae"
-        },
-        {
-          "id": "bordado-cuello",
-          "titulo": "Cuello +1.5 cm y previsualización correcta",
-          "estado": "hecho",
-          "fecha": "2026-10-06",
-          "commit": "3c4d29a"
-        },
-        {
-          "id": "bordado-guias",
-          "titulo": "Líneas y sub-líneas guía en la prenda",
-          "estado": "hecho",
-          "fecha": "2026-10-06",
-          "commit": "2885c1f"
-        },
-        {
-          "id": "bordado-vista",
-          "titulo": "«Así se va a bordar» sin recortar el logo",
-          "estado": "hecho",
-          "fecha": "2026-10-05",
-          "commit": "aebb593"
-        },
-        {
-          "estado": "hecho",
-          "fecha": "2026-10-21",
-          "id": "posiciones-tres",
-          "titulo": "«Más posiciones» dentro de cada posición principal",
-          "detalle": "Cada principal con su encendido y su «Más posiciones»: 6 más usadas en Espalda, 3 en las demás (uso real de 6 meses), y ahí «Más sub posiciones» con todas las de esa principal."
-        },
-        {
-          "estado": "hecho",
-          "fecha": "2026-10-21",
-          "id": "subir-en-estudio",
-          "titulo": "«Subir nuevo bordado» desde el estudio",
-          "detalle": "Abre 4.1 en ventana y agrega el logotipo sin reemplazar a ninguno; queda tomado y sin posición."
-        },
-        {
-          "id": "chef-sin-espalda-centrada",
-          "titulo": "Espalda centrada sin equivalente centrado queda «para revisar»",
-          "estado": "hecho",
-          "fecha": "2026-11-04",
-          "detalle": "Decisión de Diego. 7 pantalones de chef sólo tienen espalda lateral en el ERP: ya no caen a un lado, quedan para revisar con motivo (SIN_ESPALDA_CENTRADA). Aplicar a todas las familias: de 18 a 9 fallas; las 9 son la malla de FICS000B5502U."
-        },
-        {
-          "id": "arrastre-a-la-principal",
-          "titulo": "Arrastrar el logo cae en la posición principal de la zona (v44)",
-          "estado": "hecho",
-          "fecha": "2026-11-09",
-          "commit": "c1b4a471",
-          "detalle": "Causa: claveDeOmision escogía entre todas las subposiciones filtrando «que quepa el logotipo» y por uso, sin la marca EnListado del ERP (polo pecho izq 14×10 → 0801RP «parte inferior»). Ahora una sola regla pura (posicionPrincipal) para arrastre, punto, fila, mover, RENO y voz; R4 zona no disponible, R6 «Pasar a [Zona] 1». Gesto único useArrastreDelLogo (layouts durante el arrastre 183 → 31). Pendiente en iPad real."
-        }
-      ]
-    },
-    {
-      "nombre": "Pedido y cierre",
-      "funciones": [
-        {
-          "id": "pedido-tallas-limpias",
-          "titulo": "Tallas limpias y avisos de existencia del ERP",
-          "estado": "hecho",
-          "fecha": "2026-10-06",
-          "detalle": "Sin precio del ERP, «En almacén» ni tabla de existencias en la hoja. Avisos puros (estado-de-talla.ts R12): «Quedan N en stock» (≤ 10), «Sólo hay N en existencia» (no bloquea salvo descontinuada), talla sin existencia seleccionable como sólo cotización (el cierre la guarda como cotización). Mayoreo por cantidad PENDIENTE: el ERP decide por monto (fncClasifCli)."
-        },
-        {
-          "id": "pedido-comprar-otra-vez",
-          "titulo": "Historial de compras del cliente y «Comprar otra vez»",
-          "estado": "hecho",
-          "fecha": "2026-10-06"
-        },
-        {
-          "id": "pedido-carrito",
-          "titulo": "Carrito editable con todos sus contadores",
-          "estado": "hecho",
-          "fecha": "2026-10-05",
-          "commit": "35f2b2f"
-        },
-        {
-          "id": "pedido-cierre",
-          "titulo": "«¿Así va tu pedido?» con edición por prenda y panel del total",
-          "estado": "hecho",
-          "fecha": "2026-10-06",
-          "commit": "f0059a3"
-        },
-        {
-          "id": "pedido-agente",
-          "titulo": "Quién atiende: siempre JBARRIOS",
-          "estado": "hecho",
-          "fecha": "2026-10-06",
-          "commit": "11acb65"
-        },
-        {
-          "id": "pedido-crono",
-          "titulo": "Cronómetro del pedido y registro del tiempo al levantar",
-          "estado": "hecho",
-          "fecha": "2026-10-06",
-          "commit": "76656ba"
-        },
-        {
-          "id": "pedido-json",
-          "titulo": "Simulación del envío al NT siempre en JSON",
-          "estado": "hecho",
-          "fecha": "2026-10-06",
-          "commit": "13c3379"
-        },
-        {
-          "id": "pedido-levantar",
-          "titulo": "Levantar el pedido real en producción",
-          "estado": "hecho",
-          "fecha": "2026-11-02",
-          "detalle": "No depende de Supabase (orden de Diego: sin Supabase). Producción levanta y manda por el bridge directo o, desde otro equipo, por el buzón (Redis → /api/buzon-pv). Pedidos reales PB 10632, 10636, 10637 (28–30 oct). 2-nov: el pedido levantado sobrevive a la recarga y a un deploy a media sesión, sin duplicarse (pedido-levantado.ts, misma llave de idempotencia; recarga-por-chunk.ts)."
-        },
-        {
-          "id": "pedido-nt",
-          "titulo": "Envío real al punto de venta (cuenta PRUEBAS)",
-          "estado": "hecho",
-          "fecha": "2026-11-02",
-          "detalle": "Usp_InsPedidoPv v4.5 escribe en PRUEBAS (serie PB). Diego (2-nov): el destino sigue siendo PRUEBAS. Prueba real e2e v68 con recarga antes y después de mandar."
-        },
-        {
-          "id": "tallas-sin-precio",
-          "titulo": "Una talla sin precio en el ERP no se ofrece",
-          "estado": "hecho",
-          "fecha": "2026-10-21",
-          "detalle": "Sólo las tallas con SKU propio en IV00108; 573 combinaciones escondidas en 274 prendas (p. ej. PLCSTPCJ6316C en XS). Siguen en el catálogo para el historial."
-        },
-        {
-          "estado": "hecho",
-          "fecha": "2026-10-21",
-          "id": "catalogo-sin-jalon",
-          "titulo": "El catálogo llega ya cargado, sin jalón",
-          "detalle": "Precarga en segundo plano desde el paso 1/2 (modelos, agotadas y miniaturas de las primeras 24); esqueleto con las mismas medidas; CLS 0.0018."
-        },
-        {
-          "estado": "hecho",
-          "fecha": "2026-10-21",
-          "id": "catalogo-vitrinas",
-          "titulo": "«Más vendidos» y clasificaciones en el catálogo",
-          "detalle": "«Todas» empieza por lo más vendido (6 meses del ERP, 328 modelos); vitrinas Más vendidos, Tallas 2X a 4X, Manga larga, Manga corta. Pendiente decidir: pantalones de tarjeta de 10 caracteres fuera del ranking."
-        },
-        {
-          "estado": "hecho",
-          "fecha": "2026-10-21",
-          "id": "hilo-adelante",
-          "titulo": "La barra de etapas regresa y adelanta",
-          "detalle": "Toda etapa alcanzada o con requisitos cumplidos; las demás apagadas con «Falta: …». Nunca da por hecha la firma."
-        },
-        {
-          "estado": "hecho",
-          "fecha": "2026-10-21",
-          "id": "firma-una-columna",
-          "titulo": "Firma minimalista con PDF del pedido resumido",
-          "detalle": "PDF → casilla → firma → continuar, sin scroll a 1920×1080. El PDF antes de firmar dice «Sin firmar · vista previa»."
-        },
-        {
-          "estado": "hecho",
-          "fecha": "2026-10-21",
-          "id": "hilo-por-prenda",
-          "titulo": "Color de hilo del bordado por prenda en «Editar esta prenda»",
-          "detalle": "Hilo del catálogo real con nombre y clave; la imagen se recolorea; se guarda en el mapa de hilos de esa prenda. Pendiente decidir: el alta de un logotipo nuevo manda los hilos de la primera prenda."
-        },
-        {
-          "id": "escalon-regla-nt",
-          "titulo": "Escalón cobrado por la regla del NT (lado mayor ≤13 Chico, ≤20 Mediano, >20 Grande)",
-          "estado": "hecho",
-          "fecha": "2026-11-04",
-          "detalle": "Reemplaza la decisión del 16-oct (tarjetas). escalon-cobrado.ts; servidor, kit, alta y pantalla dicen el mismo escalón; aviso si la tarjeta y la medida no coinciden. ManualMedidasEditor.cs:1828-1899."
-        },
-        {
-          "id": "gorra-tecnica",
-          "titulo": "La gorra nace en técnica «Gorra» (LG014A)",
-          "estado": "bloqueado",
-          "fecha": "2026-11-04",
-          "detalle": "APAGADA (GORRA_NACE_EN_TECNICA_GORRA=false): encendida dejaba el tamaño de gorra pendiente y el pedido no se mandaba al PV. Hecho: técnica por omisión y kit LG014A. Falta (decide Diego): tabla posición de gorra del ERP (Espalda, Espalda Visera) → tamaño de pvcatborimp_codigo (Frente, Costado sin/con Ojillo); hoy el alta sale con tamaño pendiente. Mediano cobra LG007B y Grande no tiene artículo de gorra; LG014A/LG007B sin precio PLATINO."
-        },
-        {
-          "id": "digit-por-tamano",
-          "titulo": "Mismo logotipo a dos tamaños = dos digitalizaciones",
-          "estado": "hecho",
-          "fecha": "2026-11-04",
-          "detalle": "Digitalización, llaveDeLogo/ref_logo y kit usan escalonCobrado, igual que precio y alta. Antes el kit llevaba la clave de la tarjeta y el precio de la medida."
-        },
-        {
-          "id": "digitalizacion-producto",
-          "titulo": "DIGITALIZACIÓN como producto del catálogo (con logotipo o pendiente)",
-          "estado": "hecho",
-          "fecha": "2026-11-06",
-          "detalle": "Verificado en el NT el 5-nov: PB 10644 (pendiente: DIGITALIZACIO ×1, $160.00, observación) y PB 10646 (con logotipo: alta PB535 Grande LG001B con imagen, pvpeddigit). Pide descripción y tela en su pantalla; tamaño por medida. Regresión: PB 10642 (polo, 2 digitalizaciones por tamaño) y PB 10643 (gorra). 2026-11-06: pvlogoobserv es la caja «¿Algo más específico?» (Diego); la digitalización ya la tiene: con logotipo va a pvlogoobserv antes de lo planeado, pendiente va a pvpedobserv."
-        },
-        {
-          "id": "catalogo-sin-nombre-19nov",
-          "titulo": "Catálogo sin nombre en la tarjeta: la foto manda, el nombre sale al picarle",
-          "estado": "hecho",
-          "fecha": "2026-11-19",
-          "commit": "d8622b7c",
-          "detalle": "Tarjeta con foto sin nombre (la foto gana el alto: 73→124 px a 1536×730); la prenda sin foto conserva su nombre (placeholder honesto). e2e v44 H18 al día."
-        }
-      ]
-    },
-    {
-      "nombre": "Mapeo de columnas al NT",
-      "funciones": [
-        {
-          "id": "nt-mapeo",
-          "titulo": "68 columnas verdes del Excel analizadas",
-          "estado": "hecho",
-          "fecha": "2026-10-06",
-          "detalle": "10 bien, 16 distinto, 30 faltan, 5 no las acepta el SP de mostrador, 7 sucursal."
-        },
-        {
-          "id": "nt-mapeo-impl",
-          "titulo": "Escribir a PRUEBAS, qgenera JBARRIOS, IVA 16 %, listas por ID, posición de 2, KitLog completo, un solo plan",
-          "estado": "hecho",
-          "fecha": "2026-10-06",
-          "commit": "a614cd2",
-          "detalle": "Escribe a PRUEBAS, qgenera/agente JBARRIOS, IVA 16 %, listas por ID del ERP, posición de 2 + línea/sublínea, pvPedKitLog completo, codigo_digit validado y un solo plan (JSON = lo que se envía)."
-        },
-        {
-          "id": "nt-textos",
-          "titulo": "Textos bordados (pvpednombre) con catálogo de letras del ERP",
-          "estado": "hecho",
-          "fecha": "2026-10-06",
-          "commit": "6d20437",
-          "detalle": "Catálogo de 35 letras del ERP; 3 renglones con color y letra; 50 caracteres, caracteres del catálogo, mayúsculas, ancho vs posición y MANGA CORTA; un texto con errores no se genera."
-        },
-        {
-          "id": "nt-domicilio",
-          "titulo": "Entrega a domicilio (pvpedobserv) con todas sus reglas",
-          "estado": "hecho",
-          "fecha": "2026-10-06",
-          "commit": "f2efe92",
-          "detalle": "Tienda/domicilio en «Cobro y levantar»; 6 paqueterías, 32 estados y 32,419 CP con colonias del ERP; obligatorios, largos y formato de dirección del ERP."
-        },
-        {
-          "id": "nt-catalogos-faltantes",
-          "titulo": "Plan al NT con los catálogos de la base viva",
-          "estado": "hecho",
-          "fecha": "2026-10-06",
-          "detalle": "El servidor guarda el precio de cada bordado por renglón (= IV00108); CostoLogo, PrecioUnitario/Importe/Clasificacion de pvPedKitLog y pPesoCalculado salen con dato. Quedan PENDIENTE: pCve_Entrega (lo decide Diego, candidato 01), pDigitalizaciones (falta la partida DIGIT%), tela de muestra (elección humana) y xmlPosiciones (falta modelo → tipo de prenda)."
-        }
-      ]
-    },
-    {
-      "nombre": "Calidad e infraestructura",
-      "funciones": [
-        {
-          "id": "telas-de-muestra",
-          "titulo": "Tela de muestra: reglas del NT por tipo de bordado y sección al final del resumen",
-          "estado": "hecho",
-          "fecha": "2026-10-13"
-        },
-        {
-          "id": "premium-cuatro-vistas",
-          "titulo": "Premium: la foto del resumen abre las 4 vistas con los logotipos",
-          "estado": "hecho",
-          "fecha": "2026-10-13"
-        },
-        {
-          "id": "catalogo-sin-foto-escondido",
-          "titulo": "Modelos sin foto escondidos del catálogo (251 de 593)",
-          "estado": "hecho",
-          "fecha": "2026-10-13",
-          "detalle": "Pantalón, calzado y bermuda quedan sin modelos visibles hasta que lleguen fotos."
-        },
-        {
-          "id": "posiciones-por-familia",
-          "titulo": "«+posiciones» agrupado por familia (pecho, manga+puño, espalda)",
-          "estado": "hecho",
-          "fecha": "2026-10-13",
-          "commit": "dadf778"
-        },
-        {
-          "id": "pv-envio-automatico",
-          "titulo": "Pedido levantado se manda solo al punto de venta (PRUEBAS)",
-          "estado": "hecho",
-          "fecha": "2026-10-21",
-          "detalle": "Tablet → bridge (/erp/pedido-pv, montos verificados contra IV00108) → Usp_InsPedidoPv v3. Imagen: el PHP SolicitudLogotipos.php contesta 200 con Warning rename() y no guarda (Sistemas). Falta recodificación de logotipos de otra sucursal. 2026-10-21: SP v4.3 — SuperFast, observaciones, nota del taller, domicilio, texto con cobro, nombres, digitalización ligada, recodificación con imagen y posiciones; PB 10583 con 133/133 campos iguales."
-        },
-        {
-          "id": "infra-estados",
-          "titulo": "Estados de vacío, carga y hover en todo el sitio",
-          "estado": "hecho",
-          "fecha": "2026-10-11",
-          "detalle": "EstadoVacio, CargandoEnLinea/Esqueleto/Girando y aria-busy en botones; hover genérico sólo con mouse en styles-estados.css."
-        },
-        {
-          "id": "infra-fotos-drive",
-          "titulo": "Fotos de prenda del Drive de mercadotecnia",
-          "estado": "hecho",
-          "fecha": "2026-10-10",
-          "detalle": "npm run fotos:generar: PROYECTO 360 > «para bordados» > acervo anterior; 60 archivos llegaron vacíos en el propio Drive y hay que pedirlos de nuevo."
-        },
-        {
-          "id": "infra-panel",
-          "titulo": "Panel interno local con conexiones en vivo",
-          "estado": "hecho",
-          "fecha": "2026-10-06",
-          "commit": "d173cb4",
-          "detalle": "npm run panel → http://127.0.0.1:8090: conexiones en vivo, punto de venta PRUEBAS, tiempos y roadmap."
-        },
-        {
-          "id": "infra-bloqueo",
-          "titulo": "Lista de lo definido por Diego, bloqueada",
-          "estado": "hecho",
-          "fecha": "2026-10-05",
-          "commit": "1ecb9e1"
-        },
-        {
-          "id": "infra-pruebas",
-          "titulo": "Prueba v40 de digitalización se atora en el estudio",
-          "estado": "hecho",
-          "fecha": "2026-10-21",
-          "detalle": "No era bug de la app: los specs no abrían la «Técnica» plegada del estudio (20-oct). 3/3 pasan."
-        },
-        {
-          "id": "infra-ramas",
-          "titulo": "Limpieza de copias de trabajo y ramas viejas",
-          "estado": "hecho",
-          "fecha": "2026-11-02",
-          "detalle": "21-oct: 85 copias quitadas. 31-oct: otras 76 copias y 75 ramas ya fusionadas. 2-nov (Diego: archivar y borrar): 111 copias y 108 ramas quitadas; lo no fusionado y lo no guardado quedó en 121 tags archivo/* subidos a GitHub (índice: docs/archivo-copias-de-trabajo.md); carpetas huérfanas sin git en un respaldo fuera del repo. Quedan main y pausa/textos-cintas-bordado."
-        },
-        {
-          "id": "bridge-supervisor",
-          "titulo": "El supervisor relanza el bridge si se cae",
-          "estado": "hecho",
-          "fecha": "2026-10-21",
-          "detalle": "Espera progresiva 15→300 s, no mata un bridge sano cuando el SQL tarda, una sola instancia, bitácora de por qué murió. Activo desde el 21-oct 09:02."
-        },
-        {
-          "id": "marco-41",
-          "titulo": "4.1: el logotipo cabe siempre en su marco",
-          "estado": "hecho",
-          "fecha": "2026-10-21",
-          "detalle": "La imagen se salía del marco y tapaba «Corregir algo» (intermitente, según el tamaño del arte)."
-        },
-        {
-          "estado": "hecho",
-          "fecha": "2026-10-21",
-          "id": "uso-reciente-6m",
-          "titulo": "Ranking real de 6 meses: modelos y posiciones",
-          "detalle": "148 025 pedidos de 101 sucursales (sin PRUEBAS), pvpedmod y pvPedKitLog unidos a pvpedidos. npm run datos:uso-reciente."
-        },
-        {
-          "id": "auditoria-31-oct",
-          "titulo": "Auditoría general: RFC fuera del repo, reglas en verde, lint en 0, conexiones y carga más rápida",
-          "estado": "hecho",
-          "fecha": "2026-10-31",
-          "detalle": "Prioridad del ERP con huellas de clave (0 RFC en src/); esGorra reconoce gorras por descripción (regex con retrocesos); v31, logos-uniformes, calibración por familia y por modelo de vuelta en verde; Redis con tope de 5 s y 1 reintento, sondeo del QR pausado con la pestaña oculta y con espera creciente, workers del bordado que ya no se cuelgan; ~2.6 MB menos de JS en la pantalla del pedido; aviso de cliente sólo con cliente elegido; botones del editor que envuelven y 44 px en tablet; lint de 9 035 errores a 0. 2-nov: aplicar-a-todas-las-familias de 821 a 18 de 28 905 traducciones: cuellos de camisa button-down y filipinas medidos sobre la hoja del cuello, espalda de polos fuera de la costura, espaldas blancas y lisas con medida propia, generar.ts fusiona las medidas por foto, y la equivalencia elige la más usada que cabe en la foto respetando centro o lado (lugar-en-la-foto.ts). Quedan 9 avisos reales (FICS000B5502U: malla de ventilación en la espalda) y 9 pantalones de chef sin espalda centrada en el ERP (decide Diego: ¿a «para revisar» o a un lado?)."
-        },
-        {
-          "id": "lanzamiento-13nov",
-          "titulo": "Lanzamiento a mostrador: 13 paquetes de la auditoría UX/estabilidad integrados",
-          "estado": "hecho",
-          "fecha": "2026-11-13",
-          "commit": "4e800fe4",
-          "detalle": "94 hallazgos confirmados; 13 paquetes (cliente, candado de Comprar otra vez, precios vivos, cierre, buzón, envío, resiliencia, relevo, catálogo, rendimiento, seguridad del puente, estudio). «Repetir último pedido». e2e: 548 pasan; las 157 fallas restantes ya fallaban en main o son pruebas viejas. Pendiente con Diego: cobro LG012A y clave nueva en logos copiados."
-        },
-        {
-          "id": "ola-13nov-estudio",
-          "titulo": "Estudio de hilos con fondos, logos a escala, Personalizar elige paso, Editar logotipo, FAST y notas verificados",
-          "estado": "hecho",
-          "fecha": "2026-11-13",
-          "commit": "7aad9eb0",
-          "detalle": "Editor en vivo fuera; fondos en el estudio de hilos; logotipos sin ajuste a su cm real; foco sin verde; «Personalizar esta prenda» elige Logotipo/Estudio/Revisar; «Editar logotipo» sobre la foto original; FAST y pvlogoobserv verificados con PB 10651. Pendiente: recorte de Burger King digital (regla sin cablear) y agrandar la prenda en 1536×730 (decisión de Diego)."
-        }
-      ]
-    }
-  ],
-  "bitacora": [
-    {
-      "fecha": "2026-10-10T19:30:00-06:00",
-      "texto": "Fotos de prenda desde el Drive de mercadotecnia: 342 modelos (81 nuevos), las de Drive sustituyen a las anteriores; acercamiento en la hoja de prenda. Huecos en datos-reales/fotos-reporte.md."
-    },
-    {
-      "fecha": "2026-10-08T21:30:00-06:00",
-      "texto": "Imagen del logotipo: el bridge la sube al servicio PHP SolicitudLogotipos.php con los campos del ERP; en modo simulado hasta orden de Diego."
-    },
-    {
-      "fecha": "2026-10-08T21:00:00-06:00",
-      "texto": "Petición a Sistemas: copiar los bloques del pedido de spu_Pedidos_PersonalizadoWeb_Crear (venta web, en uso diario) a Usp_InsPedidoPv."
-    },
-    {
-      "fecha": "2026-10-08T20:30:00-06:00",
-      "texto": "Reporte de conexión al ERP: entra el logotipo; el pedido y la imagen dependen de Sistemas. Textos bordados topados a 50."
-    },
-    {
-      "fecha": "2026-10-08T20:00:00-06:00",
-      "texto": "+posiciones igual al clic derecho del ERP: todas las de la región, filtro TEXTO, filtro por medida; el punto verde se mueve a la posición elegida."
-    },
-    {
-      "fecha": "2026-10-08T18:00:00-06:00",
-      "texto": "Estudio sólo ofrece posiciones del ERP; descripción y tela de muestra se capturan en el cierre."
-    },
-    {
-      "fecha": "2026-10-06T19:00:00-06:00",
-      "texto": "Arranca el objetivo principal de 10 h: mejorar la herramienta de edición del logotipo. Cinco investigaciones en paralelo."
-    },
-    {
-      "fecha": "2026-10-06T18:00:00-06:00",
-      "texto": "El pedido al NT ya lleva el precio de cada bordado, el peso y la clase de la prenda."
-    },
-    {
-      "fecha": "2026-10-06T16:40:00-06:00",
-      "texto": "Logotipos por prenda en el resumen y aviso de recodificación para logos de otra sucursal."
-    },
-    {
-      "fecha": "2026-10-06T15:30:00-06:00",
-      "texto": "Integrado: envío al NT a PRUEBAS con JBARRIOS e IVA 16 %, textos bordados con catálogo de letras del ERP, entrega a domicilio con CP del ERP y varias imágenes desde el celular (F1-F2)."
-    },
-    {
-      "fecha": "2026-10-06T14:10:00-06:00",
-      "texto": "Panel interno local conectado a producción, SQL Server, bridge y la cuenta PRUEBAS del punto de venta; auditoría de varias imágenes desde el celular."
-    },
-    {
-      "fecha": "2026-10-06T14:00:00-06:00",
-      "texto": "Decisiones de Diego sobre el mapeo: escribir a PRUEBAS, qgenera JBARRIOS, IVA 16 %, textos bordados y entrega a domicilio."
-    },
-    {
-      "fecha": "2026-10-06T13:30:00-06:00",
-      "texto": "Cuello +1.5 cm, guías en la prenda, cronómetro y registro de tiempos, reglas de logotipos, SuperFast como marca y plan al NT en JSON."
-    },
-    {
-      "fecha": "2026-10-06T02:00:00-06:00",
-      "texto": "«¿Así va tu pedido?»: edición por prenda, scroll de página y panel del total con TOTAL completo."
-    },
-    {
-      "fecha": "2026-10-06T00:30:00-06:00",
-      "texto": "Quién atiende: siempre JBARRIOS."
-    },
-    {
-      "fecha": "2026-10-06T00:05:00-06:00",
-      "texto": "«Así se va a bordar» ya no le corta un pedazo al logotipo."
-    },
-    {
-      "fecha": "2026-10-05T23:40:00-06:00",
-      "texto": "Ajuste del logo v18: luz para fotos oscuras y lavadas, fotos enormes 4–9× más rápidas."
-    },
-    {
-      "fecha": "2026-10-05T19:40:00-06:00",
-      "texto": "QR sin avisos de Supabase: el logo viaja por un almacén privado de Vercel."
-    },
-    {
-      "fecha": "2026-10-05T19:20:00-06:00",
-      "texto": "Lista de lo definido por Diego, bloqueada en el repo."
-    },
-    {
-      "fecha": "2026-10-11T12:00:00-06:00",
-      "texto": "Estados de vacío, carga y hover en todo el sitio."
-    },
-    {
-      "fecha": "2026-10-13T09:30:00-06:00",
-      "texto": "Envío automático al punto de venta PRUEBAS; SP v3; PB 10564 de humo con logotipo PB409."
-    },
-    {
-      "fecha": "2026-10-13T12:00:00-06:00",
-      "texto": "+posiciones por familia; puño de la camisa recuperado."
-    },
-    {
-      "fecha": "2026-10-13T14:00:00-06:00",
-      "texto": "Sin foto = escondido (seOfrece); nada borrado."
-    },
-    {
-      "fecha": "2026-10-13T16:00:00-06:00",
-      "texto": "4 vistas con logotipos desde el resumen del pedido."
-    },
-    {
-      "fecha": "2026-10-13T18:00:00-06:00",
-      "texto": "Reglas de tela de muestra por tipo y sección Telas de muestra."
-    },
-    {
-      "fecha": "2026-10-15T16:00:00-06:00",
-      "texto": "Flujo paso a paso (1–5, bordado 4.1 Logotipo → 4.2 Dónde va → 4.3 Tamaño → 4.4), atrás exacto, menú único de tamaño, top-5 + «Más posiciones…», fuera el recuadro de tallas, pantalla 1920×1080, logo sin posición no viaja al NT."
-    },
-    {
-      "fecha": "2026-10-18T14:30:00-06:00",
-      "texto": "Recodificaciones: la plataforma sabe de qué sucursal es cada logotipo (671 494 en 108 sucursales, SELECT en vivo), busca en todas como el NT, marca propio/recodificación/bloqueado, enseña las digitalizaciones por sucursal y avisa «sólo color, no medidas» (Usp_VerificaModRecos)."
-    },
-    {
-      "fecha": "2026-10-18T19:00:00-06:00",
-      "texto": "Atrás desde la firma: 5.2 → 5.1 → 4.4 → 4.3 sin volver a escanear el arte. Resumen del pedido: una partida flotando al centro con flechas, en azul claro."
-    },
-    {
-      "fecha": "2026-10-18T21:00:00-06:00",
-      "texto": "4.3: posiciones desplegadas sin scroll, nota/Fast abierta, menú a la altura de la prenda. Logotipo del catálogo sin imagen: recuadro con su clave en la prenda. PENDIENTE: URL del servidor de imágenes del NT (Sistemas) para ver las imágenes de otras sucursales y PRUEBAS."
-    },
-    {
-      "fecha": "2026-10-19T12:00:00-06:00",
-      "texto": "Al carrito cierra la ficha; logotipos usados en 4.1; filtro de género chico; sin vistas previas de copias. 4.1 sin recorte y estudio de hilos rediseñado sin 4 avisos. Otro logotipo sin posición; 4.2 con tira mini, toma y arrastre (mismo logo en varias posiciones); 4.3 prenda grande y lupa."
-    },
-    {
-      "fecha": "2026-10-19T22:00:00-06:00",
-      "texto": "El 5.1 es la hoja del pedido con el formato de Antonio: productos con 4 cifras, variantes con zoom al cursor y 4 vistas, tablas de talla (cantidad editable) y personalización con miniatura del logo, y la tabla final «Resumen del pedido»; todo cambio actualiza total y JSON."
-    },
-    {
-      "fecha": "2026-10-20T23:00:00-06:00",
-      "texto": "Upgrade estético (punto de regreso pre-upgrade-estetico) y Estudio de bordado: «Dónde va» y «Tamaño» en un solo sub-paso, clic derecho con mini menú, 4.1 una sola imagen con fondo transparente/claro/oscuro, 4.3 prendas grandes, «Aplicar a todas las familias» en un toque, quitar fondo 8× más rápido."
-    },
-    {
-      "fecha": "2026-10-21T12:00:00-06:00",
-      "texto": "Tallas sin precio en el ERP ya no se ofrecen; borrador sin artes repetidos ni capturas viejas; supervisor del bridge que sí relanza; v40 y ayudantes e2e al camino del estudio; logotipo de 4.1 dentro de su marco; limpieza de 85 copias de trabajo."
-    },
-    {
-      "fecha": "2026-10-21T18:00:00-06:00",
-      "texto": "Comentarios de Diego: catálogo precargado sin jalón, «Más vendidos» y vitrinas con ventas reales de 6 meses, posiciones principales + 3 más usadas + «Más sub posiciones», buscador de logotipos grande, barra de etapas hacia adelante, firma en una columna con PDF resumido."
-    },
-    {
-      "fecha": "2026-10-21T21:00:00-06:00",
-      "texto": "Segunda vuelta de Diego: «Más posiciones» dentro de cada principal (6 espalda, 3 resto) con «Más sub posiciones»; subir nuevo bordado en el estudio; 4.1 en 1.2–1.7 s; color de hilo por prenda en la hoja."
-    },
-    {
-      "fecha": "2026-10-21T23:00:00-06:00",
-      "texto": "Auditoría del pedido de Diego (recodificado de REYNOSA + logo por QR): todo llega fiel al NT con Usp_InsPedidoPv v4.3; PB 10583, 133/133 campos iguales."
-    },
-    {
-      "fecha": "2026-10-24T16:00:00-06:00",
-      "texto": "Estudio de hilos del pedido más chico (ficha y catálogo lado a lado, logo más bajo) con «Siguiente: dónde va» grande y a la vista; «Agregar ####», «Siguiente» y «Agregar otro logotipo» en navy liso; sin «N de 10 logotipos» ni la tira. Estudio de bordado: previsualización más alta y ancha, menú de 620 px y más alto, «Tamaño y ajustes» sin textos cortados, y acercamiento animado al soltar un logotipo."
-    },
-    {
-      "fecha": "2026-10-24T20:00:00-06:00",
-      "texto": "A la pantalla real de Diego (1536×730 y 1920×950): «Tamaño y ajustes» en dos columnas y completo sin desplazar, estudio a todo el ancho y foto más grande; estudio de hilos un poco más grande con ficha alta, «Siguiente» azure y logotipo con zoom (rueda, pellizco, −/+) y arrastre."
-    },
-    {
-      "fecha": "2026-10-24T23:30:00-06:00",
-      "texto": "4.1 del logotipo de la base con vista grande y «Ajustar logotipo» azure; «+ Agrega otro logotipo»; todo botón de avanzar en azure; arrastre a posición ocupada/vacía arreglado y círculos sólo en libres; posición marcada sin logotipo pregunta (mini ventana); sin «Solicitud de logotipo»; Levantar manda el pedido al NT por buzón (demo)."
-    },
-    {
-      "fecha": "2026-10-25T13:30:00-06:00",
-      "texto": "Levantar → NT funcionando sin pasos manuales: el bridge recoge el buzón por /api/buzon-pv con su llave (sin credenciales de Redis) y la fecha de entrega sin capturar ya se calcula (hoy + días hábiles del plazo). Probado con pedidos reales: PB 10592 directo y PB 10593 por el buzón."
-    },
-    {
-      "fecha": "2026-10-26T00:30:00-06:00",
-      "texto": "«¿Va a facturar?» se pregunta en «¿Cuánto deja hoy?»: el RFC del ERP de un cliente registrado ya no bloquea el pedido por régimen. «No» levanta; «Sí» pide RFC, régimen y uso de CFDI. Probado con EQUIPO DE PRUEBAS: PB 10595 directo y PB 10596 por el buzón."
-    },
-    {
-      "fecha": "2026-10-26T02:30:00-06:00",
-      "texto": "Estudio de bordado: el 2.º logotipo se arrastra o asigna a pecho izquierdo sin borrar al 1.º (su cajón «sin posición» ya no cuenta como ocupado); elegir una posición desde el menú gira la prenda a su vista y se acerca; marcado azul a la medida de su tarjeta; «Tamaño y ajustes» sin desfase (sin 28 renglones fantasma). Pedido levantado sin la entrega a Diseño ni el detalle del punto de venta. Probado en producción: v69, PB 10599 directo y PB 10600 por buzón."
-    },
-    {
-      "fecha": "2026-10-26T08:50:00-06:00",
-      "texto": "Fix: un pedido con logotipo recodificado y contorno re-recortado (Opción B) se rechazaba con «recodificar: unrecognized_keys»; el contrato del servidor ya acepta `contorno` con el mismo esquema que va al SP (ContornoZ)."
-    },
-    {
-      "fecha": "2026-10-26T16:00:00-06:00",
-      "texto": "Entrenamiento del recorte de logotipos con la carpeta demo de Diego (50 logotipos): dentro del logo ya no se recorta ni se repinta nada (letras blancas de NIVEA/Supreme/Sprite, caras de KFC y Panda, X de OXXO); los 6 que no se detectaban (NatGeo, Snickers, Supreme, Pringles, Converse, One Piece) ya salen; Vans, Santa Cruz, Bimbo, 7-Eleven completos; Angela sin íconos; arco de Disney; hilos: rojo, marino, naranja y la estrella de Heineken. 50/50 «listo» revisados a ojo; fotos reales de validación: 6 en rojo contra 9 de la base."
-    },
-    {
-      "fecha": "2026-10-26T19:30:00-06:00",
-      "texto": "Posiciones y QR. Calibración por modelo de TODAS las regiones (pecho, espalda, bolsas, pierna, gorra) en 192 siluetas medidas que cubren 1346 fotos, con obstáculos (bolsas, botones, cierres, cinta, costuras): 2578 zonas sin tapar nada. «Aplicar a todas las familias» elige la subposición más usada de la prenda destino y ya no manda el pecho a la parte baja. Clic derecho en el punto verde con las subposiciones de la región (como el TileMenu del PV). «Más posiciones» = la más usada de la prenda. La «bata» de la camisa es el canesú del ERP. QR: varias imágenes por la misma sesión, «agregar otro» no pide escanear, el borde azul ya no baja; subir no es asignar (sin colocación automática)."
-    },
-    {
-      "fecha": "2026-10-27T16:30:00-06:00",
-      "texto": "Entrenamiento de pedidos contra el NT (pedido 1 · PB 10605): alias /erp/v1 del bridge (precio vivo sin 401), HD local sin fetch(data:), logotipos del cliente por clave, tipo-prenda sin la talla, alta del logotipo con el escalón cobrado y escala real del bordado en la vista previa. Bitácora en docs/entrenamiento-pedidos/BITACORA.md."
-    },
-    {
-      "fecha": "2026-10-27T21:30:00-06:00",
-      "texto": "Entrenamiento de pedidos completo: 23 pedidos de prueba en PRUEBAS (PB 10605–10627), 75 logotipos dados de alta, 18 errores corregidos con su eval: precio vivo sin 401, HD local sin CSP, ficha y logotipos del cliente, gorra con frente, prioridad 19/20 de todo el ERP, listas mezcladas y encabezado como el NT vivo, alta con el escalón cobrado, recodificado con la medida del original, tira de logotipos estable, aviso «no alcanza», búsqueda palabra por palabra, «Comprar otra vez» sin recodificación falsa. Bitácora: docs/entrenamiento-pedidos/BITACORA.md."
-    },
-    {
-      "fecha": "2026-10-28T09:00:00-06:00",
-      "texto": "Diseño: la bienvenida ya no lleva el logo grande sobre «¿Ya es cliente o es la primera vez?»; «¿Son sus datos?» sin «Listas habilitadas» y con la ficha del cliente como credencial (banda navy con la clave, iniciales, datos fiscales y lista al pie)."
-    },
-    {
-      "fecha": "2026-10-28T10:00:00-06:00",
-      "texto": "Cierre sin pantalla de cobro: salió «¿Cuánto deja hoy?» (anticipo, pago total, tarjeta, factura); el aviso al cliente y «Levantar el pedido» viven bajo la firma. Portada sin el recuadro «Aquí se irá cosiendo el pedido»."
-    },
-    {
-      "fecha": "2026-10-28T12:00:00-06:00",
-      "texto": "Estudio: cambiar de prenda (y talla) en la tira de arriba con los logotipos en la bandeja y la asignación reiniciable; puntos verdes por modelo, familia y talla. Tela de muestra plegada, elegida y confirmada sola, sin el botón que frenaba Levantar."
-    },
-    {
-      "fecha": "2026-10-28T18:00:00-06:00",
-      "texto": "Textos, cintas reflejantes, bordado cosido y recalibración EN PAUSA por Dirección: la app se queda como estaba; el avance (sin verificar, con sus defectos listados) vive en la rama pausa/textos-cintas-bordado y en docs/pausado/textos-cintas-bordado.md."
-    },
-    {
-      "fecha": "2026-10-28T19:30:00-06:00",
-      "texto": "5 pedidos de prueba al NT con los cambios del día (PB 10628–10632): 3 clientes existentes y 2 altas nuevas (mostrador y con factura), logos de la carpeta demo, ida y vuelta por carrito, cliente y cierre sin pérdidas; los 5 coherentes en el NT."
-    },
-    {
-      "fecha": "2026-10-28T19:31:00-06:00",
-      "texto": "Puente remoto al ERP para el periodo de pruebas: cualquier laptop busca clientes, logotipos, precios y existencias por /api/puente (túnel vigilado desde la PC SISTEMAS11) y manda pedidos por el buzón; se recupera solo de caídas del túnel y del bridge."
-    },
-    {
-      "fecha": "2026-10-28T21:00:00-06:00",
-      "texto": "Motor propio de bordado (prototipo, sin pantallas): logotipo → puntadas reales (tatami, satín, corrida, base), DST Tajima de ida y vuelta exacta y TrueView puntada por puntada. Contra Wilcom: Target 15,326 vs 20,660 puntadas (−25.8 %), 4 vs 3 trims. Investigación de la Web API de Wilcom y alternativas."
-    },
-    {
-      "fecha": "2026-10-28T22:00:00-06:00",
-      "texto": "Tira de prendas sólo dentro del Estudio de bordado; cambiar de prenda desde ahí abre la otra en «Dónde va» sin volver a pedir el logotipo."
-    },
-    {
-      "fecha": "2026-10-28T23:30:00-06:00",
-      "texto": "Vista bordada fiel al generar: el logotipo exacto (IoU 1) con satín atravesado en trazos angostos, tatami en zonas anchas, relieve abombado, brillo a lo largo del hilo y sombra sobre la tela; todos los logos de la prenda; ≈1 s por prenda."
-    },
-    {
-      "fecha": "2026-10-28T23:59:00-06:00",
-      "texto": "Vista bordada con hilo grueso (0.8 mm a la vista) y mucho más relieve: orilla hundida en la tela, surcos marcados, sombra y fruncido más fuertes; se lee bordado sin acercar."
-    },
-    {
-      "fecha": "2026-10-29T01:00:00-06:00",
-      "texto": "Vista bordada con hilo ×3 (2.4 mm) en rayas continuas; capas como imagen para que no se distorsione de lejos; lupa ×3 en el cursor al abrir la prenda generada (con el dedo, dejándolo quieto)."
-    },
-    {
-      "fecha": "2026-10-29T02:30:00-06:00",
-      "texto": "Bordado realista en TODOS los bordados (también la hoja del pedido y sus 4 vistas), hilo de 3.5 mm, un solo cálculo por logotipo y medida guardado en el navegador (≈0.5 s en lugar de ≈5 s; la hoja ya lo jala al instante) y la lupa del visor sólo sobre el logotipo."
-    },
-    {
-      "fecha": "2026-10-29T16:00:00-06:00",
-      "texto": "Arreglo del logotipo rehecho en vidrio (logotipo completo, panel alto), editor en vivo con habilidades de un toque y chat en el arreglo y en «¿Así está bien?», «Usar la imagen del cliente», fuera el pop-up «Estudio de logotipos» y «Agregar otro logotipo» arreglado en la tablet."
-    },
-    {
-      "fecha": "2026-10-30T12:00:00-06:00",
-      "texto": "Estudio: al soltar en una posición se elige la subposición más usada de esa prenda (pecho derecho 0803O2, 360 usos; manga 0801YZ, 339), no la del orden del ERP; soltar en manga o puño se acerca y regresa solo a la prenda completa y a la vista en que se soltó; acercar, alejar y arrastrar la vista abajo de la previsualización (botones, rueda y pellizco, hasta 400 %)."
-    },
-    {
-      "fecha": "2026-10-31T20:00:00-06:00",
-      "texto": "Auditoría general del proyecto: datos personales fuera del repo, 6 de 7 reglas rojas en verde, conexiones con tope y sondeo eficiente, carga inicial más ligera, bugs de pantalla en el editor y en el buscador de cliente, lint en 0."
-    },
-    {
-      "fecha": "2026-11-13T20:00:00-06:00",
-      "texto": "Integración del lanzamiento a mostrador (13 paquetes) en main y producción. La batería e2e encontró 4 regresiones reales al juntar las olas (técnica bloqueada en otra sucursal, medida del arte perdida, tallas en 0 con bordado, borrador con espera) y se corrigieron."
-    },
-    {
-      "fecha": "2026-11-13T18:00:00-06:00",
-      "texto": "Tres olas de agentes sobre la orden del 13-nov: estudio de hilos, escala, punto verde, personalizar, editar logotipo, FAST y observaciones; el recorte de Burger King queda diagnosticado sin cablear."
-    },
-    {
-      "fecha": "2026-11-13T23:00:00-06:00",
-      "texto": "Ola del bordado HD: quitar Ajuste del bordado, logos que se quitan, censo Wilcom y motor HD conectado a las vistas."
-    }
-  ]
+    "_que_es":  "Roadmap vivo de UNITAM PV-NT. Lo lee el panel interno local (npm run panel). Se actualiza en el mismo commit de cada entrega. estado: hecho | en-curso | pendiente | bloqueado.",
+    "areas":  [
+                  {
+                      "nombre":  "Logotipo del cliente",
+                      "funciones":  [
+                                        {
+                                            "id":  "logo-objetivo-10h",
+                                            "titulo":  "OBJETIVO PRINCIPAL (10 h): cualquier imagen → render útil para bordado",
+                                            "estado":  "en-curso",
+                                            "fecha":  "2026-11-06",
+                                            "detalle":  "2026-11-06 · MANDATO DE DIEGO: el 100 % de los recortes debe servir para bordar. Fase 1: 5 investigaciones (modelos de IA, procesamiento clásico, requisitos de bordado, evaluación y robustez, auditoría del pipeline). Fase 2: integrar por iteraciones con banco de 330 casos + juez. Medida de main el 2-nov (muestra de 30, evals/laboratorio/resultados/base0211): útil para bordar 14.3 %, precisión de «listo» 42.3 %, IoU de máscara media 0.719, determinismo 100 %; estabilidad del recorte sobre las 7 fotos reales 35.7 % (meta 99 %). En producción la salida segura es «Usar la imagen del cliente» y el editor en vivo. Sigue abierto: no se marca hecho con esos números."
+                                        },
+                                        {
+                                            "id":  "logo-qr",
+                                            "titulo":  "Subida del logo desde el celular (QR)",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-05",
+                                            "commit":  "f2a1714",
+                                            "detalle":  "Viaja por un almacén privado de Vercel compartido entre servidores; sin avisos de Supabase en pantalla."
+                                        },
+                                        {
+                                            "id":  "logo-pipeline",
+                                            "titulo":  "Ajuste automático del logo (v18)",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-05",
+                                            "commit":  "2a8e9de",
+                                            "detalle":  "Recibir → analizar → identificar → recortar → editar (luz, fondo, centrado) → recortar bordes → PNG del contrato del NT."
+                                        },
+                                        {
+                                            "id":  "logo-recorte",
+                                            "titulo":  "El producto es el recorte limpio; el vector sólo como borrador fiel",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-04"
+                                        },
+                                        {
+                                            "id":  "logo-multi",
+                                            "titulo":  "Varias imágenes desde el celular y «Personalizar todo»",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-21",
+                                            "detalle":  "F1-F2 hechas (822782a): cola de hasta 8 imágenes por sesión y el celular sube varias. Siguen F3 bandeja, F4 borrador, F5 «Personalizar todo». 2026-10-21: F3 ya existía (hasta 3 imágenes por logotipo, cola en trabajos-de-logo.ts); F5 sustituido por «Aplicar logotipo a todas las familias» en un toque (20-oct); F4 hecho: el borrador guarda cada arte una vez (tabla artes) y con la cuota llena se borra en vez de retomar uno viejo."
+                                        },
+                                        {
+                                            "id":  "logo-colores",
+                                            "titulo":  "Colores finos que hoy se pierden (lema amarillo, verde claro)",
+                                            "estado":  "pendiente",
+                                            "fecha":  "2026-11-02",
+                                            "detalle":  "v18 «islas de color» rechazada: salvaba el amarillo pero rompía el hilo claro de la foto 02. 2-nov: cinco intentos más, todos RECHAZADOS por la compuerta (núcleo erosionado, renglón por forma, anillo de fondo local…). Diagnóstico por etapa: el lema de 02 llega entero (13 letras) y lo borra sinIslasDeFondo porque sólo conoce una tinta; ningún umbral de color separa sus letras (136–160) de las manchas de fondo de val-01 (130–137). Necesita otra señal (trazo de letra o marca de la colaboradora). Bitácora del laboratorio, 2-nov."
+                                        },
+                                        {
+                                            "id":  "logo-bk",
+                                            "titulo":  "Blanco del disco de Burger King: ¿logotipo o fondo?",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-11-02",
+                                            "detalle":  "Resuelto desde hace tiempo (Diego, 2-nov); el roadmap no se había actualizado."
+                                        },
+                                        {
+                                            "id":  "logo-por-prenda-recod",
+                                            "titulo":  "Logotipos por prenda y posición en el resumen, con recodificación",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-06",
+                                            "detalle":  "× por bordado abre «Logotipos del cliente» / «Buscar en todos los digitalizados» y aplica a prendas y posiciones marcadas. Logo de otra sucursal: aviso y «Recodificar y usar» (Spu_SolLogGeneraRecodificacion, MismaTienda=0). Cargo PENDIENTE: el ERP no tiene artículo de recodificación. 2026-10-16: se cobra como LG012A/LG013A. 2026-10-18: dueña real del ERP (ver logotipos-por-sucursal)."
+                                        },
+                                        {
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-21",
+                                            "id":  "buscador-grande",
+                                            "titulo":  "Buscador de logotipos con miniaturas grandes",
+                                            "detalle":  "112×80 px, dos columnas a 1920, lista de hasta 56vh y barra cómoda."
+                                        },
+                                        {
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-21",
+                                            "id":  "menos-de-3s",
+                                            "titulo":  "4.1 entrega la imagen tratada en menos de 3 s",
+                                            "detalle":  "1.2–1.7 s (antes 4.7–5.9): la imagen se pinta tras el ajuste del ERP; el vector se traza en segundo plano y quien lo necesita lo espera. Spec tiempo-4-1-menos-de-3s."
+                                        },
+                                        {
+                                            "id":  "hilos-solo-pvcatcolor",
+                                            "titulo":  "Estudio de hilos: sólo los hilos de pvcatcolor",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-11-04",
+                                            "detalle":  "111 hilos IRIS activos en pvcatcolor (antes 298 con 185 de color estimado)."
+                                        },
+                                        {
+                                            "id":  "qr-elige-tratamiento",
+                                            "titulo":  "QR: el cliente elige si su imagen se limpia y recorta sola o va tal cual",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-11-06",
+                                            "detalle":  "Pedido de Diego del 6-nov. El celular pregunta por cada imagen «Que UNITAM la limpie y recorte» / «Usarla así, como la subí»; la elección viaja por el relevo (`tratamiento`) y la tablet la respeta (aviso «El cliente pidió usarla tal cual», con opción de limpiarla de todos modos). e2e v36, v63 (caso tal cual), v70."
+                                        },
+                                        {
+                                            "id":  "probador-de-telas",
+                                            "titulo":  "Probador de telas: el logotipo bordado sobre otras telas y colores",
+                                            "estado":  "en-curso",
+                                            "fecha":  "2026-11-06",
+                                            "detalle":  "Pedido de Diego del 6-nov. Hecho: 128 colores reales medidos en las fotos de 274 prendas, tejido del ERP (la tela de la prenda abre primero), mapas de puntada (satín/relleno/corrida, ≤ 12 hilos), render WebGL2 con luz, zoom y aviso de contraste; vista completa sin moiré. APAGADO para el mostrador (localStorage «unitam:probador»=1 lo enciende): el acercamiento todavía no se ve como foto (piqué de cerca, escalones en remates de satín, punto de la «i»). e2e v71."
+                                        },
+                                        {
+                                            "id":  "bordado-hd-wilcom",
+                                            "titulo":  "Bordado HD tipo Wilcom en todas las vistas",
+                                            "estado":  "en-curso",
+                                            "fecha":  "2026-11-13",
+                                            "commit":  "ad378cd6",
+                                            "detalle":  "Motor HD (satín, tatami 174°, relieve) para arte plano y del cliente en estudio, lente, revisar, 4 vistas y hoja. Censo: 85.6 % de 360 logos del NT ya traen el efecto de Diseño; quitarles la tela queda apagado (3 de 10 separables con defectos). Falta: brillo/volumen como PB534, huecos alargados, tela de color."
+                                        },
+                                        {
+                                            "id":  "sin-ajuste-del-bordado",
+                                            "titulo":  "Sin «Ajustar logotipo»; «Quitar de esta posición» también en copias",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-11-13",
+                                            "commit":  "ad378cd6"
+                                        }
+                                    ]
+                  },
+                  {
+                      "nombre":  "Reglas del ERP · logotipos",
+                      "funciones":  [
+                                        {
+                                            "id":  "reglas-nuevos",
+                                            "titulo":  "Logotipos nuevos (alta en el NT)",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-06",
+                                            "commit":  "8ace8c3",
+                                            "detalle":  "10 reglas implementadas, 4 huecos declarados."
+                                        },
+                                        {
+                                            "id":  "reglas-solicitudes",
+                                            "titulo":  "Nuevas solicitudes (digitalización)",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-06",
+                                            "commit":  "8ace8c3",
+                                            "detalle":  "9 reglas, 4 huecos declarados."
+                                        },
+                                        {
+                                            "id":  "reglas-existentes",
+                                            "titulo":  "Logotipos existentes del cliente",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-06",
+                                            "commit":  "8ace8c3",
+                                            "detalle":  "12 reglas, 4 huecos declarados."
+                                        },
+                                        {
+                                            "id":  "reglas-superfast",
+                                            "titulo":  "SuperFast: sólo marcarlo",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-06",
+                                            "commit":  "87649ee",
+                                            "detalle":  "Viaja @pSuperFast S/N; contador Sí/No y renglón en el PDF, sin monto."
+                                        },
+                                        {
+                                            "id":  "logotipos-por-sucursal",
+                                            "titulo":  "Recodificación con la dueña real: buscador de las 108 sucursales y digitalizaciones por sucursal",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-18",
+                                            "detalle":  "pvcatlogotipos.cve_sucursal en vivo (671 494 logotipos): buscador = Spu_solLogObtieneLogos acción 3 (200 propios + 100 ajenos) con dueña y veredicto por renglón (propio / recodificación / Cancelado / En Diseño / LogosNoRecod); tabla por sucursal vivo o copia (npm run datos:logotipos-por-sucursal); regla del ERP «recodificación de otra tienda sólo cambia color» (Usp_VerificaModRecos) como aviso. Bridge /erp/logotipos/* para el modo directo. 2026-11-06 (Diego): no falta nada de Sistemas; la recodificación ya se escribe y va a la sucursal específica."
+                                        },
+                                        {
+                                            "id":  "calibracion-por-clave-18nov",
+                                            "titulo":  "Cada logotipo en el lugar de SU clave: dibujos del NT traducidos a nuestras fotos (modelo × vista × clave)",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-11-18",
+                                            "commit":  "4e1a30e1",
+                                            "detalle":  "Traductor NT→foto con referencias de silueta en 1 346 fotos; Aplicar a todas respeta parte/lado/nivel del origen (D1–D5). Espalda mal al aplicar a todas: 41–69 % → 1 %; colapsos de regiones distintas 12.7 % → 0.16 %. Ronda 3: blusas 80/88 en 0803WK → 0, manga corta PL, solapa pescador, 080186, FICS000B5502U, laterales CAEJ/BLEJ. Pendiente: I1b (37 claves no vigentes del tipo), JQCSDCPB 0801JJ en y≈45."
+                                        }
+                                    ]
+                  },
+                  {
+                      "nombre":  "Estudio de bordado",
+                      "funciones":  [
+                                        {
+                                            "id":  "estudio-14nov",
+                                            "titulo":  "14-nov: Personalizar con la tira, espalda centrada exacta, punto verde por posición, textos",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-11-14",
+                                            "detalle":  "En producción (deploy unitam-pv-5gdhl0do9, main c63ae0e6). Verificado en producción con ERP vivo a 1536×730: polo, soltar en la espalda → 0803B8 y su punto verde se apaga; el de pecho izquierdo también. Regresión hallada y corregida antes de publicar: la pista de «3» como renglón empujaba el estudio y soltar en el cuello no asignaba (bisect 98a5bb8b)."
+                                        },
+                                        {
+                                            "id":  "medida-recodificado",
+                                            "titulo":  "Medida real del logotipo de otra sucursal (recodificación)",
+                                            "estado":  "pendiente",
+                                            "fecha":  "2026-11-14",
+                                            "detalle":  "En producción, LN14787B (NORTE) entra sin medida propia (la ficha del NT no trae ancho/alto) y toma la «Chico» de cada posición: 8.5×2.6 en pecho, 18.2×5.5 en espalda, con la hoja diciendo «no se cambia tamaño» y «Cambio de tamaño chico→mediano» a la vez. Su contorno del NT mide 11×6.1 cm. Fijarla cambia escalón y cobro: decisión de Diego."
+                                        },
+                                        {
+                                            "id":  "bordado-subpasos",
+                                            "titulo":  "Estudio en sub-pasos (Dónde va, Logotipo, Tamaño, Revisar)",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-05",
+                                            "commit":  "af102ae"
+                                        },
+                                        {
+                                            "id":  "bordado-cuello",
+                                            "titulo":  "Cuello +1.5 cm y previsualización correcta",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-06",
+                                            "commit":  "3c4d29a"
+                                        },
+                                        {
+                                            "id":  "bordado-guias",
+                                            "titulo":  "Líneas y sub-líneas guía en la prenda",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-06",
+                                            "commit":  "2885c1f"
+                                        },
+                                        {
+                                            "id":  "bordado-vista",
+                                            "titulo":  "«Así se va a bordar» sin recortar el logo",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-05",
+                                            "commit":  "aebb593"
+                                        },
+                                        {
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-21",
+                                            "id":  "posiciones-tres",
+                                            "titulo":  "«Más posiciones» dentro de cada posición principal",
+                                            "detalle":  "Cada principal con su encendido y su «Más posiciones»: 6 más usadas en Espalda, 3 en las demás (uso real de 6 meses), y ahí «Más sub posiciones» con todas las de esa principal."
+                                        },
+                                        {
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-21",
+                                            "id":  "subir-en-estudio",
+                                            "titulo":  "«Subir nuevo bordado» desde el estudio",
+                                            "detalle":  "Abre 4.1 en ventana y agrega el logotipo sin reemplazar a ninguno; queda tomado y sin posición."
+                                        },
+                                        {
+                                            "id":  "chef-sin-espalda-centrada",
+                                            "titulo":  "Espalda centrada sin equivalente centrado queda «para revisar»",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-11-04",
+                                            "detalle":  "Decisión de Diego. 7 pantalones de chef sólo tienen espalda lateral en el ERP: ya no caen a un lado, quedan para revisar con motivo (SIN_ESPALDA_CENTRADA). Aplicar a todas las familias: de 18 a 9 fallas; las 9 son la malla de FICS000B5502U."
+                                        },
+                                        {
+                                            "id":  "arrastre-a-la-principal",
+                                            "titulo":  "Arrastrar el logo cae en la posición principal de la zona (v44)",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-11-09",
+                                            "commit":  "c1b4a471",
+                                            "detalle":  "Causa: claveDeOmision escogía entre todas las subposiciones filtrando «que quepa el logotipo» y por uso, sin la marca EnListado del ERP (polo pecho izq 14×10 → 0801RP «parte inferior»). Ahora una sola regla pura (posicionPrincipal) para arrastre, punto, fila, mover, RENO y voz; R4 zona no disponible, R6 «Pasar a [Zona] 1». Gesto único useArrastreDelLogo (layouts durante el arrastre 183 → 31). Pendiente en iPad real."
+                                        },
+                                        {
+                                            "id":  "previa-escena-23nov",
+                                            "titulo":  "Previsualización con un solo motor: logo + texto en el mismo pecho, satín en el texto, arriba/abajo con cm",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-11-23",
+                                            "detalle":  "Motor de escena único (estudio, revisar, 4 vistas, hoja, PDF), texto en satín real, separación elegida por la colaboradora que viaja como observación, puntos de 10 px, estudio con selección y mini-barra. Pendiente: verificación en producción con ERP vivo."
+                                        }
+                                    ]
+                  },
+                  {
+                      "nombre":  "Pedido y cierre",
+                      "funciones":  [
+                                        {
+                                            "id":  "pedido-tallas-limpias",
+                                            "titulo":  "Tallas limpias y avisos de existencia del ERP",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-06",
+                                            "detalle":  "Sin precio del ERP, «En almacén» ni tabla de existencias en la hoja. Avisos puros (estado-de-talla.ts R12): «Quedan N en stock» (≤ 10), «Sólo hay N en existencia» (no bloquea salvo descontinuada), talla sin existencia seleccionable como sólo cotización (el cierre la guarda como cotización). Mayoreo por cantidad PENDIENTE: el ERP decide por monto (fncClasifCli)."
+                                        },
+                                        {
+                                            "id":  "pedido-comprar-otra-vez",
+                                            "titulo":  "Historial de compras del cliente y «Comprar otra vez»",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-06"
+                                        },
+                                        {
+                                            "id":  "pedido-carrito",
+                                            "titulo":  "Carrito editable con todos sus contadores",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-05",
+                                            "commit":  "35f2b2f"
+                                        },
+                                        {
+                                            "id":  "pedido-cierre",
+                                            "titulo":  "«¿Así va tu pedido?» con edición por prenda y panel del total",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-06",
+                                            "commit":  "f0059a3"
+                                        },
+                                        {
+                                            "id":  "pedido-agente",
+                                            "titulo":  "Quién atiende: siempre JBARRIOS",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-06",
+                                            "commit":  "11acb65"
+                                        },
+                                        {
+                                            "id":  "pedido-crono",
+                                            "titulo":  "Cronómetro del pedido y registro del tiempo al levantar",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-06",
+                                            "commit":  "76656ba"
+                                        },
+                                        {
+                                            "id":  "pedido-json",
+                                            "titulo":  "Simulación del envío al NT siempre en JSON",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-06",
+                                            "commit":  "13c3379"
+                                        },
+                                        {
+                                            "id":  "pedido-levantar",
+                                            "titulo":  "Levantar el pedido real en producción",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-11-02",
+                                            "detalle":  "No depende de Supabase (orden de Diego: sin Supabase). Producción levanta y manda por el bridge directo o, desde otro equipo, por el buzón (Redis → /api/buzon-pv). Pedidos reales PB 10632, 10636, 10637 (28–30 oct). 2-nov: el pedido levantado sobrevive a la recarga y a un deploy a media sesión, sin duplicarse (pedido-levantado.ts, misma llave de idempotencia; recarga-por-chunk.ts)."
+                                        },
+                                        {
+                                            "id":  "pedido-nt",
+                                            "titulo":  "Envío real al punto de venta (cuenta PRUEBAS)",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-11-02",
+                                            "detalle":  "Usp_InsPedidoPv v4.5 escribe en PRUEBAS (serie PB). Diego (2-nov): el destino sigue siendo PRUEBAS. Prueba real e2e v68 con recarga antes y después de mandar."
+                                        },
+                                        {
+                                            "id":  "tallas-sin-precio",
+                                            "titulo":  "Una talla sin precio en el ERP no se ofrece",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-21",
+                                            "detalle":  "Sólo las tallas con SKU propio en IV00108; 573 combinaciones escondidas en 274 prendas (p. ej. PLCSTPCJ6316C en XS). Siguen en el catálogo para el historial."
+                                        },
+                                        {
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-21",
+                                            "id":  "catalogo-sin-jalon",
+                                            "titulo":  "El catálogo llega ya cargado, sin jalón",
+                                            "detalle":  "Precarga en segundo plano desde el paso 1/2 (modelos, agotadas y miniaturas de las primeras 24); esqueleto con las mismas medidas; CLS 0.0018."
+                                        },
+                                        {
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-21",
+                                            "id":  "catalogo-vitrinas",
+                                            "titulo":  "«Más vendidos» y clasificaciones en el catálogo",
+                                            "detalle":  "«Todas» empieza por lo más vendido (6 meses del ERP, 328 modelos); vitrinas Más vendidos, Tallas 2X a 4X, Manga larga, Manga corta. Pendiente decidir: pantalones de tarjeta de 10 caracteres fuera del ranking."
+                                        },
+                                        {
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-21",
+                                            "id":  "hilo-adelante",
+                                            "titulo":  "La barra de etapas regresa y adelanta",
+                                            "detalle":  "Toda etapa alcanzada o con requisitos cumplidos; las demás apagadas con «Falta: …». Nunca da por hecha la firma."
+                                        },
+                                        {
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-21",
+                                            "id":  "firma-una-columna",
+                                            "titulo":  "Firma minimalista con PDF del pedido resumido",
+                                            "detalle":  "PDF → casilla → firma → continuar, sin scroll a 1920×1080. El PDF antes de firmar dice «Sin firmar · vista previa»."
+                                        },
+                                        {
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-21",
+                                            "id":  "hilo-por-prenda",
+                                            "titulo":  "Color de hilo del bordado por prenda en «Editar esta prenda»",
+                                            "detalle":  "Hilo del catálogo real con nombre y clave; la imagen se recolorea; se guarda en el mapa de hilos de esa prenda. Pendiente decidir: el alta de un logotipo nuevo manda los hilos de la primera prenda."
+                                        },
+                                        {
+                                            "id":  "escalon-regla-nt",
+                                            "titulo":  "Escalón cobrado por la regla del NT (lado mayor ≤13 Chico, ≤20 Mediano, \u003e20 Grande)",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-11-04",
+                                            "detalle":  "Reemplaza la decisión del 16-oct (tarjetas). escalon-cobrado.ts; servidor, kit, alta y pantalla dicen el mismo escalón; aviso si la tarjeta y la medida no coinciden. ManualMedidasEditor.cs:1828-1899."
+                                        },
+                                        {
+                                            "id":  "gorra-tecnica",
+                                            "titulo":  "La gorra nace en técnica «Gorra» (LG014A)",
+                                            "estado":  "bloqueado",
+                                            "fecha":  "2026-11-04",
+                                            "detalle":  "APAGADA (GORRA_NACE_EN_TECNICA_GORRA=false): encendida dejaba el tamaño de gorra pendiente y el pedido no se mandaba al PV. Hecho: técnica por omisión y kit LG014A. Falta (decide Diego): tabla posición de gorra del ERP (Espalda, Espalda Visera) → tamaño de pvcatborimp_codigo (Frente, Costado sin/con Ojillo); hoy el alta sale con tamaño pendiente. Mediano cobra LG007B y Grande no tiene artículo de gorra; LG014A/LG007B sin precio PLATINO."
+                                        },
+                                        {
+                                            "id":  "digit-por-tamano",
+                                            "titulo":  "Mismo logotipo a dos tamaños = dos digitalizaciones",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-11-04",
+                                            "detalle":  "Digitalización, llaveDeLogo/ref_logo y kit usan escalonCobrado, igual que precio y alta. Antes el kit llevaba la clave de la tarjeta y el precio de la medida."
+                                        },
+                                        {
+                                            "id":  "digitalizacion-producto",
+                                            "titulo":  "DIGITALIZACIÓN como producto del catálogo (con logotipo o pendiente)",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-11-06",
+                                            "detalle":  "Verificado en el NT el 5-nov: PB 10644 (pendiente: DIGITALIZACIO ×1, $160.00, observación) y PB 10646 (con logotipo: alta PB535 Grande LG001B con imagen, pvpeddigit). Pide descripción y tela en su pantalla; tamaño por medida. Regresión: PB 10642 (polo, 2 digitalizaciones por tamaño) y PB 10643 (gorra). 2026-11-06: pvlogoobserv es la caja «¿Algo más específico?» (Diego); la digitalización ya la tiene: con logotipo va a pvlogoobserv antes de lo planeado, pendiente va a pvpedobserv."
+                                        },
+                                        {
+                                            "id":  "catalogo-sin-nombre-19nov",
+                                            "titulo":  "Catálogo sin nombre en la tarjeta: la foto manda, el nombre sale al picarle",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-11-19",
+                                            "commit":  "d8622b7c",
+                                            "detalle":  "Tarjeta con foto sin nombre (la foto gana el alto: 73→124 px a 1536×730); la prenda sin foto conserva su nombre (placeholder honesto). e2e v44 H18 al día."
+                                        },
+                                        {
+                                            "id":  "textos-clave-23nov",
+                                            "titulo":  "Textos: clave primero (LG006A/LG007A), tope de 3 renglones en el pecho, logo y texto juntos",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-11-23",
+                                            "detalle":  "Sin tercera clave: «texto 2 y 3» = LG007A ruta 23. Un consecutivo pvpednombre por pieza y un cobro por posición. Commits 5a479fa3, 3def023d."
+                                        },
+                                        {
+                                            "id":  "carrito-vidrio-23nov",
+                                            "titulo":  "Carrito en vidrio sin Lleva/Sin bordado; buscador de cliente y categorías arrastrables",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-11-23",
+                                            "detalle":  "Bordado empezado sin posición sigue frenando Pagar ahora."
+                                        }
+                                    ]
+                  },
+                  {
+                      "nombre":  "Mapeo de columnas al NT",
+                      "funciones":  [
+                                        {
+                                            "id":  "nt-mapeo",
+                                            "titulo":  "68 columnas verdes del Excel analizadas",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-06",
+                                            "detalle":  "10 bien, 16 distinto, 30 faltan, 5 no las acepta el SP de mostrador, 7 sucursal."
+                                        },
+                                        {
+                                            "id":  "nt-mapeo-impl",
+                                            "titulo":  "Escribir a PRUEBAS, qgenera JBARRIOS, IVA 16 %, listas por ID, posición de 2, KitLog completo, un solo plan",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-06",
+                                            "commit":  "a614cd2",
+                                            "detalle":  "Escribe a PRUEBAS, qgenera/agente JBARRIOS, IVA 16 %, listas por ID del ERP, posición de 2 + línea/sublínea, pvPedKitLog completo, codigo_digit validado y un solo plan (JSON = lo que se envía)."
+                                        },
+                                        {
+                                            "id":  "nt-textos",
+                                            "titulo":  "Textos bordados (pvpednombre) con catálogo de letras del ERP",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-06",
+                                            "commit":  "6d20437",
+                                            "detalle":  "Catálogo de 35 letras del ERP; 3 renglones con color y letra; 50 caracteres, caracteres del catálogo, mayúsculas, ancho vs posición y MANGA CORTA; un texto con errores no se genera."
+                                        },
+                                        {
+                                            "id":  "nt-domicilio",
+                                            "titulo":  "Entrega a domicilio (pvpedobserv) con todas sus reglas",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-06",
+                                            "commit":  "f2efe92",
+                                            "detalle":  "Tienda/domicilio en «Cobro y levantar»; 6 paqueterías, 32 estados y 32,419 CP con colonias del ERP; obligatorios, largos y formato de dirección del ERP."
+                                        },
+                                        {
+                                            "id":  "nt-catalogos-faltantes",
+                                            "titulo":  "Plan al NT con los catálogos de la base viva",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-06",
+                                            "detalle":  "El servidor guarda el precio de cada bordado por renglón (= IV00108); CostoLogo, PrecioUnitario/Importe/Clasificacion de pvPedKitLog y pPesoCalculado salen con dato. Quedan PENDIENTE: pCve_Entrega (lo decide Diego, candidato 01), pDigitalizaciones (falta la partida DIGIT%), tela de muestra (elección humana) y xmlPosiciones (falta modelo → tipo de prenda)."
+                                        }
+                                    ]
+                  },
+                  {
+                      "nombre":  "Calidad e infraestructura",
+                      "funciones":  [
+                                        {
+                                            "id":  "telas-de-muestra",
+                                            "titulo":  "Tela de muestra: reglas del NT por tipo de bordado y sección al final del resumen",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-13"
+                                        },
+                                        {
+                                            "id":  "premium-cuatro-vistas",
+                                            "titulo":  "Premium: la foto del resumen abre las 4 vistas con los logotipos",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-13"
+                                        },
+                                        {
+                                            "id":  "catalogo-sin-foto-escondido",
+                                            "titulo":  "Modelos sin foto escondidos del catálogo (251 de 593)",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-13",
+                                            "detalle":  "Pantalón, calzado y bermuda quedan sin modelos visibles hasta que lleguen fotos."
+                                        },
+                                        {
+                                            "id":  "posiciones-por-familia",
+                                            "titulo":  "«+posiciones» agrupado por familia (pecho, manga+puño, espalda)",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-13",
+                                            "commit":  "dadf778"
+                                        },
+                                        {
+                                            "id":  "pv-envio-automatico",
+                                            "titulo":  "Pedido levantado se manda solo al punto de venta (PRUEBAS)",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-21",
+                                            "detalle":  "Tablet → bridge (/erp/pedido-pv, montos verificados contra IV00108) → Usp_InsPedidoPv v3. Imagen: el PHP SolicitudLogotipos.php contesta 200 con Warning rename() y no guarda (Sistemas). Falta recodificación de logotipos de otra sucursal. 2026-10-21: SP v4.3 — SuperFast, observaciones, nota del taller, domicilio, texto con cobro, nombres, digitalización ligada, recodificación con imagen y posiciones; PB 10583 con 133/133 campos iguales."
+                                        },
+                                        {
+                                            "id":  "infra-estados",
+                                            "titulo":  "Estados de vacío, carga y hover en todo el sitio",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-11",
+                                            "detalle":  "EstadoVacio, CargandoEnLinea/Esqueleto/Girando y aria-busy en botones; hover genérico sólo con mouse en styles-estados.css."
+                                        },
+                                        {
+                                            "id":  "infra-fotos-drive",
+                                            "titulo":  "Fotos de prenda del Drive de mercadotecnia",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-10",
+                                            "detalle":  "npm run fotos:generar: PROYECTO 360 \u003e «para bordados» \u003e acervo anterior; 60 archivos llegaron vacíos en el propio Drive y hay que pedirlos de nuevo."
+                                        },
+                                        {
+                                            "id":  "infra-panel",
+                                            "titulo":  "Panel interno local con conexiones en vivo",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-06",
+                                            "commit":  "d173cb4",
+                                            "detalle":  "npm run panel → http://127.0.0.1:8090: conexiones en vivo, punto de venta PRUEBAS, tiempos y roadmap."
+                                        },
+                                        {
+                                            "id":  "infra-bloqueo",
+                                            "titulo":  "Lista de lo definido por Diego, bloqueada",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-05",
+                                            "commit":  "1ecb9e1"
+                                        },
+                                        {
+                                            "id":  "infra-pruebas",
+                                            "titulo":  "Prueba v40 de digitalización se atora en el estudio",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-21",
+                                            "detalle":  "No era bug de la app: los specs no abrían la «Técnica» plegada del estudio (20-oct). 3/3 pasan."
+                                        },
+                                        {
+                                            "id":  "infra-ramas",
+                                            "titulo":  "Limpieza de copias de trabajo y ramas viejas",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-11-02",
+                                            "detalle":  "21-oct: 85 copias quitadas. 31-oct: otras 76 copias y 75 ramas ya fusionadas. 2-nov (Diego: archivar y borrar): 111 copias y 108 ramas quitadas; lo no fusionado y lo no guardado quedó en 121 tags archivo/* subidos a GitHub (índice: docs/archivo-copias-de-trabajo.md); carpetas huérfanas sin git en un respaldo fuera del repo. Quedan main y pausa/textos-cintas-bordado."
+                                        },
+                                        {
+                                            "id":  "bridge-supervisor",
+                                            "titulo":  "El supervisor relanza el bridge si se cae",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-21",
+                                            "detalle":  "Espera progresiva 15→300 s, no mata un bridge sano cuando el SQL tarda, una sola instancia, bitácora de por qué murió. Activo desde el 21-oct 09:02."
+                                        },
+                                        {
+                                            "id":  "marco-41",
+                                            "titulo":  "4.1: el logotipo cabe siempre en su marco",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-21",
+                                            "detalle":  "La imagen se salía del marco y tapaba «Corregir algo» (intermitente, según el tamaño del arte)."
+                                        },
+                                        {
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-21",
+                                            "id":  "uso-reciente-6m",
+                                            "titulo":  "Ranking real de 6 meses: modelos y posiciones",
+                                            "detalle":  "148 025 pedidos de 101 sucursales (sin PRUEBAS), pvpedmod y pvPedKitLog unidos a pvpedidos. npm run datos:uso-reciente."
+                                        },
+                                        {
+                                            "id":  "auditoria-31-oct",
+                                            "titulo":  "Auditoría general: RFC fuera del repo, reglas en verde, lint en 0, conexiones y carga más rápida",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-10-31",
+                                            "detalle":  "Prioridad del ERP con huellas de clave (0 RFC en src/); esGorra reconoce gorras por descripción (regex con retrocesos); v31, logos-uniformes, calibración por familia y por modelo de vuelta en verde; Redis con tope de 5 s y 1 reintento, sondeo del QR pausado con la pestaña oculta y con espera creciente, workers del bordado que ya no se cuelgan; ~2.6 MB menos de JS en la pantalla del pedido; aviso de cliente sólo con cliente elegido; botones del editor que envuelven y 44 px en tablet; lint de 9 035 errores a 0. 2-nov: aplicar-a-todas-las-familias de 821 a 18 de 28 905 traducciones: cuellos de camisa button-down y filipinas medidos sobre la hoja del cuello, espalda de polos fuera de la costura, espaldas blancas y lisas con medida propia, generar.ts fusiona las medidas por foto, y la equivalencia elige la más usada que cabe en la foto respetando centro o lado (lugar-en-la-foto.ts). Quedan 9 avisos reales (FICS000B5502U: malla de ventilación en la espalda) y 9 pantalones de chef sin espalda centrada en el ERP (decide Diego: ¿a «para revisar» o a un lado?)."
+                                        },
+                                        {
+                                            "id":  "lanzamiento-13nov",
+                                            "titulo":  "Lanzamiento a mostrador: 13 paquetes de la auditoría UX/estabilidad integrados",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-11-13",
+                                            "commit":  "4e800fe4",
+                                            "detalle":  "94 hallazgos confirmados; 13 paquetes (cliente, candado de Comprar otra vez, precios vivos, cierre, buzón, envío, resiliencia, relevo, catálogo, rendimiento, seguridad del puente, estudio). «Repetir último pedido». e2e: 548 pasan; las 157 fallas restantes ya fallaban en main o son pruebas viejas. Pendiente con Diego: cobro LG012A y clave nueva en logos copiados."
+                                        },
+                                        {
+                                            "id":  "ola-13nov-estudio",
+                                            "titulo":  "Estudio de hilos con fondos, logos a escala, Personalizar elige paso, Editar logotipo, FAST y notas verificados",
+                                            "estado":  "hecho",
+                                            "fecha":  "2026-11-13",
+                                            "commit":  "7aad9eb0",
+                                            "detalle":  "Editor en vivo fuera; fondos en el estudio de hilos; logotipos sin ajuste a su cm real; foco sin verde; «Personalizar esta prenda» elige Logotipo/Estudio/Revisar; «Editar logotipo» sobre la foto original; FAST y pvlogoobserv verificados con PB 10651. Pendiente: recorte de Burger King digital (regla sin cablear) y agrandar la prenda en 1536×730 (decisión de Diego)."
+                                        }
+                                    ]
+                  }
+              ],
+    "bitacora":  [
+                     {
+                         "fecha":  "2026-11-23T20:00:00-06:00",
+                         "texto":  "Upgrade de la previsualización: motor de escena único, logo y texto en el mismo pecho, satín en el texto, arriba/abajo con cm y estudio interactivo. Textos con clave y tope de 3 renglones. Ajustes de carrito, buscador y catálogo."
+                     },
+                     {
+                         "fecha":  "2026-10-10T19:30:00-06:00",
+                         "texto":  "Fotos de prenda desde el Drive de mercadotecnia: 342 modelos (81 nuevos), las de Drive sustituyen a las anteriores; acercamiento en la hoja de prenda. Huecos en datos-reales/fotos-reporte.md."
+                     },
+                     {
+                         "fecha":  "2026-10-08T21:30:00-06:00",
+                         "texto":  "Imagen del logotipo: el bridge la sube al servicio PHP SolicitudLogotipos.php con los campos del ERP; en modo simulado hasta orden de Diego."
+                     },
+                     {
+                         "fecha":  "2026-10-08T21:00:00-06:00",
+                         "texto":  "Petición a Sistemas: copiar los bloques del pedido de spu_Pedidos_PersonalizadoWeb_Crear (venta web, en uso diario) a Usp_InsPedidoPv."
+                     },
+                     {
+                         "fecha":  "2026-10-08T20:30:00-06:00",
+                         "texto":  "Reporte de conexión al ERP: entra el logotipo; el pedido y la imagen dependen de Sistemas. Textos bordados topados a 50."
+                     },
+                     {
+                         "fecha":  "2026-10-08T20:00:00-06:00",
+                         "texto":  "+posiciones igual al clic derecho del ERP: todas las de la región, filtro TEXTO, filtro por medida; el punto verde se mueve a la posición elegida."
+                     },
+                     {
+                         "fecha":  "2026-10-08T18:00:00-06:00",
+                         "texto":  "Estudio sólo ofrece posiciones del ERP; descripción y tela de muestra se capturan en el cierre."
+                     },
+                     {
+                         "fecha":  "2026-10-06T19:00:00-06:00",
+                         "texto":  "Arranca el objetivo principal de 10 h: mejorar la herramienta de edición del logotipo. Cinco investigaciones en paralelo."
+                     },
+                     {
+                         "fecha":  "2026-10-06T18:00:00-06:00",
+                         "texto":  "El pedido al NT ya lleva el precio de cada bordado, el peso y la clase de la prenda."
+                     },
+                     {
+                         "fecha":  "2026-10-06T16:40:00-06:00",
+                         "texto":  "Logotipos por prenda en el resumen y aviso de recodificación para logos de otra sucursal."
+                     },
+                     {
+                         "fecha":  "2026-10-06T15:30:00-06:00",
+                         "texto":  "Integrado: envío al NT a PRUEBAS con JBARRIOS e IVA 16 %, textos bordados con catálogo de letras del ERP, entrega a domicilio con CP del ERP y varias imágenes desde el celular (F1-F2)."
+                     },
+                     {
+                         "fecha":  "2026-10-06T14:10:00-06:00",
+                         "texto":  "Panel interno local conectado a producción, SQL Server, bridge y la cuenta PRUEBAS del punto de venta; auditoría de varias imágenes desde el celular."
+                     },
+                     {
+                         "fecha":  "2026-10-06T14:00:00-06:00",
+                         "texto":  "Decisiones de Diego sobre el mapeo: escribir a PRUEBAS, qgenera JBARRIOS, IVA 16 %, textos bordados y entrega a domicilio."
+                     },
+                     {
+                         "fecha":  "2026-10-06T13:30:00-06:00",
+                         "texto":  "Cuello +1.5 cm, guías en la prenda, cronómetro y registro de tiempos, reglas de logotipos, SuperFast como marca y plan al NT en JSON."
+                     },
+                     {
+                         "fecha":  "2026-10-06T02:00:00-06:00",
+                         "texto":  "«¿Así va tu pedido?»: edición por prenda, scroll de página y panel del total con TOTAL completo."
+                     },
+                     {
+                         "fecha":  "2026-10-06T00:30:00-06:00",
+                         "texto":  "Quién atiende: siempre JBARRIOS."
+                     },
+                     {
+                         "fecha":  "2026-10-06T00:05:00-06:00",
+                         "texto":  "«Así se va a bordar» ya no le corta un pedazo al logotipo."
+                     },
+                     {
+                         "fecha":  "2026-10-05T23:40:00-06:00",
+                         "texto":  "Ajuste del logo v18: luz para fotos oscuras y lavadas, fotos enormes 4–9× más rápidas."
+                     },
+                     {
+                         "fecha":  "2026-10-05T19:40:00-06:00",
+                         "texto":  "QR sin avisos de Supabase: el logo viaja por un almacén privado de Vercel."
+                     },
+                     {
+                         "fecha":  "2026-10-05T19:20:00-06:00",
+                         "texto":  "Lista de lo definido por Diego, bloqueada en el repo."
+                     },
+                     {
+                         "fecha":  "2026-10-11T12:00:00-06:00",
+                         "texto":  "Estados de vacío, carga y hover en todo el sitio."
+                     },
+                     {
+                         "fecha":  "2026-10-13T09:30:00-06:00",
+                         "texto":  "Envío automático al punto de venta PRUEBAS; SP v3; PB 10564 de humo con logotipo PB409."
+                     },
+                     {
+                         "fecha":  "2026-10-13T12:00:00-06:00",
+                         "texto":  "+posiciones por familia; puño de la camisa recuperado."
+                     },
+                     {
+                         "fecha":  "2026-10-13T14:00:00-06:00",
+                         "texto":  "Sin foto = escondido (seOfrece); nada borrado."
+                     },
+                     {
+                         "fecha":  "2026-10-13T16:00:00-06:00",
+                         "texto":  "4 vistas con logotipos desde el resumen del pedido."
+                     },
+                     {
+                         "fecha":  "2026-10-13T18:00:00-06:00",
+                         "texto":  "Reglas de tela de muestra por tipo y sección Telas de muestra."
+                     },
+                     {
+                         "fecha":  "2026-10-15T16:00:00-06:00",
+                         "texto":  "Flujo paso a paso (1–5, bordado 4.1 Logotipo → 4.2 Dónde va → 4.3 Tamaño → 4.4), atrás exacto, menú único de tamaño, top-5 + «Más posiciones…», fuera el recuadro de tallas, pantalla 1920×1080, logo sin posición no viaja al NT."
+                     },
+                     {
+                         "fecha":  "2026-10-18T14:30:00-06:00",
+                         "texto":  "Recodificaciones: la plataforma sabe de qué sucursal es cada logotipo (671 494 en 108 sucursales, SELECT en vivo), busca en todas como el NT, marca propio/recodificación/bloqueado, enseña las digitalizaciones por sucursal y avisa «sólo color, no medidas» (Usp_VerificaModRecos)."
+                     },
+                     {
+                         "fecha":  "2026-10-18T19:00:00-06:00",
+                         "texto":  "Atrás desde la firma: 5.2 → 5.1 → 4.4 → 4.3 sin volver a escanear el arte. Resumen del pedido: una partida flotando al centro con flechas, en azul claro."
+                     },
+                     {
+                         "fecha":  "2026-10-18T21:00:00-06:00",
+                         "texto":  "4.3: posiciones desplegadas sin scroll, nota/Fast abierta, menú a la altura de la prenda. Logotipo del catálogo sin imagen: recuadro con su clave en la prenda. PENDIENTE: URL del servidor de imágenes del NT (Sistemas) para ver las imágenes de otras sucursales y PRUEBAS."
+                     },
+                     {
+                         "fecha":  "2026-10-19T12:00:00-06:00",
+                         "texto":  "Al carrito cierra la ficha; logotipos usados en 4.1; filtro de género chico; sin vistas previas de copias. 4.1 sin recorte y estudio de hilos rediseñado sin 4 avisos. Otro logotipo sin posición; 4.2 con tira mini, toma y arrastre (mismo logo en varias posiciones); 4.3 prenda grande y lupa."
+                     },
+                     {
+                         "fecha":  "2026-10-19T22:00:00-06:00",
+                         "texto":  "El 5.1 es la hoja del pedido con el formato de Antonio: productos con 4 cifras, variantes con zoom al cursor y 4 vistas, tablas de talla (cantidad editable) y personalización con miniatura del logo, y la tabla final «Resumen del pedido»; todo cambio actualiza total y JSON."
+                     },
+                     {
+                         "fecha":  "2026-10-20T23:00:00-06:00",
+                         "texto":  "Upgrade estético (punto de regreso pre-upgrade-estetico) y Estudio de bordado: «Dónde va» y «Tamaño» en un solo sub-paso, clic derecho con mini menú, 4.1 una sola imagen con fondo transparente/claro/oscuro, 4.3 prendas grandes, «Aplicar a todas las familias» en un toque, quitar fondo 8× más rápido."
+                     },
+                     {
+                         "fecha":  "2026-10-21T12:00:00-06:00",
+                         "texto":  "Tallas sin precio en el ERP ya no se ofrecen; borrador sin artes repetidos ni capturas viejas; supervisor del bridge que sí relanza; v40 y ayudantes e2e al camino del estudio; logotipo de 4.1 dentro de su marco; limpieza de 85 copias de trabajo."
+                     },
+                     {
+                         "fecha":  "2026-10-21T18:00:00-06:00",
+                         "texto":  "Comentarios de Diego: catálogo precargado sin jalón, «Más vendidos» y vitrinas con ventas reales de 6 meses, posiciones principales + 3 más usadas + «Más sub posiciones», buscador de logotipos grande, barra de etapas hacia adelante, firma en una columna con PDF resumido."
+                     },
+                     {
+                         "fecha":  "2026-10-21T21:00:00-06:00",
+                         "texto":  "Segunda vuelta de Diego: «Más posiciones» dentro de cada principal (6 espalda, 3 resto) con «Más sub posiciones»; subir nuevo bordado en el estudio; 4.1 en 1.2–1.7 s; color de hilo por prenda en la hoja."
+                     },
+                     {
+                         "fecha":  "2026-10-21T23:00:00-06:00",
+                         "texto":  "Auditoría del pedido de Diego (recodificado de REYNOSA + logo por QR): todo llega fiel al NT con Usp_InsPedidoPv v4.3; PB 10583, 133/133 campos iguales."
+                     },
+                     {
+                         "fecha":  "2026-10-24T16:00:00-06:00",
+                         "texto":  "Estudio de hilos del pedido más chico (ficha y catálogo lado a lado, logo más bajo) con «Siguiente: dónde va» grande y a la vista; «Agregar ####», «Siguiente» y «Agregar otro logotipo» en navy liso; sin «N de 10 logotipos» ni la tira. Estudio de bordado: previsualización más alta y ancha, menú de 620 px y más alto, «Tamaño y ajustes» sin textos cortados, y acercamiento animado al soltar un logotipo."
+                     },
+                     {
+                         "fecha":  "2026-10-24T20:00:00-06:00",
+                         "texto":  "A la pantalla real de Diego (1536×730 y 1920×950): «Tamaño y ajustes» en dos columnas y completo sin desplazar, estudio a todo el ancho y foto más grande; estudio de hilos un poco más grande con ficha alta, «Siguiente» azure y logotipo con zoom (rueda, pellizco, −/+) y arrastre."
+                     },
+                     {
+                         "fecha":  "2026-10-24T23:30:00-06:00",
+                         "texto":  "4.1 del logotipo de la base con vista grande y «Ajustar logotipo» azure; «+ Agrega otro logotipo»; todo botón de avanzar en azure; arrastre a posición ocupada/vacía arreglado y círculos sólo en libres; posición marcada sin logotipo pregunta (mini ventana); sin «Solicitud de logotipo»; Levantar manda el pedido al NT por buzón (demo)."
+                     },
+                     {
+                         "fecha":  "2026-10-25T13:30:00-06:00",
+                         "texto":  "Levantar → NT funcionando sin pasos manuales: el bridge recoge el buzón por /api/buzon-pv con su llave (sin credenciales de Redis) y la fecha de entrega sin capturar ya se calcula (hoy + días hábiles del plazo). Probado con pedidos reales: PB 10592 directo y PB 10593 por el buzón."
+                     },
+                     {
+                         "fecha":  "2026-10-26T00:30:00-06:00",
+                         "texto":  "«¿Va a facturar?» se pregunta en «¿Cuánto deja hoy?»: el RFC del ERP de un cliente registrado ya no bloquea el pedido por régimen. «No» levanta; «Sí» pide RFC, régimen y uso de CFDI. Probado con EQUIPO DE PRUEBAS: PB 10595 directo y PB 10596 por el buzón."
+                     },
+                     {
+                         "fecha":  "2026-10-26T02:30:00-06:00",
+                         "texto":  "Estudio de bordado: el 2.º logotipo se arrastra o asigna a pecho izquierdo sin borrar al 1.º (su cajón «sin posición» ya no cuenta como ocupado); elegir una posición desde el menú gira la prenda a su vista y se acerca; marcado azul a la medida de su tarjeta; «Tamaño y ajustes» sin desfase (sin 28 renglones fantasma). Pedido levantado sin la entrega a Diseño ni el detalle del punto de venta. Probado en producción: v69, PB 10599 directo y PB 10600 por buzón."
+                     },
+                     {
+                         "fecha":  "2026-10-26T08:50:00-06:00",
+                         "texto":  "Fix: un pedido con logotipo recodificado y contorno re-recortado (Opción B) se rechazaba con «recodificar: unrecognized_keys»; el contrato del servidor ya acepta `contorno` con el mismo esquema que va al SP (ContornoZ)."
+                     },
+                     {
+                         "fecha":  "2026-10-26T16:00:00-06:00",
+                         "texto":  "Entrenamiento del recorte de logotipos con la carpeta demo de Diego (50 logotipos): dentro del logo ya no se recorta ni se repinta nada (letras blancas de NIVEA/Supreme/Sprite, caras de KFC y Panda, X de OXXO); los 6 que no se detectaban (NatGeo, Snickers, Supreme, Pringles, Converse, One Piece) ya salen; Vans, Santa Cruz, Bimbo, 7-Eleven completos; Angela sin íconos; arco de Disney; hilos: rojo, marino, naranja y la estrella de Heineken. 50/50 «listo» revisados a ojo; fotos reales de validación: 6 en rojo contra 9 de la base."
+                     },
+                     {
+                         "fecha":  "2026-10-26T19:30:00-06:00",
+                         "texto":  "Posiciones y QR. Calibración por modelo de TODAS las regiones (pecho, espalda, bolsas, pierna, gorra) en 192 siluetas medidas que cubren 1346 fotos, con obstáculos (bolsas, botones, cierres, cinta, costuras): 2578 zonas sin tapar nada. «Aplicar a todas las familias» elige la subposición más usada de la prenda destino y ya no manda el pecho a la parte baja. Clic derecho en el punto verde con las subposiciones de la región (como el TileMenu del PV). «Más posiciones» = la más usada de la prenda. La «bata» de la camisa es el canesú del ERP. QR: varias imágenes por la misma sesión, «agregar otro» no pide escanear, el borde azul ya no baja; subir no es asignar (sin colocación automática)."
+                     },
+                     {
+                         "fecha":  "2026-10-27T16:30:00-06:00",
+                         "texto":  "Entrenamiento de pedidos contra el NT (pedido 1 · PB 10605): alias /erp/v1 del bridge (precio vivo sin 401), HD local sin fetch(data:), logotipos del cliente por clave, tipo-prenda sin la talla, alta del logotipo con el escalón cobrado y escala real del bordado en la vista previa. Bitácora en docs/entrenamiento-pedidos/BITACORA.md."
+                     },
+                     {
+                         "fecha":  "2026-10-27T21:30:00-06:00",
+                         "texto":  "Entrenamiento de pedidos completo: 23 pedidos de prueba en PRUEBAS (PB 10605–10627), 75 logotipos dados de alta, 18 errores corregidos con su eval: precio vivo sin 401, HD local sin CSP, ficha y logotipos del cliente, gorra con frente, prioridad 19/20 de todo el ERP, listas mezcladas y encabezado como el NT vivo, alta con el escalón cobrado, recodificado con la medida del original, tira de logotipos estable, aviso «no alcanza», búsqueda palabra por palabra, «Comprar otra vez» sin recodificación falsa. Bitácora: docs/entrenamiento-pedidos/BITACORA.md."
+                     },
+                     {
+                         "fecha":  "2026-10-28T09:00:00-06:00",
+                         "texto":  "Diseño: la bienvenida ya no lleva el logo grande sobre «¿Ya es cliente o es la primera vez?»; «¿Son sus datos?» sin «Listas habilitadas» y con la ficha del cliente como credencial (banda navy con la clave, iniciales, datos fiscales y lista al pie)."
+                     },
+                     {
+                         "fecha":  "2026-10-28T10:00:00-06:00",
+                         "texto":  "Cierre sin pantalla de cobro: salió «¿Cuánto deja hoy?» (anticipo, pago total, tarjeta, factura); el aviso al cliente y «Levantar el pedido» viven bajo la firma. Portada sin el recuadro «Aquí se irá cosiendo el pedido»."
+                     },
+                     {
+                         "fecha":  "2026-10-28T12:00:00-06:00",
+                         "texto":  "Estudio: cambiar de prenda (y talla) en la tira de arriba con los logotipos en la bandeja y la asignación reiniciable; puntos verdes por modelo, familia y talla. Tela de muestra plegada, elegida y confirmada sola, sin el botón que frenaba Levantar."
+                     },
+                     {
+                         "fecha":  "2026-10-28T18:00:00-06:00",
+                         "texto":  "Textos, cintas reflejantes, bordado cosido y recalibración EN PAUSA por Dirección: la app se queda como estaba; el avance (sin verificar, con sus defectos listados) vive en la rama pausa/textos-cintas-bordado y en docs/pausado/textos-cintas-bordado.md."
+                     },
+                     {
+                         "fecha":  "2026-10-28T19:30:00-06:00",
+                         "texto":  "5 pedidos de prueba al NT con los cambios del día (PB 10628–10632): 3 clientes existentes y 2 altas nuevas (mostrador y con factura), logos de la carpeta demo, ida y vuelta por carrito, cliente y cierre sin pérdidas; los 5 coherentes en el NT."
+                     },
+                     {
+                         "fecha":  "2026-10-28T19:31:00-06:00",
+                         "texto":  "Puente remoto al ERP para el periodo de pruebas: cualquier laptop busca clientes, logotipos, precios y existencias por /api/puente (túnel vigilado desde la PC SISTEMAS11) y manda pedidos por el buzón; se recupera solo de caídas del túnel y del bridge."
+                     },
+                     {
+                         "fecha":  "2026-10-28T21:00:00-06:00",
+                         "texto":  "Motor propio de bordado (prototipo, sin pantallas): logotipo → puntadas reales (tatami, satín, corrida, base), DST Tajima de ida y vuelta exacta y TrueView puntada por puntada. Contra Wilcom: Target 15,326 vs 20,660 puntadas (−25.8 %), 4 vs 3 trims. Investigación de la Web API de Wilcom y alternativas."
+                     },
+                     {
+                         "fecha":  "2026-10-28T22:00:00-06:00",
+                         "texto":  "Tira de prendas sólo dentro del Estudio de bordado; cambiar de prenda desde ahí abre la otra en «Dónde va» sin volver a pedir el logotipo."
+                     },
+                     {
+                         "fecha":  "2026-10-28T23:30:00-06:00",
+                         "texto":  "Vista bordada fiel al generar: el logotipo exacto (IoU 1) con satín atravesado en trazos angostos, tatami en zonas anchas, relieve abombado, brillo a lo largo del hilo y sombra sobre la tela; todos los logos de la prenda; ≈1 s por prenda."
+                     },
+                     {
+                         "fecha":  "2026-10-28T23:59:00-06:00",
+                         "texto":  "Vista bordada con hilo grueso (0.8 mm a la vista) y mucho más relieve: orilla hundida en la tela, surcos marcados, sombra y fruncido más fuertes; se lee bordado sin acercar."
+                     },
+                     {
+                         "fecha":  "2026-10-29T01:00:00-06:00",
+                         "texto":  "Vista bordada con hilo ×3 (2.4 mm) en rayas continuas; capas como imagen para que no se distorsione de lejos; lupa ×3 en el cursor al abrir la prenda generada (con el dedo, dejándolo quieto)."
+                     },
+                     {
+                         "fecha":  "2026-10-29T02:30:00-06:00",
+                         "texto":  "Bordado realista en TODOS los bordados (también la hoja del pedido y sus 4 vistas), hilo de 3.5 mm, un solo cálculo por logotipo y medida guardado en el navegador (≈0.5 s en lugar de ≈5 s; la hoja ya lo jala al instante) y la lupa del visor sólo sobre el logotipo."
+                     },
+                     {
+                         "fecha":  "2026-10-29T16:00:00-06:00",
+                         "texto":  "Arreglo del logotipo rehecho en vidrio (logotipo completo, panel alto), editor en vivo con habilidades de un toque y chat en el arreglo y en «¿Así está bien?», «Usar la imagen del cliente», fuera el pop-up «Estudio de logotipos» y «Agregar otro logotipo» arreglado en la tablet."
+                     },
+                     {
+                         "fecha":  "2026-10-30T12:00:00-06:00",
+                         "texto":  "Estudio: al soltar en una posición se elige la subposición más usada de esa prenda (pecho derecho 0803O2, 360 usos; manga 0801YZ, 339), no la del orden del ERP; soltar en manga o puño se acerca y regresa solo a la prenda completa y a la vista en que se soltó; acercar, alejar y arrastrar la vista abajo de la previsualización (botones, rueda y pellizco, hasta 400 %)."
+                     },
+                     {
+                         "fecha":  "2026-10-31T20:00:00-06:00",
+                         "texto":  "Auditoría general del proyecto: datos personales fuera del repo, 6 de 7 reglas rojas en verde, conexiones con tope y sondeo eficiente, carga inicial más ligera, bugs de pantalla en el editor y en el buscador de cliente, lint en 0."
+                     },
+                     {
+                         "fecha":  "2026-11-13T20:00:00-06:00",
+                         "texto":  "Integración del lanzamiento a mostrador (13 paquetes) en main y producción. La batería e2e encontró 4 regresiones reales al juntar las olas (técnica bloqueada en otra sucursal, medida del arte perdida, tallas en 0 con bordado, borrador con espera) y se corrigieron."
+                     },
+                     {
+                         "fecha":  "2026-11-13T18:00:00-06:00",
+                         "texto":  "Tres olas de agentes sobre la orden del 13-nov: estudio de hilos, escala, punto verde, personalizar, editar logotipo, FAST y observaciones; el recorte de Burger King queda diagnosticado sin cablear."
+                     },
+                     {
+                         "fecha":  "2026-11-13T23:00:00-06:00",
+                         "texto":  "Ola del bordado HD: quitar Ajuste del bordado, logos que se quitan, censo Wilcom y motor HD conectado a las vistas."
+                     }
+                 ]
 }
