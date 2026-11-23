@@ -25,6 +25,18 @@ import type { ColorRgb } from "@/components/erp/bordado/portal/realista/bordado-
 export const PX_POR_MM_TEXTO = 24;
 /** Lado máximo del lienzo; por encima se baja la densidad, no la medida. */
 export const LADO_MAX_TEXTO_PX = 2400;
+/** LA DENSIDAD A LA QUE SE VE (2026-11-23, texto pixelado al acercar). El
+ *  bordado del texto se calcula a ~2× los px de pantalla que de verdad ocupa
+ *  (ancho CSS × aumento de la lente/cámara × devicePixelRatio), en escalones
+ *  de potencia de 2 —uno por caché— y con tope `PX_POR_MM_TEXTO`. Calcularlo
+ *  siempre a 24 px/mm y dejar que el navegador lo achique 10–20× dejaba la
+ *  puntada en dientes y la letra chica gris. Sin medida de pantalla: el tope. */
+export function densidadDelTexto(pxEnPantalla: number, anchoMm: number): number {
+  if (!(pxEnPantalla > 0) || !(anchoMm > 0)) return PX_POR_MM_TEXTO;
+  const lado = Math.max(128, 2 ** Math.ceil(Math.log2(pxEnPantalla * 2)));
+  const d = Math.min(PX_POR_MM_TEXTO, Math.max(3, lado / anchoMm));
+  return Math.round(d * 100) / 100;
+}
 /** Separación entre puntadas del satín de la letra, en mm (0.35–0.45 en un
  *  nombre bordado real). El logotipo usa 3.5 mm en la vista
  *  (`PASO_HILO_VISTA_MM`); en una letra de 7 mm eso deja dos hilos y se veían

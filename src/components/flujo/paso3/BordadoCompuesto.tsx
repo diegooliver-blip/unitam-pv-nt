@@ -222,14 +222,18 @@ export function BordadoCompuesto({
                     <LogoBordadoHD
                       src={arte}
                       aumento={aumento}
-                      anchoMm={item ? Math.max(10, item.anchoMm) : anchoRealMm(pos, e, vistaMostrada)}
+                      anchoMm={
+                        item ? Math.max(10, item.anchoMm) : anchoRealMm(pos, e, vistaMostrada)
+                      }
                       paleta={coloresQueSeVen(e.mapaHilos)}
                       alterno={
                         <BordadoRealista
                           src={arte}
                           tecnica={tecnicaDelTipo(e.tipo)}
                           luzGrados={realista.luz}
-                          anchoMm={item ? Math.max(10, item.anchoMm) : anchoRealMm(pos, e, vistaMostrada)}
+                          anchoMm={
+                            item ? Math.max(10, item.anchoMm) : anchoRealMm(pos, e, vistaMostrada)
+                          }
                           {...(e.mapaHilos?.areas.length
                             ? { paleta: coloresQueSeVen(e.mapaHilos)! }
                             : {})}
@@ -251,7 +255,9 @@ export function BordadoCompuesto({
                       src={arte}
                       tecnica={tecnicaDelTipo(e.tipo)}
                       luzGrados={realista.luz}
-                      anchoMm={item ? Math.max(10, item.anchoMm) : anchoRealMm(pos, e, vistaMostrada)}
+                      anchoMm={
+                        item ? Math.max(10, item.anchoMm) : anchoRealMm(pos, e, vistaMostrada)
+                      }
                       {...(e.mapaHilos?.areas.length
                         ? { paleta: coloresQueSeVen(e.mapaHilos)! }
                         : {})}
@@ -271,7 +277,7 @@ export function BordadoCompuesto({
                   ) : e.modo === "texto" && e.texto.texto.trim() ? (
                     /* La caja ya viene resuelta por la escena (anclada a su
                      * logotipo): el dibujo sólo centra su bloque en ella. */
-                    <TextoEnLaPrenda texto={e.texto} centradoEnElBloque />
+                    <TextoEnLaPrenda texto={e.texto} centradoEnElBloque aumento={aumento} />
                   ) : (
                     /* Todavía sin arte: un punto, no un letrero. En la miniatura de
                      * 60 px el «sin arte» se cortaba y ensuciaba la tira. */
