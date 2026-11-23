@@ -64,6 +64,9 @@ export type TextoDeFixture = {
   nombresPorPieza?: { textos: string[]; talla: string; cantidad: number }[];
   /** La clave elegida del texto (texto-reparto.ts, 2026-11-23). */
   clave?: "LG006A" | "LG007A";
+  /** D3: lado y separación respecto al logotipo (texto-separacion.ts). */
+  lado?: "arriba" | "abajo";
+  separacionCm?: number;
 };
 
 function renglon(
@@ -104,6 +107,8 @@ function renglon(
               tipoLetra: texto.tipoLetra,
               ...(texto.nombresPorPieza ? { nombresPorPieza: texto.nombresPorPieza } : {}),
               ...(texto.clave ? { clave: texto.clave } : {}),
+              ...(texto.lado ? { lado: texto.lado } : {}),
+              ...(texto.separacionCm != null ? { separacionCm: texto.separacionCm } : {}),
             },
             generado: true,
           },

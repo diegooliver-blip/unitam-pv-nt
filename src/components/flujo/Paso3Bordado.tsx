@@ -34,6 +34,26 @@ const logosAsignados = (p: Partida): number =>
     ),
   ).size;
 
+/** Textos puestos en la prenda (defecto 9 del recorrido 23-nov): una posición
+ *  con texto escrito cuenta una vez aunque viva en varias tallas. */
+const textosAsignados = (p: Partida): number =>
+  new Set(
+    p.renglones.flatMap((r) =>
+      Object.entries(r.elecciones).flatMap(([pos, e]) =>
+        e && e.modo === "texto" && !e.sinPosicion && e.texto.texto.trim() !== "" ? [pos] : [],
+      ),
+    ),
+  ).size;
+
+/** «1 logotipo · 2 textos», «Sin logotipo», «1 texto». */
+const resumenDeBordados = (logos: number, textos: number): string => {
+  const partes = [
+    ...(logos > 0 ? [`${logos} logotipo${logos === 1 ? "" : "s"}`] : []),
+    ...(textos > 0 ? [`${textos} texto${textos === 1 ? "" : "s"}`] : []),
+  ];
+  return partes.length === 0 ? "Sin logotipo" : partes.join(" · ");
+};
+
 /* Estructura: todas las opciones a la izquierda, la prenda grande a la
  * derecha. El bordado se elige TALLA POR TALLA: las 5 M pueden llevar IMSS,
  * PEMEX y TELCEL, y las 8 XL del mismo modelo Alpura, CFE y Telmex. */
@@ -459,9 +479,7 @@ export function Paso3Bordado({
                           className="block text-[11px] text-muted-foreground tabular-nums"
                           data-testid="logos-de-la-prenda"
                         >
-                          {logos === 0
-                            ? "Sin logotipo"
-                            : `${logos} logotipo${logos === 1 ? "" : "s"}`}
+                          {resumenDeBordados(logos, textosAsignados(p))}
                         </span>
                       </span>
                     </button>

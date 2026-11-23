@@ -129,6 +129,10 @@ export type TextoBordado = {
    *  antes) la clave se deduce como siempre. Reparto y envío:
    *  `src/lib/texto-reparto.ts`. */
   clave?: ClaveDeTexto | undefined;
+  /** 2026-11-23 · D3: de qué lado del logotipo de la zona va el texto, elegido por la colaboradora. */
+  lado?: "arriba" | "abajo" | undefined;
+  /** 2026-11-23 · D3: separación texto↔logotipo en cm (0.5–10, paso 0.5). Viaja como observación. */
+  separacionCm?: number | undefined;
 };
 
 export type RenglonDeTexto = { hiloClave: string | null; tipoLetra: string | null };

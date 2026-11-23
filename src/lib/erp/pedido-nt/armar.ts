@@ -46,6 +46,7 @@ import {
   xmlDeDigitalizaciones,
 } from "@/lib/erp/digitalizacion-xml";
 import { CLASE_PENDIENTE, PRENDAS } from "@/lib/catalogo-oficial";
+import { observacionesDeSeparacion } from "@/lib/texto-separacion";
 
 /* ARMAR EL PEDIDO PARA EL NT · RegistroDePedido (+ claves de logo) → PedidoNT.
  *
@@ -610,7 +611,14 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
     pPesoCalculado: peso.ok ? v(peso.kg) : pendiente(peso.motivo, String(peso.kgParcial)),
     /* Valor por omisión del propio SP (línea 35); el PV-NT no hace envío directo. */
     pEnvioDirecto: v("N"),
-    pObservaciones: v(sol.observaciones),
+    /* D3 (texto-separacion.ts): el lado y la separación del texto respecto al
+     * logotipo se SUMAN a las observaciones; la clave ERP no cambia. */
+    pObservaciones: v(
+      observacionesDeSeparacion(sol.partidas).reduce(
+        (acc, l) => (acc.trim() === "" ? l : `${acc}\n${l}`),
+        sol.observaciones,
+      ),
+    ),
     /* ── pvpedobserv · ENTREGA (Diego 2026-10-06, src/lib/erp/entrega-domicilio.ts)
      * Domicilio: las columnas verdes del Excel, recortadas al largo del
      * parámetro del SP. Tienda: vacías. Paquetería SIEMPRE 3 (Entrega Local),
