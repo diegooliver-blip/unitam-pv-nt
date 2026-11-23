@@ -117,6 +117,9 @@ export type BordadoPreparado = {
   distFuera: Float32Array;
   /** Máscara suavizada del arte en el lienzo con margen (para la sombra). */
   sombraBase: Float32Array;
+  /** Medio grosor típico del trazo, en mm (percentil 90 de la distancia al
+   *  borde exterior): escala la sombra de contacto en letras finas. */
+  semiTrazoMm: number;
   /** Cuántas regiones de color hay y cuántas llevan satín. */
   regiones: number;
   enSatin: number;
@@ -645,7 +648,12 @@ export function prepararBordado(img: ImagenRgba, opciones: OpcionesBordado = {})
       const hondo = Math.max(0, vecindad[i]! - altura[i]!);
       /* La orilla de afuera se hunde en la tela: ahí el hilo entra y se
        * oscurece, y de lejos el logotipo se lee abultado, no pegado. */
-      const orilla = 0.55 + 0.45 * suave(0, px(0.9), distExt[i]!);
+      /* PROPORCIONAL AL TRAZO (2026-11-23): en una letra de 7 mm el trazo
+       * mide ~1 mm y una orilla fija de 0.9 mm se comía todo el hilo (el
+       * rosa salía gris-malva). Con medio ancho ≥ 0.9 mm queda como antes. */
+      const semi = satin[i] ? Math.max(D[i]!, medio[i]! || 0) * mm : Infinity;
+      const kO = Math.min(1, semi / 0.9);
+      const orilla = 1 - 0.45 * kO * (1 - suave(0, px(Math.max(0.12, 0.9 * kO)), distExt[i]!));
       oclusion[i] = (1 - 0.55 * Math.min(1, hondo / 0.3)) * orilla;
     }
   }
@@ -810,6 +818,14 @@ export function prepararBordado(img: ImagenRgba, opciones: OpcionesBordado = {})
       }
     }
   const distFuera = distanciaEuclidiana(dentro, we, he);
+  let semiTrazoMm = 0;
+  {
+    const ds: number[] = [];
+    const paso = Math.max(1, Math.floor(n / 20000));
+    for (let i = 0; i < n; i += paso) if (region[i]! >= 0) ds.push(distExt[i]!);
+    ds.sort((a, b) => a - b);
+    semiTrazoMm = ds.length ? ds[Math.floor(ds.length * 0.9)]! * mm : 0;
+  }
   {
     const r = Math.max(1, Math.min(40, Math.round(px(0.45))));
     caja(sombraBase, we, he, r);
@@ -834,6 +850,7 @@ export function prepararBordado(img: ImagenRgba, opciones: OpcionesBordado = {})
     distRegion,
     distFuera,
     sombraBase,
+    semiTrazoMm,
     regiones: paleta.length,
     enSatin: conSatin.size,
   };
@@ -1026,8 +1043,13 @@ export function iluminarBordado(
   const we = w + 2 * margen;
   const he = h + 2 * margen;
   const entorno = new Uint8ClampedArray(we * he * 4);
+  /* La sombra y el oscurecido de la orilla, proporcionales al grosor real del
+   * trazo en mm (2026-11-23): un trazo de 1 mm no levanta lo que uno de 3 mm,
+   * y una sombra fija de ~1.2 mm tapaba la letra chica. Tope: la de siempre. */
+  const kT = Math.max(0.3, Math.min(1, (p.semiTrazoMm || 0.9) / 0.9));
   const grosor =
-    tecnica === "parche" ? 2 : tecnica === "impreso" ? 0.25 : tecnica === "vinil" ? 0.5 : 1.5;
+    (tecnica === "parche" ? 2 : tecnica === "impreso" ? 0.25 : tecnica === "vinil" ? 0.5 : 1.5) *
+    kT;
   const despl = (0.9 * grosor) / Math.tan(ELEV) / mm;
   const fruncido = tecnica === "bordado" || tecnica === "parche";
   const muestra = (x: number, y: number) => {
@@ -1045,7 +1067,7 @@ export function iluminarBordado(
        * la luz hay bordado. */
       const proy = muestra(x + lx * despl, y + ly * despl);
       let oscuro = proy * 0.62 * Math.min(1, grosor);
-      oscuro += Math.exp(-dmm / 0.5) * 0.42 * Math.min(1, grosor);
+      oscuro += Math.exp(-dmm / (0.5 * kT)) * 0.42 * Math.min(1, grosor);
       let claro = 0;
       if (fruncido && dmm < 3) {
         const ang = Math.atan2(y - he / 2, x - we / 2);

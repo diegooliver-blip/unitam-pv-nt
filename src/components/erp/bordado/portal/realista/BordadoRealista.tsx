@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   bordadoRealista,
   PASO_HILO_VISTA_MM,
@@ -40,7 +40,7 @@ const LADO_MAX_PROPIA = 2400;
 /** Sin medida: este lado. */
 const LADO_SIN_MEDIDA = 640;
 /** Cambia si cambia el cálculo: lo guardado con otra versión no se usa. */
-const VERSION = `v2-${PASO_HILO_VISTA_MM}`;
+const VERSION = `v3-${PASO_HILO_VISTA_MM}`;
 const ALMACEN = `bordado-realista-${VERSION}`;
 const TOPE_ALMACEN = 300;
 
@@ -162,6 +162,7 @@ async function calcularAqui(img: HTMLImageElement, w: number, h: number, m: Pedi
   lienzo.height = h;
   const ctx = lienzo.getContext("2d", { willReadFrequently: true });
   if (!ctx) throw new Error("sin contexto 2d");
+  ctx.imageSmoothingQuality = "high";
   ctx.drawImage(img, 0, 0, w, h);
   const r = bordadoRealista(ctx.getImageData(0, 0, w, h), m);
   const aPng = (bytes: Uint8ClampedArray, bw: number, bh: number) => {
@@ -386,7 +387,14 @@ export function BordadoRealista({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [llave]);
 
-  const res = LISTOS.get(llave) ?? (estado.llave === llave ? estado.res : null);
+  const nuevo = LISTOS.get(llave) ?? (estado.llave === llave ? estado.res : null);
+  /* Al cambiar SÓLO la densidad (el texto al acercar) se sigue viendo la capa
+   * anterior mientras llega la nueva: no se regresa al dibujo plano. */
+  const ultima = useRef<{ base: string; res: Resultado } | null>(null);
+  const base = llave.replace(/\|d[\d.]+$/, "");
+  if (nuevo) ultima.current = { base, res: nuevo };
+  else if (ultima.current && ultima.current.base !== base) ultima.current = null;
+  const res = nuevo ?? ultima.current?.res ?? null;
   const fallo = estado.llave === llave && estado.fallo;
   /* El arte de origen, a la mano de la prueba de fidelidad (v74) sin ponerlo
    * en el DOM: un data: URL pesa megas. */

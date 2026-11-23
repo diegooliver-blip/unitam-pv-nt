@@ -49,6 +49,8 @@ self.onmessage = async (ev: MessageEvent<MensajeAlBordado>) => {
     const h = m.alto;
     const lienzo = new OffscreenCanvas(w, h);
     const ctx = lienzo.getContext("2d", { willReadFrequently: true })!;
+    /* Achicar el texto (24 px/mm) a la densidad de pantalla sin dientes. */
+    ctx.imageSmoothingQuality = "high";
     ctx.drawImage(m.imagen, 0, 0, w, h);
     m.imagen.close();
     const r = bordadoRealista(ctx.getImageData(0, 0, w, h), {

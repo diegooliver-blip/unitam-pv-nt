@@ -275,5 +275,104 @@ console.log("el hilo conserva su color en el motor");
   }
 }
 
+/* LETRA CHICA, NÍTIDA Y DE SU COLOR (2026-11-23, defecto en producción: en
+ * el estudio acercado el rosa 1000 de una letra de 7 mm salía gris-malva con
+ * orilla oscura gruesa). Una «E» de 7 mm con trazo de 1.05 mm (negrita) por
+ * el motor a baja resolución (3 px/mm, lo que pide la pantalla sin acercar) y
+ * a alta (24 px/mm): (1) la media del hilo —sin el anillo de 1 px de la
+ * orilla— queda a ΔE < 12 del hilo, y (2) la orilla oscura (hilo con L* 20
+ * bajo el del hilo, más la sombra de contacto con alfa ≥ 0.4 pegada a la
+ * letra) no pasa del 35 % del área de la letra. La sombra y el oscurecido de
+ * orilla son proporcionales al grosor del trazo en mm, no fijos. */
+console.log("letra chica: nítida y de su color a baja y alta resolución");
+{
+  const lab = (c: { r: number; g: number; b: number }) => {
+    const lin = (v: number) => {
+      const t = v / 255;
+      return t <= 0.04045 ? t / 12.92 : ((t + 0.055) / 1.055) ** 2.4;
+    };
+    const [R, G, B] = [lin(c.r), lin(c.g), lin(c.b)];
+    const f = (t: number) => (t > 216 / 24389 ? Math.cbrt(t) : ((24389 / 27) * t + 16) / 116);
+    const X = f((0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047);
+    const Y = f(0.2126 * R + 0.7152 * G + 0.0722 * B);
+    const Z = f((0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.08883);
+    return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)] as const;
+  };
+  const hex = "#f7d6e7";
+  const col = hexARgb(hex)!;
+  const labHilo = lab(col);
+  const t: TextoABordar = { ...BASE, renglones: [{ ...BASE.renglones[0]!, colorHex: hex }] };
+  const paleta = paletaDelTexto(t);
+  for (const pxMm of [3, PX_POR_MM_TEXTO]) {
+    const mmPx = 1 / pxMm;
+    const w = Math.round(8 / mmPx);
+    const hh = Math.round(10 / mmPx);
+    const data = new Uint8ClampedArray(w * hh * 4);
+    const trazo = 1.05;
+    const dentro = (xm: number, ym: number) =>
+      ym >= 1.5 &&
+      ym <= 8.5 &&
+      xm >= 1.5 &&
+      (xm <= 1.5 + trazo ||
+        (xm <= 5.5 && (ym <= 1.5 + trazo || Math.abs(ym - 5) <= trazo / 2 || ym >= 8.5 - trazo)));
+    for (let y = 0; y < hh; y++)
+      for (let x = 0; x < w; x++)
+        if (dentro((x + 0.5) * mmPx, (y + 0.5) * mmPx))
+          data.set([col.r, col.g, col.b, 255], (y * w + x) * 4);
+    limpiarAlfa(data, paleta);
+    const r = bordadoRealista(
+      { data, width: w, height: hh },
+      { tecnica: "bordado", paleta, mmPorPx: mmPx, pasoHiloMm: PASO_HILO_TEXTO_MM },
+    );
+    const op = (x: number, y: number) =>
+      x >= 0 && y >= 0 && x < w && y < hh && r.hilo[(y * w + x) * 4 + 3]! >= 128;
+    const s = [0, 0, 0];
+    let n = 0;
+    let area = 0;
+    let oscuro = 0;
+    for (let y = 0; y < hh; y++)
+      for (let x = 0; x < w; x++) {
+        if (!op(x, y)) continue;
+        area++;
+        const o = (y * w + x) * 4;
+        const c = { r: r.hilo[o]!, g: r.hilo[o + 1]!, b: r.hilo[o + 2]! };
+        if (lab(c)[0] < labHilo[0] - 20) oscuro++;
+        if (!(op(x - 1, y) && op(x + 1, y) && op(x, y - 1) && op(x, y + 1))) continue;
+        s[0] += c.r;
+        s[1] += c.g;
+        s[2] += c.b;
+        n++;
+      }
+    /* La sombra de contacto fuerte, a menos de un trazo de la letra. */
+    const m = r.margen;
+    const we = r.anchoEntorno;
+    const radio = Math.max(1, Math.round(trazo / mmPx));
+    for (let y = 0; y < r.altoEntorno; y++)
+      for (let x = 0; x < we; x++) {
+        const xa = x - m;
+        const ya = y - m;
+        if (op(xa, ya)) continue;
+        if (r.entorno[(y * we + x) * 4 + 3]! < 0.4 * 255) continue;
+        let junto = false;
+        for (let dy = -radio; dy <= radio && !junto; dy++)
+          for (let dx = -radio; dx <= radio && !junto; dx++) junto = op(xa + dx, ya + dy);
+        if (junto) oscuro++;
+      }
+    const media = { r: s[0]! / n, g: s[1]! / n, b: s[2]! / n };
+    const lm = lab(media);
+    const d = Math.hypot(lm[0] - labHilo[0], lm[1] - labHilo[1], lm[2] - labHilo[2]);
+    comprobar(
+      `${pxMm} px/mm: media del hilo (sin orilla de 1 px) a ΔE < 12 del rosa 1000`,
+      n > 0 && d < 12,
+      `rgb(${Math.round(media.r)},${Math.round(media.g)},${Math.round(media.b)}) · ΔE ${d.toFixed(1)}`,
+    );
+    comprobar(
+      `${pxMm} px/mm: orilla oscura ≤ 35 % del área de la letra`,
+      oscuro / area <= 0.35,
+      `${((100 * oscuro) / area).toFixed(1)} % (${oscuro}/${area} px)`,
+    );
+  }
+}
+
 console.log(fallas === 0 ? "\nTODO OK" : `\n${fallas} FALLA(S)`);
 process.exit(fallas === 0 ? 0 : 1);

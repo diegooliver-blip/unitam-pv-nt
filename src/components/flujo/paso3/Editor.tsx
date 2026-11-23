@@ -4819,6 +4819,8 @@ export function Editor({
                             <TextoEnLaPrenda
                               texto={e.texto}
                               relieve="fuerte"
+                              /* Nítido bajo la lente y la cámara, como el logotipo. */
+                              aumento={(acercar ? sLente : 1) * camara.s}
                               /* La caja ya viene resuelta por la escena (D1). */
                             />
                           )}

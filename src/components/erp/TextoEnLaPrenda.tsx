@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import {
   encuadreEnVista,
   renglonEfectivo,
@@ -18,8 +18,8 @@ import {
 } from "@/lib/texto-junto-al-logo";
 import { BordadoRealista } from "@/components/erp/bordado/portal/realista/BordadoRealista";
 import {
+  densidadDelTexto,
   PASO_HILO_TEXTO_MM,
-  PX_POR_MM_TEXTO,
   paletaDelTexto,
   type TextoABordar,
 } from "@/lib/texto-a-bordado";
@@ -163,7 +163,11 @@ export function TextoEnLaPrenda({
   relieve = "suave",
   juntoAlLogo,
   centradoEnElBloque = false,
+  aumento = 1,
 }: {
+  /** Escala con la que se pinta (lente × cámara del estudio): el bordado se
+   *  calcula a esa resolución para que la letra se vea nítida al acercar. */
+  aumento?: number;
   texto: TextoBordado;
   /** La caja que recibe el texto ya es la del bloque de letras (motor de
    *  escena, sin el aire de los acentos): el dibujo se recorre para que el
@@ -180,6 +184,25 @@ export function TextoEnLaPrenda({
   const bloque = renglones.length > 0 ? aBordar(texto, renglones) : null;
   const llaveBordado = bloque ? JSON.stringify(bloque) : "";
   const urlPlana = useUrlDelTexto(bloque, llaveBordado);
+  /* El ancho SIN transformaciones (la lente escala con `transform`): el
+   * aumento llega como dato, igual que en `LogoBordadoHD`. */
+  const caja = useRef<HTMLDivElement>(null);
+  const [anchoCss, setAnchoCss] = useState(0);
+  useLayoutEffect(() => {
+    const el = caja.current;
+    if (!el) return;
+    const medir = () => setAnchoCss(el.offsetWidth || 0);
+    medir();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [urlPlana]);
+  const dpr = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
+  const pxPorMm = densidadDelTexto(
+    anchoCss * Math.max(1, aumento) * dpr,
+    (bloque?.anchoCm ?? 0) * 10,
+  );
   if (renglones.length === 0 || !bloque) return null;
 
   /* A ESCALA FÍSICA, RENGLÓN POR RENGLÓN (2026-11-23): cada renglón con el
@@ -210,7 +233,7 @@ export function TextoEnLaPrenda({
   if (centradoEnElBloque && !juntoAlLogo) {
     /* La caja (escena) mide el bloque; el svg, bloque + aire. El centro del
      * bloque queda (arriba − abajo)/2 por debajo del centro del svg. */
-    const dy = -(((arriba - abajo) / 2) / altoCaja) * 100;
+    const dy = -((arriba - abajo) / 2 / altoCaja) * 100;
     recorrido = `translateY(${dy}%)`;
   }
   if (juntoAlLogo && juntoAlLogo.anchoTexto > 0) {
@@ -322,6 +345,7 @@ export function TextoEnLaPrenda({
    * calcula —o en SSR— se ve el dibujo SVG de arriba, en la MISMA caja. */
   return (
     <div
+      ref={caja}
       style={recorrido ? { transform: recorrido } : undefined}
       data-junto-al-logo={recorrido && juntoAlLogo ? "si" : undefined}
       data-texto-bordado={urlPlana ? "motor" : "plano"}
@@ -334,7 +358,7 @@ export function TextoEnLaPrenda({
           anchoMm={m.anchoCm * 10}
           paleta={paletaDelTexto(bloque)}
           pasoHiloMm={PASO_HILO_TEXTO_MM}
-          pxPorMm={PX_POR_MM_TEXTO}
+          pxPorMm={pxPorMm}
           alterno={plano}
         />
       ) : (
