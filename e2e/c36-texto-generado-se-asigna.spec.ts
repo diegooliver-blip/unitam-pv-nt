@@ -26,6 +26,8 @@ test("texto desde «Personalizar esta prenda»: sale en la tira y se arrastra a 
   await expect(ventana).toBeVisible();
 
   await ventana.getByTestId("que-va-texto").click();
+  /* La clave va primero (Diego, 2026-11-23). */
+  await ventana.getByTestId("clave-texto-LG006A").click();
   await expect(ventana.getByTestId("texto-completo")).toBeVisible();
   await ventana.getByLabel("Texto que va bordado").fill("JUAN PÉREZ");
   await letraYColorDelTexto(page);
