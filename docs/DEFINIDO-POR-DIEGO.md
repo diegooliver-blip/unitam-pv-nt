@@ -2582,3 +2582,41 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   que antes. Sustituye el nombre de hasta 3 renglones de v44 H18 (`Paso2Prendas.tsx`).
   Excepción por placeholder honesto: la prenda **sin foto** («Foto pendiente») conserva su
   nombre, porque sin foto ni nombre la tarjeta no diría qué prenda es.
+
+## 2026-11-23 · Ajustes rápidos y textos con clave
+
+- **Buscador de cliente sin círculo de iniciales ni letra de títulos en el nombre** (Diego: «no me
+  gusta ni el círculo con las iniciales del cliente, ni la tipografía que usa para el nombre…
+  puede rediseñarse de una manera mucho más actualizada y dinámica»). Resultados y ficha «¿Son sus
+  datos?»: sin círculo, nombre en la sans de los tokens (Geist 600) mostrado como nombre propio
+  (sólo presentación; el dato y el envío al ERP no cambian), franja de acento y estados de toque.
+  La ficha sigue siendo nombre, correo y teléfono, SOLO ESO (2026-11-06). Sustituye las
+  «iniciales en círculo» de la entrada del 2026-10-28. `Paso1Cliente.tsx`, `cliente-tela.css`,
+  `src/lib/nombre-propio.ts`.
+- **Categorías del catálogo se arrastran de lado** con dedo y con mouse (Diego: «que las
+  categorías se puedan arrastrar hacia un lado… será touch»). Un arrastre de más de 6 px no
+  elige categoría; la rueda vertical mueve la fila; la elegida se centra. `useCarretes.ts`.
+- **Carrito en vidrio esmerilado gris claro** (Diego: «en vez de ser blanco, sea medio gris
+  claro y con el efecto de transparencia, frosty glass, como los menús de Apple»). Fallback gris
+  sólido sin `backdrop-filter`. Es excepción explícita al apagado general del desenfoque en tablet.
+- **Fuera «Lleva bordado» / «Sin bordado» del carrito** (Diego: «elimina los botones de LLEVA
+  BORDADO y SIN BORDADO, que ya no salgan»). Una prenda lleva bordado cuando tiene uno definido en
+  el estudio («Personalizar bordado» de su renglón). Un bordado empezado sin posición sigue
+  frenando «Pagar ahora». Sustituye las entradas del 2026-10-15/16 sobre esa marca.
+- **Textos: la clave primero.** Tras «Texto» se elige la clave: «1 renglón · LG006A» o «2
+  renglones · LG007A», nada preseleccionado (sigue siendo el tap 3). Verificado en el código del
+  NT y en el SQL vivo: **no existe una tercera clave**; «texto 2 y 3» es LG007A con ruta «23»,
+  «texto 1 y 3» es LG007A «13». `ClaveDelTexto.tsx`, `src/lib/texto-reparto.ts`.
+- **Máximo 3 renglones de texto por prenda, sólo en pecho izquierdo y pecho derecho**, repartidos
+  como decida el cliente (1, 2, 2+1, 1+2, 1+1+1). Las rutas se asignan por orden sin huecos
+  («12»+«3», «1»+«23», «1»+«2»+«3»); cada pieza manda un solo consecutivo de `pvpednombre` con
+  sus 3 textos y un renglón de cobro por posición. Extiende la entrada de textos del 2026-10-06.
+- **Logotipo y texto en el mismo pecho** (Diego: «un texto de máximo 2 renglones y arriba 1
+  logotipo… PECHO IZQUIERDO ARRIBA o PECHO DERECHO ABAJO»). Excepción, sólo para texto, a «una
+  celda = un logotipo»: un texto en una zona con logotipo no lo reemplaza; van en claves de
+  posición distintas, como en el ERP. Se ofrecen las posiciones reales del ERP (arriba del
+  logotipo, 0.5 cm abajo/de separación del logotipo…). **«5 CM ARRIBA» no existe en el catálogo
+  del ERP**: hueco declarado, no se inventa.
+- **La previa del texto es a escala física real**, pegada arriba o abajo del logotipo de su
+  pecho sin encimarse, cada renglón con su letra y su hilo; el estudio se acerca solo al pecho
+  para que se lea. No se agranda el texto: la previa es lo que el cliente firma.
