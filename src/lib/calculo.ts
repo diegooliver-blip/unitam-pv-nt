@@ -405,6 +405,14 @@ export function cuentaComoBordado(e: Eleccion | undefined): e is Eleccion {
   return Boolean(e && !e.sinPosicion && (e.logo || e.texto.texto.trim()));
 }
 
+/** ¿Se EMPEZÓ un bordado en esta elección? Lleva logotipo o texto, tenga o no
+ *  posición. Es `cuentaComoBordado` sin la posición: lo que distingue «Falta
+ *  definir el bordado» de una prenda lisa desde que el carrito ya no marca
+ *  «Lleva bordado» (Diego, 2026-11-23). */
+export function empezoBordado(e: Eleccion | undefined): e is Eleccion {
+  return Boolean(e && (e.logo || e.texto.texto.trim()));
+}
+
 export function bordadosDeRenglon(r: RenglonTalla): Eleccion[] {
   return Object.values(r.elecciones).filter(cuentaComoBordado);
 }

@@ -1,6 +1,12 @@
 import { PRENDAS } from "@/lib/catalogo-oficial";
 import { traducirBordadoAPrenda } from "@/lib/erp/replicar-por-equivalencia";
-import { bordadosDeRenglon, ELECCION_INICIAL, type Eleccion, type Partida } from "@/lib/calculo";
+import {
+  bordadosDeRenglon,
+  ELECCION_INICIAL,
+  empezoBordado,
+  type Eleccion,
+  type Partida,
+} from "@/lib/calculo";
 import { nombreDeFamilia, normalizarClase } from "@/lib/erp/familia";
 import { nombreDePosicion } from "@/lib/mapa-de-posiciones";
 import { posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
@@ -77,10 +83,13 @@ import { tipoDeMangaDelModelo } from "@/lib/calibracion-por-modelo";
  */
 
 /** ¿Esta partida lleva bordado? La marca explícita manda; sin marca, lleva si
- *  ya tiene algún bordado puesto. */
+ *  ya tiene algún bordado EMPEZADO (logotipo o texto, aunque le falte la
+ *  posición). Desde el 2026-11-23 el carrito no marca «Lleva bordado»: lo
+ *  empezado sin posición cuenta como «Falta definir el bordado» y frena
+ *  «Pagar ahora» igual que lo frenaba la marca; una prenda lisa se paga. */
 export function llevaBordado(p: Partida): boolean {
   if (p.llevaBordado !== undefined) return p.llevaBordado;
-  return p.renglones.some((r) => r.cantidad > 0 && bordadosDeRenglon(r).length > 0);
+  return p.renglones.some((r) => r.cantidad > 0 && Object.values(r.elecciones).some(empezoBordado));
 }
 
 /** ¿Ya tiene un bordado definido (logotipo o texto) en alguna talla con piezas? */

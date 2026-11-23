@@ -171,11 +171,14 @@ test("un bordado se aplica a todas las familias desde Revisa y cierra", async ({
   await letraYColorDelTexto(page);
 
   await page.getByTitle("Ver lo que llevas en el carrito").click();
-  /* Falta la posición: sin «Lleva bordado» (2026-11-23) la prenda no cuenta
-   * como pendiente, así que el botón grande es «Editar logotipo nuevo», que
-   * vuelve a la prenda cuyo estudio se abrió desde su renglón. */
-  await expect(carrito(page).getByTestId("personalizar-el-bordado")).toHaveCount(0);
-  await carrito(page).getByTestId("editar-logotipo-nuevo").click();
+  /* EMPEZADO SIN POSICIÓN = PENDIENTE (2026-11-23): sin «Lleva bordado» en el
+   * carrito, el texto ya escrito basta para que la prenda diga «Falta definir
+   * el bordado» y «Pagar ahora» se frene; las otras, lisas, no cuentan. El
+   * único botón es «Personalizar el bordado (1 falta)». */
+  await expect(carrito(page).getByText("Falta definir el bordado")).toHaveCount(1);
+  await expect(carrito(page).getByRole("button", { name: "Pagar ahora" })).toHaveCount(0);
+  await expect(carrito(page).getByTestId("personalizar-el-bordado")).toContainText("1 falta");
+  await carrito(page).getByTestId("personalizar-el-bordado").click();
   // Sub-pasos del estudio: «Listo» y «Siguiente» hasta el tamaño (ahí sale GENERAR).
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
