@@ -6,17 +6,13 @@ import {
   type PosicionPrevia,
   type TextoBordado,
 } from "@/lib/bordado";
-import {
-  fontSizeParaAlto,
-  fuenteDeTexto,
-  INTERLINEADO_ESTIMADO,
-  medirTexto,
-  renglonesDeTexto,
-} from "@/lib/texto-bordado";
+import { fontSizeParaAlto, fuenteDeTexto, renglonesDeTexto } from "@/lib/texto-bordado";
 import { HILOS_DISPONIBLES } from "@/lib/catalogo-hilos";
+import { escalaDelCm } from "@/components/flujo/paso3/vistas";
 import {
   cajaDelTextoJuntoAlLogo,
   familiaDeLaPrevia,
+  medirBloquePorRenglon,
   relacionConElLogo,
   type Caja,
 } from "@/lib/texto-junto-al-logo";
@@ -63,12 +59,26 @@ export function anchoTextoPct(
   texto: TextoBordado,
   vistaMostrada: string,
 ): number | null {
+  const cm = anchoTextoCm(texto);
+  if (cm == null) return null;
+  /* A LA ESCALA DE LA FOTO, LA MISMA DEL LOGOTIPO (2026-11-23). Antes la
+   * regla de tres contra el ENCUADRE de la posición (topado a la tela: el
+   * pecho pone 13 cm en 10.8 %), y el texto salía diminuto junto a un
+   * logotipo dibujado a 1.15 %/cm. Ver `escalaDelCm` (`vistas.ts`). */
+  const k = escalaDelCm(pos, vistaMostrada);
+  if (k != null) return cm * k;
   if (pos.maxCm == null || !(pos.maxCm > 0)) return null;
+  return (cm / pos.maxCm) * encuadreEnVista(pos, vistaMostrada).anchoMaxPct;
+}
+
+/** El ancho del texto en cm a escala física (el renglón más ancho, con la
+ *  medida del ERP de su letra). Con la escala de la foto (`escalaDelCm`) da el
+ *  ancho en % a la MISMA escala que el logotipo. `null` sin texto. */
+export function anchoTextoCm(texto: TextoBordado): number | null {
   const renglones = renglonesDeTexto(textoDeVista(texto).texto);
   if (renglones.length === 0) return null;
-  const m = medirTexto(renglones, texto.altoLetraCm, texto.tipoLetra ?? "");
-  if (!(m.anchoCm > 0)) return null;
-  return (m.anchoCm / pos.maxCm) * encuadreEnVista(pos, vistaMostrada).anchoMaxPct;
+  const m = medirBloquePorRenglon(texto, renglones);
+  return m.anchoCm > 0 ? m.anchoCm : null;
 }
 
 /** El color de hilo del renglón `i`: si el renglón trae su propio hilo y ese
@@ -115,19 +125,20 @@ export function TextoEnLaPrenda({
   const renglones = renglonesDeTexto(textoDeVista(texto).texto);
   if (renglones.length === 0) return null;
 
-  const m = medirTexto(renglones, texto.altoLetraCm, texto.tipoLetra ?? "");
+  /* A ESCALA FÍSICA, RENGLÓN POR RENGLÓN (2026-11-23): cada renglón con el
+   * alto de SU letra del ERP y el ancho que el ERP le mide
+   * (`medirBloquePorRenglon`). Antes todos tomaban `altoLetraCm` y la medida
+   * estimada, y junto a un logotipo el texto salía diminuto. */
+  const m = medirBloquePorRenglon(texto, renglones);
   if (!(m.anchoCm > 0) || !(m.altoCm > 0)) return null;
-
-  /* El paso entre renglones: el alto de la letra más su separación. Es el
-   * mismo número con el que `medirTexto` calculó el alto total, así que el
-   * último renglón termina justo en el borde del viewBox. */
-  const paso = texto.altoLetraCm * (1 + INTERLINEADO_ESTIMADO);
+  const primero = m.renglones[0]!.altoCm;
+  const ultimo = m.renglones[m.renglones.length - 1]!.altoCm;
   /* LOS ACENTOS NO SE CORTAN (2026-11-14): el renglón medía justo la altura de
    * la mayúscula y la «É» de «PÉREZ» quedaba fuera del viewBox: la miniatura
    * decía «PEREZ» mientras su nombre accesible decía «PÉREZ». Arriba se deja el
    * aire del acento y abajo el de la ñ/coma; lo que se ve = lo que se borda. */
-  const arriba = texto.altoLetraCm * 0.45;
-  const abajo = texto.altoLetraCm * 0.3;
+  const arriba = primero * 0.45;
+  const abajo = ultimo * 0.3;
   /* BORDADO, NO TIPOGRAFÍA (2026-11-14): el texto pasa por el mismo efecto
    * de hilo que los logotipos —puntada de satín, luz rasante y relieve— sobre
    * el color del hilo elegido (`colorHex`), sin inventar tonos. El viewBox está
@@ -217,27 +228,28 @@ export function TextoEnLaPrenda({
         </filter>
       </defs>
       <g filter={`url(#${id})`}>
-        {renglones.map((linea, i) => (
+        {m.renglones.map((r) => (
           <text
-            key={`${i}-${linea}`}
+            key={`${r.indice}-${r.linea}`}
             x={m.anchoCm / 2}
-            /* La línea de base va un alto de letra por debajo del borde
+            /* La línea de base va un alto de SU letra por debajo del borde
              * superior de su renglón: las mayúsculas se apoyan en ella. */
-            y={i * paso + texto.altoLetraCm}
+            y={r.arribaCm + r.altoCm}
             textAnchor="middle"
             /* LO QUE ATA EL DIBUJO A LA MEDIDA. Sin esto el navegador dibuja el
              * ancho que le dé su fuente y el número de al lado deja de ser
              * cierto. */
-            textLength={m.anchoPorRenglonCm[i]}
+            textLength={r.anchoCm}
             lengthAdjust="spacingAndGlyphs"
-            fontSize={fontSizeParaAlto(texto.altoLetraCm)}
+            fontSize={fontSizeParaAlto(r.altoCm)}
             fontWeight={700}
             /* CADA RENGLÓN CON SU LETRA Y SU HILO (R8): antes los tres salían
              * con la letra y el color del renglón 1. */
-            fontFamily={familiaDelRenglon(texto, i)}
-            fill={colorDelRenglon(texto, i)}
+            fontFamily={familiaDelRenglon(texto, r.indice)}
+            fill={colorDelRenglon(texto, r.indice)}
+            data-estimado={r.altoEstimado || r.anchoEstimado || undefined}
           >
-            {linea}
+            {r.linea}
           </text>
         ))}
       </g>

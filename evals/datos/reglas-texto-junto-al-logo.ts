@@ -2,12 +2,15 @@ import {
   altoDelBloqueCm,
   cajaDelTextoJuntoAlLogo,
   familiaDeLaPrevia,
+  medirBloquePorRenglon,
   mismaZona,
   relacionConElLogo,
   SEPARACION_MINIMA_ESTIMADA_CM,
   type Caja,
 } from "@/lib/texto-junto-al-logo";
-import { INTERLINEADO_ESTIMADO } from "@/lib/texto-bordado";
+import { FUENTES_PARA_PRENDA, INTERLINEADO_ESTIMADO } from "@/lib/texto-bordado";
+import { anchoDelErpCm } from "@/lib/erp/textos-bordados";
+import { TEXTO_INICIAL } from "@/lib/bordado";
 
 /* EL TEXTO JUNTO AL LOGOTIPO DE SU MISMO PECHO · `src/lib/texto-junto-al-logo.ts`
  * (R8 de la especificación de textos, 2026-11-23). ARRIBA → encima del borde
@@ -262,6 +265,46 @@ comprobar(
   mismaZona({ nombre: "Pecho izquierdo" }, { nombre: "Pecho izquierdo" }) &&
     !mismaZona({ nombre: "Pecho izquierdo" }, { nombre: "Pecho derecho" }),
 );
+
+console.log("\nMedida física por renglón (letra del ERP)");
+{
+  const f10 = FUENTES_PARA_PRENDA.find((f) => f.altoMm === 10) ?? FUENTES_PARA_PRENDA[0]!;
+  const f13 = FUENTES_PARA_PRENDA.find((f) => /cursiva grande/i.test(f.nombre))!;
+  const t = {
+    ...TEXTO_INICIAL,
+    texto: "JUAN PEREZ\nSistemas",
+    altoLetraCm: 1.2,
+    porRenglon: [
+      { hiloClave: null, tipoLetra: f10.cve },
+      { hiloClave: null, tipoLetra: f13.cve },
+    ],
+  };
+  const m = medirBloquePorRenglon(t, ["JUAN PEREZ", "Sistemas"]);
+  const [a, b] = m.renglones;
+  comprobar(
+    `renglón 1 mide el alto de su letra (${f10.nombre})`,
+    cerca(a!.altoCm, f10.altoMm / 10) && !a!.altoEstimado,
+  );
+  comprobar(
+    `renglón 2 mide el alto de SU letra (${f13.nombre})`,
+    cerca(b!.altoCm, f13.altoMm / 10),
+  );
+  comprobar(
+    "ancho del renglón 1 = anchoDelErpCm",
+    cerca(a!.anchoCm, anchoDelErpCm("JUAN PEREZ", f10.cve) ?? NaN) && !a!.anchoEstimado,
+    `${a!.anchoCm} cm`,
+  );
+  comprobar(
+    "alto del bloque = alto1 + interlineado×alto1 + alto2",
+    cerca(m.altoCm, a!.altoCm * (1 + INTERLINEADO_ESTIMADO) + b!.altoCm) &&
+      cerca(b!.arribaCm, a!.altoCm * (1 + INTERLINEADO_ESTIMADO)),
+  );
+  const sin = medirBloquePorRenglon({ ...TEXTO_INICIAL, texto: "ANA", altoLetraCm: 1.2 }, ["ANA"]);
+  comprobar(
+    "sin letra del ERP: alto del texto, marcado estimado",
+    cerca(sin.renglones[0]!.altoCm, 1.2) && sin.renglones[0]!.altoEstimado && sin.estimado,
+  );
+}
 
 console.log(fallas === 0 ? "\nTODO OK" : `\n${fallas} FALLA(S)`);
 process.exit(fallas === 0 ? 0 : 1);

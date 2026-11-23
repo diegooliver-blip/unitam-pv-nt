@@ -22,7 +22,9 @@
  *
  * Puro: sin React ni DOM. Eval espejo: `evals/datos/reglas-texto-junto-al-logo.ts`. */
 
-import { INTERLINEADO_ESTIMADO } from "@/lib/texto-bordado";
+import { fuenteDeTexto, INTERLINEADO_ESTIMADO, medirTexto } from "@/lib/texto-bordado";
+import { anchoDelErpCm } from "@/lib/erp/textos-bordados";
+import { renglonEfectivo, type TextoBordado } from "@/lib/bordado";
 
 export type Caja = {
   /** Centro horizontal. */
@@ -178,3 +180,59 @@ export function familiaDeLaPrevia(
  *  caen en la misma fila del mapa: «Pecho izquierdo», «Manga derecha»… */
 export const mismaZona = (a: { nombre: string }, b: { nombre: string }): boolean =>
   a.nombre === b.nombre;
+
+/* ── LA MEDIDA FÍSICA DE CADA RENGLÓN ──────────────────────────────────────
+ * Para dibujar el texto a la MISMA escala que el logotipo (cm × escala de la
+ * foto), cada renglón lleva su alto y su ancho reales:
+ *   · alto  = el de SU letra del ERP (la letra ES el tamaño: «Block 10mm»,
+ *             `FUENTES_PARA_PRENDA.altoMm`). Sin letra conocida, `altoLetraCm`
+ *             del texto, marcado estimado.
+ *   · ancho = `anchoDelErpCm` (suma de pvletrasTamanio del ERP). Si la letra no
+ *             trae algún carácter o no hay letra, `medirTexto` (estimado).
+ *   · interlineado = `INTERLINEADO_ESTIMADO` × el alto del renglón de arriba
+ *             (declarado estimado: el ERP no lo da). */
+
+export type RenglonMedido = {
+  linea: string;
+  /** Índice en el texto (0 = renglón 1), para su letra y su hilo. */
+  indice: number;
+  altoCm: number;
+  anchoCm: number;
+  altoEstimado: boolean;
+  anchoEstimado: boolean;
+  /** Borde superior del renglón dentro del bloque, en cm. */
+  arribaCm: number;
+};
+
+export type BloqueMedido = {
+  renglones: RenglonMedido[];
+  /** El renglón más ancho. */
+  anchoCm: number;
+  /** Del borde superior del primero al inferior del último. */
+  altoCm: number;
+  estimado: boolean;
+};
+
+export function medirBloquePorRenglon(t: TextoBordado, lineas: readonly string[]): BloqueMedido {
+  const renglones: RenglonMedido[] = [];
+  let y = 0;
+  lineas.forEach((linea, indice) => {
+    if (linea.trim() === "") return;
+    const cve = renglonEfectivo(t, indice).tipoLetra;
+    const f = fuenteDeTexto(cve);
+    const altoEstimado = f == null;
+    const altoCm = f ? f.altoMm / 10 : t.altoLetraCm;
+    const delErp = f ? anchoDelErpCm(linea, f.cve) : null;
+    const anchoEstimado = delErp == null || !(delErp > 0);
+    const anchoCm = anchoEstimado ? medirTexto([linea], altoCm, cve ?? "").anchoCm : delErp;
+    if (renglones.length > 0) y += renglones[renglones.length - 1]!.altoCm * INTERLINEADO_ESTIMADO;
+    renglones.push({ linea, indice, altoCm, anchoCm, altoEstimado, anchoEstimado, arribaCm: y });
+    y += altoCm;
+  });
+  return {
+    renglones,
+    anchoCm: renglones.reduce((m, r) => Math.max(m, r.anchoCm), 0),
+    altoCm: y,
+    estimado: renglones.some((r) => r.altoEstimado || r.anchoEstimado) || renglones.length > 1,
+  };
+}
