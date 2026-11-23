@@ -27,7 +27,7 @@ test("resumen → LOGOTIPO → editar logotipo → recorte a mano invalida lo ge
   await clienteNuevo(page, "CLIENTE EDITAR LOGOTIPO");
   await alCarrito(page, "CACSML0A2203C");
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   const arte = await pngDeLogo(page, {
     ancho: 600,
     alto: 600,
@@ -207,7 +207,7 @@ test("desde el MENÚ del logo en el estudio de bordado: Editar logotipo → reco
   await clienteNuevo(page, "CLIENTE MENU EDITAR");
   await alCarrito(page, "CACSML0A2203C");
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await subirYGenerar(page);
   await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
 
@@ -238,7 +238,7 @@ test("dos prendas con el mismo logo, sólo la OTRA generada: el aviso sale y amb
   await clienteNuevo(page, "CLIENTE DOS PRENDAS EDITAR");
   for (const sku of ["CACSML0A2203C", "CACSML0A2245C"]) await alCarrito(page, sku);
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await subirYGenerar(page);
   await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
     timeout: 30_000,
@@ -355,7 +355,7 @@ test("flujo normal: la tira 1·2·3 se toca sin saltar GENERAR", async ({ page }
   await clienteNuevo(page, "CLIENTE TIRA NAVEGABLE");
   await alCarrito(page, "CACSML0A2203C");
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   /* En 4.1 sin logotipo: «3» no abre y dice por qué. */
   await expect(page.getByTestId("subpaso-ir-logotipo")).toHaveAttribute("aria-current", "step");
   await page.getByTestId("subpaso-ir-revisar").dispatchEvent("click");
@@ -385,7 +385,7 @@ test.fixme("sin la foto original: el botón deshabilitado dice por qué", async 
   await clienteNuevo(page, "CLIENTE SIN FOTO ORIGINAL");
   await alCarrito(page, "CACSML0A2203C");
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await subirYGenerar(page);
   await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
   await expect(page.getByTestId("hoja-personalizar-prenda").first()).toBeVisible();

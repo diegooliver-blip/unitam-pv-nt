@@ -47,7 +47,7 @@ async function conUnLogotipo(page: Page, nombre: string) {
   await sinCompuertaPorOmision(page);
   await alCarrito(page, "CACSML0A2203C");
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await expect(page.getByTestId("que-va-en-la-posicion")).toBeVisible({ timeout: 15_000 });
   await elegirLogotipo(page);
   await page.setInputFiles(

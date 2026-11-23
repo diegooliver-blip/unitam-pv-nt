@@ -40,7 +40,7 @@ test("quitar el arte lo quita de las dos prendas y no vuelve al pagar", async ({
   /* Arte del cliente en la primera. El estudio ya no pregunta qué prendas
    * (v39): abre directo en la que se marcó. */
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   const arte = await png(page);
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {
     name: "arte.png",

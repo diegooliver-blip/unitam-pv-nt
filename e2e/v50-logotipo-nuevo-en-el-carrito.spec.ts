@@ -69,7 +69,7 @@ test("carrito: «Editar logotipo nuevo» en lugar del recuadro, en los tres esta
   }
 
   /* 2 · Con pendientes: marcar abre el estudio; se vuelve al carrito. */
-  await hoja.getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+  await hoja.getByTestId("personalizar-bordado-partida").nth(0).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
   await page.getByTitle("Ver lo que llevas en el carrito").click();
   await expect(carrito(page)).toBeVisible();

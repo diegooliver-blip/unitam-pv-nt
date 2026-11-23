@@ -28,7 +28,7 @@ for (const vp of [
     await clienteNuevo(page, "CLIENTE PROBADOR");
     await alCarrito(page, "CACSML0A2203C");
     await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-    await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+    await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
     await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {
       name: "logo-unitam.png",
       mimeType: "image/png",

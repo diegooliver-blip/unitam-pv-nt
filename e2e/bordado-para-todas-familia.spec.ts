@@ -33,7 +33,7 @@ const cierre = (page: Page) =>
  *  abre el carrito para aplicarlo a todas las familias. */
 async function bordarGenerarYAplicar(page: Page, parte: string) {
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await expect(estudio(page)).toBeVisible();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();

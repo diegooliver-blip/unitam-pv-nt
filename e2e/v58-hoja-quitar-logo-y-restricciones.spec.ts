@@ -54,7 +54,7 @@ test("tabla de hilos y quitar el único logotipo: la prenda queda sin bordado y 
   await clienteNuevo(page, "CLIENTE QUITAR LOGO");
   await alCarrito(page, "CACSML0A2203C");
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await logoSubido(page, "Pecho izquierdo");
   await page.getByTitle("Ver lo que llevas en el carrito").click();
   await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
@@ -96,7 +96,7 @@ test("aplicar a todas: la restricción va en la ficha de la prenda, no bajo el i
   await alCarrito(page, "CACSML0A2203C");
   await alCarrito(page, "CACSMC0A2979C");
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await logoSubido(page, "Pecho izquierdo", "Puño derecho");
   await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
 

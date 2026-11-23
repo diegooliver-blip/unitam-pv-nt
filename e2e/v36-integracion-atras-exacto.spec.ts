@@ -115,7 +115,7 @@ test("los tres atrás regresan exactamente un nivel por el camino de Diego", asy
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
   /* UN solo botón (Diego, 2026-10-15): sin prendas marcadas no hay
    * «Personalizar el bordado»; marcar «Lleva bordado» abre el estudio. */
-  await hoja.getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+  await hoja.getByTestId("personalizar-bordado-partida").nth(0).click();
   await esperarPaso(page, /^4/);
   await capturar(page, "05-estudio");
   for (let i = 0; i < 6 && (await paso(page)) !== "3"; i++) {

@@ -16,7 +16,7 @@ import {
   BordadoParaTodas,
   BotonEditarLogotipoNuevo,
   BotonPersonalizarElBordado,
-  InterruptorBordado,
+  BordadoDeLaPartida,
 } from "@/components/SeleccionBordado";
 import { fotoDe } from "@/lib/fotos";
 import {
@@ -186,6 +186,7 @@ export function CarritoHoja({
                   return (
                     <li
                       key={p.id}
+                      data-testid="carrito-partida"
                       className="prendas-colgante"
                       style={{ "--i": i } as React.CSSProperties}
                     >
@@ -261,7 +262,7 @@ export function CarritoHoja({
                               Pedido Fast
                             </p>
                           )}
-                          <InterruptorBordado
+                          <BordadoDeLaPartida
                             partida={p}
                             onPersonalizar={
                               onPersonalizar
