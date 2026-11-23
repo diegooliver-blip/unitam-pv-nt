@@ -4407,6 +4407,7 @@ export function Editor({
                           data-posicion={p.nombre}
                           data-enfocada={foco ? "si" : undefined}
                           data-vacia={vacio ? "si" : undefined}
+                          data-texto={!src && conTexto ? "si" : undefined}
                           data-rueda-medida={
                             foco && !vacio && subpaso === "tamano" && aroFila?.clave === p.clave
                               ? "si"

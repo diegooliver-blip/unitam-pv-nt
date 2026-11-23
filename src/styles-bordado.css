@@ -2863,3 +2863,24 @@ body .prenda-libre[data-soltar-sobre="no-disponible"] .prenda-libre__punto {
     animation: none;
   }
 }
+
+/* EL BLANCO DE TOQUE DEL TEXTO ES SU CAJA REAL (Diego, 2026-11-23). El botón
+ * del texto (44 px mínimo, centrado en su punto) tapaba el centro del logotipo
+ * de su mismo pecho. El botón ya no recibe el toque: lo recibe el dibujo del
+ * texto, ya recorrido arriba/abajo del logotipo, con 4 px de aire vertical.
+ * El botón del logotipo crece a 44 px y su sobrante caía encima del texto:
+ * el texto va encima, pero sólo en SU caja, que nunca pisa la del logotipo
+ * (`texto-junto-al-logo.ts`); fuera de ella, el toque es del logotipo. */
+.prenda-marca[data-texto] {
+  pointer-events: none;
+  z-index: 3;
+}
+.prenda-marca[data-texto] > svg {
+  pointer-events: auto;
+  box-sizing: content-box;
+  padding: 4px 0;
+  margin: -4px 0;
+}
+.prenda-marca:not([data-texto]):not([data-vacia]) {
+  z-index: 2;
+}

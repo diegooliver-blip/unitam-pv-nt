@@ -1,3 +1,8 @@
+import {
+  repartoDeTextos,
+  type AsignacionDeTexto,
+  type ClaveDeTexto,
+} from "@/lib/texto-reparto";
 /* LA HOJA DEL PEDIDO (Diego, 2026-10-19).
  *
  * «A partir del próximo año ésta será la hoja de pedido que se va a utilizar»:
@@ -64,6 +69,8 @@ export type FilaDePersonalizacion = {
   logo: LogoDeLaHoja | null;
   /** 2026-11-14 · El texto bordado, para su miniatura (`MiniDeTexto`). */
   texto?: TextoBordado | null;
+  /** 2026-11-23 · R2/R9: «Texto · LG007A · texto 1 y 2»; `null` sin clave. */
+  claveDeTexto?: string | null;
   /** Etiqueta para Diseño: clave de posición, logo y lista. */
   claveInterna: string;
 };
@@ -144,7 +151,17 @@ export function logoDe(e: Eleccion): LogoDeLaHoja {
   };
 }
 
-function filaDeBordado(b: LineaDeBordado, modelo: string): FilaDePersonalizacion {
+/** «texto 1 y 2», «texto 3», «texto 1, 2 y 3». */
+const nombreDeRuta = (renglones: readonly number[]) =>
+  renglones.length <= 1
+    ? `texto ${renglones[0] ?? ""}`
+    : `texto ${renglones.slice(0, -1).join(", ")} y ${renglones[renglones.length - 1]}`;
+
+function filaDeBordado(
+  b: LineaDeBordado,
+  modelo: string,
+  reparto?: readonly AsignacionDeTexto[],
+): FilaDePersonalizacion {
   const e = b.origen?.eleccion;
   const posicion = b.origen ? posicionParaCliente(b.origen.clave, modelo) : null;
   const esTexto = e?.modo === "texto";
@@ -163,6 +180,10 @@ function filaDeBordado(b: LineaDeBordado, modelo: string): FilaDePersonalizacion
     sinPrecio: b.sinPrecio,
     logo: e && !esTexto ? logoDe(e) : null,
     texto: e && esTexto ? e.texto : null,
+    claveDeTexto: (() => {
+      const a = esTexto && b.origen ? reparto?.find((x) => x.posicion === b.origen!.clave) : null;
+      return a ? `Texto · ${a.clave} · ${nombreDeRuta(a.renglones)}` : null;
+    })(),
     claveInterna: b.claveInterna,
   };
 }
@@ -192,7 +213,18 @@ export function hojaDelPedido(
         subtotal: redondear(r.precio * r.cantidad),
       }));
     const personalizaciones = [
-      ...renglon.bordados.map((b) => filaDeBordado(b, p.modelo)),
+      ...(() => {
+        /* R4 · la ruta de cada texto se reparte por orden en la prenda. */
+        const reparto = repartoDeTextos(
+          renglon.bordados.flatMap((b) => {
+            const e = b.origen?.eleccion;
+            return e?.modo === "texto" && b.origen
+              ? [{ posicion: b.origen.clave, clave: (e.texto.clave ?? null) as ClaveDeTexto | null }]
+              : [];
+          }),
+        ).asignaciones;
+        return renglon.bordados.map((b) => filaDeBordado(b, p.modelo, reparto));
+      })(),
       ...renglon.cargos.map((c, i) => ({
         id: `${p.id}:cargo:${i}`,
         tipo: "cargo" as const,

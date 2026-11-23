@@ -618,7 +618,14 @@ function FilaPersonalizacion({
         ) : f.texto && f.texto.texto.trim() ? (
           /* MINI DEL TEXTO (Diego, 2026-10-28 / 2026-11-14), al nivel de la
            * del logotipo: el texto dibujado con su letra, renglones y hilo. */
-          <MiniDeTexto texto={f.texto} posicion={f.posicion} />
+          <>
+            <MiniDeTexto texto={f.texto} posicion={f.posicion} />
+            {f.claveDeTexto && (
+              <small className="block text-muted-foreground" data-testid="hoja-clave-texto">
+                {f.claveDeTexto}
+              </small>
+            )}
+          </>
         ) : (
           <>
             {f.titulo}

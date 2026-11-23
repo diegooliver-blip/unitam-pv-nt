@@ -52,7 +52,7 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
   await sinCompuertaPorOmision(page);
   await alCarrito(page, "CACSML0A2203C");
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(0).click();
+  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await expect(page.getByTestId("que-va-en-la-posicion")).toBeVisible({ timeout: 15_000 });
   await elegirLogotipo(page);
   await page.setInputFiles(
@@ -121,9 +121,23 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
   const elLogo = page.locator(
     "[data-posicion=\"Pecho izquierdo\"]:is([data-testid=bordado-en-la-prenda],[data-testid=posicion-enfocada-en-la-prenda]):has(img)",
   );
-  /* El blanco de toque del texto (44 px) cubre el centro del logotipo: el
-   * clic derecho va directo al logotipo. */
-  await elLogo.first().dispatchEvent("contextmenu", { clientX: 500, clientY: 300 });
+  /* Blancos de toque (2026-11-23): el texto sólo en su caja real; el centro
+   * del logotipo es del logotipo. Gesto real: toque y clic derecho. */
+  const elTexto = page.locator(
+    ".prenda-marca[data-posicion=\"Pecho izquierdo\"][data-texto=\"si\"]",
+  );
+  const cajaLogo = (await elLogo.first().locator("img").first().boundingBox())!;
+  const cajaTexto = (await elTexto.locator("svg").first().boundingBox())!;
+  expect(cajaTexto.y + cajaTexto.height).toBeLessThanOrEqual(cajaLogo.y + 1);
+  await page.mouse.click(cajaTexto.x + cajaTexto.width / 2, cajaTexto.y + cajaTexto.height / 2);
+  await expect(elTexto).toHaveAttribute("data-enfocada", "si");
+  /* Enfocar el texto acerca la lente a su pecho; se espera a que regrese. */
+  await expect(lente).toHaveCount(0, { timeout: 6_000 });
+  await page.mouse.click(cajaLogo.x + cajaLogo.width / 2, cajaLogo.y + cajaLogo.height / 2);
+  await expect(elLogo.first()).toHaveAttribute("data-enfocada", "si");
+  await page.mouse.click(cajaLogo.x + cajaLogo.width / 2, cajaLogo.y + cajaLogo.height / 2, {
+    button: "right",
+  });
   const menuZona = page.getByTestId("menu-del-bordado");
   await expect(menuZona).toBeVisible();
   await expect(menuZona.getByTestId("ctx-agregar-texto").first()).toBeVisible();
@@ -133,7 +147,8 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
   /* Los dos encendidos en el pecho izquierdo: logotipo y texto. */
   await expect(page.locator(".prenda-marca[data-posicion=\"Pecho izquierdo\"]")).toHaveCount(2);
   /* El clic derecho enfocó el logotipo: se vuelve a enfocar el texto. */
-  await page.locator(".prenda-marca[data-posicion=\"Pecho izquierdo\"][aria-label*=\"Texto\"]").click();
+  await page.mouse.click(cajaTexto.x + cajaTexto.width / 2, cajaTexto.y + cajaTexto.height / 2);
+  await expect(elTexto).toHaveAttribute("data-enfocada", "si");
   await page.getByTestId("subpaso-ir-logotipo").click();
   await page.getByTestId("donde-va-el-texto").scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${CAPTURAS}/pantalla-logo-y-texto.png` });
@@ -171,11 +186,13 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
   await page.getByRole("button", { name: /Ver desglose y firmar/i }).click({ timeout: 60_000 });
   const resumen = page.getByTestId("resumen-costos");
   await expect(resumen).toBeVisible({ timeout: 20_000 });
-  /* La nota de cobro: LG007A (2 renglones) $50.00 y LG006A (1 renglón)
-   * $31.90 por pieza; las claves se comprueban abajo en el plan del PV. */
+  /* La nota de cobro: cada texto con su clave y su ruta (R2/R9). */
+  const claves = page.getByTestId("hoja-clave-texto");
+  await expect(claves.filter({ hasText: "Texto · LG007A · texto 1 y 2" })).toHaveCount(1);
+  await expect(claves.filter({ hasText: "Texto · LG006A · texto 3" })).toHaveCount(1);
   const nota = page.locator("body");
-  await expect(nota).toContainText(/JUAN PEREZ\s*VENTAS\s*\$50\.00\s*2\s*\$100\.00/);
-  await expect(nota).toContainText(/GERENTE\s*\$31\.90\s*2\s*\$63\.80/);
+  await expect(nota).toContainText(/JUAN PEREZ\s*VENTAS\s*Texto · LG007A · texto 1 y 2\s*\$50\.00\s*2\s*\$100\.00/);
+  await expect(nota).toContainText(/GERENTE\s*Texto · LG006A · texto 3\s*\$31\.90\s*2\s*\$63\.80/);
   await expect(nota).toContainText(/Total de textos\s*4\s*\$163\.80/);
   await page.getByText("Total de textos").first().scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${CAPTURAS}/final-resumen-cobro.png` });
@@ -199,7 +216,29 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
     expect(vals(o)).toContain("VENTAS");
     expect(vals(o)).toContain("GERENTE");
   }
-  /* Los renglones del kit (LG007A «12», LG006A «3») no salen en el JSON de
-   * la simulación de esta UI; los comprueba el módulo puro en
-   * evals/datos/reglas-texto-reparto.ts. */
+  /* Pedlogos (pvPedKitLog; en el JSON copiado con las llaves del SP vivo:
+   * «pedidoLogos» / «cveLogotipo», `llaves-del-sp.ts`): LG007A «12», LG006A
+   * «3» y el logotipo aparte. */
+  const pedlogos: Record<string, unknown>[] = [];
+  const buscar = (v: unknown) => {
+    if (Array.isArray(v)) v.forEach(buscar);
+    else if (v && typeof v === "object")
+      for (const [k, x] of Object.entries(v)) {
+        if ((k === "Pedlogos" || k === "pedidoLogos") && Array.isArray(x))
+          pedlogos.push(
+            ...(x as Record<string, unknown>[]).map((o) => ({
+              ...o,
+              cve_logotipo: o.cve_logotipo ?? o.cveLogotipo,
+            })),
+          );
+        else buscar(x);
+      }
+  };
+  buscar(json);
+  expect(pedlogos.filter((k) => k.cve_logotipo === "LG007A" && k.ruta === "12")).toHaveLength(1);
+  expect(pedlogos.filter((k) => k.cve_logotipo === "LG006A" && k.ruta === "3")).toHaveLength(1);
+  expect(
+    pedlogos.filter((k) => k.cve_logotipo !== "LG007A" && k.cve_logotipo !== "LG006A" && !k.ruta)
+      .length,
+  ).toBeGreaterThan(0);
 });
