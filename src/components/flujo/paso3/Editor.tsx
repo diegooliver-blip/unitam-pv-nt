@@ -3526,9 +3526,34 @@ export function Editor({
               >
                 {marcadas.map((x) => {
                   const e = renglon.elecciones[x.clave]!;
+                  /* LA TACHITA (Diego, 2026-11-23: «le piqué por error a agregar un
+                   * texto más y no me deja regresar»). Vacía se quita de un toque
+                   * (no se pierde nada); con algo puesto, pide confirmar. */
+                  const quitarEsta = () => {
+                    const hacer = () => {
+                      const otra = marcadas.find((m) => m.clave !== x.clave)?.clave;
+                      quitarPosicion(partida.id, renglon.sku, x.clave);
+                      if (otra && enfocada === x.clave) setEnfocada(otra);
+                    };
+                    if (!conContenido(e)) return hacer();
+                    setConfirmar({
+                      titulo: `¿Quitar ${x.nombre}?`,
+                      detalle: `Se quita lo que lleva esta posición (${queLlevaDe(e)}); las demás se quedan.`,
+                      accion: hacer,
+                    });
+                  };
                   return (
+                    <span key={x.clave} className="relative inline-flex">
                     <button
-                      key={x.clave}
+                      aria-label={`Quitar ${x.nombre}`}
+                      data-testid="quitar-posicion-de-la-tira"
+                      type="button"
+                      onClick={quitarEsta}
+                      className="press absolute -right-2 -top-2 z-10 grid size-7 place-items-center rounded-full border border-border bg-background text-sm font-bold text-foreground shadow"
+                    >
+                      ×
+                    </button>
+                    <button
                       type="button"
                       onClick={() => enfocar(x.clave)}
                       aria-pressed={x.clave === enfocada}
@@ -3557,6 +3582,7 @@ export function Editor({
                         />
                       )}
                     </button>
+                    </span>
                   );
                 })}
               </nav>
