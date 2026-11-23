@@ -18,7 +18,9 @@ export function bloquesDelRender(e: EntradaDelPdf, partida: number): Bloque[] {
     if (listas.length > 0) {
       bloques.push({
         tipo: "fila-de-imagenes",
-        titulo: `Cómo queda con sus logotipos · tallas ${tallas}`,
+        titulo: r.cuenta
+          ? `Cómo queda bordada · ${r.cuenta} · tallas ${tallas}`
+          : `Cómo queda con sus logotipos · tallas ${tallas}`,
         anchoMm: ANCHO_DEL_RENDER_MM,
         imagenes: listas.map((v) => ({
           dataUrl: v.png ?? "",

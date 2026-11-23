@@ -153,6 +153,8 @@ export type RenderDePrenda = {
   /** Las tallas que llevan ESTA combinación de bordados. */
   tallas: readonly string[];
   vistas: readonly VistaRasterizada[];
+  /** «1 logotipo · 2 textos» (`cuentaDeBordados`): un texto no es logotipo. */
+  cuenta?: string | undefined;
 };
 
 export type EntradaDelPdf = {

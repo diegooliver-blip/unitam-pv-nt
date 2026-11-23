@@ -99,6 +99,7 @@
     "datos:probar:logotipos-por-sucursal": "tsx evals/datos/reglas-logotipos-por-sucursal.ts",
     "datos:probar:imagen-del-nt": "tsx evals/datos/reglas-imagen-del-nt.ts",
     "datos:probar:hoja-del-pedido": "tsx evals/datos/reglas-hoja-del-pedido.ts",
+    "datos:probar:pdf-escena": "tsx evals/datos/reglas-pdf-escena.ts",
     "datos:logotipos-por-sucursal": "tsx scripts/logotipos-por-sucursal.ts",
     "datos:probar:logosuniformes": "tsx evals/datos/reglas-logos-uniformes.ts",
     "datos:probar:destino": "tsx evals/datos/reglas-destino-de-subida.ts",

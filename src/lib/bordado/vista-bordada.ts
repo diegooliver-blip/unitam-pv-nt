@@ -147,6 +147,19 @@ export function vistaBordadaLista(llave: string): VistaBordadaHD | null | undefi
   return LISTAS.get(llave);
 }
 
+/** Para el PDF: la vista HD YA calculada de ese arte (la que se vio en
+ *  pantalla), la de mayor resolución entre las listas; `null` si no hay
+ *  ninguna (el PDF no pide renders nuevos: dibuja el arte de siempre). */
+export function mejorVistaBordadaLista(src: string): VistaBordadaHD | null {
+  const pre = `${huella(src)}|`;
+  let mejor: VistaBordadaHD | null = null;
+  for (const [k, v] of LISTAS) {
+    if (!v || !k.startsWith(pre)) continue;
+    if (!mejor || Math.max(v.ancho, v.alto) > Math.max(mejor.ancho, mejor.alto)) mejor = v;
+  }
+  return mejor;
+}
+
 function blobDeDataUrl(u: string): Blob {
   const coma = u.indexOf(",");
   const cabeza = u.slice(5, coma);
