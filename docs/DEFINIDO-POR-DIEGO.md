@@ -2639,3 +2639,19 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
 - **Estudio interactivo**: tocar un bordado lo selecciona (logo y texto con áreas distintas) con
   mini-barra Acercar · Arriba/Abajo · −/+ cm · Quitar; el acercamiento encuadra logo + texto
   juntos; mientras se escribe el texto, la prenda se ve en vivo.
+
+## 2026-11-23 (noche) · El texto se personaliza sobre la prenda; fuera Acercar y Quitar
+
+- **Fuera la mini-barra «Acercar / Quitar / Arriba / Abajo / − cm +»** (Diego: «no me gusta eso de
+  ACERCAR y QUITAR, elimínalo, con el puro zoom está bien»). Zoom por rueda (hacia el cursor),
+  pellizco y doble toque (acerca al punto o al grupo logo+texto; otro doble toque regresa).
+  Quitar vive sólo en la × de la tira de posiciones. La barra − % + de abajo se queda (2026-10-30).
+- **Camino del texto visual** (Diego: «MENOS texto y MENOS presionar botones… más visual… lo más
+  RÁPIDO Y COMPLETO»): la clave se elige con mini camisas de 1 o 2 renglones; la posición se toca
+  en la foto grande de la prenda (zonas válidas que laten con el texto fantasma en su lugar real);
+  arriba/abajo y cm se ARRASTRAN (etiqueta de cm con imán de 0.5, cruza el logotipo para cambiar de
+  lado); letra como muestras «Aa» e hilo como pastillas del color real. De 12 toques + 2 campos a
+  3 gestos + 2 campos. `src/components/flujo/paso3/texto/`.
+- **Escenario del estudio**: la prenda flota en un estudio claro (sin tarjeta blanca ni fondo
+  navy), contorno fino al seleccionar, etiqueta «posición · medida» al tocar, puntos que se
+  desvanecen arriba de 150 %.
