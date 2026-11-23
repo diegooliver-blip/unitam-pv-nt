@@ -635,13 +635,12 @@ export function Paso1Cliente({
 /** La tarjeta del cliente elegido (Diego, 2026-11-23: sin círculo de
  *  iniciales y sin la letra de pregunta en el nombre). Franja de hilo azure a
  *  la izquierda, el nombre en la sans de los tokens como nombre propio (sólo
- *  presentación), clave y lista como etiquetas, y correo y teléfono como
- *  metadatos. Un dato que el ERP no trae se dice en cursiva tenue; nunca se
- *  rellena. */
+ *  presentación), y correo y teléfono como metadatos: nombre, correo y
+ *  teléfono, SOLO ESO (DEFINIDO 2026-11-06). Un dato que el ERP no trae se
+ *  dice en cursiva tenue; nunca se rellena. `clave` y `lista` se reciben pero
+ *  no se pintan. */
 function TarjetaDelCliente({
   nombre,
-  clave,
-  lista,
   correo,
   telefono,
   enCamino,
@@ -687,20 +686,6 @@ function TarjetaDelCliente({
         <h3 data-testid="tarjeta-nombre" className="cliente-ficha__nombre" title={nombre}>
           {nombrePropio(nombre)}
         </h3>
-        <div className="cliente-resultado__meta">
-          <span
-            className="cliente-resultado__chip"
-            data-tipo="clave"
-            data-falta={clave.trim() ? undefined : ""}
-          >
-            {clave.trim() || "Sin clave registrada"}
-          </span>
-          {lista.trim() && (
-            <span className="cliente-resultado__chip" data-tipo="lista">
-              Lista {lista}
-            </span>
-          )}
-        </div>
       </div>
       <dl className="cliente-ficha__datos">
         {renglones.map(({ Icono, rotulo, valor, falta }) => (
