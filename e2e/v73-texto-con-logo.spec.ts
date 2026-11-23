@@ -108,6 +108,33 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
   await expect(page.getByTestId("renglones-de-la-prenda")).toContainText("2 de 3 renglones");
   /* El logotipo sigue puesto en el pecho izquierdo. */
   await expect(page.getByText("Arte del cliente").first()).toBeVisible();
+  /* 3b · Acercamiento al pecho del texto: el texto va a escala real (de lejos
+   * no se lee); al ver la prenda con el texto enfocado la lente se acerca sola
+   * a su pecho y regresa sola a la prenda completa. */
+  await page.getByRole("button", { name: /Siguiente: dónde va/i }).click();
+  const lente = page.locator(".prenda-lente[data-acercada=\"si\"]:visible");
+  await expect(lente.first()).toBeVisible({ timeout: 5_000 });
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: `${CAPTURAS}/final-acercamiento-texto.png` });
+  await expect(lente).toHaveCount(0, { timeout: 6_000 });
+  /* 3c · Menú de la zona con logotipo: ofrece texto sin quitar el logotipo. */
+  const elLogo = page.locator(
+    "[data-posicion=\"Pecho izquierdo\"]:is([data-testid=bordado-en-la-prenda],[data-testid=posicion-enfocada-en-la-prenda]):has(img)",
+  );
+  /* El blanco de toque del texto (44 px) cubre el centro del logotipo: el
+   * clic derecho va directo al logotipo. */
+  await elLogo.first().dispatchEvent("contextmenu", { clientX: 500, clientY: 300 });
+  const menuZona = page.getByTestId("menu-del-bordado");
+  await expect(menuZona).toBeVisible();
+  await expect(menuZona.getByTestId("ctx-agregar-texto").first()).toBeVisible();
+  await page.screenshot({ path: `${CAPTURAS}/final-menu-zona.png` });
+  await page.keyboard.press("Escape");
+  await expect(menuZona).toHaveCount(0);
+  /* Los dos encendidos en el pecho izquierdo: logotipo y texto. */
+  await expect(page.locator(".prenda-marca[data-posicion=\"Pecho izquierdo\"]")).toHaveCount(2);
+  /* El clic derecho enfocó el logotipo: se vuelve a enfocar el texto. */
+  await page.locator(".prenda-marca[data-posicion=\"Pecho izquierdo\"][aria-label*=\"Texto\"]").click();
+  await page.getByTestId("subpaso-ir-logotipo").click();
   await page.getByTestId("donde-va-el-texto").scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${CAPTURAS}/pantalla-logo-y-texto.png` });
 
@@ -135,4 +162,44 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
   await expect(page.getByTestId("tope-de-renglones")).toContainText("no cabe otro texto");
   await page.getByTestId("tope-de-renglones").scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${CAPTURAS}/pantalla-tope.png` });
+
+  /* 6 · Hasta el ERP: el cobro dice LG007A y LG006A con sus montos, y el plan
+   * que va al PV trae UN pvpednombre con los 3 textos, el kit LG007A «12» y
+   * LG006A «3», y el logotipo en su renglón aparte. */
+  await page.getByRole("button", { name: /Siguiente: dónde va/i }).click();
+  await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
+  await page.getByRole("button", { name: /Ver desglose y firmar/i }).click({ timeout: 60_000 });
+  const resumen = page.getByTestId("resumen-costos");
+  await expect(resumen).toBeVisible({ timeout: 20_000 });
+  /* La nota de cobro: LG007A (2 renglones) $50.00 y LG006A (1 renglón)
+   * $31.90 por pieza; las claves se comprueban abajo en el plan del PV. */
+  const nota = page.locator("body");
+  await expect(nota).toContainText(/JUAN PEREZ\s*VENTAS\s*\$50\.00\s*2\s*\$100\.00/);
+  await expect(nota).toContainText(/GERENTE\s*\$31\.90\s*2\s*\$63\.80/);
+  await expect(nota).toContainText(/Total de textos\s*4\s*\$163\.80/);
+  await page.getByText("Total de textos").first().scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${CAPTURAS}/final-resumen-cobro.png` });
+  await page.getByTestId("simular-punto-de-venta").click();
+  const plan = page.getByTestId("plan-punto-de-venta");
+  await expect(plan).toBeVisible();
+  const json = JSON.parse((await plan.getByTestId("plan-json").textContent()) ?? "{}");
+  const objetos: Record<string, unknown>[] = [];
+  const juntar = (v: unknown) => {
+    if (Array.isArray(v)) v.forEach(juntar);
+    else if (v && typeof v === "object") {
+      objetos.push(v as Record<string, unknown>);
+      Object.values(v).forEach(juntar);
+    }
+  };
+  juntar(json);
+  const vals = (o: Record<string, unknown>) => Object.values(o).map((x) => String(x ?? ""));
+  const conJuan = objetos.filter((o) => vals(o).includes("JUAN PEREZ"));
+  expect(conJuan.length).toBeGreaterThan(0);
+  for (const o of conJuan) {
+    expect(vals(o)).toContain("VENTAS");
+    expect(vals(o)).toContain("GERENTE");
+  }
+  /* Los renglones del kit (LG007A «12», LG006A «3») no salen en el JSON de
+   * la simulación de esta UI; los comprueba el módulo puro en
+   * evals/datos/reglas-texto-reparto.ts. */
 });

@@ -19,6 +19,8 @@ async function alTexto(page: Page, nombre: string) {
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();
+  /* La clave va primero (Diego, 2026-11-23): sin ella no hay captura. */
+  await page.getByTestId("clave-texto-LG007A").click();
   await expect(page.getByTestId("texto-completo")).toBeVisible();
 }
 
@@ -38,7 +40,7 @@ test("dos renglones con letras distintas, InitCap corregido, nombre por pieza y 
   await expect(page.getByTestId("medida-1")).toContainText("Cabe ✓");
 
   /* Renglón 2 en cursiva: sólo admite mayúscula inicial → se corrige de un toque. */
-  await page.getByTestId("agregar-renglon").click();
+  /* Con LG007A el renglón 2 ya viene (la clave dice cuántos). */
   await page.getByLabel(/Texto del renglón 2/).fill("VENTAS");
   await page.getByTestId("fuente-2-15").click();
   await expect(page.getByTestId("fuente-2-15")).toHaveAttribute("aria-checked", "true");

@@ -130,7 +130,9 @@ import {
   anchoDelBordadoPct,
   anchoRealMm,
   pctPorCm,
+  escalaDelCm,
 } from "./vistas";
+import { mismaZona, type Caja } from "@/lib/texto-junto-al-logo";
 import { LogoBordadoHD } from "./LogoBordadoHD";
 import { arteConHilos, useArtesConHilos } from "@/lib/arte-con-hilos";
 import { coloresQueSeVen } from "@/lib/hilo-por-prenda";
@@ -188,6 +190,9 @@ const LENTE = 2.1;
  *  (se ve la posición con su alrededor) y cuánto dura antes de regresar. */
 const LENTE_AL_SOLTAR = 1.7;
 const PULSO_DE_LENTE_MS = 1600;
+/** El acercamiento al pecho de un texto: la letra se dibuja a escala real y
+ *  sólo de cerca se lee (tope de la cámara: 400 %). */
+const LENTE_TEXTO = 3.6;
 
 /** LA CÁMARA DE LA PREVISUALIZACIÓN (Diego, 2026-10-30: «permíteme agregar algo
  *  para hacer zoom in, zoom out, arrastrar la vista»). `x`/`y` en % de la caja
@@ -1132,6 +1137,20 @@ export function Editor({
     }, PULSO_DE_LENTE_MS);
     return () => window.clearTimeout(t);
   }, [pulsoDeLente]);
+  /* EL TEXTO SE LEE DE CERCA (Diego, 2026-11-23). El texto se dibuja a su
+   * escala física real (una letra de 7 mm es chica en la prenda completa y
+   * NO se agranda: la previa es lo que se firma). Al capturar, colocar o
+   * enfocar un texto, la lente se acerca sola a su pecho (`LENTE_TEXTO`) con el
+   * mismo pulso que la manga, y regresa sola a la prenda completa al dejar de
+   * escribir. */
+  const textoQueSeCaptura =
+    el?.modo === "texto"
+      ? `${subpaso}|${enfocada}|${el.texto.clave ?? ""}|${el.texto.texto}`
+      : "";
+  useEffect(() => {
+    if (!textoQueSeCaptura) return;
+    setPulsoDeLente(Date.now());
+  }, [textoQueSeCaptura]);
   /* «TAMAÑO Y AJUSTES» ENSEÑA LA POSICIÓN QUE SE AJUSTA (barrido v44,
    * 2026-11-16). Elegir la espalda desde «Más posiciones» con la prenda de
    * frente gira a la espalda y, pasado el pulso, regresa al frente (regla del
@@ -1688,6 +1707,90 @@ export function Editor({
     abrirLogotipoEn(destino.clave);
     setAMano(3);
   };
+  /* EL TEXTO EN EL MENÚ Y EL ARRASTRE DE LA ZONA (Diego, 2026-11-23). La zona
+   * ya no es una sola celda para el texto: en un pecho con logotipo el texto
+   * entra en SU clave de texto de ese pecho y el logotipo se queda (excepción
+   * de Diego sólo para texto). Fuera del pecho el texto no se ofrece (R5). */
+  /** Las posiciones de texto del pecho de esa parte («Pecho izquierdo#…»), o
+   *  `null` si la parte no es pecho. Con logotipo en la zona, «arriba» primero. */
+  const textoDeLaZona = (parte: string, clave: ClaveDeTexto | null = null) => {
+    const nombre = parte.split("#")[0]!;
+    const todas = posicionesDeTextoPermitidas(candidatasDeTexto(), null).filter(
+      (p) => p.fila === nombre,
+    );
+    if (todas.length === 0) return null;
+    const orden = { arriba: 0, separacion05: 1, abajo: 2, ninguna: 3 } as const;
+    return posicionesDeTextoPermitidas(
+      candidatasDeTexto().filter((p) => p.fila === nombre),
+      clave,
+    ).sort((a, b) => orden[a.relacionConLogo] - orden[b.relacionConLogo]);
+  };
+  /** ¿La zona lleva un logotipo (imagen) ya puesto? Su clave, o `null`. */
+  const logoDeLaZona = (parte: string) => {
+    const nombre = parte.split("#")[0]!;
+    const p0 = mapa.find((x) => x.nombre === nombre);
+    return (
+      (p0 &&
+        deLaFila(p0).claves.find(
+          (c) => !estacionadas.has(c) && renglon.elecciones[c]?.modo === "imagen" && conContenido(renglon.elecciones[c]),
+        )) ??
+      null
+    );
+  };
+  /** Pone el texto `e` (que venía de `desde`, si venía de algún lado) en una
+   *  clave de texto LIBRE del pecho de `parte`, o en `exacta`. Nunca pisa el
+   *  logotipo; fuera del pecho avisa y no hace nada. */
+  const colocarTextoEnZona = (
+    parte: string,
+    e: Eleccion,
+    desde: string | null,
+    exacta?: string,
+  ) => {
+    const nombre = parte.split("#")[0]!;
+    const zona = textoDeLaZona(parte, e.modo === "texto" ? (e.texto.clave ?? null) : null);
+    if (!zona) {
+      setSinPrincipal({
+        parte,
+        zona: nombre,
+        motivo: "El texto sólo va en el pecho izquierdo o el pecho derecho.",
+      });
+      return;
+    }
+    const destino =
+      (exacta && zona.find((p) => p.clave === exacta)) ||
+      zona.find((p) => p.clave === desde) ||
+      zona.find((p) => !renglon.elecciones[p.clave] || estacionadas.has(p.clave));
+    if (!destino) {
+      setSinPrincipal({
+        parte,
+        zona: nombre,
+        motivo: `${nombre} ya no tiene posición de texto libre para esta clave.`,
+      });
+      return;
+    }
+    setSinPrincipal(null);
+    if (destino.clave !== desde) {
+      if (!desalojarCajon(destino.clave, desde)) return;
+      setEleccion(partida.id, renglon.sku, destino.clave, { ...e, sinPosicion: undefined });
+      if (desde) {
+        quitarPosicion(partida.id, renglon.sku, desde);
+        moverDecisiones(partida.id, desde, destino.clave);
+      }
+    }
+    setQueVaElegido((m) => ({ ...m, [`${partida.id}:${renglon.sku}:${destino.clave}`]: true }));
+    setEnfocada(destino.clave);
+    setVistaAMano(null);
+    setAMano(null);
+    setPulsoDeLente(Date.now());
+  };
+  /** «+ Texto arriba del logotipo» del menú de la zona: un texto nuevo en esa
+   *  clave; el logotipo de la zona se queda. */
+  const agregarTextoEn = (parte: string, clave: string) => {
+    colocarTextoEnZona(parte, { ...eleccionInicialDe(partida), modo: "texto" }, null, clave);
+    setLogoSel(null);
+    abrirLogotipoEn(clave);
+    setAMano(3);
+  };
   /** Quitar el texto enfocado con confirmación; el logotipo del pecho se queda. */
   const pedirQuitarTexto = () => {
     const clave = enfocada;
@@ -2221,6 +2324,9 @@ export function Editor({
     const [nombre, exacta] = parte.split("#") as [string, string | undefined];
     const p0 = mapa.find((x) => x.nombre === nombre);
     if (!p0) return;
+    /* El texto tomado va a una clave de texto del pecho; no pisa el logotipo. */
+    if (g0 && g0.e.modo === "texto")
+      return colocarTextoEnZona(nombre, g0.e, g0.posiciones[0]?.clave ?? null, exacta);
     const p1 = deLaFila(p0);
     /* MANGA Y PUÑO SON DOS LUGARES (Diego, 2026-10-23). El puño vive en el
      * «+posiciones» de su manga, pero el hombro y la muñeca son posiciones
@@ -2235,7 +2341,10 @@ export function Editor({
         : exacta && delPuno.has(exacta)
           ? { ...p1, claves: p1.claves.filter((c) => delPuno.has(c)) }
           : { ...p1, claves: p1.claves.filter((c) => !delPuno.has(c)) };
-    const k = encendidaElegida(p);
+    /* El texto de la zona no la ocupa para un logotipo (2026-11-23). */
+    const k = p.claves.find(
+      (c) => renglon.elecciones[c] && !estacionadas.has(c) && renglon.elecciones[c]!.modo !== "texto",
+    );
     if (!k) {
       /* El punto de puño o de espalda ya trae SU principal (`Fila#clave`). */
       if (exacta) {
@@ -2313,6 +2422,12 @@ export function Editor({
       textosEsperando.find((x) => x.huella === huella) ??
       null;
     setLogoSel(huella);
+    /* Un TEXTO arrastrado no reemplaza al logotipo de la zona (2026-11-23):
+     * entra en una clave de texto libre de ese pecho; fuera del pecho, no. */
+    if (g && g.e.modo === "texto") {
+      const [nombre, exacta] = parte.split("#") as [string, string | undefined];
+      return colocarTextoEnZona(nombre, g.e, g.posiciones[0]?.clave ?? null, exacta);
+    }
     /* LA REGLA DEL ARRASTRE DESDE LA BANDEJA (Diego, 2026-10-23):
      *  - a un punto LIBRE: AGREGA esa posición, aunque el mismo logotipo ya
      *    esté en otro punto de la prenda (o de la misma fila, p. ej. espalda);
@@ -2590,6 +2705,12 @@ export function Editor({
    *  simple: nada se pierde y no hay pregunta—. */
   const moverAlPunto = (desde: string, parte: string) => {
     const q = puntoDeParte(parte);
+    const eDesde = renglon.elecciones[desde];
+    /* Mover un texto: a su pecho, sin intercambiar con el logotipo. */
+    if (eDesde?.modo === "texto") {
+      const [nombre, exacta] = parte.split("#") as [string, string | undefined];
+      return colocarTextoEnZona(nombre, eDesde, desde, exacta);
+    }
     if (!q || q.claves.includes(desde)) return;
     const otra = puestaEnParte(parte);
     if (!otra) {
@@ -2885,7 +3006,8 @@ export function Editor({
   const acercarAlSoltar =
     !acercarZona && pulsoDeLente > 0 && Boolean(el) && vistaMostrada === pos.vista;
   const acercar = acercarZona || acercarAlSoltar;
-  const escalaLente = acercarAlSoltar ? LENTE_AL_SOLTAR : LENTE;
+  const escalaLente =
+    el?.modo === "texto" && !pos.acercar ? LENTE_TEXTO : acercarAlSoltar ? LENTE_AL_SOLTAR : LENTE;
   /** De la caja 3:4 de las coordenadas a la caja 2:3 de la foto completa. */
   const yEnLaCaja = (y: number) => FRANJA_ARRIBA + (y * FRANJA_ALTO) / 100;
   /** Lleva el punto (x, y)% hacia el centro de la foto y acerca, sin dejar
@@ -4379,7 +4501,52 @@ export function Editor({
                               )}
                             </ImagenConRespaldo>
                           ) : (
-                            <TextoEnLaPrenda texto={e.texto} relieve="fuerte" />
+                            <TextoEnLaPrenda
+                              texto={e.texto}
+                              relieve="fuerte"
+                              /* R8 · arriba/abajo del logotipo de su mismo pecho, sin
+                               * encimarse (igual que `BordadoCompuesto`). Cajas en %
+                               * del ancho de la caja 3:4, también en y (× 4/3). */
+                              juntoAlLogo={(() => {
+                                if (ancho == null || ancho <= 0) return undefined;
+                                let logo: Caja | null = null;
+                                let d = Infinity;
+                                for (const o of enLaPrenda) {
+                                  if (o.clave === p.clave || !mismaZona(o, p)) continue;
+                                  const eo = renglon.elecciones[o.clave];
+                                  if (!eo || eo.modo !== "imagen" || !eo.logo) continue;
+                                  const eno = encuadreEnVista(o, vistaMostrada);
+                                  const ao = anchoDelBordadoPct(enTalla(o), eo, vistaMostrada);
+                                  const med = medidaDelAjuste(eo);
+                                  const prop =
+                                    med && med.anchoCm > 0
+                                      ? med.altoCm / med.anchoCm
+                                      : eo.arte?.anchoCm && eo.arte.altoCm
+                                        ? eo.arte.altoCm / eo.arte.anchoCm
+                                        : 1;
+                                  const c: Caja = {
+                                    cx: eno.xPct,
+                                    cy: (eno.yPct * 4) / 3,
+                                    ancho: ao,
+                                    alto: ao * prop,
+                                  };
+                                  const dd = Math.hypot(c.cx - enc.xPct, c.cy - (enc.yPct * 4) / 3);
+                                  if (dd < d) {
+                                    d = dd;
+                                    logo = c;
+                                  }
+                                }
+                                if (!logo) return undefined;
+                                const k = escalaDelCm(pt, vistaMostrada);
+                                return {
+                                  logo,
+                                  punto: { x: enc.xPct, y: (enc.yPct * 4) / 3 },
+                                  anchoTexto: ancho,
+                                  unidadesPorCm: k ?? null,
+                                  descripcion: p.descripcion,
+                                };
+                              })()}
+                            />
                           )}
                         </button>
                         {/* EL ARO DE ESTA POSICIÓN (Diego, 2026-11-06), como en el NT:
@@ -5044,6 +5211,39 @@ export function Editor({
                   <MapPin className="size-4" aria-hidden />
                   Cambiar posición
                 </button>
+                {/* LOGOTIPO + TEXTO EN EL MISMO PECHO (R6, 2026-11-23): la zona
+                 * ofrece sus posiciones de texto; elegir una agrega el texto y el
+                 * logotipo se queda. Sólo pecho izquierdo/derecho (R5). */}
+                {e.modo === "imagen" &&
+                  (() => {
+                    const zona = filaDeClave(menuCtx.clave)?.nombre ?? "";
+                    const libres = (textoDeLaZona(zona) ?? []).filter(
+                      (o) => !renglon.elecciones[o.clave] || estacionadas.has(o.clave),
+                    );
+                    const sinLugar = repartoDeLaPrenda.usados >= MAX_RENGLONES_POR_PRENDA;
+                    return libres.map((o) => (
+                      <button
+                        key={`ctx-texto-${o.clave}`}
+                        type="button"
+                        role="menuitem"
+                        disabled={sinLugar}
+                        title={sinLugar ? "Ya van 3 de 3 renglones en esta prenda" : undefined}
+                        data-testid="ctx-agregar-texto"
+                        data-clave={o.clave}
+                        data-relacion={o.relacionConLogo}
+                        onClick={() => {
+                          setMenuCtx(null);
+                          agregarTextoEn(zona, o.clave);
+                        }}
+                      >
+                        <PenLine className="size-4" aria-hidden />+ Texto{" "}
+                        {etiquetaDeTexto(o).split(" · ")[1] ?? ""}
+                        <small className="ml-1 text-muted-foreground">
+                          {o.textosDeLaPosicion === 2 ? "2 renglones" : "1 renglón"}
+                        </small>
+                      </button>
+                    ));
+                  })()}
                 {e.arteDelCliente && (
                   <button
                     type="button"
@@ -5089,7 +5289,14 @@ export function Editor({
        * punto de venta, las subposiciones de la región, la más usada primero. */}
       {menuPunto &&
         (() => {
-          const renglones = renglonesDelPunto(menuPunto.parte);
+          /* Con un TEXTO tomado el menú sólo ofrece posiciones de texto del
+           * pecho (R5); con un logotipo puesto en un pecho ofrece además
+           * «+ Texto arriba del logotipo»… sin quitar el logotipo (R6). */
+          const textoTomado = logoActivo?.e?.modo === "texto" ? logoActivo : null;
+          const renglones = textoTomado ? [] : renglonesDelPunto(menuPunto.parte);
+          const zonaDeTexto = textoDeLaZona(menuPunto.parte) ?? [];
+          const conLogo = logoDeLaZona(menuPunto.parte);
+          const deTexto = textoTomado || conLogo ? zonaDeTexto : [];
           const cerrar = () => setMenuPunto(null);
           return (
             <SobreLaPantalla>
@@ -5117,9 +5324,13 @@ export function Editor({
                 <p className="estudio-ctx__titulo">
                   {menuPunto.nombre}
                   <small>
-                    {renglones.length === 0
-                      ? "Sin subposiciones para este logotipo en esta talla"
-                      : `${renglones.length} subposiciones · de la más usada a la menos`}
+                    {textoTomado
+                      ? deTexto.length === 0
+                        ? "El texto sólo va en el pecho izquierdo o el pecho derecho"
+                        : "Posiciones de texto de este pecho"
+                      : renglones.length === 0
+                        ? "Sin subposiciones para este logotipo en esta talla"
+                        : `${renglones.length} subposiciones · de la más usada a la menos`}
                   </small>
                 </p>
                 <div className="estudio-ctx__lista">
@@ -5139,6 +5350,47 @@ export function Editor({
                         <span className="estudio-ctx__renglon">
                           <span className="estudio-ctx__nombre">{t.nombre}</span>
                           <small className="estudio-ctx__ficha">{t.ficha}</small>
+                        </span>
+                      </button>
+                    );
+                  })}
+                  {deTexto.map((o, i) => {
+                    const ocupada =
+                      Boolean(renglon.elecciones[o.clave]) &&
+                      !estacionadas.has(o.clave) &&
+                      !textoTomado?.posiciones.some((x) => x.clave === o.clave);
+                    const rel = etiquetaDeTexto(o).split(" · ")[1] ?? "texto";
+                    return (
+                      <button
+                        key={`texto-${o.clave}`}
+                        type="button"
+                        role="menuitem"
+                        autoFocus={renglones.length === 0 && i === 0}
+                        disabled={ocupada}
+                        data-testid="menu-del-punto-texto"
+                        data-clave={o.clave}
+                        data-relacion={o.relacionConLogo}
+                        onClick={() => {
+                          cerrar();
+                          if (textoTomado)
+                            colocarTextoEnZona(
+                              menuPunto.parte,
+                              textoTomado.e,
+                              textoTomado.posiciones[0]?.clave ?? null,
+                              o.clave,
+                            );
+                          else agregarTextoEn(menuPunto.parte, o.clave);
+                        }}
+                      >
+                        <span className="estudio-ctx__renglon">
+                          <span className="estudio-ctx__nombre">
+                            {textoTomado ? "Texto" : "+ Texto"} {rel}
+                          </span>
+                          <small className="estudio-ctx__ficha">
+                            {ocupada ? "Ya ocupada · " : ""}
+                            {o.textosDeLaPosicion === 2 ? "2 renglones" : "1 renglón"} · {o.clave}
+                            {conLogo ? " · el logotipo se queda" : ""}
+                          </small>
                         </span>
                       </button>
                     );
