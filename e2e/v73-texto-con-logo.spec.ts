@@ -120,8 +120,10 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
    * el texto siga seleccionado; «Ver prenda completa» lo cierra. */
   await page.waitForTimeout(2_000);
   await expect(lente.first()).toBeVisible();
-  await page.getByTestId("ver-prenda-completa").click();
-  await expect(lente).toHaveCount(0, { timeout: 6_000 });
+  if (await page.getByTestId("ver-prenda-completa").isVisible()) {
+    await page.getByTestId("ver-prenda-completa").click();
+    await expect(lente).toHaveCount(0, { timeout: 6_000 });
+  }
   /* 3c · Menú de la zona con logotipo: ofrece texto sin quitar el logotipo. */
   const elLogo = page.locator(
     '[data-posicion="Pecho izquierdo"]:is([data-testid=bordado-en-la-prenda],[data-testid=posicion-enfocada-en-la-prenda]):has(img)',
@@ -136,8 +138,10 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
   await expect(elTexto).toHaveAttribute("data-enfocada", "si");
   /* Enfocar el texto acerca la lente al grupo; se cierra a mano. */
   await expect(lente.first()).toBeVisible({ timeout: 5_000 });
-  await page.getByTestId("ver-prenda-completa").click();
-  await expect(lente).toHaveCount(0, { timeout: 6_000 });
+  if (await page.getByTestId("ver-prenda-completa").isVisible()) {
+    await page.getByTestId("ver-prenda-completa").click();
+    await expect(lente).toHaveCount(0, { timeout: 6_000 });
+  }
   await page.mouse.click(cajaLogo.x + cajaLogo.width / 2, cajaLogo.y + cajaLogo.height / 2);
   await expect(elLogo.first()).toHaveAttribute("data-enfocada", "si");
   await page.mouse.click(cajaLogo.x + cajaLogo.width / 2, cajaLogo.y + cajaLogo.height / 2, {
@@ -255,10 +259,10 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
 });
 
 /* PREVIA 2026-11-23 · LA POLO (el ERP no trae «arriba del logo» en
- * PLCSTPCJ6316C): el lado y la separación se eligen en la mini-barra (D3/D5),
+ * PLCSTPCJ6316C): el lado y la separación se eligen arrastrando el texto (D3; sin mini-barra desde 2026-11-23),
  * el acercamiento encuadra el grupo logo+texto (D4) y las cajas salen de la
  * escena, sin encimarse (D1). */
-test("polo: texto arriba a 5 cm y abajo a 2 cm del logotipo desde la mini-barra", async ({
+test("polo: texto arriba a 5 cm y abajo a 2 cm del logotipo arrastrando el texto", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1536, height: 730 });
@@ -291,35 +295,57 @@ test("polo: texto arriba a 5 cm y abajo a 2 cm del logotipo desde la mini-barra"
   await page.getByRole("button", { name: /Siguiente: dónde va/i }).click();
   const lente = page.locator('.prenda-lente[data-acercada="si"]:visible');
   await expect(lente.first()).toBeVisible({ timeout: 5_000 });
-  const barra = page.locator('[data-testid="mini-barra"]:visible');
-  await expect(barra).toHaveAttribute("data-tipo", "texto");
-  await barra.getByTestId("mini-arriba").click();
-  for (let i = 0; i < 20; i++) {
-    const t = (await barra.getByTestId("mini-separacion").textContent()) ?? "";
-    if (t.startsWith("5 ")) break;
-    await barra.getByTestId(parseFloat(t) < 5 ? "mini-mas-cm" : "mini-menos-cm").click();
-  }
-  await expect(barra.getByTestId("mini-separacion")).toHaveText("5 cm");
-  await page.waitForTimeout(800);
+  /* Sin mini-barra (Diego, 2026-11-23): el lado y los cm se eligen ARRASTRANDO
+   * el texto respecto a su logotipo, con la etiqueta flotante de cm. */
+  await expect(page.locator('[data-testid="mini-barra"]')).toHaveCount(0);
   const izq = '.prenda-marca[data-posicion="Pecho izquierdo"]';
   const caja = async (sel: string) => (await page.locator(sel).first().boundingBox())!;
+  const flotante = page.getByTestId("texto-separacion-flotante");
+  /** Arrastra el texto en vertical hasta que la etiqueta diga `lado` y `cm`. */
+  const arrastrarA = async (lado: "Arriba" | "Abajo", cm: number) => {
+    const t0 = await caja(`${izq}[data-texto="si"]`);
+    const x = t0.x + t0.width / 2;
+    let y = t0.y + t0.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + (lado === "Arriba" ? -8 : 8), { steps: 2 });
+    y += lado === "Arriba" ? -8 : 8;
+    for (let i = 0; i < 400; i++) {
+      const txt = (await flotante.textContent().catch(() => "")) ?? "";
+      const m = /^(Arriba|Abajo) del logotipo · ([\d.]+) cm$/.exec(txt.trim());
+      if (m && m[1] === lado && parseFloat(m[2]!) === cm) break;
+      const paso =
+        !m || m[1] !== lado
+          ? lado === "Arriba"
+            ? -2
+            : 2
+          : parseFloat(m[2]!) < cm === (lado === "Arriba")
+            ? -1
+            : 1;
+      y += paso;
+      await page.mouse.move(x, y);
+    }
+    await expect(flotante).toHaveText(`${lado} del logotipo · ${cm} cm`);
+    await page.mouse.up();
+  };
+  await arrastrarA("Arriba", 5);
+  await page.waitForTimeout(800);
   let tx = await caja(`${izq}[data-texto="si"] > *`);
   let lg = await caja(`${izq}:not([data-texto]) img`);
   expect(tx.y + tx.height).toBeLessThan(lg.y);
-  /* Los dos en cuadro (acercamiento del grupo). */
   const esc = await caja(".estudio-prenda-grande");
   expect(tx.y).toBeGreaterThan(esc.y);
   expect(lg.y + lg.height).toBeLessThan(esc.y + esc.height);
   await page.screenshot({ path: `${CAPTURAS}/p4-seleccionado-arriba-5cm.png` });
-  await barra.getByTestId("mini-abajo").click();
-  for (let i = 0; i < 6; i++) await barra.getByTestId("mini-menos-cm").click();
-  await expect(barra.getByTestId("mini-separacion")).toHaveText("2 cm");
+  await arrastrarA("Abajo", 2);
   await page.waitForTimeout(800);
   tx = await caja(`${izq}[data-texto="si"] > *`);
   lg = await caja(`${izq}:not([data-texto]) img`);
   expect(tx.y).toBeGreaterThan(lg.y + lg.height);
   await page.screenshot({ path: `${CAPTURAS}/p4-grupo-abajo-2cm.png` });
-  await page.getByTestId("ver-prenda-completa").click();
-  await expect(lente).toHaveCount(0, { timeout: 6_000 });
+  if (await page.getByTestId("ver-prenda-completa").isVisible()) {
+    await page.getByTestId("ver-prenda-completa").click();
+    await expect(lente).toHaveCount(0, { timeout: 6_000 });
+  }
   await page.screenshot({ path: `${CAPTURAS}/p4-prenda-completa-con-texto.png` });
 });

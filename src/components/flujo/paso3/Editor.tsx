@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import type { PointerEvent as PunteroReact } from "react";
 import { createPortal } from "react-dom";
 import { META_USO_RECIENTE, usosDePosicionEnLaPrenda } from "@/lib/erp/uso-reciente";
 import { regionDeLaClave, renglonesDelMenuDelPunto, textoDelRenglon } from "@/lib/menu-del-punto";
@@ -200,6 +201,8 @@ const LENTE_TEXTO = 3.6;
  *  de la foto; con el origen al centro, a escala `s` la foto sobra (s − 1)·50 %
  *  por lado, y el arrastre se topa ahí para no enseñar su borde. */
 type Camara = { s: number; x: number; y: number };
+/** Centímetros a la décima, sin ceros de sobra («7.5», «8»). */
+const fmtCm = (v: number) => String(Math.round(v * 10) / 10);
 const CAMARA_QUIETA: Camara = { s: 1, x: 0, y: 0 };
 const CAMARA_MAX = 4;
 const CAMARA_PASO = 1.25;
@@ -213,6 +216,17 @@ function encuadrar(s: number, x: number, y: number): Camara {
 function conEscala(c: Camara, s: number): Camara {
   const z = Math.min(CAMARA_MAX, Math.max(1, s));
   return encuadrar(z, (c.x * z) / c.s, (c.y * z) / c.s);
+}
+/** Otra escala dejando QUIETO el punto (px, py) —en % desde el centro de la
+ *  caja— bajo el cursor o los dedos: la rueda y el doble toque acercan ahí. */
+function haciaPunto(c: Camara, s: number, px: number, py: number): Camara {
+  const z = Math.min(CAMARA_MAX, Math.max(1, s));
+  return encuadrar(z, px - (z * (px - c.x)) / c.s, py - (z * (py - c.y)) / c.s);
+}
+/** Dónde cae un punto de la pantalla, en % desde el centro de la caja de la foto. */
+function puntoEnLaCaja(el: Element, x: number, y: number) {
+  const r = el.getBoundingClientRect();
+  return { px: ((x - r.left) / r.width - 0.5) * 100, py: ((y - r.top) / r.height - 0.5) * 100 };
 }
 /** La caja 3:4 de las coordenadas dentro de la caja 2:3 de la foto: su borde
  *  de arriba y su alto, en % del alto de la 2:3 (1/12 ÷ 1.5 y 4/3 ÷ 1.5). */
@@ -1082,6 +1096,20 @@ export function Editor({
    * «Acercar a …» sigue a la mano para volver a verla de cerca. */
   const pulsoRef = useRef({ enfocada: "", zonaChica: false, vista: "", vistaQuieta: "" });
   const [camara, setCamara] = useState<Camara>(CAMARA_QUIETA);
+  /* Cambiar de vista (frente, lados, espalda) regresa la cámara a la prenda
+   * completa con su transición: la vista nueva entra entera. */
+  useEffect(() => setCamara(CAMARA_QUIETA), [vistaMostrada]);
+  /** Mientras hay dedos moviendo la cámara no hay transición (la sigue al instante). */
+  const [gestoVivo, setGestoVivo] = useState(false);
+  /** El % reaparece un momento cada vez que cambia el acercamiento. */
+  const [nivelVisible, setNivelVisible] = useState(false);
+  useEffect(() => {
+    if (camara.s === 1 && !nivelVisible) return;
+    setNivelVisible(true);
+    const t = window.setTimeout(() => setNivelVisible(false), 1400);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [camara.s]);
   useEffect(() => setCamara(CAMARA_QUIETA), [sku]);
   /** Los dedos (o el ratón) que mueven la cámara, y cómo estaba al empezar. */
   const dedosCamara = useRef(new Map<number, { x: number; y: number }>());
@@ -1121,8 +1149,10 @@ export function Editor({
         setAroActivo(Date.now());
         return;
       }
+      /* Centrada en el cursor (Diego, 2026-11-23: «con el puro zoom está bien»). */
       const f = Math.exp(-ev.deltaY * 0.0015);
-      setCamara((c) => conEscala(c, c.s * f));
+      const { px, py } = puntoEnLaCaja(el.parentElement ?? el, ev.clientX, ev.clientY);
+      setCamara((c) => haciaPunto(c, c.s * f, px, py));
     };
     el.addEventListener("wheel", rueda, { passive: false });
     quitarRueda.current = () => el.removeEventListener("wheel", rueda);
@@ -1150,6 +1180,23 @@ export function Editor({
    * encuadra su pecho completo (logotipo + texto, los dos en cuadro) y la lente
    * NO regresa sola mientras siga seleccionado; «Ver prenda completa» la cierra. */
   const [lenteGrupo, setLenteGrupo] = useState<string | null>(null);
+  /** El texto que se está arrastrando respecto a su logotipo: lado y cm en vivo. */
+  const [arrastreTexto, setArrastreTexto] = useState<{
+    clave: string;
+    lado: "arriba" | "abajo";
+    sep: number;
+  } | null>(null);
+  const textoRecienArrastrado = useRef(0);
+  const arrastreTextoRef = useRef<{ id: number; y0: number; cy0: number; movio: boolean } | null>(
+    null,
+  );
+  /** El bordado bajo el puntero o recién tocado: su etiqueta mínima (posición · cm). */
+  const [etiquetaHover, setEtiquetaHover] = useState<string | null>(null);
+  useEffect(() => {
+    if (!etiquetaHover) return;
+    const t = window.setTimeout(() => setEtiquetaHover(null), 2200);
+    return () => window.clearTimeout(t);
+  }, [etiquetaHover]);
   useEffect(() => {
     if (!textoQueSeCaptura) return;
     setVerCompleta(null);
@@ -3034,6 +3081,7 @@ export function Editor({
    * pellizcar a arrastrar no da un salto. La caja medida ya viene escalada por
    * la propia cámara; se guarda sin la escala. */
   const empezarGestoCamara = (r: DOMRect) => {
+    setGestoVivo(true);
     const { cx, cy, d } = centroDeLosDedos();
     gestoCamara.current = {
       x: cx,
@@ -3048,7 +3096,10 @@ export function Editor({
     if (!dedosCamara.current.delete(id)) return;
     if (dedosCamara.current.size > 0 && gestoCamara.current)
       empezarGestoCamara(el.getBoundingClientRect());
-    else gestoCamara.current = null;
+    else {
+      gestoCamara.current = null;
+      setGestoVivo(false);
+    }
   };
   const zonaChica = pos.acercar || Boolean(zonaDeLaPosicion(pos));
   pulsoRef.current = {
@@ -3110,6 +3161,69 @@ export function Editor({
     }
     return m;
   })();
+  /* ARRASTRAR EL TEXTO RESPECTO A SU LOGOTIPO (Diego, 2026-11-23): sustituye la
+   * mini-barra. Sólo para un texto con logotipo en su misma zona (anclado): el
+   * gesto es vertical, el lado sale de si el centro del texto quedó arriba o
+   * abajo del centro del logotipo y la separación, del hueco en cm (imán 0.5,
+   * 0.5–10). Lado y cm se guardan en el texto (D3); la clave ERP no cambia. */
+  const textoAnclado = (clave: string) => {
+    const it = escenaEstudio.get(clave);
+    if (!it || it.tipo !== "texto") return null;
+    const logo = [...escenaEstudio.values()].find((o) => o.zona === it.zona && o.tipo === "logo");
+    return logo ? { it, logo } : null;
+  };
+  const manejadoresTexto = (clave: string) => ({
+    onPointerDown: (ev: PunteroReact<HTMLElement>) => {
+      const a = textoAnclado(clave);
+      if (!a || ev.button > 0) return;
+      ev.stopPropagation();
+      ev.currentTarget.setPointerCapture?.(ev.pointerId);
+      arrastreTextoRef.current = {
+        id: ev.pointerId,
+        y0: ev.clientY,
+        cy0: a.it.cajaPct.cy,
+        movio: false,
+      };
+    },
+    onPointerMove: (ev: PunteroReact<HTMLElement>) => {
+      const g = arrastreTextoRef.current;
+      const caja = cajaCoordRef.current?.getBoundingClientRect();
+      const a = textoAnclado(clave);
+      const e = renglon?.elecciones[clave];
+      if (!g || g.id !== ev.pointerId || !caja || !a || !e || e.modo !== "texto") return;
+      if (!g.movio && Math.abs(ev.clientY - g.y0) < 6) return;
+      g.movio = true;
+      const ty = g.cy0 + ((ev.clientY - g.y0) / caja.height) * 100;
+      const { it, logo } = a;
+      const cmPorPct = it.cajaPct.alto > 0 ? it.cajaCm.alto / it.cajaPct.alto : 0;
+      if (!cmPorPct) return;
+      const lado: "arriba" | "abajo" = ty < logo.cajaPct.cy ? "arriba" : "abajo";
+      const hueco =
+        lado === "arriba"
+          ? logo.cajaPct.cy - logo.cajaPct.alto / 2 - (ty + it.cajaPct.alto / 2)
+          : ty - it.cajaPct.alto / 2 - (logo.cajaPct.cy + logo.cajaPct.alto / 2);
+      const sep = Math.min(10, Math.max(0.5, Math.round(hueco * cmPorPct * 2) / 2));
+      setArrastreTexto({ clave, lado, sep });
+      if (e.texto.lado !== lado || e.texto.separacionCm !== sep)
+        setEleccion(partida.id, renglon!.sku, clave, {
+          ...e,
+          texto: { ...e.texto, lado, separacionCm: sep },
+        });
+    },
+    onPointerUp: (ev: PunteroReact<HTMLElement>) => {
+      const g = arrastreTextoRef.current;
+      if (!g || g.id !== ev.pointerId) return;
+      arrastreTextoRef.current = null;
+      if (g.movio) {
+        textoRecienArrastrado.current = Date.now();
+        window.setTimeout(() => setArrastreTexto(null), 900);
+      }
+    },
+    onPointerCancel: () => {
+      arrastreTextoRef.current = null;
+      setArrastreTexto(null);
+    },
+  });
   /** El grupo (logotipo + textos) de la zona de `clave`, en % de la caja 2:3. */
   const grupoDeZona = (clave: string | null) => {
     const it = clave ? escenaEstudio.get(clave) : undefined;
@@ -4431,14 +4545,35 @@ export function Editor({
           data-testid="prenda-activa"
           data-partida={partida.id}
           data-descripcion={partida.descripcion}
-          className="relative mx-auto w-full max-w-[min(560px,calc(44vh*2/3))] overflow-hidden rounded-3xl border border-border bg-secondary shadow-[var(--shadow-soft)]"
+          /* LA PRENDA PROTAGONISTA (Diego, 2026-11-23: «lo más real posible»): en
+           * el estudio sin marco blanco ni borde que la achique; la prenda flota
+           * sobre el fondo de estudio con su sombra de piso (`.estudio-plato`). */
+          data-estudio-plato={enEstudio ? "si" : undefined}
+          className={
+            enEstudio
+              ? "estudio-plato relative mx-auto w-full"
+              : "relative mx-auto w-full max-w-[min(560px,calc(44vh*2/3))] overflow-hidden rounded-3xl border border-border bg-secondary shadow-[var(--shadow-soft)]"
+          }
         >
           {/* LA FOTO COMPLETA (2026-10-15). La caja es 2:3, la de la foto
            * (800×1200): con 3:4 y `object-cover` se recortaba la bastilla.
            * Las coordenadas de los bordados siguen en % de la caja 3:4 de
            * siempre (`BordadoCompuesto`), que es la franja central de ésta
            * (`.prenda-coordenadas`): el logotipo cae en el mismo punto. */}
-          <div className="relative aspect-[2/3] w-full">
+          <div
+            className="relative aspect-[2/3] w-full"
+            data-zoom-alto={(acercar ? sLente : 1) * camara.s > 1.5 ? "si" : undefined}
+          >
+            {enEstudio && foto && (
+              <span
+                className="estudio-zoom-nivel tabular-nums"
+                data-visible={nivelVisible ? "si" : undefined}
+                data-testid="zoom-nivel"
+                aria-live="polite"
+              >
+                {Math.round(camara.s * 100)} %
+              </span>
+            )}
             {/* LA CÁMARA (2026-10-30): envuelve las dos lentes; acercar, alejar y
              * arrastrar mueven foto, bordados y puntos juntos. Un toque sobre un
              * bordado o un punto sigue siendo suyo: la cámara sólo toma el fondo. */}
@@ -4447,6 +4582,22 @@ export function Editor({
               className="estudio-camara__vista absolute inset-0"
               data-testid="camara-vista"
               data-escala={camara.s.toFixed(2)}
+              data-gesto={gestoVivo ? "si" : undefined}
+              onDoubleClick={(ev) => {
+                /* DOBLE TOQUE: acerca al punto (o al grupo logotipo + texto si cae
+                 * sobre un bordado); otro doble toque regresa a la prenda completa. */
+                if ((ev.target as Element).closest("input, [data-punto-parte]")) return;
+                const caja = ev.currentTarget.parentElement ?? ev.currentTarget;
+                if (camara.s > 1.05) return setCamara(CAMARA_QUIETA);
+                const marca = (ev.target as Element).closest(".prenda-marca");
+                const g = marca ? grupoDeZona(marca.getAttribute("data-clave")) : null;
+                if (g) {
+                  const s = Math.min(CAMARA_MAX, Math.max(2, 55 / Math.max(g.w, g.h * 0.66)));
+                  return setCamara(encuadrar(s, -(g.cx - 50) * s, -(g.cy - 50) * s));
+                }
+                const { px, py } = puntoEnLaCaja(caja, ev.clientX, ev.clientY);
+                setCamara(haciaPunto(camara, 2.5, px, py));
+              }}
               style={{
                 transform:
                   camara.s > 1
@@ -4531,131 +4682,62 @@ export function Editor({
                    * medida; sin arte todavía, un punto que late (o la flecha «Logo
                    * aquí» en el cuello). Tocar una marca enfoca esa parte y su fila
                    * de la lista se ilumina: la prenda y la lista son el mismo mapa. */}
-                  {/* LA MINI-BARRA DEL SELECCIONADO (previa 2026-11-23, D5): junto al
-                   * bordado, contra-escalada para no crecer con la lente. Lado y
-                   * separación del texto se guardan en el texto (D3); la clave ERP
-                   * no cambia. */}
-                  {enEstudio &&
+                  {/* SIN MINI-BARRA (Diego, 2026-11-23: «No me gusta eso de ACERCAR y
+                   * QUITAR, elimínalo, con el puro zoom está bien»). Quitar vive en la ×
+                   * de la tira de posiciones; arriba/abajo y la separación se eligen
+                   * ARRASTRANDO el texto respecto a su logotipo (imán de 0.5 cm, cruza el
+                   * logotipo para cambiar de lado). Mientras se arrastra, la etiqueta
+                   * flotante dice el lado y los cm. */}
+                  {arrastreTexto &&
                     (() => {
-                      const it = enfocada ? escenaEstudio.get(enfocada) : undefined;
-                      const e = enfocada ? renglon.elecciones[enfocada] : undefined;
-                      if (!it || !e || movimiento.activo !== null || menuCtx) return null;
-                      const esTexto = e.modo === "texto";
-                      const conLogo =
-                        esTexto &&
-                        [...escenaEstudio.values()].some(
-                          (o) => o.zona === it.zona && o.tipo === "logo",
-                        );
-                      const lado = it.anclaje?.lado ?? e.texto.lado ?? "abajo";
-                      const sep = e.texto.separacionCm ?? it.anclaje?.separacionCm ?? 0.5;
-                      const ponerTexto = (cambio: Partial<typeof e.texto>) => {
-                        setEleccion(partida.id, renglon.sku, it.clave, {
-                          ...e,
-                          texto: { ...e.texto, ...cambio },
-                        });
-                        setVerCompleta(null);
-                        setLenteGrupo(it.clave);
-                      };
-                      const cm = (v: number) => Math.min(10, Math.max(0.5, Math.round(v * 2) / 2));
-                      const delGrupo = [...escenaEstudio.values()].filter(
-                        (o) => o.zona === it.zona,
+                      const it = escenaEstudio.get(arrastreTexto.clave);
+                      if (!it) return null;
+                      const arriba = arrastreTexto.lado === "arriba";
+                      const logo = [...escenaEstudio.values()].find(
+                        (o) => o.zona === it.zona && o.tipo === "logo",
                       );
-                      const gArriba = Math.min(
-                        ...delGrupo.map((o) => o.cajaPct.cy - o.cajaPct.alto / 2),
-                      );
-                      const gAbajo = Math.max(
-                        ...delGrupo.map((o) => o.cajaPct.cy + o.cajaPct.alto / 2),
-                      );
-                      /* Dónde cae, en % visible de la foto, el borde de arriba del grupo. */
-                      const arribaEnPantalla = acercar
-                        ? sLente * yEnLaCaja(gArriba) + tyLente
-                        : yEnLaCaja(gArriba);
-                      const barraAbajo = arribaEnPantalla < 30;
+                      /* En el HUECO entre texto y logotipo: la medida, donde se mide. */
+                      const borde = (o: typeof it, abajo: boolean) =>
+                        o.cajaPct.cy + ((abajo ? 1 : -1) * o.cajaPct.alto) / 2;
+                      const top = logo
+                        ? arriba
+                          ? (borde(it, true) + borde(logo, false)) / 2
+                          : (borde(it, false) + borde(logo, true)) / 2
+                        : it.cajaPct.cy;
                       return (
-                        <div
-                          className="estudio-minibarra"
-                          role="toolbar"
-                          aria-label="Ajustes del bordado seleccionado"
-                          data-testid="mini-barra"
-                          data-clave={it.clave}
-                          data-tipo={it.tipo}
-                          data-abajo={barraAbajo ? "si" : undefined}
+                        <span
+                          className="estudio-cm-flotante"
+                          data-testid="texto-separacion-flotante"
+                          data-lado={arrastreTexto.lado}
+                          role="status"
                           style={{
-                            left: `${Math.min(72, Math.max(28, it.cajaPct.cx))}%`,
-                            /* Encima del GRUPO de su zona: no tapa al compañero.
-                             * Si arriba no cabe en lo que se ve (grupo pegado al
-                             * borde de la foto o de la lente), va DEBAJO del grupo:
-                             * la barra siempre queda alcanzable (cierre 23-nov). */
-                            top: `${barraAbajo ? gAbajo : gArriba}%`,
+                            left: `${it.cajaPct.cx}%`,
+                            top: `${top}%`,
                           }}
-                          onPointerDown={(ev) => ev.stopPropagation()}
                         >
-                          <button
-                            type="button"
-                            data-testid="mini-acercar"
-                            onClick={() => {
-                              setVerCompleta(null);
-                              setVistaAMano(null);
-                              setLenteGrupo(it.clave);
-                            }}
-                          >
-                            Acercar
-                          </button>
-                          {conLogo && (
-                            <>
-                              <button
-                                type="button"
-                                data-testid="mini-arriba"
-                                aria-pressed={lado === "arriba"}
-                                onClick={() => ponerTexto({ lado: "arriba" })}
-                              >
-                                Arriba del logotipo
-                              </button>
-                              <button
-                                type="button"
-                                data-testid="mini-abajo"
-                                aria-pressed={lado === "abajo"}
-                                onClick={() => ponerTexto({ lado: "abajo" })}
-                              >
-                                Abajo del logotipo
-                              </button>
-                              <button
-                                type="button"
-                                data-testid="mini-menos-cm"
-                                aria-label="Menos separación"
-                                disabled={sep <= 0.5}
-                                onClick={() => ponerTexto({ separacionCm: cm(sep - 0.5) })}
-                              >
-                                −
-                              </button>
-                              <span data-testid="mini-separacion">{sep} cm</span>
-                              <button
-                                type="button"
-                                data-testid="mini-mas-cm"
-                                aria-label="Más separación"
-                                disabled={sep >= 10}
-                                onClick={() => ponerTexto({ separacionCm: cm(sep + 0.5) })}
-                              >
-                                +
-                              </button>
-                            </>
-                          )}
-                          <button
-                            type="button"
-                            data-testid="mini-quitar"
-                            data-destruye="si"
-                            onClick={() =>
-                              setConfirmar({
-                                titulo: esTexto
-                                  ? "¿Quitar este texto de la prenda?"
-                                  : "¿Quitar este logotipo de la prenda?",
-                                accion: () => quitarDeLaPrenda(it.clave),
-                              })
-                            }
-                          >
-                            Quitar
-                          </button>
-                        </div>
+                          {arriba ? "Arriba" : "Abajo"} del logotipo · {arrastreTexto.sep} cm
+                        </span>
+                      );
+                    })()}
+                  {etiquetaHover &&
+                    !arrastreTexto &&
+                    movimiento.activo === null &&
+                    (() => {
+                      const it = escenaEstudio.get(etiquetaHover);
+                      const p = enLaPrenda.find((q) => q.clave === etiquetaHover);
+                      if (!it || !p) return null;
+                      return (
+                        <span
+                          key={etiquetaHover}
+                          className="estudio-etiqueta-bordado"
+                          data-testid="etiqueta-del-bordado"
+                          style={{
+                            left: `${it.cajaPct.cx}%`,
+                            top: `${it.cajaPct.cy + it.cajaPct.alto / 2}%`,
+                          }}
+                        >
+                          {p.nombre} · {fmtCm(it.cajaCm.ancho)} × {fmtCm(it.cajaCm.alto)} cm
+                        </span>
                       );
                     })()}
                   {enLaPrenda.map((p) => {
@@ -4688,7 +4770,9 @@ export function Editor({
                           onClick={() => {
                             /* El clic que cierra un arrastre no es un toque. */
                             if (movimiento.fueArrastre()) return;
+                            if (Date.now() - textoRecienArrastrado.current < 400) return;
                             enfocar(p.clave);
+                            setEtiquetaHover(p.clave);
                             /* Tocar un TEXTO (D4/D5) encuadra su grupo aunque ya
                              * estuviera seleccionado y la lente se hubiera cerrado. */
                             if (renglon.elecciones[p.clave]?.modo === "texto") {
@@ -4699,7 +4783,15 @@ export function Editor({
                           /* AGARRAR Y ARRASTRAR a otro punto de la vista (2026-10-23),
                            * con el gesto único de v44 (`useArrastreDelLogo`). */
                           data-se-mueve={!vacio ? "si" : undefined}
-                          {...(vacio ? {} : movimiento.manejadores(p.clave))}
+                          {...(vacio
+                            ? {}
+                            : enEstudio && textoAnclado(p.clave)
+                              ? manejadoresTexto(p.clave)
+                              : movimiento.manejadores(p.clave))}
+                          onPointerEnter={vacio ? undefined : () => setEtiquetaHover(p.clave)}
+                          data-arrastre-texto={
+                            enEstudio && !vacio && textoAnclado(p.clave) ? "si" : undefined
+                          }
                           /* CLIC DERECHO (o mantener presionado en la tablet): el mini menú de
                            * este bordado (Diego, 2026-10-20). */
                           onContextMenu={
@@ -4717,6 +4809,7 @@ export function Editor({
                             foco ? "posicion-enfocada-en-la-prenda" : "bordado-en-la-prenda"
                           }
                           data-posicion={p.nombre}
+                          data-clave={p.clave}
                           data-enfocada={foco ? "si" : undefined}
                           data-vacia={vacio ? "si" : undefined}
                           data-texto={!src && conTexto ? "si" : undefined}
