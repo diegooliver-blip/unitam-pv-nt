@@ -1,0 +1,138 @@
+/* EL RESULTADO DEL BUSCADOR DE CLIENTE (Diego, 2026-11-23: «no me gusta ni el
+ * círculo con las iniciales del cliente, ni la tipografía que usa para el
+ * nombre»). Sin círculo: una franja de hilo a la izquierda que se enciende al
+ * tocar, el nombre en la letra de pregunta (Playfair, pesada) y debajo la
+ * clave y la lista como etiquetas discretas. Colores, letras y tiempos salen
+ * de los tokens; con reduced motion los tiempos valen 0 (tokens.css). */
+.cliente-resultado {
+  --franja: var(--tela-borde);
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 72px;
+  align-items: center;
+  gap: 14px;
+  overflow: hidden;
+  border: 1.5px solid var(--tela-borde);
+  border-radius: 18px;
+  background: var(--tela-fondo);
+  padding: 12px 14px 12px 22px;
+  text-align: left;
+  box-shadow: var(--tela-sombra-1);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--duration-fast) var(--ease-spring),
+    border-color var(--duration-base) var(--ease-out-expo),
+    background-color var(--duration-base) var(--ease-out-expo),
+    box-shadow var(--duration-base) var(--ease-out-expo);
+}
+/* La franja: un hilo vertical que crece y toma el azure de la marca. */
+.cliente-resultado::before {
+  content: "";
+  position: absolute;
+  inset: 10px auto 10px 8px;
+  width: 4px;
+  border-radius: 999px;
+  background: var(--franja);
+  transform-origin: center;
+  transform: scaleY(0.55);
+  transition:
+    transform var(--duration-base) var(--ease-out-expo),
+    background-color var(--duration-base) var(--ease-out-expo);
+}
+.cliente-resultado[data-unico],
+.cliente-resultado:hover,
+.cliente-resultado:focus-visible {
+  --franja: var(--tela-azure);
+  border-color: var(--tela-azure);
+  background: var(--tela-papel);
+  box-shadow: var(--tela-sombra-2);
+}
+.cliente-resultado[data-unico]::before,
+.cliente-resultado:hover::before,
+.cliente-resultado:focus-visible::before {
+  transform: scaleY(1);
+}
+.cliente-resultado:focus-visible {
+  outline: 3px solid var(--tela-azure-suave);
+  outline-offset: 2px;
+}
+.cliente-resultado:active {
+  transform: scale(0.985);
+  --franja: var(--tela-navy);
+}
+
+.cliente-resultado__nombre {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-family: var(--tela-letra-pregunta);
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.005em;
+  color: var(--tela-tinta);
+  overflow-wrap: anywhere;
+}
+.cliente-resultado__meta {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cliente-resultado__chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  border-radius: 999px;
+  padding: 0 9px;
+  font-family: var(--tela-letra-trabajo);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  background: var(--tela-navy-suave);
+  color: var(--tela-texto-2);
+}
+.cliente-resultado__chip[data-tipo="clave"] {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 0.04em;
+  color: var(--tela-navy);
+}
+.cliente-resultado__chip[data-tipo="lista"] {
+  background: var(--tela-azure-suave);
+  color: var(--tela-azure);
+}
+.cliente-resultado__chip[data-falta] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--tela-borde);
+  font-style: italic;
+  font-weight: 500;
+  color: var(--tela-texto-2);
+}
+/* La flecha: un botón redondo que se llena y avanza al tocar. */
+.cliente-resultado__ir {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  border-radius: 999px;
+  border: 1.5px solid var(--tela-borde);
+  color: var(--tela-navy);
+  transition:
+    transform var(--duration-base) var(--ease-out-expo),
+    background-color var(--duration-base) var(--ease-out-expo),
+    border-color var(--duration-base) var(--ease-out-expo),
+    color var(--duration-base) var(--ease-out-expo);
+}
+.cliente-resultado[data-unico] .cliente-resultado__ir,
+.cliente-resultado:hover .cliente-resultado__ir,
+.cliente-resultado:focus-visible .cliente-resultado__ir {
+  border-color: var(--tela-navy);
+  background: var(--tela-navy);
+  color: var(--tela-fondo);
+  transform: translateX(3px);
+}

@@ -14,6 +14,7 @@ import { listaInicialDelCliente, listasDelCliente } from "@/lib/erp/listas-del-c
 import { useNivelAtras } from "@/lib/atras";
 import { useMarcarPaso } from "./navegacion";
 import { RepetirUltimoPedido } from "./ComprasAnteriores";
+import "./cliente-tela.css";
 
 /** Lo más que el esqueleto espera al ERP antes de soltar lo que ya hay. */
 const ESPERA_DEL_ERP_MS = 3000;
@@ -428,38 +429,31 @@ export function Paso1Cliente({
                     <button
                       type="button"
                       onClick={c.elegir}
-                      className={`press flex min-h-16 w-full items-center gap-3 rounded-[18px] border-[1.5px] bg-[var(--tela-fondo)] px-4 py-2.5 text-left shadow-[var(--tela-sombra-1)] ${
-                        esUnico
-                          ? "border-[var(--tela-azure)]"
-                          : "border-[var(--tela-borde)] hover:border-[var(--tela-azure)]"
-                      }`}
+                      data-unico={esUnico ? "" : undefined}
+                      className="cliente-resultado"
                     >
-                      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[var(--tela-navy-suave)] text-xs font-bold text-[var(--tela-navy)]">
-                        {c.nombre.slice(0, 2).toUpperCase()}
-                      </span>
                       <span className="min-w-0 flex-1">
-                        <span className="line-clamp-1 block text-[0.95rem] font-semibold text-[var(--tela-tinta)]">
-                          {c.nombre}
-                        </span>
-                        <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-xs">
-                          <span className="font-mono text-[var(--tela-texto-2)]">
+                        <span className="cliente-resultado__nombre">{c.nombre}</span>
+                        <span className="cliente-resultado__meta">
+                          <span
+                            className="cliente-resultado__chip"
+                            data-tipo="clave"
+                            data-falta={c.clave ? undefined : ""}
+                          >
                             {c.clave || "Sin clave registrada"}
                           </span>
                           <span
-                            className={
-                              lista
-                                ? "font-semibold text-[var(--tela-azure)]"
-                                : "text-[var(--tela-texto-2)] italic"
-                            }
+                            className="cliente-resultado__chip"
+                            data-tipo="lista"
+                            data-falta={lista ? undefined : ""}
                           >
                             {lista ?? "Lista por confirmar"}
                           </span>
                         </span>
                       </span>
-                      <ArrowRight
-                        className="size-4 shrink-0 text-[var(--tela-texto-2)]"
-                        aria-hidden
-                      />
+                      <span className="cliente-resultado__ir" aria-hidden>
+                        <ArrowRight className="size-4" strokeWidth={2.5} />
+                      </span>
                     </button>
                   </li>
                 );
