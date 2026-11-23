@@ -81,6 +81,7 @@ function llaveDe(
   luzGrados: number,
   anchoMm: number | undefined,
   paleta: ColorRgb[] | undefined,
+  pasoHiloMm?: number,
 ) {
   return [
     huella(src),
@@ -88,6 +89,7 @@ function llaveDe(
     luzGrados,
     anchoMm?.toFixed(1) ?? "",
     paleta?.map((c) => `${Math.round(c.r)},${Math.round(c.g)},${Math.round(c.b)}`).join(";") ?? "",
+    ...(pasoHiloMm ? [`h${pasoHiloMm}`] : []),
   ].join("|");
 }
 
@@ -286,6 +288,7 @@ function resultadoDe(
   luzGrados: number,
   anchoMm: number | undefined,
   paleta: ColorRgb[] | undefined,
+  pasoHiloMm?: number,
 ): Promise<Resultado> {
   const hay = EN_CURSO.get(llave);
   if (hay) return hay;
@@ -306,6 +309,7 @@ function resultadoDe(
         tecnica,
         paleta,
         mmPorPx: anchoMm ? anchoMm / w : undefined,
+        pasoHiloMm,
         luzGrados,
       });
       void guardar(llave, capas);
@@ -336,6 +340,7 @@ export function BordadoRealista({
   luzGrados = -135,
   anchoMm,
   paleta,
+  pasoHiloMm,
   alterno,
 }: {
   src: string;
@@ -345,10 +350,12 @@ export function BordadoRealista({
   anchoMm?: number | undefined;
   /** Colores de las áreas del mapa de hilos, si ya lo hay. */
   paleta?: ColorRgb[] | undefined;
+  /** Grosor del hilo en la vista, en mm (por omisión el del logotipo). */
+  pasoHiloMm?: number | undefined;
   /** Lo que se ve mientras calcula o si el arte no se deja leer. */
   alterno: ReactNode;
 }) {
-  const llave = llaveDe(src, tecnica, luzGrados, anchoMm, paleta);
+  const llave = llaveDe(src, tecnica, luzGrados, anchoMm, paleta, pasoHiloMm);
   const [estado, setEstado] = useState<{ llave: string; res: Resultado | null; fallo: boolean }>(
     () => ({ llave, res: LISTOS.get(llave) ?? null, fallo: false }),
   );
@@ -356,7 +363,7 @@ export function BordadoRealista({
   useEffect(() => {
     if (LISTOS.has(llave)) return;
     let vivo = true;
-    resultadoDe(llave, src, tecnica, luzGrados, anchoMm, paleta)
+    resultadoDe(llave, src, tecnica, luzGrados, anchoMm, paleta, pasoHiloMm)
       .then((res) => vivo && setEstado({ llave, res, fallo: false }))
       .catch(() => vivo && setEstado({ llave, res: null, fallo: true }));
     return () => {
