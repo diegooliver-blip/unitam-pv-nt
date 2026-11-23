@@ -6,6 +6,7 @@ import { arteAlNtDe } from "@/lib/imagen-al-nt";
 import { arteConAjuste, medidaDelAjuste } from "@/components/flujo/ficha-del-pedido";
 import type { PosicionPrevia } from "@/lib/bordado";
 import { Texto } from "./TextoBordado";
+import { escalaDeLaPosicion } from "@/lib/escena-de-prenda";
 
 export const VISTAS_ORDEN = ["Frente", "Espalda", "Lateral derecho", "Lateral izquierdo"] as const;
 
@@ -67,8 +68,23 @@ function delTamano(pos: PosicionPrevia, e: Eleccion): number | null {
  *  propia escala de familia (gorra, pantalón, manga, cuello, familias sin
  *  medir). Sin calibración de familia es la polo (`PCT_POR_CM_FRENTE`); las
  *  zonas del torso de familias MEDIDAS llevan su factor (`escalaDelTorso`). */
-export function escalaDelCm(pos: PosicionPrevia, vistaMostrada: string): number | null {
+export function escalaDelCm(
+  pos: PosicionPrevia,
+  vistaMostrada: string,
+  /** Con el SKU, la escala sale del motor de escena (`escalaDeLaPosicion`,
+   *  D1 2026-11-23): el torso de la familia aunque el punto venga del NT (I1).
+   *  `null` cuando el motor cae a la regla de tres del encuadre. */
+  sku?: string,
+): number | null {
   if (vistaMostrada !== "Frente" && vistaMostrada !== "Espalda") return null;
+  if (sku) {
+    const e = escalaDeLaPosicion(
+      pos as Parameters<typeof escalaDeLaPosicion>[0],
+      sku,
+      vistaMostrada as "Frente" | "Espalda",
+    );
+    return e.origen === "encuadre" ? null : e.pctPorCm;
+  }
   const p = pos as { calibradaPara?: string; escalaDelTorso?: number | null };
   if (p.calibradaPara == null) return PCT_POR_CM_FRENTE;
   return p.escalaDelTorso != null ? PCT_POR_CM_FRENTE * p.escalaDelTorso : null;

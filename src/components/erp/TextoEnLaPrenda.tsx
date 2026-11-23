@@ -89,6 +89,7 @@ export function anchoTextoPct(
   pos: PosicionPrevia,
   texto: TextoBordado,
   vistaMostrada: string,
+  sku?: string,
 ): number | null {
   const cm = anchoTextoCm(texto);
   if (cm == null) return null;
@@ -96,7 +97,7 @@ export function anchoTextoPct(
    * regla de tres contra el ENCUADRE de la posición (topado a la tela: el
    * pecho pone 13 cm en 10.8 %), y el texto salía diminuto junto a un
    * logotipo dibujado a 1.15 %/cm. Ver `escalaDelCm` (`vistas.ts`). */
-  const k = escalaDelCm(pos, vistaMostrada);
+  const k = escalaDelCm(pos, vistaMostrada, sku);
   if (k != null) return cm * k;
   if (pos.maxCm == null || !(pos.maxCm > 0)) return null;
   return (cm / pos.maxCm) * encuadreEnVista(pos, vistaMostrada).anchoMaxPct;
@@ -112,13 +113,30 @@ export function anchoTextoCm(texto: TextoBordado): number | null {
   return m.anchoCm > 0 ? m.anchoCm : null;
 }
 
-/** El color de hilo del renglón `i`: si el renglón trae su propio hilo y ese
- *  hilo trae su color, ése; si no, el del texto (`colorHex`), como siempre. */
-function colorDelRenglon(t: TextoBordado, i: number): string {
+/** «#rrggbb» de un color del catálogo, que llega como «rgb(247,214,231)»
+ *  (pvcatcolor) o como hex. `null` si no se deja leer: no se inventa. */
+export function hexDelColor(c: string | null | undefined): string | null {
+  const v = (c ?? "").trim();
+  if (/^#?[0-9a-f]{6}$/i.test(v)) return v.startsWith("#") ? v : `#${v}`;
+  if (/^#[0-9a-f]{3}$/i.test(v)) return `#${v.slice(1).replace(/./g, (x) => x + x)}`;
+  const m = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/i.exec(v);
+  if (!m) return null;
+  return `#${[m[1], m[2], m[3]].map((n) => Math.min(255, Number(n)).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** El color de hilo del renglón `i`: el del hilo EFECTIVO del renglón (el
+ *  suyo o el del texto), leído del catálogo real; sin hilo o sin color, el
+ *  `colorHex` del texto.
+ *
+ *  BUG (2026-11-23, reproducido): el 1000 SPECIAL PINK salía blanco/gris. Dos
+ *  causas: (1) si el hilo del renglón era el mismo que el del texto se usaba
+ *  `colorHex`, que el selector de hilo NO actualiza (se queda en el azul de
+ *  marca); (2) el catálogo da «rgb(247,214,231)», no hex, y `paletaDelTexto`
+ *  no lo leía: el motor recibía una paleta vacía y lavaba el color. */
+export function colorDelRenglon(t: TextoBordado, i: number): string {
   const clave = renglonEfectivo(t, i).hiloClave;
-  if (!clave || clave === t.hiloClave) return t.colorHex;
-  const rgb = HILOS_DISPONIBLES.find((h) => h.clave === clave)?.rgb;
-  return rgb && rgb.trim() !== "" ? rgb : t.colorHex;
+  const rgb = clave ? HILOS_DISPONIBLES.find((h) => h.clave === clave)?.rgb : null;
+  return hexDelColor(rgb) ?? hexDelColor(t.colorHex) ?? t.colorHex;
 }
 
 /** La letra (familia de la previa) del renglón `i`. */
@@ -144,8 +162,13 @@ export function TextoEnLaPrenda({
   /** Sombra de puntada más marcada sobre foto oscura. */
   relieve = "suave",
   juntoAlLogo,
+  centradoEnElBloque = false,
 }: {
   texto: TextoBordado;
+  /** La caja que recibe el texto ya es la del bloque de letras (motor de
+   *  escena, sin el aire de los acentos): el dibujo se recorre para que el
+   *  centro del BLOQUE caiga en el centro de la caja. */
+  centradoEnElBloque?: boolean;
   relieve?: "suave" | "fuerte";
   /** Caja del logotipo del mismo pecho. Sin ella, el texto queda en su punto
    *  (la conducta de siempre). Con ella, el texto se recorre a ARRIBA/ABAJO del
@@ -184,6 +207,12 @@ export function TextoEnLaPrenda({
    * dibujo se recorre con un `translate` en % de SU PROPIA caja, así que no
    * hace falta conocer el tamaño del marco. */
   let recorrido: string | undefined;
+  if (centradoEnElBloque && !juntoAlLogo) {
+    /* La caja (escena) mide el bloque; el svg, bloque + aire. El centro del
+     * bloque queda (arriba − abajo)/2 por debajo del centro del svg. */
+    const dy = -(((arriba - abajo) / 2) / altoCaja) * 100;
+    recorrido = `translateY(${dy}%)`;
+  }
   if (juntoAlLogo && juntoAlLogo.anchoTexto > 0) {
     const k = juntoAlLogo.anchoTexto / m.anchoCm;
     const altoTexto = altoCaja * k;
@@ -294,7 +323,7 @@ export function TextoEnLaPrenda({
   return (
     <div
       style={recorrido ? { transform: recorrido } : undefined}
-      data-junto-al-logo={recorrido ? "si" : undefined}
+      data-junto-al-logo={recorrido && juntoAlLogo ? "si" : undefined}
       data-texto-bordado={urlPlana ? "motor" : "plano"}
       className="block w-full"
     >
