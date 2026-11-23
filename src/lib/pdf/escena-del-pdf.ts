@@ -76,11 +76,21 @@ export function escenasDelRenglon(r: {
   });
 }
 
+/** «#rrggbb» de un color del catálogo («rgb(247,214,231)» o hex); `null` si no
+ *  se deja leer. Mismo arreglo que `TextoEnLaPrenda.colorDelRenglon` (el hilo
+ *  rosa salía blanco: `colorHex` no lo actualiza el selector de hilo). */
+function hexDelColor(c: string | null | undefined): string | null {
+  const v = (c ?? "").trim();
+  if (/^#?[0-9a-f]{6}$/i.test(v)) return v.startsWith("#") ? v : `#${v}`;
+  const m = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/i.exec(v);
+  if (!m) return null;
+  return `#${[m[1], m[2], m[3]].map((n) => Math.min(255, Number(n)).toString(16).padStart(2, "0")).join("")}`;
+}
+
 function colorDelRenglon(t: TextoBordado, i: number): string {
   const clave = renglonEfectivo(t, i).hiloClave;
-  if (!clave || clave === t.hiloClave) return t.colorHex;
-  const rgb = HILOS_DISPONIBLES.find((h) => h.clave === clave)?.rgb;
-  return rgb && rgb.trim() !== "" ? rgb : t.colorHex;
+  const rgb = clave ? HILOS_DISPONIBLES.find((h) => h.clave === clave)?.rgb : null;
+  return hexDelColor(rgb) ?? hexDelColor(t.colorHex) ?? t.colorHex;
 }
 
 /** El bloque a bordar del PDF: cada renglón con su letra, su hilo y su medida
