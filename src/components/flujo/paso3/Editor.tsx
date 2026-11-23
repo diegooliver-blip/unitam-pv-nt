@@ -1144,9 +1144,7 @@ export function Editor({
    * mismo pulso que la manga, y regresa sola a la prenda completa al dejar de
    * escribir. */
   const textoQueSeCaptura =
-    el?.modo === "texto"
-      ? `${subpaso}|${enfocada}|${el.texto.clave ?? ""}|${el.texto.texto}`
-      : "";
+    el?.modo === "texto" ? `${subpaso}|${enfocada}|${el.texto.clave ?? ""}|${el.texto.texto}` : "";
   useEffect(() => {
     if (!textoQueSeCaptura) return;
     setPulsoDeLente(Date.now());
@@ -1732,7 +1730,10 @@ export function Editor({
     return (
       (p0 &&
         deLaFila(p0).claves.find(
-          (c) => !estacionadas.has(c) && renglon.elecciones[c]?.modo === "imagen" && conContenido(renglon.elecciones[c]),
+          (c) =>
+            !estacionadas.has(c) &&
+            renglon.elecciones[c]?.modo === "imagen" &&
+            conContenido(renglon.elecciones[c]),
         )) ??
       null
     );
@@ -2343,7 +2344,8 @@ export function Editor({
           : { ...p1, claves: p1.claves.filter((c) => !delPuno.has(c)) };
     /* El texto de la zona no la ocupa para un logotipo (2026-11-23). */
     const k = p.claves.find(
-      (c) => renglon.elecciones[c] && !estacionadas.has(c) && renglon.elecciones[c]!.modo !== "texto",
+      (c) =>
+        renglon.elecciones[c] && !estacionadas.has(c) && renglon.elecciones[c]!.modo !== "texto",
     );
     if (!k) {
       /* El punto de puño o de espalda ya trae SU principal (`Fila#clave`). */
@@ -3544,44 +3546,47 @@ export function Editor({
                   };
                   return (
                     <span key={x.clave} className="relative inline-flex">
-                    <button
-                      aria-label={`Quitar ${x.nombre}`}
-                      data-testid="quitar-posicion-de-la-tira"
-                      type="button"
-                      onClick={quitarEsta}
-                      className="press absolute -right-2 -top-2 z-10 grid size-7 place-items-center rounded-full border border-border bg-background text-sm font-bold text-foreground shadow"
-                    >
-                      ×
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => enfocar(x.clave)}
-                      aria-pressed={x.clave === enfocada}
-                      aria-label={`Editar ${x.nombre}`}
-                      data-listo={conContenido(e) ? "si" : undefined}
-                      className="press estudio-que__chip"
-                    >
-                      <span className="estudio-que__nombre">
-                        {x.nombre}
-                        <PuntoDeCargo cargo={cargoDe(x.clave)} />
-                      </span>
-                      <span className="estudio-que__estado">{queLlevaDe(e)}</span>
-                      {/* Puño en manga corta: la prenda no tiene dónde llevarlo
-                       * (`calibracion-por-modelo.ts`); no se pinta y se dice. */}
-                      {x.sinLugarEnElModelo && (
-                        <span className="estudio-que__estado" data-testid="sin-lugar-en-la-prenda">
-                          {x.sinLugarEnElModelo}
+                      <button
+                        aria-label={`Quitar ${x.nombre}`}
+                        data-testid="quitar-posicion-de-la-tira"
+                        type="button"
+                        onClick={quitarEsta}
+                        className="press absolute -right-2 -top-2 z-10 grid size-7 place-items-center rounded-full border border-border bg-background text-sm font-bold text-foreground shadow"
+                      >
+                        ×
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => enfocar(x.clave)}
+                        aria-pressed={x.clave === enfocada}
+                        aria-label={`Editar ${x.nombre}`}
+                        data-listo={conContenido(e) ? "si" : undefined}
+                        className="press estudio-que__chip"
+                      >
+                        <span className="estudio-que__nombre">
+                          {x.nombre}
+                          <PuntoDeCargo cargo={cargoDe(x.clave)} />
                         </span>
-                      )}
-                      {/* LA CLAVE DEL LOGOTIPO EN LA PESTAÑA (v40, 6-D). */}
-                      {e.modo === "imagen" && (e.logo || e.arteDelCliente) && (
-                        <ClaveDeLogo
-                          clave={e.arteDelCliente ? null : e.logo}
-                          arteDelCliente={e.arteDelCliente}
-                          className="estudio-que__clave"
-                        />
-                      )}
-                    </button>
+                        <span className="estudio-que__estado">{queLlevaDe(e)}</span>
+                        {/* Puño en manga corta: la prenda no tiene dónde llevarlo
+                         * (`calibracion-por-modelo.ts`); no se pinta y se dice. */}
+                        {x.sinLugarEnElModelo && (
+                          <span
+                            className="estudio-que__estado"
+                            data-testid="sin-lugar-en-la-prenda"
+                          >
+                            {x.sinLugarEnElModelo}
+                          </span>
+                        )}
+                        {/* LA CLAVE DEL LOGOTIPO EN LA PESTAÑA (v40, 6-D). */}
+                        {e.modo === "imagen" && (e.logo || e.arteDelCliente) && (
+                          <ClaveDeLogo
+                            clave={e.arteDelCliente ? null : e.logo}
+                            arteDelCliente={e.arteDelCliente}
+                            className="estudio-que__clave"
+                          />
+                        )}
+                      </button>
                     </span>
                   );
                 })}
