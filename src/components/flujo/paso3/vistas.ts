@@ -67,7 +67,7 @@ function delTamano(pos: PosicionPrevia, e: Eleccion): number | null {
  *  propia escala de familia (gorra, pantalón, manga, cuello, familias sin
  *  medir). Sin calibración de familia es la polo (`PCT_POR_CM_FRENTE`); las
  *  zonas del torso de familias MEDIDAS llevan su factor (`escalaDelTorso`). */
-function escalaDelCm(pos: PosicionPrevia, vistaMostrada: string): number | null {
+export function escalaDelCm(pos: PosicionPrevia, vistaMostrada: string): number | null {
   if (vistaMostrada !== "Frente" && vistaMostrada !== "Espalda") return null;
   const p = pos as { calibradaPara?: string; escalaDelTorso?: number | null };
   if (p.calibradaPara == null) return PCT_POR_CM_FRENTE;

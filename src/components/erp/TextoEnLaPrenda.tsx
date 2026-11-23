@@ -1,16 +1,25 @@
 import { useId } from "react";
 import {
   encuadreEnVista,
+  renglonEfectivo,
   textoDeVista,
   type PosicionPrevia,
   type TextoBordado,
 } from "@/lib/bordado";
 import {
   fontSizeParaAlto,
+  fuenteDeTexto,
   INTERLINEADO_ESTIMADO,
   medirTexto,
   renglonesDeTexto,
 } from "@/lib/texto-bordado";
+import { HILOS_DISPONIBLES } from "@/lib/catalogo-hilos";
+import {
+  cajaDelTextoJuntoAlLogo,
+  familiaDeLaPrevia,
+  relacionConElLogo,
+  type Caja,
+} from "@/lib/texto-junto-al-logo";
 
 /* EL TEXTO, PUESTO SOBRE LA PRENDA A LA ESCALA QUE DE VERDAD VA A MEDIR.
  *
@@ -62,13 +71,45 @@ export function anchoTextoPct(
   return (m.anchoCm / pos.maxCm) * encuadreEnVista(pos, vistaMostrada).anchoMaxPct;
 }
 
+/** El color de hilo del renglón `i`: si el renglón trae su propio hilo y ese
+ *  hilo trae su color, ése; si no, el del texto (`colorHex`), como siempre. */
+function colorDelRenglon(t: TextoBordado, i: number): string {
+  const clave = renglonEfectivo(t, i).hiloClave;
+  if (!clave || clave === t.hiloClave) return t.colorHex;
+  const rgb = HILOS_DISPONIBLES.find((h) => h.clave === clave)?.rgb;
+  return rgb && rgb.trim() !== "" ? rgb : t.colorHex;
+}
+
+/** La letra (familia de la previa) del renglón `i`. */
+function familiaDelRenglon(t: TextoBordado, i: number): string {
+  return familiaDeLaPrevia(fuenteDeTexto(renglonEfectivo(t, i).tipoLetra)?.nombre, t.fuente);
+}
+
+/** Para anclar el texto al logotipo de su mismo pecho (R8). Todo en una misma
+ *  unidad isótropa de la vista (p. ej. % del ANCHO de la foto, también en y):
+ *  el contenedor del texto ya está centrado en `punto` y mide `anchoTexto`. */
+export type JuntoAlLogo = {
+  logo: Caja;
+  punto: { x: number; y: number };
+  anchoTexto: number;
+  /** Escala cm→unidad de la vista (la del logotipo); `null` → la del texto. */
+  unidadesPorCm: number | null;
+  /** Descripción ERP de la posición del texto. */
+  descripcion: string;
+};
+
 export function TextoEnLaPrenda({
   texto,
   /** Sombra de puntada más marcada sobre foto oscura. */
   relieve = "suave",
+  juntoAlLogo,
 }: {
   texto: TextoBordado;
   relieve?: "suave" | "fuerte";
+  /** Caja del logotipo del mismo pecho. Sin ella, el texto queda en su punto
+   *  (la conducta de siempre). Con ella, el texto se recorre a ARRIBA/ABAJO del
+   *  logotipo con su separación y nunca se le encima (`texto-junto-al-logo.ts`). */
+  juntoAlLogo?: JuntoAlLogo | undefined;
 }) {
   const id = `hilo-${useId().replace(/:/g, "")}`;
   const renglones = renglonesDeTexto(textoDeVista(texto).texto);
@@ -92,11 +133,38 @@ export function TextoEnLaPrenda({
    * el color del hilo elegido (`colorHex`), sin inventar tonos. El viewBox está
    * en cm: ~16 puntadas por cm. */
   const sombra = relieve === "fuerte" ? 0.05 : 0.025;
+  const altoCaja = m.altoCm + arriba + abajo;
+
+  /* JUNTO AL LOGOTIPO: el contenedor ya está en el punto de la posición; el
+   * dibujo se recorre con un `translate` en % de SU PROPIA caja, así que no
+   * hace falta conocer el tamaño del marco. */
+  let recorrido: string | undefined;
+  if (juntoAlLogo && juntoAlLogo.anchoTexto > 0) {
+    const k = juntoAlLogo.anchoTexto / m.anchoCm;
+    const altoTexto = altoCaja * k;
+    const r = cajaDelTextoJuntoAlLogo({
+      punto: juntoAlLogo.punto,
+      anchoTexto: juntoAlLogo.anchoTexto,
+      altoTexto,
+      logo: juntoAlLogo.logo,
+      unidadesPorCm: juntoAlLogo.unidadesPorCm ?? k,
+      relacion: relacionConElLogo(juntoAlLogo.descripcion),
+    });
+    if (r.anclado) {
+      /* La caja que se ancló es la del svg completo (con el aire de los
+       * acentos): así ni el acento toca el logotipo. */
+      const dx = ((r.caja.cx - juntoAlLogo.punto.x) / juntoAlLogo.anchoTexto) * 100;
+      const dy = ((r.caja.cy - juntoAlLogo.punto.y) / altoTexto) * 100;
+      recorrido = `translate(${dx}%, ${dy}%)`;
+    }
+  }
 
   return (
     <svg
+      style={recorrido ? { transform: recorrido } : undefined}
+      data-junto-al-logo={recorrido ? "si" : undefined}
       /* El viewBox está EN CENTÍMETROS. */
-      viewBox={`0 ${-arriba} ${m.anchoCm} ${m.altoCm + arriba + abajo}`}
+      viewBox={`0 ${-arriba} ${m.anchoCm} ${altoCaja}`}
       className="block w-full"
       overflow="visible"
       data-bordado="satin"
@@ -164,8 +232,10 @@ export function TextoEnLaPrenda({
             lengthAdjust="spacingAndGlyphs"
             fontSize={fontSizeParaAlto(texto.altoLetraCm)}
             fontWeight={700}
-            fontFamily={texto.fuente === "Cursiva" ? "cursive" : "inherit"}
-            fill={texto.colorHex}
+            /* CADA RENGLÓN CON SU LETRA Y SU HILO (R8): antes los tres salían
+             * con la letra y el color del renglón 1. */
+            fontFamily={familiaDelRenglon(texto, i)}
+            fill={colorDelRenglon(texto, i)}
           >
             {linea}
           </text>

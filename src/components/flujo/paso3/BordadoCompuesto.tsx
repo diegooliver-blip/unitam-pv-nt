@@ -9,7 +9,9 @@ import { coloresQueSeVen } from "@/lib/hilo-por-prenda";
 import { ImagenConRespaldo, LogotipoSinImagen } from "@/components/ImagenConRespaldo";
 import type { PosicionPrevia } from "@/lib/bordado";
 import { anchoTextoPct, TextoEnLaPrenda } from "@/components/erp/TextoEnLaPrenda";
-import { anchoDelBordadoPct, anchoRealMm } from "./vistas";
+import { anchoDelBordadoPct, anchoRealMm, escalaDelCm } from "./vistas";
+import { medidaDelAjuste } from "@/components/flujo/ficha-del-pedido";
+import { mismaZona, type Caja } from "@/lib/texto-junto-al-logo";
 import { BordadoRealista } from "@/components/erp/bordado/portal/realista/BordadoRealista";
 import { LogoBordadoHD } from "./LogoBordadoHD";
 import { tecnicaDelTipo } from "@/components/erp/bordado/portal/realista/bordado-realista";
@@ -80,6 +82,42 @@ export function BordadoCompuesto({
   const enEstaVista: PosicionPrevia[] = posicionesParaDibujar(renglon.elecciones, renglon.sku)
     .filter((p) => vistaDeLaPosicion(p) === vista)
     .map(ajustar);
+
+  /* EL TEXTO JUNTO AL LOGOTIPO DE SU MISMO PECHO (R8). Las cajas van en % del
+   * ANCHO de la caja 3:4 también en y (unidad isótropa): y% del alto × 4/3. */
+  const ALTO_POR_ANCHO = 4 / 3;
+  const cajaDelLogo = (pos: PosicionPrevia): Caja | null => {
+    const e = renglon.elecciones[pos.clave];
+    if (!e || e.modo !== "imagen" || !e.logo) return null;
+    const en = encuadreEnVista(pos, vistaMostrada);
+    const ancho = anchoDelBordadoPct(pos, e, vistaMostrada) * escala;
+    const med = medidaDelAjuste(e);
+    /* Proporción del arte: la del ajuste o la del arte; sin ninguna, cuadrado
+     * (ESTIMADO: el arte sin medida no dice su alto). */
+    const prop =
+      med && med.anchoCm > 0
+        ? med.altoCm / med.anchoCm
+        : e.arte?.anchoCm && e.arte.altoCm
+          ? e.arte.altoCm / e.arte.anchoCm
+          : 1;
+    return { cx: en.xPct, cy: en.yPct * ALTO_POR_ANCHO, ancho, alto: ancho * prop };
+  };
+  const logoDeSuZona = (pos: PosicionPrevia): Caja | null => {
+    const en = encuadreEnVista(pos, vistaMostrada);
+    let mejor: Caja | null = null;
+    let d = Infinity;
+    for (const otra of enEstaVista) {
+      if (otra.clave === pos.clave || !mismaZona(otra, pos)) continue;
+      const c = cajaDelLogo(otra);
+      if (!c) continue;
+      const dd = Math.hypot(c.cx - en.xPct, c.cy - en.yPct * ALTO_POR_ANCHO);
+      if (dd < d) {
+        d = dd;
+        mejor = c;
+      }
+    }
+    return mejor;
+  };
 
   return (
     <div
@@ -213,7 +251,22 @@ export function BordadoCompuesto({
                   ) : arte ? (
                     <img src={arte} alt="" className="w-full" data-testid="arte-original" />
                   ) : e.modo === "texto" && e.texto.texto.trim() ? (
-                    <TextoEnLaPrenda texto={e.texto} />
+                    <TextoEnLaPrenda
+                      texto={e.texto}
+                      juntoAlLogo={(() => {
+                        const logo = logoDeSuZona(pos);
+                        if (!logo || anchoTexto == null) return undefined;
+                        const en = encuadreEnVista(pos, vistaMostrada);
+                        const k = escalaDelCm(pos, vistaMostrada);
+                        return {
+                          logo,
+                          punto: { x: en.xPct, y: en.yPct * ALTO_POR_ANCHO },
+                          anchoTexto: anchoTexto * escala,
+                          unidadesPorCm: k != null ? k * escala : null,
+                          descripcion: pos.descripcion,
+                        };
+                      })()}
+                    />
                   ) : (
                     /* Todavía sin arte: un punto, no un letrero. En la miniatura de
                      * 60 px el «sin arte» se cortaba y ensuciaba la tira. */
