@@ -126,6 +126,8 @@ test("se marca qué lleva bordado, se copia a todas y se paga", async ({ page })
   /* Con varias prendas, la primera pregunta es cuáles llevan bordado. */
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();
+  /* v73: la clave del texto va primero (nada preseleccionado). */
+  await page.getByTestId("clave-texto-LG006A").click();
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await letraYColorDelTexto(page);
   /* Desde el 2026-10-15 el bordado no está definido hasta que tiene posición
@@ -167,6 +169,8 @@ test("un bordado se aplica a todas las familias desde Revisa y cierra", async ({
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();
+  /* v73: la clave del texto va primero (nada preseleccionado). */
+  await page.getByTestId("clave-texto-LG006A").click();
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await letraYColorDelTexto(page);
 

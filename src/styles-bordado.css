@@ -1612,6 +1612,14 @@ button.estudio-subpasos__paso[aria-current="step"] {
   padding-block: 8px;
   background: var(--tela-fondo);
 }
+/* DEFECTO 8 (cierre 23-nov): las dos barras pegadas al pie (Siguiente ~84 px +
+ * Atrás 58 px) tapaban el campo o el botón al que se llegaba con el teclado o
+ * al enfocarlo. Todo control del editor se desplaza con ese margen abajo: al
+ * enfocarse queda ENCIMA de las barras, nunca debajo. */
+.estudio-editor :is(input, textarea, select, button) {
+  scroll-margin-bottom: 160px;
+  scroll-margin-top: 12px;
+}
 
 /* «¿Qué va?» · las partes encendidas como pestañas, arriba de todo */
 .estudio-entrevista > .estudio-que__posiciones {
@@ -2900,10 +2908,9 @@ body .prenda-libre[data-soltar-sobre="no-disponible"] .prenda-libre__punto {
   outline: none;
 }
 .prenda-marca[data-texto] > * {
+  /* El toque del texto es EXACTAMENTE su caja de la escena (D5): sin relleno
+   * que se meta en la caja del logotipo de al lado. */
   pointer-events: auto;
-  box-sizing: content-box;
-  padding: 4px 0;
-  margin: -4px 0;
 }
 .prenda-marca:not([data-texto]):not([data-vacia]) {
   z-index: 2;
@@ -2931,7 +2938,8 @@ body .prenda-libre[data-soltar-sobre="no-disponible"] .prenda-libre__punto {
 .texto-completo .tc-vivo-marco {
   position: relative;
   aspect-ratio: 4 / 3;
-  max-height: 34vh;
+  /* Angosto: chica, para que la tira fija no tape los campos (cierre 23-nov). */
+  max-height: 22vh;
   margin-inline: auto;
   overflow: hidden;
   border-radius: 0.75rem;
@@ -2946,7 +2954,7 @@ body .prenda-libre[data-soltar-sobre="no-disponible"] .prenda-libre__punto {
   font-weight: 700;
   color: var(--foreground);
 }
-@container (min-width: 640px) {
+@container (min-width: 480px) {
   .texto-completo .tc-rejilla {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     align-items: start;

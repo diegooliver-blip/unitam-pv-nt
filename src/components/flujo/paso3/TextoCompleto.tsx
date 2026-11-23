@@ -12,7 +12,9 @@ import {
   respectoAlLogo,
   separacionValida,
 } from "@/lib/texto-separacion";
-import { BordadoCompuesto } from "./BordadoCompuesto";
+import { BordadoCompuesto, bordadosDeEscena } from "./BordadoCompuesto";
+import { escenaDePrenda } from "@/lib/escena-de-prenda";
+import type { VistaDeLaPrenda } from "@/lib/mapa-de-posiciones";
 import { formatoMXN, type Lista } from "@/lib/precios";
 import {
   MAX_RENGLONES_POR_PRENDA,
@@ -153,10 +155,34 @@ function VistaEnVivo({
   const { texto: enDibujo, logo } = logoDeLaZona(elecciones, lugar.renglon.sku, pos.clave);
   const ancla = enDibujo ?? pos;
   const vista = vistaDeLaPosicion(ancla);
-  /* El centro del recorte: entre el texto y su logotipo (el grupo en cuadro). */
-  const cx = logo ? (ancla.xPct + logo.xPct) / 2 : ancla.xPct;
-  const cy = logo ? (ancla.yPct + logo.yPct) / 2 : ancla.yPct;
-  const z = ACERCAMIENTO_EN_VIVO;
+  /* El centro del recorte: el GRUPO de la zona (logotipo + textos) tal como lo
+   * coloca la escena —con su lado y su separación—, no los puntos de la clave:
+   * «Arriba 5 cm» se ve arriba, igual que en el estudio (D1, cierre 23-nov). */
+  let cx = logo ? (ancla.xPct + logo.xPct) / 2 : ancla.xPct;
+  let cy = logo ? (ancla.yPct + logo.yPct) / 2 : ancla.yPct;
+  /* El acercamiento baja si el grupo no cabe (separación grande): 85 % del marco. */
+  let z = ACERCAMIENTO_EN_VIVO;
+  try {
+    const items = escenaDePrenda({
+      sku: lugar.renglon.sku ?? "",
+      talla: null,
+      vista: vista as VistaDeLaPrenda,
+      bordados: bordadosDeEscena(elecciones),
+    }).items;
+    const it = items.find((i) => i.clave === pos.clave);
+    const del = it ? items.filter((i) => i.zona === it.zona) : [];
+    if (del.length) {
+      const x0 = Math.min(...del.map((i) => i.cajaPct.cx - i.cajaPct.ancho / 2));
+      const x1 = Math.max(...del.map((i) => i.cajaPct.cx + i.cajaPct.ancho / 2));
+      const y0 = Math.min(...del.map((i) => i.cajaPct.cy - i.cajaPct.alto / 2));
+      const y1 = Math.max(...del.map((i) => i.cajaPct.cy + i.cajaPct.alto / 2));
+      cx = (x0 + x1) / 2;
+      cy = (y0 + y1) / 2;
+      z = Math.max(1, Math.min(z, 85 / Math.max(x1 - x0, 1), 47.8 / Math.max(y1 - y0, 1)));
+    }
+  } catch {
+    /* Sin escena, el centro entre los puntos. */
+  }
   /* Marco 4:3; la prenda 3:4 adentro, z veces su ancho. Los márgenes en % se
    * miden contra el ANCHO del marco, también el vertical. */
   const izquierda = Math.min(0, Math.max(100 - 100 * z, 50 - cx * z));

@@ -1736,6 +1736,9 @@ body:has([data-testid="estudio-de-arreglo"]) .agregar-otro {
   transform: scale(var(--contra, 1)) translate(-50%, calc(-100% - 10px));
   pointer-events: auto;
 }
+.estudio-minibarra[data-abajo] {
+  transform: scale(var(--contra, 1)) translate(-50%, 10px);
+}
 .estudio-minibarra > button {
   min-height: 36px;
   min-width: 36px;

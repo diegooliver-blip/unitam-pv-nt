@@ -3130,9 +3130,12 @@ export function Editor({
   const acercar = acercarGrupo || acercarZona || acercarAlSoltar;
   const escalaLente =
     el?.modo === "texto" && !pos.acercar ? LENTE_TEXTO : acercarAlSoltar ? LENTE_AL_SOLTAR : LENTE;
-  /* El grupo entra completo: ~70 % del ancho y ~55 % del alto de la foto. */
+  /* El grupo entra completo: ~70 % del ancho y ~45 % del alto de la foto, con
+   * el centro al 58 % del alto: arriba queda lugar para la mini-barra y abajo no
+   * lo tapa la barra de «Generar» (cierre 23-nov: con «Arriba 5 cm» la lente
+   * encuadraba de más y la mini-barra quedaba fuera del cuadro). */
   const sGrupo = grupo
-    ? Math.min(5, Math.max(1.6, Math.min(70 / Math.max(grupo.w, 1), 55 / Math.max(grupo.h, 1))))
+    ? Math.min(5, Math.max(1.2, Math.min(70 / Math.max(grupo.w, 1), 45 / Math.max(grupo.h, 1))))
     : escalaLente;
   const sLente = acercarGrupo ? sGrupo : escalaLente;
   /** De la caja 3:4 de las coordenadas a la caja 2:3 de la foto completa. */
@@ -3152,8 +3155,13 @@ export function Editor({
       : pos.xPct;
   const transformLente =
     acercarGrupo && grupo
-      ? lenteHacia(grupo.cx, grupo.cy - 4 / sGrupo, sGrupo)
+      ? lenteHacia(grupo.cx, grupo.cy - 13 / sGrupo, sGrupo)
       : lenteHacia(centroX, yEnLaCaja(pos.yPct));
+  /** El desplazamiento vertical (en %) que aplica la lente: el mismo de `lenteHacia`. */
+  const tyLente = (() => {
+    const yObj = acercarGrupo && grupo ? grupo.cy - 13 / sGrupo : yEnLaCaja(pos.yPct);
+    return Math.min(0, Math.max(100 - sLente * 100, 45 - sLente * yObj));
+  })();
 
   return (
     /* ═══ UNA SOLA COLUMNA, Y LA PRENDA AL CENTRO ══════════════════════════
@@ -4549,6 +4557,20 @@ export function Editor({
                         setLenteGrupo(it.clave);
                       };
                       const cm = (v: number) => Math.min(10, Math.max(0.5, Math.round(v * 2) / 2));
+                      const delGrupo = [...escenaEstudio.values()].filter(
+                        (o) => o.zona === it.zona,
+                      );
+                      const gArriba = Math.min(
+                        ...delGrupo.map((o) => o.cajaPct.cy - o.cajaPct.alto / 2),
+                      );
+                      const gAbajo = Math.max(
+                        ...delGrupo.map((o) => o.cajaPct.cy + o.cajaPct.alto / 2),
+                      );
+                      /* Dónde cae, en % visible de la foto, el borde de arriba del grupo. */
+                      const arribaEnPantalla = acercar
+                        ? sLente * yEnLaCaja(gArriba) + tyLente
+                        : yEnLaCaja(gArriba);
+                      const barraAbajo = arribaEnPantalla < 30;
                       return (
                         <div
                           className="estudio-minibarra"
@@ -4557,14 +4579,14 @@ export function Editor({
                           data-testid="mini-barra"
                           data-clave={it.clave}
                           data-tipo={it.tipo}
+                          data-abajo={barraAbajo ? "si" : undefined}
                           style={{
                             left: `${Math.min(72, Math.max(28, it.cajaPct.cx))}%`,
-                            /* Encima del GRUPO de su zona: no tapa al compañero. */
-                            top: `${Math.min(
-                              ...[...escenaEstudio.values()]
-                                .filter((o) => o.zona === it.zona)
-                                .map((o) => o.cajaPct.cy - o.cajaPct.alto / 2),
-                            )}%`,
+                            /* Encima del GRUPO de su zona: no tapa al compañero.
+                             * Si arriba no cabe en lo que se ve (grupo pegado al
+                             * borde de la foto o de la lente), va DEBAJO del grupo:
+                             * la barra siempre queda alcanzable (cierre 23-nov). */
+                            top: `${barraAbajo ? gAbajo : gArriba}%`,
                           }}
                           onPointerDown={(ev) => ev.stopPropagation()}
                         >
@@ -4667,6 +4689,12 @@ export function Editor({
                             /* El clic que cierra un arrastre no es un toque. */
                             if (movimiento.fueArrastre()) return;
                             enfocar(p.clave);
+                            /* Tocar un TEXTO (D4/D5) encuadra su grupo aunque ya
+                             * estuviera seleccionado y la lente se hubiera cerrado. */
+                            if (renglon.elecciones[p.clave]?.modo === "texto") {
+                              setVerCompleta(null);
+                              setLenteGrupo(p.clave);
+                            }
                           }}
                           /* AGARRAR Y ARRASTRAR a otro punto de la vista (2026-10-23),
                            * con el gesto único de v44 (`useArrastreDelLogo`). */

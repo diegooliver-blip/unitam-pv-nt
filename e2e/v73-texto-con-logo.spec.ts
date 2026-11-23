@@ -196,10 +196,14 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
   await expect(claves.filter({ hasText: "Texto · LG007A · texto 1 y 2" })).toHaveCount(1);
   await expect(claves.filter({ hasText: "Texto · LG006A · texto 3" })).toHaveCount(1);
   const nota = page.locator("body");
-  await expect(nota).toContainText(
-    /JUAN PEREZ\s*VENTAS\s*Texto · LG007A · texto 1 y 2\s*\$50\.00\s*2\s*\$100\.00/,
-  );
-  await expect(nota).toContainText(/GERENTE\s*Texto · LG006A · texto 3\s*\$31\.90\s*2\s*\$63\.80/);
+  /* Previa 2026-11-23: la mini del texto se dibuja en satín (TextoEnLaPrenda),
+   * así que el texto vive en su aria-label, no en el innerText. */
+  await expect(
+    page.locator(`[aria-label^="Texto «JUAN PEREZ"][aria-label*="VENTAS"]`).first(),
+  ).toBeAttached();
+  await expect(page.locator('[aria-label^="Texto «GERENTE»"]').first()).toBeAttached();
+  await expect(nota).toContainText(/Texto · LG007A · texto 1 y 2\s*\$50\.00\s*2\s*\$100\.00/);
+  await expect(nota).toContainText(/Texto · LG006A · texto 3\s*\$31\.90\s*2\s*\$63\.80/);
   await expect(nota).toContainText(/Total de textos\s*4\s*\$163\.80/);
   await page.getByText("Total de textos").first().scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${CAPTURAS}/final-resumen-cobro.png` });
