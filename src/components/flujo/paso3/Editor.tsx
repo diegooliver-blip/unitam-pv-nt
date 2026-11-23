@@ -1447,13 +1447,13 @@ export function Editor({
    * un menú con dos pestañas. Cambiar de pestaña es lo mismo que hacían
    * «Siguiente: tamaño» y «Atrás»: ninguna regla de asignar cambia. */
   const enEstudio = subpaso !== "logotipo" || ventanaLogo !== null;
-  /* EL ESCENARIO RESERVA LA BARRA DEL PIE (2026-11-23, reproducido a 1536×730):
+  /* LA BARRA DEL PIE NO TAPA LOS CONTROLES (2026-11-23, reproducido a 1536×730):
    * «Generar mi bordado personalizado» + «Atrás» (sticky al pie del momento) se
-   * sentaba sobre el fondo del escenario y tapaba «Ver prenda completa», el
-   * zoom y «Arte del cliente». El `--alto-estudio` de las hojas de estilo era
-   * una resta fija de la ventana; ahora se mide: del tope del escenario (sin
-   * scroll) al pie visible del contenedor, menos el alto REAL de la barra. Mismo
-   * patrón que `PrendaDelTexto.tsx` (--tc-alto-prenda). Sólo en columnas. */
+   * sienta sobre el borde de abajo del escenario. El escenario NO se encoge (la
+   * prenda conserva su alto, Diego: «la prenda se ve chica»): se mide cuánto
+   * del escenario queda bajo la barra (`--bajo-la-barra`, alto REAL de la barra
+   * con ResizeObserver) y los controles flotantes (zoom, «Ver prenda completa»,
+   * «Arte del cliente») suben eso (estudio-de-bordado.css). */
   useLayoutEffect(() => {
     const ed = editorRef.current;
     if (!ed || !enEstudio) return;
@@ -1462,16 +1462,21 @@ export function Editor({
       padre = padre.parentElement;
     const medir = () => {
       const esc = ed.querySelector<HTMLElement>(".estudio-prenda-grande");
-      if (!window.matchMedia("(min-width: 768px)").matches || !esc || esc.hidden) {
-        ed.style.removeProperty("--alto-estudio");
+      const barra = document.querySelector<HTMLElement>(".estudio-acciones");
+      if (!esc || esc.hidden || !barra) {
+        ed.style.removeProperty("--bajo-la-barra");
         return;
       }
-      const barra = document.querySelector<HTMLElement>(".estudio-acciones");
+      /* El pie del escenario sin scroll contra el tope de la barra pegada. */
+      const corrido = padre ? padre.scrollTop : window.scrollY;
+      const pieEscena = esc.getBoundingClientRect().bottom + corrido;
       const pie = Math.min(padre?.getBoundingClientRect().bottom ?? Infinity, window.innerHeight);
-      const tope = esc.getBoundingClientRect().top + (padre ? padre.scrollTop : window.scrollY);
-      const altoBarra = barra ? barra.offsetHeight : 0;
-      const libre = Math.floor(pie - tope - altoBarra - 8);
-      ed.style.setProperty("--alto-estudio", `${Math.max(320, libre)}px`);
+      const topeBarra = Math.min(barra.getBoundingClientRect().top, pie - barra.offsetHeight + 12);
+      const bajo = Math.max(0, Math.ceil(pieEscena - topeBarra));
+      /* Sólo si cambió: escribir el estilo en cada medida re-disparaba el
+       * observador durante el arrastre (la página se trababa). */
+      if (ed.style.getPropertyValue("--bajo-la-barra") !== `${bajo}px`)
+        ed.style.setProperty("--bajo-la-barra", `${bajo}px`);
     };
     medir();
     const raf = requestAnimationFrame(medir);
@@ -1479,13 +1484,12 @@ export function Editor({
     const barra = document.querySelector<HTMLElement>(".estudio-acciones");
     if (barra) ro.observe(barra);
     if (padre) ro.observe(padre);
-    ro.observe(ed);
     window.addEventListener("resize", medir);
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
       window.removeEventListener("resize", medir);
-      ed.style.removeProperty("--alto-estudio");
+      ed.style.removeProperty("--bajo-la-barra");
     };
   }, [enEstudio, subpaso]);
   /** Pestaña «Tamaño y ajustes»: lo que hacía «Siguiente: tamaño» (4.2 → 4.3). */

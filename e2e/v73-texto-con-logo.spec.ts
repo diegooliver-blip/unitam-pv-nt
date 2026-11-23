@@ -158,13 +158,27 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
    * (2026-11-23, reproducido a 1536×730): el escenario reserva su alto real. */
   const sobreLaBarra = async () => {
     const barra = (await page.locator(".estudio-acciones").boundingBox())!;
-    for (const id of ["camara-de-la-prenda", "ver-prenda-completa"]) {
-      const el = page.getByTestId(id).first();
+    for (const sel of [
+      '[data-testid="camara-de-la-prenda"]',
+      '[data-testid="ver-prenda-completa"]',
+      ".estudio-prenda-grande > .logos-mini",
+    ]) {
+      const id = sel;
+      const el = page.locator(sel).first();
       if (!(await el.isVisible())) continue;
       const b = (await el.boundingBox())!;
       expect(b.y + b.height, id).toBeLessThanOrEqual(barra.y + 1);
     }
     expect(await page.evaluate(() => document.scrollingElement!.scrollTop)).toBe(0);
+    /* La prenda NO se achica para hacer lugar a la barra (≥ 308×462 a 1536×730). */
+    const foto = (await page.getByTestId("prenda-activa").first().boundingBox())!;
+    console.log(
+      "PRENDA",
+      page.viewportSize()?.width,
+      Math.round(foto.width),
+      Math.round(foto.height),
+    );
+    expect(foto.height).toBeGreaterThanOrEqual(455);
   };
   await sobreLaBarra();
   await page.setViewportSize({ width: 1920, height: 950 });

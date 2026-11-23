@@ -1985,3 +1985,34 @@ body:has([data-testid="estudio-de-arreglo"]) .agregar-otro {
     animation: none;
   }
 }
+
+/* ── LA BARRA DEL PIE NO TAPA LOS CONTROLES (2026-11-23, 2.ª vuelta) ────────
+ * El escenario conserva su alto (la prenda no se achica). Lo que queda bajo
+ * la barra de «Generar» lo mide `Editor.tsx` (`--bajo-la-barra`): el zoom y
+ * «Ver prenda completa» suben eso por la orilla izquierda, y «Arte del
+ * cliente» pasa a un chip compacto en la orilla derecha, fuera de la prenda. */
+.estudio-editor[data-estudio="si"] .estudio-camara {
+  bottom: calc(14px + var(--bajo-la-barra, 0px));
+}
+.estudio-editor[data-estudio="si"] .estudio-prenda-grande > .logos-mini.logos-mini {
+  left: auto;
+  right: 10px;
+  bottom: calc(14px + var(--bajo-la-barra, 0px));
+  max-width: calc(50% - 20px);
+  transform: none;
+  animation-name: estudio-muelle-lado;
+}
+@keyframes estudio-muelle-lado {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 30px, 0) scale(0.9);
+  }
+}
+/* Las vistas suben al tope del escenario: abajo a la izquierda queda el zoom
+ * con «Ver prenda completa», sin taparse con las miniaturas. */
+.estudio-editor[data-estudio="si"][data-con-prenda="si"]
+  > .estudio-prenda-grande
+  > [data-testid="vistas-de-la-prenda"] {
+  align-self: start;
+  margin-top: 8px;
+}
