@@ -422,6 +422,11 @@ export function BordadoRealista({
           top: `${-my}%`,
           width: `${100 + 2 * mx}%`,
           height: `${100 + 2 * my}%`,
+          /* En línea: una regla `algo img {…}` de afuera no le cambia la
+           * escala a una sola capa (la hoja pintaba cada letra doble). */
+          maxWidth: "none",
+          maxHeight: "none",
+          objectFit: "fill",
         }}
       />
       <img
@@ -433,6 +438,7 @@ export function BordadoRealista({
         width={res.ancho}
         height={res.alto}
         className="relative block h-auto w-full"
+        style={{ width: "100%", height: "auto", maxWidth: "none", maxHeight: "none" }}
       />
     </div>
   );

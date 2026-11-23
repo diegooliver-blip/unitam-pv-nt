@@ -966,6 +966,23 @@ export function iluminarBordado(
     /* 1.03 y no 1: con surcos hondos el tope de `MODULACION_MAXIMA` recorta
      * más luz que sombra, y el logotipo quedaba oscuro en conjunto. */
     for (let r = 0; r < k; r++) ajuste[r] = cuenta[r]! > 0 ? 1.03 / (suma[r]! / cuenta[r]!) : 1;
+    /* Hilo claro (2026-11-23): la luz que pasa de 255 se recorta, así que la
+     * media se mide YA recortada (techo = 255 / canal mayor) y el ajuste se
+     * repite hasta que la región quede en su color. Sin esto un rosa claro
+     * salía en conjunto más oscuro y sucio que su hilo. */
+    const techo = (i: number) =>
+      255 / Math.max(1, p.base[i * 4]!, p.base[i * 4 + 1]!, p.base[i * 4 + 2]!);
+    for (let vuelta = 0; vuelta < 6; vuelta++) {
+      suma.fill(0);
+      for (let i = 0; i < n; i++) {
+        const r = p.region[i]!;
+        if (r < 0 || r >= k) continue;
+        suma[r] = suma[r]! + Math.min(factor[i]! * ajuste[r]!, techo(i));
+      }
+      for (let r = 0; r < k; r++)
+        if (cuenta[r]! > 0)
+          ajuste[r] = Math.min(4, ajuste[r]! * (1.03 / Math.max(0.05, suma[r]! / cuenta[r]!)));
+    }
     for (let i = 0; i < n; i++) {
       const r = p.region[i]!;
       if (r >= 0 && r < k) factor[i] = factor[i]! * ajuste[r]!;
@@ -981,14 +998,25 @@ export function iluminarBordado(
     const s = Math.min(0.9, brillo[i]!);
     /* En un hilo oscuro el brillo es un lustre, no un blanco: con la escala
      * completa un negro se leía plateado. Se escala con el valor del color. */
-    const valor = Math.max(p.base[o]!, p.base[o + 1]!, p.base[o + 2]!) / 255;
+    const vmax = Math.max(p.base[o]!, p.base[o + 1]!, p.base[o + 2]!);
+    const valor = vmax / 255;
     const sv = s * (0.3 + 0.7 * valor);
+    /* EL HILO CONSERVA SU TONO (2026-11-23, 1000 SPECIAL PINK salía gris).
+     * Antes: `v · f` por canal se recortaba en 255 —en un hilo claro el canal
+     * alto topa y los otros siguen subiendo— y el brillo iba al BLANCO puro:
+     * rgb(247,214,231) acababa en (219,217,222), sin rojo. Ahora la luz que
+     * se pasa de 255 escala los tres canales juntos (misma proporción) y el
+     * brillo va al blanco TEÑIDO del hilo: el color subido hasta tocar 255
+     * conservando la diferencia entre canales. */
+    const sobra = vmax * f > 255 ? 255 / (vmax * f) : 1;
+    const sube = 255 - vmax;
     for (let c = 0; c < 3; c++) {
       const v = p.base[o + c]!;
-      /* Sombra multiplica (un negro sigue negro), brillo acerca al blanco
-       * (un rojo brilla rosado, como el satín). */
-      const sombreado = v * f;
-      const conBrillo = sombreado + (255 - sombreado) * sv;
+      /* Sombra multiplica (un negro sigue negro), brillo acerca al tono más
+       * claro del mismo hilo (un rojo brilla rosado, un rosa sigue rosa). */
+      const sombreado = v * f * sobra;
+      const blancoDelHilo = v + sube;
+      const conBrillo = sombreado + (blancoDelHilo - sombreado) * sv;
       hilo[o + c] = Math.max(v - DMAX, Math.min(v + DMAX, conBrillo));
     }
   }

@@ -211,5 +211,69 @@ console.log("el motor: letras en satín de columna");
   console.log(`     (motor: ${ms.toFixed(1)} ms para ${w}×${h})`);
 }
 
+/* EL HILO CONSERVA SU COLOR (2026-11-23, defecto reproducido en producción:
+ * el 1000 SPECIAL PINK rgb(247,214,231) se veía blanco/gris). Tres letras «I»
+ * por el camino puro completo —paleta del texto, alfa limpio, motor— y el tono
+ * MEDIO de los píxeles de hilo debe quedar cerca del hilo (ΔE76 en Lab) y con
+ * la misma dominante de canal. Un claro, un oscuro y uno saturado. */
+console.log("el hilo conserva su color en el motor");
+{
+  const lab = (c: { r: number; g: number; b: number }) => {
+    const lin = (v: number) => {
+      const s = v / 255;
+      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    };
+    const [R, G, B] = [lin(c.r), lin(c.g), lin(c.b)];
+    const f = (t: number) => (t > 216 / 24389 ? Math.cbrt(t) : ((24389 / 27) * t + 16) / 116);
+    const X = f((0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047);
+    const Y = f(0.2126 * R + 0.7152 * G + 0.0722 * B);
+    const Z = f((0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.08883);
+    return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)] as const;
+  };
+  const dE = (a: readonly number[], b: readonly number[]) =>
+    Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
+  const hilos = [
+    { que: "1000 SPECIAL PINK", hex: "#f7d6e7" },
+    { que: "azul marino", hex: "#1b2a4a" },
+    { que: "rojo", hex: "#c8141e" },
+  ];
+  for (const h of hilos) {
+    const t: TextoABordar = { ...BASE, renglones: [{ ...BASE.renglones[0]!, colorHex: h.hex }] };
+    const paleta = paletaDelTexto(t);
+    const col = hexARgb(h.hex)!;
+    const mmPx = 1 / PX_POR_MM_TEXTO;
+    const w = Math.round(20 / mmPx);
+    const hh = Math.round(14 / mmPx);
+    const data = new Uint8ClampedArray(w * hh * 4);
+    for (let y = Math.round(2 / mmPx); y < Math.round(12 / mmPx); y++)
+      for (let x = 0; x < w; x++)
+        if (x % Math.round(6 / mmPx) < Math.round(1.6 / mmPx))
+          data.set([col.r + 3, col.g - 2, col.b + 1, 255], (y * w + x) * 4);
+    limpiarAlfa(data, paleta);
+    const r = bordadoRealista(
+      { data, width: w, height: hh },
+      { tecnica: "bordado", paleta, mmPorPx: mmPx, pasoHiloMm: PASO_HILO_TEXTO_MM },
+    );
+    const s = [0, 0, 0];
+    let n = 0;
+    for (let i = 0; i < r.hilo.length; i += 4) {
+      if (r.hilo[i + 3]! < 128) continue;
+      s[0] += r.hilo[i]!;
+      s[1] += r.hilo[i + 1]!;
+      s[2] += r.hilo[i + 2]!;
+      n++;
+    }
+    const media = { r: s[0]! / n, g: s[1]! / n, b: s[2]! / n };
+    const d = dE(lab(media), lab(col));
+    const dom = (c: { r: number; g: number; b: number }) =>
+      [c.r, c.g, c.b].indexOf(Math.max(c.r, c.g, c.b));
+    comprobar(
+      `${h.que}: tono medio cerca del hilo (ΔE < 10) y misma dominante`,
+      d < 10 && dom(media) === dom(col),
+      `media rgb(${Math.round(media.r)},${Math.round(media.g)},${Math.round(media.b)}) · ΔE ${d.toFixed(1)}`,
+    );
+  }
+}
+
 console.log(fallas === 0 ? "\nTODO OK" : `\n${fallas} FALLA(S)`);
 process.exit(fallas === 0 ? 0 : 1);

@@ -317,7 +317,10 @@
   box-shadow: 0 0 0 3px var(--tela-azure-suave);
   outline: none;
 }
-.hoja-logo__mini img {
+/* Sólo la foto directa del logotipo: dentro del texto bordado (BordadoRealista)
+ * hay dos capas —sombra e hilo— que deben compartir su caja; con `img` a secas
+ * cada una tomaba otra escala y cada letra salía doble (2026-11-23). */
+.hoja-logo__mini > img {
   display: block;
   width: auto;
   height: 100%;
