@@ -525,7 +525,10 @@ export async function letraYColorDelTexto(page: Page): Promise<void> {
      * nace en la del ERP por omisión (14); sólo falta el hilo. */
     const color = page.getByLabel(`Color del renglón ${i}`);
     if ((await color.count()) === 0) break;
-    await color.first().selectOption({ index: 1 });
+    /* Desde el 2026-11-23 el hilo son pastillas de color (radiogroup). */
+    const c = color.first();
+    if ((await c.evaluate((x) => x.tagName)) === "SELECT") await c.selectOption({ index: 1 });
+    else await c.getByRole("radio").first().click();
   }
 }
 

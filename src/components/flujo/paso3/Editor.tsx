@@ -1849,19 +1849,8 @@ export function Editor({
     abrirLogotipoEn(clave);
     setAMano(3);
   };
-  /** Quitar el texto enfocado con confirmación; el logotipo del pecho se queda. */
-  const pedirQuitarTexto = () => {
-    const clave = enfocada;
-    setConfirmar({
-      titulo: "¿Quitar este texto?",
-      detalle: "Sólo se quita el texto; el logotipo de esta zona se queda.",
-      accion: () => {
-        const otra = clavesElegidas.find((c) => c !== clave);
-        quitarPosicion(partida.id, renglon.sku, clave);
-        if (otra) setEnfocada(otra);
-      },
-    });
-  };
+  /* «Quitar este texto» salió del flujo del texto (Diego, 2026-11-23): quitar
+   * vive en la × de la tira de posiciones. */
   /** La huella de un logotipo (la misma que agrupa `logotipos`). */
   const huellaDe = (e: Eleccion | undefined) =>
     e && e.modo === "imagen" && e.logo ? (e.arteDelCliente ? `arte:${e.logoNombre}` : e.logo) : "";
@@ -4103,14 +4092,10 @@ export function Editor({
                                   data-testid="donde-va-el-texto"
                                   data-en-su-lugar={actual ? "si" : "no"}
                                 >
-                                  <p className="text-[14px] font-bold text-foreground">
-                                    ¿Dónde va el texto?
-                                  </p>
-                                  {!actual && (
-                                    <p className="text-[12px] text-warning-foreground">
-                                      Elige una posición de texto del pecho para {el.texto.clave}.
-                                    </p>
-                                  )}
+                                  {/* LA PRENDA ES EL CONTROL (23-nov tarde): las
+                                   * posiciones se tocan sobre la foto en
+                                   * `TextoCompleto` → `texto/PrendaDelTexto`. Aquí
+                                   * sólo queda el hueco declarado y «Quitar». */}
                                   {opciones.length === 0 ? (
                                     <p
                                       className="text-[12px] text-warning-foreground"
@@ -4120,7 +4105,8 @@ export function Editor({
                                       pecho para {el.texto.clave}.
                                     </p>
                                   ) : (
-                                    <ul className="grid gap-1.5 sm:grid-cols-2">
+                                    /* Respaldo para lector de pantalla y teclado. */
+                                    <ul className="sr-only">
                                       {opciones.map((o) => {
                                         const ocupada =
                                           o.clave !== enfocada &&
@@ -4151,14 +4137,6 @@ export function Editor({
                                       })}
                                     </ul>
                                   )}
-                                  <button
-                                    type="button"
-                                    data-testid="quitar-texto"
-                                    onClick={pedirQuitarTexto}
-                                    className="text-[12px] font-semibold text-destructive underline"
-                                  >
-                                    Quitar este texto
-                                  </button>
                                 </div>
                               );
                             })()}
@@ -4170,6 +4148,18 @@ export function Editor({
                                 ) ?? null
                               }
                               usadosEnLaPrenda={repartoDeLaPrenda.usados}
+                              zonas={posicionesDeTextoPermitidas(
+                                candidatasDeTexto(),
+                                el.texto.clave,
+                              ).map((o) => ({
+                                clave: o.clave,
+                                descripcion: o.descripcion,
+                                lado: o.lado,
+                                relacion: o.relacionConLogo,
+                                ocupada:
+                                  o.clave !== enfocada && Boolean(renglon.elecciones[o.clave]),
+                              }))}
+                              onMover={moverTextoA}
                               el={el}
                               pos={pos}
                               lista={lista}

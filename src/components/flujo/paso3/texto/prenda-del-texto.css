@@ -1,0 +1,312 @@
+/* LA PRENDA DEL TEXTO y LA CLAVE VISUAL (2026-11-23). Sólo tokens de
+ * packages/design-system/tokens.css (var(--primary), var(--card)…). */
+
+.pdt {
+  margin: 0;
+  border-radius: 1.25rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  padding: 0.5rem;
+}
+.pdt-marco {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  /* La prenda protagoniza: todo el ancho, sin pasar del alto libre sobre las barras (--tc-alto-prenda). */
+  width: min(100%, calc(var(--tc-alto-prenda, 58vh) * 3 / 2));
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: 0.9rem;
+  background: var(--secondary);
+  touch-action: none;
+}
+.pdt-prenda {
+  position: relative;
+  transition:
+    width 420ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    margin 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.pdt-zona {
+  position: absolute;
+  z-index: 3;
+  min-width: 44px;
+  min-height: 44px;
+  transform: translate(0, 0);
+  border-radius: 0.5rem;
+  border: 2px dashed var(--primary);
+  background: color-mix(in oklab, var(--primary) 10%, transparent);
+  color: var(--primary);
+  cursor: pointer;
+  animation: pdt-late 1.6s ease-in-out infinite;
+  transition:
+    background 160ms ease,
+    transform 160ms ease;
+}
+/* El objetivo de toque crece a 44 px sin mover el centro del fantasma. */
+.pdt-zona::before {
+  content: "";
+  position: absolute;
+  inset: -12px;
+}
+.pdt-zona svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.pdt-zona text {
+  fill: currentColor;
+  opacity: 0.55;
+  font-weight: 800;
+  font-family: inherit;
+}
+.pdt-zona:hover,
+.pdt-zona:focus-visible {
+  background: color-mix(in oklab, var(--primary) 22%, transparent);
+  outline: none;
+}
+.pdt-zona:active {
+  transform: scale(0.96);
+}
+.pdt-zona:disabled {
+  animation: none;
+  opacity: 0.3;
+  border-style: dotted;
+}
+@keyframes pdt-late {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 10px color-mix(in oklab, var(--primary) 0%, transparent);
+  }
+}
+.pdt-propio {
+  position: absolute;
+  z-index: 4;
+  min-height: 44px;
+  border-radius: 0.4rem;
+  border: 2px solid transparent;
+  background: transparent;
+  transform: translateY(0);
+}
+.pdt-propio::before {
+  content: "";
+  position: absolute;
+  inset: -14px -8px;
+}
+.pdt-propio--movible {
+  cursor: grab;
+  border-color: color-mix(in oklab, var(--primary) 70%, transparent);
+}
+.pdt-propio:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+.pdt[data-arrastrando="si"] .pdt-propio {
+  cursor: grabbing;
+  border-color: var(--primary);
+}
+.pdt-cm {
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 50%;
+  translate: 0 -50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 4px 14px color-mix(in oklab, var(--primary) 35%, transparent);
+  pointer-events: none;
+}
+.pdt[data-arrastrando="si"] .pdt-cm {
+  scale: 1.15;
+}
+.pdt-cm-flecha {
+  font-size: 10px;
+}
+.pdt-guia {
+  position: absolute;
+  z-index: 2;
+  width: 0;
+  border-left: 2px dashed var(--primary);
+  pointer-events: none;
+}
+.pdt-pie {
+  padding: 0.4rem 0.25rem 0.1rem;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--foreground);
+  text-align: center;
+}
+
+/* ── CLAVE VISUAL ───────────────────────────────────────────────────────── */
+.cvt-tarjeta {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 11rem;
+  padding: 0.75rem 0.75rem 0.85rem;
+  border-radius: 1.25rem;
+  border: 2px solid var(--border);
+  background: var(--card);
+  animation: cvt-entra 460ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transition:
+    border-color 160ms ease,
+    transform 160ms ease;
+}
+.cvt-tarjeta--tira {
+  flex-direction: row;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3rem;
+  padding-block: 0.4rem;
+  animation: none;
+}
+.cvt-tarjeta--tira .cvt-renglones {
+  font-size: 16px;
+}
+.cvt-tarjeta:nth-child(2) {
+  animation-delay: 110ms;
+}
+.cvt-tarjeta:active {
+  transform: scale(0.97);
+}
+.cvt-tarjeta[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: color-mix(in oklab, var(--primary) 8%, var(--card));
+}
+.cvt-tarjeta:disabled {
+  opacity: 0.45;
+}
+.cvt-camisa {
+  width: 7.5rem;
+  height: auto;
+  color: var(--muted-foreground);
+}
+.cvt-camisa .cvt-hilo {
+  stroke: var(--primary);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-dasharray: 34;
+  stroke-dashoffset: 34;
+  animation: cvt-borda 700ms 420ms ease-out forwards;
+}
+.cvt-camisa .cvt-hilo + .cvt-hilo {
+  animation-delay: 620ms;
+}
+.cvt-renglones {
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--foreground);
+}
+.cvt-dato {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+@keyframes cvt-entra {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+@keyframes cvt-borda {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pdt-zona,
+  .cvt-tarjeta,
+  .cvt-camisa .cvt-hilo {
+    animation: none;
+  }
+  .cvt-camisa .cvt-hilo {
+    stroke-dashoffset: 0;
+  }
+  .pdt-prenda {
+    transition: none;
+  }
+}
+
+/* ── EL TEXTO JUNTO A LA PRENDA (2026-11-23, 2.ª vuelta) ─────────────────── */
+.texto-completo.tc-con-prenda {
+  /* La barra «Siguiente / Atrás» no tapa nada: su alto real, reservado abajo. */
+  padding-bottom: var(--tc-reserva, 160px);
+  scroll-margin-top: var(--tc-encabezado, 112px);
+  /* La columna del estudio mide ~560 px: el área del texto sale de ella,
+   * centrada, para que la prenda sea protagonista (≥ 60 % del ancho). */
+  --tc-ancho: min(1180px, calc(100vw - 96px));
+  width: var(--tc-ancho);
+  max-width: none;
+  margin-inline: calc((100% - var(--tc-ancho)) / 2);
+}
+@container (min-width: 640px) {
+  .texto-completo.tc-con-prenda > .tc-rejilla {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+  /* Los renglones al lado de la prenda, a su misma altura: su scroll es suyo. */
+  .texto-completo.tc-con-prenda .tc-campos {
+    max-height: calc(var(--tc-alto-prenda, 58vh) + 44px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 2px;
+  }
+}
+.tc-muestra-letra {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  line-height: 1;
+}
+.tc-muestra-letra[aria-checked="true"] {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 35%, transparent);
+}
+.tc-muestra-letra__mm {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+.tc-pastilla-hilo {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: transparent;
+}
+.tc-pastilla-hilo > span {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--foreground) 18%, transparent);
+}
+.tc-pastilla-hilo[aria-checked="true"] > span {
+  box-shadow:
+    0 0 0 3px var(--card),
+    0 0 0 5px var(--primary);
+}
