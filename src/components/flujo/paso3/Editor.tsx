@@ -1187,9 +1187,19 @@ export function Editor({
     sep: number;
   } | null>(null);
   const textoRecienArrastrado = useRef(0);
-  const arrastreTextoRef = useRef<{ id: number; y0: number; cy0: number; movio: boolean } | null>(
-    null,
-  );
+  /* `y` y `raf`: el último puntero y el cuadro pendiente. El arrastre se aplica
+   * una vez por cuadro (requestAnimationFrame), no en cada pointermove. */
+  const arrastreTextoRef = useRef<{
+    id: number;
+    y0: number;
+    cy0: number;
+    movio: boolean;
+    y: number;
+    raf: number;
+  } | null>(null);
+  const aplicarArrastreRef = useRef<
+    (clave: string, g: { y0: number; cy0: number; movio: boolean; y: number }) => void
+  >(() => {});
   /** El bordado bajo el puntero o recién tocado: su etiqueta mínima (posición · cm). */
   const [etiquetaHover, setEtiquetaHover] = useState<string | null>(null);
   useEffect(() => {
@@ -3217,36 +3227,33 @@ export function Editor({
         y0: ev.clientY,
         cy0: a.it.cajaPct.cy,
         movio: false,
+        y: ev.clientY,
+        raf: 0,
       };
     },
+    /* UN CÁLCULO POR CUADRO (2026-11-23, medido: ~110 ms por pointermove). Cada
+     * movimiento re-pintaba el Editor completo (escena de las vistas incluida)
+     * aunque los cm no cambiaran. Ahora el movimiento sólo guarda la `y`; el
+     * cálculo corre una vez por cuadro y sólo toca el estado si cambió el lado
+     * o los cm. */
     onPointerMove: (ev: PunteroReact<HTMLElement>) => {
       const g = arrastreTextoRef.current;
-      const caja = cajaCoordRef.current?.getBoundingClientRect();
-      const a = textoAnclado(clave);
-      const e = renglon?.elecciones[clave];
-      if (!g || g.id !== ev.pointerId || !caja || !a || !e || e.modo !== "texto") return;
-      if (!g.movio && Math.abs(ev.clientY - g.y0) < 6) return;
-      g.movio = true;
-      const ty = g.cy0 + ((ev.clientY - g.y0) / caja.height) * 100;
-      const { it, logo } = a;
-      const cmPorPct = it.cajaPct.alto > 0 ? it.cajaCm.alto / it.cajaPct.alto : 0;
-      if (!cmPorPct) return;
-      const lado: "arriba" | "abajo" = ty < logo.cajaPct.cy ? "arriba" : "abajo";
-      const hueco =
-        lado === "arriba"
-          ? logo.cajaPct.cy - logo.cajaPct.alto / 2 - (ty + it.cajaPct.alto / 2)
-          : ty - it.cajaPct.alto / 2 - (logo.cajaPct.cy + logo.cajaPct.alto / 2);
-      const sep = Math.min(10, Math.max(0.5, Math.round(hueco * cmPorPct * 2) / 2));
-      setArrastreTexto({ clave, lado, sep });
-      if (e.texto.lado !== lado || e.texto.separacionCm !== sep)
-        setEleccion(partida.id, renglon!.sku, clave, {
-          ...e,
-          texto: { ...e.texto, lado, separacionCm: sep },
-        });
+      if (!g || g.id !== ev.pointerId) return;
+      g.y = ev.clientY;
+      if (g.raf) return;
+      g.raf = requestAnimationFrame(() => {
+        g.raf = 0;
+        if (arrastreTextoRef.current === g) aplicarArrastreRef.current(clave, g);
+      });
     },
     onPointerUp: (ev: PunteroReact<HTMLElement>) => {
       const g = arrastreTextoRef.current;
       if (!g || g.id !== ev.pointerId) return;
+      if (g.raf) {
+        cancelAnimationFrame(g.raf);
+        g.raf = 0;
+        aplicarArrastreRef.current(clave, g);
+      }
       arrastreTextoRef.current = null;
       if (g.movio) {
         textoRecienArrastrado.current = Date.now();
@@ -3254,10 +3261,42 @@ export function Editor({
       }
     },
     onPointerCancel: () => {
+      const g = arrastreTextoRef.current;
+      if (g?.raf) cancelAnimationFrame(g.raf);
       arrastreTextoRef.current = null;
       setArrastreTexto(null);
     },
   });
+  aplicarArrastreRef.current = (
+    clave: string,
+    g: { y0: number; cy0: number; movio: boolean; y: number },
+  ) => {
+    const caja = cajaCoordRef.current?.getBoundingClientRect();
+    const a = textoAnclado(clave);
+    const e = renglon?.elecciones[clave];
+    if (!caja || !a || !e || e.modo !== "texto") return;
+    if (!g.movio && Math.abs(g.y - g.y0) < 6) return;
+    g.movio = true;
+    const ty = g.cy0 + ((g.y - g.y0) / caja.height) * 100;
+    const { it, logo } = a;
+    const cmPorPct = it.cajaPct.alto > 0 ? it.cajaCm.alto / it.cajaPct.alto : 0;
+    if (!cmPorPct) return;
+    const lado: "arriba" | "abajo" = ty < logo.cajaPct.cy ? "arriba" : "abajo";
+    const hueco =
+      lado === "arriba"
+        ? logo.cajaPct.cy - logo.cajaPct.alto / 2 - (ty + it.cajaPct.alto / 2)
+        : ty - it.cajaPct.alto / 2 - (logo.cajaPct.cy + logo.cajaPct.alto / 2);
+    const sep = Math.min(10, Math.max(0.5, Math.round(hueco * cmPorPct * 2) / 2));
+    /* Mismo objeto si nada cambió: React no vuelve a pintar. */
+    setArrastreTexto((p) =>
+      p && p.clave === clave && p.lado === lado && p.sep === sep ? p : { clave, lado, sep },
+    );
+    if (e.texto.lado !== lado || e.texto.separacionCm !== sep)
+      setEleccion(partida.id, renglon!.sku, clave, {
+        ...e,
+        texto: { ...e.texto, lado, separacionCm: sep },
+      });
+  };
   /** El grupo (logotipo + textos) de la zona de `clave`, en % de la caja 2:3. */
   const grupoDeZona = (clave: string | null) => {
     const it = clave ? escenaEstudio.get(clave) : undefined;
