@@ -1,3 +1,4 @@
+import type { ClaveDeTexto } from "@/lib/texto-reparto";
 import { POSICIONES_BORDADO } from "@/lib/datos-reales";
 import { tasaIvaDeSucursal } from "@/lib/erp/sucursales-del-erp";
 import { precioLogo, servicioLogo } from "@/lib/catalogo-oficial";
@@ -123,6 +124,11 @@ export type TextoBordado = {
   /** Fallos que el NT rechazaría, calculados por la pantalla del texto con la
    *  medida viva de la posición (`revisarTextoBordado`). Bloquean «Generar». */
   fallosDelErp?: readonly string[] | undefined;
+  /** 2026-11-23 · La CLAVE del texto que eligió la trabajadora (tap 3, sin
+   *  preseleccionar): LG006A = 1 renglón, LG007A = 2. Sin ella (pedidos de
+   *  antes) la clave se deduce como siempre. Reparto y envío:
+   *  `src/lib/texto-reparto.ts`. */
+  clave?: ClaveDeTexto | undefined;
 };
 
 export type RenglonDeTexto = { hiloClave: string | null; tipoLetra: string | null };

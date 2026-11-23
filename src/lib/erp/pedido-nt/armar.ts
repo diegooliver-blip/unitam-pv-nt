@@ -27,6 +27,7 @@ import {
   renglonesDeTexto,
   rutaDelTexto,
 } from "@/lib/texto-bordado";
+import { textosDeLaPrenda } from "@/lib/texto-reparto";
 import type { Lista } from "@/lib/precios";
 import {
   direccionDelErp,
@@ -141,6 +142,14 @@ type TextoDeRenglon = BordadoDeRenglon["bordados"][number]["texto"];
  *  (`textos-entrega.ts`, PedidoItemTalla.cs:130-137, VR-6695). Renglón 1 = el
  *  nombre de la pieza; depto y texto3 los del texto base. Pieza sin nombre o
  *  lista que no cuadra con las piezas = falta (nunca el nombre de otra). */
+/** R9 (texto-reparto.ts): los textos del consecutivo de UNA prenda. Un solo
+ *  texto sin clave → el de siempre; varios o con clave → UNO solo con sus
+ *  hasta 3 renglones repartidos (nunca un consecutivo por posición). */
+function textosDelRenglon(ren: BordadoDeRenglon): TextoDeRenglon[] {
+  const t = textosDeLaPrenda(ren.bordados, (p) => cuantosTextosDeClave(p) === 2);
+  return t.modo === "ninguno" ? [] : t.modo === "legado" ? [t.bordado.texto] : [t.texto];
+}
+
 function nombresDelTexto(
   ren: BordadoDeRenglon,
   t: TextoDeRenglon,
@@ -203,13 +212,13 @@ export function nombresDelPedido(
   let mangaCortaSinNombre = false;
   for (const p of partidas)
     for (const ren of p.renglones) {
-      const textos = ren.bordados.filter((b) => b.modo === "texto" && b.texto.texto.trim() !== "");
+      const textos = textosDelRenglon(ren);
       if ((ren.manga === "Corta" || ren.recorte) && textos.length === 0) mangaCortaSinNombre = true;
-      for (const b of textos)
-        for (const { texto } of nombresDelTexto(ren, b.texto).textos) {
+      for (const t of textos)
+        for (const { texto } of nombresDelTexto(ren, t).textos) {
           const lineas = renglonesDeTexto(texto);
           const r = (i: number) => {
-            const ef = renglonEfectivo(b.texto, i);
+            const ef = renglonEfectivo(t, i);
             return { texto: lineas[i] ?? "", cveLetra: ef.tipoLetra, hiloIris: ef.hiloClave };
           };
           nombres.push({ consecutivo: nombres.length + 1, renglones: [r(0), r(1), r(2)] });
@@ -235,13 +244,13 @@ export function nombresPartidasDelPedido(registro: RegistroDePedido): Campo<Valo
   let hayMangaCorta = false;
   sol.partidas.forEach((p, pi) =>
     p.renglones.forEach((ren, ri) => {
-      const textos = ren.bordados.filter((b) => b.modo === "texto" && b.texto.texto.trim() !== "");
+      const textos = textosDelRenglon(ren);
       if ((ren.manga === "Corta" || ren.recorte) && textos.length === 0) hayMangaCorta = true;
       const rc = registro.calculado.renglones.find(
         (r) => r.partidaOrdinal === pi + 1 && r.renglonOrdinal === ri + 1,
       );
-      for (const b of textos) {
-        const porPieza = nombresDelTexto(ren, b.texto);
+      for (const t of textos) {
+        const porPieza = nombresDelTexto(ren, t);
         for (const f of porPieza.faltas) faltas.push(`renglón ${pi + 1}.${ri + 1}, ${f}`);
         for (const { cantidad } of porPieza.textos) {
           consecutivo += 1;
@@ -291,6 +300,12 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
   for (const rc of registro.calculado.renglones) {
     const ren = sol.partidas[rc.partidaOrdinal - 1]?.renglones[rc.renglonOrdinal - 1];
     const bordados = ren?.bordados ?? [];
+    /* R9 · el reparto de los textos de esta prenda: cada posición con texto
+     * cobra SU clave con SU ruta («12» + «3», «1» + «23»…). */
+    const prendaT = textosDeLaPrenda(bordados, (p) => cuantosTextosDeClave(p) === 2);
+    if (prendaT.modo === "reparto")
+      for (const e of prendaT.reparto.errores)
+        faltaLogos.add(`renglón ${rc.partidaOrdinal}.${rc.renglonOrdinal}: ${e}`);
     const sku = skuDelNt(rc.modelo, rc.sku, rc.talla);
     if (!sku) faltaPartidas.push(`«${rc.sku}» no tiene la forma clave(13)+talla(2) del NT`);
     if (bordados.length > 0) hayBordado = true;
@@ -381,7 +396,9 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
          * textos-bordados.ts `articuloDeRuta`), la misma de calculo.ts y del
          * PV: un renglón LG006A, dos o más LG007A («13», «23» incluidos). Sólo
          * «123» —que el ERP nunca cobró— deja el tercero como hueco. */
-        const ruta = rutaDelTexto(b.texto.texto);
+        const asignado = prendaT.modo === "reparto" ? prendaT.rutaDe(b.posicion) : null;
+        if (prendaT.modo === "reparto" && !asignado) continue;
+        const ruta = asignado ? asignado.ruta : rutaDelTexto(b.texto.texto);
         const ren0t = sol.partidas[rc.partidaOrdinal - 1];
         const listaPlataformaT = (ren0t?.listaBordado ?? rc.lista) as Lista;
         const listaTexto = listaDelErp(listaPlataformaT);
@@ -389,7 +406,7 @@ export function armarPedidoNT(registro: RegistroDePedido, claves: ClavesDeLogo =
           ruta,
           cant,
           listaPlataformaT,
-          cuantosTextosDeClave(b.posicion) === 2,
+          asignado ? asignado.clave === "LG007A" : cuantosTextosDeClave(b.posicion) === 2,
         );
         for (const h of cobroT.huecos) faltaLogos.add(h);
         const atributosT = cobroT.partidas[0] ? atributosDeCobroNt(cobroT.partidas[0]) : null;

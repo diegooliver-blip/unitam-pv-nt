@@ -2,6 +2,12 @@ import { Fragment, useEffect, useState } from "react";
 import { Check, ClipboardList, Plus, Trash2, Wand2, X } from "lucide-react";
 import { formatoMXN, type Lista } from "@/lib/precios";
 import {
+  MAX_RENGLONES_POR_PRENDA,
+  precioDeClaveDeTexto,
+  renglonesDeClave,
+  type AsignacionDeTexto,
+} from "@/lib/texto-reparto";
+import {
   alternarNombrePorPieza,
   conNombresPorPieza,
   renglonEfectivo,
@@ -71,8 +77,10 @@ function familiaAprox(f: FuenteDeTexto): string {
   return "inherit";
 }
 
-const lineasDe = (texto: string): string[] => {
-  const l = texto.split("\n").slice(0, MAX_RENGLONES_TEXTO);
+const lineasDe = (texto: string, deLaClave: number | null = null): string[] => {
+  const l = texto.split("\n").slice(0, deLaClave ?? MAX_RENGLONES_TEXTO);
+  /* Con clave elegida se ven EXACTAMENTE sus renglones (1 o 2). */
+  if (deLaClave != null) return Array.from({ length: deLaClave }, (_, i) => l[i] ?? "");
   return l.length === 0 ? [""] : l;
 };
 
@@ -83,6 +91,8 @@ export function TextoCompleto({
   onCambiar,
   piezasPorTalla,
   anchoPorTallaCm,
+  asignacion = null,
+  usadosEnLaPrenda = null,
 }: {
   el: Eleccion;
   pos: PosicionPrevia;
@@ -92,9 +102,16 @@ export function TextoCompleto({
   piezasPorTalla: Record<string, number>;
   /** Ancho de la posición por talla (cm). Sin dato, el NT usa 13 cm (W3). */
   anchoPorTallaCm: Record<string, number | null | undefined>;
+  /** El lugar de este texto en el reparto de la prenda (texto 1/2/3, ruta). */
+  asignacion?: AsignacionDeTexto | null;
+  /** Renglones de texto de TODA la prenda (tope 3, regla de Diego). */
+  usadosEnLaPrenda?: number | null;
 }) {
   const t = el.texto;
-  const lineas = lineasDe(t.texto);
+  const claveT = t.clave ?? null;
+  const lineas = lineasDe(t.texto, claveT ? renglonesDeClave(claveT) : null);
+  /* El número del renglón en el consecutivo de la pieza (texto 1, 2 o 3). */
+  const numeroDe = (i: number) => asignacion?.renglones[i] ?? i + 1;
   const [quitando, setQuitando] = useState<number | null>(null);
   const [pegar, setPegar] = useState<string | null>(null);
   const porPieza = (t.nombresPorPieza?.length ?? 0) > 0;
@@ -249,6 +266,7 @@ export function TextoCompleto({
     lista,
     cuantosTextosDe(pos.descripcion) === 2,
   );
+  const precioClave = claveT ? precioDeClaveDeTexto(claveT, lista) : null;
   const tallas = Object.keys(piezasPorTalla);
   const anchoDe = (talla: string | null) => (talla != null ? anchoPorTallaCm[talla] : null) ?? 13;
   const maxDisponible = Math.max(13, ...tallas.map((k) => anchoDe(k)));
@@ -471,7 +489,7 @@ export function TextoCompleto({
           >
             <header className="flex items-center justify-between gap-2">
               <span className="text-[13px] font-bold text-foreground">
-                {n} · {NOMBRE_DEL_RENGLON[i]}
+                {claveT ? `Texto ${numeroDe(i)}` : `${n} · ${NOMBRE_DEL_RENGLON[i]}`}
               </span>
               <span className="flex items-center gap-2">
                 <span
@@ -482,7 +500,7 @@ export function TextoCompleto({
                 >
                   {linea.length}/{largoMax}
                 </span>
-                {lineas.length > 1 && (
+                {lineas.length > 1 && !claveT && (
                   <button
                     type="button"
                     aria-label={`Quitar el renglón ${n}`}
@@ -725,7 +743,7 @@ export function TextoCompleto({
         );
       })}
 
-      {lineas.length < MAX_RENGLONES_TEXTO && (
+      {!claveT && lineas.length < MAX_RENGLONES_TEXTO && (
         <button
           type="button"
           data-testid="agregar-renglon"
@@ -737,7 +755,50 @@ export function TextoCompleto({
       )}
 
       {/* ── El cobro (LG006A / LG007A; texto 3 sin artículo en el ERP) ──── */}
-      {cobro.partidas.length > 0 && (
+      {usadosEnLaPrenda != null && (
+        <p
+          role="status"
+          data-testid="renglones-de-la-prenda"
+          data-usados={usadosEnLaPrenda}
+          className={`rounded-xl border px-3 py-2 text-[13px] font-semibold ${
+            usadosEnLaPrenda >= MAX_RENGLONES_POR_PRENDA
+              ? "border-warning bg-warning/10 text-warning-foreground"
+              : "border-border bg-muted text-foreground"
+          }`}
+        >
+          {usadosEnLaPrenda} de {MAX_RENGLONES_POR_PRENDA} renglones en esta prenda
+          {usadosEnLaPrenda >= MAX_RENGLONES_POR_PRENDA
+            ? " · ya no cabe otro texto"
+            : ` · cabe ${MAX_RENGLONES_POR_PRENDA - usadosEnLaPrenda} más`}
+        </p>
+      )}
+
+      {claveT && (
+        <section className="rounded-2xl border border-border bg-card p-3" data-testid="cobro-texto">
+          <p
+            className="flex flex-wrap items-baseline gap-x-2 text-sm"
+            data-testid="cobro-clave"
+            data-clave={claveT}
+            data-ruta={asignacion?.ruta ?? ""}
+          >
+            <span className="font-semibold text-foreground">Texto bordado</span>
+            <span className="font-mono text-xs text-muted-foreground">{claveT}</span>
+            {asignacion && (
+              <span className="text-muted-foreground">textos «{asignacion.ruta}»</span>
+            )}
+            <span className="font-bold tabular-nums text-foreground">
+              {precioClave != null ? formatoMXN(precioClave) : "sin precio en esta lista"}
+            </span>
+            {precioClave != null && (
+              <span className="text-muted-foreground">
+                por pieza × {totalPiezas} = {formatoMXN(precioClave * totalPiezas)}
+              </span>
+            )}
+          </p>
+        </section>
+      )}
+
+      {!claveT && cobro.partidas.length > 0 && (
         <section className="rounded-2xl border border-border bg-card p-3" data-testid="cobro-texto">
           {cobro.partidas.map((p) => (
             <p key={p.codigoTexto} className="flex flex-wrap items-baseline gap-x-2 text-sm">

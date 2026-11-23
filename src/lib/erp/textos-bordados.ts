@@ -551,7 +551,13 @@ export function articuloDeRuta(
  * UscImagenPrendaPosicion.cs:297-310, :355: el texto sólo va en posiciones
  * cuya descripción dice «TEXTO»; el logotipo nunca en ésas. «BORDAR TEXTO 1 Y
  * TEXTO 2 …» es otra posición, con su artículo (catalogo_posiciones.csv). */
-export const posicionAdmiteTexto = (descripcion: string): boolean => /TEXTO/i.test(descripcion);
+/** LA ÚNICA REGLA de «es posición de texto» (unificada el 2026-11-23): la de
+ *  `mapa-de-posiciones.ts` (`NOM|CARGO|TEXTO`, UscImagenPrendaPosicion.cs:299,
+ *  :305; «NOMBRE Y CARGO LADO DERECHO» es de texto) y la de aquí (`TEXTO`)
+ *  eran dos. `posicionAdmiteTexto` queda como alias. */
+export const esPosicionDeTexto = (descripcion: string): boolean =>
+  /NOM|CARGO|TEXTO/.test(descripcion.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase());
+export const posicionAdmiteTexto = esPosicionDeTexto;
 export const textosDeLaPosicion = (descripcion: string): 0 | 1 | 2 =>
   !posicionAdmiteTexto(descripcion) ? 0 : /TEXTO\s*1\s*Y\s*TEXTO\s*2/i.test(descripcion) ? 2 : 1;
 

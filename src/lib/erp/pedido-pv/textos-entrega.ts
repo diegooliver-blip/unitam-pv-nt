@@ -1,6 +1,7 @@
 import type { Entrega } from "@/lib/calculo";
 import { renglonEfectivo } from "@/lib/bordado";
-import { MAX_RENGLONES_TEXTO } from "@/lib/texto-bordado";
+import { cuantosTextosDeClave, MAX_RENGLONES_TEXTO } from "@/lib/texto-bordado";
+import { textosDeLaPrenda } from "@/lib/texto-reparto";
 import { SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
 import {
   colorDelErp,
@@ -141,7 +142,20 @@ function seccionNombres(entrada: EntradaPedidoPv): Seccion<NombrePv[]> & { ligas
   let mangaCortaSinNombre = false;
   for (const [ip, p] of entrada.registro.solicitud.partidas.entries())
     for (const [ir, ren] of p.renglones.entries()) {
-      const textos = ren.bordados.filter((b) => b.modo === "texto" && b.texto.texto.trim() !== "");
+      /* R9 (texto-reparto.ts): UN pvpednombre por pieza con los hasta 3 textos
+       * de TODAS sus posiciones; un solo texto sin clave, el de siempre. */
+      const prenda = textosDeLaPrenda(ren.bordados, (pos) => cuantosTextosDeClave(pos) === 2);
+      const textos =
+        prenda.modo === "ninguno"
+          ? []
+          : [{ texto: prenda.modo === "legado" ? prenda.bordado.texto : prenda.texto }];
+      if (prenda.modo === "reparto")
+        for (const motivo of prenda.reparto.errores)
+          pendientes.push({
+            tipo: "captura",
+            campo: `pvpednombre[partida ${ip + 1}, talla ${ren.talla}]`,
+            motivo,
+          });
       if ((ren.manga === "Corta" || ren.recorte) && textos.length === 0) mangaCortaSinNombre = true;
       for (const b of textos) {
         const lista = b.texto.nombresPorPieza;

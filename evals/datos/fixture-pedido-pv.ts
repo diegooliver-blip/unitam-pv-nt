@@ -62,14 +62,17 @@ export type TextoDeFixture = {
   /** Un nombre distinto por pieza (bordado.ts `nombresPorPieza`): la lista
    *  completa, como la guarda la pantalla en cada talla de la partida. */
   nombresPorPieza?: { textos: string[]; talla: string; cantidad: number }[];
+  /** La clave elegida del texto (texto-reparto.ts, 2026-11-23). */
+  clave?: "LG006A" | "LG007A";
 };
 
 function renglon(
   talla: string,
   cantidad: number,
   arteNuevo: boolean,
-  texto?: TextoDeFixture,
+  textoS?: TextoDeFixture | TextoDeFixture[],
 ): RenglonTalla {
+  const textos = textoS == null ? [] : Array.isArray(textoS) ? textoS : [textoS];
   return {
     sku: `${MODELO}-${talla}`,
     talla,
@@ -88,27 +91,33 @@ function renglon(
         texto: { ...TEXTO_INICIAL },
         generado: true,
       },
-      ...(texto
-        ? {
-            [texto.pos]: {
-              ...ELECCION_INICIAL,
-              modo: "texto" as const,
-              texto: {
-                ...TEXTO_INICIAL,
-                texto: texto.texto,
-                hiloClave: texto.hiloClave,
-                tipoLetra: texto.tipoLetra,
-                ...(texto.nombresPorPieza ? { nombresPorPieza: texto.nombresPorPieza } : {}),
-              },
-              generado: true,
+      ...Object.fromEntries(
+        textos.map((texto) => [
+          texto.pos,
+          {
+            ...ELECCION_INICIAL,
+            modo: "texto" as const,
+            texto: {
+              ...TEXTO_INICIAL,
+              texto: texto.texto,
+              hiloClave: texto.hiloClave,
+              tipoLetra: texto.tipoLetra,
+              ...(texto.nombresPorPieza ? { nombresPorPieza: texto.nombresPorPieza } : {}),
+              ...(texto.clave ? { clave: texto.clave } : {}),
             },
-          }
-        : {}),
+            generado: true,
+          },
+        ]),
+      ),
     },
   };
 }
 
-export function partida(arteNuevo: boolean, express = false, texto?: TextoDeFixture): Partida {
+export function partida(
+  arteNuevo: boolean,
+  express = false,
+  texto?: TextoDeFixture | TextoDeFixture[],
+): Partida {
   return {
     id: "par1",
     grupo: "par1",
@@ -130,7 +139,11 @@ export function partida(arteNuevo: boolean, express = false, texto?: TextoDeFixt
   };
 }
 
-export async function registroDe(arteNuevo: boolean, express = false, texto?: TextoDeFixture) {
+export async function registroDe(
+  arteNuevo: boolean,
+  express = false,
+  texto?: TextoDeFixture | TextoDeFixture[],
+) {
   const enc = {
     cliente: "CLIENTE DE PRUEBA",
     clienteClave: "C000123",

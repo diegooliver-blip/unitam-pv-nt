@@ -33,6 +33,7 @@ import {
   type CargoDeRecodificacion,
 } from "@/lib/erp/recodificacion";
 import { cuantosTextosDeRuta, precioTexto, rutaDelTexto } from "@/lib/texto-bordado";
+import { precioDeClaveDeTexto } from "@/lib/texto-reparto";
 import { escalonCobrado } from "@/lib/escalon-cobrado";
 import {
   CARGO_DIGITALIZACION,
@@ -443,7 +444,10 @@ export function precioDeUnBordado(e: Eleccion, clavePosicion: string, lista: str
      * ÚNICA (`articuloDeRuta` vía `cuantosTextosDeRuta`), la misma del PV
      * (pedido-pv/partidas.ts), del NT (pedido-nt/armar.ts) y de la pantalla
      * (`cobroDeTexto`): un renglón LG006A, dos o más LG007A («13» y «23»
-     * incluidos). Sólo «123» deja el tercero como hueco (`HUECO_RUTA_123`). */
+     * incluidos). Sólo «123» deja el tercero como hueco (`HUECO_RUTA_123`).
+     * 2026-11-23 · Con CLAVE ELEGIDA (texto-reparto.ts) cobra la clave × piezas,
+     * no los renglones capturados. */
+    if (e.texto.clave) return precioDeClaveDeTexto(e.texto.clave, listaValida(lista)) ?? 0;
     const cuantos = cuantosTextosDeRuta(
       rutaDelTexto(e.texto.texto, e.texto.nombresPorPieza),
       clavePosicion,

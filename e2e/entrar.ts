@@ -57,8 +57,17 @@ export async function elegirLogotipo(page: Page): Promise<void> {
   await expect(page.getByTestId("que-va-logotipo")).toHaveAttribute("aria-pressed", "true");
 }
 /** Contesta la compuerta con «Texto» y espera el editor del texto. */
-export async function elegirTexto(page: Page): Promise<void> {
+export async function elegirTexto(
+  page: Page,
+  clave: "LG006A" | "LG007A" | null = "LG006A",
+): Promise<void> {
   await page.getByTestId("que-va-texto").click();
+  /* 2026-11-23 · Lo PRIMERO del texto es su clave (1 o 2 renglones), sin
+   * preseleccionar: sin clave todavía no hay editor. */
+  await expect(page.getByTestId("clave-del-texto")).toHaveAttribute("data-pendiente", "si");
+  await expect(page.getByTestId("texto-completo")).toHaveCount(0);
+  if (clave == null) return;
+  await page.getByTestId(`clave-texto-${clave}`).click();
   await expect(page.getByTestId("texto-completo")).toBeVisible();
 }
 

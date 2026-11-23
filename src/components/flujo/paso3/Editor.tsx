@@ -142,6 +142,17 @@ import { Bloque, DireccionDelEstudio } from "./Bloque";
 import { ARTE_SIN_CONTORNO, arteConMedidaDeTamano } from "./camino-automatico";
 import { Logo } from "./Logo";
 import { TextoCompleto } from "./TextoCompleto";
+import { ClaveDelTexto } from "./ClaveDelTexto";
+import {
+  MAX_RENGLONES_POR_PRENDA,
+  clavesQueCaben,
+  opcionesDeClaveDeTexto,
+  posicionesDeTextoPermitidas,
+  renglonesDeClave,
+  repartoDeTextos,
+  type ClaveDeTexto,
+  type PosicionDeTextoPermitida,
+} from "@/lib/texto-reparto";
 import { AvisoDigitalizacion, PuntoDeCargo } from "./AvisoDigitalizacion";
 import { MenuDeTamano, type AroDeLaFila } from "./MenuDeTamano";
 import {
@@ -997,7 +1008,12 @@ export function Editor({
   const [preguntadas, setPreguntadas] = useState<ReadonlySet<string>>(() => new Set());
   const llaveVacia = renglon ? `${renglon.sku}:${enfocada}` : "";
   const fuenteVacia =
-    renglon && paso === 3 && el && !el.sinPosicion && !(conContenido(el) as boolean)
+    renglon &&
+    paso === 3 &&
+    el &&
+    el.modo === "imagen" &&
+    !el.sinPosicion &&
+    !(conContenido(el) as boolean)
       ? logotipoParaAsignar(partida, renglon.sku)
       : null;
   const preguntaVacia = Boolean(fuenteVacia) && !preguntadas.has(llaveVacia);
@@ -1597,6 +1613,94 @@ export function Editor({
    * el siguiente toque la «encendía» encima de ese logotipo y lo borraba. */
   const encendidaElegida = (p: PosicionDelMapa) =>
     p.claves.find((k) => renglon.elecciones[k] && !estacionadas.has(k));
+  /* TEXTOS DE LA PRENDA (Diego, 2026-11-23): clave elegida (LG006A/LG007A),
+   * tope de 3 renglones por prenda y LOGOTIPO + TEXTO EN EL MISMO PECHO, en
+   * claves de posición distintas. Excepción explícita de Diego a «una celda =
+   * un logotipo», sólo para texto: el texto entra en una clave de TEXTO del
+   * pecho y el logotipo de esa zona se queda. Logotipo con logotipo, igual. */
+  const textosEnLaPrenda = Object.entries(renglon.elecciones)
+    .filter(([, e]) => e?.modo === "texto" && e.texto.clave)
+    .map(([posicion, e]) => ({ posicion, clave: (e!.texto.clave ?? null) as ClaveDeTexto | null }));
+  const repartoDeLaPrenda = repartoDeTextos(textosEnLaPrenda);
+  const usadosSinEsta = repartoDeTextos(
+    textosEnLaPrenda.filter((t) => t.posicion !== enfocada),
+  ).usados;
+  type CandidataDeTexto = { clave: string; descripcion: string; fila: string };
+  /** Todas las posiciones de la prenda con su fila (para el filtro del pecho). */
+  const candidatasDeTexto = (): CandidataDeTexto[] => {
+    const vistas = new Map<string, CandidataDeTexto>();
+    for (const p0 of mapa) {
+      const p = deLaFila(p0);
+      const xs = [...p.especificas, ...(p.grupos ?? []).flatMap((g) => g.especificas)];
+      for (const x of xs)
+        if (x.clave && !vistas.has(x.clave))
+          vistas.set(x.clave, { clave: x.clave, descripcion: x.descripcion, fila: p.nombre });
+    }
+    return [...vistas.values()];
+  };
+  /** «Pecho izquierdo · arriba del logotipo», leído de la descripción del ERP. */
+  const etiquetaDeTexto = (p: PosicionDeTextoPermitida<CandidataDeTexto>) => {
+    const d = p.descripcion.toUpperCase();
+    const rel =
+      p.relacionConLogo === "arriba"
+        ? "arriba del logotipo"
+        : p.relacionConLogo === "abajo"
+          ? p.separacionCm
+            ? `${p.separacionCm} cm abajo del logotipo`
+            : "abajo del logotipo"
+          : p.relacionConLogo === "separacion05"
+            ? "a 0.5 cm del logotipo"
+            : /ARRIBA/.test(d)
+              ? "arriba"
+              : /ABAJO/.test(d)
+                ? "abajo"
+                : "texto en el pecho";
+    return `${p.fila} · ${rel}`;
+  };
+  /** Lleva el texto enfocado a otra clave de texto (no toca el logotipo). */
+  const moverTextoA = (hacia: string) => {
+    const desde = enfocada;
+    const e = renglon.elecciones[desde];
+    if (!e || hacia === desde || renglon.elecciones[hacia]) return;
+    setEleccion(partida.id, renglon.sku, hacia, { ...e, sinPosicion: undefined });
+    quitarPosicion(partida.id, renglon.sku, desde);
+    moverDecisiones(partida.id, desde, hacia);
+    setQueVaElegido((m) => ({ ...m, [`${partida.id}:${renglon.sku}:${hacia}`]: true }));
+    setEnfocada(hacia);
+    setAMano(3);
+  };
+  /** «+ Texto»: un texto nuevo en una clave de TEXTO libre del pecho, de
+   *  preferencia el pecho del logotipo enfocado. El logotipo no se toca. */
+  const agregarTextoEnElPecho = () => {
+    const filaActual = mapa.find((p0) => deLaFila(p0).claves.includes(enfocada))?.nombre;
+    const libres = posicionesDeTextoPermitidas(candidatasDeTexto(), null).filter(
+      (p) => !renglon.elecciones[p.clave],
+    );
+    const destino = libres.find((p) => p.fila === filaActual) ?? libres[0];
+    if (!destino) return;
+    setEleccion(partida.id, renglon.sku, destino.clave, {
+      ...eleccionInicialDe(partida),
+      modo: "texto",
+    });
+    setQueVaElegido((m) => ({ ...m, [`${partida.id}:${renglon.sku}:${destino.clave}`]: true }));
+    setVistaAMano(null);
+    setLogoSel(null);
+    abrirLogotipoEn(destino.clave);
+    setAMano(3);
+  };
+  /** Quitar el texto enfocado con confirmación; el logotipo del pecho se queda. */
+  const pedirQuitarTexto = () => {
+    const clave = enfocada;
+    setConfirmar({
+      titulo: "¿Quitar este texto?",
+      detalle: "Sólo se quita el texto; el logotipo de esta zona se queda.",
+      accion: () => {
+        const otra = clavesElegidas.find((c) => c !== clave);
+        quitarPosicion(partida.id, renglon.sku, clave);
+        if (otra) setEnfocada(otra);
+      },
+    });
+  };
   /** La huella de un logotipo (la misma que agrupa `logotipos`). */
   const huellaDe = (e: Eleccion | undefined) =>
     e && e.modo === "imagen" && e.logo ? (e.arteDelCliente ? `arte:${e.logoNombre}` : e.logo) : "";
@@ -3567,34 +3671,131 @@ export function Editor({
                           }
                         />
                       ) : (
-                        <TextoCompleto
-                          el={el}
-                          pos={pos}
-                          lista={lista}
-                          piezasPorTalla={Object.fromEntries(
-                            renglones.map((r) => [r.talla, r.cantidad]),
+                        <>
+                          <ClaveDelTexto
+                            opciones={opcionesDeClaveDeTexto(listaValida(lista))}
+                            caben={clavesQueCaben(textosEnLaPrenda, enfocada)}
+                            usados={usadosSinEsta}
+                            valor={el.texto.clave ?? null}
+                            onElegir={(clave) => {
+                              const n = renglonesDeClave(clave);
+                              const texto = el.texto.texto.split("\n").slice(0, n).join("\n");
+                              setEleccion(partida.id, renglon.sku, enfocada, {
+                                texto: { ...el.texto, clave, texto },
+                              });
+                            }}
+                          />
+                          {el.texto.clave &&
+                            (() => {
+                              const opciones = posicionesDeTextoPermitidas(
+                                candidatasDeTexto(),
+                                el.texto.clave,
+                              );
+                              const actual = opciones.some((o) => o.clave === enfocada);
+                              return (
+                                <div
+                                  className="mt-3 space-y-1.5"
+                                  role="group"
+                                  aria-label="¿Dónde va el texto?"
+                                  data-testid="donde-va-el-texto"
+                                  data-en-su-lugar={actual ? "si" : "no"}
+                                >
+                                  <p className="text-[14px] font-bold text-foreground">
+                                    ¿Dónde va el texto?
+                                  </p>
+                                  {!actual && (
+                                    <p className="text-[12px] text-warning-foreground">
+                                      Elige una posición de texto del pecho para {el.texto.clave}.
+                                    </p>
+                                  )}
+                                  {opciones.length === 0 ? (
+                                    <p
+                                      className="text-[12px] text-warning-foreground"
+                                      data-testid="sin-posicion-de-texto"
+                                    >
+                                      Esta prenda no trae en el ERP una posición de texto en el
+                                      pecho para {el.texto.clave}.
+                                    </p>
+                                  ) : (
+                                    <ul className="grid gap-1.5 sm:grid-cols-2">
+                                      {opciones.map((o) => {
+                                        const ocupada =
+                                          o.clave !== enfocada &&
+                                          Boolean(renglon.elecciones[o.clave]);
+                                        return (
+                                          <li key={o.clave}>
+                                            <button
+                                              type="button"
+                                              data-testid="posicion-del-texto"
+                                              data-clave={o.clave}
+                                              data-lado={o.lado}
+                                              data-relacion={o.relacionConLogo}
+                                              aria-pressed={o.clave === enfocada}
+                                              disabled={ocupada}
+                                              onClick={() => moverTextoA(o.clave)}
+                                              className="press touch flex min-h-11 w-full flex-col items-start rounded-xl border border-border bg-card px-3 py-2 text-left aria-pressed:border-primary aria-pressed:bg-primary/10 disabled:opacity-50"
+                                            >
+                                              <span className="text-[13px] font-bold text-foreground">
+                                                {etiquetaDeTexto(o)}
+                                              </span>
+                                              <span className="text-[11px] text-muted-foreground">
+                                                {ocupada ? "Ya ocupada · " : ""}
+                                                {o.descripcion.trim()} · {o.clave}
+                                              </span>
+                                            </button>
+                                          </li>
+                                        );
+                                      })}
+                                    </ul>
+                                  )}
+                                  <button
+                                    type="button"
+                                    data-testid="quitar-texto"
+                                    onClick={pedirQuitarTexto}
+                                    className="text-[12px] font-semibold text-destructive underline"
+                                  >
+                                    Quitar este texto
+                                  </button>
+                                </div>
+                              );
+                            })()}
+                          {el.texto.clave && (
+                            <TextoCompleto
+                              asignacion={
+                                repartoDeLaPrenda.asignaciones.find(
+                                  (a) => a.posicion === enfocada,
+                                ) ?? null
+                              }
+                              usadosEnLaPrenda={repartoDeLaPrenda.usados}
+                              el={el}
+                              pos={pos}
+                              lista={lista}
+                              piezasPorTalla={Object.fromEntries(
+                                renglones.map((r) => [r.talla, r.cantidad]),
+                              )}
+                              anchoPorTallaCm={Object.fromEntries(
+                                renglones.map((r) => {
+                                  const m = delErp.origen
+                                    ? delErp.medidaEnTalla(enfocada, r.talla)
+                                    : null;
+                                  /* W3 (Usp_ObtieneCaracteresTextosPrendas:37): con la
+                                   * posición del ERP, sin ancho ni diámetro en la talla
+                                   * el SP mide contra 13 cm, no contra el tope del
+                                   * logotipo. Sin datos del ERP, el de siempre. */
+                                  return [
+                                    r.talla,
+                                    delErp.origen
+                                      ? (m?.ancho ?? m?.diametro ?? ANCHO_POR_OMISION_CM)
+                                      : (pos.maxCm ?? null),
+                                  ];
+                                }),
+                              )}
+                              onCambiar={(texto) =>
+                                setEleccion(partida.id, renglon.sku, enfocada, { texto })
+                              }
+                            />
                           )}
-                          anchoPorTallaCm={Object.fromEntries(
-                            renglones.map((r) => {
-                              const m = delErp.origen
-                                ? delErp.medidaEnTalla(enfocada, r.talla)
-                                : null;
-                              /* W3 (Usp_ObtieneCaracteresTextosPrendas:37): con la
-                               * posición del ERP, sin ancho ni diámetro en la talla
-                               * el SP mide contra 13 cm, no contra el tope del
-                               * logotipo. Sin datos del ERP, el de siempre. */
-                              return [
-                                r.talla,
-                                delErp.origen
-                                  ? (m?.ancho ?? m?.diametro ?? ANCHO_POR_OMISION_CM)
-                                  : (pos.maxCm ?? null),
-                              ];
-                            }),
-                          )}
-                          onCambiar={(texto) =>
-                            setEleccion(partida.id, renglon.sku, enfocada, { texto })
-                          }
-                        />
+                        </>
                       )}
                     </div>
                   )}
@@ -3607,6 +3808,32 @@ export function Editor({
                * (cierre/DatosDelAltaEnElCierre.tsx, cierre/TelasDeMuestra.tsx). Los
                * logotipos elegidos se ven en 4.2, flotando junto a la prenda.
                * Navegar y elegir posición: no es uno de los 6 toques. */}
+              {/* «+ TEXTO» JUNTO AL LOGOTIPO (Diego, 2026-11-23): un texto en el
+               * mismo pecho, en su clave de TEXTO, sin reemplazar el logotipo.
+               * Tope de 3 renglones por prenda, con su aviso fijo. */}
+              {el && conContenido(el) && (el.modo === "imagen" || el.texto.clave) && (
+                <div className="mt-3" data-testid="texto-junto-al-logotipo">
+                  <button
+                    type="button"
+                    data-testid="agregar-texto"
+                    disabled={repartoDeLaPrenda.libres <= 0}
+                    onClick={agregarTextoEnElPecho}
+                    className="press touch inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-dashed border-primary px-3 text-sm font-bold text-primary disabled:opacity-50"
+                  >
+                    <Plus className="size-4" aria-hidden /> Texto en el pecho
+                  </button>
+                  <p
+                    role="status"
+                    data-testid="tope-de-renglones"
+                    data-usados={repartoDeLaPrenda.usados}
+                    className="mt-1 text-[12px] text-muted-foreground"
+                  >
+                    {repartoDeLaPrenda.libres <= 0
+                      ? `Ya van ${MAX_RENGLONES_POR_PRENDA} de ${MAX_RENGLONES_POR_PRENDA} renglones de texto en esta prenda: no cabe otro texto.`
+                      : `${repartoDeLaPrenda.usados} de ${MAX_RENGLONES_POR_PRENDA} renglones de texto en esta prenda.`}
+                  </p>
+                </div>
+              )}
               {paso === 3 && logotipos.length > 0 && (
                 <div className="mt-3" data-testid="otro-logotipo">
                   {/* SIN CUENTA NI TIRA (Diego, 2026-10-24): «quita lo de abajo que dice
