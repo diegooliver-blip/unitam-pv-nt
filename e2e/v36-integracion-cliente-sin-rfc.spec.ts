@@ -81,7 +81,9 @@ test("la clave del cliente no se escribe en el renglón del RFC", async ({ page 
   await sugerencia.click();
   const tarjeta = page.getByTestId("tarjeta-del-cliente");
   await expect(tarjeta).toBeVisible();
-  await expect(page.getByTestId("tarjeta-nombre")).toHaveText(CON_CLAVE);
+  await expect(page.getByTestId("tarjeta-nombre")).toHaveText(
+    new RegExp(`^${CON_CLAVE}$`, "i"),
+  ); /* nombre propio en pantalla (2026-11-23) */
 
   /* LA TARJETA NO PUEDE CONTENER LA CLAVE como si fuera otro dato: sólo
    * nombre, correo y teléfono (Diego, 2026-11-06). */

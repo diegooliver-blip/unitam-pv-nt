@@ -1,7 +1,8 @@
 /* EL RESULTADO DEL BUSCADOR DE CLIENTE (Diego, 2026-11-23: «no me gusta ni el
  * círculo con las iniciales del cliente, ni la tipografía que usa para el
- * nombre»). Sin círculo: una franja de hilo a la izquierda que se enciende al
- * tocar, el nombre en la letra de pregunta (Playfair, pesada) y debajo la
+ * nombre»). Sin círculo ni Playfair: una franja de hilo a la izquierda que se
+ * enciende al tocar, el nombre en la sans de los tokens como nombre propio
+ * (sólo presentación, `nombre-propio.ts`) y debajo la
  * clave y la lista como etiquetas discretas. Colores, letras y tiempos salen
  * de los tokens; con reduced motion los tiempos valen 0 (tokens.css). */
 .cliente-resultado {
@@ -68,11 +69,11 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-family: var(--tela-letra-pregunta);
-  font-size: 1.2rem;
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.005em;
+  font-family: var(--font-family-base);
+  font-size: clamp(1.125rem, 1rem + 0.3vw, 1.25rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
   color: var(--tela-tinta);
   overflow-wrap: anywhere;
 }
@@ -135,4 +136,85 @@
   background: var(--tela-navy);
   color: var(--tela-fondo);
   transform: translateX(3px);
+}
+
+/* LA FICHA DE «¿SON SUS DATOS?» (Diego, 2026-11-23): el mismo lenguaje que el
+ * resultado. Sin círculo de iniciales: la franja azure encendida dice «este es
+ * el elegido»; nombre en la sans de los tokens; clave y lista como etiquetas;
+ * correo y teléfono como metadatos limpios. */
+.cliente-ficha {
+  position: relative;
+  overflow: hidden;
+  border: 1.5px solid var(--tela-azure);
+  border-radius: var(--tela-radio-l);
+  background: var(--tela-fondo);
+  box-shadow: var(--tela-sombra-2);
+  animation: cliente-ficha-entra var(--duration-base) var(--ease-out-expo) both;
+}
+.cliente-ficha::before {
+  content: "";
+  position: absolute;
+  inset: 14px auto 14px 10px;
+  width: 4px;
+  border-radius: 999px;
+  background: var(--tela-azure);
+}
+.cliente-ficha__cabeza {
+  padding: 18px 22px 14px 28px;
+  background: var(--tela-papel);
+}
+.cliente-ficha__nombre {
+  font-family: var(--font-family-base);
+  font-size: clamp(1.25rem, 1.05rem + 0.4vw, 1.375rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--tela-tinta);
+  overflow-wrap: anywhere;
+}
+.cliente-ficha__datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 4px 20px;
+  border-top: 1px solid var(--tela-borde);
+  padding: 10px 22px 12px 28px;
+}
+.cliente-ficha__dato {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+}
+.cliente-ficha__icono {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--tela-azure);
+}
+.cliente-ficha__rotulo {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--tela-texto-2);
+}
+.cliente-ficha__valor {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--tela-tinta);
+}
+.cliente-ficha__valor[data-falta] {
+  white-space: normal;
+  font-size: 0.875rem;
+  font-weight: 400;
+  font-style: italic;
+  color: var(--tela-texto-2);
+}
+@keyframes cliente-ficha-entra {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }

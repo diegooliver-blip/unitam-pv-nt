@@ -14,6 +14,7 @@ import { listaInicialDelCliente, listasDelCliente } from "@/lib/erp/listas-del-c
 import { useNivelAtras } from "@/lib/atras";
 import { useMarcarPaso } from "./navegacion";
 import { RepetirUltimoPedido } from "./ComprasAnteriores";
+import { nombrePropio } from "@/lib/nombre-propio";
 import "./cliente-tela.css";
 
 /** Lo más que el esqueleto espera al ERP antes de soltar lo que ya hay. */
@@ -433,7 +434,7 @@ export function Paso1Cliente({
                       className="cliente-resultado"
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="cliente-resultado__nombre">{c.nombre}</span>
+                        <span className="cliente-resultado__nombre">{nombrePropio(c.nombre)}</span>
                         <span className="cliente-resultado__meta">
                           <span
                             className="cliente-resultado__chip"
@@ -586,6 +587,8 @@ export function Paso1Cliente({
           {reconocido && (
             <TarjetaDelCliente
               nombre={e.cliente}
+              clave={e.clienteClave}
+              lista={e.lista}
               correo={e.correo}
               telefono={e.telefono}
               enCamino={fichaEnCamino}
@@ -629,30 +632,30 @@ export function Paso1Cliente({
   );
 }
 
-/** La tarjeta del cliente elegido: su nombre completo, su correo y su
- *  teléfono, con el papel y la tinta de la tela. Un dato que el ERP no trae se
- *  dice en cursiva tenue; nunca se rellena. */
+/** La tarjeta del cliente elegido (Diego, 2026-11-23: sin círculo de
+ *  iniciales y sin la letra de pregunta en el nombre). Franja de hilo azure a
+ *  la izquierda, el nombre en la sans de los tokens como nombre propio (sólo
+ *  presentación), clave y lista como etiquetas, y correo y teléfono como
+ *  metadatos. Un dato que el ERP no trae se dice en cursiva tenue; nunca se
+ *  rellena. */
 function TarjetaDelCliente({
   nombre,
+  clave,
+  lista,
   correo,
   telefono,
   enCamino,
   sinConsultar = false,
 }: {
   nombre: string;
+  clave: string;
+  lista: string;
   correo: string;
   telefono: string;
   enCamino: boolean;
   /** La ficha del ERP no se pudo leer: lo que falta no es «sin registrar». */
   sinConsultar?: boolean;
 }) {
-  const iniciales = nombre
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((p) => p.charAt(0))
-    .join("")
-    .toUpperCase();
   const correoLimpio = correo.trim();
   const correoOk = correoLimpio !== "" && correoValido(correoLimpio);
   const telOk = telefonoCompleto(telefono);
@@ -678,48 +681,36 @@ function TarjetaDelCliente({
     <article
       data-testid="tarjeta-del-cliente"
       aria-label="Datos del cliente"
-      className="mx-auto mt-2 w-full max-w-xl overflow-hidden rounded-[var(--tela-radio-l)] border border-[var(--tela-papel-borde)] bg-[var(--tela-papel)] shadow-[var(--tela-sombra-2)]"
+      className="cliente-ficha mx-auto mt-2 w-full max-w-xl"
     >
-      <div className="flex items-center gap-4 px-6 pt-6 pb-5 [@media(max-height:780px)]:pt-3 [@media(max-height:780px)]:pb-3">
-        <span
-          aria-hidden
-          className="grid size-14 shrink-0 place-items-center rounded-full bg-[var(--tela-navy)] font-[family-name:var(--tela-letra-pregunta)] text-xl font-semibold text-white"
-        >
-          {iniciales}
-        </span>
-        <div className="min-w-0 flex-1">
-          <span className="block text-[11px] font-bold tracking-[0.18em] text-[var(--tela-azure)] uppercase">
-            Nombre completo
-          </span>
-          <h3
-            data-testid="tarjeta-nombre"
-            className="font-[family-name:var(--tela-letra-pregunta)] text-[clamp(1.35rem,1rem+1vw,1.75rem)] leading-tight font-semibold break-words text-[var(--tela-tinta)]"
+      <div className="cliente-ficha__cabeza">
+        <h3 data-testid="tarjeta-nombre" className="cliente-ficha__nombre" title={nombre}>
+          {nombrePropio(nombre)}
+        </h3>
+        <div className="cliente-resultado__meta">
+          <span
+            className="cliente-resultado__chip"
+            data-tipo="clave"
+            data-falta={clave.trim() ? undefined : ""}
           >
-            {nombre}
-          </h3>
+            {clave.trim() || "Sin clave registrada"}
+          </span>
+          {lista.trim() && (
+            <span className="cliente-resultado__chip" data-tipo="lista">
+              Lista {lista}
+            </span>
+          )}
         </div>
       </div>
-      <dl className="grid border-t border-dashed border-[var(--tela-borde)] sm:grid-cols-2">
-        {renglones.map(({ Icono, rotulo, valor, falta }, i) => (
-          <div
-            key={rotulo}
-            className={`flex items-start gap-3 px-6 py-4 [@media(max-height:780px)]:py-2.5 ${
-              i > 0
-                ? "border-t border-dashed border-[var(--tela-borde)] sm:border-t-0 sm:border-l"
-                : ""
-            }`}
-          >
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--tela-azure-suave)] text-[var(--tela-navy)]">
-              <Icono className="size-4" aria-hidden />
-            </span>
+      <dl className="cliente-ficha__datos">
+        {renglones.map(({ Icono, rotulo, valor, falta }) => (
+          <div key={rotulo} className="cliente-ficha__dato">
+            <Icono className="cliente-ficha__icono" aria-hidden />
             <div className="min-w-0 flex-1">
-              <dt className="text-xs font-semibold text-[var(--tela-texto-2)]">{rotulo}</dt>
+              <dt className="cliente-ficha__rotulo">{rotulo}</dt>
               <dd
-                className={
-                  valor
-                    ? "truncate text-base font-semibold text-[var(--tela-tinta)]"
-                    : "text-sm text-[var(--tela-texto-2)] italic"
-                }
+                className="cliente-ficha__valor"
+                data-falta={valor ? undefined : ""}
                 title={valor ?? undefined}
               >
                 {valor ?? falta}
