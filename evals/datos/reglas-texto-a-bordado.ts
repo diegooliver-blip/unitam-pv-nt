@@ -6,6 +6,7 @@ import {
   limpiarAlfa,
   llaveDelTexto,
   paletaDelTexto,
+  PASO_HILO_TEXTO_MM,
   PX_POR_MM_TEXTO,
   type TextoABordar,
 } from "@/lib/texto-a-bordado";
@@ -137,29 +138,67 @@ console.log("paleta y alfa limpio");
   comprobar("cada píxel toma SU hilo", d[8] === 0xc8 && d[9] === 0xa2 && d[10] === 0x4a);
 }
 
-console.log("el motor: letras en satín");
+console.log("el motor: letras en satín de columna");
 {
-  /* Una «I» de 10 mm × 1.6 mm a 10 px/mm, como sale del rasterizado. */
-  const w = 60;
-  const h = 140;
+  comprobar("densidad del texto ≥ 20 px/mm", PX_POR_MM_TEXTO >= 20);
+  comprobar(
+    "separación de puntada 0.35–0.45 mm",
+    PASO_HILO_TEXTO_MM >= 0.35 && PASO_HILO_TEXTO_MM <= 0.45,
+  );
+  /* Una «I» de 10 mm × 1.6 mm a la densidad del texto. */
+  const mmPx = 1 / PX_POR_MM_TEXTO;
+  const w = Math.round(6 / mmPx);
+  const h = Math.round(14 / mmPx);
+  const x0 = Math.round(2.2 / mmPx);
+  const x1 = Math.round(3.8 / mmPx);
+  const y0 = Math.round(2 / mmPx);
+  const y1 = Math.round(12 / mmPx);
   const data = new Uint8ClampedArray(w * h * 4);
-  for (let y = 20; y < 120; y++)
-    for (let x = 22; x < 38; x++) {
-      const i = (y * w + x) * 4;
-      data.set([0x1b, 0x2a, 0x4a, 255], i);
-    }
+  for (let y = y0; y < y1; y++)
+    for (let x = x0; x < x1; x++) data.set([0x1b, 0x2a, 0x4a, 255], (y * w + x) * 4);
   const t0 = performance.now();
   const r = bordadoRealista(
     { data, width: w, height: h },
     {
       tecnica: "bordado",
       paleta: [{ r: 0x1b, g: 0x2a, b: 0x4a }],
-      mmPorPx: 0.1,
-      pasoHiloMm: 1,
+      mmPorPx: mmPx,
+      pasoHiloMm: PASO_HILO_TEXTO_MM,
     },
   );
   const ms = performance.now() - t0;
-  comprobar("trazo de letra → satín", r.preparado.enSatin >= 1 && r.preparado.regiones === 1);
+  const p = r.preparado;
+  comprobar("trazo de letra → satín", p.enSatin >= 1 && p.regiones === 1);
+  /* En el tramo recto de la «I» (lejos de las puntas) la puntada va de orilla
+   * a orilla: horizontal, perpendicular al eje vertical del trazo. */
+  let cruzan = 0;
+  let total = 0;
+  for (let y = y0 + 40; y < y1 - 40; y++)
+    for (let x = x0 + 2; x < x1 - 2; x++) {
+      const i = y * w + x;
+      total++;
+      if (Math.abs(p.hiloX[i]!) > 0.95) cruzan++;
+    }
+  comprobar(
+    "la puntada cruza el trazo (⊥ al eje)",
+    cruzan / total > 0.95,
+    `${((100 * cruzan) / total).toFixed(1)} %`,
+  );
+  /* La cresta del hilo cambia A LO LARGO del eje (una puntada tras otra) y es
+   * continua A LO ANCHO (cada puntada es una sola franja de orilla a orilla). */
+  const xc = Math.round((x0 + x1) / 2);
+  let aLoLargo = 0;
+  for (let y = y0 + 40; y < y1 - 40; y++)
+    aLoLargo = Math.max(aLoLargo, Math.abs(p.cresta[(y + 1) * w + xc]! - p.cresta[y * w + xc]!));
+  let aLoAncho = 0;
+  const ym = Math.round((y0 + y1) / 2);
+  for (let x = x0 + 4; x < x1 - 5; x++)
+    aLoAncho = Math.max(aLoAncho, Math.abs(p.cresta[ym * w + x + 1]! - p.cresta[ym * w + x]!));
+  comprobar(
+    "puntada continua de lado a lado, no cuentas",
+    aLoLargo > 0.05 && aLoAncho < aLoLargo / 3,
+    `Δ largo ${aLoLargo.toFixed(3)} · Δ ancho ${aLoAncho.toFixed(3)}`,
+  );
   comprobar("la capa del hilo mide lo mismo que la letra", r.hilo.length === data.length);
   let fueraOpaco = 0;
   for (let i = 0; i < data.length; i += 4)

@@ -17,7 +17,12 @@ import {
   type Caja,
 } from "@/lib/texto-junto-al-logo";
 import { BordadoRealista } from "@/components/erp/bordado/portal/realista/BordadoRealista";
-import { PASO_HILO_TEXTO_MM, paletaDelTexto, type TextoABordar } from "@/lib/texto-a-bordado";
+import {
+  PASO_HILO_TEXTO_MM,
+  PX_POR_MM_TEXTO,
+  paletaDelTexto,
+  type TextoABordar,
+} from "@/lib/texto-a-bordado";
 import { hayCanvas, urlDelTexto } from "@/lib/texto-a-bordado-navegador";
 
 /** El texto pasa por el mismo motor de bordado que el logotipo (satín, relieve,
@@ -300,6 +305,7 @@ export function TextoEnLaPrenda({
           anchoMm={m.anchoCm * 10}
           paleta={paletaDelTexto(bloque)}
           pasoHiloMm={PASO_HILO_TEXTO_MM}
+          pxPorMm={PX_POR_MM_TEXTO}
           alterno={plano}
         />
       ) : (

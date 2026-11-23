@@ -17,15 +17,21 @@ import type { ColorRgb } from "@/components/erp/bordado/portal/realista/bordado-
  * de la caja de siempre (la del viewBox de `TextoEnLaPrenda`); si el texto es
  * muy largo se baja la DENSIDAD (px por mm), nunca el tamaño en cm. */
 
-/** Densidad del rasterizado: px por mm de la medida real. */
-export const PX_POR_MM_TEXTO = 10;
+/** Densidad del rasterizado y del cálculo: px por mm de la medida real.
+ *  Segunda vuelta (2026-11-23): a 8 px/mm —el mínimo de 384 px del logotipo—
+ *  la puntada se leía como cuentas; a 24 px/mm cada puntada de satín mide
+ *  ~10 px y se lee hilo. `BordadoRealista` la recibe como `pxPorMm` y no la
+ *  topa al lado mínimo/máximo del logotipo. */
+export const PX_POR_MM_TEXTO = 24;
 /** Lado máximo del lienzo; por encima se baja la densidad, no la medida. */
-export const LADO_MAX_TEXTO_PX = 1600;
-/** Grosor del hilo en la vista para el texto, en mm. El logotipo usa 3.5 mm
- *  (`PASO_HILO_VISTA_MM`), que en una letra de 1 cm deja dos o tres hilos y la
- *  letra se lee como manchón; a 1 mm el satín cruza cada trazo como en la
- *  prenda. */
-export const PASO_HILO_TEXTO_MM = 1;
+export const LADO_MAX_TEXTO_PX = 2400;
+/** Separación entre puntadas del satín de la letra, en mm (0.35–0.45 en un
+ *  nombre bordado real). El logotipo usa 3.5 mm en la vista
+ *  (`PASO_HILO_VISTA_MM`); en una letra de 7 mm eso deja dos hilos y se veían
+ *  perlas. La dirección la pone el motor: perpendicular al eje de cada trazo
+ *  (gradiente de la distancia al borde), así que la puntada cruza el trazo de
+ *  orilla a orilla y gira con las curvas. */
+export const PASO_HILO_TEXTO_MM = 0.4;
 /** Cuántos bordados de texto se guardan en memoria. */
 export const TOPE_CACHE_TEXTO = 64;
 

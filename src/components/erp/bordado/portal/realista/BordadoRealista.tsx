@@ -35,6 +35,8 @@ import type { MensajeAlBordado, MensajeDelBordado } from "./bordado-realista-wor
 const PX_POR_MM = 6;
 const LADO_MIN = 384;
 const LADO_MAX = 1400;
+/** Tope con densidad propia (`pxPorMm`): un nombre de 12 cm a 20 px/mm. */
+const LADO_MAX_PROPIA = 2400;
 /** Sin medida: este lado. */
 const LADO_SIN_MEDIDA = 640;
 /** Cambia si cambia el cálculo: lo guardado con otra versión no se usa. */
@@ -82,6 +84,7 @@ function llaveDe(
   anchoMm: number | undefined,
   paleta: ColorRgb[] | undefined,
   pasoHiloMm?: number,
+  pxPorMm?: number,
 ) {
   return [
     huella(src),
@@ -90,6 +93,7 @@ function llaveDe(
     anchoMm?.toFixed(1) ?? "",
     paleta?.map((c) => `${Math.round(c.r)},${Math.round(c.g)},${Math.round(c.b)}`).join(";") ?? "",
     ...(pasoHiloMm ? [`h${pasoHiloMm}`] : []),
+    ...(pxPorMm ? [`d${pxPorMm}`] : []),
   ].join("|");
 }
 
@@ -289,6 +293,7 @@ function resultadoDe(
   anchoMm: number | undefined,
   paleta: ColorRgb[] | undefined,
   pasoHiloMm?: number,
+  pxPorMm?: number,
 ): Promise<Resultado> {
   const hay = EN_CURSO.get(llave);
   if (hay) return hay;
@@ -300,8 +305,13 @@ function resultadoDe(
       const nh = img.naturalHeight || 1;
       const lado = Math.max(nw, nh);
       const ladoMm = anchoMm ? (anchoMm * lado) / nw : undefined;
+      /* Con densidad propia (el texto, 2026-11-23) no se topa al mínimo ni al
+       * máximo del logotipo: la letra necesita ≥ 20 px/mm para que se lea la
+       * puntada de satín. */
       const res = ladoMm
-        ? Math.round(Math.min(LADO_MAX, Math.max(LADO_MIN, ladoMm * PX_POR_MM)))
+        ? pxPorMm
+          ? Math.round(Math.min(LADO_MAX_PROPIA, ladoMm * pxPorMm))
+          : Math.round(Math.min(LADO_MAX, Math.max(LADO_MIN, ladoMm * PX_POR_MM)))
         : LADO_SIN_MEDIDA;
       const w = Math.max(1, Math.round((nw * res) / lado));
       const h = Math.max(1, Math.round((nh * res) / lado));
@@ -341,6 +351,7 @@ export function BordadoRealista({
   anchoMm,
   paleta,
   pasoHiloMm,
+  pxPorMm,
   alterno,
 }: {
   src: string;
@@ -352,10 +363,12 @@ export function BordadoRealista({
   paleta?: ColorRgb[] | undefined;
   /** Grosor del hilo en la vista, en mm (por omisión el del logotipo). */
   pasoHiloMm?: number | undefined;
+  /** Densidad propia del cálculo, px por mm (por omisión la del logotipo). */
+  pxPorMm?: number | undefined;
   /** Lo que se ve mientras calcula o si el arte no se deja leer. */
   alterno: ReactNode;
 }) {
-  const llave = llaveDe(src, tecnica, luzGrados, anchoMm, paleta, pasoHiloMm);
+  const llave = llaveDe(src, tecnica, luzGrados, anchoMm, paleta, pasoHiloMm, pxPorMm);
   const [estado, setEstado] = useState<{ llave: string; res: Resultado | null; fallo: boolean }>(
     () => ({ llave, res: LISTOS.get(llave) ?? null, fallo: false }),
   );
@@ -363,7 +376,7 @@ export function BordadoRealista({
   useEffect(() => {
     if (LISTOS.has(llave)) return;
     let vivo = true;
-    resultadoDe(llave, src, tecnica, luzGrados, anchoMm, paleta, pasoHiloMm)
+    resultadoDe(llave, src, tecnica, luzGrados, anchoMm, paleta, pasoHiloMm, pxPorMm)
       .then((res) => vivo && setEstado({ llave, res, fallo: false }))
       .catch(() => vivo && setEstado({ llave, res: null, fallo: true }));
     return () => {
