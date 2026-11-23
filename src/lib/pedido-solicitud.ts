@@ -145,6 +145,7 @@ function partidaSolicitada(p: Partida): PartidaSolicitada {
               altoLetraCm: e.texto.altoLetraCm,
               hiloClave: e.texto.hiloClave,
               tipoLetra: e.texto.tipoLetra,
+              ...(e.modo === "texto" && e.texto.clave ? { clave: e.texto.clave } : {}),
               ...(e.texto.porRenglon
                 ? { porRenglon: e.texto.porRenglon.map((r) => ({ ...r })) }
                 : {}),

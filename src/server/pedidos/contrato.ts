@@ -100,6 +100,8 @@ export const EsquemaBordado = z.strictObject({
       )
       .max(5000)
       .optional(),
+    /* La clave elegida del texto (texto-reparto.ts); opcional = compatible. */
+    clave: z.enum(["LG006A", "LG007A"]).optional(),
   }),
   /** Tap 4 de los seis intocables: el cliente ya vio este bordado. */
   generado: z.boolean(),

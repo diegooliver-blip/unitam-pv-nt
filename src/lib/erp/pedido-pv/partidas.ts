@@ -19,7 +19,9 @@ import { genericoDeSku } from "@/lib/posiciones-de-la-prenda";
 import { encuadreDe, enMostrador, POSICIONES_PREVIA } from "@/lib/bordado";
 import { usosDeClave } from "@/lib/mapa-de-posiciones";
 import { refLogoDe } from "./logotipos";
+import { renglonesDeClave, textosDeLaPrenda, type AsignacionDeTexto } from "@/lib/texto-reparto";
 import {
+  cuantosTextosDeClave,
   cuantosTextosDeRuta,
   HUECO_RUTA_123,
   rutaDelTexto,
@@ -447,11 +449,15 @@ export function seccionPartidas(
     posicion: string,
     texto: string,
     precioServidor: number | undefined,
+    asignado: AsignacionDeTexto | null = null,
   ) => {
     /* La regla ÚNICA del cobro (texto-bordado.ts `cuantosTextosDeRuta` →
-     * textos-bordados.ts `articuloDeRuta`), la misma de calculo.ts y del NT. */
-    const ruta = rutaDelTexto(texto);
-    const cuantos: CuantosTextos = cuantosTextosDeRuta(ruta, posicion);
+     * textos-bordados.ts `articuloDeRuta`), la misma de calculo.ts y del NT.
+     * Con reparto (texto-reparto.ts, R9): la clave ELEGIDA y su ruta. */
+    const ruta = asignado ? asignado.ruta : rutaDelTexto(texto);
+    const cuantos: CuantosTextos = asignado
+      ? renglonesDeClave(asignado.clave)
+      : cuantosTextosDeRuta(ruta, posicion);
     const tamanio = cuantos === 2 ? SKU_TEXTO_2 : SKU_TEXTO_1;
     if (ruta.length > 2) falta("pvPedKitLog.ruta", HUECO_RUTA_123, "sistemas");
     const pos = posicionCompletaDe(posicion, rc.modelo, "Bordado");
@@ -504,11 +510,17 @@ export function seccionPartidas(
   for (const rc of registro.calculado.renglones) {
     const par = sol.partidas[rc.partidaOrdinal - 1];
     const ren = par?.renglones[rc.renglonOrdinal - 1];
+    const prendaT = textosDeLaPrenda(ren?.bordados ?? [], (p) => cuantosTextosDeClave(p) === 2);
     for (const b of ren?.bordados ?? []) {
       const delServidor = rc.bordados?.find((x) => x.posicion === b.posicion);
       if (b.modo !== "imagen") {
-        if (b.modo === "texto" && b.texto.texto.trim() !== "")
-          textoAlKit(rc, par, b.posicion, b.texto.texto, delServidor?.precioUnitario);
+        if (b.modo === "texto" && b.texto.texto.trim() !== "") {
+          const asignado = prendaT.modo === "reparto" ? prendaT.rutaDe(b.posicion) : null;
+          /* Sin lugar en el reparto (excede 3 renglones): su motivo ya va en
+           * pvpednombre (textos-entrega.ts); no se cobra a escondidas. */
+          if (prendaT.modo !== "reparto" || asignado)
+            textoAlKit(rc, par, b.posicion, b.texto.texto, delServidor?.precioUnitario, asignado);
+        }
         continue;
       }
       /* La clave del kit con el escalón COBRADO (la medida con la regla del NT,
