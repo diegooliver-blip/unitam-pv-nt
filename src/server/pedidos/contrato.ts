@@ -102,6 +102,9 @@ export const EsquemaBordado = z.strictObject({
       .optional(),
     /* La clave elegida del texto (texto-reparto.ts); opcional = compatible. */
     clave: z.enum(["LG006A", "LG007A"]).optional(),
+    /* D3 (texto-separacion.ts): lado y separación respecto al logotipo. */
+    lado: z.enum(["arriba", "abajo"]).optional(),
+    separacionCm: z.number().finite().min(0.5).max(10).optional(),
   }),
   /** Tap 4 de los seis intocables: el cliente ya vio este bordado. */
   generado: z.boolean(),

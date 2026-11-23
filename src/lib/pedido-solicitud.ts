@@ -146,6 +146,10 @@ function partidaSolicitada(p: Partida): PartidaSolicitada {
               hiloClave: e.texto.hiloClave,
               tipoLetra: e.texto.tipoLetra,
               ...(e.modo === "texto" && e.texto.clave ? { clave: e.texto.clave } : {}),
+              ...(e.modo === "texto" && e.texto.lado ? { lado: e.texto.lado } : {}),
+              ...(e.modo === "texto" && e.texto.separacionCm != null
+                ? { separacionCm: e.texto.separacionCm }
+                : {}),
               ...(e.texto.porRenglon
                 ? { porRenglon: e.texto.porRenglon.map((r) => ({ ...r })) }
                 : {}),

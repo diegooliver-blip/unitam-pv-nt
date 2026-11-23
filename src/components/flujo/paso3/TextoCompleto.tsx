@@ -1,5 +1,18 @@
-import { Fragment, useEffect, useState } from "react";
-import { Check, ClipboardList, Plus, Trash2, Wand2, X } from "lucide-react";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { Check, ClipboardList, Minus, Plus, Trash2, Wand2, X } from "lucide-react";
+import { fotoDe } from "@/lib/fotos";
+import { vistaDeLaPosicion } from "@/lib/mapa-de-posiciones";
+import { posicionesParaDibujar } from "@/lib/calibracion-de-dibujo";
+import { mismaZona, relacionConElLogo } from "@/lib/texto-junto-al-logo";
+import {
+  SEPARACION_MAX_CM,
+  SEPARACION_MIN_CM,
+  SEPARACION_PASO_CM,
+  cmLegible,
+  respectoAlLogo,
+  separacionValida,
+} from "@/lib/texto-separacion";
+import { BordadoCompuesto } from "./BordadoCompuesto";
 import { formatoMXN, type Lista } from "@/lib/precios";
 import {
   MAX_RENGLONES_POR_PRENDA,
@@ -14,7 +27,7 @@ import {
   type PosicionPrevia,
   type RenglonDeTexto,
 } from "@/lib/bordado";
-import { type Eleccion } from "@/lib/pedido-erp";
+import { type Eleccion, usePedido } from "@/lib/pedido-erp";
 import { HILOS_DISPONIBLES, cveColorDelErp } from "@/lib/catalogo-hilos";
 import {
   FUENTES_PARA_PRENDA,
@@ -65,6 +78,111 @@ import { ConfirmarAccion } from "@/components/ConfirmarAccion";
  */
 
 const NOMBRE_DEL_RENGLON = ["Nombre", "Departamento", "Texto 3"] as const;
+
+/** Cuánto se acerca la vista en vivo al pecho (la prenda 3:4 entera = 1). */
+const ACERCAMIENTO_EN_VIVO = 2.6;
+
+/** DÓNDE VIVE ESTE TEXTO EN EL PEDIDO (D7, 2026-11-23): la partida, el renglón
+ *  de talla y la clave de la elección, para componer la escena de su pecho sin
+ *  pedirle nada nuevo al estudio. Se busca la elección por identidad; si el
+ *  estudio la pasó copiada, por su clave. */
+function useLugarDelTexto(el: Eleccion, pos: PosicionPrevia) {
+  const { partidas } = usePedido();
+  return useMemo(() => {
+    let porClave: {
+      modelo: string;
+      renglon: (typeof partidas)[number]["renglones"][number];
+    } | null = null;
+    for (const p of partidas)
+      for (const r of p.renglones) {
+        if (r.elecciones[pos.clave] === el) return { modelo: p.modelo, renglon: r };
+        if (!porClave && r.elecciones[pos.clave]?.modo === "texto")
+          porClave = { modelo: p.modelo, renglon: r };
+      }
+    return porClave;
+  }, [partidas, el, pos.clave]);
+}
+
+/** El logotipo de la zona del texto (mismo pecho), si lo hay. */
+function logoDeLaZona(
+  elecciones: Record<string, Eleccion | undefined>,
+  sku: string | undefined,
+  clave: string,
+): { texto: PosicionPrevia | null; logo: PosicionPrevia | null } {
+  const dib = posicionesParaDibujar(elecciones as Record<string, Eleccion>, sku);
+  const texto = dib.find((p) => p.clave === clave) ?? null;
+  const logo =
+    (texto &&
+      dib.find(
+        (p) =>
+          p.clave !== clave &&
+          mismaZona(p, texto) &&
+          elecciones[p.clave]?.modo === "imagen" &&
+          !!elecciones[p.clave]?.logo,
+      )) ??
+    null;
+  return { texto, logo };
+}
+
+/** LA PRENDA NO DESAPARECE MIENTRAS SE ESCRIBE (D7, defecto 7 del recorrido
+ *  23-nov). Escena del pecho de la posición con su logotipo y el texto tal como
+ *  se está escribiendo, con la letra y el hilo de cada renglón. Consume
+ *  `BordadoCompuesto` sin tocarlo: lo acerca al pecho con un recorte. El texto
+ *  llega con un debounce corto para no recomponer la escena en cada tecla. */
+function VistaEnVivo({
+  el,
+  pos,
+  etiqueta,
+}: {
+  el: Eleccion;
+  pos: PosicionPrevia;
+  etiqueta: string;
+}) {
+  const lugar = useLugarDelTexto(el, pos);
+  const [texto, setTexto] = useState(el.texto);
+  useEffect(() => {
+    const id = setTimeout(() => setTexto(el.texto), 120);
+    return () => clearTimeout(id);
+  }, [el.texto]);
+  if (!lugar) return null;
+  const foto = fotoDe(lugar.modelo);
+  const elecciones = Object.fromEntries(
+    Object.entries(lugar.renglon.elecciones).filter(([, e]) => e && !e.sinPosicion),
+  ) as Record<string, Eleccion>;
+  elecciones[pos.clave] = { ...el, texto };
+  const { texto: enDibujo, logo } = logoDeLaZona(elecciones, lugar.renglon.sku, pos.clave);
+  const ancla = enDibujo ?? pos;
+  const vista = vistaDeLaPosicion(ancla);
+  /* El centro del recorte: entre el texto y su logotipo (el grupo en cuadro). */
+  const cx = logo ? (ancla.xPct + logo.xPct) / 2 : ancla.xPct;
+  const cy = logo ? (ancla.yPct + logo.yPct) / 2 : ancla.yPct;
+  const z = ACERCAMIENTO_EN_VIVO;
+  /* Marco 4:3; la prenda 3:4 adentro, z veces su ancho. Los márgenes en % se
+   * miden contra el ANCHO del marco, también el vertical. */
+  const izquierda = Math.min(0, Math.max(100 - 100 * z, 50 - cx * z));
+  const arriba = Math.min(0, Math.max(75 - 100 * z * (4 / 3), 37.5 - cy * z * (4 / 3)));
+  return (
+    <figure className="tc-vivo" data-testid="texto-en-vivo" data-con-logo={logo ? "si" : "no"}>
+      <div className="tc-vivo-marco">
+        <div
+          className="tc-vivo-prenda"
+          style={{ width: `${100 * z}%`, marginLeft: `${izquierda}%`, marginTop: `${arriba}%` }}
+        >
+          <BordadoCompuesto
+            foto={foto}
+            vista={vista}
+            renglon={{ elecciones, sku: lugar.renglon.sku }}
+            mini
+            aumento={z}
+          />
+        </div>
+      </div>
+      <figcaption className="tc-vivo-pie" data-testid="texto-en-vivo-etiqueta">
+        {etiqueta}
+      </figcaption>
+    </figure>
+  );
+}
 const HILOS_CON_CLAVE = HILOS_DISPONIBLES.filter((h) => cveColorDelErp(h.clave) != null);
 
 /** Familia de la VISTA PREVIA de cada letra del ERP. Aproximada: la puntada
@@ -114,6 +232,17 @@ export function TextoCompleto({
   const numeroDe = (i: number) => asignacion?.renglones[i] ?? i + 1;
   const [quitando, setQuitando] = useState<number | null>(null);
   const [pegar, setPegar] = useState<string | null>(null);
+  /* D3 · lado y separación respecto al logotipo de la zona (sólo si lo hay). */
+  const lugar = useLugarDelTexto(el, pos);
+  const conLogo = lugar
+    ? !!logoDeLaZona(lugar.renglon.elecciones, lugar.renglon.sku, pos.clave).logo
+    : false;
+  const relErp = relacionConElLogo(pos.descripcion);
+  const sepVista = t.separacionCm ?? separacionValida(relErp.separacionCm ?? SEPARACION_MIN_CM);
+  const respecto = conLogo
+    ? respectoAlLogo({ lado: t.lado ?? relErp.lado ?? undefined, separacionCm: sepVista })
+    : null;
+  const etiquetaVivo = [pos.nombre, respecto].filter(Boolean).join(" · ");
   const porPieza = (t.nombresPorPieza?.length ?? 0) > 0;
   const totalPiezas = Object.values(piezasPorTalla).reduce((s, n) => s + n, 0);
 
@@ -460,406 +589,494 @@ export function TextoCompleto({
   );
 
   return (
-    <div className="texto-completo min-w-0 space-y-2.5" data-testid="texto-completo">
-      {lineas.map((linea, i) => {
-        const e = efectivo(i);
-        const fuente = fuenteDeTexto(e.tipoLetra);
-        const n = (i + 1) as 1 | 2 | 3;
-        /* Con un nombre por pieza, la muestra es el PRIMER nombre que la letra
-         * no puede escribir (si lo hay): el aviso de carácter revisa todos,
-         * no sólo el primero (revisor del cierre, 2026-11-14). */
-        const nombres = (t.nombresPorPieza ?? []).map((x) => x.textos[0] ?? "").filter(Boolean);
-        const muestra =
-          i === 0 && porPieza
-            ? ((fuente && nombres.find((x) => caracteresNoValidos(x.trim(), fuente.cve).length)) ??
-              nombres[0] ??
-              "")
-            : linea;
-        /* C1 ya lo dice `aviso-letra` con el carácter y las letras que sí lo traen:
-         * un solo aviso, no tres (Diego, 2026-11-14). */
-        const fallosR = revision.fallos.filter((f) => f.renglon === n && f.regla !== "C1");
-        const malos = fuente ? caracteresNoValidos(muestra.trim(), fuente.cve) : [];
-        const ancho = fuente && muestra.trim() ? anchoDelErpCm(muestra, fuente.cve) : null;
-        const hilo = e.hiloClave ? HILOS_DISPONIBLES.find((h) => h.clave === e.hiloClave) : null;
-        return (
-          <section
-            key={i}
-            data-testid={`renglon-${n}`}
-            className="tc-renglon rounded-2xl border border-border bg-card p-3"
-          >
-            <header className="flex items-center justify-between gap-2">
-              <span className="text-[13px] font-bold text-foreground">
-                {claveT ? `Texto ${numeroDe(i)}` : `${n} · ${NOMBRE_DEL_RENGLON[i]}`}
-              </span>
-              <span className="flex items-center gap-2">
-                <span
-                  data-testid={`contador-${n}`}
-                  className={`text-[11px] font-semibold tabular-nums ${
-                    linea.length > largoMax ? "text-destructive" : "text-muted-foreground"
-                  }`}
-                >
-                  {linea.length}/{largoMax}
-                </span>
-                {lineas.length > 1 && !claveT && (
-                  <button
-                    type="button"
-                    aria-label={`Quitar el renglón ${n}`}
-                    data-testid={`quitar-renglon-${n}`}
-                    onClick={() => (linea.trim() ? setQuitando(i) : quitar(i))}
-                    className="press tc-tap grid size-9 place-items-center rounded-xl text-muted-foreground"
-                  >
-                    <Trash2 className="size-4" />
-                  </button>
-                )}
-              </span>
-            </header>
-
-            {i === 0 && porPieza ? (
-              listaPorPieza
-            ) : (
-              <input
-                value={linea}
-                maxLength={largoMax + 10}
-                onChange={(ev) => {
-                  const nuevas = [...lineas];
-                  nuevas[i] = ev.target.value.replace(/\n/g, " ");
-                  escribe(nuevas);
-                }}
-                placeholder={NOMBRE_DEL_RENGLON[i]}
-                aria-label={
-                  n === 1
-                    ? "Texto que va bordado"
-                    : `Texto del renglón ${n} (${NOMBRE_DEL_RENGLON[i]})`
-                }
-                data-testid={`texto-renglon-${n}`}
-                className="mt-1.5 h-12 w-full rounded-xl border border-input bg-card px-3 text-base font-semibold outline-none transition-[border-color,box-shadow] focus:border-primary focus:ring-4 focus:ring-ring/20"
-              />
-            )}
-
-            {i === 0 && interruptor}
-
-            {!(i === 0 && porPieza) && linea.trim() && (
-              <div
-                role="group"
-                aria-label={`Mayúsculas y minúsculas del renglón ${n}`}
-                className="mt-1.5 flex flex-wrap gap-1.5"
-                data-testid={`conversiones-${n}`}
+    <div className="texto-completo tc-con-vivo min-w-0" data-testid="texto-completo">
+      <div className="tc-rejilla">
+        <VistaEnVivo el={el} pos={pos} etiqueta={etiquetaVivo} />
+        <div className="tc-campos min-w-0 space-y-2.5">
+          {lineas.map((linea, i) => {
+            const e = efectivo(i);
+            const fuente = fuenteDeTexto(e.tipoLetra);
+            const n = (i + 1) as 1 | 2 | 3;
+            /* Con un nombre por pieza, la muestra es el PRIMER nombre que la letra
+             * no puede escribir (si lo hay): el aviso de carácter revisa todos,
+             * no sólo el primero (revisor del cierre, 2026-11-14). */
+            const nombres = (t.nombresPorPieza ?? []).map((x) => x.textos[0] ?? "").filter(Boolean);
+            const muestra =
+              i === 0 && porPieza
+                ? ((fuente &&
+                    nombres.find((x) => caracteresNoValidos(x.trim(), fuente.cve).length)) ??
+                  nombres[0] ??
+                  "")
+                : linea;
+            /* C1 ya lo dice `aviso-letra` con el carácter y las letras que sí lo traen:
+             * un solo aviso, no tres (Diego, 2026-11-14). */
+            const fallosR = revision.fallos.filter((f) => f.renglon === n && f.regla !== "C1");
+            const malos = fuente ? caracteresNoValidos(muestra.trim(), fuente.cve) : [];
+            const ancho = fuente && muestra.trim() ? anchoDelErpCm(muestra, fuente.cve) : null;
+            const hilo = e.hiloClave
+              ? HILOS_DISPONIBLES.find((h) => h.clave === e.hiloClave)
+              : null;
+            return (
+              <section
+                key={i}
+                data-testid={`renglon-${n}`}
+                className="tc-renglon rounded-2xl border border-border bg-card p-3"
               >
-                {CONVERSIONES.filter(([m]) => opciones.conversiones.includes(m)).map(
-                  ([modo, etiqueta]) => (
-                    <button
-                      key={modo}
-                      type="button"
-                      data-testid={`convertir-${n}-${modo}`}
-                      onClick={() => {
-                        const nuevas = [...lineas];
-                        nuevas[i] = convertirTexto(linea, modo);
-                        escribe(nuevas);
-                      }}
-                      className="press tc-tap min-h-9 rounded-lg border border-border bg-card px-2.5 text-[12px] font-semibold text-foreground"
-                    >
-                      {etiqueta}
-                    </button>
-                  ),
-                )}
-              </div>
-            )}
-
-            {/* LO QUE SE VE = LO QUE SE BORDA (C2, 2026-11-14): si la letra no
-             * trae un carácter (acento, ñ), se avisa aquí y se dicen las letras
-             * que sí lo escriben; nunca se cambia en silencio. */}
-            {malos.length > 0 && (
-              <p
-                role="alert"
-                className="mt-1 text-sm font-semibold text-destructive"
-                data-testid={`aviso-letra-${n}`}
-              >
-                <span data-testid={`caracteres-malos-${n}`} className="font-normal text-foreground">
-                  {[...muestra].map((c, k) => (
-                    <span
-                      key={k}
-                      className={
-                        malos.includes(c)
-                          ? "rounded bg-destructive/15 px-0.5 font-bold text-destructive underline"
-                          : ""
-                      }
-                    >
-                      {c}
-                    </span>
-                  ))}
-                </span>
-                {" · "}La letra {fuente?.nombre} no trae «{malos.join(" ")}».{" "}
-                {(() => {
-                  const si = letrasQueAdmiten(muestra).slice(0, 3);
-                  return si.length > 0
-                    ? `Éstas sí: ${si.map((l) => l.nombre).join(", ")}.`
-                    : "Ninguna letra del ERP lo escribe: quítalo del texto.";
-                })()}
-              </p>
-            )}
-
-            {/* Las letras del ERP, como tarjetas con muestra. */}
-            <div
-              role="radiogroup"
-              aria-label={`Letra del renglón ${n}`}
-              className="tc-fuentes mt-2 flex w-0 min-w-full gap-1.5 overflow-x-auto overscroll-x-contain pb-1"
-            >
-              {FUENTES_PARA_PRENDA.map((f) => {
-                const activa = f.cve === e.tipoLetra;
-                return (
-                  <button
-                    key={f.cve}
-                    type="button"
-                    role="radio"
-                    aria-checked={activa}
-                    data-testid={`fuente-${n}-${f.cve}`}
-                    onClick={() => cambiaRenglon(i, { tipoLetra: f.cve })}
-                    className={`press tc-fuente flex min-h-[76px] w-[118px] shrink-0 flex-col justify-between rounded-xl border px-2 py-1.5 text-left ${
-                      activa
-                        ? "border-primary bg-brand-50 ring-2 ring-primary/30"
-                        : "border-border bg-card"
-                    }`}
-                  >
-                    <span
-                      className="block truncate py-0.5 leading-tight text-foreground"
-                      style={{
-                        fontFamily: familiaAprox(f),
-                        fontSize: `${Math.min(24, 8 + f.altoMm * 0.9)}px`,
-                      }}
-                    >
-                      {muestra.trim() || "Abc"}
-                    </span>
-                    <span className="block truncate text-[10px] font-semibold text-muted-foreground">
-                      {f.nombre.replace(/\s*\d+(\.\d+)?\s*mm/i, "")}
-                    </span>
-                    <span
-                      className={`text-[10px] font-bold tabular-nums ${activa ? "text-primary" : "text-muted-foreground"}`}
-                    >
-                      {f.altoMm} mm
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* El hilo: el catálogo real con clave del ERP (`/hilos`). */}
-            <label className="mt-2 flex items-center gap-2">
-              <span
-                aria-hidden
-                className="size-6 shrink-0 rounded-full border border-border"
-                style={{ background: hilo?.rgb ?? "transparent" }}
-              />
-              <select
-                value={e.hiloClave ?? ""}
-                onChange={(ev) => cambiaRenglon(i, { hiloClave: ev.target.value || null })}
-                aria-label={`Color del renglón ${n}`}
-                data-testid={`hilo-renglon-${n}`}
-                className="h-11 min-w-0 flex-1 rounded-xl border border-input bg-card px-2 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
-              >
-                <option value="">Color de hilo…</option>
-                {HILOS_CON_CLAVE.map((h) => (
-                  <option key={h.clave} value={h.clave}>
-                    {h.clave} · {h.nombre}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            {/* La medida contra el ancho real, por talla, con una regla dibujada. */}
-            {ancho != null && fuente && (
-              <div className="mt-2">
-                <div
-                  className="tc-regla relative h-9 overflow-hidden rounded-lg border border-dashed border-border bg-muted"
-                  aria-hidden
-                >
-                  <span
-                    className="absolute inset-y-0 left-0 border-r-2 border-primary/40"
-                    style={{
-                      width: `${(Math.min(...tallas.map(anchoDe), 13) / maxDisponible) * 100}%`,
-                    }}
-                  />
-                  <span
-                    className="absolute top-1/2 left-1 -translate-y-1/2 truncate whitespace-nowrap py-0.5 leading-tight"
-                    style={{
-                      fontFamily: familiaAprox(fuente),
-                      fontSize: `${Math.max(10, fuente.altoMm * 1.6)}px`,
-                      color: hilo?.rgb ?? "var(--primary)",
-                      width: `${Math.min(100, (ancho / maxDisponible) * 100)}%`,
-                    }}
-                  >
-                    {muestra}
+                <header className="flex items-center justify-between gap-2">
+                  <span className="text-[13px] font-bold text-foreground">
+                    {claveT ? `Texto ${numeroDe(i)}` : `${n} · ${NOMBRE_DEL_RENGLON[i]}`}
                   </span>
-                </div>
-                <ul className="mt-1 flex flex-wrap gap-1" data-testid={`medida-${n}`}>
-                  {(tallas.length > 0 ? tallas : [null]).map((talla) => {
-                    const disp = anchoDe(talla);
-                    const cabe = ancho <= disp;
-                    return (
-                      <li
-                        key={talla ?? "-"}
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
-                          cabe ? "bg-success/15 text-success" : "bg-destructive/15 text-destructive"
-                        }`}
-                      >
-                        {talla ? `${talla}: ` : ""}
-                        {cabe
-                          ? `Cabe ✓ ${ancho.toFixed(1)} de ${disp.toFixed(1)} cm`
-                          : `No cabe: mide ${ancho.toFixed(1)} cm, caben ${disp.toFixed(1)}`}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
-
-            {fallosR.length > 0 && (
-              <ul className="mt-1.5 space-y-1">
-                {fallosR.map((f) => (
-                  <li
-                    key={f.mensaje}
-                    role="alert"
-                    className="text-[12px] leading-snug font-semibold text-destructive"
-                  >
-                    {f.mensaje}
-                    {f.correccion && (
+                  <span className="flex items-center gap-2">
+                    <span
+                      data-testid={`contador-${n}`}
+                      className={`text-[11px] font-semibold tabular-nums ${
+                        linea.length > largoMax ? "text-destructive" : "text-muted-foreground"
+                      }`}
+                    >
+                      {linea.length}/{largoMax}
+                    </span>
+                    {lineas.length > 1 && !claveT && (
                       <button
                         type="button"
-                        data-testid={`corregir-initcap-${n}`}
-                        onClick={() => {
-                          const nuevas = [...lineas];
-                          nuevas[i] = corregirInitCap(linea);
-                          escribe(nuevas);
-                        }}
-                        className="press tc-tap ml-2 inline-flex min-h-9 items-center gap-1 rounded-lg border border-primary bg-brand-50 px-2 text-[12px] font-bold text-primary"
+                        aria-label={`Quitar el renglón ${n}`}
+                        data-testid={`quitar-renglon-${n}`}
+                        onClick={() => (linea.trim() ? setQuitando(i) : quitar(i))}
+                        className="press tc-tap grid size-9 place-items-center rounded-xl text-muted-foreground"
                       >
-                        <Wand2 className="size-3.5" /> Corregir a Mayúscula Inicial
+                        <Trash2 className="size-4" />
                       </button>
                     )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        );
-      })}
-
-      {!claveT && lineas.length < MAX_RENGLONES_TEXTO && (
-        <button
-          type="button"
-          data-testid="agregar-renglon"
-          onClick={() => escribe([...lineas, ""])}
-          className="press tc-tap inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-dashed border-primary px-3 text-sm font-bold text-primary"
-        >
-          <Plus className="size-4" /> Agregar renglón ({NOMBRE_DEL_RENGLON[lineas.length]})
-        </button>
-      )}
-
-      {/* ── El cobro (LG006A / LG007A; texto 3 sin artículo en el ERP) ──── */}
-      {usadosEnLaPrenda != null && (
-        <p
-          role="status"
-          data-testid="renglones-de-la-prenda"
-          data-usados={usadosEnLaPrenda}
-          className={`rounded-xl border px-3 py-2 text-[13px] font-semibold ${
-            usadosEnLaPrenda >= MAX_RENGLONES_POR_PRENDA
-              ? "border-warning bg-warning/10 text-warning-foreground"
-              : "border-border bg-muted text-foreground"
-          }`}
-        >
-          {usadosEnLaPrenda} de {MAX_RENGLONES_POR_PRENDA} renglones en esta prenda
-          {usadosEnLaPrenda >= MAX_RENGLONES_POR_PRENDA
-            ? " · ya no cabe otro texto"
-            : ` · cabe ${MAX_RENGLONES_POR_PRENDA - usadosEnLaPrenda} más`}
-        </p>
-      )}
-
-      {claveT && (
-        <section className="rounded-2xl border border-border bg-card p-3" data-testid="cobro-texto">
-          <p
-            className="flex flex-wrap items-baseline gap-x-2 text-sm"
-            data-testid="cobro-clave"
-            data-clave={claveT}
-            data-ruta={asignacion?.ruta ?? ""}
-          >
-            <span className="font-semibold text-foreground">Texto bordado</span>
-            <span className="font-mono text-xs text-muted-foreground">{claveT}</span>
-            {asignacion && (
-              <span className="text-muted-foreground">textos «{asignacion.ruta}»</span>
-            )}
-            <span className="font-bold tabular-nums text-foreground">
-              {precioClave != null ? formatoMXN(precioClave) : "sin precio en esta lista"}
-            </span>
-            {precioClave != null && (
-              <span className="text-muted-foreground">
-                por pieza × {totalPiezas} = {formatoMXN(precioClave * totalPiezas)}
-              </span>
-            )}
-          </p>
-        </section>
-      )}
-
-      {!claveT && cobro.partidas.length > 0 && (
-        <section className="rounded-2xl border border-border bg-card p-3" data-testid="cobro-texto">
-          {cobro.partidas.map((p) => (
-            <p key={p.codigoTexto} className="flex flex-wrap items-baseline gap-x-2 text-sm">
-              <span className="font-semibold text-foreground">Texto bordado</span>
-              {p.sku ? (
-                <>
-                  <span className="font-mono text-xs text-muted-foreground">{p.sku}</span>
-                  <span className="font-bold tabular-nums text-foreground">
-                    {p.precioUnitario != null ? formatoMXN(p.precioUnitario) : "sin precio"}
                   </span>
-                  <span className="text-muted-foreground">
-                    por pieza × {p.cantidad}
-                    {p.importe != null && ` = ${formatoMXN(p.importe)}`}
-                  </span>
-                </>
-              ) : (
-                <span className="text-warning-foreground" data-testid="hueco-texto-3">
-                  Texto 3: sin precio en el ERP
-                </span>
-              )}
-            </p>
-          ))}
-          {cobro.partidas.some((p) => p.motivoSinPrecio) && (
-            <p className="mt-1 text-[11px] leading-snug text-warning-foreground">
-              {cobro.partidas.find((p) => p.motivoSinPrecio)?.motivoSinPrecio}
+                </header>
+
+                {i === 0 && porPieza ? (
+                  listaPorPieza
+                ) : (
+                  <input
+                    value={linea}
+                    maxLength={largoMax + 10}
+                    onChange={(ev) => {
+                      const nuevas = [...lineas];
+                      nuevas[i] = ev.target.value.replace(/\n/g, " ");
+                      escribe(nuevas);
+                    }}
+                    placeholder={NOMBRE_DEL_RENGLON[i]}
+                    aria-label={
+                      n === 1
+                        ? "Texto que va bordado"
+                        : `Texto del renglón ${n} (${NOMBRE_DEL_RENGLON[i]})`
+                    }
+                    data-testid={`texto-renglon-${n}`}
+                    className="mt-1.5 h-12 w-full rounded-xl border border-input bg-card px-3 text-base font-semibold outline-none transition-[border-color,box-shadow] focus:border-primary focus:ring-4 focus:ring-ring/20"
+                  />
+                )}
+
+                {i === 0 && interruptor}
+
+                {!(i === 0 && porPieza) && linea.trim() && (
+                  <div
+                    role="group"
+                    aria-label={`Mayúsculas y minúsculas del renglón ${n}`}
+                    className="mt-1.5 flex flex-wrap gap-1.5"
+                    data-testid={`conversiones-${n}`}
+                  >
+                    {CONVERSIONES.filter(([m]) => opciones.conversiones.includes(m)).map(
+                      ([modo, etiqueta]) => (
+                        <button
+                          key={modo}
+                          type="button"
+                          data-testid={`convertir-${n}-${modo}`}
+                          onClick={() => {
+                            const nuevas = [...lineas];
+                            nuevas[i] = convertirTexto(linea, modo);
+                            escribe(nuevas);
+                          }}
+                          className="press tc-tap min-h-9 rounded-lg border border-border bg-card px-2.5 text-[12px] font-semibold text-foreground"
+                        >
+                          {etiqueta}
+                        </button>
+                      ),
+                    )}
+                  </div>
+                )}
+
+                {/* LO QUE SE VE = LO QUE SE BORDA (C2, 2026-11-14): si la letra no
+                 * trae un carácter (acento, ñ), se avisa aquí y se dicen las letras
+                 * que sí lo escriben; nunca se cambia en silencio. */}
+                {malos.length > 0 && (
+                  <p
+                    role="alert"
+                    className="mt-1 text-sm font-semibold text-destructive"
+                    data-testid={`aviso-letra-${n}`}
+                  >
+                    <span
+                      data-testid={`caracteres-malos-${n}`}
+                      className="font-normal text-foreground"
+                    >
+                      {[...muestra].map((c, k) => (
+                        <span
+                          key={k}
+                          className={
+                            malos.includes(c)
+                              ? "rounded bg-destructive/15 px-0.5 font-bold text-destructive underline"
+                              : ""
+                          }
+                        >
+                          {c}
+                        </span>
+                      ))}
+                    </span>
+                    {" · "}La letra {fuente?.nombre} no trae «{malos.join(" ")}».{" "}
+                    {(() => {
+                      const si = letrasQueAdmiten(muestra).slice(0, 3);
+                      return si.length > 0
+                        ? `Éstas sí: ${si.map((l) => l.nombre).join(", ")}.`
+                        : "Ninguna letra del ERP lo escribe: quítalo del texto.";
+                    })()}
+                  </p>
+                )}
+
+                {/* Las letras del ERP, como tarjetas con muestra. */}
+                <div
+                  role="radiogroup"
+                  aria-label={`Letra del renglón ${n}`}
+                  className="tc-fuentes mt-2 flex w-0 min-w-full gap-1.5 overflow-x-auto overscroll-x-contain pb-1"
+                >
+                  {FUENTES_PARA_PRENDA.map((f) => {
+                    const activa = f.cve === e.tipoLetra;
+                    return (
+                      <button
+                        key={f.cve}
+                        type="button"
+                        role="radio"
+                        aria-checked={activa}
+                        data-testid={`fuente-${n}-${f.cve}`}
+                        onClick={() => cambiaRenglon(i, { tipoLetra: f.cve })}
+                        className={`press tc-fuente flex min-h-[76px] w-[118px] shrink-0 flex-col justify-between rounded-xl border px-2 py-1.5 text-left ${
+                          activa
+                            ? "border-primary bg-brand-50 ring-2 ring-primary/30"
+                            : "border-border bg-card"
+                        }`}
+                      >
+                        <span
+                          className="block truncate py-0.5 leading-tight text-foreground"
+                          style={{
+                            fontFamily: familiaAprox(f),
+                            fontSize: `${Math.min(24, 8 + f.altoMm * 0.9)}px`,
+                          }}
+                        >
+                          {muestra.trim() || "Abc"}
+                        </span>
+                        <span className="block truncate text-[10px] font-semibold text-muted-foreground">
+                          {f.nombre.replace(/\s*\d+(\.\d+)?\s*mm/i, "")}
+                        </span>
+                        <span
+                          className={`text-[10px] font-bold tabular-nums ${activa ? "text-primary" : "text-muted-foreground"}`}
+                        >
+                          {f.altoMm} mm
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* El hilo: el catálogo real con clave del ERP (`/hilos`). */}
+                <label className="mt-2 flex items-center gap-2">
+                  <span
+                    aria-hidden
+                    className="size-6 shrink-0 rounded-full border border-border"
+                    style={{ background: hilo?.rgb ?? "transparent" }}
+                  />
+                  <select
+                    value={e.hiloClave ?? ""}
+                    onChange={(ev) => cambiaRenglon(i, { hiloClave: ev.target.value || null })}
+                    aria-label={`Color del renglón ${n}`}
+                    data-testid={`hilo-renglon-${n}`}
+                    className="h-11 min-w-0 flex-1 rounded-xl border border-input bg-card px-2 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
+                  >
+                    <option value="">Color de hilo…</option>
+                    {HILOS_CON_CLAVE.map((h) => (
+                      <option key={h.clave} value={h.clave}>
+                        {h.clave} · {h.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                {/* La medida contra el ancho real, por talla, con una regla dibujada. */}
+                {ancho != null && fuente && (
+                  <div className="mt-2">
+                    <div
+                      className="tc-regla relative h-9 overflow-hidden rounded-lg border border-dashed border-border bg-muted"
+                      aria-hidden
+                    >
+                      <span
+                        className="absolute inset-y-0 left-0 border-r-2 border-primary/40"
+                        style={{
+                          width: `${(Math.min(...tallas.map(anchoDe), 13) / maxDisponible) * 100}%`,
+                        }}
+                      />
+                      <span
+                        className="absolute top-1/2 left-1 -translate-y-1/2 truncate whitespace-nowrap py-0.5 leading-tight"
+                        style={{
+                          fontFamily: familiaAprox(fuente),
+                          fontSize: `${Math.max(10, fuente.altoMm * 1.6)}px`,
+                          color: hilo?.rgb ?? "var(--primary)",
+                          width: `${Math.min(100, (ancho / maxDisponible) * 100)}%`,
+                        }}
+                      >
+                        {muestra}
+                      </span>
+                    </div>
+                    <ul className="mt-1 flex flex-wrap gap-1" data-testid={`medida-${n}`}>
+                      {(tallas.length > 0 ? tallas : [null]).map((talla) => {
+                        const disp = anchoDe(talla);
+                        const cabe = ancho <= disp;
+                        return (
+                          <li
+                            key={talla ?? "-"}
+                            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+                              cabe
+                                ? "bg-success/15 text-success"
+                                : "bg-destructive/15 text-destructive"
+                            }`}
+                          >
+                            {talla ? `${talla}: ` : ""}
+                            {cabe
+                              ? `Cabe ✓ ${ancho.toFixed(1)} de ${disp.toFixed(1)} cm`
+                              : `No cabe: mide ${ancho.toFixed(1)} cm, caben ${disp.toFixed(1)}`}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                )}
+
+                {fallosR.length > 0 && (
+                  <ul className="mt-1.5 space-y-1">
+                    {fallosR.map((f) => (
+                      <li
+                        key={f.mensaje}
+                        role="alert"
+                        className="text-[12px] leading-snug font-semibold text-destructive"
+                      >
+                        {f.mensaje}
+                        {f.correccion && (
+                          <button
+                            type="button"
+                            data-testid={`corregir-initcap-${n}`}
+                            onClick={() => {
+                              const nuevas = [...lineas];
+                              nuevas[i] = corregirInitCap(linea);
+                              escribe(nuevas);
+                            }}
+                            className="press tc-tap ml-2 inline-flex min-h-9 items-center gap-1 rounded-lg border border-primary bg-brand-50 px-2 text-[12px] font-bold text-primary"
+                          >
+                            <Wand2 className="size-3.5" /> Corregir a Mayúscula Inicial
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            );
+          })}
+
+          {!claveT && lineas.length < MAX_RENGLONES_TEXTO && (
+            <button
+              type="button"
+              data-testid="agregar-renglon"
+              onClick={() => escribe([...lineas, ""])}
+              className="press tc-tap inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-dashed border-primary px-3 text-sm font-bold text-primary"
+            >
+              <Plus className="size-4" /> Agregar renglón ({NOMBRE_DEL_RENGLON[lineas.length]})
+            </button>
+          )}
+
+          {/* ── El cobro (LG006A / LG007A; texto 3 sin artículo en el ERP) ──── */}
+          {usadosEnLaPrenda != null && (
+            <p
+              role="status"
+              data-testid="renglones-de-la-prenda"
+              data-usados={usadosEnLaPrenda}
+              className={`rounded-xl border px-3 py-2 text-[13px] font-semibold ${
+                usadosEnLaPrenda >= MAX_RENGLONES_POR_PRENDA
+                  ? "border-warning bg-warning/10 text-warning-foreground"
+                  : "border-border bg-muted text-foreground"
+              }`}
+            >
+              {usadosEnLaPrenda} de {MAX_RENGLONES_POR_PRENDA} renglones en esta prenda
+              {usadosEnLaPrenda >= MAX_RENGLONES_POR_PRENDA
+                ? " · ya no cabe otro texto"
+                : ` · cabe ${MAX_RENGLONES_POR_PRENDA - usadosEnLaPrenda} más`}
             </p>
           )}
-        </section>
-      )}
 
-      {avisos.length > 0 && (
-        <ul className="space-y-0.5">
-          {avisos.map((a) => (
-            <li key={a} className="text-[11px] leading-snug text-warning-foreground">
-              {a}
-            </li>
-          ))}
-        </ul>
-      )}
-      <p
-        data-testid="texto-fallos"
-        data-fallos={fallos.length}
-        className={`text-xs font-semibold ${fallos.length ? "text-destructive" : "text-success"}`}
-      >
-        {fallos.length === 0
-          ? "El NT acepta este texto."
-          : `Corrige ${fallos.length} ${fallos.length === 1 ? "cosa" : "cosas"} para continuar${
-              soloC1 ? " (marcado en rojo arriba)." : `: ${fallos[0]}`
-            }`}
-      </p>
+          {claveT && (
+            <section
+              className="rounded-2xl border border-border bg-card p-3"
+              data-testid="cobro-texto"
+            >
+              <p
+                className="flex flex-wrap items-baseline gap-x-2 text-sm"
+                data-testid="cobro-clave"
+                data-clave={claveT}
+                data-ruta={asignacion?.ruta ?? ""}
+              >
+                <span className="font-semibold text-foreground">Texto bordado</span>
+                <span className="font-mono text-xs text-muted-foreground">{claveT}</span>
+                {asignacion && (
+                  <span className="text-muted-foreground">textos «{asignacion.ruta}»</span>
+                )}
+                <span className="font-bold tabular-nums text-foreground">
+                  {precioClave != null ? formatoMXN(precioClave) : "sin precio en esta lista"}
+                </span>
+                {precioClave != null && (
+                  <span className="text-muted-foreground">
+                    por pieza × {totalPiezas} = {formatoMXN(precioClave * totalPiezas)}
+                  </span>
+                )}
+              </p>
+            </section>
+          )}
 
-      {quitando != null && (
-        <ConfirmarAccion
-          titulo={`¿Quitar el renglón ${quitando + 1} (${NOMBRE_DEL_RENGLON[quitando]})?`}
-          detalle={`Se borra «${lineas[quitando]}».`}
-          destruir="Quitar renglón"
-          destruirTestId="confirmar-quitar-renglon"
-          onCancelar={() => setQuitando(null)}
-          onConfirmar={() => quitar(quitando)}
-        />
-      )}
+          {!claveT && cobro.partidas.length > 0 && (
+            <section
+              className="rounded-2xl border border-border bg-card p-3"
+              data-testid="cobro-texto"
+            >
+              {cobro.partidas.map((p) => (
+                <p key={p.codigoTexto} className="flex flex-wrap items-baseline gap-x-2 text-sm">
+                  <span className="font-semibold text-foreground">Texto bordado</span>
+                  {p.sku ? (
+                    <>
+                      <span className="font-mono text-xs text-muted-foreground">{p.sku}</span>
+                      <span className="font-bold tabular-nums text-foreground">
+                        {p.precioUnitario != null ? formatoMXN(p.precioUnitario) : "sin precio"}
+                      </span>
+                      <span className="text-muted-foreground">
+                        por pieza × {p.cantidad}
+                        {p.importe != null && ` = ${formatoMXN(p.importe)}`}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="text-warning-foreground" data-testid="hueco-texto-3">
+                      Texto 3: sin precio en el ERP
+                    </span>
+                  )}
+                </p>
+              ))}
+              {cobro.partidas.some((p) => p.motivoSinPrecio) && (
+                <p className="mt-1 text-[11px] leading-snug text-warning-foreground">
+                  {cobro.partidas.find((p) => p.motivoSinPrecio)?.motivoSinPrecio}
+                </p>
+              )}
+            </section>
+          )}
+
+          {avisos.length > 0 && (
+            <ul className="space-y-0.5">
+              {avisos.map((a) => (
+                <li key={a} className="text-[11px] leading-snug text-warning-foreground">
+                  {a}
+                </li>
+              ))}
+            </ul>
+          )}
+          {conLogo && (
+            <section
+              data-testid="texto-respecto-al-logo"
+              className="tc-renglon rounded-2xl border border-border bg-card p-3"
+            >
+              <p className="text-[13px] font-bold text-foreground">
+                ¿Dónde va respecto al logotipo?
+              </p>
+              <div className="mt-2 flex gap-2" role="group" aria-label="Lado del texto">
+                {(["arriba", "abajo"] as const).map((l) => (
+                  <button
+                    key={l}
+                    type="button"
+                    data-testid={`texto-lado-${l}`}
+                    aria-pressed={t.lado === l}
+                    onClick={() => onCambiar({ ...t, lado: l, separacionCm: sepVista })}
+                    className="press tc-tap min-h-11 flex-1 rounded-xl border border-border bg-background px-3 text-[13px] font-semibold aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary"
+                  >
+                    {l === "arriba" ? "Arriba" : "Abajo"}
+                  </button>
+                ))}
+              </div>
+              <div className="mt-2 flex items-center gap-2">
+                <span className="text-[12px] font-semibold text-muted-foreground">Separación</span>
+                <button
+                  type="button"
+                  aria-label="Menos separación"
+                  data-testid="texto-separacion-menos"
+                  disabled={sepVista <= SEPARACION_MIN_CM}
+                  onClick={() =>
+                    onCambiar({
+                      ...t,
+                      separacionCm: separacionValida(sepVista - SEPARACION_PASO_CM),
+                    })
+                  }
+                  className="press tc-tap grid size-11 place-items-center rounded-xl border border-border bg-background disabled:opacity-40"
+                >
+                  <Minus className="size-4" />
+                </button>
+                <span
+                  data-testid="texto-separacion"
+                  className="min-w-16 text-center text-[15px] font-bold tabular-nums text-foreground"
+                >
+                  {cmLegible(sepVista)}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Más separación"
+                  data-testid="texto-separacion-mas"
+                  disabled={sepVista >= SEPARACION_MAX_CM}
+                  onClick={() =>
+                    onCambiar({
+                      ...t,
+                      separacionCm: separacionValida(sepVista + SEPARACION_PASO_CM),
+                    })
+                  }
+                  className="press tc-tap grid size-11 place-items-center rounded-xl border border-border bg-background disabled:opacity-40"
+                >
+                  <Plus className="size-4" />
+                </button>
+              </div>
+              {!t.lado && (
+                <p className="mt-1.5 text-[11px] text-muted-foreground">
+                  Sin elegir: se acomoda como dice la posición del ERP. Va a Bordados como
+                  observación.
+                </p>
+              )}
+            </section>
+          )}
+          <p
+            data-testid="texto-fallos"
+            data-fallos={fallos.length}
+            className={`text-xs font-semibold ${fallos.length ? "text-destructive" : "text-success"}`}
+          >
+            {fallos.length === 0
+              ? "El NT acepta este texto."
+              : `Corrige ${fallos.length} ${fallos.length === 1 ? "cosa" : "cosas"} para continuar${
+                  soloC1 ? " (marcado en rojo arriba)." : `: ${fallos[0]}`
+                }`}
+          </p>
+
+          {quitando != null && (
+            <ConfirmarAccion
+              titulo={`¿Quitar el renglón ${quitando + 1} (${NOMBRE_DEL_RENGLON[quitando]})?`}
+              detalle={`Se borra «${lineas[quitando]}».`}
+              destruir="Quitar renglón"
+              destruirTestId="confirmar-quitar-renglon"
+              onCancelar={() => setQuitando(null)}
+              onConfirmar={() => quitar(quitando)}
+            />
+          )}
+        </div>
+      </div>
     </div>
   );
 }

@@ -2901,3 +2901,50 @@ body .prenda-libre[data-soltar-sobre="no-disponible"] .prenda-libre__punto {
 .prenda-marca:not([data-texto]):not([data-vacia]) {
   z-index: 2;
 }
+
+/* D7 · Vista en vivo del pecho mientras se escribe el texto (TextoCompleto).
+ * Angosto: arriba de los campos, pegada al tope; ancho: al lado. */
+.texto-completo.tc-con-vivo {
+  container-type: inline-size;
+}
+.texto-completo .tc-rejilla {
+  display: grid;
+  gap: 0.625rem;
+}
+.texto-completo .tc-vivo {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0;
+  border-radius: 1rem;
+  border: 1px solid var(--border);
+  background: var(--card);
+  padding: 0.375rem;
+}
+.texto-completo .tc-vivo-marco {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  max-height: 34vh;
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: var(--secondary);
+}
+.texto-completo .tc-vivo-prenda {
+  display: block;
+}
+.texto-completo .tc-vivo-pie {
+  padding: 0.25rem 0.25rem 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+@container (min-width: 640px) {
+  .texto-completo .tc-rejilla {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: start;
+  }
+  .texto-completo .tc-vivo-marco {
+    max-height: none;
+  }
+}
