@@ -4558,7 +4558,7 @@ export function Editor({
                           data-clave={it.clave}
                           data-tipo={it.tipo}
                           style={{
-                            left: `${it.cajaPct.cx}%`,
+                            left: `${Math.min(72, Math.max(28, it.cajaPct.cx))}%`,
                             /* Encima del GRUPO de su zona: no tapa al compañero. */
                             top: `${Math.min(
                               ...[...escenaEstudio.values()]

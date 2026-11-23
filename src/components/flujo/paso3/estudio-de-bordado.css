@@ -1727,7 +1727,11 @@ body:has([data-testid="estudio-de-arreglo"]) .agregar-otro {
   background: color-mix(in oklab, var(--tela-navy) 92%, transparent);
   color: var(--color-neutral-0);
   box-shadow: var(--elevation-3);
-  white-space: nowrap;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: max-content;
+  max-width: 290px;
+  border-radius: 20px;
   transform-origin: 0 0;
   transform: scale(var(--contra, 1)) translate(-50%, calc(-100% - 10px));
   pointer-events: auto;
@@ -1757,4 +1761,11 @@ body:has([data-testid="estudio-de-arreglo"]) .agregar-otro {
   font-weight: 700;
   min-width: 3.2em;
   text-align: center;
+}
+/* El texto seleccionado: contorno fino pegado a su caja, no un aro. */
+.prenda-marca[data-texto][data-enfocada] > * {
+  outline: 1px solid var(--azure);
+  outline-offset: 1px;
+  border-radius: 2px;
+  box-shadow: none;
 }

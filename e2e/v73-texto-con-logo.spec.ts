@@ -130,7 +130,7 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
    * del logotipo es del logotipo. Gesto real: toque y clic derecho. */
   const elTexto = page.locator('.prenda-marca[data-posicion="Pecho izquierdo"][data-texto="si"]');
   const cajaLogo = (await elLogo.first().locator("img").first().boundingBox())!;
-  const cajaTexto = (await elTexto.locator("svg").first().boundingBox())!;
+  const cajaTexto = (await elTexto.locator(":scope > *").first().boundingBox())!;
   expect(cajaTexto.y + cajaTexto.height).toBeLessThanOrEqual(cajaLogo.y + 1);
   await page.mouse.click(cajaTexto.x + cajaTexto.width / 2, cajaTexto.y + cajaTexto.height / 2);
   await expect(elTexto).toHaveAttribute("data-enfocada", "si");
@@ -299,7 +299,7 @@ test("polo: texto arriba a 5 cm y abajo a 2 cm del logotipo desde la mini-barra"
   await page.waitForTimeout(800);
   const izq = '.prenda-marca[data-posicion="Pecho izquierdo"]';
   const caja = async (sel: string) => (await page.locator(sel).first().boundingBox())!;
-  let tx = await caja(`${izq}[data-texto="si"] svg`);
+  let tx = await caja(`${izq}[data-texto="si"] > *`);
   let lg = await caja(`${izq}:not([data-texto]) img`);
   expect(tx.y + tx.height).toBeLessThan(lg.y);
   /* Los dos en cuadro (acercamiento del grupo). */
@@ -311,7 +311,7 @@ test("polo: texto arriba a 5 cm y abajo a 2 cm del logotipo desde la mini-barra"
   for (let i = 0; i < 6; i++) await barra.getByTestId("mini-menos-cm").click();
   await expect(barra.getByTestId("mini-separacion")).toHaveText("2 cm");
   await page.waitForTimeout(800);
-  tx = await caja(`${izq}[data-texto="si"] svg`);
+  tx = await caja(`${izq}[data-texto="si"] > *`);
   lg = await caja(`${izq}:not([data-texto]) img`);
   expect(tx.y).toBeGreaterThan(lg.y + lg.height);
   await page.screenshot({ path: `${CAPTURAS}/p4-grupo-abajo-2cm.png` });

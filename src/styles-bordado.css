@@ -2899,7 +2899,7 @@ body .prenda-libre[data-soltar-sobre="no-disponible"] .prenda-libre__punto {
 .prenda-marca[data-texto]:focus-visible {
   outline: none;
 }
-.prenda-marca[data-texto] > svg {
+.prenda-marca[data-texto] > * {
   pointer-events: auto;
   box-sizing: content-box;
   padding: 4px 0;
