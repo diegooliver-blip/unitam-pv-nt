@@ -28,8 +28,9 @@
 .pdt-zona {
   position: absolute;
   z-index: 3;
-  min-width: 44px;
-  min-height: 44px;
+  /* Sin mínimo (`sin-minimo`): el fantasma es la caja REAL del texto (los 44 px
+   * de todo botón crecían hacia abajo y pisaban el logotipo). El toque lo da
+   * el ::before de abajo. */
   transform: translate(0, 0);
   border-radius: 0.5rem;
   border: 2px dashed var(--primary);

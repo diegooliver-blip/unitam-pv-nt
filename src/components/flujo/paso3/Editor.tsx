@@ -1447,6 +1447,47 @@ export function Editor({
    * un menú con dos pestañas. Cambiar de pestaña es lo mismo que hacían
    * «Siguiente: tamaño» y «Atrás»: ninguna regla de asignar cambia. */
   const enEstudio = subpaso !== "logotipo" || ventanaLogo !== null;
+  /* EL ESCENARIO RESERVA LA BARRA DEL PIE (2026-11-23, reproducido a 1536×730):
+   * «Generar mi bordado personalizado» + «Atrás» (sticky al pie del momento) se
+   * sentaba sobre el fondo del escenario y tapaba «Ver prenda completa», el
+   * zoom y «Arte del cliente». El `--alto-estudio` de las hojas de estilo era
+   * una resta fija de la ventana; ahora se mide: del tope del escenario (sin
+   * scroll) al pie visible del contenedor, menos el alto REAL de la barra. Mismo
+   * patrón que `PrendaDelTexto.tsx` (--tc-alto-prenda). Sólo en columnas. */
+  useLayoutEffect(() => {
+    const ed = editorRef.current;
+    if (!ed || !enEstudio) return;
+    let padre: HTMLElement | null = ed.parentElement;
+    while (padre && !/(auto|scroll)/.test(getComputedStyle(padre).overflowY))
+      padre = padre.parentElement;
+    const medir = () => {
+      const esc = ed.querySelector<HTMLElement>(".estudio-prenda-grande");
+      if (!window.matchMedia("(min-width: 768px)").matches || !esc || esc.hidden) {
+        ed.style.removeProperty("--alto-estudio");
+        return;
+      }
+      const barra = document.querySelector<HTMLElement>(".estudio-acciones");
+      const pie = Math.min(padre?.getBoundingClientRect().bottom ?? Infinity, window.innerHeight);
+      const tope = esc.getBoundingClientRect().top + (padre ? padre.scrollTop : window.scrollY);
+      const altoBarra = barra ? barra.offsetHeight : 0;
+      const libre = Math.floor(pie - tope - altoBarra - 8);
+      ed.style.setProperty("--alto-estudio", `${Math.max(320, libre)}px`);
+    };
+    medir();
+    const raf = requestAnimationFrame(medir);
+    const ro = new ResizeObserver(medir);
+    const barra = document.querySelector<HTMLElement>(".estudio-acciones");
+    if (barra) ro.observe(barra);
+    if (padre) ro.observe(padre);
+    ro.observe(ed);
+    window.addEventListener("resize", medir);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      window.removeEventListener("resize", medir);
+      ed.style.removeProperty("--alto-estudio");
+    };
+  }, [enEstudio, subpaso]);
   /** Pestaña «Tamaño y ajustes»: lo que hacía «Siguiente: tamaño» (4.2 → 4.3). */
   const alAjustes = () => {
     /* SUBIR NO ES ASIGNAR (Diego, 2026-10-26: «cuando subo un nuevo logotipo,

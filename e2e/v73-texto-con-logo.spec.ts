@@ -100,6 +100,22 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
   for (const lado of await zonas.evaluateAll((xs) => xs.map((x) => x.getAttribute("data-lado"))))
     expect(["izquierdo", "derecho"]).toContain(lado);
   await page.screenshot({ path: `${CAPTURAS}/texto-visual-zonas.png` });
+  /* Fantasmas (2026-11-23): cada uno en su caja real, nunca encima del logotipo
+   * ni del texto ya puesto, y uno solo por lugar físico. */
+  const cajas = await page.evaluate(() => {
+    const r = (sel: string) =>
+      [...document.querySelectorAll(`[data-testid="prenda-del-texto"] ${sel}`)].map((x) => {
+        const b = x.getBoundingClientRect();
+        return { l: b.left, r: b.right, t: b.top, b: b.bottom };
+      });
+    return { zonas: r(".pdt-zona"), puestos: r('[data-testid="bordado-en-miniatura"]') };
+  });
+  type R = { l: number; r: number; t: number; b: number };
+  const pisa = (a: R, b: R) => a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1;
+  cajas.zonas.forEach((z, i) => {
+    for (const p of cajas.puestos) expect(pisa(z, p), `zona ${i} pisa un bordado`).toBe(false);
+    cajas.zonas.forEach((o, j) => j > i && expect(pisa(z, o), `zonas ${i}/${j}`).toBe(false));
+  });
   const zonaArriba = page.locator(
     '[data-testid="zona-del-texto"][data-lado="izquierdo"][data-relacion="arriba"]:enabled',
   );
@@ -138,6 +154,25 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
   await expect(lente.first()).toBeVisible({ timeout: 5_000 });
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${CAPTURAS}/final-acercamiento-texto.png` });
+  /* La barra del pie («Generar» + «Atrás») no tapa los controles del escenario
+   * (2026-11-23, reproducido a 1536×730): el escenario reserva su alto real. */
+  const sobreLaBarra = async () => {
+    const barra = (await page.locator(".estudio-acciones").boundingBox())!;
+    for (const id of ["camara-de-la-prenda", "ver-prenda-completa"]) {
+      const el = page.getByTestId(id).first();
+      if (!(await el.isVisible())) continue;
+      const b = (await el.boundingBox())!;
+      expect(b.y + b.height, id).toBeLessThanOrEqual(barra.y + 1);
+    }
+    expect(await page.evaluate(() => document.scrollingElement!.scrollTop)).toBe(0);
+  };
+  await sobreLaBarra();
+  await page.setViewportSize({ width: 1920, height: 950 });
+  await page.waitForTimeout(400);
+  await sobreLaBarra();
+  await page.screenshot({ path: `${CAPTURAS}/final-estudio-1920x950.png` });
+  await page.setViewportSize({ width: 1536, height: 730 });
+  await page.waitForTimeout(400);
   /* D4 (previa 2026-11-23): el acercamiento al grupo NO regresa solo mientras
    * el texto siga seleccionado; «Ver prenda completa» lo cierra. */
   await page.waitForTimeout(2_000);

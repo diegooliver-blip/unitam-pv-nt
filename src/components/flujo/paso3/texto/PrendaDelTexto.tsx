@@ -38,6 +38,10 @@ export type ZonaDeTexto = {
 };
 
 const PLACEHOLDER = "Tu texto";
+type Caja = { cx: number; cy: number; ancho: number; alto: number };
+/** Dos cajas (centro + medidas, %) se enciman. */
+const seEnciman = (a: Caja, b: Caja) =>
+  Math.abs(a.cx - b.cx) < (a.ancho + b.ancho) / 2 && Math.abs(a.cy - b.cy) < (a.alto + b.alto) / 2;
 /** Marco 3:2: más ancho que alto, para que la prenda llene su columna. */
 const ASPECTO = 3 / 2;
 
@@ -72,6 +76,18 @@ export function PrendaDelTexto({
   const elecciones = useMemo(() => ({ ...base, [pos.clave]: el }), [base, pos.clave, el]);
   const escrito = t.texto.trim() ? t.texto : PLACEHOLDER;
 
+  const escena = useMemo(() => {
+    const e = { ...elecciones, [pos.clave]: { ...el, texto: { ...t, texto: escrito } } };
+    try {
+      return escenaDePrenda({ sku, talla: null, vista: "Frente", bordados: bordadosDeEscena(e) })
+        .items;
+    } catch {
+      return [];
+    }
+  }, [elecciones, el, t, escrito, pos.clave, sku]);
+  const propio = escena.find((i) => i.clave === pos.clave) ?? null;
+  const logo = propio?.anclaje ? (escena.find((i) => i.clave === propio.anclaje!.a) ?? null) : null;
+  const enSuLugar = zonas.some((z) => z.clave === pos.clave);
   /* El fantasma de cada zona: la escena con el texto movido ahí. */
   const fantasmas = useMemo(() => {
     const out: { zona: ZonaDeTexto; item: ItemDeEscena }[] = [];
@@ -90,31 +106,42 @@ export function PrendaDelTexto({
           vista: "Frente",
           bordados: bordadosDeEscena(e),
         }).items.find((i) => i.clave === z.clave);
-        /* Dos claves del ERP en el mismo lugar físico: una sola zona (la otra
-         * sigue en la lista de respaldo para teclado). */
-        const mismaCaja = (o: { item: ItemDeEscena }) =>
-          Math.abs(o.item.cajaPct.cx - it!.cajaPct.cx) < 1.5 &&
-          Math.abs(o.item.cajaPct.cy - it!.cajaPct.cy) < 1.5;
-        if (it && !out.some(mismaCaja)) out.push({ zona: z, item: it });
+        /* UNA ZONA POR LUGAR FÍSICO (2026-11-23, reproducido: dos «Tu texto»
+         * apilados bajo el logo). Dos claves del ERP cuyas cajas se enciman
+         * —entre sí o con el texto ya puesto— son el mismo lugar: se dibuja una
+         * (la otra sigue en la lista de respaldo para teclado). Tampoco se
+         * dibuja un fantasma encima de un logotipo. */
+        if (!it) continue;
+        /* Si pisa un logotipo, se aparta de él con la separación mínima. */
+        let item = it;
+        const k = it.cajaCm.alto > 0 ? it.cajaPct.alto / it.cajaCm.alto : 0;
+        const pisado = escena.find((o) => o.tipo === "logo" && seEnciman(o.cajaPct, item.cajaPct));
+        if (pisado) {
+          const medio = pisado.cajaPct.alto / 2 + SEPARACION_MIN_CM * k + it.cajaPct.alto / 2;
+          const cy =
+            it.cajaPct.cy < pisado.cajaPct.cy
+              ? pisado.cajaPct.cy - medio
+              : pisado.cajaPct.cy + medio;
+          item = { ...it, cajaPct: { ...it.cajaPct, cy } };
+        }
+        const ocupado =
+          out.some((o) => seEnciman(o.item.cajaPct, item.cajaPct)) ||
+          (enSuLugar && propio !== null && seEnciman(propio.cajaPct, item.cajaPct)) ||
+          escena.some((o) => o.tipo === "logo" && seEnciman(o.cajaPct, item.cajaPct));
+        if (!ocupado) out.push({ zona: z, item });
       } catch {
         /* Sin caja en la escena: esa zona no se dibuja. */
       }
     }
     return out;
-  }, [zonas, base, el, t, escrito, pos.clave, sku]);
-
-  const escena = useMemo(() => {
-    const e = { ...elecciones, [pos.clave]: { ...el, texto: { ...t, texto: escrito } } };
-    try {
-      return escenaDePrenda({ sku, talla: null, vista: "Frente", bordados: bordadosDeEscena(e) })
-        .items;
-    } catch {
-      return [];
-    }
-  }, [elecciones, el, t, escrito, pos.clave, sku]);
-  const propio = escena.find((i) => i.clave === pos.clave) ?? null;
-  const logo = propio?.anclaje ? (escena.find((i) => i.clave === propio.anclaje!.a) ?? null) : null;
-  const enSuLugar = zonas.some((z) => z.clave === pos.clave);
+  }, [zonas, base, el, t, escrito, pos.clave, sku, propio, escena, enSuLugar]);
+  /* Antes de colocar, el texto aún no tiene lugar: si un fantasma cae donde se
+   * pintaría por omisión, se pinta sólo el fantasma (no dos «Tu texto»
+   * apilados); el fantasma es el que se toca. */
+  const ocultarPropio =
+    !enSuLugar &&
+    propio !== null &&
+    fantasmas.some((f) => seEnciman(f.item.cajaPct, propio.cajaPct));
 
   /* Encuadre: el pecho con todas las zonas y el logotipo, sin cortarlas. */
   const { z, izquierda, arriba } = useMemo(
@@ -248,10 +275,12 @@ export function PrendaDelTexto({
             foto={foto}
             vista="Frente"
             renglon={{
-              elecciones: {
-                ...elecciones,
-                [pos.clave]: { ...el, texto: { ...t, texto: escrito } },
-              },
+              elecciones: ocultarPropio
+                ? Object.fromEntries(Object.entries(base).filter(([c]) => c !== pos.clave))
+                : {
+                    ...elecciones,
+                    [pos.clave]: { ...el, texto: { ...t, texto: escrito } },
+                  },
               sku,
             }}
             mini
@@ -262,7 +291,7 @@ export function PrendaDelTexto({
             <button
               key={zona.clave}
               type="button"
-              className="pdt-zona"
+              className="pdt-zona sin-minimo"
               style={{ ...caja(item.cajaPct), animationDelay: `${i * 140}ms` }}
               data-testid="zona-del-texto"
               data-clave={zona.clave}
