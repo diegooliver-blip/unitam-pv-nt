@@ -1254,26 +1254,37 @@
   transform: scale(var(--contra, 1));
   transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+/* PUNTOS VERDES MÁS CHICOS (Diego, 2026-11-23: «quiero que los puntos verdes se
+ * vean un poco más chiquitos»). Un solo tamaño para todos: 10 px con borde de
+ * 1.5 px y halo de 2 px (antes 16 px aquí y 14 px en `.prenda-libre__punto`).
+ * El blanco de toque sigue siendo el botón de 44×44, transparente. */
 .prenda-marca__punto {
   position: relative;
-  width: 16px;
-  height: 16px;
-  border: 3px solid #fff;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--tela-fondo);
   border-radius: 999px;
   background: var(--success);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  box-shadow:
+    0 0 0 2px color-mix(in oklab, var(--success) 35%, transparent),
+    0 1px 3px rgba(0, 0, 0, 0.3);
   animation: marca-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 .prenda-marca__punto::before {
   content: "";
   position: absolute;
-  inset: -9px;
-  border: 2px solid var(--success);
+  inset: -5px;
+  border: 1.5px solid var(--success);
   border-radius: 999px;
   animation: marca-late 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
-.prenda-marca[data-enfocada] .prenda-marca__punto {
-  transform: scale(1.25);
+.prenda-marca[data-enfocada] .prenda-marca__punto,
+.prenda-libre:focus-visible .prenda-libre__punto {
+  /* El ENFOCADO se distingue por un anillo sólido separado del punto, no por
+   * crecer: blanco de tela y luego el verde. */
+  box-shadow:
+    0 0 0 2px var(--tela-fondo),
+    0 0 0 4px var(--success);
 }
 @keyframes marca-pop {
   from {
@@ -2208,12 +2219,12 @@ button.estudio-subpasos__paso[aria-current="step"] {
  * pasar el puntero. Color: token de éxito (`--success` ← tokens.css
  * `--color-success-500`); el halo late con `estudio-latido`. */
 .prenda-libre__punto {
-  width: 14px;
-  height: 14px;
+  width: 10px;
+  height: 10px;
   border-radius: 999px;
-  border: 2px solid var(--tela-fondo);
+  border: 1.5px solid var(--tela-fondo);
   background: var(--success);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--success) 35%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--success) 35%, transparent);
   animation: estudio-latido 2.4s ease-in-out infinite;
   transition: transform 200ms var(--tela-ease);
 }
@@ -2232,12 +2243,18 @@ button.estudio-subpasos__paso[aria-current="step"] {
 .prenda-libre--ocupada {
   pointer-events: none;
 }
+/* 2026-11-23: el anillo ocupado se reduce a un marcador discreto de 10 px
+ * (borde de 1.5 px) que queda TRAS el bordado: no se esconde (regla del
+ * 23-oct), pero ya no rodea ni tapa el logotipo. */
+.prenda-libre--ocupada {
+  z-index: 0;
+}
 .prenda-libre--ocupada .prenda-libre__punto {
-  width: 22px;
-  height: 22px;
+  width: 10px;
+  height: 10px;
   background: transparent;
-  border: 3px solid var(--success);
-  box-shadow: 0 0 0 2px var(--tela-fondo);
+  border: 1.5px solid var(--success);
+  box-shadow: 0 0 0 1px var(--tela-fondo);
   animation: none;
 }
 .prenda-libre--ocupada[data-soltar-sobre] .prenda-libre__punto {

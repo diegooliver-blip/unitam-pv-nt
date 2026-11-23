@@ -758,6 +758,11 @@
 .estudio-editor[data-estudio="si"] .prenda-libre {
   z-index: 2;
 }
+/* 2026-11-23 · El marcador de una posición OCUPADA queda tras su bordado: el
+ * punto libre sube para recibir el arrastre; el ocupado no recibe toque. */
+.estudio-editor[data-estudio="si"] .prenda-libre--ocupada {
+  z-index: 0;
+}
 .estudio-editor[data-estudio="si"] .prenda-libre::before {
   content: "";
   position: absolute;
