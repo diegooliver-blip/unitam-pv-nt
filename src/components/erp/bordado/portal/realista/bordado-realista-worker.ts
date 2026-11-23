@@ -17,6 +17,8 @@ export type MensajeAlBordado = {
   tecnica: Tecnica;
   paleta?: ColorRgb[] | undefined;
   mmPorPx?: number | undefined;
+  /** Grosor del hilo en la vista, en mm (el texto lo pide más fino). */
+  pasoHiloMm?: number | undefined;
   luzGrados: number;
 };
 
@@ -53,6 +55,7 @@ self.onmessage = async (ev: MessageEvent<MensajeAlBordado>) => {
       tecnica: m.tecnica,
       paleta: m.paleta,
       mmPorPx: m.mmPorPx,
+      pasoHiloMm: m.pasoHiloMm,
       luzGrados: m.luzGrados,
     });
     const [hilo, entorno] = await Promise.all([

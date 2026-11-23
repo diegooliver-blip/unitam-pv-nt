@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
 import {
   encuadreEnVista,
   renglonEfectivo,
@@ -16,6 +16,37 @@ import {
   relacionConElLogo,
   type Caja,
 } from "@/lib/texto-junto-al-logo";
+import { BordadoRealista } from "@/components/erp/bordado/portal/realista/BordadoRealista";
+import {
+  PASO_HILO_TEXTO_MM,
+  PX_POR_MM_TEXTO,
+  paletaDelTexto,
+  type TextoABordar,
+} from "@/lib/texto-a-bordado";
+import { hayCanvas, urlDelTexto } from "@/lib/texto-a-bordado-navegador";
+
+/** El texto pasa por el mismo motor de bordado que el logotipo (satín, relieve,
+ *  luz y sombra de contacto). `false` → el dibujo SVG de siempre. */
+export const TEXTO_BORDADO_REALISTA = true;
+
+/** La imagen plana del texto (data: URL) para el motor; `null` mientras se
+ *  rasteriza o en SSR. */
+function useUrlDelTexto(t: TextoABordar | null, llave: string): string | null {
+  const [url, setUrl] = useState<{ llave: string; url: string | null }>({ llave: "", url: null });
+  useEffect(() => {
+    if (!t || !TEXTO_BORDADO_REALISTA || !hayCanvas()) return;
+    let vivo = true;
+    void urlDelTexto(t)
+      .then((u) => vivo && setUrl({ llave, url: u }))
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+    // La llave resume el texto, la letra, el hilo y la medida.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [llave]);
+  return url.llave === llave ? url.url : null;
+}
 
 /* EL TEXTO, PUESTO SOBRE LA PRENDA A LA ESCALA QUE DE VERDAD VA A MEDIR.
  *
@@ -123,7 +154,10 @@ export function TextoEnLaPrenda({
 }) {
   const id = `hilo-${useId().replace(/:/g, "")}`;
   const renglones = renglonesDeTexto(textoDeVista(texto).texto);
-  if (renglones.length === 0) return null;
+  const bloque = renglones.length > 0 ? aBordar(texto, renglones) : null;
+  const llaveBordado = bloque ? JSON.stringify(bloque) : "";
+  const urlPlana = useUrlDelTexto(bloque, llaveBordado);
+  if (renglones.length === 0 || !bloque) return null;
 
   /* A ESCALA FÍSICA, RENGLÓN POR RENGLÓN (2026-11-23): cada renglón con el
    * alto de SU letra del ERP y el ancho que el ERP le mide
@@ -170,10 +204,8 @@ export function TextoEnLaPrenda({
     }
   }
 
-  return (
+  const plano = (
     <svg
-      style={recorrido ? { transform: recorrido } : undefined}
-      data-junto-al-logo={recorrido ? "si" : undefined}
       /* El viewBox está EN CENTÍMETROS. */
       viewBox={`0 ${-arriba} ${m.anchoCm} ${altoCaja}`}
       className="block w-full"
@@ -255,4 +287,51 @@ export function TextoEnLaPrenda({
       </g>
     </svg>
   );
+
+  /* EL MISMO BORDADO QUE EL LOGOTIPO (2026-11-23): la imagen plana del texto,
+   * en su caja física, por `BordadoRealista` (worker + caché). Mientras se
+   * calcula —o en SSR— se ve el dibujo SVG de arriba, en la MISMA caja. */
+  return (
+    <div
+      style={recorrido ? { transform: recorrido } : undefined}
+      data-junto-al-logo={recorrido ? "si" : undefined}
+      data-texto-bordado={urlPlana ? "motor" : "plano"}
+      className="block w-full"
+    >
+      {urlPlana ? (
+        <BordadoRealista
+          src={urlPlana}
+          tecnica="bordado"
+          anchoMm={m.anchoCm * 10}
+          paleta={paletaDelTexto(bloque)}
+          pasoHiloMm={PASO_HILO_TEXTO_MM}
+          pxPorMm={PX_POR_MM_TEXTO}
+          alterno={plano}
+        />
+      ) : (
+        plano
+      )}
+    </div>
+  );
+}
+
+/** El bloque a bordar: cada renglón con su letra, su hilo y su medida física;
+ *  la caja con el mismo aire de acentos que el SVG. */
+function aBordar(texto: TextoBordado, renglones: string[]): TextoABordar | null {
+  const m = medirBloquePorRenglon(texto, renglones);
+  if (!(m.anchoCm > 0) || !(m.altoCm > 0)) return null;
+  return {
+    anchoCm: m.anchoCm,
+    altoCm: m.altoCm,
+    aireArribaCm: m.renglones[0]!.altoCm * 0.45,
+    aireAbajoCm: m.renglones[m.renglones.length - 1]!.altoCm * 0.3,
+    renglones: m.renglones.map((r) => ({
+      linea: r.linea,
+      familia: familiaDelRenglon(texto, r.indice),
+      colorHex: colorDelRenglon(texto, r.indice),
+      altoCm: r.altoCm,
+      anchoCm: r.anchoCm,
+      arribaCm: r.arribaCm,
+    })),
+  };
 }
