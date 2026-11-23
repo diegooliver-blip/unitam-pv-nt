@@ -107,7 +107,8 @@ test("4 logotipos en el banco; la prenda 2 lleva otro y la prenda 1 no cambia", 
   const antes = await puestos(page);
   expect(antes[0]!.length).toBeGreaterThan(0);
 
-  /* 2. La prenda 2 también lleva bordado: aparece la tira de prendas. */
+  /* 2. La tira enseña todas las prendas del carrito (2026-10-28); la prenda 2
+   * se ve en el carrito (sin «Lleva / Sin bordado» desde el 2026-11-23). */
   await marcarDesdeElCarrito(page, /CAMISA/i, { irAlEstudio: false });
   await page.keyboard.press("Escape");
   const hoja = page.getByRole("dialog", { name: "Carrito del pedido" });

@@ -178,7 +178,7 @@ test("4 · recargar en el catálogo con carrito: se retoma cliente y partidas", 
   await expect(page.getByTestId("ticket-del-pedido")).toContainText("2 modelos · 3 pzas");
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click({ timeout: 20_000 });
   await expect(carrito(page)).toBeVisible();
-  await expect(carrito(page).getByRole("radio", { name: "Lleva bordado" })).toHaveCount(2);
+  await expect(carrito(page).getByTestId("personalizar-bordado-partida")).toHaveCount(2);
 });
 
 test("5 · recargar en el cierre: el total retomado es el mismo", async ({ page }) => {

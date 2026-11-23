@@ -47,16 +47,13 @@ test("encender copia el logotipo a todas las prendas; apagar las deja como estab
   await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
   await expect(page.getByRole("heading", { name: "Revisa tu bordado y cierra" })).toBeVisible();
 
-  /* Las otras dos se marcan a mano: el interruptor no marca ninguna. El
-   * «Pedido» del cierre es de sólo lectura: se marcan en el carrito, que abre
-   * «Editar». */
+  /* Las otras dos van lisas: desde el 2026-11-23 el carrito no marca prendas
+   * (sin «Lleva / Sin bordado»); una prenda lleva bordado cuando el estudio
+   * le define uno. El estado se lee en el carrito, que abre «Editar». */
   await page.getByTestId("cierre-editar-pedido").click();
-  const lleva = carrito(page).getByRole("radio", { name: "Lleva bordado" });
-  await lleva.nth(1).click();
-  await lleva.nth(2).click();
-  /* El estado de cada prenda se lee en el carrito: desde el 2026-10-16 el
-   * resumen sin folio no lo enseña (sólo con folio, `EstadoDelBordado`). */
-  await expect(carrito(page).getByText("Falta definir el bordado")).toHaveCount(2);
+  await expect(carrito(page).getByText("Bordado definido")).toHaveCount(1);
+  await expect(carrito(page).getByText("Falta definir el bordado")).toHaveCount(0);
+  await expect(carrito(page).getByTestId("personalizar-bordado-partida")).toHaveCount(3);
   await carrito(page).getByRole("button", { name: "Cerrar el carrito" }).click();
   await expect(carrito(page)).toBeHidden();
 
@@ -96,7 +93,8 @@ test("encender copia el logotipo a todas las prendas; apagar las deja como estab
   await irAlCierre(page, "pedido");
   await interruptor.click();
   await expect(interruptor).toHaveAttribute("aria-checked", "false");
+  /* Apagar las deja como estaban: lisas, sin «Falta definir». */
   await page.getByTestId("cierre-editar-pedido").click();
-  await expect(carrito(page).getByText("Falta definir el bordado")).toHaveCount(2);
+  await expect(carrito(page).getByText("Falta definir el bordado")).toHaveCount(0);
   await expect(carrito(page).getByText("Bordado definido")).toHaveCount(1);
 });

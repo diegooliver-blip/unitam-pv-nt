@@ -41,7 +41,7 @@ test("el estudio no pregunta qué prendas: abre en la prenda con la que se lleg�
     .getByRole("dialog", { name: "Carrito del pedido" })
     /* UN solo botón (Diego, 2026-10-15): sin marcadas no hay «Personalizar el
      * bordado»; marcar «Lleva bordado» en la PRIMERA abre el estudio en ella. */
-    .getByRole("radio", { name: "Lleva bordado" })
+    .getByTestId("personalizar-bordado-partida")
     .first()
     .click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
@@ -61,17 +61,22 @@ test("el estudio no pregunta qué prendas: abre en la prenda con la que se lleg�
   await pasarPrendas(page);
   await capturar(page, "2-en-la-bata");
 
-  /* Y «Personalizar el bordado» del carrito, con la bata marcada sin bordado,
-   * vuelve a la bata (la primera marcada que falta), no a la primera del
-   * pedido. */
+  /* Y el botón grande del carrito vuelve a la bata (la última cuyo estudio se
+   * abrió desde su renglón), no a la primera del pedido. Desde el 2026-11-23
+   * no hay «Lleva bordado» que leer: la bata sigue lisa (sin bordado
+   * definido) y su renglón ofrece «Personalizar bordado». */
   await page.getByTitle("Ver lo que llevas en el carrito").click();
   const hoja = page.getByRole("dialog", { name: "Carrito del pedido" });
   await expect(
-    hoja.getByRole("radiogroup", { name: PEDIDO[1].nombre }).getByRole("radio", {
-      name: "Lleva bordado",
-    }),
-  ).toHaveAttribute("aria-checked", "true");
-  await hoja.getByRole("button", { name: /Personalizar el bordado/i }).click();
+    hoja
+      .getByTestId("carrito-partida")
+      .filter({ hasText: PEDIDO[1].nombre })
+      .getByRole("button", { name: "Personalizar bordado" }),
+  ).toBeVisible();
+  await hoja
+    .getByTestId("personalizar-el-bordado")
+    .or(hoja.getByTestId("editar-logotipo-nuevo"))
+    .click();
   await pasarPrendas(page);
   await expect(page.getByTestId("prenda-activa")).toHaveAttribute(
     "data-descripcion",

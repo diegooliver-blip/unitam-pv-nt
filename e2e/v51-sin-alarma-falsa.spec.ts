@@ -45,7 +45,6 @@ test("aplicar a todas las familias: el resumen enseña la copia y no pide re-gen
   await expect(page.getByRole("heading", { name: "Revisa tu bordado y cierra" })).toBeVisible();
 
   await page.getByTestId("cierre-editar-pedido").click();
-  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(1).click();
   await carrito(page).getByRole("button", { name: "Cerrar el carrito" }).click();
   await page.getByRole("switch", { name: /Aplicar logotipo a todas las familias/ }).click();
   /* Sin confirmación: un toque aplica (orden de Diego, 2026-10-20, «quita la doble verificación»). */

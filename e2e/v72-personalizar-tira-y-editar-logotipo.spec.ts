@@ -245,7 +245,6 @@ test("dos prendas con el mismo logo, sólo la OTRA generada: el aviso sale y amb
   });
   /* La segunda recibe el mismo arte SIN generar («Aplicar a todas»). */
   await page.getByTitle("Ver lo que llevas en el carrito").click();
-  await carrito(page).getByRole("radio", { name: "Lleva bordado" }).nth(1).click();
   await carrito(page).getByTestId("aplicar-a-todas-las-familias").click();
   await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
 

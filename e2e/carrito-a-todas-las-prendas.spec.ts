@@ -65,17 +65,16 @@ test("carrito → estudio sin preguntar prendas → las otras se marcan en el ca
   await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
     timeout: 20_000,
   });
-  /* Las otras dos se marcan en el carrito: con un bordado ya definido el
-   * radio NO salta al estudio, se queda en la hoja. */
+  /* Las otras dos siguen en el carrito, lisas: desde el 2026-11-23 no se
+   * marcan (sin «Lleva / Sin bordado»); llevan bordado cuando lo reciben. */
   await marcarDesdeElCarrito(page, /POLO/i, { irAlEstudio: false });
   await marcarDesdeElCarrito(page, /BATA/i, { irAlEstudio: false });
-  await expect(
-    carrito(page).getByRole("radio", { name: "Lleva bordado", checked: true }),
-  ).toHaveCount(PEDIDO.length);
-  /* UN solo botón (Diego, 2026-10-15): con marcadas sin definir «Pagar ahora»
-   * no aparece; el bordado se copia a todas con el de todas las familias. */
-  await expect(carrito(page).getByRole("button", { name: "Pagar ahora" })).toHaveCount(0);
+  const llevan = carrito(page).getByText(/^(Bordado definido|Falta definir el bordado)$/);
+  await expect(llevan).toHaveCount(1);
+  /* El bordado se copia a todas con el de todas las familias: las tres
+   * quedan llevando bordado. */
   await carrito(page).getByTestId("aplicar-a-todas-las-familias").click();
+  await expect(llevan).toHaveCount(PEDIDO.length);
   await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
   await expect(page.getByRole("heading", { name: "Revisa tu bordado y cierra" })).toBeVisible();
 
