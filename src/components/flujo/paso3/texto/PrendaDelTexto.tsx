@@ -1,4 +1,11 @@
-import { useMemo, useRef, useState, type PointerEvent as PE, type KeyboardEvent } from "react";
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as PE,
+  type KeyboardEvent,
+} from "react";
 import { BordadoCompuesto, bordadosDeEscena } from "../BordadoCompuesto";
 import { escenaDePrenda, type ItemDeEscena } from "@/lib/escena-de-prenda";
 import { fotoDe } from "@/lib/fotos";
@@ -31,6 +38,8 @@ export type ZonaDeTexto = {
 };
 
 const PLACEHOLDER = "Tu texto";
+/** Marco 3:2: más ancho que alto, para que la prenda llene su columna. */
+const ASPECTO = 3 / 2;
 
 export function PrendaDelTexto({
   el,
@@ -115,6 +124,8 @@ export function PrendaDelTexto({
         [...fantasmas.map((f) => f.item.cajaPct), ...escena.map((i) => i.cajaPct)].filter(
           (c) => !propio || Math.abs(c.cy - propio.cajaPct.cy) < 18,
         ),
+        2.4,
+        ASPECTO,
       ),
     // El encuadre sólo cambia con las zonas: no salta al arrastrar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -124,6 +135,52 @@ export function PrendaDelTexto({
   const sep = t.separacionCm ?? propio?.anclaje?.separacionCm ?? SEPARACION_MIN_CM;
   const lado = t.lado ?? propio?.anclaje?.lado ?? "abajo";
   const prendaRef = useRef<HTMLDivElement>(null);
+  const marcoRef = useRef<HTMLDivElement>(null);
+  /* NADA DEBAJO DE LAS BARRAS DEL PIE (2026-11-23): «Siguiente» (sticky a 58 px)
+   * y «Atrás» (58 px) tapaban la prenda. Se mide la barra real y: (1) el área
+   * del texto reserva su alto abajo; (2) la prenda no pasa del espacio que
+   * queda entre su borde de arriba y la barra, sin scroll de página. */
+  useLayoutEffect(() => {
+    const marco = marcoRef.current;
+    const raiz = marco?.closest<HTMLElement>(".texto-completo");
+    if (!marco || !raiz) return;
+    /* El contenedor que hace scroll (el momento del estudio), no la ventana. */
+    let padre: HTMLElement | null = raiz.parentElement;
+    while (padre && !/(auto|scroll)/.test(getComputedStyle(padre).overflowY))
+      padre = padre.parentElement;
+    const techo = () => (padre ? padre.getBoundingClientRect().top : 110);
+    const medir = () => {
+      const barra = document
+        .querySelector('[data-testid="siguiente-al-tamano"]')
+        ?.closest<HTMLElement>(".estudio-subpasos__acciones");
+      const altoBarra = (barra?.offsetHeight ?? 84) + 58;
+      raiz.style.setProperty("--tc-reserva", `${altoBarra + 12}px`);
+      /* Del tope del contenedor a la barra (sticky: su lugar en pantalla),
+       * menos el pie de la prenda. */
+      const piso = Math.min(
+        barra?.getBoundingClientRect().top ?? Infinity,
+        (padre?.getBoundingClientRect().bottom ?? window.innerHeight) - altoBarra,
+      );
+      const libre = piso - Math.max(0, techo()) - 56;
+      raiz.style.setProperty("--tc-alto-prenda", `${Math.max(240, libre)}px`);
+    };
+    medir();
+    /* Elegida la clave, la prenda sube al tope de SU contenedor: la compuerta
+     * y la clave ya se eligieron; la prenda y los renglones quedan enteros
+     * sobre la barra. La ventana no se mueve. */
+    requestAnimationFrame(() => {
+      if (padre) padre.scrollTop += raiz.getBoundingClientRect().top - techo() - 8;
+      medir();
+    });
+    window.addEventListener("resize", medir);
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(medir);
+    const barra = document.querySelector('[data-testid="siguiente-al-tamano"]');
+    if (ro && barra) ro.observe(barra);
+    return () => {
+      window.removeEventListener("resize", medir);
+      ro?.disconnect();
+    };
+  }, []);
   const [arrastre, setArrastre] = useState<{ desfase: number } | null>(null);
   const raf = useRef(0);
 
@@ -181,7 +238,7 @@ export function PrendaDelTexto({
       data-en-su-lugar={enSuLugar ? "si" : "no"}
       data-arrastrando={arrastre ? "si" : "no"}
     >
-      <div className="pdt-marco">
+      <div className="pdt-marco" ref={marcoRef}>
         <div
           ref={prendaRef}
           className="pdt-prenda"

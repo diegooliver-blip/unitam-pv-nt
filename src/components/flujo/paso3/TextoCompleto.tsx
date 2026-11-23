@@ -786,7 +786,7 @@ export function TextoCompleto({
                 <div
                   role="radiogroup"
                   aria-label={`Letra del renglón ${n}`}
-                  className="tc-fuentes mt-2 flex w-0 min-w-full gap-1.5 overflow-x-auto overscroll-x-contain pb-1"
+                  className="tc-fuentes mt-2 flex w-0 min-w-full gap-1.5 overflow-x-auto overscroll-x-contain p-1"
                 >
                   {FUENTES_PARA_PRENDA.map((f) => {
                     const activa = f.cve === e.tipoLetra;
@@ -798,28 +798,21 @@ export function TextoCompleto({
                         aria-checked={activa}
                         data-testid={`fuente-${n}-${f.cve}`}
                         onClick={() => cambiaRenglon(i, { tipoLetra: f.cve })}
-                        className={`press tc-fuente flex min-h-[76px] w-[118px] shrink-0 flex-col justify-between rounded-xl border px-2 py-1.5 text-left ${
-                          activa
-                            ? "border-primary bg-brand-50 ring-2 ring-primary/30"
-                            : "border-border bg-card"
-                        }`}
+                        title={`${f.nombre} · ${f.altoMm} mm`}
+                        aria-label={`${f.nombre} ${f.altoMm} mm`}
+                        className="press tc-muestra-letra"
                       >
                         <span
-                          className="block truncate py-0.5 leading-tight text-foreground"
+                          aria-hidden
                           style={{
                             fontFamily: familiaAprox(f),
-                            fontSize: `${Math.min(24, 8 + f.altoMm * 0.9)}px`,
+                            fontSize: `${Math.min(22, 10 + f.altoMm * 0.8)}px`,
                           }}
                         >
-                          {muestra.trim() || "Abc"}
+                          Aa
                         </span>
-                        <span className="block truncate text-[10px] font-semibold text-muted-foreground">
-                          {f.nombre.replace(/\s*\d+(\.\d+)?\s*mm/i, "")}
-                        </span>
-                        <span
-                          className={`text-[10px] font-bold tabular-nums ${activa ? "text-primary" : "text-muted-foreground"}`}
-                        >
-                          {f.altoMm} mm
+                        <span aria-hidden className="tc-muestra-letra__mm">
+                          {f.altoMm}
                         </span>
                       </button>
                     );
@@ -827,27 +820,38 @@ export function TextoCompleto({
                 </div>
 
                 {/* El hilo: el catálogo real con clave del ERP (`/hilos`). */}
-                <label className="mt-2 flex items-center gap-2">
-                  <span
-                    aria-hidden
-                    className="size-6 shrink-0 rounded-full border border-border"
-                    style={{ background: hilo?.rgb ?? "transparent" }}
-                  />
-                  <select
-                    value={e.hiloClave ?? ""}
-                    onChange={(ev) => cambiaRenglon(i, { hiloClave: ev.target.value || null })}
-                    aria-label={`Color del renglón ${n}`}
-                    data-testid={`hilo-renglon-${n}`}
-                    className="h-11 min-w-0 flex-1 rounded-xl border border-input bg-card px-2 text-sm outline-none focus:border-primary focus:ring-4 focus:ring-ring/20"
-                  >
-                    <option value="">Color de hilo…</option>
-                    {HILOS_CON_CLAVE.map((h) => (
-                      <option key={h.clave} value={h.clave}>
-                        {h.clave} · {h.nombre}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                {/* HILO COMO PASTILLAS (23-nov tarde): el color real del catálogo,
+                 * en el orden del catálogo (no hay dato de uso por hilo: no se
+                 * inventa un «más usados»); el elegido, primero y con anillo. */}
+                <div
+                  role="radiogroup"
+                  aria-label={`Color del renglón ${n}`}
+                  data-testid={`hilo-renglon-${n}`}
+                  data-valor={e.hiloClave ?? ""}
+                  className="tc-hilos mt-2 flex w-0 min-w-full gap-1 overflow-x-auto overscroll-x-contain p-1"
+                >
+                  {(hilo
+                    ? [hilo, ...HILOS_CON_CLAVE.filter((h) => h.clave !== hilo.clave)]
+                    : HILOS_CON_CLAVE
+                  ).map((h) => (
+                    <button
+                      key={h.clave}
+                      type="button"
+                      role="radio"
+                      aria-checked={h.clave === e.hiloClave}
+                      aria-label={`${h.clave} · ${h.nombre}`}
+                      title={`${h.clave} · ${h.nombre}`}
+                      data-clave={h.clave}
+                      onClick={() => cambiaRenglon(i, { hiloClave: h.clave })}
+                      className="press tc-pastilla-hilo"
+                    >
+                      <span aria-hidden style={{ background: h.rgb }} />
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                  {hilo ? `${hilo.clave} · ${hilo.nombre}` : "Toca un color de hilo"}
+                </p>
 
                 {/* La medida contra el ancho real, por talla, con una regla dibujada. */}
                 {ancho != null && fuente && (

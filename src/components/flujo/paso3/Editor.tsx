@@ -1802,19 +1802,8 @@ export function Editor({
     abrirLogotipoEn(clave);
     setAMano(3);
   };
-  /** Quitar el texto enfocado con confirmación; el logotipo del pecho se queda. */
-  const pedirQuitarTexto = () => {
-    const clave = enfocada;
-    setConfirmar({
-      titulo: "¿Quitar este texto?",
-      detalle: "Sólo se quita el texto; el logotipo de esta zona se queda.",
-      accion: () => {
-        const otra = clavesElegidas.find((c) => c !== clave);
-        quitarPosicion(partida.id, renglon.sku, clave);
-        if (otra) setEnfocada(otra);
-      },
-    });
-  };
+  /* «Quitar este texto» salió del flujo del texto (Diego, 2026-11-23): quitar
+   * vive en la × de la tira de posiciones. */
   /** La huella de un logotipo (la misma que agrupa `logotipos`). */
   const huellaDe = (e: Eleccion | undefined) =>
     e && e.modo === "imagen" && e.logo ? (e.arteDelCliente ? `arte:${e.logoNombre}` : e.logo) : "";
@@ -4034,14 +4023,6 @@ export function Editor({
                                       })}
                                     </ul>
                                   )}
-                                  <button
-                                    type="button"
-                                    data-testid="quitar-texto"
-                                    onClick={pedirQuitarTexto}
-                                    className="text-[12px] font-semibold text-destructive underline"
-                                  >
-                                    Quitar este texto
-                                  </button>
                                 </div>
                               );
                             })()}

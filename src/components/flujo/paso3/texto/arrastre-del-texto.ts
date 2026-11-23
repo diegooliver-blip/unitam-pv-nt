@@ -33,6 +33,8 @@ export function separacionDelArrastre({
 export function encuadreDelGrupo(
   cajas: readonly Caja[],
   maximo = 2.4,
+  /** Ancho/alto del marco (4:3 por omisión; la prenda del texto usa 3:2). */
+  aspecto = 4 / 3,
 ): { z: number; izquierda: number; arriba: number } {
   if (!cajas.length) return { z: 1, izquierda: 0, arriba: 0 };
   const x0 = Math.min(...cajas.map((c) => c.cx - c.ancho / 2));
@@ -40,10 +42,20 @@ export function encuadreDelGrupo(
   const y0 = Math.min(...cajas.map((c) => c.cy - c.alto / 2));
   const y1 = Math.max(...cajas.map((c) => c.cy + c.alto / 2));
   /* Aire para arrastrar hasta 10 cm: el grupo ocupa a lo más 84 % del ancho. */
-  const z = Math.max(1, Math.min(maximo, 84 / Math.max(x1 - x0, 1), 42 / Math.max(y1 - y0, 1)));
+  const z = Math.max(
+    1,
+    Math.min(
+      maximo,
+      84 / Math.max(x1 - x0, 1),
+      (0.75 * (100 / aspecto)) / (4 / 3) / Math.max(y1 - y0, 1),
+    ),
+  );
   const cx = (x0 + x1) / 2;
   const cy = (y0 + y1) / 2;
   const izquierda = Math.min(0, Math.max(100 - 100 * z, 50 - cx * z));
-  const arriba = Math.min(0, Math.max(75 - 100 * z * (4 / 3), 37.5 - cy * z * (4 / 3)));
+  const arriba = Math.min(
+    0,
+    Math.max(100 / aspecto - 100 * z * (4 / 3), 50 / aspecto - cy * z * (4 / 3)),
+  );
   return { z, izquierda, arriba };
 }
