@@ -112,26 +112,31 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
    * no se lee); al ver la prenda con el texto enfocado la lente se acerca sola
    * a su pecho y regresa sola a la prenda completa. */
   await page.getByRole("button", { name: /Siguiente: dónde va/i }).click();
-  const lente = page.locator(".prenda-lente[data-acercada=\"si\"]:visible");
+  const lente = page.locator('.prenda-lente[data-acercada="si"]:visible');
   await expect(lente.first()).toBeVisible({ timeout: 5_000 });
   await page.waitForTimeout(600);
   await page.screenshot({ path: `${CAPTURAS}/final-acercamiento-texto.png` });
+  /* D4 (previa 2026-11-23): el acercamiento al grupo NO regresa solo mientras
+   * el texto siga seleccionado; «Ver prenda completa» lo cierra. */
+  await page.waitForTimeout(2_000);
+  await expect(lente.first()).toBeVisible();
+  await page.getByTestId("ver-prenda-completa").click();
   await expect(lente).toHaveCount(0, { timeout: 6_000 });
   /* 3c · Menú de la zona con logotipo: ofrece texto sin quitar el logotipo. */
   const elLogo = page.locator(
-    "[data-posicion=\"Pecho izquierdo\"]:is([data-testid=bordado-en-la-prenda],[data-testid=posicion-enfocada-en-la-prenda]):has(img)",
+    '[data-posicion="Pecho izquierdo"]:is([data-testid=bordado-en-la-prenda],[data-testid=posicion-enfocada-en-la-prenda]):has(img)',
   );
   /* Blancos de toque (2026-11-23): el texto sólo en su caja real; el centro
    * del logotipo es del logotipo. Gesto real: toque y clic derecho. */
-  const elTexto = page.locator(
-    ".prenda-marca[data-posicion=\"Pecho izquierdo\"][data-texto=\"si\"]",
-  );
+  const elTexto = page.locator('.prenda-marca[data-posicion="Pecho izquierdo"][data-texto="si"]');
   const cajaLogo = (await elLogo.first().locator("img").first().boundingBox())!;
   const cajaTexto = (await elTexto.locator("svg").first().boundingBox())!;
   expect(cajaTexto.y + cajaTexto.height).toBeLessThanOrEqual(cajaLogo.y + 1);
   await page.mouse.click(cajaTexto.x + cajaTexto.width / 2, cajaTexto.y + cajaTexto.height / 2);
   await expect(elTexto).toHaveAttribute("data-enfocada", "si");
-  /* Enfocar el texto acerca la lente a su pecho; se espera a que regrese. */
+  /* Enfocar el texto acerca la lente al grupo; se cierra a mano. */
+  await expect(lente.first()).toBeVisible({ timeout: 5_000 });
+  await page.getByTestId("ver-prenda-completa").click();
   await expect(lente).toHaveCount(0, { timeout: 6_000 });
   await page.mouse.click(cajaLogo.x + cajaLogo.width / 2, cajaLogo.y + cajaLogo.height / 2);
   await expect(elLogo.first()).toHaveAttribute("data-enfocada", "si");
@@ -145,7 +150,7 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
   await page.keyboard.press("Escape");
   await expect(menuZona).toHaveCount(0);
   /* Los dos encendidos en el pecho izquierdo: logotipo y texto. */
-  await expect(page.locator(".prenda-marca[data-posicion=\"Pecho izquierdo\"]")).toHaveCount(2);
+  await expect(page.locator('.prenda-marca[data-posicion="Pecho izquierdo"]')).toHaveCount(2);
   /* El clic derecho enfocó el logotipo: se vuelve a enfocar el texto. */
   await page.mouse.click(cajaTexto.x + cajaTexto.width / 2, cajaTexto.y + cajaTexto.height / 2);
   await expect(elTexto).toHaveAttribute("data-enfocada", "si");
@@ -191,7 +196,9 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
   await expect(claves.filter({ hasText: "Texto · LG007A · texto 1 y 2" })).toHaveCount(1);
   await expect(claves.filter({ hasText: "Texto · LG006A · texto 3" })).toHaveCount(1);
   const nota = page.locator("body");
-  await expect(nota).toContainText(/JUAN PEREZ\s*VENTAS\s*Texto · LG007A · texto 1 y 2\s*\$50\.00\s*2\s*\$100\.00/);
+  await expect(nota).toContainText(
+    /JUAN PEREZ\s*VENTAS\s*Texto · LG007A · texto 1 y 2\s*\$50\.00\s*2\s*\$100\.00/,
+  );
   await expect(nota).toContainText(/GERENTE\s*Texto · LG006A · texto 3\s*\$31\.90\s*2\s*\$63\.80/);
   await expect(nota).toContainText(/Total de textos\s*4\s*\$163\.80/);
   await page.getByText("Total de textos").first().scrollIntoViewIfNeeded();
@@ -241,4 +248,74 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
     pedlogos.filter((k) => k.cve_logotipo !== "LG007A" && k.cve_logotipo !== "LG006A" && !k.ruta)
       .length,
   ).toBeGreaterThan(0);
+});
+
+/* PREVIA 2026-11-23 · LA POLO (el ERP no trae «arriba del logo» en
+ * PLCSTPCJ6316C): el lado y la separación se eligen en la mini-barra (D3/D5),
+ * el acercamiento encuadra el grupo logo+texto (D4) y las cajas salen de la
+ * escena, sin encimarse (D1). */
+test("polo: texto arriba a 5 cm y abajo a 2 cm del logotipo desde la mini-barra", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1536, height: 730 });
+  await clienteNuevo(page, "CLIENTE PREVIA POLO P4");
+  await sinCompuertaPorOmision(page);
+  await alCarrito(page, "PLCSTPCJ6316C");
+  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
+  await expect(page.getByTestId("que-va-en-la-posicion")).toBeVisible({ timeout: 15_000 });
+  await elegirLogotipo(page);
+  await page.setInputFiles(
+    '[data-testid="de-donde-sale"] input[type="file"]',
+    await arteDePrueba(page),
+  );
+  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+  await page.getByTestId("resultado-seguir").click();
+  await page.getByTestId("hilos-continuar").click();
+  await alTamanoEnLaPrenda(page, "Pecho izquierdo");
+  await page.screenshot({ path: `${CAPTURAS}/p4-prenda-completa.png` });
+  await page.getByTestId("subpaso-ir-logotipo").click();
+  await page.getByTestId("agregar-texto").click();
+  await page.getByTestId("clave-texto-LG007A").click();
+  await page.getByTestId("texto-renglon-1").fill("JUAN PEREZ");
+  await page.getByTestId("texto-renglon-2").fill("VENTAS");
+  await letraYColorDelTexto(page);
+  await page
+    .locator('[data-testid="posicion-del-texto"][data-lado="izquierdo"]:enabled')
+    .first()
+    .click();
+  await page.getByRole("button", { name: /Siguiente: dónde va/i }).click();
+  const lente = page.locator('.prenda-lente[data-acercada="si"]:visible');
+  await expect(lente.first()).toBeVisible({ timeout: 5_000 });
+  const barra = page.locator('[data-testid="mini-barra"]:visible');
+  await expect(barra).toHaveAttribute("data-tipo", "texto");
+  await barra.getByTestId("mini-arriba").click();
+  for (let i = 0; i < 20; i++) {
+    const t = (await barra.getByTestId("mini-separacion").textContent()) ?? "";
+    if (t.startsWith("5 ")) break;
+    await barra.getByTestId(parseFloat(t) < 5 ? "mini-mas-cm" : "mini-menos-cm").click();
+  }
+  await expect(barra.getByTestId("mini-separacion")).toHaveText("5 cm");
+  await page.waitForTimeout(800);
+  const izq = '.prenda-marca[data-posicion="Pecho izquierdo"]';
+  const caja = async (sel: string) => (await page.locator(sel).first().boundingBox())!;
+  let tx = await caja(`${izq}[data-texto="si"] svg`);
+  let lg = await caja(`${izq}:not([data-texto]) img`);
+  expect(tx.y + tx.height).toBeLessThan(lg.y);
+  /* Los dos en cuadro (acercamiento del grupo). */
+  const esc = await caja(".estudio-prenda-grande");
+  expect(tx.y).toBeGreaterThan(esc.y);
+  expect(lg.y + lg.height).toBeLessThan(esc.y + esc.height);
+  await page.screenshot({ path: `${CAPTURAS}/p4-seleccionado-arriba-5cm.png` });
+  await barra.getByTestId("mini-abajo").click();
+  for (let i = 0; i < 6; i++) await barra.getByTestId("mini-menos-cm").click();
+  await expect(barra.getByTestId("mini-separacion")).toHaveText("2 cm");
+  await page.waitForTimeout(800);
+  tx = await caja(`${izq}[data-texto="si"] svg`);
+  lg = await caja(`${izq}:not([data-texto]) img`);
+  expect(tx.y).toBeGreaterThan(lg.y + lg.height);
+  await page.screenshot({ path: `${CAPTURAS}/p4-grupo-abajo-2cm.png` });
+  await page.getByTestId("ver-prenda-completa").click();
+  await expect(lente).toHaveCount(0, { timeout: 6_000 });
+  await page.screenshot({ path: `${CAPTURAS}/p4-prenda-completa-con-texto.png` });
 });

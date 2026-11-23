@@ -129,6 +129,11 @@ export type TextoBordado = {
    *  antes) la clave se deduce como siempre. Reparto y envío:
    *  `src/lib/texto-reparto.ts`. */
   clave?: ClaveDeTexto | undefined;
+  /** Lado respecto al logotipo de su mismo pecho, elegido por la colaboradora
+   *  (previa 2026-11-23, D3). Sin él, el de la descripción ERP. La clave ERP no cambia. */
+  lado?: "arriba" | "abajo" | undefined;
+  /** Separación al logotipo en cm (paso 0.5, de 0.5 a 10), elegida por la colaboradora. */
+  separacionCm?: number | undefined;
 };
 
 export type RenglonDeTexto = { hiloClave: string | null; tipoLetra: string | null };

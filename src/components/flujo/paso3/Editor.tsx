@@ -132,7 +132,7 @@ import {
   pctPorCm,
   escalaDelCm,
 } from "./vistas";
-import { mismaZona, type Caja } from "@/lib/texto-junto-al-logo";
+import { escenaDeLasVistas, type BordadoDeEscena, type ItemDeEscena } from "@/lib/escena-de-prenda";
 import { LogoBordadoHD } from "./LogoBordadoHD";
 import { arteConHilos, useArtesConHilos } from "@/lib/arte-con-hilos";
 import { coloresQueSeVen } from "@/lib/hilo-por-prenda";
@@ -150,6 +150,7 @@ import {
   clavesQueCaben,
   opcionesDeClaveDeTexto,
   posicionesDeTextoPermitidas,
+  relacionConLogo,
   renglonesDeClave,
   repartoDeTextos,
   type ClaveDeTexto,
@@ -1145,10 +1146,19 @@ export function Editor({
    * escribir. */
   const textoQueSeCaptura =
     el?.modo === "texto" ? `${subpaso}|${enfocada}|${el.texto.clave ?? ""}|${el.texto.texto}` : "";
+  /* EL GRUPO DE LA ZONA (previa 2026-11-23, D4): seleccionar o colocar un texto
+   * encuadra su pecho completo (logotipo + texto, los dos en cuadro) y la lente
+   * NO regresa sola mientras siga seleccionado; «Ver prenda completa» la cierra. */
+  const [lenteGrupo, setLenteGrupo] = useState<string | null>(null);
   useEffect(() => {
     if (!textoQueSeCaptura) return;
-    setPulsoDeLente(Date.now());
+    setVerCompleta(null);
+    setLenteGrupo(enfocada);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [textoQueSeCaptura]);
+  useEffect(() => {
+    if (lenteGrupo && lenteGrupo !== enfocada) setLenteGrupo(null);
+  }, [enfocada, lenteGrupo]);
   /* «TAMAÑO Y AJUSTES» ENSEÑA LA POSICIÓN QUE SE AJUSTA (barrido v44,
    * 2026-11-16). Elegir la espalda desde «Más posiciones» con la prenda de
    * frente gira a la espalda y, pasado el pulso, regresa al frente (regla del
@@ -2436,7 +2446,16 @@ export function Editor({
      *  - a un punto OCUPADO: REEMPLAZA el logotipo del destino.
      * (Mover uno ya puesto es `moverAlPunto`: muda o intercambia.) */
     const q = puntoDeParte(parte);
-    const otra = q ? puestaEnParte(parte) : null;
+    /* D2: en un pecho con sólo texto el logotipo se AGREGA, no reemplaza. */
+    if (g && q && soloTextoEnParte(parte)) {
+      const c = claveDeLogoLibre(parte);
+      const p0 = filaDeClave(c ?? "") ?? mapa.find((x) => x.nombre === parte.split("#")[0]);
+      setPulsoDeLente(Date.now());
+      if (c && p0 && !bloqueoDeParte({ ...deLaFila(p0), clave: c }))
+        return activar(deLaFila(p0), c, g);
+      return;
+    }
+    const otra = q ? logoEnParte(parte) : null;
     /* La lente se acerca a donde cayó (y regresa sola, ver `pulsoDeLente`). */
     setPulsoDeLente(Date.now());
     if (g && otra) {
@@ -2702,6 +2721,37 @@ export function Editor({
     puntoDeParte(parte)?.claves.find(
       (c) => !estacionadas.has(c) && conContenido(renglon.elecciones[c]),
     ) ?? null;
+  /* LOGOTIPO Y TEXTO CONVIVEN EN EL PECHO (previa 2026-11-23, D2). Un logotipo
+   * soltado o movido a una zona que sólo tiene TEXTO se AGREGA en una clave de
+   * logotipo de esa zona: no reemplaza ni intercambia el texto. Logo sobre logo
+   * sigue la regla del 23-oct. */
+  const logoEnParte = (parte: string) =>
+    puntoDeParte(parte)?.claves.find((c) => {
+      const e = renglon.elecciones[c];
+      return !estacionadas.has(c) && conContenido(e) && e?.modo !== "texto";
+    }) ?? null;
+  const soloTextoEnParte = (parte: string) => {
+    const cs = puntoDeParte(parte.split("#")[0]!)?.claves ?? [];
+    const puestas = cs.filter((c) => !estacionadas.has(c) && conContenido(renglon.elecciones[c]));
+    return puestas.length > 0 && puestas.every((c) => renglon.elecciones[c]?.modo === "texto");
+  };
+  /** La clave de LOGOTIPO libre de la zona: la principal si está libre; si no,
+   *  la primera libre de la fila que no sea de texto. */
+  const claveDeLogoLibre = (parte: string): string | null => {
+    const nombre = parte.split("#")[0]!;
+    const p0 = mapa.find((x) => x.nombre === nombre);
+    if (!p0) return null;
+    const libre = (c: string | null | undefined): c is string =>
+      Boolean(c) && !conContenido(renglon.elecciones[c!]);
+    const desc = new Map(candidatasDeTexto().map((x) => [x.clave, x.descripcion]));
+    const deTexto = (c: string) => {
+      const d = desc.get(c) ?? "";
+      return /TEXTO/i.test(d) || relacionConLogo(d).relacion !== "ninguna";
+    };
+    const r = principalDeLaZona(p0, null, "imagen");
+    if (libre(r.clave) && !deTexto(r.clave)) return r.clave;
+    return puntoDeParte(nombre)?.claves.find((c) => libre(c) && !deTexto(c)) ?? null;
+  };
   /** MOVER SOBRE LA PRENDA (2026-10-23). Libre: se muda con todo (`moverA`).
    *  Ocupado: los dos INTERCAMBIAN lugar, cada uno con sus decisiones —lo más
    *  simple: nada se pierde y no hay pregunta—. */
@@ -2714,7 +2764,13 @@ export function Editor({
       return colocarTextoEnZona(nombre, eDesde, desde, exacta);
     }
     if (!q || q.claves.includes(desde)) return;
-    const otra = puestaEnParte(parte);
+    /* D2: a un pecho con sólo texto, el logotipo se muda a su clave de logotipo. */
+    if (soloTextoEnParte(parte)) {
+      const c = claveDeLogoLibre(parte);
+      if (c) moverA(desde, c);
+      return;
+    }
+    const otra = logoEnParte(parte);
     if (!otra) {
       /* Mover también cae en la PRINCIPAL de la zona (v44, R3). */
       const [nombre, exacta] = parte.split("#") as [string, string | undefined];
@@ -3007,15 +3063,83 @@ export function Editor({
   /** El acercamiento breve tras soltar un logotipo (sólo donde no hay ya lente). */
   const acercarAlSoltar =
     !acercarZona && pulsoDeLente > 0 && Boolean(el) && vistaMostrada === pos.vista;
-  const acercar = acercarZona || acercarAlSoltar;
+  /* LA ESCENA DEL ESTUDIO (previa 2026-11-23, D1): las cajas de cada bordado
+   * —logotipo y texto del mismo pecho, a escala real y sin encimarse— salen del
+   * motor de escena, el mismo de revisar, las 4 vistas y la hoja. */
+  const escenaEstudio = (() => {
+    const m = new Map<string, ItemDeEscena>();
+    if (!renglon) return m;
+    const bordados: BordadoDeEscena[] = [];
+    for (const p of enLaPrenda) {
+      const e = renglon.elecciones[p.clave];
+      if (!e) continue;
+      if (e.modo === "texto") {
+        if (e.texto.texto.trim())
+          bordados.push({
+            tipo: "texto",
+            clave: p.clave,
+            texto: e.texto,
+            lado: e.texto.lado ?? null,
+            separacionCm: e.texto.separacionCm ?? null,
+          });
+        continue;
+      }
+      if (!arteDeEleccion(e)) continue;
+      const med = medidaDelAjuste(e);
+      const prop = proporcionDe(e);
+      bordados.push({
+        tipo: "logo",
+        clave: p.clave,
+        anchoCm: med?.anchoCm ?? e.arte?.anchoCm ?? null,
+        altoCm: med?.altoCm ?? e.arte?.altoCm ?? null,
+        proporcion: prop ? 1 / prop : null,
+        tamano: e.tamano ?? null,
+      });
+    }
+    try {
+      const vistas = escenaDeLasVistas({
+        sku: renglon.sku,
+        modelo: partida.modelo,
+        talla: renglon.talla ?? null,
+        bordados,
+      });
+      for (const it of vistas[vistaMostrada as keyof typeof vistas]?.items ?? [])
+        m.set(it.clave, it);
+    } catch {
+      /* Sin escena, cada marca cae a su punto de siempre. */
+    }
+    return m;
+  })();
+  /** El grupo (logotipo + textos) de la zona de `clave`, en % de la caja 2:3. */
+  const grupoDeZona = (clave: string | null) => {
+    const it = clave ? escenaEstudio.get(clave) : undefined;
+    if (!it) return null;
+    const del = [...escenaEstudio.values()].filter((o) => o.zona === it.zona);
+    const x0 = Math.min(...del.map((o) => o.cajaPct.cx - o.cajaPct.ancho / 2));
+    const x1 = Math.max(...del.map((o) => o.cajaPct.cx + o.cajaPct.ancho / 2));
+    const enCaja = (y: number) => FRANJA_ARRIBA + (y * FRANJA_ALTO) / 100;
+    const y0 = Math.min(...del.map((o) => enCaja(o.cajaPct.cy - o.cajaPct.alto / 2)));
+    const y1 = Math.max(...del.map((o) => enCaja(o.cajaPct.cy + o.cajaPct.alto / 2)));
+    return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
+  };
+  const grupo =
+    lenteGrupo && lenteGrupo === enfocada && verCompleta !== enfocada
+      ? grupoDeZona(lenteGrupo)
+      : null;
+  const acercarGrupo = grupo != null && vistaMostrada === pos.vista;
+  const acercar = acercarGrupo || acercarZona || acercarAlSoltar;
   const escalaLente =
     el?.modo === "texto" && !pos.acercar ? LENTE_TEXTO : acercarAlSoltar ? LENTE_AL_SOLTAR : LENTE;
+  /* El grupo entra completo: ~70 % del ancho y ~55 % del alto de la foto. */
+  const sGrupo = grupo
+    ? Math.min(5, Math.max(1.6, Math.min(70 / Math.max(grupo.w, 1), 55 / Math.max(grupo.h, 1))))
+    : escalaLente;
+  const sLente = acercarGrupo ? sGrupo : escalaLente;
   /** De la caja 3:4 de las coordenadas a la caja 2:3 de la foto completa. */
   const yEnLaCaja = (y: number) => FRANJA_ARRIBA + (y * FRANJA_ALTO) / 100;
   /** Lleva el punto (x, y)% hacia el centro de la foto y acerca, sin dejar
    *  ver el borde de la foto: el desplazamiento se topa en los bordes. */
-  const lenteHacia = (x: number, y: number) => {
-    const s = escalaLente;
+  const lenteHacia = (x: number, y: number, s: number = escalaLente) => {
     const tope = (v: number) => Math.min(0, Math.max(100 - s * 100, v));
     return `translate(${tope(50 - s * x)}%, ${tope(45 - s * y)}%) scale(${s})`;
   };
@@ -3026,6 +3150,10 @@ export function Editor({
     pos.acercar && conLente.length > 1
       ? conLente.reduce((a, p) => a + p.xPct, 0) / conLente.length
       : pos.xPct;
+  const transformLente =
+    acercarGrupo && grupo
+      ? lenteHacia(grupo.cx, grupo.cy - 4 / sGrupo, sGrupo)
+      : lenteHacia(centroX, yEnLaCaja(pos.yPct));
 
   return (
     /* ═══ UNA SOLA COLUMNA, Y LA PRENDA AL CENTRO ══════════════════════════
@@ -4358,9 +4486,9 @@ export function Editor({
                 data-acercada={acercar ? "si" : undefined}
                 data-al-soltar={acercarAlSoltar ? "si" : undefined}
                 style={{
-                  transform: acercar ? lenteHacia(centroX, yEnLaCaja(pos.yPct)) : undefined,
+                  transform: acercar ? transformLente : undefined,
                   transformOrigin: "0 0",
-                  ["--contra" as string]: String((acercar ? 1 / escalaLente : 1) / camara.s),
+                  ["--contra" as string]: String((acercar ? 1 / sLente : 1) / camara.s),
                 }}
               >
                 {foto ? (
@@ -4395,6 +4523,119 @@ export function Editor({
                    * medida; sin arte todavía, un punto que late (o la flecha «Logo
                    * aquí» en el cuello). Tocar una marca enfoca esa parte y su fila
                    * de la lista se ilumina: la prenda y la lista son el mismo mapa. */}
+                  {/* LA MINI-BARRA DEL SELECCIONADO (previa 2026-11-23, D5): junto al
+                   * bordado, contra-escalada para no crecer con la lente. Lado y
+                   * separación del texto se guardan en el texto (D3); la clave ERP
+                   * no cambia. */}
+                  {enEstudio &&
+                    (() => {
+                      const it = enfocada ? escenaEstudio.get(enfocada) : undefined;
+                      const e = enfocada ? renglon.elecciones[enfocada] : undefined;
+                      if (!it || !e || movimiento.activo !== null || menuCtx) return null;
+                      const esTexto = e.modo === "texto";
+                      const conLogo =
+                        esTexto &&
+                        [...escenaEstudio.values()].some(
+                          (o) => o.zona === it.zona && o.tipo === "logo",
+                        );
+                      const lado = it.anclaje?.lado ?? e.texto.lado ?? "abajo";
+                      const sep = e.texto.separacionCm ?? it.anclaje?.separacionCm ?? 0.5;
+                      const ponerTexto = (cambio: Partial<typeof e.texto>) => {
+                        setEleccion(partida.id, renglon.sku, it.clave, {
+                          ...e,
+                          texto: { ...e.texto, ...cambio },
+                        });
+                        setVerCompleta(null);
+                        setLenteGrupo(it.clave);
+                      };
+                      const cm = (v: number) => Math.min(10, Math.max(0.5, Math.round(v * 2) / 2));
+                      return (
+                        <div
+                          className="estudio-minibarra"
+                          role="toolbar"
+                          aria-label="Ajustes del bordado seleccionado"
+                          data-testid="mini-barra"
+                          data-clave={it.clave}
+                          data-tipo={it.tipo}
+                          style={{
+                            left: `${it.cajaPct.cx}%`,
+                            /* Encima del GRUPO de su zona: no tapa al compañero. */
+                            top: `${Math.min(
+                              ...[...escenaEstudio.values()]
+                                .filter((o) => o.zona === it.zona)
+                                .map((o) => o.cajaPct.cy - o.cajaPct.alto / 2),
+                            )}%`,
+                          }}
+                          onPointerDown={(ev) => ev.stopPropagation()}
+                        >
+                          <button
+                            type="button"
+                            data-testid="mini-acercar"
+                            onClick={() => {
+                              setVerCompleta(null);
+                              setVistaAMano(null);
+                              setLenteGrupo(it.clave);
+                            }}
+                          >
+                            Acercar
+                          </button>
+                          {conLogo && (
+                            <>
+                              <button
+                                type="button"
+                                data-testid="mini-arriba"
+                                aria-pressed={lado === "arriba"}
+                                onClick={() => ponerTexto({ lado: "arriba" })}
+                              >
+                                Arriba del logotipo
+                              </button>
+                              <button
+                                type="button"
+                                data-testid="mini-abajo"
+                                aria-pressed={lado === "abajo"}
+                                onClick={() => ponerTexto({ lado: "abajo" })}
+                              >
+                                Abajo del logotipo
+                              </button>
+                              <button
+                                type="button"
+                                data-testid="mini-menos-cm"
+                                aria-label="Menos separación"
+                                disabled={sep <= 0.5}
+                                onClick={() => ponerTexto({ separacionCm: cm(sep - 0.5) })}
+                              >
+                                −
+                              </button>
+                              <span data-testid="mini-separacion">{sep} cm</span>
+                              <button
+                                type="button"
+                                data-testid="mini-mas-cm"
+                                aria-label="Más separación"
+                                disabled={sep >= 10}
+                                onClick={() => ponerTexto({ separacionCm: cm(sep + 0.5) })}
+                              >
+                                +
+                              </button>
+                            </>
+                          )}
+                          <button
+                            type="button"
+                            data-testid="mini-quitar"
+                            data-destruye="si"
+                            onClick={() =>
+                              setConfirmar({
+                                titulo: esTexto
+                                  ? "¿Quitar este texto de la prenda?"
+                                  : "¿Quitar este logotipo de la prenda?",
+                                accion: () => quitarDeLaPrenda(it.clave),
+                              })
+                            }
+                          >
+                            Quitar
+                          </button>
+                        </div>
+                      );
+                    })()}
                   {enLaPrenda.map((p) => {
                     const e = renglon.elecciones[p.clave]!;
                     const pt = enTalla(p);
@@ -4402,8 +4643,20 @@ export function Editor({
                     const conTexto = e.modo === "texto" && e.texto.texto.trim().length > 0;
                     const vacio = !src && !conTexto;
                     const foco = p.clave === enfocada;
-                    const enc = encuadreEnVista(p, vistaMostrada);
+                    /* D1: la caja sale de la escena (logotipo y texto del mismo
+                     * pecho en su lugar real); sin escena, el punto de siempre. */
+                    const it = escenaEstudio.get(p.clave);
+                    const enc0 = encuadreEnVista(p, vistaMostrada);
+                    const enc = it
+                      ? {
+                          ...enc0,
+                          xPct: it.cajaPct.cx,
+                          yPct: it.cajaPct.cy,
+                          giroGrados: it.giroGrados,
+                        }
+                      : enc0;
                     const ancho =
+                      it?.cajaPct.ancho ??
                       (e.modo === "texto" ? anchoTextoPct(pt, e.texto, vistaMostrada) : null) ??
                       anchoDelBordadoPct(pt, e, vistaMostrada);
                     return (
@@ -4492,7 +4745,9 @@ export function Editor({
                                   encima
                                   src={arteConHilos(src, e.mapaHilos) ?? src}
                                   pausa={movimiento.activo !== null}
-                                  anchoMm={anchoRealMm(pt, e, vistaMostrada)}
+                                  /* I-HD: nítido bajo la lente y la cámara. */
+                                  aumento={(acercar ? sLente : 1) * camara.s}
+                                  anchoMm={it?.anchoMm || anchoRealMm(pt, e, vistaMostrada)}
                                   paleta={coloresQueSeVen(e.mapaHilos)}
                                   alterno={
                                     <img
@@ -4536,48 +4791,7 @@ export function Editor({
                             <TextoEnLaPrenda
                               texto={e.texto}
                               relieve="fuerte"
-                              /* R8 · arriba/abajo del logotipo de su mismo pecho, sin
-                               * encimarse (igual que `BordadoCompuesto`). Cajas en %
-                               * del ancho de la caja 3:4, también en y (× 4/3). */
-                              juntoAlLogo={(() => {
-                                if (ancho == null || ancho <= 0) return undefined;
-                                let logo: Caja | null = null;
-                                let d = Infinity;
-                                for (const o of enLaPrenda) {
-                                  if (o.clave === p.clave || !mismaZona(o, p)) continue;
-                                  const eo = renglon.elecciones[o.clave];
-                                  if (!eo || eo.modo !== "imagen" || !eo.logo) continue;
-                                  const eno = encuadreEnVista(o, vistaMostrada);
-                                  const ao = anchoDelBordadoPct(enTalla(o), eo, vistaMostrada);
-                                  const med = medidaDelAjuste(eo);
-                                  const prop =
-                                    med && med.anchoCm > 0
-                                      ? med.altoCm / med.anchoCm
-                                      : eo.arte?.anchoCm && eo.arte.altoCm
-                                        ? eo.arte.altoCm / eo.arte.anchoCm
-                                        : 1;
-                                  const c: Caja = {
-                                    cx: eno.xPct,
-                                    cy: (eno.yPct * 4) / 3,
-                                    ancho: ao,
-                                    alto: ao * prop,
-                                  };
-                                  const dd = Math.hypot(c.cx - enc.xPct, c.cy - (enc.yPct * 4) / 3);
-                                  if (dd < d) {
-                                    d = dd;
-                                    logo = c;
-                                  }
-                                }
-                                if (!logo) return undefined;
-                                const k = escalaDelCm(pt, vistaMostrada);
-                                return {
-                                  logo,
-                                  punto: { x: enc.xPct, y: (enc.yPct * 4) / 3 },
-                                  anchoTexto: ancho,
-                                  unidadesPorCm: k ?? null,
-                                  descripcion: p.descripcion,
-                                };
-                              })()}
+                              /* La caja ya viene resuelta por la escena (D1). */
                             />
                           )}
                         </button>
@@ -4587,6 +4801,7 @@ export function Editor({
                          * rectángulo ancho × alto que compara `ValidaMedida`. */}
                         {foco &&
                           !vacio &&
+                          e.modo !== "texto" &&
                           subpaso === "tamano" &&
                           aroFila?.clave === p.clave &&
                           (() => {
@@ -4631,9 +4846,9 @@ export function Editor({
               <div
                 className="prenda-lente pointer-events-none absolute inset-0"
                 style={{
-                  transform: acercar ? lenteHacia(centroX, yEnLaCaja(pos.yPct)) : undefined,
+                  transform: acercar ? transformLente : undefined,
                   transformOrigin: "0 0",
-                  ["--contra" as string]: String((acercar ? 1 / escalaLente : 1) / camara.s),
+                  ["--contra" as string]: String((acercar ? 1 / sLente : 1) / camara.s),
                 }}
               >
                 {/* NADA ENCIMA DE LA FOTO (Diego, 2026-10-23): el punto sin
@@ -4944,15 +5159,18 @@ export function Editor({
              * la barra crecía a la derecha y «Acercar a …» quedaba bajo el chip
              * «Arte del cliente». La columna sale hacia arriba, a la izquierda de
              * la prenda, y no toca el muelle ni la foto. */}
-            {((Boolean(el) && zonaChica) || camara.s > 1) && (
+            {((Boolean(el) && zonaChica) || acercarGrupo || camara.s > 1) && (
               <div className="estudio-camara__extra">
-                {Boolean(el) && zonaChica && (
+                {((Boolean(el) && zonaChica) || acercarGrupo) && (
                   <button
                     type="button"
                     data-testid={acercar ? "ver-prenda-completa" : "acercar-a-la-zona"}
                     data-zona={pos.nombre}
                     onClick={() => {
-                      if (acercar) return setVerCompleta(enfocada);
+                      if (acercar) {
+                        setLenteGrupo(null);
+                        return setVerCompleta(enfocada);
+                      }
                       setVerCompleta(null);
                       setVistaAMano(null);
                     }}
