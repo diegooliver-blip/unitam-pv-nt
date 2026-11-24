@@ -2,7 +2,8 @@ import { ELECCION_INICIAL, calcularTotales, type Eleccion, type Partida } from "
 import { cargosDeDigitalizacion, conOrigenDeLaClave } from "@/lib/digitalizacion";
 import { CLAVE_ARTE_DEL_CLIENTE } from "@/lib/logos-norte-url";
 import { presentacionDeCobro } from "@/lib/presentacion-de-cobro";
-import { cuadraElResumen, hojaDelPedido } from "@/lib/hoja-del-pedido";
+import { cuadraElResumen, hojaDelPedido, importesDelResumen } from "@/lib/hoja-del-pedido";
+import { sumar } from "@/lib/centavos";
 
 /* La hoja del pedido (formato de la hoja digital de Antonio, 2026-10-19).
  *  1. Agrupa por producto (misma descripción) y cada partida es una variante.
@@ -150,6 +151,63 @@ comprobar("el total es el del servidor", resumen.total === totales.total);
 comprobar("piezas totales", resumen.prendas.piezas === 10, String(resumen.prendas.piezas));
 comprobar("logos y textos por separado", resumen.logos.piezas > 0 && resumen.textos.piezas === 1);
 comprobar("cintas sin piezas inventadas", resumen.cintas.piezas === null);
+
+/* 4. «Con IVA / Sin IVA» (2026-11-24): con IVA cada renglón va con IVA y los
+ *    renglones suman EXACTO el total; sin IVA el resumen queda igual. */
+const conIva = importesDelResumen(resumen, true);
+const sumaCon = (r: typeof resumen) =>
+  sumar(
+    r.prendas.importe,
+    r.personalizaciones,
+    r.cargosDePrenda.importe,
+    r.digitalizaciones.importe,
+    ...r.otros.map((o) => o.importe),
+  );
+comprobar("sin IVA el resumen no cambia", importesDelResumen(resumen, false) === resumen);
+comprobar(
+  "con IVA los renglones suman el total",
+  sumaCon(conIva) === resumen.total,
+  `${sumaCon(conIva)} vs ${resumen.total}`,
+);
+comprobar(
+  "con IVA las prendas llevan el 16 %",
+  Math.abs(conIva.prendas.importe - resumen.prendas.importe * 1.16) <= 0.02,
+  `${resumen.prendas.importe} → ${conIva.prendas.importe}`,
+);
+comprobar(
+  "personalizaciones = logos + textos con IVA",
+  conIva.personalizaciones === sumar(conIva.logos.importe, conIva.textos.importe),
+);
+comprobar(
+  "subtotal, IVA y total no se tocan",
+  conIva.subtotal === resumen.subtotal &&
+    conIva.iva === resumen.iva &&
+    conIva.total === resumen.total,
+);
+/* El caso de la captura del 24-nov: 1 digitalización $137.93 sin IVA → $160.00. */
+const caso = importesDelResumen(
+  {
+    ...resumen,
+    prendas: { piezas: 25, importe: 8383.5 },
+    personalizaciones: 969.75,
+    logos: { piezas: 25, importe: 969.75 },
+    textos: { piezas: 0, importe: 0 },
+    cintas: { piezas: null, importe: 0 },
+    cargosDePrenda: { importe: 0 },
+    digitalizaciones: { cantidad: 1, importe: 137.93, porConfirmar: 0 },
+    otros: [],
+    subtotal: 9491.18,
+    iva: 1518.59,
+    total: 11009.77,
+  },
+  true,
+);
+comprobar(
+  "digitalización $137.93 sin IVA se ve $160.00 con IVA",
+  caso.digitalizaciones.importe === 160,
+  String(caso.digitalizaciones.importe),
+);
+comprobar("el caso del 24-nov suma $11,009.77", sumaCon(caso) === 11009.77, String(sumaCon(caso)));
 
 console.log(fallas ? `\n${fallas} FALLA(S)` : "\nTodo bien.");
 process.exit(fallas ? 1 : 0);

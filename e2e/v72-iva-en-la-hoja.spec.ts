@@ -34,9 +34,19 @@ test("la hoja cambia a «Sin IVA» (total = subtotal) y regresa", async ({ page 
   expect(total).not.toBe(subtotal);
   await expect(resumen).toContainText("IVA");
 
+  /* Los renglones siguen al interruptor (2026-11-24): con IVA las prendas
+   * llevan el 16 % y la columna lo dice. */
+  const pesos = (s: string) => Number(s.replace(/[^0-9.]/g, ""));
+  const prendas = resumen.locator("tbody tr").first().locator("td").last();
+  await expect(page.getByTestId("hoja-columna-importe")).toHaveText("Importe con IVA");
+  const prendasCon = pesos(await prendas.innerText());
+
   /* Sin IVA: el total es el subtotal, con su leyenda. */
   await sinIva.click();
   await expect(sinIva).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("hoja-columna-importe")).toHaveText("Importe sin IVA");
+  const prendasSin = pesos(await prendas.innerText());
+  expect(Math.abs(prendasSin * 1.16 - prendasCon)).toBeLessThanOrEqual(0.02);
   await expect(resumen.locator(".hoja-resumen__total th")).toHaveText("Total sin IVA");
   expect(await texto("hoja-total")).toBe(subtotal);
 

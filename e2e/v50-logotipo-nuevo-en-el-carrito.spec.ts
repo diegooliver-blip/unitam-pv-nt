@@ -15,6 +15,10 @@ import {
  *   · con pendientes        → sólo «Personalizar el bordado (N falta)» al pie.
  *   · todo listo            → «Editar logotipo nuevo» + «Pagar ahora».
  * Nunca dos azules que hagan lo mismo; siempre hay un camino al bordado.
+ * Desde el 2026-11-23 (Diego: «elimina los botones de LLEVA BORDADO y SIN
+ * BORDADO») una prenda lleva bordado sólo cuando tiene uno definido: abrir el
+ * estudio y volver sin definir NO deja pendientes, así que «Personalizar el
+ * bordado (N falta)» ya no se alcanza desde aquí y el estado 2 comprueba eso.
  * CAPTURAS=<dir> guarda las tres a 1920×1080. */
 const CAPTURAS = process.env["CAPTURAS"];
 const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
@@ -69,18 +73,19 @@ test("carrito: «Editar logotipo nuevo» en lugar del recuadro, en los tres esta
     expect.soft(ratio).toBeGreaterThanOrEqual(3);
   }
 
-  /* 2 · Con pendientes: marcar abre el estudio; se vuelve al carrito. */
+  /* 2 · Abrir el estudio de una prenda y volver sin definir: sigue lisa, sin
+   *     pendientes (orden del 2026-11-23); el camino al bordado sigue ahí. */
   await hoja.getByTestId("personalizar-bordado-partida").nth(0).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
   await page.getByTitle("Ver lo que llevas en el carrito").click();
   await expect(carrito(page)).toBeVisible();
-  await expect.soft(carrito(page).getByTestId("personalizar-el-bordado")).toHaveCount(1);
-  await expect.soft(carrito(page).getByTestId("editar-logotipo-nuevo")).toHaveCount(0);
-  await expect.soft(carrito(page).getByRole("button", { name: "Pagar ahora" })).toHaveCount(0);
-  await captura(page, "2-con-pendientes");
+  await expect.soft(carrito(page).getByTestId("personalizar-el-bordado")).toHaveCount(0);
+  await expect.soft(carrito(page).getByTestId("editar-logotipo-nuevo")).toHaveCount(1);
+  await expect.soft(carrito(page).getByRole("button", { name: "Pagar ahora" })).toBeVisible();
+  await captura(page, "2-estudio-sin-definir");
 
   /* 3 · Todo listo: texto con posición. */
-  await carrito(page).getByTestId("personalizar-el-bordado").click();
+  await carrito(page).getByTestId("editar-logotipo-nuevo").click();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();
   await claveDelTextoSiFalta(page);
