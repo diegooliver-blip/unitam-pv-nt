@@ -1104,6 +1104,10 @@ export function Editor({
     nombre: string;
     x: number;
     y: number;
+    /** El bordado YA PUESTO sobre el que se hizo clic derecho (Diego, 2026-11-24:
+     *  «si selecciono pecho derecho 5cm arriba, el punto verde se mueva a ese
+     *  lugar»): elegir un renglón MUEVE ese bordado; sin él, se coloca. */
+    desde?: string | undefined;
   } | null>(null);
   /** «Ver todas (N)» del menú del punto (Diego, 2026-11-24: las 6 más usadas). */
   const [menuTodas, setMenuTodas] = useState(false);
@@ -1403,6 +1407,24 @@ export function Editor({
    * contestados. Se mide dónde empieza el panel y la prenda arranca ahí. Sólo
    * en dos columnas (≥768 px); apilado, cada uno va en su renglón. */
   const editorRef = useRef<HTMLDivElement>(null);
+  /* EL NOMBRE DE LA PRENDA NUNCA BAJO LAS PASTILLAS (prod 24-nov: «CAMISA CASUAL
+   * ML GAB LIGERA BR 100…» quedaba tapado por la tira de sub-pasos). El título y
+   * la tira comparten renglón; se mide la tira y el título se trunca con «…»
+   * antes de ella (`--ancho-subpasos`, estudio-ola24.css). */
+  useLayoutEffect(() => {
+    const ed = editorRef.current;
+    const tira = ed?.querySelector<HTMLElement>(".estudio-subpasos");
+    if (!ed || !tira || typeof ResizeObserver === "undefined") return;
+    const medir = () =>
+      ed.style.setProperty(
+        "--ancho-subpasos",
+        `${Math.ceil(tira.getBoundingClientRect().width)}px`,
+      );
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(tira);
+    return () => ro.disconnect();
+  }, [subpaso]);
   useLayoutEffect(() => {
     const ed = editorRef.current;
     if (!ed) return;
@@ -1533,7 +1555,7 @@ export function Editor({
       window.removeEventListener("resize", medir);
       ed.style.removeProperty("--bajo-la-barra");
     };
-  }, [enEstudio, subpaso]);
+  }, [subpaso]);
   /** Pestaña «Tamaño y ajustes»: lo que hacía «Siguiente: tamaño» (4.2 → 4.3). */
   const alAjustes = () => {
     /* SUBIR NO ES ASIGNAR (Diego, 2026-10-26: «cuando subo un nuevo logotipo,
@@ -2595,6 +2617,120 @@ export function Editor({
      * (asignar nunca pisa). */
     return asignarEnEncendida(k);
   };
+  /** LAS ACCIONES DE UN BORDADO PUESTO (clic derecho, Diego 2026-10-20). Las usa
+   *  el menú del bordado (textos) y, al final, el menú de las 6 más usadas que
+   *  abre un logotipo puesto (2026-11-24). */
+  const cerrarMenus = () => {
+    setMenuCtx(null);
+    setMenuPunto(null);
+  };
+  const accionesDelBordado = (clave: string, nombre: string, foco: boolean) => {
+    const e = renglon.elecciones[clave];
+    if (!e) return null;
+    return (
+      <>
+        <button
+          type="button"
+          role="menuitem"
+          autoFocus={foco}
+          data-testid="ctx-ajustar"
+          onClick={() => {
+            cerrarMenus();
+            abrirTamanoEn(clave);
+          }}
+        >
+          <Ruler className="size-4" aria-hidden />
+          Tamaño y ajustes
+        </button>
+        <button
+          type="button"
+          role="menuitem"
+          data-testid="ctx-mover"
+          onClick={() => {
+            cerrarMenus();
+            moverLogotipoDesde(clave);
+          }}
+        >
+          <MapPin className="size-4" aria-hidden />
+          Cambiar posición
+        </button>
+        {/* LOGOTIPO + TEXTO EN EL MISMO PECHO (R6, 2026-11-23): la zona
+         * ofrece sus posiciones de texto; elegir una agrega el texto y el
+         * logotipo se queda. Sólo pecho izquierdo/derecho (R5). */}
+        {e.modo === "imagen" &&
+          (() => {
+            const zona = filaDeClave(clave)?.nombre ?? "";
+            const libres = (textoDeLaZona(zona) ?? []).filter(
+              (o) => !renglon.elecciones[o.clave] || estacionadas.has(o.clave),
+            );
+            const sinLugar = repartoDeLaPrenda.usados >= MAX_RENGLONES_POR_PRENDA;
+            return libres.map((o) => (
+              <button
+                key={`ctx-texto-${o.clave}`}
+                type="button"
+                role="menuitem"
+                disabled={sinLugar}
+                title={sinLugar ? "Ya van 3 de 3 renglones en esta prenda" : undefined}
+                data-testid="ctx-agregar-texto"
+                data-clave={o.clave}
+                data-relacion={o.relacionConLogo}
+                onClick={() => {
+                  cerrarMenus();
+                  agregarTextoEn(zona, o.clave);
+                }}
+              >
+                <PenLine className="size-4" aria-hidden />+ Texto{" "}
+                {etiquetaDeTexto(o).split(" · ")[1] ?? ""}
+                <small className="ml-1 text-muted-foreground">
+                  {o.textosDeLaPosicion === 2 ? "2 renglones" : "1 renglón"}
+                </small>
+              </button>
+            ));
+          })()}
+        {e.arteDelCliente && (
+          <button
+            type="button"
+            role="menuitem"
+            data-testid="ctx-editar-logotipo"
+            onClick={() => {
+              cerrarMenus();
+              editarLogotipoEn(clave);
+            }}
+          >
+            <Crop className="size-4" aria-hidden />
+            Editar logotipo
+          </button>
+        )}
+        {e.arteDelCliente && (
+          <button
+            type="button"
+            role="menuitem"
+            data-testid="ctx-reemplazar"
+            onClick={() => {
+              cerrarMenus();
+              reemplazarArchivoEn(clave);
+            }}
+          >
+            <PenLine className="size-4" aria-hidden />
+            Reemplazar archivo
+          </button>
+        )}
+        <button
+          type="button"
+          role="menuitem"
+          data-testid="quitar-en-la-prenda"
+          className="estudio-ctx__quitar"
+          onClick={() => {
+            cerrarMenus();
+            quitarDeLaPrenda(clave);
+          }}
+        >
+          <X className="size-4" aria-hidden />
+          Quitar de {nombre.toLowerCase()}
+        </button>
+      </>
+    );
+  };
   /** EL MENÚ DEL PUNTO VERDE (Diego, 2026-10-26). Las subposiciones salen de
    *  `subsDeLaFila`, la MISMA fuente que «Más posiciones» del estudio (prenda,
    *  tipo de bordado y medida en la talla); un punto con posición exacta
@@ -2640,10 +2776,16 @@ export function Editor({
       sirvePara("logo", x.descripcion),
     );
   };
-  const abrirMenuDelPunto = (parte: string, nombre: string, x: number, y: number) => {
+  const abrirMenuDelPunto = (
+    parte: string,
+    nombre: string,
+    x: number,
+    y: number,
+    desde?: string,
+  ) => {
     setMenuCtx(null);
     setMenuTodas(false);
-    setMenuPunto({ parte, nombre, x, y });
+    setMenuPunto({ parte, nombre, x, y, desde });
   };
   /** Escoger un renglón: el bordado queda en ESA subposición y el punto se
    *  mueve (`posicionDeClave` → `conLaEspecifica` / `desplazamientoDeLaPosicion`),
@@ -2960,6 +3102,16 @@ export function Editor({
     puntoDeParte(parte)?.claves.find(
       (c) => !estacionadas.has(c) && conContenido(renglon.elecciones[c]),
     ) ?? null;
+  /** El punto verde (parte) que ocupa un bordado puesto: el del puño, la bolsa
+   *  o la espalda si tiene punto propio; si no, el de su fila. */
+  const parteDelBordado = (clave: string): string | null => {
+    const propios = [
+      ...puntosDePuno.map((x) => x.parte),
+      ...puntosDeBolsa.map((x) => x.parte),
+      ...(puntosDeEspalda?.puntos ?? []).map((x) => `Espalda#${x.clave}`),
+    ];
+    return propios.find((x) => puestaEnParte(x) === clave) ?? filaDeClave(clave)?.nombre ?? null;
+  };
   /* LOGOTIPO Y TEXTO CONVIVEN EN EL PECHO (previa 2026-11-23, D2). Un logotipo
    * soltado o movido a una zona que sólo tiene TEXTO se AGREGA en una clave de
    * logotipo de esa zona: no reemplaza ni intercambia el texto. Logo sobre logo
@@ -4547,20 +4699,27 @@ export function Editor({
                     avisoDelInspector={(() => {
                       const sub = subposicionDe(enfocada);
                       return sub ? (
+                        /* COMPACTO (prod 24-nov: el aviso de 5 renglones empujaba
+                         * «Tamaño y ajustes» a desplazarse a 1536×730): el tope en
+                         * letra chica y el botón de un toque a la derecha; la
+                         * descripción del ERP va en el `title` (y en el menú del
+                         * punto, donde se eligió). Regla del tope:
+                         * `ManualMedidasEditor.cs:599-683`. */
                         <p
-                          className="estudio-subposicion"
+                          className="estudio-subposicion estudio-subposicion--linea"
                           role="status"
                           data-testid="aviso-subposicion"
                           data-principal={sub.principal}
+                          title={sub.descripcion}
                         >
                           <span>
-                            Está en una subposición: <b>{sub.descripcion}</b>.
+                            <b>Subposición</b>
                             {sub.maxCm != null &&
-                              ` Su medida máxima es la de esa subposición (${sub.maxCm} cm${
+                              ` · máx. ${sub.maxCm} cm${
                                 sub.maxPrincipal != null && sub.maxPrincipal !== sub.maxCm
-                                  ? `; en ${sub.zona} 1, ${sub.maxPrincipal} cm`
+                                  ? ` (${sub.zona} 1: ${sub.maxPrincipal} cm)`
                                   : ""
-                              }), como la valida el ERP (ManualMedidasEditor.cs:599-683).`}
+                              }`}
                           </span>
                           <button
                             type="button"
@@ -4580,6 +4739,7 @@ export function Editor({
                           key={`${renglon.sku}:${enfocada}`}
                           cargo={cargoEnfocado}
                           tasaIva={tasaIva}
+                          compacto
                         />
                       </div>
                     }
@@ -4923,7 +5083,21 @@ export function Editor({
                               ? (ev) => {
                                   ev.preventDefault();
                                   enfocar(p.clave);
-                                  setMenuCtx({ clave: p.clave, x: ev.clientX, y: ev.clientY });
+                                  /* UN LOGOTIPO PUESTO abre las 6 más usadas de SU región y
+                                   * elegir una lo MUEVE (Diego, 2026-11-24); sus acciones
+                                   * (tamaño, quitar…) van al final del mismo menú. Un texto
+                                   * conserva el menú del bordado. */
+                                  const parte =
+                                    e?.modo !== "texto" ? parteDelBordado(p.clave) : null;
+                                  if (parte)
+                                    abrirMenuDelPunto(
+                                      parte,
+                                      p.nombre,
+                                      ev.clientX,
+                                      ev.clientY,
+                                      p.clave,
+                                    );
+                                  else setMenuCtx({ clave: p.clave, x: ev.clientX, y: ev.clientY });
                                 }
                               : undefined
                           }
@@ -5604,97 +5778,7 @@ export function Editor({
                   {nombreDelLogotipo(e)}
                   <small>{nombre}</small>
                 </p>
-                <button
-                  type="button"
-                  role="menuitem"
-                  autoFocus
-                  data-testid="ctx-ajustar"
-                  onClick={() => {
-                    setMenuCtx(null);
-                    abrirTamanoEn(menuCtx.clave);
-                  }}
-                >
-                  <Ruler className="size-4" aria-hidden />
-                  Tamaño y ajustes
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  data-testid="ctx-mover"
-                  onClick={() => moverLogotipoDesde(menuCtx.clave)}
-                >
-                  <MapPin className="size-4" aria-hidden />
-                  Cambiar posición
-                </button>
-                {/* LOGOTIPO + TEXTO EN EL MISMO PECHO (R6, 2026-11-23): la zona
-                 * ofrece sus posiciones de texto; elegir una agrega el texto y el
-                 * logotipo se queda. Sólo pecho izquierdo/derecho (R5). */}
-                {e.modo === "imagen" &&
-                  (() => {
-                    const zona = filaDeClave(menuCtx.clave)?.nombre ?? "";
-                    const libres = (textoDeLaZona(zona) ?? []).filter(
-                      (o) => !renglon.elecciones[o.clave] || estacionadas.has(o.clave),
-                    );
-                    const sinLugar = repartoDeLaPrenda.usados >= MAX_RENGLONES_POR_PRENDA;
-                    return libres.map((o) => (
-                      <button
-                        key={`ctx-texto-${o.clave}`}
-                        type="button"
-                        role="menuitem"
-                        disabled={sinLugar}
-                        title={sinLugar ? "Ya van 3 de 3 renglones en esta prenda" : undefined}
-                        data-testid="ctx-agregar-texto"
-                        data-clave={o.clave}
-                        data-relacion={o.relacionConLogo}
-                        onClick={() => {
-                          setMenuCtx(null);
-                          agregarTextoEn(zona, o.clave);
-                        }}
-                      >
-                        <PenLine className="size-4" aria-hidden />+ Texto{" "}
-                        {etiquetaDeTexto(o).split(" · ")[1] ?? ""}
-                        <small className="ml-1 text-muted-foreground">
-                          {o.textosDeLaPosicion === 2 ? "2 renglones" : "1 renglón"}
-                        </small>
-                      </button>
-                    ));
-                  })()}
-                {e.arteDelCliente && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    data-testid="ctx-editar-logotipo"
-                    onClick={() => editarLogotipoEn(menuCtx.clave)}
-                  >
-                    <Crop className="size-4" aria-hidden />
-                    Editar logotipo
-                  </button>
-                )}
-                {e.arteDelCliente && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    data-testid="ctx-reemplazar"
-                    onClick={() => reemplazarArchivoEn(menuCtx.clave)}
-                  >
-                    <PenLine className="size-4" aria-hidden />
-                    Reemplazar archivo
-                  </button>
-                )}
-                <button
-                  type="button"
-                  role="menuitem"
-                  data-testid="quitar-en-la-prenda"
-                  className="estudio-ctx__quitar"
-                  onClick={() => {
-                    const c = menuCtx.clave;
-                    setMenuCtx(null);
-                    quitarDeLaPrenda(c);
-                  }}
-                >
-                  <X className="size-4" aria-hidden />
-                  Quitar de {nombre.toLowerCase()}
-                </button>
+                {accionesDelBordado(menuCtx.clave, nombre, true)}
               </div>
             </SobreLaPantalla>
           );
@@ -5735,7 +5819,10 @@ export function Editor({
           const zonaDeTexto =
             topTexto.fuente === "clave" ? zonaCompleta : menuTodas ? topTexto.todas : topTexto.seis;
           const conLogo = logoDeLaZona(menuPunto.parte);
-          const deTexto = textoTomado || conLogo ? zonaDeTexto : [];
+          /* Desde un logotipo puesto, «+ Texto» ya va en sus acciones (al final). */
+          const desde =
+            menuPunto.desde && renglon.elecciones[menuPunto.desde] ? menuPunto.desde : null;
+          const deTexto = !desde && (textoTomado || conLogo) ? zonaDeTexto : [];
           const cerrar = () => setMenuPunto(null);
           return (
             <SobreLaPantalla>
@@ -5775,14 +5862,25 @@ export function Editor({
                 <div className="estudio-ctx__lista">
                   {aLaVista.map((r, i) => {
                     const t = textoDelRenglon(r);
+                    /* Moviendo un bordado: su clave actual va marcada y una ocupada
+                     * por otro bordado no se puede elegir (`moverA` no pisa). */
+                    const actual = desde === r.clave;
+                    const ocupadaPorOtro =
+                      desde != null &&
+                      !actual &&
+                      conContenido(renglon.elecciones[r.clave]) &&
+                      !estacionadas.has(r.clave);
                     return (
                       <button
                         key={r.clave}
                         type="button"
                         role="menuitem"
                         autoFocus={i === 0}
+                        disabled={ocupadaPorOtro}
+                        aria-current={actual ? "true" : undefined}
                         data-testid="menu-del-punto-renglon"
                         data-clave={r.clave}
+                        data-actual={actual ? "si" : undefined}
                         data-mas-usada={i === 0 ? "si" : undefined}
                         title={
                           top.usos(r.clave) != null
@@ -5791,11 +5889,18 @@ export function Editor({
                               ? `${r.usos} usos en 6 meses`
                               : undefined
                         }
-                        onClick={() => elegirDelMenuDelPunto(menuPunto.parte, r.clave)}
+                        onClick={() => {
+                          if (!desde) return elegirDelMenuDelPunto(menuPunto.parte, r.clave);
+                          cerrar();
+                          moverA(desde, r.clave);
+                        }}
                       >
                         <span className="estudio-ctx__renglon">
                           <span className="estudio-ctx__nombre">{t.nombre}</span>
-                          <small className="estudio-ctx__ficha">{t.ficha}</small>
+                          <small className="estudio-ctx__ficha">
+                            {actual ? "Aquí está · " : ocupadaPorOtro ? "Ya ocupada · " : ""}
+                            {t.ficha}
+                          </small>
                         </span>
                       </button>
                     );
@@ -5853,6 +5958,16 @@ export function Editor({
                       </button>
                     );
                   })}
+                  {desde && (
+                    <div
+                      className="estudio-ctx__acciones"
+                      data-testid="menu-del-bordado"
+                      role="group"
+                      aria-label={`Bordado de ${menuPunto.nombre}`}
+                    >
+                      {accionesDelBordado(desde, menuPunto.nombre, renglones.length === 0)}
+                    </div>
+                  )}
                 </div>
               </div>
             </SobreLaPantalla>

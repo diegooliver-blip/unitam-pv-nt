@@ -486,7 +486,10 @@ export function MenuDeTamano({
   return (
     <div className="menu-tam" data-testid="panel-del-tamano">
       {/* ── CABECERA: resumen + «mismo logotipo» (un solo panel) ── */}
-      {(resumen || mismoLogo) && (
+      {/* Con UNA sola fila el resumen repite lo que ya dicen la ficha de la
+       * prenda (talla) y la cabeza «Posición»: se omite para que el panel
+       * quepa sin desplazar (prod 24-nov, 1536×730). */}
+      {(mismoLogo || (resumen && !(grupos.length === 1 && grupos[0]!.filas.length === 1))) && (
         <div className="menu-tam__titulo">
           {resumen && <span className="menu-tam__etiqueta menu-tam__resumen">{resumen}</span>}
           {mismoLogo && (
@@ -828,15 +831,20 @@ export function MenuDeTamano({
                   <span
                     className="menu-tam__num menu-tam__libre-clase"
                     data-testid="medida-libre-clase"
+                    data-cabe={fuera ? "no" : undefined}
                   >
-                    {claseTxt
-                      ? `Entra en ${NOMBRE_TAMANO[claseTxt]}`
-                      : rev?.aviso
-                        ? rev.aviso
-                        : "Escribe alto y ancho"}
+                    {/* Coherente con el bloqueo (Diego, 2026-11-24, orden 11): una
+                     * medida que no cabe no «entra» en ningún tamaño. */}
+                    {fuera
+                      ? "No cabe en esta posición"
+                      : claseTxt
+                        ? `Entra en ${NOMBRE_TAMANO[claseTxt]}`
+                        : rev?.aviso
+                          ? rev.aviso
+                          : "Escribe alto y ancho"}
                   </span>
                 </div>
-                {tarjetaDistinta && alto != null && ancho != null && (
+                {tarjetaDistinta && !fuera && alto != null && ancho != null && (
                   <p
                     className="menu-tam__aviso"
                     role="status"

@@ -942,7 +942,8 @@
   font-weight: 500;
   color: var(--tela-texto-2);
 }
-.estudio-ctx > button {
+.estudio-ctx > button,
+.estudio-ctx__acciones > button {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -957,18 +958,23 @@
   cursor: pointer;
 }
 .estudio-ctx > button:hover,
-.estudio-ctx > button:focus-visible {
+.estudio-ctx > button:focus-visible,
+.estudio-ctx__acciones > button:hover,
+.estudio-ctx__acciones > button:focus-visible {
   background: var(--tela-navy-suave);
   outline: none;
 }
-.estudio-ctx > button > svg {
+.estudio-ctx > button > svg,
+.estudio-ctx__acciones > button > svg {
   color: var(--tela-azure);
 }
-.estudio-ctx > .estudio-ctx__quitar {
+.estudio-ctx > .estudio-ctx__quitar,
+.estudio-ctx__acciones > .estudio-ctx__quitar {
   margin-top: 4px;
   color: var(--color-danger-500);
 }
-.estudio-ctx > .estudio-ctx__quitar > svg {
+.estudio-ctx > .estudio-ctx__quitar > svg,
+.estudio-ctx__acciones > .estudio-ctx__quitar > svg {
   color: var(--color-danger-500);
 }
 @keyframes estudio-ctx {
@@ -1563,6 +1569,21 @@ body:has([data-testid="estudio-de-arreglo"]) .agregar-otro {
 .estudio-ctx__lista > button:focus-visible {
   background: var(--tela-navy-suave);
   outline: none;
+}
+.estudio-ctx__lista > button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.estudio-ctx__lista > button[aria-current="true"] {
+  background: var(--tela-navy-suave);
+}
+/* Las acciones del bordado puesto, al final del menú de sus posiciones
+ * (Diego, 2026-11-24). */
+.estudio-ctx__acciones {
+  display: grid;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--tela-borde);
 }
 .estudio-ctx__renglon {
   display: grid;

@@ -169,6 +169,8 @@ test("medida libre: sugerida llena; la que no cabe en la posición deshabilita �
   await expect(error).toContainText("Corrige la medida para continuar.");
   await expect(page.getByTestId("medida-ajustada-al-aro")).toHaveCount(0);
   expect(Number(await ancho.inputValue())).toBe(60);
+  /* Junto al campo, coherente con el bloqueo: no «Entra en Grande». */
+  await expect(page.getByTestId("medida-libre-clase")).toHaveText(/No cabe/);
   await expect(generar).toBeDisabled();
   const razon = page.getByTestId("medida-avisa-generar");
   await expect(razon).toBeVisible();
