@@ -80,7 +80,6 @@ import { cmDeTamano } from "@/lib/bordado";
 import { arteDeEleccion } from "./vistas";
 import {
   AVISO_NO_CONTINUA,
-  ajustarAlAro,
   avisoAjustadoAlAro,
   avisoFueraDeLimite,
   conProporcion,
@@ -777,17 +776,16 @@ export function MenuDeTamano({
               }
               let de = deAhora;
               if (pedido) {
-                const aj = ajustarAlAro(pedido, prop, fila.tallas, medidaDe);
-                if (aj.ajustado && aj.tope) {
-                  a = String(aj.altoCm);
-                  w = String(aj.anchoCm);
-                  setAjusteAviso({
-                    id: fila.id,
-                    texto: avisoAjustadoAlAro(nombreDe(fila), aj.tope),
-                  });
-                } else setAjusteAviso(null);
-                aplicarMedida(aj);
-                de = firmaDe(aj.anchoCm, aj.altoCm);
+                /* LA MEDIDA ESCRITA NO SE ACOTA (Diego, 2026-11-24, orden 11): «si
+                 * la medida no cabe en la posición, el botón de continuar se
+                 * deshabilita». Sustituye el ajuste automático al aro AL ESCRIBIR
+                 * del 2026-11-06: lo que no cabe se queda escrito, sale en rojo
+                 * con el máximo y «Generar» se apaga con su razón. La rueda sigue
+                 * acotada al aro (`medidaConRueda`) y es la forma rápida de
+                 * regresar adentro. */
+                setAjusteAviso(null);
+                aplicarMedida(pedido);
+                de = firmaDe(pedido.anchoCm, pedido.altoCm);
               }
               setEscrito({ id: fila.id, alto: a, ancho: w, de });
             };

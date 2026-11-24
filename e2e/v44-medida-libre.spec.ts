@@ -8,20 +8,19 @@ import { alCarrito, clienteNuevo, marcarDesdeElCarrito, tocarPunto } from "./ent
  * en el inspector de 4.3 se escriben «Alto (cm)» y «Ancho (cm)»;
  *   · una medida válida se clasifica sola en el tamaño del ERP y deja generar;
  *   · (2026-10-16) llegan LLENOS con una medida sugerida que cae en un tamaño;
- *   · una que rebasa la posición en la talla saca el AVISO (rojo sobre ámbar,
- *     «Puedes continuar, pero Bordados deberá revisarlo») y «Generar mi
- *     bordado personalizado» SIGUE habilitado (ya no bloquea);
- *   · al corregirla, el aviso se va.
- *   · (2026-11-06) proporción fija y AJUSTE AUTOMÁTICO AL ARO: lo que se pasa
- *     se baja al máximo del aro (aviso discreto), el aro se dibuja sobre el
- *     logotipo y la rueda lo agranda/achica siempre dentro del aro.
+ *   · (2026-11-24, orden 11) una que NO cabe en la posición se queda escrita,
+ *     sale en rojo y «Generar mi bordado personalizado» se DESHABILITA con su
+ *     razón (sustituye «puedes continuar» del 16-oct y el ajuste automático
+ *     al escribir del 06-nov);
+ *   · (2026-11-06) proporción fija; el aro se dibuja sobre el logotipo y la
+ *     rueda lo agranda/achica siempre dentro del aro (y regresa adentro).
  * Lógica: `src/lib/medida-libre.ts`; eval `reglas-medida-libre.ts`. */
 
 test.beforeEach(() => {
   test.slow();
 });
 
-test("medida libre: sugerida llena, avisa fuera del bastidor sin bloquear y se corrige", async ({
+test("medida libre: sugerida llena; la que no cabe en la posición deshabilita «Generar» con su razón y la rueda la regresa al aro", async ({
   page,
 }, info) => {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
@@ -161,15 +160,38 @@ test("medida libre: sugerida llena, avisa fuera del bastidor sin bloquear y se c
   await expect(error).toHaveCount(0);
   await expect(generar).toBeEnabled();
 
-  /* 2026-11-06 · AJUSTE AUTOMÁTICO AL ARO: 60 cm de ancho no bloquea, se baja
-   * al máximo que cabe en el aro de la posición (talla más restrictiva), con
-   * la misma proporción, y se avisa en texto discreto. */
+  /* NO CABE → NO AVANZA (Diego, 2026-11-24, orden 11; sustituye el ajuste
+   * automático AL ESCRIBIR del 2026-11-06): 60 cm de ancho se queda escrito,
+   * sale en rojo con el máximo de la posición y «Generar» se deshabilita con
+   * su razón en una línea. */
   await ancho.fill("60");
+  await expect(error).toBeVisible();
+  await expect(error).toContainText("Corrige la medida para continuar.");
+  await expect(page.getByTestId("medida-ajustada-al-aro")).toHaveCount(0);
+  expect(Number(await ancho.inputValue())).toBe(60);
+  await expect(generar).toBeDisabled();
+  const razon = page.getByTestId("medida-avisa-generar");
+  await expect(razon).toBeVisible();
+  await expect(razon).toContainText("Corrige la medida para continuar.");
+  info.annotations.push({ type: "bloqueo", description: await razon.innerText() });
+  await page.screenshot({
+    path: process.env.CAPTURA_MEDIDA ?? info.outputPath(`medida-bloquea-${info.project.name}.png`),
+  });
+
+  /* La rueda sobre el logotipo sí se acota al aro: un paso hacia arriba la
+   * regresa al máximo que cabe, con la misma proporción, y «Generar» vuelve. */
+  const logo = page.locator('[data-rueda-medida="si"]');
+  await expect(logo).toHaveCount(1);
+  const caja = (await logo.boundingBox())!;
+  await page.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2);
+  const scroll0 = await page.evaluate(() => window.scrollY);
+  await page.mouse.wheel(0, -100);
   const ajustado = page.getByTestId("medida-ajustada-al-aro");
   await expect(ajustado).toBeVisible();
   await expect(ajustado).toContainText(/Ajustado al aro de .+ talla .+: máx /);
   await expect(error).toHaveCount(0);
   await expect(generar).toBeEnabled();
+  await expect(razon).toHaveCount(0);
   const maxAncho = Number(await ancho.inputValue());
   const maxAlto = Number(await alto.inputValue());
   expect(maxAncho).toBeLessThan(60);
@@ -182,8 +204,6 @@ test("medida libre: sugerida llena, avisa fuera del bastidor sin bloquear y se c
   /* El contorno del aro sobre el logotipo enfocado de la prenda. */
   const aro = page.getByTestId("aro-de-la-posicion");
   await expect(aro).toBeVisible();
-  const logo = page.locator('[data-rueda-medida="si"]');
-  await expect(logo).toHaveCount(1);
   const cajaAro = (await aro.boundingBox())!;
   const cajaLogo = (await page.getByTestId("logo-sobre-la-prenda").boundingBox())!;
   /* Al máximo, el logotipo queda DENTRO del aro (1 px de holgura de dibujo). */
@@ -192,9 +212,6 @@ test("medida libre: sugerida llena, avisa fuera del bastidor sin bloquear y se c
 
   /* RUEDA SOBRE EL LOGOTIPO: no desplaza la página; arriba en el tope no pasa
    * del aro; abajo achica en pasos finos con la proporción fija. */
-  const caja = (await logo.boundingBox())!;
-  await page.mouse.move(caja.x + caja.width / 2, caja.y + caja.height / 2);
-  const scroll0 = await page.evaluate(() => window.scrollY);
   await page.mouse.wheel(0, -100);
   await page.waitForTimeout(200);
   expect(Number(await ancho.inputValue())).toBe(maxAncho);

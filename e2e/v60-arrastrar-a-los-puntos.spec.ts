@@ -80,14 +80,9 @@ test("de espalda, 3 puntos verdes (regiones del ERP) y arrastrar a uno lo pone e
     )
     .toContain(clave);
 
-  /* «Posición»: leyenda roja y «Más subposiciones» abiertos, para la captura. */
-  await page
-    .getByRole("tab", { name: /Posición/ })
-    .or(page.getByRole("button", { name: /^Posición$/ }))
-    .first()
-    .click();
-  await page.getByTestId("mas-posiciones-Pecho-derecho").click();
-  await page.locator('[data-testid="mas-sub-posiciones"][data-fila="Pecho derecho"]').click();
+  /* OLA 24-NOV (Diego, orden 9): sin botonera de posiciones; la posición se
+   * elige sobre el punto verde (menú del punto, v56). */
+  await expect(page.locator('[data-testid^="mas-posiciones-"]')).toHaveCount(0);
   /* Sin leyenda roja por fila (Diego, 2026-10-23 tarde). */
   await expect(page.getByTestId("medida-maxima-de-la-posicion")).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("posicion.png") });
