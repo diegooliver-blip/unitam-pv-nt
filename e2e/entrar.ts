@@ -408,12 +408,39 @@ export async function abrirTalla(page: Page, indice: number | string = 0) {
   return campo;
 }
 
+/** El punto de `parte`: acepta el nombre viejo con guiones («Pecho-izquierdo»,
+ *  el de la botonera que se fue el 2026-11-24) y el de la región («Pecho
+ *  izquierdo»); la espalda por vista se llama «Espalda#<clave>». */
+export function selectorDelPunto(prefijo: string, parte: string): string {
+  const n = parte.replace(/-/g, " ");
+  return `${prefijo}[data-punto-parte="${n}"], ${prefijo}[data-punto-parte^="${n}#"]`;
+}
+
 /** Toca el punto verde LIBRE de `parte` (o el primero libre): pone el
  *  logotipo tomado en la posición más usada de esa región (Diego, 2026-11-24). */
 export async function tocarPunto(page: Page, parte?: string): Promise<void> {
   const punto = parte
-    ? page.locator(`button[data-punto-parte="${parte}"]`)
+    ? page.locator(selectorDelPunto("button", parte))
     : page.locator("button[data-punto-parte]");
+  /* PUNTOS POR VISTA (2026-11-24): la región sólo se dibuja en la vista que el
+   * ERP le da (`pvuVistasTiposPrenda`); si no está en la que se ve, se gira la
+   * prenda como lo haría quien atiende. */
+  if (parte) {
+    await punto
+      .first()
+      .waitFor({ state: "visible", timeout: 5000 })
+      .catch(() => {});
+    for (const vista of ["Espalda", "Frente", "Lateral derecho", "Lateral izquierdo"]) {
+      if (await punto.first().isVisible()) break;
+      const boton = page.getByRole("button", { name: vista, exact: true });
+      if ((await boton.count()) === 0) continue;
+      await boton.first().click();
+      await punto
+        .first()
+        .waitFor({ state: "visible", timeout: 2000 })
+        .catch(() => {});
+    }
+  }
   await expect(punto.first()).toBeVisible({ timeout: 15_000 });
   await punto.first().click();
 }
@@ -464,7 +491,7 @@ export async function asignarPosicion(page: Page, parte?: string): Promise<void>
    * ocupado es `posicion-ocupada-en-la-prenda` con la misma parte. */
   const sinPoner = parte
     ? (await page
-        .locator(`[data-testid="posicion-ocupada-en-la-prenda"][data-punto-parte="${parte}"]`)
+        .locator(selectorDelPunto('[data-testid="posicion-ocupada-en-la-prenda"]', parte))
         .count()) === 0
     : (await page.getByTestId("posicion-ocupada-en-la-prenda").count()) === 0;
   /* SUBIR NO ES ASIGNAR (Diego, 2026-10-26; `alAjustes` en paso3/Editor.tsx):
