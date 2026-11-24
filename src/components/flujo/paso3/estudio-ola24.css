@@ -723,3 +723,64 @@
     max-width: calc(100% - 270px);
   }
 }
+
+/* ── 16 · «TAMAÑO Y AJUSTES» COMPLETO, SIN DESPLAZAR (DEFINIDO 2026-10-24) ──
+ * La 2.ª vuelta dejó el inspector en 560 px y debajo de la fila del arte y del
+ * título: a 1536×730 pedía 462 px en una hoja de 289 (e2e v66). Tres causas:
+ *  - el piso «el menú mide lo que la prenda» (`--alto-caja-prenda`, 2026-10-18)
+ *    era para un menú a la altura de la prenda; aquí la COLUMNA (arte + título
+ *    + hoja) ya es la que mide eso, y el piso empujaba la hoja a desplazarse;
+ *  - el panel angosto partía en dos renglones la posición, la técnica y el
+ *    precio: vuelve a ensancharse (DEFINIDO 24-oct: «el menú se ensancha»); la
+ *    prenda no cambia (≥ 315×472 a 1536×730: la limita el alto, no el ancho);
+ *  - cabeceras más densas: fila del arte, título y tamaños en dos renglones. */
+.estudio-editor.estudio-editor[data-estudio="si"][data-subpaso] [data-testid="paso-4"] > .menu-tam {
+  min-height: 0;
+}
+@media (min-width: 1200px) {
+  .estudio-editor.estudio-editor[data-estudio="si"][data-subpaso] {
+    grid-template-columns: minmax(0, 1fr) minmax(640px, 720px);
+    row-gap: 8px;
+  }
+  .estudio-arte-fila {
+    padding-block: 2px;
+  }
+  .estudio-arte-fila .logo-mini {
+    min-height: 44px;
+  }
+  .estudio-editor.estudio-editor[data-estudio="si"] .estudio-pestana[aria-selected="true"] {
+    min-height: 36px;
+  }
+  .estudio-editor.estudio-editor[data-estudio="si"] .estudio-pestana[aria-selected="false"] {
+    min-height: 40px;
+  }
+  .estudio-editor.estudio-editor[data-estudio="si"] [data-testid="paso-4"] .menu-tam__titulo {
+    min-height: 0;
+    padding-block: 0;
+  }
+  /* Chico / Mediano / Grande: el nombre arriba; medida y precio en un renglón. */
+  .estudio-editor.estudio-editor[data-estudio="si"] [data-testid="paso-4"] .menu-tam__seg {
+    grid-template-columns: auto auto;
+    justify-content: center;
+    align-content: center;
+    column-gap: 6px;
+    row-gap: 0;
+    min-height: 46px;
+    padding-block: 3px;
+  }
+  .estudio-editor.estudio-editor[data-estudio="si"] [data-testid="paso-4"] .menu-tam__seg-nombre {
+    grid-column: 1 / -1;
+  }
+  /* La hoja termina sobre la barra: arte + título ocupan ahora 112 px, no 132. */
+  .estudio-editor.estudio-editor[data-estudio="si"] [data-testid="paso-2"],
+  .estudio-editor.estudio-editor[data-estudio="si"][data-subpaso]
+    > .estudio-entrevista
+    > [data-testid="paso-4"] {
+    max-height: calc(var(--alto-estudio) - var(--bajo-la-barra, 0px) - 112px);
+  }
+}
+@media (min-width: 1600px) {
+  .estudio-editor.estudio-editor[data-estudio="si"][data-subpaso] {
+    grid-template-columns: minmax(0, 1fr) minmax(680px, 760px);
+  }
+}
