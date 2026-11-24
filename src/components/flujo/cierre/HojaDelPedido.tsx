@@ -19,6 +19,10 @@ import {
 import { seRecortaLaManga } from "@/lib/manga-del-renglon";
 import { leyendaDeRestriccion } from "@/lib/bordado-para-todas";
 import { usePedido } from "@/lib/pedido-erp";
+import { listasParaElSelector } from "@/lib/edicion-pedido";
+import { conLista } from "@/lib/precio-de-partida";
+
+type ConListas = Parameters<typeof listasParaElSelector>[0];
 import { presentacionDeCobro } from "@/lib/presentacion-de-cobro";
 import { vistaDe } from "@/lib/regiones-de-bordado";
 import { CuatroVistasDeLaPrenda } from "./CuatroVistasDeLaPrenda";
@@ -84,6 +88,8 @@ export function HojaDelPedido() {
     totales,
     eliminarPartida,
     actualizarRenglon,
+    actualizarPartida,
+    setEncabezado,
   } = usePedido();
   const nota = useMemo(
     () =>
@@ -98,6 +104,7 @@ export function HojaDelPedido() {
           undefined,
           sueltas,
         ),
+        sueltas,
       }),
     [partidas, opciones, totales, sueltas],
   );
@@ -122,6 +129,9 @@ export function HojaDelPedido() {
   const abierta = partidas.find((x) => x.id === vistasDe) ?? null;
   const fotoAbierta = abierta ? fotoDe(abierta.modelo) : null;
   const editable = !folio;
+  /* La lista que comparten TODAS las prendas; "" si hay varias. */
+  const listasUsadas = new Set(partidas.map((p) => p.lista));
+  const listaComun = listasUsadas.size === 1 ? [...listasUsadas][0]! : "";
   const hoy = new Date().toLocaleDateString("es-MX", {
     day: "numeric",
     month: "short",
@@ -435,6 +445,55 @@ export function HojaDelPedido() {
             </button>
           </div>
           <p className="hoja-resumen__nota">Sólo para consulta; el pedido se registra con IVA.</p>
+        </div>
+        {/* PEDIDO FAST y LISTA PARA TODO (Diego, 2026-11-24): viven aquí, en la
+         * hoja final, y aplican al PEDIDO. El Fast suma +$40 por logotipo y
+         * +$50 por digitalización (con IVA; `cargoFastDelPedido`); la lista se
+         * aplica a todas las prendas y luego cada una se edita como siempre. */}
+        <div className="hoja-resumen__ajustes" data-testid="hoja-ajustes-del-pedido">
+          <label className="hoja-resumen__fast">
+            <input
+              type="checkbox"
+              data-testid="hoja-pedido-fast"
+              checked={partidas.some((p) => p.express)}
+              disabled={!editable || partidas.length === 0}
+              onChange={(ev) => {
+                const activo = ev.target.checked;
+                for (const p of partidas) actualizarPartida(p.id, { express: activo });
+              }}
+            />
+            <span>
+              <strong>Pedido Fast</strong>
+              <small>+$40 por logotipo · +$50 por digitalización (IVA incluido)</small>
+            </span>
+          </label>
+          <label className="hoja-resumen__lista">
+            <span>Lista de precios para todo</span>
+            <select
+              data-testid="hoja-lista-para-todo"
+              value={listaComun}
+              disabled={!editable || partidas.length === 0}
+              onChange={(ev) => {
+                const l = ev.target.value;
+                setEncabezado({ lista: l });
+                /* Aunque la del encabezado ya fuera ésa: TODAS las prendas. */
+                for (const p of partidas) actualizarPartida(p.id, conLista([p], l)[0]!);
+              }}
+            >
+              {listaComun === "" && (
+                <option value="" disabled>
+                  Varias listas
+                </option>
+              )}
+              {[
+                ...new Set([encabezado.lista, ...listasParaElSelector(encabezado as ConListas)]),
+              ].map((l) => (
+                <option key={l} value={l}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
         <table className="hoja-tabla hoja-tabla--resumen">
           <thead>

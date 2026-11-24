@@ -4488,10 +4488,7 @@ export function Editor({
                     medidaViva={delErp.medidaViva}
                     ruedaRef={ruedaMedidaRef}
                     onAro={setAroFila}
-                    express={{
-                      activo: partida.express,
-                      onCambiar: () => actualizarPartida(partida.id, { express: !partida.express }),
-                    }}
+                    /* 2026-11-24 · El pedido Fast se marca en la hoja final (CarritoHoja), no aquí. */
                     accionesDelInspector={(() => {
                       const g = logotipos.find((x) =>
                         x.posiciones.some((y) => y.clave === enfocada),

@@ -303,9 +303,11 @@ export function calcularPedido(
     avisos.push(
       "Las cintas se pidieron cobradas, pero no tienen precio en la lista oficial: van en $0.00.",
     );
-  if (partidas.some((p) => p.express || p.renglones.some((r) => r.recorte)))
+  if (partidas.some((p) => p.renglones.some((r) => r.recorte)))
+    avisos.push("El recorte de manga es gratis: se anota para producción.");
+  if (partidas.some((p) => p.express))
     avisos.push(
-      "El recorte de manga es gratis y el pedido Fast va sin costo por ahora (no hay artículo en el ERP): los dos se anotan para producción.",
+      "Pedido Fast: +$40 por logotipo y +$50 por digitalización (IVA incluido); textos, cintas, corte de manga y recodificaciones no llevan Fast.",
     );
 
   const montos: MontosCalculados = {

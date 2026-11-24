@@ -246,6 +246,9 @@ type Ctx = {
   /** Quita TODO lo que agregó la copia (y si reemplazó, regresa lo de antes). */
   deshacerCopia: () => void;
   eliminarPartida: (id: string) => void;
+  /** «Vaciar carrito» (Diego, 2026-11-24): quita TODAS las partidas en un toque
+   *  y deja respaldo para «Deshacer» (`deshacer`). Tira la firma. */
+  vaciarPartidas: () => void;
   actualizarPartida: (id: string, p: Partial<Partida>) => void;
   actualizarRenglon: (id: string, sku: string, p: Partial<RenglonTalla>) => void;
   /** «Cortar manga» desde el cierre: lo mismo que «Recortar a corta» del paso
@@ -561,6 +564,14 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
 
   const eliminarPartida = useCallback((id: string) => {
     setPartidas((ps) => ps.filter((p) => p.id !== id));
+  }, []);
+
+  const vaciarPartidas = useCallback(() => {
+    setPartidas((ps) => {
+      if (ps.length) setRespaldo({ partidas: ps, que: "Vaciar carrito", en: Date.now() });
+      return [];
+    });
+    setFirma(null);
   }, []);
 
   const actualizarPartida = useCallback((id: string, parche: Partial<Partida>) => {
@@ -1411,6 +1422,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     deshacerCopia: deshacerLaCopia,
     eliminarPartida,
     actualizarPartida,
+    vaciarPartidas,
     actualizarRenglon,
     cambiarMangaDeRenglon,
     setEleccion,

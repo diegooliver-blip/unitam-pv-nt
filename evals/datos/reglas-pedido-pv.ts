@@ -434,13 +434,13 @@ console.log("\n— 4. Express: sin SKU real en el ERP, pendiente; la suma cuadra
   const cargo = r.pendientes.find((p) => p.campo === "PedidoPartidas.cargo");
   /* Diego 2026-10-08: express y recorte sin cobro hasta que exista artículo en el ERP. */
   comprobar("el express sin costo no genera pendiente de cargo", !cargo, cargo?.motivo);
+  /* 2026-11-24 · El Fast ya no es cargo de la partida: lo cobra el PEDIDO
+   * (`cargoFastDelPedido`, eval reglas-cobro-fast-y-lista). */
   comprobar(
-    "el express sigue siendo dato de la partida, con monto $0 y su leyenda",
-    cargosDe(partida(false, true)).some(
-      (c) =>
-        /Pedido Fast/.test(c.concepto) && c.monto === 0 && c.concepto.includes(SIN_COSTO_POR_AHORA),
-    ),
+    "el express ya no es cargo de la partida (lo cobra el pedido)",
+    !cargosDe(partida(false, true)).some((c) => /Pedido Fast/.test(c.concepto)),
   );
+
   comprobar(
     "ningún renglón de PedidoPartidas inventa un SKU de express",
     r.json.PedidoPartidas.every((x) => !/EXPRES/i.test(x.clave)),

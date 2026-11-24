@@ -32,7 +32,7 @@ import { formatoMXN } from "@/lib/precios";
 import { SobreLaPantalla } from "@/components/SobreLaPantalla";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { ContadoresEnVivo, EditorDePartida } from "@/components/EditorDePartida";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "@/components/flujo/prendas-tela.css";
 import { EstadoVacio } from "./estados/EstadoVacio";
 
@@ -77,7 +77,24 @@ export function CarritoHoja({
   onPagar?: (() => void) | undefined;
   onPersonalizar?: ((partidaId?: string) => void) | undefined;
 }) {
-  const { partidas, digitalizaciones, totales, opciones, eliminarPartida, folio } = usePedido();
+  const {
+    partidas,
+    digitalizaciones,
+    totales,
+    opciones,
+    eliminarPartida,
+    folio,
+    vaciarPartidas,
+    deshacer,
+  } = usePedido();
+  /* «Vaciar carrito» (Diego, 2026-11-24): un toque y «Deshacer» unos segundos,
+   * en vez de diálogo de confirmación, para no sumar clics. */
+  const [vaciado, setVaciado] = useState(false);
+  useEffect(() => {
+    if (!vaciado) return;
+    const t = setTimeout(() => setVaciado(false), 6000);
+    return () => clearTimeout(t);
+  }, [vaciado]);
   const faltanBordado = marcadasSinBordado(partidas).length;
   /* La hoja vive lo que dura su animación de salida, igual que la ficha de
    * producto: sin esto, cerrar es un corte seco. */
@@ -129,17 +146,50 @@ export function CarritoHoja({
                 {totales.partidas} · {totales.prendas} {totales.prendas === 1 ? "pza" : "pzas"}
               </span>
             )}
+            {partidas.length > 0 && !folio && (
+              <button
+                type="button"
+                data-testid="vaciar-carrito"
+                onClick={() => {
+                  vaciarPartidas();
+                  setVaciado(true);
+                }}
+                className="ml-auto inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[var(--tela-papel-borde)] px-3.5 text-sm font-semibold text-destructive hover:bg-destructive/5"
+              >
+                <Trash2 className="size-4" aria-hidden /> Vaciar carrito
+              </button>
+            )}
             <button
               type="button"
               onClick={onCerrar}
               aria-label="Cerrar el carrito"
-              className="prendas-flecha ml-auto shrink-0"
+              className={`prendas-flecha shrink-0 ${partidas.length > 0 && !folio ? "" : "ml-auto"}`}
               style={{ width: 48, height: 48 }}
             >
               <X className="size-5" />
             </button>
           </header>
 
+          {vaciado && (
+            <div
+              role="status"
+              data-testid="carrito-vaciado"
+              className="mx-4 mt-3 flex items-center gap-3 rounded-2xl bg-[var(--tela-navy)] px-4 py-2.5 text-sm text-white"
+            >
+              <span className="flex-1">Se vació el carrito.</span>
+              <button
+                type="button"
+                data-testid="deshacer-vaciar"
+                onClick={() => {
+                  deshacer();
+                  setVaciado(false);
+                }}
+                className="min-h-[40px] rounded-full bg-white px-4 font-bold text-[var(--tela-navy)]"
+              >
+                Deshacer
+              </button>
+            </div>
+          )}
           <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
             {partidas.length === 0 && digitalizaciones.length === 0 ? (
               /* VACÍO QUE DICE QUÉ HACER. Un carrito en blanco con "no hay
