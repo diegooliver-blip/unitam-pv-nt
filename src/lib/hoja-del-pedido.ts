@@ -19,7 +19,12 @@ import { repartoDeTextos, type AsignacionDeTexto, type ClaveDeTexto } from "@/li
  * Agrupar es sólo presentación. Eval: evals/datos/reglas-hoja-del-pedido.ts. */
 
 import { redondear, sumar } from "@/lib/centavos";
-import type { Eleccion, Partida } from "@/lib/calculo";
+import {
+  RECARGO_FAST_DIGITALIZACION,
+  RECARGO_FAST_LOGOTIPO,
+  type Eleccion,
+  type Partida,
+} from "@/lib/calculo";
 import type { TextoBordado } from "@/lib/bordado";
 import { nombreDeLogo, urlArteLogo } from "@/lib/logos-norte-url";
 import {
@@ -102,6 +107,11 @@ export type ResumenDeLaHoja = {
   /** Las cintas no se capturan todavía en la plataforma (`costoCintas`). */
   cintas: { piezas: number | null; importe: number };
   cargosDePrenda: { importe: number };
+  /** PEDIDO FAST (2026-11-24, vuelta 2): su propio renglón dentro de las
+   *  personalizaciones, junto a «Total de logos». Antes iba en «otros», debajo
+   *  de las digitalizaciones y con «+ IVA» en la columna con IVA: el total
+   *  subía $40 y el desglose no decía dónde. `null` sin Fast. */
+  fast: { logotipos: number; digitalizaciones: number; importe: number } | null;
   digitalizaciones: { cantidad: number; importe: number; porConfirmar: number };
   otros: { texto: string; importe: number }[];
   subtotal: number;
@@ -288,20 +298,33 @@ export function hojaDelPedido(
     importe: sumar(...cobradas.map((d) => d.importe ?? 0)),
     porConfirmar: nota.digitalizaciones.filter((d) => d.estado === "por-confirmar").length,
   };
-  const otrosCintas = nota.otros.filter((o) => /cinta/i.test(o.texto));
+  /* El Fast sale de «otros» (lo arma `presentarCobro` como «Pedido Fast (n
+   * logotipos · m digitalizaciones) · + IVA») y queda en su renglón. */
+  const lineaFast = nota.otros.find((o) => /^Pedido Fast\b/.test(o.texto)) ?? null;
+  const otrosSinFast = nota.otros.filter((o) => o !== lineaFast);
+  const cuenta = (re: RegExp) => Number(re.exec(lineaFast?.texto ?? "")?.[1] ?? 0);
+  const fast = lineaFast
+    ? {
+        logotipos: cuenta(/(\d+) logotipo/),
+        digitalizaciones: cuenta(/(\d+) digitalizaci/),
+        importe: lineaFast.importe,
+      }
+    : null;
+  const otrosCintas = otrosSinFast.filter((o) => /cinta/i.test(o.texto));
   return {
     productos: [...productos.values()],
     resumen: {
       prendas: { piezas: piezasTotales, importe: prendasImporte },
-      personalizaciones: sumar(logos.importe, textos.importe),
+      personalizaciones: sumar(logos.importe, textos.importe, fast?.importe ?? 0),
       logos,
       textos,
       /* Sin captura de cintas, sólo puede haber monto en «otros» (cintas y
        * servicios): se enseña aparte y no se inventan piezas. */
       cintas: { piezas: null, importe: sumar(...otrosCintas.map((o) => o.importe)) },
       cargosDePrenda: { importe: cargosDePrenda },
+      fast,
       digitalizaciones,
-      otros: nota.otros,
+      otros: otrosSinFast,
       subtotal: nota.subtotal,
       etiquetaIva: nota.etiquetaIva,
       iva: nota.iva,
@@ -331,9 +354,19 @@ export function importesDelResumen(r: ResumenDeLaHoja, conIva: boolean): Resumen
     r.textos.importe,
     r.cargosDePrenda.importe,
     r.digitalizaciones.importe,
+    r.fast?.importe ?? 0,
     ...r.otros.map((o) => o.importe),
   ];
   const con = hojas.map((x) => redondear(x * factor));
+  /* El Fast se ve como se anuncia: $40 por logotipo y $50 por digitalización
+   * (34.48 y 43.10 sin IVA, cada uno llevado al IVA y redondeado), no el
+   * producto redondeado de la suma (129.99 por 130.00). El centavo de
+   * diferencia lo absorbe el renglón más grande, como cualquier residuo. */
+  if (r.fast)
+    con[5] = sumar(
+      r.fast.logotipos * redondear(RECARGO_FAST_LOGOTIPO * factor),
+      r.fast.digitalizaciones * redondear(RECARGO_FAST_DIGITALIZACION * factor),
+    );
   const residuo = sumar(r.total, -sumar(...con));
   if (residuo !== 0) {
     let mayor = 0;
@@ -342,7 +375,8 @@ export function importesDelResumen(r: ResumenDeLaHoja, conIva: boolean): Resumen
     });
     con[mayor] = sumar(con[mayor]!, residuo);
   }
-  const [prendas, logos, textos, cargos, digi, ...otros] = con as [
+  const [prendas, logos, textos, cargos, digi, fast, ...otros] = con as [
+    number,
     number,
     number,
     number,
@@ -354,7 +388,7 @@ export function importesDelResumen(r: ResumenDeLaHoja, conIva: boolean): Resumen
   return {
     ...r,
     prendas: { ...r.prendas, importe: prendas },
-    personalizaciones: sumar(logos, textos),
+    personalizaciones: sumar(logos, textos, r.fast ? fast : 0),
     logos: { ...r.logos, importe: logos },
     textos: { ...r.textos, importe: textos },
     cintas: {
@@ -362,6 +396,7 @@ export function importesDelResumen(r: ResumenDeLaHoja, conIva: boolean): Resumen
       importe: sumar(...otrosCon.filter((o) => /cinta/i.test(o.texto)).map((o) => o.importe)),
     },
     cargosDePrenda: { importe: cargos },
+    fast: r.fast ? { ...r.fast, importe: fast } : null,
     digitalizaciones: { ...r.digitalizaciones, importe: digi },
     otros: otrosCon,
   };

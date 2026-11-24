@@ -525,6 +525,22 @@ export function HojaDelPedido() {
               <td>{n(resumen.logos.piezas)}</td>
               <td>{formatoMXN(vista.logos.importe)}</td>
             </tr>
+            {/* El Fast, a la vista junto a los logotipos (2026-11-24, vuelta 2):
+             * antes el total subía $40 y el desglose no decía dónde. */}
+            {resumen.fast && vista.fast && (
+              <tr className="hoja-resumen__hijo" data-testid="hoja-renglon-fast">
+                <td>
+                  Pedido Fast · {n(resumen.fast.logotipos)}{" "}
+                  {resumen.fast.logotipos === 1 ? "logotipo" : "logotipos"}
+                  {resumen.fast.digitalizaciones > 0 &&
+                    ` · ${n(resumen.fast.digitalizaciones)} ${
+                      resumen.fast.digitalizaciones === 1 ? "digitalización" : "digitalizaciones"
+                    }`}
+                </td>
+                <td />
+                <td>+{formatoMXN(vista.fast.importe)}</td>
+              </tr>
+            )}
             <tr className="hoja-resumen__hijo">
               <td>Total de textos</td>
               <td>{n(resumen.textos.piezas)}</td>
@@ -539,7 +555,7 @@ export function HojaDelPedido() {
             )}
             {resumen.cargosDePrenda.importe > 0 && (
               <tr>
-                <td>Cargos de prenda (Fast, manga)</td>
+                <td>Cargos de prenda (manga)</td>
                 <td />
                 <td>{formatoMXN(vista.cargosDePrenda.importe)}</td>
               </tr>
