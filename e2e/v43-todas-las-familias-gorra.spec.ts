@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  claveDelTextoSiFalta,
   clienteNuevo,
   alCarrito,
   pasarPrendas,
@@ -35,6 +36,7 @@ test("polo + gorra: «aplicar a todas» no le pone bordado a la gorra y lo dice 
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();
+  await claveDelTextoSiFalta(page);
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await letraYColorDelTexto(page);
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");

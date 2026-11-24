@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  claveDelTextoSiFalta,
   clienteNuevo,
   alCarrito,
   marcarDesdeElCarrito,
@@ -57,6 +58,7 @@ test("carrito → estudio sin preguntar prendas → las otras se marcan en el ca
   await pasarPrendas(page);
   await expect(page.getByTestId("prenda-activa")).toHaveAttribute("data-descripcion", /CAMISA/i);
   await page.getByRole("button", { name: "Un texto" }).click();
+  await claveDelTextoSiFalta(page);
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await letraYColorDelTexto(page);
   // Logotipo primero (15-oct): luego «Dónde va» y el tamaño.

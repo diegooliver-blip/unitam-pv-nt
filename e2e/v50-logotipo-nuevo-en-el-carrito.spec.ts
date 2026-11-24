@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  claveDelTextoSiFalta,
   alCarrito,
   asignarPosicion,
   clienteNuevo,
@@ -82,6 +83,7 @@ test("carrito: «Editar logotipo nuevo» en lugar del recuadro, en los tres esta
   await carrito(page).getByTestId("personalizar-el-bordado").click();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();
+  await claveDelTextoSiFalta(page);
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await letraYColorDelTexto(page);
   await page.getByTestId("siguiente-al-tamano").click();

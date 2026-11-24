@@ -4,6 +4,7 @@ import {
   clienteNuevo,
   marcarDesdeElCarrito,
   aceptarRecodificacionSiAparece,
+  tocarPunto,
 } from "./entrar";
 
 /* v43 · ASIGNAR NUNCA BORRA UN LOGOTIPO YA COLOCADO (Diego, 2026-10-15 tarde).
@@ -13,7 +14,8 @@ import {
  * querer asignar, me lo borró». En 4.2 tocar un logotipo y luego una parte es
  * «tal logotipo, en tal posición»; si la parte ya estaba encendida, el toque
  * caía en el interruptor y la APAGABA (`desactivar`): el logotipo se iba.
- * Asignar sólo agrega; quitar es apagar la parte sin logotipo tocado. */
+ * Asignar sólo agrega. Desde la ola 24-nov no hay interruptor: se prueba que
+ * tocar la posición ocupada con el logotipo tomado no la borra. */
 
 test.beforeEach(() => {
   test.slow();
@@ -48,9 +50,20 @@ test("tocar el logotipo y una parte que ya lo lleva no la apaga", async ({ page 
   await aceptarRecodificacionSiAparece(page);
   await alDondeVa(page);
 
+  /* ola 24-nov: sin interruptores de parte. La posición se asigna tocando el
+   * punto verde; el punto ocupado es `posicion-ocupada-en-la-prenda`. */
   const logo = page.getByTestId("logotipo-para-asignar").first();
-  const espalda = page.locator('[data-punto-parte="Espalda"]').first();
-  const pecho = page.locator('[data-punto-parte="Pecho izquierdo"]').first();
+  const ocupada = (parte: string) =>
+    page.locator(`[data-testid="posicion-ocupada-en-la-prenda"][data-punto-parte="${parte}"]`);
+  const puestas = () =>
+    page.evaluate(() => {
+      window.dispatchEvent(new Event("pagehide"));
+      const b = JSON.parse(localStorage.getItem("unitam:borrador") ?? "null") as {
+        partidas: { renglones: { elecciones: Record<string, { sinPosicion?: boolean }> }[] }[];
+      } | null;
+      const el = b?.partidas[0]?.renglones[0]?.elecciones ?? {};
+      return Object.values(el).filter((e) => e && !e.sinPosicion).length;
+    });
   await expect(logo).toContainText("Sin posición");
   /* Desde el 2026-10-19 el logotipo se queda tomado tras ponerlo y tocarlo otra
    * vez lo suelta: «tomar» sólo toca si no está tomado. */
@@ -58,31 +71,26 @@ test("tocar el logotipo y una parte que ya lo lleva no la apaga", async ({ page 
     if ((await logo.getAttribute("data-seleccionado")) !== "si") await logo.click();
   };
 
-  /* Logotipo → Espalda: se coloca. */
-  await logo.click();
-  await espalda.click();
-  await expect(espalda).toHaveAttribute("data-puesta", /.+/);
-  await expect(logo).toContainText("Espalda");
-
-  /* Otra parte con el mismo logotipo: se copia. */
+  /* Logotipo → punto de Pecho izquierdo: se coloca. */
   await tomar();
-  await pecho.click();
-  await expect(pecho).toHaveAttribute("data-puesta", /.+/);
-  await expect(espalda).toHaveAttribute("data-puesta", /.+/);
+  await tocarPunto(page, "Pecho izquierdo");
+  await expect(ocupada("Pecho izquierdo")).toHaveCount(1);
+  await expect(logo).toContainText(/Pecho izquierdo/i);
 
-  /* Volver a tocar el logotipo y una parte que YA lo lleva: no se borra. */
+  /* Otro punto con el mismo logotipo: se copia. */
   await tomar();
-  await espalda.click();
-  await page.waitForTimeout(300);
-  await expect(espalda).toHaveAttribute("data-puesta", /.+/);
-  await expect(pecho).toHaveAttribute("data-puesta", /.+/);
-  await expect(logo).toContainText("Espalda");
+  await tocarPunto(page, "Pecho derecho");
+  await expect(ocupada("Pecho derecho")).toHaveCount(1);
+  await expect(ocupada("Pecho izquierdo")).toHaveCount(1);
+  await expect.poll(puestas).toBe(2);
 
-  /* Apagar explícito (sin logotipo tocado) sí quita. Desde el 2026-10-19 el
-   * logotipo se queda tomado tras ponerlo: se suelta volviéndolo a tocar. */
-  if ((await logo.getAttribute("data-seleccionado")) === "si") await logo.click();
-  await expect(logo).not.toHaveAttribute("data-seleccionado", "si");
-  await pecho.click();
-  await expect(pecho).not.toHaveAttribute("data-puesta", /.+/);
-  await expect(espalda).toHaveAttribute("data-puesta", /.+/);
+  /* Volver a tocar el logotipo y la posición que YA lo lleva: no se borra. */
+  await tomar();
+  await ocupada("Pecho izquierdo").click({ force: true });
+  await page.waitForTimeout(400);
+  await expect(ocupada("Pecho izquierdo")).toHaveCount(1);
+  await expect(ocupada("Pecho derecho")).toHaveCount(1);
+  await expect.poll(puestas).toBe(2);
+  /* Y el punto libre ya no existe para esa parte: no hay con qué «apagarla». */
+  await expect(page.locator('button[data-punto-parte="Pecho izquierdo"]')).toHaveCount(0);
 });

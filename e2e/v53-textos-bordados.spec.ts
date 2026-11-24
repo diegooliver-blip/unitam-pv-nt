@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { clienteNuevo, alCarrito, pasarPrendas, alTamanoEnLaPrenda } from "./entrar";
+import { claveDelTextoSiFalta } from "./entrar";
 
 /* v53 · TEXTOS BORDADOS COMPLETOS (Diego, 2026-10-16).
  *
@@ -19,6 +20,7 @@ async function alTexto(page: Page, nombre: string) {
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();
+  await claveDelTextoSiFalta(page);
   /* La clave va primero (Diego, 2026-11-23): sin ella no hay captura. */
   await page.getByTestId("clave-texto-LG007A").click();
   await expect(page.getByTestId("texto-completo")).toBeVisible();

@@ -3,6 +3,7 @@ import { build } from "esbuild";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  claveDelTextoSiFalta,
   abrirTalla,
   clienteNuevo,
   letraYColorDelTexto,
@@ -74,6 +75,7 @@ test.beforeEach(() => {
  *  (4.2) llega tras elegir qué se borda. Un texto basta para llegar. */
 async function alDondeVa(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Un texto" }).click();
+  await claveDelTextoSiFalta(page);
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await letraYColorDelTexto(page);
   await page.getByTestId("siguiente-al-tamano").click();

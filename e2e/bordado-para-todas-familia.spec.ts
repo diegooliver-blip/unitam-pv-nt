@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  claveDelTextoSiFalta,
   clienteNuevo,
   alCarrito,
   firmarYLevantar,
@@ -37,6 +38,7 @@ async function bordarGenerarYAplicar(page: Page, parte: string) {
   await expect(estudio(page)).toBeVisible();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();
+  await claveDelTextoSiFalta(page);
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await letraYColorDelTexto(page);
   // Logotipo primero (15-oct): luego «Dónde va» y el tamaño.

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  claveDelTextoSiFalta,
   alCarrito,
   asignarPosicion,
   clienteNuevo,
@@ -24,6 +25,7 @@ const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pe
 async function bordarConTexto(page: Page, texto: string) {
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();
+  await claveDelTextoSiFalta(page);
   await page.getByLabel("Texto que va bordado").fill(texto);
   await letraYColorDelTexto(page);
   // Sub-pasos (2026-10-15): logotipo → «Siguiente» → Dónde va → tamaño.

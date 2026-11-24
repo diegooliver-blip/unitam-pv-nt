@@ -611,3 +611,21 @@ export async function menuDelBordado(page: Page) {
   await expect(menu).toBeVisible();
   return menu;
 }
+
+/** LA CLAVE DEL TEXTO VA PRIMERO (2026-11-23): tras «Un texto» el editor no
+ *  sale hasta elegir 1 o 2 renglones. Elige `clave` si sigue pendiente; si
+ *  ya hay editor, no toca nada. */
+export async function claveDelTextoSiFalta(
+  page: Page,
+  clave: "LG006A" | "LG007A" = "LG006A",
+): Promise<void> {
+  const pendiente = page.locator('[data-testid="clave-del-texto"][data-pendiente="si"]');
+  await pendiente
+    .or(page.getByTestId("texto-completo"))
+    .first()
+    .waitFor({ timeout: 15_000 })
+    .catch(() => {});
+  if ((await pendiente.count()) === 0) return;
+  await page.getByTestId(`clave-texto-${clave}`).click();
+  await expect(page.getByTestId("texto-completo")).toBeVisible();
+}
