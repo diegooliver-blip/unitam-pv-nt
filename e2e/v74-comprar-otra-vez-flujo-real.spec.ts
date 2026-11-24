@@ -131,10 +131,14 @@ test("comprar otra vez por el botón: el copiado se quita, el que queda conserva
   await page.reload();
   const dir = process.env["CAPTURAS_DIR"];
 
-  /* 1 · La compra sale de la lista del cliente y se copia con el botón. */
-  const ultima = page.getByTestId("repetir-ultimo-pedido").or(page.getByTestId("compra-anterior"));
-  await expect(ultima.first()).toBeVisible({ timeout: 20_000 });
-  await ultima.first().click();
+  /* 1 · La compra sale del HISTORIAL DE PEDIDOS (24-nov: las cajas «último
+   * pedido / últimos pedidos» del catálogo se quitaron; el botón flotante
+   * despliega la lista total y cada pedido trae «Comprar otra vez»). */
+  await page.getByTestId("historial-abrir").click();
+  const fila = page.getByTestId("historial-pedido").first();
+  await expect(fila).toBeVisible({ timeout: 20_000 });
+  await fila.locator("button").first().click();
+  await page.getByTestId("historial-comprar-otra-vez").click();
   /* Carrito vacío: «Copiar N prenda(s)»; con carrito, «Agregar» (repetir-agregar). */
   await page
     .getByRole("button", { name: /^Copiar \d+ prendas?$/ })

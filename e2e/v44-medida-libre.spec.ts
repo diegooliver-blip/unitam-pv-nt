@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { alCarrito, clienteNuevo, marcarDesdeElCarrito } from "./entrar";
+import { alCarrito, clienteNuevo, marcarDesdeElCarrito, tocarPunto } from "./entrar";
 
 /* v44 · MEDIDA LIBRE DEL LOGOTIPO CON LÍMITE DEL BASTIDOR (Diego, 2026-10-15).
  *
@@ -44,11 +44,10 @@ test("medida libre: sugerida llena, avisa fuera del bastidor sin bloquear y se c
 
   /* 4.2 Dónde va. */
   await page.getByTestId("logotipo-para-asignar").first().click();
-  /* «+ posiciones» va plegado (15-oct): se abre antes de elegir una de las más usadas. */
-  await page.locator('[data-testid^="mas-posiciones-"]').first().click();
-  const elegida = page.getByTestId("posicion-top").and(page.locator(":enabled")).first();
-  const nombreElegida = await elegida.innerText();
-  await elegida.click();
+  /* La botonera de posiciones se fue (Diego, 24-nov, orden 9): el punto verde
+   * del pecho izquierdo pone el logotipo en su posición más usada (de frente). */
+  const nombreElegida = "Pecho izquierdo";
+  await tocarPunto(page, nombreElegida);
   await page.getByTestId("continuar-posiciones").click();
 
   /* 4.3 Tamaño: los dos campos. */

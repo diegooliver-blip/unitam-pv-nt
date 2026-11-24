@@ -379,5 +379,40 @@ console.log("\n— 5. Recodificación: gratis siempre (Diego 2026-11-24) —");
   }
 }
 
+console.log("\n— 6. Fast en un pedido: 2 logotipos + 1 digitalización (verificador 24-nov) —");
+{
+  const p = partida(true, {
+    "0803Y1": logoExistente("LG-PRUEBA"),
+    "0803C8": logoExistente("LG-OTRO"),
+    "0804C8": logoNuevo(),
+  });
+  const { r, tablet } = await armar(p);
+  const j = JsonDelBridgeZ.parse(r.json);
+  comprobar(
+    "cada Pedlogo LG001A MENUDEO viaja a 38.79 + 34.48 = 73.27",
+    j.Pedlogos.length >= 2 &&
+      j.Pedlogos.filter((k) => k.cve_logotipo === "LG001A" && k.cve_lp === "MENUDEO").every(
+        (k) => k.preciou === 73.27,
+      ),
+    JSON.stringify(j.Pedlogos.map((k) => [k.cve_logotipo, k.cve_lp, k.cantidad, k.preciou])),
+  );
+  const dig = j.PedidoPartidas.filter((x) => x.clave === "DIGITALIZACIO");
+  comprobar(
+    "una DIGITALIZACIO a 137.93 + 43.10 = 181.03",
+    dig.length === 1 && dig[0]!.preciou === 181.03,
+    JSON.stringify(dig.map((d) => [d.cantidad, d.preciou])),
+  );
+  comprobar(
+    "subtotal = Σ renglones = tablet",
+    j.pedidoEnc.subtotal === sumaRenglones(j) && j.pedidoEnc.subtotal === tablet.subtotal,
+    `${j.pedidoEnc.subtotal} / ${sumaRenglones(j)} / ${tablet.subtotal}`,
+  );
+  comprobar(
+    "bridge: cuadra con pvPrecioSF",
+    diferenciasDeMontos(j, preciosDeLista(j), RECARGOS).length === 0,
+    diferenciasDeMontos(j, preciosDeLista(j), RECARGOS).join(" | "),
+  );
+}
+
 console.log(fallas ? `\n${fallas} FALLA(S)` : "\nreglas-fast-en-precio-erp: todo ok");
 if (fallas) process.exit(1);

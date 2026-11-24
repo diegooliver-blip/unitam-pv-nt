@@ -100,7 +100,9 @@ for (const [nombre, atras] of [
     await hastaLaFirma(page);
     await firmarElBordado(page);
     await atras(page);
-    await esperarPaso(page, "5.1");
+    /* Resumen y firma son UNA pantalla (5.1, 24-nov): firmado, «Atrás» sale
+     * del cierre al estudio (4.3) sin volver a escanear el arte. */
+    await esperarPaso(page, "4.3");
     await page.waitForTimeout(1500);
     await expect(estacion(page)).toHaveCount(0);
   });
