@@ -263,13 +263,22 @@
   margin-inline: calc((100% - var(--tc-ancho)) / 2);
 }
 @container (min-width: 640px) {
+  /* LA PESTAÑA COMPLETA (Diego, 24-nov vuelta 3: «cortada, sin ocupar la
+   * totalidad»). La columna de la prenda mide lo que de verdad mide la prenda
+   * (su alto libre × 3/2 más el marco), no 3/5 fijos que dejaban aire a los
+   * lados; el resto es de los renglones. */
   .texto-completo.tc-con-prenda > .tc-rejilla {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    align-items: start;
+    grid-template-columns:
+      minmax(0, min(62%, calc(var(--tc-alto-prenda, 58vh) * 3 / 2 + 18px)))
+      minmax(0, 1fr);
+    align-items: stretch;
   }
-  /* Los renglones al lado de la prenda, a su misma altura: su scroll es suyo. */
+  /* Los renglones al lado de la prenda, EXACTAMENTE a su altura: no aportan
+   * alto a la fila (contain) y se estiran a la de la prenda; su scroll es suyo
+   * y su fondo nunca queda debajo de la barra «Siguiente». */
   .texto-completo.tc-con-prenda .tc-campos {
-    max-height: calc(var(--tc-alto-prenda, 58vh) + 44px);
+    contain: size;
+    min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
     padding-right: 2px;
