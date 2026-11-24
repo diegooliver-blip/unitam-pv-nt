@@ -2655,3 +2655,46 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
 - **Escenario del estudio**: la prenda flota en un estudio claro (sin tarjeta blanca ni fondo
   navy), contorno fino al seleccionar, etiqueta «posición · medida» al tocar, puntos que se
   desvanecen arriba de 150 %.
+
+## 2026-11-24 · Estudio por puntos (GRUPO · TIPO · VISTA), historial, cierre en una pantalla, Fast
+
+- **Puntos verdes por región real del ERP** (Diego: «GRUPO, TIPO y VISTAS… definen cuántos puntos
+  verdes… NO TODAS LAS PRENDAS TIENEN LA MISMA CANTIDAD»): un punto por región que el ERP dibuja
+  para el grupo (`Id_Clase`) en esa vista (`pvuVistasTiposPrenda`), y sólo si al tipo
+  (`Id_TipoPrenda`) le queda ≥1 posición tras filtrar técnica, logotipo/texto y talla.
+  `src/lib/puntos-por-region.ts`. Sustituye la fusión de bolsa y bajo frente en su pecho
+  (`FAMILIA_DE`, 2026-10-13; sigue sólo para el puño).
+- **Fuera la botonera de posiciones del estudio** (sustituye 2026-10-21 «Más partes» y la lista de
+  partes principales, y 2026-10-26 «una sola subposición»). Se queda «Tamaño y ajustes». Toque al
+  punto = su posición más usada; clic derecho (PC) o presión larga (tablet) = las **6 posiciones
+  más usadas** de esa región para ese tipo de prenda, separadas para logotipo y para texto
+  (historial real `pvPedKitLog`, 12 meses), + «Ver todas (N)». Al elegir, el bordado se mueve a
+  esa posición. Texto «a 5 cm» del logotipo sigue viajando como observación (no existe clave).
+- **Nombre de la prenda** visible como título del estudio. Estudio rediseñado: escenario ancho,
+  panel derecho como ficha del bordado (sin pestañas), «Generar» botón a la derecha.
+- **Textos y medidas que no caben NO avanzan**: si el texto o la medida libre del logotipo excede
+  el máximo del ERP para esa posición y talla, «Siguiente»/«Generar» se deshabilita con la razón
+  en una línea (sustituye 2026-10-16 «puedes continuar, Bordados lo revisará»). Sin máximo del ERP:
+  no bloquea y lo dice. `src/lib/limite-de-medida.ts`.
+- **Copiar pedido + texto no borra logotipos**: «Texto» sobre una posición con logotipo agrega el
+  texto en una clave de texto libre del mismo pecho; sólo pregunta si no hay lugar (matiza
+  2026-10-28/11-14 «confirmación de pérdida»). `src/lib/texto-sobre-logo.ts`.
+- **Historial de pedidos**: fuera las cajas «Última compra / Compras anteriores» del catálogo
+  (sustituye 2026-10-06); botón flotante azul marino a la derecha con la lista total del cliente
+  y «Ver hoja de pedido» (PDF rearmado con datos del ERP; sin firma ni previa porque nadie las
+  guarda: lo dice). «Repetir último pedido» del paso 1 se queda.
+- **Carrito: «Vaciar carrito»** en un toque con «Deshacer» 6 s (en lugar de doble verificación,
+  2026-10-16).
+- **Pedido Fast se mueve a la hoja final** y se cobra (sustituye 2026-10-06 «sólo marcarlo»,
+  2026-10-08 «Fast sin cobro», 2026-11-13 casilla en el estudio): +$40 por logotipo bordado
+  (34.48 + IVA) y +$50 por digitalización (43.10 + IVA), de `pvPrecioSF`; viaja dentro del precio
+  unitario como lo graba el NT. Textos, cintas y corte de manga sin Fast.
+- **Recodificaciones gratis siempre**, con o sin Fast (Diego eligió «Gratis siempre»; sustituye
+  los cobros de 2026-10-16 y 2026-10-23).
+- **Listas de precios en la hoja final**: elegir una lista la aplica a todas las partidas; luego
+  se edita cada partida como hoy.
+- **Resumen y firma en una sola pantalla** (única regla liberada para bajar clics; sustituye
+  2026-10-28 «Pedido → Firma en dos pantallas» y 2026-10-06/19/23 «Sí, así va»). Consentimiento,
+  firmar y levantar siguen siendo toques propios. «Ver desglose y firmar» (2026-10-20) se renombra
+  «Revisar y firmar» y sigue. NO liberados (siguen como estaban): autoavance, bienvenida con dos
+  burbujas, sugerir posición desde el historial, «Repetir» con pregunta.
