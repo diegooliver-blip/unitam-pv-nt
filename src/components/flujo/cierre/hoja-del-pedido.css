@@ -913,3 +913,51 @@
   color: var(--tela-navy);
   font-weight: 600;
 }
+
+/* Pedido Fast y lista para todo (2026-11-24): una franja sobre la tabla. */
+.hoja-resumen__ajustes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  align-items: center;
+  margin: 0.5rem 0 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px dashed var(--tela-papel-borde);
+  border-radius: 14px;
+}
+.hoja-resumen__fast {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+.hoja-resumen__fast input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--tela-navy);
+}
+.hoja-resumen__fast span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.hoja-resumen__fast small,
+.hoja-resumen__lista > span {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+.hoja-resumen__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-left: auto;
+}
+.hoja-resumen__lista select {
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--tela-papel-borde);
+  border-radius: 10px;
+  background: var(--tela-papel);
+  font-weight: 600;
+}

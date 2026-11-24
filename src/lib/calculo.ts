@@ -37,7 +37,6 @@ import { precioDeClaveDeTexto } from "@/lib/texto-reparto";
 import { escalonCobrado } from "@/lib/escalon-cobrado";
 import {
   CARGO_DIGITALIZACION,
-  CARGO_EXPRESS,
   precioBordado,
   TEXTO_INICIAL,
   type ModoBordado,
@@ -503,13 +502,53 @@ export function cargosDe(p: Partida): { concepto: string; monto: number; demo: b
       monto: 0,
       demo: false,
     });
-  if (p.express)
-    out.push(
-      CARGOS_SIN_COBRO
-        ? { concepto: `Pedido Fast · ${SIN_COSTO_POR_AHORA}`, monto: 0, demo: false }
-        : { concepto: "Pedido Fast", monto: CARGO_EXPRESS, demo: true },
-    );
+  /* 2026-11-24 · El pedido Fast ya no es cargo de la partida: es del PEDIDO y
+   * lo calcula `cargoFastDelPedido` (+$40 por logotipo, +$50 por digitalización). */
   return out;
+}
+
+/** PEDIDO FAST (orden de Diego, 2026-11-24): «+$40 por CADA logotipo y +$50 por
+ *  CADA digitalización de logo. Textos, cintas y corte de mangas NO tienen
+ *  fast. Las recodificaciones no se cobran».
+ *
+ *  Los $40 y $50 son los recargos SuperFast del ERP CON IVA: `pvPrecioSF`
+ *  (SELECT 2026-11-23) trae IdTamano 2/3/4 = 34.48 (bordado) e IdTamano 9 =
+ *  43.10 (digitalización), sin IVA; × 1.16 = 40.00 y 50.00. Aquí van SIN IVA,
+ *  como todo monto del subtotal. En el ERP el recargo va DENTRO del precio
+ *  unitario del bordado (`CambioPrecioSuperFast`), o sea por pieza bordada:
+ *  aquí igual, cada logotipo cuenta × las piezas de su renglón. Los textos
+ *  (modo «texto») no cuentan; las recodificaciones no entran al conteo. */
+export const RECARGO_FAST_LOGOTIPO = 34.48;
+export const RECARGO_FAST_DIGITALIZACION = 43.1;
+
+export type CargoFast = {
+  activo: boolean;
+  logotipos: number;
+  digitalizaciones: number;
+  monto: number;
+};
+
+export function cargoFastDelPedido(
+  partidas: readonly Partida[],
+  incluirLogo: boolean,
+  sueltas: readonly DigitalizacionSuelta[] = [],
+): CargoFast {
+  const activo = partidas.some((p) => p.express);
+  if (!activo) return { activo, logotipos: 0, digitalizaciones: 0, monto: 0 };
+  let logotipos = 0;
+  if (incluirLogo)
+    for (const p of partidas)
+      for (const r of p.renglones)
+        for (const e of Object.values(r.elecciones))
+          if (cuentaComoBordado(e) && e.modo !== "texto") logotipos += r.cantidad;
+  const digitalizaciones = serviciosDe(
+    partidasConBordado(partidas as Partida[], incluirLogo),
+    sueltas,
+  ).length;
+  const monto = redondear(
+    logotipos * RECARGO_FAST_LOGOTIPO + digitalizaciones * RECARGO_FAST_DIGITALIZACION,
+  );
+  return { activo, logotipos, digitalizaciones, monto };
 }
 
 /** Servicios del PEDIDO, no de la partida. Hoy solo la digitalizacion.
@@ -620,6 +659,8 @@ export function calcularTotales(
   /* RECODIFICACIÓN DE OTRA SUCURSAL (Diego, 2026-10-16): digitalización
    * LG012A/LG013A, una vez por logotipo recodificado (recodificacion.ts). */
   cargos += recodificacionesConPrecio(conBordado).reduce((a, c) => a + (c.monto ?? 0), 0);
+  /* PEDIDO FAST del pedido (2026-11-24): recargo por logotipo y digitalización. */
+  cargos += cargoFastDelPedido(partidas, opciones.incluirLogo, sueltas).monto;
 
   /* A CENTAVOS, CADA RENGLÓN DEL DESGLOSE. Antes nada se redondeaba: el IVA
    * salía con doce decimales, el total los heredaba y la comparación contra lo

@@ -1,6 +1,8 @@
 import { redondear, sumar } from "@/lib/centavos";
 import { recodificacionesDelPedido, textoDelCargo } from "@/lib/erp/recodificacion";
+import type { DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
 import {
+  cargoFastDelPedido,
   cargosDe,
   precioDeUnBordado,
   subtotalPrendasDe,
@@ -291,6 +293,8 @@ export function presentacionDeCobro(args: {
   digitalizaciones: readonly Digitalizacion[];
   /** Lo que el cliente deja hoy. 0 o ausente = sin anticipo. */
   anticipo?: number;
+  /** Digitalizaciones sueltas: cuentan para el recargo del pedido Fast. */
+  sueltas?: readonly DigitalizacionSuelta[];
 }): PresentacionDeCobro {
   const t = args.totales;
   const prendas = args.partidas
@@ -303,7 +307,18 @@ export function presentacionDeCobro(args: {
   const digitalizaciones = digitalizacionesDeLaNota(args.digitalizaciones, conLogos, t.tasaIva);
 
   const mostrado = sumarLineas(prendas, digitalizaciones);
-  const diferencia = redondear(t.subtotal - mostrado);
+  /* PEDIDO FAST (2026-11-24): renglón con nombre, no escondido en «otros». */
+  const fast = cargoFastDelPedido(args.partidas, args.opciones.incluirLogo, args.sueltas);
+  const lineaFast =
+    fast.monto > 0
+      ? [
+          {
+            texto: `Pedido Fast (${fast.logotipos} logotipo${fast.logotipos === 1 ? "" : "s"} · ${fast.digitalizaciones} digitalizaci${fast.digitalizaciones === 1 ? "ón" : "ones"}) · + IVA`,
+            importe: fast.monto,
+          },
+        ]
+      : [];
+  const diferencia = redondear(t.subtotal - mostrado - fast.monto);
   /* Las recodificaciones (de otra sucursal o por cambio) no tienen renglón en
    * la nota: su monto quedaba como «Otros cargos (cintas y servicios)» y la
    * hoja lo enseñaba como «Total de cintas» (entrenamiento de pedidos,
@@ -320,6 +335,7 @@ export function presentacionDeCobro(args: {
           },
         ]
       : [];
+  otros.unshift(...lineaFast);
 
   const ant = args.anticipo && args.anticipo > 0 ? redondear(args.anticipo) : 0;
   return {
