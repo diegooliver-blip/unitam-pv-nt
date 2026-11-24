@@ -276,7 +276,9 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
   await expect(page.locator('[aria-label^="Texto «GERENTE»"]').first()).toBeAttached();
   await expect(nota).toContainText(/Texto · LG007A · texto 1 y 2\s*\$50\.00\s*2\s*\$100\.00/);
   await expect(nota).toContainText(/Texto · LG006A · texto 3\s*\$31\.90\s*2\s*\$63\.80/);
-  await expect(nota).toContainText(/Total de textos\s*4\s*\$163\.80/);
+  /* CON IVA EN LA HOJA FINAL (Diego, 2026-11-24): con el interruptor en «Con
+   * IVA» (por omisión) cada renglón del desglose lleva su IVA: 163.80 × 1.16. */
+  await expect(nota).toContainText(/Total de textos\s*4\s*\$190\.01/);
   await page.getByText("Total de textos").first().scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${CAPTURAS}/final-resumen-cobro.png` });
   await page.getByTestId("simular-punto-de-venta").click();
