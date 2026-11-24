@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { alCarrito, clienteNuevo, letraYColorDelTexto, sinCompuertaPorOmision } from "./entrar";
+import {
+  alCarrito,
+  claveDelTextoSiFalta,
+  clienteNuevo,
+  letraYColorDelTexto,
+  sinCompuertaPorOmision,
+} from "./entrar";
 
 /* C37 · UN NOMBRE DISTINTO POR PIEZA (Diego, 2026-11-17: «en ese modelo vienen
  * 4 tallas diferentes, y necesito que cada uniforme tenga el nombre bordado de
@@ -25,6 +31,8 @@ test("un nombre por pieza: lista por talla, la prenda enseña la pieza enfocada"
   await expect(ventana).toBeVisible();
 
   await ventana.getByTestId("que-va-texto").click();
+  /* La clave del texto va antes del editor (helper de la ola 24-nov). */
+  await claveDelTextoSiFalta(page);
   await ventana.getByLabel("Texto que va bordado").fill("JUAN PÉREZ");
   await letraYColorDelTexto(page);
 
