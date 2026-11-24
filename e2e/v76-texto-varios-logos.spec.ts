@@ -10,7 +10,7 @@ import { alCarrito, clienteNuevo, cruzarElMarcado, sinCompuertaPorOmision } from
 const CAPTURAS =
   process.env.CAPTURAS_V76 ??
   "C:/Users/SISTEM~1/AppData/Local/Temp/claude/8b89d31a2f6aa6e0/03539d75-2bdd-40fd-aa0f-70cfeaae42eb/scratchpad";
-const ETAPA = process.env.ETAPA_V76 ?? "despues";
+const ETAPA = process.env.ETAPA_V76 ?? "despues2";
 const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
 
 const logo = (cve: string) => ({
@@ -119,6 +119,10 @@ test("varios logotipos → + texto: pestaña completa, previa viva y a escala", 
   console.log("MEDIDAS", tag, JSON.stringify(med, null, 1));
   await page.screenshot({ path: `${CAPTURAS}/texto3-${tag}-3-completo.png`, fullPage: false });
 
+  /* Dónde va, con nombre: cada zona dice su pecho y su lado del logotipo. */
+  const nombres = await page.getByTestId("nombre-de-la-zona").allTextContents();
+  console.log("ZONAS", tag, JSON.stringify(nombres));
+  expect(nombres).toContain("Pecho izquierdo · abajo del logotipo");
   /* Posición: abajo del logotipo del pecho izquierdo. */
   const zona = page.locator('[data-testid="zona-del-texto"][data-lado="izquierdo"]:enabled');
   if ((await page.getByTestId("prenda-del-texto").getAttribute("data-en-su-lugar")) !== "si")
@@ -133,12 +137,20 @@ test("varios logotipos → + texto: pestaña completa, previa viva y a escala", 
         const b = e.getBoundingClientRect();
         return { w: Math.round(b.width), h: Math.round(b.height) };
       };
+      const prenda = document.querySelector('[data-testid="prenda-del-texto"]')!;
+      const marcas = [...prenda.querySelectorAll(".prenda-marca")].map((m) => {
+        const b = m.getBoundingClientRect();
+        return `${m.getAttribute("data-posicion")}|${m.getAttribute("data-texto") ?? "logo"}|${Math.round(b.width)}x${Math.round(b.height)}`;
+      });
+      const b = JSON.parse(localStorage.getItem("unitam:borrador") ?? "{}");
+      const el = b.partidas?.[0]?.renglones?.[0]?.elecciones ?? {};
+      const txt = Object.entries(el).find(([, e]) => (e as { modo: string }).modo === "texto");
       return {
+        clave: prenda.getAttribute("data-clave"),
+        prendaW: Math.round(prenda.querySelector(".pdt-prenda")!.getBoundingClientRect().width),
         colocado: caja('[data-testid="texto-colocado"]'),
-        enPrenda: caja('[data-testid="prenda-del-texto"] .prenda-marca[data-texto="si"] > *'),
-        logo: caja(
-          '[data-testid="prenda-del-texto"] .prenda-marca[data-posicion="Pecho izquierdo"]:not([data-texto]) img',
-        ),
+        marcas,
+        texto: txt ? { clave: txt[0], t: (txt[1] as { texto: unknown }).texto } : null,
       };
     });
   };
@@ -150,5 +162,13 @@ test("varios logotipos → + texto: pestaña completa, previa viva y a escala", 
   const despues = await tamTexto();
   console.log("TAMANO", tag, JSON.stringify({ antes, despues }));
   await page.screenshot({ path: `${CAPTURAS}/texto3-${tag}-4-tamano.png` });
-  expect(despues.colocado!.w, "la previa sigue al tamaño").not.toBe(antes.colocado!.w);
+  /* Más letra = más texto en la prenda (antes se ACHICABA: 98 → 62 px). */
+  expect(despues.colocado!.w, "la previa crece con la letra").toBeGreaterThan(antes.colocado!.w);
+  /* «Ver prenda completa» aleja; otro toque vuelve a acercar. */
+  await page.getByTestId("texto-ver-prenda-completa").click();
+  await expect(page.getByTestId("prenda-del-texto")).toHaveAttribute("data-acercada", "no");
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `${CAPTURAS}/texto3-${tag}-5-completa.png` });
+  await page.getByTestId("texto-ver-prenda-completa").click();
+  await expect(page.getByTestId("prenda-del-texto")).toHaveAttribute("data-acercada", "si");
 });

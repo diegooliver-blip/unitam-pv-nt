@@ -330,3 +330,61 @@
     0 0 0 3px var(--card),
     0 0 0 5px var(--primary);
 }
+
+/* ── DÓNDE VA, CON NOMBRE (Diego, 24-nov vuelta 3: «no me pregunta DÓNDE») ── */
+.pdt-zona-nombre {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  box-shadow: 0 6px 18px -8px color-mix(in oklab, var(--primary) 70%, transparent);
+  pointer-events: none;
+}
+.pdt-zona-nombre--abajo {
+  top: calc(100% + 6px);
+}
+.pdt-zona-nombre--arriba {
+  bottom: calc(100% + 6px);
+}
+.pdt-zona:disabled .pdt-zona-nombre {
+  display: none;
+}
+
+/* La cámara: acercada sola al grupo logotipo + texto; un toque la aleja. */
+.pdt-camara {
+  position: absolute;
+  z-index: 6;
+  right: 0.6rem;
+  bottom: 0.6rem;
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: color-mix(in oklab, var(--card) 92%, transparent);
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 700;
+  backdrop-filter: blur(6px);
+}
+.pdt-camara[aria-pressed="true"] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+}
+.pdt-zona-nombre--der {
+  left: auto;
+  right: 0;
+  translate: 0 0;
+}
+.pdt-zona-nombre--izq {
+  left: 0;
+  translate: 0 0;
+}

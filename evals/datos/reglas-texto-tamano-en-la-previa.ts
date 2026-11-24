@@ -39,7 +39,7 @@ const escena = (cve: string, clave: string, conLogo: boolean) =>
       },
     ],
   } as never).items;
-for (const clave of ["0803O0"]) {
+for (const clave of ["0803O0", "0806HQ"]) {
   for (const conLogo of [false, true]) {
     if (conLogo && clave === "0803O0") continue;
     const a = escena(chica.cve, clave, conLogo).find((i) => i.tipo === "texto");
@@ -66,6 +66,39 @@ for (const clave of ["0803O0"]) {
       );
     }
   }
+}
+/* EL CASO DE DIEGO (reproducido en v76): texto sin letra elegida —la pantalla
+ * marca la letra por omisión— y luego 8.5 mm en el renglón 1, abajo del
+ * logotipo del pecho izquierdo (0806HQ). Antes se ACHICABA (12 mm → 8.5 mm). */
+{
+  const conLetra = (r1: string | null) =>
+    escenaDePrenda({
+      sku: SKU,
+      talla: null,
+      vista: "Frente",
+      bordados: [
+        { tipo: "logo", clave: "0803O0", anchoCm: 8, altoCm: 6, proporcion: 6 / 8 },
+        {
+          tipo: "texto",
+          clave: "0806HQ",
+          texto: {
+            ...TEXTO_INICIAL,
+            texto: "JUAN PEREZ\nVENTAS",
+            porRenglon: [{ tipoLetra: r1 }, { tipoLetra: null }],
+          },
+          lado: "abajo",
+          separacionCm: 0.5,
+        },
+      ],
+    } as never).items.find((i) => i.tipo === "texto")!;
+  const ocho = FUENTES_PARA_PRENDA.find((f) => f.altoMm === 8.5)!;
+  const a = conLetra(null);
+  const b = conLetra(ocho.cve);
+  comprobar(
+    "sin letra → 8.5 mm en el renglón 1: la caja CRECE en la prenda",
+    b.cajaPct.alto > a.cajaPct.alto && b.cajaPct.ancho >= a.cajaPct.ancho,
+    `alto ${a.cajaPct.alto.toFixed(2)} → ${b.cajaPct.alto.toFixed(2)} %`,
+  );
 }
 if (fallas) {
   console.log(`\n${fallas} falla(s)`);

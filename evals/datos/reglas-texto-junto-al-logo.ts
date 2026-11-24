@@ -8,7 +8,12 @@ import {
   SEPARACION_MINIMA_ESTIMADA_CM,
   type Caja,
 } from "@/lib/texto-junto-al-logo";
-import { FUENTES_PARA_PRENDA, INTERLINEADO_ESTIMADO } from "@/lib/texto-bordado";
+import {
+  FUENTE_POR_OMISION,
+  FUENTES_PARA_PRENDA,
+  fuenteDeTexto,
+  INTERLINEADO_ESTIMADO,
+} from "@/lib/texto-bordado";
 import { anchoDelErpCm } from "@/lib/erp/textos-bordados";
 import { TEXTO_INICIAL } from "@/lib/bordado";
 
@@ -300,9 +305,13 @@ console.log("\nMedida física por renglón (letra del ERP)");
       cerca(b!.arribaCm, a!.altoCm * (1 + INTERLINEADO_ESTIMADO)),
   );
   const sin = medirBloquePorRenglon({ ...TEXTO_INICIAL, texto: "ANA", altoLetraCm: 1.2 }, ["ANA"]);
+  /* Sin letra elegida se mide con la letra por omisión que la pantalla marca y
+   * el ERP recibe (FUENTE_POR_OMISION), no con altoLetraCm (24-nov vuelta 3). */
   comprobar(
-    "sin letra del ERP: alto del texto, marcado estimado",
-    cerca(sin.renglones[0]!.altoCm, 1.2) && sin.renglones[0]!.altoEstimado && sin.estimado,
+    "sin letra elegida: la letra por omisión del ERP, no altoLetraCm",
+    cerca(sin.renglones[0]!.altoCm, fuenteDeTexto(FUENTE_POR_OMISION)!.altoMm / 10) &&
+      !sin.renglones[0]!.altoEstimado,
+    `${sin.renglones[0]!.altoCm} cm`,
   );
 }
 

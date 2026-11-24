@@ -52,12 +52,20 @@ const seEnciman = (a: Caja, b: Caja) =>
   Math.abs(a.cx - b.cx) < (a.ancho + b.ancho) / 2 && Math.abs(a.cy - b.cy) < (a.alto + b.alto) / 2;
 /** Marco 3:2: más ancho que alto, para que la prenda llene su columna. */
 const ASPECTO = 3 / 2;
+/** Tope del acercamiento al grupo logotipo + texto (la prenda entera = 1). */
+const ACERCAMIENTO_MAXIMO = 5;
 
 /* LA CLAVE SIGUE AL LADO (2026-11-24, `texto-lado-del-logo.ts`). Cambiar de
  * lado puede cambiar la clave ERP: el Editor mueve el texto a la otra clave y
  * el lado/separación elegidos se aplican al montar en ella (el `onCambiar` de
  * antes de mover apunta a la clave vieja). Vive fuera del componente porque
  * mover la clave puede volver a montarlo. */
+/** El nombre de la zona en palabras de mostrador: «Pecho izquierdo · abajo del logotipo». */
+export function nombreDeLaZona(pecho: string, ladoLogo?: LadoDelLogo): string {
+  const p = `Pecho ${pecho}`;
+  return ladoLogo ? `${p} · ${ladoLogo} del logotipo` : p;
+}
+
 let pendiente: { sku: string; clave: string; lado: LadoDelLogo; sep: number } | null = null;
 
 export function PrendaDelTexto({
@@ -211,21 +219,47 @@ export function PrendaDelTexto({
     propio !== null &&
     fantasmas.some((f) => seEnciman(f.item.cajaPct, propio.cajaPct));
 
-  /* Encuadre: el pecho con todas las zonas y el logotipo, sin cortarlas. */
-  const { z, izquierda, arriba } = useMemo(
-    () =>
-      /* El pecho: las cajas a la altura del texto (±18 %), no la bastilla. */
-      encuadreDelGrupo(
-        [...fantasmas.map((f) => f.item.cajaPct), ...escena.map((i) => i.cajaPct)].filter(
-          (c) => !propio || Math.abs(c.cy - propio.cajaPct.cy) < 18,
-        ),
-        2.4,
+  /* «NO ME MUESTRA DE FRENTE CÓMO SE VA A VER» (Diego, 24-nov vuelta 3). La
+   * escala es la física (lo que se firma); lo que cambia es la cámara: puesto
+   * el texto, la vista se acerca SOLA a su grupo (logotipo + texto del pecho
+   * elegido) con aire para arrastrar; «Ver prenda completa» la aleja. Antes de
+   * colocarlo, el pecho con todas las zonas, sin cortarlas. */
+  const [completa, setCompleta] = useState(false);
+  const acercada = enSuLugar && propio !== null && !completa;
+  const { z, izquierda, arriba } = useMemo(() => {
+    if (acercada) {
+      const grupo = [propio!.cajaPct, ...(logo ? [logo.cajaPct] : [])];
+      const x0 = Math.min(...grupo.map((c) => c.cx - c.ancho / 2));
+      const x1 = Math.max(...grupo.map((c) => c.cx + c.ancho / 2));
+      const y0 = Math.min(...grupo.map((c) => c.cy - c.alto / 2));
+      const y1 = Math.max(...grupo.map((c) => c.cy + c.alto / 2));
+      /* El grupo, con aire: ~60 % del ancho del cuadro. */
+      return encuadreDelGrupo(
+        [
+          {
+            cx: (x0 + x1) / 2,
+            cy: (y0 + y1) / 2,
+            ancho: (x1 - x0) * 1.45,
+            alto: (y1 - y0) * 1.6,
+          },
+        ],
+        ACERCAMIENTO_MAXIMO,
         ASPECTO,
+      );
+    }
+    if (completa) return { z: 1, izquierda: 0, arriba: 0 };
+    /* El pecho: las cajas a la altura del texto (±18 %), no la bastilla. */
+    return encuadreDelGrupo(
+      [...fantasmas.map((f) => f.item.cajaPct), ...escena.map((i) => i.cajaPct)].filter(
+        (c) => !propio || Math.abs(c.cy - propio.cajaPct.cy) < 18,
       ),
-    // El encuadre sólo cambia con las zonas: no salta al arrastrar.
+      2.4,
+      ASPECTO,
+    );
+    // El encuadre no salta al arrastrar ni al escribir: cambia con el lugar,
+    // la letra (el alto del bloque) y el botón de la prenda completa.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [fantasmas.length, sku, pos.clave],
-  );
+  }, [fantasmas.length, sku, pos.clave, acercada, completa, logo?.clave, propio?.cajaCm.alto]);
 
   const sep = t.separacionCm ?? propio?.anclaje?.separacionCm ?? SEPARACION_MIN_CM;
   const lado = t.lado ?? propio?.anclaje?.lado ?? "abajo";
@@ -396,6 +430,7 @@ export function PrendaDelTexto({
       data-clave={pos.clave}
       data-en-su-lugar={enSuLugar ? "si" : "no"}
       data-arrastrando={arrastre ? "si" : "no"}
+      data-acercada={acercada ? "si" : "no"}
     >
       <div className="pdt-marco" ref={marcoRef}>
         <div
@@ -433,9 +468,7 @@ export function PrendaDelTexto({
               data-exacta={ladoLogo ? (exacta ? "si" : "no") : undefined}
               disabled={zona.ocupada}
               title={`${zona.descripcion.trim()} · ${zona.clave}`}
-              aria-label={`Poner el texto aquí: ${
-                ladoLogo ? `${ladoLogo} del logotipo · ` : ""
-              }${zona.descripcion.trim()}`}
+              aria-label={`Poner el texto aquí: ${nombreDeLaZona(zona.lado, ladoLogo)} · ${zona.descripcion.trim()}`}
               onClick={() => colocar(zona, ladoLogo)}
             >
               <svg
@@ -457,6 +490,21 @@ export function PrendaDelTexto({
                   </text>
                 ))}
               </svg>
+              <span
+                className={`pdt-zona-nombre pdt-zona-nombre--${ladoLogo === "arriba" ? "arriba" : "abajo"} ${
+                  /* Cerca del borde del cuadro, el nombre se recarga hacia adentro
+                   * (x en % del cuadro = margen + cx × acercamiento). */
+                  izquierda + item.cajaPct.cx * z > 64
+                    ? "pdt-zona-nombre--der"
+                    : izquierda + item.cajaPct.cx * z < 36
+                      ? "pdt-zona-nombre--izq"
+                      : ""
+                }`}
+                data-testid="nombre-de-la-zona"
+                aria-hidden
+              >
+                {nombreDeLaZona(zona.lado, ladoLogo)}
+              </span>
             </button>
           ))}
           {propio && enSuLugar && (
@@ -501,6 +549,17 @@ export function PrendaDelTexto({
             />
           )}
         </div>
+        {enSuLugar && propio && (
+          <button
+            type="button"
+            className="pdt-camara"
+            data-testid="texto-ver-prenda-completa"
+            aria-pressed={completa}
+            onClick={() => setCompleta((c) => !c)}
+          >
+            {completa ? "Acercar al texto" : "Ver prenda completa"}
+          </button>
+        )}
       </div>
       <figcaption className="pdt-pie" data-testid="prenda-del-texto-pie">
         {!enSuLugar
