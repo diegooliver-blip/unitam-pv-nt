@@ -228,9 +228,7 @@ comprobar(
   const aviso = avisoFueraDeLimite(v);
   comprobar(
     "el aviso que viaja con la elección (medidaFueraDeLimite)",
-    !!aviso &&
-      aviso.startsWith("No se puede poner 8×14 cm") &&
-      aviso.endsWith(AVISO_NO_CONTINUA),
+    !!aviso && aviso.startsWith("No se puede poner 8×14 cm") && aviso.endsWith(AVISO_NO_CONTINUA),
     aviso,
   );
   comprobar(

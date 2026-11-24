@@ -292,9 +292,7 @@ export const AVISO_NO_CONTINUA = "Corrige la medida para continuar.";
 
 /** El aviso completo que viaja con la elección (o undefined si cabe). */
 export function avisoFueraDeLimite(v: VeredictoDelBastidor | null | undefined): string | undefined {
-  return v && !v.cabe
-    ? `${v.que ?? TITULO_FUERA_DEL_BASTIDOR} ${AVISO_NO_CONTINUA}`
-    : undefined;
+  return v && !v.cabe ? `${v.que ?? TITULO_FUERA_DEL_BASTIDOR} ${AVISO_NO_CONTINUA}` : undefined;
 }
 
 /* ── 2026-10-16 · MEDIDA SUGERIDA (orden de Diego) ──────────────────────────

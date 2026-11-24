@@ -530,7 +530,8 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
   for (const l of logosSinPosicion(c.partidas)) falta("pedido", motivoSinPosicion(l));
   /* 2026-10-15 · medida escrita fuera del bastidor: del 2026-10-16 al 24-nov sólo
    * avisaba; desde el 2026-11-24 (Diego, orden 11) vuelve a frenar «Levantar». */
-  for (const f of medidasFueraDelBastidor(c.partidas)) falta("pedido", f.que ?? TITULO_FUERA_DEL_BASTIDOR);
+  for (const f of medidasFueraDelBastidor(c.partidas))
+    falta("pedido", f.que ?? TITULO_FUERA_DEL_BASTIDOR);
 
   /* D5 (Diego, 2026-10-14) · «CONFIRMAR TELA DE MUESTRA» frena «Levantar el
    * pedido», no sólo la campana: se resuelve en 5 · Pedido, «Telas de muestra». */
