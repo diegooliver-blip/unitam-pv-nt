@@ -12,6 +12,7 @@ import type { PointerEvent as PunteroReact } from "react";
 import { createPortal } from "react-dom";
 import { META_USO_RECIENTE, usosDePosicionEnLaPrenda } from "@/lib/erp/uso-reciente";
 import { regionDeLaClave, renglonesDelMenuDelPunto, textoDelRenglon } from "@/lib/menu-del-punto";
+import { seisMasUsadas } from "@/lib/puntos-por-region";
 import {
   ArrowRight,
   Check,
@@ -1102,6 +1103,8 @@ export function Editor({
     x: number;
     y: number;
   } | null>(null);
+  /** «Ver todas (N)» del menú del punto (Diego, 2026-11-24: las 6 más usadas). */
+  const [menuTodas, setMenuTodas] = useState(false);
   /** Mantener presionado en la tablet = clic derecho (el `contextmenu` de iOS
    *  no llega). `hecho` evita que el toque que abrió el menú sea también clic. */
   const presionPunto = useRef<{ t: number; x: number; y: number; hecho: boolean } | null>(null);
@@ -2534,6 +2537,7 @@ export function Editor({
   };
   const abrirMenuDelPunto = (parte: string, nombre: string, x: number, y: number) => {
     setMenuCtx(null);
+    setMenuTodas(false);
     setMenuPunto({ parte, nombre, x, y });
   };
   /** Escoger un renglón: el bordado queda en ESA subposición y el punto se
@@ -3585,246 +3589,17 @@ export function Editor({
                   </span>
                 </p>
               )}
-              <ul className="estudio-interruptores">
-                {mapa
-                  .filter(
-                    (p) =>
-                      masPartes ||
-                      FILAS_PRINCIPALES.includes(p.nombre) ||
-                      encendidaElegida(deLaFila(p)),
-                  )
-                  /* Las principales en su orden de importancia (Diego, 2026-10-21). */
-                  .sort((a, b) => lugarDeLaFila(a.nombre) - lugarDeLaFila(b.nombre))
-                  .map((p0) => {
-                    const p = deLaFila(p0);
-                    const k = encendidaElegida(p);
-                    const on = Boolean(k);
-                    const foco = on && k === enfocada;
-                    /* «TEXTO» (Diego, 2026-10-08; UscImagenPrendaPosicion.cs:297-310):
-                     * a un logotipo el ERP no le ofrece las posiciones cuya
-                     * descripción dice TEXTO; a un texto, sólo ésas. Y la región
-                     * sin ninguna no se ofrece (`:355`). Igual con el ERP vivo
-                     * que con la copia: se filtra lo que la fila ya trae. */
-                    const modoDeLaFila = k ? renglon.elecciones[k]?.modo : undefined;
-                    /* POR MEDIDA (Diego, 2026-10-08; UscImagenPrendaPosicion.cs:312-321 →
-                     * ManualMedidasEditor.cs:2797-2869): con el logo ya medido en cm,
-                     * no se ofrece la posición donde no cabe en alguna talla de la
-                     * partida; sin medida en la talla, sí (`medida-de-la-posicion.ts`).
-                     * La ya elegida se queda en la lista y se avisa abajo: no se cambia
-                     * en silencio. */
-                    const eDeLaFila = k ? renglon.elecciones[k] : undefined;
-                    const logoDeLaFila = logoMedido(
-                      eDeLaFila?.arte?.anchoCm,
-                      eDeLaFila?.arte?.altoCm,
-                    );
-                    const tallasDeLaPartida = renglones.map((r) => r.talla);
-                    const noCabe =
-                      k && logoDeLaFila
-                        ? cabeEnLaPosicion(logoDeLaFila, tallasDeLaPartida, (t) =>
-                            delErp.medidaEnTalla(k, t),
-                          )
-                        : null;
-                    const exacta = k
-                      ? (p.especificas.find((x) => x.clave === k) ??
-                        espalda?.regiones.flatMap((r) => r.posiciones).find((x) => x.clave === k))
-                      : undefined;
-                    const sinMedida = sinMedidaDeParte(p);
-                    /* LA MANGA DE ESTA TALLA SE RECORTA y esta parte cae en lo que
-                     * se corta (`manga-del-renglon.ts`). Se avisa, no se mueve. */
-                    const corte = Boolean(renglon.recorte) && posicionEnZonaDeCorte(k ?? p.clave);
-                    /* RESTRICCIONES DEL ERP EN LA FILA (auditoría UX #5): una parte
-                     * apagada que no se puede pedir no se deja encender para avisar
-                     * hasta el cierre. Chip corto en la fila, motivo en el tooltip.
-                     * Una parte YA encendida nunca se bloquea: se tiene que poder
-                     * apagar. */
-                    const bloqueo = on ? null : bloqueoDeParte(p);
-                    const subsFila = subsDeLaFila(p0);
-                    const masFila =
-                      subsFila.length > 0
-                        ? masPosicionesDeLaFila(subsFila, popularidad.usos, topeDeLaFila(p0.nombre))
-                        : null;
-                    const idFila = p0.nombre.replace(/\s+/g, "-");
-                    const todasFila = desplegada === `todas:${p0.nombre}`;
-                    const abiertaFila = desplegada === p0.nombre || todasFila;
-                    return (
-                      <li
-                        key={p.nombre}
-                        className="estudio-interruptor"
-                        data-encendida={on ? "si" : undefined}
-                        data-enfocada={foco ? "si" : undefined}
-                        data-bloqueada={bloqueo ? "si" : undefined}
-                        data-con-tomado={llevaElTomado(k) ? "si" : undefined}
-                        data-soltar-parte={bloqueo ? undefined : p0.nombre}
-                        title={bloqueo?.motivo}
-                      >
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={on}
-                          onClick={() => (on ? tocarEncendida(p, k!) : activar(p))}
-                          disabled={Boolean(bloqueo)}
-                          /* El gancho de prueba lleva el NOMBRE de mostrador, no la
-                           * clave del catálogo. */
-                          data-testid={`parte-${p.nombre.replace(/\s+/g, "-")}`}
-                          data-puesta={on ? "si" : undefined}
-                          className="estudio-interruptor__fila disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          <span className="estudio-interruptor__texto">
-                            <span className="estudio-interruptor__nombre">
-                              {p.nombre}
-                              {k && <PuntoDeCargo cargo={cargoDe(k)} />}
-                            </span>
-                            <span className="estudio-interruptor__nota">
-                              {/* La posición exacta elegida, si se eligió una; si
-                               * no, la medida y cuántas tiene la parte. */}
-                              {exacta ? exacta.descripcion : p.nota || "\u00a0"}
-                              {p.soloImpreso && (
-                                <span className="text-warning-foreground"> · solo impreso</span>
-                              )}
-                              {sinMedida && (
-                                <span
-                                  data-testid="parte-sin-medida"
-                                  className="text-warning-foreground"
-                                  title={`El ERP no tiene la medida de ${p.nombre.toLowerCase()} para la talla ${renglon.talla}; el NT la deja pedir igual.`}
-                                >
-                                  {" "}
-                                  · sin medida
-                                </span>
-                              )}
-                              {noCabe && !noCabe.cabe && (
-                                <span
-                                  role="status"
-                                  data-testid="posicion-no-cabe"
-                                  className="block font-semibold text-warning-foreground"
-                                >
-                                  {avisoNoCabe(p.nombre, noCabe)}
-                                </span>
-                              )}
-                              {p.nombre === "Espalda" &&
-                                espalda &&
-                                espalda.regiones.length === 0 && (
-                                  <span data-testid="espalda-sin-region-del-erp">
-                                    {" "}
-                                    · el ERP no marca espalda para esta prenda
-                                  </span>
-                                )}
-                              {corte && !bloqueo && (
-                                <span
-                                  data-testid="posicion-en-corte-de-manga"
-                                  className="text-warning-foreground"
-                                >
-                                  {" "}
-                                  · se recorta
-                                </span>
-                              )}
-                              {bloqueo && (
-                                <span
-                                  data-testid="restriccion-de-parte"
-                                  data-restriccion={bloqueo.chip}
-                                  className="font-semibold text-warning-foreground"
-                                >
-                                  {" "}
-                                  · {bloqueo.chip}
-                                  <span className="sr-only">: {bloqueo.motivo}</span>
-                                </span>
-                              )}
-                            </span>
-                          </span>
-                          <span className="estudio-switch" aria-hidden>
-                            <span className="estudio-switch__perilla" />
-                          </span>
-                        </button>
-                        {/* «MÁS POSICIONES» DENTRO DE CADA PRINCIPAL (Diego, 2026-10-21,
-                         * corrige el botón único de la prenda; como el clic derecho
-                         * del punto de venta): abre SÓLO las más usadas de ESTA fila
-                         * (`topeDeLaFila`: 6 en espalda, 3 en las demás) y, debajo,
-                         * «Más sub posiciones» abre todas las demás de esta misma
-                         * fila. Ya filtradas por TEXTO y por medida. */}
-                        <span
-                          className={`estudio-interruptor__accion${masFila && !bloqueo ? " estudio-interruptor__accion--mas" : ""}`}
-                        >
-                          {masFila && !bloqueo && (
-                            <button
-                              type="button"
-                              onClick={() => setDesplegada(abiertaFila ? null : p0.nombre)}
-                              aria-expanded={abiertaFila}
-                              aria-controls={`${idFila}-top`}
-                              data-testid={`mas-posiciones-${idFila}`}
-                              data-fila={p0.nombre}
-                              className="press estudio-interruptor__editar"
-                            >
-                              {abiertaFila ? "Cerrar más posiciones" : "Más posiciones"}
-                            </button>
-                          )}
-                        </span>
-                        {masFila && !bloqueo && abiertaFila && (
-                          <div
-                            id={`${idFila}-top`}
-                            className="estudio-especificas"
-                            role="group"
-                            aria-label={`Las ${masFila.top.length} más usadas de ${p0.nombre}`}
-                            data-testid="top-posiciones"
-                            data-fila={p0.nombre}
-                            data-fuente={masFila.fuente}
-                          >
-                            <p className="estudio-especificas__titulo">
-                              {masFila.fuente === "seis-meses"
-                                ? popularidad.fuente === "prenda"
-                                  ? popularidad.nivel === "talla"
-                                    ? "La más usada en esta prenda y talla (6 meses)"
-                                    : "La más usada en esta prenda (6 meses)"
-                                  : "La más usada en 6 meses"
-                                : "La más usada"}
-                            </p>
-                            {!todasFila &&
-                              masFila.top.map((x, i) => botonSub(p0, k, x, "posicion-top", i))}
-                            {masFila.fuente === "catalogo" && (
-                              <p
-                                className="text-[11px] leading-snug text-muted-foreground"
-                                data-testid="orden-por-catalogo"
-                                title={META_USO_RECIENTE.motivo}
-                              >
-                                Orden por catálogo; uso de 6 meses pendiente.
-                              </p>
-                            )}
-                            {masFila.todas.length > masFila.top.length && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setDesplegada(todasFila ? p0.nombre : `todas:${p0.nombre}`)
-                                }
-                                aria-expanded={todasFila}
-                                data-testid="mas-sub-posiciones"
-                                data-fila={p0.nombre}
-                                className="press estudio-especifica"
-                              >
-                                <span className="estudio-especifica__punto" aria-hidden />
-                                <span className="estudio-especifica__texto">
-                                  {todasFila
-                                    ? "Ocultar subposiciones"
-                                    : `Más subposiciones (${masFila.todas.length})`}
-                                </span>
-                              </button>
-                            )}
-                            {todasFila && (
-                              <div
-                                role="radiogroup"
-                                aria-label={`Posición exacta de ${p0.nombre}`}
-                                data-testid="sub-posiciones-de"
-                                data-fila={p0.nombre}
-                                className="contents"
-                              >
-                                {masFila.todas.map((x, i) =>
-                                  botonSub(p0, k, x, "posicion-especifica", i),
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </li>
-                    );
-                  })}
-              </ul>
+              {/* LA BOTONERA DE POSICIONES SE FUE (Diego, 2026-11-24, orden 9): el punto
+               * verde es la única forma. Toque = su posición más usada; clic
+               * derecho (PC) o mantener presionado (tablet) = las 6 más usadas de
+               * esa región para lo que se asigna, logo o texto; arrastrar mueve. */}
+              <p
+                className="mt-2 text-[12px] leading-snug text-muted-foreground"
+                data-testid="ayuda-puntos"
+              >
+                Toca un punto verde de la prenda para ponerlo en su posición más usada. Para otra,
+                clic derecho o mantén presionado el punto.
+              </p>
               {/* REGIONES DEL ERP QUE LA FOTO NO SABE DIBUJAR: se dicen en una
                * línea gris en vez de callarlas (restricciones-posiciones.ts). */}
               {delErp.sinVista && (
@@ -3839,19 +3614,6 @@ export function Editor({
                * Con las catorce abiertas la lista empujaba «¿qué va?» fuera de la
                * pantalla. Una parte poco usada que ya está encendida se queda a
                * la vista aunque esto esté plegado. */}
-              {mapa.some((p) => !FILAS_PRINCIPALES.includes(p.nombre)) && (
-                <button
-                  type="button"
-                  onClick={() => setMasPartes((v) => !v)}
-                  aria-expanded={masPartes}
-                  data-testid="mas-partes"
-                  className="estudio-mas__abrir mt-2.5"
-                >
-                  {masPartes
-                    ? "Ver solo las partes de siempre"
-                    : `Más partes de esta prenda (${mapa.filter((p) => !FILAS_PRINCIPALES.includes(p.nombre)).length})`}
-                </button>
-              )}
               {renglon.recorte &&
                 [enfocada, ...Object.keys(renglon.elecciones)].some(posicionEnZonaDeCorte) && (
                   <p
@@ -5801,7 +5563,21 @@ export function Editor({
            * pecho (R5); con un logotipo puesto en un pecho ofrece además
            * «+ Texto arriba del logotipo»… sin quitar el logotipo (R6). */
           const textoTomado = logoActivo?.e?.modo === "texto" ? logoActivo : null;
-          const renglones = textoTomado ? [] : renglonesDelPunto(menuPunto.parte);
+          const todosLosRenglones = textoTomado ? [] : renglonesDelPunto(menuPunto.parte);
+          /* LAS 6 MÁS USADAS de esa región para ese tipo de prenda (12 meses del
+           * ERP, `top-posiciones.generado.ts`), ya filtradas por técnica, logo y
+           * medida; «Ver todas (N)» trae el resto (el NT ofrece todas). */
+          const region0 = todosLosRenglones[0]?.region ?? null;
+          const top = seisMasUsadas(todosLosRenglones, {
+            tipo: delErp.tipo?.idTipoPrenda,
+            grupo: delErp.tipo?.clase,
+            idRegion: region0?.id,
+            region: region0?.nombre,
+            modo: "logo",
+          });
+          const renglones = top.fuente === "clave" ? todosLosRenglones.slice(0, 6) : top.seis;
+          const ordenTodas = top.fuente === "clave" ? todosLosRenglones : top.todas;
+          const aLaVista = menuTodas ? ordenTodas : renglones;
           const zonaDeTexto = textoDeLaZona(menuPunto.parte) ?? [];
           const conLogo = logoDeLaZona(menuPunto.parte);
           const deTexto = textoTomado || conLogo ? zonaDeTexto : [];
@@ -5838,11 +5614,11 @@ export function Editor({
                         : "Posiciones de texto de este pecho"
                       : renglones.length === 0
                         ? "Sin subposiciones para este logotipo en esta talla"
-                        : `${renglones.length} subposiciones · de la más usada a la menos`}
+                        : `${aLaVista.length} de ${ordenTodas.length} · de la más usada a la menos`}
                   </small>
                 </p>
                 <div className="estudio-ctx__lista">
-                  {renglones.map((r, i) => {
+                  {aLaVista.map((r, i) => {
                     const t = textoDelRenglon(r);
                     return (
                       <button
@@ -5852,7 +5628,14 @@ export function Editor({
                         autoFocus={i === 0}
                         data-testid="menu-del-punto-renglon"
                         data-clave={r.clave}
-                        title={r.usos != null ? `${r.usos} usos en 6 meses` : undefined}
+                        data-mas-usada={i === 0 ? "si" : undefined}
+                        title={
+                          top.usos(r.clave) != null
+                            ? `${top.usos(r.clave)} usos en 12 meses`
+                            : r.usos != null
+                              ? `${r.usos} usos en 6 meses`
+                              : undefined
+                        }
                         onClick={() => elegirDelMenuDelPunto(menuPunto.parte, r.clave)}
                       >
                         <span className="estudio-ctx__renglon">
@@ -5862,6 +5645,18 @@ export function Editor({
                       </button>
                     );
                   })}
+                  {!menuTodas && ordenTodas.length > renglones.length && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      data-testid="menu-del-punto-ver-todas"
+                      onClick={() => setMenuTodas(true)}
+                    >
+                      <span className="estudio-ctx__renglon">
+                        <span className="estudio-ctx__nombre">Ver todas ({ordenTodas.length})</span>
+                      </span>
+                    </button>
+                  )}
                   {deTexto.map((o, i) => {
                     const ocupada =
                       Boolean(renglon.elecciones[o.clave]) &&
