@@ -1,4 +1,4 @@
-import { cargoFastDelPedido, cargosDe, OBSERVACIONES_DEFAULT } from "@/lib/calculo";
+import { cargosDe, OBSERVACIONES_DEFAULT } from "@/lib/calculo";
 import { redondear4 } from "@/lib/centavos";
 import { PRENDAS } from "@/lib/catalogo-oficial";
 import {
@@ -17,7 +17,7 @@ import {
   plazosDeSucursal,
 } from "@/lib/erp/plazos-de-entrega";
 import { llaveDeLogo } from "@/lib/erp/pedido-nt/armar";
-import { partidasDelServidor, sueltasDelServidor } from "@/server/pedidos/calcular";
+import { partidasDelServidor } from "@/server/pedidos/calcular";
 import { observacionesConPendienteDeLogo } from "@/lib/digitalizacion-suelta";
 import { observacionesDeSeparacion } from "@/lib/texto-separacion";
 import { seccionEncabezado } from "./encabezado";
@@ -163,25 +163,11 @@ export function armarPedidoPv(
     falta("pvpedmod.cargo", MOTIVO_CARGO_SIN_SKU(c.concepto, c.monto));
   }
 
-  /* PEDIDO FAST (Diego, 2026-11-24): +$40 por logotipo y +$50 por
-   * digitalización con IVA = `pvPrecioSF` 34.48 (IdTamano 2/3/4) y 43.10
-   * (IdTamano 9) sin IVA. El NT NO lo recibe como renglón: lo espera DENTRO
-   * del precio unitario de cada bordado (`CambioPrecioSuperFast`) y rechaza
-   * el pedido marcado con bordados a precio de lista («Favor de actualizar
-   * SuperFast», spu_Pedidos_Ins_Upd.sql:775-793). Hasta repartirlo en
-   * pvPedKitLog/pvpedmod, viaja como cargo sin SKU y se declara. */
-  const fast = cargoFastDelPedido(
-    partidasDelServidor(registro.solicitud.partidas),
-    registro.solicitud.opciones.incluirLogo,
-    sueltasDelServidor(registro.solicitud.digitalizaciones),
-  );
-  if (fast.monto > 0) {
-    sinSku += fast.monto;
-    falta(
-      "pvPedKitLog.preciou",
-      `«Pedido Fast» ($${fast.monto.toFixed(2)}: ${fast.logotipos} logotipo(s) × 34.48 + ${fast.digitalizaciones} digitalización(es) × 43.10, pvPrecioSF) todavía no se reparte en el precio unitario de cada bordado como lo espera el NT (CambioPrecioSuperFast)`,
-    );
-  }
+  /* PEDIDO FAST (Diego, 2026-11-24): NO es cargo sin SKU. El recargo
+   * (`cargoFastDelPedido`, pvPrecioSF) va DENTRO del precio unitario de cada
+   * bordado de logotipo y de la digitalización (partidas.ts), como lo graba el
+   * NT; por eso Σ pvPedKitLog + Σ pvpedmod ya lo traen y cuadran con el
+   * subtotal del servidor, que lo suma en `cargos`. */
 
   /* Textos bordados: desde el 21-oct su cobro es un renglón de pvPedKitLog
    *  (LG006A/LG007A con su `ruta`, partidas.ts) y suma dentro de Σ kit. */

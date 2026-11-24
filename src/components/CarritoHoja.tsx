@@ -432,7 +432,7 @@ export function CarritoHoja({
                       className="flex justify-between gap-3"
                       data-testid="carrito-recodificacion"
                     >
-                      <dt className="text-muted-foreground">{textoDelCargo(c)} · + IVA</dt>
+                      <dt className="text-muted-foreground">{textoDelCargo(c)}</dt>
                       <dd className="font-semibold tabular-nums">{formatoMXN(c.monto ?? 0)}</dd>
                     </div>
                   ),

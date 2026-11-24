@@ -210,7 +210,7 @@ export function DocumentoPedido({
           <p className="hoja-rotulo">Recodificaciones (logotipo de otra sucursal)</p>
           {recodificacionesConPrecio(conLogos).map((c) => (
             <p key={c.cveLogo}>
-              {textoDelCargo(c)} — {formatoMXN(c.monto ?? 0)} + IVA
+              {textoDelCargo(c)} — {formatoMXN(c.monto ?? 0)}
             </p>
           ))}
         </section>

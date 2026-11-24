@@ -9,6 +9,7 @@ import {
   type RenglonTalla,
 } from "@/lib/calculo";
 import { llaveDeLogo } from "@/lib/erp/pedido-nt/armar";
+import { precioDeLogotipoEnErp } from "@/lib/erp/precios-de-logotipo";
 import type { EntradaDelAlta } from "@/lib/alta-nt/armar";
 import {
   armarPedidoPv,
@@ -575,7 +576,8 @@ console.log(
       return (
         b.success &&
         !!b.data.PedidoObserv &&
-        b.data.PedidoDigit?.length === 2 &&
+        /* La recodificación es gratis (Diego 24-nov): sólo el logo nuevo. */
+        b.data.PedidoDigit?.length === 1 &&
         b.data.PedidoNombres?.length === 1 &&
         b.data.PedidoNombresPartidas?.length === 2 &&
         b.data.Pedlogos.some((k) => k.recodificar === 1)
@@ -724,21 +726,53 @@ console.log(
       dg[0].logo === null,
     JSON.stringify(dg),
   );
+  /* RECODIFICACIÓN GRATIS SIEMPRE (Diego, 2026-11-24; sustituye el cobro como
+   * digitalización del 16-oct): ni partida DIGITALIZACIO ni pedidoDigit para
+   * el logo recodificado; el kit la sigue pidiendo con recodificar 1. */
   comprobar(
-    "la recodificación se cobra como digitalización (Diego 16-oct) en la MISMA partida DIGITALIZACIO (Sistemas 23-oct: una sola, cantidad = logos) y su pedidoDigit con el logo original",
+    "la recodificación es gratis: la partida DIGITALIZACIO sólo cuenta el logo nuevo y pedidoDigit no lleva el recodificado",
     digits.length === 1 &&
-      Number(digits[0].cantidad) === 2 &&
-      Number(digits[0].cantTienda) === 2 &&
-      dg.length === 2 &&
-      dg[0].num_part === digits[0].num_part &&
-      dg[1].logo === "LY24569A" &&
-      dg[1].refLogo === null &&
-      dg[1].num_part === digits[0].num_part,
+      Number(digits[0].cantidad) === 1 &&
+      Number(digits[0].cantTienda) === 1 &&
+      dg.length === 1 &&
+      !dg.some((x: Fila) => x.logo === "LY24569A") &&
+      sp["pedidoLogos"].some((k: Fila) => k.recodificar === 1),
     JSON.stringify(dg),
   );
+  /* PEDIDO FAST (Diego 24-nov) dentro del precio unitario, como el NT. */
   comprobar(
-    "Σ partidas + Σ logos = subtotal (con la recodificación cobrada)",
-    !r.pendientes.some((p) => p.campo === "pedidoEnc.subtotal"),
+    "Fast: la digitalización viaja a 137.93 + 43.10 = 181.03 (pvPrecioSF IdTamano 9)",
+    Number(digits[0].precioU ?? digits[0].preciou) === 181.03,
+    JSON.stringify(digits[0]),
+  );
+  comprobar(
+    "Fast: cada bordado de logotipo viaja a su IV00108 + 34.48; el texto LG006A, a precio de lista",
+    sp["pedidoLogos"]
+      .filter((k: Fila) => !/^LG00[67]A$/.test(String(k.cveLogotipo)))
+      .every(
+        (k: Fila) =>
+          Math.abs(
+            Number(k.precioU ?? k.preciou) -
+              (precioDeLogotipoEnErp(k.cveLogotipo, k.cveLp) ?? NaN) -
+              34.48,
+          ) < 0.005,
+      ) &&
+      sp["pedidoLogos"]
+        .filter((k: Fila) => k.cveLogotipo === "LG006A")
+        .every(
+          (k: Fila) =>
+            Math.abs(
+              Number(k.precioU ?? k.preciou) - (precioDeLogotipoEnErp("LG006A", k.cveLp) ?? NaN),
+            ) < 0.005,
+        ),
+    JSON.stringify(
+      sp["pedidoLogos"].map((k: Fila) => [k.cveLogotipo, k.cveLp, k.precioU ?? k.preciou]),
+    ),
+  );
+  comprobar(
+    "Σ partidas + Σ logos = subtotal (Fast dentro de los precios, recodificación $0)",
+    !r.pendientes.some((p) => p.campo === "pedidoEnc.subtotal" || p.campo === "pvPedKitLog.total"),
+    JSON.stringify(r.pendientes.filter((p) => /subtotal|total/.test(p.campo))),
   );
   /* §5 observación del logo */
   comprobar(

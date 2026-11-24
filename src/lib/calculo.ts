@@ -26,7 +26,7 @@ import {
   type Digitalizacion,
 } from "@/lib/digitalizacion";
 import type { DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
-import { cargoDigitalizacion, listaValida, type Lista } from "@/lib/precios";
+import { listaValida, type Lista } from "@/lib/precios";
 import {
   conPrecio,
   recodificacionesDelPedido,
@@ -588,14 +588,13 @@ export function partidasConBordado<T extends Pick<Partida, "renglones">>(
       }));
 }
 
-/** Cargos de recodificación del pedido con su precio: la misma lista que la
- *  digitalización de `serviciosDe` (MENUDEO; LG012A/LG013A valen igual en las
- *  4 listas, `digitalizacion.md` regla 12). */
-export function recodificacionesConPrecio(
-  partidas: Partida[],
-  lista: Lista = "MENUDEO",
-): CargoDeRecodificacion[] {
-  return conPrecio(recodificacionesDelPedido(partidas), (imp) => cargoDigitalizacion(lista, imp));
+/** Las recodificaciones del pedido con su monto, que desde el 2026-11-24 es
+ *  siempre $0 (antes: digitalización LG012A/LG013A a precio de lista). */
+export function recodificacionesConPrecio(partidas: Partida[]): CargoDeRecodificacion[] {
+  /* RECODIFICACIONES GRATIS SIEMPRE (Diego, 2026-11-24): $0, con o sin Fast.
+   * Sustituye el cobro como digitalización del 2026-10-16. Se siguen listando
+   * (carrito, cierre, PDF) para que se vea que van sin costo. */
+  return conPrecio(recodificacionesDelPedido(partidas), () => 0);
 }
 
 export function importeDe(p: Partida, o: Opciones): number {
@@ -656,9 +655,7 @@ export function calcularTotales(
   const conBordado = partidasConBordado(partidas, opciones.incluirLogo);
   const servicios = serviciosDe(conBordado, sueltas).reduce((a, x) => a + x.monto, 0);
   cargos += servicios;
-  /* RECODIFICACIÓN DE OTRA SUCURSAL (Diego, 2026-10-16): digitalización
-   * LG012A/LG013A, una vez por logotipo recodificado (recodificacion.ts). */
-  cargos += recodificacionesConPrecio(conBordado).reduce((a, c) => a + (c.monto ?? 0), 0);
+  /* RECODIFICACIÓN: gratis siempre desde el 2026-11-24 (Diego); no suma. */
   /* PEDIDO FAST del pedido (2026-11-24): recargo por logotipo y digitalización. */
   cargos += cargoFastDelPedido(partidas, opciones.incluirLogo, sueltas).monto;
 
