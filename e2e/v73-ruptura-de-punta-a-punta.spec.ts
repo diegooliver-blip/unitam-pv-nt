@@ -277,7 +277,7 @@ test("8 · arrastre soltado fuera, cancelado con Escape y ráfaga: no pone ni qu
 test("9 · cambiar la cantidad después de bordar recalcula el total", async ({ page }) => {
   await alEstudioConLogo(page);
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
-  const seguir = page.getByRole("button", { name: /ver desglose y firmar/i });
+  const seguir = page.getByRole("button", { name: /revisar y firmar/i });
   await expect(seguir).toBeVisible({ timeout: 30_000 });
   await seguir.click();
   await expect(encabezadoDelCierre(page)).toBeVisible();

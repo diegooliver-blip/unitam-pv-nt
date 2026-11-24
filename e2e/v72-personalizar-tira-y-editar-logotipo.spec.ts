@@ -47,7 +47,7 @@ test("resumen → LOGOTIPO → editar logotipo → recorte a mano invalida lo ge
   await page.getByTestId("hilos-continuar").click();
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
-  await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
+  await page.getByRole("button", { name: /Revisar y firmar/i }).click();
 
   /* El botón azul abre DIRECTO la ventana: sin menú ni pestañas repetidas. */
   await page.getByTestId("hoja-personalizar-prenda").first().click();
@@ -70,7 +70,7 @@ test("resumen → LOGOTIPO → editar logotipo → recorte a mano invalida lo ge
     "revisar",
   );
   await expect(ventana.getByTestId("subpasos-del-estudio")).toHaveCount(1);
-  await expect(ventana.getByRole("button", { name: /Ver desglose y firmar/i })).toHaveCount(0);
+  await expect(ventana.getByRole("button", { name: /Revisar y firmar/i })).toHaveCount(0);
   await expect(ventana.getByRole("button", { name: /Listo, volver al resumen/i })).toBeVisible();
 
   /* «1 Logotipo» desde la vista bordada. */
@@ -209,7 +209,7 @@ test("desde el MENÚ del logo en el estudio de bordado: Editar logotipo → reco
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await subirYGenerar(page);
-  await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
+  await page.getByRole("button", { name: /Revisar y firmar/i }).click();
 
   await page.getByTestId("hoja-personalizar-prenda").first().click();
   const ventana = page.getByTestId("estudio-de-la-prenda");
@@ -386,7 +386,7 @@ test.fixme("sin la foto original: el botón deshabilitado dice por qué", async 
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await subirYGenerar(page);
-  await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
+  await page.getByRole("button", { name: /Revisar y firmar/i }).click();
   await expect(page.getByTestId("hoja-personalizar-prenda").first()).toBeVisible();
   await page.waitForTimeout(800); // el borrador se guarda con cada cambio
 

@@ -61,11 +61,12 @@ async function hastaLaFirma(page: Page) {
   await page.getByTestId("hilos-continuar").click();
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
-  const seguir = page.getByRole("button", { name: /ver desglose y firmar/i });
+  const seguir = page.getByRole("button", { name: /revisar y firmar/i });
   await expect(seguir).toBeVisible({ timeout: 30_000 });
   await seguir.click();
   await irAlCierre(page, "firma");
-  await esperarPaso(page, "5.2");
+  /* Resumen y firma son una sola pantalla (2026-11-24). */
+  await esperarPaso(page, "5.1");
 }
 
 const estacion = (page: Page) =>
@@ -79,15 +80,12 @@ for (const [nombre, atras] of [
   ],
   ["el navegador", (p: Page) => p.evaluate(() => window.history.back())],
 ] as const) {
-  test(`desde la firma, ${nombre} regresa al resumen del pedido`, async ({ page }) => {
+  test(`desde la firma, ${nombre} sale del cierre al estudio`, async ({ page }) => {
     await hastaLaFirma(page);
+    await expect(subPasoDelCierre(page, "firma")).toBeVisible();
+    /* El resumen y la firma son UNA pantalla (2026-11-24): atrás sale del
+     * cierre a «Revisar y confirmar», no a la estación que escanea. */
     await atras(page);
-    await esperarPaso(page, "5.1");
-    await expect(subPasoDelCierre(page, "pedido")).toBeVisible();
-    await expect(estacion(page)).toHaveCount(0);
-    /* Y uno más (la flecha: en 5.1 no hay «Atrás», hay «Editar») sale del
-     * cierre al estudio, no a la estación que escanea. */
-    await page.getByTitle("Regresar un paso").click();
     await esperarPaso(page, "4.3"); /* Revisar y confirmar (antes 4.4, 2026-10-20) */
     await page.waitForTimeout(1500);
     await expect(estacion(page)).toHaveCount(0);

@@ -62,7 +62,7 @@ test("un render por prenda bordada, y el visor gira entre sus vistas", async ({ 
     /* La vista por omisión es la que lleva el bordado: el pecho va al frente. */
     await expect(r.locator("[data-bordados]")).toHaveAttribute("data-bordados", "1");
   }
-  await expect(page.getByRole("button", { name: /Ver desglose y firmar/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Revisar y firmar/i })).toBeVisible();
 
   /* EL VISOR, sobre la camisa: de ese modelo sí hay las cuatro fotos (el
    * polo no tiene foto, y su visor solo ofrecería el frente). */

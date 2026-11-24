@@ -186,7 +186,7 @@ test("un bordado se aplica a todas las familias desde Revisa y cierra", async ({
   // Sub-pasos del estudio: «Listo» y «Siguiente» hasta el tamaño (ahí sale GENERAR).
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
-  await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
+  await page.getByRole("button", { name: /Revisar y firmar/i }).click();
   await expect(page.getByRole("heading", { name: /revisa tu bordado y cierra/i })).toBeVisible();
   /* Lleva / Sin bordado vive en el carrito, que el «Editar» del cierre abre
    * (el «Pedido» del cierre es de sólo lectura). El recuadro «N de M prendas

@@ -51,7 +51,7 @@ export const PASOS_DEL_FLUJO: Record<string, string> = {
   "4.2": "Estudio de bordado",
   "4.3": "Revisar y confirmar",
   "5": "Así va tu pedido",
-  "5.1": "Pedido",
+  "5.1": "Pedido y firma",
   "5.2": "Firma",
   "5.3": "Levantar",
 };

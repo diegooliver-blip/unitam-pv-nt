@@ -125,7 +125,7 @@ test.skip("sin pasar por el portal, el camino automático ya deja arte para la c
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
 
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
-  const seguir = page.getByRole("button", { name: /ver desglose y firmar/i });
+  const seguir = page.getByRole("button", { name: /revisar y firmar/i });
   await expect(seguir).toBeVisible({ timeout: 30_000 });
   await seguir.click();
   await firmarYLevantar(page);

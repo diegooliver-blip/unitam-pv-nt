@@ -46,7 +46,10 @@ test("el resumen de costos va hasta abajo de la hoja con total y contadores", as
   await expect(page.locator(".cierre-tela__columna-total")).not.toHaveCSS("position", "sticky");
   await panel.scrollIntoViewIfNeeded();
   await expect(panel.getByTestId("total-del-cierre")).toBeInViewport();
-  await expect(page.getByTestId("cierre-continuar")).toBeInViewport();
+  /* «Sí, así va» salió (2026-11-24): la firma sigue bajo la cinta. */
+  await expect(page.getByTestId("cierre-continuar")).toHaveCount(0);
+  const firmar = (await page.getByTestId("cierre-firmar").boundingBox())!;
+  expect(firmar.y).toBeGreaterThan(caja.y);
 });
 
 test("la tarjeta dice su familia y la tira de familias se desliza", async ({ page }) => {

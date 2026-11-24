@@ -153,7 +153,7 @@ test("un pedido de tres familias llega al bordado y lo termina", async ({ page }
   await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
     timeout: 20_000,
   });
-  await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
+  await page.getByRole("button", { name: /Revisar y firmar/i }).click();
   await capturar(page, info, "5-el-cierre-con-las-tres");
 
   expect(errores, `la consola del navegador gritó:\n${errores.join("\n---\n")}`).toEqual([]);

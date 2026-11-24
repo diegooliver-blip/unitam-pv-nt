@@ -42,7 +42,7 @@ test("logo nuevo: descripción y tela de muestra se capturan en el cierre", asyn
   /* Nada se captura en el paso 3. */
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
-  const seguir = page.getByRole("button", { name: /ver desglose y firmar/i });
+  const seguir = page.getByRole("button", { name: /revisar y firmar/i });
   await expect(seguir).toBeVisible({ timeout: 60_000 });
   await seguir.click();
   await irAlCierre(page, "pedido");

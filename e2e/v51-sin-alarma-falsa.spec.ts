@@ -41,7 +41,7 @@ test("aplicar a todas las familias: el resumen enseña la copia y no pide re-gen
   await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
     timeout: 20_000,
   });
-  await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
+  await page.getByRole("button", { name: /Revisar y firmar/i }).click();
   await expect(page.getByRole("heading", { name: "Revisa tu bordado y cierra" })).toBeVisible();
 
   await page.getByTestId("cierre-editar-pedido").click();

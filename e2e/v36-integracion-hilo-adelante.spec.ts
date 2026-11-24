@@ -69,7 +69,7 @@ test("a 4.3, de regreso al cliente y adelante a 4.3 por el hilo, sin perder nada
   await page.getByTestId("hilos-continuar").click();
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
-  const firmar = page.getByRole("button", { name: /ver desglose y firmar/i });
+  const firmar = page.getByRole("button", { name: /revisar y firmar/i });
   await expect(firmar).toBeVisible({ timeout: 30_000 });
   await esperarPaso(page, "4.3");
   await page.waitForTimeout(800);

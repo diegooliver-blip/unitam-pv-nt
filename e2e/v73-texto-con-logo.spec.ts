@@ -260,7 +260,7 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
    * LG006A «3», y el logotipo en su renglón aparte. */
   await page.getByRole("button", { name: /Siguiente: dónde va/i }).click();
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
-  await page.getByRole("button", { name: /Ver desglose y firmar/i }).click({ timeout: 60_000 });
+  await page.getByRole("button", { name: /Revisar y firmar/i }).click({ timeout: 60_000 });
   const resumen = page.getByTestId("resumen-costos");
   await expect(resumen).toBeVisible({ timeout: 20_000 });
   /* La nota de cobro: cada texto con su clave y su ruta (R2/R9). */

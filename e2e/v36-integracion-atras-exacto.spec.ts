@@ -147,16 +147,10 @@ test("los tres atrás regresan exactamente un nivel por el camino de Diego", asy
   await esperarPaso(page, "5.1");
   await capturar(page, "06-cierre");
 
-  /* Dentro del cierre: un sub-paso adelante y atrás regresa al sub-paso, no
-   * sale del cierre. */
-  /* Las pestañas del cierre salieron (Diego, 2026-10-23): se avanza con
-   * «Sí, así va» y se regresa con la flecha del encabezado. */
-  const levantar = page.locator('[data-testid="cierre-subpaso"][data-paso="levantar"]');
-  await page.getByTestId("cierre-continuar").click();
-  await expect(levantar).toBeVisible();
-  await flecha(page).click();
-  await expect(levantar).toHaveCount(0);
-  await esperarPaso(page, "5.1");
+  /* Resumen y levantar en UNA pantalla (2026-11-24): sin «Sí, así va»,
+   * «Levantar» ya está bajo la hoja; no hay sub-paso al que regresar. */
+  await expect(page.getByTestId("cierre-continuar")).toHaveCount(0);
+  await expect(page.locator('[data-testid="cierre-firmar"] [data-levantar]')).toBeAttached();
 
   /* 5 sin bordado → atrás → 3 (catálogo), no al estudio ni al cliente. */
   await flecha(page).click();

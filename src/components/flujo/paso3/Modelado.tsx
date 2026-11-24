@@ -283,7 +283,7 @@ export function Modelado({
         >
           {/* En la ventana de una prenda el botón sólo cierra: no promete la
            * firma que no abre (revisor, 2026-11-13). */}
-          {soloPartida ? "Listo, volver al resumen" : "Ver desglose y firmar"}
+          {soloPartida ? "Listo, volver al resumen" : "Revisar y firmar"}
           <ArrowRight className="flecha size-5" strokeWidth={2.5} />
         </button>
       </div>

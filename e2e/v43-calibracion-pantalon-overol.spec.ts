@@ -58,7 +58,7 @@ for (const caso of CASOS) {
     await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
       timeout: 20_000,
     });
-    await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
+    await page.getByRole("button", { name: /Revisar y firmar/i }).click();
     await expect(page.getByRole("heading", { name: "Revisa tu bordado y cierra" })).toBeVisible();
 
     const interruptor = page.getByRole("switch", {

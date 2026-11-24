@@ -125,7 +125,7 @@ test("pedido copiado: + texto LG007A abajo del logotipo a 5 cm conserva el logot
 
   /* Hasta el plan del PV (Simular envío; nunca Levantar). */
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
-  await page.getByRole("button", { name: /Ver desglose y firmar/i }).click({ timeout: 60_000 });
+  await page.getByRole("button", { name: /Revisar y firmar/i }).click({ timeout: 60_000 });
   await expect(page.getByTestId("resumen-costos")).toBeVisible({ timeout: 20_000 });
   await page.getByTestId("simular-punto-de-venta").click();
   const plan = page.getByTestId("plan-punto-de-venta");

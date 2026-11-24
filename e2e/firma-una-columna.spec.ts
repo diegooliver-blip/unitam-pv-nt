@@ -66,7 +66,7 @@ async function hastaElCierreConBordado(page: Page, cliente: string) {
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
 
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
-  const seguir = page.getByRole("button", { name: /ver desglose y firmar/i });
+  const seguir = page.getByRole("button", { name: /revisar y firmar/i });
   await expect(seguir).toBeVisible({ timeout: 30_000 });
   await seguir.click();
   await expect(
@@ -83,7 +83,8 @@ test("5.2: sin PDF que descargar; casilla → firma → continuar en ese orden",
 
   const casilla = page.getByTestId("consentimiento-casilla");
   const firmar = page.getByTestId("firmar-el-pedido");
-  const continuar = page.getByTestId("cierre-continuar");
+  /* Sin «Continuar»: tras la firma va «Levantar el pedido» (2026-11-24). */
+  const continuar = page.locator("[data-levantar]");
   /* El PDF del pedido ya no se descarga desde la pantalla (Diego, 2026-10-23). */
   await expect(page.getByTestId("descargar-hoja-resumida")).toHaveCount(0);
   await expect(page.getByText(/descargar pdf del pedido/i)).toHaveCount(0);
@@ -93,7 +94,7 @@ test("5.2: sin PDF que descargar; casilla → firma → continuar en ese orden",
   const orden = await page.evaluate(() => {
     const ids = ["consentimiento-casilla", "firmar-el-pedido"];
     const els = ids.map((i) => document.querySelector(`[data-testid="${i}"]`)!);
-    const pie = [...document.querySelectorAll('[data-testid="cierre-continuar"]')].at(-1)!;
+    const pie = [...document.querySelectorAll("[data-levantar]")].at(-1)!;
     els.push(pie);
     return els.every(
       (el, i) =>
@@ -104,36 +105,11 @@ test("5.2: sin PDF que descargar; casilla → firma → continuar en ese orden",
   expect(orden).toBe(true);
   await expect(continuar.last()).toBeVisible();
 
-  /* COMPACTA (Diego, 21-oct): a 1920×1080 el lienzo de la firma y «Continuar»
-   * caben enteros en la pantalla, sin scroll de la página ni de la lista. */
-  const vp = page.viewportSize()!;
-  if (vp.width === 1920 && vp.height === 1080) {
-    /* Nada desplazado: ni la página ni ningún contenedor con scroll. */
-    const desplazado = await page.evaluate(() =>
-      [document.scrollingElement!, ...document.querySelectorAll<HTMLElement>("*")].some(
-        (el) => el.scrollTop > 0,
-      ),
-    );
-    expect(desplazado).toBe(false);
-    /* Lo que queda arriba del pie del armazón (IVA, sucursal…) es lo visible. */
-    const limite = await page.evaluate(
-      () => document.querySelector(".armazon__pie")?.getBoundingClientRect().top ?? innerHeight,
-    );
-    const recuadro = page.locator('[data-orden="firma"] .h-56').first();
-    for (const el of [casilla, recuadro, continuar.last()]) {
-      const c = (await el.boundingBox())!;
-      expect(c.y).toBeGreaterThanOrEqual(0);
-      expect(c.y + c.height).toBeLessThanOrEqual(Math.min(limite, vp.height) + 1);
-    }
-    /* Y no lo tapa nada: el punto central de «Continuar» es «Continuar». */
-    const cc = (await continuar.last().boundingBox())!;
-    const encima = await page.evaluate(
-      ([x, y]) =>
-        document.elementFromPoint(x!, y!)?.closest('[data-testid="cierre-continuar"]') != null,
-      [cc.x + cc.width / 2, cc.y + cc.height / 2],
-    );
-    expect(encima).toBe(true);
-  }
+  /* La compacta de 21-oct (firma sin scroll a 1920×1080) era de la pantalla
+   * de firma sola; desde el 2026-11-24 la firma va bajo la hoja del pedido y
+   * se llega con el scroll de siempre. */
+  await continuar.last().scrollIntoViewIfNeeded();
+  await expect(continuar.last()).toBeInViewport();
 
   if (process.env["CAPTURA_5_2"]) await page.screenshot({ path: process.env["CAPTURA_5_2"] });
 

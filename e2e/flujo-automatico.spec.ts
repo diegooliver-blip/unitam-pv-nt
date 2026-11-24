@@ -132,7 +132,7 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
 
   /* 4 · «GENERAR MI BORDADO» SIGUE SIENDO DE LA PERSONA. */
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
-  const seguir = page.getByRole("button", { name: /ver desglose y firmar/i });
+  const seguir = page.getByRole("button", { name: /revisar y firmar/i });
   await expect(seguir).toBeVisible({ timeout: 30_000 });
   await capturar(page, info, "4-generado");
   await seguir.click();

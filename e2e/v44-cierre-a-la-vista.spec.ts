@@ -50,7 +50,7 @@ async function hastaElCierreConBordado(page: Page) {
   await page.getByTestId("hilos-continuar").click();
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
-  const seguir = page.getByRole("button", { name: /ver desglose y firmar/i });
+  const seguir = page.getByRole("button", { name: /revisar y firmar/i });
   await expect(seguir).toBeVisible({ timeout: 30_000 });
   await seguir.click();
   await expect(page.getByTestId("cierre-subpaso")).toHaveAttribute("data-paso", "pedido");
@@ -82,12 +82,11 @@ test("v44 R1: el cierre se recorre sin desplazar a mano y la firma se lee limpia
   await entrar(page);
   await hastaElCierreConBordado(page);
 
-  /* 5.1 · «Sí, así va» a la vista al entrar. */
-  await enLaPantalla(page, page.getByTestId("cierre-continuar").last(), "cierre-continuar");
-  await page.getByTestId("cierre-continuar").last().click();
-  await expect(page.getByTestId("cierre-subpaso")).toHaveAttribute("data-paso", "firma");
-
-  /* 5.2 · la casilla a la vista al entrar. */
+  /* Resumen y firma en UNA pantalla (2026-11-24): sin «Sí, así va»; la
+   * firma está bajo la hoja, en la misma pantalla. */
+  await expect(page.getByTestId("cierre-continuar")).toHaveCount(0);
+  await expect(page.getByTestId("cierre-subpaso")).toHaveAttribute("data-pasos", "pedido firma");
+  await page.getByTestId("cierre-firmar").scrollIntoViewIfNeeded();
   const casilla = page.getByTestId("consentimiento-casilla");
   await enLaPantalla(page, page.locator("label").filter({ has: casilla }), "casilla");
 

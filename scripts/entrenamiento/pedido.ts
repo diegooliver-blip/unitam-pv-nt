@@ -174,7 +174,7 @@ export async function bordar(
     }
     await page.mouse.click(1492, 34);
     await page.waitForTimeout(600);
-    await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
+    await page.getByRole("button", { name: /Ver desglose y firmar|Revisar y firmar/i }).click();
     await page.waitForTimeout(3000);
   }
 }
