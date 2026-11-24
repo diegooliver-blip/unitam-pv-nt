@@ -320,11 +320,36 @@ const cerca = (a: number, b: number, tol: number) => Math.abs(a - b) <= tol + 1e
 const $ = (x: number) => x.toFixed(2);
 
 /** Lista de diferencias (vacía = los montos cuadran con el ERP). */
+/* PEDIDO FAST (Diego, 2026-11-24) · el recargo SuperFast va DENTRO del precio
+ * unitario, como lo graba el NT: `spu_Pedidos_Precios_Logos_SuperFast` (bordado
+ * = UOMPRICE + pvPrecioSF del IdTamano de pvcatborimp) y
+ * `spu_Pedidos_ObtenerListaPreciosSF` (DIGITALIZACION = UOMPRICE + pvPrecioSF
+ * IdTamano 9). Pedidos reales con paquete 'S' (SELECT 2026-11-24): LG001A
+ * MENUDEO 73.27 = 38.79 + 34.48, MED MAYORE 68.96 = 34.48 + 34.48;
+ * DIGITALIZACIO 181.03 = 137.93 + 43.10. Con el pedido marcado Fast, el bridge
+ * acepta el precio de lista o el de lista + el recargo que el ERP le da a ESE
+ * artículo (nunca otro monto). Los artículos sin recargo (textos LG006A/LG007A,
+ * prendas) siguen sólo a precio de lista. */
+export function articulosConRecargoPosible(j: JsonPedidoPv): string[] {
+  if (j.pedidoEnc.super_fast !== "S") return [];
+  const s = new Set<string>();
+  for (const k of j.Pedlogos) s.add(k.cve_logotipo.trim().toUpperCase());
+  for (const p of j.PedidoPartidas) {
+    const a = articuloDePartida(p);
+    if (a.startsWith("DIGITALIZ")) s.add(a);
+  }
+  return [...s];
+}
+
 export function diferenciasDeMontos(
   j: JsonPedidoPv,
   precios: ReadonlyMap<string, number>,
+  /** Recargo SuperFast sin IVA por artículo (pvPrecioSF); sólo cuenta si el
+   *  pedido viaja con `super_fast` 'S'. */
+  recargosFast: ReadonlyMap<string, number> = new Map(),
 ): string[] {
   const out: string[] = [];
+  const fast = j.pedidoEnc.super_fast === "S";
   const renglon = (
     que: string,
     articulo: string,
@@ -333,8 +358,13 @@ export function diferenciasDeMontos(
   ) => {
     const erp = precios.get(llavePrecio(articulo, lista));
     if (erp == null) out.push(`${que}: ${articulo} no tiene precio en la lista ${lista} del ERP`);
-    else if (!cerca(r.preciou, erp, 0.01))
-      out.push(`${que}: ${articulo} cuesta ${$(erp)} en ${lista}, llegó ${$(r.preciou)}`);
+    else if (!cerca(r.preciou, erp, 0.01)) {
+      const sf = fast ? (recargosFast.get(articulo.trim().toUpperCase()) ?? 0) : 0;
+      if (!(sf > 0 && cerca(r.preciou, r2(erp + sf), 0.01)))
+        out.push(
+          `${que}: ${articulo} cuesta ${$(erp)} en ${lista}${sf > 0 ? ` (${$(r2(erp + sf))} con Fast)` : ""}, llegó ${$(r.preciou)}`,
+        );
+    }
     const total = r2(r.cantidad * r.preciou);
     if (!cerca(r.total, total, 0.01))
       out.push(`${que}: total ${$(r.total)} ≠ ${r.cantidad} × ${$(r.preciou)} = ${$(total)}`);
@@ -424,6 +454,9 @@ export type ResultadoSp = {
 };
 export interface AccesoPedidoPv {
   precios(items: { articulo: string; lista: string }[]): Promise<Map<string, number>>;
+  /** Recargo SuperFast sin IVA (pvPrecioSF) por artículo; sin él, un pedido
+   *  Fast sólo pasa a precio de lista. Opcional para los accesos de prueba. */
+  recargosFast?(articulos: string[]): Promise<Map<string, number>>;
   /** Las posiciones de bordado que el ERP NO tiene para la clase de su prenda
    *  (vacío = todas valen). Opcional para los accesos de prueba. */
   posicionesInvalidas?(items: PosicionDeBordado[]): Promise<string[]>;
@@ -468,6 +501,32 @@ export class AccesoPedidoPvSql implements AccesoPedidoPv {
         GROUP BY RTRIM(ITEMNMBR), RTRIM(PRCLEVEL)`,
     );
     for (const f of r.recordset) m.set(llavePrecio(f.i, f.l), Number(f.p));
+    return m;
+  }
+
+  /** pvPrecioSF por artículo, con la condición de
+   *  `spu_Pedidos_Precios_Logos_SuperFast` (NT-ventas, BD/Stored Procedures)
+   *  para los bordados y IdTamano 9 para DIGITALIZACION
+   *  (`spu_Pedidos_ObtenerListaPreciosSF`). Sólo SELECT. */
+  async recargosFast(articulos: string[]): Promise<Map<string, number>> {
+    const m = new Map<string, number>();
+    if (!articulos.length) return m;
+    const req = (await this.conectar()).request();
+    articulos.forEach((a, i) => req.input(`a${i}`, sql.VarChar(31), a));
+    const lista = articulos.map((_, i) => `@a${i}`).join(",");
+    const r = await req.query<{ i: string; p: number }>(
+      `SELECT RTRIM(pv.cve_logotipo) AS i, MAX(ISNULL(sf.Precio, 0)) AS p
+         FROM pvcatborimp pv WITH (NOLOCK)
+         LEFT JOIN pvPrecioSF sf WITH (NOLOCK) ON sf.IdTamano = pv.IdTamano
+        WHERE RTRIM(pv.cve_logotipo) IN (${lista})
+          AND ((pv.activo = 'S' AND pv.Nombre_depto = 'N' AND pv.TIPO NOT IN ('D', 'P'))
+               OR (pv.IdTamano IN (5, 6)) AND pv.IdTamano IS NOT NULL
+                  AND pv.cve_logotipo <> 'LG020A' AND pv.activo = 'S' AND pv.IdTamano <> 1)
+        GROUP BY RTRIM(pv.cve_logotipo)
+       UNION ALL
+       SELECT 'DIGITALIZACION', MAX(Precio) FROM pvPrecioSF WITH (NOLOCK) WHERE IdTamano = 9`,
+    );
+    for (const f of r.recordset) m.set(f.i.trim().toUpperCase(), Number(f.p ?? 0));
     return m;
   }
 
@@ -650,7 +709,12 @@ export function crearEnvioPedidoPv(op: OpcionesEnvio): EnvioPedidoPv {
     }
 
     const precios = await op.acceso.precios(preciosQueHacenFalta(j));
-    const dif = diferenciasDeMontos(j, precios);
+    const conRecargo = articulosConRecargoPosible(j);
+    const recargos =
+      conRecargo.length && op.acceso.recargosFast
+        ? await op.acceso.recargosFast(conRecargo)
+        : new Map<string, number>();
+    const dif = diferenciasDeMontos(j, precios, recargos);
     if (dif.length)
       return falla(
         422,

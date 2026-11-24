@@ -10,7 +10,11 @@ import { precioDeLogotipoEnErp } from "@/lib/erp/precios-de-logotipo";
 import { SKUS_DIGIT } from "@/lib/erp/digitalizacion-xml";
 import type { SegmentoNt } from "@/lib/erp/contorno-nt";
 import { digitalizacionesDe } from "@/lib/digitalizacion";
-import { partidasConBordado, recodificacionesConPrecio } from "@/lib/calculo";
+import {
+  partidasConBordado,
+  RECARGO_FAST_DIGITALIZACION,
+  RECARGO_FAST_LOGOTIPO,
+} from "@/lib/calculo";
 import { partidasDelServidor, sueltasDelServidor } from "@/server/pedidos/calcular";
 import { PRENDAS } from "@/lib/catalogo-oficial";
 import { escalonCobrado } from "@/lib/escalon-cobrado";
@@ -295,6 +299,18 @@ export function seccionPartidas(
   const claves = entrada.claves ?? {};
   const sol = registro.solicitud;
   const m = registro.calculado.montos;
+  /* PEDIDO FAST (Diego, 2026-11-24): el NT no tiene renglón de Fast; el
+   * recargo SuperFast (pvPrecioSF, sin IVA) va DENTRO del precio unitario de
+   * cada bordado de logotipo (+34.48) y de la digitalización (+43.10), como
+   * `spu_Pedidos_Precios_Logos_SuperFast` / `spu_Pedidos_ObtenerListaPreciosSF`
+   * y como lo guardó el NT en sus pedidos 'S' (LG001A MENUDEO 73.27 = 38.79 +
+   * 34.48; DIGITALIZACIO 181.03 = 137.93 + 43.10; SELECT 2026-11-24). Textos,
+   * cintas, prendas y recodificaciones, sin recargo. Es el mismo monto que
+   * `cargoFastDelPedido` suma al subtotal del servidor. */
+  const fast = partidasDelServidor(sol.partidas).some((p) => p.express);
+  const recargoLogo = fast && sol.opciones.incluirLogo ? RECARGO_FAST_LOGOTIPO : 0;
+  const recargoDigit = fast ? RECARGO_FAST_DIGITALIZACION : 0;
+  let fastEnKit = 0;
   /* Desde el 2026-10-09 Usp_InsPedidoPv inserta pvpedmod y pvPedKitLog
    * (definición viva; antes esas secciones estaban comentadas). */
   const pendientes: Pendiente[] = [];
@@ -566,10 +582,13 @@ export function seccionPartidas(
        * precio son dos partidas, y cada una lleva su renglón de kit. */
       const num_part = numPartDe(llavePartida(rc));
       const id = [num_part, rc.modelo, b.posicion, tamanio, listaKit, liga.llave].join("|");
+      /* El precio que viaja: lista (ya comparada con IV00108) + recargo Fast. */
+      const precioKit = precio == null ? null : r2(precio + recargoLogo);
+      if (precioKit != null) fastEnKit += rc.cantidad * recargoLogo;
       const g = grupos.get(id);
       if (g) {
         g.cantidad += rc.cantidad;
-        if (precio != null) g.precios.add(precio);
+        if (precioKit != null) g.precios.add(precioKit);
         continue;
       }
       grupos.set(id, {
@@ -577,7 +596,7 @@ export function seccionPartidas(
         clave: rc.modelo,
         cantidad: rc.cantidad,
         cve_lp: listaKit,
-        preciou: precio,
+        preciou: precioKit,
         total: null,
         ref_logo: liga.ref_logo,
         logo: liga.logo,
@@ -590,7 +609,7 @@ export function seccionPartidas(
         sucursal_logo: liga.sucursal_logo,
         ...(liga.contorno ? { contorno: liga.contorno } : {}),
         ruta: "",
-        precios: new Set(precio == null ? [] : [precio]),
+        precios: new Set(precioKit == null ? [] : [precioKit]),
       });
     }
   }
@@ -606,11 +625,11 @@ export function seccionPartidas(
   });
   if (sol.opciones.incluirLogo) {
     const sumaKit = r2(pvPedKitLog.reduce((a, k) => a + (k.total ?? 0), 0));
-    const esperado = r2(m.subtotalBordados);
+    const esperado = r2(m.subtotalBordados + fastEnKit);
     if (Math.abs(sumaKit - esperado) > 0.01)
       falta(
         "pvPedKitLog.total",
-        `Σ totales del kit (${sumaKit}) no es el subtotal de bordados del servidor (${esperado})`,
+        `Σ totales del kit (${sumaKit}) no es el subtotal de bordados del servidor (${r2(m.subtotalBordados)})${fastEnKit ? ` + Fast (${r2(fastEnKit)})` : ""}`,
       );
   }
 
@@ -685,7 +704,7 @@ export function seccionPartidas(
         "pvpedmod.preciou",
         `la digitalización cobrada (${d.monto}) no es DIGITALIZACION en ${lista} (${iv})`,
       );
-    const numPartDigit = sumarDigit(lista, iv ?? null);
+    const numPartDigit = sumarDigit(lista, iv == null ? null : r2(iv + recargoDigit));
     if (suelta?.modo === "pendiente") continue;
     const liga = b
       ? ligaDe(b)
@@ -711,28 +730,11 @@ export function seccionPartidas(
     });
   }
 
-  /* ── Recodificación de otra sucursal: se cobra como digitalización (Diego,
-   *    2026-10-16; `recodificacionesConPrecio`, calculo.ts), una vez por logo.
-   *    Suma a la MISMA partida DIGITALIZACIO (si es de la misma lista y precio) y su pvpeddigit lleva el logo
-   *    ORIGINAL: el SP v4 lo cambia por la clave nueva (contrato v4 §4 y §6). */
-  for (const c of recodificacionesConPrecio(
-    partidasConBordado(partidasDelServidor(sol.partidas), sol.opciones.incluirLogo),
-    "MENUDEO",
-  )) {
-    const lista = "MENUDEO";
-    const iv = precioDigit(lista);
-    /* Impreso (LG013A) y bordado (LG012A) viajan igual como DIGITALIZACION
-     * (Diego, 2026-10-26; DEFINIDO-POR-DIEGO.md). */
-    if (iv == null || iv === 0)
-      falta("pvpedmod.preciou", `DIGITALIZACION no tiene precio en IV00108 para la lista ${lista}`);
-    else if (c.monto != null && Math.abs(iv - c.monto) > 0.005)
-      falta(
-        "pvpedmod.preciou",
-        `la recodificación cobrada de ${c.cveLogo} (${c.monto}) no es DIGITALIZACION en ${lista} (${iv})`,
-      );
-    const numPartRec = sumarDigit(lista, iv ?? null);
-    pvpeddigit.push({ cve_sucursal: SUC, num_part: numPartRec, ref_logo: null, logo: c.cveLogo });
-  }
+  /* ── Recodificación de otra sucursal: GRATIS SIEMPRE (Diego, 2026-11-24;
+   *    sustituye el cobro como digitalización del 2026-10-16). No viaja
+   *    partida DIGITALIZACIO ni pvpeddigit: la recodificación la pide el kit
+   *    (`recodificar` 1 + `sucursal_logo`, SP v4 → Spu_SolLogGeneraRecodificacion)
+   *    y el NT nunca la trata como cobrable (digitalizacion.md regla 10). */
 
   return {
     datos: { pvpedmod, pvPedKitLog, ...(pvpeddigit.length > 0 ? { pvpeddigit } : {}) },
