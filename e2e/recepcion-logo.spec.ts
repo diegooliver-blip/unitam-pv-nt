@@ -306,23 +306,18 @@ test("escribir ancho y alto dice solo en qué tamaño entra el logotipo", async 
   const alto = page.getByTestId("medida-libre-alto");
   const ancho = page.getByTestId("medida-libre-ancho");
   const error = page.getByTestId("medida-libre-error");
-  /* «MEDIDA LIBRE CON PROPORCIÓN FIJA Y AJUSTE AUTOMÁTICO AL ARO» (Diego,
-   * 2026-11-06, DEFINIDO-POR-DIEGO.md): lo que se escribe de más ya no se
-   * deja en ROJO; se baja al máximo del aro con la proporción del logotipo y se
-   * dice en una línea («Ajustado al aro de…»). El aviso rojo queda sólo como
-   * red de seguridad (medida viva que llega después), así que escribiendo no
-   * debe salir. Pecho izquierdo talla CH topa en 13 cm; el arte es 3:1. */
+  /* NO CABE → NO AVANZA (Diego, 2026-11-24, orden 11; sustituye el ajuste
+   * automático al escribir del 2026-11-06): lo que se escribe de más se queda
+   * escrito, sale en ROJO con el máximo de la posición y «Generar» se
+   * deshabilita con su razón. Pecho izquierdo talla CH topa en 13 cm. */
   await alto.fill("8");
   await ancho.fill("16");
-  const ajustada = page.getByTestId("medida-ajustada-al-aro");
-  await expect(ajustada).toBeVisible();
-  await expect(ajustada).toContainText(/Ajustado al aro de pecho izquierdo talla .+: máx /);
-  await expect(error).toHaveCount(0);
+  await expect(error).toBeVisible();
+  await expect(error).toContainText("Corrige la medida para continuar.");
+  await expect(page.getByTestId("medida-ajustada-al-aro")).toHaveCount(0);
   const cm = async (l: typeof alto) => Number((await l.inputValue()).replace(",", "."));
-  await expect.poll(() => cm(ancho)).toBeLessThanOrEqual(13);
-  expect(await cm(ancho)).toBeGreaterThan(8);
-  expect((await cm(ancho)) / (await cm(alto))).toBeCloseTo(3, 0);
-  await expect(page.getByTestId("generar-bordado")).toBeEnabled();
+  expect(await cm(ancho)).toBe(16);
+  await expect(page.getByTestId("generar-bordado")).toBeDisabled();
   await cajas.screenshot({ path: info.outputPath("cajas-topada.png") });
   /* Dentro del máximo: 8 cm es Chico, la proporción se respeta y no hay aviso. */
   await ancho.fill("8");
