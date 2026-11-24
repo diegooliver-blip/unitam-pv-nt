@@ -236,3 +236,11 @@
     transition: none;
   }
 }
+
+/* 1536×730: la lupa de «ver de cerca» vive en la esquina de la foto; la ficha
+ * baja a su lado, sin encimarse (y sigue arriba de «Subir nuevo bordado»). */
+@media (min-width: 1200px) and (max-height: 899px) {
+  .estudio-ficha {
+    top: 60px;
+  }
+}
