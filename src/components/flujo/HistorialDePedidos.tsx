@@ -142,6 +142,17 @@ function PanelDelHistorial({
   const [detalles, setDetalles] = useState<Record<string, Detalle>>({});
   const [hoja, setHoja] = useState<{ folio: string; p: PedidoDelErp } | null>(null);
   const repetir = useRepetirCompra();
+  /* Copiada la compra, el panel se cierra solo (un toque menos): se deja ver
+   *  «Ya copiada» un instante y la colaboradora queda en el catálogo. */
+  const copiada = repetir.copiadaLlave;
+  const cerrarRef = useRef(cerrar);
+  cerrarRef.current = cerrar;
+  const copiadaAlAbrir = useRef(copiada);
+  useEffect(() => {
+    if (!copiada || copiada === copiadaAlAbrir.current) return;
+    const t = setTimeout(() => cerrarRef.current(), 900);
+    return () => clearTimeout(t);
+  }, [copiada]);
   const porLlave = useMemo(() => new Map(recientes.map((c) => [llaveDe(c), c])), [recientes]);
   const grupos = useMemo(() => agruparPorAnio(filtrarHistorial(lista ?? [], q)), [lista, q]);
 
