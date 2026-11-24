@@ -298,7 +298,8 @@ button.underline.decoration-dotted:focus-visible {
 /* 5 · DESTRUCTIVO — texto y borde danger; relleno sólo en la confirmación
  * (`.armazon-modal__perder`, que ya lo trae). */
 .boton-destructivo,
-.estudio-ctx.estudio-ctx > .estudio-ctx__quitar {
+.estudio-ctx.estudio-ctx > .estudio-ctx__quitar,
+.estudio-ctx.estudio-ctx .estudio-ctx__acciones > .estudio-ctx__quitar {
   color: color-mix(in oklab, var(--color-danger-500) 78%, var(--color-neutral-950));
 }
 .boton-destructivo {

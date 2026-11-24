@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -18,6 +19,13 @@ import {
   cmLegible,
   separacionValida,
 } from "@/lib/texto-separacion";
+import {
+  avisoDelLado,
+  claveDelLado,
+  ladoQueNombraElLogo,
+  type LadoDelLogo,
+} from "@/lib/texto-lado-del-logo";
+import { relacionConElLogo } from "@/lib/texto-junto-al-logo";
 import { separacionDelArrastre, encuadreDelGrupo } from "./arrastre-del-texto";
 import "./prenda-del-texto.css";
 
@@ -44,6 +52,13 @@ const seEnciman = (a: Caja, b: Caja) =>
   Math.abs(a.cx - b.cx) < (a.ancho + b.ancho) / 2 && Math.abs(a.cy - b.cy) < (a.alto + b.alto) / 2;
 /** Marco 3:2: más ancho que alto, para que la prenda llene su columna. */
 const ASPECTO = 3 / 2;
+
+/* LA CLAVE SIGUE AL LADO (2026-11-24, `texto-lado-del-logo.ts`). Cambiar de
+ * lado puede cambiar la clave ERP: el Editor mueve el texto a la otra clave y
+ * el lado/separación elegidos se aplican al montar en ella (el `onCambiar` de
+ * antes de mover apunta a la clave vieja). Vive fuera del componente porque
+ * mover la clave puede volver a montarlo. */
+let pendiente: { sku: string; clave: string; lado: LadoDelLogo; sep: number } | null = null;
 
 export function PrendaDelTexto({
   el,
@@ -88,29 +103,71 @@ export function PrendaDelTexto({
   const propio = escena.find((i) => i.clave === pos.clave) ?? null;
   const logo = propio?.anclaje ? (escena.find((i) => i.clave === propio.anclaje!.a) ?? null) : null;
   const enSuLugar = zonas.some((z) => z.clave === pos.clave);
-  /* El fantasma de cada zona: la escena con el texto movido ahí. */
-  const fantasmas = useMemo(() => {
-    const out: { zona: ZonaDeTexto; item: ItemDeEscena }[] = [];
-    for (const z of zonas) {
-      if (z.clave === pos.clave) continue;
+  /* El fantasma de cada zona: la escena con el texto movido ahí. En un pecho
+   * con logotipo, UNA zona arriba y UNA abajo del logotipo, cada una con la
+   * clave ERP de su lado (`claveDelLado`); el lado que no tiene clave se avisa. */
+  const zonaActual = zonas.find((z) => z.clave === pos.clave) ?? null;
+  const ladoActual: LadoDelLogo | null = t.lado ?? propio?.anclaje?.lado ?? null;
+  const { fantasmas, faltan } = useMemo(() => {
+    const out: {
+      zona: ZonaDeTexto;
+      item: ItemDeEscena;
+      ladoLogo?: LadoDelLogo;
+      exacta?: boolean;
+    }[] = [];
+    const faltan: { pecho: ZonaDeTexto["lado"]; lado: LadoDelLogo }[] = [];
+    const itemEn = (clave: string, ladoLogo?: LadoDelLogo) => {
       const e: Record<string, Eleccion> = { ...base };
       delete e[pos.clave];
-      e[z.clave] = {
+      e[clave] = {
         ...el,
-        texto: { ...t, texto: escrito, lado: undefined, separacionCm: undefined },
+        texto: { ...t, texto: escrito, lado: ladoLogo, separacionCm: undefined },
       };
       try {
-        const it = escenaDePrenda({
-          sku,
-          talla: null,
-          vista: "Frente",
-          bordados: bordadosDeEscena(e),
-        }).items.find((i) => i.clave === z.clave);
+        return (
+          escenaDePrenda({
+            sku,
+            talla: null,
+            vista: "Frente",
+            bordados: bordadosDeEscena(e),
+          }).items.find((i) => i.clave === clave) ?? null
+        );
+      } catch {
+        return null;
+      }
+    };
+    const libre = (item: ItemDeEscena) =>
+      !out.some((o) => seEnciman(o.item.cajaPct, item.cajaPct)) &&
+      !(enSuLugar && propio !== null && seEnciman(propio.cajaPct, item.cajaPct));
+    for (const pecho of ["izquierdo", "derecho"] as const) {
+      const delPecho = zonas.filter((z) => z.lado === pecho);
+      if (delPecho.length === 0) continue;
+      /* ¿Hay logotipo en este pecho? La escena ancla el texto si lo hay. */
+      const prueba =
+        claveDelLado(delPecho, "abajo", pos.clave) ?? claveDelLado(delPecho, "arriba", pos.clave);
+      const conLogo = prueba ? itemEn(prueba.zona.clave, "abajo")?.anclaje != null : false;
+      if (conLogo) {
+        for (const ladoLogo of ["arriba", "abajo"] as const) {
+          const sel = claveDelLado(delPecho, ladoLogo, pos.clave);
+          if (!sel) {
+            faltan.push({ pecho, lado: ladoLogo });
+            continue;
+          }
+          /* El texto ya está de ese lado en este pecho: no hay fantasma ahí. */
+          if (enSuLugar && zonaActual?.lado === pecho && ladoActual === ladoLogo) continue;
+          const item = itemEn(sel.zona.clave, ladoLogo);
+          if (item && libre(item)) out.push({ zona: sel.zona, item, ladoLogo, exacta: sel.exacta });
+        }
+        continue;
+      }
+      for (const z of delPecho) {
+        if (z.clave === pos.clave) continue;
         /* UNA ZONA POR LUGAR FÍSICO (2026-11-23, reproducido: dos «Tu texto»
          * apilados bajo el logo). Dos claves del ERP cuyas cajas se enciman
          * —entre sí o con el texto ya puesto— son el mismo lugar: se dibuja una
          * (la otra sigue en la lista de respaldo para teclado). Tampoco se
          * dibuja un fantasma encima de un logotipo. */
+        const it = itemEn(z.clave);
         if (!it) continue;
         /* Si pisa un logotipo, se aparta de él con la separación mínima. */
         let item = it;
@@ -124,17 +181,28 @@ export function PrendaDelTexto({
               : pisado.cajaPct.cy + medio;
           item = { ...it, cajaPct: { ...it.cajaPct, cy } };
         }
-        const ocupado =
-          out.some((o) => seEnciman(o.item.cajaPct, item.cajaPct)) ||
-          (enSuLugar && propio !== null && seEnciman(propio.cajaPct, item.cajaPct)) ||
-          escena.some((o) => o.tipo === "logo" && seEnciman(o.cajaPct, item.cajaPct));
-        if (!ocupado) out.push({ zona: z, item });
-      } catch {
-        /* Sin caja en la escena: esa zona no se dibuja. */
+        if (
+          libre(item) &&
+          !escena.some((o) => o.tipo === "logo" && seEnciman(o.cajaPct, item.cajaPct))
+        )
+          out.push({ zona: z, item });
       }
     }
-    return out;
-  }, [zonas, base, el, t, escrito, pos.clave, sku, propio, escena, enSuLugar]);
+    return { fantasmas: out, faltan };
+  }, [
+    zonas,
+    base,
+    el,
+    t,
+    escrito,
+    pos.clave,
+    sku,
+    propio,
+    escena,
+    enSuLugar,
+    zonaActual,
+    ladoActual,
+  ]);
   /* Antes de colocar, el texto aún no tiene lugar: si un fantasma cae donde se
    * pintaría por omisión, se pinta sólo el fantasma (no dos «Tu texto»
    * apilados); el fantasma es el que se toca. */
@@ -210,11 +278,68 @@ export function PrendaDelTexto({
   }, []);
   const [arrastre, setArrastre] = useState<{ desfase: number } | null>(null);
   const raf = useRef(0);
+  /** El último lado/cm del arrastre: al soltar, la clave sigue al lado. */
+  const arrastreLado = useRef<{ lado: LadoDelLogo; cm: number } | null>(null);
 
   const aplicar = (l: "arriba" | "abajo", cm: number) => {
     if (l === t.lado && cm === t.separacionCm) return;
     onCambiar({ ...t, lado: l, separacionCm: cm });
   };
+  /** Las zonas del pecho donde está el texto (para elegir la clave de su lado). */
+  const delPecho = zonaActual ? zonas.filter((z) => z.lado === zonaActual.lado) : [];
+  /** Pone el texto `l` del logotipo a `cm`: si ese lado tiene otra clave ERP,
+   *  el texto se muda a ella y el lado/cm se aplican al llegar. */
+  const irAlLado = (l: LadoDelLogo, cm: number) => {
+    const sel = claveDelLado(delPecho, l, pos.clave);
+    if (sel && sel.zona.clave !== pos.clave) {
+      pendiente = { sku, clave: sel.zona.clave, lado: l, sep: cm };
+      onMover(sel.zona.clave);
+    } else aplicar(l, cm);
+  };
+  /** Tocar un fantasma: el texto va a esa clave y, junto a un logotipo, a SU lado. */
+  const colocar = (zona: ZonaDeTexto, l?: LadoDelLogo) => {
+    if (!l) return onMover(zona.clave);
+    const cm = separacionValida(
+      t.separacionCm ?? relacionConElLogo(zona.descripcion).separacionCm ?? SEPARACION_MIN_CM,
+    );
+    if (zona.clave === pos.clave) return aplicar(l, cm);
+    pendiente = { sku, clave: zona.clave, lado: l, sep: cm };
+    onMover(zona.clave);
+  };
+  /* (a) Al llegar a la clave nueva: el lado y los cm que se eligieron.
+   * (b) Un texto cuyo lado contradice su clave (p. ej. arrastrado abajo en el
+   * estudio con la clave «arriba del logo», o un pedido copiado) se muda a la
+   * clave de su lado al abrir su prenda. Un solo efecto: (b) no debe correr en
+   * el mismo pintado en que (a) aplica el lado nuevo (vería el lado viejo y
+   * regresaría el texto). */
+  useEffect(() => {
+    const p = pendiente;
+    if (p && p.sku === sku) {
+      if (p.clave !== pos.clave) return;
+      pendiente = null;
+      if (t.lado !== p.lado || t.separacionCm !== p.sep)
+        onCambiar({ ...t, lado: p.lado, separacionCm: p.sep });
+      return;
+    }
+    if (arrastreLado.current || !enSuLugar || !logo || !zonaActual || !t.lado) return;
+    const nombra = ladoQueNombraElLogo(zonaActual);
+    if (nombra && nombra !== t.lado) irAlLado(t.lado, sep);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pos.clave, sku, t.lado, enSuLugar, logo != null]);
+  /* Lo que la pantalla dice cuando el lado no tiene clave exacta del ERP. */
+  const avisos = [
+    ...(enSuLugar && logo && zonaActual && ladoActual
+      ? [
+          avisoDelLado(ladoActual, {
+            zona: zonaActual,
+            exacta: ladoQueNombraElLogo(zonaActual) === ladoActual,
+          }),
+        ]
+      : []),
+    ...faltan
+      .filter((f) => !zonaActual || f.pecho === zonaActual.lado)
+      .map((f) => avisoDelLado(f.lado, null)),
+  ].filter((x): x is string => !!x);
   const yPct = (e: PE) => {
     const r = prendaRef.current!.getBoundingClientRect();
     return ((e.clientY - r.top) / r.height) * 100;
@@ -235,10 +360,16 @@ export function PrendaDelTexto({
         logo: logo.cajaPct,
         cmPorPct: propio.cajaCm.alto / Math.max(propio.cajaPct.alto, 0.01),
       });
+      arrastreLado.current = { lado: r.lado, cm: r.separacionCm };
       aplicar(r.lado, r.separacionCm);
     });
   };
-  const alSoltar = () => setArrastre(null);
+  const alSoltar = () => {
+    setArrastre(null);
+    const fin = arrastreLado.current;
+    arrastreLado.current = null;
+    if (fin) irAlLado(fin.lado, fin.cm);
+  };
   const alTeclear = (e: KeyboardEvent) => {
     if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
     e.preventDefault();
@@ -247,8 +378,8 @@ export function PrendaDelTexto({
     const firmado =
       (lado === "arriba" ? sep : -sep) + (sube ? SEPARACION_PASO_CM : -SEPARACION_PASO_CM);
     if (Math.abs(firmado) < SEPARACION_MIN_CM)
-      aplicar(sube ? "arriba" : "abajo", SEPARACION_MIN_CM);
-    else aplicar(firmado > 0 ? "arriba" : "abajo", separacionValida(Math.abs(firmado)));
+      irAlLado(sube ? "arriba" : "abajo", SEPARACION_MIN_CM);
+    else irAlLado(firmado > 0 ? "arriba" : "abajo", separacionValida(Math.abs(firmado)));
   };
 
   const caja = (c: { cx: number; cy: number; ancho: number; alto: number }) => ({
@@ -262,6 +393,7 @@ export function PrendaDelTexto({
     <figure
       className="pdt"
       data-testid="prenda-del-texto"
+      data-clave={pos.clave}
       data-en-su-lugar={enSuLugar ? "si" : "no"}
       data-arrastrando={arrastre ? "si" : "no"}
     >
@@ -287,9 +419,9 @@ export function PrendaDelTexto({
             aumento={z}
             avisos={false}
           />
-          {fantasmas.map(({ zona, item }, i) => (
+          {fantasmas.map(({ zona, item, ladoLogo, exacta }, i) => (
             <button
-              key={zona.clave}
+              key={`${zona.clave}-${ladoLogo ?? ""}`}
               type="button"
               className="pdt-zona sin-minimo"
               style={{ ...caja(item.cajaPct), animationDelay: `${i * 140}ms` }}
@@ -297,10 +429,14 @@ export function PrendaDelTexto({
               data-clave={zona.clave}
               data-lado={zona.lado}
               data-relacion={zona.relacion}
+              data-lado-del-logo={ladoLogo}
+              data-exacta={ladoLogo ? (exacta ? "si" : "no") : undefined}
               disabled={zona.ocupada}
               title={`${zona.descripcion.trim()} · ${zona.clave}`}
-              aria-label={`Poner el texto aquí: ${zona.descripcion.trim()}`}
-              onClick={() => onMover(zona.clave)}
+              aria-label={`Poner el texto aquí: ${
+                ladoLogo ? `${ladoLogo} del logotipo · ` : ""
+              }${zona.descripcion.trim()}`}
+              onClick={() => colocar(zona, ladoLogo)}
             >
               <svg
                 viewBox={`0 0 ${item.cajaCm.ancho} ${item.cajaCm.alto}`}
@@ -375,6 +511,11 @@ export function PrendaDelTexto({
               : "Arrastra para separarlo del logotipo"
             : "Toca otra zona para moverlo"}
       </figcaption>
+      {avisos.length > 0 && (
+        <p className="pdt-aviso" data-testid="aviso-lado-del-logo" role="note">
+          {avisos.join(" ")}
+        </p>
+      )}
     </figure>
   );
 }

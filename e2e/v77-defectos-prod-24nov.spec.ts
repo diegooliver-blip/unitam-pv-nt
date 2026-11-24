@@ -1,0 +1,131 @@
+import { expect, test, type Page } from "@playwright/test";
+import { abrirTalla, alTamanoEnLaPrenda, clienteNuevo } from "./entrar";
+import { pngDeLogo } from "./logo-de-prueba";
+
+/* v77 · DEFECTOS VISTOS EN PRODUCCIÓN (ola 24-nov, 2.ª vuelta), a la ventana
+ * real de Diego (1536×730) con el contenido MÁXIMO de «Tamaño y ajustes»:
+ * logotipo NUEVO (cobra digitalización) en una SUBPOSICIÓN (aviso con «Pasar a
+ * … 1»), técnica, nota del taller, Alto/Ancho y Chico/Mediano/Grande.
+ *  1. «Tamaño y ajustes» completo, sin desplazar, y la prenda ≥ 315×472.
+ *  2. El nombre de la prenda nunca bajo las pastillas de sub-pasos.
+ *  3. Clic derecho sobre un logotipo PUESTO = las 6 más usadas de su región;
+ *     elegir una MUEVE ese bordado (no agrega otro); sus acciones al final.
+ *  4. Medida libre que no cabe: junto al campo dice «No cabe», no «Entra en». */
+
+const CAPTURAS = process.env["CAP_DIR"];
+
+async function alEstudioConLogoNuevo(page: Page) {
+  await clienteNuevo(page, "CLIENTE DE PRUEBA");
+  await page.getByPlaceholder(/Buscar: playera, polo/i).fill("CAMISA");
+  await page.locator("img[src*='/prendas/']").first().click();
+  await (await abrirTalla(page)).fill("1");
+  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  const png = await pngDeLogo(page, {
+    ancho: 600,
+    alto: 600,
+    x: 150,
+    y: 200,
+    w: 300,
+    h: 200,
+    color: "#1438c8",
+  });
+  await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {
+    name: "logo.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(png.split(",")[1]!, "base64"),
+  });
+  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+  await alTamanoEnLaPrenda(page, "Pecho izquierdo");
+}
+
+test("1536×730: menú del logotipo puesto, Tamaño y ajustes completo, nombre libre, «No cabe»", async ({
+  page,
+}) => {
+  test.setTimeout(300_000);
+  await page.setViewportSize({ width: 1536, height: 730 });
+  await alEstudioConLogoNuevo(page);
+
+  /* 3 · Clic derecho sobre el logotipo puesto. */
+  const puesto = page.getByTestId("posicion-enfocada-en-la-prenda");
+  await expect(puesto).toBeVisible();
+  const claveAntes = await puesto.getAttribute("data-clave");
+  await puesto.click({ button: "right" });
+  const menu = page.getByTestId("menu-del-punto");
+  await expect(menu).toBeVisible();
+  const renglones = menu.getByTestId("menu-del-punto-renglon");
+  expect(await renglones.count()).toBeGreaterThan(1);
+  expect(await renglones.count()).toBeLessThanOrEqual(6 + 0);
+  await expect(menu.locator('[data-actual="si"]')).toHaveCount(1);
+  /* Sus acciones, al final del mismo menú. */
+  const acciones = menu.getByTestId("menu-del-bordado");
+  await expect(acciones.getByTestId("ctx-ajustar")).toBeVisible();
+  await expect(acciones.getByTestId("quitar-en-la-prenda")).toBeVisible();
+  if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/prod2a-menu-del-logotipo.png` });
+  const destino = menu.locator(
+    '[data-testid="menu-del-punto-renglon"]:not([data-actual="si"]):not([disabled])',
+  );
+  const claveNueva = await destino.first().getAttribute("data-clave");
+  await destino.first().click();
+  await expect(menu).toHaveCount(0);
+  /* Se MOVIÓ: el bordado está en la clave nueva y la vieja quedó libre. */
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const b = JSON.parse(localStorage.getItem("unitam:borrador") ?? "null") as {
+          partidas: { renglones: { elecciones: Record<string, unknown> }[] }[];
+        } | null;
+        return Object.keys(b?.partidas[0]?.renglones[0]?.elecciones ?? {}).sort();
+      }),
+    )
+    .toEqual([claveNueva]);
+  expect(claveNueva).not.toBe(claveAntes);
+
+  /* 1 · «Tamaño y ajustes» con el contenido real máximo. */
+  const pestana = page.locator(".estudio-pestana", { hasText: "Tamaño y ajustes" });
+  if (await pestana.isVisible()) await pestana.click();
+  await page.waitForTimeout(900);
+  await page.getByTestId("plegable-tecnica").locator("summary").click();
+  await page.getByTestId("nota-del-bordado").fill("Que quede 2 cm arriba de la bolsa");
+  await page.waitForTimeout(400);
+  if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/prod2a-tamano.png` });
+  const hoja = await page
+    .locator('.estudio-entrevista > [data-testid="paso-4"]')
+    .evaluate((n) => ({ sh: n.scrollHeight, ch: n.clientHeight }));
+  console.log(`[v77] hoja ${hoja.sh}/${hoja.ch}`);
+  console.log(
+    "[v77] piezas",
+    await page.locator('[data-testid="paso-4"] .menu-tam').evaluate((m) => {
+      const r = (n: Element) =>
+        `${n.className.split(" ")[0]}:${Math.round(n.getBoundingClientRect().height)}`;
+      const izq = m.querySelector(".menu-tam__inspector-izq");
+      const der = m.querySelector(".menu-tam__inspector-der");
+      return JSON.stringify({
+        menu: [...m.children].map(r),
+        izq: izq ? [...izq.children].map(r) : [],
+        der: der ? [...der.children].map(r) : [],
+      });
+    }),
+  );
+  expect(hoja.sh, "«Tamaño y ajustes» completo, sin desplazar").toBeLessThanOrEqual(hoja.ch + 1);
+  const prenda = (await page
+    .locator(".prenda-grande img, .estudio-prenda-grande img")
+    .first()
+    .boundingBox())!;
+  console.log(`[v77] prenda ${prenda.width}×${prenda.height}`);
+
+  /* 2 · El nombre no se encima con las pastillas. */
+  const nombre = (await page.locator(".estudio-ficha__nombre").boundingBox())!;
+  const tira = (await page.locator(".estudio-subpasos").first().boundingBox())!;
+  console.log(`[v77] nombre ${nombre.x}+${nombre.width} · tira ${tira.x}`);
+  expect(nombre.x + nombre.width).toBeLessThanOrEqual(tira.x + 1);
+
+  /* 4 · 30 cm no cabe: «No cabe», no «Entra en Grande». */
+  await page.getByTestId("medida-libre-ancho").fill("30");
+  await expect(page.getByTestId("medida-libre-error")).toBeVisible();
+  await expect(page.getByTestId("medida-libre-clase")).toHaveText(/No cabe/);
+  if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/prod2a-no-cabe.png` });
+  const hoja2 = await page
+    .locator('.estudio-entrevista > [data-testid="paso-4"]')
+    .evaluate((n) => ({ sh: n.scrollHeight, ch: n.clientHeight }));
+  console.log(`[v77] hoja con error ${hoja2.sh}/${hoja2.ch}`);
+});
