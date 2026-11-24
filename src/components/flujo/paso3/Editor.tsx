@@ -12,6 +12,7 @@ import type { PointerEvent as PunteroReact } from "react";
 import { createPortal } from "react-dom";
 import { META_USO_RECIENTE, usosDePosicionEnLaPrenda } from "@/lib/erp/uso-reciente";
 import { regionDeLaClave, renglonesDelMenuDelPunto, textoDelRenglon } from "@/lib/menu-del-punto";
+import { claveDelLado } from "@/lib/texto-lado-del-logo";
 import { seisMasUsadas, sirvePara, type ModoDelPunto } from "@/lib/puntos-por-region";
 import {
   ArrowRight,
@@ -1226,6 +1227,7 @@ export function Editor({
   /* `y` y `raf`: el último puntero y el cuadro pendiente. El arrastre se aplica
    * una vez por cuadro (requestAnimationFrame), no en cada pointermove. */
   const arrastreTextoRef = useRef<{
+    lado0: string | null;
     id: number;
     y0: number;
     cy0: number;
@@ -1236,6 +1238,9 @@ export function Editor({
   const aplicarArrastreRef = useRef<
     (clave: string, g: { y0: number; cy0: number; movio: boolean; y: number }) => void
   >(() => {});
+  /** Al soltar un texto arrastrado al OTRO lado del logotipo: su clave ERP
+   *  sigue al lado (`claveDelLado`, ola 24-nov vuelta 2). */
+  const finArrastreTextoRef = useRef<(clave: string, lado0: string | null) => void>(() => {});
   /** El bordado bajo el puntero o recién tocado: su etiqueta mínima (posición · cm). */
   const [etiquetaHover, setEtiquetaHover] = useState<string | null>(null);
   useEffect(() => {
@@ -3523,6 +3528,7 @@ export function Editor({
       ev.stopPropagation();
       ev.currentTarget.setPointerCapture?.(ev.pointerId);
       arrastreTextoRef.current = {
+        lado0: renglon?.elecciones[clave]?.texto.lado ?? null,
         id: ev.pointerId,
         y0: ev.clientY,
         cy0: a.it.cajaPct.cy,
@@ -3558,6 +3564,8 @@ export function Editor({
       if (g.movio) {
         textoRecienArrastrado.current = Date.now();
         window.setTimeout(() => setArrastreTexto(null), 900);
+        /* Tras pintar el último lado (el ref ya trae el render nuevo). */
+        window.setTimeout(() => finArrastreTextoRef.current(clave, g.lado0), 0);
       }
     },
     onPointerCancel: () => {
@@ -3596,6 +3604,25 @@ export function Editor({
         ...e,
         texto: { ...e.texto, lado, separacionCm: sep },
       });
+  };
+  finArrastreTextoRef.current = (clave, lado0) => {
+    const e = renglon?.elecciones[clave];
+    if (!e || e.modo !== "texto" || !e.texto.lado || e.texto.lado === lado0) return;
+    const zona = filaDeClave(clave)?.nombre;
+    if (!zona) return;
+    const zonas = (textoDeLaZona(zona, (e.texto.clave ?? null) as ClaveDeTexto | null) ?? []).map(
+      (o) => ({
+        clave: o.clave,
+        descripcion: o.descripcion,
+        relacion: o.relacionConLogo,
+        ocupada:
+          o.clave !== clave &&
+          conContenido(renglon.elecciones[o.clave]) &&
+          !estacionadas.has(o.clave),
+      }),
+    );
+    const sel = claveDelLado(zonas, e.texto.lado, clave);
+    if (sel && sel.zona.clave !== clave) moverA(clave, sel.zona.clave);
   };
   /** El grupo (logotipo + textos) de la zona de `clave`, en % de la caja 2:3. */
   const grupoDeZona = (clave: string | null) => {
