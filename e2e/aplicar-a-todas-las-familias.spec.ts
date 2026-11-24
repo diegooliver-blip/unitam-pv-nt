@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  claveDelTextoSiFalta,
   clienteNuevo,
   alCarrito,
   pasarPrendas,
@@ -36,6 +37,7 @@ test("encender copia el logotipo a todas las prendas; apagar las deja como estab
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();
+  await claveDelTextoSiFalta(page);
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
   await letraYColorDelTexto(page);
   // Logotipo primero (15-oct): luego «Dónde va» y el tamaño.

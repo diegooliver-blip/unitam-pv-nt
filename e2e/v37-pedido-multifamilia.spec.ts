@@ -2,6 +2,7 @@ import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  claveDelTextoSiFalta,
   clienteNuevo,
   alCarrito,
   marcarDesdeElCarrito,
@@ -77,6 +78,7 @@ async function bordarLaPrenda(page: Page, nombre: RegExp, texto: string) {
   /* LOGOTIPO PRIMERO (Diego, 2026-10-15): el estudio abre en 4.1; primero
    * el texto y luego «Dónde va» (4.2). */
   await page.getByRole("button", { name: "Un texto" }).click();
+  await claveDelTextoSiFalta(page);
   await page.getByLabel("Texto que va bordado").fill(texto);
   await letraYColorDelTexto(page);
   await page.getByTestId("siguiente-al-tamano").click();
