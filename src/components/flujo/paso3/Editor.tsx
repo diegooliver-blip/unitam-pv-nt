@@ -1625,6 +1625,10 @@ export function Editor({
       const e = renglon.elecciones[p.clave];
       const logo = logoMedido(e?.arte?.anchoCm, e?.arte?.altoCm);
       if (!e || e.sinPosicion || !logo) continue;
+      /* La medida ESCRITA que no cabe no se baja sola (Diego, 2026-11-24,
+       * orden 11): se queda en rojo y «Generar» se apaga hasta corregirla
+       * (`MenuDeTamano`, `medidaFueraDeLimite`). */
+      if (e.medidaFueraDeLimite) continue;
       const medidaDe = (t: string) => delErp.medidaEnTalla(p.clave, t);
       const aj = ajustarALaMaxima(logo, tallasDeLaPartida.map(medidaDe));
       if (!aj) continue;
