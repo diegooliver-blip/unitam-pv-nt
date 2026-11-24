@@ -2698,3 +2698,6 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   firmar y levantar siguen siendo toques propios. «Ver desglose y firmar» (2026-10-20) se renombra
   «Revisar y firmar» y sigue. NO liberados (siguen como estaban): autoavance, bienvenida con dos
   burbujas, sugerir posición desde el historial, «Repetir» con pregunta.
+- **Con IVA en la hoja final**: con el interruptor en «Con IVA», cada renglón del desglose muestra
+  su importe con IVA y los renglones suman exacto el total del servidor (antes los renglones salían
+  sin IVA aunque el total sí lo llevara). Con «Sin IVA», como antes. Lo que viaja al ERP no cambia.

@@ -80,7 +80,6 @@ import { cmDeTamano } from "@/lib/bordado";
 import { arteDeEleccion } from "./vistas";
 import {
   AVISO_NO_CONTINUA,
-  ajustarAlAro,
   avisoAjustadoAlAro,
   avisoFueraDeLimite,
   conProporcion,
