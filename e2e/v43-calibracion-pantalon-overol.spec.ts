@@ -21,18 +21,22 @@ import {
 const POLO = "PLCSTPCJ6316C";
 const CAPTURAS = process.env.CAPTURAS;
 
-/* Familia → modelo con foto, nombre en la carga y punto calibrado esperado. */
+/* Familia → modelo con foto, nombre en la carga y punto calibrado esperado.
+ * Overol, chaleco y filipina, AL DÍA con la calibración por modelo del 18-nov
+ * (4e1a30e1): producción (entrega/previa-23nov) dibuja en 61.5/18.0, 69.7/17.0
+ * y 73.9/30.6, igual que esta ola; los 66/27, 70/32 y 66/30 eran de la
+ * calibración por familia del 15-oct (cierre de pruebas, 24-nov). */
 const CASOS = [
-  { sku: "OVISMLCA6810C", familia: /Overol/i, zona: "Pecho izquierdo", x: 66, y: 27 },
+  { sku: "OVISMLCA6810C", familia: /Overol/i, zona: "Pecho izquierdo", x: 62, y: 18 },
   { sku: "CHISCAZI6510U", familia: /Chamarra/i, zona: "Pecho izquierdo", x: 65, y: 28 },
   {
     sku: "CLISRG0J6411U",
     familia: /Accesor|Chaleco/i,
     zona: "Pecho izq. al ras de la cinta",
     x: 70,
-    y: 32,
+    y: 17,
   },
-  { sku: "FICB000L2802U", familia: /Restaur|Filipina/i, zona: "Pecho izquierdo", x: 66, y: 30 },
+  { sku: "FICB000L2802U", familia: /Restaur|Filipina/i, zona: "Pecho izquierdo", x: 74, y: 31 },
   { sku: "JQHSCBAB5510C", familia: /Hospital/i, zona: "Pecho izquierdo", x: 66, y: 30 },
 ] as const;
 
