@@ -18,10 +18,10 @@ import {
   type VistaConPosiciones,
 } from "./posiciones-del-erp";
 import type { PosicionDelMapa } from "@/lib/mapa-de-posiciones";
+import { avisoDeRegionesSinLugar } from "@/lib/puntos-por-region";
 import { genericoDeSku } from "@/lib/posiciones-de-la-prenda";
 import { medidaDelCatalogo, type MedidaDeTalla } from "./medida-de-la-posicion";
 import {
-  avisoDeRegionesSinVista,
   LOGO_POR_OMISION,
   medidasDeLaPrenda,
   parametrosDePosiciones,
@@ -64,6 +64,8 @@ export function useMapaDelErp(
   /** «Sin vista para: …» · regiones del ERP que la foto no sabe dibujar
    *  (`avisoDeRegionesSinVista`); `null` si no hay. */
   sinVista: string | null;
+  /** Grupo (clase) y tipo de prenda del ERP: llaves del top-6 del menú del punto. */
+  tipo: { clase: string; idTipoPrenda: number } | null;
 } {
   const tipo = useTipoPrendaDelErp(sku).r?.datos ?? null;
   const vistas: VistaDelErp[] =
@@ -141,6 +143,7 @@ export function useMapaDelErp(
         medidaEnTalla,
         medidaViva: medidas.length > 0,
         sinVista: null,
+        tipo: tipo ? { clase: tipo.clase, idTipoPrenda: tipo.idTipoPrenda } : null,
       };
     const origen: OrigenDelMapa = procedencias.some((r) => r.copiaLocal || r.origen === "snapshot")
       ? "copia"
@@ -155,7 +158,8 @@ export function useMapaDelErp(
       medidaDe,
       medidaEnTalla,
       medidaViva: medidas.length > 0,
-      sinVista: avisoDeRegionesSinVista(regionesSinFila),
+      sinVista: avisoDeRegionesSinLugar(regionesSinFila),
+      tipo: tipo ? { clase: tipo.clase, idTipoPrenda: tipo.idTipoPrenda } : null,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
@@ -163,6 +167,7 @@ export function useMapaDelErp(
     talla,
     agregadas,
     tipo?.idTipoPrenda,
+    tipo?.clase,
     logo.girado,
     logo.idTipoLogo,
     logo.es3D,

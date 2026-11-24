@@ -128,10 +128,10 @@ export type FuenteDelTop = "tipo" | "grupo" | "clave";
 export function seisMasUsadas<T extends { clave: string }>(
   candidatas: readonly T[],
   ctx: {
-    tipo?: number | null;
-    grupo?: string | null;
-    idRegion?: number | null;
-    region?: string | null;
+    tipo?: number | null | undefined;
+    grupo?: string | null | undefined;
+    idRegion?: number | null | undefined;
+    region?: string | null | undefined;
     modo: ModoDelPunto;
   },
   tope = 6,

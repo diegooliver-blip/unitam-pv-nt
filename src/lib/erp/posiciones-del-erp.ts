@@ -215,9 +215,11 @@ export function filasDelErp(
         regionesSinFila.push(r.nombre);
         continue;
       }
-      /* Bolsa, bajo la bolsa e inferior viven en su pecho; el puño, en su
-       * manga (`FAMILIA_DE`, Diego 2026-10-13). */
-      const nombre = filaDeLaFamilia(miembro);
+      /* UN PUNTO POR REGIÓN (Diego, 2026-11-24; reemplaza `FAMILIA_DE` del
+       * 2026-10-13 para el pecho): bolsa, bajo la bolsa e inferior son su
+       * propio punto, como en el NT (`lib/puntos-por-region.ts`). El puño
+       * sigue en su manga aquí porque ya pinta su punto propio (`puntosDePuno`). */
+      const nombre = /^Pu.o/.test(miembro) ? filaDeLaFamilia(miembro) : miembro;
       const suyas = v.datos.posiciones.filter(
         (p) => p.idRegion === r.idRegion && !deBaja.has(claveCompletaDelErp(p)),
       );
