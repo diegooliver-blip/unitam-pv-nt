@@ -889,7 +889,7 @@ export function Editor({
    * partirlo (cambia lo que se cobra). La mini ventana dice por qué. Lógica en
    * `lib/propuesta-de-medida.ts`. */
   const [avisoTexto, setAvisoTexto] = useState<
-    (PropuestaDeTexto & { clave: string; pidio: string }) | null
+    (PropuestaDeTexto & { clave: string; pidio: string; renglonN: number }) | null
   >(null);
   const firmaLimiteTexto =
     limiteDelTexto?.bloquea && el?.modo === "texto"
@@ -915,7 +915,16 @@ export function Editor({
       const pidio = `${prop.pedidoCm} cm de ancho`;
       if (prop.tipo === "letra")
         setEleccion(partida.id, renglon.sku, enfocada, { texto: prop.texto });
-      setAvisoTexto({ ...prop, clave: enfocada, pidio });
+      /* El renglón cuya letra se bajó: la mini ventana se abre junto a SU
+       * medida (pulido 24-nov), no al pie de la pantalla. */
+      const antes = el.texto;
+      const k =
+        prop.tipo === "letra"
+          ? (prop.texto.porRenglon ?? []).findIndex(
+              (r, i) => (r?.tipoLetra ?? null) !== (antes.porRenglon?.[i]?.tipoLetra ?? null),
+            )
+          : -1;
+      setAvisoTexto({ ...prop, clave: enfocada, pidio, renglonN: k >= 0 ? k + 1 : 1 });
     }, 900);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -4690,7 +4699,11 @@ export function Editor({
                   {avisoTexto && avisoTexto.clave === enfocada && el?.modo === "texto" && (
                     <div className="relative w-full">
                       <AvisoDeAjuste
-                        arriba
+                        arriba={avisoTexto.tipo !== "letra"}
+                        ancla={[
+                          `[data-testid="medida-${avisoTexto.renglonN}"]`,
+                          `[data-testid="texto-renglon-${avisoTexto.renglonN}"]`,
+                        ]}
                         titulo={
                           avisoTexto.tipo === "letra"
                             ? "Ajustamos el tamaño de la letra"

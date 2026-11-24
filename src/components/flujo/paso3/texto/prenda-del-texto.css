@@ -388,3 +388,57 @@
   left: 0;
   translate: 0 0;
 }
+
+/* PULIDO 24-nov · «Ver prenda completa»: a esa escala los nombres de las zonas
+ * se enciman entre sí y con la etiqueta de cm. Se callan y aparecen sólo al
+ * pasar o tocar la zona (su nombre sigue en el aria-label del botón). */
+.pdt[data-completa="si"] .pdt-zona-nombre {
+  opacity: 0;
+  transition: opacity 140ms ease;
+  pointer-events: none;
+}
+.pdt[data-completa="si"] .pdt-zona:is(:hover, :focus-visible, :active) .pdt-zona-nombre {
+  opacity: 1;
+  z-index: 7;
+}
+
+/* PULIDO 24-nov · «Siguiente: dónde va» en la pantalla del texto: primario
+ * compacto a la derecha (como «Generar» del estudio), sin la franja de 84 px
+ * que tapaba la nota del pie y recortaba los renglones a 1536×730. */
+body:has(.texto-completo.tc-con-prenda)
+  .estudio-subpasos__acciones:has([data-testid="siguiente-al-tamano"]) {
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 6px;
+  padding-block: 4px;
+  background: transparent;
+  pointer-events: none;
+}
+body:has(.texto-completo.tc-con-prenda)
+  .estudio-subpasos__acciones:has([data-testid="siguiente-al-tamano"])
+  > * {
+  pointer-events: auto;
+}
+body:has(.texto-completo.tc-con-prenda) .tela-boton-hilo.estudio-siguiente-grande {
+  flex: 0 0 auto;
+  min-height: 48px;
+  padding-inline: 32px;
+  border-radius: 999px;
+  font-size: 1rem;
+  box-shadow: 0 8px 20px -10px color-mix(in oklab, var(--primary) 70%, transparent);
+}
+body:has(.texto-completo.tc-con-prenda) .tela-boton-hilo.estudio-siguiente-grande::before,
+body:has(.texto-completo.tc-con-prenda) .tela-boton-hilo.estudio-siguiente-grande::after {
+  display: none;
+}
+body:has(.texto-completo.tc-con-prenda)
+  .estudio-subpasos__acciones
+  > [data-testid="limite-de-medida"] {
+  order: -1;
+  flex: 1 1 260px;
+  width: auto;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: var(--card);
+}

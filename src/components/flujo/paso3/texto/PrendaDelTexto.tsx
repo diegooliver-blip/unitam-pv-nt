@@ -296,7 +296,11 @@ export function PrendaDelTexto({
         barra?.getBoundingClientRect().top ?? Infinity,
         (padre?.getBoundingClientRect().bottom ?? window.innerHeight) - altoBarra,
       );
-      const libre = piso - Math.max(0, techo()) - 56;
+      /* El pie de la prenda («Arrastra…» y la nota «El ERP no tiene posición…»)
+       * se mide de verdad: con 56 fijos la nota de 2 líneas quedaba bajo la barra. */
+      const figura = marco.parentElement;
+      const pie = figura ? Math.max(56, figura.offsetHeight - marco.offsetHeight + 16) : 56;
+      const libre = piso - Math.max(0, techo()) - pie;
       raiz.style.setProperty("--tc-alto-prenda", `${Math.max(240, libre)}px`);
     };
     medir();
@@ -311,9 +315,18 @@ export function PrendaDelTexto({
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(medir);
     const barra = document.querySelector('[data-testid="siguiente-al-tamano"]');
     if (ro && barra) ro.observe(barra);
+    /* La nota del pie aparece al colocar el texto: cambia el alto del pie. */
+    const pieDeFigura = marco.parentElement?.querySelector(".pdt-pie");
+    if (ro && pieDeFigura) ro.observe(pieDeFigura);
+    const notaObs =
+      typeof MutationObserver === "undefined" || !marco.parentElement
+        ? null
+        : new MutationObserver(medir);
+    if (notaObs && marco.parentElement) notaObs.observe(marco.parentElement, { childList: true });
     return () => {
       window.removeEventListener("resize", medir);
       ro?.disconnect();
+      notaObs?.disconnect();
     };
   }, []);
   const [arrastre, setArrastre] = useState<{ desfase: number } | null>(null);
@@ -438,6 +451,7 @@ export function PrendaDelTexto({
       data-en-su-lugar={enSuLugar ? "si" : "no"}
       data-arrastrando={arrastre ? "si" : "no"}
       data-acercada={acercada ? "si" : "no"}
+      data-completa={completa ? "si" : "no"}
     >
       <div className="pdt-marco" ref={marcoRef}>
         <div
