@@ -1,8 +1,4 @@
-import {
-  repartoDeTextos,
-  type AsignacionDeTexto,
-  type ClaveDeTexto,
-} from "@/lib/texto-reparto";
+import { repartoDeTextos, type AsignacionDeTexto, type ClaveDeTexto } from "@/lib/texto-reparto";
 /* LA HOJA DEL PEDIDO (Diego, 2026-10-19).
  *
  * «A partir del próximo año ésta será la hoja de pedido que se va a utilizar»:
@@ -219,7 +215,12 @@ export function hojaDelPedido(
           renglon.bordados.flatMap((b) => {
             const e = b.origen?.eleccion;
             return e?.modo === "texto" && b.origen
-              ? [{ posicion: b.origen.clave, clave: (e.texto.clave ?? null) as ClaveDeTexto | null }]
+              ? [
+                  {
+                    posicion: b.origen.clave,
+                    clave: (e.texto.clave ?? null) as ClaveDeTexto | null,
+                  },
+                ]
               : [];
           }),
         ).asignaciones;
@@ -307,6 +308,62 @@ export function hojaDelPedido(
       total: nota.total,
       anticipo: nota.anticipo,
     },
+  };
+}
+
+/** LOS IMPORTES DEL RESUMEN SEGÚN «CON IVA / SIN IVA» (2026-11-24).
+ *
+ *  Defecto previo (ya en producción desde el 06-nov): con «Con IVA» marcado,
+ *  los renglones (prendas, logos, digitalización $137.93…) se veían SIN IVA
+ *  junto a un total CON IVA y a un Fast «IVA incluido». Sin IVA el resumen se
+ *  queda tal cual. Con IVA cada renglón hoja (prendas, logos, textos, cargos,
+ *  digitalizaciones, otros) se lleva al total con el factor total/subtotal
+ *  (IVA 16 % fijo) y el residuo de centavos va al renglón más grande, para que
+ *  los renglones sumen EXACTO el total del servidor. Sólo presentación: el
+ *  subtotal, el IVA y el total no cambian, y nada de esto viaja al ERP (allá
+ *  van precios sin IVA, `reglas-fast-en-precio-erp.ts`). */
+export function importesDelResumen(r: ResumenDeLaHoja, conIva: boolean): ResumenDeLaHoja {
+  if (!conIva || r.subtotal <= 0) return r;
+  const factor = r.total / r.subtotal;
+  const hojas = [
+    r.prendas.importe,
+    r.logos.importe,
+    r.textos.importe,
+    r.cargosDePrenda.importe,
+    r.digitalizaciones.importe,
+    ...r.otros.map((o) => o.importe),
+  ];
+  const con = hojas.map((x) => redondear(x * factor));
+  const residuo = sumar(r.total, -sumar(...con));
+  if (residuo !== 0) {
+    let mayor = 0;
+    con.forEach((x, i) => {
+      if (Math.abs(x) > Math.abs(con[mayor]!)) mayor = i;
+    });
+    con[mayor] = sumar(con[mayor]!, residuo);
+  }
+  const [prendas, logos, textos, cargos, digi, ...otros] = con as [
+    number,
+    number,
+    number,
+    number,
+    number,
+    ...number[],
+  ];
+  const otrosCon = r.otros.map((o, i) => ({ texto: o.texto, importe: otros[i]! }));
+  return {
+    ...r,
+    prendas: { ...r.prendas, importe: prendas },
+    personalizaciones: sumar(logos, textos),
+    logos: { ...r.logos, importe: logos },
+    textos: { ...r.textos, importe: textos },
+    cintas: {
+      ...r.cintas,
+      importe: sumar(...otrosCon.filter((o) => /cinta/i.test(o.texto)).map((o) => o.importe)),
+    },
+    cargosDePrenda: { importe: cargos },
+    digitalizaciones: { ...r.digitalizaciones, importe: digi },
+    otros: otrosCon,
   };
 }
 

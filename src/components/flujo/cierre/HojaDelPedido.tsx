@@ -12,6 +12,7 @@ import { fotoDe, type FotoModelo } from "@/lib/fotos";
 import {
   cuadraElResumen,
   hojaDelPedido,
+  importesDelResumen,
   type FilaDePersonalizacion,
   type LogoDeLaHoja,
   type VarianteDeLaHoja,
@@ -115,6 +116,9 @@ export function HojaDelPedido() {
    * el pedido: lo guardado y lo que viaja al ERP siguen con IVA 16 % fijo.
    * Sin IVA el total mostrado es el subtotal que ya calcula la hoja. */
   const [conIva, setConIva] = useState(true);
+  /* Los renglones del resumen siguen al interruptor (2026-11-24): con IVA cada
+   * uno va con IVA y suman el total; sin IVA, como los trae la hoja. */
+  const vista = importesDelResumen(resumen, conIva);
   const [vistasDe, setVistasDe] = useState<string | null>(null);
   /* La prenda abierta en la ventana del estudio (Diego, 2026-10-23). */
   /* «Personalizar esta prenda» abre DIRECTO la ventana del estudio, sin menú
@@ -500,42 +504,44 @@ export function HojaDelPedido() {
             <tr>
               <th>Concepto</th>
               <th>Cantidad</th>
-              <th>Importe</th>
+              <th data-testid="hoja-columna-importe">
+                {conIva ? "Importe con IVA" : "Importe sin IVA"}
+              </th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td>Prendas</td>
               <td>{n(resumen.prendas.piezas)}</td>
-              <td>{formatoMXN(resumen.prendas.importe)}</td>
+              <td>{formatoMXN(vista.prendas.importe)}</td>
             </tr>
             <tr>
               <td>Personalizaciones</td>
               <td />
-              <td>{formatoMXN(resumen.personalizaciones)}</td>
+              <td>{formatoMXN(vista.personalizaciones)}</td>
             </tr>
             <tr className="hoja-resumen__hijo">
               <td>Total de logos</td>
               <td>{n(resumen.logos.piezas)}</td>
-              <td>{formatoMXN(resumen.logos.importe)}</td>
+              <td>{formatoMXN(vista.logos.importe)}</td>
             </tr>
             <tr className="hoja-resumen__hijo">
               <td>Total de textos</td>
               <td>{n(resumen.textos.piezas)}</td>
-              <td>{formatoMXN(resumen.textos.importe)}</td>
+              <td>{formatoMXN(vista.textos.importe)}</td>
             </tr>
             {resumen.cintas.importe > 0 && (
               <tr className="hoja-resumen__hijo">
                 <td>Total de cintas</td>
                 <td>—</td>
-                <td>{formatoMXN(resumen.cintas.importe)}</td>
+                <td>{formatoMXN(vista.cintas.importe)}</td>
               </tr>
             )}
             {resumen.cargosDePrenda.importe > 0 && (
               <tr>
                 <td>Cargos de prenda (Fast, manga)</td>
                 <td />
-                <td>{formatoMXN(resumen.cargosDePrenda.importe)}</td>
+                <td>{formatoMXN(vista.cargosDePrenda.importe)}</td>
               </tr>
             )}
             <tr>
@@ -549,9 +555,9 @@ export function HojaDelPedido() {
                 )}
               </td>
               <td>{n(resumen.digitalizaciones.cantidad)}</td>
-              <td>{formatoMXN(resumen.digitalizaciones.importe)}</td>
+              <td>{formatoMXN(vista.digitalizaciones.importe)}</td>
             </tr>
-            {resumen.otros
+            {vista.otros
               .filter((o) => !/cinta/i.test(o.texto) || resumen.cintas.importe === 0)
               .map((o) => (
                 <tr key={o.texto}>
@@ -563,7 +569,7 @@ export function HojaDelPedido() {
           </tbody>
           <tfoot>
             <tr className="hoja-resumen__subtotal">
-              <th>Subtotal</th>
+              <th>{conIva ? "Subtotal sin IVA" : "Subtotal"}</th>
               <td />
               <td data-testid="hoja-subtotal">{formatoMXN(resumen.subtotal)}</td>
             </tr>
