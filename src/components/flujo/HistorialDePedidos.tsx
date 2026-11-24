@@ -1,0 +1,506 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  ChevronDown,
+  Download,
+  ExternalLink,
+  FileText,
+  History,
+  RotateCcw,
+  Search,
+  X,
+} from "lucide-react";
+import { bridge, useHistorialDelCliente, usePedidosDelCliente } from "@/lib/erp/bridge-cliente";
+import type { CompraAnterior, PedidoDelErp, PedidoEnLista } from "@/lib/erp/contrato-bridge";
+import { usePedido } from "@/lib/pedido-erp";
+import { fotoDe } from "@/lib/fotos";
+import { formatoMXN } from "@/lib/precios";
+import { urlArteLogo } from "@/lib/logos-norte-url";
+import {
+  agruparPorAnio,
+  fechaCorta,
+  filtrarHistorial,
+  llaveDe,
+  resumirPedido,
+  tonoDeEstatus,
+} from "@/lib/historial-de-pedidos";
+import { folioVisible } from "@/lib/repetir-ultimo-pedido";
+import { CargandoEnLinea } from "../estados/Cargando";
+import { AvisoDeFalla, BotonDeCompra, useRepetirCompra } from "./ComprasAnteriores";
+import "./historial-de-pedidos.css";
+
+/* HISTORIAL DE PEDIDOS (Diego, 2026-11-24).
+ *
+ * «Quita las cajas de último pedido / últimos pedidos del catálogo; botón
+ * flotante a la derecha, azul oscuro, HISTORIAL DE PEDIDOS, que despliega la
+ * lista TOTAL del cliente; dentro, VER HOJA DE PEDIDO.»
+ *  · La lista total (Spu_Pedidos_Lkp, ligera) se pide al identificar al
+ *    cliente: `RepetirUltimoPedido` del paso 1 la precarga y aquí sale de la
+ *    misma llave. Los 5 más recientes traen además estatus, piezas y modelos
+ *    (`pedidosDelCliente`).
+ *  · El detalle (spu_Pedidos_Sel) se lee al abrir un pedido; la hoja PDF se
+ *    regenera al pedirla (`hoja-de-pedido-erp.ts`): no hay PDF guardado.
+ *  · «Comprar otra vez» es el mismo `useRepetirCompra` de siempre. */
+
+type Detalle =
+  | { estado: "cargando" }
+  | { estado: "listo"; p: PedidoDelErp }
+  | { estado: "falla"; texto: string };
+
+const leerDetalle = async (p: PedidoEnLista): Promise<Detalle> => {
+  try {
+    const d = await bridge.pedido(p.serie, p.folio);
+    if (!d) return { estado: "falla", texto: "El ERP no contestó." };
+    if (!d.datos) return { estado: "falla", texto: "El ERP ya no tiene este pedido." };
+    return { estado: "listo", p: d.datos };
+  } catch {
+    return { estado: "falla", texto: "No pude leer el pedido del ERP." };
+  }
+};
+
+export function HistorialDePedidos() {
+  const { encabezado } = usePedido();
+  const clave = encabezado.registrado ? encabezado.clienteClave.trim() : "";
+  const consultar = clave && bridge.activo ? clave : null;
+  const { r, cargando, reintentar } = useHistorialDelCliente(consultar);
+  const recientes = usePedidosDelCliente(consultar, 5);
+  const [abierto, setAbierto] = useState(false);
+
+  useEffect(() => {
+    if (!abierto) return;
+    const k = (e: KeyboardEvent) => e.key === "Escape" && setAbierto(false);
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [abierto]);
+
+  if (!consultar) return null;
+  const total = r?.datos.length;
+  return (
+    <>
+      <button
+        type="button"
+        className="historial-boton press"
+        onClick={() => setAbierto(true)}
+        aria-haspopup="dialog"
+        aria-expanded={abierto}
+        data-testid="historial-abrir"
+      >
+        <History className="size-5" aria-hidden />
+        <span>Historial de pedidos</span>
+        {total != null && <span className="historial-boton__cuenta">{total}</span>}
+      </button>
+      <div
+        className={`historial-velo ${abierto ? "is-abierto" : ""}`}
+        onClick={() => setAbierto(false)}
+        aria-hidden
+      />
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label="Historial de pedidos"
+        className={`historial-panel ${abierto ? "is-abierto" : ""}`}
+        data-testid="historial-panel"
+        inert={!abierto}
+      >
+        {abierto && (
+          <PanelDelHistorial
+            nombre={encabezado.cliente.trim()}
+            clave={clave}
+            lista={r?.datos ?? null}
+            simulado={r?.origen === "simulado"}
+            cargando={cargando}
+            reintentar={reintentar}
+            recientes={recientes.r?.datos ?? []}
+            cerrar={() => setAbierto(false)}
+          />
+        )}
+      </aside>
+    </>
+  );
+}
+
+function PanelDelHistorial({
+  nombre,
+  clave,
+  lista,
+  simulado,
+  cargando,
+  reintentar,
+  recientes,
+  cerrar,
+}: {
+  nombre: string;
+  clave: string;
+  lista: PedidoEnLista[] | null;
+  simulado: boolean;
+  cargando: boolean;
+  reintentar: () => void;
+  recientes: CompraAnterior[];
+  cerrar: () => void;
+}) {
+  const [q, setQ] = useState("");
+  const [abierto, setAbierto] = useState<string | null>(null);
+  const [detalles, setDetalles] = useState<Record<string, Detalle>>({});
+  const [hoja, setHoja] = useState<{ folio: string; p: PedidoDelErp } | null>(null);
+  const repetir = useRepetirCompra();
+  const porLlave = useMemo(() => new Map(recientes.map((c) => [llaveDe(c), c])), [recientes]);
+  const grupos = useMemo(() => agruparPorAnio(filtrarHistorial(lista ?? [], q)), [lista, q]);
+
+  const alternar = (p: PedidoEnLista) => {
+    const k = llaveDe(p);
+    setAbierto((a) => (a === k ? null : k));
+    const d = detalles[k];
+    if (!d || d.estado === "falla") {
+      setDetalles((x) => ({ ...x, [k]: { estado: "cargando" } }));
+      void leerDetalle(p).then((r) => setDetalles((x) => ({ ...x, [k]: r })));
+    }
+  };
+
+  return (
+    <div className="historial-contenido">
+      <header className="historial-cabeza">
+        <div className="min-w-0">
+          <h2 className="historial-titulo">Historial de pedidos</h2>
+          <p className="historial-sub">
+            {nombre || "Cliente"} · {clave}
+            {lista && ` · ${lista.length} ${lista.length === 1 ? "pedido" : "pedidos"}`}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="historial-cerrar press"
+          onClick={cerrar}
+          aria-label="Cerrar historial"
+          data-testid="historial-cerrar"
+        >
+          <X className="size-5" aria-hidden />
+        </button>
+      </header>
+      {lista && lista.length > 6 && (
+        <label className="historial-buscar">
+          <Search className="size-4 shrink-0" aria-hidden />
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Buscar folio, sucursal, año o mes"
+            data-testid="historial-buscar"
+          />
+        </label>
+      )}
+      {simulado && <p className="historial-nota">Datos de ejemplo (ERP simulado).</p>}
+      <AvisoDeFalla repetir={repetir} />
+      <div className="historial-lista">
+        {cargando && !lista && <CargandoEnLinea texto="Leyendo los pedidos del cliente…" />}
+        {!cargando && !lista && (
+          <div className="historial-vacio" role="alert">
+            <p>No pude leer los pedidos: el ERP no contestó.</p>
+            <button type="button" className="historial-accion press" onClick={reintentar}>
+              <RotateCcw className="size-4" aria-hidden /> Reintentar
+            </button>
+          </div>
+        )}
+        {lista && lista.length === 0 && (
+          <p className="historial-vacio">Este cliente no tiene pedidos en el ERP.</p>
+        )}
+        {lista && lista.length > 0 && grupos.length === 0 && (
+          <p className="historial-vacio">Ningún pedido coincide con «{q}».</p>
+        )}
+        {grupos.map((g) => (
+          <section key={g.anio} aria-label={`Pedidos de ${g.anio}`}>
+            <h3 className="historial-anio">
+              {g.anio} <span>· {g.pedidos.length}</span>
+            </h3>
+            <ul className="historial-ul">
+              {g.pedidos.map((p) => {
+                const k = llaveDe(p);
+                return (
+                  <FilaDelPedido
+                    key={k}
+                    p={p}
+                    reciente={porLlave.get(k)}
+                    abierto={abierto === k}
+                    detalle={detalles[k]}
+                    alternar={() => alternar(p)}
+                    verHoja={(d) => setHoja({ folio: folioVisible(p), p: d })}
+                    repetir={repetir}
+                  />
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+      </div>
+      {repetir.modal}
+      {hoja && (
+        <VisorDeHoja
+          folio={hoja.folio}
+          pedido={hoja.p}
+          cliente={{ clave, nombre }}
+          cerrar={() => setHoja(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+function Estatus({ texto }: { texto: string }) {
+  if (!texto) return null;
+  return (
+    <span className={`historial-estatus historial-estatus--${tonoDeEstatus(texto)}`}>{texto}</span>
+  );
+}
+
+function LogoMini({ clave }: { clave: string }) {
+  const [ok, setOk] = useState<boolean | null>(null);
+  if (ok === false || !clave) return null;
+  return (
+    <img
+      src={urlArteLogo(clave)}
+      alt=""
+      className="historial-logo-img"
+      style={ok ? undefined : { display: "none" }}
+      onLoad={() => setOk(true)}
+      onError={() => setOk(false)}
+    />
+  );
+}
+
+function FilaDelPedido({
+  p,
+  reciente,
+  abierto,
+  detalle,
+  alternar,
+  verHoja,
+  repetir,
+}: {
+  p: PedidoEnLista;
+  reciente: CompraAnterior | undefined;
+  abierto: boolean;
+  detalle: Detalle | undefined;
+  alternar: () => void;
+  verHoja: (d: PedidoDelErp) => void;
+  repetir: ReturnType<typeof useRepetirCompra>;
+}) {
+  const listo = detalle?.estado === "listo" ? detalle.p : null;
+  const res = listo ? resumirPedido(listo) : null;
+  const estatus = listo?.estatus || reciente?.estatus || "";
+  const piezas = res?.piezas ?? reciente?.piezas;
+  const modelos = reciente?.modelos ?? listo?.partidas.map((x) => x.clave) ?? [];
+  return (
+    <li className={`historial-fila ${abierto ? "is-abierta" : ""}`} data-testid="historial-pedido">
+      <button
+        type="button"
+        className="historial-fila__cabeza"
+        onClick={alternar}
+        aria-expanded={abierto}
+      >
+        <span className="historial-fila__folio">{folioVisible(p)}</span>
+        <span className="historial-fila__fecha">{fechaCorta(p.fecha)}</span>
+        <span className="historial-fila__total">{formatoMXN(p.total)}</span>
+        <span className="historial-fila__meta">
+          Sucursal {p.sucursal}
+          {piezas != null && ` · ${piezas} ${piezas === 1 ? "pieza" : "piezas"}`}
+        </span>
+        <span className="historial-fila__der">
+          <Estatus texto={estatus} />
+          <ChevronDown className="historial-fila__flecha size-5" aria-hidden />
+        </span>
+      </button>
+      {abierto && (
+        <div className="historial-fila__cuerpo">
+          {detalle?.estado === "cargando" && <CargandoEnLinea texto="Leyendo el pedido…" />}
+          {detalle?.estado === "falla" && (
+            <p className="historial-nota" role="alert">
+              {detalle.texto}{" "}
+              <button type="button" className="underline" onClick={alternar}>
+                Cerrar
+              </button>
+            </p>
+          )}
+          {listo && res && (
+            <>
+              {modelos.length > 0 && (
+                <div className="historial-modelos">
+                  {[...new Set(modelos)].slice(0, 6).map((m) => {
+                    const foto = fotoDe(m);
+                    return foto ? (
+                      <img key={m} src={foto.mini} alt="" className="historial-modelo" />
+                    ) : (
+                      <span key={m} className="historial-modelo historial-modelo--sin">
+                        sin foto
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+              <dl className="historial-datos">
+                <div>
+                  <dt>Prendas</dt>
+                  <dd>
+                    {res.prendas} {res.prendas === 1 ? "partida" : "partidas"} · {res.piezas} pz
+                  </dd>
+                </div>
+                <div>
+                  <dt>Pedido FAST</dt>
+                  <dd>{res.fast == null ? "Sin dato" : res.fast ? "Sí" : "No"}</dd>
+                </div>
+                {res.servicios.length > 0 && (
+                  <div>
+                    <dt>Servicios</dt>
+                    <dd>
+                      {res.servicios.map((s) => `${s.descripcion} ×${s.cantidad}`).join(", ")}
+                    </dd>
+                  </div>
+                )}
+                {res.textos.length > 0 && (
+                  <div>
+                    <dt>Textos</dt>
+                    <dd>{res.textos.length} distintos</dd>
+                  </div>
+                )}
+              </dl>
+              {res.logos.length > 0 ? (
+                <ul className="historial-logos">
+                  {res.logos.map((l) => (
+                    <li key={l.logo || l.descripcion}>
+                      <span className="historial-logo">
+                        <LogoMini clave={l.logo} />
+                      </span>
+                      <span className="min-w-0">
+                        <b>{l.logo}</b> {l.descripcion}
+                        <small>{l.posiciones.join(" · ") || "Posición sin dato"}</small>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="historial-nota">Sin logotipos.</p>
+              )}
+              <div className="historial-acciones">
+                <button
+                  type="button"
+                  className="historial-accion historial-accion--fuerte press"
+                  onClick={() => verHoja(listo)}
+                  data-testid="historial-ver-hoja"
+                >
+                  <FileText className="size-4" aria-hidden /> Ver hoja de pedido
+                </button>
+                {res.prendas > 0 && (
+                  <BotonDeCompra
+                    compra={p}
+                    repetir={repetir}
+                    texto="Comprar otra vez"
+                    testId="historial-comprar-otra-vez"
+                  />
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** Baja el PNG publicado de cada logotipo; `null` = no está (o el blob no
+ *  deja leerlo): la hoja lo declara. */
+async function imagenesDeLogos(p: PedidoDelErp): Promise<Map<string, Uint8Array | null>> {
+  const claves = [
+    ...new Set(p.partidas.flatMap((x) => x.logos.map((l) => l.logo)).filter(Boolean)),
+  ];
+  return new Map(
+    await Promise.all(
+      claves.map(async (c) => {
+        try {
+          const r = await fetch(urlArteLogo(c));
+          return [c, r.ok ? new Uint8Array(await r.arrayBuffer()) : null] as const;
+        } catch {
+          return [c, null] as const;
+        }
+      }),
+    ),
+  );
+}
+
+function VisorDeHoja({
+  folio,
+  pedido,
+  cliente,
+  cerrar,
+}: {
+  folio: string;
+  pedido: PedidoDelErp;
+  cliente: { clave: string; nombre: string };
+  cerrar: () => void;
+}) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [falla, setFalla] = useState<string | null>(null);
+  const urlRef = useRef<string | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    void (async () => {
+      try {
+        const [{ generarHojaDePedidoErp }, imgs] = await Promise.all([
+          import("@/lib/pdf/hoja-de-pedido-erp"),
+          imagenesDeLogos(pedido),
+        ]);
+        const bytes = await generarHojaDePedidoErp(pedido, cliente, imgs);
+        if (!vivo) return;
+        const u = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
+        urlRef.current = u;
+        setUrl(u);
+      } catch {
+        if (vivo) setFalla("Sin hoja disponible: no se pudo armar el PDF con los datos del ERP.");
+      }
+    })();
+    return () => {
+      vivo = false;
+      if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    };
+  }, [pedido, cliente.clave, cliente.nombre]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <div
+      className="historial-visor"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Hoja del pedido ${folio}`}
+    >
+      <div className="historial-visor__barra">
+        <b>Hoja del pedido {folio}</b>
+        <span className="historial-visor__acciones">
+          {url && (
+            <>
+              <a className="historial-accion press" href={url} target="_blank" rel="noreferrer">
+                <ExternalLink className="size-4" aria-hidden /> Abrir
+              </a>
+              <a className="historial-accion press" href={url} download={`pedido-${folio}.pdf`}>
+                <Download className="size-4" aria-hidden /> Descargar
+              </a>
+            </>
+          )}
+          <button
+            type="button"
+            className="historial-cerrar press"
+            onClick={cerrar}
+            aria-label="Cerrar la hoja"
+            data-testid="historial-hoja-cerrar"
+          >
+            <X className="size-5" aria-hidden />
+          </button>
+        </span>
+      </div>
+      {falla && <p className="historial-vacio">{falla}</p>}
+      {!url && !falla && <CargandoEnLinea texto="Armando la hoja del pedido…" />}
+      {url && (
+        <iframe
+          title={`Hoja del pedido ${folio}`}
+          src={url}
+          className="historial-visor__pdf"
+          data-testid="historial-hoja-pdf"
+        />
+      )}
+    </div>
+  );
+}

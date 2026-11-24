@@ -418,6 +418,19 @@ export const CompraAnterior = z.object({
 });
 export type CompraAnterior = z.infer<typeof CompraAnterior>;
 
+/** 2026-11-24 · Un renglón de la lista TOTAL del historial (`?todos=1`):
+ *  sólo lo que trae Spu_Pedidos_Lkp (ID, Fecha, Total) más la sucursal de su
+ *  serie. Estatus, piezas y bordados se leen al abrir el pedido. Un bridge
+ *  viejo ignora `todos` y manda `CompraAnterior` (superconjunto): pasa igual. */
+export const PedidoEnLista = z.object({
+  serie: z.string(),
+  folio: z.string(),
+  sucursal: z.string(),
+  fecha: z.string(),
+  total: z.number(),
+});
+export type PedidoEnLista = z.infer<typeof PedidoEnLista>;
+
 export const LogoDePartidaDelErp = z.object({
   /** `pvPedKitLog.logo` (LN…): la clave del logotipo en `pvCatLogotipos`. */
   logo: z.string(),

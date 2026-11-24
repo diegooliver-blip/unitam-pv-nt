@@ -52,7 +52,7 @@ import { UsoDeLogotipo } from "@/lib/erp/contrato-bridge";
 import { adaptarUsoDeLogotipos } from "@/lib/erp/historial-de-logotipos";
 import { consultorCatalogo, type Consultor } from "./consultar-catalogo";
 import { Circuito, Metricas, ejecutorResiliente } from "./resiliencia";
-import { CompraAnterior, PedidoDelErp } from "@/lib/erp/contrato-bridge";
+import { CompraAnterior, PedidoDelErp, PedidoEnLista } from "@/lib/erp/contrato-bridge";
 import { USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
 import { adaptarListaDePedidos, adaptarPedido, adaptarSeries, resumirPedido } from "./historial";
 
@@ -108,6 +108,8 @@ export function explicarZod(e: z.ZodError): string {
 }
 
 const MIN = 60_000;
+/** Tope de la lista TOTAL del historial (un cliente de mostrador tiene decenas). */
+const MAX_HISTORIAL = 500;
 /** FRESCURA (v44) · cuánto vive cada tipo en la caché del bridge.
  *  - existencias/precios (`articulo`): 15 s; `?fresco=1` la salta.
  *  - productos (altas, descontinuados): 5 min; `?fresco=1` la salta.
@@ -744,6 +746,33 @@ export function crearServicio(op: Opciones) {
       const clave = claveCruda.trim().toUpperCase();
       if (!clave || clave.length > 15)
         return Promise.resolve(malo(new ErrorDeParametro("Clave de cliente inválida")));
+      /* 2026-11-24 · «Historial de pedidos» (Diego): `todos=1` devuelve la
+       * lista TOTAL, ligera (sólo Spu_Pedidos_Lkp + serie→sucursal: folio,
+       * fecha, total). El detalle de cada uno se lee al abrirlo (`pedido`). */
+      if (q["todos"] === "1")
+        return servir(
+          `cliente-historial-${clave}`,
+          TTL.clientes,
+          false,
+          z.array(PedidoEnLista),
+          async () => {
+            const lista = adaptarListaDePedidos(
+              tablaCon(
+                await ejecutor.ejecutar("Spu_Pedidos_Lkp", {
+                  TextoBusqueda: null,
+                  Cliente: clave,
+                  Usuario: USUARIO_DEL_ERP,
+                }),
+                "ID",
+              ),
+            );
+            const series = await leerSeries();
+            return lista.slice(0, MAX_HISTORIAL).flatMap((p) => {
+              const sucursal = series.get(p.serie);
+              return sucursal ? [{ ...p, sucursal }] : [];
+            });
+          },
+        );
       let cuantos: number;
       try {
         cuantos = Math.max(1, Math.min(5, entero(q, "n", 5)));

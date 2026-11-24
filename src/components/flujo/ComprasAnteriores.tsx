@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 import { RotateCcw, X } from "lucide-react";
-import { bridge, usePedidosDelCliente } from "@/lib/erp/bridge-cliente";
+import { bridge, useHistorialDelCliente, usePedidosDelCliente } from "@/lib/erp/bridge-cliente";
 import {
   comprarOtraVez,
   modelosFueraDelCatalogo,
@@ -9,7 +9,6 @@ import {
 } from "@/lib/comprar-otra-vez";
 import type { ArticuloDelErp, CompraAnterior } from "@/lib/erp/contrato-bridge";
 import { usePedido } from "@/lib/pedido-erp";
-import { fotoDe } from "@/lib/fotos";
 import { formatoMXN } from "@/lib/precios";
 import {
   folioVisible,
@@ -54,16 +53,19 @@ const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno
  * muestres en el catálogo, muéstralo en la sección de logotipos». Está en
  * 4.1 (`DeDondeSale.tsx`), plegado bajo el último que usó. */
 
+/** Basta folio y serie: el historial total trae renglones ligeros. */
+type CompraACopiar = Pick<CompraAnterior, "serie" | "folio">;
+
 type Propuesta = {
-  compra: CompraAnterior;
+  compra: CompraACopiar;
   partidas: PartidaNueva[];
   avisos: AvisoDeCopia[];
 };
-type Falla = { compra: CompraAnterior; texto: string; avisos?: AvisoDeCopia[] };
+type Falla = { compra: CompraACopiar; texto: string; avisos?: AvisoDeCopia[] };
 
 /** Leer una compra, preguntar y copiarla. Lo comparten la tarjeta del
  *  cliente (paso 1) y el catálogo (paso 2). */
-function useRepetirCompra() {
+export function useRepetirCompra() {
   const { encabezado, partidas, agregarPartidas, copiaDeCompra, registrarCopia } = usePedido();
   const [leyendo, setLeyendo] = useState<string | null>(null);
   /* El estado tarda un render: el ref corta el segundo toque en el mismo. */
@@ -71,7 +73,7 @@ function useRepetirCompra() {
   const [propuesta, setPropuesta] = useState<Propuesta | null>(null);
   const [falla, setFalla] = useState<Falla | null>(null);
 
-  const iniciar = async (c: CompraAnterior) => {
+  const iniciar = async (c: CompraACopiar) => {
     if (enVuelo.current) return;
     enVuelo.current = true;
     const id = `${c.serie}${c.folio}`;
@@ -205,13 +207,13 @@ function ListaDeAvisos({ titulo, lista }: { titulo: string; lista: readonly Avis
 }
 
 /** El botón de una compra: «Repetir…», «Revisando…» o «Ya copiada · Deshacer». */
-function BotonDeCompra({
+export function BotonDeCompra({
   compra,
   repetir,
   texto,
   testId,
 }: {
-  compra: CompraAnterior;
+  compra: CompraACopiar;
   repetir: ReturnType<typeof useRepetirCompra>;
   texto: string;
   testId: string;
@@ -246,7 +248,7 @@ function BotonDeCompra({
   );
 }
 
-function AvisoDeFalla({ repetir }: { repetir: ReturnType<typeof useRepetirCompra> }) {
+export function AvisoDeFalla({ repetir }: { repetir: ReturnType<typeof useRepetirCompra> }) {
   const f = repetir.falla;
   if (!f) return null;
   return (
@@ -330,6 +332,9 @@ export function RepetirUltimoPedido() {
   const { encabezado } = usePedido();
   const clave = encabezado.registrado ? encabezado.clienteClave.trim() : "";
   const { r, cargando, reintentar } = usePedidosDelCliente(clave || null, 5);
+  /* Precarga del «Historial de pedidos» del catálogo (2026-11-24): la lista
+   * total se pide al identificar al cliente, en segundo plano. */
+  useHistorialDelCliente(clave && bridge.activo ? clave : null);
   const repetir = useRepetirCompra();
   if (!clave || !bridge.activo) return null;
   if (cargando) return <CargandoEnLinea className="mt-3" texto="Buscando su última compra…" />;
@@ -345,88 +350,9 @@ export function RepetirUltimoPedido() {
   );
 }
 
-/** Paso 2: el último arriba y las demás compras debajo. */
-export function ComprasAnteriores() {
-  const { encabezado } = usePedido();
-  const clave = encabezado.registrado ? encabezado.clienteClave.trim() : "";
-  const { r, cargando, reintentar } = usePedidosDelCliente(clave || null, 5);
-  const repetir = useRepetirCompra();
-
-  if (!clave || !bridge.activo) return null;
-  if (cargando) return <CargandoEnLinea className="mt-3" texto="Buscando compras anteriores…" />;
-  if (!r) return <ListaSinConexion reintentar={reintentar} />;
-  if (r.datos.length === 0) return null;
-  const ultima = ultimaCompraVigente(r.datos);
-  const demas = r.datos.filter((c) => c !== ultima);
-
-  return (
-    <section className="mt-4" aria-label="Compras anteriores" data-testid="compras-anteriores">
-      <h3 className="text-sm font-semibold text-[var(--tela-texto-2)]">Compras anteriores</h3>
-      {r.origen === "simulado" && (
-        <p className="text-xs text-[var(--tela-texto-2)]">Datos de ejemplo (ERP simulado).</p>
-      )}
-      {ultima && (
-        <div className="mt-2 max-w-md">
-          <TarjetaUltimo compra={ultima} repetir={repetir} />
-        </div>
-      )}
-      <AvisoDeFalla repetir={repetir} />
-      {demas.length > 0 && (
-        <ul className="mt-2 flex gap-3 overflow-x-auto pb-1">
-          {demas.map((c) => {
-            const id = `${c.serie}${c.folio}`;
-            return (
-              <li
-                key={id}
-                className="flex min-w-56 flex-col gap-2 rounded-xl border border-[var(--tela-borde)] bg-[var(--tela-papel)] p-3"
-                data-testid="compra-anterior"
-              >
-                <div className="flex items-baseline justify-between gap-2 text-sm">
-                  <span className="font-semibold">{fecha(c.fecha)}</span>
-                  <span className="text-xs text-[var(--tela-texto-2)]">
-                    {folioVisible(c)}
-                    {/cancel/i.test(c.estatus) ? " · cancelada" : ""}
-                  </span>
-                </div>
-                <div className="flex gap-1">
-                  {c.modelos.slice(0, 4).map((m) => {
-                    const foto = fotoDe(m);
-                    return foto ? (
-                      <img
-                        key={m}
-                        src={foto.mini}
-                        alt=""
-                        className="h-10 w-10 rounded-md bg-[var(--tela-fondo)] object-contain"
-                      />
-                    ) : (
-                      <span
-                        key={m}
-                        className="flex h-10 w-10 items-center justify-center rounded-md bg-[var(--tela-fondo)] text-[10px] text-[var(--tela-texto-2)]"
-                      >
-                        sin foto
-                      </span>
-                    );
-                  })}
-                </div>
-                <div className="flex items-baseline justify-between text-sm">
-                  <span>{plural(c.piezas, "pieza", "piezas")}</span>
-                  <span className="font-semibold">{formatoMXN(c.total)}</span>
-                </div>
-                <BotonDeCompra
-                  compra={c}
-                  repetir={repetir}
-                  texto="Comprar otra vez"
-                  testId="comprar-otra-vez"
-                />
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {repetir.modal}
-    </section>
-  );
-}
+/* Paso 2: las cajas «Compras anteriores» se fueron del catálogo (Diego,
+ * 2026-11-24): ahora viven en el botón flotante «Historial de pedidos»
+ * (`HistorialDePedidos.tsx`), que reutiliza `useRepetirCompra`. */
 
 /** La franja «Copiado de PB123 · N cosas por revisar». Vive en el momento
  *  Armar (no en el catálogo): sigue al abrir una prenda o cambiar de paso, y

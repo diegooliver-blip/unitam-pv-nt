@@ -91,6 +91,7 @@ export const EntradaPedidosDelCliente = z.strictObject({
   clave: ClaveCliente,
   n: z.number().int().min(1).max(50).optional(),
 });
+export const EntradaHistorialDelCliente = z.strictObject({ clave: ClaveCliente });
 export const EntradaPedido = z.strictObject({
   serie: z
     .string()

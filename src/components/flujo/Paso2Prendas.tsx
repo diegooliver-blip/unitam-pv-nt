@@ -39,7 +39,7 @@ import "./prendas-tela.css";
 import "./catalogo-alta-costura.css";
 import { abrirFotoDesdeLaTarjeta, recordarFotoDeLaTarjeta, volarConHilo } from "./vuelo-al-carrito";
 import { listaErp, precioDelRenglon, tablaDeLaRespuesta } from "@/server/pedidos/precio-vivo";
-import { ComprasAnteriores } from "./ComprasAnteriores";
+import { HistorialDePedidos } from "./HistorialDePedidos";
 import {
   useAgotadosDelErp,
   useArticuloDelErpActualizable,
@@ -428,8 +428,9 @@ export function Paso2Prendas({
       >
         ¿Qué prendas lleva {encabezado.cliente.trim() || "el cliente"}?
       </h2>
-      {/* 2026-10-06 · Historial de compras + «Comprar otra vez» (DEFINIDO-POR-DIEGO). */}
-      <ComprasAnteriores />
+      {/* 2026-11-24 · Las cajas de compras anteriores se fueron: botón flotante
+       * «Historial de pedidos» con la lista total y la hoja de cada pedido. */}
+      <HistorialDePedidos />
       {/* Lo que acaba de entrar al carrito (Diego, 2026-10-19): no tapa nada
        * ni toma el foco; se apaga solo. */}
       <p

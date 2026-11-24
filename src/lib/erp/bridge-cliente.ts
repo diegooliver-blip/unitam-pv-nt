@@ -18,6 +18,7 @@ import {
   UsoDeLogotipo,
   CompraAnterior,
   PedidoDelErp,
+  PedidoEnLista,
   respuesta,
 } from "@/lib/erp/contrato-bridge";
 import { fuenteDeServerFns, type FuenteDelErp, type RecursoDelErp } from "@/lib/erp/fuente-del-erp";
@@ -110,6 +111,7 @@ export const TIMEOUT_POR_RECURSO_MS: Record<RecursoDelErp, number> = {
   logotiposDelCliente: DETALLE,
   usoDeLogotiposDelCliente: DETALLE,
   pedidosDelCliente: DETALLE,
+  historialDelCliente: DETALLE,
   pedido: DETALLE,
   tamanoLogo: DETALLE,
   fichaRecodificacion: DETALLE,
@@ -495,6 +497,14 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
         z.array(CompraAnterior),
         "pedidosDelCliente",
         { clave: clave.trim(), n },
+      ),
+    /** 2026-11-24 · La lista TOTAL de pedidos del cliente (ligera). */
+    historialDelCliente: (clave: string) =>
+      pedir(
+        `/erp/cliente/${encodeURIComponent(clave.trim())}/pedidos?todos=1`,
+        z.array(PedidoEnLista),
+        "historialDelCliente",
+        { clave: clave.trim() },
       ),
     /** v45 · El detalle de una compra para «Comprar otra vez». */
     pedido: (serie: string, folio: string) =>
@@ -905,6 +915,20 @@ export function usePedidosDelCliente(cliente: string | null, n = 5) {
   const base = c ? `cliente-pedidos:${c}:${n}` : null;
   const r = useConsulta(base && vuelta ? `${base}#${vuelta}` : base, () =>
     bridge.pedidosDelCliente(c, n),
+  );
+  const reintentar = useCallback(() => setVuelta((v) => v + 1), []);
+  return { ...r, reintentar };
+}
+
+/** 2026-11-24 · La lista TOTAL de pedidos del cliente («Historial de
+ *  pedidos»). Se pide al identificar al cliente (precarga) y se comparte por
+ *  llave con el panel. */
+export function useHistorialDelCliente(cliente: string | null) {
+  const c = (cliente ?? "").trim().toUpperCase();
+  const [vuelta, setVuelta] = useState(0);
+  const base = c ? `cliente-pedidos:todos:${c}` : null;
+  const r = useConsulta(base && vuelta ? `${base}#${vuelta}` : base, () =>
+    bridge.historialDelCliente(c),
   );
   const reintentar = useCallback(() => setVuelta((v) => v + 1), []);
   return { ...r, reintentar };
