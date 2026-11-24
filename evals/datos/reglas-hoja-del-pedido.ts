@@ -209,5 +209,86 @@ comprobar(
 );
 comprobar("el caso del 24-nov suma $11,009.77", sumaCon(caso) === 11009.77, String(sumaCon(caso)));
 
+/* PEDIDO FAST (vuelta 2, 24-nov, reproducido en producción): 1 polo con 1
+ * logotipo y Fast → el total sube $40 con IVA y el desglose lo enseña en su
+ * renglón «Pedido Fast · 1 logotipo», dentro de las personalizaciones. */
+const conFast = [
+  {
+    ...partida("pf", "POLO PIQUE", "MARINO", [["M", 1, 280]], { U4: catalogo("LN25336", "ACME") }),
+    express: true,
+  },
+];
+const sinFastP = conFast.map((p) => ({ ...p, express: false }));
+const resumenDe = (ps: Partida[]) =>
+  hojaDelPedido(
+    ps,
+    presentacionDeCobro({
+      partidas: ps,
+      opciones: OPC,
+      totales: calcularTotales(ps, OPC, "PRUEBAS"),
+      digitalizaciones: cargosDeDigitalizacion(ps),
+    }),
+  ).resumen;
+const rFast = resumenDe(conFast);
+const rFastIva = importesDelResumen(rFast, true);
+const sinFast = resumenDe(sinFastP);
+comprobar(
+  "Fast: su propio renglón con 1 logotipo y 0 digitalizaciones",
+  rFast.fast?.logotipos === 1 && rFast.fast.digitalizaciones === 0,
+  JSON.stringify(rFast.fast),
+);
+comprobar("Fast: ya no va escondido en «otros»", !rFast.otros.some((o) => /Fast/.test(o.texto)));
+comprobar("Fast sin IVA $34.48", rFast.fast?.importe === 34.48, String(rFast.fast?.importe));
+comprobar("Fast con IVA +$40.00", rFastIva.fast?.importe === 40, String(rFastIva.fast?.importe));
+comprobar(
+  "Fast: personalizaciones = logos + textos + Fast (con IVA)",
+  rFastIva.personalizaciones ===
+    sumar(rFastIva.logos.importe, rFastIva.textos.importe, rFastIva.fast!.importe),
+);
+comprobar("Fast: el resumen sin IVA cuadra con el subtotal", cuadraElResumen(rFast));
+comprobar(
+  "Fast: con IVA los renglones suman el total",
+  sumaCon(rFastIva) === rFast.total,
+  `${sumaCon(rFastIva)} vs ${rFast.total}`,
+);
+comprobar("sin Fast no hay renglón", sinFast.fast === null);
+comprobar(
+  /* ±1 centavo: el IVA se redondea sobre el subtotal (34.48 × 1.16 = 39.9968). */
+  "con Fast el total sube $40.00 (±1 centavo del redondeo del IVA)",
+  Math.abs(sumar(rFast.total, -sinFast.total) - 40) <= 0.01,
+  String(sumar(rFast.total, -sinFast.total)),
+);
+/* Producción (v91): 2 logotipos + 1 digitalización con Fast = 112.06 sin IVA;
+ * con IVA el renglón dice $130.00 (2 × $40 + $50), no $129.99, y los renglones
+ * siguen sumando el total. */
+const caso130 = importesDelResumen(
+  {
+    ...rFast,
+    prendas: { piezas: 2, importe: 777.58 },
+    personalizaciones: sumar(90, 112.06),
+    logos: { piezas: 2, importe: 90 },
+    textos: { piezas: 0, importe: 0 },
+    cintas: { piezas: null, importe: 0 },
+    cargosDePrenda: { importe: 0 },
+    digitalizaciones: { cantidad: 1, importe: 137.93, porConfirmar: 0 },
+    fast: { logotipos: 2, digitalizaciones: 1, importe: 112.06 },
+    otros: [],
+    subtotal: 1117.57,
+    iva: 178.81,
+    total: 1296.38,
+  },
+  true,
+);
+comprobar(
+  "Fast 2 logotipos + 1 digitalización se ve $130.00",
+  caso130.fast?.importe === 130,
+  String(caso130.fast?.importe),
+);
+comprobar(
+  "…y los renglones suman el total",
+  sumaCon(caso130) === 1296.38,
+  String(sumaCon(caso130)),
+);
+
 console.log(fallas ? `\n${fallas} FALLA(S)` : "\nTodo bien.");
 process.exit(fallas ? 1 : 0);
