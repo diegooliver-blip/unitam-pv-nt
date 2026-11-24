@@ -51,7 +51,7 @@ async function hastaLaFirma(page: Page) {
   await page.getByTestId("hilos-continuar").click();
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /generar mi bordado personalizado/i }).click();
-  const seguir = page.getByRole("button", { name: /ver desglose y firmar/i });
+  const seguir = page.getByRole("button", { name: /revisar y firmar/i });
   await expect(seguir).toBeVisible({ timeout: 30_000 });
   await seguir.click();
   await irAlCierre(page, "firma");

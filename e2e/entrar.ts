@@ -228,33 +228,25 @@ export type PasoDelCierre = "pedido" | "firma" | "levantar";
 export const encabezadoDelCierre = (page: Page) =>
   page.getByRole("heading", { name: /revisa y cierra|revisa tu bordado y cierra/i });
 
-/** El sub-paso del cierre que se ve (`data-paso` en `cierre-subpaso`). Durante
- *  la transición conviven dos capas; con el paso en el selector no hay duda. */
+/** La sección del cierre. Desde el 2026-11-24 el resumen y la firma son UNA
+ *  pantalla (`cierre-subpaso`); «firma»/«levantar» son secciones de ella
+ *  (`data-pasos`). El localizador es la pantalla entera mientras la sección
+ *  exista en este pedido. */
 export const subPasoDelCierre = (page: Page, paso: PasoDelCierre) =>
-  page.locator(`[data-testid="cierre-subpaso"][data-paso="${paso}"]`);
+  paso === "pedido"
+    ? page.locator('[data-testid="cierre-subpaso"]')
+    : page.locator(`[data-testid="cierre-subpaso"][data-pasos~="${paso}"]`);
 
-/** Lleva a un sub-paso del cierre por los botones de siempre: «Sí, así va» /
- *  «Continuar» hacia adelante y la flecha del encabezado hacia atrás. Las
- *  pestañas «Pedido · Firma · Cobro y levantar» salieron (Diego, 2026-10-23).
- *  Avanzar no se salta nada: «Levantar el pedido» sigue frenado por lo que
- *  falte. Devuelve si ese sub-paso existe en este pedido. */
+/** Lleva a una sección del cierre: ya no hay «Sí, así va» ni «Continuar»
+ *  (Diego, 2026-11-24): sólo se trae la sección a la vista. Devuelve si esa
+ *  sección existe en este pedido. */
 export async function irAlCierre(page: Page, paso: PasoDelCierre): Promise<boolean> {
   await expect(encabezadoDelCierre(page)).toBeVisible({ timeout: 20_000 });
   const capas = page.getByTestId("cierre-subpaso");
   await expect(capas).toHaveCount(1);
   const pasos = ((await capas.getAttribute("data-pasos")) ?? "").split(" ");
-  const meta = pasos.indexOf(paso);
-  if (meta < 0) return false;
-  for (let vuelta = 0; vuelta < pasos.length + 1; vuelta++) {
-    await expect(capas).toHaveCount(1);
-    const actual = pasos.indexOf((await capas.getAttribute("data-paso")) ?? "");
-    if (actual === meta) break;
-    if (actual < meta) await capas.getByTestId("cierre-continuar").click();
-    else await page.getByTitle("Regresar un paso").click();
-    await expect(
-      subPasoDelCierre(page, pasos[actual < meta ? actual + 1 : actual - 1] as PasoDelCierre),
-    ).toBeVisible();
-  }
+  if (!pasos.includes(paso)) return false;
+  if (paso !== "pedido") await page.getByTestId("cierre-firmar").scrollIntoViewIfNeeded();
   await expect(subPasoDelCierre(page, paso)).toBeVisible();
   return true;
 }

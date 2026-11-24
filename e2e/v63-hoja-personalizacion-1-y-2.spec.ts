@@ -63,7 +63,7 @@ test("la prenda 3 prende la Personalización 2, cambia a la 1 y la apaga", async
   await subir(page, "#c0392b", "logo-a.png");
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
-  await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
+  await page.getByRole("button", { name: /Revisar y firmar/i }).click();
 
   const todas = page.locator(".hoja-variante");
   await expect(todas).toHaveCount(3);

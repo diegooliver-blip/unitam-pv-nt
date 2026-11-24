@@ -7,7 +7,6 @@ import { TelasDeMuestra } from "./cierre/TelasDeMuestra";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FileText, Pencil } from "lucide-react";
 import { Escena, Espera, Pregunta } from "@/components/tela";
-import { useNivelAtras } from "@/lib/atras";
 import { useMarcarPaso, volverComoElNavegador } from "./navegacion";
 import {
   arteConAjuste,
@@ -122,16 +121,21 @@ export function Paso4Cerrar({
   useEffect(() => {
     if (entrega.tipo !== "TIENDA") setEntrega({ tipo: "TIENDA", paqueteria: "TIENDA" });
   }, [entrega.tipo, setEntrega]);
-  /* EL CIERRE EN SUB-PASOS, una pregunta por pantalla. Solo cambia qué se
-   * enseña: el store, las reglas y los montos son los mismos de siempre. */
-  /* Al volver de resolver una alarma se abre en el sub-paso desde donde se
-   * tocó (`resolver-alarma.ts`), no otra vez en «pedido». */
-  const [paso, setPaso] = useState<PasoCierre>(() => tomarSubPasoAlVolver() ?? "pedido");
+  /* RESUMEN Y FIRMA EN UNA SOLA PANTALLA (Diego, 2026-11-24: sustituye el
+   * cierre en dos pantallas «Pedido → Firma» del 28-oct y «Sí, así va» del
+   * 06/23-oct). La hoja, el total, la firma y «Levantar» se recorren con el
+   * scroll de siempre. Los sub-pasos de antes («pedido», «firma»,
+   * «levantar») quedan como SECCIONES de la misma pantalla: la campana y el
+   * regreso de una alarma llevan a la sección, ya no cambian de pantalla.
+   * Consentimiento, firmar y levantar siguen siendo toques propios. */
+  const [enfoque, setEnfoque] = useState<{ a: PasoCierre; n: number }>(() => ({
+    a: tomarSubPasoAlVolver() ?? "pedido",
+    n: 0,
+  }));
   useEffect(() => {
-    recordarSubPasoDelCierre(paso);
-  }, [paso]);
+    recordarSubPasoDelCierre(enfoque.a);
+  }, [enfoque.a]);
   useEffect(() => () => recordarSubPasoDelCierre(null), []);
-  const [direccion, setDireccion] = useState<"adelante" | "atras">("adelante");
   /* La cotizacion es un pedido SIN COMPROMISO: no pide anticipo ni fecha, y
    * puede ir a nombre de un prospecto. En mostrador mucha gente entra solo a
    * preguntar precios, y hasta hoy la plataforma los obligaba a levantar un
@@ -401,23 +405,10 @@ export function Paso4Cerrar({
    * en el NT. Con bordado, el aviso y «Levantar» viven en la pantalla de la
    * firma: firmar y levantar siguen siendo dos toques distintos (6 taps).
    * Sin bordado no hay firma y queda la pantalla de levantar. */
-  const pasos = PASOS_DEL_CIERRE.filter((p) =>
-    p.id === "firma" ? hayBordado : p.id === "levantar" ? !hayBordado : true,
-  );
-  const iPaso = Math.max(
-    0,
-    pasos.findIndex((p) => p.id === paso),
-  );
-  const vivo = pasos[iPaso]!;
-  const siguiente = pasos[iPaso + 1];
-  const ir = (pedido: PasoCierre) => {
-    /* Con bordado «levantar» vive dentro de la firma. */
-    const id: PasoCierre = pedido === "levantar" && hayBordado ? "firma" : pedido;
-    const destino = pasos.findIndex((p) => p.id === id);
-    setDireccion(destino < iPaso ? "atras" : "adelante");
-    setPaso(id);
-  };
-  /* La campana, con el cierre abierto, salta al sub-paso que resuelve. */
+  /* Las secciones que tiene ESTE pedido (sin bordado no hay firma). */
+  const secciones: PasoCierre[] = hayBordado ? ["pedido", "firma"] : ["pedido", "levantar"];
+  const ir = (pedido: PasoCierre) => setEnfoque((f) => ({ a: pedido, n: f.n + 1 }));
+  /* La campana, con el cierre abierto, lleva a la sección que resuelve. */
   const irVivo = useRef(ir);
   irVivo.current = ir;
   useEffect(() => {
@@ -426,34 +417,21 @@ export function Paso4Cerrar({
     return () => window.removeEventListener(IR_AL_SUBPASO, oir);
   }, []);
 
-  /* LO QUE SE TOCA DESPUÉS, A LA VISTA (v44 · R1). Al entrar a cada sub-paso,
-   * su siguiente toque se trae a la pantalla sin desplazar a mano: «Sí, así
-   * va» en el pedido, la casilla en la firma, «Levantar» sin bordado. Sin
-   * sticky (DEFINIDO): solo `block: "nearest"`, que no mueve lo que ya se ve. */
+  /* AL VOLVER DE UNA ALARMA O AL TOCAR LA CAMPANA, la sección que resuelve
+   * se trae a la vista (la casilla en la firma, «Levantar» sin bordado). Al
+   * entrar normal la pantalla abre arriba, en la hoja. Sin sticky (DEFINIDO). */
   useEffect(() => {
-    if (folio) return;
+    if (folio || enfoque.a === "pedido") return;
     const destino =
-      vivo.id === "pedido"
-        ? '[data-testid="cierre-subpaso"] [data-testid="cierre-continuar"]'
-        : vivo.id === "firma"
-          ? '[data-orden="consentimiento"] label'
-          : "[data-levantar]";
+      enfoque.a === "firma" && hayBordado ? '[data-orden="consentimiento"]' : "[data-levantar]";
     const raf = requestAnimationFrame(() =>
-      document.querySelector(destino)?.scrollIntoView({ block: "nearest", behavior: "auto" }),
+      document.querySelector(destino)?.scrollIntoView({ block: "center", behavior: "auto" }),
     );
     return () => cancelAnimationFrame(raf);
-  }, [vivo.id, folio]);
+  }, [enfoque, folio, hayBordado]);
 
-  /* Atrás del header: dentro del cierre, primero regresa de sub-paso. */
-  useNivelAtras({
-    profundidad: 5,
-    puede: () => !folio && iPaso > 0,
-    volver: () => ir(pasos[iPaso - 1]!.id),
-  });
-  /* 5.1 Pedido · 5.2 Firma · 5.3 Cobro y levantar (PASOS_DEL_FLUJO). La clave
-   * es del sub-paso, no de su índice: sin bordado no hay firma y de 5.1 se
-   * pasa a 5.3. */
-  useMarcarPaso(folio ? null : SUBPASO_DEL_FLUJO[vivo.id]);
+  /* Una sola pantalla: «5.1 Pedido y firma» (PASOS_DEL_FLUJO). */
+  useMarcarPaso(folio ? null : "5.1");
 
   if (folio) {
     return (
@@ -563,9 +541,9 @@ export function Paso4Cerrar({
       <header className="cierre-tela__cabeza flex-col items-center">
         {/* SIN PASTILLA DEL FOLIO PROVISIONAL NI PESTAÑAS (Diego, 2026-10-23):
          * «Pedido PB · folio al levantar EV… PROVISIONAL» y «Pedido · Firma ·
-         * Cobro y levantar» salieron. Se avanza con «Sí, así va»/«Continuar» y
-         * se regresa con «Atrás» o la flecha del encabezado (useNivelAtras).
-         * Firmar y levantar siguen siendo sub-pasos propios (6 taps). El
+         * Cobro y levantar» salieron. Desde el 2026-11-24 el resumen y la firma
+         * son una sola pantalla; firmar y levantar siguen siendo toques
+         * propios (6 taps). El
          * folio provisional sigue sellando la evidencia; sólo dejó de verse. */}
         <h2 className="sr-only">{hayBordado ? "Revisa tu bordado y cierra" : "Revisa y cierra"}</h2>
       </header>
@@ -576,155 +554,109 @@ export function Paso4Cerrar({
         </p>
       )}
 
-      <Escena clave={vivo.id} direccion={direccion} className="cierre-tela__escena">
+      <Escena clave="cierre" className="cierre-tela__escena">
         <div
           className="cierre-tela__paso"
           data-testid="cierre-subpaso"
-          data-paso={vivo.id}
-          data-pasos={pasos.map((p) => p.id).join(" ")}
-          data-compacto={vivo.id === "levantar" ? "" : undefined}
+          data-paso="pedido"
+          data-pasos={secciones.join(" ")}
         >
-          <Pregunta texto={vivo.pregunta} como="h2" />
+          <Pregunta texto="¿Así va tu pedido?" como="h2" />
 
-          {vivo.id === "pedido" && (
-            <div className="cierre-tela__cuerpo cierre-tela__cuerpo--pedido">
-              <div className="cierre-tela__acciones-pedido flex flex-wrap items-center justify-end gap-2">
-                {hayBordado && <InterruptorTodasLasFamilias />}
-                {/* SÓLO LECTURA: lo que se cambia, se cambia en el carrito. */}
-                <button
-                  type="button"
-                  data-testid="cierre-editar-pedido"
-                  onClick={onVerCarrito ?? onAtras}
-                  className="tela-boton-hilo"
-                  data-variante="suave"
-                >
-                  <Pencil className="size-4" aria-hidden="true" />
-                  Editar
-                </button>
-              </div>
-              <FaltaPorGenerar impedimentos={impedimentos} partidas={partidas} />
-              {soloCotizacion.length > 0 && (
-                <p data-testid="cierre-solo-cotizacion" className="text-xs text-destructive">
-                  Sólo cotización (sin existencia en tienda ni en almacén):{" "}
-                  {soloCotizacion.join(", ")}.
-                </p>
-              )}
-              {tallasConCorteEnConflicto(partidas).length > 0 && (
-                <p
-                  role="status"
-                  data-testid="aviso-corte-de-manga-cierre"
-                  className="cierre-tela__aviso"
-                >
-                  <span className="font-bold">Bordado en la manga que se recorta.</span>{" "}
-                  {AVISO_CORTE_EN_POSICION} (
-                  {tallasConCorteEnConflicto(partidas)
-                    .map((x) => `${x.modelo} talla ${x.talla}`)
-                    .join(", ")}
-                  )
-                </p>
-              )}
-              <div className="cierre-tela__lista">
-                {/* LA HOJA DEL PEDIDO (Diego, 2026-10-19): formato de la hoja digital
-                 * de Antonio; sustituye el carrusel de partidas. */}
-                <HojaDelPedido />
-                {/* La digitalización como producto (Diego, 2026-11-04): su ficha
-                 * con el logotipo o «LOGOTIPO PENDIENTE», editable y quitable. */}
-                <FichasDeDigitalizacion />
-                {/* v40 · La partida propia de digitalizaciones: las que cobran y las
-                 * que solo se avisan, con el motivo del motor. */}
-                <PartidaDigitalizaciones cargos={cargosDigi} />
-                {/* Las telas de muestra de los logotipos nuevos, juntas y al final
-                 * del resumen (Diego, 2026-10-13). */}
-                <TelasDeMuestra />
-                {/* «Existencia sin verificar» vive en la lista del cierre
-                 * (`cierre.ts`); el párrafo duplicado salió el 2026-10-15. */}
-                <details className="cierre-tela__mas mt-3">
-                  <summary>Más opciones del total</summary>
-                  <SeccionTotales soloOpciones />
-                </details>
-              </div>
-              {/* EL RESUMEN DE COSTOS: panel sticky a la derecha en horizontal,
-               * barra que se abre como hoja en pantallas angostas. Lleva el
-               * `total-del-cierre` que leen las pruebas. */}
-              <div className="cierre-tela__columna-total">
-                <ResumenCostos cargosDigi={cargosDigi} />
-                {/* «Sí, así va» en la misma columna fija que el total (arriba en ancho,
-                 * debajo de la barra en angosto): siempre a la mano (Diego, 2026-10-06). */}
-                {siguiente && (
-                  <button
-                    type="button"
-                    data-testid="cierre-continuar"
-                    data-avanza="si"
-                    className="tela-boton-hilo cierre-tela__continuar"
-                    onClick={() => ir(siguiente.id)}
-                  >
-                    Sí, así va
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* «¿CUÁNDO LO ENTREGAMOS?» SE FUE DEL CIERRE (Diego, 2026-09-30):
-           * en mostrador la fecha la acuerda el NT, no la tablet. Sin fecha el
-           * pedido no se bloquea (R9, `entrega-plazo.ts`: «hay pedidos que se
-           * llevan en el momento»), y la entrega nace en TIENDA, así que no hay
-           * domicilio que exigir. El aviso del agente que vivía en ese paso
-           * pasa al cobro para no perderse. */}
-          {vivo.id === "firma" && (
-            <div className="cierre-tela__cuerpo cierre-tela__lista">
-              <FaltaEnFirma impedimentos={impedimentos} />
-              <SeccionFirma evidenciaFirma={evidenciaFirma} />
-              {levantar}
-            </div>
-          )}
-
-          {/* EL TOTAL NO SE REPITE AQUÍ: ya lo dicen el hilo y el resumen. */}
-          {vivo.id === "levantar" && (
-            <div className="cierre-tela__cuerpo cierre-tela__lista">{levantar}</div>
-          )}
-
-          {siguiente && vivo.id !== "pedido" && (
-            <div className="cierre-tela__pie">
-              {iPaso > 0 && (
-                <button
-                  type="button"
-                  className="tela-boton-hilo"
-                  data-variante="suave"
-                  onClick={() => ir(pasos[iPaso - 1]!.id)}
-                >
-                  Atrás
-                </button>
-              )}
+          <div className="cierre-tela__cuerpo cierre-tela__cuerpo--pedido">
+            <div className="cierre-tela__acciones-pedido flex flex-wrap items-center justify-end gap-2">
+              {hayBordado && <InterruptorTodasLasFamilias />}
+              {/* SÓLO LECTURA: lo que se cambia, se cambia en el carrito. */}
               <button
                 type="button"
-                data-testid="cierre-continuar"
-                data-avanza="si"
+                data-testid="cierre-editar-pedido"
+                onClick={onVerCarrito ?? onAtras}
                 className="tela-boton-hilo"
-                onClick={() => ir(siguiente.id)}
+                data-variante="suave"
               >
-                Continuar
+                <Pencil className="size-4" aria-hidden="true" />
+                Editar
               </button>
             </div>
-          )}
+            <FaltaPorGenerar impedimentos={impedimentos} partidas={partidas} />
+            {soloCotizacion.length > 0 && (
+              <p data-testid="cierre-solo-cotizacion" className="text-xs text-destructive">
+                Sólo cotización (sin existencia en tienda ni en almacén):{" "}
+                {soloCotizacion.join(", ")}.
+              </p>
+            )}
+            {tallasConCorteEnConflicto(partidas).length > 0 && (
+              <p
+                role="status"
+                data-testid="aviso-corte-de-manga-cierre"
+                className="cierre-tela__aviso"
+              >
+                <span className="font-bold">Bordado en la manga que se recorta.</span>{" "}
+                {AVISO_CORTE_EN_POSICION} (
+                {tallasConCorteEnConflicto(partidas)
+                  .map((x) => `${x.modelo} talla ${x.talla}`)
+                  .join(", ")}
+                )
+              </p>
+            )}
+            <div className="cierre-tela__lista">
+              {/* LA HOJA DEL PEDIDO (Diego, 2026-10-19): formato de la hoja digital
+               * de Antonio; sustituye el carrusel de partidas. */}
+              <HojaDelPedido />
+              {/* La digitalización como producto (Diego, 2026-11-04): su ficha
+               * con el logotipo o «LOGOTIPO PENDIENTE», editable y quitable. */}
+              <FichasDeDigitalizacion />
+              {/* v40 · La partida propia de digitalizaciones: las que cobran y las
+               * que solo se avisan, con el motivo del motor. */}
+              <PartidaDigitalizaciones cargos={cargosDigi} />
+              {/* Las telas de muestra de los logotipos nuevos, juntas y al final
+               * del resumen (Diego, 2026-10-13). */}
+              <TelasDeMuestra />
+              {/* «Existencia sin verificar» vive en la lista del cierre
+               * (`cierre.ts`); el párrafo duplicado salió el 2026-10-15. */}
+              <details className="cierre-tela__mas mt-3">
+                <summary>Más opciones del total</summary>
+                <SeccionTotales soloOpciones />
+              </details>
+            </div>
+            {/* EL RESUMEN DE COSTOS: panel sticky a la derecha en horizontal,
+             * barra que se abre como hoja en pantallas angostas. Lleva el
+             * `total-del-cierre` que leen las pruebas. */}
+            <div className="cierre-tela__columna-total">
+              {/* «Sí, así va» SALIÓ (Diego, 2026-11-24): la firma está aquí abajo. */}
+              <ResumenCostos cargosDigi={cargosDigi} />
+            </div>
+          </div>
+
+          {/* «¿CUÁNDO LO ENTREGAMOS?» SE FUE DEL CIERRE (Diego, 2026-09-30):
+           * en mostrador la fecha la acuerda el NT, no la tablet (R9,
+           * `entrega-plazo.ts`), y la entrega nace en TIENDA. */}
+          {/* LA FIRMA, BAJO LA HOJA Y SU TOTAL (2026-11-24). Con bordado:
+           * consentimiento → firmar → trazo → levantar, cada uno su toque. Sin
+           * bordado no hay diseño que aprobar: sólo el aviso y «Levantar». */}
+          <section
+            className="cierre-tela__firmar"
+            data-testid="cierre-firmar"
+            data-seccion={hayBordado ? "firma" : "levantar"}
+            aria-labelledby="cierre-firmar-titulo"
+          >
+            <h3 id="cierre-firmar-titulo" className="cierre-tela__firmar-titulo">
+              {hayBordado ? "Lee, acepta y firma" : "¿Levantamos el pedido?"}
+            </h3>
+            {hayBordado && (
+              <>
+                <FaltaEnFirma impedimentos={impedimentos} />
+                <SeccionFirma evidenciaFirma={evidenciaFirma} />
+              </>
+            )}
+            {levantar}
+          </section>
         </div>
       </Escena>
     </div>
   );
 }
 
-type PasoCierre = "pedido" | "firma" | "levantar";
-/* UNA PREGUNTA POR PANTALLA. El orden es el de los 6 taps: la firma
- * (consentimiento → firmar) va antes de levantar (confirmar). El cobro vive
- * en la pantalla de levantar (con total > 0 se llama «Cobro y levantar»). */
-const SUBPASO_DEL_FLUJO: Record<PasoCierre, string> = {
-  pedido: "5.1",
-  firma: "5.2",
-  levantar: "5.3",
-};
-
-const PASOS_DEL_CIERRE: { id: PasoCierre; nombre: string; pregunta: string }[] = [
-  { id: "pedido", nombre: "Pedido", pregunta: "¿Así va tu pedido?" },
-  { id: "firma", nombre: "Firma", pregunta: "Lee, acepta y firma" },
-  { id: "levantar", nombre: "Levantar", pregunta: "¿Levantamos el pedido?" },
-];
+/* Las secciones de la pantalla única del cierre (antes, sub-pasos). La
+ * firma (consentimiento → firmar) va antes de levantar (confirmar). */
+type PasoCierre = SubPasoDelCierre;

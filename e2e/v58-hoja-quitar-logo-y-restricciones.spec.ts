@@ -98,7 +98,7 @@ test("aplicar a todas: la restricción va en la ficha de la prenda, no bajo el i
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await logoSubido(page, "Pecho izquierdo", "Puño derecho");
-  await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
+  await page.getByRole("button", { name: /Revisar y firmar/i }).click();
 
   const interruptor = page.getByRole("switch", { name: /Aplicar logotipo a todas las familias/ });
   await interruptor.click();

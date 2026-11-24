@@ -220,7 +220,7 @@ for (const polo of POLOS)
     /* LA HOJA DEL PEDIDO, bordada y sin esperar: la capa ya está calculada. */
     await page.keyboard.press("Escape");
     await expect(visor).toHaveCount(0);
-    await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
+    await page.getByRole("button", { name: /Revisar y firmar/i }).click();
     const hoja = page.getByTestId("cierre-prenda").first();
     await expect(hoja).toBeVisible({ timeout: 20_000 });
     const t1 = Date.now();

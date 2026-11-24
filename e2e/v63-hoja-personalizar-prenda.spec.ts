@@ -50,7 +50,7 @@ test("la ventana abre la prenda 2, le pone un logotipo y la prenda 1 no cambia",
   await subirLogo(page);
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
-  await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
+  await page.getByRole("button", { name: /Revisar y firmar/i }).click();
 
   const fichas = page.locator(".hoja-variante");
   await expect(fichas).toHaveCount(2);

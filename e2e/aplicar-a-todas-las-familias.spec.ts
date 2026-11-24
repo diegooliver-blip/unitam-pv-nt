@@ -44,7 +44,7 @@ test("encender copia el logotipo a todas las prendas; apagar las deja como estab
   await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
     timeout: 20_000,
   });
-  await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
+  await page.getByRole("button", { name: /Revisar y firmar/i }).click();
   await expect(page.getByRole("heading", { name: "Revisa tu bordado y cierra" })).toBeVisible();
 
   /* Las otras dos van lisas: desde el 2026-11-23 el carrito no marca prendas

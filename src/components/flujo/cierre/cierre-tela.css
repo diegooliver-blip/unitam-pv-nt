@@ -1002,3 +1002,33 @@
   padding: 0 16px;
   font-size: 1.0625rem;
 }
+
+/* ── RESUMEN Y FIRMA EN UNA PANTALLA (Diego, 2026-11-24) ───────────────
+ * La firma vive bajo la hoja y su total, separada por un filete y su propio
+ * título: se lee como el segundo tiempo de la misma hoja, no como otra
+ * pantalla. Sin sticky ni scroll propio (DEFINIDO 2026-10-19). */
+.cierre-tela__firmar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--tela-papel-borde);
+  scroll-margin-top: 24px;
+}
+.cierre-tela__firmar-titulo {
+  margin: 0 auto 4px;
+  width: 100%;
+  max-width: 64rem;
+  font-family: var(--tela-letra-trabajo);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--tela-navy);
+}
+.cierre-tela__firmar > .cierre-tela__firma,
+.cierre-tela__firmar > :not(.cierre-tela__firmar-titulo) {
+  width: 100%;
+  max-width: 64rem;
+  margin-inline: auto;
+}

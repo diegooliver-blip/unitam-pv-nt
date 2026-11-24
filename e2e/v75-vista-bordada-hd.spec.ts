@@ -117,7 +117,7 @@ for (const origen of ["cliente", "nt"] as const)
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${base}-2-revisar.png` });
 
-    await page.getByRole("button", { name: /Ver desglose y firmar/i }).click();
+    await page.getByRole("button", { name: /Revisar y firmar/i }).click();
     const hoja = page.getByTestId("cierre-prenda").first();
     await expect(hoja).toBeVisible({ timeout: 20_000 });
     await expect(hoja.locator(HD).first()).toBeVisible({ timeout: 30_000 });

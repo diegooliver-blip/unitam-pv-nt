@@ -62,11 +62,8 @@ async function hasta53(page: Page, nombre: string, generado = true) {
     .first()
     .click();
   await irAlCierre(page, "pedido").catch(() => {});
+  /* Resumen, firma y levantar son UNA pantalla (2026-11-24): «5.1». */
   await esperarPaso(page, "5.1");
-  await irAlCierre(page, "firma");
-  await esperarPaso(page, "5.2");
-  await irAlCierre(page, "levantar");
-  await esperarPaso(page, "5.3");
 }
 
 test("cliente registrado: 3 → 2 → 1 → bienvenida, y las capas se cierran de una", async ({
@@ -117,7 +114,7 @@ test("con bordado: 5.3 → 5.2 → 5.1 → 4.3 → 4.2 → 4.1 → alarma → 3 
   await hasta53(page, "CLIENTE UN PASO");
 
   /* El cierre, sub-paso por sub-paso; luego el estudio, sub-paso por sub-paso. */
-  for (const p of ["5.2", "5.1", "4.3", "4.2", "4.1"]) {
+  for (const p of ["4.3", "4.2", "4.1"]) {
     await atras(page);
     await esperarPaso(page, p);
   }
@@ -167,10 +164,6 @@ test("flecha y botón Atrás: un paso en cada pantalla, también tras generar", 
   await hasta53(page, "CLIENTE FLECHA");
 
   await boton();
-  await esperarPaso(page, "5.2");
-  await boton();
-  await esperarPaso(page, "5.1");
-  await flecha();
   await esperarPaso(page, "4.3");
   await flecha();
   await esperarPaso(page, "4.2");
@@ -243,7 +236,7 @@ test.skip("entrar a resolver desde el resumen: desde el paso de entrada, atrás 
    * donde salió (5.3), y la barra se va. Un solo paso. */
   await page.waitForTimeout(900);
   await flecha();
-  await esperarPaso(page, "5.3");
+  await esperarPaso(page, "5.1");
   await expect(page.getByTestId("barra-resolviendo")).toHaveCount(0);
   /* Y el camino de ida sigue: GENERAR resuelve y vuelve solo. */
   await alarma.click();
