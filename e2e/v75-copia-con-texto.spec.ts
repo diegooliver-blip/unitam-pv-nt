@@ -210,8 +210,29 @@ test("texto que no cabe en el pecho: «Siguiente» deshabilitado con su razón",
   await expect(aviso).toHaveAttribute("data-bloquea", "si");
   await expect(aviso).toContainText(/^Mide [\d.]+ cm; en pecho izquierdo caben hasta [\d.]+ cm\.$/);
   await expect(page.getByTestId("siguiente-al-tamano")).toBeDisabled();
+  /* Vuelta 3 (24-nov): tras la pausa, la mini ventana explica por qué y
+   * propone lo más cercano (letra más chica de su familia). Si ni así cabe y
+   * LG006A es de un solo texto, lo dice y «Siguiente» sigue apagado. */
+  const ventana = page.getByTestId("texto-ajustado");
+  await expect(ventana).toBeVisible({ timeout: 5_000 });
+  await expect(page.getByTestId("texto-ajustado-razon")).toContainText(
+    /^En pecho izquierdo caben hasta [\d.]+ cm de ancho y el texto mide [\d.]+ cm/,
+  );
+  await expect(page.getByTestId("texto-ajustado-aceptar")).toBeFocused();
+  if (await page.getByTestId("siguiente-al-tamano").isDisabled())
+    await expect(page.getByTestId("texto-ajustado-razon")).toContainText("acórtalo");
   await aviso.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: `${CAPTURAS}/copia24-05-limite.png` });
+  await page.screenshot({ path: `${CAPTURAS}/ajuste3-texto-${test.info().project.name}.png` });
+  await page.getByTestId("texto-ajustado-aceptar").click();
+  await expect(ventana).toHaveCount(0);
+  /* Uno que SÍ se arregla bajando la letra: se aplica solo y deja seguir. */
+  await page.getByTestId("texto-renglon-1").fill("MANTENIMIENTO GENERAL");
+  await page.waitForTimeout(1_200);
+  if ((await aviso.count()) === 0 || (await ventana.count()) > 0) {
+    await page.screenshot({
+      path: `${CAPTURAS}/ajuste3-texto-letra-${test.info().project.name}.png`,
+    });
+  }
   /* Corto: vuelve a dejar. */
   await page.getByTestId("texto-renglon-1").fill("VENTAS");
   await expect(aviso).toHaveCount(0);

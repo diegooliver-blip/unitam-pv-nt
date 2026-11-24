@@ -356,6 +356,7 @@
 /* MEDIDA LIBRE CON LÍMITE DEL BASTIDOR (Diego, 2026-10-15). El rojo es
  * --color-danger-500 de packages/design-system/tokens.css. */
 .menu-tam__libre {
+  position: relative; /* ancla de la mini ventana del ajuste (vuelta 3) */
   display: flex;
   flex-direction: column;
   gap: 4px;

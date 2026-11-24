@@ -184,7 +184,13 @@ import { useDigitalizaciones } from "./digitalizaciones-del-pedido";
 import { ClaveDeLogo } from "./ClaveDeLogo";
 import { GuiasDeLaPrenda } from "./GuiasDeLaPrenda";
 import { QueVaEnLaPosicion, type QueVa } from "./QueVaEnLaPosicion";
-import { ANCHO_POR_OMISION_CM, bloqueosDeTextos } from "@/lib/erp/textos-bordados";
+import {
+  ANCHO_POR_OMISION_CM,
+  bloqueosDeTextos,
+  textosDeLaPosicion,
+} from "@/lib/erp/textos-bordados";
+import { proponerMedidaDeTexto, type PropuestaDeTexto } from "@/lib/propuesta-de-medida";
+import { AvisoDeAjuste } from "./AvisoDeAjuste";
 import { descripcionSugerida } from "@/lib/erp/sugerir-tela-de-muestra";
 import { cargoEnLaPosicion } from "@/lib/digitalizacion";
 import {
@@ -877,6 +883,43 @@ export function Editor({
           ).toLowerCase(),
         })
       : null;
+  /* AJUSTE AUTOMÁTICO DEL TEXTO (Diego, 2026-11-24, vuelta 3): si el texto no
+   * cabe, tras una pausa se baja a la letra más grande de su familia que sí
+   * cabe (se aplica sola) o, si no basta y la clave admite 2 textos, se SUGIERE
+   * partirlo (cambia lo que se cobra). La mini ventana dice por qué. Lógica en
+   * `lib/propuesta-de-medida.ts`. */
+  const [avisoTexto, setAvisoTexto] = useState<
+    (PropuestaDeTexto & { clave: string; pidio: string }) | null
+  >(null);
+  const firmaLimiteTexto =
+    limiteDelTexto?.bloquea && el?.modo === "texto"
+      ? JSON.stringify([enfocada, el.texto.texto, el.texto.tipoLetra, el.texto.porRenglon])
+      : "";
+  useEffect(() => {
+    if (!firmaLimiteTexto || !el || el.modo !== "texto") return;
+    const t = setTimeout(() => {
+      const desc = candidatasDeTexto().find((c) => c.clave === enfocada)?.descripcion ?? "";
+      const maximosCm = renglones.map((r) => {
+        if (!delErp.origen) return pos.maxCm ?? null;
+        const m = delErp.medidaEnTalla(enfocada, r.talla);
+        return m?.ancho ?? m?.diametro ?? ANCHO_POR_OMISION_CM;
+      });
+      const prop = proponerMedidaDeTexto({
+        texto: el.texto,
+        maximosCm,
+        textosPermitidos: textosDeLaPosicion(desc),
+        donde:
+          limiteDelTexto?.motivo?.match(/en (.+?) caben/)?.[1] ?? nombreEnMostrador(pos.nombre),
+      });
+      if (!prop) return;
+      const pidio = `${prop.pedidoCm} cm de ancho`;
+      if (prop.tipo === "letra")
+        setEleccion(partida.id, renglon.sku, enfocada, { texto: prop.texto });
+      setAvisoTexto({ ...prop, clave: enfocada, pidio });
+    }, 900);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firmaLimiteTexto]);
   const [aMano, setAMano] = useState<number | null>(null);
   /* ── LA ENTREVISTA SE ESTABA COMIENDO LA RECEPCIÓN DEL LOGOTIPO ───────────
    *
@@ -4644,6 +4687,44 @@ export function Editor({
                * no uno de los 6 toques: elegir el logotipo ya fue su toque. */}
               {paso === 3 && (
                 <div className="estudio-subpasos__acciones" data-testid="acciones-logotipo">
+                  {avisoTexto && avisoTexto.clave === enfocada && el?.modo === "texto" && (
+                    <div className="relative w-full">
+                      <AvisoDeAjuste
+                        arriba
+                        titulo={
+                          avisoTexto.tipo === "letra"
+                            ? "Ajustamos el tamaño de la letra"
+                            : "El texto no cabe en esta posición"
+                        }
+                        razon={avisoTexto.razon}
+                        pidio={avisoTexto.pidio}
+                        quedo={
+                          avisoTexto.tipo === "letra"
+                            ? `${avisoTexto.quedaCm} cm · ${avisoTexto.a}`
+                            : null
+                        }
+                        testid="texto-ajustado"
+                        onAceptar={() => setAvisoTexto(null)}
+                        extra={
+                          avisoTexto.tipo === "renglones" ? (
+                            <button
+                              type="button"
+                              className="aviso-ajuste__extra"
+                              data-testid="texto-ajustado-partir"
+                              onClick={() => {
+                                setEleccion(partida.id, renglon.sku, enfocada, {
+                                  texto: avisoTexto.texto,
+                                });
+                                setAvisoTexto(null);
+                              }}
+                            >
+                              Partir en 2 renglones
+                            </button>
+                          ) : undefined
+                        }
+                      />
+                    </div>
+                  )}
                   {/* Se esconde mientras el resultado o Hilos están a la vista:
                    * ahí el único botón de avanzar es el suyo (Diego 2026-10-07). */}
                   {!logoConBotonPropio && (

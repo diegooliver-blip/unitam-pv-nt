@@ -20,7 +20,7 @@ test.beforeEach(() => {
   test.slow();
 });
 
-test("medida libre: sugerida llena; la que no cabe en la posición deshabilita «Generar» con su razón y la rueda la regresa al aro", async ({
+test("medida libre: sugerida llena; la que no cabe se ajusta sola a lo más cercano con mini ventana y la rueda sigue en el aro", async ({
   page,
 }, info) => {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
@@ -160,28 +160,50 @@ test("medida libre: sugerida llena; la que no cabe en la posición deshabilita �
   await expect(error).toHaveCount(0);
   await expect(generar).toBeEnabled();
 
-  /* NO CABE → NO AVANZA (Diego, 2026-11-24, orden 11; sustituye el ajuste
-   * automático AL ESCRIBIR del 2026-11-06): 60 cm de ancho se queda escrito,
-   * sale en rojo con el máximo de la posición y «Generar» se deshabilita con
-   * su razón en una línea. */
+  /* NO CABE → SE AJUSTA SOLO (Diego, 2026-11-24, vuelta 3; sustituye «se
+   * queda escrito en rojo y no avanza» de la orden 11). Mientras se escribe,
+   * 60 cm sale en rojo y «Generar» se apaga; al salir del campo se baja a lo
+   * más cercano que cabe (misma proporción) y la mini ventana dice por qué,
+   * lo pedido y lo que quedó. «Aceptar» la cierra. */
   await ancho.fill("60");
   await expect(error).toBeVisible();
-  await expect(error).toContainText("Corrige la medida para continuar.");
-  await expect(page.getByTestId("medida-ajustada-al-aro")).toHaveCount(0);
-  expect(Number(await ancho.inputValue())).toBe(60);
-  /* Junto al campo, coherente con el bloqueo: no «Entra en Grande». */
-  await expect(page.getByTestId("medida-libre-clase")).toHaveText(/No cabe/);
   await expect(generar).toBeDisabled();
-  const razon = page.getByTestId("medida-avisa-generar");
-  await expect(razon).toBeVisible();
-  await expect(razon).toContainText("Corrige la medida para continuar.");
-  info.annotations.push({ type: "bloqueo", description: await razon.innerText() });
-  await page.screenshot({
-    path: process.env.CAPTURA_MEDIDA ?? info.outputPath(`medida-bloquea-${info.project.name}.png`),
+  await ancho.press("Tab");
+  const ventana = page.getByTestId("medida-ajustada");
+  await expect(ventana).toBeVisible();
+  await expect(ventana).toHaveAttribute("role", "dialog");
+  await expect(page.getByTestId("medida-ajustada-razon")).toContainText(
+    /^En .+, talla .+, el ERP permite hasta .+; lo dejamos en [\d.]+ × [\d.]+ cm \(ancho × alto\) para conservar la proporción del logotipo\.$/,
+  );
+  await expect(page.getByTestId("medida-ajustada-pidio")).toContainText(/^60 × /);
+  await expect(page.getByTestId("medida-ajustada-aceptar")).toBeFocused();
+  await expect(error).toHaveCount(0);
+  await expect(generar).toBeEnabled();
+  await expect(page.getByTestId("medida-avisa-generar")).toHaveCount(0);
+  const maxAncho = Number(await ancho.inputValue());
+  const maxAlto = Number(await alto.inputValue());
+  expect(maxAncho).toBeLessThan(60);
+  expect(Math.abs(maxAncho / maxAlto - real) / real).toBeLessThan(0.05);
+  await expect(page.getByTestId("medida-ajustada-quedo")).toHaveText(`${maxAncho} × ${maxAlto} cm`);
+  info.annotations.push({
+    type: "ajustado",
+    description: `${maxAncho}x${maxAlto} · ${await page.getByTestId("medida-ajustada-razon").innerText()}`,
   });
+  await page.screenshot({
+    path: process.env.CAPTURA_MEDIDA ?? info.outputPath(`medida-ajusta-${info.project.name}.png`),
+  });
+  /* Escape (o «Aceptar») la cierra; se puede seguir editando. */
+  await page.keyboard.press("Escape");
+  await expect(ventana).toHaveCount(0);
+  /* Editar otra vez a algo inválido vuelve a proponer (con la pausa). */
+  await alto.fill("80");
+  await expect(ventana).toBeVisible({ timeout: 4_000 });
+  expect(Number(await ancho.inputValue())).toBe(maxAncho);
+  await page.getByTestId("medida-ajustada-aceptar").click();
+  await expect(ventana).toHaveCount(0);
 
-  /* La rueda sobre el logotipo sí se acota al aro: un paso hacia arriba la
-   * regresa al máximo que cabe, con la misma proporción, y «Generar» vuelve. */
+  /* La rueda sobre el logotipo sigue acotada al aro: un paso hacia arriba en
+   * el tope no lo saca, con el aviso discreto. */
   const logo = page.locator('[data-rueda-medida="si"]');
   await expect(logo).toHaveCount(1);
   const caja = (await logo.boundingBox())!;
@@ -191,17 +213,7 @@ test("medida libre: sugerida llena; la que no cabe en la posición deshabilita �
   const ajustado = page.getByTestId("medida-ajustada-al-aro");
   await expect(ajustado).toBeVisible();
   await expect(ajustado).toContainText(/Ajustado al aro de .+ talla .+: máx /);
-  await expect(error).toHaveCount(0);
   await expect(generar).toBeEnabled();
-  await expect(razon).toHaveCount(0);
-  const maxAncho = Number(await ancho.inputValue());
-  const maxAlto = Number(await alto.inputValue());
-  expect(maxAncho).toBeLessThan(60);
-  expect(Math.abs(maxAncho / maxAlto - real) / real).toBeLessThan(0.05);
-  info.annotations.push({
-    type: "ajustado-al-aro",
-    description: `${maxAncho}x${maxAlto} · ${await ajustado.innerText()}`,
-  });
 
   /* El contorno del aro sobre el logotipo enfocado de la prenda. */
   const aro = page.getByTestId("aro-de-la-posicion");
