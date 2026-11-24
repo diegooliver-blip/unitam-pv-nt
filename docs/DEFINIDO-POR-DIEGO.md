@@ -2705,3 +2705,11 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   2026-11-06): la medida escrita se queda, sale en rojo y «Generar» se deshabilita con la razón
   («… máximo 13 cm de diámetro. Corrige la medida para continuar.»). La rueda sobre el logotipo
   sigue acotada al aro.
+- **Clic derecho / presión larga sobre un logotipo ya puesto** abre primero las 6 posiciones más
+  usadas de su región (elegir una lo MUEVE ahí); las acciones del menú del bordado (2026-10-20:
+  tamaño, cambiar posición, + texto, editar, reemplazar, quitar) siguen al final del mismo menú.
+- **Texto arriba / abajo del logotipo con su propia clave**: dos zonas tocables (arriba y abajo);
+  cruzar el logotipo cambia la clave ERP a la de ese lado (`src/lib/texto-lado-del-logo.ts`). Si el
+  ERP no tiene clave para ese lado (p. ej. 2 renglones abajo en camisa) va en la clave general y la
+  pantalla lo dice; «a 5 cm» sigue en la observación.
+- **Pedido Fast como renglón propio en la hoja** («Pedido Fast · N logotipos · M digitalizaciones»).
