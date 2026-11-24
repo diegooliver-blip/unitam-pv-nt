@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { clienteNuevo, abrirTalla, aceptarRecodificacionSiAparece } from "./entrar";
+import { clienteNuevo, abrirTalla, aceptarRecodificacionSiAparece, tocarPunto } from "./entrar";
 
 /* VARIAS POSICIONES EN LA MISMA PRENDA · cada una con su tamaño, todas a la
  * vista.
@@ -61,14 +61,13 @@ test("tres posiciones, un tamaño cada una, el mismo logotipo y todas en sus vis
   const logo = page.getByTestId("logotipo-para-asignar").first();
   await expect(logo).toContainText("Sin posición");
   await logo.click();
-  await page.locator('[data-punto-parte="Pecho izquierdo"]').first().click();
+  await tocarPunto(page, "Pecho izquierdo");
   await expect(logo).not.toContainText("Sin posición");
-  await page.locator('[data-punto-parte="Espalda"]').first().click();
-  await page.locator('[data-punto-parte="Manga derecha"]').first().click();
-  for (const parte of ["Pecho-izquierdo", "Espalda", "Manga-derecha"])
-    await expect(
-      page.locator(`[data-punto-parte="${parte.replace(/-/g, " ")}"]`).first(),
-    ).toHaveAttribute("data-puesta", /.+/);
+  /* PUNTOS POR VISTA (2026-11-24, orden 1): la espalda sólo tiene punto en su
+   * vista; `tocarPunto` gira la prenda como lo haría quien atiende. Que las
+   * tres quedaron puestas lo dicen las tres filas del menú de abajo. */
+  await tocarPunto(page, "Espalda");
+  await tocarPunto(page, "Manga derecha");
   await page.getByTestId("continuar-posiciones").click();
   await expect(page.getByRole("button", { name: /GENERAR MI BORDADO/i })).toBeVisible();
   await expect(panel).toBeVisible();
