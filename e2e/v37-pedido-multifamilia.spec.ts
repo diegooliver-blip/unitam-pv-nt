@@ -91,7 +91,9 @@ async function bordarLaPrenda(page: Page, nombre: RegExp, texto: string) {
   await expect(page.getByTestId("prenda-sin-posiciones")).toHaveCount(0);
 
   await asignarPosicion(page, "Pecho izquierdo");
-  await expect(page.locator('[data-punto-parte="Pecho izquierdo"]').first()).toHaveCount(0);
+  /* Sin botonera (2026-11-24): el punto LIBRE es un botón; ya puesto, deja de
+   * serlo (la fila del menú de abajo confirma que quedó en el pecho). */
+  await expect(page.locator('button[data-punto-parte="Pecho izquierdo"]')).toHaveCount(0);
   /* MENÚ ÚNICO DE 4.3 (2026-10-15): el pecho izquierdo es una fila del menú y
    * se edita en el inspector de la fila seleccionada (un texto no trae las
    * acciones del archivo de logotipo; su ajuste es el tamaño). */

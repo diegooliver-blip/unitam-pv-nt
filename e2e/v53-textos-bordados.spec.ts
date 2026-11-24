@@ -37,7 +37,7 @@ test("dos renglones con letras distintas, InitCap corregido, nombre por pieza y 
 
   /* Renglón 1: Nombre, letra por omisión del ERP (14, 7 mm). */
   await page.getByLabel("Texto que va bordado").fill("UNITAM");
-  await page.getByLabel("Color del renglón 1").selectOption({ index: 1 });
+  await page.getByTestId("hilo-renglon-1").getByRole("radio").nth(1).click();
   await expect(page.getByTestId("contador-1")).toHaveText("6/50");
   await expect(page.getByTestId("medida-1")).toContainText("Cabe ✓");
 
@@ -46,7 +46,7 @@ test("dos renglones con letras distintas, InitCap corregido, nombre por pieza y 
   await page.getByLabel(/Texto del renglón 2/).fill("VENTAS");
   await page.getByTestId("fuente-2-15").click();
   await expect(page.getByTestId("fuente-2-15")).toHaveAttribute("aria-checked", "true");
-  await page.getByLabel("Color del renglón 2").selectOption({ index: 1 });
+  await page.getByTestId("hilo-renglon-2").getByRole("radio").nth(1).click();
   await expect(page.getByTestId("corregir-initcap-2")).toBeVisible();
   await page.screenshot({ path: `${CAPTURAS}/01-initcap.png` });
   await page.getByTestId("corregir-initcap-2").click();
@@ -80,10 +80,11 @@ test("un texto que no cabe no deja generar", async ({ page }) => {
   await alTexto(page, "CLIENTE NO CABE V53");
   await page.getByLabel("Texto que va bordado").fill("UNIFORMES DE TAMPICO SA DE CV");
   await page.getByTestId("fuente-1-27").click();
-  await page.getByLabel("Color del renglón 1").selectOption({ index: 1 });
+  await page.getByTestId("hilo-renglon-1").getByRole("radio").nth(1).click();
   await expect(page.getByTestId("medida-1")).toContainText("No cabe");
   await expect(page.getByTestId("texto-fallos")).not.toHaveAttribute("data-fallos", "0");
   await page.screenshot({ path: `${CAPTURAS}/03-no-cabe.png` });
-  await alTamanoEnLaPrenda(page, "Pecho izquierdo");
-  await expect(page.getByRole("button", { name: /GENERAR MI BORDADO/i })).toBeDisabled();
+  /* TEXTOS QUE NO CABEN NO AVANZAN (orden 11 del 24-nov, DEFINIDO 2026-11-24):
+   * el freno ya no espera a «Generar»; desde el editor del texto no se sigue. */
+  await expect(page.getByTestId("siguiente-al-tamano")).toBeDisabled();
 });

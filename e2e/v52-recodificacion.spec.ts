@@ -59,7 +59,8 @@ test("logotipo de otra sucursal: aviso, cancelar, aceptar y cargo en el carrito"
   await page.getByTestId("recod-usar").click();
   await expect(aviso).toHaveCount(0);
 
-  /* El cargo en el carrito. */
+  /* El renglón en el carrito: RECODIFICACIONES GRATIS SIEMPRE (orden 10 del
+   * 24-nov, DEFINIDO 2026-11-24). Se sigue declarando, pero sin costo. */
   await page
     .getByRole("button", { name: /carrito/i })
     .first()
@@ -67,7 +68,7 @@ test("logotipo de otra sucursal: aviso, cancelar, aceptar y cargo en el carrito"
   const cargo = page.getByTestId("carrito-recodificacion").first();
   await expect(cargo).toBeVisible({ timeout: 15_000 });
   await expect(cargo).toContainText(
-    new RegExp(`Recodificación de ${clave} \\(de sucursal ${dueña}\\) · digitalización LG01[23]A`),
+    new RegExp(`Recodificación de ${clave} \\(de sucursal ${dueña}\\) · sin costo`),
   );
-  await expect(cargo).toContainText("$");
+  await expect(cargo).toContainText("$0.00");
 });
