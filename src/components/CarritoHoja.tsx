@@ -134,7 +134,7 @@ export function CarritoHoja({
           aria-modal="true"
           aria-label="Carrito del pedido"
           onClick={(ev) => ev.stopPropagation()}
-          className={`prendas-hoja flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-[28px] sm:max-w-xl carrito-hoja ${
+          className={`prendas-hoja flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-[28px] sm:max-w-xl carrito-hoja vidrio-menu ${
             saliendo ? "sheet-down" : "sheet-up"
           }`}
         >

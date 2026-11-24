@@ -99,8 +99,7 @@
 .armazon-modal__hoja.tela-tarjeta,
 .prendas-hoja.prendas-hoja,
 .hoja-dialogo__caja.hoja-dialogo__caja,
-.estudio-ventana.estudio-ventana,
-.estudio-ctx.estudio-ctx {
+.estudio-ventana.estudio-ventana {
   background-color: var(--vidrio-fondo-fuerte);
   border: 1px solid var(--vidrio-borde-luz);
   border-bottom-color: var(--vidrio-borde-sombra);
@@ -118,8 +117,7 @@
 /* Las que no tienen hijos fijos desenfocan lo de atrás: sin filtro, el texto
  * de abajo se transparentaba en el 88 % de blanco y ensuciaba la pregunta. */
 .armazon-modal__hoja.tela-tarjeta,
-.hoja-dialogo__caja.hoja-dialogo__caja,
-.estudio-ctx.estudio-ctx {
+.hoja-dialogo__caja.hoja-dialogo__caja {
   backdrop-filter: var(--vidrio-desenfoque) !important;
   -webkit-backdrop-filter: var(--vidrio-desenfoque) !important;
 }
@@ -653,4 +651,132 @@ button.estudio-subpasos__paso[aria-disabled="true"] {
   .estudio-subpasos[data-pildora]::before {
     transition: none;
   }
+}
+
+/* ── VIDRIO DE MENÚ · gris oscuro esmerilado (Diego, 2026-11-24) ─────────── */
+
+/* «el mismo efecto de frosted glass a TODOS los menús de la plataforma; en vez
+ * de blanco, más gris oscuro». UNA receta para toda superficie que flota: el
+ * carrito, el historial de pedidos, los menús del clic derecho (punto verde y
+ * bordado), el menú de tamaño del estudio y el panel de alertas. Se pone con
+ * la clase `vidrio-menu`; nada de copias sueltas.
+ *
+ * El esmerilado va en `::before` (ver arriba: un filtro en el elemento
+ * encerraría a sus hijos `fixed`, como la hoja de editar del carrito). El
+ * elemento debe estar posicionado; los que no lo están, se posicionan abajo.
+ *
+ * Dentro, la tinta se vuelve clara redefiniendo las variables que leen los
+ * componentes (`--tela-*` y las de la app), no componente por componente. */
+.vidrio-menu.vidrio-menu {
+  isolation: isolate;
+  color-scheme: dark;
+  background: transparent;
+  color: var(--vidrio-menu-tinta);
+  border-color: var(--vidrio-menu-borde);
+  box-shadow:
+    inset 0 1px 0 var(--vidrio-menu-luz),
+    var(--elevacion-4);
+
+  --tela-tinta: var(--vidrio-menu-tinta);
+  --tela-navy: var(--vidrio-menu-tinta);
+  --tela-texto-2: var(--vidrio-menu-tinta-2);
+  --tela-fondo: var(--vidrio-menu-capa);
+  --tela-borde: var(--vidrio-menu-borde);
+  --tela-papel: var(--vidrio-menu-capa);
+  --tela-papel-borde: var(--vidrio-menu-borde);
+  --tela-navy-suave: var(--vidrio-menu-capa-activa);
+  --tela-azure-suave: var(--vidrio-menu-acento-capa);
+
+  --foreground: var(--vidrio-menu-tinta);
+  --card-foreground: var(--vidrio-menu-tinta);
+  --popover-foreground: var(--vidrio-menu-tinta);
+  --secondary-foreground: var(--vidrio-menu-tinta);
+  --accent-foreground: var(--vidrio-menu-tinta);
+  --muted-foreground: var(--vidrio-menu-tinta-2);
+  --background: var(--vidrio-menu-capa);
+  --card: var(--vidrio-menu-capa);
+  --popover: var(--vidrio-menu-capa);
+  --secondary: var(--vidrio-menu-capa);
+  --muted: var(--vidrio-menu-capa);
+  --accent: var(--vidrio-menu-capa-activa);
+  --border: var(--vidrio-menu-borde);
+  --input: var(--vidrio-menu-borde);
+  --warning-foreground: var(--vidrio-menu-aviso);
+}
+.vidrio-menu.vidrio-menu::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background-color: var(--vidrio-menu-fondo);
+  /* Por variable y con `!important`: es excepción explícita al apagado
+   * general del desenfoque (styles-acabado.css), como el carrito del 23-nov. */
+  -webkit-backdrop-filter: var(--vidrio-menu-desenfoque) !important;
+  backdrop-filter: var(--vidrio-menu-desenfoque) !important;
+}
+/* Una superficie que se desplaza ENTERA (el panel de alertas) no puede llevar
+ * el vidrio en `::before`: se iría con el desplazamiento. Sin hijos `fixed`,
+ * lo lleva el elemento mismo. */
+.vidrio-menu.vidrio-menu--desplaza {
+  background-color: var(--vidrio-menu-fondo);
+  -webkit-backdrop-filter: var(--vidrio-menu-desenfoque) !important;
+  backdrop-filter: var(--vidrio-menu-desenfoque) !important;
+}
+.vidrio-menu.vidrio-menu--desplaza::before {
+  display: none;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .vidrio-menu.vidrio-menu::before,
+  .vidrio-menu.vidrio-menu--desplaza {
+    background-color: var(--vidrio-menu-solido);
+  }
+}
+
+/* Lo que traía su color fijo (utilidades y blancos literales) se pasa a la
+ * tinta del vidrio. Los botones sólidos de marca (navy/azure con letra
+ * blanca) se quedan como están: siguen leyendo sobre el gris. */
+.vidrio-menu .text-foreground,
+.vidrio-menu .text-navy,
+.vidrio-menu .text-primary {
+  color: var(--vidrio-menu-tinta);
+}
+.vidrio-menu .text-azure,
+.vidrio-menu a {
+  color: var(--vidrio-menu-acento);
+}
+.vidrio-menu .text-destructive {
+  color: var(--vidrio-menu-peligro);
+}
+.vidrio-menu .bg-white,
+.vidrio-menu .bg-card {
+  background-color: var(--vidrio-menu-capa);
+}
+.vidrio-menu .bg-\[var\(--tela-navy\)\] {
+  background-color: var(--color-unitam-navy);
+}
+.vidrio-menu input,
+.vidrio-menu select,
+.vidrio-menu textarea {
+  color: var(--vidrio-menu-tinta);
+}
+.vidrio-menu input::placeholder,
+.vidrio-menu textarea::placeholder {
+  color: var(--vidrio-menu-tinta-2);
+}
+/* Botones sólidos de marca: su letra era `--tela-fondo` (blanco), que dentro
+ * del vidrio es la capa translúcida; se fija en blanco. El suave se vuelve
+ * una capa de vidrio con letra clara, no una pastilla blanca. */
+.vidrio-menu.vidrio-menu .tela-boton-hilo:not([data-variante="suave"]):not(:disabled),
+.vidrio-menu.vidrio-menu .boton-personalizar {
+  color: var(--color-neutral-0);
+}
+.vidrio-menu.vidrio-menu .tela-boton-hilo[data-variante="suave"] {
+  background: var(--vidrio-menu-capa);
+  color: var(--vidrio-menu-tinta);
+  border-color: var(--vidrio-menu-borde);
+}
+.vidrio-menu.vidrio-menu .tela-boton-hilo[data-variante="suave"]:hover {
+  background: var(--vidrio-menu-capa-activa);
 }

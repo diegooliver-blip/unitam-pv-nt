@@ -80,8 +80,10 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 1.1rem 1.25rem 0.75rem;
-  background: var(--tela-navy);
-  color: var(--color-neutral-0);
+  /* Dentro del vidrio de menú (`.vidrio-menu`, 2026-11-24) la cabeza es una
+   * capa más clara del mismo gris, no una barra navy. */
+  background: var(--vidrio-menu-capa-activa);
+  color: var(--vidrio-menu-tinta);
 }
 .historial-titulo {
   font-family: var(--tela-letra-pregunta);
@@ -152,7 +154,8 @@
   top: 0;
   z-index: 1;
   padding: 0.6rem 0 0.35rem;
-  background: var(--tela-fondo);
+  /* Pegajoso sobre filas que pasan por debajo: gris sólido del vidrio. */
+  background: var(--vidrio-menu-solido);
   font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -169,7 +172,7 @@
 .historial-fila {
   border: 1px solid var(--tela-borde);
   border-radius: var(--tela-radio-m);
-  background: var(--color-neutral-0);
+  background: var(--tela-fondo);
   transition:
     box-shadow 0.2s,
     border-color 0.2s;
@@ -239,16 +242,16 @@
   color: var(--tela-navy);
 }
 .historial-estatus--cerrado {
-  background: color-mix(in oklab, var(--tela-exito) 16%, var(--color-neutral-0));
-  color: color-mix(in oklab, var(--tela-exito) 70%, var(--tela-tinta));
+  background: color-mix(in oklab, var(--tela-exito) 26%, transparent);
+  color: color-mix(in oklab, var(--tela-exito) 35%, var(--color-neutral-0));
 }
 .historial-estatus--abierto {
   background: var(--tela-azure-suave);
   color: var(--tela-navy);
 }
 .historial-estatus--cancelado {
-  background: color-mix(in oklab, var(--color-danger-500) 12%, var(--color-neutral-0));
-  color: color-mix(in oklab, var(--color-danger-500) 75%, var(--tela-tinta));
+  background: color-mix(in oklab, var(--color-danger-500) 24%, transparent);
+  color: var(--vidrio-menu-peligro);
 }
 .historial-fila__cuerpo {
   padding: 0 0.9rem 0.9rem;
@@ -343,14 +346,14 @@
   padding: 0 0.9rem;
   border: 1px solid var(--tela-borde);
   border-radius: var(--tela-radio-s);
-  background: var(--color-neutral-0);
+  background: var(--tela-fondo);
   color: var(--tela-navy);
   font-weight: 600;
   font-size: 0.9rem;
 }
 .historial-accion--fuerte {
-  border-color: var(--tela-navy);
-  background: var(--tela-navy);
+  border-color: var(--color-unitam-azure);
+  background: var(--color-unitam-azure);
   color: var(--color-neutral-0);
 }
 
@@ -360,7 +363,8 @@
   z-index: 5;
   display: flex;
   flex-direction: column;
-  background: var(--tela-fondo);
+  /* Tapa la lista: gris sólido del vidrio de menú, no la capa translúcida. */
+  background: var(--vidrio-menu-solido);
   animation: historial-entra 0.22s var(--tela-ease);
 }
 .historial-visor__barra {

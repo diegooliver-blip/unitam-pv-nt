@@ -161,6 +161,26 @@
   --vidrio-borde-sombra: color-mix(in oklab, var(--color-unitam-navy) 8%, transparent);
   --vidrio-desenfoque: blur(20px) saturate(1.8);
 
+  /* Vidrio de MENÚ (Diego, 2026-11-24: «el del carrito es blanco, ese y el de
+     todos los menús hazlo más gris oscuro»). Gris oscuro esmerilado para toda
+     superficie que flota (hojas laterales, menús, popovers); la letra pasa a
+     clara. Derivado de neutral-800/0/300, azure y los semánticos: ningún color
+     nuevo. Al 86 %, aun con blanco detrás (el peor caso) y sobre la capa de
+     renglón: tinta 7.5:1, tinta-2 6:1, acento/aviso ≥ 4.5:1. Receta: `.vidrio-menu`. */
+  --vidrio-menu-fondo: color-mix(in oklab, var(--color-neutral-800) 86%, transparent);
+  --vidrio-menu-solido: var(--color-neutral-800);
+  --vidrio-menu-capa: color-mix(in oklab, var(--color-neutral-0) 7%, transparent);
+  --vidrio-menu-capa-activa: color-mix(in oklab, var(--color-neutral-0) 11%, transparent);
+  --vidrio-menu-borde: color-mix(in oklab, var(--color-neutral-0) 16%, transparent);
+  --vidrio-menu-luz: color-mix(in oklab, var(--color-neutral-0) 22%, transparent);
+  --vidrio-menu-tinta: var(--color-neutral-50);
+  --vidrio-menu-tinta-2: var(--color-neutral-200);
+  --vidrio-menu-acento: color-mix(in oklab, var(--color-unitam-azure) 40%, var(--color-neutral-0));
+  --vidrio-menu-acento-capa: color-mix(in oklab, var(--color-unitam-azure) 34%, transparent);
+  --vidrio-menu-peligro: color-mix(in oklab, var(--color-danger-500) 40%, var(--color-neutral-0));
+  --vidrio-menu-aviso: color-mix(in oklab, var(--color-warning-500) 60%, var(--color-neutral-0));
+  --vidrio-menu-desenfoque: blur(24px) saturate(1.6);
+
   /* Luz de aparador (ola 2): la tela recibe luz para que el vidrio tenga algo
      que esmerilar. Pozos de brand-100 y azure, viñeta navy en las orillas. */
   --luz-pozo-1: color-mix(in oklab, var(--color-brand-100) 92%, transparent);

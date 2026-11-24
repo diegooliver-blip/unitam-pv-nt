@@ -97,7 +97,7 @@ export function HistorialDePedidos() {
         role="dialog"
         aria-modal="true"
         aria-label="Historial de pedidos"
-        className={`historial-panel ${abierto ? "is-abierto" : ""}`}
+        className={`historial-panel vidrio-menu ${abierto ? "is-abierto" : ""}`}
         data-testid="historial-panel"
         inert={!abierto}
       >

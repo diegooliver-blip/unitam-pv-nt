@@ -208,7 +208,7 @@ export function CentroDeAlertas({ onIr }: { onIr?: ((alerta: Alerta) => void) | 
           role="dialog"
           aria-label="Alertas del pedido"
           data-testid="panel-de-alertas"
-          className="fixed top-20 right-4 z-[70] max-h-[70vh] w-[min(420px,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-border bg-card p-4 text-left shadow-xl"
+          className="fixed top-20 right-4 z-[70] max-h-[70vh] w-[min(420px,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-border bg-card p-4 text-left shadow-xl vidrio-menu vidrio-menu--desplaza"
         >
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-bold text-foreground">Alertas del pedido</h2>

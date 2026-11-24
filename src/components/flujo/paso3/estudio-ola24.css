@@ -884,3 +884,43 @@
     padding-block: 3px;
   }
 }
+
+/* ── VIDRIO DE MENÚ · el panel de tamaño y ajustes (Diego, 2026-11-24) ──── */
+/* «ese y el de todos los menús hazlo más gris oscuro»: el panel del estudio
+ * lleva la receta `.vidrio-menu` (styles-alta-costura.css) en vez del blanco.
+ * Aquí sólo se deshacen los literales del plano blanco de arriba (§3 y §13),
+ * que por especificidad le ganarían a la receta. La prenda no cambia. */
+.estudio-editor.estudio-editor[data-estudio="si"] [data-testid="paso-4"].vidrio-menu {
+  position: relative;
+  background: transparent;
+  border-color: var(--vidrio-menu-borde);
+  box-shadow:
+    inset 0 1px 0 var(--vidrio-menu-luz),
+    var(--elevacion-4);
+}
+.estudio-editor.estudio-editor[data-estudio="si"] [data-testid="paso-4"].vidrio-menu::before {
+  display: block;
+}
+.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"].vidrio-menu
+  :is(hr, .divide-y > :not(:last-child), .border-t, .border-b),
+.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"].vidrio-menu
+  .menu-tam__inspector-izq,
+.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"].vidrio-menu
+  .menu-tam__inspector-der {
+  border-color: var(--vidrio-menu-borde);
+}
+.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"].vidrio-menu
+  .menu-tam__segmentos {
+  background: var(--vidrio-menu-capa);
+}
+.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"].vidrio-menu
+  .menu-tam__seg[aria-pressed="true"] {
+  background: var(--vidrio-menu-capa-activa);
+  box-shadow: inset 0 0 0 1px var(--vidrio-menu-luz);
+  color: var(--vidrio-menu-tinta);
+}
