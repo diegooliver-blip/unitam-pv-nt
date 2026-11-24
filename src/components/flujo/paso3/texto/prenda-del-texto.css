@@ -263,13 +263,22 @@
   margin-inline: calc((100% - var(--tc-ancho)) / 2);
 }
 @container (min-width: 640px) {
+  /* LA PESTAÑA COMPLETA (Diego, 24-nov vuelta 3: «cortada, sin ocupar la
+   * totalidad»). La columna de la prenda mide lo que de verdad mide la prenda
+   * (su alto libre × 3/2 más el marco), no 3/5 fijos que dejaban aire a los
+   * lados; el resto es de los renglones. */
   .texto-completo.tc-con-prenda > .tc-rejilla {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    align-items: start;
+    grid-template-columns:
+      minmax(0, min(62%, calc(var(--tc-alto-prenda, 58vh) * 3 / 2 + 18px)))
+      minmax(0, 1fr);
+    align-items: stretch;
   }
-  /* Los renglones al lado de la prenda, a su misma altura: su scroll es suyo. */
+  /* Los renglones al lado de la prenda, EXACTAMENTE a su altura: no aportan
+   * alto a la fila (contain) y se estiran a la de la prenda; su scroll es suyo
+   * y su fondo nunca queda debajo de la barra «Siguiente». */
   .texto-completo.tc-con-prenda .tc-campos {
-    max-height: calc(var(--tc-alto-prenda, 58vh) + 44px);
+    contain: size;
+    min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
     padding-right: 2px;
@@ -320,4 +329,62 @@
   box-shadow:
     0 0 0 3px var(--card),
     0 0 0 5px var(--primary);
+}
+
+/* ── DÓNDE VA, CON NOMBRE (Diego, 24-nov vuelta 3: «no me pregunta DÓNDE») ── */
+.pdt-zona-nombre {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  box-shadow: 0 6px 18px -8px color-mix(in oklab, var(--primary) 70%, transparent);
+  pointer-events: none;
+}
+.pdt-zona-nombre--abajo {
+  top: calc(100% + 6px);
+}
+.pdt-zona-nombre--arriba {
+  bottom: calc(100% + 6px);
+}
+.pdt-zona:disabled .pdt-zona-nombre {
+  display: none;
+}
+
+/* La cámara: acercada sola al grupo logotipo + texto; un toque la aleja. */
+.pdt-camara {
+  position: absolute;
+  z-index: 6;
+  right: 0.6rem;
+  bottom: 0.6rem;
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: color-mix(in oklab, var(--card) 92%, transparent);
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 700;
+  backdrop-filter: blur(6px);
+}
+.pdt-camara[aria-pressed="true"] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+}
+.pdt-zona-nombre--der {
+  left: auto;
+  right: 0;
+  translate: 0 0;
+}
+.pdt-zona-nombre--izq {
+  left: 0;
+  translate: 0 0;
 }

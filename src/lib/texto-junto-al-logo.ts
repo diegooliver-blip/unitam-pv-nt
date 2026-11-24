@@ -22,7 +22,12 @@
  *
  * Puro: sin React ni DOM. Eval espejo: `evals/datos/reglas-texto-junto-al-logo.ts`. */
 
-import { fuenteDeTexto, INTERLINEADO_ESTIMADO, medirTexto } from "@/lib/texto-bordado";
+import {
+  FUENTE_POR_OMISION,
+  fuenteDeTexto,
+  INTERLINEADO_ESTIMADO,
+  medirTexto,
+} from "@/lib/texto-bordado";
 import { anchoDelErpCm } from "@/lib/erp/textos-bordados";
 import { renglonEfectivo, type TextoBordado } from "@/lib/bordado";
 
@@ -218,7 +223,12 @@ export function medirBloquePorRenglon(t: TextoBordado, lineas: readonly string[]
   let y = 0;
   lineas.forEach((linea, indice) => {
     if (linea.trim() === "") return;
-    const cve = renglonEfectivo(t, indice).tipoLetra;
+    /* SIN LETRA ELEGIDA, LA DE LA PANTALLA (Diego, 24-nov vuelta 3: «si
+     * actualizo el tamaño del texto, NO SE ACTUALIZA»). El renglón sin letra se
+     * pinta y se cobra con FUENTE_POR_OMISION (Normal Chica 7 mm, la que
+     * `TextoCompleto` marca y manda al ERP); medirlo con `altoLetraCm` (1.2 cm,
+     * modelo viejo) lo dibujaba a 12 mm y al elegir 8.5 mm la previa se ACHICABA. */
+    const cve = renglonEfectivo(t, indice).tipoLetra ?? FUENTE_POR_OMISION;
     const f = fuenteDeTexto(cve);
     const altoEstimado = f == null;
     const altoCm = f ? f.altoMm / 10 : t.altoLetraCm;
