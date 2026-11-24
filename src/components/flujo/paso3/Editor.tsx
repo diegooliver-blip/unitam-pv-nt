@@ -4816,7 +4816,7 @@ export function Editor({
                * Lógica en `lib/menu-de-tamano.ts`; pantalla en `MenuDeTamano.tsx`. */}
               {paso === 4 && (
                 <section
-                  className="tela-escena__paso"
+                  className="tela-escena__paso vidrio-menu"
                   data-testid="paso-4"
                   data-estado="abierto"
                   data-paso={4}
@@ -5934,7 +5934,7 @@ export function Editor({
                 role="menu"
                 aria-label={`Bordado de ${nombre}`}
                 data-testid="menu-del-bordado"
-                className="estudio-ctx"
+                className="estudio-ctx vidrio-menu"
                 style={{
                   left: Math.min(menuCtx.x, window.innerWidth - 248),
                   top: Math.min(menuCtx.y, window.innerHeight - 240),
@@ -6007,7 +6007,7 @@ export function Editor({
                 aria-label={`Subposiciones de ${menuPunto.nombre}`}
                 data-testid="menu-del-punto"
                 data-parte={menuPunto.parte}
-                className="estudio-ctx estudio-ctx--punto"
+                className="estudio-ctx estudio-ctx--punto vidrio-menu"
                 style={{
                   left: Math.max(8, Math.min(menuPunto.x, window.innerWidth - 392)),
                   top: Math.max(8, Math.min(menuPunto.y, window.innerHeight - 420)),

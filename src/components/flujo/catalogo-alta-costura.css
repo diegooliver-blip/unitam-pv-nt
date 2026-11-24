@@ -345,73 +345,34 @@
 
 /* ── 4 · El carrito: hoja de vidrio de aparador ────────────────────────────── */
 
-/* VIDRIO ESMERILADO, como los menús de Apple (Diego, 2026-11-23: «en vez de
- * blanco, que sea medio gris claro y con efecto de transparencia, frosted
- * glass»). La hoja es gris claro translúcido y desenfoca lo que tiene detrás;
- * alrededor, la tienda se ve nítida bajo un velo navy ligero.
- *
- * El esmerilado vive en un PSEUDOELEMENTO de la hoja y no en la hoja misma:
- * la hoja tiene hijos `fixed` (la hoja de editar una digitalización) y un
- * `backdrop-filter` en ella los volvería relativos a la hoja. El velo ya NO
- * filtra: un filtro en el velo lo vuelve la raíz del fondo y el vidrio de la
- * hoja sólo vería el navy del velo, no la tienda.
- *
- * Todo sale de tokens: gris de `--color-neutral-100/200`, luz de
- * `--vidrio-borde-luz`, desenfoque de `--vidrio-desenfoque`. */
+/* VIDRIO DE MENÚ gris oscuro (Diego, 2026-11-24: «el del carrito es blanco,
+ * ese y el de todos los menús hazlo más gris oscuro»; sustituye al gris claro
+ * del 23-nov). La receta es `.vidrio-menu` (styles-alta-costura.css), puesta
+ * en la hoja desde CarritoHoja.tsx; aquí sólo lo propio del carrito. El velo
+ * NO filtra: un filtro en el velo lo vuelve la raíz del fondo y el vidrio de
+ * la hoja sólo vería el navy del velo, no la tienda. */
 .prendas-velo:has(> .carrito-hoja) {
   background: color-mix(in oklab, var(--tela-navy) 22%, transparent);
 }
 .prendas-hoja.carrito-hoja.carrito-hoja {
   position: relative;
-  isolation: isolate;
-  background-color: color-mix(in oklab, var(--color-neutral-100) 72%, transparent);
-  border: 1px solid var(--vidrio-borde-luz);
-  border-bottom-color: var(--vidrio-borde-sombra);
-  box-shadow:
-    inset 0 1px 0 var(--vidrio-borde-luz),
-    var(--elevacion-4);
-  /* Sobre gris, el gris de apoyo de siempre (66 % navy) no llega a AA en
-   * letra de 10-11 px: dentro del carrito baja de voz un poco menos. */
-  --muted-foreground: color-mix(in oklab, var(--color-unitam-navy-ink) 82%, var(--color-neutral-0));
-}
-.prendas-hoja.carrito-hoja::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  pointer-events: none;
-  /* Por variable: el minificador fundía las dos declaraciones literales en
-   * la de prefijo -webkit- y Chromium se quedaba sin filtro.
-   * `!important`: es la ÚNICA excepción a «sin desenfoques en la tablet»
-   * (`styles-acabado.css`, auditoría 07 M4, que apaga todo backdrop-filter
-   * con !important). Diego pidió este vidrio de forma explícita; es una
-   * sola capa, sólo mientras el carrito está abierto. */
-  -webkit-backdrop-filter: var(--vidrio-desenfoque) !important;
-  backdrop-filter: var(--vidrio-desenfoque) !important;
-}
-/* Sin desenfoque, el mismo gris claro pero sólido: nada se asoma por detrás. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .prendas-hoja.carrito-hoja.carrito-hoja {
-    background-color: var(--color-neutral-100);
-  }
 }
 .prendas-hoja.carrito-hoja > header {
-  border-bottom-color: color-mix(in oklab, var(--tela-navy) 14%, transparent);
+  border-bottom-color: var(--vidrio-menu-borde);
 }
 .prendas-hoja.carrito-hoja > footer {
-  background: color-mix(in oklab, var(--color-neutral-200) 45%, transparent);
-  border-top-color: color-mix(in oklab, var(--tela-navy) 14%, transparent);
+  background: var(--vidrio-menu-capa);
+  border-top-color: var(--vidrio-menu-borde);
 }
 
 /* Renglones del carrito: la foto manda a la izquierda, el importe a la
  * derecha; la clave del modelo baja de voz. */
-/* Sobre el vidrio gris, cada prenda es una tarjeta de vidrio más clara:
- * blanco translúcido con su borde de luz, legible sin volver al blanco liso. */
+/* Sobre el vidrio gris oscuro, cada prenda es una capa de vidrio apenas más
+ * clara con su borde de luz. */
 .carrito-hoja .prendas-colgante__papel {
   border-radius: 6px 16px 16px 6px;
-  background: color-mix(in oklab, var(--color-neutral-0) 70%, transparent);
-  border: 1px solid var(--vidrio-borde-luz);
+  background: var(--vidrio-menu-capa);
+  border: 1px solid var(--vidrio-menu-borde);
   box-shadow: var(--elevacion-2);
   transition:
     box-shadow 280ms var(--ease-out-expo),
@@ -427,13 +388,14 @@
   height: 64px;
   padding: 4px;
   border-radius: 14px;
-  border-color: color-mix(in oklab, var(--tela-navy) 8%, transparent);
+  border-color: var(--vidrio-menu-borde);
+  /* La foto va sobre papel blanco (literal): dentro del vidrio oscuro
+   * `--tela-fondo` es translúcido y el multiply la oscurecería. */
   background: radial-gradient(
     circle at 50% 30%,
-    var(--tela-fondo),
-    color-mix(in oklab, var(--tela-azure-suave) 60%, var(--tela-fondo))
+    var(--color-neutral-0),
+    color-mix(in oklab, var(--color-unitam-azure) 10%, var(--color-neutral-0))
   );
-  mix-blend-mode: multiply;
 }
 .carrito-renglon__clave.carrito-renglon__clave {
   color: var(--tela-texto-2);
