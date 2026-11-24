@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   aceptarRecodificacionSiAparece,
+  elegirEnElMenuDelPunto,
   alCarrito,
   clienteNuevo,
   marcarDesdeElCarrito,
@@ -49,21 +50,8 @@ test("4.3 sin scroll, nota abierta, menú a la altura de la prenda y logo sin im
 
   /* 4.2 · en la prenda ya se ve su recuadro con la clave. */
   await page.getByTestId("logotipo-para-asignar").first().click();
-  /* Pecho izquierdo, con su propio «Más posiciones» (21-oct). */
-  await page.getByTestId("mas-posiciones-Pecho-izquierdo").click();
-  const topPecho = page.locator(
-    '[data-testid="posicion-top"][data-fila="Pecho izquierdo"]:enabled',
-  );
-  if (await topPecho.count()) await topPecho.first().click();
-  else {
-    await page.locator('[data-testid="mas-sub-posiciones"][data-fila="Pecho izquierdo"]').click();
-    await page
-      .locator('[data-testid="sub-posiciones-de"][data-fila="Pecho izquierdo"]')
-      .getByTestId("posicion-especifica")
-      .and(page.locator(":enabled"))
-      .first()
-      .click();
-  }
+  /* Pecho izquierdo desde su punto verde (ola 24-nov: sin botonera). */
+  await elegirEnElMenuDelPunto(page, "Pecho izquierdo");
   await page.getByTestId("continuar-posiciones").click();
 
   /* 4.3 */
@@ -84,7 +72,13 @@ test("4.3 sin scroll, nota abierta, menú a la altura de la prenda y logo sin im
   await expect(menu.locator("details.menu-tam__mas")).toHaveAttribute("open", "");
   await expect(menu.getByText("¿Algo más específico?")).toBeVisible();
 
-  const altoMenu = (await menu.boundingBox())!.height;
+  /* 2.ª VUELTA DE DISEÑO (ola 24-nov): la fila del arte (logotipos y «Subir
+   * nuevo bordado») encabeza la columna derecha; la columna completa —de esa
+   * fila al pie del menú— es la que se dimensiona con la prenda. */
+  const m = (await menu.boundingBox())!;
+  const fila = page.locator(".estudio-arte-fila");
+  const arriba = (await fila.isVisible()) ? (await fila.boundingBox())!.y : m.y;
+  const altoMenu = m.y + m.height - arriba;
   const altoPrenda = (await page.locator(".estudio-prenda-grande").first().boundingBox())!.height;
   expect(altoMenu).toBeGreaterThanOrEqual(altoPrenda - 2);
 });

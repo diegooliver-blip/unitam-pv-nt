@@ -81,14 +81,16 @@ test("los tres atrás regresan exactamente un nivel por el camino de Diego", asy
   await page.getByRole("button", { name: /sí, son sus datos/i }).click();
   await esperarPaso(page, "3");
 
+  /* «N de M · K prendas» es el paginador; el hilo del pedido tiene su propio
+   * «1 de 4 pasos cerrados» (sr-only, aria-live) y no es el que se mira. */
   /* La página del catálogo es un nivel: página 2 → «Atrás» de la pantalla →
    * página 1, sin salir del catálogo. */
   const siguiente = page.getByRole("button", { name: "Página siguiente" });
   if (await siguiente.isEnabled()) {
     await siguiente.click();
-    await expect(page.getByText(/^2 de \d+/)).toBeVisible();
+    await expect(page.getByText(/^2 de \d+ ·/)).toBeVisible();
     await botonAtras(page).click();
-    await expect(page.getByText(/^1 de \d+/)).toBeVisible();
+    await expect(page.getByText(/^1 de \d+ ·/)).toBeVisible();
     await esperarPaso(page, "3");
   }
 

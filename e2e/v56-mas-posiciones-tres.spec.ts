@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import {
   alCarrito,
@@ -48,127 +47,66 @@ async function alDondeVa(page: Page) {
   await expect(page.getByTestId("continuar-posiciones")).toBeVisible();
 }
 
-/** Dónde quedó dibujado el logotipo: centro de su caja en % de la foto. */
-async function puntoDelLogo(page: Page) {
-  const logo = page.getByTestId("logo-sobre-la-prenda");
-  await expect(logo).toBeVisible();
-  return logo.evaluate((el) => {
-    const marca = el.closest<HTMLElement>('[style*="top"]')!;
-    const foto = marca.offsetParent as HTMLElement;
-    const a = el.getBoundingClientRect();
-    const f = foto.getBoundingClientRect();
-    return {
-      x: Math.round(((a.left + a.width / 2 - f.left) / f.width) * 1000) / 10,
-      y: Math.round(((a.top + a.height / 2 - f.top) / f.height) * 1000) / 10,
-    };
-  });
-}
-
-test("cada principal con su «Más posiciones» (2 más usadas) y «Más subposiciones» con todas", async ({
-  page,
-}, info) => {
-  await alDondeVa(page);
-
-  /* 1) Las principales en su orden de importancia. */
-  const orden = [
-    "Espalda",
-    "Pecho-derecho",
-    "Pecho-izquierdo",
-    "Manga-derecha",
-    "Manga-izquierda",
-    "Cuello-derecho",
-    "Cuello-izquierdo",
-    "Frente-centrado",
-  ];
-  const filas = await page
-    .locator('[role="switch"][data-testid^="parte-"]')
-    .evaluateAll((bs) => bs.map((b) => b.getAttribute("data-testid")!.slice("parte-".length)));
-  const principales = filas.filter((f) => orden.includes(f));
-  expect(principales.length).toBeGreaterThan(1);
-  expect(principales).toEqual([...principales].sort((a, b) => orden.indexOf(a) - orden.indexOf(b)));
-  expect(filas.slice(0, principales.length)).toEqual(principales);
-  /* Ya no hay botón único para la prenda: cada principal trae el suyo. */
-  await expect(page.getByTestId("mas-posiciones-prenda")).toHaveCount(0);
-  await expect(page.getByTestId("mas-posiciones-Espalda")).toBeVisible();
-  await expect(page.getByTestId("mas-posiciones-Pecho-derecho")).toBeVisible();
-
-  const pendiente: boolean = JSON.parse(
-    readFileSync("datos-reales/derivados/uso-reciente-6m.json", "utf8"),
-  )._meta.pendiente;
-
-  /* 2) Espalda: plegada; al abrir, SÓLO 6, numeradas, todas de Espalda. */
-  const masEspalda = page.getByTestId("mas-posiciones-Espalda");
-  await expect(masEspalda).toHaveAttribute("aria-expanded", "false");
-  await expect(page.getByTestId("posicion-top")).toHaveCount(0);
-  await masEspalda.click();
-  const top = page.getByTestId("posicion-top");
-  await expect(top).toHaveCount(2);
-  expect(await top.evaluateAll((bs) => bs.map((b) => b.getAttribute("data-rango")))).toEqual([
-    "1",
-    "2",
-  ]);
-  for (const f of await top.evaluateAll((bs) => bs.map((b) => b.getAttribute("data-fila"))))
-    expect(f).toBe("Espalda");
-  const grupoTop = page.locator('[data-testid="top-posiciones"][data-fila="Espalda"]');
-  await expect(grupoTop).toHaveAttribute("data-fuente", pendiente ? "catalogo" : "seis-meses");
-  await expect(page.getByTestId("posicion-especifica")).toHaveCount(0);
-
-  /* 3) «Más sub posiciones» de Espalda, después de sus 6, abre SÓLO las demás
-   * de Espalda, sin repetir las del top. */
-  const sub = page.locator('[data-testid="mas-sub-posiciones"][data-fila="Espalda"]');
-  await expect(sub).toContainText(/Más subposiciones \(\d+\)/);
-  const n = Number((await sub.innerText()).match(/\((\d+)\)/)?.[1]);
-  const despuesDelTop = await grupoTop.evaluate((g) => {
-    const hijos = [...g.children];
-    const ultimaTop = hijos.map((h) => h.getAttribute("data-testid")).lastIndexOf("posicion-top");
-    const i = hijos.findIndex((h) => h.getAttribute("data-testid") === "mas-sub-posiciones");
-    return i > ultimaTop;
-  });
-  expect(despuesDelTop).toBe(true);
-  const clavesTop = await top.evaluateAll((bs) => bs.map((b) => b.getAttribute("data-clave")!));
-  await sub.click();
-  const resto = page.getByTestId("posicion-especifica");
-  await expect(resto).toHaveCount(n);
-  for (const f of await resto.evaluateAll((bs) => bs.map((b) => b.getAttribute("data-fila"))))
-    expect(f).toBe("Espalda");
-  const clavesResto = await resto.evaluateAll((bs) => bs.map((b) => b.getAttribute("data-clave")!));
-  /* TODAS, en orden de popularidad: empiezan por las 2 del top. */
-  expect(clavesResto.slice(0, 2)).toEqual(clavesTop);
-  await expect(top).toHaveCount(0);
-  await page.screenshot({ path: info.outputPath("mas-sub-posiciones-espalda.png") });
-
-  /* Pecho derecho: su propio «Más posiciones» con SÓLO 3, todas suyas. */
-  await page.getByTestId("mas-posiciones-Pecho-derecho").click();
-  await expect(page.getByTestId("posicion-especifica")).toHaveCount(0);
-  await expect(top).toHaveCount(2);
-  for (const f of await top.evaluateAll((bs) => bs.map((b) => b.getAttribute("data-fila"))))
-    expect(f).toBe("Pecho derecho");
-  if (pendiente)
-    await expect(page.getByTestId("orden-por-catalogo")).toContainText("uso de 6 meses pendiente");
-  else await expect(page.getByTestId("orden-por-catalogo")).toHaveCount(0);
-  await page.locator('[data-testid="mas-sub-posiciones"][data-fila="Pecho derecho"]').click();
-  await expect(resto.first()).toBeVisible();
-  for (const f of await resto.evaluateAll((bs) => bs.map((b) => b.getAttribute("data-fila"))))
-    expect(f).toBe("Pecho derecho");
-
-  /* Elegir una del resto la asigna a su principal y cierra. */
-  const elegida = resto.and(page.locator(":enabled")).first();
-  const clave = (await elegida.getAttribute("data-clave"))!;
-  const fila = (await elegida.getAttribute("data-fila"))!;
-  await elegida.click();
-  await expect(page.getByTestId("posicion-especifica")).toHaveCount(0);
-  await expect(page.getByTestId(`parte-${fila.replace(/\s+/g, "-")}`)).toHaveAttribute(
-    "aria-checked",
-    "true",
-  );
-  const claves = await page.evaluate(() => {
+/** Las claves de posición que el borrador guardó en la primera partida. */
+async function clavesEnElPedido(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
     const b = JSON.parse(localStorage.getItem("unitam:borrador") ?? "null") as {
       partidas: { renglones: { elecciones: Record<string, unknown> }[] }[];
     } | null;
     return Object.keys(b?.partidas[0]?.renglones[0]?.elecciones ?? {});
   });
-  expect(claves).toContain(clave);
+}
+
+/* OLA 24-NOV (Diego, orden 9): la botonera de posiciones se fue. Lo que antes
+ * vivía en «Más posiciones» de cada principal ahora es el CLIC DERECHO sobre su
+ * punto verde: a lo más las 6 más usadas DE ESA región y «Ver todas (N)» con
+ * todas, sin mezclar regiones. Elegir una deja esa clave en el pedido. */
+test("cada punto verde trae su menú: 6 más usadas de su región y «Ver todas (N)»", async ({
+  page,
+}, info) => {
+  await alDondeVa(page);
+  await page.getByTestId("logotipo-para-asignar").first().click();
+  await expect(page.locator('[data-testid^="mas-posiciones-"]')).toHaveCount(0);
+  await expect(page.locator('[data-testid^="parte-"][role="switch"]')).toHaveCount(0);
+
+  const menu = page.getByTestId("menu-del-punto");
+  const renglones = menu.getByTestId("menu-del-punto-renglon");
+  const punto = page.locator('button[data-punto-parte="Pecho derecho"]');
+  await expect(punto).toBeVisible({ timeout: 15_000 });
+  await punto.click({ button: "right" });
+  await expect(menu).toBeVisible();
+  await expect(menu).toHaveAttribute("data-parte", "Pecho derecho");
+  const n6 = await renglones.count();
+  expect(n6).toBeGreaterThan(0);
+  expect(n6).toBeLessThanOrEqual(6);
+  await expect(renglones.first()).toHaveAttribute("data-mas-usada", "si");
+  const top = await renglones.evaluateAll((bs) => bs.map((b) => b.getAttribute("data-clave")!));
+
+  const todas = menu.getByTestId("menu-del-punto-ver-todas");
+  if (await todas.count()) {
+    const n = Number((await todas.innerText()).match(/\((\d+)\)/)?.[1]);
+    expect(n).toBeGreaterThan(n6);
+    await todas.click();
+    await expect(renglones).toHaveCount(n);
+    const claves = await renglones.evaluateAll((bs) =>
+      bs.map((b) => b.getAttribute("data-clave")!),
+    );
+    /* Todas, sin repetir, y las del top siguen ahí. */
+    expect(new Set(claves).size).toBe(claves.length);
+    for (const k of top) expect(claves).toContain(k);
+    await expect(todas).toHaveCount(0);
+  }
+  await page.screenshot({ path: info.outputPath("menu-del-punto-pecho-derecho.png") });
+
+  /* Elegir la última del menú la asigna con SU clave. */
+  const elegida = renglones.last();
+  const clave = (await elegida.getAttribute("data-clave"))!;
+  await elegida.click();
+  await expect(menu).toBeHidden();
+  await expect.poll(() => clavesEnElPedido(page)).toContain(clave);
+  await expect(
+    page.locator('[data-testid="posicion-ocupada-en-la-prenda"][data-punto-parte="Pecho derecho"]'),
+  ).toHaveCount(1);
   /* La leyenda roja por fila se QUITÓ (Diego, 2026-10-23 tarde: no se leía). */
   await expect(page.getByTestId("medida-maxima-de-la-posicion")).toHaveCount(0);
-  void puntoDelLogo;
 });

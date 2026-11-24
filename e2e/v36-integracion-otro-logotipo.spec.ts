@@ -29,7 +29,7 @@ async function subir(page: Page, color: string, nombre: string) {
   await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
 }
 
-test("paso 3: hasta 3 logotipos distintos, cada uno en su posición y editable", async ({
+test("paso 3: tres logotipos distintos (tope de 10 por pedido), cada uno en su posición y editable", async ({
   page,
 }) => {
   test.setTimeout(420_000);
@@ -60,10 +60,12 @@ test("paso 3: hasta 3 logotipos distintos, cada uno en su posición y editable",
   await subir(page, "#1f4fbf", "logo-2.png");
   await page.screenshot({ path: `${CAPTURAS}/3-dos-logotipos.png` });
 
-  /* El 3.º, también sin posición; el 4.º ya no se ofrece. */
+  /* El 3.º, también sin posición. El tope ya no es 3 por prenda sino 10 por
+   * pedido (Diego, 2026-10-23; `MAX_LOGOTIPOS_POR_PEDIDO`, DEFINIDO): con 3
+   * se sigue ofreciendo otro y no sale el aviso del tope. */
   await agregar.click();
   await subir(page, "#1e8449", "logo-3.png");
-  await expect(agregar).toHaveCount(0);
-  await expect(lista.getByTestId("tope-de-logotipos")).toBeVisible();
+  await expect(agregar).toHaveCount(1);
+  await expect(page.getByTestId("tope-de-logotipos")).toHaveCount(0);
   await page.screenshot({ path: `${CAPTURAS}/4-tres-logotipos.png`, fullPage: true });
 });

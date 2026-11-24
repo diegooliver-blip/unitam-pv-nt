@@ -41,7 +41,11 @@ for (const v of [
      * menú empieza en sus pestañas; la regla (07-oct) es la misma: arrancan
      * al mismo borde superior. */
     const prenda = page.locator(".estudio-prenda-grande");
-    const panel = page.getByTestId("pestanas-del-estudio");
+    /* 2.ª VUELTA DE DISEÑO (ola 24-nov, f6a781ca): los logotipos para asignar y
+     * «Subir nuevo bordado» ENCABEZAN el panel derecho (`.estudio-arte-fila`),
+     * arriba del inspector; el panel arranca ahí, no en sus pestañas. */
+    const fila = page.locator(".estudio-arte-fila");
+    const panel = (await fila.isVisible()) ? fila : page.getByTestId("pestanas-del-estudio");
     await expect(prenda).toBeVisible();
     await expect(panel).toBeVisible();
     const a = (await prenda.boundingBox())!;
