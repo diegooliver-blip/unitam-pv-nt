@@ -285,12 +285,15 @@ export const TITULO_FUERA_DEL_BASTIDOR = "Medida fuera del bastidor";
  * Fuera del bastidor se puede continuar; el aviso se queda visible hasta que
  * la medida vuelva a caber y viaja con la elección (`Eleccion.medidaFueraDeLimite`)
  * para que el resumen lo enseñe. */
-export const AVISO_PUEDE_CONTINUAR = "Puedes continuar, pero Bordados deberá revisarlo.";
+/* Diego, 2026-11-24 (orden 11): «si la medida no cabe en la posición, el botón
+ * de continuar se deshabilita» (vuelve la regla del 2026-10-15; el aviso que
+ * dejaba continuar, del 2026-10-16, queda sustituido). */
+export const AVISO_NO_CONTINUA = "Corrige la medida para continuar.";
 
 /** El aviso completo que viaja con la elección (o undefined si cabe). */
 export function avisoFueraDeLimite(v: VeredictoDelBastidor | null | undefined): string | undefined {
   return v && !v.cabe
-    ? `${v.que ?? TITULO_FUERA_DEL_BASTIDOR} ${AVISO_PUEDE_CONTINUAR}`
+    ? `${v.que ?? TITULO_FUERA_DEL_BASTIDOR} ${AVISO_NO_CONTINUA}`
     : undefined;
 }
 

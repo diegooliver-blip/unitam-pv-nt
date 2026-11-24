@@ -22,7 +22,7 @@ import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 import { bordadosDeRenglon } from "@/lib/calculo";
 import { logosSinPosicion, motivoSinPosicion } from "@/lib/logo-sin-posicion";
 import {
-  AVISO_PUEDE_CONTINUAR,
+  AVISO_NO_CONTINUA,
   medidasFueraDelBastidor,
   TITULO_FUERA_DEL_BASTIDOR,
 } from "@/lib/medida-libre";
@@ -264,8 +264,9 @@ export function revisarCierre(
     puntos.push({
       id: `fuera-del-bastidor-${f.partida}-${f.clave}`,
       titulo: TITULO_FUERA_DEL_BASTIDOR,
-      estado: "avisa",
-      detalle: `${f.que} ${AVISO_PUEDE_CONTINUAR}`,
+      /* 2026-11-24 (Diego, orden 11): vuelve a bloquear. */
+      estado: "bloquea",
+      detalle: `${f.que} ${AVISO_NO_CONTINUA}`,
       paso: 2,
     });
 
@@ -527,8 +528,9 @@ export function bloqueosConPaso(c: ContextoDeLevantar): BloqueoConPaso[] {
 
   /* 2026-10-15 · un logotipo elegido en 4.1 sin posición en 4.2. */
   for (const l of logosSinPosicion(c.partidas)) falta("pedido", motivoSinPosicion(l));
-  /* 2026-10-15 · medida escrita fuera del bastidor: desde el 2026-10-16
-   * (Diego) ya NO frena «Levantar»; queda como aviso (`puntosDelCierre`). */
+  /* 2026-10-15 · medida escrita fuera del bastidor: del 2026-10-16 al 24-nov sólo
+   * avisaba; desde el 2026-11-24 (Diego, orden 11) vuelve a frenar «Levantar». */
+  for (const f of medidasFueraDelBastidor(c.partidas)) falta("pedido", f.que ?? TITULO_FUERA_DEL_BASTIDOR);
 
   /* D5 (Diego, 2026-10-14) · «CONFIRMAR TELA DE MUESTRA» frena «Levantar el
    * pedido», no sólo la campana: se resuelve en 5 · Pedido, «Telas de muestra». */

@@ -182,7 +182,10 @@ test("logotipo de cliente: tinta a su cm real y sin punto verde encima", async (
   for (let k = 1; k <= 15; k++)
     await page.mouse.move(x0 + ((x1 - x0) * k) / 15, y0 + ((y1 - y0) * k) / 15);
   await page.mouse.up();
-  await expect(page.getByTestId("parte-Pecho-izquierdo")).toHaveAttribute("data-puesta", "si");
+  await expect(page.locator('[data-punto-parte="Pecho izquierdo"]').first()).toHaveAttribute(
+    "data-puesta",
+    /.+/,
+  );
   await expect(page.locator('.prenda-lente[data-al-soltar="si"]')).toHaveCount(0, {
     timeout: 5_000,
   });

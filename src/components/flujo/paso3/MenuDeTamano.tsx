@@ -79,7 +79,7 @@ import { medidaDelAjuste } from "@/components/flujo/ficha-del-pedido";
 import { cmDeTamano } from "@/lib/bordado";
 import { arteDeEleccion } from "./vistas";
 import {
-  AVISO_PUEDE_CONTINUAR,
+  AVISO_NO_CONTINUA,
   ajustarAlAro,
   avisoAjustadoAlAro,
   avisoFueraDeLimite,
@@ -862,7 +862,7 @@ export function MenuDeTamano({
                     data-origen={veredicto.origen}
                     className="menu-tam__libre-error"
                   >
-                    {veredicto.que} <b>{AVISO_PUEDE_CONTINUAR}</b>
+                    {veredicto.que} <b>{AVISO_NO_CONTINUA}</b>
                   </p>
                 )}
                 {rev && rev.cabe && rev.tallasSinMedida.length > 0 && (

@@ -61,12 +61,14 @@ test("tres posiciones, un tamaño cada una, el mismo logotipo y todas en sus vis
   const logo = page.getByTestId("logotipo-para-asignar").first();
   await expect(logo).toContainText("Sin posición");
   await logo.click();
-  await page.getByTestId("parte-Pecho-izquierdo").click();
+  await page.locator('[data-punto-parte="Pecho izquierdo"]').first().click();
   await expect(logo).not.toContainText("Sin posición");
-  await page.getByTestId("parte-Espalda").click();
-  await page.getByTestId("parte-Manga-derecha").click();
+  await page.locator('[data-punto-parte="Espalda"]').first().click();
+  await page.locator('[data-punto-parte="Manga derecha"]').first().click();
   for (const parte of ["Pecho-izquierdo", "Espalda", "Manga-derecha"])
-    await expect(page.getByTestId(`parte-${parte}`)).toHaveAttribute("aria-checked", "true");
+    await expect(
+      page.locator(`[data-punto-parte="${parte.replace(/-/g, " ")}"]`).first(),
+    ).toHaveAttribute("data-puesta", /.+/);
   await page.getByTestId("continuar-posiciones").click();
   await expect(page.getByRole("button", { name: /GENERAR MI BORDADO/i })).toBeVisible();
   await expect(panel).toBeVisible();

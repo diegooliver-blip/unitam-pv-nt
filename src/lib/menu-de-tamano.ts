@@ -27,7 +27,7 @@ import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 import { logosSinPosicion, motivoSinPosicion } from "@/lib/logo-sin-posicion";
 import {
-  AVISO_PUEDE_CONTINUAR,
+  AVISO_NO_CONTINUA,
   medidasFueraDelBastidor,
   TITULO_FUERA_DEL_BASTIDOR,
 } from "@/lib/medida-libre";
@@ -293,10 +293,10 @@ export function paraLevantarDelEstudio(partidas: Partida[]): LineaParaLevantar[]
     {
       id: "medida",
       titulo: TITULO_FUERA_DEL_BASTIDOR.replace("fuera del", "dentro del"),
-      /* 2026-10-16 (Diego): fuera del bastidor ya no falta; AVISA. */
-      listo: true,
-      avisa: fueraDelBastidor.length > 0,
-      detalle: fueraDelBastidor[0] ? `${fueraDelBastidor[0].que} ${AVISO_PUEDE_CONTINUAR}` : "",
+      /* 2026-11-24 (Diego, orden 11): fuera del bastidor vuelve a faltar. */
+      listo: fueraDelBastidor.length === 0,
+      avisa: false,
+      detalle: fueraDelBastidor[0] ? `${fueraDelBastidor[0].que} ${AVISO_NO_CONTINUA}` : "",
     },
     {
       id: "precio",

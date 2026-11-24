@@ -89,7 +89,7 @@ async function bordarLaPrenda(page: Page, nombre: RegExp, texto: string) {
   await expect(page.getByTestId("prenda-sin-posiciones")).toHaveCount(0);
 
   await asignarPosicion(page, "Pecho izquierdo");
-  await expect(page.getByTestId("parte-Pecho-izquierdo")).toHaveCount(0);
+  await expect(page.locator('[data-punto-parte="Pecho izquierdo"]').first()).toHaveCount(0);
   /* MENÚ ÚNICO DE 4.3 (2026-10-15): el pecho izquierdo es una fila del menú y
    * se edita en el inspector de la fila seleccionada (un texto no trae las
    * acciones del archivo de logotipo; su ajuste es el tamaño). */

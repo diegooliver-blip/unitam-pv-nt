@@ -75,7 +75,10 @@ test("arrastrar el 2.º logotipo a pecho izquierdo deja los dos; el menú lleva 
     await page.mouse.move(x0 + ((x1 - x0) * k) / 15, y0 + ((y1 - y0) * k) / 15);
   await page.mouse.up();
 
-  await expect(page.getByTestId("parte-Pecho-izquierdo")).toHaveAttribute("data-puesta", "si");
+  await expect(page.locator('[data-punto-parte="Pecho izquierdo"]').first()).toHaveAttribute(
+    "data-puesta",
+    /.+/,
+  );
   /* Los dos siguen: el 1 sin posición, el 2 en pecho izquierdo. */
   await expect(logos).toHaveCount(2);
   await expect(logos.nth(0)).toHaveAttribute("data-sin-posicion", "si");
@@ -84,8 +87,11 @@ test("arrastrar el 2.º logotipo a pecho izquierdo deja los dos; el menú lleva 
   /* El 1, desde el menú, a Espalda: la prenda gira a la espalda. */
   await logos.nth(0).click();
   await expect(logos.nth(0)).toHaveAttribute("data-seleccionado", "si");
-  await page.getByTestId("parte-Espalda").click();
-  await expect(page.getByTestId("parte-Espalda")).toHaveAttribute("data-puesta", "si");
+  await page.locator('[data-punto-parte="Espalda"]').first().click();
+  await expect(page.locator('[data-punto-parte="Espalda"]').first()).toHaveAttribute(
+    "data-puesta",
+    /.+/,
+  );
   await expect(logos).toHaveCount(2);
   await expect(logos.nth(0)).not.toHaveAttribute("data-sin-posicion", "si");
   await expect(

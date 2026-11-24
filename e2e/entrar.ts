@@ -416,6 +416,37 @@ export async function abrirTalla(page: Page, indice: number | string = 0) {
   return campo;
 }
 
+/** Toca el punto verde LIBRE de `parte` (o el primero libre): pone el
+ *  logotipo tomado en la posición más usada de esa región (Diego, 2026-11-24). */
+export async function tocarPunto(page: Page, parte?: string): Promise<void> {
+  const punto = parte
+    ? page.locator(`button[data-punto-parte="${parte}"]`)
+    : page.locator("button[data-punto-parte]");
+  await expect(punto.first()).toBeVisible({ timeout: 15_000 });
+  await punto.first().click();
+}
+
+/** Abre el menú del punto (clic derecho) y elige el renglón de `clave` (o el
+ *  primero): el bordado queda en ESA subposición. */
+export async function elegirEnElMenuDelPunto(
+  page: Page,
+  parte: string,
+  clave?: string,
+): Promise<void> {
+  await page.locator(`[data-punto-parte="${parte}"]`).first().click({ button: "right" });
+  const menu = page.getByTestId("menu-del-punto");
+  await expect(menu).toBeVisible();
+  if (clave && (await menu.locator(`[data-clave="${clave}"]`).count()) === 0) {
+    const todas = page.getByTestId("menu-del-punto-ver-todas");
+    if (await todas.isVisible()) await todas.click();
+  }
+  const r = clave
+    ? menu.locator(`[data-clave="${clave}"]`)
+    : menu.locator('[data-testid="menu-del-punto-renglon"], [data-testid="menu-del-punto-texto"]');
+  await r.first().click();
+  await expect(menu).toBeHidden();
+}
+
 /**
  * PESTAÑA «POSICIÓN» DEL ESTUDIO DE BORDADO CON EL LOGOTIPO YA ELEGIDO. El
  * logotipo del 4.1 llega «sin posición»: se toca su tarjeta flotante (con uno
@@ -436,11 +467,14 @@ export async function asignarPosicion(page: Page, parte?: string): Promise<void>
   /* SUBIR NO ES ASIGNAR (Diego, 2026-10-26): ya nada se coloca solo al abrir
    * «Tamaño y ajustes». Sin `parte`, si ninguna parte lleva logotipo todavía,
    * la prueba pone uno ella misma (la más usada), como lo haría quien atiende. */
+  /* LA BOTONERA DE POSICIONES SE FUE (Diego, 2026-11-24, orden 9): la posición
+   * se asigna tocando el PUNTO VERDE de la prenda (`data-punto-parte`); el
+   * ocupado es `posicion-ocupada-en-la-prenda` con la misma parte. */
   const sinPoner = parte
     ? (await page
-        .getByTestId(`parte-${parte.replace(/\s+/g, "-")}`)
-        .getAttribute("data-puesta")) !== "si"
-    : (await page.locator('[data-testid^="parte-"][data-puesta="si"]').count()) === 0;
+        .locator(`[data-testid="posicion-ocupada-en-la-prenda"][data-punto-parte="${parte}"]`)
+        .count()) === 0
+    : (await page.getByTestId("posicion-ocupada-en-la-prenda").count()) === 0;
   /* SUBIR NO ES ASIGNAR (Diego, 2026-10-26; `alAjustes` en paso3/Editor.tsx):
    * abrir «Tamaño y ajustes» ya no coloca solo al logotipo que espera en la
    * bandeja, y la pestaña sigue encendida con él «Sin posición». Si alguno
@@ -451,16 +485,7 @@ export async function asignarPosicion(page: Page, parte?: string): Promise<void>
   if (sinPoner || esperando || (await listo.isDisabled())) {
     const logos = page.getByTestId("logotipo-para-asignar");
     if ((await logos.count()) > 1) await logos.first().click();
-    if (parte) await page.getByTestId(`parte-${parte.replace(/\s+/g, "-")}`).click();
-    else {
-      /* «Más posiciones» de cada principal (Diego, 2026-10-21): se abre el de la
-       * primera parte y se toca la más usada que esté libre. */
-      const mas = page.locator('[data-testid^="mas-posiciones-"]');
-      if ((await mas.count()) > 0) await mas.first().click();
-      const top = page.getByTestId("posicion-top").and(page.locator(":enabled"));
-      if ((await top.count()) > 0) await top.first().click();
-      else await page.locator('[data-testid^="parte-"]:enabled').first().click();
-    }
+    await tocarPunto(page, parte);
   }
   await expect(listo).toBeEnabled();
   await listo.click();
@@ -507,7 +532,7 @@ export async function alTamanoEnLaPrenda(page: Page, parte?: string): Promise<vo
   await expect(generar.or(listo).first()).toBeVisible();
   /* Si «Tamaño y ajustes» ya es la pestaña abierta (la posición se asignó
    * antes, p. ej. con `asignarPosicion`), no se vuelve a «Posición»: los
-   * `parte-*` sólo existen ahí y esperarlos colgaba la prueba. */
+   * puntos libres sólo se asignan ahí y esperarlos colgaba la prueba. */
   if ((await listo.isVisible()) && (await listo.getAttribute("aria-selected")) !== "true")
     await asignarPosicion(page, parte);
   await expect(generar).toBeVisible();

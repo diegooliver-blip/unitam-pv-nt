@@ -49,8 +49,8 @@ test("tocar el logotipo y una parte que ya lo lleva no la apaga", async ({ page 
   await alDondeVa(page);
 
   const logo = page.getByTestId("logotipo-para-asignar").first();
-  const espalda = page.getByTestId("parte-Espalda");
-  const pecho = page.getByTestId("parte-Pecho-izquierdo");
+  const espalda = page.locator('[data-punto-parte="Espalda"]').first();
+  const pecho = page.locator('[data-punto-parte="Pecho izquierdo"]').first();
   await expect(logo).toContainText("Sin posición");
   /* Desde el 2026-10-19 el logotipo se queda tomado tras ponerlo y tocarlo otra
    * vez lo suelta: «tomar» sólo toca si no está tomado. */
@@ -61,21 +61,21 @@ test("tocar el logotipo y una parte que ya lo lleva no la apaga", async ({ page 
   /* Logotipo → Espalda: se coloca. */
   await logo.click();
   await espalda.click();
-  await expect(espalda).toHaveAttribute("data-puesta", "si");
+  await expect(espalda).toHaveAttribute("data-puesta", /.+/);
   await expect(logo).toContainText("Espalda");
 
   /* Otra parte con el mismo logotipo: se copia. */
   await tomar();
   await pecho.click();
-  await expect(pecho).toHaveAttribute("data-puesta", "si");
-  await expect(espalda).toHaveAttribute("data-puesta", "si");
+  await expect(pecho).toHaveAttribute("data-puesta", /.+/);
+  await expect(espalda).toHaveAttribute("data-puesta", /.+/);
 
   /* Volver a tocar el logotipo y una parte que YA lo lleva: no se borra. */
   await tomar();
   await espalda.click();
   await page.waitForTimeout(300);
-  await expect(espalda).toHaveAttribute("data-puesta", "si");
-  await expect(pecho).toHaveAttribute("data-puesta", "si");
+  await expect(espalda).toHaveAttribute("data-puesta", /.+/);
+  await expect(pecho).toHaveAttribute("data-puesta", /.+/);
   await expect(logo).toContainText("Espalda");
 
   /* Apagar explícito (sin logotipo tocado) sí quita. Desde el 2026-10-19 el
@@ -83,6 +83,6 @@ test("tocar el logotipo y una parte que ya lo lleva no la apaga", async ({ page 
   if ((await logo.getAttribute("data-seleccionado")) === "si") await logo.click();
   await expect(logo).not.toHaveAttribute("data-seleccionado", "si");
   await pecho.click();
-  await expect(pecho).not.toHaveAttribute("data-puesta", "si");
-  await expect(espalda).toHaveAttribute("data-puesta", "si");
+  await expect(pecho).not.toHaveAttribute("data-puesta", /.+/);
+  await expect(espalda).toHaveAttribute("data-puesta", /.+/);
 });

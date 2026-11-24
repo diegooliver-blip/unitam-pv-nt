@@ -67,7 +67,7 @@ test("tocar el logotipo 1 y Pecho izquierdo pone al 1, no al 2", async ({ page }
   const logos = await dosLogotiposSinPosicion(page);
   await logos.nth(0).click();
   await expect(logos.nth(0)).toHaveAttribute("data-seleccionado", "si");
-  await page.getByTestId("parte-Pecho-izquierdo").click();
+  await page.locator('[data-punto-parte="Pecho izquierdo"]').first().click();
   await expect(logos).toHaveCount(2);
   await expect(logos.nth(0)).toContainText(/En Pecho izquierdo/);
   await expect(logos.nth(0)).toHaveAttribute("data-seleccionado", "si");
@@ -82,7 +82,7 @@ test("con el 2 en Pecho izquierdo, tocar el 1 lo toma y Pecho derecho es para el
   const logos = await dosLogotiposSinPosicion(page);
   await logos.nth(1).click();
   await expect(logos.nth(1)).toHaveAttribute("data-seleccionado", "si");
-  await page.getByTestId("parte-Pecho-izquierdo").click();
+  await page.locator('[data-punto-parte="Pecho izquierdo"]').first().click();
   await expect(logos.nth(1)).toContainText(/En Pecho izquierdo/);
   await expect(logos.nth(0)).toContainText(/Sin posici/);
 
@@ -90,7 +90,7 @@ test("con el 2 en Pecho izquierdo, tocar el 1 lo toma y Pecho derecho es para el
   await expect(logos.nth(0)).toHaveAttribute("data-seleccionado", "si");
   await expect(logos.nth(1)).not.toHaveAttribute("data-seleccionado", "si");
   await expect(logos.nth(0)).toContainText(/Sin posici/);
-  await page.getByTestId("parte-Pecho-derecho").click();
+  await page.locator('[data-punto-parte="Pecho derecho"]').first().click();
   await expect(logos).toHaveCount(2);
   await expect(logos.nth(0)).toContainText(/En Pecho derecho/);
   await expect(logos.nth(1)).toContainText(/En Pecho izquierdo/);
