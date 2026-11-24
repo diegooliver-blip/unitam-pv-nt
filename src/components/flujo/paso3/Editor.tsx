@@ -1096,6 +1096,7 @@ export function Editor({
   /* 2026-10-15: el «Siguiente» del logotipo ya no va al tamaño sino a «Dónde
    * va» (4.2); el tamaño (4.3) se abre desde ahí. Se conserva el nombre. */
   const irAlTamano = () => {
+    setAjustesCerrados(false);
     setReteniendo(false);
     setLogoConBotonPropio(false);
     setAlTamano((m) => ({ ...m, [enfocada]: true }));
@@ -1625,6 +1626,7 @@ export function Editor({
      * interacción más lenta del estudio (≈160–208 ms). Como transición, React
      * pinta el toque de inmediato y arma el menú en trozos; se muestra y se
      * calcula exactamente lo mismo. */
+    setAjustesCerrados(false);
     startTransition(() => {
       if (prim) {
         setEnfocada(prim.clave);
@@ -1637,6 +1639,8 @@ export function Editor({
   };
   /** Pestaña «Posición»: lo que hacía «Atrás» desde el tamaño. */
   const aPosiciones = () => {
+    /* Cerrar «Tamaño y ajustes» a mano se respeta (abierto por omisión, 24-nov). */
+    setAjustesCerrados(true);
     setAMano(null);
     setSeccion("donde");
   };
@@ -1820,6 +1824,31 @@ export function Editor({
     return () => a.cancel();
   }, [aterrizaMov]);
 
+  /* «TAMAÑO Y AJUSTES» ABIERTO POR OMISIÓN (Diego, 2026-11-24 noche: «el menú
+   * de tamaño y ajustes habilitado y abierto por omisión»). Restituye lo
+   * DEFINIDO el 2026-10-20 («al colocarlo el menú pasa solo a sus ajustes»),
+   * que se había perdido: al entrar al estudio, al colocar en un punto verde o
+   * al tomar un logotipo, si lo enfocado ya tiene posición la pestaña abierta
+   * es «Tamaño y ajustes». Se puede cerrar: tocar «Posición» la deja cerrada
+   * hasta que se tome otro logotipo o se vuelva a abrir. */
+  const [ajustesCerrados, setAjustesCerrados] = useState(false);
+  useEffect(() => setAjustesCerrados(false), [logoSel]);
+  const enfocadaPuesta =
+    Boolean(renglon?.elecciones[enfocada]) &&
+    !estacionadas.has(enfocada) &&
+    enfocada !== provisional;
+  const primeraPuesta = marcadas.find((x) => !estacionadas.has(x.clave))?.clave ?? null;
+  const abrirAjustesSolo =
+    seccion === "donde" && !ventanaLogo && !ventanaMover && !ajustesCerrados
+      ? enfocadaPuesta
+        ? enfocada
+        : primeraPuesta
+      : null;
+  /** `abrirTamanoEn` se declara más abajo (después del retorno temprano). */
+  const abrirTamanoRef = useRef<((clave: string) => void) | null>(null);
+  useEffect(() => {
+    if (abrirAjustesSolo) abrirTamanoRef.current?.(abrirAjustesSolo);
+  }, [abrirAjustesSolo]);
   if (!renglon) return null;
 
   /* ¿EL ERP TIENE MEDIDAS PARA ESTA TALLA EN ALGUNA PARTE? Si en ninguna,
@@ -3026,6 +3055,7 @@ export function Editor({
     setAMano(null);
     setAlTamano((m) => ({ ...m, [clave]: true }));
   };
+  abrirTamanoRef.current = abrirTamanoEn;
   /** «Reemplazar archivo»: abre su `Logo` y le pide quitar el arte actual. */
   const reemplazarArchivoEn = (clave: string) => {
     const e = renglon.elecciones[clave];
@@ -3827,6 +3857,17 @@ export function Editor({
                 <MapPin className="size-3.5" aria-hidden />
                 Posición
               </button>
+              {/* LA PISTA DE LOS PUNTOS, CHICA (Diego, 2026-11-24 noche: «en otro
+               * lado o más chica, como en 2 renglones»). Era el estado vacío de
+               * «Posición» en letra grande; ahora son dos renglones en la fila de
+               * las pestañas, a la vista en las dos. Fuera del escenario: ahí no
+               * van leyendas (DEFINIDO 2026-10-20). */}
+              {libresEnEstaVista.length > 0 && (
+                <p className="estudio-pista-puntos" data-testid="ayuda-puntos">
+                  <span>Toca un punto verde: va en su posición más usada.</span>
+                  <span>Para otra, clic derecho o mantén presionado el punto.</span>
+                </p>
+              )}
               <button
                 type="button"
                 role="tab"
@@ -4047,13 +4088,8 @@ export function Editor({
                * verde es la única forma. Toque = su posición más usada; clic
                * derecho (PC) o mantener presionado (tablet) = las 6 más usadas de
                * esa región para lo que se asigna, logo o texto; arrastrar mueve. */}
-              <p
-                className="mt-2 text-[12px] leading-snug text-muted-foreground"
-                data-testid="ayuda-puntos"
-              >
-                Toca un punto verde de la prenda para ponerlo en su posición más usada. Para otra,
-                clic derecho o mantén presionado el punto.
-              </p>
+              {/* La instrucción de los puntos se mudó al escenario (24-nov noche):
+               * `ayuda-puntos`, pista chica de 2 renglones bajo la prenda. */}
               {/* REGIONES DEL ERP QUE LA FOTO NO SABE DIBUJAR: se dicen en una
                * línea gris en vez de callarlas (restricciones-posiciones.ts). */}
               {delErp.sinVista && (
@@ -5008,11 +5044,21 @@ export function Editor({
                   camara.s > 1
                     ? `translate(${camara.x}%, ${camara.y}%) scale(${camara.s})`
                     : undefined,
-                touchAction: camara.s > 1 ? "none" : undefined,
+                /* EL PELLIZCO ES DE LA CÁMARA, NUNCA DEL NAVEGADOR (bug 24-nov
+                 * noche, «hice zoom y se quedó la imagen como bugueada»): sin
+                 * `touch-action` a 100 % el pellizco lo tomaba el navegador y
+                 * acercaba la PÁGINA entera (visualViewport.scale = 4); el estudio
+                 * quedaba agrandado, recortado y sin controles a la vista, y
+                 * «−»/«100 %» no lo regresaban. A 100 % se deja desplazar con un
+                 * dedo; el pellizco llega siempre a `onPointerMove`. */
+                touchAction: camara.s > 1 ? "none" : "pan-x pan-y",
                 cursor: camara.s > 1 ? "grab" : undefined,
               }}
               onPointerDown={(ev) => {
                 if ((ev.target as Element).closest("button, a, input, [data-punto-parte]")) return;
+                /* Un dedo que se soltó fuera de la vista (a 100 % no hay captura)
+                 * no debe quedarse contando en el próximo pellizco. */
+                if (ev.isPrimary) dedosCamara.current.clear();
                 dedosCamara.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
                 if (dedosCamara.current.size === 1 && camara.s <= 1) return;
                 ev.currentTarget.setPointerCapture?.(ev.pointerId);
