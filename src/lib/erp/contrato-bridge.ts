@@ -523,6 +523,30 @@ export const PedidoDelErp = z.object({
       produccion: z.string().nullable(),
       rastreo: z.string().nullable(),
       comentarios: z.string().nullable(),
+      /** Detalle por partida (spu_Pedidos_Rpt.sql:280-307). Ausente = no se leyó. */
+      partidas: z
+        .array(
+          z.object({
+            numPart: z.string(),
+            precio: z.number(),
+            importe: z.number(),
+            personalizada: z.boolean(),
+            surtida: z.number(),
+            porSurtir: z.number(),
+          }),
+        )
+        .optional(),
+      /** Precio de cada logotipo por partida (pvPedKitLog; :139-150, :353-357). */
+      logos: z
+        .array(
+          z.object({
+            numPart: z.string(),
+            logo: z.string(),
+            claveTamano: z.string(),
+            precio: z.number(),
+          }),
+        )
+        .optional(),
     })
     .optional(),
 });

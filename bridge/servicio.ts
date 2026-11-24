@@ -210,6 +210,30 @@ LEFT JOIN pvuPaqueterias paq ON paq.Id_Paqueteria = o.Id_Paqueteria
 LEFT JOIN pvCatSucursal a ON a.cve_sucursal = o.Sucursal
 WHERE p.cve_sucursal = @suc AND p.serie = @serie AND p.folio = @folio`;
 
+/** 2026-11-24 · Detalle de la hoja oficial, SELECT puro copiado de
+ *  spu_Pedidos_Rpt.sql:280-307 (partidas: precio, importe, surtido; una partida
+ *  con logotipo o cinta va «personalizada» y el SP deja sus cantidades en blanco)
+ *  y :139-150 + :353-357 (precio de cada logotipo de pvPedKitLog, en 0 si el
+ *  pedido trae el logo incluido, concostologo = 'S'). */
+export const SQL_PARTIDAS_HOJA = `SELECT TOP 500 RTRIM(m.num_part) AS numPart,
+  CASE WHEN p.ivaincluido = 'S' THEN m.preciociva ELSE m.preciou END AS precio,
+  m.cantidad * CASE WHEN p.ivaincluido = 'S' THEN m.preciociva ELSE m.preciou END AS importe,
+  CASE WHEN EXISTS (SELECT 1 FROM pvPedKitLog k WHERE k.cve_sucursal = m.cve_sucursal AND k.serie = m.serie AND k.folio = m.folio AND k.num_part = m.num_part)
+         OR EXISTS (SELECT 1 FROM pvpedcintas c WHERE c.cve_sucursal = m.cve_sucursal AND c.serie = m.serie AND c.folio = m.folio AND c.num_part = m.num_part)
+       THEN 1 ELSE 0 END AS personalizada,
+  CASE WHEN m.cant_tienda > 0 THEN CASE WHEN ISNULL(m.csurtida,0) > m.cant_tienda THEN m.cant_tienda ELSE CASE WHEN ISNULL(m.csurtida,0) = 0 THEN m.cant_tienda ELSE ISNULL(m.csurtida,0) END END ELSE 0 END AS surtida,
+  CASE WHEN m.cant_tienda > 0 THEN CASE WHEN ISNULL(m.csurtida,0) > m.cant_tienda THEN m.cantidad - m.cant_tienda ELSE CASE WHEN ISNULL(m.csurtida,0) = 0 THEN m.cantidad - m.cant_tienda ELSE m.cantidad - m.csurtida END END ELSE m.cantidad END AS porSurtir
+FROM pvPedMod m
+JOIN pvpedidos p ON p.cve_sucursal = m.cve_sucursal AND p.serie = m.serie AND p.folio = m.folio
+WHERE m.cve_sucursal = @suc AND m.serie = @serie AND m.folio = @folio`;
+
+export const SQL_LOGOS_HOJA = `SELECT TOP 500 RTRIM(k.num_part) AS numPart, RTRIM(k.logo) AS logo, RTRIM(k.cve_logotipo) AS claveTamano,
+  CASE WHEN (SELECT MAX(ISNULL(concostologo, 'N')) FROM pvpedmod x WHERE x.cve_sucursal = k.cve_sucursal AND x.serie = k.serie AND x.folio = k.folio) = 'S' THEN 0
+       WHEN p.ivaincluido = 'S' THEN k.preciociva ELSE k.preciou END AS precio
+FROM pvPedKitLog k
+JOIN pvpedidos p ON p.cve_sucursal = k.cve_sucursal AND p.serie = k.serie AND p.folio = k.folio
+WHERE k.cve_sucursal = @suc AND k.serie = @serie AND k.folio = @folio`;
+
 /** 2026-11-24 · El encabezado de la hoja OFICIAL del pedido (RptPedido del NT).
  *  Es el primer SELECT de spu_Pedidos_Rpt.sql:28-99 copiado en solo lectura:
  *  el SP no se llama porque al final INSERTA en HistCotPedImp (:426). Sin RFC,
@@ -332,7 +356,47 @@ export function crearServicio(op: Opciones) {
         timeoutMs: 15_000,
       });
       const hoja = encabezadoDeLaHoja(enc);
-      return hoja ? { hoja } : {};
+      if (!hoja) return {};
+      const params = [
+        { nombre: "suc", tipo: "varchar" as const, largo: 15, valor: suc },
+        { nombre: "serie", tipo: "varchar" as const, largo: 2, valor: serie },
+        { nombre: "folio", tipo: "varchar" as const, largo: 15, valor: folio },
+      ];
+      try {
+        const [parts, logos] = await Promise.all([
+          consultar({
+            nombre: "pedido_partidas_hoja",
+            texto: SQL_PARTIDAS_HOJA,
+            parametros: params,
+            timeoutMs: 15_000,
+          }),
+          consultar({
+            nombre: "pedido_logos_hoja",
+            texto: SQL_LOGOS_HOJA,
+            parametros: params,
+            timeoutMs: 15_000,
+          }),
+        ]);
+        const num = (v: unknown) => Number(v ?? 0) || 0;
+        const txt = (v: unknown) => String(v ?? "").trim();
+        hoja.partidas = parts.map((f) => ({
+          numPart: txt(f["numPart"]),
+          precio: num(f["precio"]),
+          importe: num(f["importe"]),
+          personalizada: num(f["personalizada"]) === 1,
+          surtida: num(f["surtida"]),
+          porSurtir: num(f["porSurtir"]),
+        }));
+        hoja.logos = logos.map((f) => ({
+          numPart: txt(f["numPart"]),
+          logo: txt(f["logo"]),
+          claveTamano: txt(f["claveTamano"]),
+          precio: num(f["precio"]),
+        }));
+      } catch {
+        /* sin detalle: la hoja dice «Sin dato» en precio e importes */
+      }
+      return { hoja };
     } catch {
       return {};
     }

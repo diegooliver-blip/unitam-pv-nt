@@ -25,8 +25,8 @@ import { aWinAnsi, partirEnRenglones } from "./hoja";
  *
  * Lo que la plantilla trae y aquí NO sale (hueco declarado en la hoja): RFC,
  * domicilio, teléfono y correos del cliente (el adaptador no los copia a
- * propósito), dirección de entrega, precio e importes por partida, cantidades
- * surtidas, la imagen de la posición, el código de barras y el QR de rastreo,
+ * propósito), dirección de entrega, la imagen de la posición (archivo aparte en el
+ * servidor del ERP), el código de barras y el QR de rastreo,
  * y la subhoja de cuentas bancarias. */
 
 export type ClienteDeLaHoja = { clave: string; nombre: string };
@@ -355,25 +355,32 @@ export async function generarHojaDePedidoErp(
   let prendas = 0;
   for (const g of agrupar(p.partidas)) {
     /* GroupHeader1 + subreporte RptPedidoPersonalizacion (148.6 por renglón). */
+    r.sitio(10);
+    r.linea(r.y + 5);
+    r.y += 10;
     if (g.logos.length) {
-      r.sitio(10);
-      r.linea(r.y + 5);
-      r.y += 10;
       for (const l of g.logos) {
         r.sitio(150);
         const y = r.y;
         r.t(l.logo, 0, y, { ancho: 69.7, bold: true });
         r.t(l.descripcionPosicion || l.posicion, 110.4, y, { ancho: 392.7 });
-        r.t(String(g.partidas.reduce((s, x) => s + x.cantidad, 0)), 545.75, y, {
-          ancho: 30,
-          der: true,
-        });
-        r.t(l.claveTamano ? `Tamaño ${l.claveTamano}` : "", 611.2, y, {
-          ancho: 189.8,
-          color: GRIS,
-        });
+        const piezas = g.partidas.reduce((s, x) => s + x.cantidad, 0);
+        r.t(String(piezas), 545.75, y, { ancho: 30, der: true });
+        /* Precio del logotipo (pvPedKitLog) e Importe = Precio × Cantidad
+         * (PersonalizacionDetalle.cs:31-34), en IMP. BRUTO e IMP. NETO. */
+        const pl = h?.logos?.find(
+          (k) =>
+            k.numPart === g.partidas[0]?.numPart &&
+            k.logo === l.logo &&
+            k.claveTamano === l.claveTamano,
+        );
+        r.t(pl ? pesos(pl.precio) : sd, 611.2, y, { ancho: 54.2, der: true });
+        r.t(pl ? pesos(pl.precio * piezas) : sd, 665.3, y, { ancho: 67.8, der: true });
+        r.t(pl ? pesos(pl.precio * piezas) : sd, 733.2, y, { ancho: 67.8, der: true });
+        if (l.claveTamano)
+          r.t(`Tamaño ${l.claveTamano}`, 435.2, y + 18, { ancho: 110, color: GRIS });
         r.caja(0, y + 18, 188.5, 126.4);
-        r.t("Imagen de la posición: no se copia del ERP", 0, y + 75, {
+        r.t("Imagen de la posición: el ERP la guarda aparte (no se lee)", 0, y + 75, {
           ancho: 188.5,
           size: 6,
           color: GRIS,
@@ -402,10 +409,15 @@ export async function generarHojaDePedidoErp(
       c("modelo", x.clave);
       c("descripcion", x.descripcion);
       c("talla", x.talla);
-      c("ped", String(x.cantidad), true);
-      c("precio", "—", true);
-      c("bruto", "—", true);
-      c("neto", "—", true);
+      /* Como spu_Pedidos_Rpt.sql:290-292: la partida personalizada deja CTD PED
+       * en blanco y SUR en 0; las demás, pedida/surtida/por surtir. */
+      const d = h?.partidas?.find((q) => q.numPart === x.numPart);
+      c("ped", d ? (d.personalizada ? "" : String(x.cantidad)) : String(x.cantidad), true);
+      c("sur", d ? String(d.personalizada ? 0 : d.surtida) : "", true);
+      c("xsur", d ? String(d.personalizada ? x.cantidad : d.porSurtir) : "", true);
+      c("precio", d ? pesos(d.precio) : sd, true);
+      c("bruto", d ? pesos(d.importe) : sd, true);
+      c("neto", d ? pesos(d.importe) : sd, true);
       prendas += x.cantidad;
       r.y += 19.2;
       for (const t of x.textos) {
