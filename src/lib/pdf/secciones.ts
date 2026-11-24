@@ -1039,12 +1039,12 @@ function cargos(e: EntradaDelPdf): Seccion {
     digitalizaciones: e.digitalizaciones ?? cargosDeDigitalizacion(conLogos),
     anticipo: e.encabezado.montoApartado,
   });
-  /* RECODIFICACIONES (Diego, 2026-10-06): logotipo de otra sucursal. El
-   * cargo no tiene artículo ni precio en el ERP: se imprime PENDIENTE. */
+  /* RECODIFICACIONES: logotipo de otra sucursal; gratis siempre desde el
+   * 2026-11-24 (Diego). */
   for (const c of recodificacionesDelPedido(conLogos))
     bloques.push({
       tipo: "renglones",
-      renglones: [{ etiqueta: textoDelCargo(c), valor: "PENDIENTE (dato demo)" }],
+      renglones: [{ etiqueta: textoDelCargo(c), valor: "$0.00 · sin costo" }],
     });
   bloques.push({
     tipo: "tabla",
