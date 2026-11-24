@@ -3433,6 +3433,9 @@ export function Editor({
       data-ventana={ventanaLogo ? "si" : undefined}
       data-con-prenda="si"
     >
+      {/* El nombre de la prenda que se edita (Diego, 2026-11-24): título del
+       * escenario, ARRIBA de él y nunca encima de la prenda. */}
+      {enEstudio && <NombreDeLaPrenda partida={partida} tallaVista={renglon?.talla} />}
       {preguntaVacia && (
         <PosicionSinLogotipo
           partida={partida}
@@ -3520,6 +3523,114 @@ export function Editor({
                 data-en={subpaso === "tamano" ? "ajustes" : "posicion"}
                 aria-hidden
               />
+            </div>
+          )}
+          {/* LA FILA DEL ARTE (ola 24-nov, 2.ª vuelta de diseño): los logotipos para
+           * asignar y «Subir nuevo bordado» salen del escenario y encabezan el panel
+           * derecho; la prenda queda sola. Mismos componentes y handlers. */}
+          {enEstudio && (
+            <div className="estudio-arte-fila">
+              {(seccion === "donde" || subpaso === "tamano") &&
+                logotipos.length + bancoAjeno.length + textosEsperando.length > 0 && (
+                  <LogotiposParaAsignar
+                    logotipos={[...logotipos, ...bancoAjeno]
+                      .map((g, i) => {
+                        const sinPos = g.posiciones.some((x) => estacionadas.has(x.clave));
+                        const src = srcDeMiniatura(g.e);
+                        const puestas = g.posiciones.filter((x) => !estacionadas.has(x.clave));
+                        return {
+                          huella: g.huella,
+                          nombre: g.e.arteDelCliente
+                            ? `Arte del cliente${logotipos.length > 1 ? ` · ${i + 1}` : ""}`
+                            : g.e.logoNombre || g.e.logo,
+                          detalle:
+                            i >= logotipos.length
+                              ? "De otra prenda · no va en ésta"
+                              : puestas.length === 0
+                                ? "Sin posición"
+                                : `${puestas.length === 1 ? "En" : `En ${puestas.length}:`} ${puestas
+                                    .map((x) => x.nombre)
+                                    .join(" · ")}`,
+                          sinPosicion: sinPos,
+                          miniatura: src ? (
+                            <MiniaturaSiCarga
+                              key={src}
+                              src={src}
+                              testId="miniatura-logotipo-para-asignar"
+                              className="size-full rounded-md bg-white object-contain p-0.5"
+                            />
+                          ) : null,
+                        };
+                      })
+                      .concat(
+                        /* El texto que espera posición, con su propio texto por miniatura. */
+                        textosEsperando.map((g) => {
+                          const t = g.e.texto.texto.trim();
+                          return {
+                            huella: g.huella,
+                            nombre: `Texto «${t}»`,
+                            detalle: "Sin posición",
+                            sinPosicion: true,
+                            miniatura: (
+                              <span
+                                className="flex size-full items-center justify-center overflow-hidden rounded-md bg-white px-0.5 text-center text-[9px] leading-tight font-bold break-words text-foreground"
+                                aria-hidden
+                              >
+                                {t}
+                              </span>
+                            ),
+                          };
+                        }),
+                      )}
+                    /* Se ve tomado sólo el que se tocó (o arrastró): el que la pantalla
+                     * sugiere sola —uno solo, o el que espera posición— no se marca, para
+                     * que soltarlo se vea y tocar una parte encendida la apague (2026-10-19). */
+                    tomado={logoSel}
+                    /* Tocar el logotipo tomado lo suelta (2026-10-19). */
+                    onTomar={(h) => setLogoSel((s) => (s === h ? null : h))}
+                    onSoltar={() => setLogoSel(null)}
+                    onSoltarEn={soltarLogotipoEn}
+                    /* El fantasma a la escala con que caerá (Diego, 2026-10-23). */
+                    anchoAlSoltar={(huella, parte) => {
+                      const g = [...logotipos, ...bancoAjeno, ...textosEsperando].find(
+                        (x) => x.huella === huella,
+                      );
+                      if (!g) return null;
+                      const puesta = g.posiciones.find((x) => !estacionadas.has(x.clave))?.clave;
+                      const clave = parte
+                        ? (puntoDeParte(parte)?.destino ?? null)
+                        : (puesta ?? enfocada);
+                      return anchoEnPantallaPx(clave, g.e);
+                    }}
+                  />
+                )}
+              {/* «SUBIR NUEVO BORDADO» (Diego, 2026-10-21): junto a la tira, abre el 4.1
+               * en su ventana y el logotipo nuevo se suma a los del pedido. */}
+              {enEstudio && !ventanaLogo && (
+                <div className="estudio-subir-nuevo mt-2 flex justify-center">
+                  {caben && mapa.flatMap((x) => clavesDe(x)).some((c) => !renglon.elecciones[c]) ? (
+                    <button
+                      type="button"
+                      data-testid="subir-nuevo-bordado"
+                      data-variante="suave"
+                      className="tela-boton-hilo"
+                      onClick={subirNuevoBordado}
+                    >
+                      <Upload className="size-4" aria-hidden />
+                      Subir nuevo bordado
+                    </button>
+                  ) : (
+                    !caben && (
+                      <p
+                        className="text-[12px] text-muted-foreground"
+                        data-testid="tope-nuevo-bordado"
+                      >
+                        Ya van {MAX_LOGOTIPOS_POR_PEDIDO} logotipos en el pedido: es el máximo.
+                      </p>
+                    )
+                  )}
+                </div>
+              )}
             </div>
           )}
           {enEstudio && colocadosSolos && (
@@ -4444,8 +4555,6 @@ export function Editor({
             <span className="estudio-escenario__hilo" data-n="2" />
           </span>
         )}
-        {/* El nombre de la prenda que se edita (Diego, 2026-11-24). */}
-        {enEstudio && <NombreDeLaPrenda partida={partida} tallaVista={renglon?.talla} />}
         {/* LOS LOGOTIPOS ELEGIDOS, A LA MANO (Diego, 2026-10-15): flotan AL LADO de
          * la prenda (columna pegada a su borde, `.estudio-logos-flotando`); se toca
          * uno y luego la posición: «tal logotipo, en tal posición». Con
@@ -5263,102 +5372,6 @@ export function Editor({
               <X className="size-4" aria-hidden />
             </button>
           </p>
-        )}
-        {(seccion === "donde" || subpaso === "tamano") &&
-          logotipos.length + bancoAjeno.length + textosEsperando.length > 0 && (
-            <LogotiposParaAsignar
-              logotipos={[...logotipos, ...bancoAjeno]
-                .map((g, i) => {
-                  const sinPos = g.posiciones.some((x) => estacionadas.has(x.clave));
-                  const src = srcDeMiniatura(g.e);
-                  const puestas = g.posiciones.filter((x) => !estacionadas.has(x.clave));
-                  return {
-                    huella: g.huella,
-                    nombre: g.e.arteDelCliente
-                      ? `Arte del cliente${logotipos.length > 1 ? ` · ${i + 1}` : ""}`
-                      : g.e.logoNombre || g.e.logo,
-                    detalle:
-                      i >= logotipos.length
-                        ? "De otra prenda · no va en ésta"
-                        : puestas.length === 0
-                          ? "Sin posición"
-                          : `${puestas.length === 1 ? "En" : `En ${puestas.length}:`} ${puestas
-                              .map((x) => x.nombre)
-                              .join(" · ")}`,
-                    sinPosicion: sinPos,
-                    miniatura: src ? (
-                      <MiniaturaSiCarga
-                        key={src}
-                        src={src}
-                        testId="miniatura-logotipo-para-asignar"
-                        className="size-full rounded-md bg-white object-contain p-0.5"
-                      />
-                    ) : null,
-                  };
-                })
-                .concat(
-                  /* El texto que espera posición, con su propio texto por miniatura. */
-                  textosEsperando.map((g) => {
-                    const t = g.e.texto.texto.trim();
-                    return {
-                      huella: g.huella,
-                      nombre: `Texto «${t}»`,
-                      detalle: "Sin posición",
-                      sinPosicion: true,
-                      miniatura: (
-                        <span
-                          className="flex size-full items-center justify-center overflow-hidden rounded-md bg-white px-0.5 text-center text-[9px] leading-tight font-bold break-words text-foreground"
-                          aria-hidden
-                        >
-                          {t}
-                        </span>
-                      ),
-                    };
-                  }),
-                )}
-              /* Se ve tomado sólo el que se tocó (o arrastró): el que la pantalla
-               * sugiere sola —uno solo, o el que espera posición— no se marca, para
-               * que soltarlo se vea y tocar una parte encendida la apague (2026-10-19). */
-              tomado={logoSel}
-              /* Tocar el logotipo tomado lo suelta (2026-10-19). */
-              onTomar={(h) => setLogoSel((s) => (s === h ? null : h))}
-              onSoltar={() => setLogoSel(null)}
-              onSoltarEn={soltarLogotipoEn}
-              /* El fantasma a la escala con que caerá (Diego, 2026-10-23). */
-              anchoAlSoltar={(huella, parte) => {
-                const g = [...logotipos, ...bancoAjeno, ...textosEsperando].find(
-                  (x) => x.huella === huella,
-                );
-                if (!g) return null;
-                const puesta = g.posiciones.find((x) => !estacionadas.has(x.clave))?.clave;
-                const clave = parte ? (puntoDeParte(parte)?.destino ?? null) : (puesta ?? enfocada);
-                return anchoEnPantallaPx(clave, g.e);
-              }}
-            />
-          )}
-        {/* «SUBIR NUEVO BORDADO» (Diego, 2026-10-21): junto a la tira, abre el 4.1
-         * en su ventana y el logotipo nuevo se suma a los del pedido. */}
-        {enEstudio && !ventanaLogo && (
-          <div className="estudio-subir-nuevo mt-2 flex justify-center">
-            {caben && mapa.flatMap((x) => clavesDe(x)).some((c) => !renglon.elecciones[c]) ? (
-              <button
-                type="button"
-                data-testid="subir-nuevo-bordado"
-                data-variante="suave"
-                className="tela-boton-hilo"
-                onClick={subirNuevoBordado}
-              >
-                <Upload className="size-4" aria-hidden />
-                Subir nuevo bordado
-              </button>
-            ) : (
-              !caben && (
-                <p className="text-[12px] text-muted-foreground" data-testid="tope-nuevo-bordado">
-                  Ya van {MAX_LOGOTIPOS_POR_PEDIDO} logotipos en el pedido: es el máximo.
-                </p>
-              )
-            )}
-          </div>
         )}
         {/* LAS CUATRO VISTAS. La que corresponde a la posición viene marcada;
          * tocar otra la enseña sin mover el bordado de sitio. */}

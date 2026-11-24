@@ -13,39 +13,38 @@
  * transform/opacity y se apagan con movimiento reducido. El doble selector
  * (`.estudio-editor.estudio-editor`) gana a las capas viejas sin `!important`. */
 
-/* ── 1 · LA FICHA DE LA PRENDA ──────────────────────────────────────────── */
+/* ── 1 · LA FICHA DE LA PRENDA ──────────────────────────────────────────
+ * 2.ª vuelta: título del escenario, ARRIBA de él (nunca encima de la prenda).
+ * La colocación en la cuadrícula vive en la sección 7. */
 .estudio-ficha {
-  position: absolute;
-  z-index: 3;
-  top: 16px;
-  right: 20px;
-  max-width: min(30%, 300px);
+  min-width: 0;
   pointer-events: none;
-  text-align: right;
-  animation: ola24-ficha var(--duration-slower) var(--ease-out-expo) 120ms both;
+  animation: ola24-ficha var(--duration-slower) var(--ease-out-expo) 80ms both;
 }
 .estudio-ficha__nombre {
   margin: 0;
+  overflow: hidden;
   font-family: var(--font-family-display);
-  font-size: clamp(1.05rem, 0.6rem + 0.9vw, 1.55rem);
+  font-size: var(--font-size-lg);
   font-weight: 600;
-  line-height: 1.12;
-  letter-spacing: -0.005em;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
   color: var(--color-unitam-navy);
-  text-wrap: balance;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .estudio-ficha__datos {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
   gap: 2px 0;
-  margin: 8px 0 0;
+  margin: 3px 0 0;
   font-family: var(--font-family-base);
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-xs);
   font-weight: 500;
   line-height: 1.3;
-  color: var(--color-neutral-600);
+  letter-spacing: 0.01em;
+  color: var(--color-neutral-500);
 }
 .estudio-ficha__dato + .estudio-ficha__dato::before {
   content: "";
@@ -55,7 +54,7 @@
   margin: 0 8px;
   vertical-align: middle;
   border-radius: var(--radius-pill);
-  background: var(--color-neutral-400);
+  background: var(--color-neutral-300);
 }
 .estudio-ficha__dato b {
   font-weight: 700;
@@ -70,12 +69,7 @@
 @keyframes ola24-ficha {
   from {
     opacity: 0;
-    transform: translate3d(0, 6px, 0);
-  }
-}
-@media (max-width: 1199px) {
-  .estudio-ficha__nombre {
-    font-size: 1.05rem;
+    transform: translate3d(0, 4px, 0);
   }
 }
 
@@ -237,10 +231,495 @@
   }
 }
 
-/* 1536×730: la lupa de «ver de cerca» vive en la esquina de la foto; la ficha
- * baja a su lado, sin encimarse (y sigue arriba de «Subir nuevo bordado»). */
+/* ═══ 2.ª VUELTA (ola 24-nov) · OTRA PANTALLA, NO OTRO BARNIZ ═══════════════
+ * La 1.ª vuelta se veía igual. Aquí cambia la composición:
+ *  - renglón 1: el nombre de la prenda como título (izquierda) y la tira de
+ *    pasos compacta (derecha de la misma columna);
+ *  - el escenario ocupa ≈60 % del ancho y queda SOLO con la prenda: los
+ *    logotipos para asignar y «Subir nuevo bordado» encabezan el panel derecho
+ *    (`.estudio-arte-fila`);
+ *  - el panel derecho deja de verse como pestañas: el paso abierto es el
+ *    título del inspector y el otro es una acción discreta (los dos botones
+ *    siguen en la página: mismos handlers y data-testid);
+ *  - «Generar» es un botón primario a la derecha y «Atrás» un fantasma.
+ * El escenario conserva su alto (prenda ≥ 308×462 a 1536×730). */
+
+/* ── 7 · LA CUADRÍCULA ──────────────────────────────────────────────────── */
+@media (min-width: 768px) {
+  .estudio-editor.estudio-editor[data-estudio="si"][data-subpaso] {
+    row-gap: 10px;
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+  }
+  .estudio-editor.estudio-editor[data-estudio="si"][data-subpaso] > .estudio-ficha {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+    justify-self: start;
+    max-width: calc(100% - 340px);
+    padding-left: 4px;
+  }
+  .estudio-editor.estudio-editor[data-estudio="si"][data-subpaso]
+    > .estudio-entrevista
+    > .estudio-subpasos {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: end;
+    align-self: center;
+  }
+  .estudio-editor.estudio-editor[data-estudio="si"][data-subpaso] > .estudio-entrevista > * {
+    grid-row: 4;
+  }
+  .estudio-editor.estudio-editor[data-estudio="si"][data-subpaso]
+    > .estudio-entrevista
+    > .estudio-arte-fila {
+    grid-row: 2;
+  }
+  .estudio-editor.estudio-editor[data-estudio="si"][data-subpaso]
+    > .estudio-entrevista
+    > .estudio-pestanas {
+    grid-row: 3;
+  }
+  .estudio-editor.estudio-editor[data-estudio="si"][data-subpaso][data-con-prenda="si"]
+    > .estudio-prenda-grande {
+    grid-row: 2 / span 3;
+  }
+}
+/* El escenario a ≈60 %: el inspector se queda con su ancho justo. */
+@media (min-width: 1200px) {
+  .estudio-editor.estudio-editor[data-estudio="si"][data-subpaso] {
+    grid-template-columns: minmax(0, 1fr) minmax(520px, 560px);
+    column-gap: 20px;
+  }
+}
+@media (min-width: 1600px) {
+  .estudio-editor.estudio-editor[data-estudio="si"][data-subpaso] {
+    grid-template-columns: minmax(0, 1fr) minmax(600px, 640px);
+    column-gap: 28px;
+  }
+}
+
+/* ── 8 · LA TIRA DE PASOS, COMPACTA ─────────────────────────────────────── */
+.estudio-editor.estudio-editor[data-estudio="si"] .estudio-subpasos {
+  display: flex;
+  width: auto;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--color-neutral-0) 70%, transparent);
+  box-shadow: inset 0 0 0 1px var(--color-neutral-200);
+}
+.estudio-editor.estudio-editor[data-estudio="si"]
+  .estudio-subpasos
+  .estudio-subpasos__paso.estudio-subpasos__paso[data-estado] {
+  min-height: 36px;
+  padding: 0 12px 0 6px;
+  font-size: var(--font-size-xs);
+  background: transparent;
+}
+.estudio-editor.estudio-editor[data-estudio="si"]
+  .estudio-subpasos
+  .estudio-subpasos__paso.estudio-subpasos__paso[data-estado="hecho"] {
+  color: var(--color-unitam-navy);
+}
+/* La ayuda de «3» ya la dice el botón «Generar»; el motivo (cuando se toca un
+ * paso que aún no se puede) sí se queda, flotando bajo la tira. */
+.estudio-editor.estudio-editor[data-estudio="si"] [data-testid="subpaso-pista"] {
+  display: none;
+}
+.estudio-editor.estudio-editor[data-estudio="si"] .estudio-subpasos__motivo {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 4;
+  max-width: 320px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-control);
+  background: var(--color-neutral-0);
+  box-shadow: var(--shadow-md);
+  font-size: var(--font-size-xs);
+}
+
+/* ── 9 · EL ESCENARIO, SOLO CON LA PRENDA ───────────────────────────────── */
+.estudio-editor.estudio-editor[data-estudio="si"][data-con-prenda="si"] > .estudio-prenda-grande {
+  background:
+    radial-gradient(ellipse 55% 60% at 50% 42%, var(--color-neutral-0), transparent 72%),
+    linear-gradient(180deg, var(--color-neutral-50), var(--color-neutral-100));
+  box-shadow: inset 0 0 0 1px var(--color-neutral-200);
+}
+.estudio-editor.estudio-editor[data-estudio="si"] .estudio-escenario {
+  opacity: 0.18;
+}
+.estudio-editor.estudio-editor[data-estudio="si"][data-con-prenda="si"]
+  > .estudio-prenda-grande::before {
+  opacity: 0.12;
+}
+/* Zoom: control pequeño de vidrio, no una pastilla navy. */
+.estudio-editor.estudio-editor[data-estudio="si"] .estudio-camara {
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--color-neutral-0) 80%, transparent);
+  color: var(--color-unitam-navy);
+  box-shadow:
+    inset 0 0 0 1px var(--color-neutral-200),
+    var(--shadow-sm);
+  backdrop-filter: saturate(1.4) blur(10px);
+}
+.estudio-editor.estudio-editor[data-estudio="si"] .estudio-camara * {
+  color: var(--color-unitam-navy);
+}
+.estudio-editor.estudio-editor[data-estudio="si"] .estudio-camara button {
+  background: transparent;
+  box-shadow: none;
+}
+/* Las vistas: miniaturas quietas, sin tarjeta. */
+.estudio-editor.estudio-editor[data-estudio="si"] [data-testid="vistas-de-la-prenda"] > button {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  opacity: 0.55;
+  transition:
+    opacity var(--duration-base) var(--ease-out-expo),
+    transform var(--duration-base) var(--ease-out-expo);
+}
+.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="vistas-de-la-prenda"]
+  > button:is([aria-pressed="true"], [aria-current="true"], [data-activa]),
+.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="vistas-de-la-prenda"]
+  > button:hover {
+  opacity: 1;
+}
+
+/* ── 10 · LA FILA DEL ARTE (cabecera del panel derecho) ─────────────────── */
+.estudio-arte-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 6px 6px 6px 8px;
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-panel);
+  background: var(--color-neutral-0);
+  animation: ola24-entra var(--duration-slow) var(--ease-out-expo) both;
+}
+.estudio-arte-fila:not(:has(*)) {
+  display: none;
+}
+.estudio-arte-fila > .logos-mini {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.estudio-arte-fila .logos-mini__ayuda {
+  order: 2;
+  justify-content: flex-start;
+  text-align: left;
+  font-size: var(--font-size-xs);
+  color: var(--color-neutral-500);
+}
+.estudio-arte-fila .logos-mini__tira {
+  justify-content: flex-start;
+}
+.estudio-arte-fila .logo-mini {
+  min-height: 48px;
+  padding: 4px 12px 4px 4px;
+  border-width: 1px;
+  border-radius: var(--radius-control);
+  box-shadow: none;
+}
+.estudio-arte-fila .logo-mini[data-seleccionado] {
+  border-color: var(--color-unitam-navy);
+  background: var(--color-neutral-0);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-unitam-azure) 22%, transparent);
+  transform: none;
+}
+.estudio-arte-fila .logo-mini__arte {
+  width: 40px;
+  height: 40px;
+  border-color: var(--color-neutral-200);
+}
+.estudio-arte-fila > .estudio-subir-nuevo {
+  margin: 0 0 0 auto;
+}
+.estudio-arte-fila > .estudio-subir-nuevo .tela-boton-hilo {
+  min-height: 44px;
+  padding-inline: 14px;
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-unitam-navy);
+  white-space: nowrap;
+}
+.estudio-arte-fila > .estudio-subir-nuevo .tela-boton-hilo::before,
+.estudio-arte-fila > .estudio-subir-nuevo .tela-boton-hilo::after {
+  display: none;
+}
+.estudio-arte-fila > .estudio-subir-nuevo .tela-boton-hilo:hover {
+  border-color: var(--color-unitam-navy);
+}
+
+/* ── 11 · EL INSPECTOR: SIN PESTAÑAS ────────────────────────────────────── */
+.estudio-editor.estudio-editor[data-estudio="si"] .estudio-pestanas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+.estudio-editor.estudio-editor[data-estudio="si"] .estudio-pestanas__marca {
+  display: none;
+}
+/* El paso abierto es el título del inspector. */
+.estudio-editor.estudio-editor[data-estudio="si"] .estudio-pestana[aria-selected="true"] {
+  order: 0;
+  flex: 0 1 auto;
+  justify-content: flex-start;
+  min-height: 40px;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: default;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-unitam-navy);
+}
+.estudio-editor.estudio-editor[data-estudio="si"] .estudio-pestana[aria-selected="true"] > svg {
+  display: none;
+}
+/* El otro es una acción discreta a la derecha. */
+.estudio-editor.estudio-editor[data-estudio="si"] .estudio-pestana[aria-selected="false"] {
+  order: 1;
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--color-neutral-200);
+  border-radius: var(--radius-pill);
+  background: var(--color-neutral-0);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-unitam-navy);
+  transition:
+    border-color var(--duration-fast) var(--ease-out-expo),
+    transform var(--duration-fast) var(--ease-out-expo);
+}
+.estudio-editor.estudio-editor[data-estudio="si"]
+  .estudio-pestana[aria-selected="false"]:not(:disabled):hover {
+  border-color: var(--color-unitam-navy);
+}
+.estudio-editor.estudio-editor[data-estudio="si"]
+  .estudio-pestana[aria-selected="false"]:not(:disabled):active {
+  transform: scale(0.97);
+}
+.estudio-editor.estudio-editor[data-estudio="si"] .estudio-pestana[aria-selected="false"]:disabled {
+  opacity: 0.45;
+}
+/* «Tamaño y ajustes» como acción va hacia adelante. */
+.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="continuar-posiciones"][aria-selected="false"]::after {
+  content: "→";
+  margin-left: 6px;
+}
+
+/* La hoja del inspector: un plano, borde fino, sin sombra. */
+.estudio-editor.estudio-editor[data-estudio="si"][data-subpaso]
+  > .estudio-entrevista
+  > [data-testid="paso-4"],
+.estudio-editor.estudio-editor[data-estudio="si"] [data-testid="paso-2"] {
+  box-shadow: none;
+  animation: ola24-entra var(--duration-slow) var(--ease-out-expo) both;
+}
+@keyframes ola24-entra {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+}
+
+/* ── 12 · ESTADO VACÍO: «TOCA UN PUNTO VERDE» ───────────────────────────── */
+.estudio-editor.estudio-editor[data-estudio="si"] [data-testid="paso-2"] {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 8px;
+  min-height: 240px;
+  padding: 32px 28px;
+  text-align: center;
+}
+/* El punto verde, dibujado: lo mismo que hay que buscar en la prenda. */
+.estudio-editor.estudio-editor[data-estudio="si"] [data-testid="ayuda-puntos"]::before,
+.estudio-editor.estudio-editor[data-estudio="si"] [data-testid="ayuda-puntos"]::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  border-radius: var(--radius-pill);
+}
+.estudio-editor.estudio-editor[data-estudio="si"] [data-testid="ayuda-puntos"]::before {
+  background: var(--color-success-500);
+  box-shadow: inset 0 0 0 7px var(--color-neutral-0);
+  outline: 1.5px solid var(--color-success-500);
+}
+.estudio-editor.estudio-editor[data-estudio="si"] [data-testid="ayuda-puntos"]::after {
+  border: 1.5px solid var(--color-success-500);
+  animation: ola24-latido 2.2s var(--ease-out-expo) infinite;
+}
+@keyframes ola24-latido {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+.estudio-editor.estudio-editor[data-estudio="si"] [data-testid="ayuda-puntos"] {
+  position: relative;
+  max-width: 34ch;
+  margin: 0;
+  padding-top: 60px;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-lg);
+  line-height: 1.35;
+  color: var(--color-unitam-navy);
+  text-wrap: balance;
+}
+
+/* ── 13 · EL TAMAÑO: CONTROL SEGMENTADO ─────────────────────────────────── */
+.estudio-editor.estudio-editor[data-estudio="si"] [data-testid="paso-4"] .menu-tam__segmentos {
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-control);
+  background: var(--color-neutral-100);
+}
+.estudio-editor.estudio-editor[data-estudio="si"] [data-testid="paso-4"] .menu-tam__seg {
+  min-height: 52px;
+  border: 0;
+  border-radius: calc(var(--radius-control) - 3px);
+  background: transparent;
+  box-shadow: none;
+  transition:
+    background-color var(--duration-base) var(--ease-out-expo),
+    box-shadow var(--duration-base) var(--ease-out-expo);
+}
+.estudio-editor.estudio-editor[data-estudio="si"] [data-testid="paso-4"] .menu-tam__seg::after {
+  display: none;
+}
+.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .menu-tam__seg[aria-pressed="true"] {
+  background: var(--color-neutral-0);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-unitam-navy);
+}
+/* El aviso de digitalización, en UNA línea: el detalle viaja en su título. */
+.estudio-editor.estudio-editor[data-estudio="si"]
+  [data-testid="paso-4"]
+  .aviso-digitalizacion__texto
+  > p
+  + p {
+  display: none;
+}
+
+/* ── 14 · LA BARRA DEL PIE: PRIMARIO A LA DERECHA ───────────────────────── */
+.estudio-editor-y-acciones:has(.estudio-editor[data-estudio="si"]) .estudio-acciones {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.estudio-editor-y-acciones:has(.estudio-editor[data-estudio="si"]) .estudio-acciones > .flex {
+  justify-content: space-between;
+}
+.estudio-editor-y-acciones:has(.estudio-editor[data-estudio="si"])
+  .estudio-acciones
+  .estudio-generar.estudio-generar {
+  flex: 0 0 auto;
+  min-height: 48px;
+  margin-left: auto;
+  padding-inline: 32px;
+  font-size: var(--font-size-base);
+  box-shadow: var(--shadow-md);
+}
+.estudio-editor-y-acciones:has(.estudio-editor[data-estudio="si"])
+  .estudio-acciones
+  [data-variante="suave"].tela-boton-hilo {
+  min-height: 48px;
+  padding-inline: 16px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-unitam-navy);
+}
+.estudio-editor-y-acciones:has(.estudio-editor[data-estudio="si"])
+  .estudio-acciones
+  [data-variante="suave"].tela-boton-hilo:hover {
+  background: var(--color-neutral-100);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .estudio-arte-fila,
+  .estudio-editor.estudio-editor[data-estudio="si"] [data-testid="paso-2"],
+  .estudio-editor.estudio-editor[data-estudio="si"] [data-testid="ayuda-puntos"]::after {
+    animation: none;
+  }
+}
+
+/* ── 15 · AJUSTES POR PANTALLA ──────────────────────────────────────────── */
+.estudio-editor.estudio-editor[data-estudio="si"] [data-testid="paso-4"] .menu-tam__segmentos {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.estudio-editor.estudio-editor[data-estudio="si"] [data-testid="paso-2"] {
+  min-height: 0;
+}
+/* La hoja del inspector termina sobre la barra; lo demás desplaza por dentro. */
+@media (min-width: 1200px) {
+  .estudio-editor.estudio-editor[data-estudio="si"] [data-testid="paso-2"],
+  .estudio-editor.estudio-editor[data-estudio="si"][data-subpaso]
+    > .estudio-entrevista
+    > [data-testid="paso-4"] {
+    max-height: calc(var(--alto-estudio) - var(--bajo-la-barra, 0px) - 132px);
+  }
+}
+/* 1536×730: la prenda no crece bajo la barra (≥ 462 de alto, como antes). */
 @media (min-width: 1200px) and (max-height: 899px) {
-  .estudio-ficha {
-    top: 60px;
+  .estudio-editor.estudio-editor[data-estudio="si"][data-subpaso][data-con-prenda="si"]
+    > .estudio-prenda-grande {
+    padding-bottom: 62px;
+  }
+}
+/* iPad: el título y la tira comparten renglón; los pasos que no son el actual
+ * enseñan sólo su número (el nombre queda para el lector de pantalla). */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .estudio-editor.estudio-editor[data-estudio="si"]
+    .estudio-subpasos__paso:not([data-estado="actual"])
+    .estudio-subpasos__titulo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .estudio-editor.estudio-editor[data-estudio="si"]
+    .estudio-subpasos
+    .estudio-subpasos__paso.estudio-subpasos__paso:not([data-estado="actual"]) {
+    padding: 0 6px;
+  }
+  .estudio-editor.estudio-editor[data-estudio="si"][data-subpaso] > .estudio-ficha {
+    max-width: calc(100% - 270px);
   }
 }
