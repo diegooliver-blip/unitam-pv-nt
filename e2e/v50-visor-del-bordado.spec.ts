@@ -4,6 +4,7 @@ import {
   clienteNuevo,
   marcarDesdeElCarrito,
   aceptarRecodificacionSiAparece,
+  tocarPunto,
 } from "./entrar";
 
 /* v50 · EL VISOR DEL BORDADO (Diego, 2026-10-16): «no puedo escoger el botón
@@ -41,8 +42,8 @@ async function hastaElModelado(page: Page) {
   } else await siguiente.click();
   await page.getByTestId("logotipo-para-asignar").first().click();
   /* Una de pecho (frente): la espalda, primera de la lista, abre el visor atrás. */
-  await page.locator('[data-testid^="mas-posiciones-Pecho"]').first().click();
-  await page.getByTestId("posicion-top").and(page.locator(":enabled")).first().click();
+  /* La botonera de posiciones se fue (24-nov, orden 9): el punto verde. */
+  await tocarPunto(page, "Pecho izquierdo");
   await page.getByTestId("continuar-posiciones").click();
   await page.getByTestId("generar-bordado").click();
   await expect(page.getByTestId("render-de-prenda").first()).toBeVisible();

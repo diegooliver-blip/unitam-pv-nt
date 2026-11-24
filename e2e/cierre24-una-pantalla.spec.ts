@@ -5,6 +5,7 @@ import {
   abrirTalla,
   alTamanoEnLaPrenda,
   cruzarElMarcado,
+  entrar,
 } from "./entrar";
 
 /* RESUMEN + FIRMA EN UNA PANTALLA (Diego, 2026-11-24). Sustituye el cierre en
@@ -50,6 +51,8 @@ async function artePng(page: Page): Promise<string> {
 test("cierre24: resumen y firma en una pantalla, sin «Sí, así va»", async ({ page }) => {
   test.slow();
   await contarToques(page);
+  /* Sin esto la página nunca sale de about:blank (falló 2 veces en estab). */
+  await entrar(page);
   await altaRapida(page, "CLIENTE CIERRE");
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("25");
@@ -81,6 +84,13 @@ test("cierre24: resumen y firma en una pantalla, sin «Sí, así va»", async ({
   const foto = process.env["CIERRE24_DIR"];
   const vp = page.viewportSize()!;
   if (foto) await page.screenshot({ path: `${foto}/cierre24-${vp.width}-arriba.png` });
+
+  /* Pedido Fast y la lista para todo viven en la hoja (24-nov), sobre la firma. */
+  const fast = page.getByTestId("hoja-pedido-fast").first();
+  await fast.scrollIntoViewIfNeeded();
+  await expect(fast).toBeVisible();
+  await expect(page.getByTestId("hoja-lista-para-todo").first()).toBeVisible();
+  if (foto) await page.screenshot({ path: `${foto}/cierre24-${vp.width}-fast-lista.png` });
 
   /* La firma, bajo la cinta del total, en la misma pantalla. */
   const firmar = page.getByTestId("cierre-firmar");
