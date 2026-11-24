@@ -101,9 +101,9 @@ test("4 logotipos en el banco; la prenda 2 lleva otro y la prenda 1 no cambia", 
 
   /* El logotipo 1 va al pecho izquierdo de la prenda 1. */
   await logos.first().click();
-  const pechoIzq = page.getByTestId("parte-Pecho-izquierdo");
+  const pechoIzq = page.locator('[data-punto-parte="Pecho izquierdo"]').first();
   await pechoIzq.click();
-  await expect(pechoIzq).toHaveAttribute("data-puesta", "si");
+  await expect(pechoIzq).toHaveAttribute("data-puesta", /.+/);
   const antes = await puestos(page);
   expect(antes[0]!.length).toBeGreaterThan(0);
 
@@ -130,9 +130,9 @@ test("4 logotipos en el banco; la prenda 2 lleva otro y la prenda 1 no cambia", 
   await expect(prendas.nth(1)).toHaveAttribute("data-actual", "si");
   await expect(logos).toHaveCount(4);
   await logos.nth(2).click();
-  const pecho2 = page.getByTestId("parte-Pecho-izquierdo");
+  const pecho2 = page.locator('[data-punto-parte="Pecho izquierdo"]').first();
   await pecho2.click();
-  await expect(pecho2).toHaveAttribute("data-puesta", "si");
+  await expect(pecho2).toHaveAttribute("data-puesta", /.+/);
   await expect(prendas.nth(1).getByTestId("logos-de-la-prenda")).toHaveText("1 logotipo");
   await page.waitForTimeout(600);
   await page.screenshot({ path: ruta("v64-prenda-2.png") });
@@ -149,7 +149,7 @@ test("4 logotipos en el banco; la prenda 2 lleva otro y la prenda 1 no cambia", 
   await expect(prendas.first()).toHaveAttribute("data-actual", "si");
   /* Abre en el estudio con sus puntos, no en 4.1 pidiendo el logotipo otra
    * vez (Diego, 2026-10-28: «se está regresando mucho»). */
-  await expect(page.getByTestId("parte-Pecho-izquierdo")).toBeVisible();
+  await expect(page.locator('[data-punto-parte="Pecho izquierdo"]').first()).toBeVisible();
   await expect(page.getByTestId("de-donde-sale")).toHaveCount(0);
   expect((await puestos(page))[0]).toEqual(antes[0]);
   await page.waitForTimeout(600);

@@ -12,7 +12,7 @@ import type { PointerEvent as PunteroReact } from "react";
 import { createPortal } from "react-dom";
 import { META_USO_RECIENTE, usosDePosicionEnLaPrenda } from "@/lib/erp/uso-reciente";
 import { regionDeLaClave, renglonesDelMenuDelPunto, textoDelRenglon } from "@/lib/menu-del-punto";
-import { seisMasUsadas } from "@/lib/puntos-por-region";
+import { seisMasUsadas, sirvePara, type ModoDelPunto } from "@/lib/puntos-por-region";
 import {
   ArrowRight,
   Check,
@@ -2537,6 +2537,24 @@ export function Editor({
     }
     return renglonesDelMenuDelPunto(subs, popularidad.usos, sku, region);
   };
+  /** LOGO O TEXTO DECIDE LOS PUNTOS (Diego, 2026-11-24; `UscImagenPrendaPosicion.cs:295-309,
+   *  355-357`): lo que se asigna es texto si el tomado es un texto; si no, logotipo. */
+  const modoDeLosPuntos: ModoDelPunto = logoActivo?.e?.modo === "texto" ? "texto" : "logo";
+  /** ¿Este punto tiene ≥1 posición para lo que se asigna? Con texto: las de
+   *  texto del pecho (R5, `textoDeLaZona`); con logotipo: alguna de su región
+   *  que no sea de «TEXTO» (`sirvePara`, `lib/puntos-por-region.ts`). Si no,
+   *  el punto no se dibuja, como en el NT. */
+  const puntoAdmite = (parte: string, modo: ModoDelPunto = modoDeLosPuntos) => {
+    if (modo === "texto") return (textoDeLaZona(parte) ?? []).length > 0;
+    const [nombre, exacta] = parte.split("#") as [string, string | undefined];
+    if (exacta) return sirvePara("logo", posicionDeClave(exacta, sku)?.descripcion ?? "");
+    const p0 = mapa.find((x) => x.nombre === nombre);
+    if (!p0) return false;
+    const p = deLaFila(p0);
+    return [...p.especificas, ...(p.grupos ?? []).flatMap((g) => g.especificas)].some((x) =>
+      sirvePara("logo", x.descripcion),
+    );
+  };
   const abrirMenuDelPunto = (parte: string, nombre: string, x: number, y: number) => {
     setMenuCtx(null);
     setMenuTodas(false);
@@ -4917,6 +4935,9 @@ export function Editor({
                     /* OCUPADO: el punto se queda (anillo, sin latir) y no tapa el
                      * logotipo, que es el que se agarra para moverlo. */
                     const puesta = puestaEnParte(p.parte);
+                    /* Sólo los puntos con posición para lo que se asigna (logo o
+                     * texto); el ocupado se queda para poder mover su bordado. */
+                    if (!puesta && !puntoAdmite(p.parte)) return null;
                     if (puesta)
                       return (
                         <span
@@ -5582,7 +5603,17 @@ export function Editor({
           const renglones = top.fuente === "clave" ? todosLosRenglones.slice(0, 6) : top.seis;
           const ordenTodas = top.fuente === "clave" ? todosLosRenglones : top.todas;
           const aLaVista = menuTodas ? ordenTodas : renglones;
-          const zonaDeTexto = textoDeLaZona(menuPunto.parte) ?? [];
+          /* El TEXTO también por uso (Diego, 2026-11-24): las 6 de texto más usadas
+           * de esa región para ese tipo de prenda; sin historial, el orden de la zona. */
+          const zonaCompleta = textoDeLaZona(menuPunto.parte) ?? [];
+          const topTexto = seisMasUsadas(zonaCompleta, {
+            tipo: delErp.tipo?.idTipoPrenda,
+            grupo: delErp.tipo?.clase,
+            idRegion: zonaCompleta[0] ? regionDeLaClave(zonaCompleta[0].clave, sku) : null,
+            modo: "texto",
+          });
+          const zonaDeTexto =
+            topTexto.fuente === "clave" ? zonaCompleta : menuTodas ? topTexto.todas : topTexto.seis;
           const conLogo = logoDeLaZona(menuPunto.parte);
           const deTexto = textoTomado || conLogo ? zonaDeTexto : [];
           const cerrar = () => setMenuPunto(null);

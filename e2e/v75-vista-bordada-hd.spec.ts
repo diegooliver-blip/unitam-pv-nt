@@ -86,9 +86,9 @@ async function hastaElEstudio(page: Page, origen: "cliente" | "nt", nombre: stri
   const logo = page.getByTestId("logotipo-para-asignar").first();
   if (await logo.isVisible().catch(() => false)) {
     if ((await logo.getAttribute("data-seleccionado")) !== "si") await logo.click();
-    const parte = page.getByTestId("parte-Pecho-izquierdo");
-    if ((await parte.getAttribute("data-puesta")) !== "si") await parte.click();
-    await expect(parte).toHaveAttribute("data-puesta", "si");
+    const parte = page.locator('[data-punto-parte="Pecho izquierdo"]').first();
+    if ((await parte.getAttribute("data-puesta")) == null) await parte.click();
+    await expect(parte).toHaveAttribute("data-puesta", /.+/);
   }
 }
 

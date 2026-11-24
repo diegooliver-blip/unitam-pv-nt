@@ -4,7 +4,7 @@ import { AVISO_CORTE_EN_POSICION, tallasConCorteEnConflicto } from "@/lib/manga-
 import { bordadosDe, usePedido } from "@/lib/pedido-erp";
 import { llevaBordado } from "@/lib/bordado-para-todas";
 import { bloqueosDeTextos } from "@/lib/erp/textos-bordados";
-import { AVISO_PUEDE_CONTINUAR, medidasFueraDelBastidor } from "@/lib/medida-libre";
+import { AVISO_NO_CONTINUA, medidasFueraDelBastidor } from "@/lib/medida-libre";
 import { useNivelAtras } from "@/lib/atras";
 import { abrirEnDonde, abrirEnGenerar, abrirEnLogotipo } from "@/lib/resolver-alarma";
 import { PASOS_DEL_FLUJO, useMarcarPaso, volverComoElNavegador } from "./navegacion";
@@ -260,7 +260,7 @@ export function Paso3Bordado({
       ]
     : [];
   /* Medida libre fuera del bastidor (Diego, 2026-10-15; `lib/medida-libre.ts`).
-   * Desde el 2026-10-16 AVISA, no bloquea «Generar». */
+   * Desde el 2026-11-24 (Diego, orden 11) vuelve a apagar «Generar» con la razón. */
   const fueraDelBastidor = partida ? medidasFueraDelBastidor([partida]) : [];
   /* GENERAR VIVE EN TODO EL ESTUDIO (2026-10-20): en «Posición» y en «Tamaño y
    * ajustes». Un logotipo que todavía espera su posición no se genera: el
@@ -593,7 +593,7 @@ export function Paso3Bordado({
                     type="button"
                     /* Un logotipo que espera posición ya no apaga «Generar»
                      * (Diego, 2026-10-23): el sistema lo coloca solo antes. */
-                    disabled={!listos || bloqueosTexto.length > 0}
+                    disabled={!listos || bloqueosTexto.length > 0 || fueraDelBastidor.length > 0}
                     data-testid="generar-bordado"
                     onClick={() => {
                       /* Primero se pregunta por cada posición marcada sin logotipo. */
@@ -620,11 +620,11 @@ export function Paso3Bordado({
               )}
               {listos && enEstudio && fueraDelBastidor.length > 0 && (
                 <p
-                  role="status"
+                  role="alert"
                   data-testid="medida-avisa-generar"
                   className="estudio-acciones__ayuda mt-2 text-center text-xs font-semibold text-destructive"
                 >
-                  {fueraDelBastidor[0]!.que} {AVISO_PUEDE_CONTINUAR}
+                  {fueraDelBastidor[0]!.que} {AVISO_NO_CONTINUA}
                 </p>
               )}
               {ayudaVacia && (

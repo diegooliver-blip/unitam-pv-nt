@@ -5,7 +5,7 @@ import {
   maximoEnElAro,
   medidaConRueda,
   leerCm,
-  AVISO_PUEDE_CONTINUAR,
+  AVISO_NO_CONTINUA,
   avisoFueraDeLimite,
   leyendaFueraDelBastidor,
   medidaSugerida,
@@ -214,8 +214,8 @@ comprobar(
 const lv = paraLevantarDelEstudio([partida(14, 8)]);
 const lvM = lv.find((l) => l.id === "medida");
 comprobar(
-  "«Para levantar»: la medida NO falta, pero avisa con «Bordados deberá revisarlo»",
-  lvM?.listo === true && lvM.avisa === true && lvM.detalle.includes(AVISO_PUEDE_CONTINUAR),
+  "«Para levantar»: la medida fuera del bastidor FALTA (Diego, 2026-11-24, orden 11)",
+  lvM?.listo === false && lvM.detalle.includes(AVISO_NO_CONTINUA),
   lvM?.detalle,
 );
 {
@@ -228,9 +228,7 @@ comprobar(
   const aviso = avisoFueraDeLimite(v);
   comprobar(
     "el aviso que viaja con la elección (medidaFueraDeLimite)",
-    !!aviso &&
-      aviso.startsWith("No se puede poner 8×14 cm") &&
-      aviso.endsWith(AVISO_PUEDE_CONTINUAR),
+    !!aviso && aviso.startsWith("No se puede poner 8×14 cm") && aviso.endsWith(AVISO_NO_CONTINUA),
     aviso,
   );
   comprobar(
@@ -275,7 +273,7 @@ const menuYCierre = (p: Partida, medida: typeof local, origen: "vivo" | "local")
   return {
     menuFuera: v ? !v.cabe : null,
     cierreFuera: medidasFueraDelBastidor([p]).length > 0,
-    levantarFuera: paraLevantarDelEstudio([p]).find((l) => l.id === "medida")?.avisa === true,
+    levantarFuera: paraLevantarDelEstudio([p]).find((l) => l.id === "medida")?.listo === false,
     origen: v?.origen,
   };
 };
@@ -304,7 +302,7 @@ const b1 = menuYCierre(pB, local, "local");
 comprobar("12 × 8 local: dentro en todos", b1.menuFuera === false && !b1.cierreFuera);
 const b2 = menuYCierre(pB, aroVivo(11), "vivo");
 comprobar(
-  "llega la viva (aro 11): menú, cierre y «Para levantar» AVISAN juntos",
+  "llega la viva (aro 11): menú, cierre y «Para levantar» FRENAN juntos",
   b2.menuFuera === true && b2.cierreFuera && b2.levantarFuera,
   JSON.stringify(b2),
 );

@@ -86,11 +86,17 @@ for (const polo of POLOS)
       await expect(l).toHaveAttribute("data-seleccionado", "si");
     };
     await tomar(1);
-    await page.getByTestId("parte-Pecho-derecho").click();
-    await expect(page.getByTestId("parte-Pecho-derecho")).toHaveAttribute("data-puesta", "si");
+    await page.locator('[data-punto-parte="Pecho derecho"]').first().click();
+    await expect(page.locator('[data-punto-parte="Pecho derecho"]').first()).toHaveAttribute(
+      "data-puesta",
+      /.+/,
+    );
     await tomar(0);
-    await page.getByTestId("parte-Pecho-izquierdo").click();
-    await expect(page.getByTestId("parte-Pecho-izquierdo")).toHaveAttribute("data-puesta", "si");
+    await page.locator('[data-punto-parte="Pecho izquierdo"]').first().click();
+    await expect(page.locator('[data-punto-parte="Pecho izquierdo"]').first()).toHaveAttribute(
+      "data-puesta",
+      /.+/,
+    );
     await page.getByTestId("continuar-posiciones").click();
     const generar = page.getByRole("button", { name: /generar mi bordado personalizado/i });
     await expect(generar).toBeVisible();

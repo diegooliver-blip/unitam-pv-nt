@@ -68,12 +68,12 @@ test("subir nuevo bordado desde el estudio: se suma, se asigna y se ve", async (
   await terminarElLogo(page);
 
   const logos = page.getByTestId("logotipo-para-asignar");
-  const pechoIzq = page.getByTestId("parte-Pecho-izquierdo");
-  const pechoDer = page.getByTestId("parte-Pecho-derecho");
+  const pechoIzq = page.locator('[data-punto-parte="Pecho izquierdo"]').first();
+  const pechoDer = page.locator('[data-punto-parte="Pecho derecho"]').first();
   await expect(logos).toHaveCount(1);
   if ((await logos.first().getAttribute("data-seleccionado")) !== "si") await logos.first().click();
   await pechoIzq.click();
-  await expect(pechoIzq).toHaveAttribute("data-puesta", "si");
+  await expect(pechoIzq).toHaveAttribute("data-puesta", /.+/);
   await expect(enLaPrenda(page, "Pecho izquierdo")).toHaveCount(1);
 
   /* Cerrar la ventana sin subir nada: no se pierde ni se agrega nada. */
@@ -84,7 +84,7 @@ test("subir nuevo bordado desde el estudio: se suma, se asigna y se ve", async (
   await page.getByTestId("ventana-reemplazar-archivo").getByRole("button").click();
   await expect(page.getByTestId("ventana-reemplazar-archivo")).toHaveCount(0);
   await expect(logos).toHaveCount(1);
-  await expect(pechoIzq).toHaveAttribute("data-puesta", "si");
+  await expect(pechoIzq).toHaveAttribute("data-puesta", /.+/);
 
   /* Ahora sí: subir el segundo desde la ventana. */
   await boton.click();
@@ -95,7 +95,7 @@ test("subir nuevo bordado desde el estudio: se suma, se asigna y se ve", async (
 
   /* Quedan 2: el primero sigue en su posición; el nuevo, tomado y sin posición. */
   await expect(logos).toHaveCount(2);
-  await expect(pechoIzq).toHaveAttribute("data-puesta", "si");
+  await expect(pechoIzq).toHaveAttribute("data-puesta", /.+/);
   await expect(enLaPrenda(page, "Pecho izquierdo")).toHaveCount(1);
   const nuevo = logos.nth(1);
   await expect(nuevo).toHaveAttribute("data-sin-posicion", "si");
@@ -103,10 +103,10 @@ test("subir nuevo bordado desde el estudio: se suma, se asigna y se ve", async (
 
   /* Se asigna a otra posición y se ve en la prenda; el primero no se mueve. */
   await pechoDer.click();
-  await expect(pechoDer).toHaveAttribute("data-puesta", "si");
+  await expect(pechoDer).toHaveAttribute("data-puesta", /.+/);
   await expect(enLaPrenda(page, "Pecho derecho")).toHaveCount(1);
   await expect(enLaPrenda(page, "Pecho izquierdo")).toHaveCount(1);
-  await expect(pechoIzq).toHaveAttribute("data-puesta", "si");
+  await expect(pechoIzq).toHaveAttribute("data-puesta", /.+/);
   await expect(logos).toHaveCount(2);
   await expect(nuevo).not.toHaveAttribute("data-sin-posicion", "si");
 });

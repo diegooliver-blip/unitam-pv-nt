@@ -92,9 +92,9 @@ test("la prenda 3 prende la Personalización 2, cambia a la 1 y la apaga", async
   const logos = ventana.getByTestId("logotipo-para-asignar");
   const ultimo = logos.last();
   if ((await ultimo.getAttribute("data-seleccionado")) !== "si") await ultimo.click();
-  const pecho = ventana.getByTestId("parte-Pecho-derecho");
+  const pecho = ventana.locator('[data-punto-parte="Pecho derecho"]').first();
   await pecho.click();
-  await expect(pecho).toHaveAttribute("data-puesta", "si");
+  await expect(pecho).toHaveAttribute("data-puesta", /.+/);
   await page.getByTestId("estudio-de-la-prenda-listo").click();
   await expect(ventana).toHaveCount(0);
 
@@ -113,18 +113,18 @@ test("la prenda 3 prende la Personalización 2, cambia a la 1 y la apaga", async
   await expect(p2).toBeVisible();
   /* Si ya heredó la 1 (misma familia que la prenda 1), sale prendida la 1. */
   if ((await logoDe(fichas.nth(2))) === logoA)
-    await expect(p1).toHaveAttribute("aria-checked", "true");
+    await expect(p1).toHaveAttribute("data-puesta", /.+/);
 
   await p2.click();
-  await expect(p2).toHaveAttribute("aria-checked", "true");
-  await expect(p1).toHaveAttribute("aria-checked", "false");
+  await expect(p2).toHaveAttribute("data-puesta", /.+/);
+  await expect(p1).not.toHaveAttribute("data-puesta", /.+/);
   await expect(fichas.nth(2).locator(".hoja-tabla--personalizacion")).toBeVisible();
   expect(await logoDe(fichas.nth(2))).toBe(logoB);
   await fichas.nth(2).screenshot({ path: `${CAPTURAS}/v63-personalizacion-2-prendida.png` });
 
   await p1.click();
-  await expect(p1).toHaveAttribute("aria-checked", "true");
-  await expect(p2).toHaveAttribute("aria-checked", "false");
+  await expect(p1).toHaveAttribute("data-puesta", /.+/);
+  await expect(p2).not.toHaveAttribute("data-puesta", /.+/);
   expect(await logoDe(fichas.nth(2))).toBe(logoA);
   /* Las prendas 1 y 2 no cambian. */
   expect(await logoDe(fichas.nth(0))).toBe(logoA);
@@ -134,6 +134,6 @@ test("la prenda 3 prende la Personalización 2, cambia a la 1 y la apaga", async
     .screenshot({ path: `${CAPTURAS}/v63-fichas-personalizaciones.png` });
 
   await p1.click();
-  await expect(p1).toHaveAttribute("aria-checked", "false");
+  await expect(p1).not.toHaveAttribute("data-puesta", /.+/);
   await expect(fichas.nth(2).locator(".hoja-tabla--personalizacion")).toHaveCount(0);
 });
