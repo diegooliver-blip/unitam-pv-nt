@@ -499,6 +499,32 @@ export const PedidoDelErp = z.object({
   observacionesDeLogos: z
     .array(z.object({ logo: z.string(), observaciones: z.string() }))
     .optional(),
+  /** 2026-11-24 · Encabezado de la hoja OFICIAL (RptPedido del NT), leído
+   *  como el primer SELECT de spu_Pedidos_Rpt. Ausente = bridge viejo o la
+   *  lectura falló; cada `null` = el ERP no lo trae. */
+  hoja: z
+    .object({
+      sucursal: z.string().nullable(),
+      telefonos: z.string().nullable(),
+      fechaCaptura: z.string().nullable(),
+      fechaEntrega: z.string().nullable(),
+      fechaVigencia: z.string().nullable(),
+      ordenCompra: z.string().nullable(),
+      surtirParcial: z.string().nullable(),
+      vendedor: z.string().nullable(),
+      apartado: z.number().nullable(),
+      subtotal: z.number().nullable(),
+      iva: z.number().nullable(),
+      total: z.number().nullable(),
+      pctIva: z.number().nullable(),
+      paqueteria: z.string().nullable(),
+      sucursalEnvio: z.string().nullable(),
+      prendasDaniadas: z.string().nullable(),
+      produccion: z.string().nullable(),
+      rastreo: z.string().nullable(),
+      comentarios: z.string().nullable(),
+    })
+    .optional(),
 });
 export type PedidoDelErp = z.infer<typeof PedidoDelErp>;
 

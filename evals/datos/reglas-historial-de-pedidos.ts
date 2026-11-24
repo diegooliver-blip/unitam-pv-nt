@@ -7,7 +7,7 @@ import {
   resumirPedido,
   tonoDeEstatus,
 } from "@/lib/historial-de-pedidos";
-import { generarHojaDePedidoErp } from "@/lib/pdf/hoja-de-pedido-erp";
+import { generarHojaDePedidoErp, importeConLetra } from "@/lib/pdf/hoja-de-pedido-erp";
 
 let fallas = 0;
 const ok = (c: boolean, que: string) => {
@@ -145,6 +145,14 @@ const cabeza = new TextDecoder().decode(pdf.slice(0, 5));
 ok(
   cabeza === "%PDF-" && pdf.length > 1500,
   `la hoja es un PDF (${pdf.length} bytes) aun sin imagen del logo`,
+);
+
+/* La hoja OFICIAL (RptPedido del NT, 24-nov): importe con letra como el pie. */
+ok(
+  importeConLetra(1886.26) === "MIL OCHOCIENTOS OCHENTA Y SEIS PESOS 26/100 M.N." &&
+    importeConLetra(1) === "UN PESO 00/100 M.N." &&
+    importeConLetra(21100.5) === "VEINTIUN MIL CIEN PESOS 50/100 M.N.",
+  "importe con letra del pie de RptPedido",
 );
 
 console.log(fallas ? `\n${fallas} FALLAS` : "\nTodo bien.");

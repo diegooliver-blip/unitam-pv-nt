@@ -37,8 +37,8 @@ import "./historial-de-pedidos.css";
  *    cliente: `RepetirUltimoPedido` del paso 1 la precarga y aquí sale de la
  *    misma llave. Los 5 más recientes traen además estatus, piezas y modelos
  *    (`pedidosDelCliente`).
- *  · El detalle (spu_Pedidos_Sel) se lee al abrir un pedido; la hoja PDF se
- *    regenera al pedirla (`hoja-de-pedido-erp.ts`): no hay PDF guardado.
+ *  · El detalle (spu_Pedidos_Sel) se lee al abrir un pedido; la hoja PDF es la
+ *    plantilla oficial RptPedido del NT reproducida (`hoja-de-pedido-erp.ts`).
  *  · «Comprar otra vez» es el mismo `useRepetirCompra` de siempre. */
 
 type Detalle =

@@ -185,6 +185,66 @@ FROM pvpedidos p
 LEFT JOIN pvpedobserv o ON o.cve_sucursal = p.cve_sucursal AND o.serie = p.serie AND o.folio = p.folio
 WHERE p.cve_sucursal = @suc AND p.serie = @serie AND p.folio = @folio`;
 
+/** 2026-11-24 · Encabezado de la hoja OFICIAL: el primer SELECT de
+ *  spu_Pedidos_Rpt.sql:28-99 en solo lectura (sin los datos del cliente).
+ *  Consulta aparte: si falla, el FAST y las observaciones no se pierden. */
+export const SQL_ENCABEZADO_HOJA = `SELECT TOP 1
+  RTRIM(s.sucursal) AS nombreSucursal, RTRIM(s.telefono1) AS tel1, RTRIM(s.telefono2) AS tel2,
+  p.fechagen, p.fechaent, p.fechavigencia, RTRIM(p.ord_compra) AS ordCompra,
+  RTRIM(p.surtir_parcial) AS surtirParcial, RTRIM(u.nombre) AS vendedor,
+  p.monto_apartado AS apartado,
+  CASE WHEN p.ivaincluido = 'S' THEN p.total ELSE p.subtotal END AS subtotal,
+  CASE WHEN p.ivaincluido = 'S' THEN 0 ELSE p.iva END AS iva,
+  p.total AS totalEnc, p.cve_iva AS pctIva, RTRIM(paq.Paqueteria) AS paqueteria,
+  RTRIM(a.sucursal) AS sucursalEnvio,
+  CASE WHEN p.PrendasD = 'S' THEN 'PRENDAS DAÑADAS' END AS prendasD,
+  CASE WHEN p.cve_entrega = '04' THEN 'PRODUCCION' END AS produccion,
+  CAST(p.ID AS varchar(60)) AS rastreo,
+  (SELECT STUFF((SELECT '. ' + c.Comentario FROM pvComentarios c
+     WHERE c.Pedido = 'S' AND GETDATE() BETWEEN c.FInicio AND c.FFin FOR XML PATH(''), TYPE).value('.', 'varchar(max)'), 1, 2, '')) AS comentarios
+FROM pvpedidos p
+LEFT JOIN pvpedobserv o ON o.cve_sucursal = p.cve_sucursal AND o.serie = p.serie AND o.folio = p.folio
+LEFT JOIN pvCatSucursal s ON s.cve_sucursal = p.cve_sucursal
+LEFT JOIN pvCatUsuarios u ON u.cve_usuario = p.agente
+LEFT JOIN pvuPaqueterias paq ON paq.Id_Paqueteria = o.Id_Paqueteria
+LEFT JOIN pvCatSucursal a ON a.cve_sucursal = o.Sucursal
+WHERE p.cve_sucursal = @suc AND p.serie = @serie AND p.folio = @folio`;
+
+/** 2026-11-24 · El encabezado de la hoja OFICIAL del pedido (RptPedido del NT).
+ *  Es el primer SELECT de spu_Pedidos_Rpt.sql:28-99 copiado en solo lectura:
+ *  el SP no se llama porque al final INSERTA en HistCotPedImp (:426). Sin RFC,
+ *  domicilio, teléfono ni correos del cliente (el adaptador no los copia). */
+const encabezadoDeLaHoja = (
+  f: Record<string, unknown> | undefined,
+): NonNullable<PedidoDelErp["hoja"]> | undefined => {
+  if (!f) return undefined;
+  const t = (v: unknown) => (v == null ? null : String(v).trim() || null);
+  const n = (v: unknown) =>
+    v == null || v === "" || !Number.isFinite(Number(v)) ? null : Number(v);
+  const d = (v: unknown) => (v == null ? null : v instanceof Date ? v.toISOString() : t(v));
+  return {
+    sucursal: t(f["nombreSucursal"]),
+    telefonos: [t(f["tel1"]), t(f["tel2"])].filter(Boolean).join(" y ") || null,
+    fechaCaptura: d(f["fechagen"]),
+    fechaEntrega: d(f["fechaent"]),
+    fechaVigencia: d(f["fechavigencia"]),
+    ordenCompra: t(f["ordCompra"]),
+    surtirParcial: t(f["surtirParcial"]),
+    vendedor: t(f["vendedor"]),
+    apartado: n(f["apartado"]),
+    subtotal: n(f["subtotal"]),
+    iva: n(f["iva"]),
+    total: n(f["totalEnc"]),
+    pctIva: n(f["pctIva"]),
+    paqueteria: t(f["paqueteria"]),
+    sucursalEnvio: t(f["sucursalEnvio"]),
+    prendasDaniadas: t(f["prendasD"]),
+    produccion: t(f["produccion"]),
+    rastreo: t(f["rastreo"]),
+    comentarios: t(f["comentarios"]),
+  };
+};
+
 /** pvlogoobserv (`text`) de los logotipos del pedido, ≤ 20 claves como
  *  parámetros @l0..@lN (nunca concatenadas). */
 export const sqlObservacionesDeLogos = (n: number): string =>
@@ -249,6 +309,30 @@ export function crearServicio(op: Opciones) {
           }))
           .filter((x) => x.logo !== "" && x.observaciones.trim() !== ""),
       };
+    } catch {
+      return {};
+    }
+  };
+  /** La hoja oficial (2026-11-24): su propia lectura; si falla, `hoja` ausente. */
+  const encabezadoHoja = async (
+    suc: string,
+    serie: string,
+    folio: string,
+  ): Promise<Pick<PedidoDelErp, "hoja">> => {
+    try {
+      const consultar = op.consultor ?? (await consultorCatalogo());
+      const [enc] = await consultar({
+        nombre: "pedido_encabezado_hoja",
+        texto: SQL_ENCABEZADO_HOJA,
+        parametros: [
+          { nombre: "suc", tipo: "varchar", largo: 15, valor: suc },
+          { nombre: "serie", tipo: "varchar", largo: 2, valor: serie },
+          { nombre: "folio", tipo: "varchar", largo: 15, valor: folio },
+        ],
+        timeoutMs: 15_000,
+      });
+      const hoja = encabezadoDeLaHoja(enc);
+      return hoja ? { hoja } : {};
     } catch {
       return {};
     }
@@ -842,7 +926,11 @@ export function crearServicio(op: Opciones) {
             noExiste = true;
             throw new Error("sin pedido");
           }
-          return { ...det, ...(await fastYObservaciones(sucursal, serie, folio, det)) };
+          const [extra, hoja] = await Promise.all([
+            fastYObservaciones(sucursal, serie, folio, det),
+            encabezadoHoja(sucursal, serie, folio),
+          ]);
+          return { ...det, ...extra, ...hoja };
         },
       );
       if (noExiste)
