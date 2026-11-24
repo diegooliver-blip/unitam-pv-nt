@@ -2701,3 +2701,7 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
 - **Con IVA en la hoja final**: con el interruptor en «Con IVA», cada renglón del desglose muestra
   su importe con IVA y los renglones suman exacto el total del servidor (antes los renglones salían
   sin IVA aunque el total sí lo llevara). Con «Sin IVA», como antes. Lo que viaja al ERP no cambia.
+- **La medida libre del logotipo ya no se ajusta sola al aro al escribirla** (sustituye
+  2026-11-06): la medida escrita se queda, sale en rojo y «Generar» se deshabilita con la razón
+  («… máximo 13 cm de diámetro. Corrige la medida para continuar.»). La rueda sobre el logotipo
+  sigue acotada al aro.
