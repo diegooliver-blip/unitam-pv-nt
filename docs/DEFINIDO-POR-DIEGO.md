@@ -2713,3 +2713,17 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   ERP no tiene clave para ese lado (p. ej. 2 renglones abajo en camisa) va en la clave general y la
   pantalla lo dice; «a 5 cm» sigue en la observación.
 - **Pedido Fast como renglón propio en la hoja** («Pedido Fast · N logotipos · M digitalizaciones»).
+
+## 2026-11-24 (tarde) · Ajuste automático con explicación; texto que se ve y se elige
+
+- **Lo que el ERP no acepta se ajusta solo, con explicación** (Diego: «que ella misma lo ajuste…
+  una mini pestañita que explique por qué… y proponga nuevas medidas… ACEPTAR para cerrarla»).
+  Sustituye el «bloquear sin ajustar» de la mañana: la medida libre del logotipo se baja a la más
+  cercana que cabe conservando la proporción (al pausar 0.9 s, salir del campo o Enter); el texto
+  baja la letra sola (partir en 2 renglones sólo con botón, porque cambia lo cobrado). Mini ventana
+  junto al campo: por qué, «Pediste → Quedó», botón «Aceptar». Avisos amarillo/rojo se quedan; sólo
+  se bloquea si queda algo inválido. `src/lib/propuesta-de-medida.ts`, `AvisoDeAjuste.tsx`.
+- **Camino del texto**: la pestaña ocupa todo el espacio aunque haya varios logotipos; zonas
+  con nombre («Pecho izquierdo · abajo del logotipo»), un toque coloca; la vista se acerca sola al
+  grupo logotipo+texto de frente («Ver prenda completa» / «Acercar al texto»); el texto crece al
+  subir la letra (letra por omisión 7 mm, la misma del ERP); «Siguiente» botón compacto.
