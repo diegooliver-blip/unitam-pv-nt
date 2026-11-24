@@ -32,6 +32,8 @@ import {
   Zap,
 } from "lucide-react";
 import "./estudio-de-bordado.css";
+import "./estudio-ola24.css";
+import { NombreDeLaPrenda } from "./NombreDeLaPrenda";
 import { PosicionSinLogotipo } from "./PosicionSinLogotipo";
 import { logotipoParaAsignar } from "@/lib/posiciones-vacias";
 import { AVISO_SIN_POSICIONES, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
@@ -4601,6 +4603,8 @@ export function Editor({
             <span className="estudio-escenario__hilo" data-n="2" />
           </span>
         )}
+        {/* El nombre de la prenda que se edita (Diego, 2026-11-24). */}
+        {enEstudio && <NombreDeLaPrenda partida={partida} tallaVista={renglon?.talla} />}
         {/* LOS LOGOTIPOS ELEGIDOS, A LA MANO (Diego, 2026-10-15): flotan AL LADO de
          * la prenda (columna pegada a su borde, `.estudio-logos-flotando`); se toca
          * uno y luego la posición: «tal logotipo, en tal posición». Con
