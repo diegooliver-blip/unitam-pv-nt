@@ -87,8 +87,11 @@ test("arrastrar el 2.º logotipo a pecho izquierdo deja los dos; el menú lleva 
   /* El 1, desde el menú, a Espalda: la prenda gira a la espalda. */
   await logos.nth(0).click();
   await expect(logos.nth(0)).toHaveAttribute("data-seleccionado", "si");
-  await page.locator('[data-punto-parte="Espalda"]').first().click();
-  await expect(page.locator('[data-punto-parte="Espalda"]').first()).toHaveAttribute(
+  /* Ola 24-nov: los puntos son por vista; los de atrás («Espalda#<clave>»)
+   * viven en la vista «Espalda». Se gira y se toca su punto. */
+  await page.locator('[data-testid="vistas-de-la-prenda"] button[title="Espalda"]').click();
+  await page.locator('button[data-punto-parte^="Espalda"]').first().click();
+  await expect(page.locator('[data-punto-parte^="Espalda"][data-puesta]').first()).toHaveAttribute(
     "data-puesta",
     /.+/,
   );

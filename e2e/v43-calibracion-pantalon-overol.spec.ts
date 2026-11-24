@@ -1,10 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
-  claveDelTextoSiFalta,
+  aceptarRecodificacionSiAparece,
   clienteNuevo,
   alCarrito,
   pasarPrendas,
-  letraYColorDelTexto,
   alTamanoEnLaPrenda,
 } from "./entrar";
 
@@ -39,6 +38,17 @@ const CASOS = [
 
 const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
 
+/** OLA 24-NOV: un LOGOTIPO del índice, no un texto. Con texto tomado sólo se
+ *  dibujan los puntos con posiciones de texto (R5: pechos, en su clave de
+ *  texto), así que ni la espalda ni el centro calibrado del logotipo se
+ *  alcanzan con un texto. */
+async function logoDelIndice(page: Page): Promise<void> {
+  await page.getByTestId("ver-indice").click();
+  await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
+  await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });
+  await aceptarRecodificacionSiAparece(page);
+}
+
 test.beforeEach(() => {
   test.slow();
 });
@@ -51,10 +61,7 @@ for (const caso of CASOS) {
     await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
     await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
     await pasarPrendas(page);
-    await page.getByRole("button", { name: "Un texto" }).click();
-    await claveDelTextoSiFalta(page);
-    await page.getByLabel("Texto que va bordado").fill("UNITAM");
-    await letraYColorDelTexto(page);
+    await logoDelIndice(page);
     await alTamanoEnLaPrenda(page, "Pecho izquierdo");
     await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
     await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({

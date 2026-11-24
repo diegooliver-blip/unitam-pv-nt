@@ -1,10 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
-  claveDelTextoSiFalta,
+  aceptarRecodificacionSiAparece,
   clienteNuevo,
   alCarrito,
   pasarPrendas,
-  letraYColorDelTexto,
   alTamanoEnLaPrenda,
 } from "./entrar";
 
@@ -27,6 +26,17 @@ const FAMILIAS = [
 
 const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
 
+/** OLA 24-NOV: un LOGOTIPO del índice, no un texto. Con texto tomado sólo se
+ *  dibujan los puntos con posiciones de texto (R5: pechos, en su clave de
+ *  texto), así que ni la espalda ni el centro calibrado del logotipo se
+ *  alcanzan con un texto. */
+async function logoDelIndice(page: Page): Promise<void> {
+  await page.getByTestId("ver-indice").click();
+  await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
+  await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });
+  await aceptarRecodificacionSiAparece(page);
+}
+
 test.beforeEach(() => {
   test.slow();
 });
@@ -41,10 +51,7 @@ for (const f of FAMILIAS) {
     await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
     await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
     await pasarPrendas(page);
-    await page.getByRole("button", { name: "Un texto" }).click();
-    await claveDelTextoSiFalta(page);
-    await page.getByLabel("Texto que va bordado").fill("UNITAM");
-    await letraYColorDelTexto(page);
+    await logoDelIndice(page);
     await alTamanoEnLaPrenda(page, "Pecho izquierdo");
     await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
     await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
@@ -95,11 +102,23 @@ for (const f of FAMILIAS) {
     await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
     await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
     await pasarPrendas(page);
-    await page.getByRole("button", { name: "Un texto" }).click();
-    await claveDelTextoSiFalta(page);
-    await page.getByLabel("Texto que va bordado").fill("UNITAM");
-    await letraYColorDelTexto(page);
-    await alTamanoEnLaPrenda(page, "Espalda");
+    await logoDelIndice(page);
+    /* La espalda se ve en SU vista y sus puntos son «Espalda#<clave>» (ola 24-nov):
+     * se cambia a la vista «Espalda» y se toca su punto (la centrada). */
+    const siguiente = page.getByTestId("siguiente-al-tamano");
+    const seguir = page.getByTestId("resultado-seguir");
+    const hilos = page.getByTestId("hilos-continuar");
+    await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
+    if (await seguir.isVisible()) await seguir.click();
+    if (await hilos.isVisible()) {
+      await expect(hilos).toBeEnabled({ timeout: 15_000 });
+      await hilos.click();
+    } else await siguiente.click();
+    await page.getByTestId("logotipo-para-asignar").first().click();
+    await page.locator('[data-testid="vistas-de-la-prenda"] button[title="Espalda"]').click();
+    await page.locator('button[data-punto-parte^="Espalda"]').first().click();
+    await page.getByTestId("continuar-posiciones").click();
+    await alTamanoEnLaPrenda(page);
     await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
     await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
       timeout: 20_000,

@@ -103,7 +103,7 @@ test.beforeEach(() => {
  * 1 · LA FICHA SALE SOLA, CON LOS MILÍMETROS A LA VISTA
  * ═══════════════════════════════════════════════════════════════════════════ */
 
-test("un pedido cerrado con logotipo deja la ficha para Diseño, en milímetros", async ({
+test("un pedido cerrado con logotipo llega a «Pedido levantado» sin la entrega a Diseño en pantalla", async ({
   page,
 }, info) => {
   await pedidoConBordado(page, "25");
@@ -140,65 +140,12 @@ test("un pedido cerrado con logotipo deja la ficha para Diseño, en milímetros"
    * se compara contra la de antes de este cambio. */
   await capturar(page, info, "2-confirmacion-con-la-entrega-a-diseno");
 
-  /* LA SECCIÓN EXISTE SIN QUE NADIE LA PIDA: el pedido llevaba logotipo. */
-  const entrega = page.getByTestId("entrega-a-diseno");
-  await expect(entrega).toBeVisible();
-  await expect(entrega).toHaveAttribute("data-fichas", "1");
-
-  /* LA FICHA, ARMADA DESDE EL PEDIDO. Técnica y tamaño salen de lo que se
-   * eligió en el bordado, no de un ejemplo. */
-  const ficha = page.getByTestId("ficha-para-diseno");
-  await expect(ficha).toBeVisible();
-  await expect(ficha).toContainText(/técnica/i);
-  await expect(ficha).toContainText(/bordado/i);
-
-  /* LA DECISIÓN DEL FONDO LLEGÓ DESDE EL OTRO MOMENTO, con su razón escrita.
-   * Si se hubiera perdido por el camino, aquí diría «SIN DECIDIR». */
-  await expect(ficha).toContainText(/fondo/i);
-  await expect(ficha).toContainText(/quitado/i);
-  await expect(ficha).not.toContainText(/SIN DECIDIR/);
-
-  /* LAS MEDIDAS EN MILÍMETROS, SIEMPRE VISIBLES. Es el requisito explícito de
-   * Diseño: el centímetro es la unidad del ERP, el milímetro es la del
-   * bastidor y la del archivo de bordado. */
-  await expect(page.getByTestId("tamano-mm")).toContainText(
-    /\d+([.,]\d+)?\s?×\s?\d+([.,]\d+)?\s?mm/,
-  );
-  const medidas = page.getByTestId("medida-mm");
-  expect(await medidas.count()).toBeGreaterThan(0);
-  await expect(medidas.first()).toContainText(/mm|PENDIENTE/);
-
-  /* LA POSICIÓN REAL DEL PEDIDO, con la talla de la prenda que se pidió. */
-  await expect(page.getByTestId("posiciones-para-diseno")).toContainText(/talla/i);
-
-  /* Y LO QUE NO SE SABE SE IMPRIME. Sin la tela de muestra —en mostrador no se
-   * pregunta— la ficha sale con pendientes, y los enseña. */
-  await expect(page.getByTestId("pendientes-para-diseno")).toBeVisible();
-
-  /* LA CARPETA PARA WILCOM NO SE FINGE: con el vector que el camino
-   * automático dejó (pasó la compuerta) se ofrece; sin él no se arma, y la
-   * pantalla dice por qué en vez de ofrecer un zip vacío. */
-  await expect(
-    page.getByTestId("descargar-paquete").or(page.getByTestId("sin-paquete")).first(),
-  ).toBeVisible();
-
-  /* EL ALTA PARA EL NT SALE DEL CIERRE, con su JPG ya hecho: opaco, image/jpeg
-   * y con el lado mayor en 350 px como tope (nunca se amplía). Los catálogos
-   * que el NT no nos ha dado van como pendientes, no rellenos. */
-  const nt = page.getByTestId("listo-para-el-nt");
-  await expect(nt).toHaveAttribute("data-imagen", /^image\/jpeg \d+x\d+$/, { timeout: 30_000 });
-  const [w, h] = ((await nt.getAttribute("data-imagen")) ?? "")
-    .split(" ")[1]!
-    .split("x")
-    .map(Number);
-  expect(Math.max(w!, h!)).toBeLessThanOrEqual(350);
-  await expect(nt).not.toContainText(/JPG mide|no son JPG|transparencia/);
-  /* Desde 2026-10-14 la tela se confirma con «CONFIRMAR TELA DE MUESTRA»
-   * antes de levantar: cve_tipotela ya no queda pendiente. */
-  /* cvetamano ya no es hueco seguro: con la medida del 4.3 sale del catálogo
-   * (`claveDeTamano`); lo que espera al NT sigue declarado como pendiente. */
-  await expect(page.getByTestId("pendientes-del-alta")).toContainText(/Esperan catálogo del NT/);
-  await expect(page.getByTestId("pendientes-del-alta")).not.toContainText(/cve_tipotela/);
+  /* «PEDIDO LEVANTADO» YA NO ENSEÑA LA ENTREGA A DISEÑO (DEFINIDO-POR-DIEGO:
+   * «En Pedido levantado no se muestra la entrega a Diseño (fichas, posiciones,
+   * mapa de hilos, pendientes, alta para el NT…)»; `EntregaADiseno.tsx` se
+   * borró en 659003b2). El envío sale solo; sólo se ve si falla. */
+  await expect(page.getByRole("heading", { name: /pedido levantado/i })).toBeVisible();
+  await expect(page.getByTestId("entrega-a-diseno")).toHaveCount(0);
 
   /* Sin documentos ni imprimir en el pedido levantado (Diego, 2026-10-28). */
   await expect(page.getByRole("button", { name: "Imprimir" })).toHaveCount(0);

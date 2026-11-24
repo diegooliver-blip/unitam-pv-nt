@@ -35,19 +35,22 @@ async function enVista(page: Page, l: Locator): Promise<boolean> {
 }
 
 async function pasosCortados(page: Page) {
-  return page
-    .locator(".estudio-subpasos__paso")
-    .evaluateAll((ns) =>
-      ns
-        .filter(
-          (n) =>
-            n.scrollWidth > n.clientWidth + 1 ||
-            [...n.querySelectorAll(".estudio-subpasos__titulo")].some(
-              (t) => (t as HTMLElement).scrollWidth > (t as HTMLElement).clientWidth + 1,
-            ),
-        )
-        .map((n) => (n.textContent ?? "").trim()),
-    );
+  return page.locator(".estudio-subpasos__paso").evaluateAll((ns) =>
+    ns
+      .filter(
+        (n) =>
+          n.scrollWidth > n.clientWidth + 1 ||
+          [...n.querySelectorAll(".estudio-subpasos__titulo")].some(
+            (t) =>
+              /* En el iPad los pasos que no son el actual enseñan sólo su
+               * número (ola 24-nov, `estudio-ola24.css`): el título queda
+               * oculto a propósito para el lector de pantalla, no cortado. */
+              (t as HTMLElement).clientWidth > 1 &&
+              (t as HTMLElement).scrollWidth > (t as HTMLElement).clientWidth + 1,
+          ),
+      )
+      .map((n) => (n.textContent ?? "").trim()),
+  );
 }
 
 test("4.1: sin pastilla de posición, tira entera y la barra no tapa las tarjetas", async ({

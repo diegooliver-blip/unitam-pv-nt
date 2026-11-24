@@ -65,22 +65,21 @@ test("logotipo primero, logos flotando, top-5 y atrás exacto", async ({ page })
   /* Desde el 2026-10-23 la restricción no detiene: «Tamaño» no se apaga (v61). */
   await expect(listo).toBeEnabled();
 
-  /* «+ posiciones (N)» plegado por omisión (Diego, 2026-10-15): ninguna
-   * sub-posición a la vista hasta abrirlo; al abrir, a lo más 5 más usadas. */
-  await expect(page.getByTestId("top-posiciones")).toHaveCount(0);
+  /* SIN BOTONERA (Diego, 2026-11-24, orden 9): ni «Más posiciones» ni top a la
+   * vista; la posición se elige con clic derecho sobre el punto verde, que
+   * despliega a lo más las 6 más usadas (más «Ver todas»). */
+  await expect(page.locator('[data-testid^="mas-posiciones-"]')).toHaveCount(0);
   await expect(page.getByTestId("posicion-top")).toHaveCount(0);
-  /* Cada principal trae su «Más posiciones» (Diego, 2026-10-21). */
-  const mas = page.locator('[data-testid^="mas-posiciones-"]').first();
-  await expect(mas).toContainText("Más posiciones");
-  await expect(mas).toHaveAttribute("aria-expanded", "false");
-
   await logos.first().click();
-  await mas.click();
-  /* Sólo las de esa principal: 6 en espalda, 3 en las demás (21-oct). */
-  expect(await page.getByTestId("posicion-top").count()).toBeLessThanOrEqual(6);
-  await page.getByTestId("posicion-top").and(page.locator(":enabled")).first().click();
-  /* Elegir cierra el desplegable. */
-  await expect(page.getByTestId("posicion-top")).toHaveCount(0);
+  await page.locator("button[data-punto-parte]").first().click({ button: "right" });
+  const menu = page.getByTestId("menu-del-punto");
+  await expect(menu).toBeVisible();
+  const renglones = menu.getByTestId("menu-del-punto-renglon");
+  expect(await renglones.count()).toBeGreaterThan(0);
+  expect(await renglones.count()).toBeLessThanOrEqual(6);
+  await renglones.first().click();
+  /* Elegir cierra el menú. */
+  await expect(menu).toBeHidden();
   await expect(logos.first()).not.toContainText("Sin posición");
   await expect(listo).toBeEnabled();
   await listo.click();
