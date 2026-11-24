@@ -2596,7 +2596,7 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
 - **Categorías del catálogo se arrastran de lado** con dedo y con mouse (Diego: «que las
   categorías se puedan arrastrar hacia un lado… será touch»). Un arrastre de más de 6 px no
   elige categoría; la rueda vertical mueve la fila; la elegida se centra. `useCarretes.ts`.
-- **Carrito en vidrio esmerilado gris claro** (Diego: «en vez de ser blanco, sea medio gris
+- **Carrito en vidrio esmerilado gris claro** *(sustituido 2026-11-24 noche: gris oscuro)* (Diego: «en vez de ser blanco, sea medio gris
   claro y con el efecto de transparencia, frosty glass, como los menús de Apple»). Fallback gris
   sólido sin `backdrop-filter`. Es excepción explícita al apagado general del desenfoque en tablet.
 - **Fuera «Lleva bordado» / «Sin bordado» del carrito** (Diego: «elimina los botones de LLEVA
@@ -2727,3 +2727,19 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   con nombre («Pecho izquierdo · abajo del logotipo»), un toque coloca; la vista se acerca sola al
   grupo logotipo+texto de frente («Ver prenda completa» / «Acercar al texto»); el texto crece al
   subir la letra (letra por omisión 7 mm, la misma del ERP); «Siguiente» botón compacto.
+
+## 2026-11-24 (noche) · Hoja oficial, vidrio gris oscuro, estudio con ajustes abiertos
+
+- **«VER HOJA DE PEDIDO» del historial es la hoja OFICIAL del NT** (Diego: «deberías mostrarme el PDF
+  oficial de esos pedidos»). El NT no guarda PDF: arma el reporte `RptPedido` (DevExpress,
+  `spu_Pedidos_Rpt`) al imprimir. Se reproduce esa plantilla (encabezado, columnas MODELO→IMP. NETO,
+  logotipos con posición/observación, pie con importe con letra, IVA, leyendas y firma) con lectura
+  SELECT del bridge; precio/importe/surtido por partida y precio por logotipo reales. Sin RFC,
+  domicilio ni correos del cliente (pendiente decisión de Diego). `src/lib/pdf/hoja-de-pedido-erp.ts`.
+- **Todos los menús en vidrio esmerilado GRIS OSCURO con letra clara** (Diego: «el del carrito es
+  blanco, ese y el de todos los menús hazlo más gris oscuro»). Sustituye el «carrito gris claro» del
+  23-nov. Una sola receta `.vidrio-menu` + tokens `--vidrio-menu-*`.
+- **Estudio: «Tamaño y ajustes» abierto por omisión** (al entrar, al colocar y al tomar un logotipo con
+  posición); si lo cierran, se respeta hasta tomar otro logotipo. La instrucción del punto verde va
+  chica, en 2 renglones, junto a las pestañas (fuera de la prenda).
+- **El pellizco acerca la prenda, nunca la página** (bug «la imagen se quedó bugueada» al hacer zoom).

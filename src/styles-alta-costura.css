@@ -742,6 +742,15 @@ button.estudio-subpasos__paso[aria-disabled="true"] {
 .vidrio-menu .text-primary {
   color: var(--vidrio-menu-tinta);
 }
+/* Los avisos claros (crema/amarillo) dentro del vidrio conservan su tinta
+ * oscura: si heredan la tinta clara del vidrio, la clave cobrada no se lee. */
+.vidrio-menu .menu-tam__aviso {
+  --tela-texto-2: var(--color-neutral-700);
+  --tela-tinta: var(--color-neutral-900);
+  --tela-navy: var(--color-unitam-navy);
+  --foreground: var(--color-neutral-900);
+  --muted-foreground: var(--color-neutral-700);
+}
 .vidrio-menu .text-azure,
 .vidrio-menu a {
   color: var(--vidrio-menu-acento);
