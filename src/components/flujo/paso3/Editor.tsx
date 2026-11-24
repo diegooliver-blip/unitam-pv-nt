@@ -2151,6 +2151,71 @@ export function Editor({
     const p0 = mapa.find((x) => x.nombre === parte);
     return p0 ? principalDeLaZona(p0, null, logoActivo?.e?.modo) : null;
   };
+  /** LA BOLSA ES SU PROPIO PUNTO (ola 24-nov, defecto de la camisa: el menú
+   *  del pecho mezclaba renglones «Bolsa Derecho»). El NT dibuja un `Tile` por
+   *  región `pvuRegionPrenda` (`UscImagenPrendaPosicion.cs:281-371`) y la camisa
+   *  trae «Bolsa Izquierdo/Derecho» (82/83) aparte de «Arriba de la Bolsa»
+   *  (78/79). Si la región de la bolsa no es la de la principal del pecho y su
+   *  bordado cae en otro lugar de la foto, lleva punto propio
+   *  (`Pecho …#<su más usada>`) con sólo sus renglones; el del pecho ya no los
+   *  ofrece. Sin lugar propio en la foto, se quedan en el menú del pecho. */
+  const puntosDeBolsa = (() => {
+    if (subpaso !== "tamano" && subpaso !== "donde") return [];
+    const fuera: {
+      parte: string;
+      nombre: string;
+      enc: { xPct: number; yPct: number };
+      clave: string;
+      region: number;
+      fila: string;
+    }[] = [];
+    for (const p0 of mapa) {
+      if (!/^Pecho (derecho|izquierdo)$/.test(p0.nombre)) continue;
+      const kp = claveDeOmision(p0);
+      const rp = kp ? regionDeLaClave(kp, sku) : null;
+      const qp = kp ? posicionDeClave(kp, sku) : null;
+      const dp = qp ? dibujarEnSuFamilia(qp, sku) : null;
+      if (!dp || dp.sinLugarEnElModelo || vistaDe(dp) !== vistaMostrada) continue;
+      const ep = encuadreEnVista(dp, vistaMostrada);
+      const filas = renglonesDelMenuDelPunto(subsDeLaFila(p0), popularidad.usos, sku);
+      const regiones = new Map<number, (typeof filas)[number]>();
+      for (const r of filas)
+        if (
+          r.region &&
+          /^Bolsa\b/i.test(r.region.nombre) &&
+          r.region.id !== rp &&
+          !regiones.has(r.region.id)
+        )
+          regiones.set(r.region.id, r);
+      for (const [id, r] of regiones) {
+        if (!sirvePara("logo", r.descripcion)) continue;
+        const q = posicionDeClave(r.clave, sku);
+        const d = q ? dibujarEnSuFamilia(q, sku) : null;
+        if (!d || d.sinLugarEnElModelo || vistaDe(d) !== vistaMostrada) continue;
+        const enc = encuadreEnVista(d, vistaMostrada);
+        if (Math.abs(enc.xPct - ep.xPct) < 4 && Math.abs(enc.yPct - ep.yPct) < 4) continue;
+        fuera.push({
+          parte: `${p0.nombre}#${r.clave}`,
+          nombre: r.region!.nombre,
+          enc,
+          clave: r.clave,
+          region: id,
+          fila: p0.nombre,
+        });
+      }
+    }
+    return fuera;
+  })();
+  /** Las regiones del ERP que tienen punto propio de bolsa en esa fila. */
+  const regionesDeBolsa = (nombre: string) =>
+    new Set(puntosDeBolsa.filter((x) => x.fila === nombre).map((x) => x.region));
+  /** ¿La clave cae en una región que tiene su propio punto de bolsa? */
+  const enBolsaAparte = (nombre: string, clave: string) => {
+    const rs = regionesDeBolsa(nombre);
+    if (rs.size === 0) return false;
+    const r = regionDeLaClave(clave, sku);
+    return r != null && rs.has(r);
+  };
   /** R6 (v44): el bordado enfocado está en una SUBposición de su región (la
    *  escogió alguien en el menú, o la dejó el error en un pedido abierto). No
    *  se cambia sola: se dice y se ofrece pasarlo a la principal en un toque. */
@@ -2474,12 +2539,23 @@ export function Editor({
     const delPuno = new Set(
       p1.grupos?.find((g) => /^Pu.o/i.test(g.nombre))?.especificas.map((x) => x.clave) ?? [],
     );
-    const p =
+    let p =
       delPuno.size === 0
         ? p1
         : exacta && delPuno.has(exacta)
           ? { ...p1, claves: p1.claves.filter((c) => delPuno.has(c)) }
           : { ...p1, claves: p1.claves.filter((c) => !delPuno.has(c)) };
+    /* La bolsa con punto propio mira sólo sus claves; el pecho, las demás. */
+    const enBolsa = exacta != null && enBolsaAparte(nombre, exacta);
+    if (regionesDeBolsa(nombre).size > 0)
+      p = {
+        ...p,
+        claves: p.claves.filter((c) =>
+          enBolsa
+            ? regionDeLaClave(c, sku) === regionDeLaClave(exacta!, sku)
+            : !enBolsaAparte(nombre, c),
+        ),
+      };
     /* El texto de la zona no la ocupa para un logotipo (2026-11-23). */
     const k = p.claves.find(
       (c) =>
@@ -2535,6 +2611,8 @@ export function Editor({
       );
       subs = subs.filter((x) => !delPuno.has(x.clave));
     }
+    /* La bolsa con punto propio sale del menú del pecho. */
+    if (!exacta) subs = subs.filter((x) => !enBolsaAparte(nombre, x.clave));
     return renglonesDelMenuDelPunto(subs, popularidad.usos, sku, region);
   };
   /** LOGO O TEXTO DECIDE LOS PUNTOS (Diego, 2026-11-24; `UscImagenPrendaPosicion.cs:295-309,
@@ -2545,7 +2623,10 @@ export function Editor({
    *  que no sea de «TEXTO» (`sirvePara`, `lib/puntos-por-region.ts`). Si no,
    *  el punto no se dibuja, como en el NT. */
   const puntoAdmite = (parte: string, modo: ModoDelPunto = modoDeLosPuntos) => {
-    if (modo === "texto") return (textoDeLaZona(parte) ?? []).length > 0;
+    if (modo === "texto")
+      return (
+        !puntosDeBolsa.some((x) => x.parte === parte) && (textoDeLaZona(parte) ?? []).length > 0
+      );
     const [nombre, exacta] = parte.split("#") as [string, string | undefined];
     if (exacta) return sirvePara("logo", posicionDeClave(exacta, sku)?.descripcion ?? "");
     const p0 = mapa.find((x) => x.nombre === nombre);
@@ -2851,10 +2932,17 @@ export function Editor({
           : clavesElegidas.filter((c) => c !== exacta && regionDeLaClave(c, sku) === region);
       return { claves: [exacta, ...misma], destino: exacta };
     }
+    if (exacta && enBolsaAparte(nombre, exacta)) {
+      const region = regionDeLaClave(exacta, sku);
+      const misma = clavesElegidas.filter(
+        (c) => c !== exacta && regionDeLaClave(c, sku) === region,
+      );
+      return { claves: [exacta, ...misma], destino: exacta };
+    }
     if (exacta) return { claves: delPuno.has(exacta) ? [...delPuno] : [exacta], destino: exacta };
     /* El destino se calcula sólo al pedirlo: los puntos piden `claves` en cada render. */
     return {
-      claves: p1.claves.filter((c) => !delPuno.has(c)),
+      claves: p1.claves.filter((c) => !delPuno.has(c) && !enBolsaAparte(nombre, c)),
       get destino() {
         return claveDeOmision(p0);
       },
@@ -4590,7 +4678,11 @@ export function Editor({
            * (`.prenda-coordenadas`): el logotipo cae en el mismo punto. */}
           <div
             className="relative aspect-[2/3] w-full"
-            data-zoom-alto={(acercar ? sLente : 1) * camara.s > 1.5 ? "si" : undefined}
+            /* Sólo el zoom A MANO apaga los puntos (ola 24-nov, defecto de la
+             * camisa: tras elegir del menú del punto la lente automática se
+             * acercaba y ningún otro punto verde se veía). La lente que se
+             * acerca sola enseña el bordado, pero los demás destinos siguen. */
+            data-zoom-alto={camara.s > 1.5 ? "si" : undefined}
           >
             {enEstudio && foto && (
               <span
@@ -5033,6 +5125,7 @@ export function Editor({
                         };
                       }),
                     ...puntosDePuno,
+                    ...puntosDeBolsa,
                     ...(puntosDeEspalda?.puntos ?? []).map((x) => ({
                       parte: `Espalda#${x.clave}`,
                       nombre: x.nombre,
@@ -5343,6 +5436,16 @@ export function Editor({
             )}
           </div>
         )}
+        {/* PRENDA SIN POSICIONES DE TEXTO (ola 24-nov, el mandil): con un texto
+         * tomado no se dibuja ningún punto (R5, `puntoAdmite`); sin esta línea
+         * la pantalla se quedaba muda. */}
+        {(subpaso === "donde" || subpaso === "tamano") &&
+          modoDeLosPuntos === "texto" &&
+          posicionesDeTextoPermitidas(candidatasDeTexto(), null).length === 0 && (
+            <p className="estudio-subposicion" role="status" data-testid="prenda-sin-texto">
+              <span>Esta prenda no admite texto bordado.</span>
+            </p>
+          )}
         {/* R4 (v44): se soltó en una zona sin posición principal disponible. El
          * logotipo regresó; aquí dice por qué y deja ver las que sí hay. */}
         {sinPrincipal && (

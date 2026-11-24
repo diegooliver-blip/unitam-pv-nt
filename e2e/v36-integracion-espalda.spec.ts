@@ -55,45 +55,29 @@ test("polo: «+posiciones» de la espalda enseña sus regiones del ERP y se elig
   } else await siguiente.click();
   await expect(page.getByTestId("continuar-posiciones")).toBeVisible();
 
-  await page.getByTestId("parte-Espalda").click();
-  await expect(page.getByTestId("parte-Espalda")).toHaveAttribute("aria-checked", "true");
+  /* ola 24-nov: sin botonera. Atrás se ve con la vista «Espalda» y sus
+   * posiciones salen del menú del punto verde (clic derecho → top-6 →
+   * «Ver todas»), las de todas sus regiones del ERP. */
+  await page.locator('[data-testid="vistas-de-la-prenda"] button[title="Espalda"]').click();
+  const punto = page.locator('button[data-punto-parte^="Espalda"]').first();
+  await expect(punto).toBeVisible({ timeout: 15_000 });
   await page.screenshot({ path: info.outputPath("espalda-antes.png") });
-
-  /* «Más posiciones» de Espalda → su «Más sub posiciones» (Diego, 2026-10-21):
-   * las de espalda, con las de todas sus regiones. */
-  await page.getByTestId("mas-posiciones-Espalda").click();
-  await page.locator('[data-testid="mas-sub-posiciones"][data-fila="Espalda"]').click();
-  const panel = page.locator('[data-testid="sub-posiciones-de"][data-fila="Espalda"]');
-  await expect(panel).toBeVisible();
-  const opciones = panel.getByTestId("posicion-especifica");
-  const enElTop = page.locator('[data-testid="posicion-top"][data-fila="Espalda"]');
-  expect((await opciones.count()) + (await enElTop.count())).toBeGreaterThan(5);
+  await punto.click({ button: "right" });
+  const menu = page.getByTestId("menu-del-punto");
+  await expect(menu).toBeVisible();
+  const todas = page.getByTestId("menu-del-punto-ver-todas");
+  if (await todas.isVisible()) await todas.click();
+  const opciones = menu.getByTestId("menu-del-punto-renglon");
+  expect(await opciones.count()).toBeGreaterThan(5);
   await page.screenshot({ path: info.outputPath("espalda-despues.png") });
 
-  /* Elegir una de «Espalda baja» (o, si todas están en el top, una de las
-   * demás) la guarda con su clave del NT, cierra el desplegable y la fila
-   * sigue encendida. */
+  /* Elegir una de «Espalda baja» (o la primera) la guarda con su clave del NT
+   * y cierra el menú. */
   const enBaja = opciones.filter({ hasText: /BAJ/i });
   const baja = (await enBaja.count()) > 0 ? enBaja : opciones;
   const clave = (await baja.first().getAttribute("data-clave"))!;
   await baja.first().click();
-  await expect(panel).toBeHidden();
-  await expect.poll(() => clavesEnElPedido(page)).toEqual([clave]);
-  await expect(page.getByTestId("parte-Espalda")).toHaveAttribute("aria-checked", "true");
-
-  /* «Espalda» es UNA sola fila (Diego, 2026-10-07): ni «Cuello espalda» ni
-   * «Espalda baja» aparecen sueltas en «Más partes», y apagar «Espalda» baja
-   * del pedido la posición de atrás que se eligió. */
-  /* Desde 2026-10-13 bolsa, bajo la bolsa, inferior y puño viven en el
-   * «+posiciones» de su pecho o su manga: puede no quedar «Más partes». */
-  if (await page.getByTestId("mas-partes").count()) await page.getByTestId("mas-partes").click();
-  await expect(page.getByTestId("parte-Cuello-espalda")).toHaveCount(0);
-  await expect(page.getByTestId("parte-Espalda-baja")).toHaveCount(0);
-  await page.getByTestId("parte-Espalda").click();
-  await expect(page.getByTestId("parte-Espalda")).toHaveAttribute("aria-checked", "false");
-  /* LOGOTIPO PRIMERO (2026-10-15): el logotipo sigue en el pedido, de vuelta
-   * «sin posición» (su clave de trabajo); lo que se comprueba es que la
-   * posición de atrás que se eligió ya no está. */
-  await expect.poll(() => clavesEnElPedido(page)).not.toContain(clave);
+  await expect(menu).toBeHidden();
+  await expect.poll(() => clavesEnElPedido(page)).toContain(clave);
   expect(await clavesEnElPedido(page)).toHaveLength(1);
 });
