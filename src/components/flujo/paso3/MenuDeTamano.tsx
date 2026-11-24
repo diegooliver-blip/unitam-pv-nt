@@ -106,6 +106,8 @@ import {
   numeroDeLaTarjeta,
 } from "@/lib/erp/recodificacion-por-cambio";
 import "./menu-de-tamano.css";
+import { AvisoDeAjuste } from "./AvisoDeAjuste";
+import { proponerMedidaDeLogo, type PropuestaDeLogo } from "@/lib/propuesta-de-medida";
 
 const RANGO_TAMANO: Record<TamanoBordado, number> = { chico: 0, mediano: 1, grande: 2 };
 
@@ -160,6 +162,9 @@ export type AroDeLaFila = {
 
 const CORTO: Record<string, string> = { chico: "Ch", mediano: "Med", grande: "Gde" };
 
+/** Pausa al escribir antes de ajustar solo (no se corrige a media tecla). */
+const PAUSA_AJUSTE_MS = 900;
+
 export function MenuDeTamano({
   partidas,
   lista,
@@ -187,6 +192,24 @@ export function MenuDeTamano({
     ancho: string;
     de: string;
   } | null>(null);
+  /* AJUSTE AUTOMÁTICO (Diego, 2026-11-24, vuelta 3): lo escrito que el ERP no
+   * acepta se baja solo a lo más cercano que sí cabe (`proponerMedidaDeLogo`)
+   * al dejar de escribir (pausa) o al salir del campo, y la mini ventana dice
+   * por qué. Mientras tanto, el rojo de siempre. */
+  const [propuesta, setPropuesta] = useState<(PropuestaDeLogo & { id: string }) | null>(null);
+  const pendienteAjuste = useRef<{ t: ReturnType<typeof setTimeout>; aplicar: () => void } | null>(
+    null,
+  );
+  const cancelarAjuste = () => {
+    if (pendienteAjuste.current) clearTimeout(pendienteAjuste.current.t);
+    pendienteAjuste.current = null;
+  };
+  const ajustarYa = () => {
+    const p = pendienteAjuste.current;
+    cancelarAjuste();
+    p?.aplicar();
+  };
+  useEffect(() => cancelarAjuste, []);
   /* Abrir otra prenda a mano sin cambiar la selección (sólo se ve su lista). */
   /* TODAS LAS PRENDAS DESPLEGADAS (Diego, 2026-10-18): «no me gusta el scroll
    * en la selección de la posición, déjalas desplegadas por default». Antes
@@ -778,17 +801,41 @@ export function MenuDeTamano({
                 pedido = h0 != null && w0 != null ? { anchoCm: w0, altoCm: h0 } : null;
               }
               let de = deAhora;
+              cancelarAjuste();
               if (pedido) {
-                /* LA MEDIDA ESCRITA NO SE ACOTA (Diego, 2026-11-24, orden 11): «si
-                 * la medida no cabe en la posición, el botón de continuar se
-                 * deshabilita». Sustituye el ajuste automático al aro AL ESCRIBIR
-                 * del 2026-11-06: lo que no cabe se queda escrito, sale en rojo
-                 * con el máximo y «Generar» se apaga con su razón. La rueda sigue
-                 * acotada al aro (`medidaConRueda`) y es la forma rápida de
-                 * regresar adentro. */
+                /* Lo que no cabe sale en rojo y apaga «Generar» (orden 11) SÓLO
+                 * mientras se escribe: al pausar o salir del campo se ajusta solo
+                 * a lo más cercano que cabe y la mini ventana explica por qué
+                 * (vuelta 3, 24-nov; sustituye «se queda escrito en rojo»). La
+                 * rueda sigue acotada al aro (`medidaConRueda`). */
                 setAjusteAviso(null);
                 aplicarMedida(pedido);
                 de = firmaDe(pedido.anchoCm, pedido.altoCm);
+                /* Vuelta 3 (24-nov): sólo si el ERP NO lo acepta, se propone
+                 * lo más cercano que sí cabe y se aplica tras la pausa. */
+                const prop = proponerMedidaDeLogo({
+                  pedido,
+                  proporcion: propFija,
+                  tallas: fila.tallas,
+                  medidaEnTalla: medidaDe,
+                  donde: nombreDe(fila),
+                });
+                if (prop) {
+                  const t = setTimeout(ajustarYa, PAUSA_AJUSTE_MS);
+                  pendienteAjuste.current = {
+                    t,
+                    aplicar: () => {
+                      aplicarMedida(prop.propuesta);
+                      setEscrito({
+                        id: fila.id,
+                        alto: String(prop.propuesta.altoCm),
+                        ancho: String(prop.propuesta.anchoCm),
+                        de: firmaDe(prop.propuesta.anchoCm, prop.propuesta.altoCm),
+                      });
+                      setPropuesta({ ...prop, id: fila.id });
+                    },
+                  };
+                } else setPropuesta(null);
               }
               setEscrito({ id: fila.id, alto: a, ancho: w, de });
             };
@@ -825,6 +872,10 @@ export function MenuDeTamano({
                               : "0.0"
                         }
                         onChange={(ev) => escribir(campo, ev.target.value)}
+                        onBlur={ajustarYa}
+                        onKeyDown={(ev) => {
+                          if (ev.key === "Enter") ajustarYa();
+                        }}
                       />
                     </label>
                   ))}
@@ -854,6 +905,16 @@ export function MenuDeTamano({
                     {NOMBRE_TAMANO[el.tamano]}: el NT clasifica por la medida (hasta 13 cm Chico,
                     hasta 20 Mediano, más Grande).
                   </p>
+                )}
+                {propuesta && propuesta.id === fila.id && (
+                  <AvisoDeAjuste
+                    razon={propuesta.razon}
+                    pidio={`${r1(propuesta.pedido.anchoCm)} × ${r1(propuesta.pedido.altoCm)} cm`}
+                    quedo={`${r1(propuesta.propuesta.anchoCm)} × ${r1(propuesta.propuesta.altoCm)} cm`}
+                    arriba
+                    testid="medida-ajustada"
+                    onAceptar={() => setPropuesta(null)}
+                  />
                 )}
                 {ajusteAviso && ajusteAviso.id === fila.id && (
                   <p className="menu-tam__aviso" role="status" data-testid="medida-ajustada-al-aro">
