@@ -46,14 +46,23 @@ test("clic derecho en un punto verde de la camisa enseña sus subposiciones", as
 
   const clave = await renglones.last().getAttribute("data-clave");
   expect(clave).toBeTruthy();
-  const descripcion = ((await renglones.last().innerText()).split("\n")[0] ?? "").trim();
   await renglones.last().click();
   await expect(menu).toHaveCount(0);
-  /* La subposición escogida quedó elegida: su posición principal la nombra y
-   * queda encendida. */
-  const inicio = descripcion.slice(0, 18).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  await expect(page.getByRole("switch", { name: new RegExp(inicio, "i") }).first()).toBeChecked({
-    timeout: 10_000,
-  });
+  /* La subposición escogida quedó elegida. La botonera con su interruptor se
+   * fue (Diego, 2026-11-24, orden 9): ahora se comprueba que su clave quedó en
+   * el pedido y que el punto de esa región quedó ocupado. */
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const b = JSON.parse(localStorage.getItem("unitam:borrador") ?? "null") as {
+          partidas: { renglones: { elecciones: Record<string, unknown> }[] }[];
+        } | null;
+        return Object.keys(b?.partidas[0]?.renglones[0]?.elecciones ?? {});
+      }),
+    )
+    .toContain(clave);
+  await expect(
+    page.locator(`[data-testid="posicion-ocupada-en-la-prenda"][data-posicion="${parte}"]`),
+  ).toHaveCount(1);
   expect(parte).toBeTruthy();
 });
