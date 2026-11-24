@@ -66,6 +66,9 @@ export function nombreDeLaZona(pecho: string, ladoLogo?: LadoDelLogo): string {
   return ladoLogo ? `${p} · ${ladoLogo} del logotipo` : p;
 }
 
+/** El último lugar tocado (sku|clave): sobrevive al remontaje al mudar de clave. */
+let ubicadoAqui: string | null = null;
+
 let pendiente: { sku: string; clave: string; lado: LadoDelLogo; sep: number } | null = null;
 
 export function PrendaDelTexto({
@@ -225,7 +228,10 @@ export function PrendaDelTexto({
    * elegido) con aire para arrastrar; «Ver prenda completa» la aleja. Antes de
    * colocarlo, el pecho con todas las zonas, sin cortarlas. */
   const [completa, setCompleta] = useState(false);
-  const acercada = enSuLugar && propio !== null && !completa;
+  /* Sólo un texto YA ubicado por quien atiende (con su lado del logotipo, o
+   * tocado aquí) se acerca: un texto nuevo debe ver primero todas las zonas. */
+  const ubicado = t.lado != null || ubicadoAqui === `${sku}|${pos.clave}`;
+  const acercada = enSuLugar && propio !== null && !completa && ubicado;
   const { z, izquierda, arriba } = useMemo(() => {
     if (acercada) {
       const grupo = [propio!.cajaPct, ...(logo ? [logo.cajaPct] : [])];
@@ -332,6 +338,7 @@ export function PrendaDelTexto({
   };
   /** Tocar un fantasma: el texto va a esa clave y, junto a un logotipo, a SU lado. */
   const colocar = (zona: ZonaDeTexto, l?: LadoDelLogo) => {
+    ubicadoAqui = `${sku}|${zona.clave}`;
     if (!l) return onMover(zona.clave);
     const cm = separacionValida(
       t.separacionCm ?? relacionConElLogo(zona.descripcion).separacionCm ?? SEPARACION_MIN_CM,
