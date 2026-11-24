@@ -157,6 +157,11 @@ import {
   type ClaveDeTexto,
   type PosicionDeTextoPermitida,
 } from "@/lib/texto-reparto";
+import { cambioATexto } from "@/lib/texto-sobre-logo";
+import { bloqueoPorMedida } from "@/lib/limite-de-medida";
+import { medirBloquePorRenglon } from "@/lib/texto-junto-al-logo";
+import { renglonesDeTexto } from "@/lib/texto-bordado";
+import { enMostrador as nombreEnMostrador } from "@/lib/bordado";
 import { AvisoDigitalizacion, PuntoDeCargo } from "./AvisoDigitalizacion";
 import { MenuDeTamano, type AroDeLaFila } from "./MenuDeTamano";
 import {
@@ -846,6 +851,28 @@ export function Editor({
       ? Boolean(el.logo)
       : el.texto.texto.trim().length > 0
     : false;
+  /* LÍMITE QUE DETIENE (Diego, 2026-11-24): el texto que no cabe en la
+   * posición en alguna talla del pedido ya no deja continuar
+   * (`limite-de-medida.ts`); el máximo es el mismo que pinta «No cabe». */
+  const limiteDelTexto =
+    el && el.modo === "texto" && el.texto.texto.trim()
+      ? bloqueoPorMedida({
+          cm: medirBloquePorRenglon(el.texto, renglonesDeTexto(el.texto.texto)).anchoCm,
+          maximosCm: renglones.map((r) => {
+            if (!delErp.origen) return pos.maxCm ?? null;
+            const m = delErp.medidaEnTalla(enfocada, r.talla);
+            return m?.ancho ?? m?.diametro ?? ANCHO_POR_OMISION_CM;
+          }),
+          donde: (
+            mapa.find(
+              (p) =>
+                p.claves.includes(enfocada) ||
+                p.especificas.some((x) => x.clave === enfocada) ||
+                (p.grupos ?? []).some((g) => g.especificas.some((x) => x.clave === enfocada)),
+            )?.nombre ?? nombreEnMostrador(pos.nombre)
+          ).toLowerCase(),
+        })
+      : null;
   const [aMano, setAMano] = useState<number | null>(null);
   /* ── LA ENTREVISTA SE ESTABA COMIENDO LA RECEPCIÓN DEL LOGOTIPO ───────────
    *
@@ -1800,6 +1827,11 @@ export function Editor({
   };
   /** «+ Texto»: un texto nuevo en una clave de TEXTO libre del pecho, de
    *  preferencia el pecho del logotipo enfocado. El logotipo no se toca. */
+  const hayTextoLibreEnElPecho = () =>
+    repartoDeLaPrenda.libres > 0 &&
+    posicionesDeTextoPermitidas(candidatasDeTexto(), null).some(
+      (p) => !renglon.elecciones[p.clave],
+    );
   const agregarTextoEnElPecho = () => {
     const filaActual = mapa.find((p0) => deLaFila(p0).claves.includes(enfocada))?.nombre;
     const libres = posicionesDeTextoPermitidas(candidatasDeTexto(), null).filter(
@@ -3416,11 +3448,13 @@ export function Editor({
             motivos={{
               /* Lo mismo que pide «Siguiente: dónde va». */
               estudio:
-                subpaso === "logotipo" && !ventanaLogo && (!contestado3 || logoConBotonPropio)
-                  ? logoConBotonPropio
-                    ? "Termine el logotipo con su botón «Siguiente»."
-                    : "Primero elija o suba el logotipo."
-                  : null,
+                subpaso === "logotipo" && limiteDelTexto?.bloquea
+                  ? limiteDelTexto.motivo
+                  : subpaso === "logotipo" && !ventanaLogo && (!contestado3 || logoConBotonPropio)
+                    ? logoConBotonPropio
+                      ? "Termine el logotipo con su botón «Siguiente»."
+                      : "Primero elija o suba el logotipo."
+                    : null,
               revisar: motivoParaRevisar(partida, Boolean(onRevisar), nombreGenerar),
             }}
             pistas={{ revisar: todoGenerado(partida) ? null : PISTA_REVISAR_GENERA(nombreGenerar) }}
@@ -4036,7 +4070,26 @@ export function Editor({
                       onElegir={(q: QueVa) => {
                         setQueVaElegido((m) => ({ ...m, [llaveQueVa]: true }));
                         if (q === el.modo) return;
-                        if (q === "texto" && el.modo === "imagen")
+                        /* 2026-11-24 · «Texto» sobre un logotipo (copiado o
+                         * de catálogo) ya no lo borra: el texto entra junto a
+                         * él en su pecho (`texto-sobre-logo.ts`). */
+                        const cambio =
+                          q === "texto" && el.modo === "imagen"
+                            ? cambioATexto({
+                                llevaLogotipo: conContenido(el),
+                                hayTextoLibre: hayTextoLibreEnElPecho(),
+                              })
+                            : "cambiar";
+                        if (cambio === "agregar-junto") agregarTextoEnElPecho();
+                        else if (cambio === "confirmar-reemplazo")
+                          setConfirmar({
+                            titulo: `¿Quitar el logotipo ${nombreDelLogotipo(el)}?`,
+                            detalle:
+                              "Esta prenda no tiene posición de texto libre junto al logotipo: al cambiar a «Texto» esta posición deja el logotipo.",
+                            accion: () =>
+                              setEleccion(partida.id, renglon.sku, enfocada, { modo: q }),
+                          });
+                        else if (q === "texto" && el.modo === "imagen")
                           siNoSePierde(
                             [enfocada],
                             () => setEleccion(partida.id, renglon.sku, enfocada, { modo: q }),
@@ -4432,7 +4485,8 @@ export function Editor({
                   {!logoConBotonPropio && (
                     <button
                       type="button"
-                      disabled={!contestado3}
+                      disabled={!contestado3 || Boolean(limiteDelTexto?.bloquea)}
+                      title={limiteDelTexto?.motivo ?? undefined}
                       onClick={irAlTamano}
                       data-testid="siguiente-al-tamano"
                       data-avanza="si"
@@ -4441,6 +4495,16 @@ export function Editor({
                       Siguiente: dónde va
                       <ArrowRight className="flecha size-5" strokeWidth={2.5} />
                     </button>
+                  )}
+                  {limiteDelTexto?.motivo && (
+                    <p
+                      role={limiteDelTexto.bloquea ? "alert" : "status"}
+                      data-testid="limite-de-medida"
+                      data-bloquea={limiteDelTexto.bloquea ? "si" : "no"}
+                      className="w-full text-[13px] font-semibold text-destructive"
+                    >
+                      {limiteDelTexto.motivo}
+                    </p>
                   )}
                 </div>
               )}
