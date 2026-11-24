@@ -1349,3 +1349,17 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* «SIGUIENTE» SIEMPRE A LA VISTA EN EL PEDIDO (2026-11-24). El escenario de
+ * hilos toma su alto del arte ya cargado (201 → 456 px a 1920×1080) y, si eso
+ * llega después del encuadre único de Logo.tsx, el pie quedaba bajo el borde
+ * (1129 > 1080 con la máquina cargada; la carrera existía también en
+ * producción). El pie se pega al fondo del área que desplaza: ningún orden de
+ * carga lo esconde. */
+[data-testid="seccion-de-hilos-paso3"] .hl-pie {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: inherit;
+  padding-bottom: var(--space-2);
+}
