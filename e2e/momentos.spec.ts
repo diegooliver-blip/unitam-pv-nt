@@ -26,28 +26,36 @@ test("no existe ningún contador de pasos, en ninguna parte del recorrido", asyn
   await expect(page.locator('nav[aria-label="Pasos del pedido"]')).toHaveCount(0);
 });
 
-test("la ficha está desde el primer dato y enseña lo que falta como huecos", async ({ page }) => {
+/* LA FICHA ES EL HILO DEL PEDIDO («El pedido se cose», 4a657c1f, 2026-09-30):
+ * la ficha viva de v35 (un <article> con «A nombre de») se volvió el hilo del
+ * encabezado, «Lo que lleva el pedido». Vacío no se pinta (DEFINIDO 2026-10-28,
+ * «Sin el recuadro "Aquí se irá cosiendo el pedido" en la portada»); con el
+ * primer dato aparece y lo que falta se dice como hueco («Falta: …»). */
+const hilo = (page: Page) => page.getByRole("navigation", { name: "Lo que lleva el pedido" });
+
+async function primerDato(page: Page) {
   await bienvenida(page);
   await page.getByRole("button", { name: /es la primera vez/i }).click();
+  await page.getByRole("textbox").first().fill("TALLER DIEGO");
+  await page.keyboard.press("Enter");
+}
 
-  // El documento existe antes de que haya un solo dato capturado.
-  const ficha = page.locator("article").first();
-  await expect(ficha).toBeVisible();
-  await expect(ficha.getByText(/a nombre de/i)).toBeVisible();
+test("la ficha está desde el primer dato y enseña lo que falta como huecos", async ({ page }) => {
+  await primerDato(page);
+  await expect(hilo(page)).toBeVisible();
+  await expect(
+    hilo(page)
+      .getByText(/Falta: elegir prendas/i)
+      .first(),
+  ).toBeVisible();
 
   // Y lo que falta se dice en lenguaje de mostrador, no como error de sistema.
   await expect(page.getByText(/campo inválido|campo invalido|error:/i)).toHaveCount(0);
 });
 
 test("el dato capturado se ve escrito en la ficha, en su lugar", async ({ page }) => {
-  await bienvenida(page);
-  await page.getByRole("button", { name: /es la primera vez/i }).click();
-
-  await page.getByRole("textbox").first().fill("TALLER DIEGO");
-  await page.keyboard.press("Enter");
-
-  const ficha = page.locator("article").first();
-  await expect(ficha.getByText(/TALLER DIEGO/i).first()).toBeVisible();
+  await primerDato(page);
+  await expect(hilo(page).getByRole("button", { name: /^Cliente: TALLER DIEGO/i })).toBeVisible();
 });
 
 test("ningún control nuevo baja de 44 px", async ({ page }) => {

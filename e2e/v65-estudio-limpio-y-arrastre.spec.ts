@@ -38,7 +38,10 @@ const claves = (page: Page) =>
     return Object.keys(g?.partidas[0]?.renglones[0]?.elecciones ?? {});
   });
 
-/** Texto visible encima de la foto, salvo los dos botones permitidos. */
+/** Texto visible encima de la foto, salvo lo permitido: «Ver prenda completa» /
+ *  «Acercar a …», la barra de la cámara − % + (DEFINIDO 2026-10-30) y la etiqueta
+ *  «posición · medida» al pasar o tocar un bordado y el «%» discreto que aparece
+ *  y se va (DEFINIDO 2026-11-23 noche, c1e1c31a). */
 async function letrerosSobreLaFoto(page: Page) {
   return page.locator('[data-testid="prenda-activa"]').evaluate((caja) =>
     [...caja.querySelectorAll<HTMLElement>("*")]
@@ -47,7 +50,7 @@ async function letrerosSobreLaFoto(page: Page) {
       .filter(
         (n) =>
           !n.closest(
-            '[data-testid="ver-prenda-completa"],[data-testid="acercar-a-la-zona"],[aria-label="Ver de cerca"]',
+            '[data-testid="ver-prenda-completa"],[data-testid="acercar-a-la-zona"],[aria-label="Ver de cerca"],[data-testid="camara-de-la-prenda"],[data-testid="etiqueta-del-bordado"],[data-testid="zoom-nivel"]',
           ),
       )
       .map((n) => n.textContent!.trim()),
@@ -103,9 +106,13 @@ test("10 arrastres seguidos con imán, frente y espalda, sin una falla", async (
     const antes = (await claves(page)).join();
     const a = (await logo.boundingBox())!;
     const b = (await destino.boundingBox())!;
-    /* Suelta a ~40 px del centro del punto: el imán lo absorbe. */
-    const bx = b.x + b.width / 2 + 28;
-    const by = b.y + b.height / 2 + 28;
+    /* Suelta fuera del centro del punto: el imán lo absorbe. Desde los puntos por
+     * región (DEFINIDO 2026-11-24, `puntos-por-region.ts`) hay puntos vecinos a
+     * < 60 px (p. ej. las regiones de la espalda), y a ~40 px la histéresis del
+     * imán (`arrastre-destino.ts`) se queda con el vecino que cruzó el arrastre:
+     * se suelta a ~11 px, sigue fuera del punto y prueba el imán. */
+    const bx = b.x + b.width / 2 + 8;
+    const by = b.y + b.height / 2 + 8;
     await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
     await page.mouse.down();
     await page.mouse.move(a.x + a.width / 2 + 15, a.y + a.height / 2 - 15, { steps: 3 });
@@ -149,9 +156,14 @@ for (const [w, h] of [
       const r = (await page.getByTestId(id).first().boundingBox())!;
       expect(r.y, id).toBeGreaterThanOrEqual(0);
       expect(r.y + r.height, id).toBeLessThanOrEqual(h);
+      /* El escenario pasa bajo la barra del pie a propósito (8ff18db3, 23-nov: la
+       * prenda no se achica; lo que importa no queda bajo la barra): se mide la
+       * bandeja y la barra de la cámara, no la caja del escenario. */
       const barra = await page.getByRole("button", { name: /Generar mi bordado/i }).boundingBox();
+      const tope = id === "prenda-activa" ? page.getByTestId("camara-de-la-prenda") : null;
+      const q = tope ? (await tope.boundingBox())! : r;
       if (barra)
-        expect(r.y + r.height, `${id} detrás de «Generar»`).toBeLessThanOrEqual(barra.y + 2);
+        expect(q.y + q.height, `${id} detrás de «Generar»`).toBeLessThanOrEqual(barra.y + 2);
     }
     await page.getByRole("tab", { name: /Tamaño y ajustes/ }).click();
     await page.waitForTimeout(600);
@@ -162,13 +174,21 @@ for (const [w, h] of [
       const gen = document
         .querySelector<HTMLElement>("button:is([data-testid='generar-bordado'])")
         ?.getBoundingClientRect();
-      return { top: r.top, bottom: r.bottom, scrollTop: el.scrollTop, gen: gen?.top ?? null };
+      return {
+        top: r.top,
+        bottom: r.bottom,
+        scrollTop: el.scrollTop,
+        scrollHeight: el.scrollHeight,
+        clientHeight: el.clientHeight,
+        gen: gen?.top ?? null,
+      };
     });
     expect(m.top).toBeGreaterThanOrEqual(0);
-    expect(m.bottom).toBeLessThanOrEqual(h);
-    const generar = await page.getByRole("button", { name: /Generar mi bordado/i }).boundingBox();
-    if (generar) expect(m.bottom).toBeLessThanOrEqual(generar.y);
+    /* SIN DOBLE SCROLL (DEFINIDO 2026-11-24 noche 2, sustituye 2026-10-23 «la hoja
+     * del panel se desplaza por dentro»): el panel llega al pie de la prenda y en
+     * ventanas bajas sólo se desplaza la página; el panel no tiene scroll propio. */
     expect(m.scrollTop).toBe(0);
+    expect(m.scrollHeight, "scroll propio del panel").toBeLessThanOrEqual(m.clientHeight + 1);
     const controles = panel.locator("button:visible, input:visible, select:visible");
     const primero = controles.first();
     await primero.scrollIntoViewIfNeeded();
@@ -176,6 +196,7 @@ for (const [w, h] of [
     const ultimo = controles.last();
     await ultimo.scrollIntoViewIfNeeded();
     await expect(ultimo).toBeInViewport({ ratio: 1 });
+    const generar = await page.getByRole("button", { name: /Generar mi bordado/i }).boundingBox();
     if (generar) expect((await ultimo.boundingBox())!.y + 1).toBeLessThanOrEqual(generar.y);
     await page.screenshot({ path: info.outputPath(`tamano-abajo-${w}x${h}.png`) });
   });
@@ -186,8 +207,11 @@ for (const [w, h] of [
  * (1536×730 es la laptop de 24" con Windows al 125 %). */
 test("la bandeja de logos no tapa la foto en los cuatro viewports", async ({ page }, info) => {
   await alEstudio(page);
-  const bandeja = page.locator(".estudio-prenda-grande > .logos-mini");
-  const foto = page.locator('.estudio-prenda-grande > [data-testid="prenda-activa"]');
+  /* La bandeja encabeza el panel derecho desde el rediseño del 24-nov (f6a781ca,
+   * DEFINIDO 2026-11-24 «panel derecho como ficha del bordado»); ya no es hija
+   * del escenario. La regla —no tapar la foto— sigue. */
+  const bandeja = page.getByTestId("logotipos-para-asignar").first();
+  const foto = page.getByTestId("prenda-activa").first();
   for (const [width, height] of [
     [1920, 1080],
     [1920, 950],

@@ -145,6 +145,10 @@ test("con bordado: 5.3 → 5.2 → 5.1 → 4.3 → 4.2 → 4.1 → alarma → 3 
   await atras(page);
   await esperarPaso(page, "2");
   await titulo(page, /¿Lleva factura\?/);
+  /* El turno del correo va entre el WhatsApp y la factura desde el 2026-11-06
+   * (`escribirCorreo` en entrar.ts; nombre → WhatsApp → correo → factura). */
+  await atras(page);
+  await titulo(page, /¿Cuál es su correo\?/);
   await atras(page);
   await titulo(page, /¿A qué WhatsApp le avisamos\?/);
   await atras(page);
@@ -206,6 +210,8 @@ test("flecha y botón Atrás: un paso en cada pantalla, también tras generar", 
   await boton();
   await esperarPaso(page, "2");
   await titulo(page, /¿Lleva factura\?/);
+  await flecha();
+  await titulo(page, /¿Cuál es su correo\?/);
   await flecha();
   await titulo(page, /¿A qué WhatsApp le avisamos\?/);
   await flecha();

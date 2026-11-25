@@ -35,7 +35,11 @@ async function pedidoHastaElCierre(page: Page) {
   await irAlCierre(page, "levantar");
 }
 
-test("el cobro ya viene asentado con tarjeta, sin tocar nada", async ({ page }) => {
+/* FUNCIÓN RETIRADA: la sección de cobro («Con tarjeta», «se elige en caja») salió
+ * completa el 2026-10-28 (8999339a; DEFINIDO «Sin pantalla de cobro»: «Quitémosla
+ * por completo… con tarjeta… etc.»). El apartado con tarjeta se sigue asentando
+ * solo (`useCobro`), sin pantalla: lo prueba «se levanta sin… registrar el pago». */
+test.skip("el cobro ya viene asentado con tarjeta, sin tocar nada", async ({ page }) => {
   await pedidoHastaElCierre(page);
 
   const cobro = page.getByTestId("cobro");
