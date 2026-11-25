@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import carta from "../datos-reales/negocio/colores-hilo.json" with { type: "json" };
 import { alCarrito, clienteNuevo, cruzarElMarcado, sinCompuertaPorOmision } from "./entrar";
 
 /* v95 · TEXTO NUEVO DINÁMICO (Diego, 24-nov vuelta 5). Prenda con TRES
@@ -105,14 +106,13 @@ for (const vista of ["propia", "1536x730"] as const)
     expect(await lienzo.evaluate((e) => getComputedStyle(e).transform)).not.toBe(antes);
     /* El pellizco no agranda la página: el marco no deja gestos al navegador. */
     expect(await marco.evaluate((e) => getComputedStyle(e).touchAction)).toBe("none");
-    await page.getByTestId("texto-zoom-menos").click();
-    await page.getByTestId("texto-zoom-menos").click();
-    await page.getByTestId("texto-zoom-menos").click();
-    await page.getByTestId("texto-zoom-menos").click();
+    const menos = page.getByTestId("texto-zoom-menos");
+    while (await menos.isEnabled()) await menos.click();
+    await expect(page.getByTestId("texto-zoom-pct")).toHaveText("100%");
 
     /* 4 · Cambiar la letra (= el tamaño) se refleja en la previa. */
     const alto = () =>
-      page.getByTestId("texto-colocado").evaluate((e) => e.getBoundingClientRect().height);
+      page.getByTestId("texto-colocado").evaluate((e) => (e as HTMLElement).style.height);
     const h0 = await alto();
     const grande = page.locator('[data-testid^="fuente-1-"]').last();
     await grande.click();
@@ -123,13 +123,21 @@ for (const vista of ["propia", "1536x730"] as const)
     const nombres = await hilos.evaluateAll((xs) =>
       xs.map((x) => `${x.getAttribute("data-clave")}|${x.getAttribute("data-nombre")}`),
     );
-    const { HILOS_DEL_ESTUDIO } = await import("../src/lib/hilos-mapa");
-    const { nombreDelHilo } = await import("../src/lib/catalogo-hilos");
-    expect(nombres).toEqual(HILOS_DEL_ESTUDIO.map((h) => `${h.clave}|${nombreDelHilo(h)}`));
+    /* Oráculo independiente: la carta (colores-hilo.json) con renglón activo
+     * en pvcatcolor, en el orden del buscador del estudio (nombre de la carta,
+     * luego clave) y con el nombre en español del ERP. */
+    type Fila = { clave: string; nombre: string; erp?: { nombre: string; activo: boolean } };
+    const esperados = (carta.colores as Fila[])
+      .filter(
+        (f) => f.clave.trim() !== "" && !f.clave.includes("?") && f.erp && f.erp.activo !== false,
+      )
+      .sort(
+        (a, b) => a.nombre.localeCompare(b.nombre, "es") || a.clave.localeCompare(b.clave, "es"),
+      )
+      .map((f) => `${f.clave}|${f.erp!.nombre}`);
+    expect(nombres).toEqual(esperados);
     await hilos.nth(3).click();
-    await expect(page.getByTestId("hilo-nombre-1")).toContainText(
-      nombreDelHilo(HILOS_DEL_ESTUDIO[3]!),
-    );
+    await expect(page.getByTestId("hilo-nombre-1")).toContainText(esperados[3]!.split("|")[1]!);
     await page.screenshot({
       path: `${test.info().outputDir}/v95-${info.project.name}-${vista}.png`,
     });
