@@ -93,7 +93,11 @@ export function DeDondeSale({
   onDeLaTablet,
   noSePudoLeer = null,
   leyendoArchivo = false,
+  qrEscuchando = false,
 }: {
+  /** El código del QR sigue abierto detrás (se vino por «Otra forma de
+   *  subirlo», 2026-11-25): la burbuja lo dice y lo reabre igual. */
+  qrEscuchando?: boolean;
   /** El nombre con el que se buscan los logotipos que ya son suyos. */
   cliente: string;
   /** Decide la tasa de IVA, y la tasa decide el cargo que se enseña. */
@@ -279,7 +283,12 @@ export function DeDondeSale({
             data-testid="abrir-qr"
             icono={QrCode}
             etiqueta="1 · Con QR desde su celular"
-            subtitulo="Le apunta la cámara y llega solo"
+            subtitulo={
+              qrEscuchando
+                ? "El código QR sigue escuchando · toque para verlo"
+                : "Le apunta la cámara y llega solo"
+            }
+            data-escuchando={qrEscuchando ? "si" : "no"}
             desfase={0}
             onElegir={onDelCelular}
           />

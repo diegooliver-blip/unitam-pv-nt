@@ -10,7 +10,16 @@ import {
   sesionDelRelevo,
   VIVE_MS,
 } from "@/lib/relevo-del-pedido";
-import { Camera, Check, ImageUp, RefreshCw, Smartphone, TriangleAlert, X } from "lucide-react";
+import {
+  ArrowLeftRight,
+  Camera,
+  Check,
+  ImageUp,
+  RefreshCw,
+  Smartphone,
+  TriangleAlert,
+  X,
+} from "lucide-react";
 import QRCode from "qrcode";
 import { consultarLogo, destinoDeSubida, type EstadoDelAlmacen } from "@/lib/relay-logo";
 import {
@@ -96,13 +105,17 @@ type Estado = "esperando" | "llegando" | "vencido";
 
 export function LlegaDelCelular({
   onCerrar,
+  onCancelar,
   onRecibido,
   enLinea = false,
 }: {
   /** Dentro del formulario, sin portal ni pantalla completa: es un paso de la
    *  entrevista del bordado, no una ventana encima de ella. */
   enLinea?: boolean;
+  /** En línea: «Otra forma de subirlo» (vuelve a las tres formas). */
   onCerrar: () => void;
+  /** En línea: «Cancelar», apaga el código sin subir nada. Opcional. */
+  onCancelar?: () => void;
   /** El arte, ya como data URL. El nombre del archivo viaja aparte porque es
    *  lo que se le enseña al cliente como acuse: reconoce su archivo. */
   onRecibido: (dataUrl: string, nombre: string, tratamiento: TratamientoDelCliente) => void;
@@ -402,19 +415,47 @@ export function LlegaDelCelular({
             </h2>
           )}
         </div>
-        <button
-          type="button"
-          onClick={onCerrar}
-          aria-label={
-            enLinea
-              ? "Volver a las otras maneras de traer el logotipo"
-              : "Cerrar sin subir el logotipo"
-          }
-          className="press inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-border bg-card px-3 text-[13px] font-bold text-muted-foreground"
-        >
-          <X className="size-4" aria-hidden />
-          {enLinea ? "Otra manera" : ""}
-        </button>
+        {/* «OTRA FORMA DE SUBIRLO» (Diego, 2026-11-25): vuelve a las tres formas
+         * (QR, índice de UNITAM, esta tablet) sin apagar el código; «Cancelar»
+         * es lo único que lo apaga. */}
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          {enLinea && onCancelar && (
+            <button
+              type="button"
+              onClick={onCancelar}
+              data-testid="qr-cancelar"
+              aria-label="Cerrar el código sin subir el logotipo"
+              className="press inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-[13px] font-semibold text-muted-foreground"
+            >
+              <X className="size-4" aria-hidden />
+              Cancelar
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onCerrar}
+            data-testid={enLinea ? "qr-otra-forma" : undefined}
+            aria-label={
+              enLinea
+                ? "Volver a las otras maneras de traer el logotipo"
+                : "Cerrar sin subir el logotipo"
+            }
+            className={
+              enLinea
+                ? "press inline-flex min-h-11 items-center gap-2 rounded-xl border-2 border-azure bg-azure-soft px-3.5 text-[14px] font-bold text-foreground"
+                : "press inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-card px-3 text-[13px] font-bold text-muted-foreground"
+            }
+          >
+            {enLinea ? (
+              <>
+                <ArrowLeftRight className="size-4" aria-hidden />
+                Otra forma de subirlo
+              </>
+            ) : (
+              <X className="size-4" aria-hidden />
+            )}
+          </button>
+        </div>
       </header>
 
       <div

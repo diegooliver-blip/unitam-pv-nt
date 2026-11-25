@@ -419,6 +419,13 @@ export function Logo({
    * escuchando) o, si ya llegó otra imagen del celular, directo en su
    * «¿Así está bien?». `relevo-del-pedido.ts`. */
   const [qr, setQr] = useState(() => !el.logo && hayRelevoVivo());
+  /* «OTRA FORMA DE SUBIRLO» (Diego, 2026-11-25): con el QR abierto se vuelve a
+   * las tres formas SIN cerrar la ventana del estudio y sin apagar el código:
+   * el QR se queda montado (oculto) y sigue escuchando, como detrás de «¿Así
+   * está bien?». Antes «Otra manera» cerraba la ventana entera y, con un código
+   * vivo, cada «Subir nuevo bordado» reabría directo en el QR: las otras dos
+   * formas quedaban inalcanzables. */
+  const [otraForma, setOtraForma] = useState(false);
   /* 2026-10-23 · El logo que llegó por el QR espera aquí a que la persona diga
    * «¿Así está bien?» antes de ir al estudio (Diego). No es un toque de la
    * cadena legal: es sólo mirar lo que llegó y, si no, pedir otro. */
@@ -1364,8 +1371,12 @@ export function Logo({
       } else if (recepcion && auto) setRecepcion(false);
       else if (delCelular) {
         setDelCelular(null);
+        setOtraForma(false);
         setQr(true);
-      } else if (qr) setQr(false);
+      } else if (qr) {
+        setQr(false);
+        setOtraForma(false);
+      }
     },
   });
 
@@ -1775,11 +1786,16 @@ export function Logo({
    * se queda montado (oculto) detrás de «¿Así está bien?», así las demás
    * imágenes que el cliente eligió siguen llegando a la cola del pedido. */
   const escucha = qr ? (
-    <div hidden={delCelular !== null}>
+    <div hidden={delCelular !== null || otraForma}>
       <LlegaDelCelular
         enLinea
-        onCerrar={() => {
+        /* «Otra forma de subirlo»: a las tres formas, el código sigue vivo. */
+        onCerrar={() => setOtraForma(true)}
+        /* «Cancelar»: apaga el código y, sin nada recibido, quita el cajón
+         * vacío de «agregar otro» (2026-10-26) o cierra la ventana. */
+        onCancelar={() => {
           setQr(false);
+          setOtraForma(false);
           soltar();
           if (enRevision.current === null) onSinLogotipo?.();
         }}
@@ -1789,6 +1805,7 @@ export function Logo({
            * sólo se enseña para revisarla; ninguna posición se toca aquí. */
           if (enRevision.current === null) {
             enRevision.current = dataUrl;
+            setOtraForma(false);
             setDelCelular(dataUrl);
             setTalCual(tratamiento === "tal-cual");
           } else {
@@ -1799,7 +1816,7 @@ export function Logo({
       />
     </div>
   ) : null;
-  if (qr && !delCelular) return escucha;
+  if (qr && !delCelular && !otraForma) return escucha;
 
   /* 2026-10-23 · «¿Así está bien?» antes del estudio (Diego). «Subir otro»
    * vuelve al código sin tocar nada más del pedido. */
@@ -1850,6 +1867,7 @@ export function Logo({
               onClick={() => {
                 /* La siguiente que ya llegó, o el MISMO código escuchando. */
                 setDelCelular(siguienteDeLaCola());
+                setOtraForma(false);
                 setQr(true);
               }}
             >
@@ -1864,6 +1882,7 @@ export function Logo({
                 setTalCual(false);
                 setDelCelular(null);
                 setQr(false);
+                setOtraForma(false);
                 trabajarLaFoto(foto, "celular");
               }}
             >
@@ -1885,19 +1904,39 @@ export function Logo({
     );
   }
 
+  /* Con el QR escuchando detrás, elegir otra forma lo apaga como lo hacía
+   * «Otra manera» antes (suelta la reja); el código del pedido sigue vivo en
+   * `relevo-del-pedido.ts` y el QR lo reabre igual. */
+  const dejarElQr = () => {
+    if (!qr) return;
+    setQr(false);
+    setOtraForma(false);
+    soltar();
+  };
   return (
-    <DeDondeSale
-      cliente={cliente}
-      sucursal={sucursalDelPedido}
-      onDelCatalogo={elegirCatalogo}
-      onDelCelular={() => {
-        retener();
-        setQr(true);
-      }}
-      onDeLaTablet={(f) => void desdeArchivo(f)}
-      noSePudoLeer={noSeLeyoArchivo}
-      leyendoArchivo={leyendoArchivo}
-    />
+    <>
+      {escucha}
+      <DeDondeSale
+        cliente={cliente}
+        sucursal={sucursalDelPedido}
+        qrEscuchando={qr}
+        onDelCatalogo={(...a) => {
+          dejarElQr();
+          elegirCatalogo(...a);
+        }}
+        onDelCelular={() => {
+          retener();
+          setOtraForma(false);
+          setQr(true);
+        }}
+        onDeLaTablet={(f) => {
+          if (f) dejarElQr();
+          void desdeArchivo(f);
+        }}
+        noSePudoLeer={noSeLeyoArchivo}
+        leyendoArchivo={leyendoArchivo}
+      />
+    </>
   );
 }
 

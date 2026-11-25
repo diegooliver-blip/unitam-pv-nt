@@ -2805,3 +2805,14 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   agrupadas como el SP, imagen de la posición/cinta y del logotipo del servidor del NT, y con RFC, teléfono,
   domicilio y correos del cliente como el NT, sólo en tiempo de ejecución (nunca snapshot, copia ni repo).
 - **Las miniaturas de logotipos del historial se ven**: PNG publicado y, si no existe, la imagen del NT.
+
+## 2026-11-25 (noche) · Del QR siempre se puede cambiar de forma
+
+- **Con el QR abierto se vuelve a las tres formas** (2026-11-25): «si selecciono subir un logotipo con
+  el QR, ya NO me deja regresar a las opciones para subir desde la base de datos de UNITAM o desde mi
+  ordenador». En el 4.1 (paso «Logotipo» y ventana «Subir nuevo bordado» del estudio), el QR lleva
+  «Otra forma de subirlo»: regresa a QR / índice de UNITAM / esta tablet SIN cerrar la ventana y SIN
+  apagar el código, que sigue montado y escuchando (regla del 2026-10-26); la burbuja del QR dice «El
+  código QR sigue escuchando» y lo reabre igual. «Cancelar» es lo único que lo apaga (y quita el cajón
+  vacío de «agregar otro», como antes). Del índice y de «esta tablet» las tres burbujas ya seguían a la
+  vista.
