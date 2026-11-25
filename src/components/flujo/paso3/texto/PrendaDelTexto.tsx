@@ -148,6 +148,8 @@ export function PrendaDelTexto({
    * «Cambiar» vuelve a preguntar. Sin logotipos, el punto que se tocó ya es el
    * lugar. */
   const [cambiando, setCambiando] = useState(false);
+  /** Los lugares extra del ERP en la lista (plegados por omisión). */
+  const [verExtras, setVerExtras] = useState(false);
   const hayLogos = escena.some((i) => i.tipo === "logo");
   /* Un texto YA ESCRITO en una posición válida ya se colocó (no se escribe sin
    * elegir lugar): «Editar» desde el estudio no vuelve a preguntar dónde va
@@ -702,7 +704,19 @@ export function PrendaDelTexto({
                   {nombreDeLaZona(zona.lado, ladoLogo, zona.descripcion)}
                 </button>
               ))}
-              {extras.map(({ zona }) => (
+              {/* COMPACTO (1536×730): los lugares extra del ERP viven como puntos en
+               * la prenda (ahí se arrastra); en la lista, plegados tras «Ver todas». */}
+              {extras.length > 0 && !verExtras && (
+                <button
+                  type="button"
+                  className="pdt-opcion pdt-opcion--quieta"
+                  data-testid="donde-ver-todas"
+                  onClick={() => setVerExtras(true)}
+                >
+                  Ver todas ({fantasmas.length + extras.length})
+                </button>
+              )}
+              {(verExtras ? extras : []).map(({ zona }) => (
                 <button
                   key={`extra-${zona.clave}`}
                   type="button"
