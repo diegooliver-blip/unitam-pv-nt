@@ -2037,3 +2037,45 @@ body:has([data-testid="estudio-de-arreglo"]) .agregar-otro {
   align-self: start;
   margin-top: 8px;
 }
+
+/* ── LA LUPA EN EL CLIC DERECHO (Diego, 2026-11-24 noche) ──────────────────
+ * Un renglón compacto al pie de cada menú contextual del estudio: icono de
+ * lupa, «Lupa» y su estado a la derecha. Mismos tokens que el menú. */
+.estudio-ctx__pie {
+  display: grid;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--tela-borde);
+}
+.estudio-ctx .estudio-ctx__lupa {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--tela-tinta);
+  font: 500 0.875rem/1 var(--tela-letra-trabajo);
+  text-align: left;
+  cursor: pointer;
+}
+.estudio-ctx .estudio-ctx__lupa:hover,
+.estudio-ctx .estudio-ctx__lupa:focus-visible {
+  background: var(--tela-navy-suave);
+  outline: none;
+}
+.estudio-ctx .estudio-ctx__lupa > svg {
+  color: var(--tela-azure);
+}
+.estudio-ctx__lupa-estado {
+  margin-left: auto;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--tela-texto-2);
+}
+.estudio-ctx__lupa-estado[data-encendida="si"] {
+  color: var(--tela-azure);
+}

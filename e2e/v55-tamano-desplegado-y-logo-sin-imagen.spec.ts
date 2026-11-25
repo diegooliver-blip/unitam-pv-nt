@@ -75,7 +75,11 @@ test("4.3 sin scroll, nota abierta, menú a la altura de la prenda y logo sin im
   /* 2.ª VUELTA DE DISEÑO (ola 24-nov): la fila del arte (logotipos y «Subir
    * nuevo bordado») encabeza la columna derecha; la columna completa —de esa
    * fila al pie del menú— es la que se dimensiona con la prenda. */
-  const m = (await menu.boundingBox())!;
+  /* 24-nov noche 2: lo que se ve es la HOJA (`paso-4`, el vidrio); la tarjeta
+   * `panel-del-tamano` va adentro, sin marco (§3 de estudio-ola24.css), y queda
+   * su relleno más corta. La regla «el menú mide lo que la prenda» se mide en
+   * la hoja que la colaboradora ve. */
+  const m = (await page.getByTestId("paso-4").boundingBox())!;
   const fila = page.locator(".estudio-arte-fila");
   const arriba = (await fila.isVisible()) ? (await fila.boundingBox())!.y : m.y;
   const altoMenu = m.y + m.height - arriba;
