@@ -860,6 +860,10 @@
     {
       "fecha": "2026-11-25T18:00:00-06:00",
       "texto": "Medida fuera del bastidor: el sistema la ajusta sola en todo el pedido (misma proporción, talla más restrictiva) y avisa en la campana qué cambió y por qué; lo que no puede ajustar (medida fija) bloquea y su alarma lleva al estudio de esa prenda en esa posición."
+    },
+    {
+      "fecha": "2026-11-25T19:00:00-06:00",
+      "texto": "Historial: «Ver hoja de pedido» es la «Vista previa» del NT (SELECT de spu_Pedidos_Rpt en solo lectura, sin el registro en HistCotPedImp; personalizaciones agrupadas como el SP, imagen de posición/cinta y logotipo del NT, datos del cliente sólo en pantalla). Las miniaturas de logotipos ya se ven (PNG publicado → imagen del NT)."
     }
   ]
 }
