@@ -2764,3 +2764,12 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
 - **Ningún menú deja ver el fondo** (Diego: «se sigue transparentando el menú de carrito… no debería de verlo»).
   El gris del vidrio (`--vidrio-menu-solido`) es OPACO y va en el propio menú; se conservan filo, brillo y
   sombra del acabado iOS. Sustituye el 90 % de opacidad del 24-nov noche 2. `e2e/v90` mide alfa = 1.
+
+## 2026-11-25 · El texto sólo se arrastra al pecho
+
+- **Arrastrar un texto sólo lo deja en el pecho izquierdo o derecho y sus alturas** (Diego: «sólo se puede poner
+  en pecho izquierdo y derecho y sus variaciones de altura, pero no en otras posiciones»). Mientras se arrastra,
+  manga, cuello, bolsa y demás zonas sin posición de texto del pecho se ven «no disponible»; soltar ahí lo
+  regresa (`useArrastreDelLogo` `noDisponible`, `Editor.tsx` R5).
+- **«¿Dónde va el texto?» nombra la altura** cuando el pecho no tiene logotipo: «Pecho derecho · arriba / abajo»
+  según la descripción del ERP, nunca dos opciones iguales.

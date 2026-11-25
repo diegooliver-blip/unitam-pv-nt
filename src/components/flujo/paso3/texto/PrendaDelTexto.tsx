@@ -72,9 +72,21 @@ const UMBRAL_PAN = 5;
  * antes de mover apunta a la clave vieja). Vive fuera del componente porque
  * mover la clave puede volver a montarlo. */
 /** El nombre de la zona en palabras de mostrador: «Pecho izquierdo · abajo del logotipo». */
-export function nombreDeLaZona(pecho: string, ladoLogo?: LadoDelLogo): string {
+export function nombreDeLaZona(
+  pecho: string,
+  ladoLogo?: LadoDelLogo,
+  descripcion?: string,
+): string {
   const p = `Pecho ${pecho}`;
-  return ladoLogo ? `${p} · ${ladoLogo} del logotipo` : p;
+  if (ladoLogo) return `${p} · ${ladoLogo} del logotipo`;
+  /* Sin logotipo en ese pecho, el ERP aún distingue la altura («TEXTO LADO
+   * DERECHO ARRIBA/ABAJO»): dos opciones «Pecho derecho» iguales confundían
+   * (Diego, 25-nov, 1536×730). */
+  const d = (descripcion ?? "").toUpperCase();
+  if (/ARRIBA/.test(d)) return `${p} · arriba`;
+  if (/ABAJO/.test(d)) return `${p} · abajo`;
+  if (/CENTR|MEDIO/.test(d)) return `${p} · al centro`;
+  return p;
 }
 
 /** El último lugar tocado (sku|clave): sobrevive al remontaje al mudar de clave. */
@@ -616,7 +628,7 @@ export function PrendaDelTexto({
                   disabled={zona.ocupada}
                   onClick={() => colocar(zona, ladoLogo)}
                 >
-                  {nombreDeLaZona(zona.lado, ladoLogo)}
+                  {nombreDeLaZona(zona.lado, ladoLogo, zona.descripcion)}
                 </button>
               ))}
               {cambiando && (
@@ -688,7 +700,7 @@ export function PrendaDelTexto({
                   data-exacta={ladoLogo ? (exacta ? "si" : "no") : undefined}
                   disabled={zona.ocupada}
                   title={`${zona.descripcion.trim()} · ${zona.clave}`}
-                  aria-label={`Poner el texto aquí: ${nombreDeLaZona(zona.lado, ladoLogo)} · ${zona.descripcion.trim()}`}
+                  aria-label={`Poner el texto aquí: ${nombreDeLaZona(zona.lado, ladoLogo, zona.descripcion)} · ${zona.descripcion.trim()}`}
                   onClick={() => colocar(zona, ladoLogo)}
                 >
                   <svg
@@ -723,7 +735,7 @@ export function PrendaDelTexto({
                     data-testid="nombre-de-la-zona"
                     aria-hidden
                   >
-                    {nombreDeLaZona(zona.lado, ladoLogo)}
+                    {nombreDeLaZona(zona.lado, ladoLogo, zona.descripcion)}
                   </span>
                 </button>
               ))}

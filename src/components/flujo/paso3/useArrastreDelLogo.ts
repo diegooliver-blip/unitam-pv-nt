@@ -28,7 +28,10 @@ export const UMBRAL_DE_ARRASTRE = 8;
 type Medidos = { destinos: DestinoMedido[]; elementos: Map<string, HTMLElement[]> };
 
 /** Todos los destinos de la pantalla (`data-soltar-parte`), medidos una vez. */
-function medirDestinos(excluir?: (parte: string) => boolean): Medidos {
+function medirDestinos(
+  excluir?: (parte: string) => boolean,
+  noDisponible?: (parte: string) => boolean,
+): Medidos {
   const destinos: DestinoMedido[] = [];
   const elementos = new Map<string, HTMLElement[]>();
   document.querySelectorAll<HTMLElement>("[data-soltar-parte]").forEach((n) => {
@@ -50,7 +53,7 @@ function medirDestinos(excluir?: (parte: string) => boolean): Medidos {
       arr: r.top,
       der: r.right,
       aba: r.bottom,
-      disponible: !n.hasAttribute("data-soltar-no-disponible"),
+      disponible: !n.hasAttribute("data-soltar-no-disponible") && !noDisponible?.(parte),
     });
     elementos.set(parte, [...(elementos.get(parte) ?? []), n]);
   });
@@ -73,6 +76,9 @@ type Gesto<Id> = {
 export function useArrastreDelLogo<Id>(o: {
   /** Zonas que no cuentan para este logotipo (la suya, al mover uno puesto). */
   excluir?: (id: Id) => (parte: string) => boolean;
+  /** Zonas que se ven pero no reciben a ESTE elemento (un texto fuera del
+   *  pecho, R5): se iluminan «no disponible» y soltar ahí lo regresa. */
+  noDisponible?: (id: Id) => (parte: string) => boolean;
   /** Empezó el arrastre (pasó el umbral). */
   alTomar?: (id: Id) => void;
   /** Se soltó: la zona bajo el dedo (o `null`) y dónde. */
@@ -130,7 +136,10 @@ export function useArrastreDelLogo<Id>(o: {
       const g = gesto.current;
       if (!g?.arrastra) return;
       iluminar(g, g.sobre, null);
-      g.medidos = medirDestinos(opciones.current.excluir?.(g.id));
+      g.medidos = medirDestinos(
+        opciones.current.excluir?.(g.id),
+        opciones.current.noDisponible?.(g.id),
+      );
       g.sobre = null;
     };
     window.addEventListener("scroll", remedir, true);
@@ -197,7 +206,10 @@ export function useArrastreDelLogo<Id>(o: {
         if (Math.hypot(g.x - g.x0, g.y - g.y0) < UMBRAL_DE_ARRASTRE) return;
         g.arrastra = true;
         ev.currentTarget.setPointerCapture(ev.pointerId);
-        g.medidos = medirDestinos(opciones.current.excluir?.(id));
+        g.medidos = medirDestinos(
+          opciones.current.excluir?.(id),
+          opciones.current.noDisponible?.(id),
+        );
         opciones.current.alTomar?.(id);
         setActivo({ id, sobre: null });
       }

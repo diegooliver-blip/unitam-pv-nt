@@ -1783,6 +1783,11 @@ export function Editor({
   const movimiento = useArrastreDelLogo<string>({
     /* R5: su propia zona no cuenta; soltar ahí lo regresa sin cambiar nada. */
     excluir: (clave) => (parte) => Boolean(puntoDeParte(parte)?.claves.includes(clave)),
+    /* R5 (Diego, 25-nov: «sólo se puede poner en pecho izquierdo y derecho y sus
+     * variaciones de altura»): arrastrando un TEXTO, toda zona sin posición de
+     * texto del pecho se ve «no disponible» y soltar ahí lo regresa. */
+    noDisponible: (clave) => (parte) =>
+      renglon?.elecciones[clave]?.modo === "texto" && textoDeLaZona(parte) == null,
     alSoltar: (clave, destino, x, y, origen) => {
       const src = arteDeEleccion(renglon!.elecciones[clave]!) ?? "";
       const r = origen.getBoundingClientRect();

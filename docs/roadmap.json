@@ -844,6 +844,10 @@
     {
       "fecha": "2026-11-24T00:15:00-06:00",
       "texto": "Ola 24-nov (27965d54): puntos verdes por región real del ERP (grupo · tipo · vista) y menú con las 6 posiciones más usadas; fuera la botonera de posiciones; estudio rediseñado con nombre de la prenda; historial de pedidos con hoja PDF; resumen y firma en una pantalla; Pedido Fast cobrado dentro del precio unitario (+34.48 logo, +43.10 digitalización); recodificación gratis; lista de precios para todo; vaciar carrito; copiar pedido + texto ya no borra logotipos; textos y medidas que no caben bloquean. Bridge movido a carpeta propia."
+    },
+    {
+      "fecha": "2026-11-25T10:30:00-06:00",
+      "texto": "Texto: al arrastrarlo en el estudio, toda zona fuera del pecho (manga, cuello, bolsa…) se ve «no disponible» y soltar ahí lo regresa (antes se iluminaba como disponible); «¿Dónde va el texto?» ya no repite «Pecho derecho»: dice «arriba» o «abajo» según el ERP. Reproducido en producción a 1536×730 antes y después."
     }
   ]
 }
