@@ -173,7 +173,7 @@ import {
   cuadrosDeAterrizaje,
   cuadrosDeRegreso,
 } from "./LogotiposParaAsignar";
-import { LupaQueSigue } from "./LupaQueSigue";
+import { InterruptorDeLupa, LupaQueSigue, useLupaEncendida } from "./LupaQueSigue";
 import { useArrastreDelLogo } from "./useArrastreDelLogo";
 import {
   aplicarEnFila,
@@ -1163,6 +1163,11 @@ export function Editor({
      *  lugar»): elegir un renglón MUEVE ese bordado; sin él, se coloca. */
     desde?: string | undefined;
   } | null>(null);
+  /** LA LUPA SE APAGA DESDE EL CLIC DERECHO (Diego, 2026-11-24 noche). `menuLupa`
+   *  es el menú del clic derecho sobre la prenda (fuera de puntos y bordados). */
+  const [lupaEncendida, alternarLupa] = useLupaEncendida();
+  const [menuLupa, setMenuLupa] = useState<{ x: number; y: number } | null>(null);
+  const presionPrenda = useRef<{ t: number; x: number; y: number } | null>(null);
   /** «Ver todas (N)» del menú del punto (Diego, 2026-11-24: las 6 más usadas). */
   const [menuTodas, setMenuTodas] = useState(false);
   /** Mantener presionado en la tablet = clic derecho (el `contextmenu` de iOS
@@ -2709,7 +2714,20 @@ export function Editor({
   const cerrarMenus = () => {
     setMenuCtx(null);
     setMenuPunto(null);
+    setMenuLupa(null);
   };
+  /** El renglón «Lupa» al pie de cada menú del clic derecho del estudio. */
+  const renglonDeLupa = (
+    <div className="estudio-ctx__pie">
+      <InterruptorDeLupa
+        encendida={lupaEncendida}
+        onAlternar={() => {
+          alternarLupa();
+          cerrarMenus();
+        }}
+      />
+    </div>
+  );
   const accionesDelBordado = (clave: string, nombre: string, foco: boolean) => {
     const e = renglon.elecciones[clave];
     if (!e) return null;
@@ -2870,6 +2888,7 @@ export function Editor({
     desde?: string,
   ) => {
     setMenuCtx(null);
+    setMenuLupa(null);
     setMenuTodas(false);
     setMenuPunto({ parte, nombre, x, y, desde });
   };
@@ -5054,8 +5073,39 @@ export function Editor({
                 touchAction: camara.s > 1 ? "none" : "pan-x pan-y",
                 cursor: camara.s > 1 ? "grab" : undefined,
               }}
+              /* CLIC DERECHO SOBRE LA PRENDA (fuera de puntos y bordados, que
+               * abren su propio menú): el interruptor de la lupa. */
+              onContextMenu={(ev) => {
+                if (!enEstudio || ev.defaultPrevented) return;
+                ev.preventDefault();
+                setMenuCtx(null);
+                setMenuPunto(null);
+                setMenuLupa({ x: ev.clientX, y: ev.clientY });
+              }}
               onPointerDown={(ev) => {
                 if ((ev.target as Element).closest("button, a, input, [data-punto-parte]")) return;
+                /* PRESIÓN LARGA con un dedo = clic derecho (iOS no manda
+                 * `contextmenu`); moverse, soltar o un segundo dedo la cancela. */
+                if (presionPrenda.current) window.clearTimeout(presionPrenda.current.t);
+                presionPrenda.current = null;
+                if (
+                  enEstudio &&
+                  ev.pointerType === "touch" &&
+                  ev.isPrimary &&
+                  !(ev.target as Element).closest(".prenda-marca")
+                ) {
+                  const x = ev.clientX;
+                  const y = ev.clientY;
+                  presionPrenda.current = {
+                    x,
+                    y,
+                    t: window.setTimeout(() => {
+                      presionPrenda.current = null;
+                      if (dedosCamara.current.size > 1) return;
+                      setMenuLupa({ x, y });
+                    }, 600),
+                  };
+                }
                 /* Un dedo que se soltó fuera de la vista (a 100 % no hay captura)
                  * no debe quedarse contando en el próximo pellizco. */
                 if (ev.isPrimary) dedosCamara.current.clear();
@@ -5065,6 +5115,11 @@ export function Editor({
                 empezarGestoCamara(ev.currentTarget.getBoundingClientRect());
               }}
               onPointerMove={(ev) => {
+                const pp = presionPrenda.current;
+                if (pp && Math.hypot(ev.clientX - pp.x, ev.clientY - pp.y) > 10) {
+                  window.clearTimeout(pp.t);
+                  presionPrenda.current = null;
+                }
                 if (!dedosCamara.current.has(ev.pointerId)) return;
                 dedosCamara.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
                 const g = gestoCamara.current;
@@ -5081,8 +5136,16 @@ export function Editor({
               }}
               /* Sin el arrastre nativo de la foto: cancelaría el de la cámara. */
               onDragStart={(ev) => ev.preventDefault()}
-              onPointerUp={(ev) => soltarDedoCamara(ev.pointerId, ev.currentTarget)}
-              onPointerCancel={(ev) => soltarDedoCamara(ev.pointerId, ev.currentTarget)}
+              onPointerUp={(ev) => {
+                if (presionPrenda.current) window.clearTimeout(presionPrenda.current.t);
+                presionPrenda.current = null;
+                soltarDedoCamara(ev.pointerId, ev.currentTarget);
+              }}
+              onPointerCancel={(ev) => {
+                if (presionPrenda.current) window.clearTimeout(presionPrenda.current.t);
+                presionPrenda.current = null;
+                soltarDedoCamara(ev.pointerId, ev.currentTarget);
+              }}
             >
               {/* LA LENTE · la foto y sus marcas se acercan JUNTAS al cuello
                * (v39, 6-G): en la foto completa el cuello mide un par de dedos y
@@ -5681,7 +5744,7 @@ export function Editor({
             {/* LA LUPA DEL 4.3 (Diego, 2026-10-19): sigue al cursor o al dedo y
              * enseña la prenda y los bordados ×2.5, con los ajustes del menú en
              * tiempo real. Ver `LupaQueSigue.tsx`. */}
-            {foto && subpaso === "tamano" && !acercar && camara.s <= 1 && (
+            {foto && subpaso === "tamano" && !acercar && camara.s <= 1 && lupaEncendida && (
               <LupaQueSigue
                 foto={foto}
                 vista={vistaMostrada}
@@ -5946,10 +6009,49 @@ export function Editor({
                   <small>{nombre}</small>
                 </p>
                 {accionesDelBordado(menuCtx.clave, nombre, true)}
+                {renglonDeLupa}
               </div>
             </SobreLaPantalla>
           );
         })()}
+
+      {/* EL CLIC DERECHO SOBRE LA PRENDA (Diego, 2026-11-24 noche): la lupa. */}
+      {menuLupa && (
+        <SobreLaPantalla>
+          <div
+            className="estudio-ctx-velo"
+            onClick={() => setMenuLupa(null)}
+            onContextMenu={(ev) => {
+              ev.preventDefault();
+              setMenuLupa(null);
+            }}
+            aria-hidden
+          />
+          <div
+            role="menu"
+            aria-label="Vista de la prenda"
+            data-testid="menu-de-la-prenda"
+            className="estudio-ctx estudio-ctx--prenda vidrio-menu"
+            style={{
+              left: Math.max(8, Math.min(menuLupa.x, window.innerWidth - 248)),
+              top: Math.max(8, Math.min(menuLupa.y, window.innerHeight - 120)),
+            }}
+            onKeyDown={(ev) => ev.key === "Escape" && setMenuLupa(null)}
+          >
+            <p className="estudio-ctx__titulo">
+              Vista de la prenda
+              <small>La lupa ×2.5 sigue al cursor sobre la prenda</small>
+            </p>
+            <InterruptorDeLupa
+              encendida={lupaEncendida}
+              onAlternar={() => {
+                alternarLupa();
+                setMenuLupa(null);
+              }}
+            />
+          </div>
+        </SobreLaPantalla>
+      )}
 
       {/* EL MENÚ DEL PUNTO VERDE (Diego, 2026-10-26): como el clic derecho del
        * punto de venta, las subposiciones de la región, la más usada primero. */}
@@ -6136,6 +6238,7 @@ export function Editor({
                     </div>
                   )}
                 </div>
+                {renglonDeLupa}
               </div>
             </SobreLaPantalla>
           );
