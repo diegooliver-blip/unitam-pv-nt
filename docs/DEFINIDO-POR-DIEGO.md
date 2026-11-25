@@ -2743,3 +2743,18 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   posición); si lo cierran, se respeta hasta tomar otro logotipo. La instrucción del punto verde va
   chica, en 2 renglones, junto a las pestañas (fuera de la prenda).
 - **El pellizco acerca la prenda, nunca la página** (bug «la imagen se quedó bugueada» al hacer zoom).
+
+## 2026-11-24 (noche 2) · Vidrio iOS, lupa en clic derecho, ajustes sin doble scroll, texto que pregunta dónde
+
+- **Menús: vidrio esmerilado estilo iOS** (Diego: «menos transparencia y ligeramente más claros, frosty glass
+  como en iOS»): fondo `--vidrio-menu-solido` (mitad neutral-700/800) al 90 %, `blur(36px) saturate(1.8)`,
+  filo claro, brillo superior, sombra amplia; todo texto interior AA.
+- **Lupa del estudio: se enciende/apaga desde el clic derecho** (o presión larga) sobre la prenda, el punto o el
+  logotipo («Lupa · Encendida/Apagada»); por omisión encendida, se recuerda en el navegador.
+- **«Tamaño y ajustes» llega al pie de la prenda y nunca hay doble scroll** (sustituye 2026-10-23 «la hoja del
+  panel se desplaza por dentro»: en ventanas bajas sólo se desplaza la página).
+- **Texto nuevo:** primero pregunta «¿Dónde va el texto?» (chips con las posiciones válidas o tocar la prenda; no
+  se escribe antes de elegir; «Cambiar» vuelve a preguntar); la previa muestra SÓLO la posición elegida; zoom
+  (rueda, pellizco, −/+), desplazar la vista y doble clic para volver; controles más chicos; colores = catálogo
+  del estudio de hilos (mismos 111 hilos, nombres en español, mismo orden). Sustituye «tocar una zona de la foto»
+  como primer paso cuando la prenda ya tiene logotipos.
