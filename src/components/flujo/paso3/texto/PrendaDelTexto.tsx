@@ -6,6 +6,7 @@ import {
   useState,
   type PointerEvent as PE,
   type KeyboardEvent,
+  type CSSProperties,
 } from "react";
 import { BordadoCompuesto, bordadosDeEscena } from "../BordadoCompuesto";
 import { escenaDePrenda, type ItemDeEscena } from "@/lib/escena-de-prenda";
@@ -54,6 +55,16 @@ const seEnciman = (a: Caja, b: Caja) =>
 const ASPECTO = 3 / 2;
 /** Tope del acercamiento al grupo logotipo + texto (la prenda entera = 1). */
 const ACERCAMIENTO_MAXIMO = 5;
+/* LA PREVIA SE MUEVE (Diego, 24-nov vuelta 5: «debe permitir hacer ZOOM,
+ * ARRASTRAR, etc., más dinámica»). Una cámara encima del encuadre automático:
+ * rueda / pellizco / ± acercan alrededor del punto, arrastrar el fondo desplaza.
+ * El pellizco es SÓLO de la cámara (`touch-action: none` en el marco, como
+ * `camara-vista` del estudio): la página nunca se agranda. */
+type Camara = { s: number; x: number; y: number };
+const CAMARA_INICIAL: Camara = { s: 1, x: 0, y: 0 };
+const CAMARA_MAX = 6;
+/** Mueve px antes de que un toque cuente como arrastre de la vista. */
+const UMBRAL_PAN = 5;
 
 /* LA CLAVE SIGUE AL LADO (2026-11-24, `texto-lado-del-logo.ts`). Cambiar de
  * lado puede cambiar la clave ERP: el Editor mueve el texto a la otra clave y
@@ -78,6 +89,7 @@ export function PrendaDelTexto({
   zonas,
   onMover,
   onCambiar,
+  onElegido,
 }: {
   el: Eleccion;
   pos: PosicionPrevia;
@@ -88,6 +100,8 @@ export function PrendaDelTexto({
   zonas: readonly ZonaDeTexto[];
   onMover: (clave: string) => void;
   onCambiar: (t: Eleccion["texto"]) => void;
+  /** Avisa si ya se eligió DÓNDE va el texto (sin eso no se captura). */
+  onElegido?: (elegido: boolean) => void;
 }) {
   const t = el.texto;
   const sku = lugar.renglon.sku ?? "";
@@ -114,6 +128,19 @@ export function PrendaDelTexto({
   const propio = escena.find((i) => i.clave === pos.clave) ?? null;
   const logo = propio?.anclaje ? (escena.find((i) => i.clave === propio.anclaje!.a) ?? null) : null;
   const enSuLugar = zonas.some((z) => z.clave === pos.clave);
+  /* «NO ME PREGUNTA DÓNDE ASIGNAR EL TEXTO» (Diego, 24-nov vuelta 5). Con
+   * logotipos en el frente, el texto nuevo NO nace en un lugar: la pantalla
+   * pregunta «¿Dónde va el texto?» y no se captura hasta elegir. Elegido, la
+   * previa enseña SÓLO ese lugar («me muestra OTRAS posiciones y eso confunde»);
+   * «Cambiar» vuelve a preguntar. Sin logotipos, el punto que se tocó ya es el
+   * lugar. */
+  const [cambiando, setCambiando] = useState(false);
+  const hayLogos = escena.some((i) => i.tipo === "logo");
+  const ubicado = t.lado != null || ubicadoAqui === `${sku}|${pos.clave}`;
+  const elegido = enSuLugar && (ubicado || !hayLogos) && !cambiando;
+  useEffect(() => {
+    onElegido?.(elegido);
+  }, [elegido, onElegido]);
   /* El fantasma de cada zona: la escena con el texto movido ahí. En un pecho
    * con logotipo, UNA zona arriba y UNA abajo del logotipo, cada una con la
    * clave ERP de su lado (`claveDelLado`); el lado que no tiene clave se avisa. */
@@ -149,7 +176,7 @@ export function PrendaDelTexto({
     };
     const libre = (item: ItemDeEscena) =>
       !out.some((o) => seEnciman(o.item.cajaPct, item.cajaPct)) &&
-      !(enSuLugar && propio !== null && seEnciman(propio.cajaPct, item.cajaPct));
+      !(elegido && propio !== null && seEnciman(propio.cajaPct, item.cajaPct));
     for (const pecho of ["izquierdo", "derecho"] as const) {
       const delPecho = zonas.filter((z) => z.lado === pecho);
       if (delPecho.length === 0) continue;
@@ -165,14 +192,14 @@ export function PrendaDelTexto({
             continue;
           }
           /* El texto ya está de ese lado en este pecho: no hay fantasma ahí. */
-          if (enSuLugar && zonaActual?.lado === pecho && ladoActual === ladoLogo) continue;
+          if (elegido && zonaActual?.lado === pecho && ladoActual === ladoLogo) continue;
           const item = itemEn(sel.zona.clave, ladoLogo);
           if (item && libre(item)) out.push({ zona: sel.zona, item, ladoLogo, exacta: sel.exacta });
         }
         continue;
       }
       for (const z of delPecho) {
-        if (z.clave === pos.clave) continue;
+        if (elegido && z.clave === pos.clave) continue;
         /* UNA ZONA POR LUGAR FÍSICO (2026-11-23, reproducido: dos «Tu texto»
          * apilados bajo el logo). Dos claves del ERP cuyas cajas se enciman
          * —entre sí o con el texto ya puesto— son el mismo lugar: se dibuja una
@@ -210,17 +237,14 @@ export function PrendaDelTexto({
     sku,
     propio,
     escena,
-    enSuLugar,
+    elegido,
     zonaActual,
     ladoActual,
   ]);
   /* Antes de colocar, el texto aún no tiene lugar: si un fantasma cae donde se
    * pintaría por omisión, se pinta sólo el fantasma (no dos «Tu texto»
    * apilados); el fantasma es el que se toca. */
-  const ocultarPropio =
-    !enSuLugar &&
-    propio !== null &&
-    fantasmas.some((f) => seEnciman(f.item.cajaPct, propio.cajaPct));
+  const ocultarPropio = !elegido;
 
   /* «NO ME MUESTRA DE FRENTE CÓMO SE VA A VER» (Diego, 24-nov vuelta 3). La
    * escala es la física (lo que se firma); lo que cambia es la cámara: puesto
@@ -228,10 +252,8 @@ export function PrendaDelTexto({
    * elegido) con aire para arrastrar; «Ver prenda completa» la aleja. Antes de
    * colocarlo, el pecho con todas las zonas, sin cortarlas. */
   const [completa, setCompleta] = useState(false);
-  /* Sólo un texto YA ubicado por quien atiende (con su lado del logotipo, o
-   * tocado aquí) se acerca: un texto nuevo debe ver primero todas las zonas. */
-  const ubicado = t.lado != null || ubicadoAqui === `${sku}|${pos.clave}`;
-  const acercada = enSuLugar && propio !== null && !completa && ubicado;
+  /* Sólo un texto YA ubicado se acerca: un texto nuevo ve primero las zonas. */
+  const acercada = elegido && propio !== null && !completa;
   const { z, izquierda, arriba } = useMemo(() => {
     if (acercada) {
       const grupo = [propio!.cajaPct, ...(logo ? [logo.cajaPct] : [])];
@@ -352,6 +374,8 @@ export function PrendaDelTexto({
   /** Tocar un fantasma: el texto va a esa clave y, junto a un logotipo, a SU lado. */
   const colocar = (zona: ZonaDeTexto, l?: LadoDelLogo) => {
     ubicadoAqui = `${sku}|${zona.clave}`;
+    setCambiando(false);
+    setCam(CAMARA_INICIAL);
     if (!l) return onMover(zona.clave);
     const cm = separacionValida(
       t.separacionCm ?? relacionConElLogo(zona.descripcion).separacionCm ?? SEPARACION_MIN_CM,
@@ -400,6 +424,7 @@ export function PrendaDelTexto({
   };
   const alBajar = (e: PE<HTMLButtonElement>) => {
     if (!propio || !logo) return;
+    e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
     setArrastre({ desfase: yPct(e) - propio.cajaPct.cy });
   };
@@ -436,6 +461,100 @@ export function PrendaDelTexto({
     else irAlLado(firmado > 0 ? "arriba" : "abajo", separacionValida(Math.abs(firmado)));
   };
 
+  /* ── La cámara ─────────────────────────────────────────────────────── */
+  const [cam, setCam] = useState<Camara>(CAMARA_INICIAL);
+  /** La cámara dentro del marco: nunca deja ver fuera de la prenda. */
+  const acotar = (c: Camara): Camara => {
+    const m = marcoRef.current;
+    const s = Math.min(CAMARA_MAX, Math.max(1, c.s));
+    if (!m) return { s, x: c.x, y: c.y };
+    const w = m.clientWidth;
+    const h = m.clientHeight;
+    return {
+      s,
+      x: Math.min(0, Math.max(w - w * s, c.x)),
+      y: Math.min(0, Math.max(h - h * s, c.y)),
+    };
+  };
+  /** Acerca `factor` alrededor de (px, py) del marco. */
+  const zoomEn = (factor: number, px?: number, py?: number) =>
+    setCam((c) => {
+      const m = marcoRef.current;
+      const ox = px ?? (m ? m.clientWidth / 2 : 0);
+      const oy = py ?? (m ? m.clientHeight / 2 : 0);
+      const s = Math.min(CAMARA_MAX, Math.max(1, c.s * factor));
+      const k = s / c.s;
+      return acotar({ s, x: ox - (ox - c.x) * k, y: oy - (oy - c.y) * k });
+    });
+  const camRef = useRef(cam);
+  camRef.current = cam;
+  /* La rueda: listener NO pasivo para que la página no se desplace. */
+  useEffect(() => {
+    const m = marcoRef.current;
+    if (!m) return;
+    const rueda = (e: WheelEvent) => {
+      e.preventDefault();
+      const r = m.getBoundingClientRect();
+      zoomEn(Math.exp(-e.deltaY * 0.0018), e.clientX - r.left, e.clientY - r.top);
+    };
+    m.addEventListener("wheel", rueda, { passive: false });
+    return () => m.removeEventListener("wheel", rueda);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  /* Pan con un dedo / ratón; pellizco con dos. El toque sobre una zona o el
+   * texto sigue siendo suyo: la vista sólo se mueve pasado el umbral. */
+  const punteros = useRef(new Map<number, { x: number; y: number }>());
+  const gesto = useRef<{ x: number; y: number; d: number; cam: Camara; moviendo: boolean } | null>(
+    null,
+  );
+  const centroYDistancia = () => {
+    const ps = [...punteros.current.values()];
+    const x = ps.reduce((a, p) => a + p.x, 0) / ps.length;
+    const y = ps.reduce((a, p) => a + p.y, 0) / ps.length;
+    const [p0, p1] = ps;
+    const d = p0 && p1 ? Math.hypot(p0.x - p1.x, p0.y - p1.y) : 0;
+    return { x, y, d };
+  };
+  const marcoBaja = (e: PE<HTMLDivElement>) => {
+    if (arrastre) return;
+    punteros.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const c = centroYDistancia();
+    gesto.current = { ...c, cam: camRef.current, moviendo: punteros.current.size > 1 };
+  };
+  const marcoMueve = (e: PE<HTMLDivElement>) => {
+    if (!punteros.current.has(e.pointerId) || !gesto.current || arrastre) return;
+    punteros.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const g = gesto.current;
+    const c = centroYDistancia();
+    if (!g.moviendo && Math.hypot(c.x - g.x, c.y - g.y) < UMBRAL_PAN) return;
+    if (!g.moviendo) {
+      g.moviendo = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    const r = e.currentTarget.getBoundingClientRect();
+    const k = g.d > 0 && c.d > 0 ? c.d / g.d : 1;
+    const s = Math.min(CAMARA_MAX, Math.max(1, g.cam.s * k));
+    const kk = s / g.cam.s;
+    const ox = g.x - r.left;
+    const oy = g.y - r.top;
+    setCam(
+      acotar({
+        s,
+        x: ox - (ox - g.cam.x) * kk + (c.x - g.x),
+        y: oy - (oy - g.cam.y) * kk + (c.y - g.y),
+      }),
+    );
+  };
+  const marcoSuelta = (e: PE<HTMLDivElement>) => {
+    punteros.current.delete(e.pointerId);
+    if (punteros.current.size === 0) gesto.current = null;
+    else gesto.current = { ...centroYDistancia(), cam: camRef.current, moviendo: true };
+  };
+  /* Al cambiar de lugar, la vista vuelve a su encuadre. */
+  useEffect(() => {
+    setCam(CAMARA_INICIAL);
+  }, [pos.clave, elegido]);
+
   const caja = (c: { cx: number; cy: number; ancho: number; alto: number }) => ({
     left: `${c.cx - c.ancho / 2}%`,
     top: `${c.cy - c.alto / 2}%`,
@@ -443,153 +562,257 @@ export function PrendaDelTexto({
     height: `${c.alto}%`,
   });
 
+  const nombreActual = zonaActual
+    ? nombreDeLaZona(zonaActual.lado, logo ? lado : undefined)
+    : pos.nombre;
+  const zoomPct = Math.round(cam.s * 100);
+
   return (
     <figure
       className="pdt"
       data-testid="prenda-del-texto"
       data-clave={pos.clave}
       data-en-su-lugar={enSuLugar ? "si" : "no"}
+      data-elegido={elegido ? "si" : "no"}
       data-arrastrando={arrastre ? "si" : "no"}
       data-acercada={acercada ? "si" : "no"}
       data-completa={completa ? "si" : "no"}
+      data-zoom={cam.s.toFixed(2)}
     >
-      <div className="pdt-marco" ref={marcoRef}>
-        <div
-          ref={prendaRef}
-          className="pdt-prenda"
-          style={{ width: `${100 * z}%`, marginLeft: `${izquierda}%`, marginTop: `${arriba}%` }}
-        >
-          <BordadoCompuesto
-            foto={foto}
-            vista="Frente"
-            renglon={{
-              elecciones: ocultarPropio
-                ? Object.fromEntries(Object.entries(base).filter(([c]) => c !== pos.clave))
-                : {
-                    ...elecciones,
-                    [pos.clave]: { ...el, texto: { ...t, texto: escrito } },
-                  },
-              sku,
-            }}
-            mini
-            aumento={z}
-            avisos={false}
-          />
-          {fantasmas.map(({ zona, item, ladoLogo, exacta }, i) => (
-            <button
-              key={`${zona.clave}-${ladoLogo ?? ""}`}
-              type="button"
-              className="pdt-zona sin-minimo"
-              style={{ ...caja(item.cajaPct), animationDelay: `${i * 140}ms` }}
-              data-testid="zona-del-texto"
-              data-clave={zona.clave}
-              data-lado={zona.lado}
-              data-relacion={zona.relacion}
-              data-lado-del-logo={ladoLogo}
-              data-exacta={ladoLogo ? (exacta ? "si" : "no") : undefined}
-              disabled={zona.ocupada}
-              title={`${zona.descripcion.trim()} · ${zona.clave}`}
-              aria-label={`Poner el texto aquí: ${nombreDeLaZona(zona.lado, ladoLogo)} · ${zona.descripcion.trim()}`}
-              onClick={() => colocar(zona, ladoLogo)}
-            >
-              <svg
-                viewBox={`0 0 ${item.cajaCm.ancho} ${item.cajaCm.alto}`}
-                preserveAspectRatio="none"
-                aria-hidden
+      <header className="pdt-cabeza">
+        {elegido ? (
+          <>
+            <span className="pdt-lugar" data-testid="texto-lugar-elegido">
+              <span className="pdt-lugar__eti">Va en</span> {nombreActual}
+            </span>
+            {(fantasmas.length > 0 || zonas.length > 1) && (
+              <button
+                type="button"
+                className="pdt-cambiar"
+                data-testid="texto-cambiar-lugar"
+                onClick={() => setCambiando(true)}
               >
-                {escrito.split("\n").map((linea, k, arr) => (
-                  <text
-                    key={k}
-                    x={item.cajaCm.ancho / 2}
-                    y={(item.cajaCm.alto / arr.length) * (k + 0.78)}
-                    fontSize={(item.cajaCm.alto / arr.length) * 0.86}
-                    textAnchor="middle"
-                    textLength={item.cajaCm.ancho * 0.96}
-                    lengthAdjust="spacingAndGlyphs"
-                  >
-                    {linea || " "}
-                  </text>
-                ))}
-              </svg>
-              <span
-                className={`pdt-zona-nombre pdt-zona-nombre--${ladoLogo === "arriba" ? "arriba" : "abajo"} ${
-                  /* Cerca del borde del cuadro, el nombre se recarga hacia adentro
-                   * (x en % del cuadro = margen + cx × acercamiento). */
-                  izquierda + item.cajaPct.cx * z > 64
-                    ? "pdt-zona-nombre--der"
-                    : izquierda + item.cajaPct.cx * z < 36
-                      ? "pdt-zona-nombre--izq"
-                      : ""
-                }`}
-                data-testid="nombre-de-la-zona"
-                aria-hidden
-              >
-                {nombreDeLaZona(zona.lado, ladoLogo)}
-              </span>
-            </button>
-          ))}
-          {propio && enSuLugar && (
-            <button
-              type="button"
-              role="slider"
-              aria-label={
-                logo ? "Separación del logotipo (flechas arriba y abajo)" : "Texto colocado"
-              }
-              aria-valuemin={-SEPARACION_MAX_CM}
-              aria-valuemax={SEPARACION_MAX_CM}
-              aria-valuenow={logo ? (lado === "arriba" ? sep : -sep) : 0}
-              aria-valuetext={logo ? `${cmLegible(sep)} ${lado} del logotipo` : undefined}
-              data-testid="texto-colocado"
-              data-lado={logo ? lado : undefined}
-              data-separacion={logo ? sep : undefined}
-              className={`pdt-propio ${logo ? "pdt-propio--movible" : ""}`}
-              style={caja(propio.cajaPct)}
-              onPointerDown={alBajar}
-              onPointerMove={alMover}
-              onPointerUp={alSoltar}
-              onPointerCancel={alSoltar}
-              onKeyDown={logo ? alTeclear : undefined}
-            >
-              {logo && (
-                <span className={`pdt-cm pdt-cm--${lado}`} data-testid="etiqueta-cm" aria-hidden>
-                  {cmLegible(sep)}
-                  <span className="pdt-cm-flecha">{lado === "arriba" ? "▲" : "▼"}</span>
-                </span>
+                Cambiar
+              </button>
+            )}
+          </>
+        ) : (
+          <>
+            <h3 className="pdt-pregunta" data-testid="texto-donde-va">
+              ¿Dónde va el texto?
+            </h3>
+            <div className="pdt-opciones" role="group" aria-label="¿Dónde va el texto?">
+              {fantasmas.map(({ zona, ladoLogo }) => (
+                <button
+                  key={`${zona.clave}-${ladoLogo ?? ""}`}
+                  type="button"
+                  className="pdt-opcion"
+                  data-testid="donde-opcion"
+                  data-clave={zona.clave}
+                  data-lado-del-logo={ladoLogo}
+                  disabled={zona.ocupada}
+                  onClick={() => colocar(zona, ladoLogo)}
+                >
+                  {nombreDeLaZona(zona.lado, ladoLogo)}
+                </button>
+              ))}
+              {cambiando && (
+                <button
+                  type="button"
+                  className="pdt-opcion pdt-opcion--quieta"
+                  onClick={() => setCambiando(false)}
+                >
+                  Dejarlo donde estaba
+                </button>
               )}
-            </button>
-          )}
-          {logo && arrastre && propio && (
-            <span
-              className="pdt-guia"
-              aria-hidden
-              style={{
-                left: `${logo.cajaPct.cx}%`,
-                top: `${Math.min(propio.cajaPct.cy, logo.cajaPct.cy)}%`,
-                height: `${Math.abs(propio.cajaPct.cy - logo.cajaPct.cy)}%`,
+            </div>
+          </>
+        )}
+      </header>
+      <div
+        className="pdt-marco"
+        ref={marcoRef}
+        data-testid="texto-previa"
+        onPointerDown={marcoBaja}
+        onPointerMove={marcoMueve}
+        onPointerUp={marcoSuelta}
+        onPointerCancel={marcoSuelta}
+        onDoubleClick={() => setCam(CAMARA_INICIAL)}
+      >
+        <div
+          className="pdt-lienzo"
+          data-testid="texto-lienzo"
+          style={
+            {
+              transform: `translate(${cam.x}px, ${cam.y}px) scale(${cam.s})`,
+              "--pdt-s": cam.s,
+            } as CSSProperties
+          }
+        >
+          <div
+            ref={prendaRef}
+            className="pdt-prenda"
+            style={{ width: `${100 * z}%`, marginLeft: `${izquierda}%`, marginTop: `${arriba}%` }}
+          >
+            <BordadoCompuesto
+              foto={foto}
+              vista="Frente"
+              renglon={{
+                elecciones: ocultarPropio
+                  ? Object.fromEntries(Object.entries(base).filter(([c]) => c !== pos.clave))
+                  : {
+                      ...elecciones,
+                      [pos.clave]: { ...el, texto: { ...t, texto: escrito } },
+                    },
+                sku,
               }}
+              mini
+              aumento={z * cam.s}
+              avisos={false}
             />
-          )}
+            {!elegido &&
+              fantasmas.map(({ zona, item, ladoLogo, exacta }, i) => (
+                <button
+                  key={`${zona.clave}-${ladoLogo ?? ""}`}
+                  type="button"
+                  className="pdt-zona sin-minimo"
+                  style={{ ...caja(item.cajaPct), animationDelay: `${i * 140}ms` }}
+                  data-testid="zona-del-texto"
+                  data-clave={zona.clave}
+                  data-lado={zona.lado}
+                  data-relacion={zona.relacion}
+                  data-lado-del-logo={ladoLogo}
+                  data-exacta={ladoLogo ? (exacta ? "si" : "no") : undefined}
+                  disabled={zona.ocupada}
+                  title={`${zona.descripcion.trim()} · ${zona.clave}`}
+                  aria-label={`Poner el texto aquí: ${nombreDeLaZona(zona.lado, ladoLogo)} · ${zona.descripcion.trim()}`}
+                  onClick={() => colocar(zona, ladoLogo)}
+                >
+                  <svg
+                    viewBox={`0 0 ${item.cajaCm.ancho} ${item.cajaCm.alto}`}
+                    preserveAspectRatio="none"
+                    aria-hidden
+                  >
+                    {escrito.split("\n").map((linea, k, arr) => (
+                      <text
+                        key={k}
+                        x={item.cajaCm.ancho / 2}
+                        y={(item.cajaCm.alto / arr.length) * (k + 0.78)}
+                        fontSize={(item.cajaCm.alto / arr.length) * 0.86}
+                        textAnchor="middle"
+                        textLength={item.cajaCm.ancho * 0.96}
+                        lengthAdjust="spacingAndGlyphs"
+                      >
+                        {linea || " "}
+                      </text>
+                    ))}
+                  </svg>
+                  <span
+                    className={`pdt-zona-nombre pdt-zona-nombre--${ladoLogo === "arriba" ? "arriba" : "abajo"} ${
+                      /* Cerca del borde del cuadro, el nombre se recarga hacia adentro
+                       * (x en % del cuadro = margen + cx × acercamiento). */
+                      izquierda + item.cajaPct.cx * z > 64
+                        ? "pdt-zona-nombre--der"
+                        : izquierda + item.cajaPct.cx * z < 36
+                          ? "pdt-zona-nombre--izq"
+                          : ""
+                    }`}
+                    data-testid="nombre-de-la-zona"
+                    aria-hidden
+                  >
+                    {nombreDeLaZona(zona.lado, ladoLogo)}
+                  </span>
+                </button>
+              ))}
+            {propio && elegido && (
+              <button
+                type="button"
+                role="slider"
+                aria-label={
+                  logo ? "Separación del logotipo (flechas arriba y abajo)" : "Texto colocado"
+                }
+                aria-valuemin={-SEPARACION_MAX_CM}
+                aria-valuemax={SEPARACION_MAX_CM}
+                aria-valuenow={logo ? (lado === "arriba" ? sep : -sep) : 0}
+                aria-valuetext={logo ? `${cmLegible(sep)} ${lado} del logotipo` : undefined}
+                data-testid="texto-colocado"
+                data-lado={logo ? lado : undefined}
+                data-separacion={logo ? sep : undefined}
+                className={`pdt-propio ${logo ? "pdt-propio--movible" : ""}`}
+                style={caja(propio.cajaPct)}
+                onPointerDown={alBajar}
+                onPointerMove={alMover}
+                onPointerUp={alSoltar}
+                onPointerCancel={alSoltar}
+                onKeyDown={logo ? alTeclear : undefined}
+              >
+                {logo && (
+                  <span className={`pdt-cm pdt-cm--${lado}`} data-testid="etiqueta-cm" aria-hidden>
+                    {cmLegible(sep)}
+                    <span className="pdt-cm-flecha">{lado === "arriba" ? "▲" : "▼"}</span>
+                  </span>
+                )}
+              </button>
+            )}
+            {logo && arrastre && propio && (
+              <span
+                className="pdt-guia"
+                aria-hidden
+                style={{
+                  left: `${logo.cajaPct.cx}%`,
+                  top: `${Math.min(propio.cajaPct.cy, logo.cajaPct.cy)}%`,
+                  height: `${Math.abs(propio.cajaPct.cy - logo.cajaPct.cy)}%`,
+                }}
+              />
+            )}
+          </div>
         </div>
-        {enSuLugar && propio && (
+        <div className="pdt-zoom" role="group" aria-label="Acercar la vista">
           <button
             type="button"
-            className="pdt-camara"
-            data-testid="texto-ver-prenda-completa"
-            aria-pressed={completa}
-            onClick={() => setCompleta((c) => !c)}
+            aria-label="Alejar"
+            data-testid="texto-zoom-menos"
+            disabled={cam.s <= 1}
+            onClick={() => zoomEn(1 / 1.4)}
           >
-            {completa ? "Acercar al texto" : "Ver prenda completa"}
+            −
           </button>
-        )}
+          <span className="pdt-zoom__pct" data-testid="texto-zoom-pct" aria-live="polite">
+            {zoomPct}%
+          </span>
+          <button
+            type="button"
+            aria-label="Acercar"
+            data-testid="texto-zoom-mas"
+            disabled={cam.s >= CAMARA_MAX}
+            onClick={() => zoomEn(1.4)}
+          >
+            +
+          </button>
+          {elegido && propio && (
+            <button
+              type="button"
+              className="pdt-zoom__ver"
+              data-testid="texto-ver-prenda-completa"
+              aria-pressed={completa}
+              onClick={() => {
+                setCam(CAMARA_INICIAL);
+                setCompleta((c) => !c);
+              }}
+            >
+              {completa ? "Acercar al texto" : "Prenda completa"}
+            </button>
+          )}
+        </div>
       </div>
       <figcaption className="pdt-pie" data-testid="prenda-del-texto-pie">
-        {!enSuLugar
-          ? "Toca dónde va"
+        {!elegido
+          ? "Elige arriba o toca un lugar en la prenda"
           : logo
             ? arrastre
               ? `${cmLegible(sep)} ${lado} del logotipo`
-              : "Arrastra para separarlo del logotipo"
-            : "Toca otra zona para moverlo"}
+              : "Arrastra el texto para separarlo del logotipo · rueda o pellizco para acercar"
+            : "Rueda o pellizco para acercar · arrastra para mover la vista"}
       </figcaption>
       {avisos.length > 0 && (
         <p className="pdt-aviso" data-testid="aviso-lado-del-logo" role="note">

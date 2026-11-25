@@ -156,6 +156,11 @@ export const CATALOGO_PARA_BUSCAR: readonly HiloDelCatalogo[] = FILAS.filter(
   erp: f.erp ?? null,
 }));
 
+/** EL NOMBRE QUE VE LA SUCURSAL: el español de `pvcatcolor.color` del ERP
+ *  («ROSA 1000»); sin renglón en el ERP, el de la carta. Lo usan el estudio de
+ *  hilos y el texto bordado: un solo nombre por hilo en toda la plataforma. */
+export const nombreDelHilo = (h: HiloDelCatalogo): string => h.erp?.nombre ?? h.nombre;
+
 /** Solo los que se pueden pedir hoy. Los cuatro tachados a mano en la carta
  *  siguen listados, pero aparte: que un hilo exista no quiere decir que haya. */
 export const HILOS_DISPONIBLES: readonly HiloDelCatalogo[] = CATALOGO_PARA_BUSCAR.filter(
