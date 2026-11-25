@@ -106,9 +106,9 @@ test("tres logotipos por un QR llegan a la bandeja sin posición; «agregar otro
   await expect(page.getByTestId("de-donde-sale")).toHaveCount(0);
   /* Cerrar sin mandar nada: el cajón vacío de «agregar otro» se quita y se
    * regresa al resultado del 3.º, sin una 4.ª pestaña que bloquee. */
-  await page
-    .getByRole("button", { name: "Volver a las otras maneras de traer el logotipo" })
-    .click();
+  /* Desde el 2026-11-25 «Otra forma de subirlo» vuelve a las tres formas con
+   * el código escuchando; apagarlo sin mandar nada es «Cancelar». */
+  await page.getByTestId("qr-cancelar").click();
   await expect(page.getByTestId("llega-del-celular")).toHaveCount(0);
   await expect(page.getByTestId("de-donde-sale")).toHaveCount(0);
   await expect(page.getByText("Todavía sin logotipo")).toHaveCount(0);

@@ -2812,3 +2812,13 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   que descargar»): cada página se dibuja dentro del visor con pdf.js (lienzos nítidos, ajustados al ancho del panel,
   apiladas con scroll), sin depender del visor de PDF del navegador; zoom − / % / + («%» regresa al ancho), y siguen
   «Abrir» y «Descargar». Si no se puede dibujar, lo dice y remite a «Abrir»/«Descargar».
+## 2026-11-25 (noche) · Del QR siempre se puede cambiar de forma
+
+- **Con el QR abierto se vuelve a las tres formas** (2026-11-25): «si selecciono subir un logotipo con
+  el QR, ya NO me deja regresar a las opciones para subir desde la base de datos de UNITAM o desde mi
+  ordenador». En el 4.1 (paso «Logotipo» y ventana «Subir nuevo bordado» del estudio), el QR lleva
+  «Otra forma de subirlo»: regresa a QR / índice de UNITAM / esta tablet SIN cerrar la ventana y SIN
+  apagar el código, que sigue montado y escuchando (regla del 2026-10-26); la burbuja del QR dice «El
+  código QR sigue escuchando» y lo reabre igual. «Cancelar» es lo único que lo apaga (y quita el cajón
+  vacío de «agregar otro», como antes). Del índice y de «esta tablet» las tres burbujas ya seguían a la
+  vista.
