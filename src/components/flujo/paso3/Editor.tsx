@@ -695,16 +695,20 @@ export function Editor({
    * no se ve desde ahí. La elección a mano dura lo que dura la posición. */
   const [vistaAMano, setVistaAMano] = useState<string | null>(null);
   useEffect(() => setVistaAMano(null), [pos.clave]);
+  const enfocadaSinPosicion = Boolean(renglon?.elecciones[enfocada]?.sinPosicion);
 
   const { vistaFoto, vistaMostrada } = useMemo(() => {
     if (!foto) return { vistaFoto: "", vistaMostrada: "Frente" };
-    const quiere = vistaAMano ?? vistaDeLaPosicion(pos);
+    /* UN CAJÓN «SIN POSICIÓN» NO TIENE LUGAR (barrido 25-nov noche 3): su clave
+     * es la primera libre del ERP (a veces una manga) y el estudio abría de
+     * lado con los logotipos esperando en la tira. Enfocado uno así, Frente. */
+    const quiere = vistaAMano ?? (enfocadaSinPosicion ? "Frente" : vistaDeLaPosicion(pos));
     const propia = foto.vistas.find((v) => v[0] === quiere)?.[1];
     return {
       vistaFoto: propia ?? foto.principal,
       vistaMostrada: propia ? quiere : "Frente",
     };
-  }, [foto, pos, vistaAMano]);
+  }, [foto, pos, vistaAMano, enfocadaSinPosicion]);
 
   /* ¿SE VE ESTE BORDADO DESDE LA VISTA QUE SE ESTÁ MIRANDO?
    *
@@ -1301,6 +1305,8 @@ export function Editor({
     movio: boolean;
     y: number;
     raf: number;
+    x0: number;
+    x: number;
   } | null>(null);
   const aplicarArrastreRef = useRef<
     (clave: string, g: { y0: number; cy0: number; movio: boolean; y: number }) => void
@@ -3719,6 +3725,9 @@ export function Editor({
     const logo = [...escenaEstudio.values()].find((o) => o.zona === it.zona && o.tipo === "logo");
     return logo ? { it, logo } : null;
   };
+  /** El arrastre de un texto anclado va de lado (a otro lugar), no arriba/abajo. */
+  const aOtroLugar = (g: { x0: number; x: number; y0: number; y: number }) =>
+    Math.abs(g.x - g.x0) > 40 && Math.abs(g.x - g.x0) > Math.abs(g.y - g.y0);
   const manejadoresTexto = (clave: string) => ({
     onPointerDown: (ev: PunteroReact<HTMLElement>) => {
       const a = textoAnclado(clave);
@@ -3733,6 +3742,8 @@ export function Editor({
         movio: false,
         y: ev.clientY,
         raf: 0,
+        x0: ev.clientX,
+        x: ev.clientX,
       };
     },
     /* UN CÁLCULO POR CUADRO (2026-11-23, medido: ~110 ms por pointermove). Cada
@@ -3744,6 +3755,9 @@ export function Editor({
       const g = arrastreTextoRef.current;
       if (!g || g.id !== ev.pointerId) return;
       g.y = ev.clientY;
+      g.x = ev.clientX;
+      /* De lado (hacia el otro pecho) no es «arriba/abajo del logotipo». */
+      if (aOtroLugar(g)) return;
       if (g.raf) return;
       g.raf = requestAnimationFrame(() => {
         g.raf = 0;
@@ -3759,6 +3773,21 @@ export function Editor({
         aplicarArrastreRef.current(clave, g);
       }
       arrastreTextoRef.current = null;
+      /* UN TEXTO JUNTO AL LOGOTIPO TAMBIÉN SE MUDA (barrido 25-nov noche 3): el
+       * arrastre vertical sólo lo pasa arriba/abajo de su logotipo; arrastrado
+       * de lado cae en el punto bajo el dedo como cualquier bordado
+       * (`moverAlPunto` → selector de texto, «no disponible» fuera del pecho). */
+      if (aOtroLugar(g)) {
+        setArrastreTexto(null);
+        textoRecienArrastrado.current = Date.now();
+        const bajo = document
+          .elementsFromPoint(ev.clientX, ev.clientY)
+          .map((n) => (n as HTMLElement).closest<HTMLElement>("[data-soltar-parte]"))
+          .find((n) => n && n !== ev.currentTarget && n.dataset["soltarParte"]);
+        const parte = bajo?.dataset["soltarParte"];
+        if (parte) moverAlPunto(clave, parte, { x: ev.clientX, y: ev.clientY });
+        return;
+      }
       if (g.movio) {
         textoRecienArrastrado.current = Date.now();
         window.setTimeout(() => setArrastreTexto(null), 900);
@@ -5481,7 +5510,15 @@ export function Editor({
                                     e?.modo !== "texto"
                                       ? parteDelBordado(p.clave)
                                       : (() => {
-                                          const fila = filaDeClave(p.clave)?.nombre ?? null;
+                                          /* La clave de un texto «abajo del logotipo»
+                                           * (p. ej. 080701) no está en las claves de la
+                                           * fila: su pecho sale de las posiciones de
+                                           * texto del ERP (barrido 25-nov noche 3). */
+                                          const fila =
+                                            candidatasDeTexto().find((t) => t.clave === p.clave)
+                                              ?.fila ??
+                                            filaDeClave(p.clave)?.nombre ??
+                                            null;
                                           return fila && textoDeLaZona(fila) ? fila : null;
                                         })();
                                   if (parte)
