@@ -1327,6 +1327,12 @@ export function Editor({
     if (subpaso !== "tamano") return;
     setVistaAMano(null);
     if (!pulsoDeLente) return;
+    /* EL PULSO QUE ACABA DE NACER SE QUEDA (24-nov noche): colocar abre «Tamaño
+     * y ajustes» por omisión, así que 4.3 llega en el MISMO toque que pone el
+     * logotipo; cerrar aquí el pulso dejaba el acercamiento al cuello o al puño
+     * en un parpadeo de ~120 ms en vez de los 1.6 s (DEFINIDO 2026-10-30). Se
+     * deja correr y regresa como en 4.2 (prenda completa, vista en que se soltó). */
+    if (Date.now() - pulsoDeLente < 400) return;
     if (pulsoRef.current.zonaChica) setVerCompleta(pulsoRef.current.enfocada);
     setPulsoDeLente(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sólo al entrar a 4.3
@@ -5916,7 +5922,17 @@ export function Editor({
                 <button
                   key={nombre}
                   type="button"
-                  onClick={() => setVistaAMano(nombre)}
+                  onClick={() => {
+                    /* LA VISTA ELEGIDA A MANO GANA AL PULSO (v65): si el
+                     * acercamiento de lo recién puesto seguía corriendo, su
+                     * regreso a «la vista de antes» (1.6 s) le quitaba la vista a
+                     * quien acababa de tocar otra. Se cierra el pulso aquí. */
+                    if (pulsoDeLente) {
+                      if (pulsoRef.current.zonaChica) setVerCompleta(pulsoRef.current.enfocada);
+                      setPulsoDeLente(0);
+                    }
+                    setVistaAMano(nombre);
+                  }}
                   aria-pressed={act}
                   title={nombre}
                   aria-label={
