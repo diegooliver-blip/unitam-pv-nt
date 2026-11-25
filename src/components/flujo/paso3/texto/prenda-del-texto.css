@@ -661,3 +661,79 @@ body:has(.texto-completo.tc-con-prenda)
     z-index: 2;
   }
 }
+
+/* TODAS LAS POSICIONES Y ARRASTRAR EL TEXTO (Diego, 2026-11-25 noche). */
+.pdt-opcion--erp {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  line-height: 1.15;
+  padding: 0.25rem 0.85rem;
+  border-style: dashed;
+}
+.pdt-opcion--erp small {
+  max-width: 18rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  font-size: 11px;
+  opacity: 0.8;
+}
+.pdt-punto {
+  position: absolute;
+  z-index: 3;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 999px;
+  border: 2px solid var(--card);
+  background: var(--primary);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 35%, transparent);
+  cursor: pointer;
+}
+.pdt-punto::before {
+  content: "";
+  position: absolute;
+  inset: -15px;
+}
+.pdt-punto:disabled {
+  opacity: 0.35;
+}
+.pdt-punto[data-bajo-el-dedo="si"],
+.pdt-zona[data-bajo-el-dedo="si"] {
+  transform: scale(1.25);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.pdt-llevar {
+  min-height: 36px;
+  padding: 0 0.95rem;
+  border-radius: 999px;
+  border: 0;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: grab;
+  touch-action: none;
+}
+.pdt-llevar[data-arrastrando="si"] {
+  cursor: grabbing;
+  opacity: 0.6;
+}
+.pdt-llevado {
+  position: fixed;
+  z-index: 9999;
+  transform: translate(-50%, -120%);
+  padding: 0.3rem 0.7rem;
+  border-radius: 0.5rem;
+  border: 2px dashed var(--primary);
+  background: var(--card);
+  color: var(--primary);
+  font-weight: 800;
+  font-size: 14px;
+  pointer-events: none;
+  white-space: nowrap;
+}

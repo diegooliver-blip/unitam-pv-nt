@@ -73,7 +73,8 @@ export function LogotiposParaAsignar({
   onTomar: (huella: string) => void;
   onSoltar: () => void;
   /** Se soltó un logotipo arrastrado sobre una parte. */
-  onSoltarEn: (huella: string, parte: string) => void;
+  /** `x`, `y`: dónde soltó el dedo (ahí se pregunta la posición exacta). */
+  onSoltarEn: (huella: string, parte: string, x?: number, y?: number) => void;
   /** Ancho en px con que caería en esa parte (o en la suya, sin parte): el
    *  fantasma va a esa escala (Diego, 2026-10-23). */
   anchoAlSoltar?: (huella: string, parte: string | null) => number | null;
@@ -97,7 +98,7 @@ export function LogotiposParaAsignar({
         n: Date.now(),
         vuelve,
       });
-      if (destino) onSoltarEn(huella, destino.parte);
+      if (destino) onSoltarEn(huella, destino.parte, x, y);
     },
   });
   /** El logotipo que «aterriza» en el punto al soltar (vuela del dedo al centro
