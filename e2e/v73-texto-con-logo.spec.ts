@@ -8,6 +8,7 @@ import {
   elegirLogotipo,
   letraYColorDelTexto,
   sinCompuertaPorOmision,
+  colocarTexto,
 } from "./entrar";
 
 /* v73 · TEXTO CON CLAVE Y LOGOTIPO + TEXTO EN EL MISMO PECHO (Diego, 2026-11-23).
@@ -89,9 +90,6 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
   await expect(page.getByTestId("renglon-2")).toContainText("Texto 2");
   await expect(page.getByTestId("renglon-3")).toHaveCount(0);
   await expect(page.getByTestId("agregar-renglon")).toHaveCount(0);
-  await page.getByTestId("texto-renglon-1").fill("JUAN PEREZ");
-  await page.getByTestId("texto-renglon-2").fill("VENTAS");
-  await letraYColorDelTexto(page);
 
   /* 3 · Posición TOCANDO LA PRENDA (23-nov tarde): zonas que laten con el
    * fantasma del texto, sólo del pecho; el toque coloca el texto. */
@@ -120,6 +118,10 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
     '[data-testid="zona-del-texto"][data-lado="izquierdo"][data-relacion="arriba"]:enabled',
   );
   if (await zonaArriba.count()) await zonaArriba.first().click();
+  await colocarTexto(page, { pecho: "izquierdo", delLogo: "arriba" });
+  await page.getByTestId("texto-renglon-1").fill("JUAN PEREZ");
+  await page.getByTestId("texto-renglon-2").fill("VENTAS");
+  await letraYColorDelTexto(page);
   await expect(page.getByTestId("prenda-del-texto")).toHaveAttribute("data-en-su-lugar", "si");
   /* 3a · Arrastre: sube el texto sobre el logo hasta 5 cm (imán a 0.5). */
   const colocado = page.getByTestId("texto-colocado");
@@ -241,9 +243,9 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
     "Ya van 2 de 3 renglones en esta prenda: sólo cabe 1 renglón más",
   );
   await page.getByTestId("clave-texto-LG006A").click();
+  await colocarTexto(page, { pecho: "derecho" });
   await page.getByTestId("texto-renglon-1").fill("GERENTE");
   await letraYColorDelTexto(page);
-  await page.locator('[data-testid="zona-del-texto"][data-lado="derecho"]:enabled').first().click();
   await expect(page.getByTestId("renglon-1")).toContainText("Texto 3");
   await expect(page.getByTestId("cobro-clave")).toHaveAttribute("data-clave", "LG006A");
   await expect(page.getByTestId("cobro-clave")).toHaveAttribute("data-ruta", "3");
@@ -355,12 +357,10 @@ test("polo: texto arriba a 5 cm y abajo a 2 cm del logotipo arrastrando el texto
   await page.getByTestId("subpaso-ir-logotipo").click();
   await page.getByTestId("agregar-texto").click();
   await page.getByTestId("clave-texto-LG007A").click();
+  await colocarTexto(page, { pecho: "izquierdo" });
   await page.getByTestId("texto-renglon-1").fill("JUAN PEREZ");
   await page.getByTestId("texto-renglon-2").fill("VENTAS");
   await letraYColorDelTexto(page);
-  const zonaIzq = page.locator('[data-testid="zona-del-texto"][data-lado="izquierdo"]:enabled');
-  if ((await page.getByTestId("prenda-del-texto").getAttribute("data-en-su-lugar")) !== "si")
-    await zonaIzq.first().click();
   await page.getByRole("button", { name: /Siguiente: dónde va/i }).click();
   const lente = page.locator('.prenda-lente[data-acercada="si"]:visible');
   await expect(lente.first()).toBeVisible({ timeout: 5_000 });

@@ -7,7 +7,7 @@ import {
   type Rgb,
 } from "@/lib/logo-compilador";
 import type { ColorCuantizado } from "@/lib/colorthief";
-import { cveColorDelErp } from "@/lib/catalogo-hilos";
+import { CATALOGO_PARA_BUSCAR, cveColorDelErp } from "@/lib/catalogo-hilos";
 
 /* El mapa de hilos por área.
  *
@@ -887,8 +887,14 @@ export function buscarHilo<T extends Hilo & { alias?: readonly string[] }>(
     .sort(ordenDelErp);
 }
 
-const ordenDelErp = (a: Hilo, b: Hilo): number =>
-  a.nombre.localeCompare(b.nombre, "es") || a.clave.localeCompare(b.clave, "es");
+function ordenDelErp(a: Hilo, b: Hilo): number {
+  return a.nombre.localeCompare(b.nombre, "es") || a.clave.localeCompare(b.clave, "es");
+}
+
+/** EL CATÁLOGO DEL ESTUDIO DE HILOS, tal cual lo lista sin buscar (mismos
+ *  hilos, mismo orden). El texto bordado lo reutiliza: «los colores… literalmente
+ *  igual que el estudio de hilos» (Diego, 24-nov vuelta 5). */
+export const HILOS_DEL_ESTUDIO = buscarHilo(CATALOGO_PARA_BUSCAR, "");
 
 /* ── 7. Lo que se lleva el NT ────────────────────────────────────────────── */
 

@@ -1,5 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { alCarrito, clienteNuevo, cruzarElMarcado, sinCompuertaPorOmision } from "./entrar";
+import {
+  alCarrito,
+  clienteNuevo,
+  cruzarElMarcado,
+  sinCompuertaPorOmision,
+  colocarTexto,
+} from "./entrar";
 
 /* v76 · TEXTO DESPUÉS DE VARIOS LOGOTIPOS (Diego, 24-nov, vuelta 3).
  * Pedido con TRES logotipos ya puestos (pecho izquierdo y las dos mangas,
@@ -74,6 +80,11 @@ test("varios logotipos → + texto: pestaña completa, previa viva y a escala", 
   await page.waitForTimeout(500);
   await page.screenshot({ path: `${CAPTURAS}/texto3-${tag}-1-clave.png` });
   await page.getByTestId("clave-texto-LG007A").click();
+  /* Dónde va, con nombre: cada zona dice su pecho y su lado del logotipo. */
+  const nombres = await page.getByTestId("nombre-de-la-zona").allTextContents();
+  console.log("ZONAS", tag, JSON.stringify(nombres));
+  expect(nombres).toContain("Pecho izquierdo · abajo del logotipo");
+  await colocarTexto(page, { pecho: "izquierdo", delLogo: "abajo" });
   await page.getByTestId("texto-renglon-1").fill("JUAN PEREZ");
   await page.getByTestId("texto-renglon-2").fill("VENTAS");
   await page.waitForTimeout(500);
@@ -119,14 +130,6 @@ test("varios logotipos → + texto: pestaña completa, previa viva y a escala", 
   console.log("MEDIDAS", tag, JSON.stringify(med, null, 1));
   await page.screenshot({ path: `${CAPTURAS}/texto3-${tag}-3-completo.png`, fullPage: false });
 
-  /* Dónde va, con nombre: cada zona dice su pecho y su lado del logotipo. */
-  const nombres = await page.getByTestId("nombre-de-la-zona").allTextContents();
-  console.log("ZONAS", tag, JSON.stringify(nombres));
-  expect(nombres).toContain("Pecho izquierdo · abajo del logotipo");
-  /* Posición: abajo del logotipo del pecho izquierdo. */
-  const zona = page.locator('[data-testid="zona-del-texto"][data-lado="izquierdo"]:enabled');
-  if ((await page.getByTestId("prenda-del-texto").getAttribute("data-en-su-lugar")) !== "si")
-    await zona.last().click();
   await expect(page.getByTestId("prenda-del-texto")).toHaveAttribute("data-en-su-lugar", "si");
   const tamTexto = async () => {
     await page.waitForTimeout(400);

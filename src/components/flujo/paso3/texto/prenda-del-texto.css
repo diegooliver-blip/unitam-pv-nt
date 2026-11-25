@@ -442,3 +442,213 @@ body:has(.texto-completo.tc-con-prenda)
   border-radius: 12px;
   background: var(--card);
 }
+
+/* ── VUELTA 5 (Diego, 24-nov noche 2) ─────────────────────────────────────
+ * «no me pregunta dónde», «me muestra OTRAS posiciones», «ZOOM, ARRASTRAR»,
+ * «el tamaño de los elementos está muy grande». Sólo tokens. */
+.pdt {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.pdt-cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.6rem;
+  padding: 0.15rem 0.25rem 0;
+}
+.pdt-pregunta {
+  margin: 0;
+  width: 100%;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+}
+.pdt-opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.pdt-opcion {
+  min-height: 36px;
+  padding: 0 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--primary);
+  background: var(--card);
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 700;
+}
+.pdt-opcion:hover,
+.pdt-opcion:focus-visible {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  outline: none;
+}
+.pdt-opcion:disabled {
+  opacity: 0.4;
+}
+.pdt-opcion--quieta {
+  border-color: var(--border);
+  color: var(--muted-foreground);
+}
+.pdt-lugar {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--foreground);
+}
+.pdt-lugar__eti {
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.pdt-cambiar {
+  min-height: 32px;
+  padding: 0 0.8rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+}
+.pdt-marco {
+  cursor: grab;
+  overscroll-behavior: contain;
+}
+.pdt-marco:active {
+  cursor: grabbing;
+}
+.pdt-lienzo {
+  position: relative;
+  width: 100%;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+/* Los nombres y la etiqueta de cm no crecen con el acercamiento. */
+.pdt-zona-nombre {
+  font-size: calc(12px / var(--pdt-s, 1));
+  padding: calc(0.25rem / var(--pdt-s, 1)) calc(0.6rem / var(--pdt-s, 1));
+}
+.pdt-cm {
+  font-size: calc(13px / var(--pdt-s, 1));
+  padding: calc(0.25rem / var(--pdt-s, 1)) calc(0.5rem / var(--pdt-s, 1));
+  right: calc(100% + 8px / var(--pdt-s, 1));
+}
+.pdt-zoom {
+  position: absolute;
+  z-index: 6;
+  /* Arriba a la derecha: abajo tapaba el logotipo cuando la prenda medía
+   * más que el marco (medido a 1536×730). */
+  top: 0.5rem;
+  right: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: color-mix(in oklab, var(--card) 88%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 18px -10px color-mix(in oklab, var(--foreground) 40%, transparent);
+}
+.pdt-zoom > button {
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: 999px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+.pdt-zoom > button:disabled {
+  opacity: 0.35;
+}
+.pdt-zoom > button:not(:disabled):hover {
+  background: var(--secondary);
+}
+.pdt-zoom__pct {
+  min-width: 3.2em;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+.pdt-zoom > .pdt-zoom__ver {
+  padding: 0 0.7rem;
+  font-size: 12px;
+}
+.pdt-zoom > .pdt-zoom__ver[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.pdt-pie {
+  padding: 0 0.25rem;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+/* Eligiendo: la prenda sola, a todo el ancho; los renglones esperan. */
+.texto-completo.tc-con-prenda.tc-eligiendo > .tc-rejilla {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+.texto-completo.tc-con-prenda.tc-eligiendo .pdt-marco {
+  width: min(100%, calc((100vh - 330px) * 3 / 2));
+}
+/* Proporción: controles de captura más chicos (eran «muy grandes»). */
+.texto-completo.tc-con-prenda .tc-renglon {
+  padding: 0.6rem 0.7rem;
+  border-radius: 0.9rem;
+}
+.texto-completo.tc-con-prenda input[data-testid^="texto-renglon-"] {
+  height: 2.5rem;
+  font-size: 15px;
+}
+.texto-completo.tc-con-prenda [data-testid^="conversiones-"] button {
+  min-height: 30px;
+  padding-inline: 0.55rem;
+  font-size: 11px;
+}
+.texto-completo.tc-con-prenda .tc-muestra-letra {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+.texto-completo.tc-con-prenda .tc-muestra-letra > span:first-child {
+  font-size: 15px !important;
+}
+.texto-completo.tc-con-prenda .tc-pastilla-hilo {
+  width: 30px;
+  height: 30px;
+}
+.texto-completo.tc-con-prenda .tc-pastilla-hilo > span {
+  width: 22px;
+  height: 22px;
+}
+.tc-pastilla-hilo:disabled {
+  opacity: 0.3;
+}
+.texto-completo.tc-con-prenda .tc-regla {
+  height: 1.75rem;
+}
+
+/* UN SOLO SCROLL (Diego, 24-nov vuelta 5: «no debe haber doble scroll»). Los
+ * renglones ya no tienen scroll propio: crecen con su contenido y el único
+ * scroll es el del momento del estudio; la prenda se queda pegada arriba
+ * (sticky) mientras se bajan los renglones, así la previa nunca se pierde. */
+@container (min-width: 640px) {
+  .texto-completo.tc-con-prenda .tc-campos {
+    contain: none;
+    overflow: visible;
+  }
+  .texto-completo.tc-con-prenda > .tc-rejilla {
+    align-items: start;
+  }
+  .texto-completo.tc-con-prenda .pdt {
+    position: sticky;
+    top: 0.5rem;
+    z-index: 2;
+  }
+}

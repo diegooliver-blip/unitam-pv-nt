@@ -31,7 +31,8 @@ import {
   type RenglonDeTexto,
 } from "@/lib/bordado";
 import { type Eleccion, usePedido } from "@/lib/pedido-erp";
-import { HILOS_DISPONIBLES, cveColorDelErp } from "@/lib/catalogo-hilos";
+import { cveColorDelErp, nombreDelHilo } from "@/lib/catalogo-hilos";
+import { HILOS_DEL_ESTUDIO } from "@/lib/hilos-mapa";
 import {
   FUENTES_PARA_PRENDA,
   FUENTE_POR_OMISION,
@@ -210,7 +211,12 @@ function VistaEnVivo({
     </figure>
   );
 }
-const HILOS_CON_CLAVE = HILOS_DISPONIBLES.filter((h) => cveColorDelErp(h.clave) != null);
+/* LOS COLORES DEL ESTUDIO DE HILOS, LITERALMENTE (Diego, 24-nov vuelta 5:
+ * «en ESPAÑOL… alinea nombres y colores con el del ESTUDIO DE HILOS»): la misma
+ * lista, el mismo orden y el mismo nombre (`nombreDelHilo`). Un hilo sin
+ * existencia o sin cve_color se ve pero no se elige (el NT no lo guarda). */
+const sePuedeElegir = (h: (typeof HILOS_DEL_ESTUDIO)[number]) =>
+  h.disponible && cveColorDelErp(h.clave) != null;
 
 /** Familia de la VISTA PREVIA de cada letra del ERP. Aproximada: la puntada
  *  real vive en la máquina; esto sólo ayuda a distinguirlas en pantalla. */
@@ -264,6 +270,9 @@ export function TextoCompleto({
   const numeroDe = (i: number) => asignacion?.renglones[i] ?? i + 1;
   const [quitando, setQuitando] = useState<number | null>(null);
   const [pegar, setPegar] = useState<string | null>(null);
+  /* Sin lugar elegido no se captura (Diego, 24-nov vuelta 5: «no me pregunta
+   * dónde asignar el texto»): la prenda pregunta primero. */
+  const [elegido, setElegido] = useState(true);
   /* D3 · lado y separación respecto al logotipo de la zona (sólo si lo hay). */
   const lugar = useLugarDelTexto(el, pos);
   const conLogo = lugar
@@ -622,8 +631,11 @@ export function TextoCompleto({
 
   return (
     <div
-      className={`texto-completo tc-con-vivo min-w-0 ${zonas && lugar ? "tc-con-prenda" : ""}`}
+      className={`texto-completo tc-con-vivo min-w-0 ${zonas && lugar ? "tc-con-prenda" : ""} ${
+        zonas && lugar && !elegido ? "tc-eligiendo" : ""
+      }`}
       data-testid="texto-completo"
+      data-elegido={zonas && lugar ? (elegido ? "si" : "no") : undefined}
     >
       <div className="tc-rejilla">
         {zonas && onMover && lugar ? (
@@ -634,11 +646,12 @@ export function TextoCompleto({
             zonas={zonas}
             onMover={onMover}
             onCambiar={onCambiar}
+            onElegido={setElegido}
           />
         ) : (
           <VistaEnVivo el={el} pos={pos} etiqueta={etiquetaVivo} />
         )}
-        <div className="tc-campos min-w-0 space-y-2.5">
+        <div className="tc-campos min-w-0 space-y-2" hidden={zonas && lugar ? !elegido : false}>
           {lineas.map((linea, i) => {
             const e = efectivo(i);
             const fuente = fuenteDeTexto(e.tipoLetra);
@@ -660,7 +673,7 @@ export function TextoCompleto({
             const malos = fuente ? caracteresNoValidos(muestra.trim(), fuente.cve) : [];
             const ancho = fuente && muestra.trim() ? anchoDelErpCm(muestra, fuente.cve) : null;
             const hilo = e.hiloClave
-              ? HILOS_DISPONIBLES.find((h) => h.clave === e.hiloClave)
+              ? HILOS_DEL_ESTUDIO.find((h) => h.clave === e.hiloClave)
               : null;
             return (
               <section
@@ -830,18 +843,17 @@ export function TextoCompleto({
                   data-valor={e.hiloClave ?? ""}
                   className="tc-hilos mt-2 flex w-0 min-w-full gap-1 overflow-x-auto overscroll-x-contain p-1"
                 >
-                  {(hilo
-                    ? [hilo, ...HILOS_CON_CLAVE.filter((h) => h.clave !== hilo.clave)]
-                    : HILOS_CON_CLAVE
-                  ).map((h) => (
+                  {HILOS_DEL_ESTUDIO.map((h) => (
                     <button
                       key={h.clave}
                       type="button"
                       role="radio"
                       aria-checked={h.clave === e.hiloClave}
-                      aria-label={`${h.clave} · ${h.nombre}`}
-                      title={`${h.clave} · ${h.nombre}`}
+                      aria-label={`${nombreDelHilo(h)} · ${h.clave}`}
+                      title={`${nombreDelHilo(h)} · ${h.clave}`}
                       data-clave={h.clave}
+                      data-nombre={nombreDelHilo(h)}
+                      disabled={!sePuedeElegir(h)}
                       onClick={() => cambiaRenglon(i, { hiloClave: h.clave })}
                       className="press tc-pastilla-hilo"
                     >
@@ -849,8 +861,20 @@ export function TextoCompleto({
                     </button>
                   ))}
                 </div>
-                <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
-                  {hilo ? `${hilo.clave} · ${hilo.nombre}` : "Toca un color de hilo"}
+                <p
+                  className="tc-hilo-nombre mt-0.5 truncate text-[12px] font-semibold text-foreground"
+                  data-testid={`hilo-nombre-${n}`}
+                >
+                  {hilo ? (
+                    <>
+                      {nombreDelHilo(hilo)}{" "}
+                      <span className="font-normal text-muted-foreground">· {hilo.clave}</span>
+                    </>
+                  ) : (
+                    <span className="font-normal text-muted-foreground">
+                      Elige el color del hilo
+                    </span>
+                  )}
                 </p>
 
                 {/* La medida contra el ancho real, por talla, con una regla dibujada. */}

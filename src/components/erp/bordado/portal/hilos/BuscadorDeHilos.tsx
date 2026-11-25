@@ -1,6 +1,6 @@
 import { useDeferredValue, useId, useMemo, useRef, useState } from "react";
 import { buscarHilo } from "@/lib/hilos-mapa";
-import { CATALOGO_PARA_BUSCAR, type HiloDelCatalogo } from "@/lib/catalogo-hilos";
+import { CATALOGO_PARA_BUSCAR, nombreDelHilo, type HiloDelCatalogo } from "@/lib/catalogo-hilos";
 
 /* EL BUSCADOR DEL CATÁLOGO. Filtra por nombre, clave IRIS o alias en español
  * (`buscarHilo`, orden del ERP). Cuadrícula de miniaturas: el color del hilo es
@@ -116,7 +116,7 @@ export function BuscadorDeHilos({ activo, enElMapa, onElegir, onAgregar, motivoD
             >
               <Miniatura rgb={h.rgb} />
               <span className="hl-opcion__clave tabular-nums">{h.clave}</span>
-              <span className="hl-opcion__nombre">{h.erp?.nombre ?? h.nombre}</span>
+              <span className="hl-opcion__nombre">{nombreDelHilo(h)}</span>
               {h.rgbSospechoso && <span className="hl-sello">Color por confirmar</span>}
               {!h.disponible && <span className="hl-sello">Sin existencia</span>}
               {yaEsta && <span className="hl-sello hl-sello--ok">Ya está</span>}

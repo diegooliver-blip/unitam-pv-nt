@@ -5,6 +5,7 @@ import {
   cruzarElMarcado,
   letraYColorDelTexto,
   sinCompuertaPorOmision,
+  colocarTexto,
 } from "./entrar";
 
 /* v75 · COPIAR UN PEDIDO CON LOGOTIPO Y AGREGARLE TEXTO (Diego, 2026-11-24).
@@ -89,13 +90,11 @@ test("pedido copiado: + texto LG007A abajo del logotipo a 5 cm conserva el logot
   await expect(mas).toBeEnabled({ timeout: 15_000 });
   await mas.click();
   await page.getByTestId("clave-texto-LG007A").click();
+  await colocarTexto(page, { pecho: "izquierdo" });
   await page.getByTestId("texto-renglon-1").fill("JUAN PEREZ");
   await page.getByTestId("texto-renglon-2").fill("VENTAS");
   await letraYColorDelTexto(page);
   expect(await logoSigue()).toBe("LN00001");
-  const zonaIzq = page.locator('[data-testid="zona-del-texto"][data-lado="izquierdo"]:enabled');
-  if ((await page.getByTestId("prenda-del-texto").getAttribute("data-en-su-lugar")) !== "si")
-    await zonaIzq.first().click();
   await page.screenshot({ path: `${CAPTURAS}/copia24-02-texto-puesto.png` });
   expect(await logoSigue()).toBe("LN00001");
 
@@ -204,6 +203,7 @@ test("texto que no cabe en el pecho: «Siguiente» deshabilitado con su razón",
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await page.getByTestId("que-va-texto").click();
   await page.getByTestId("clave-texto-LG006A").click();
+  await colocarTexto(page, { pecho: "izquierdo" });
   await page.getByTestId("texto-renglon-1").fill("DEPARTAMENTO DE MANTENIMIENTO GENERAL");
   await letraYColorDelTexto(page);
   const aviso = page.getByTestId("limite-de-medida");

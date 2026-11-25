@@ -8,6 +8,7 @@ import {
   elegirLogotipo,
   letraYColorDelTexto,
   sinCompuertaPorOmision,
+  colocarTexto,
 } from "./entrar";
 
 /* v91 · TEXTO DE 2 RENGLONES ABAJO DEL LOGOTIPO (Diego, ola 24-nov, vuelta 2;
@@ -62,9 +63,6 @@ test("camisa: logo pecho izq + texto 2 renglones ABAJO tocando la zona de abajo"
 
   await page.getByTestId("agregar-texto").click();
   await page.getByTestId("clave-texto-LG007A").click();
-  await page.getByTestId("texto-renglon-1").fill("JUAN PEREZ");
-  await page.getByTestId("texto-renglon-2").fill("VENTAS");
-  await letraYColorDelTexto(page);
 
   /* 1 · Zona arriba Y zona abajo del logotipo en el pecho izquierdo. */
   const prenda = page.getByTestId("prenda-del-texto");
@@ -74,20 +72,25 @@ test("camisa: logo pecho izq + texto 2 renglones ABAJO tocando la zona de abajo"
       `[data-testid="zona-del-texto"][data-lado="izquierdo"][data-lado-del-logo="${l}"]:enabled`,
     );
   /* Si el texto ya entró en una clave del pecho izquierdo, falta la zona de su lado. */
-  if ((await prenda.getAttribute("data-en-su-lugar")) !== "si") {
-    await expect(zona("arriba")).toHaveCount(1);
-    await expect(zona("abajo")).toHaveCount(1);
-  } else await expect(zona("abajo").or(zona("arriba"))).toHaveCount(1);
+  /* Antes de elegir, la prenda ofrece ambos lados (vuelta 5: pregunta dónde). */
+  await expect(prenda).toHaveAttribute("data-elegido", "no");
+  await expect(page.getByTestId("texto-donde-va")).toBeVisible();
+  await expect(zona("arriba")).toHaveCount(1);
+  await expect(zona("abajo")).toHaveCount(1);
   await page.screenshot({ path: `${pref}-1-zonas.png` });
 
   /* 2 · Tocar la zona de ABAJO: clave de abajo (0806HQ), lado abajo, aviso. */
-  if (await zona("abajo").count()) await zona("abajo").click();
+  await zona("abajo").click();
   await expect(prenda).toHaveAttribute("data-en-su-lugar", "si");
   await expect(prenda).toHaveAttribute("data-clave", "0806HQ");
   const colocado = page.getByTestId("texto-colocado");
   await expect(colocado).toHaveAttribute("data-lado", "abajo");
   await expect(page.getByTestId("aviso-lado-del-logo")).toContainText("0806HQ");
-  await expect(zona("arriba")).toHaveCount(1);
+  /* Elegido: sólo ese lugar, ninguna otra zona pintada. */
+  await expect(page.getByTestId("zona-del-texto")).toHaveCount(0);
+  await page.getByTestId("texto-renglon-1").fill("JUAN PEREZ");
+  await page.getByTestId("texto-renglon-2").fill("VENTAS");
+  await letraYColorDelTexto(page);
 
   /* 3 · Cruzar el logotipo con el teclado: arriba → 0806LF; de vuelta → 0806HQ. */
   await colocado.focus();
@@ -98,8 +101,8 @@ test("camisa: logo pecho izq + texto 2 renglones ABAJO tocando la zona de abajo"
   await expect(prenda).toHaveAttribute("data-clave", "0806LF");
   await expect(page.getByTestId("texto-colocado")).toHaveAttribute("data-lado", "arriba");
   await expect(page.getByTestId("aviso-lado-del-logo")).toHaveCount(0);
-  /* Tocar la zona de abajo regresa a 0806HQ. */
-  await zona("abajo").click();
+  /* «Cambiar» → abajo regresa a 0806HQ. */
+  await colocarTexto(page, { pecho: "izquierdo", delLogo: "abajo" });
   await expect(prenda).toHaveAttribute("data-clave", "0806HQ");
   await expect(page.getByTestId("texto-colocado")).toHaveAttribute("data-lado", "abajo");
 
