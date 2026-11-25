@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentProps } from "react";
+import { Search } from "lucide-react";
 import { BordadoCompuesto } from "./BordadoCompuesto";
 
 /* LA LUPA QUE SIGUE AL CURSOR (Diego, 2026-10-19, 4.3 Tamaño: «agrega una
@@ -85,5 +86,66 @@ export function LupaQueSigue(props: Omit<ComponentProps<typeof BordadoCompuesto>
         </span>
       )}
     </span>
+  );
+}
+
+/* ENCENDER Y APAGAR LA LUPA (Diego, 2026-11-24 noche: «un mini botón para
+ * activar y apagar la LUPA, escondido en clic derecho»). Hasta hoy la lupa del
+ * estudio salía siempre al pasar el cursor por la prenda y no había forma de
+ * quitarla. Por omisión sigue ENCENDIDA (como siempre); el interruptor vive en
+ * el menú del clic derecho / presión larga (prenda, punto verde o bordado) y la
+ * elección se recuerda en este navegador. Sin almacenamiento (ventana privada,
+ * datos bloqueados) funciona igual, sólo no se recuerda. */
+const LLAVE_LUPA = "unitam.estudio.lupa";
+
+function leerLupa(): boolean {
+  try {
+    return window.localStorage.getItem(LLAVE_LUPA) !== "apagada";
+  } catch {
+    return true;
+  }
+}
+
+export function useLupaEncendida(): [boolean, () => void] {
+  const [encendida, setEncendida] = useState(true);
+  useEffect(() => setEncendida(leerLupa()), []);
+  const alternar = useCallback(() => {
+    setEncendida((v) => {
+      const n = !v;
+      try {
+        window.localStorage.setItem(LLAVE_LUPA, n ? "encendida" : "apagada");
+      } catch {
+        /* sin almacenamiento: vale para esta vista */
+      }
+      return n;
+    });
+  }, []);
+  return [encendida, alternar];
+}
+
+/** El renglón compacto del menú contextual: icono de lupa + estado. */
+export function InterruptorDeLupa({
+  encendida,
+  onAlternar,
+}: {
+  encendida: boolean;
+  onAlternar: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="menuitemcheckbox"
+      aria-checked={encendida}
+      data-testid="ctx-lupa"
+      className="estudio-ctx__lupa"
+      title={encendida ? "Apagar la lupa que sigue al cursor" : "Encender la lupa ×2.5"}
+      onClick={onAlternar}
+    >
+      <Search className="size-4" aria-hidden />
+      <span>Lupa</span>
+      <span className="estudio-ctx__lupa-estado" data-encendida={encendida ? "si" : "no"}>
+        {encendida ? "Encendida" : "Apagada"}
+      </span>
+    </button>
   );
 }
