@@ -55,6 +55,8 @@ import { Circuito, Metricas, ejecutorResiliente } from "./resiliencia";
 import { CompraAnterior, PedidoDelErp, PedidoEnLista } from "@/lib/erp/contrato-bridge";
 import { USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
 import { adaptarListaDePedidos, adaptarPedido, adaptarSeries, resumirPedido } from "./historial";
+import { leerHojaRpt } from "./hoja-rpt-lectura";
+import { armarHojaRpt, HojaDelPedidoRpt } from "@/lib/erp/hoja-rpt";
 
 /* EL SERVICIO DEL BRIDGE (v41 · 7-A) · un manejador por endpoint.
  *
@@ -995,6 +997,37 @@ export function crearServicio(op: Opciones) {
             encabezadoHoja(sucursal, serie, folio),
           ]);
           return { ...det, ...extra, ...hoja };
+        },
+      );
+      if (noExiste)
+        return { status: 404, cuerpo: { error: `No hay pedido ${serie}${folio}` }, aviso: null };
+      return salida;
+    },
+
+    /** 2026-11-25 · La hoja del pedido como «Vista previa» del NT: los SELECT de
+     *  spu_Pedidos_Rpt en solo lectura (bridge/hoja-rpt-lectura.ts) armados como
+     *  el SP y su repositorio (src/lib/erp/hoja-rpt.ts). Lleva datos personales
+     *  del cliente: TTL de clientes en memoria, NUNCA snapshot. */
+    async hojaDelPedido(serieCruda: string, folioCrudo: string): Promise<Salida> {
+      const serie = serieCruda.trim().toUpperCase();
+      const folio = folioDelErp(folioCrudo.trim().toUpperCase());
+      if (serie.length !== 2 || !folio || folio.length > 15)
+        return malo(new ErrorDeParametro("Serie (2) y folio (≤ 15) inválidos"));
+      let noExiste = false;
+      const salida = await servir(
+        `hoja-${serie}${folio}`,
+        TTL.clientes,
+        false,
+        HojaDelPedidoRpt,
+        async () => {
+          const sucursal = (await leerSeries()).get(serie);
+          const consultar = op.consultor ?? (await consultorCatalogo());
+          const lectura = sucursal ? await leerHojaRpt(consultar, sucursal, serie, folio) : null;
+          if (!lectura) {
+            noExiste = true;
+            throw new Error("sin pedido");
+          }
+          return armarHojaRpt(lectura);
         },
       );
       if (noExiste)

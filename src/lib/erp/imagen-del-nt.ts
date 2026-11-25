@@ -46,6 +46,15 @@ export function urlImagenDelNt(clave: string, sucursal?: string | null): string 
   }`;
 }
 
+/** La imagen de una posición (`posicion`, «080604») o de una cinta (`cinta`,
+ *  «AF») del NT por el bridge (`bridge/logotipos-lectura.ts`); null sin bridge. */
+export function urlImagenDePosicionDelNt(tipo: "posicion" | "cinta", clave: string): string | null {
+  const c = clave.trim().toUpperCase();
+  const base = BASE_DEL_BRIDGE ? (rutaAlBridge.baseParaImagen() ?? BASE_DEL_BRIDGE) : null;
+  if (!base || !/^[A-Z0-9]{1,8}$/.test(c)) return null;
+  return `${base}/erp/${tipo === "cinta" ? "cintas" : "posiciones"}/${encodeURIComponent(c)}/imagen`;
+}
+
 const PREFIJO_BLOB = urlArteLogo("X").slice(0, -"X.png".length);
 
 /** La clave de una URL del blob de logotipos; null si la URL no es de ahí. */

@@ -2785,3 +2785,7 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   dimensionado»): renglones, «N renglones · LG006A/LG007A · precio», «Editar» y «Quitar», en lugar de tamaños de
   logotipo, técnica y medida libre. Cabe sobre la barra «Generar» a 1536×730. «Editar» abre los renglones sin
   volver a preguntar dónde va.
+- **«Ver hoja de pedido» del Historial = «Vista previa» del NT** (2026-11-25): la hoja sale de los SELECT de
+  spu_Pedidos_Rpt en solo lectura (el SP NO se ejecuta: inserta en HistCotPedImp), con las personalizaciones
+  agrupadas como el SP, imagen de la posición/cinta y del logotipo del servidor del NT, y con RFC, teléfono,
+  domicilio y correos del cliente como el NT, sólo en tiempo de ejecución (nunca snapshot, copia ni repo).

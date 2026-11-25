@@ -22,6 +22,7 @@ import {
   respuesta,
 } from "@/lib/erp/contrato-bridge";
 import { fuenteDeServerFns, type FuenteDelErp, type RecursoDelErp } from "@/lib/erp/fuente-del-erp";
+import { HojaDelPedidoRpt } from "@/lib/erp/hoja-rpt";
 import { modoDeConexion, type ModoDeConexion } from "@/lib/erp/modo-de-conexion";
 import { TEXTO_DEL_MOTIVO, type MotivoSinErp } from "@/lib/erp/puente-remoto";
 import {
@@ -113,6 +114,8 @@ export const TIMEOUT_POR_RECURSO_MS: Record<RecursoDelErp, number> = {
   pedidosDelCliente: DETALLE,
   historialDelCliente: DETALLE,
   pedido: DETALLE,
+  /* Siete SELECT en paralelo (~1,2 s medido en PRUEBAS). */
+  hojaDelPedido: CATALOGO,
   tamanoLogo: DETALLE,
   fichaRecodificacion: DETALLE,
   logotiposEnSucursales: CATALOGO,
@@ -514,6 +517,19 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
         "pedido",
         { serie: serie.trim(), folio: folio.trim() },
       ),
+    /** 2026-11-25 · La hoja del pedido como «Vista previa» del NT (lecturas de
+     *  spu_Pedidos_Rpt sin su INSERT). Trae datos personales: `/erp/pedido/`
+     *  está en `esDeClientes`, nunca se copia a la tablet. Sólo en modo directo
+     *  (no hay server fn): en los demás, null y la hoja usa el detalle. */
+    hojaDelPedido: (serie: string, folio: string) =>
+      modo === "directo"
+        ? pedir(
+            `/erp/pedido/${encodeURIComponent(serie.trim())}/${encodeURIComponent(folio.trim())}/hoja`,
+            HojaDelPedidoRpt,
+            "hojaDelPedido",
+            { serie: serie.trim(), folio: folio.trim() },
+          )
+        : Promise.resolve(null),
     /** Claves de tamaño (LG001A/C/B…) para un tipo e IdTamaño (Spu_SolLogObtieneTamanoLogo). */
     tamanoLogo: (c: ConsultaDeTamanoLogo) =>
       pedir(`/erp/tamano-logo?${query(c)}`, z.array(TamanoLogoDelErp), "tamanoLogo", { ...c }),
