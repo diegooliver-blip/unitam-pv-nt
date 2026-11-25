@@ -11,7 +11,7 @@ import {
  * Un logotipo del catálogo que se pasa de su técnica a otra genera una
  * digitalización (regla D2 de `reglas-digitalizacion.json`). Aquí se afirma
  * que eso se ve en el momento: el aviso en línea junto a técnica y tamaño (4.3),
- * con el motivo y la clave. El punto de la pestaña de la posición no se ve en
+ * con el motivo (compacto desde el 24-nov; la clave, en su posición). El punto de la pestaña de la posición no se ve en
  * 4.3: ahí los chips de posiciones ya no se pintan (un solo menú, 2026-10-15).
  * (La pastilla «Digitalizaciones: N» del estudio y su desglose se quitaron en
  * la limpieza del flujo del 2026-10-15; la línea de digitalización la sigue
@@ -66,7 +66,16 @@ test("cambiar la técnica de un logotipo avisa la digitalización y revertirla l
   await expect(aviso).toHaveCount(1);
   await expect(aviso).toHaveAttribute("data-regla", /D2/);
   await expect(aviso).toContainText("Cambio de técnica");
-  await expect(aviso.getByTestId("clave-de-logo")).toHaveText(clave);
+  /* Desde a81eb7c0 (24-nov, «Tamaño y ajustes» cabe sin desplazar a 1536×730,
+   * DEFINIDO 2026-10-24 tarde) el aviso del estudio va COMPACTO en un renglón
+   * («Digitalización · motivo · monto»), sin el chip de la clave: la clave del
+   * logotipo que la genera sigue a la vista en «Logotipos del pedido». */
+  await expect(aviso).toContainText("Digitalización");
+  await expect(
+    page
+      .getByRole("listbox", { name: "Logotipos del pedido" })
+      .getByRole("option", { selected: true }),
+  ).toContainText(clave);
 
   /* Regresar a la técnica original retira el cargo. */
   await tecnicas.getByRole("button", { name: original, exact: true }).click();

@@ -27,7 +27,13 @@ async function pedidoHastaElCierre(page: Page) {
   ).toBeVisible();
 }
 
-test("el cobro de hoy se calcula con el umbral real de $3,000", async ({ page }) => {
+/* RETIRADA POR ORDEN DE DIEGO. DEFINIDO 2026-10-28 «"¿Cuánto deja hoy?" salió
+ * completa»: «Quitémosla por completo, todo lo de: qué se cobra hoy, anticipo,
+ * pago total…» (commit 8999339a, sin `SeccionCobro`). El umbral de $3,000 ya no
+ * se dice en pantalla; el apartado se sigue asentando solo (`src/lib/anticipo.ts`,
+ * `useCobro`) y caja lo ajusta en el NT. La regla la sigue cubriendo la eval
+ * `evals/datos/reglas-v31.ts` (umbral 3000, anticipo 50 %). */
+test.skip("el cobro de hoy se calcula con el umbral real de $3,000", async ({ page }) => {
   await pedidoHastaElCierre(page);
 
   await irAlCierre(page, "levantar");
