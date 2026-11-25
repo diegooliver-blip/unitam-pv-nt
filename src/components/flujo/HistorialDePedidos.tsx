@@ -15,6 +15,7 @@ import { usePedido } from "@/lib/pedido-erp";
 import { fotoDe } from "@/lib/fotos";
 import { formatoMXN } from "@/lib/precios";
 import { urlArteLogo } from "@/lib/logos-norte-url";
+import { urlImagenDelNt } from "@/lib/erp/imagen-del-nt";
 import {
   agruparPorAnio,
   fechaCorta,
@@ -261,17 +262,32 @@ function Estatus({ texto }: { texto: string }) {
   );
 }
 
+/** LA MINIATURA DEL LOGOTIPO (Diego, 2026-11-25: «no se ven, se ven vacíos
+ *  todos»). El PNG publicado sólo existe para ~5 000 logotipos de NORTE; antes,
+ *  al fallar, el componente se desmontaba y el respaldo global al NT
+ *  (`imagen-del-nt.ts`) ya no tenía <img> que cambiar. Ahora prueba en orden
+ *  PNG publicado → imagen del NT por el bridge, y sólo se esconde si fallan las dos. */
 function LogoMini({ clave }: { clave: string }) {
-  const [ok, setOk] = useState<boolean | null>(null);
-  if (ok === false || !clave) return null;
+  const fuentes = useMemo(
+    () => [urlArteLogo(clave), urlImagenDelNt(clave)].filter((x): x is string => !!x),
+    [clave],
+  );
+  const [i, setI] = useState(0);
+  const [ok, setOk] = useState(false);
+  if (!clave || i >= fuentes.length) return null;
   return (
     <img
-      src={urlArteLogo(clave)}
+      key={fuentes[i]}
+      src={fuentes[i]}
       alt=""
+      data-respaldo-nt="si"
       className="historial-logo-img"
-      style={ok ? undefined : { display: "none" }}
+      style={ok ? undefined : { visibility: "hidden" }}
       onLoad={() => setOk(true)}
-      onError={() => setOk(false)}
+      onError={() => {
+        setOk(false);
+        setI((x) => x + 1);
+      }}
     />
   );
 }
