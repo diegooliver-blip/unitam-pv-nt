@@ -189,14 +189,26 @@ async function retomarAlResumen(page: Page) {
   await expect(page.getByTestId("hoja-personalizar-prenda").first()).toBeVisible();
 }
 
-/** Marca a mano un recuadro más chico y lo procesa. */
+/** Marca el recuadro a mano y lo procesa.
+ *
+ * PRUEBA FRÁGIL POR GEOMETRÍA (2026-11-24): el recuadro nace con la imagen
+ * COMPLETA y, unos ms después, `sugerirCaja` lo cambia por el del logotipo
+ * (`MarcaTuLogotipo`, clase `rm-caja--sugerida`) si nadie lo tocó. Las 50
+ * Shift+← (1 % del lado cada una, desde la esquina SE) caían a veces sobre la
+ * imagen completa: el recuadro quedaba en x 0–300 y partía el logotipo
+ * (x 180–420) → «Necesitamos otra foto»; y achicar desde la sugerida parte
+ * el logotipo igual. Ahora se espera la sugerencia y se agranda un poco: sigue
+ * siendo un recorte a mano y el logotipo queda entero adentro. */
 async function recortarAMano(page: Page, ventana: ReturnType<Page["getByTestId"]>) {
   await page.removeLocatorHandler(page.getByTestId("recorte-toda"));
   await ventana.getByTestId("editar-logotipo-recortar").click();
   const caja = ventana.getByTestId("recorte-caja");
   await expect(caja).toBeVisible();
+  await expect(caja).toHaveClass(/rm-caja--sugerida/, { timeout: 15_000 });
+  const antes = await caja.getAttribute("data-caja");
   await caja.focus();
-  for (let i = 0; i < 50; i++) await page.keyboard.press("Shift+ArrowLeft");
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Shift+ArrowRight");
+  await expect(caja).not.toHaveAttribute("data-caja", antes!);
   await ventana.getByTestId("recorte-procesar").click();
 }
 
@@ -338,7 +350,14 @@ test("dos prendas con el mismo logo, sólo la OTRA generada: el aviso sale y amb
   await expect(ventana.getByTestId("editar-logotipo-panel")).toContainText(
     /Ya está generado en 1 prenda/,
   );
-  await recortarAMano(page, ventana);
+  /* Aquí hace falta un arte DISTINTO: el recorte que deja el logotipo entero
+   * (`recortarAMano`) da el mismo PNG y no es un cambio. Este recorte achica
+   * desde la imagen completa, como antes. PENDIENTE (24-nov): no es estable. */
+  await page.removeLocatorHandler(page.getByTestId("recorte-toda"));
+  await ventana.getByTestId("editar-logotipo-recortar").click();
+  await ventana.getByTestId("recorte-caja").focus();
+  for (let i = 0; i < 50; i++) await page.keyboard.press("Shift+ArrowLeft");
+  await ventana.getByTestId("recorte-procesar").click();
   const aviso = page.getByTestId("editar-logotipo-confirmar");
   await expect(aviso).toBeVisible();
   await expect(aviso).toContainText(/Se volverá a generar 1 prenda/);
