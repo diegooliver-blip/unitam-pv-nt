@@ -670,7 +670,9 @@ button.estudio-subpasos__paso[aria-disabled="true"] {
 .vidrio-menu.vidrio-menu {
   isolation: isolate;
   color-scheme: dark;
-  background: transparent;
+  /* Opaco por sí mismo (Diego 25-nov: «no debería de verse el fondo»): aunque el
+   * `::before` no cubra la caja, detrás del menú no se ve nada. */
+  background: var(--vidrio-menu-solido);
   color: var(--vidrio-menu-tinta);
   /* Filo de una línea (más claro que los separadores de dentro), luz cenital
    * en el canto de arriba y sombra amplia y suave: el menú de iOS. */

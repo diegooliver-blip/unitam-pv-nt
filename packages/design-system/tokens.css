@@ -173,7 +173,7 @@
      peligro 4.6:1, aviso 4.8:1; chip activo (azure) con tinta 6.7:1.
      Receta: `.vidrio-menu`. */
   --vidrio-menu-solido: color-mix(in oklab, var(--color-neutral-700) 50%, var(--color-neutral-800));
-  --vidrio-menu-fondo: color-mix(in oklab, var(--vidrio-menu-solido) 90%, transparent);
+  --vidrio-menu-fondo: var(--vidrio-menu-solido); /* opaco: Diego 25-nov «no debería de verse el fondo» */
   --vidrio-menu-brillo: linear-gradient(
     180deg,
     color-mix(in oklab, var(--color-neutral-0) 5%, transparent),

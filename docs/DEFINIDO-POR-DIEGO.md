@@ -2758,3 +2758,9 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   (rueda, pellizco, −/+), desplazar la vista y doble clic para volver; controles más chicos; colores = catálogo
   del estudio de hilos (mismos 111 hilos, nombres en español, mismo orden). Sustituye «tocar una zona de la foto»
   como primer paso cuando la prenda ya tiene logotipos.
+
+## 2026-11-25 · Menús opacos
+
+- **Ningún menú deja ver el fondo** (Diego: «se sigue transparentando el menú de carrito… no debería de verlo»).
+  El gris del vidrio (`--vidrio-menu-solido`) es OPACO y va en el propio menú; se conservan filo, brillo y
+  sombra del acabado iOS. Sustituye el 90 % de opacidad del 24-nov noche 2. `e2e/v90` mide alfa = 1.

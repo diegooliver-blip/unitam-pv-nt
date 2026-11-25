@@ -13,6 +13,14 @@ test("vaciar carrito con deshacer; Fast y lista para todo en la hoja final", asy
   await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
   const carrito = page.getByRole("dialog", { name: "Carrito del pedido" });
   await expect(carrito.getByTestId("vaciar-carrito")).toBeVisible();
+  /* Diego 25-nov: «no debería de verse el fondo». El carrito es opaco por sí
+   * mismo: su color de fondo no lleva transparencia. */
+  const alfa = await carrito.evaluate((el) => {
+    const c = getComputedStyle(el).backgroundColor;
+    const m = c.match(/\/\s*([\d.]+%?)\s*\)$/) ?? c.match(/rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)/);
+    return m ? (m[1]!.endsWith("%") ? parseFloat(m[1]!) / 100 : parseFloat(m[1]!)) : 1;
+  });
+  expect(alfa).toBe(1);
   if (CAP) await page.screenshot({ path: `${CAP}/hoja24-1-carrito.png` });
   await carrito.getByTestId("vaciar-carrito").click();
   await expect(carrito.getByTestId("carrito-vaciado")).toBeVisible();

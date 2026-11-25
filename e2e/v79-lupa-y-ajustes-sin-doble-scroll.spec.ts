@@ -131,9 +131,15 @@ test("v79: la lupa se apaga y se enciende desde el clic derecho, y se recuerda",
     await page.mouse.move(b.x + b.width * 0.3, b.y + b.height * 0.75);
     await page.mouse.move(b.x + b.width * 0.32, b.y + b.height * 0.76);
   };
-  /* Por omisión, encendida (como siempre). */
-  await pasar();
-  await expect(lupa).toBeVisible();
+  /* Por omisión, encendida (como siempre). La lupa sólo vive con la cámara en
+   * reposo: si la prenda sigue acercada tras colocar (regresa sola en 1.6 s,
+   * DEFINIDO 30-oct), se espera a que regrese. */
+  const verLupa = () =>
+    expect(async () => {
+      await pasar();
+      await expect(lupa).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 12_000 });
+  await verLupa();
 
   /* Clic derecho sobre la prenda (fuera de puntos y bordados). */
   await page.mouse.click(b.x + b.width * 0.3, b.y + b.height * 0.75, { button: "right" });
@@ -156,6 +162,5 @@ test("v79: la lupa se apaga y se enciende desde el clic derecho, y se recuerda",
   const enMenu = page.getByTestId("menu-del-punto").getByTestId("ctx-lupa");
   await expect(enMenu).toHaveAttribute("aria-checked", "false");
   await enMenu.click();
-  await pasar();
-  await expect(lupa).toBeVisible();
+  await verLupa();
 });
