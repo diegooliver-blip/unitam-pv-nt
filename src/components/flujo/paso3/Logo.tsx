@@ -991,6 +991,19 @@ export function Logo({
    * desde fuera— y nadie saludó pasa por el mismo camino automático. */
   useEffect(() => {
     if (!arteSrc || saludados.current.has(arteSrc)) return;
+    /* UN ARTE YA TRABAJADO NO SE VUELVE A PASAR (2026-11-24). Un borrador
+     * retomado trae el logotipo ya recortado y su proceso (`arte.proceso`):
+     * pasarlo otra vez por el camino automático escribía OTRA imagen en ESTA
+     * prenda (otros bytes, otra referencia del borrador) y la separaba de las
+     * demás prendas con el mismo logotipo: «Editar logotipo» dejaba de ver lo
+     * ya generado en ellas (e2e v72 «dos prendas con el mismo logo»). Se queda
+     * la misma imagen; sólo el arte crudo que llegó de fuera se trabaja. El
+     * borrador en disco NO guarda `arte.proceso` (`sinProceso`): también cuentan
+     * la foto original guardada y el mapa de hilos ya confirmado. */
+    if (el.arte?.proceso?.recortada || el.arte?.recibidaDelCliente || el.mapaHilos) {
+      saludados.current.add(arteSrc);
+      return;
+    }
     trabajarLaFoto(arteSrc);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [arteSrc]);

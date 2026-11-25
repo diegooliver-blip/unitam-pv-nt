@@ -163,10 +163,40 @@ function despachar() {
   w.postMessage({ id: t.id, arte: t.arte, opciones: t.opciones });
 }
 
-function enWorker(arte: Blob, opciones: OpcionesBordadoHD, visible: boolean): Promise<Blob> {
+/** Error de un trabajo que se canceló porque ya nadie lo iba a mostrar. */
+export const CANCELADO = "motor HD: cancelado, nadie lo muestra";
+
+function enWorker(
+  arte: Blob,
+  opciones: OpcionesBordadoHD,
+  visible: boolean,
+  senal?: AbortSignal,
+): Promise<Blob> {
   return new Promise<Blob>((ok, mal) => {
+    if (senal?.aborted) return mal(new Error(CANCELADO));
     const id = siguiente++;
     cola.push({ id, arte, opciones, prioridad: (visible ? 1e9 : 0) + id, ok, mal });
+    /* CANCELAR LO QUE YA NADIE MUESTRA (2026-11-24, v74): en la cola se saca;
+     * si ya corre, se reinicia el worker (no cuenta como falla) para que lo
+     * que sí está en pantalla no espere segundos detrás de una vista vieja. */
+    senal?.addEventListener(
+      "abort",
+      () => {
+        const i = cola.findIndex((t) => t.id === id);
+        if (i >= 0) {
+          cola.splice(i, 1);
+          mal(new Error(CANCELADO));
+          return;
+        }
+        if (enCurso?.id !== id) return;
+        clearTimeout(enCurso.reloj);
+        enCurso = null;
+        matarWorker();
+        mal(new Error(CANCELADO));
+        despachar();
+      },
+      { once: true },
+    );
     despachar();
   });
 }
@@ -215,7 +245,7 @@ async function enHiloPrincipal(arte: Blob, op: OpcionesBordadoHD): Promise<Blob>
 export async function renderBordadoHD(
   arte: Blob | string,
   opciones: OpcionesBordadoHD = {},
-  prio: { visible?: boolean } = {},
+  prio: { visible?: boolean; senal?: AbortSignal } = {},
 ): Promise<ResultadoBordadoHD> {
   const blob = await aBlob(arte);
   const clave = await huella(blob, opciones);
@@ -231,8 +261,9 @@ export async function renderBordadoHD(
     let png: Blob;
     if (workerDisponible()) {
       try {
-        png = await enWorker(blob, opciones, prio.visible !== false);
+        png = await enWorker(blob, opciones, prio.visible !== false, prio.senal);
       } catch (e) {
+        if ((e as Error).message === CANCELADO) throw e;
         // Logo grande: NO se bloquea la UI; se rechaza y la vista usa lo de hoy.
         if (!chico) throw e;
         console.warn("[motor-hd] logo chico al hilo principal:", (e as Error).message);

@@ -76,11 +76,15 @@ export function LogoBordadoHD({
     if (!lado || pausa) return;
     if (vistaBordadaLista(llave) !== undefined) return;
     let vivo = true;
-    void vistaBordada(src, { hilos, anchoMm, lado, pantalla }).then((v) => {
-      if (vivo) setEstado({ llave, v });
+    /* Al desmontarse (o cambiar de llave) se suelta el pedido: si ya nadie
+     * más lo espera, se cancela y no le quita el turno a lo que sí se ve. */
+    const corte = new AbortController();
+    void vistaBordada(src, { hilos, anchoMm, lado, pantalla }, corte.signal).then((v) => {
+      if (vivo && v !== undefined) setEstado({ llave, v });
     });
     return () => {
       vivo = false;
+      corte.abort();
     };
     // La llave resume src, hilos, medida y lado.
     // eslint-disable-next-line react-hooks/exhaustive-deps

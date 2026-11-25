@@ -96,14 +96,16 @@ test.describe("El mapa de hilos", () => {
 
   test("la búsqueda encuentra el hilo real como lo diga la colaboradora", async ({ page }) => {
     await conElMapaLeido(page);
-    /* El 1018 de la carta IRIS es FOXY RED; «rojo» lo encuentra por el puente
-     * de idioma. */
-    for (const termino of ["1018", "foxy", "FOXY RED"]) {
+    /* El 1018 de la carta IRIS es FOXY RED; se encuentra por clave, por su
+     * nombre de la carta y en español. Desde el 2026-11-24 el estudio enseña
+     * el nombre del ERP en español («ROJO 1018», `nombreDelHilo`, DEFINIDO
+     * 24-nov noche 2: «nombres en español, mismo orden»), así que «rojo»
+     * encuentra el 1018 y lo que se lee es ROJO, ya no RED. */
+    for (const termino of ["1018", "foxy", "FOXY RED", "rojo"]) {
       await page.getByTestId("hilos-buscar").fill(termino);
       await expect(page.getByTestId("hilo-catalogo-1018")).toBeVisible();
     }
-    await page.getByTestId("hilos-buscar").fill("rojo");
-    await expect(page.getByTestId("hilos-buscador")).toContainText(/RED/);
+    await expect(page.getByTestId("hilos-buscador")).toContainText(/ROJO 1018/);
   });
 
   test("la herramienta manual gana: la zona tocada queda a mano", async ({ page }) => {

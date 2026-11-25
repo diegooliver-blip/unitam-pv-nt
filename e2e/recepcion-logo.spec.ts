@@ -306,19 +306,36 @@ test("escribir ancho y alto dice solo en qué tamaño entra el logotipo", async 
   const alto = page.getByTestId("medida-libre-alto");
   const ancho = page.getByTestId("medida-libre-ancho");
   const error = page.getByTestId("medida-libre-error");
-  /* NO CABE → NO AVANZA (Diego, 2026-11-24, orden 11; sustituye el ajuste
-   * automático al escribir del 2026-11-06): lo que se escribe de más se queda
-   * escrito, sale en ROJO con el máximo de la posición y «Generar» se
-   * deshabilita con su razón. Pecho izquierdo talla CH topa en 13 cm. */
-  await alto.fill("8");
-  await ancho.fill("16");
-  await expect(error).toBeVisible();
-  await expect(error).toContainText("Corrige la medida para continuar.");
-  await expect(page.getByTestId("medida-ajustada-al-aro")).toHaveCount(0);
+  /* NO CABE → SE AJUSTA SOLO Y LO EXPLICA (DEFINIDO 2026-11-24 tarde, «Lo que
+   * el ERP no acepta se ajusta solo, con explicación»; sustituye el «bloquear
+   * sin ajustar» de la mañana, orden 11). MIENTRAS se escribe, lo que no cabe
+   * sale en ROJO y «Generar» se apaga; al pausar, salir del campo o Enter se
+   * baja a lo más cercano que cabe conservando la proporción y la mini ventana
+   * dice «Pediste → Quedó» con «Aceptar». Pecho izquierdo talla CH topa en
+   * 13 cm. Se escribe un solo lado: el otro sale de la proporción del arte. */
   const cm = async (l: typeof alto) => Number((await l.inputValue()).replace(",", "."));
-  expect(await cm(ancho)).toBe(16);
-  await expect(page.getByTestId("generar-bordado")).toBeDisabled();
-  await cajas.screenshot({ path: info.outputPath("cajas-topada.png") });
+  await ancho.fill("16");
+  await expect(error).toContainText("Corrige la medida para continuar.");
+  /* Y tras la pausa (0.9 s), sin tocar nada más, se ajusta y lo explica. */
+  const ajuste = page.getByTestId("medida-ajustada");
+  await expect(ajuste).toBeVisible();
+  await expect(page.getByTestId("medida-ajustada-pidio")).toContainText("16 ×");
+  await expect(error).toHaveCount(0);
+  await expect.poll(() => cm(ancho)).toBeLessThanOrEqual(13);
+  expect(await cm(ancho)).toBeGreaterThan(10);
+  await cajas.screenshot({ path: info.outputPath("cajas-ajustada.png") });
+  await page.getByTestId("medida-ajustada-aceptar").click();
+  await expect(ajuste).toHaveCount(0);
+  /* Con Enter, sin esperar la pausa, igual: se ajusta Y sale la mini ventana.
+   * Antes el Enter subía a la pantalla y la ventana se perdía (3 de 3). */
+  for (let k = 0; k < 3; k++) {
+    await ancho.fill("16");
+    await ancho.press("Enter");
+    await expect(ajuste).toBeVisible();
+    await expect(page.getByTestId("medida-ajustada-pidio")).toContainText("16 ×");
+    await page.getByTestId("medida-ajustada-aceptar").click();
+    await expect(ajuste).toHaveCount(0);
+  }
   /* Dentro del máximo: 8 cm es Chico, la proporción se respeta y no hay aviso. */
   await ancho.fill("8");
   await expect.poll(async () => 8 / (await cm(alto))).toBeCloseTo(3, 0);

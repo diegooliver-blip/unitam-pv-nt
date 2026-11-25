@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import {
   abrirAccionesDelLogotipo,
@@ -34,8 +35,32 @@ async function alTamanoConLogoDelIndice(page: Page) {
   await expect(page.getByTestId("panel-del-tamano")).toBeVisible();
 }
 
+/* LOGOTIPO SUBIDO, NO DEL ÍNDICE. El primero del índice para «IMSS» es de otra
+ * sucursal, y desde el 2026-10-23 (DEFINIDO «Recodificación de otra sucursal:
+ * sin tamaño ni hilos») sus tamaños se ven pero deshabilitados: tocar otro no
+ * cambia el precio. Para medir el recálculo hace falta un logotipo propio. */
+async function alTamanoConLogoSubido(page: Page) {
+  await clienteNuevo(page, "CLIENTE DE PRUEBA");
+  await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
+  await page.locator("img[src*='/prendas/']").first().click();
+  await (await abrirTalla(page, "CH")).fill("1");
+  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {
+    name: "logo-unitam.png",
+    mimeType: "image/png",
+    buffer: readFileSync("public/logo-unitam.png"),
+  });
+  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
+  await page.getByTestId("resultado-seguir").click();
+  const hilos = page.getByTestId("hilos-continuar");
+  await expect(hilos).toBeEnabled({ timeout: 15_000 });
+  await hilos.click();
+  await alTamanoEnLaPrenda(page, "Pecho izquierdo");
+  await expect(page.getByTestId("panel-del-tamano")).toBeVisible();
+}
+
 test("cambiar el tamaño recalcula el precio en < 300 ms", async ({ page }) => {
-  await alTamanoConLogoDelIndice(page);
+  await alTamanoConLogoSubido(page);
   const otro = page.locator('[data-testid="tamano-segmento"][aria-pressed="false"]').first();
   await expect(otro).toBeVisible();
   const ms = await otro.evaluate(

@@ -189,14 +189,26 @@ async function retomarAlResumen(page: Page) {
   await expect(page.getByTestId("hoja-personalizar-prenda").first()).toBeVisible();
 }
 
-/** Marca a mano un recuadro más chico y lo procesa. */
+/** Marca el recuadro a mano y lo procesa.
+ *
+ * PRUEBA FRÁGIL POR GEOMETRÍA (2026-11-24): el recuadro nace con la imagen
+ * COMPLETA y, unos ms después, `sugerirCaja` lo cambia por el del logotipo
+ * (`MarcaTuLogotipo`, clase `rm-caja--sugerida`) si nadie lo tocó. Las 50
+ * Shift+← (1 % del lado cada una, desde la esquina SE) caían a veces sobre la
+ * imagen completa: el recuadro quedaba en x 0–300 y partía el logotipo
+ * (x 180–420) → «Necesitamos otra foto»; y achicar desde la sugerida parte
+ * el logotipo igual. Ahora se espera la sugerencia y se agranda un poco: sigue
+ * siendo un recorte a mano y el logotipo queda entero adentro. */
 async function recortarAMano(page: Page, ventana: ReturnType<Page["getByTestId"]>) {
   await page.removeLocatorHandler(page.getByTestId("recorte-toda"));
   await ventana.getByTestId("editar-logotipo-recortar").click();
   const caja = ventana.getByTestId("recorte-caja");
   await expect(caja).toBeVisible();
+  await expect(caja).toHaveClass(/rm-caja--sugerida/, { timeout: 15_000 });
+  const antes = await caja.getAttribute("data-caja");
   await caja.focus();
-  for (let i = 0; i < 50; i++) await page.keyboard.press("Shift+ArrowLeft");
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Shift+ArrowRight");
+  await expect(caja).not.toHaveAttribute("data-caja", antes!);
   await ventana.getByTestId("recorte-procesar").click();
 }
 
@@ -314,20 +326,38 @@ test("dos prendas con el mismo logo, sólo la OTRA generada: el aviso sale y amb
   const ventana = page.getByTestId("estudio-de-la-prenda");
   await ventana.getByTestId("subpaso-ir-logotipo").click();
   await expect(ventana).toHaveAttribute("data-generado", "false");
-  /* RETOMADO DEL BORRADOR, EL ARTE VUELVE A PASAR POR EL CAMINO AUTOMÁTICO:
-   * nadie lo saludó en esta sesión (`saludados`, «El arte que llegó por otro
-   * camino —un borrador retomado—», `paso3/Logo.tsx`), así que el subpaso del
-   * logotipo enseña su resultado y no el arreglo. «Editar logotipo» vive en el
-   * arreglo, que se abre con «Corregir algo» (Diego, 2026-10-23). */
+  /* RETOMADO DEL BORRADOR, EL ARTE YA TRABAJADO NO VUELVE A PASAR por el
+   * camino automático (2026-11-24, `paso3/Logo.tsx`): antes lo pasaba, le
+   * escribía OTRA imagen a esta prenda y la separaba de la generada, y el
+   * aviso «Ya está generado en 1 prenda» no salía. Se queda la MISMA imagen
+   * que la otra prenda (misma referencia en el borrador) y no hay resultado. */
   if (retomado) {
-    await expect(ventana.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
-    await ventana.getByTestId("resultado-corregir").click();
+    const arteDe = () =>
+      page.evaluate(() => {
+        const b = JSON.parse(localStorage.getItem("unitam:borrador")!);
+        type E = { logoNombre?: unknown };
+        return b.partidas.map((p: { renglones: { elecciones: Record<string, E> }[] }) =>
+          JSON.stringify(Object.values(p.renglones[0]!.elecciones)[0]?.logoNombre),
+        ) as string[];
+      });
+    await page.waitForTimeout(1500);
+    await expect(ventana.getByTestId("estacion-de-bordado")).toHaveCount(0);
+    await expect(ventana.getByTestId("resultado-del-logotipo")).toHaveCount(0);
+    const [a0, a1] = await arteDe();
+    expect(a1).toBe(a0);
   }
   await ventana.getByTestId("editar-logotipo-foto").click();
   await expect(ventana.getByTestId("editar-logotipo-panel")).toContainText(
     /Ya está generado en 1 prenda/,
   );
-  await recortarAMano(page, ventana);
+  /* Aquí hace falta un arte DISTINTO: el recorte que deja el logotipo entero
+   * (`recortarAMano`) da el mismo PNG y no es un cambio. Este recorte achica
+   * desde la imagen completa, como antes. PENDIENTE (24-nov): no es estable. */
+  await page.removeLocatorHandler(page.getByTestId("recorte-toda"));
+  await ventana.getByTestId("editar-logotipo-recortar").click();
+  await ventana.getByTestId("recorte-caja").focus();
+  for (let i = 0; i < 50; i++) await page.keyboard.press("Shift+ArrowLeft");
+  await ventana.getByTestId("recorte-procesar").click();
   const aviso = page.getByTestId("editar-logotipo-confirmar");
   await expect(aviso).toBeVisible();
   await expect(aviso).toContainText(/Se volverá a generar 1 prenda/);

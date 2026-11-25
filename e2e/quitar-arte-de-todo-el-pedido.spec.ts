@@ -75,8 +75,13 @@ test("quitar el arte lo quita de las dos prendas y no vuelve al pagar", async ({
   await carrito(page).getByRole("button", { name: "Editar bordado" }).first().click();
   const paso3 = page.getByTestId("paso-3");
   if ((await paso3.getAttribute("data-estado")) !== "abierto") await paso3.click();
+  /* «Editar bordado» abre el ARREGLO DEL LOGOTIPO (DEFINIDO, estudio de logotipos
+   * reestructurado: «Guardar cambios», «Usar la imagen del cliente», «Cambiar
+   * logotipo»…); ahí quitar el arte se llama «Cambiar logotipo» y es la misma
+   * acción (`onSubirOtro={pedirQuitarArte}` en `paso3/Logo.tsx`). */
   await page
-    .getByRole("button", { name: /Quitar este arte/ })
+    .getByTestId("arreglo-subir-otro")
+    .or(page.getByRole("button", { name: /Quitar este arte/ }))
     .first()
     .click();
   /* Quitar un arte subido pregunta antes (Diego, 2026-10-16). */
