@@ -613,3 +613,52 @@
 .menu-tam__nota textarea {
   min-height: 88px;
 }
+
+/* ── EL TEXTO SELECCIONADO (Diego, 2026-11-25: «todo mal dimensionado») ──────
+ * En lugar de tamaños de logotipo, técnica y medida libre: sus renglones, la
+ * clave del ERP con su precio y dos acciones. Todo cabe en la columna. */
+.menu-tam__texto {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.menu-tam__texto-lineas {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.menu-tam__texto-lineas > li {
+  overflow: hidden;
+  padding: 6px 10px;
+  border: 1px solid var(--tela-borde);
+  border-radius: var(--tela-radio-s);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menu-tam__texto-lineas > .menu-tam__texto-vacio {
+  font-weight: 400;
+  color: var(--tela-texto-2);
+}
+.menu-tam__texto-fila {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+.menu-tam__texto-fila > .menu-tam__texto-lineas {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.menu-tam__texto-acciones {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+.menu-tam__texto-acciones > button {
+  min-height: 36px;
+  padding-inline: 12px;
+}

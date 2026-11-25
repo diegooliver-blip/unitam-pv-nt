@@ -148,7 +148,13 @@ export function PrendaDelTexto({
    * lugar. */
   const [cambiando, setCambiando] = useState(false);
   const hayLogos = escena.some((i) => i.tipo === "logo");
-  const ubicado = t.lado != null || ubicadoAqui === `${sku}|${pos.clave}`;
+  /* Un texto YA ESCRITO en una posición válida ya se colocó (no se escribe sin
+   * elegir lugar): «Editar» desde el estudio no vuelve a preguntar dónde va
+   * (Diego, 25-nov). Uno nuevo nace vacío y sí pregunta. */
+  const ubicado =
+    t.lado != null ||
+    ubicadoAqui === `${sku}|${pos.clave}` ||
+    (!el.sinPosicion && t.texto.trim() !== "");
   const elegido = enSuLugar && (ubicado || !hayLogos) && !cambiando;
   useEffect(() => {
     /* Sólo con logotipos se exige elegir antes de capturar: un texto solo ya

@@ -2047,9 +2047,23 @@ export function Editor({
       return;
     }
     setSinPrincipal(null);
+    /* SOLTADO EN EL ESTUDIO, SE QUEDA EN EL ESTUDIO (Diego, 25-nov: «lo arrastro
+     * pero realmente no jala el texto»). La clave nueva no estaba marcada «al
+     * tamaño» y el editor regresaba a «¿Dónde va el texto?» como si fuera un
+     * texto sin lugar; y sin `lado` volvía a preguntar. El lado sale de la
+     * clave del ERP donde cayó (arriba/abajo del logotipo). */
+    setAlTamano((m) => ({ ...m, [destino.clave]: true }));
+    const ladoDeLaClave =
+      destino.relacionConLogo === "arriba" || destino.relacionConLogo === "abajo"
+        ? destino.relacionConLogo
+        : undefined;
+    const conLado =
+      e.modo === "texto" && ladoDeLaClave && !e.texto.lado
+        ? { ...e, texto: { ...e.texto, lado: ladoDeLaClave } }
+        : e;
     if (destino.clave !== desde) {
       if (!desalojarCajon(destino.clave, desde)) return;
-      setEleccion(partida.id, renglon.sku, destino.clave, { ...e, sinPosicion: undefined });
+      setEleccion(partida.id, renglon.sku, destino.clave, { ...conLado, sinPosicion: undefined });
       if (desde) {
         quitarPosicion(partida.id, renglon.sku, desde);
         moverDecisiones(partida.id, desde, destino.clave);
@@ -4893,6 +4907,10 @@ export function Editor({
                       return g ? accionesDelLogotipo(g, "tamano") : null;
                     })()}
                     avisoDelInspector={(() => {
+                      /* «Pasar a Pecho izquierdo 1» es de LOGOTIPOS: con un texto
+                       * mandaba el texto a la clave del logotipo y lo pisaba
+                       * (Diego, 25-nov: «elimina el logotipo que ya había»). */
+                      if (renglon.elecciones[enfocada]?.modo === "texto") return null;
                       const sub = subposicionDe(enfocada);
                       return sub ? (
                         /* COMPACTO (prod 24-nov: el aviso de 5 renglones empujaba
@@ -4928,6 +4946,64 @@ export function Editor({
                           </button>
                         </p>
                       ) : null;
+                    })()}
+                    inspectorDeTexto={(() => {
+                      const et = renglon.elecciones[enfocada];
+                      if (et?.modo !== "texto") return null;
+                      const op = opcionesDeClaveDeTexto(listaValida(lista)).find(
+                        (o) => o.clave === et.texto.clave,
+                      );
+                      const lineas = et.texto.texto.split("\n").filter((x) => x.trim());
+                      return (
+                        <div className="menu-tam__texto" data-testid="inspector-del-texto">
+                          <div className="menu-tam__cabeza">
+                            <span className="menu-tam__etiqueta">Texto</span>
+                            <span
+                              className="menu-tam__medida"
+                              data-testid="clave-y-precio-del-texto"
+                            >
+                              {op
+                                ? `${op.renglones} ${op.renglones === 1 ? "renglón" : "renglones"} · ${op.clave} · ${
+                                    op.precio != null
+                                      ? `$${op.precio.toFixed(2)}/pza`
+                                      : "sin precio"
+                                  }`
+                                : "Sin clave"}
+                            </span>
+                          </div>
+                          {/* Compacto (1536×730): renglones y acciones en una fila,
+                           * así nada queda bajo la barra «Generar». */}
+                          <div className="menu-tam__texto-fila">
+                            <ol className="menu-tam__texto-lineas">
+                              {lineas.length ? (
+                                lineas.map((l, i) => <li key={i}>{l}</li>)
+                              ) : (
+                                <li className="menu-tam__texto-vacio">Sin escribir todavía</li>
+                              )}
+                            </ol>
+                            <div className="menu-tam__texto-acciones">
+                              <button
+                                type="button"
+                                className="tela-boton-hilo"
+                                data-variante="suave"
+                                data-testid="editar-texto"
+                                onClick={() => setAMano(3)}
+                              >
+                                Editar
+                              </button>
+                              <button
+                                type="button"
+                                className="tela-boton-hilo"
+                                data-variante="suave"
+                                data-testid="quitar-texto"
+                                onClick={() => quitarPosicion(partida.id, renglon.sku, enfocada)}
+                              >
+                                Quitar
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
                     })()}
                     plegadoDelInspector={
                       <div className="empty:hidden">

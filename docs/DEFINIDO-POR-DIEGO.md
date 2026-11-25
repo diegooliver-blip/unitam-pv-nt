@@ -2777,3 +2777,11 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   reestructura esta pestaña para agregar un nuevo texto de 1 y 2 renglones desde el estudio»): elegida la clave,
   «¿Dónde va el texto?» enseña las posiciones válidas del pecho (chips y zonas sobre la prenda), se escribe, «Listo»
   y el texto queda en su clave del ERP. La pestaña cabe dentro de la ventana (nada cortado a los lados a 1536×730).
+- **Texto al pecho que ya tiene logotipo: el logotipo se queda** (Diego: «si arrastro el texto hacia el pecho
+  izquierdo, elimina el logotipo… lo arrastro pero realmente no jala el texto»). Soltar un texto en el estudio lo
+  deja en la clave de texto de ese pecho y se sigue en el estudio (no regresa a «¿Dónde va?»). Con un texto
+  seleccionado no hay «Pasar a … 1» (era de logotipos y mandaba el texto a la clave del logotipo).
+- **«Tamaño y ajustes» de un texto es de texto** (Diego: «el recuadro azul se desborda y está todo mal
+  dimensionado»): renglones, «N renglones · LG006A/LG007A · precio», «Editar» y «Quitar», en lugar de tamaños de
+  logotipo, técnica y medida libre. Cabe sobre la barra «Generar» a 1536×730. «Editar» abre los renglones sin
+  volver a preguntar dónde va.

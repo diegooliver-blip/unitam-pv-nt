@@ -131,6 +131,10 @@ export type PropsMenuDeTamano = {
   avisoDelInspector?: ReactNode;
   /** Lo secundario (aviso de digitalización): va plegado con la nota. */
   plegadoDelInspector?: ReactNode;
+  /** TEXTO SELECCIONADO (Diego, 25-nov: «está todo mal dimensionado»): un texto
+   *  no tiene tamaño de logotipo, técnica ni medida libre; su bloque (renglones,
+   *  clave del ERP, precio, editar) lo arma el Editor y va en lugar de ésos. */
+  inspectorDeTexto?: ReactNode;
   /** Cabecera del panel: «N posiciones · talla X». */
   resumen?: string;
   /** «Mismo logotipo en todas las posiciones» (sólo con 2 o más): copia QUÉ
@@ -177,6 +181,7 @@ export function MenuDeTamano({
   accionesDelInspector,
   avisoDelInspector,
   plegadoDelInspector,
+  inspectorDeTexto,
   resumen,
   mismoLogo,
   medidaEnTalla,
@@ -617,402 +622,426 @@ export function MenuDeTamano({
             {accionesDelInspector}
           </details>
           {avisoDelInspector}
-          <div className="menu-tam__cabeza">
-            <span className="menu-tam__etiqueta">Tamaño</span>
-            <span className="menu-tam__medida" data-testid="medida-del-tamano">
-              {medidaEnTextoDelTamano(el, pos)}
-            </span>
-          </div>
-          {/* B14 · RECODIFICACIÓN DE OTRA SUCURSAL: el ERP sólo deja cambiar el
-           * color (`Usp_VerificaModRecos:36`). Desde el 2026-10-23 (Diego) es
-           * BLOQUEO: tamaño y medida se ven deshabilitados con la razón
-           * (`edicionDelLogo`, lib/erp/recodificacion-por-cambio.ts). */}
-          {edicion.motivo && (
-            <p
-              className="menu-tam__aviso"
-              role="note"
-              data-testid="aviso-solo-color"
-              title={SOLO_COLOR_NO_MEDIDAS}
-            >
-              {edicion.motivo}
-            </p>
-          )}
-          {!edicion.tamano && (
-            <span className="menu-tam__chip-fija" data-testid="chip-medida-fija">
-              Recodificación · medida fija{" "}
-              {medidaEnTexto(el.arte) ?? "(medida del original pendiente)"}
-            </span>
-          )}
-          {el.recodificar && avisoDeNuevaRecodificacion(el.recodificar) && (
-            <p className="menu-tam__aviso" role="status" data-testid="aviso-nueva-recodificacion">
-              {avisoDeNuevaRecodificacion(el.recodificar)}
-            </p>
-          )}
-          {/* «VER EN TALLA» (Diego, 2026-10-15): ya no es un recuadro aparte.
-           * La talla decide el tope de la posición; con una fila de varias
-           * tallas se elige cuál se ve en la prenda. No cambia ninguna elección. */}
-          {fila.skus.length > 1 && (
-            <div
-              className="menu-tam__tallas"
-              role="radiogroup"
-              aria-label="Talla que se ve"
-              data-testid="talla-que-se-ve"
-            >
-              <span className="menu-tam__num">Ver en talla</span>
-              {fila.skus.map((sku, i) => (
-                <button
-                  key={sku}
-                  type="button"
-                  role="radio"
-                  aria-checked={seleccion?.sku === sku}
-                  className="menu-tam__talla"
-                  onClick={() => onSeleccion({ partidaId: fila.partidaId, clave: fila.clave, sku })}
-                >
-                  {fila.tallas[i]}
-                </button>
-              ))}
-            </div>
-          )}
-          {pedidoTam &&
-            pedidoTam.filaId === fila.id &&
-            RANGO_TAMANO[el.tamano] < RANGO_TAMANO[pedidoTam.pedido] && (
-              <p className="menu-tam__aviso" role="status" data-testid="tamano-no-alcanza">
-                En esta posición el logotipo llega a{" "}
-                {Math.max(medidaDelAjuste(el)?.anchoCm ?? 0, medidaDelAjuste(el)?.altoCm ?? 0) ||
-                  "su máximo de"}{" "}
-                cm: no alcanza {NOMBRE_TAMANO[pedidoTam.pedido]}. Para un logotipo más grande elige
-                otra posición en «Más posiciones».
-              </p>
-            )}
-          {medidaManda && medidaMandaEn === fila.id && (
-            <p className="menu-tam__aviso" role="status" data-testid="medida-escrita-manda">
-              La medida escrita manda: se cobra {NOMBRE_TAMANO[escalonCobrado(el)]}. Para otro
-              tamaño cambia Alto y Ancho.
-            </p>
-          )}
-          <div className="menu-tam__segmentos">
-            {opcionesTamanoDe(el.tipo).map((t) => {
-              const pp = precioPorPieza(el.tipo, t.valor, lista);
-              /* Medida congelada: la tarjeta dice la medida que se borda, no la del escalón. */
-              const cm = numeroDeLaTarjeta(
-                el,
-                t.valor,
-                medidaEnTextoDelTamano({ tamano: t.valor }, pos),
-              );
-              return (
-                <button
-                  key={t.valor}
-                  type="button"
-                  data-testid="tamano-segmento"
-                  data-tamano={t.valor}
-                  aria-pressed={
-                    medidaManda ? escalonCobrado(el) === t.valor : el.tamano === t.valor
-                  }
-                  disabled={!edicion.tamano}
-                  title={edicion.motivo ?? undefined}
-                  className="menu-tam__seg"
-                  onClick={() => {
-                    /* Sin medida del ERP en la posición el botón no puede mover
-                     * la medida escrita: manda ella, y se dice (hallazgo 27). */
-                    if (medidaManda) {
-                      setMedidaMandaEn(fila.id);
-                      return;
-                    }
-                    setPedidoTam({ filaId: fila.id, pedido: t.valor });
-                    /* Con la medida sugerida, el tamaño nuevo la recalcula. */
-                    onCambiar(
-                      fila,
-                      enSugerida
-                        ? { tamano: t.valor }
-                        : parcheDeTamano(el, pos, t.valor, arteConMedidaDeTamano),
-                    );
-                  }}
-                >
-                  <span className="menu-tam__seg-nombre">{t.etiqueta}</span>
-                  <span className="menu-tam__num">{cm}</span>
-                  <span className="menu-tam__num menu-tam__seg-precio">{pp.texto}</span>
-                </button>
-              );
-            })}
-          </div>
-          {(() => {
-            /* MEDIDA LIBRE CON LÍMITE DEL BASTIDOR (Diego, 2026-10-15). Clasifica
-             * con `clasificarMedida` → `derivarTamano` (ManualMedidasEditor.cs:
-             * 1828-1899) y valida con `ValidaMedidaPosicionTalla` (:2797-2869,
-             * comparación de `ValidaMedida` :599-683) en TODAS las tallas de la
-             * fila. Lógica en `lib/medida-libre.ts`. */
-            const actual = medidaEscrita(el) ?? medidaDelAjuste(el);
-            const firmaDe = (a: number | null | undefined, h: number | null | undefined) =>
-              `${a ?? ""}|${h ?? ""}`;
-            const deAhora = firmaDe(actual?.anchoCm, actual?.altoCm);
-            const vivo =
-              escrito && escrito.id === fila.id && escrito.de === deAhora ? escrito : null;
-            const altoTxt = vivo ? vivo.alto : actual ? String(actual.altoCm) : "";
-            const anchoTxt = vivo ? vivo.ancho : actual ? String(actual.anchoCm) : "";
-            const alto = leerCm(altoTxt);
-            const ancho = leerCm(anchoTxt);
-            const medidaDe = (t: string) => medidaDeFila(fila, t);
-            const rev =
-              alto != null && ancho != null
-                ? revisarMedidaLibre(ancho, alto, el.tipo, fila.tallas, medidaDe)
-                : null;
-            /* El rojo sale del veredicto GUARDADO (el mismo que leen «Generar» y
-             * el cierre); mientras se guarda, del que se acaba de calcular. */
-            const guardado = veredictoVigente(el, fila.tallas);
-            const veredicto =
-              guardado && alto === guardado.altoCm && ancho === guardado.anchoCm
-                ? guardado
-                : alto != null && ancho != null
-                  ? veredictoDelBastidor(
-                      { anchoCm: ancho, altoCm: alto },
-                      el.tipo,
-                      fila.tallas,
-                      medidaDe,
-                      origenMedida,
-                      nombreDe(fila),
-                    )
-                  : null;
-            const fuera = veredicto != null && !veredicto.cabe;
-            /* «Entra en X» = EL ESCALÓN QUE SE COBRA: la regla del NT sobre la
-             * medida (`derivarTamano`, ManualMedidasEditor.cs:1828-1899; lado
-             * mayor ≤13 Chico, ≤20 Mediano, >20 Grande). Diego, 2026-11-04:
-             * reemplaza las tarjetas del 16-oct. La tarjeta sólo fija la medida
-             * sugerida; si dice otra cosa, se avisa abajo. */
-            const claseTxt = rev && alto != null && ancho != null ? rev.tamano : null;
-            const tarjetaDistinta = claseTxt != null && claseTxt !== el.tamano;
-            /* PROPORCIÓN FIJA Y AJUSTE AL ARO (Diego, 2026-11-06): escribir un
-             * lado recalcula el otro con la proporción del arte y la medida se
-             * acota al aro de la posición en todas las tallas (`ajustarAlAro`).
-             * Sin proporción conocida, como antes: hacen falta los dos lados. */
-            const prop = propFija;
-            const r1 = (v: number) => String(Math.round(v * 10) / 10);
-            const escribir = (campo: "alto" | "ancho", txt: string) => {
-              let a = campo === "alto" ? txt : altoTxt;
-              let w = campo === "ancho" ? txt : anchoTxt;
-              const v = leerCm(txt);
-              let pedido: { anchoCm: number; altoCm: number } | null = null;
-              if (v != null && prop) {
-                pedido = conProporcion(campo, v, prop);
-                if (campo === "alto") w = String(pedido.anchoCm);
-                else a = String(pedido.altoCm);
-              } else if (v != null) {
-                const h0 = leerCm(a);
-                const w0 = leerCm(w);
-                pedido = h0 != null && w0 != null ? { anchoCm: w0, altoCm: h0 } : null;
-              }
-              let de = deAhora;
-              cancelarAjuste();
-              if (pedido) {
-                /* Lo que no cabe sale en rojo y apaga «Generar» (orden 11) SÓLO
-                 * mientras se escribe: al pausar o salir del campo se ajusta solo
-                 * a lo más cercano que cabe y la mini ventana explica por qué
-                 * (vuelta 3, 24-nov; sustituye «se queda escrito en rojo»). La
-                 * rueda sigue acotada al aro (`medidaConRueda`). */
-                setAjusteAviso(null);
-                aplicarMedida(pedido);
-                de = firmaDe(pedido.anchoCm, pedido.altoCm);
-                /* Vuelta 3 (24-nov): sólo si el ERP NO lo acepta, se propone
-                 * lo más cercano que sí cabe y se aplica tras la pausa. */
-                const prop = proponerMedidaDeLogo({
-                  pedido,
-                  proporcion: propFija,
-                  tallas: fila.tallas,
-                  medidaEnTalla: medidaDe,
-                  donde: nombreDe(fila),
-                });
-                if (prop) {
-                  const t = setTimeout(ajustarYa, PAUSA_AJUSTE_MS);
-                  pendienteAjuste.current = {
-                    t,
-                    aplicar: () => {
-                      aplicarMedida(prop.propuesta);
-                      setEscrito({
-                        id: fila.id,
-                        alto: String(prop.propuesta.altoCm),
-                        ancho: String(prop.propuesta.anchoCm),
-                        de: firmaDe(prop.propuesta.anchoCm, prop.propuesta.altoCm),
-                      });
-                      setPropuesta({ ...prop, id: fila.id });
-                    },
-                  };
-                } else setPropuesta(null);
-              }
-              setEscrito({ id: fila.id, alto: a, ancho: w, de });
-            };
-            return (
-              <div
-                className="menu-tam__libre"
-                data-testid="medida-libre"
-                data-proporcion={proporcion != null ? proporcion.toFixed(3) : undefined}
-                data-arte-src={(el && arteDeEleccion(el)) || undefined}
-                data-tope-cm={conTarjetas ? (tarjetas[el.tamano] ?? undefined) : undefined}
-              >
-                <div className="menu-tam__libre-campos">
-                  {(["alto", "ancho"] as const).map((campo) => (
-                    <label key={campo} className="menu-tam__libre-campo">
-                      <span className="menu-tam__num">
-                        {campo === "alto" ? "Alto (cm)" : "Ancho (cm)"}
-                      </span>
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        pattern="[0-9]*[.,]?[0-9]*"
-                        autoComplete="off"
-                        data-testid={`medida-libre-${campo}`}
-                        disabled={!edicion.tamano}
-                        title={edicion.motivo ?? undefined}
-                        aria-invalid={fuera || undefined}
-                        aria-describedby={fuera ? "medida-libre-error" : undefined}
-                        value={campo === "alto" ? altoTxt : anchoTxt}
-                        placeholder={
-                          prop && campo === "alto" && ancho != null
-                            ? r1(ancho / prop)
-                            : prop && campo === "ancho" && alto != null
-                              ? r1(alto * prop)
-                              : "0.0"
-                        }
-                        onChange={(ev) => escribir(campo, ev.target.value)}
-                        onBlur={ajustarYa}
-                        onKeyDown={(ev) => {
-                          if (ev.key !== "Enter") return;
-                          /* El Enter es de ESTE campo: sin esto subía a la
-                           * pantalla, que lo tomaba como «seguir» y volvía a
-                           * montar el menú, y la mini ventana «Pediste →
-                           * Quedó» se perdía aunque la medida sí se ajustaba
-                           * (3 de 3 en recepcion-logo, 24-nov). */
-                          ev.preventDefault();
-                          ev.stopPropagation();
-                          ajustarYa();
-                        }}
-                      />
-                    </label>
-                  ))}
-                  <span
-                    className="menu-tam__num menu-tam__libre-clase"
-                    data-testid="medida-libre-clase"
-                    data-cabe={fuera ? "no" : undefined}
-                  >
-                    {/* Coherente con el bloqueo (Diego, 2026-11-24, orden 11): una
-                     * medida que no cabe no «entra» en ningún tamaño. */}
-                    {fuera
-                      ? "No cabe en esta posición"
-                      : claseTxt
-                        ? `Entra en ${NOMBRE_TAMANO[claseTxt]}`
-                        : rev?.aviso
-                          ? rev.aviso
-                          : "Escribe alto y ancho"}
-                  </span>
-                </div>
-                {tarjetaDistinta && !fuera && alto != null && ancho != null && (
-                  <p
-                    className="menu-tam__aviso"
-                    role="status"
-                    data-testid="escalon-cobrado-distinto"
-                  >
-                    A {Math.max(alto, ancho)} cm se cobra <b>{NOMBRE_TAMANO[claseTxt!]}</b>, no{" "}
-                    {NOMBRE_TAMANO[el.tamano]}: el NT clasifica por la medida (hasta 13 cm Chico,
-                    hasta 20 Mediano, más Grande).
-                  </p>
-                )}
-                {propuesta && propuesta.id === fila.id && (
-                  <AvisoDeAjuste
-                    razon={propuesta.razon}
-                    pidio={`${r1(propuesta.pedido.anchoCm)} × ${r1(propuesta.pedido.altoCm)} cm`}
-                    quedo={`${r1(propuesta.propuesta.anchoCm)} × ${r1(propuesta.propuesta.altoCm)} cm`}
-                    arriba
-                    testid="medida-ajustada"
-                    onAceptar={() => setPropuesta(null)}
-                  />
-                )}
-                {ajusteAviso && ajusteAviso.id === fila.id && (
-                  <p className="menu-tam__aviso" role="status" data-testid="medida-ajustada-al-aro">
-                    {ajusteAviso.texto}
-                  </p>
-                )}
-                {fuera && (
-                  <p
-                    id="medida-libre-error"
-                    role="alert"
-                    data-testid="medida-libre-error"
-                    data-origen={veredicto.origen}
-                    className="menu-tam__libre-error"
-                  >
-                    {veredicto.que} <b>{AVISO_NO_CONTINUA}</b>
-                  </p>
-                )}
-                {rev && rev.cabe && rev.tallasSinMedida.length > 0 && (
-                  <p className="menu-tam__aviso" data-testid="medida-libre-sin-erp">
-                    Sin medida del ERP para esta talla ({rev.tallasSinMedida.join(", ")}): se
-                    permite, confírmalo con el taller.
-                  </p>
-                )}
+          {el.modo === "texto" && inspectorDeTexto ? (
+            inspectorDeTexto
+          ) : (
+            <>
+              <div className="menu-tam__cabeza">
+                <span className="menu-tam__etiqueta">Tamaño</span>
+                <span className="menu-tam__medida" data-testid="medida-del-tamano">
+                  {medidaEnTextoDelTamano(el, pos)}
+                </span>
               </div>
-            );
-          })()}
-          {tamanosNoOfrecidos(el.tipo).length > 0 && (
-            <p className="menu-tam__aviso">
-              {el.tipo} también existe en <b>{tamanosNoOfrecidos(el.tipo).join(" y ")}</b>, que
-              todavía no se puede componer en la vista previa. Pídelo con tu asesor.
-            </p>
+              {/* B14 · RECODIFICACIÓN DE OTRA SUCURSAL: el ERP sólo deja cambiar el
+               * color (`Usp_VerificaModRecos:36`). Desde el 2026-10-23 (Diego) es
+               * BLOQUEO: tamaño y medida se ven deshabilitados con la razón
+               * (`edicionDelLogo`, lib/erp/recodificacion-por-cambio.ts). */}
+              {edicion.motivo && (
+                <p
+                  className="menu-tam__aviso"
+                  role="note"
+                  data-testid="aviso-solo-color"
+                  title={SOLO_COLOR_NO_MEDIDAS}
+                >
+                  {edicion.motivo}
+                </p>
+              )}
+              {!edicion.tamano && (
+                <span className="menu-tam__chip-fija" data-testid="chip-medida-fija">
+                  Recodificación · medida fija{" "}
+                  {medidaEnTexto(el.arte) ?? "(medida del original pendiente)"}
+                </span>
+              )}
+              {el.recodificar && avisoDeNuevaRecodificacion(el.recodificar) && (
+                <p
+                  className="menu-tam__aviso"
+                  role="status"
+                  data-testid="aviso-nueva-recodificacion"
+                >
+                  {avisoDeNuevaRecodificacion(el.recodificar)}
+                </p>
+              )}
+              {/* «VER EN TALLA» (Diego, 2026-10-15): ya no es un recuadro aparte.
+               * La talla decide el tope de la posición; con una fila de varias
+               * tallas se elige cuál se ve en la prenda. No cambia ninguna elección. */}
+              {fila.skus.length > 1 && (
+                <div
+                  className="menu-tam__tallas"
+                  role="radiogroup"
+                  aria-label="Talla que se ve"
+                  data-testid="talla-que-se-ve"
+                >
+                  <span className="menu-tam__num">Ver en talla</span>
+                  {fila.skus.map((sku, i) => (
+                    <button
+                      key={sku}
+                      type="button"
+                      role="radio"
+                      aria-checked={seleccion?.sku === sku}
+                      className="menu-tam__talla"
+                      onClick={() =>
+                        onSeleccion({ partidaId: fila.partidaId, clave: fila.clave, sku })
+                      }
+                    >
+                      {fila.tallas[i]}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {pedidoTam &&
+                pedidoTam.filaId === fila.id &&
+                RANGO_TAMANO[el.tamano] < RANGO_TAMANO[pedidoTam.pedido] && (
+                  <p className="menu-tam__aviso" role="status" data-testid="tamano-no-alcanza">
+                    En esta posición el logotipo llega a{" "}
+                    {Math.max(
+                      medidaDelAjuste(el)?.anchoCm ?? 0,
+                      medidaDelAjuste(el)?.altoCm ?? 0,
+                    ) || "su máximo de"}{" "}
+                    cm: no alcanza {NOMBRE_TAMANO[pedidoTam.pedido]}. Para un logotipo más grande
+                    elige otra posición en «Más posiciones».
+                  </p>
+                )}
+              {medidaManda && medidaMandaEn === fila.id && (
+                <p className="menu-tam__aviso" role="status" data-testid="medida-escrita-manda">
+                  La medida escrita manda: se cobra {NOMBRE_TAMANO[escalonCobrado(el)]}. Para otro
+                  tamaño cambia Alto y Ancho.
+                </p>
+              )}
+              <div className="menu-tam__segmentos">
+                {opcionesTamanoDe(el.tipo).map((t) => {
+                  const pp = precioPorPieza(el.tipo, t.valor, lista);
+                  /* Medida congelada: la tarjeta dice la medida que se borda, no la del escalón. */
+                  const cm = numeroDeLaTarjeta(
+                    el,
+                    t.valor,
+                    medidaEnTextoDelTamano({ tamano: t.valor }, pos),
+                  );
+                  return (
+                    <button
+                      key={t.valor}
+                      type="button"
+                      data-testid="tamano-segmento"
+                      data-tamano={t.valor}
+                      aria-pressed={
+                        medidaManda ? escalonCobrado(el) === t.valor : el.tamano === t.valor
+                      }
+                      disabled={!edicion.tamano}
+                      title={edicion.motivo ?? undefined}
+                      className="menu-tam__seg"
+                      onClick={() => {
+                        /* Sin medida del ERP en la posición el botón no puede mover
+                         * la medida escrita: manda ella, y se dice (hallazgo 27). */
+                        if (medidaManda) {
+                          setMedidaMandaEn(fila.id);
+                          return;
+                        }
+                        setPedidoTam({ filaId: fila.id, pedido: t.valor });
+                        /* Con la medida sugerida, el tamaño nuevo la recalcula. */
+                        onCambiar(
+                          fila,
+                          enSugerida
+                            ? { tamano: t.valor }
+                            : parcheDeTamano(el, pos, t.valor, arteConMedidaDeTamano),
+                        );
+                      }}
+                    >
+                      <span className="menu-tam__seg-nombre">{t.etiqueta}</span>
+                      <span className="menu-tam__num">{cm}</span>
+                      <span className="menu-tam__num menu-tam__seg-precio">{pp.texto}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {(() => {
+                /* MEDIDA LIBRE CON LÍMITE DEL BASTIDOR (Diego, 2026-10-15). Clasifica
+                 * con `clasificarMedida` → `derivarTamano` (ManualMedidasEditor.cs:
+                 * 1828-1899) y valida con `ValidaMedidaPosicionTalla` (:2797-2869,
+                 * comparación de `ValidaMedida` :599-683) en TODAS las tallas de la
+                 * fila. Lógica en `lib/medida-libre.ts`. */
+                const actual = medidaEscrita(el) ?? medidaDelAjuste(el);
+                const firmaDe = (a: number | null | undefined, h: number | null | undefined) =>
+                  `${a ?? ""}|${h ?? ""}`;
+                const deAhora = firmaDe(actual?.anchoCm, actual?.altoCm);
+                const vivo =
+                  escrito && escrito.id === fila.id && escrito.de === deAhora ? escrito : null;
+                const altoTxt = vivo ? vivo.alto : actual ? String(actual.altoCm) : "";
+                const anchoTxt = vivo ? vivo.ancho : actual ? String(actual.anchoCm) : "";
+                const alto = leerCm(altoTxt);
+                const ancho = leerCm(anchoTxt);
+                const medidaDe = (t: string) => medidaDeFila(fila, t);
+                const rev =
+                  alto != null && ancho != null
+                    ? revisarMedidaLibre(ancho, alto, el.tipo, fila.tallas, medidaDe)
+                    : null;
+                /* El rojo sale del veredicto GUARDADO (el mismo que leen «Generar» y
+                 * el cierre); mientras se guarda, del que se acaba de calcular. */
+                const guardado = veredictoVigente(el, fila.tallas);
+                const veredicto =
+                  guardado && alto === guardado.altoCm && ancho === guardado.anchoCm
+                    ? guardado
+                    : alto != null && ancho != null
+                      ? veredictoDelBastidor(
+                          { anchoCm: ancho, altoCm: alto },
+                          el.tipo,
+                          fila.tallas,
+                          medidaDe,
+                          origenMedida,
+                          nombreDe(fila),
+                        )
+                      : null;
+                const fuera = veredicto != null && !veredicto.cabe;
+                /* «Entra en X» = EL ESCALÓN QUE SE COBRA: la regla del NT sobre la
+                 * medida (`derivarTamano`, ManualMedidasEditor.cs:1828-1899; lado
+                 * mayor ≤13 Chico, ≤20 Mediano, >20 Grande). Diego, 2026-11-04:
+                 * reemplaza las tarjetas del 16-oct. La tarjeta sólo fija la medida
+                 * sugerida; si dice otra cosa, se avisa abajo. */
+                const claseTxt = rev && alto != null && ancho != null ? rev.tamano : null;
+                const tarjetaDistinta = claseTxt != null && claseTxt !== el.tamano;
+                /* PROPORCIÓN FIJA Y AJUSTE AL ARO (Diego, 2026-11-06): escribir un
+                 * lado recalcula el otro con la proporción del arte y la medida se
+                 * acota al aro de la posición en todas las tallas (`ajustarAlAro`).
+                 * Sin proporción conocida, como antes: hacen falta los dos lados. */
+                const prop = propFija;
+                const r1 = (v: number) => String(Math.round(v * 10) / 10);
+                const escribir = (campo: "alto" | "ancho", txt: string) => {
+                  let a = campo === "alto" ? txt : altoTxt;
+                  let w = campo === "ancho" ? txt : anchoTxt;
+                  const v = leerCm(txt);
+                  let pedido: { anchoCm: number; altoCm: number } | null = null;
+                  if (v != null && prop) {
+                    pedido = conProporcion(campo, v, prop);
+                    if (campo === "alto") w = String(pedido.anchoCm);
+                    else a = String(pedido.altoCm);
+                  } else if (v != null) {
+                    const h0 = leerCm(a);
+                    const w0 = leerCm(w);
+                    pedido = h0 != null && w0 != null ? { anchoCm: w0, altoCm: h0 } : null;
+                  }
+                  let de = deAhora;
+                  cancelarAjuste();
+                  if (pedido) {
+                    /* Lo que no cabe sale en rojo y apaga «Generar» (orden 11) SÓLO
+                     * mientras se escribe: al pausar o salir del campo se ajusta solo
+                     * a lo más cercano que cabe y la mini ventana explica por qué
+                     * (vuelta 3, 24-nov; sustituye «se queda escrito en rojo»). La
+                     * rueda sigue acotada al aro (`medidaConRueda`). */
+                    setAjusteAviso(null);
+                    aplicarMedida(pedido);
+                    de = firmaDe(pedido.anchoCm, pedido.altoCm);
+                    /* Vuelta 3 (24-nov): sólo si el ERP NO lo acepta, se propone
+                     * lo más cercano que sí cabe y se aplica tras la pausa. */
+                    const prop = proponerMedidaDeLogo({
+                      pedido,
+                      proporcion: propFija,
+                      tallas: fila.tallas,
+                      medidaEnTalla: medidaDe,
+                      donde: nombreDe(fila),
+                    });
+                    if (prop) {
+                      const t = setTimeout(ajustarYa, PAUSA_AJUSTE_MS);
+                      pendienteAjuste.current = {
+                        t,
+                        aplicar: () => {
+                          aplicarMedida(prop.propuesta);
+                          setEscrito({
+                            id: fila.id,
+                            alto: String(prop.propuesta.altoCm),
+                            ancho: String(prop.propuesta.anchoCm),
+                            de: firmaDe(prop.propuesta.anchoCm, prop.propuesta.altoCm),
+                          });
+                          setPropuesta({ ...prop, id: fila.id });
+                        },
+                      };
+                    } else setPropuesta(null);
+                  }
+                  setEscrito({ id: fila.id, alto: a, ancho: w, de });
+                };
+                return (
+                  <div
+                    className="menu-tam__libre"
+                    data-testid="medida-libre"
+                    data-proporcion={proporcion != null ? proporcion.toFixed(3) : undefined}
+                    data-arte-src={(el && arteDeEleccion(el)) || undefined}
+                    data-tope-cm={conTarjetas ? (tarjetas[el.tamano] ?? undefined) : undefined}
+                  >
+                    <div className="menu-tam__libre-campos">
+                      {(["alto", "ancho"] as const).map((campo) => (
+                        <label key={campo} className="menu-tam__libre-campo">
+                          <span className="menu-tam__num">
+                            {campo === "alto" ? "Alto (cm)" : "Ancho (cm)"}
+                          </span>
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            pattern="[0-9]*[.,]?[0-9]*"
+                            autoComplete="off"
+                            data-testid={`medida-libre-${campo}`}
+                            disabled={!edicion.tamano}
+                            title={edicion.motivo ?? undefined}
+                            aria-invalid={fuera || undefined}
+                            aria-describedby={fuera ? "medida-libre-error" : undefined}
+                            value={campo === "alto" ? altoTxt : anchoTxt}
+                            placeholder={
+                              prop && campo === "alto" && ancho != null
+                                ? r1(ancho / prop)
+                                : prop && campo === "ancho" && alto != null
+                                  ? r1(alto * prop)
+                                  : "0.0"
+                            }
+                            onChange={(ev) => escribir(campo, ev.target.value)}
+                            onBlur={ajustarYa}
+                            onKeyDown={(ev) => {
+                              if (ev.key !== "Enter") return;
+                              /* El Enter es de ESTE campo: sin esto subía a la
+                               * pantalla, que lo tomaba como «seguir» y volvía a
+                               * montar el menú, y la mini ventana «Pediste →
+                               * Quedó» se perdía aunque la medida sí se ajustaba
+                               * (3 de 3 en recepcion-logo, 24-nov). */
+                              ev.preventDefault();
+                              ev.stopPropagation();
+                              ajustarYa();
+                            }}
+                          />
+                        </label>
+                      ))}
+                      <span
+                        className="menu-tam__num menu-tam__libre-clase"
+                        data-testid="medida-libre-clase"
+                        data-cabe={fuera ? "no" : undefined}
+                      >
+                        {/* Coherente con el bloqueo (Diego, 2026-11-24, orden 11): una
+                         * medida que no cabe no «entra» en ningún tamaño. */}
+                        {fuera
+                          ? "No cabe en esta posición"
+                          : claseTxt
+                            ? `Entra en ${NOMBRE_TAMANO[claseTxt]}`
+                            : rev?.aviso
+                              ? rev.aviso
+                              : "Escribe alto y ancho"}
+                      </span>
+                    </div>
+                    {tarjetaDistinta && !fuera && alto != null && ancho != null && (
+                      <p
+                        className="menu-tam__aviso"
+                        role="status"
+                        data-testid="escalon-cobrado-distinto"
+                      >
+                        A {Math.max(alto, ancho)} cm se cobra <b>{NOMBRE_TAMANO[claseTxt!]}</b>, no{" "}
+                        {NOMBRE_TAMANO[el.tamano]}: el NT clasifica por la medida (hasta 13 cm
+                        Chico, hasta 20 Mediano, más Grande).
+                      </p>
+                    )}
+                    {propuesta && propuesta.id === fila.id && (
+                      <AvisoDeAjuste
+                        razon={propuesta.razon}
+                        pidio={`${r1(propuesta.pedido.anchoCm)} × ${r1(propuesta.pedido.altoCm)} cm`}
+                        quedo={`${r1(propuesta.propuesta.anchoCm)} × ${r1(propuesta.propuesta.altoCm)} cm`}
+                        arriba
+                        testid="medida-ajustada"
+                        onAceptar={() => setPropuesta(null)}
+                      />
+                    )}
+                    {ajusteAviso && ajusteAviso.id === fila.id && (
+                      <p
+                        className="menu-tam__aviso"
+                        role="status"
+                        data-testid="medida-ajustada-al-aro"
+                      >
+                        {ajusteAviso.texto}
+                      </p>
+                    )}
+                    {fuera && (
+                      <p
+                        id="medida-libre-error"
+                        role="alert"
+                        data-testid="medida-libre-error"
+                        data-origen={veredicto.origen}
+                        className="menu-tam__libre-error"
+                      >
+                        {veredicto.que} <b>{AVISO_NO_CONTINUA}</b>
+                      </p>
+                    )}
+                    {rev && rev.cabe && rev.tallasSinMedida.length > 0 && (
+                      <p className="menu-tam__aviso" data-testid="medida-libre-sin-erp">
+                        Sin medida del ERP para esta talla ({rev.tallasSinMedida.join(", ")}): se
+                        permite, confírmalo con el taller.
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
+              {tamanosNoOfrecidos(el.tipo).length > 0 && (
+                <p className="menu-tam__aviso">
+                  {el.tipo} también existe en <b>{tamanosNoOfrecidos(el.tipo).join(" y ")}</b>, que
+                  todavía no se puede componer en la vista previa. Pídelo con tu asesor.
+                </p>
+              )}
+              {varianteAmbigua(el.tipo, tam) &&
+                (() => {
+                  const todas = articulosDe(el.tipo, tam);
+                  const cobrada = claveLogotipo(el.tipo, escalonCobrado(el));
+                  const cobrado = todas.find((a) => a.sku === cobrada);
+                  const otras = todas.filter((a) => a.sku !== cobrada);
+                  return (
+                    <details className="menu-tam__aviso menu-tam__aviso--plegado">
+                      <summary>
+                        {todas.length} artículos distintos · se cobra{" "}
+                        <b className="menu-tam__num">{cobrado?.sku ?? (cobrada || "ninguno")}</b>
+                      </summary>
+                      {el.tipo} {tam} son <b>{todas.length} artículos distintos</b> en la lista de
+                      precios. Se está cobrando{" "}
+                      <b>
+                        {cobrado
+                          ? `${cobrado.sku} · ${cobrado.descripcion}`
+                          : cobrada || "ningún artículo todavía"}
+                      </b>
+                      {otras.length > 0 && (
+                        <> y no {otras.map((a) => a.descripcion).join(" ni ")}</>
+                      )}
+                      . Confírmalo con tu asesor antes de cerrar.
+                    </details>
+                  );
+                })()}
+            </>
           )}
-          {varianteAmbigua(el.tipo, tam) &&
-            (() => {
-              const todas = articulosDe(el.tipo, tam);
-              const cobrada = claveLogotipo(el.tipo, escalonCobrado(el));
-              const cobrado = todas.find((a) => a.sku === cobrada);
-              const otras = todas.filter((a) => a.sku !== cobrada);
-              return (
-                <details className="menu-tam__aviso menu-tam__aviso--plegado">
-                  <summary>
-                    {todas.length} artículos distintos · se cobra{" "}
-                    <b className="menu-tam__num">{cobrado?.sku ?? (cobrada || "ninguno")}</b>
-                  </summary>
-                  {el.tipo} {tam} son <b>{todas.length} artículos distintos</b> en la lista de
-                  precios. Se está cobrando{" "}
-                  <b>
-                    {cobrado
-                      ? `${cobrado.sku} · ${cobrado.descripcion}`
-                      : cobrada || "ningún artículo todavía"}
-                  </b>
-                  {otras.length > 0 && <> y no {otras.map((a) => a.descripcion).join(" ni ")}</>}.
-                  Confírmalo con tu asesor antes de cerrar.
-                </details>
-              );
-            })()}
         </div>
         <div className="menu-tam__inspector-der">
-          {/* PLEGADA POR OMISIÓN (Diego, 2026-10-20): la cabeza dice la técnica
-           * elegida; los chips se despliegan con un toque. */}
-          <details className="menu-tam__plegable" data-testid="plegable-tecnica">
-            <summary className="menu-tam__cabeza">
-              <span className="menu-tam__etiqueta">Técnica</span>
-              <span className="menu-tam__medida">{el.tipo}</span>
-            </summary>
-            <div className="menu-tam__chips">
-              {TIPOS_LOGO.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  aria-pressed={el.tipo === t}
-                  disabled={!edicion.tecnica}
-                  title={edicion.motivo ?? undefined}
-                  className="menu-tam__chip"
-                  onClick={() => onCambiar(fila, { tipo: t })}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
-          </details>
+          {el.modo !== "texto" || !inspectorDeTexto ? (
+            <>
+              {/* PLEGADA POR OMISIÓN (Diego, 2026-10-20): la cabeza dice la técnica
+               * elegida; los chips se despliegan con un toque. */}
+              <details className="menu-tam__plegable" data-testid="plegable-tecnica">
+                <summary className="menu-tam__cabeza">
+                  <span className="menu-tam__etiqueta">Técnica</span>
+                  <span className="menu-tam__medida">{el.tipo}</span>
+                </summary>
+                <div className="menu-tam__chips">
+                  {TIPOS_LOGO.map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      aria-pressed={el.tipo === t}
+                      disabled={!edicion.tecnica}
+                      title={edicion.motivo ?? undefined}
+                      className="menu-tam__chip"
+                      onClick={() => onCambiar(fila, { tipo: t })}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              </details>
 
-          <p className="menu-tam__precio" data-testid="precio-de-la-posicion">
-            <span>
-              {pos?.nombre ?? fila.clave} · {el.tipo} {tam.toLowerCase()}
-            </span>
-            <span key={`${el.tipo}:${el.tamano}`} className="menu-tam__num menu-tam__monto">
-              {precio.sinPrecio ? "sin precio" : `${precio.texto} por pieza`}
-            </span>
-          </p>
+              <p className="menu-tam__precio" data-testid="precio-de-la-posicion">
+                <span>
+                  {pos?.nombre ?? fila.clave} · {el.tipo} {tam.toLowerCase()}
+                </span>
+                <span key={`${el.tipo}:${el.tamano}`} className="menu-tam__num menu-tam__monto">
+                  {precio.sinPrecio ? "sin precio" : `${precio.texto} por pieza`}
+                </span>
+              </p>
+            </>
+          ) : null}
 
           {/* «PARA LEVANTAR · N/M» SE FUE (Diego, 2026-10-16): la lista ocupaba
            * la pantalla. Medida fuera del bastidor (2026-10-16): YA NO BLOQUEA.
