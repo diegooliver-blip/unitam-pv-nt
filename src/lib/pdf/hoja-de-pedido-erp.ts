@@ -596,7 +596,9 @@ export async function generarHojaDelPedidoRpt(
       r.t("UNIFORMES DE TAMPICO", 10, 55, { ancho: 180, size: 6, color: GRIS, centro: true });
     }
     r.t("Vendedor", 0, 80.3, { ancho: 100, bold: true });
-    r.t(h.vendedor, 0, 95.3, { ancho: 200 });
+    /* Nombre y correo en dos renglones (el SP los junta con CR LF): a 7 pt
+     * caben antes de «Enviado por» (a 8 se encimaban). */
+    r.t(h.vendedor, 0, 95.3, { ancho: 200, size: 7 });
     r.t("Enviado por", 1, 115.3, { ancho: 64.6, bold: true });
     r.t(h.paqueteria, 65.6, 115.3, { ancho: 134.4, bold: true });
     r.t(h.sucursalEnvio, 65.6, 133, { ancho: 134.4 });
@@ -622,7 +624,8 @@ export async function generarHojaDelPedidoRpt(
     fila("Pedido", h.folioPedido, 0, true);
     fila("Fecha de Captura", fechaErp(h.fechaCaptura), 16);
     fila("Fecha de Entrega", fechaErp(h.fechaEntrega), 32);
-    r.t("Fecha de Impresión", X, 48, { ancho: 91.7, bold: true });
+    /* La etiqueta más larga del bloque: a 7.5 pt cabe en sus 91.7 pt. */
+    r.t("Fecha de Impresión", X, 48, { ancho: 91.7, bold: true, size: 7.5 });
     r.t(fechaErp(ahora.toISOString()), X + 91.7, 48, { ancho: 138.4 });
     r.t(horaErp(ahora), X + 230.1, 48, { ancho: 67.8 });
     fila("Vigencia al", fechaErp(h.fechaVigencia), 64);
