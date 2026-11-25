@@ -656,3 +656,30 @@ export async function claveDelTextoSiFalta(
   await page.getByTestId(`clave-texto-${clave}`).click();
   await expect(page.getByTestId("texto-completo")).toBeVisible();
 }
+
+/** TEXTO NUEVO · «¿DÓNDE VA EL TEXTO?» (Diego, 24-nov vuelta 5). Con logotipos
+ *  en la prenda, el texto se coloca ANTES de capturarlo: se toca el chip del
+ *  lugar pedido. Si ya está colocado en otro lugar, «Cambiar» y el chip. Sin
+ *  `donde`, el primer lugar libre. */
+export async function colocarTexto(
+  page: Page,
+  donde: { pecho?: "izquierdo" | "derecho"; delLogo?: "arriba" | "abajo" } = {},
+): Promise<void> {
+  const prenda = page.getByTestId("prenda-del-texto");
+  await expect(prenda).toBeVisible();
+  if ((await prenda.getAttribute("data-elegido")) === "si") {
+    const lugar = (await page.getByTestId("texto-lugar-elegido").textContent()) ?? "";
+    const ya =
+      (!donde.pecho || lugar.includes(`Pecho ${donde.pecho}`)) &&
+      (!donde.delLogo || lugar.includes(`${donde.delLogo} del logotipo`));
+    if (ya) return;
+    await page.getByTestId("texto-cambiar-lugar").click();
+  }
+  const sel =
+    '[data-testid="donde-opcion"]' +
+    (donde.pecho ? `[data-lado="${donde.pecho}"]` : "") +
+    (donde.delLogo ? `[data-lado-del-logo="${donde.delLogo}"]` : "") +
+    ":enabled";
+  await page.locator(sel).first().click();
+  await expect(prenda).toHaveAttribute("data-elegido", "si");
+}

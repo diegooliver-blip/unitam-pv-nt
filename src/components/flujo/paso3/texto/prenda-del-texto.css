@@ -540,8 +540,10 @@ body:has(.texto-completo.tc-con-prenda)
 .pdt-zoom {
   position: absolute;
   z-index: 6;
+  /* Arriba a la derecha: abajo tapaba el logotipo cuando la prenda medía
+   * más que el marco (medido a 1536×730). */
+  top: 0.5rem;
   right: 0.5rem;
-  bottom: 0.5rem;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -630,4 +632,23 @@ body:has(.texto-completo.tc-con-prenda)
 }
 .texto-completo.tc-con-prenda .tc-regla {
   height: 1.75rem;
+}
+
+/* UN SOLO SCROLL (Diego, 24-nov vuelta 5: «no debe haber doble scroll»). Los
+ * renglones ya no tienen scroll propio: crecen con su contenido y el único
+ * scroll es el del momento del estudio; la prenda se queda pegada arriba
+ * (sticky) mientras se bajan los renglones, así la previa nunca se pierde. */
+@container (min-width: 640px) {
+  .texto-completo.tc-con-prenda .tc-campos {
+    contain: none;
+    overflow: visible;
+  }
+  .texto-completo.tc-con-prenda > .tc-rejilla {
+    align-items: start;
+  }
+  .texto-completo.tc-con-prenda .pdt {
+    position: sticky;
+    top: 0.5rem;
+    z-index: 2;
+  }
 }

@@ -9,6 +9,21 @@ import { alCarrito, clienteNuevo, cruzarElMarcado, sinCompuertaPorOmision } from
  * letra cambia el tamaño en la previa; (5) los colores son los del estudio de
  * hilos, en español. Corre en ipad, 1920 y 1536×730 (la PC de Diego). */
 
+/* Las capturas finales viven fuera del outputDir (que cada corrida borra). */
+const FINAL =
+  process.env.CAPTURAS_V95 ??
+  "C:/Users/SISTEM~1/AppData/Local/Temp/claude/8b89d31a2f6aa6e0/03539d75-2bdd-40fd-aa0f-70cfeaae42eb/scratchpad/texto5-final";
+/** Contenedores con scroll vertical real (Diego: «no debe haber doble scroll»). */
+const conScroll = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll("*")]
+      .filter((e) => {
+        const s = getComputedStyle(e);
+        return /(auto|scroll)/.test(s.overflowY) && e.scrollHeight > e.clientHeight + 2;
+      })
+      .map((e) => `${e.tagName}.${String(e.className).slice(0, 40)}`),
+  );
+
 const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
 const logo = (cve: string) => ({
   modo: "imagen",
@@ -77,6 +92,8 @@ for (const vista of ["propia", "1536x730"] as const)
     const opciones = page.locator('[data-testid="donde-opcion"]:enabled');
     expect(await opciones.count()).toBeGreaterThan(1);
     expect(await page.getByTestId("zona-del-texto").count()).toBeGreaterThan(1);
+    const tag = `${info.project.name}-${vista}`;
+    await page.screenshot({ path: `${FINAL}/${tag}-1-donde-va.png` });
     await page.locator('[data-testid="donde-opcion"][data-lado-del-logo="abajo"]').first().click();
 
     /* 2 · Elegido: sólo esa posición, ninguna otra zona pintada. */
@@ -86,11 +103,16 @@ for (const vista of ["propia", "1536x730"] as const)
     await page.getByTestId("texto-renglon-1").fill("JUAN PEREZ");
     await page.getByTestId("texto-renglon-2").fill("VENTAS");
     await expect(page.getByTestId("texto-colocado")).toBeVisible();
+    /* UN solo scroll como máximo en la pantalla del texto. */
+    const scrolls = await conScroll(page);
+    console.log("SCROLLS", tag, JSON.stringify(scrolls));
+    expect(scrolls.length, scrolls.join(" | ")).toBeLessThanOrEqual(1);
 
     /* 3 · Zoom con botones y rueda; desplazar la vista. */
     const lienzo = page.getByTestId("texto-lienzo");
     await page.getByTestId("texto-zoom-mas").click();
     await expect(page.getByTestId("texto-zoom-pct")).toHaveText("140%");
+    await page.screenshot({ path: `${FINAL}/${tag}-2-zoom.png` });
     const marco = page.getByTestId("texto-previa");
     const b = (await marco.boundingBox())!;
     await page.mouse.move(b.x + b.width * 0.2, b.y + b.height * 0.2);
@@ -138,7 +160,7 @@ for (const vista of ["propia", "1536x730"] as const)
     expect(nombres).toEqual(esperados);
     await hilos.nth(3).click();
     await expect(page.getByTestId("hilo-nombre-1")).toContainText(esperados[3]!.split("|")[1]!);
-    await page.screenshot({
-      path: `${test.info().outputDir}/v95-${info.project.name}-${vista}.png`,
-    });
+    await page.getByTestId("hilo-renglon-1").scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${FINAL}/${tag}-3-colores.png` });
+    expect((await conScroll(page)).length).toBeLessThanOrEqual(1);
   });

@@ -611,6 +611,7 @@ export function PrendaDelTexto({
                   className="pdt-opcion"
                   data-testid="donde-opcion"
                   data-clave={zona.clave}
+                  data-lado={zona.lado}
                   data-lado-del-logo={ladoLogo}
                   disabled={zona.ocupada}
                   onClick={() => colocar(zona, ladoLogo)}
