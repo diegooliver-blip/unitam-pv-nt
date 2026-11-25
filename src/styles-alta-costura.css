@@ -672,10 +672,12 @@ button.estudio-subpasos__paso[aria-disabled="true"] {
   color-scheme: dark;
   background: transparent;
   color: var(--vidrio-menu-tinta);
-  border-color: var(--vidrio-menu-borde);
+  /* Filo de una línea (más claro que los separadores de dentro), luz cenital
+   * en el canto de arriba y sombra amplia y suave: el menú de iOS. */
+  border-color: var(--vidrio-menu-filo);
   box-shadow:
     inset 0 1px 0 var(--vidrio-menu-luz),
-    var(--elevacion-4);
+    var(--vidrio-menu-sombra);
 
   --tela-tinta: var(--vidrio-menu-tinta);
   --tela-navy: var(--vidrio-menu-tinta);
@@ -711,6 +713,7 @@ button.estudio-subpasos__paso[aria-disabled="true"] {
   border-radius: inherit;
   pointer-events: none;
   background-color: var(--vidrio-menu-fondo);
+  background-image: var(--vidrio-menu-brillo);
   /* Por variable y con `!important`: es excepción explícita al apagado
    * general del desenfoque (styles-acabado.css), como el carrito del 23-nov. */
   -webkit-backdrop-filter: var(--vidrio-menu-desenfoque) !important;
@@ -721,6 +724,7 @@ button.estudio-subpasos__paso[aria-disabled="true"] {
  * lo lleva el elemento mismo. */
 .vidrio-menu.vidrio-menu--desplaza {
   background-color: var(--vidrio-menu-fondo);
+  background-image: var(--vidrio-menu-brillo);
   -webkit-backdrop-filter: var(--vidrio-menu-desenfoque) !important;
   backdrop-filter: var(--vidrio-menu-desenfoque) !important;
 }

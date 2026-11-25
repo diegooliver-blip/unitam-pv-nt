@@ -921,10 +921,10 @@
 .estudio-editor.estudio-editor[data-estudio="si"] [data-testid="paso-4"].vidrio-menu {
   position: relative;
   background: transparent;
-  border-color: var(--vidrio-menu-borde);
+  border-color: var(--vidrio-menu-filo);
   box-shadow:
     inset 0 1px 0 var(--vidrio-menu-luz),
-    var(--elevacion-4);
+    var(--vidrio-menu-sombra);
 }
 .estudio-editor.estudio-editor[data-estudio="si"] [data-testid="paso-4"].vidrio-menu::before {
   display: block;

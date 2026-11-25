@@ -162,24 +162,39 @@
   --vidrio-desenfoque: blur(20px) saturate(1.8);
 
   /* Vidrio de MENÚ (Diego, 2026-11-24: «el del carrito es blanco, ese y el de
-     todos los menús hazlo más gris oscuro»). Gris oscuro esmerilado para toda
-     superficie que flota (hojas laterales, menús, popovers); la letra pasa a
-     clara. Derivado de neutral-800/0/300, azure y los semánticos: ningún color
-     nuevo. Al 86 %, aun con blanco detrás (el peor caso) y sobre la capa de
-     renglón: tinta 7.5:1, tinta-2 6:1, acento/aviso ≥ 4.5:1. Receta: `.vidrio-menu`. */
-  --vidrio-menu-fondo: color-mix(in oklab, var(--color-neutral-800) 86%, transparent);
-  --vidrio-menu-solido: var(--color-neutral-800);
-  --vidrio-menu-capa: color-mix(in oklab, var(--color-neutral-0) 7%, transparent);
-  --vidrio-menu-capa-activa: color-mix(in oklab, var(--color-neutral-0) 11%, transparent);
-  --vidrio-menu-borde: color-mix(in oklab, var(--color-neutral-0) 16%, transparent);
-  --vidrio-menu-luz: color-mix(in oklab, var(--color-neutral-0) 22%, transparent);
+     todos los menús hazlo más gris oscuro»; noche 2: «con MENOS transparencia y
+     ligeramente MÁS CLAROS, que parezca frosty glass como en iOS de Apple»).
+     Material oscuro de los menús contextuales de iOS/macOS: gris carbón (mitad
+     neutral-700, mitad neutral-800) al 90 %, desenfoque grande con saturación
+     ~180 %, filo claro de una línea, brillo cenital sutil, sombra amplia y
+     separadores tenues. Derivado de neutral-0/50/200/700/800/950, azure y los
+     semánticos: ningún color nuevo. Peor caso medido (blanco detrás + franja
+     del brillo + renglón activo): tinta 6.2:1, tinta-2 5.0:1, acento 4.6:1,
+     peligro 4.6:1, aviso 4.8:1; chip activo (azure) con tinta 6.7:1.
+     Receta: `.vidrio-menu`. */
+  --vidrio-menu-solido: color-mix(in oklab, var(--color-neutral-700) 50%, var(--color-neutral-800));
+  --vidrio-menu-fondo: color-mix(in oklab, var(--vidrio-menu-solido) 90%, transparent);
+  --vidrio-menu-brillo: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--color-neutral-0) 5%, transparent),
+    transparent 96px
+  );
+  --vidrio-menu-capa: color-mix(in oklab, var(--color-neutral-0) 6%, transparent);
+  --vidrio-menu-capa-activa: color-mix(in oklab, var(--color-neutral-0) 10%, transparent);
+  --vidrio-menu-borde: color-mix(in oklab, var(--color-neutral-0) 10%, transparent);
+  --vidrio-menu-filo: color-mix(in oklab, var(--color-neutral-0) 18%, transparent);
+  --vidrio-menu-luz: color-mix(in oklab, var(--color-neutral-0) 20%, transparent);
+  --vidrio-menu-sombra:
+    0 2px 6px color-mix(in oklab, var(--color-neutral-950) 14%, transparent),
+    0 12px 28px -6px color-mix(in oklab, var(--color-neutral-950) 22%, transparent),
+    0 40px 90px -20px color-mix(in oklab, var(--color-neutral-950) 38%, transparent);
   --vidrio-menu-tinta: var(--color-neutral-50);
   --vidrio-menu-tinta-2: var(--color-neutral-200);
-  --vidrio-menu-acento: color-mix(in oklab, var(--color-unitam-azure) 40%, var(--color-neutral-0));
+  --vidrio-menu-acento: color-mix(in oklab, var(--color-unitam-azure) 26%, var(--color-neutral-0));
   --vidrio-menu-acento-capa: color-mix(in oklab, var(--color-unitam-azure) 34%, transparent);
-  --vidrio-menu-peligro: color-mix(in oklab, var(--color-danger-500) 40%, var(--color-neutral-0));
-  --vidrio-menu-aviso: color-mix(in oklab, var(--color-warning-500) 60%, var(--color-neutral-0));
-  --vidrio-menu-desenfoque: blur(24px) saturate(1.6);
+  --vidrio-menu-peligro: color-mix(in oklab, var(--color-danger-500) 26%, var(--color-neutral-0));
+  --vidrio-menu-aviso: color-mix(in oklab, var(--color-warning-500) 42%, var(--color-neutral-0));
+  --vidrio-menu-desenfoque: blur(36px) saturate(1.8);
 
   /* Luz de aparador (ola 2): la tela recibe luz para que el vidrio tenga algo
      que esmerilar. Pozos de brand-100 y azure, viñeta navy en las orillas. */
