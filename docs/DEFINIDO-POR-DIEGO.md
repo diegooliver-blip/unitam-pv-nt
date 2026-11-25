@@ -2773,3 +2773,7 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   regresa (`useArrastreDelLogo` `noDisponible`, `Editor.tsx` R5).
 - **«¿Dónde va el texto?» nombra la altura** cuando el pecho no tiene logotipo: «Pecho derecho · arriba / abajo»
   según la descripción del ERP, nunca dos opciones iguales.
+- **«Subir nuevo bordado» → Texto (1 o 2 renglones) funciona desde el estudio** (Diego: «no me deja hacer nada…
+  reestructura esta pestaña para agregar un nuevo texto de 1 y 2 renglones desde el estudio»): elegida la clave,
+  «¿Dónde va el texto?» enseña las posiciones válidas del pecho (chips y zonas sobre la prenda), se escribe, «Listo»
+  y el texto queda en su clave del ERP. La pestaña cabe dentro de la ventana (nada cortado a los lados a 1536×730).

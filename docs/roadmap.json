@@ -848,6 +848,10 @@
     {
       "fecha": "2026-11-25T10:30:00-06:00",
       "texto": "Texto: al arrastrarlo en el estudio, toda zona fuera del pecho (manga, cuello, bolsa…) se ve «no disponible» y soltar ahí lo regresa (antes se iluminaba como disponible); «¿Dónde va el texto?» ya no repite «Pecho derecho»: dice «arriba» o «abajo» según el ERP. Reproducido en producción a 1536×730 antes y después."
+    },
+    {
+      "fecha": "2026-11-25T12:30:00-06:00",
+      "texto": "«Subir nuevo bordado» → Texto arreglado: el cajón nuevo nacía «sin posición» y la previa no pintaba ninguna zona (sin opciones ni puntos, no se podía hacer nada). Ahora salen los lugares del pecho para 1 y 2 renglones, se escribe y «Listo» lo deja en su clave; la pestaña cabe en la ventana a 1536×730."
     }
   ]
 }

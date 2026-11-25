@@ -262,6 +262,15 @@
   max-width: none;
   margin-inline: calc((100% - var(--tc-ancho)) / 2);
 }
+/* DENTRO DE «SUBIR NUEVO BORDADO» (Diego, 25-nov: «esta pestaña está mal
+ * escalada»): la ventana mide min(1100px, 100vw − 48px) con 24 px de relleno
+ * por lado (estudio-de-bordado.css, `[data-ventana]`). Con el ancho de la
+ * pantalla el texto se salía por los dos lados y cortaba la pregunta, «Cambiar»
+ * y los renglones; aquí mide exactamente lo de adentro de la ventana. */
+.estudio-editor[data-ventana="si"] .texto-completo.tc-con-prenda {
+  --tc-ancho: calc(min(1100px, 100vw - 48px) - 48px);
+  padding-bottom: 16px;
+}
 @container (min-width: 640px) {
   /* LA PESTAÑA COMPLETA (Diego, 24-nov vuelta 3: «cortada, sin ocupar la
    * totalidad»). La columna de la prenda mide lo que de verdad mide la prenda

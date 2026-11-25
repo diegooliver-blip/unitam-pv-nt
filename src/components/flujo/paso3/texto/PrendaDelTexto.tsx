@@ -171,8 +171,13 @@ export function PrendaDelTexto({
     const itemEn = (clave: string, ladoLogo?: LadoDelLogo) => {
       const e: Record<string, Eleccion> = { ...base };
       delete e[pos.clave];
+      /* «Subir nuevo bordado → Texto» nace en un cajón `sinPosicion` (Editor,
+       * nuevo bordado): sin quitarle la marca, la escena no lo pinta en
+       * ninguna zona y «¿Dónde va el texto?» salía sin opciones ni zonas
+       * (Diego, 25-nov: «no me deja hacer nada»). */
       e[clave] = {
         ...el,
+        sinPosicion: undefined,
         texto: { ...t, texto: escrito, lado: ladoLogo, separacionCm: undefined },
       };
       try {
