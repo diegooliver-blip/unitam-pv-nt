@@ -44,6 +44,9 @@ export function ladoParaPantalla(pxEnPantalla: number, dpr = 1): number {
 const MAX_A_LA_VEZ = 2;
 let activos = 0;
 const cola: Array<() => void> = [];
+/* EL MÁS NUEVO PRIMERO (2026-11-24, v74): la cola era FIFO y la prenda recién
+ * generada esperaba ~3 s detrás de vistas que se pidieron antes y que ya nadie
+ * enseña. Lo último que se pidió es lo que está en pantalla. */
 async function turno<T>(f: () => Promise<T>): Promise<T> {
   if (activos >= MAX_A_LA_VEZ) await new Promise<void>((ok) => cola.push(ok));
   activos++;
@@ -51,8 +54,31 @@ async function turno<T>(f: () => Promise<T>): Promise<T> {
     return await f();
   } finally {
     activos--;
-    cola.shift()?.();
+    cola.pop()?.();
   }
+}
+
+/* ── Quién espera cada vista: sin nadie, se cancela ─────────────────── */
+const INTERES = new Map<string, number>();
+const CANCELAR = new Map<string, AbortController>();
+function soltarInteres(llave: string) {
+  const n = (INTERES.get(llave) ?? 1) - 1;
+  if (n > 0) {
+    INTERES.set(llave, n);
+    return;
+  }
+  INTERES.delete(llave);
+  /* Un microtick de gracia: un re-render que suelta y vuelve a pedir la misma
+   * llave (StrictMode, cambio de props) no la cancela. */
+  queueMicrotask(() => {
+    if (INTERES.has(llave)) return;
+    const c = CANCELAR.get(llave);
+    if (!c) return;
+    CANCELAR.delete(llave);
+    /* Fuera de «en curso» ya: quien la pida después empieza otra. */
+    EN_CURSO.delete(llave);
+    c.abort();
+  });
 }
 
 /* ── El worker que clasifica y quita la tela ────────────────────────── */
@@ -129,7 +155,7 @@ export function pantallaParaVista(pxEnPantalla: number, dpr = 1): number {
 }
 
 const LISTAS = new Map<string, VistaBordadaHD | null>();
-const EN_CURSO = new Map<string, Promise<VistaBordadaHD | null>>();
+const EN_CURSO = new Map<string, Promise<VistaBordadaHD | null | undefined>>();
 const TOPE = 60;
 
 export function llaveVistaBordada(src: string, op: OpcionesVista): string {
@@ -197,12 +223,29 @@ async function medir(url: string): Promise<{ w: number; h: number }> {
   return { w: img.naturalWidth || 1, h: img.naturalHeight || 1 };
 }
 
-export function vistaBordada(src: string, op: OpcionesVista): Promise<VistaBordadaHD | null> {
+/** `senal`: quien la pide ya no la va a mostrar (se desmontó). Cuando ya
+ *  nadie la espera, el trabajo se cancela —en la cola o en el motor— y NO se
+ *  guarda en la caché: si se vuelve a pedir, se calcula. Una cancelada
+ *  resuelve `undefined` («todavía no hay»), no `null` («no se pudo»). */
+export function vistaBordada(
+  src: string,
+  op: OpcionesVista,
+  senal?: AbortSignal,
+): Promise<VistaBordadaHD | null | undefined> {
   const llave = llaveVistaBordada(src, op);
   if (LISTAS.has(llave)) return Promise.resolve(LISTAS.get(llave) ?? null);
+  if (senal) {
+    if (senal.aborted) return Promise.resolve(undefined);
+    INTERES.set(llave, (INTERES.get(llave) ?? 0) + 1);
+    senal.addEventListener("abort", () => soltarInteres(llave), { once: true });
+  }
   const hay = EN_CURSO.get(llave);
   if (hay) return hay;
-  const p = turno(async (): Promise<VistaBordadaHD | null> => {
+  const corte = new AbortController();
+  if (senal) CANCELAR.set(llave, corte);
+  const cancelada = Symbol("cancelada");
+  const p = turno(async (): Promise<VistaBordadaHD | null | typeof cancelada> => {
+    if (corte.signal.aborted) return cancelada;
     try {
       /* La CSP (connect-src 'self') no deja `fetch` ni a un data: URL ni al
        * blob de logotipos del NT: el data: se decodifica aquí y lo demás se
@@ -210,33 +253,40 @@ export function vistaBordada(src: string, op: OpcionesVista): Promise<VistaBorda
       const arte = src.startsWith("data:") ? blobDeDataUrl(src) : await blobPorImagen(src);
       if (!arte) return null;
       const r = await preparar(arte, op.lado);
+      if (corte.signal.aborted) return cancelada;
       if (!r || !r.ok || r.camino === "ninguno" || !r.png) return null;
       let png = r.png;
       if (r.camino === "motor") {
         const motor = await import("./motor-hd").catch(() => null);
         if (!motor) return null;
         png = (
-          await motor.renderBordadoHD(r.png, {
-            ladoMayor: op.lado,
-            ...(op.anchoMm ? { anchoMm: op.anchoMm } : {}),
-            ...(op.hilos?.length ? { hilos: [...op.hilos] } : {}),
-            ...(op.pantalla ? { ladoPantalla: op.pantalla } : {}),
-          })
+          await motor.renderBordadoHD(
+            r.png,
+            {
+              ladoMayor: op.lado,
+              ...(op.anchoMm ? { anchoMm: op.anchoMm } : {}),
+              ...(op.hilos?.length ? { hilos: [...op.hilos] } : {}),
+              ...(op.pantalla ? { ladoPantalla: op.pantalla } : {}),
+            },
+            { senal: corte.signal },
+          )
         ).blob;
       }
       const url = URL.createObjectURL(png);
       const { w, h } = await medir(url);
       return { url, clase: r.clase, camino: r.camino, ancho: w, alto: h };
     } catch {
-      return null;
+      return corte.signal.aborted ? cancelada : null;
     }
-  });
-  EN_CURSO.set(llave, p);
-  void p.then((v) => {
-    EN_CURSO.delete(llave);
+  }).then((v): VistaBordadaHD | null | undefined => {
+    if (EN_CURSO.get(llave) === p) EN_CURSO.delete(llave);
+    if (CANCELAR.get(llave) === corte) CANCELAR.delete(llave);
+    if (v === cancelada) return undefined;
     LISTAS.set(llave, v);
     podar();
+    return v;
   });
+  EN_CURSO.set(llave, p);
   return p;
 }
 
