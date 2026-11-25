@@ -2859,3 +2859,11 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   salen los nombres de las prendas, sólo su precio»). Sustituye 2026-11-19 «la tarjeta no lleva el nombre».
 - **La hoja del pedido no parpadea**: sólo se redibuja con un cambio real de ancho (> 24 px) y la barra de
   desplazamiento tiene su espacio reservado.
+
+## 2026-11-25 (noche 3) · El QR funciona en IIS por http://IP
+
+- **El QR y toda función de servidor funcionan detrás de IIS por `http://<ip>:<puerto>`** (Diego: «no me deja ni
+  a mí ni a nadie leer el código QR»). Causa: la protección CSRF del framework devolvía 403 porque por http el
+  navegador no manda `Sec-Fetch-Site` y Node (detrás del proxy) ve 127.0.0.1. Ahora vale el Origin/Referer de la
+  red interna cuando la petición llega por el proxy local; una página de internet sigue bloqueada
+  (`src/lib/csrf-detras-de-proxy.ts`).

@@ -4,6 +4,7 @@ import { renderErrorPage } from "./lib/error-page";
 import { aplicarCabecerasDeSeguridad } from "./lib/cabeceras-seguridad";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 import { contextoDePlataforma } from "@/server/plataforma/contexto";
+import { origenDelSitio } from "@/lib/csrf-detras-de-proxy";
 
 /* CSP, Permissions-Policy e higiene sobre CADA respuesta que sale de la app.
  * Va el primero de la cadena a propósito: así también firma la página de error
@@ -36,6 +37,10 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
 // from cross-site requests.
 const csrfMiddleware = createCsrfMiddleware({
   filter: (ctx) => ctx.handlerType === "serverFn",
+  /* Detrás de IIS por http://IP no llega `Sec-Fetch-Site` y Node ve
+   * 127.0.0.1: el Origin/Referer de la red interna vale (`csrf-detras-de-proxy.ts`,
+   * 2026-11-25: el QR daba 403 en todas las sucursales). */
+  origin: (valor, ctx) => origenDelSitio(valor, ctx.request),
 });
 
 /* Funciones de servidor: `attachSupabaseAuth` pone el bearer en el navegador;
