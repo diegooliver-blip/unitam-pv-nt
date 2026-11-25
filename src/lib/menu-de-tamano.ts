@@ -14,7 +14,13 @@
  * las tallas de la partida salvo `soloEsta`, así que las tallas con la misma
  * elección son, de hecho, una sola decisión: van en una fila. Si una talla
  * difiere (se cambió con `soloEsta`), tiene fila propia y se edita sola. */
-import { cmDeTamano, precioBordado, type PosicionPrevia, type TamanoBordado } from "@/lib/bordado";
+import {
+  cmDeTamano,
+  cmQueSePinta,
+  precioBordado,
+  type PosicionPrevia,
+  type TamanoBordado,
+} from "@/lib/bordado";
 import type { ArteAjustado, Eleccion, Partida } from "@/lib/calculo";
 import { formatoMXN, type Lista } from "@/lib/precios";
 import { NOMBRE_TAMANO, sinPrecio } from "@/lib/variantes-logo";
@@ -42,7 +48,9 @@ export function medidaEnTextoDelTamano(
 ): string {
   const m = medidaDelAjuste(el);
   if (m) return `${m.anchoCm.toFixed(1)} × ${m.altoCm.toFixed(1)} cm`;
-  const cm = cmDeTamano(pos, el.tamano);
+  /* Un tamaño que ya no existe en la posición (Mediano en pecho de 13, tres
+   * medidas del 2026-11-25) enseña el cm del más grande que sí existe. */
+  const cm = cmQueSePinta(pos, el.tamano);
   return cm != null ? `${cm} cm` : "sin medida";
 }
 

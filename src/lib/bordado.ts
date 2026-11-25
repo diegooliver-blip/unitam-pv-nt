@@ -25,7 +25,9 @@ import { cargoDigitalizacion, type Lista } from "@/lib/precios";
 export type TamanoBordado = "chico" | "mediano" | "grande";
 export type ModoBordado = "imagen" | "texto";
 
-/** Factores con los que se compone el bordado sobre la prenda. */
+/** Factores con los que se componía el bordado sobre la prenda. Desde el
+ *  2026-11-25 (noche) el cm de cada tamaño sale de `RANGO_DE_TAMANO`; el
+ *  factor con cm real ya no se usa (se conserva como histórico). */
 export const FACTOR_CON_CM_REAL: Record<TamanoBordado, number> = {
   chico: 0.65,
   mediano: 0.82,
@@ -361,11 +363,62 @@ export function encuadreEnVista(
   };
 }
 
-/** cm real de un tamaño PARA UNA POSICIÓN. `null` cuando esa posición no trae
- * medida capturada: ahí no se promete ningún cm en vez de inventarlo. */
+/* ── 2026-11-25 (noche) · TRES MEDIDAS DE BORDADO (orden de Diego) ──────────
+ * «Los logotipos sólo tienen 3 medidas: CHICO que es máximo hasta 13 cm,
+ * MEDIANO de 13 a 20 cm y GRANDE hasta 28 cm… para pecho izquierdo o derecho
+ * sólo existe técnicamente BORDADO CHICO, porque su aro llega máximo a 13 cm.»
+ * Rangos por lado mayor = los umbrales de `CalculaTamanoLogotipo`
+ * (`ManualMedidasEditor.cs:1832-1850`: ≤13 Chico, >13 y ≤20 Mediano, >20
+ * Grande). El tope de 28 del Grande es el aro más grande del ERP
+ * (`spu_MedidasAros_Lkp.sql`: 5.5, 8.5, 11, 13, 28; `ObtieneAroPorMedida`
+ * `:870-872` manda todo lo de más de 28 al aro de 28); como tope de TAMAÑO es
+ * orden de Diego (el ERP clasifica >20 como Grande sin techo).
+ * SUSTITUYE las tarjetas escaladas (maxCm × 0.65 / 0.82 / 1: pecho 8.5 · 10.7
+ * · 13). Ver `conocimiento/logotipo/14-tres-medidas-de-bordado.md`. */
+export const RANGO_DE_TAMANO: Record<TamanoBordado, { desdeCm: number; hastaCm: number }> = {
+  chico: { desdeCm: 0, hastaCm: 13 },
+  mediano: { desdeCm: 13, hastaCm: 20 },
+  grande: { desdeCm: 20, hastaCm: 28 },
+};
+export const TOPE_DEL_BORDADO_CM = RANGO_DE_TAMANO.grande.hastaCm;
+
+/** El tamaño de un logotipo por su lado mayor (rangos de arriba); null si
+ *  no mide o si pasa de 28 cm. */
+export function tamanoPorLadoMayor(mayorCm: number): TamanoBordado | null {
+  if (!(mayorCm > 0)) return null;
+  for (const t of ["chico", "mediano", "grande"] as const)
+    if (mayorCm <= RANGO_DE_TAMANO[t].hastaCm) return t;
+  return null;
+}
+
+/** Los tamaños que existen en una posición de máximo `maxCm`: los que tienen
+ *  algo de su rango dentro (pecho 13 → sólo Chico; 18 → Chico y Mediano).
+ *  Sin medida del ERP no se inventa tope: los tres. */
+export function tamanosQueCaben(maxCm: number | null | undefined): TamanoBordado[] {
+  const todos = ["chico", "mediano", "grande"] as const;
+  return maxCm == null ? [...todos] : todos.filter((t) => maxCm > RANGO_DE_TAMANO[t].desdeCm);
+}
+
+/** cm de un tamaño PARA UNA POSICIÓN: el máximo de su rango que cabe en la
+ *  posición (`min(maxCm, hasta)`). `null` si la posición no trae medida (no
+ *  se inventa) o si ese tamaño no existe en ella (pecho de 13 → Mediano null). */
 export function cmDeTamano(pos: PosicionPrevia | null, tamano: TamanoBordado): number | null {
   if (!pos || pos.maxCm == null) return null;
-  return Math.round(pos.maxCm * FACTOR_CON_CM_REAL[tamano] * 10) / 10;
+  const r = RANGO_DE_TAMANO[tamano];
+  if (!(pos.maxCm > r.desdeCm)) return null;
+  return Math.round(Math.min(pos.maxCm, r.hastaCm) * 10) / 10;
+}
+
+/** El cm que se pinta para un tamaño en una posición: el suyo, o —si ese
+ *  tamaño no existe ahí (Grande en pecho de 13)— el del más grande que sí.
+ *  Nunca más que la posición; null sin medida del ERP. */
+export function cmQueSePinta(pos: PosicionPrevia | null, tamano: TamanoBordado): number | null {
+  if (!pos || pos.maxCm == null) return null;
+  return (
+    cmDeTamano(pos, tamano) ??
+    cmDeTamano(pos, tamanosQueCaben(pos.maxCm).slice(-1)[0] ?? "chico") ??
+    Math.round(pos.maxCm * 10) / 10
+  );
 }
 
 /** Ancho del overlay en % de la foto, escalado por el tamaño elegido. */
@@ -374,7 +427,12 @@ export function anchoPreviaPct(
   tamano: TamanoBordado,
   vistaMostrada = "Frente",
 ): number {
-  const factor = pos.maxCm != null ? FACTOR_CON_CM_REAL[tamano] : FACTOR_ESTIMADO[tamano];
+  /* Con medida del ERP: la proporción del cm del tamaño (rangos del
+   * 2026-11-25) sobre el máximo; un tamaño que no existe ahí se pinta como el
+   * más grande que sí (nunca más que la posición). */
+  const cm = cmQueSePinta(pos, tamano);
+  const factor =
+    pos.maxCm != null && cm != null && pos.maxCm > 0 ? cm / pos.maxCm : FACTOR_ESTIMADO[tamano];
   return encuadreEnVista(pos, vistaMostrada).anchoMaxPct * factor;
 }
 

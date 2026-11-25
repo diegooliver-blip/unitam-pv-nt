@@ -105,19 +105,20 @@ const sinAjuste: {
   /** Manga larga: los brazos cuelgan junto al torso (ver `torsoEntreBrazos`). */
   brazos?: boolean;
 }[] = [
+  /* Tres medidas (Diego, 2026-11-25 noche): en pecho (aro 13) sólo existe
+   * Chico; los casos que medían el Mediano de pecho ahora miden su Chico. */
   { sku: "PLCSTPCJ6310C", pos: "Pecho izquierdo", tam: "chico", vista: "Frente" },
-  { sku: "PLCSTPCJ6310C", pos: "Pecho izquierdo", tam: "mediano", vista: "Frente" },
   { sku: "PLCSTPCJ6310C", pos: "Frente centrado", tam: "chico", vista: "Frente" },
   { sku: "PLCSTPCJ6310C", pos: "Espalda", tam: "grande", vista: "Espalda" },
   { sku: "CACSMC0A2203C", pos: "Pecho izquierdo", tam: "chico", vista: "Frente" },
-  { sku: "CACSMC0A2203C", pos: "Pecho derecho", tam: "mediano", vista: "Frente" },
+  { sku: "CACSMC0A2203C", pos: "Pecho derecho", tam: "chico", vista: "Frente" },
   /* LAS FAMILIAS QUE SE PINTABAN CON EL ENCUADRE (Diego, 2026-11-16: «en la
    * camisa se ve más chico el logotipo»): camisa ejecutiva y CAVSML de manga
    * larga, filipina y chaleco salían 28–35 % chicos contra su torso. */
-  { sku: "CAEJSMCO0101C", pos: "Pecho izquierdo", tam: "mediano", vista: "Frente" },
-  { sku: "CAVSML0F4301C", pos: "Pecho izquierdo", tam: "mediano", vista: "Frente", brazos: true },
-  { sku: "FICSMCUB5501U", pos: "Pecho izquierdo", tam: "mediano", vista: "Frente" },
-  { sku: "JCCSCC0D0319D", pos: "Pecho izquierdo", tam: "mediano", vista: "Frente" },
+  { sku: "CAEJSMCO0101C", pos: "Pecho izquierdo", tam: "chico", vista: "Frente" },
+  { sku: "CAVSML0F4301C", pos: "Pecho izquierdo", tam: "chico", vista: "Frente", brazos: true },
+  { sku: "FICSMCUB5501U", pos: "Pecho izquierdo", tam: "chico", vista: "Frente" },
+  { sku: "JCCSCC0D0319D", pos: "Pecho izquierdo", tam: "chico", vista: "Frente" },
 ];
 for (const c of sinAjuste) {
   const f = posicionesDelMapa(c.sku).find((x) => x.nombre === c.pos);

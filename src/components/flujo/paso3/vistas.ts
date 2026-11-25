@@ -1,4 +1,4 @@
-import { anchoPreviaPct, cmDeTamano, encuadreEnVista } from "@/lib/bordado";
+import { anchoPreviaPct, cmQueSePinta as cmDeTamano, encuadreEnVista } from "@/lib/bordado";
 import { type Eleccion } from "@/lib/pedido-erp";
 import { PCT_POR_CM_FRENTE } from "@/lib/mapa-de-posiciones";
 import { urlArteLogo, nombreDeLogo } from "@/lib/logos-norte-url";

@@ -309,7 +309,9 @@ export function MenuDeTamano({
     mediano: cmDeTamano(pos, "mediano"),
     grande: cmDeTamano(pos, "grande"),
   };
-  const conTarjetas = tarjetas.chico != null && tarjetas.mediano != null && tarjetas.grande != null;
+  /* Tres medidas (Diego, 2026-11-25 noche): con medida del ERP la tarjeta de
+   * Chico siempre existe; Mediano y Grande sólo si la posición pasa de 13 / 20. */
+  const conTarjetas = tarjetas.chico != null;
   /* En la copia de «Comprar otra vez» la sugerida NO corre: la medida es la
    * de la compra; si no se conoce, se declara pendiente (chip), no se
    * rellena. Un logotipo de otra sucursal sí la lee de su arte (como antes
@@ -708,49 +710,55 @@ export function MenuDeTamano({
                 </p>
               )}
               <div className="menu-tam__segmentos">
-                {opcionesTamanoDe(el.tipo).map((t) => {
-                  const pp = precioPorPieza(el.tipo, t.valor, lista);
-                  /* Medida congelada: la tarjeta dice la medida que se borda, no la del escalón. */
-                  const cm = numeroDeLaTarjeta(
-                    el,
-                    t.valor,
-                    medidaEnTextoDelTamano({ tamano: t.valor }, pos),
-                  );
-                  return (
-                    <button
-                      key={t.valor}
-                      type="button"
-                      data-testid="tamano-segmento"
-                      data-tamano={t.valor}
-                      aria-pressed={
-                        medidaManda ? escalonCobrado(el) === t.valor : el.tamano === t.valor
-                      }
-                      disabled={!edicion.tamano}
-                      title={edicion.motivo ?? undefined}
-                      className="menu-tam__seg"
-                      onClick={() => {
-                        /* Sin medida del ERP en la posición el botón no puede mover
-                         * la medida escrita: manda ella, y se dice (hallazgo 27). */
-                        if (medidaManda) {
-                          setMedidaMandaEn(fila.id);
-                          return;
+                {opcionesTamanoDe(el.tipo)
+                  /* Sólo los tamaños que existen en ESTA posición y talla
+                   * (Diego, 2026-11-25 noche: «para pecho sólo existe Chico»);
+                   * el elegido se queda a la vista aunque ya no exista, para
+                   * que no desaparezca lo que se cobra. */
+                  .filter((t) => !conTarjetas || tarjetas[t.valor] != null || t.valor === el.tamano)
+                  .map((t) => {
+                    const pp = precioPorPieza(el.tipo, t.valor, lista);
+                    /* Medida congelada: la tarjeta dice la medida que se borda, no la del escalón. */
+                    const cm = numeroDeLaTarjeta(
+                      el,
+                      t.valor,
+                      medidaEnTextoDelTamano({ tamano: t.valor }, pos),
+                    );
+                    return (
+                      <button
+                        key={t.valor}
+                        type="button"
+                        data-testid="tamano-segmento"
+                        data-tamano={t.valor}
+                        aria-pressed={
+                          medidaManda ? escalonCobrado(el) === t.valor : el.tamano === t.valor
                         }
-                        setPedidoTam({ filaId: fila.id, pedido: t.valor });
-                        /* Con la medida sugerida, el tamaño nuevo la recalcula. */
-                        onCambiar(
-                          fila,
-                          enSugerida
-                            ? { tamano: t.valor }
-                            : parcheDeTamano(el, pos, t.valor, arteConMedidaDeTamano),
-                        );
-                      }}
-                    >
-                      <span className="menu-tam__seg-nombre">{t.etiqueta}</span>
-                      <span className="menu-tam__num">{cm}</span>
-                      <span className="menu-tam__num menu-tam__seg-precio">{pp.texto}</span>
-                    </button>
-                  );
-                })}
+                        disabled={!edicion.tamano}
+                        title={edicion.motivo ?? undefined}
+                        className="menu-tam__seg"
+                        onClick={() => {
+                          /* Sin medida del ERP en la posición el botón no puede mover
+                           * la medida escrita: manda ella, y se dice (hallazgo 27). */
+                          if (medidaManda) {
+                            setMedidaMandaEn(fila.id);
+                            return;
+                          }
+                          setPedidoTam({ filaId: fila.id, pedido: t.valor });
+                          /* Con la medida sugerida, el tamaño nuevo la recalcula. */
+                          onCambiar(
+                            fila,
+                            enSugerida
+                              ? { tamano: t.valor }
+                              : parcheDeTamano(el, pos, t.valor, arteConMedidaDeTamano),
+                          );
+                        }}
+                      >
+                        <span className="menu-tam__seg-nombre">{t.etiqueta}</span>
+                        <span className="menu-tam__num">{cm}</span>
+                        <span className="menu-tam__num menu-tam__seg-precio">{pp.texto}</span>
+                      </button>
+                    );
+                  })}
               </div>
               {(() => {
                 /* MEDIDA LIBRE CON LÍMITE DEL BASTIDOR (Diego, 2026-10-15). Clasifica

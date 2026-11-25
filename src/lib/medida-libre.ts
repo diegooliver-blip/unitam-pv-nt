@@ -308,13 +308,18 @@ const RANGO: Record<TamanoBordado, number> = { chico: 0, mediano: 1, grande: 2 }
 const TOPE_DECIMOS = 600; // 60 cm: más que cualquier bastidor del ERP.
 
 /** Los cm que enseñan las tarjetas Chico/Mediano/Grande de 4.3 en ESA
- *  posición (`cmDeTamano`: maxCm del ERP × factor del tamaño). */
+ *  posición (`cmDeTamano`). Desde el 2026-11-25 (noche, Diego: «sólo 3
+ *  medidas») son los rangos fijos por lado mayor —Chico ≤ 13, Mediano ≤ 20,
+ *  Grande ≤ 28— acotados al máximo de la posición; el tamaño que no existe en
+ *  ella es null (pecho de 13: sólo Chico). Sustituye maxCm × factor. */
 export type TarjetasDeTamano = Record<TamanoBordado, number | null>;
 
 /** El tamaño cuyo tope de tarjeta alcanza el lado mayor (el más chico que
- *  alcanza); null si pasa del de Grande o si falta alguna tarjeta. Es la
- *  MISMA fuente que se enseña en los botones, para que «Entra en X» y la
- *  tarjeta digan lo mismo (coordinación, 2026-10-16). */
+ *  alcanza, saltando los que no existen en la posición); null si pasa del
+ *  más grande que existe. Es la MISMA fuente que se enseña en los botones,
+ *  para que «Entra en X» y la tarjeta digan lo mismo (coordinación,
+ *  2026-10-16). Con tarjetas de rango (2026-11-25) da lo mismo que
+ *  `CalculaTamanoLogotipo` (≤13 / ≤20 / >20) dentro de la posición. */
 export function tamanoPorTarjetas(
   anchoCm: number,
   altoCm: number,
@@ -323,9 +328,15 @@ export function tamanoPorTarjetas(
   const mayor = Math.max(anchoCm, altoCm);
   for (const k of ["chico", "mediano", "grande"] as const) {
     const cm = t[k];
-    if (cm == null) return null;
+    if (cm == null) continue;
     if (mayor <= cm) return k;
   }
+  return null;
+}
+
+/** El tamaño más grande que existe en esas tarjetas (o null si ninguna). */
+export function mayorTamanoDeTarjetas(t: TarjetasDeTamano): TamanoBordado | null {
+  for (const k of ["grande", "mediano", "chico"] as const) if (t[k] != null) return k;
   return null;
 }
 
@@ -354,7 +365,10 @@ export function medidaSugerida(
   };
   /* Con las tarjetas del menú (cm por tamaño en ESA posición): el lado mayor
    * no pasa de la del tamaño elegido y la clase sale de las mismas tarjetas. */
-  const tope = tarjetas?.[tamano] ?? null;
+  /* Un tamaño que no existe en la posición (Mediano en pecho de 13) lleva al
+   * máximo del más grande que sí existe (2026-11-25). */
+  const mayorDisp = tarjetas ? mayorTamanoDeTarjetas(tarjetas) : null;
+  const tope = tarjetas ? (tarjetas[tamano] ?? (mayorDisp ? tarjetas[mayorDisp] : null)) : null;
   if (tarjetas && tope != null) {
     const valeT = (d: number) => d / 10 <= tope && revisar(d).rev.cabe;
     if (!valeT(1)) return null;

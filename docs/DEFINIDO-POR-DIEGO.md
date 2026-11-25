@@ -2838,3 +2838,12 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
 - **«¿Dónde va el texto?» enseña TODAS las posiciones de texto válidas** para la clave elegida: las que no son
   fantasma salen como punto en la prenda y como opción con su descripción del ERP; y el texto se puede
   **arrastrar** («Arrastra «…» a la prenda») hasta un fantasma o un punto, además de tocarlo.
+## 2026-11-25 (noche) · Tres medidas de bordado
+
+- **Sólo tres medidas para todo bordado, por lado mayor** (2026-11-25): Chico ≤ 13 cm, Mediano > 13 y
+  ≤ 20 cm, Grande > 20 y ≤ 28 cm; nada arriba de 28. En cada posición (y talla, con la medida del ERP
+  vivo o del catálogo local) sólo se ofrecen los tamaños cuyo rango cabe: pecho (aro 13) → sólo Chico;
+  máximo 18 → Chico y Mediano (hasta 18). Elegir un tamaño lleva la medida al máximo de su rango que
+  cabe, con la proporción del arte. El cobro sigue saliendo de la clasificación del ERP.
+  **Sustituye** las tarjetas escaladas `maxCm × 0.65 / 0.82 / 1` (pecho: Chico 8.5 · Mediano 10.7 ·
+  Grande 13). Evidencia: `conocimiento/logotipo/14-tres-medidas-de-bordado.md`.

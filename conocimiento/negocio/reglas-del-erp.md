@@ -13,6 +13,10 @@ Contratos hacia el NT: `contrato-logotipo-nt.md` (alta de logotipo), `contrato-p
 (los 51 parametros de `spu_Pedidos_Ins_Upd`, el endpoint `POST /pedidos/alta` y sus
 pendientes) y `contrato-existencia.md` (existencias, lectura).
 
+Tres medidas del bordado (2026-11-25): `../logotipo/14-tres-medidas-de-bordado.md` — Chico ≤ 13 y
+Mediano ≤ 20 salen de `CalculaTamanoLogotipo` (`ManualMedidasEditor.cs:1832-1850`); el tope de 28
+del Grande es el aro más grande del ERP (`spu_MedidasAros_Lkp.sql`) y, como regla de tamaño, orden de Diego.
+
 Transacciones del pedido con alta de logotipo (2026-10-05): `transacciones-del-pedido.md` —
 orden de SP, transacciones, IDs que pasan de uno a otro (cve_logo → pvPedKitLog por partida),
 ruta de escritorio y ruta web `spu_Pedidos_PersonalizadoWeb_Crear`.
