@@ -3,7 +3,7 @@ import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { urlDeVite } from "./url-de-vite";
-import { mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 
 /* EL CAMINO AUTOMÁTICO · la estación de bordado y el resultado, en un iPad.
  *
@@ -118,6 +118,15 @@ async function grabar(page: Page, prefijo: string, max = 60) {
 }
 
 test.describe("El camino automático", () => {
+  /* Las fotos sintéticas NO viven en git (`fotos-malas/.gitignore`: salida/);
+   * las escribe el eval: `npx tsx evals/datos/reglas-vector-fotos-malas.ts
+   * --guardar`. Sin ellas el archivo no puede montar nada: se salta con el
+   * mismo criterio que `flujo-automatico` y `v42-simular-envio-nt`, en vez de
+   * caer con ENOENT. */
+  test.skip(
+    !existsSync(path.join(FOTOS, "polo-verde-0-foto.png")),
+    `Falta la foto sintética en ${FOTOS}; se genera con el eval (--guardar).`,
+  );
   test("en vivo, iPad horizontal: la escena sigue a las etapas y termina en el resultado", async ({
     page,
   }) => {

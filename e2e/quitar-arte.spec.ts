@@ -77,7 +77,10 @@ test("pedido, paso 3: subir A, quitarlo, subir B y ver B", async ({ page }) => {
 
   await page.setInputFiles(ENTRADA, archivo(a, "arte-a.png"));
   const r1 = await resultadoListo(page);
-  const llegoA = await r1.getByAltText("La foto que subiste").getAttribute("src");
+  /* En el pedido, «¿Así está bien?» enseña UNA sola imagen, «Tu logotipo»
+   * (DEFINIDO 2026-10-20 «4.1: una sola imagen y su fondo»): ya no hay panel
+   * «La foto que subiste». Se compara esa imagen entre A y B. */
+  const llegoA = await r1.getByAltText("Tu logotipo", { exact: true }).getAttribute("src");
 
   /* El control está a la vista, con texto, en el resultado y en la tarjeta. */
   await expect(page.getByTestId("resultado-quitar-arte")).toBeVisible();
@@ -89,7 +92,7 @@ test("pedido, paso 3: subir A, quitarlo, subir B y ver B", async ({ page }) => {
 
   await page.setInputFiles(ENTRADA, archivo(b, "arte-b.png"));
   const r2 = await resultadoListo(page);
-  const llegoB = await r2.getByAltText("La foto que subiste").getAttribute("src");
+  const llegoB = await r2.getByAltText("Tu logotipo", { exact: true }).getAttribute("src");
   expect(llegoB).toBeTruthy();
   expect(llegoB).not.toBe(llegoA);
 

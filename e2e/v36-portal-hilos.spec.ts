@@ -92,8 +92,11 @@ test("la sección de hilos: lupa, toque, buscar, quitar y tope de 12", async ({ 
   await page.mouse.click(ahora.x + ahora.width * frac!.fx, ahora.y + ahora.height * frac!.fy);
   toques += 1;
   await expect(page.getByTestId("hilos-anuncio")).toContainText(`Zona puesta con ${clave}`);
-  // Punto 3 (2026-10-14): la ficha dice qué parte del logotipo cubre, no «N zonas».
-  await expect(page.getByTestId(`hilo-${clave}`)).toContainText(/\d+ % del logotipo/);
+  /* La ficha ya no dice «N % del logotipo»: el estudio de hilos sencillo y
+   * formal (DEFINIDO 2026-10-20, tercera vuelta) quitó «los porcentajes por
+   * hilo»; queda muestra, clave, nombre y nivel. La zona tocada queda A mano. */
+  await expect(page.getByTestId(`hilo-${clave}`)).toHaveAttribute("data-nivel", "mano");
+  await expect(page.getByTestId(`hilo-${clave}`)).toContainText("A mano");
   await page.screenshot({ path: "test-results/hilos/3-asignado.png" });
 
   // 4 · Quitar quita (la zona queda sin hilo, a la vista).
