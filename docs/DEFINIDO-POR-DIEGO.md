@@ -2878,3 +2878,9 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   o una luz sin aplicar, y al guardar el arte nuevo se escribe en la elección y en el borrador. Sin
   red ni `crypto.subtle`/`randomUUID`: funciona por `http://<ip>` del IIS. La reconstrucción ya no
   truena sin `crypto.subtle` (huella FNV de respaldo, sólo llave de caché). Prueba: `e2e/v97-arreglo-guarda.spec.ts`.
+## 2026-11-25 (noche 3) · Barrido del arrastre
+
+- Diego: «BARRIDO COMPLETO de la función de arrastre y asignación… asignando cada cosa EXACTAMENTE en la posición que se desee». Matriz permanente `e2e/v98-barrido-arrastre.spec.ts` (ratón, 1536×730, clave exacta en `unitam:borrador` y la marca `[data-se-mueve]` de esa clave dentro de la prenda), en camisa CACSML0A2203C y playera PLCSTPCJ6316C: `npx playwright test -c e2e/v98.config.ts` contra un build levantado (REPRO_URL).
+- Con logotipos «sin posición» y nada puesto, el estudio abre de FRENTE (antes abría en la vista de la manga porque el cajón vacío vivía en una clave de manga).
+- Un texto junto a su logotipo arrastrado DE LADO se muda al punto donde se suelta (selector de posiciones de texto si hay varias; fuera del pecho, no disponible y regresa). Arrastrarlo arriba/abajo sigue pasándolo arriba/abajo del logotipo.
+- Clic derecho sobre un texto en una clave de texto del ERP fuera de las claves de la fila (p. ej. 080701, «abajo del logotipo») abre sus posiciones de texto del pecho.
