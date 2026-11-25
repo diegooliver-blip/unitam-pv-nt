@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { clienteNuevo, abrirTalla, aceptarRecodificacionSiAparece, tocarPunto } from "./entrar";
+import { clienteNuevo, abrirTalla, tocarPunto } from "./entrar";
 
 /* VARIAS POSICIONES EN LA MISMA PRENDA · cada una con su tamaño, todas a la
  * vista.
@@ -43,42 +43,47 @@ test("tres posiciones, un tamaño cada una, el mismo logotipo y todas en sus vis
   const panel = page.getByTestId("panel-del-tamano");
   /* En 4.1 «Logotipo» solo está la pregunta; el menú vive en 4.3 «Tamaño». */
   await expect(panel).toHaveCount(0);
-  await page.getByTestId("ver-indice").click();
-  await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
-  /* UN LOGOTIPO PROPIO DE LA SUCURSAL: el primero de «IMSS» es hoy LN14787B, de
-   * NORTE, y un logotipo de otra sucursal NO cambia de tamaño ni hilos (DEFINIDO
-   * 2026-10-23 A2, `recodificacion-por-cambio.ts`): con él no se puede probar un
-   * tamaño por posición. */
-  const propio = page.locator('[data-testid="logotipo-en-vivo"][data-estado="propio"]').first();
-  await expect(page.getByTestId("logotipo-en-vivo").first()).toBeVisible({ timeout: 15_000 });
-  test.skip(
-    (await propio.count()) === 0,
-    "El índice no trae logotipo propio de la sucursal: los de otra no cambian de tamaño (DEFINIDO 2026-10-23 A2).",
-  );
-  await propio.click();
-  await aceptarRecodificacionSiAparece(page);
-  const siguiente = page.getByTestId("siguiente-al-tamano");
-  const seguir = page.getByTestId("resultado-seguir");
-  const hilos = page.getByTestId("hilos-continuar");
-  await expect(siguiente.or(seguir).or(hilos).first()).toBeVisible({ timeout: 15_000 });
-  if (await seguir.isVisible()) await seguir.click();
-  if (await hilos.isVisible()) {
-    await expect(hilos).toBeEnabled({ timeout: 15_000 });
-    await hilos.click();
-  } else await siguiente.click();
+  /* ARTE SUBIDO EN LA PRUEBA, NO DEL ÍNDICE: el primero de «IMSS» es hoy
+   * LN14787B, de NORTE, y un logotipo de otra sucursal NO cambia de tamaño ni
+   * hilos (DEFINIDO 2026-10-23 A2, `recodificacion-por-cambio.ts`); además el
+   * índice depende del ERP en vivo. Un arte del cliente sí se escala. */
+  const png = await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 600;
+    c.height = 400;
+    const x = c.getContext("2d")!;
+    x.fillStyle = "#ffffff";
+    x.fillRect(0, 0, 600, 400);
+    x.fillStyle = "rgb(196,30,42)";
+    x.fillRect(120, 110, 120, 180);
+    x.fillStyle = "rgb(28,58,122)";
+    x.fillRect(240, 110, 120, 180);
+    return c.toDataURL("image/png");
+  });
+  await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {
+    name: "arte.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(png.split(",")[1]!, "base64"),
+  });
+  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 60_000 });
+  await page.getByTestId("resultado-seguir").click();
+  await page.getByTestId("hilos-continuar").click();
 
   /* ── 4.2 LAS TRES POSICIONES con el logotipo tocado ───────────────────── */
+  /* El arte subido ya cae en su posición más usada (Pecho izquierdo); con el
+   * logotipo tomado se tocan la espalda y la manga. */
   const logo = page.getByTestId("logotipo-para-asignar").first();
-  await expect(logo).toContainText("Sin posición");
+  await expect(logo).toBeVisible({ timeout: 15_000 });
   await logo.click();
-  await tocarPunto(page, "Pecho izquierdo");
+  if (await logo.getByText("Sin posición").count()) await tocarPunto(page, "Pecho izquierdo");
   await expect(logo).not.toContainText("Sin posición");
   /* PUNTOS POR VISTA (2026-11-24, orden 1): la espalda sólo tiene punto en su
    * vista; `tocarPunto` gira la prenda como lo haría quien atiende. Que las
    * tres quedaron puestas lo dicen las tres filas del menú de abajo. */
   await tocarPunto(page, "Espalda");
   await tocarPunto(page, "Manga derecha");
-  await page.getByTestId("continuar-posiciones").click();
+  const continuar = page.getByTestId("continuar-posiciones");
+  if (await continuar.isVisible()) await continuar.click();
   await expect(page.getByRole("button", { name: /GENERAR MI BORDADO/i })).toBeVisible();
   await expect(panel).toBeVisible();
   const filas = panel.getByTestId("fila-del-menu");
@@ -125,35 +130,29 @@ test("tres posiciones, un tamaño cada una, el mismo logotipo y todas en sus vis
   await expect(mini("Espalda")).toHaveAttribute("data-posicion", "Espalda");
   await expect(mini("Lateral-derecho")).toHaveAttribute("data-posicion", "Manga derecha");
 
-  /* ── Y LA ETIQUETA SIGUE A LA VISTA ──────────────────────────────────── */
-  const etiqueta = page.getByTestId("etiqueta-de-la-vista");
-  const datos = page.getByTestId("datos-de-la-vista");
+  /* ── CADA VISTA DIBUJA LO SUYO ───────────────────────────────────────── */
+  /* La etiqueta y los datos encima de la foto salieron el 2026-10-23 (9f331f4c,
+   * «nada encima de la foto», v65): el tamaño de cada posición ya lo dicen las
+   * filas del menú (arriba); aquí queda que cada vista dibuje su bordado. */
 
   await vistas.getByRole("button", { name: "Frente" }).click();
-  await expect(etiqueta).toHaveText(/· Pecho izquierdo$/);
-  await expect(datos).toContainText("Pecho izquierdo · Chico");
   /* El logotipo del pecho se dibuja en el frente. No tiene por qué ser el
    * enfocado: en 4.3 elegir la fila de un tamaño enfoca su posición (aquí, la
    * manga, la última que se tocó), y la vista a mano no cambia el foco. */
   await expect(
-    page.locator('[data-testid$="-en-la-prenda"][data-posicion="Pecho izquierdo"] img'),
+    page.locator('[data-testid$="-en-la-prenda"][data-posicion="Pecho izquierdo"] img').first(),
   ).toBeVisible();
-  await capturar(page, "2-frente", "etiqueta-de-la-vista");
+  await capturar(page, "2-frente");
 
   await vistas.getByRole("button", { name: "Espalda" }).click();
-  await expect(etiqueta).toHaveText(/· Espalda$/);
-  await expect(datos).toContainText("Espalda · Grande");
-  await expect(datos).not.toContainText("Pecho izquierdo");
   await expect(
-    page.locator('[data-testid$="-en-la-prenda"][data-posicion="Espalda"] img'),
+    page.locator('[data-testid$="-en-la-prenda"][data-posicion="Espalda"] img').first(),
   ).toBeVisible();
-  await capturar(page, "3-espalda", "etiqueta-de-la-vista");
+  await capturar(page, "3-espalda");
 
   await vistas.getByRole("button", { name: "Lateral derecho" }).click();
-  await expect(etiqueta).toHaveText(/· Manga derecha$/);
-  await expect(datos).toContainText("Manga derecha · Mediano");
   await expect(
-    page.locator('[data-testid$="-en-la-prenda"][data-posicion="Manga derecha"] img'),
+    page.locator('[data-testid$="-en-la-prenda"][data-posicion="Manga derecha"] img').first(),
   ).toBeVisible();
-  await capturar(page, "4-manga", "etiqueta-de-la-vista");
+  await capturar(page, "4-manga");
 });

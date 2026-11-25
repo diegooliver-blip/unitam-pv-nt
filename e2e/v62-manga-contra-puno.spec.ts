@@ -29,6 +29,15 @@ async function alEstudio(page: import("@playwright/test").Page, prenda: string) 
   await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });
   await aceptarRecodificacionSiAparece(page);
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
+  await enReposo(page);
+}
+
+/** Colocar acerca la prenda 1.6 s y regresa sola (DEFINIDO 2026-10-30): los
+ *  puntos se miden y se apuntan con la prenda entera. */
+async function enReposo(page: import("@playwright/test").Page) {
+  await expect(page.locator('.prenda-lente[data-acercada="si"]')).toHaveCount(0, {
+    timeout: 5_000,
+  });
 }
 
 /** Centro del punto en % de la caja de coordenadas de la foto. */
@@ -50,6 +59,7 @@ async function arrastrarA(page: import("@playwright/test").Page, nombre: string)
   const destino = page.locator(
     `[data-testid="posicion-libre-en-la-prenda"][data-posicion="${nombre}"]`,
   );
+  await enReposo(page);
   const a = (await logo.boundingBox())!;
   const b = (await destino.boundingBox())!;
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
@@ -134,13 +144,18 @@ for (const [prenda, archivo] of [
       timeout: 5_000,
     });
     await page.screenshot({ path: info.outputPath(`${archivo}-manga-y-puno.png`) });
+    /* Al regresar, la prenda vuelve a la vista en que se soltó (DEFINIDO
+     * 2026-10-30). En la camisa el puño es región de la vista LATERAL
+     * (`pvuVistasTiposPrenda`, puntos por región 2026-11-24): de frente no se
+     * dibuja, pero sigue puesto y su miniatura lo enseña. */
     await expect(
       page
         .locator(
-          '[data-posicion="Puño derecho"]:is([data-testid="bordado-en-la-prenda"], [data-testid="posicion-enfocada-en-la-prenda"])',
+          '[data-posicion="Puño derecho"]:is([data-testid="bordado-en-la-prenda"], [data-testid="posicion-enfocada-en-la-prenda"], [data-testid="bordado-en-miniatura"])',
         )
         .first(),
     ).toBeAttached();
+    await expect.poll(() => elecciones(page)).toContain(clavePuno);
   });
 }
 

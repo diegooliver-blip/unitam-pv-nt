@@ -171,6 +171,11 @@ for (const [prenda, parte, archivo] of [
       `[data-testid="posicion-libre-en-la-prenda"][data-posicion="${parte}"]`,
     );
     await expect(punto).toHaveCount(1);
+    /* Colocar el pecho acerca la prenda 1.6 s (DEFINIDO 2026-10-30): el punto se
+     * mide con la prenda entera, no dentro de ese acercamiento. */
+    await expect(page.locator('.prenda-lente[data-acercada="si"]')).toHaveCount(0, {
+      timeout: 5_000,
+    });
     const p0 = (await punto.boundingBox())!;
     await punto.click();
     const completa = page.getByTestId("ver-prenda-completa");
