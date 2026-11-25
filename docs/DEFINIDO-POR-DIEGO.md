@@ -2859,3 +2859,7 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   salen los nombres de las prendas, sólo su precio»). Sustituye 2026-11-19 «la tarjeta no lleva el nombre».
 - **La hoja del pedido no parpadea**: sólo se redibuja con un cambio real de ancho (> 24 px) y la barra de
   desplazamiento tiene su espacio reservado.
+
+## 2026-11-25 (noche 3) · Barrido del arrastre
+
+- Diego: «BARRIDO COMPLETO de la función de arrastre y asignación… asignando cada cosa EXACTAMENTE en la posición que se desee». Queda la matriz permanente `e2e/v98-barrido-arrastre.spec.ts` (ratón, 1536×730, clave exacta en `unitam:borrador` y marca `[data-se-mueve]` en esa clave), corrida con `npx playwright test -c e2e/v98.config.ts` contra un build levantado (REPRO_URL). Primera corrida: soltar fuera de la prenda no cambia nada (pasa); el resto de la matriz queda por completar (la vista inicial del estudio enseña sólo la manga y la prueba aún no cambia de vista).
