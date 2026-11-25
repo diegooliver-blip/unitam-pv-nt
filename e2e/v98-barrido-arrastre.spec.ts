@@ -81,7 +81,9 @@ const noPecho = (page: Page) =>
     hasNot: page.locator("xpath=self::*[starts-with(@data-posicion,'Pecho')]"),
   });
 const renglonesDelMenu = (page: Page) =>
-  menu(page).locator('[data-testid="menu-del-punto-renglon"]:enabled:not([data-actual="si"])');
+  menu(page).locator(
+    ':is([data-testid="menu-del-punto-renglon"],[data-testid="menu-del-punto-texto"]):enabled:not([data-actual="si"]):not([aria-current="true"])',
+  );
 
 /** Caso 10: la marca de `clave` se ve y su centro cae dentro de la prenda. */
 async function enSuZona(page: Page, clave: string, caso: string) {
@@ -110,8 +112,13 @@ async function elegirSiPregunta(page: Page, i: number, foto?: string) {
   const k = Math.min(i, n - 1);
   const c = await o.nth(k).getAttribute("data-clave");
   if (foto) await page.screenshot({ path: foto });
+  const antes = JSON.stringify(await puestas(page));
   await o.nth(k).click();
-  await page.waitForTimeout(300);
+  /* El borrador se guarda un momento después: se espera a que cambie. */
+  await expect
+    .poll(async () => JSON.stringify(await puestas(page)), { timeout: 4000 })
+    .not.toBe(antes)
+    .catch(() => {});
   return c;
 }
 
