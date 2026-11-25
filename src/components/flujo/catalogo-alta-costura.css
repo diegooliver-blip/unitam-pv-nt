@@ -105,10 +105,11 @@
   column-gap: 4px;
   max-width: 100%;
   margin-top: 3px;
-  padding: 3px 9px 3px 17px;
-  font-size: 0.86rem;
+  padding: 2px 8px 2px 15px;
+  /* Chiquito (Diego, 2026-11-25): el nombre manda, el precio acompaña. */
+  font-size: 0.72rem;
   line-height: 1.2;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.005em;
   color: var(--tela-navy);
   background: linear-gradient(

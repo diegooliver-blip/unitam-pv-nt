@@ -662,11 +662,12 @@ export function Paso2Prendas({
                          * manda y el nombre sale al picarle, en la ficha. Sólo
                          * la prenda SIN foto lo conserva: sin foto ni nombre
                          * la tarjeta no diría qué es (placeholder honesto). */}
-                        {!foto && (
-                          <span className="prendas-tarjeta__nombre" title={m.descripcion}>
-                            {nombresEnTarjeta[i] ?? m.descripcion}
-                          </span>
-                        )}
+                        {/* EL NOMBRE VUELVE, EN GRANDE (Diego, 2026-11-25: «no me salen
+                         * los nombres, sólo su precio; pon en grande su nombre y en
+                         * chiquito sus precios»). Sustituye el 2026-11-19. */}
+                        <span className="prendas-tarjeta__nombre" title={m.descripcion}>
+                          {nombresEnTarjeta[i] ?? m.descripcion}
+                        </span>
                         <span className="prendas-familia" data-testid="familia-prenda">
                           {/* La familia solo cuando el filtro es «Todas»: con
                            * una familia elegida arriba, repetirla aquí truncaba

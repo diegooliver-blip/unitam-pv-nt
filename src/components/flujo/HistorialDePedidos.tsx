@@ -649,7 +649,13 @@ function HojaEnLienzos({ bytes, folio, zoom }: { bytes: Uint8Array; folio: strin
   useEffect(() => {
     const el = marcoRef.current;
     if (!el) return;
-    const medir = () => setAncho(Math.floor(el.clientWidth));
+    /* SIN PARPADEO (Diego, 2026-11-25: «parpadea demasiado»): al aparecer la
+     * barra de desplazamiento el ancho baja unos px, se volvía a dibujar, la
+     * barra cambiaba y así en ciclo. Sólo un cambio real (> 24 px) redibuja. */
+    const medir = () => {
+      const nuevo = Math.floor(el.clientWidth);
+      setAncho((a) => (Math.abs(nuevo - a) > 24 ? nuevo : a));
+    };
     medir();
     const ro = new ResizeObserver(medir);
     ro.observe(el);

@@ -280,11 +280,12 @@
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 0.8rem;
-  line-height: 1.25;
-  font-weight: 500;
+  /* En grande (Diego, 2026-11-25: «pon en grande su nombre»). */
+  font-size: 0.95rem;
+  line-height: 1.2;
+  font-weight: 700;
   color: var(--tela-tinta);
-  min-height: 2.5em;
+  min-height: 2.4em;
 }
 .prendas-tarjeta__info {
   container-type: inline-size;

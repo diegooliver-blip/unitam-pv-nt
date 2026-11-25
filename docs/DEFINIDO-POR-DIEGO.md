@@ -2855,3 +2855,7 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   medidas, coherentes con la posición»). Mientras la medida sea la sugerida, el logotipo va al tamaño más grande
   que existe en esa posición y talla (pecho → Chico hasta 13; espalda → Grande hasta 28). El menú sólo dice el
   tamaño, el tope de la posición y el precio. Alto y Ancho siguen libres y se acotan al aro de la posición.
+- **El nombre de la prenda vuelve a la tarjeta del catálogo, en grande; el precio en chico** (Diego 25-nov: «no me
+  salen los nombres de las prendas, sólo su precio»). Sustituye 2026-11-19 «la tarjeta no lleva el nombre».
+- **La hoja del pedido no parpadea**: sólo se redibuja con un cambio real de ancho (> 24 px) y la barra de
+  desplazamiento tiene su espacio reservado.

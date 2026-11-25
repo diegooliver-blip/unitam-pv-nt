@@ -388,6 +388,9 @@
   flex: 1;
   min-height: 0;
   width: 100%;
+  /* El espacio de la barra siempre reservado: su aparición no cambia el
+   * ancho ni redibuja la hoja (parpadeo, 2026-11-25). */
+  scrollbar-gutter: stable;
   overflow: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
