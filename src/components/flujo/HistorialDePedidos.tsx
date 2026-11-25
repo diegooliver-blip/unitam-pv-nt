@@ -5,6 +5,8 @@ import {
   ExternalLink,
   FileText,
   History,
+  Minus,
+  Plus,
   RotateCcw,
   Search,
   X,
@@ -500,7 +502,9 @@ function VisorDeHoja({
   cerrar: () => void;
 }) {
   const [url, setUrl] = useState<string | null>(null);
+  const [bytesPdf, setBytesPdf] = useState<Uint8Array | null>(null);
   const [falla, setFalla] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(1);
   const urlRef = useRef<string | null>(null);
   useEffect(() => {
     let vivo = true;
@@ -518,6 +522,7 @@ function VisorDeHoja({
         const u = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
         urlRef.current = u;
         setUrl(u);
+        setBytesPdf(bytes);
       } catch {
         if (vivo) setFalla("Sin hoja disponible: no se pudo armar el PDF con los datos del ERP.");
       }
@@ -540,6 +545,37 @@ function VisorDeHoja({
         <span className="historial-visor__acciones">
           {url && (
             <>
+              <span className="historial-visor__zoom" role="group" aria-label="Acercamiento">
+                <button
+                  type="button"
+                  className="historial-accion press"
+                  onClick={() => setZoom((z) => Math.max(ZOOM_MIN, z - ZOOM_PASO))}
+                  disabled={zoom <= ZOOM_MIN}
+                  aria-label="Alejar"
+                  data-testid="historial-hoja-alejar"
+                >
+                  <Minus className="size-4" aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  className="historial-visor__zoom-valor press"
+                  onClick={() => setZoom(1)}
+                  aria-label="Ajustar al ancho"
+                  title="Ajustar al ancho"
+                >
+                  {Math.round(zoom * 100)} %
+                </button>
+                <button
+                  type="button"
+                  className="historial-accion press"
+                  onClick={() => setZoom((z) => Math.min(ZOOM_MAX, z + ZOOM_PASO))}
+                  disabled={zoom >= ZOOM_MAX}
+                  aria-label="Acercar"
+                  data-testid="historial-hoja-acercar"
+                >
+                  <Plus className="size-4" aria-hidden />
+                </button>
+              </span>
               <a className="historial-accion press" href={url} target="_blank" rel="noreferrer">
                 <ExternalLink className="size-4" aria-hidden /> Abrir
               </a>
@@ -561,14 +597,167 @@ function VisorDeHoja({
       </div>
       {falla && <p className="historial-vacio">{falla}</p>}
       {!url && !falla && <CargandoEnLinea texto="Armando la hoja del pedido…" />}
-      {url && (
-        <iframe
-          title={`Hoja del pedido ${folio}`}
-          src={url}
-          className="historial-visor__pdf"
-          data-testid="historial-hoja-pdf"
-        />
-      )}
+      {bytesPdf && <HojaEnLienzos bytes={bytesPdf} folio={folio} zoom={zoom} />}
     </div>
+  );
+}
+
+const ZOOM_MIN = 0.5;
+const ZOOM_MAX = 3;
+const ZOOM_PASO = 0.25;
+
+type PdfDoc = import("pdfjs-dist").PDFDocumentProxy;
+
+/* 2026-11-25 (noche) · La hoja se pinta aquí mismo, página por página en
+ * lienzos con pdf.js (ya dependencia: `entrada-de-imagen.ts`). El visor de PDF
+ * nativo (iframe con blob) no se pinta en el Chrome de mostrador ni en iPad y
+ * obligaba a descargar la hoja para verla. Zoom 1 = ancho del panel; nítida
+ * con devicePixelRatio. */
+function HojaEnLienzos({ bytes, folio, zoom }: { bytes: Uint8Array; folio: string; zoom: number }) {
+  const marcoRef = useRef<HTMLDivElement>(null);
+  const [doc, setDoc] = useState<PdfDoc | null>(null);
+  const [falla, setFalla] = useState<string | null>(null);
+  const [ancho, setAncho] = useState(0);
+
+  useEffect(() => {
+    let vivo = true;
+    let destruir: (() => Promise<void>) | null = null;
+    void (async () => {
+      try {
+        const [pdfjs, { default: urlDelWorker }] = await Promise.all([
+          import("pdfjs-dist"),
+          import("pdfjs-dist/build/pdf.worker.min.mjs?url"),
+        ]);
+        pdfjs.GlobalWorkerOptions.workerSrc = urlDelWorker;
+        /* Copia: pdf.js se queda con el búfer que recibe. */
+        const tarea = pdfjs.getDocument({ data: bytes.slice() });
+        destruir = () => tarea.destroy();
+        if (!vivo) return void tarea.destroy();
+        const d = await tarea.promise;
+        if (vivo) setDoc(d);
+      } catch {
+        if (vivo)
+          setFalla("No se pudo mostrar la hoja aquí. Usa «Abrir» o «Descargar» para verla.");
+      }
+    })();
+    return () => {
+      vivo = false;
+      void destruir?.();
+    };
+  }, [bytes]);
+
+  useEffect(() => {
+    const el = marcoRef.current;
+    if (!el) return;
+    const medir = () => setAncho(Math.floor(el.clientWidth));
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const total = doc?.numPages ?? 0;
+  return (
+    <div
+      ref={marcoRef}
+      className="historial-visor__pdf"
+      data-testid="historial-hoja-pdf"
+      data-paginas={total || undefined}
+    >
+      {falla && <p className="historial-vacio">{falla}</p>}
+      {!doc && !falla && <CargandoEnLinea texto="Dibujando la hoja…" />}
+      {doc &&
+        ancho > 0 &&
+        Array.from({ length: total }, (_, i) => (
+          <PaginaEnLienzo
+            key={i + 1}
+            doc={doc}
+            numero={i + 1}
+            total={total}
+            ancho={ancho}
+            zoom={zoom}
+          />
+        ))}
+    </div>
+  );
+}
+
+function PaginaEnLienzo({
+  doc,
+  numero,
+  total,
+  ancho,
+  zoom,
+}: {
+  doc: PdfDoc;
+  numero: number;
+  total: number;
+  ancho: number;
+  zoom: number;
+}) {
+  const lienzoRef = useRef<HTMLCanvasElement>(null);
+  const [falla, setFalla] = useState(false);
+  const [lista, setLista] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    let cancelar: (() => void) | null = null;
+    void (async () => {
+      try {
+        const pagina = await doc.getPage(numero);
+        const lienzo = lienzoRef.current;
+        if (!vivo || !lienzo) return;
+        /* Ancho útil: el panel menos el relleno del marco (1 rem por lado). */
+        const util = Math.max(240, ancho - 32);
+        const base = pagina.getViewport({ scale: 1 });
+        const vista = pagina.getViewport({ scale: (util / base.width) * zoom });
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        /* Se dibuja en un lienzo aparte y se copia al final: el visible no se
+         * queda en blanco mientras se vuelve a dibujar al cambiar el zoom. */
+        const tmp = document.createElement("canvas");
+        tmp.width = Math.round(vista.width * dpr);
+        tmp.height = Math.round(vista.height * dpr);
+        const ctx = tmp.getContext("2d");
+        if (!ctx) throw new Error("sin lienzo");
+        const render = pagina.render({
+          canvas: tmp,
+          canvasContext: ctx,
+          viewport: vista,
+          transform: dpr !== 1 ? [dpr, 0, 0, dpr, 0, 0] : undefined,
+        });
+        cancelar = () => render.cancel();
+        await render.promise;
+        if (!vivo) return;
+        lienzo.width = tmp.width;
+        lienzo.height = tmp.height;
+        lienzo.style.width = `${Math.round(vista.width)}px`;
+        lienzo.style.height = `${Math.round(vista.height)}px`;
+        lienzo.getContext("2d")?.drawImage(tmp, 0, 0);
+        setLista(true);
+        setFalla(false);
+      } catch (e) {
+        if (vivo && (e as { name?: string } | null)?.name !== "RenderingCancelledException")
+          setFalla(true);
+      }
+    })();
+    return () => {
+      vivo = false;
+      cancelar?.();
+    };
+  }, [doc, numero, ancho, zoom]);
+  return (
+    <figure className="historial-visor__pagina">
+      <canvas
+        ref={lienzoRef}
+        role="img"
+        aria-label={`Página ${numero} de ${total}`}
+        data-testid="historial-hoja-pagina"
+        data-lista={lista || undefined}
+      />
+      {falla && (
+        <figcaption className="historial-vacio">
+          No se pudo dibujar la página {numero}. Usa «Abrir» o «Descargar».
+        </figcaption>
+      )}
+    </figure>
   );
 }

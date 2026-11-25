@@ -386,9 +386,45 @@
 }
 .historial-visor__pdf {
   flex: 1;
+  min-height: 0;
   width: 100%;
-  border: 0;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-items: safe center;
+  gap: 1rem;
+  padding: 1rem;
+  background: var(--tela-fondo);
+}
+.historial-visor__pagina {
+  margin: 0;
+  flex: none;
+}
+.historial-visor__pagina canvas {
+  display: block;
   background: var(--tela-papel);
+  border: 1px solid var(--tela-papel-borde);
+  box-shadow: var(--tela-sombra-2);
+}
+.historial-visor__zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-right: 0.35rem;
+}
+.historial-visor__zoom .historial-accion:disabled {
+  opacity: 0.4;
+}
+.historial-visor__zoom-valor {
+  min-width: 3.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--tela-tinta);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
 }
 @media (prefers-reduced-motion: reduce) {
   .historial-panel,

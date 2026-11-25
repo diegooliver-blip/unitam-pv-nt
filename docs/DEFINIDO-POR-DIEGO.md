@@ -2805,3 +2805,10 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   agrupadas como el SP, imagen de la posición/cinta y del logotipo del servidor del NT, y con RFC, teléfono,
   domicilio y correos del cliente como el NT, sólo en tiempo de ejecución (nunca snapshot, copia ni repo).
 - **Las miniaturas de logotipos del historial se ven**: PNG publicado y, si no existe, la imagen del NT.
+
+## 2026-11-25 (noche) · La hoja del pedido se ve sin descargarla
+
+- **«Ver hoja de pedido» se ve en la pantalla, sin descargar** (Diego: «que me salga literalmente sin que la tenga
+  que descargar»): cada página se dibuja dentro del visor con pdf.js (lienzos nítidos, ajustados al ancho del panel,
+  apiladas con scroll), sin depender del visor de PDF del navegador; zoom − / % / + («%» regresa al ancho), y siguen
+  «Abrir» y «Descargar». Si no se puede dibujar, lo dice y remite a «Abrir»/«Descargar».
