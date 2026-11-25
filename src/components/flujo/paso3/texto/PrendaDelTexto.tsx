@@ -139,8 +139,10 @@ export function PrendaDelTexto({
   const ubicado = t.lado != null || ubicadoAqui === `${sku}|${pos.clave}`;
   const elegido = enSuLugar && (ubicado || !hayLogos) && !cambiando;
   useEffect(() => {
-    onElegido?.(elegido);
-  }, [elegido, onElegido]);
+    /* Sólo con logotipos se exige elegir antes de capturar: un texto solo ya
+     * viene del punto que se tocó y sus renglones no esperan. */
+    onElegido?.(elegido || !hayLogos);
+  }, [elegido, hayLogos, onElegido]);
   /* El fantasma de cada zona: la escena con el texto movido ahí. En un pecho
    * con logotipo, UNA zona arriba y UNA abajo del logotipo, cada una con la
    * clave ERP de su lado (`claveDelLado`); el lado que no tiene clave se avisa. */
