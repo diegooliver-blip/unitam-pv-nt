@@ -244,14 +244,30 @@ test.describe("El camino automático", () => {
     test.setTimeout(90_000);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await montar(page, { foto: foto("polo-verde"), ritmo: "en-vivo", cadaMs: 500 });
-    await expect(page.getByTestId("estacion-de-bordado")).toHaveAttribute("data-fase", "recortar", {
-      timeout: 60_000,
+    /* «recortar» se ve ~400 ms (ver `grabar`): esperarla con un sondeo podía
+     * caer antes o después de ella sin que faltara. Un observador anota el
+     * transform del acercamiento EN el momento en que entra cada fase. */
+    await page.getByTestId("estacion-de-bordado").evaluate((el) => {
+      const w = window as unknown as { __zoom: Record<string, string> };
+      w.__zoom = {};
+      const anotar = () => {
+        const z = el.querySelector(".ba-zoom");
+        w.__zoom[el.getAttribute("data-fase") ?? ""] = z ? getComputedStyle(z).transform : "sin";
+      };
+      anotar();
+      new MutationObserver(anotar).observe(el, {
+        attributes: true,
+        attributeFilter: ["data-fase"],
+      });
     });
-    const transform = await page.locator(".ba-zoom").evaluate((e) => getComputedStyle(e).transform);
-    expect(transform).toBe("none");
     await expect(page.getByTestId("estacion-de-bordado")).toHaveAttribute("data-fase", "listo", {
       timeout: 60_000,
     });
+    const zoom = await page.evaluate(
+      () => (window as unknown as { __zoom: Record<string, string> }).__zoom,
+    );
+    console.log("transform por fase:", JSON.stringify(zoom));
+    expect(zoom["recortar"]).toBe("none");
     await cap(page, "menos-movimiento-final");
   });
 });

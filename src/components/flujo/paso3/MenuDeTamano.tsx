@@ -874,7 +874,15 @@ export function MenuDeTamano({
                         onChange={(ev) => escribir(campo, ev.target.value)}
                         onBlur={ajustarYa}
                         onKeyDown={(ev) => {
-                          if (ev.key === "Enter") ajustarYa();
+                          if (ev.key !== "Enter") return;
+                          /* El Enter es de ESTE campo: sin esto subía a la
+                           * pantalla, que lo tomaba como «seguir» y volvía a
+                           * montar el menú, y la mini ventana «Pediste →
+                           * Quedó» se perdía aunque la medida sí se ajustaba
+                           * (3 de 3 en recepcion-logo, 24-nov). */
+                          ev.preventDefault();
+                          ev.stopPropagation();
+                          ajustarYa();
                         }}
                       />
                     </label>

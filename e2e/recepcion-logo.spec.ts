@@ -326,6 +326,16 @@ test("escribir ancho y alto dice solo en qué tamaño entra el logotipo", async 
   await cajas.screenshot({ path: info.outputPath("cajas-ajustada.png") });
   await page.getByTestId("medida-ajustada-aceptar").click();
   await expect(ajuste).toHaveCount(0);
+  /* Con Enter, sin esperar la pausa, igual: se ajusta Y sale la mini ventana.
+   * Antes el Enter subía a la pantalla y la ventana se perdía (3 de 3). */
+  for (let k = 0; k < 3; k++) {
+    await ancho.fill("16");
+    await ancho.press("Enter");
+    await expect(ajuste).toBeVisible();
+    await expect(page.getByTestId("medida-ajustada-pidio")).toContainText("16 ×");
+    await page.getByTestId("medida-ajustada-aceptar").click();
+    await expect(ajuste).toHaveCount(0);
+  }
   /* Dentro del máximo: 8 cm es Chico, la proporción se respeta y no hay aviso. */
   await ancho.fill("8");
   await expect.poll(async () => 8 / (await cm(alto))).toBeCloseTo(3, 0);

@@ -314,14 +314,25 @@ test("dos prendas con el mismo logo, sólo la OTRA generada: el aviso sale y amb
   const ventana = page.getByTestId("estudio-de-la-prenda");
   await ventana.getByTestId("subpaso-ir-logotipo").click();
   await expect(ventana).toHaveAttribute("data-generado", "false");
-  /* RETOMADO DEL BORRADOR, EL ARTE VUELVE A PASAR POR EL CAMINO AUTOMÁTICO:
-   * nadie lo saludó en esta sesión (`saludados`, «El arte que llegó por otro
-   * camino —un borrador retomado—», `paso3/Logo.tsx`), así que el subpaso del
-   * logotipo enseña su resultado y no el arreglo. «Editar logotipo» vive en el
-   * arreglo, que se abre con «Corregir algo» (Diego, 2026-10-23). */
+  /* RETOMADO DEL BORRADOR, EL ARTE YA TRABAJADO NO VUELVE A PASAR por el
+   * camino automático (2026-11-24, `paso3/Logo.tsx`): antes lo pasaba, le
+   * escribía OTRA imagen a esta prenda y la separaba de la generada, y el
+   * aviso «Ya está generado en 1 prenda» no salía. Se queda la MISMA imagen
+   * que la otra prenda (misma referencia en el borrador) y no hay resultado. */
   if (retomado) {
-    await expect(ventana.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
-    await ventana.getByTestId("resultado-corregir").click();
+    const arteDe = () =>
+      page.evaluate(() => {
+        const b = JSON.parse(localStorage.getItem("unitam:borrador")!);
+        type E = { logoNombre?: unknown };
+        return b.partidas.map((p: { renglones: { elecciones: Record<string, E> }[] }) =>
+          JSON.stringify(Object.values(p.renglones[0]!.elecciones)[0]?.logoNombre),
+        ) as string[];
+      });
+    await page.waitForTimeout(1500);
+    await expect(ventana.getByTestId("estacion-de-bordado")).toHaveCount(0);
+    await expect(ventana.getByTestId("resultado-del-logotipo")).toHaveCount(0);
+    const [a0, a1] = await arteDe();
+    expect(a1).toBe(a0);
   }
   await ventana.getByTestId("editar-logotipo-foto").click();
   await expect(ventana.getByTestId("editar-logotipo-panel")).toContainText(
