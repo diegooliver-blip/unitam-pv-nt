@@ -359,3 +359,37 @@
     transition: none;
   }
 }
+
+/* Retocar aquí (2026-11-25): recorte, luz y herramientas locales, sin API. */
+.arreglo__deslizadores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px var(--space-3);
+}
+.arreglo__deslizadores label {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  font-size: 0.72rem;
+  color: var(--color-neutral-500);
+}
+.arreglo__deslizadores input {
+  width: 100%;
+  min-height: 28px;
+  accent-color: var(--color-unitam-navy);
+}
+.arreglo__herramientas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 6px;
+}
+.arreglo__herramientas .arreglo__secundario {
+  min-height: 40px;
+}
+.arreglo__herramientas .arreglo__secundario:disabled {
+  opacity: 0.5;
+}
+.arreglo__error {
+  font-size: 0.78rem;
+  color: var(--color-danger-500);
+}

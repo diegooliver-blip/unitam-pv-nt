@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Check,
+  Crop,
+  Eraser,
+  FlipHorizontal,
+  RotateCcw,
+  RotateCw,
+  Undo2,
   ImagePlus,
   ImageUp,
   Minus,
@@ -13,6 +19,16 @@ import {
 } from "lucide-react";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import type { MapaDeHilos } from "@/lib/hilos-mapa";
+import {
+  SIN_MARGENES,
+  girar,
+  luz,
+  quitarFondoClaro,
+  recortarAlContenido,
+  recortarMargenes,
+  voltear,
+  type Margenes,
+} from "@/lib/arreglo-local";
 import "./arreglo-del-logotipo.css";
 
 /* EL ARREGLO DEL LOGOTIPO (Diego, 2026-10-29: «TODA esta sección de ARREGLO
@@ -103,7 +119,32 @@ export function ArregloDelLogotipo({
   const fondo = fondoInicial;
   const [ancho, setAncho] = useState(anchoCm != null ? String(anchoCm) : "");
   const [alto, setAlto] = useState(altoCm != null ? String(altoCm) : "");
-  const [arte, setArte] = useState(base);
+  /* EL RETOQUE LOCAL (Diego, 2026-11-25: «si recorto la imagen, NO me la
+   * guarda… que me permita hacer de todo SIN necesitar una API»). Cada
+   * operación hornea un PNG nuevo con canvas (`arreglo-local.ts`) y se apila:
+   * «Deshacer» quita el último, «Restablecer» vuelve al de entrada. El tope
+   * de la pila es el arte que «Guardar cambios» escribe en la elección. */
+  const [historial, setHistorial] = useState<string[]>([base]);
+  const arte = historial[historial.length - 1] ?? base;
+  const [trabajando, setTrabajando] = useState(false);
+  const [errorLocal, setErrorLocal] = useState<string | null>(null);
+  const [margenes, setMargenes] = useState<Margenes>(SIN_MARGENES);
+  const [brillo, setBrillo] = useState(0);
+  const [contraste, setContraste] = useState(0);
+  const aplicar = async (f: (src: string) => Promise<string>) => {
+    setTrabajando(true);
+    setErrorLocal(null);
+    try {
+      const nuevo = await f(arte);
+      if (nuevo !== arte) setHistorial((h) => [...h, nuevo]);
+    } catch (e) {
+      setErrorLocal(e instanceof Error ? e.message : "No se pudo aplicar el cambio");
+    } finally {
+      setTrabajando(false);
+    }
+  };
+  const hayRecorte = margenes.izq + margenes.der + margenes.arr + margenes.aba > 0;
+  const pendiente = hayRecorte || brillo !== 0 || contraste !== 0;
   /* Sin editor, el arte sólo cambia por fuera (la vía HD, otro guardado) o
    * con «Continuar con la imagen del cliente»: sin ediciones pendientes se
    * toma el nuevo; con ediciones, se respetan. */
@@ -111,7 +152,7 @@ export function ArregloDelLogotipo({
   useEffect(() => {
     const antes = baseAnterior.current;
     baseAnterior.current = base;
-    setArte((a) => (a === antes ? base : a));
+    setHistorial((h) => (h.length === 1 && h[0] === antes ? [base] : h));
   }, [base]);
   const [escala, setEscala] = useState<number>(ESCALA_INICIAL);
   const [antes, setAntes] = useState(false);
@@ -122,6 +163,7 @@ export function ArregloDelLogotipo({
   const proporcion = anchoCm && altoCm ? altoCm / anchoCm : null;
   const cambiaArte = arte !== base;
   const hayCambios =
+    pendiente ||
     cambiaArte ||
     (anchoNuevo != null && anchoNuevo !== anchoCm) ||
     (altoNuevo != null && altoNuevo !== altoCm);
@@ -196,7 +238,19 @@ export function ArregloDelLogotipo({
             src={visto}
             alt={`Logotipo ${nombre}`}
             draggable={false}
-            style={{ transform: `scale(${escala})` }}
+            style={{
+              transform: `scale(${escala})`,
+              /* El recorte y la luz se ven ANTES de aplicarlos. */
+              ...(!antes && hayRecorte
+                ? {
+                    clipPath: `inset(${margenes.arr * 100}% ${margenes.der * 100}% ${margenes.aba * 100}% ${margenes.izq * 100}%)`,
+                  }
+                : {}),
+              ...(!antes && (brillo !== 0 || contraste !== 0)
+                ? { filter: `brightness(${1 + brillo}) contrast(${1 + contraste})` }
+                : {}),
+            }}
+            data-testid="arreglo-imagen"
           />
           <div className="arreglo__flotante arreglo__flotante--zoom vidrio">
             <button
@@ -296,12 +350,164 @@ export function ArregloDelLogotipo({
           )}
         </div>
 
+        <div className="arreglo__bloque" data-testid="arreglo-retoque">
+          <p className="arreglo__etiqueta">
+            Retocar aquí <span className="arreglo__cuenta">sin internet</span>
+          </p>
+          <div className="arreglo__deslizadores">
+            {(
+              [
+                ["izq", "Recortar izquierda"],
+                ["der", "Recortar derecha"],
+                ["arr", "Recortar arriba"],
+                ["aba", "Recortar abajo"],
+              ] as const
+            ).map(([k, t]) => (
+              <label key={k}>
+                <span>{t}</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={45}
+                  value={Math.round(margenes[k] * 100)}
+                  onChange={(e) =>
+                    setMargenes((m) => ({ ...m, [k]: Number(e.target.value) / 100 }))
+                  }
+                  aria-label={t}
+                  data-testid={`arreglo-recorte-${k}`}
+                />
+              </label>
+            ))}
+            <label>
+              <span>Brillo</span>
+              <input
+                type="range"
+                min={-50}
+                max={50}
+                value={Math.round(brillo * 100)}
+                onChange={(e) => setBrillo(Number(e.target.value) / 100)}
+                aria-label="Brillo"
+                data-testid="arreglo-brillo"
+              />
+            </label>
+            <label>
+              <span>Contraste</span>
+              <input
+                type="range"
+                min={-50}
+                max={50}
+                value={Math.round(contraste * 100)}
+                onChange={(e) => setContraste(Number(e.target.value) / 100)}
+                aria-label="Contraste"
+                data-testid="arreglo-contraste"
+              />
+            </label>
+          </div>
+          <div className="arreglo__herramientas">
+            <button
+              type="button"
+              className="arreglo__secundario"
+              data-testid="arreglo-aplicar-recorte"
+              disabled={trabajando || !pendiente}
+              onClick={() => {
+                const m = margenes;
+                const b = brillo;
+                const c = contraste;
+                void aplicar(async (s) => {
+                  let r = s;
+                  if (m.izq + m.der + m.arr + m.aba > 0) r = await recortarMargenes(r, m);
+                  if (b !== 0 || c !== 0) r = await luz(r, b, c);
+                  return r;
+                }).then(() => {
+                  setMargenes(SIN_MARGENES);
+                  setBrillo(0);
+                  setContraste(0);
+                });
+              }}
+            >
+              <Crop className="size-4" />
+              Aplicar
+            </button>
+            <button
+              type="button"
+              className="arreglo__secundario"
+              data-testid="arreglo-recortar-al-logo"
+              disabled={trabajando}
+              onClick={() => void aplicar(recortarAlContenido)}
+            >
+              <Scan className="size-4" />
+              Quitar bordes vacíos
+            </button>
+            <button
+              type="button"
+              className="arreglo__secundario"
+              data-testid="arreglo-quitar-fondo-claro"
+              disabled={trabajando}
+              onClick={() => void aplicar((s) => quitarFondoClaro(s))}
+            >
+              <Eraser className="size-4" />
+              Quitar fondo blanco
+            </button>
+            <button
+              type="button"
+              className="arreglo__secundario"
+              data-testid="arreglo-girar"
+              disabled={trabajando}
+              onClick={() => void aplicar((s) => girar(s, 90))}
+            >
+              <RotateCw className="size-4" />
+              Girar
+            </button>
+            <button
+              type="button"
+              className="arreglo__secundario"
+              data-testid="arreglo-voltear"
+              disabled={trabajando}
+              onClick={() => void aplicar(voltear)}
+            >
+              <FlipHorizontal className="size-4" />
+              Voltear
+            </button>
+            <button
+              type="button"
+              className="arreglo__secundario"
+              data-testid="arreglo-deshacer"
+              disabled={trabajando || historial.length < 2}
+              onClick={() => setHistorial((h) => (h.length > 1 ? h.slice(0, -1) : h))}
+            >
+              <Undo2 className="size-4" />
+              Deshacer
+            </button>
+            <button
+              type="button"
+              className="arreglo__secundario"
+              data-testid="arreglo-restablecer"
+              disabled={trabajando || (historial.length < 2 && !pendiente)}
+              onClick={() => {
+                setHistorial([base]);
+                setMargenes(SIN_MARGENES);
+                setBrillo(0);
+                setContraste(0);
+              }}
+            >
+              <RotateCcw className="size-4" />
+              Restablecer
+            </button>
+          </div>
+          {errorLocal && (
+            <p className="arreglo__error" role="alert" data-testid="arreglo-error">
+              {errorLocal}
+            </p>
+          )}
+        </div>
+
         <div className="arreglo__acciones">
           <button
             type="button"
             className="arreglo__guardar"
             data-testid="arreglo-guardar"
-            disabled={guardando}
+            disabled={guardando || trabajando || pendiente}
+            title={pendiente ? "Toca «Aplicar» antes de guardar" : undefined}
             onClick={() => guardar()}
           >
             {hayCambios ? <Save className="size-5" /> : <Check className="size-5" />}

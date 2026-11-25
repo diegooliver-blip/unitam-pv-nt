@@ -2859,3 +2859,15 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   salen los nombres de las prendas, sólo su precio»). Sustituye 2026-11-19 «la tarjeta no lleva el nombre».
 - **La hoja del pedido no parpadea**: sólo se redibuja con un cambio real de ancho (> 24 px) y la barra de
   desplazamiento tiene su espacio reservado.
+
+## 2026-11-25 (noche 3) · El arreglo del logotipo guarda todo, sin API
+
+- **«Corregir algo» → arreglo: recorte y ajustes se guardan, 100 % local** (Diego, 2026-11-25: «hago
+  ciertos ajustes y NO me los guarda; si recorto la imagen, NO me la guarda… que me permita hacer de
+  todo lo posible SIN necesitar una API»). El arreglo trae «Retocar aquí» (`ArregloDelLogotipo.tsx` +
+  `src/lib/arreglo-local.ts`, sólo canvas): recorte por los cuatro lados con vista previa, brillo y
+  contraste, «Quitar bordes vacíos», «Quitar fondo blanco», «Girar», «Voltear», «Deshacer» y
+  «Restablecer». «Aplicar» hornea el cambio; «Guardar cambios» queda apagado mientras haya un recorte
+  o una luz sin aplicar, y al guardar el arte nuevo se escribe en la elección y en el borrador. Sin
+  red ni `crypto.subtle`/`randomUUID`: funciona por `http://<ip>` del IIS. La reconstrucción ya no
+  truena sin `crypto.subtle` (huella FNV de respaldo, sólo llave de caché). Prueba: `e2e/v97-arreglo-guarda.spec.ts`.

@@ -75,6 +75,18 @@ function blobDe(dataUrl: string): Blob {
 }
 
 async function sha256(dataUrl: string): Promise<string> {
+  /* Por http://<ip> (IIS sin HTTPS) no hay `crypto.subtle`: se usa una huella
+   * FNV-1a de 64 hex. Sólo es una llave de caché, no evidencia (2026-11-25). */
+  if (typeof crypto === "undefined" || !crypto.subtle) {
+    const b = bytesDe(dataUrl);
+    let out = "";
+    for (let s = 0; s < 8; s++) {
+      let h = (0x811c9dc5 ^ (s * 0x9e3779b1)) >>> 0;
+      for (let i = 0; i < b.length; i++) h = Math.imul(h ^ b[i]!, 0x01000193) >>> 0;
+      out += h.toString(16).padStart(8, "0");
+    }
+    return out;
+  }
   const h = await crypto.subtle.digest("SHA-256", bytesDe(dataUrl).slice());
   return [...new Uint8Array(h)].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
