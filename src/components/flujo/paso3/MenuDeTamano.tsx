@@ -85,6 +85,7 @@ import {
   conProporcion,
   leerCm,
   maximoEnElAro,
+  mayorTamanoDeTarjetas,
   medidaConRueda,
   medidaEscrita,
   medidaSugerida,
@@ -345,8 +346,13 @@ export function MenuDeTamano({
     sugeridaHecha.current = llaveSug;
     const a = el.arte;
     const medidaDe = (t: string) => medidaDeFila(fila, t);
+    /* LA POSICIÓN DECIDE EL TAMAÑO (Diego, 2026-11-25 noche: «no hay porqué tener
+     * botones de chico, mediano o grande, con la pura posición escogida ya debe
+     * entender»). Mientras la medida sea la sugerida, va al tamaño más grande que
+     * existe en ESTA posición y talla (pecho → Chico 13; espalda → Grande 28). */
+    const objetivo = conTarjetas ? (mayorTamanoDeTarjetas(tarjetas) ?? el.tamano) : el.tamano;
     const sug = medidaSugerida(
-      el.tamano,
+      objetivo,
       proporcion,
       el.tipo,
       fila.tallas,
@@ -354,8 +360,9 @@ export function MenuDeTamano({
       conTarjetas ? tarjetas : null,
     );
     if (!sug) return;
-    const baja = !!sug.tamano && RANGO_TAMANO[sug.tamano] < RANGO_TAMANO[el.tamano];
-    if (!baja && a?.medidaSugerida && a.anchoCm === sug.anchoCm && a.altoCm === sug.altoCm) return;
+    const cambiaTamano = !!sug.tamano && sug.tamano !== el.tamano;
+    if (!cambiaTamano && a?.medidaSugerida && a.anchoCm === sug.anchoCm && a.altoCm === sug.altoCm)
+      return;
     const bastidor = veredictoDelBastidor(
       sug,
       el.tipo,
@@ -709,57 +716,30 @@ export function MenuDeTamano({
                   tamaño cambia Alto y Ancho.
                 </p>
               )}
-              <div className="menu-tam__segmentos">
-                {opcionesTamanoDe(el.tipo)
-                  /* Sólo los tamaños que existen en ESTA posición y talla
-                   * (Diego, 2026-11-25 noche: «para pecho sólo existe Chico»);
-                   * el elegido se queda a la vista aunque ya no exista, para
-                   * que no desaparezca lo que se cobra. */
-                  .filter((t) => !conTarjetas || tarjetas[t.valor] != null || t.valor === el.tamano)
-                  .map((t) => {
-                    const pp = precioPorPieza(el.tipo, t.valor, lista);
-                    /* Medida congelada: la tarjeta dice la medida que se borda, no la del escalón. */
-                    const cm = numeroDeLaTarjeta(
-                      el,
-                      t.valor,
-                      medidaEnTextoDelTamano({ tamano: t.valor }, pos),
-                    );
-                    return (
-                      <button
-                        key={t.valor}
-                        type="button"
-                        data-testid="tamano-segmento"
-                        data-tamano={t.valor}
-                        aria-pressed={
-                          medidaManda ? escalonCobrado(el) === t.valor : el.tamano === t.valor
-                        }
-                        disabled={!edicion.tamano}
-                        title={edicion.motivo ?? undefined}
-                        className="menu-tam__seg"
-                        onClick={() => {
-                          /* Sin medida del ERP en la posición el botón no puede mover
-                           * la medida escrita: manda ella, y se dice (hallazgo 27). */
-                          if (medidaManda) {
-                            setMedidaMandaEn(fila.id);
-                            return;
-                          }
-                          setPedidoTam({ filaId: fila.id, pedido: t.valor });
-                          /* Con la medida sugerida, el tamaño nuevo la recalcula. */
-                          onCambiar(
-                            fila,
-                            enSugerida
-                              ? { tamano: t.valor }
-                              : parcheDeTamano(el, pos, t.valor, arteConMedidaDeTamano),
-                          );
-                        }}
-                      >
-                        <span className="menu-tam__seg-nombre">{t.etiqueta}</span>
-                        <span className="menu-tam__num">{cm}</span>
-                        <span className="menu-tam__num menu-tam__seg-precio">{pp.texto}</span>
-                      </button>
-                    );
-                  })}
-              </div>
+              {/* SIN BOTONES CHICO/MEDIANO/GRANDE (Diego, 2026-11-25 noche): el tamaño
+               * lo define la posición (y, si se escribe, la medida libre). Aquí sólo
+               * se dice cuál es, su tope en esta posición y su precio. */}
+              {(() => {
+                const cobra = escalonCobrado(el);
+                const pp = precioPorPieza(el.tipo, cobra, lista);
+                const tope = conTarjetas ? mayorTamanoDeTarjetas(tarjetas) : null;
+                const topeCm = tope ? tarjetas[tope] : null;
+                return (
+                  <p
+                    className="menu-tam__clase"
+                    data-testid="tamano-de-la-posicion"
+                    data-tamano={cobra}
+                  >
+                    <b>{NOMBRE_TAMANO[cobra]}</b>
+                    <span>
+                      {topeCm != null
+                        ? ` · esta posición admite hasta ${topeCm} cm (${NOMBRE_TAMANO[tope!]})`
+                        : " · lo define la medida"}
+                    </span>
+                    <span className="menu-tam__num menu-tam__monto"> {pp.texto}</span>
+                  </p>
+                );
+              })()}
               {(() => {
                 /* MEDIDA LIBRE CON LÍMITE DEL BASTIDOR (Diego, 2026-10-15). Clasifica
                  * con `clasificarMedida` → `derivarTamano` (ManualMedidasEditor.cs:

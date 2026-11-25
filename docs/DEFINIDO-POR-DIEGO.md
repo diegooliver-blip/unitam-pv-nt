@@ -2847,3 +2847,11 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   cabe, con la proporción del arte. El cobro sigue saliendo de la clasificación del ERP.
   **Sustituye** las tarjetas escaladas `maxCm × 0.65 / 0.82 / 1` (pecho: Chico 8.5 · Mediano 10.7 ·
   Grande 13). Evidencia: `conocimiento/logotipo/14-tres-medidas-de-bordado.md`.
+
+## 2026-11-25 (noche 2) · El tamaño lo define la posición
+
+- **Sin botones Chico / Mediano / Grande en «Tamaño y ajustes»** (Diego: «con la pura posición escogida ya debe
+  de entender que es CHICO-MEDIANO-GRANDE; si se busca ser más específico, se pueden poner libremente las
+  medidas, coherentes con la posición»). Mientras la medida sea la sugerida, el logotipo va al tamaño más grande
+  que existe en esa posición y talla (pecho → Chico hasta 13; espalda → Grande hasta 28). El menú sólo dice el
+  tamaño, el tope de la posición y el precio. Alto y Ancho siguen libres y se acotan al aro de la posición.

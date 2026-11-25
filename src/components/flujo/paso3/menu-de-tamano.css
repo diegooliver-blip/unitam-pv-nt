@@ -662,3 +662,20 @@
   min-height: 36px;
   padding-inline: 12px;
 }
+
+/* EL TAMAÑO LO DEFINE LA POSICIÓN (Diego, 2026-11-25 noche): sin botones, una
+ * línea que dice cuál es, su tope en la posición y su precio. */
+.menu-tam__clase {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--tela-borde);
+  border-radius: var(--tela-radio-s);
+  font-size: var(--font-size-sm);
+}
+.menu-tam__clase > .menu-tam__monto {
+  margin-left: auto;
+}
