@@ -466,25 +466,31 @@ export function Logo({
       const hilos = refHilos.current;
       if (!hilos) return;
       hilos.scrollIntoView({ block: "nearest", behavior: "auto" });
+      let caja: HTMLElement | null = hilos.parentElement;
+      while (
+        caja &&
+        !(
+          caja.scrollHeight > caja.clientHeight + 1 &&
+          /auto|scroll/.test(getComputedStyle(caja).overflowY)
+        )
+      )
+        caja = caja.parentElement;
+      const desplaza = caja ?? document.scrollingElement;
+      /* EL BORDE SUPERIOR DEL ESTUDIO NUNCA QUEDA TAPADO (24-nov, e2e v76): a
+       * 1536×730 el `scroll-mb-28` (112 px) de `nearest` alineaba el pie y el
+       * estudio subía 5 px bajo el borde de QUIEN se desplaza (el momento empieza
+       * en 110, no en 96). Se regresa lo que se pasó. */
+      const borde = Math.max(96, caja ? caja.getBoundingClientRect().top : 0);
+      const pasado = borde - hilos.getBoundingClientRect().top;
+      if (pasado > 0) desplaza?.scrollBy({ top: -Math.ceil(pasado) });
       /* Y, si cabe sin tapar el estudio, «Agregar otro logotipo» sale de
        * debajo del desvanecido de la barra de «Atrás» (ahí parecía degradado). */
       const otro = document.querySelector<HTMLElement>('[data-testid="agregar-otro-logotipo"]');
       const barra = document.querySelector<HTMLElement>(".estudio-acciones");
       if (!otro || !barra) return;
       const falta = otro.getBoundingClientRect().bottom + 32 - barra.getBoundingClientRect().top;
-      const holgura = hilos.getBoundingClientRect().top - 96;
-      if (falta > 0 && holgura > 0) {
-        let caja: HTMLElement | null = hilos.parentElement;
-        while (
-          caja &&
-          !(
-            caja.scrollHeight > caja.clientHeight + 1 &&
-            /auto|scroll/.test(getComputedStyle(caja).overflowY)
-          )
-        )
-          caja = caja.parentElement;
-        (caja ?? document.scrollingElement)?.scrollBy({ top: Math.min(falta, holgura) });
-      }
+      const holgura = hilos.getBoundingClientRect().top - borde;
+      if (falta > 0 && holgura > 0) desplaza?.scrollBy({ top: Math.min(falta, holgura) });
     });
     return () => cancelAnimationFrame(id);
   }, [seccionHilos]);

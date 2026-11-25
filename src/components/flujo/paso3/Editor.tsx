@@ -2545,6 +2545,15 @@ export function Editor({
     setEnfocada(clave);
     setAMano(null);
   };
+  /** Tocar (o clic derecho) un bordado SOBRE LA PRENDA del estudio lo enfoca SIN
+   *  sacar del estudio (24-nov, e2e v73): el «Logotipo» de la tira apaga
+   *  `alTamano` de la posición que estaba enfocada, y al volver a tocarla en la
+   *  prenda `primerPendiente` regresaba a 4.1 («Arreglo del logotipo»). Un logo
+   *  sin contestar sigue pidiendo 4.1 (`contestado3`). */
+  const enfocarEnLaPrenda = (clave: string) => {
+    enfocar(clave);
+    if (enEstudio) setAlTamano((m) => (m[clave] ? m : { ...m, [clave]: true }));
+  };
   /** La «×» sobre un bordado de la prenda (Estudio de bordado, Diego
    *  2026-10-20): quita ESA posición con la misma regla que apagar su parte —
    *  pregunta si se pierde un logotipo subido y ofrece «Deshacer». */
@@ -5285,7 +5294,7 @@ export function Editor({
                             /* El clic que cierra un arrastre no es un toque. */
                             if (movimiento.fueArrastre()) return;
                             if (Date.now() - textoRecienArrastrado.current < 400) return;
-                            enfocar(p.clave);
+                            enfocarEnLaPrenda(p.clave);
                             setEtiquetaHover(p.clave);
                             /* Tocar un TEXTO (D4/D5) encuadra su grupo aunque ya
                              * estuviera seleccionado y la lente se hubiera cerrado. */
@@ -5312,7 +5321,7 @@ export function Editor({
                             enEstudio && !vacio
                               ? (ev) => {
                                   ev.preventDefault();
-                                  enfocar(p.clave);
+                                  enfocarEnLaPrenda(p.clave);
                                   /* UN LOGOTIPO PUESTO abre las 6 más usadas de SU región y
                                    * elegir una lo MUEVE (Diego, 2026-11-24); sus acciones
                                    * (tamaño, quitar…) van al final del mismo menú. Un texto
