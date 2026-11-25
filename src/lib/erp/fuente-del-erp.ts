@@ -56,6 +56,8 @@ export const NOMBRES_DE_SERVER_FN = {
   pedidosDelCliente: ["pedidosDelCliente"],
   historialDelCliente: ["historialDelCliente"],
   pedido: ["pedido"],
+  /* Sin server fn todavía (2026-11-25): el cliente sólo la pide en modo directo. */
+  hojaDelPedido: ["hojaDelPedido"],
   tamanoLogo: ["tamanoLogo"],
   fichaRecodificacion: ["fichaRecodificacion"],
   logotiposEnSucursales: ["buscarLogotiposEnSucursales"],

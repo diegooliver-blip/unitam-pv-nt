@@ -2797,3 +2797,11 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
 - **Lo que el sistema no puede ajustar no deja avanzar** (logotipo de otra sucursal o de compra con medida fija):
   bloquea «Generar» y «Levantar», y **tocar la alarma lleva al estudio de ESA prenda con ESA posición
   seleccionada** (`resolver-alarma.ts`, `abrirEnClave`).
+
+## 2026-11-25 (tarde) · La hoja del historial es la «Vista previa» del NT
+
+- **«Ver hoja de pedido» del Historial = «Vista previa» del NT** (2026-11-25): la hoja sale de los SELECT de
+  spu_Pedidos_Rpt en solo lectura (el SP NO se ejecuta: inserta en HistCotPedImp), con las personalizaciones
+  agrupadas como el SP, imagen de la posición/cinta y del logotipo del servidor del NT, y con RFC, teléfono,
+  domicilio y correos del cliente como el NT, sólo en tiempo de ejecución (nunca snapshot, copia ni repo).
+- **Las miniaturas de logotipos del historial se ven**: PNG publicado y, si no existe, la imagen del NT.

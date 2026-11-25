@@ -189,3 +189,61 @@ export function claveDeRutaContorno(ruta: string): string | null {
   const m = /^\/erp\/logotipos\/([^/]+)\/contorno$/.exec(ruta);
   return m ? decodeURIComponent(m[1] ?? "") : null;
 }
+
+/* LA IMAGEN DE UNA POSICIÓN O DE UNA CINTA, LEÍDA DEL NT (2026-11-25, hoja del
+ * pedido). RptPedidoPersonalizacion pinta `[Posicion.Imagen]`
+ * (ReportePedidoRepository.cs:216-250): `ObtenerRutaPosicion("<lin><sublin><posic>.jpg")`
+ * para un logotipo y `ObtenerRutaCinta("<Posic>.jpg")` para una cinta. El cuerpo
+ * de ImagenesPVConfiguration no está en el SVN; las carpetas se ubicaron en el
+ * mismo servidor de imágenes del NT, probadas el 2026-11-25 (GET 200 image/jpeg):
+ * posiciones en `POS/modelos/` (080604, 0803O2, 0801Y3, 0801PS, 080158, 0801QP,
+ * 080702, 0808KS: las de PB10662; la 0803O2 es el dibujo de la camisa con la
+ * flecha al pecho derecho) y cintas en `POS/cintas/` (B, 2, A, AF, AN, 4, 39; en
+ * `POS/modelos/` casi todas dan 404). Sólo GET, sin escritura. */
+export const URL_POSICIONES_POR_OMISION = "http://172.16.0.17/POS/modelos/";
+export const URL_CINTAS_POR_OMISION = "http://172.16.0.17/POS/cintas/";
+const POSICION = /^[A-Z0-9]{1,8}$/;
+
+export async function imagenDePosicion(
+  tipo: "posicion" | "cinta",
+  claveCruda: string,
+  opciones: { base?: string; f?: typeof fetch } = {},
+): Promise<Imagen | null> {
+  const clave = claveCruda.trim().toUpperCase();
+  if (!POSICION.test(clave)) return null;
+  const llave = `${tipo}:${clave}`;
+  if (memoria.has(llave)) return memoria.get(llave) ?? null;
+  const variable = tipo === "cinta" ? "ERP_CINTAS_LECTURA_URL" : "ERP_POSICIONES_LECTURA_URL";
+  const base =
+    (opciones.base ?? process.env[variable] ?? "").trim() ||
+    (tipo === "cinta" ? URL_CINTAS_POR_OMISION : URL_POSICIONES_POR_OMISION);
+  const url = `${base.replace(/\/+$/, "")}/${encodeURIComponent(clave)}.jpg`;
+  const control = new AbortController();
+  const reloj = setTimeout(() => control.abort(), TIEMPO_MS);
+  try {
+    const r = await (opciones.f ?? fetch)(url, { signal: control.signal, redirect: "error" });
+    const mime = r.headers.get("content-type") ?? "";
+    if (!r.ok || !/^image\//i.test(mime)) {
+      if (r.status === 404) recordar(memoria, llave, null);
+      return null;
+    }
+    const bytes = Buffer.from(await r.arrayBuffer());
+    if (bytes.length === 0 || bytes.length > TOPE_BYTES) return null;
+    const img = { bytes, tipo: mime.split(";")[0]!.trim() };
+    recordar(memoria, llave, img);
+    return img;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(reloj);
+  }
+}
+
+/** `/erp/posiciones/0803O2/imagen` → posición; `/erp/cintas/AF/imagen` → cinta. */
+export function rutaImagenDePosicion(
+  ruta: string,
+): { tipo: "posicion" | "cinta"; clave: string } | null {
+  const m = /^\/erp\/(posiciones|cintas)\/([^/]+)\/imagen$/.exec(ruta);
+  if (!m) return null;
+  return { tipo: m[1] === "cintas" ? "cinta" : "posicion", clave: decodeURIComponent(m[2] ?? "") };
+}

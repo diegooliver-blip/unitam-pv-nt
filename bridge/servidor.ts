@@ -25,6 +25,8 @@ import {
   claveDeRutaImagen,
   contornoDelLogotipo,
   imagenDelLogotipo,
+  imagenDePosicion,
+  rutaImagenDePosicion,
 } from "./logotipos-lectura";
 import { AccesoAltaClienteSql, esAltaReal } from "./alta-cliente";
 import {
@@ -214,6 +216,25 @@ export function crearServidor(
         const img = await imagenDelLogotipo(clave, u.searchParams.get("sucursal")).catch(
           () => null,
         );
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        if (!img) {
+          res.setHeader("Cache-Control", "no-store");
+          res.writeHead(404).end();
+          return;
+        }
+        res.setHeader("Content-Type", img.tipo);
+        res.setHeader("Cache-Control", "public, max-age=86400");
+        res.writeHead(200).end(img.bytes);
+        return;
+      }
+    }
+    /* LA IMAGEN DE UNA POSICIÓN O CINTA DEL NT (2026-11-25, hoja del pedido;
+     * bridge/logotipos-lectura.ts). Sólo GET, sólo lectura. */
+    if (req.method === "GET") {
+      const u = new URL(req.url ?? "/", "http://bridge");
+      const pos = rutaImagenDePosicion(u.pathname.replace(/\/+$/, ""));
+      if (pos !== null) {
+        const img = await imagenDePosicion(pos.tipo, pos.clave).catch(() => null);
         res.setHeader("X-Content-Type-Options", "nosniff");
         if (!img) {
           res.setHeader("Cache-Control", "no-store");
@@ -520,7 +541,13 @@ export function crearServidor(
           decodeURIComponent(ruta.slice("/erp/cliente/".length, -"/pedidos".length)),
           Object.fromEntries(url.searchParams),
         );
-      else if (/^\/erp\/pedido\/[^/]+\/[^/]+$/.test(ruta)) {
+      else if (/^\/erp\/pedido\/[^/]+\/[^/]+\/hoja$/.test(ruta)) {
+        const [, , , serie, folio] = ruta.split("/");
+        salida = await servicio.hojaDelPedido(
+          decodeURIComponent(serie ?? ""),
+          decodeURIComponent(folio ?? ""),
+        );
+      } else if (/^\/erp\/pedido\/[^/]+\/[^/]+$/.test(ruta)) {
         const [, , , serie, folio] = ruta.split("/");
         salida = await servicio.pedido(
           decodeURIComponent(serie ?? ""),

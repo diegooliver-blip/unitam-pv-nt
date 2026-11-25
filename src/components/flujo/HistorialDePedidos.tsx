@@ -15,7 +15,9 @@ import { usePedido } from "@/lib/pedido-erp";
 import { fotoDe } from "@/lib/fotos";
 import { formatoMXN } from "@/lib/precios";
 import { urlArteLogo } from "@/lib/logos-norte-url";
-import { urlImagenDelNt } from "@/lib/erp/imagen-del-nt";
+import type { HojaDelPedidoRpt } from "@/lib/erp/hoja-rpt";
+import { urlImagenDePosicionDelNt, urlImagenDelNt } from "@/lib/erp/imagen-del-nt";
+import type { ImagenesDeLaHoja } from "@/lib/pdf/hoja-de-pedido-erp";
 import {
   agruparPorAnio,
   fechaCorta,
@@ -450,6 +452,42 @@ async function imagenesDeLogos(p: PedidoDelErp): Promise<Map<string, Uint8Array 
   );
 }
 
+async function bytesDe(url: string | null): Promise<Uint8Array | null> {
+  if (!url) return null;
+  try {
+    const r = await fetch(url);
+    return r.ok ? new Uint8Array(await r.arrayBuffer()) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Las imágenes que RptPedido pinta, del mismo servidor del NT por el bridge:
+ *  logotipo `<sucursal>/<clave>.jpg`, posición o cinta, y el logotipo de la
+ *  empresa. `null` = no está: la hoja lo declara o lo deja vacío como el NT. */
+async function imagenesDeLaHojaRpt(h: HojaDelPedidoRpt): Promise<ImagenesDeLaHoja> {
+  const detalle = h.personalizaciones.flatMap((p) => p.detalle);
+  const logos = [...new Set(detalle.filter((d) => d.esLogo && d.logo).map((d) => d.logo))];
+  const pos = [
+    ...new Set(
+      detalle
+        .filter((d) => d.posicion)
+        .map((d) => `${d.esLogo ? "posicion" : "cinta"}:${d.posicion}`),
+    ),
+  ];
+  const [l, p, empresa] = await Promise.all([
+    Promise.all(logos.map(async (c) => [c, await bytesDe(urlImagenDelNt(c, h.sucursal))] as const)),
+    Promise.all(
+      pos.map(async (k) => {
+        const [tipo, clave] = k.split(":") as ["posicion" | "cinta", string];
+        return [k, await bytesDe(urlImagenDePosicionDelNt(tipo, clave))] as const;
+      }),
+    ),
+    bytesDe("/logo-unitam.png"),
+  ]);
+  return { logos: new Map(l), posiciones: new Map(p), empresa };
+}
+
 function VisorDeHoja({
   folio,
   pedido,
@@ -468,11 +506,14 @@ function VisorDeHoja({
     let vivo = true;
     void (async () => {
       try {
-        const [{ generarHojaDePedidoErp }, imgs] = await Promise.all([
-          import("@/lib/pdf/hoja-de-pedido-erp"),
-          imagenesDeLogos(pedido),
-        ]);
-        const bytes = await generarHojaDePedidoErp(pedido, cliente, imgs);
+        /* 2026-11-25 · La hoja de «Vista previa» del NT (spu_Pedidos_Rpt en
+         * solo lectura). Si el bridge no la da (sin modo directo, versión vieja
+         * o caído), la de antes, armada con el detalle. */
+        const rpt = await bridge.hojaDelPedido(pedido.serie, pedido.folio).catch(() => null);
+        const mod = await import("@/lib/pdf/hoja-de-pedido-erp");
+        const bytes = rpt?.datos
+          ? await mod.generarHojaDelPedidoRpt(rpt.datos, await imagenesDeLaHojaRpt(rpt.datos))
+          : await mod.generarHojaDePedidoErp(pedido, cliente, await imagenesDeLogos(pedido));
         if (!vivo) return;
         const u = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
         urlRef.current = u;
