@@ -125,30 +125,55 @@ console.log("\nMedida sugerida (Diego, 2026-10-16): llega llena y cae en un tama
     sG2?.tamano === "grande" && sG2.anchoCm === 20.1,
     JSON.stringify(sG2),
   );
-  /* Con las tarjetas de 4.3 (pecho izq. XS: Chico 8.5, Mediano 10.7,
-   * Grande 13): la sugerida no pasa de la tarjeta y «Entra en X» la usa. */
-  const T = { chico: 8.5, mediano: 10.7, grande: 13 };
+  /* TRES MEDIDAS (Diego, 2026-11-25 noche: «sólo 3 medidas: CHICO hasta 13,
+   * MEDIANO de 13 a 20 y GRANDE hasta 28… para pecho sólo existe BORDADO
+   * CHICO»). SUSTITUYE las tarjetas escaladas (pecho izq. XS: Chico 8.5,
+   * Mediano 10.7, Grande 13; maxCm × 0.65 / 0.82 / 1). Ahora la tarjeta es el
+   * máximo del rango que cabe en la posición (`cmDeTamano`). */
+  const T = { chico: 13, mediano: null, grande: null };
   const tCh = medidaSugerida("chico", 2, "Bordado", ["CH"], aro13, T);
   comprobar(
-    "tarjetas · Chico 8.5 con logo 2:1 → 8.5 × 4.3 (lado mayor ≤ 8.5), Chico",
-    tCh?.anchoCm === 8.5 && tCh.altoCm === 4.3 && tCh.tamano === "chico",
+    "pecho (aro 13) · Chico con logo 2:1 → 13 × 6.5 (el máximo del rango Chico), Chico",
+    tCh?.anchoCm === 13 && tCh.altoCm === 6.5 && tCh.tamano === "chico",
     JSON.stringify(tCh),
   );
   const tMd = medidaSugerida("mediano", 2, "Bordado", ["CH"], aro13, T);
   comprobar(
-    "tarjetas · Mediano 10.7 → 10.7 × 5.4, Mediano",
-    tMd?.anchoCm === 10.7 && tMd.altoCm === 5.4 && tMd.tamano === "mediano",
+    "pecho · Mediano no existe: queda el máximo de Chico (13 × 6.5), Chico",
+    tMd?.anchoCm === 13 && tMd.altoCm === 6.5 && tMd.tamano === "chico",
     JSON.stringify(tMd),
   );
-  const tGd = medidaSugerida("grande", 2, "Bordado", ["CH"], aro13, T);
   comprobar(
-    "tarjetas · Grande 13 → 13 × 6.5, Grande (cabe en aro 13)",
-    tGd?.anchoCm === 13 && tGd.altoCm === 6.5 && tGd.tamano === "grande",
-    JSON.stringify(tGd),
+    "pecho · 13 × 13 es Chico; 13.1 ya no existe en la posición (null)",
+    tamanoPorTarjetas(13, 13, T) === "chico" && tamanoPorTarjetas(13.1, 5, T) === null,
+  );
+  const E = { chico: 13, mediano: 20, grande: 28 };
+  const libre28 = () => null;
+  const eMd = medidaSugerida("mediano", 2, "Bordado", [], libre28, E);
+  const eGd = medidaSugerida("grande", 2, "Bordado", [], libre28, E);
+  comprobar(
+    "espalda (13/20/28) · Mediano → 20 × 10, Mediano; Grande → 28 × 14, Grande",
+    eMd?.anchoCm === 20 &&
+      eMd.altoCm === 10 &&
+      eMd.tamano === "mediano" &&
+      eGd?.anchoCm === 28 &&
+      eGd.altoCm === 14 &&
+      eGd.tamano === "grande",
+    JSON.stringify({ eMd, eGd }),
   );
   comprobar(
-    "13 × 13 con esas tarjetas NO es Chico: es Grande; 13.1 pasa de Grande",
-    tamanoPorTarjetas(13, 13, T) === "grande" && tamanoPorTarjetas(13.1, 5, T) === null,
+    "rangos por lado mayor: 13 Chico · 13.1 Mediano · 20 Mediano · 20.1 Grande · 28 Grande · 28.1 nada",
+    tamanoPorTarjetas(13, 1, E) === "chico" &&
+      tamanoPorTarjetas(13.1, 1, E) === "mediano" &&
+      tamanoPorTarjetas(20, 1, E) === "mediano" &&
+      tamanoPorTarjetas(20.1, 1, E) === "grande" &&
+      tamanoPorTarjetas(28, 1, E) === "grande" &&
+      tamanoPorTarjetas(28.1, 1, E) === null,
+  );
+  const M18 = { chico: 13, mediano: 18, grande: null };
+  comprobar(
+    "posición de 18: Chico y Mediano (Mediano hasta 18); Grande no existe",
+    tamanoPorTarjetas(18, 1, M18) === "mediano" && tamanoPorTarjetas(18.1, 1, M18) === null,
   );
   comprobar(
     "la proporción se respeta (ancho/alto ≈ 2)",

@@ -47,7 +47,12 @@ import {
   vistaDeLaPosicion,
   type VistaDeLaPrenda,
 } from "@/lib/mapa-de-posiciones";
-import { cmDeTamano, encuadreEnVista, type TextoBordado, type TamanoBordado } from "@/lib/bordado";
+import {
+  cmQueSePinta,
+  encuadreEnVista,
+  type TextoBordado,
+  type TamanoBordado,
+} from "@/lib/bordado";
 import { renglonesDeTexto } from "@/lib/texto-bordado";
 import {
   cajaDelTextoJuntoAlLogo,
@@ -320,8 +325,10 @@ function medidaDelLogo(b: LogoDeEscena, p: PosicionDeEscena) {
   let ancho = b.anchoCm != null && b.anchoCm > 0 ? b.anchoCm : null;
   if (ancho == null) {
     /* El cm del tamaño es el LADO MAYOR (`ManualMedidasEditor.cs:1831`). */
-    const cm = cmDeTamano(
-      { maxCm: p.maxCm } as Parameters<typeof cmDeTamano>[0],
+    /* Tres medidas (2026-11-25): un tamaño que no existe en la posición se
+     * pinta como el más grande que sí (`cmQueSePinta`). */
+    const cm = cmQueSePinta(
+      { maxCm: p.maxCm } as Parameters<typeof cmQueSePinta>[0],
       b.tamano ?? "mediano",
     );
     if (cm != null) {

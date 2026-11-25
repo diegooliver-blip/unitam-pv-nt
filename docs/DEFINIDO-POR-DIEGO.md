@@ -2805,3 +2805,13 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   agrupadas como el SP, imagen de la posición/cinta y del logotipo del servidor del NT, y con RFC, teléfono,
   domicilio y correos del cliente como el NT, sólo en tiempo de ejecución (nunca snapshot, copia ni repo).
 - **Las miniaturas de logotipos del historial se ven**: PNG publicado y, si no existe, la imagen del NT.
+
+## 2026-11-25 (noche) · Tres medidas de bordado
+
+- **Sólo tres medidas para todo bordado, por lado mayor** (2026-11-25): Chico ≤ 13 cm, Mediano > 13 y
+  ≤ 20 cm, Grande > 20 y ≤ 28 cm; nada arriba de 28. En cada posición (y talla, con la medida del ERP
+  vivo o del catálogo local) sólo se ofrecen los tamaños cuyo rango cabe: pecho (aro 13) → sólo Chico;
+  máximo 18 → Chico y Mediano (hasta 18). Elegir un tamaño lleva la medida al máximo de su rango que
+  cabe, con la proporción del arte. El cobro sigue saliendo de la clasificación del ERP.
+  **Sustituye** las tarjetas escaladas `maxCm × 0.65 / 0.82 / 1` (pecho: Chico 8.5 · Mediano 10.7 ·
+  Grande 13). Evidencia: `conocimiento/logotipo/14-tres-medidas-de-bordado.md`.

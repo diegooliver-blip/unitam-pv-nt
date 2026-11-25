@@ -167,9 +167,32 @@ const pos = {
   descripcion: "",
   maxCm: 10,
 } as unknown as PosicionPrevia;
+/* Tres medidas (Diego, 2026-11-25 noche): Chico ≤ 13, Mediano ≤ 20, Grande ≤ 28
+ * por lado mayor, acotados al máximo de la posición. En una de 10 cm sólo
+ * existe Chico: el Mediano que traiga la elección enseña el cm del Chico (10). */
 comprobar(
-  "sin ajuste, la medida es la del tamaño",
-  medidaEnTextoDelTamano(EL, pos) === `${cmDeTamano(pos, "mediano")} cm`,
+  "sin ajuste, la medida es la del tamaño (posición de 18: Mediano = 18)",
+  medidaEnTextoDelTamano(EL, { ...pos, maxCm: 18 } as PosicionPrevia) ===
+    `${cmDeTamano({ ...pos, maxCm: 18 } as PosicionPrevia, "mediano")} cm` &&
+    medidaEnTextoDelTamano(EL, { ...pos, maxCm: 18 } as PosicionPrevia) === "18 cm",
+);
+comprobar(
+  "posición de 10: Mediano no existe, se enseña el Chico (10 cm)",
+  cmDeTamano(pos, "mediano") === null && medidaEnTextoDelTamano(EL, pos) === "10 cm",
+);
+const P = (maxCm: number) => ({ ...pos, maxCm }) as PosicionPrevia;
+comprobar(
+  "pecho (aro 13): sólo Chico 13; Mediano y Grande no existen",
+  cmDeTamano(P(13), "chico") === 13 &&
+    cmDeTamano(P(13), "mediano") === null &&
+    cmDeTamano(P(13), "grande") === null,
+);
+comprobar(
+  "espalda (28): Chico 13 · Mediano 20 · Grande 28; de 36: Grande se queda en 28",
+  cmDeTamano(P(28), "chico") === 13 &&
+    cmDeTamano(P(28), "mediano") === 20 &&
+    cmDeTamano(P(28), "grande") === 28 &&
+    cmDeTamano(P(36), "grande") === 28,
 );
 comprobar(
   "sin maxCm, «sin medida»",
