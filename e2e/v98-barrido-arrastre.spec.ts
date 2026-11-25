@@ -17,7 +17,14 @@ const logo = (cve: string) => ({
   arteDelCliente: false,
   tamano: "chico",
   tipo: "Bordado dry action",
-  texto: { texto: "", fuente: "Normal", colorHex: "#081D3E", altoLetraCm: 1.2, hiloClave: null, tipoLetra: null },
+  texto: {
+    texto: "",
+    fuente: "Normal",
+    colorHex: "#081D3E",
+    altoLetraCm: 1.2,
+    hiloClave: null,
+    tipoLetra: null,
+  },
   generado: false,
   sinPosicion: true,
   recodificar: {
@@ -96,7 +103,10 @@ test("barrido del arrastre: cada soltada cae en la clave exacta (camisa)", async
   await expect(tira.first()).toBeVisible();
   await page.screenshot({ path: `${FINAL}/0-estudio.png` });
   const puntos = await libre(page).evaluateAll((xs) =>
-    xs.map((x) => `${x.getAttribute("data-posicion")}|${x.getAttribute("data-soltar-parte")}|${x.getAttribute("data-clave")}`),
+    xs.map(
+      (x) =>
+        `${x.getAttribute("data-posicion")}|${x.getAttribute("data-soltar-parte")}|${x.getAttribute("data-clave")}`,
+    ),
   );
   console.log("PUNTOS", JSON.stringify(puntos));
 
@@ -106,12 +116,17 @@ test("barrido del arrastre: cada soltada cae en la clave exacta (camisa)", async
   expect(await puestas(page)).toEqual(antes9);
 
   /* 2 · Logotipo de la tira → zona con VARIAS: selector; la 2.ª opción, exacta. */
-  const pecho = libre(page).filter({ has: page.locator("xpath=self::*[starts-with(@data-posicion,'Pecho')]") }).first();
+  const pecho = libre(page)
+    .filter({ has: page.locator("xpath=self::*[starts-with(@data-posicion,'Pecho')]") })
+    .first();
   const pechoParte = await pecho.getAttribute("data-soltar-parte");
   await arrastrar(page, tira.first(), await centro(pecho));
   await expect(menu(page)).toBeVisible();
   const opc = menu(page).locator('[data-testid="menu-del-punto-renglon"]:enabled');
-  console.log("MENU2", JSON.stringify(await opc.evaluateAll((xs) => xs.map((x) => x.getAttribute("data-clave")))));
+  console.log(
+    "MENU2",
+    JSON.stringify(await opc.evaluateAll((xs) => xs.map((x) => x.getAttribute("data-clave")))),
+  );
   const clave2 = (await opc.nth(1).getAttribute("data-clave"))!;
   await page.screenshot({ path: `${FINAL}/2-selector.png` });
   await opc.nth(1).click();
@@ -121,7 +136,9 @@ test("barrido del arrastre: cada soltada cae en la clave exacta (camisa)", async
 
   /* 9b · Escape con el selector abierto: nada cambia. */
   const tira2 = page.getByTestId("logotipo-para-asignar");
-  const otroPecho = libre(page).filter({ has: page.locator("xpath=self::*[starts-with(@data-posicion,'Pecho')]") }).first();
+  const otroPecho = libre(page)
+    .filter({ has: page.locator("xpath=self::*[starts-with(@data-posicion,'Pecho')]") })
+    .first();
   const antes9b = await puestas(page);
   await arrastrar(page, tira2.last(), await centro(otroPecho));
   if (await menu(page).isVisible()) {
@@ -132,17 +149,27 @@ test("barrido del arrastre: cada soltada cae en la clave exacta (camisa)", async
 
   /* 1 · Logotipo de la tira → zona con UNA posición válida (manga): esa clave. */
   const zonas1 = await libre(page).evaluateAll((xs) =>
-    xs.map((x) => ({ p: x.getAttribute("data-posicion"), parte: x.getAttribute("data-soltar-parte") })),
+    xs.map((x) => ({
+      p: x.getAttribute("data-posicion"),
+      parte: x.getAttribute("data-soltar-parte"),
+    })),
   );
   console.log("ZONAS", JSON.stringify(zonas1));
-  const manga = libre(page).filter({ has: page.locator("xpath=self::*[contains(@data-posicion,'anga')]") }).first();
+  const manga = libre(page)
+    .filter({ has: page.locator("xpath=self::*[contains(@data-posicion,'anga')]") })
+    .first();
   const antes1 = await puestas(page);
   await arrastrar(page, tira2.last(), await centro(manga));
   if (await menu(page).isVisible()) {
-    console.log("CASO1 con menú", await menu(page).locator('[data-testid="menu-del-punto-renglon"]').count());
+    console.log(
+      "CASO1 con menú",
+      await menu(page).locator('[data-testid="menu-del-punto-renglon"]').count(),
+    );
     await menu(page).locator('[data-testid="menu-del-punto-renglon"]:enabled').first().click();
   }
-  await expect.poll(async () => Object.keys(await puestas(page)).length).toBe(Object.keys(antes1).length + 1);
+  await expect
+    .poll(async () => Object.keys(await puestas(page)).length)
+    .toBe(Object.keys(antes1).length + 1);
   const despues1 = await puestas(page);
   const clave1 = Object.keys(despues1).find((c) => !(c in antes1))!;
   console.log("CASO1", clave1, JSON.stringify(despues1));
@@ -160,7 +187,9 @@ test("barrido del arrastre: cada soltada cae en la clave exacta (camisa)", async
   expect(d4[clave2]).toBe(a4[clave1]);
 
   /* 3 · Logotipo puesto → otra zona libre: se muda; la vieja queda vacía. */
-  const destino3 = libre(page).filter({ has: page.locator("xpath=self::*[starts-with(@data-posicion,'Pecho')]") }).first();
+  const destino3 = libre(page)
+    .filter({ has: page.locator("xpath=self::*[starts-with(@data-posicion,'Pecho')]") })
+    .first();
   const a3 = await puestas(page);
   await arrastrar(page, marca(page, clave1), await centro(destino3));
   let clave3: string | null = null;
@@ -184,7 +213,9 @@ test("barrido del arrastre: cada soltada cae en la clave exacta (camisa)", async
   /* 7 / 5 · Clic derecho sobre un logotipo puesto: subposiciones; mover exacto. */
   await marca(page, nueva3).click({ button: "right" });
   await expect(menu(page)).toBeVisible();
-  const o7 = menu(page).locator('[data-testid="menu-del-punto-renglon"]:enabled:not([data-actual="si"])');
+  const o7 = menu(page).locator(
+    '[data-testid="menu-del-punto-renglon"]:enabled:not([data-actual="si"])',
+  );
   const clave7 = await o7.first().getAttribute("data-clave");
   await o7.first().click();
   const d7 = await puestas(page);
