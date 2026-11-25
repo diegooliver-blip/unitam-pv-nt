@@ -2785,3 +2785,15 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   dimensionado»): renglones, «N renglones · LG006A/LG007A · precio», «Editar» y «Quitar», en lugar de tamaños de
   logotipo, técnica y medida libre. Cabe sobre la barra «Generar» a 1536×730. «Editar» abre los renglones sin
   volver a preguntar dónde va.
+
+## 2026-11-25 (tarde) · Lo que no cabe en el bastidor lo resuelve el sistema
+
+- **La plataforma ajusta sola toda medida fuera del bastidor, en todo el pedido** (Diego: «O las resuelves tú,
+  O las resuelve el colaborador, O no los dejas avanzar… lo ideal es que TÚ lo resuelvas y sólo les avises que
+  hiciste esos cambios y el motivo»). En cualquier momento (otra talla agregada después, otra medida, otra
+  posición) la medida baja al máximo del bastidor con la misma proporción, en la talla más restrictiva, y la
+  campana dice qué cambió y por qué («Ajusté el logotipo de espalda de 28.1 × 20.7 a 28 × 20.6 cm: en talla 46 el
+  máximo es 28 × 27»). Sustituye 2026-11-24 orden 11 «la medida escrita que no cabe no se baja sola».
+- **Lo que el sistema no puede ajustar no deja avanzar** (logotipo de otra sucursal o de compra con medida fija):
+  bloquea «Generar» y «Levantar», y **tocar la alarma lleva al estudio de ESA prenda con ESA posición
+  seleccionada** (`resolver-alarma.ts`, `abrirEnClave`).

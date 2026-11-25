@@ -1,4 +1,5 @@
 import {
+  ajustesAlBastidor,
   ajustarAlAro,
   avisoAjustadoAlAro,
   conProporcion,
@@ -388,6 +389,61 @@ console.log("\nAjuste automático al aro (Diego, 2026-11-06): proporción fija, 
   comprobar("rueda −1: 10 → 9.8", r2.anchoCm === 9.8 && r2.altoCm === 4.9);
   const r3 = medidaConRueda({ anchoCm: 13, altoCm: 6.5 }, 5, p, ["CH"], aro13);
   comprobar("rueda en el tope: se queda en el aro", r3.anchoCm === 13 && r3.ajustado);
+}
+
+console.log("\nLo que no cabe se ajusta solo en todo el pedido (Diego, 2026-11-25)");
+{
+  /* Espalda talla 46: 28 × 27 (ancho × alto), rectángulo «N». El logotipo de
+   * 28.1 × 20.7 rebasa por 1 mm de ancho; en talla 32 cabría. */
+  const espalda = (t: string): MedidaDeTalla | null =>
+    t === "46"
+      ? { cDiametro: "N", vDiametro: "", ancho: 28, alto: 27, diametro: null }
+      : { cDiametro: "N", vDiametro: "", ancho: 34, alto: 34, diametro: null };
+  const el = (extra: Partial<Eleccion> = {}): Eleccion =>
+    ({
+      modo: "imagen",
+      logo: "LN1",
+      tipo: "Bordado",
+      tamano: "grande",
+      arte: { anchoCm: 28.1, altoCm: 20.7, medidaFijada: true },
+      ...extra,
+    }) as unknown as Eleccion;
+  const partida = (e: Eleccion): Partida =>
+    ({
+      id: "p1",
+      modelo: "X",
+      renglones: [
+        { sku: "X-32", talla: "32", cantidad: 2, elecciones: { ESP: e } },
+        { sku: "X-46", talla: "46", cantidad: 1, elecciones: { ESP: e } },
+      ] as unknown as RenglonTalla[],
+    }) as unknown as Partida;
+  const medidaDe = (_c: string, t: string) => espalda(t);
+  const aj = ajustesAlBastidor([partida(el())], () => true, medidaDe);
+  comprobar("28.1 × 20.7 en talla 46 (28 × 27): un ajuste", aj.length === 1, String(aj.length));
+  const a = aj[0];
+  comprobar(
+    "baja con la misma proporción y cabe en 28 de ancho",
+    !!a && a.despues.anchoCm <= 28 && a.despues.altoCm < 20.7 && a.bastidor.cabe,
+    a ? `${a.despues.anchoCm} × ${a.despues.altoCm}` : "",
+  );
+  comprobar(
+    "el aviso dice qué cambió y por qué (talla 46)",
+    !!a && /Ajusté/.test(a.aviso) && /talla 46/.test(a.aviso),
+    a?.aviso,
+  );
+  comprobar(
+    "logotipo que no se puede cambiar (otra sucursal): no se toca, sigue bloqueando",
+    ajustesAlBastidor([partida(el())], () => false, medidaDe).length === 0 &&
+      medidasFueraDelBastidor([partida(el())], medidaDe).length === 1,
+  );
+  comprobar(
+    "lo que ya cabe no se ajusta",
+    ajustesAlBastidor(
+      [partida(el({ arte: { anchoCm: 20, altoCm: 15, medidaFijada: true } } as Partial<Eleccion>))],
+      () => true,
+      medidaDe,
+    ).length === 0,
+  );
 }
 
 console.log(fallas === 0 ? "\nTodo en orden.\n" : `\n${fallas} falla(s).\n`);

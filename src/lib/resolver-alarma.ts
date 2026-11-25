@@ -2,6 +2,7 @@ import type { Partida } from "@/lib/calculo";
 import { MOTIVO_SIN_AGENTE, MOTIVO_SIN_GENERAR, type PasoQueResuelve } from "@/lib/cierre";
 import { porVerificar, tieneBordadoSinGenerar } from "@/lib/bordado-para-todas";
 import { partidasConPendienteReal } from "@/lib/copias-ya-vistas";
+import { medidasFueraDelBastidor } from "@/lib/medida-libre";
 
 /* QUÉ PASO RESUELVE QUÉ ALARMA (Diego, 2026-10-15 noche).
  *
@@ -12,8 +13,9 @@ import { partidasConPendienteReal } from "@/lib/copias-ya-vistas";
  * (`evals/datos/reglas-resolver-alarma.ts`). */
 
 export type DestinoDeAlarma =
-  /** El estudio de ESA prenda, en 4.4 «Revisar y confirmar», donde está «Generar». */
-  | { a: "bordar"; partida: string }
+  /** El estudio de ESA prenda, en 4.4 «Revisar y confirmar», donde está «Generar».
+   *  Con `clave`, enfocada en ESA posición (medida fuera del bastidor). */
+  | { a: "bordar"; partida: string; clave?: string }
   /** El bloque de cliente de armar (p. ej. falta quién atiende). */
   | { a: "cliente" }
   /** Un bloque de armar (la campana: prendas o el estudio en general). */
@@ -41,7 +43,22 @@ export function prendaSinGenerar(partidas: readonly Partida[]): Partida | undefi
   );
 }
 
+/** LA MEDIDA FUERA DEL BASTIDOR LLEVA AL LUGAR EXACTO (Diego, 2026-11-25: «me
+ *  gustaría darle click a esa alarma y que me mande hacia el lugar exacto donde
+ *  hay que resolver ese problema»): la prenda y la posición que no caben. */
+export function lugarFueraDelBastidor(
+  que: string,
+  partidas: readonly Partida[],
+): { partida: string; clave: string } | null {
+  const f = medidasFueraDelBastidor(partidas).find(
+    (x) => que.includes(x.que) || x.que.includes(que),
+  );
+  return f ? { partida: f.partida, clave: f.clave } : null;
+}
+
 export function destinoDeAlarma(alarma: Alarma, partidas: readonly Partida[]): DestinoDeAlarma {
+  const fuera = lugarFueraDelBastidor(alarma.que, partidas);
+  if (fuera) return { a: "bordar", partida: fuera.partida, clave: fuera.clave };
   if (alarma.que === MOTIVO_SIN_GENERAR) {
     const p = prendaSinGenerar(partidas);
     if (p) return { a: "bordar", partida: p.id };
@@ -73,6 +90,9 @@ export function destinoDeAlerta(
   alerta: AlertaDeCampana,
   partidas: readonly Partida[],
 ): DestinoDeAlarma {
+  const fuera =
+    lugarFueraDelBastidor(alerta.porque, partidas) ?? lugarFueraDelBastidor(alerta.que, partidas);
+  if (fuera) return { a: "bordar", partida: fuera.partida, clave: fuera.clave };
   if (alerta.que === MOTIVO_SIN_GENERAR || alerta.porque === MOTIVO_SIN_GENERAR) {
     const p = prendaSinGenerar(partidas);
     if (p) return { a: "bordar", partida: p.id };
@@ -126,6 +146,10 @@ export function irAlSubPaso(p: SubPasoDelCierre): void {
  *  sin generar (o se quitó del pedido). Los demás no se vigilan solos. */
 export function destinoResuelto(d: DestinoDeAlarma, partidas: readonly Partida[]): boolean {
   if (d.a !== "bordar") return false;
+  if (d.clave)
+    return !medidasFueraDelBastidor(partidas).some(
+      (f) => f.partida === d.partida && f.clave === d.clave,
+    );
   const x = partidas.find((q) => q.id === d.partida);
   return !x || !tieneBordadoSinGenerar(x);
 }
@@ -150,6 +174,20 @@ export function tomarAbrirEnGenerar(partida: string): boolean {
   if (generarAlAbrir !== partida) return false;
   generarAlAbrir = null;
   return true;
+}
+
+/* LA POSICIÓN AL ABRIR (2026-11-25): la alarma de medida fuera del bastidor
+ * abre el estudio con ESA posición enfocada. Mismo patrón de un solo uso. */
+let claveAlAbrir: { partida: string; clave: string } | null = null;
+export const abrirEnClave = (partida: string, clave: string) => {
+  claveAlAbrir = { partida, clave };
+};
+/** Lo lee el estudio de `partida` al montarse, una sola vez. */
+export function tomarClaveAlAbrir(partida: string): string | null {
+  if (claveAlAbrir?.partida !== partida) return null;
+  const c = claveAlAbrir.clave;
+  claveAlAbrir = null;
+  return c;
 }
 
 /* CAMBIAR DE PRENDA DESDE EL ESTUDIO NO REGRESA AL LOGOTIPO (Diego,

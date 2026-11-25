@@ -197,6 +197,7 @@ import {
   tomarAbrirEnDonde,
   tomarAbrirEnGenerar,
   tomarAbrirEnLogotipo,
+  tomarClaveAlAbrir,
 } from "@/lib/resolver-alarma";
 
 /* ── Editor ──────────────────────────────────────────────────────────────── */
@@ -565,6 +566,11 @@ export function Editor({
    * bordado plano sin girar de siempre. */
   const [enfocada, setEnfocada] = useState<string>(
     () =>
+      /* La alarma «medida fuera del bastidor» abre en ESA posición (2026-11-25). */
+      (() => {
+        const c = tomarClaveAlAbrir(partida.id);
+        return c && renglon?.elecciones[c] ? c : null;
+      })() ??
       (renglon && posicionesMarcadas(renglon.elecciones, renglon.sku)[0]?.clave) ??
       /* La primera posición REAL del ERP (lado izquierdo si la prenda lo
        * tiene); la clave corta de siempre sólo si la prenda no tiene ninguna. */

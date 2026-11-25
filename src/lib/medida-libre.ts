@@ -513,6 +513,72 @@ export function medidaConRueda(
   return ajustarAlAro(medidaPorLadoMayor(Math.round(nuevo * 10), p), p, tallas, medidaEnTalla);
 }
 
+/* ── 2026-11-25 · LO QUE NO CABE SE AJUSTA SOLO, EN TODO EL PEDIDO (Diego) ───
+ * «Este tipo de cosas O las resuelves tú, O las resuelve el colaborador, O no
+ * los dejas avanzar… lo ideal es que TÚ lo resuelvas y sólo les avises.» El
+ * ajuste al aro vivía sólo en el estudio de la prenda abierta: una talla que
+ * se agrega después (p. ej. la 46, con espalda de 28 × 27) dejaba la medida
+ * fuera del bastidor y se descubría hasta «Levantar». Aquí se revisa TODO el
+ * pedido con la misma regla (`maximoEnElAro`, misma proporción, talla más
+ * restrictiva) y se devuelve qué parchar y el aviso. Lo que no se puede tocar
+ * (`puedeCambiar` falso: logotipo de otra sucursal con medida fija) se queda
+ * fuera y sigue bloqueando, con su alarma que lleva al lugar. */
+export type AjusteAlBastidor = {
+  partida: string;
+  /** Un SKU de la partida (setEleccion sin `soloEsta` lo aplica a todas las tallas). */
+  sku: string;
+  clave: string;
+  antes: { anchoCm: number; altoCm: number };
+  despues: { anchoCm: number; altoCm: number };
+  tamano: TamanoBordado | null;
+  bastidor: VeredictoDelBastidor;
+  aviso: string;
+};
+
+export function ajustesAlBastidor(
+  partidas: readonly Partida[],
+  puedeCambiar: (e: Eleccion) => boolean,
+  medidaDe: (clave: string, talla: string, modelo: string) => MedidaDeTalla | null = (c, t, m) =>
+    medidaDelCatalogo(c, t, m),
+): AjusteAlBastidor[] {
+  const fuera = medidasFueraDelBastidor(partidas, medidaDe);
+  const out: AjusteAlBastidor[] = [];
+  for (const f of fuera) {
+    const p = partidas.find((x) => x.id === f.partida);
+    const vivos = p?.renglones.filter((r) => r.cantidad > 0) ?? [];
+    const r = vivos.find((x) => medidaEscrita(x.elecciones[f.clave]));
+    const e = r?.elecciones[f.clave];
+    const m = medidaEscrita(e);
+    if (!p || !r || !e || !m || !puedeCambiar(e)) continue;
+    const tallas = vivos
+      .filter((x) => {
+        const y = medidaEscrita(x.elecciones[f.clave]);
+        return y && y.anchoCm === m.anchoCm && y.altoCm === m.altoCm;
+      })
+      .map((x) => x.talla);
+    const modelo = genericoDeSku(r.sku);
+    const deTalla = (t: string) => medidaDe(f.clave, t, modelo);
+    const tope = maximoEnElAro(m.anchoCm / m.altoCm, tallas, deTalla);
+    /* Sólo si de verdad baja: si el máximo local ya es esta medida (el veredicto
+     * vivo del ERP es más estricto), no hay nada que ajustar aquí y la alarma
+     * lleva al estudio, donde manda la medida viva. */
+    if (!tope || Math.max(tope.anchoCm, tope.altoCm) >= Math.max(m.anchoCm, m.altoCm)) continue;
+    const despues = { anchoCm: tope.anchoCm, altoCm: tope.altoCm };
+    const nombre = posicionDeClave(f.clave, r.sku)?.nombre ?? f.clave;
+    out.push({
+      partida: p.id,
+      sku: r.sku,
+      clave: f.clave,
+      antes: m,
+      despues,
+      tamano: revisarMedidaLibre(despues.anchoCm, despues.altoCm, e.tipo, tallas, deTalla).tamano,
+      bastidor: veredictoDelBastidor(despues, e.tipo, tallas, deTalla, "local", nombre),
+      aviso: `Ajusté el logotipo de ${nombre.toLowerCase()} de ${m.anchoCm} × ${m.altoCm} a ${despues.anchoCm} × ${despues.altoCm} cm (ancho × alto): en talla ${tope.talla} el máximo del bastidor es ${tope.maximo}.`,
+    });
+  }
+  return out;
+}
+
 /** El aviso discreto cuando se ajustó al aro. */
 export function avisoAjustadoAlAro(posicion: string, tope: MaximoEnElAro): string {
   return `Ajustado al aro de ${posicion.toLowerCase()} talla ${tope.talla}: máx ${tope.maximo} (${tope.anchoCm} × ${tope.altoCm} cm con la proporción del logotipo).`;

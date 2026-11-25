@@ -856,6 +856,10 @@
     {
       "fecha": "2026-11-25T15:30:00-06:00",
       "texto": "Texto al pecho con logotipo: soltarlo en el estudio ya no regresa a «¿Dónde va?» (la clave nueva no quedaba «al tamaño») y el logotipo se queda; fuera «Pasar a … 1» con texto (pisaba al logotipo). «Tamaño y ajustes» de un texto: renglones, clave y precio del ERP, Editar y Quitar; cabe sobre la barra a 1536×730."
+    },
+    {
+      "fecha": "2026-11-25T18:00:00-06:00",
+      "texto": "Medida fuera del bastidor: el sistema la ajusta sola en todo el pedido (misma proporción, talla más restrictiva) y avisa en la campana qué cambió y por qué; lo que no puede ajustar (medida fija) bloquea y su alarma lleva al estudio de esa prenda en esa posición."
     }
   ]
 }

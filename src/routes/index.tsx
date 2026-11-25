@@ -26,6 +26,7 @@ import { useDireccion } from "@/components/tela/useDireccion";
 import { AvisoDelErp } from "@/components/AvisoDelErp";
 import { AtencionEnElPie } from "@/components/AtencionDeLaTablet";
 import { OyenteDelRelevo } from "@/components/erp/bordado/OyenteDelRelevo";
+import { AjusteAlBastidor } from "@/components/flujo/AjusteAlBastidor";
 import { ProveedorPaso, type MarcaPaso } from "@/components/flujo/navegacion";
 import { limpiarNotificaciones } from "@/lib/notificaciones";
 import { BarraResolviendo } from "@/components/flujo/BarraResolviendo";
@@ -35,6 +36,7 @@ import {
   destinoResuelto,
   RESOLVER_ALARMA,
   abrirEnGenerar,
+  abrirEnClave,
   destinoDeAlerta,
   irAlSubPaso,
   subPasoDelCierre,
@@ -417,6 +419,7 @@ function Flujo() {
     setResolviendo(mismoBloque ? null : { que, destino, origen });
     if (destino.a === "bordar") {
       abrirEnGenerar(destino.partida);
+      if (destino.clave) abrirEnClave(destino.partida, destino.clave);
       irABordar(destino.partida);
     } else {
       setAbrirEnArmar((a) => ({
@@ -620,6 +623,7 @@ function Flujo() {
              * selector (auditoría UX, punto 2). */}
             <AtencionEnElPie />
             <OyenteDelRelevo />
+            <AjusteAlBastidor />
           </footer>
         </div>
       </ProveedorAtras>
