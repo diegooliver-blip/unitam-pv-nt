@@ -139,8 +139,25 @@ test("historial: botón flotante, lista total, detalle y hoja del pedido", async
   await page.getByTestId("historial-ver-hoja").click();
   const pdf = page.getByTestId("historial-hoja-pdf");
   await expect(pdf).toBeVisible({ timeout: 30_000 });
-  await expect(pdf).toHaveAttribute("src", /^blob:|^data:/);
-  await page.waitForTimeout(1500);
+  /* 2026-11-25 (noche) · Se pinta en pantalla (lienzos de pdf.js), sin
+   * depender del visor nativo de PDF. Cada página dibujada y no en blanco. */
+  const paginas = page.getByTestId("historial-hoja-pagina");
+  await expect(paginas.first()).toHaveAttribute("data-lista", "true", { timeout: 30_000 });
+  const pintada = await paginas.first().evaluate((c) => {
+    const l = c as HTMLCanvasElement;
+    const d = l.getContext("2d")!.getImageData(0, 0, l.width, l.height).data;
+    let oscuros = 0;
+    for (let i = 0; i < d.length; i += 4 * 97) if (d[i]! < 128) oscuros++;
+    return { ancho: l.getBoundingClientRect().width, oscuros };
+  });
+  expect(pintada.oscuros).toBeGreaterThan(50);
+  expect(pintada.ancho).toBeLessThanOrEqual(w);
+  /* Zoom: «+» la hace más ancha. */
+  await page.getByTestId("historial-hoja-acercar").click();
+  await expect
+    .poll(() => paginas.first().evaluate((c) => c.getBoundingClientRect().width))
+    .toBeGreaterThan(pintada.ancho);
+  await page.getByRole("button", { name: "Ajustar al ancho" }).click();
   if (dir) await page.screenshot({ path: `${dir}/hist24-${w}-4-hoja.png` });
   await page.getByTestId("historial-hoja-cerrar").click();
   await expect(pdf).toHaveCount(0);
