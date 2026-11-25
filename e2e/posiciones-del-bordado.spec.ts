@@ -45,7 +45,17 @@ test("tres posiciones, un tamaño cada una, el mismo logotipo y todas en sus vis
   await expect(panel).toHaveCount(0);
   await page.getByTestId("ver-indice").click();
   await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
-  await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });
+  /* UN LOGOTIPO PROPIO DE LA SUCURSAL: el primero de «IMSS» es hoy LN14787B, de
+   * NORTE, y un logotipo de otra sucursal NO cambia de tamaño ni hilos (DEFINIDO
+   * 2026-10-23 A2, `recodificacion-por-cambio.ts`): con él no se puede probar un
+   * tamaño por posición. */
+  const propio = page.locator('[data-testid="logotipo-en-vivo"][data-estado="propio"]').first();
+  await expect(page.getByTestId("logotipo-en-vivo").first()).toBeVisible({ timeout: 15_000 });
+  test.skip(
+    (await propio.count()) === 0,
+    "El índice no trae logotipo propio de la sucursal: los de otra no cambian de tamaño (DEFINIDO 2026-10-23 A2).",
+  );
+  await propio.click();
   await aceptarRecodificacionSiAparece(page);
   const siguiente = page.getByTestId("siguiente-al-tamano");
   const seguir = page.getByTestId("resultado-seguir");

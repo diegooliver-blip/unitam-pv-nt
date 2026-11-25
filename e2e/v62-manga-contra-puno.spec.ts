@@ -59,6 +59,10 @@ async function arrastrarA(page: import("@playwright/test").Page, nombre: string)
   await page.mouse.up();
 }
 
+/** El atajo de la cámara: «Ver prenda completa» mientras está acercada y
+ *  «Acercar a …» cuando ya regresó sola (DEFINIDO 2026-10-30). */
+const zonaDeLaCamara = '[data-testid="ver-prenda-completa"],[data-testid="acercar-a-la-zona"]';
+
 const elecciones = (page: import("@playwright/test").Page) =>
   page.evaluate(() => {
     const g = JSON.parse(localStorage.getItem("unitam:borrador") ?? "null") as {
@@ -93,11 +97,14 @@ for (const [prenda, archivo] of [
     await arrastrarA(page, "Manga derecha");
     await expect.poll(async () => (await elecciones(page)).length).toBe(antes.length + 1);
     const conManga = await elecciones(page);
-    await expect(page.getByTestId("ver-prenda-completa")).toHaveAttribute(
+    await expect(page.locator(zonaDeLaCamara).first()).toHaveAttribute(
       "data-zona",
       "Manga derecha",
     );
-    await page.getByTestId("ver-prenda-completa").click();
+    await page
+      .getByTestId("ver-prenda-completa")
+      .click({ timeout: 1_000 })
+      .catch(() => {});
     await page.locator('[data-testid="vistas-de-la-prenda"] button[title="Frente"]').click();
     const punto = page.locator(
       '[data-testid="posicion-libre-en-la-prenda"][data-posicion="Puño derecho"]',
@@ -108,10 +115,7 @@ for (const [prenda, archivo] of [
     for (const k of conManga) expect(await elecciones(page)).toContain(k);
     /* El acercamiento y el bordado dicen «Puño derecho» (sin etiqueta sobre la
      * foto desde el 2026-10-23: la información vive en el panel). */
-    await expect(page.getByTestId("ver-prenda-completa")).toHaveAttribute(
-      "data-zona",
-      "Puño derecho",
-    );
+    await expect(page.locator(zonaDeLaCamara).first()).toHaveAttribute("data-zona", "Puño derecho");
     await expect(
       page
         .locator(
@@ -121,8 +125,14 @@ for (const [prenda, archivo] of [
     ).toBeAttached();
     await page.waitForTimeout(800);
     await page.screenshot({ path: info.outputPath(`${archivo}-acercamiento-puno.png`) });
-    await page.getByTestId("ver-prenda-completa").click();
-    await page.waitForTimeout(800);
+    /* Regresa solo a los 1.6 s (DEFINIDO 2026-10-30); tocar sólo si sigue acercada. */
+    await page
+      .getByTestId("ver-prenda-completa")
+      .click({ timeout: 1_000 })
+      .catch(() => {});
+    await expect(page.locator('.prenda-lente[data-acercada="si"]')).toHaveCount(0, {
+      timeout: 5_000,
+    });
     await page.screenshot({ path: info.outputPath(`${archivo}-manga-y-puno.png`) });
     await expect(
       page

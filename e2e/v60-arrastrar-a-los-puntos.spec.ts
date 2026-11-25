@@ -182,8 +182,13 @@ for (const [prenda, parte, archivo] of [
     expect(
       await page.locator(".prenda-lente [data-testid='posicion-libre-en-la-prenda']").count(),
     ).toBe(await page.getByTestId("posicion-libre-en-la-prenda").count());
-    await completa.click();
-    await expect(page.locator('.prenda-lente[data-acercada="si"]')).toHaveCount(0);
+    /* El acercamiento a manga/puño/cuello REGRESA SOLO a los 1.6 s (DEFINIDO
+     * 2026-10-30, «Soltar en manga o puño ya no deja la cámara fija»): si aún
+     * está, se toca «Ver prenda completa»; si ya regresó, no hay que tocar nada. */
+    await completa.click({ timeout: 1_000 }).catch(() => {});
+    await expect(page.locator('.prenda-lente[data-acercada="si"]')).toHaveCount(0, {
+      timeout: 5_000,
+    });
     await page.waitForTimeout(700);
     /* El logotipo cae EXACTAMENTE en el punto verde que se tocó. */
     const marca = page.locator(
