@@ -1168,6 +1168,9 @@ export function Editor({
      *  «si selecciono pecho derecho 5cm arriba, el punto verde se mueva a ese
      *  lugar»): elegir un renglón MUEVE ese bordado; sin él, se coloca. */
     desde?: string | undefined;
+    /** Abierto AL SOLTAR (Diego, 2026-11-25 noche): sólo la pregunta «¿en cuál
+     *  posición exacta?», sin las acciones del bordado. */
+    soltado?: "logo" | "texto" | undefined;
   } | null>(null);
   /** LA LUPA SE APAGA DESDE EL CLIC DERECHO (Diego, 2026-11-24 noche). `menuLupa`
    *  es el menú del clic derecho sobre la prenda (fuera de puntos y bordados). */
@@ -1807,7 +1810,7 @@ export function Editor({
         n: Date.now(),
         vuelve,
       });
-      if (destino) moverAlPunto(clave, destino.parte);
+      if (destino) moverAlPunto(clave, destino.parte, { x, y });
     },
   });
   /** R4 (v44): la zona donde se soltó no tiene principal disponible. */
@@ -2029,6 +2032,9 @@ export function Editor({
     e: Eleccion,
     desde: string | null,
     exacta?: string,
+    /** Soltado con el dedo en (x, y): con más de una posición de texto libre en
+     *  la zona, se PREGUNTA ahí mismo cuál (Diego, 2026-11-25 noche). */
+    alSoltar?: { x: number; y: number },
   ) => {
     const nombre = parte.split("#")[0]!;
     const zona = textoDeLaZona(parte, e.modo === "texto" ? (e.texto.clave ?? null) : null);
@@ -2040,10 +2046,32 @@ export function Editor({
       });
       return;
     }
+    /* UN TEXTO NUNCA BORRA NI REEMPLAZA A UN LOGOTIPO (Diego, 2026-11-25 noche:
+     * «si arrastro un texto donde está un logo, me ELIMINA el logo»). Soltado
+     * sobre el punto del logotipo, `exacta` era LA CLAVE DEL LOGOTIPO (también
+     * es posición de texto en el ERP) y se escribía encima. Sólo cuenta una
+     * clave vacía, un cajón «sin posición» (se desaloja) o la suya. */
+    const libreParaTexto = (c: string) =>
+      c === desde || !conContenido(renglon.elecciones[c]) || estacionadas.has(c);
+    const libres = zona.filter((p) => libreParaTexto(p.clave));
+    const exactaLibre = exacta ? libres.find((p) => p.clave === exacta) : undefined;
+    if (alSoltar && !exactaLibre && libres.filter((p) => p.clave !== desde).length > 1) {
+      setSinPrincipal(null);
+      setMenuCtx(null);
+      setMenuLupa(null);
+      setMenuTodas(false);
+      setMenuPunto({
+        parte: nombre,
+        nombre,
+        x: alSoltar.x,
+        y: alSoltar.y,
+        desde: desde ?? undefined,
+        soltado: "texto",
+      });
+      return;
+    }
     const destino =
-      (exacta && zona.find((p) => p.clave === exacta)) ||
-      zona.find((p) => p.clave === desde) ||
-      zona.find((p) => !renglon.elecciones[p.clave] || estacionadas.has(p.clave));
+      exactaLibre || zona.find((p) => p.clave === desde) || libres.find((p) => p.clave !== desde);
     if (!destino) {
       setSinPrincipal({
         parte,
@@ -2946,7 +2974,34 @@ export function Editor({
     ponerEnParte(`${nombre}#${clave}`, logoActivo, true);
     setSeccion("donde");
   };
-  const soltarLogotipoEn = (huella: string, parte: string) => {
+  /** ¿Cuántas subposiciones de LOGOTIPO libres tiene esa zona? Con más de una,
+   *  soltar pregunta cuál (Diego, 2026-11-25 noche). */
+  const logoLibresDelPunto = (parte: string, desde: string | null = null) =>
+    renglonesDelPunto(parte).filter(
+      (r) =>
+        r.clave !== desde &&
+        (!conContenido(renglon.elecciones[r.clave]) || estacionadas.has(r.clave)),
+    );
+  /** SOLTAR = PREGUNTAR LA POSICIÓN EXACTA (Diego, 2026-11-25 noche). En una
+   *  zona sin logotipo con varias subposiciones de logotipo, el menú del punto
+   *  (las 6 más usadas, DEFINIDO 24-nov) se abre donde cayó el dedo. */
+  const preguntarAlSoltar = (
+    parte: string,
+    al: { x: number; y: number } | undefined,
+    desde: string | null = null,
+  ) => {
+    const [nombre, exacta] = parte.split("#") as [string, string | undefined];
+    if (!al || exacta || logoEnParte(parte) || soloTextoEnParte(parte)) return false;
+    if (logoLibresDelPunto(parte, desde).length < 2) return false;
+    setSinPrincipal(null);
+    setMenuCtx(null);
+    setMenuLupa(null);
+    setMenuTodas(false);
+    setMenuPunto({ parte, nombre, x: al.x, y: al.y, desde: desde ?? undefined, soltado: "logo" });
+    return true;
+  };
+  const soltarLogotipoEn = (huella: string, parte: string, x?: number, y?: number) => {
+    const al = x != null && y != null ? { x, y } : undefined;
     const g =
       logotipos.find((x) => x.huella === huella) ??
       bancoAjeno.find((x) => x.huella === huella) ??
@@ -2957,8 +3012,9 @@ export function Editor({
      * entra en una clave de texto libre de ese pecho; fuera del pecho, no. */
     if (g && g.e.modo === "texto") {
       const [nombre, exacta] = parte.split("#") as [string, string | undefined];
-      return colocarTextoEnZona(nombre, g.e, g.posiciones[0]?.clave ?? null, exacta);
+      return colocarTextoEnZona(nombre, g.e, g.posiciones[0]?.clave ?? null, exacta, al);
     }
+    if (g && preguntarAlSoltar(parte, al)) return;
     /* LA REGLA DEL ARRASTRE DESDE LA BANDEJA (Diego, 2026-10-23):
      *  - a un punto LIBRE: AGREGA esa posición, aunque el mismo logotipo ya
      *    esté en otro punto de la prenda (o de la misma fila, p. ej. espalda);
@@ -3292,15 +3348,16 @@ export function Editor({
   /** MOVER SOBRE LA PRENDA (2026-10-23). Libre: se muda con todo (`moverA`).
    *  Ocupado: los dos INTERCAMBIAN lugar, cada uno con sus decisiones —lo más
    *  simple: nada se pierde y no hay pregunta—. */
-  const moverAlPunto = (desde: string, parte: string) => {
+  const moverAlPunto = (desde: string, parte: string, al?: { x: number; y: number }) => {
     const q = puntoDeParte(parte);
     const eDesde = renglon.elecciones[desde];
     /* Mover un texto: a su pecho, sin intercambiar con el logotipo. */
     if (eDesde?.modo === "texto") {
       const [nombre, exacta] = parte.split("#") as [string, string | undefined];
-      return colocarTextoEnZona(nombre, eDesde, desde, exacta);
+      return colocarTextoEnZona(nombre, eDesde, desde, exacta, al);
     }
     if (!q || q.claves.includes(desde)) return;
+    if (preguntarAlSoltar(parte, al, desde)) return;
     /* D2: a un pecho con sólo texto, el logotipo se muda a su clave de logotipo. */
     if (soloTextoEnParte(parte)) {
       const c = claveDeLogoLibre(parte);
@@ -5417,10 +5474,16 @@ export function Editor({
                                   enfocarEnLaPrenda(p.clave);
                                   /* UN LOGOTIPO PUESTO abre las 6 más usadas de SU región y
                                    * elegir una lo MUEVE (Diego, 2026-11-24); sus acciones
-                                   * (tamaño, quitar…) van al final del mismo menú. Un texto
-                                   * conserva el menú del bordado. */
+                                   * (tamaño, quitar…) van al final del mismo menú. UN TEXTO
+                                   * PUESTO abre sus subposiciones de TEXTO de su pecho (Diego,
+                                   * 2026-11-25 noche) y sus acciones al final. */
                                   const parte =
-                                    e?.modo !== "texto" ? parteDelBordado(p.clave) : null;
+                                    e?.modo !== "texto"
+                                      ? parteDelBordado(p.clave)
+                                      : (() => {
+                                          const fila = filaDeClave(p.clave)?.nombre ?? null;
+                                          return fila && textoDeLaZona(fila) ? fila : null;
+                                        })();
                                   if (parte)
                                     abrirMenuDelPunto(
                                       parte,
@@ -6173,7 +6236,14 @@ export function Editor({
            * pecho (R5); con un logotipo puesto en un pecho ofrece además
            * «+ Texto arriba del logotipo»… sin quitar el logotipo (R6). */
           const textoTomado = logoActivo?.e?.modo === "texto" ? logoActivo : null;
-          const todosLosRenglones = textoTomado ? [] : renglonesDelPunto(menuPunto.parte);
+          /* UN TEXTO PUESTO (clic derecho o soltado): sus subposiciones de TEXTO
+           * válidas para esta prenda, su tipo y su talla (Diego, 2026-11-25 noche). */
+          const textoPuesto =
+            menuPunto.desde && renglon.elecciones[menuPunto.desde]?.modo === "texto"
+              ? menuPunto.desde
+              : null;
+          const soloTexto = Boolean(textoTomado || textoPuesto || menuPunto.soltado === "texto");
+          const todosLosRenglones = soloTexto ? [] : renglonesDelPunto(menuPunto.parte);
           /* LAS 6 MÁS USADAS de esa región para ese tipo de prenda (12 meses del
            * ERP, `top-posiciones.generado.ts`), ya filtradas por técnica, logo y
            * medida; «Ver todas (N)» trae el resto (el NT ofrece todas). */
@@ -6190,7 +6260,12 @@ export function Editor({
           const aLaVista = menuTodas ? ordenTodas : renglones;
           /* El TEXTO también por uso (Diego, 2026-11-24): las 6 de texto más usadas
            * de esa región para ese tipo de prenda; sin historial, el orden de la zona. */
-          const zonaCompleta = textoDeLaZona(menuPunto.parte) ?? [];
+          const eTextoPuesto = textoPuesto ? renglon.elecciones[textoPuesto] : undefined;
+          const zonaCompleta =
+            textoDeLaZona(
+              menuPunto.parte,
+              eTextoPuesto?.modo === "texto" ? (eTextoPuesto.texto.clave ?? null) : null,
+            ) ?? [];
           const topTexto = seisMasUsadas(zonaCompleta, {
             tipo: delErp.tipo?.idTipoPrenda,
             grupo: delErp.tipo?.clase,
@@ -6203,7 +6278,7 @@ export function Editor({
           /* Desde un logotipo puesto, «+ Texto» ya va en sus acciones (al final). */
           const desde =
             menuPunto.desde && renglon.elecciones[menuPunto.desde] ? menuPunto.desde : null;
-          const deTexto = !desde && (textoTomado || conLogo) ? zonaDeTexto : [];
+          const deTexto = textoPuesto || (!desde && (textoTomado || conLogo)) ? zonaDeTexto : [];
           const cerrar = () => setMenuPunto(null);
           return (
             <SobreLaPantalla>
@@ -6231,13 +6306,15 @@ export function Editor({
                 <p className="estudio-ctx__titulo">
                   {menuPunto.nombre}
                   <small>
-                    {textoTomado
-                      ? deTexto.length === 0
-                        ? "El texto sólo va en el pecho izquierdo o el pecho derecho"
-                        : "Posiciones de texto de este pecho"
-                      : renglones.length === 0
-                        ? "Sin subposiciones para este logotipo en esta talla"
-                        : `${aLaVista.length} de ${ordenTodas.length} · de la más usada a la menos`}
+                    {menuPunto.soltado
+                      ? "¿En cuál posición exacta? · toca una"
+                      : soloTexto
+                        ? deTexto.length === 0
+                          ? "El texto sólo va en el pecho izquierdo o el pecho derecho"
+                          : "Posiciones de texto de este pecho"
+                        : renglones.length === 0
+                          ? "Sin subposiciones para este logotipo en esta talla"
+                          : `${aLaVista.length} de ${ordenTodas.length} · de la más usada a la menos`}
                   </small>
                 </p>
                 <div className="estudio-ctx__lista">
@@ -6247,7 +6324,7 @@ export function Editor({
                      * por otro bordado no se puede elegir (`moverA` no pisa). */
                     const actual = desde === r.clave;
                     const ocupadaPorOtro =
-                      desde != null &&
+                      (desde != null || menuPunto.soltado === "logo") &&
                       !actual &&
                       conContenido(renglon.elecciones[r.clave]) &&
                       !estacionadas.has(r.clave);
@@ -6299,8 +6376,11 @@ export function Editor({
                     </button>
                   )}
                   {deTexto.map((o, i) => {
+                    /* Un logotipo (o un texto) puesto nunca se pisa: ocupada. */
+                    const actual = textoPuesto === o.clave;
                     const ocupada =
-                      Boolean(renglon.elecciones[o.clave]) &&
+                      !actual &&
+                      conContenido(renglon.elecciones[o.clave]) &&
                       !estacionadas.has(o.clave) &&
                       !textoTomado?.posiciones.some((x) => x.clave === o.clave);
                     const rel = etiquetaDeTexto(o).split(" · ")[1] ?? "texto";
@@ -6311,12 +6391,22 @@ export function Editor({
                         role="menuitem"
                         autoFocus={renglones.length === 0 && i === 0}
                         disabled={ocupada}
+                        aria-current={actual ? "true" : undefined}
+                        data-actual={actual ? "si" : undefined}
                         data-testid="menu-del-punto-texto"
                         data-clave={o.clave}
                         data-relacion={o.relacionConLogo}
                         onClick={() => {
                           cerrar();
-                          if (textoTomado)
+                          if (textoPuesto && eTextoPuesto) {
+                            if (!actual)
+                              colocarTextoEnZona(
+                                menuPunto.parte,
+                                eTextoPuesto,
+                                textoPuesto,
+                                o.clave,
+                              );
+                          } else if (textoTomado)
                             colocarTextoEnZona(
                               menuPunto.parte,
                               textoTomado.e,
@@ -6328,10 +6418,10 @@ export function Editor({
                       >
                         <span className="estudio-ctx__renglon">
                           <span className="estudio-ctx__nombre">
-                            {textoTomado ? "Texto" : "+ Texto"} {rel}
+                            {textoTomado || textoPuesto ? "Texto" : "+ Texto"} {rel}
                           </span>
                           <small className="estudio-ctx__ficha">
-                            {ocupada ? "Ya ocupada · " : ""}
+                            {actual ? "Aquí está · " : ocupada ? "Ya ocupada · " : ""}
                             {o.textosDeLaPosicion === 2 ? "2 renglones" : "1 renglón"} · {o.clave}
                             {conLogo ? " · el logotipo se queda" : ""}
                           </small>
@@ -6339,7 +6429,7 @@ export function Editor({
                       </button>
                     );
                   })}
-                  {desde && (
+                  {desde && !menuPunto.soltado && (
                     <div
                       className="estudio-ctx__acciones"
                       data-testid="menu-del-bordado"

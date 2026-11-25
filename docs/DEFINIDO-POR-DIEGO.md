@@ -2805,3 +2805,20 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   agrupadas como el SP, imagen de la posición/cinta y del logotipo del servidor del NT, y con RFC, teléfono,
   domicilio y correos del cliente como el NT, sólo en tiempo de ejecución (nunca snapshot, copia ni repo).
 - **Las miniaturas de logotipos del historial se ven**: PNG publicado y, si no existe, la imagen del NT.
+
+## 2026-11-25 (noche) · Arrastre y posiciones exactas
+
+- **Soltar pregunta la posición exacta** (Diego: «que te pregunte ahí cuando lo arrastres cuál es la posición
+  exacta para poner el logotipo y la posición exacta para poner el texto»). Al soltar un logotipo (de la tira o
+  ya puesto) en una zona sin logotipo con 2 o más subposiciones de LOGOTIPO libres, o un texto en un pecho con 2
+  o más posiciones de TEXTO libres para su clave, se abre ahí mismo, junto al dedo, el menú del punto (las 6 más
+  usadas, DEFINIDO 24-nov) sólo con las posiciones de ese tipo; tocar una coloca. Una sola → directo; ninguna →
+  «no disponible» con el motivo. Sustituye «soltar cae en la principal de la zona» (v44) cuando hay más de una.
+- **Clic derecho / mantener presionado un TEXTO puesto** abre sus subposiciones de TEXTO de su pecho, válidas
+  para esa prenda, su tipo, su talla y su clave (LG006A/LG007A); «Aquí está» marca la actual, las ocupadas no se
+  eligen, y elegir una lo mueve. Sus acciones del bordado siguen al final del mismo menú.
+- **Un texto nunca borra ni reemplaza a un logotipo**, por ningún camino: soltado sobre el punto del logotipo
+  (aunque la clave del logotipo también sea posición de texto en el ERP) entra en una posición de texto libre.
+- **«¿Dónde va el texto?» enseña TODAS las posiciones de texto válidas** para la clave elegida: las que no son
+  fantasma salen como punto en la prenda y como opción con su descripción del ERP; y el texto se puede
+  **arrastrar** («Arrastra «…» a la prenda») hasta un fantasma o un punto, además de tocarlo.

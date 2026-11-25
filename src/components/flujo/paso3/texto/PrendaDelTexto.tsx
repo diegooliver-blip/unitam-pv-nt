@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
   type CSSProperties,
 } from "react";
+import { createPortal } from "react-dom";
 import { BordadoCompuesto, bordadosDeEscena } from "../BordadoCompuesto";
 import { escenaDePrenda, type ItemDeEscena } from "@/lib/escena-de-prenda";
 import { fotoDe } from "@/lib/fotos";
@@ -166,7 +167,7 @@ export function PrendaDelTexto({
    * clave ERP de su lado (`claveDelLado`); el lado que no tiene clave se avisa. */
   const zonaActual = zonas.find((z) => z.clave === pos.clave) ?? null;
   const ladoActual: LadoDelLogo | null = t.lado ?? propio?.anclaje?.lado ?? null;
-  const { fantasmas, faltan } = useMemo(() => {
+  const { fantasmas, faltan, extras } = useMemo(() => {
     const out: {
       zona: ZonaDeTexto;
       item: ItemDeEscena;
@@ -251,7 +252,19 @@ export function PrendaDelTexto({
           out.push({ zona: z, item });
       }
     }
-    return { fantasmas: out, faltan };
+    /* TODAS LAS POSICIONES DE TEXTO (Diego, 2026-11-25 noche: «me enseñara la
+     * prenda y me dijera dónde quiero ponerla»). Las claves válidas del ERP para
+     * esta clave de texto que no quedaron como fantasma (mismo lugar físico que
+     * otra, o junto al logotipo con su otro lado) se pintan como punto con su
+     * descripción del ERP: ninguna se esconde. */
+    const extras: { zona: ZonaDeTexto; item: ItemDeEscena }[] = [];
+    if (!elegido)
+      for (const z of zonas) {
+        if (out.some((o) => o.zona.clave === z.clave)) continue;
+        const it = itemEn(z.clave);
+        if (it) extras.push({ zona: z, item: it });
+      }
+    return { fantasmas: out, faltan, extras };
   }, [
     zonas,
     base,
@@ -408,6 +421,40 @@ export function PrendaDelTexto({
     if (zona.clave === pos.clave) return aplicar(l, cm);
     pendiente = { sku, clave: zona.clave, lado: l, sep: cm };
     onMover(zona.clave);
+  };
+  /* ARRASTRAR EL TEXTO HACIA LA POSICIÓN (Diego, 2026-11-25 noche: «que yo
+   * arrastre hacia la posición»). La pastilla «Tu texto» se agarra y se suelta
+   * sobre un fantasma o un punto de posición; tocar sigue funcionando. */
+  const [llevo, setLlevo] = useState<{ x: number; y: number; sobre: string | null } | null>(null);
+  const destinosDeSoltar = useMemo(() => {
+    const m = new Map<string, { zona: ZonaDeTexto; ladoLogo?: LadoDelLogo }>();
+    for (const f of fantasmas) m.set(`${f.zona.clave}|${f.ladoLogo ?? ""}`, f);
+    for (const x of extras) m.set(`${x.zona.clave}|`, { zona: x.zona });
+    return m;
+  }, [fantasmas, extras]);
+  const destinoBajo = (x: number, y: number) => {
+    for (const n of document.elementsFromPoint(x, y)) {
+      const k = (n as HTMLElement).dataset?.["soltarTexto"];
+      if (k && destinosDeSoltar.has(k) && !destinosDeSoltar.get(k)!.zona.ocupada) return k;
+    }
+    return null;
+  };
+  const llevoBaja = (e: PE<HTMLButtonElement>) => {
+    if (e.button > 0) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setLlevo({ x: e.clientX, y: e.clientY, sobre: null });
+  };
+  const llevoMueve = (e: PE<HTMLButtonElement>) => {
+    if (!llevo) return;
+    setLlevo({ x: e.clientX, y: e.clientY, sobre: destinoBajo(e.clientX, e.clientY) });
+  };
+  const llevoSuelta = (e: PE<HTMLButtonElement>) => {
+    if (!llevo) return;
+    const k = e.type === "pointercancel" ? null : destinoBajo(e.clientX, e.clientY);
+    setLlevo(null);
+    const d = k ? destinosDeSoltar.get(k) : undefined;
+    if (d) colocar(d.zona, d.ladoLogo);
   };
   /* (a) Al llegar a la clave nueva: el lado y los cm que se eligieron.
    * (b) Un texto cuyo lado contradice su clave (p. ej. arrastrado abajo en el
@@ -595,6 +642,7 @@ export function PrendaDelTexto({
   return (
     <figure
       className="pdt"
+      data-llevando={llevo ? "si" : undefined}
       data-testid="prenda-del-texto"
       data-clave={pos.clave}
       data-en-su-lugar={enSuLugar ? "si" : "no"}
@@ -604,6 +652,18 @@ export function PrendaDelTexto({
       data-completa={completa ? "si" : "no"}
       data-zoom={cam.s.toFixed(2)}
     >
+      {llevo &&
+        createPortal(
+          <span
+            className="pdt-llevado"
+            data-testid="texto-llevado"
+            style={{ left: llevo.x, top: llevo.y }}
+            aria-hidden
+          >
+            {escrito.split("\n")[0]}
+          </span>,
+          document.body,
+        )}
       <header className="pdt-cabeza">
         {elegido ? (
           <>
@@ -642,6 +702,38 @@ export function PrendaDelTexto({
                   {nombreDeLaZona(zona.lado, ladoLogo, zona.descripcion)}
                 </button>
               ))}
+              {extras.map(({ zona }) => (
+                <button
+                  key={`extra-${zona.clave}`}
+                  type="button"
+                  className="pdt-opcion pdt-opcion--erp"
+                  data-testid="donde-opcion"
+                  data-clave={zona.clave}
+                  data-lado={zona.lado}
+                  data-extra="si"
+                  disabled={zona.ocupada}
+                  title={`${zona.descripcion.trim()} · ${zona.clave}`}
+                  onClick={() => colocar(zona)}
+                >
+                  {nombreDeLaZona(zona.lado, undefined, zona.descripcion)}
+                  <small>{zona.descripcion.trim()}</small>
+                </button>
+              ))}
+              {destinosDeSoltar.size > 0 && (
+                <button
+                  type="button"
+                  className="pdt-llevar"
+                  data-testid="texto-para-arrastrar"
+                  data-arrastrando={llevo ? "si" : "no"}
+                  aria-label="Arrastra tu texto a una posición de la prenda"
+                  onPointerDown={llevoBaja}
+                  onPointerMove={llevoMueve}
+                  onPointerUp={llevoSuelta}
+                  onPointerCancel={llevoSuelta}
+                >
+                  <span aria-hidden>✥</span> Arrastra «{escrito.split("\n")[0]}» a la prenda
+                </button>
+              )}
               {cambiando && (
                 <button
                   type="button"
@@ -704,6 +796,10 @@ export function PrendaDelTexto({
                   className="pdt-zona sin-minimo"
                   style={{ ...caja(item.cajaPct), animationDelay: `${i * 140}ms` }}
                   data-testid="zona-del-texto"
+                  data-soltar-texto={`${zona.clave}|${ladoLogo ?? ""}`}
+                  data-bajo-el-dedo={
+                    llevo?.sobre === `${zona.clave}|${ladoLogo ?? ""}` ? "si" : undefined
+                  }
                   data-clave={zona.clave}
                   data-lado={zona.lado}
                   data-relacion={zona.relacion}
@@ -749,6 +845,24 @@ export function PrendaDelTexto({
                     {nombreDeLaZona(zona.lado, ladoLogo, zona.descripcion)}
                   </span>
                 </button>
+              ))}
+            {!elegido &&
+              extras.map(({ zona, item }) => (
+                <button
+                  key={`punto-${zona.clave}`}
+                  type="button"
+                  className="pdt-punto sin-minimo"
+                  style={{ left: `${item.cajaPct.cx}%`, top: `${item.cajaPct.cy}%` }}
+                  data-testid="punto-de-texto"
+                  data-soltar-texto={`${zona.clave}|`}
+                  data-bajo-el-dedo={llevo?.sobre === `${zona.clave}|` ? "si" : undefined}
+                  data-clave={zona.clave}
+                  data-lado={zona.lado}
+                  disabled={zona.ocupada}
+                  title={`${zona.descripcion.trim()} · ${zona.clave}`}
+                  aria-label={`Poner el texto aquí: ${zona.descripcion.trim()}`}
+                  onClick={() => colocar(zona)}
+                />
               ))}
             {propio && elegido && (
               <button
