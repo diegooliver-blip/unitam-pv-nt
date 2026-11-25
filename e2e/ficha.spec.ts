@@ -54,89 +54,57 @@ async function altaAbierta(page: Page) {
   }).toPass({ timeout: 20000 });
 }
 
-/** Los renglones en blanco de la hoja. Cada hueco lleva su marca dibujada y un
- * "Sin capturar" para quien la oye en vez de verla, así que contarlos es
- * contar lo que el pedido dice que le falta. */
-const huecos = (page: Page) => page.getByText("Sin capturar", { exact: true });
+/* LA FICHA SE VOLVIÓ EL HILO DEL PEDIDO (reescritas 2026-11-24).
+ *
+ * La hoja con renglones «Sin capturar» (`article`) ya no existe: el rediseño
+ * «El pedido se cose» (4a657c1f) pasó el alta a una pregunta por pantalla y lo
+ * que falta lo dice la barra «Lo que lleva el pedido» (`HiloDelPedido.tsx`:
+ * cada etapa con «Falta: …» y «N de 4 pasos cerrados»). La garantía es la
+ * misma —el pedido enuncia sus huecos desde el primer momento, no al cerrar—;
+ * sólo cambió dónde se ve. Desde el 2026-10-28 la portada no pinta el hilo
+ * vacío (DEFINIDO «Sin el recuadro…»), pero sus etiquetas salen al llenarse. */
+const hilo = (page: Page) => page.getByRole("navigation", { name: "Lo que lleva el pedido" });
 
 test("el pedido dice qué le falta desde el primer momento, no al cerrar", async ({ page }) => {
   await altaAbierta(page);
-
-  /* Sin un solo dato capturado, el sistema ya nombra el estado de la hoja y
-   * pide el primer dato CON SU PORQUÉ. Eso es lo contrario del ERP, que calla
-   * hasta el final. */
-  /* RENO ES LA REGION, NO EL BOTON QUE LO LLAMA.
-   *
-   * `getByLabel("RENO")` empezo a cazar dos cosas cuando el catalogo puso una
-   * burbuja flotante rotulada "Pedir a RENO": el panel donde RENO habla y el
-   * boton que lo abre. Los dos llevan RENO en su nombre accesible, y con razon.
-   * Lo que aqui se comprueba es lo que RENO DICE, asi que se apunta al panel por
-   * su rol -una region- y no por un trozo de texto que ahora comparten dos
-   * elementos distintos. */
-  /* El porqué se ve DOS veces a propósito -en RENO y en la pregunta viva de
-   * la ficha, texto y voz a la vez (P2 de PresenciaReno)-, así que no se
-   * busca un único elemento: se comprueba que la frase esté a la vista, sin
-   * importar en cuál de las dos. */
-
-  /* Y en cuanto el cliente queda asentado —tres gestos— la hoja enumera lo que
-   * falta del PEDIDO, todavía en el momento de armar: que está vacío y que hay
-   * que decirle las prendas. Nadie tuvo que llegar al cierre para enterarse. */
   await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
   await page.getByPlaceholder("833 123 4567").fill("8331234567");
   await escribirCorreo(page);
   await page.getByRole("button", { name: /venta de mostrador/i }).click();
 
-  const ficha = page.locator("article").first();
-  /* Dos "Prendas" a propósito dentro de la misma hoja: el rótulo del bloque
-   * (encabezado de sección) y el título del renglón que pertenece a ese
-   * bloque. No se busca un único elemento, se comprueba que el bloque esté
-   * a la vista. */
-  await expect(ficha.getByText("Prendas", { exact: true }).first()).toBeVisible();
-  await expect(ficha.getByText(/el pedido est[áa] vac[íi]o/i)).toBeVisible();
-  await expect(reno).toContainText(/dime qu[ée] prendas llevas/i);
-
   // Se está armando, no cerrando: el catálogo es lo que está abierto.
   await expect(page.getByRole("heading", { name: /qué (prendas )?lleva/i })).toBeVisible();
 
-  /* El bordado NO se enumera con el pedido vacío: un hueco por un dato que
-   * todavía no tiene de qué colgar es ruido, no honestidad. */
-  await expect(ficha.getByText("Bordado", { exact: true })).toHaveCount(0);
+  /* Y con el cliente asentado, el hilo ya enumera lo que falta del PEDIDO. */
+  const h = hilo(page);
+  await expect(h.getByRole("button", { name: /^Cliente: CLIENTE DE PRUEBA/ })).toBeVisible();
+  await expect(h.getByRole("button", { name: /^Prendas: Sin prendas/ })).toBeVisible();
+  await expect(h.getByRole("button", { name: /^Bordado: Falta: elegir prendas/ })).toBeVisible();
+  await expect(h.getByRole("button", { name: /^Total: Falta: elegir prendas/ })).toBeVisible();
+  await expect(h.getByRole("status")).toHaveText(/1 de 4 pasos cerrados/);
 });
 
 test("lo que falta se va llenando renglón por renglón, conforme se captura", async ({ page }) => {
   await altaAbierta(page);
 
-  // Nombre: se escribe en su renglón y el turno pasa al WhatsApp, que queda en
-  // blanco y dicho con todas sus letras.
+  /* Nombre: queda escrito en «Lo que ya contestó» y el turno pasa al WhatsApp,
+   * pedido con su porqué. */
   await page.getByPlaceholder(/nombre, empresa/i).fill("CLIENTE DE PRUEBA");
-  await expect(page.getByText(/CLIENTE DE PRUEBA/).first()).toBeVisible();
-  await expect(page.getByText(/falta el whatsapp, diez d[íi]gitos/i).first()).toBeVisible();
-  const enBlanco = await huecos(page).count();
-  expect(enBlanco).toBeGreaterThan(0);
+  const contesto = page.getByRole("list", { name: "Lo que ya contestó" });
+  await expect(page.getByRole("heading", { name: /whatsapp/i })).toBeVisible();
+  await expect(contesto).toContainText("CLIENTE DE PRUEBA");
 
-  // WhatsApp: el décimo dígito lo asienta agrupado 3-3-4 y descubre la
-  // siguiente pregunta. Un hueco menos que antes, no uno más.
+  /* WhatsApp: el décimo dígito lo asienta y descubre la siguiente pregunta
+   * (correo, obligatorio desde el 2026-11-06). */
   await page.getByPlaceholder("833 123 4567").fill("8331234567");
-  await expect(page.getByText("833 123 4567").first()).toBeVisible();
-  // Correo: obligatorio desde el 2026-11-06; sin él «Seguir» está apagado.
-  await expect(page.getByText(/falta el correo del cliente/i).first()).toBeVisible();
   await escribirCorreo(page);
-  await expect(page.getByText(/falta decir si va a facturar/i).first()).toBeVisible();
 
-  // Comprobante: contestado, los tres renglones del cliente quedan escritos y
-  // ya no queda ningún hueco del bloque Cliente en la hoja.
+  /* Comprobante: contestado, el cliente queda cerrado y se abre el catálogo. */
   await page.getByRole("button", { name: /venta de mostrador/i }).click();
-  const ficha = page.locator("article").first();
-  await expect(ficha.getByText("Venta de mostrador")).toBeVisible();
-  await expect(ficha.getByText(/falta el whatsapp/i)).toHaveCount(0);
-  await expect(ficha.getByText(/falta decir si va a facturar/i)).toHaveCount(0);
-
-  /* Y la cuenta de huecos bajó: lo que se capturó dejó de pedirse. Se compara
-   * contra el conteo del arranque porque el número exacto depende de cuántos
-   * renglones tenga el pedido, y lo que garantiza esta prueba es el SENTIDO
-   * del cambio, no una cifra que se rompa al agregar un renglón. */
-  await expect(ficha.getByText("A nombre de")).toBeVisible();
-  expect(await huecos(page).count()).toBeLessThan(enBlanco + 1);
+  await expect(page.getByRole("heading", { name: /qué (prendas )?lleva/i })).toBeVisible();
+  await expect(
+    hilo(page).getByRole("button", { name: /^Cliente: CLIENTE DE PRUEBA/ }),
+  ).toBeVisible();
 });
 
 test("la clave del cliente se propone sola y no repite ninguna de las reales", async ({ page }) => {

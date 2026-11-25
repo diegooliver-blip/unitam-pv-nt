@@ -59,11 +59,15 @@ const CASOS: { nombre: string; dibujo: string; hilos: number }[] = [
     /* CON UNA VENTANA ADENTRO. El bloque liso de antes ya no es un logotipo:
      * la compuerta «¿hay logo?» rechaza una superficie lisa (ver a14f9ed y
      * 93be6c0: el arte opaco intacto solo declara caja si dentro hay figura) y
-     * sale «volver a tomar», sin hilos. La ventana es fondo, no hilo: sigue
-     * siendo UN color, que es lo que esta prueba fija. */
-    nombre: "un bloque de un solo color",
+     * sale «volver a tomar», sin hilos. La ventana blanca NO es fondo: es el
+     * blanco interior de un componente grande y único, que se queda opaco y se
+     * borda (DEFINIDO 2026-10-26 «dentro del logo no se recorta ni se quita
+     * nada» y 2026-11-16 «Se queda opaco el blanco interior de un componente
+     * grande y único»; sólo el hueco de una LETRA es transparente). Son DOS
+     * hilos, rojo y blanco, y ninguno de más: es lo que esta prueba fija. */
+    nombre: "un bloque rojo con ventana blanca de diseño",
     dibujo: `${FONDO}x.fillStyle='#E50914';x.fillRect(40,30,320,140);x.fillStyle='#fff';x.fillRect(150,70,100,60);`,
-    hilos: 1,
+    hilos: 2,
   },
   {
     nombre: "dos colores",
