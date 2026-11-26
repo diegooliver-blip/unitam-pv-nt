@@ -2884,3 +2884,8 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
 - Con logotipos «sin posición» y nada puesto, el estudio abre de FRENTE (antes abría en la vista de la manga porque el cajón vacío vivía en una clave de manga).
 - Un texto junto a su logotipo arrastrado DE LADO se muda al punto donde se suelta (selector de posiciones de texto si hay varias; fuera del pecho, no disponible y regresa). Arrastrarlo arriba/abajo sigue pasándolo arriba/abajo del logotipo.
 - Clic derecho sobre un texto en una clave de texto del ERP fuera de las claves de la fila (p. ej. 080701, «abajo del logotipo») abre sus posiciones de texto del pecho.
+- **El QR funciona desde cualquier red, también con el servidor de IIS** (Diego: «necesito que el código QR
+  funcione sin importar la red en la que esté el celular»). Causa: la IP del servidor (172.16.0.17, red de
+  servidores) no la alcanza ningún celular; sólo la VPN. En la compilación para IIS el QR lleva a la dirección
+  pública (`VITE_URL_PUBLICA`), el celular sube ahí y el servidor de IIS lo recoge por `/api/relevo-logo` (de
+  servidor a servidor). Requiere salida a internet (HTTPS) del servidor de IIS.

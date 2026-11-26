@@ -51,6 +51,12 @@ export default {
     try {
       /* El bridge recoge el buzón por aquí, con su llave (relevo-buzon.ts). */
       if (new URL(request.url).pathname === RUTA_RELEVO_BUZON) return await relevoDelBuzon(request);
+      /* El QR desde cualquier red: otro servidor (IIS) recoge aquí lo que subió
+       * el celular a la dirección pública (relay-logo.ts, 2026-11-25). */
+      if (new URL(request.url).pathname === "/api/relevo-logo") {
+        const { relevoPorApi } = await import("./lib/relay-logo");
+        return await relevoPorApi(request);
+      }
       /* El puente remoto al ERP: otra laptop lee el ERP por aquí (puente.ts). */
       const delPuente = await puertaDelPuente(request);
       if (delPuente) return delPuente;

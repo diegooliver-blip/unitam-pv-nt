@@ -793,6 +793,91 @@ export const publicarLogo = createServerFn({ method: "POST" })
     return { ok: true, error: null, almacen: estado, id };
   });
 
+/** Lo que contesta una consulta del relevo (función de servidor y `/api/relevo-logo`). */
+async function consultaLocal(sesion: string, acuse: readonly string[] | undefined) {
+  /* UNA imagen por respuesta —la más vieja de la cola— y cuántas quedan
+   * detrás. Quien sondea vuelve a preguntar para la siguiente. */
+  const conAcuse = acuse !== undefined;
+  if (conAcuse) {
+    const ids = acuse.filter((id) => idParaGuardar(id) === id);
+    await acusar(sesion, ids);
+  }
+  const recogido = await recoger(sesion, conAcuse);
+  const guardado = recogido.guardado;
+  const estado = paraLaPantalla(recogido.estado);
+  if (!guardado)
+    return { listo: false as const, almacen: estado, pendientes: recogido.pendientes };
+  return {
+    listo: true as const,
+    id: guardado.id,
+    dataUrl: guardado.dataUrl,
+    nombre: guardado.nombre,
+    lote: guardado.lote ?? null,
+    /* Una imagen guardada antes de este campo no lo trae: `automatico`. */
+    tratamiento: tratamientoDelRelevo(guardado.tratamiento),
+    pendientes: recogido.pendientes,
+    almacen: estado,
+  };
+}
+type ConsultaDelRelevo = Awaited<ReturnType<typeof consultaLocal>>;
+
+/* EL QR DESDE CUALQUIER RED (Diego, 2026-11-25: «necesito que el código QR
+ * funcione sin importar la red en la que esté el celular»). En el servidor de
+ * IIS la tablet abre por una IP de la red de servidores (172.16.0.x) que NINGÚN
+ * celular alcanza. Ahí el QR lleva a la dirección pública (`VITE_URL_PUBLICA`),
+ * el celular sube a ese servidor (Vercel, con almacén compartido) y ESTE
+ * servidor, si su memoria no tiene nada, se lo pide por `/api/relevo-logo`
+ * (de servidor a servidor: sin CSRF ni CSP del navegador). En Vercel no aplica. */
+export const RUTA_RELEVO_LOGO = "/api/relevo-logo";
+
+function baseRemota(): string | null {
+  if (enVercel()) return null;
+  const v =
+    (typeof process !== "undefined" ? process.env?.["RELEVO_REMOTO_URL"]?.trim() : "") ||
+    ((import.meta.env?.["VITE_URL_PUBLICA"] as string | undefined)?.trim() ?? "");
+  return /^https:\/\//.test(v) ? v.replace(/\/+$/, "") : null;
+}
+
+async function consultaRemota(
+  base: string,
+  sesion: string,
+  acuse: readonly string[] | undefined,
+): Promise<ConsultaDelRelevo | null> {
+  const q = new URLSearchParams({ sesion });
+  if (acuse !== undefined) q.set("acuse", acuse.join(","));
+  const control = new AbortController();
+  const reloj = setTimeout(() => control.abort(), 12_000);
+  try {
+    const r = await fetch(`${base}${RUTA_RELEVO_LOGO}?${q}`, { signal: control.signal });
+    if (!r.ok) return null;
+    return (await r.json()) as ConsultaDelRelevo;
+  } catch (e) {
+    console.warn(`[relevo] El servidor público no contestó (${detalleDe(e)}).`);
+    return null;
+  } finally {
+    clearTimeout(reloj);
+  }
+}
+
+/** `/api/relevo-logo?sesion=…&acuse=a,b` · la misma consulta que la función de
+ *  servidor, para que otro servidor (IIS) recoja lo que subió el celular aquí.
+ *  La sesión es la llave (aleatoria, 10 min), igual que `/subir/<sesion>`. */
+export async function relevoPorApi(request: Request): Promise<Response> {
+  const u = new URL(request.url);
+  const sesion = u.searchParams.get("sesion") ?? "";
+  if (request.method !== "GET" || !sesionValida(sesion))
+    return new Response(JSON.stringify({ error: "Sesión inválida." }), {
+      status: 400,
+      headers: { "content-type": "application/json" },
+    });
+  const crudo = u.searchParams.get("acuse");
+  const acuse = crudo === null ? undefined : crudo.split(",").filter(Boolean).slice(0, 16);
+  const r = await consultaLocal(sesion, acuse);
+  return new Response(JSON.stringify(r), {
+    headers: { "content-type": "application/json", "cache-control": "no-store" },
+  });
+}
+
 export const consultarLogo = createServerFn({ method: "GET" })
   .middleware([contextoDePlataforma])
   .inputValidator(validarCon(EntradaDeConsultar))
@@ -800,29 +885,12 @@ export const consultarLogo = createServerFn({ method: "GET" })
     if (!sesionValida(data.sesion)) {
       throw new ErrorDePlataforma("ENTRADA_INVALIDA", "Sesión inválida.");
     }
-    /* UNA imagen por respuesta —la más vieja de la cola— y cuántas quedan
-     * detrás. Quien sondea vuelve a preguntar para la siguiente. */
-    const conAcuse = data.acuse !== undefined;
-    if (conAcuse) {
-      const ids = (data.acuse ?? []).filter((id) => idParaGuardar(id) === id);
-      await acusar(data.sesion, ids);
-    }
-    const recogido = await recoger(data.sesion, conAcuse);
-    const guardado = recogido.guardado;
-    const estado = paraLaPantalla(recogido.estado);
-    if (!guardado)
-      return { listo: false as const, almacen: estado, pendientes: recogido.pendientes };
-    return {
-      listo: true as const,
-      id: guardado.id,
-      dataUrl: guardado.dataUrl,
-      nombre: guardado.nombre,
-      lote: guardado.lote ?? null,
-      /* Una imagen guardada antes de este campo no lo trae: `automatico`. */
-      tratamiento: tratamientoDelRelevo(guardado.tratamiento),
-      pendientes: recogido.pendientes,
-      almacen: estado,
-    };
+    const local = await consultaLocal(data.sesion, data.acuse);
+    const base = baseRemota();
+    if (local.listo || !base) return local;
+    /* Lo que subió el celular a la dirección pública. */
+    const remota = await consultaRemota(base, data.sesion, data.acuse);
+    return remota?.listo ? remota : local;
   });
 
 /** Pregunta suelta: ¿este relevo puede funcionar entre dos aparatos?
