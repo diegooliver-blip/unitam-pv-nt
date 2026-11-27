@@ -9,6 +9,7 @@ import { SUCURSALES } from "@/lib/datos-reales";
 import { PedidoProvider, usePedido } from "@/lib/pedido-erp";
 import { Header } from "@/components/Header";
 import { cargarEnReposo } from "@/lib/cargar-en-reposo";
+import { cargarPuntosPorClave } from "@/lib/calibracion/punto-por-clave";
 import { tieneBordado, type Momento } from "@/lib/momentos";
 import {
   llevaBordado,
@@ -74,13 +75,17 @@ export const Route = createFileRoute("/")({
 /* EL CIERRE SE BAJA APARTE (rendimiento, 2026-11-13): no entra a la carga de la
  * portada; se pide en reposo al montarse el flujo (`cargarEnReposo`), así que
  * al llegar a cobrar ya está listo. */
-const cargarCerrar = () => import("@/components/momentos/Cerrar");
+/* Armar y Cerrar colocan bordados en la foto: se muestran cuando ya llegó la
+ * tabla de puntos por clave, que tampoco viaja en la portada (2026-11-27). */
+const cargarCerrar = () =>
+  Promise.all([import("@/components/momentos/Cerrar"), cargarPuntosPorClave()]).then(([m]) => m);
 const Cerrar = lazy(() => cargarCerrar().then((m) => ({ default: m.Cerrar })));
 /* ARMAR TAMBIÉN SE BAJA APARTE (v44, L-06): la portada es la bienvenida; armar
  * llega después de elegir camino. Se pide en reposo antes que el cierre, así
  * que al tocar «registrado» o «nuevo» ya está en el navegador. Sólo cambia
  * cuándo se descarga; el componente es el mismo. */
-const cargarArmar = () => import("@/components/momentos/Armar");
+const cargarArmar = () =>
+  Promise.all([import("@/components/momentos/Armar"), cargarPuntosPorClave()]).then(([m]) => m);
 const Armar = lazy(() => cargarArmar().then((m) => ({ default: m.Armar })));
 
 function Flujo() {
