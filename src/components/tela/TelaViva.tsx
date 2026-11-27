@@ -132,7 +132,9 @@ export function TelaViva({ intensidad = 1 }: { intensidad?: number }) {
     const pos = { x: 0, y: 0 };
 
     function medir() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      /* 1.5 basta para hilos y botones tenues y es ~45 % menos píxeles que 2
+       * en la tablet (rendimiento, 2026-11-27). */
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       w = window.innerWidth;
       h = window.innerHeight;
       cv!.width = Math.round(w * dpr);
@@ -204,6 +206,13 @@ export function TelaViva({ intensidad = 1 }: { intensidad?: number }) {
     }
 
     function cuadro(ahora: number) {
+      /* Todo aquí se mueve lento: a ~30 cuadros se ve igual y cuesta la mitad.
+       * Mientras se arrastra algo (dedo o botón abajo) el fondo espera, para
+       * que el arrastre tenga el procesador entero (2026-11-27). */
+      if (!quieto && (presionado || (ultimo && ahora - ultimo < 30))) {
+        raf = requestAnimationFrame(cuadro);
+        return;
+      }
       const dt = ultimo ? Math.min(0.05, (ahora - ultimo) / 1000) : 0.016;
       ultimo = ahora;
       t += dt;
@@ -261,6 +270,13 @@ export function TelaViva({ intensidad = 1 }: { intensidad?: number }) {
       raf = requestAnimationFrame(cuadro);
     }
 
+    let presionado = false;
+    const alBajar = () => {
+      presionado = true;
+    };
+    const alSubir = () => {
+      presionado = false;
+    };
     function alPuntero(e: PointerEvent) {
       meta.x = (e.clientX / w) * 2 - 1;
       meta.y = (e.clientY / h) * 2 - 1;
@@ -291,6 +307,9 @@ export function TelaViva({ intensidad = 1 }: { intensidad?: number }) {
     else {
       arrancar();
       window.addEventListener("pointermove", alPuntero, { passive: true });
+      window.addEventListener("pointerdown", alBajar, { passive: true, capture: true });
+      window.addEventListener("pointerup", alSubir, { passive: true, capture: true });
+      window.addEventListener("pointercancel", alSubir, { passive: true, capture: true });
       window.addEventListener("deviceorientation", alInclinar, { passive: true });
       document.addEventListener("visibilitychange", alVisibilidad);
     }
@@ -302,6 +321,9 @@ export function TelaViva({ intensidad = 1 }: { intensidad?: number }) {
       cancelAnimationFrame(raf);
       window.clearTimeout(espera);
       window.removeEventListener("pointermove", alPuntero);
+      window.removeEventListener("pointerdown", alBajar, true);
+      window.removeEventListener("pointerup", alSubir, true);
+      window.removeEventListener("pointercancel", alSubir, true);
       window.removeEventListener("deviceorientation", alInclinar);
       document.removeEventListener("visibilitychange", alVisibilidad);
       window.removeEventListener("resize", alRedimensionar);
