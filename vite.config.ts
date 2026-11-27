@@ -160,8 +160,28 @@ function catalogosSinRepetirse(nombres: readonly string[]): Plugin {
   };
 }
 
+/** LOS PUNTOS POR CLAVE, DIFERIDOS EN EL NAVEGADOR (2026-11-27). La tabla
+ *  `calibracion-por-clave.generado.ts` (10 MB) entraba a la carga de la
+ *  portada. Sólo en el entorno del cliente, `calibracion/datos-por-clave.ts`
+ *  se cambia por su gemelo `.cliente.ts`, que la baja con `import()`; el
+ *  servidor, los scripts y las evals (`tsx`) la siguen leyendo de golpe. */
+function puntosPorClaveDiferidos(): Plugin {
+  const archivo = /[\\/]src[\\/]lib[\\/]calibracion[\\/]datos-por-clave\.ts$/;
+  return {
+    name: "unitam:puntos-por-clave-diferidos",
+    enforce: "pre",
+    async resolveId(fuente, importador, opciones) {
+      if (!fuente.endsWith("datos-por-clave") || this.environment.name !== "client") return null;
+      const resuelto = await this.resolve(fuente, importador, { ...opciones, skipSelf: true });
+      if (!resuelto || !archivo.test(resuelto.id)) return resuelto;
+      return { ...resuelto, id: resuelto.id.replace(/\.ts$/, ".cliente.ts") };
+    },
+  };
+}
+
 export default defineConfig(({ command }) => ({
   plugins: [
+    puntosPorClaveDiferidos(),
     matrizDePosicionesCompacta(),
     catalogosSinRepetirse(["precios-iv00108.json"]),
     tsConfigPaths({ projects: ["./tsconfig.json"] }),

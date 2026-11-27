@@ -15,8 +15,12 @@
  * - GORRA: queda con su calibración de familia (el NT no trae dibujo legible: 58 de 62 sin punto).
  * - Clave con fila en la tabla pero sin punto en ninguna vista: HUECO HONESTO con su motivo; ya
  *   no cae al punto genérico de la fila. */
-import { PUNTOS_POR_CLAVE, type PuntoClaveGenerado } from "@/lib/calibracion-por-clave.generado";
+import type { PuntoClaveGenerado } from "@/lib/calibracion-por-clave.generado";
+import { cargarPuntosPorClave, puntosCargados } from "@/lib/calibracion/datos-por-clave";
 import type { VistaDeLaPrenda } from "@/lib/mapa-de-posiciones";
+
+/** En el navegador la tabla se baja aparte (`datos-por-clave.cliente.ts`). */
+export { cargarPuntosPorClave };
 
 const VISTA: Record<PuntoClaveGenerado["vista"], VistaDeLaPrenda> = {
   frente: "Frente",
@@ -45,8 +49,15 @@ const PARTES_DE_MODELO = new Set(["manga", "puno", "cuello", "cuello-atras"]);
 let indice: Map<string, PuntoClaveGenerado[]> | null = null;
 function puntosDe(modelo: string, clave: string): PuntoClaveGenerado[] {
   if (!indice) {
+    const todos = puntosCargados();
+    if (!todos) {
+      /* Sólo en el navegador y antes de que llegue la tabla (Armar y Cerrar la
+       * esperan): se pide y, mientras, el camino anterior. */
+      void cargarPuntosPorClave().catch(() => undefined);
+      return [];
+    }
     indice = new Map();
-    for (const p of PUNTOS_POR_CLAVE) {
+    for (const p of todos) {
       const k = `${p.modelo}|${p.clave}`;
       const l = indice.get(k);
       if (l) l.push(p);
