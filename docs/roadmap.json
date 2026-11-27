@@ -872,6 +872,10 @@
     {
       "fecha": "2026-11-27T14:15:00-06:00",
       "texto": "Estudio: ya no se queda pegada la foto de la prenda (150 px, medio transparente) en la esquina superior izquierda. Era un clon de img.prenda-foto colgado del body por el arrastre nativo de la imagen; ahora ninguna imagen arranca arrastre nativo y cualquier clon suelto se quita al aparecer (sin-fantasmas.ts)."
+    },
+    {
+      "fecha": "2026-11-27T18:30:00-06:00",
+      "texto": "V5 verificada en réplica de IIS por http no seguro (como 172.16.0.17): QR desde otro celular por la dirección pública llega a la tablet en ~1 s y el pedido se levanta en PRUEBAS con firma (PB 10665, logotipo PB545 con imagen). Arreglos: el build de IIS ya no se rompe desde Git Bash (bridge «/.»), el sitio acepta abrirse por nombre de red interna, y el comprobante ya no dice «folio de prueba» cuando el ERP ya dio su folio PB."
     }
   ]
 }

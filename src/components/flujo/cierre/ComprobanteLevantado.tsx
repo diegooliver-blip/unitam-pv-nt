@@ -198,7 +198,10 @@ export function ComprobanteLevantado({
             <p className="mt-3 border-t-2 border-foreground/15 pt-3 font-display text-4xl font-black tracking-tight tabular-nums text-foreground">
               {formatoMXN(levantado?.montos.total ?? t.total)}
             </p>
-            {levantado && !levantado.almacen.durable && (
+            {/* Con el folio PB del ERP el pedido YA quedó en el punto de venta: el
+             * aviso de «folio de prueba» sólo vale mientras el ERP no contesta
+             * (2026-11-27, confundía a las colaboradoras). */}
+            {levantado && !levantado.almacen.durable && !folioPv && (
               <p
                 role="status"
                 data-testid="almacen-no-durable"
@@ -277,12 +280,14 @@ export function ComprobanteLevantado({
             className="entra-escena mt-2 text-[11px] leading-snug text-warning-foreground"
             style={{ ["--i" as string]: "4" }}
           >
-            {levantado?.almacen.durable
-              ? "El pedido y su folio ya quedaron guardados en el servidor."
-              : levantado
-                ? "El pedido quedó en el servidor de prueba, que no lo conserva."
-                : /* Buzón al punto de venta (2026-10-24): el folio que vale es el PB. */
-                  "El pedido viaja al punto de venta: el folio que vale es el PB que contesta el ERP."}
+            {folioPv
+              ? `El pedido ya quedó en el punto de venta con el folio ${folioPv}.`
+              : levantado?.almacen.durable
+                ? "El pedido y su folio ya quedaron guardados en el servidor."
+                : levantado
+                  ? "El pedido quedó en el servidor de prueba, que no lo conserva."
+                  : /* Buzón al punto de venta (2026-10-24): el folio que vale es el PB. */
+                    "El pedido viaja al punto de venta: el folio que vale es el PB que contesta el ERP."}
           </p>
         </div>
       </div>
