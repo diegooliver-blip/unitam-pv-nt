@@ -14,14 +14,22 @@
  * petición, (2) el host que reenvía el proxy (`X-Forwarded-Host`), o (3) la
  * petición llegó a Node por el proxy local (host loopback: Node sólo escucha
  * en 127.0.0.1) y el origen es de la RED INTERNA (10/8, 172.16/12, 192.168/16,
- * 169.254/16, localhost, *.local). Una página de internet sigue sin pasar. */
+ * 169.254/16, localhost, nombres sin punto y *.local/.lan/.internal/.intranet/.corp/.home.arpa/.test). Una página de internet sigue sin pasar. */
 
 const LOOPBACK = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
 
 export function esDeRedInterna(host: string): boolean {
   const h = host.toLowerCase();
   if (LOOPBACK.has(h)) return true;
-  if (h.endsWith(".local") || h.endsWith(".localhost")) return true;
+  /* Nombres de la red interna (2026-11-27): un nombre sin punto («servidor-unitam»,
+   * como lo resuelve la red de Windows) y los sufijos que no existen en internet. */
+  if (h && !h.includes(".") && !h.includes(":")) return true;
+  if (
+    [".local", ".localhost", ".lan", ".internal", ".intranet", ".corp", ".home.arpa", ".test"].some(
+      (s) => h.endsWith(s),
+    )
+  )
+    return true;
   const p = h.split(".").map((n) => Number(n));
   if (p.length !== 4 || p.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return false;
   if (p[0] === 10) return true;

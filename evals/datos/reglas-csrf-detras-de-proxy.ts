@@ -14,9 +14,16 @@ const pet = (url: string, h: Record<string, string> = {}) => ({
 comprobar("172.16.0.17 es red interna", esDeRedInterna("172.16.0.17"));
 comprobar("8.8.8.8 no es red interna", !esDeRedInterna("8.8.8.8"));
 comprobar("172.32.0.1 no es red interna", !esDeRedInterna("172.32.0.1"));
+comprobar("servidor-unitam (nombre sin punto) es red interna", esDeRedInterna("servidor-unitam"));
+comprobar("pv.unitam.local es red interna", esDeRedInterna("pv.unitam.local"));
+comprobar("evil.com no es red interna", !esDeRedInterna("evil.com"));
+comprobar("unitam-pv-nt.vercel.app no es red interna", !esDeRedInterna("unitam-pv-nt.vercel.app"));
 comprobar(
   "mismo origen pasa (Vercel / directo)",
-  origenDelSitio("https://unitam-pv-nt.vercel.app", pet("https://unitam-pv-nt.vercel.app/_serverFn/x")),
+  origenDelSitio(
+    "https://unitam-pv-nt.vercel.app",
+    pet("https://unitam-pv-nt.vercel.app/_serverFn/x"),
+  ),
 );
 comprobar(
   "IIS: navegador en 172.16.0.17:50797, Node en 127.0.0.1:3000 → pasa",

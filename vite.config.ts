@@ -10,6 +10,19 @@ import { nitro } from "nitro/vite";
 // Configuración propia de UNITAM PV-NT — sin wrappers de terceros: cada plugin
 // queda declarado aquí para que el build sea auditable y reproducible.
 
+/* EL BRIDGE «MISMO SITIO» SOBREVIVE A GIT BASH (2026-11-27). El build de IIS va
+ * con `VITE_ERP_BRIDGE_URL="/."`; compilado desde Git Bash, MSYS convierte ese
+ * "/." en "C:/Program Files/Git/" y la tablet terminaba pidiéndole el ERP a
+ * `file:///C:/Program Files/Git/erp/…` (ERP sin conexión en todo). Una ruta de
+ * Windows aquí nunca es intencional: se regresa a "/." y se avisa. */
+for (const nombre of ["VITE_ERP_BRIDGE_URL", "VITE_URL_PUBLICA"] as const) {
+  const v = process.env[nombre];
+  if (v && /^[A-Za-z]:[\\/]/.test(v)) {
+    console.warn(`[build] ${nombre}="${v}" parece una ruta de Windows (Git Bash); se usa "/."`);
+    process.env[nombre] = nombre === "VITE_ERP_BRIDGE_URL" ? "/." : "";
+  }
+}
+
 /** La dirección de red de esta máquina, para que el QR del logotipo funcione en
  *  desarrollo.
  *
