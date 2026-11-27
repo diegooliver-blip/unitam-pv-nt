@@ -805,8 +805,7 @@ async function consultaLocal(sesion: string, acuse: readonly string[] | undefine
   const recogido = await recoger(sesion, conAcuse);
   const guardado = recogido.guardado;
   const estado = paraLaPantalla(recogido.estado);
-  if (!guardado)
-    return { listo: false as const, almacen: estado, pendientes: recogido.pendientes };
+  if (!guardado) return { listo: false as const, almacen: estado, pendientes: recogido.pendientes };
   return {
     listo: true as const,
     id: guardado.id,
@@ -838,25 +837,72 @@ function baseRemota(): string | null {
   return /^https:\/\//.test(v) ? v.replace(/\/+$/, "") : null;
 }
 
-async function consultaRemota(
+/* LA CONSULTA REMOTA NO SE AMONTONA NI CUELGA LA TABLET (2026-11-27).
+ *  · Tope 6 s, POR DEBAJO del tope del sondeo de la tablet (8 s,
+ *    `TOPE_DEL_SONDEO_MS`): con 12 s la tablet soltaba la pregunta, volvía a
+ *    preguntar a los 800 ms y el servidor seguía colgado de la anterior —dos,
+ *    tres peticiones a la vez al servidor público por cada tablet.
+ *  · Una sola en vuelo por (sesión, acuse): la pregunta repetida se sube a la
+ *    que ya va en camino en vez de abrir otra.
+ *  · Si el servidor público falla seguido, se deja de preguntarle un rato
+ *    (5 s, doblando hasta 60 s) y se contesta con lo local; el primer acierto
+ *    lo reabre. Lo que subió el celular no se pierde: sigue allá con su acuse. */
+const TOPE_REMOTO_MS = 6_000;
+const FALLOS_PARA_PAUSAR = 3;
+const PAUSA_MIN_MS = 5_000;
+const PAUSA_MAX_MS = 60_000;
+const enVueloRemoto = new Map<string, Promise<ConsultaDelRelevo | null>>();
+let fallosRemotos = 0;
+let pausaRemotaHasta = 0;
+
+function anotarRemoto(ok: boolean): void {
+  if (ok) {
+    fallosRemotos = 0;
+    pausaRemotaHasta = 0;
+    return;
+  }
+  fallosRemotos += 1;
+  if (fallosRemotos >= FALLOS_PARA_PAUSAR) {
+    const pausa = Math.min(PAUSA_MAX_MS, PAUSA_MIN_MS * 2 ** (fallosRemotos - FALLOS_PARA_PAUSAR));
+    pausaRemotaHasta = Date.now() + pausa;
+  }
+}
+
+function consultaRemota(
   base: string,
   sesion: string,
   acuse: readonly string[] | undefined,
 ): Promise<ConsultaDelRelevo | null> {
+  if (Date.now() < pausaRemotaHasta) return Promise.resolve(null);
   const q = new URLSearchParams({ sesion });
   if (acuse !== undefined) q.set("acuse", acuse.join(","));
-  const control = new AbortController();
-  const reloj = setTimeout(() => control.abort(), 12_000);
-  try {
-    const r = await fetch(`${base}${RUTA_RELEVO_LOGO}?${q}`, { signal: control.signal });
-    if (!r.ok) return null;
-    return (await r.json()) as ConsultaDelRelevo;
-  } catch (e) {
-    console.warn(`[relevo] El servidor público no contestó (${detalleDe(e)}).`);
-    return null;
-  } finally {
-    clearTimeout(reloj);
-  }
+  const llave = q.toString();
+  const previa = enVueloRemoto.get(llave);
+  if (previa) return previa;
+  const p = (async () => {
+    const control = new AbortController();
+    const reloj = setTimeout(() => control.abort(), TOPE_REMOTO_MS);
+    try {
+      const r = await fetch(`${base}${RUTA_RELEVO_LOGO}?${q}`, { signal: control.signal });
+      if (!r.ok) {
+        anotarRemoto(false);
+        return null;
+      }
+      const cuerpo = (await r.json()) as ConsultaDelRelevo;
+      anotarRemoto(true);
+      return cuerpo;
+    } catch (e) {
+      anotarRemoto(false);
+      if (fallosRemotos <= FALLOS_PARA_PAUSAR)
+        console.warn(`[relevo] El servidor público no contestó (${detalleDe(e)}).`);
+      return null;
+    } finally {
+      clearTimeout(reloj);
+      enVueloRemoto.delete(llave);
+    }
+  })();
+  enVueloRemoto.set(llave, p);
+  return p;
 }
 
 /** `/api/relevo-logo?sesion=…&acuse=a,b` · la misma consulta que la función de
