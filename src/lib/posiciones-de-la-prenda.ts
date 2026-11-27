@@ -86,14 +86,28 @@ export const AVISO_SIN_POSICIONES = "Esta prenda no tiene posiciones dadas de al
  *  `sku` es el SKU real de la partida, no un genérico ni un modelo de
  *  ejemplo. Si llega vacío se contesta «sin datos», que es la verdad. */
 let calculandoMotivo = false;
+type PrendaIndexada = { sku: string; clase: string; descripcion: string };
+/* ÍNDICE POR SKU (rendimiento, 27-nov): el estudio pregunta por la prenda en
+ * cada render y en cada arrastre; recorrer las ~600 prendas normalizando cada
+ * SKU era la función más cara del paso 3. Se arma una vez; gana la primera
+ * prenda con ese SKU, igual que `find`. */
+let prendasPorSku: Map<string, PrendaIndexada> | null = null;
+function prendaPorSku(sku: string): PrendaIndexada | undefined {
+  if (!prendasPorSku) {
+    prendasPorSku = new Map();
+    for (const p of PRENDAS as readonly PrendaIndexada[]) {
+      const k = p.sku.trim().toUpperCase();
+      if (!prendasPorSku.has(k)) prendasPorSku.set(k, p);
+    }
+  }
+  return prendasPorSku.get(sku.trim().toUpperCase());
+}
 export function posicionesDeLaPrenda(
   sku: string,
   opciones: { soloBordado?: boolean } = {},
 ): PosicionesDeLaPrenda {
   const generico = genericoDeSku(sku);
-  const prenda = (PRENDAS as readonly { sku: string; clase: string; descripcion: string }[]).find(
-    (p) => p.sku.trim().toUpperCase() === sku.trim().toUpperCase(),
-  );
+  const prenda = prendaPorSku(sku);
   const clase = prenda?.clase ?? null;
   const descripcion = prenda?.descripcion ?? null;
 
