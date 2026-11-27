@@ -868,6 +868,10 @@
     {
       "fecha": "2026-11-27T10:00:00-06:00",
       "texto": "IIS por http://<ip>: el pedido ya no se rechaza por «firma.sha256Trazo / sha256Texto: invalid_format». El navegador no da crypto.subtle fuera de https; ahora la huella SHA-256 se calcula en JS puro (idéntica a la de Node, 10/10) y el servidor acepta la marca «sin-huella» de una tablet vieja en vez de tumbar el pedido."
+    },
+    {
+      "fecha": "2026-11-27T14:15:00-06:00",
+      "texto": "Estudio: ya no se queda pegada la foto de la prenda (150 px, medio transparente) en la esquina superior izquierda. Era un clon de img.prenda-foto colgado del body por el arrastre nativo de la imagen; ahora ninguna imagen arranca arrastre nativo y cualquier clon suelto se quita al aparecer (sin-fantasmas.ts)."
     }
   ]
 }

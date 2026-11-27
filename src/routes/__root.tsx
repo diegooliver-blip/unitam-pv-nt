@@ -13,6 +13,7 @@ import appCss from "../styles.css?url";
 import { reportarError } from "../lib/reporte-errores";
 import { instalarRespaldoDeArte } from "../lib/erp/imagen-del-nt";
 import { instalarRecargaPorChunk, recargarSiEsChunk } from "../lib/recarga-por-chunk";
+import { instalarSinFantasmas } from "../lib/sin-fantasmas";
 import { MarcaUnitam } from "../components/MarcaUnitam";
 
 /* EL HILO SUELTO · el dibujo de la 404 y del error, en el lenguaje de la
@@ -216,7 +217,12 @@ function RootComponent() {
     const alVisibilidad = () =>
       document.documentElement.toggleAttribute("data-oculta", document.hidden);
     document.addEventListener("visibilitychange", alVisibilidad);
-    return () => document.removeEventListener("visibilitychange", alVisibilidad);
+    /* Sin la foto de la prenda pegada en la esquina (sin-fantasmas.ts, 2026-11-27). */
+    const quitarFantasmas = instalarSinFantasmas();
+    return () => {
+      document.removeEventListener("visibilitychange", alVisibilidad);
+      quitarFantasmas();
+    };
   }, []);
 
   return (

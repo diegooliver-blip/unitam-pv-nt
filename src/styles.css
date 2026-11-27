@@ -281,6 +281,11 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="
     overflow-x: clip;
   }
 
+  /* Ninguna imagen se arrastra con el arrastre nativo (sin-fantasmas.ts). */
+  img {
+    -webkit-user-drag: none;
+  }
+
   body {
     background: var(--background);
     color: var(--color-foreground);
