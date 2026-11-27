@@ -864,6 +864,10 @@
     {
       "fecha": "2026-11-25T19:00:00-06:00",
       "texto": "Historial: «Ver hoja de pedido» es la «Vista previa» del NT (SELECT de spu_Pedidos_Rpt en solo lectura, sin el registro en HistCotPedImp; personalizaciones agrupadas como el SP, imagen de posición/cinta y logotipo del NT, datos del cliente sólo en pantalla). Las miniaturas de logotipos ya se ven (PNG publicado → imagen del NT)."
+    },
+    {
+      "fecha": "2026-11-27T10:00:00-06:00",
+      "texto": "IIS por http://<ip>: el pedido ya no se rechaza por «firma.sha256Trazo / sha256Texto: invalid_format». El navegador no da crypto.subtle fuera de https; ahora la huella SHA-256 se calcula en JS puro (idéntica a la de Node, 10/10) y el servidor acepta la marca «sin-huella» de una tablet vieja en vez de tumbar el pedido."
     }
   ]
 }

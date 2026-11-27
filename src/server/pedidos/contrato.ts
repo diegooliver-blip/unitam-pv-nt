@@ -238,7 +238,14 @@ export const EsquemaPago = z.strictObject({
   autorizacion: texto(60),
 });
 
-const hex64 = z.string().regex(/^[0-9a-f]{64}$/, "huella sha-256 en hexadecimal");
+/* La huella del navegador. Una tablet que no pudo calcularla manda la marca
+ * honesta «sin-huella-contexto-inseguro»: el pedido se levanta igual y el
+ * documento lo dice; nunca se rechaza un pedido por esto (2026-11-27). */
+const hex64 = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^(?:[0-9a-f]{64}|sin-huella-contexto-inseguro)$/, "huella sha-256 en hexadecimal");
 
 /** Lo que prueba QUÉ se firmó. Las huellas, no las imágenes: la captura y el
  *  trazo viajan en el PDF del cliente y aquí se amarran por su sha-256. */

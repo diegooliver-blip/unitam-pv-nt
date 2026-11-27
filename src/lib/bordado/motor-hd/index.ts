@@ -36,6 +36,7 @@
  * ladoMayor: min(2048, 3 × px en pantalla) }) y usar el dataURL como <img> sobre la
  * prenda; mientras resuelve, mostrar el arte plano. No toca montos ni los 6 taps.
  */
+import { sha256Puro } from "../../sha256-puro";
 import { renderBordadoHDNucleo, type OpcionesBordadoHD } from "./nucleo";
 
 export type { OpcionesBordadoHD } from "./nucleo";
@@ -207,8 +208,11 @@ async function aBlob(arte: Blob | string): Promise<Blob> {
 
 async function huella(b: Blob, op: OpcionesBordadoHD): Promise<string> {
   const buf = await b.arrayBuffer();
-  const dig = await crypto.subtle.digest("SHA-256", buf);
-  const hex = [...new Uint8Array(dig)].map((v) => v.toString(16).padStart(2, "0")).join("");
+  const hex = globalThis.crypto?.subtle
+    ? [...new Uint8Array(await crypto.subtle.digest("SHA-256", buf))]
+        .map((v) => v.toString(16).padStart(2, "0"))
+        .join("")
+    : sha256Puro(new Uint8Array(buf));
   return hex + JSON.stringify(op);
 }
 

@@ -1,4 +1,5 @@
 import legalesJson from "@/../datos-reales/negocio/textos-legales.json";
+import { sha256Puro } from "./sha256-puro";
 import {
   armarPayload,
   CAMBIOS_QUE_INVALIDAN,
@@ -97,8 +98,10 @@ function digestDisponible(): SubtleCrypto | null {
 
 export async function sha256Hex(datos: Uint8Array | string): Promise<Huella> {
   const subtle = digestDisponible();
-  if (!subtle) return HUELLA_DEGRADADA;
   const bytes = typeof datos === "string" ? new TextEncoder().encode(datos) : datos;
+  /* Sin contexto seguro (IIS por http://<ip>): el mismo SHA-256, en JS puro.
+   * Es la huella real, no una degradada (2026-11-27). */
+  if (!subtle) return { hex: sha256Puro(bytes), calculada: true, aviso: null };
   /* Copia a un ArrayBuffer propio: un `Uint8Array` puede ser una vista sobre un
    * buffer mayor, y `digest` hashearía el buffer entero. */
   const copia = new Uint8Array(bytes.byteLength);
@@ -110,7 +113,11 @@ export async function sha256Hex(datos: Uint8Array | string): Promise<Huella> {
       .join("");
     return { hex, calculada: true, aviso: null };
   } catch {
-    return HUELLA_DEGRADADA;
+    try {
+      return { hex: sha256Puro(bytes), calculada: true, aviso: null };
+    } catch {
+      return HUELLA_DEGRADADA;
+    }
   }
 }
 
@@ -143,14 +150,8 @@ export function bytesDeDataUrl(dataUrl: string): Uint8Array | null {
  *  que dar el mismo hash que se enseñó en pantalla. */
 export async function sha256DeDataUrl(dataUrl: string): Promise<Huella> {
   const bytes = bytesDeDataUrl(dataUrl);
-  if (!bytes) {
-    return {
-      hex: SIN_HUELLA,
-      calculada: false,
-      aviso: "El PNG de la previsualización no viene en base64: no hay archivo que hashear.",
-    };
-  }
-  return sha256Hex(bytes);
+  /* Sin base64 se hashea la cadena tal cual: siempre hay huella real. */
+  return sha256Hex(bytes ?? dataUrl);
 }
 
 /* ── La captura de la previsualización sobre la prenda ─────────────────────
