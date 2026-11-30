@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { abrirTalla, clienteNuevo, cruzarElMarcado } from "./entrar";
+import { abrirTalla, abrirZoomYFondo, clienteNuevo, cruzarElMarcado } from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
 /* v76 · LOS FONDOS EN EL ESTUDIO DE LOS HILOS, SIN DESPLAZAR (2026-11-13).
@@ -124,6 +124,7 @@ for (const [w, h] of [
     expect(c.y + c.height, "Siguiente dentro de la ventana").toBeLessThanOrEqual(m.vh);
 
     /* El fondo cambia el arte que continúa, no el mapa de hilos. */
+    await abrirZoomYFondo(page);
     const fondos = page.getByTestId("hilos-fondos");
     await expect(fondos.getByRole("button")).toHaveCount(3);
     const resumen = await page.getByTestId("hilos-resumen").textContent();

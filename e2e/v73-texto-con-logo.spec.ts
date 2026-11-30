@@ -65,7 +65,7 @@ test("logotipo + texto LG007A arriba del logo + LG006A en el pecho derecho, tope
   await page.getByTestId("hilos-continuar").click();
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   /* De regreso al logotipo: ahí vive «+ Texto en el pecho». */
-  await page.getByTestId("subpaso-ir-logotipo").click();
+  /* «+ Texto en el pecho» vive en el estudio (v44 · P6): ya no se regresa a «Logotipo». */
 
   /* 1 · «+ Texto» y la CLAVE primero, sin preseleccionar. */
   const mas = page.getByTestId("agregar-texto");
@@ -354,7 +354,7 @@ test("polo: texto arriba a 5 cm y abajo a 2 cm del logotipo arrastrando el texto
   await page.getByTestId("hilos-continuar").click();
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   await page.screenshot({ path: `${CAPTURAS}/p4-prenda-completa.png` });
-  await page.getByTestId("subpaso-ir-logotipo").click();
+  /* «+ Texto en el pecho» vive en el estudio (v44 · P6): ya no se regresa a «Logotipo». */
   await page.getByTestId("agregar-texto").click();
   await page.getByTestId("clave-texto-LG007A").click();
   await colocarTexto(page, { pecho: "izquierdo" });

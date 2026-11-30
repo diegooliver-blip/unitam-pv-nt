@@ -2,7 +2,7 @@
  * («Ajustar logotipo» y su ajuste de las primeras versiones). Las pruebas que
  * la recorrían se quitaron: «corregir algo abre el estudio con el mapa ya puesto»; «el bastidor enseña el arte real adentro, no un rectángulo»; «elegir el lugar no avanza solo: se pasa a los colores con un toque»; «el arte se recorta solo, sin que nadie lo pida»; «el logotipo arranca a la medida del vector y llena el bastidor»; «el máximo cambia con la talla, y el logotipo lo sigue»; «una vez preparado el arte, el bastidor enseña el antes y el después»; «al generar el ajuste, el bastidor lo enseña sin tener que aceptarlo»; «la rueda del mouse sobre el logotipo cambia su tamaño real»; «los botones hacen lo mismo que la rueda, para la tablet»; «cada paso del estudio se cierra con su propio botón». */
 import { expect, test, type Page } from "@playwright/test";
-import { cruzarElMarcado, abrirAccionesDelLogotipo } from "./entrar";
+import { abrirMasOpcionesTamano, cruzarElMarcado, abrirAccionesDelLogotipo } from "./entrar";
 import { clienteNuevo, abrirTalla, alTamanoEnLaPrenda } from "./entrar";
 
 /* Lo que pasa cuando el cliente sube su logotipo.
@@ -145,7 +145,9 @@ test("la técnica que viene puesta es bordado dry action", async ({ page }) => {
    *
    * Desde la reestructura del 2026-10-14 la técnica está siempre a la vista
    * en el panel del tamaño: ya no hay plegado que abrir. */
-  /* Desde el 2026-10-20 la técnica va plegada: su cabeza dice la elegida. */
+  /* Desde el 2026-10-20 la técnica va plegada: su cabeza dice la elegida. Desde
+   * v44 · P6 vive en «Más opciones». */
+  await abrirMasOpcionesTamano(page);
   await page.getByTestId("plegable-tecnica").locator("summary").click();
   const elegida = page.getByRole("button", { name: "Bordado dry action", exact: true });
   await expect(elegida).toHaveAttribute("aria-pressed", "true");
@@ -171,6 +173,9 @@ test("el fondo y los hilos quedan decididos por omisión, y así se dice", async
   await expect(page.getByTestId("estudio-de-arreglo")).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("arreglo-hilos-y-fondo").click();
   await expect(page.getByTestId("seccion-hilos")).toBeVisible();
+  /* Estudio limpio (v44 · P6): el fondo va en «Zoom y fondo». */
+  const zoomYFondo = page.getByTestId("mas-opciones-hilos-vista-abrir");
+  if (await zoomYFondo.isVisible()) await zoomYFondo.click();
   const fondos = page.getByRole("group", { name: "Fondo del logotipo" });
   await expect(fondos).toHaveAttribute("data-fondo-final", /^(transparente|claro|oscuro)$/);
   await expect(fondos.locator('[aria-pressed="true"]')).toHaveCount(1);

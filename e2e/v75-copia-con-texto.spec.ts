@@ -84,8 +84,7 @@ test("pedido copiado: + texto LG007A abajo del logotipo a 5 cm conserva el logot
   expect(await logoSigue()).toBe("LN00001");
 
   /* + Texto en el pecho: desde el logotipo copiado. */
-  const ir = page.getByTestId("subpaso-ir-logotipo");
-  if (await ir.isVisible()) await ir.click();
+  /* «+ Texto en el pecho» vive en el estudio (v44 · P6): ya no se regresa a «Logotipo». */
   const mas = page.getByTestId("agregar-texto");
   await expect(mas).toBeEnabled({ timeout: 15_000 });
   await mas.click();

@@ -746,6 +746,24 @@ export async function abrirMasOpcionesTamano(page: Page): Promise<void> {
   await expect(mas).toHaveAttribute("open", "");
 }
 
+/** LA LETRA Y LAS MAYÚSCULAS DE UN RENGLÓN van en su «Más opciones» (v44 · P6).
+ *  Lo abre si está cerrado. */
+export async function abrirLetraDelRenglon(page: Page, n: number): Promise<void> {
+  const mas = page.getByTestId(`mas-opciones-texto-${n}`).first();
+  if ((await mas.getAttribute("open")) === null)
+    await page.getByTestId(`mas-opciones-texto-${n}-abrir`).first().click();
+  await expect(mas).toHaveAttribute("open", "");
+}
+
+/** ACERCAR Y FONDO DEL ESTUDIO DE HILOS van en «Zoom y fondo» (v44 · P6). Lo
+ *  abre si está cerrado. */
+export async function abrirZoomYFondo(page: Page): Promise<void> {
+  const mas = page.getByTestId("mas-opciones-hilos-vista").first();
+  if ((await mas.getAttribute("open")) === null)
+    await page.getByTestId("mas-opciones-hilos-vista-abrir").first().click();
+  await expect(mas).toHaveAttribute("open", "");
+}
+
 /** EL BUSCADOR DEL CATÁLOGO DE HILOS vive en «Agregar hilo del catálogo»
  *  (Más opciones, v44 · P6): se abre si está plegado y se escribe `termino`. */
 export async function buscarHilo(page: Page, termino: string): Promise<void> {

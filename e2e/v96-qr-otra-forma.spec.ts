@@ -57,7 +57,11 @@ test("estudio: con el QR abierto se puede volver a las 3 formas", async ({ page 
   await expect(page.getByTestId("ventana-subir-nuevo-bordado")).toBeVisible();
   await page.waitForTimeout(800);
   await page.screenshot({ path: `${SALIDA}/0-ventana.png` });
-  const opLogo = page.getByRole("button", { name: /^Logotipo/ }).first();
+  /* Dentro de la ventana: el encabezado también dice «Logotipo» desde el 30-nov. */
+  const opLogo = page
+    .getByTestId("ventana-subir-nuevo-bordado")
+    .getByRole("button", { name: /^Logotipo/ })
+    .first();
   if (await opLogo.isVisible().catch(() => false)) await opLogo.click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible({ timeout: 15_000 });
   await page.getByTestId("abrir-qr").click();

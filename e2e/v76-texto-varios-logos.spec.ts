@@ -72,8 +72,7 @@ test("varios logotipos → + texto: pestaña completa, previa viva y a escala", 
   await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await page.waitForTimeout(1500);
-  const ir = page.getByTestId("subpaso-ir-logotipo");
-  if (await ir.isVisible()) await ir.click();
+  /* «+ Texto en el pecho» vive en el estudio (v44 · P6): ya no se regresa a «Logotipo». */
   const mas = page.getByTestId("agregar-texto");
   await expect(mas).toBeEnabled({ timeout: 15_000 });
   await mas.click();

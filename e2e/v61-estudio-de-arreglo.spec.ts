@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { alCarrito, clienteNuevo, irAlCierre } from "./entrar";
+import { abrirZoomYFondo, alCarrito, clienteNuevo, irAlCierre } from "./entrar";
 
 /* ESTUDIO DE ARREGLO DE BORDADO (Diego, 2026-10-23). Con el logotipo ya
  * subido, regresar a 4.1 ya no cae en «¿Qué logotipo lleva?» con una
@@ -115,6 +115,7 @@ test("regresar a 4.1 abre el arreglo; el fondo se elige en los hilos y se queda"
   await arreglo.getByTestId("arreglo-hilos-y-fondo").click();
   const hilos = page.getByTestId("seccion-de-hilos-paso3");
   await expect(hilos).toBeVisible();
+  await abrirZoomYFondo(page);
   await hilos.getByTestId("hilos-fondo-claro").click();
   await expect(hilos.getByTestId("hilos-fondos")).toHaveAttribute("data-fondo-final", "claro");
   await expect(hilos.getByTestId("hilos-fondo-claro")).toHaveAttribute("aria-pressed", "true");
@@ -145,6 +146,7 @@ test("regresar a 4.1 abre el arreglo; el fondo se elige en los hilos y se queda"
   await atras(page);
   await esperarPaso(page, "4.1");
   await page.getByTestId("arreglo-hilos-y-fondo").click();
+  await abrirZoomYFondo(page);
   await hilos.getByTestId("hilos-fondo-cuadros").click();
   await expect(hilos.getByTestId("hilos-fondos")).toHaveAttribute(
     "data-fondo-final",

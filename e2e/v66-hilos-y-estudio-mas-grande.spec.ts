@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   abrirTalla,
   aceptarRecodificacionSiAparece,
+  abrirZoomYFondo,
   alTamanoEnLaPrenda,
   buscarHilo,
   clienteNuevo,
@@ -173,6 +174,7 @@ for (const [w, h] of [
     /* Zoom: botones y rueda; acercado, arrastrar mueve la vista. */
     const escenario = page.getByTestId("hilos-escenario");
     await expect(escenario).toHaveAttribute("data-zoom", "no");
+    await abrirZoomYFondo(page);
     await page.getByTestId("hilos-acercar").click();
     await expect(escenario).toHaveAttribute("data-zoom", "si");
     await page.getByTestId("hilos-alejar").click();
