@@ -48,11 +48,18 @@ export const PIEZAS_VENDIDAS = hayRankingDeVendidos() ? piezasVendidasDe() : SIN
 
 /** El orden del catálogo: primero lo que se cobra, luego lo que tiene foto
  *  (como antes) y, con ranking real, lo más vendido primero dentro de eso.
- *  `sort` es estable: sin ranking queda exactamente el orden de siempre. */
-export function compararPrendas(piezas: (sku: string) => number = PIEZAS_VENDIDAS) {
+ *  `sort` es estable: sin ranking queda exactamente el orden de siempre.
+ *  `desempate` (v44, «Lo que suele comprar» al buscar): entre las de igual
+ *  relevancia (se cobra · tiene foto), las que el cliente suele comprar suben
+ *  antes del ranking general. */
+export function compararPrendas(
+  piezas: (sku: string) => number = PIEZAS_VENDIDAS,
+  desempate?: (x: Prenda, y: Prenda) => number,
+) {
   return (x: Prenda, y: Prenda) =>
     (y.cotizable ? 1 : 0) - (x.cotizable ? 1 : 0) ||
     (y.foto ? 1 : 0) - (x.foto ? 1 : 0) ||
+    (desempate ? desempate(x, y) : 0) ||
     piezas(y.sku) - piezas(x.sku);
 }
 

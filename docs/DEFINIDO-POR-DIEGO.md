@@ -2955,3 +2955,6 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   sobrevive a recargar y a Atrás/adelante. El original queda como respaldo (`arte.sinRecortar`) y nunca viaja
   aguas abajo. Prueba: `e2e/v44-p9-recorte.spec.ts`.
 
+- **2026-11-30 · «Lo que suele comprar»**: en cuanto se identifica al cliente, el catálogo pone primero
+  las prendas que ESE cliente suele comprar, con su color y tallas de siempre (decisiones v44 en
+  `docs/decisiones-producto.md`).

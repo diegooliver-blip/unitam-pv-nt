@@ -92,6 +92,11 @@ export const EntradaPedidosDelCliente = z.strictObject({
   n: z.number().int().min(1).max(50).optional(),
 });
 export const EntradaHistorialDelCliente = z.strictObject({ clave: ClaveCliente });
+/** v44 · «Lo que suele comprar»: ventana en meses (24 por omisión). */
+export const EntradaPrendasDelCliente = z.strictObject({
+  clave: ClaveCliente,
+  meses: z.number().int().min(1).max(60).optional(),
+});
 export const EntradaPedido = z.strictObject({
   serie: z
     .string()

@@ -131,6 +131,7 @@
     "datos:probar:vista-bordada-fondo-liso": "tsx evals/datos/reglas-vista-bordada-fondo-liso.ts",
     "lab:motor-hd": "vite --config evals/motor-bordado-hd/vite.config.ts",
     "datos:probar:historial-de-logotipos": "tsx evals/datos/reglas-historial-de-logotipos.ts",
+    "datos:probar:habituales": "tsx evals/datos/reglas-habituales.ts",
     "erp:bridge": "tsx bridge/servidor.ts",
     "erp:keys": "tsx scripts/erp-llaves.ts",
     "panel": "tsx panel/servidor.ts"

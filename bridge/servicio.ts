@@ -52,9 +52,21 @@ import { UsoDeLogotipo } from "@/lib/erp/contrato-bridge";
 import { adaptarUsoDeLogotipos } from "@/lib/erp/historial-de-logotipos";
 import { consultorCatalogo, type Consultor } from "./consultar-catalogo";
 import { Circuito, Metricas, ejecutorResiliente } from "./resiliencia";
-import { CompraAnterior, PedidoDelErp, PedidoEnLista } from "@/lib/erp/contrato-bridge";
+import {
+  CompraAnterior,
+  PedidoDelErp,
+  PedidoEnLista,
+  PrendaCompradaDelErp,
+} from "@/lib/erp/contrato-bridge";
 import { USUARIO_DEL_ERP } from "@/lib/erp/hardcodes";
-import { adaptarListaDePedidos, adaptarPedido, adaptarSeries, resumirPedido } from "./historial";
+import {
+  adaptarListaDePedidos,
+  adaptarPedido,
+  adaptarPrendasCompradas,
+  adaptarSeries,
+  resumirPedido,
+  SQL_PRENDAS_DEL_CLIENTE,
+} from "./historial";
 import { leerHojaRpt } from "./hoja-rpt-lectura";
 import { armarHojaRpt, HojaDelPedidoRpt } from "@/lib/erp/hoja-rpt";
 
@@ -961,6 +973,45 @@ export function crearServicio(op: Opciones) {
             if (det) salida.push(resumirPedido(det));
           }
           return salida;
+        },
+      );
+    },
+
+    /** v44 · «Lo que suele comprar» (Diego, 2026-11-30). Lo que el cliente
+     *  compró en los últimos `meses` (24 por omisión, 1-60), por modelo de 13
+     *  y talla, sin cancelados ni servicios (SQL_PRENDAS_DEL_CLIENTE, una sola
+     *  consulta de solo lectura). Datos del cliente: TTL de clientes, nunca
+     *  en snapshot. */
+    prendasDelCliente(claveCruda: string, q: Consulta): Promise<Salida> {
+      const clave = claveCruda.trim().toUpperCase();
+      if (!clave || clave.length > 15)
+        return Promise.resolve(malo(new ErrorDeParametro("Clave de cliente inválida")));
+      let meses: number;
+      try {
+        meses = entero(q, "meses", 24);
+      } catch (e) {
+        return Promise.resolve(malo(e as ErrorDeParametro));
+      }
+      if (meses < 1 || meses > 60)
+        return Promise.resolve(malo(new ErrorDeParametro("?meses= va de 1 a 60")));
+      return servir(
+        `cliente-prendas-${clave}-${meses}`,
+        TTL.clientes,
+        false,
+        z.array(PrendaCompradaDelErp),
+        async () => {
+          const consultar = op.consultor ?? (await consultorCatalogo());
+          return adaptarPrendasCompradas(
+            await consultar({
+              nombre: "cliente_prendas",
+              texto: SQL_PRENDAS_DEL_CLIENTE,
+              parametros: [
+                { nombre: "cte", tipo: "varchar", largo: 15, valor: clave },
+                { nombre: "meses", tipo: "int", valor: meses },
+              ],
+              timeoutMs: 15_000,
+            }),
+          );
         },
       );
     },
