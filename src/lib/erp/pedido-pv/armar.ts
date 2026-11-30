@@ -11,6 +11,7 @@ import {
 } from "@/lib/erp/entrega-domicilio";
 import { superFastDelPedido } from "@/lib/erp/marca-super-fast";
 import { aplicarTemporada, type FechaConTemporada } from "@/lib/entrega/temporada";
+import type { EntregaEnVivo } from "@/lib/entrega/en-vivo";
 import { IVA_FIJO, SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
 import {
   CVE_ENTREGA_DE_PRUEBAS,
@@ -68,6 +69,10 @@ export type ExtrasPedidoPv = {
   /** «Hoy» para calcular fechaent cuando no se capturó; sin él, la fecha en
    *  que se levantó el pedido (`registro.levantadoEn`). */
   hoy?: Date;
+  /** La respuesta del servicio de entrega (v44 · P8B, `src/server/entrega/`).
+   *  Con fecha (ERP en vivo o rayito capturado a mano) MANDA sobre el plazo:
+   *  la fecha del panel, la del comprobante y `fechaent` son la misma. */
+  entregaEnVivo?: EntregaEnVivo | null;
 };
 
 /** Hora de Tampico (UTC-6 todo el año desde 2022: México quitó el horario de verano). */
@@ -95,9 +100,34 @@ export function fechaDiasHabiles(hoy: Date, dias: number): string {
 /** La fecha de entrega con su desglose (v44 · 8A): de dónde sale y qué se le
  *  sumó. `null` cuando no hay fecha (sin plazo válido ni captura). */
 export type EntregaDelPedido = FechaConTemporada & {
-  origen: "plazo" | "capturada";
+  /** «erp-en-vivo» y «rayito-a-mano» vienen del servicio de entrega (P8B). */
+  origen: "plazo" | "capturada" | "erp-en-vivo" | "rayito-a-mano";
   plazo: { clave: string; descripcion: string; dias: number } | null;
+  /** Super Fast o normal, sólo cuando viene del servicio. */
+  modalidad?: "super-fast" | "normal";
+  /** La fecha aún no suma un tiempo que no se sabe (traspaso). */
+  fechaMinima?: boolean;
+  /** "HH:mm" de la revisión en vivo. */
+  revisadoA?: string;
 };
+
+/** La entrega del pedido desde el servicio de entrega en vivo, o `null` si
+ *  el servicio no dio fecha (ERP caído sin captura): entonces manda el plazo. */
+export function entregaDesdeElServicio(
+  v: EntregaEnVivo | null | undefined,
+): EntregaDelPedido | null {
+  if (!v || v.estado === "por-confirmar" || !v.fechaBase || !v.fechaFinal) return null;
+  return {
+    origen: v.estado === "capturada-a-mano" ? "rayito-a-mano" : "erp-en-vivo",
+    plazo: v.plazo,
+    modalidad: v.modalidad,
+    fechaBase: v.fechaBase,
+    fechaFinal: v.fechaFinal,
+    ajustes: v.ajustes,
+    fechaMinima: v.fechaMinima,
+    revisadoA: v.revisadoA,
+  };
+}
 
 /** yyyymmdd de un instante, en la hora de Tampico. */
 export const diaEnTampico = (d: Date): string =>
@@ -269,6 +299,7 @@ export function armarPedidoPv(
   const plazoElegido = plazoValido
     ? (plazosDeSucursal(SUCURSAL_DEL_ENVIO).find((p) => p.clave === cveEntrega) ?? null)
     : null;
+  const delServicio = entregaDesdeElServicio(extras.entregaEnVivo);
   const entrega: EntregaDelPedido | null = /^\d{4}-\d{2}-\d{2}$/.test(fecha)
     ? {
         origen: "capturada",
@@ -277,21 +308,23 @@ export function armarPedidoPv(
         fechaFinal: fecha.replaceAll("-", ""),
         ajustes: [],
       }
-    : plazoElegido && !Number.isNaN(hoy.getTime())
-      ? {
-          origen: "plazo",
-          plazo: {
-            clave: plazoElegido.clave,
-            descripcion: plazoElegido.descripcion,
-            dias: plazoElegido.dias,
-          },
-          ...aplicarTemporada({
-            fechaBase: fechaDiasHabiles(hoy, plazoElegido.dias),
-            levantadoEl: diaEnTampico(hoy),
-            modalidad: superFastDelPedido(sol.partidas) === "S" ? "super-fast" : "normal",
-          }),
-        }
-      : null;
+    : delServicio
+      ? delServicio
+      : plazoElegido && !Number.isNaN(hoy.getTime())
+        ? {
+            origen: "plazo",
+            plazo: {
+              clave: plazoElegido.clave,
+              descripcion: plazoElegido.descripcion,
+              dias: plazoElegido.dias,
+            },
+            ...aplicarTemporada({
+              fechaBase: fechaDiasHabiles(hoy, plazoElegido.dias),
+              levantadoEl: diaEnTampico(hoy),
+              modalidad: superFastDelPedido(sol.partidas) === "S" ? "super-fast" : "normal",
+            }),
+          }
+        : null;
   const fechaent = entrega?.fechaFinal ?? null;
   if (!fechaent) falta("pedidoEnc.fechaent", "Sin fecha de entrega capturada.", "captura");
 

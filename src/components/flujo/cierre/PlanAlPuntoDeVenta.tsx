@@ -13,6 +13,7 @@ import { tecnicaDelCompilador } from "@/lib/tecnica-del-compilador";
 import type { ExtrasPedidoPv } from "@/lib/erp/pedido-pv/armar";
 import type { TipoDePendiente } from "@/lib/erp/pedido-pv/tipos";
 import { existenciasAlmPt } from "@/server/pedidos/existencia-almpt";
+import { useEntregaEnVivo } from "@/lib/entrega/useEntregaEnVivo";
 import { usePreciosVivosDelPedido } from "@/lib/erp/bridge-cliente";
 import { paresDePrecio, tablaDeLasPartidas } from "@/server/pedidos/precio-vivo";
 
@@ -163,6 +164,14 @@ export function usePlanYExistencias(cveEntrega?: string | null) {
     () => vivos ?? tablaDeLasPartidas(partidas, new Date().toISOString()),
     [vivos, partidas],
   );
+  /* LA FECHA DEL SERVICIO DE ENTREGA (v44 · P8B): con respuesta del ERP,
+   * `fechaent` y el comprobante usan la misma que el panel «Revisar entrega»;
+   * sin ella, la del plazo + temporada (8A). */
+  const {
+    respuesta: entregaEnVivo,
+    error: errorEntrega,
+    hayPrendas,
+  } = useEntregaEnVivo(partidas, cveEntrega, { auto: true });
   const plan = useMemo(
     () =>
       planDelEnvio({
@@ -182,6 +191,7 @@ export function usePlanYExistencias(cveEntrega?: string | null) {
         existencias,
         precios,
         ...(cveEntrega !== undefined ? { cveEntrega } : {}),
+        entregaEnVivo,
       }),
     [
       encabezado,
@@ -194,10 +204,14 @@ export function usePlanYExistencias(cveEntrega?: string | null) {
       existencias,
       cveEntrega,
       precios,
+      entregaEnVivo,
     ],
   );
+  /* El envío automático espera también la fecha del servicio (con el mismo
+   * tope de espera): así `fechaent` sale de la revisión en vivo y no de 8A. */
   const consultandoExistencias =
-    modelos.length > 0 && existencias.motivoSinExistencias === CONSULTANDO_EXISTENCIAS;
+    (modelos.length > 0 && existencias.motivoSinExistencias === CONSULTANDO_EXISTENCIAS) ||
+    (hayPrendas && entregaEnVivo === null && errorEntrega === null);
   return { plan, consultandoExistencias };
 }
 

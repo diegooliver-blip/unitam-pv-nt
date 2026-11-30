@@ -21,6 +21,7 @@ import {
   type ExtrasPedidoPv,
 } from "@/lib/erp/pedido-pv/armar";
 import { altaDelClienteNuevo, type AltaClienteNt } from "@/lib/erp/pedido-pv/alta-cliente";
+import type { EntregaEnVivo } from "@/lib/entrega/en-vivo";
 import type { JsonPedidoPv, TipoDePendiente } from "@/lib/erp/pedido-pv/tipos";
 import { bordadosDeRenglon, type Eleccion, type Encabezado, type Partida } from "@/lib/calculo";
 import type { TipoLogotipo } from "@/lib/logo-compilador";
@@ -135,6 +136,9 @@ export type EntradaDelPlan = {
    *  plan cotizaba con la copia y el bridge, que compara contra IV00108 vivo,
    *  rechazaba el pedido ya firmado («los montos no cuadran»). */
   precios?: TablaDePreciosVivos | null;
+  /** La respuesta del servicio de entrega (v44 · P8B): con fecha, es la de
+   *  `fechaent` y la del comprobante. */
+  entregaEnVivo?: EntregaEnVivo | null;
 };
 
 /** Las altas de los logotipos nuevos del pedido, con el MISMO armador del
@@ -313,6 +317,7 @@ export function envioPedidoPvDelPlan(e: EntradaDelPlan): EnvioPedidoPv {
       }),
       ...(e.cveEntrega !== undefined ? { cveEntrega: e.cveEntrega } : {}),
       hoy: e.hoy ?? new Date(),
+      ...(e.entregaEnVivo ? { entregaEnVivo: e.entregaEnVivo } : {}),
     },
   );
   /* El SP devuelve el mapa ref_logo→cve_logotipo (segundo resultset) y el

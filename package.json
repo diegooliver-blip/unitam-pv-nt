@@ -20,6 +20,7 @@
     "datos:probar:existencia": "tsx evals/datos/reglas-existencia.ts",
     "datos:probar:entrega": "tsx evals/datos/reglas-entrega.ts",
     "datos:probar:temporada": "tsx evals/datos/reglas-temporada-de-entrega.ts",
+    "datos:probar:entrega-en-vivo": "tsx evals/datos/reglas-entrega-en-vivo.ts && tsx evals/datos/reglas-bridge-entrega.ts",
     "datos:probar:variantes": "tsx evals/datos/reglas-variantes.ts",
     "datos:probar:cierre": "tsx evals/datos/reglas-cierre.ts",
     "datos:probar:logo-sin-posicion": "tsx evals/datos/reglas-logo-sin-posicion.ts",

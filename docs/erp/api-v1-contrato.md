@@ -61,6 +61,9 @@ export type Ruta = { plantilla: string; scope: Scope; ttlMs: number; manejar(ctx
 | `GET /existencias/:sku13` | existencias:leer | equivalente SELECT de `Spu_ExistenciaxSuc` (todas las sucursales) | idem |
 | `GET /sucursales` | sucursales:leer | `spu_pvCatSucursal_Lkp` sin `PassOrig` | idem |
 | `GET /hilos` | hilos:leer | `pvcatcolor` activos (clave, nombre, RGB) | idem |
+| `GET /super-fast/calendario` | existencias:leer | `Spu_SuperFastInfo @Aplica=0` sin PIVOT: `pvTopeSF` desde hoy, Resta por día y tipo B/I, corte de las 16:00 con `GETDATE()` del servidor SQL → `{ ahoraServidor, horaDeCorte, dias[] }` (v44 · P8B) | `bridge/consultas-entrega.ts` |
+| `GET /festivos?desde=YYYY-MM-DD` | sucursales:leer | `Usp_ObtenerFestivos` (`pvDiasFestivos`) desde la fecha (o hoy del servidor) | idem |
+| `GET /sucursales/contacto` | sucursales:leer | `spu_pvCatSucursal_Domicilio_Lkp` para todas, SÓLO clave, nombre, telefono1, telefono2 | idem |
 | posiciones, logotipos, historial, flete | (existentes) | SP actuales de la lista blanca | router (alias) |
 
 ## 2026-10-08 · `POST /logotipos/imagen` — la imagen del logotipo al servicio PHP del ERP

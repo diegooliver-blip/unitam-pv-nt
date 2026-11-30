@@ -39,9 +39,12 @@ export const TEMPORADAS: readonly Temporada[] = (tabla as { temporadas: Temporad
 
 /** Un ajuste a la fecha base, con su regla citada: se muestra tal cual. */
 export type AjusteDeEntrega = {
-  regla: "temporada";
+  /** «festivo» y «traspaso» los agrega la revisión en vivo (v44 · P8B,
+   *  `entrega/en-vivo.ts`); aquí sólo nace «temporada». */
+  regla: "temporada" | "festivo" | "traspaso";
   id: string;
-  dias: number;
+  /** `null` = no se sabe cuántos (el traspaso: lo confirma la tienda). */
+  dias: number | null;
   unidad: Temporada["unidad"];
   /** «+5 días hábiles por temporada de diciembre». */
   texto: string;

@@ -2897,3 +2897,14 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   (`datos-reales/negocio/temporadas-de-entrega.json`), la regla vive en `src/lib/entrega/temporada.ts` y se aplica
   a la fecha del plazo que viaja al punto de venta (`fechaent`). El comprobante enseña la fecha para el cliente
   con su desglose. Prueba: `npm run datos:probar:temporada`.
+
+## 2026-11-30 · «Revisar entrega» en vivo (v44 · P8B)
+
+- **Un botón en el cierre revisa la entrega en vivo** (Diego, 30-nov-2026: «vincular un botón en nuestra plataforma
+  para que se haga la revisión en vivo y que me diga en cuánto tiempo, tomando en cuenta la temporada (diciembre
+  +5 días), y si no hay disponibilidad, que me diga las tiendas que la tienen para llamar y solicitar un
+  traspaso»). Botón «Revisar entrega» (rayo) en el cierre → fecha final, desglose (base del ERP, festivos,
+  temporada, traspaso), hora de corte de Super Fast, existencia en la sucursal y tiendas que la tienen con
+  «Llamar» y «Copiar datos del traspaso» (sin datos del cliente). Servicio único `src/server/entrega/`: la misma
+  fecha va al comprobante y a `fechaent`. ERP caído → «por confirmar» + captura a mano de la fecha del rayito, a la
+  que se suma la temporada. Prueba: `npm run datos:probar:entrega-en-vivo`.

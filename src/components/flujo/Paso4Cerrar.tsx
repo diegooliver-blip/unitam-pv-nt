@@ -61,6 +61,7 @@ import {
   type SubPasoDelCierre,
 } from "@/lib/resolver-alarma";
 import { InterruptorTodasLasFamilias } from "./cierre/InterruptorTodasLasFamilias";
+import { RevisarEntrega } from "./cierre/RevisarEntrega";
 import "./cierre/cierre-tela.css";
 
 /** El cierre está (o va a estar) volviendo a trazar el vector de este arte. */
@@ -566,6 +567,9 @@ export function Paso4Cerrar({
           <div className="cierre-tela__cuerpo cierre-tela__cuerpo--pedido">
             <div className="cierre-tela__acciones-pedido flex flex-wrap items-center justify-end gap-2">
               {hayBordado && <InterruptorTodasLasFamilias />}
+              {/* v44 · P8B: la fecha de entrega en vivo (rayito, plazo,
+               * temporada) y las tiendas para el traspaso. */}
+              <RevisarEntrega />
               {/* SÓLO LECTURA: lo que se cambia, se cambia en el carrito. */}
               <button
                 type="button"

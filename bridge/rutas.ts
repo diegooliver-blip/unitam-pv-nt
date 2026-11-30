@@ -3,6 +3,7 @@ import type { Salida } from "./servicio";
 import { rutas as rutasClientes } from "./consultas-clientes";
 import { rutas as rutasCatalogo } from "./consultas-catalogo";
 import { rutas as rutasLogotipos } from "./consultas-logotipos";
+import { rutas as rutasEntrega } from "./consultas-entrega";
 
 /* RUTAS DE LA API v1 · tipos fijos del contrato (docs/erp/api-v1-contrato.md).
  *
@@ -73,7 +74,7 @@ export function emparejar(plantilla: string, path: string): Record<string, strin
 /** Todas las rutas de los módulos de consultas, más las que el router agregue
  *  (salud y alias). Plantilla repetida = error al arrancar, no una ruta muda. */
 export function registroDeRutas(extra: readonly Ruta[] = []): Ruta[] {
-  const todas = [...extra, ...rutasClientes, ...rutasCatalogo, ...rutasLogotipos];
+  const todas = [...extra, ...rutasClientes, ...rutasCatalogo, ...rutasLogotipos, ...rutasEntrega];
   const vistas = new Set<string>();
   for (const r of todas) {
     const firma = r.plantilla.replace(/:[^/]+/g, ":");
