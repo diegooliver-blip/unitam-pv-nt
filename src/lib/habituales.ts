@@ -220,12 +220,15 @@ export function haceCuantoCompro(fechaIso: string, ahora: number): string {
   return `hace ${meses} ${meses === 1 ? "mes" : "meses"}`;
 }
 
-/** «0M a XL», «0M» o "" sin tallas (respaldo sin detalle). La talla va con
+/** «M a XL», «M» o "" sin tallas (respaldo sin detalle). La talla va con
  *  la clave del ERP, la MISMA que enseña la ficha en su rejilla de tallas. */
 export function rangoDeTallas(tallas: readonly string[]): string {
   if (tallas.length === 0) return "";
-  if (tallas.length === 1) return tallas[0]!;
-  return `${tallas[0]!} a ${tallas[tallas.length - 1]!}`;
+  /* La clave del ERP trae ceros de relleno («0M», «030»); en la tarjeta se lee
+   * la talla como la dice la colaboradora: «M», «30». */
+  const t = (x: string) => x.trim().replace(/^0+(?=[0-9A-Za-z])/, "");
+  if (tallas.length === 1) return t(tallas[0]!);
+  return `${t(tallas[0]!)} a ${t(tallas[tallas.length - 1]!)}`;
 }
 
 /** La razón en una línea: «4 pedidos · último hace 3 meses · azul marino, M a XL». */

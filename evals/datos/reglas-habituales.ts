@@ -143,10 +143,10 @@ ok(Math.abs(pesoDePedido(360) - 0.25) < 1e-12, "peso a 360 días = 0.25");
   const h2 = calcularHabituales(compras.slice(1), CATALOGO, { ahora: AHORA }).habituales[0]!;
   ok(h2.tallas.join(",") === "0S,0M", "curva ordenada de chica a grande (0S, 0M)");
   ok(
-    razonDeHabitual(h2, AHORA) === "3 pedidos · último hace 20 días · azul marino, 0S a 0M",
+    razonDeHabitual(h2, AHORA) === "3 pedidos · último hace 20 días · azul marino, S a M",
     `razón en una línea: «${razonDeHabitual(h2, AHORA)}»`,
   );
-  ok(razonBreve(h2) === "3 pedidos · 0S a 0M", `razón breve de la tarjeta: «${razonBreve(h2)}»`);
+  ok(razonBreve(h2) === "3 pedidos · S a M", `razón breve de la tarjeta: «${razonBreve(h2)}»`);
 }
 
 // 6. Color habitual SIN tarjeta: se propone el siguiente que sí está.
@@ -214,7 +214,7 @@ ok(haceCuantoCompro(hace(0.2), AHORA) === "hoy", "«hoy»");
 ok(haceCuantoCompro(hace(1), AHORA) === "hace 1 día", "«hace 1 día»");
 ok(haceCuantoCompro(hace(95), AHORA) === "hace 3 meses", "«hace 3 meses»");
 ok(haceCuantoCompro(hace(35), AHORA) === "hace 1 mes", "«hace 1 mes»");
-ok(rangoDeTallas([]) === "" && rangoDeTallas(["0M"]) === "0M", "rango: vacío y una talla");
+ok(rangoDeTallas([]) === "" && rangoDeTallas(["0M"]) === "M", "rango: vacío y una talla");
 ok(
   razonDeHabitual(
     { pedidos: 1, ultimaFecha: hace(10), tallas: [], prenda: prenda("ZZX0000001C", "") },

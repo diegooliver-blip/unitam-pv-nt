@@ -88,9 +88,13 @@ export function HistorialDePedidos() {
         aria-haspopup="dialog"
         aria-expanded={abierto}
         data-testid="historial-abrir"
+        aria-label="Historial de pedidos"
+        title="Historial de pedidos"
       >
         <History className="size-5" aria-hidden />
-        <span>Historial de pedidos</span>
+        {/* Pestaña angosta en la orilla (2026-11-30): con el catálogo de tienda
+         * el botón ancho tapaba la tarjeta de la última columna. */}
+        <span className="sr-only">Historial de pedidos</span>
         {total != null && <span className="historial-boton__cuenta">{total}</span>}
       </button>
       <div
