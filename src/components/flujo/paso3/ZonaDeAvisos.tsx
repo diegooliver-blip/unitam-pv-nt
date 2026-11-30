@@ -146,9 +146,12 @@ export function ZonaDeAvisos({
   const impiden = useMemo(
     () =>
       cola
-        .filter((a) => a.bloquea)
+        /* Sólo los avisos del motor de la prenda traen `origen.posicion`; la
+         * medida, la digitalización o la existencia traen otro `origen` (o
+         * ninguno) y leerles `.posicion.clave` tumbaba el estudio entero. */
+        .filter((a) => a.bloquea && a.fuente === "prenda")
         .map((a) => ({
-          clave: (a.origen as AvisoDePrenda | undefined)?.posicion.clave ?? "",
+          clave: (a.origen as AvisoDePrenda | undefined)?.posicion?.clave ?? "",
           mensaje: a.mensaje,
         }))
         .filter((x) => x.clave),
