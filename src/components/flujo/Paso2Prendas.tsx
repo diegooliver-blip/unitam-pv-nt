@@ -603,6 +603,7 @@ export function Paso2Prendas({
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Buscar: playera, polo, filipina, color, modelo…"
+              data-testid="buscador-de-prendas"
               enterKeyHint="search"
               className="tela-campo"
             />

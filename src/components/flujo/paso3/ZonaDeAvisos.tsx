@@ -12,6 +12,8 @@ import { armarCola, deAvisosDePrenda, type AvisoEnCola } from "@/lib/avisos-pren
 import { caracteristicasVigentes } from "@/lib/avisos-prenda/vigentes";
 import { medidasDeLaVista } from "@/lib/calibracion-por-modelo";
 import type { VistaDeLaPrenda } from "@/lib/mapa-de-posiciones";
+import { alarmaDeAvisoEnCola } from "@/lib/alarmas/adaptadores";
+import { resaltarControl } from "@/lib/alarmas/ir";
 
 /* LA ZONA ÚNICA DE AVISOS DEL ESTUDIO (v44 · P7, 30-nov-2026).
  *
@@ -63,6 +65,7 @@ function useCaracteristicas(sku: string): readonly Caracteristica[] {
 }
 
 export function ZonaDeAvisos({
+  partidaId = "",
   sku,
   modelo,
   talla,
@@ -77,6 +80,8 @@ export function ZonaDeAvisos({
   onReducir,
   onImpide,
 }: {
+  /** La prenda del estudio: la alarma (v45) lleva a su control. */
+  partidaId?: string;
   sku: string;
   modelo: string;
   talla: string | null;
@@ -171,6 +176,7 @@ export function ZonaDeAvisos({
   const alternativas = deP?.alternativas.posiciones.slice(0, 3) ?? [];
   const medida = deP?.alternativas.medidaMaxima ?? null;
   const r1 = (n: number) => Math.round(n * 10) / 10;
+  const alarma = alarmaDeAvisoEnCola(a, partidaId);
   return (
     <section
       className="zona-avisos"
@@ -200,6 +206,21 @@ export function ZonaDeAvisos({
       <p className="zona-avisos__mensaje" data-testid="aviso-mensaje">
         {a.mensaje}
       </p>
+      {/* v45 · EL TIP: qué hacer, y el toque que lleva al control que lo resuelve. */}
+      {!propuesto && (
+        <p className="zona-avisos__mensaje" data-testid="alarma-tip">
+          {alarma.tip}{" "}
+          <button
+            type="button"
+            className="alarma-tarjeta__ir press"
+            data-testid="ir-a-arreglarlo"
+            onClick={() => resaltarControl(alarma.destino)}
+          >
+            Ir a arreglarlo
+            <ChevronRight className="size-4" aria-hidden />
+          </button>
+        </p>
+      )}
       {(alternativas.length > 0 || medida) && !propuesto && deP && (
         <div className="zona-avisos__alternativas" data-testid="aviso-alternativas">
           {alternativas.map((p) => (

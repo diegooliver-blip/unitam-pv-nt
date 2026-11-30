@@ -831,7 +831,15 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
       for (const r of reparto) {
         for (const x of r.revisar ?? []) {
           const prenda = base.find((p) => p.id === x.partidaId)?.descripcion ?? "una prenda";
-          notificar({ tipo: "restriccion", texto: `No se aplicó en ${prenda}: ${x.motivo}` });
+          notificar({
+            tipo: "restriccion",
+            texto: `No se aplicó en ${prenda}: ${x.motivo}`,
+            destino: {
+              pantalla: "estudio",
+              partidaId: x.partidaId,
+              control: "subpasos-del-estudio",
+            },
+          });
         }
         if (r.ajustes)
           notificar({

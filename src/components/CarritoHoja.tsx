@@ -240,6 +240,7 @@ export function CarritoHoja({
                     <li
                       key={p.id}
                       data-testid="carrito-partida"
+                      data-partida={p.id}
                       className="prendas-colgante"
                       style={{ "--i": i } as React.CSSProperties}
                     >

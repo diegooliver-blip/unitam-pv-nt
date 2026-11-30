@@ -1836,6 +1836,7 @@ export function Editor({
       notificar({
         tipo: "restriccion",
         clave: `ajuste:${partida.id}:${clave}:${aviso}`,
+        destino: { pantalla: "estudio", partidaId: partida.id, clave, control: "panel-del-tamano" },
         texto:
           aviso === AVISO_FIJO_REBASA
             ? `Logotipo de otra sucursal: tamaño e hilos fijos (${donde}).`
@@ -5185,6 +5186,7 @@ export function Editor({
                   {/* v44 · P7 · LA ZONA ÚNICA DE AVISOS: un aviso a la vez, por prioridad. */}
                   {enEstudio && (
                     <ZonaDeAvisos
+                      partidaId={partida.id}
                       sku={renglon.sku}
                       modelo={partida.modelo}
                       talla={renglon.talla}

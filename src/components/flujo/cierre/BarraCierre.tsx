@@ -8,11 +8,14 @@ import { faltaExistencia, motivoExistencia } from "@/lib/existencia";
 import { textoDelError } from "@/lib/pedido-solicitud";
 import { MOTIVO_SIN_GENERAR, type BloqueoConPaso, type PasoQueResuelve } from "@/lib/cierre";
 import type { Partida } from "@/lib/calculo";
-import { pedirResolver, type SubPasoDelCierre } from "@/lib/resolver-alarma";
+import { pedirResolver } from "@/lib/resolver-alarma";
 import { bordadosImposibles, falta3D, motivo3D } from "@/lib/limites-logo";
 import { logotiposSinPrecio } from "@/lib/cotizacion-vida";
 import { partidasConPendienteReal } from "@/lib/copias-ya-vistas";
 import { useCopiasYaVistas } from "./CopiasYaVistas";
+import { alarmaDeBloqueo } from "@/lib/alarmas/adaptadores";
+import { irAAlarma } from "@/lib/alarmas/ir";
+import { TarjetaDeAlarma } from "@/components/alertas/TarjetaDeAlarma";
 
 /** Atrás, levantar el pedido y todo lo que dice por qué todavía no se puede. */
 export function BarraCierre({
@@ -57,6 +60,7 @@ export function BarraCierre({
           aria-describedby={impedimentos.length > 0 ? "falta-para-levantar" : undefined}
           data-avanza="si"
           data-levantar
+          data-testid="levantar-el-pedido"
           className="tela-boton-hilo flex-1"
         >
           {!levantando && <Check className="size-5" strokeWidth={3} />}
@@ -124,7 +128,7 @@ export function BarraCierre({
        * en el cierre). La lista sale de `bloqueosConPaso` (cierre.ts), la
        * misma que apaga el botón. */}
       {impedimentos.length > 0 && (
-        <p
+        <div
           id="falta-para-levantar"
           role="status"
           data-testid="falta-para-levantar"
@@ -134,10 +138,10 @@ export function BarraCierre({
           <span className="font-semibold text-[var(--tela-tinta)]">
             Falta en {etiquetasConFalta(impedimentos).join(", ")}:
           </span>{" "}
-          {/* Cada motivo es tocable (2026-10-15 noche): lleva al paso que lo
-           * resuelve y regresa aquí (`resolver-alarma.ts`, la ruta escucha). */}
-          <AlarmasTocables impedimentos={impedimentos} desde="levantar" />
-        </p>
+          {/* Cada motivo es una alarma (v45): qué pasa, el tip y «Ir a
+           * arreglarlo», que lleva al control exacto (`lib/alarmas/`). */}
+          <AlarmasTocables impedimentos={impedimentos} />
+        </div>
       )}
     </>
   );
@@ -151,29 +155,23 @@ function sinFaltaInicial(que: string): string {
 
 /** Cada motivo, tocable: lleva al paso que lo resuelve y regresa al sub-paso
  *  del cierre desde donde se tocó (`resolver-alarma.ts`, la ruta escucha). */
-function AlarmasTocables({
-  impedimentos,
-  desde,
-}: {
-  impedimentos: readonly BloqueoConPaso[];
-  desde: SubPasoDelCierre;
-}) {
+function AlarmasTocables({ impedimentos }: { impedimentos: readonly BloqueoConPaso[] }) {
+  const { partidas } = usePedido();
   return (
-    <>
-      {impedimentos.map((m) => (
-        <button
-          key={m.paso + m.que}
-          type="button"
-          data-testid="alarma-del-cierre"
-          data-paso={m.paso}
-          onClick={() => pedirResolver({ ...m, desde })}
-          className="press mx-0.5 inline-flex min-h-11 items-center rounded underline decoration-dotted underline-offset-2"
-        >
-          {/* «Falta en Firma:» ya dice «Falta»: el motivo no lo repite (v44 · H05). */}
-          {sinFaltaInicial(m.que)}
-        </button>
-      ))}
-    </>
+    <span className="mt-1.5 block space-y-1.5">
+      {impedimentos.map((m) => {
+        const alarma = alarmaDeBloqueo(m, partidas);
+        return (
+          <TarjetaDeAlarma
+            key={m.paso + m.que}
+            testid="alarma-del-cierre"
+            /* «Falta en Firma:» ya dice «Falta»: el motivo no lo repite (v44 · H05). */
+            alarma={{ ...alarma, queEstaPasando: sinFaltaInicial(m.que) }}
+            onIr={() => irAAlarma(alarma)}
+          />
+        );
+      })}
+    </span>
   );
 }
 
@@ -230,15 +228,15 @@ export function FaltaEnFirma({ impedimentos }: { impedimentos: readonly BloqueoC
   const deFirma = impedimentos.filter((m) => m.paso === "firma");
   if (deFirma.length === 0) return null;
   return (
-    <p
+    <div
       role="status"
       data-testid="alarmas-de-la-firma"
       className="mb-3 text-center text-xs text-[var(--tela-texto-2)]"
     >
       <span className="punto-que-falta mr-1.5 ml-0" aria-hidden />
       <span className="font-semibold text-[var(--tela-tinta)]">Falta en Firma:</span>{" "}
-      <AlarmasTocables impedimentos={deFirma} desde="firma" />
-    </p>
+      <AlarmasTocables impedimentos={deFirma} />
+    </div>
   );
 }
 

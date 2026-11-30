@@ -3106,3 +3106,17 @@ NADA». Vio un logotipo de camisa sobre la bolsa del frente.
 - Auditoría: `npx tsx scripts/calibrar-modelos/auditar-choques.ts [--proporcion 0.5] [--todas] [--detalle]`; hoja
   de contacto: `scripts/calibrar-modelos/hoja-choques.ts`. Eval `datos:probar:calibracion-sin-choques`; e2e
   `v99-calibracion-sin-choques` (overol, filipina, bata camarista y 9 camisas en pecho y espalda).
+## 2026-11-30 (noche 6) · v45 · Restricciones, tips y alarmas: un solo sistema
+
+- **Toda alarma dice qué está pasando, da el tip y lleva al lugar exacto** (Diego: «cuando el sistema identifique
+  una restricción, que me dé el tip para resolverlo, que me diga qué está pasando y que me deje dar click en la
+  alarma para que me mande hacia el lugar específico donde se arregla»). Un solo modelo (`src/lib/alarmas/`):
+  severidad (bloquea / importante / aviso), qué pasa, tip (verbo + objeto, tuteo), destino (pantalla + prenda +
+  posición + control) y su origen citado. La campana, «Falta en …» del cierre, la zona de avisos del estudio y
+  las restricciones que el sistema aplicó solo usan la misma tarjeta con **«Ir a arreglarlo»** (≥ 44 px).
+- **«Ir a arreglarlo» abre la pantalla, la prenda y la posición, enfoca el control y lo resalta** un momento con
+  el anillo de la marca (`--ring`, entrada de 240 ms, nada se queda moviendo); el regreso a donde se estaba es
+  la barra «Resolviendo» de siempre. Al resolverse, la alarma se va sola. En la campana, lo que bloquea va
+  primero y lo que el sistema ajustó solo, al final.
+- Inventario y pendientes: `docs/alarmas-inventario.md`. Pruebas: `e2e/v45-alarmas.spec.ts`,
+  `evals/datos/reglas-alarmas-unicas.ts`.

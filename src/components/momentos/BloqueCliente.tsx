@@ -668,6 +668,7 @@ export function BloqueCliente({
                   autoComplete="off"
                   autoCapitalize="words"
                   aria-label="Nombre del cliente"
+                  data-testid="cliente-nombre"
                   placeholder="Nombre, empresa o escuela"
                   enterKeyHint="next"
                   value={e.cliente}
