@@ -37,7 +37,7 @@ import {
  *  botón grande del carrito abre ESA si sigue sin bordado (Diego, 2026-10-15).
  *  Vive en el módulo y no en la hoja porque abrir el estudio cierra el
  *  carrito; al volver, la colaboradora sigue esperando esa prenda. */
-let ultimaMarcada: string | null = null;
+const ultimaMarcada: string | null = null;
 
 /** EL LOGOTIPO DE CADA PRENDA DEL CARRITO.
  *
@@ -59,22 +59,13 @@ export function BordadoDeLaPartida({
   /** Lleva a personalizar el logotipo de ESTA partida. */
   onPersonalizar?: ((partidaId: string) => void) | undefined;
 }) {
-  const { folio } = usePedido();
-  const lleva = llevaBordado(partida);
-  const bloqueado = Boolean(folio);
-
-  if (!lleva && (!onPersonalizar || bloqueado)) return null;
+  /* SIN BOTÓN POR PRENDA (Diego, 30-nov noche): «quita el botón PERSONALIZAR
+   * LOGOTIPO de cada una de las prendas del carrito, sólo debe de haber 1, el
+   * largo y grande dentro del carrito». La fila sólo enseña su estado; el
+   * botón grande del pie abre la que falta (`BotonPersonalizarElBordado`). */
+  void onPersonalizar;
   return (
     <div className="mt-2 flex flex-col items-stretch gap-1">
-      {onPersonalizar && !bloqueado && (
-        <BotonPersonalizarPartida
-          texto={TEXTO_PERSONALIZAR_LOGOTIPO}
-          onClick={() => {
-            ultimaMarcada = partida.id;
-            onPersonalizar(partida.id);
-          }}
-        />
-      )}
       <EstadoDelLogotipo partida={partida} />
     </div>
   );
