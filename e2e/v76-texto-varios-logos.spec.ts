@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  abrirLetraDelRenglon,
   alCarrito,
   clienteNuevo,
   cruzarElMarcado,
@@ -158,6 +159,8 @@ test("varios logotipos → + texto: pestaña completa, previa viva y a escala", 
   };
   const antes = await tamTexto();
   /* Cambiar el tamaño: la letra más grande del renglón 1 (8.5 mm). */
+  /* La letra del renglón vive en «Más opciones» (v44 · P6). */
+  await abrirLetraDelRenglon(page, 1);
   const grande = page.locator('[aria-label$=" 8.5 mm"]').first();
   await grande.scrollIntoViewIfNeeded();
   await grande.click();

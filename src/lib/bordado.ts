@@ -421,6 +421,58 @@ export function cmQueSePinta(pos: PosicionPrevia | null, tamano: TamanoBordado):
   );
 }
 
+/** EXCEPCIÓN DEL TAMAÑO POR OMISIÓN (Diego, 2026-11-30): en la espalda de las
+ *  blusas, «CENTRADO EN LA BATA DE LA BLUSA» (0801K4 / 08017J), el logotipo
+ *  entra del alto del canesú (~9 cm de lado mayor) para no pisar el cuello ni
+ *  la costura. Sólo es el tamaño SUGERIDO: el máximo del ERP de la posición
+ *  (25–28 cm) no se toca y Alto/Ancho siguen libres hasta él. */
+export const CANESU_DE_BLUSA = /CENTRADO EN LA BATA DE LA BLUSA/i;
+export const LADO_POR_OMISION_CANESU_BLUSA_CM = 9;
+
+/** El tope del tamaño por omisión de una posición (cm de lado mayor), o null
+ *  si la posición no tiene excepción (va al más grande que existe en ella). */
+export function topePorOmisionCm(descripcion: string | null | undefined): number | null {
+  return descripcion && CANESU_DE_BLUSA.test(descripcion) ? LADO_POR_OMISION_CANESU_BLUSA_CM : null;
+}
+
+/** Las tarjetas (cm por tamaño en la posición) acotadas al tope por omisión:
+ *  el tamaño cuyo rango empieza arriba del tope no existe por omisión. */
+export function tarjetasPorOmision<T extends Record<TamanoBordado, number | null>>(
+  tarjetas: T,
+  descripcion: string | null | undefined,
+  /** El lado que cabe en el canesú de la foto, si ya se midió. */
+  ladoMedidoCm?: number | null,
+): T {
+  const tope =
+    topePorOmisionCm(descripcion) == null ? null : (ladoMedidoCm ?? topePorOmisionCm(descripcion));
+  if (tope == null) return tarjetas;
+  const out = { ...tarjetas };
+  for (const t of ["chico", "mediano", "grande"] as const) {
+    const cm = out[t];
+    out[t] = (
+      cm == null || !(tope > RANGO_DE_TAMANO[t].desdeCm) ? null : Math.min(cm, tope)
+    ) as T[typeof t];
+  }
+  return out;
+}
+
+/** El cm del logotipo POR OMISIÓN (sin medida escrita): `cmQueSePinta`
+ *  acotado al tope por omisión de la posición. */
+export function cmPorOmision(
+  pos:
+    | (Pick<PosicionPrevia, "maxCm"> & {
+        descripcion?: string | null;
+        /** El que cabe en el canesú de SU foto (`ladoPorOmisionCm`, calibración). */
+        ladoPorOmisionCm?: number | null | undefined;
+      })
+    | null,
+  tamano: TamanoBordado,
+): number | null {
+  const cm = cmQueSePinta(pos as PosicionPrevia | null, tamano);
+  const tope = pos?.ladoPorOmisionCm ?? topePorOmisionCm(pos?.descripcion);
+  return cm != null && tope != null ? Math.min(cm, tope) : cm;
+}
+
 /** Ancho del overlay en % de la foto, escalado por el tamaño elegido. */
 export function anchoPreviaPct(
   pos: PosicionPrevia,

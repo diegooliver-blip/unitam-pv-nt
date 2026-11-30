@@ -76,7 +76,9 @@ import {
 import { medidaDelCatalogo, type MedidaDeTalla } from "@/lib/erp/medida-de-la-posicion";
 import { genericoDeSku } from "@/lib/posiciones-de-la-prenda";
 import { medidaDelAjuste } from "@/components/flujo/ficha-del-pedido";
-import { cmDeTamano } from "@/lib/bordado";
+import { cmDeTamano, tarjetasPorOmision } from "@/lib/bordado";
+import { ladoPorOmisionCm } from "@/lib/calibracion-de-dibujo";
+import type { PosicionDelMapa } from "@/lib/mapa-de-posiciones";
 import { arteDeEleccion } from "./vistas";
 import {
   AVISO_NO_CONTINUA,
@@ -351,14 +353,20 @@ export function MenuDeTamano({
      * botones de chico, mediano o grande, con la pura posición escogida ya debe
      * entender»). Mientras la medida sea la sugerida, va al tamaño más grande que
      * existe en ESTA posición y talla (pecho → Chico 13; espalda → Grande 28). */
-    const objetivo = conTarjetas ? (mayorTamanoDeTarjetas(tarjetas) ?? el.tamano) : el.tamano;
+    /* Canesú de blusa (Diego, 2026-11-30): por omisión, del alto del canesú
+     * (`tarjetasPorOmision`); el máximo del ERP sigue para la medida escrita. */
+    const ladoMedido =
+      (pos as { ladoPorOmisionCm?: number } | null)?.ladoPorOmisionCm ??
+      (pos && "vista" in pos ? ladoPorOmisionCm(pos as PosicionDelMapa, fila.skus[0]) : null);
+    const tarjOmision = tarjetasPorOmision(tarjetas, pos?.descripcion, ladoMedido);
+    const objetivo = conTarjetas ? (mayorTamanoDeTarjetas(tarjOmision) ?? el.tamano) : el.tamano;
     const sug = medidaSugerida(
       objetivo,
       proporcion,
       el.tipo,
       fila.tallas,
       medidaDe,
-      conTarjetas ? tarjetas : null,
+      conTarjetas ? tarjOmision : null,
     );
     if (!sug) return;
     const cambiaTamano = !!sug.tamano && sug.tamano !== el.tamano;
@@ -1038,8 +1046,7 @@ export function MenuDeTamano({
                 <label className="menu-tam__fast">
                   <input type="checkbox" checked={express.activo} onChange={express.onCambiar} />
                   <span>
-                    <Zap aria-hidden className="menu-tam__ico" /> Super Fast ·{" "}
-                    {SIN_COSTO_POR_AHORA}
+                    <Zap aria-hidden className="menu-tam__ico" /> Super Fast · {SIN_COSTO_POR_AHORA}
                   </span>
                 </label>
               )}

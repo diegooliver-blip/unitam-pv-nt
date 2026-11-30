@@ -4,7 +4,7 @@ import { fotoDe } from "@/lib/fotos";
 import { normalizarClase } from "@/lib/erp/familia";
 import { genericoDeSku, posicionesDeLaPrenda } from "@/lib/posiciones-de-la-prenda";
 import type { PosicionDelMapa, VistaDeLaPrenda } from "@/lib/mapa-de-posiciones";
-import type { PosicionPrevia } from "@/lib/bordado";
+import { topePorOmisionCm, type PosicionPrevia } from "@/lib/bordado";
 import { posicionesMarcadas } from "@/lib/mapa-de-posiciones";
 import {
   alinearAlModelo,
@@ -909,11 +909,14 @@ export function dibujarEnSuFamilia<P extends PosicionDelMapa>(
  *  ERP («LOGOTIPO EN BOLSA», «EN LA COSTURA») sí se pisa. Eval
  *  `reglas-calibracion-sin-choques`. */
 export const LADO_MAXIMO_POR_OMISION_CM = 28;
-const despejados = new Map<string, { x: number; y: number } | null>();
+type Despeje = { x: number; y: number; lado: number | null } | null;
+const despejados = new Map<string, Despeje>();
+/** Lo más chico que se busca para el canesú (cm de lado mayor). */
+const LADO_MINIMO_CANESU_CM = 4;
 function sinPisarNada<P extends PosicionPrevia & AlineadaAlModelo>(
   pos: P,
   sku: string | undefined,
-): P & { despejadoDe?: string } {
+): P & { despejadoDe?: string; ladoPorOmisionCm?: number } {
   const q = pos as P & { vista?: VistaDeLaPrenda; calibradaPara?: string };
   if (!sku || pos.sinLugarEnElModelo) return pos;
   if (q.vista !== "Frente" && q.vista !== "Espalda") return pos;
@@ -925,7 +928,10 @@ function sinPisarNada<P extends PosicionPrevia & AlineadaAlModelo>(
    * secundarias ya dicen en su nombre del ERP dónde van respecto a la bolsa o la costura
    * («ARRIBA DE LA BOLSA», «A 2 CM DE LA COSTURA») y su orden vertical es el del NT (I3, I9a). */
   if (!clavesPrincipalesDelTipo(sku).has(pos.clave)) return pos;
-  const lado = Math.min(pos.maxCm, LADO_MAXIMO_POR_OMISION_CM);
+  /* CANESÚ DE BLUSA (Diego, 2026-11-30): por omisión el logotipo entra del alto del canesú
+   * (~9 cm de lado mayor, `topePorOmisionCm`) para no pisar cuello ni costura. */
+  const topeCanesu = topePorOmisionCm(pos.descripcion);
+  const lado = Math.min(pos.maxCm, LADO_MAXIMO_POR_OMISION_CM, topeCanesu ?? Infinity);
   const f = escalaDelTorso(zona, sku);
   const pct =
     f != null
@@ -942,18 +948,58 @@ function sinPisarNada<P extends PosicionPrevia & AlineadaAlModelo>(
       pos.descripcion ?? "",
       zona,
     );
-    const d = despejarDeObstaculos({ x: pos.xPct, y: pos.yPct }, lado, pct, cajas);
-    r = d && (d.x !== pos.xPct || d.y !== pos.yPct) ? { x: d.x, y: d.y } : null;
-    /* Una espalda que no es del cuello nunca sube a menos de 4 % del cuello de atrás (I4). */
     const cuello = q.vista === "Espalda" ? medidasDeLaVista(sku, "Espalda")?.cuelloAtras?.y : null;
-    if (r && cuello != null && r.y < cuello + ESPALDA_BAJO_EL_CUELLO && r.y < pos.yPct) r = null;
-    /* El del canesú («EN LA BATA DE LA BLUSA», «CANESÚ») nunca baja: abajo de su costura ya es
-     * la espalda centrada (I9a, BLEJSCBS67S4D 08017J quedaba bajo 0803R2). */
-    if (r && r.y > pos.yPct && /BATA DE LA BLUSA|CANES/i.test(pos.descripcion ?? "")) r = null;
+    if (topeCanesu != null) {
+      /* El canesú de la foto es una franja entre el cuello y su costura: se busca el lado mayor
+       * más grande (hasta el tope, de medio en medio cm) con el que un logotipo 2:1 cabe en ella
+       * sin bajar de la costura. Aquí no aplica el «4 % bajo el cuello» (I4): la caja del
+       * cuello ya está en `cajas`, con su margen, y el canesú es justo esa franja. */
+      r = null;
+      /* La costura del canesú (horizontal, cruza el centro) se alarga hasta abajo: el
+       * despeje no puede escaparse a la espalda centrada (I9a), sólo subir dentro del canesú. */
+      const enElCanesu = cajas.map((c) => {
+        const [x0, y0, x1, y1] = c.caja;
+        return c.tipo === "costura" && x0 < pos.xPct && x1 > pos.xPct && x1 - x0 > y1 - y0
+          ? { ...c, caja: [x0, y0, x1, 100] as typeof c.caja }
+          : c;
+      });
+      for (let l = lado; l >= LADO_MINIMO_CANESU_CM - 1e-9; l -= 0.5) {
+        const d = despejarDeObstaculos({ x: pos.xPct, y: pos.yPct }, l, pct, enElCanesu);
+        if (!d || d.proporcion < 0.5 || d.y > pos.yPct) continue;
+        r = { x: d.x, y: d.y, lado: Math.round(l * 10) / 10 };
+        break;
+      }
+    } else {
+      const d = despejarDeObstaculos({ x: pos.xPct, y: pos.yPct }, lado, pct, cajas);
+      r = d && (d.x !== pos.xPct || d.y !== pos.yPct) ? { x: d.x, y: d.y, lado: null } : null;
+      /* Una espalda que no es del cuello nunca sube a menos de 4 % del cuello de atrás (I4). */
+      if (r && cuello != null && r.y < cuello + ESPALDA_BAJO_EL_CUELLO && r.y < pos.yPct) r = null;
+      /* El del canesú («CANESÚ») nunca baja: abajo de su costura ya es la espalda centrada
+       * (I9a, BLEJSCBS67S4D 08017J quedaba bajo 0803R2). */
+      if (r && r.y > pos.yPct && /BATA DE LA BLUSA|CANES/i.test(pos.descripcion ?? "")) r = null;
+    }
     despejados.set(llave, r);
   }
   if (!r) return pos;
-  return { ...pos, xPct: r.x, yPct: r.y, despejadoDe: `${pos.xPct},${pos.yPct}` };
+  const movido = r.x !== pos.xPct || r.y !== pos.yPct;
+  return {
+    ...pos,
+    xPct: r.x,
+    yPct: r.y,
+    ...(movido ? { despejadoDe: `${pos.xPct},${pos.yPct}` } : {}),
+    ...(r.lado != null ? { ladoPorOmisionCm: r.lado } : {}),
+  };
+}
+
+/** El lado mayor POR OMISIÓN del logotipo en esta posición y prenda (cm), o null si va al más
+ *  grande que existe en ella. Canesú de blusa (Diego, 2026-11-30): el que cabe en la franja del
+ *  canesú de SU foto, hasta ~9 cm; sin foto medida, el tope (`topePorOmisionCm`). El máximo del
+ *  ERP de la posición no cambia. */
+export function ladoPorOmisionCm(pos: PosicionDelMapa, sku: string | undefined): number | null {
+  const tope = topePorOmisionCm(pos.descripcion);
+  if (tope == null) return null;
+  const d = sku ? (dibujarEnSuFamilia(pos, sku) as { ladoPorOmisionCm?: number }) : null;
+  return d?.ladoPorOmisionCm ?? tope;
 }
 
 const ARCHIVO_DE_VISTA: Record<VistaDeLaPrenda, string> = {

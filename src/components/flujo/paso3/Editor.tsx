@@ -3849,6 +3849,37 @@ export function Editor({
       setGestoVivo(false);
     }
   };
+  /* «+ TEXTO» JUNTO AL LOGOTIPO (Diego, 2026-11-23): un texto en el mismo pecho, en su clave
+   * de TEXTO, sin reemplazar el logotipo. Tope de 3 renglones por prenda. En 4.1 y en el
+   * estudio, como antes del v44 (el v44 · P6 lo dejó sólo en el estudio y ahí lo tapaba
+   * «Tamaño y ajustes»: ninguna capacidad se pierde, v45); con «Tamaño y ajustes» abierto
+   * vive DENTRO del panel. */
+  const textoEnElPecho =
+    el && conContenido(el) && (el.modo === "imagen" || el.texto.clave) ? (
+      <div className="mt-3" data-testid="texto-junto-al-logotipo">
+        <button
+          type="button"
+          data-testid="agregar-texto"
+          disabled={repartoDeLaPrenda.libres <= 0}
+          onClick={agregarTextoEnElPecho}
+          className="press touch inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-dashed border-primary px-3 text-sm font-bold text-primary disabled:opacity-50"
+        >
+          <Plus className="size-4" aria-hidden /> Texto en el pecho
+        </button>
+        {/* La cuenta sólo cuando ya no cabe (v44 · P6): antes era una
+         * leyenda fija «0 de 3 renglones…». */}
+        {repartoDeLaPrenda.libres <= 0 && (
+          <p
+            role="status"
+            data-testid="tope-de-renglones"
+            data-usados={repartoDeLaPrenda.usados}
+            className="mt-1 text-[12px] text-muted-foreground"
+          >
+            {`Ya van ${MAX_RENGLONES_POR_PRENDA} de ${MAX_RENGLONES_POR_PRENDA} renglones de texto en esta prenda: no cabe otro texto.`}
+          </p>
+        )}
+      </div>
+    ) : null;
   const zonaChica = pos.acercar || Boolean(zonaDeLaPosicion(pos));
   pulsoRef.current = {
     enfocada,
@@ -4953,31 +4984,9 @@ export function Editor({
                * Tope de 3 renglones por prenda, con su aviso fijo. */}
               {/* Sólo en el estudio (v44 · P6): en el resultado y los hilos del
                * logotipo era un botón fuera de lugar. */}
-              {enEstudio && el && conContenido(el) && (el.modo === "imagen" || el.texto.clave) && (
-                <div className="mt-3" data-testid="texto-junto-al-logotipo">
-                  <button
-                    type="button"
-                    data-testid="agregar-texto"
-                    disabled={repartoDeLaPrenda.libres <= 0}
-                    onClick={agregarTextoEnElPecho}
-                    className="press touch inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-dashed border-primary px-3 text-sm font-bold text-primary disabled:opacity-50"
-                  >
-                    <Plus className="size-4" aria-hidden /> Texto en el pecho
-                  </button>
-                  {/* La cuenta sólo cuando ya no cabe (v44 · P6): antes era una
-                   * leyenda fija «0 de 3 renglones…». */}
-                  {repartoDeLaPrenda.libres <= 0 && (
-                    <p
-                      role="status"
-                      data-testid="tope-de-renglones"
-                      data-usados={repartoDeLaPrenda.usados}
-                      className="mt-1 text-[12px] text-muted-foreground"
-                    >
-                      {`Ya van ${MAX_RENGLONES_POR_PRENDA} de ${MAX_RENGLONES_POR_PRENDA} renglones de texto en esta prenda: no cabe otro texto.`}
-                    </p>
-                  )}
-                </div>
-              )}
+              {/* Con «Tamaño y ajustes» abierto (paso 4) el botón vive DENTRO del
+               * panel (v45): aquí lo tapaba la hoja en iPad 1180×820 y 1536×730. */}
+              {paso !== 4 && textoEnElPecho}
               {paso === 3 && logotipos.length > 0 && (
                 <div className="mt-3" data-testid="otro-logotipo">
                   {/* SIN CUENTA NI TIRA (Diego, 2026-10-24): «quita lo de abajo que dice
@@ -5240,6 +5249,9 @@ export function Editor({
                       onImpide={marcarImpedidas}
                     />
                   )}
+                  {/* «+ TEXTO EN EL PECHO» DENTRO DEL PANEL (v45, 30-nov): fuera de él
+                   * quedaba tapado por «Tamaño y ajustes». Ninguna capacidad se pierde. */}
+                  {textoEnElPecho}
                   <MenuDeTamano
                     partidas={[partida]}
                     lista={lista}
@@ -5545,7 +5557,20 @@ export function Editor({
                 setMenuLupa({ x: ev.clientX, y: ev.clientY });
               }}
               onPointerDown={(ev) => {
-                if ((ev.target as Element).closest("button, a, input, [data-punto-parte]")) return;
+                if ((ev.target as Element).closest("button, a, input, [data-punto-parte]")) {
+                  /* UN DEDO SOBRE UN PUNTO VERDE TAMBIÉN PELLIZCA (v45, 30-nov): con
+                   * los puntos verdes de todas las vistas (f1c72919) y el escenario
+                   * del iPad 30 px más bajo (d920dcac), el primer dedo del pellizco
+                   * caía casi siempre en un punto y este `return` lo dejaba fuera:
+                   * con un solo dedo contado no había pellizco. El dedo se cuenta
+                   * (el toque del punto sigue siendo del punto) y el segundo dedo,
+                   * en la foto, arranca el gesto con los dos. */
+                  if (ev.pointerType === "touch") {
+                    if (ev.isPrimary) dedosCamara.current.clear();
+                    dedosCamara.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+                  }
+                  return;
+                }
                 /* PRESIÓN LARGA con un dedo = clic derecho (iOS no manda
                  * `contextmenu`); moverse, soltar o un segundo dedo la cancela. */
                 if (presionPrenda.current) window.clearTimeout(presionPrenda.current.t);

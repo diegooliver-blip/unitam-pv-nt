@@ -48,7 +48,7 @@ import {
   type VistaDeLaPrenda,
 } from "@/lib/mapa-de-posiciones";
 import {
-  cmQueSePinta,
+  cmPorOmision,
   encuadreEnVista,
   type TextoBordado,
   type TamanoBordado,
@@ -113,6 +113,8 @@ export type PosicionDeEscena = {
   maxCm: number | null;
   /** `false` si la talla no tiene medida y se usa la del flujo rápido. */
   maxDeLaTalla: boolean;
+  /** Canesú de blusa (2026-11-30): el lado mayor por omisión que cabe en SU foto. */
+  ladoPorOmisionCm?: number | null;
   escala: EscalaDeLaVista;
   origenDelPunto: OrigenDelPuntoEscena;
 };
@@ -285,6 +287,7 @@ export function resolverPosiciones(
       giroGrados: enc.giroGrados,
       maxCm: tope.cm,
       maxDeLaTalla: tope.deLaTalla,
+      ladoPorOmisionCm: (p as { ladoPorOmisionCm?: number }).ladoPorOmisionCm ?? null,
       /* La escala se mide con el máximo del CATÁLOGO (el del encuadre), no el de
        * la talla: la talla cambia el tope del bordado, no la foto. */
       escala: escalaDeLaPosicion(p, sku, vista),
@@ -327,8 +330,10 @@ function medidaDelLogo(b: LogoDeEscena, p: PosicionDeEscena) {
     /* El cm del tamaño es el LADO MAYOR (`ManualMedidasEditor.cs:1831`). */
     /* Tres medidas (2026-11-25): un tamaño que no existe en la posición se
      * pinta como el más grande que sí (`cmQueSePinta`). */
-    const cm = cmQueSePinta(
-      { maxCm: p.maxCm } as Parameters<typeof cmQueSePinta>[0],
+    /* Canesú de blusa (Diego, 2026-11-30): por omisión, del alto del canesú
+     * (`cmPorOmision`); el máximo del ERP no cambia. */
+    const cm = cmPorOmision(
+      { maxCm: p.maxCm, descripcion: p.descripcion, ladoPorOmisionCm: p.ladoPorOmisionCm },
       b.tamano ?? "mediano",
     );
     if (cm != null) {
