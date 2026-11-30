@@ -3124,3 +3124,11 @@ NADA». Vio un logotipo de camisa sobre la bolsa del frente.
   primero y lo que el sistema ajustó solo, al final.
 - Inventario y pendientes: `docs/alarmas-inventario.md`. Pruebas: `e2e/v45-alarmas.spec.ts`,
   `evals/datos/reglas-alarmas-unicas.ts`.
+## 2026-11-30 (noche 6) · El buscador entiende cómo se habla en mostrador (v45)
+
+- **Búsqueda semántica en el catálogo** (Diego: «integra Hugging Face si es útil, que se sienta una página construida
+  con experiencia»). Modelo `multilingual-e5-small` (MIT) podado al español, 35 MB, en el servidor Node, nunca en la
+  tablet; índice del catálogo al compilar (`npm run catalogo:embeddings`). La coincidencia de texto de hoy sigue
+  primero; el significado rescata y ordena; los errores de dedo se corrigen y se dicen en pantalla. Si el servidor
+  tarda más de 300 ms, queda la búsqueda de texto. En Vercel está apagada (queda texto + dedo + abreviaturas).
+  Medido en 40 consultas: precisión@5 18.5 % → 85.5 %. Ver `docs/busqueda-semantica.md`.
