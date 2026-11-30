@@ -51,6 +51,12 @@ import { adaptarLogotipos } from "./adaptadores";
 import { UsoDeLogotipo } from "@/lib/erp/contrato-bridge";
 import { adaptarUsoDeLogotipos } from "@/lib/erp/historial-de-logotipos";
 import { consultorCatalogo, type Consultor } from "./consultar-catalogo";
+import {
+  SQL_CLIENTE_LKP_POR_CLAVE,
+  SQL_CLIENTES_CONTIENE,
+  SQL_CLIENTES_PREFIJO,
+  escaparLikeCliente,
+} from "./clientes-rapido";
 import { Circuito, Metricas, ejecutorResiliente } from "./resiliencia";
 import {
   CompraAnterior,
@@ -133,6 +139,8 @@ const MAX_HISTORIAL = 500;
  *    Spu_RegionesPrendaPosic_Sel es la consulta más pesada del bridge. */
 /** Máximo de coincidencias de `/erp/clientes?q=`; la tablet muestra 8. */
 export const TOPE_CLIENTES = 50;
+/** Los que pinta la lista de búsqueda de la tablet. */
+const CLIENTES_A_LA_VISTA = 8;
 
 export const TTL = {
   catalogo: 10 * MIN,
@@ -175,6 +183,10 @@ interface Opciones {
   metricas?: Metricas;
   /** SELECT parametrizados (historial de logotipos); por omisión, el del catálogo. */
   consultor?: Consultor;
+  /** Búsqueda y ficha de cliente con SELECT rápidos (clientes-rapido.ts) en vez
+   *  de `spu_pvuClientes_Lkp`. Lo enciende el servidor real; las pruebas que
+   *  simulan el SP lo dejan apagado. */
+  clientesRapido?: boolean;
 }
 
 /** 2026-10-15 · Historial de logotipos del cliente. Solo lectura, TOP 200,
@@ -599,6 +611,54 @@ export function crearServicio(op: Opciones) {
         false,
         z.array(ClienteDelErp),
         async () => {
+          /* RÁPIDO (2026-11-30): el SP tardaba p50 1.5 s / p95 12 s en el
+           * servidor de IIS (clientes-rapido.ts). Prefijo + clave exacta con
+           * índice; «contiene» sólo si no llega al tope. En simulado, el SP. */
+          if (op.clientesRapido && !op.simulado) {
+            const consultar = op.consultor ?? (await consultorCatalogo());
+            const T = t.toUpperCase();
+            const base = [
+              { nombre: "q", tipo: "varchar" as const, largo: 60, valor: T },
+              {
+                nombre: "prefijo",
+                tipo: "varchar" as const,
+                largo: 110,
+                valor: `${escaparLikeCliente(T)}%`,
+              },
+              { nombre: "suc", tipo: "varchar" as const, largo: 20, valor: SUCURSAL_DE_CONSULTA },
+            ];
+            const filas = await consultar({
+              nombre: "clientes_prefijo",
+              texto: SQL_CLIENTES_PREFIJO,
+              parametros: base,
+              timeoutMs: 8_000,
+            });
+            /* La lista enseña 8: con 8 del prefijo, «contiene» (1.4–2.7 s) sobra. */
+            if (filas.length < CLIENTES_A_LA_VISTA) {
+              try {
+                filas.push(
+                  ...(await consultar({
+                    nombre: "clientes_contiene",
+                    texto: SQL_CLIENTES_CONTIENE,
+                    parametros: [
+                      ...base,
+                      {
+                        nombre: "contiene",
+                        tipo: "varchar",
+                        largo: 120,
+                        valor: `%${escaparLikeCliente(T)}%`,
+                      },
+                    ],
+                    timeoutMs: 8_000,
+                  })),
+                );
+              } catch {
+                /* «contiene» es respaldo: si tarda, se queda lo del prefijo. */
+                if (filas.length === 0) throw new Error("búsqueda de clientes sin respuesta");
+              }
+            }
+            return tablaCon([filas], "CUSTNMBR").slice(0, TOPE_CLIENTES).map(adaptarCliente);
+          }
           const rs = await ejecutor.ejecutar("spu_pvuClientes_Lkp", {
             pTextoBusqueda: t,
             pSucursal: SUCURSAL_DE_CONSULTA,
@@ -634,13 +694,31 @@ export function crearServicio(op: Opciones) {
             noExiste = true;
             throw new Error("sin cliente");
           }
-          const lkp = tablaCon(
-            await ejecutor.ejecutar("spu_pvuClientes_Lkp", {
-              pTextoBusqueda: clave,
-              pSucursal: SUCURSAL_DE_CONSULTA,
-            }),
-            "CUSTNMBR",
-          );
+          /* La fila del _Lkp por su CLAVE (llave primaria), no LIKE '%clave%'
+           * sobre los 830 000 clientes (clientes-rapido.ts, 2026-11-30). */
+          const lkp =
+            !op.clientesRapido || op.simulado
+              ? tablaCon(
+                  await ejecutor.ejecutar("spu_pvuClientes_Lkp", {
+                    pTextoBusqueda: clave,
+                    pSucursal: SUCURSAL_DE_CONSULTA,
+                  }),
+                  "CUSTNMBR",
+                )
+              : tablaCon(
+                  [
+                    await (op.consultor ?? (await consultorCatalogo()))({
+                      nombre: "cliente_lkp_por_clave",
+                      texto: SQL_CLIENTE_LKP_POR_CLAVE,
+                      parametros: [
+                        { nombre: "clave", tipo: "varchar", largo: 15, valor: clave },
+                        { nombre: "suc", tipo: "varchar", largo: 20, valor: SUCURSAL_DE_CONSULTA },
+                      ],
+                      timeoutMs: 8_000,
+                    }),
+                  ],
+                  "CUSTNMBR",
+                );
           const igual =
             lkp.find((f) => String(f["CUSTNMBR"]).trim().toUpperCase() === clave) ?? null;
           return adaptarFichaCliente(fila, igual);

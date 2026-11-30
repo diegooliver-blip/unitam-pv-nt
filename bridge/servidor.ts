@@ -628,6 +628,8 @@ async function main() {
     ejecutor,
     simulado: cfg.simulado,
     dirSnapshot: cfg.dirSnapshot,
+    /* Búsqueda de clientes con SELECT rápidos (2026-11-30): el SP tardaba hasta 12 s. */
+    clientesRapido: Boolean(cfg.sql) && !cfg.simulado,
   });
   const legadoSinLlave = ["1", "true", "si", "sí"].includes(
     (process.env["ERP_BRIDGE_LEGADO_SIN_LLAVE"] ?? "").trim().toLowerCase(),

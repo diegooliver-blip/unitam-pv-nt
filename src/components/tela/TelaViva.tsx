@@ -107,6 +107,11 @@ function reserva(x: number, y: number, w: number, h: number): number {
   return COLUMNA.piso + (1 - COLUMNA.piso) * k;
 }
 
+/* FLUIDEZ (2026-11-30, Diego: «que se sienta muy smooth»): el fondo se pinta
+ * UNA vez y se queda quieto. Animado costaba ~5 % de CPU en reposo en un iPad y
+ * le quitaba cuadros a los arrastres y menús. `true` lo regresa. */
+const FONDO_ANIMADO = false;
+
 export function TelaViva({ intensidad = 1 }: { intensidad?: number }) {
   const lienzo = useRef<HTMLCanvasElement>(null);
 
@@ -117,7 +122,7 @@ export function TelaViva({ intensidad = 1 }: { intensidad?: number }) {
     if (!ctx) return;
 
     let paleta: Paleta = leerPaleta();
-    const quieto = prefiereQuieto();
+    const quieto = !FONDO_ANIMADO || prefiereQuieto();
     let w = 0;
     let h = 0;
     let hilos: Hilo[] = [];

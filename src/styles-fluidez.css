@@ -1,0 +1,28 @@
+/* FLUIDEZ (2026-11-30, Diego: «necesito que se sienta muy MUY smooth todo»).
+ *
+ * Medido con la CPU de un iPad (×4): aun SIN tocar nada la bienvenida iba a
+ * 41 cuadros/s; se gastaban 155 ms de scripts y 168 ms de estilos cada 3 s en
+ * adornos que nunca paraban. Aquí se quedan QUIETOS los adornos continuos; las
+ * transiciones al tocar, al entrar a una pantalla y los «cargando…» siguen. El
+ * fondo de tela se pinta una vez (TelaViva.tsx, FONDO_ANIMADO). */
+
+/* Estudio: las dos luces que derivan, el giro y los hilos del escenario. */
+.estudio-escenario__luz,
+.estudio-escenario__giro,
+.estudio-escenario__hilo,
+/* La luz de la tela que deriva detrás de las pantallas. */
+.tela-luz,
+/* Carrete, prenda, pin y pastillas que flotan sin parar. */
+.prendas-carrete,
+.estudio-prenda,
+.prenda-pin,
+.sel-partida__pastilla,
+.agregar-otro__leyenda {
+  animation: none !important;
+}
+
+/* Las burbujas de las preguntas bambolean dos veces y descansan, igual que en
+ * el resto de las pantallas (antes: sin fin). */
+.tela-escena__paso:has(.tela-pregunta) .tela-burbuja {
+  animation-iteration-count: 2;
+}
