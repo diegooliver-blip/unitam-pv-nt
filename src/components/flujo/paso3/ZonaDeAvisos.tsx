@@ -30,6 +30,8 @@ import type { VistaDeLaPrenda } from "@/lib/mapa-de-posiciones";
  * Recalcula 100 ms después del último cambio. La zona del detalle se resalta
  * sobre la prenda (polígono) en la vista que se ve. */
 
+const AVISAR_OBSTACULOS_DE_LA_CALIBRACION = false;
+
 export type PosicionParaAvisos = {
   clave: string;
   nombre: string;
@@ -107,11 +109,12 @@ export function ZonaDeAvisos({
     const t = window.setTimeout(() => {
       const prenda: AvisoDePrenda[] = [];
       for (const p of posiciones) {
-        const obst = caracteristicasDeObstaculos(
-          modelo,
-          p.vista,
-          medidasDeLaVista(sku, p.vista)?.obstaculos,
-        );
+        /* SIN LAS CAJAS DE OBSTÁCULOS (Diego, 30-nov noche: «no debería de mostrar
+         * ese recuadro rojo… no es real»). Eran medidas a ojo de la calibración;
+         * sólo avisan las características capturadas en el panel. */
+        const obst = AVISAR_OBSTACULOS_DE_LA_CALIBRACION
+          ? caracteristicasDeObstaculos(modelo, p.vista, medidasDeLaVista(sku, p.vista)?.obstaculos)
+          : [];
         const r = avisosDeLaPrenda({
           sku,
           talla,

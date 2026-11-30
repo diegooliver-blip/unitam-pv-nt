@@ -489,6 +489,12 @@ export function todoGenerado(partida: Partida | undefined): boolean {
 }
 
 /** Nombre del botón de generar en el flujo (Paso3Bordado). */
+/* LAS 3 ZONAS + «MÁS» AL ARRASTRAR, APAGADAS (Diego, 30-nov noche): «no me
+ * gusta… me salen botones grandes… debería de ser como estaba antes: la
+ * soltaba en un punto verde y ahí me preguntaba la posición específica».
+ * Regresa el arrastre a los puntos verdes de todas las vistas (espalda
+ * incluida). El código queda por si se retoma; no se pinta ni recibe nada. */
+const ZONAS_RAPIDAS_AL_ARRASTRAR = false;
 export const BOTON_GENERAR_FLUJO = "Generar mi bordado personalizado";
 /** Nombre del botón de generar en la ventana de la hoja (EstudioDeLaPrenda). */
 export const BOTON_GENERAR_VENTANA = "Generar el bordado";
@@ -3416,6 +3422,7 @@ export function Editor({
   const descripcionRapida = new Map<string, string>();
   const parteRapida = new Map<string, string>();
   const rapidas = (() => {
+    if (!ZONAS_RAPIDAS_AL_ARRASTRAR) return null;
     if (!enEstudio || (logotipos.length + bancoAjeno.length === 0 && !hojaMas)) return null;
     const validas: { clave: string; nombre: string; region: string }[] = [];
     const partes = [

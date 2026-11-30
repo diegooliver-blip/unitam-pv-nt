@@ -3055,3 +3055,12 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   v4.6 (`docs/erp/Usp_InsPedidoPv.v4.6.sql`, respaldo de la v4.5 en `…respaldo-v4.5-2026-11-30.sql`) con
   `pedidoEnc.idOrigen` y 6 si no viene; la plataforma lo manda siempre (`ID_ORIGEN_PLATAFORMA`, hardcodes.ts).
   Para revisarlo en el ERP: `SELECT serie, folio, Id_Origen FROM pvpedidos WHERE Id_Origen = 6`.
+
+## 2026-11-30 (noche 4) · El arrastre regresa a los puntos verdes; sin avisos «sin validar»
+
+- **Al arrastrar un logotipo NO salen recuadros grandes (3 posiciones + «Más»)** (Diego: «no me gusta… debería de ser
+  como estaba antes, que apenas la soltaba en un punto verde y ahí me preguntaba la posición específica… ya no me deja
+  ni poner logotipos en la espalda»). Se ven todos los puntos verdes de todas las vistas; la posición exacta se elige
+  al soltar en el punto. Sustituye la entrada «3 posiciones más usadas» de v44 P5.
+- **Sin avisos «sin validar» de las cajas de obstáculos** (Diego: «no me debería de mostrar ese recuadro rojo en el
+  pecho, no es real»). Sólo avisan las características capturadas en el panel `/interno/caracteristicas`.
