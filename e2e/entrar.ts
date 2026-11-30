@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /* ENTRAR · la única puerta por la que las pruebas llegan a la bienvenida, y
  * el único lugar donde vive la navegación del pedido.
@@ -466,6 +466,58 @@ export async function elegirEnElMenuDelPunto(
   await expect(menu).toBeHidden();
 }
 
+/** SOLTAR EN UN PUNTO VERDE PREGUNTA LA POSICIÓN EXACTA (Diego, 30-nov: «la
+ *  soltaba en un punto verde y ahí me preguntaba la posición específica»).
+ *  Si al soltar salió el menú del punto, comprueba que es el de `parte` y elige
+ *  `clave` (si ya la ocupa ese mismo logotipo, sólo lo cierra). Devuelve si
+ *  hubo menú. */
+export async function elegirAlSoltar(
+  page: Page,
+  parte: string | null,
+  clave?: string,
+): Promise<boolean> {
+  const menu = page.getByTestId("menu-del-punto");
+  if (
+    !(await menu
+      .waitFor({ state: "visible", timeout: 2000 })
+      .then(() => true)
+      .catch(() => false))
+  )
+    return false;
+  if (parte) await expect(menu).toHaveAttribute("data-parte", parte);
+  if (clave && (await menu.locator(`[data-clave="${clave}"]`).count()) === 0) {
+    const todas = page.getByTestId("menu-del-punto-ver-todas");
+    if (await todas.isVisible()) await todas.click();
+  }
+  const r = clave
+    ? menu.locator(`[data-testid="menu-del-punto-renglon"][data-clave="${clave}"]`).first()
+    : menu.locator('[data-testid="menu-del-punto-renglon"]:enabled').first();
+  if ((await r.count()) && (await r.isEnabled())) await r.click();
+  else await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  return true;
+}
+
+/** Arrastre real desde la tira hasta el centro (más dx, dy) de `destino`.
+ *  Al tomar el logotipo la cámara regresa a la prenda completa: el punto se
+ *  mide YA arrastrando, donde lo ve quien atiende. */
+export async function arrastrarAlPunto(
+  page: Page,
+  destino: Locator,
+  dx = 0,
+  dy = 0,
+  logo: Locator = page.getByTestId("logotipo-para-asignar").first(),
+): Promise<void> {
+  const a = (await logo.boundingBox())!;
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a.x + a.width / 2 + 20, a.y + a.height / 2 - 20, { steps: 4 });
+  await page.waitForTimeout(700);
+  const b = (await destino.boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2 + dx, b.y + b.height / 2 + dy, { steps: 14 });
+  await page.mouse.up();
+}
+
 /**
  * PESTAÑA «POSICIÓN» DEL ESTUDIO DE BORDADO CON EL LOGOTIPO YA ELEGIDO. El
  * logotipo del 4.1 llega «sin posición»: se toca su tarjeta flotante (con uno
@@ -682,4 +734,43 @@ export async function colocarTexto(
     ":enabled";
   await page.locator(sel).first().click();
   await expect(prenda).toHaveAttribute("data-elegido", "si");
+}
+
+/** «MÁS OPCIONES» DEL TAMAÑO (v44 · P6, estudio limpio): técnica, nota para el
+ *  taller, Super Fast y «Mismo logotipo en todas» van plegados ahí. Lo abre si
+ *  está cerrado. */
+export async function abrirMasOpcionesTamano(page: Page): Promise<void> {
+  const mas = page.getByTestId("mas-opciones-tamano").first();
+  if ((await mas.getAttribute("open")) === null)
+    await page.getByTestId("mas-opciones-tamano-abrir").first().click();
+  await expect(mas).toHaveAttribute("open", "");
+}
+
+/** LA LETRA Y LAS MAYÚSCULAS DE UN RENGLÓN van en su «Más opciones» (v44 · P6).
+ *  Lo abre si está cerrado. */
+export async function abrirLetraDelRenglon(page: Page, n: number): Promise<void> {
+  const mas = page.getByTestId(`mas-opciones-texto-${n}`).first();
+  if ((await mas.getAttribute("open")) === null)
+    await page.getByTestId(`mas-opciones-texto-${n}-abrir`).first().click();
+  await expect(mas).toHaveAttribute("open", "");
+}
+
+/** ACERCAR Y FONDO DEL ESTUDIO DE HILOS van en «Zoom y fondo» (v44 · P6). Lo
+ *  abre si está cerrado. */
+export async function abrirZoomYFondo(page: Page): Promise<void> {
+  const mas = page.getByTestId("mas-opciones-hilos-vista").first();
+  if ((await mas.getAttribute("open")) === null)
+    await page.getByTestId("mas-opciones-hilos-vista-abrir").first().click();
+  await expect(mas).toHaveAttribute("open", "");
+}
+
+/** EL BUSCADOR DEL CATÁLOGO DE HILOS vive en «Agregar hilo del catálogo»
+ *  (Más opciones, v44 · P6): se abre si está plegado y se escribe `termino`. */
+export async function buscarHilo(page: Page, termino: string): Promise<void> {
+  const campo = page.getByTestId("hilos-buscar");
+  if (!(await campo.isVisible())) {
+    const abrir = page.getByTestId("mas-opciones-hilos-catalogo-abrir");
+    if (await abrir.isVisible()) await abrir.click();
+  }
+  await campo.fill(termino);
 }

@@ -59,7 +59,7 @@ test("camisa: logo pecho izq + texto 2 renglones ABAJO tocando la zona de abajo"
   await page.getByTestId("resultado-seguir").click();
   await page.getByTestId("hilos-continuar").click();
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
-  await page.getByTestId("subpaso-ir-logotipo").click();
+  /* «+ Texto en el pecho» vive en el estudio (v44 · P6): ya no se regresa a «Logotipo». */
 
   await page.getByTestId("agregar-texto").click();
   await page.getByTestId("clave-texto-LG007A").click();

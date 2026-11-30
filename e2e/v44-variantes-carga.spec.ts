@@ -51,7 +51,9 @@ test("en /logotipo el detector se baja una vez y la segunda carga no vuelve a pe
   });
   /* Igual que logotipo.spec.ts: el aviso de recibido; luego se deja tiempo
    * para que el detector termine de bajar (o se pida dos veces, como antes). */
-  await expect(page.getByText(/logo recibido correctamente/i)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(/logo(tipo)? recibido correctamente/i)).toBeVisible({
+    timeout: 60_000,
+  });
   await expect.poll(() => modelo.length, { timeout: 30_000 }).toBeGreaterThan(0);
   await page.waitForTimeout(5000);
 

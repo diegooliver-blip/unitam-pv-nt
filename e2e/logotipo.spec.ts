@@ -65,7 +65,7 @@ test("un logo con margen sale recortado, medido y clasificado", async ({ page })
   });
   await lista(page);
   await subir(page, png);
-  await expect(page.getByText(/logo recibido correctamente/i)).toBeVisible();
+  await expect(page.getByText(/logo(tipo)? recibido correctamente/i)).toBeVisible();
 
   // El nombre ya no se pide, pero si alguien lo escribe viaja en el alta.
   await abrirCorreccion(page);
@@ -149,7 +149,7 @@ test("un arte que llena el encuadre se encaja solo, no se rechaza", async ({ pag
   });
   await lista(page);
   await subir(page, png);
-  await expect(page.getByText(/logo recibido correctamente/i)).toBeVisible();
+  await expect(page.getByText(/logo(tipo)? recibido correctamente/i)).toBeVisible();
 
   await abrirCorreccion(page);
   await page.getByLabel("Nombre del logotipo").fill("ARTE QUE LLENA EL ENCUADRE");

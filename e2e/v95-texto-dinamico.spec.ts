@@ -1,6 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import carta from "../datos-reales/negocio/colores-hilo.json" with { type: "json" };
-import { alCarrito, clienteNuevo, cruzarElMarcado, sinCompuertaPorOmision } from "./entrar";
+import {
+  abrirLetraDelRenglon,
+  alCarrito,
+  clienteNuevo,
+  cruzarElMarcado,
+  sinCompuertaPorOmision,
+} from "./entrar";
 
 /* v95 · TEXTO NUEVO DINÁMICO (Diego, 24-nov vuelta 5). Prenda con TRES
  * logotipos (datos ficticios en el borrador) → «+ Texto»: (1) pregunta «¿Dónde
@@ -78,8 +84,7 @@ for (const vista of ["propia", "1536x730"] as const)
     await page.getByTestId("ver-pedido-y-continuar").click();
     await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
     await page.waitForTimeout(1200);
-    const ir = page.getByTestId("subpaso-ir-logotipo");
-    if (await ir.isVisible()) await ir.click();
+    /* «+ Texto en el pecho» vive en el estudio (v44 · P6): ya no se regresa a «Logotipo». */
     await page.getByTestId("agregar-texto").click();
     const lg = page.getByTestId("clave-texto-LG007A");
     if (await lg.isVisible()) await lg.click();
@@ -136,6 +141,7 @@ for (const vista of ["propia", "1536x730"] as const)
     const alto = () =>
       page.getByTestId("texto-colocado").evaluate((e) => (e as HTMLElement).style.height);
     const h0 = await alto();
+    await abrirLetraDelRenglon(page, 1);
     const grande = page.locator('[data-testid^="fuente-1-"]').last();
     await grande.click();
     await expect.poll(alto).not.toBe(h0);

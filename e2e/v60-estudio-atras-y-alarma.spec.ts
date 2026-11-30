@@ -86,9 +86,10 @@ test("atrás del navegador recorre 4.3 → 4.2 → 4.1 y al salir pregunta", asy
     await atrasDelNavegador(page);
   }
   await expect(alarma).toBeVisible();
-  await expect(alarma).toContainText("¿Seguro que quiere salir del estudio de bordado?");
-  await expect(alarma).toContainText("paso 4.1");
-  await expect(alarma).toContainText("personalización avanzada");
+  /* Glosario v44 (tuteo, «Logotipo»): dice dónde estás y qué se pierde. */
+  await expect(alarma).toContainText("¿Seguro que quieres salir del estudio?");
+  await expect(alarma).toContainText("Estás en «Logotipo»");
+  await expect(alarma).toContainText("se pierde lo que personalizaste");
   const dir = process.env["CAPTURAS_DIR"];
   if (dir) await page.screenshot({ path: `${dir}/alarma-salir-del-estudio.png` });
   await page.getByTestId("alarma-salir-seguir").click();

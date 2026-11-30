@@ -113,7 +113,9 @@ test("v78: ajustes abiertos, pista chica y el zoom siempre regresa", async ({ pa
   expect((await estado(page)).escala).toBeGreaterThan(1.5);
   await foto(page, "02-rueda", info);
   await regresa("rueda");
-  /* Botones. */
+  /* Botones: un solo «Zoom» (v44 · P6) despliega − % +. */
+  const abrirZoom = page.getByTestId("camara-abrir");
+  if (await abrirZoom.isVisible()) await abrirZoom.click();
   for (let i = 0; i < 3; i++) await page.getByTestId("camara-acercar").click();
   await page.waitForTimeout(800);
   expect((await estado(page)).escala).toBeGreaterThan(1.5);

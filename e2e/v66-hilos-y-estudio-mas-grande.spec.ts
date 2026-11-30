@@ -2,7 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   abrirTalla,
   aceptarRecodificacionSiAparece,
+  abrirZoomYFondo,
   alTamanoEnLaPrenda,
+  buscarHilo,
   clienteNuevo,
   cruzarElMarcado,
 } from "./entrar";
@@ -62,7 +64,7 @@ test("hilos del pedido: sin cuenta ni tira, botones navy lisos y «Siguiente» g
   expect(seguir.imagen).toBe("none");
   expect(seguir.alto).toBeGreaterThanOrEqual(56);
 
-  await page.getByTestId("hilos-buscar").fill("1145");
+  await buscarHilo(page, "1145");
   await page.getByTestId("hilos-buscador").getByRole("option").first().click();
   expect((await sinDegradado(page, "hilos-agregar")).imagen).toBe("none");
 
@@ -172,6 +174,7 @@ for (const [w, h] of [
     /* Zoom: botones y rueda; acercado, arrastrar mueve la vista. */
     const escenario = page.getByTestId("hilos-escenario");
     await expect(escenario).toHaveAttribute("data-zoom", "no");
+    await abrirZoomYFondo(page);
     await page.getByTestId("hilos-acercar").click();
     await expect(escenario).toHaveAttribute("data-zoom", "si");
     await page.getByTestId("hilos-alejar").click();

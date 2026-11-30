@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+  abrirMasOpcionesTamano,
   clienteNuevo,
   abrirTalla,
   alTamanoEnLaPrenda,
@@ -37,6 +38,7 @@ test("un cambio de técnica sale como digitalización propia en el cierre", asyn
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   /* Desde el 2026-10-20 la técnica va plegada (Diego): se despliega con un
    * toque en su cabeza. */
+  await abrirMasOpcionesTamano(page);
   const tecnicas = page.getByTestId("plegable-tecnica");
   await tecnicas.locator("summary").click();
   const impreso = tecnicas.getByRole("button", { name: "Impreso", exact: true });

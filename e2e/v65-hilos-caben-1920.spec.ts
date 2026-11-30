@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { cruzarElMarcado } from "./entrar";
+import { buscarHilo, cruzarElMarcado } from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
 /* v65 · LOS HILOS CABEN EN 1920×1080 (Diego, 2026-10-23: «todos los elementos se
@@ -44,7 +44,7 @@ test("el estudio de hilos cabe en 1920×1080 sin desplazar y Continuar se ve", a
   test.setTimeout(150_000);
   await abrirHilos(page);
   /* Con un hilo agregado y activo: la ficha crece. */
-  await page.getByTestId("hilos-buscar").fill("rojo");
+  await buscarHilo(page, "rojo");
   await page.getByTestId("hilos-buscador").getByRole("option").first().click();
   await page.getByTestId("hilos-agregar").click();
   await page.evaluate(() => window.scrollTo(0, 0));

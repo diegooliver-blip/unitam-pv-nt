@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { clienteNuevo, alCarrito, pasarPrendas, alTamanoEnLaPrenda } from "./entrar";
-import { claveDelTextoSiFalta } from "./entrar";
+import { abrirLetraDelRenglon, claveDelTextoSiFalta } from "./entrar";
 
 /* v53 · TEXTOS BORDADOS COMPLETOS (Diego, 2026-10-16).
  *
@@ -44,6 +44,7 @@ test("dos renglones con letras distintas, InitCap corregido, nombre por pieza y 
   /* Renglón 2 en cursiva: sólo admite mayúscula inicial → se corrige de un toque. */
   /* Con LG007A el renglón 2 ya viene (la clave dice cuántos). */
   await page.getByLabel(/Texto del renglón 2/).fill("VENTAS");
+  await abrirLetraDelRenglon(page, 2);
   await page.getByTestId("fuente-2-15").click();
   await expect(page.getByTestId("fuente-2-15")).toHaveAttribute("aria-checked", "true");
   await page.getByTestId("hilo-renglon-2").getByRole("radio").nth(1).click();
@@ -58,6 +59,7 @@ test("dos renglones con letras distintas, InitCap corregido, nombre por pieza y 
   await expect(page.getByTestId("cobro-texto")).toContainText("por pieza");
 
   /* Nombre por pieza: no cuadra hasta que cada pieza lleva el suyo. */
+  await abrirLetraDelRenglon(page, 1);
   await page.getByTestId("nombre-por-pieza").check();
   const filas = page.locator('[data-testid^="nombre-pieza-"]');
   const n = await filas.count();
@@ -79,6 +81,7 @@ test("dos renglones con letras distintas, InitCap corregido, nombre por pieza y 
 test("un texto que no cabe no deja generar", async ({ page }) => {
   await alTexto(page, "CLIENTE NO CABE V53");
   await page.getByLabel("Texto que va bordado").fill("UNIFORMES DE TAMPICO SA DE CV");
+  await abrirLetraDelRenglon(page, 1);
   await page.getByTestId("fuente-1-27").click();
   await page.getByTestId("hilo-renglon-1").getByRole("radio").nth(1).click();
   await expect(page.getByTestId("medida-1")).toContainText("No cabe");

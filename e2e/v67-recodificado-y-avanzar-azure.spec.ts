@@ -3,6 +3,7 @@ import {
   abrirTalla,
   aceptarRecodificacionSiAparece,
   clienteNuevo,
+  elegirAlSoltar,
   sinCompuertaPorOmision,
 } from "./entrar";
 
@@ -83,6 +84,8 @@ test("estudio: arrastrar a pecho izquierdo (libre y luego ocupado) desde Tamaño
       page.locator('[data-punto-parte="Pecho izquierdo"][data-soltar-sobre]'),
     ).toHaveCount(1);
     await page.mouse.up();
+    /* Soltar pregunta la posición exacta del pecho (Diego, 30-nov). */
+    await elegirAlSoltar(page, "Pecho izquierdo");
     await expect(page.locator(".prenda-lente[data-al-soltar='si']")).toHaveCount(1);
   };
   await arrastrar();

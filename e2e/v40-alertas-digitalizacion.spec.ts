@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+  abrirMasOpcionesTamano,
   abrirTalla,
   alTamanoEnLaPrenda,
   clienteNuevo,
@@ -54,6 +55,7 @@ test("cambiar la técnica de un logotipo avisa la digitalización y revertirla l
   if (!(await panel.isVisible())) await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   /* Desde el 2026-10-20 la técnica va plegada (Diego): su cabeza dice la
    * elegida y los chips se despliegan con un toque. */
+  await abrirMasOpcionesTamano(page);
   const tecnicas = panel.getByTestId("plegable-tecnica");
   await tecnicas.locator("summary").click();
   const original = (

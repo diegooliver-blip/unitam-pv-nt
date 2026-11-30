@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { abrirTalla, altaRapida, cruzarElMarcado, entrar } from "./entrar";
+import { abrirTalla, altaRapida, buscarHilo, cruzarElMarcado, entrar } from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
 /* v77 · EL HILO ELEGIDO EN EL ESTUDIO DE HILOS SE VE EN LA PRENDA (Diego,
@@ -51,7 +51,7 @@ const tinta = (img: Locator) =>
 async function ponerAzul(page: Page) {
   const lienzo = page.getByTestId("hilos-gotero").locator(".hl-lienzo");
   await expect(lienzo).toHaveAttribute("data-listo", "si", { timeout: 15_000 });
-  await page.getByTestId("hilos-buscar").fill("azul");
+  await buscarHilo(page, "azul");
   const primera = page.getByTestId("hilos-buscador").getByRole("option").first();
   await expect(primera).toBeVisible();
   /* La lista se filtra tras escribir: leída antes, la primera era la de la
