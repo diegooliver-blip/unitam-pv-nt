@@ -48,8 +48,13 @@ export type MensajeAlPipeline =
 export type MensajeDelPipeline =
   | { tipo: "etapa"; id: number; aviso: AvisoDeEtapa }
   | { tipo: "rasterizar"; id: number; idRaster: number; svg: string; ancho: number; alto: number }
-  | { tipo: "antes-del-vector"; id: number; resultado: LogotipoPreparado }
-  | { tipo: "listo"; id: number; resultado: LogotipoPreparado }
+  | {
+      tipo: "antes-del-vector";
+      id: number;
+      resultado: LogotipoPreparado;
+      mascara?: Uint8Array | undefined;
+    }
+  | { tipo: "listo"; id: number; resultado: LogotipoPreparado; mascara?: Uint8Array | undefined }
   | { tipo: "caja-del-logo"; id: number; caja: CajaDelLogo | null }
   | { tipo: "error"; id: number; mensaje: string; nombre: string };
 
@@ -91,6 +96,31 @@ export function buffersTransferibles(raiz: unknown): ArrayBuffer[] {
     for (const x of Object.values(v)) pila.push(x);
   }
   return [...buffers];
+}
+
+/* LA MÁSCARA VIAJA EMPACADA (regresión v45, `pipeline-en-worker.spec.ts`):
+ * `compilado.mascara` es un `boolean[]` de un elemento por píxel (2.7 M en el
+ * PDF de prueba). Un arreglo común no se transfiere: se copia elemento por
+ * elemento, y leerlo en la pantalla costaba ~170 ms de UNA sola tarea (la
+ * tarea larga máxima pasaba de 200 ms). Viaja como `Uint8Array` transferido y
+ * la pantalla la rearma tal cual (mismos booleanos: misma huella). */
+
+/** En el worker, sobre la COPIA que se envía: saca la máscara a bytes. */
+export function empacarMascara(r: LogotipoPreparado): Uint8Array | undefined {
+  const m = r.compilado?.mascara;
+  if (!Array.isArray(m)) return undefined;
+  const u = new Uint8Array(m.length);
+  for (let i = 0; i < m.length; i++) u[i] = m[i] ? 1 : 0;
+  r.compilado!.mascara = undefined;
+  return u;
+}
+
+/** En la pantalla: regresa la máscara a su forma de siempre. */
+export function desempacarMascara(r: LogotipoPreparado, u: Uint8Array | undefined): void {
+  if (!u || !r.compilado) return;
+  const m: boolean[] = new Array<boolean>(u.length);
+  for (let i = 0; i < u.length; i++) m[i] = u[i] === 1;
+  r.compilado.mascara = m;
 }
 
 /** La falla de la INFRAESTRUCTURA del worker (no arrancó, se cayó, un mensaje
@@ -207,6 +237,7 @@ function elWorker(): Worker {
     }
     if (m.tipo === "caja-del-logo") return;
     if (m.tipo === "antes-del-vector") {
+      desempacarMascara(m.resultado, m.mascara);
       try {
         p.onAntesDelVector?.(m.resultado);
       } catch {
@@ -215,8 +246,10 @@ function elWorker(): Worker {
       return;
     }
     pendientes.delete(m.id);
-    if (m.tipo === "listo") p.listo(m.resultado);
-    else {
+    if (m.tipo === "listo") {
+      desempacarMascara(m.resultado, m.mascara);
+      p.listo(m.resultado);
+    } else {
       const e = new Error(m.mensaje);
       e.name = m.nombre;
       p.falla(e);

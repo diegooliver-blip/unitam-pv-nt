@@ -21,6 +21,7 @@ import {
 import type { ImagenRgba } from "@/lib/vector/ajuste-al-contorno";
 import {
   buffersTransferibles,
+  empacarMascara,
   type MensajeAlPipeline,
   type MensajeDelPipeline,
 } from "@/lib/vector/pipeline-en-worker";
@@ -92,10 +93,11 @@ self.onmessage = (e: MessageEvent<MensajeAlPipeline>) => {
         ? {
             onAntesDelVector: (l) => {
               const copia = structuredClone(l);
-              enviar(
-                { tipo: "antes-del-vector", id, resultado: copia },
-                buffersTransferibles(copia),
-              );
+              const mascara = empacarMascara(copia);
+              enviar({ tipo: "antes-del-vector", id, resultado: copia, mascara }, [
+                ...buffersTransferibles(copia),
+                ...(mascara ? [mascara.buffer] : []),
+              ]);
             },
           }
         : {}),
@@ -108,7 +110,11 @@ self.onmessage = (e: MessageEvent<MensajeAlPipeline>) => {
        * pipeline (`prepararFoto`, tablas del módulo) y transferirlos los
        * dejaría separados para la siguiente foto. */
       const copia = structuredClone(resultado);
-      enviar({ tipo: "listo", id, resultado: copia }, buffersTransferibles(copia));
+      const mascara = empacarMascara(copia);
+      enviar({ tipo: "listo", id, resultado: copia, mascara }, [
+        ...buffersTransferibles(copia),
+        ...(mascara ? [mascara.buffer] : []),
+      ]);
     },
     (err: unknown) =>
       enviar({
