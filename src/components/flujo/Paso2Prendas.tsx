@@ -1,9 +1,9 @@
 import { recorteDeMangaPara } from "@/lib/manga-de-la-prenda";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useNivelAtras } from "@/lib/atras";
+import { useNivelAtras, useSubNodo } from "@/lib/atras";
+import { BotonAtras } from "./BotonAtras";
 import { useMarcarPaso, volverComoElNavegador } from "./navegacion";
 import {
-  ArrowLeft,
   ArrowRight,
   Check,
   ChevronLeft,
@@ -360,6 +360,8 @@ export function Paso2Prendas({
       digiAbierta ? setDigiAbierta(false) : abierto ? setAbierto(null) : irAPagina(paginaViva - 1),
   });
   useMarcarPaso("3");
+  /* Cada página y la hoja de la prenda son un nodo de la pila de atrás. */
+  useSubNodo(abierto ? "3·hoja" : digiAbierta ? "3·digitalizacion" : `3·p${paginaViva}`);
 
   /* LA HOJA DE LA PRENDA OCUPA EL PASO: el catálogo no se ve detrás (medido
    * en producción: con la hoja encima, la rejilla de atrás competía con las
@@ -726,15 +728,7 @@ export function Paso2Prendas({
       </div>
 
       <div ref={pieRef} className="mt-4 flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={() => volverComoElNavegador(onAtras)}
-          className="tela-boton-hilo"
-          data-variante="suave"
-        >
-          <ArrowLeft className="size-5" />
-          Atrás
-        </button>
+        <BotonAtras onClick={() => volverComoElNavegador(onAtras)} tamano="size-5" />
         {paginas > 1 && (
           <nav aria-label="Páginas de prendas" className="prendas-puntadas flex-1">
             {Array.from({ length: Math.min(paginas, 9) }, (_, i) => (

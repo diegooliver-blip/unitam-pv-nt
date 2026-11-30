@@ -6,7 +6,7 @@ import type { OpcionChip } from "@/components/ficha";
 import { formatoTelefono } from "@/lib/momentos";
 import type { Hueco } from "@/lib/momentos";
 import { usePedido } from "@/lib/pedido-erp";
-import { useNivelAtras } from "@/lib/atras";
+import { useNivelAtras, useSubNodo } from "@/lib/atras";
 import { useMarcarPaso } from "@/components/flujo/navegacion";
 import { avisoDeTasa } from "@/lib/iva-frontera";
 import { MAX_CLAVE, motivoClave, revisarClave } from "@/lib/clave-cliente";
@@ -561,6 +561,8 @@ export function BloqueCliente({
     tecleandoNombre && editando === null && paso !== "nombre" && paso !== "clave" ? "nombre" : paso;
   /* 1 · Cliente mientras se escribe el nombre; 2 · Datos del cliente después. */
   useMarcarPaso(visible === "nombre" ? "1" : "2");
+  /* Cada turno del alta es un nodo de la pila de atrás (v44 · P4). */
+  useSubNodo(`${visible === "nombre" ? "1" : "2"}·${visible}`);
   const indice = ORDEN.indexOf(visible);
   const direccion = indice >= indiceAnterior.current ? "adelante" : "atras";
   useEffect(() => {

@@ -19,7 +19,16 @@ import {
 } from "@/lib/bordado-para-todas";
 import { bordadosDeRenglon } from "@/lib/calculo";
 import { Paso0Bienvenida } from "@/components/flujo/Paso0Bienvenida";
-import { ProveedorAtras, useAtrasDelNavegador, useRegistroAtras } from "@/lib/atras";
+import {
+  fijarNodo,
+  NAVEGAR_A,
+  ProveedorAtras,
+  useAtrasDelNavegador,
+  useRegistroAtras,
+  useSubNodoVivo,
+  vaciarPila,
+  type PasoNavegable,
+} from "@/lib/atras";
 import { leerBorrador, olvidarBorrador } from "@/lib/borrador";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import { Escena, HiloDelPedido, TelaViva, type PasoDelHilo } from "@/components/tela";
@@ -28,7 +37,7 @@ import { AvisoDelErp } from "@/components/AvisoDelErp";
 import { AtencionEnElPie } from "@/components/AtencionDeLaTablet";
 import { OyenteDelRelevo } from "@/components/erp/bordado/OyenteDelRelevo";
 import { AjusteAlBastidor } from "@/components/flujo/AjusteAlBastidor";
-import { ProveedorPaso, type MarcaPaso } from "@/components/flujo/navegacion";
+import { PASOS_DEL_FLUJO, ProveedorPaso, type MarcaPaso } from "@/components/flujo/navegacion";
 import { limpiarNotificaciones } from "@/lib/notificaciones";
 import { BarraResolviendo } from "@/components/flujo/BarraResolviendo";
 import { ABRIR_ESTUDIO_EN } from "@/lib/banco-de-logotipos";
@@ -232,6 +241,7 @@ function Flujo() {
     setAbrirEnArmar(null);
     setCarritoAbierto(false);
     setConfirmando(false);
+    vaciarPila();
   }
 
   /* «SIGUIENTE CLIENTE» EMPIEZA DE CERO DE VERDAD (Diego, 2026-10-28: «que me
@@ -288,10 +298,65 @@ function Flujo() {
    * real solo tenía "/": el atrás de la tablet SALÍA de la app, al volver
    * cargaba la bienvenida ofreciendo el borrador y se sentía como haber
    * perdido todo. Ver `useAtrasDelNavegador` en `src/lib/atras.tsx`. */
+  /* TRAS EL FOLIO, ATRÁS ES PEDIDO NUEVO (v44 · P4, H6 medido: el atrás del
+   * navegador se quedaba en el comprobante y la flecha, apagada, no decía
+   * nada). El pedido ya se levantó: no se regresa a editarlo. Se va a un
+   * pedido nuevo con `location.replace` (`siguienteCliente`), así que el
+   * pedido enviado no queda en el historial. La flecha del encabezado sigue
+   * apagada con folio (cero cambios visuales al encabezado). */
   useAtrasDelNavegador(() => {
-    /* Con folio la flecha está apagada: el pedido ya se levantó. */
-    if (!folio) atras.volver();
+    if (folio) siguienteCliente();
+    else atras.volver();
   });
+
+  /* EL NODO VIVO ENTRA A LA PILA (v44 · P4, `src/lib/atras.tsx`). Es lo que se
+   * ve: la bienvenida, el comprobante, el carrito abierto o el paso marcado
+   * con su sub-nodo. Sin marca todavía (la pantalla nueva aún no pinta su
+   * paso) no se fija nada: un nodo a medias no debe quedar en la pila. */
+  const subNodo = useSubNodoVivo();
+  const pasoVivo = marca?.paso ?? null;
+  const nodo: { id: string; etiqueta: string } | null = folio
+    ? { id: "folio", etiqueta: "Comprobante" }
+    : momento === null
+      ? { id: "inicio", etiqueta: "Inicio" }
+      : !pasoVivo
+        ? null
+        : carritoAbierto
+          ? { id: `${pasoVivo}·carrito`, etiqueta: "Carrito" }
+          : {
+              id: subNodo.startsWith(`${pasoVivo}·`) ? subNodo : pasoVivo,
+              etiqueta: PASOS_DEL_FLUJO[pasoVivo] ?? pasoVivo,
+            };
+  const nodoId = nodo?.id;
+  const nodoEtiqueta = nodo?.etiqueta;
+  useEffect(() => {
+    if (nodoId && nodoEtiqueta) fijarNodo({ id: nodoId, etiqueta: nodoEtiqueta });
+  }, [nodoId, nodoEtiqueta]);
+
+  /* LA HERRAMIENTA «navegar» DE RENO PASA POR AQUÍ (`pedirNavegacion`): los
+   * mismos caminos del hilo, y el nodo nuevo entra a la pila como cualquier
+   * avance. Con folio no se navega: el pedido ya se levantó. */
+  const navegarVivo = useRef<(p: PasoNavegable) => void>(() => undefined);
+  navegarVivo.current = (p) => {
+    if (folio) return;
+    if (p === "bienvenida") {
+      if (momento === null) return;
+      if (hayCaptura || borrador) setConfirmando(true);
+      else volverAlInicio();
+      return;
+    }
+    if (momento === null) return;
+    if (p === "cerrar") return alHilo("total");
+    alHilo(p);
+  };
+  useEffect(() => {
+    const oir = (e: Event) => {
+      const p = (e as CustomEvent<PasoNavegable>).detail;
+      if (typeof p === "string") navegarVivo.current(p);
+    };
+    window.addEventListener(NAVEGAR_A, oir);
+    return () => window.removeEventListener(NAVEGAR_A, oir);
+  }, []);
 
   /* UNA RECARGA NO MANDA A LA BIENVENIDA. El pedido ya se guardaba como
    * borrador, pero el LUGAR no: tras un refresh a media captura había que
@@ -540,7 +605,7 @@ function Flujo() {
             <Escena clave={claveMomento} direccion={direccion} className="armazon__escena">
               {folio ? (
                 <Suspense fallback={null}>
-                  <Cerrar onAtras={() => irA("armar")} onSiguienteCliente={siguienteCliente} />
+                  <Cerrar onAtras={siguienteCliente} onSiguienteCliente={siguienteCliente} />
                 </Suspense>
               ) : momento === null ? (
                 <Paso0Bienvenida

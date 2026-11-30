@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, TriangleAlert } from "lucide-react";
+import { ArrowRight, TriangleAlert } from "lucide-react";
 import { AVISO_CORTE_EN_POSICION, tallasConCorteEnConflicto } from "@/lib/manga-del-renglon";
 import { bordadosDe, usePedido } from "@/lib/pedido-erp";
 import { llevaBordado } from "@/lib/bordado-para-todas";
@@ -8,6 +8,7 @@ import { AVISO_NO_CONTINUA, medidasFueraDelBastidor } from "@/lib/medida-libre";
 import { useNivelAtras } from "@/lib/atras";
 import { abrirEnDonde, abrirEnGenerar, abrirEnLogotipo } from "@/lib/resolver-alarma";
 import { PASOS_DEL_FLUJO, useMarcarPaso, volverComoElNavegador } from "./navegacion";
+import { BotonAtras } from "./BotonAtras";
 import { Modelado } from "./paso3/Modelado";
 import {
   COLOCAR_LOS_QUE_ESPERAN,
@@ -402,15 +403,7 @@ export function Paso3Bordado({
           {/* Sólo se ve si se apaga el bordado AQUÍ: desde prendas, un pedido
            * sin bordado ya pasa directo al cierre (Armar, regla 4 de FLUJO). */}
           <div className="mt-6 flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => volverComoElNavegador(onAtras)}
-              data-variante="suave"
-              className="tela-boton-hilo"
-            >
-              <ArrowLeft className="size-4" />
-              Atrás
-            </button>
+            <BotonAtras onClick={() => volverComoElNavegador(onAtras)} />
             <button type="button" onClick={onContinuar} className="tela-boton-hilo flex-1">
               Revisar y cerrar
               <ArrowRight className="flecha size-5" strokeWidth={2.5} />
@@ -576,17 +569,7 @@ export function Paso3Bordado({
                 </p>
               )}
               <div className="flex flex-wrap items-center gap-3">
-                {!enHilos && (
-                  <button
-                    type="button"
-                    onClick={() => volverComoElNavegador(onAtras)}
-                    data-variante="suave"
-                    className="tela-boton-hilo"
-                  >
-                    <ArrowLeft className="size-4" />
-                    Atrás
-                  </button>
-                )}
+                {!enHilos && <BotonAtras onClick={() => volverComoElNavegador(onAtras)} />}
                 {/* «Generar» aparece solo cuando ya hay qué generar (rediseño). */}
                 {listos && enEstudio && (
                   <button
