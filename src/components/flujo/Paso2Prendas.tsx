@@ -35,6 +35,13 @@ import {
   paraComparar,
   partirSkuConTalla,
 } from "@/lib/busqueda-rapida";
+import {
+  buscarHibrido,
+  consultaParaElModelo,
+  textoDeLaPrenda,
+  vocabularioDe,
+} from "@/lib/busqueda-semantica";
+import { usePuntajesSemanticos } from "@/lib/busqueda-semantica-cliente";
 import { useContador, useSalida } from "@/lib/motion";
 import "./prendas-tela.css";
 import "./catalogo-alta-costura.css";
@@ -251,14 +258,30 @@ export function Paso2Prendas({
   );
   const vitrinaViva = vitrinas.find((v) => v.id === vitrina) ?? null;
 
-  const resultadosDeTodas = useMemo(() => {
-    /* SKU de 15 (modelo + talla), como en el ERP o en la etiqueta: se busca
-     * por su modelo de 13. Y sin acentos: «bambu» encuentra «BAMBÚ». */
-    const skuConTalla = partirSkuConTalla(consulta.texto, (modelo) =>
-      catalogo.some((m) => m.sku.toUpperCase() === modelo),
-    );
-    const t = paraComparar(skuConTalla ? skuConTalla.modelo : consulta.texto.trim());
-    return catalogo
+  /* v45 · BÚSQUEDA QUE ENTIENDE CÓMO SE HABLA (`busqueda-semantica.ts`):
+   * el texto de hoy primero, siempre; luego errores de dedo, abreviaturas del
+   * ERP y, si el servidor contesta a tiempo, el significado. */
+  const desplegados = useMemo(
+    () => new Map(catalogo.map((m) => [m.sku, textoDeLaPrenda(m)] as const)),
+    [catalogo],
+  );
+  const vocabulario = useMemo(() => vocabularioDe(catalogo), [catalogo]);
+  /* SKU de 15 (modelo + talla), como en el ERP o en la etiqueta: se busca
+   * por su modelo de 13. Y sin acentos: «bambu» encuentra «BAMBÚ». */
+  const skuConTalla = useMemo(
+    () =>
+      partirSkuConTalla(consulta.texto, (modelo) =>
+        catalogo.some((m) => m.sku.toUpperCase() === modelo),
+      ),
+    [consulta.texto, catalogo],
+  );
+  const textoBuscado = paraComparar(skuConTalla ? skuConTalla.modelo : consulta.texto.trim());
+  const puntajesSemanticos = usePuntajesSemanticos(
+    skuConTalla ? "" : consultaParaElModelo(textoBuscado),
+  );
+  const busqueda = useMemo(() => {
+    const t = textoBuscado;
+    const ofrecibles = catalogo
       .filter((m) => {
         if (!pasaGenero(m, genero)) return false;
         if (vitrinaViva && !vitrinaViva.pasa(m)) return false;
@@ -266,30 +289,32 @@ export function Paso2Prendas({
          * la Lista de Precios OFICIAL no cotiza en NINGUNA lista sí se muestra:
          * tiene foto real y existe en el almacén, y esconderla haría creer que
          * no existe. Se ve, se declara y no se puede pedir. */
-        if (m.cotizable && !rangoPrenda(m.sku, lista)) return false;
-        if (!t) return true;
-        const campos = [m.sku, m.descripcion, m.color, m.material, m.manga].map(paraComparar);
-        /* PALABRA POR PALABRA (entrenamiento de pedidos, 2026-10-27): «polo vino»
-         * no encontraba nada porque el ERP escribe «…CAB-VINO-CH»; cada palabra
-         * basta con que esté en algún campo. La frase completa sigue primero. */
-        const palabras = t.split(/\s+/).filter(Boolean);
-        if (palabras.length > 1 && palabras.every((w) => campos.some((c) => c.includes(w))))
-          return true;
-        return (
-          campos.some((c) => c.includes(t)) ||
-          // El ERP escribe la manga como ML o MC dentro de la descripción, y el
-          // vendedor la pide como "manga larga". Se aceptan las dos formas.
-          (/manga\s*larga|^ml$/.test(t) &&
-            (/larga/i.test(m.manga) || /\bML\b|M\/LARGA|MANGA LARGA/i.test(m.descripcion))) ||
-          (/manga\s*corta|^mc$/.test(t) &&
-            (/corta/i.test(m.manga) || /\bMC\b|M\/CORTA|MANGA CORTA/i.test(m.descripcion)))
-        );
-        /* Primero lo que se puede vender, y dentro de eso lo que tiene foto:
-         * en mostrador se compra viendo, pero no se ofrece lo que no se cobra.
-         * Con ranking real del ERP, lo más vendido primero (`compararPrendas`). */
+        return !(m.cotizable && !rangoPrenda(m.sku, lista));
       })
+      /* Primero lo que se puede vender, y dentro de eso lo que tiene foto:
+       * en mostrador se compra viendo, pero no se ofrece lo que no se cobra.
+       * Con ranking real del ERP, lo más vendido primero (`compararPrendas`). */
       .sort(compararPrendas(undefined, t ? desempateHabitual(puntajePorEstilo) : undefined));
-  }, [consulta.texto, genero, vitrinaViva, lista, catalogo, puntajePorEstilo]);
+    if (!t) return { lista: ofrecibles, exactas: ofrecibles.length, rescatadas: 0, cambios: [] };
+    return buscarHibrido(
+      ofrecibles,
+      t,
+      vocabulario,
+      (m) => desplegados.get(m.sku) ?? "",
+      puntajesSemanticos,
+    );
+  }, [
+    textoBuscado,
+    genero,
+    vitrinaViva,
+    lista,
+    catalogo,
+    puntajePorEstilo,
+    vocabulario,
+    desplegados,
+    puntajesSemanticos,
+  ]);
+  const resultadosDeTodas = busqueda.lista;
   const resultados = useMemo(
     () =>
       clase === "Todas" ? resultadosDeTodas : resultadosDeTodas.filter((m) => m.clase === clase),
@@ -330,8 +355,13 @@ export function Paso2Prendas({
       if (q === busquedaRecordada.current) return;
       busquedaRecordada.current = null;
     }
-    if (consulta.texto.trim().length >= 3 && resultados.length === 1 && !abierto) {
-      abrirFicha(resultados[0]!);
+    /* v45 · Sólo la coincidencia de TEXTO se abre sola: lo que encontró una
+     * corrección de dedo o el significado se enseña, no se abre (con
+     * «uniforme medico» la corrección sola daba MEDIO MANDIL y se abría). */
+    const exactas = new Set(busqueda.lista.slice(0, busqueda.exactas));
+    const unicas = resultados.filter((m) => exactas.has(m));
+    if (consulta.texto.trim().length >= 3 && unicas.length === 1 && !abierto) {
+      abrirFicha(unicas[0]!);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resultados, consulta.texto]);
@@ -645,6 +675,20 @@ export function Paso2Prendas({
             )}
           </div>
         </div>
+        {conTexto && (busqueda.cambios.length > 0 || busqueda.rescatadas > 0) && (
+          <p className="prendas-aviso mt-2" data-testid="busqueda-entendida" aria-live="polite">
+            {busqueda.cambios.length > 0 && (
+              <>
+                Buscando <strong>{busqueda.cambios.map((c) => c.a).join(", ")}</strong> (escribiste{" "}
+                {busqueda.cambios.map((c) => c.de).join(", ")}).{" "}
+              </>
+            )}
+            {busqueda.rescatadas > 0 &&
+              (busqueda.exactas === 0
+                ? `Sin coincidencia exacta: ${busqueda.rescatadas === 1 ? "la más parecida" : "las más parecidas"} a lo que escribiste.`
+                : `Al final, ${busqueda.rescatadas} ${busqueda.rescatadas === 1 ? "parecida" : "parecidas"} a lo que escribiste.`)}
+          </p>
+        )}
         {consulta.cantidad != null && (
           <p className="prendas-aviso mt-2 font-semibold">
             {avisoMultiplicador(consulta.cantidad)}

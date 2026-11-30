@@ -3077,3 +3077,12 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   - los adornos que nunca paraban (fondo de tela, luces e hilos del escenario, prendas y pines que flotan, burbujas
     sin fin) se quedan quietos (`styles-fluidez.css`, `TelaViva.tsx` FONDO_ANIMADO = false). Las transiciones al
     tocar y al entrar a una pantalla siguen.
+
+## 2026-11-30 (noche 6) · El buscador entiende cómo se habla en mostrador (v45)
+
+- **Búsqueda semántica en el catálogo** (Diego: «integra Hugging Face si es útil, que se sienta una página construida
+  con experiencia»). Modelo `multilingual-e5-small` (MIT) podado al español, 35 MB, en el servidor Node, nunca en la
+  tablet; índice del catálogo al compilar (`npm run catalogo:embeddings`). La coincidencia de texto de hoy sigue
+  primero; el significado rescata y ordena; los errores de dedo se corrigen y se dicen en pantalla. Si el servidor
+  tarda más de 300 ms, queda la búsqueda de texto. En Vercel está apagada (queda texto + dedo + abreviaturas).
+  Medido en 40 consultas: precisión@5 18.5 % → 85.5 %. Ver `docs/busqueda-semantica.md`.

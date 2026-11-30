@@ -1,0 +1,9 @@
+{
+  "original": "https://huggingface.co/Xenova/multilingual-e5-small",
+  "revision": "761b726dd34fb83930e26aab4e9ac3899aa1fa78",
+  "base": "intfloat/multilingual-e5-small",
+  "licencia": "MIT",
+  "poda": "33808 de 250002 tokens (español + inglés 50k de hermitdave/FrequencyWords + catálogo)",
+  "bytes": 35276249,
+  "sha256_16": "aa725f9adc59ae73"
+}

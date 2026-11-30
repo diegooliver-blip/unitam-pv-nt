@@ -1,5 +1,6 @@
 import { networkInterfaces } from "node:os";
-import { readFileSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import path from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
@@ -192,6 +193,40 @@ function puntosPorClaveDiferidos(): Plugin {
   };
 }
 
+/** EL MODELO DE LA BÚSQUEDA SEMÁNTICA (v45, `docs/busqueda-semantica.md`).
+ *  En el servidor Node (IIS) `modelos/embeddings` (35 MB del modelo + el índice
+ *  del catálogo) se copia junto a `.output/server/index.mjs`, de donde lo lee
+ *  `carpetaDeModelos()`: el servidor no necesita internet. transformers.js no
+ *  se empaqueta (se traza como paquete, igual que onnxruntime-node).
+ *  En Vercel (`VERCEL=1` al compilar) no viaja nada de esto: la búsqueda
+ *  semántica se apaga ahí y queda la de texto (onnxruntime-node trae binarios
+ *  de 45-86 MB por plataforma y el arranque en frío le sumaría ~1 s). */
+const enVercel = Boolean(process.env["VERCEL"]);
+const opcionesDeNitro = enVercel
+  ? { traceDeps: ["!onnxruntime-node", "!@huggingface/transformers"] }
+  : {
+      traceDeps: ["@huggingface/transformers"],
+      hooks: {
+        compiled(n: { options: { output: { serverDir: string } } }) {
+          const servidor = n.options.output.serverDir;
+          const origen = path.resolve("modelos/embeddings");
+          if (existsSync(origen))
+            cpSync(origen, path.join(servidor, "modelos", "embeddings"), {
+              recursive: true,
+              filter: (f) => !f.includes(`${path.sep}.descarga`),
+            });
+          /* onnxruntime-node trae binarios de 5 plataformas (288 MB); el
+           * servidor corre en la que compila (IIS: win32/x64, 64 MB). */
+          const bin = path.join(servidor, "node_modules", "onnxruntime-node", "bin", "napi-v6");
+          if (existsSync(bin))
+            for (const so of readdirSync(bin))
+              for (const arq of readdirSync(path.join(bin, so)))
+                if (so !== process.platform || arq !== process.arch)
+                  rmSync(path.join(bin, so, arq), { recursive: true, force: true });
+        },
+      },
+    };
+
 export default defineConfig(({ command }) => ({
   plugins: [
     puntosPorClaveDiferidos(),
@@ -209,7 +244,7 @@ export default defineConfig(({ command }) => ({
      * chicas del catálogo esperaban 1.6 s en la fila de conexiones detrás de los
      * JS grandes. Nitro guarda .br y .gz al compilar y los entrega según el
      * Accept-Encoding del navegador. */
-    nitro({ compressPublicAssets: { gzip: true, brotli: true } }),
+    nitro({ compressPublicAssets: { gzip: true, brotli: true }, ...opcionesDeNitro }),
   ],
   resolve: {
     dedupe: ["react", "react-dom", "@tanstack/react-router", "@tanstack/react-query"],

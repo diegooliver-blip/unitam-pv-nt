@@ -46,8 +46,22 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+/* v45 · El modelo de la búsqueda semántica se carga con la PRIMERA petición
+ * (~1 s, en segundo plano), no con la primera búsqueda: así la colaboradora
+ * nunca ve la búsqueda de texto sola por un arranque. En Vercel no corre
+ * (`semanticaHabilitada`). */
+let semanticaCalentada = false;
+function calentarSemantica(): void {
+  if (semanticaCalentada) return;
+  semanticaCalentada = true;
+  void import("./server/catalogo/busqueda-semantica.server")
+    .then((m) => m.calentarBusquedaSemantica())
+    .catch(() => {});
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    calentarSemantica();
     try {
       /* El bridge recoge el buzón por aquí, con su llave (relevo-buzon.ts). */
       if (new URL(request.url).pathname === RUTA_RELEVO_BUZON) return await relevoDelBuzon(request);

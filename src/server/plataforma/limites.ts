@@ -166,6 +166,10 @@ export const LIMITES: Readonly<Record<string, ReglaDeLimite>> = {
   buscarClientesDelERP: { maximo: 90, ventanaMs: MINUTO },
   revisarClaveEnDirectorio: { maximo: 90, ventanaMs: MINUTO },
   buscarLogotipos: { maximo: 90, ventanaMs: MINUTO },
+  /* v45 · el buscador del catálogo, 150 ms de espera al teclear: ~6 por
+   * palabra; 240/min alcanza para varias tablets de una sucursal. Cada
+   * llamada son ~6 ms de CPU y no toca base de datos. */
+  buscarPrendasPorSignificado: { maximo: 240, ventanaMs: MINUTO },
   logotiposDelCliente: { maximo: 60, ventanaMs: MINUTO },
   usoDeLogotiposDelCliente: { maximo: 60, ventanaMs: MINUTO },
   levantarPedido: { maximo: 30, ventanaMs: MINUTO },
