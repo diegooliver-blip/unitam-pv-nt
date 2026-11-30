@@ -850,7 +850,8 @@ Formato: fecha · qué quedó definido · dónde vive (commit de referencia).
   `SeleccionBordado.tsx` (`BordadoParaTodas`, el bloque «Ninguna prenda lleva bordado») el
   botón va solo, centrado, de 60 px de alto y hasta 26 rem de ancho, en el azure de la marca
   (`--color-unitam-azure` vía `--tela-azure`), texto claro e icono; clase `.boton-personalizar`
-  en `src/styles-tela.css`. El de cada partida («Personalizar bordado» / «Editar bordado») usa
+  en `src/styles-tela.css`. El de cada partida («Personalizar bordado» / «Editar bordado»;
+  **desde el 2026-11-30 «Personalizar logotipo»**, ver esa fecha) usa
   la misma clase en versión de renglón (44 px). «Pagar ahora» se queda en navy con su flecha:
   no compiten.
 - **Fuera de «¿Así va tu pedido?» no hay «Este bordado va en las N tallas», «Logotipos de este
@@ -1009,7 +1010,7 @@ paso. Ningún dato que viaja al NT se pierde.
   faltantes, «Pagar ahora». **Qué prenda abre «Personalizar el bordado»**: la ÚLTIMA que la
   colaboradora marcó «Lleva bordado» y que sigue sin bordado (p. ej. la bata), aunque marcarla
   haya abierto el estudio y se vuelva al carrito; si no hay tal, la primera pendiente. El botón
-  «Personalizar bordado» de cada partida sigue abriendo la suya (`ultimaMarcada` ·
+  «Personalizar bordado» (desde el 2026-11-30 «Personalizar logotipo») de cada partida sigue abriendo la suya (`ultimaMarcada` ·
   `BotonPersonalizarElBordado`, `SeleccionBordado.tsx`).
 - **Hilo de arriba**: fuera la etiqueta «Entrega»; ~~las etiquetas sólo regresan a un paso ya
   pasado; hacia adelante se ven sin acción (decisión de Diego del 15-oct).~~ **Sustituido el 2026-10-21:**
@@ -1639,7 +1640,7 @@ Diego aprobó la auditoría `docs/rediseno/07-auditoria-upgrade.md` y sus cuatro
   cualquier pantalla. El JSON al NT no cambia de forma.
 - **2026-10-23 · El botón azul del carrito en cada ficha de la hoja.** Cada ficha de prenda de
   «¿Así va tu pedido?» lleva el mismo botón azul del carrito (`BotonPersonalizarPartida`),
-  «Personalizar esta prenda». Abre una ventana casi a pantalla completa con el estudio de bordado de
+  «Personalizar esta prenda» (desde el 2026-11-30 «Personalizar logotipo», ver esa fecha). Abre una ventana casi a pantalla completa con el estudio de bordado de
   ESA prenda nada más (`cierre/EstudioDeLaPrenda.tsx`). «Listo» cierra y se queda en la hoja, en la
   misma ficha; la X, Escape y el atrás del navegador cierran también y, si hubo cambios, preguntan
   («Descartar» deja la prenda como estaba). Totales del servidor y firma caída como en todo cambio de
@@ -2908,3 +2909,16 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   «Llamar» y «Copiar datos del traspaso» (sin datos del cliente). Servicio único `src/server/entrega/`: la misma
   fecha va al comprobante y a `fechaent`. ERP caído → «por confirmar» + captura a mano de la fecha del rayito, a la
   que se suma la temporada. Prueba: `npm run datos:probar:entrega-en-vivo`.
+## 2026-11-30 · Un solo botón de logotipo por prenda
+
+- **Fuera «Personalizar bordado» de cada prenda; queda «Personalizar logotipo»** (Diego, 2026-11-30: «En
+  el carrito hay un botón en cada prenda que dice PERSONALIZAR BORDADO, se confunde con el botón para
+  agregar logotipos, eliminar ese botón en cada prenda y dejar solo el de personalizar el logotipo»).
+  Cada prenda del carrito y cada ficha de «¿Así va tu pedido?» lleva UN botón azul con etiqueta fija
+  «Personalizar logotipo» (ya no cambia a «Editar bordado» ni a «Personalizar esta prenda»), en el mismo
+  lugar en todas las filas (≥ 44 px), y debajo una línea de estado: «Sin logotipo», «AC2249 · Pecho
+  izquierdo» (+N más si hay otros) o «… · falta la posición» (`BordadoDeLaPartida`,
+  `estadoDelLogotipo`, `SeleccionBordado.tsx`). Abre el estudio (4.1) en esa prenda, igual que antes.
+  No era el toque «activar bordado» de los seis (ese sigue siendo la casilla «Este pedido lleva
+  bordado» del estudio): sólo navegaba. El paso 4 del encabezado se llama «Personalizar logotipo».
+  Prueba: `e2e/v44-p2-un-boton.spec.ts`.

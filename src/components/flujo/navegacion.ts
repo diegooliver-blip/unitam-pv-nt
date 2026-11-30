@@ -46,7 +46,7 @@ export const PASOS_DEL_FLUJO: Record<string, string> = {
   "1": "Cliente",
   "2": "Datos del cliente",
   "3": "Prendas",
-  "4": "Personalizar bordado",
+  "4": "Personalizar logotipo",
   "4.1": "Logotipo",
   "4.2": "Estudio de bordado",
   "4.3": "Revisar y confirmar",

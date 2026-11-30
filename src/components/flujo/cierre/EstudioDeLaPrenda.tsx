@@ -189,7 +189,7 @@ export function EstudioDeLaPrenda({
         className="backdrop-in prenda-ventana"
         role="dialog"
         aria-modal="true"
-        aria-label={`Personalizar el bordado de ${titulo}`}
+        aria-label={`Personalizar el logotipo de ${titulo}`}
         data-testid="estudio-de-la-prenda"
         data-partida={partida.id}
         /* Para las pruebas: «Editar logotipo» tiene que tirar lo generado. */
@@ -202,7 +202,7 @@ export function EstudioDeLaPrenda({
             <div className="min-w-0">
               <p className="prenda-ventana__eyebrow">
                 <Sparkles className="size-3.5" aria-hidden />
-                Personalizar esta prenda
+                Personalizar logotipo
               </p>
               <p className="prenda-ventana__titulo">{titulo}</p>
               {/* En tablet no hay cursor: el motivo de un «Generar» apagado se

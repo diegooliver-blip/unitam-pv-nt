@@ -143,9 +143,11 @@ test("se marca qué lleva bordado, se copia a todas y se paga", async ({ page })
    * desde el 2026-11-23). */
   await page.getByTitle("Ver lo que llevas en el carrito").click();
   await expect(carrito(page)).toBeVisible();
-  const llevan = carrito(page).getByText(/^(Bordado definido|Falta definir el bordado)$/);
+  const llevan = carrito(page).locator(
+    '[data-testid="estado-logotipo-partida"]:is([data-estado="definido"], [data-estado="falta"])',
+  );
   await expect(llevan).toHaveCount(1);
-  await expect(carrito(page).getByText("Falta definir el bordado")).toHaveCount(0);
+  await expect(carrito(page).locator('[data-estado="falta"]')).toHaveCount(0);
   await expect(carrito(page).getByTestId("personalizar-bordado-partida")).toHaveCount(
     PEDIDO.length,
   );
@@ -182,7 +184,7 @@ test("un bordado se aplica a todas las familias desde Revisa y cierra", async ({
    * carrito, el texto ya escrito basta para que la prenda diga «Falta definir
    * el bordado» y «Pagar ahora» se frene; las otras, lisas, no cuentan. El
    * único botón es «Personalizar el bordado (1 falta)». */
-  await expect(carrito(page).getByText("Falta definir el bordado")).toHaveCount(1);
+  await expect(carrito(page).locator('[data-estado="falta"]')).toHaveCount(1);
   await expect(carrito(page).getByRole("button", { name: "Pagar ahora" })).toHaveCount(0);
   await expect(carrito(page).getByTestId("personalizar-el-bordado")).toContainText("1 falta");
   await carrito(page).getByTestId("personalizar-el-bordado").click();
@@ -197,7 +199,9 @@ test("un bordado se aplica a todas las familias desde Revisa y cierra", async ({
    * «Lleva bordado» marcados. */
   await page.getByTestId("cierre-editar-pedido").click();
   const hoja = carrito(page);
-  const marcadas = hoja.getByText(/^(Bordado definido|Falta definir el bordado)$/);
+  const marcadas = hoja.locator(
+    '[data-testid="estado-logotipo-partida"]:is([data-estado="definido"], [data-estado="falta"])',
+  );
   await expect(marcadas).toHaveCount(1);
 
   await hoja.getByTestId("aplicar-a-todas-las-familias").click();

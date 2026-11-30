@@ -33,7 +33,7 @@ async function definidosEnElCarrito(page: Page, n: number) {
   await expect(page.getByTestId("cierre-carrusel").getByText("Bordado definido")).toHaveCount(0);
   await page.getByTestId("cierre-editar-pedido").click();
   await expect(carrito(page)).toBeVisible();
-  await expect(carrito(page).getByText("Bordado definido")).toHaveCount(n);
+  await expect(carrito(page).locator('[data-estado="definido"]')).toHaveCount(n);
   await carrito(page).getByRole("button", { name: "Cerrar el carrito" }).click();
   await expect(carrito(page)).toBeHidden();
 }
@@ -71,7 +71,9 @@ test("carrito → estudio sin preguntar prendas → las otras se marcan en el ca
    * marcan (sin «Lleva / Sin bordado»); llevan bordado cuando lo reciben. */
   await marcarDesdeElCarrito(page, /POLO/i, { irAlEstudio: false });
   await marcarDesdeElCarrito(page, /BATA/i, { irAlEstudio: false });
-  const llevan = carrito(page).getByText(/^(Bordado definido|Falta definir el bordado)$/);
+  const llevan = carrito(page).locator(
+    '[data-testid="estado-logotipo-partida"]:is([data-estado="definido"], [data-estado="falta"])',
+  );
   await expect(llevan).toHaveCount(1);
   /* El bordado se copia a todas con el de todas las familias: las tres
    * quedan llevando bordado. */

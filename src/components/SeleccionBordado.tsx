@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Copy, Sparkles } from "lucide-react";
 import { usePedido, type Partida } from "@/lib/pedido-erp";
+import { estadoDelLogotipo, TEXTO_PERSONALIZAR_LOGOTIPO } from "@/lib/estado-del-logotipo";
 import {
   agruparPorFamilia,
   llevaBordado,
@@ -37,49 +38,70 @@ import {
  *  carrito; al volver, la colaboradora sigue esperando esa prenda. */
 let ultimaMarcada: string | null = null;
 
-/** EL BORDADO DE CADA PRENDA DEL CARRITO.
+/** EL LOGOTIPO DE CADA PRENDA DEL CARRITO.
  *
  *  Sin interruptor (Diego, 2026-11-23: «elimina los botones de LLEVA BORDADO
  *  y SIN BORDADO, que ya no salgan»). El bordado se decide en el estudio: una
  *  prenda lleva bordado cuando tiene uno definido (`llevaBordado` lo deriva
  *  de sus renglones si nadie lo marcó), así que una prenda recién agregada va
- *  lisa y el pedido sin bordado se cierra sin firma. Cada prenda conserva su
- *  botón azul al estudio, para que ninguna se quede sin poder bordarse. */
+ *  lisa y el pedido sin bordado se cierra sin firma.
+ *
+ *  Desde el 2026-11-30 el botón es UNO y dice siempre «Personalizar logotipo»
+ *  (antes «Personalizar bordado» / «Editar bordado»). No es el toque «activar
+ *  bordado» de los seis: sólo navega al estudio (4.1) en ESTA prenda; activar
+ *  sigue siendo la casilla «Este pedido lleva bordado» del estudio. */
 export function BordadoDeLaPartida({
   partida,
   onPersonalizar,
 }: {
   partida: Partida;
-  /** Lleva a personalizar el bordado de ESTA partida. */
+  /** Lleva a personalizar el logotipo de ESTA partida. */
   onPersonalizar?: ((partidaId: string) => void) | undefined;
 }) {
   const { folio } = usePedido();
   const lleva = llevaBordado(partida);
-  const definido = tieneBordadoDefinido(partida);
   const bloqueado = Boolean(folio);
 
   if (!lleva && (!onPersonalizar || bloqueado)) return null;
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-2">
-      {/* El detalle del bordado ya lo enseña el renglón; aquí solo se dice en
-       * qué estado va. Lisa no lleva leyenda (B31). */}
-      {lleva && (
-        <span
-          className={`text-[11px] leading-snug ${definido ? "text-primary" : "text-warning-foreground"}`}
-        >
-          {definido ? "Bordado definido" : "Falta definir el bordado"}
-        </span>
-      )}
+    <div className="mt-2 flex flex-col items-stretch gap-1">
       {onPersonalizar && !bloqueado && (
         <BotonPersonalizarPartida
-          texto={definido ? "Editar bordado" : "Personalizar bordado"}
+          texto={TEXTO_PERSONALIZAR_LOGOTIPO}
           onClick={() => {
             ultimaMarcada = partida.id;
             onPersonalizar(partida.id);
           }}
         />
       )}
+      <EstadoDelLogotipo partida={partida} />
     </div>
+  );
+}
+
+/** La línea de estado, una sola, debajo del botón (carrito y hoja).
+ *  `data-estado`: «sin» (lisa), «falta» (empezada sin posición, frena «Pagar
+ *  ahora») o «definido»; las pruebas lo leen en vez de la leyenda vieja. */
+export function EstadoDelLogotipo({ partida }: { partida: Partida }) {
+  const estado = !llevaBordado(partida)
+    ? "sin"
+    : tieneBordadoDefinido(partida)
+      ? "definido"
+      : "falta";
+  return (
+    <p
+      data-testid="estado-logotipo-partida"
+      data-estado={estado}
+      className={`truncate text-[11px] leading-snug ${
+        estado === "falta"
+          ? "text-warning-foreground"
+          : estado === "definido"
+            ? "text-primary"
+            : "text-muted-foreground"
+      }`}
+    >
+      {estadoDelLogotipo(partida)}
+    </p>
   );
 }
 

@@ -355,7 +355,7 @@ export async function pasarPrendas(page: Page): Promise<void> {
 
 /**
  * ABRIR EL ESTUDIO DE UNA PRENDA DESDE EL CARRITO: el botón del renglón
- * («Personalizar bordado» / «Editar bordado») lleva al estudio en ESA prenda.
+ * («Personalizar logotipo», un solo botón desde el 2026-11-30) lleva al estudio en ESA prenda.
  */
 export async function marcarDesdeElCarrito(
   page: Page,
@@ -376,7 +376,7 @@ export async function marcarDesdeElCarrito(
   const renglon = hoja.getByTestId("carrito-partida").filter({ hasText: nombre }).first();
   await expect(renglon).toBeVisible();
   if (!irAlEstudio) return;
-  await renglon.getByRole("button", { name: /^(Personalizar|Editar) bordado$/ }).click();
+  await renglon.getByRole("button", { name: /^Personalizar logotipo$/ }).click();
   /* LOGOTIPO PRIMERO (2026-10-15): el estudio abre en 4.1, no en «Dónde va». */
   await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
   await expect(page.getByTestId("prenda-activa")).toHaveAttribute("data-descripcion", nombre);

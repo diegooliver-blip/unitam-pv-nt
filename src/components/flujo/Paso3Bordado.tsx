@@ -96,7 +96,7 @@ export function Paso3Bordado({
     const revisar = enRevision && opciones.incluirLogo && p && bordadosDe(p).length > 0;
     /* Y de 4.4 se regresa al TAMAÑO, no a la recepción del logotipo: el mismo
      * camino de un solo uso que usa la alarma (`abrirEnGenerar`). Sólo al
-     * volver del cierre: «Editar bordado» del carrito sigue abriendo en 4.1. */
+     * volver del cierre: «Personalizar logotipo» del carrito sigue abriendo en 4.1. */
     if (revisar) abrirEnGenerar(p.id);
     return revisar ? "modelado" : "editor";
   });
@@ -212,7 +212,7 @@ export function Paso3Bordado({
   const alarmaDeSalida = saliendo ? (
     <ConfirmarAccion
       titulo="¿Seguro que quiere salir del estudio de bordado?"
-      detalle={`Está en el paso ${pasoVisible} · ${PASOS_DEL_FLUJO[pasoVisible] ?? "Personalizar bordado"}. Si sale o regresa, perderá la personalización avanzada del bordado.`}
+      detalle={`Está en el paso ${pasoVisible} · ${PASOS_DEL_FLUJO[pasoVisible] ?? "Personalizar logotipo"}. Si sale o regresa, perderá la personalización avanzada del bordado.`}
       seguro="Seguir en el estudio"
       destruir="Salir del estudio"
       testId="alarma-salir-del-estudio"

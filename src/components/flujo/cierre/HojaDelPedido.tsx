@@ -28,7 +28,8 @@ import { presentacionDeCobro } from "@/lib/presentacion-de-cobro";
 import { vistaDe } from "@/lib/regiones-de-bordado";
 import { CuatroVistasDeLaPrenda } from "./CuatroVistasDeLaPrenda";
 import { EstudioDeLaPrenda } from "./EstudioDeLaPrenda";
-import { BotonPersonalizarPartida } from "@/components/SeleccionBordado";
+import { BotonPersonalizarPartida, EstadoDelLogotipo } from "@/components/SeleccionBordado";
+import { TEXTO_PERSONALIZAR_LOGOTIPO } from "@/lib/estado-del-logotipo";
 import { CortarManga, QuitarPrenda } from "./DesglosePartidas";
 import { LogotiposPorPrenda } from "./LogotiposPorPrenda";
 import { HilosDeLaPrenda } from "./HilosDeLaPrenda";
@@ -378,14 +379,17 @@ export function HojaDelPedido() {
                     )}
 
                     {/* EL BOTÓN AZUL DEL CARRITO EN CADA FICHA (Diego,
-                     * 2026-10-23): abre el estudio de ESTA prenda en ventana. */}
+                     * 2026-10-23): abre el estudio de ESTA prenda en ventana.
+                     * Mismo nombre y misma línea de estado que en el carrito
+                     * (Diego, 2026-11-30: un solo botón de logotipo). */}
                     {editable && (
                       <div className="hoja-personalizar">
                         <BotonPersonalizarPartida
-                          texto="Personalizar esta prenda"
+                          texto={TEXTO_PERSONALIZAR_LOGOTIPO}
                           testId="hoja-personalizar-prenda"
                           onClick={() => setEstudioDe(v.partida.id)}
                         />
+                        <EstadoDelLogotipo partida={v.partida} />
                       </div>
                     )}
 

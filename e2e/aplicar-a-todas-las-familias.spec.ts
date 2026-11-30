@@ -53,8 +53,8 @@ test("encender copia el logotipo a todas las prendas; apagar las deja como estab
    * (sin «Lleva / Sin bordado»); una prenda lleva bordado cuando el estudio
    * le define uno. El estado se lee en el carrito, que abre «Editar». */
   await page.getByTestId("cierre-editar-pedido").click();
-  await expect(carrito(page).getByText("Bordado definido")).toHaveCount(1);
-  await expect(carrito(page).getByText("Falta definir el bordado")).toHaveCount(0);
+  await expect(carrito(page).locator('[data-estado="definido"]')).toHaveCount(1);
+  await expect(carrito(page).locator('[data-estado="falta"]')).toHaveCount(0);
   await expect(carrito(page).getByTestId("personalizar-bordado-partida")).toHaveCount(3);
   await carrito(page).getByRole("button", { name: "Cerrar el carrito" }).click();
   await expect(carrito(page)).toBeHidden();
@@ -74,8 +74,8 @@ test("encender copia el logotipo a todas las prendas; apagar las deja como estab
    * en la ficha de cada prenda (v58). */
   await expect(interruptor).toHaveAttribute("aria-checked", "true");
   await page.getByTestId("cierre-editar-pedido").click();
-  await expect(carrito(page).getByText("Bordado definido")).toHaveCount(3);
-  await expect(carrito(page).getByText("Falta definir el bordado")).toHaveCount(0);
+  await expect(carrito(page).locator('[data-estado="definido"]')).toHaveCount(3);
+  await expect(carrito(page).locator('[data-estado="falta"]')).toHaveCount(0);
   await carrito(page).getByRole("button", { name: "Cerrar el carrito" }).click();
   await expect(carrito(page)).toBeHidden();
   await expect(page.getByText(/posición sin confirmar en su catálogo/)).toHaveCount(0);
@@ -97,6 +97,6 @@ test("encender copia el logotipo a todas las prendas; apagar las deja como estab
   await expect(interruptor).toHaveAttribute("aria-checked", "false");
   /* Apagar las deja como estaban: lisas, sin «Falta definir». */
   await page.getByTestId("cierre-editar-pedido").click();
-  await expect(carrito(page).getByText("Falta definir el bordado")).toHaveCount(0);
-  await expect(carrito(page).getByText("Bordado definido")).toHaveCount(1);
+  await expect(carrito(page).locator('[data-estado="falta"]')).toHaveCount(0);
+  await expect(carrito(page).locator('[data-estado="definido"]')).toHaveCount(1);
 });
