@@ -29,6 +29,9 @@ const TOLERANCIA_POR_FOTO: Readonly<Record<string, number>> = {
   "BLVSML0F4302D-frente": 20,
   "CACSMLPK1678C-frente": 20,
   "BLEJSLBS6602D-frente": 20,
+  /* 2026-11-30: con 40 el relleno se comía el pecho derecho de la camisa blanca (el logotipo
+   * 0803O2 bien puesto salía «21 % fuera de la prenda»). */
+  "CAEJSLBS6602C-frente": 20,
   "CACSML0A2203C-espalda": 20,
   "CAEJSLBS6602C-espalda": 20,
   /* Laterales blanco sobre blanco (2026-11-18): con 40 la manga se funde con el fondo. */
