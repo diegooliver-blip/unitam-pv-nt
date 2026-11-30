@@ -16,8 +16,18 @@
 
 const CLASES_DE_LA_APP = ["prenda-foto"];
 
+/** Lo que React pinta lleva su fibra colgada (`__reactFiber$…`). Una ventana
+ *  de la app abierta en portal sobre el `<body>` —p. ej. el estudio de UNA
+ *  prenda desde la hoja, cuya primera imagen es la foto de la prenda— NO es un
+ *  clon suelto: quitarla dejaba el botón «Personalizar logotipo» sin hacer
+ *  nada (React la creía montada y ya no estaba en la página). */
+function esDeReact(n: Node): boolean {
+  return Object.keys(n).some((k) => k.startsWith("__reactFiber$"));
+}
+
 function esClonSuelto(n: Node): n is HTMLElement {
   if (!(n instanceof HTMLElement) || n.parentElement !== document.body) return false;
+  if (esDeReact(n)) return false;
   const img = n.tagName === "IMG" ? n : n.querySelector("img");
   return !!img && CLASES_DE_LA_APP.some((c) => img.classList.contains(c));
 }
