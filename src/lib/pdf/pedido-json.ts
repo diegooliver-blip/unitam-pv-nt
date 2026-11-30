@@ -99,8 +99,13 @@ async function partidasSinBinarios(partidas: readonly Partida[]): Promise<unknow
           elecciones: Object.fromEntries(
             await Promise.all(
               Object.entries(r.elecciones).map(async ([pos, el]) => {
-                const arte = el.arte as (typeof el.arte & { proceso?: ProcesoDelArte }) | undefined;
-                if (!arte?.proceso) return [pos, el] as const;
+                const conRespaldo = el.arte as
+                  (typeof el.arte & { proceso?: ProcesoDelArte }) | undefined;
+                /* El respaldo del recorte (la imagen SIN recortar) nunca viaja:
+                 * aguas abajo sólo existe el recorte (Diego, 2026-11-30). */
+                if (!conRespaldo) return [pos, el] as const;
+                const { sinRecortar: _respaldo, ...arte } = conRespaldo;
+                if (!arte.proceso) return [pos, { ...el, arte }] as const;
                 return [
                   pos,
                   {

@@ -148,6 +148,18 @@ export type ArteAjustado = {
    *  al borrador (una sola vez en la tabla `artes`); si no cabe en la cuota,
    *  `guardarBorrador` reintenta sin ella antes de rendirse. */
   recibidaDelCliente?: string;
+  /** EL RECORTE DEL USUARIO (Diego, 2026-11-30: «solo permíteles RECORTAR la
+   *  imagen, y que REALMENTE se guarde»). `sinRecortar` es la imagen de
+   *  trabajo (sin fondo) de ANTES del primer recorte: el respaldo intacto del
+   *  que se vuelve a recortar. Nunca viaja aguas abajo (PDF, ficha, ERP usan
+   *  `logoNombre`/`fondoBase`, que ya son el recorte); `pedido-json` la quita
+   *  y el borrador la suelta antes que el pedido si la cuota no alcanza.
+   *  `recorteDelUsuario` es el último rectángulo aplicado, en px de
+   *  `sinRecortar`: cuatro números que SÍ sobreviven siempre al borrador y
+   *  marcan el arte como ya trabajado (no vuelve al pipeline ni lo pisa la HD).
+   *  Ver `src/lib/recorte-del-logotipo.ts`. */
+  sinRecortar?: string | undefined;
+  recorteDelUsuario?: import("@/lib/recorte-del-logotipo").CajaPx | undefined;
   /** LA VÍA HD (Diego, 2026-10-07, `src/lib/logo-hd.ts`): quién la hizo, a qué
    *  resolución, cuánto tardó cada paso y qué dijo la compuerta. Sólo números
    *  y textos: SÍ sobrevive al borrador. La imagen no viaja aquí: si pasó la

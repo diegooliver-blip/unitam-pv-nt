@@ -128,10 +128,6 @@
   right: var(--space-3);
   bottom: var(--space-3);
 }
-.arreglo__flotante--antes {
-  left: var(--space-3);
-  bottom: var(--space-3);
-}
 .arreglo__flotante button {
   min-width: 40px;
   height: 40px;
@@ -146,10 +142,6 @@
 }
 .arreglo__flotante button:disabled {
   opacity: 0.35;
-}
-.arreglo__flotante button[aria-checked="true"] {
-  color: var(--color-neutral-0);
-  background: var(--color-unitam-navy);
 }
 .arreglo__porcentaje {
   font-variant-numeric: tabular-nums;
@@ -360,36 +352,153 @@
   }
 }
 
-/* Retocar aquí (2026-11-25): recorte, luz y herramientas locales, sin API. */
-.arreglo__deslizadores {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px var(--space-3);
-}
-.arreglo__deslizadores label {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  font-size: 0.72rem;
-  color: var(--color-neutral-500);
-}
-.arreglo__deslizadores input {
-  width: 100%;
-  min-height: 28px;
-  accent-color: var(--color-unitam-navy);
-}
-.arreglo__herramientas {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
-  gap: 6px;
-}
-.arreglo__herramientas .arreglo__secundario {
-  min-height: 40px;
-}
-.arreglo__herramientas .arreglo__secundario:disabled {
-  opacity: 0.5;
-}
 .arreglo__error {
   font-size: 0.78rem;
   color: var(--color-danger-500);
+}
+
+/* El recorte (Diego, 2026-11-30: «solo permíteles RECORTAR»). Ocupa el lugar
+ * del lienzo: la imagen entera con el rectángulo encima; afuera, velado. */
+.recorte {
+  display: flex;
+  flex: 1;
+  min-height: 380px;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.recorte__lienzo {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  border-radius: var(--radius-card);
+  background-color: var(--color-neutral-100);
+  overflow: hidden;
+}
+.recorte__marco {
+  position: relative;
+  display: inline-block;
+  touch-action: none;
+  user-select: none;
+}
+.recorte__foto {
+  display: block;
+  max-width: 100%;
+  max-height: min(56vh, 560px);
+  object-fit: contain;
+  pointer-events: none;
+}
+.recorte__caja {
+  position: absolute;
+  cursor: move;
+  border: 2px solid var(--color-neutral-0);
+  outline: 1px solid var(--color-unitam-navy);
+  box-shadow: 0 0 0 9999px color-mix(in oklab, var(--color-neutral-900) 50%, transparent);
+  touch-action: none;
+}
+.recorte__caja:focus-visible {
+  outline: 3px solid var(--color-unitam-azure);
+  outline-offset: 2px;
+}
+/* Cuadrícula de tercios, sólo mientras se arrastra. */
+.recorte__tercios {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      to right,
+      transparent calc(33.333% - 0.5px),
+      color-mix(in oklab, var(--color-neutral-0) 75%, transparent) calc(33.333% - 0.5px),
+      color-mix(in oklab, var(--color-neutral-0) 75%, transparent) calc(33.333% + 0.5px),
+      transparent calc(33.333% + 0.5px),
+      transparent calc(66.666% - 0.5px),
+      color-mix(in oklab, var(--color-neutral-0) 75%, transparent) calc(66.666% - 0.5px),
+      color-mix(in oklab, var(--color-neutral-0) 75%, transparent) calc(66.666% + 0.5px),
+      transparent calc(66.666% + 0.5px)
+    ),
+    linear-gradient(
+      to bottom,
+      transparent calc(33.333% - 0.5px),
+      color-mix(in oklab, var(--color-neutral-0) 75%, transparent) calc(33.333% - 0.5px),
+      color-mix(in oklab, var(--color-neutral-0) 75%, transparent) calc(33.333% + 0.5px),
+      transparent calc(33.333% + 0.5px),
+      transparent calc(66.666% - 0.5px),
+      color-mix(in oklab, var(--color-neutral-0) 75%, transparent) calc(66.666% - 0.5px),
+      color-mix(in oklab, var(--color-neutral-0) 75%, transparent) calc(66.666% + 0.5px),
+      transparent calc(66.666% + 0.5px)
+    );
+}
+/* Asas de 44 px (blanco de toque); se ve un punto de 18 px al centro. */
+.recorte__asa {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  touch-action: none;
+}
+.recorte__asa::after {
+  content: "";
+  position: absolute;
+  inset: 13px;
+  border-radius: var(--radius-pill);
+  background: var(--color-neutral-0);
+  border: 2px solid var(--color-unitam-navy);
+  box-shadow: var(--shadow-md);
+}
+.recorte__asa--no {
+  left: 0;
+  top: 0;
+  cursor: nwse-resize;
+}
+.recorte__asa--n {
+  left: 50%;
+  top: 0;
+  cursor: ns-resize;
+}
+.recorte__asa--ne {
+  left: 100%;
+  top: 0;
+  cursor: nesw-resize;
+}
+.recorte__asa--e {
+  left: 100%;
+  top: 50%;
+  cursor: ew-resize;
+}
+.recorte__asa--se {
+  left: 100%;
+  top: 100%;
+  cursor: nwse-resize;
+}
+.recorte__asa--s {
+  left: 50%;
+  top: 100%;
+  cursor: ns-resize;
+}
+.recorte__asa--so {
+  left: 0;
+  top: 100%;
+  cursor: nesw-resize;
+}
+.recorte__asa--o {
+  left: 0;
+  top: 50%;
+  cursor: ew-resize;
+}
+.recorte__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.recorte__medida {
+  margin-right: auto;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-neutral-500);
+}
+.recorte__aplicar {
+  width: auto;
+  padding: 0 var(--space-4);
 }

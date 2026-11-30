@@ -85,31 +85,18 @@ test("resumen → LOGOTIPO → editar logotipo → recorte a mano invalida lo ge
   /* Editar logotipo, sobre la imagen original. */
   await ventana.getByTestId("editar-logotipo-foto").click();
   await expect(ventana.getByTestId("editar-logotipo-original")).toBeVisible();
-  /* `cruzarElMarcado` toca solo «Usar toda la imagen»: aquí se marca a mano. */
-  await page.removeLocatorHandler(page.getByTestId("recorte-toda"));
-  await ventana.getByTestId("editar-logotipo-recortar").click();
-  await expect(ventana.getByTestId("editar-logotipo-recorte")).toBeVisible();
-  /* El recuadro SE MUEVE antes de procesar: el recorte cambia de verdad. */
-  const caja = ventana.getByTestId("recorte-caja");
-  await expect(caja).toBeVisible();
-  const cajaAntes = await caja.boundingBox();
-  await caja.focus();
-  for (let i = 0; i < 12; i++) await page.keyboard.press("Shift+ArrowLeft");
-  for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowRight");
-  const cajaDespues = await caja.boundingBox();
-  expect(cajaDespues!.width).toBeLessThan(cajaAntes!.width - 5);
-
+  /* Sin «Recortar a mano» desde el 2026-11-30 (Diego: «solo permíteles
+   * RECORTAR»; el único recorte vive en el arreglo, v44-p9). Para cambiar el
+   * arte aquí se usa la imagen del cliente tal cual. */
   /* Ya generado: UN solo aviso, con la caja de la app (no window.confirm). */
   let dialogosDelNavegador = 0;
   page.on("dialog", (d) => {
     dialogosDelNavegador++;
     void d.dismiss();
   });
-  await ventana.getByTestId("recorte-procesar").click();
+  await ventana.getByTestId("editar-logotipo-tal-cual").click();
   await expect(page.getByTestId("editar-logotipo-confirmar")).toBeVisible();
   await page.getByTestId("editar-logotipo-confirmar-si").click();
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
-  await page.getByTestId("resultado-seguir").click();
   expect(dialogosDelNavegador).toBe(0);
   await expect(page.getByTestId("editar-logotipo-confirmar")).toHaveCount(0);
 
@@ -199,17 +186,9 @@ async function retomarAlResumen(page: Page) {
  * (x 180–420) → «Necesitamos otra foto»; y achicar desde la sugerida parte
  * el logotipo igual. Ahora se espera la sugerencia y se agranda un poco: sigue
  * siendo un recorte a mano y el logotipo queda entero adentro. */
-async function recortarAMano(page: Page, ventana: ReturnType<Page["getByTestId"]>) {
-  await page.removeLocatorHandler(page.getByTestId("recorte-toda"));
-  await ventana.getByTestId("editar-logotipo-recortar").click();
-  const caja = ventana.getByTestId("recorte-caja");
-  await expect(caja).toBeVisible();
-  await expect(caja).toHaveClass(/rm-caja--sugerida/, { timeout: 15_000 });
-  const antes = await caja.getAttribute("data-caja");
-  await caja.focus();
-  for (let i = 0; i < 3; i++) await page.keyboard.press("Shift+ArrowRight");
-  await expect(caja).not.toHaveAttribute("data-caja", antes!);
-  await ventana.getByTestId("recorte-procesar").click();
+async function recortarAMano(_page: Page, ventana: ReturnType<Page["getByTestId"]>) {
+  /* Sin «Recortar a mano» (2026-11-30): la imagen del cliente tal cual. */
+  await ventana.getByTestId("editar-logotipo-tal-cual").click();
 }
 
 test("desde el MENÚ del logo en el estudio de bordado: Editar logotipo → recortar → guardar", async ({
@@ -238,8 +217,6 @@ test("desde el MENÚ del logo en el estudio de bordado: Editar logotipo → reco
   await recortarAMano(page, panel);
   await expect(page.getByTestId("editar-logotipo-confirmar")).toContainText(/1 prenda/);
   await page.getByTestId("editar-logotipo-confirmar-si").click();
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
-  await page.getByTestId("resultado-seguir").click();
   await expect(ventana).toHaveAttribute("data-generado", "false");
 });
 
@@ -353,17 +330,11 @@ test("dos prendas con el mismo logo, sólo la OTRA generada: el aviso sale y amb
   /* Aquí hace falta un arte DISTINTO: el recorte que deja el logotipo entero
    * (`recortarAMano`) da el mismo PNG y no es un cambio. Este recorte achica
    * desde la imagen completa, como antes. PENDIENTE (24-nov): no es estable. */
-  await page.removeLocatorHandler(page.getByTestId("recorte-toda"));
-  await ventana.getByTestId("editar-logotipo-recortar").click();
-  await ventana.getByTestId("recorte-caja").focus();
-  for (let i = 0; i < 50; i++) await page.keyboard.press("Shift+ArrowLeft");
-  await ventana.getByTestId("recorte-procesar").click();
+  await ventana.getByTestId("editar-logotipo-tal-cual").click();
   const aviso = page.getByTestId("editar-logotipo-confirmar");
   await expect(aviso).toBeVisible();
   await expect(aviso).toContainText(/Se volverá a generar 1 prenda/);
   await page.getByTestId("editar-logotipo-confirmar-si").click();
-  await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });
-  await page.getByTestId("resultado-seguir").click();
   await ventana.getByTestId("estudio-de-la-prenda-listo").click();
   await expect(ventana).toHaveCount(0);
 
