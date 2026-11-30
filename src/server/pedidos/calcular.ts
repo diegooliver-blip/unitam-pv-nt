@@ -307,7 +307,7 @@ export function calcularPedido(
     avisos.push("El recorte de manga es gratis: se anota para producción.");
   if (partidas.some((p) => p.express))
     avisos.push(
-      "Pedido Fast: +$40 por logotipo y +$50 por digitalización (IVA incluido); textos, cintas, corte de manga y recodificaciones no llevan Fast.",
+      "Super Fast: +$40 por logotipo y +$50 por digitalización (IVA incluido); textos, cintas, corte de manga y recodificaciones no llevan Fast.",
     );
 
   const montos: MontosCalculados = {

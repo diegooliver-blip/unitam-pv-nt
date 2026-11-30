@@ -215,7 +215,7 @@ export const SITUACIONES: Situacion[] = [
         `${formatoMXN(CARGO_DIGITALIZACION)} + IVA una sola vez por logotipo, técnica y tamaño en todo el ` +
         `pedido, no por prenda —un logotipo del catálogo en su misma técnica y tamaño no la paga; un arte ` +
         `nuevo o un cambio de técnica (también de bordado a estampado) sí, y un cambio de tamaño lo confirma ` +
-        `Diseño—. El recorte de manga es gratis: se anota para producción, ${SIN_COSTO}. El pedido Fast ` +
+        `Diseño—. El recorte de manga es gratis: se anota para producción, ${SIN_COSTO}. El Super Fast ` +
         `también se anota, ${SIN_COSTO_POR_AHORA}: todavía no existe su artículo en el ERP.` +
         (c.conPartidas && !c.cargos ? " Puedo decirte cuáles trae este pedido." : ""),
       chips: ["¿Cuánto es el total?", "Ver el desglose"],
@@ -344,7 +344,7 @@ export const SITUACIONES: Situacion[] = [
     responder: (c) => ({
       texto:
         `Los tiempos de producción no los tengo confirmados por UNITAM, así que no te voy a dar una fecha. ` +
-        `Lo que sí existe es el pedido Fast, ${SIN_COSTO_POR_AHORA}` +
+        `Lo que sí existe es el Super Fast, ${SIN_COSTO_POR_AHORA}` +
         (c.partidaId ? ", y te lo puedo activar en este pedido" : "") +
         `. La fecha te la confirma tu asesor.`,
       chips: c.partidaId ? ["Actívalo Fast", "Llamar a un asesor"] : ["Llamar a un asesor"],
@@ -357,7 +357,7 @@ export const SITUACIONES: Situacion[] = [
     cuando: (c) => c.partidaId != null,
     responder: (c) => ({
       texto:
-        `Va, marco la partida como pedido Fast, ${SIN_COSTO_POR_AHORA}: se anota para producción y no suma ` +
+        `Va, marco la partida como Super Fast, ${SIN_COSTO_POR_AHORA}: se anota para producción y no suma ` +
         `al total mientras no exista su artículo en el ERP. ` +
         `El plazo lo confirma tu asesor.`,
       accion: { tipo: "express", partidaId: c.partidaId!, activo: true },

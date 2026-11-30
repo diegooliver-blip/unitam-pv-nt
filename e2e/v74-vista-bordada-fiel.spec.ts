@@ -71,7 +71,7 @@ for (const polo of POLOS)
     await page.getByPlaceholder(/Buscar: playera, polo/i).fill(polo.sku);
     await page.locator(`img[src*='/prendas/${polo.sku}']`).first().click();
     await (await abrirTalla(page, "CH")).fill("2");
-    await page.getByRole("button", { name: "Bordar", exact: true }).click();
+    await page.locator("button[data-bordar]").click();
 
     await subir(page, KINGSTON!, "kingston.jpeg");
     await page.getByTestId("otro-logotipo").getByTestId("agregar-otro-logotipo").click();

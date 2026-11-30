@@ -107,7 +107,7 @@ export type ResumenDeLaHoja = {
   /** Las cintas no se capturan todavía en la plataforma (`costoCintas`). */
   cintas: { piezas: number | null; importe: number };
   cargosDePrenda: { importe: number };
-  /** PEDIDO FAST (2026-11-24, vuelta 2): su propio renglón dentro de las
+  /** SUPER FAST (2026-11-24, vuelta 2): su propio renglón dentro de las
    *  personalizaciones, junto a «Total de logos». Antes iba en «otros», debajo
    *  de las digitalizaciones y con «+ IVA» en la columna con IVA: el total
    *  subía $40 y el desglose no decía dónde. `null` sin Fast. */
@@ -298,9 +298,9 @@ export function hojaDelPedido(
     importe: sumar(...cobradas.map((d) => d.importe ?? 0)),
     porConfirmar: nota.digitalizaciones.filter((d) => d.estado === "por-confirmar").length,
   };
-  /* El Fast sale de «otros» (lo arma `presentarCobro` como «Pedido Fast (n
+  /* El Fast sale de «otros» (lo arma `presentarCobro` como «Super Fast (n
    * logotipos · m digitalizaciones) · + IVA») y queda en su renglón. */
-  const lineaFast = nota.otros.find((o) => /^Pedido Fast\b/.test(o.texto)) ?? null;
+  const lineaFast = nota.otros.find((o) => /^Super Fast\b/.test(o.texto)) ?? null;
   const otrosSinFast = nota.otros.filter((o) => o !== lineaFast);
   const cuenta = (re: RegExp) => Number(re.exec(lineaFast?.texto ?? "")?.[1] ?? 0);
   const fast = lineaFast

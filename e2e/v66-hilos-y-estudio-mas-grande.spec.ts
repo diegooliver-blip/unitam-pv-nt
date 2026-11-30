@@ -33,7 +33,7 @@ test("hilos del pedido: sin cuenta ni tira, botones navy lisos y «Siguiente» g
   await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("1");
-  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await page.locator("button[data-bordar]").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
   const png = await pngDeLogo(page, {
     ancho: 600,
@@ -82,7 +82,7 @@ test("estudio: soltar un logotipo acerca la lente y luego la regresa", async ({ 
   await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("1");
-  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await page.locator("button[data-bordar]").click();
   await page.getByTestId("ver-indice").click();
   await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
   await page.locator('[data-testid="de-donde-sale"] ul button').first().click({ timeout: 15_000 });
@@ -139,7 +139,7 @@ for (const [w, h] of [
     await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
     await page.locator("img[src*='/prendas/']").first().click();
     await (await abrirTalla(page)).fill("1");
-    await page.getByRole("button", { name: "Bordar", exact: true }).click();
+    await page.locator("button[data-bordar]").click();
     const png = await pngDeLogo(page, {
       ancho: 600,
       alto: 600,

@@ -34,7 +34,7 @@ test("logo nuevo: descripción y tela de muestra se capturan en el cierre", asyn
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page, 0)).fill("1");
   await (await abrirTalla(page, 1)).fill("2");
-  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await page.locator("button[data-bordar]").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', FOTO);
   await expect(page.getByTestId("resultado-del-logotipo")).toBeVisible({ timeout: 120_000 });

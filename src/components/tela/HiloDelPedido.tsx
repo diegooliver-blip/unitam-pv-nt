@@ -76,10 +76,10 @@ export function etiquetasDelPedido(p: Pedido): EtiquetaHilo[] {
     if (conBordado > 0 || alguienDijo) {
       out.push({
         paso: "bordado",
-        titulo: "Bordado",
+        titulo: "Logotipo",
         /* Forma corta (Diego, 2026-11-14): «Bordado: 1 de 1» cabe en iPad sin
          * cortarse ni repetir «bordado». */
-        valor: conBordado > 0 ? `${conBordado} de ${prendas}` : "Sin bordado",
+        valor: conBordado > 0 ? `${conBordado} de ${prendas}` : "Sin logotipo",
       });
     }
   }
@@ -133,7 +133,7 @@ export function faltaParaElPaso(
 const PASOS_DEL_HILO: { paso: PasoDelHilo; titulo: string }[] = [
   { paso: "cliente", titulo: "Cliente" },
   { paso: "prendas", titulo: "Prendas" },
-  { paso: "bordado", titulo: "Bordado" },
+  { paso: "bordado", titulo: "Logotipo" },
   { paso: "total", titulo: "Total" },
 ];
 
@@ -145,7 +145,7 @@ function pasoCerrado(e: EtiquetaHilo, reales: readonly EtiquetaHilo[]): boolean 
   if (e.falta?.length || e.pendientes) return false;
   if (e.paso === "bordado") {
     const m = /^(\d+) de (\d+)$/.exec(e.valor);
-    return e.valor === "Sin bordado" || Boolean(m && m[1] === m[2]);
+    return e.valor === "Sin logotipo" || Boolean(m && m[1] === m[2]);
   }
   return true;
 }

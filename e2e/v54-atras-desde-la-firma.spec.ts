@@ -48,7 +48,7 @@ async function hastaLaFirma(page: Page) {
   await altaRapida(page, "CLIENTE ATRAS FIRMA");
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("2");
-  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await page.locator("button[data-bordar]").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
   const png = await artePng(page);
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {

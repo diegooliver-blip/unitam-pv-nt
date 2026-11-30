@@ -20,7 +20,7 @@ test("logo de otra sucursal sin posición: Tamaño y ajustes abre y Generar avan
   await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("1");
-  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await page.locator("button[data-bordar]").click();
   await page.getByTestId("ver-indice").click();
   await page.getByPlaceholder(/IMSS, PEMEX, TELCEL/).fill("IMSS");
   const vivo = page.locator('[data-testid="logotipo-en-vivo"][data-estado="recodificacion"]');

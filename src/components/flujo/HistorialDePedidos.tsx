@@ -373,7 +373,7 @@ function FilaDelPedido({
                   </dd>
                 </div>
                 <div>
-                  <dt>Pedido Fast</dt>
+                  <dt>Super Fast</dt>
                   <dd>{res.fast == null ? "Sin dato" : res.fast ? "Sí" : "No"}</dd>
                 </div>
                 {res.servicios.length > 0 && (

@@ -27,7 +27,7 @@ Cada renglón de talla lleva su propio juego de logotipos. Es lo que permite 5
 polos M con IMSS, PEMEX y TELCEL y 8 XL del mismo modelo con Alpura, CFE y
 Telmex, sin duplicar la prenda.
 
-## PENDIENTE DE UNITAM · plazo del pedido Fast
+## PENDIENTE DE UNITAM · plazo del Super Fast
 
-El pedido Fast existe (sin costo por ahora), pero el plazo comprometido (24 h, 48 h)
+El Super Fast existe (sin costo por ahora), pero el plazo comprometido (24 h, 48 h)
 no está confirmado por el negocio. RENO no promete tiempos.

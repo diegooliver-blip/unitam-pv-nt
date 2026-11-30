@@ -31,7 +31,7 @@ async function alResultado(page: Page) {
   await page.getByPlaceholder(/Buscar: playera, polo/i).fill("PLCSTPCJ6301C");
   await page.locator(`img[src*='/prendas/PLCSTPCJ6301C']`).first().click();
   await (await abrirTalla(page, "CH")).fill("2");
-  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await page.locator("button[data-bordar]").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {
     name: "bimbo.jpeg",

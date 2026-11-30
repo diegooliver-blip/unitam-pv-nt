@@ -41,9 +41,10 @@ export const TEXTOS = {
       `Personalizar logotipo (${n} ${n === 1 ? "falta" : "faltan"})`,
     numero: (n: number) => `Logotipo ${n}`,
   },
-  /** La marca de entrega rápida del ERP (`@pSuperFast`). DEFINIDO 2026-10-08. */
+  /** La marca de entrega rápida del ERP (`@pSuperFast`). Diego, 2026-11-30:
+   *  «el pedido se llama super fast» (antes «Super Fast», 2026-10-08). */
   fast: {
-    nombre: "Pedido Fast",
+    nombre: "Super Fast",
   },
   /** Procedencia honesta, en lenguaje de mostrador. Nunca «DEMO». */
   procedencia: {
@@ -93,8 +94,8 @@ export const TERMINOS_OBSOLETOS: readonly TerminoObsoleto[] = [
     usar: "«Personalizar logotipo»",
   },
   { concepto: "Logotipo", patron: palabra("logos?"), usar: "«logotipo»" },
-  { concepto: "Pedido Fast", patron: palabra("express"), usar: "«Pedido Fast»" },
-  { concepto: "Pedido Fast", patron: palabra("pedido FAST", ""), usar: "«Pedido Fast»" },
+  { concepto: "Super Fast", patron: palabra("express"), usar: "«Super Fast»" },
+  { concepto: "Super Fast", patron: palabra("pedido fast"), usar: "«Super Fast»" },
   { concepto: "Procedencia", patron: palabra("DEMO|demo", ""), usar: "«por confirmar»" },
   { concepto: "Procedencia", patron: palabra("demostración"), usar: "«por confirmar»" },
   { concepto: "Inicio", patron: palabra("bienvenida"), usar: "«Inicio»" },

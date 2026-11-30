@@ -22,7 +22,7 @@ async function hastaElCodigo(page: Page) {
   await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page, "CH")).fill("1");
-  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await page.locator("button[data-bordar]").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
   await page.getByRole("button", { name: /Con QR desde su celular/i }).click();
   await expect(page.getByTestId("llega-del-celular")).toBeVisible();

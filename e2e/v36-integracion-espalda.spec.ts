@@ -35,7 +35,7 @@ test("polo: «+posiciones» de la espalda enseña sus regiones del ERP y se elig
   await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("1");
-  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await page.locator("button[data-bordar]").click();
   /* LOGOTIPO PRIMERO (Diego, 2026-10-15): el estudio abre en 4.1 Logotipo y
    * «Dónde va» (4.2) llega tras elegir qué se borda. Un LOGOTIPO de la base,
    * no un texto: con texto la espalda sólo enseña sus posiciones de texto (2) y

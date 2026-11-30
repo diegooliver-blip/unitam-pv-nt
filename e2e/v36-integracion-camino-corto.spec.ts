@@ -90,7 +90,7 @@ async function hastaElArte(page: Page) {
 
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("1");
-  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await page.locator("button[data-bordar]").click();
   await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
 
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();

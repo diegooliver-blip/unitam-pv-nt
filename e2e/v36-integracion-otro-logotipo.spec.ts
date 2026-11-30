@@ -39,7 +39,7 @@ test("paso 3: tres logotipos distintos (tope de 10 por pedido), cada uno en su p
   await page.getByPlaceholder(/Buscar: playera, polo/i).fill("POLO UNITAM");
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page, "CH")).fill("1");
-  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await page.locator("button[data-bordar]").click();
 
   /* Logo 1 en el pecho izquierdo. */
   await subir(page, "#c0392b", "logo-1.png");

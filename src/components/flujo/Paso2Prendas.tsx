@@ -1544,7 +1544,7 @@ function FichaPrenda({
               data-avanza="si"
               data-bordar=""
             >
-              Bordar
+              {TEXTOS.logotipo.personalizar}
             </button>
           </footer>
         </section>

@@ -145,7 +145,7 @@ export type PedidoPvArmado = {
 const r2 = (n: number): number => Math.round(n * 100) / 100;
 
 export const MOTIVO_CARGO_SIN_SKU = (concepto: string, monto: number) =>
-  `«${concepto}» ($${monto.toFixed(2)}) no tiene artículo de servicio en el ERP (IV00101 sin SKU de Pedido Fast ni de recorte de manga, consultado 2026-10-08): no viaja como partida de pvpedmod y su monto está por confirmar`;
+  `«${concepto}» ($${monto.toFixed(2)}) no tiene artículo de servicio en el ERP (IV00101 sin SKU de Super Fast ni de recorte de manga, consultado 2026-10-08): no viaja como partida de pvpedmod y su monto está por confirmar`;
 
 export function armarPedidoPv(
   entrada: EntradaPedidoPv,
@@ -207,7 +207,7 @@ export function armarPedidoPv(
     falta("pvpedmod.cargo", MOTIVO_CARGO_SIN_SKU(c.concepto, c.monto));
   }
 
-  /* PEDIDO FAST (Diego, 2026-11-24): NO es cargo sin SKU. El recargo
+  /* SUPER FAST (Diego, 2026-11-24): NO es cargo sin SKU. El recargo
    * (`cargoFastDelPedido`, pvPrecioSF) va DENTRO del precio unitario de cada
    * bordado de logotipo y de la digitalización (partidas.ts), como lo graba el
    * NT; por eso Σ pvPedKitLog + Σ pvpedmod ya lo traen y cuadran con el

@@ -16,7 +16,7 @@ de cada botón contenga su texto visible. Inventario completo: `docs/inventario-
 - Frases cortas; una idea por frase.
 - Botones: verbo + objeto («Agregar al pedido», «Vaciar pedido», «Personalizar logotipo»).
 - Los títulos dicen dónde estás («¿Así va tu pedido?», «Pedido»).
-- Mayúscula sólo al inicio («Pedido Fast» es nombre propio del servicio).
+- Mayúscula sólo al inicio («Super Fast» es nombre propio del servicio).
 - Lo que no tiene fuente se dice en lenguaje de mostrador: «por confirmar», «precio estimado»,
   «foto de referencia». Nunca «DEMO» frente al cliente.
 - Los identificadores, testids y claves de datos no cambian (`carrito-partida`, `vaciar-carrito`,
@@ -32,7 +32,7 @@ de cada botón contenga su texto visible. Inventario completo: `docs/inventario-
 | El elemento que se borda | **Logotipo** | El arte (del catálogo del ERP o el que trae el cliente) o el texto que va en una posición. | «Logo», «logos» | «Logotipo 2», «Total de logotipos», «¿Quitar el logotipo IMSS…?» |
 | La técnica | **bordado** | Cómo se aplica el logotipo a la prenda. Se usa para hablar de la técnica, del precio del bordado y del estudio. | — (no es sinónimo de «logotipo») | «Lista del bordado», «Bordado firmado por el cliente» |
 | La acción de poner logotipos | **Personalizar logotipo** | Abre el estudio en una prenda: elegir el logotipo o el texto, la posición y el tamaño. | «Personalizar el bordado», «Personalizar bordado», «Editar bordado», «Editar logotipo nuevo», «Personaliza con tu logo» | En cada prenda del pedido: «Personalizar logotipo»; al pie: «Personalizar logotipo (2 faltan)» |
-| La entrega rápida | **Pedido Fast** | La marca que viaja al ERP como `@pSuperFast='S'` (`pvpedidos.paquete`). DEFINIDO 2026-10-08 y 2026-11-24. «Super Fast» sólo cuando se cita el calendario o el mensaje del ERP. | «express», «Pedido FAST» | «Pedido Fast · N logotipos», «Este pedido no entra al Pedido Fast» |
+| La entrega rápida | **Super Fast** | La marca que viaja al ERP como `@pSuperFast='S'` (`pvpedidos.paquete`). DEFINIDO 2026-10-08 y 2026-11-24. «Super Fast» sólo cuando se cita el calendario o el mensaje del ERP. | «express», «Pedido FAST» | «Super Fast · N logotipos», «Este pedido no entra al Super Fast» |
 | Procedencia de un dato sin fuente | **por confirmar** · **precio estimado** · **foto de referencia** | Lo que todavía no sale de una fuente de UNITAM se marca, en pantalla y en el PDF. | «DEMO», «demo», «dato de demostración» | Marca «por confirmar» junto a un cargo; «POR CONFIRMAR» en el PDF |
 | Los dos momentos | **Armar** · **Cerrar** | Armar: cliente, prendas y logotipos. Cerrar: revisar, firmar y levantar. | «Paso 1…4», «Cliente → Prendas → Bordado → Cerrar» como pasos numerados | Guía de RENO «Dos momentos: Armar y Cerrar» |
 | La primera pantalla | **Inicio** | «¿Ya es cliente o es la primera vez?» | «Bienvenida» | «Atrás · Inicio», «Volver al inicio» |
@@ -58,9 +58,9 @@ de cada botón contenga su texto visible. Inventario completo: `docs/inventario-
 | Marca de dato sin fuente (pantalla) | demo | **por confirmar** |
 | Marca de dato sin fuente (PDF) | DEMO | **POR CONFIRMAR** |
 | PDF | «… es un cargo DEMO …» · Simulación (preview) | «… es un cargo por confirmar …» · Simulación sobre la prenda |
-| Avisos del Pedido Fast (10) | «… pedidos express», «deja de ser express»… | «… Pedido Fast», «deja de ser Pedido Fast»… |
-| Aviso del Pedido Fast (rótulo) | Pedido Fast · Super Fast | Pedido Fast |
-| Historial de pedidos | Pedido FAST | Pedido Fast |
+| Avisos del Super Fast (10) | «… pedidos express», «deja de ser express»… | «… Super Fast», «deja de ser Super Fast»… |
+| Aviso del Super Fast (rótulo) | Super Fast · Super Fast | Super Fast |
+| Historial de pedidos | Pedido FAST | Super Fast |
 | Hoja del pedido (cierre) | Total de logos | Total de logotipos |
 | Cierre: alta y telas de muestra | Logo 1 · «Falta una tela válida en logo 1» | Logotipo 1 · «… en logotipo 1» |
 | Solicitud de logotipo | Logo 1: falta cerrar… | Logotipo 1: falta cerrar… |

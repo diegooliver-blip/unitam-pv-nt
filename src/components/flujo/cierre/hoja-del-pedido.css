@@ -914,7 +914,7 @@
   font-weight: 600;
 }
 
-/* Pedido Fast y lista para todo (2026-11-24): una franja sobre la tabla. */
+/* Super Fast y lista para todo (2026-11-24): una franja sobre la tabla. */
 .hoja-resumen__ajustes {
   display: flex;
   flex-wrap: wrap;

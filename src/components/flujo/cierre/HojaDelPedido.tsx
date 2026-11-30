@@ -454,7 +454,7 @@ export function HojaDelPedido() {
           </div>
           <p className="hoja-resumen__nota">Sólo para consulta; el pedido se registra con IVA.</p>
         </div>
-        {/* PEDIDO FAST y LISTA PARA TODO (Diego, 2026-11-24): viven aquí, en la
+        {/* SUPER FAST y LISTA PARA TODO (Diego, 2026-11-24): viven aquí, en la
          * hoja final, y aplican al PEDIDO. El Fast suma +$40 por logotipo y
          * +$50 por digitalización (con IVA; `cargoFastDelPedido`); la lista se
          * aplica a todas las prendas y luego cada una se edita como siempre. */}
@@ -471,7 +471,7 @@ export function HojaDelPedido() {
               }}
             />
             <span>
-              <strong>Pedido Fast</strong>
+              <strong>Super Fast</strong>
               <small>+$40 por logotipo · +$50 por digitalización (IVA incluido)</small>
             </span>
           </label>
@@ -534,7 +534,7 @@ export function HojaDelPedido() {
             {resumen.fast && vista.fast && (
               <tr className="hoja-resumen__hijo" data-testid="hoja-renglon-fast">
                 <td>
-                  Pedido Fast · {n(resumen.fast.logotipos)}{" "}
+                  Super Fast · {n(resumen.fast.logotipos)}{" "}
                   {resumen.fast.logotipos === 1 ? "logotipo" : "logotipos"}
                   {resumen.fast.digitalizaciones > 0 &&
                     ` · ${n(resumen.fast.digitalizaciones)} ${

@@ -15,7 +15,7 @@ async function pedidoHastaElCierre(page: Page) {
   /* Veinticinco piezas en un solo gesto: la cantidad por talla ya no son
    * burbujas que suman, es un campo donde se escribe el número. */
   await (await abrirTalla(page)).fill("25");
-  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await page.locator("button[data-bordar]").click();
   /* «Bordar» agrega la prenda y abre el estudio con ella. «Al carrito»
    * ya no lo abre: se queda en el catálogo para seguir agregando prendas. */
 

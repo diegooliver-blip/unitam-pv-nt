@@ -1038,7 +1038,7 @@ export function MenuDeTamano({
                 <label className="menu-tam__fast">
                   <input type="checkbox" checked={express.activo} onChange={express.onCambiar} />
                   <span>
-                    <Zap aria-hidden className="menu-tam__ico" /> Pedido Fast ·{" "}
+                    <Zap aria-hidden className="menu-tam__ico" /> Super Fast ·{" "}
                     {SIN_COSTO_POR_AHORA}
                   </span>
                 </label>

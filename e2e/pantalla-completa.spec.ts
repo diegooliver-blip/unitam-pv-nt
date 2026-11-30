@@ -34,7 +34,7 @@ test("el ajuste del bordado pasa dentro del formulario, sin tapar el pedido", as
   await page.locator("img[src*='/prendas/']").first().click();
   /* La cantidad por talla ya no son burbujas: es un campo por talla. */
   await (await abrirTalla(page)).fill("1");
-  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await page.locator("button[data-bordar]").click();
   /* «Bordar» agrega la prenda y abre el estudio con ella. «Al carrito»
    * ya no lo abre: se queda en el catálogo para seguir agregando prendas. */
   await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();

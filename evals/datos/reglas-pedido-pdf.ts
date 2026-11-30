@@ -310,7 +310,7 @@ async function correr(): Promise<void> {
     ["el recorte de manga, anotado sin costo (Diego 2026-10-08)", "Recorte de manga"],
     [
       "el pedido Fast con su recargo (Diego 2026-11-24: +$40 logotipo, +$50 digitalización)",
-      "Pedido Fast (",
+      "Super Fast (",
     ],
     ["la huella del simulador que no existe", SIN_SIMULADOR],
     ["la constancia NOM-151 que nadie selló", SIN_CONSTANCIA],

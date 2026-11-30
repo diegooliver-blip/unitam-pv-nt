@@ -3016,3 +3016,11 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   PROPUESTO → «sin validar», sin bloqueo. e2e `v44-p7-aviso-en-estudio.spec.ts`.
 - **Glosario del estudio aplicado:** tuteo al salir del estudio, «Logotipo» en vez de «Logo», `h2`
   «Personalizar logotipo». El barandal de vocabulario ya vigila el estudio.
+
+## 2026-11-30 (noche) · Nombres: Super Fast, «Personalizar logotipo» y «Logotipo» en el encabezado
+
+- **El pedido rápido se llama «Super Fast»** (Diego, 30-nov: «el pedido se llama super fast»). Reemplaza «Pedido Fast»
+  (2026-10-08 / 2026-11-24) en todo texto visible; el barandal de vocabulario marca «Pedido Fast» y «express» como obsoletos.
+- **El botón «Bordar» de la hoja de la prenda dice «Personalizar logotipo»** y el paso «Bordado» de la barra del
+  encabezado dice «Logotipo» (con «Sin logotipo»), por orden de Diego del 30-nov. Sólo cambian las palabras; el
+  diseño del encabezado no se toca.

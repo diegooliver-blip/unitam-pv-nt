@@ -37,7 +37,7 @@ async function hastaElPaso3(page: Page) {
    * y no la primera (XS): desde el volcado real del ERP, pecho izquierdo del
    * Polo no tiene medida capturada en XS y el estudio no da respuesta. */
   await (await abrirTalla(page, "CH")).fill("1");
-  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await page.locator("button[data-bordar]").click();
   /* «Bordar» agrega la prenda y abre el estudio con ella. «Al carrito»
    * ya no lo abre: se queda en el catálogo para seguir agregando prendas. */
   await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
@@ -256,7 +256,7 @@ test("una prenda sin posiciones en el catálogo lo dice antes de que nadie firme
   );
   if (!abierta) await page.locator("ul.grid > li button").first().click();
   await (await abrirTalla(page)).fill("1");
-  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await page.locator("button[data-bordar]").click();
   await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
   /* DESDE LOS SUB-PASOS DEL ESTUDIO (2026-10-20) «¿Dónde va el bordado?» vive
    * en «2 Estudio de bordado», que no abre sin un logotipo o texto (1

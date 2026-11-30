@@ -28,7 +28,7 @@ No son banderas guardadas: se derivan del pedido cada vez.
   un logotipo del catálogo se confirma con Diseño y no suma mientras tanto. El
   monto es el del artículo de la técnica en la lista oficial, más IVA; el
   cierre lo enseña en su propia partida «Digitalizaciones».
-- **Pedido Fast**: se marca por partida y se anota para producción, sin costo
+- **Super Fast**: se marca por partida y se anota para producción, sin costo
   por ahora: no existe su artículo en el ERP, así que no suma al total.
 
 ## Ningún monto lo calcula el chat

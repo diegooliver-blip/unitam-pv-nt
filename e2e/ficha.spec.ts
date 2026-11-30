@@ -79,7 +79,7 @@ test("el pedido dice qué le falta desde el primer momento, no al cerrar", async
   const h = hilo(page);
   await expect(h.getByRole("button", { name: /^Cliente: CLIENTE DE PRUEBA/ })).toBeVisible();
   await expect(h.getByRole("button", { name: /^Prendas: Sin prendas/ })).toBeVisible();
-  await expect(h.getByRole("button", { name: /^Bordado: Falta: elegir prendas/ })).toBeVisible();
+  await expect(h.getByRole("button", { name: /^Logotipo: Falta: elegir prendas/ })).toBeVisible();
   await expect(h.getByRole("button", { name: /^Total: Falta: elegir prendas/ })).toBeVisible();
   await expect(h.getByRole("status")).toHaveText(/1 de 4 pasos cerrados/);
 });

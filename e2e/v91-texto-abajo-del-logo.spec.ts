@@ -124,7 +124,7 @@ test("camisa: logo pecho izq + texto 2 renglones ABAJO tocando la zona de abajo"
   await page.getByRole("button", { name: /GENERAR MI BORDADO/i }).click();
   await page.getByRole("button", { name: /Revisar y firmar/i }).click({ timeout: 60_000 });
   await expect(page.getByTestId("resumen-costos")).toBeVisible({ timeout: 20_000 });
-  /* 5b · Pedido Fast en la hoja: su renglón explícito junto a los logotipos
+  /* 5b · Super Fast en la hoja: su renglón explícito junto a los logotipos
    * (+$40 por logotipo × pieza y +$50 por la digitalización del arte nuevo, con IVA), y los renglones suman el total. */
   const fast = page.getByTestId("hoja-pedido-fast");
   await expect(fast).toBeEnabled();
@@ -133,7 +133,7 @@ test("camisa: logo pecho izq + texto 2 renglones ABAJO tocando la zona de abajo"
     const total0 = dinero(await page.getByTestId("hoja-total").innerText());
     await fast.check();
     const renglon = page.getByTestId("hoja-renglon-fast");
-    await expect(renglon).toContainText("Pedido Fast · 2 logotipos · 1 digitalización");
+    await expect(renglon).toContainText("Super Fast · 2 logotipos · 1 digitalización");
     await expect(renglon).toContainText("+$130.00");
     await expect
       .poll(async () => dinero(await page.getByTestId("hoja-total").innerText()) - total0)

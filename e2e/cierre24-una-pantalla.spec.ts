@@ -56,7 +56,7 @@ test("cierre24: resumen y firma en una pantalla, sin «Sí, así va»", async ({
   await altaRapida(page, "CLIENTE CIERRE");
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("25");
-  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await page.locator("button[data-bordar]").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
   const png = await artePng(page);
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {
@@ -79,13 +79,13 @@ test("cierre24: resumen y firma en una pantalla, sin «Sí, así va»", async ({
   await expect(cierre).toHaveAttribute("data-pasos", "pedido firma");
   await expect(page.getByTestId("cierre-continuar")).toHaveCount(0);
   await expect(page.getByText("Sí, así va")).toHaveCount(0);
-  /* Lo que la hoja ya traía se conserva: Pedido Fast, lista para todo, total. */
+  /* Lo que la hoja ya traía se conserva: Super Fast, lista para todo, total. */
   await expect(page.getByTestId("total-del-cierre").first()).toBeVisible();
   const foto = process.env["CIERRE24_DIR"];
   const vp = page.viewportSize()!;
   if (foto) await page.screenshot({ path: `${foto}/cierre24-${vp.width}-arriba.png` });
 
-  /* Pedido Fast y la lista para todo viven en la hoja (24-nov), sobre la firma. */
+  /* Super Fast y la lista para todo viven en la hoja (24-nov), sobre la firma. */
   const fast = page.getByTestId("hoja-pedido-fast").first();
   await fast.scrollIntoViewIfNeeded();
   await expect(fast).toBeVisible();

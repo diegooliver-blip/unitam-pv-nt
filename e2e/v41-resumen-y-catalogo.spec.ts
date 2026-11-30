@@ -19,7 +19,7 @@ async function pedidoHastaElCierre(page: Page) {
   await expect(page.getByTestId("precio-unitario")).toContainText(/por pieza/);
   await expect(page.getByTestId("familia-ficha")).toContainText(/^Familia · /);
   await (await abrirTalla(page)).fill("3");
-  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await page.locator("button[data-bordar]").click();
   await page.getByText(/este pedido lleva bordado/i).click();
   await page.getByRole("button", { name: "Revisar y cerrar" }).click();
   await irAlCierre(page, "pedido");

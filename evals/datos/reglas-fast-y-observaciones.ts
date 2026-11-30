@@ -26,13 +26,13 @@ import {
   type JsonPedidoPv as JsonDelBridge,
 } from "../../bridge/pedido-pv";
 
-/* PEDIDO FAST Y «¿ALGO MÁS ESPECÍFICO?» HASTA SUS STORES (Diego, 2026-11-13).
+/* SUPER FAST Y «¿ALGO MÁS ESPECÍFICO?» HASTA SUS STORES (Diego, 2026-11-13).
  *
- * «Verifica que la casilla de PEDIDO FAST y la caja de texto de ¿ALGO MÁS
+ * «Verifica que la casilla de SUPER FAST y la caja de texto de ¿ALGO MÁS
  * ESPECÍFICO? lleguen correctamente ambos a sus stores del punto de venta.»
  *
  * Camino completo que esta eval fija, de la tablet al EXEC:
- *   Partida.express (casilla «Pedido Fast» del estudio, MenuDeTamano.tsx)
+ *   Partida.express (casilla «Super Fast» del estudio, MenuDeTamano.tsx)
  *     → armarSolicitud → SolicitudLevantarPedido (contrato del servidor)
  *     → armarPedidoPv: pedidoEnc.super_fast = superFastDelPedido(partidas)
  *     → bridge (CuerpoPedidoPvZ no la quita) → aLlavesDelSp: pedidoEnc.superFast

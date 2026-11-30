@@ -33,7 +33,7 @@ async function levantarYMandar(page: Page) {
   const t30 = page.getByRole("button", { name: /^Talla 30/ });
   if (await t30.count()) await expect(t30).toBeDisabled({ timeout: 30_000 });
   await (await abrirTalla(page, "32")).fill("2");
-  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await page.locator("button[data-bordar]").click();
   await page.getByText(/este pedido lleva bordado/i).click();
   await page.getByRole("button", { name: "Revisar y cerrar" }).click();
   await irAlCierre(page, "levantar");

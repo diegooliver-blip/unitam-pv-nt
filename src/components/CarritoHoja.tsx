@@ -312,7 +312,7 @@ export function CarritoHoja({
                           )}
                           {p.express && (
                             <p className="mt-1 text-[11px] font-semibold text-warning-foreground">
-                              Pedido Fast
+                              Super Fast
                             </p>
                           )}
                           <BordadoDeLaPartida

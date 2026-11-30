@@ -43,7 +43,7 @@ async function hastaElCierreConBordado(page: Page, cliente: string) {
 
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("25");
-  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await page.locator("button[data-bordar]").click();
   await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
 
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();

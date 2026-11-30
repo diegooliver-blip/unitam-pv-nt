@@ -310,13 +310,13 @@ export function presentacionDeCobro(args: {
   const digitalizaciones = digitalizacionesDeLaNota(args.digitalizaciones, conLogos, t.tasaIva);
 
   const mostrado = sumarLineas(prendas, digitalizaciones);
-  /* PEDIDO FAST (2026-11-24): renglón con nombre, no escondido en «otros». */
+  /* SUPER FAST (2026-11-24): renglón con nombre, no escondido en «otros». */
   const fast = cargoFastDelPedido(args.partidas, args.opciones.incluirLogo, args.sueltas);
   const lineaFast =
     fast.monto > 0
       ? [
           {
-            texto: `Pedido Fast (${fast.logotipos} logotipo${fast.logotipos === 1 ? "" : "s"} · ${fast.digitalizaciones} digitalizaci${fast.digitalizaciones === 1 ? "ón" : "ones"}) · + IVA`,
+            texto: `Super Fast (${fast.logotipos} logotipo${fast.logotipos === 1 ? "" : "s"} · ${fast.digitalizaciones} digitalizaci${fast.digitalizaciones === 1 ? "ón" : "ones"}) · + IVA`,
             importe: fast.monto,
           },
         ]

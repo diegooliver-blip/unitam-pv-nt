@@ -116,7 +116,7 @@ export function AvisoDelExpress({
       <header className="space-y-1">
         <Rotulo>{TEXTOS.fast.nombre}</Rotulo>
         <Titulo>
-          {v.aplica ? "Este pedido sí entra al pedido Fast" : "Este pedido no entra al pedido Fast"}
+          {v.aplica ? "Este pedido sí entra al Super Fast" : "Este pedido no entra al Super Fast"}
         </Titulo>
       </header>
 
@@ -124,7 +124,7 @@ export function AvisoDelExpress({
       <div className="flex flex-wrap gap-3">
         <Luz
           testid="luz-aplica"
-          rotulo="¿Aplica el pedido Fast?"
+          rotulo="¿Aplica el Super Fast?"
           estado={v.aplica ? "si" : "no"}
           texto={v.aplica ? "Sí aplica" : "No aplica"}
           detalle={
@@ -181,7 +181,7 @@ export function AvisoDelExpress({
             {vuelveAlExpress
               ? `Quita ${senaladas.size === 1 ? "esa prenda" : `esas ${senaladas.size} prendas`} y el pedido vuelve a ser Fast.`
               : soloDePiezas
-                ? "Quitar las prendas señaladas no alcanza: sin ellas el pedido se queda sin bordado que entre al pedido Fast."
+                ? "Quitar las prendas señaladas no alcanza: sin ellas el pedido se queda sin bordado que entre al Super Fast."
                 : "Esto no se arregla quitando una prenda: hay algo del pedido completo que lo tumba."}
           </p>
         </div>
@@ -194,7 +194,7 @@ export function AvisoDelExpress({
           {faltan.map((c) => (
             <Hueco key={c.id} testid={`hueco-${c.id}`} titulo={c.que}>
               <p>
-                No es un rechazo: es un dato que todavía no llega del NT. El pedido Fast se puede
+                No es un rechazo: es un dato que todavía no llega del NT. El Super Fast se puede
                 ofrecer «por confirmar», no prometer.
               </p>
             </Hueco>
@@ -215,7 +215,7 @@ export function AvisoDelExpress({
             </p>
             <p className="mt-1 text-[12px] leading-snug text-foreground">{laHora.que}</p>
             <p className="mt-1 text-[12px] leading-snug text-muted-foreground">
-              Esto no tumba el pedido Fast: el NT tampoco lo tumba.
+              Esto no tumba el Super Fast: el NT tampoco lo tumba.
             </p>
           </div>
         </div>

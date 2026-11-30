@@ -56,7 +56,7 @@ test("a 4.3, de regreso al cliente y adelante a 4.3 por el hilo, sin perder nada
   await altaRapida(page, "CLIENTE HILO ADELANTE");
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("2");
-  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await page.locator("button[data-bordar]").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
   const png = await artePng(page);
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {

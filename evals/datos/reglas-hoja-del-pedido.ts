@@ -209,9 +209,9 @@ comprobar(
 );
 comprobar("el caso del 24-nov suma $11,009.77", sumaCon(caso) === 11009.77, String(sumaCon(caso)));
 
-/* PEDIDO FAST (vuelta 2, 24-nov, reproducido en producción): 1 polo con 1
+/* SUPER FAST (vuelta 2, 24-nov, reproducido en producción): 1 polo con 1
  * logotipo y Fast → el total sube $40 con IVA y el desglose lo enseña en su
- * renglón «Pedido Fast · 1 logotipo», dentro de las personalizaciones. */
+ * renglón «Super Fast · 1 logotipo», dentro de las personalizaciones. */
 const conFast = [
   {
     ...partida("pf", "POLO PIQUE", "MARINO", [["M", 1, 280]], { U4: catalogo("LN25336", "ACME") }),

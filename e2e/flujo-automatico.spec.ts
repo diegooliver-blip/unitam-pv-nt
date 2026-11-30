@@ -71,7 +71,7 @@ test("sube la foto, el sistema hace todo, la prenda la lleva y el PDF trae el pr
    * no tiene medida capturada para XS, la primera talla. Ese caso lo cubre la
    * prueba de abajo: la pantalla dice POR QUÉ no hay medida. */
   await (await abrirTalla(page, "CH")).fill("1");
-  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await page.locator("button[data-bordar]").click();
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
 
   /* ── EL ÚNICO TOQUE: SUBIR LA FOTO ─────────────────────────────────────── */
@@ -180,7 +180,7 @@ test("talla sin medida en el ERP: el resultado dice por qué, no un «sin calcul
   /* Desde el 21-oct la XS del polo ya no se ofrece (sin precio por talla en
    * IV00108); la CH sirve igual: el resultado ya no enseña recuadro de medida. */
   await (await abrirTalla(page, "CH")).fill("1");
-  await page.getByRole("button", { name: "Bordar", exact: true }).click();
+  await page.locator("button[data-bordar]").click();
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', FOTO);
   const resultado = page.getByTestId("resultado-del-logotipo");
   await expect(resultado).toBeVisible({ timeout: 120_000 });

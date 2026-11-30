@@ -439,7 +439,7 @@ console.log("\n— 4. Express: sin SKU real en el ERP, pendiente; la suma cuadra
    * (`cargoFastDelPedido`, eval reglas-cobro-fast-y-lista). */
   comprobar(
     "el express ya no es cargo de la partida (lo cobra el pedido)",
-    !cargosDe(partida(false, true)).some((c) => /Pedido Fast/.test(c.concepto)),
+    !cargosDe(partida(false, true)).some((c) => /Super Fast/.test(c.concepto)),
   );
 
   comprobar(
@@ -739,7 +739,7 @@ console.log(
       sp["pedidoLogos"].some((k: Fila) => k.recodificar === 1),
     JSON.stringify(dg),
   );
-  /* PEDIDO FAST (Diego 24-nov) dentro del precio unitario, como el NT. */
+  /* SUPER FAST (Diego 24-nov) dentro del precio unitario, como el NT. */
   comprobar(
     "Fast: la digitalización viaja a 137.93 + 43.10 = 181.03 (pvPrecioSF IdTamano 9)",
     Number(digits[0].precioU ?? digits[0].preciou) === 181.03,

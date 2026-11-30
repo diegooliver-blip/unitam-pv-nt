@@ -106,9 +106,9 @@ Cada renglón de talla lleva su propio juego de logotipos. Es lo que permite 5
 polos M con IMSS, PEMEX y TELCEL y 8 XL del mismo modelo con Alpura, CFE y
 Telmex, sin duplicar la prenda.
 
-## PENDIENTE DE UNITAM · plazo del pedido Fast
+## PENDIENTE DE UNITAM · plazo del Super Fast
 
-El pedido Fast existe (sin costo por ahora), pero el plazo comprometido (24 h, 48 h)
+El Super Fast existe (sin costo por ahora), pero el plazo comprometido (24 h, 48 h)
 no está confirmado por el negocio. RENO no promete tiempos.`,
   logo: `# Logotipos
 
@@ -206,7 +206,7 @@ No son banderas guardadas: se derivan del pedido cada vez.
   un logotipo del catálogo se confirma con Diseño y no suma mientras tanto. El
   monto es el del artículo de la técnica en la lista oficial, más IVA; el
   cierre lo enseña en su propia partida «Digitalizaciones».
-- **Pedido Fast**: se marca por partida y se anota para producción, sin costo
+- **Super Fast**: se marca por partida y se anota para producción, sin costo
   por ahora: no existe su artículo en el ERP, así que no suma al total.
 
 ## Ningún monto lo calcula el chat
@@ -306,7 +306,7 @@ otro de ahí para arriba. Así lo cobra el ERP. No es un recargo de la tienda.
 Se derivan del pedido, no son banderas que alguien active a mano:
 digitalización (una vez por logotipo + técnica + tamaño en todo el pedido: arte
 nuevo o cambio de técnica, incluido bordado → estampado; un cambio de tamaño lo
-confirma Diseño). El recorte de manga es gratis siempre y el pedido Fast (por
+confirma Diseño). El recorte de manga es gratis siempre y el Super Fast (por
 partida) va sin costo por ahora: los dos se anotan para producción y no suman.
 Si preguntan por qué se cobra una digitalización, se dice el motivo que trae el
 pedido para ese logotipo, con su clave y su monto. Los montos exactos los da el sistema;
