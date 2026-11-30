@@ -13,7 +13,7 @@ import { superFastDelPedido } from "@/lib/erp/marca-super-fast";
 import { aplicarTemporada, type FechaConTemporada } from "@/lib/entrega/temporada";
 import { baseDeProduccion } from "@/lib/entrega/plazo-de-produccion";
 import type { EntregaEnVivo } from "@/lib/entrega/en-vivo";
-import { IVA_FIJO, SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
+import { ID_ORIGEN_PLATAFORMA, IVA_FIJO, SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
 import {
   CVE_ENTREGA_DE_PRUEBAS,
   motivoCveEntrega,
@@ -432,6 +432,7 @@ export function armarPedidoPv(
       fechaent,
       cve_entrega: plazoValido ? cveEntrega : null,
       super_fast: superFastDelPedido(sol.partidas),
+      id_origen: ID_ORIGEN_PLATAFORMA,
     },
     PedidoPartidas: json.pvpedmod.map((x) => {
       const total = x.preciou == null ? null : r2(x.cantidad * x.preciou);

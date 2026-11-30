@@ -223,7 +223,11 @@ console.log("\n— 1. Logo existente, con existencias de ALM PT —");
   comprobar(
     "pedidoEnc con las llaves del ejemplo, en su orden",
     Object.keys(r.json.pedidoEnc).join(",") ===
-      "mc,plazo,subtotal,iva,total,id_direccion,cve_lp,cve_iva,monto_apartado,fechaent,cve_entrega,super_fast",
+      "mc,plazo,subtotal,iva,total,id_direccion,cve_lp,cve_iva,monto_apartado,fechaent,cve_entrega,super_fast,id_origen",
+  );
+  comprobar(
+    "pedidoEnc.id_origen = 6 («PvIA» en pv_cat_origenes): el ERP sabe que vino de la plataforma",
+    r.json.pedidoEnc.id_origen === 6,
   );
   comprobar(
     "PedidoPartidas y Pedlogos con las llaves del ejemplo",

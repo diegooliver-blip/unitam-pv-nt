@@ -3051,3 +3051,12 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   pedido entra a producción; un Super Fast entra hoy si hay cupo (pvTopeSF) y es antes de las 16:00, si no el
   siguiente día hábil. La temporada (diciembre +5) se suma encima. Datos: `datos-reales/negocio/plazos-de-produccion.json`;
   regla: `src/lib/entrega/plazo-de-produccion.ts`. Sustituye los días del plazo del NT como base de la fecha.
+
+## 2026-11-30 (noche 3) · Los pedidos de la plataforma llegan con Id_Origen = 6
+
+- **Todo pedido levantado en la plataforma se marca en el ERP con `pvpedidos.Id_Origen = 6`** (Diego, 30-nov, dato
+  del ingeniero de base de datos). En `pv_cat_origenes` el 6 es «PvIA» (1 NT, 2 Shopify, 3 Magento, 4 Mercado Libre,
+  5 Aplicación B2B). Hasta hoy la columna estaba vacía en los 1.7 millones de pedidos. Lo escribe `Usp_InsPedidoPv`
+  v4.6 (`docs/erp/Usp_InsPedidoPv.v4.6.sql`, respaldo de la v4.5 en `…respaldo-v4.5-2026-11-30.sql`) con
+  `pedidoEnc.idOrigen` y 6 si no viene; la plataforma lo manda siempre (`ID_ORIGEN_PLATAFORMA`, hardcodes.ts).
+  Para revisarlo en el ERP: `SELECT serie, folio, Id_Origen FROM pvpedidos WHERE Id_Origen = 6`.

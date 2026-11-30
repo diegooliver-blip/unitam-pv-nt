@@ -54,6 +54,8 @@ const ENCABEZADO: Mapa = {
   cve_entrega: "cveEntrega",
   /* SP v4 §1 → pvpedidos.paquete. */
   super_fast: "superFast",
+  /* SP v4.6 → pvpedidos.Id_Origen (pv_cat_origenes 6 = «PvIA»). */
+  id_origen: "idOrigen",
 };
 const PARTIDA: Mapa = {
   clave: "clave",

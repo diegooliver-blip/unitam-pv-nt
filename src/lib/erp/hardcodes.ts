@@ -111,3 +111,9 @@ export const MOTIVO_OVEROL_SIN_CORTE =
  *  lee como CHAR(1): las claves de digitalización del ERP (LG012A, LG013A…) no
  *  caben ahí. */
 export const CODIGO_DIGIT_FIJO = "N";
+
+/** pvpedidos.Id_Origen de todo pedido levantado en la plataforma: 6 = «PvIA»
+ *  en pv_cat_origenes (1 NT, 2 Shopify, 3 Magento, 4 Mercado Libre, 5 Aplicación
+ *  B2B). Lo pidió Diego el 30-nov-2026 (dato del ingeniero de base de datos) para
+ *  identificar en el ERP los pedidos de la tablet. Lo escribe Usp_InsPedidoPv v4.6. */
+export const ID_ORIGEN_PLATAFORMA = 6 as const;

@@ -195,6 +195,8 @@ export const JsonPedidoPvZ = z.object({
     fechaent: z.string().regex(/^\d{8}$/, "fechaent va como yyyymmdd"),
     cve_entrega: txt(2),
     super_fast: z.enum(["S", "N"]).optional(),
+    /* SP v4.6 → pvpedidos.Id_Origen; 6 = «PvIA» (pv_cat_origenes). */
+    id_origen: z.literal(6).optional(),
   }),
   PedidoPartidas: z.array(PartidaZ).min(1),
   Pedlogos: z.array(PedlogoZ),

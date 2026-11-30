@@ -262,6 +262,9 @@ export const PedidoEncZ = z.strictObject({
   cve_entrega: textoONull,
   /** SP v4 → pvpedidos.paquete (`superFastDelPedido`, marca-super-fast.ts). */
   super_fast: z.enum(["S", "N"]),
+  /** SP v4.6 → pvpedidos.Id_Origen: 6 = «PvIA», la plataforma (pv_cat_origenes;
+   *  Diego, 30-nov-2026). Con esto el ERP distingue los pedidos de la tablet. */
+  id_origen: z.literal(6),
 });
 
 export const PartidaSalidaZ = z.strictObject({
