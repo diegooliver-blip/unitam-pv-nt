@@ -563,7 +563,7 @@ export function MenuDeTamano({
                   {abierto ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
                   <span className="menu-tam__prenda-nombre">{g.descripcion || g.modelo}</span>
                   <span className="menu-tam__num">
-                    {g.piezas} pz · {g.filas.length} logo{g.filas.length === 1 ? "" : "s"}
+                    {g.piezas} pz · {g.filas.length} logotipo{g.filas.length === 1 ? "" : "s"}
                   </span>
                 </button>
               )}

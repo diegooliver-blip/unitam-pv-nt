@@ -401,4 +401,62 @@ anteriores, se debe de actualizar para que todo el proceso tenga lógica.»
   «es otro cliente» comparaba la etiqueta vieja literal («paso 1») y ahora busca «Datos del cliente».
 - **Lista blanca del barandal** (con fecha 2026-11-30): mensajes literales del ERP, documentos que no
   ve el mostrador (paquete de Diseño, matriz de reglas, censo de procedencia, servidor) y el estudio
-  mientras se reescribe.
+  mientras se reescribe. *(La excepción del estudio se quitó al integrar v44/estudio: sus pendientes
+  del glosario ya se aplicaron.)*
+
+## v44 · decisiones autónomas · Estudio limpio, 3 posiciones y avisos por prenda (2026-11-30)
+
+**P6 · Estudio limpio** (`e2e/v44-p6-metricas.spec.ts`; línea base = `c0e75146`, el estudio antes de
+esta rama). Playwright en iPad horizontal 1180×820, iPad vertical 820×1180 y 1920×1080, tres tareas
+guionadas (logotipo existente en 1 posición; logotipo nuevo en 2; texto bordado), fuera del encabezado
+y de la barra de estado; lo que está dentro de un `<details>` cerrado no cuenta (no se pinta).
+
+| Suma de 3 pantallas × 3 tareas, por estado | Antes | Después | Cambio |
+| --- | ---: | ---: | ---: |
+| Interactivos visibles | 1,114 | 849 | −23.8 % |
+| Caracteres visibles | 30,066 | 23,329 | −22.4 % |
+| Toques (pointerdown reales) | 39 | 39 | 0 |
+| Tiempo guionado | 59.4 s | 60.1 s | +1.2 % (ruido) |
+
+Las metas (−40 % / −50 %) **no se alcanzan sin romper una regla**. Lo que queda a la vista y por qué:
+los puntos verdes de la prenda (6–8 por estado: son la posición y los usa el barrido permanente v98),
+las 4 vistas en columna (DEFINIDO 2026-10-14/18), los 16 hilos del texto (elegir hilo es obligatorio y
+no hay dato de uso por hilo para enseñar menos sin inventar), «Este pedido lleva bordado» (tap
+intocable) y la tira de sub-pasos con las pestañas Posición/Tamaño (anclas de ~40 pruebas).
+
+Inventario (decisión por control):
+- **A «Más opciones» (un toque):** técnica y su precio, «Mismo logotipo en todas», «Nota para el
+  taller» y Pedido Fast (`MenuDeTamano`); letra, mayúsculas/minúsculas y «un nombre por pieza» del
+  texto (`TextoCompleto`; la letra nace en la del ERP); zoom/fondo y catálogo de hilos
+  (`SeccionDeHilos`: «Zoom y fondo», «Agregar hilo del catálogo»).
+- **Fusionar:** −, %, + y «Ver de cerca» de la cámara → un botón «Zoom» con etiqueta.
+- **Ayuda contextual (una línea):** «Toca un punto verde…» (dos renglones) → una línea que cambia
+  según se coloque o se ajuste; subtítulo del 4.1 → «Elige logotipo o texto.».
+- **Retirar (duplicado u obsoleto):** subtítulos de «Logotipo/Texto» y de las tres burbujas (repetían
+  las burbujas), la pregunta visible «¿Cómo nos pasa su logotipo?» (queda como nombre accesible),
+  «Pídele su arte…», «0 de 3 renglones de texto…» (sólo sale en el tope), el paso actual de la tira
+  como botón (no hacía nada), «Texto en el pecho» fuera del estudio (resultado e hilos), y «esta
+  posición admite hasta 13 cm (Chico)» → «hasta 13 cm».
+- **Siempre a la vista:** logotipo, posición, medida, Generar, Atrás, los 6 taps y los avisos de costo
+  (digitalización, recodificación, «N artículos distintos · se cobra…»). La digitalización salía DENTRO
+  de «Nota para el taller»: ahora va afuera.
+
+**P5 · 3 posiciones + «Más».** `rankingDePosiciones` (`src/lib/posiciones-mas-usadas.ts`): lo que ya
+usa el cliente identificado («La usa este cliente», de sus últimos pedidos con este modelo vía
+`bridge.pedido`) → uso real por modelo/talla → por clase → orden del ERP. Fuente: COUNT(*) de
+`pvPedKitLog`, 6 meses (2026-04-26 a 2026-10-26, corte 2026-10-26); el script acepta `--meses 24` y no
+se corrió (sin credenciales). Sólo se ordenan las posiciones que el estudio ya ofrece para esa prenda,
+técnica y talla (`renglonesDelPunto`). Zonas junto a la prenda (a la derecha; abajo en vertical), sólo
+al arrastrar o con el logotipo tomado. **Decisión:** los puntos verdes NO se esconden al arrastrar: el
+barrido permanente v98 suelta en puntos fuera de las 3 («Cuello derecho») y espera su selector. Si
+Diego los quiere escondidos durante el arrastre, es CSS más ajustar v98.
+
+**P7 · Zona única de avisos**, arriba del panel de tamaño. Entran el motor de la prenda (publicado +
+obstáculos de calibración como PROPUESTO), medida máxima, digitalización y recodificación por sus
+adaptadores; los de costo ya están a la vista junto al tamaño y la tarjeta no los repite; existencia
+no vive en el estudio (la revisa el cierre). «Impide y REAL» se guarda en la elección
+(`avisoQueImpide`) y apaga «Generar»; alternativas = posiciones de la prenda que no chocan y la medida
+máxima. «Quién» = agente de la tablet · sucursal. `pvpedobserv.observaciones` es `varchar(max)`: no hay
+tope de columna; cada línea se recorta a 240 caracteres con «…». La compuerta «Logotipo/Texto» conserva
+`aria-label` «Un logotipo»/«Un texto»: ya sin subtítulo, el texto visible está contenido en el nombre
+(WCAG 2.5.3) y no se migraron las pruebas que lo usan.

@@ -17,9 +17,8 @@
  *   · NO LO VE EL MOSTRADOR: documentos internos (paquete de Diseño con sus
  *     archivos logo.svg, matriz de reglas, censo de procedencia, el prompt en
  *     inglés del servicio de reconstrucción).
- *   · ESTUDIO PENDIENTE: Paso3Bordado.tsx y flujo/paso3/ se reescriben en otra
- *     rama; su lista de cambios está en docs/glosario-pendientes-estudio.md y
- *     se aplica al integrar. Fecha de la excepción: 2026-11-30.
+ *   · (El estudio ya no tiene excepción: sus pendientes del glosario se
+ *     aplicaron al integrar v44/estudio, 2026-11-30.)
  *
  * Uso: `npm run datos:probar:vocabulario`. */
 import path from "node:path";
@@ -39,17 +38,6 @@ interface Excepcion {
 }
 
 export const LISTA_BLANCA: readonly Excepcion[] = [
-  /* ESTUDIO PENDIENTE (otra rama lo reescribe). */
-  {
-    archivo: "src/components/flujo/Paso3Bordado.tsx",
-    porque: "estudio en reescritura: pendientes en docs/glosario-pendientes-estudio.md",
-    desde: "2026-11-30",
-  },
-  {
-    archivo: "src/components/flujo/paso3/",
-    porque: "estudio en reescritura: pendientes en docs/glosario-pendientes-estudio.md",
-    desde: "2026-11-30",
-  },
   /* DATO DEL ERP. */
   {
     archivo: "src/components/erp/reglas/AvisoDelExpress.tsx",

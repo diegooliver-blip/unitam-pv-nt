@@ -2989,4 +2989,25 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   encabezado (Cliente · Prendas · Bordado · Total) correspondería a «Logotipo»; «Pedido Fast» vs
   «Super Fast» (el pedido de hoy dice «Super Fast»; lo DEFINIDO desde el 2026-10-08 es «Pedido Fast»).
 - El estudio (`Paso3Bordado.tsx`, `flujo/paso3/`) queda pendiente por estar en reescritura:
-  `docs/glosario-pendientes-estudio.md`.
+  `docs/glosario-pendientes-estudio.md`. *(Aplicado al integrar v44/estudio, 2026-11-30.)*
+
+## 2026-11-30 · Estudio limpio, 3 posiciones más usadas y avisos por prenda (v44 · P5, P6, P7)
+
+- **Estudio limpio** (Diego: «Que se recorte la cantidad de botones, opciones, leyendas, dentro del
+  estudio de bordado»). Lo ocasional va en «Más opciones» a un toque: técnica, nota para el taller y
+  Pedido Fast, «Mismo logotipo en todas», letra y mayúsculas del texto, zoom/fondo y catálogo de hilos.
+  Acercar/alejar y «Ver de cerca» se pliegan en «Zoom». Una línea de ayuda que cambia según el paso.
+  Los avisos de costo nunca se pliegan. Sustituye «Nota para el taller desplegada por omisión»
+  (2026-10-18). Medido: −23.8 % interactivos, −22.4 % caracteres, mismos toques
+  (`docs/decisiones-producto.md`).
+- **Al arrastrar un logotipo, las 3 posiciones más usadas + «Más (n)»** (Diego: «que me salgan solo
+  las 3 posiciones MÁS usadas, las demás, agregar un botón de "MÁS"»). Zonas grandes junto a la prenda;
+  «Más» abre una hoja con TODAS las demás válidas por región (Frente, Espalda, Mangas, Cuello, Otras) y
+  buscador. Orden: lo que ya usa el cliente → uso real 6 meses → clase → orden del ERP. También con
+  toque (tomar el logotipo y tocar la zona). e2e `v44-p5-tres-posiciones.spec.ts`.
+- **Avisos por prenda en el estudio:** una zona, un aviso a la vez («AVISO», zona resaltada sobre la
+  prenda, alternativas). REAL importante → «Ya se lo dije al cliente» (quién y cuándo), viaja a las
+  observaciones del pedido, al resumen del cierre y al PDF. REAL que impide → no deja generar ahí.
+  PROPUESTO → «sin validar», sin bloqueo. e2e `v44-p7-aviso-en-estudio.spec.ts`.
+- **Glosario del estudio aplicado:** tuteo al salir del estudio, «Logotipo» en vez de «Logo», `h2`
+  «Personalizar logotipo». El barandal de vocabulario ya vigila el estudio.

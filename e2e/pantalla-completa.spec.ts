@@ -37,7 +37,7 @@ test("el ajuste del bordado pasa dentro del formulario, sin tapar el pedido", as
   await page.getByRole("button", { name: "Bordar", exact: true }).click();
   /* «Bordar» agrega la prenda y abre el estudio con ella. «Al carrito»
    * ya no lo abre: se queda en el catálogo para seguir agregando prendas. */
-  await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
+  await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
 
   /* SE ELIGE EL LUGAR ANTES DE SUBIR EL ARTE. La posición ya no viene puesta
    * —decisión de producto, con su razón escrita en `Paso3Bordado.tsx`— y sin

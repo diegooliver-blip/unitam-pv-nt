@@ -26,7 +26,7 @@ const CAMISAS = ["CACSML0A2203C", "CACSML0A2245C", "CACSML0A2284C"] as const;
 const POLO = "PLCSTPCJ6316C";
 
 const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
-const estudio = (page: Page) => page.getByRole("heading", { name: /personaliza el bordado/i });
+const estudio = (page: Page) => page.getByTestId("subpasos-del-estudio");
 const cierre = (page: Page) =>
   page.getByRole("heading", { name: /revisa y cierra|revisa tu bordado y cierra/i });
 

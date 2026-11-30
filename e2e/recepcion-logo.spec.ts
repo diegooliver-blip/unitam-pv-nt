@@ -40,7 +40,7 @@ async function hastaElPaso3(page: Page) {
   await page.getByRole("button", { name: "Bordar", exact: true }).click();
   /* «Bordar» agrega la prenda y abre el estudio con ella. «Al carrito»
    * ya no lo abre: se queda en el catálogo para seguir agregando prendas. */
-  await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
+  await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
 
   /* SE ELIGE EL LUGAR ANTES DE SUBIR EL ARTE, y hace falta decirlo aquí porque
    * durante un tiempo no hizo falta.
@@ -257,7 +257,7 @@ test("una prenda sin posiciones en el catálogo lo dice antes de que nadie firme
   if (!abierta) await page.locator("ul.grid > li button").first().click();
   await (await abrirTalla(page)).fill("1");
   await page.getByRole("button", { name: "Bordar", exact: true }).click();
-  await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
+  await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
   /* DESDE LOS SUB-PASOS DEL ESTUDIO (2026-10-20) «¿Dónde va el bordado?» vive
    * en «2 Estudio de bordado», que no abre sin un logotipo o texto (1
    * Logotipo: «Elige al menos un logotipo o escribe un texto para

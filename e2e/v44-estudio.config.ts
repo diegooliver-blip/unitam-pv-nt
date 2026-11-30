@@ -7,10 +7,10 @@ import base from "../playwright.config";
 export default {
   ...base,
   testDir: ".",
-  testMatch: /v44-p[567]-.*\.spec\.ts/,
+  testMatch: /v44-p(5|6|7-aviso)-.*\.spec\.ts/,
   webServer: undefined,
   workers: 1,
-  timeout: 240_000,
+  timeout: 120_000,
   use: {
     ...base.use,
     trace: "off" as const,

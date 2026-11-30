@@ -51,7 +51,7 @@ test("carrito → estudio sin preguntar prendas → las otras se marcan en el ca
   await page.getByTestId("ver-pedido-y-continuar").click();
   await expect(carrito(page)).toBeVisible();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
-  await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
+  await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
 
   /* EL ESTUDIO NO PREGUNTA QUÉ PRENDAS: abre en «¿Dónde va el bordado?»
    * sobre la prenda con la que se llegó. */

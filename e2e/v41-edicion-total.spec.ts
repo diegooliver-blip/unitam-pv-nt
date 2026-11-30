@@ -34,7 +34,7 @@ test("carrito: subir cantidad recalcula el total y cambiar color conserva el bor
   await page.getByTestId("ver-pedido-y-continuar").click();
   await expect(carrito(page)).toBeVisible();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
-  await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
+  await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();
   await claveDelTextoSiFalta(page);

@@ -69,7 +69,7 @@ async function clienteYPrenda(page: Page, piezas: string) {
  *  izquierdo. Es el mismo camino de `v36-integracion-enganches`. */
 async function pedidoConBordado(page: Page, piezas = "25") {
   await clienteYPrenda(page, piezas);
-  await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
+  await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
 
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
 

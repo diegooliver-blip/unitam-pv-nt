@@ -34,7 +34,7 @@ test("tres posiciones, un tamaño cada una, el mismo logotipo y todas en sus vis
   await page.locator("img[src*='/prendas/']").first().click();
   await (await abrirTalla(page)).fill("1");
   await page.getByRole("button", { name: "Bordar", exact: true }).click();
-  await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
+  await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
 
   /* ── LOGOTIPO PRIMERO (Diego, 2026-10-15): un logotipo del índice ────── */
   /* UN SOLO PANEL (Diego, 2026-10-15 noche): el bloque aparte de tamaños por

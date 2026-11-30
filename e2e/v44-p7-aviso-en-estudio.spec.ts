@@ -93,7 +93,7 @@ async function alEstudioConLogoEnElPecho(page: Page) {
     localStorage.setItem("unitam:borrador", JSON.stringify(b));
   }, logo);
   await page.reload();
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await page.getByTestId("personalizar-bordado-partida").nth(0).click();
   await page.waitForTimeout(1200);
   await page.getByRole("button", { name: /Siguiente: dónde va/i }).click();
@@ -123,10 +123,16 @@ test("importante y REAL: AVISO, zona resaltada y «Ya se lo dije al cliente» qu
   await expect(zona(page)).toHaveAttribute("data-severidad", "importante");
   await expect(page.getByTestId("aviso-zona-resaltada")).toHaveCount(1);
   await page.getByTestId("aviso-ya-se-lo-dije").click();
-  const conf = await page.evaluate(() => {
-    const b = JSON.parse(localStorage.getItem("unitam:borrador") ?? "{}");
-    return b.avisosConfirmados ?? [];
-  });
+  const leer = () =>
+    page.evaluate(() => {
+      const b = JSON.parse(localStorage.getItem("unitam:borrador") ?? "{}");
+      return (b.avisosConfirmados ?? []) as {
+        confirmacion: { quien: string; cuando: string };
+      }[];
+    });
+  /* El borrador se guarda un momento después del toque. */
+  await expect.poll(async () => (await leer()).length).toBe(1);
+  const conf = await leer();
   console.log("[P7] confirmados", JSON.stringify(conf));
   expect(conf.length).toBe(1);
   expect(conf[0].confirmacion.quien).toMatch(/\S/);

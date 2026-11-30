@@ -40,7 +40,7 @@ interface Hallazgo {
 }
 const HALLAZGOS: Hallazgo[] = [];
 /** Pantallas cuyos términos obsoletos sólo se anotan (estudio en otra rama · 2026-11-30). */
-const SOLO_ANOTAR = new Set(["estudio"]);
+const SOLO_ANOTAR = new Set<string>();
 
 /** Sin acentos, sin signos y SIN espacios: el texto visible se lee del DOM
  *  sin los saltos entre bloques («BordadoSin empezar»), y el nombre los trae

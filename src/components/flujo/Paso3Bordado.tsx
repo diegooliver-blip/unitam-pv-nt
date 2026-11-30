@@ -212,8 +212,8 @@ export function Paso3Bordado({
   }, [opciones.incluirLogo]);
   const alarmaDeSalida = saliendo ? (
     <ConfirmarAccion
-      titulo="¿Seguro que quiere salir del estudio de bordado?"
-      detalle={`Está en el paso ${pasoVisible} · ${PASOS_DEL_FLUJO[pasoVisible] ?? "Personalizar logotipo"}. Si sale o regresa, perderá la personalización avanzada del bordado.`}
+      titulo="¿Seguro que quieres salir del estudio?"
+      detalle={`Estás en «${PASOS_DEL_FLUJO[pasoVisible] ?? "Personalizar logotipo"}». Si sales o regresas, se pierde lo que personalizaste en esta prenda.`}
       seguro="Seguir en el estudio"
       destruir="Salir del estudio"
       testId="alarma-salir-del-estudio"
@@ -366,7 +366,7 @@ export function Paso3Bordado({
       <header className="flex flex-wrap items-center justify-between gap-3">
         {/* Auditoría UX #9: repetía «¿Dónde va el bordado?». Queda solo para
          * lectores de pantalla (y como ancla de las pruebas). */}
-        <h2 className="sr-only">Personaliza el bordado</h2>
+        <h2 className="sr-only">Personalizar logotipo</h2>
         <div className="flex flex-wrap items-center gap-2">
           <label className="tela-chip cursor-pointer">
             <input

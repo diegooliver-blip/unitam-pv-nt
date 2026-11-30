@@ -44,7 +44,7 @@ test("el estudio no pregunta qu√© prendas: abre en la prenda con la que se lleg√
     .getByTestId("personalizar-bordado-partida")
     .first()
     .click();
-  await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
+  await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
   await pasarPrendas(page);
   await expect(page.getByTestId("prenda-activa")).toHaveAttribute(
     "data-descripcion",

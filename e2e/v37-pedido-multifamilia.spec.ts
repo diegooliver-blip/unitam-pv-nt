@@ -134,7 +134,7 @@ test("un pedido de tres familias llega al bordado y lo termina", async ({ page }
     .getByTestId("personalizar-bordado-partida")
     .first()
     .click();
-  await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
+  await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
   await capturar(page, info, "2-el-estudio-abierto-con-tres-prendas");
 
   /* CON TRES PRENDAS YA NO PREGUNTA CUÁL SE BORDA (v39): abre directo en

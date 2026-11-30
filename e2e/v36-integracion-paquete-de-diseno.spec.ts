@@ -106,7 +106,7 @@ test.skip("sin pasar por el portal, el camino automático ya deja arte para la c
   page,
 }, info) => {
   await clienteYPrenda(page);
-  await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
+  await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
 
   const png = await artePng(page);
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {

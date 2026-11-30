@@ -76,7 +76,7 @@ test("carrito: «Editar logotipo nuevo» en lugar del recuadro, en los tres esta
   /* 2 · Abrir el estudio de una prenda y volver sin definir: sigue lisa, sin
    *     pendientes (orden del 2026-11-23); el camino al bordado sigue ahí. */
   await hoja.getByTestId("personalizar-bordado-partida").nth(0).click();
-  await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
+  await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
   await page.getByTestId("abrir-pedido").click();
   await expect(carrito(page)).toBeVisible();
   await expect.soft(carrito(page).getByTestId("personalizar-el-bordado")).toHaveCount(0);
@@ -102,5 +102,5 @@ test("carrito: «Editar logotipo nuevo» en lugar del recuadro, en los tres esta
 
   /* El botón lleva al estudio. */
   await carrito(page).getByTestId("editar-logotipo-nuevo").click();
-  await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
+  await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
 });

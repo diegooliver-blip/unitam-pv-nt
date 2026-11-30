@@ -1832,7 +1832,7 @@ export function Editor({
         clave: `ajuste:${partida.id}:${clave}:${aviso}`,
         texto:
           aviso === AVISO_FIJO_REBASA
-            ? `Logo de otra sucursal: tamaño e hilos fijos (${donde}).`
+            ? `Logotipo de otra sucursal: tamaño e hilos fijos (${donde}).`
             : aviso.replace("de esta posición", `de ${donde}`),
       });
     }
@@ -3470,9 +3470,14 @@ export function Editor({
       [...logotipos, ...bancoAjeno].find((x) => x.huella === de.huella) ??
       (logoActivo && logoActivo.e.modo !== "texto" ? logoActivo : null);
     if (!g) return;
+    const p0 = mapa.find((x) => x.nombre === fila);
+    if (!p0) return;
+    const p1 = deLaFila(p0);
+    if (bloqueoDeParte({ ...p1, clave })) return;
     setLogoSel(g.huella);
     setPulsoDeLente(Date.now());
-    ponerEnParte(`${fila}#${clave}`, g, true);
+    /* EXACTA: la clave escogida, nunca la principal de su zona. */
+    activar(p1, clave, g);
     window.setTimeout(() => setEnfocada(clave), 0);
   };
   /* ═══ v44 · P7 · LO QUE ENTRA A LA ZONA DE AVISOS ═══════════════════════
@@ -4160,7 +4165,7 @@ export function Editor({
                   : subpaso === "logotipo" && !ventanaLogo && (!contestado3 || logoConBotonPropio)
                     ? logoConBotonPropio
                       ? "Termine el logotipo con su botón «Siguiente»."
-                      : "Primero elija o suba el logotipo."
+                      : "Primero elige o sube el logotipo."
                     : null,
               revisar: motivoParaRevisar(partida, Boolean(onRevisar), nombreGenerar),
             }}
@@ -4359,62 +4364,6 @@ export function Editor({
             >
               {ajustesSolos[enfocada]}
             </p>
-          )}
-          {/* v44 · P7 · LA ZONA ÚNICA DE AVISOS: un aviso a la vez, por prioridad. */}
-          {enEstudio && (seccion === "donde" || subpaso === "tamano") && (
-            <ZonaDeAvisos
-              sku={renglon.sku}
-              modelo={partida.modelo}
-              talla={renglon.talla}
-              posiciones={posicionesParaAvisos}
-              otras={mapa.flatMap((p0) => {
-                const d = dibujarEnSuFamilia(p0, renglon.sku);
-                if (d.sinLugarEnElModelo) return [];
-                return [
-                  {
-                    clave: d.clave,
-                    nombre: d.nombre,
-                    vista: vistaDe(d) as PosicionParaAvisos["vista"],
-                    u: d.xPct / 100,
-                    v: d.yPct / 100,
-                    maxCm: d.maxCm ?? null,
-                  },
-                ];
-              })}
-              adaptados={avisosAdaptados}
-              confirmados={new Set(avisosConfirmados.map((x) => x.confirmacion.avisoId))}
-              capa={cajaCoordRef.current}
-              vistaMostrada={vistaMostrada}
-              onConfirmar={(a) =>
-                confirmarAviso({
-                  id: a.id,
-                  donde: a.donde,
-                  lineaCliente: a.lineaCliente,
-                  mensaje: a.mensaje,
-                })
-              }
-              onAlternativa={(de, a) => {
-                if (conContenido(renglon.elecciones[a]) && !estacionadas.has(a)) return;
-                moverA(de, a);
-              }}
-              onReducir={(clave, m) => {
-                const e = renglon.elecciones[clave];
-                if (!e) return;
-                const base = e.arte ?? ARTE_SIN_CONTORNO;
-                setEleccion(partida.id, renglon.sku, clave, {
-                  ...e,
-                  arte: {
-                    ...base,
-                    anchoCm: Math.round(m.anchoCm * 10) / 10,
-                    altoCm: Math.round(m.altoCm * 10) / 10,
-                    medidaFijada: true,
-                    medidaSugerida: false,
-                    posicionAjuste: base.posicionAjuste ?? clave,
-                  },
-                });
-              }}
-              onImpide={marcarImpedidas}
-            />
           )}
           {/* EL RECUADRO «ESTE BORDADO VA EN LAS N TALLAS» SE FUE (Diego,
            * 2026-10-15). El bordado sigue yendo en todas las tallas de la
@@ -5226,6 +5175,62 @@ export function Editor({
                   data-estado="abierto"
                   data-paso={4}
                 >
+                  {/* v44 · P7 · LA ZONA ÚNICA DE AVISOS: un aviso a la vez, por prioridad. */}
+                  {enEstudio && (
+                    <ZonaDeAvisos
+                      sku={renglon.sku}
+                      modelo={partida.modelo}
+                      talla={renglon.talla}
+                      posiciones={posicionesParaAvisos}
+                      otras={mapa.flatMap((p0) => {
+                        const d = dibujarEnSuFamilia(p0, renglon.sku);
+                        if (d.sinLugarEnElModelo) return [];
+                        return [
+                          {
+                            clave: d.clave,
+                            nombre: d.nombre,
+                            vista: vistaDe(d) as PosicionParaAvisos["vista"],
+                            u: d.xPct / 100,
+                            v: d.yPct / 100,
+                            maxCm: d.maxCm ?? null,
+                          },
+                        ];
+                      })}
+                      adaptados={avisosAdaptados}
+                      confirmados={new Set(avisosConfirmados.map((x) => x.confirmacion.avisoId))}
+                      capa={cajaCoordRef.current}
+                      vistaMostrada={vistaMostrada}
+                      onConfirmar={(a) =>
+                        confirmarAviso({
+                          id: a.id,
+                          donde: a.donde,
+                          lineaCliente: a.lineaCliente,
+                          mensaje: a.mensaje,
+                        })
+                      }
+                      onAlternativa={(de, a) => {
+                        if (conContenido(renglon.elecciones[a]) && !estacionadas.has(a)) return;
+                        moverA(de, a);
+                      }}
+                      onReducir={(clave, m) => {
+                        const e = renglon.elecciones[clave];
+                        if (!e) return;
+                        const base = e.arte ?? ARTE_SIN_CONTORNO;
+                        setEleccion(partida.id, renglon.sku, clave, {
+                          ...e,
+                          arte: {
+                            ...base,
+                            anchoCm: Math.round(m.anchoCm * 10) / 10,
+                            altoCm: Math.round(m.altoCm * 10) / 10,
+                            medidaFijada: true,
+                            medidaSugerida: false,
+                            posicionAjuste: base.posicionAjuste ?? clave,
+                          },
+                        });
+                      }}
+                      onImpide={marcarImpedidas}
+                    />
+                  )}
                   <MenuDeTamano
                     partidas={[partida]}
                     lista={lista}

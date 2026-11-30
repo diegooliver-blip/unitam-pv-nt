@@ -1,5 +1,9 @@
 # Glosario · pendientes del estudio (aplicar al integrar)
 
+> **Aplicado el 2026-11-30 al integrar v44/estudio**, salvo el `aria-label` de la compuerta: ya sin
+> subtítulo, «Logotipo» está contenido en «Un logotipo» (WCAG 2.5.3). Las excepciones del estudio se
+> quitaron del barandal y del recorrido.
+
 v44 · P3 (2026-11-30). El estudio de bordado se reescribe en otra rama, así que esta entrega NO
 tocó `src/components/flujo/Paso3Bordado.tsx` ni `src/components/flujo/paso3/`. Éstos son los
 cambios propuestos para aplicarlos sobre la versión nueva al integrar. Las líneas son las de

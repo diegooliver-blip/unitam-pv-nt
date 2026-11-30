@@ -74,7 +74,7 @@ test("Al carrito agrega varias prendas, y el carrito lleva a pagar", async ({ pa
     await alCarrito(page, p.sku, p.piezas);
     /* Ni una sola vez salta al estudio. */
     await expect(buscador(page)).toBeVisible();
-    await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toHaveCount(0);
+    await expect(page.getByTestId("subpasos-del-estudio")).toHaveCount(0);
   }
 
   await page.getByTestId("ver-pedido-y-continuar").click();
@@ -123,7 +123,7 @@ test("se marca qué lleva bordado, se copia a todas y se paga", async ({ page })
   const hoja = carrito(page);
   /* «Personalizar bordado» de la primera prenda manda directo a personalizarla. */
   await hoja.getByTestId("personalizar-bordado-partida").nth(0).click();
-  await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
+  await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
   /* Con varias prendas, la primera pregunta es cuáles llevan bordado. */
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();
@@ -159,7 +159,7 @@ test("se marca qué lleva bordado, se copia a todas y se paga", async ({ page })
    * cliente aún no ha visto generadas se resuelven desde la alarma del cierre
    * (resolver y volver; ver e2e/v43-alarma-lleva-y-regresa.spec.ts). */
   await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
-  await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toHaveCount(0);
+  await expect(page.getByTestId("subpasos-del-estudio")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /revisa tu bordado y cierra/i })).toBeVisible();
 });
 
@@ -170,7 +170,7 @@ test("un bordado se aplica a todas las familias desde Revisa y cierra", async ({
   await page.getByTestId("ver-pedido-y-continuar").click();
   /* Solo la primera lleva bordado: se define y se va al cierre. */
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
-  await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
+  await expect(page.getByTestId("subpasos-del-estudio")).toBeVisible();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();
   await claveDelTextoSiFalta(page);

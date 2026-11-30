@@ -47,7 +47,8 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test.afterAll(({}, info) => {
+test.afterAll(({ browserName }, info) => {
+  void browserName;
   const salida = process.env["METRICAS_SALIDA"];
   if (!salida) return;
   const archivo = salida.replace(/\.json$/, `-${info.project.name}.json`);
