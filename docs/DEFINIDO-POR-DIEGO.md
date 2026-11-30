@@ -3043,3 +3043,11 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   sintetizado posible»): mismas tarjetas, marca «Lo compra seguido» / «Compró la última vez» y una
   insignia «3 pedidos · 0M a XL» (`razonBreve`); el renglón de la sección queda en la cabecera
   como «Lo que suele comprar · Ver todas · Ocultar», en chico.
+
+## 2026-11-30 (noche 2) · Plazos reales de producción
+
+- **Super Fast con bordado: mínimo 3 días; pedido normal con bordado: 8 días; Super Fast de puras prendas: 2 días;
+  normal de puras prendas: 5-6 días hábiles (se toma 6)** (Diego, 30-nov). Días hábiles después del día en que el
+  pedido entra a producción; un Super Fast entra hoy si hay cupo (pvTopeSF) y es antes de las 16:00, si no el
+  siguiente día hábil. La temporada (diciembre +5) se suma encima. Datos: `datos-reales/negocio/plazos-de-produccion.json`;
+  regla: `src/lib/entrega/plazo-de-produccion.ts`. Sustituye los días del plazo del NT como base de la fecha.

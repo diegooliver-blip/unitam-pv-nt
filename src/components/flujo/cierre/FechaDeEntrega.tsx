@@ -20,13 +20,15 @@ export function FechaDeEntrega({ entrega }: { entrega: EntregaDelPedido }) {
       </p>
       <ul className="mt-1 space-y-0.5 text-muted-foreground">
         <li data-testid="fecha-de-entrega-base">
-          {entrega.origen === "erp-en-vivo" && entrega.modalidad === "super-fast"
-            ? `Fecha del ERP en vivo (rayito Super Fast${entrega.revisadoA ? `, revisado a las ${entrega.revisadoA}` : ""}): ${fechaEnPalabras(entrega.fechaBase)}`
-            : entrega.origen === "rayito-a-mano"
-              ? `Fecha del rayito del NT, capturada a mano: ${fechaEnPalabras(entrega.fechaBase)}`
-              : (entrega.origen === "plazo" || entrega.origen === "erp-en-vivo") && entrega.plazo
-                ? `Fecha del ERP${entrega.origen === "erp-en-vivo" ? " en vivo" : ""} (plazo ${entrega.plazo.clave} · ${entrega.plazo.descripcion}, ${entrega.plazo.dias} días hábiles): ${fechaEnPalabras(entrega.fechaBase)}`
-                : `Fecha capturada: ${fechaEnPalabras(entrega.fechaBase)}`}
+          {entrega.procedimiento && entrega.origen !== "rayito-a-mano"
+            ? `${entrega.procedimiento} ${entrega.origen === "erp-en-vivo" ? `Revisado en el ERP${entrega.revisadoA ? ` a las ${entrega.revisadoA}` : ""}. ` : ""}Fecha base: ${fechaEnPalabras(entrega.fechaBase)}`
+            : entrega.origen === "erp-en-vivo" && entrega.modalidad === "super-fast"
+              ? `Fecha del ERP en vivo (rayito Super Fast${entrega.revisadoA ? `, revisado a las ${entrega.revisadoA}` : ""}): ${fechaEnPalabras(entrega.fechaBase)}`
+              : entrega.origen === "rayito-a-mano"
+                ? `Fecha del rayito del NT, capturada a mano: ${fechaEnPalabras(entrega.fechaBase)}`
+                : (entrega.origen === "plazo" || entrega.origen === "erp-en-vivo") && entrega.plazo
+                  ? `Fecha del ERP${entrega.origen === "erp-en-vivo" ? " en vivo" : ""} (plazo ${entrega.plazo.clave} · ${entrega.plazo.descripcion}, ${entrega.plazo.dias} días hábiles): ${fechaEnPalabras(entrega.fechaBase)}`
+                  : `Fecha capturada: ${fechaEnPalabras(entrega.fechaBase)}`}
         </li>
         {entrega.ajustes.map((a) => (
           <li

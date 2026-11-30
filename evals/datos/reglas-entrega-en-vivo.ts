@@ -113,10 +113,10 @@ caso(
 // 1 · 15-nov, normal, sin ajuste.
 let r = calcularEntregaEnVivo(entrada({}));
 caso(
-  "1 · 15-nov normal: base = final, sin temporada",
+  "1 · dom 15-nov normal con bordado: entra lun 16 + 8 hábiles = 26-nov, sin temporada",
   r.estado === "en-vivo" &&
-    r.fechaBase === "20261117" &&
-    r.fechaFinal === "20261117" &&
+    r.fechaBase === "20261126" &&
+    r.fechaFinal === "20261126" &&
     r.ajustes.length === 0,
   r,
 );
@@ -140,10 +140,10 @@ r = calcularEntregaEnVivo(
   }),
 );
 caso(
-  "2 · 1-dic Super Fast: base 2-dic (primer día con Resta ≥ 5), final 9-dic",
+  "2 · 1-dic Super Fast sin cupo hoy: entra 2-dic + 3 = 7-dic, +5 temporada = 14-dic",
   r.origenBase === "super-fast-erp" &&
-    r.fechaBase === "20261202" &&
-    r.fechaFinal === "20261209" &&
+    r.fechaBase === "20261207" &&
+    r.fechaFinal === "20261214" &&
     r.ajustes[0]?.regla === "temporada",
   r,
 );
@@ -156,9 +156,9 @@ caso(
 // 3 · Normal en diciembre: plazo 02 desde lun 7-dic → jue 10-dic → +5 → jue 17-dic.
 r = calcularEntregaEnVivo(entrada({ ahora: mx("2026-12-07", "12:00"), plazo: PLAZO_02 }));
 caso(
-  "3 · normal en diciembre: 10-dic + 5 hábiles = 17-dic",
-  r.fechaBase === "20261210" &&
-    r.fechaFinal === "20261217" &&
+  "3 · normal con bordado lun 7-dic: +8 = 17-dic, +5 = 24-dic",
+  r.fechaBase === "20261217" &&
+    r.fechaFinal === "20261224" &&
     r.ajustes[0]?.porque === "se levanta en temporada",
   r,
 );
@@ -166,9 +166,9 @@ caso(
 // 4 · 30-nov con base 3-dic: la entrega cae en temporada.
 r = calcularEntregaEnVivo(entrada({ ahora: mx("2026-11-30", "12:00"), plazo: PLAZO_02 }));
 caso(
-  "4 · 30-nov, base 3-dic → +5 = 10-dic (la entrega cae en temporada)",
-  r.fechaBase === "20261203" &&
-    r.fechaFinal === "20261210" &&
+  "4 · normal lun 30-nov: +8 = 10-dic (cae en temporada) → +5 = 17-dic",
+  r.fechaBase === "20261210" &&
+    r.fechaFinal === "20261217" &&
     r.ajustes[0]?.porque === "la entrega cae en temporada",
   r,
 );
@@ -190,16 +190,16 @@ const sf30 = (hora: string) =>
 const antes = sf30("15:59");
 const despues = sf30("16:01");
 caso(
-  "5 · 15:59: entra hoy (30-nov), sin temporada, faltan 1 min",
-  antes.fechaBase === "20261130" &&
-    antes.fechaFinal === "20261130" &&
+  "5 · 15:59: entra hoy 30-nov + 3 = 3-dic (cae en temporada) → 10-dic, faltan 1 min",
+  antes.fechaBase === "20261203" &&
+    antes.fechaFinal === "20261210" &&
     antes.corte.minutosRestantes === 1 &&
     !antes.corte.paso,
   antes,
 );
 caso(
-  "5 · 16:01: lo de hoy es 0 → 1-dic, en temporada → 8-dic",
-  despues.fechaBase === "20261201" && despues.fechaFinal === "20261208" && despues.corte.paso,
+  "5 · 16:01: entra 1-dic + 3 = 4-dic → +5 = 11-dic",
+  despues.fechaBase === "20261204" && despues.fechaFinal === "20261211" && despues.corte.paso,
   despues,
 );
 caso(
@@ -267,8 +267,8 @@ r = calcularEntregaEnVivo(
   }),
 );
 caso(
-  "8 · festivo: base del NT 16-nov, final 17-nov con su ajuste",
-  r.fechaBase === "20261116" && r.fechaFinal === "20261117" && r.ajustes[0]?.regla === "festivo",
+  "8 · festivo lun 16-nov no cuenta: vie 13 + 8 hábiles = 26-nov (sin él sería 25)",
+  r.fechaBase === "20261126" && r.fechaFinal === "20261126",
   r,
 );
 
@@ -276,7 +276,11 @@ caso(
 r = calcularEntregaEnVivo(
   entrada({ modalidad: "super-fast", partidas: [{ ...POLO, bordados: 0 }] }),
 );
-caso("9 · Super Fast sin bordado → normal", r.modalidad === "normal" && r.avisos.length > 0, r);
+caso(
+  "9 · Super Fast de puras prendas: 2 días (Diego 30-nov), sigue siendo Super Fast",
+  r.modalidad === "super-fast" && /puras prendas: 2 días/.test(r.procedimiento),
+  r,
+);
 
 // 10 · Sin cupo en el calendario → por confirmar, sin fecha.
 r = calcularEntregaEnVivo(
@@ -287,8 +291,8 @@ r = calcularEntregaEnVivo(
   }),
 );
 caso(
-  "10 · sin cupo → por confirmar, sin fecha",
-  r.estado === "por-confirmar" && r.fechaFinal === null,
+  "10 · sin cupo hoy → entra el siguiente hábil (2-dic + 3 = 7-dic)",
+  r.estado === "en-vivo" && r.fechaBase === "20261207" && /sin cupo/.test(r.procedimiento),
   r,
 );
 
@@ -318,11 +322,8 @@ const ped = EntradaRevisarEntrega.parse({
 });
 r = await revisar(ped);
 caso(
-  "11 · ERP caído → por confirmar, sin fecha inventada",
-  r.estado === "por-confirmar" &&
-    r.fechaFinal === null &&
-    r.fechaBase === null &&
-    r.porConfirmar !== null,
+  "11 · ERP caído → por confirmar (la fecha sale de los plazos de Diego, no del ERP)",
+  r.estado === "por-confirmar" && r.porConfirmar !== null,
   r,
 );
 caso(
@@ -349,8 +350,8 @@ caido = false;
 llamadas.length = 0;
 r = await revisar(ped);
 caso(
-  "11 · ERP de vuelta → en vivo, 2-dic +5 = 9-dic",
-  r.estado === "en-vivo" && r.fechaFinal === "20261209",
+  "11 · ERP de vuelta → en vivo, sin cupo hoy: 7-dic +5 = 14-dic",
+  r.estado === "en-vivo" && r.fechaFinal === "20261214",
   r,
 );
 caso("11 · pide calendario, festivos, contacto y existencia", llamadas.length === 4, llamadas);

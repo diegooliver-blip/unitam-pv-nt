@@ -594,8 +594,8 @@ console.log(
   comprobar("pedidoEnc.superFast = 'S' (partida marcada)", sp["pedidoEnc"].superFast === "S");
   /* fechaEnt */
   comprobar(
-    "fechaEnt sin captura = hoy + 2 días hábiles del plazo 01 de PRUEBAS (EditorPedido.cs:1387)",
-    sp["pedidoEnc"].fechaEnt === "20261022" && sp["pedidoEnc"].cveEntrega === "01",
+    "fechaEnt sin captura = plazo real de Diego: Super Fast con bordado, mié 21-oct + 3 hábiles = lun 26-oct",
+    sp["pedidoEnc"].fechaEnt === "20261026" && sp["pedidoEnc"].cveEntrega === "01",
     sp["pedidoEnc"].fechaEnt,
   );
   comprobar(

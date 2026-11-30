@@ -1,0 +1,19 @@
+{
+  "origen": "Diego, 30-nov-2026: «un super fast tarda mínimo 3 días, un pedido normal tardaría unos 8 días, obvio hablando de pedidos con BORDADOS; pedidos normales sin bordado son más rápidos, 2 días super fast y 5-6 días hábiles para pedido normal de puras prendas»",
+  "estado": "REAL",
+  "fecha": "2026-11-30",
+  "nota": "Días hábiles (sin sábado, domingo ni festivos del ERP) contados DESPUÉS del día en que el pedido entra a producción. Un Super Fast entra hoy si hay cupo en pvTopeSF y es antes de las 16:00; si no, el siguiente día hábil. «5-6 días» se toma como 6 para no prometer de menos. La temporada (temporadas-de-entrega.json) se suma encima.",
+  "esquema": {
+    "modalidad": "super-fast | normal",
+    "personalizado": "true si el pedido lleva bordado o impresión; false si son puras prendas",
+    "dias": "días hábiles de producción",
+    "estado": "REAL | PENDIENTE",
+    "fuente": "quién lo dio y cuándo"
+  },
+  "plazos": [
+    { "modalidad": "super-fast", "personalizado": true, "dias": 3, "estado": "REAL", "fuente": "Diego, 30-nov-2026" },
+    { "modalidad": "normal", "personalizado": true, "dias": 8, "estado": "REAL", "fuente": "Diego, 30-nov-2026" },
+    { "modalidad": "super-fast", "personalizado": false, "dias": 2, "estado": "REAL", "fuente": "Diego, 30-nov-2026" },
+    { "modalidad": "normal", "personalizado": false, "dias": 6, "estado": "REAL", "fuente": "Diego, 30-nov-2026 («5-6 días hábiles»: se toma 6)" }
+  ]
+}

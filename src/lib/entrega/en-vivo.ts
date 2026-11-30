@@ -1,3 +1,4 @@
+import { baseDeProduccion } from "./plazo-de-produccion";
 import {
   aplicarTemporada,
   type AjusteDeEntrega,
@@ -408,13 +409,9 @@ export function calcularEntregaEnVivo(e: EntradaEntregaEnVivo): EntregaEnVivo {
 
   const piezasB = e.partidas.reduce((s, p) => s + p.bordados, 0);
   const piezasI = e.partidas.reduce((s, p) => s + p.impresiones, 0);
-  let modalidad = e.modalidad;
-  if (modalidad === "super-fast" && piezasB + piezasI === 0) {
-    modalidad = "normal";
-    avisos.push(
-      "Super Fast necesita al menos una prenda con bordado o impresión (ValidaSuperFast, EditorPedido.cs:3163): se calculó como entrega normal.",
-    );
-  }
+  const modalidad = e.modalidad;
+  /* Super Fast de puras prendas: 2 días (Diego, 30-nov-2026); ya no se
+   * degrada a normal. */
 
   const base: Omit<
     EntregaEnVivo,
@@ -507,86 +504,39 @@ export function calcularEntregaEnVivo(e: EntradaEntregaEnVivo): EntregaEnVivo {
   if (e.erp.festivos === null && e.erp.motivos.length > 0)
     avisos.push("No se pudieron revisar los días festivos del ERP.");
 
-  /* 2 · Super Fast: el primer día con cupo en el calendario del rayito. */
-  if (modalidad === "super-fast") {
-    const cal = e.erp.calendario;
-    if (!cal)
-      return porConfirmar(
-        "El ERP no contestó el calendario Super Fast. Revisa el rayito del NT y captura aquí su fecha.",
-      );
-    const porDia = new Map<string, { B: number; I: number }>();
-    for (const d of cal.dias) {
-      const k = sinGuiones(d.fecha);
-      const r = porDia.get(k) ?? { B: 0, I: 0 };
-      /* El corte de las 16:00 sobre HOY, aunque el SQL ya lo aplique. */
-      r[d.tipo] += k === hoy && pasoCorte ? 0 : d.resta;
-      porDia.set(k, r);
-    }
-    const dias = [...porDia.keys()].filter((d) => d >= hoy).sort();
-    const saltados: string[] = [];
-    let elegido: string | null = null;
-    for (const d of dias) {
-      const r = porDia.get(d)!;
-      if (r.B < piezasB || r.I < piezasI) continue;
-      if (festivosSet.has(d)) {
-        saltados.push(d);
-        continue;
-      }
-      elegido = d;
-      break;
-    }
-    if (!elegido)
-      return porConfirmar(
-        `El calendario Super Fast no tiene cupo para ${piezasB} bordado(s) y ${piezasI} impresión(es) en los días cargados en el ERP. Ofrece la entrega normal o consulta a producción.`,
-      );
-    const ajustesPrevios = saltados.length
-      ? [
-          {
-            ...ajusteFestivo(saltados.length, saltados.map(nombreFestivo)),
-            texto: `Se saltó ${saltados.length} día(s) festivo(s) con cupo (${saltados.map(nombreFestivo).join(", ")})`,
-          },
-        ]
-      : [];
-    const primero = dias.find((d) => {
-      const r = porDia.get(d)!;
-      return r.B >= piezasB && r.I >= piezasI;
-    })!;
-    return {
-      ...base,
-      estado: "en-vivo",
-      origenBase: "super-fast-erp",
-      procedimiento: `Primer día del rayito (Spu_SuperFastInfo) con cupo para ${piezasB} bordado(s) y ${piezasI} impresión(es)${pasoCorte ? "; pasadas las 16:00 hoy ya no cuenta" : ""}.`,
-      porConfirmar: null,
-      ...conAjustes(primero, elegido, ajustesPrevios),
-    };
+  /* 2 · La base: el plazo REAL de producción (Diego, 30-nov-2026;
+   * plazo-de-produccion.ts). El cupo de pvTopeSF sólo trae el día de HOY: dice
+   * si un Super Fast entra hoy a producción, no cuándo se entrega. */
+  let cupoHoy: boolean | null = null;
+  if (modalidad === "super-fast" && e.erp.calendario) {
+    const r = { B: 0, I: 0 };
+    for (const d of e.erp.calendario.dias)
+      if (sinGuiones(d.fecha) === hoy) r[d.tipo] += pasoCorte ? 0 : d.resta;
+    cupoHoy = r.B >= piezasB && r.I >= piezasI;
+  } else if (modalidad === "super-fast") {
+    avisos.push("El ERP no contestó el cupo Super Fast de hoy.");
   }
-
-  /* 3 · Normal: hoy + días del plazo, hábiles (NT), y festivos (mejora). */
-  if (!e.plazo)
-    return porConfirmar(
-      "La sucursal no tiene plazo de entrega válido en el ERP (pvCatRelSucFecEnt).",
-    );
-  const delNt = habilesDesdeHoy(hoy, e.plazo.dias, new Set());
-  const conFestivos = habilesDesdeHoy(hoy, e.plazo.dias, festivosSet);
-  const ajustesPrevios: AjusteDeEntrega[] = [];
-  if (conFestivos !== delNt) {
-    const entre = [...festivosSet].filter((f) => f >= hoy && f <= conFestivos).sort();
-    const n = entre.filter((f) => !finDeSemana(aUtc(f))).length || 1;
-    ajustesPrevios.push(ajusteFestivo(n, entre.map(nombreFestivo)));
-  }
-  const vivo = e.erp.festivos !== null || Object.values(e.erp.existencias).some((x) => x !== null);
-  if (!vivo)
-    return {
-      ...porConfirmar(
-        "El ERP no responde: no se revisaron festivos ni existencias. La fecha del plazo vale como estimado; confírmala en el NT.",
-      ),
-    };
+  const prod = baseDeProduccion({
+    hoy,
+    hora: ref.hora,
+    modalidad,
+    personalizado: piezasB + piezasI > 0,
+    festivos: festivosSet,
+    cupoHoy,
+  });
+  avisos.push(...prod.avisos);
+  const vivo =
+    e.erp.calendario !== null ||
+    e.erp.festivos !== null ||
+    Object.values(e.erp.existencias).some((x) => x !== null);
   return {
     ...base,
-    estado: "en-vivo",
-    origenBase: "plazo-erp",
-    procedimiento: `Hoy + ${e.plazo.dias} días hábiles del plazo ${e.plazo.clave} · ${e.plazo.descripcion} (EditorPedido.cs:1387-1402).`,
-    porConfirmar: null,
-    ...conAjustes(delNt, conFestivos, ajustesPrevios),
+    estado: vivo ? "en-vivo" : "por-confirmar",
+    origenBase: modalidad === "super-fast" ? "super-fast-erp" : "plazo-erp",
+    procedimiento: prod.procedimiento,
+    porConfirmar: vivo
+      ? null
+      : "El ERP no responde: no se revisaron cupo, festivos ni existencias. La fecha sale de los plazos de producción; confírmala.",
+    ...conAjustes(prod.fechaBase, prod.fechaBase, []),
   };
 }

@@ -11,6 +11,7 @@ import {
 } from "@/lib/erp/entrega-domicilio";
 import { superFastDelPedido } from "@/lib/erp/marca-super-fast";
 import { aplicarTemporada, type FechaConTemporada } from "@/lib/entrega/temporada";
+import { baseDeProduccion } from "@/lib/entrega/plazo-de-produccion";
 import type { EntregaEnVivo } from "@/lib/entrega/en-vivo";
 import { IVA_FIJO, SUCURSAL_DEL_ENVIO } from "@/lib/erp/hardcodes";
 import {
@@ -110,6 +111,8 @@ export type EntregaDelPedido = FechaConTemporada & {
   fechaMinima?: boolean;
   /** "HH:mm" de la revisión en vivo. */
   revisadoA?: string;
+  /** Cómo salió la fecha base: «Super Fast con bordado: 3 días hábiles…». */
+  procedimiento?: string;
 };
 
 /** La entrega del pedido desde el servicio de entrega en vivo, o `null` si
@@ -127,6 +130,7 @@ export function entregaDesdeElServicio(
     ajustes: v.ajustes,
     fechaMinima: v.fechaMinima,
     revisadoA: v.revisadoA,
+    ...(v.procedimiento ? { procedimiento: v.procedimiento } : {}),
   };
 }
 
@@ -301,6 +305,20 @@ export function armarPedidoPv(
     ? (plazosDeSucursal(SUCURSAL_DEL_ENVIO).find((p) => p.clave === cveEntrega) ?? null)
     : null;
   const delServicio = entregaDesdeElServicio(extras.entregaEnVivo);
+  /* La base es el plazo REAL de producción (Diego, 30-nov-2026,
+   * plazo-de-produccion.ts), no los días del plazo del NT. Sin el servicio en
+   * vivo no se sabe el cupo Super Fast de hoy: se supone que entra hoy antes de
+   * las 16:00. */
+  const modalidadDelPedido = superFastDelPedido(sol.partidas) === "S" ? "super-fast" : "normal";
+  const enTampico = new Date(hoy.getTime() + DESFASE_MX_MS);
+  const produccion = Number.isNaN(hoy.getTime())
+    ? null
+    : baseDeProduccion({
+        hoy: diaEnTampico(hoy),
+        hora: enTampico.getUTCHours(),
+        modalidad: modalidadDelPedido,
+        personalizado: sol.partidas.some((p) => p.renglones.some((r) => r.bordados.length > 0)),
+      });
   const entrega: EntregaDelPedido | null = /^\d{4}-\d{2}-\d{2}$/.test(fecha)
     ? {
         origen: "capturada",
@@ -311,18 +329,19 @@ export function armarPedidoPv(
       }
     : delServicio
       ? delServicio
-      : plazoElegido && !Number.isNaN(hoy.getTime())
+      : plazoElegido && produccion
         ? {
             origen: "plazo",
             plazo: {
               clave: plazoElegido.clave,
               descripcion: plazoElegido.descripcion,
-              dias: plazoElegido.dias,
+              dias: produccion.dias,
             },
+            procedimiento: produccion.procedimiento,
             ...aplicarTemporada({
-              fechaBase: fechaDiasHabiles(hoy, plazoElegido.dias),
+              fechaBase: produccion.fechaBase,
               levantadoEl: diaEnTampico(hoy),
-              modalidad: superFastDelPedido(sol.partidas) === "S" ? "super-fast" : "normal",
+              modalidad: modalidadDelPedido,
             }),
           }
         : null;
