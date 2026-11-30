@@ -129,7 +129,15 @@ export function useArrastreDelLogo<Id>(o: {
     return g;
   };
 
-  /* Si la página se desplaza a media arrastrada, se vuelve a medir. */
+  /* Si la página se desplaza a media arrastrada, se vuelve a medir.
+   * TAMBIÉN SI LA CÁMARA SE MUEVE (30-nov, «ya no me deja poner logotipos»):
+   * colocar un logotipo acerca la prenda 1.6 s y tomar otro la regresa a la
+   * prenda completa. Las medidas del primer cuadro eran las de la prenda
+   * ACERCADA: el punto del pecho derecho se veía en su sitio, pero el imán
+   * seguía donde estaba el cuello en el acercamiento y soltar ahí abría el
+   * menú de otra zona. Se mide otra vez ya pintado el cambio (este efecto
+   * corre después del render que dispara `alTomar`) y al terminar cada
+   * transición de la lente. */
   useEffect(() => {
     if (!activo) return;
     const remedir = () => {
@@ -141,9 +149,25 @@ export function useArrastreDelLogo<Id>(o: {
         opciones.current.noDisponible?.(g.id),
       );
       g.sobre = null;
+      const d = destinoEn(g.x, g.y, g.medidos.destinos, null);
+      if (d) {
+        iluminar(g, null, d);
+        g.sobre = d;
+        setActivo({ id: g.id, sobre: d });
+      }
+    };
+    remedir();
+    const alTransicionar = (ev: TransitionEvent) => {
+      const t = ev.target as Element | null;
+      if (ev.propertyName === "transform" && t?.matches?.(".prenda-lente, .estudio-camara__vista"))
+        remedir();
     };
     window.addEventListener("scroll", remedir, true);
-    return () => window.removeEventListener("scroll", remedir, true);
+    window.addEventListener("transitionend", alTransicionar, true);
+    return () => {
+      window.removeEventListener("scroll", remedir, true);
+      window.removeEventListener("transitionend", alTransicionar, true);
+    };
   }, [activo !== null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ESCAPE CANCELA EL GESTO (v73, caso 8): antes se ignoraba y al soltar el
