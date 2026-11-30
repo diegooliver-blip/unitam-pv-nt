@@ -2079,3 +2079,315 @@ body:has([data-testid="estudio-de-arreglo"]) .agregar-otro {
 .estudio-ctx__lupa-estado[data-encendida="si"] {
   color: var(--tela-azure);
 }
+
+/* ── ESTUDIO LIMPIO (v44 · P6, 30-nov-2026) ─────────────────────────────────
+ * «Más opciones»: lo ocasional plegado a un toque, con ícono y etiqueta.
+ * La ayuda del estudio: UNA línea que cambia según el paso (sustituye las
+ * leyendas fijas). Sólo tokens existentes. */
+.mas-opciones > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--radius-control);
+  font-weight: 700;
+  font-size: var(--font-size-sm);
+  color: inherit;
+}
+.mas-opciones > summary::-webkit-details-marker {
+  display: none;
+}
+.mas-opciones > summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-left: 4px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+  opacity: 0.7;
+}
+.mas-opciones[open] > summary::after {
+  transform: rotate(225deg) translateY(-2px);
+}
+.mas-opciones > summary:focus-visible {
+  outline: 3px solid var(--tela-azure);
+  outline-offset: 2px;
+}
+.mas-opciones__ico {
+  width: 16px;
+  height: 16px;
+}
+.mas-opciones__resumen {
+  font-weight: 500;
+  opacity: 0.75;
+  max-width: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mas-opciones__cuerpo {
+  display: grid;
+  gap: 8px;
+  padding-top: 6px;
+}
+/* ── 3 POSICIONES MÁS USADAS + «MÁS» (v44 · P5) ───────────────────────────
+ * Junto a la prenda, sólo mientras se arrastra o hay un logotipo tomado.
+ * Siempre en el DOM (el gesto las mide al empezar); ocultas, no se tocan. */
+.zonas-rapidas {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transform: translateY(-50%);
+  transition: opacity var(--duration-base) var(--ease-out-expo);
+}
+.zonas-rapidas[data-visible="no"] {
+  opacity: 0;
+  pointer-events: none;
+}
+.zonas-rapidas__zona {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 1px;
+  min-width: 132px;
+  min-height: 56px;
+  padding: 8px 14px;
+  border: 2px dashed var(--tela-azure);
+  border-radius: var(--radius-control);
+  background: var(--tela-papel);
+  color: var(--tela-navy);
+  text-align: left;
+  box-shadow: var(--shadow-sm, none);
+}
+.zonas-rapidas__zona[data-soltar-sobre="si"] {
+  border-style: solid;
+  background: var(--tela-navy);
+  color: var(--tela-papel);
+}
+.zonas-rapidas__zona:disabled {
+  opacity: 0.5;
+}
+.zonas-rapidas__nombre {
+  font-weight: 700;
+  font-size: var(--font-size-sm);
+}
+.zonas-rapidas__ficha {
+  font-size: var(--font-size-xs);
+  opacity: 0.8;
+}
+.zonas-rapidas__mas {
+  grid-auto-flow: column;
+  justify-content: start;
+  align-items: center;
+  gap: 6px;
+}
+@media (max-width: 900px) {
+  .zonas-rapidas {
+    top: auto;
+    bottom: 12px;
+    right: 12px;
+    left: 96px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    transform: none;
+  }
+  .zonas-rapidas__zona {
+    min-width: 104px;
+  }
+}
+.hoja-mas-pos__velo {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: color-mix(in oklab, var(--tela-navy) 35%, transparent);
+}
+.hoja-mas-pos {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 10px;
+  width: min(560px, 100%);
+  max-height: min(80vh, 720px);
+  padding: 16px;
+  border-radius: var(--radius-control);
+}
+.hoja-mas-pos__cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hoja-mas-pos__cabeza h3 {
+  margin: 0;
+  font-weight: 700;
+}
+.hoja-mas-pos__cerrar,
+.hoja-mas-pos__buscar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+.hoja-mas-pos__buscar {
+  padding: 0 12px;
+  border: 1px solid var(--tela-papel-borde);
+  border-radius: var(--radius-control);
+}
+.hoja-mas-pos__buscar input {
+  flex: 1;
+  min-height: 42px;
+  border: 0;
+  background: transparent;
+  outline: none;
+  font-size: 1rem;
+}
+.hoja-mas-pos__lista {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.hoja-mas-pos__lista h4 {
+  margin: 8px 0 4px;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--tela-texto-2);
+}
+.hoja-mas-pos__lista ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hoja-mas-pos__lista button {
+  display: grid;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: var(--radius-control);
+  text-align: left;
+}
+.hoja-mas-pos__lista button:hover,
+.hoja-mas-pos__lista button:focus-visible {
+  background: var(--tela-papel);
+}
+.hoja-mas-pos__lista button:disabled {
+  opacity: 0.5;
+}
+.hoja-mas-pos__lista small,
+.hoja-mas-pos__fuente {
+  font-size: var(--font-size-xs);
+  color: var(--tela-texto-2);
+}
+/* ── ZONA ÚNICA DE AVISOS (v44 · P7) ───────────────────────────────────── */
+.zona-avisos {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--color-warning-500);
+  border-radius: var(--radius-control);
+  background: var(--color-estimado-bg);
+  color: var(--color-estimado-text);
+}
+.zona-avisos[data-bloquea="si"] {
+  border-color: var(--color-danger-500);
+  background: var(--vidrio-menu-peligro);
+}
+.zona-avisos[data-propuesto="si"] {
+  border-style: dashed;
+  opacity: 0.9;
+}
+.zona-avisos__titulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--font-size-sm);
+  letter-spacing: 0.04em;
+}
+.zona-avisos__sello {
+  padding: 1px 6px;
+  border: 1px dashed currentColor;
+  border-radius: 999px;
+  font-size: var(--font-size-xs);
+  letter-spacing: 0;
+}
+.zona-avisos__mas {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 8px;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+}
+.zona-avisos__mensaje {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.35;
+}
+.zona-avisos__alternativas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.zona-avisos__alternativas button,
+.zona-avisos__confirmar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid currentColor;
+  border-radius: var(--radius-control);
+  font-weight: 700;
+  font-size: var(--font-size-sm);
+}
+.zona-avisos__confirmar {
+  justify-self: start;
+  background: var(--tela-navy);
+  border-color: var(--tela-navy);
+  color: var(--tela-papel);
+}
+.zona-avisos__resalte {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  pointer-events: none;
+}
+.zona-avisos__poligono {
+  fill: color-mix(in oklab, var(--color-danger-500) 28%, transparent);
+  stroke: var(--color-danger-500);
+  stroke-width: 0.004;
+}
+.zona-avisos__logo {
+  fill: none;
+  stroke: var(--color-warning-500);
+  stroke-width: 0.003;
+  stroke-dasharray: 0.01 0.006;
+}
+.ayuda-del-estudio {
+  margin: 4px 0 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.3;
+  color: var(--tela-texto-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

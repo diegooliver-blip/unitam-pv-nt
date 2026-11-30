@@ -39,7 +39,8 @@ import { armarSolicitud, falloDeLlamada } from "@/lib/pedido-solicitud";
 import { leerError } from "@/server/plataforma/errores";
 import type { ErrorLevantar, PedidoLevantado } from "@/server/pedidos/contrato";
 import { levantarPedido } from "@/server/pedidos/levantar";
-import { leerSucursal, guardarSucursal, type TamanoBordado } from "@/lib/bordado";
+import { leerAgente, leerSucursal, guardarSucursal, type TamanoBordado } from "@/lib/bordado";
+import type { AvisoConfirmado, AvisoRegistrable } from "@/lib/avisos-prenda/registro";
 import { AGENTE_FIJO } from "@/lib/erp/hardcodes";
 import {
   eleccionInicialDe,
@@ -301,6 +302,12 @@ type Ctx = {
   descartarBorrador: () => void;
   cambiarListaGlobal: (lista: string) => void;
   reiniciar: () => void;
+  /** v44 P7 · AVISOS DADOS AL CLIENTE. Lo que la colaboradora confirmó con
+   *  «Ya se lo dije al cliente» en el estudio: viaja a las observaciones del
+   *  pedido (armar.ts), al resumen del cierre y al PDF. Se guarda en el
+   *  borrador; un aviso se confirma una sola vez (por `id`). */
+  avisosConfirmados: AvisoConfirmado[];
+  confirmarAviso: (aviso: AvisoRegistrable) => void;
   /** Cronómetro de control (Diego, 2026-10-06): cuánto lleva capturándose el
    *  pedido. `inicio`/`fin` en ms; `fin` al levantar. Ver «CRONÓMETRO». */
   cronometro: Cronometro;
@@ -408,6 +415,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   const [opciones, setOpciones] = useState<Opciones>(OPCIONES_INICIALES);
   const [partidas, setPartidas] = useState<Partida[]>([]);
   const [digitalizaciones, setDigitalizaciones] = useState<DigitalizacionSuelta[]>([]);
+  const [avisosConfirmados, setAvisosConfirmados] = useState<AvisoConfirmado[]>([]);
   const [entrega, setEnt] = useState<Entrega>(ENTREGA_INICIAL);
   const [observaciones, setObservaciones] = useState(OBSERVACIONES_DEFAULT);
   const [firma, setFirma] = useState<string | null>(null);
@@ -542,6 +550,27 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setRespaldo(null);
     setCopiaDeCompra(null);
   }, [copiaDeCompra]);
+
+  /* Quién = quien atiende la tablet (`unitam:agente`, o el agente del
+   * encabezado) · sucursal; cuándo = el momento del toque. */
+  const confirmarAviso = useCallback(
+    (aviso: AvisoRegistrable) => {
+      const agente = leerAgente().trim() || encabezado.agente;
+      const quien = [agente, encabezado.sucursal].filter(Boolean).join(" · ") || "Mostrador";
+      setAvisosConfirmados((as) =>
+        as.some((a) => a.aviso.id === aviso.id)
+          ? as
+          : [
+              ...as,
+              {
+                aviso,
+                confirmacion: { avisoId: aviso.id, quien, cuando: new Date().toISOString() },
+              },
+            ],
+      );
+    },
+    [encabezado.agente, encabezado.sucursal],
+  );
 
   const agregarDigitalizacion = useCallback((d: Omit<DigitalizacionSuelta, "id">) => {
     const id = nuevoId("dig");
@@ -1015,6 +1044,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
       observaciones,
       pagos,
       ...(digitalizaciones.length > 0 ? { digitalizaciones } : {}),
+      ...(avisosConfirmados.length > 0 ? { avisosConfirmados } : {}),
     };
     if (relojDelBorrador.current) clearTimeout(relojDelBorrador.current);
     relojDelBorrador.current = setTimeout(guardarBorradorPendiente, ESPERA_DEL_BORRADOR_MS);
@@ -1023,6 +1053,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     opciones,
     partidas,
     digitalizaciones,
+    avisosConfirmados,
     entrega,
     observaciones,
     pagos,
@@ -1115,6 +1146,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
             consentimiento,
             totalMostrado: totales.total,
             digitalizaciones,
+            avisosConfirmados,
           },
           LLAVE_PENDIENTE,
         );
@@ -1169,6 +1201,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
                 pagos,
                 firma,
                 digitalizaciones,
+                ...(avisosConfirmados.length > 0 ? { avisosConfirmados } : {}),
               },
               envio: { estado: "pendiente" },
             });
@@ -1207,6 +1240,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
             pagos,
             firma,
             digitalizaciones,
+            ...(avisosConfirmados.length > 0 ? { avisosConfirmados } : {}),
           },
           envio: { estado: "pendiente" },
         });
@@ -1233,6 +1267,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     totales.total,
     cronometro.inicio,
     digitalizaciones,
+    avisosConfirmados,
     cancelarBorradorPendiente,
   ]);
 
@@ -1267,6 +1302,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setOpciones(b.opciones);
     setPartidas(b.partidas);
     setDigitalizaciones(b.digitalizaciones ?? []);
+    setAvisosConfirmados(b.avisosConfirmados ?? []);
     setEnt(b.entrega);
     setObservaciones(b.observaciones);
     /* LOS PAGOS VUELVEN CON EL PEDIDO (auditoría §2.7). Sin ellos, un pedido
@@ -1333,6 +1369,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setOpciones(p.opciones);
     setPartidas(p.partidas);
     setDigitalizaciones(p.digitalizaciones ?? []);
+    setAvisosConfirmados(p.avisosConfirmados ?? []);
     setEnt(p.entrega);
     setObservaciones(p.observaciones);
     setPagos(p.pagos);
@@ -1349,6 +1386,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     setPartidas([]);
     sustituciones.current.clear();
     setDigitalizaciones([]);
+    setAvisosConfirmados([]);
     setRespaldo(null);
     setCopiaDeCompra(null);
     cancelarBorradorPendiente();
@@ -1443,6 +1481,8 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     borrador,
     retomarBorrador,
     descartarBorrador,
+    avisosConfirmados,
+    confirmarAviso,
     cronometro,
   };
 

@@ -1,3 +1,4 @@
+import type { AvisoConfirmado } from "@/lib/avisos-prenda/registro";
 import type { DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
 import type { Encabezado, Entrega, Opciones, Partida } from "@/lib/calculo";
 import type { Pago } from "@/lib/pago";
@@ -69,6 +70,9 @@ export type Borrador = {
   /** La digitalización como producto (2026-11-04). Opcional: los borradores
    *  de antes siguen valiendo sin cambiar de versión. */
   digitalizaciones?: DigitalizacionSuelta[] | undefined;
+  /** v44 P7 · avisos por prenda confirmados al cliente. Opcional: los
+   *  borradores de antes siguen valiendo sin cambiar de versión. */
+  avisosConfirmados?: AvisoConfirmado[] | undefined;
 };
 
 /** Lo que va al disco: el borrador con cada data URL cambiada por su

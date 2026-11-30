@@ -1,3 +1,4 @@
+import type { AvisoConfirmado } from "@/lib/avisos-prenda/registro";
 import type { Encabezado, Entrega, Opciones, Partida } from "@/lib/calculo";
 import type { Pago } from "@/lib/pago";
 import type { PedidoLevantado } from "@/server/pedidos/contrato";
@@ -60,6 +61,8 @@ export type PedidoDelLevantado = {
   firma: string | null;
   /** La digitalización como producto (2026-11-04). Opcional = compatible. */
   digitalizaciones?: DigitalizacionSuelta[] | undefined;
+  /** v44 P7 · avisos confirmados al cliente (van al PDF). Opcional = compatible. */
+  avisosConfirmados?: AvisoConfirmado[] | undefined;
 };
 
 export type PedidoPorEnviar = {

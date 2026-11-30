@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { Download, Loader2 } from "lucide-react";
 import { usePedido } from "@/lib/pedido-erp";
+import { lineasParaElCliente } from "@/lib/avisos-prenda/registro";
 
 /* «DESCARGAR PDF DEL PEDIDO» EN 5.2 (Diego, 21-oct). La hoja de 5.1 resumida
  * (`lib/pdf/hoja-resumida.ts`). Antes de firmar baja marcada «Sin firmar ·
  * vista previa»; después, con la firma. Sólo LEE el pedido: no marca el
  * consentimiento ni firma, y el generador entra diferido. */
 export function DescargaHojaResumida() {
-  const { encabezado, partidas, opciones, totales, firma, evidencia } = usePedido();
+  const { encabezado, partidas, opciones, totales, firma, evidencia, avisosConfirmados } =
+    usePedido();
   const [trabajando, setTrabajando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,6 +29,7 @@ export function DescargaHojaResumida() {
             ? { posicion: evidencia.hashCortoPosicion, params: evidencia.hashCortoParams }
             : null,
         emitidoEn: new Date(),
+        avisos: lineasParaElCliente(avisosConfirmados),
       });
       const f = new File(
         [new Uint8Array(bytes) as BlobPart],

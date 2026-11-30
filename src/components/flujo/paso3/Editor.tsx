@@ -23,6 +23,7 @@ import {
   MapPin,
   Maximize2,
   Minus,
+  ZoomIn,
   Move,
   PenLine,
   Plus,
@@ -60,6 +61,9 @@ import { notificar } from "@/lib/notificaciones";
 import { avisoFueraDeLimite, revisarMedidaLibre, veredictoDelBastidor } from "@/lib/medida-libre";
 import { edicionDelLogo } from "@/lib/erp/recodificacion-por-cambio";
 import { useLogotiposDelCliente } from "@/lib/erp/bridge-cliente";
+import { usePosicionesDelCliente } from "./usePosicionesDelCliente";
+import { rankingDePosiciones } from "@/lib/posiciones-mas-usadas";
+import { HojaDeMasPosiciones, PARTE_MAS, ZonasRapidas, claveDeParteTop } from "./PosicionesRapidas";
 import { logoDelPedidoDe, yaOcupada } from "@/lib/erp/restricciones-posiciones";
 import { ladoMayorCm as maxCmDeLaMedida } from "@/lib/erp/posiciones-del-erp";
 import { OrigenDelErp } from "@/components/AvisoDelErp";
@@ -163,6 +167,15 @@ import {
 } from "@/lib/texto-reparto";
 import { cambioATexto } from "@/lib/texto-sobre-logo";
 import { bloqueoPorMedida } from "@/lib/limite-de-medida";
+import { ZonaDeAvisos, type PosicionParaAvisos } from "./ZonaDeAvisos";
+import {
+  deBloqueoDeMedida,
+  deDigitalizaciones,
+  deRecodificacion,
+  type AvisoEnCola,
+} from "@/lib/avisos-prenda/cola";
+import { avisoDeNuevaRecodificacion } from "@/lib/erp/recodificacion-por-cambio";
+import { escalaDeLaPosicion } from "@/lib/escena-de-prenda";
 import { medirBloquePorRenglon } from "@/lib/texto-junto-al-logo";
 import { renglonesDeTexto } from "@/lib/texto-bordado";
 import { enMostrador as nombreEnMostrador } from "@/lib/bordado";
@@ -400,6 +413,21 @@ export function TiraDeSubpasos({
             </li>
           );
         const porQue = k === i ? null : (motivos[x.id] ?? null);
+        /* ESTUDIO LIMPIO (v44 · P6): el paso en que se está no es un botón
+         * (tocarlo no hacía nada); se lee igual y conserva su marca. */
+        if (k === i)
+          return (
+            <li key={x.id} className="estudio-subpasos__item">
+              <span
+                className="estudio-subpasos__paso"
+                data-estado={estado}
+                data-testid={`subpaso-ir-${x.id}`}
+                aria-current="step"
+              >
+                {dentro}
+              </span>
+            </li>
+          );
         return (
           <li key={x.id} className="estudio-subpasos__item">
             <button
@@ -448,6 +476,8 @@ export function bloqueosParaGenerar(partida: Partida | undefined): string[] {
     ...new Set([
       ...bloqueosDeTextos(b),
       ...b.flatMap((e) => (e.modo === "texto" ? (e.texto.fallosDelErp ?? []) : [])),
+      /* v44 · P7: un detalle REAL de la prenda que no se puede bordar. */
+      ...b.flatMap((e) => (e.avisoQueImpide ? [e.avisoQueImpide] : [])),
     ]),
   ];
 }
@@ -529,6 +559,8 @@ export function Editor({
     quitarPosicion,
     actualizarPartida,
     copiarBordadosA,
+    avisosConfirmados,
+    confirmarAviso,
   } = usePedido();
   /* El hilo elegido en «Hilos y fondo» se ve en la marca HD (2026-11-16). */
   useArtesConHilos();
@@ -560,6 +592,13 @@ export function Editor({
    * cliente nuevo ya viene comprobada contra el directorio y no trae nada. */
   const logosDelCliente =
     useLogotiposDelCliente(encabezado.clienteClave.trim() || null).r?.datos ?? null;
+  /* v44 · P5: lo que el cliente identificado ya bordó (sus últimos pedidos con
+   * partidas y logotipos, la misma consulta de «Comprar otra vez»); sus
+   * posiciones van primero en las 3 más usadas. */
+  const posicionesDelCliente = usePosicionesDelCliente(
+    encabezado.clienteClave.trim() || null,
+    renglon?.sku ?? null,
+  );
   /* EL LOGO REAL DEL PEDIDO PARA LOS SP (restricciones-posiciones.ts): la
    * elección que ya lleva logotipo, o la primera; su técnica, y si es un logo
    * del cliente en el ERP, su tipo, su «3D» y su giro. Sin elección, el
@@ -1070,6 +1109,15 @@ export function Editor({
   };
   /** El logotipo tocado en 4.2 (su huella), para asignarlo a una posición. */
   const [logoSel, setLogoSel] = useState<string | null>(null);
+  /* v44 · P5 · LAS 3 MÁS USADAS + «MÁS»: qué logotipo va con el dedo desde la
+   * tira, cuál se tomó con un toque (alternativa sin arrastre) y la hoja de
+   * «Más» abierta (para un logotipo de la tira o para mover uno ya puesto). */
+  const [arrastrandoTira, setArrastrandoTira] = useState<string | null>(null);
+  const [zonasPara, setZonasPara] = useState<string | null>(null);
+  const [hojaMas, setHojaMas] = useState<{
+    huella?: string | undefined;
+    desde?: string | undefined;
+  } | null>(null);
   /** El orden en que llegaron los logotipos (sus huellas). Ver `logotipos`. */
   const ordenDeLlegada = useRef<string[]>([]);
   /** El cajón que abrió «Agregar otro logotipo» y la posición de donde se vino. */
@@ -1204,6 +1252,9 @@ export function Editor({
    * «Acercar a …» sigue a la mano para volver a verla de cerca. */
   const pulsoRef = useRef({ enfocada: "", zonaChica: false, vista: "", vistaQuieta: "" });
   const [camara, setCamara] = useState<Camara>(CAMARA_QUIETA);
+  /* ESTUDIO LIMPIO (v44 · P6): acercar/alejar y «Ver de cerca» se pliegan en
+   * un solo botón «Zoom»; la rueda y el pellizco siguen acercando. */
+  const [camaraAbierta, setCamaraAbierta] = useState(false);
   /* Cambiar de vista (frente, lados, espalda) regresa la cámara a la prenda
    * completa con su transición: la vista nueva entra entera. */
   useEffect(() => setCamara(CAMARA_QUIETA), [vistaMostrada]);
@@ -2716,6 +2767,7 @@ export function Editor({
   ) => {
     /* «Espalda#<clave>»: uno de los 3 puntos de espalda (2026-10-23) lleva
      * su posición exacta del ERP. */
+    setZonasPara(null);
     const [nombre, exacta] = parte.split("#") as [string, string | undefined];
     const p0 = mapa.find((x) => x.nombre === nombre);
     if (!p0) return;
@@ -3008,6 +3060,7 @@ export function Editor({
   };
   const soltarLogotipoEn = (huella: string, parte: string, x?: number, y?: number) => {
     const al = x != null && y != null ? { x, y } : undefined;
+    setZonasPara(null);
     const g =
       logotipos.find((x) => x.huella === huella) ??
       bancoAjeno.find((x) => x.huella === huella) ??
@@ -3354,7 +3407,136 @@ export function Editor({
   /** MOVER SOBRE LA PRENDA (2026-10-23). Libre: se muda con todo (`moverA`).
    *  Ocupado: los dos INTERCAMBIAN lugar, cada uno con sus decisiones —lo más
    *  simple: nada se pierde y no hay pregunta—. */
+  /* ═══ v44 · P5 · LAS 3 POSICIONES MÁS USADAS + «MÁS» ═══════════════════
+   * Sólo se ordenan las posiciones que el estudio YA ofrece para esta prenda,
+   * técnica y talla (`renglonesDelPunto`, la misma fuente del menú del punto);
+   * nunca se agrega una que el ERP no dio. El orden es dato con procedencia
+   * (`rankingDePosiciones`: cliente → modelo → clase → orden del ERP). Se
+   * recalcula en cada render: cambiar talla, técnica o prenda lo cambia. */
+  const descripcionRapida = new Map<string, string>();
+  const parteRapida = new Map<string, string>();
+  const rapidas = (() => {
+    if (!enEstudio || (logotipos.length + bancoAjeno.length === 0 && !hojaMas)) return null;
+    const validas: { clave: string; nombre: string; region: string }[] = [];
+    const partes = [
+      ...mapa.map((x) => x.nombre),
+      ...puntosDePuno.map((x) => x.parte),
+      ...puntosDeBolsa.map((x) => x.parte),
+    ];
+    for (const parte of partes) {
+      const fila = parte.split("#")[0]!;
+      for (const r of renglonesDelPunto(parte)) {
+        if (parteRapida.has(r.clave) || !sirvePara("logo", r.descripcion)) continue;
+        parteRapida.set(r.clave, fila);
+        descripcionRapida.set(r.clave, r.descripcion || "Sin descripción en el ERP");
+        validas.push({ clave: r.clave, nombre: fila, region: fila });
+      }
+    }
+    if (validas.length === 0) return null;
+    return rankingDePosiciones({
+      sku: renglon.sku,
+      talla: renglon.talla,
+      validas,
+      delCliente: posicionesDelCliente,
+    });
+  })();
+  const ocupadaRapida = (clave: string): "aqui" | "otra" | null => {
+    const e = renglon.elecciones[clave];
+    if (!conContenido(e) || estacionadas.has(clave)) return null;
+    const quien = hojaMas?.desde ?? movimiento.activo?.id ?? null;
+    if (quien === clave) return "aqui";
+    const h = hojaMas?.huella ?? arrastrandoTira ?? zonasPara;
+    const g = h ? [...logotipos, ...bancoAjeno].find((x) => x.huella === h) : null;
+    return g?.posiciones.some((x) => x.clave === clave) ? "aqui" : "otra";
+  };
+  const zonasVisibles = Boolean(
+    arrastrandoTira || movimiento.activo || (zonasPara && zonasPara === logoSel),
+  );
+  /** Coloca en ESA clave: el logotipo de la tira (`huella`) o el bordado ya
+   *  puesto que se mueve (`desde`). Igual que escoger en el menú del punto. */
+  const colocarEnClave = (
+    clave: string,
+    de: { huella?: string | undefined; desde?: string | undefined },
+  ) => {
+    setHojaMas(null);
+    setZonasPara(null);
+    const fila = parteRapida.get(clave);
+    if (!fila || ocupadaRapida(clave) === "otra") return;
+    if (de.desde) {
+      if (de.desde !== clave) moverA(de.desde, clave);
+      return;
+    }
+    const g =
+      [...logotipos, ...bancoAjeno].find((x) => x.huella === de.huella) ??
+      (logoActivo && logoActivo.e.modo !== "texto" ? logoActivo : null);
+    if (!g) return;
+    setLogoSel(g.huella);
+    setPulsoDeLente(Date.now());
+    ponerEnParte(`${fila}#${clave}`, g, true);
+    window.setTimeout(() => setEnfocada(clave), 0);
+  };
+  /* ═══ v44 · P7 · LO QUE ENTRA A LA ZONA DE AVISOS ═══════════════════════
+   * Cada bordado puesto (con su medida) va al motor de la prenda; por sus
+   * adaptadores entran la digitalización que cobra, la medida máxima de la
+   * posición y el costo de recodificar. Existencia no vive en el estudio (la
+   * revisa el cierre). */
+  const posicionesParaAvisos: PosicionParaAvisos[] = marcadas.flatMap((p) => {
+    const e = renglon.elecciones[p.clave];
+    if (!conContenido(e) || estacionadas.has(p.clave) || p.sinLugarEnElModelo) return [];
+    const m = medidaDelAjuste(e);
+    if (!m) return [];
+    const vista = vistaDe(p) as PosicionParaAvisos["vista"];
+    return [
+      {
+        clave: p.clave,
+        nombre: p.nombre,
+        vista,
+        u: p.xPct / 100,
+        v: p.yPct / 100,
+        maxCm: p.maxCm ?? null,
+        logo: { anchoCm: m.anchoCm, altoCm: m.altoCm },
+        escala: escalaDeLaPosicion(p, renglon.sku, vista),
+      },
+    ];
+  });
+  const avisosAdaptados: AvisoEnCola[] = [
+    ...posicionesParaAvisos.flatMap((p) =>
+      deBloqueoDeMedida(
+        bloqueoPorMedida({
+          cm: Math.max(p.logo.anchoCm, p.logo.altoCm),
+          maximosCm: [p.maxCm],
+          donde: p.nombre.toLowerCase(),
+        }),
+        `${renglon.sku}:${p.clave}`,
+      ),
+    ),
+    ...deDigitalizaciones(
+      posicionesParaAvisos.flatMap((p) => {
+        const c = cargoDe(p.clave);
+        return c ? [c] : [];
+      }),
+    ),
+    ...posicionesParaAvisos.flatMap((p) => {
+      const r = renglon.elecciones[p.clave]?.recodificar;
+      return r ? deRecodificacion(avisoDeNuevaRecodificacion(r), r.cveLogo) : [];
+    }),
+  ];
+  /** Un aviso REAL que impide apaga «Generar» para ESA posición; al dejar de
+   *  impedir (otra posición, medida menor), se limpia. */
+  const marcarImpedidas = (impiden: readonly { clave: string; mensaje: string }[]) => {
+    const por = new Map(impiden.map((x) => [x.clave, x.mensaje]));
+    for (const [clave, e] of Object.entries(renglon.elecciones)) {
+      if (!e) continue;
+      const quiere = por.get(clave);
+      if ((e.avisoQueImpide ?? undefined) === quiere) continue;
+      setEleccion(partida.id, renglon.sku, clave, { ...e, avisoQueImpide: quiere });
+    }
+  };
   const moverAlPunto = (desde: string, parte: string, al?: { x: number; y: number }) => {
+    /* v44 · P5: un bordado puesto, soltado en una de las 3 o en «Más». */
+    const top = claveDeParteTop(parte);
+    if (top) return colocarEnClave(top, { desde });
+    if (parte === PARTE_MAS) return setHojaMas({ desde });
     const q = puntoDeParte(parte);
     const eDesde = renglon.elecciones[desde];
     /* Mover un texto: a su pecho, sin intercambiar con el logotipo. */
@@ -4007,10 +4189,15 @@ export function Editor({
                * «Posición» en letra grande; ahora son dos renglones en la fila de
                * las pestañas, a la vista en las dos. Fuera del escenario: ahí no
                * van leyendas (DEFINIDO 2026-10-20). */}
+              {/* ESTUDIO LIMPIO (v44 · P6): UNA línea de ayuda que cambia según
+               * el paso, en vez de dos renglones fijos. */}
               {libresEnEstaVista.length > 0 && (
-                <p className="estudio-pista-puntos" data-testid="ayuda-puntos">
-                  <span>Toca un punto verde: va en su posición más usada.</span>
-                  <span>Para otra, clic derecho o mantén presionado el punto.</span>
+                <p className="estudio-pista-puntos ayuda-del-estudio" data-testid="ayuda-puntos">
+                  <span>
+                    {logoSel || seccion === "donde"
+                      ? "Toca o arrastra a un punto verde · mantén para ver todas"
+                      : "Ajusta la medida o toca un punto verde para otra posición"}
+                  </span>
                 </p>
               )}
               <button
@@ -4096,9 +4283,22 @@ export function Editor({
                      * que soltarlo se vea y tocar una parte encendida la apague (2026-10-19). */
                     tomado={logoSel}
                     /* Tocar el logotipo tomado lo suelta (2026-10-19). */
-                    onTomar={(h) => setLogoSel((s) => (s === h ? null : h))}
+                    onTomar={(h) => {
+                      setLogoSel((s) => (s === h ? null : h));
+                      setZonasPara((s) => (s === h ? null : h));
+                    }}
+                    onArrastrando={(h) => {
+                      setArrastrandoTira(h);
+                      /* Arrastrar también «toma»: al soltar, las zonas se van. */
+                      if (!h) setZonasPara(null);
+                    }}
                     onSoltar={() => setLogoSel(null)}
-                    onSoltarEn={soltarLogotipoEn}
+                    onSoltarEn={(h, parte, x, y) => {
+                      const c = claveDeParteTop(parte);
+                      if (c) return colocarEnClave(c, { huella: h });
+                      if (parte === PARTE_MAS) return setHojaMas({ huella: h });
+                      soltarLogotipoEn(h, parte, x, y);
+                    }}
                     /* El fantasma a la escala con que caerá (Diego, 2026-10-23). */
                     anchoAlSoltar={(huella, parte) => {
                       const g = [...logotipos, ...bancoAjeno, ...textosEsperando].find(
@@ -4159,6 +4359,62 @@ export function Editor({
             >
               {ajustesSolos[enfocada]}
             </p>
+          )}
+          {/* v44 · P7 · LA ZONA ÚNICA DE AVISOS: un aviso a la vez, por prioridad. */}
+          {enEstudio && (seccion === "donde" || subpaso === "tamano") && (
+            <ZonaDeAvisos
+              sku={renglon.sku}
+              modelo={partida.modelo}
+              talla={renglon.talla}
+              posiciones={posicionesParaAvisos}
+              otras={mapa.flatMap((p0) => {
+                const d = dibujarEnSuFamilia(p0, renglon.sku);
+                if (d.sinLugarEnElModelo) return [];
+                return [
+                  {
+                    clave: d.clave,
+                    nombre: d.nombre,
+                    vista: vistaDe(d) as PosicionParaAvisos["vista"],
+                    u: d.xPct / 100,
+                    v: d.yPct / 100,
+                    maxCm: d.maxCm ?? null,
+                  },
+                ];
+              })}
+              adaptados={avisosAdaptados}
+              confirmados={new Set(avisosConfirmados.map((x) => x.confirmacion.avisoId))}
+              capa={cajaCoordRef.current}
+              vistaMostrada={vistaMostrada}
+              onConfirmar={(a) =>
+                confirmarAviso({
+                  id: a.id,
+                  donde: a.donde,
+                  lineaCliente: a.lineaCliente,
+                  mensaje: a.mensaje,
+                })
+              }
+              onAlternativa={(de, a) => {
+                if (conContenido(renglon.elecciones[a]) && !estacionadas.has(a)) return;
+                moverA(de, a);
+              }}
+              onReducir={(clave, m) => {
+                const e = renglon.elecciones[clave];
+                if (!e) return;
+                const base = e.arte ?? ARTE_SIN_CONTORNO;
+                setEleccion(partida.id, renglon.sku, clave, {
+                  ...e,
+                  arte: {
+                    ...base,
+                    anchoCm: Math.round(m.anchoCm * 10) / 10,
+                    altoCm: Math.round(m.altoCm * 10) / 10,
+                    medidaFijada: true,
+                    medidaSugerida: false,
+                    posicionAjuste: base.posicionAjuste ?? clave,
+                  },
+                });
+              }}
+              onImpide={marcarImpedidas}
+            />
           )}
           {/* EL RECUADRO «ESTE BORDADO VA EN LAS N TALLAS» SE FUE (Diego,
            * 2026-10-15). El bordado sigue yendo en todas las tallas de la
@@ -4438,7 +4694,7 @@ export function Editor({
                       ? "Cambia el fondo, la medida o el recorte; se guarda hasta el cierre."
                       : !pendienteQueVa && el.modo === "texto"
                         ? "Escribe el texto; la letra y el hilo salen del catálogo del ERP."
-                        : "Un logotipo —del catálogo o el que traiga el cliente— o un texto bordado."
+                        : "Elige logotipo o texto."
                   }
                   abierto={paso === 3}
                   hecho={contestado3}
@@ -4738,7 +4994,9 @@ export function Editor({
               {/* «+ TEXTO» JUNTO AL LOGOTIPO (Diego, 2026-11-23): un texto en el
                * mismo pecho, en su clave de TEXTO, sin reemplazar el logotipo.
                * Tope de 3 renglones por prenda, con su aviso fijo. */}
-              {el && conContenido(el) && (el.modo === "imagen" || el.texto.clave) && (
+              {/* Sólo en el estudio (v44 · P6): en el resultado y los hilos del
+               * logotipo era un botón fuera de lugar. */}
+              {enEstudio && el && conContenido(el) && (el.modo === "imagen" || el.texto.clave) && (
                 <div className="mt-3" data-testid="texto-junto-al-logotipo">
                   <button
                     type="button"
@@ -4749,16 +5007,18 @@ export function Editor({
                   >
                     <Plus className="size-4" aria-hidden /> Texto en el pecho
                   </button>
-                  <p
-                    role="status"
-                    data-testid="tope-de-renglones"
-                    data-usados={repartoDeLaPrenda.usados}
-                    className="mt-1 text-[12px] text-muted-foreground"
-                  >
-                    {repartoDeLaPrenda.libres <= 0
-                      ? `Ya van ${MAX_RENGLONES_POR_PRENDA} de ${MAX_RENGLONES_POR_PRENDA} renglones de texto en esta prenda: no cabe otro texto.`
-                      : `${repartoDeLaPrenda.usados} de ${MAX_RENGLONES_POR_PRENDA} renglones de texto en esta prenda.`}
-                  </p>
+                  {/* La cuenta sólo cuando ya no cabe (v44 · P6): antes era una
+                   * leyenda fija «0 de 3 renglones…». */}
+                  {repartoDeLaPrenda.libres <= 0 && (
+                    <p
+                      role="status"
+                      data-testid="tope-de-renglones"
+                      data-usados={repartoDeLaPrenda.usados}
+                      className="mt-1 text-[12px] text-muted-foreground"
+                    >
+                      {`Ya van ${MAX_RENGLONES_POR_PRENDA} de ${MAX_RENGLONES_POR_PRENDA} renglones de texto en esta prenda: no cabe otro texto.`}
+                    </p>
+                  )}
                 </div>
               )}
               {paso === 3 && logotipos.length > 0 && (
@@ -5958,6 +6218,7 @@ export function Editor({
               <button
                 type="button"
                 onClick={() => setZoom(true)}
+                hidden={enEstudio && !camaraAbierta && camara.s <= 1}
                 aria-label="Ver de cerca"
                 /* BLANCO DE DEDO: size-9 medía 36 px, por debajo del mínimo de
                  * 44 px con el que un dedo acierta sin mirar. */
@@ -5965,6 +6226,25 @@ export function Editor({
               >
                 <Maximize2 className="size-4" />
               </button>
+            )}
+            {/* v44 · P5: las 3 más usadas + «Más», junto a la prenda. */}
+            {enEstudio && rapidas && (
+              <ZonasRapidas
+                ranking={rapidas}
+                visible={zonasVisibles}
+                ocupada={ocupadaRapida}
+                onElegir={(c) => colocarEnClave(c, { huella: zonasPara ?? logoSel ?? undefined })}
+                onMas={() => setHojaMas({ huella: zonasPara ?? logoSel ?? undefined })}
+              />
+            )}
+            {hojaMas && rapidas && (
+              <HojaDeMasPosiciones
+                ranking={rapidas}
+                ocupada={ocupadaRapida}
+                detalle={(c) => descripcionRapida.get(c) ?? ""}
+                onElegir={(c) => colocarEnClave(c, hojaMas)}
+                onCerrar={() => setHojaMas(null)}
+              />
             )}
           </div>
         </div>
@@ -5978,36 +6258,52 @@ export function Editor({
             aria-label="Acercar y mover la vista de la prenda"
             data-testid="camara-de-la-prenda"
           >
-            <button
-              type="button"
-              className="estudio-camara__boton press"
-              onClick={() => setCamara((c) => conEscala(c, c.s / CAMARA_PASO))}
-              disabled={camara.s <= 1}
-              aria-label="Alejar"
-              data-testid="camara-alejar"
-            >
-              <Minus className="size-4" aria-hidden />
-            </button>
-            <button
-              type="button"
-              className="estudio-camara__nivel press tabular-nums"
-              onClick={() => setCamara(CAMARA_QUIETA)}
-              title="Ver la prenda completa"
-              aria-label={`${Math.round(camara.s * 100)} %. Ver la prenda completa`}
-              data-testid="camara-restablecer"
-            >
-              {Math.round(camara.s * 100)} %
-            </button>
-            <button
-              type="button"
-              className="estudio-camara__boton press"
-              onClick={() => setCamara((c) => conEscala(c, c.s * CAMARA_PASO))}
-              disabled={camara.s >= CAMARA_MAX}
-              aria-label="Acercar"
-              data-testid="camara-acercar"
-            >
-              <Plus className="size-4" aria-hidden />
-            </button>
+            {!camaraAbierta && camara.s <= 1 ? (
+              <button
+                type="button"
+                className="estudio-camara__nivel press inline-flex items-center gap-1"
+                onClick={() => setCamaraAbierta(true)}
+                data-testid="camara-abrir"
+              >
+                <ZoomIn className="size-4" aria-hidden /> Zoom
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="estudio-camara__boton press"
+                  onClick={() => setCamara((c) => conEscala(c, c.s / CAMARA_PASO))}
+                  disabled={camara.s <= 1}
+                  aria-label="Alejar"
+                  data-testid="camara-alejar"
+                >
+                  <Minus className="size-4" aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  className="estudio-camara__nivel press tabular-nums"
+                  onClick={() => {
+                    setCamara(CAMARA_QUIETA);
+                    setCamaraAbierta(false);
+                  }}
+                  title="Ver la prenda completa"
+                  aria-label={`${Math.round(camara.s * 100)} %. Ver la prenda completa`}
+                  data-testid="camara-restablecer"
+                >
+                  {Math.round(camara.s * 100)} %
+                </button>
+                <button
+                  type="button"
+                  className="estudio-camara__boton press"
+                  onClick={() => setCamara((c) => conEscala(c, c.s * CAMARA_PASO))}
+                  disabled={camara.s >= CAMARA_MAX}
+                  aria-label="Acercar"
+                  data-testid="camara-acercar"
+                >
+                  <Plus className="size-4" aria-hidden />
+                </button>
+              </>
+            )}
             {/* «ACERCAR A …» SIGUE A LA MANO (DEFINIDO 2026-10-30), pero ya no
              * flota sobre la prenda tapándola: tras soltar en manga o puño la
              * vista regresa a la prenda completa y aquí queda el atajo para ver

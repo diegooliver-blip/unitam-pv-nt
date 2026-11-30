@@ -13,6 +13,11 @@
  *
  *   npm run datos:probar:caracteristicas-publicadas */
 import { mkdtempSync, rmSync } from "node:fs";
+import {
+  _olvidarCacheRemota,
+  CABECERA_RELEVO,
+  conRespaldoRemoto,
+} from "@/server/caracteristicas/remoto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -376,6 +381,83 @@ comprobar(
   "la vista previa de una PROPUESTO es la plantilla «sin validar»",
   vistaPreviaDelMensaje(base()).mensaje.startsWith("Sin validar:"),
 );
+
+console.log("\n5 · IIS: respaldo de servidor a servidor (remoto.ts)");
+{
+  const BASE = "https://publica.example";
+  const vacio = { version: 0, almacen: "disco", publicadas: [] as unknown[] };
+  const peticion = {
+    url: "http://172.16.0.17/api/caracteristicas-de-prenda",
+    headers: new Headers(),
+  };
+  let llamadas = 0;
+  let cabecera = "";
+  const bien: typeof fetch = async (_u, init) => {
+    llamadas += 1;
+    cabecera = new Headers(init?.headers).get(CABECERA_RELEVO) ?? "";
+    return new Response(
+      JSON.stringify({
+        ok: true,
+        version: 7,
+        almacen: "redis",
+        publicadas: [{ id: "x", modelo: MODELO }],
+      }),
+      { status: 200 },
+    );
+  };
+  _olvidarCacheRemota();
+  const r1 = await conRespaldoRemoto(vacio, peticion, { base: BASE, fetch: bien });
+  comprobar(
+    "local vacío en IIS → lee la dirección pública (versión 7, 1 publicada)",
+    r1.version === 7 && r1.publicadas.length === 1 && r1.almacen === "remoto:redis",
+    JSON.stringify(r1),
+  );
+  comprobar("la petición reenviada lleva la cabecera de relevo", cabecera === "1");
+  await conRespaldoRemoto(vacio, peticion, { base: BASE, fetch: bien });
+  comprobar("la segunda lectura sale de la caché (una sola llamada)", llamadas === 1);
+  const rel = await conRespaldoRemoto(
+    vacio,
+    { ...peticion, headers: new Headers({ [CABECERA_RELEVO]: "1" }) },
+    { base: BASE, fetch: bien },
+  );
+  comprobar("una petición que ya es relevo no se reenvía", rel === vacio);
+  const misma = await conRespaldoRemoto(
+    vacio,
+    { url: `${BASE}/api/caracteristicas-de-prenda`, headers: new Headers() },
+    { base: BASE, fetch: bien },
+  );
+  comprobar("no se reenvía a la misma máquina", misma === vacio);
+  const conDatos = { version: 3, almacen: "disco", publicadas: [{ id: "l" }] };
+  comprobar(
+    "con datos locales no se pregunta afuera",
+    (await conRespaldoRemoto(conDatos, peticion, { base: BASE, fetch: bien })) === conDatos,
+  );
+  comprobar(
+    "sin dirección pública (Vercel o build normal) → lo local",
+    (await conRespaldoRemoto(vacio, peticion, { base: null, fetch: bien })) === vacio,
+  );
+  _olvidarCacheRemota();
+  const colgado: typeof fetch = (_u, init) =>
+    new Promise((_ok, mal) =>
+      init?.signal?.addEventListener("abort", () =>
+        mal(new DOMException("abortado", "AbortError")),
+      ),
+    );
+  const t0 = Date.now();
+  const r2 = await conRespaldoRemoto(vacio, peticion, { base: BASE, fetch: colgado, topeMs: 80 });
+  comprobar(
+    "la pública no contesta → tope corto y responde lo local (vacío) sin romper",
+    r2 === vacio && Date.now() - t0 < 1500,
+    `${Date.now() - t0} ms`,
+  );
+  _olvidarCacheRemota();
+  const r3 = await conRespaldoRemoto(vacio, peticion, {
+    base: BASE,
+    fetch: async () => new Response("x", { status: 502 }),
+  });
+  comprobar("la pública contesta 502 → lo local", r3 === vacio);
+  _olvidarCacheRemota();
+}
 
 console.log(`\n${pasan} ok · ${fallas} fallas`);
 if (fallas) process.exit(1);

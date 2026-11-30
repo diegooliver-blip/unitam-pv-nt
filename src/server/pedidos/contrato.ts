@@ -276,6 +276,24 @@ export const EsquemaOpciones = z.strictObject({
   incluirCinta: z.boolean(),
 });
 
+/* ── Avisos dados al cliente (v44 P7, 2026-11-30) ───────────────────────────
+ * Lo que la colaboradora confirmó con «Ya se lo dije al cliente» en el estudio
+ * (`src/lib/avisos-prenda/registro.ts`). No decide ningún monto: sólo viaja a
+ * `pvpedobserv.observaciones` (armar.ts) y al PDF. */
+export const EsquemaAvisoConfirmado = z.strictObject({
+  aviso: z.strictObject({
+    id: texto(200),
+    donde: texto(80).optional(),
+    lineaCliente: texto(600).nullable(),
+    mensaje: texto(600),
+  }),
+  confirmacion: z.strictObject({
+    avisoId: texto(200),
+    quien: texto(120),
+    cuando: texto(40),
+  }),
+});
+
 /* ── La solicitud ───────────────────────────────────────────────────────── */
 
 export const SolicitudLevantarPedido = z
@@ -302,6 +320,8 @@ export const SolicitudLevantarPedido = z
     digitalizaciones: z.array(EsquemaDigitalizacionSuelta).max(20).optional(),
     entrega: EsquemaEntrega,
     observaciones: texto(2000),
+    /** v44 P7 · avisos por prenda confirmados al cliente. Opcional = compatible. */
+    avisosConfirmados: z.array(EsquemaAvisoConfirmado).max(40).optional(),
     pagos: z.array(EsquemaPago).max(12),
     /** `null` cuando el pedido no lleva bordado: no hay diseño que firmar. */
     firma: EsquemaFirma.nullable(),

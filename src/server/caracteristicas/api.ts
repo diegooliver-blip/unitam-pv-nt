@@ -11,7 +11,10 @@
  *
  * Escribir NO se hace aquí: es una función de servidor con la clave del panel
  * (`panel.ts`). Micro-caché de 5 s por instancia para no golpear Redis con
- * cada tablet; publicar la invalida en la misma instancia. */
+ * cada tablet; publicar la invalida en la misma instancia.
+ *
+ * En el servidor de IIS (sin Redis), si lo local viene vacío se lee de la
+ * dirección pública (`VITE_URL_PUBLICA`) de servidor a servidor: `remoto.ts`. */
 import { RUTA_CARACTERISTICAS } from "@/lib/avisos-prenda/vigentes";
 import {
   almacenDeLimites,
@@ -65,7 +68,12 @@ export async function apiCaracteristicas(request: Request): Promise<Response> {
         cuerpo: { version: v.version, almacen: v.tipo, publicadas: v.publicadas },
       };
     }
-    const { version, almacen, publicadas } = micro.cuerpo;
+    /* IIS sin Redis: lo de la dirección pública como respaldo (remoto.ts). */
+    const { conRespaldoRemoto } = await import("./remoto");
+    const { version, almacen, publicadas } = await conRespaldoRemoto(micro.cuerpo, {
+      url: request.url,
+      headers: request.headers,
+    });
     const filtradas = modelo
       ? (publicadas as { modelo: string }[]).filter((c) => {
           const m = c.modelo.toUpperCase();

@@ -416,6 +416,52 @@ console.log("\n— 2c. El mismo logo NUEVO en dos posiciones con notas distintas
   );
 }
 
+console.log("\n— 2d. v44 P7 · avisos confirmados al cliente → pvpedobserv —");
+{
+  const { sol, reg } = await registroCon([partida("p1", false, "existente")], "CLIENPRUEBPLATA");
+  const confirmados = [
+    {
+      aviso: {
+        id: "prenda:doblez-1",
+        donde: `${MODELO} ${POS}`,
+        lineaCliente: "El bordado queda sobre el doblez de la espalda.",
+        mensaje: "Hay un doblez en la espalda.",
+      },
+      confirmacion: {
+        avisoId: "prenda:doblez-1",
+        quien: "JBARRIOS · PRUEBAS",
+        cuando: "2026-11-30T16:05:41.000Z",
+      },
+    },
+  ];
+  comprobar(
+    "el contrato acepta avisosConfirmados en la solicitud",
+    SolicitudLevantarPedido.safeParse({ ...sol, avisosConfirmados: confirmados }).success,
+  );
+  reg.solicitud.avisosConfirmados = confirmados;
+  const r = armarPedidoPv(
+    { registro: reg, altas: [] },
+    { existencias: null, hoy: new Date("2026-11-13T18:00:00Z") },
+  );
+  const obs = r.json.PedidoObserv?.observaciones ?? "";
+  comprobar(
+    "armar: la línea del aviso entra a pvpedobserv.observaciones",
+    obs.includes(
+      `Aviso al cliente ${MODELO} ${POS}: El bordado queda sobre el doblez de la espalda. Informó JBARRIOS · PRUEBAS, 2026-11-30 16:05.`,
+    ),
+    JSON.stringify(obs),
+  );
+  comprobar(
+    "armar: el aviso va después de la nota de taller (receta de registro.ts)",
+    obs.indexOf("Taller ") >= 0 && obs.indexOf("Aviso al cliente") > obs.indexOf("Taller "),
+  );
+  const sp = await porElBridge(r.json as unknown as JsonDelBridge);
+  comprobar(
+    "EXEC: el aviso llega al SP (→ pvpedobserv)",
+    String(sp.pedidoObserv?.observaciones ?? "").includes("Aviso al cliente"),
+  );
+}
+
 console.log("\n— 3. Sin la casilla, el pedido viaja 'N' —");
 {
   const { reg } = await registroCon([partida("p1", false, "nuevo")], "CLIENPRUEBPLATA");

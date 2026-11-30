@@ -113,6 +113,7 @@ export function Paso4Cerrar({
     avisoFirmaCaida,
     levantando,
     setEntrega,
+    avisosConfirmados,
   } = usePedido();
   const [verObs, setVerObs] = useState(false);
   /* SÓLO VENTA EN SUCURSAL (Diego, 2026-10-23): sin la sección «¿Dónde se
@@ -451,6 +452,27 @@ export function Paso4Cerrar({
     <>
       {/* WhatsApp/correo opcional: salió del paso 1 (2026-10-15). */}
       <ComoLeAvisamos />
+      {/* v44 P7 · AVISOS DADOS AL CLIENTE: lo que se confirmó en el estudio con
+       * «Ya se lo dije al cliente». Viaja a las observaciones y al PDF. */}
+      {avisosConfirmados.length > 0 && (
+        <section
+          data-testid="avisos-confirmados-cierre"
+          aria-label="Avisos dados al cliente"
+          className="mt-3 rounded-xl border border-border bg-card px-3 py-2.5 text-sm"
+        >
+          <h3 className="font-bold">Avisos dados al cliente</h3>
+          <ul className="mt-1 space-y-1">
+            {avisosConfirmados.map(({ aviso, confirmacion }) => (
+              <li key={aviso.id}>
+                {(aviso.lineaCliente ?? aviso.mensaje).trim()}{" "}
+                <span className="text-muted-foreground">
+                  · {confirmacion.quien}, {confirmacion.cuando.slice(0, 16).replace("T", " ")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {/* «¿DÓNDE SE ENTREGA?» SALIÓ (Diego, 2026-10-23): por ahora sólo es
        * venta en sucursal. El pedido viaja al NT como recoger en sucursal
        * (`entrega.tipo = "TIENDA"`, ver el efecto de arriba). */}

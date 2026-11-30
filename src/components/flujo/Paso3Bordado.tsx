@@ -263,6 +263,11 @@ export function Paso3Bordado({
   /* Medida libre fuera del bastidor (Diego, 2026-10-15; `lib/medida-libre.ts`).
    * Desde el 2026-11-24 (Diego, orden 11) vuelve a apagar «Generar» con la razón. */
   const fueraDelBastidor = partida ? medidasFueraDelBastidor([partida]) : [];
+  /* v44 · P7: un detalle REAL de la prenda que impide bordar ahí (la zona de
+   * avisos del estudio dice cuál y ofrece alternativas). */
+  const impidePrenda = partida
+    ? bordadosDe(partida).flatMap((e) => (e.avisoQueImpide ? [e.avisoQueImpide] : []))
+    : [];
   /* GENERAR VIVE EN TODO EL ESTUDIO (2026-10-20): en «Posición» y en «Tamaño y
    * ajustes». Un logotipo que todavía espera su posición no se genera: el
    * cierre ya lo bloquea (`logo-sin-posicion.ts`) y aquí se apaga antes. */
@@ -576,7 +581,12 @@ export function Paso3Bordado({
                     type="button"
                     /* Un logotipo que espera posición ya no apaga «Generar»
                      * (Diego, 2026-10-23): el sistema lo coloca solo antes. */
-                    disabled={!listos || bloqueosTexto.length > 0 || fueraDelBastidor.length > 0}
+                    disabled={
+                      !listos ||
+                      bloqueosTexto.length > 0 ||
+                      fueraDelBastidor.length > 0 ||
+                      impidePrenda.length > 0
+                    }
                     data-testid="generar-bordado"
                     onClick={() => {
                       /* Primero se pregunta por cada posición marcada sin logotipo. */
@@ -621,7 +631,7 @@ export function Paso3Bordado({
                       ? /* La pastilla ya dice el lugar: falta tocar «Siguiente». */
                         "Toca «Siguiente: dónde va» para continuar."
                       : "Elige en qué lugar de la prenda va para continuar."
-                    : "Elige al menos un logotipo o escribe un texto para continuar."}
+                    : "Elige un logotipo o escribe un texto."}
                 </p>
               )}
               {/* Sin leyendas en el estudio (Diego, 2026-10-20): el botón dice lo que hace. */}

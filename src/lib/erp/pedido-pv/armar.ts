@@ -22,6 +22,7 @@ import { llaveDeLogo } from "@/lib/erp/pedido-nt/armar";
 import { partidasDelServidor } from "@/server/pedidos/calcular";
 import { observacionesConPendienteDeLogo } from "@/lib/digitalizacion-suelta";
 import { observacionesDeSeparacion } from "@/lib/texto-separacion";
+import { observacionesDeAvisos } from "@/lib/avisos-prenda/registro";
 import { seccionEncabezado } from "./encabezado";
 import { seccionLogotipos } from "./logotipos";
 import { seccionPartidas, type ExistenciaDelSku, type Existencias } from "./partidas";
@@ -359,6 +360,11 @@ export function armarPedidoPv(
   /* D3 · lado y separación del texto respecto al logotipo: la clave ERP no
    * cambia; Bordados lo lee aquí (texto-separacion.ts). */
   for (const l of observacionesDeSeparacion(sol.partidas))
+    if (!notasDelPedido.includes(l)) notasDelPedido.push(l);
+  /* v44 P7 · avisos por prenda que la colaboradora confirmó al cliente
+   * («Ya se lo dije al cliente», `avisos-prenda/registro.ts`): una línea cada
+   * uno, recortada a `TOPE_LINEA_DE_AVISO`. */
+  for (const l of observacionesDeAvisos(sol.avisosConfirmados ?? []))
     if (!notasDelPedido.includes(l)) notasDelPedido.push(l);
   /* Digitalización pendiente de logotipo (Diego, 2026-11-04): la leyenda
    * «PENDIENTE DE SUBIR LOGOTIPO» se SUMA a lo que ya haya en pvpedobserv. */

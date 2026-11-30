@@ -32,6 +32,9 @@ export type EntradaHojaResumida = {
   /** Huellas cortas de la evidencia, si ya hay firma. */
   huellas: { posicion: string; params: string } | null;
   emitidoEn: Date;
+  /** v44 P7 · Avisos por prenda que se le dieron al cliente
+   *  (`lineasParaElCliente`): una línea cada uno, antes de la firma. */
+  avisos?: readonly string[] | undefined;
 };
 
 export const ROTULO_SIN_FIRMAR = "SIN FIRMAR · VISTA PREVIA";
@@ -228,6 +231,15 @@ export async function generarHojaResumida(e: EntradaHojaResumida): Promise<Uint8
   hoja.texto("Montos calculados por el sistema.", { tamano: 7.5, color: TENUE });
   hoja.avanzar(6);
   hoja.regla();
+
+  /* v44 P7 · Avisos dados al cliente: lo que se le explicó de su prenda. */
+  if (e.avisos && e.avisos.length > 0) {
+    hoja.texto("Avisos sobre su prenda", { font: fuerte, tamano: 10.5 });
+    hoja.avanzar(2);
+    for (const a of e.avisos) hoja.texto(`· ${a}`, { tamano: 8.5 });
+    hoja.avanzar(6);
+    hoja.regla();
+  }
 
   /* Firma */
   hoja.texto("Firma del cliente", { font: fuerte, tamano: 10.5 });

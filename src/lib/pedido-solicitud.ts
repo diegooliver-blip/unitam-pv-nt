@@ -1,3 +1,4 @@
+import type { AvisoConfirmado } from "@/lib/avisos-prenda/registro";
 import type { DigitalizacionSuelta } from "@/lib/digitalizacion-suelta";
 import type { DigitalizacionSueltaSolicitada } from "@/server/pedidos/contrato";
 import { listaValida } from "@/lib/precios";
@@ -40,6 +41,9 @@ export type EstadoParaLevantar = {
   totalMostrado: number;
   /** La digitalización como producto (Diego, 2026-11-04). Opcional = compatible. */
   digitalizaciones?: readonly DigitalizacionSuelta[] | undefined;
+  /** v44 P7 · avisos por prenda que la colaboradora confirmó al cliente
+   *  (`avisos-prenda/registro.ts`). Viajan a las observaciones y al PDF. */
+  avisosConfirmados?: readonly AvisoConfirmado[] | undefined;
 };
 
 /** FNV-1a de 32 bits, en hex. No es seguridad: es un NOMBRE estable para el
@@ -239,6 +243,19 @@ export function solicitudSinFirma(
       : {}),
     entrega: { ...s.entrega },
     observaciones: s.observaciones,
+    ...(s.avisosConfirmados && s.avisosConfirmados.length > 0
+      ? {
+          avisosConfirmados: s.avisosConfirmados.map((a) => ({
+            aviso: {
+              id: a.aviso.id,
+              ...(a.aviso.donde ? { donde: a.aviso.donde } : {}),
+              lineaCliente: a.aviso.lineaCliente,
+              mensaje: a.aviso.mensaje,
+            },
+            confirmacion: { ...a.confirmacion },
+          })),
+        }
+      : {}),
     pagos: s.pagos.map((p) => ({
       clave: p.clave,
       importe: redondear(p.importe),

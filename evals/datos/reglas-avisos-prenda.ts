@@ -43,7 +43,12 @@ import {
   deSinVerificar,
   estadoDeLaCola,
 } from "@/lib/avisos-prenda/cola";
-import { observacionesDeAvisos, lineaDeObservacion } from "@/lib/avisos-prenda/registro";
+import {
+  lineaDeObservacion,
+  lineasParaElCliente,
+  observacionesDeAvisos,
+  TOPE_LINEA_DE_AVISO,
+} from "@/lib/avisos-prenda/registro";
 import { bloqueoPorMedida } from "@/lib/limite-de-medida";
 import { FRANJA_ALTO_POR_ANCHO } from "@/lib/escena-de-prenda";
 import { PCT_POR_CM_FRENTE } from "@/lib/mapa-de-posiciones";
@@ -624,6 +629,30 @@ const obs = observacionesDeAvisos([
   { aviso: soloPrenda[0]!, confirmacion: { ...conf, avisoId: "otro" } }, // no es de este aviso
 ]);
 comprobar("C7 sin repetir y sin confirmaciones ajenas", obs.length === 1 && obs[0] === linea);
+
+const largo = {
+  ...soloPrenda[0]!,
+  id: "largo",
+  lineaCliente: "Se le informó que el bordado queda sobre una costura gruesa. ".repeat(10),
+};
+const lLarga = lineaDeObservacion(largo, { ...conf, avisoId: "largo" });
+comprobar(
+  "C8 línea larga: cabe en el tope y se recorta con «…» sin perder quién/cuándo",
+  lLarga.length <= TOPE_LINEA_DE_AVISO &&
+    lLarga.includes("…") &&
+    lLarga.endsWith("Informó MOSTRADOR 3, 2026-11-30 16:05."),
+  `${lLarga.length}: ${lLarga}`,
+);
+comprobar("C8 línea corta: sin «…»", !linea.includes("…") && linea.length <= TOPE_LINEA_DE_AVISO);
+const pdf = lineasParaElCliente([
+  { aviso: soloPrenda[0]!, confirmacion: conf },
+  { aviso: soloPrenda[0]!, confirmacion: conf },
+]);
+comprobar(
+  "C9 PDF: una línea para el cliente por aviso, sin quién/cuándo",
+  pdf.length === 1 && !pdf[0]!.includes("Informó") && pdf[0]!.length > 0,
+  pdf.join(" | "),
+);
 
 console.log(`\n${pasan} ok · ${fallas} falla(s).`);
 console.log(fallas === 0 ? "Todo en orden.\n" : "");

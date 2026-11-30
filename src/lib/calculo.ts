@@ -237,6 +237,11 @@ export type Eleccion = {
    *  Lo escribe el menú 4.3 junto con `bastidor` (`avisoFueraDeLimite`) para
    *  que el resumen del pedido lo enseñe. */
   medidaFueraDeLimite?: string | undefined;
+  /** v44 · P7 · AVISO DE LA PRENDA QUE IMPIDE (REAL): el texto del aviso
+   *  mientras la posición pise un detalle validado que no se puede bordar
+   *  (`avisosDeLaPrenda`, zona de avisos del estudio). Apaga «Generar»
+   *  (`bloqueosParaGenerar`); ausente si nada lo impide. */
+  avisoQueImpide?: string | undefined;
   /** SOLICITUD DE LOGOTIPO CERRADA (Diego, 2026-10-23): huella del resumen que
    *  la colaboradora cerró en el cierre (`lib/solicitud-de-logotipo.ts`). Si el
    *  resumen cambia, deja de coincidir y la solicitud se reabre. No cambia
