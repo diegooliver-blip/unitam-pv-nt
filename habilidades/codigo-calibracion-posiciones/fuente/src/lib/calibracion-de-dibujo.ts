@@ -10,8 +10,12 @@ import {
   alinearAlModelo,
   medidasDeLaVista,
   modeloDeLaFoto,
+  zonaDeLaPosicion,
   type AlineadaAlModelo,
 } from "@/lib/calibracion-por-modelo";
+import { PCT_POR_CM_FRENTE } from "@/lib/mapa-de-posiciones";
+import { cajasQueNoSePisan, despejarDeObstaculos } from "@/lib/obstaculos-de-la-prenda";
+import { clavesPrincipalesDelTipo } from "@/lib/posicion-principal";
 import {
   ESPALDA_BAJO_EL_CUELLO,
   parteDeModelo,
@@ -893,7 +897,63 @@ export function dibujarEnSuFamilia<P extends PosicionDelMapa>(
   pos: P,
   sku: string | undefined,
 ): P & AlineadaAlModelo {
-  return enSuClave(dibujarSinClave(pos, sku), sku);
+  return sinPisarNada(enSuClave(dibujarSinClave(pos, sku), sku), sku);
+}
+
+/** EL LOGOTIPO NO PISA NADA (Diego, 2026-11-30: «no sobre una bolsa de camisa, no sobre un
+ *  cuello, no empalmado con nada»). Ya en su punto (clave del NT, modelo o familia), el logotipo
+ *  al tamaño por omisión de la posición —el más grande que existe ahí, con la escala del torso de
+ *  SU foto— se aparta lo mínimo de las cajas medidas de esa foto (bolsa, botones, cierre, cinta,
+ *  costura, etiqueta) y del cuello (`despejarDeObstaculos`). Frente y espalda del torso; manga,
+ *  puño y cuello conservan su medida a mano. Lo que la posición lleva ENCIMA por su nombre del
+ *  ERP («LOGOTIPO EN BOLSA», «EN LA COSTURA») sí se pisa. Eval
+ *  `reglas-calibracion-sin-choques`. */
+export const LADO_MAXIMO_POR_OMISION_CM = 28;
+const despejados = new Map<string, { x: number; y: number } | null>();
+function sinPisarNada<P extends PosicionPrevia & AlineadaAlModelo>(
+  pos: P,
+  sku: string | undefined,
+): P & { despejadoDe?: string } {
+  const q = pos as P & { vista?: VistaDeLaPrenda; calibradaPara?: string };
+  if (!sku || pos.sinLugarEnElModelo) return pos;
+  if (q.vista !== "Frente" && q.vista !== "Espalda") return pos;
+  if (zonaDeLaPosicion(q)) return pos;
+  const zona = q.calibradaPara ?? pos.nombre;
+  if (/^(Manga|Pu.o|Cuello|Atr.s del cuello)/i.test(zona)) return pos;
+  if (pos.maxCm == null || !(pos.maxCm > 0)) return pos;
+  /* Sólo las principales del tipo (las del punto verde y «Aplicar a todas», D2 18-nov): las
+   * secundarias ya dicen en su nombre del ERP dónde van respecto a la bolsa o la costura
+   * («ARRIBA DE LA BOLSA», «A 2 CM DE LA COSTURA») y su orden vertical es el del NT (I3, I9a). */
+  if (!clavesPrincipalesDelTipo(sku).has(pos.clave)) return pos;
+  const lado = Math.min(pos.maxCm, LADO_MAXIMO_POR_OMISION_CM);
+  const f = escalaDelTorso(zona, sku);
+  const pct =
+    f != null
+      ? PCT_POR_CM_FRENTE * f
+      : q.calibradaPara == null
+        ? PCT_POR_CM_FRENTE
+        : pos.anchoMaxPct / pos.maxCm;
+  const llave = `${sku}|${pos.clave}|${q.vista}|${pos.xPct}|${pos.yPct}|${lado}|${pct}`;
+  let r = despejados.get(llave);
+  if (r === undefined) {
+    const cajas = cajasQueNoSePisan(
+      medidasDeLaVista(sku, q.vista),
+      q.vista,
+      pos.descripcion ?? "",
+      zona,
+    );
+    const d = despejarDeObstaculos({ x: pos.xPct, y: pos.yPct }, lado, pct, cajas);
+    r = d && (d.x !== pos.xPct || d.y !== pos.yPct) ? { x: d.x, y: d.y } : null;
+    /* Una espalda que no es del cuello nunca sube a menos de 4 % del cuello de atrás (I4). */
+    const cuello = q.vista === "Espalda" ? medidasDeLaVista(sku, "Espalda")?.cuelloAtras?.y : null;
+    if (r && cuello != null && r.y < cuello + ESPALDA_BAJO_EL_CUELLO && r.y < pos.yPct) r = null;
+    /* El del canesú («EN LA BATA DE LA BLUSA», «CANESÚ») nunca baja: abajo de su costura ya es
+     * la espalda centrada (I9a, BLEJSCBS67S4D 08017J quedaba bajo 0803R2). */
+    if (r && r.y > pos.yPct && /BATA DE LA BLUSA|CANES/i.test(pos.descripcion ?? "")) r = null;
+    despejados.set(llave, r);
+  }
+  if (!r) return pos;
+  return { ...pos, xPct: r.x, yPct: r.y, despejadoDe: `${pos.xPct},${pos.yPct}` };
 }
 
 const ARCHIVO_DE_VISTA: Record<VistaDeLaPrenda, string> = {

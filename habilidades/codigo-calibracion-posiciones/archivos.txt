@@ -49,3 +49,11 @@ evals/datos/reglas-calibracion-por-familia.ts
 evals/datos/reglas-aplicar-a-todas-las-familias.ts
 evals/datos/reglas-bordado-para-todas.ts
 datos-reales/derivados/nt-dibujos/landmarks.json
+
+# 6. 2026-11-30: el logotipo por omisión no pisa nada (despeje sobre las cajas de obstáculos).
+src/lib/obstaculos-de-la-prenda.ts
+scripts/calibrar-modelos/tela.ts
+scripts/calibrar-modelos/auditar-choques.ts
+scripts/calibrar-modelos/hoja-choques.ts
+evals/datos/reglas-calibracion-sin-choques.ts
+src/lib/calibracion-por-modelo.generado.ts

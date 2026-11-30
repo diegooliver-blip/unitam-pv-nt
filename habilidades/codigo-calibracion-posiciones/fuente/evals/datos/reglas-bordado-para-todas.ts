@@ -97,6 +97,16 @@ console.log("\nLleva / no lleva");
     "marcada sin bordado cuenta como pendiente",
     marcadasSinBordado([marcada]).length === 1,
   );
+  /* 2026-11-23 · sin «Lleva bordado» en el carrito: lo empezado sin posición
+   * (estacionado en 4.1) cuenta como pendiente y frena el pago. */
+  const empezada = partida(corta[2] ?? corta[0]!, {
+    [pecho]: { ...logo, generado: false, sinPosicion: true },
+  });
+  comprobar(
+    "sin marca, logotipo empezado sin posición: lleva y queda pendiente",
+    llevaBordado(empezada) && marcadasSinBordado([empezada]).length === 1,
+  );
+  comprobar("sin marca y lisa, no queda pendiente", marcadasSinBordado([lisa]).length === 0);
   const quitada = marcarBordadoEn(bordada, false);
   comprobar(
     "desmarcar quita los bordados (no se cobra lo que no lleva)",

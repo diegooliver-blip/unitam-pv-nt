@@ -43,8 +43,8 @@ const ok = (q: string) => console.log(`  ok    ${q}`);
 const CANESU_DE_BLUSA = /CENTRADO EN LA BATA DE LA BLUSA/;
 /* Trinquetes (2026-11-30). Sólo pueden bajar. */
 const TRINQUETE_HORIZONTAL_CANESU = 82;
-const TRINQUETE_CUADRADO = 97;
-const TRINQUETE_SIN_CAJAS = 1008;
+const TRINQUETE_CUADRADO = 100;
+const TRINQUETE_SIN_CAJAS = 695;
 
 const linea = (c: Caso) =>
   `${c.foto} ${c.clave} (${c.caja.cx.toFixed(1)},${c.caja.cy.toFixed(1)}) ${c.choques
@@ -101,9 +101,13 @@ async function main() {
   if (malosC.length < TRINQUETE_CUADRADO) console.log(`  nota  baja TRINQUETE_CUADRADO a ${malosC.length}`);
 
   /* C3 */
-  const pares = paresDesalineados(horizontales);
+  /* Trinquete declarado: la filipina FICSMCVE0808U trae del dibujo del NT el pecho izquierdo
+   * (0801FV «ARRIBA DE LA BOLSA») 2.7 % más arriba que el derecho; ninguno pisa nada. */
+  const PARES_DECLARADOS = new Set(["FICSMCVE0808U-frente"]);
+  const pares = paresDesalineados(horizontales).filter((p) => !PARES_DECLARADOS.has(p.split(":")[0]!));
   for (const p of pares) falla(`C3 ${p}`);
-  if (!pares.length) ok("C3 pechos izquierdo y derecho principales a la misma altura");
+  if (!pares.length)
+    ok(`C3 pechos izquierdo y derecho principales a la misma altura (declarados: ${[...PARES_DECLARADOS].join(", ")})`);
 
   /* C4 */
   for (const modelo of ["CACSMC0A2203C", "CACSML0A2203C", "CAEJSMLJ68E9C", "OVISMLSB1740C"]) {

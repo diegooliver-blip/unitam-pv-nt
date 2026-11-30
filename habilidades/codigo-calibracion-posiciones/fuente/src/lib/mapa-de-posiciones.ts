@@ -4,6 +4,7 @@ import { POSICIONES_BORDADO } from "@/lib/datos-reales";
 import { POSICIONES, clavePosicion, type PosicionDelCatalogo } from "@/lib/ajuste-logo";
 import { posicionesDeLaPrenda, SUBLINEAS_QUE_NO_SE_BORDAN } from "@/lib/posiciones-de-la-prenda";
 import { clasificar } from "@/lib/regiones-de-bordado";
+import { esPosicionDeTexto } from "@/lib/erp/textos-bordados";
 
 /* EL MAPA DE POSICIONES · una sola fuente de verdad para «dónde va».
  *
@@ -494,9 +495,9 @@ const seBorda = (p: PosicionDelCatalogo) =>
  * `src/lib/erp/medida-de-la-posicion.ts` (Diego, 2026-10-08).
  * DEPURAR: `evals/datos/reglas-posiciones-del-erp.ts` (casos «TEXTO»). */
 
-/** ¿La descripción del ERP es de una posición de TEXTO? (`:299`, `:305`) */
-export const esPosicionDeTexto = (descripcion: string): boolean =>
-  /NOM|CARGO|TEXTO/.test(normal(descripcion));
+/** ¿La descripción del ERP es de una posición de TEXTO? (`:299`, `:305`)
+ *  Una sola regla en todo el repo: vive en `erp/textos-bordados.ts`. */
+export { esPosicionDeTexto };
 
 /** FILTRO DEL NT (plan de calibración v2 §3.3): una posición con `filtroNt`
  *  (Estatus vivo ≠ 1, sin pvcatloxlin, «NO USAR», «.») no se dibuja ni se

@@ -15,6 +15,7 @@ import {
 } from "@/lib/calibracion-por-modelo";
 import { PCT_POR_CM_FRENTE } from "@/lib/mapa-de-posiciones";
 import { cajasQueNoSePisan, despejarDeObstaculos } from "@/lib/obstaculos-de-la-prenda";
+import { clavesPrincipalesDelTipo } from "@/lib/posicion-principal";
 import {
   ESPALDA_BAJO_EL_CUELLO,
   parteDeModelo,
@@ -920,6 +921,10 @@ function sinPisarNada<P extends PosicionPrevia & AlineadaAlModelo>(
   const zona = q.calibradaPara ?? pos.nombre;
   if (/^(Manga|Pu.o|Cuello|Atr.s del cuello)/i.test(zona)) return pos;
   if (pos.maxCm == null || !(pos.maxCm > 0)) return pos;
+  /* Sólo las principales del tipo (las del punto verde y «Aplicar a todas», D2 18-nov): las
+   * secundarias ya dicen en su nombre del ERP dónde van respecto a la bolsa o la costura
+   * («ARRIBA DE LA BOLSA», «A 2 CM DE LA COSTURA») y su orden vertical es el del NT (I3, I9a). */
+  if (!clavesPrincipalesDelTipo(sku).has(pos.clave)) return pos;
   const lado = Math.min(pos.maxCm, LADO_MAXIMO_POR_OMISION_CM);
   const f = escalaDelTorso(zona, sku);
   const pct =
@@ -939,6 +944,12 @@ function sinPisarNada<P extends PosicionPrevia & AlineadaAlModelo>(
     );
     const d = despejarDeObstaculos({ x: pos.xPct, y: pos.yPct }, lado, pct, cajas);
     r = d && (d.x !== pos.xPct || d.y !== pos.yPct) ? { x: d.x, y: d.y } : null;
+    /* Una espalda que no es del cuello nunca sube a menos de 4 % del cuello de atrás (I4). */
+    const cuello = q.vista === "Espalda" ? medidasDeLaVista(sku, "Espalda")?.cuelloAtras?.y : null;
+    if (r && cuello != null && r.y < cuello + ESPALDA_BAJO_EL_CUELLO && r.y < pos.yPct) r = null;
+    /* El del canesú («EN LA BATA DE LA BLUSA», «CANESÚ») nunca baja: abajo de su costura ya es
+     * la espalda centrada (I9a, BLEJSCBS67S4D 08017J quedaba bajo 0803R2). */
+    if (r && r.y > pos.yPct && /BATA DE LA BLUSA|CANES/i.test(pos.descripcion ?? "")) r = null;
     despejados.set(llave, r);
   }
   if (!r) return pos;

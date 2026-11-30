@@ -3077,3 +3077,32 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   - los adornos que nunca paraban (fondo de tela, luces e hilos del escenario, prendas y pines que flotan, burbujas
     sin fin) se quedan quietos (`styles-fluidez.css`, `TelaViva.tsx` FONDO_ANIMADO = false). Las transiciones al
     tocar y al entrar a una pantalla siguen.
+
+## 2026-11-30 (noche 5) · El logotipo por omisión no pisa nada
+
+Orden de Diego: «YO YA TE HABÍA PEDIDO QUE CALIBRARAS COMPLETAMENTE BIEN TODAS LAS POSICIONES DE LOS PUNTOS
+VERDES DEPENDIENDO DE LA PRENDA… QUIERO QUE SI ESCOJO OVEROL, RESTAURANTE Y HOTEL Y 9 CAMISAS, A TODO SE LE PONGA
+EL LOGOTIPO EXACTAMENTE EN DONDE DEBE DE IR, NO SOBRE UNA BOLSA DE CAMISA, NO SOBRE UN CUELLO, NO EMPALMADO CON
+NADA». Vio un logotipo de camisa sobre la bolsa del frente.
+
+- **Causa:** el punto traducido del dibujo del NT ponía el CENTRO del pecho a la altura de la boca de la bolsa
+  (camisa CACSMC0A2203C: centro y 31.2, bolsa desde y 30); el logotipo al tamaño por omisión caía medio encima.
+  En el NT (`POS/MODELOS/0803O0.jpg`, `0803E0.jpg`) el logotipo va ARRIBA de la bolsa, centrado sobre ella.
+- **Regla (posiciones principales del tipo: las del punto verde y «Aplicar a todas»; las secundarias ya dicen en
+  su nombre del ERP dónde van y conservan el orden del NT):** ya en su punto (clave del NT, modelo o familia), el
+  logotipo al tamaño por omisión de la posición
+  (el más grande que existe ahí, 25-nov) se aparta LO MÍNIMO (distancia real, ≤ 9 cm en alto y ≤ 6 cm de lado) de
+  las cajas medidas de su foto (bolsa, botones, cierre/cordones, cinta, costura, etiqueta), del cuello y de los
+  hombros, con 0.6 cm de margen, sin cruzar el obstáculo (lo que estaba en el canesú no se pasa abajo de su
+  costura). Lo que la posición lleva ENCIMA por su nombre del ERP («LOGOTIPO EN BOLSA», «EN LA COSTURA»,
+  «SELLANDO LA SOLAPA») sí se pisa. Pecho izquierdo y derecho quedan a la misma altura (cada pecho se despeja
+  también de lo del otro lado, en espejo). Manga, puño y cuello conservan su medida a mano. Es el mismo mecanismo
+  de calibración (`dibujarEnSuFamilia` → `sinPisarNada`, `obstaculos-de-la-prenda.ts`), no un segundo sistema; la
+  talla sigue sin mover el punto y la clave del ERP no cambia.
+- **Hueco declarado (decisión pendiente de Diego):** la espalda «CENTRADO EN LA BATA DE LA BLUSA» (0801K4/08017J,
+  la principal de la espalda en blusas) tiene un canesú de ~9 cm de alto y un máximo del ERP de 25–28 cm: a ese
+  tamaño sólo cabe un logotipo de 4:1 o más horizontal; uno 2:1 o cuadrado al máximo pisa el cuello y la costura
+  del canesú. El punto queda centrado en el canesú; el tamaño por omisión (25-nov) NO se cambió.
+- Auditoría: `npx tsx scripts/calibrar-modelos/auditar-choques.ts [--proporcion 0.5] [--todas] [--detalle]`; hoja
+  de contacto: `scripts/calibrar-modelos/hoja-choques.ts`. Eval `datos:probar:calibracion-sin-choques`; e2e
+  `v99-calibracion-sin-choques` (overol, filipina, bata camarista y 9 camisas en pecho y espalda).
