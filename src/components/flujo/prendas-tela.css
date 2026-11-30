@@ -43,6 +43,65 @@
   }
 }
 
+/* LA CABECERA DE LA TIENDA (v44, 2026-11-30: «que en el catálogo quepan más
+ * prendas… tipo tienda online»). La pregunta baja a un renglón, alineada a
+ * la izquierda como el título de una colección; a su derecha, en voz baja,
+ * lo que acaba de entrar y «Lo que suele comprar». Lo que se gana de alto se
+ * lo lleva la rejilla (Paso2Prendas.tsx, `medir`). */
+.prendas-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  min-height: 40px;
+}
+.prendas-cabecera > .prendas-pregunta--catalogo {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  min-height: 0;
+  font-size: clamp(1.45rem, 0.9rem + 1.1vw, 2.15rem);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.prendas-agregado {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 40%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.prendas-agregado:empty {
+  display: none;
+}
+/* El buscador comparte renglón con género y vitrinas; en angosto, se apilan. */
+.prendas-fila-busqueda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+.prendas-fila-busqueda > .prendas-buscador {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+.prendas-fila-busqueda .prendas-buscador > .tela-campo {
+  min-height: 50px;
+  font-size: 1.05rem;
+}
+.prendas-fila-busqueda + .prendas-carretes,
+.prendas-fila-busqueda ~ .prendas-carretes {
+  padding-block: 8px 6px;
+}
+.prendas-fila-busqueda ~ .prendas-carretes > .prendas-carrete {
+  min-height: 44px;
+}
+
 /* Buscador grande con la lupa adentro. */
 .prendas-buscador {
   position: relative;
@@ -169,20 +228,20 @@
 /* El carrusel: la rejilla mide lo que cabe; la página no baja. */
 .prendas-carrusel {
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr) 56px;
+  grid-template-columns: 46px minmax(0, 1fr) 46px;
   align-items: center;
   gap: 10px;
 }
+/* Flechas de vitrina: un círculo de filo fino, sin sombra (v44, 2026-11-30). */
 .prendas-flecha {
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
+  width: 46px;
+  height: 46px;
   border-radius: 999px;
-  border: 1.5px solid var(--tela-borde);
+  border: 1px solid var(--tela-borde);
   background: var(--tela-fondo);
   color: var(--tela-navy);
-  box-shadow: var(--tela-sombra-1);
   cursor: pointer;
   transition:
     transform 160ms var(--tela-ease),
@@ -199,7 +258,7 @@
 .prendas-rejilla {
   display: grid;
   grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
-  gap: 14px;
+  gap: var(--hueco-rejilla, 14px);
 }
 @media (prefers-reduced-motion: no-preference) {
   .prendas-rejilla[data-direccion="adelante"] {

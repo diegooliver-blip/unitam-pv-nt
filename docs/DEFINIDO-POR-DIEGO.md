@@ -3024,3 +3024,22 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
 - **El botón «Bordar» de la hoja de la prenda dice «Personalizar logotipo»** y el paso «Bordado» de la barra del
   encabezado dice «Logotipo» (con «Sin logotipo»), por orden de Diego del 30-nov. Sólo cambian las palabras; el
   diseño del encabezado no se toca.
+## 2026-11-30 · El catálogo como tienda (v44)
+
+- **Catálogo tipo tienda online, «ultra high end… super clean»** (Diego, 2026-11-30: «que solo
+  viendo la primera página del catálogo para ESE cliente en específico, pueda ver unas 8-12
+  prendas, unas 4 por fila tal vez»). Tarjeta de vitrina: la foto arriba de orilla a orilla sobre
+  un lavado navy al 4 %, el nombre (manda) y una línea con el precio en chico y color/familia; sin
+  sombra, papel ni etiqueta colgante (sustituye la tarjeta «alta costura» del 2026-11-16). Las
+  reglas del ERP («Sin corte de manga») y la razón de la habitual van como insignia chica sobre la
+  foto. Entrada escalonada (opacidad y desplazamiento, 280 ms, tope 200 ms) y acercamiento de la
+  foto al tocar; quieto con «movimiento reducido».
+- **Rejilla:** 6 por fila a 1920, 5 en iPad horizontal (DIGITALIZACIÓN ocupa el primer lugar de la
+  página 1, DEFINIDO 2026-11-04; con 4×2 quedaban 7 prendas), 3 en vertical, 2 en angosto; dos
+  filas. Medido sin scroll: 9 prendas a 1180×820 y 1080×810, 11 a 1920×1080, 5 a 820×1180.
+  La pregunta «¿Qué prendas lleva …?» va en un renglón a la izquierda; el buscador comparte
+  renglón con género y vitrinas. e2e `v44-catalogo-tienda.spec.ts`.
+- **«Lo que suele comprar» sintetizado** (Diego: «va en primeras tarjetas, debe de ser lo más
+  sintetizado posible»): mismas tarjetas, marca «Lo compra seguido» / «Compró la última vez» y una
+  insignia «3 pedidos · 0M a XL» (`razonBreve`); el renglón de la sección queda en la cabecera
+  como «Lo que suele comprar · Ver todas · Ocultar», en chico.

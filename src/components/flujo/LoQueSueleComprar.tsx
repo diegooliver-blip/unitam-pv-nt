@@ -47,7 +47,7 @@ export function LoQueSueleComprar({
 
   if (plegada)
     return (
-      <div className="mt-1 flex min-h-9 items-center" data-testid="habituales-plegada">
+      <div className="flex flex-none items-center" data-testid="habituales-plegada">
         <button
           type="button"
           className="prendas-genero"
@@ -64,26 +64,33 @@ export function LoQueSueleComprar({
   if (cargando)
     return (
       <div
-        className="mt-1 flex min-h-9 items-center gap-3"
+        className="flex flex-none items-center gap-2"
         aria-busy="true"
         data-testid="habituales-esqueleto"
       >
-        <span className="text-sm font-semibold text-[var(--tela-tinta)]">Lo que suele comprar</span>
-        <span className="esqueleto__renglon" style={{ width: "12rem" }} />
+        <span className="text-xs font-semibold text-[var(--tela-texto-2)]">
+          Lo que suele comprar
+        </span>
+        <span className="esqueleto__renglon" style={{ width: "5rem" }} />
       </div>
     );
 
   return (
     <div
-      className="mt-1 flex min-h-9 flex-wrap items-center gap-2"
+      className="flex flex-none items-center gap-1"
       role="group"
       aria-label="Lo que suele comprar"
       data-testid="habituales"
       data-origen={origen ?? undefined}
     >
-      <span className="text-sm font-semibold text-[var(--tela-tinta)]">Lo que suele comprar</span>
-      <span className="text-xs text-[var(--tela-texto-2)]">
-        {todas ? `${n} en total` : `primeras ${Math.min(n, enRejilla)} del catálogo`}
+      {/* SINTETIZADO (Diego, 2026-11-30: «lo más sintetizado posible»): las
+       * habituales ya van primero en la rejilla con su marca; aquí sólo el
+       * nombre de la sección y dos controles chicos. */}
+      <span
+        className="mr-1 text-xs font-semibold text-[var(--tela-texto-2)]"
+        title={todas ? `${n} en total` : `Las primeras ${Math.min(n, enRejilla)} del catálogo`}
+      >
+        Lo que suele comprar
       </span>
       {(n > enRejilla || todas) && (
         <button
