@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import type { DestinoDeAlarmaUnica } from "@/lib/alarmas/modelo";
 
 /* NOTIFICACIONES DEL SITIO (Diego, 2026-10-23).
  *
@@ -23,6 +24,8 @@ export type Notificacion = {
   /** ms desde epoch. */
   cuando: number;
   leida: boolean;
+  /** Dónde se ve o se cambia lo que se ajustó (v45: la alarma lleva ahí). */
+  destino?: DestinoDeAlarmaUnica | undefined;
 };
 
 /** Lo que dura el aviso emergente de una restricción (Diego: «1 o 2 segundos»). */
@@ -36,13 +39,26 @@ const oyentes = new Set<() => void>();
 const avisar = () => oyentes.forEach((f) => f());
 
 /** Lanza una notificación. Devuelve `false` si era un duplicado. */
-export function notificar(n: { tipo: TipoDeNotificacion; texto: string; clave?: string }): boolean {
+export function notificar(n: {
+  tipo: TipoDeNotificacion;
+  texto: string;
+  clave?: string;
+  destino?: DestinoDeAlarmaUnica;
+}): boolean {
   const texto = n.texto.trim();
   if (!texto) return false;
   const clave = `${n.tipo}:${n.clave ?? texto}`;
   if (lista.some((x) => x.clave === clave)) return false;
   lista = [
-    { id: ++siguiente, tipo: n.tipo, texto, clave, cuando: Date.now(), leida: false },
+    {
+      id: ++siguiente,
+      tipo: n.tipo,
+      texto,
+      clave,
+      cuando: Date.now(),
+      leida: false,
+      ...(n.destino ? { destino: n.destino } : {}),
+    },
     ...lista,
   ].slice(0, 50);
   avisar();

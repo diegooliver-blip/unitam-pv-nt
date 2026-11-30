@@ -30,6 +30,12 @@ export function AjusteAlBastidor() {
         tipo: "restriccion",
         clave: `bastidor:${a.partida}:${a.clave}:${a.despues.anchoCm}x${a.despues.altoCm}`,
         texto: a.aviso,
+        destino: {
+          pantalla: "estudio",
+          partidaId: a.partida,
+          clave: a.clave,
+          control: "panel-del-tamano",
+        },
       });
     }
   }, [partidas, setEleccion]);

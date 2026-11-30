@@ -2,12 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Bell, X } from "lucide-react";
 import { usePedido } from "@/lib/pedido-erp";
 import { useEstadoDelBridge } from "@/lib/erp/bridge-cliente";
-import {
-  evaluarPedido,
-  type Alerta,
-  type NivelDeAlerta,
-  type PasoDeAlerta,
-} from "@/lib/reglas/catalogo";
+import { evaluarPedido, type Alerta, type PasoDeAlerta } from "@/lib/reglas/catalogo";
 import {
   DURACION_DE_LA_RESTRICCION_MS,
   ROTULO_DE_RESTRICCION,
@@ -15,6 +10,9 @@ import {
   useNotificaciones,
   type Notificacion,
 } from "@/lib/notificaciones";
+import { alarmaDeAlerta, alarmaDeNotificacion } from "@/lib/alarmas/adaptadores";
+import { irAAlarma } from "@/lib/alarmas/ir";
+import { TarjetaDeAlarma } from "./TarjetaDeAlarma";
 
 /* EL CENTRO DE ALERTAS (punto 9, Diego 2026-10-14).
  *
@@ -74,21 +72,13 @@ export function useAlertasDelPedido(): Alerta[] {
 export const ABRIR_ALERTAS = "unitam:abrir-alertas";
 export const abrirAlertas = () => window.dispatchEvent(new CustomEvent(ABRIR_ALERTAS));
 
-const ESTILO: Record<NivelDeAlerta, string> = {
-  bloquea: "border-destructive/40 bg-destructive/8",
-  aviso: "border-warning bg-warning/10",
-  info: "border-border bg-card",
-};
-const ROTULO: Record<NivelDeAlerta, string> = {
-  bloquea: "No deja avanzar",
-  aviso: "Aviso",
-  info: "Para saber",
-};
-
-/* Tocar una alerta lleva AL PASO EXACTO por `resolver-alarma.ts` (la ruta
- * decide con `destinoDeAlerta`) y regresa a donde se estaba (2026-10-15 noche). */
-export function CentroDeAlertas({ onIr }: { onIr?: ((alerta: Alerta) => void) | undefined }) {
+/* Tocar una alerta lleva AL CONTROL EXACTO (v45, `lib/alarmas/`): cada alerta
+ * se traduce a una alarma con qué pasa, el tip y su lugar; «Ir a arreglarlo»
+ * abre esa pantalla, prenda y posición, enfoca el control y deja el regreso a
+ * donde se estaba (la barra «Resolviendo», 2026-10-15 noche). */
+export function CentroDeAlertas() {
   const alertas = useAlertasDelPedido();
+  const { partidas } = usePedido();
   const [abierto, setAbierto] = useState(false);
   const [toast, setToast] = useState<Alerta | null>(null);
   const vistas = useRef(new Set<string>());
@@ -221,24 +211,6 @@ export function CentroDeAlertas({ onIr }: { onIr?: ((alerta: Alerta) => void) | 
               <X className="size-4" aria-hidden />
             </button>
           </div>
-          {notificaciones.length > 0 && (
-            <section className="mt-3" data-testid="restricciones-de-la-campana">
-              <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                Restricciones identificadas
-              </h3>
-              <ul className="mt-1.5 space-y-1.5">
-                {notificaciones.map((n) => (
-                  <li
-                    key={n.id}
-                    data-testid="restriccion"
-                    className="rounded-xl border border-border bg-card px-3 py-2 text-[12px] leading-snug text-foreground"
-                  >
-                    {n.texto}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
           {alertas.length === 0 ? (
             notificaciones.length > 0 ? null : (
               <p className="mt-2 text-sm text-muted-foreground">Nada pendiente: todo en orden.</p>
@@ -254,34 +226,43 @@ export function CentroDeAlertas({ onIr }: { onIr?: ((alerta: Alerta) => void) | 
                     .filter((a) => a.paso === paso)
                     .map((a) => (
                       <li key={a.id}>
-                        <button
-                          type="button"
-                          data-testid="alerta"
-                          data-nivel={a.nivel}
-                          onClick={() => {
+                        <TarjetaDeAlarma
+                          testid="alerta"
+                          alarma={alarmaDeAlerta(a, partidas)}
+                          etiqueta={a.que}
+                          onIr={() => {
                             setAbierto(false);
-                            onIr?.(a);
+                            irAAlarma(alarmaDeAlerta(a, partidas));
                           }}
-                          className={`press block w-full rounded-xl border px-3 py-2 text-left ${ESTILO[a.nivel]}`}
-                        >
-                          <span className="flex items-baseline justify-between gap-2">
-                            <span className="text-[13px] font-bold text-foreground">{a.que}</span>
-                            <span className="shrink-0 text-[11px] font-semibold text-muted-foreground">
-                              {ROTULO[a.nivel]}
-                            </span>
-                          </span>
-                          <span className="mt-0.5 block text-[12px] leading-snug text-foreground">
-                            {a.porque}
-                          </span>
-                          <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                            {a.como}
-                          </span>
-                        </button>
+                        />
                       </li>
                     ))}
                 </ul>
               </section>
             ))
+          )}
+          {/* Lo que bloquea va primero; lo que el sistema ajustó solo, al final. */}
+          {notificaciones.length > 0 && (
+            <section className="mt-3" data-testid="restricciones-de-la-campana">
+              <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                Restricciones identificadas
+              </h3>
+              <ul className="mt-1.5 space-y-1.5">
+                {notificaciones.map((n) => (
+                  <li key={n.id}>
+                    <TarjetaDeAlarma
+                      testid="restriccion"
+                      alarma={alarmaDeNotificacion(n)}
+                      etiqueta="El sistema lo ajustó"
+                      onIr={() => {
+                        setAbierto(false);
+                        irAAlarma(alarmaDeNotificacion(n));
+                      }}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
         </div>
       )}

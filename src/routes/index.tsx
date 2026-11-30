@@ -48,16 +48,16 @@ import {
   RESOLVER_ALARMA,
   abrirEnGenerar,
   abrirEnClave,
-  destinoDeAlerta,
   irAlSubPaso,
   subPasoDelCierre,
   subPasoDelCierreVivo,
   volverAlCierreEn,
   type Alarma,
-  type AlertaDeCampana,
   type DestinoDeAlarma,
   type SubPasoDelCierre,
 } from "@/lib/resolver-alarma";
+import { IR_A_ALARMA, resaltarControl } from "@/lib/alarmas/ir";
+import type { AlarmaDelPedido } from "@/lib/alarmas/modelo";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -515,14 +515,48 @@ function Flujo() {
     window.addEventListener(RESOLVER_ALARMA, oir);
     return () => window.removeEventListener(RESOLVER_ALARMA, oir);
   }, []);
-  function alTocarAlerta(alerta: AlertaDeCampana) {
+  /* IR A ARREGLARLO (v45, `lib/alarmas/`). Toda alarma —campana, cierre, zona
+   * de avisos, restricciones aplicadas— trae su destino: pantalla, prenda,
+   * posición y control. Se abre con los caminos de siempre (`resolver` deja la
+   * barra «Resolviendo» con el regreso a donde se estaba) y al final el
+   * control exacto se enfoca y se resalta (`resaltarControl`). */
+  function irAAlarmaAqui(alarma: AlarmaDelPedido) {
+    const d = alarma.destino;
     /* Dónde estaba, leído al tocar (el sub-paso del cierre no re-pinta la ruta). */
     const origen: Origen =
       momento === "cerrar"
         ? { momento: "cerrar", sub: subPasoDelCierreVivo() }
         : { momento: "armar", bloque };
-    resolver(alerta.que, destinoDeAlerta(alerta, partidas), origen);
+    if (d.pantalla === "carrito") setCarritoAbierto(true);
+    else if (d.pantalla === "cierre") {
+      setCarritoAbierto(false);
+      const sub = d.seccion ?? "pedido";
+      if (momento === "cerrar") irAlSubPaso(sub);
+      else {
+        volverAlCierreEn(sub);
+        irA("cerrar");
+      }
+    } else if (d.pantalla !== "aqui") {
+      setCarritoAbierto(false);
+      const destino: DestinoDeAlarma =
+        d.pantalla === "estudio"
+          ? d.partidaId
+            ? { a: "bordar", partida: d.partidaId, ...(d.clave ? { clave: d.clave } : {}) }
+            : { a: "armar", bloque: "bordado" }
+          : d.pantalla === "cliente"
+            ? { a: "cliente" }
+            : { a: "armar", bloque: "prendas" };
+      resolver(alarma.queEstaPasando, destino, origen);
+    }
+    resaltarControl(d);
   }
+  const irAAlarmaVivo = useRef(irAAlarmaAqui);
+  irAAlarmaVivo.current = irAAlarmaAqui;
+  useEffect(() => {
+    const oir = (e: Event) => irAAlarmaVivo.current((e as CustomEvent<AlarmaDelPedido>).detail);
+    window.addEventListener(IR_A_ALARMA, oir);
+    return () => window.removeEventListener(IR_A_ALARMA, oir);
+  }, []);
   function volverAlResumen() {
     const origen = resolviendo?.origen;
     setResolviendo(null);
@@ -588,9 +622,7 @@ function Flujo() {
                 />
               </div>
             }
-            alertas={
-              folio || momento === null ? undefined : <CentroDeAlertas onIr={alTocarAlerta} />
-            }
+            alertas={folio || momento === null ? undefined : <CentroDeAlertas />}
           />
 
           {resolviendo && momento === "armar" && !folio && (

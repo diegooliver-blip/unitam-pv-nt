@@ -6,6 +6,45 @@
  * orden: se anima sólo transform y opacity, todo se apaga con movimiento
  * reducido y todo color sale de los tokens por color-mix. */
 
+/* ── La alarma llega al control (v45) ─────────────────────────────────────
+ * «Ir a arreglarlo» trae el control a la vista, lo enfoca y lo marca con el
+ * anillo de foco de la marca (`--ring`). Una sola entrada de 240 ms con
+ * transform/opacity; nada se queda moviendo. El anillo se va solo (ir.ts). */
+[data-alarma-resaltada="si"] {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+  animation: alarma-llega 240ms var(--ease-out-expo, ease-out) 1;
+}
+@keyframes alarma-llega {
+  from {
+    opacity: 0.55;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-alarma-resaltada="si"] {
+    animation: none;
+  }
+}
+
+/* La tarjeta de una alarma: qué pasa, el tip y «Ir a arreglarlo» (≥ 44 px). */
+.alarma-tarjeta__ir {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 9999px;
+  padding-inline: 0.875rem;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
 /* ── Movimiento: entrada escalonada ─────────────────────────────────────
  * `--retraso` es el índice del elemento entre sus hermanos (0, 1, 2…): la
  * pregunta primero, luego las opciones, una tras otra. */
