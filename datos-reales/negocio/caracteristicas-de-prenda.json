@@ -1,0 +1,113 @@
+{
+  "origen": "Propuesta de Roberto, dictada por Diego el 2026-11-30 (v44 · P7): avisar a la colaboradora cuando el bordado cae sobre un doblez, corte o detalle propio de la prenda. Barrido del ERP en solo lectura el mismo día (ver evidenciaDelErp).",
+  "estado": "PENDIENTE",
+  "fecha": "2026-11-30",
+  "pregunta": "¿Qué detalles de construcción tiene cada modelo (doblez, pliegue, canesú, cierre…), en qué vista y en qué lugar exacto de su foto?",
+  "porQueEstaVacio": "Ninguna fuente del repo ni del ERP dice DÓNDE está un doblez o un pliegue en la foto de un modelo. Las instrucciones de taller del ERP (pvcatloxlin.obs) nombran bolsas, cierres, cintas y costuras, pero por posición y sin geometría. Un polígono escrito a ojo aquí sería un dato inventado que bloquea pedidos reales. La colección se llena con entradas de UNITAM (Roberto, Diseño o Producción) que digan quién lo vio y cuándo.",
+  "esquema": {
+    "caracteristicasDePrenda": {
+      "id": "identificador estable; viaja con el aviso y con la confirmación hasta pvpedobserv",
+      "modelo": "SKU sin talla: 13 caracteres (ese color) o los 10 del genérico (todos los colores), igual que genericoDeSku()",
+      "tipo": "uno de tiposDeCaracteristica[].id (catálogo cerrado)",
+      "nombre": "solo para tipo «otra»: cómo se llama el detalle («ventila», «malla»)",
+      "vista": "Frente | Espalda | Lateral derecho | Lateral izquierdo (VistaDeLaPrenda)",
+      "poligono": "[[u, v], …] ≥ 3 puntos; u = fracción del ANCHO y v = fracción del ALTO de la foto 3:4 de esa vista (0–1). Es el mismo marco que xPct/yPct de las posiciones (escena-de-prenda.ts) y que las cajas de obstáculos de calibracion-por-modelo, divididos entre 100. null = regla por región completa",
+      "region": "opcional, IdRegion (pecho | espalda | manga | cuello | bajo-frente | costado | puno): sin polígono, el aviso aplica a toda posición de esa región",
+      "parte": "opcional: cómo se dice la parte en el mensaje («la espalda», «el canesú»); por omisión sale de la vista",
+      "tallas": "opcional: solo aplica a estas tallas (el doblez de una talla extendida)",
+      "severidad": "opcional: informativo | importante | impide; por omisión, severidadPorOmision del tipo",
+      "mensaje": "opcional: { colaboradora, cliente } con las mismas variables de plantillas; reemplaza la plantilla",
+      "alternativas": "opcional: claves de posición del ERP que la colaboradora puede ofrecer en su lugar",
+      "estado": "REAL (UNITAM lo confirmó: puede pedir confirmación o detener) | PROPUESTO (medido o sugerido, sin validar: solo aviso ligero) | PENDIENTE (se sabe que existe, no dónde: el motor no lo usa)",
+      "quien": "quién lo dio de alta o lo confirmó",
+      "cuando": "AAAA-MM-DD",
+      "fuente": "obligatoria en REAL: documento, foto o persona que lo respalda"
+    }
+  },
+  "tiposDeCaracteristica": [
+    { "id": "doblez", "nombre": "doblez", "genero": "m", "severidadPorOmision": "importante" },
+    { "id": "pliegue", "nombre": "pliegue", "genero": "m", "severidadPorOmision": "importante" },
+    { "id": "tablon", "nombre": "tablón", "genero": "m", "severidadPorOmision": "importante" },
+    { "id": "costura-union", "nombre": "costura de unión", "genero": "f", "severidadPorOmision": "importante" },
+    { "id": "canesu", "nombre": "canesú", "genero": "m", "severidadPorOmision": "importante" },
+    { "id": "costura-central", "nombre": "costura central", "genero": "f", "severidadPorOmision": "importante" },
+    { "id": "costura-hombro", "nombre": "costura de hombro", "genero": "f", "severidadPorOmision": "importante" },
+    { "id": "bolsa", "nombre": "bolsa", "genero": "f", "severidadPorOmision": "informativo" },
+    { "id": "cierre", "nombre": "cierre", "genero": "m", "severidadPorOmision": "impide" },
+    { "id": "botonadura", "nombre": "botonadura", "genero": "f", "severidadPorOmision": "impide" },
+    { "id": "cinta-reflejante", "nombre": "cinta reflejante", "genero": "f", "severidadPorOmision": "informativo" },
+    { "id": "ojillos", "nombre": "ojillo", "genero": "m", "severidadPorOmision": "informativo" },
+    { "id": "etiqueta", "nombre": "etiqueta", "genero": "f", "severidadPorOmision": "informativo" },
+    { "id": "resorte", "nombre": "resorte", "genero": "m", "severidadPorOmision": "informativo" },
+    { "id": "refuerzo", "nombre": "refuerzo", "genero": "m", "severidadPorOmision": "informativo" },
+    { "id": "tela-con-relieve", "nombre": "tela con relieve", "genero": "f", "severidadPorOmision": "informativo" },
+    { "id": "otra", "nombre": "detalle", "genero": "m", "severidadPorOmision": "informativo" }
+  ],
+  "severidadPorOmisionFuente": "Diego, prompt v44 P7 (2026-11-30): doblez/pliegue/tablón/costura/canesú → importante; bolsa/etiqueta/ojillos/cinta → informativo; cierre/botonadura → impide. Resorte, refuerzo, tela con relieve y otra no los nombró: informativo (decisión autónoma, docs/decisiones-producto.md «v44»).",
+  "plantillas": {
+    "variables": {
+      "{un_tipo}": "«un doblez» / «una costura de unión»",
+      "{el_tipo}": "«el doblez» / «la costura de unión»",
+      "{al_tipo}": "«al doblez» / «a la costura de unión»",
+      "{parte}": "«la espalda», «el frente», «el costado derecho»… o el campo parte",
+      "{posicion}": "nombre de la posición elegida",
+      "{medida_max}": "la medida que deja de chocar, en cm"
+    },
+    "canonicaDeRoberto": {
+      "texto": "AVISO: Debes mencionarle al cliente que esta prenda cuenta con un doblez en la parte de la espalda, por lo que el bordado quedaría sobrepuesto al doblez de la prenda.",
+      "estado": "REAL",
+      "fuente": "Roberto, propuesta citada por Diego el 2026-11-30 (prompt v44 P7). La plantilla «importante» la reproduce letra por letra con {un_tipo} = un doblez, {parte} = la espalda (evals/datos/reglas-avisos-prenda.ts)."
+    },
+    "importante": {
+      "colaboradora": "AVISO: Debes mencionarle al cliente que esta prenda cuenta con {un_tipo} en la parte de {parte}, por lo que el bordado quedaría sobrepuesto {al_tipo} de la prenda.",
+      "cliente": "Se le informó que la prenda tiene {un_tipo} en {parte} y que el bordado queda sobrepuesto {al_tipo}."
+    },
+    "informativo": {
+      "colaboradora": "Para tu información: el bordado toca {el_tipo} de {parte}.",
+      "cliente": "El bordado toca {el_tipo} de {parte}."
+    },
+    "impide": {
+      "colaboradora": "No se puede bordar aquí: el bordado cae sobre {el_tipo} de {parte}. Elige otra posición o reduce la medida.",
+      "cliente": "No se borda sobre {el_tipo} de {parte}."
+    },
+    "sinValidar": {
+      "colaboradora": "Sin validar: parece que el bordado toca {el_tipo} de {parte}. Revísalo en la prenda antes de prometerlo.",
+      "cliente": null
+    }
+  },
+  "caracteristicasDePrenda": [],
+  "evidenciaDelErp": {
+    "estado": "PARCIAL",
+    "fecha": "2026-11-30",
+    "fuente": "datos-reales/derivados/erp-posiciones-por-prenda.json → textos (pvcatloxlin.descr y .obs, base viva, solo SELECT, 2026-11-18); conocimiento/logotipo/08-que-posiciones-ofrece-el-erp.md:73,88",
+    "queDice": "El ERP no tiene una tabla de construcción de la prenda ni fichas técnicas. Lo único que nombra los detalles de construcción es la instrucción de taller de cada posición (pvcatloxlin.obs). Sirve para saber que la prenda los tiene y que la posición los pisa A PROPÓSITO, no para saber dónde están en la foto.",
+    "conteoDeTextos": {
+      "total": 3859,
+      "doblez (DOBLES/DOBLEZ, siempre de puño)": 8,
+      "cierre": 41,
+      "cinta reflejante": 8,
+      "ojillos": 8,
+      "sellar la bolsa (la posición va SOBRE la bolsa)": 148,
+      "sobre/en la costura": 27,
+      "costura de la bata (canesú de espalda)": 46,
+      "botón, ojal o aletilla": 99,
+      "resorte": 3,
+      "pinza": 14,
+      "pliegue, tablón o canesú escritos así": 0
+    },
+    "citas": [
+      "textos[204] «LOGO SOBRE LA COSTURA DE BATA Y ESPALDA»",
+      "textos[206] «BORDAR LOGOTIPO A 6 CM DEL CUELLO PARA ABAJO ( EL LOGO QUEDARA SOBRE LA COSTURA D ELA BATA)»",
+      "textos[299] «BLUSA: BORDAR LOGOTIPO EN EL PUÑO IZQUIERDO A 2 CM DEL DOBLEZ NATURAL SUPERIOR…»",
+      "textos[1103] «CAMISA: CON CINTA REF. ESPALDA BORDAR LOGOTIPO CENTRADO EN LA X DE LA CINTA REFLEJANTE»",
+      "textos[1396] «BORDAR LOGOTIPO EN CUELLO LADO DERECHO A 3 CM DEL CIERRE»",
+      "textos[170] «LOGO ESQUINA SUPERIOR IZQ DE BOLSA IZQ, SELLAR BOLSA.»",
+      "textos[1811] «LOGO EN LA ESPALDA A 15 CM DEL RESORTE, PARA ARRIBA»"
+    ],
+    "comoSeUsa": "src/lib/avisos-prenda/motor.ts → tiposQueLaPosicionPisa(especificacion): si la instrucción del ERP dice que la posición va sobre la bolsa o sobre la costura, ese tipo no avisa en esa posición. No crea características."
+  },
+  "otraFuenteSinValidar": {
+    "que": "Cajas de obstáculos por foto (bolsa, botones, cierre, reflejante, costura, etiqueta, visera) en src/lib/calibracion-por-modelo.generado.ts, medidas a ojo sobre rejilla al 1 % (scripts/calibrar-modelos/generar.ts:4, obstaculos-de-la-prenda.ts). No incluyen doblez, pliegue ni tablón.",
+    "comoSeUsa": "caracteristicasDeObstaculos() en src/lib/avisos-prenda/motor.ts las convierte al vuelo en características PROPUESTO: aviso ligero «sin validar», nunca detienen. No se copian aquí para no tener dos fuentes de la misma medida."
+  }
+}

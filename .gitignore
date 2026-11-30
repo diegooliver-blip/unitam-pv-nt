@@ -107,3 +107,6 @@ evals/logos-de-prueba/salida-burger/
 
 # Dibujos del NT: se bajan con scripts/calibrar-modelos/nt/exportar-dibujos-nt.ts (~35 MB)
 datos-reales/derivados/nt-dibujos/**/*.jpg
+
+# Características de prenda publicadas en el panel (almacén en disco fuera de Vercel)
+.datos-servidor/

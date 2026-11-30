@@ -57,6 +57,12 @@ export default {
         const { relevoPorApi } = await import("./lib/relay-logo");
         return await relevoPorApi(request);
       }
+      /* Características de prenda publicadas en el panel interno: lectura
+       * pública de sólo lectura para el estudio (v44 P7, caracteristicas/api.ts). */
+      if (new URL(request.url).pathname === "/api/caracteristicas-de-prenda") {
+        const { apiCaracteristicas } = await import("./server/caracteristicas/api");
+        return await apiCaracteristicas(request);
+      }
       /* El puente remoto al ERP: otra laptop lee el ERP por aquí (puente.ts). */
       const delPuente = await puertaDelPuente(request);
       if (delPuente) return delPuente;

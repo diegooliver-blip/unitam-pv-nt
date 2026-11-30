@@ -177,6 +177,15 @@ export const LIMITES: Readonly<Record<string, ReglaDeLimite>> = {
   reconstruirLogotipo: { maximo: 6, ventanaMs: MINUTO },
   procesarLogotipoHD: { maximo: 6, ventanaMs: MINUTO },
   usoDeLaIaHD: { maximo: 30, ventanaMs: MINUTO },
+  /* Panel de características de prenda (v44 P7). Cada llamada compara la
+   * clave del panel: el tope bajo de «entrar» frena adivinarla; publicar es
+   * una persona dibujando (un polígono por minuto es mucho); la lectura
+   * pública la piden las tablets una vez cada 5 min (caché del cliente). */
+  entrarAlPanelDeCaracteristicas: { maximo: 10, ventanaMs: MINUTO },
+  publicarCaracteristica: { maximo: 30, ventanaMs: MINUTO },
+  importarCaracteristicas: { maximo: 6, ventanaMs: MINUTO },
+  historialDeCaracteristicas: { maximo: 60, ventanaMs: MINUTO },
+  leerCaracteristicasDePrenda: { maximo: 240, ventanaMs: MINUTO },
 };
 
 export const reglaPara = (funcion: string): ReglaDeLimite => LIMITES[funcion] ?? POR_OMISION;

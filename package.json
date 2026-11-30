@@ -59,6 +59,8 @@
     "e2e:ui": "playwright test --ui",
     "datos:probar:pago": "tsx evals/datos/reglas-pago.ts",
     "datos:probar:limites": "tsx evals/datos/reglas-limites-logo.ts",
+    "datos:probar:avisos-prenda": "tsx evals/datos/reglas-avisos-prenda.ts",
+    "datos:probar:caracteristicas-publicadas": "tsx evals/datos/reglas-caracteristicas-publicadas.ts",
     "datos:probar:cliente": "tsx evals/datos/reglas-cliente-alta.ts",
     "datos:probar:autorizacion2": "tsx evals/datos/reglas-autorizacion-ciclo.ts",
     "datos:probar:cotizacion2": "tsx evals/datos/reglas-cotizacion-vida.ts",

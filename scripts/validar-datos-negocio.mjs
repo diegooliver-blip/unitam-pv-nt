@@ -44,6 +44,9 @@ const COLECCIONES = [
   "sucursalesLibres",
   // reglas-digitalizacion.json (v40, 2026-10-04): las reglas de cobro como datos.
   "reglas",
+  // caracteristicas-de-prenda.json (v44 P7, 2026-11-30): dobleces, pliegues,
+  // cierres… por modelo. Arranca vacía: un polígono inventado detendría pedidos.
+  "caracteristicasDePrenda",
 ];
 
 const fallas = [];
@@ -113,6 +116,60 @@ for (const archivo of archivos) {
           `${archivo}: la entrada "${id}" dice EXTERNO y no declara "confirmadoConUnitam": false`,
         );
       }
+    }
+  }
+}
+
+// Características de prenda (negocio/caracteristicas-de-prenda.json, v44 P7,
+// 2026-11-30). Además de las tres reglas: tipo del catálogo cerrado, vista
+// válida, polígono en 0–1 con ≥ 3 puntos (o región completa), y REAL/PROPUESTO
+// con quién y cuándo. PENDIENTE puede venir sin polígono: el motor no lo usa.
+{
+  const c = JSON.parse(readFileSync(join(DIR, "caracteristicas-de-prenda.json"), "utf8"));
+  const f = (m) => fallas.push(`negocio/caracteristicas-de-prenda.json: ${m}`);
+  const tipos = new Set((c.tiposDeCaracteristica ?? []).map((t) => t.id));
+  const SEV = ["informativo", "importante", "impide"];
+  const VISTAS = ["Frente", "Espalda", "Lateral derecho", "Lateral izquierdo"];
+  const REGIONES = ["pecho", "espalda", "manga", "cuello", "bajo-frente", "costado", "puno"];
+  for (const t of c.tiposDeCaracteristica ?? [])
+    if (
+      !t.id ||
+      !t.nombre ||
+      !["m", "f"].includes(t.genero) ||
+      !SEV.includes(t.severidadPorOmision)
+    )
+      f(`tipo mal formado: ${JSON.stringify(t)}`);
+  if (tipos.size < 17) f("el catálogo cerrado de tipos está incompleto");
+  const canonica = c.plantillas?.canonicaDeRoberto?.texto ?? "";
+  if (!canonica.startsWith("AVISO: Debes mencionarle al cliente"))
+    f("falta la plantilla canónica de Roberto");
+  const ids = new Set();
+  for (const e of c.caracteristicasDePrenda ?? []) {
+    const id = e.id ?? JSON.stringify(e).slice(0, 40);
+    if (!e.id || ids.has(e.id)) f(`id vacío o repetido: ${id}`);
+    ids.add(e.id);
+    if (!tipos.has(e.tipo)) f(`${id}: tipo «${e.tipo}» fuera del catálogo`);
+    if (!VISTAS.includes(e.vista)) f(`${id}: vista «${e.vista}» no es VistaDeLaPrenda`);
+    if (typeof e.modelo !== "string" || ![10, 13].includes(e.modelo.trim().length))
+      f(`${id}: modelo debe ser el SKU sin talla (13) o el genérico (10)`);
+    if (!["REAL", "PROPUESTO", "PENDIENTE"].includes(e.estado)) f(`${id}: estado «${e.estado}»`);
+    if (e.severidad != null && !SEV.includes(e.severidad)) f(`${id}: severidad «${e.severidad}»`);
+    if (e.region != null && !REGIONES.includes(e.region)) f(`${id}: región «${e.region}»`);
+    const pol = e.poligono;
+    if (pol != null) {
+      if (!Array.isArray(pol) || pol.length < 3) f(`${id}: el polígono necesita 3 puntos o más`);
+      else
+        for (const p of pol)
+          if (
+            !Array.isArray(p) ||
+            p.length !== 2 ||
+            !p.every((n) => typeof n === "number" && n >= 0 && n <= 1)
+          )
+            f(`${id}: punto fuera de 0–1: ${JSON.stringify(p)}`);
+    }
+    if (e.estado !== "PENDIENTE") {
+      if (pol == null && e.region == null) f(`${id}: ${e.estado} sin polígono ni región`);
+      if (!e.quien || !/^\d{4}-\d{2}-\d{2}$/.test(e.cuando ?? "")) f(`${id}: sin quién o cuándo`);
     }
   }
 }

@@ -46,6 +46,87 @@ la foto original, nunca el recorte. `pedido.json` no lleva el respaldo.
 
 **Medida a la misma escala, no «al máximo».** Recortar QUITA arte: lo que queda mide lo mismo en la
 prenda. Si se quiere más grande, se cambia la medida (o el tamaño en 4.3) como siempre.
+## 2026-11-30 · v44 · decisiones autónomas
+
+### P7 · Avisos de prenda (propuesta de Roberto)
+
+El encargo: si el bordado cae sobre un doblez, corte o detalle de la prenda, el
+sistema se lo dice a la colaboradora con el texto de Roberto («AVISO: Debes
+mencionarle al cliente que esta prenda cuenta con un doblez en la parte de la
+espalda…»). Esta entrega es la base (datos, motor, cola, registro y pruebas);
+la pantalla del estudio la conecta otra ola.
+
+- **La colección arranca vacía.** `datos-reales/negocio/caracteristicas-de-prenda.json`
+  está en PENDIENTE: ninguna fuente dice DÓNDE está un doblez en la foto de un
+  modelo. Las pruebas usan fixtures en la eval, no el JSON real.
+- **Lo que sí dice el ERP se usa sin inventar.** Las instrucciones de taller
+  (`pvcatloxlin.obs`) nombran bolsas, cierres, cintas y costuras por posición,
+  sin geometría. Sirven para una cosa: si la posición pisa el detalle A
+  PROPÓSITO («SELLAR BOLSA», «QUEDARA SOBRE LA COSTURA DE LA BATA»), ese tipo
+  no avisa ahí (`tiposQueLaPosicionPisa`). No crean características.
+- **Los obstáculos de la calibración son PROPUESTO.** Las cajas medidas a ojo
+  sobre rejilla (`calibracion-por-modelo.generado.ts`) se convierten al vuelo en
+  características PROPUESTO: aviso ligero «sin validar», nunca detienen. No se
+  copian al JSON para no tener dos fuentes de la misma medida.
+- **Sólo REAL detiene o pide confirmación.** PROPUESTO baja a informativo y no
+  llega al cliente; PENDIENTE no entra al motor y se declara en `notas`.
+- **Escala estimada no bloquea.** Si la escala cm→foto de la posición es
+  estimada (`escalaDeLaPosicion().estimada`), un choque «impide» por polígono
+  pasa a pedir confirmación: el choque podría ser de la escala, no de la prenda.
+  Una regla por región completa sí bloquea (no depende de la escala).
+- **Sin escala no hay choque inventado.** Los polígonos no se evalúan y el
+  resultado lo dice (`sinEscala` + nota PENDIENTE).
+- **Tocar no es chocar.** Un logo que sólo comparte borde o vértice con el
+  detalle no avisa; el margen de 0.5 cm ya va dentro del rectángulo.
+- **Severidad por omisión de los tipos que Diego no nombró** (resorte, refuerzo,
+  tela con relieve, otra): informativo.
+- **La medida máxima que deja de chocar se redondea hacia abajo al milímetro**
+  y conserva la proporción del logo: lo que se promete no choca.
+- **La confirmación viaja como una línea de `pvpedobserv`**, con el estilo de las
+  notas de taller: «Aviso al cliente <modelo> <posición>: <línea> Informó
+  <quién>, <AAAA-MM-DD hh:mm>.». La fecha se escribe como se guardó (ISO, sin
+  zona del navegador) para que cliente y servidor den el mismo texto.
+
+### P7 · Panel «Características de prenda» (`/interno/caracteristicas`)
+
+Para que Roberto, Diseño o Diego carguen en el iPad dónde está cada doblez,
+costura, bolsa o cierre, y que aplique en el estudio sin volver a desplegar.
+
+- **Autenticación: la del panel interno que ya existía.** `PANEL_INTERNO_CLAVE`
+  (la de `panel-tiempos.ts`), comparada en el servidor con `timingSafeEqual`
+  sobre SHA-256, en CADA escritura (no hay sesión que robar). Sin la variable el
+  panel no publica y lo dice. La pantalla abre en producción (se usa en el iPad),
+  con `noindex`. Topes por IP en `limites.ts` (entrar 10/min, publicar 30/min,
+  importar 6/min, lectura pública 240/min).
+- **Dónde vive lo publicado:** Redis de Upstash (`KV_REST_API_*`, el mismo del QR,
+  el buzón y el puente; sin Supabase): `caracpren:version` (INCR),
+  `caracpren:vigentes` (hash id→última versión), `caracpren:historial` (lista,
+  2000). Sin Redis y fuera de Vercel (IIS, dev): un JSON en `CARACTERISTICAS_DIR`
+  (por omisión `.datos-servidor/`, ignorado por git). Vercel sin Redis: memoria
+  de la instancia, con aviso en el panel.
+- **Versionado:** versión global creciente; cada publicación guarda versión,
+  quién (nombre capturado en el panel) y cuándo (ISO del servidor). Retirar es
+  otra versión (`retirada: true`), no un borrado: el historial es de sólo agregar.
+- **Combinación:** la semilla es el JSON del repo; por id gana lo publicado y,
+  entre publicaciones, la versión más alta; una retirada esconde también a la
+  semilla (`combinarCaracteristicas`).
+- **Lectura pública** `GET /api/caracteristicas-de-prenda[?modelo=]`, sin datos
+  personales (geometría + nombre de quien publicó/validó, que es procedencia).
+  El estudio usará `caracteristicasVigentes(sku)` con caché de 5 min de la
+  colección completa; si el servidor falla, lo último que llegó o la semilla, y
+  lo declara (`fuente`). Aún NO está conectado al estudio (otra ola).
+- **REAL exige quién validó y fuente.** El panel pide el nombre de quien validó;
+  si no escriben fuente, se compone «Validado en la prenda por X en el panel de
+  características (fecha)». PROPUESTO usa siempre la plantilla «sin validar»; el
+  texto propio sólo se acepta en REAL (igual que el motor).
+- **El marco del lienzo es el del estudio:** caja 2:3 con `object-cover` y la
+  franja 3:4 central (`.prenda-coordenadas`: top 1/18, alto 8/9). Así (u, v)
+  dibujado cae donde el motor lo evalúa.
+- **Importar es todo o nada:** un archivo con un renglón inválido no se publica a
+  medias. Las retiradas de un exportado no reviven al importar.
+- **Ajuste táctil:** con asas de 44 px, un toque a menos de un asa de distancia
+  de otra la elige en vez de agregar punto (el navegador lo ajusta). Para un
+  doblez delgado: dibujar más ancho y arrastrar las asas.
 
 ---
 
