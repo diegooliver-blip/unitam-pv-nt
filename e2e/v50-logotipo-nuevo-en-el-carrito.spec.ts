@@ -21,7 +21,7 @@ import {
  * bordado (N falta)» ya no se alcanza desde aquí y el estado 2 comprueba eso.
  * CAPTURAS=<dir> guarda las tres a 1920×1080. */
 const CAPTURAS = process.env["CAPTURAS"];
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
 
 async function captura(page: Page, nombre: string) {
   if (!CAPTURAS) return;
@@ -40,7 +40,7 @@ test("carrito: «Editar logotipo nuevo» en lugar del recuadro, en los tres esta
   await alCarrito(page, "CACSMC0A2979C", 1);
   await alCarrito(page, "BAISTCBA6830U", 3);
   await alCarrito(page, "PLCSCR0A3715U", 2);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   const hoja = carrito(page);
   await expect(hoja).toBeVisible();
 
@@ -77,7 +77,7 @@ test("carrito: «Editar logotipo nuevo» en lugar del recuadro, en los tres esta
    *     pendientes (orden del 2026-11-23); el camino al bordado sigue ahí. */
   await hoja.getByTestId("personalizar-bordado-partida").nth(0).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();
-  await page.getByTitle("Ver lo que llevas en el carrito").click();
+  await page.getByTestId("abrir-pedido").click();
   await expect(carrito(page)).toBeVisible();
   await expect.soft(carrito(page).getByTestId("personalizar-el-bordado")).toHaveCount(0);
   await expect.soft(carrito(page).getByTestId("editar-logotipo-nuevo")).toHaveCount(1);
@@ -93,7 +93,7 @@ test("carrito: «Editar logotipo nuevo» en lugar del recuadro, en los tres esta
   await letraYColorDelTexto(page);
   await page.getByTestId("siguiente-al-tamano").click();
   await asignarPosicion(page, "Pecho izquierdo");
-  await page.getByTitle("Ver lo que llevas en el carrito").click();
+  await page.getByTestId("abrir-pedido").click();
   await expect(carrito(page)).toBeVisible();
   await expect.soft(carrito(page).getByTestId("personalizar-el-bordado")).toHaveCount(0);
   await expect.soft(carrito(page).getByTestId("editar-logotipo-nuevo")).toHaveCount(1);

@@ -13,7 +13,7 @@ import {
  * se agrupa por talla, y la prenda dibuja el nombre de la pieza enfocada. Un
  * solo texto para todas sigue siendo lo de siempre (interruptor apagado). */
 
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
 
 test("un nombre por pieza: lista por talla, la prenda enseña la pieza enfocada", async ({
   page,
@@ -24,7 +24,7 @@ test("un nombre por pieza: lista por talla, la prenda enseña la pieza enfocada"
   await clienteNuevo(page, "CLIENTE TEXTO C37");
   await sinCompuertaPorOmision(page);
   await alCarrito(page, "CACSML0A2203C", 3);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
   await page.getByTestId("hoja-personalizar-prenda").first().click();
   const ventana = page.getByTestId("estudio-de-la-prenda");

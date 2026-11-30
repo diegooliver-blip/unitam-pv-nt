@@ -23,7 +23,7 @@ test.beforeEach(({ page }) => {
   return cruzarElMarcado(page);
 });
 
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
 
 async function arteDePrueba(page: Page) {
   const d = await pngDeLogo(page, {
@@ -46,7 +46,7 @@ async function conUnLogotipo(page: Page, nombre: string) {
   await clienteNuevo(page, nombre);
   await sinCompuertaPorOmision(page);
   await alCarrito(page, "CACSML0A2203C");
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await expect(page.getByTestId("que-va-en-la-posicion")).toBeVisible({ timeout: 15_000 });
   await elegirLogotipo(page);

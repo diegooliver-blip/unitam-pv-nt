@@ -23,7 +23,7 @@ import {
 /** Camisa casual (PT_CAMISA), polo (PT_PLAYERA) y bata corta: tres familias. */
 const PEDIDO = ["CACSML0A2203C", "PLCSTPCJ6316C", "BAHSMCCC4202D"] as const;
 
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
 
 /* DESDE EL 2026-10-16 EL CIERRE NO EDITA NI ENSEÑA EL BORDADO por partida
  * (Diego: «sólo ponlo en el carrito»). El resumen ya no dice «Bordado
@@ -34,7 +34,7 @@ async function definidosEnElCarrito(page: Page, n: number) {
   await page.getByTestId("cierre-editar-pedido").click();
   await expect(carrito(page)).toBeVisible();
   await expect(carrito(page).locator('[data-estado="definido"]')).toHaveCount(n);
-  await carrito(page).getByRole("button", { name: "Cerrar el carrito" }).click();
+  await carrito(page).getByTestId("cerrar-pedido").click();
   await expect(carrito(page)).toBeHidden();
 }
 
@@ -48,7 +48,7 @@ test("carrito → estudio sin preguntar prendas → las otras se marcan en el ca
   await clienteNuevo(page, "CLIENTE TODAS LAS PRENDAS");
   for (const sku of PEDIDO) await alCarrito(page, sku);
 
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await expect(carrito(page)).toBeVisible();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();

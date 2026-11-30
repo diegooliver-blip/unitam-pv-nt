@@ -179,7 +179,7 @@ export function TarjetaDeTela({
         )}
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-bold text-foreground">
-            Logo {numero}
+            Logotipo {numero}
             {e.descripcion?.trim() ? (
               <span className="font-normal text-muted-foreground"> · {e.descripcion.trim()}</span>
             ) : null}
@@ -454,7 +454,7 @@ export function TelasDeMuestra() {
       </details>
       {!puede && (
         <p className="mt-2 text-[12px] text-destructive" role="alert" data-testid="telas-faltan">
-          Falta una tela válida en {faltan.map((n) => `logo ${n}`).join(", ")}: abre «Telas de
+          Falta una tela válida en {faltan.map((n) => `logotipo ${n}`).join(", ")}: abre «Telas de
           muestra» y elígela con «Cambiar tela».
         </p>
       )}

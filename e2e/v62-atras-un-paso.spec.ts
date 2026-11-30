@@ -55,9 +55,9 @@ async function hasta53(page: Page, nombre: string, generado = true) {
     localStorage.setItem("unitam:borrador", JSON.stringify(b));
   }, generado);
   await page.reload();
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await page
-    .getByRole("dialog", { name: "Carrito del pedido" })
+    .getByTestId("hoja-del-pedido")
     .getByRole("button", { name: /Pagar ahora|Continuar|Revisar/i })
     .first()
     .click();
@@ -90,8 +90,8 @@ test("cliente registrado: 3 → 2 → 1 → bienvenida, y las capas se cierran d
 
   /* Carrito: un atrás lo cierra; sigue en 3. */
   await alCarrito(page, "CAVSML0F4301C", 2);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  const hoja = page.getByRole("dialog", { name: "Carrito del pedido" });
+  await page.getByTestId("ver-pedido-y-continuar").click();
+  const hoja = page.getByTestId("hoja-del-pedido");
   await expect(hoja).toBeVisible();
   await atras(page);
   await expect(hoja).toHaveCount(0);

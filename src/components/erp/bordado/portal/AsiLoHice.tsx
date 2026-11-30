@@ -160,7 +160,7 @@ function Vista({ paso }: { paso: PasoDeLaCorrida }) {
             <div className="relative">
               <img
                 src={v.src}
-                alt="Tu foto, con el logo encontrado"
+                alt="Tu foto, con el logotipo encontrado"
                 className="block max-h-[min(40vh,400px)] max-w-full object-contain"
               />
               <div

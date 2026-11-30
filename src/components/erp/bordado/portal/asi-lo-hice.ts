@@ -248,8 +248,8 @@ export function corridaDelLogotipo(
     id: "encontrar",
     corto: "Encontrar",
     linea: caja
-      ? `Encontré tu logo con ${pct} % de seguridad.`
-      : "Tu imagen ya venía recortada: toda es el logo.",
+      ? `Encontré tu logotipo con ${pct} % de seguridad.`
+      : "Tu imagen ya venía recortada: toda es el logotipo.",
     vista: caja
       ? { tipo: "caja", src: l.imagenes.original, caja, confianzaPct: pct, fuente }
       : { tipo: "imagen", src: l.imagenes.original },
@@ -273,7 +273,7 @@ export function corridaDelLogotipo(
   pasos.push({
     id: "bordes",
     corto: "Orillas",
-    linea: "Busqué dónde termina el logo y empieza el fondo.",
+    linea: "Busqué dónde termina el logotipo y empieza el fondo.",
     vista: {
       tipo: "sin-imagen",
       motivo: "El mapa de orillas se calcula, pero hoy el sistema no guarda su imagen.",
@@ -352,7 +352,7 @@ export function corridaDelLogotipo(
   pasos.push({
     id: "comparar",
     corto: "Antes y después",
-    linea: "Compara: mueve la línea entre tu foto y el logo listo.",
+    linea: "Compara: mueve la línea entre tu foto y el logotipo listo.",
     vista: {
       tipo: "comparar",
       antes: l.imagenes.recorte,

@@ -85,9 +85,9 @@ test("logo que rebasa la máxima de la posición: se ajusta solo y Generar avanz
     localStorage.setItem("unitam:borrador", JSON.stringify(b));
   });
   await page.reload();
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await page
-    .getByRole("dialog", { name: "Carrito del pedido" })
+    .getByTestId("hoja-del-pedido")
     .getByRole("button", { name: /Pagar ahora|Continuar|Revisar/i })
     .first()
     .click();

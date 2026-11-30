@@ -188,10 +188,10 @@ export async function alCarrito(page: Page, sku: string, piezas = 2): Promise<vo
   await abrirTalla(page);
   await expect(talla).toBeVisible();
   await talla.fill(String(piezas));
-  await page.getByRole("button", { name: "Al carrito" }).click();
+  await page.getByTestId("agregar-al-pedido").click();
   /* «Al carrito» cierra la ficha sola (Diego, 2026-10-19) y el catálogo
    * avisa lo que entró. `cerrarFicha` no falla si ya se cerró. */
-  await expect(page.getByTestId("catalogo-agregado")).toContainText("Agregado al carrito");
+  await expect(page.getByTestId("catalogo-agregado")).toContainText("Agregado al pedido");
   await cerrarFicha(page);
   await borradorGuardado(page, sku);
 }
@@ -216,7 +216,7 @@ export async function cerrarFicha(page: Page): Promise<void> {
     .getByRole("button", { name: "Cerrar", exact: true });
   /* Desde el 2026-10-19 «Al carrito» ya la cierra: sólo se toca si sigue abierta. */
   if ((await cerrar.count()) > 0) await cerrar.click().catch(() => undefined);
-  await expect(page.getByRole("button", { name: "Al carrito" })).toHaveCount(0);
+  await expect(page.getByTestId("agregar-al-pedido")).toHaveCount(0);
 }
 
 /** Los sub-pasos del cierre (`PASOS_DEL_CIERRE` en Paso4Cerrar.tsx). Con
@@ -362,12 +362,12 @@ export async function marcarDesdeElCarrito(
   nombre: RegExp,
   { irAlEstudio = true }: { irAlEstudio?: boolean } = {},
 ): Promise<void> {
-  const hoja = page.getByRole("dialog", { name: "Carrito del pedido" });
+  const hoja = page.getByTestId("hoja-del-pedido");
   /* «Ver carrito y continuar» abre la hoja en el render siguiente: leer
    * `isVisible()` al instante daba falso y el toque al CARRITO caía en el velo
    * de la hoja ya abierta (la prueba se colgaba; a una persona no le pasa). */
   await hoja.waitFor({ state: "visible", timeout: 1500 }).catch(() => {});
-  if (!(await hoja.isVisible())) await page.getByTitle("Ver lo que llevas en el carrito").click();
+  if (!(await hoja.isVisible())) await page.getByTestId("abrir-pedido").click();
   await expect(hoja).toBeVisible();
   /* Sin «Lleva / Sin bordado» desde el 2026-11-23 (Diego): el renglón trae su
    * botón azul al estudio y la prenda lleva bordado cuando el estudio le

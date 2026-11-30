@@ -25,8 +25,8 @@ test("cada prenda del carrito: un solo «Personalizar logotipo» que abre el est
   await clienteNuevo(page, "CLIENTE UN BOTON");
   for (const p of PEDIDO) await alCarrito(page, p.sku, p.piezas);
 
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  const hoja = page.getByRole("dialog", { name: "Carrito del pedido" });
+  await page.getByTestId("ver-pedido-y-continuar").click();
+  const hoja = page.getByTestId("hoja-del-pedido");
   await expect(hoja).toBeVisible();
 
   const filas = hoja.getByTestId("carrito-partida");

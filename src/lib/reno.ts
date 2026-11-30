@@ -933,7 +933,7 @@ export function mensajePaso(
   if (paso === 2) {
     return {
       texto:
-        "Ya estamos en el bordado. Dime qué logotipo va y te pregunto dónde y de qué tamaño; o dímelo de corrido: «logo de IMSS en espalda, grande».",
+        "Ya estamos en el bordado. Dime qué logotipo va y te pregunto dónde y de qué tamaño; o dímelo de corrido: «logotipo de IMSS en espalda, grande».",
       chips: ["Ver sus logotipos", "No lleva bordado", "¿Cuánto es el total?"],
     };
   }

@@ -12,7 +12,7 @@ capturando: quitar una prenda, corregir cantidades, cambiar un bordado.
 
 ## La vendedora se equivocó
 
-- **De cliente:** se regresa con Atrás al paso 1 y se busca el correcto. Nada se
+- **De cliente:** se regresa con Atrás a «Datos del cliente» y se busca el correcto. Nada se
   pierde. Si el pedido entero era de otra persona, conviene empezar de cero con
   el botón de inicio, que avisa qué se pierde.
 - **De talla o cantidad:** se corrige hablando ("que sean 8 de la M") o tocando.

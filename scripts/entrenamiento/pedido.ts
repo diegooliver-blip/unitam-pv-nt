@@ -219,9 +219,9 @@ export async function correr(page: Page, foto: Foto, log: Log, plan: Plan) {
     for (const pr of plan.prendas)
       log("prenda", await h.prenda(page, pr.busqueda, pr.tallas, pr.filtro));
   if (plan.navegar) await h.idaYVuelta(page, foto, log, P);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await page.waitForTimeout(1500);
-  const hoja = page.getByRole("dialog", { name: "Carrito del pedido" });
+  const hoja = page.getByTestId("hoja-del-pedido");
   const sel = hoja.getByLabel("Lista de precios de la prenda");
   for (const [i, pr] of plan.prendas.entries())
     if (pr.lista) {

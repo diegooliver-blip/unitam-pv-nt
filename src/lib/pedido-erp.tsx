@@ -568,7 +568,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
 
   const vaciarPartidas = useCallback(() => {
     setPartidas((ps) => {
-      if (ps.length) setRespaldo({ partidas: ps, que: "Vaciar carrito", en: Date.now() });
+      if (ps.length) setRespaldo({ partidas: ps, que: "Vaciar pedido", en: Date.now() });
       return [];
     });
     setFirma(null);

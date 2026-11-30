@@ -348,7 +348,7 @@ export function veredictoSuperFast(pedido: PedidoParaSuperFast): VeredictoSuperF
   if (ofrece === false) {
     causas.push({
       id: "sucursal-sin-super-fast",
-      que: `La sucursal ${pedido.idSucursal} no trabaja pedidos express.`,
+      que: `La sucursal ${pedido.idSucursal} no trabaja Pedido Fast.`,
       alcance: "pedido",
       sinDatos: false,
       mensajeDelErp: "",
@@ -356,7 +356,7 @@ export function veredictoSuperFast(pedido: PedidoParaSuperFast): VeredictoSuperF
   } else if (ofrece === null) {
     causas.push({
       id: "sucursal-sin-super-fast",
-      que: "No sabemos si esta sucursal trabaja pedidos express: confírmalo antes de prometerlo.",
+      que: "No sabemos si esta sucursal trabaja Pedido Fast: confírmalo antes de prometerlo.",
       alcance: "pedido",
       sinDatos: true,
       mensajeDelErp: "",
@@ -380,7 +380,7 @@ export function veredictoSuperFast(pedido: PedidoParaSuperFast): VeredictoSuperF
   if (conMC.length > 0) {
     causas.push({
       id: "corte-de-manga",
-      que: `${cuantas(conMC.length, "Una prenda lleva", `${conMC.length} prendas llevan`)} corte de manga, y eso se hace en taller: el pedido deja de ser express.`,
+      que: `${cuantas(conMC.length, "Una prenda lleva", `${conMC.length} prendas llevan`)} corte de manga, y eso se hace en taller: el pedido deja de ser Pedido Fast.`,
       alcance: "piezas",
       piezas: conMC.map(senalar),
       sinDatos: false,
@@ -399,7 +399,7 @@ export function veredictoSuperFast(pedido: PedidoParaSuperFast): VeredictoSuperF
   if (propCli.length > 0) {
     causas.push({
       id: "propiedad-de-cliente",
-      que: `El pedido lleva prenda del cliente. En ${pedido.idSucursal} eso no entra al express.`,
+      que: `El pedido lleva prenda del cliente. En ${pedido.idSucursal} eso no entra al Pedido Fast.`,
       alcance: "piezas",
       piezas: propCli.map(senalar),
       sinDatos: false,
@@ -412,7 +412,7 @@ export function veredictoSuperFast(pedido: PedidoParaSuperFast): VeredictoSuperF
   if (conCintas.length > 0) {
     causas.push({
       id: "cintas",
-      que: `${cuantas(conCintas.length, "Una prenda lleva cintas", `${conCintas.length} prendas llevan cintas`)}, y las cintas no entran al express.`,
+      que: `${cuantas(conCintas.length, "Una prenda lleva cintas", `${conCintas.length} prendas llevan cintas`)}, y las cintas no entran al Pedido Fast.`,
       alcance: "piezas",
       piezas: conCintas.map(senalar),
       sinDatos: false,
@@ -427,7 +427,7 @@ export function veredictoSuperFast(pedido: PedidoParaSuperFast): VeredictoSuperF
   if (sinTamano.length > 0) {
     causas.push({
       id: "bordado-sin-tamano",
-      que: `${cuantas(sinTamano.length, "Un bordado es", `${sinTamano.length} bordados son`)} de un tamaño que el express no alcanza a producir.`,
+      que: `${cuantas(sinTamano.length, "Un bordado es", `${sinTamano.length} bordados son`)} de un tamaño que el Pedido Fast no alcanza a producir.`,
       alcance: "piezas",
       piezas: sinTamano.map(senalar),
       sinDatos: false,
@@ -485,7 +485,7 @@ export function veredictoSuperFast(pedido: PedidoParaSuperFast): VeredictoSuperF
   if (aptas.reduce((n, { pieza }) => n + pieza.cantidad, 0) <= 0) {
     causas.push({
       id: "sin-bordado-apto",
-      que: "El express es para pedidos con bordado; en este no hay ninguno que entre.",
+      que: "El Pedido Fast es para pedidos con bordado; en este no hay ninguno que entre.",
       alcance: "pedido",
       sinDatos: false,
       mensajeDelErp: "",
@@ -498,7 +498,7 @@ export function veredictoSuperFast(pedido: PedidoParaSuperFast): VeredictoSuperF
   if (bloqueaGuardado) {
     causas.push({
       id: "prendas-danadas",
-      que: "Un pedido de prendas dañadas no se puede guardar como express: el NT lo rechaza al grabar.",
+      que: "Un pedido de prendas dañadas no se puede guardar como Pedido Fast: el NT lo rechaza al grabar.",
       alcance: "pedido",
       sinDatos: false,
       mensajeDelErp: "",
@@ -510,7 +510,7 @@ export function veredictoSuperFast(pedido: PedidoParaSuperFast): VeredictoSuperF
   if (hora >= HORA_DE_CORTE && aptas.length > 0) {
     causas.push({
       id: "paso-la-hora-de-corte",
-      que: `Son más de las ${HORA_DE_CORTE}:00. El NT lo va a aceptar como express, pero el cupo del día ya está en cero: confirma con Bordados antes de prometer la fecha.`,
+      que: `Son más de las ${HORA_DE_CORTE}:00. El NT lo va a aceptar como Pedido Fast, pero el cupo del día ya está en cero: confirma con Bordados antes de prometer la fecha.`,
       alcance: "pedido",
       sinDatos: false,
       mensajeDelErp: "",
@@ -568,7 +568,7 @@ export function degradacionDelExpress(
   return {
     degrada: true,
     causasNuevas: nuevas,
-    aviso: `Con este cambio el pedido deja de ser express y se recotiza a tarifa normal. ${razon}`,
+    aviso: `Con este cambio el pedido deja de ser Pedido Fast y se recotiza a tarifa normal. ${razon}`,
   };
 }
 

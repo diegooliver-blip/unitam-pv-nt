@@ -1,5 +1,5 @@
 const plan = { n: 22, cliente: { busqueda: "", clave: "" }, prendas: [] };
-await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+await page.getByTestId("ver-pedido-y-continuar").click();
 await page.waitForTimeout(1500);
 await foto("p22-04-carrito");
 await page.getByRole("button", { name: /Pagar ahora/ }).click();

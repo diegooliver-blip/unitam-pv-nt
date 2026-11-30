@@ -25,7 +25,7 @@ const flecha = (page: Page) => page.getByTitle("Regresar un paso");
 const pantalla = (page: Page) => page.getByRole("button", { name: "Atrás", exact: true }).first();
 const pregunta = (page: Page, texto: RegExp) => page.getByRole("heading", { name: texto });
 const buscador = (page: Page) => page.getByPlaceholder(/Buscar: playera, polo/i);
-const hojaCarrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const hojaCarrito = (page: Page) => page.getByTestId("hoja-del-pedido");
 const partidas = (page: Page) =>
   page.evaluate(() => {
     const b = localStorage.getItem("unitam:borrador");
@@ -161,9 +161,9 @@ test("catálogo, hoja, carrito: las capas se cierran primero", async ({ page }) 
   /* El carrito es modal: tapa la flecha. Su «Cerrar» es el regresar de la
    * pantalla, y el navegador (el gesto del iPad) también lo cierra. */
   for (const forma of ["pantalla", "navegador"] as const) {
-    await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+    await page.getByTestId("ver-pedido-y-continuar").click();
     await expect(hojaCarrito(page)).toBeVisible();
-    if (forma === "pantalla") await page.getByRole("button", { name: "Cerrar el carrito" }).click();
+    if (forma === "pantalla") await page.getByTestId("cerrar-pedido").click();
     else await regresar(page, forma);
     await fila("carrito", forma, "paso:3", () => dondeEstoy(page), page);
   }
@@ -174,7 +174,7 @@ test("estudio y cierre: regresan al paso anterior; la pregunta se cancela con at
 }) => {
   await clienteNuevo(page, "CLIENTE ESTUDIO");
   await alCarrito(page, SKU, 1);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await hojaCarrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await expect.poll(() => paso(page)).toMatch(/^4/);
   const enEstudio = await paso(page);
@@ -192,7 +192,7 @@ test("estudio y cierre: regresan al paso anterior; la pregunta se cancela con at
 
   /* Cierre sin bordado: las tres formas regresan al catálogo. */
   for (const forma of ["pantalla", "flecha", "navegador"] as const) {
-    await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+    await page.getByTestId("ver-pedido-y-continuar").click();
     await hojaCarrito(page).getByRole("button", { name: "Pagar ahora" }).click();
     await expect.poll(() => paso(page)).toMatch(/^5/);
     await regresar(page, forma);
@@ -216,7 +216,7 @@ test("la recarga a media captura rehidrata y atrás sigue un paso", async ({ pag
 test("tras el folio, atrás no regresa al pedido enviado: pedido nuevo", async ({ page }) => {
   await clienteNuevo(page, "CLIENTE FOLIO P4");
   await alCarrito(page, SKU, 1);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await hojaCarrito(page).getByRole("button", { name: "Pagar ahora" }).click();
   await expect.poll(() => paso(page)).toMatch(/^5/);
   const levantar = page.getByRole("button", { name: "Levantar el pedido", exact: true });

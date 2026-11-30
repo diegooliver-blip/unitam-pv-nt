@@ -104,8 +104,8 @@ test("los tres atrás regresan exactamente un nivel por el camino de Diego", asy
 
   /* El carrito es un nivel: el navegador lo cierra y se queda en el catálogo. */
   await alCarrito(page, "CAVSML0F4301C", 2);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  const hoja = page.getByRole("dialog", { name: "Carrito del pedido" });
+  await page.getByTestId("ver-pedido-y-continuar").click();
+  const hoja = page.getByTestId("hoja-del-pedido");
   await expect(hoja).toBeVisible();
   await capturar(page, "04-carrito");
   await navegador(page);
@@ -114,7 +114,7 @@ test("los tres atrás regresan exactamente un nivel por el camino de Diego", asy
 
   /* 3 → 4 (estudio). Atrás recorre los sub-pasos del estudio, uno por uno, y
    * el último regresa a 3; nunca a 2 ni a 1. */
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   /* UN solo botón (Diego, 2026-10-15): sin prendas marcadas no hay
    * «Personalizar el bordado»; marcar «Lleva bordado» abre el estudio. */
   await hoja.getByTestId("personalizar-bordado-partida").nth(0).click();
@@ -135,7 +135,7 @@ test("los tres atrás regresan exactamente un nivel por el camino de Diego", asy
   await esperarPaso(page, "3");
 
   /* Otra vez al estudio; sin bordado, «Revisar y cerrar» → 5. */
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   /* Salir del estudio sin definir nada deja la prenda lisa (sin «Lleva / Sin
    * bordado» desde el 2026-11-23): no queda «Falta definir», «Pagar ahora»
    * sigue a mano y el botón grande del carrito vuelve al estudio. */

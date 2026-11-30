@@ -1,6 +1,9 @@
+import { TEXTOS } from "@/lib/textos";
 import { FlaskConical } from "lucide-react";
 
-/* La marca de dato DEMO.
+/* La marca de dato DEMO. En pantalla dice «por confirmar» (glosario v44 · P3:
+ * nunca «DEMO» frente al cliente); el registro de qué es inventado sigue en
+ * datos-reales/REGISTRO-DE-DATOS.md y en `procedencia.ts`.
  *
  * Un dato inventado que llega al cliente sin decirlo es la única falla que este
  * proyecto no se puede permitir: el cliente firma sobre lo que ve. Esta marca
@@ -13,11 +16,11 @@ import { FlaskConical } from "lucide-react";
 export function MarcaDemo({ que }: { que: string }) {
   return (
     <span
-      title={`${que}: dato de demostración, sin fuente documentada de UNITAM. Ver datos-reales/REGISTRO-DE-DATOS.md`}
+      title={TEXTOS.procedencia.porConfirmarDetalle(que)}
       className="ml-1.5 inline-flex items-center gap-1 rounded border border-destructive/40 bg-destructive/10 px-1 py-px align-middle text-[9px] font-bold tracking-wide text-destructive uppercase"
     >
       <FlaskConical className="size-2.5" strokeWidth={2.5} />
-      demo
+      {TEXTOS.procedencia.porConfirmar}
     </span>
   );
 }

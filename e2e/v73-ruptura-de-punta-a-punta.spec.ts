@@ -59,11 +59,11 @@ const clavesDelLogo = async (page: Page) =>
 
 const PECHO_IZQ = ["Pecho izquierdo", "0803A0"];
 
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
 
 /** Del catálogo con carrito al cierre por «Pagar ahora» (sin bordado). */
 async function alCierreSinBordado(page: Page) {
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await expect(carrito(page)).toBeVisible();
   await carrito(page)
     .getByRole("button", { name: /Pagar ahora/i })
@@ -176,7 +176,7 @@ test("4 · recargar en el catálogo con carrito: se retoma cliente y partidas", 
     page.getByRole("heading", { name: /qué prendas lleva CLIENTE RECARGA/i }),
   ).toBeVisible();
   await expect(page.getByTestId("ticket-del-pedido")).toContainText("2 modelos · 3 pzas");
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click({ timeout: 20_000 });
+  await page.getByTestId("ver-pedido-y-continuar").click({ timeout: 20_000 });
   await expect(carrito(page)).toBeVisible();
   await expect(carrito(page).getByTestId("personalizar-bordado-partida")).toHaveCount(2);
 });
@@ -232,7 +232,7 @@ test("7 · con el logotipo puesto: recargar en el estudio y atrás/adelante no l
     if (!(await regresarUnPaso(page))) break;
   }
   expect((await clavesDelLogo(page)).some((c) => PECHO_IZQ.includes(c))).toBe(true);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await expect(carrito(page)).toBeVisible();
   expect((await clavesDelLogo(page)).some((c) => PECHO_IZQ.includes(c))).toBe(true);
 });
@@ -288,7 +288,7 @@ test("9 · cambiar la cantidad después de bordar recalcula el total", async ({ 
     if (!(await regresarUnPaso(page))) break;
   }
   await alCarrito(page, "CAVSML0F4301C", 5);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await expect(carrito(page)).toBeVisible();
   const pagar = carrito(page).getByRole("button", { name: /Pagar ahora/i });
   if ((await pagar.count()) > 0) await pagar.click();
@@ -308,7 +308,7 @@ test("10 · pedido grande (3 familias × 4 tallas) llega al folio en tiempo razo
     await page.getByPlaceholder(/Buscar: playera, polo/i).fill(sku);
     await page.waitForTimeout(900);
     /* Buscar el SKU exacto puede abrir la ficha sola (la gorra no trae chips de talla). */
-    const fichaAbierta = page.getByRole("button", { name: "Al carrito" });
+    const fichaAbierta = page.getByTestId("agregar-al-pedido");
     if (!(await fichaAbierta.isVisible({ timeout: 2000 }).catch(() => false)))
       await page.getByTestId("tarjeta-prenda").first().click();
     const chips = page.getByTestId("chip-talla");
@@ -326,8 +326,8 @@ test("10 · pedido grande (3 familias × 4 tallas) llega al folio en tiempo razo
         .last()
         .fill(String(10 + i));
     }
-    await page.getByRole("button", { name: "Al carrito" }).click();
-    await expect(page.getByTestId("catalogo-agregado")).toContainText("Agregado al carrito");
+    await page.getByTestId("agregar-al-pedido").click();
+    await expect(page.getByTestId("catalogo-agregado")).toContainText("Agregado al pedido");
   }
   await alCierreSinBordado(page);
   const t = await total(page);

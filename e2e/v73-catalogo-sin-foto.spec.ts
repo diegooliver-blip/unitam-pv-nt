@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
   await cruzarElMarcado(page);
 });
 
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
 
 test("DRY y Fort Lauder se encuentran en el buscador", async ({ page }) => {
   await clienteNuevo(page, "CLIENTE SIN FOTO");
@@ -30,7 +30,7 @@ test("una DRY sin foto se borda y llega a la hoja", async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
   await clienteNuevo(page, "CLIENTE DRY");
   await alCarrito(page, "PLCSCCHD1010C");
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {
     name: "logo-unitam.png",
@@ -45,7 +45,7 @@ test("una DRY sin foto se borda y llega a la hoja", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
     timeout: 30_000,
   });
-  await page.getByTitle("Ver lo que llevas en el carrito").click();
+  await page.getByTestId("abrir-pedido").click();
   await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
   await expect(page.getByTestId("hoja-del-pedido")).toBeVisible();
   await expect(page.getByTestId("hoja-del-pedido")).toContainText(/DRY ACTION/i);

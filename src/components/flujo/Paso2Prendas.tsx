@@ -1,3 +1,4 @@
+import { TEXTOS } from "@/lib/textos";
 import { recorteDeMangaPara } from "@/lib/manga-de-la-prenda";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNivelAtras, useSubNodo } from "@/lib/atras";
@@ -563,9 +564,7 @@ export function Paso2Prendas({
         data-testid="catalogo-agregado"
         className="mt-1 min-h-5 text-sm font-semibold text-[var(--tela-azure)]"
       >
-        {agregado
-          ? `Agregado al carrito · ${agregado.descripcion} · ${agregado.piezas} ${agregado.piezas === 1 ? "pieza" : "piezas"}`
-          : ""}
+        {agregado ? TEXTOS.pedido.agregado(agregado.descripcion, agregado.piezas) : ""}
       </p>
 
       <div className="mt-4">
@@ -819,10 +818,11 @@ export function Paso2Prendas({
           onClick={() => (onVerCarrito ? onVerCarrito() : onContinuar())}
           disabled={partidas.length === 0 && digitalizaciones.length === 0}
           data-avanza="si"
+          data-testid="ver-pedido-y-continuar"
           className="tela-boton-hilo ml-auto"
         >
           <ShoppingCart className="size-5" />
-          Ver carrito y continuar
+          {TEXTOS.pedido.verYContinuar}
           {enCarrito > 0 && (
             <span className="rounded-full bg-[var(--tela-azure)] px-2 py-0.5 text-xs tabular-nums">
               {enCarrito}
@@ -1531,9 +1531,10 @@ function FichaPrenda({
                 cerrar();
               }}
               className="tela-boton-hilo"
+              data-testid="agregar-al-pedido"
             >
               <ShoppingCart className="size-5" />
-              Al carrito
+              {TEXTOS.pedido.agregar}
             </button>
             <button
               type="button"

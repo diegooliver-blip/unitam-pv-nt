@@ -498,7 +498,7 @@ export function BastidorClaro({
             {aro != null
               ? `Aro de esta posición: ${aro} cm de diámetro`
               : "Esta posición no admite aro"}{" "}
-            · diagonal del logo {diagonal.toFixed(1)} cm
+            · diagonal del logotipo {diagonal.toFixed(1)} cm
           </p>
           {encaje && (
             <p

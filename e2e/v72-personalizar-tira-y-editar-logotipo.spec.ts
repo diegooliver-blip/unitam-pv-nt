@@ -18,7 +18,7 @@ import { pngDeLogo } from "./logo-de-prueba";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
 
 test("resumen → LOGOTIPO → editar logotipo → recorte a mano invalida lo generado", async ({
   page,
@@ -26,7 +26,7 @@ test("resumen → LOGOTIPO → editar logotipo → recorte a mano invalida lo ge
   test.slow();
   await clienteNuevo(page, "CLIENTE EDITAR LOGOTIPO");
   await alCarrito(page, "CACSML0A2203C");
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   const arte = await pngDeLogo(page, {
     ancho: 600,
@@ -171,7 +171,7 @@ async function retomarAlResumen(page: Page) {
   await page.reload();
   await cruzarUmbral(page);
   await page.getByRole("button", { name: /retomar ese pedido/i }).click();
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
   await expect(page.getByTestId("hoja-personalizar-prenda").first()).toBeVisible();
 }
@@ -197,7 +197,7 @@ test("desde el MENÚ del logo en el estudio de bordado: Editar logotipo → reco
   test.slow();
   await clienteNuevo(page, "CLIENTE MENU EDITAR");
   await alCarrito(page, "CACSML0A2203C");
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await subirYGenerar(page);
   await page.getByRole("button", { name: /Revisar y firmar/i }).click();
@@ -226,14 +226,14 @@ test("dos prendas con el mismo logo, sólo la OTRA generada: el aviso sale y amb
   test.slow();
   await clienteNuevo(page, "CLIENTE DOS PRENDAS EDITAR");
   for (const sku of ["CACSML0A2203C", "CACSML0A2245C"]) await alCarrito(page, sku);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await subirYGenerar(page);
   await expect(page.getByRole("heading", { name: /as[ií] van a quedar/i })).toBeVisible({
     timeout: 30_000,
   });
   /* La segunda recibe el mismo arte SIN generar («Aplicar a todas»). */
-  await page.getByTitle("Ver lo que llevas en el carrito").click();
+  await page.getByTestId("abrir-pedido").click();
   await carrito(page).getByTestId("aplicar-a-todas-las-familias").click();
   await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
 
@@ -354,7 +354,7 @@ test("flujo normal: la tira 1·2·3 se toca sin saltar GENERAR", async ({ page }
   test.slow();
   await clienteNuevo(page, "CLIENTE TIRA NAVEGABLE");
   await alCarrito(page, "CACSML0A2203C");
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   /* En 4.1 sin logotipo: «3» no abre y dice por qué. */
   await expect(page.getByTestId("subpaso-ir-logotipo")).toHaveAttribute("aria-current", "step");
@@ -384,7 +384,7 @@ test.fixme("sin la foto original: el botón deshabilitado dice por qué", async 
   test.slow();
   await clienteNuevo(page, "CLIENTE SIN FOTO ORIGINAL");
   await alCarrito(page, "CACSML0A2203C");
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await subirYGenerar(page);
   await page.getByRole("button", { name: /Revisar y firmar/i }).click();

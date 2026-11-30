@@ -77,7 +77,7 @@ const ORDEN: (Paso | "cierre")[] = [
 
 const MOTIVO = {
   nombre: "Es el nombre que va impreso en el pedido.",
-  tel: "Es para mandarle el logo a autorizar antes de bordarlo.",
+  tel: "Es para mandarle el logotipo a autorizar antes de bordarlo.",
   factura: "Si factura, el SAT pide RFC, régimen y uso de CFDI desde el alta.",
   fiscal: "Con catálogos vigentes del SAT. Sin esto la factura se rechaza.",
   correo: "Por ahí se le manda la autorización del logotipo.",

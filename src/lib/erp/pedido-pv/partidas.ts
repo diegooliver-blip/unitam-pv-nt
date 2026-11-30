@@ -274,7 +274,7 @@ export function posicionCompletaDe(
           confirmar:
             `Confirma la posición: ${enMostrador(previa.nombre)} se guardó con la clave de antes «${p}»; ` +
             `en esta prenda (${modelo}) con «${tecnica}» la del ERP es ${clavePosicion(c)} ` +
-            `(${c.descripcion.replace(/\s+/g, " ").trim().toLowerCase()}). Vuelve a elegirla en el paso 3`,
+            `(${c.descripcion.replace(/\s+/g, " ").trim().toLowerCase()}). Vuelve a elegirla en «Personalizar logotipo»`,
         };
     }
     const nombre = previa ? `${enMostrador(previa.nombre)} (${p})` : p;

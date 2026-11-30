@@ -176,7 +176,7 @@ export function useRepetirCompra() {
             {lleno && (
               <p className="mt-2 font-semibold text-[var(--tela-tinta)]">
                 «Reemplazar» quita {plural(hoy.prendas, "la prenda", "las prendas")} que ya hay en
-                el carrito ({plural(hoy.piezas, "pieza", "piezas")}).
+                el pedido ({plural(hoy.piezas, "pieza", "piezas")}).
               </p>
             )}
           </>

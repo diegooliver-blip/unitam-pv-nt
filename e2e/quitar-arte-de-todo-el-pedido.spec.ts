@@ -15,7 +15,7 @@ test.beforeEach(({ page }) => cruzarElMarcado(page));
  * (`quitarArteDelPedido` en `pedido-erp.tsx`). */
 
 const PEDIDO = ["CACSML0A2203C", "CACSML0A2245C"] as const;
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
 
 /* La placa de 240×180 de siempre, con figura adentro (`logo-de-prueba.ts`):
  * un rectángulo liso lo rechaza la compuerta «¿hay logo?». */
@@ -39,7 +39,7 @@ test("quitar el arte lo quita de las dos prendas y no vuelve al pagar", async ({
 
   /* Arte del cliente en la primera. El estudio ya no pregunta qué prendas
    * (v39): abre directo en la que se marcó. */
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   const arte = await png(page);
   await page.setInputFiles('[data-testid="de-donde-sale"] input[type="file"]', {
@@ -61,7 +61,7 @@ test("quitar el arte lo quita de las dos prendas y no vuelve al pagar", async ({
   /* La segunda va lisa (sin «Lleva / Sin bordado» desde el 2026-11-23) y
    * recibe el mismo arte con el de todas las familias: el arte pasa también a
    * la segunda camisa. */
-  await page.getByTitle("Ver lo que llevas en el carrito").click();
+  await page.getByTestId("abrir-pedido").click();
   await expect(carrito(page)).toBeVisible();
   await expect(carrito(page).locator('[data-estado="falta"]')).toHaveCount(0);
   await carrito(page).getByTestId("aplicar-a-todas-las-familias").click();
@@ -89,10 +89,7 @@ test("quitar el arte lo quita de las dos prendas y no vuelve al pagar", async ({
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
 
   /* Y NO VUELVE: en el carrito ya no queda ninguna prenda con ese bordado. */
-  await page
-    .getByRole("button", { name: /carrito/i })
-    .first()
-    .click();
+  await page.getByTestId("abrir-pedido").click();
   await expect(carrito(page)).toBeVisible();
   await expect(carrito(page).locator('[data-estado="definido"]')).toHaveCount(0);
 });

@@ -20,7 +20,7 @@ import {
 const CAPTURAS =
   process.env.CAPTURAS_V75 ??
   "C:/Users/SISTEM~1/AppData/Local/Temp/claude/8b89d31a2f6aa6e0/03539d75-2bdd-40fd-aa0f-70cfeaae42eb/scratchpad";
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
 
 const COPIADO = {
   modo: "imagen",
@@ -73,7 +73,7 @@ test("pedido copiado: + texto LG007A abajo del logotipo a 5 cm conserva el logot
     localStorage.setItem("unitam:borrador", JSON.stringify(b));
   }, COPIADO);
   await page.reload();
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await page.waitForTimeout(1500);
   await page.screenshot({ path: `${CAPTURAS}/copia24-01-estudio-copiado.png` });
@@ -172,7 +172,7 @@ test("pedido copiado: tocar «Texto» sobre el logotipo copiado agrega el texto 
     localStorage.setItem("unitam:borrador", JSON.stringify(b));
   }, COPIADO);
   await page.reload();
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await page.getByTestId("que-va-texto").click();
   await page.waitForTimeout(800);
@@ -199,7 +199,7 @@ test("texto que no cabe en el pecho: «Siguiente» deshabilitado con su razón",
     localStorage.setItem("unitam:borrador", JSON.stringify(b));
   }, COPIADO);
   await page.reload();
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await page.getByTestId("que-va-texto").click();
   await page.getByTestId("clave-texto-LG006A").click();

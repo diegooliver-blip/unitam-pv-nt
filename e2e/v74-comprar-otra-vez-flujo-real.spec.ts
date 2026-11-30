@@ -157,9 +157,9 @@ test("comprar otra vez por el botón: el copiado se quita, el que queda conserva
   /* 2 · Al estudio (el panel del historial se cierra si sigue abierto). */
   const cerrarHistorial = page.getByTestId("historial-cerrar");
   if (await cerrarHistorial.isVisible()) await cerrarHistorial.click();
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await page
-    .getByRole("dialog", { name: "Carrito del pedido" })
+    .getByTestId("hoja-del-pedido")
     .getByRole("button", { name: /Pagar ahora|Continuar|Revisar/i })
     .first()
     .click();

@@ -27,6 +27,7 @@
     "datos:probar:posicion-completa": "tsx evals/datos/reglas-posicion-completa.ts",
     "datos:probar:erp": "tsx evals/datos/reglas-erp-leidas.ts",
     "datos:probar:comprar-otra-vez": "tsx evals/datos/reglas-comprar-otra-vez.ts",
+    "datos:probar:vocabulario": "tsx evals/datos/reglas-vocabulario.ts",
     "pedido:enviar": "tsx scripts/enviar-plan.ts",
     "pedido:buzon": "tsx scripts/pedido-buzon.ts",
     "datos:probar:buzon": "tsx evals/datos/reglas-buzon-pedido-pv.ts",

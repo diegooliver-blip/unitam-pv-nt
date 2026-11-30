@@ -31,8 +31,8 @@ const corridas = (page: Page) =>
 async function hasta41(page: Page) {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   await alCarrito(page, "PLCSTPCJ6316C", 2);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  await expect(page.getByRole("dialog", { name: "Carrito del pedido" })).toBeVisible();
+  await page.getByTestId("ver-pedido-y-continuar").click();
+  await expect(page.getByTestId("hoja-del-pedido")).toBeVisible();
   await marcarDesdeElCarrito(page, /POLO/i);
   await expect(page.getByTestId("de-donde-sale")).toBeVisible();
 }

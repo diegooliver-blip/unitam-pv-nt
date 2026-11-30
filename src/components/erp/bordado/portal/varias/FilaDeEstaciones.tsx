@@ -46,7 +46,7 @@ export function FilaDeEstaciones({
               {(estado === "en-vivo" || estado === "en-fila") && <span className="vr-escaneo" />}
             </span>
             <span className="vr-estacion__texto">
-              <span className="vr-estacion__n">Logo {i + 1}</span>
+              <span className="vr-estacion__n">Logotipo {i + 1}</span>
               <span className="vr-estacion__nombre">{t.nombre}</span>
               <span className="vr-estacion__estado">
                 {estado === "listo" && (
@@ -88,7 +88,7 @@ export function PestanasDeLogos({
             className="vr-pestana"
           >
             <img src={t.resultado?.lista?.png ?? t.original} alt="" aria-hidden />
-            <span>Logo {i + 1}</span>
+            <span>Logotipo {i + 1}</span>
             {estado === "listo" && <Check className="size-3.5" strokeWidth={3} aria-hidden />}
           </button>
         );

@@ -75,13 +75,13 @@ const vista = (page: Page) =>
 async function alArreglo(page: Page) {
   await page.waitForSelector("html[data-hidratado]");
   const arreglo = page.getByTestId("estudio-de-arreglo");
-  const carrito = page.getByRole("button", { name: /Ver carrito y continuar/i });
+  const carrito = page.getByTestId("ver-pedido-y-continuar");
   await expect(arreglo.or(carrito).first()).toBeVisible({ timeout: 60_000 });
   /* Tras recargar, el pedido se retoma justo donde estaba: en el arreglo. */
   if (await arreglo.isVisible()) return arreglo;
   await carrito.click();
   await page
-    .getByRole("dialog", { name: "Carrito del pedido" })
+    .getByTestId("hoja-del-pedido")
     .getByRole("button", { name: /Pagar ahora|Continuar|Revisar/i })
     .first()
     .click();

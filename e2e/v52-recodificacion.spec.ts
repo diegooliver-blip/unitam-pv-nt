@@ -61,10 +61,7 @@ test("logotipo de otra sucursal: aviso, cancelar, aceptar y cargo en el carrito"
 
   /* El renglón en el carrito: RECODIFICACIONES GRATIS SIEMPRE (orden 10 del
    * 24-nov, DEFINIDO 2026-11-24). Se sigue declarando, pero sin costo. */
-  await page
-    .getByRole("button", { name: /carrito/i })
-    .first()
-    .click();
+  await page.getByTestId("abrir-pedido").click();
   const cargo = page.getByTestId("carrito-recodificacion").first();
   await expect(cargo).toBeVisible({ timeout: 15_000 });
   await expect(cargo).toContainText(

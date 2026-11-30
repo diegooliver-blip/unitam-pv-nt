@@ -126,9 +126,9 @@ test("un pedido de tres familias llega al bordado y lo termina", async ({ page }
   /* ── AL BORDADO ────────────────────────────────────────────────────────── */
   /* El avance del catálogo es el carrito; desde ahí se abre el estudio. Sin
    * prendas marcadas, abre en la primera del pedido. */
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await page
-    .getByRole("dialog", { name: "Carrito del pedido" })
+    .getByTestId("hoja-del-pedido")
     /* UN solo botón (Diego, 2026-10-15): sin marcadas no hay «Personalizar el
      * bordado»; marcar «Lleva bordado» en la PRIMERA abre el estudio en ella. */
     .getByTestId("personalizar-bordado-partida")

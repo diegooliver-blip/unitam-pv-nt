@@ -19,7 +19,7 @@ test("pendiente: catálogo → DIGITALIZACIÓN → resumen con «LOGOTIPO PENDIE
   await page.getByTestId("digitalizacion-tamano").filter({ hasText: "Mediano" }).click();
   await page.getByTestId("digitalizacion-agregar").click();
 
-  await page.getByRole("button", { name: /Ver carrito y continuar/ }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   const ficha = page.getByTestId("ficha-digitalizacion").first();
   await expect(ficha.getByTestId("placa-logotipo-pendiente")).toBeVisible();
   await page.getByRole("button", { name: "Pagar ahora" }).click();
@@ -57,7 +57,7 @@ test("con logotipo de la laptop: arreglo del arte y resumen con la imagen", asyn
   await expect(page.getByTestId("hoja-digitalizacion")).toHaveAttribute("data-paso", "planeado");
   await page.getByTestId("digitalizacion-agregar").click();
 
-  await page.getByRole("button", { name: /Ver carrito y continuar/ }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await page.getByRole("button", { name: "Pagar ahora" }).click();
   const enCierre = page.getByTestId("cierre-subpaso").getByTestId("ficha-digitalizacion");
   await expect(enCierre.getByTestId("digitalizacion-imagen")).toBeVisible();

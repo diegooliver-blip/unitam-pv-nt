@@ -17,7 +17,7 @@ const CAPTURAS =
   process.env.CAPTURAS_V76 ??
   "C:/Users/SISTEM~1/AppData/Local/Temp/claude/8b89d31a2f6aa6e0/03539d75-2bdd-40fd-aa0f-70cfeaae42eb/scratchpad";
 const ETAPA = process.env.ETAPA_V76 ?? "despues2";
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
 
 const logo = (cve: string) => ({
   modo: "imagen",
@@ -69,7 +69,7 @@ test("varios logotipos → + texto: pestaña completa, previa viva y a escala", 
     [logo("LN00001"), logo("LN00002"), logo("LN00003")],
   );
   await page.reload();
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await page.waitForTimeout(1500);
   const ir = page.getByTestId("subpaso-ir-logotipo");

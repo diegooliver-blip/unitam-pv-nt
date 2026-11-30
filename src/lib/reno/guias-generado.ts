@@ -31,18 +31,21 @@ confirma tu asesor". Nunca se rellena a ojo.`;
 export const GUIAS: Record<string, string> = {
   flujo: `# Cómo se levanta un pedido
 
-Cuatro pasos, más una bienvenida que pregunta si el cliente ya está registrado.
+Dos momentos: **Armar** (cliente, prendas y logotipo) y **Cerrar** (revisar, firmar y
+levantar). Se empieza en **Inicio**, que pregunta si el cliente ya está registrado.
 
-1. **Cliente.** Se busca por nombre en la base real. Si ya está, se completa solo:
+1. **Datos del cliente.** Se busca por nombre en la base real. Si ya está, se completa solo:
    su lista de precios, su condición de pago, su crédito y sus logotipos ya
    digitalizados. Si es nuevo, se capturan sus datos una vez, incluido lo que el
    SAT pide para facturar (RFC, régimen fiscal, uso de CFDI).
 2. **Prendas.** Se elige el modelo y se captura la curva: cuántas piezas de cada
-   talla. El precio depende de la lista del cliente Y de la talla.
-3. **Bordado.** Primero el logotipo, después dónde va y de qué tamaño, viéndolo
-   sobre la prenda. Se genera la vista, el cliente la ve, la firma, y se confirma.
-4. **Revisar y cerrar.** Desglose completo con la foto de cada prenda, el IVA de
-   la sucursal, la firma y el folio.
+   talla. El precio depende de la lista del cliente Y de la talla. Cada prenda se
+   agrega al **Pedido** (el panel de arriba a la derecha).
+3. **Personalizar logotipo.** Desde el Pedido, cada prenda tiene su botón
+   «Personalizar logotipo». Primero el logotipo, después dónde va y de qué tamaño,
+   viéndolo sobre la prenda. Generar la vista bordada es opcional.
+4. **Cerrar.** «¿Así va tu pedido?»: desglose con la foto de cada prenda, el IVA,
+   el consentimiento, la firma y «Levantar el pedido», que da el folio.
 
 El chat es un atajo sobre esta pantalla, no un reemplazo: todo se puede terminar
 sin hablarle a RENO, y RENO nunca da los toques de aprobación por nadie.
@@ -50,7 +53,7 @@ sin hablarle a RENO, y RENO nunca da los toques de aprobación por nadie.
 ## Se puede regresar
 
 El botón **Atrás** del encabezado acompaña todo el proceso. Nada de lo capturado
-se pierde al regresar un paso.`,
+se pierde al regresar; en cada pantalla dice a dónde lleva («Atrás · Prendas»).`,
   tallas: `# Tallas
 
 La corrida de cada modelo sale de los SKUs reales del ERP, no de una tabla
@@ -81,7 +84,7 @@ del modelo y se remite al asesor. No se estima una talla.`,
 Primero el logotipo, después la posición y el tamaño. Al revés obliga a elegir un
 tamaño a ciegas. Las posiciones del flujo rápido son cinco —espalda, pecho
 derecho, pecho izquierdo, manga y frente centrado—; el catálogo real tiene 131 y
-siguen disponibles en el detalle del paso 3.
+siguen disponibles en «Personalizar logotipo».
 
 ## Los centímetros no son una constante
 
@@ -91,7 +94,7 @@ la posición no trae medida capturada, no se promete ningún centímetro.
 
 ## Cadena de aprobación, sin comprimir
 
-Consentimiento, activar bordado, elegir logo o texto, generar la vista, firma del
+Consentimiento, activar bordado, elegir logotipo o texto, generar la vista (opcional), firma del
 cliente y confirmar. Seis toques, en ese orden, y los da la persona. Son la
 constancia de que el cliente vio y aprobó lo que se va a bordar. Cambiar el
 logotipo, el tamaño, el texto o la posición invalida la vista previa y tira la
@@ -213,8 +216,8 @@ con el mismo motor que el paso de cierre. Si un precio se editara en el
 navegador, la cotización del servidor lo corrige y lo reporta.`,
   sitio: `# Dudas de la plataforma
 
-**¿Puedo levantar el pedido sin hablarle a RENO?** Sí. El chat es un atajo; los
-cuatro pasos funcionan solos.
+**¿Puedo levantar el pedido sin hablarle a RENO?** Sí. El chat es un atajo; la
+pantalla funciona sola.
 
 **¿RENO puede firmar por mí?** No. Ni firmar, ni marcar el consentimiento, ni
 activar el bordado, ni generar la vista, ni confirmar. Esos seis toques son la
@@ -222,7 +225,7 @@ constancia de que el cliente vio y aprobó; los dan sus dedos.
 
 **¿Se pierde lo capturado si regreso un paso?** No. El botón Atrás no borra nada.
 
-**¿Qué pasa si me equivoco de camino en la bienvenida?** Se regresa con Atrás y se
+**¿Qué pasa si me equivoco de camino en Inicio?** Se regresa con Atrás y se
 elige el otro.
 
 **¿RENO ve mis datos?** Solo el nombre y lo que lleva el pedido. No maneja RFC ni
@@ -240,7 +243,7 @@ Decirlo rápido y ofrecer lo más cercano vale más que un rodeo.
 
 ## RENO no da los toques de aprobación
 
-Consentimiento, activar bordado, elegir logo o texto en la pantalla, generar la
+Consentimiento, activar bordado, elegir logotipo o texto en la pantalla, generar la
 vista, firmar y confirmar. Tampoco confirma ni envía el pedido. No es una
 restricción de cortesía: esos toques son la evidencia. RENO explica y deja al
 cliente frente al botón.
@@ -352,7 +355,7 @@ capturando: quitar una prenda, corregir cantidades, cambiar un bordado.
 
 ## La vendedora se equivocó
 
-- **De cliente:** se regresa con Atrás al paso 1 y se busca el correcto. Nada se
+- **De cliente:** se regresa con Atrás a «Datos del cliente» y se busca el correcto. Nada se
   pierde. Si el pedido entero era de otra persona, conviene empezar de cero con
   el botón de inicio, que avisa qué se pierde.
 - **De talla o cantidad:** se corrige hablando ("que sean 8 de la M") o tocando.

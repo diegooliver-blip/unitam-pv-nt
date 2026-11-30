@@ -25,7 +25,7 @@ test.beforeEach(() => {
 test("logotipo primero, logos flotando, top-5 y atrás exacto", async ({ page }) => {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   await alCarrito(page, "PLCSTPCJ6316C", 2);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await marcarDesdeElCarrito(page, /POLO/i);
 
   /* 4.1 Logotipo. */

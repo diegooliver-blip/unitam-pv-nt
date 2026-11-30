@@ -19,7 +19,7 @@ import {
  * con el arte ya procesado, la enseña y la alarma no sale
  * (`src/lib/copias-ya-vistas.ts`, `cierre/CopiasYaVistas.tsx`). */
 
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
 
 test.beforeEach(() => {
   test.slow();
@@ -30,7 +30,7 @@ test("aplicar a todas las familias: el resumen enseña la copia y no pide re-gen
 }) => {
   await clienteNuevo(page, "CLIENTE SIN ALARMA");
   for (const sku of ["CACSML0A2203C", "PLCSTPCJ6316C"]) await alCarrito(page, sku);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();
@@ -47,7 +47,7 @@ test("aplicar a todas las familias: el resumen enseña la copia y no pide re-gen
   await expect(page.getByRole("heading", { name: "Revisa tu bordado y cierra" })).toBeVisible();
 
   await page.getByTestId("cierre-editar-pedido").click();
-  await carrito(page).getByRole("button", { name: "Cerrar el carrito" }).click();
+  await carrito(page).getByTestId("cerrar-pedido").click();
   await page.getByRole("switch", { name: /Aplicar logotipo a todas las familias/ }).click();
   /* Sin confirmación: un toque aplica (orden de Diego, 2026-10-20, «quita la doble verificación»). */
 

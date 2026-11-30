@@ -27,7 +27,7 @@ test("un aviso aparece, no tapa CARRITO, campana, «Atrás» ni el botón princi
    * de la barra del paso («Atrás» y el principal, `.tela-boton-hilo`). */
   const a = (await aviso.boundingBox())!;
   const controles = [
-    page.getByTitle("Ver lo que llevas en el carrito"),
+    page.getByTestId("abrir-pedido"),
     page.getByTestId("campana-de-alertas"),
     ...(await page.locator("button.tela-boton-hilo:visible").all()),
   ];

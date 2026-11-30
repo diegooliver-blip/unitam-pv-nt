@@ -20,7 +20,7 @@ const CAMISAS = ["CACSML0A2203C", "CACSML0A2245C"] as const;
 const POLO = "PLCSTPCJ6316C";
 const CAPTURAS = process.env.CAPTURAS;
 
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
 
 test.beforeEach(() => {
   test.slow();
@@ -33,7 +33,7 @@ test("encender copia el logotipo a todas las prendas; apagar las deja como estab
   for (const sku of [...CAMISAS, POLO]) await alCarrito(page, sku);
 
   /* Toques 2 a 4 en UNA prenda: activar, elegir, generar. */
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();
@@ -56,7 +56,7 @@ test("encender copia el logotipo a todas las prendas; apagar las deja como estab
   await expect(carrito(page).locator('[data-estado="definido"]')).toHaveCount(1);
   await expect(carrito(page).locator('[data-estado="falta"]')).toHaveCount(0);
   await expect(carrito(page).getByTestId("personalizar-bordado-partida")).toHaveCount(3);
-  await carrito(page).getByRole("button", { name: "Cerrar el carrito" }).click();
+  await carrito(page).getByTestId("cerrar-pedido").click();
   await expect(carrito(page)).toBeHidden();
 
   const interruptor = page.getByRole("switch", { name: /Aplicar logotipo a todas las familias/ });
@@ -76,7 +76,7 @@ test("encender copia el logotipo a todas las prendas; apagar las deja como estab
   await page.getByTestId("cierre-editar-pedido").click();
   await expect(carrito(page).locator('[data-estado="definido"]')).toHaveCount(3);
   await expect(carrito(page).locator('[data-estado="falta"]')).toHaveCount(0);
-  await carrito(page).getByRole("button", { name: "Cerrar el carrito" }).click();
+  await carrito(page).getByTestId("cerrar-pedido").click();
   await expect(carrito(page)).toBeHidden();
   await expect(page.getByText(/posición sin confirmar en su catálogo/)).toHaveCount(0);
   await expect(page.getByText(/sin posición del catálogo/)).toHaveCount(0);

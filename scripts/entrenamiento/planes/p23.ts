@@ -29,7 +29,7 @@ await tarjeta
 await page.waitForTimeout(5000);
 await foto("p23-03-tras-comprar-otra-vez");
 log((await page.locator("body").innerText()).replace(/\n+/g, " | ").slice(0, 1500));
-await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+await page.getByTestId("ver-pedido-y-continuar").click();
 await page.waitForTimeout(1500);
 await page.getByRole("button", { name: /Pagar ahora/ }).click();
 await page.waitForTimeout(4000);

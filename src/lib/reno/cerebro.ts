@@ -548,7 +548,7 @@ export async function turno(
        * buscan igual para todos. */
       `Cliente: ${ctx.nombre || "sin identificar"}${ctx.registrado ? " (viene de la base del ERP)" : " (alta nueva)"}.`,
       `Sucursal ${ctx.sucursal}. Lista de precios ${lista}.`,
-      `Pantalla actual: ${["bienvenida", "cliente", "prendas", "bordado", "revisar y cerrar"][ctx.paso + 1] ?? "prendas"}.`,
+      `Pantalla actual: ${["inicio", "datos del cliente", "prendas", "personalizar logotipo", "cerrar"][ctx.paso + 1] ?? "prendas"}.`,
       "",
       "PEDIDO AHORA MISMO",
       ctx.partidas.length > 0 ? detalle : "  Vacío: todavía no hay nada capturado.",

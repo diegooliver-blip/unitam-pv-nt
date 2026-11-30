@@ -14,11 +14,10 @@ import {
  * `src/components/EditorDePartida.tsx` y `src/lib/edicion-pedido.ts`. */
 
 const CAMISA = "CACSML0A2203C";
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
 
 async function abrirCarrito(page: Page) {
-  if (!(await carrito(page).isVisible()))
-    await page.getByTitle("Ver lo que llevas en el carrito").click();
+  if (!(await carrito(page).isVisible())) await page.getByTestId("abrir-pedido").click();
   await expect(carrito(page)).toBeVisible();
 }
 
@@ -32,7 +31,7 @@ test("carrito: subir cantidad recalcula el total y cambiar color conserva el bor
   await clienteNuevo(page, "CLIENTE EDICION TOTAL");
   await alCarrito(page, CAMISA, 2);
 
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await expect(carrito(page)).toBeVisible();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await expect(page.getByRole("heading", { name: /personaliza el bordado/i })).toBeVisible();

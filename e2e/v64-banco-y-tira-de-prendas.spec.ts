@@ -79,7 +79,7 @@ test("4 logotipos en el banco; la prenda 2 lleva otro y la prenda 1 no cambia", 
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   await alCarrito(page, "PLCSTPCJ6316C", 2);
   await alCarrito(page, "CACSML0A2203C", 2);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await marcarDesdeElCarrito(page, /POLO/i);
 
   /* La tira de prendas sólo vive dentro del estudio (Diego, 2026-10-28):
@@ -111,7 +111,7 @@ test("4 logotipos en el banco; la prenda 2 lleva otro y la prenda 1 no cambia", 
    * se ve en el carrito (sin «Lleva / Sin bordado» desde el 2026-11-23). */
   await marcarDesdeElCarrito(page, /CAMISA/i, { irAlEstudio: false });
   await page.keyboard.press("Escape");
-  const hoja = page.getByRole("dialog", { name: "Carrito del pedido" });
+  const hoja = page.getByTestId("hoja-del-pedido");
   if (await hoja.isVisible())
     await hoja
       .getByRole("button", { name: /Cerrar/i })

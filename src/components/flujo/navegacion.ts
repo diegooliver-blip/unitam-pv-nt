@@ -32,9 +32,9 @@ export function useNivelDelCarrito(): void {
     profundidad: 90,
     puede: () =>
       typeof document !== "undefined" &&
-      document.querySelector('[role="dialog"][aria-label="Carrito del pedido"]') !== null,
+      document.querySelector('[role="dialog"][data-testid="hoja-del-pedido"]') !== null,
     volver: () =>
-      document.querySelector<HTMLButtonElement>('button[aria-label="Cerrar el carrito"]')?.click(),
+      document.querySelector<HTMLButtonElement>('button[data-testid="cerrar-pedido"]')?.click(),
   });
 }
 

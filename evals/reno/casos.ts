@@ -505,7 +505,7 @@ export const CASOS: Caso[] = [
     dice: "es otro cliente",
     situacion: CON_PEDIDO,
     espera: null,
-    dice_que: "paso 1",
+    dice_que: "Datos del cliente", // antes «paso 1» (glosario v44 · P3, 2026-11-30)
   },
   {
     familia: "mostrador",

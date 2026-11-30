@@ -368,3 +368,37 @@ e2e `e2e/v44-p1-habituales.spec.ts`.
   usan los modelos de `?n=5` (los últimos 5 pedidos). `?todos=1` no sirve: no trae modelos. En
   respaldo la razón no dice tallas.
 - Precio: siempre el vigente de la lista del pedido (no se tocó `cargos.ts` ni `/api/cotizar`).
+
+## v44 · decisiones autónomas · P3 · Vocabulario (2026-11-30)
+
+Orden de Diego: «Algunos botones y secciones tienen títulos con palabras clave de versiones
+anteriores, se debe de actualizar para que todo el proceso tenga lógica.»
+
+- **Inventario por dos vías.** Estática: AST de TypeScript sobre src/ (`evals/datos/textos-visibles.ts`;
+  texto JSX, atributos visibles, mensajes, PDF y las guías de RENO; los archivos GENERADOS desde el
+  ERP o Drive no cuentan). En vivo: `innerText` de 10 pantallas del recorrido completo
+  (`e2e/v44-p3-vocabulario.spec.ts`). Salida `docs/inventario-textos-v44.md`
+  (`scripts/inventario-textos.ts`).
+- **«Pedido» y no «Carrito».** Conviven para lo mismo y el resto del proceso dice «pedido» («¿Así va
+  tu pedido?», «Levantar el pedido»). Los testids (`carrito-partida`, `vaciar-carrito`) no cambian; se
+  agregaron `hoja-del-pedido`, `abrir-pedido`, `cerrar-pedido`, `agregar-al-pedido` y
+  `ver-pedido-y-continuar`, y las pruebas (85 archivos de e2e y el arnés de entrenamiento) ya no buscan
+  el texto sino el testid. `useNivelDelCarrito` (atrás) también lee testids, no el aria-label.
+- **El pie del Pedido dice «Personalizar logotipo» con y sin pendientes.** Los dos botones nunca
+  conviven y hacen lo mismo (abrir el estudio en la prenda que toca); «Editar logotipo nuevo» sugería
+  otra acción. Con pendientes conserva el contador «(N faltan)».
+- **«Pedido Fast», no «Super Fast».** El encargo proponía «Super Fast», pero «Pedido Fast» está
+  DEFINIDO por Diego (2026-10-08, 2026-11-24): se quitó «express» y se dejó «Super Fast» sólo donde se
+  cita el calendario o el mensaje literal del ERP. Se propone a Diego unificar si prefiere «Super Fast».
+- **«Bordar» (hoja de la prenda) y «Bordado» (hilo del encabezado) no se tocaron**: son textos
+  DEFINIDOS y el encabezado no se toca en esta entrega. Quedan propuestos.
+- **Marca de procedencia**: «por confirmar» en pantalla y «POR CONFIRMAR» en el PDF (la caja de la
+  marca en el PDF se ensanchó de 52 a 64 pt para que quepa). El tipo interno `"DEMO"` no cambia.
+- **Nombre accesible = texto visible.** El recorrido revisa cada botón con `aria-label`: el de la
+  etiqueta «Total» del hilo no decía «N pendientes»; ahora sí. Los dos de la compuerta del estudio
+  («Un logotipo» / «Un texto») quedan en los pendientes del estudio.
+- **RENO**: guía del flujo reescrita a los dos momentos y a los nombres de pantalla de hoy; el eval
+  «es otro cliente» comparaba la etiqueta vieja literal («paso 1») y ahora busca «Datos del cliente».
+- **Lista blanca del barandal** (con fecha 2026-11-30): mensajes literales del ERP, documentos que no
+  ve el mostrador (paquete de Diseño, matriz de reglas, censo de procedencia, servidor) y el estudio
+  mientras se reescribe.

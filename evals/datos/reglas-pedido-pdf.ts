@@ -338,7 +338,8 @@ async function correr(): Promise<void> {
   );
   comprobar(
     "los tres hashes de la firma se imprimen",
-    plano.includes("Simulación (preview)") &&
+    /* Etiqueta antes «Simulación (preview)» (glosario v44 · P3, 2026-11-30). */
+    plano.includes("Simulación sobre la prenda") &&
       plano.includes("Posición sobre la prenda") &&
       plano.includes("Parámetros del pedido"),
   );

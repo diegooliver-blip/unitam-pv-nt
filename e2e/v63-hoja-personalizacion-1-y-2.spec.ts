@@ -11,7 +11,7 @@ import { pngDeLogo } from "./logo-de-prueba";
 test.use({ viewport: { width: 1920, height: 1080 } });
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
 const CAPTURAS = process.env.CAPTURAS ?? "test-results";
 const ENTRADA = '[data-testid="de-donde-sale"] input[type="file"]';
 
@@ -58,7 +58,7 @@ test("la prenda 3 prende la Personalización 2, cambia a la 1 y la apaga", async
   await alCarrito(page, "CACSML0A2203C");
   await alCarrito(page, "CACSMC0A2979C");
   await alCarrito(page, "CACSML0A2238C");
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await subir(page, "#c0392b", "logo-a.png");
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");

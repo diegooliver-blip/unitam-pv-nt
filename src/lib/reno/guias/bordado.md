@@ -5,7 +5,7 @@
 Primero el logotipo, después la posición y el tamaño. Al revés obliga a elegir un
 tamaño a ciegas. Las posiciones del flujo rápido son cinco —espalda, pecho
 derecho, pecho izquierdo, manga y frente centrado—; el catálogo real tiene 131 y
-siguen disponibles en el detalle del paso 3.
+siguen disponibles en «Personalizar logotipo».
 
 ## Los centímetros no son una constante
 
@@ -15,7 +15,7 @@ la posición no trae medida capturada, no se promete ningún centímetro.
 
 ## Cadena de aprobación, sin comprimir
 
-Consentimiento, activar bordado, elegir logo o texto, generar la vista, firma del
+Consentimiento, activar bordado, elegir logotipo o texto, generar la vista (opcional), firma del
 cliente y confirmar. Seis toques, en ese orden, y los da la persona. Son la
 constancia de que el cliente vio y aprobó lo que se va a bordar. Cambiar el
 logotipo, el tamaño, el texto o la posición invalida la vista previa y tira la

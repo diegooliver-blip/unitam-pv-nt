@@ -205,7 +205,7 @@ export const REGLAS: readonly Regla[] = [
         paso: "bordado" as const,
         que: `${l} sólo para prendas`,
         porque: `Se eligió ${l} para cobrar, pero ${MOTIVO_SIN_PRECIO_DE_BORDADO(l)}.`,
-        como: "Elige otra lista para cobrar el bordado (por ejemplo MENUDEO) en el carrito.",
+        como: "Elige otra lista para cobrar el bordado (por ejemplo MENUDEO) en el pedido.",
       }));
     },
   },

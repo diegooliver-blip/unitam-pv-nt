@@ -10,13 +10,13 @@ import { claveDelTextoSiFalta } from "./entrar";
  * reglas del NT en vivo (`revisarTextoBordado`), nombre por pieza y el cobro
  * LG006A/LG007A. `src/components/flujo/paso3/TextoCompleto.tsx`. */
 
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
 const CAPTURAS = "test-results/v53";
 
 async function alTexto(page: Page, nombre: string) {
   await clienteNuevo(page, nombre);
   await alCarrito(page, "CACSML0A2203C");
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();

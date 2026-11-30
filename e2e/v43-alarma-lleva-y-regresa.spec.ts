@@ -23,7 +23,7 @@ import {
  * generar, vuelve solo y la alarma ya no está. Qué resuelve qué:
  * `src/lib/resolver-alarma.ts` (`partidasConPendienteReal`). */
 
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
 
 test.beforeEach(() => {
   test.slow();
@@ -34,7 +34,7 @@ async function conBordadoSinGenerar(page: Page) {
   await clienteNuevo(page, "CLIENTE ALARMA");
   await alCarrito(page, "CACSML0A2203C");
 
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await pasarPrendas(page);
   await page.getByRole("button", { name: "Un texto" }).click();
@@ -44,7 +44,7 @@ async function conBordadoSinGenerar(page: Page) {
   await alTamanoEnLaPrenda(page, "Pecho izquierdo");
   /* NO se genera: se va a cobrar con el bordado sin ver. */
   await expect(page.getByRole("button", { name: /GENERAR MI BORDADO/i })).toBeVisible();
-  await page.getByTitle("Ver lo que llevas en el carrito").click();
+  await page.getByTestId("abrir-pedido").click();
   await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
   await expect(page.getByRole("heading", { name: /revisa (tu bordado )?y cierra/i })).toBeVisible({
     timeout: 20_000,
@@ -83,7 +83,7 @@ test.skip("tocar «bordado sin generar» lleva al estudio de esa prenda y regres
 
   /* La barra no tapa el CARRITO. */
   const barra = (await page.getByTestId("barra-resolviendo").boundingBox())!;
-  const carro = (await page.getByTitle("Ver lo que llevas en el carrito").boundingBox())!;
+  const carro = (await page.getByTestId("abrir-pedido").boundingBox())!;
   const seCruzan =
     barra.x < carro.x + carro.width &&
     carro.x < barra.x + barra.width &&

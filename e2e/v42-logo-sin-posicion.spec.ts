@@ -39,7 +39,7 @@ async function alDondeVa(page: Page) {
 test("el logotipo elegido en 4.1 sigue sin posición al volver al estudio", async ({ page }) => {
   await clienteNuevo(page, "CLIENTE DE PRUEBA");
   await alCarrito(page, "PLCSTPCJ6316C", 2);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await marcarDesdeElCarrito(page, /POLO/i);
 
   /* 4.1: un logotipo de la base. */
@@ -79,8 +79,8 @@ test("el logotipo elegido en 4.1 sigue sin posición al volver al estudio", asyn
     const salir = page.getByTestId("alarma-salir-confirmar");
     if (await salir.isVisible()) await salir.click();
   }
-  const hoja = page.getByRole("dialog", { name: "Carrito del pedido" });
-  if (!(await hoja.isVisible())) await page.getByTitle("Ver lo que llevas en el carrito").click();
+  const hoja = page.getByTestId("hoja-del-pedido");
+  if (!(await hoja.isVisible())) await page.getByTestId("abrir-pedido").click();
   /* Pagar no llega al cierre: regresa al estudio, porque el bordado sigue
    * pendiente. El bloqueo del cierre («Falta elegir dónde va el logotipo…,
    * 4.2 Dónde va») lo prueba evals/datos/reglas-logo-sin-posicion.ts. */

@@ -61,7 +61,7 @@ export const MODO: ModoDeMatriz = datos.modo === "erp" ? "erp" : "abierta";
 export const CATALOGO_REAL_CARGADO: boolean = datos.catalogoRealCargado === true;
 
 export const MOTIVO_CATALOGO_INCOMPLETO =
-  "El catálogo real de telas de muestra (pvuTipoTela) no está cargado. Las opciones marcadas DEMO son clases reales del ERP sin su artículo, y no se pueden mandar a producción.";
+  "El catálogo real de telas de muestra (pvuTipoTela) no está cargado. Las opciones marcadas «por confirmar» son clases reales del ERP sin su artículo, y no se pueden mandar a producción.";
 
 const normalizar = (t: string): string =>
   t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();

@@ -14,11 +14,8 @@ test.beforeEach(async ({ page }) => {
 test("la hoja cambia a «Sin IVA» (total = subtotal) y regresa", async ({ page }) => {
   await clienteNuevo(page, "CLIENTE IVA");
   await alCarrito(page, "CACSMC0A2979C", 2);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
-  await page
-    .getByRole("dialog", { name: "Carrito del pedido" })
-    .getByRole("button", { name: "Pagar ahora" })
-    .click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
+  await page.getByTestId("hoja-del-pedido").getByRole("button", { name: "Pagar ahora" }).click();
 
   const resumen = page.getByTestId("hoja-resumen");
   await expect(resumen).toBeVisible();

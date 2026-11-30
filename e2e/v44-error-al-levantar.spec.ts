@@ -8,14 +8,14 @@ import { alCarrito, clienteNuevo, encabezadoDelCierre, irAlCierre } from "./entr
  * código es INTERNO y «No hay conexión» queda solo para el fetch que no llegó
  * al servidor. El ERP va simulado (build sin bridge): no se levanta nada real. */
 
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
 const levantar = (page: Page) =>
   page.getByRole("button", { name: "Levantar el pedido", exact: true });
 
 async function alLevantar(page: Page, cliente: string) {
   await clienteNuevo(page, cliente);
   await alCarrito(page, "CAVSML0F4301C", 2);
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await expect(carrito(page)).toBeVisible();
   await carrito(page)
     .getByRole("button", { name: /Pagar ahora/i })

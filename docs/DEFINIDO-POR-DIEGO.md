@@ -2958,3 +2958,35 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
 - **2026-11-30 · «Lo que suele comprar»**: en cuanto se identifica al cliente, el catálogo pone primero
   las prendas que ESE cliente suele comprar, con su color y tallas de siempre (decisiones v44 en
   `docs/decisiones-producto.md`).
+
+## 2026-11-30 · Vocabulario del proceso de hoy (v44 · P3)
+
+- Diego: «Algunos botones y secciones tienen títulos con palabras clave de versiones anteriores, se
+  debe de actualizar para que todo el proceso tenga lógica.» Un concepto, un término:
+  `docs/glosario.md` (fuente legible) y `src/lib/textos.ts` (fuente en código, `TEXTOS` y
+  `TERMINOS_OBSOLETOS`). Barandal `npm run datos:probar:vocabulario` y recorrido
+  `e2e/v44-p3-vocabulario.spec.ts` (término obsoleto en pantalla + nombre accesible = texto visible).
+- **El panel donde se juntan las prendas se llama «Pedido»** (antes «Carrito»): botón del encabezado,
+  título y nombre del panel, «Vaciar pedido», «Cerrar el pedido», «Quitar X del pedido», «Agregar al
+  pedido» (antes «Al carrito», 2026-10-16/19), «Ver pedido y continuar» (antes «Ver carrito y
+  continuar»), «Agregado al pedido · …», «Atrás · Pedido». El ícono no cambia. Actualiza los textos
+  de las entradas del 2026-10-15/16/19 y del 2026-11-24 («Vaciar carrito»); su comportamiento sigue.
+- **«Personalizar logotipo»** también al pie del Pedido: «Personalizar logotipo (N faltan)» (antes
+  «Personalizar el bordado (N faltan)», 2026-10-15) y, sin pendientes, «Personalizar logotipo» (antes
+  «Editar logotipo nuevo», 2026-10-16). Mismos botones, mismo destino, sólo el texto.
+- **Logotipo** es el elemento y **bordado** la técnica: «Logo N» → «Logotipo N», «Total de logos» →
+  «Total de logotipos», «¿Quitar el logotipo …?».
+- **Pedido Fast** (DEFINIDO 2026-10-08) en todo aviso: fuera «express» de los avisos del ERP
+  (`super-fast.ts`) y «Pedido FAST» del historial; el rótulo del aviso dice sólo «Pedido Fast».
+- **Procedencia en lenguaje de mostrador**: la marca `<MarcaDemo>` dice «por confirmar» (antes
+  «demo») y el PDF imprime «POR CONFIRMAR» (antes «DEMO»). El censo interno (`procedencia.ts`) sigue
+  usando el estado DEMO.
+- Sin números de paso visibles fuera del estudio: «paso 1/2» del arreglo del logotipo → «al
+  recortarlo» / «preparado»; RENO habla de Inicio, Datos del cliente, Prendas, Personalizar logotipo
+  y Cerrar (momentos Armar y Cerrar).
+- **Sin cambio, propuesto a Diego** (está DEFINIDO): el botón «Bordar» de la hoja de la prenda
+  (2026-10-05) haría lo mismo que «Personalizar logotipo»; la etiqueta «Bordado» del hilo del
+  encabezado (Cliente · Prendas · Bordado · Total) correspondería a «Logotipo»; «Pedido Fast» vs
+  «Super Fast» (el pedido de hoy dice «Super Fast»; lo DEFINIDO desde el 2026-10-08 es «Pedido Fast»).
+- El estudio (`Paso3Bordado.tsx`, `flujo/paso3/`) queda pendiente por estar en reescritura:
+  `docs/glosario-pendientes-estudio.md`.

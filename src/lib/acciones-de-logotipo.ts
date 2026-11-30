@@ -30,5 +30,5 @@ export function textoParaQuitarLogotipo(args: {
   const prenda = args.prenda.trim() || "esta prenda";
   const talla = args.talla?.trim() ? ` · talla ${args.talla.trim()}` : "";
   const aviso = args.generado ? " Ya se generó: habrá que generar y firmar otra vez." : "";
-  return `¿Quitar el logo ${args.logo} de ${donde} de la prenda ${prenda}${talla}?${aviso}`;
+  return `¿Quitar el logotipo ${args.logo} de ${donde} de la prenda ${prenda}${talla}?${aviso}`;
 }

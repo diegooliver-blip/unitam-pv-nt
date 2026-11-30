@@ -12,7 +12,7 @@ import { pngDeLogo } from "./logo-de-prueba";
 test.use({ viewport: { width: 1920, height: 1080 } });
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
-const carrito = (page: Page) => page.getByRole("dialog", { name: "Carrito del pedido" });
+const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
 const CAPTURAS = process.env.CAPTURAS ?? "test-results";
 
 async function logoSubido(page: Page, parte: string, punto?: string) {
@@ -53,10 +53,10 @@ test("tabla de hilos y quitar el único logotipo: la prenda queda sin bordado y 
   test.slow();
   await clienteNuevo(page, "CLIENTE QUITAR LOGO");
   await alCarrito(page, "CACSML0A2203C");
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await logoSubido(page, "Pecho izquierdo");
-  await page.getByTitle("Ver lo que llevas en el carrito").click();
+  await page.getByTestId("abrir-pedido").click();
   await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
 
   await expect(page.getByTestId("hoja-del-pedido")).toBeVisible();
@@ -95,7 +95,7 @@ test("aplicar a todas: la restricción va en la ficha de la prenda, no bajo el i
   /* Camisa de manga larga (origen, con puño) y una de manga corta. */
   await alCarrito(page, "CACSML0A2203C");
   await alCarrito(page, "CACSMC0A2979C");
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await carrito(page).getByTestId("personalizar-bordado-partida").nth(0).click();
   await logoSubido(page, "Pecho izquierdo", "Puño derecho");
   await page.getByRole("button", { name: /Revisar y firmar/i }).click();

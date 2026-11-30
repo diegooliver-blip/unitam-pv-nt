@@ -136,9 +136,9 @@ async function alEstudioCon(page: Page, sku: string) {
     [logo("LN00001"), logo("LN00002")],
   );
   await page.reload();
-  await page.getByRole("button", { name: /Ver carrito y continuar/i }).click();
+  await page.getByTestId("ver-pedido-y-continuar").click();
   await page
-    .getByRole("dialog", { name: "Carrito del pedido" })
+    .getByTestId("hoja-del-pedido")
     .getByTestId("personalizar-bordado-partida")
     .nth(0)
     .click();

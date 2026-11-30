@@ -987,7 +987,7 @@ function ElArteQueLlego({
          * quien atiende y las pruebas. */}
         <p className="lt-arte__acuse">
           <Check className="palomea size-4 shrink-0" strokeWidth={3} aria-hidden />
-          Logo recibido correctamente
+          Logotipo recibido correctamente
         </p>
         {nombre && <p className="lt-arte__nombre">{nombre}</p>}
         <div className="lt-arte__botones">
