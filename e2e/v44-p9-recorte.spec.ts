@@ -81,7 +81,7 @@ async function alArreglo(page: Page) {
   if (await arreglo.isVisible()) return arreglo;
   await carrito.click();
   await page
-    .getByTestId("hoja-del-pedido")
+    .getByTestId("panel-del-pedido")
     .getByRole("button", { name: /Pagar ahora|Continuar|Revisar/i })
     .first()
     .click();

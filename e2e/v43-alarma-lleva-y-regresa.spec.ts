@@ -23,7 +23,7 @@ import {
  * generar, vuelve solo y la alarma ya no está. Qué resuelve qué:
  * `src/lib/resolver-alarma.ts` (`partidasConPendienteReal`). */
 
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 test.beforeEach(() => {
   test.slow();

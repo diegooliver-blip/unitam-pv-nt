@@ -13,7 +13,7 @@ import {
  * se agrupa por talla, y la prenda dibuja el nombre de la pieza enfocada. Un
  * solo texto para todas sigue siendo lo de siempre (interruptor apagado). */
 
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 test("un nombre por pieza: lista por talla, la prenda enseña la pieza enfocada", async ({
   page,

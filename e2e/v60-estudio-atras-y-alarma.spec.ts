@@ -54,7 +54,7 @@ test("atrás del navegador recorre 4.3 → 4.2 → 4.1 y al salir pregunta", asy
   await page.reload();
   await page.getByTestId("ver-pedido-y-continuar").click();
   await page
-    .getByTestId("hoja-del-pedido")
+    .getByTestId("panel-del-pedido")
     .getByRole("button", { name: /Pagar ahora|Continuar|Revisar/i })
     .first()
     .click();

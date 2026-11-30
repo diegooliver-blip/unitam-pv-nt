@@ -60,7 +60,7 @@ test("sin chip de paso; el ajuste a la máxima avisa y queda en la campana", asy
   await page.reload();
   await page.getByTestId("ver-pedido-y-continuar").click();
   await page
-    .getByTestId("hoja-del-pedido")
+    .getByTestId("panel-del-pedido")
     .getByRole("button", { name: /Pagar ahora|Continuar|Revisar/i })
     .first()
     .click();

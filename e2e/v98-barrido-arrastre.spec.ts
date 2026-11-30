@@ -138,7 +138,7 @@ async function alEstudioCon(page: Page, sku: string) {
   await page.reload();
   await page.getByTestId("ver-pedido-y-continuar").click();
   await page
-    .getByTestId("hoja-del-pedido")
+    .getByTestId("panel-del-pedido")
     .getByTestId("personalizar-bordado-partida")
     .nth(0)
     .click();

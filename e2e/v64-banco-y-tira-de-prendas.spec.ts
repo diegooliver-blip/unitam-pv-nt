@@ -111,7 +111,7 @@ test("4 logotipos en el banco; la prenda 2 lleva otro y la prenda 1 no cambia", 
    * se ve en el carrito (sin «Lleva / Sin bordado» desde el 2026-11-23). */
   await marcarDesdeElCarrito(page, /CAMISA/i, { irAlEstudio: false });
   await page.keyboard.press("Escape");
-  const hoja = page.getByTestId("hoja-del-pedido");
+  const hoja = page.getByTestId("panel-del-pedido");
   if (await hoja.isVisible())
     await hoja
       .getByRole("button", { name: /Cerrar/i })

@@ -18,7 +18,7 @@ import { pngDeLogo } from "./logo-de-prueba";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 test("resumen → LOGOTIPO → editar logotipo → recorte a mano invalida lo generado", async ({
   page,

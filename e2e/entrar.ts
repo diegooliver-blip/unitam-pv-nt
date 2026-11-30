@@ -362,7 +362,7 @@ export async function marcarDesdeElCarrito(
   nombre: RegExp,
   { irAlEstudio = true }: { irAlEstudio?: boolean } = {},
 ): Promise<void> {
-  const hoja = page.getByTestId("hoja-del-pedido");
+  const hoja = page.getByTestId("panel-del-pedido");
   /* «Ver carrito y continuar» abre la hoja en el render siguiente: leer
    * `isVisible()` al instante daba falso y el toque al CARRITO caía en el velo
    * de la hoja ya abierta (la prueba se colgaba; a una persona no le pasa). */

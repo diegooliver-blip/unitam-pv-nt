@@ -30,7 +30,7 @@ test("pedido de 120 piezas: entra al carrito completo y el borrador guarda las 1
   });
   expect(piezas).toBe(120);
   await page.getByTestId("ver-pedido-y-continuar").click();
-  await expect(page.getByTestId("hoja-del-pedido")).toContainText("120");
+  await expect(page.getByTestId("panel-del-pedido")).toContainText("120");
 });
 
 test("cliente con lista de precios restringida (OUTLET / APROMOCION)", () => {

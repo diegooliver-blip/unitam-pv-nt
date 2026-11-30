@@ -128,7 +128,7 @@ test("un pedido de tres familias llega al bordado y lo termina", async ({ page }
    * prendas marcadas, abre en la primera del pedido. */
   await page.getByTestId("ver-pedido-y-continuar").click();
   await page
-    .getByTestId("hoja-del-pedido")
+    .getByTestId("panel-del-pedido")
     /* UN solo botón (Diego, 2026-10-15): sin marcadas no hay «Personalizar el
      * bordado»; marcar «Lleva bordado» en la PRIMERA abre el estudio en ella. */
     .getByTestId("personalizar-bordado-partida")

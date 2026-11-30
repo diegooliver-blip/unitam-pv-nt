@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
   await cruzarElMarcado(page);
 });
 
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 const CAPTURAS = process.env.CAPTURAS_PROBADOR ?? "";
 
 for (const vp of [

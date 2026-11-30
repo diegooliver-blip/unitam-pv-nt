@@ -23,7 +23,7 @@ test.beforeEach(({ page }) => {
   return cruzarElMarcado(page);
 });
 
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 async function arteDePrueba(page: Page) {
   const d = await pngDeLogo(page, {

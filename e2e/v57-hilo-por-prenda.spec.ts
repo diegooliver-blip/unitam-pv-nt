@@ -10,7 +10,7 @@ import { pngDeLogo } from "./logo-de-prueba";
 test.use({ viewport: { width: 1920, height: 1080 } });
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 /** El color promedio de la tinta de una imagen ya cargada. */
 const pixelCentral = (page: Page, testId: string) =>

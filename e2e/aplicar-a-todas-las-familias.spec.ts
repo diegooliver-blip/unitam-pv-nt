@@ -20,7 +20,7 @@ const CAMISAS = ["CACSML0A2203C", "CACSML0A2245C"] as const;
 const POLO = "PLCSTPCJ6316C";
 const CAPTURAS = process.env.CAPTURAS;
 
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 test.beforeEach(() => {
   test.slow();

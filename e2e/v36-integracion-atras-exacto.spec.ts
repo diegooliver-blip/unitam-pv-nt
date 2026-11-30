@@ -105,7 +105,7 @@ test("los tres atrás regresan exactamente un nivel por el camino de Diego", asy
   /* El carrito es un nivel: el navegador lo cierra y se queda en el catálogo. */
   await alCarrito(page, "CAVSML0F4301C", 2);
   await page.getByTestId("ver-pedido-y-continuar").click();
-  const hoja = page.getByTestId("hoja-del-pedido");
+  const hoja = page.getByTestId("panel-del-pedido");
   await expect(hoja).toBeVisible();
   await capturar(page, "04-carrito");
   await navegador(page);

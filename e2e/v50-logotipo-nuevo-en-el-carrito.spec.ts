@@ -21,7 +21,7 @@ import {
  * bordado (N falta)» ya no se alcanza desde aquí y el estado 2 comprueba eso.
  * CAPTURAS=<dir> guarda las tres a 1920×1080. */
 const CAPTURAS = process.env["CAPTURAS"];
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 async function captura(page: Page, nombre: string) {
   if (!CAPTURAS) return;

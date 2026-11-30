@@ -24,7 +24,7 @@ const FAMILIAS = [
   { nombre: "blusa", sku: "BLCSML0B5501D", x: 66, y: 30 },
 ];
 
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 /** OLA 24-NOV: un LOGOTIPO del índice, no un texto. Con texto tomado sólo se
  *  dibujan los puntos con posiciones de texto (R5: pechos, en su clave de

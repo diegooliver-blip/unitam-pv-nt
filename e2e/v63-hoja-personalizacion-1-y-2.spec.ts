@@ -11,7 +11,7 @@ import { pngDeLogo } from "./logo-de-prueba";
 test.use({ viewport: { width: 1920, height: 1080 } });
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 const CAPTURAS = process.env.CAPTURAS ?? "test-results";
 const ENTRADA = '[data-testid="de-donde-sale"] input[type="file"]';
 

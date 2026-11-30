@@ -19,7 +19,7 @@ import {
  *     pedido con la miniatura del texto, como la del logotipo → firma.
  *  3. Logotipo sigue igual, y el ir y venir no pierde el camino. */
 
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 const CAPTURAS = process.env.CAPTURAS_V72 ?? "test-results/v72";
 
 async function alEstudio(page: Page, nombre: string) {

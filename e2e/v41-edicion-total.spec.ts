@@ -14,7 +14,7 @@ import {
  * `src/components/EditorDePartida.tsx` y `src/lib/edicion-pedido.ts`. */
 
 const CAMISA = "CACSML0A2203C";
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 async function abrirCarrito(page: Page) {
   if (!(await carrito(page).isVisible())) await page.getByTestId("abrir-pedido").click();

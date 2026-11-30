@@ -10,7 +10,7 @@ import { claveDelTextoSiFalta } from "./entrar";
  * reglas del NT en vivo (`revisarTextoBordado`), nombre por pieza y el cobro
  * LG006A/LG007A. `src/components/flujo/paso3/TextoCompleto.tsx`. */
 
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 const CAPTURAS = "test-results/v53";
 
 async function alTexto(page: Page, nombre: string) {

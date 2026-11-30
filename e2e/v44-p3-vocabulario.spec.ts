@@ -165,7 +165,7 @@ test("el recorrido completo habla con el vocabulario de hoy y cada botón se lla
 
   await alCarrito(page, SKU, 1);
   await page.getByTestId("ver-pedido-y-continuar").click();
-  const hoja = page.getByTestId("hoja-del-pedido");
+  const hoja = page.getByTestId("panel-del-pedido");
   await expect(hoja).toBeVisible();
   await revisarPantalla(page, "pedido");
 

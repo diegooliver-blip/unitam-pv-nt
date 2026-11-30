@@ -23,7 +23,7 @@ import {
 /** Camisa casual (PT_CAMISA), polo (PT_PLAYERA) y bata corta: tres familias. */
 const PEDIDO = ["CACSML0A2203C", "PLCSTPCJ6316C", "BAHSMCCC4202D"] as const;
 
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 /* DESDE EL 2026-10-16 EL CIERRE NO EDITA NI ENSEÑA EL BORDADO por partida
  * (Diego: «sólo ponlo en el carrito»). El resumen ya no dice «Bordado

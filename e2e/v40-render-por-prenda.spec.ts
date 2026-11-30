@@ -20,7 +20,7 @@ import {
 /** Polo y camisa casual: dos modelos distintos, así que no se fusionan. */
 const PEDIDO = ["PLCSTPCJ6316C", "CACSML0A2203C"] as const;
 
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 async function bordarConTexto(page: Page, texto: string) {
   await pasarPrendas(page);

@@ -25,7 +25,7 @@ const CAMISAS = ["CACSML0A2203C", "CACSML0A2245C", "CACSML0A2284C"] as const;
 /** Polo con catálogo de posiciones que admite la espalda: PT_PLAYERA. */
 const POLO = "PLCSTPCJ6316C";
 
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 const estudio = (page: Page) => page.getByRole("heading", { name: /personaliza el bordado/i });
 const cierre = (page: Page) =>
   page.getByRole("heading", { name: /revisa y cierra|revisa tu bordado y cierra/i });

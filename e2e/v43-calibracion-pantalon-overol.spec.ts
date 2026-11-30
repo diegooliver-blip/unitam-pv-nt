@@ -40,7 +40,7 @@ const CASOS = [
   { sku: "JQHSCBAB5510C", familia: /Hospital/i, zona: "Pecho izquierdo", x: 66, y: 30 },
 ] as const;
 
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 /** OLA 24-NOV: un LOGOTIPO del índice, no un texto. Con texto tomado sólo se
  *  dibujan los puntos con posiciones de texto (R5: pechos, en su clave de

@@ -79,7 +79,7 @@ test("el logotipo elegido en 4.1 sigue sin posición al volver al estudio", asyn
     const salir = page.getByTestId("alarma-salir-confirmar");
     if (await salir.isVisible()) await salir.click();
   }
-  const hoja = page.getByTestId("hoja-del-pedido");
+  const hoja = page.getByTestId("panel-del-pedido");
   if (!(await hoja.isVisible())) await page.getByTestId("abrir-pedido").click();
   /* Pagar no llega al cierre: regresa al estudio, porque el bordado sigue
    * pendiente. El bloqueo del cierre («Falta elegir dónde va el logotipo…,

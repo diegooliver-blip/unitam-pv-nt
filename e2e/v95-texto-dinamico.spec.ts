@@ -24,7 +24,7 @@ const conScroll = (page: Page) =>
       .map((e) => `${e.tagName}.${String(e.className).slice(0, 40)}`),
   );
 
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 const logo = (cve: string) => ({
   modo: "imagen",
   logo: cve,

@@ -59,7 +59,7 @@ const clavesDelLogo = async (page: Page) =>
 
 const PECHO_IZQ = ["Pecho izquierdo", "0803A0"];
 
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 /** Del catálogo con carrito al cierre por «Pagar ahora» (sin bordado). */
 async function alCierreSinBordado(page: Page) {

@@ -19,7 +19,7 @@ import {
  * con el arte ya procesado, la enseña y la alarma no sale
  * (`src/lib/copias-ya-vistas.ts`, `cierre/CopiasYaVistas.tsx`). */
 
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 test.beforeEach(() => {
   test.slow();

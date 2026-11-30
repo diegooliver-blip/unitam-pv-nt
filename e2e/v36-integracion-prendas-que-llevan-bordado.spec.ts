@@ -38,7 +38,7 @@ test("el estudio no pregunta qué prendas: abre en la prenda con la que se lleg�
    * pedido, y abre directo en «¿Dónde va el bordado?». */
   await page.getByTestId("ver-pedido-y-continuar").click();
   await page
-    .getByTestId("hoja-del-pedido")
+    .getByTestId("panel-del-pedido")
     /* UN solo botón (Diego, 2026-10-15): sin marcadas no hay «Personalizar el
      * bordado»; marcar «Lleva bordado» en la PRIMERA abre el estudio en ella. */
     .getByTestId("personalizar-bordado-partida")
@@ -66,7 +66,7 @@ test("el estudio no pregunta qué prendas: abre en la prenda con la que se lleg�
    * no hay «Lleva bordado» que leer: la bata sigue lisa (sin bordado
    * definido) y su renglón ofrece «Personalizar logotipo». */
   await page.getByTestId("abrir-pedido").click();
-  const hoja = page.getByTestId("hoja-del-pedido");
+  const hoja = page.getByTestId("panel-del-pedido");
   await expect(
     hoja
       .getByTestId("carrito-partida")

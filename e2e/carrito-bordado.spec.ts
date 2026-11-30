@@ -27,7 +27,7 @@ const PEDIDO = [
 ] as const;
 
 const buscador = (page: Page) => page.getByPlaceholder(/Buscar: playera, polo/i);
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 test.beforeEach(() => {
   test.slow();

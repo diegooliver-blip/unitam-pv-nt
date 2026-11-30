@@ -57,7 +57,7 @@ async function hasta53(page: Page, nombre: string, generado = true) {
   await page.reload();
   await page.getByTestId("ver-pedido-y-continuar").click();
   await page
-    .getByTestId("hoja-del-pedido")
+    .getByTestId("panel-del-pedido")
     .getByRole("button", { name: /Pagar ahora|Continuar|Revisar/i })
     .first()
     .click();
@@ -91,7 +91,7 @@ test("cliente registrado: 3 → 2 → 1 → bienvenida, y las capas se cierran d
   /* Carrito: un atrás lo cierra; sigue en 3. */
   await alCarrito(page, "CAVSML0F4301C", 2);
   await page.getByTestId("ver-pedido-y-continuar").click();
-  const hoja = page.getByTestId("hoja-del-pedido");
+  const hoja = page.getByTestId("panel-del-pedido");
   await expect(hoja).toBeVisible();
   await atras(page);
   await expect(hoja).toHaveCount(0);

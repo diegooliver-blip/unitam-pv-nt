@@ -25,7 +25,7 @@ const flecha = (page: Page) => page.getByTitle("Regresar un paso");
 const pantalla = (page: Page) => page.getByRole("button", { name: "Atrás", exact: true }).first();
 const pregunta = (page: Page, texto: RegExp) => page.getByRole("heading", { name: texto });
 const buscador = (page: Page) => page.getByPlaceholder(/Buscar: playera, polo/i);
-const hojaCarrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const hojaCarrito = (page: Page) => page.getByTestId("panel-del-pedido");
 const partidas = (page: Page) =>
   page.evaluate(() => {
     const b = localStorage.getItem("unitam:borrador");

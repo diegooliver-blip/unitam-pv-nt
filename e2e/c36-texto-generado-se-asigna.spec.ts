@@ -8,7 +8,7 @@ import { alCarrito, clienteNuevo, letraYColorDelTexto, sinCompuertaPorOmision } 
  * estudio no lo pintaba en la prenda ni lo ponía en la tira: no había nada que
  * tocar ni arrastrar, y «Generar el bordado» quedaba apagado sin salida. */
 
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 test("texto desde «Personalizar esta prenda»: sale en la tira y se arrastra a un punto", async ({
   page,

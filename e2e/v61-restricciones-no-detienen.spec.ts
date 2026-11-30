@@ -87,7 +87,7 @@ test("logo que rebasa la máxima de la posición: se ajusta solo y Generar avanz
   await page.reload();
   await page.getByTestId("ver-pedido-y-continuar").click();
   await page
-    .getByTestId("hoja-del-pedido")
+    .getByTestId("panel-del-pedido")
     .getByRole("button", { name: /Pagar ahora|Continuar|Revisar/i })
     .first()
     .click();

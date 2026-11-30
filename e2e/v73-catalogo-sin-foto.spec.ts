@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
   await cruzarElMarcado(page);
 });
 
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 test("DRY y Fort Lauder se encuentran en el buscador", async ({ page }) => {
   await clienteNuevo(page, "CLIENTE SIN FOTO");

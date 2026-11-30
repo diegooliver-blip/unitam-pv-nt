@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { alCarrito, clienteNuevo, cruzarElMarcado, sinCompuertaPorOmision } from "./entrar";
 
 const SALIDA = process.env.SALIDA_QR ?? "test-results/qr";
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 const logo = (cve: string) => ({
   modo: "imagen",
   logo: cve,

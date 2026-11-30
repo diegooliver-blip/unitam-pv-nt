@@ -20,7 +20,7 @@ import {
 const CAPTURAS =
   process.env.CAPTURAS_V75 ??
   "C:/Users/SISTEM~1/AppData/Local/Temp/claude/8b89d31a2f6aa6e0/03539d75-2bdd-40fd-aa0f-70cfeaae42eb/scratchpad";
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 const COPIADO = {
   modo: "imagen",

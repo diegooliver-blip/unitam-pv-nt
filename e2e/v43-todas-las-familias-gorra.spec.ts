@@ -20,7 +20,7 @@ const POLO = "PLCSTPCJ6316C";
 const GORRA = "GOCSTP0A2801U";
 const CAPTURAS = process.env.CAPTURAS;
 
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 test.beforeEach(() => {
   test.slow();

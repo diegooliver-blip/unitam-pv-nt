@@ -159,7 +159,7 @@ test("comprar otra vez por el botón: el copiado se quita, el que queda conserva
   if (await cerrarHistorial.isVisible()) await cerrarHistorial.click();
   await page.getByTestId("ver-pedido-y-continuar").click();
   await page
-    .getByTestId("hoja-del-pedido")
+    .getByTestId("panel-del-pedido")
     .getByRole("button", { name: /Pagar ahora|Continuar|Revisar/i })
     .first()
     .click();

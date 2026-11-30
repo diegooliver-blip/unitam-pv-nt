@@ -17,7 +17,7 @@ const CAPTURAS =
   process.env.CAPTURAS_V76 ??
   "C:/Users/SISTEM~1/AppData/Local/Temp/claude/8b89d31a2f6aa6e0/03539d75-2bdd-40fd-aa0f-70cfeaae42eb/scratchpad";
 const ETAPA = process.env.ETAPA_V76 ?? "despues2";
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 const logo = (cve: string) => ({
   modo: "imagen",

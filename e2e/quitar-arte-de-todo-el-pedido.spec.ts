@@ -15,7 +15,7 @@ test.beforeEach(({ page }) => cruzarElMarcado(page));
  * (`quitarArteDelPedido` en `pedido-erp.tsx`). */
 
 const PEDIDO = ["CACSML0A2203C", "CACSML0A2245C"] as const;
-const carrito = (page: Page) => page.getByTestId("hoja-del-pedido");
+const carrito = (page: Page) => page.getByTestId("panel-del-pedido");
 
 /* La placa de 240×180 de siempre, con figura adentro (`logo-de-prueba.ts`):
  * un rectángulo liso lo rechaza la compuerta «¿hay logo?». */
