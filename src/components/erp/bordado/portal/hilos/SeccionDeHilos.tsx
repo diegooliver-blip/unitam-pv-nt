@@ -27,6 +27,7 @@ import { Gotero, type Toque } from "./Gotero";
 import { EscenarioDelLogo, ZOOM_MAX, ZOOM_MIN } from "./EscenarioDelLogo";
 import { BuscadorDeHilos, Miniatura } from "./BuscadorDeHilos";
 import { Hebra } from "./Hebra";
+import { MasOpciones } from "@/components/flujo/paso3/MasOpciones";
 import { ConfirmarAccion } from "@/components/ConfirmarAccion";
 import "../automatico/automatico.css";
 import "../automatico/eleccion.css";
@@ -309,65 +310,69 @@ export function SeccionDeHilos({
 
         <div className="hl-cuerpo">
           <div className="hl-izq">
-            <div className="hl-barra" role="toolbar" aria-label="Herramientas de la vista">
-              <div className="hl-barra__grupo" role="group" aria-label="Acercar">
-                {ACERCAMIENTOS.map((z) => (
+            {/* ESTUDIO LIMPIO (v44 · P6): acercar y fondo son ocasionales; la
+             * rueda y el pellizco siguen acercando. */}
+            <MasOpciones testid="mas-opciones-hilos-vista" etiqueta="Zoom y fondo">
+              <div className="hl-barra" role="toolbar" aria-label="Herramientas de la vista">
+                <div className="hl-barra__grupo" role="group" aria-label="Acercar">
+                  {ACERCAMIENTOS.map((z) => (
+                    <button
+                      key={z}
+                      type="button"
+                      className="hl-barra__boton tabular-nums"
+                      aria-pressed={zoom === z}
+                      onClick={() => setZoom(z)}
+                      data-testid={`hilos-zoom-${z}`}
+                    >
+                      {z === 1 ? "Ajustar" : `${z}×`}
+                    </button>
+                  ))}
+                  {/* Paso fino, además de rueda y pellizco (2026-10-24). */}
                   <button
-                    key={z}
                     type="button"
                     className="hl-barra__boton tabular-nums"
-                    aria-pressed={zoom === z}
-                    onClick={() => setZoom(z)}
-                    data-testid={`hilos-zoom-${z}`}
+                    aria-label="Alejar"
+                    disabled={zoom <= ZOOM_MIN}
+                    onClick={() => setZoom((z) => Math.max(ZOOM_MIN, z - 0.5))}
+                    data-testid="hilos-alejar"
                   >
-                    {z === 1 ? "Ajustar" : `${z}×`}
+                    −
                   </button>
-                ))}
-                {/* Paso fino, además de rueda y pellizco (2026-10-24). */}
-                <button
-                  type="button"
-                  className="hl-barra__boton tabular-nums"
-                  aria-label="Alejar"
-                  disabled={zoom <= ZOOM_MIN}
-                  onClick={() => setZoom((z) => Math.max(ZOOM_MIN, z - 0.5))}
-                  data-testid="hilos-alejar"
-                >
-                  −
-                </button>
-                <button
-                  type="button"
-                  className="hl-barra__boton tabular-nums"
-                  aria-label="Acercar"
-                  disabled={zoom >= ZOOM_MAX}
-                  onClick={() => setZoom((z) => Math.min(ZOOM_MAX, z + 0.5))}
-                  data-testid="hilos-acercar"
-                >
-                  +
-                </button>
-              </div>
-              <div
-                className="hl-barra__grupo"
-                role="group"
-                aria-label={onFondoFinal ? "Fondo del logotipo" : "Fondo de la vista"}
-                data-fondo-final={onFondoFinal ? (fondoFinal ?? "transparente") : undefined}
-                data-testid="hilos-fondos"
-              >
-                {FONDOS.map((f) => (
                   <button
-                    key={f.id}
                     type="button"
-                    className="hl-barra__boton"
-                    aria-pressed={fondo === f.id}
-                    onClick={() => setFondo(f.id)}
-                    data-testid={`hilos-fondo-${f.id}`}
-                    data-fondo-final={onFondoFinal ? A_FINAL[f.id] : undefined}
+                    className="hl-barra__boton tabular-nums"
+                    aria-label="Acercar"
+                    disabled={zoom >= ZOOM_MAX}
+                    onClick={() => setZoom((z) => Math.min(ZOOM_MAX, z + 0.5))}
+                    data-testid="hilos-acercar"
                   >
-                    <span className="hl-barra__muestra" data-fondo={f.id} aria-hidden="true" />
-                    {f.que}
+                    +
                   </button>
-                ))}
+                </div>
+                <div
+                  className="hl-barra__grupo"
+                  role="group"
+                  aria-label={onFondoFinal ? "Fondo del logotipo" : "Fondo de la vista"}
+                  data-fondo-final={onFondoFinal ? (fondoFinal ?? "transparente") : undefined}
+                  data-testid="hilos-fondos"
+                >
+                  {FONDOS.map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      className="hl-barra__boton"
+                      aria-pressed={fondo === f.id}
+                      onClick={() => setFondo(f.id)}
+                      data-testid={`hilos-fondo-${f.id}`}
+                      data-fondo-final={onFondoFinal ? A_FINAL[f.id] : undefined}
+                    >
+                      <span className="hl-barra__muestra" data-fondo={f.id} aria-hidden="true" />
+                      {f.que}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            </MasOpciones>
             <EscenarioDelLogo zoom={zoom} onZoom={setZoom} fondo={fondo}>
               <Gotero
                 srcVista={srcVista}
@@ -515,13 +520,17 @@ export function SeccionDeHilos({
               )}
             </section>
 
-            <BuscadorDeHilos
-              activo={activo?.clave ?? null}
-              enElMapa={enElMapa}
-              onElegir={(h) => elegir({ clave: h.clave, nombre: h.nombre, rgb: h.rgb })}
-              onAgregar={agregar}
-              motivoDe={motivoDe}
-            />
+            {/* El catálogo completo, a un toque (v44 · P6): la ficha de arriba
+             * ya trae los hilos detectados. */}
+            <MasOpciones testid="mas-opciones-hilos-catalogo" etiqueta="Agregar hilo del catálogo">
+              <BuscadorDeHilos
+                activo={activo?.clave ?? null}
+                enElMapa={enElMapa}
+                onElegir={(h) => elegir({ clave: h.clave, nombre: h.nombre, rgb: h.rgb })}
+                onAgregar={agregar}
+                motivoDe={motivoDe}
+              />
+            </MasOpciones>
 
             {avisos.length > 0 && (
               <ul className="hl-reglas" data-testid="hilos-avisos-medibles">

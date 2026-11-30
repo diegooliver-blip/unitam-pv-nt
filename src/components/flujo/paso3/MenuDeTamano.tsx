@@ -108,6 +108,7 @@ import {
 } from "@/lib/erp/recodificacion-por-cambio";
 import "./menu-de-tamano.css";
 import { AvisoDeAjuste } from "./AvisoDeAjuste";
+import { MasOpciones } from "./MasOpciones";
 import { proponerMedidaDeLogo, type PropuestaDeLogo } from "@/lib/propuesta-de-medida";
 
 const RANGO_TAMANO: Record<TamanoBordado, number> = { chico: 0, mediano: 1, grande: 2 };
@@ -526,23 +527,11 @@ export function MenuDeTamano({
       {/* Con UNA sola fila el resumen repite lo que ya dicen la ficha de la
        * prenda (talla) y la cabeza «Posición»: se omite para que el panel
        * quepa sin desplazar (prod 24-nov, 1536×730). */}
-      {(mismoLogo || (resumen && !(grupos.length === 1 && grupos[0]!.filas.length === 1))) && (
+      {/* ESTUDIO LIMPIO (v44 · P6): «Mismo logotipo en todas» pasa a «Más
+       * opciones»; el resumen sólo con varias filas (con una, lo dice la fila). */}
+      {resumen && !(grupos.length === 1 && grupos[0]!.filas.length === 1) && (
         <div className="menu-tam__titulo">
-          {resumen && <span className="menu-tam__etiqueta menu-tam__resumen">{resumen}</span>}
-          {mismoLogo && (
-            <button
-              type="button"
-              role="switch"
-              aria-checked={mismoLogo.activo}
-              data-testid="mismo-logo-en-todas"
-              className="menu-tam__mismo"
-              title="Copia qué va (logotipo o texto). Cada posición conserva su tamaño."
-              onClick={mismoLogo.onCambiar}
-            >
-              Mismo logotipo en todas
-              <span aria-hidden className="menu-tam__switch" />
-            </button>
-          )}
+          <span className="menu-tam__etiqueta menu-tam__resumen">{resumen}</span>
         </div>
       )}
       {/* ── LA LISTA ─────────────────────────────────────────────── */}
@@ -623,10 +612,8 @@ export function MenuDeTamano({
            * cabeza dice qué logotipo y dónde; las acciones se despliegan. */}
           <details className="menu-tam__plegable" data-testid="plegable-posicion">
             <summary className="menu-tam__cabeza" data-testid="posicion-del-inspector">
-              <span className="menu-tam__etiqueta">Posición</span>
-              <span className="menu-tam__medida">
-                {fila.logotipo} · {pos?.nombre ?? fila.clave}
-              </span>
+              {/* La fila de arriba ya dice qué y dónde (v44 · P6): aquí, la acción. */}
+              <span className="menu-tam__etiqueta">Cambiar o quitar</span>
             </summary>
             {accionesDelInspector}
           </details>
@@ -731,11 +718,7 @@ export function MenuDeTamano({
                     data-tamano={cobra}
                   >
                     <b>{NOMBRE_TAMANO[cobra]}</b>
-                    <span>
-                      {topeCm != null
-                        ? ` · esta posición admite hasta ${topeCm} cm (${NOMBRE_TAMANO[tope!]})`
-                        : " · lo define la medida"}
-                    </span>
+                    <span>{topeCm != null ? ` · hasta ${topeCm} cm` : ""}</span>
                     <span className="menu-tam__num menu-tam__monto"> {pp.texto}</span>
                   </p>
                 );
@@ -994,55 +977,62 @@ export function MenuDeTamano({
           )}
         </div>
         <div className="menu-tam__inspector-der">
-          {el.modo !== "texto" || !inspectorDeTexto ? (
-            <>
-              {/* PLEGADA POR OMISIÓN (Diego, 2026-10-20): la cabeza dice la técnica
-               * elegida; los chips se despliegan con un toque. */}
-              <details className="menu-tam__plegable" data-testid="plegable-tecnica">
-                <summary className="menu-tam__cabeza">
-                  <span className="menu-tam__etiqueta">Técnica</span>
-                  <span className="menu-tam__medida">{el.tipo}</span>
-                </summary>
-                <div className="menu-tam__chips">
-                  {TIPOS_LOGO.map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      aria-pressed={el.tipo === t}
-                      disabled={!edicion.tecnica}
-                      title={edicion.motivo ?? undefined}
-                      className="menu-tam__chip"
-                      onClick={() => onCambiar(fila, { tipo: t })}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-              </details>
-
-              <p className="menu-tam__precio" data-testid="precio-de-la-posicion">
-                <span>
-                  {pos?.nombre ?? fila.clave} · {el.tipo} {tam.toLowerCase()}
-                </span>
-                <span key={`${el.tipo}:${el.tamano}`} className="menu-tam__num menu-tam__monto">
-                  {precio.sinPrecio ? "sin precio" : `${precio.texto} por pieza`}
-                </span>
-              </p>
-            </>
-          ) : null}
-
-          {/* «PARA LEVANTAR · N/M» SE FUE (Diego, 2026-10-16): la lista ocupaba
-           * la pantalla. Medida fuera del bastidor (2026-10-16): YA NO BLOQUEA.
-           * Aviso persistente aquí (`medida-libre-error`), junto a «Generar»
-           * (`medida-avisa-generar`, Paso3Bordado) y en la elección
-           * (`Eleccion.medidaFueraDeLimite`) para el resumen. */}
-          {/* Desplegada por omisión (Diego, 2026-10-18); se puede plegar. */}
-          <details className="menu-tam__mas" open>
-            <summary>
-              Nota para el taller{express ? " · pedido Fast" : ""}
-              {el.nota?.trim() ? " · con nota" : ""}
-            </summary>
-            {plegadoDelInspector}
+          {/* LOS AVISOS DE COSTO NUNCA SE PLIEGAN (v44 · P6): la digitalización
+           * (`plegadoDelInspector`) iba dentro de «Nota para el taller»; ahora va
+           * a la vista y lo ocasional pasa a «Más opciones». */}
+          {plegadoDelInspector}
+          <MasOpciones
+            testid="mas-opciones-tamano"
+            className="menu-tam__mas-opciones"
+            resumen={el.modo !== "texto" || !inspectorDeTexto ? el.tipo : null}
+          >
+            {mismoLogo && (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={mismoLogo.activo}
+                data-testid="mismo-logo-en-todas"
+                className="menu-tam__mismo"
+                title="Copia qué va (logotipo o texto). Cada posición conserva su tamaño."
+                onClick={mismoLogo.onCambiar}
+              >
+                Mismo logotipo en todas
+                <span aria-hidden className="menu-tam__switch" />
+              </button>
+            )}
+            {el.modo !== "texto" || !inspectorDeTexto ? (
+              <>
+                <details className="menu-tam__plegable" data-testid="plegable-tecnica">
+                  <summary className="menu-tam__cabeza">
+                    <span className="menu-tam__etiqueta">Técnica</span>
+                    <span className="menu-tam__medida">{el.tipo}</span>
+                  </summary>
+                  <div className="menu-tam__chips">
+                    {TIPOS_LOGO.map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        aria-pressed={el.tipo === t}
+                        disabled={!edicion.tecnica}
+                        title={edicion.motivo ?? undefined}
+                        className="menu-tam__chip"
+                        onClick={() => onCambiar(fila, { tipo: t })}
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                </details>
+                <p className="menu-tam__precio" data-testid="precio-de-la-posicion">
+                  <span>
+                    {pos?.nombre ?? fila.clave} · {el.tipo} {tam.toLowerCase()}
+                  </span>
+                  <span key={`${el.tipo}:${el.tamano}`} className="menu-tam__num menu-tam__monto">
+                    {precio.sinPrecio ? "sin precio" : `${precio.texto} por pieza`}
+                  </span>
+                </p>
+              </>
+            ) : null}
             <div className="menu-tam__mas-cuerpo">
               {express && (
                 <label className="menu-tam__fast">
@@ -1050,31 +1040,26 @@ export function MenuDeTamano({
                   <span>
                     <Zap aria-hidden className="menu-tam__ico" /> Pedido Fast ·{" "}
                     {SIN_COSTO_POR_AHORA}
-                    <small>
-                      Una vez por partida. Da prioridad en el taller; no promete un plazo.
-                    </small>
                   </span>
                 </label>
               )}
               <label className="menu-tam__nota">
                 <span>
-                  <PenLine aria-hidden className="menu-tam__ico" /> ¿Algo más específico?
+                  <PenLine aria-hidden className="menu-tam__ico" /> Nota para el taller
+                  {el.nota?.trim() ? " · con nota" : ""}
                 </span>
                 <textarea
                   value={el.nota ?? ""}
                   onChange={(ev) => onCambiar(fila, { nota: ev.target.value })}
                   rows={2}
                   maxLength={240}
-                  placeholder="Ej: que quede 2 cm arriba de la bolsa, alineado con el del otro lado."
+                  placeholder="Ej: 2 cm arriba de la bolsa"
                   data-testid="nota-del-bordado"
                 />
-                <small>
-                  Viaja con el pedido al taller. No cambia la medida ni el precio.{" "}
-                  <span className="menu-tam__num">{(el.nota ?? "").length}/240</span>
-                </small>
+                <small className="menu-tam__num">{(el.nota ?? "").length}/240</small>
               </label>
             </div>
-          </details>
+          </MasOpciones>
         </div>
       </div>
     </div>

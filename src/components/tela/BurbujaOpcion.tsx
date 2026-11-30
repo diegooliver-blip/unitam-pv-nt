@@ -16,7 +16,7 @@ const VUELO_MS = 440;
 
 type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onClick" | "children"> & {
   etiqueta: string;
-  subtitulo?: string;
+  subtitulo?: string | undefined;
   icono?: LucideIcon;
   tamano?: "grande" | "normal";
   desfase?: number;

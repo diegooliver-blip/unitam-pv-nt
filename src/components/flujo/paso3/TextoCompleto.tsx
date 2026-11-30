@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
+import { MasOpciones } from "./MasOpciones";
 import { Check, ClipboardList, Minus, Plus, Trash2, Wand2, X } from "lucide-react";
 import { fotoDe } from "@/lib/fotos";
 import { vistaDeLaPosicion } from "@/lib/mapa-de-posiciones";
@@ -730,35 +731,6 @@ export function TextoCompleto({
                   />
                 )}
 
-                {i === 0 && interruptor}
-
-                {!(i === 0 && porPieza) && linea.trim() && (
-                  <div
-                    role="group"
-                    aria-label={`Mayúsculas y minúsculas del renglón ${n}`}
-                    className="mt-1.5 flex flex-wrap gap-1.5"
-                    data-testid={`conversiones-${n}`}
-                  >
-                    {CONVERSIONES.filter(([m]) => opciones.conversiones.includes(m)).map(
-                      ([modo, etiqueta]) => (
-                        <button
-                          key={modo}
-                          type="button"
-                          data-testid={`convertir-${n}-${modo}`}
-                          onClick={() => {
-                            const nuevas = [...lineas];
-                            nuevas[i] = convertirTexto(linea, modo);
-                            escribe(nuevas);
-                          }}
-                          className="press tc-tap min-h-9 rounded-lg border border-border bg-card px-2.5 text-[12px] font-semibold text-foreground"
-                        >
-                          {etiqueta}
-                        </button>
-                      ),
-                    )}
-                  </div>
-                )}
-
                 {/* LO QUE SE VE = LO QUE SE BORDA (C2, 2026-11-14): si la letra no
                  * trae un carácter (acento, ñ), se avisa aquí y se dicen las letras
                  * que sí lo escriben; nunca se cambia en silencio. */}
@@ -794,43 +766,6 @@ export function TextoCompleto({
                     })()}
                   </p>
                 )}
-
-                {/* Las letras del ERP, como tarjetas con muestra. */}
-                <div
-                  role="radiogroup"
-                  aria-label={`Letra del renglón ${n}`}
-                  className="tc-fuentes mt-2 flex w-0 min-w-full gap-1.5 overflow-x-auto overscroll-x-contain p-1"
-                >
-                  {FUENTES_PARA_PRENDA.map((f) => {
-                    const activa = f.cve === e.tipoLetra;
-                    return (
-                      <button
-                        key={f.cve}
-                        type="button"
-                        role="radio"
-                        aria-checked={activa}
-                        data-testid={`fuente-${n}-${f.cve}`}
-                        onClick={() => cambiaRenglon(i, { tipoLetra: f.cve })}
-                        title={`${f.nombre} · ${f.altoMm} mm`}
-                        aria-label={`${f.nombre} ${f.altoMm} mm`}
-                        className="press tc-muestra-letra"
-                      >
-                        <span
-                          aria-hidden
-                          style={{
-                            fontFamily: familiaAprox(f),
-                            fontSize: `${Math.min(22, 10 + f.altoMm * 0.8)}px`,
-                          }}
-                        >
-                          Aa
-                        </span>
-                        <span aria-hidden className="tc-muestra-letra__mm">
-                          {f.altoMm}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
 
                 {/* El hilo: el catálogo real con clave del ERP (`/hilos`). */}
                 {/* HILO COMO PASTILLAS (23-nov tarde): el color real del catálogo,
@@ -877,6 +812,78 @@ export function TextoCompleto({
                   )}
                 </p>
 
+                {/* ESTUDIO LIMPIO (v44 · P6): la letra (nace en la del ERP), las
+                 * mayúsculas y «un nombre por pieza» son ocasionales: «Más opciones». */}
+                <MasOpciones
+                  testid={`mas-opciones-texto-${n}`}
+                  className="mt-1.5"
+                  resumen={fuente?.nombre ?? null}
+                >
+                  {i === 0 && interruptor}
+                  {!(i === 0 && porPieza) && linea.trim() && (
+                    <div
+                      role="group"
+                      aria-label={`Mayúsculas y minúsculas del renglón ${n}`}
+                      className="mt-1.5 flex flex-wrap gap-1.5"
+                      data-testid={`conversiones-${n}`}
+                    >
+                      {CONVERSIONES.filter(([m]) => opciones.conversiones.includes(m)).map(
+                        ([modo, etiqueta]) => (
+                          <button
+                            key={modo}
+                            type="button"
+                            data-testid={`convertir-${n}-${modo}`}
+                            onClick={() => {
+                              const nuevas = [...lineas];
+                              nuevas[i] = convertirTexto(linea, modo);
+                              escribe(nuevas);
+                            }}
+                            className="press tc-tap min-h-9 rounded-lg border border-border bg-card px-2.5 text-[12px] font-semibold text-foreground"
+                          >
+                            {etiqueta}
+                          </button>
+                        ),
+                      )}
+                    </div>
+                  )}
+
+                  {/* Las letras del ERP, como tarjetas con muestra. */}
+                  <div
+                    role="radiogroup"
+                    aria-label={`Letra del renglón ${n}`}
+                    className="tc-fuentes mt-2 flex w-0 min-w-full gap-1.5 overflow-x-auto overscroll-x-contain p-1"
+                  >
+                    {FUENTES_PARA_PRENDA.map((f) => {
+                      const activa = f.cve === e.tipoLetra;
+                      return (
+                        <button
+                          key={f.cve}
+                          type="button"
+                          role="radio"
+                          aria-checked={activa}
+                          data-testid={`fuente-${n}-${f.cve}`}
+                          onClick={() => cambiaRenglon(i, { tipoLetra: f.cve })}
+                          title={`${f.nombre} · ${f.altoMm} mm`}
+                          aria-label={`${f.nombre} ${f.altoMm} mm`}
+                          className="press tc-muestra-letra"
+                        >
+                          <span
+                            aria-hidden
+                            style={{
+                              fontFamily: familiaAprox(f),
+                              fontSize: `${Math.min(22, 10 + f.altoMm * 0.8)}px`,
+                            }}
+                          >
+                            Aa
+                          </span>
+                          <span aria-hidden className="tc-muestra-letra__mm">
+                            {f.altoMm}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </MasOpciones>
                 {/* La medida contra el ancho real, por talla, con una regla dibujada. */}
                 {ancho != null && fuente && (
                   <div className="mt-2">

@@ -265,9 +265,9 @@ export function DeDondeSale({
     <div data-testid="de-donde-sale">
       {/* SUBTÍTULO, NO SEGUNDA PREGUNTA: la pregunta en Playfair es la del
        * paso («¿Qué va en …?»); esta es cómo se contesta. */}
-      <h3 className="font-[family-name:var(--tela-letra-trabajo)] text-[1.125rem] leading-snug font-semibold text-foreground">
-        {pregunta}
-      </h3>
+      {/* ESTUDIO LIMPIO (v44 · P6): la pregunta ya la hace el título del paso;
+       * aquí queda como nombre accesible del grupo. */}
+      <h3 className="sr-only">{pregunta}</h3>
 
       {/* ═══ CAMINO 2 · LAS TRES BURBUJAS ═══════════════════════════════════
        * «El pedido se cose»: una sola pregunta y tres burbujas que flotan, en
@@ -283,11 +283,7 @@ export function DeDondeSale({
             data-testid="abrir-qr"
             icono={QrCode}
             etiqueta="1 · Con QR desde su celular"
-            subtitulo={
-              qrEscuchando
-                ? "El código QR sigue escuchando · toque para verlo"
-                : "Le apunta la cámara y llega solo"
-            }
+            subtitulo={qrEscuchando ? "El QR sigue escuchando · toque para verlo" : undefined}
             data-escuchando={qrEscuchando ? "si" : "no"}
             desfase={0}
             onElegir={onDelCelular}
@@ -298,8 +294,8 @@ export function DeDondeSale({
             etiqueta="2 · De los que ya existen"
             subtitulo={
               recientes.length > 0
-                ? `Índice de UNITAM · ${recientes.length} reciente${recientes.length > 1 ? "s" : ""}`
-                : "Índice de UNITAM, por nombre o clave"
+                ? `${recientes.length} reciente${recientes.length > 1 ? "s" : ""}`
+                : undefined
             }
             aria-expanded={verIndice}
             desfase={1}
@@ -309,9 +305,7 @@ export function DeDondeSale({
             data-testid="abrir-archivo"
             icono={Upload}
             etiqueta="3 · Desde esta tablet"
-            subtitulo={
-              leyendoArchivo ? "Abriendo el archivo…" : "Archivo de esta computadora o tablet"
-            }
+            subtitulo={leyendoArchivo ? "Abriendo el archivo…" : undefined}
             disabled={leyendoArchivo}
             aria-busy={leyendoArchivo}
             desfase={2}
@@ -421,11 +415,7 @@ export function DeDondeSale({
                 ))}
               </ul>
             </>
-          ) : (
-            <p className="mt-1 text-[13px] leading-snug text-muted-foreground">
-              Pídele su arte: se digitaliza una vez y la próxima ya está aquí.
-            </p>
-          )}
+          ) : null}
         </section>
       )}
 

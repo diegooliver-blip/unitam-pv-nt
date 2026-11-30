@@ -26,8 +26,10 @@ export function QueVaEnLaPosicion({
   /* El nombre accesible conserva el de siempre («Un logotipo», «Un texto»):
    * así lo buscan quien usa lector de pantalla y la batería e2e. */
   const opciones = [
-    ["imagen", "Logotipo", "QR, base de datos o esta tablet", IconoImagen, "Un logotipo"],
-    ["texto", "Texto", "Nombre, departamento o leyenda", Type, "Un texto"],
+    /* ESTUDIO LIMPIO (v44 · P6): sin subtítulo; las tres maneras de pasar el
+     * logotipo se ven justo abajo. */
+    ["imagen", "Logotipo", null, IconoImagen, "Un logotipo"],
+    ["texto", "Texto", null, Type, "Un texto"],
   ] as const;
   return (
     <div
@@ -51,7 +53,7 @@ export function QueVaEnLaPosicion({
           <Icono className="size-6 shrink-0" aria-hidden />
           <span className="que-va__textos">
             <span className="que-va__etiqueta">{etiqueta}</span>
-            <span className="que-va__sub">{sub}</span>
+            {sub && <span className="que-va__sub">{sub}</span>}
           </span>
         </button>
       ))}
