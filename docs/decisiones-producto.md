@@ -5,6 +5,49 @@ nadie tenga que deducirlo del código. Lo más reciente arriba.
 
 ---
 
+## 2026-11-30 · v44 · decisiones autónomas
+
+### P7 · Avisos de prenda (propuesta de Roberto)
+
+El encargo: si el bordado cae sobre un doblez, corte o detalle de la prenda, el
+sistema se lo dice a la colaboradora con el texto de Roberto («AVISO: Debes
+mencionarle al cliente que esta prenda cuenta con un doblez en la parte de la
+espalda…»). Esta entrega es la base (datos, motor, cola, registro y pruebas);
+la pantalla del estudio la conecta otra ola.
+
+- **La colección arranca vacía.** `datos-reales/negocio/caracteristicas-de-prenda.json`
+  está en PENDIENTE: ninguna fuente dice DÓNDE está un doblez en la foto de un
+  modelo. Las pruebas usan fixtures en la eval, no el JSON real.
+- **Lo que sí dice el ERP se usa sin inventar.** Las instrucciones de taller
+  (`pvcatloxlin.obs`) nombran bolsas, cierres, cintas y costuras por posición,
+  sin geometría. Sirven para una cosa: si la posición pisa el detalle A
+  PROPÓSITO («SELLAR BOLSA», «QUEDARA SOBRE LA COSTURA DE LA BATA»), ese tipo
+  no avisa ahí (`tiposQueLaPosicionPisa`). No crean características.
+- **Los obstáculos de la calibración son PROPUESTO.** Las cajas medidas a ojo
+  sobre rejilla (`calibracion-por-modelo.generado.ts`) se convierten al vuelo en
+  características PROPUESTO: aviso ligero «sin validar», nunca detienen. No se
+  copian al JSON para no tener dos fuentes de la misma medida.
+- **Sólo REAL detiene o pide confirmación.** PROPUESTO baja a informativo y no
+  llega al cliente; PENDIENTE no entra al motor y se declara en `notas`.
+- **Escala estimada no bloquea.** Si la escala cm→foto de la posición es
+  estimada (`escalaDeLaPosicion().estimada`), un choque «impide» por polígono
+  pasa a pedir confirmación: el choque podría ser de la escala, no de la prenda.
+  Una regla por región completa sí bloquea (no depende de la escala).
+- **Sin escala no hay choque inventado.** Los polígonos no se evalúan y el
+  resultado lo dice (`sinEscala` + nota PENDIENTE).
+- **Tocar no es chocar.** Un logo que sólo comparte borde o vértice con el
+  detalle no avisa; el margen de 0.5 cm ya va dentro del rectángulo.
+- **Severidad por omisión de los tipos que Diego no nombró** (resorte, refuerzo,
+  tela con relieve, otra): informativo.
+- **La medida máxima que deja de chocar se redondea hacia abajo al milímetro**
+  y conserva la proporción del logo: lo que se promete no choca.
+- **La confirmación viaja como una línea de `pvpedobserv`**, con el estilo de las
+  notas de taller: «Aviso al cliente <modelo> <posición>: <línea> Informó
+  <quién>, <AAAA-MM-DD hh:mm>.». La fecha se escribe como se guardó (ISO, sin
+  zona del navegador) para que cliente y servidor den el mismo texto.
+
+---
+
 ## 2026-09-23 · El logotipo deja de ser una imagen
 
 ### El encargo
