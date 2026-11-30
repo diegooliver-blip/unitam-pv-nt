@@ -25,7 +25,11 @@ import {
   nombreFamilia,
   type Caso,
 } from "../../scripts/calibrar-modelos/auditar-choques";
-import { centroLibre, despejarDeObstaculos, vaEncimaDe } from "@/lib/obstaculos-de-la-prenda";
+import {
+  centroLibre,
+  despejarDeObstaculos,
+  vaEncimaDe,
+} from "@/lib/obstaculos-de-la-prenda";
 import { medidasDeLaVista } from "@/lib/calibracion-por-modelo";
 
 let fallas = 0;
@@ -54,34 +58,16 @@ async function main() {
   {
     const bolsa = { caja: [57, 30, 75, 51] as const };
     const d = despejarDeObstaculos({ x: 64, y: 31 }, 13, 1, [bolsa]);
-    if (!d || d.y + (13 / 2) * 0.75 > 30)
-      falla(`C6 el pecho sobre la boca de la bolsa no sube: ${JSON.stringify(d)}`);
+    if (!d || d.y + (13 / 2) * 0.75 > 30) falla(`C6 el pecho sobre la boca de la bolsa no sube: ${JSON.stringify(d)}`);
     else ok("C6 el pecho que cae en la boca de la bolsa sube arriba de ella");
-    const sinLugar = centroLibre(
-      50,
-      14,
-      14,
-      5,
-      [
-        [18, 17, 82, 20],
-        [38, 0, 62, 11.5],
-      ],
-      6,
-      7,
-    );
-    if (sinLugar)
-      falla(
-        `C6 un logotipo que no cabe en el canesú no debe cruzar su costura: ${JSON.stringify(sinLugar)}`,
-      );
+    const sinLugar = centroLibre(50, 14, 14, 5, [[18, 17, 82, 20], [38, 0, 62, 11.5]], 6, 7);
+    if (sinLugar) falla(`C6 un logotipo que no cabe en el canesú no debe cruzar su costura: ${JSON.stringify(sinLugar)}`);
     else ok("C6 un logotipo no cruza la costura del canesú para caber");
     const casos: [Parameters<typeof vaEncimaDe>, boolean][] = [
       [["bolsa", "LOGOTIPO EN BOLSA IZQUIERDA", "Bolsa izquierda"], true],
       [["bolsa", "BORDAR LOGOTIPO FRENTE IZQUIERDO ARRIBA DE LA BOLSA", "Pecho izquierdo"], false],
       [["bolsa", "LOGOTIPO LADO IZQUIERDO", "Pecho izquierdo"], false],
-      [
-        ["costura", "BORDAR LOGOTIPO CENTRADO EN LA COSTURA ENTRE LA BATA Y LA ESPALDA", "Espalda"],
-        true,
-      ],
+      [["costura", "BORDAR LOGOTIPO CENTRADO EN LA COSTURA ENTRE LA BATA Y LA ESPALDA", "Espalda"], true],
       [["costura", "BORDAR LOGOTIPO ESPALDA CENTRADO A 2CM DE LA COSTURA", "Espalda"], false],
       [["cuello", "BORDAR LOGOTIPO ESPALDA CENTRADO A 6 CM DEL CUELLO.", "Espalda"], false],
     ];
@@ -114,21 +100,16 @@ async function main() {
     for (const c of malosC.filter((c) => !CANESU_DE_BLUSA.test(c.descripcion)).slice(0, 15))
       console.log(`        ${linea(c)}`);
   } else ok(`C2 cuadrado al máximo: ${malosC.length} chocan (trinquete ${TRINQUETE_CUADRADO})`);
-  if (malosC.length < TRINQUETE_CUADRADO)
-    console.log(`  nota  baja TRINQUETE_CUADRADO a ${malosC.length}`);
+  if (malosC.length < TRINQUETE_CUADRADO) console.log(`  nota  baja TRINQUETE_CUADRADO a ${malosC.length}`);
 
   /* C3 */
   /* Trinquete declarado: la filipina FICSMCVE0808U trae del dibujo del NT el pecho izquierdo
    * (0801FV «ARRIBA DE LA BOLSA») 2.7 % más arriba que el derecho; ninguno pisa nada. */
   const PARES_DECLARADOS = new Set(["FICSMCVE0808U-frente"]);
-  const pares = paresDesalineados(horizontales).filter(
-    (p) => !PARES_DECLARADOS.has(p.split(":")[0]!),
-  );
+  const pares = paresDesalineados(horizontales).filter((p) => !PARES_DECLARADOS.has(p.split(":")[0]!));
   for (const p of pares) falla(`C3 ${p}`);
   if (!pares.length)
-    ok(
-      `C3 pechos izquierdo y derecho principales a la misma altura (declarados: ${[...PARES_DECLARADOS].join(", ")})`,
-    );
+    ok(`C3 pechos izquierdo y derecho principales a la misma altura (declarados: ${[...PARES_DECLARADOS].join(", ")})`);
 
   /* C4 */
   for (const modelo of ["CACSMC0A2203C", "CACSML0A2203C", "CAEJSMLJ68E9C", "OVISMLSB1740C"]) {
@@ -141,26 +122,17 @@ async function main() {
       continue;
     }
     const abajo = c.caja.cy + c.caja.alto / 2;
-    if (abajo > bolsa.y0)
-      falla(
-        `C4 ${modelo} ${c.clave}: el logotipo baja a ${abajo.toFixed(1)} y la bolsa empieza en ${bolsa.y0}`,
-      );
-    else
-      ok(
-        `C4 ${modelo} ${c.clave}: el logotipo termina en ${abajo.toFixed(1)}, arriba de la bolsa (${bolsa.y0})`,
-      );
+    if (abajo > bolsa.y0) falla(`C4 ${modelo} ${c.clave}: el logotipo baja a ${abajo.toFixed(1)} y la bolsa empieza en ${bolsa.y0}`);
+    else ok(`C4 ${modelo} ${c.clave}: el logotipo termina en ${abajo.toFixed(1)}, arriba de la bolsa (${bolsa.y0})`);
   }
 
   /* C5 */
   const sinCajas = horizontales.filter((c) => !c.obstaculosMedidos);
   if (sinCajas.length > TRINQUETE_SIN_CAJAS)
-    falla(
-      `C5 posiciones principales en fotos sin cajas de obstáculos: ${sinCajas.length} > ${TRINQUETE_SIN_CAJAS}`,
-    );
+    falla(`C5 posiciones principales en fotos sin cajas de obstáculos: ${sinCajas.length} > ${TRINQUETE_SIN_CAJAS}`);
   else {
     const porFam = new Map<string, number>();
-    for (const c of sinCajas)
-      porFam.set(nombreFamilia(c.modelo), (porFam.get(nombreFamilia(c.modelo)) ?? 0) + 1);
+    for (const c of sinCajas) porFam.set(nombreFamilia(c.modelo), (porFam.get(nombreFamilia(c.modelo)) ?? 0) + 1);
     ok(
       `C5 sin cajas medidas: ${sinCajas.length} (trinquete ${TRINQUETE_SIN_CAJAS}) · ${[...porFam].map(([f, n]) => `${f} ${n}`).join(", ")}`,
     );
