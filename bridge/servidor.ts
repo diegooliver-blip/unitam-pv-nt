@@ -541,6 +541,11 @@ export function crearServidor(
           decodeURIComponent(ruta.slice("/erp/cliente/".length, -"/pedidos".length)),
           Object.fromEntries(url.searchParams),
         );
+      else if (/^\/erp\/cliente\/[^/]+\/prendas$/.test(ruta))
+        salida = await servicio.prendasDelCliente(
+          decodeURIComponent(ruta.slice("/erp/cliente/".length, -"/prendas".length)),
+          Object.fromEntries(url.searchParams),
+        );
       else if (/^\/erp\/pedido\/[^/]+\/[^/]+\/hoja$/.test(ruta)) {
         const [, , , serie, folio] = ruta.split("/");
         salida = await servicio.hojaDelPedido(

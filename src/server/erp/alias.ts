@@ -9,6 +9,7 @@ import {
   PedidoDelErp,
   PosicionAgregadaDelErp,
   PosicionesDelErp,
+  PrendaCompradaDelErp,
   ProductoDelErp,
   TamanoLogoDelErp,
   TipoPrendaDeSku,
@@ -28,6 +29,7 @@ import {
   EntradaPedido,
   EntradaHistorialDelCliente,
   EntradaPedidosDelCliente,
+  EntradaPrendasDelCliente,
   EntradaPosiciones,
   EntradaSkuCorto,
   EntradaTamanoLogo,
@@ -206,6 +208,20 @@ export const historialDelCliente = createServerFn({ method: "GET" })
     return llamarApi(`/clientes/${seg(data.clave)}/pedidos`, {
       query: { todos: "1", ...consultaConSucursal("pedidosDelCliente") },
       esquema: sobre(z.array(PedidoEnLista)),
+      timeoutMs: TIMEOUTS_MS.detalle,
+      nullSi404: true,
+    });
+  });
+
+/** v44 · `GET /clientes/:clave/prendas?meses=` — lo que el cliente suele comprar. */
+export const prendasDelCliente = createServerFn({ method: "GET" })
+  .middleware([contextoDePlataforma])
+  .inputValidator(validarCon(EntradaPrendasDelCliente))
+  .handler(async ({ data }) => {
+    const { llamarApi, sobre, seg, TIMEOUTS_MS } = await api();
+    return llamarApi(`/clientes/${seg(data.clave)}/prendas`, {
+      query: { meses: data.meses ?? 24, ...consultaConSucursal("pedidosDelCliente") },
+      esquema: sobre(z.array(PrendaCompradaDelErp)),
       timeoutMs: TIMEOUTS_MS.detalle,
       nullSi404: true,
     });

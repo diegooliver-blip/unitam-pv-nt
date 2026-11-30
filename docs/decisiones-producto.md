@@ -137,3 +137,39 @@ su propia verificación, no como efecto secundario de otra tarea.
   "versión limpia de Diseño" no se puede medir si el trazador mejora o empeora.
 - **Qué telas admiten qué técnica** no está en ninguna tabla del ERP. Se buscó.
   Es una pregunta para Bordado.
+
+## v44 · decisiones autónomas · «Lo que suele comprar» (2026-11-30)
+
+Pedido de Diego: «mostrar de manera automática, en el catálogo, las prendas que ESE cliente en
+específico suele comprar». Lógica pura `src/lib/habituales.ts` (prueba `npm run datos:probar:habituales`),
+ruta de solo lectura `GET /clientes/:clave/prendas?meses=24` (`/erp/cliente/:clave/prendas` en directo),
+e2e `e2e/v44-p1-habituales.spec.ts`.
+
+- **Producto = modelo de 10** (estilo); el color es la variante (posiciones 11-12 del modelo de 13,
+  como `SUBSTRING(clave, 11, 2)` de spu_Pedidos_Sel). Una tarjeta curada de 10 también cuenta.
+- **Afinidad** = Σ por PEDIDO distinto que contiene el producto de 0.5^(días/180); ventana 24 meses;
+  desempate piezas y luego fecha. «Lo compra seguido» con ≥ 2 pedidos; «Compró la última vez» con 1.
+- **Color propuesto** = el de mayor puntaje que tenga tarjeta en el catálogo; si no, el siguiente.
+  En la ficha se cambia a un toque (los colores comprados primero, luego los demás del modelo).
+- **Tallas** = la curva de su compra más reciente, con la clave del ERP (0M, XL), igual que la ficha.
+  Nada de cantidades prellenadas.
+- **Cancelados**: fuera por `Pvcatestatus.Descripcion LIKE '%CANCEL%'`, la misma regla que
+  `esCancelada` (el catálogo de estatus no está en `conocimiento/`; no se supone un código).
+  **Prendas**: clase PT_ menos PT_CONCEPT, con el mismo ISNULL de tres `iv00101` que spu_Pedidos_Sel.
+- **Descontinuadas** (sin tarjeta para ningún color): no se muestran; van al reporte de la consola
+  (`[habituales] … sin equivalente en el catálogo`). **Agotadas**: al final y deshabilitadas.
+- **Dónde se ven**: no en una fila aparte. Una fila propia empujaba la rejilla fuera de la pantalla en
+  el iPad (medido 1080×810). Las tarjetas son las PRIMERAS celdas de la página 1 (después de
+  DIGITALIZACIÓN; hasta 8, y nunca toda la fila), con la MISMA `TarjetaPrenda` del catálogo, insignia y
+  razón («3 pedidos · último hace 20 días · azul marino, 0M a XL»). Arriba, un renglón
+  «Lo que suele comprar» con «Ver todas (n)» (la rejilla enseña sólo las habituales) y «Ocultar».
+  No se repiten abajo.
+- **Se ocultan** al buscar (las habituales llevan «Lo compra» y suben entre las de igual relevancia:
+  cobrable y con foto, antes del ranking general) y también con familia, género o vitrina elegidos.
+- **Carga**: se pide en paralelo desde el paso 1 (junto al historial), caché 10 min por cliente,
+  estado atado a la clave (otro cliente = nada del anterior). El catálogo no espera: línea de esqueleto
+  ≤ 2 s; luego chip «Lo que suele comprar (n)». Un fallo de esta ruta no pinta «ERP caído».
+- **Respaldo**: si el bridge no tiene la ruta (el de producción hasta reiniciarlo con este código), se
+  usan los modelos de `?n=5` (los últimos 5 pedidos). `?todos=1` no sirve: no trae modelos. En
+  respaldo la razón no dice tallas.
+- Precio: siempre el vigente de la lista del pedido (no se tocó `cargos.ts` ni `/api/cotizar`).

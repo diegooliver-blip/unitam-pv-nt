@@ -2889,3 +2889,6 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   servidores) no la alcanza ningún celular; sólo la VPN. En la compilación para IIS el QR lleva a la dirección
   pública (`VITE_URL_PUBLICA`), el celular sube ahí y el servidor de IIS lo recoge por `/api/relevo-logo` (de
   servidor a servidor). Requiere salida a internet (HTTPS) del servidor de IIS.
+- **2026-11-30 · «Lo que suele comprar»**: en cuanto se identifica al cliente, el catálogo pone primero
+  las prendas que ESE cliente suele comprar, con su color y tallas de siempre (decisiones v44 en
+  `docs/decisiones-producto.md`).

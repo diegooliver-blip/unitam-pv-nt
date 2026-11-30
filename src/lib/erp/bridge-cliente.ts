@@ -19,6 +19,7 @@ import {
   CompraAnterior,
   PedidoDelErp,
   PedidoEnLista,
+  PrendaCompradaDelErp,
   respuesta,
 } from "@/lib/erp/contrato-bridge";
 import { fuenteDeServerFns, type FuenteDelErp, type RecursoDelErp } from "@/lib/erp/fuente-del-erp";
@@ -37,6 +38,7 @@ import {
   type RutaAlBridge,
 } from "@/lib/erp/ruta-al-bridge";
 import { esServicioSinConfigurar, leerError } from "@/server/plataforma/errores";
+import { aplanarPrendas, comprasDesdeResumenes, type CompraDePrenda } from "@/lib/habituales";
 
 /* EL CLIENTE DEL BRIDGE DEL ERP (v41) · cómo la plataforma CONSUME el bridge.
  *
@@ -113,6 +115,7 @@ export const TIMEOUT_POR_RECURSO_MS: Record<RecursoDelErp, number> = {
   usoDeLogotiposDelCliente: DETALLE,
   pedidosDelCliente: DETALLE,
   historialDelCliente: DETALLE,
+  prendasDelCliente: DETALLE,
   pedido: DETALLE,
   /* Siete SELECT en paralelo (~1,2 s medido en PRUEBAS). */
   hojaDelPedido: CATALOGO,
@@ -217,6 +220,10 @@ function almacenPorOmision(): Almacen | null {
     return null;
   }
 }
+
+/** v44 · Recursos cuyo fallo no cambia el estado del bridge (la pastilla):
+ *  tienen respaldo propio. «Lo que suele comprar» cae a los resúmenes. */
+const RECURSOS_OPCIONALES: ReadonlySet<RecursoDelErp> = new Set(["prendasDelCliente"]);
 
 /** `/erp/clientes` y `/erp/cliente/:clave` nunca se copian a la tablet. El
  *  buscador de logotipos tampoco: hasta 300 renglones por término llenarían el
@@ -410,6 +417,9 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
         return null;
       }
       console.warn(`[erp] ${ruta}: ${err instanceof Error ? err.message : String(err)}`);
+      /* v44 · Un recurso OPCIONAL que falla (p. ej. el bridge aún no tiene la
+       * ruta) no pinta «ERP caído»: su pantalla cae a su respaldo y ya. */
+      if (RECURSOS_OPCIONALES.has(recurso)) return null;
       const copia = leerCopia(ruta, forma);
       const motivo = err instanceof ErrorDeRuta ? err.motivo : undefined;
       fijarEstado(
@@ -508,6 +518,14 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
         z.array(PedidoEnLista),
         "historialDelCliente",
         { clave: clave.trim() },
+      ),
+    /** v44 · «Lo que suele comprar»: lo comprado por modelo y talla. */
+    prendasDelCliente: (clave: string, meses = 24) =>
+      pedir(
+        `/erp/cliente/${encodeURIComponent(clave.trim())}/prendas?meses=${meses}`,
+        z.array(PrendaCompradaDelErp),
+        "prendasDelCliente",
+        { clave: clave.trim(), meses },
       ),
     /** v45 · El detalle de una compra para «Comprar otra vez». */
     pedido: (serie: string, folio: string) =>
@@ -948,6 +966,70 @@ export function useHistorialDelCliente(cliente: string | null) {
   );
   const reintentar = useCallback(() => setVuelta((v) => v + 1), []);
   return { ...r, reintentar };
+}
+
+/** v44 · «LO QUE SUELE COMPRAR» (Diego, 2026-11-30). Lo comprado por el
+ *  cliente en 24 meses (`/clientes/:clave/prendas`), en renglones planos para
+ *  `calcularHabituales`. Caché de 10 min por cliente. Si la ruta no contesta
+ *  (bridge sin la ruta nueva), RESPALDO: los modelos de sus últimos 5
+ *  resúmenes (`?n=5`, la misma llave que el historial; `?todos=1` no trae
+ *  modelos). El estado está ATADO a la clave: con otro cliente, lo del
+ *  anterior no se entrega nunca (ni un cuadro). `null` = no consultar. */
+export const CACHE_HABITUALES_MS = 10 * 60_000;
+export type HabitualesDelErp = {
+  compras: CompraDePrenda[];
+  origen: "prendas" | "resumenes";
+  /** Cuándo se leyó (ms): el «ahora» de la afinidad, fijo mientras dura la caché. */
+  ahora: number;
+};
+export function cargarComprasDelCliente(
+  clave: string,
+  reloj: () => number = Date.now,
+): Promise<HabitualesDelErp | null> {
+  const c = clave.trim().toUpperCase();
+  return consultar(
+    `cliente-prendas:${c}`,
+    async (): Promise<DelErp<HabitualesDelErp> | null> => {
+      const r = await bridge.prendasDelCliente(c);
+      if (r?.datos)
+        return {
+          ...r,
+          datos: { compras: aplanarPrendas(r.datos), origen: "prendas", ahora: reloj() },
+        };
+      const res = await consultar(
+        `cliente-pedidos:${c}:5`,
+        () => bridge.pedidosDelCliente(c, 5),
+        EDAD_MAXIMA_VOLATIL_MS,
+      );
+      if (!res?.datos) return null;
+      return {
+        ...res,
+        datos: { compras: comprasDesdeResumenes(res.datos), origen: "resumenes", ahora: reloj() },
+      };
+    },
+    CACHE_HABITUALES_MS,
+    reloj,
+  ).then((r) => r?.datos ?? null);
+}
+export function useComprasDelCliente(cliente: string | null): {
+  datos: HabitualesDelErp | null;
+  cargando: boolean;
+} {
+  const c = (cliente ?? "").trim().toUpperCase();
+  const llave = c && bridge.activo ? c : null;
+  const [estado, setEstado] = useState<{ llave: string; datos: HabitualesDelErp | null } | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!llave) return;
+    let vivo = true;
+    void cargarComprasDelCliente(llave).then((datos) => vivo && setEstado({ llave, datos }));
+    return () => {
+      vivo = false;
+    };
+  }, [llave]);
+  const listo = !!llave && estado?.llave === llave;
+  return { datos: listo ? estado.datos : null, cargando: !!llave && !listo };
 }
 
 /** Las claves de tamaño que el ERP acepta; `null` = no consultar. */
