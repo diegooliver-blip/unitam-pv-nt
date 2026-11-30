@@ -5,6 +5,50 @@ nadie tenga que deducirlo del código. Lo más reciente arriba.
 
 ---
 
+## v44 · decisiones autónomas
+
+### p9 · Sólo recortar (2026-11-30)
+
+**Orden de Diego:** quitar toda la edición de imagen y dejar sólo el recorte, que se guarde de verdad.
+
+**Causa raíz de «el recorte no se guarda de verdad»** (reproducida con un spec temporal contra
+`npm run dev` antes de arreglar):
+
+1. **La medida no seguía al recorte.** El píxel sí se guardaba (180×200 en el borrador), pero la
+   medida en la prenda se quedaba la de la imagen SIN recortar (13 × 8.7 cm, proporción 1.49, para un
+   recorte de proporción 0.9): la prenda, el precio por tamaño y el ERP seguían con el logotipo de antes.
+   Falló `expect(|1.494 − 0.9|).toBeLessThan(0.05)` → recibido 0.594.
+2. **La vía HD lo pisaba.** El guardado del arreglo no marcaba `editadoEnVivo`, así que la versión HD
+   del pipeline (que llega segundos después con fotos reales) volvía a escribir la imagen sin recortar.
+   El guardia era un `useRef` que además se pierde al desmontar. (Leído en `Logo.tsx`; no se dispara
+   con el arte inyectado del spec.)
+3. **Lo de Diseño seguía siendo lo de antes.** `arte.proceso` (recortada, recorte, vista con puntada →
+   transformacion.png, PDF) y la elección del arte/vector en memoria (`imagen.recortada` de la ficha)
+   eran del pipeline sobre la imagen sin recortar.
+4. **«Recortar a mano» de «Editar logotipo»** mandaba lo marcado al recorte automático, que volvía a
+   recortar a su modo: el resultado nunca medía el rectángulo.
+
+**Qué se hizo.** El recorte es una sola escritura (`Logo.guardarRecorte`): PNG nuevo → `fondoBase`/
+`logoNombre`, medida a la misma escala (`medidaTrasRecorte`), `anchoPx/altoPx`, contorno re-trazado,
+`proceso` con el recorte (sin vista con puntada; viaja «Así lo dejamos»), elección del arte «Recorte
+original, sin vectorizar» con el PNG recortado (el vector de la imagen entera ya no aplica). El
+respaldo es `arte.sinRecortar` y el rectángulo `arte.recorteDelUsuario`: este último (4 números, sobrevive
+siempre al borrador) apaga la HD y evita que el arte vuelva a pasar por el pipeline al recargar.
+
+**Recorte en el cliente con canvas, no en el servidor con sharp.** El IIS sirve por http://IP (sin
+contexto seguro) y el build de Node (.output) y Vercel no garantizan el binario nativo de sharp; además
+no haría falta red para algo que el navegador hace igual. Coordenadas en `naturalWidth/naturalHeight`
+(el navegador ya aplica EXIF al decodificar). Tope de 16 MP por lienzo (Safari de iPad no pinta más):
+un recorte mayor se reduce en proporción (la imagen de trabajo del pipeline ya viene ≤ 2000 px por
+lado, así que en la práctica no ocurre). El PNG vive en el borrador del pedido (`unitam:borrador`,
+tabla `artes`, una vez por data URL); si la cuota no alcanza se suelta primero el respaldo junto con
+la foto original, nunca el recorte. `pedido.json` no lleva el respaldo.
+
+**Medida a la misma escala, no «al máximo».** Recortar QUITA arte: lo que queda mide lo mismo en la
+prenda. Si se quiere más grande, se cambia la medida (o el tamaño en 4.3) como siempre.
+
+---
+
 ## 2026-09-23 · El logotipo deja de ser una imagen
 
 ### El encargo

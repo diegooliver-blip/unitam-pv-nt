@@ -42,7 +42,8 @@ import {
 } from "@/components/erp/bordado/portal/automatico/tipos";
 import { arteConAjuste, claveDeArte } from "@/components/flujo/ficha-del-pedido";
 import type { SalidaDelPortal } from "@/components/erp/bordado/portal/PortalDelLogotipo";
-import type { EleccionDelArte } from "@/lib/eleccion-del-arte";
+import { declaracionDelArte, type EleccionDelArte } from "@/lib/eleccion-del-arte";
+import type { CajaPx } from "@/lib/recorte-del-logotipo";
 import type { AvisoDeEtapa, LogotipoPreparado } from "@/lib/vector/preparar-logotipo";
 import {
   arteVectorialPorOmision,
@@ -330,7 +331,16 @@ export function Logo({
     const nueva =
       fondoFinal === "transparente" ? nuevoBase : await componerSobreFondo(nuevoBase, fondoFinal);
     saludados.current.add(nueva);
-    escribirArte({ fondoBase: nuevoBase, imagenAlNt: "dejamos" }, { logoNombre: nueva });
+    escribirArte(
+      {
+        fondoBase: nuevoBase,
+        imagenAlNt: "dejamos",
+        /* Imagen nueva: el respaldo del recorte era de la anterior. */
+        sinRecortar: undefined,
+        recorteDelUsuario: undefined,
+      },
+      { logoNombre: nueva },
+    );
     quitarArteDelPedido((e) => !e.generado && !!anterior && e.logoNombre === anterior, {
       logoNombre: nueva,
     });
@@ -373,8 +383,14 @@ export function Logo({
       const nueva = a.fondo === "transparente" ? base : await componerSobreFondo(base, a.fondo);
       saludados.current.add(nueva);
       const parche: Partial<ArteAjustado> = { fondoFinal: a.fondo, fondoBase: base };
-      /* Arte retocado: ya no es el de la vista con puntada. */
-      if (a.arte) parche.imagenAlNt = "dejamos";
+      /* Arte nuevo (la imagen del cliente): ya no es el de la vista con
+       * puntada, y el respaldo del recorte era del arte anterior. */
+      if (a.arte)
+        Object.assign(parche, {
+          imagenAlNt: "dejamos",
+          sinRecortar: undefined,
+          recorteDelUsuario: undefined,
+        });
       if (cambiaMedida)
         Object.assign(parche, { anchoCm: a.anchoCm, altoCm: a.altoCm, medidaFijada: true });
       try {
@@ -409,6 +425,97 @@ export function Logo({
     }
     soltar();
     onAlTamano?.();
+  };
+  /* «APLICAR RECORTE» (Diego, 2026-11-30: «solo permíteles RECORTAR la
+   * imagen, y que REALMENTE se guarde la imagen con el recorte»). Se recorta
+   * SIEMPRE la imagen de antes del primer recorte (`sinRecortar`, el respaldo
+   * intacto) y el PNG nuevo pasa a ser la imagen de trabajo de TODO lo de
+   * abajo en una sola escritura: `fondoBase` y `logoNombre` (prenda, estudio,
+   * JPG del ERP, PDF), la medida en cm a la misma escala, el contorno, el
+   * proceso (transformacion.png y ficha de Diseño) y la elección del arte. El
+   * vector de la imagen sin recortar ya no vale: se declara «sin vectorizar»
+   * con el PNG recortado. `editadoEnVivo` y `recorteDelUsuario` impiden que la
+   * vía HD, que llega tarde, lo pise con la imagen de antes (causa raíz del
+   * 30-nov junto con la medida, ver docs/decisiones-producto.md). */
+  const guardarRecorte = async (caja: CajaPx) => {
+    const anterior = el.logoNombre;
+    const actual = el.arte?.fondoBase ?? (anterior.startsWith("data:") ? anterior : "");
+    if (!actual) throw new Error("No hay imagen que recortar");
+    const respaldo = el.arte?.sinRecortar ?? actual;
+    if (
+      el.generado &&
+      !window.confirm(
+        "Este bordado ya se generó. Si recortas el logotipo habrá que generarlo y firmarlo otra vez. ¿Recortarlo?",
+      )
+    )
+      return;
+    const { recortarImagen, cargarImagen, medidaTrasRecorte } =
+      await import("@/lib/recorte-del-logotipo");
+    const r = await recortarImagen(respaldo, caja);
+    const previa = await cargarImagen(actual);
+    editadoEnVivo.current = true;
+    saludados.current.add(r.src);
+    const nueva =
+      fondoFinal === "transparente" ? r.src : await componerSobreFondo(r.src, fondoFinal);
+    saludados.current.add(nueva);
+    /* La escala del arte no cambia: lo que se quitó deja de medir. `actual`
+     * puede ser ya un recorte del respaldo (mismos px), así que se mide la
+     * caja contra la imagen vigente. */
+    const cm = medidaTrasRecorte(
+      el.arte?.anchoCm ?? anchoDelArte,
+      el.arte?.altoCm ?? altoDelArte,
+      { ancho: previa.naturalWidth, alto: previa.naturalHeight },
+      { ancho: r.caja.ancho, alto: r.caja.alto },
+    );
+    const parche: Partial<ArteAjustado> = {
+      fondoBase: r.src,
+      sinRecortar: respaldo,
+      recorteDelUsuario: r.caja,
+      imagenAlNt: "dejamos",
+      anchoPx: r.ancho,
+      altoPx: r.alto,
+      ...(cm ?? {}),
+      ...(el.arte?.proceso
+        ? { proceso: { ...el.arte.proceso, recortada: r.src, recorte: nueva, conPuntada: null } }
+        : {}),
+    };
+    try {
+      const { ajustarLogotipo } = await import("@/lib/logo-imagen");
+      const t = await ajustarLogotipo(r.src, {
+        tipo: 1,
+        aro: el.arte?.aro ?? "auto",
+        catalogoHilos: [],
+        observaciones: "",
+        descripcion: "",
+        tecnica: "Bordado",
+        soloElArte: true,
+      });
+      if (t.vertices.length >= 3)
+        Object.assign(parche, {
+          vertices: t.vertices,
+          segmentos: t.segmentos,
+          confianza: t.confianza,
+        });
+    } catch {
+      /* Sin contorno nuevo se queda el que había (`ContornoDelNt`). */
+    }
+    escribirArte(parche, { logoNombre: nueva });
+    /* Las demás posiciones con el MISMO arte siguen al recorte (como el fondo). */
+    quitarArteDelPedido((e) => !e.generado && !!anterior && e.logoNombre === anterior, {
+      logoNombre: nueva,
+    });
+    /* Lo que Diseño recibe deja de ser el vector/PNG de la imagen sin recortar. */
+    setArteVectorial(null);
+    eleccionDelPipeline.current = null;
+    setEleccionDelArte({
+      arte: "recorte-original",
+      confianzaDelVector: null,
+      veredictoDelVector: null,
+      vectorRechazado: false,
+      png: nueva,
+      declaracion: declaracionDelArte("recorte-original", null),
+      en: new Date().toISOString(),
+    });
   };
   /* LA BÚSQUEDA Y LOS LOGOTIPOS DEL CLIENTE YA NO VIVEN AQUÍ. Los tiene
    * `DeDondeSale`, que es la pantalla que los enseña: tenerlos también en este
@@ -1007,7 +1114,12 @@ export function Logo({
      * la misma imagen; sólo el arte crudo que llegó de fuera se trabaja. El
      * borrador en disco NO guarda `arte.proceso` (`sinProceso`): también cuentan
      * la foto original guardada y el mapa de hilos ya confirmado. */
-    if (el.arte?.proceso?.recortada || el.arte?.recibidaDelCliente || el.mapaHilos) {
+    if (
+      el.arte?.proceso?.recortada ||
+      el.arte?.recibidaDelCliente ||
+      el.arte?.recorteDelUsuario ||
+      el.mapaHilos
+    ) {
       saludados.current.add(arteSrc);
       return;
     }
@@ -1125,6 +1237,8 @@ export function Logo({
   useEffect(() => {
     const meta = vistaHD.arte;
     if (!meta || hdAplicado.current === meta || el.generado || editadoEnVivo.current) return;
+    /* Un recorte aplicado manda sobre la HD (que es de la imagen sin recortar). */
+    if (el.arte?.recorteDelUsuario) return;
     if (!esArteIncrustado(el.logoNombre)) return;
     hdAplicado.current = meta;
     const arte: ArteAjustado = { ...(arteDelBordado ?? ARTE_SIN_CONTORNO), hd: meta };
@@ -1168,6 +1282,7 @@ export function Logo({
     vistaHD.aceptada,
     hd.png,
     el.generado,
+    el.arte?.recorteDelUsuario,
     el.logoNombre,
     arteDelBordado,
     onAjusteDelBordado,
@@ -1187,6 +1302,7 @@ export function Logo({
     const recorte = auto?.foto;
     const limpio = auto?.resultado?.recortada;
     if (!recorte || !limpio || vistaHD.arte || el.generado || editadoEnVivo.current) return;
+    if (el.arte?.recorteDelUsuario) return;
     if (!esArteIncrustado(el.logoNombre)) return;
     const corrida = corridaHD(recorte, limpio);
     if (!corrida) return;
@@ -1457,18 +1573,8 @@ export function Logo({
     <EditarLogotipo
       original={fotoDelCliente}
       nombre={el.descripcion?.trim() || "Arte del cliente"}
-      cajaGuardada={el.arte?.cajaDelUsuario ?? null}
       generadas={generadasConElArte(partidas, el.logoNombre)}
       onCerrar={() => setEditando(false)}
-      onRecortar={(recortada, caja) => {
-        setEditando(false);
-        retener();
-        trabajarLaFoto(recortada, origenDeLaFoto, {
-          original: fotoDelCliente,
-          caja,
-          edicion: { anterior: el.logoNombre },
-        });
-      }}
       onAutomatico={() => {
         setEditando(false);
         retener();
@@ -1581,6 +1687,11 @@ export function Logo({
             mapa={mapaLeido}
             guardando={guardandoArreglo}
             onGuardar={(a) => void guardarArreglo(a)}
+            recorte={{
+              src: el.arte?.sinRecortar ?? el.arte?.fondoBase ?? src,
+              caja: el.arte?.sinRecortar ? (el.arte.recorteDelUsuario ?? null) : null,
+            }}
+            onRecortar={guardarRecorte}
             {...(fotoDelCliente
               ? {
                   onReconstruir: () => {

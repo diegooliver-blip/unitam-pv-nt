@@ -2879,6 +2879,11 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   o una luz sin aplicar, y al guardar el arte nuevo se escribe en la elección y en el borrador. Sin
   red ni `crypto.subtle`/`randomUUID`: funciona por `http://<ip>` del IIS. La reconstrucción ya no
   truena sin `crypto.subtle` (huella FNV de respaldo, sólo llave de caché). Prueba: `e2e/v97-arreglo-guarda.spec.ts`.
+- **REEMPLAZADO EL 2026-11-30 por orden de Diego** («actualmente la plataforma tiene una pestaña que es para
+  ajustar una imagen, quiero que elimines toda esa pestaña, no quiero que las personas puedan editar la imagen
+  en la plataforma, solo permíteles RECORTAR la imagen, y que REALMENTE se guarde la imagen con el recorte que
+  hizo el usuario»). «Retocar aquí» (brillo, contraste, quitar bordes, quitar fondo blanco, girar, voltear,
+  deshacer), `arreglo-local.ts` y `v97-arreglo-guarda.spec.ts` se retiraron; ver la entrada del 2026-11-30.
 ## 2026-11-25 (noche 3) · Barrido del arrastre
 
 - Diego: «BARRIDO COMPLETO de la función de arrastre y asignación… asignando cada cosa EXACTAMENTE en la posición que se desee». Matriz permanente `e2e/v98-barrido-arrastre.spec.ts` (ratón, 1536×730, clave exacta en `unitam:borrador` y la marca `[data-se-mueve]` de esa clave dentro de la prenda), en camisa CACSML0A2203C y playera PLCSTPCJ6316C: `npx playwright test -c e2e/v98.config.ts` contra un build levantado (REPRO_URL).
@@ -2931,3 +2936,22 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   un doble toque es un paso; tras el folio, atrás es pedido nuevo (por replace: el pedido enviado no
   queda en el historial); en el primer nodo no hay «Atrás»; el de la pantalla dice su destino en
   letra menor («Atrás · Prendas»). e2e `v44-p4-atras.spec.ts`.
+## 2026-11-30 · Sólo recortar, y el recorte se guarda de verdad
+
+- **La persona ya no edita la imagen: sólo la RECORTA** (Diego: «quiero que elimines toda esa pestaña, no
+  quiero que las personas puedan editar la imagen en la plataforma, solo permíteles RECORTAR la imagen, y que
+  REALMENTE se guarde la imagen con el recorte que hizo el usuario»). Fuera del arreglo: brillo, contraste,
+  quitar bordes, quitar fondo blanco, girar, voltear, deshacer (`arreglo-local.ts` borrado) y, en «Editar
+  logotipo», «Recortar a mano» (volvía a pasar lo marcado por el recorte automático y no respetaba el
+  rectángulo). Quedan «Volver a pasar el recorte automático» y «Usar la imagen del cliente tal cual», que no
+  editan la imagen. Los ajustes AUTOMÁTICOS del pipeline siguen, sin exponerse.
+- **Una sola herramienta: «Recortar»** en el arreglo (`RecorteDelLogotipo.tsx`, `src/lib/recorte-del-logotipo.ts`):
+  rectángulo con 4 esquinas y 4 lados arrastrables (asas de 44 px), se mueve entero, relación libre, cuadrícula de
+  tercios mientras se arrastra, «Restablecer», «Cancelar» y «Aplicar recorte». Mínimo 32 px por lado. Abre con la
+  caja de la tinta propuesta; «Volver a recortar» abre la imagen ORIGINAL (sin recortar) con el último rectángulo.
+- **«Aplicar recorte» guarda en el pedido en ese momento**: un PNG nuevo (sin pérdida) con exactamente los píxeles
+  del rectángulo pasa a ser la imagen de trabajo (prenda, estudio, PDF, ficha de Diseño, transformacion.png y el
+  JPG al ERP). La medida en cm sigue la escala del arte, el contorno se vuelve a trazar, la vía HD ya no lo pisa y
+  sobrevive a recargar y a Atrás/adelante. El original queda como respaldo (`arte.sinRecortar`) y nunca viaja
+  aguas abajo. Prueba: `e2e/v44-p9-recorte.spec.ts`.
+

@@ -215,7 +215,8 @@ export function guardarBorrador(b: Omit<Borrador, "v" | "en">): void {
   }
 }
 
-/** Las partidas sin la foto original del cliente (`arte.recibidaDelCliente`):
+/** Las partidas sin la foto original del cliente (`arte.recibidaDelCliente`)
+ *  ni el respaldo del recorte (`arte.sinRecortar`):
  *  el segundo intento de `guardarBorrador` cuando la cuota no alcanza. */
 export function sinRecibidaDelCliente(partidas: readonly Partida[]): Partida[] {
   return partidas.map((p) => ({
@@ -224,8 +225,10 @@ export function sinRecibidaDelCliente(partidas: readonly Partida[]): Partida[] {
       ...r,
       elecciones: Object.fromEntries(
         Object.entries(r.elecciones).map(([pos, e]) => {
-          if (!e.arte?.recibidaDelCliente) return [pos, e];
-          const { recibidaDelCliente: _fuera, ...arte } = e.arte;
+          if (!e.arte?.recibidaDelCliente && !e.arte?.sinRecortar) return [pos, e];
+          /* El respaldo del recorte también se suelta: sin él, «Volver a
+           * recortar» parte del recorte vigente (el rectángulo sí se queda). */
+          const { recibidaDelCliente: _fuera, sinRecortar: _respaldo, ...arte } = e.arte;
           return [pos, { ...e, arte }];
         }),
       ),
