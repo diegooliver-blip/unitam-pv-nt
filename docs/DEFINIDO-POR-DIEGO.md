@@ -2889,3 +2889,13 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   servidores) no la alcanza ningún celular; sólo la VPN. En la compilación para IIS el QR lleva a la dirección
   pública (`VITE_URL_PUBLICA`), el celular sube ahí y el servidor de IIS lo recoge por `/api/relevo-logo` (de
   servidor a servidor). Requiere salida a internet (HTTPS) del servidor de IIS.
+
+## 2026-11-30 · Atrás al paso inmediato anterior (v44 · P4)
+
+- Diego: «Revisar el funcionamiento completo de los botones de ATRAS, para no confundir y que me
+  regrese al paso inmediato de atrás». Atrás (botón de la pantalla, flecha, botón del navegador y
+  gesto de Safari en iPad) regresa siempre al nodo inmediato anterior sin perder lo capturado; hojas,
+  carrito y preguntas se cierran primero. Un solo servicio con pila explícita (`src/lib/atras.tsx`);
+  un doble toque es un paso; tras el folio, atrás es pedido nuevo (por replace: el pedido enviado no
+  queda en el historial); en el primer nodo no hay «Atrás»; el de la pantalla dice su destino en
+  letra menor («Atrás · Prendas»). e2e `v44-p4-atras.spec.ts`.

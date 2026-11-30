@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { reducido } from "@/lib/motion";
-import { ArrowLeft, Check } from "lucide-react";
+import { Check } from "lucide-react";
+import { BotonAtras } from "../BotonAtras";
 import { usePedido } from "@/lib/pedido-erp";
 import { faltanDigitalizaciones, motivoDigitalizacion } from "@/lib/digitalizacion";
 import { faltaExistencia, motivoExistencia } from "@/lib/existencia";
@@ -47,10 +48,7 @@ export function BarraCierre({
   return (
     <>
       <div className="mt-6 flex flex-wrap gap-3">
-        <button type="button" onClick={onAtras} data-variante="suave" className="tela-boton-hilo">
-          <ArrowLeft className="size-4" />
-          Atrás
-        </button>
+        <BotonAtras onClick={onAtras} />
         <button
           type="button"
           onClick={() => void confirmar()}

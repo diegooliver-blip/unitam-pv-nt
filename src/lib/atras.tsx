@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 
 /* ATRÁS DE VERDAD · un paso, no hasta el principio.
  *
@@ -50,8 +58,9 @@ export type NivelAtras = {
 
 type Api = {
   registrar: (nivel: React.RefObject<NivelAtras>) => () => void;
-  /** Retrocede un paso donde toque. Siempre hace algo. */
-  volver: () => void;
+  /** Retrocede un paso donde toque. Recibe el evento del toque, si lo hay,
+   *  para el candado del doble toque. */
+  volver: (toque?: unknown) => void;
 };
 
 const Ctx = createContext<Api | null>(null);
@@ -73,7 +82,17 @@ export function useRegistroAtras(fondo: () => void): Api {
     };
   }, []);
 
-  const volver = useCallback(() => {
+  const volver = useCallback((toque?: unknown) => {
+    /* CANDADO (v44 · P4, H7 medido: un doble toque retrocedía DOS nodos). */
+    if (esToqueRepetido(toque)) return;
+    /* Un atrás que se queda en el mismo nodo (cancelar una pregunta, un
+     * sub-paso sin número propio) no deja la marca puesta para el avance de
+     * después: se olvida sola. */
+    retrocediendo = true;
+    const vez = ++vecesAtras;
+    window.setTimeout(() => {
+      if (vez === vecesAtras) retrocediendo = false;
+    }, 1000);
     /* UNA PREGUNTA ABIERTA ES LA CAPA DE MÁS ARRIBA (Diego, 2026-10-23: «que
      * me regrese inmediatamente al paso anterior»). Con la alarma de salir del
      * estudio o cualquier «¿seguro?» (`ConfirmarAccion`) en pantalla, el atrás
@@ -158,11 +177,22 @@ export function useAtrasDelNavegador(volver: () => void): void {
       if (estado[CENTINELA]) return;
       const indice = typeof estado[INDICE] === "number" ? estado[INDICE] : 0;
       try {
-        h.pushState({ ...estado, [INDICE]: indice + 1, [CENTINELA]: true }, "");
+        /* La centinela lleva el nodo vivo y la pila: una recarga la rehidrata. */
+        h.pushState(
+          {
+            ...estado,
+            [INDICE]: indice + 1,
+            [CENTINELA]: true,
+            [NODO]: pila.at(-1)?.id ?? null,
+            [PILA]: pila,
+          },
+          "",
+        );
       } catch {
         /* Un navegador que no deja escribir el historial: queda solo la flecha. */
       }
     }
+    rehidratarPila();
     function alPop() {
       const estado = (h.state ?? {}) as Record<string, unknown>;
       /* Adelante hacia la centinela no es un paso del flujo. */
@@ -174,4 +204,176 @@ export function useAtrasDelNavegador(volver: () => void): void {
     window.addEventListener("popstate", alPop);
     return () => window.removeEventListener("popstate", alPop);
   }, []);
+}
+
+/* ── LA PILA EXPLÍCITA DE NODOS (v44 · P4, Diego 2026-11-30) ─────────────────
+ *
+ * «Que me regrese al paso inmediato de atrás.» Los niveles de arriba saben
+ * CÓMO retroceder dentro de cada pantalla; la pila dice DÓNDE se ha estado.
+ * Un nodo es lo que la persona ve: el paso marcado (`useMarcarPaso`) más su
+ * sub-nodo (`useSubNodo`: el turno del alta, la página del catálogo, la hoja
+ * de la prenda) o la capa del carrito. Avanzar empuja un nodo; atrás saca
+ * exactamente uno. Un salto hacia un nodo ya visitado (el hilo del pedido,
+ * una alarma que regresa) recorta la pila hasta él: el siguiente atrás no
+ * reabre lo que quedó adelante.
+ *
+ * Vive en la sesión: en `sessionStorage` y en el `history.state` de la
+ * centinela, así que una recarga a media captura la rehidrata. El historial
+ * sigue teniendo UNA centinela, no una entrada por nodo: el «adelante» del
+ * navegador no puede rehacer un paso (reabriría estados que ya no existen) y
+ * el gesto de Safari en iPad haría deslizar instantáneas viejas de la misma
+ * URL. Cada pop del navegador pasa por `volver()` —el mismo de la flecha y del
+ * «Atrás» de la pantalla— y la centinela se repone. */
+
+export type NodoNav = { id: string; etiqueta: string };
+
+/** CANDADO DEL DOBLE TOQUE. El segundo toque de un doble toque es el mismo
+ *  gesto, no otro paso: el navegador lo cuenta en `detail` (2, 3…). Un reloj
+ *  no servía: el paso se pinta en milisegundos y el segundo toque ya llegaba
+ *  con el nodo nuevo (medido: catálogo → factura → correo); y un reloj largo
+ *  se comía dos toques deliberados seguidos. Un paso por toque, sin saltos. */
+export function esToqueRepetido(toque: unknown): boolean {
+  const d = (toque as { detail?: unknown } | null | undefined)?.detail;
+  return typeof d === "number" && d > 1;
+}
+
+const NODO = "__unitamNodo";
+const PILA = "__unitamPila";
+const LLAVE_PILA = "unitam:pila-atras";
+/** Un toque más rápido que esto tras otro atrás no retrocede otra vez. */
+const TOPE = 60;
+
+let pila: NodoNav[] = [];
+let rehidratada = false;
+let retrocediendo = false;
+let vecesAtras = 0;
+const oyentes = new Set<() => void>();
+const avisar = () => oyentes.forEach((f) => f());
+
+const esCapa = (n: NodoNav | undefined) => !!n && /·(carrito|hoja)$/.test(n.id);
+
+function esNodo(x: unknown): x is NodoNav {
+  const n = x as NodoNav | null;
+  return !!n && typeof n.id === "string" && typeof n.etiqueta === "string";
+}
+
+function rehidratarPila(): void {
+  if (rehidratada || typeof window === "undefined") return;
+  rehidratada = true;
+  try {
+    const delHistorial = (window.history.state as Record<string, unknown> | null)?.[PILA];
+    const crudo: unknown = Array.isArray(delHistorial)
+      ? delHistorial
+      : JSON.parse(window.sessionStorage.getItem(LLAVE_PILA) ?? "[]");
+    if (Array.isArray(crudo)) pila = crudo.filter(esNodo).slice(-TOPE);
+  } catch {
+    pila = [];
+  }
+}
+
+function guardarPila(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(LLAVE_PILA, JSON.stringify(pila));
+  } catch {
+    /* sin storage: la pila vive lo que viva la página */
+  }
+  try {
+    const h = window.history;
+    const estado = (h.state ?? {}) as Record<string, unknown>;
+    /* Sólo se reescribe la centinela (replace, nunca push): fuera del flujo de
+     * "/" no hay centinela y el historial no se toca. */
+    if (estado[CENTINELA])
+      h.replaceState({ ...estado, [NODO]: pila.at(-1)?.id ?? null, [PILA]: pila }, "");
+  } catch {
+    /* historial de solo lectura */
+  }
+  avisar();
+}
+
+/** La ruta la llama cada vez que cambia lo que se ve. */
+export function fijarNodo(n: NodoNav): void {
+  rehidratarPila();
+  const tope = pila.at(-1);
+  if (tope?.id === n.id) {
+    if (tope.etiqueta !== n.etiqueta) {
+      pila = [...pila.slice(0, -1), n];
+      guardarPila();
+    }
+    return;
+  }
+  const ya = pila.findIndex((x) => x.id === n.id);
+  /* Regresar (o saltar) a un nodo ya visitado recorta la pila hasta él.
+   * Atrás hacia un nodo que no se pisó al avanzar (del cierre se entra al
+   * estudio por 4.3; su 4.2 no estaba en la pila): sale el tope y entra él.
+   * Una capa (carrito, hoja de la prenda) que se cerró al avanzar tampoco se
+   * queda: atrás no reabre un carrito que ya se dejó atrás. */
+  if (ya >= 0) pila = pila.slice(0, ya + 1);
+  else if (retrocediendo || esCapa(tope)) pila = [...pila.slice(0, -1), n];
+  else pila = [...pila, n].slice(-TOPE);
+  retrocediendo = false;
+  guardarPila();
+}
+
+/** Pedido nuevo (bienvenida limpia o «Siguiente cliente»): la pila se vacía. */
+export function vaciarPila(): void {
+  rehidratada = true;
+  pila = [];
+  retrocediendo = false;
+  guardarPila();
+}
+
+function suscribir(f: () => void) {
+  oyentes.add(f);
+  return () => {
+    oyentes.delete(f);
+  };
+}
+const leerPila = () => pila;
+const SIN_PILA: NodoNav[] = [];
+
+/** La pila viva (para quien pinte «Atrás · destino» o la depure). */
+export function usePilaAtras(): NodoNav[] {
+  return useSyncExternalStore(suscribir, leerPila, () => SIN_PILA);
+}
+
+/** A dónde lleva el atrás: el nodo de abajo del tope. Sin él (primer nodo)
+ *  no se muestra «Atrás». */
+export function useDestinoAtras(): { visible: boolean; etiqueta: string | null } {
+  const p = usePilaAtras();
+  const previo = p.length > 1 ? p[p.length - 2] : undefined;
+  return { visible: previo !== undefined, etiqueta: previo?.etiqueta ?? null };
+}
+
+/* EL SUB-NODO de una pantalla con pasos que comparten número (los turnos del
+ * alta son todos «2», las páginas del catálogo son todas «3»). Lo lee la ruta
+ * para armar el id del nodo; el último que se monta gana, como la marca. */
+let subNodo: { id: number; sub: string } | null = null;
+let siguienteSub = 0;
+const leerSubNodo = () => subNodo?.sub ?? "";
+export function useSubNodo(sub: string | null): void {
+  useEffect(() => {
+    if (!sub) return;
+    const id = ++siguienteSub;
+    subNodo = { id, sub };
+    avisar();
+    return () => {
+      if (subNodo?.id !== id) return;
+      subNodo = null;
+      avisar();
+    };
+  }, [sub]);
+}
+export function useSubNodoVivo(): string {
+  return useSyncExternalStore(suscribir, leerSubNodo, () => "");
+}
+
+/* NAVEGAR A UN PASO DESDE FUERA (la herramienta `navegar` de RENO). No mueve
+ * la pantalla por su cuenta: lo pide a la ruta, que usa los mismos caminos del
+ * hilo, y el nodo nuevo entra a la pila como cualquier avance. */
+export const NAVEGAR_A = "unitam:navegar-a";
+export type PasoNavegable = "bienvenida" | "cliente" | "prendas" | "bordado" | "cerrar";
+export function pedirNavegacion(paso: PasoNavegable): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent<PasoNavegable>(NAVEGAR_A, { detail: paso }));
 }

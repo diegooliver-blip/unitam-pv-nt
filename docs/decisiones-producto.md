@@ -137,3 +137,55 @@ su propia verificación, no como efecto secundario de otra tarea.
   "versión limpia de Diseño" no se puede medir si el trazador mejora o empeora.
 - **Qué telas admiten qué técnica** no está en ninguna tabla del ERP. Se buscó.
   Es una pregunta para Bordado.
+
+## v44 · decisiones autónomas
+
+### P4 · Atrás al paso inmediato anterior (2026-11-30)
+
+Orden de Diego: «Revisar el funcionamiento completo de los botones de ATRAS, para
+no confundir y que me regrese al paso inmediato de atrás». Matriz medida con
+`e2e/v44-p4-atras.spec.ts` contra `vite dev` (nodo × pantalla/flecha/navegador).
+
+- **Diagnóstico (antes):** de las filas medidas, dos fallaban de verdad. H7
+  confirmada: un doble toque en Atrás retrocedía DOS nodos (catálogo → correo,
+  saltándose factura). H6 confirmada: tras el folio el atrás del navegador se
+  quedaba en el comprobante sin hacer nada. Descartadas: H1 (el router sólo tiene
+  "/"; los sub-pasos viven en estado y el historial tiene UNA centinela, así que
+  no se mezclan), H2 (no hay `navigate`/`redirect` del router en `src/`; la
+  centinela y la pila sólo escriben con `replaceState`), H3 (carrito, hoja de
+  prenda y «¿seguro?» se cierran primero), H4 (el cierre regresa a 3 sin bordado
+  y a 4.3 con bordado), H5 (las partidas siguen en el borrador tras cada atrás).
+- **Un solo servicio** (`src/lib/atras.tsx`): los niveles siguen diciendo CÓMO se
+  retrocede dentro de cada pantalla (no se reescribió 4.3 → 4.2 → 4.1 ni la
+  alarma de salida, que son DEFINIDO); encima vive una **pila explícita de
+  nodos** (`fijarNodo`, `usePilaAtras`, `useDestinoAtras`). Nodo = paso marcado +
+  sub-nodo (`useSubNodo`: turno del alta, página del catálogo, hoja) o la capa del
+  carrito. Avanzar empuja; atrás saca uno; un salto a un nodo visitado recorta; una
+  capa que se cerró al avanzar no se queda en la pila.
+- **Una centinela, no una entrada de historial por nodo.** La pila viaja en el
+  `history.state` de la centinela (y en `sessionStorage`) y se rehidrata al
+  recargar. No se hace `pushState` por nodo: el «adelante» del navegador no
+  puede rehacer un paso (reabriría estados que ya no existen) y el gesto de
+  Safari mostraría instantáneas viejas de la misma URL. El popstate (botón del
+  navegador y gesto del iPad) pasa por el mismo `volver()` que la flecha y el
+  «Atrás» de la pantalla.
+- **Candado del doble toque por `event.detail`, no por reloj.** Un reloj de
+  300–350 ms no sirvió: el paso se pinta en milisegundos (el segundo toque ya
+  llegaba con el nodo nuevo) y un reloj largo se come dos toques deliberados
+  seguidos. El segundo toque de un doble toque trae `detail ≥ 2` y se ignora.
+- **Tras el folio**, atrás (navegador y el «Atrás» del comprobante) es «Siguiente
+  cliente» (`location.replace("/")`): el pedido enviado no queda en el historial.
+  La flecha del encabezado sigue apagada con folio (cero cambios visuales al
+  encabezado).
+- **«Atrás · destino»**: los «Atrás» de pantalla (catálogo, estudio, cierre) usan
+  `BotonAtras`: misma etiqueta y lugar, destino en letra menor, nombre accesible
+  «Atrás» (no rompe pruebas ni lectores) y `data-destino`. En el primer nodo no se
+  muestra.
+- **RENO `navegar`** entra por `pedirNavegacion` (`src/lib/reno/navegar.ts` →
+  evento `unitam:navegar-a` → caminos del hilo en la ruta). Hoy ningún componente
+  ejecuta en la tablet las acciones de RENO; el adaptador queda listo.
+- **Firma:** no se tocó `lib/firmas.ts`; mirar sin editar conserva la firma y
+  editar la invalida (`v36-firma-invalidacion`, `v54-atras-desde-la-firma` en
+  verde).
+- **Pendiente en dispositivo:** video del gesto de deslizar de Safari en iPad y
+  confirmar que iPadOS cuenta `detail = 2` en el doble toque.
