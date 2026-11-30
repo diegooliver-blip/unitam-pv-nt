@@ -150,8 +150,17 @@ export function bytesDeDataUrl(dataUrl: string): Uint8Array | null {
  *  que dar el mismo hash que se enseñó en pantalla. */
 export async function sha256DeDataUrl(dataUrl: string): Promise<Huella> {
   const bytes = bytesDeDataUrl(dataUrl);
-  /* Sin base64 se hashea la cadena tal cual: siempre hay huella real. */
-  return sha256Hex(bytes ?? dataUrl);
+  /* Sin base64 no hay archivo que hashear: no se inventa una huella (la de la
+   * cadena no es la del PNG). Sin crypto.subtle sí hay huella: sha256Hex cae a
+   * la implementación en JS puro (IIS por http://IP). */
+  if (!bytes) {
+    return {
+      hex: SIN_HUELLA,
+      calculada: false,
+      aviso: "El PNG de la previsualización no viene en base64: no hay archivo que hashear.",
+    };
+  }
+  return sha256Hex(bytes);
 }
 
 /* ── La captura de la previsualización sobre la prenda ─────────────────────
