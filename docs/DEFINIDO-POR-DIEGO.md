@@ -3064,3 +3064,16 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   al soltar en el punto. Sustituye la entrada «3 posiciones más usadas» de v44 P5.
 - **Sin avisos «sin validar» de las cajas de obstáculos** (Diego: «no me debería de mostrar ese recuadro rojo en el
   pecho, no es real»). Sólo avisan las características capturadas en el panel `/interno/caracteristicas`.
+
+## 2026-11-30 (noche 5) · Velocidad: compresión, catálogo sin cola y adornos quietos
+
+- **«¿Por qué está tan lenta?»** (Diego, 30-nov). Medido en `http://172.16.0.17:50797`:
+  - el servidor mandaba todo SIN comprimir (4.5 MB contra 0.9 MB): ahora Nitro guarda `.br`/`.gz` y los entrega
+    (`vite.config.ts`, `compressPublicAssets`);
+  - la búsqueda de clientes (`spu_pvuClientes_Lkp`) tardaba 1.5–20 s: el bridge usa SELECT con índice
+    (`bridge/clientes-rapido.ts`), 0.05–0.6 s;
+  - el catálogo pedía 24 artículos al ERP a la vez y las fotos esperaban 1.6–2 s en la fila del navegador: ahora van
+    de 2 en 2 (`bridge-cliente.ts`, `enFila`); del cliente al catálogo bajó de 4.7 s a ~1.3 s;
+  - los adornos que nunca paraban (fondo de tela, luces e hilos del escenario, prendas y pines que flotan, burbujas
+    sin fin) se quedan quietos (`styles-fluidez.css`, `TelaViva.tsx` FONDO_ANIMADO = false). Las transiciones al
+    tocar y al entrar a una pantalla siguen.

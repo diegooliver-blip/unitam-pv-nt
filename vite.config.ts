@@ -204,7 +204,12 @@ export default defineConfig(({ command }) => ({
       server: { entry: "server" },
     }),
     viteReact(),
-    nitro(),
+    /* COMPRESIÓN (2026-11-30, «¿por qué está tan lenta?»): en IIS el servidor
+     * mandaba todo sin comprimir (4.5 MB contra 0.9 MB en Vercel) y las fotos
+     * chicas del catálogo esperaban 1.6 s en la fila de conexiones detrás de los
+     * JS grandes. Nitro guarda .br y .gz al compilar y los entrega según el
+     * Accept-Encoding del navegador. */
+    nitro({ compressPublicAssets: { gzip: true, brotli: true } }),
   ],
   resolve: {
     dedupe: ["react", "react-dom", "@tanstack/react-router", "@tanstack/react-query"],

@@ -62,6 +62,30 @@ import { aplanarPrendas, comprasDesdeResumenes, type CompraDePrenda } from "@/li
  * armazón (`AvisoDelErp`) dice si se está sirviendo copia y de qué hora.
  */
 
+/* DE 2 EN 2 (2026-11-30, «¿por qué está tan lenta?»): el catálogo pedía 24
+ * `/erp/articulo` a la vez para marcar las agotadas. Por http el navegador sólo
+ * abre 6 conexiones: esas consultas (~2 s cada una en el ERP) las ocupaban y las
+ * fotos de las tarjetas esperaban detrás. Con 2 a la vez las fotos pasan primero
+ * y las marcas de «Agotada» llegan después. */
+const ARTICULOS_A_LA_VEZ = 2;
+let articulosEnCurso = 0;
+const filaDeArticulos: (() => void)[] = [];
+function enFila<T>(f: () => Promise<T>): Promise<T> {
+  return new Promise<T>((resolver, rechazar) => {
+    const correr = () => {
+      articulosEnCurso++;
+      f()
+        .then(resolver, rechazar)
+        .finally(() => {
+          articulosEnCurso--;
+          filaDeArticulos.shift()?.();
+        });
+    };
+    if (articulosEnCurso < ARTICULOS_A_LA_VEZ) correr();
+    else filaDeArticulos.push(correr);
+  });
+}
+
 export const TIMEOUT_DEL_BRIDGE_MS = 4000;
 const PREFIJO_COPIA = "unitam:erp:";
 
@@ -452,13 +476,15 @@ export function crearClienteDelBridge(op: OpcionesDelCliente = {}) {
         clave: clave.trim(),
       }),
     articulo: (sku: string, fresco = false) =>
-      pedir(
-        `/erp/articulo/${encodeURIComponent(sku.trim().toUpperCase())}${fresco ? "?fresco=1" : ""}`,
-        ArticuloDelErp,
-        "articulo",
-        fresco
-          ? { sku: sku.trim().toUpperCase(), fresco: true }
-          : { sku: sku.trim().toUpperCase() },
+      enFila(() =>
+        pedir(
+          `/erp/articulo/${encodeURIComponent(sku.trim().toUpperCase())}${fresco ? "?fresco=1" : ""}`,
+          ArticuloDelErp,
+          "articulo",
+          fresco
+            ? { sku: sku.trim().toUpperCase(), fresco: true }
+            : { sku: sku.trim().toUpperCase() },
+        ),
       ),
     productos: () => pedir("/erp/productos", z.array(ProductoDelErp), "productos"),
     familias: () => pedir("/erp/familias", z.array(FamiliaDelErp), "familias"),
