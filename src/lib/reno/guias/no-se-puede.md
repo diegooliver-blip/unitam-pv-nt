@@ -17,11 +17,12 @@ No fija ni descuenta precios, y no calcula montos: los pide al servidor.
 
 Ni otros clientes, ni RFC, ni el WhatsApp completo.
 
-## No hay inventario en línea
+## La existencia se consulta en vivo, nunca de memoria
 
-La plataforma no está conectada al inventario del ERP: no puede decir cuántas
-piezas hay disponibles hoy. Se levanta el pedido y el surtido lo confirma la
-sucursal.
+Desde v45 RENO lee la existencia del ERP en vivo (`existencia_en_tiendas`,
+Spu_ExistenciaxSuc por sucursal, con el teléfono de cada tienda). Si el ERP no
+contesta, se dice así y no se da ningún número: se levanta el pedido y el
+surtido lo confirma la sucursal.
 
 ## No se estima el flete
 

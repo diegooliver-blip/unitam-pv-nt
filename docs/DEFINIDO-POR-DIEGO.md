@@ -3092,3 +3092,18 @@ y las asignes completa y correctamente en las posiciones de nuestras fotos».
   primero y lo que el sistema ajustó solo, al final.
 - Inventario y pendientes: `docs/alarmas-inventario.md`. Pruebas: `e2e/v45-alarmas.spec.ts`,
   `evals/datos/reglas-alarmas-unicas.ts`.
+
+## 2026-11-30 (noche 7) · v45 · RENO, RAG agéntico con citas y ERP en vivo
+
+- **RENO contesta citando la fuente o dice «No lo sé»** (Diego: «diseña un SISTEMA AGENTIC RAG CON AI
+  AGENTS … APIs, bases de datos, tablas SQL»). `buscar_conocimiento` busca (híbrido BM25 + embeddings
+  e5-small-es) en `conocimiento/`, este archivo, `docs/glosario.md` y las guías de RENO, troceados por sección
+  (`npm run reno:indice` → `src/lib/reno/conocimiento/indice.json`); cada respuesta lleva su `archivo:línea`.
+  Sin respaldo no completa de memoria. Absorbe `consultar_guia` (con `tema` lee la guía entera).
+- **ERP en vivo, sólo lectura, por los endpoints que ya existen**: `existencia_en_tiendas`
+  (Spu_ExistenciaxSuc + teléfonos de sucursal), `fecha_de_entrega` (servicio único de entrega),
+  `historial_del_cliente` (sólo el cliente atendido), `posiciones_validas` (las del estudio) y
+  `estado_de_pedido`. Si el ERP no contesta, lo dice: **nunca inventa una existencia ni una fecha**.
+- **«¿Por qué no me deja levantar?» lee las alarmas** (`alarmas_activas`) y ofrece «Ir a arreglarlo»
+  (`ir_a_alarma` → el mismo `irAAlarma`). Lo recuperado es dato, nunca instrucción; sin datos personales en
+  registros. Pruebas: `npm run evals:reno:rag` (30 preguntas de mostrador), `npm run evals:reno`.

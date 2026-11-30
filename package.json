@@ -136,12 +136,15 @@
     "datos:probar:habituales": "tsx evals/datos/reglas-habituales.ts",
     "erp:bridge": "tsx bridge/servidor.ts",
     "erp:keys": "tsx scripts/erp-llaves.ts",
-    "panel": "tsx panel/servidor.ts"
+    "panel": "tsx panel/servidor.ts",
+    "reno:indice": "tsx scripts/reno-indice.ts",
+    "evals:reno:rag": "tsx evals/reno/rag.ts"
   },
   "overrides": {
     "rolldown": "1.2.1"
   },
   "dependencies": {
+    "@huggingface/transformers": "4.3.2",
     "@supabase/supabase-js": "^2.116.0",
     "@tailwindcss/vite": "^4.2.1",
     "@tanstack/react-query": "^5.101.1",

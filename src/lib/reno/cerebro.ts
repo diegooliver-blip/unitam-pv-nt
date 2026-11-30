@@ -28,7 +28,13 @@ import { formatoMXN, listaValida } from "@/lib/precios";
 import { calcularTotales, piezasDe, type Opciones, type Partida } from "@/lib/calculo";
 import { conPreciosOficiales, validarPedido } from "@/lib/reno/validacion";
 import { HERRAMIENTAS, MAX_ITERACIONES } from "@/lib/reno/herramientas";
-import { TEMAS, guia, guiasRelevantes, type Tema } from "@/lib/reno/guias";
+import {
+  alarmaPorId,
+  ejecutarLecturaRag,
+  esHerramientaRag,
+  type AlarmaParaReno,
+} from "@/lib/reno/herramientas-rag";
+import { AlarmasParaReno } from "@/lib/reno/entrada-rag";
 import { SISTEMA } from "@/lib/reno/sistema";
 import { cargosDeDigitalizacion, logoDelCargo } from "@/lib/digitalizacion";
 import { explicarCargosDeDigitalizacion } from "@/lib/reno/situaciones";
@@ -78,6 +84,11 @@ export type Contexto = {
   /** Lo que falta o hay que saber, del catálogo único de reglas
    *  (`alertasParaReno`, `src/lib/reglas/catalogo.ts`). Opcional. */
   alertas?: string[] | undefined;
+  /** v45 · Clave del cliente atendido (sólo para `historial_del_cliente`).
+   *  Nunca se registra ni se manda al proveedor del modelo. */
+  clienteClave?: string | undefined;
+  /** v45 · Las alarmas vivas del modelo único (`src/lib/alarmas`). */
+  alarmas?: AlarmaParaReno[] | undefined;
 };
 
 /** Acción propuesta al cliente. Los tipos coinciden con los que el chatbox ya
@@ -111,7 +122,9 @@ export type AccionPropuesta =
   | { tipo: "irPrendas" }
   | { tipo: "irBordado" }
   | { tipo: "irCerrar" }
-  | { tipo: "asesor"; motivo: string };
+  | { tipo: "asesor"; motivo: string }
+  /** v45 · «Ir a arreglarlo»: la tablet llama `irAAlarma` con la alarma de ese id. */
+  | { tipo: "irAAlarma"; id: string };
 
 export type Pensamiento =
   | { modo: "local"; razon: string }
@@ -186,19 +199,6 @@ async function buscarLogo(a: Json, ctx: Contexto) {
         ? `No hay logotipos a nombre de ${ctx.nombre || "este cliente"} en el índice.`
         : null,
   };
-}
-
-function consultarGuia(a: Json) {
-  const tema = String(a["tema"] ?? "");
-  if ((TEMAS as readonly string[]).includes(tema)) {
-    return { tema, texto: guia(tema as Tema) };
-  }
-  const pregunta = String(a["pregunta"] ?? "");
-  const encontradas = guiasRelevantes(pregunta, 2);
-  if (encontradas.length === 0) {
-    return { aviso: "No hay guía para eso. Dilo con honestidad y ofrece al asesor.", temas: TEMAS };
-  }
-  return { guias: encontradas };
 }
 
 function resumenPedido(ctx: Contexto) {
@@ -410,6 +410,10 @@ function aAccion(nombre: string, a: Json, ctx: Contexto): AccionPropuesta | null
     }
     case "llamar_asesor":
       return { tipo: "asesor", motivo: String(a["motivo"] ?? "sin motivo") };
+    case "ir_a_alarma": {
+      const alarma = alarmaPorId(ctx, String(a["id"] ?? ""));
+      return alarma ? { tipo: "irAAlarma", id: alarma.id } : null;
+    }
     default:
       return null;
   }
@@ -473,7 +477,6 @@ const LECTURAS = new Set([
   "buscar_productos",
   "ver_producto",
   "buscar_logo",
-  "consultar_guia",
   "resumen_pedido",
   "cotizar",
 ]);
@@ -558,6 +561,9 @@ export async function turno(
       "",
       "LO QUE FALTA O HAY QUE SABER (reglas del pedido; guía al cliente para resolverlo, una a la vez)",
       ctx.alertas?.length ? ctx.alertas.map((a) => `  ${a}`).join("\n") : "  Nada pendiente.",
+      ctx.alarmas?.length
+        ? `  ${ctx.alarmas.length} alarma(s) activa(s): léelas con alarmas_activas antes de explicar por qué algo no avanza.`
+        : "",
       "",
       "Lo que acabas de leer YA ES el pedido: no llames resumen_pedido para saber qué lleva ni qué ids usar. Llama resumen_pedido o cotizar solo cuando necesites un monto. Cada herramienta que no necesitas le cuesta segundos de espera a alguien parado frente al mostrador.",
     ].join("\n");
@@ -707,7 +713,16 @@ export async function turno(
         }
         let resultado: unknown;
 
-        if (LECTURAS.has(c.function.name)) {
+        if (esHerramientaRag(c.function.name)) {
+          /* v45 · RAG agéntico: conocimiento citado, ERP en vivo y alarmas. */
+          const { dependenciasRag } = await import("@/server/reno/dependencias.server");
+          resultado = await ejecutarLecturaRag(
+            c.function.name,
+            args,
+            ctxAhora(),
+            dependenciasRag(),
+          );
+        } else if (LECTURAS.has(c.function.name)) {
           switch (c.function.name) {
             case "buscar_productos": {
               const encontradas = buscarProductos(args, lista);
@@ -722,9 +737,6 @@ export async function turno(
               break;
             case "buscar_logo":
               resultado = await buscarLogo(args, ctxAhora());
-              break;
-            case "consultar_guia":
-              resultado = consultarGuia(args);
               break;
             case "resumen_pedido":
               resultado = resumenPedido(ctxAhora());
@@ -812,6 +824,8 @@ const EntradaDePensar = z.object({
       partidas: z.array(z.custom<Partida>(esObjeto)).max(50),
       opciones: z.custom<Opciones>(esObjeto),
       alertas: z.array(z.string().max(400)).max(40).optional(),
+      clienteClave: z.string().trim().max(40).optional(),
+      alarmas: AlarmasParaReno.optional(),
     })
     .refine((c) => JSON.stringify(c).length <= MAX_CONTEXTO, "contexto demasiado grande"),
 });

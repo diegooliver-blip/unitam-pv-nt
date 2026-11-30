@@ -28,6 +28,22 @@ export const TEMAS = [
 
 export type Tema = (typeof TEMAS)[number];
 
+/** El .md de cada tema (el mismo mapa que `scripts/guias-reno.mjs`): la
+ *  fuente que cita `buscar_conocimiento` cuando lee una guía entera. */
+export const ARCHIVO_DE_TEMA: Readonly<Record<Tema, string>> = {
+  flujo: "flujo-4-pasos.md",
+  tallas: "tallas.md",
+  bordado: "bordado.md",
+  logo: "subir-logo.md",
+  entrega: "entrega-y-pago.md",
+  precios: "precios-y-cargos.md",
+  sitio: "faq-sitio.md",
+  limites: "no-se-puede.md",
+  objeciones: "objeciones-y-dinero.md",
+  giros: "giros-y-recomendaciones.md",
+  problemas: "problemas-y-correcciones.md",
+};
+
 const GUIAS = CRUDAS as Record<Tema, string>;
 
 export const INDICE_GUIAS = INDICE;

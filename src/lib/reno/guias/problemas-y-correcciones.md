@@ -31,8 +31,9 @@ la tablet aunque se recargue el navegador.
 
 ## No hay existencia
 
-La plataforma no está conectada al inventario. No se afirma que "sí hay": se
-levanta el pedido y el surtido lo confirma la sucursal. El pedido lleva dos
+La existencia se consulta en vivo en el ERP (`existencia_en_tiendas`): qué
+tienda tiene piezas y su teléfono. Si el ERP no contesta, no se afirma que "sí
+hay": se levanta el pedido y el surtido lo confirma la sucursal. El pedido lleva dos
 banderas para eso: surtir parcial y prendas dañadas.
 
 ## PENDIENTE DE UNITAM · política de cambios y garantía

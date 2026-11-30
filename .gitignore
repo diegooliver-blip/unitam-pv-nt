@@ -110,3 +110,6 @@ datos-reales/derivados/nt-dibujos/**/*.jpg
 
 # Características de prenda publicadas en el panel (almacén en disco fuera de Vercel)
 .datos-servidor/
+
+# Descargas del modelo de embeddings (se regeneran con npm run modelo:embeddings)
+modelos/embeddings/.descarga/
