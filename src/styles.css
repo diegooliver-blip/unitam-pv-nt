@@ -20,6 +20,7 @@
 @import "./styles-estados.css";
 @import "./styles-acabado.css";
 @import "./styles-alta-costura.css";
+@import "./styles-fluidez.css";
 
 @custom-variant dark (&:is(.dark *));
 
