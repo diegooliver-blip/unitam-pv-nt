@@ -139,7 +139,11 @@ test("los tres atrás regresan exactamente un nivel por el camino de Diego", asy
   /* Salir del estudio sin definir nada deja la prenda lisa (sin «Lleva / Sin
    * bordado» desde el 2026-11-23): no queda «Falta definir», «Pagar ahora»
    * sigue a mano y el botón grande del carrito vuelve al estudio. */
-  await expect(hoja.getByText(/^(Bordado definido|Falta definir el bordado)$/)).toHaveCount(0);
+  await expect(
+    hoja.locator(
+      '[data-testid="estado-logotipo-partida"]:is([data-estado="definido"], [data-estado="falta"])',
+    ),
+  ).toHaveCount(0);
   await expect(hoja.getByRole("button", { name: "Pagar ahora" })).toBeVisible();
   await hoja.getByTestId("editar-logotipo-nuevo").click();
   await esperarPaso(page, /^4/);

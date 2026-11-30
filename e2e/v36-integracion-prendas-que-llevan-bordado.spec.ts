@@ -64,14 +64,14 @@ test("el estudio no pregunta qué prendas: abre en la prenda con la que se lleg�
   /* Y el botón grande del carrito vuelve a la bata (la última cuyo estudio se
    * abrió desde su renglón), no a la primera del pedido. Desde el 2026-11-23
    * no hay «Lleva bordado» que leer: la bata sigue lisa (sin bordado
-   * definido) y su renglón ofrece «Personalizar bordado». */
+   * definido) y su renglón ofrece «Personalizar logotipo». */
   await page.getByTitle("Ver lo que llevas en el carrito").click();
   const hoja = page.getByRole("dialog", { name: "Carrito del pedido" });
   await expect(
     hoja
       .getByTestId("carrito-partida")
       .filter({ hasText: PEDIDO[1].nombre })
-      .getByRole("button", { name: "Personalizar bordado" }),
+      .getByRole("button", { name: "Personalizar logotipo" }),
   ).toBeVisible();
   await hoja
     .getByTestId("personalizar-el-bordado")

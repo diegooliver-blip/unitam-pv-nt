@@ -835,7 +835,7 @@ export function responder(texto: string, lista: Lista, ctx: Ctx): Respuesta {
   }
 
   if (/^(si|claro|va|simon|correcto|adelante)$/.test(t) && ctx.paso <= 1) {
-    return { texto: "Va. Te llevo a personalizar el bordado.", accion: { tipo: "irBordado" } };
+    return { texto: "Va. Te llevo a personalizar el logotipo.", accion: { tipo: "irBordado" } };
   }
 
   /* ── 4. Búsqueda de prenda ── */

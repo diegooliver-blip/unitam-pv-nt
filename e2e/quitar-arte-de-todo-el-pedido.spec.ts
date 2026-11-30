@@ -63,7 +63,7 @@ test("quitar el arte lo quita de las dos prendas y no vuelve al pagar", async ({
    * la segunda camisa. */
   await page.getByTitle("Ver lo que llevas en el carrito").click();
   await expect(carrito(page)).toBeVisible();
-  await expect(carrito(page).getByText("Falta definir el bordado")).toHaveCount(0);
+  await expect(carrito(page).locator('[data-estado="falta"]')).toHaveCount(0);
   await carrito(page).getByTestId("aplicar-a-todas-las-familias").click();
   await carrito(page).getByRole("button", { name: "Pagar ahora" }).click();
   await expect(page.getByRole("heading", { name: "Revisa tu bordado y cierra" })).toBeVisible();
@@ -72,7 +72,7 @@ test("quitar el arte lo quita de las dos prendas y no vuelve al pagar", async ({
   /* Se vuelve a la primera y se quita el arte. El «Pedido» del cierre es de
    * sólo lectura: «Editar» abre el carrito y ahí está «Editar bordado». */
   await page.getByTestId("cierre-editar-pedido").click();
-  await carrito(page).getByRole("button", { name: "Editar bordado" }).first().click();
+  await carrito(page).getByRole("button", { name: "Personalizar logotipo" }).first().click();
   const paso3 = page.getByTestId("paso-3");
   if ((await paso3.getAttribute("data-estado")) !== "abierto") await paso3.click();
   /* «Editar bordado» abre el ARREGLO DEL LOGOTIPO (DEFINIDO, estudio de logotipos
@@ -94,5 +94,5 @@ test("quitar el arte lo quita de las dos prendas y no vuelve al pagar", async ({
     .first()
     .click();
   await expect(carrito(page)).toBeVisible();
-  await expect(carrito(page).getByText("Bordado definido")).toHaveCount(0);
+  await expect(carrito(page).locator('[data-estado="definido"]')).toHaveCount(0);
 });
