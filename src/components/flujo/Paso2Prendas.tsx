@@ -47,7 +47,7 @@ import {
   calcularHabituales,
   desempateHabitual,
   MAX_EN_SECCION,
-  razonDeHabitual,
+  razonBreve,
   TEXTO_DEL_MOTIVO,
   type Habitual,
 } from "@/lib/habituales";
@@ -345,38 +345,40 @@ export function Paso2Prendas({
    * la tablet gira. Solo en efecto: en render no hay `window`. */
   const rejillaRef = useRef<HTMLDivElement | null>(null);
   const pieRef = useRef<HTMLDivElement | null>(null);
-  const [medida, setMedida] = useState({ cols: 5, filas: 2, alto: 250 });
+  const [medida, setMedida] = useState({ cols: 5, filas: 2, alto: 250, hueco: 14 });
   useLayoutEffect(() => {
     const medir = () => {
       const caja = rejillaRef.current;
       if (!caja) return;
       const r = caja.getBoundingClientRect();
       const pie = pieRef.current?.getBoundingClientRect().height ?? 72;
-      const gap = 14;
+      const W = window.innerWidth;
+      const hueco = W >= 1600 ? 22 : 14;
       // El paso vive dentro de `.armazon__momento`, que termina antes que la
       // ventana (encima del pie del armazón): se mide contra su fondo.
       const fondo =
         caja.closest(".armazon__momento")?.getBoundingClientRect().bottom ?? window.innerHeight;
-      const disponible = Math.max(220, fondo - r.top - pie - 28);
-      // Desde 1600 px (pantalla de 1920x1080) la tarjeta minima crece a 160
-      // para que la foto no quede chica; aun asi caben mas por fila.
-      const minTarjeta = window.innerWidth >= 1600 ? 160 : 150;
-      const filas = Math.max(1, Math.floor((disponible + gap) / (230 + gap)));
-      const alto = Math.min(330, Math.floor((disponible - gap * (filas - 1)) / filas));
-      /* LA FOTO LLENA SU CUADRO (Diego, 2026-10-16). La miniatura es 2:3 y la
-       * prenda ocupa ~0.78 de ancho por alto dentro de ella; el cuadro de la
-       * foto se hace de ese mismo formato (ancho ≈ 0.8 × alto de la foto) y
-       * las columnas salen de ahí, para que no queden franjas a los lados. */
-      const info =
-        caja.querySelector(".prendas-tarjeta__info")?.getBoundingClientRect().height ?? 92;
-      const anchoFoto = Math.round(Math.max(120, alto - info) * 0.8);
-      const anchoTarjeta = Math.max(anchoFoto, window.innerWidth >= 1600 ? 140 : 130);
-      const cols = Math.max(
-        2,
-        Math.floor((r.width + gap) / (Math.min(minTarjeta, anchoTarjeta) + gap)),
+      const disponible = Math.max(200, fondo - r.top - pie - 22);
+      /* LA VITRINA (Diego, 2026-11-30: «unas 8-12 prendas, unas 4 por fila
+       * tal vez»). Columnas fijas por ancho, no por tarjeta mínima: 6 en
+       * 1920, 5 en el iPad horizontal (DIGITALIZACIÓN ocupa el primer lugar
+       * de la página 1, DEFINIDO 2026-11-04: con 4×2 quedaban 7 prendas), 3
+       * en vertical, 2 en angosto. Las filas salen del alto: al menos 2
+       * cuando caben, y la tarjeta conserva un formato de retrato. */
+      const anchoRejilla = Math.max(200, r.width - 2 * (46 + 10));
+      const cols = anchoRejilla < 520 ? 2 : anchoRejilla < 860 ? 3 : W >= 1600 ? 6 : 5;
+      const anchoCelda = (anchoRejilla - hueco * (cols - 1)) / cols;
+      const altoIdeal = Math.min(Math.max(anchoCelda * 1.1, 170), 340);
+      const caben = Math.floor((disponible + hueco) / (altoIdeal + hueco));
+      const filas = Math.max(disponible >= 2 * 150 + hueco ? 2 : 1, Math.min(4, caben));
+      const alto = Math.min(
+        Math.floor((disponible - hueco * (filas - 1)) / filas),
+        Math.round(anchoCelda * 1.7),
       );
       setMedida((m) =>
-        m.cols === cols && m.filas === filas && m.alto === alto ? m : { cols, filas, alto },
+        m.cols === cols && m.filas === filas && m.alto === alto && m.hueco === hueco
+          ? m
+          : { cols, filas, alto, hueco },
       );
     };
     medir();
@@ -545,40 +547,104 @@ export function Paso2Prendas({
 
   return (
     <div className="mx-auto flex w-full max-w-6xl min-[1600px]:max-w-[1720px] flex-col">
-      {/* El nombre completo (B31): la primera palabra de «CLIENTE DE PRUEBA»
-       * o de «UNIFORMES DEL GOLFO» no nombra a nadie. */}
-      <h2
-        className="prendas-pregunta prendas-pregunta--catalogo"
-        title={`¿Qué prendas lleva ${encabezado.cliente.trim() || "el cliente"}?`}
-      >
-        ¿Qué prendas lleva {encabezado.cliente.trim() || "el cliente"}?
-      </h2>
+      {/* LA CABECERA DE LA TIENDA (v44, 2026-11-30: «que en el catálogo quepan
+       * más prendas»): la pregunta va en un renglón, a la izquierda, y a su
+       * derecha lo que acaba de entrar al pedido y «Lo que suele comprar». El
+       * nombre completo (B31) sigue en el `title`. */}
+      <div className="prendas-cabecera">
+        <h2
+          className="prendas-pregunta prendas-pregunta--catalogo"
+          title={`¿Qué prendas lleva ${encabezado.cliente.trim() || "el cliente"}?`}
+        >
+          ¿Qué prendas lleva {encabezado.cliente.trim() || "el cliente"}?
+        </h2>
+        {/* Lo que acaba de entrar al pedido (Diego, 2026-10-19): no tapa nada
+         * ni toma el foco; se apaga solo. */}
+        <p
+          role="status"
+          aria-live="polite"
+          data-testid="catalogo-agregado"
+          className="prendas-agregado text-sm font-semibold text-[var(--tela-azure)]"
+        >
+          {agregado ? TEXTOS.pedido.agregado(agregado.descripcion, agregado.piezas) : ""}
+        </p>
+        {/* «LO QUE SUELE COMPRAR»: sus tarjetas son las primeras de la
+         * rejilla; aquí sólo su nombre y, si caben, «Ver todas» y «Ocultar».
+         * Al buscar se oculta y las habituales llevan «Lo compra». */}
+        {claveCliente && sinFiltros && !esperandoCatalogo && (
+          <LoQueSueleComprar
+            n={habituales.length}
+            enRejilla={enRejilla}
+            cargando={comprasCli.cargando}
+            plegada={vistaViva.plegada}
+            todas={vistaViva.todas}
+            origen={datosCli?.origen ?? null}
+            onPlegar={plegarHabituales}
+            onDesplegar={() => setVistaHab({ clave: claveCliente, plegada: false, todas: false })}
+            onTodas={(todas) => {
+              setVistaHab({ clave: claveCliente, plegada: false, todas });
+              setPagina(0);
+            }}
+          />
+        )}
+      </div>
       {/* 2026-11-24 · Las cajas de compras anteriores se fueron: botón flotante
        * «Historial de pedidos» con la lista total y la hoja de cada pedido. */}
       <HistorialDePedidos />
-      {/* Lo que acaba de entrar al carrito (Diego, 2026-10-19): no tapa nada
-       * ni toma el foco; se apaga solo. */}
-      <p
-        role="status"
-        aria-live="polite"
-        data-testid="catalogo-agregado"
-        className="mt-1 min-h-5 text-sm font-semibold text-[var(--tela-azure)]"
-      >
-        {agregado ? TEXTOS.pedido.agregado(agregado.descripcion, agregado.piezas) : ""}
-      </p>
 
-      <div className="mt-4">
-        <label className="prendas-buscador">
-          <Search aria-hidden />
-          <input
-            autoFocus
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Buscar: playera, polo, filipina, color, modelo…"
-            enterKeyHint="search"
-            className="tela-campo"
-          />
-        </label>
+      <div className="mt-2">
+        {/* El buscador y, a su lado, género y vitrinas: un renglón menos
+         * entre la pregunta y las prendas. */}
+        <div className="prendas-fila-busqueda">
+          <label className="prendas-buscador">
+            <Search aria-hidden />
+            <input
+              autoFocus
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Buscar: playera, polo, filipina, color, modelo…"
+              enterKeyHint="search"
+              className="tela-campo"
+            />
+          </label>
+          {/* MÁS CHICOS (Diego, 2026-10-19): la píldora se ve chica, pero el
+           * botón que la envuelve conserva 40 px de alto para el dedo
+           * (`.prendas-genero` en prendas-tela.css). */}
+          <div role="group" aria-label="Género" className="flex flex-wrap items-center gap-1">
+            {(["Todos", ...GENEROS] as const).map((g) => (
+              <button
+                key={g}
+                type="button"
+                aria-pressed={genero === g}
+                onClick={() => setGenero(g)}
+                className="prendas-genero"
+                data-testid="filtro-genero"
+              >
+                <span>{g}</span>
+              </button>
+            ))}
+            {vitrinas.length > 0 && !esperandoCatalogo && (
+              <>
+                <span aria-hidden className="mx-1 self-center text-[var(--tela-texto-2)]">
+                  ·
+                </span>
+                {vitrinas.map((v) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    aria-pressed={vitrina === v.id}
+                    onClick={() => setVitrina(vitrina === v.id ? "todo" : v.id)}
+                    className="prendas-genero"
+                    data-testid="vitrina"
+                    data-vitrina={v.id}
+                  >
+                    <span>{v.nombre}</span>
+                  </button>
+                ))}
+              </>
+            )}
+          </div>
+        </div>
         {consulta.cantidad != null && (
           <p className="prendas-aviso mt-2 font-semibold">
             {avisoMultiplicador(consulta.cantidad)}
@@ -592,7 +658,7 @@ export function Paso2Prendas({
           ref={carretesRef}
           role="group"
           aria-label="Categorías"
-          className="prendas-carretes mt-1"
+          className="prendas-carretes"
           data-testid="prendas-carretes"
         >
           {[
@@ -618,65 +684,8 @@ export function Paso2Prendas({
             </button>
           ))}
         </div>
-        {/* MÁS CHICOS (Diego, 2026-10-19): la píldora se ve chica, pero el
-         * botón que la envuelve conserva 40 px de alto para el dedo
-         * (`.prendas-genero` en prendas-tela.css). */}
-        <div role="group" aria-label="Género" className="mt-1 flex flex-wrap gap-1">
-          {(["Todos", ...GENEROS] as const).map((g) => (
-            <button
-              key={g}
-              type="button"
-              aria-pressed={genero === g}
-              onClick={() => setGenero(g)}
-              className="prendas-genero"
-              data-testid="filtro-genero"
-            >
-              <span>{g}</span>
-            </button>
-          ))}
-          {vitrinas.length > 0 && !esperandoCatalogo && (
-            <>
-              <span aria-hidden className="mx-1 self-center text-[var(--tela-texto-2)]">
-                ·
-              </span>
-              {vitrinas.map((v) => (
-                <button
-                  key={v.id}
-                  type="button"
-                  aria-pressed={vitrina === v.id}
-                  onClick={() => setVitrina(vitrina === v.id ? "todo" : v.id)}
-                  className="prendas-genero"
-                  data-testid="vitrina"
-                  data-vitrina={v.id}
-                >
-                  <span>{v.nombre}</span>
-                </button>
-              ))}
-            </>
-          )}
-        </div>
       </div>
-
-      {/* «LO QUE SUELE COMPRAR» al inicio del catálogo; al buscar se oculta y
-       * las habituales llevan «Lo compra» en la rejilla. */}
-      {claveCliente && sinFiltros && !esperandoCatalogo && (
-        <LoQueSueleComprar
-          n={habituales.length}
-          enRejilla={enRejilla}
-          cargando={comprasCli.cargando}
-          plegada={vistaViva.plegada}
-          todas={vistaViva.todas}
-          origen={datosCli?.origen ?? null}
-          onPlegar={plegarHabituales}
-          onDesplegar={() => setVistaHab({ clave: claveCliente, plegada: false, todas: false })}
-          onTodas={(todas) => {
-            setVistaHab({ clave: claveCliente, plegada: false, todas });
-            setPagina(0);
-          }}
-        />
-      )}
-
-      <div ref={rejillaRef} className="mt-2 min-w-0">
+      <div ref={rejillaRef} className="mt-1 min-w-0">
         {/* ESTADO VACÍO: Paso1 y Paso3 ya dicen "sin resultados" cuando la
          * búsqueda no encuentra nada; este catálogo se quedaba mudo. */}
         {esperandoCatalogo ? (
@@ -689,6 +698,7 @@ export function Paso2Prendas({
                 {
                   "--cols": medida.cols,
                   "--alto-tarjeta": `${medida.alto}px`,
+                  "--hueco-rejilla": `${medida.hueco}px`,
                 } as React.CSSProperties
               }
             >
@@ -696,13 +706,17 @@ export function Paso2Prendas({
                 <li key={i}>
                   <span aria-hidden className="prendas-tarjeta">
                     <span className="prendas-tarjeta__foto" />
-                    {/* Las mismas líneas que la tarjeta real con foto (familia y
-                     * precio; sin nombre desde el 2026-11-19): la rejilla no
-                     * cambia de medida al llegar el catálogo. */}
+                    {/* Las mismas líneas que la tarjeta real (nombre y el pie
+                     * con el precio): la rejilla no cambia de medida al
+                     * llegar el catálogo. */}
                     <span className="prendas-tarjeta__info">
-                      <span className="prendas-familia">{" "}</span>
-                      <span className="prendas-tarjeta__precio">
-                        <span className="esqueleto__renglon" style={{ width: "40%" }} />
+                      <span className="prendas-tarjeta__nombre">
+                        <span className="esqueleto__renglon" style={{ width: "70%" }} />
+                      </span>
+                      <span className="prendas-tarjeta__pie">
+                        <span className="prendas-tarjeta__precio">
+                          <span className="esqueleto__renglon" style={{ width: "4rem" }} />
+                        </span>
                       </span>
                     </span>
                   </span>
@@ -738,6 +752,7 @@ export function Paso2Prendas({
                 {
                   "--cols": medida.cols,
                   "--alto-tarjeta": `${medida.alto}px`,
+                  "--hueco-rejilla": `${medida.hueco}px`,
                 } as React.CSSProperties
               }
             >
@@ -757,7 +772,7 @@ export function Paso2Prendas({
                       agotada={c.h.agotada}
                       onAbrir={() => abrirHabitual(c.h)}
                       marca={TEXTO_DEL_MOTIVO[c.h.motivo]}
-                      razon={razonDeHabitual(c.h, datosCli?.ahora ?? 0)}
+                      razon={razonBreve(c.h)}
                       testId="tarjeta-habitual"
                     />
                   </li>

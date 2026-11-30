@@ -19,6 +19,7 @@ import {
   MAX_EN_SECCION,
   pesoDePedido,
   rangoDeTallas,
+  razonBreve,
   razonDeHabitual,
   type CompraDePrenda,
 } from "../../src/lib/habituales";
@@ -145,6 +146,7 @@ ok(Math.abs(pesoDePedido(360) - 0.25) < 1e-12, "peso a 360 días = 0.25");
     razonDeHabitual(h2, AHORA) === "3 pedidos · último hace 20 días · azul marino, 0S a 0M",
     `razón en una línea: «${razonDeHabitual(h2, AHORA)}»`,
   );
+  ok(razonBreve(h2) === "3 pedidos · 0S a 0M", `razón breve de la tarjeta: «${razonBreve(h2)}»`);
 }
 
 // 6. Color habitual SIN tarjeta: se propone el siguiente que sí está.

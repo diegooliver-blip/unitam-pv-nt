@@ -242,6 +242,14 @@ export function razonDeHabitual(
   return [pedidos, ultimo, como].filter(Boolean).join(" · ");
 }
 
+/** La razón SINTETIZADA de la tarjeta (Diego, 2026-11-30: «debe de ser lo más
+ *  sintetizado posible»): «4 pedidos · M a XL». El color ya lo propone la
+ *  hoja de la prenda; la razón completa queda en el `title`. */
+export function razonBreve(h: Pick<Habitual, "pedidos" | "tallas">): string {
+  const pedidos = `${h.pedidos} ${h.pedidos === 1 ? "pedido" : "pedidos"}`;
+  return [pedidos, rangoDeTallas(h.tallas)].filter(Boolean).join(" · ");
+}
+
 export const TEXTO_DEL_MOTIVO: Record<Habitual["motivo"], string> = {
   seguido: "Lo compra seguido",
   ultima: "Compró la última vez",

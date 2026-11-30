@@ -9,167 +9,212 @@
  * Se importa después de `prendas-tela.css` (Paso2Prendas.tsx) y gana por
  * especificidad doble, no por `!important`. */
 
-/* ── 1 · La tarjeta de prenda ──────────────────────────────────────────────── */
+/* ── 1 · La tarjeta de prenda: vitrina de boutique (v44, 2026-11-30) ───────
+ *
+ * Diego, 2026-11-30: «que parezca tipo tienda online… ultra high end… super
+ * clean, nuevo, que se sienta animado y limpio». Sustituye la tela con luz,
+ * la sarga y la etiqueta de papel colgante de la ola 2 E (2026-11-16).
+ *
+ * Una sola superficie por tarjeta: la foto arriba, de orilla a orilla, sobre
+ * un lavado navy casi blanco; abajo, sobre blanco, el nombre (manda, DEFINIDO
+ * 25-nov) y el precio en chico. Sin sombra, sin cajas dentro de cajas: un
+ * filo de 1 px que se vuelve azure al tocarla. Todo movimiento es transform u
+ * opacity (tablet). */
 
 .prendas-tarjeta.prendas-tarjeta {
-  border-color: color-mix(in oklab, var(--tela-borde) 70%, transparent);
-  border-radius: 18px;
+  border: 1px solid color-mix(in oklab, var(--tela-navy) 7%, transparent);
+  border-radius: 16px;
   background: var(--tela-fondo);
-  box-shadow: var(--elevacion-1);
+  box-shadow: none;
   transition:
-    transform 320ms var(--ease-out-expo),
-    box-shadow 320ms var(--ease-out-expo),
-    border-color 320ms var(--ease-out-expo);
+    transform 220ms var(--ease-out-expo),
+    border-color 220ms var(--ease-out-expo);
 }
 @media (hover: hover) {
   .prendas-tarjeta.prendas-tarjeta:not(:disabled):hover {
-    transform: translate3d(0, -4px, 0);
-    box-shadow: var(--elevacion-3);
-    border-color: color-mix(in oklab, var(--tela-azure) 55%, var(--tela-borde));
+    transform: none;
+    box-shadow: none;
+    border-color: color-mix(in oklab, var(--tela-azure) 45%, transparent);
   }
 }
 .prendas-tarjeta.prendas-tarjeta:not(:disabled):active {
-  transform: scale(0.975);
+  transform: scale(0.98);
   transition-duration: 120ms;
 }
 
-/* El fondo de tela con luz: un foco cenital blanco sobre una sarga apenas
- * azulada. La foto (fondo blanco) se funde con `multiply`: la prenda queda
- * colgada en el aparador, no pegada en un recuadro blanco. */
+/* El aparador: un lavado navy al 4 % sobre blanco, nada más. La foto (fondo
+ * blanco) se funde con `multiply` y queda flotando, completa (`contain`). */
 .prendas-tarjeta.prendas-tarjeta .prendas-tarjeta__foto {
-  background:
-    radial-gradient(
-      120% 85% at 50% 18%,
-      var(--tela-fondo) 0%,
-      color-mix(in oklab, var(--tela-fondo) 70%, transparent) 46%,
-      transparent 78%
-    ),
-    repeating-linear-gradient(
-      135deg,
-      color-mix(in oklab, var(--tela-navy) 3.5%, transparent) 0 1px,
-      transparent 1px 5px
-    ),
-    linear-gradient(
-      180deg,
-      color-mix(in oklab, var(--tela-azure-suave) 55%, var(--tela-fondo)),
-      color-mix(in oklab, var(--tela-navy-suave) 80%, var(--tela-fondo))
-    );
+  background: color-mix(in oklab, var(--tela-navy) 4%, var(--tela-fondo));
 }
 .prendas-tarjeta.prendas-tarjeta .prendas-tarjeta__foto > img {
+  box-sizing: border-box;
+  padding: 7% 8% 5%;
   mix-blend-mode: multiply;
-  transform-origin: 50% 40%;
+  transform-origin: 50% 45%;
   transition:
-    transform 1400ms var(--ease-out-expo),
-    opacity 400ms var(--ease-out-expo);
+    transform 600ms var(--ease-out-expo),
+    opacity 300ms var(--ease-out-expo);
 }
-/* Acercamiento lento: la prenda se acerca a quien la mira o la enfoca. */
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .prendas-tarjeta.prendas-tarjeta:not(:disabled):hover .prendas-tarjeta__foto > img {
-    transform: scale(1.07);
-  }
-}
+/* Acercamiento suave de la prenda al pasar, enfocar o tocar. */
 @media (prefers-reduced-motion: no-preference) {
-  .prendas-tarjeta.prendas-tarjeta:focus-visible .prendas-tarjeta__foto > img {
-    transform: scale(1.07);
+  @media (hover: hover) {
+    .prendas-tarjeta.prendas-tarjeta:not(:disabled):hover .prendas-tarjeta__foto > img {
+      transform: scale(1.06);
+    }
+  }
+  .prendas-tarjeta.prendas-tarjeta:focus-visible .prendas-tarjeta__foto > img,
+  .prendas-tarjeta.prendas-tarjeta:not(:disabled):active .prendas-tarjeta__foto > img {
+    transform: scale(1.06);
   }
 }
 
-/* FOTO PENDIENTE, digna: un bastidor con puntada alrededor del aviso. El
- * campo sigue vacío (placeholder honesto): nada de imagen de relleno. */
+/* FOTO PENDIENTE: el campo queda vacío y lo dice (placeholder honesto). */
 .prendas-tarjeta__pendiente {
   position: absolute;
-  inset: 12px;
+  inset: 10px;
   display: grid;
   place-items: center;
-  padding: 8px;
+  padding: 6px;
   text-align: center;
-  border: 1.5px dashed color-mix(in oklab, var(--tela-navy) 22%, transparent);
-  border-radius: 12px;
-  background: color-mix(in oklab, var(--tela-fondo) 55%, transparent);
+  border: 1px dashed color-mix(in oklab, var(--tela-navy) 18%, transparent);
+  border-radius: 10px;
 }
 
-/* El papel de abajo: más aire y el nombre con peso de etiqueta. */
-.prendas-tarjeta.prendas-tarjeta .prendas-tarjeta__info {
-  gap: 3px;
-  padding: 10px 12px 12px;
-}
-
-/* LA ETIQUETA DE PRECIO: papel colgante con ojal y un cordón que la ata al
- * borde de arriba. Se mece apenas al pasar. */
-.prendas-tarjeta.prendas-tarjeta .prendas-tarjeta__precio {
-  position: relative;
-  justify-self: start;
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 4px;
-  max-width: 100%;
-  margin-top: 3px;
-  padding: 2px 8px 2px 15px;
-  /* Chiquito (Diego, 2026-11-25): el nombre manda, el precio acompaña. */
-  font-size: 0.72rem;
-  line-height: 1.2;
+/* Las marcas sobre la foto: «Lo compra», «Agotado…» arriba; abajo la razón
+ * de la habitual («3 pedidos · 0M a XL») y las reglas del ERP («Sin corte de
+ * manga»). Chicas, para no taparle la prenda. */
+.prendas-tarjeta__marca {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  max-width: calc(100% - 16px);
+  overflow: hidden;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.66rem;
   font-weight: 600;
-  letter-spacing: 0.005em;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--tela-fondo);
+  background: var(--tela-navy);
+}
+.prendas-tarjeta__marca[data-tono="aviso"] {
+  color: var(--warning-foreground);
+  background: var(--warning);
+}
+.prendas-tarjeta__chips {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.prendas-tarjeta__chips span:not(.contents) {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--tela-texto-2);
+  background: var(--tela-fondo);
+  border: 1px solid color-mix(in oklab, var(--tela-navy) 10%, transparent);
+}
+.prendas-tarjeta__chips [data-testid="razon-habitual"] {
+  font-weight: 600;
   color: var(--tela-navy);
-  background: linear-gradient(
-    180deg,
-    var(--tela-fondo),
-    color-mix(in oklab, var(--tela-papel) 70%, var(--tela-fondo))
-  );
-  border: 1px solid var(--tela-papel-borde);
-  /* La muesca de etiqueta a la izquierda. */
-  clip-path: polygon(9px 0, 100% 0, 100% 100%, 9px 100%, 0 50%);
-  border-radius: 0 6px 6px 0;
-  filter: drop-shadow(0 1px 1px color-mix(in oklab, var(--tela-navy) 14%, transparent));
-  transform-origin: 6px 50%;
-  transform: rotate(-1.5deg);
-  transition: transform 520ms var(--ease-spring);
+}
+.prendas-tarjeta__chips span[data-tono="aviso"] {
+  color: var(--warning-foreground);
+  background: var(--warning);
+  border-color: transparent;
+}
+
+/* El texto: el nombre manda (dos renglones), debajo una sola línea con el
+ * precio y el color/familia. Sin papel ni puntada. */
+.prendas-tarjeta.prendas-tarjeta .prendas-tarjeta__info {
+  gap: 2px;
+  padding: 8px 11px 9px;
+  border-top: 0;
+  background: transparent;
+}
+.prendas-tarjeta.prendas-tarjeta .prendas-tarjeta__nombre {
+  -webkit-line-clamp: 2;
+  min-height: 2.4em;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.005em;
+  color: var(--tela-tinta);
+}
+.prendas-tarjeta__pie {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.prendas-tarjeta.prendas-tarjeta .prendas-tarjeta__pie > .prendas-familia {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-align: right;
+}
+.prendas-tarjeta.prendas-tarjeta .prendas-tarjeta__precio {
+  flex: none;
+  font-size: 0.74rem;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--tela-navy);
+  font-variant-numeric: tabular-nums;
 }
 .prendas-tarjeta.prendas-tarjeta .prendas-tarjeta__precio > small {
-  font-size: 0.68rem;
-  font-weight: 600;
+  font-size: 0.62rem;
+  font-weight: 500;
   color: var(--tela-texto-2);
 }
 .prendas-tarjeta.prendas-tarjeta .prendas-tarjeta__precio > b {
-  font-weight: 700;
+  font-weight: 650;
 }
 .prendas-tarjeta.prendas-tarjeta .prendas-tarjeta__precio:empty {
   display: none;
 }
-/* El ojal. */
-.prendas-tarjeta.prendas-tarjeta .prendas-tarjeta__precio::before {
-  content: "";
-  position: absolute;
-  left: 7px;
-  top: 50%;
-  width: 6px;
-  height: 6px;
-  margin-top: -3px;
-  border-radius: 999px;
-  background: var(--tela-fondo);
-  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--tela-navy) 45%, transparent);
-}
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .prendas-tarjeta.prendas-tarjeta:not(:disabled):hover .prendas-tarjeta__precio {
-    transform: rotate(1.5deg);
+/* En 1920 la tarjeta es más grande: la letra sube un escalón. */
+@media (min-width: 1600px) {
+  .prendas-tarjeta.prendas-tarjeta .prendas-tarjeta__info {
+    padding: 11px 14px 12px;
+  }
+  .prendas-tarjeta.prendas-tarjeta .prendas-tarjeta__nombre {
+    font-size: 0.92rem;
+  }
+  .prendas-tarjeta.prendas-tarjeta .prendas-tarjeta__precio {
+    font-size: 0.84rem;
+  }
+  .prendas-tarjeta.prendas-tarjeta .prendas-tarjeta__pie > .prendas-familia {
+    font-size: 0.7rem;
   }
 }
 
-/* ENTRADA ESCALONADA al filtrar o buscar: la lista aparece como lista. Cada
- * tarjeta nueva entra 30 ms después de la anterior; tope total 240 ms. Sólo
- * entra lo nuevo (la llave es el SKU): lo que ya estaba no parpadea. */
+/* ENTRADA ESCALONADA: al llegar, filtrar o cambiar de página las tarjetas
+ * aparecen una tras otra (25 ms entre ellas, tope 200 ms; 280 ms cada una).
+ * Sólo opacidad y desplazamiento; sin desenfoque. */
 @media (prefers-reduced-motion: no-preference) {
   .prendas-rejilla > li {
-    animation: catalogo-entra 460ms var(--ease-out-expo) both;
-    animation-delay: min(calc(var(--i, 0) * 30ms), 240ms);
+    animation: catalogo-entra 280ms var(--ease-out-expo) both;
+    animation-delay: min(calc(var(--i, 0) * 25ms), 200ms);
   }
+}
+html[data-oculta] .prendas-rejilla > li {
+  animation: none;
 }
 @keyframes catalogo-entra {
   from {
     opacity: 0;
-    transform: translate3d(0, 14px, 0) scale(0.97);
-    filter: blur(3px);
+    transform: translate3d(0, 10px, 0);
   }
 }
 
