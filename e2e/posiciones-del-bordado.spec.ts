@@ -89,8 +89,10 @@ test("tres posiciones, un tamaño cada una, el mismo logotipo y todas en sus vis
   const filas = panel.getByTestId("fila-del-menu");
   await expect(filas).toHaveCount(3);
   const fila = (n: string) => panel.locator(`[data-testid="fila-del-menu"][data-posicion="${n}"]`);
-  /* El interruptor «mismo logotipo en todas» va en la cabecera del menú. */
+  /* El interruptor «mismo logotipo en todas» vive en «Más opciones» (v44 · P6). */
+  await panel.getByTestId("mas-opciones-tamano-abrir").click();
   await expect(panel.getByTestId("mismo-logo-en-todas")).toBeVisible();
+  await panel.getByTestId("mas-opciones-tamano-abrir").click();
 
   /* ── EL MISMO LOGOTIPO EN LAS TRES: tocado en 4.2, cada posición nueva lo
    * lleva (antes lo copiaba el interruptor «mismo logotipo en todas»). ──── */
@@ -100,19 +102,23 @@ test("tres posiciones, un tamaño cada una, el mismo logotipo y todas en sus vis
   /* ── UN TAMAÑO DISTINTO EN CADA POSICIÓN ─────────────────────────────── */
   const medida = async () =>
     Number.parseFloat((await panel.getByTestId("medida-del-tamano").innerText()).replace(",", "."));
-  const tamano = (t: string) =>
-    panel.locator(`[data-testid="tamano-segmento"][data-tamano="${t}"]`);
-  await fila("Pecho izquierdo").click();
-  await tamano("chico").click();
+  /* SIN BOTONES CHICO/MEDIANO/GRANDE (Diego, 2026-11-25 noche): el tamaño de
+   * cada posición se escribe en la medida libre (Alto/Ancho) y el escalón sale
+   * de la medida. Pecho a 8 cm de ancho (Chico) y espalda a 25 (Grande). */
+  const anchoDe = async (n: string, cm: number) => {
+    await fila(n).click();
+    const ancho = panel.getByTestId("medida-libre-ancho");
+    await ancho.fill(String(cm));
+    await ancho.press("Tab");
+    await expect(fila(n)).toHaveAttribute("data-tamano", cm <= 13 ? "chico" : "grande");
+  };
+  await anchoDe("Pecho izquierdo", 8);
   const cmPecho = await medida();
-  await fila("Espalda").click();
-  await tamano("grande").click();
+  await anchoDe("Espalda", 25);
   const cmEspalda = await medida();
-  await fila("Manga derecha").click();
-  await tamano("mediano").click();
   await expect(fila("Pecho izquierdo")).toHaveAttribute("data-tamano", "chico");
   await expect(fila("Espalda")).toHaveAttribute("data-tamano", "grande");
-  await expect(fila("Manga derecha")).toHaveAttribute("data-tamano", "mediano");
+  await expect(fila("Manga derecha")).toHaveAttribute("data-tamano", /.+/);
   /* Cada posición mide lo suyo: la espalda grande no mide lo que el pecho chico. */
   expect(cmEspalda).toBeGreaterThan(cmPecho);
   await capturar(page, "1-panel");

@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /* ENTRAR · la única puerta por la que las pruebas llegan a la bienvenida, y
  * el único lugar donde vive la navegación del pedido.
@@ -464,6 +464,58 @@ export async function elegirEnElMenuDelPunto(
     : menu.locator('[data-testid="menu-del-punto-renglon"], [data-testid="menu-del-punto-texto"]');
   await r.first().click();
   await expect(menu).toBeHidden();
+}
+
+/** SOLTAR EN UN PUNTO VERDE PREGUNTA LA POSICIÓN EXACTA (Diego, 30-nov: «la
+ *  soltaba en un punto verde y ahí me preguntaba la posición específica»).
+ *  Si al soltar salió el menú del punto, comprueba que es el de `parte` y elige
+ *  `clave` (si ya la ocupa ese mismo logotipo, sólo lo cierra). Devuelve si
+ *  hubo menú. */
+export async function elegirAlSoltar(
+  page: Page,
+  parte: string | null,
+  clave?: string,
+): Promise<boolean> {
+  const menu = page.getByTestId("menu-del-punto");
+  if (
+    !(await menu
+      .waitFor({ state: "visible", timeout: 2000 })
+      .then(() => true)
+      .catch(() => false))
+  )
+    return false;
+  if (parte) await expect(menu).toHaveAttribute("data-parte", parte);
+  if (clave && (await menu.locator(`[data-clave="${clave}"]`).count()) === 0) {
+    const todas = page.getByTestId("menu-del-punto-ver-todas");
+    if (await todas.isVisible()) await todas.click();
+  }
+  const r = clave
+    ? menu.locator(`[data-testid="menu-del-punto-renglon"][data-clave="${clave}"]`).first()
+    : menu.locator('[data-testid="menu-del-punto-renglon"]:enabled').first();
+  if ((await r.count()) && (await r.isEnabled())) await r.click();
+  else await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  return true;
+}
+
+/** Arrastre real desde la tira hasta el centro (más dx, dy) de `destino`.
+ *  Al tomar el logotipo la cámara regresa a la prenda completa: el punto se
+ *  mide YA arrastrando, donde lo ve quien atiende. */
+export async function arrastrarAlPunto(
+  page: Page,
+  destino: Locator,
+  dx = 0,
+  dy = 0,
+  logo: Locator = page.getByTestId("logotipo-para-asignar").first(),
+): Promise<void> {
+  const a = (await logo.boundingBox())!;
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a.x + a.width / 2 + 20, a.y + a.height / 2 - 20, { steps: 4 });
+  await page.waitForTimeout(700);
+  const b = (await destino.boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2 + dx, b.y + b.height / 2 + dy, { steps: 14 });
+  await page.mouse.up();
 }
 
 /**

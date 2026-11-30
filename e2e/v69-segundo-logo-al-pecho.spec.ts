@@ -1,6 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import { pngDeLogo } from "./logo-de-prueba";
-import { alCarrito, clienteNuevo, cruzarElMarcado, marcarDesdeElCarrito } from "./entrar";
+import {
+  alCarrito,
+  clienteNuevo,
+  cruzarElMarcado,
+  elegirAlSoltar,
+  marcarDesdeElCarrito,
+} from "./entrar";
 
 /* v69 · EL SEGUNDO LOGOTIPO SE ARRASTRA A PECHO IZQUIERDO SIN BORRAR EL PRIMERO
  * (Diego, 2026-10-26: «no me deja arrastrar el segundo logo», «no me deja
@@ -74,6 +80,8 @@ test("arrastrar el 2.º logotipo a pecho izquierdo deja los dos; el menú lleva 
   for (let k = 1; k <= 15; k++)
     await page.mouse.move(x0 + ((x1 - x0) * k) / 15, y0 + ((y1 - y0) * k) / 15);
   await page.mouse.up();
+  /* Soltar pregunta la posición exacta del pecho (Diego, 30-nov): la primera. */
+  await elegirAlSoltar(page, "Pecho izquierdo");
 
   await expect(page.locator('[data-punto-parte="Pecho izquierdo"]').first()).toHaveAttribute(
     "data-puesta",

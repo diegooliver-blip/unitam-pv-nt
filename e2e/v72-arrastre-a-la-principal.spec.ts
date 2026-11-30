@@ -4,7 +4,9 @@ import {
   abrirTalla,
   aceptarRecodificacionSiAparece,
   alTamanoEnLaPrenda,
+  arrastrarAlPunto,
   clienteNuevo,
+  elegirAlSoltar,
 } from "./entrar";
 
 /* v72 · ARRASTRAR CAE EN LA POSICIÓN PRINCIPAL DE LA ZONA (prompt v44, Diego
@@ -106,8 +108,13 @@ test("frente: cada zona, al centro y en 4 puntos más, cae en su posición princ
           `[data-testid="posicion-libre-en-la-prenda"][data-posicion="${zona}"], [data-testid="posicion-ocupada-en-la-prenda"][data-posicion="${zona}"]`,
         )
         .first();
-      const r = (await punto.boundingBox())!;
-      await arrastrar(page, { x: r.x + r.width / 2 + dx, y: r.y + r.height / 2 + dy });
+      /* Poner manga o cuello gira la prenda a su vista: se regresa al frente,
+       * donde se midieron las zonas. */
+      await page.locator('[data-testid="vistas-de-la-prenda"] button[title="Frente"]').click();
+      /* Soltar en el punto pregunta la posición exacta (Diego, 30-nov): el menú
+       * es el de ESA zona y trae su principal, que es la que se elige. */
+      await arrastrarAlPunto(page, punto, dx, dy);
+      await elegirAlSoltar(page, zona, esperada);
       await expect.poll(() => claves(page)).toContain(esperada);
       tabla.push(`${zona} (${dx},${dy}) → ${esperada}`);
     }
