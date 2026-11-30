@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import {
+  abrirMasOpcionesTamano,
   aceptarRecodificacionSiAparece,
   elegirEnElMenuDelPunto,
   alCarrito,
@@ -69,8 +70,10 @@ test("4.3 sin scroll, nota abierta, menú a la altura de la prenda y logo sin im
   expect(desborda.max).toBe("none");
   expect(desborda.sobra).toBeLessThanOrEqual(1);
 
-  await expect(menu.locator("details.menu-tam__mas")).toHaveAttribute("open", "");
-  await expect(menu.getByText("¿Algo más específico?")).toBeVisible();
+  /* Estudio limpio (v44 · P6): la nota para el taller va en «Más opciones», a
+   * un toque; abierta, se ve. */
+  await abrirMasOpcionesTamano(page);
+  await expect(menu.getByTestId("nota-del-bordado")).toBeVisible();
 
   /* 2.ª VUELTA DE DISEÑO (ola 24-nov): la fila del arte (logotipos y «Subir
    * nuevo bordado») encabeza la columna derecha; la columna completa —de esa

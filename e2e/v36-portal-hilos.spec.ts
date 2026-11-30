@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { cruzarElMarcado } from "./entrar";
+import { buscarHilo, cruzarElMarcado } from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
 /* LA SECCIÓN DE HILOS (Diego, 2026-10-07).
@@ -74,7 +74,7 @@ test("la sección de hilos: lupa, toque, buscar, quitar y tope de 12", async ({ 
 
   // 2 · Buscar «rojo» y agregarlo: queda activo.
   const antes = await cuenta(page);
-  await page.getByTestId("hilos-buscar").fill("rojo");
+  await buscarHilo(page, "rojo");
   const primera = page.getByTestId("hilos-buscador").getByRole("option").first();
   await expect(primera).toBeVisible();
   const clave = (await primera.getAttribute("data-testid"))!.replace("hilo-catalogo-", "");
@@ -110,7 +110,7 @@ test("la sección de hilos: lupa, toque, buscar, quitar y tope de 12", async ({ 
   await expect(page.getByTestId("hilos-huerfanas")).toBeVisible();
 
   // 5 · Llenar hasta 12 y el 13.º no entra.
-  await page.getByTestId("hilos-buscar").fill("");
+  await buscarHilo(page, "");
   const opciones = page.getByTestId("hilos-buscador").getByRole("option");
   let i = 0;
   while ((await cuenta(page)) < 12 && i < 48) {

@@ -735,3 +735,24 @@ export async function colocarTexto(
   await page.locator(sel).first().click();
   await expect(prenda).toHaveAttribute("data-elegido", "si");
 }
+
+/** «MÁS OPCIONES» DEL TAMAÑO (v44 · P6, estudio limpio): técnica, nota para el
+ *  taller, Super Fast y «Mismo logotipo en todas» van plegados ahí. Lo abre si
+ *  está cerrado. */
+export async function abrirMasOpcionesTamano(page: Page): Promise<void> {
+  const mas = page.getByTestId("mas-opciones-tamano").first();
+  if ((await mas.getAttribute("open")) === null)
+    await page.getByTestId("mas-opciones-tamano-abrir").first().click();
+  await expect(mas).toHaveAttribute("open", "");
+}
+
+/** EL BUSCADOR DEL CATÁLOGO DE HILOS vive en «Agregar hilo del catálogo»
+ *  (Más opciones, v44 · P6): se abre si está plegado y se escribe `termino`. */
+export async function buscarHilo(page: Page, termino: string): Promise<void> {
+  const campo = page.getByTestId("hilos-buscar");
+  if (!(await campo.isVisible())) {
+    const abrir = page.getByTestId("mas-opciones-hilos-catalogo-abrir");
+    if (await abrir.isVisible()) await abrir.click();
+  }
+  await campo.fill(termino);
+}

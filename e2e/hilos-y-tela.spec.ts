@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { cruzarElMarcado } from "./entrar";
+import { buscarHilo, cruzarElMarcado } from "./entrar";
 
 test.beforeEach(({ page }) => cruzarElMarcado(page));
 
@@ -63,7 +63,7 @@ async function enLaMesa(page: Page) {
 
 /** Agrega el 1018 desde el buscador y lo pone en el centro de la imagen. */
 async function ponerAMano(page: Page) {
-  await page.getByTestId("hilos-buscar").fill("1018");
+  await buscarHilo(page, "1018");
   await page.getByTestId("hilo-catalogo-1018").click();
   const agregar = page.getByTestId("hilos-agregar");
   if (await agregar.isEnabled()) await agregar.click();
@@ -102,7 +102,7 @@ test.describe("El mapa de hilos", () => {
      * 24-nov noche 2: «nombres en español, mismo orden»), así que «rojo»
      * encuentra el 1018 y lo que se lee es ROJO, ya no RED. */
     for (const termino of ["1018", "foxy", "FOXY RED", "rojo"]) {
-      await page.getByTestId("hilos-buscar").fill(termino);
+      await buscarHilo(page, termino);
       await expect(page.getByTestId("hilo-catalogo-1018")).toBeVisible();
     }
     await expect(page.getByTestId("hilos-buscador")).toContainText(/ROJO 1018/);
