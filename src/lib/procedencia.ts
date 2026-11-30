@@ -606,6 +606,19 @@ export const CENSO: readonly DatoDeNegocio[] = [
       "Sólo modelos que son SKU de 13 del catálogo (448 claves del ERP con 918 281 piezas quedan fuera, " +
       "entre ellas pantalones PAIS* agrupados en 10 y DIGITALIZACIO); 24 claves de posición con 49 usos no están en la matriz",
   },
+  {
+    dato: "Las 3 posiciones más usadas al arrastrar (y «Más» con las demás), por prenda",
+    donde:
+      "datos-reales/derivados/uso-por-prenda-talla-6m.json + uso-por-prenda-6m.json → src/lib/posiciones-mas-usadas.ts",
+    estado: "REAL",
+    fuente:
+      "Base viva UNITAM 2026-10-26, ventana 2026-04-26..2026-10-26 sin PRUEBAS: COUNT(*) de pvPedKitLog " +
+      "por modelo(+talla)/genérico y cve_linea+cve_sublinea+cve_posic (exportar-uso-por-prenda-6m.mjs, " +
+      "parametrizable con --meses 24). Respaldo: clase del catálogo → orden del ERP; refuerzo: historial del cliente",
+    bloquea:
+      "La ventana de 24 meses está pendiente (script listo, sin credenciales del ERP en esta sesión); " +
+      "pvPedKitLog.clave no trae talla, así que el nivel talla viene vacío y cae al modelo",
+  },
 
   // ── v34 · recipientes abiertos el 2026-09-23 ────────────────────────────
   {

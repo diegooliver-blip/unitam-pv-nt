@@ -15,10 +15,23 @@
 // («modelo|talla»). La tela va en el genérico (sus 10 caracteres la incluyen).
 //
 // Uso (cwd = repo, con VPN):  node datos-reales/derivados/exportar-uso-por-prenda-6m.mjs
+//
+// VENTANA PARAMETRIZABLE (v44 P5, 2026-11-30): `--meses N` (por omisión 6).
+//   node datos-reales/derivados/exportar-uso-por-prenda-6m.mjs --meses 24
+// escribe uso-por-prenda-24m.json y uso-por-prenda-talla-24m.json (con 6 los
+// nombres de siempre). La pantalla hoy lee los de 6 meses
+// (src/lib/erp/uso-reciente.ts); usar los de 24 es cambiar ese import.
 // Lee UNITAM_SQL_* de .env.local (o de UNITAM_ENV_LOCAL=<ruta>); nunca imprime sus valores.
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
+
+const iMeses = process.argv.indexOf("--meses");
+const MESES = iMeses >= 0 ? Number(process.argv[iMeses + 1]) : 6;
+if (!Number.isInteger(MESES) || MESES < 1 || MESES > 120) {
+  console.error("--meses debe ser un entero de 1 a 120");
+  process.exit(1);
+}
 
 const require = createRequire(path.join(process.cwd(), "package.json"));
 const sql = require("mssql");
@@ -46,7 +59,7 @@ const CONSULTA = `SELECT UPPER(RTRIM(k.clave)) AS sku,
   COUNT(*) AS usos
 FROM pvPedKitLog k
 JOIN pvpedidos p ON p.cve_sucursal = k.cve_sucursal AND p.serie = k.serie AND p.folio = k.folio
-WHERE p.fechagen >= DATEADD(month, -6, CAST(GETDATE() AS date)) AND p.cve_sucursal <> 'PRUEBAS'
+WHERE p.fechagen >= DATEADD(month, -${MESES}, CAST(GETDATE() AS date)) AND p.cve_sucursal <> 'PRUEBAS'
   AND LEN(RTRIM(k.clave)) >= 10
 GROUP BY UPPER(RTRIM(k.clave)), RTRIM(k.cve_linea)+RTRIM(k.cve_sublinea)+RTRIM(k.cve_posic)`;
 
@@ -55,7 +68,7 @@ await pool.close();
 
 const hoy = new Date();
 const desde = new Date(hoy);
-desde.setMonth(desde.getMonth() - 6);
+desde.setMonth(desde.getMonth() - MESES);
 const iso = (d) => d.toISOString().slice(0, 10);
 
 const sumar = (mapa, llave, posicion, usos) => {
@@ -88,11 +101,12 @@ const salida = {
     fuente:
       "REAL: SELECT al ERP vivo (base UNITAM). COUNT(*) de pvPedKitLog por UPPER(LEFT(RTRIM(clave),10)) " +
       "+ cve_linea+cve_sublinea+cve_posic, unido a pvpedidos por cve_sucursal+serie+folio; " +
-      "pvpedidos.fechagen >= hoy-6 meses, cve_sucursal <> 'PRUEBAS'. Script: " +
+      `pvpedidos.fechagen >= hoy-${MESES} meses, cve_sucursal <> 'PRUEBAS'. Script: ` +
       "datos-reales/derivados/exportar-uso-por-prenda-6m.mjs",
     desde: iso(desde),
     hasta: iso(hoy),
     generado: iso(hoy),
+    meses: MESES,
     pendiente: false,
     motivo:
       "Popularidad por prenda (genérico de 10). Una posición ausente de su prenda = 0 usos en la ventana; " +
@@ -101,11 +115,11 @@ const salida = {
   usos: ordenado,
 };
 fs.writeFileSync(
-  "datos-reales/derivados/uso-por-prenda-6m.json",
+  `datos-reales/derivados/uso-por-prenda-${MESES}m.json`,
   JSON.stringify(salida, null, 1) + "\n",
 );
 fs.writeFileSync(
-  "datos-reales/derivados/uso-por-prenda-talla-6m.json",
+  `datos-reales/derivados/uso-por-prenda-talla-${MESES}m.json`,
   JSON.stringify(
     {
       _meta: {

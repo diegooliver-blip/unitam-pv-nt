@@ -66,6 +66,7 @@ export function LogotiposParaAsignar({
   onSoltar,
   onSoltarEn,
   anchoAlSoltar,
+  onArrastrando,
 }: {
   logotipos: readonly LogotipoParaAsignar[];
   /** La huella del logotipo tomado (o el que va tomado de entrada). */
@@ -78,6 +79,9 @@ export function LogotiposParaAsignar({
   /** Ancho en px con que caería en esa parte (o en la suya, sin parte): el
    *  fantasma va a esa escala (Diego, 2026-10-23). */
   anchoAlSoltar?: (huella: string, parte: string | null) => number | null;
+  /** v44 · P5: qué logotipo va con el dedo (null al soltar), para enseñar las
+   *  3 posiciones más usadas y «Más» junto a la prenda. */
+  onArrastrando?: (huella: string | null) => void;
 }) {
   const arrastre = useArrastreDelLogo<string>({
     /* Arrastrar toma el logotipo; nunca lo suelta (tocar sí). */
@@ -132,6 +136,10 @@ export function LogotiposParaAsignar({
     return () => a.cancel();
   }, [aterriza]);
 
+  const conDedo = arrastre.activo?.id ?? null;
+  const avisarArrastre = useRef(onArrastrando);
+  avisarArrastre.current = onArrastrando;
+  useEffect(() => avisarArrastre.current?.(conDedo), [conDedo]);
   const elTomado = logotipos.find((g) => g.huella === tomado) ?? null;
 
   return (

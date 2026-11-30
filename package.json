@@ -25,6 +25,7 @@
     "datos:probar:cierre": "tsx evals/datos/reglas-cierre.ts",
     "datos:probar:logo-sin-posicion": "tsx evals/datos/reglas-logo-sin-posicion.ts",
     "datos:probar:posicion-completa": "tsx evals/datos/reglas-posicion-completa.ts",
+    "datos:probar:posiciones-mas-usadas": "tsx evals/datos/reglas-posiciones-mas-usadas.ts",
     "datos:probar:erp": "tsx evals/datos/reglas-erp-leidas.ts",
     "datos:probar:comprar-otra-vez": "tsx evals/datos/reglas-comprar-otra-vez.ts",
     "pedido:enviar": "tsx scripts/enviar-plan.ts",
