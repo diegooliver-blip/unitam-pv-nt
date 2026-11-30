@@ -59,6 +59,7 @@ test("dos renglones con letras distintas, InitCap corregido, nombre por pieza y 
   await expect(page.getByTestId("cobro-texto")).toContainText("por pieza");
 
   /* Nombre por pieza: no cuadra hasta que cada pieza lleva el suyo. */
+  await abrirLetraDelRenglon(page, 1);
   await page.getByTestId("nombre-por-pieza").check();
   const filas = page.locator('[data-testid^="nombre-pieza-"]');
   const n = await filas.count();
