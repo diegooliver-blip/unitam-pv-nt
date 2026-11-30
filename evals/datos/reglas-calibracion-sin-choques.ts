@@ -9,9 +9,9 @@
  *
  *  C1 · Un logotipo horizontal típico (2:1) no toca ninguna caja medida de su foto (bolsa,
  *       botones, cierre, cinta, costura, etiqueta), ni el cuello, ni se sale de la prenda.
- *       Trinquete: las espaldas «CENTRADO EN LA BATA DE LA BLUSA» (canesú de ~7 % de alto con
- *       máximo del ERP de 25–28 cm: sólo cabe un logotipo de 4:1 o más horizontal) — el número
- *       sólo puede bajar.
+ *       Las espaldas «CENTRADO EN LA BATA DE LA BLUSA» entran por omisión del alto de SU canesú
+ *       (hasta ~9 cm, orden de Diego del 2026-11-30), no al máximo del ERP de 25–28 cm: su
+ *       trinquete quedó en 0.
  *  C2 · Un logotipo cuadrado (el peor caso) tampoco, salvo el trinquete declarado.
  *  C3 · Los pechos izquierdo y derecho principales de una foto, a la misma altura (±2.5 %).
  *  C4 · Lo que reportó Diego: el pecho izquierdo de las camisas con bolsa queda ARRIBA de la
@@ -42,8 +42,10 @@ const ok = (q: string) => console.log(`  ok    ${q}`);
 /** Espaldas de canesú de blusa: sólo cabe un logotipo muy horizontal al máximo del ERP. */
 const CANESU_DE_BLUSA = /CENTRADO EN LA BATA DE LA BLUSA/;
 /* Trinquetes (2026-11-30). Sólo pueden bajar. */
-const TRINQUETE_HORIZONTAL_CANESU = 82;
-const TRINQUETE_CUADRADO = 100;
+/* Canesú de blusa 82 → 0 (Diego, 2026-11-30): por omisión el logotipo entra del alto del
+ * canesú (hasta ~9 cm, `ladoPorOmisionCm`), no al máximo del ERP. Cuadrado 100 → 85. */
+const TRINQUETE_HORIZONTAL_CANESU = 0;
+const TRINQUETE_CUADRADO = 85;
 const TRINQUETE_SIN_CAJAS = 695;
 
 const linea = (c: Caso) =>

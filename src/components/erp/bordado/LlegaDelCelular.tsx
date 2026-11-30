@@ -433,7 +433,13 @@ export function LlegaDelCelular({
           )}
           <button
             type="button"
-            onClick={onCerrar}
+            onClick={() => {
+              /* «Otra forma» deja el código montado y escuchando (oculto): al
+               * volver a él es el MISMO código, y lo dice. `inicial.reusada` sólo
+               * se calcula al montar, así que sin esto la leyenda no salía. */
+              if (enLinea) setSigueEscuchando(true);
+              onCerrar();
+            }}
             data-testid={enLinea ? "qr-otra-forma" : undefined}
             aria-label={
               enLinea
