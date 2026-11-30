@@ -14,6 +14,7 @@ import { Route as DatosRouteImport } from './routes/datos'
 import { Route as LogotipoRouteImport } from './routes/logotipo'
 import { Route as ProbadorRouteImport } from './routes/probador'
 import { Route as TelaRouteImport } from './routes/tela'
+import { Route as InternoCaracteristicasRouteImport } from './routes/interno.caracteristicas'
 import { Route as LogotipoBancoRouteImport } from './routes/logotipo_.banco'
 import { Route as SubirSesionRouteImport } from './routes/subir.$sesion'
 
@@ -42,6 +43,11 @@ const TelaRoute = TelaRouteImport.update({
   path: '/tela',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InternoCaracteristicasRoute = InternoCaracteristicasRouteImport.update({
+  id: '/interno/caracteristicas',
+  path: '/interno/caracteristicas',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LogotipoBancoRoute = LogotipoBancoRouteImport.update({
   id: '/logotipo_/banco',
   path: '/logotipo/banco',
@@ -59,6 +65,7 @@ export interface FileRoutesByFullPath {
   '/logotipo': typeof LogotipoRoute
   '/probador': typeof ProbadorRoute
   '/tela': typeof TelaRoute
+  '/interno/caracteristicas': typeof InternoCaracteristicasRoute
   '/logotipo/banco': typeof LogotipoBancoRoute
   '/subir/$sesion': typeof SubirSesionRoute
 }
@@ -68,6 +75,7 @@ export interface FileRoutesByTo {
   '/logotipo': typeof LogotipoRoute
   '/probador': typeof ProbadorRoute
   '/tela': typeof TelaRoute
+  '/interno/caracteristicas': typeof InternoCaracteristicasRoute
   '/logotipo/banco': typeof LogotipoBancoRoute
   '/subir/$sesion': typeof SubirSesionRoute
 }
@@ -78,6 +86,7 @@ export interface FileRoutesById {
   '/logotipo': typeof LogotipoRoute
   '/probador': typeof ProbadorRoute
   '/tela': typeof TelaRoute
+  '/interno/caracteristicas': typeof InternoCaracteristicasRoute
   '/logotipo_/banco': typeof LogotipoBancoRoute
   '/subir/$sesion': typeof SubirSesionRoute
 }
@@ -89,6 +98,7 @@ export interface FileRouteTypes {
     | '/logotipo'
     | '/probador'
     | '/tela'
+    | '/interno/caracteristicas'
     | '/logotipo/banco'
     | '/subir/$sesion'
   fileRoutesByTo: FileRoutesByTo
@@ -98,6 +108,7 @@ export interface FileRouteTypes {
     | '/logotipo'
     | '/probador'
     | '/tela'
+    | '/interno/caracteristicas'
     | '/logotipo/banco'
     | '/subir/$sesion'
   id:
@@ -107,6 +118,7 @@ export interface FileRouteTypes {
     | '/logotipo'
     | '/probador'
     | '/tela'
+    | '/interno/caracteristicas'
     | '/logotipo_/banco'
     | '/subir/$sesion'
   fileRoutesById: FileRoutesById
@@ -117,6 +129,7 @@ export interface RootRouteChildren {
   LogotipoRoute: typeof LogotipoRoute
   ProbadorRoute: typeof ProbadorRoute
   TelaRoute: typeof TelaRoute
+  InternoCaracteristicasRoute: typeof InternoCaracteristicasRoute
   LogotipoBancoRoute: typeof LogotipoBancoRoute
   SubirSesionRoute: typeof SubirSesionRoute
 }
@@ -158,6 +171,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TelaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/interno/caracteristicas': {
+      id: '/interno/caracteristicas'
+      path: '/interno/caracteristicas'
+      fullPath: '/interno/caracteristicas'
+      preLoaderRoute: typeof InternoCaracteristicasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/logotipo_/banco': {
       id: '/logotipo_/banco'
       path: '/logotipo/banco'
@@ -181,6 +201,7 @@ const rootRouteChildren: RootRouteChildren = {
   LogotipoRoute: LogotipoRoute,
   ProbadorRoute: ProbadorRoute,
   TelaRoute: TelaRoute,
+  InternoCaracteristicasRoute: InternoCaracteristicasRoute,
   LogotipoBancoRoute: LogotipoBancoRoute,
   SubirSesionRoute: SubirSesionRoute,
 }

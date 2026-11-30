@@ -46,6 +46,47 @@ la pantalla del estudio la conecta otra ola.
   <quién>, <AAAA-MM-DD hh:mm>.». La fecha se escribe como se guardó (ISO, sin
   zona del navegador) para que cliente y servidor den el mismo texto.
 
+### P7 · Panel «Características de prenda» (`/interno/caracteristicas`)
+
+Para que Roberto, Diseño o Diego carguen en el iPad dónde está cada doblez,
+costura, bolsa o cierre, y que aplique en el estudio sin volver a desplegar.
+
+- **Autenticación: la del panel interno que ya existía.** `PANEL_INTERNO_CLAVE`
+  (la de `panel-tiempos.ts`), comparada en el servidor con `timingSafeEqual`
+  sobre SHA-256, en CADA escritura (no hay sesión que robar). Sin la variable el
+  panel no publica y lo dice. La pantalla abre en producción (se usa en el iPad),
+  con `noindex`. Topes por IP en `limites.ts` (entrar 10/min, publicar 30/min,
+  importar 6/min, lectura pública 240/min).
+- **Dónde vive lo publicado:** Redis de Upstash (`KV_REST_API_*`, el mismo del QR,
+  el buzón y el puente; sin Supabase): `caracpren:version` (INCR),
+  `caracpren:vigentes` (hash id→última versión), `caracpren:historial` (lista,
+  2000). Sin Redis y fuera de Vercel (IIS, dev): un JSON en `CARACTERISTICAS_DIR`
+  (por omisión `.datos-servidor/`, ignorado por git). Vercel sin Redis: memoria
+  de la instancia, con aviso en el panel.
+- **Versionado:** versión global creciente; cada publicación guarda versión,
+  quién (nombre capturado en el panel) y cuándo (ISO del servidor). Retirar es
+  otra versión (`retirada: true`), no un borrado: el historial es de sólo agregar.
+- **Combinación:** la semilla es el JSON del repo; por id gana lo publicado y,
+  entre publicaciones, la versión más alta; una retirada esconde también a la
+  semilla (`combinarCaracteristicas`).
+- **Lectura pública** `GET /api/caracteristicas-de-prenda[?modelo=]`, sin datos
+  personales (geometría + nombre de quien publicó/validó, que es procedencia).
+  El estudio usará `caracteristicasVigentes(sku)` con caché de 5 min de la
+  colección completa; si el servidor falla, lo último que llegó o la semilla, y
+  lo declara (`fuente`). Aún NO está conectado al estudio (otra ola).
+- **REAL exige quién validó y fuente.** El panel pide el nombre de quien validó;
+  si no escriben fuente, se compone «Validado en la prenda por X en el panel de
+  características (fecha)». PROPUESTO usa siempre la plantilla «sin validar»; el
+  texto propio sólo se acepta en REAL (igual que el motor).
+- **El marco del lienzo es el del estudio:** caja 2:3 con `object-cover` y la
+  franja 3:4 central (`.prenda-coordenadas`: top 1/18, alto 8/9). Así (u, v)
+  dibujado cae donde el motor lo evalúa.
+- **Importar es todo o nada:** un archivo con un renglón inválido no se publica a
+  medias. Las retiradas de un exportado no reviven al importar.
+- **Ajuste táctil:** con asas de 44 px, un toque a menos de un asa de distancia
+  de otra la elige en vez de agregar punto (el navegador lo ajusta). Para un
+  doblez delgado: dibujar más ancho y arrastrar las asas.
+
 ---
 
 ## 2026-09-23 · El logotipo deja de ser una imagen

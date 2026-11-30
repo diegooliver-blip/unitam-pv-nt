@@ -166,7 +166,7 @@ export type ResultadoDeAvisos = {
 
 /* ── DATOS ──────────────────────────────────────────────────────────────── */
 
-type Plantilla = { colaboradora: string; cliente: string | null };
+export type Plantilla = { colaboradora: string; cliente: string | null };
 type Json = {
   tiposDeCaracteristica: DefinicionDeTipo[];
   plantillas: {
@@ -233,6 +233,25 @@ function mensajesDe(
     mensaje: llenarPlantilla(colaboradora, c, extra),
     lineaCliente: cliente == null ? null : llenarPlantilla(cliente, c, extra),
   };
+}
+
+/** La plantilla que usaría el motor (panel interno: el texto de partida). */
+export function plantillaDe(severidad: Severidad, validado: boolean): Plantilla {
+  return validado ? JSON_.plantillas[severidad] : JSON_.plantillas.sinValidar;
+}
+
+/** El texto final que verá la colaboradora (y el cliente) con esta
+ *  característica, con la MISMA lógica del motor. Para la vista previa del
+ *  panel interno (/interno/caracteristicas). */
+export function vistaPreviaDelMensaje(
+  c: Caracteristica,
+  posicion = "",
+): { severidad: Severidad; mensaje: string; lineaCliente: string | null } {
+  const validado = c.estado === "REAL";
+  const severidad: Severidad = validado
+    ? (c.severidad ?? definicionDe(c.tipo).severidadPorOmision)
+    : "informativo";
+  return { severidad, ...mensajesDe(c, severidad, validado, { posicion, medidaMaxCm: null }) };
 }
 
 /* ── LO QUE EL ERP YA DICE DE LA POSICIÓN ───────────────────────────────── */
