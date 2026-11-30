@@ -155,11 +155,19 @@ async function subirDesdeElCelular(
   await celular.goto(`/subir/${sesion}`);
   await expect(celular.getByRole("heading", { name: /sube tu logotipo/i })).toBeVisible();
   await celular.locator("input[type=file]").setInputFiles(archivo);
-  await expect(
-    celular.getByRole("heading", {
-      name: /lo enviamos a la tablet|ya llegó a la tablet|enviamos (tu logotipo|\d+ logotipos) a la tablet/i,
-    }),
-  ).toBeVisible({ timeout: 60_000 });
+  /* «¿Cómo usamos esta imagen?» (Diego, 2026-11-06): antes de subir el celular
+   * pregunta, sin opción marcada, y sin respuesta no sube nada. Aquí se prueba
+   * que el archivo llega DERECHO y con su transparencia: «Así como la subí». */
+  const enviado = celular.getByRole("heading", {
+    name: /lo enviamos a la tablet|ya llegó a la tablet|enviamos (tu logotipo|\d+ logotipos) a la tablet/i,
+  });
+  const ventanita = celular.getByRole("dialog", { name: /cómo usamos esta imagen/i });
+  await expect(ventanita.or(enviado).first()).toBeVisible({ timeout: 60_000 });
+  if (await ventanita.isVisible()) {
+    await ventanita.getByRole("button", { name: /como la subí/i }).click();
+    await expect(ventanita).toBeHidden();
+  }
+  await expect(enviado).toBeVisible({ timeout: 60_000 });
 }
 
 test.describe("(b) el celular → la tablet, por el relevo del QR", () => {

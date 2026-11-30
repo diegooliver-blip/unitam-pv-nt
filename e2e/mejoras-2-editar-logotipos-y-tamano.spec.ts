@@ -7,6 +7,7 @@ import {
   abrirTalla,
   alTamanoEnLaPrenda,
   aceptarRecodificacionSiAparece,
+  elegirAlSoltar,
 } from "./entrar";
 
 /* MEJORAS-2026-10-14 §2 · Editar logotipos, tamaños y listas.
@@ -60,11 +61,40 @@ async function alTamanoConLogoSubido(page: Page) {
 }
 
 test("cambiar el tamaño recalcula el precio en < 300 ms", async ({ page }) => {
+  /* SIN BOTONES CHICO / MEDIANO / GRANDE (DEFINIDO 2026-11-25 noche 2, «El
+   * tamaño lo define la posición»): el tamaño cambia escribiendo la medida, y
+   * el escalón que se cobra es el del NT (≤13 Chico, ≤20 Mediano, más Grande).
+   * En el pecho todo cabe en Chico; en la espalda (Grande hasta 28) bajar el
+   * ancho de escalón cambia el escalón y con él el precio de la posición. */
   await alTamanoConLogoSubido(page);
-  const otro = page.locator('[data-testid="tamano-segmento"][aria-pressed="false"]').first();
-  await expect(otro).toBeVisible();
-  const ms = await otro.evaluate(
-    (boton) =>
+  await page.locator('[data-testid="vistas-de-la-prenda"] button[title="Espalda"]').click();
+  const punto = page
+    .locator('[data-testid="posicion-libre-en-la-prenda"][data-punto-parte^="Espalda#"]')
+    .first();
+  await expect(punto).toBeVisible();
+  const logo = page.getByTestId("logotipo-para-asignar").first();
+  const a = (await logo.boundingBox())!;
+  const b = (await punto.boundingBox())!;
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(a.x + a.width / 2 + 20, a.y + a.height / 2 - 20, { steps: 4 });
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 });
+  await page.mouse.up();
+  await elegirAlSoltar(page, null);
+  const fila = page.locator('[data-testid="fila-del-menu"][data-posicion^="Espalda"]').first();
+  await expect(fila).toBeVisible();
+  if ((await fila.getAttribute("aria-selected")) !== "true") await fila.click();
+  const clase = page.getByTestId("medida-libre-clase");
+  await expect(clase).toHaveText(/Entra en (Chico|Mediano|Grande)/);
+  /* El logotipo llega con la medida que traía del pecho (medida congelada al
+   * pasar a la espalda, v73): de Chico se sube a 18 cm (Mediano); si no, se
+   * baja a 8 (Chico). Las dos caben en la espalda. */
+  const eraChico = /Chico/.test((await clase.textContent()) ?? "");
+  const nuevo = eraChico ? "18" : "8";
+  const ancho = page.getByTestId("medida-libre-ancho");
+  await expect(ancho).toBeEnabled();
+  const ms = await ancho.evaluate(
+    (campo, v) =>
       new Promise<number>((resolver, fallar) => {
         const precio = document.querySelector('[data-testid="precio-de-la-posicion"]');
         if (!precio) return fallar(new Error("sin precio-de-la-posicion"));
@@ -77,10 +107,15 @@ test("cambiar el tamaño recalcula el precio en < 300 ms", async ({ page }) => {
           }
         });
         obs.observe(precio, { childList: true, subtree: true, characterData: true });
-        (boton as HTMLButtonElement).click();
+        /* Lo mismo que teclear: el valor nativo y el evento `input` de React. */
+        const valor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+        valor.call(campo, v);
+        campo.dispatchEvent(new Event("input", { bubbles: true }));
         setTimeout(() => fallar(new Error("el precio no cambió en 2 s")), 2000);
       }),
+    nuevo,
   );
+  await expect(clase).toHaveText(eraChico ? /Entra en Mediano/ : /Entra en Chico/);
   console.log(`[mejoras-2] precio recalculado en ${ms.toFixed(1)} ms`);
   test.info().annotations.push({ type: "medida", description: `${ms.toFixed(1)} ms` });
   expect(ms).toBeLessThan(300);

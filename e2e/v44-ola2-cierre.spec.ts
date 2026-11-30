@@ -99,20 +99,23 @@ test.describe("S-H3 · firma en 810×1080", () => {
 test.describe("H18 · catálogo en 1536×730", () => {
   test.use({ viewport: { width: 1536, height: 730 } });
 
-  /* 2026-11-19 (Diego): la tarjeta con foto ya no lleva nombre; sale al picarle. */
-  test("la tarjeta con foto no lleva nombre y no se enciman", async ({ page }) => {
+  /* 2026-11-19 (Diego): la tarjeta con foto ya no llevaba nombre. SUSTITUIDO el
+   * 2026-11-30 («El catálogo como tienda», DEFINIDO): tarjeta de vitrina con la
+   * foto arriba y EL NOMBRE (manda) con el precio en chico. Lo que sigue vivo de
+   * H18: a 1536×730 ninguna tarjeta se encima ni se le sale la información. */
+  test("la tarjeta con foto lleva su nombre y no se enciman", async ({ page }) => {
     await entrar(page);
     await altaRapida(page, "CLIENTE CATALOGO");
     const fotos = page.locator('[data-testid="tarjeta-prenda"] .prendas-tarjeta__foto > img');
     await expect(fotos.first()).toBeVisible({ timeout: 20_000 });
 
     const datos = await page.evaluate(() => {
-      const conFotoYNombre = [
+      const conFotoSinNombre = [
         ...document.querySelectorAll<HTMLElement>('[data-testid="tarjeta-prenda"]'),
       ].filter(
         (t) =>
           t.querySelector(".prendas-tarjeta__foto > img") &&
-          t.querySelector(".prendas-tarjeta__nombre"),
+          !t.querySelector(".prendas-tarjeta__nombre")?.textContent?.trim(),
       ).length;
       const tarjetas = [...document.querySelectorAll<HTMLElement>(".prendas-tarjeta")]
         .map((t) => t.getBoundingClientRect())
@@ -134,13 +137,13 @@ test.describe("H18 · catálogo en 1536×730", () => {
         },
       ).length;
       return {
-        conFotoYNombre,
+        conFotoSinNombre,
         encimadas,
         infoFuera,
       };
     });
 
-    expect(datos.conFotoYNombre).toBe(0);
+    expect(datos.conFotoSinNombre).toBe(0);
     expect(datos.encimadas).toBe(0);
     expect(datos.infoFuera).toBe(0);
   });

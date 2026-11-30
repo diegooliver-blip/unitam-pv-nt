@@ -4,6 +4,7 @@ import {
   aceptarRecodificacionSiAparece,
   alTamanoEnLaPrenda,
   clienteNuevo,
+  elegirAlSoltar,
 } from "./entrar";
 
 /* v62 · MANGA NO ES PUÑO (Diego, 2026-10-23: «las MANGAS son a la altura de
@@ -54,7 +55,10 @@ async function enLaFoto(page: import("@playwright/test").Page, nombre: string) {
   };
 }
 
-async function arrastrarA(page: import("@playwright/test").Page, nombre: string) {
+/* Soltar en una zona con 2 o más subposiciones libres PREGUNTA la exacta junto
+ * al dedo (DEFINIDO 2026-11-25 noche, «Soltar pregunta la posición exacta»):
+ * se elige `clave` si se da; si no, la primera (la más usada). */
+async function arrastrarA(page: import("@playwright/test").Page, nombre: string, clave?: string) {
   const logo = page.getByTestId("logotipo-para-asignar").first();
   const destino = page.locator(
     `[data-testid="posicion-libre-en-la-prenda"][data-posicion="${nombre}"]`,
@@ -67,6 +71,7 @@ async function arrastrarA(page: import("@playwright/test").Page, nombre: string)
   await page.mouse.move(a.x + a.width / 2 + 20, a.y + a.height / 2 - 20, { steps: 4 });
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 });
   await page.mouse.up();
+  await elegirAlSoltar(page, clave ? null : nombre, clave);
 }
 
 /** El atajo de la cámara: «Ver prenda completa» mientras está acercada y
@@ -120,19 +125,29 @@ for (const [prenda, archivo] of [
       '[data-testid="posicion-libre-en-la-prenda"][data-posicion="Puño derecho"]',
     );
     const clavePuno = (await punto.getAttribute("data-clave"))!;
-    await arrastrarA(page, "Puño derecho");
+    /* El bordado del puño se pinta DURANTE el acercamiento (1.6 s) y, en la
+     * camisa, de frente ya no (su región es la vista lateral). En una máquina
+     * lenta la aserción llegaba ya de regreso: se registra si llegó a pintarse. */
+    await page.evaluate(() => {
+      const w = window as unknown as { __punoPintado: boolean };
+      w.__punoPintado = false;
+      const sel =
+        '[data-posicion="Puño derecho"]:is([data-testid="bordado-en-la-prenda"], [data-testid="posicion-enfocada-en-la-prenda"])';
+      new MutationObserver(() => {
+        if (document.querySelector(sel)) w.__punoPintado = true;
+      }).observe(document.body, { subtree: true, childList: true, attributes: true });
+    });
+    await arrastrarA(page, "Puño derecho", clavePuno);
     await expect.poll(() => elecciones(page)).toContain(clavePuno);
     for (const k of conManga) expect(await elecciones(page)).toContain(k);
     /* El acercamiento y el bordado dicen «Puño derecho» (sin etiqueta sobre la
      * foto desde el 2026-10-23: la información vive en el panel). */
     await expect(page.locator(zonaDeLaCamara).first()).toHaveAttribute("data-zona", "Puño derecho");
-    await expect(
-      page
-        .locator(
-          '[data-posicion="Puño derecho"]:is([data-testid="bordado-en-la-prenda"], [data-testid="posicion-enfocada-en-la-prenda"])',
-        )
-        .first(),
-    ).toBeAttached();
+    await expect
+      .poll(() =>
+        page.evaluate(() => (window as unknown as { __punoPintado: boolean }).__punoPintado),
+      )
+      .toBe(true);
     await page.waitForTimeout(800);
     await page.screenshot({ path: info.outputPath(`${archivo}-acercamiento-puno.png`) });
     /* Regresa solo a los 1.6 s (DEFINIDO 2026-10-30); tocar sólo si sigue acercada. */

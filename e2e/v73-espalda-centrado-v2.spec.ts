@@ -191,13 +191,24 @@ for (const caso of CASOS) {
         .first()
         .boundingBox())!;
       expect(oc, "la centrada tiene su marcador ocupado").toBeTruthy();
+      /* «ENCIMADO» ES PUNTO SOBRE PUNTO (DEFINIDO 2026-11-14, v73 v2: «el punto
+       * de esa posición y los encimados con él»; en la app, `encimadas` = el
+       * mismo lugar). La caja de cada punto es su blanco táctil de 44 px, más
+       * grande que el punto verde que se ve: en la polo, «Espalda#080198» queda
+       * a 33 px de la centrada —se ven como dos puntos distintos— y sus blancos
+       * se tocan. Esa es otra posición legítima que AGREGA un segundo logotipo
+       * (regla del 23-oct) y v63-puntos-siempre-y-mover la exige libre. Un
+       * punto está encimado con otro si su centro cae dentro del radio del
+       * otro; la misma regla para «antes» y «después». */
       const centro: Caja = {
         parte: caso.centrada,
         x: oc.x + oc.width / 2,
         y: oc.y + oc.height / 2,
         w: oc.width,
       };
-      const encima = (c: Caja) => Math.hypot(c.x - centro.x, c.y - centro.y) < (c.w + centro.w) / 2;
+      const encimadas = (p: Caja, q: Caja) =>
+        Math.hypot(p.x - q.x, p.y - q.y) < Math.min(p.w, q.w) / 2;
+      const encima = (c: Caja) => encimadas(c, centro);
       const encimados = libresDespues.filter(encima).map((c) => c.parte);
       expect(encimados, "libres encima de la centrada").toEqual([]);
       /* Los demás vacíos (no encimados con la centrada) siguen libres. */
@@ -205,7 +216,7 @@ for (const caso of CASOS) {
         /* Encimada ANTES (mismo encuadre que el punto de la centrada): se apaga con ella. */
         const b = posAntes.find((c) => c.parte === otra);
         const ca = posAntes.find((c) => c.parte === `Espalda#${caso.centrada}`);
-        if (b && ca && Math.hypot(b.x - ca.x, b.y - ca.y) < (b.w + ca.w) / 2) continue;
+        if (b && ca && encimadas(b, ca)) continue;
         expect(
           libresDespues.map((c) => c.parte),
           `${otra} sigue libre`,

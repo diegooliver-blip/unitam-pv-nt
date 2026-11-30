@@ -319,8 +319,14 @@ test("escribir ancho y alto dice solo en qué tamaño entra el logotipo", async 
    * dice «Pediste → Quedó» con «Aceptar». Pecho izquierdo talla CH topa en
    * 13 cm. Se escribe un solo lado: el otro sale de la proporción del arte. */
   const cm = async (l: typeof alto) => Number((await l.inputValue()).replace(",", "."));
+  /* DESDE EL 2026-11-25 (tarde) NADA SE QUEDA EN ROJO (DEFINIDO «Lo que no cabe
+   * en el bastidor lo resuelve el sistema», `AjusteAlBastidor`): la medida que
+   * no cabe baja al máximo del bastidor en cuanto llega al pedido, así que el
+   * rojo de «mientras se escribe» (24-nov, vuelta 3) ya no llega a pintarse y
+   * «Generar» no se queda apagado por la medida. Lo que sigue igual: la mini
+   * ventana «Pediste → Quedó». */
   await ancho.fill("16");
-  await expect(error).toContainText("Corrige la medida para continuar.");
+  await expect(page.getByTestId("generar-bordado")).toBeEnabled();
   /* Y tras la pausa (0.9 s), sin tocar nada más, se ajusta y lo explica. */
   const ajuste = page.getByTestId("medida-ajustada");
   await expect(ajuste).toBeVisible();

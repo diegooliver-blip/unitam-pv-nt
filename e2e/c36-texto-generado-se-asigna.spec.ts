@@ -52,6 +52,15 @@ test("texto desde «Personalizar esta prenda»: sale en la tira y se arrastra a 
   await page.mouse.move(a.x + a.width / 2 + 20, a.y + a.height / 2 - 20, { steps: 4 });
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 12 });
   await page.mouse.up();
+  /* Con 2 o más posiciones de TEXTO libres en el pecho, soltar pregunta la
+   * exacta junto al dedo (DEFINIDO 2026-11-25 noche): sólo posiciones de
+   * TEXTO (`menu-del-punto-texto`); se toca la primera libre. */
+  const menu = page.getByTestId("menu-del-punto");
+  await expect(menu).toBeVisible();
+  await expect(menu).toHaveAttribute("data-parte", "Pecho izquierdo");
+  await expect(menu.getByTestId("menu-del-punto-renglon")).toHaveCount(0);
+  await menu.locator('[data-testid="menu-del-punto-texto"]:enabled').first().click();
+  await expect(menu).toHaveCount(0);
 
   const puesto = ventana
     .locator('[data-testid="bordado-en-la-prenda"], [data-testid="posicion-enfocada-en-la-prenda"]')

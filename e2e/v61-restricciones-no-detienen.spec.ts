@@ -100,9 +100,27 @@ test("logo que rebasa la máxima de la posición: se ajusta solo y Generar avanz
   const pestana = page.getByTestId("continuar-posiciones");
   await expect(pestana).toBeEnabled();
   await pestana.click();
-  await expect(page.getByTestId("ajustado-a-la-maxima")).toContainText(
-    /Ajustado a [\d.]+ × [\d.]+ cm, la máxima de esta posición/,
-  );
+  /* Se ajusta solo en TODO el pedido en cuanto carga (DEFINIDO 2026-11-25
+   * tarde, `AjusteAlBastidor`): la medida ya bajó al máximo del bastidor con la
+   * misma proporción y la campana dice qué cambió. */
+  const arte = await page.evaluate(() => {
+    window.dispatchEvent(new Event("pagehide"));
+    const b = JSON.parse(localStorage.getItem("unitam:borrador")!);
+    return b.partidas[0].renglones[0].elecciones["0803O0"].arte as {
+      anchoCm: number;
+      altoCm: number;
+    };
+  });
+  expect(arte.anchoCm).toBeLessThan(60);
+  expect(arte.anchoCm / arte.altoCm).toBeCloseTo(2, 1);
+  await page.getByTestId("campana-de-alertas").click();
+  await expect(
+    page
+      .getByTestId("restricciones-de-la-campana")
+      .getByTestId("restriccion")
+      .filter({ hasText: /Ajusté el logotipo de .+ de 60 × 30 a [\d.]+ × [\d.]+ cm/ }),
+  ).toHaveCount(1);
+  await page.keyboard.press("Escape");
   const generar = page.getByTestId("generar-bordado");
   await expect(generar).toBeEnabled();
   await generar.click();

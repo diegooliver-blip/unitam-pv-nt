@@ -75,12 +75,27 @@ test("sin chip de paso; el ajuste a la máxima avisa y queda en la campana", asy
   await expect(page.getByText(/^\s*4\.2 · Estudio de bordado\s*$/)).toHaveCount(0);
 
   await page.getByTestId("continuar-posiciones").click();
-  await expect(page.getByTestId("ajustado-a-la-maxima")).toBeVisible();
+  /* DESDE EL 2026-11-25 (tarde) EL AJUSTE ES DE TODO EL PEDIDO (DEFINIDO «Lo que
+   * no cabe en el bastidor lo resuelve el sistema», `AjusteAlBastidor`): en
+   * cuanto el pedido carga, la medida baja al máximo del bastidor con la misma
+   * proporción y la campana dice qué cambió y por qué. Ya no espera a que el
+   * estudio monte la posición (la línea `ajustado-a-la-maxima` del estudio no
+   * vuelve a salir porque ya no hay nada que ajustar). */
+  const arte = await page.evaluate(() => {
+    window.dispatchEvent(new Event("pagehide"));
+    const b = JSON.parse(localStorage.getItem("unitam:borrador")!);
+    return b.partidas[0].renglones[0].elecciones["0803O0"].arte as {
+      anchoCm: number;
+      altoCm: number;
+    };
+  });
+  expect(arte.anchoCm).toBeLessThan(60);
+  expect(arte.anchoCm / arte.altoCm).toBeCloseTo(2, 1);
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { __avisos: string[] }).__avisos))
     .toContainEqual(
       expect.stringMatching(
-        /Restricción identificada.*Ajustado a [\d.]+ × [\d.]+ cm, la máxima de/,
+        /Restricción identificada.*Ajusté el logotipo de .+ de 60 × 30 a [\d.]+ × [\d.]+ cm .*máximo del bastidor/,
       ),
     );
   /* Se va solo. */
@@ -89,7 +104,7 @@ test("sin chip de paso; el ajuste a la máxima avisa y queda en la campana", asy
 
   await page.getByTestId("campana-de-alertas").click();
   const lista = page.getByTestId("restricciones-de-la-campana").getByTestId("restriccion");
-  await expect(lista.filter({ hasText: /Ajustado a .* la máxima de/ })).toHaveCount(1);
+  await expect(lista.filter({ hasText: /Ajusté el logotipo de .+ de 60 × 30 a / })).toHaveCount(1);
   await page.screenshot({
     path: process.env["CAPTURA_V62_CAMPANA"] ?? "test-results/v62-campana.png",
   });

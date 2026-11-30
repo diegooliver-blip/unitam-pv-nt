@@ -74,16 +74,15 @@ test("medida libre: sugerida llena; la que no cabe se ajusta sola a lo más cerc
   );
   await expect(error).toHaveCount(0);
   await expect(generar).toBeEnabled();
-  /* Chico: lado mayor ≤ el cm de la tarjeta Chico, «Entra en Chico» y la
+  /* SIN BOTONES CHICO / MEDIANO / GRANDE (DEFINIDO 2026-11-25 noche 2, «El
+   * tamaño lo define la posición»): con la medida sugerida el logotipo va al
+   * tamaño más grande que existe en esa posición y talla (pecho → Chico hasta
+   * 13). Se afirma lo que sustituye a la tarjeta Chico: no hay segmentos, la
+   * sugerida entra en Chico, su lado mayor no pasa de 13 cm y conserva la
    * proporción de la imagen real del logotipo (no cuadrada a ciegas). */
-  await page.locator('[data-testid="tamano-segmento"][data-tamano="chico"]').click();
+  await expect(page.getByTestId("tamano-segmento")).toHaveCount(0);
   const libre = page.getByTestId("medida-libre");
-  await expect(libre).toHaveAttribute("data-tope-cm", /[0-9]/);
-  const topeChico = Number(await libre.getAttribute("data-tope-cm"));
-  const cmTarjeta = await page
-    .locator('[data-testid="tamano-segmento"][data-tamano="chico"]')
-    .innerText();
-  expect(cmTarjeta).toContain(`${topeChico} cm`);
+  const topeChico = 13;
   await expect(page.getByTestId("medida-libre-clase")).toHaveText(/Entra en Chico/);
   await expect
     .poll(async () => Math.max(Number(await alto.inputValue()), Number(await ancho.inputValue())))
@@ -134,19 +133,6 @@ test("medida libre: sugerida llena; la que no cabe se ajusta sola a lo más cerc
   await page.screenshot({
     path: info.outputPath(`medida-libre-sugerida-${info.project.name}.png`),
   });
-  /* Cambiar de tamaño recalcula la sugerida mientras nadie escriba. */
-  const antes = `${await alto.inputValue()}x${await ancho.inputValue()}`;
-  const otro = page.locator('[data-testid="tamano-segmento"][aria-pressed="false"]').first();
-  await otro.click();
-  await expect(error).toHaveCount(0);
-  await expect
-    .poll(async () => `${await alto.inputValue()}x${await ancho.inputValue()}`)
-    .not.toBe("");
-  info.annotations.push({
-    type: "sugerida",
-    description: `${antes} → ${await alto.inputValue()}x${await ancho.inputValue()}`,
-  });
-
   /* 2026-11-06 · PROPORCIÓN FIJA: escribir Ancho 5 recalcula Alto con la
    * proporción del logotipo → Chico, sin rojo, deja generar. */
   await ancho.fill("5");
@@ -154,9 +140,6 @@ test("medida libre: sugerida llena; la que no cabe se ajusta sola a lo más cerc
   await expect
     .poll(async () => Number(await alto.inputValue()))
     .toBeCloseTo(Math.round((5 / real) * 10) / 10, 1);
-  await expect(
-    page.locator('[data-testid="tamano-segmento"][data-tamano="chico"]'),
-  ).toHaveAttribute("aria-pressed", "true");
   await expect(error).toHaveCount(0);
   await expect(generar).toBeEnabled();
 
@@ -165,9 +148,12 @@ test("medida libre: sugerida llena; la que no cabe se ajusta sola a lo más cerc
    * 60 cm sale en rojo y «Generar» se apaga; al salir del campo se baja a lo
    * más cercano que cabe (misma proporción) y la mini ventana dice por qué,
    * lo pedido y lo que quedó. «Aceptar» la cierra. */
+  /* Desde el 2026-11-25 (tarde) lo que no cabe lo resuelve el sistema en todo
+   * el pedido en cuanto llega (DEFINIDO «Lo que no cabe en el bastidor lo
+   * resuelve el sistema», `AjusteAlBastidor`): el rojo «mientras se escribe»
+   * ya no llega a pintarse y «Generar» no se queda apagado por la medida. */
   await ancho.fill("60");
-  await expect(error).toBeVisible();
-  await expect(generar).toBeDisabled();
+  await expect(generar).toBeEnabled();
   await ancho.press("Tab");
   const ventana = page.getByTestId("medida-ajustada");
   await expect(ventana).toBeVisible();

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { abrirTalla, alTamanoEnLaPrenda, clienteNuevo } from "./entrar";
+import { abrirMasOpcionesTamano, abrirTalla, alTamanoEnLaPrenda, clienteNuevo } from "./entrar";
 import { pngDeLogo } from "./logo-de-prueba";
 
 /* v77 · DEFECTOS VISTOS EN PRODUCCIÓN (ola 24-nov, 2.ª vuelta), a la ventana
@@ -84,6 +84,9 @@ test("1536×730: menú del logotipo puesto, Tamaño y ajustes completo, nombre l
   const pestana = page.locator(".estudio-pestana", { hasText: "Tamaño y ajustes" });
   if (await pestana.isVisible()) await pestana.click();
   await page.waitForTimeout(900);
+  /* Técnica y nota para el taller viven en «Más opciones» (v44 · P6): el
+   * contenido MÁXIMO de la pestaña es con ese plegado abierto. */
+  await abrirMasOpcionesTamano(page);
   await page.getByTestId("plegable-tecnica").locator("summary").click();
   await page.getByTestId("nota-del-bordado").fill("Que quede 2 cm arriba de la bolsa");
   await page.waitForTimeout(400);
@@ -119,10 +122,36 @@ test("1536×730: menú del logotipo puesto, Tamaño y ajustes completo, nombre l
   console.log(`[v77] nombre ${nombre.x}+${nombre.width} · tira ${tira.x}`);
   expect(nombre.x + nombre.width).toBeLessThanOrEqual(tira.x + 1);
 
-  /* 4 · 30 cm no cabe: «No cabe», no «Entra en Grande». */
+  /* 4 · 30 cm no cabe: nunca «Entra en Grande» con 30 escrito. */
+  /* Lo que no cabe NUNCA dice «Entra en …» con la medida que no cabe. Desde el
+   * 2026-11-25 (tarde) el sistema la baja al máximo del bastidor en cuanto
+   * llega (DEFINIDO «Lo que no cabe en el bastidor lo resuelve el sistema»):
+   * el rótulo pasa a la medida ajustada (pecho → Chico) y la mini ventana dice
+   * «Pediste 30 × … → Quedó …». Se registra cada rótulo junto al ancho escrito. */
+  await page.evaluate(() => {
+    const w = window as unknown as { __clase: string[] };
+    w.__clase = [];
+    new MutationObserver(() => {
+      const t = document.querySelector('[data-testid="medida-libre-clase"]')?.textContent ?? "";
+      const a =
+        document.querySelector<HTMLInputElement>('[data-testid="medida-libre-ancho"]')?.value ?? "";
+      const v = `${a}|${t}`;
+      if (w.__clase[w.__clase.length - 1] !== v) w.__clase.push(v);
+    }).observe(document.body, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+    });
+  });
   await page.getByTestId("medida-libre-ancho").fill("30");
-  await expect(page.getByTestId("medida-libre-error")).toBeVisible();
-  await expect(page.getByTestId("medida-libre-clase")).toHaveText(/No cabe/);
+  await expect(page.getByTestId("medida-ajustada-pidio")).toContainText(/^30 × /);
+  await expect(page.getByTestId("medida-libre-clase")).toHaveText(/Entra en Chico/);
+  const rotulos = await page.evaluate(() => (window as unknown as { __clase: string[] }).__clase);
+  expect(
+    rotulos.filter((r) => /^30\|Entra en/.test(r)),
+    "30 cm no «entra» en nada",
+  ).toEqual([]);
   if (CAPTURAS) await page.screenshot({ path: `${CAPTURAS}/prod2a-no-cabe.png` });
   const hoja2 = await page
     .locator('.estudio-entrevista > [data-testid="paso-4"]')

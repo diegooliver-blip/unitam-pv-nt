@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
+  abrirLetraDelRenglon,
   alCarrito,
   claveDelTextoSiFalta,
   clienteNuevo,
@@ -36,6 +37,9 @@ test("un nombre por pieza: lista por talla, la prenda enseña la pieza enfocada"
   await ventana.getByLabel("Texto que va bordado").fill("JUAN PÉREZ");
   await letraYColorDelTexto(page);
 
+  /* El interruptor vive en «Más opciones» del renglón 1 (v44 · P6, estudio
+   * limpio: lo ocasional a un toque). */
+  await abrirLetraDelRenglon(page, 1);
   /* Apagado por omisión, dentro del renglón 1, sin lista. */
   const interruptor = ventana.getByTestId("renglon-1").getByTestId("nombre-por-pieza");
   await expect(interruptor).not.toBeChecked();

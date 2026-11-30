@@ -102,8 +102,14 @@ async function bordarLaPrenda(page: Page, nombre: RegExp, texto: string) {
   await expect(fila).toBeVisible();
   await fila.click();
   await expect(fila).toHaveAttribute("aria-selected", "true");
-  await expect(menu.getByTestId("posicion-del-inspector")).toContainText("Pecho izquierdo");
-  await expect(menu.getByTestId("tamano-segmento").first()).toBeEnabled();
+  /* La fila ya dice qué y dónde (v44 · P6): la cabeza del inspector es la
+   * acción («Cambiar o quitar»), y el inspector de un texto es el del texto,
+   * con su renglón y «Editar» (sin botones de tamaño desde el 2026-11-25). */
+  await expect(fila).toContainText("Pecho izquierdo");
+  await expect(menu.getByTestId("posicion-del-inspector")).toBeVisible();
+  const inspector = menu.getByTestId("inspector-del-texto");
+  await expect(inspector).toContainText(new RegExp(texto, "i"));
+  await expect(inspector.getByTestId("editar-texto")).toBeEnabled();
 }
 
 test.beforeEach(() => {
